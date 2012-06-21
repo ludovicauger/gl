@@ -16,6 +16,9 @@ SUBROUTINE SUALSCRE
 !     Modifications
 !     -------------
 !     M.Hamrud 98-06-04 Suppress prints
+!     E.Holm 2000-10-09 Use maximum variable number NVNUMAX for
+!                       dimensioning NDOBVA, NDEPEX, and NDEPNE
+
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -26,6 +29,7 @@ USE YOMSCREE , ONLY : NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,&
             &NDOBVA   ,NDEPEX   ,NDEPNE
 USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NLLNDA   ,NVCOUN   ,&
             &NVPOIN   ,RSTDPL   ,GVDIST
+USE YOMVNMB  , ONLY : NVNUMAX
 
 
 IMPLICIT NONE
@@ -78,13 +82,13 @@ IF(LLP)WRITE(IU,9990) 'NREVTOT  ',SIZE(NREVTOT  ),SHAPE(NREVTOT  )
 ALLOCATE(NDEVTOT(10,32))
 IF(LLP)WRITE(IU,9990) 'NDEVTOT  ',SIZE(NDEVTOT  ),SHAPE(NDEVTOT  )
 
-ALLOCATE(NDOBVA(10,130))
+ALLOCATE(NDOBVA(10,NVNUMAX))
 IF(LLP)WRITE(IU,9990) 'NDOBVA   ',SIZE(NDOBVA   ),SHAPE(NDOBVA   )
 
-ALLOCATE(NDEPEX(10,130))
+ALLOCATE(NDEPEX(10,NVNUMAX))
 IF(LLP)WRITE(IU,9990) 'NDEPEX   ',SIZE(NDEPEX   ),SHAPE(NDEPEX   )
 
-ALLOCATE(NDEPNE(10,130))
+ALLOCATE(NDEPNE(10,NVNUMAX))
 IF(LLP)WRITE(IU,9990) 'NDEPNE   ',SIZE(NDEPNE   ),SHAPE(NDEPNE   )
 
 !     ------------------------------------------------------------------

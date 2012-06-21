@@ -13,47 +13,56 @@ SUBROUTINE SUJBWAVELET
 
 !     Modifications:
 !     -------------
+!        D.Dent     : 00-09-01  MPE to MPL conversion
+!        M.Fisher   : 00-10-26  Distributed the matrices over PEs
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN,     ONLY : NULOUT, NULTMP
-USE YOMDIM,     ONLY : LSPO3, NFLEVG, NSMAX
+USE YOMDIM,     ONLY : LSPO3, NFLEVG, NSMAX, NTMAX, NDGNH
 USE YOMCST,     ONLY : RPI
-USE YOMMP,      ONLY : MYPROC, NPRCIDS
-USE YOMMPI,     ONLY : MREALT
-USE YOMCT0,     ONLY : NPROC, LMESSP
+USE YOMMP,      ONLY : MYPROC  ,MYSETW, NPROCM, MYSETV, NPRCIDS
+USE YOMCT0,     ONLY : NPROC   ,LELAM, NPRTRW
 USE YOMTAG,     ONLY : MTAGFCE
+USE YOMMPI,     ONLY : MREALT
+USE YOMLAP,     ONLY : RLAPIN
+USE YOMGEM   , ONLY : VP00     ,VAH      ,VBH
+USE YOMDYN   , ONLY : NLOSP
+USE YOMJG,      ONLY : REDNMC  ,FCEMN    ,FGSCNM  ,LJBENER, LCORCOSU
 USE YOMWAVELET, ONLY : N_WAVELET_SCALES, N_WAVELET_CUTOFFS,&
-                       &WAVELET_FILTERS,  WAVELET_VCOR_STRUCT,&
-                       &LJBWSTATS, LJBWREAD,&
-                       &VCORVO, VCORTPS, VCORD, VCORQ, VCORO3
-!mf   USE YOMJG,      ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,
-!mf  &                       FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,
-!mf  &                       FGEDVNO3 ,FGEGVNO3
+                     &  WAVELET_FILTERS,  WAVELET_VCOR_STRUCT,&
+                     &  LJBWSTATS, VCORVO, VCORTPS, VCORD, VCORQ, VCORO3
+USE MPL_MODULE
 
 
 IMPLICIT NONE
 
-
 INTEGER_M :: JSCALE, INP, INPP1, JN, IORIG, IDATE, ITIME, INBSET,&
         &INSCALES, ICUTOFFS(100), IOMASTER, ITAG, ICUTOFF,&
-        &I_WAVELET_SCALES
+        &I_WAVELET_SCALES, JJ, ILV950, JL, IL, IBFLEN, JROC, ISENDSETA, &
+        &ISEND, IERR, IRECV, ITAGR, ISENDR, IMSGLEN
 
-CHARACTER CLID*10,CLCOM*70,CLFILE*40
+CHARACTER CLID*10,CLCOM*70,CLFILE*40,CLV*40
 
+REAL_B :: ZSTDEV(1), ZCOR(1,0:NSMAX), ZPRESF(NFLEVG+1), ZPRESH(0:NFLEVG+1), &
+        & ZFUDGE, ZPNM0(NDGNH,2*NTMAX)
+
+!    INTEGER FUNCTIONS
+INTEGER_M :: MYSENDSET
+
+INTERFACE
+#include "trans_inq.h"
+END INTERFACE
+
+!     -----------------------------------------------------------------
 !       Check the header of the input file
 
-IF (.NOT.LMESSP) THEN
-  IOMASTER=MYPROC
-ELSE
-  IOMASTER=1
-ENDIF
-
+IOMASTER=1
 ITAG = MTAGFCE+200
 
-IF (LJBWREAD .AND. MYPROC==IOMASTER) THEN
+IF (.NOT.LJBWSTATS .AND. MYPROC==IOMASTER) THEN
   CLFILE='wavelet98.cv'
   WRITE (NULOUT,*) '  Opening input file ',CLFILE
   OPEN  (NULTMP,FILE=clfile,FORM='unformatted')
@@ -66,9 +75,9 @@ IF (LJBWREAD .AND. MYPROC==IOMASTER) THEN
   WRITE (NULOUT,*) ' Center=',IORIG,' Date=',IDATE,' Time=',ITIME
 ENDIF
 
-!       Define the wavelet filter bands
+!       Define/read the wavelet filter bands
 
-IF (LJBWREAD) THEN
+IF (.NOT.LJBWSTATS) THEN
   IF (MYPROC==IOMASTER) THEN
     READ (NULTMP) INSCALES
     IF (INSCALES > SIZE(ICUTOFFS))&
@@ -76,7 +85,7 @@ IF (LJBWREAD) THEN
 
     READ (NULTMP) ICUTOFFS(1:INSCALES)
   ENDIF
-  IF (LMESSP.AND.(NPROC>1)) THEN
+  IF (NPROC>1) THEN
     CALL BROADCINT(INSCALES,1,       IOMASTER,ITAG)
     ITAG=ITAG+1
     CALL BROADCINT(ICUTOFFS,INSCALES,IOMASTER,ITAG)
@@ -103,7 +112,7 @@ IF (LJBWREAD) THEN
   ENDIF
 ENDIF
 
-!       Define the wavelet filters
+!       Define/read the wavelet filters
 
 ALLOCATE (WAVELET_FILTERS(0:NSMAX,N_WAVELET_SCALES))
 
@@ -114,13 +123,13 @@ DO JSCALE=N_WAVELET_SCALES,1,-1
   ELSE
     INPP1 = 0
   ENDIF
-  WAVELET_FILTERS(0:INPP1    ,JSCALE) = _ONE_
-  WAVELET_FILTERS(INP+1:NSMAX,JSCALE) = _ZERO_
-  IF (LJBWREAD) THEN
+  WAVELET_FILTERS(0:INPP1    ,JSCALE) = 1.0_JPRB
+  WAVELET_FILTERS(INP+1:NSMAX,JSCALE) = 0.0_JPRB
+  IF (.NOT.LJBWSTATS) THEN
     IF (MYPROC==IOMASTER) THEN
       READ (NULTMP) WAVELET_FILTERS(INPP1+1:INP,JSCALE)
     ENDIF
-    IF (LMESSP.AND.(NPROC>1)) THEN
+    IF (NPROC>1) THEN
       CALL BROADCREAL (WAVELET_FILTERS(INPP1+1:INP,JSCALE),&
        &INP-INPP1,IOMASTER,ITAG)
       ITAG=ITAG+1
@@ -133,13 +142,53 @@ DO JSCALE=N_WAVELET_SCALES,1,-1
   ENDIF
 ENDDO
 
-IF (LJBWREAD .AND. MYPROC==IOMASTER) THEN
+IF (.NOT.LJBWSTATS .AND. MYPROC==IOMASTER) THEN
   DO JSCALE=N_WAVELET_SCALES+1,INSCALES
     READ (NULTMP)
   ENDDO
 ENDIF
 
-!       Allocate structures
+!       Read the power spectrum and initialize FCEMN and FGSCNM
+!       (If LJBWSTATS==.true., they will be calculated in SUJBWAVGEN)
+
+IF (.NOT.LJBWSTATS) THEN
+  CALL READ_POWERSPECTRUM ('VORTICITY',             NFLEVG,FCEMN%VO, FGSCNM%VOR)
+  CALL READ_POWERSPECTRUM ('UNBALANCED TEMPERATURE',NFLEVG,FCEMN%TU, FGSCNM%TU )
+  CALL READ_POWERSPECTRUM ('UNBALANCED LNSP',       1,     ZSTDEV,   ZCOR      )
+  FCEMN%PSU     = ZSTDEV(1)
+  FGSCNM%PSU(:) = ZCOR(1,:)
+  CALL READ_POWERSPECTRUM ('UNBALANCED DIVERGENCE', NFLEVG,FCEMN%D,  FGSCNM%DIV)
+  CALL READ_POWERSPECTRUM ('SPECIFIC HUMIDITY'    , NFLEVG,FCEMN%Q,  FGSCNM%Q  )
+
+  IF (LSPO3) THEN
+    CALL READ_POWERSPECTRUM ('UNBALANCED OZONE',NFLEVG,FCEMN%O3,FGSCNM%O3 )
+  ELSE
+    READ(NULTMP) CLV
+    IF (CLV=='UNBALANCED OZONE') THEN
+      READ(NULTMP)
+      READ(NULTMP)
+    ELSE
+      BACKSPACE (NULTMP)
+    ENDIF
+  ENDIF
+
+!       Convert correlation power specta to modal spectra and take inverse
+!       square root
+
+  DO JN=0,NSMAX
+    FGSCNM%VOR(:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%VOR(:,JN) )
+    FGSCNM%DIV(:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%DIV(:,JN) )
+    FGSCNM%Q  (:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%Q  (:,JN) )
+    FGSCNM%TU (:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%TU (:,JN) )
+    FGSCNM%PSU(JN)   = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%PSU(JN)   )
+    IF (LSPO3) THEN
+      FGSCNM%O3 (:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%O3 (:,JN) )
+    ENDIF
+  ENDDO
+ENDIF
+
+
+!       Allocate and read the vertical covariance structures
 
 ALLOCATE (VCORVO (N_WAVELET_SCALES+1))
 ALLOCATE (VCORTPS(N_WAVELET_SCALES+1))
@@ -149,350 +198,276 @@ IF (LSPO3) ALLOCATE (VCORO3 (N_WAVELET_SCALES+1))
 
 DO JSCALE=N_WAVELET_SCALES+1,1,-1
   ICUTOFF = N_WAVELET_CUTOFFS(JSCALE)
-  CALL ALLOC_VCOR (VCORVO (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,'VOR')
-  CALL ALLOC_VCOR (VCORTPS(JSCALE),JSCALE,ICUTOFF,NFLEVG+1,'TPS')
-  CALL ALLOC_VCOR (VCORD  (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,'D  ')
-  CALL ALLOC_VCOR (VCORQ  (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,'Q  ')
-  IF (LSPO3) CALL ALLOC_VCOR (VCORO3(JSCALE),JSCALE,ICUTOFF,NFLEVG,'O3 ')
+  CALL SUJBWAVALLO (VCORVO (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,&
+                  & 'VORTICITY')
+  CALL SUJBWAVALLO (VCORTPS(JSCALE),JSCALE,ICUTOFF,NFLEVG+1,&
+                  & 'UNBALANCED T AND LNSP')
+  CALL SUJBWAVALLO (VCORD  (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,&
+                  & 'UNBALANCED DIVERGENCE')
+  CALL SUJBWAVALLO (VCORQ  (JSCALE),JSCALE,ICUTOFF,NFLEVG  ,&
+                  & 'SPECIFIC HUMIDITY')
+  IF (LSPO3) CALL SUJBWAVALLO (VCORO3(JSCALE),JSCALE,ICUTOFF,NFLEVG,&
+                             & 'UNBALANCED OZONE')
 ENDDO
 
 !       Close the input file
 
-IF ( LJBWREAD .AND. MYPROC==IOMASTER) CLOSE(NULTMP)
+IF ( .NOT.LJBWSTATS .AND. MYPROC==IOMASTER) CLOSE(NULTMP)
 
-!       Update the covariance matrices
+!       Calculate the covariance matrices
 
 IF (LJBWSTATS) CALL SUJBWAVGEN
 
-!mf     Uncomment the following as necessary to use STABAL vertical
-!mf     correlation matrices for selected variables
-
-!mf   DO JSCALE=1,N_WAVELET_SCALES+1
-!mf     IF (JSCALE.LE.N_WAVELET_SCALES) THEN
-!mf       JN = N_WAVELET_CUTOFFS(JSCALE)
-!mf     ELSE
-!mf       JN = 0
-!mf     ENDIF
-!mf     CALL INIT_MAT   (VCORVO (JSCALE)%MATS, VCORVO (JSCALE)%NPTOT,
-!mf  &                   VCORVO (JSCALE)%NLEVS,
-!mf  &                   FGEDVNS(:,:,JN), FGEGVNS(:,JN))
-!mf     CALL INIT_MAT   (VCORTPS(JSCALE)%MATS, VCORTPS(JSCALE)%NPTOT,
-!mf  &                   VCORTPS(JSCALE)%NLEVS,
-!mf  &                   FGEDVNU(:,:,JN), FGEGVNU(:,JN))
-!mf     CALL INIT_MAT   (VCORD  (JSCALE)%MATS, VCORD  (JSCALE)%NPTOT,
-!mf  &                   VCORD  (JSCALE)%NLEVS,
-!mf  &                   FGEDVND(:,:,JN), FGEGVND(:,JN))
-!mf     CALL INIT_MAT   (VCORQ  (JSCALE)%MATS, VCORQ  (JSCALE)%NPTOT,
-!mf  &                   VCORQ  (JSCALE)%NLEVS,
-!mf  &                   FGEDVNQ(:,:,JN), FGEGVNQ(:,JN))
-!mf     IF (LSPO3)
-!mf  &    CALL INIT_MAT   (VCORO3 (JSCALE)%MATS, VCORO3 (JSCALE)%NPTOT,
-!mf  &                     VCORO3 (JSCALE)%NLEVS,
-!mf  &                     FGEDVNO3(:,:,JN), FGEGVNO3(:,JN))
-!mf   ENDDO
-
-!       Calculate symmetric square roots and their inverses
+!       Calculate symmetric square roots and their inverses from the
+!       eigendecompositions
 
 DO JSCALE=1,N_WAVELET_SCALES+1
-  CALL SQRT_VCOR (VCORVO (JSCALE)%MATS,  VCORVO (JSCALE)%MATINVS,&
-   &VCORVO (JSCALE)%NLEVS, VCORVO (JSCALE)%NPTOT)
-  CALL SQRT_VCOR (VCORTPS(JSCALE)%MATS,  VCORTPS(JSCALE)%MATINVS,&
-   &VCORTPS(JSCALE)%NLEVS, VCORTPS(JSCALE)%NPTOT)
-  CALL SQRT_VCOR (VCORD  (JSCALE)%MATS,  VCORD  (JSCALE)%MATINVS,&
-   &VCORD  (JSCALE)%NLEVS, VCORD  (JSCALE)%NPTOT)
-  CALL SQRT_VCOR (VCORQ  (JSCALE)%MATS,  VCORQ  (JSCALE)%MATINVS,&
-   &VCORQ  (JSCALE)%NLEVS, VCORQ  (JSCALE)%NPTOT)
-  IF (LSPO3)&
-   &CALL SQRT_VCOR (VCORO3(JSCALE)%MATS,  VCORO3(JSCALE)%MATINVS, &
-   &VCORO3(JSCALE)%NLEVS, VCORO3(JSCALE)%NPTOT)
+  CALL SQRT_VCOR (VCORVO (JSCALE))
+  CALL SQRT_VCOR (VCORTPS(JSCALE))
+  CALL SQRT_VCOR (VCORD  (JSCALE))
+  CALL SQRT_VCOR (VCORQ  (JSCALE))
+  IF (LSPO3) CALL SQRT_VCOR (VCORO3(JSCALE))
 ENDDO
+
+!       Estimate profiles of background error standard deviation for those
+!       variables which are not used in Jb, but which are nevertheless
+!       required for quality control (e.g. total temperature, height, wind).
+
+FCEMN%T(:)  = FCEMN%TU(:) * 2.0_JPRB
+FCEMN%PS    = FCEMN%PSU   * 2.0_JPRB
+
+DO JJ=1,NFLEVG
+  FCEMN%U(JJ) = 0.0_JPRB
+  DO JN=0,NSMAX
+    FCEMN%U(JJ)  = FCEMN%U(JJ) -0.5_JPRB * RLAPIN(JN)           &
+                       &  * (FCEMN%VO(JJ)**2)                   &
+                       &  * (2.0_JPRB * JN + 1.0_JPRB)          &
+                       &  / (FGSCNM%VOR(JJ,JN)*FGSCNM%VOR(JJ,JN))
+  ENDDO
+  FCEMN%U(JJ) = SQRT(FCEMN%U(JJ))
+ENDDO
+
+ZPRESH(NFLEVG)=VP00
+CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
+
+ILV950=0
+DO JL=1,NFLEVG
+  IF(ZPRESF(JL)<95000._JPRB) ILV950=JL
+ENDDO
+IF (ILV950==0) CALL ABOR1 ('CANNOT FIND A LEVEL BELOW 950hP')
+
+WRITE(NULOUT,*) 'height profile is extrapolated below level ',ILV950
+
+DO JJ=1,NFLEVG
+  IL=MIN(JJ,ILV950)
+!         Do not try to understand this formula
+  ZFUDGE=  (1.6_JPRB+REAL(IL,JPRB) / REAL(NFLEVG,JPRB) &
+        & *(1.3_JPRB-1.6_JPRB))* 0.00005_JPRB
+  FCEMN%Z(JJ) = 0.0_JPRB
+  DO JN=0,NSMAX
+    FCEMN%Z(JJ) = FCEMN%Z(JJ) + (RLAPIN(JN)**2)            &
+                    &          *(ZFUDGE**2)                &
+                    &          *(FCEMN%VO(IL)**2)          &
+                    &          *(2.0_JPRB * JN + 1.0_JPRB) &
+                    &          /(FGSCNM%VOR(IL,JN)*FGSCNM%VOR(IL,JN))
+  ENDDO
+  FCEMN%Z(JJ) = SQRT(FCEMN%Z(JJ))
+ENDDO
+
+!       Scale the background errors by REDNMC
+
+FCEMN%VO(:) = REDNMC*FCEMN%VO(:)
+FCEMN%D (:) = REDNMC*FCEMN%D (:)
+FCEMN%U (:) = REDNMC*FCEMN%U (:)
+FCEMN%Z (:) = REDNMC*FCEMN%Z (:)
+FCEMN%T (:) = REDNMC*FCEMN%T (:)
+FCEMN%TU(:) = REDNMC*FCEMN%TU(:)
+FCEMN%Q (:) = REDNMC*FCEMN%Q (:)
+IF(LSPO3) FCEMN%O3(:) = REDNMC*FCEMN%O3(:)
+FCEMN%PSU    = REDNMC*FCEMN%PSU
+FCEMN%PS     = REDNMC*FCEMN%PS
+
+!       Enforce compact support for horizontal correlations
+
+IF (LCORCOSU) THEN
+!         broadcast the required Legendre polynomials
+  IBFLEN=NDGNH*(2*NTMAX)
+  ITAG=MTAGFCE+4
+  IF (MYSETW==NPROCM(0)) THEN
+    ZPNM0(:,:)=_ZERO_
+    CALL TRANS_INQ(PRPNM=ZPNM0(1:NDGNH,1:2*NTMAX))
+    DO JROC=1,NPRTRW-1
+      ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
+      CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
+      CALL MPL_SEND(ZPNM0(:,:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+         &   CDSTRING='SUJBWAVELET:')
+    ENDDO
+  ELSE
+    CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
+    CALL MPL_RECV(ZPNM0(:,:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+       &   CDSTRING='SUJBWAVELET:')
+  ENDIF
+
+  DO JN=0,NSMAX
+    FGSCNM%VOR(:,JN) = (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%VOR(:,JN)**2
+    FGSCNM%DIV(:,JN) = (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%DIV(:,JN)**2
+    FGSCNM%Q  (:,JN) = (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%Q  (:,JN)**2
+    FGSCNM%TU (:,JN) = (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%TU (:,JN)**2
+    FGSCNM%PSU(JN)   = (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%PSU(JN)**2
+    IF (LSPO3) THEN
+      FGSCNM%O3 (:,JN) = (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%O3 (:,JN)**2
+    ENDIF
+  ENDDO
+
+  CALL SUJBCOSU (1,1,NFLEVG,ZPNM0,FGSCNM%VOR,NFLEVG)
+  CALL SUJBCOSU (1,2,NFLEVG,ZPNM0,FGSCNM%DIV,NFLEVG)
+  CALL SUJBCOSU (1,3,NFLEVG,ZPNM0,FGSCNM%Q  ,NFLEVG)
+  CALL SUJBCOSU (1,3,NFLEVG,ZPNM0,FGSCNM%TU ,NFLEVG)
+  CALL SUJBCOSU (1,3,1     ,ZPNM0,FGSCNM%PSU,1)
+  IF (LSPO3) THEN
+    CALL SUJBCOSU (1,3,NFLEVG,ZPNM0,FGSCNM%O3 ,NFLEVG)
+  ENDIF
+
+  DO JN=0,NSMAX
+    FGSCNM%VOR(:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%VOR(:,JN) )
+    FGSCNM%DIV(:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%DIV(:,JN) )
+    FGSCNM%Q  (:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%Q  (:,JN) )
+    FGSCNM%TU (:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%TU (:,JN) )
+    FGSCNM%PSU(JN)   = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%PSU(JN)   )
+    IF (LSPO3) THEN
+      FGSCNM%O3 (:,JN) = SQRT( (2.0_JPRB * JN + 1.0_JPRB) / FGSCNM%O3 (:,JN) )
+    ENDIF
+  ENDDO
+ENDIF
+
+!       Print some diagnostics to the log file
+
+WRITE(NULOUT,*) 'Background error standard deviations have been '//&
+               &'multiplied by REDNMC=',REDNMC
+WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
+IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
+IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU
+IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
+IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS
+IF(LSPO3)THEN
+  WRITE(NULOUT,*) '       Vor      unbal Div  '//&
+   &'    Wind        mass    '//&
+   &'     T       unbal T    '//&
+   &'     Q       unbal O3'
+  DO JJ=1,NFLEVG
+    WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
+     &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+     &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ),&
+     &FCEMN%O3(JJ)
+  ENDDO
+ELSE
+  WRITE(NULOUT,*) '       Vor      unbal Div  '//&
+   &'    Wind        mass    '//&
+   &'     T       unbal T    '//&
+   &'     Q'
+  DO JJ=1,NFLEVG
+    WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
+     &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+     &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)
+  ENDDO
+ENDIF
 
 RETURN
 
 CONTAINS
-SUBROUTINE ALLOC_VCOR (PVC, KSCALE, KCUTOFF, KLEVS, CLID)
 
-!           Allocate a vertical correlation structure
+SUBROUTINE SQRT_VCOR (PVC)
 
+!           Calculate the symmetric square root and its inverse from
+!           the eigendecomposition
 
+TYPE (WAVELET_VCOR_STRUCT), INTENT(INOUT) :: PVC
 
-TYPE (WAVELET_VCOR_STRUCT), INTENT(OUT) :: PVC
-INTEGER_M,                    INTENT(IN)  :: KLEVS, KSCALE,KCUTOFF
-CHARACTER (LEN=3),          INTENT(IN)  :: CLID
-CHARACTER (LEN=3) :: CLVAR
-INTEGER_M :: INPTOT, J, ILATS, ILEVS, ICUTOFF
+REAL_B :: ZMODES(PVC%NLEVS,PVC%NLEVS), ZSQRT
+INTEGER_M :: JMAT, JI, JJ, JK
 
-9990 FORMAT (' VERTICAL CORRELATION MATRIX ALLOCATED',8(1X,I8))
+DO JMAT=1,PVC%NPTOT
+  ZMODES(:,:) = PVC%MATS(:,:,JMAT)
 
-IF (LJBWREAD) THEN
-  IF (MYPROC==IOMASTER) THEN
-    READ (NULTMP) CLVAR
-    IF (CLVAR/=CLID) THEN
-      WRITE (NULOUT,*) 'sujbwavelet: Expected to read ''',&
-       &CLID,''', found ''',CLVAR,''''
-      CALL ABOR1 ('sujbwavelet: read unexpected matrix')
-    ENDIF
-    READ (NULTMP) ICUTOFF, ILATS, ILEVS
-    IF (ILEVS/=KLEVS .OR. ICUTOFF/=KCUTOFF) THEN
-      WRITE (NULOUT,*) 'ILEVS=',ILEVS,' KLEVS=',KLEVS,&
-       &' ICUTOFF=',ICUTOFF,' KCUTOFF=',KCUTOFF
-      CALL ABOR1 ('sujbwavelet: matrix mismatch')
-    ENDIF
-  ENDIF
-  IF (LMESSP.AND.(NPROC>1)) THEN
-    CALL BROADCINT(ILATS,1,IOMASTER,ITAG)
-    ITAG=ITAG+1
-  ENDIF
-ELSE
-  ILATS = 2
-  DO WHILE (2*ILATS  <  N_WAVELET_CUTOFFS(MAX(1,KSCALE-1)))
-    ILATS = 2*ILATS
-  ENDDO
-ENDIF
+  PVC%MATS   (:,:,JMAT) = 0.0_JPRB
+  PVC%MATINVS(:,:,JMAT) = 0.0_JPRB
 
-PVC%NLATS = ILATS
-PVC%NLEVS = KLEVS
-
-ALLOCATE (PVC%LATS(ILATS))
-ALLOCATE (PVC%NLONS(ILATS))
-ALLOCATE (PVC%LON0(ILATS))
-
-IF (LJBWREAD) THEN
-  IF (MYPROC==IOMASTER) THEN
-    READ (NULTMP) PVC%LATS
-    READ (NULTMP) PVC%NLONS
-    READ (NULTMP) PVC%LON0
-  ENDIF
-  IF (LMESSP.AND.(NPROC>1)) THEN
-    CALL BROADCREAL(PVC%LATS ,ILATS,IOMASTER,ITAG)
-    ITAG=ITAG+1
-    CALL BROADCINT (PVC%NLONS,ILATS,IOMASTER,ITAG)
-    ITAG=ITAG+1
-    CALL BROADCREAL(PVC%LON0 ,ILATS,IOMASTER,ITAG)
-    ITAG=ITAG+1
-  ENDIF
-ELSE
+  DO JK=1,PVC%NLEVS
+    ZSQRT = SQRT(PVC%EVALS(JK,JMAT))
+    DO JJ=1,PVC%NLEVS
 !OCL NOVREC
-  DO J=1,ILATS
-    PVC%LATS(J)  = RPI * (_HALF_ - (J-_HALF_)/ILATS)
-  ENDDO
-!OCL NOVREC
-  PVC%NLONS(:) = MAX(2, INT(ILATS*_TWO_*COS(PVC%LATS(:))))
-  PVC%LON0(:)  = _ZERO_
-ENDIF
-
-INPTOT=SUM(PVC%NLONS(:))
-PVC%NPTOT = INPTOT
-
-ALLOCATE (PVC%MATS   (INPTOT,KLEVS,KLEVS))
-ALLOCATE (PVC%MATINVS(INPTOT,KLEVS,KLEVS))
-ALLOCATE (PVC%NSAMPS (INPTOT))
-ALLOCATE (PVC%SAMPAV (INPTOT,KLEVS))
-
-WRITE (NULOUT,9990) SIZE(PVC%MATS),    SHAPE(PVC%MATS)
-WRITE (NULOUT,9990) SIZE(PVC%MATINVS), SHAPE(PVC%MATINVS)
-
-PVC%MATINVS(:,:,:) = _ZERO_
-
-IF (LJBWREAD) THEN
-  IF (MYPROC==IOMASTER) THEN
-    READ (NULTMP) PVC%MATS
-    READ (NULTMP) PVC%NSAMPS
-    READ (NULTMP) PVC%SAMPAV
-  ENDIF
-  IF (LMESSP.AND.(NPROC>1)) THEN
-    CALL BROADCREAL(PVC%MATS  ,SIZE(PVC%MATS)  ,IOMASTER,ITAG)
-    ITAG=ITAG+1
-    CALL BROADCINT (PVC%NSAMPS,SIZE(PVC%NSAMPS),IOMASTER,ITAG)
-    ITAG=ITAG+1
-    CALL BROADCREAL(PVC%SAMPAV,SIZE(PVC%SAMPAV),IOMASTER,ITAG)
-    ITAG=ITAG+1
-  ENDIF
-ELSE
-  PVC%MATS   (:,:,:) = _ZERO_
-  PVC%NSAMPS (:)     = 0
-  PVC%SAMPAV (:,:)   = _ZERO_
-ENDIF
-
-RETURN
-
-END SUBROUTINE ALLOC_VCOR
-
-SUBROUTINE SQRT_VCOR (PVCXMATS,PVCXMATINVS,KVCXNLEVS,KVCXNPTOT)
-
-!           Calculate the symmetric square root and its inverse
-
-
-
-INTEGER_M, INTENT(IN) :: KVCXNLEVS,KVCXNPTOT
-REAL_B, DIMENSION(KVCXNPTOT,KVCXNLEVS,KVCXNLEVS),&
-          &INTENT(INOUT)               :: PVCXMATS,PVCXMATINVS
-
-INTEGER_M :: JMAT, JI, JJ, JK, IMYSTART, IMYEND, JPROC, IERR,&
-            &ILREC, IRECVID, ITAGR
-
-REAL_B :: ZMAT(KVCXNLEVS,KVCXNLEVS),ZMODES(KVCXNLEVS,KVCXNLEVS),&
-         &ZEVALS(KVCXNLEVS)
-
-REAL_B, ALLOCATABLE :: ZMSG(:,:)
-!===============================================================
-!     integer ibad
-!     logical lbad
-!     ibad=0
-!     DO JMAT=1,KVCXNPTOT
-!      lbad=.false.
-!      DO JI=1,KVCXNLEVS
-!       lbad = lbad .or.
-!    &         (ABS(PVCXMATS(JMAT,JI,JI)-1.0) > 1e-12)
-!      ENDDO
-!      if  (lbad) then
-!        if (ibad == 0)
-!    &     write (0,*) 'sqrt_vcor: jmat=',jmat,' diag=',
-!    &                  (PVCXMATS(JMAT,JI,JI),JI=1,KVCXNLEVS)
-!        ibad=ibad+1
-!      endif
-!     ENDDO
-!     if (ibad > 0) then
-!       write (0,*) 'ibad=',ibad
-!       call abor1 ('sqrt_vcor: some matrices not correlation matrices')
-!     endif
-!===============================================================
-
-ITAG=ITAG+1
-
-IMYEND   = MIN( KVCXNPTOT,&
-                    &NINT( REAL(MYPROC)*REAL(KVCXNPTOT)&
-                         &/REAL(NPROC)))
-IMYSTART = 1+MIN( KVCXNPTOT,&
-                      &NINT( REAL(MYPROC-1)*REAL(KVCXNPTOT)&
-                           &/REAL(NPROC)))
-
-IF (IMYEND >= IMYSTART) THEN
-  ALLOCATE (ZMSG(KVCXNLEVS*(KVCXNLEVS+1),IMYSTART:IMYEND))
-
-  DO JMAT=IMYSTART,IMYEND
-    ZMAT(:,:) = PVCXMATS(JMAT,:,:)
-    CALL EIGENMD(ZMAT,ZMODES,ZEVALS,KVCXNLEVS)
-
-    IF (ANY(ZEVALS(:) <= _ZERO_)) THEN
-      WRITE (NULOUT,*) 'COVAR. MATRIX NOT POSITIVE DEFINITE'
-      WRITE (NULOUT,*) 'JMAT=',JMAT,' ZEVALS=',ZEVALS(:)
-      DO JJ=1,KVCXNLEVS
-        WRITE (NULOUT,*) PVCXMATS(JMAT,JJ,:)
-      ENDDO
-      CALL ABOR1 ('COVARIANCE MATRIX NOT POSITIVE DEFINITE')
-    ENDIF
-
-    ZMSG(1:KVCXNLEVS,JMAT) = ZEVALS(:)
-
-    DO JJ=1,KVCXNLEVS
-      DO JI=1,KVCXNLEVS
-        ZMSG(JI+JJ*KVCXNLEVS,JMAT) = ZMODES(JI,JJ)
-      ENDDO
-    ENDDO
-
-    PVCXMATS   (JMAT,:,:) = _ZERO_
-    PVCXMATINVS(JMAT,:,:) = _ZERO_
-
-    DO JK=1,KVCXNLEVS
-      DO JJ=1,KVCXNLEVS
-        DO JI=1,KVCXNLEVS
-          PVCXMATS(JMAT,JI,JJ)    =  PVCXMATS(JMAT,JI,JJ)&
-           &+ ZMODES(JI,JK)*ZMODES(JJ,JK)&
-           &/ZEVALS(JK)
-          PVCXMATINVS(JMAT,JI,JJ) =  PVCXMATINVS(JMAT,JI,JJ)&
-           &+ ZMODES(JI,JK)*ZMODES(JJ,JK)&
-           &*ZEVALS(JK)
-        ENDDO
+      DO JI=1,PVC%NLEVS
+        PVC%MATS(JI,JJ,JMAT)    =  PVC%MATS(JI,JJ,JMAT)&
+         & + ZMODES(JI,JK)*ZMODES(JJ,JK) / ZSQRT
+        PVC%MATINVS(JI,JJ,JMAT) =  PVC%MATINVS(JI,JJ,JMAT)&
+         & + ZMODES(JI,JK)*ZMODES(JJ,JK) * ZSQRT
       ENDDO
     ENDDO
   ENDDO
-
-  DO JPROC=1,NPROC
-    IF (JPROC /= MYPROC) THEN
-      CALL MPE_SEND (ZMSG,SIZE(ZMSG),MREALT,NPRCIDS(JPROC),&
-       &ITAG,0,0,0,IERR)
-      IF (IERR < 0) CALL ABOR1('SQRT_VCOR ERROR IN MPE_SEND')
-    ENDIF
-  ENDDO
-
-  DEALLOCATE (ZMSG)
-ENDIF
-
-DO JPROC=1,NPROC
-  IF (JPROC /= MYPROC) THEN
-    IMYEND   = MIN( KVCXNPTOT,&
-     &NINT( REAL(JPROC)*REAL(KVCXNPTOT)&
-     &/REAL(NPROC)))
-    IMYSTART = 1+MIN( KVCXNPTOT,&
-     &NINT( REAL(JPROC-1)*REAL(KVCXNPTOT)&
-     &/REAL(NPROC)))
-
-    IF (IMYEND >= IMYSTART) THEN
-      ALLOCATE (ZMSG(KVCXNLEVS*(KVCXNLEVS+1),IMYSTART:IMYEND))
-
-      CALL MPE_RECV (ZMSG,SIZE(ZMSG),MREALT,NPRCIDS(JPROC),&
-       &ITAG,0,0,0,ILREC,IRECVID,ITAGR,IERR)
-      IF (IERR < 0.OR. ILREC /= SIZE(ZMSG))&
-       &CALL ABOR1('SQRT_VCOR ERROR IN MPE_RECV')
-
-      DO JMAT=IMYSTART,IMYEND
-        ZEVALS(:) = ZMSG(1:KVCXNLEVS,JMAT)
-
-        DO JJ=1,KVCXNLEVS
-          DO JI=1,KVCXNLEVS
-            ZMODES(JI,JJ) = ZMSG(JI+JJ*KVCXNLEVS,JMAT)
-          ENDDO
-        ENDDO
-
-        DO JK=1,KVCXNLEVS
-          DO JJ=1,KVCXNLEVS
-            DO JI=1,KVCXNLEVS
-              PVCXMATS(JMAT,JI,JJ) =  PVCXMATS(JMAT,JI,JJ)&
-               &+ ZMODES(JI,JK)*ZMODES(JJ,JK)&
-               &/ZEVALS(JK)
-              PVCXMATINVS(JMAT,JI,JJ)= PVCXMATINVS(JMAT,JI,JJ)&
-               &+ ZMODES(JI,JK)*ZMODES(JJ,JK)&
-               &*ZEVALS(JK)
-            ENDDO
-          ENDDO
-        ENDDO
-      ENDDO
-
-      DEALLOCATE (ZMSG)
-    ENDIF
-  ENDIF
 ENDDO
 
 RETURN
 
 END SUBROUTINE SQRT_VCOR
 
-SUBROUTINE INIT_MAT   (PVCXMATS, KVCXNPTOT, KVCXNLEVS,PGEDVN, PGEGVN)
+SUBROUTINE READ_POWERSPECTRUM (CDID,KLEVS,PSTDEV,PCOR)
 
-!           Overwrite vertical matrices with STABAL matrix
+!           Read the powerspectrum, and return the variance and the
+!           correlation spectrum
 
-INTEGER_M,                  INTENT(IN) :: KVCXNPTOT, KVCXNLEVS
-REAL_B, DIMENSION(KVCXNPTOT,KVCXNLEVS,KVCXNLEVS)   :: PVCXMATS
-REAL_B, DIMENSION(KVCXNLEVS,KVCXNLEVS), INTENT(IN) :: PGEDVN
-REAL_B, DIMENSION(KVCXNLEVS),           INTENT(IN) :: PGEGVN
+CHARACTER (LEN=*), INTENT(IN)  :: CDID
+INTEGER_M        , INTENT(IN)  :: KLEVS
+REAL_B           , INTENT(OUT) :: PSTDEV(:),PCOR(:,:)
 
-INTEGER_M :: JJ, JI, JK
+CHARACTER (LEN=40) :: CLVAR
+REAL_B :: ZVAR
+REAL_B, ALLOCATABLE :: ZSPEC(:,:)
 
-PVCXMATS   (:,:,:) = _ZERO_
+INTEGER_M :: INMAX, ILEVS, JLEV
 
-DO JK=1,KVCXNLEVS
-  DO JJ=1,KVCXNLEVS
-    DO JI=1,KVCXNLEVS
-      PVCXMATS(:,JI,JJ)    =  PVCXMATS(:,JI,JJ)&
-       &+ PGEDVN(JI,JK)*PGEDVN(JJ,JK)&
-       &/(PGEGVN(JK)*PGEGVN(JK))
-    ENDDO
-  ENDDO
+IF (MYPROC==IOMASTER) THEN
+  READ (NULTMP) CLVAR
+  IF (CLVAR/=CDID) THEN
+    WRITE (NULOUT,*) 'sujbwavelet: Expected to read ''',&
+     &CDID,''', found ''',CLVAR,''''
+    CALL ABOR1 ('sujbwavelet: read unexpected variable')
+  ENDIF
+
+  READ (NULTMP) INMAX, ILEVS
+  IF (INMAX<NSMAX .OR. ILEVS/=KLEVS) THEN
+    WRITE (NULOUT,*) 'sujbwavelet: power spectrum stats resolution problem:',&
+                   & 'CDID=',CDID
+    WRITE (NULOUT,*) 'Spectral resolution: file=',INMAX,' model=',NSMAX
+    WRITE (NULOUT,*) 'Vertical resolution: file=',ILEVS,' model=',KLEVS
+    CALL ABOR1 ('sujbwavelet: problem reading power spectrum statistics')
+  ENDIF
+ENDIF
+
+IF (NPROC>1) THEN
+  CALL BROADCINT(INMAX,1,IOMASTER,ITAG)
+  ITAG=ITAG+1
+ENDIF
+
+ALLOCATE (ZSPEC(KLEVS,0:INMAX))
+
+IF (MYPROC==IOMASTER) THEN
+  READ (NULTMP) ZSPEC
+ENDIF
+
+IF (NPROC>1) THEN
+  CALL BROADCREAL(ZSPEC,SIZE(ZSPEC),IOMASTER,ITAG)
+  ITAG=ITAG+1
+ENDIF
+
+DO JLEV=1,KLEVS
+  ZVAR = SUM(ZSPEC(JLEV,0:NSMAX))
+  PSTDEV(JLEV) = SQRT(ZVAR)
+  PCOR(JLEV,:) = ZSPEC(JLEV,0:NSMAX)/ZVAR
 ENDDO
 
-RETURN
+DEALLOCATE (ZSPEC)
 
-END SUBROUTINE INIT_MAT
+RETURN
+END SUBROUTINE READ_POWERSPECTRUM
 
 END SUBROUTINE SUJBWAVELET

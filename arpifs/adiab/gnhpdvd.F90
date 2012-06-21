@@ -136,6 +136,8 @@ SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV &
 !        Modified : NOV 1999 by K. YESSAD: some cleaning.
 !         - bug correction under "ldvslwbc"
 !         - remove useless dummy arguments "pul9" and "pvl9".
+!        Modified : JAN 2001 by Radmila B.: correction of bug and introducing
+!                   Dirichlet condition for pressure at the top.
 #endif
 
 
@@ -217,7 +219,7 @@ REAL_B :: Z1, Z2, Z3, Z4, ZACUGF, ZACVGF, ZAL, ZCL,&
           &ZCPCV, ZDELF0, ZDELF9, ZDELTU, ZDELTV, ZDIFFU, &
           &ZDIFFV, ZEPN, ZEPNBT, ZEPNTP, ZG2RRT, ZJACOB, &
           &ZLVG0, ZLVG9, ZLVGW, ZPOMBT, ZPOMER, ZPOMTP, &
-          &ZRG2, ZWSL, ZWTL, ZZAL, ZZCL
+          &ZRG2, ZWSL, ZZAL, ZZCL, ZWB1, ZWC1
 
 
 !     ------------------------------------------------------------------
@@ -290,10 +292,16 @@ IF (LDVSLWBC) THEN
      &+PUT0(JROF,KFLEV)*POROGLM(JROF)&
      &+PVT0(JROF,KFLEV)*POROGMM(JROF))
 
-    ZWTL=-PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+! condition von Neumann
+    ZWB1 =-PSITLAF(1)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+! modify to get condition Dirichlet
+    ZWB1 = ZWB1*PRES0F(JROF,2)/PRES0F(JROF,1)
+    ZWC1 = PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+!
     ZWSL=-PSITLAF(KFLEV)/(PRES0F(JROF,KFLEV)-PRES0F(JROF,KFLEV-1))
 
-    PTNDVD(JROF,1)=-ZRG2*ZWTL*(PSPDT0(JROF,1)-PSPDT0(JROF,2))/PSIDPHI(1)
+    PTNDVD(JROF,1)  = - ZRG2*(ZWB1*PSPDT0(JROF,1)+&
+     &ZWC1 * PSPDT0(JROF,2))/PSIDPHI(1)
     PTNDVD(JROF,KFLEV)=(-ZRG2*ZWSL &
      &* ( PSPDT0(JROF,KFLEV)&
      &-PSITLAF(KFLEV-1)*PSPDT0(JROF,KFLEV-1)/PSITLAF(KFLEV) )&
@@ -325,10 +333,16 @@ ELSE
      &+ POROGMM(JROF)*PVT0(JROF,KFLEV)**2 &
      &+ _TWO_*POROGLM(JROF)*PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)
 
-    ZWTL=-PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+! condition von Neumann
+    ZWB1 =-PSITLAF(1)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+! modify to get condition Dirichlet
+    ZWB1 = ZWB1*PRES0F(JROF,2)/PRES0F(JROF,1)
+    ZWC1 = PSITLAF(2)/(PRES0F(JROF,2)-PRES0F(JROF,1))
+!
     ZWSL=-PSITLAF(KFLEV)/(PRES0F(JROF,KFLEV)-PRES0F(JROF,KFLEV-1))
 
-    PTNDVD(JROF,1)=-ZRG2*ZWTL*(PSPDT0(JROF,1)-PSPDT0(JROF,2))/PSIDPHI(1)
+    PTNDVD(JROF,1)=- ZRG2*(ZWB1*PSPDT0(JROF,1)+&
+     &ZWC1 * PSPDT0(JROF,2))/PSIDPHI(1)
     PTNDVD(JROF,KFLEV)=(-ZRG2*ZWSL &
      &* ( PSPDT0(JROF,KFLEV)&
      &-PSITLAF(KFLEV-1)*PSPDT0(JROF,KFLEV-1)/PSITLAF(KFLEV) )&
@@ -450,6 +464,3 @@ ENDDO
 
 RETURN
 END SUBROUTINE GNHPDVD
-
-
-

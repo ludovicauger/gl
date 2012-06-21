@@ -1,6 +1,6 @@
 !OPTIONS NODEBUG
-SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,KAREA,KSUBTY,&
-              &KVAR,PVERTP,KVNMRQ,PHOFX,PFJO)
+SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
+              &KVAR,KVNMRQ,PHOFX,KSENSOR)
 
 !**** *HJO* - Compute and store Jo
 
@@ -15,23 +15,17 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,KAREA,KSUBTY,&
 !**   INTERFACE
 !     ---------
 !     *CALL* *HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
-!             &KAREA,KSUBTY,KVAR,&
-!             &PVERTP,PHOFX,PFJO)
+!             &KVAR,PHOFX)
 !     WHERE KDOBS = First dimension
 !           KDBDY = Second dimension
 !           KSET  = Observation set number
 !           KCMBDY= Number of data in each report
 !           KOBSTYPE=Observation type.
 !           KCDTYP= Observation code type.
-!           KAREA = Area index in PFJO table
-!           KSUBTY= Observation subtype, index to PFJO table
 !           KVAR  = Variable number from NVAR table
-!           PVERTP= Vertical position of observations
 !           KVNMRQ= Variable number from NVNUMB table
 !           PHOFX = Normalized departure. (OBS-H(x))/OBS_ERROR
-!           PFJO  = Table to store the cost functions of one particular
-!                   task (INPUT/OUTPUT)
-
+!           KSENSOR= Satellite Sensor
 !        HJO is called from HOP
 
 !**   METHOD
@@ -42,48 +36,49 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,KAREA,KSUBTY,&
 !     -------------
 !     Erik Andersson  01/04/99 : Original
 !     C.Cardinali     05/05/99 : Relax varQC for targeted dropsondes
-!     ------------------------------------------------------------------
+!     Xu Li           23/05/00 : Set and associate VarQC gross error with VTPR
+!  -----------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1
-USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
-USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NRESUPD
+USE YOMCMA   , ONLY : NRESUPD
 USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI
 USE YOMLUN   , ONLY : NULERR
 USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,&
-            &         NPILOT   ,NTDROP
+            &         NPILOT   ,NTDROP   ,NGTHRB   ,NSATEM   ,&
+            &         MSQBYCTP ,NSATOB
 USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
-            &         NVAR     ,LTC      ,RAQC     ,RLQC     ,&
-            &         NTCOBS_L ,NTCONM_L ,RTCNDP   ,NTCIXG_L
-USE YOMCOSJO1, ONLY : FJOS
+            &         LTC      ,RAQC     ,RLQC     ,FJOS     ,&
+            &         NTCOBS_L ,NTCONM_L ,RTCNDP   ,NTCIXG_L ,&
+            &         LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
+            &         JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD
 USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
             &         NSIM4DL
-USE YOMOBSET , ONLY : MLNSET   ,MMXBDY
+USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LTARGDROP
 USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MDBFGC1  ,&
             &         MDBFGC2  ,MDBIOM0  ,MDBFLG   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MLNKH2B  ,MDBONM             ,&
-            &         MOBHDR   ,MDB_abnob_AT_index
+            &         MDBDEV1  ,MLNKH2B  ,MDBONM   ,MDBPPP   ,&
+            &         MOBHDR   ,MDB_abnob_AT_index ,MDBOCH   ,MDBFOE
+USE YOMCMHDR , ONLY : NARETBP  ,NARETOC
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KDOBS,KDBDY,KOBSTYPE,KSET
-INTEGER_M, INTENT(IN), DIMENSION(KDOBS) :: KCMBDY,KAREA,KSUBTY,KCDTYP
+INTEGER_M, INTENT(IN) :: KDOBS,KDBDY,KOBSTYPE,KSET,KSENSOR
+INTEGER_M, INTENT(IN), DIMENSION(KDOBS) :: KCMBDY,KCDTYP
 INTEGER_M, INTENT(IN), DIMENSION(KDOBS,KDBDY) :: KVAR,KVNMRQ
-REAL_B, INTENT(INOUT), DIMENSION(KDOBS,KDBDY) :: PHOFX,PVERTP
-REAL_B, INTENT(INOUT) :: PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
+REAL_B, INTENT(INOUT), DIMENSION(KDOBS,KDBDY) :: PHOFX
 
 REAL_B, DIMENSION(KDOBS,KDBDY) :: ZFJOS,ZQCW,ZOM1DEP
-REAL_B, DIMENSION(47)          :: ZAQCRAD
 INTEGER_M :: JOBS,JBODY
-INTEGER_M :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM&
-           &,IFL,IFLAG,IABNOB,IIAREA,IISUBTY,IP,ICHAN,IX(1),IXG
+INTEGER_M :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,ISATGRP&
+           &,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ISATOBGRP
 REAL_B :: ZJ1P,ZJ2P&
         &,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON
-LOGICAL LL_AMBIG_REM,LLITERQC,LLU,LLV
+LOGICAL LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV
 
 #include "fcobs.h"
 
@@ -111,7 +106,7 @@ IF(LTC .AND. NTCOBS_L /= 0 .AND. &
       IIVAR=KVAR(JOBS,JBODY)
 
 !*          1.1.1 Is current obs. on the correlated list?
-      IF(IIVAR == NVAR( 8) .OR. IIVAR == NVAR(16)) THEN   ! Ps and Z only.
+      IF(IIVAR == NVAR_Z .OR. IIVAR == NVAR_PS) THEN   ! Ps and Z only.
         IX=MINLOC(ABS(NTCONM_L(1:NTCOBS_L)-ICMONM))
         IF(NTCONM_L(IX(1)) == ICMONM) THEN
           IXG=NTCIXG_L(IX(1))
@@ -129,18 +124,8 @@ ENDIF
 LLITERQC = NITER4D >= NITERQC .AND. NITERQC <= NITER &
    &.AND. .NOT.LOBSREF .AND. LVARQCG
 
+!           1.2.1 First time: Store VarQC parameters in OBD.
 IF(LOBSC1 .AND. NUPTRA == 0) THEN
-  ZAQCRAD=(/&
-     &0.50_JPRB,0.15_JPRB,0.15_JPRB,0.05_JPRB,0.37_JPRB,0.20_JPRB,0.50_JPRB,&
-     &0.50_JPRB,0.50_JPRB,0.50_JPRB &
-     &,0.50_JPRB,0.50_JPRB,0.50_JPRB,0.25_JPRB,0.05_JPRB,RMDI,RMDI,RMDI, &
-     &RMDI,RMDI &
-     &,RMDI,0.05_JPRB,0.05_JPRB,0.05_JPRB &
-     &,0.50_JPRB,0.50_JPRB,0.50_JPRB,&
-     &0.50_JPRB,0.15_JPRB,0.15_JPRB,0.05_JPRB,0.37_JPRB,0.20_JPRB,0.50_JPRB,&
-     &0.50_JPRB,0.50_JPRB,0.50_JPRB,&
-     &0.50_JPRB,0.15_JPRB,0.15_JPRB,0.05_JPRB,0.37_JPRB,0.20_JPRB,0.50_JPRB,&
-     &0.50_JPRB,0.50_JPRB,0.50_JPRB/)
   DO JBODY=1,IMXBDY
 !OCL NOVREC
     DO JOBS=1,ILEN
@@ -148,21 +133,22 @@ IF(LOBSC1 .AND. NUPTRA == 0) THEN
 
       IBODY=MLNKH2B(JOBS)+(JBODY-1)
       IIVAR=KVAR(JOBS,JBODY)
-
       ZA=RAQC(IIVAR,KOBSTYPE)
-      IF(IIVAR == NVAR(13)) THEN
-        ICHAN=NINT(PVERTP(JOBS,JBODY))
-        ZA=ZAQCRAD(ICHAN)
-      
-      ! Relax VarQC for dropsonde winds (to be moved to the setups)
+      ZL=RLQC(IIVAR,KOBSTYPE)
+
+      IF(IIVAR == NVAR_RAD .AND. KCDTYP(JOBS) == NGTHRB) THEN   ! 1C-Radiances
+        ICHAN=NINT(ROBODY(IBODY,MDBPPP))
+        ZA=RAQC_RAD1C(KSENSOR,ICHAN)
+        ZL=RLQC_RAD1C(KSENSOR,ICHAN)
+        
+! Relax VarQC for dropsonde winds
       ELSEIF(KOBSTYPE == NTEMP .AND. KCDTYP(JOBS) == NTDROP .AND. &
-           & IIVAR == NVAR(01)) THEN
+           & IIVAR == NVAR_U) THEN
         IF(LTARGDROP) ZA=ZA/10000000.
       ENDIF
 
       ROBODY(IBODY,MDBFGC1)=ZA
-      ROBODY(IBODY,MDBFGC2)=RLQC(IIVAR,KOBSTYPE)
-
+      ROBODY(IBODY,MDBFGC2)=ZL
     ENDDO
   ENDDO
 ENDIF
@@ -215,7 +201,13 @@ IF(LLITERQC) THEN
       IIVAR=KVAR(JOBS,JBODY)
       IBODY=MLNKH2B(JOBS)+(JBODY-1)
 
-      IF(LVARQC(IIVAR,KOBSTYPE) .AND. ZFJOS(JOBS,JBODY).NE.RMDI) THEN
+      IF(IIVAR == NVAR_RAD .AND. KCDTYP(JOBS) == NGTHRB) THEN   ! 1C-Radiances
+        LLVARQC=LVARQC_RAD1C(KSENSOR)
+      ELSE
+        LLVARQC=LVARQC(IIVAR,KOBSTYPE)
+      ENDIF
+
+      IF(LLVARQC .AND. ZFJOS(JOBS,JBODY).NE.RMDI) THEN
 
 !*          1.5.1 Get A and L.
         IIVNM=KVNMRQ(JOBS,JBODY)
@@ -320,10 +312,12 @@ ENDDO
 
 !*          1.8   Add Jo to the diagnostic JO-table
 
-DO JBODY=1,IMXBDY
-  DO JOBS=1,ILEN
-    IF(JBODY > KCMBDY(JOBS) .OR. ZFJOS(JOBS,JBODY) == RMDI) CYCLE
+DO JOBS=1,ILEN
+  DO JBODY=1,KCMBDY(JOBS)
+    IF(ZFJOS(JOBS,JBODY) == RMDI) CYCLE
 
+    IBODY=MLNKH2B(JOBS)+(JBODY-1)
+    IIVAR=KVAR(JOBS,JBODY)
     IIVNM=KVNMRQ(JOBS,JBODY)
     LLU=IIVNM == NVNUMB(01) .OR. IIVNM == NVNUMB(56) .OR. IIVNM == NVNUMB(62)
     IF(LLU) THEN
@@ -332,13 +326,22 @@ DO JBODY=1,IMXBDY
       IADD=1
     ENDIF
 
-    IISUBTY=KSUBTY(JOBS)
-    IIVAR=KVAR(JOBS,JBODY)
-    IIAREA=KAREA(JOBS)
-    PFJO(1,KOBSTYPE,IISUBTY,IIVAR,IIAREA)=&
-      &PFJO(1,KOBSTYPE,IISUBTY,IIVAR,IIAREA)+ZFJOS(JOBS,JBODY)
-    PFJO(2,KOBSTYPE,IISUBTY,IIVAR,IIAREA)=&
-      &PFJO(2,KOBSTYPE,IISUBTY,IIVAR,IIAREA)+IADD
+    IF(KOBSTYPE == NSATEM) THEN
+      ISATGRP = MOD(MTYPOB(KSET)/100,100)
+      ICTPSQ  = ISATGRP
+    ELSEIF(KOBSTYPE == NSATOB) THEN
+      ISATOBGRP= IBITS(MOBHDR(JOBS,MDBOCH),NARETBP,NARETOC)
+      ICTPSQ  = ISATOBGRP
+    ELSE
+      ICTPSQ=MSQBYCTP(KCDTYP(JOBS))
+    ENDIF
+
+    JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR)= &
+    & JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR) + ZFJOS(JOBS,JBODY)
+    JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR)= &
+    & JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR) + IADD
+    JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR)= &
+    & JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR) + IADD*ROBODY(IBODY,MDBFOE)**2
   ENDDO
 ENDDO
 

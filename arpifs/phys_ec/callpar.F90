@@ -2,6 +2,9 @@ SUBROUTINE CALLPAR (CDCONF,KIDIA,KFDIA,KLON,KLEVS,KTILES &
  &, KLEVXP,KFLDXP,KFLDXP2 &
  &, KLEVX,KFLDX,KFLDX2,KVRADF &
  &, KTDIA,KLEV,KPOSI,KSTART,KSTEP,KVCLIS,LDSLPHY &
+ &, KLEVI,KLEVSN &
+ &, KDHVTLS,KDHFTLS,KDHVTSS,KDHFTSS,KDHVTTS,KDHFTTS &
+ &, KDHVTIS,KDHFTIS,KDHVSSS,KDHFSSS,KDHVIIS,KDHFIIS,KDHVWLS,KDHFWLS &
 !-----------------------------------------------------------------------
 ! - INPUT .
  &, PAPHI,   PAPRS,  PAPHIF, PAPRSF, PDELP &
@@ -45,7 +48,9 @@ SUBROUTINE CALLPAR (CDCONF,KIDIA,KFDIA,KLON,KLEVS,KTILES &
  &, PEXTRE1,PXTR2E1 &
  &, PUW   , PVW &
  &, PVFU  , PVFV  , PVFT ,  PVFQ, PLITOT&
- &, PI10FG, PILSPF)
+ &, PI10FG, PILSPF &
+ &, PDHTLS, PDHTSS, PDHTTS, PDHTIS, PDHSSS, PDHIIS &
+ &, PDHWLS)
 
 !**** *CALLPAR * - CALL ECMWF PHYSICS
 
@@ -83,6 +88,22 @@ SUBROUTINE CALLPAR (CDCONF,KIDIA,KFDIA,KLON,KLEVS,KTILES &
 ! KSTEP   : CURRENT TIME STEP
 ! KVRADF  : NUMBER OF RADIATIVE VARIABLES
 ! KPOSI   : AID TO DEBUG (OBSOLESCENT)
+! KLEVI   : Number of sea ice layers (diagnostics)
+! KLEVSN  : Number of snow layers (diagnostics) 
+! KDHVTLS : Number of variables for individual tiles
+! KDHFTLS : Number of fluxes for individual tiles
+! KDHVTSS : Number of variables for snow energy budget
+! KDHFTSS : Number of fluxes for snow energy budget
+! KDHVTTS : Number of variables for soil energy budget
+! KDHFTTS : Number of fluxes for soil energy budget
+! KDHVTIS : Number of variables for sea ice energy budget
+! KDHFTIS : Number of fluxes for sea ice energy budget
+! KDHVSSS : Number of variables for snow water budget
+! KDHFSSS : Number of fluxes for snow water budget
+! KDHVIIS : Number of variables for interception layer water budget
+! KDHFIIS : Number of fluxes for interception layer water budget
+! KDHVWLS : Number of variables for soil water budget
+! KDHFWLS : Number of fluxes for soil water budget
 
 ! - 2D (0:KLEV) .
 
@@ -287,6 +308,13 @@ SUBROUTINE CALLPAR (CDCONF,KIDIA,KFDIA,KLON,KLEVS,KTILES &
 ! PVW        : V-COMPONENT OF WIND FOR WAVE MODEL
 ! PI10FG     : WIND GUST AT 10 m FOR CURRENT TIME LEVEL (m/s)
 ! PILSPF     : LARGE SCALE PRECIPITATION FRACTION (0-1)
+! PDHTLS     : Diagnostic array for tiles (see module yomcdh)
+! PDHTSS     : Diagnostic array for snow T (see module yomcdh)
+! PDHTTS     : Diagnostic array for soil T (see module yomcdh)
+! PDHTIS     : Diagnostic array for ice T (see module yomcdh)
+! PDHSSS     : Diagnostic array for snow mass (see module yomcdh)
+! PDHIIS     : Diagnostic array for interception layer (see module yomcdh)
+! PDHWLS     : Diagnostic array for soil water (see module yomcdh)
 
 
 !-----------------------------------------------------------------------
@@ -331,6 +359,7 @@ SUBROUTINE CALLPAR (CDCONF,KIDIA,KFDIA,KLON,KLEVS,KTILES &
 !     Modified 99-05-25 JJMorcrette Solar duration, Aerosol optical prop
 !     Modified 9909 JJMorcrette clear-sky radiative fluxes
 !     Modified 99-03-26 ACM Beljaars P Viterbo: Tiling of the land-surface
+!     Modified 2000-05-17 P Viterbo: Upgrade of surface DDH
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -415,6 +444,10 @@ INTEGER_M :: KTDIA
 INTEGER_M :: KTILES
 INTEGER_M :: KVCLIS
 INTEGER_M :: KVRADF
+INTEGER_M :: KLEVI,KLEVSN
+INTEGER_M :: KDHVTLS,KDHFTLS,KDHVTSS,KDHFTSS,KDHVTTS,KDHFTTS
+INTEGER_M :: KDHVTIS,KDHFTIS,KDHVSSS,KDHFSSS,KDHVIIS,KDHFIIS
+INTEGER_M :: KDHVWLS,KDHFWLS
 
 
 !*
@@ -510,6 +543,14 @@ REAL_B :: PUW(KLON), PVW(KLON)
 
 REAL_B :: PI10FG(KLON),PILSPF(KLON)
 
+REAL_B :: PDHTLS(KLON,KTILES,KDHVTLS+KDHFTLS)
+REAL_B :: PDHTSS(KLON,KLEVSN,KDHVTSS+KDHFTSS)
+REAL_B :: PDHTTS(KLON,KLEVS,KDHVTTS+KDHFTTS)
+REAL_B :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS)
+REAL_B :: PDHSSS(KLON,KLEVSN,KDHVSSS+KDHFSSS)
+REAL_B :: PDHIIS(KLON,KDHVIIS+KDHFIIS)
+REAL_B :: PDHWLS(KLON,KLEVS,KDHVWLS+KDHFWLS)
+
 
 !            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
 !                 --------------------------------------
@@ -540,6 +581,7 @@ REAL_B :: ZSUDU(KLON)
 REAL_B :: ZRADI(KLON,KLEV) , ZCFUDG(KLON,KLEV)
 REAL_B :: ZEVAPSNW(KLON)
 REAL_B :: ZDSRP(KLON)
+REAL_B :: ZTSKRAD(KLON)
 !---- added for convenience                    
 REAL_B :: ZTHT(KLON,KLEV+1), ZEMIT(KLON)
 
@@ -819,10 +861,10 @@ DO JK=0,KLEV
     PFCSQL(JL,JK) = _ZERO_
     PFCCQL(JL,JK) = _ZERO_
     PFCCQN(JL,JK) = _ZERO_
-    zmfude_rate(jl,jk) = _ZERO_
-    zmfdde_rate(jl,jk) = _ZERO_
   ENDDO
 ENDDO
+zmfude_rate(:,:) = _ZERO_
+zmfdde_rate(:,:) = _ZERO_
 
 !     1.5.1 Save initial tendencies for stochastic physic perturbation
 
@@ -951,6 +993,10 @@ IF ( LERADI ) THEN
        &)
     ENDIF
 
+! Store the skin T seen by the full radiation timestep
+
+    IF (.NOT. LPHYLIN) PEMTU(KIDIA:KFDIA,KLEV-6)=PTL(KIDIA:KFDIA)
+
   ELSE
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
@@ -965,6 +1011,14 @@ IF ( LERADI ) THEN
       PFRSOC(JL,1)=_ZERO_
       PFRTHC(JL,1)=_ZERO_
     ENDDO
+  ENDIF
+
+! Use the skin T from the last full radiation timestep
+
+  IF (LPHYLIN) THEN
+    ZTSKRAD(KIDIA:KFDIA)=PTL(KIDIA:KFDIA)
+  ELSE
+    ZTSKRAD(KIDIA:KFDIA)=PEMTU(KIDIA:KFDIA,KLEV-6)
   ENDIF
 
 !*         2.5  RADIATIVE FLUXES AT EVERY TIME-STEP
@@ -1065,6 +1119,7 @@ ELSE
   ENDDO
   PEMIS(KIDIA:KFDIA)=PEMISF(KIDIA:KFDIA)
   PISUND(KIDIA:KFDIA)=_ZERO_
+  ZTSKRAD(KIDIA:KFDIA)=PTL(KIDIA:KFDIA)
 ENDIF
 
 !- accumulated clear-sky fluxes for full budget
@@ -1175,12 +1230,14 @@ ENDIF
 IF ( LEVDIF ) THEN
   IF (LPHYLIN) THEN
     CALL VDFMAIN (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES &
+     &, KLEVSN ,KLEVI  ,KDHVTLS,KDHFTLS,KDHVTSS,KDHFTSS &
+     &, KDHVTTS,KDHFTTS,KDHVTIS,KDHFTIS &
      &, TSPHY,ITVL,ITVH &
      &, PU    , PV     , PT    , PQ    , PAPRS , ZGEOM1 &
      &, PTL   , PTSA   , ZWSAM1M &
      &, PFRSO(1,KLEV)  , PFRTH(1,KLEV) , PEMIS &
      &, PTSN,PTIA(1,1), PSST  , ZFRTI , ZALBTI , ZWLMX&
-     &, PCHAR &
+     &, PCHAR , ZTSKRAD &
 ! OUTPUT
      &, ZAZ0M , ZAZ0H &
      &, PVDIS , PFTLHEV &
@@ -1193,15 +1250,19 @@ IF ( LEVDIF ) THEN
 !-UPDATED FIELDS FOR TILES
      &,PUSTRTI,PVSTRTI ,PAHFSTI,PEVAPTI,PTSKTI &
 ! FLUX OUTPUTS
-     &, PDIFTS, PDIFTQ, PSTRTU , PSTRTV , zkh_vdf      )
+     &, PDIFTS, PDIFTQ, PSTRTU , PSTRTV , zkh_vdf &
+! DDH OUTPUTS
+     &, PDHTLS, PDHTSS, PDHTTS ,PDHTIS )
   ELSE
     CALL VDFOUTER (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES &
+     &, KLEVSN ,KLEVI  ,KDHVTLS,KDHFTLS,KDHVTSS,KDHFTSS &
+     &, KDHVTTS,KDHFTTS,KDHVTIS,KDHFTIS &
      &, TSPHY,ITVL,ITVH &
      &, PU    , PV     , PT    , PQ    , PAPRS , ZGEOM1 &
      &, PTL   , PTSA   , ZWSAM1M &
      &, PFRSO(1,KLEV)  , PFRTH(1,KLEV) , PEMIS &
      &, PTSN,PTIA(1,1), PSST  , ZFRTI , ZALBTI , ZWLMX &
-     &, PCHAR &
+     &, PCHAR , ZTSKRAD &
 ! OUTPUT
      &, ZAZ0M , ZAZ0H &
      &, PVDIS , PFTLHEV &
@@ -1214,7 +1275,9 @@ IF ( LEVDIF ) THEN
 !-UPDATED FIELDS FOR TILES
      &,PUSTRTI,PVSTRTI ,PAHFSTI,PEVAPTI,PTSKTI &
 ! FLUX OUTPUTS
-     &, PDIFTS, PDIFTQ, PSTRTU , PSTRTV , zkh_vdf      )
+     &, PDIFTS, PDIFTQ, PSTRTU , PSTRTV , zkh_vdf      &
+! DDH OUTPUTS
+     &, PDHTLS, PDHTSS, PDHTTS ,PDHTIS )
   ENDIF
 
 ! contribution of VDIF
@@ -1244,8 +1307,16 @@ ELSE
     PQCFL(JL)=_ZERO_
     PBLH(JL)=_ZERO_
     PFWSB(JL)=_ZERO_
+    ZGUST(JL)=_ZERO_
   ENDDO
+
   ZEVAPSNW(KIDIA:KFDIA)=_ZERO_
+! DDH
+  PDHTLS(KIDIA:KFDIA,:,:)=_ZERO_
+  PDHTSS(KIDIA:KFDIA,:,6)=_ZERO_
+  PDHTSS(KIDIA:KFDIA,:,KDHVTSS+1:KDHVTSS+4)=_ZERO_
+  PDHTTS(KIDIA:KFDIA,:,KDHVTTS+1:KDHVTTS+4)=_ZERO_
+  PDHTIS(KIDIA:KFDIA,:,KDHVTIS+1:KDHVTIS+4)=_ZERO_
   DO JK=0,KLEV
     DO JL=KIDIA,KFDIA
       PDIFTQ(JL,JK)=_ZERO_
@@ -1501,19 +1572,6 @@ FIRST_STEP: DO JITER=1,IMAX
       ENDDO
     ENDIF
   ENDIF
-!       Diagnostics for chemical transport modelling ERA40
-
-!       Convection
-if (LERA40) then
-  do jk=1,klev
-    do jl=kidia,kfdia
-      pextra(jl,jk, 5)=pextra(jl,jk, 5)+zmfu(jl,jk)*TSTEP
-      pextra(jl,jk, 6)=pextra(jl,jk, 6)+zmfd(jl,jk)*TSTEP
-      pextra(jl,jk, 7)=pextra(jl,jk, 7)+zmfude_rate(jl,jk)*TSTEP
-      pextra(jl,jk, 8)=pextra(jl,jk, 8)+zmfdde_rate(jl,jk)*TSTEP
-    end do
-  end do 
-endif
 
 !     ------------------------------------------------------------------
 
@@ -1635,15 +1693,23 @@ endif
 ENDDO FIRST_STEP
 
 !       Diagnostics for chemical transport modelling ERA40
-!       Cloud Scheme + turbulent diffusion
 
 if (LERA40) then
   do jk=1,klev
     do jl=kidia,kfdia
+!       Convection
+      if(llcum(jl)) then
+        pextra(jl,jk, 5)=pextra(jl,jk, 5)+zmfu(jl,jk)*TSTEP
+        pextra(jl,jk, 6)=pextra(jl,jk, 6)+zmfd(jl,jk)*TSTEP
+        pextra(jl,jk, 7)=pextra(jl,jk, 7)+zmfude_rate(jl,jk)*TSTEP
+        pextra(jl,jk, 8)=pextra(jl,jk, 8)+zmfdde_rate(jl,jk)*TSTEP
+      endif
+!       Cloud Scheme (3D-precip)
       pextra(jl,jk, 9)=pextra(jl,jk, 9)+PFPLCL(jl,jk)*TSTEP&
                                       &+PFPLCN(jl,jk)*TSTEP&
                                       &+PFPLSL(jl,jk)*TSTEP&
                                       &+PFPLSN(jl,jk)*TSTEP
+!       turbulent diffusion
       pextra(jl,jk,10)=pextra(jl,jk,10)+zkh_vdf(jl,jk)*TSTEP
     end do
   end do 
@@ -1774,6 +1840,9 @@ IF ( LESURF ) THEN
 !*         9.1   CALL SRFMAIN
   CALL SRFMAIN(&
    &KIDIA   , KFDIA , KLON  , KLEV  , KLEVS  , KTILES &
+   &, KLEVSN  , KLEVI ,KDHVTSS,KDHFTSS, KDHVTTS,KDHFTTS &
+   &, KDHVTIS ,KDHFTIS,KDHVSSS,KDHFSSS, KDHVIIS,KDHFIIS &
+   &, KDHVWLS ,KDHFWLS &
    &, TSPHY   , ITVL  , ITVH  , ZFRTI , PAHFSTI, PEVAPTI, ZFRSOTI &
    &, LLLAND  , LLSICE, LESICE, LLNH &
    &, ZSNM1M  , PTSN  , PASN  , PRSN  , PTSA   , PTIA &
@@ -1786,7 +1855,9 @@ IF ( LESURF ) THEN
    &, PFWEV &
 !-TENDENCIES OUTPUT
    &, PSNSE1  , PTSNE1, PASNE1, PRSNE1, PTSAE1 , PTIAE1, PWLE1 &
-   &, PWSAE1)
+   &, PWSAE1 &
+! DDH OUTPUTS
+   &, PDHTSS  , PDHTTS, PDHTIS, PDHSSS, PDHIIS , PDHWLS)
 
 ELSE
 
@@ -1799,6 +1870,16 @@ ELSE
     PFWG12(JL)=_ZERO_
     PFWEV(JL)=_ZERO_
   ENDDO
+! DDH
+  PDHTSS(KIDIA:KFDIA,:,1:5)=_ZERO_
+  PDHTSS(KIDIA:KFDIA,:,11:KDHVTSS+KDHFTSS)=_ZERO_
+  PDHTTS(KIDIA:KFDIA,:,1:KDHVTTS)=_ZERO_
+  PDHTTS(KIDIA:KFDIA,:,9:KDHVTTS+KDHFTTS)=_ZERO_
+  PDHTIS(KIDIA:KFDIA,:,1:KDHVTIS)=_ZERO_
+  PDHTIS(KIDIA:KFDIA,:,9:KDHVTIS+KDHFTIS)=_ZERO_
+  PDHSSS(KIDIA:KFDIA,:,:)=_ZERO_
+  PDHIIS(KIDIA:KFDIA,:)=_ZERO_
+  PDHWLS(KIDIA:KFDIA,:,:)=_ZERO_
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1822,24 +1903,16 @@ IF (LSTOPH.AND..NOT.LACUMTND.AND.KSTEP >= 0) THEN
       ENDDO
     ENDDO
 
-    PTENT(:,:)=PTENT(:,:)*RSLWX
-    PTENQ(:,:)=PTENQ(:,:)*RSLWX
-
   ELSE
     ZSUBT(:,:)=PT(:,:)
     ZSUBQ(:,:)=PQ(:,:)
   ENDIF
 
   CALL STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,  TSPHY,&
-   &ZSUBT,     ZSUBQ,     PRSF1,&
+   &ZSUBT, ZSUBQ, PT, PQ, PRSF1,&
    &ZTENUIN,ZTENVIN,ZTENTIN,ZTENQIN,&
    &PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ,&
    &PTENU,  PTENV,  PTENT,  PTENQ)
-
-  IF( LDSLPHY ) THEN
-    PTENT(:,:)=PTENT(:,:)/RSLWX
-    PTENQ(:,:)=PTENQ(:,:)/RSLWX
-  ENDIF
 
 ENDIF
 

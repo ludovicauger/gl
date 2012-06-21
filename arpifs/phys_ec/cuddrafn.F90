@@ -274,7 +274,7 @@ DO JK=3,KLEV
    if ( abs(pmfd(jl,jk-1)) > _ZERO_ )then
     zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
     zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
-    pmfdde_rate(jl,jk-1)=ZDMFDE(JL)/(pmfd(jl,jk-1)*zdelz)
+    pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
    end if
    
   else
@@ -285,13 +285,13 @@ DO JK=3,KLEV
    if ( abs(pmfd(jl,jk-1)) > _ZERO_ )then
     zrho=paph(jl,jk-1)/(rd*PTENH(JL,JK-1))
     zdelz=(PAPH(JL,JK)-PAPH(JL,JK-1))/(rg*zrho)
-    pmfdde_rate(jl,jk-1)=ZDMFDE(JL)/(pmfd(jl,jk-1)*zdelz)
+    pmfdde_rate(jl,jk-1)=-ZDMFDE(JL)/zdelz
    end if
    
    if ( abs(pmfd(jl,jk)) > _ZERO_ )then
     zrho=paph(jl,jk)/(rd*PTENH(JL,JK))
     zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(rg*zrho)
-    pmfdde_rate(jl,jk)=_ONE_ / zdelz
+    pmfdde_rate(jl,jk)=-pmfd(jl,jk)/ zdelz
    end if
    
   end if

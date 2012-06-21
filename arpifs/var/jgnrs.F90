@@ -1,4 +1,4 @@
-SUBROUTINE JGNRS(LDTOUQ)
+SUBROUTINE JGNRS
 
 !**** *JGNRS*    - NORMALISATION OF
 !*                 BACKGROUND ERRORS IN SPECTRAL SPACE
@@ -14,20 +14,9 @@ SUBROUTINE JGNRS(LDTOUQ)
 
 !        *CALL* *JGNRS*
 
-!        INPUT:
-!          LDTOUQ : .TRUE. the Q field is modified
-!                          the Q field is not touched
-
-!        OUTPUT:
-
 !     METHOD.
 !     -------
 !          Divide by sigmas (autoadjoint operator)
-
-
-!     EXTERNALS.
-!     ----------
-
 
 !     REFERENCE.
 !     ----------
@@ -57,16 +46,11 @@ SUBROUTINE JGNRS(LDTOUQ)
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,LSPO3
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
-USE YOMJG    , ONLY : LNOQ     ,NFCEMVO  ,NFCEMD   ,&
-            &NFCEMTU  ,NFCEMQ   ,NFCEMO3  ,NFCEMZ   ,FCEMN    ,&
-            &FCEMNPU
+USE YOMJG    , ONLY : LNOQ     ,FCEMN
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
 
 IMPLICIT NONE
-
-
-LOGICAL LDTOUQ
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILV, JLV
@@ -79,18 +63,14 @@ INTEGER_M :: ILV, JLV
 
 DO JLV=1,NFLEVL
   ILV=MYLEVS(JLV)
-  SPVOR(JLV,:) = SPVOR(JLV,:)/FCEMN(ILV,NFCEMVO)
-  SPDIV(JLV,:) = SPDIV(JLV,:)/FCEMN(ILV,NFCEMD)
-  SPT  (JLV,:) = SPT  (JLV,:)/FCEMN(ILV,NFCEMTU)
-  IF (LDTOUQ .AND. .NOT.LNOQ) THEN
-    SPQ(JLV,:) = SPQ(JLV,:)/FCEMN(ILV,NFCEMQ)
-  ENDIF
-  IF (LSPO3) THEN
-    SPO3(JLV,:) = SPO3( JLV,:)/FCEMN(ILV,NFCEMO3)
-  ENDIF
+  SPVOR(JLV,:) = SPVOR(JLV,:)/FCEMN%VO(ILV)
+  SPDIV(JLV,:) = SPDIV(JLV,:)/FCEMN%D (ILV)
+  SPT  (JLV,:) = SPT  (JLV,:)/FCEMN%TU(ILV)
+  SPQ  (JLV,:) = SPQ  (JLV,:)/FCEMN%Q  (ILV)
+  IF (LSPO3) SPO3(JLV,:) = SPO3( JLV,:)/FCEMN%O3(ILV)
 ENDDO
 IF (NPSP == 1) THEN
-  SPSP(:) = SPSP(:)/FCEMNPU
+  SPSP(:) = SPSP(:)/FCEMN%PSU
 ENDIF
 
 !     ------------------------------------------------------------------

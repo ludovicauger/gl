@@ -1,0 +1,384 @@
+#!/bin/ksh
+#
+# A script for ODB-software (interactive version):
+#
+#  (1) to create load balanced ECMA-database from ECMASCR
+#  (2) to create load balanced CCMA-database from ECMA
+#  (3) to perform matchup from CCMA to ECMA databases
+#
+# Usage: odbshuffle -i input_db
+#                   -o output_db
+#                   -n no. PEs to be used  (default=$NPES, max<=no. of pools; auto-adjusted)
+#                   -N no. PEs to be used  (synonym for -n)
+#                   -a no. of (virtual) procs in A-dir  (default=no. of pools in input database)
+#                   -b no. of (virtual) procs in B-dir  (default=1)
+#                   -T no. of timeslots       (default=7 as in 6h 4DVar)
+#                   -L date for left margin in YYYYMMDDHH (default=basetime - 3h)
+#                   -R date for right margin in YYYYMMDDHH (default=basetime + 3h)
+#                   -F ECMA or CCMA (final traj performed with ECMA=default or CCMA ?)
+#                   -x executable
+#                   -D runs under debugger (say 'cvd' or 'dbx')
+#                   -s memory_size (default=100MB)
+#                   -M          (this is a Mandalay run)
+#                   -B analysis basetime in YYYYMMDDHH
+#
+# Author: Sami Saarinen, ECMWF, 17-Sep-1999
+#            -"-          -"-   15-Dec-1999 (prod. vers#1 : ECMA->CCMA & ECMASCR->ECMA)
+#            -"-          -"-   05-Oct-2000 (Mandalay support)
+#
+
+banner odbshuffle
+
+export ODB_STATIC_LINKING=1
+
+[[ "$ODB_SYSPATH" = "" ]] && {
+	echo "***Error: ODB_SYSPATH not defined"
+	exit 1
+}
+[[ "$ODB_BINPATH" = "" ]] && {
+	echo "***Error: ODB_BINPATH not defined"
+	exit 1
+}
+[[ "$ODB_VERSION" = "" ]] && {
+	echo "***Error: ODB_VERSION not defined"
+	exit 1
+}
+
+
+echo "ODB_VERSION=$ODB_VERSION"
+echo "ODB_SYSPATH=$ODB_SYSPATH"
+echo "ODB_BINPATH=$ODB_BINPATH"
+
+[[ "$NPES"        = "" ]] && export NPES=1
+
+thisdir=`pwd`
+[[ "$WDIR"        = "" ]] && export WDIR=$thisdir
+
+CMD=`basename $0`
+PARAMS="$@"
+FLAGS=i:o:n:a:b:N:T:L:R:x:s:D:F:B:M
+PRINT_FLAGS=`echo $FLAGS | sed 's/://g'`
+
+usage="Usage: $CMD [-${PRINT_FLAGS}]"
+
+#
+# Parse arguments
+#
+
+thecase=none
+na=0
+nb=0
+nab=0
+npools=0
+input_db=none
+output_db=none
+tslots=7
+left=
+right=
+Exe=
+memsize=300
+debugger=
+fintraj=ECMA
+mandalay=
+if [[ "$BASETIME" != "" ]] ; then
+  basetime=$BASETIME
+else
+  basetime=
+fi
+
+abort=no
+while getopts ${FLAGS} i
+do
+#  echo '$i='"$i : $OPTARG"
+  case $i in
+  i)	input_db="$OPTARG";;
+  o)	output_db="$OPTARG";;
+  n|N)	export NPES="$OPTARG";;
+  a)	na="$OPTARG";;
+  b)	nb="$OPTARG";;
+  T)	tslots="$OPTARG";;
+  L)	left="$OPTARG";;
+  R)	right="$OPTARG";;
+  x)	Exe="$OPTARG";;
+  s)	memsize="$OPTARG";;
+  D)	debugger="$OPTARG";;
+  F)	fintraj="$OPTARG";;
+  M)	mandalay="-M";;
+  B)	basetime="$OPTARG";;
+  \?)   abort=yes; break;;
+  esac
+done
+
+#
+# Detect case from input_db & output_db
+#
+
+input_dir=$WDIR/$input_db
+output_dir=$WDIR/$output_db
+
+if [[ "$abort" = "no" ]] ; then
+
+  if [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMA" ]] ; then
+    thecase=screen
+  elif [[ "$input_db" = "ECMA" && "$output_db" = "CCMA" ]] ; then
+    thecase=minim
+  elif [[ "$input_db" = "CCMA" && "$output_db" = "ECMA" ]] ; then
+    thecase=matchup
+  else
+    echo "***Error: Conflicting input ($input_db) and output ($output_db) databases"
+    abort=yes
+  fi
+fi
+
+#
+# Check existence of directories
+#
+
+if [[ ! -d $input_dir ]] ; then
+  echo "*** Error: Input directory '$input_dir' for '$input_db' does not exist"
+  abort=yes
+fi
+
+if [[ "$abort" = "no" ]] && [[ "$output_dir" = "" ]] ; then
+  output_dir=`echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%s",$i);}'`
+  output_dir="${output_dir}/$output_db"
+fi
+
+if [[ "$abort" = "no" ]] && [[ ! -d "$output_dir" ]] ; then
+  mkdir -p $output_dir || abort=yes
+  if [[ "$abort" = "yes" ]] ; then
+    echo "*** Error: Cannot create output directory '$output_dir' for '$output_db'"
+  fi
+fi
+
+if [[ "$abort" = "no" ]] ; then
+  ddfile=$input_dir/${input_db}.dd
+  if [[ -f $ddfile ]] ; then
+    npools=`head -5 $ddfile | tail -1`
+    if [[ "$basetime" = "" ]] ; then
+      yyyymmddhh=`head -4 $ddfile | tail -1 | awk '{printf("%8.8d%2.2d\n",$1,$2/10000);}'`
+    else
+      yyyymmddhh=$basetime
+    fi
+    if [[ "$left" = "" ]] ; then
+      left_margin=-180
+    else
+      left_margin=`datediff -m  ${left}00 ${yyyymmddhh}00`
+    fi
+    if [[ "$right" = "" ]] ; then
+      right_margin=180
+    else
+      right_margin=`datediff -m ${right}00 ${yyyymmddhh}00`
+    fi
+  else
+    echo "***Error: Data dictionary file '$ddfile' not found"
+    abort=yes
+  fi
+  if [[ $na -eq 0 ]] || [[ $nb -eq 0 ]] ; then
+    na=$npools
+    nb=1
+  fi
+  nab=`expr $na \* $nb`
+  [[ $NPES -gt $nab    ]] && export NPES=$nab
+  [[ $NPES -gt $npools ]] && export NPES=$npools
+fi
+
+size=$((memsize*1024))
+echo "==> memsize=${memsize}MBytes, size=${size}KBytes"
+
+#
+# Abort if on error
+#
+
+echo "==> Input-DB  = '$input_db'"
+echo "==> Input     = '$input_dir'"
+echo "==> Output-DB = '$output_db'"
+echo "==> Output    = '$output_dir'"
+echo "==> Case      = '$thecase'"
+echo "==> FinTraj-DB= '$fintraj'"
+echo "==> npools=$npools, nab=$nab, na=$na, nb=$nb, NPES=$NPES"
+
+shift `expr $OPTIND - 1`
+
+if [[ $# -ne 0 || "$abort" = "yes" ]] ; then
+  echo "$usage" >&2
+#  echo "Flags:"
+  exit 1
+fi
+
+#
+# Get going
+#
+
+cd $input_dir
+
+export IOASSIGN=$WDIR/IOASSIGN.$thecase.$$
+
+args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin -T$tslots $mandalay"
+
+if [[ $thecase = screen ]] ; then
+  export ODB_SRCPATH_ECMASCR=$input_dir
+  export ODB_DATAPATH_ECMASCR=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iECMASCR -oECMA $args"
+
+  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
+    list=IOASSIGN.ECMA
+  else
+    list=IOASSIGN.ECMA ECMA.so ECMA.ddl_ ECMA.h ECMA_H.h ECMA_update_ddrs.so
+  fi
+
+  cd $ODB_SYSPATH
+  for f in $list
+  do
+    if [[ -f $f ]] ; then
+      cp $f $output_dir
+      chmod u+w $output_dir/$f
+    fi
+  done
+  [[ -f IOASSIGN ]] || ln -s IOASSIGN.ECMA IOASSIGN
+
+  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
+    list=IOASSIGN.ECMASCR
+  else
+    list=IOASSIGN.ECMASCR ECMASCR.so ECMASCR.ddl_ ECMASCR.h ECMASCR_H.h ECMASCR_*obsort*.so
+  fi
+
+  cd $ODB_SYSPATH
+  for f in $list
+  do
+    if [[ -f $f ]] ; then
+      cp $f $input_dir
+      chmod u+w $input_dir/$f
+    fi
+  done
+
+  cd $input_dir
+  if [[ "$mandalay" = "" ]] ; then
+    cat IOASSIGN.ECMASCR $output_dir/IOASSIGN.ECMA > $IOASSIGN
+  else
+    cat IOASSIGN $output_dir/IOASSIGN.ECMA > $IOASSIGN
+  fi
+
+elif [[ $thecase = minim ]] ; then
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_CCMA=$output_dir
+  export ODB_DATAPATH_CCMA=$output_dir
+  args="-iECMA -oCCMA $args"
+
+  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
+    list=IOASSIGN.CCMA
+  else
+    list=IOASSIGN.CCMA CCMA.so CCMA.ddl_ CCMA.h CCMA_H.h CCMA_update_ddrs.so
+  fi
+
+  cd $ODB_SYSPATH
+  for f in $list
+  do
+    if [[ -f $f ]] ; then
+      cp $f $output_dir
+      chmod u+w $output_dir/$f
+    fi
+  done
+  [[ -f IOASSIGN  ]] || ln -s IOASSIGN.CCMA IOASSIGN
+
+  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
+    list=IOASSIGN.ECMA
+  else
+    list=IOASSIGN.ECMA ECMA.so ECMA.ddl_ ECMA.h ECMA_H.h ECMA_*obsort*.so
+  fi
+
+  cd $ODB_SYSPATH
+  for f in $list
+  do
+    if [[ -f $f ]] ; then
+      cp $f $input_dir
+      chmod u+w $input_dir/$f
+    fi
+  done
+
+  cd $input_dir
+  cat IOASSIGN.ECMA $output_dir/IOASSIGN.CCMA > $IOASSIGN
+
+elif [[ $thecase = matchup ]] ; then
+  export ODB_SRCPATH_CCMA=$input_dir
+  export ODB_DATAPATH_CCMA=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iCCMA -oECMA $args -F$fintraj"
+
+  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
+    list=IOASSIGN.ECMA
+  else
+    list=IOASSIGN.ECMA ECMA.so ECMA.ddl_ ECMA.h ECMA_H.h ECMA_matchup_*.so
+  fi
+
+  cd $ODB_SYSPATH
+  for f in $list
+  do
+    if [[ -f $f ]] ; then
+      cp $f $output_dir
+      chmod u+w $output_dir/$f
+    fi
+  done
+  [[ -f IOASSIGN ]] || ln -s IOASSIGN.ECMA IOASSIGN
+
+  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
+    list=IOASSIGN.CCMA
+  else
+    list=IOASSIGN.CCMA CCMA.so CCMA.ddl_ CCMA.h CCMA_H.h CCMA_matchup_*.so
+  fi
+
+  cd $ODB_SYSPATH
+  for f in $list
+  do
+    if [[ -f $f ]] ; then
+      cp $f $input_dir
+      chmod u+w $input_dir/$f
+    fi
+  done
+
+  cd $input_dir
+  cat IOASSIGN.CCMA $output_dir/IOASSIGN.ECMA > $IOASSIGN
+fi
+
+cat $IOASSIGN
+
+#
+# Execute
+#
+
+ulimit -c 0
+ulimit -d $size
+ulimit -s $size
+ulimit -m $size
+ulimit -v $size
+limit
+
+if [[ "$debugger" != "" ]] ; then
+  export ODB_ERRTRA=0
+#  export ODB_DEBUG=1
+  [[ "$Exe" = "" ]] && Exe=$ODB_BINPATH/shuffle.1.x
+  [[ -x $Exe ]] || Exe=$ODB_BINPATH/shuffle.x
+  echo "$Exe $args"
+  $debugger $Exe
+else
+#  if [[ $NPES -gt 1 ]] ; then
+    [[ "$Exe" = "" ]] && Exe=$ODB_BINPATH/shuffle.x
+    echo "mpirun -np $NPES $Exe $args"
+          mpirun -np $NPES $Exe $args
+#  else
+#    [[ "$Exe" = "" ]] && Exe=`which shuffle.1.x`
+#    echo "$Exe $args"
+#          $Exe $args
+#  fi
+fi
+
+#
+# Clean-up
+#
+
+rm -f $IOASSIGN
+

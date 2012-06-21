@@ -99,6 +99,7 @@ INTEGER_M :: JREPL
 !     LOCAL REAL SCALARS
 REAL_B :: ZGT
 
+character(len=5), save :: CLera40 = 'UNDEF'
 
 !  -------------------------------------------------------------------
 
@@ -109,9 +110,16 @@ REAL_B :: ZGT
 !*          1.1         TEMPERATURE
 
 IF(CDPAR == 'TEMPR')   THEN
-  CALL BIASCOR(LDBC,KST,PSPP,PST,PSTNBC,&
-   &CDIDENT,KIM,KID,KIH,PLAT,PLONG,KRSTYP,&
-   &KMISS,PMISS)
+  if (CLera40 == 'UNDEF') call getenv('OBPATH',CLera40)
+  if (CLera40 == 'era40') then
+    CALL BIASCOR_era40(LDBC,KST,PSPP,PST,PSTNBC,&
+     &CDIDENT,KIM,KID,KIH,PLAT,PLONG,KRSTYP,&
+     &KMISS,PMISS)
+  else
+    CALL BIASCOR(LDBC,KST,PSPP,PST,PSTNBC,&
+     &CDIDENT,KIM,KID,KIH,PLAT,PLONG,KRSTYP,&
+     &KMISS,PMISS)
+  endif
 ! DO JREPL = 1 , KST
 !   PSTNBC(JREPL)=PST(JREPL)
 ! ENDDO

@@ -55,9 +55,7 @@ SUBROUTINE CHGRIDF(CDFN,LDLIMDRYQ,KOUT,KGP,KFIRST,KLAST,PB1,PB2)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NPROMA   ,NFLEVG
-USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
@@ -75,8 +73,8 @@ REAL_B :: ZGP1(NPROMA,KGP),ZGP2(NPROMA,KGP),ZGPOUT(NPROMA,KGP)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBL, IBUFLEN, IEND, IENDROW, IMAXRECS, INUMB,&
-             &IPCT, IST, ISTROW, IZBUFF, J, JGP, JKGLO, &
-             &JLAT
+             &IPCT, IST, ISTROW, IZBUFF, J, JGP, JKGLO
+
 
 
 INTERFACE
@@ -86,153 +84,73 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF (LMESSP) THEN
 
-!*       1.    PREAMBLE (MESSAGE PASSING VERSION)
-!              ----------------------------------
+!*       1.    PREAMBLE
+!              --------
 
-  IPCT=1
+IPCT=1
 
 !*       2.   ADD/SUB GRID-POINT DATA
 
-  DMPACKETS_LOOP: DO JKGLO=1,NGPTOT,NPROMA
-    IBL=(JKGLO-1)/NPROMA+1
-    IST =1
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(PB1,IPCT,JKGLO,IST,IEND,ZGP1)
-    CALL SC2RDG(PB2,IPCT,JKGLO,IST,IEND,ZGP2)
+DMPACKETS_LOOP: DO JKGLO=1,NGPTOT,NPROMA
+  IBL=(JKGLO-1)/NPROMA+1
+  IST =1
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  CALL SC2RDG(PB1,IPCT,JKGLO,IST,IEND,ZGP1)
+  CALL SC2RDG(PB2,IPCT,JKGLO,IST,IEND,ZGP2)
 
-    DO JGP=1,KGP
+  DO JGP=1,KGP
 
 !*          Fields which are not touched
 
-      IF(JGP < KFIRST .OR. JGP > KLAST) THEN
-        DO J=IST,IEND
-          ZGPOUT(J,JGP)=ZGP1(J,JGP)
-        ENDDO
+    IF(JGP < KFIRST .OR. JGP > KLAST) THEN
+      DO J=IST,IEND
+        ZGPOUT(J,JGP)=ZGP1(J,JGP)
+      ENDDO
 
 !*          Humidity
 
-      ELSEIF(JGP >= KFIRST .AND. JGP <= (KFIRST+NFLEVG)) THEN
-        IF(CDFN == 'ADD') THEN
-          DO J=IST,IEND
-            IF((ZGP1(J,JGP) <= -_ONE_).AND.LDLIMDRYQ)THEN
-              ZGPOUT(J,JGP)=-1.E-6_JPRB*(_ONE_+ZGP1(J,JGP))
-            ELSE
-              ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
-            ENDIF
-          ENDDO
-        ELSEIF(CDFN == 'SUB') THEN
-          DO J=IST,IEND
-            IF((ZGP1(J,JGP) < 5.E-6_JPRB).AND.LDLIMDRYQ)THEN
-              ZGPOUT(J,JGP)=MIN(-_ONE_,-_ONE_-1.E6_JPRB*ZGP1(J,JGP))
-            ELSE
-              ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
-            ENDIF
-          ENDDO
-        ENDIF
+    ELSEIF(JGP >= KFIRST .AND. JGP <= (KFIRST+NFLEVG)) THEN
+      IF(CDFN == 'ADD') THEN
+        DO J=IST,IEND
+          IF((ZGP1(J,JGP) <= -_ONE_).AND.LDLIMDRYQ)THEN
+            ZGPOUT(J,JGP)=-1.E-6_JPRB*(_ONE_+ZGP1(J,JGP))
+          ELSE
+            ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
+          ENDIF
+        ENDDO
+      ELSEIF(CDFN == 'SUB') THEN
+        DO J=IST,IEND
+          IF((ZGP1(J,JGP) < 5.E-6_JPRB).AND.LDLIMDRYQ)THEN
+            ZGPOUT(J,JGP)=MIN(-_ONE_,-_ONE_-1.E6_JPRB*ZGP1(J,JGP))
+          ELSE
+            ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
+          ENDIF
+        ENDDO
+      ENDIF
 
 !*          Ozone (assumed to come directly after humidity)
 
-      ELSEIF(JGP >= (KFIRST+NFLEVG+1) .AND. JGP <= KLAST) THEN
-        IF(CDFN == 'ADD') THEN
-          DO J=IST,IEND
-            ZGPOUT(J,JGP)=MAX(1.E-9_JPRB,ZGP1(J,JGP)+ZGP2(J,JGP))
-          ENDDO
-        ELSEIF(CDFN == 'SUB') THEN
-          DO J=IST,IEND
-            ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
-          ENDDO
-        ENDIF
-      ENDIF
-    ENDDO
-
-    IF(KOUT == 1) THEN
-      CALL SC2WRG(PB1,IPCT,JKGLO,IST,IEND,ZGPOUT)
-    ELSEIF(KOUT == 2) THEN
-      CALL SC2WRG(PB2,IPCT,JKGLO,IST,IEND,ZGPOUT)
-    ENDIF
-
-  ENDDO DMPACKETS_LOOP
-
-ELSE
-
-!*       1.    PREAMBLE (SHARED MEMORY VERSION)
-!              --------------------------------
-
-  INUMB=1
-  IZBUFF=0
-  IBUFLEN=0
-
-
-!*       2.   ADD/SUB GRID-POINT DATA
-
-  SMPACKETS_LOOP: DO JLAT=NDGSA,NSLBR
-
-    IF(NSLBCT(3,JLAT) == 1) THEN
-      ISTROW=MAX(1,NSLBCT(1,JLAT))
-      IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-      IPCT = NLATPBF(ISTROW)
-      IST  = NCIST(ISTROW)
-      IEND = NCIEND(IENDROW)
-      CALL SC2RDG(PB1,IPCT,1,IST,IEND,ZGP1)
-      CALL SC2RDG(PB2,IPCT,1,IST,IEND,ZGP2)
-
-      DO JGP=1,KGP
-
-!*            Fields which are not touched
-
-        IF(JGP < KFIRST .OR. JGP > KLAST) THEN
-          DO J=IST,IEND
-            ZGPOUT(J,JGP)=ZGP1(J,JGP)
-          ENDDO
-
-!*            Humidity
-
-        ELSEIF(JGP >= KFIRST .AND. JGP <= (KFIRST+NFLEVG)) THEN
-          IF(CDFN == 'ADD') THEN
-            DO J=IST,IEND
-              IF((ZGP1(J,JGP) <= -_ONE_).AND.LDLIMDRYQ)THEN
-                ZGPOUT(J,JGP)=-1.E-6_JPRB*(_ONE_+ZGP1(J,JGP))
-              ELSE
-                ZGPOUT(J,JGP)=ZGP1(J,JGP)+ZGP2(J,JGP)
-              ENDIF
-            ENDDO
-          ELSEIF(CDFN == 'SUB') THEN
-            DO J=IST,IEND
-              IF((ZGP1(J,JGP) < 5.E-6_JPRB).AND.LDLIMDRYQ)THEN
-                ZGPOUT(J,JGP)=MIN(-_ONE_,-_ONE_-1.E6_JPRB*ZGP1(J,JGP))
-              ELSE
-                ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
-              ENDIF
-            ENDDO
-          ENDIF
-
-!*            Ozone (assumed to come directly after humidity)
-
-        ELSEIF(JGP >= (KFIRST+NFLEVG+1) .AND. JGP <= KLAST) THEN
-          IF(CDFN == 'ADD') THEN
-            DO J=IST,IEND
-              ZGPOUT(J,JGP)=MAX(1.E-9_JPRB,ZGP1(J,JGP)+ZGP2(J,JGP))
-            ENDDO
-          ELSEIF(CDFN == 'SUB') THEN
-            DO J=IST,IEND
-              ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF(KOUT == 1) THEN
-        CALL SC2WRG(PB1,IPCT,1,IST,IEND,ZGPOUT)
-      ELSEIF(KOUT == 2) THEN
-        CALL SC2WRG(PB2,IPCT,1,IST,IEND,ZGPOUT)
+    ELSEIF(JGP >= (KFIRST+NFLEVG+1) .AND. JGP <= KLAST) THEN
+      IF(CDFN == 'ADD') THEN
+        DO J=IST,IEND
+          ZGPOUT(J,JGP)=MAX(1.E-9_JPRB,ZGP1(J,JGP)+ZGP2(J,JGP))
+        ENDDO
+      ELSEIF(CDFN == 'SUB') THEN
+        DO J=IST,IEND
+          ZGPOUT(J,JGP)=ZGP1(J,JGP)-ZGP2(J,JGP)
+        ENDDO
       ENDIF
     ENDIF
+  ENDDO
+  
+  IF(KOUT == 1) THEN
+    CALL SC2WRG(PB1,IPCT,JKGLO,IST,IEND,ZGPOUT)
+  ELSEIF(KOUT == 2) THEN
+    CALL SC2WRG(PB2,IPCT,JKGLO,IST,IEND,ZGPOUT)
+  ENDIF
 
-  ENDDO SMPACKETS_LOOP
-
-ENDIF
+ENDDO DMPACKETS_LOOP
 
 !     ------------------------------------------------------------------
 

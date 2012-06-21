@@ -36,14 +36,12 @@ SUBROUTINE FLTBGERR
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,&
             &NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ
 USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NOANEF   ,NBGTRUNC
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : ANEBUF   ,NANEBRAD ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS
 
@@ -65,47 +63,19 @@ END INTERFACE
 
 !--- copy analysis errors into zreel
 
-if (LMESSP) then
-  ipct=1
-  MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+ipct=1
+MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 
+  do j=1,NOANEF
     do jk=istc,iendc
-!OCL NOVREC
-      do j=1,NOANEF
-        zreel(jk+jkglo-1,j) = zane(jk,j)
-      enddo
+      zreel(jk+jkglo-1,j) = zane(jk,j)
     enddo
-  enddo MESSP_LOOP_1
+  enddo
+enddo MESSP_LOOP_1
 
-else
-
-  SHMEM_LOOP_1 : do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
-
-      do jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        irof=NSTABUF(jlat)
-        do jlon=1,ilon
-          irof = irof+1
-!OCL NOVREC
-          do j=1,NOANEF
-            zreel(jlon+NSTAGP(jlat),j) = zane(irof,j)
-          enddo
-        enddo
-      enddo
-    endif
-  enddo SHMEM_LOOP_1
-
-endif
 
 !--- filter
 
@@ -130,56 +100,23 @@ call SPEREE (NOANEF,NOANEF,zspec,zreel)
 
 !--- copy errors back into the analysis error buffer
 
-if (LMESSP) then
 
-  ipct=1
-  MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+ipct=1
+MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 
-    DO j=1,NOANEF
-      IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS) CYCLE
-      IF(ANY(j-1 == (/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
-      DO jk=istc,iendc
-        zane(jk,j) = zreel(jk+jkglo-1,j)
-      ENDDO
+  DO j=1,NOANEF
+    IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS) CYCLE
+    IF(ANY(j-1 == (/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
+    DO jk=istc,iendc
+      zane(jk,j) = zreel(jk+jkglo-1,j)
     ENDDO
-    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-  enddo MESSP_LOOP_2
+  ENDDO
+  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+enddo MESSP_LOOP_2
 
-else
-
-  SHMEM_LOOP_2 : do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
-
-      DO jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        irof=NSTABUF(jlat)
-        DO jlon=1,ilon
-          irof = irof+1
-          DO j=1,NOANEF
-            IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS) CYCLE
-            IF(ANY(j-1 == (/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
-            zane(irof,j) = zreel(jlon+NSTAGP(jlat),j)
-          ENDDO
-        ENDDO
-
-        zane(NSTABUF(jlat)       ,:) = zane(NSTABUF(jlat)+ilon,:)
-        zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
-        zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
-      enddo
-      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
-    endif
-  enddo SHMEM_LOOP_2
-
-endif
 
 return
 end

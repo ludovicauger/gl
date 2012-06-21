@@ -23,7 +23,6 @@ SUBROUTINE DEALMOD
 
 #include "tsmbkind.h"
 
-USE YOMGT0B  , ONLY : GT0BUF
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMGT9B  , ONLY : GT9BUF
 USE YOMGPPB  , ONLY : GPPBUF
@@ -33,18 +32,14 @@ USE YOMRINC  , ONLY : SPA3I    ,SPA2I
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER ,&
                              & DEALLOCATE_GRIDPOINT_BUFFER
-
+IMPLICIT NONE
 
 !------------------------------------------------------
 
 !*        1.    DEALLOCATE
 !               ----------
 
-!*           1.1    DECLARED IN YOMGT0B
 
-
-IMPLICIT NONE
-IF(ALLOCATED (GT0BUF)   )  DEALLOCATE (GT0BUF)
 
 !*           1.2   DECLARED IN YOMAUXB
 

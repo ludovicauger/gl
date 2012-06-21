@@ -1,0 +1,254 @@
+#include "julian_lib.c"
+#include "error.c"
+
+
+
+
+/*
+ *  MAIN
+ */
+
+int
+main()
+{
+	yyyymmdd_t date = {0,0,0}, date1 = {0,0,0}, date2 = {0,0,0}, date3 = {0,0,0}, date4 = {0,0,0};
+
+	hhmmss_t hms = {0,0,0}, hms1 = {0,0,0}, hms2 = {0,0,0};
+
+	_int32_t century, century1, yearday, yearday1, diff, hourdiff, mindiff;
+
+	_int32_t days, hours, minutes, secs, secdiff;
+       
+	_int64_t seconds, neg_secs;
+
+	_int32_t julian;
+
+	mydate_t fulldate = {0,0}, fulldate1 = {0,0}, fulldate2 = {0,0};
+/*
+	const _int64_t upper_limit = 10000*365* (_int64_t) SEC_DAY;	
+	*/
+	const _int64_t upper_limit = LONG_MAX;
+	
+	const _int64_t y400 = 146097;
+
+	const _int64_t step = (_int64_t)SEC_DAY;
+/*
+       _int64_t step = y400*SEC_DAY;
+      
+       */
+
+
+
+	date.year = 1900;
+	date.month = 1;
+	date.day = 1;
+
+	hms.hour = 2;
+	hms.min = 39;
+	hms.sec = 50;
+
+
+/*
+	days = 500*(365+365+29);
+
+	addDays(&date, days, &date1);
+
+ 	(void) printf("Date %+05ld%02ld%02ld  +%010ld days  newdate = %+05ld%02ld%02ld\n", date.year,date.month,date.day, days, date1.year,date1.month, date1.day);	
+
+	addDays(&date1, -days, &date2);
+ 	
+	(void) printf("Date %+05ld%02ld%02ld  -%010ld days  newdate = %+05ld%02ld%02ld\n", date1.year, date1.month, date1.day, days, date2.year, date2.month, date2.day);
+
+	(void) printf("\n\n");
+	*/
+
+
+
+
+	dateToJulian(&date, &fulldate.julian);
+	hmsToSeconds(&hms, &fulldate.seconds);
+
+	for (seconds = 0, neg_secs =0 ; seconds < upper_limit; seconds += step, neg_secs -= step) {
+ 
+
+	     
+/*
+		_addSeconds(&fulldate, seconds, &fulldate1);
+       		julianToDate(fulldate1.julian, &date1);
+		secondsToHms(fulldate1.seconds, &hms1);
+		*/
+
+
+		hours = seconds/3600;
+		_addHours(&fulldate, hours, &fulldate1);
+
+		julianToDate(fulldate1.julian, &date1);
+		secondsToHms(fulldate1.seconds, &hms1);
+
+
+                dateToCentury(&date1, &century);
+		centuryToDate(century, &date3);
+		dateToYearday(&date1, &yearday);
+		yeardayToDate(yearday, date1.year, &date4);
+		dateMinusDate(&date3, &date, &diff);
+		
+
+		(void) printf("Century = %ld Date %04ld%02ld%02ld Yearday %ld Date %04ld%02ld%02ld  diff = %ld\n", century, date3.year, date3.month, date3.day, yearday, date4.year, date4.month, date4.day, diff);
+		
+		
+      		dateToCentury(&date, &century);
+		dateToCentury(&date1, &century1);
+	
+		dateToYearday(&date, &yearday);
+		dateToYearday(&date1, &yearday1);
+	
+		dateMinusDate(&date1, &date, &diff);
+
+		sec_dateMinusDate(&date1, &hms1, &date, &hms, &secdiff);
+		min_dateMinusDate(&date1, &hms1, &date, &hms, &mindiff);
+		hour_dateMinusDate(&date1, &hms1, &date, &hms, &hourdiff);
+
+		(void) printf("Centuryday diff  = %ld Yearday diff  = %ld Day  diff = %ld Hours  diff = %ld Minutes  diff = %ld Seconds  diff = %ld \n", century1 - century, yearday1 - yearday, diff, hourdiff, mindiff, secdiff);		
+		(void) printf("Century = %ld Date %04ld%02ld%02ld Yearday %ld  \n", century1, date1.year, date1.month, date1.day, yearday1);
+		
+
+		
+		
+
+/***************************************************************/
+
+	
+		hours = seconds/3600;
+		_addHours(&fulldate, hours, &fulldate1);
+
+		julianToDate(fulldate1.julian, &date1);
+		secondsToHms(fulldate1.seconds, &hms1);
+
+		(void) printf("Date %+05ld%02ld%02ld Time = %02ld%02ld%02ld  +%010ld hours  newdate = %+05ld%02ld%02ld Time = %02ld%02ld%02ld \n", date.year,date.month,date.day, hms.hour, hms.min, hms.sec, hours, date1.year, date1.month, date1.day,hms1.hour, hms1.min, hms1.sec );	
+
+		
+		_addHours(&fulldate1, -hours, &fulldate2);
+
+		julianToDate(fulldate2.julian, &date2);
+		secondsToHms(fulldate2.seconds, &hms2);
+
+		(void) printf("Date %+05ld%02ld%02ld Time = %02ld%02ld%02ld  -%010ld hours  newdate = %+05ld%02ld%02ld Time = %02ld%02ld%02ld \n", date1.year,date1.month,date1.day, hms1.hour, hms1.min, hms1.sec, hours, date2.year, date2.month, date2.day,hms2.hour, hms2.min, hms2.sec );	
+		
+
+
+		minutes = seconds/60;
+		_addMinutes(&fulldate, minutes, &fulldate1);
+
+		julianToDate(fulldate1.julian, &date1);
+		secondsToHms(fulldate1.seconds, &hms1);
+
+		(void) printf("Date %+05ld%02ld%02ld Time = %02ld%02ld%02ld  +%010ld minutes  newdate = %+05ld%02ld%02ld Time = %02ld%02ld%02ld \n", date.year,date.month,date.day, hms.hour, hms.min, hms.sec, minutes, date1.year, date1.month, date1.day,hms1.hour, hms1.min, hms1.sec );	
+
+
+		_addMinutes(&fulldate1, -minutes, &fulldate2);
+
+		julianToDate(fulldate2.julian, &date2);
+		secondsToHms(fulldate2.seconds, &hms2);
+
+		(void) printf("Date %+05ld%02ld%02ld Time = %02ld%02ld%02ld  -%010ld minutes  newdate = %+05ld%02ld%02ld Time = %02ld%02ld%02ld \n", date1.year,date1.month,date1.day, hms1.hour, hms1.min, hms1.sec, minutes, date2.year, date2.month, date2.day,hms2.hour, hms2.min, hms2.sec );	
+
+
+		
+
+
+		_addSeconds(&fulldate, seconds, &fulldate1);
+       		julianToDate(fulldate1.julian, &date1);
+		secondsToHms(fulldate1.seconds, &hms1);
+
+/*
+                (void) printf("Date %+05ld%02ld%02ld Time = %02ld%02ld%02ld  +%010lld seconds  newdate = %+05ld%02ld%02ld Time = %02ld%02ld%02ld \n", date.year,date.month,date.day, hms.hour, hms.min, hms.sec, seconds, date1.year, date1.month, date1.day,hms1.hour, hms1.min, hms1.sec );	
+			
+		*/	
+		neg_secs = -seconds;
+
+/*		printf("Neg_seconds = %lld \n", neg_secs);
+ */
+
+		_addSeconds(&fulldate1, neg_secs, &fulldate2);
+		julianToDate(fulldate2.julian, &date2);
+		secondsToHms(fulldate2.seconds, &hms2);
+
+/*
+		(void) printf("Date %+05ld%02ld%02ld Time = %02ld%02ld%02ld  %010lld seconds  newdate = %+05ld%02ld%02ld Time = %02ld%02ld%02ld \n", date1.year,date1.month,date1.day, hms1.hour, hms1.min, hms1.sec, neg_secs, date2.year, date2.month, date2.day,hms2.hour, hms2.min, hms2.sec );
+		
+		*/	
+
+
+/*
+		(void) printf("Initial Date %04ld%02ld%02ld Time = %02ld%02ld%02ld  Julian = %ld  Seconds = %ld +%5ld seconds \n   =    Date %04ld%02ld%02ld Time = %02ld%02ld%02ld  Julian = %ld  Seconds = %ld -%5ld seconds \nFinal   Date %04ld%02ld%02ld Time = %02ld%02ld%02ld  Julian = %ld  Seconds = %ld\n\n",  date.year, date.month, date.day,  hms.hour, hms.min, hms.sec, fulldate.julian, fulldate.seconds, seconds, date1.year, date1.month, date1.day,  hms1.hour, hms1.min, hms1.sec, fulldate1.julian, fulldate1.seconds, seconds, date2.year, date2.month, date2.day,  hms2.hour, hms2.min, hms2.sec, fulldate2.julian, fulldate2.seconds);
+
+
+		*/
+
+		if ( date.year != date2.year ||
+		     date.month != date2.month ||
+		     date.day != date2.day ||
+		     hms.hour != hms2.hour ||
+		     hms.min != hms2.min ||
+		     hms.sec != hms2.sec ) {
+			(void) printf("Added Seconds = %lld  Neg Seconds = %lld Date %04ld%02ld%02ld Time = %02ld%02ld%02ld  Julian = %ld  Seconds = %ld Date %04ld%02ld%02ld Time = %02ld%02ld%02ld  Julian = %ld  Seconds = %ld \n\n",  seconds, neg_secs, date.year, date.month, date.day,  hms.hour, hms.min, hms.sec, fulldate.julian, fulldate.seconds, date2.year, date2.month, date2.day,  hms2.hour, hms2.min, hms2.sec, fulldate2.julian, fulldate2.seconds);
+			
+		}
+		
+
+
+	}
+	
+
+
+/*
+	exit(0);
+	
+	*/
+
+
+ 	for ( date.year = 1900; date.year < 9999; date.year++) { 
+ 		for (date.month = 1; date.month <= 12; date.month++) {
+			for (date.day = 1; date.day <= (_int32_t) (leap(date.year)?29:month_len[date.month - 1]); date.day++) {
+				dateToJulian(&date, &julian); 
+/*
+				if (julian < - MJDSHIFT ) { 
+					(void) printf("Invalid date %04ld%02ld%02ld %ld \n", date.year,date.month,date.day, julian); 
+					break;
+				} 
+				*/
+
+				julianToDate(julian, &date1);
+				if ( date1.year != date.year ||
+				     date1.month != date.month ||
+				     date1.day != date.day) {
+					(void) printf("Date %04ld%02ld%02ld julian = %ld date = %04ld%02ld%02ld\n", date.year,date.month,date.day,  julian, date1.year,date1.month, date1.day); 
+				} 
+			}
+		} 
+	}
+
+/*
+	exit(0);
+	*/
+
+
+ 	for (hms.hour = 0; hms.hour < 24; hms.hour++ ) { 
+
+ 		for (hms.min = 0; hms.min < 60; hms.min++ ) { 
+ 			for ( hms.sec = 0; hms.sec < 60; hms.sec++ ) { 
+	
+
+ 				hmsToSeconds(&hms, &secs); 
+				secondsToHms(secs, &hms1); 
+				if ( hms1.hour != hms.hour ||
+				     hms1.min != hms.min ||
+				     hms1.sec != hms.sec) {
+					(void) printf("Time = %02ld%02ld%02ld  seconds = %05ld new Time = %02ld%02ld%02ld   \n", hms.hour, hms.min, hms.sec, secs, hms1.hour, hms1.min, hms1.sec); 
+				} 
+			}
+ 		} 
+ 	} 
+
+	return(0);
+}

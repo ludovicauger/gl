@@ -62,6 +62,22 @@ INTEGER_M :: NDHFSD
 INTEGER_M :: NDHFSP
 INTEGER_M :: NDHFFS
 INTEGER_M :: NDHVFS
+
+INTEGER_M :: NDHVTLS
+INTEGER_M :: NDHFTLS
+INTEGER_M :: NDHVTSS
+INTEGER_M :: NDHFTSS
+INTEGER_M :: NDHVTTS
+INTEGER_M :: NDHFTTS
+INTEGER_M :: NDHVTIS
+INTEGER_M :: NDHFTIS
+INTEGER_M :: NDHVSSS
+INTEGER_M :: NDHFSSS
+INTEGER_M :: NDHVIIS
+INTEGER_M :: NDHFIIS
+INTEGER_M :: NDHVWLS
+INTEGER_M :: NDHFWLS
+
 INTEGER_M :: NDHTHK
 INTEGER_M :: NDHVHK
 INTEGER_M :: NDHFHKD
@@ -106,6 +122,21 @@ INTEGER_M :: NDHBENP
 !   * NDHFSP : NOMBRE DE FLUX PHYSIQUES AU SOL
 !   * NDHFFS : Number of free-style fluxes
 !   * NDHVFS : Number of free-style variables
+
+!   * NDHVTLS: Number of variables for individual tiles
+!   * NDHFTLS: Number of fluxes for individual tiles
+!   * NDHVTSS: Number of variables for snow energy budget
+!   * NDHFTSS: Number of fluxes for snow energy budget
+!   * NDHVTTS: Number of variables for soil energy budget
+!   * NDHFTTS: Number of fluxes for soil energy budget
+!   * NDHVTIS: Number of variables for sea ice energy budget
+!   * NDHFTIS: Number of fluxes for sea ice energy budget
+!   * NDHVSSS: Number of variables for snow water budget
+!   * NDHFSSS: Number of fluxes for snow water budget
+!   * NDHVIIS: Number of variables for interception layer water budget
+!   * NDHFIIS: Number of fluxes for interception layer water budget
+!   * NDHVWLS: Number of variables for soil water budget
+!   * NDHFWLS: Number of fluxes for soil water budget
 
 !     NDHTHK : NOMBRE TOTAL DE CHAMPS VERTICAUX SOUS LHDHKS
 !   * NDHVHK : NOMBRE DE VARIABLES SOUS LHDHKS

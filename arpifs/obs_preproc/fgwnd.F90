@@ -100,7 +100,7 @@ USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RP700
 USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI
-USE YOMCOSJO , ONLY : RBGQC    ,NVAR
+USE YOMCOSJO , ONLY : RBGQC    ,NVAR_U10 ,NVAR_U
 USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,&
             &         MLNKH2B  ,&
             &         MDBOTP   ,MDBOCH   ,MDBSID   ,MDBLAT   ,&
@@ -295,11 +295,11 @@ ZUDEP = ZUDEP/ZUFGE
 ZVDEP = ZVDEP/ZVFGE
 
 IF(IVARU == NVNUMB(56)) THEN
-  IVAR=NVAR( 2)                              ! Surface wind
+  IVAR=NVAR_U10                              ! Surface wind
 ELSEIF(IVARU == NVNUMB(62)) THEN
-  IVAR=NVAR(20)                              ! Ambiguous wind
+  IVAR=NVAR_U10                              ! Ambiguos wind
 ELSE
-  IVAR=NVAR( 1)                              ! Upper-air wind
+  IVAR=NVAR_U                                ! Upper-air wind
 ENDIF
 !*
 !           4.2   SETUP EQUATION

@@ -59,13 +59,13 @@ USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LSYNOP   ,LCD011   ,&
             &LCD137   ,LCD039   ,LCD040   ,LOPILOT  ,LCD032   ,&
             &LCD033   ,LCD034   ,LCD031   ,&
             &LSATEM   ,LCD086   ,LCD186   ,&
-            &LCD185   ,LCD184   ,LCD200   ,LCD201   ,LCD202   ,&
-            &LCD210   ,LCD211   ,LCD212   ,LCD215   ,LOPAOB   ,&
-            &LCD180   ,LSCATT   ,LCD008   ,LCD122   ,LCD210SC ,&
-            &LRARAD   ,LCD001   ,NANDAT   ,NANTIM   ,NOTSL    ,&
-            &NOCMA    ,NTIMSL   ,NCENDA   ,NCENHO   ,OBNLAT   ,&
-            &OBSLAT   ,OBWLON   ,OBELON   ,EXNLAT   ,EXSLAT   ,&
-            &EXWLON   ,EXELON
+            &LCD185   ,LCD184   ,LCD206   ,LCD200   ,LCD201   ,&
+            &LCD202   ,LCD210   ,LCD211   ,LCD212   ,LCD215   ,&
+            &LOPAOB   ,LCD180   ,LSCATT   ,LCD008   ,LCD122   ,&
+            &LCD210SC ,LRARAD   ,LCD001   ,NANDAT   ,NANTIM   ,&
+            &NOTSL    ,NOCMA    ,NTIMSL   ,NCENDA   ,NCENHO   ,&
+            &OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON   ,EXNLAT   ,&
+            &EXSLAT   ,EXWLON   ,EXELON
 USE YOMFDBAC , ONLY : LFDBKPR  ,LFBREVST ,LFBREVE1 ,LFBRBLEV ,&
             &LFBREVE2 ,LFBRSTAT ,LFBDFLAG ,LFBDFGFL ,LFBDANFL ,&
             &LFBDBLFL ,LFBDDEFL ,LFBDFIFL ,LFBDEVST ,LFBDEVE1 ,&
@@ -434,6 +434,9 @@ IF(.NOT.LCD185)             THEN
 ENDIF
 IF(.NOT.LCD184)             THEN
   WRITE(NOUT,'('' SATEM CODE TYPE 184 '')')
+ENDIF
+IF(.NOT.LCD206)             THEN
+  WRITE(NOUT,'('' SATEM CODE TYPE 206 '')')
 ENDIF
 IF(.NOT.LCD200)             THEN
   WRITE(NOUT,'('' SATEM CODE TYPE 200 '')')

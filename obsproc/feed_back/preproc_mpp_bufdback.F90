@@ -4,8 +4,8 @@ SUBROUTINE PREPROC_MPP_BUFDBACK
 #include "tsmbkind.h"
 
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
-            &CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CCMAIO   ,&
-            &CACMAO   ,CFBBOI   ,CTEMPBF
+            &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CA2BUIO  ,&
+            &CCMAIO   ,CACMAO   ,CFBBOI   ,CTEMPBF
 USE YOMIOD   , ONLY : NOUT,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
 USE YOMGLP   , ONLY : LINCREM  ,LCANARI  ,NANDAT   ,NANTIM   ,&
             &NTBMAR   ,NTFMAR   ,NO6HTSL  ,NOBF
@@ -244,9 +244,10 @@ if (LCOLLECT) then
       CSCATIO(jslot) = '_'//CSCATIO(jslot)
       CSSMIIO(jslot) = '_'//CSSMIIO(jslot)
       CGEOSIO(jslot) = '_'//CGEOSIO(jslot)
+      CREO3IO(jslot) = '_'//CREO3IO(jslot)
       CA1BUIO(jslot) = '_'//CA1BUIO(jslot)
       CA2BUIO(jslot) = '_'//CA2BUIO(jslot)
-      i_nfiles = 8
+      i_nfiles = 9
     endif
   enddo
 endif

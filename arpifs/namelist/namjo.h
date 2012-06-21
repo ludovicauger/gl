@@ -1,47 +1,12 @@
 !*    NAMELIST NAMJO  - JO CONTROL PARAMETERS
 
-!        D. VASILJEVIC   ECMWF     01/03/1990
-!        E. ANDERSSON    ECMWF     21/09/1995 ADD VARIATIONAL QC
-!        E. ANDERSSON    ECMWF     17/10/1997 ADD TIME CORRELATION
-
-#ifdef DOC
-
-!     NAME                        MEANING
-!     ----                        -------
-
-!     NOTVAR    A 2D ARRAY (TABLE) FOR OBS. TYPE VARIABLES RELATIONSHIP
-!               IN TERMS OF 0S AND 1S. THE DEFAULT IS SET IN SUJO.
-!     NGCVVAR   Defines the observations to be used in generalized 
-!               cross validation. The syntax is the same as for NOTVAR
-!     LQSCATT   .T.=>Scatterometer cost is quadratic. Only the ambiguous
-!               wind nearer the high resolution background is used.
-!     LVARQCG   GLOBAL SWITCH FOR VARIATIONAL QUALITY CONTROL
-!     LVARQC    A 2D ARRAY (SWITCH) FOR VARIATIONAL QUALITY CONTROL
-!     RAQC      A 2D ARRAY, PROBABILITY FOR GROSS ERROR
-!     RLQC      A 2D ARRAY, RANGE OF POSSIBLE VALUES, std devs
-!     RBGQC     A 3D ARRAY, BACKGROUND CHECK LIMITS
-!     RBGQC_RAD1C A 3D ARRAY, BACKGROUND CHECK LIMITS 1C RADIANCES
-!     NITERQC   ITERATION NUMBER AT WHICH VAR-QC KICKS IN
-!     NODRQC1   HIGHEST ORDER TERMS IN VARQC OF CORR DATA
-!     NODRQC2       " -    , Second scan
-!     LTC       SWITCH FOR TIME CORRELATION OF SYNOP/DRIBU
-!     RTCPART   TIME CORRELATED PART OF OBS ERROR.
-!     RTCEFT    E-FOLDING TIME OF CORRELATION FUNCTION
-!     LRSVCZ    SWITCH FOR RADIOSONDE Z-VERTCAL CORRELATION
-!     RRSZPART  CORRELATED PART OF RADIOSONDE Z OBS ERROR
-#endif
 NAMELIST/NAMJO/&
 & NOTVAR  ,NGCVVAR &
-&,LVARQCG ,LVARQC  ,LQSCATT &
-&,RAQC    ,RLQC    ,RBGQC   ,RBGQC_RAD1C &
+&,LVARQCG ,LVARQC  ,LVARQC_RAD1C, LQSCATT &
+&,RAQC             ,RLQC        , RBGQC &
+&,RAQC_RAD1C       ,RLQC_RAD1C  , RBGQC_RAD1C ,ROERR_RAD1C &
 &,NITERQC ,NODRQC1 ,NODRQC2 &
 &,LTC     ,RTCPART ,RTCEFT &
 &,LRSVCZ  ,RRSZPART
 
-
-
 !     ------------------------------------------------------------------
-
-
-
-

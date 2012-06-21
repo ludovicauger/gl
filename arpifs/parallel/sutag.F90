@@ -53,6 +53,7 @@ USE YOMTAG   , ONLY : MTAGGL   ,MTAGLG   ,MTAGLM   ,MTAGML   ,&
 !        Original : 95-03-15
 !        D. Paradis : 96-11-06 Addition of tag MTAGBRPR
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified 00-09-01 by D. Dent  : tags restricted to less than 32767
 
 IMPLICIT NONE
 ------------------------------------------------------------------
@@ -67,197 +68,197 @@ IMPLICIT NONE
 
 ! Transpositions between processor and latitude distribution of grid points
 
-mtaggl =  2000
-mtaglg =  4000
+mtaggl =  200
+mtaglg =  400
 
 ! Transpositions between latitude and wave distribution of Fourier coefficients
 
-mtaglm =  6000
-mtagml =  8000
+mtaglm =  600
+mtagml =  800
 
 ! Transpositions between horizontal and vertical distribution of spectral coefficients
 
-mtagms = 10000
-mtagsm = 12000
+mtagms = 1000
+mtagsm = 1200
 
 ! Transpositions used in NMI
 
-mtagmv = 14000
-mtagvh = 16000
+mtagmv = 1400
+mtagvh = 1600
 
 ! Transposition of Legendre Polynomials
 
-mtagletr = 18000
+mtagletr = 1800
 
 ! Broadcasting of maximum (BROMAX)
 
-mtagbrmx = 20000
+mtagbrmx = 2000
 
 ! Collection of spectral norms on PE0
 
-mtagspno = 22000
+mtagspno = 2200
 
 ! Semi-Lagrangian communication
 
-mtagslag = 24000
+mtagslag = 2400
 
 ! Collection of tidal array
 
-mtagtide = 26000
+mtagtide = 2600
 
 ! Radiation course grid boundary exchange (radcbdy)
 
-mtagrcbdy = 28000
+mtagrcbdy = 2800
 
 ! Radiation course grid load balancing (radclb)
 
-mtagrclb  = 30000
+mtagrclb  = 3000
 
 ! Radiation course grid load balancing initialisation (suecradl)
 
-mtagrclbi = 32000
+mtagrclbi = 3200
 
 ! Collection of timing information
 
-mtagtime  = 34000
+mtagtime  = 3400
 
 ! Exchange of partitioning info for global view
 
-mtagpart  = 36000
+mtagpart  = 3600
 
 ! Transpositions of spectral coefficients between m and n distribution
 
-mtagmn =  38000
-mtagnm =  40000
+mtagmn =  3800
+mtagnm =  4000
 
 ! Gathering of global spectral data in cain.F
 
-mtagcain = 42000
+mtagcain = 4200
 
 ! Gathering of spectral cost function data in evcost.F
 
-mtagcost = 44000
+mtagcost = 4400
 
 ! Gathering of cost function diagnostics
 
-mtaggsum = 46000
+mtaggsum = 4600
 
 ! Communication of energy norms in compma.F and nmi routines
 
-mtagnorms = 48000
+mtagnorms = 4800
 
 ! Communication of forecast error information in suinfce.F
 
-mtagfce   = 50000
+mtagfce   = 5000
 
 ! Communication of global surface field in sumdfce.F
 
-mtagbdy   = 52000
+mtagbdy   = 5200
 
 ! Communication required for grid point norm calculation
 
-mtaggpnorm = 54000
+mtaggpnorm = 5400
 
 ! Communication required in getmini.F
 
-mtaggetm = 56000
+mtaggetm = 5600
 
 ! Communication required in suhess.F
 
-mtaggetv = 58000
+mtaggetv = 5800
 
 ! Broadcasting of Pressure to Bset processor in spectral space
 
-mtagbrpr = 56000
+mtagbrpr = 5600
 
 ! Communication of ozon data
 
-mtagozon = 58000
+mtagozon = 5800
 
 ! Communication of nsec1 in Lanczos part
 
-mtaglcz = 60000
+mtaglcz = 6000
 
 ! Communication of gom diagnostic arrays
 
-mtaggom = 62000
+mtaggom = 6200
 
 ! Communication of nmi frequencies
 
-mtagfreq = 64000
+mtagfreq = 6400
 
 ! Communication of Jb eigenvectors
 
-mtageigmd = 66000
+mtageigmd = 6600
 
 ! Communication of vertical mode energy gathering
 
-mtagke = 68000
+mtagke = 6800
 
 ! Distribution of real spectral data
 
-mtagdistsp = 100000
+mtagdistsp = 10000
 
 ! Distribution of real grid point data
 
-mtagdistgp = 110000
+mtagdistgp = 11000
 
 ! Distribution of MATROTC
 
-mtagdiststro = 200000
+mtagdiststro = 20000
 
 ! Distribution of MATDILA & MATCONT
 
-mtagdiststdc = 210000
+mtagdiststdc = 21000
 
 ! Building up of global observation tables (in MKGLOBSTAB)
 
-mtagglobsi = 220001
-mtagglobsr = 220002
+mtagglobsi = 22001
+mtagglobsr = 22002
 
 ! Passing of observation equivalents (MPOBSEQ,MPOBEQAD)
 
-mtagobseq = 230000
-mtagobseqad = 230001
+mtagobseq = 23000
+mtagobseqad = 23001
 
 ! Communication of DDH restart data
 
-mtagddhres = 240000
+mtagddhres = 24000
 
 ! Synchronisation between pairs of processors
 
-mtagsync  = 300000
+mtagsync  = 25000
 
 ! Signal flag communication to all processors 
 
-mtagsig   = 310000
+mtagsig   = 26000
 
 !  Communication within DDH package
 
-mtagddh1 = 320000
-mtagddh2 = 330000
-mtagddh3 = 340000
-mtagddh4 = 350000
+mtagddh1 = 27000
+mtagddh2 = 28000
+mtagddh3 = 29000
+mtagddh4 = 30000
 
 !  Communication in var/readvec
 
-mtagreadvec = 360000
+mtagreadvec = 31000
 
 !  Distributed vectors
 
-mt_distributed_vector = 370000
+mt_distributed_vector = 32000
 
 !  Communication in obs_preproc/suercoob
 
-mtagerc = 380000
+mtagerc = 32100
 
 !  Communication in obs_preproc/rd_obs_boxes
 
-mtagrob = 390000
+mtagrob = 32200
 
 !  Communication for Fourier coefficients of transmission coefficients.
 
-MTAGDISTFO=400000
+MTAGDISTFO=32300
 
 return
 end subroutine sutag

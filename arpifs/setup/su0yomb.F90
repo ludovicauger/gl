@@ -3,7 +3,8 @@ SUBROUTINE SU0YOMB
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX ,&
+          & NUNDEFLD
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFDBOP   ,LFPART2  ,&
           & LRETCFOU ,LWRTCFOU
@@ -11,6 +12,8 @@ USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL
+USE YOMJG    , ONLY : LNONSEP  ,NJBVERB
+USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
 
 #ifdef DOC
@@ -47,7 +50,6 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !     ----------
 !      SUPHYDS- Initialize Physics descriptors
 !      SUPP   - INITIALIZE POST-PROCESSING
-!      SUMUL  - INITIALIZE Multitasking.
 !      SUIOS  - INITIALIZE IO SCHEME
 !      SUMP   - INITIALIZE MESSAGE PASIING DISTRIBUTION
 !      SUALSPA- ALLOCATE SPECTRAL SPA3 ARRAYS
@@ -57,6 +59,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SULAP  - INITIALIZE LAPLACE SPACE CONSTANTS COMMONS
 !      SUVERT - INITIALIZE VERTICAL GEOMETRY
 !      SUGEM1A- INITIALIZE GEOMETRY PART 1-a
+!      SUTRANS- INITIALIZE TRANSFORM PACKAGE
 !      SUGEM -  INITIALIZE GEOMETRY
 !      SUGEM2 - INITIALIZE GEOMETRY
 !      SULFI  - READ SOME FEATURES OF LFI FILES ( FOR SUDIL OR SUROT).
@@ -80,6 +83,9 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUMODE3 - INITIALIZE HORIZONTAL NORMAL MODES
 !      SULCZ  - INITIALIZE LANCZOS VARIABLES
 !      SUJBCOV - INITIALIZE Jb ERROR COVARIANCE MODEL
+!      SUJBWAVELET - INITIALIZE Jb ERROR COVARIANCE MODEL FOR 'WAVELET JB'
+!      SUJBBAL - INITIALIZE Jb Balance operators
+!      SUINFCE - INITIALIZE Jb gridpoint background error standard deviations
 !      SUSCAL - INITIALIZE SCALAR PRODUCT
 
 !     REFERENCE.
@@ -131,7 +137,10 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
 !        R. El Khatib  : 99-11-10 SUSC2 => SUSC2A + SUSC2B
 !        C. Temperton  : 00-04-12 SUPHY etc. avoided for shallow water model
+!        M. Fisher     : 00-10-26 Reorganize Jb setup
 !        D. Giard      : 00-09-15 SUSC2A/B called by configuration 923
+!        P. Saez       : 00-12-12 SUSC2B, SUALSPA  not called by
+!                         configuration 901
 !     ------------------------------------------------------------------
 #endif
 
@@ -173,12 +182,6 @@ CALL SUPHYDS
 WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
 CALL SUPP(' ')
 
-!*    Initialize multitasking
-IF(NCONF /= 926.AND.NCONF /= 923) THEN
-  WRITE(NULOUT,*) '---- Set up multitasking ----------',CLINE
-  CALL SUMUL(NULOUT)
-ENDIF
-
 !*    Initialize I/O-scheme
 WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
@@ -187,13 +190,18 @@ CALL SUIOS
 WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
 CALL SUGEM1A
 
+!*    Initialize transform package
+WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
+CALL SUTRANS
+
 !     Initialize distributed memory partitioning parameters
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
 CALL SUMP
 
 !     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
-IF(NCONF /= 1) THEN
+IF(NCONF /= 1.AND.NCONF /= 911.AND.NCONF /= 912.AND.NCONF /= 923 &
+   &.AND.NCONF /= 901) THEN
   CALL SUALSPA
 ENDIF
 CALL SUALSPA1
@@ -203,7 +211,7 @@ ENDIF
 CALL SUALCOS
 
 !     Allocate Fourier arrays containing transmission coefficients.
-IF (LRETCFOU.OR.LWRTCFOU) THEN
+IF (LRETCFOU.OR.LWRTCFOU.OR.(NUNDEFLD > 0)) THEN
   WRITE(NULOUT,*) '-- Set up Fourier arrays allocation-',CLINE
   CALL SUALFOUTC
 ENDIF
@@ -251,7 +259,7 @@ WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
 CALL SUGEM2
 
 !*    Initialize basis of Fourier coefficients for 'TC' coefficients.
-IF (LRETCFOU.OR.LWRTCFOU) THEN
+IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
   CALL SURCOFTC
 ENDIF
@@ -306,7 +314,7 @@ CALL SURES(NULOUT)
 IF (NCONF /= 926.AND.NCONF /= 951.AND.NCONF /= 952) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
   CALL SUSC2A
-  CALL SUSC2B
+  IF (NCONF /= 901) CALL SUSC2B
 ENDIF
 
 !*    Full Post-processing (2nd part)
@@ -335,10 +343,25 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
   CALL SULCZ
 ENDIF
 
-!*    Initialize Jb error covariance model
+!*    Initialize the analysis background and the Jb error covariance model
 IF (LBACKG) THEN
+  IF (LNONSEP) THEN
+    WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
+    CALL SUJBBAL('STABAL96  ',NJBVERB)
+  ENDIF
+
   WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
-  CALL SUJBCOV
+  IF (LJBWAVELET) THEN
+    CALL SUJBWAVELET
+  ELSE
+    CALL SUJBCOV
+  ENDIF
+
+  WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
+  CALL SUECGES
+
+  WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
+  CALL SUINFCE
 ENDIF
 
 !*    Initialize scalar product

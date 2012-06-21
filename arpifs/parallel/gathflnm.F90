@@ -56,12 +56,15 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
 !                             Add norms parameters to message (8 integers)
 !        Modified : 98-12-30 R. El Khatib several fields at once + simplifications
 !    R. El Khatib : 99-12-27 KPTR necessary if more than 1 subdomain
+!        D.Dent   : 00-09-01  MPE to MPL conversion
 !     ---------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMMPI   , ONLY : MINTET
+USE YOMMP    , ONLY : NPRCIDS
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -85,7 +88,7 @@ INTEGER_M, ALLOCATABLE :: IMESS(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, ILEN, ILENMAX, ILONGA, ILONGNOM, INOMAX, INORM, IMASK, &
-             &ISENDR, ITAG, ITAGR, IWORD, JCHAR, JDOM, JFLD, JW, ILENFLD
+             &ITAG, IWORD, JCHAR, JDOM, JFLD, JW, ILENFLD
 
 INTEGER_M :: IOFF(KDOM)
 
@@ -158,17 +161,13 @@ IF (KIND == 0) THEN
 
   ILEN = IWORD
 
-  CALL MPE_SEND(IMESS,ILEN,MINTET,1,ITAG,0,0,0,IERR)
-  IF (IERR < 0) THEN
-    CALL ABOR1(' GATHFLNM : ERROR IN MPE_SEND')
-  ENDIF
+  CALL MPL_SEND(IMESS(1:ILEN),KDEST=NPRCIDS(1),KTAG=ITAG, &
+           &   CDSTRING='GATHFLNM:')
 
 ELSE
 
-  CALL MPE_RECV(IMESS,ILENMAX,MINTET,-1,ITAG,0,0,0,ILEN,ISENDR,ITAGR,IERR)
-  IF (IERR < 0) THEN
-    CALL ABOR1(' GATHFLNM : ERROR IN MPE_RECV')
-  ENDIF
+  CALL MPL_RECV(IMESS(1:ILENMAX),KTAG=ITAG, &
+   & KOUNT=ILEN,CDSTRING='GATHFLNM:')
   IF (ILENMAX < ILEN) THEN
     CALL ABOR1(' GATHFLNM : MESSAGE RECIEVED TOO BIG')
   ENDIF

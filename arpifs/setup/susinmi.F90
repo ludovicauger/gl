@@ -11,7 +11,7 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
             &SITLAH   ,SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,&
             &SIMI     ,SIVP     ,NORMV    ,REFGEO   ,SIPR     ,&
             &SITR     ,SITIME   ,VNORM    ,RWTORO   ,VCFLTORO ,&
-	    &LADVFW   ,VCAK     ,VCTR     ,VCPR
+            &LADVFW   ,VCAK     ,VCTR     ,VCPR
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMNMIA  , ONLY : LCONMO
 

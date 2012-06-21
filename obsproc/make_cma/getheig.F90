@@ -175,6 +175,16 @@ ELSEIF(KBOBTYP == NBOTUPAS)               THEN
 !                       ----------------
 
 ELSEIF(KBOBTYP == NBOTSATS)               THEN
+
+!*          5.1         HEIGHT
+
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IHEIP ,&
+   &ZHEIG ,IHEFLG,LDBIASCVT)
+  PHEIG  = ZHEIG
+  KHEFLG = IHEFLG
 !*
 !-----------------------------------------------------------------------
 

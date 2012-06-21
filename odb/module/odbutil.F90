@@ -1,0 +1,446 @@
+MODULE odbutil
+
+#include "tsmbkind.h"
+
+USE odbshared ! The shared (internal) stuff
+USE odbmp ! The message passing module
+USE str, only : toupper, tolower, sadjustl, sadjustr
+USE odbsort, only : keysort
+
+IMPLICIT NONE
+SAVE
+PRIVATE
+
+#define physproc(x) mod(x-1,ODBMP_nproc)+1
+
+#define trimadjL(x) trim(sadjustl(x))
+#define trimadjR(x) trim(sadjustr(x))
+
+INTERFACE ODB_setval
+MODULE PROCEDURE & 
+  & ODB_dsetval, ODB_isetval
+END INTERFACE
+
+INTERFACE ODB_duplchk
+MODULE PROCEDURE & 
+  & ODB_iduplchk, ODB_dduplchk, ODB_rduplchk
+END INTERFACE
+
+INTERFACE duplchk0
+MODULE PROCEDURE & 
+  & iduplchk0, dduplchk0, rduplchk0
+END INTERFACE
+
+INTERFACE ODB_groupify
+MODULE PROCEDURE & 
+  & ODB_igroupify, ODB_dgroupify, ODB_rgroupify
+END INTERFACE
+
+INTERFACE ODB_tolsearch
+MODULE PROCEDURE & 
+  & ODB_itolsearch, ODB_dtolsearch, ODB_rtolsearch
+END INTERFACE
+
+INTERFACE ODB_aggregate
+MODULE PROCEDURE & 
+  & ODB_iaggregate, ODB_daggregate, ODB_raggregate
+END INTERFACE
+
+public :: ODB_getnames
+public :: ODB_varindex
+public :: ODB_getprecision
+public :: ODB_setval
+public :: ODB_getval
+public :: ODB_varexist
+public :: ODB_poolinfo
+public :: ODB_duplchk
+public :: ODB_groupify
+public :: ODB_tolsearch
+public :: ODB_aggregate
+public :: ODB_twindow
+public :: ODB_tdiff
+public :: ODB_analysis_datetime
+
+CONTAINS
+
+FUNCTION ODB_poolinfo(handle, poolids) RESULT(rc)
+implicit none
+INTEGER_M, intent(in)            :: handle
+INTEGER_M, intent(out), optional :: poolids(:)
+INTEGER_M :: rc, j, jj
+INTEGER_M, allocatable :: ids(:)
+
+rc = 0
+if (check(handle, 'ODB_poolinfo')) then
+  rc = db(handle)%glbNpools ! Global no. of pools
+
+  if (present(poolids)) then
+    allocate(ids(rc))
+    jj = 0
+    do j=1,rc
+      if (physproc(j) == ODBMP_myproc) then
+        jj = jj + 1
+        ids(jj) = j
+      endif
+    enddo
+    do j=1,rc
+      if (physproc(j) /= ODBMP_myproc) then
+        jj = jj + 1
+        ids(jj) = j
+      endif
+    enddo
+
+    do j=1,min(rc,size(poolids))
+      poolids(j) = ids(j)
+    enddo
+    deallocate(ids)
+
+!---  Note: Return now local no. of pools, the first entries in poolids
+    rc = db(handle)%locNpools
+  endif
+endif
+END FUNCTION ODB_poolinfo
+
+
+FUNCTION ODB_twindow(&
+     &target_date,&
+     &target_time,&
+     &analysis_date,&
+     &analysis_time,&
+     &left_margin,&
+     &right_margin)&
+     &RESULT(rc)
+INTEGER_M, intent(in) :: target_date, target_time
+INTEGER_M, intent(in) :: analysis_date, analysis_time
+INTEGER_M, intent(in) :: left_margin, right_margin
+INTEGER_M :: rc
+
+CALL cODB_twindow(&
+     &target_date, target_time,&
+     &analysis_date, analysis_time,&
+     &left_margin, right_margin,&
+     &rc)
+END FUNCTION ODB_twindow
+
+
+
+FUNCTION ODB_tdiff(&
+     &target_date,&
+     &target_time,&
+     &analysis_date,&
+     &analysis_time)&
+     &RESULT(rc)
+INTEGER_M, intent(in) :: target_date, target_time
+INTEGER_M, intent(in) :: analysis_date, analysis_time
+INTEGER_M :: rc
+
+CALL cODB_tdiff(target_date, target_time,analysis_date, analysis_time,rc)
+END FUNCTION ODB_tdiff
+SUBROUTINE ODB_analysis_datetime(handle, andate, antime)
+INTEGER_M, intent(in) :: handle, andate, antime
+INTEGER_M :: rc
+if (check(handle, 'ODB_analysis_datetime')) then
+  rc = ODB_twindow(andate, antime, andate, antime, 0, 0)
+  if (rc /= 1) then
+    write(0,*)'*** Warning: Attempt to change analysis date/time failed'
+    write(0,*) 'Wrong date: ',andate,' or time ',antime
+  else
+    db(handle)%analysisDT(0) = andate
+    db(handle)%analysisDT(1) = antime
+  endif
+endif
+END SUBROUTINE ODB_analysis_datetime
+
+
+
+
+
+FUNCTION ODB_getnames(handle, dtname, mode, outnames) RESULT(rc)
+INTEGER_M, intent(in)         :: handle
+character(len=*), intent(in)  :: dtname, mode
+character(len=*), intent(out), optional :: outnames(:)
+INTEGER_M :: rc
+character(len=maxstrlen) CL_str
+INTEGER_M :: what, j, istart, iend
+rc = 0
+if ( mode == 'datatype' .or.&
+     mode == 'type'     .or.&
+     mode == 'ctype' ) then
+  what = 1
+else if (mode == 'varname' .or. mode == 'name') then
+  what = 2
+else if (mode == 'tablename' .or. mode == 'table') then
+  what = 3
+else if (mode == 'viewname' .or. mode == 'view') then
+  what = 4
+else if (mode == 'ftndatatype' .or. mode == 'ftntype') then
+  what = 11
+else
+  what = 0
+endif
+
+if (check(handle, 'ODB_getnames')) then
+  if (present(outnames)) then
+    CL_str = ' '
+    CALL cODB_getnames(handle, dtname, what, CL_str, rc)
+    if (rc < 0) then
+      CALL ODB_abort('ODB_getnames',&
+       &'Internal error: Cannot fit names(mode='//&
+       &trim(mode)//&
+       &') of VIEW/TABLE="'//trim(dtname)//&
+       &'" into the array',&
+       &rc)
+      return
+    endif
+    if (rc > size(outnames)) then
+      CALL ODB_abort('ODB_getnames',&
+       &'Require more space for output names(mode='//&
+       &trim(mode)//&
+       &') of VIEW/TABLE="'//trim(dtname)//'"',&
+       &rc)
+      return
+    endif
+  else
+    CALL cODB_getnames(handle, dtname, what, '', rc)
+    if (rc < 0) then
+      CALL ODB_abort('ODB_getnames',&
+       &'Internal error: with mode='//&
+       &trim(mode)//&
+       &') of VIEW/TABLE="'//trim(dtname)//&
+       &'"',&
+       &rc)
+      return
+    endif
+!--   Yes, this is indeed correct: 
+!     -- Just return the no. elems needed for outnames(:)
+    return
+  endif
+  iend = 1
+  do j=1,min(rc,size(outnames))
+    istart = iend + 1
+    iend = iend + index(CL_str(istart:),'/')
+    outnames(j) = CL_str(istart:iend-1)
+  enddo
+endif
+END FUNCTION ODB_getnames
+
+
+
+FUNCTION ODB_varindex(handle, dtname, names, idx) RESULT(rc)
+INTEGER_M, intent(in)         :: handle
+character(len=*), intent(in)  :: dtname
+character(len=*), intent(in)  :: names(:)
+INTEGER_M, intent(out)        :: idx(:)
+INTEGER_M, parameter :: what = 2
+INTEGER_M :: rc
+character(len=len(names)) CL_names
+character(len=maxstrlen) CL_str
+character(len=30) CL_tmp
+INTEGER_M :: i, j, ncols, ncols_idx
+INTEGER_M :: i1
+INTEGER_M :: jleft, jright, number
+INTEGER_M, allocatable :: istart(:), iend(:)
+logical is_table
+
+is_table = .FALSE.
+if (len(dtname) >= 1) then
+  is_table = (dtname(1:1) == '@')
+endif
+
+rc = 0
+if (check(handle, 'ODB_varindex')) then
+  CL_str = ' '
+  CALL cODB_getnames(handle, dtname, what, CL_str, rc)
+  if (rc <= 0) then
+    CALL ODB_abort('ODB_varindex',&
+     &'Internal error: Cannot fit names'//&
+     &' of VIEW/TABLE="'//trim(dtname)//&
+     &'" into the array',&
+     &rc)
+    return
+  endif
+  ncols = rc
+  allocate(istart(ncols))
+  allocate(iend(0:ncols))
+  iend(0) = 0
+  do j=1,ncols
+    istart(j) = iend(j-1) + 2
+    iend(j) = istart(j) + index(CL_str(istart(j):),'/') - 2
+  enddo
+
+  idx(:) = 0
+  ncols_idx = min(size(names), size(idx))
+  rc = 0
+
+  do i=1,ncols_idx
+    CL_names = trimadjL(names(i))
+
+! check for '[<number>]' and convert it to '_<number>'
+    jleft = index(CL_names,'[')
+    if (jleft > 1) then
+       jright = index(CL_names,']', back=.TRUE.)
+       if (jright > jleft + 1) then
+          read(CL_names(jleft+1:jright-1),*,err=987,end=987) number
+       else if (jright == jleft + 1) then
+          number = 0
+       else
+          goto 987
+       endif
+       if (number < 0) then
+          write(CL_tmp,*) -number
+          CL_names = CL_names(1:jleft-1)//'__'//&
+            trimadjL(CL_tmp) &
+            //CL_names(jright+1:)
+       else
+          write(CL_tmp,*) number
+         CL_names = CL_names(1:jleft-1)//'_'//&
+            trimadjL(CL_tmp) &
+            //CL_names(jright+1:)
+       endif
+    endif
+
+ 987  continue
+    i1 = index(CL_names,'(')
+    if (i1 == 0) then
+      i1 = 1
+    else
+      CALL toupper(CL_names(1:i1-1))
+    endif
+    CALL tolower(CL_names(i1:))
+
+    LOOP: do j=1,ncols
+      if ( CL_names == CL_str(istart(j):iend(j)) .or.&
+       &(is_table .and.&
+       &trim(CL_names)//'@'//trim(dtname(2:)) ==&
+       &CL_str(istart(j):iend(j)))) then
+        rc = rc + 1
+        idx(i) = j
+        exit LOOP
+      endif
+    enddo LOOP
+  enddo
+
+  deallocate(istart)
+  deallocate(iend)
+endif
+END FUNCTION ODB_varindex
+
+
+
+FUNCTION ODB_getprecision(handle, dtname, maxbits, anyflp)RESULT(rc)
+INTEGER_M, intent(in)         :: handle
+INTEGER_M, intent(out)        :: maxbits
+logical, intent(out)          :: anyflp
+character(len=*), intent(in)  :: dtname
+INTEGER_M :: rc, ianyflp
+rc = 0
+anyflp = .FALSE.
+maxbits = 0
+if (check(handle, 'ODB_getprecision')) then
+  CALL cODB_getprecision(handle, dtname, maxbits, ianyflp, rc)
+  if (rc <= 0) then
+    CALL ODB_abort('ODB_getprecision',&
+     &'Internal error: Cannot get precision'//&
+     &' of VIEW/TABLE="'//trim(dtname)//&
+     &'" into the array',&
+     &rc)
+    return
+  endif
+  anyflp = (ianyflp > 0)
+endif
+END FUNCTION ODB_getprecision
+
+
+
+FUNCTION ODB_dsetval(handle, varname, newvalue, viewname)RESULT(oldvalue)
+implicit none
+INTEGER_M, intent(in)           :: handle
+character(len=*), intent(in)  :: varname
+REAL_B, intent(in)              :: newvalue
+character(len=*), intent(in), optional :: viewname
+REAL_B :: oldvalue
+
+oldvalue = 0
+if (check(handle, 'ODB_dsetval')) then
+  if (present(viewname)) then
+    CALL cODB_setval(&
+     &db(handle)%name, varname, viewname,&
+     &newvalue, oldvalue)
+  else
+    CALL cODB_setval(db(handle)%name, varname, '',newvalue, oldvalue)
+  endif
+endif
+END FUNCTION ODB_dsetval
+
+
+
+FUNCTION ODB_isetval(handle, varname, newvalue_in, viewname)RESULT(oldvalue)
+implicit none
+INTEGER_M, intent(in)            :: handle
+character(len=*), intent(in)     :: varname
+INTEGER_M, intent(in)            :: newvalue_in
+character(len=*), intent(in), optional :: viewname
+REAL_B :: newvalue
+INTEGER_M :: oldvalue
+oldvalue = 0
+if (check(handle, 'ODB_isetval')) then
+  newvalue = newvalue_in
+  oldvalue = ODB_setval(handle, varname, newvalue, viewname)
+endif
+END FUNCTION ODB_isetval
+
+
+
+FUNCTION ODB_getval(handle, varname, viewname) RESULT(value)
+implicit none
+INTEGER_M, intent(in)         :: handle
+character(len=*), intent(in)  :: varname
+character(len=*), intent(in), optional :: viewname
+REAL_B :: value
+value = 0
+if (check(handle, 'ODB_getval')) then
+  if (present(viewname)) then
+    CALL cODB_getval(&
+     &db(handle)%name, varname, viewname,&
+     &value)
+  else
+    CALL cODB_getval(db(handle)%name, varname, '',value)
+  endif
+endif
+END FUNCTION ODB_getval
+
+
+
+FUNCTION ODB_varexist(handle, varname, viewname) RESULT(exist)
+implicit none
+INTEGER_M, intent(in)           :: handle
+character(len=*), intent(in)  :: varname
+character(len=*), intent(in), optional :: viewname
+REAL_B :: oldvalue, tmpvalue, testvalue
+logical exist
+exist = .FALSE.
+if (check(handle, 'ODB_varexist')) then
+  tmpvalue = 1998
+  oldvalue = ODB_setval(handle, varname, tmpvalue, viewname)
+  testvalue = ODB_getval(handle, varname, viewname)
+  exist = (tmpvalue == testvalue)
+  tmpvalue = ODB_setval(handle, varname, oldvalue, viewname)
+endif
+END FUNCTION ODB_varexist
+
+#undef INT_VERSION
+#undef REAL_VERSION
+
+#define INT_VERSION 4
+#include "fodbutil.h"
+#undef INT_VERSION
+
+#define REAL_VERSION 8
+#include "fodbutil.h"
+#undef REAL_VERSION
+
+#define REAL_VERSION 4
+#include "fodbutil.h"
+#undef REAL_VERSION
+
+END MODULE odbutil

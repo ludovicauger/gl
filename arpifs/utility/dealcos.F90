@@ -5,7 +5,7 @@ SUBROUTINE DEALCOS
 !     Purpose.
 !     -------
 !           Deallocation of the arrays needed to store the cost function
-!     FJO,FJG,...
+!     ,FJG,...
 
 !**   Interface.
 !**   ---------
@@ -24,10 +24,9 @@ SUBROUTINE DEALCOS
 #include "tsmbkind.h"
 
 USE YOMCOSJB , ONLY : FJBCOST
-USE YOMCOSJO1, ONLY : FJO      ,FJOS
+USE YOMCOSJO , ONLY : FJOS
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-
 
 IMPLICIT NONE
 
@@ -36,7 +35,6 @@ IMPLICIT NONE
 !*        1.    DEALLOCATE
 !               ----------
 
-IF (ALLOCATED(FJO    )) DEALLOCATE(FJO)
 IF (ALLOCATED(FJOS   )) DEALLOCATE(FJOS)
 IF (ALLOCATED(FJBCOST)) DEALLOCATE(FJBCOST)
 IF (ALLOCATED(FJCCOST)) DEALLOCATE(FJCCOST)

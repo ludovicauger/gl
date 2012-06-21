@@ -39,17 +39,16 @@ fopen_prealloc(const char *filename,
 	       int         extent)
 {
   int fd = -1;
-  int blk_size = 0;
   FILE *fp = NULL;
   const char *write_mode = mode;
-  const int vfl_mode = 0664;
   unsigned char allocated = 0;
 
   if (prealloc > 0 && strcmp(write_mode,"w") == 0) {
-    blk_size = get_path_blocksize(filename);
-
 #ifdef __uxppx__
+    int blk_size = get_path_blocksize(filename);
+
     if (blk_size > 0) {
+      const int vfl_mode = 0664;
       prealloc = RNDUP(prealloc,blk_size)/blk_size;
       if (extent <= 0) extent = blk_size;
       extent = RNDUP(extent,blk_size)/blk_size;

@@ -1,6 +1,7 @@
 !     ----------------------------------------------------------------
 NAMELIST /NAMSTOPH/ LSTOPH,&
                    &NFRSTOPH,&
-                   &AMAGSTOPH, ADLATSTOPH, ADLONSTOPH
+                   &AMAGSTOPH, ADLATSTOPH, ADLONSTOPH,&
+                   &LFORCENL
 !     ----------------------------------------------------------------
 

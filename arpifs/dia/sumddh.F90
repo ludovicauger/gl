@@ -110,11 +110,11 @@ SUBROUTINE SUMDDH
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG   ,&
             &NDGEN    ,NDGENG   ,NDGENL   ,NDLON    ,NDGUN    ,&
             &NDGUX    ,NDLUN    ,NDLUX    ,NFLEVG
-USE YOMCT0   , ONLY : NPRGPEW  ,NPRINTLEV,LELAM    ,LMESSP
+USE YOMCT0   , ONLY : NPRGPEW  ,NPRINTLEV,LELAM
 USE YOMCST   , ONLY : RPI      ,RD
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGC    , ONLY : GEMU     ,GELAM    ,GM       ,GAW
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
 USE YOMLEG   , ONLY : RW
 USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,LHDLIST
 USE YOMMDDH  , ONLY : JPDHNOX  ,JPDHXPU  ,NDHKD    ,NDHNPU   ,&
@@ -198,49 +198,28 @@ IF (LELAM) THEN
 
 !        CAS D'ALADIN.
 
-  IF (LMESSP) THEN
     CALL ABOR1('DDH NOT READY FOR LELAM AND LMESSP')
-  ELSE
-    IGUN=NDGUN
-    IGUX=NDGUX
-    ILUN=NDLUN
-    DO JGL=NDGSA,NDGEN
-      ILOEN(JGL)=NDLUX
-    ENDDO
-  ENDIF
 ELSE
 
 !        CAS D'ARPEGE.
 
-  IF (LMESSP) THEN
-    IGUN=1
-    IGUX=NDGENL
-    ISTAL=1
-    IENDL=NDGENL
-  ELSE
-    IGUN=1
-    IGUX=NDGL
-    ISTAL=NDGSAG
-    IENDL=NDGENG
-  ENDIF
+
+  IGUN=1
+  IGUX=NDGENL
+  ISTAL=1
+  IENDL=NDGENL
 
   ILUN=1
 
-  IF (LMESSP) THEN
-    IIGL=0
-    IGLOFF = NPTRFRSTLAT(MYSETA)
-    IGL1 = NFRSTLAT(MYSETA)
-    IGL2 = NLSTLAT(MYSETA)
-    DO JGL=IGL1,IGL2
-      IGL=IGLOFF+JGL-IGL1
-      IIGL=IIGL+1
-      ILOEN(IIGL)=NONL(IGL,MYSETB)
-    ENDDO
-  ELSE
-    DO JGL=NDGSA,NDGEN
-      ILOEN(JGL)=NLOEN(JGL)
-    ENDDO
-  ENDIF
+  IIGL=0
+  IGLOFF = NPTRFRSTLAT(MYSETA)
+  IGL1 = NFRSTLAT(MYSETA)
+  IGL2 = NLSTLAT(MYSETA)
+  DO JGL=IGL1,IGL2
+    IGL=IGLOFF+JGL-IGL1
+    IIGL=IIGL+1
+    ILOEN(IIGL)=NONL(IGL,MYSETB)
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -265,7 +244,7 @@ IF ( LHDDOP ) THEN
 !fw
 !fw   !!!!!!   conversion from global ilon,ilat necessary
 !fw
-      IF(LMESSP) CALL GL2LL(ILATG,ILONG,KPE,ILAT,ILON)
+      CALL GL2LL(ILATG,ILONG,KPE,ILAT,ILON)
 !fw
 
 !     LE POINT EST-IL BIEN DANS LA GRILLE ?
@@ -295,20 +274,6 @@ IF ( LHDDOP ) THEN
 
       LLDEJS=.FALSE.
 
-!fw
-!fw       if lmessp then no bail out
-!fw
-      IF(.NOT.LMESSP) THEN
-        DO JDHNOM=1,IDHNOM-1
-          IF((NINT(FNODDH(11,JDHNOM)) == 1 &
-           &.OR.NINT(FNODDH(11,JDHNOM)) == 4)&
-           &.AND.&
-           &(NINT(FNODDH(5,JDHNOM)) == ILON &
-           &.AND.NINT(FNODDH(6,JDHNOM)) == ILAT &
-           &.AND.NINT(FNODDH(1,JDHNOM)) == IMASK))&
-           &LLDEJS=.TRUE.
-        ENDDO
-      ENDIF
 
       IF(.NOT.LLDEJS) THEN
 
@@ -321,27 +286,17 @@ IF ( LHDDOP ) THEN
           WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
         ENDIF
 !fw
-        IF (LMESSP) THEN
-          IF (NPRINTLEV >= 1) THEN
-            WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT)-1)
-            WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT)-1)
-            WRITE (NULOUT,*) ' LONGITUDE GEO1 (DEGRES) : ',&
-             &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD
-            WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-             &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD
-          ENDIF
-          IGLOB(1,IDHNOM)=ILONG
-          IGLOB(2,IDHNOM)=ILATG
-        ELSE
-          IF (NPRINTLEV >= 1) THEN
-            WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT))
-            WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT))
-            WRITE (NULOUT,*) ' LONGITUDE GEO (DEGRES) : ',&
-             &GELAM(ILON+NSTAGP(ILAT))/ZCONRD
-            WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-             &ASIN( GEMU(ILON+NSTAGP(ILAT)) )/ZCONRD
-          ENDIF
+        
+        IF (NPRINTLEV >= 1) THEN
+          WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT)-1)
+          WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT)-1)
+          WRITE (NULOUT,*) ' LONGITUDE GEO1 (DEGRES) : ',&
+           &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD
+          WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
+           &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD
         ENDIF
+        IGLOB(1,IDHNOM)=ILONG
+        IGLOB(2,IDHNOM)=ILATG
 
         FNODDH(1,IDHNOM) = REAL(IMASK,JPRB)
         FNODDH(3,IDHNOM) = GELAM(ILON+NSTAGP(ILAT))
@@ -354,34 +309,18 @@ IF ( LHDDOP ) THEN
 
 !           LE POINT EST REFUSE CAR REDONDANT.
 
-        IF(LMESSP) THEN
-          IF (NPRINTLEV >= 1) THEN
-             WRITE (NULOUT,*) ' '
-             WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
-             WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-             WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT)-1)
-             WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT)-1)
-             WRITE (NULOUT,*) ' LONGITUDE GEO2 (DEGRES) : ',&
-              &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD
-             WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-              &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD
-             WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
-              &,' DE FAIT PAS ETE SAISI.'
-           ENDIF
-        ELSE
-          IF (NPRINTLEV >= 1) THEN
-             WRITE (NULOUT,*) ' '
-             WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
-             WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-             WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT))
-             WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT))
-             WRITE (NULOUT,*) ' LONGITUDE GEO2 (DEGRES) : ',&
-              &GELAM(ILON+NSTAGP(ILAT))/ZCONRD
-             WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-              &ASIN( GEMU(ILON+NSTAGP(ILAT)) )/ZCONRD
-             WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
-              &,' DE FAIT PAS ETE SAISI.'
-           ENDIF
+        IF (NPRINTLEV >= 1) THEN
+          WRITE (NULOUT,*) ' '
+          WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
+          WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
+          WRITE (NULOUT,*) ' GELAM = ',GELAM(ILON+NSTAGP(ILAT)-1)
+          WRITE (NULOUT,*) ' GEMU = ',GEMU(ILON+NSTAGP(ILAT)-1)
+          WRITE (NULOUT,*) ' LONGITUDE GEO2 (DEGRES) : ',&
+           &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD
+          WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
+           &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD
+          WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
+           &,' DE FAIT PAS ETE SAISI.'
         ENDIF
       ENDIF
 
@@ -548,21 +487,12 @@ IF ( LHDDOP ) THEN
 !fw
 !fw   for lmessp zdistn incresed since you need to find a point
 !fw
-      IF(LMESSP) THEN
-        ZDISTN = -99._JPRB
-      ELSE
-        ZDISTN = -_TWO_
-      ENDIF
+      ZDISTN = -99._JPRB
 
       DO JGL = IGUN, IGUX
         DO JLON = ILUN, ILOEN(JGL)
-          IF(LMESSP) THEN
-            ZL2=GELAM(JLON+NSTAGP(JGL) -1)
-            ZA2=ASIN(GEMU(JLON+NSTAGP(JGL) -1))
-          ELSE
-            ZL2=GELAM(JLON+NSTAGP(JGL))
-            ZA2=ASIN(GEMU(JLON+NSTAGP(JGL)))
-          ENDIF
+          ZL2=GELAM(JLON+NSTAGP(JGL) -1)
+          ZA2=ASIN(GEMU(JLON+NSTAGP(JGL) -1))
           ZDIST = COS(ZA1)*COS(ZA2)*COS(ZL1-ZL2)+ SIN(ZA1)*SIN(ZA2)
           IF ( ZDIST > ZDISTN ) THEN
             ZDISTN = ZDIST
@@ -576,173 +506,121 @@ IF ( LHDDOP ) THEN
 !     A-T-IL ETE DEJA SAISI DANS LES PROPOSITIONS PRECEDENTES?
 
       LLDEJS=.FALSE.
-!fw
-!fw       if lmessp then no bail out
-!fw
-      IF(.NOT.LMESSP) THEN
-        DO JDHNOM=1,IDHNOM-1
-          IF((NINT(FNODDH(11,JDHNOM)) == 1 &
-           &.OR.NINT(FNODDH(11,JDHNOM)) == 4)&
-           &.AND.&
-           &(NINT(FNODDH(5,JDHNOM)) == ILON &
-           &.AND.NINT(FNODDH(6,JDHNOM)) == ILAT &
-           &.AND.NINT(FNODDH(1,JDHNOM)) == IMASK))&
-           &LLDEJS=.TRUE.
-        ENDDO
-      ENDIF
 
 !fw
 !fw      communication of distances and maximum
 !fw
-      IF (LMESSP) THEN
-        ZCOMM(1)=ZDISTN
-        ZCOMM(2)=ILON
-        ZCOMM(3)=ILAT
-        ZCOMM(4)=GELAM(ILON+NSTAGP(ILAT)-1)
-        ZCOMM(5)=GEMU(ILON+NSTAGP(ILAT)-1)
-        ZCOMM(6)=MYSETA
-        ZCOMM(7)=MYSETB
-        CALL DISTDDH(ZCOMM,LLFLAG(JBOX))
-        ZDISTN=ZCOMM(1)
-        ILON=ZCOMM(2)
-        ILAT=ZCOMM(3)
-        IA  =ZCOMM(6)
-        IB  =ZCOMM(7)
+      ZCOMM(1)=ZDISTN
+      ZCOMM(2)=ILON
+      ZCOMM(3)=ILAT
+      ZCOMM(4)=GELAM(ILON+NSTAGP(ILAT)-1)
+      ZCOMM(5)=GEMU(ILON+NSTAGP(ILAT)-1)
+      ZCOMM(6)=MYSETA
+      ZCOMM(7)=MYSETB
+      CALL DISTDDH(ZCOMM,LLFLAG(JBOX))
+      ZDISTN=ZCOMM(1)
+      ILON=ZCOMM(2)
+      ILAT=ZCOMM(3)
+      IA  =ZCOMM(6)
+      IB  =ZCOMM(7)
 
 !     Determine Global LON LAT and store in IGLOB
 
-        ILATG=ILAT+NFRSTLAT(IA)-1
-        ILONG=ILON
-        IGLOFF = NPTRFRSTLAT(IA)
+      ILATG=ILAT+NFRSTLAT(IA)-1
+      ILONG=ILON
+      IGLOFF = NPTRFRSTLAT(IA)
 
 !        Is this latitude split over A-sets
 
-        IF( LSPLITLAT(ILATG) )THEN
+      IF( LSPLITLAT(ILATG) )THEN
 
 !          Split latitude, determine whether we are on western or
 !          eastern side of split
 
-          IF( NSTA(ILAT+IGLOFF-1,1) == 1 )THEN
+        IF( NSTA(ILAT+IGLOFF-1,1) == 1 )THEN
 
 !            Western side of split, 
 !            add previous B-set nonl's for this latitude
 
-            DO JB=1,IB-1
-              ILONG=ILONG+NONL(ILAT+IGLOFF-1,JB)
-            ENDDO
-          ELSE
+          DO JB=1,IB-1
+            ILONG=ILONG+NONL(ILAT+IGLOFF-1,JB)
+          ENDDO
+        ELSE
 
 !            Eastern side of split, (ILAT can only be 1)
 !            add all B-set nonl's from previous A-set for this latitude,
 !            and previous B-set nonl's for this latitude/A-set
 
-            IF( IA <= 1 )THEN
-              WRITE(NULERR,'("SUMDDH:INTERNAL ERROR, IA <= 1 IS ",&
-               &I3,&
-               &" IB=",I3," ILON=",I4," ILAT=",I4," ILATG=",I4)')&
-               &IA,IB,ILON,ILAT,ILATG
-              CALL ABOR1("SUMDDH: INTERNAL ERROR, IA <= 1")
-            ENDIF
-            IF( ILAT /= 1 )THEN
-              WRITE(NULERR,'("SUMDDH: INTERNAL ERROR, ILAT=",I4,&
-               &" ILATG=",I4," IA=",I3," IB=",I3)')&
-               &ILAT,ILATG,IA,IB
-              CALL ABOR1("SUMDDH: INTERNAL ERROR, ILAT /= 1")
-            ENDIF
-            IGLOFFM = NPTRLSTLAT(IA-1)
-            DO JB=1,NPRGPEW
-              ILONG=ILONG+NONL(IGLOFFM,JB)
-            ENDDO
-            DO JB=1,IB-1
-              ILONG=ILONG+NONL(IGLOFF,JB)
-            ENDDO
+          IF( IA <= 1 )THEN
+            WRITE(NULERR,'("SUMDDH:INTERNAL ERROR, IA <= 1 IS ",&
+             &I3,&
+             &" IB=",I3," ILON=",I4," ILAT=",I4," ILATG=",I4)')&
+             &IA,IB,ILON,ILAT,ILATG
+            CALL ABOR1("SUMDDH: INTERNAL ERROR, IA <= 1")
           ENDIF
-        ELSE
+          IF( ILAT /= 1 )THEN
+            WRITE(NULERR,'("SUMDDH: INTERNAL ERROR, ILAT=",I4,&
+             &" ILATG=",I4," IA=",I3," IB=",I3)')&
+             &ILAT,ILATG,IA,IB
+            CALL ABOR1("SUMDDH: INTERNAL ERROR, ILAT /= 1")
+          ENDIF
+          IGLOFFM = NPTRLSTLAT(IA-1)
+          DO JB=1,NPRGPEW
+            ILONG=ILONG+NONL(IGLOFFM,JB)
+          ENDDO
+          DO JB=1,IB-1
+            ILONG=ILONG+NONL(IGLOFF,JB)
+          ENDDO
+        ENDIF
+      ELSE
 
 !          Latitude is not split
 
-          DO JB=1,IB-1
-            ILONG=ILONG+NONL(ILAT+IGLOFF-1,JB)
-          ENDDO
-        ENDIF
-        IGLOB(1,IDHNOM)=ILONG
-        IGLOB(2,IDHNOM)=ILATG
+        DO JB=1,IB-1
+          ILONG=ILONG+NONL(ILAT+IGLOFF-1,JB)
+        ENDDO
       ENDIF
+      IGLOB(1,IDHNOM)=ILONG
+      IGLOB(2,IDHNOM)=ILATG
 !fw
       IF(.NOT.LLDEJS) THEN
 
 !           LE POINT EST ACCEPTE.
 
-        IF(LMESSP) THEN
-          IF (NPRINTLEV >= 1) THEN
-            WRITE (NULOUT,*) ' '
-            WRITE (NULOUT,*) ' DOMAINE ',JBOX,' FINAL ',IDHNOM,&
-             &' MASQUE = ',IMASK
-            WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-            WRITE (NULOUT,*) ' LONGITUDE GEO3 (DEGRES) : ',&
-             &ZCOMM(4)/ZCONRD,' POUR ',ZL1/ZCONRD
-            WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-             &ASIN( ZCOMM(5) )/ZCONRD,' POUR ',&
-             &ZA1/ZCONRD
-          ENDIF
-          FNODDH(1,IDHNOM) = REAL(IMASK,JPRB)
-          FNODDH(3,IDHNOM) = ZCOMM(4)
-          FNODDH(4,IDHNOM) = ZCOMM(5)
-          FNODDH(5,IDHNOM) = REAL(ILON,JPRB)
-          FNODDH(6,IDHNOM) = REAL(ILAT,JPRB)
-          FNODDH(7,IDHNOM) = ZL1
-          FNODDH(8,IDHNOM) = ZM1
-          FNODDH(11,IDHNOM) = REAL(ITYPE,JPRB)
-          IDHNOM = IDHNOM + 1
-        ELSE
-          IF (NPRINTLEV >= 1) THEN
-            WRITE (NULOUT,*) ' '
-            WRITE (NULOUT,*) ' DOMAINE ',JBOX,' FINAL ',IDHNOM,&
-             &' MASQUE = ',IMASK
-            WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-            WRITE (NULOUT,*) ' LONGITUDE GEO3 (DEGRES) : ',&
-             &GELAM(ILON+NSTAGP(ILAT))/ZCONRD,' POUR ',ZL1/ZCONRD
-            WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-             &ASIN( GEMU(ILON+NSTAGP(ILAT)) )/ZCONRD,' POUR ',&
-             &ZA1/ZCONRD
-          ENDIF
-          FNODDH(1,IDHNOM) = REAL(IMASK,JPRB)
-          FNODDH(3,IDHNOM) = GELAM(ILON+NSTAGP(ILAT))
-          FNODDH(4,IDHNOM) = GEMU(ILON+NSTAGP(ILAT))
-          FNODDH(5,IDHNOM) = REAL(ILON,JPRB)
-          FNODDH(6,IDHNOM) = REAL(ILAT,JPRB)
-          FNODDH(7,IDHNOM) = ZL1
-          FNODDH(8,IDHNOM) = ZM1
-          FNODDH(11,IDHNOM) = REAL(ITYPE,JPRB)
-          IDHNOM = IDHNOM + 1
+        IF (NPRINTLEV >= 1) THEN
+          WRITE (NULOUT,*) ' '
+          WRITE (NULOUT,*) ' DOMAINE ',JBOX,' FINAL ',IDHNOM,&
+           &' MASQUE = ',IMASK
+          WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
+          WRITE (NULOUT,*) ' LONGITUDE GEO3 (DEGRES) : ',&
+           &ZCOMM(4)/ZCONRD,' POUR ',ZL1/ZCONRD
+          WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
+           &ASIN( ZCOMM(5) )/ZCONRD,' POUR ',&
+           &ZA1/ZCONRD
         ENDIF
+        FNODDH(1,IDHNOM) = REAL(IMASK,JPRB)
+        FNODDH(3,IDHNOM) = ZCOMM(4)
+        FNODDH(4,IDHNOM) = ZCOMM(5)
+        FNODDH(5,IDHNOM) = REAL(ILON,JPRB)
+        FNODDH(6,IDHNOM) = REAL(ILAT,JPRB)
+        FNODDH(7,IDHNOM) = ZL1
+        FNODDH(8,IDHNOM) = ZM1
+        FNODDH(11,IDHNOM) = REAL(ITYPE,JPRB)
+        IDHNOM = IDHNOM + 1
       ELSE
 
 !           LE POINT EST REFUSE CAR REDONDANT.
 
-        IF(LMESSP) THEN
-          WRITE (NULOUT,*) ' '
-          WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
-          WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-          WRITE (NULOUT,*) ' LONGITUDE GEO4 (DEGRES) : ',&
-           &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD,' POUR ',ZL1/ZCONRD
-          WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-           &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD,' POUR ',&
-           &ZA1/ZCONRD
-          WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
-           &,' DE FAIT PAS ETE SAISI.'
-        ELSE
-          WRITE (NULOUT,*) ' '
-          WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
-          WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
-          WRITE (NULOUT,*) ' LONGITUDE GEO4 (DEGRES) : ',&
-           &GELAM(ILON+NSTAGP(ILAT))/ZCONRD,' POUR ',ZL1/ZCONRD
-          WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
-           &ASIN( GEMU(ILON+NSTAGP(ILAT)) )/ZCONRD,' POUR ',&
-           &ZA1/ZCONRD
-          WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
-           &,' DE FAIT PAS ETE SAISI.'
-        ENDIF
+        WRITE (NULOUT,*) ' '
+        WRITE (NULOUT,*) ' DOMAINE ',JBOX,' MASQUE = ',IMASK
+        WRITE (NULOUT,*) ' POINT JLON = ',ILON,' JGL = ',ILAT
+        WRITE (NULOUT,*) ' LONGITUDE GEO4 (DEGRES) : ',&
+         &GELAM(ILON+NSTAGP(ILAT)-1)/ZCONRD,' POUR ',ZL1/ZCONRD
+        WRITE (NULOUT,*) ' LATITUDE GEO (DEGRES) : ',&
+         &ASIN( GEMU(ILON+NSTAGP(ILAT)-1) )/ZCONRD,' POUR ',&
+         &ZA1/ZCONRD
+        WRITE (NULOUT,*) ' CE POINT EST REDONDANT ET N''A'&
+         &,' DE FAIT PAS ETE SAISI.'
       ENDIF
 
     ENDIF
@@ -795,20 +673,12 @@ ENDIF
 
 IF ( LSDDH ) THEN
 !fw
-  IF (LMESSP) THEN
-    ISTALAT=1
-    IENDLAT=NDGENL
-  ELSE
-    ISTALAT=1
-    IENDLAT=NDGL
-  ENDIF
+
+  ISTALAT=1
+  IENDLAT=NDGENL
   IROF=0
   DO JGLLOC = ISTALAT,IENDLAT
-    IF(LMESSP) THEN
-      IROF=NSTAGP(JGLLOC)-1
-    ELSE
-      IROF=NSTAGP(JGLLOC)
-    ENDIF
+    IROF=NSTAGP(JGLLOC)-1
     DO JLON = NSTA(NPTRFLOFF+JGLLOC,MYSETB),&
      &NSTA(NPTRFLOFF+JGLLOC,MYSETB)+&
      &NONL(NPTRFLOFF+JGLLOC,MYSETB)-1
@@ -821,20 +691,11 @@ ENDIF
 
 IF ( LHDZON ) THEN
 !fw
-  IF (LMESSP) THEN
-    ISTALAT=1
-    IENDLAT=NDGENL
-  ELSE
-    ISTALAT=1
-    IENDLAT=NDGL
-  ENDIF
+  ISTALAT=1
+  IENDLAT=NDGENL
   IROF=0
   DO JGLLOC = ISTALAT,IENDLAT
-    IF(LMESSP) THEN
-      IROF=NSTAGP(JGLLOC)-1
-    ELSE
-      IROF=NSTAGP(JGLLOC)
-    ENDIF
+    IROF=NSTAGP(JGLLOC)-1
     DO JLON = NSTA(NPTRFLOFF+JGLLOC,MYSETB),&
      &NSTA(NPTRFLOFF+JGLLOC,MYSETB)+&
      &NONL(NPTRFLOFF+JGLLOC,MYSETB)-1
@@ -881,48 +742,25 @@ IF ( LHDZON ) THEN
 !fw        setup tables (IHLALIST) of latitude bands on this 
 !fw        processor
 !fw
-      IF(LMESSP) THEN
-        NDDHLA(JLON+NSTAGP(JGL)-1)=&
-         &NINT((_ONE_-GEMU(JLON+NSTAGP(JGL)-1))&
-         &*REAL(NDHKD,JPRB)*_HALF_+_HALF_)
-      ELSE
-!FW
-        NDDHLA(JLON+NSTAGP(JGL))=NINT((_ONE_-GEMU(JLON+NSTAGP(JGL)))&
-         &*REAL(NDHKD,JPRB)*_HALF_+_HALF_)
 
-      ENDIF
-      IF(LMESSP) THEN
-        IF (NDDHLA(JLON+NSTAGP(JGL)-1) > NHLAMAX) THEN
-          ICOUNT=ICOUNT+1
-          IHLALIST(ICOUNT+1)=NDDHLA(JLON+NSTAGP(JGL)-1)
-          NHLAMAX=NDDHLA(JLON+NSTAGP(JGL)-1)
-          IF(NHLAMIN == 999) NHLAMIN=NHLAMAX
-        ELSEIF (NDDHLA(JLON+NSTAGP(JGL)-1) < NHLAMIN) THEN
-          ICOUNT=ICOUNT+1
-          IHLALIST(ICOUNT+1)=NDDHLA(JLON+NSTAGP(JGL)-1)
-          NHLAMIN=NDDHLA(JLON+NSTAGP(JGL)-1)
-          IF(NHLAMAX == -999) NHLAMAX=NHLAMIN
-        ELSE
+      NDDHLA(JLON+NSTAGP(JGL)-1)=&
+       &NINT((_ONE_-GEMU(JLON+NSTAGP(JGL)-1))&
+       &*REAL(NDHKD,JPRB)*_HALF_+_HALF_)
+      IF (NDDHLA(JLON+NSTAGP(JGL)-1) > NHLAMAX) THEN
+        ICOUNT=ICOUNT+1
+        IHLALIST(ICOUNT+1)=NDDHLA(JLON+NSTAGP(JGL)-1)
+        NHLAMAX=NDDHLA(JLON+NSTAGP(JGL)-1)
+        IF(NHLAMIN == 999) NHLAMIN=NHLAMAX
+      ELSEIF (NDDHLA(JLON+NSTAGP(JGL)-1) < NHLAMIN) THEN
+        ICOUNT=ICOUNT+1
+        IHLALIST(ICOUNT+1)=NDDHLA(JLON+NSTAGP(JGL)-1)
+        NHLAMIN=NDDHLA(JLON+NSTAGP(JGL)-1)
+        IF(NHLAMAX == -999) NHLAMAX=NHLAMIN
+      ELSE
 !fw
 !fw    not really an error, only the fact that the band is already
 !fw    in the list
 !fw               print*,' ERROR SUMDDH :: NDDHLA '
-        ENDIF
-!PMA        ELSE
-!PMA          IF (NDDHLA(JLON+NSTAGP(JGL)).GT.NHLAMAX) THEN
-!PMA            ICOUNT=ICOUNT+1
-!PMA            IHLALIST(ICOUNT+1)=NDDHLA(JLON+NSTAGP(JGL))
-!PMA            NHLAMAX=NDDHLA(JLON+NSTAGP(JGL))
-!PMA          ELSE IF (NDDHLA(JLON+NSTAGP(JGL)).LT.NHLAMIN) THEN
-!PMA            ICOUNT=ICOUNT+1
-!PMA            IHLALIST(ICOUNT+1)=NDDHLA(JLON+NSTAGP(JGL))
-!PMA            NHLAMIN=NDDHLA(JLON+NSTAGP(JGL))
-!PMA          ELSE
-!fw
-!fw    not really an error, only the fact that the band is already
-!fw    in the list
-!fw               print*,' ERROR SUMDDH :: NDDHLA '
-!PMA          ENDIF
       ENDIF
 !fw
 
@@ -935,9 +773,7 @@ IF ( LHDZON ) THEN
 !fw         if master receive table
 !fw
   IHLALIST(1)=ICOUNT
-  IF(LMESSP) THEN
-    CALL DLADDH(IHLALIST)
-  ENDIF
+  CALL DLADDH(IHLALIST)
 !fw
 ENDIF
 
@@ -996,13 +832,8 @@ IF ( LHDDOP ) THEN
     DO JGL = IGUN, IGUX
       DO JLON = ILUN, ILOEN(JGL)
 !FW
-        IF(LMESSP) THEN
-          ZLG = GELAM(JLON+NSTAGP(JGL)-1)
-          ZMG = GEMU(JLON+NSTAGP(JGL)-1)
-        ELSE
-          ZLG = GELAM(JLON+NSTAGP(JGL))
-          ZMG = GEMU(JLON+NSTAGP(JGL))
-        ENDIF
+        ZLG = GELAM(JLON+NSTAGP(JGL)-1)
+        ZMG = GEMU(JLON+NSTAGP(JGL)-1)
 !FW
 
 !     MODIFICATION DE LA LONGITUDE EFFECTIVE POUR LES DOMAINES
@@ -1024,11 +855,7 @@ IF ( LHDDOP ) THEN
         IF ( ZLG < ZLP4 ) GO TO 412
 
 !     LE POINT EST DANS L INTERSECTION DES DEMI-PLANS
-        IF(LMESSP) THEN
-          NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) = INDB(JMASK)
-        ELSE
-          NDDHPU(JLON+NSTAGP(JGL),JMASK) = INDB(JMASK)
-        ENDIF
+        NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) = INDB(JMASK)
 !fw
 !fw        setup tables (nhpulist) of domaines on this 
 !fw        processor
@@ -1089,18 +916,14 @@ IF ( LHDDOP ) THEN
       WRITE (NULOUT,*) ' '
     ENDIF
 
-    IF(LMESSP) THEN
-      IF(LLFLAG(JBOX)) THEN
-        IF(NDDHPU(ILON+NSTAGP(ILAT)-1,JMASK) == 0) THEN
-          NDDHPU(ILON+NSTAGP(ILAT)-1,JMASK) = INDB(JMASK)
-        ELSE
-          WRITE (NULOUT,*) ' WARNING: DOMAIN ',INDB(JMASK), &
- &        ' LEFT EMPTY. GRID POINT IDENTICAL TO DOMAIN', &
- &        NDDHPU(ILON+NSTAGP(ILAT)-1,JMASK)
-        ENDIF
+    IF(LLFLAG(JBOX)) THEN
+      IF(NDDHPU(ILON+NSTAGP(ILAT)-1,JMASK) == 0) THEN
+        NDDHPU(ILON+NSTAGP(ILAT)-1,JMASK) = INDB(JMASK)
+      ELSE
+        WRITE (NULOUT,*) ' WARNING: DOMAIN ',INDB(JMASK), &
+         &        ' LEFT EMPTY. GRID POINT IDENTICAL TO DOMAIN', &
+         &        NDDHPU(ILON+NSTAGP(ILAT)-1,JMASK)
       ENDIF
-    ELSE
-      NDDHPU(ILON+NSTAGP(ILAT),JMASK) = INDB(JMASK)
     ENDIF
 !fw
 !fw
@@ -1199,19 +1022,10 @@ IF ( LHDZON .AND. LHDDOP ) THEN
     INPT = 0
     DO JGL = IGUN, IGUX
       DO JLON = ILUN, ILOEN(JGL)
-        IF(LMESSP) THEN
-          LLOCUP = ( NDDHLA(JLON+NSTAGP(JGL)-1) == JKD )
-        ELSE
-          LLOCUP = ( NDDHLA(JLON+NSTAGP(JGL)) == JKD )
-        ENDIF
+        LLOCUP = ( NDDHLA(JLON+NSTAGP(JGL)-1) == JKD )
         DO JMASK = 1, NDHNPU
-          IF(LMESSP) THEN
-            LLOCUP = LLOCUP .AND.&
-             &( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) == IDOM(JMASK) )
-          ELSE
-            LLOCUP = LLOCUP .AND.&
-             &( NDDHPU(JLON+NSTAGP(JGL),JMASK) == IDOM(JMASK) )
-          ENDIF
+          LLOCUP = LLOCUP .AND.&
+           &( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) == IDOM(JMASK) )
         ENDDO
 !     UN POINT EST TROUVE
         IF ( LLOCUP ) GO TO 620
@@ -1234,26 +1048,13 @@ IF ( LHDZON .AND. LHDDOP ) THEN
     IGL0 = JGL
     DO JGL = IGL0, IGUX
       DO JLON = ILUN, ILOEN(JGL)
-        IF(LMESSP) THEN
-          LLOCUP = ( NDDHLA(JLON+NSTAGP(JGL)-1) == JKD )
-        ELSE
-          LLOCUP = ( NDDHLA(JLON+NSTAGP(JGL)) == JKD )
-        ENDIF
+        LLOCUP = ( NDDHLA(JLON+NSTAGP(JGL)-1) == JKD )
         DO JMASK = 1, NDHNPU
-          IF(LMESSP) THEN
-            LLOCUP = LLOCUP .AND.&
-             &( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) == IDOM(JMASK) )
-          ELSE
-            LLOCUP = LLOCUP .AND.&
-             &( NDDHPU(JLON+NSTAGP(JGL),JMASK) == IDOM(JMASK) )
-          ENDIF
+          LLOCUP = LLOCUP .AND.&
+           &( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) == IDOM(JMASK) )
         ENDDO
 !     UN POINT EST TROUVE
-        IF(LMESSP) THEN
-          IF ( LLOCUP ) NDDHI(JLON+NSTAGP(JGL)-1) = NDHIDH
-        ELSE
-          IF ( LLOCUP ) NDDHI(JLON+NSTAGP(JGL)) = NDHIDH
-        ENDIF
+        IF ( LLOCUP ) NDDHI(JLON+NSTAGP(JGL)-1) = NDHIDH
         IF ( LLOCUP ) INPT = INPT + 1
       ENDDO
     ENDDO
@@ -1342,11 +1143,7 @@ IF ( .NOT.LHDZON .AND. LHDDOP ) THEN
   INPT = 0
   LLTMPMASK(:)=.TRUE.
   DO JGL = IGUN, IGUX
-    IF(LMESSP) THEN
-      IADD=NSTAGP(JGL)-1
-    ELSE
-      IADD=NSTAGP(JGL)
-    ENDIF
+    IADD=NSTAGP(JGL)-1
     DO JMASK = 1, NDHNPU
       DO JLON = ILUN, ILOEN(JGL)
         LLTMPMASK(JLON+IADD)=(LLTMPMASK(JLON+IADD).AND.&
@@ -1361,11 +1158,7 @@ IF ( .NOT.LHDZON .AND. LHDDOP ) THEN
 !     ETIQUETAGE DES POINTS DE CE DOMAINE
   LLFIRST=.TRUE.
   DO JGL = IGUN, IGUX
-    IF(LMESSP) THEN
-      IADD=NSTAGP(JGL)-1
-    ELSE
-      IADD=NSTAGP(JGL)
-    ENDIF
+    IADD=NSTAGP(JGL)-1
     DO JLON = ILUN, ILOEN(JGL)
       LLOCUP = LLTMPMASK(JLON+IADD)
 !     UN POINT EST TROUVE
@@ -1434,11 +1227,7 @@ IF ( LHDZON .AND. .NOT.LHDDOP ) THEN
   NDHIDH = NDHKD
   DO JGL = IGUN, IGUX
     DO JLON = ILUN, ILOEN(JGL)
-      IF(LMESSP) THEN
-        NDDHI(JLON+NSTAGP(JGL)-1) = NDDHLA(JLON+NSTAGP(JGL)-1)
-      ELSE
-        NDDHI(JLON+NSTAGP(JGL)) = NDDHLA(JLON+NSTAGP(JGL))
-      ENDIF
+      NDDHI(JLON+NSTAGP(JGL)-1) = NDDHLA(JLON+NSTAGP(JGL)-1)
     ENDDO
   ENDDO
   DO JKD = 1, NDHKD
@@ -1459,11 +1248,7 @@ IF ( LHDGLB .AND. .NOT.LHDZON .AND. .NOT.LHDDOP ) THEN
   NDHIDH = 1
   DO JGL = IGUN, IGUX
     DO JLON = ILUN, ILOEN(JGL)
-      IF(LMESSP) THEN
-        NDDHI(JLON+NSTAGP(JGL)-1) = 1
-      ELSE
-        NDDHI(JLON+NSTAGP(JGL)) = 1
-      ENDIF
+      NDDHI(JLON+NSTAGP(JGL)-1) = 1
     ENDDO
   ENDDO
 
@@ -1547,19 +1332,10 @@ IF ( LSDDH ) THEN
   DO JGL = IGUN, IGUX
     DO JLON = ILUN, ILOEN(JGL)
       IGL=MYLATS(JGL)
-!           IF(LMESSP) THEN
 !             HDSF(JLON+NSTAGP(JGL)-1) = RW(JGL)/( REAL(NLOENG(IGL))*
 !     W        GM(JLON+NSTAGP(JGL)-1)**2 )
-!           ELSE
-!             HDSF(JLON+NSTAGP(JGL)) = RW(JGL)/( REAL(NLOENG(IGL))*
-!     W        GM(JLON+NSTAGP(JGL))**2 )
-!           ENDIF
 
-      IF(LMESSP) THEN
-        HDSFGL = HDSFGL + HDSF(JLON+NSTAGP(JGL)-1)
-      ELSE
-        HDSFGL = HDSFGL + HDSF(JLON+NSTAGP(JGL))
-      ENDIF
+      HDSFGL = HDSFGL + HDSF(JLON+NSTAGP(JGL)-1)
     ENDDO
   ENDDO
   ILAT = IGUX/2
@@ -1570,13 +1346,8 @@ IF ( LSDDH ) THEN
     WRITE (NULOUT,*) ' JGL = ',ILAT,' JLON = ',ILON
     WRITE (NULOUT,*) ' RW = ',RW(ILAT),' ILOEN = ',ILOEN(ILAT)
 
-    IF(LMESSP) THEN
-      WRITE (NULOUT,*) ' GM    = ',GM(ILON+NSTAGP(ILAT)-1)
-      WRITE (NULOUT,*) ' HDSF = ',HDSF(ILON+NSTAGP(ILAT)-1)
-    ELSE
-      WRITE (NULOUT,*) ' GM    = ',GM(ILON+NSTAGP(ILAT))
-      WRITE (NULOUT,*) ' HDSF = ',HDSF(ILON+NSTAGP(ILAT))
-    ENDIF
+    WRITE (NULOUT,*) ' GM    = ',GM(ILON+NSTAGP(ILAT)-1)
+    WRITE (NULOUT,*) ' HDSF = ',HDSF(ILON+NSTAGP(ILAT)-1)
     WRITE (NULOUT,*) ' '
     WRITE (NULOUT,*) ' POIDS GLOBAL HDSFGL = ',HDSFGL
     WRITE (NULOUT,*) ' '
@@ -1591,15 +1362,9 @@ IF ( LHDZON ) THEN
   ENDDO
   DO JGL = IGUN, IGUX
     DO JLON = ILUN, ILOEN(JGL)
-      IF(LMESSP) THEN
-        HDSFLA(NDDHLA(JLON+NSTAGP(JGL)-1))=&
-         &HDSFLA(NDDHLA(JLON+NSTAGP(JGL)-1))+&
-         &HDSF(JLON+NSTAGP(JGL)-1)
-      ELSE
-        HDSFLA( NDDHLA(JLON+NSTAGP(JGL))) =&
-         &HDSFLA(NDDHLA(JLON+NSTAGP(JGL))) +&
-         &HDSF(JLON+NSTAGP(JGL))
-      ENDIF
+      HDSFLA(NDDHLA(JLON+NSTAGP(JGL)-1))=&
+       &HDSFLA(NDDHLA(JLON+NSTAGP(JGL)-1))+&
+       &HDSF(JLON+NSTAGP(JGL)-1)
     ENDDO
   ENDDO
 
@@ -1625,29 +1390,21 @@ IF ( LHDDOP ) THEN
     DO JGL = IGUN, IGUX
       DO JLON = ILUN, ILOEN(JGL)
 
-        IF(LMESSP) THEN
-          HDSFDU( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK),JMASK ) =&
-           &HDSFDU( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK),JMASK ) +&
-           &HDSF(JLON+NSTAGP(JGL)-1)
+        HDSFDU( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK),JMASK ) =&
+         &HDSFDU( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK),JMASK ) +&
+         &HDSF(JLON+NSTAGP(JGL)-1)
 !GM
-          IF( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) > 0 )THEN
-            IPUMASK(IBOX(JMASK,NDDHPU(JLON+NSTAGP(JGL)-1,JMASK)))=1
-          ENDIF
-!GM
-
-        ELSE
-
-          HDSFDU( NDDHPU(JLON+NSTAGP(JGL),JMASK),JMASK ) =&
-           &HDSFDU( NDDHPU(JLON+NSTAGP(JGL),JMASK),JMASK ) +&
-           &HDSF(JLON+NSTAGP(JGL))
-
+        IF( NDDHPU(JLON+NSTAGP(JGL)-1,JMASK) > 0 )THEN
+          IPUMASK(IBOX(JMASK,NDDHPU(JLON+NSTAGP(JGL)-1,JMASK)))=1
         ENDIF
+!GM
+
 
       ENDDO
     ENDDO
   ENDDO
 
-  IF(LMESSP) CALL DMADDH(IPUMASK)
+  CALL DMADDH(IPUMASK)
 
   IF ( LHDLIST ) THEN
     WRITE (NULOUT,*) ' POIDS DOMAINES USAGER '
@@ -1664,20 +1421,18 @@ IF ( LHDDOP ) THEN
 ENDIF
 !GM************
 IF ( LHDDOP ) THEN
-  IF( LMESSP )THEN
-    DO JBOX=1,NDHNOM
-      ITYPE = NINT( FNODDH(11,JBOX) )
-      IF( ITYPE == 1.OR.ITYPE == 4 )THEN
-        IF (NPRINTLEV >= 1) THEN
-          WRITE(NULOUT,'("SUMDDHX:",2(2x,F5.1),2(2x,I6))')&
-           &FNODDH(5,JBOX),FNODDH(6,JBOX),&
-           &IGLOB(1,JBOX),IGLOB(2,JBOX)
-        ENDIF
-        FNODDH(5,JBOX)=IGLOB(1,JBOX)
-        FNODDH(6,JBOX)=IGLOB(2,JBOX)
+  DO JBOX=1,NDHNOM
+    ITYPE = NINT( FNODDH(11,JBOX) )
+    IF( ITYPE == 1.OR.ITYPE == 4 )THEN
+      IF (NPRINTLEV >= 1) THEN
+        WRITE(NULOUT,'("SUMDDHX:",2(2x,F5.1),2(2x,I6))')&
+         &FNODDH(5,JBOX),FNODDH(6,JBOX),&
+         &IGLOB(1,JBOX),IGLOB(2,JBOX)
       ENDIF
-    ENDDO
-  ENDIF
+      FNODDH(5,JBOX)=IGLOB(1,JBOX)
+      FNODDH(6,JBOX)=IGLOB(2,JBOX)
+    ENDIF
+  ENDDO
 ENDIF
 !GM************
 
@@ -1699,11 +1454,7 @@ IF ( LSDDH ) THEN
   NVDHFL = 99
   IF (NPRINTLEV >= 1) THEN
     WRITE (NULOUT,*) ' DDH * TABLEAUX DE DDH VRF MIS A 0. '
-    IF(LMESSP) THEN
-      WRITE (NULOUT,*) ' POIDS POINT VERIF = ',HDSF(NVDHLO+NSTAGP( NVDHGL)-1)
-    ELSE
-      WRITE (NULOUT,*) ' POIDS POINT VERIF = ',HDSF(NVDHLO+NSTAGP( NVDHGL))
-    ENDIF
+    WRITE (NULOUT,*) ' POIDS POINT VERIF = ',HDSF(NVDHLO+NSTAGP( NVDHGL)-1)
     WRITE (NULOUT,*) ' '
   ENDIF
 ENDIF

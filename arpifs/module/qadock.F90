@@ -26,18 +26,12 @@ SAVE
 !**  QDSTRA : DISTANCE MAX DE SELECTION DU NUAGE DE PTS (EN M)
 !**  QDSTVA : DISTANCE MAX DE SELECTION EN PRESSION (EN PA)
 !**  MINMA  : NBRE DE PREDICTEURS PAR PREDICTAND
-!*** -------------------------------------------------------------------
-!*** PARAMETRE A REGLER SELON LA REPARTITION DES OBS ET LA LONGUEUR
-!***  DU DOMAINE (defaut ARPEGE : 1500 km, defaut ALADIN : 500 km).
-!*** --------------------------------------------------------------
-!**  QHAANA : DISTANCE AJOUTEE POUR FABRIQUER HALO ANALYSE
 !****-------------------------------------------------------------------
 INTEGER_M :: NMXGBA(JPNOTP)
 INTEGER_M :: NMXGQA(JPNOTP)
 REAL_B :: QDSTRA(JPNOTP)
 REAL_B :: QDSTVA(JPNOTP)
 INTEGER_M :: MINMA(JPANAL)
-REAL_B :: QHAANA
 REAL_B :: QCORMIN(JPANAL)
 REAL_B :: QDELPI(JPANAL)
 !****-------------------------------------------------------------------

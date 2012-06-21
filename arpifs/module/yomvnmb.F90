@@ -18,6 +18,7 @@ SAVE
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
 !     NOVARIB       I     NO. OF VARIABLES
+!     NVNUMAX       I     MAXIMUM VARIABLE NUMBER
 !     NVNUMB(  1)   I     UPPER AIR U COMPONENT
 !     NVNUMB(  2)   I     UPPER AIR V COMPONENT
 !     NVNUMB(  3)   I     GEOPOTENTIAL
@@ -85,9 +86,10 @@ SAVE
 !     NVNUMB( 65)   I     AMBIGUOUS WIND SPEED
 !     NVNUMB( 66)   I     VERTICAL SPEED
 !     NVNUMB( 67)   I     VIRTUAL TEMPERATURE
-!     NVNUMB( 68)   I     OZONE
+!     NVNUMB( 68)   I     LAYER OZONE
+!     NVNUMB( 69)   I     HEIGHT
 
-INTEGER_M :: NOVARIB
+INTEGER_M :: NOVARIB  ,NVNUMAX
 INTEGER_M :: NVNUMB(JPMXVAR)
 
 !-----------------------------------------------------------------------

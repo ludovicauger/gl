@@ -1,5 +1,5 @@
 SUBROUTINE CAHUAX(KPROMA,KNBPT,KTASK,PTT,PQT,PSFL,PSFLN,POLDT,&
-                  &PGELAT,PGELAM,PCAGUE,PESIG,PSGHUM)
+                 &PGELAT,PGELAM,PCAGUE,PESIG,PSGHUM)
 !****-------------------------------------------------------------------
 !****   CAHUAX : ROUTINE GERANT L'EXECUTION DE L'ANALYSE D'HUMIDITE
 !****-------------------------------------------------------------------
@@ -37,23 +37,20 @@ USE QAPAVU   , ONLY : JPPXHU
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
-            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
-            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
-            &RALPD    ,RBETD    ,RGAMD
+                     &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+                     &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+                     &RALPD    ,RBETD    ,RGAMD
 USE QACTAN   , ONLY : NCANLI   ,NCANLS
 USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAHU
 USE QADOCK   , ONLY : QDSTVA   ,MINMA    ,QCORMIN  ,QDELPI
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 
-
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KNBPT
 INTEGER_M :: KPROMA
 INTEGER_M :: KTASK
-
 
 REAL_B :: PQT(KPROMA,NFLEVG), PTT(KPROMA,NFLEVG), POLDT(KNBPT,NFLEVG)
 REAL_B :: PSFL(KNBPT,NFLEVG), PSFLN(KNBPT,NFLEVG)
@@ -80,8 +77,8 @@ INTEGER_M :: IANTY, ILEVI, INBPV, IQUOI, Ixx, JLEV, JROF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCORMIN, ZDELPI, ZDELTA, ZE2, ZES, ZESLEV,&
-          &ZOLDT, ZPREF, ZPRESS, ZPTEST, ZQ, ZQSAT, &
-          &ZQT, ZRH, ZT, Zxxx
+         &ZOLDT, ZPREF, ZPRESS, ZPTEST, ZQ, ZQSAT, &
+         &ZQT, ZRH, ZT, Zxxx
 
 
 #include "fcttrm.h"
@@ -144,11 +141,11 @@ INM(1) = MINMA(NAHU)
 !**          -------------------------------------------------
 
 CALL CANEVA(IQUOI, IANTY, KTASK,&
-            &Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,&
-            &ZCORMIN, PCAGUE, PGELAT, PGELAM,&
-            &ZPRESF(1), KNBPT, INBPV,&
-            &INXI(1), INLXI, NPREA(1,NAHU), NBPREA(NAHU), INM(1),&
-            &ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
+           &Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,&
+           &ZCORMIN, PCAGUE, PGELAT, PGELAM,&
+           &ZPRESF(1), KNBPT, INBPV,&
+           &INXI(1), INLXI, NPREA(1,NAHU), NBPREA(NAHU), INM(1),&
+           &ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
 
 !**---------------------------------------------------------------------
 !**       5. Calcul des champs analyses.
@@ -175,8 +172,7 @@ DO JLEV = 1 , INBPV
 ! if there is a observation POLDT is consitent with the OMG computation
 ! but if there is no observation to keep Hu seem worse than to keep Q
 ! (work of Mehdi Elabed introduced like that by Vincent Casse)
-    ZOLDT = (_ONE_ -RCASIG(JROF,ILEVI+JLEV,KTASK)) * POLDT(JROF,ILEVI+JLEV)&
-          &+        RCASIG(JROF,ILEVI+JLEV,KTASK)  * PTT(JROF,ILEVI+JLEV)
+    ZOLDT = POLDT(JROF,ILEVI+JLEV)
     ZT    = PTT(JROF,ILEVI+JLEV)
     ZQ    = PQT(JROF,ILEVI+JLEV)
     ZPRESS= PSFL(JROF,ILEVI+JLEV)

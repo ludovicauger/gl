@@ -16,6 +16,7 @@ USE YOMSTDIN , ONLY : CLUSTER_CHECK, CLUSTER_TOL
 USE yomparallel, only : COLLECT_NODE, MYPROC
 USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
 USE YOMSTDIN , ONLY : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
+USE MPL_MODULE, ONLY : MPL_MYRANK
 
 implicit none
 
@@ -41,7 +42,7 @@ INTEGER_M :: i_start_time, i_start_date, i_time_delta
 INTEGER_M :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
 logical opened_here, is_writable
-INTEGER_M, external :: mpe_myrank
+REAL_B :: ZINFO
 
 !== Initialize obsproc (routine is in ODB-lib)
 
@@ -55,7 +56,7 @@ vnproc  = vnprocA * vnprocB
 
 COLLECT_NODE = -1
 
-MYPROC = mpe_myrank()
+MYPROC = mpl_myrank()
 
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0
@@ -157,15 +158,13 @@ info(2) = -1
 info(6) = iall
 
 iret = 0
-CALL NGETDB('OBSORT', 0, iret, info(4), 3, &
-            -1, MDIDB, -1, MDIDB, MDIDB)
+CALL GETDB('OBSORT', 0, iret, info(4), 3, ZINFO, 0, &
+           -1, MDIDB, -1, MDIDB, MDIDB)
 
 if (iret > 0) then
   CALL SORT_PREPARE_ODB(log_io)
   CALL OBS_SORT_ODB(log_io)
-
-  iret = 0
-  CALL NPUTDB('OBSORT', 0, iret, info, 0)
+  CALL PUTDB('OBSORT', 0, iret, info, 0, ZINFO, 0)
 endif
 
 !== Do the actual shuffle

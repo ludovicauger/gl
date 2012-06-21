@@ -1,5 +1,7 @@
 !*******************************************************************************
-SUBROUTINE RRTM_TAUMOL10 (KLEV)
+SUBROUTINE RRTM_TAUMOL10 (KLEV,TAU,&
+  &TAUAERL,FAC00,FAC01,FAC10,FAC11,JP,JT,JT1,&
+  &COLH2O,LAYTROP,PFRAC)
 
 !     BAND 10:  1390-1480 cm-1 (low - H2O; high - H2O)
 
@@ -15,16 +17,6 @@ USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG10   ,NGS9
 USE YOERRTWN , ONLY : NG     ,NSPA   ,NSPB
 USE YOERRTA10, ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB, KA      , KB
 
-USE YOERRTATM, ONLY : TAUAERL  ,FAC00 ,FAC01 ,FAC10 ,FAC11   ,&
-            &FORFAC  , JP       ,JT    ,JT1   ,ONEMINUS       ,&
-            &COLH2O  , COLCO2   ,COLO3 ,COLN2O,COLCH4, COLO2  ,&
-            &CO2MULT , LAYTROP  ,LAYSWTCH     ,LAYLOW         ,&
-            &PAVEL   , TAVEL    ,PZ    ,TZ    ,TBOUND,NLAYERS ,&
-            &SELFFAC , SELFFRAC ,INDSELF,PFRAC,SEMISS,SEMISLW ,&
-            &IREFLECT
-!  Output
-USE YOERRTGD , ONLY : TAU
-
 !  Input
 !#include "yoeratm.h"
 
@@ -32,9 +24,32 @@ USE YOERRTGD , ONLY : TAU
 
 IMPLICIT NONE
 
+!  Output
+REAL_B :: TAU   (JPGPT,JPLAY)
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KLEV
+
+!- from AER
+REAL_B :: TAUAERL(JPLAY,JPBAND)
+
+!- from INTFAC      
+REAL_B :: FAC00(JPLAY)
+REAL_B :: FAC01(JPLAY)
+REAL_B :: FAC10(JPLAY)
+REAL_B :: FAC11(JPLAY)
+
+!- from INTIND
+INTEGER_M :: JP(JPLAY)
+INTEGER_M :: JT(JPLAY)
+INTEGER_M :: JT1(JPLAY)
+
+!- from PROFDATA             
+REAL_B :: COLH2O(JPLAY)
+INTEGER_M :: LAYTROP
+
+!- from SP             
+REAL_B :: PFRAC(JPGPT,JPLAY)
 
 INTEGER_M :: IND0(JPLAY),IND1(JPLAY)
 

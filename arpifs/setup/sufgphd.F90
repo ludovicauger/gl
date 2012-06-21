@@ -5,7 +5,7 @@ SUBROUTINE SUFGPHD
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVL   ,&
             &NFLEVG   ,NSMAX    ,NFTHER   ,NFPASS   ,LGPQ
-USE YOMGEM   , ONLY : NDGLU    ,RC2P1    ,RC2M1    ,VP00
+USE YOMGEM   , ONLY : NDGLU    ,RC2P1    ,RC2M1    ,VP00, RSTRET
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NOPGMR
 USE YOMCT0B  , ONLY : LECMWF
@@ -22,6 +22,7 @@ USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,&
             &RSCRT    ,RSCRQ    ,RSCRO3   ,RSCRS    ,RFDAL    ,&
             &RFVAL    ,RFTAL    ,RFQAL    ,RFO3AL   ,RFSAL
 USE YOMMP    , ONLY : MYLEVS
+
 
 #ifdef DOC
 
@@ -59,6 +60,8 @@ USE YOMMP    , ONLY : MYLEVS
 !        Original  :  04/96
 !        M.Tolstykh  11/97 : Bug correction
 !        M.SZCZECH 04/00: horizontal diffusion for thermodynamic ozon.
+!        M. TOLSTYKH (December 2000):  Vert. dependency for Fourier diffusion
+!        J.PADILLA BARBOSA (12/2000):Horiz. Dependency for Fourier Horiz. Diff.
 
 ! -----------------------------------------------------------------------
 
@@ -69,13 +72,14 @@ IMPLICIT NONE
 
 
 !     LOCAL:
-REAL_B :: ZBD(5,0:NDGLG+1),ZCD(5,0:NDGLG+1)
+REAL_B :: ZBD(5,NFLEVL,0:NDGLG+1),ZCD(5,NFLEVL,0:NDGLG+1)
 REAL_B :: ZSNFI(0:NDGLG+1),ZFIP(0:NDGLG+1)
+REAL_B :: ZSNFI54(0:NDGLG+1),ZSTRET54(0:NDGLG+1)  
 REAL_B :: ZRA(0:NDGLG+1),ZRC(0:NDGLG+1)
 REAL_B :: ZDFI(0:NDGLG+1),ZDFIC(0:NDGLG+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IJEN, IJST, ILEV, IPN, IPP, JJ, JLEV, JM
+INTEGER_M :: IJEN, IJST, ILEV, IPN, IPP, JJ, JLEV, JM, JL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL3D
@@ -83,9 +87,17 @@ LOGICAL :: LL3D
 !     LOCAL REAL SCALARS
 REAL_B :: ZDFI0, ZDFIN, ZDLAM, ZDT, ZEPS, ZKDMN0, ZKQMN0, ZKO3MN0,&
           &ZKSMN0, ZKTMN0, ZKVMN0, ZP1DHF, ZP2DHF, ZPKDHF, &
-          &ZSC, ZSNAF2, ZTT
+          &ZSC, ZSNAF2, ZTT,& 
+          &ZSUMDFI, ZFACPI, PHIPHI, PHIPHIC,&    
+          &PGMRA, PGMRB, RSTRET54, PGMRA54, PGMRB54    
 
-
+! Initialize to zero         
+ZSUMDFI = 0.                 
+ZFACPI = 0.                
+PHIPHI = 0.               
+PHIPHIC = 0.             
+RSTRET54= 0.
+!
 ZDT=ABS(TDT)
 IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
@@ -169,8 +181,8 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
   RFHDSP = 1._JPRB
 
   IF (MYLEVS(NFLEVL) == NFLEVG) THEN
-    WRITE(NULOUT,'(A18,3E16.5)') ' DIV. COEFFICIENT:'&
-     &, ZKDMN0 ,RFHDDV(NFLEVL),RFHDVR(NFLEVL)
+    WRITE(NULOUT,'(A18,4E16.5)') ' DIV. COEFFICIENT:'&
+     &, ZKDMN0 ,RFHDVR(NFLEVL),RFHDVR(NFLEVL/2),RFHDVR(1)
   ENDIF
 
 !  0.2 Latitudes and related coefficients
@@ -183,24 +195,64 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
   ZSNFI(NDGLG+1)= -_HALF_*RPI
   ZDFI0 = ZSNFI(1)-_HALF_*RPI
   ZDFIN = ZSNFI(NDGLG)+_HALF_*RPI
+
   DO JJ = 1, NDGLG+1
     ZFIP(JJ) = _HALF_*(ZSNFI(JJ)+ZSNFI(JJ-1))
     ZDFI(JJ) = ZSNFI(JJ)-ZSNFI(JJ-1)
+    ZSUMDFI = ZSUMDFI + (ABS(ZDFI(JJ)))**(5./4.)   
   ENDDO
+  ZFACPI = RPI/ZSUMDFI                          
   ZDLAM = _TWO_*RPI/REAL(NDLON,JPRB)
   DO JJ = 1, NDGLG
     ZDFIC(JJ) = ZFIP(JJ+1)-ZFIP(JJ)
     ZRA(JJ) = COS(ZFIP(JJ))/ZDFI(JJ)
     ZRC(JJ) = COS(ZFIP(JJ+1))/ZDFI(JJ+1)
-    RSCR(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKDMN
-    RSCRV(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKVMN
+    RSCR(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKDMN
+    RSCRV(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKVMN
+!Calculation of (Delta phi)' = ZFACPI*(Delta phi)
+    PHIPHI = ZDFI(JJ)                          
+    PHIPHIC = ZDFIC(JJ)                           
+    ZDFI(JJ) = ZDFI(JJ)/ABS(ZDFI(JJ))    &       
+    &  *(ABS(ZDFI(JJ)))**(5./4.)*ZFACPI            
+    ZDFIC(JJ) = ZDFIC(JJ)/ABS(ZDFIC(JJ))  &       
+    &  *(ABS(ZDFIC(JJ)))**(5./4.)*ZFACPI         
+  ENDDO                                                       
+
+!Obtention of (phi)'
+  ZSNFI54(0)= _HALF_*RPI
+  ZSNFI54(NDGLG+1)= -_HALF_*RPI
+  DO JJ = 1, NDGLG
+    ZSNFI54(JJ)= ZSNFI54(JJ-1)+ZDFI(JJ)
   ENDDO
+!A 'new' stretching factor corresponding to (phi)'
+  DO JJ = 1, NDGLG+1
+    ZSTRET54(JJ)= SQRT(ABS((RMU(JJ)-1.)*(SIN(ZSNFI54(JJ))+1) &
+    &             /(RMU(JJ)+1.)/(SIN(ZSNFI54(JJ))-1) ) )
+    RSTRET54= RSTRET54 + ZSTRET54(JJ)
+  ENDDO
+    RSTRET54 = RSTRET54/(NDGLG+1)
+
+!Map Factors 
+  PGMRA= _HALF_*(RSTRET+_ONE_/RSTRET)
+  PGMRB= _HALF_*(RSTRET-_ONE_/RSTRET)
+  PGMRA54= _HALF_*(RSTRET54+_ONE_/RSTRET54)
+  PGMRB54= _HALF_*(RSTRET54-_ONE_/RSTRET54)
+
+    DO JJ = 1, NDGLG
+      RSCR(JJ) = RSCR(JJ)*RSTRET54/(PGMRA54+PGMRB54*RMU(JJ))   
+      RSCRV(JJ) = RSCRV(JJ)*RSTRET54/(PGMRA54+PGMRB54*RMU(JJ)) 
+    ENDDO
+
   IF (LL3D) THEN
     DO JJ = 1, NDGLG
-      RSCRT(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKTMN
-      RSCRQ(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKQMN
-      RSCRO3(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKO3MN
-      RSCRS(JJ) = SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ))/RKSMN
+      RSCRT(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKTMN &
+      & *RSTRET54/(PGMRA54+PGMRB54*RMU(JJ))
+      RSCRQ(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKQMN &
+      & *RSTRET54/(PGMRA54+PGMRB54*RMU(JJ))
+      RSCRO3(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKO3MN &
+      & *RSTRET54/(PGMRA54+PGMRB54*RMU(JJ))
+      RSCRS(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKSMN &
+      & *RSTRET54/(PGMRA54+PGMRB54*RMU(JJ))
     ENDDO
   ENDIF
 
@@ -226,6 +278,11 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
     RSCRS(NDGLG+1) = _ONE_/RKSMN
   ENDIF
 
+  IF (MYLEVS(NFLEVL) == NFLEVG) THEN
+    WRITE(NULOUT,'(A18,4E16.5)') ' DIV. COEFFICIENT:'&
+     &, ZKDMN0 ,RFHDVR(NFLEVL),RFHDVR(NFLEVL/2),RFHDVR(1)
+  ENDIF
+
 !  1. Initialize coefficients of diffusion solver, case  M #0
 
   DO JM = 1, NSMAX
@@ -235,179 +292,205 @@ IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
     IJEN = NDGLG + 1 - IJST
     IPN = IJST - 1
     IPP = IJEN + 1
-    DO JJ = IJST, IJEN
-      ZSNAF2 = 4.0_JPRB*SIN(_HALF_*ZDLAM*REAL(JM,JPRB))**2/(ZDLAM**2)
-      ZSC = _HALF_*ZSNAF2 * ZDFIC(JJ)&
-       &* (_ONE_/COS(ZFIP(JJ))+_ONE_/COS(ZFIP(JJ+1)))
-      ZBD(4,JJ) = -(ZSC + ZRA(JJ) + ZRC(JJ))/RA**2
-      ZBD(1,JJ) = ZBD(4,JJ)
-      ZCD(3,JJ) = _ZERO_
-      ZCD(2,JJ) = _ZERO_
-      ZCD(4,JJ) = ZRC(JJ)/RA**2
-      ZCD(1,JJ) = ZRC(JJ)/RA**2
+    DO JL = 1, NFLEVL
+      DO JJ = IJST, IJEN
+        ZSNAF2 = 4.0_JPRB*SIN(_HALF_*ZDLAM*REAL(JM,JPRB))**2/(ZDLAM**2)
+        ZSC = _HALF_*ZSNAF2 * ZDFIC(JJ)&
+          &* (_ONE_/COS(ZFIP(JJ))+_ONE_/COS(ZFIP(JJ+1)))
+        ZBD(4,JL,JJ) = -(ZSC + ZRA(JJ) + ZRC(JJ))/RA**2
+        ZBD(1,JL,JJ) = ZBD(4,JL,JJ)
+        ZCD(3,JL,JJ) = _ZERO_
+        ZCD(2,JL,JJ) = _ZERO_
+        ZCD(4,JL,JJ) = ZRC(JJ)/RA**2
+        ZCD(1,JL,JJ) = ZRC(JJ)/RA**2
+      ENDDO
+      ZCD(1,JL,IPN) = _ZERO_
+      ZCD(4,JL,IPN) = _ZERO_
+      ZCD(2,JL,IPN) = _ZERO_
+      ZCD(3,JL,IPN) = _ZERO_
+      ZBD(1,JL,IPN) = _ONE_
+      ZBD(2,JL,IPN) = _ZERO_
+      ZBD(3,JL,IPN) = _ZERO_
+      ZBD(4,JL,IPN) = _ONE_
+      ZBD(1,JL,IPP) = _ONE_
+      ZBD(2,JL,IPP) = _ZERO_
+      ZBD(3,JL,IPP) = _ZERO_
+      ZBD(4,JL,IPP) = _ONE_
     ENDDO
-    ZCD(1,IPN) = _ZERO_
-    ZCD(4,IPN) = _ZERO_
-    ZCD(2,IPN) = _ZERO_
-    ZCD(3,IPN) = _ZERO_
-    ZBD(1,IPN) = _ONE_
-    ZBD(2,IPN) = _ZERO_
-    ZBD(3,IPN) = _ZERO_
-    ZBD(4,IPN) = _ONE_
-    ZBD(1,IPP) = _ONE_
-    ZBD(2,IPP) = _ZERO_
-    ZBD(3,IPP) = _ZERO_
-    ZBD(4,IPP) = _ONE_
 
 !  Initialize coefficients for 2x2 block tridiagonal solver
-
-    RFDAL(5,IPP,JM) = _ZERO_
-    DO JJ = IJST,IJEN
-      RFDAL(5,JJ,JM) = ZRA(JJ)/RA**2
-      ZBD(3,JJ) = - RSCR(JJ)*RKDMN
-      ZBD(2,JJ) = RSCRV(JJ)
+    DO JL = 1, NFLEVL
+      RFDAL(5,JL,IPP,JM) = _ZERO_
+      DO JJ = IJST,IJEN
+        RFDAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+        ZBD(3,JL,JJ) = - RSCR(JJ)*RKDMN
+        ZBD(2,JL,JJ) = RSCR(JJ)/RFHDDV(JL)
+      ENDDO
     ENDDO
-    CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFDAL(1,0,JM))
+    CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAL(1,1,0,JM))
 
-    RFVAL(5,IPP,JM) = _ZERO_
-    DO JJ = IJST,IJEN
-      RFVAL(5,JJ,JM) = ZRA(JJ)/RA**2
-      ZBD(3,JJ) = - RSCRV(JJ)*RKVMN
-      ZBD(2,JJ) = RSCRV(JJ)
+    DO JL = 1, NFLEVL
+      RFVAL(5,JL,IPP,JM) = _ZERO_
+      DO JJ = IJST,IJEN
+        RFVAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+        ZBD(3,JL,JJ) = - RSCRV(JJ)*RKVMN
+        ZBD(2,JL,JJ) = RSCRV(JJ)/RFHDVR(JL)
+      ENDDO
     ENDDO
-    CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFVAL(1,0,JM))
+    CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFVAL(1,1,0,JM))
 
     IF (LL3D) THEN
-      RFTAL(5,IPP,JM) = _ZERO_
-      DO JJ = IJST,IJEN
-        RFTAL(5,JJ,JM) = ZRA(JJ)/RA**2
-        ZBD(3,JJ) = - RSCRT(JJ)*RKTMN
-        ZBD(2,JJ) = RSCRT(JJ)
-      ENDDO
-      CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFTAL(1,0,JM))
-      RFQAL(5,IPP,JM) = _ZERO_
-      DO JJ = IJST,IJEN
-        RFQAL(5,JJ,JM) = ZRA(JJ)/RA**2
-        ZBD(3,JJ) = - RSCRQ(JJ)*RKQMN
-        ZBD(2,JJ) = RSCRQ(JJ)
-      ENDDO
-      CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFQAL(1,0,JM))
-      RFO3AL(5,IPP,JM) = _ZERO_
-      DO JJ = IJST,IJEN
-        RFO3AL(5,JJ,JM) = ZRA(JJ)/RA**2
-        ZBD(3,JJ) = - RSCRO3(JJ)*RKO3MN
-        ZBD(2,JJ) = RSCRO3(JJ)
-      ENDDO
-      CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFO3AL(1,0,JM))
-      IF (NFPASS > 0) THEN
-        RFSAL(5,IPP,JM) = _ZERO_
+      DO JL = 1, NFLEVL
+        RFTAL(5,JL,IPP,JM) = _ZERO_
         DO JJ = IJST,IJEN
-          RFSAL(5,JJ,JM) = ZRA(JJ)/RA**2
-          ZBD(3,JJ) = - RSCRS(JJ)*RKSMN
-          ZBD(2,JJ) = RSCRS(JJ)
+          RFTAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+          ZBD(3,JL,JJ) = - RSCRT(JJ)*RKTMN
+          ZBD(2,JL,JJ) = RSCRT(JJ)/RFHDT(JL)
         ENDDO
-        CALL CCFHD(IPN,IPP,NDGLG+1,ZBD,ZCD,RFSAL(1,0,JM))
+      ENDDO
+      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFTAL(1,1,0,JM))
+      DO JL = 1, NFLEVL
+        RFQAL(5,JL,IPP,JM) = _ZERO_
+        DO JJ = IJST,IJEN
+          RFQAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+          ZBD(3,JL,JJ) = - RSCRQ(JJ)*RKQMN
+          ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
+        ENDDO
+      ENDDO
+      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFQAL(1,1,0,JM))
+      DO JL = 1, NFLEVL
+        RFO3AL(5,JL,IPP,JM) = _ZERO_
+        DO JJ = IJST,IJEN
+          RFO3AL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+          ZBD(3,JL,JJ) = - RSCRO3(JJ)*RKO3MN
+          ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)
+        ENDDO
+      ENDDO
+      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFO3AL(1,1,0,JM))
+      IF (NFPASS > 0) THEN
+        DO JL = 1, NFLEVL
+          RFSAL(5,JL,IPP,JM) = _ZERO_
+          DO JJ = IJST,IJEN
+            RFSAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+            ZBD(3,JL,JJ) = - RSCRS(JJ)*RKSMN
+            ZBD(2,JL,JJ) = RSCRS(JJ)/RFHDSV(JL)
+          ENDDO
+        ENDDO
+        CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFSAL(1,1,0,JM))
       ENDIF
     ENDIF
 
   ENDDO
 
 ! 2. Initialize coefficients for M=0
-
-  DO  JJ = 1, NDGLG
-    ZBD(1,JJ) = -(ZRA(JJ) + ZRC(JJ))/RA**2
-    ZCD(1,JJ) = ZRC(JJ)/RA**2
-    ZBD(4,JJ) = ZBD(1,JJ)
-    ZCD(4,JJ) = ZRC(JJ)/RA**2
-    ZCD(2,JJ) = _ZERO_
-    ZCD(3,JJ) = _ZERO_
+  DO JL = 1, NFLEVL
+    DO  JJ = 1, NDGLG
+      ZBD(1,JL,JJ) = -(ZRA(JJ) + ZRC(JJ))/RA**2
+      ZCD(1,JL,JJ) = ZRC(JJ)/RA**2
+      ZBD(4,JL,JJ) = ZBD(1,JL,JJ)
+      ZCD(4,JL,JJ) = ZRC(JJ)/RA**2
+      ZCD(2,JL,JJ) = _ZERO_
+      ZCD(3,JL,JJ) = _ZERO_
+    ENDDO
+    ZCD(4,JL,0) = 4.0_JPRB/(ZDFI0*RA)**2
+    ZCD(1,JL,0) = 4.0_JPRB/(ZDFI0*RA)**2
+    ZBD(4,JL,0) = -4.0_JPRB/(ZDFI0*RA)**2
+    ZBD(3,JL,0) = -_ONE_
+    ZBD(3,JL,NDGLG+1) = -_ONE_
+    ZBD(1,JL,0) = -4.0_JPRB/(ZDFI0*RA)**2
+    ZBD(4,JL,NDGLG+1) = -4.0_JPRB/(ZDFIN*RA)**2
+    ZBD(1,JL,NDGLG+1) = -4.0_JPRB/(ZDFIN*RA)**2
+    ZCD(2,JL,0) = 0._JPRB
+    ZCD(3,JL,0) = 0._JPRB
   ENDDO
-  ZCD(4,0) = 4.0_JPRB/(ZDFI0*RA)**2
-  ZCD(1,0) = 4.0_JPRB/(ZDFI0*RA)**2
-  ZBD(4,0) = -4.0_JPRB/(ZDFI0*RA)**2
-  ZBD(3,0) = -_ONE_
-  ZBD(3,NDGLG+1) = -_ONE_
-  ZBD(1,0) = -4.0_JPRB/(ZDFI0*RA)**2
-  ZBD(4,NDGLG+1) = -4.0_JPRB/(ZDFIN*RA)**2
-  ZBD(1,NDGLG+1) = -4.0_JPRB/(ZDFIN*RA)**2
-  ZCD(2,0) = 0._JPRB
-  ZCD(3,0) = 0._JPRB
 
-  DO JJ = 1, NDGLG
-    RFDAL(5,JJ,0) = ZRA(JJ)/RA**2
-    ZBD(2,JJ) = RSCR(JJ)
-    ZBD(3,JJ) = -RSCR(JJ)*RKDMN
+  DO JL = 1, NFLEVL
+    DO JJ = 1, NDGLG
+      RFDAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+      ZBD(2,JL,JJ) = RSCR(JJ)/RFHDDV(JL)
+      ZBD(3,JL,JJ) = -RSCR(JJ)*RKDMN
+    ENDDO
+    RFDAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+    RFDAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+    ZBD(2,JL,0) = _ONE_/(RKDMN*RFHDDV(JL))
+    ZBD(2,JL,NDGLG+1) = _ONE_/(RKDMN*RFHDDV(JL))
   ENDDO
-  RFDAL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-  RFDAL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-  ZBD(2,0) = _ONE_/RKDMN
-  ZBD(2,NDGLG+1) = _ONE_/RKDMN
 
-  CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFDAL(1,0,0))
+  CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAL(1,1,0,0))
 
-  DO JJ = 1, NDGLG
-    RFVAL(5,JJ,0) = ZRA(JJ)/RA**2
-    ZBD(2,JJ) = RSCRV(JJ)
-    ZBD(3,JJ) = -RSCRV(JJ)*RKVMN
+  DO JL = 1, NFLEVL
+    DO JJ = 1, NDGLG
+      RFVAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+      ZBD(2,JL,JJ) = RSCRV(JJ)/RFHDVR(JL)
+      ZBD(3,JL,JJ) = -RSCRV(JJ)*RKVMN
+    ENDDO
+    RFVAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+    RFVAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+    ZBD(2,JL,0) = _ONE_/(RKVMN*RFHDVR(JL))
+    ZBD(2,JL,NDGLG+1) = _ONE_/(RKVMN*RFHDVR(JL))
   ENDDO
-  RFVAL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-  RFVAL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-  ZBD(2,0) = _ONE_/RKVMN
-  ZBD(2,NDGLG+1) = _ONE_/RKVMN
 
-  CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFVAL(1,0,0))
+  CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFVAL(1,1,0,0))
 
   IF (LL3D) THEN
 
-    DO JJ = 1, NDGLG
-      RFTAL(5,JJ,0) = ZRA(JJ)/RA**2
-      ZBD(2,JJ) = RSCRT(JJ)
-      ZBD(3,JJ) = -RSCRT(JJ)*RKTMN
+    DO JL = 1, NFLEVL
+      DO JJ = 1, NDGLG
+        RFTAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+        ZBD(2,JL,JJ) = RSCRT(JJ)/RFHDT(JL)
+        ZBD(3,JL,JJ) = -RSCRT(JJ)*RKTMN
+      ENDDO
+      RFTAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+      RFTAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+      ZBD(2,JL,0) = _ONE_/(RKTMN*RFHDT(JL))
+      ZBD(2,JL,NDGLG+1) = _ONE_/(RKTMN*RFHDT(JL))
     ENDDO
-    RFTAL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-    RFTAL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-    ZBD(2,0) = _ONE_/RKTMN
-    ZBD(2,NDGLG+1) = _ONE_/RKTMN
 
-    CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFTAL(1,0,0))
+    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFTAL(1,1,0,0))
 
-    DO JJ = 1, NDGLG
-      RFQAL(5,JJ,0) = ZRA(JJ)/RA**2
-      ZBD(2,JJ) = RSCRQ(JJ)
-      ZBD(3,JJ) = -RSCRQ(JJ)*RKQMN
+    DO JL = 1, NFLEVL
+      DO JJ = 1, NDGLG
+        RFQAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+        ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
+        ZBD(3,JL,JJ) = -RSCRQ(JJ)*RKQMN
+      ENDDO
+      RFQAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+      RFQAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+      ZBD(2,JL,0) = _ONE_/(RKQMN*RFHDQ(JL))
+      ZBD(2,JL,NDGLG+1) = _ONE_/(RKQMN*RFHDQ(JL))
     ENDDO
-    RFQAL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-    RFQAL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-    ZBD(2,0) = _ONE_/RKQMN
-    ZBD(2,NDGLG+1) = _ONE_/RKQMN
 
-    CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFQAL(1,0,0))
+    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFQAL(1,1,0,0))
 
-    DO JJ = 1, NDGLG
-      RFO3AL(5,JJ,0) = ZRA(JJ)/RA**2
-      ZBD(2,JJ) = RSCRO3(JJ)
-      ZBD(3,JJ) = -RSCRO3(JJ)*RKO3MN
+    DO JL = 1, NFLEVL
+      DO JJ = 1, NDGLG
+        RFO3AL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+        ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)
+        ZBD(3,JL,JJ) = -RSCRO3(JJ)*RKO3MN
+      ENDDO
+      RFO3AL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+      RFO3AL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+      ZBD(2,JL,0) = _ONE_/(RKO3MN*RFHDO3(JL))
+      ZBD(2,JL,NDGLG+1) = _ONE_/(RKO3MN*RFHDO3(JL))
     ENDDO
-    RFO3AL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-    RFO3AL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-    ZBD(2,0) = _ONE_/RKO3MN
-    ZBD(2,NDGLG+1) = _ONE_/RKO3MN
 
-    CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFO3AL(1,0,0))
+    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFO3AL(1,1,0,0))
 
     IF (NFPASS > 0) THEN
 
-      DO JJ = 1, NDGLG
-        RFSAL(5,JJ,0) = ZRA(JJ)/RA**2
-        ZBD(2,JJ) = RSCRS(JJ)
-        ZBD(3,JJ) = -RSCRS(JJ)*RKSMN
+      DO JL = 1, NFLEVL
+        DO JJ = 1, NDGLG
+          RFSAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+          ZBD(2,JL,JJ) = RSCRS(JJ)/RFHDSV(JL)
+          ZBD(3,JL,JJ) = -RSCRS(JJ)*RKSMN
+        ENDDO
+        RFSAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+        RFSAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+        ZBD(2,JL,0) = _ONE_/(RKSMN*RFHDSV(JL))
+        ZBD(2,JL,NDGLG+1) = _ONE_/(RKSMN*RFHDSV(JL))
       ENDDO
-      RFSAL(5,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-      RFSAL(5,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-      ZBD(2,0) = _ONE_/RKSMN
-      ZBD(2,NDGLG+1) = _ONE_/RKSMN
 
-      CALL CCFHD(0,NDGLG+1,NDGLG+1,ZBD,ZCD,RFSAL(1,0,0))
+      CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFSAL(1,1,0,0))
 
     ENDIF
 

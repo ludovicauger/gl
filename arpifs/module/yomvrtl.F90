@@ -21,12 +21,15 @@ LOGICAL L801TL
 LOGICAL LTLINT
 LOGICAL LOBSTL
 
+!*    Alterations of the TL and AD models
+LOGICAL LDRYTL       ! .T. = remove the coupling of q and T in the dynamics
+
 !*    Switches for variational assimilation: incremental convergence filter
 LOGICAL LINCV        ! .T.= reject obs with bad incremental convergence
 LOGICAL LINCVDBG     ! .T.= print debugging diagnostics
 INTEGER_M :: NUPINCV ! NUPTRA index of the rejecting incremental update
-REAL_B :: ZINCVLIM   ! rejection threshold for incremental convergence ratio
-REAL_B :: ZINCVSLOP  ! stiffness of the rejection
+REAL_B :: RINCVLIM   ! rejection threshold for incremental convergence ratio
+REAL_B :: RINCVSLOP  ! stiffness of the rejection
 
 !     ------------------------------------------------------------------
 END MODULE YOMVRTL

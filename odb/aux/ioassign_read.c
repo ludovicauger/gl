@@ -14,9 +14,13 @@ IOassign_read(const char  *IOASSIGN,
 
   /* Open IOASSIGN datafile for input */
 
-  FILE *fp = fopen(IOASSIGN, "r");
+  FILE *fp = IOASSIGN ? fopen(IOASSIGN, "r") : NULL;
   
-  if (!fp) {
+  if (!IOASSIGN) {
+    /* stream output (-s) i.e. do not check existing IOASSIGN-file at all */
+    goto finish;
+  }
+  else if (!fp) {
     /* Error : IOASSIGN-file could not be located */
     pbcount = -1;
     rc = -2;
@@ -26,9 +30,8 @@ IOassign_read(const char  *IOASSIGN,
     char oneline[MAXLINE];
     char file[MAXFILELEN];
     char alias[MAXFILELEN];
-    char *p;
     
-    while ( (p = fgets(oneline, sizeof(oneline), fp)) ) {
+    while ( fgets(oneline, sizeof(oneline), fp) ) {
       char *s;
       Ioassign *tmp;
       int nitems;

@@ -14,7 +14,7 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
             &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NDGSAH   ,&
             &NDGENH
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRPLANE  ,LMESSP
+USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,&
             &VMAX1    ,VMAX2    ,LADVF    ,LCORAN   ,LQMHW    ,&
             &LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA   ,LCUTRA
@@ -24,7 +24,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
             &RC2M1
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
-USE YOMSC2   , ONLY : NSTABUF  ,NSLWIDE
+USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
 #ifdef DOC
@@ -145,9 +145,9 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !        Modified 98-12-15 by C.Temperton: Cleaning, following LADINE.
 !        Modified 99-01-07 by C.Temperton: LCORAN option added.
 !        Modified 99-02-09 by C.Temperton: allow LELTRA for trajectory
-!         together with LSETTLS for RHS; fixes for LCUTRA and LMESSP=TRUE.
+!         together with LSETTLS for RHS; fixes for LCUTRA
 !        Modified 99-06-16 by C.Temperton: L2TLFF option added.
-!        Modified 00-03-07 by C.Temperton: Bugfixes for LMESSP=.T.
+!        Modified 00-03-07 by C.Temperton: Bugfixes
 !     ------------------------------------------------------------------
 #endif
 
@@ -280,24 +280,14 @@ ZDEPI  =_TWO_*RPI
 ZPIS2  =_HALF_*RPI
 
 ZDSTRET=_TWO_*RSTRET
-IF (LMESSP) THEN
-  DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
-   &MIN(NDGENG,NDGENL+NFRSTLOFF+NSLWIDE)-NFRSTLOFF
-    IGLGLO=JGL+NFRSTLOFF
-    ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
-  ENDDO
-ELSE
-  DO JGL=NDGSAG,NDGENG
-    ZLSDEPI(JGL)=REAL(NLOENG(JGL),JPRB)/ZDEPI
-  ENDDO
-ENDIF
+DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
+ &MIN(NDGENG,NDGENL+NFRSTLOFF+NSLWIDE)-NFRSTLOFF
+  IGLGLO=JGL+NFRSTLOFF
+  ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
+ENDDO
 
 DO JGL=NDGSAH,NDGENH
-  IF( LMESSP )THEN
-    ISTALAT(JGL)=NSLOFF(JGL)
-  ELSE
-    ISTALAT(JGL)=NSTABUF(JGL)
-  ENDIF
+  ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
 !     ------------------------------------------------------------------

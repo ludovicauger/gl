@@ -46,6 +46,7 @@ SUBROUTINE SUPP(CDPATH)
 !                                   add p.p. of extra 3-D fields,cleaning
 !        Modified by A. Untch     : 96-03 grid-point prognostic ozone
 !        Modified by J. Teixeira  : 99-03-26 Surface tiling
+!        Modified by D.Dent       : 00-09-01 MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -91,6 +92,7 @@ USE YOMMP    , ONLY : NSTROUT  ,NOUTTYPE
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,NPPBUF   ,NPPBUFL  ,&
             &NPPBUFH  ,NPPBUFS  ,NPPBUF2  ,NPPBUFA  ,NPPBUFWRI,&
             &RPPBUFWRT,RPPBUFWAT,CPPLFN   ,NPPOUTTYPE
+USE MPL_MODULE
 
 
 IMPLICIT NONE

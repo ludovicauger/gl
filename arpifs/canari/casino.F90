@@ -7,20 +7,20 @@ SUBROUTINE CASINO
 #include "tsmbkind.h"
 
 USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
-            &JPBDLA   ,JPBDLO   ,JPBNLB   ,JPBNLP
+                     &NBODLA   ,NBODLO   ,NBONLB   ,NBONLP
 USE YOMDIM   , ONLY : NFLEV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MPROTP   ,MNBOTP
 USE YOMANCS  , ONLY : RADIANS
 USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
-            &NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
-            &NDBPAF   ,NDBPACQ  ,NDBPACQM ,NDBPAACQ ,NDBPAAU  ,&
-            &NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
-            &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
-            &NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
-            &NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
-            &NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
-            &NCUV10   ,NCURR    ,NCUSST   ,NCUVAR
+                     &NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
+                     &NDBPAF   ,NDBPACQ  ,NDBPACQM ,NDBPAACQ ,NDBPAAU  ,&
+                     &NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
+                     &NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
+                     &NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
+                     &NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
+                     &NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
+                     &NCUV10   ,NCURR    ,NCUSST   ,NCUVAR
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
@@ -83,11 +83,11 @@ MPROBO(:,:) = 0
 
 !  - 3.1 -  test sur la repartition des boites
 
-ILOT = MOD( (JPBLOE-JPBLOW) , JPBDLO )
-ILAR = MOD( (JPBLAN-JPBLAS) , JPBDLA )
+ILOT = MOD( (JPBLOE-JPBLOW) , NBODLO )
+ILAR = MOD( (JPBLAN-JPBLAS) , NBODLA )
 
 IF ( ILOT /= 0.OR. ILAR /= 0 ) THEN
-  WRITE (NULOUT,311) JPBLAN,JPBLAS,JPBLOE,JPBLOW,JPBDLA,JPBDLO
+  WRITE (NULOUT,311) JPBLAN,JPBLAS,JPBLOE,JPBLOW,NBODLA,NBODLO
   311 FORMAT(/,' ***** CASINO : PB DEFINITION BOITE *****',&
    &/,10X,'Latitude maximale nord    : ',I5,&
    &/,10X,'Latitude minimale sud     : ',I5,&
@@ -100,12 +100,12 @@ ENDIF
 
 !  - 3.2 -  calcul des latitudes et longitudes des bords des boites
 
-DO J = 1 , JPBNLB
-  RLAB(J) = REAL( JPBLAN-((J-1)*JPBDLA) ,JPRB) * RADIANS
+DO J = 1 , NBONLB
+  RLAB(J) = REAL( JPBLAN-((J-1)*NBODLA) ,JPRB) * RADIANS
 ENDDO
 
-DO J = 1 , JPBNLP
-  RLOB(J) = REAL( JPBLOW+((J-1)*JPBDLO) ,JPRB) * RADIANS
+DO J = 1 , NBONLP
+  RLOB(J) = REAL( JPBLOW+((J-1)*NBODLO) ,JPRB) * RADIANS
 ENDDO
 
 !-----------------------------------------------------------------------

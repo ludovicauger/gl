@@ -53,27 +53,27 @@ SUBROUTINE RERESF
 !        Modified : 97-04-18 B.Hansen    Reset begin date for WAM.
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULRCF
 USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRTRW   ,NPRTRV   ,&
-            &LNF      ,&
-            &LMESSP
+            &LNF
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
             &NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,NG3D9    ,&
-            &NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,LGPUA
+            &NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,LGPUA   ,&
+            &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPOR
-USE YOMDPHY  , ONLY : NGP
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVSF     ,NVCLIV
 USE YOMIOS   , ONLY : CIOSPRF  ,CIOTMRF  ,CIOSURF  ,CIOFURF  ,&
             &CIODDHRF ,CIOXURF  ,CFRCF    ,CIOGUARF
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMGT9B  , ONLY : GT9BUF
-USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
 USE YOMRES   , ONLY : CTIME    ,CSTEP
 USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
 USE YOMGFUB  , ONLY : GFUBUF
@@ -92,7 +92,9 @@ USE YOMTAG   , ONLY : MTAGDISTSP,MTAGDDHRES
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOEWCOU  , ONLY : NDURAT   ,LWCOU    ,CBEGDAT
 USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9
-
+USE MPL_MODULE
+USE PTRGPD   , ONLY : MVARSF   ,MVCLIV
+USE YOMPHY   , ONLY : LSOLV
 
 IMPLICIT NONE
 
@@ -107,17 +109,17 @@ CHARACTER*80 CLFN
 REAL_B :: ZSP(NSPEC2G)
 REAL_B :: ZREAL(NGPTOTMX)
 REAL_B :: ZBUF(NGPTOTG)
-REAL_B, ALLOCATABLE :: ZGPAUX(:,:)
+REAL_B, ALLOCATABLE :: ZGPAUX(:,:),ZNPROMABUF(:,:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, IB, IBUFLEN, ICEND, IEND, IENDROW, IERR,&
-             &IFLDT9, II, ILEN, ILENB, ILENR, ILOCLV, ILRECV, &
+             &IFLDT9, II, ILEN, ILENB, ILOCLV, &
              &IMAXFLDS, IMAXRECS, INUMB, IPCT, IPROCA, &
-             &IPROCB, IRCV, IRCVID, IRCVTG, IREADS, IREC, &
-             &IRET, ISDDH, ISENDER, ISND, IST, ISTA, ISTROW, &
-             &IT, ITAG, ITAGR, IUNIT, IUSERS, IWRDS, IWSTEP, &
+             &IPROCB, IRCV, IREADS, IREC, &
+             &IRET, ISDDH, ISND, IST, ISTA, ISTROW, &
+             &IT, ITAG, IUNIT, IUSERS, IWRDS, IWSTEP, &
              &IZBUFF, IZDUM, JA, JF, JJPCT, JLAT, JLEV, &
-             &JNM, JROC, JSTGLO, JVAR
+             &JNM, JROC, JSTGLO, JVAR,ISTC,J,IPT
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLEXIST, LLFSTEP
@@ -127,6 +129,7 @@ INTERFACE
 #include "emptb.h"
 #include "sc2rdg.h"
 #include "sc2wrg.h"
+#include "gpnorm2.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -185,24 +188,18 @@ IF (LLEXIST) THEN
 
 ! Send spectral field to processors
 
-        IF(LMESSP) THEN
 
-          DO JA=1,NPRTRW
-            ILEN = NPOSSP(JA+1)-NPOSSP(JA)
-            IF( ILEN > 0 )THEN
-              CALL SET2PE(ISND,0,0,JA,NBSETLEV(JLEV))
-              ITAG = MTAGDISTSP+((JVAR-1)*NFLEVG+JLEV)*NPROC+ISND
-              IF( NPROC > 1 )THEN
-                CALL MPE_SEND(ZSP(NPOSSP(JA)),ILEN,MREALT,&
-                 &NPRCIDS(ISND),ITAG,0,0,0,IERR)
-                IF( IERR < 0 )THEN
-                  CALL ABOR1('RERESF: ERROR IN MPE_SEND - SPA3')
-                ENDIF
-              ENDIF
+        DO JA=1,NPRTRW
+          ILEN = NPOSSP(JA+1)-NPOSSP(JA)
+          IF( ILEN > 0 )THEN
+            CALL SET2PE(ISND,0,0,JA,NBSETLEV(JLEV))
+            ITAG = MTAGDISTSP
+            IF( NPROC > 1 )THEN
+              CALL MPL_SEND(ZSP(NPOSSP(JA):NPOSSP(JA+1)-1), &
+               & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='RERESF:')
             ENDIF
-          ENDDO
-
-        ENDIF
+          ENDIF
+        ENDDO
 
       ENDIF
 
@@ -212,14 +209,10 @@ IF (LLEXIST) THEN
       IF( NBSETLEV(JLEV) == MYSETV )THEN
         IF( NSPEC2 > 0 )THEN
           IRCV=1
-          ITAG=MTAGDISTSP+((JVAR-1)*NFLEVG+JLEV)*NPROC+MYPROC
+          ITAG=MTAGDISTSP
           IF( NPROC > 1 )THEN
-            CALL MPE_RECV(ZSP,NSPEC2,MREALT,&
-             &NPRCIDS(IRCV),ITAG,0,0,&
-             &0,ILENR,ISENDER,ITAGR,IERR)
-            IF( IERR < 0 )THEN
-              CALL ABOR1('RERESF: ERROR IN MPE_RECV - SPA3')
-            ENDIF
+            CALL MPL_RECV(ZSP(1:NSPEC2),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+             & CDSTRING='RERESF:')
           ENDIF
           ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
           SPA3(ILOCLV,1:NSPEC2,JVAR)=ZSP(1:NSPEC2)
@@ -229,10 +222,7 @@ IF (LLEXIST) THEN
 ! Wait for input to complete before going on to next field
 
       IF( NPROC > 1 )THEN
-        CALL MPE_BARRIER(IERR)
-        IF( IERR /= 0 )THEN
-          CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - SPA3')
-        ENDIF
+        CALL MPL_BARRIER(CDSTRING='RERESF:')
       ENDIF
     ENDDO
   ENDDO
@@ -252,24 +242,17 @@ IF (LLEXIST) THEN
 
 ! Send spectral field to processors
 
-      IF(LMESSP) THEN
-
-        DO JA=1,NPRTRW
-          ILEN = NPOSSP(JA+1)-NPOSSP(JA)
-          IF( ILEN > 0 )THEN
-            CALL SET2PE(ISND,0,0,JA,NBSETSP)
-            ITAG = MTAGDISTSP+(JVAR-1)*NPROC+ISND
-            IF( NPROC > 1 )THEN
-              CALL MPE_SEND(ZSP(NPOSSP(JA)),ILEN,MREALT,&
-               &NPRCIDS(ISND),ITAG,0,0,0,IERR)
-              IF( IERR < 0 )THEN
-                CALL ABOR1('RERESF: ERROR IN MPE_SEND - SPA2')
-              ENDIF
-            ENDIF
+      DO JA=1,NPRTRW
+        ILEN = NPOSSP(JA+1)-NPOSSP(JA)
+        IF( ILEN > 0 )THEN
+          CALL SET2PE(ISND,0,0,JA,NBSETSP)
+          ITAG = MTAGDISTSP
+          IF( NPROC > 1 )THEN
+            CALL MPL_SEND(ZSP(NPOSSP(JA):NPOSSP(JA+1)-1), &
+             &   KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='RERESF:')
           ENDIF
-        ENDDO
-        
-      ENDIF
+        ENDIF
+      ENDDO
 
     ENDIF
 
@@ -278,14 +261,10 @@ IF (LLEXIST) THEN
     IF( NBSETSP == MYSETV )THEN
       IF( NSPEC2 > 0 )THEN
         IRCV=1
-        ITAG=MTAGDISTSP+(JVAR-1)*NPROC+MYPROC
+        ITAG=MTAGDISTSP
         IF( NPROC > 1 )THEN
-          CALL MPE_RECV(ZSP,NSPEC2,MREALT,&
-           &NPRCIDS(IRCV),ITAG,0,0,&
-           &0,ILENR,ISENDER,ITAGR,IERR)
-          IF( IERR < 0 )THEN
-            CALL ABOR1('RERESF: ERROR IN MPE_RECV - SPA2')
-          ENDIF
+          CALL MPL_RECV(ZSP(1:NSPEC2),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+           & CDSTRING='RERESF:')
         ENDIF
         SPA2(1:NSPEC2,JVAR)=ZSP(1:NSPEC2)
       ENDIF
@@ -294,10 +273,7 @@ IF (LLEXIST) THEN
 ! Wait for input to complete before going on to next field
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - SPA2')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='RERESF:')
     ENDIF
   ENDDO
 
@@ -318,11 +294,10 @@ IF (LLEXIST) THEN
 !*       4.    READ UPPER-AIR AND SURFACE DATA
 !              -------------------------------
 
-  IF (LMESSP) THEN
-    IPCT=1
-    IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG2D9)
-    ALLOCATE (ZGPAUX(NGPTOT,IMAXFLDS))
-  ENDIF
+  IPCT=1
+  IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG2D9)
+  ALLOCATE (ZGPAUX(NGPTOT,IMAXFLDS))
+  ALLOCATE (ZNPROMABUF(NPROMA,IMAXFLDS))
 
 !*       4.1   READ UPPER-AIR T-DT GRID-POINT DATA
 
@@ -347,61 +322,41 @@ IF (LLEXIST) THEN
       ENDIF
     ENDIF
 
-    IF(LMESSP) THEN
 
-      DO JF=1,IFLDT9
+    DO JF=1,IFLDT9
 
 ! Read in gridpoint field and send to processors
 
-        IF( MYPROC == 1 )THEN
-          CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GT9')
-          ENDIF
-          CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      IF( MYPROC == 1 )THEN
+        CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+        IF( IRET < 0 )THEN
+          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GT9')
         ENDIF
+        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      ENDIF
 
 ! Receive gridpoint field
 
-        CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
-        IF( NPROC > 1 )THEN
-          CALL MPE_BARRIER(IERR)
-          IF( IERR /= 0 )THEN
-            CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - GT9')
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF (IFLDT9 > 0) THEN
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
-          CALL SC2WRG (GT9BUF,IPCT,JSTGLO,JSTGLO,ICEND,ZGPAUX)
-        ENDDO
+      IF( NPROC > 1 )THEN
+        CALL MPL_BARRIER(CDSTRING='RERESF:')
       ENDIF
+    ENDDO
 
-    ELSE
-!              LMESSP=false
-      DO JJPCT=NDGSA,NSLBR
-        IF (NSLBCT(3,JJPCT)  ==  1) THEN
-          ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-          IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-          IST     = NCIST (ISTROW )
-          IEND    = NCIEND(IENDROW)
-          IPCT    = JJPCT
-          ILEN=IFLDT9*NPROMA*NREALEN
-          CALL PBREAD(IUNIT,ZGT9,ILEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GT9')
-          ENDIF
-          
-          CALL SC2WRG(GT9BUF,IPCT,1,IST,IEND,ZGT9)
-        ENDIF
-
+    IF (IFLDT9 > 0) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
+        ISTC=1
+        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        DO JF=1,IFLDT9
+          DO J=ISTC,ICEND
+            ZNPROMABUF(J,JF) = ZGPAUX(JSTGLO+J-1,JF)
+          ENDDO
+        ENDDO
+        CALL SC2WRG (GT9BUF,IPCT,JSTGLO,ISTC,ICEND,ZNPROMABUF)
       ENDDO
-
     ENDIF
 
     IF( MYPROC == 1 )THEN
@@ -428,69 +383,62 @@ IF (LLEXIST) THEN
     ENDIF
   ENDIF
 
-  IF(LMESSP) THEN
 
-    DO JF=1,NGP
+  DO JF=1,NGP
 
 ! Read in gridpoint field and send to processors
 
-      IF( MYPROC == 1 )THEN
-        CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GPP')
-        ENDIF
-        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+    IF( MYPROC == 1 )THEN
+      CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+      IF( IRET < 0 )THEN
+        CALL ABOR1('RERESF: PROBLEM IN PBREAD - GPP')
       ENDIF
+      CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+    ENDIF
 
 ! Receive gridpoint field
 
-      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+    CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
-      IF( NPROC > 1 )THEN
-        CALL MPE_BARRIER(IERR)
-        IF( IERR /= 0 )THEN
-          CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - GPP')
-        ENDIF
-      ENDIF
-    ENDDO
-
-    IF (NGP > 0) THEN
-      DO JSTGLO=1,NGPTOT,NPROMA
-        ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
-        CALL SC2WRG(GPPBUF,IPCT,JSTGLO,JSTGLO,ICEND,ZGPAUX)
-      ENDDO
+    IF( NPROC > 1 )THEN
+      CALL MPL_BARRIER(CDSTRING='RERESF:')
     ENDIF
+  ENDDO
 
-  ELSE
-!            LMESSP=false
-
-    DO JLAT=NDGSA,NSLBR
-      IF (NSLBCT(3,JLAT)  ==  1) THEN
-        ISTROW=MAX(1,NSLBCT(1,JLAT))
-        IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-        IPCT = NLATPBF(ISTROW)
-        IST  = NCIST(ISTROW)
-        IEND = NCIEND(IENDROW)
-        ILEN=NGP*NPROMA*NREALEN
-        CALL PBREAD(IUNIT,ZGP,ILEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('WRRESF: PROBLEM IN PBREAD - GPP')
-        ENDIF
-        
-        CALL SC2WRG(GPPBUF,IPCT,1,IST,IEND,ZGP)
-      ENDIF
-
+  IF (NGP > 0) THEN
+    DO JSTGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      DO JF=1,NGP
+        DO J=ISTC,ICEND
+          ZNPROMABUF(J,JF) = ZGPAUX(JSTGLO+J-1,JF)
+        ENDDO
+      ENDDO
+      CALL SC2WRG (GPPBUF,IPCT,JSTGLO,ISTC,ICEND,ZNPROMABUF)
     ENDDO
-    
   ENDIF
+
 
   IF( MYPROC == 1 )THEN
     CALL PBCLOSE(IUNIT,IRET)
     IF( IRET /= 0 )THEN
       CALL ABOR1('RERESF: PROBLEM IN PBCLOSE - GPP')
     ENDIF
+  ENDIF
+  WRITE(NULOUT,'(A)') ' RERESF: STATISTICS FOR ALL GPPBUF FIELDS'
+  IF (NGPP > 0) THEN
+    WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
+    CALL GPNORM2(NGPP,1,GPPBUF)
+  ENDIF
+  IF (NVSF > 0) THEN
+    WRITE(NULOUT,'(A)') ' VARSF'
+    CALL GPNORM2(NVSF,MVARSF,GPPBUF)
+  ENDIF
+  IF (LSOLV) THEN
+    WRITE(NULOUT,'(A)') ' VCLIV'
+    CALL GPNORM2(NVCLIV,MVCLIV,GPPBUF)
   ENDIF
 
 
@@ -509,63 +457,43 @@ IF (LLEXIST) THEN
       ENDIF
     ENDIF
 
-    IF(LMESSP) THEN
 
-      DO JF=1,NFGPUA
+    DO JF=1,NFGPUA
 
 ! Read in gridpoint field and send to processors
 
-        IF( MYPROC == 1 )THEN
-          CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GPUA')
-          ENDIF
-          CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      IF( MYPROC == 1 )THEN
+        CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+        IF( IRET < 0 )THEN
+          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GPUA')
         ENDIF
+        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      ENDIF
 
 ! Receive gridpoint field
 
-        CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
-        IF( NPROC > 1 )THEN
-          CALL MPE_BARRIER(IERR)
-          IF( IERR /= 0 )THEN
-            CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - GPUA')
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF (NFGPUA > 0) THEN
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
-          CALL SC2WRG(GPUABUF,IPCT,JSTGLO,JSTGLO,ICEND,ZGPAUX)
-        ENDDO
+      IF( NPROC > 1 )THEN
+        CALL MPL_BARRIER(CDSTRING='RERESF:')
       ENDIF
+    ENDDO
 
-    ELSE
-!             LMESSP=false
-      DO JLAT=NDGSA,NSLBR
-
-        IF(NSLBCT(3,JLAT) == 1) THEN
-          ISTROW=MAX(1,NSLBCT(1,JLAT))
-          IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-          IPCT = NLATPBF(ISTROW)
-          IST  = NCIST(ISTROW)
-          IEND = NCIEND(IENDROW)
-          ILEN=NFGPUA*NPROMA*NREALEN
-          CALL PBREAD(IUNIT,ZGPUA,ILEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('WRRESF: PROBLEM IN PBREAD - GPUA')
-          ENDIF
-
-          CALL SC2WRG(GPUABUF,IPCT,1,IST,IEND,ZGPUA)
-        ENDIF
-        
-      ENDDO
-
+    IF (NFGPUA > 0) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
+        ISTC=1
+        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        DO JF=1,NFGPUA
+          DO J=ISTC,ICEND
+            ZNPROMABUF(J,JF) = ZGPAUX(JSTGLO+J-1,JF)
+          ENDDO
+        ENDDO
+        CALL SC2WRG (GPUABUF,IPCT,JSTGLO,ISTC,ICEND,ZNPROMABUF)
+       ENDDO
     ENDIF
+
 
     IF( MYPROC == 1 )THEN
       CALL PBCLOSE(IUNIT,IRET)
@@ -574,6 +502,33 @@ IF (LLEXIST) THEN
       ENDIF
     ENDIF
 
+    WRITE(NULOUT,'(A,A)') ' RERESF : STATISTICS FOR ALL ','GPUABUF FIELDS'
+    IPT=1
+    IF( LGPQ )THEN
+      WRITE(NULOUT,'(A)') ' SPECIFIC HUMIDITY '
+      CALL GPNORM2 (NFLEVG,IPT,GPUABUF)
+      IPT  = IPT +NFLEVG
+    ENDIF
+    IF( LGPO3 )THEN
+      WRITE(NULOUT,'(A)') ' OZONE '
+      CALL GPNORM2 (NFLEVG,IPT,GPUABUF)
+      IPT  = IPT +NFLEVG
+    ENDIF
+    IF( LGPL )THEN
+      WRITE(NULOUT,'(A)') ' LIQUID WATER '
+      CALL GPNORM2 (NFLEVG,IPT,GPUABUF)
+      IPT  = IPT +NFLEVG
+    ENDIF
+    IF( LGPI )THEN
+      WRITE(NULOUT,'(A)') ' ICE WATER '
+      CALL GPNORM2 (NFLEVG,IPT,GPUABUF)
+      IPT  = IPT +NFLEVG
+    ENDIF
+    IF( LGPA )THEN
+      WRITE(NULOUT,'(A)') ' CLOUD FRACTION '
+      CALL GPNORM2 (NFLEVG,IPT,GPUABUF)
+      IPT  = IPT +NFLEVG
+    ENDIF
   ENDIF
 
 !*       4.4   READ CUMULATED AND INSTANTANEOUS FLUXES GRID-POINT DATA
@@ -591,64 +546,42 @@ IF (LLEXIST) THEN
       ENDIF
     ENDIF
 
-    IF(LMESSP) THEN
-
-      DO JF=1,NFDCFU
+    DO JF=1,NFDCFU
 
 ! Read in gridpoint field and send to processors
 
-        IF( MYPROC == 1 )THEN
-          CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('RERESF: PROBLEM IN PBREAD - GFU')
-          ENDIF
-          CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      IF( MYPROC == 1 )THEN
+        CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+        IF( IRET < 0 )THEN
+          CALL ABOR1('RERESF: PROBLEM IN PBREAD - GFU')
         ENDIF
+        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      ENDIF
 
 ! Receive gridpoint field
         
-        CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
-        IF( NPROC > 1 )THEN
-          CALL MPE_BARRIER(IERR)
-          IF( IERR /= 0 )THEN
-            CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - GFU')
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF (NFDCFU > 0) THEN
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
-          CALL SC2WRG(GFUBUF,IPCT,JSTGLO,JSTGLO,ICEND,ZGPAUX)
-        ENDDO
+      IF( NPROC > 1 )THEN
+        CALL MPL_BARRIER(CDSTRING='RERESF:')
       ENDIF
+    ENDDO
 
-    ELSE
-!            LMESSP=false
-
-      DO JLAT=NDGSA,NSLBR
-
-        IF(NSLBCT(3,JLAT) == 1) THEN
-          ISTROW=MAX(1,NSLBCT(1,JLAT))
-          IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-          IPCT = NLATPBF(ISTROW)
-          IST  = NCIST(ISTROW)
-          IEND = NCIEND(IENDROW)
-          ILEN=NFDCFU*NPROMA*NREALEN
-          CALL PBREAD(IUNIT,ZCFU,ILEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('WRRESF: PROBLEM IN PBREAD - GFU')
-          ENDIF
-
-          CALL SC2WRG(GFUBUF,IPCT,1,IST,IEND,ZCFU)
-        ENDIF
-
-      ENDDO
-
+    IF (NFDCFU > 0) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
+        ISTC=1
+        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        DO JF=1,NFDCFU
+          DO J=ISTC,ICEND
+            ZNPROMABUF(J,JF) = ZGPAUX(JSTGLO+J-1,JF)
+          ENDDO
+        ENDDO
+        CALL SC2WRG (GFUBUF,IPCT,JSTGLO,ISTC,ICEND,ZNPROMABUF)
+       ENDDO
     ENDIF
+
 
     IF( MYPROC == 1 )THEN
       CALL PBCLOSE(IUNIT,IRET)
@@ -671,64 +604,42 @@ IF (LLEXIST) THEN
       ENDIF
     ENDIF
 
-    IF(LMESSP) THEN
-
-      DO JF=1,NFDXFU
+    DO JF=1,NFDXFU
 
 ! Read in gridpoint field and send to processors
 
-        IF( MYPROC == 1 )THEN
-          CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('RERESF: PROBLEM IN PBREAD - XFU')
-          ENDIF
-          CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      IF( MYPROC == 1 )THEN
+        CALL PBREAD(IUNIT,ZBUF,NGPTOTG*NREALEN,IRET)
+        IF( IRET < 0 )THEN
+          CALL ABOR1('RERESF: PROBLEM IN PBREAD - XFU')
         ENDIF
+        CALL ISNDGPF(ZBUF,ZREAL,JF,0)
+      ENDIF
 
 ! Receive gridpoint field
 
-        CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
+      CALL IRCVGPF(ZGPAUX(1,JF),ZBUF,JF,0,1)
 
 ! Wait for input to complete before going on to next field
 
-        IF( NPROC > 1 )THEN
-          CALL MPE_BARRIER(IERR)
-          IF( IERR /= 0 )THEN
-            CALL ABOR1('RERESF: ERROR IN MPE_BARRIER - XFU')
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF (NFDXFU > 0) THEN
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(JSTGLO+NPROMA-1,NGPTOT)
-          CALL SC2WRG(XFUBUF,IPCT,JSTGLO,JSTGLO,ICEND,ZGPAUX)
-        ENDDO
+      IF( NPROC > 1 )THEN
+        CALL MPL_BARRIER(CDSTRING='RERESF:')
       ENDIF
+    ENDDO
 
-    ELSE
-!             LMESSP=false 
-
-      DO JLAT=NDGSA,NSLBR
-
-        IF(NSLBCT(3,JLAT) == 1) THEN
-          ISTROW=MAX(1,NSLBCT(1,JLAT))
-          IENDROW=MIN(NDGL,NSLBCT(2,JLAT))
-          IPCT = NLATPBF(ISTROW)
-          IST  = NCIST(ISTROW)
-          IEND = NCIEND(IENDROW)
-          ILEN=NFDXFU*NPROMA*NREALEN
-          CALL PBREAD (IUNIT,ZXFU,ILEN,IRET)
-          IF( IRET < 0 )THEN
-            CALL ABOR1('WRRESF: PROBLEM IN PBREAD  - XFU')
-          ENDIF
-
-          CALL SC2WRG(XFUBUF,IPCT,1,IST,IEND,ZXFU)
-        ENDIF
-
-      ENDDO
-
+    IF (NFDXFU > 0) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
+        ISTC=1
+        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        DO JF=1,NFDXFU
+          DO J=ISTC,ICEND 
+            ZNPROMABUF(J,JF) = ZGPAUX(JSTGLO+J-1,JF)
+          ENDDO
+        ENDDO
+        CALL SC2WRG (XFUBUF,IPCT,JSTGLO,ISTC,ICEND,ZNPROMABUF)
+       ENDDO
     ENDIF
+
 
     IF( MYPROC == 1 )THEN
       CALL PBCLOSE(IUNIT,IRET)
@@ -739,9 +650,8 @@ IF (LLEXIST) THEN
 
   ENDIF
 
-  IF (LMESSP) THEN
-    IF (ALLOCATED(ZGPAUX)) DEALLOCATE (ZGPAUX)
-  ENDIF
+  IF (ALLOCATED(ZGPAUX)) DEALLOCATE (ZGPAUX)
+  IF (ALLOCATED(ZNPROMABUF)) DEALLOCATE (ZNPROMABUF)
 
 !*       4.5  READ  DDH DATA
 
@@ -772,25 +682,18 @@ IF (LLEXIST) THEN
         ISDDH=0
       ENDIF
       DO JROC=2,NPROC
-        ITAG=MTAGDDHRES+JROC*10+1
+        ITAG=MTAGDDHRES
         ISND=JROC
-        ILEN=1
-        CALL MPE_SEND(ISDDH,ILEN,MINTET,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1('RERESF: ERROR SENDING ISDDH')
-        ENDIF
+        CALL MPL_SEND(ISDDH,KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='RERESF:')
       ENDDO
     ENDIF
 
     IF( MYPROC > 1 )THEN
-      ITAG=MTAGDDHRES+MYPROC*10+1
+      ITAG=MTAGDDHRES
       IRCV=1
-      ILEN=1
-      CALL MPE_RECV(ISDDH,ILEN,MINTET,NPRCIDS(IRCV),&
-       &ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
-      IF( IERR < 0 )THEN
-        CALL ABOR1('RERESF: ERROR RECEIVING ISDDH')
-      ENDIF
+      CALL MPL_RECV(ISDDH,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+       & CDSTRING='RERESF:')
       LSDDH=ISDDH == 1
     ENDIF
 

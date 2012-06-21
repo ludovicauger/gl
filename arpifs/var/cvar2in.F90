@@ -21,7 +21,6 @@ SUBROUTINE CVAR2IN (PVAZX)
 !                                 part of the control variable.
 !        Bill Heckley, Erik Andersson, Philippe Courtier 07:06:93 - revised
 !                                 approach to 2 delta eta noise problem
-!        F. Bouttier   94-10-07   LLTOUCHQ switch = if humidity is changed
 !        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPSIN
 !        Mike Fisher   95-09-20   LMVCHV switch
 !        Mats Hamrud   95-12-15   Remove NFGM .ne. 1,cleaning
@@ -32,11 +31,12 @@ SUBROUTINE CVAR2IN (PVAZX)
 !        F. Bouttier   96-12-13   Change STABAL scalar product
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
 !        M. Siroka     98-05-13   LELAM and STABAL option
+!        Mike Fisher   00-10-26   Jb vertical coordinate
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,&
+USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,L_JBVCOORD, &
                       &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
@@ -58,9 +58,6 @@ REAL_B, ALLOCATABLE         :: ZWORK1(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, ISTART, JI, JJ
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTOUCHQ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZPS
@@ -128,13 +125,15 @@ IF (LSKF) THEN
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-  LLTOUCHQ=.TRUE.
-  CALL CVARU3I (ZVAZX,LLTOUCHQ)
+  CALL CVARU3I (ZVAZX)
   CALL DEALLOCATE_VECTOR (ZVAZX)
 ELSE
-  LLTOUCHQ=.TRUE.
-  CALL CVARU3I (PVAZX,LLTOUCHQ)
+  CALL CVARU3I (PVAZX)
 ENDIF
+
+!     2.5   Interpolate from Jb vertical coordinate to model levels
+
+IF (L_JBVCOORD) CALL STEPO ('0AA00MAA0')
 
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------

@@ -30,7 +30,7 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  - communication interface
+!        MPL_SEND, MPL_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -45,6 +45,7 @@ SUBROUTINE BRPTOB(PPSP,PSPT,PSPTALLG)
 !        Original   : 96-10-10 
 !        L. Isaksen : 96-12-12  Temperature field added
 !        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -56,6 +57,7 @@ USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPTRLL   ,NPSP, MYSETW
 USE YOMTAG   , ONLY : MTAGBRPR
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 
 IMPLICIT NONE

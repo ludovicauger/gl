@@ -1,12 +1,12 @@
 SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
                  &,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL &
-                 &,LDSPO3,LDSPL,LDSPI,LDSPA &
-                 &,LDGPO3,LDGPL,LDGPI,LDGPA,LDADVAMV &
+                 &,LDSPL,LDSPI,LDSPA &
+                 &,LDGPL,LDGPI,LDGPA,LDADVAMV &
                  &,LDVENIN,LDVADRES &
                  &,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF &
                  &,PGM,PVETAH,PVETAF,PRDELP &
                  &,PDTS2,PBETA,PBT &
-                 &,LDADVO3,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1 &
+                 &,LDADVL,LDADVI,LDADVA,KDPSFI,LD2TLFF1 &
                  &,PBDT,PREDIV,PESGP,PESGM &
                  &,PUSDE,PUSDP )
 
@@ -41,16 +41,12 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
 !          PVESL   - uncentering factor.
-!          LDSPO3  - .T./.F.: Spectral computations/No spectral computations
-!                    on thermodynamical ozone.
 !          LDSPL   - .T./.F.: Spectral computations/No spectral computations
 !                    on liquid water.
 !          LDSPI   - .T./.F.: Spectral computations/No spectral computations
 !                    on ice.
 !          LDSPA   - .T./.F.: Spectral computations/No spectral computations
 !                    on cloudiness.
-!          LDGPO3  - .T./.F.: Grid-pt computations/No grid-pt computations
-!                    on thermodynamical ozone.
 !          LDGPL   - .T./.F.: Grid-pt computations/No grid-pt computations
 !                    on liquid water.
 !          LDGPI   - .T./.F.: Grid-pt computations/No grid-pt computations
@@ -78,7 +74,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !          PDTS2   - 0.5*PDT.
 !          PBETA   - PBETADT or zero according to the value of CDCONF.
 !          PBT     - PDTS2*PBETA.
-!          LDADVO3 - advection of thermodynamical ozone activated.
 !          LDADVL  - advection of liquid water activated.
 !          LDADVI  - advection of ice activated.
 !          LDADVA  - activation of cloudiness activated.
@@ -130,6 +125,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !        K. YESSAD 99-11-18: remove useless dummy arguments.
 !        Modified Apr 2000 by M. Szczech: computation of "ldadvo3".
 !        Modified Oct 2000 by M. Szczech: no LDADVAMV test for ozon.
+!        Clive Temperton 00-11-06 : bugfix for ozone advection
 !     ------------------------------------------------------------------
 #endif
 
@@ -149,11 +145,9 @@ INTEGER_M,INTENT(IN) ::  KFLEV
 REAL_B,INTENT(IN) ::  PSTRET
 REAL_B,INTENT(IN) ::  PDT
 REAL_B,INTENT(IN) ::  PVESL
-LOGICAL,INTENT(IN) ::  LDSPO3
 LOGICAL,INTENT(IN) ::  LDSPL
 LOGICAL,INTENT(IN) ::  LDSPI
 LOGICAL,INTENT(IN) ::  LDSPA
-LOGICAL,INTENT(IN) ::  LDGPO3
 LOGICAL,INTENT(IN) ::  LDGPL
 LOGICAL,INTENT(IN) ::  LDGPI
 LOGICAL,INTENT(IN) ::  LDGPA
@@ -174,7 +168,6 @@ REAL_B,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PDTS2
 REAL_B,INTENT(OUT) ::  PBETA
 REAL_B,INTENT(OUT) ::  PBT
-LOGICAL,INTENT(OUT) ::  LDADVO3
 LOGICAL,INTENT(OUT) ::  LDADVL
 LOGICAL,INTENT(OUT) ::  LDADVI
 LOGICAL,INTENT(OUT) ::  LDADVA
@@ -227,11 +220,9 @@ PESGM = _ONE_ - PVESL
 
 !     * Switches for advection of ozonem liquid water, ice and cloudiness.
 
-LDADVO3 = .FALSE.
 LDADVL = .FALSE.
 LDADVI = .FALSE.
 LDADVA = .FALSE.
-IF(LDSPO3.OR.LDGPO3) LDADVO3 = .TRUE.
 IF (LDADVAMV) THEN
   IF(LDSPL.OR.LDGPL) LDADVL = .TRUE.
   IF(LDSPI.OR.LDGPI) LDADVI = .TRUE.

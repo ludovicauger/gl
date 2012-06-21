@@ -1,8 +1,8 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMCT0/LCRAYPVP,LMLTSK,LFDBOP,LGRBOP,LFBDAP &
+NAMELIST/NAMCT0/LCRAYPVP,LFDBOP,LGRBOP,LFBDAP &
               &,LECMWF ,LARPEGEF,LSMSSIG,LOPDIS &
               &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST,CNDISPP &
-              &,NCONF ,NTASKS,NSPACE,NCYCLE,NFFTCR &
+              &,NCONF ,NCYCLE,NFFTCR &
               &,LSLAG,LAPRXPK,LTWOTL,LRDAORG &
               &,LSITRIC,LFPOS,CFPNCF,LAGHIS &
               &,NSTART,NSTOP ,NQUAD ,N2DINI &
@@ -27,7 +27,7 @@ NAMELIST/NAMCT0/LCRAYPVP,LMLTSK,LFDBOP,LGRBOP,LFBDAP &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
-              &,LFULLIMP
+              &,LFULLIMP,LVERTFE,NVSCH,LSLADREP
 
 !     ------------------------------------------------------------------
 

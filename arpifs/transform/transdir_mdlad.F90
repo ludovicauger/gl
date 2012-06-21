@@ -1,0 +1,184 @@
+SUBROUTINE TRANSDIR_MDLAD(CDCONF,PGP)
+
+!**** *TRANSDIR_MDLAD * - Direct transforms for model (adjoint)
+
+!     Purpose.  Perform direct transform (gridpoint to spectral)
+!     --------
+
+!**   Interface.  CALL TRANSDIR_MDLAD(...)
+!     ---------- 
+
+!     Explicit arguments : 
+!     --------------------
+!        CDCONF - configuration of work
+!        PGP    - gridpoint fields
+
+!        Called by TRANSDIRHAD
+
+
+!     Externals.
+!     ----------
+!     DIR_TRANSAD - inverse transform (TRANS library)
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Mats Hamrud *ECMWF*
+
+
+!     Modifications.
+!     --------------
+!        Original : 00-10-25
+
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NCONF    ,LELAM
+USE YOMDIM   , ONLY : NFLEVL, NFTHER ,NFPASS ,NSPEC2 ,NFLEVG, &
+ & NPROMA  ,NFAUX, NUMP
+USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
+USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPHV     ,SPSV     ,SPSP
+USE YOMLAP   , ONLY : MYMS     ,NASM0
+USE YEMLAP   , ONLY : NESM0
+
+IMPLICIT NONE
+
+CHARACTER*1 CDCONF
+
+REAL_B :: PGP(:,:,:)
+
+! === END OF INTERFACE BLOCK ===
+
+REAL_B,ALLOCATABLE :: ZSP(:,:)
+INTEGER_M,ALLOCATABLE :: IVSETSC(:)
+INTEGER_M :: IST,JJ,JLEV,ISTG,IVARAUXS,IVARVD,JMLOC,IM
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLA, LLB, LLC, LLG
+LOGICAL :: LLDERR,LL2D,LLVFP,LLHFP,LLJGNR
+
+INTERFACE
+#include "dir_transad.h"
+END INTERFACE
+
+!     ------------------------------------------------------------------
+
+LLG = CDCONF == 'G'
+IF(LLG) THEN
+  IVARVD = 2
+ELSE
+  IVARVD = 0
+ENDIF
+
+!*          ZERO THE (0,0) COMPONENTS OF VORTICITY AND DIVERGENCE
+!           (EXCEPT IN THE ANALYSIS, WHERE THE FIELDS HAVE BEEN
+!            NORMALIZED BY THE BACKGROUND ERROR, AND CAN LEGITIMATELY
+!            HAVE NON-ZERO GLOBAL MEAN.)
+
+CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
+IF (.NOT.LLJGNR ) THEN
+  DO JMLOC=1,NUMP
+    IM = MYMS(JMLOC)
+    IF (IM == 0) THEN
+      IF (LELAM) THEN
+        SPVOR (1:NFLEVL,NESM0(0)) = _ZERO_
+        SPDIV (1:NFLEVL,NESM0(0)) = _ZERO_
+      ELSE
+        SPVOR (1:NFLEVL,NASM0(0)) = _ZERO_
+        SPDIV (1:NFLEVL,NASM0(0)) = _ZERO_
+      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
+
+ALLOCATE(ZSP(NFLEVL*(NFTHER+NFPASS+NFAUX+IVARVD)+1,NSPEC2))
+ALLOCATE(IVSETSC(NFLEVG*(NFTHER+NFPASS+NFAUX+IVARVD)+1))
+
+IST = 1
+ISTG = 1
+DO JJ=1,IVARVD
+  IF (NFLEVL > 0) THEN
+    IF(JJ == 1) THEN
+      ZSP(IST:IST+NFLEVL-1,:) = SPVOR(1:NFLEVL,:)
+    ELSE
+      ZSP(IST:IST+NFLEVL-1,:) = SPDIV(1:NFLEVL,:)
+    ENDIF
+  ENDIF
+  IVSETSC(ISTG:ISTG+NFLEVG-1) = NBSETLEV(1:NFLEVG)
+  IST = IST+NFLEVL
+  ISTG = ISTG+NFLEVG
+ENDDO
+IF(NBSETSP == MYSETV) THEN
+  ZSP(IST,:) = SPSP(:)
+  IST = IST+1
+ENDIF
+IVSETSC(ISTG) = NBSETSP
+ISTG = ISTG+1
+DO JJ=1,NFPASS
+  IF (NFLEVL > 0) ZSP(IST:IST+NFLEVL-1,:) = SPSV(1:NFLEVL,:,JJ)
+  IVSETSC(ISTG:ISTG+NFLEVG-1) = NBSETLEV(1:NFLEVG)
+  IST = IST+NFLEVL
+  ISTG = ISTG+NFLEVG
+ENDDO
+DO JJ=1,NFTHER
+  IF (NFLEVL > 0) ZSP(IST:IST+NFLEVL-1,:) = SPHV(1:NFLEVL,:,JJ)
+  IVSETSC(ISTG:ISTG+NFLEVG-1) = NBSETLEV(1:NFLEVG)
+  IST = IST+NFLEVL
+  ISTG = ISTG+NFLEVG
+ENDDO
+DO JJ=1,NFAUX
+  IF (NFLEVL > 0) ZSP(IST:IST+NFLEVL-1,:) = SPAUX(1:NFLEVL,:,JJ)
+  IVSETSC(ISTG:ISTG+NFLEVG-1) = NBSETLEV(1:NFLEVG)
+  IST = IST+NFLEVL
+  ISTG = ISTG+NFLEVG
+ENDDO
+
+IST = IST-1
+ISTG = ISTG-1
+
+IF(LLG) THEN
+  CALL DIR_TRANSAD(PSPSCALAR=ZSP(1:IST,:),&
+   & KPROMA=NPROMA,KVSETSC=IVSETSC(1:ISTG),&
+   & PGP=PGP)
+ELSE
+  CALL DIR_TRANSAD(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPSCALAR=ZSP(1:IST,:),&
+   & KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC=IVSETSC(1:ISTG),&
+   & PGP=PGP)
+ENDIF
+
+IST = 1
+IF(NFLEVL > 0 .AND. LLG) THEN
+  SPVOR(1:NFLEVL,:) = ZSP(IST:IST+NFLEVL-1,:)
+  IST=IST+NFLEVL
+  SPDIV(1:NFLEVL,:) = ZSP(IST:IST+NFLEVL-1,:)
+  IST=IST+NFLEVL
+ENDIF
+IF(NBSETSP == MYSETV) THEN
+  SPSP(:) = ZSP(IST,:)
+  IST = IST+1
+ENDIF
+IF (NFLEVL > 0) THEN
+  DO JJ=1,NFPASS
+    SPSV(1:NFLEVL,:,JJ) = ZSP(IST:IST+NFLEVL-1,:)
+    IST = IST+NFLEVL
+  ENDDO
+  DO JJ=1,NFTHER
+    SPHV(1:NFLEVL,:,JJ) = ZSP(IST:IST+NFLEVL-1,:)
+    IST = IST+NFLEVL
+  ENDDO
+ENDIF
+
+DEALLOCATE(ZSP)
+DEALLOCATE(IVSETSC)
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE TRANSDIR_MDLAD
+
+
+
+

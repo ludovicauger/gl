@@ -18,7 +18,7 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
             &CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
             &CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,&
             &CNCMOCO  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
-            &CNXUGST  ,CNXVGST  ,CNPFSU   ,&
+            &CNXUGST  ,CNXVGST  ,CNPFSU   ,CNHV     ,&
             &CNCICE   ,CNCLI    ,TFP_FIS 
 USE YOMFPC   , ONLY : NFPINPHY
 USE YOMSC2   , ONLY : NFPWIDE
@@ -103,6 +103,8 @@ USE YOMSC2   , ONLY : NFPWIDE
 !        Modified :  2000-03-01 by J. Boutahar:
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
+!       R. El Khatib : 00-12-06 Monotonic interpolations for resistance to evapotranspiration
+!       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated roughness length
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,6 +161,19 @@ DO JF=1,KFIELDS
    &CDNAM(JF) == CNCLSS.OR.CDNAM(JF) == CNCCSF.OR.&
    &CDNAM(JF) == CNXLSP.OR.CDNAM(JF) == CNXCP .OR.&
    &CDNAM(JF) == CNXLSS.OR.CDNAM(JF) == CNXCSF) THEN
+    LLMONO(JF)=.TRUE.
+  ENDIF
+ENDDO
+! Resistance to evapotranspiration is monotonic : 
+DO JF=1,KFIELDS
+  IF (CDNAM(JF) == CNHV) THEN
+    LLMONO(JF)=.TRUE.
+  ENDIF
+ENDDO
+! Interpolated roughness length are monotonic :
+DO JF=1,KFIELDS
+  IF (CDNAM(JF) == 'INTSURFZ0.FOIS.G' .OR. &
+   &CDNAM(JF) == 'INTSURFGZ0.THERM') THEN
     LLMONO(JF)=.TRUE.
   ENDIF
 ENDDO

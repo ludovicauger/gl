@@ -14,7 +14,7 @@ USE yomparallel, ONLY : COLLECT_NODE, myproc
 USE yomstdin, ONLY    : CLUSTER_CHECK
 USE yomwt, ONLY       : LWTREMAP
 USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
-USE ecsort   , ONLY : keysort
+USE odbsort   , ONLY : keysort
 
 
 IMPLICIT NONE

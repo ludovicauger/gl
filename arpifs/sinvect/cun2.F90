@@ -3,16 +3,18 @@ SUBROUTINE CUN2
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
+USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA     ,LGPUA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTRAJ    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
 USE YOMCVA   , ONLY : NVADIM
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
-USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC
+USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
+                     &LFORCE   ,LFORCEWR
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
+USE YOMSP    , ONLY : SPSP
 
 #ifdef DOC
 
@@ -92,10 +94,12 @@ IMPLICIT NONE
 REAL_B :: ZVEIG(NVADIM)
 REAL_B,ALLOCATABLE :: ZVATRA(:)
 REAL_B :: ZVAZX(NVADIM),ZVAZG(NVADIM)
+REAL_B :: ZNORM,ZWORK1(NVADIM),ZWORK2(NVADIM),ZWORK3(NVADIM)
+REAL_B :: ZNORM1,ZNORM2
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIM, IINSV, IITER, IMPX, IMTRA, IOMASTER,&
-             &IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG
+             &IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG,I
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZKAPA, ZPS01, ZPS03, ZRITZ, ZVALU
@@ -157,22 +161,71 @@ N1POS=0
 
 WRITE(NULOUT,'('' >> Sub CUN2 '')')
 WRITE(NULOUT,'('' Progn cloud scheme: traj computed with:'')')
-WRITE(NULOUT,'('' LGPL='',L1)') LGPL
-WRITE(NULOUT,'('' LGPI='',L1)') LGPI
-WRITE(NULOUT,'('' LGPA='',L1)') LGPA
+WRITE(NULOUT,'('' LGPUA ='',L1)') LGPUA
+WRITE(NULOUT,'('' LGPL  ='',L1)') LGPL
+WRITE(NULOUT,'('' LGPI  ='',L1)') LGPI
+WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
 WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
 WRITE(NULOUT,'('' Re-set these variables to run TL-AD'')')
 
+LGPUA=.FALSE.
 LGPL=.FALSE.
 LGPI=.FALSE.
 LGPA=.FALSE.
 NFGPUA=0
+CALL SUSLB
 
 WRITE(NULOUT,'('' Progn cloud scheme: TL/AD computed with:'')')
-WRITE(NULOUT,'('' LGPL='',L1)') LGPL
-WRITE(NULOUT,'('' LGPI='',L1)') LGPI
-WRITE(NULOUT,'('' LGPA='',L1)') LGPA
+WRITE(NULOUT,'('' LGPUA ='',L1)') LGPUA
+WRITE(NULOUT,'('' LGPL  ='',L1)') LGPL
+WRITE(NULOUT,'('' LGPI  ='',L1)') LGPI
+WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
 WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
+
+!!!!!!!!!!!!
+Write(nulout,*) 'OPK symmetric  ?????'
+Write(nulout,*) 'spsp=0 essential: done in suscal !!!'
+
+ZVALU=_ONE_
+CALL SUPERT(0,ZWORK1,ZVALU)
+znorm=_ZERO_
+do i=1,nvadim
+znorm=znorm+zwork1(i)*zwork1(i)
+enddo
+zwork1(:)=zwork1(:)/sqrt(znorm)
+
+CALL SUPERT(0,ZWORK2,ZVALU)
+znorm=_ZERO_
+do i=1,nvadim
+znorm=znorm+zwork2(i)*zwork2(i)
+enddo
+zwork2(:)=zwork2(:)/sqrt(znorm)
+
+! [OPK w1,w2] = [w1,OPK w2]
+
+  ZNORM1=_ZERO_
+  ZNORM2=_ZERO_
+  CALL OPK(NVADIM,ZWORK1,ZWORK3)
+
+do i=1,nvadim,1500
+write(nulout,*) i,zwork1(i),zwork2(i),zwork3(i)
+enddo
+
+  DO I=1,NVADIM
+    ZNORM1=ZNORM1+ZWORK3(I)*ZWORK2(I)
+  ENDDO
+
+  CALL OPK(NVADIM,ZWORK2,ZWORK3)
+
+  DO I=1,NVADIM
+    ZNORM2=ZNORM2+ZWORK1(I)*ZWORK3(I)
+  ENDDO
+
+  WRITE(NULOUT,*) 'SYMMETRIC OPK ',ZNORM1,ZNORM2
+
+
+!!!!!!!!!!
+
 
 !*    2.2 Define the initial vector for Lanczos
 
@@ -282,6 +335,17 @@ IF(LEVOLC .AND. LECMWF) THEN
         CALL CAIN(ZVEIG)
       ENDIF
       NSIM4D=NSIM4DL
+
+!     - tendency forcing
+
+      IF (LFORCE) THEN
+        SPSP(:)=_ZERO_
+        LFORCEWR=.TRUE.
+        CALL LCNORTL
+        LFORCEWR=.FALSE.
+        ZVAZX(:)=_ZERO_
+        CALL CAIN(ZVAZX)
+      ENDIF
 
 !     3.3.1 TL integration
 

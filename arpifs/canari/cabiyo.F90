@@ -1,7 +1,7 @@
 SUBROUTINE CABIYO
 !--------------------------------------------------------------------
-!  DK CABIYO : Initialisation des ecart-types d'erreurs 
-!     ------   d'observation
+!   CABIYO : Initialisation des ecart-types d'erreurs 
+!   ------   d'observation
 
 !   Auteur :      Ph.   Caille  04/90, V.Casse 04/94, 11/95
 !   Modif  :      J.-N. Thepaut 10/97, recalibrage des sigma o.
@@ -16,7 +16,7 @@ USE QAREF    , ONLY : REF_STAT
 USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
-            &NTEMP    ,NPILOT
+                     &NTEMP    ,NPILOT
 
 #ifdef DOC
 !  But : initialisation des tableaux contenant les ecart-types
@@ -101,8 +101,8 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 #endif
 
 
-
 IMPLICIT NONE
+
 REAL_B ::  ZCOEF(5), ZEPST
 
 !     LOCAL INTEGER SCALARS
@@ -115,7 +115,6 @@ INTEGER_M :: IJ, J1, JB, JH, JI
 !  - 1 -  Initialisation par defaut
 !         -------------------------
 
-
 ECTERO = 9999.99_JPRB
 ETEOST = 9999.99_JPRB
 
@@ -123,13 +122,11 @@ ETEOST = 9999.99_JPRB
 !  - 2 -  Alimentation tableau ECTERO
 !         ---------------------------
 
-
 !  1 = geopotentiel
 !  2 = temperature
 !  3 = composante du vent
 !  4 = humidite relative
 !  5 = SST
-!lg
 !  6 = quantite de neige
 
 !  SYNOP
@@ -220,7 +217,6 @@ ECTERO(NAIREP,1,2,19)=2.40_JPRB
 
 !           Vent
 
-
 ECTERO(NTEMP,1,3,1)=2.3_JPRB
 ECTERO(NTEMP,1,3,2)=2.3_JPRB
 ECTERO(NTEMP,1,3,3)=2.3_JPRB
@@ -297,7 +293,6 @@ ENDDO
 !  - 3 -  Alimentation tableaux ETEOST et ETEOHU
 !         --------------------------------------
 
-
 ZEPST = 1.5_JPRB
 IJ    = 0
 
@@ -305,7 +300,7 @@ DO JB = 1 , JPNVS-1
   DO JH = JB+1 , JPNVS
     IJ = IJ + 1
     ETEOST(IJ) = ZEPST * FSIGDZ(REF_STAT(JB,2),REF_STAT(JH,2),&
-     &LOG(REF_STAT(JB,1)),LOG(REF_STAT(JH,1)),REF_STAT(JH,5))
+               & LOG(REF_STAT(JB,1)),LOG(REF_STAT(JH,1)),REF_STAT(JH,6))
   ENDDO
 ENDDO
 

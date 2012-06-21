@@ -1,0 +1,78 @@
+#-- Last updated:  07-Feb-2000
+
+DDLS=\
+	CCMA.ddl \
+	CMA.inc \
+	mdi.inc \
+	obstype.inc \
+	varno.inc \
+	vertco_type.inc \
+	ppcode.inc \
+	sensor.inc \
+	blacklist.inc
+
+TABLES=\
+	desc \
+	ddrs \
+	index \
+	hdr \
+	sat \
+        reo3 \
+	rtovs \
+	rtovs_slev \
+	rtovs_mlev \
+	rtovs_pred \
+	atovs \
+	atovs_pred \
+	body \
+	errstat \
+	update
+
+VIEWS=\
+	date_time \
+	ddrdata \
+	ecset \
+        getsatid \
+        getsatobid \
+	matchup_atovs_pred \
+	matchup_body \
+	matchup_hdr \
+	mkglobstab \
+	mkglobstab_atovs \
+	obatabs_robhdr \
+	obs_boxes \
+	prtgom \
+	robhdr \
+	robhdr_tc \
+	robody_0 \
+	robody_1 \
+	robody_tc \
+	robody_traj_1 \
+	robody_traj_2 \
+	sat_atovs \
+	sat_rtovs \
+	sat_rtovs_mlev \
+	suobarea \
+	suobarea_sat \
+	suobarea_satob \
+	update_ddrs \
+	prtdpst_robhdr \
+	prtdpst_robody \
+	matchup_rtovs_pred \        caifc1 \
+        camelo_robhdr \
+        camelo_robody \
+        canaco_robhdr \
+        canaco_robody \
+        cancer_robhdr \
+        cancer_robody \
+        cantik_robhdr \
+        cantik_robody \
+        carcfo \
+        castor \
+        caviso_robhdr \
+        caviso_robody \
+        cavodk_robhdr \
+        cavodk_robody \
+        hop_canari_robhdr \
+        hop_canari_robody
+

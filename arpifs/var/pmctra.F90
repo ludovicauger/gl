@@ -1,6 +1,5 @@
 SUBROUTINE PMCTRA
 
-
 !      *PMCTRA*  - Write trajectory array on file. (Used in LPM)
 
 !     Purpose.
@@ -14,11 +13,9 @@ SUBROUTINE PMCTRA
 !        Explicit arguments :       
 !        --------------------       
 
-
 !        Implicit arguments :
 !        --------------------
 !                               Trajectory arrays SPA3T and SPA2T 
-
 
 !     Method.
 !     -------
@@ -26,7 +23,6 @@ SUBROUTINE PMCTRA
 
 !     Externals.
 !     ----------
-
 
 !     Reference.
 !     ----------
@@ -42,38 +38,25 @@ SUBROUTINE PMCTRA
 !        Modification : 96-01-11 Yves Bouteloup (Reordering spectral arrays !)
 !     ------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMNMIA  , ONLY : NITNMI
-USE YOMSPT   , ONLY : SPECTRAJ
-USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMPM3A  , ONLY : CCFILE
-USE YOMVWRK  , ONLY : NPCKFTR  ,NEXPBTR
-
+USE TRAJECTORY, ONLY: get_traj_spec
 
 IMPLICIT NONE
 
-
-
 REAL_B :: ZSP3(NFLSUR,NSEFRE,NS3D,NSTART-NITNMI:NSTOP)
 REAL_B :: ZSP2(       NSEFRE,NS2D,NSTART-NITNMI:NSTOP)
-REAL_B,ALLOCATABLE :: ZSPECBUF(:)
 REAL_B :: ZSPA3(NFLSUR,NSPEC2,NS3D)
 REAL_B :: ZSPA2(       NSPEC2,NS2D)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IS, IS2, IS3, ISTA, JLEV, JSP, JSTEP, JVAR
+INTEGER_M :: JLEV, JSP, JSTEP, JVAR
 
-
-INTERFACE
-#include "emptb.h"
-END INTERFACE
-
-ALLOCATE (ZSPECBUF(SIZE(SPA3)+SIZE(SPA2)))
 !         Open file
 
 OPEN(UNIT=45,FILE=CCFILE(1),FORM='UNFORMATTED')
@@ -81,13 +64,8 @@ OPEN(UNIT=45,FILE=CCFILE(1),FORM='UNFORMATTED')
 !         Reorder spectral arrays
 
 DO JSTEP=NSTART-NITNMI,NSTOP
-  IS3 = SIZE(ZSPA3)
-  IS2 = SIZE(ZSPA2)
-  IS  = IS2+IS3
-  ISTA = 1
-  CALL EMPTB(IS,ZSPECBUF,SPECTRAJ(:,JSTEP),IS,ISTA,NPCKFTR,NEXPBTR)
-  ZSPA3(:,:,:) = RESHAPE(ZSPECBUF(1:IS3),SHAPE(ZSPA3))
-  ZSPA2(:,:) = RESHAPE(ZSPECBUF(IS3+1:IS),SHAPE(ZSPA2))
+  CALL get_traj_spec(ZSPA3,ZSPA2,jstep)
+
   DO JLEV=1,NFLSUR
     DO JVAR=1,NS3D
       DO JSP=1,NSEFRE
@@ -112,6 +90,5 @@ WRITE(45) ZSP2
 !         Close file                            
 
 CLOSE(45)
-DEALLOCATE (ZSPECBUF)
 STOP
 END SUBROUTINE PMCTRA

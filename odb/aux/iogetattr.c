@@ -156,12 +156,12 @@ IOtruename(const char *name)
 
   if (name) {
     IOstuff ios;
-    int j, numbins, rc;
+    int j, numbins;
     
     IOstuff_init(&ios);
     ios.logical_name = IOstrdup(name);
     
-    rc = IOgetattr(&ios);
+    (void) IOgetattr(&ios);
     
     if (ios.leading_part) {
       truename = STRDUP(ios.leading_part);

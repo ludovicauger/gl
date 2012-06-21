@@ -1,4 +1,4 @@
-SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
+SUBROUTINE SPCHORAD(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
                     &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX,PSPTALLG)
 
 
@@ -7,7 +7,7 @@ SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
             &NSMAX    ,NUMP     ,LSPQ    ,LSPO3
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDIO3    ,&
             &RDISV    ,RDISP    ,RCORDIT  ,RDHU    ,&
@@ -31,7 +31,7 @@ USE YOMNUD   , ONLY : LNUDG
 !        *CALL* *SPCHORAD(..)
 
 !        Explicit arguments :  CDCONF  - configuration (see doc.)
-!        --------------------  KM      - Zonal wavenumber 
+!        --------------------  
 !                              KSTA    - First column processed
 !                              KEND    - Last columns processed
 !                              PSPVOR - Vorticity columns
@@ -78,7 +78,7 @@ IMPLICIT NONE
 
 
 CHARACTER*1,INTENT(IN) :: CDCONF
-INTEGER_M,INTENT(IN)     :: KM,KSTA,KEND
+INTEGER_M,INTENT(IN)     :: KSTA,KEND
 REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)
@@ -95,7 +95,7 @@ REAL_B :: ZSPY(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
 REAL_B,ALLOCATABLE :: ZSPXTG(:,:,:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, ILEV0, ILL, IM, IN, INUMPCAL, IS0, JLEV,&
+INTEGER_M :: IL, ILEV0, ILL, IM, IN,  IS0, JLEV,&
              &JLEVG, JLEVL, JMLOC, JN, JSE, JSP, JVAR
 
 !     LOCAL REAL SCALARS
@@ -193,26 +193,12 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 
         ILL=NFLEVL*(2+NFTHER+NFPASS)+1
 
-! Trick to be able to use the same code with and without Message Passing
-! If LMESSP all waves are treated in this call to spchor.F
-! If LMESSP=.F. only KM is treated, to allow for Macro-tasking over M
-
-        IF (LMESSP) THEN
-          INUMPCAL=NUMP
-        ELSE
-          INUMPCAL=1
-        ENDIF
-
         ZSPX(:,:,:)=_ZERO_
         ZSPY(:,:,:)=_ZERO_
 
-        DO JMLOC=1,INUMPCAL
+        DO JMLOC=1,NUMP
 
-          IF (LMESSP) THEN
-            IM=MYMS(JMLOC)
-          ELSE
-            IM=KM
-          ENDIF
+          IM=MYMS(JMLOC)
 
 
 !               4.2  Unified horizontal diffusion scheme.
@@ -354,7 +340,7 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 !               diffused temperature levels on all PE's within an A-set
 
           CALL GATHERT(ZSPXTG)
-          DO JMLOC=1,INUMPCAL
+          DO JMLOC=1,NUMP
             IM=MYMS(JMLOC)
             DO JN=IM,NSMAX
               JSE=NASM0(IM)+2*(JN-IM)
@@ -428,8 +414,7 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 
 ENDIF
 
-
+!     ------------------------------------------------------------------
 
 RETURN
-
 END SUBROUTINE SPCHORAD

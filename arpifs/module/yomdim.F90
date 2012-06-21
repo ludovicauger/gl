@@ -55,7 +55,6 @@ SAVE
 ! NDLUNL : local first meridian in C+I zone in distributed memory Aladin
 ! NDLUXL : local last meridian in C+I zone in distributed memory Aladin
 ! NPROMA : working dimension for grid-point computations
-! NPROMAG: working dimension for Fourier space computations
 ! NPROMB : working dimension for a 2nd call to DMN physics
 ! NPROMC : working dimension for a 2nd call to DMN physics
 ! NPROMP : working dimension for physics computations
@@ -171,8 +170,6 @@ SAVE
 ! NSAUX  : dimension of auxillary array ( MAX(NFAUX,NFPP3M) )
 ! NSMIN  : lower troncature for configurations 911 and 912.
 ! NSPOLEG: number of Legendre polynomials
-! NSPOLEGL: number of legendre polynomials partitioned over wave numbers
-!             belonging to the PE 
 ! NTCMAX : truncation order for transmission coefficients.
 ! NMTCMAX: truncation order for transmission coefficients
 !          in longitude.
@@ -261,8 +258,6 @@ SAVE
 
 ! NRLEVX: USED TO DIMENSION NVAUTF IN YOMGEM.
 ! NDIMDHU:DIMENSION FOR LOCAL ARRAYS IN SPC (UNIFIED HORIZONTAL DIFFUSION).
-! NSTALB: LOWER BOUND OF BUFFER POINTER ARRAYS
-! NSTAUB: UPPER BOUND OF BUFFER POINTER ARRAYS
 ! NUNDEFLD: index value for unused/undefined fields (default=-9999)
 !         : should be set to 1 when using compiler subscript checking
 
@@ -357,7 +352,6 @@ INTEGER_M :: NDGENFPH
 INTEGER_M :: NFD2D
 INTEGER_M :: NFC2D
 INTEGER_M :: NPROMA
-INTEGER_M :: NPROMAG
 INTEGER_M :: NFGPUA
 INTEGER_M :: NFTHERG
 INTEGER_M :: NFPASSG
@@ -414,7 +408,6 @@ INTEGER_M :: NSS
 INTEGER_M :: NSAUX
 INTEGER_M :: NSMIN
 INTEGER_M :: NSPOLEG
-INTEGER_M :: NSPOLEGL
 INTEGER_M :: NPMAX
 INTEGER_M :: NCMAX
 INTEGER_M :: NTCMAX
@@ -461,8 +454,6 @@ INTEGER_M :: NUMXP
 INTEGER_M :: NUMCP
 INTEGER_M :: NUMTP
 INTEGER_M :: NGPBLKS
-INTEGER_M :: NSTALB
-INTEGER_M :: NSTAUB
 INTEGER_M :: NDGLLF
 INTEGER_M :: NUNDEFLD
 LOGICAL LVOR

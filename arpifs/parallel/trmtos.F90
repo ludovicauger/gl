@@ -62,6 +62,7 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 !                              interface block ,change data strucure
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -77,7 +78,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
 USE YOMTAG   , ONLY : MTAGMS
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -216,8 +217,8 @@ ELSE
       IF (IPOS > 0) THEN
         IF (IPOS > KBUFLEN) CALL ABOR1(&
          &' TRMTOS: MESSAGE LONGER THAN KBUFLEN')
-        CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),MTAGMS,0,0,0,IERR)
-        IF (IERR < 0)  CALL ABOR1(' TRMTOS : ERROR IN MPE_SEND')
+        CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=MTAGMS, &
+                     CDSTRING='TRMTOS:' )
       ENDIF
 
     ENDIF
@@ -231,9 +232,8 @@ ELSE
 
 !*          receive message (if not empty)
 
-        CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
-         &MTAGMS,0,0,0,ILRECV,IRECVD,MTAGMS,IERR)
-        IF (IERR < 0)  CALL ABOR1(' TRMTOS : ERROR IN MPE_RECV')
+        CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),&
+         & KTAG=MTAGMS,KOUNT=ILRECV,CDSTRING='TRMTOS:')
 
 !*          copy data from buffer global vertical arrays
 
@@ -286,10 +286,7 @@ ELSE
 ! completed communication
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1('TRMTOS: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='TRMTOS:')
   ENDIF
 
 ENDIF

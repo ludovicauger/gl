@@ -10,7 +10,7 @@ SUBROUTINE DIFIMI(KLTST,KLATMX,KLATP,KLEV,PVER,PSCD,PAL,PDV)
 !        KLATMX - first dimension of array
 !        KLATP - length of computations in latitude
 !        KLEV - vertical dimension
-!        PVER - vertical dependency of Kd * ratio of Kd/Kd_min for given field
+!        PVER - vertical dependency of K
 !        PSCD - scaling factor
 !        PAL  - precomputed array for matrix inversion
 
@@ -22,6 +22,12 @@ SUBROUTINE DIFIMI(KLTST,KLATMX,KLATP,KLEV,PVER,PSCD,PAL,PDV)
 !   Author:
 !   -------
 !     M. Tolstykh, 04/1996
+
+!   Modifications.
+!   --------------
+!    M.Hamrud   01/11/00 : trans package+remove pole point
+!    M. Tolstykh, 11/2000 -  vertical dependency
+!    J.Padilla Barbosa15/01/01:restore poles boundary condtns+bug corrections   
 
 !   INPUT:
 
@@ -36,11 +42,11 @@ INTEGER_M :: KLATP
 INTEGER_M :: KLEV
 INTEGER_M :: KLTST
 
-REAL_B :: PAL(9,0:KLATP)
+REAL_B :: PAL(9,KLEV,0:KLATP)
 REAL_B :: PSCD(0:KLATP)
 REAL_B :: PVER(KLEV)
 !   INPUT/OUTPUT:
-REAL_B :: PDV(0:KLATMX,2,KLEV)
+REAL_B :: PDV(2,KLEV,0:KLATMX)
 !   LOCAL:
 REAL_B :: ZD1(KLEV,0:KLATP),ZD2(KLEV,0:KLATP)
 REAL_B :: ZB(KLEV,4)
@@ -50,11 +56,13 @@ REAL_B :: ZTT(2,KLEV,0:KLATP,2)
 INTEGER_M :: JJ, JK
 
 
-DO JK = 1, KLEV
-  DO JJ = 0, KLATP
-    ZD1(JK,JJ) = PDV(JJ+KLTST,1,JK) * PSCD(JJ)/PVER(JK)
-    ZD2(JK,JJ) = PDV(JJ+KLTST,2,JK) * PSCD(JJ)/PVER(JK)
+DO JJ = 0, KLATP
+  DO JK = 1, KLEV
+    ZD1(JK,JJ) = PDV(1,JK,JJ+KLTST) * PSCD(JJ)/PVER(JK)
+    ZD2(JK,JJ) = PDV(2,JK,JJ+KLTST) * PSCD(JJ)/PVER(JK)
   ENDDO
+ENDDO
+DO JK = 1, KLEV
   ZB(JK,1) = _ONE_
   ZB(JK,2) = _ZERO_
   ZB(JK,3) = _ZERO_
@@ -64,10 +72,10 @@ ENDDO
 CALL MVECTR(KLATP+1,KLEV,ZTT(1,1,0,1),ZB,PAL,ZD1)
 CALL MVECTR(KLATP+1,KLEV,ZTT(1,1,0,2),ZB,PAL,ZD2)
 
-DO JK = 1, KLEV
-  DO JJ = 0, KLATP
-    PDV(JJ+KLTST,1,JK) = ZTT(2,JK,JJ,1)*PVER(JK)
-    PDV(JJ+KLTST,2,JK) = ZTT(2,JK,JJ,2)*PVER(JK)
+DO JJ = 0, KLATP
+  DO JK = 1, KLEV
+    PDV(1,JK,JJ+KLTST) = ZTT(2,JK,JJ,1)
+    PDV(2,JK,JJ+KLTST) = ZTT(2,JK,JJ,2)
   ENDDO
 ENDDO
 

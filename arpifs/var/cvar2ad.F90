@@ -19,7 +19,6 @@ SUBROUTINE CVAR2AD (PVAZG)
 !        Bill Heckley  04:03:93 - Horizontal Jg correlation computation now a
 !                                 part of the control variable.
 !        Bill Heckley  07:06:93   separation of code into lower level routines
-!        F. Bouttier   94-10-07   LLTOUCHQ switch = if humidity is changed
 !        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPSAD
 !        Mike Fisher   95-09-20   LMVCHV switch
 !        Mats Hamrud   95-12-15   Remove NFGM .ne.1 ,cleaning
@@ -29,11 +28,12 @@ SUBROUTINE CVAR2AD (PVAZG)
 !        F. Bouttier   96-12-13   Implement LSTABAL option
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
 !        M. Siroka     98-06-16   LSTABAL & LELAM option
+!        Mike Fisher   00-10-26   Jb vertical coordinate
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,&
+USE YOMJG    , ONLY : LSUBFG    ,LJBENER  ,L_JBVCOORD, &
                       &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
@@ -55,9 +55,6 @@ REAL_B, ALLOCATABLE :: ZWORK1(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, ISTART, JI, JJ
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTOUCHQ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZPS, ZZ
@@ -127,8 +124,11 @@ ENDIF
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-LLTOUCHQ=.TRUE.
-CALL CVARU3AD (PVAZG,LLTOUCHQ)
+CALL CVARU3AD (PVAZG)
+
+!     2.5   Interpolate from model levels to Jb vertical coordinate
+
+IF (L_JBVCOORD) CALL STEPOAD ('0AA00NAA0')
 
 !     2.    (T,ps) to P and balance transforms
 !           ----------------------------------
@@ -149,7 +149,7 @@ ENDIF
 !     1.    Convert X into X-Xb : subtract first-guess
 !           ------------------------------------------
 
-IF (LSUBFG) CALL TRJDIFSA
+!mf IF (LSUBFG) CALL TRJDIFSA <-- this routine does nothing!!
 
 RETURN
 END SUBROUTINE CVAR2AD

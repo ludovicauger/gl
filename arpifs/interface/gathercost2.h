@@ -14,10 +14,10 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 
 !        Explicit arguments :
 !        --------------------
-!        PFSPALT(NFLEVL,NF3D,NUMP)    : Local part of ALT cost function
+!        PFSPALT(NFLEVL,:,NUMP)       : Local part of ALT cost function
 !        PFSPSUR(NFD2D,NUMP)          : Local part of SUR cost function
-!        PSPALTG(NFLEVL,NF3D,0:NVARMAX) : Global version of cost function
-!        PSPSURG(NFD2D,0:NVARMAX)       : Global version of cost function
+!        PSPALTG(NFLEVG,:,0:NVARMAX)  : Global version of cost function
+!        PSPSURG(NFD2D,0:NVARMAX)     : Global version of cost function
 
 !        Implicit arguments :
 !        --------------------
@@ -29,7 +29,7 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  -  Communication interface
+!        MPL_SEND, MPL_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -44,26 +44,30 @@ SUBROUTINE GATHERCOST2(PFSPALT,PFSPSUR,PSPALTG,PSPSURG)
 !        Original   : 96-04-04
 !        L. Isaksen : 96-07-07
 !        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
+!        G. Mozdzynski : 00-08-09 support use by dfi
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,&
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NS3D     ,NFD2D    ,&
             &NVARMAX  ,NUMP
 USE YOMCT0   , ONLY : NPROC
 USE YOMLAP   , ONLY : MYMS
+USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,NUMPP    ,NPTRMS   ,&
             &NALLMS   ,NUMLL    ,NPTRLL   ,MYLEVS   ,MYSENDG  ,&
-            &MYRECVG
+            &MYRECVG  ,MYSETV   ,NBSETSP
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
+USE MPL_MODULE
 
 
 IMPLICIT NONE
 
 REAL_B,INTENT(IN)  :: PFSPALT(:,:,:)
 REAL_B,INTENT(IN)  :: PFSPSUR(:,:)
-REAL_B,INTENT(OUT) :: PSPALTG(NFLEVG,NF3D,0:NVARMAX)
-REAL_B,INTENT(OUT) :: PSPSURG(NFD2D,0:NVARMAX)
+REAL_B,INTENT(OUT) :: PSPALTG(:,:,:)
+REAL_B,INTENT(OUT) :: PSPSURG(:,:)
 
 END SUBROUTINE GATHERCOST2

@@ -1,4 +1,4 @@
-include ../build/config.$(ARCH)
+include ../build/config.fixed.$(ARCH)
 include ../build/options.$(ARCH)
 
 FSOURCE	=\
@@ -7,8 +7,8 @@ rtoc.F rtoi.F \
 expand21.F pack21.F
 
 CSOURCE	=\
-gethwm.c util_ccode.c util_iobuf.c util_numprod.c util_stat.c \
-rsort32.c util_filehandler.c addrdiff.c
+gethwm.c  \
+rsort32.c addrdiff.c
 
 FOBJECTS	=	$(FSOURCE:.F=.o)
 COBJECTS	=	$(CSOURCE:.c=.o)

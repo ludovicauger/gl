@@ -38,11 +38,12 @@ SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
 !     Modifications.
 !     --------------
 !        Original  : 96-05-05
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NLAGBDY  ,&
             &MYSENDG  ,MYRECVG  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
             &NFRSTLAT ,NLSTLAT
@@ -50,6 +51,7 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGBDY
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOT   ,NGPTOTMX   ,NGPTOTG
 USE YOMLUN   , ONLY : NULERR
+USE MPL_MODULE
 
 
 IMPLICIT NONE

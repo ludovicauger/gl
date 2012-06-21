@@ -2,7 +2,7 @@ subroutine su0dminit
 
 !**** *su0dminit* - Sets up distributed memory environment by calling
 !                   appropriate message passing interface routines.
-!                   MPE_XXXX are ECMWF's message passing interface
+!                   MPL_XXXX are ECMWF's message passing interface
 !                   layer which presently calls MPI routines underneath.
 
 !     Purpose.
@@ -25,8 +25,7 @@ subroutine su0dminit
 
 !     externals.
 !     ----------
-!        mpe_init   -  initialize message passing interface
-!        mpe_myrank -  determines logical PE-number for this PE
+!        mpl_myrank -  determines logical PE-number for this PE
 
 !     reference.
 !     ----------
@@ -39,29 +38,27 @@ subroutine su0dminit
 !     modifications.
 !     --------------
 !        original : 95-10-01
-!        modified : 00-04-17 J.Vivoda, LMESSP used with nproc=1 without MPE
+!        modified : 00-04-17 J.Vivoda, LMESSP used with nproc=1 without MPL
 !        modified : 00-05-26 E.Sevault, cleaning and introduction of LMPOFF
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,LMESSP   ,LMPOFF
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,LMPOFF
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB &
-             &,LPARALLEL,MYSETV   ,MYSETW ,MYSETM   ,MYSETN
+             &,MYSETV   ,MYSETW ,MYSETM   ,MYSETN
+USE MPL_MODULE
 
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: mpe_myrank
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ierror, jj
 
-if ( lmessp .and. .not.lmpoff ) then
-
-  myproc=mpe_myrank()
+if ( .not.lmpoff ) then
+  myproc=mpl_myrank()
   if (myproc > nproc) then
     call abor1(' *** INCONSISTENCY IN NUMBER OF PROCESSORS USED ***')
   endif

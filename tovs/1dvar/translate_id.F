@@ -1,6 +1,6 @@
       SUBROUTINE TRANSLATE_ID(MAX_SERIES,NSERIES,NSATID,NSUBTYPE,
      &                        KSERIES,ISERIES,ISATID,ISUBTYPE,
-     &                        ISAT,ICOEF)
+     &                        ICOEF)
 
 ! ROUTINE.
 ! --------
@@ -8,14 +8,14 @@
 
 ! PURPOSE.
 ! --------
-! ROUTINE CALLED BY TOVSCODE AND IFS TO TRANSLATE FROM SATELLITE
+! ROUTINE CALLED BY TOVSCODE TO TRANSLATE FROM SATELLITE
 ! SERIES, ID AND SUBTYPE POINTERS IN THE LIST OF REQUESTED POSSIBILITIES
-! TO THE INDEX IN RTTOV (TOVSCODE) AND AREA NO (IFS)
+! TO THE INDEX IN RTTOV (TOVSCODE)
 
 ! INTERFACE.
 ! ----------
 !    CALL TRANSLATE_ID(MAX_SERIES,NSERIES,NSATID,NSUBTYPE,
-!                      ISERIES,ISATID,ISUBTYPE,ISAT)
+!                      ISERIES,ISATID,ISUBTYPE,ICOEF)
 
 ! INPUT.
 ! ------
@@ -32,7 +32,6 @@
 ! OUTPUT.
 ! -------
 
-!    ISAT  - Index in full list
 !    ICOEF - Radiative transfer index
 
 ! AUTHOR.
@@ -44,7 +43,7 @@
 
       INTEGER :: NSERIES,NSATID(MAX_SERIES),NSUBTYPE(MAX_SERIES)
       INTEGER :: KSERIES(MAX_SERIES),ISERIES,ISATID,ISUBTYPE
-      INTEGER :: ISAT,ICOEF
+      INTEGER :: ICOEF
 
 ! Local Variables
 ! ---------------
@@ -54,11 +53,9 @@
 ! Start of Routine
 ! ----------------
 
-      ISAT  = 0
       ICOEF = 0
 
       DO I = 1, ISERIES - 1
-        ISAT = ISAT + NSATID(I) * NSUBTYPE(I)
 
         IF (KSERIES(I) == 1) THEN 
           ICOEF = ICOEF + NSATID(I)
@@ -68,7 +65,6 @@
 
       END DO
 
-      ISAT = ISAT + NSATID(ISERIES) * (ISUBTYPE - 1) + ISATID
       IF (KSERIES(ISERIES) == 1) THEN 
         ICOEF = ICOEF + ISATID
       ELSE

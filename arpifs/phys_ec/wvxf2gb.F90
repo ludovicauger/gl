@@ -7,17 +7,17 @@ USE PTRGP0   , ONLY : MWAVES0
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLON    ,NPROMA
 USE YOMDPHY  , ONLY : NGP
-USE YOMCT0   , ONLY : NPROC    ,LMESSP   ,NSTEPINI ,&
+USE YOMCT0   , ONLY : NPROC    ,NSTEPINI ,&
                       &CTYPE    ,LOBSC1
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
             &RSEC3    ,NSEC2GG  ,RSEC2
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -64,7 +64,8 @@ USE YOMMPI   , ONLY : MREALT
 !        JIM DOYLE
 !        Modified 97-06-13 by J. Bidlot : make use of the wave specific
 !                                         part of the work array.
-!    R. El Khatib : 99-12-28 remove poles rows
+!        R. El Khatib : 99-12-28 remove poles rows
+!        D.Dent       : 00-09-01 convert from MPE to MPL
 
 !     ------------------------------------------------------------------
 #endif
@@ -88,9 +89,9 @@ INTEGER_M :: KUG(NDLON*NDGL),KVG(NDLON*NDGL)
 INTEGER_M :: ISEC1(100)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IEND, IENDROW, IERR, IGRIBCD, ILRECV,&
-             &IPCT, IRECVID, IROF, IROFGR, IST, ISTROW, &
-             &ITAG, ITAGR, IUFLD, IVFLD, IWORD, JCONS, &
+INTEGER_M :: I, IEND, IENDROW, IERR, IGRIBCD, &
+             &IPCT, IROF, IROFGR, IST, ISTROW, &
+             &ITAG, IUFLD, IVFLD, IWORD, JCONS, &
              &JGL, JJ, JJPCT, JLON, JROC, JSTGLO
 
 !     LOCAL REAL SCALARS
@@ -112,116 +113,84 @@ IUFLD = MWAVES0+1
 
 IVFLD = MWAVES0+2
 
-IF(LMESSP )THEN
 !*       READ WORK FILE
-  DO JSTGLO=1,NGPTOT,NPROMA
-    IST    = 1
-    IEND   = MIN(NPROMA,NGPTOT-JSTGLO+1)
-    IPCT   = 1
+DO JSTGLO=1,NGPTOT,NPROMA
+  IST    = 1
+  IEND   = MIN(NPROMA,NGPTOT-JSTGLO+1)
+  IPCT   = 1
 
-    CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+  CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
 
 !*       COPY DATA INTO WORKFILE
-    DO JGL =IST,IEND
-      ZFLOCU(JSTGLO+JGL-1) = ZGP(JGL,IUFLD)
-      ZFLOCV(JSTGLO+JGL-1) = ZGP(JGL,IVFLD)
-    ENDDO
-
+  DO JGL =IST,IEND
+    ZFLOCU(JSTGLO+JGL-1) = ZGP(JGL,IUFLD)
+    ZFLOCV(JSTGLO+JGL-1) = ZGP(JGL,IVFLD)
   ENDDO
+
+ENDDO
 
 !       WRITE(0,*) ' WVXF2GB  : Before OSNDGPF. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before OSNDGPF. myproc = ',myproc
-  CALL OSNDGPF(ZFLOCU,0,IUFLD,1)
-  CALL OSNDGPF(ZFLOCV,0,IVFLD,1)
+CALL OSNDGPF(ZFLOCU,0,IUFLD,1)
+CALL OSNDGPF(ZFLOCV,0,IVFLD,1)
 !       WRITE(0,*) ' WVXF2GB  : Before ORCVGPF. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before ORCVGPF. myproc = ',myproc
-  IF(MYPROC == 1) THEN
-    IF(NPROC == 1) THEN
-      ZBUFU(1:NGPTOT)=ZFLOCU(1:NGPTOT)
-      ZBUFV(1:NGPTOT)=ZFLOCV(1:NGPTOT)
-    ELSE
-      CALL ORCVGPF(ZBUFU,ZHELP1,0,IUFLD)
-      CALL ORCVGPF(ZBUFV,ZHELP2,0,IVFLD)
-    ENDIF
+IF(MYPROC == 1) THEN
+  IF(NPROC == 1) THEN
+    ZBUFU(1:NGPTOT)=ZFLOCU(1:NGPTOT)
+    ZBUFV(1:NGPTOT)=ZFLOCV(1:NGPTOT)
+  ELSE
+    CALL ORCVGPF(ZBUFU,ZHELP1,0,IUFLD)
+    CALL ORCVGPF(ZBUFV,ZHELP2,0,IVFLD)
   ENDIF
+ENDIF
 
 !       WRITE(0,*) ' WVXF2GB  : Before 1st BARRIER. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before 1st BARRIER. myproc = ',
 !    &        myproc
-  CALL MPE_BARRIER(IERR)
-  IF (IERR < 0) CALL ABOR1('wvxf2bg : MPE_BARRIER error')
+IF(NPROC > 1) THEN
+  CALL MPL_BARRIER(CDSTRING='WVXF2BG:')
+ENDIF
 
-  ITAG=9998
+ITAG=9998
 !       WRITE(0,*) ' WVXF2GB  : Before 1st send/recv. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before 1st send/recv. myproc = ',
 !    &        myproc
-  IF(MYPROC == 1) THEN
-    DO JROC=2,NPROC
-      CALL MPE_SEND(ZBUFU,NGPTOTG,MREALT,NPRCIDS(JROC),ITAG,0,0,0,IERR)
-      IF (IERR < 0)  CALL ABOR1(' WV?><!@# : ERROR IN MPE_SEND')
-    ENDDO
-  ELSE
-    CALL MPE_RECV(ZBUFU,NGPTOTG,MREALT,NPRCIDS(1),ITAG,&
-     &0,0,0,ILRECV,IRECVID,ITAGR,IERR)
-    IF (IERR < 0)  CALL ABOR1(' WV?><!@# : ERROR IN MPE_RECV')
-  ENDIF
+IF(MYPROC == 1) THEN
+  DO JROC=2,NPROC
+    CALL MPL_SEND(ZBUFU(1:NGPTOTG),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='WVXF2GB:')
+  ENDDO
+ELSE
+  CALL MPL_RECV(ZBUFU(1:NGPTOTG),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
+   & CDSTRING='WVXF2GB:')
+ENDIF
 
 !       WRITE(0,*) ' WVXF2GB  : Before 2nd BARRIER. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before 2nd BARRIER. myproc = ',
 !    &     myproc
-  CALL MPE_BARRIER(IERR)
-  IF (IERR < 0) CALL ABOR1('wvxf2bg : MPE_BARRIER error')
-
+IF(NPROC > 1) THEN
+  CALL MPL_BARRIER(CDSTRING='WVXF2BG:')
+ENDIF
 !       WRITE(0,*) ' WVXF2GB  : Before 2nd send/recv. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before 2nd send/recv. myproc = ',
 !    &     myproc
-  ITAG=9999
-  IF(MYPROC == 1) THEN
-    DO JROC=2,NPROC
-      CALL MPE_SEND(ZBUFV,NGPTOTG,MREALT,NPRCIDS(JROC),ITAG,0,0,0,IERR)
-      IF (IERR < 0)  CALL ABOR1(' WV?><!@# : ERROR IN MPE_SEND')
-    ENDDO
-  ELSE
-    CALL MPE_RECV(ZBUFV,NGPTOTG,MREALT,NPRCIDS(1),ITAG,&
-     &0,0,0,ILRECV,IRECVID,ITAGR,IERR)
-    IF (IERR < 0)  CALL ABOR1(' WV?><!@# : ERROR IN MPE_RECV')
-  ENDIF
+ITAG=9999
+IF(MYPROC == 1) THEN
+  DO JROC=2,NPROC
+    CALL MPL_SEND(ZBUFV(1:NGPTOTG),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='WVXF2GB:')
+  ENDDO
+ELSE
+  CALL MPL_RECV(ZBUFV(1:NGPTOTG),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
+   & CDSTRING='WVXF2GB:')
+ENDIF
 
 !       WRITE(0,*) ' WVXF2GB  : Before 3rd BARRIER. myproc = ',myproc
 !       WRITE(nulout,*) ' WVXF2GB  : Before 3rd BARRIER. myproc = ',
 !    &     myproc
-  CALL MPE_BARRIER(IERR)
-  IF (IERR < 0) CALL ABOR1('wvxf2bg : MPE_BARRIER error')
-
-ELSE
-
-!*       READ WORK FILE
-  IROFGR=0
-  DO JJPCT=NDGSA,NSLBR
-    IF (NSLBCT(3,JJPCT)  ==  1) THEN
-      ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-      IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-
-      IST    = NCIST(ISTROW)
-      IEND   = NCIEND(IENDROW)
-      IPCT   = JJPCT
-
-      CALL SC2RDG(GPPBUF,IPCT,1,IST,IEND,ZGP)
-
-!*       COPY DATA INTO WORKFILE
-      DO JGL =ISTROW,IENDROW
-        IROF = NSTABUF(JGL)
-        DO JLON=1,NLOEN(JGL)
-          IROFGR = IROFGR+1
-          ZBUFU(IROFGR) = ZGP(IROF+JLON,IUFLD)
-          ZBUFV(IROFGR) = ZGP(IROF+JLON,IVFLD)
-        ENDDO
-      ENDDO
-
-    ENDIF
-  ENDDO
-!       WRITE(NULOUT,'(A,I6)') 
-!    1       ' WVRG2GB IROFGR= ',IROFGR
+IF(NPROC > 1) THEN
+  CALL MPL_BARRIER(CDSTRING='WVXF2BG:')
 ENDIF
 
 ZMINU=ZBUFU(1)
@@ -334,7 +303,7 @@ ENDIF
 !        IF(LOUTPUT) THEN
 !          CLOSE(NULOUT)
 !        ENDIF
-!        CALL MPE_BARRIER(IERR)
+!        CALL MPL_BARRIER(CDSTRING='WVXF2BG:')
 !     ENDIF
 !     CALL ABOR1(' IN WVRG2GB ')
 

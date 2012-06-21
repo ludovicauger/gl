@@ -40,6 +40,7 @@ SUBROUTINE SURAND1
 !     --------------
 !        Original : 98-01-01
 !        M. Fisher: 99-04-16 Use SETRAN to set the random number seeds
+!        J. Barkmeijer:00-11-06 Use LFORCENL to use perturbed tendencies
 
 !     ------------------------------------------------------------------
 #endif
@@ -53,7 +54,7 @@ USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMCST   , ONLY : RDAY
 USE YOMSTOPH , ONLY : LSTOPH, NSTOCPHY, NFRSTOPH, AMAGSTOPH,&
           &ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT,&
-          &RSTOPHQ
+          &RSTOPHQ,  LFORCENL
 
 
 IMPLICIT NONE
@@ -94,6 +95,7 @@ NFRSTOPH=6
 AMAGSTOPH=0.5_JPRB
 ADLATSTOPH=10._JPRB
 ADLONSTOPH=10._JPRB
+LFORCENL=.FALSE.
 
 !     -----------------------------------------------------------------
 
@@ -165,6 +167,8 @@ ELSE
   ALLOCATE(RSTOPHQ(NBDYSZ))
   IF(LLP)WRITE(IU,9) 'RSTOPHQ  ',SIZE(RSTOPHQ  ),SHAPE(RSTOPHQ  )
 ENDIF
+
+IF (LFORCENL) WRITE(NULOUT,'('' >> add perturbation to model tendencies '')')
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

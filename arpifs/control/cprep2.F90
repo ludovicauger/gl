@@ -4,7 +4,7 @@ SUBROUTINE CPREP2
 
 USE PARDIM   , ONLY : JPMXLE   ,JPMXGL
 USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NINIGG
-USE YOMCT0   , ONLY : NQUAD    ,LMESSP
+USE YOMCT0   , ONLY : NQUAD
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NDLSM    ,&
             &NSEFRE   ,NSPEC2   ,NSMAX    ,NFLEVG   ,NDGSAG   ,&
             &NDGENG
@@ -83,6 +83,7 @@ USE YOMLEG   , ONLY : RW       ,RLATIG
 !           and the frames each other.
 !         - bugs corrections, major cleaning. 
 !         - correction of false comments.
+!        Modified 01-01-12 by K. YESSAD: bugfix for DM 1 proc.
 !     ------------------------------------------------------------------
 #endif
 
@@ -143,10 +144,6 @@ REAL_B :: ZCLOPO, ZCLOPOR, ZCODIL, ZCODILR, ZDIF, ZEPS2,&
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) ' ENTRANCE IN CPREP2   !!!!!!! '
 WRITE(NULOUT,*)
-IF (LMESSP) THEN
-  WRITE(NULOUT,*) ' DM CODE NOT AVAILABLE FOR CPREP2.'
-  CALL ABOR1('CPREP2: ABOR1 CALLED')
-ENDIF
 
 IREP=0
 CLLEC='CADRE LECTURE'
@@ -389,10 +386,10 @@ DO JM=1,JPMAXFI
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)
-          ZLECR(INDEX+JLON)=ZREEL(JLON+NSTAGP(JGL),1)
-          ZLECE(INDEX+JLON)=ZREEL(JLON+NSTAGP(JGL),2)
-          ZLECD(INDEX+JLON)=ZREEL(JLON+NSTAGP(JGL),2)-&
-           &ZREEL(JLON+NSTAGP(JGL),1)
+          ZLECR(INDEX+JLON)=ZREEL(JLON-1+NSTAGP(JGL),1)
+          ZLECE(INDEX+JLON)=ZREEL(JLON-1+NSTAGP(JGL),2)
+          ZLECD(INDEX+JLON)=ZREEL(JLON-1+NSTAGP(JGL),2)-&
+           &ZREEL(JLON-1+NSTAGP(JGL),1)
         ENDDO
         INDEX=INDEX+NLOENG(JGL)
       ENDDO

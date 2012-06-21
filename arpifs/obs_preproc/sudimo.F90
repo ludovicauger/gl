@@ -38,7 +38,7 @@ USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,&
 USE YOMVAR   , ONLY : NSIMU    ,NUPTRA
 USE YOMEROB  , ONLY : NMXXENT  ,NZA1     ,NZA2
 USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LOBS     ,LSIMOB   ,&
-            &LMESSP   ,NPROC
+            &NPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCMA   , ONLY : NMXDEP   ,NMXNVO   ,NMXVAR   ,NMXOTP   ,&
@@ -65,7 +65,7 @@ IF(.NOT.ALLOCATED(NOBTOVBP)) THEN
 ENDIF
 
 NMXOTP  = JPMXOTP   ! MAX. NO. OF OBS. TYPES (10) --- JPNOTP=10 !!!
-NMXOCT  = JPMXOCT   ! MAX. NO. OF OBS. CODE TYPES (11)
+NMXOCT  = JPMXOCT   ! MAX. NO. OF OBS. CODE TYPES (12)
 NMXSOBT = JPXSOBT   ! MAX. NO. OF SUB-OBS. TYPES (3)
 NMXVAR  = 24        ! MAX. NO. OF VARIABLES (25) ceci est provisoire est DOIT etre change !
 NMXAREA = JPXAREA   ! MAX. NO. OF AREAS (20)
@@ -131,13 +131,6 @@ ELSE
   NODEPT   = 0
   NRESUPD  = 0
   CALL OBADAT(ICMAUNIT)
-  IF (.NOT.LMESSP) THEN
-    NOBTOTG    = NOBTOT
-    NOBTOVG    = NOBTOV
-    NOBTOVBP(1)= NOBTOV
-    NOBTOVMX   = NOBTOV
-    NOBTOTM    = NOBTOT
-  ENDIF
 ENDIF
 
 
@@ -163,20 +156,16 @@ IF (LSIMOB .OR. .NOT.LOBS) THEN
   NMXLEN = 1
   NMXSET = 1
 ELSE
-  IF (LMESSP) THEN
-    NMXLEN = 511
-    imxlen=0
-    call getenv('NMXLEN',env)
-    if (env /= ' ') then
-      read(env,*,err=9999) imxlen
-      if (imxlen > 0) NMXLEN = imxlen
-    endif
+  NMXLEN = 511
+  imxlen=0
+  call getenv('NMXLEN',env)
+  if (env /= ' ') then
+    read(env,*,err=9999) imxlen
+    if (imxlen > 0) NMXLEN = imxlen
+  endif
 9999 continue
-    write(KULOUT,*)'SUDIMO: imxlen, NMXLEN = ',&
+  write(KULOUT,*)'SUDIMO: imxlen, NMXLEN = ',&
                        imxlen, NMXLEN
-  ELSE
-    NMXLEN = 64*2
-  ENDIF
   NMXSET = NOBTOT/NMXLEN + 80
 ENDIF
 

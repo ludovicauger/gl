@@ -13,7 +13,6 @@ SUBROUTINE COPTRA(CDCONF)
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
 
-
 !        Implicit arguments :      The state varaibles of the model
 !        --------------------
 
@@ -43,179 +42,25 @@ SUBROUTINE COPTRA(CDCONF)
 !         - LRPOLE removed from YOMCT0.
 !         - LLPOLE removed, all parts under LRPOLE and LLPOLE removed.
 !        Modified 99-07-25 by M.Hamrud  remove Matsuno
+!        Modified 00-08-04 by Y.Tremolet remove SPECTRAJ and cleanup
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY : NULERR
-USE YOMCT0   , ONLY : LMESSP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,&
-            &NFLEVL   ,NS3D     ,NS2D     ,NSPEC2
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,&
-            &SP7A3    ,SP7A2    ,SP5OR
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,NPH0     ,NPH5
-USE YOMSPT   , ONLY : SPECTRAJ
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 USE YOMVAR   , ONLY : LTRREF
-USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NSLBR
-USE YOMIOS   , ONLY : NPCKFGP5 ,NEXPBGP5
-USE YOMGPPB  , ONLY : GPPBUF
-USE YOMGP5B  , ONLY : GP5BUF
-USE PTRGP0   , ONLY : MGP0
-USE PTRGP5   , ONLY : MGP5
-USE PTRGPD   , ONLY : MGPD
-USE PTRGPD5  , ONLY : MGPD5
-USE YOMVWRK  , ONLY : NPCKFTR  ,NEXPBTR
-
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-
 CHARACTER*1 CDCONF
-REAL_B :: ZGP(NPROMA,NGP)
-REAL_B :: ZGP5(NPROMA,NGP5)
-REAL_B,ALLOCATABLE :: ZSPECBUF(:)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IGL1, IGL2, IGLEN, IGLST, IMAXRECS,&
-             &IPCT, IREADS, IST, ISTA, IX, IZBF, JF, JJPCT, &
-             &JLEV, JROF, JS, JSTGLO
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUM
-
-
-INTERFACE
-#include "sc2rdg.h"
-#include "sc2wrg.h"
-#include "fillb.h"
-#include "emptb.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
-!*       1.    WRITE TRAJECTORY IN CORE.
-!              -------------------------
+IF(LTRREF)THEN
 
-ALLOCATE (ZSPECBUF(SIZE(SPA3)+SIZE(SPA2)))
-IF(.NOT.LTRREF)THEN
-  IF (.NOT.ALLOCATED(SPECTRAJ)) THEN
-    CALL ABOR1('COPTRA:SPECTRAJ NOT ALLOCATED')
-  ENDIF
-  IF(CDCONF == 'T')THEN
-
-!*       1.1   COPY SPECTRAL FIELDS
-
-    IX=0
-    DO JF=1,NS3D
-      DO JLEV=1,NFLEVL
-        DO JS=1,NSPEC2
-          IX=IX+1
-         ZSPECBUF(IX) = SPA3(JLEV,JS,JF)
-        ENDDO
-      ENDDO
-    ENDDO
-
-    DO JF=1,NS2D
-      DO JS=1,NSPEC2
-        IX=IX+1
-        ZSPECBUF(IX) = SPA2(JS,JF)
-      ENDDO
-    ENDDO
-
-    ISTA = 1
-    CALL FILLB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP),IX,ISTA,NPCKFTR,NEXPBTR)
-    IZBF = SIZE(SPECTRAJ(:,NSTEP))
-    IF(ISTA-1 > IZBF) THEN
-      WRITE(NULERR,*)'COPTRA:SPECTRAJ TOO SMALL',ISTA-1,IZBF
-      CALL ABOR1('COPTRA:SPECTRAJ TOO SMALL')
-    ENDIF
-
-!*       1.2   COPY SURFACE FIELDS
-!*   WORKS ONLY AS LONG AS THE SURFACE FIELDS ARE KEPT CONSTANT
-
-    IF(NPH0 /= 0.AND. NPH5 /= 0) THEN
-      IF (LMESSP) THEN
-        IPCT=1
-        DO JSTGLO=1,NGPTOT,NPROMA
-          IST =1
-          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-
-          CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
-
-          DO JF=1,NGPP
-            DO JROF=IST,IEND
-              ZGP5(JROF,JF+MGP5-1)=ZGP(JROF,JF+MGP0-1)
-            ENDDO
-          ENDDO
-          DO JF=1,NVPD
-            DO JROF=IST,IEND
-              ZGP5(JROF,JF+MGPD5-1)=ZGP(JROF,JF+MGPD-1)
-            ENDDO
-          ENDDO
-          CALL SC2WRG (GP5BUF,IPCT,JSTGLO,IST,IEND,ZGP5)
-        ENDDO
-      ELSE
-        DO JJPCT=NDGSA,NSLBR
-          IF(NSLBCT(3,JJPCT) == 1) THEN
-            IPCT=JJPCT
-            IGL1=NSLBCT(1,IPCT)
-            IGL2=NSLBCT(2,IPCT)
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-            IST  = NCIST(IGLST)
-            IEND = NCIEND(IGLEN)
-
-            CALL SC2RDG(GPPBUF,IPCT,1,IST,IEND,ZGP)
-
-            DO JF=1,NGPP
-              DO JROF=IST,IEND
-                ZGP5(JROF,JF+MGP5-1)=ZGP(JROF,JF+MGP0-1)
-              ENDDO
-            ENDDO
-            DO JF=1,NVPD
-              DO JROF=IST,IEND
-                ZGP5(JROF,JF+MGPD5-1)=ZGP(JROF,JF+MGPD-1)
-              ENDDO
-            ENDDO
-            CALL SC2WRG (GP5BUF,IPCT,1,IST,IEND,ZGP5)
-          ENDIF
-        ENDDO
-      ENDIF
-    ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       2.    READ TRAJECTORY IN CORE.
-!              ------------------------
-
-  ELSEIF(CDCONF == 'B')THEN
-    IX  = NSPEC2*NFLEVL*NS3D+NSPEC2*NS2D
-    ISTA = 1
-    CALL EMPTB(IX,ZSPECBUF,SPECTRAJ(:,NSTEP),IX,ISTA,NPCKFTR,NEXPBTR)
-
-    IX=0
-    DO JF=1,NS3D
-      DO JLEV=1,NFLEVL
-        DO JS=1,NSPEC2
-          IX=IX+1
-          SP5A3(JLEV,JS,JF) = ZSPECBUF(IX)
-        ENDDO
-      ENDDO
-    ENDDO
-
-    DO JF=1,NS2D
-      DO JS=1,NSPEC2
-        IX=IX+1
-        SP5A2(JS,JF) = ZSPECBUF(IX)
-      ENDDO
-    ENDDO
-  ENDIF
-!     ------------------------------------------------------------------
-
-ELSE
 !*       3.    WRITE Reference IN CORE.
 !              ------------------------
 
@@ -223,7 +68,7 @@ ELSE
     SPA3T7(:,:,:,NSTEP) = SPA3(:,:,:)
     SPA2T7(:,:,NSTEP) = SPA2(:,:)
 
-!     ------------------------------------------------------------------
+    write(nulout,*)'COPTRA: conf=T, ltrref=T'
 
 !*       4.    Read Reference IN CORE.
 !              -----------------------
@@ -231,18 +76,20 @@ ELSE
   ELSEIF(CDCONF == 'B')THEN
     SP7A3(:,:,:) = SPA3T7(:,:,:,NSTEP)
     SP7A2(:,:) = SPA2T7(:,:,NSTEP)
-  ENDIF
-ENDIF
 
-DEALLOCATE (ZSPECBUF)
+    write(nulout,*)'COPTRA: conf=B, ltrref=T'
+  ENDIF
+
+!     ------------------------------------------------------------------
+
+ELSE
+
+  IF(CDCONF == 'B')THEN
+    CALL abor1('COPTRA called with conf=B and LTRREF=F')
+  ENDIF
+
+ENDIF
 
 RETURN
 END SUBROUTINE COPTRA
-
-
-
-
-
-
-
 

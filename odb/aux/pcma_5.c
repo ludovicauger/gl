@@ -3,10 +3,11 @@
 
 #include "pcma.h"
 
+#include <signal.h>
 #include <math.h>
 
 #ifdef VPP
-#pragma global noalias
+/* #pragma global noalias */
 
 /* Alters vectorization pattern to prevent flp exception in certain loops */
 static int kdummy = 0; 
@@ -52,12 +53,12 @@ pcma_5(const double cma[],
                 int lencma,
        unsigned int bitmap[], 
        unsigned int small_data[], 
-       unsigned int tmpbuf[], 
                 int len_tmpbuf)
 {
   int rc = 0;
   int i, j, k, n;
   int istart, iend;
+  unsigned int *tmpbuf = NULL;
 
   istart = 0;
   iend   = lencma - lencma%b32;
@@ -101,6 +102,8 @@ pcma_5(const double cma[],
 
   /* Copy small data to tmpbuf[] */
 
+  ALLOC(tmpbuf, len_tmpbuf);
+
 #ifdef VPP
   kdummy = 0;
 #endif
@@ -138,6 +141,8 @@ pcma_5(const double cma[],
       (((tmpbuf[k]*256U + tmpbuf[k+1])*256U + tmpbuf[k+2])*256U + tmpbuf[k+3]);
     k += 4;
   }
+
+  FREE(tmpbuf);
 
   rc = lencma;
 
@@ -224,14 +229,8 @@ pcma_5_driver(        FILE *fp_out,
 
     {
       /* Handle smallish numbers */
-      
-      unsigned int *tmpbuf;
       int len_tmpbuf = numsmall_packed * b4;
-      ALLOC(tmpbuf, len_tmpbuf);
-
-      nw = pcma_5(&cma[1], chunk, bitmap, small_data, tmpbuf, len_tmpbuf);
-
-      FREE(tmpbuf);
+      nw = pcma_5(&cma[1], chunk, bitmap, small_data, len_tmpbuf);
     }
 
     /* Append the already packed stuff */
@@ -264,14 +263,23 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
         const unsigned int  bitmap[],      /* bitmap: 0=raw double CMA-data; 1=dbl */
               const double  indbl[],       /* Packed data: double input part; after upcma_2 */
 	const unsigned int  small_data[],  /* Packed data: small data input part */
-              unsigned int  tmpbuf[],      /* Temporary buffer for expanded small data input */
                        int  len_tmpbuf
 	)
 {
   int rc = 0;
   int i, j, kdbl, k, n;
-
+  unsigned int *tmpbuf = NULL; /* Temporary buffer for expanded small data input */
+ 
   /* Expand small_data[] into the tmpbuf[] */
+
+  if (len_tmpbuf%b4 != 0) {
+    fprintf(stderr,"upcma_5: len_tmpbuf%%b4 != 0 (len_tmpbuf=%d, b4=%d)\n",
+	    len_tmpbuf, b4);
+    raise(SIGABRT);
+    exit(1);
+  }
+
+  ALLOC(tmpbuf, len_tmpbuf);
 
   k = 0;
   n = len_tmpbuf/b4;
@@ -287,22 +295,42 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
   /* Expand from indbl[] and tmpbuf[] to output CMA-array cma[]
      with bitmap[] as a driver */
 
-  kdbl = 0;
   k = 0;
-
   for (i=0; i<lencma; i++) {
     int offset = i/b32;
     int shift  = i%N32BITS;
     unsigned int bitset = ((bitmap[offset] & PWR2(shift)) / PWR2(shift));
-
     if (bitset) {
       cma[i] = tmpbuf[k];
       k++;
     }
-    else {
+  }
+
+  if (k > len_tmpbuf) {
+    fprintf(stderr,"upcma_5: lencma=%d, k != len_tmpbuf (k=%d, len_tmpbuf=%d)\n",
+	    lencma, k, len_tmpbuf);
+    raise(SIGABRT);
+    exit(1);
+  }
+
+  FREE(tmpbuf);
+
+  kdbl = 0;
+  for (i=0; i<lencma; i++) {
+    int offset = i/b32;
+    int shift  = i%N32BITS;
+    unsigned int bitset = ((bitmap[offset] & PWR2(shift)) / PWR2(shift));
+    if (!bitset) {
       cma[i] = indbl[kdbl];
       kdbl++;
     }
+  }
+
+  if (k + kdbl != lencma) {
+    fprintf(stderr,"upcma_5: k + kdbl != lencma (k=%d, kdbl=%d, lencma=%d)\n",
+	    k, kdbl, lencma);
+    raise(SIGABRT);
+    exit(1);
   }
 
   rc = lencma;
@@ -335,7 +363,6 @@ upcma_5_driver(const unsigned int packed_data[],
 
     int numsmall = packed_data[0];
     int numsmall_packed = RNDUP(numsmall,b4)/b4;
-    unsigned int *tmpbuf = NULL;
     int len_tmpbuf = numsmall_packed * b4;
 
     const unsigned int *bitmap            = &packed_data[1];
@@ -370,17 +397,13 @@ upcma_5_driver(const unsigned int packed_data[],
 
     /* Handle the first level here */
     
-    ALLOC(tmpbuf, len_tmpbuf);
-    
     rc = 1 + upcma_5(&cma[1],
 		     chunk,
 		     bitmap,
 		     &auxcma[1],
 		     small_data,
-		     tmpbuf, len_tmpbuf);
+		     len_tmpbuf);
     
-    FREE(tmpbuf);
-
     FREE(auxcma);
   }
 

@@ -44,7 +44,7 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !       PAPRSF    : PRESSURE ON FULL LEVELS. 
 !       PDELP     : LAYER THICKNESS IN PRESSURE UNITS.
 !       PKOZO     : PHOTOCHEMICAL COEFFICIENTS COMPUTED FROM A
-!                   2D PHOTOCHEMICAL MODEL (KVCLIS=7)
+!                   2D PHOTOCHEMICAL MODEL (KVCLIS=8)
 !       PT        : TEMPERATURE
 !       PO3       : MASS MIXING RATIO OF OZONE
 !       PA        : CLOUD FRACTION
@@ -66,8 +66,12 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !      D(PO3) / DT = PKOZO2 + PKOZO3 * ( PO3  - PKOZO1 )
 !                           + PKOZO5 * ( PT   - PKOZO4 )
 !                           + PKOZO7 * ( ZCO3 - PKOZO6 )
-!                           - ZHET*PO3
-!      where ZHET is zero except for heterogeneous chemistry conditions
+!                           - PKOZO8 * PPEECL * PPEECL * PO3
+!      where PPEECL is the Equivalent Chlorine content of the stratosphere
+!      for the actual year. The chemistry in only on in daylight, and the
+!      heterogeneous chemistry is only turned on below a threshold
+!      temperature (ZTEMP = 195 K).
+!      
 
 
 !     Reference.
@@ -84,6 +88,9 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !                             and use photochemistry in sunlight only
 !         2000-05-08, A. Dethof: Fix bug in heterogeneous chemistry 
 !                                parameterization
+!         2000-10-06, E. Holm: New heterogeneous chemistry formulation
+!                              with coefficients and Cl-concentration
+!                              from Pascal Simon, MF
 !-----------------------------------------------------------------------
 
 
@@ -92,7 +99,7 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 USE YOMCST   , ONLY : RG,RPI
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RDECLI
-
+USE YOMOZOSM , ONLY : PPEECL
 IMPLICIT NONE
 
 
@@ -115,8 +122,7 @@ REAL_B :: ZCO3(KLON,KLEV),ZANEX(KLON,KLEV),ZDELPS(KLON,KLEV)
 INTEGER_M :: JLEV, JLON
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZRAPP&
-    &,ZLIGHT(KLON), ZHET(KLON,KLEV), ZTEMP, ZRATE, ZFRAC, ZLAT, ZTANLAT
+REAL_B :: ZEPS, ZRAPP,ZLIGHT(KLON), ZTEMP, ZTANLAT
 
 !*
 !     ------------------------------------------------------------------
@@ -127,9 +133,9 @@ ZEPS=1.E-11_JPRB
 
 !         CHEMISTRY PARAMETERS
 !         1. Use chemistry in daylight only and there scale relaxation 
-!            rate by the fractional length of the day.
-!         2. Turn heterogeneous destruction on below 195K, in presence of
-!            clouds and at high latidudes, above 50N/S
+!            rate by the fractional length of the day (limited < 2)
+!         2. Turn heterogeneous destruction on below 195K,( in presence of
+!            clouds) and at high latidudes, above 50N/S
 !
 DO JLON=KIDIA,KFDIA
   ZTANLAT=TAN(RDECLI)*PGEMU(JLON)/SQRT(ZEPS+_ONE_-PGEMU(JLON)**2)
@@ -140,18 +146,7 @@ DO JLON=KIDIA,KFDIA
    &             /MAX((_ONE_-ACOS(ZTANLAT)/RPI),_HALF_)
   ENDIF
 ENDDO
-ZFRAC=0.1_JPRB
-ZLAT=SIN(50._JPRB*RPI/180._JPRB)
 ZTEMP=195._JPRB
-ZRATE=3.3E-7_JPRB
-ZHET(:,:)=_ZERO_
-DO JLEV=1,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZHET(JLON,JLEV)=ZRATE*(_HALF_+SIGN(_HALF_,ZTEMP-PT(JLON,JLEV)))&
-   &                     *(_HALF_+SIGN(_HALF_,PA(JLON,JLEV)-ZFRAC))&
-   &                     *(_HALF_+SIGN(_HALF_,ABS(PGEMU(JLON))-ZLAT))
-  ENDDO
-ENDDO
 !    COMPUTATION OF UPPER HALF-LAYER DEPTH FOR THE WHOLE ATMOSPHERIC COLUMN
 
 !       ZDELPS   : UPPER HALF-LAYER DEPTH
@@ -180,7 +175,8 @@ DO JLEV=KTDIA,KLEV
    & -TSPHY*ZLIGHT(JLON)&
    &  *( PKOZO(JLON,JLEV,3)&
    &    +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
-   &    -ZHET(JLON,JLEV) )
+   &    - (_HALF_+SIGN(_HALF_,ZTEMP-PT(JLON,JLEV)))&
+   &     *PPEECL*PPEECL*PKOZO(JLON,JLEV,8) )
     ZANEX(JLON,JLEV)=ZANEX(JLON,JLEV)/ZRAPP
     IF(JLEV < KLEV)&
    &  ZCO3(JLON,JLEV+1)=ZCO3(JLON,JLEV)&

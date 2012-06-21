@@ -48,7 +48,7 @@ if (nonparallel == 0) then
   call tracebk
 #endif
 
-#ifdef FUJITSU
+#ifdef VPP
   call errtra
   CALL SLEEP(30)
 #endif

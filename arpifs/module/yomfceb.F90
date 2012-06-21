@@ -22,6 +22,9 @@ SAVE
 ! NFCEBO3               : locates unbalanced ozone errors in buffer
 ! NFCEBSPU              : locates unbalanced surface pressure errors
 
+! GPBUF_JBVCOORD        : buffer to hold Jb vertical levels
+! BLTOP                 : pressure at the top of the boundary layer
+
 INTEGER_M :: NFCEBVO
 INTEGER_M :: NFCEBZ
 INTEGER_M :: NFCEBQ
@@ -30,7 +33,9 @@ INTEGER_M :: NFCEBD
 INTEGER_M :: NFCEBO3
 INTEGER_M :: NFCEBSPU
 
-TYPE(gridpoint_buffer) :: FCEBUF
+TYPE(gridpoint_buffer) :: FCEBUF, GPBUF_JBVCOORD
+
+REAL_B, ALLOCATABLE :: BLTOP(:)
 
 !      containing pointers
 

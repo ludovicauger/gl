@@ -61,7 +61,7 @@ NMXBOT  =         8
 
 !*          2.2.1 AS DEFINED IN THE SYSTEM
 
-NMXBST  =        16
+NMXBST  =        17
 
 !*          2.2.2 TOTAL (FROM 0)
 

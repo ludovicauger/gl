@@ -98,7 +98,7 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LFDBOP   ,LMESSP
+USE YOMCT0   , ONLY : LFDBOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON
 USE YOMLUN   , ONLY : NULOUT
@@ -165,7 +165,7 @@ CALL WVXF2GB(IUGB,IVGB,ILEN)
 !*       2.    ALLOCATE WAVE RELATED ARRAYS.
 !              -------- ---- ------- -------
 
-CALL WVALLOC(LFDBOP,LMESSP,LWCOU,LWCOU2W)
+CALL WVALLOC(LFDBOP,.TRUE.,LWCOU,LWCOU2W)
 
 !     ------------------------------------------------------------------
 

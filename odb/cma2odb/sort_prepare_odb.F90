@@ -8,7 +8,7 @@ USE yomdb, only : ROBHDR, MOBHDR,  &
             &MDBONM   ,MDBOTP   ,MDBOCH   ,MDBDAT   ,MDBETM, &
             &MDBLAT   ,MDBLON   , MDB_target_AT_index, &
             &MLNK_hdr2body
-USE yomdbaux, only : NROWS_MOBHDR, NCOLS_MOBHDR
+USE yomdb, only : NROWS_MOBHDR, NCOLS_MOBHDR
 USE YOMPARALLEL, ONLY : MYPROC
 USE PARCONST , ONLY : ONE_MILLION
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&

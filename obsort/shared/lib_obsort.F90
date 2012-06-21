@@ -21,6 +21,7 @@ USE YOMPARALLEL, ONLY : MYPROC,NPROC,COLLECT_NODE,NPROCA, NPROCB
 USE yomvirt, only : VNPROCA, VNPROCB, FORCED_VIRTUAL,&
                     &is_virtual, VNPROC, nrrpes
 USE strhandler, only : toupper, expand_string
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -365,7 +366,7 @@ write(log_io,'(//,10x,a,//)')&
 
 t2 = iusrcl()
 
-CALL mpe_barrier(kerror_code)
+CALL mpl_barrier
 
 t2global = iusrcl()
 

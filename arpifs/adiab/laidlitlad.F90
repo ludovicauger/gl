@@ -1,8 +1,9 @@
 SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF,KBASE,KSEP &
+                 &,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN &
                  &,PDLAT,PDLO,PDLAT5,PDLO5,KL0 &
                  &,KINC,PZINC,KDIM,PXSL5,PXF,PXF5)
 
+USE YOMSLREP, ONLY : LSLADREP
 #ifdef DOC
 !**** *LAIDLITLAD - semi-LAgrangian scheme:   (adjoint version)
 !                 Bilinear horizontal interpolations for one variable.
@@ -16,7 +17,7 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF,KBASE,KSEP
+!                      ,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN
 !                      ,PDLAT,PDLO
 !                      ,PDLAT5,PDLO5,KL0,KINC,PZINC,KDIM,PXSL5
 !                      ,PXF,PXF5)
@@ -35,12 +36,15 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
 !          KBUF    - number of buffers.
-!          KBASE   - base address for increments.
+!          KFLD    - field offset in semi-lagrangian buffer.
 !          KSEP    - vertical separation for updates.
 !          KDIM    - first dimension of KINC and PZINC
 
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
+!          KMAP    - mapping array for bit reproducibility
+!          PSIGN   - sign (+ or -) to be applied to point (symmetric/
+!                    antisymmetric properties at polar latitudes)
 !          PXF     - interpolated variable.
 ! ----------------------- trajectory variables ---------------------------
 !          PDLAT5  - weight (distance) for horizontal linear interpolation
@@ -88,6 +92,7 @@ SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
 !      Modified 00-02-04 by C. Temperton: KINC array transposed.
 !      Modified 00-02-09 by C. Temperton: KSEP introduced.     
 !      Modified 00-02-17 by C. Temperton: more optimization....
+!      Modified 00-07-11 by G. Mozdzynski: bit reproducibility support
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
@@ -99,7 +104,7 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KBUF
-INTEGER_M :: KBASE
+INTEGER_M :: KFLD
 INTEGER_M :: KSEP 
 INTEGER_M :: KFLDN
 INTEGER_M :: KFLDX
@@ -111,6 +116,8 @@ INTEGER_M :: KSTART
 INTEGER_M :: KDIM 
 
 INTEGER_M :: KL0(KPROMB,KFLEV,1:2)
+INTEGER_M :: KMAP(KPROMB,4,KFLEV)
+REAL_B :: PSIGN(KPROMB,4,KFLEV)
 REAL_B :: PDLAT5(KPROMB,KFLEV)
 REAL_B :: PDLO5 (KPROMB,KFLEV,1:2)
 REAL_B :: PXSL5(KPROMA*(KFLDX-KFLDN+1)*KBUF)
@@ -124,7 +131,7 @@ REAL_B :: PDLAT(KPROMB,KFLEV)
 REAL_B :: PDLO (KPROMB,KFLEV,1:2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IB, ILEV, JJLEV, JLEV, JROF
+INTEGER_M :: IB, ILEV, JJLEV, JLEV, JROF, IBASE
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDLAT, ZDLAT5, ZDLO1, ZDLO15, ZDLO2, ZDLO25,&
@@ -136,58 +143,113 @@ REAL_B :: ZDLAT, ZDLAT5, ZDLO1, ZDLO15, ZDLO2, ZDLO25,&
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-ILEV=1
-DO JJLEV=1,KSEP
-  DO JLEV=JJLEV,KFLEV,KSEP
+IBASE=(KFLD-1)*KPROMA
 
-    IB=(ILEV-1)*KDIM
+ILEV=1
+
+IF( LSLADREP )THEN
+
+  DO JJLEV=1,KSEP
+    DO JLEV=JJLEV,KFLEV,KSEP
+
+      IB=(ILEV-1)*KDIM
 
 !OCL NOVREC
-    DO JROF=KSTART,KPROF
+      DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances (trajectory).
 
-      ZDLAT5 =PDLAT5(JROF,JLEV)
-      ZDLO15 =PDLO5(JROF,JLEV,1)
-      ZDLO25 =PDLO5(JROF,JLEV,2)
+        ZDLAT5 =PDLAT5(JROF,JLEV)
+        ZDLO15 =PDLO5(JROF,JLEV,1)
+        ZDLO25 =PDLO5(JROF,JLEV,2)
 
 !     Interpolation (TRAJECTORY).
 
-      ZVALLO15=PXSL5(KL0(JROF,JLEV,1)+1) + ZDLO15*&
-       &( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
-      ZVALLO25=PXSL5(KL0(JROF,JLEV,2)+1) + ZDLO25*&
-       &( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+        ZVALLO15=PXSL5(KL0(JROF,JLEV,1)+1) + ZDLO15*&
+         &( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        ZVALLO25=PXSL5(KL0(JROF,JLEV,2)+1) + ZDLO25*&
+         &( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
 !         May not need this, but keep it for now:
-      PXF5(JROF,JLEV)= ZVALLO15 + ZDLAT5*(ZVALLO25-ZVALLO15)
+        PXF5(JROF,JLEV)= ZVALLO15 + ZDLAT5*(ZVALLO25-ZVALLO15)
 
 !     Interpolation (adjoint).
 
-      KINC(IB+1,JROF)=KBASE+KL0(JROF,JLEV,1)+1
-      KINC(IB+2,JROF)=KBASE+KL0(JROF,JLEV,1)+2
-      KINC(IB+3,JROF)=KBASE+KL0(JROF,JLEV,2)+1
-      KINC(IB+4,JROF)=KBASE+KL0(JROF,JLEV,2)+2
+        KINC(IB+1,JROF)=IBASE+KMAP(JROF,1,JLEV)
+        KINC(IB+2,JROF)=IBASE+KMAP(JROF,2,JLEV)
+        KINC(IB+3,JROF)=IBASE+KMAP(JROF,3,JLEV)
+        KINC(IB+4,JROF)=IBASE+KMAP(JROF,4,JLEV)
 
-      ZVALLO1=(_ONE_-ZDLAT5)*PXF(JROF,JLEV)
-      ZVALLO2=ZDLAT5*PXF(JROF,JLEV)
-      ZDLAT=(ZVALLO25-ZVALLO15)*PXF(JROF,JLEV)
-      PZINC(IB+1,JROF)=(_ONE_-ZDLO15)*ZVALLO1
-      PZINC(IB+2,JROF)=ZDLO15*ZVALLO1
-      ZDLO1=ZVALLO1*( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
-      PZINC(IB+3,JROF)=(_ONE_-ZDLO25)*ZVALLO2
-      PZINC(IB+4,JROF)=ZDLO25*ZVALLO2
-      ZDLO2=ZVALLO2*( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+        ZVALLO1=(_ONE_-ZDLAT5)*PXF(JROF,JLEV)
+        ZVALLO2=ZDLAT5*PXF(JROF,JLEV)
+        ZDLAT=(ZVALLO25-ZVALLO15)*PXF(JROF,JLEV)
+        PZINC(IB+1,JROF)=PSIGN(JROF,1,JLEV)*((_ONE_-ZDLO15)*ZVALLO1)
+        PZINC(IB+2,JROF)=PSIGN(JROF,2,JLEV)*(ZDLO15*ZVALLO1)
+        ZDLO1=ZVALLO1*( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        PZINC(IB+3,JROF)=PSIGN(JROF,3,JLEV)*((_ONE_-ZDLO25)*ZVALLO2)
+        PZINC(IB+4,JROF)=PSIGN(JROF,4,JLEV)*(ZDLO25*ZVALLO2)
+        ZDLO2=ZVALLO2*( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+  
+        PDLAT(JROF,JLEV)=PDLAT(JROF,JLEV)+ZDLAT
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1)+ZDLO1
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2)+ZDLO2
 
-      PDLAT(JROF,JLEV)=PDLAT(JROF,JLEV)+ZDLAT
-      PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1)+ZDLO1
-      PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2)+ZDLO2
-
+      ENDDO
+      ILEV=ILEV+1
     ENDDO
-    ILEV=ILEV+1
   ENDDO
-ENDDO
+
+ELSE
+
+  DO JJLEV=1,KSEP
+    DO JLEV=JJLEV,KFLEV,KSEP
+  
+      IB=(ILEV-1)*KDIM
+    
+!OCL NOVREC
+      DO JROF=KSTART,KPROF
+  
+!     Computation of coordinates and distances (trajectory).
+
+        ZDLAT5 =PDLAT5(JROF,JLEV)
+        ZDLO15 =PDLO5(JROF,JLEV,1)
+        ZDLO25 =PDLO5(JROF,JLEV,2)
+
+!     Interpolation (TRAJECTORY).
+
+        ZVALLO15=PXSL5(KL0(JROF,JLEV,1)+1) + ZDLO15*&
+         &( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        ZVALLO25=PXSL5(KL0(JROF,JLEV,2)+1) + ZDLO25*&
+         &( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+!         May not need this, but keep it for now:
+        PXF5(JROF,JLEV)= ZVALLO15 + ZDLAT5*(ZVALLO25-ZVALLO15)
+
+!     Interpolation (adjoint).
+
+        KINC(IB+1,JROF)=IBASE+KL0(JROF,JLEV,1)+1
+        KINC(IB+2,JROF)=IBASE+KL0(JROF,JLEV,1)+2
+        KINC(IB+3,JROF)=IBASE+KL0(JROF,JLEV,2)+1
+        KINC(IB+4,JROF)=IBASE+KL0(JROF,JLEV,2)+2
+  
+        ZVALLO1=(_ONE_-ZDLAT5)*PXF(JROF,JLEV)
+        ZVALLO2=ZDLAT5*PXF(JROF,JLEV)
+        ZDLAT=(ZVALLO25-ZVALLO15)*PXF(JROF,JLEV)
+        PZINC(IB+1,JROF)=(_ONE_-ZDLO15)*ZVALLO1
+        PZINC(IB+2,JROF)=ZDLO15*ZVALLO1
+        ZDLO1=ZVALLO1*( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        PZINC(IB+3,JROF)=(_ONE_-ZDLO25)*ZVALLO2
+        PZINC(IB+4,JROF)=ZDLO25*ZVALLO2
+        ZDLO2=ZVALLO2*( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+  
+        PDLAT(JROF,JLEV)=PDLAT(JROF,JLEV)+ZDLAT
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1)+ZDLO1
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2)+ZDLO2
+  
+      ENDDO
+      ILEV=ILEV+1
+    ENDDO
+  ENDDO
+
+ENDIF
 
 RETURN
 END SUBROUTINE LAIDLITLAD
-
-
-

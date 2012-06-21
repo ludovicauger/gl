@@ -42,7 +42,8 @@ SUBROUTINE RADCBDY(KST,KEND,KLEV,KSPROMA &
 
 !     Modifications.
 !     --------------
-!        JJMorcrette 990128 sunshine duration
+!        JJMorcrette 990128   : sunshine duration
+!        D.Dent      00-09-01 : convert from MPE to MPL
 !     ------------------------------------------------------------------
 
 
@@ -58,6 +59,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NONL     ,NPTRFLOFF
 USE YOMPRAD  , ONLY : NRIRINT  ,NRIMAX   ,NRCSNDW  ,NRCSNDE  ,&
             &NRCRCVW  ,NRCRCVE  ,NRCSNDT  ,NRCRCVT  ,NRCRCVWO ,&
             &NRCRCVEO
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -95,8 +97,8 @@ REAL_B :: ZBUF((5*(KLEV+1)+4)*JPRADCT*NDGENL)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBEG, IBUFLEN, ICOFF, ICRCV, ICSND, IEND,&
-             &ierr, ilrecv, IMAX, IOFF, IPOS, IRCV, ircvid, &
-             &ircvtg, IRECV, ISEND, ISND, ITAG, JA, JB, &
+             &IMAX, IOFF, IPOS, IRCV, ILRECV, &
+             &IRECV, ISEND, ISND, ITAG, JA, JB, &
              &JGL, JJPASS, JK, JL, JL1, JWE
 
 
@@ -206,8 +208,8 @@ DO JJPASS=1,2
         ITAG=mtagrcbdy+1
         CALL SET2PE(ISEND,JA,JB,0,0)
         IF( JJPASS == 1.AND.IPOS > 0 )THEN
-          call mpe_send(ZBUF,ipos,mrealt,nprcids(isend),itag,0,0,0,ierr)
-          if (ierr < 0) call abor1(' radcbdy : Error in mpe_send')
+          CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+             &   CDSTRING='RADCBDY:')
         ENDIF
       ENDIF
     ENDDO
@@ -238,9 +240,8 @@ DO JJPASS=1,2
         ITAG=mtagrcbdy+1
         CALL SET2PE(IRECV,JA,JB,0,0)
         IF( JJPASS == 1 )THEN
-          call mpe_recv(ZBUF,IBUFLEN,mrealt,nprcids(irecv),itag,0,&
-           &0,0,ilrecv,ircvid,ircvtg,ierr)
-          if (ierr < 0) call abor1(' radcbdy : Error in mpe_recv')
+          CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+           & KOUNT=ILRECV,CDSTRING='RADCBDY:')
         ENDIF
 
 
@@ -338,10 +339,7 @@ ENDDO
 ! completed communication
 
 IF( NPROC > 1 )THEN
-  CALL MPE_BARRIER(IERR)
-  IF( IERR /= 0 )THEN
-    CALL ABOR1('RADCBDY: ERROR IN MPE_BARRIER')
-  ENDIF
+  CALL MPL_BARRIER(CDSTRING='RADCBDY:')
 ENDIF
 
 RETURN

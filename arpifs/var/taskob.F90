@@ -1,4 +1,4 @@
-SUBROUTINE TASKOB(CDOBJOB,PFJO)
+SUBROUTINE TASKOB(CDOBJOB)
 !****-------------------------------------------------------------------
 !**** *TASKOB* - Task treating the first set of non correlated obs
 !**** which is available and repeating the action until no set left.
@@ -6,11 +6,10 @@ SUBROUTINE TASKOB(CDOBJOB,PFJO)
 !***  Purpose : Control the execution of one task treating one set of
 !***  -------   observations which are not correlated in the horizontal.
 !***
-!**   Interface : *CALL* * TASKOB(CDOBJOB,PFJO)*
-!**   ---------   OR *CALL TSKSTART(.,TASKOB,CDOBJOB,ZFJO)
+!**   Interface : *CALL* * TASKOB(CDOBJOB)*
+!**   ---------   OR *CALL TSKSTART(.,TASKOB,CDOBJOB)
 !**   ---------   DEPENDING ON MULTITASKING IMPLEMENTATION
 !**         CDOBJOB: switch to select direct/TL/AD Jo computations
-!**         PFJO: table to store the cost function for this task (output).
 !**         The common YOMOBSET is an implicit input of TASKOB
 
 !     EXTERNALS.  SURFACEO - JO FOR SURFACE OBS
@@ -33,36 +32,27 @@ SUBROUTINE TASKOB(CDOBJOB,PFJO)
 !     Erik Andersson:  94-03-28 Make Jo accumulation reproducible
 !     Mike Fisher   :  95-01-04 Calls to SURFACAD, UPPERAAD, etc.
 !     F. Bouttier   :  95-12-28 Introduce CDOBJOB control to manage TL/AD
-!     Mike Fisher   :  96-05-10 Leave FJO untouched if config is 'AD'
 !     Erik Andersson:  96-01-08 Prepare for RTOVS
 !     Erik Andersson:  99-04-01 Merging obs-operators into one routine
-!     E. Gerard     :  99-05-05 If NSSMI call tovclr instead if satem
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LCANARI  ,LSCREEN
 USE YOMLUN   , ONLY : NULERR
-USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
-USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-USE YOMMUL   , ONLY : MCSET
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
-           &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
-           &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT
 USE YOMMP    , ONLY : MYPROC
+USE YOMOBSET , ONLY : NSETOT
+USE YOMGSTATS, ONLY : JPOBCOUNT_BASE
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: INCINT
-
-REAL_B :: PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
 CHARACTER*2, INTENT(IN) :: CDOBJOB
 LOGICAL LLOBDI,LLOBTL,LLOBAD
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY
+INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
+           & ITYPOBPREV,ITYPOBNEXT
 
 !        0.        Initialize job configuration
 !                  ----------------------------
@@ -83,14 +73,23 @@ ENDIF
 
 !   GET NEXT OBSERVATION SET NUMBER (LOOP START)
 !   COUNTING BACKWARDS IN ORDER TO DO TOVS FIRST
-100 CONTINUE
-ICSET = INCINT(MCSET,-1)
 
-IF (ICSET > 0) THEN
+ITYPOBPREV=-999
+DO JSET=NSETOT,1,-1
+  ICSET = JSET
+
 
 !*       1.1  OBSERVATION TYPE, AND FIRST DIMENSION (SHOULD BE ODD)
 
   ITYPOB = MOD(MTYPOB(ICSET),100)
+
+!      switch on counter for first ob of this type
+  IOBCOUNT=MIN(ITYPOB,10)+JPOBCOUNT_BASE-1
+  IF(ITYPOB /= ITYPOBPREV .AND. MMXBDY(ICSET) /= 0) THEN
+    CALL GSTATS(IOBCOUNT,0)
+    ITYPOBPREV=ITYPOB
+  ENDIF
+
   ILEN   = MLNSET(ICSET)
   IF(MOD(ILEN,2) == 0) THEN
     IDLEN  =ILEN+1
@@ -103,15 +102,23 @@ IF (ICSET > 0) THEN
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
   IF(LSCREEN) CALL HRETR(IDLEN,IMXBDY,ICSET)
-  IF(MMXBDY(ICSET) == 0) GOTO 100
-  IF(LLOBDI) CALL HOP  (IDLEN,IMXBDY,ICSET,PFJO)
-  IF(LLOBTL) CALL HOPTL(IDLEN,IMXBDY,ICSET,PFJO)
-  IF(LLOBAD) CALL HOPAD(IDLEN,IMXBDY,ICSET)
+  IF(MMXBDY(ICSET) /= 0) THEN
+    IF(LLOBDI) CALL HOP  (IDLEN,IMXBDY,ICSET)
+    IF(LLOBTL) CALL HOPTL(IDLEN,IMXBDY,ICSET)
+    IF(LLOBAD) CALL HOPAD(IDLEN,IMXBDY,ICSET)
 
-!*       1.5      NEXT AVAILABLE SET
+!      switch off counter for last ob of this type
+    IF(ICSET > 1 ) THEN
+      ITYPOBNEXT=MOD(MTYPOB(ICSET-1),100)
+    ELSE
+      ITYPOBNEXT=-999
+    ENDIF
+    IF(ITYPOB /= ITYPOBNEXT) THEN
+      CALL GSTATS(IOBCOUNT,1)
+    ENDIF
+  ENDIF
 
-  GOTO 100
-ENDIF
+ENDDO
 
 !-----------------------------------------------------------------------
 RETURN

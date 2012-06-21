@@ -40,6 +40,8 @@ SUBROUTINE SUSCRE1
 !        Original : 95-03-15
 !        Modified : 
 !     Per Unden      971030 : Add 925 standard level
+!     Elias Holm   20001009 : Use maximum variable number NVNUMAX for
+!                             dimensioning NDOBVA, NDEPEX, and NDEPNE
 !     ------------------------------------------------------------------
 
 
@@ -56,6 +58,7 @@ USE YOMLEVSE , ONLY : NLLNVA   ,NLLNDA   ,N2MUPNT  ,N2MVPNT  ,&
             &N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,&
             &NTPNT    ,NRPNT    ,RSTDPL
 
+USE YOMVNMB  , ONLY : NVNUMAX
 
 IMPLICIT NONE
 
@@ -207,7 +210,7 @@ ENDDO
 !*          6.6   NUMBER OF VARIABLES IN DIFFERENT OBSERVATION TYPES
 
 DO J1 = 1, 10
-  DO J2 = 1, 130
+  DO J2 = 1, NVNUMAX
     NDOBVA(J1,J2) = 0
     NDEPEX(J1,J2) = 0  ! F.G. DEPARTURE EXISTS
     NDEPNE(J1,J2) = 0  ! F.G. DEPARTURE DOES NOT EXIST

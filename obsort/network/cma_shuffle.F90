@@ -19,6 +19,7 @@ USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS
 USE YOMSIZEOF, ONLY : SIZEOF_REAL
 USE YOMPER   , ONLY : PER_TSLOT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -47,7 +48,7 @@ INTERFACE
 #include "cma_copy_buffer.h"
 END INTERFACE
 
-INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPE-lib
+INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPL-lib
 
 INTEGER_M :: kmax_msglag
 INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
@@ -120,7 +121,7 @@ do t=max(1,tslot1),min(NUM_TIME_SLOTS,tslot2)
 
   do k=1,nproc
 
-    if (LBARRIER) call MPE_BARRIER(error_code)
+    if (LBARRIER) call MPL_BARRIER
 
     mypair = opponent(k)
     if (mypair == myproc .or. mypair > nproc) cycle ! do k=1,nproc
@@ -180,11 +181,8 @@ do t=max(1,tslot1),min(NUM_TIME_SLOTS,tslot2)
           nsend_len = nsend_len - actual_len
           total_to_send = total_to_send - actual_len
 
-          CALL mpe_send(send_buffer, actual_len,&
-           &real_datatype,&
-           &mypair, msgtag + sb,&
-           &0, 0, 0,&
-           &error_code)
+          CALL MPL_SEND(send_buffer(1:actual_len),KDEST=mypair, &
+           & KTAG=msgtag+sb,KERROR=error_code)
         else
           kmax_msglag = -1
           exit       ! do klag=0,kmax_msglag
@@ -199,13 +197,8 @@ do t=max(1,tslot1),min(NUM_TIME_SLOTS,tslot2)
         rb = rb + 1
         msglen = min(kmax_msglen,new_cmalength - i_ptrcma)
 
-        CALL mpe_recv(&
-         &CMA_OUTPUT_ARRAY(i_ptrcma+1), msglen,&
-         &real_datatype,&
-         &mypair, msgtag + rb,&
-         &0, 0, 0,&
-         &recv_count, recv_from, recv_tag,&
-         &error_code)
+        CALL MPL_RECV(CMA_OUTPUT_ARRAY(i_ptrcma+1:i_ptrcma+msglen), &
+         & KSOURCE=mypair,KTAG=msgtag+rb,KOUNT=recv_count,KERROR=error_code)
 
         i_ptrcma = i_ptrcma + recv_count
         nrecv_len = nrecv_len - recv_count

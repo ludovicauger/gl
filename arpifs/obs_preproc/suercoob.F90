@@ -15,6 +15,7 @@ SUBROUTINE SUERCOOB
 !     Modifications:
 !        F. Bouttier   28-05-96 : Clean NSTAMO option, remove namelist NAMEROB.
 !        M.Hamrud      23-10-97 : Message passing
+!        D.Dent        00-09-01 : convert from MPE to MPL
 
 !     ------------------------------------------------------------------
 
@@ -30,6 +31,7 @@ USE YOMEROB  , ONLY : NRZPAR   ,RCZR     ,RCXR     ,&
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGERC
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -38,8 +40,8 @@ REAL_B ::    ZA(NZA1,NZA2)
 REAL_B ::    ZBUF(NZA1*NZA2+1+SIZE(NRZPAR))
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLEN, IERR, ILEN, IMSGLEN, IOMASTER, ISENDR,&
-             &IST, ITAG, ITAGR, J, JROC, JVAR
+INTEGER_M :: IBLEN, IERR, ILEN, IMSGLEN, IOMASTER, &
+             &IST, ITAG, J, JROC, JVAR
 
 !     ------------------------------------------------------------------
 
@@ -86,17 +88,16 @@ IF (MYPROC == IOMASTER) THEN
 !         Send to all other processors
 
     DO JROC=2,NPROC
-      CALL MPE_SEND(ZBUF,ILEN,MREALT,NPRCIDS(JROC),ITAG,0,0,0,IERR)
-      IF (IERR < 0) CALL ABOR1('SUERCOOB:ERROR IN MPE_SEND')
+      CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='SUERCOOB:')
     ENDDO
   ENDIF
 ELSEIF (MYPROC >= 2) THEN
 
 !       Recieve from reading processor
 
-  CALL MPE_RECV(ZBUF,IBLEN,MREALT,NPRCIDS(IOMASTER),ITAG,0,&
-   &0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-  IF (IERR < 0) CALL ABOR1(' SUERCOOB : ERROR IN MPE_RECV')
+  CALL MPL_RECV(ZBUF(1:IBLEN),KSOURCE=NPRCIDS(IOMASTER),KTAG=ITAG, &
+   & KOUNT=IMSGLEN,CDSTRING='SUERCOOB:')
   IST = 1
   NRZVAR = NINT(ZBUF(IST))
   IST = IST+1

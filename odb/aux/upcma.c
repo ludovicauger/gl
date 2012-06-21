@@ -1,27 +1,29 @@
 #include "pcma.h"
 
+/* Re-introduced 11-Oct-2000 by SS */
+#define METHOD_3_NOT_DISABLED 1
+
 static 
-int (*unpack_func_list[])
+int (*unpack_func_list[10])
      (const unsigned int packed_data[], int len_packed_data,
       int msgbytes,
       FILE *fp_out, 
       double cma[], int lencma) = 
 {
-  NULL,
-  upcma_1_driver, /* Method 1 : RMDI packing */
+  NULL,           /* Method 0 : no packing; no relevance here */
+  NULL,           /* Method 1 : not defined */
   upcma_2_driver, /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
 #ifdef METHOD_3_NOT_DISABLED   
   upcma_3_driver, /* Method 3 : Lempel-Ziv-Welch */
 #else
   NULL,           /* Method 3 : Lempel-Ziv-Welch; a bug has been discovered */
 #endif
-  upcma_4_driver, /* Method 4 : Separate genuine double from integers */
+  NULL,           /* Method : not defined */
   upcma_5_driver, /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
-  upcma_6_driver, /* Method 6 : Same as 2, but also compresses small numbers [1..65535] */
-  upcma_7_driver, /* Method 7 : Same as 2, but compresses via 3 most frequent numbers (excl. ZERO & RMDI) */
-  upcma_8_driver, /* Method 8 : uint zero off packing */
+  NULL,           /* Method 6 : not defined */
+  NULL,           /* Method 7 : not defined */
+  NULL,           /* Method 8 : not defined */
   upcma_9_driver, /* Method 9 : repeated word */
-  NULL            /* End of function list */
 };
 
 
@@ -106,8 +108,10 @@ upcma(        FILE *fp_in,
   *bytes_out = 0;
 
   if (fp_out || lencma > 0) {
-    ALLOC(cmabuf, pcma_blocksize);
-    maxalloc_cma = pcma_blocksize;
+    if (fp_out) {
+      ALLOC(cmabuf, pcma_blocksize);
+      maxalloc_cma = pcma_blocksize;
+    }
 
     ALLOC(packed_data, pcma_blocksize);
     maxalloc_pcma = pcma_blocksize;
@@ -124,13 +128,9 @@ upcma(        FILE *fp_in,
 
     if (rc == HDRLEN) {
       switch (method) {
-      case 1:
+
       case 2:
-      case 4:
       case 5:
-      case 6:
-      case 7:
-      case 8:
       case 9:
 	if (sizeof(double)/sizeof(unsigned int) != 2) {
 	  /* Error : There ain't exactly two uint words per double word */
@@ -235,21 +235,15 @@ upcmaTOcma(const unsigned int  packed_hdr[],
     rc = -2;
   }
   else {
-    int jlen, j;
     int count   = HDRLEN + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
     int hdrlen  = HDRLEN;
     int datalen = count - hdrlen;
 
-    if (   method == 1
-	|| method == 2
+    if (   method == 2
 #ifdef METHOD_3_NOT_DISABLED  
 	|| method == 3
 #endif 
-	|| method == 4
 	|| method == 5
-	|| method == 6
-	|| method == 7
-	|| method == 8
 	|| method == 9
 	) {
       rc = unpack_func_list[method](data,
@@ -358,21 +352,15 @@ pcma2cma_(const unsigned int  packed_data[],
       break;
     }
     else {
-      int jlen, j;
       int count   = HDRLEN + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
       int hdrlen  = HDRLEN;
       int datalen = count - hdrlen;
       
-      if (   method == 1
-	  || method == 2
+      if (   method == 2
 #ifdef METHOD_3_NOT_DISABLED  
 	  || method == 3
 #endif 
-	  || method == 4
 	  || method == 5
-	  || method == 6
-	  || method == 7
-	  || method == 8
 	  || method == 9
 	  ) {
 	rc = unpack_func_list[method](data,

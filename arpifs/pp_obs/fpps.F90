@@ -77,10 +77,10 @@ REAL_B, INTENT(OUT) :: PSPPP(KPROMA,KOPLEV)
 REAL_B :: ZPRESH(KPROMA,0:NFLEVG) ! Half levels input presures
 REAL_B :: ZGEOPH(KPROMA,0:NFLEVG) ! Half levels input geopotentials
 REAL_B :: ZR(KPROMA,NFLEVG)       ! Full levels R
-REAL_B :: ZMDPHIS(KPROMA)	  ! Difference (input PHIs - output PHI)
+REAL_B :: ZMDPHIS(KPROMA)         ! Difference (input PHIs - output PHI)
 REAL_B :: ZPBLO(KPROMA)           ! output Ps for (output orog < input orog)
-REAL_B :: ZPABV(KPROMA)	          ! output Ps for (output orog > input orog)
-REAL_B :: ZA(KPROMA)	          ! =1 if (output orog < input orog) ; else =0
+REAL_B :: ZPABV(KPROMA)           ! output Ps for (output orog > input orog)
+REAL_B :: ZA(KPROMA)              ! =1 if (output orog < input orog) ; else =0
 REAL_B :: ZTSC(KPROMA)            ! standart temperature for the output surface
 REAL_B :: ZDTDPHI                 ! standart gradient dT/(g*dZ)
 

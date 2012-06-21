@@ -24,6 +24,8 @@ SAVE
 !                 :     memory allocation overheads
 !
 REAL_B, ALLOCATABLE :: GPP(:,:,:)
+REAL_B, ALLOCATABLE :: GT5(:,:,:)
+REAL_B, ALLOCATABLE :: GT1(:,:,:)
 REAL_B, ALLOCATABLE :: GTF(:,:)
 REAL_B, ALLOCATABLE :: GT1F(:,:)
 REAL_B, ALLOCATABLE :: SLBUF1(:,:)

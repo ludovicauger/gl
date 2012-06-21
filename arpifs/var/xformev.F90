@@ -51,6 +51,7 @@ subroutine xformev (kdprob,kmxvec)
 !       M. Fisher   96-11-26 - Use yom_distributed_vectors
 !       M.Hamrud    98-01-10 - Minimisation fully parallelized
 !       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
+!       Y.Tremolet  00-08-15 - use module TRAJECTORY
 
 !-----------------------------------------------------------------------
 
@@ -59,10 +60,9 @@ subroutine xformev (kdprob,kmxvec)
 
 USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D    ,NPROMA   ,NDGSA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YOMLAP   , ONLY : NSPINDX
-USE YOMCT0   , ONLY : LFDBOP   ,LOBS     ,LMESSP
-USE YOMCT1   , ONLY : LTRAJGP
+USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT_DV
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF
 USE YOMJG    , ONLY : LSUBFG
@@ -75,7 +75,7 @@ USE YOMVRTL  , ONLY : L131TL
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOM_DISTRIBUTED_VECTORS
-
+USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 
 IMPLICIT NONE
 
@@ -205,13 +205,15 @@ endif
 call allocate_vector (zy,NVADIM)
 
 !--- Take bg to Fourier space, if necessary.
-IF(.NOT.(LBGM .OR. LTRAJGP)) call STEPO('BE0000000')
+IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
+  CALL get_traj_spec(SP5A3,SP5A2)
+  call STEPO('0E0000000')
+ENDIF
 
 !--- Save background errors in memory.
 IF(LBGM) THEN
   ALLOCATE(zbge(NGPTOT,NOANEF))
   ALLOCATE(zane(NPROMA,NOANEF))
-  if(.NOT.LMESSP) CALL ABOR1('XFORMEV: LBGM .NOT.LMESSP, option not coded')
   ipct=1
   do jkglo=1,NGPTOT,NPROMA
     istc=1

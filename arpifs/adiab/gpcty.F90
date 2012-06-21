@@ -3,7 +3,7 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
   &,PU,PV,PD,PEVT,LDRUBC &
   &,PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM &
   &,PVCRSSAF,PVCRSSAH,PVCASRSF,PVCASRSH,PVCRSSAFL,PVCRSSAFM &
-  &,PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP &
+  &,PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP,PRESH,PRPREF &
   &,CDLOCK)
 
 !**** *GPCTY* - Computes vertical velocities.
@@ -14,6 +14,8 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !      Computes the vertical velocities
 !       "etadot (d prehyd / d eta)" on interlayers
 !       "(omega / prehyd)" on layers
+!
+!      ----- The following discretisations are valid for lvertfe=.false. -----
 !
 !      Omitting the "delta m=1" flux precipitation terms, which will be later
 !      added in routine "cpmvvps", the discretised expression of
@@ -90,6 +92,7 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !        + (rs[l]/a) * (Delta prehyd)[l] * (rssavnabla vec(V)[l])
 !        + vec(V)[l] * (Delta prehyd)[l] * (rssavnabla (rs/a))[l]
 !       
+!      -----------------------------------------------------------------------
 
 !**   Interface.
 !     ----------
@@ -131,6 +134,8 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !          PVCASRSH     : "a/rs" on interlayers 0 to kflev.
 !          PVCRSSAFL    : zonal component of "rssavnabla (rs/a)" on layers.
 !          PVCRSSAFM    : meridian component of "rssavnabla (rs/a)" on layers.
+!          PRESH        : half level pressures.
+!          PRPREF       : inverse of full level pressures.
 
 !        * OUTPUT:
 !          PEVEL        : "etadot (d prehyd / d eta)" on interlayers
@@ -172,9 +177,13 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH &
 !         - relaxation of thin layer hypothesis.
 !         - correction of some false or ambiguous comments, add comments.
 !         - debugging and simplifications for "lrubc" code.
+!        00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
+
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMGEM   , ONLY : VETAH,    VETAF,  VBF
 
 IMPLICIT NONE
 
@@ -206,6 +215,8 @@ REAL_B,INTENT(IN)     :: PVCASRSF(KPROMVC,KFLEV)
 REAL_B,INTENT(IN)     :: PVCASRSH(KPROMVC,0:KFLEV)
 REAL_B,INTENT(IN)     :: PVCRSSAFL(KPROMVC,KFLEV)
 REAL_B,INTENT(IN)     :: PVCRSSAFM(KPROMVC,KFLEV)
+REAL_B,INTENT(IN)     :: PRESH(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN)     :: PRPREF(KPROMA,KFLEV)
 
 ! * OUTPUT:
 REAL_B,INTENT(OUT)    :: PEVEL(KPROMA,0:KFLEV)
@@ -218,6 +229,8 @@ REAL_B,INTENT(OUT)    :: PDIVDP(KPROMA,KFLEV)
 CHARACTER*5,INTENT(IN) :: CDLOCK
 
 ! * LOCAL REAL ARRAYS
+REAL_B :: ZSDIV(KPROMA,KFLEV)
+REAL_B :: ZPSDIV(KPROMA,KFLEV+1)
 REAL_B :: ZVP(KPROMA,KFLEV)
 
 ! * LOCAL INTEGER SCALARS
@@ -228,6 +241,10 @@ INTEGER_M :: JLEV
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF(CDLOCK /= 'GPCTY') CALL ABOR1('GPCTY: BAD NUMBER OF ARGUMENTS!')
+
+!     check for non-supported (non-merged) configurations
+
+IF ((LDVERCOR.OR.LDRUBC).AND.LVERTFE) CALL ABOR1('GPCTY: BAD OPTIONS')
 
 !     ------------------------------------------------------------------
 
@@ -243,8 +260,6 @@ ENDDO
 !*    2. Sum divergence.
 !     ------------------
 
-PSDIV(KD:KF,0)=_ZERO_
-
 DO JLEV=1,KFLEV
   PDIVDP(KD:KF,JLEV)=&
    & PD(KD:KF,JLEV)*PDELP(KD:KF,JLEV)+PVDELB(JLEV)*ZVP(KD:KF,JLEV)
@@ -255,8 +270,23 @@ DO JLEV=1,KFLEV
      & (PU(KD:KF,JLEV)*PVCRSSAFL(KD:KF,JLEV)&
      & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))
   ENDIF
-  PSDIV(KD:KF,JLEV)=PSDIV(KD:KF,JLEV-1)+PDIVDP(KD:KF,JLEV)
 ENDDO
+
+PSDIV(KD:KF,0)=_ZERO_
+
+IF(LVERTFE) THEN
+  DO JLEV=1,KFLEV
+    ZSDIV(KD:KF,JLEV)=PDIVDP(KD:KF,JLEV)/(VETAH(JLEV)-VETAH(JLEV-1))
+  ENDDO
+  CALL VERINT(KPROMA,KD,KF,KFLEV,ZSDIV,ZPSDIV,0)
+  DO JLEV=1,KFLEV
+    PSDIV(KD:KF,JLEV)=ZPSDIV(KD:KF,JLEV)
+  ENDDO
+ELSE
+  DO JLEV=1,KFLEV
+    PSDIV(KD:KF,JLEV)=PSDIV(KD:KF,JLEV-1)+PDIVDP(KD:KF,JLEV)
+  ENDDO
+ENDIF
 
 IF (LDRUBC) THEN
   IF (LDVERCOR) THEN
@@ -270,7 +300,11 @@ IF (LDRUBC) THEN
     ENDDO
   ENDIF
 ELSE
-  PSDVBC(KD:KF,0:KFLEV)=PSDIV(KD:KF,0:KFLEV)
+  IF(LVERTFE) THEN
+    PSDVBC(KD:KF,KFLEV)=ZPSDIV(KD:KF,KFLEV+1)
+  ELSE
+    PSDVBC(KD:KF,0:KFLEV)=PSDIV(KD:KF,0:KFLEV)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -286,13 +320,20 @@ IF (LDVERCOR) THEN
      & -PVCASRSH(KD:KF,JLEV)*PVCASRSH(KD:KF,JLEV)*PSDIV(KD:KF,JLEV)
   ENDDO
 ELSE
-  DO JLEV=1,KFLEV-1
-    PEVEL(KD:KF,JLEV)=PVBH(JLEV)*PSDIV(KD:KF,KFLEV)-PSDIV(KD:KF,JLEV)
-  ENDDO
+  IF(LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      PEVEL(KD:KF,JLEV)=VBF(JLEV)*ZPSDIV(KD:KF,KFLEV+1)&
+       &-PSDIV(KD:KF,JLEV)
+    ENDDO
+  ELSE
+    DO JLEV=1,KFLEV-1
+      PEVEL(KD:KF,JLEV)=PVBH(JLEV)*PSDIV(KD:KF,KFLEV)-PSDIV(KD:KF,JLEV)
+    ENDDO
+  ENDIF
 ENDIF
 
 PEVEL(KD:KF,0    )=_ZERO_
-PEVEL(KD:KF,KFLEV)=_ZERO_
+IF(.NOT.LVERTFE) PEVEL(KD:KF,KFLEV)=_ZERO_
 
 IF (LDRUBC) THEN
   IF (LDVERCOR) THEN
@@ -317,29 +358,44 @@ ENDIF
 ! * 4.1: computes "(rs/a)**2 (omega/prehyd)" if "ldvercor=T",
 !        "(omega/prehyd)" otherwise.
 
-DO JLEV=1,KFLEV
-  PVVEL(KD:KF,JLEV)=+PRTGR(KD:KF,JLEV)*ZVP(KD:KF,JLEV)&
-   & -PRDELP(KD:KF,JLEV)*PALPH(KD:KF,JLEV)*PVDELB(JLEV)*ZVP(KD:KF,JLEV)&
-   & -PALPH(KD:KF,JLEV)*PD(KD:KF,JLEV)
-ENDDO
-IF (LDVERCOR) THEN
+IF(LVERTFE) THEN
+
   DO JLEV=1,KFLEV
-    PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)*PVCRSSAF(KD:KF,JLEV)
-    PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)&
-     & -PALPH(KD:KF,JLEV)*(PU(KD:KF,JLEV)*PVCRSSAFL(KD:KF,JLEV)&
-     & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))
+    PVVEL(KD:KF,JLEV)=-PRPREF(KD:KF,JLEV)*PSDIV(KD:KF,JLEV)&
+         &+VBF(JLEV)*ZVP(KD:KF,JLEV)*PRPREF(KD:KF,JLEV)
   ENDDO
+
+ELSE
+
+  DO JLEV=1,KFLEV
+    PVVEL(KD:KF,JLEV)=+PRTGR(KD:KF,JLEV)*ZVP(KD:KF,JLEV)&
+     & -PRDELP(KD:KF,JLEV)*PALPH(KD:KF,JLEV)*PVDELB(JLEV)*ZVP(KD:KF,JLEV)&
+     & -PALPH(KD:KF,JLEV)*PD(KD:KF,JLEV)
+  ENDDO
+  IF (LDVERCOR) THEN
+    DO JLEV=1,KFLEV
+      PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)*PVCRSSAF(KD:KF,JLEV)
+      PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)&
+       & -PALPH(KD:KF,JLEV)*(PU(KD:KF,JLEV)*PVCRSSAFL(KD:KF,JLEV)&
+       & +PV(KD:KF,JLEV)*PVCRSSAFM(KD:KF,JLEV))
+    ENDDO
+  ENDIF
+  DO JLEV=1,KFLEV
+    PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)&
+     & -PRDELP(KD:KF,JLEV)*PSDVBC(KD:KF,JLEV-1)*PLNPR(KD:KF,JLEV)
+  ENDDO
+
 ENDIF
-DO JLEV=1,KFLEV
-  PVVEL(KD:KF,JLEV)=PVVEL(KD:KF,JLEV)&
-   & -PRDELP(KD:KF,JLEV)*PSDVBC(KD:KF,JLEV-1)*PLNPR(KD:KF,JLEV)
-ENDDO
 
 ! * 4.2: multiply by (a/rs)**2 to recover "(omega/prehyd)" if "ldvercor=T".
 
-IF (LDVERCOR) THEN
-  PVVEL(KD:KF,1:KFLEV)=PVVEL(KD:KF,1:KFLEV)&
-   & *PVCASRSF(KD:KF,1:KFLEV)*PVCASRSF(KD:KF,1:KFLEV)
+IF(.NOT.LVERTFE) THEN
+
+  IF (LDVERCOR) THEN
+    PVVEL(KD:KF,1:KFLEV)=PVVEL(KD:KF,1:KFLEV)&
+     & *PVCASRSF(KD:KF,1:KFLEV)*PVCASRSF(KD:KF,1:KFLEV)
+  ENDIF
+
 ENDIF
 
 !     ------------------------------------------------------------------

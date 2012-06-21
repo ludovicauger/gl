@@ -3,6 +3,8 @@ MODULE distio
 
 #include "tsmbkind.h"
 
+USE MPL_MODULE
+
 IMPLICIT NONE
 
 PRIVATE
@@ -18,10 +20,8 @@ PUBLIC ::&
      &GET_NEXT_UNIT, GET_MRFSDIR, GET_DIST_MAXFILESIZE,&
      &MRFSFILE
 
-INTEGER_M ::  mpe_myrank, mpe_nproc
-external mpe_myrank, mpe_nproc
 INTEGER_M :: myproc, nproc
-INTEGER_M :: iret, ilen, itype, iroot, itag, icomm, iwords
+INTEGER_M :: iret, ilen, iroot, itag, icomm, iwords
 
 INTEGER_M, parameter :: jpe_byte    = 0
 INTEGER_M, parameter :: jpe_integer = 1
@@ -142,8 +142,8 @@ logical,          intent(out)  :: exist
 INTEGER_M :: i_exist
 
 i_exist = 0
-nproc  = MPE_NPROC()
-myproc = MPE_MYRANK()
+nproc  = MPL_NUMPROC
+myproc = MPL_RANK
 
 if (myproc == 1) then
   inquire(file=file, exist=exist)
@@ -153,13 +153,11 @@ endif
 if (nproc > 1) then
 !--   Broadcast the file existence status
   ilen  = 1
-  itype = jpe_integer
   iroot = 1
   itag  = 500
   icomm = 0
-  call MPE_BROADCAST(i_exist, ilen, itype, iroot, itag, icomm, 0, 0, iret)
-!         if (iret /= 0)
-!     $   call MPEI_ABORT('DIST_INQUIRE: MPE_BROADCAST(tag=500)')
+  call MPL_BROADCAST(i_exist,KROOT=iroot,KTAG=itag, &
+   & CDSTRING='DIST_INQUIRE:')
 endif
 
 exist = (i_exist == 1)
@@ -267,8 +265,8 @@ character(len= 80) cl_status, cl_action, cl_form, cl_access, cl_fmt
 !234567890-234567890-234567890-234567890-234567890-234567890-234567890--
 
 ierr = 0
-nproc  = MPE_NPROC()
-myproc = MPE_MYRANK()
+nproc  = MPL_NUMPROC
+myproc = MPL_RANK
 
 LL_open  = .FALSE.
 LL_close = .FALSE.
@@ -536,6 +534,9 @@ SUBROUTINE DIST_PBOPEN(unit, file, iostat,ARRAY, IARRAY,localfile)
 
 !     Author: Sami Saarinen, ECMWF, 18/11/97
 
+!     Modifications:
+!        D.Dent   00-09-01: convert to MPL
+
 
 
 
@@ -574,8 +575,8 @@ character(len=255) cl_file, cl_tmpname
 
 ierr = 0
 
-nproc  = MPE_NPROC()
-myproc = MPE_MYRANK()
+nproc  = MPL_NUMPROC
+myproc = MPL_RANK
 
 LL_open  = .FALSE.
 LL_close = .FALSE.
@@ -709,7 +710,7 @@ if (MRFSDIR == notdef) then
   LL_has_MRFSDIR = (MRFSDIR /= ' ')
 
   if (present(kout)) then
-    myproc = MPE_MYRANK()
+    myproc = MPL_RANK
     if (myproc == 1) then
       if (LL_has_MRFSDIR) then
         write(kout,*)'GET_MRFSDIR: MRFSDIR="'//trim(MRFSDIR)//'"'
@@ -741,7 +742,7 @@ if (DIST_MAXFILESIZE == notdef) then
   maxfilesize = max(-1,maxfilesize)
 
   if (present(kout)) then
-    myproc = MPE_MYRANK()
+    myproc = MPL_RANK
     if (myproc == 1) then
       write(kout,'(1x,2a,i12,a)')&
        &'GET_DIST_MAXFILESIZE: ',&
@@ -842,14 +843,11 @@ if (LL_has_MRFSDIR) then
   endif
 endif
 
-ilen  = 1
-itype = jpe_integer
 iroot = 1
 itag  = 100
 icomm = 0
-call MPE_BROADCAST(ifilesize, ilen, itype, iroot, itag, icomm, 0, 0, iret)
-!      if (iret /= 0)
-!     $call MPEI_ABORT('COMM_FILE: MPE_BROADCAST(tag=100)')
+call MPL_BROADCAST(ifilesize,KROOT=iroot,KTAG=itag, &
+   & CDSTRING='COMM_FILE:')
 
 if (ifilesize > 0) then
   iwords = (ifilesize + jpintbyt - 1)/jpintbyt
@@ -859,23 +857,20 @@ if (ifilesize > 0) then
   if (myproc == 1) then
     call UTIL_READRAW(trim(cdfile), file_contents, ifilesize, iret)
     if (iret /= ifilesize) then
-      call MPEI_ABORT('File "'//trim(cdfile)//'" read error at proc#1')
-      stop '** Problems with UTIL_READRAW **'
+      call MPL_MESSAGE(LDABORT=.TRUE., &
+        & CDMESSAGE='File "'//trim(cdfile)//'" read error at proc#1', &
+        & CDSTRING='** Problems with UTIL_READRAW **')
     endif
   endif
 
 !--   ... and then broadcasts to all
 
-  ilen  = ifilesize
-  itype = jpe_byte
+  ilen  = iwords
   iroot = 1
   itag  = 200
   icomm = 0
-  call MPE_BROADCAST(&
-   &file_contents, ilen, itype, iroot, itag, &
-   &icomm, 0, 0, iret)
-!         if (iret /= 0)
-!     $   call MPEI_ABORT('COMM_FILE: MPE_BROADCAST(tag=200)')
+  call MPL_BROADCAST(file_contents(1:ilen),KROOT=iroot,KTAG=itag, &
+   & CDSTRING='COMM_FILE:')
 
 !--   ... and finally store it into the *local* MRFSDIR
 
@@ -884,10 +879,10 @@ if (ifilesize > 0) then
   call UTIL_WRITERAW(trim(cl_tmpname), file_contents, ifilesize, iret)
   if (iret /= ifilesize) then
     write(cl_procid,'(i4)') myproc
-    call MPEI_ABORT(&
-     &'File "'//trim(cl_tmpname)//'" write error at proc#'&
-     &//trim(adjustl(cl_procid)))
-    stop '** Problems with UTIL_WRITERAW **'
+    call MPL_MESSAGE(LDABORT=.TRUE., &
+      & CDMESSAGE='File "'//trim(cl_tmpname)//'" write error at proc#'&
+      &//trim(adjustl(cl_procid)), &
+      & CDSTRING='** Problems with UTIL_WRITERAW **')
   endif
 
   DEALLOCATE(file_contents)
@@ -945,25 +940,20 @@ endif
 if (nproc > 1) then
 
 !--   Broadcast the error code
-  ilen  = 1
-  itype = jpe_integer
   iroot = 1
   itag  = 300
   icomm = 0
-  call MPE_BROADCAST(ierr, ilen, itype, iroot, itag, icomm, 0, 0, iret)
-!         if (iret /= 0)
-!     $   call MPEI_ABORT('REAL_COMM_ARRAY: MPE_BROADCAST(tag=300)')
+  call MPL_BROADCAST(ierr,KROOT=iroot,KTAG=itag, &
+   & CDSTRING='REAL_COMM_ARRAY:')
 
   if (ierr == 0) then
 !--   Broadcast the data itself if no errors
     ilen  = i_size
-    itype = jpe_real
     iroot = 1
     itag  = 301
     icomm = 0
-    call MPE_BROADCAST(ARRAY, ilen, itype, iroot, itag, icomm, 0, 0, iret)
-!         if (iret /= 0)
-!     $   call MPEI_ABORT('REAL_COMM_ARRAY: MPE_BROADCAST(tag=301)')
+    call MPL_BROADCAST(ARRAY(1:ilen),KROOT=iroot,KTAG=itag, &
+     & CDSTRING='REAL_COMM_ARRAY:')
   endif
 
 endif
@@ -1018,25 +1008,19 @@ endif
 if (nproc > 1) then
 
 !--   Broadcast the error code
-  ilen  = 1
-  itype = jpe_integer
   iroot = 1
   itag  = 400
   icomm = 0
-  call MPE_BROADCAST(ierr, ilen, itype, iroot, itag, icomm, 0, 0, iret)
-!         if (iret /= 0)
-!     $   call MPEI_ABORT('INT_COMM_ARRAY: MPE_BROADCAST(tag=400)')
+  call MPL_BROADCAST(ierr,KROOT=iroot,KTAG=itag,KERROR=ierr)
 
   if (ierr == 0) then
 !--   Broadcast the data itself if no errors
     ilen  = i_size
-    itype = jpe_integer
     iroot = 1
     itag  = 401
     icomm = 0
-    call MPE_BROADCAST(IARRAY, ilen, itype, iroot, itag, icomm, 0, 0, iret)
-!         if (iret /= 0)
-!     $   call MPEI_ABORT('INT_COMM_ARRAY: MPE_BROADCAST(tag=401)')
+    call MPL_BROADCAST(IARRAY(1:ilen),KROOT=iroot,KTAG=itag, &
+     & CDSTRING='INT_COMM_ARRAY:')
   endif
 
 endif

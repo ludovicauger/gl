@@ -5,12 +5,11 @@ SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,PROW,KFLDROW,KFPROMA,LDNIL,&
 
 USE PTRFPB2  , ONLY : MASDO    ,MADOU    ,MADOV
 USE YOMRFPDS , ONLY : MFPANIO  ,MFPDIRO  ,MFPBSRO  ,MFPBAALO ,&
-            &MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,&
-            &MFPLAIO  ,MFPZ0HO  ,MFPALSO  ,MFPALVO
-USE YOMAFN   , ONLY : CNHV     ,CNIC     ,CNACOT   ,&
-            &CNDPAT   ,CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,&
-            &CNIVEG   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL   ,&
-            &CNALS    ,CNALV
+           &MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,&
+           &MFPLAIO  ,MFPZ0HO  ,MFPALSO  ,MFPALVO
+USE YOMAFN   , ONLY : CNACOT   ,CNALS    ,CNALV    ,&
+           &CNDPAT   ,CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,&
+           &CNIVEG   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPG   , ONLY : LFPOSHOR
 
@@ -77,6 +76,8 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !                            when there have been no interpolations before
 !      R. El Khatib 00-04-11 Enable pseudo-interpolations for ISBA clim. fields
 !                            (ie: option "nearest point")
+!      Vanda Costa  00-10-20 Resistance to evapotranspiration and interception
+!                            content removed
 !        D. Giard   00-10-25 Two more fields for ISBA
 !     ------------------------------------------------------------------
 #endif
@@ -88,10 +89,10 @@ IMPLICIT NONE
 INTEGER_M,   INTENT(IN) :: KFIELDS, KFLDROW, KST, KEND, KFPROMA
 INTEGER_M,   INTENT(IN) :: KFLDAUX, KIND
 REAL_B,      INTENT(IN) :: PAUX(KFPROMA,KFLDAUX)
-CHARACTER, INTENT(IN) :: CDNAME(KFIELDS)*16
+CHARACTER,   INTENT(IN) :: CDNAME(KFIELDS)*16
 
 LOGICAL, INTENT(OUT) :: LDNIL(KFIELDS)
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 
 REAL_B :: ZDUMM(KFPROMA)
 
@@ -112,15 +113,7 @@ IERR=0
 
 LDNIL(:)=.TRUE.
 DO JFLD=1,KFIELDS
-  IF    (CDNAME(JFLD) == CNHV .AND.LLPOSHOR) THEN
-!         Resistance to evapotranspiration 
-!         => interpolation without object
-    PROW(KST:KEND,JFLD)=_ONE_
-  ELSEIF(CDNAME(JFLD) == CNIC .AND.LLPOSHOR) THEN
-!         Interception content 
-!         => interpolation without object
-    PROW(KST:KEND,JFLD)=_ZERO_
-  ELSEIF(CDNAME(JFLD) == CNACOT.AND.MFPANIO <= 0) THEN
+  IF (CDNAME(JFLD) == CNACOT.AND.MFPANIO <= 0) THEN    
 !         Anisotropy of orography
 !         => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
     IF (MASDO > 0.AND.MADOU > 0.AND.MADOV > 0) THEN

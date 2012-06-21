@@ -113,7 +113,6 @@ USE COMBUFR  , ONLY : NPELEM   ,NBPREPOS ,NBCHUPOS ,NBDPTPOS ,&
             &NBVTEPOS ,NBTOPWSP ,NBTONOWS ,NBTOPWSL ,NBTPWPOS ,&
             &NBRPWPOS ,NBPWPOS  ,NBTORASP ,NBTONORS ,NBTORASL,&
             &NBEBTPOS
-USE PARCMA   , ONLY : JPSMETSND
 USE YOMCMA   , ONLY : NMXBEL   ,NMXHEL   ,NMXCRL
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RG       ,RTT      ,&
@@ -343,7 +342,7 @@ CALL CHAR2INT(CLSTID,ISTIDST,1,8,8)
 
 !*          1.1.7       SATELLITE SENSOR INDICATOR
 
-ZSSI   = JPSMETSND 
+ZSSI   = 20.0
 
 !*          1.1.8       SCAN LINE NUMBER             
 
@@ -565,11 +564,12 @@ ENDIF
 
 !*          5.1         LOOP OVER RADIANCES
 
-write(nout,'('' Lat long '',2f10.2)') zlat,zlon
-write(nout,'('' NBUFRVSE '',3i8)') &
-       &NBUFRVSE( 50,KBCDSQNO,KBOTSQNO),KBCDSQNO,KBOTSQNO
-write(nout,'('' NMKCMVSE '',3i8)') &
-       &NMKCMVSE( 50,KCCDSQNO,KCOBSQNO),KCCDSQNO,KCOBSQNO
+! write(nout,'('' Lat long '',2f10.2)') zlat,zlon
+! write(nout,'('' NBUFRVSE '',3i8)') &
+!        &NBUFRVSE( 50,KBCDSQNO,KBOTSQNO),KBCDSQNO,KBOTSQNO
+! write(nout,'('' NMKCMVSE '',3i8)') &
+!        &NMKCMVSE( 50,KCCDSQNO,KCOBSQNO),KCCDSQNO,KCOBSQNO
+
 DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
 
 !*          5.1.1       VERTICAL COORDINATE REFERENCE
@@ -599,7 +599,7 @@ DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
    &KFLPOS,KSDPOS,KSBPOS,KN,PVALUES,KDIM1,KDIM2,&
    &LLQC,LLSD,LLBIAS,IOFFSET,ZRAD,IRADFLG,ZSD,LLBIASCRT)
 
-  write(nout,'('' zrad, zsd,IRADFLG '',2f10.2,i5)') zrad, zsd,IRADFLG
+! write(nout,'('' zrad, zsd,IRADFLG '',2f10.2,i5)') zrad, zsd,IRADFLG
 
 !*          5.3         RADIANCE CMA BODY CREATION
 
@@ -625,7 +625,8 @@ DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
       &IVNM    ,NTOVCVC ,ZVERCO  ,RMDI    ,ZRAD    ,&
       &ZRADOERR,ZRADRERR,ZRADPERR,ZRADFERR,IVERFL  ,&
       &IVFLG   ,IDATEV2)
-  write(nout,'('' Done GEOSBE '')')
+! write(nout,'('' Done GEOSBE '')')
+
   ENDIF
 
 !*          5.4         CLOSE THE LOOP

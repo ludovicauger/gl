@@ -132,13 +132,8 @@ pseudo_main_(int *argc,
 	     int len_argv0, int len_argv1, int len_argv2)
 {
   char *p;
-  int debug = 0;
   unsigned char mr2dsk = 0;
   int rc = 0;
-  int msg = 0;
-  int msglen = 1;
-  int msgtype = 1;
-  int root = 1;
 
   nproc = MPE_NPROC();
   myproc = MPE_MYRANK();

@@ -6,7 +6,7 @@ SUBROUTINE SUECGES
 USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : LJBENER  ,LFGNMI
+USE YOMJG    , ONLY : LJBENER  ,LFGNMI ,L_JBVCOORD
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,&
             &SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,&
@@ -14,6 +14,7 @@ USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,&
 USE YOMGEM   , ONLY : NBDYSZ
 USE YOMNMIA  , ONLY : NITNMI
 USE YEMSP    , ONLY : SP7UB    ,SP7VB
+USE YOMFCEB  , ONLY : BLTOP
 
 #ifdef DOC
 
@@ -59,8 +60,6 @@ USE YEMSP    , ONLY : SP7UB    ,SP7VB
 !     Externals.
 !     ----------   SUSPEC   - Read in the first guess
 !                  SPEREE - Direct spectral to grid-point transform
-!                  SUINFCE  - Read the forecast errors, interpolate to the
-!                             model grid.
 
 !     Reference.
 !     ----------
@@ -95,21 +94,18 @@ USE YEMSP    , ONLY : SP7UB    ,SP7VB
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !        M. Siroka  :  99-06-16 - debug ALADIN 3D-VAR 
+!        M. Fisher  :  00-10-26 - Removed setup of variances to SU0YOMB
+!        M. Fisher  :  00-10-26 - setup for Jb vertical coordinate
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
-
-
-REAL_B :: ZFIELD(NBDYSZ)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ITNMI, J
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
-
 
 INTERFACE
 #include "suspec.h"
@@ -159,27 +155,20 @@ IF(LFGNMI) THEN
 
 ENDIF
 
-!*    2.1   Transform the first guess surface pressure (SP7) from
-!*          spherical harmonics to grid-point space
+!*    2.2   Initialise surface fields and calculate pressure on Jb vertical
+!           levels
 
-IF(LELAM) THEN
-  CALL ESPEREE(1,1,SP7SP,ZFIELD)
+IF (L_JBVCOORD) THEN
+  ALLOCATE (BLTOP(NBDYSZ))
+  CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR,BLTOP)
+  WRITE(NULOUT,'(/'' Initializing Jb Vertical Coordinate''/)')
+  CALL STEPO('0IB00H000')
+  DEALLOCATE (BLTOP)
 ELSE
-  CALL SPEREE(1,1,SP7SP,ZFIELD)
+  CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
 ENDIF
 
-!*    2.2   Initialise surface fields for use in SUSHFCE
 
-CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
-
-!     ------------------------------------------------------------------
-
-!*    3.    Initialize Forecast error variances.
-!           ------------------------------------
-
-IF (.NOT.LJBENER.AND..NOT.LELAM) THEN
-  CALL SUINFCE (ZFIELD)
-ENDIF
 
 !     ------------------------------------------------------------------
 

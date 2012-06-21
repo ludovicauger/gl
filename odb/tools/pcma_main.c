@@ -28,6 +28,14 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(Fujitsu VPP)"
 #endif
 
+#ifdef LINUX
+#define SYSTEM_NAME "(Linux)"
+#endif
+
+#ifdef HPPA
+#define SYSTEM_NAME "(HP Unix)"
+#endif
+
 #ifndef SYSTEM_NAME
 #define SYSTEM_NAME "(Unknown system)"
 #endif
@@ -52,7 +60,7 @@ static char system_name[] = SYSTEM_NAME;
 
 static int readbufsize   = 0;
 static int writebufsize  = 0;
-static int prealloc  = 0;
+static int pre_alloc  = 0;
 static int extent    = 0;
 static int packingmethod = 2;
 static int blocksize     = MINBLOCK;
@@ -214,8 +222,8 @@ main(int argc, char *argv[])
       output = strdup(optarg);
       break;
     case 'p':
-      prealloc = atoi(KiloMegaGiga(optarg));
-      prealloc = MAX(0,prealloc);
+      pre_alloc = atoi(KiloMegaGiga(optarg));
+      pre_alloc = MAX(0,pre_alloc);
       break;
     case 'r':
       readbufsize = atoi(KiloMegaGiga(optarg));
@@ -282,9 +290,9 @@ main(int argc, char *argv[])
 
   if (!errflg) {
 #ifdef VPP
-    if (output && prealloc > 0) {
+    if (output && pre_alloc > 0) {
       fp_out = pcma_prealloc(output,
-			     prealloc, 
+			     pre_alloc, 
 			     extent,
 			     NULL,
 			     NULL);
@@ -338,7 +346,7 @@ main(int argc, char *argv[])
     fprintf(stderr,"\toutputfile=%s\n",output ? output : "<standard output>");
     fprintf(stderr,"\treadbufsize=%d\n",readbufsize);
     fprintf(stderr,"\twritebufsize=%d\n",writebufsize);
-    fprintf(stderr,"\tprealloc=%d\n",prealloc);
+    fprintf(stderr,"\tprealloc=%d\n",pre_alloc);
     fprintf(stderr,"\textent=%d\n",extent);
   }
 

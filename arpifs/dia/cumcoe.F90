@@ -68,14 +68,9 @@ SUBROUTINE CUMCOE(KPROMA,KSTA,KEND,KSTGLO,KGL1,KGL2,&
 #include "tsmbkind.h"
 
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : NSTAGP
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
             &FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
             &FHUML    ,FHUMN
-USE YOMSC2   , ONLY : NSTABUF
-USE YOMCT0   , ONLY : LMESSP
-USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPTRFLOFF
-
 
 IMPLICIT NONE
 
@@ -113,9 +108,6 @@ INTEGER_M :: IBEG, IEND, IL, IOFF, IROF, JGL, JL, JROF, JTS
 
 
 
-! ********
-IF(LMESSP) THEN
-! ********
 
   IBEG=KSTGLO-1
   DO JROF=KSTA,KEND
@@ -137,66 +129,6 @@ IF(LMESSP) THEN
      &+ PDIFTQ(JROF))*TSTEP
   ENDDO
 
-! ********
-ELSE
-! ********
-
-!     IF( LMESSP )THEN
-!       IOFF=0
-!     ELSE
-  IOFF=1
-!     ENDIF
-
-!     write(nulout,*) 'ioff,kgl1,kgl2: ',ioff,kgl1,kgl2
-
-  DO JGL=KGL1,KGL2
-    IF( NSTAGP(JGL) == 0 ) GOTO 1001
-    IBEG=NSTAGP(JGL)+IOFF
-    IEND=NSTAGP(JGL)+IOFF+NONL(NPTRFLOFF+JGL,MYSETB)-1
-!       write(nulout,*) 'ibeg,iend: ',ibeg,iend
-!       write(nulout,*) 'irof(1)  : ',IOFF+NSTABUF(JGL)
-!       write(nulout,*) 'irof(end): ',iend-ibeg+IOFF+NSTABUF(JGL)
-!       call flush(nulout)
-    DO JL=IBEG,IEND
-      IROF=JL-IBEG+IOFF+NSTABUF(JGL)
-      STRSU(JL)=STRSU(JL)+PSTRTU(IROF)*TSTEP
-      STRSV(JL)=STRSV(JL)+PSTRTV(IROF)*TSTEP
-      RUIST(JL)=RUIST(JL)+(PRUISS(IROF)+PRUISP(IROF))*TSTEP
-      FHUML(JL)=FHUML(JL)+(PFPLCL(IROF)+PFPLSL(IROF))*TSTEP
-      FHUMN(JL)=FHUMN(JL)+(PFPLCN(IROF)+PFPLSN(IROF))*TSTEP
-    ENDDO
-    1001 CONTINUE
-  ENDDO
-
-!  Set JTS=1 since sub-grid scale quantities are not defined
-!  in EC physics.
-!  Evaporation in PDIFTQ is m/s, compatible with precipitation.
-
-  DO JTS=1,1
-    DO JGL=KGL1,KGL2
-      IF( NSTAGP(JGL) == 0 ) GOTO 2001
-      IBEG=NSTAGP(JGL)+IOFF
-      IEND=NSTAGP(JGL)+IOFF+NONL(NPTRFLOFF+JGL,MYSETB)-1
-      DO JL=IBEG,IEND
-        IROF=JL-IBEG+IOFF+NSTABUF(JGL)
-        FCHAS(JL,JTS)=FCHAS(JL,JTS)&
-         &+(PFRTH(IROF,JTS)+PFCLL(IROF,JTS)+PFCLN(IROF,JTS)&
-         &+PFCS(IROF,JTS))*TSTEP
-        FRSOS(JL,JTS)=FRSOS(JL,JTS)+PFRSO(IROF,JTS)*TSTEP
-        FHUMS(JL,JTS)=FHUMS(JL,JTS)&
-         &+(PFPLCL(IROF)+PFPLCN(IROF)+PFPLSL(IROF)+PFPLSN(IROF)&
-         &+ PDIFTQ(IROF))*TSTEP
-        FCHLL(JL,JTS)=FCHLL(JL,JTS)+PFCLL(IROF,JTS)*TSTEP
-        FCHLN(JL,JTS)=FCHLN(JL,JTS)+PFCLN(IROF,JTS)*TSTEP
-        FCHSS(JL,JTS)=FCHSS(JL,JTS)+PFCS (IROF,JTS)*TSTEP
-      ENDDO
-      2001 CONTINUE
-    ENDDO
-  ENDDO
-
-! ********
-ENDIF
-! ********
 
 RETURN
 END SUBROUTINE CUMCOE

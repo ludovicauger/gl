@@ -1,0 +1,11 @@
+#include "odb.h"
+
+/* Dummy entry point of CCMA for libodb_dummy.a */
+
+void 
+CCMA_static_init()
+{
+  char *msg = "CCMA_static_init(): You were not supposed to call this routine";
+  int len = strlen(msg);
+  codb_abort_func_(msg,len);
+}

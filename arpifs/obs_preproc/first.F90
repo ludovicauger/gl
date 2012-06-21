@@ -48,15 +48,10 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MDBVNM   
 
-
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KSET
-
-
-
 
 INTEGER_M :: IVRBLS(JPNUMV)
 
@@ -77,15 +72,13 @@ LOGICAL :: LLNOTFND
 
 !*          1.0   INFORM
 
-WRITE(NULOUT,'(''     FIRST GUESS CHECK '')')
+IF(LSCDPR) WRITE(NULOUT,'(''     FIRST GUESS CHECK '')')
 
 !*          1.1   OBSERVATION TYPE
 
 IOBTYP  = MOD(MTYPOB(KSET),100)
 LLNOTFND = .FALSE.
-DO JV = 1, JPNUMV
-  IVRBLS(JV) = 0
-ENDDO
+IVRBLS(:) = 0
 !*
 !     ------------------------------------------------------------------
 

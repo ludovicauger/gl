@@ -1,7 +1,8 @@
 MODULE YOMSCC
 
-
 #include "tsmbkind.h"
+
+USE YOMTVRAD
 
 IMPLICIT NONE
 
@@ -29,13 +30,14 @@ SAVE
 !     LTARGDROP   L    RELAX BACKGROUND CHECK FOR TARGETED DROPSONDES
 !     LFIRST      L    DO A FIRST GUESS CHECK
 
-!     RFIND_AIREP- Average distance ( meters )  between AIREP obs
-!     RMIND_TOV  - Minimum distance ( meters ) between TOVS obs
-!     RFIND_TOV  - Average distance ( meters ) between TOVS obs
-!     RMIND_SSMI - Minimum distance ( meters ) between SSMI obs
-!     RMIND_SATOB - Minimum distance ( meters ) between SATOB obs
-!     RFIND_SATOB - Average distance ( meters ) between SATOB obs
-!     RMIND_GEO  - Minimum distance (degrees) between GEOS obs
+!     RFIND_AIREP- Average distance ( degrees )  between AIREP obs
+!     RMIND_TOV  - Minimum distance ( degrees ) between TOVS obs
+!     RFIND_TOV  - Average distance ( degrees ) between TOVS obs
+!     RMIND_SSMI - Minimum distance ( degrees ) between SSMI obs
+!     RMIND_SATOB - Minimum distance ( degrees ) between SATOB obs
+!     RFIND_SATOB - Average distance ( degrees ) between SATOB obs
+!     RMIND_RAD1C  - Minimum distance (degrees) between RAD1C obs
+!     RFIND_RAD1C  - Average distance (degrees) between RAD1C obs
 !     RFIND_SSMI_PWC - Average distance (degrees) between SSMI obs 
 !                      for total column water vapour
 !     RFIND_SSMI_WSP - Average distance (degrees) between SSMI obs 
@@ -56,7 +58,8 @@ LOGICAL LFIRST
 REAL_B :: RFIND_AIREP
 REAL_B :: RMIND_TOV
 REAL_B :: RFIND_TOV
-REAL_B :: RMIND_GEO
+REAL_B :: RMIND_RAD1C(0:MXSENSOR)
+REAL_B :: RFIND_RAD1C(0:MXSENSOR)
 REAL_B :: RMIND_SSMI
 REAL_B :: RFIND_SSMI_PWC
 REAL_B :: RFIND_SSMI_WSP

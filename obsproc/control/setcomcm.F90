@@ -73,7 +73,7 @@ NMXOTP  =       10
 
 !*          1.6   MAX. NO. OF OBS. CODE TYPES
 
-NMXOCT  =       11
+NMXOCT  =       12
 
 !*          1.7   MAX. NO. TOVS/ATOVS(LEVEL 1C/GEOS)/SSMI/TRMM CHANNELS
 

@@ -1,4 +1,4 @@
-SUBROUTINE SUINFCE (PFIELD)
+SUBROUTINE SUINFCE
 #ifdef DOC
 
 !**** *SUINFCE*  - Initializes the first guess error.
@@ -11,15 +11,7 @@ SUBROUTINE SUINFCE (PFIELD)
 
 !**   Interface.
 !     ----------
-!        CALL SUINFCE (PFIELD)
-
-!        Explicit arguments :
-!        --------------------
-!            PFIELD - first guess pressure field.
-
-!        Implicit arguments :
-!        --------------------
-!        None
+!        CALL SUINFCE
 
 !     Method.
 !     -------
@@ -53,6 +45,8 @@ SUBROUTINE SUINFCE (PFIELD)
 !        Mike Fisher: 96-08-01  Introduced LRDQERR and L3DBGERR
 !        E. Holm    : 97-11-28  Included ozone
 !        E.Andersson: 99-08-18  Use yomgrb grib codes
+!        Mike Fisher: 00-10-26  Removed PFIELD argument.
+!        Mike Fisher: 00-10-26  Allocation of FCEBUF removed to SUALGES.
 !-----------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
@@ -61,24 +55,22 @@ USE YOMLEG   , ONLY : RMU
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAL   ,NDGEN    ,&
             &NDGENL   ,NDLON    ,NFLEVG   ,NPROMA   ,LSPO3, LGPUA
 USE YOMDYN   , ONLY : NLOSP
-USE YOMCT0   , ONLY : NTASKS   ,LMLTSK   ,LMESSP,  NPROC
+USE YOMCT0   , ONLY : NPROC    ,LELAM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : L3DBGERR ,LCFCE    ,&
-            &LRDQERR  ,NFCEMVO  ,NFCEMU   ,NFCEMTU  ,&
-            &NFCEMD   ,FCEMN    ,NOFCEF   ,&
-            &FCEMNPU  ,NFCEMO3
+USE YOMJG    , ONLY : L3DBGERR ,LCFCE    ,LJBENER  ,LRDQERR  ,&
+            &FCEMN    ,NOFCEF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,&
+USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,&
             &NGPTOT   ,NBDYSZ
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,&
             &NFCEBTU  ,NFCEBD   ,NFCEBO3  ,NFCEBSPU ,FCEBUF
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMMP    , ONLY : MYPROC
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMGRB   , ONLY : NGRBVO   ,NGRBU    ,NGRBGH   ,NGRBT    ,&
             &NGRBLNSP ,NGRBQ    ,NGRB21   ,NGRB22   ,NGRB23   ,&
             &NGRBO3
+USE YOMSP    , ONLY : SP7SP
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATE_GRIDPOINT_BUFFER
 
 
@@ -91,14 +83,14 @@ INTEGER_M :: JPMAXLEV
 INTEGER_M :: JPMAXVAR
 
 PARAMETER (JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20)
-REAL_B, INTENT(IN) :: PFIELD(NBDYSZ)
 
 INTEGER_M :: IDATE, ITIME, INROWS, INVARS, ILEVTYP
 INTEGER_M :: ILONE(JPMAXLAT)
 INTEGER_M :: IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
 
-REAL_B :: ZLATE(JPMAXLAT), ZLON0E(JPMAXLAT)
+REAL_B :: ZLATE(JPMAXLAT), ZLON0E(JPMAXLAT), ZDLONE(JPMAXLAT)
 REAL_B :: ZA(JPMAXLEV,JPMAXVAR), ZB(JPMAXLEV,JPMAXVAR)
+REAL_B :: ZFIELD(NBDYSZ)
 
 REAL_B, ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
 REAL_B, ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
@@ -110,20 +102,14 @@ REAL_B :: ZFCE(NPROMA,NOFCEF)
 CHARACTER (7) :: CLFILE='errgrib'
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IDUM, IEND, IENDC, IENDROW, IFLDOFF, IGL1,&
-             &IGL2, ILAT, ILATOFF, ILEN, ILON, IMAXRECS, &
+INTEGER_M :: IENDC, IFLDOFF, &
              &INFLDS, INPTE, INPTM, IOFF, IOMASTER, IPCT, &
-             &IREADS, IST, ISTAB, ISTC, ISTROW, ISUMMEN, &
-             &IUSERS, IX, J, JGL, JJPCT, JK, JKGLO, JLAT, &
-             &JLEV, JLON, JVAR
+             &ISTC, J, JK, JKGLO, JLEV, JVAR
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDIV, LLFIRST, LLHGT, LLLNSP, LLLNSPU, LLO3,&
-           &LLQ, LLTEMP, LLTU, LLU, LLVORT
+LOGICAL :: LLDIV, LLFIRST, LLLNSPU, LLO3,&
+           &LLQ, LLTU, LLU, LLVORT
 LOGICAL :: LLGPUA
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUM, ZDX
 
 
 INTERFACE
@@ -150,13 +136,12 @@ CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,&
               &INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,&
               &JPMAXLEV)
 
+ZDLONE(1:INROWS) = 2.0_JPRB * RPI / ILONE(1:INROWS)
+
 !       1.5   Test which fields are in the file
 
 LLVORT = ANY(IFIELDS(1:INVARS) == NGRBVO)
 LLU    = ANY(IFIELDS(1:INVARS) == NGRBU)
-LLHGT  = ANY(IFIELDS(1:INVARS) == NGRBGH)
-LLTEMP = ANY(IFIELDS(1:INVARS) == NGRBT)
-LLLNSP = ANY(IFIELDS(1:INVARS) == NGRBLNSP)
 LLQ    = ANY(IFIELDS(1:INVARS) == NGRBQ)
 LLTU   = ANY(IFIELDS(1:INVARS) == NGRB21)
 LLLNSPU= ANY(IFIELDS(1:INVARS) == NGRB22)
@@ -186,62 +171,31 @@ IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !     3.    Interpolate in the horizontal
 
-IF (LMESSP) THEN
-  INPTM = NGPTOT
-ELSE
-  INPTM = SUM(NLOEN(1:NDGL))
-ENDIF
+INPTM = NGPTOT
 
 ALLOCATE (ZLATM(INPTM),ZLONM(INPTM),ZIGRID(INPTM,INFLDS))
 
-IF (LMESSP) THEN
-  DO J=1,NGPTOT
-    ZLONM(J)=GELAM(J)
-    ZLATM(J)=GELAT(J)
-  ENDDO
-ELSE
-  J=0
-  DO  JLAT=1,NDGL
-    DO JLON=1,NLOEN(JLAT)
-      J = J+1
-      ZLONM(J) = REAL(JLON-1,JPRB)*_TWO_*RPI/REAL(NLOEN(JLAT),JPRB)
-      ZLATM(J) = ASIN(RMU(JLAT))
-    ENDDO
-  ENDDO
-ENDIF
+DO J=1,NGPTOT
+  ZLONM(J)=GELAM(J)
+  ZLATM(J)=GELAT(J)
+ENDDO
 
-CALL SUHIFCE(ZLON0E,ZLATE,INROWS,ILONE,ZLONM,ZLATM,INPTM,&
+CALL SUHIFCE(ZLON0E,ZDLONE,ZLATE,INROWS,ILONE,ZLONM,ZLATM,INPTM,&
              &INPTE,INFLDS,ZEGRID,ZIGRID)
 
 DEALLOCATE (ZEGRID,ZLONM,ZLATM)
 
-!     4.    Prepare the forecast error buffer
-
-NFCEBVO   = 0
-NFCEBD    = NFLEVG
-NFCEBQ    = NFLEVG*2
-NFCEBTU   = NFLEVG*3
-NFCEBSPU  = NFLEVG*4
-IF (LSPO3) THEN
-  NFCEBO3 = NFLEVG*4+1
-ELSE
-  NFCEBO3 = HUGE(1)
-ENDIF
-NFCEBZ    = HUGE(1)
-
-CALL ALLOCATE_GRIDPOINT_BUFFER ('FCEBUF',FCEBUF,NOFCEF,1,6)
-
-!*    5.     Interpolate forecast error variances in the vertical and
+!*    4.     Interpolate forecast error variances in the vertical and
 !            store in the forecast error buffer
 
-IF (LMESSP) THEN
-  ALLOCATE (ZVALM (NPROMA,NFLEVG))
-  ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
-  ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
+ALLOCATE (ZVALM (NPROMA,NFLEVG))
+ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
+ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
+
+IF(LELAM) THEN
+  CALL ESPEREE(1,1,SP7SP,ZFIELD)
 ELSE
-  ALLOCATE (ZVALM (NDLON,NFLEVG))
-  ALLOCATE (ZPRSFO(NDLON,NFLEVG))
-  ALLOCATE (ZPRSHO(NDLON,0:NFLEVG))
+  CALL SPEREE(1,1,SP7SP,ZFIELD)
 ENDIF
 
 LLFIRST = .TRUE.
@@ -251,7 +205,7 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
 
 !     ------------------------------------------------------------------
 
-!*    5.1   Identify field
+!*    5.    Identify field
 !           --------------
 
   IF (IFIELDS(JVAR) == NGRBU ) THEN
@@ -263,7 +217,6 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
     IOFF = NFCEBD
   ELSEIF (IFIELDS(JVAR) == NGRBGH) THEN
     CYCLE VARIABLE_LOOP
-    IOFF = NFCEBZ
   ELSEIF (IFIELDS(JVAR) == NGRBQ) THEN
     IF (.NOT.LRDQERR) CYCLE VARIABLE_LOOP
     IOFF = NFCEBQ
@@ -281,284 +234,135 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
     CYCLE VARIABLE_LOOP
   ENDIF
 
-  IF (LMESSP) THEN
-    ALLOCATE (ZPRSFI(NPROMA,  INLEVS(JVAR)))
-    ALLOCATE (ZVALH (NPROMA,0:INLEVS(JVAR)))
+  ALLOCATE (ZPRSFI(NPROMA,  INLEVS(JVAR)))
+  ALLOCATE (ZVALH (NPROMA,0:INLEVS(JVAR)))
 
-    IPCT=1
-    MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
-      ISTC=1
-      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
-      IF(JVAR /= 1) THEN
-        IF(FCEBUF%LFILLED) THEN
-          CALL SC2RDG(FCEBUF,IPCT,JKGLO,ISTC,IENDC,ZFCE)
-        ENDIF
-      ELSE
-        ZFCE(:,:) = _ZERO_
+  IPCT=1
+  MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
+    ISTC=1
+    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IF(JVAR /= 1) THEN
+      IF(FCEBUF%LFILLED) THEN
+        CALL SC2RDG(FCEBUF,IPCT,JKGLO,ISTC,IENDC,ZFCE)
       ENDIF
+    ELSE
+      ZFCE(:,:) = _ZERO_
+    ENDIF
 
 !     5.2   Interpolate in the vertical  (Message Passing)
 
-      IF (INLEVS(JVAR) /= 1) THEN
-
-        IF (NLOSP == 1) THEN
-          DO JK=ISTC,IENDC
-            ZPRSHO(JK,NFLEVG)=     PFIELD(JKGLO-1+JK)
-          ENDDO
-        ELSE
-          DO JK=ISTC,IENDC
-            ZPRSHO(JK,NFLEVG)= EXP(PFIELD(JKGLO-1+JK))
-          ENDDO
-        ENDIF
-
-        CALL GPPRE(NPROMA,ISTC,IENDC,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
-
-        DO JLEV=1,INLEVS(JVAR)
-          DO JK=ISTC,IENDC
-            ZPRSFI(JK,JLEV) =  ZA(JLEV,JVAR)+ ZPRSHO(JK,NFLEVG)*ZB(JLEV,JVAR)
-            ZVALH (JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
-          ENDDO
+    IF (INLEVS(JVAR) /= 1) THEN
+      
+      IF (NLOSP == 1) THEN
+        DO JK=ISTC,IENDC
+          ZPRSHO(JK,NFLEVG)=     ZFIELD(JKGLO-1+JK)
         ENDDO
-
-        ZVALH(ISTC:IENDC,0) = ZVALH(ISTC:IENDC,1)
-
-        IF (ISTC /= 1) THEN
-          WRITE (NULOUT,*) 'SUINFCE calls SUVIFCE with ISTC /= 1'
-          CALL ABOR1 ('SUINFCE calls SUVIFCE with ISTC /= 1')
-        ENDIF
-
-        CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,IENDC-ISTC+1,&
-         &INLEVS(JVAR),ZVALM,ZPRSFO,NFLEVG)
-
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            ZFCE(JK,IOFF+JLEV) = ZVALM(JK,JLEV)
-          ENDDO
+      ELSE
+        DO JK=ISTC,IENDC
+          ZPRSHO(JK,NFLEVG)= EXP(ZFIELD(JKGLO-1+JK))
         ENDDO
+      ENDIF
+
+      CALL GPPRE(NPROMA,ISTC,IENDC,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
+      
+      DO JLEV=1,INLEVS(JVAR)
+        DO JK=ISTC,IENDC
+          ZPRSFI(JK,JLEV) =  ZA(JLEV,JVAR)+ ZPRSHO(JK,NFLEVG)*ZB(JLEV,JVAR)
+          ZVALH (JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
+        ENDDO
+      ENDDO
+
+      ZVALH(ISTC:IENDC,0) = ZVALH(ISTC:IENDC,1)
+
+      IF (ISTC /= 1) THEN
+        WRITE (NULOUT,*) 'SUINFCE calls SUVIFCE with ISTC /= 1'
+        CALL ABOR1 ('SUINFCE calls SUVIFCE with ISTC /= 1')
+      ENDIF
+      
+      CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,IENDC-ISTC+1,&
+       &INLEVS(JVAR),ZVALM,ZPRSFO,NFLEVG)
+      
+      DO JLEV=1,NFLEVG
+        DO JK=ISTC,IENDC
+          ZFCE(JK,IOFF+JLEV) = ZVALM(JK,JLEV)
+        ENDDO
+      ENDDO
 
 !     5.3   Don't interpolate single level data
 
-      ELSE
-        DO JK=ISTC,IENDC
-          ZFCE(JK,IOFF+1) = ZIGRID(JKGLO-1+JK,IFLDOFF+1)
-        ENDDO
-      ENDIF
+    ELSE
+      DO JK=ISTC,IENDC
+        ZFCE(JK,IOFF+1) = ZIGRID(JKGLO-1+JK,IFLDOFF+1)
+      ENDDO
+    ENDIF
 
 !     IN THE CASE OF HEIGHT CONVERT FROM HEIGHT TO GEOPOTENTIAL
 
-      IF (IOFF == NFCEBZ) THEN
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            ZFCE(JK,IOFF+JLEV) = ZFCE(JK,IOFF+JLEV)*RG
-          ENDDO
+    IF (IOFF == NFCEBZ) THEN
+      DO JLEV=1,NFLEVG
+        DO JK=ISTC,IENDC
+          ZFCE(JK,IOFF+JLEV) = ZFCE(JK,IOFF+JLEV)*RG
         ENDDO
-      ENDIF
+      ENDDO
+    ENDIF
 
 !     IN THE CASE OF WIND, CALCULATE APPROPRIATE VORTICITY ERRORS
 
-      IF (IOFF == NFCEBVO .AND. .NOT.LLVORT) THEN
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            ZFCE(JK,IOFF +JLEV) = ZFCE(JK,IOFF+JLEV)&
-             &*FCEMN(JLEV,NFCEMVO)&
-             &/FCEMN(JLEV,NFCEMU)
-          ENDDO
+    IF (IOFF == NFCEBVO .AND. .NOT.LLVORT) THEN
+      DO JLEV=1,NFLEVG
+        DO JK=ISTC,IENDC
+          ZFCE(JK,IOFF +JLEV) = ZFCE(JK,IOFF+JLEV)&
+           &                   *FCEMN%VO(JLEV)/FCEMN%U(JLEV)
         ENDDO
-      ENDIF
+      ENDDO
+    ENDIF
 
 !     CALCULATE APPROPRIATE DIVERGENCE ERRORS IF NOT AVAILABLE
 
-      IF (LLFIRST .AND. .NOT.LLDIV) THEN
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            ZFCE(JK,NFCEBD+JLEV) = FCEMN(JLEV,NFCEMD)
-          ENDDO
+    IF (LLFIRST .AND. .NOT.LLDIV) THEN
+      DO JLEV=1,NFLEVG
+        DO JK=ISTC,IENDC
+          ZFCE(JK,NFCEBD+JLEV) = FCEMN%D(JLEV)
         ENDDO
-      ENDIF
+      ENDDO
+    ENDIF
 
 !     CALCULATE UNBALANCED TEMPERATURE IF NOT AVAILABLE
 
-      IF (LLFIRST .AND. .NOT.LLTU) THEN
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            ZFCE(JK,NFCEBTU+JLEV) = FCEMN(JLEV,NFCEMTU)
-          ENDDO
+    IF (LLFIRST .AND. .NOT.LLTU) THEN
+      DO JLEV=1,NFLEVG
+        DO JK=ISTC,IENDC
+          ZFCE(JK,NFCEBTU+JLEV) = FCEMN%TU(JLEV)
         ENDDO
-      ENDIF
+      ENDDO
+    ENDIF
 
 !     CALCULATE UNBALANCED OZONE IF NOT AVAILABLE
 
-      IF (LLFIRST .AND. .NOT.LLO3.AND. LSPO3) THEN
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            ZFCE(JK,NFCEBO3+JLEV) = FCEMN(JLEV,NFCEMO3)
-          ENDDO
+    IF (LLFIRST .AND. .NOT.LLO3.AND. LSPO3) THEN
+      DO JLEV=1,NFLEVG
+        DO JK=ISTC,IENDC
+          ZFCE(JK,NFCEBO3+JLEV) = FCEMN%O3(JLEV)
         ENDDO
-      ENDIF
+      ENDDO
+    ENDIF
 
 !     CALCULATE UNBALANCED LNSP IF NOT AVAILABLE
-
-      IF (LLFIRST .AND. .NOT.LLLNSPU) THEN
-        DO JK=ISTC,IENDC
-          ZFCE(JK,NFCEBSPU+1) = FCEMNPU
-        ENDDO
-      ENDIF
+    
+    IF (LLFIRST .AND. .NOT.LLLNSPU) THEN
+      DO JK=ISTC,IENDC
+        ZFCE(JK,NFCEBSPU+1) = FCEMN%PSU
+      ENDDO
+    ENDIF
 !     ------------------------------------------------------------------
 
 !*    7.    SAVE THE INTERPOLATED VALUES IN FCEBUF  (Message Passing)
 !           ---------------------------------------------------------
 
-      CALL SC2WRG(FCEBUF,IPCT,JKGLO,ISTC,IENDC,ZFCE)
+    CALL SC2WRG(FCEBUF,IPCT,JKGLO,ISTC,IENDC,ZFCE)
+    
+  ENDDO MESSP_LOOP
 
-    ENDDO MESSP_LOOP
-
-  ELSE
-
-!     ------------------------------------------------------------------
-
-    ALLOCATE (ZVALH (NDLON,0:INLEVS(JVAR)))
-    ALLOCATE (ZPRSFI(NDLON,  INLEVS(JVAR)))
-
-    SHMEM_LOOP : DO JJPCT=NDGSA,NSLBR
-      IF (NSLBCT(3,JJPCT)  ==  1 ) THEN
-        ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-        IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-        IST    = NCIST(ISTROW)
-        IEND   = NCIEND(IENDROW)
-        IPCT   = JJPCT
-        ISTC   = NCIST(ISTROW)
-        IENDC  = NCIEND(IENDROW)
-        IF(JVAR /= 1) THEN
-          IF(FCEBUF%LFILLED) THEN
-            CALL SC2RDG(FCEBUF,IPCT,1,ISTC,IENDC,ZFCE)
-          ENDIF
-        ELSE
-          ZFCE(:,:) = _ZERO_
-        ENDIF
-
-        DO JLAT=ISTROW,IENDROW
-          ILON = NLOEN(JLAT)
-          ISTAB = NSTABUF(JLAT)
-
-!     5.2    Interpolate in the vertical  (Shared Memory)
-
-          IF (INLEVS(JVAR) /= 1) THEN
-
-            IF (NLOSP == 1) THEN
-              DO JLON=1,ILON
-                ZPRSHO(JLON,NFLEVG)=    PFIELD(JLON+NSTAGP(JLAT))
-              ENDDO
-            ELSE
-              DO JLON=1,ILON
-                ZPRSHO(JLON,NFLEVG)=EXP(PFIELD(JLON+NSTAGP(JLAT)))
-              ENDDO
-            ENDIF
-
-            CALL GPPRE(NDLON,1,ILON,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)
-
-            ILATOFF = SUM(NLOEN(1:JLAT-1))
-            DO JLEV=1,INLEVS(JVAR)
-              DO JLON=1,ILON
-                ZPRSFI(JLON,JLEV) = ZA(JLEV,JVAR)&
-                 &+ ZPRSHO(JLON,NFLEVG)*ZB(JLEV,JVAR)
-                ZVALH(JLON,JLEV) =ZIGRID(JLON+ILATOFF,JLEV+IFLDOFF)
-              ENDDO
-            ENDDO
-
-            ZVALH(:,0) = ZVALH(:,1)
-
-            CALL SUVIFCE (ZVALH,ZPRSFI,NDLON,ILON,INLEVS(JVAR),&
-             &ZVALM,ZPRSFO,NFLEVG)
-
-            DO JLEV=1,NFLEVG
-              DO JLON=1,ILON
-                ZFCE(ISTAB+JLON,IOFF+JLEV) = ZVALM(JLON,JLEV)
-              ENDDO
-            ENDDO
-
-!     5.3   Don't interpolate single level data
-
-          ELSE
-            DO JLON=1,ILON
-              ZFCE(ISTAB+JLON,IOFF+1) =ZIGRID(JLON+ILATOFF,IFLDOFF+1)
-            ENDDO
-          ENDIF
-
-!     IN THE CASE OF HEIGHT CONVERT FROM HEIGHT TO GEOPOTENTIAL
-
-          IF (IOFF == NFCEBZ) THEN
-            DO JLEV=1,NFLEVG
-              DO JLON=1,ILON
-                ZFCE(ISTAB+JLON,IOFF+JLEV) = ZFCE(ISTAB+JLON,IOFF+JLEV)*RG
-              ENDDO
-            ENDDO
-          ENDIF
-
-!     IN THE CASE OF WIND, CALCULATE APPROPRIATE VORTICITY ERRORS
-
-          IF (IOFF == NFCEBVO .AND. .NOT.LLVORT) THEN
-            DO JLEV=1,NFLEVG
-              DO JLON=1,ILON
-                ZFCE(ISTAB+JLON,IOFF+JLEV) =&
-                 &ZFCE(ISTAB+JLON,IOFF+JLEV)*FCEMN(JLEV,NFCEMVO)&
-                 &/FCEMN(JLEV,NFCEMU)
-              ENDDO
-            ENDDO
-          ENDIF
-
-!     CALCULATE APPROPRIATE DIVERGENCE ERRORS IF NOT AVAILABLE
-
-          IF (LLFIRST .AND. .NOT.LLDIV) THEN
-            DO JLEV=1,NFLEVG
-              DO JLON=1,ILON
-                ZFCE(ISTAB+JLON,NFCEBD+JLEV) = FCEMN(JLEV,NFCEMD)
-              ENDDO
-            ENDDO
-          ENDIF
-
-!     CALCULATE UNBALANCED TEMPERATURE IF NOT AVAILABLE
-
-          IF (LLFIRST .AND. .NOT.LLTU) THEN
-            DO JLEV=1,NFLEVG
-              DO JLON=1,ILON
-                ZFCE(ISTAB+JLON,NFCEBTU+JLEV)= FCEMN(JLEV,NFCEMTU)
-              ENDDO
-            ENDDO
-          ENDIF
-
-!     CALCULATE UNBALANCED OZONE IF NOT AVAILABLE
-
-          IF (LLFIRST .AND. .NOT.LLO3.AND. LSPO3) THEN
-            DO JLEV=1,NFLEVG
-              DO JLON=1,ILON
-                ZFCE(ISTAB+JLON,NFCEBO3+JLEV)= FCEMN(JLEV,NFCEMO3)
-              ENDDO
-            ENDDO
-          ENDIF
-
-!     CALCULATE UNBALANCED LNSP IF NOT AVAILABLE
-
-          IF (LLFIRST .AND. .NOT.LLLNSPU) THEN
-            DO JLON=1,ILON
-              ZFCE(ISTAB+JLON,NFCEBSPU+1) = FCEMNPU
-            ENDDO
-          ENDIF
-
-!     ------------------------------------------------------------------
-
-!*    7.    SAVE THE INTERPOLATED VALUES IN FCEBUF (SHARED MEMORY)
-!           ------------------------------------------------------
-
-          ZFCE(ISTAB,:)        = ZFCE(ISTAB+ILON,:)
-          ZFCE(ISTAB+ILON+1,:) = ZFCE(ISTAB+1,:)
-          ZFCE(ISTAB+ILON+2,:) = ZFCE(ISTAB+2,:)
-        ENDDO
-        CALL SC2WRG(FCEBUF,IPCT,1,ISTC,IENDC,ZFCE)
-      ENDIF
-
-    ENDDO SHMEM_LOOP
-
-  ENDIF
 
   DEALLOCATE (ZVALH)
   DEALLOCATE (ZPRSFI)
@@ -605,7 +409,6 @@ CALL STEPO('00000Y000')
 LGPUA=LLGPUA
 
 !     ------------------------------------------------------------------
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 RETURN
 END SUBROUTINE SUINFCE

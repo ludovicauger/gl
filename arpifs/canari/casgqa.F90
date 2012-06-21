@@ -1,10 +1,11 @@
 SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KH, KTSK)
 !****-------------------------------------------------------------------
-!****  DK CASGQA : SELECTION D'AU PLUS KMXGQ OBSERVATIONS
-!****     ------   PAR QUADRANT (OU SECTEUR)
+!****    CASGQA : SELECTION D'AU PLUS KMXGQ OBSERVATIONS
+!****    ------   PAR QUADRANT (OU SECTEUR)
 !****
-!****   Auteurs :      MCP 04/90; VC 08/92
+!****    Auteur : MCP 04/90; VC 08/92
 !****-------------------------------------------------------------------
+
 !  ENTREE:  KMXGQ : nb. max. d'obs. par secteurs
 !  ------   KMXGSL: dimension de KASEL, KQSEL, PDSEL
 !           PLAT  : latitude en radian
@@ -27,18 +28,27 @@ SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KH, KTSK)
 !  DESCRIPTION:     ON TRIE LES OBSERVATIONS PAR QUADRANT. QUAND IL Y
 !  -----------      A TROP D'OBSERVATIONS DANS UN QUADRANT, ON GARDE
 !                   LES KMXGQ PLUS PROCHES DU POINT CENTRAL DE RECHERCHE
+!
+!    DETERMINATION DE QUADRANT
+!    =========================                        ^    .P2
+!                                                     !   .
+!    LE NUMERO DE QUADRANT NE DEPEND           2      !  .   1
+!    QUE DU SIGNE DE SIN(BETA1) ET                    ! .
+!    DE COS(BETA1) DEFINIS DANS QADITS.  ------------ P1------------> Est
+!    DE CE FAIT ON UTILISE LES FONCTIONS              !
+!    DONNANT LE NUMERATEUR SEUL POUR           3      !      4
+!    CES CALCULS.                                     !
 
 !  MODIFICATIONS:   07/96 F. Taillefer : suppression NIQSELG
-!  -------------
+!  -------------    11/00 F. Taillefer : CMAFOC --> ODB
 !****------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE QAPCAD   , ONLY : JPQUAD
-USE YOMOBA   , ONLY : ROBSAR
-USE YOMCMHDR , ONLY : NCMLAT   ,NCMLON
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
-USE YOMCST   , ONLY : RA      !cvj inlining de caquad
+USE YOMCST   , ONLY : RA
+USE YOMDB    , ONLY : ROBHDR   ,MDBLON   ,MDBLAT
 
 
 IMPLICIT NONE
@@ -46,23 +56,16 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: ISMAX
 
-
-
 !     DUMMY REAL SCALARS
-REAL_B :: PLAT
-REAL_B :: PLON
-
-
-
+REAL_B :: PLAT, PLON
 
 INTEGER_M :: KMXGQ, KMXGSL, KTYPO, KH, KTSK
 
 INTEGER_M :: IASEL(KMXGQ,JPQUAD), INSEL(JPQUAD), IQSEL(KMXGSL)
 REAL_B ::    ZDSEL(KMXGQ,JPQUAD)
-INTEGER_M :: JQ, JOB
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAD, IFTQA1, IFTQA2, II, JDEC, JTYPO
+INTEGER_M :: IAD, IFTQA1, IFTQA2, II, IDEC, IQ, JTYPO, JOB, JQ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZLA1, ZLA2, ZLO1, ZLO2
@@ -73,29 +76,24 @@ REAL_B :: ZLA1, ZLA2, ZLO1, ZLO2
 !**---------------------------------------------------------------------
 !**  - 1 - INITIALISATION PREALABLE.
 !**        ------------------------
-!**
 
 INSEL = 0
 
-JDEC = 0
+IDEC = 0
 DO JTYPO = 1 , KTYPO-1
-  JDEC = JDEC + NINSELG(JTYPO,KH,KTSK)
+  IDEC = IDEC + NINSELG(JTYPO,KH,KTSK)
 ENDDO
 
 !**---------------------------------------------------------------------
 !**  - 2 - TRI PAR QUADRANT ET COMPTAGE AVEC LIMITATION EVENTUELLE.
 !**        -------------------------------------------------------
-!**
 
 DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
-  IAD = NIASELG(JDEC+JOB,KH,KTSK)
-!vj     IQSEL(JOB) = CAQUAD(PLAT, PLON,
-!vj  &                      ROBSAR(IAD+NCMLAT), ROBSAR(IAD+NCMLON))
-!vj inlinning de caquad
+  IAD = NIASELG(IDEC+JOB,KH,KTSK)
   ZLA1 = PLAT
   ZLO1 = PLON
-  ZLA2 = ROBSAR(IAD+NCMLAT)
-  ZLO2 = ROBSAR(IAD+NCMLON)
+  ZLA2 = ROBHDR(IAD,MDBLAT)
+  ZLO2 = ROBHDR(IAD,MDBLON)
   IF (CASI1N(ZLA1,ZLA2,COS(ZLO2-ZLO1)) >= _ZERO_) THEN
     IFTQA1=1
     IFTQA2=2
@@ -109,17 +107,18 @@ DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
     IQSEL(JOB)=IFTQA2
   ENDIF
 ENDDO
+
 DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
-  JQ = IQSEL(JOB)
-  IF (INSEL(JQ) < KMXGQ) THEN
-    INSEL(JQ)           = INSEL(JQ) + 1
-    IASEL(INSEL(JQ),JQ) = NIASELG(JDEC+JOB,KH,KTSK)
-    ZDSEL(INSEL(JQ),JQ) = RZDSELG(JDEC+JOB,KH,KTSK)
+  IQ = IQSEL(JOB)
+  IF (INSEL(IQ) < KMXGQ) THEN
+    INSEL(IQ)           = INSEL(IQ) + 1
+    IASEL(INSEL(IQ),IQ) = NIASELG(IDEC+JOB,KH,KTSK)
+    ZDSEL(INSEL(IQ),IQ) = RZDSELG(IDEC+JOB,KH,KTSK)
   ELSE
-    II = ISMAX(INSEL(JQ), ZDSEL(1,JQ), 1)
-    IF (RZDSELG(JDEC+JOB,KH,KTSK) < ZDSEL(II,JQ)) THEN
-      IASEL(II,JQ) = NIASELG(JDEC+JOB,KH,KTSK)
-      ZDSEL(II,JQ) = RZDSELG(JDEC+JOB,KH,KTSK)
+    II = ISMAX(INSEL(IQ), ZDSEL(1,IQ), 1)
+    IF (RZDSELG(IDEC+JOB,KH,KTSK) < ZDSEL(II,IQ)) THEN
+      IASEL(II,IQ) = NIASELG(IDEC+JOB,KH,KTSK)
+      ZDSEL(II,IQ) = RZDSELG(IDEC+JOB,KH,KTSK)
     ENDIF
   ENDIF
 ENDDO
@@ -127,14 +126,13 @@ ENDDO
 !**---------------------------------------------------------------------
 !**  - 3 - RANGEMENT POUR LA SORTIE.
 !**        ------------------------
-!**
 
 NINSELG(KTYPO,KH,KTSK) = 0
 DO JQ  = 1 , JPQUAD
   DO JOB = 1 , INSEL(JQ)
     NINSELG(KTYPO,KH,KTSK) = NINSELG(KTYPO,KH,KTSK) + 1
-    NIASELG(JDEC+NINSELG(KTYPO,KH,KTSK),KH,KTSK) = IASEL(JOB,JQ)
-    RZDSELG(JDEC+NINSELG(KTYPO,KH,KTSK),KH,KTSK) = ZDSEL(JOB,JQ)
+    NIASELG(IDEC+NINSELG(KTYPO,KH,KTSK),KH,KTSK) = IASEL(JOB,JQ)
+    RZDSELG(IDEC+NINSELG(KTYPO,KH,KTSK),KH,KTSK) = ZDSEL(JOB,JQ)
   ENDDO
 ENDDO
 

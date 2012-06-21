@@ -4,6 +4,7 @@ MODULE commwrite
 
 USE YOMPARALLEL, ONLY : NPROC, MYPROC
 USE YOMSIZEOF  , ONLY : SIZEOF_REAL, SIZEOF_INT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -27,7 +28,7 @@ INTEGER_M, parameter :: acklen  = 1
 INTEGER_M, parameter :: acktype = 1
 INTEGER_M, parameter :: acktag  = 100
 INTEGER_M :: msgtype, msgtag, chunksize
-INTEGER_M :: recvcount, recvfrom, recvtag
+INTEGER_M :: recvcount
 
 CONTAINS
 
@@ -88,12 +89,9 @@ if (io_PE) then
       do while (len > 0)
         ack  = min(msgbuflen, len)
 
-        CALL mpe_send(ack, acklen, acktype, j, acktag,0, 0, 0,iret)
-
-        CALL mpe_recv(msgbuf, ack, msgtype, j, msgtag,&
-         &0, 0, 0,&
-         &recvcount, recvfrom, recvtag, &
-         &iret)
+        CALL MPL_SEND(ack,KDEST=j,KTAG=acktag,KERROR=iret)
+        CALL MPL_RECV(msgbuf(1:ack),KSOURCE=j,KTAG=msgtag,KERROR=iret, &
+                    & KOUNT=recvcount)
 
         if (present(saved_buflen)) then
           chunksize = min(recvcount, saved_buflen - k)
@@ -131,15 +129,10 @@ else
   k = 0
 
   do while (len > 0)
-    CALL mpe_recv(ack, acklen, acktype, concat_PE, acktag,&
-     &0, 0, 0,&
-     &recvcount, recvfrom, recvtag, &
-     &iret)
+    CALL MPL_RECV(ack,KSOURCE=concat_PE,KTAG=acktag,KERROR=iret, &
+                    & KOUNT=recvcount)
 
-    CALL mpe_send(array(k + 1), ack, msgtype,&
-     &concat_PE, msgtag,&
-     &0, 0, 0,&
-     &iret)
+    CALL MPL_SEND(array(k+1:k+ack),KDEST=concat_PE,KTAG=msgtag,KERROR=iret)
 
     len = len - ack
     k   =   k + ack
@@ -212,12 +205,10 @@ if (io_PE) then
       do while (len > 0)
         ack  = min(msgbuflen, len)
 
-        CALL mpe_send(ack, acklen, acktype, j, acktag,0, 0, 0,iret)
+        CALL MPL_SEND(ack,KDEST=j,KTAG=acktag,KERROR=iret)
 
-        CALL mpe_recv(msgbuf, ack, msgtype, j, msgtag,&
-         &0, 0, 0,&
-         &recvcount, recvfrom, recvtag, &
-         &iret)
+        CALL MPL_RECV(msgbuf(1:ack),KSOURCE=j,KTAG=msgtag,KERROR=iret, &
+                    & KOUNT=recvcount)
 
         if (present(saved_buflen)) then
           chunksize = min(recvcount, saved_buflen - k)
@@ -258,15 +249,10 @@ else
   k = 0
 
   do while (len > 0)
-    CALL mpe_recv(ack, acklen, acktype, concat_PE, acktag,&
-     &0, 0, 0,&
-     &recvcount, recvfrom, recvtag, &
-     &iret)
+    CALL MPL_RECV(ack,KSOURCE=concat_PE,KTAG=acktag,KERROR=iret, &
+                & KOUNT=recvcount)
 
-    CALL mpe_send(array(k + 1), ack, msgtype,&
-     &concat_PE, msgtag,&
-     &0, 0, 0,&
-     &iret)
+    CALL MPL_SEND(array(k+1:k+ack),KDEST=concat_PE,KTAG=msgtag,KERROR=iret)
 
     len = len - ack
     k   =   k + ack

@@ -1,0 +1,24 @@
+//
+//   proto1
+//
+
+TYPE your_alias int;
+
+TYPE myalias = pk2int;
+
+TYPEDEF STATUS_t AS (
+	bit1 active, 
+	bit1 passive);
+
+TABLE hdr : (
+	pk2int procid,
+	myalias seqno,
+	pk9real lat,
+	real8 lon,
+	string statid,
+	STATUS_t status,
+	@link body);
+
+CREATE TABLE body AS (
+	int varno,
+	pk9real depar);

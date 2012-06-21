@@ -10,15 +10,15 @@ IMPLICIT NONE
 SAVE
 
 !****----------------------------------------------------------------
-!****  CD QALOLA : Definition en latitude/longitude des boites d'obs.
-!****  ---------
-!****  Auteur                : Y. Durand                   30/03/89
-!****  Derniere modification : Ph. Caille                  19/03/91
+!****   QALOLA : Definition en latitude/longitude des boites d'obs.
+!****   ------
+!****   Auteur                : Y. Durand                   30/03/89
+!****   Derniere modification : Ph. Caille                  19/03/91
 !****----------------------------------------------------------------
 !***  RLAB   : latitudes des bords nord des boites geographiques
 !***  RLOB   : longitudes des bords ouest des boites geographiques
 !***-----------------------------------------------------------------
-REAL_B :: RLAB(JPBNLB)
-REAL_B :: RLOB(JPBNLP)
+REAL_B,ALLOCATABLE :: RLAB(:)
+REAL_B,ALLOCATABLE :: RLOB(:)
 
 END MODULE QALOLA

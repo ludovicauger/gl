@@ -12,6 +12,8 @@ SUBROUTINE TRARECA (PSLAC,PSLOC,PCLOC,PSLAR,PSLOR,PCLOR,KLEN &
 !                                              derniere rotation       C
 !        Modified 05/11/95 M.Hamrud  -----> security for PSLAC if      C
 !                                           KTYP=1                     C
+!        Modified 20/11/00 R. El Khatib ---> security PSLOC/PCLOC      C
+!                                            at pole of interest       C
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 
 
@@ -114,6 +116,12 @@ IF (KTYP == 2) THEN
     PSLAC(JL)=MAX(-_ONE_, MIN(_ONE_,PSLAC(JL)))
     PCLOC(JL)=MAX(-_ONE_, MIN(_ONE_,PCLOC(JL)))
     PSLOC(JL)=MAX(-_ONE_, MIN(_ONE_,PSLOC(JL)))
+  ENDDO
+  DO JL=1,KLEN
+    IF (PCLOC(JL)**2+PSLOC(JL)**2 < _HALF_ ) THEN
+      PSLOC(JL)=_ONE_
+      PCLOC(JL)=_ZERO_
+    ENDIF
   ENDDO
 
 !     ------------------------------------------------------------------

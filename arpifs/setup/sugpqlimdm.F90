@@ -56,7 +56,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
 USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT   ,NBDYSZ
-USE YOMCT0   , ONLY : LSPRT    ,LMESSP
+USE YOMCT0   , ONLY : LSPRT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGPUAB , ONLY : GPUABUF
 
@@ -89,10 +89,6 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
-
-IF(.NOT.LMESSP) THEN
-  CALL ABOR1(' SUGPQLIMDM CALLED WITH LMESSP=FALSE')
-ENDIF
 
 !     ------------------------------------------------------------------
 

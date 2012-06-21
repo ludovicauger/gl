@@ -1,16 +1,20 @@
 SUBROUTINE SRFT(&
   &KIDIA  , KFDIA  , KLON   , KLEVS , KTILES,&
+  &KDHVTTS,KDHFTTS , &
   &PTMST  ,&
   &PTSAM1M, PWSAM1M,&
   &PFRTI  , PAHFSTI, PEVAPTI,&
   &PSLRFL ,PSSRFLTI, PGSN   ,&
-  &PCTSA  , PTSA   , PTSDFL , LDLAND)
+  &PCTSA  , PTSA   , PTSDFL , LDLAND,&
+  &PDHTTS)
 
 !**** *SRFT* - Computes temperature changes in soil.
 
 !     P.VITERBO      E.C.M.W.F.     16/03/93
 !     A.Beljaars     E.C.M.W.F.     12/03/1999
 !                    (implicit solution of diffusion equation)
+!     P.VITERBO      E.C.M.W.F.     17/05/2000
+!                    (Surface DDH for TILES)
 
 !     PURPOSE.
 !     --------
@@ -34,6 +38,8 @@ SUBROUTINE SRFT(&
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SOIL LAYERS
 !    *KTILES*     NUMBER OF SURFACE TILES
+!    *KDHVTTS*    Number of variables for soil energy budget
+!    *KDHFTTS*    Number of fluxes for soil energy budget
 
 !     INPUT PARAMETERS (REAL):
 
@@ -64,7 +70,7 @@ SUBROUTINE SRFT(&
 
 !    *PTSA*       SOIL TEMPERATURE                               K
 !    *PTSDFL*     UPWARD FLUX BETWEEN SURFACE AND DEEP LAYER     W/M**2
-
+!    *PDHTTS*     Diagnostic array for soil T (see module yomcdh)
 
 !     METHOD.
 !     -------
@@ -89,7 +95,7 @@ USE YOMCST   , ONLY : RLVTT
 USE YOESOIL  , ONLY : RLAMBDADRY,RLAMSAT1 ,RLAMBDAICE,&
             &RLAMBDAWAT,RKERST1  ,RKERST2  ,RKERST3,&
             &RTF1      ,RTF2     ,RTF3     ,RTF4   ,&
-            &RWSAT     ,RDAT     ,RSIMP
+            &RWSAT     ,RDAT     ,RSIMP    ,RRCSOIL
 
 IMPLICIT NONE
 
@@ -100,6 +106,7 @@ INTEGER_M :: KIDIA
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
 INTEGER_M :: KTILES
+INTEGER_M :: KDHVTTS,KDHFTTS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
@@ -119,6 +126,7 @@ REAL_B :: PTSA(KLON,KLEVS),PCTSA(KLON,KLEVS)
 REAL_B :: PTSDFL(KLON)
 REAL_B :: PFRTI(KLON,KTILES),PSSRFLTI(KLON,KTILES),&
      &PAHFSTI(KLON,KTILES),PEVAPTI(KLON,KTILES)
+REAL_B :: PDHTTS(KLON,KLEVS,KDHVTTS+KDHFTTS)
 
 !      LOCAL VARIABLES
 
@@ -159,7 +167,7 @@ DO JL=KIDIA,KFDIA
 !         7 and 8 add up to 1 for land. PGSN(JL) is already 
 !         smeared out over the entire grid square. In future 
 !         (when fractional land is used), ZSSRFL+ZSLRFL+ZTHFL 
-!         should be devided by the sum of fractions 3,4,6 and 8. 
+!         should be divided by the sum of fractions 3,4,6 and 8. 
 
     ZSSRFL=PFRTI(JL,3)*PSSRFLTI(JL,3)&
      &+PFRTI(JL,4)*PSSRFLTI(JL,4)&
@@ -260,7 +268,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 
-!*         6. New temperatures
+!*         7. New temperatures
 !             ----------------
 
 DO JK=1,KLEVS
@@ -272,6 +280,66 @@ DO JK=1,KLEVS
     ENDIF
   ENDDO
 ENDDO
+
+
+!*         7a. DDH diagnostics
+!              ---------------
+
+DO JL=KIDIA,KFDIA
+  IF (LLDOSOIL(JL)) THEN
+! Sensible heat flux
+    PDHTTS(JL,1,9)=PFRTI(JL,3)*PAHFSTI(JL,3)+&
+     &             PFRTI(JL,4)*PAHFSTI(JL,4)+&
+     &             PFRTI(JL,6)*PAHFSTI(JL,6)+&
+     &             PFRTI(JL,8)*PAHFSTI(JL,8)
+! Latent heat flux
+    PDHTTS(JL,1,10)=RLVTT*(PFRTI(JL,3)*PEVAPTI(JL,3)+&
+     &                     PFRTI(JL,4)*PEVAPTI(JL,4)+&
+     &                     PFRTI(JL,6)*PEVAPTI(JL,6)+&
+     &                     PFRTI(JL,8)*PEVAPTI(JL,8))
+! Flux snow-soil
+    PDHTTS(JL,1,13)=PGSN(JL)
+  ELSE
+    PDHTTS(JL,1,9:10)=_ZERO_
+    PDHTTS(JL,1,13)=_ZERO_
+  ENDIF
+ENDDO
+PDHTTS(KIDIA:KFDIA,2:KLEVS,9:10)=_ZERO_
+PDHTTS(KIDIA:KFDIA,2:KLEVS,13)=_ZERO_
+
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    IF (LLDOSOIL(JL)) THEN
+! Heat capacity per unit surface
+      PDHTTS(JL,JK,1)=RRCSOIL*RDAT(JK)
+! Soil temperature
+      PDHTTS(JL,JK,2)=PTSAM1M(JL,JK)
+! Layer energy per unit surface
+      PDHTTS(JL,JK,3)=RRCSOIL*RDAT(JK)*PTSAM1M(JL,JK)
+! Layer depth
+      PDHTTS(JL,JK,4)=RDAT(JK)
+! Soil water phase changes
+      PDHTTS(JL,JK,12)= -(PCTSA(JL,JK)-RRCSOIL)* &
+       & RDAT(JK)*(PTSA(JL,JK)-PTSAM1M(JL,JK))/PTMST
+    ELSE
+      PDHTTS(JL,JK,1:4)=_ZERO_
+      PDHTTS(JL,JK,12)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
+
+DO JK=1,KLEVS-1
+  DO JL=KIDIA,KFDIA
+    IF (LLDOSOIL(JL)) THEN
+! Ground heat flux
+      PDHTTS(JL,JK,11)=RSIMP*(ZTSA(JL,JK)-ZTSA(JL,JK+1))*ZLST(JL,JK)/&
+       &PTMST
+    ELSE
+      PDHTTS(JL,JK,11)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
+PDHTTS(KIDIA:KFDIA,KLEVS,11)=_ZERO_
 
 RETURN
 END SUBROUTINE SRFT

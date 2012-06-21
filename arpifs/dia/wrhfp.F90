@@ -19,6 +19,7 @@ USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
 USE YOMMP    , ONLY : MYPROC ,NSTROUT
 USE YOMFPCT0 , ONLY : NFPCT0
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -69,6 +70,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !                   wrhfpsm/dm & wrsfpsm/dm
 !    R. El Khatib : change arg. to PREPACKA and GATHFLNM +Fix.
 !    R. El Khatib : 00-03-03 Fixes on IO handling for bogussing
+!    D.Dent       : 00-09-01 convert from MPE to MPL
 !    R. El Khatib : 00-11-02 Proper merge with extgpf
 !     ------------------------------------------------------------------
 #endif
@@ -171,9 +173,6 @@ INTEGER_M :: IBFA, ICHUNKS, IEFA, IFIELDST, IFLDSCH, INBARP,&
 LOGICAL :: LLFIRST, LLLAST, LLOPEN, LLCLOSE, LLBOGUS, LLEXIST
 LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP, LLCOM
 
-INTERFACE
-#include "extgpf.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -456,10 +455,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 !*       2.6 SYNCHRONIZATION IN BOGUSSING
 
 IF (NPROC > 1) THEN
-  CALL MPE_BARRIER(IERR)
-  IF (IERR /= 0) THEN
-    CALL ABOR1('WRHFP : ERROR IN MPE_BARRIER')
-  ENDIF
+  CALL MPL_BARRIER(CDSTRING='WRHFP:')
 ENDIF
 
 ENDDO CHUNKS_LOOP

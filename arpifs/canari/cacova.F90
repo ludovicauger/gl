@@ -1,10 +1,9 @@
 SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
-                   &PSIG  , KNBPV , KIV   , KASELS, KOSELS, PDSELS,&
-                   &KNSELS, KNIN  , PCOVAR, PCOREL )
+                 & PSIG  , KNBPV , KIV   , KASELS, KOSELS, PDSELS,&
+                 & KNSELS, KNIN  , PCOVAR, PCOREL )
 !****------------------------------------------------------------------------
-!**** CACOVA : Calcul des valeurs absolues des correlations et "covariances".
-!**** called by CASELA
-!     modif  : LG 03/00 p.2.7 for snow added
+!****   CACOVA : Calcul des valeurs absolues des correlations et "covariances".
+!****   ------   (called by CASELA)
 !****------------------------------------------------------------------------
 !  But : Calcul des valeurs absolues des correlations et des
 !  ---   "covariances" entre les erreurs du guess en un point donne
@@ -41,7 +40,7 @@ SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
 !  Sous-programmes aval : CASINU - CASI1T - CACO1T - CASI2T
 !  --------------------   CACO2T
 
-!  COMMON utilises : YOMCMHDR - YOMCMBDY - YOMOBA - YOMCT0 - YOMCST
+!  COMMON utilises : YOMDB  - YOMOBA - YOMCT0 - YOMCST
 !  ---------------   QAPABL - QAPAVU - QACOST
 
 !  Algorithme :
@@ -55,31 +54,29 @@ SUBROUTINE CACOVA( KTASK , LDFLAI, KNLX  , PLAT  , PLON  , PRESS ,&
 !    PCOVAR pourra etre utilise pour le second membre du systeme
 !    lineaire, soit tel quel, soit allege si l'on souhaite effectuer
 !    une selection statistique (a l'aide de PCOREL).
+
+!  Modifications : LG 03/00  p.2.7 for snow added
+!  -------------   FT 11/00  CMAFOC --> ODB
 !----------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NTASKS
 USE QAPABL   , ONLY : JPKZMA
-! lg JPPXSN
-USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPPXZ    ,JPPXT    ,&
-            &JPPXU    ,JPPXV    ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
-            &JPPYZ    ,&
-            &JPPYT    ,JPPYU    ,JPPYV    ,JPPYDZ   ,JPPYHU   ,&
-            &JPPYST   ,JPPXU1   ,JPPXV1   ,JPPXT2   ,JPPXH2   ,&
-            &JPPYU1   ,JPPYV1   ,JPPYT2   ,JPPYH2   ,JPPYSN
+USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPPXZ    ,JPPXT    ,JPPYZ    ,&
+                     &JPPXU    ,JPPXV    ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
+                     &JPPYT    ,JPPYU    ,JPPYV    ,JPPYDZ   ,JPPYHU   ,&
+                     &JPPYST   ,JPPXU1   ,JPPXV1   ,JPPXT2   ,JPPXH2   ,&
+                     &JPPYU1   ,JPPYV1   ,JPPYT2   ,JPPYH2   ,JPPYSN
 USE YOMCST   , ONLY : RA
-USE YOMCMHDR , ONLY : NCMBFL   ,NCMBRIL  ,NCMLAT   ,NCMLON
-USE YOMCMBDY , ONLY : NCMPRL   ,NCMOER   ,NCMFGE   ,NCMRBPIO ,NCMRBOE
-USE YOMOBA   , ONLY : ROBSAR
+USE YOMDB    , ONLY : ROBODY   ,MOBHDR   ,MDBLAT   ,MDBLON   ,MDBPRL   ,&
+                     &MDBOER   ,MDBFGE   ,MDBRBPIO ,MDBRBOE
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
                      &QRNU     ,QPOHHU   ,QPOVZ    ,QPOVH    ,&
                      &QPOHT2   ,QPOHH2   ,QPOVORBL ,QPODIVBL ,&
                      &QNUBL    ,QKPBL    ,QPOHSN 
 
-
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KIV, KNBPV, KTASK, KNLX
@@ -91,23 +88,20 @@ LOGICAL LDFLAI(0:JPNVX)
 
 REAL_B ::    PCOVAR(KNIN,KNLX,KNBPV),PCOREL(KNIN,KNLX,KNBPV)
 
-INTEGER_M :: IX, IY
 REAL_B ::    ZSINPX(JPNVY,JPKZMA), ZCOSPX(JPNVY,JPKZMA)
 REAL_B ::    ZSINPY(JPNVY,JPKZMA), ZCOSPY(JPNVY,JPKZMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAD, IADO, IADP, ILFW, ILRIW, IPRE, JIP,&
-             &JIPRE, JJPRE, JSEL, JV, JX, JY
+INTEGER_M :: IAD, IADO, IPRE, IX, IY, JIP,&
+            &JIPRE, JJPRE, JSEL, JV, JX, JY
 
 !     LOCAL REAL SCALARS
 REAL_B :: PKZ1, ZH2DIV, ZH2HU, ZH2SST, ZH2Z, ZKH, ZKZ,&
-          &ZLAT, ZLIMB, ZLIMH, ZLON, ZMU, ZNU2, ZPRESS, &
-          &ZSINUS, ZZPPRRSS,&
-          &ZH2T2,ZH2H2,ZH2VORBL,ZH2DIVBL,ZNU2BL,ZKPBL , &
-          &ZH2SN 
+         &ZLAT, ZLIMB, ZLIMH, ZLON, ZMU, ZNU2, ZPRESS,&
+         &ZSINUS, ZZPPRRSS, ZKPBL,&
+         &ZH2T2, ZH2H2, ZH2VORBL, ZH2DIVBL, ZNU2BL, ZH2SN 
 
 
-#include "fcobs.h"
 #include "qavari.h"
 #include "qastat.h"
 #include "qadits.h"
@@ -115,7 +109,6 @@ REAL_B :: PKZ1, ZH2DIV, ZH2HU, ZH2SST, ZH2Z, ZKH, ZKZ,&
 !----------------------------------------------------------------------------
 !  - 1 -  Initialisations
 !         ---------------
-
 
 ! Initialisation a zero de toutes les correlations et covariances;
 ! on ne les calculera pas quand elles devront etre nulles.
@@ -157,8 +150,8 @@ IF ( LDFLAI(JPPYU) .OR. LDFLAI(JPPYV) .OR.&
   DO JJPRE = 1 , JPNVY
     DO JSEL = 1 , KNSELS(JJPRE)
       IAD                = KOSELS(JJPRE,JSEL)
-      ZLAT               = ROBSAR(IAD+NCMLAT)
-      ZLON               = ROBSAR(IAD+NCMLON)
+      ZLAT               = MOBHDR(IAD,MDBLAT)
+      ZLON               = MOBHDR(IAD,MDBLON)
       ZSINUS             = CASINU(PLAT,PLON,ZLAT,ZLON)
       IF (ZSINUS < 1.E-10_JPRB) THEN
         ZSINPX(JJPRE,JSEL) = _ZERO_
@@ -183,7 +176,6 @@ IX = 0
 !  - 2 -  Calcul des correlations : partie horizontale
 !         --------------------------------------------
 
-
 !  - 2.1 -  predictant Z et predicteurs
 
 IF ( LDFLAI(JPPXZ) ) THEN
@@ -203,13 +195,13 @@ IF ( LDFLAI(JPPXZ) ) THEN
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHZU(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZSINPY(IPRE,JSEL))
+                           &ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHZV(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZCOSPY(IPRE,JSEL))
+                           &ZCOSPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYDZ
   DO JSEL = 1 , KNSELS(IPRE)
@@ -243,7 +235,7 @@ IF ( LDFLAI(JPPXT) ) THEN
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHTV(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZCOSPY(IPRE,JSEL))
+                           &ZCOSPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYDZ
   DO JSEL = 1 , KNSELS(IPRE)
@@ -267,49 +259,49 @@ IF ( LDFLAI(JPPXU) ) THEN
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHUZ(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZSINPX(IPRE,JSEL))
+                           &ZSINPX(IPRE,JSEL))
   ENDDO
   IPRE = JPPYT
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHUT(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZSINPX(IPRE,JSEL))
+                           &ZSINPX(IPRE,JSEL))
   ENDDO
   IPRE = JPPYU
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHUU(PDSELS(IPRE,JSEL),ZH2Z,ZH2DIV,ZNU2,&
-     &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                           &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHUV(PDSELS(IPRE,JSEL),ZH2Z,ZH2DIV,ZNU2,&
-     &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                           &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYDZ
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHUZ(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZSINPX(IPRE,JSEL))
+                           &ZSINPX(IPRE,JSEL))
   ENDDO
   IY = IY + KNSELS(JPPYHU)+KNSELS(JPPYST)+KNSELS(JPPYSN)&
           &+KNSELS(JPPYT2)+KNSELS(JPPYH2)
   IPRE = JPPYU1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHU1U1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+    PCOREL(IY,IX,1) = FRHU1U1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL,ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHU1V1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+    PCOREL(IY,IX,1) = FRHU1V1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL,ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
 ENDIF
 
@@ -322,49 +314,49 @@ IF ( LDFLAI(JPPXV) ) THEN
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHVZ(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZCOSPX(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL))
   ENDDO
   IPRE = JPPYT
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHVT(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZCOSPX(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL))
   ENDDO
   IPRE = JPPYU
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHVU(PDSELS(IPRE,JSEL),ZH2Z,ZH2DIV,ZNU2,&
-     &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                           &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHVV(PDSELS(IPRE,JSEL),ZH2Z,ZH2DIV,ZNU2,&
-     &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                           &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYDZ
   DO JSEL = 1 , KNSELS(IPRE)
     IY = IY + 1
     PCOREL(IY,IX,1) = FRHVZ(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZCOSPX(IPRE,JSEL))
+                           &ZCOSPX(IPRE,JSEL))
   ENDDO
   IY = IY + KNSELS(JPPYHU)+KNSELS(JPPYST)+KNSELS(JPPYSN)&
           &+KNSELS(JPPYT2)+KNSELS(JPPYH2)
   IPRE = JPPYU1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHV1U1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+    PCOREL(IY,IX,1) = FRHV1U1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHV1V1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+    PCOREL(IY,IX,1) = FRHV1V1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
 ENDIF
 
@@ -388,11 +380,10 @@ IF ( LDFLAI(JPPXHU) ) THEN
 ENDIF
 
 !  - 2.6 -  predictant SST et predicteurs
-!           -----------------------------
 
 IF ( LDFLAI(JPPXST) ) THEN
   IX = IX + 1
-  IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
+  IY = KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)
   IPRE = JPPYST
   DO JSEL = 1 , KNSELS(IPRE)
@@ -400,13 +391,12 @@ IF ( LDFLAI(JPPXST) ) THEN
     PCOREL(IY,IX,1) = FRHSTST(PDSELS(IPRE,JSEL),ZH2SST)
   ENDDO
 ENDIF
-!lg
+
 !  - 2.7 -  predictant SN et predicteurs
-!           -----------------------------
 
 IF ( LDFLAI(JPPXSN) ) THEN
   IX = IX + 1
-  IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
+  IY = KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
      &+KNSELS(JPPYST)
   IPRE = JPPYSN
@@ -416,11 +406,11 @@ IF ( LDFLAI(JPPXSN) ) THEN
   ENDDO
 ENDIF
 
-! - 2.8  predictant T2m et predicteurs
-!        -----------------------------
+!  - 2.8 -  predictant T2m et predicteurs
+
 IF ( LDFLAI(JPPXT2) ) THEN
   IX = IX + 1
-  IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
+  IY = KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
      &+KNSELS(JPPYST)+KNSELS(JPPYSN)
   IPRE = JPPYT2
@@ -429,8 +419,9 @@ IF ( LDFLAI(JPPXT2) ) THEN
     PCOREL(IY,IX,1) = FRHT2T2(PDSELS(IPRE,JSEL),ZH2T2)
   ENDDO
 ENDIF
-! - 2.9  predictant H2m et predicteurs
-!        -----------------------------
+
+!  - 2.9 -  predictant H2m et predicteurs
+
 IF ( LDFLAI(JPPXH2) ) THEN
   IX = IX + 1
   IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
@@ -442,58 +433,58 @@ IF ( LDFLAI(JPPXH2) ) THEN
     PCOREL(IY,IX,1) = FRHH2H2(PDSELS(IPRE,JSEL),ZH2H2)
   ENDDO
 ENDIF
-! - 2.10  predictant U10m et predicteurs
-!        ------------------------------
+
+!  - 2.10 - predictant U10m et predicteurs
+
 IF ( LDFLAI(JPPXU1) ) THEN
   IX = IX + 1
-  IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
+  IY = KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
      &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
      &+KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)&
      &+KNSELS(JPPYH2)
   IPRE = JPPYU1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHU1U1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+    PCOREL(IY,IX,1) = FRHU1U1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL,ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV1
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHU1V1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
-  ENDDO
-ENDIF
-! - 2.11  predictant V10m et predicteurs
-!         ------------------------------
-IF ( LDFLAI(JPPXV1) ) THEN
-  IX = IX + 1
-  IY =  KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
-     &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
-     &+KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)&
-     &+KNSELS(JPPYH2)
-  IPRE = JPPYU1
-  DO JSEL = 1 , KNSELS(IPRE)
-    IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHV1U1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
-     &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
-  ENDDO
-  IPRE = JPPYV1
-  DO JSEL = 1 , KNSELS(IPRE)
-    IY  = IY + 1
-    PCOREL(IY,IX,1) = FRHV1V1(PDSELS(IPRE,JSEL),ZH2VORBL,&
-     &ZH2DIVBL,ZNU2BL, ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+    PCOREL(IY,IX,1) = FRHU1V1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL,ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
      &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
   ENDDO
 ENDIF
 
+! -  2.11 - predictant V10m et predicteurs
+
+IF ( LDFLAI(JPPXV1) ) THEN
+  IX = IX + 1
+  IY = KNSELS(JPPYZ)+KNSELS(JPPYT)+KNSELS(JPPYU)&
+     &+KNSELS(JPPYV)+KNSELS(JPPYDZ)+KNSELS(JPPYHU)&
+     &+KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)&
+     &+KNSELS(JPPYH2)
+  IPRE = JPPYU1
+  DO JSEL = 1 , KNSELS(IPRE)
+    IY  = IY + 1
+    PCOREL(IY,IX,1) = FRHV1U1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL,ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+  ENDDO
+  IPRE = JPPYV1
+  DO JSEL = 1 , KNSELS(IPRE)
+    IY  = IY + 1
+    PCOREL(IY,IX,1) = FRHV1V1(PDSELS(IPRE,JSEL),ZH2VORBL,ZH2DIVBL,&
+                             &ZNU2BL,ZCOSPX(IPRE,JSEL),ZCOSPY(IPRE,JSEL),&
+                             &ZSINPX(IPRE,JSEL),ZSINPY(IPRE,JSEL))
+  ENDDO
+ENDIF
 
 !----------------------------------------------------------------------------
 !  - 3 -  Calcul des correlations : apport partie verticale
 !         -------------------------------------------------
-
 
 DO JV = 2 , KNBPV
   DO JX = 1 , KNLX
@@ -539,13 +530,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVZZ(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVZZ(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -555,13 +543,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVZT(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVZT(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -571,13 +556,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVZU(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVZU(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -587,13 +569,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVZV(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVZV(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -603,14 +582,11 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) * FRVZDZ(ZPRESS,&
-         &ROBSAR(IADP+NCMRBPIO),ROBSAR(IAD+NCMPRL),&
-         &ROBSAR(IAD+NCMFGE),ROBSAR(IADP+NCMRBOE),ZKZ)
+                           & ROBODY(IAD,MDBRBPIO),ROBODY(IAD,MDBPRL),&
+                           & ROBODY(IAD,MDBFGE),ROBODY(IAD,MDBRBOE),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -627,13 +603,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVTZ(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVTZ(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -643,13 +616,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &MAX(_ZERO_, FRVTT(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ))
+                           &MAX(_ZERO_,FRVTT(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ))
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -659,13 +629,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-       &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVTU(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVTU(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -675,13 +642,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVTV(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVTV(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -691,14 +655,11 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
-        PCOREL(IY,IX,JIP)=PCOREL(IY,IX,JIP)*MAX(_ZERO_,FRVTDZ(ZPRESS,&
-         &ROBSAR(IADP+NCMRBPIO),ROBSAR(IAD+NCMPRL),&
-         &ROBSAR(IAD+NCMFGE),ROBSAR(IADP+NCMRBOE),ZKZ))
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
+        PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP)*MAX(_ZERO_,FRVTDZ(ZPRESS,&
+                           & ROBODY(IAD,MDBRBPIO),ROBODY(IAD,MDBPRL),&
+                           & ROBODY(IAD,MDBFGE),ROBODY(IAD,MDBRBOE),ZKZ))
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -722,13 +683,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVUZ(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVUZ(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -738,13 +696,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVUT(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVUT(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -754,13 +709,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-       &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVUU(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVUU(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -770,13 +722,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVUV(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVUV(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -786,14 +735,11 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) * FRVUDZ(ZPRESS,&
-         &ROBSAR(IADP+NCMRBPIO),ROBSAR(IAD+NCMPRL),&
-         &ROBSAR(IAD+NCMFGE),ROBSAR(IADP+NCMRBOE),ZKZ)
+                           & ROBODY(IAD,MDBRBPIO),ROBODY(IAD,MDBPRL),&
+                           & ROBODY(IAD,MDBFGE),ROBODY(IAD,MDBRBOE),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -824,13 +770,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVVZ(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVVZ(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -840,13 +783,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVVT(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVVT(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -856,13 +796,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVVU(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVVU(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -872,13 +809,10 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-         &FRVVV(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKZ)
+                           &FRVVV(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -888,14 +822,11 @@ DO JIP = 1 , KNBPV
       IY    = IY + 1
       IAD   = KASELS(IPRE,JSEL)
       IADO  = KOSELS(IPRE,JSEL)
-      ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-      ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-      IADP  = IAD + ILFW + ILRIW
-      IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-          &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+      IF ( ROBODY(IAD,MDBRBPIO) <= ZLIMB .AND. &
+         & ROBODY(IAD,MDBRBPIO) >= ZLIMH )     THEN
         PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) * FRVVDZ(ZPRESS,&
-         &ROBSAR(IADP+NCMRBPIO),ROBSAR(IAD+NCMPRL),&
-         &ROBSAR(IAD+NCMFGE),ROBSAR(IADP+NCMRBOE),ZKZ)
+                           & ROBODY(IAD,MDBRBPIO),ROBODY(IAD,MDBPRL),&
+                           & ROBODY(IAD,MDBFGE),ROBODY(IAD,MDBRBOE),ZKZ)
       ELSE
         PCOREL(IY,IX,JIP) = _ZERO_
       ENDIF
@@ -927,15 +858,12 @@ DO JIP = 1 , KNBPV
        IY    = IY + 1
        IAD   = KASELS(IPRE,JSEL)
        IADO  = KOSELS(IPRE,JSEL)
-       ILRIW = INTREA(ROBSAR(IADO+NCMBRIL))
-       ILFW  = INTREA(ROBSAR(IADO+NCMBFL))
-       IADP  = IAD + ILFW + ILRIW
-       IF ( ROBSAR(IADP+NCMRBPIO)  <=  ZLIMB .AND.&
-           &ROBSAR(IADP+NCMRBPIO)  >=  ZLIMH )     THEN
+       IF ( ROBODY(IAD,MDBRBPIO) <=  ZLIMB .AND. &
+          & ROBODY(IAD,MDBRBPIO) >=  ZLIMH )     THEN
              PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-             &FRVHH(ZPRESS,ROBSAR(IADP+NCMRBPIO),ZKH)
+                                &FRVHH(ZPRESS,ROBODY(IAD,MDBRBPIO),ZKH)
        ELSE
-             PCOREL(IY,IX,JIP) = 0.
+             PCOREL(IY,IX,JIP) = _ZERO_
        ENDIF
     ENDDO
     IY = IY +KNSELS(JPPYST)+KNSELS(JPPYSN)+KNSELS(JPPYT2)
@@ -960,7 +888,6 @@ ENDDO
 !         correlations
 !         -----------------------------------------------------------
 
-
 DO JIP = 1 , KNBPV
   IX = 0
   DO JX = 1 , JPNVX
@@ -973,7 +900,7 @@ DO JIP = 1 , KNBPV
           IAD = KASELS(JIPRE,JSEL)
           PCOVAR(IY,IX,JIP) = PCOREL(IY,IX,JIP)*PSIG(JX,JIP)
           PCOREL(IY,IX,JIP) = ABS(PCOREL(IY,IX,JIP)) /&
-           &SQRT(_ONE_+(ROBSAR(IAD+NCMOER)/ROBSAR(IAD+NCMFGE))**2)
+                  &SQRT(_ONE_+(ROBODY(IAD,MDBOER)/ROBODY(IAD,MDBFGE))**2)
         ENDDO
       ENDDO
     ENDIF

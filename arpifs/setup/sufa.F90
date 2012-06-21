@@ -3,7 +3,7 @@ SUBROUTINE SUFA
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LARPEGEF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP
 
 #ifdef DOC
@@ -54,6 +54,7 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP
 !     --------------
 !        ORIGINAL : 99-07-27
 !        Modified by D. Paradis 00-08-03: NVGRIB variable introduction
+!       R. El Khatib 01-01-25 Cleanings
 !     ------------------------------------------------------------------
 #endif
 
@@ -71,17 +72,20 @@ INTEGER_M :: IDMOPL
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-!        1.1 Few to do if LECMWF=.T.
+IF (LARPEGEF) THEN
 
-IF (LECMWF) THEN
-  NBITPG=24
-  NBITCS=24
+! FAVORI gives implicit options of GRIB packing for *FA* files
+  CALL FAVORI (NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL)
+
 ELSE
 
-!        1.2 FAVORI gives implicit options of GRIB packing
-!                   donne les options implicites du codage GRIB
+  NBITPG=24
+  NBITCS=24
+  NVGRIB=2
+  NSTRON=10
+  NPULAP=1
 
-CALL FAVORI (NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL)
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -93,21 +97,28 @@ CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(UNIT=NULOUT,FMT=&
-&     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
-&       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
-&     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
+ &     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
+ &       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
+ &     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
 
 
 !     ------------------------------------------------------------------
 
-!*       3. Control and set up of GRIB packing parameters
-!           ---------------------------------------------
+!*       3. Control and set up of GRIB packing parameters for files ARPEGE/ALADIN
+!           ---------------------------------------------------------------------
 
-CALL FAGIOT ( NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
+IF (LARPEGEF) THEN
+  CALL FAGIOT ( NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
+  CALL FAVORI ( NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
+ENDIF
+
+WRITE(UNIT=NULOUT,FMT='(/,'' MODULE YOMFA'')')
+WRITE(UNIT=NULOUT,FMT=&
+ &     '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
+ &       ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
+ &     NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP
 
 !     ------------------------------------------------------------------
-
-ENDIF ! LECMWF
 
 RETURN
 END SUBROUTINE SUFA

@@ -1,19 +1,18 @@
-SUBROUTINE SUGRIDG(KFILE,KDEB2,KFIN,KGP,PFIELD,PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUGRIDG(KFILE,KGP,PFIELD,PSPOR,LDINOR,LDSPOR,PBLH)
 
 #include "tsmbkind.h"
 
 USE YOEWCOU  , ONLY : LWCOU    ,LWCOU2W
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,&
-            &NDLON    ,NFLEVG   ,NSPEC2
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NFLEVG   ,NSPEC2
 USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,&
             &NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,&
             &NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,&
             &NCWV     ,NCXP     ,NVSF     ,NVCLIP
 USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW  ,&
-            &LMESSP   ,LGPOROG
+            &LGPOROG
 USE YOMLUN   , ONLY : NULOUT   ,NINIGG
-USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,&
+USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NHTYP    ,&
             &NGPTOTG  ,NGPTOTMX ,NBDYSZ
 USE YOMPHYDS , ONLY : NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,&
             &NSNOWGGB ,NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,&
@@ -24,6 +23,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTRIN   ,NFLDIN   ,&
             &NINTYPE  ,NCOMBFLEN
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MINTET
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -40,12 +40,10 @@ USE YOMMPI   , ONLY : MINTET
 !        Explicit arguments : 
 !        ------------------
 !               KFILE   - indicator for which file is to be read
-!                         KFILE = 0 the CFNISH file is read
-!                         KFILE = 1 the CFNGSH file is read
+!                         KFILE = 0 the CFNIGG file is read
+!                         KFILE = 1 the CFNGGG file is read
 !                         KFILE = 2 the CFNRF  file is read
 !                         KFILE = 5 the CFNPL file is read
-!               KDEB2   - first latitude to be read from file
-!               KFIN    - last latitude to be read from file
 !               KGP     - dimension for PFIELD
 !               PFIELD  - array for fields
 !               PSPOR   - spectral orography
@@ -81,6 +79,8 @@ USE YOMMPI   , ONLY : MINTET
 !         - removal of obsolete arguments in 'CALL MODGRIN'.
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 99-03-26 J. Teixeira (Surface tiling)
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+         Modified : 00-10-26 M.Fisher : optional argument PBLH
 !     ------------------------------------------------------------------
 #endif
 
@@ -92,9 +92,7 @@ INTEGER_M, EXTERNAL :: ISRCHEQ
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDEB2
 INTEGER_M :: KFILE
-INTEGER_M :: KFIN
 INTEGER_M :: KGP
 
 !     DUMMY LOGICAL SCALARS
@@ -105,5 +103,6 @@ LOGICAL LDSPOR
 
 REAL_B :: PFIELD(:,:)
 REAL_B :: PSPOR(:)
+REAL_B, INTENT(OUT), OPTIONAL :: PBLH(:)
 
 END SUBROUTINE SUGRIDG

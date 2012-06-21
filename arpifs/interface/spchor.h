@@ -1,4 +1,4 @@
-SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
+SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
                   &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX)
 
 
@@ -8,7 +8,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
 USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
             &NUMP     ,LSPQ    ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP   ,LFULLIMP
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDIO3    ,&
             &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
@@ -39,7 +39,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !        *CALL* *SPCHOR(..)
 
 !        Explicit arguments :  CDCONF  - configuration (see doc.)
-!        --------------------  KM      - Zonal wavenumber 
+!        --------------------  
 !                              KSTA    - First column processed
 !                              KEND    - Last columns processed
 !                              PSPVOR - Vorticity columns
@@ -100,7 +100,7 @@ IMPLICIT NONE
 
 
 CHARACTER*1,INTENT(IN) ::  CDCONF
-INTEGER_M,INTENT(IN)    :: KM,KSTA,KEND
+INTEGER_M,INTENT(IN)    :: KSTA,KEND
 REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)    :: PSPT  (:,:)

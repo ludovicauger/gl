@@ -369,7 +369,7 @@ IF(LLDEBUG)           THEN
 
   CALL FLUSH(NOUT)
 
-#ifdef FUJITSU
+#ifdef VPP
   CALL FLUSH(NBUGEN)
 #endif
 

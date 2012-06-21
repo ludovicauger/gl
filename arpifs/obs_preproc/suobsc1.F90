@@ -50,10 +50,7 @@ IMPLICIT NONE
 
 !*          1.   INITIALISE THE PROCESSING FOR THE OBSERVATIONS
 
-IF(LOBS)    THEN
-  CALL SUOBS
-  CALL SUJO
-ENDIF
+IF(LOBS) CALL SUOBS
 
 !     ------------------------------------------------------------------
 

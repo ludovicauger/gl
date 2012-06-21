@@ -633,8 +633,7 @@ IF (IMLAT <= NSLBR) THEN
           ENDIF
 
 
-          IF (LELAM.AND.LSLAG.AND.(CDCONF(4:4) == 'A'.OR.&
-           &CDCONF(4:4) == 'T')) THEN
+          IF (LELAM.AND.LSLAG.AND..NOT.(CDCONF(4:4) == 'S'.AND.LNHDYN)) THEN
             CALL EXTX(ISTROW,IENDROW,NSLB1,NFLDSLB1,NBFPSL1,PSLBUF1)
           ENDIF
         ENDIF

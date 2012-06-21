@@ -1,13 +1,13 @@
 /* ioassign.c (main program) */
 
-/* Written by Sami Saarinen 1997-98 (ECMWF) */
+/* Written by Sami Saarinen 1997-98, 2000 (ECMWF) */
 
 #include "iostuff.h"
 #include "ioassign.h"
 
 #define ioassign main
 
-static char vers[]     = "2.0";
+static char vers[]     = "3.0";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -44,7 +44,7 @@ static char system_name[] = SYSTEM_NAME;
 #define USAGE  \
   "Usage: ioassign [-Version] [-verbose] [-help] [-debug]\n" ## \
   "                [-m internal_packing_method] [-B blocksize]\n" ## \
-  "                [-n nproc] [-b numbins]\n" ## \
+  "                [-n nproc] [-b numbins] [-s]\n" ## \
   "                [-Incore] [-r readbufsize] [-w writebufsize]\n" ## \
   "                [-p prealloc] [-e extent]\n" ## \
   "                [-linkonly] [-a alias_name] [-c 'unix_pipe_filter']\n" ## \
@@ -74,7 +74,7 @@ static char system_name[] = SYSTEM_NAME;
 #define APPLIED  \
   "+ ioassign %s%s-n %d -b %d -r %d -w %d -p %d -e %d -m %d -B %d -k %d %s%s%s%s%s%s%s%s%s\n"
 
-#define FLAGS "a:b:B:c:de:f:hI:k:l:m:n:p:r:vVw:x"
+#define FLAGS "a:b:B:c:de:f:hI:k:l:m:n:p:r:svVw:x"
 
 static char *
 KiloMegaGiga(char *s)
@@ -117,7 +117,7 @@ KiloMegaGiga(char *s)
 static int numbins       = 1;
 static int readbufsize   = 0;
 static int writebufsize  = 0;
-static int prealloc      = 0;
+static int pre_alloc      = 0;
 static int extent        = 0;
 static int compression   = 0;
 static int blocksize     = 0;
@@ -146,7 +146,7 @@ IOassign_scan(Ioassign *p,
       p->numbins      = numbins;
       p->readbufsize  = readbufsize;
       p->writebufsize = writebufsize;
-      p->prealloc     = prealloc;
+      p->prealloc     = pre_alloc;
       p->extent       = extent;
       p->compression  = compression;
       p->blocksize    = blocksize;
@@ -183,7 +183,7 @@ IOassign_scan(Ioassign *p,
     p->numbins      = numbins;
     p->readbufsize  = readbufsize;
     p->writebufsize = writebufsize;
-    p->prealloc     = prealloc;
+    p->prealloc     = pre_alloc;
     p->extent       = extent;
     p->compression  = compression;
     p->blocksize    = blocksize;
@@ -223,7 +223,7 @@ ioassign(int argc, char *argv[])
   int errflg = 0;
   extern char *optarg;
   extern int optind;
-  int (*func)(void) = NULL;
+  /* int (*func)(void) = NULL; */
   char *NPES = getenv("NPES");
   char *IOASSIGN = getenv("IOASSIGN");
   char *program = strrchr(argv[0],'/');
@@ -285,12 +285,16 @@ ioassign(int argc, char *argv[])
       nproc = MAX(1,nproc);
       break;
     case 'p':
-      prealloc = atoi(KiloMegaGiga(optarg));
-      prealloc = MAX(0,prealloc);
+      pre_alloc = atoi(KiloMegaGiga(optarg));
+      pre_alloc = MAX(0,pre_alloc);
       break;
     case 'r':
       readbufsize = atoi(KiloMegaGiga(optarg));
       readbufsize = MAX(-1,readbufsize);
+      break;
+    case 's':
+      /* Do not check the existing IOASSIGN and pass data to stream directly */
+      IOASSIGN = NULL;
       break;
     case 'v':
       verbose = 1;
@@ -315,7 +319,7 @@ ioassign(int argc, char *argv[])
   if (print_version) {
     fprintf(stderr,"%s: Version %s, on %s %s   %s\n", 
 	    program, vers, time_str, date_str, system_name);
-    fprintf(stderr,"Copyright (c) 1997-98 ECMWF. All Rights Reserved.\n");
+    fprintf(stderr,"Copyright (c) 1997-98, 2000 ECMWF. All Rights Reserved.\n");
   }
 
   if (!errflg) {
@@ -364,7 +368,7 @@ ioassign(int argc, char *argv[])
   }
 
   if (!errflg && extent == 0) {
-    extent = prealloc;
+    extent = pre_alloc;
   }
 
   if (!errflg && verbose) {
@@ -372,7 +376,7 @@ ioassign(int argc, char *argv[])
 	    verbose ? "-v " : "\0",
 	    debug   ? "-d " : "\0",
 	    nproc, numbins, readbufsize, writebufsize, 
-	    prealloc, extent,
+	    pre_alloc, extent,
 	    compression, blocksize,
 	    concat,
 	    expand ? "-x " : "\0",

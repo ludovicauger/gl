@@ -3,10 +3,11 @@ SUBROUTINE DIWRGRFP(PREALG,PREALL,KNFG,KDIMGP,KGPL,KGPLX,KGPIND,&
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP    , ONLY : MYPROC    ,NPRCIDS
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC
+USE MPL_MODULE
 
 !**** *DIWRGRFP* - Routine to send and receive all distributed output 
 !                  grid point fields for FULL-POS fields
@@ -62,6 +63,7 @@ USE YOMCT0   , ONLY : NPROC
 !        G. Radnoti   98-10-17 rewriting: generalization (gp pointer come from dummy) 
 !                                         fewer packets no need of counting messages 
 !        R. El Khatib 98-08-20 Cleanups ; only contigus distribution
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ----------------------------------------------------
 
 
@@ -83,8 +85,8 @@ REAL_B, ALLOCATABLE :: ZBUF(:)
 LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IERR, IFLD, ILEN, ILENB, ILENR, IRCV,&
-             &ISENDER, IST, ITAG, ITAGR, JFLD, JJ, JROC
+INTEGER_M :: I, IERR, IFLD, ILEN, ILENB, IRCV,&
+             &IST, ITAG, JFLD, JJ, JROC
 
 
 !   -----------------------------------------------------
@@ -119,13 +121,18 @@ IF (KGPL > 0) THEN
         ENDDO
       ELSE
 !             Send the chunk of fields :                          
-        ITAG = MTAGDISTGP + MYPROC
+        ITAG = MTAGDISTGP
         IST=KFLDOFF(JROC)+1
         ILEN=KGPL*KNFD(JROC)
-        CALL MPE_SEND(PREALL(1,IST),ILEN,MREALT,JROC,ITAG,0,0,0,IERR)
-        IF(IERR < 0)THEN
-          CALL ABOR1(' DIWRGRFP : ERROR IN MPE_SEND')
-        ENDIF
+        DO JFLD=1,KNFD(JROC)
+          IFLD=KFLDOFF(JROC)+JFLD
+          DO JJ=1,KGPL
+            I=JJ+KGPL*(JFLD-1)
+            ZBUF(I)=PREALL(JJ,IFLD)
+          ENDDO
+        ENDDO 
+        CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='DIWRGRFP:')
       ENDIF
     ENDIF
   ENDDO
@@ -148,14 +155,12 @@ IF (KNFL > 0) THEN
     DO JROC = 1, NPROC
       IF (KGPD(JROC) > 0.AND.LLWAITRECV(JROC)) THEN
         IRCV = JROC
-        ITAG = MTAGDISTGP + IRCV
-        CALL MPE_PROBE(IRCV,ITAG,0,LLWAIT,LLEXIST,IERR)
+        ITAG = MTAGDISTGP
+        CALL MPL_PROBE(KSOURCE=IRCV,KTAG=ITAG,LDWAIT=LLWAIT,LDFLAG=LLEXIST, &
+          &   CDSTRING='DIWRGRFP:')
         IF (LLEXIST) THEN
-          CALL MPE_RECV(ZBUF,ILENB,MREALT,IRCV,ITAG,0,0,0,ILENR,&
-           &ISENDER,ITAGR,IERR)
-          IF (IERR < 0) THEN
-            CALL ABOR1('DIWRGRFP : ERROR IN MPE_RECV')
-          ENDIF
+          CALL MPL_RECV(ZBUF(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+           & CDSTRING='DIWRGRFP:')
           LLWAITRECV(JROC)=.FALSE.
           DO JFLD=1,KNFL
             DO JJ=1,KGPD(JROC)

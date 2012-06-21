@@ -25,9 +25,6 @@ SAVE
 !  RTAPDI(0:NTMAX)    :  same as RLAPDI and RLAPIN
 !  RTAPIN(0:NTMAX)    :        but for NTMAX
 !  RLGRIDFAC(0:NSMAX) :  Linear grid smoothing factor function of n
-!  REPSNM : eps(n,m) used in the Legendre transforms
-!  REPSNM((NSMAX+1)*(NSMAX+2)/2+(NTMAX+2-NSMAX)*(NSMAX+1))
-!  RN(-1:NTMAX+3)     : real(n) used in the Legendre transforms
 !  NLTN(-1:NTMAX+2)   : NTMAX+2-n used in the Legendre transforms
 
 !  NASN0(0:NSMAX) : address in a spectral array of (n, m=0)
@@ -98,8 +95,6 @@ REAL_B,ALLOCATABLE:: RCAPIN(:)
 REAL_B,ALLOCATABLE:: RTAPDI(:)
 REAL_B,ALLOCATABLE:: RTAPIN(:)
 REAL_B,ALLOCATABLE:: RLGRIDFAC(:)
-REAL_B,ALLOCATABLE:: REPSNM(:)
-REAL_B,ALLOCATABLE:: RN(:)
 
 
 

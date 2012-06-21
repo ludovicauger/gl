@@ -62,7 +62,8 @@ SAVE
 !        39     NCD1NSSM     I     NO. OF SSMI OBS.
 !        40     NCD1NAT      I     NO. OF SATEM (ATOVS; LEVEL 1C/GEOS
 !                                  RADIANCE) OBS.
-!        41-50               I     RESERVED
+!        41     NCD1NRO3     I     NO. OF SATEM (RETRIEVED OZONE LAYERS) OBS.
+!        42-50               I     RESERVED
 !        51     NCD1AL       I     TOTAL LENGTH OF ECMA
 !        52     NCD1TVA      I     TYPE OF VAR. ANAL.
 !        53     NCD1CON      I     IFS CONF. NO.
@@ -256,6 +257,7 @@ INTEGER_M :: NCD1SC            ! I
 INTEGER_M :: NCD1NRR           ! I
 INTEGER_M :: NCD1NSSM          ! I
 INTEGER_M :: NCD1NAT           ! I
+INTEGER_M :: NCD1NRO3          ! I
 INTEGER_M :: NCD1AL            ! I
 INTEGER_M :: NCD1TVA           ! I
 INTEGER_M :: NCD1CON           ! I

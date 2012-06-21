@@ -3,7 +3,7 @@ SUBROUTINE SUGEM
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,LMESSP
+USE YOMCT0   , ONLY : NCONF
 USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 
 #ifdef DOC
@@ -82,14 +82,7 @@ CALL SUGEM1B
 IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG2(ZPNM)
 
 
-!     ------------------------------------------------------------------
 
-!*       3.    Transpose Legendre Polynomials (DM version)
-!              -------------------------------------------
-
-IF(LMESSP) THEN
-  CALL SUTRLE(ZPNM)
-ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

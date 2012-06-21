@@ -9,6 +9,7 @@ SUBROUTINE finish_obsort(&
 
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMSTDIN , ONLY : NULOUT, use_newcmaio
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -50,7 +51,7 @@ if (LD_parallel_proc) then
 !-----------------------------------------------------------------------
 !**   Wait until all processors have reached this place
 
-    call mpe_barrier(iret)
+    call mpl_barrier
 
   endif
 endif
@@ -79,7 +80,7 @@ write(klog_io,9000) timediff(t1,t2)
 
 if (LD_close_logfile) then
 !-----------------------------------------------------------------------
-!**   Flush to the logfile BEFORE calling mpe_end()
+!**   Flush to the logfile BEFORE calling mpl_end()
 
   call flush(klog_io)
 
@@ -90,13 +91,13 @@ if (LD_parallel_proc) then
 !-----------------------------------------------------------------------
 !*    End parallel processing
 
-  CALL mpe_end(iret)
+  CALL mpl_end
 
 endif
 
 if (LD_close_logfile) then
 !-----------------------------------------------------------------------
-!**   Close file (if we ever come here due to possible mpe_end()-call)
+!**   Close file (if we ever come here due to possible mpl_end()-call)
 
   close(klog_io)
 

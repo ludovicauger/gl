@@ -138,7 +138,7 @@ ENDDO
 ! * Reset NGWDLIM in order to have NGWDLIM+1 < 1 if ECMWF physics is not called,
 !   because the following test on PVBH(NGWDLIM+1) must NEVER generate an
 !   abor1 when ECMWF physics is not called.
-IF (.NOT.LEPHYS) NGWDLIM=-1
+IF (.NOT.LEPHYS) NGWDLIM=0
 
 WRITE(KULOUT,*) ' SUGWD: NGWDLIM=',NGWDLIM
 

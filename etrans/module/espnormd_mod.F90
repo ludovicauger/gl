@@ -1,0 +1,54 @@
+MODULE ESPNORMD_MOD
+CONTAINS
+SUBROUTINE ESPNORMD(PSPEC,KFLD,PMET,PSM)
+
+#include "tsmbkind.h"
+
+USE TPM_DIM
+USE TPM_DISTR
+
+USE TPMALD_DISTR
+
+REAL_B    ,INTENT(IN)  :: PSPEC(:,:)
+REAL_B    ,INTENT(IN)  :: PMET(0:R%NSPEC_G)
+INTEGER_M ,INTENT(IN)  :: KFLD
+REAL_B    ,INTENT(OUT) :: PSM(:,:)
+
+INTEGER_M :: JM ,JFLD ,JN ,IM ,ISP
+
+INTEGER_M :: IN,ISPE
+
+!     ------------------------------------------------------------------
+
+
+
+!$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JM,IM,JN,ISP,JFLD)
+DO JM=1,D%NUMP
+  PSM(:,JM) = _ZERO_
+  IM = D%MYMS(JM)
+
+  IN=DALD%NCPL2M(IM)/2 - 1
+  DO JN=0,IN
+     ISP=DALD%NESM0(IM) + (JN)*4
+     ISPE=DALD%NPME (IM) + JN
+     DO JFLD=1,KFLD
+       PSM(JFLD,JM) =PSM(JFLD,JM)&
+   &+ PMET(ISPE) *&
+   &( PSPEC(JFLD,ISP  )**2 + PSPEC(JFLD,ISP+1)**2 +&
+   &PSPEC(JFLD,ISP+2)**2 + PSPEC(JFLD,ISP+3)**2   )
+
+     ENDDO
+  ENDDO
+
+ENDDO
+!$OMP END PARALLEL DO
+
+!     ------------------------------------------------------------------
+
+END SUBROUTINE ESPNORMD
+END MODULE ESPNORMD_MOD
+
+
+
+
+

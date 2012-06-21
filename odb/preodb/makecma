@@ -1,0 +1,842 @@
+#!/bin/ksh
+#
+# Usage: makecma bufrfile andate antime workdir
+#
+export EMOSCYCLE=000070
+#export EMOSCYCLE=000060
+#export EMOSBIN=~emos/bin/$EMOSCYCLE/sgimips/r64
+export EMOSBIN=/cc/rd/ODBDIR/sgimips/bin
+#
+S=
+JA=
+JAST=
+nobytes=4
+nothlay=15
+lobthlay=.t.
+ASSIGN_A="ln -s"
+ASSIGN_ITSELF=echo
+export RUN_PARALLEL=/home/rd/mps/src/run_parallel.csh
+#
+set -xeu
+set -xeu$S
+set +x
+#
+$JA
+#
+SCRIPT=`basename $0 .sh`
+#banner $SCRIPT
+echo "==============="
+echo "=== MAKECMA ==="
+echo "==============="
+#
+if [ $# -ne 4 ]
+then
+  echo "Usage: makecma bufrfile andate antime workdir"
+  exit 1
+fi
+#
+#
+bufrfile=$1
+Executable=/home/rd/mps/bin/cy22r3_obsproc_mpp_OBS_143.x
+#Executable=/home/rd/mps/bin/cy21r5_obsproc_mpp_rel.x
+#Executable=/home/rd/mps/bin/cy21r5_obsproc_single_rel.x
+nproc=1
+WorkDir=$4
+lcollect=.f.
+
+#
+#
+: ${MRFSDIR:=.}
+export MRFSDIR
+
+: ${VPP_STATS:=0}
+export VPP_STATS
+tmp_vpp_stats=$VPP_STATS
+unset VPP_STATS
+#
+#
+cd $WorkDir || exit 1
+pwd
+#
+#           1.1       Preset
+#
+#
+#           1.1.1     Analysis date/time
+#
+nandat=$2
+nantim=$3
+export DAYSTAMP="$nandat`substring $nantim 1 2`"
+#
+#           1.1.2     IO (buffer in(out)/PB..) switch
+#
+lbuferio=.f.
+lieeein=.t.
+lieeeout=.t.
+locmasin=.f.
+lobufsin=.f.
+#-locmasin=.t.
+#
+#           1.1.3     Type of files and no. of time slots
+#
+#
+#: ${NO6HTSL:=1}
+NO6HTSL=1
+l3dvar=.t.
+#l3dvar=.f.
+lcanari=.f.
+export NO6HTSL
+no6htsl=$NO6HTSL
+#
+lconvf=.t.
+ltovsf=.f.
+latovf=.f.
+lscatf=.f.
+lssmif=.f.
+lgeosf=.f.
+lauxbf=.f.
+lsimulf=.f.
+#
+#           1.1.4     Input BUFR files switchs
+#
+#
+#           1.1.4.1   BUFR time slot 1
+#
+lconvf1=.t.
+ltovsf1=.f.
+latovf1=.f.
+lscatf1=.f.
+lssmif1=.f.
+lgeosf1=.f.
+lauxbf1=.f.
+bufrdate1=0
+bufrtime1=0
+#
+#           1.1.4.2   BUFR time slot 2
+#
+lconvf2=.f.
+ltovsf2=.f.
+latovf2=.f.
+lscatf2=.f.
+lssmif2=.f.
+lgeosf2=.f.
+lauxbf2=.f.
+bufrdate2=0
+bufrtime2=0
+#
+#           1.1.4.3   BUFR time slot 3
+#
+lconvf3=.f.
+ltovsf3=.f.
+latovf3=.f.
+lscatf3=.f.
+lssmif3=.f.
+lgeosf3=.f.
+lauxbf3=.f.
+bufrdate3=0
+bufrtime3=0
+#
+#           1.1.4.4   BUFR time slot 4
+#
+lconvf4=.f.
+ltovsf4=.f.
+latovf4=.f.
+lscatf4=.f.
+lssmif4=.f.
+lgeosf4=.f.
+lauxbf4=.f.
+bufrdate4=0
+bufrtime4=0
+#
+#           1.1.4.5   BUFR time slot 5
+#
+lconvf5=.f.
+ltovsf5=.f.
+latovf5=.f.
+lscatf5=.f.
+lssmif5=.f.
+lgeosf5=.f.
+lauxbf5=.f.
+bufrdate5=0
+bufrtime5=0
+#
+#           1.1.5     Input Sim. Obs. file switch
+#
+#
+#           1.1.5.1   Input Sim. Obs. time slot 1
+#
+lsimulf1=.f.
+#
+#           1.1.5.2   Input Sim. Obs. time slot 2
+#
+lsimulf2=.f.
+#
+#           1.1.5.3   Input Sim. Obs. time slot 3
+#
+lsimulf3=.f.
+#
+#           1.1.5.4   Input Sim. Obs. time slot 4
+#
+lsimulf4=.f.
+#
+#           1.1.5.5   Input Sim. Obs. time slot 5
+#
+lsimulf5=.f.
+#
+#           1.1.6     Input OLD CMA Obs. file switch
+#
+locmaf=.f.
+locm2ncm=.f.
+lncm2ocm=.f.
+#
+#           1.1.7     BUFR memory optinons switchs
+#
+libufmer=.f.
+lobufmer=.f.
+#
+#           1.1.8     Sim. Obs. memory optinons switchs
+#
+lisimmer=.f.
+#
+#           1.1.9     CMA memory optinons switchs
+#
+licmamer=.f.
+locmamer=.f.
+#
+#           1.1.10    Old CMA memory optinons switchs
+#
+liocmmer=.t.
+loocmmer=.t.
+#
+#           1.1.11    No. of thickness/pwc layers
+#
+#nothlay=7
+#lobthlay=.f.
+#
+#           1.1.12    SCAT thinning
+#
+lscatthi=.t.
+ltotscth=.f.
+nthinsca=4
+#
+#           1.1.13    No. of 6hr time slots
+#
+ntbmar=0
+ntfmar=0
+n4dmin=0
+if [ $no6htsl = 1 ]
+then
+   if [ "$l3dvar" = ".t." ]
+   then
+      ntbmar=-179
+      ntfmar=180
+      nosortsl=1
+   else
+      if [ "$lcanari" = ".t." ]
+      then
+         ntbmar=-179
+         ntfmar=180
+         nosortsl=1
+      else
+         n4dmin=360
+         ntbmar=-180
+         ntfmar=180
+         nosortsl=7
+      fi
+   fi
+else
+   l3dvar=.f.
+   lcanari=.f.
+   n4dmin=`expr 6 \* \( $no6htsl - 1 \) \* 60`
+   ntbmar=-30
+   ntfmar=`expr $n4dmin + $ntbmar`
+   nosortsl=`expr $n4dmin / 60`
+fi
+#
+#           1.1.14    Cross-check preset
+#
+if [ "$locmaf" = ".t." ]
+then
+   lconvf1=.f.
+   ltovsf1=.f.
+   latovf1=.f.
+   lscatf1=.f.
+   lssmif1=.f.
+   lgeosf1=.f.
+   lauxbf1=.f.
+   lsimulf1=.f.
+fi
+#
+#           1.1.15    Set MPP-flag properly
+#
+lmpp=.f.
+loprcmd=.f.
+#echo "LCOLLECT(makecma) = $lcollect"
+#
+#if [ $nproc -gt 1 ]
+if [ $nproc -gt 0 ]
+then
+  lmpp=.t.
+  libufmer=.t.
+  ladjmer=.t.
+# lmpp=.f.
+# libufmer=.f.
+# ladjmer=.f.
+  if [ "$lcollect" = ".t." ]
+  then
+    loprcmd=.f.
+    lobufmer=.t.
+    locmamer=.t.
+  fi
+fi
+#
+#
+#--Unblock
+   echo "(1) Unblock"
+   set +e
+   rm -f unblocked
+   unblock $bufrfile unblocked || (rm -f unblocked; ln -s $bufrfile unblocked)
+   set -e
+#   if [ $Year -gt 1996 -o $Year = 1996 -a $Month -ge 7 ] ; then
+#     timex ln -s $bufrfile unblocked
+#   else
+#     timex unblock $bufrfile unblocked
+#   fi
+
+#--Latest edition
+   cmd="$EMOSBIN/bufr_ntm -i unblocked -o latest"
+   echo "(2) : $cmd"
+   timex $cmd
+
+#--Apply SATOB, subtype#87 filter, if applicable
+   filter=/cc/rd/ODBDIR/include/PREODB.bufr_satob87
+   if [[ -f $filter ]] ; then
+     set +e
+     rm -f st???
+     cmd="$EMOSBIN/bufr_split -i latest"
+     echo "(3a) : $cmd"
+     timex $cmd > /dev/null
+     if [[ -s st087 ]] ; then
+       mv st087 satob87
+       cmd="$EMOSBIN/bufr_filter -r $filter -i satob87 -o st087 -t /dev/null"
+       echo "(3b) : $cmd"
+       timex $cmd
+       ls -l latest
+       echo "(3c) : cat st??? > latest"
+                    cat st??? > latest
+       ls -l latest
+     fi
+     rm -f st???
+     set -e
+   fi
+
+#--Split multisubsets to single subsets
+   cmd="$EMOSBIN/bufr_nt1 -i latest -o single"
+   echo "(4) : $cmd"
+   timex $cmd
+
+#--Make sure all (... and now) single subsets have got correct dates
+#  Flags -h <number> means : allow up to <number> inconsistent dates
+#  after which a non-zero exit code will be triggered
+   rm -f latest
+   cmd="$EMOSBIN/bufr_ntm -i single -o latest -h 10"
+   echo "(5) : $cmd"
+   timex $cmd  || exit 1
+
+#--Date & time consistency check (new!)
+   cmd="$EMOSBIN/bufr_date_check -i latest"
+   echo "(6) : $cmd"
+   timex $cmd >log.dc 2>&1 || {
+     cat log.dc
+     egrep 'bad bufrs'    log.dc | awk '{print $NF}'    >  seqfile.dc
+     egrep '^[ ]+[0-9]+:' log.dc | awk -F: '{print $1}' >> seqfile.dc
+     /cc/rd/ODBDIR/sgimips/bin/preodb_excludebufr.x latest latest.new < seqfile.dc
+     ls -ltr latest latest.new
+     mv latest.new latest
+     rm -f seqfile.dc
+   }
+   rm -f log.dc
+
+#--Merge TOVS
+   cmd="$EMOSBIN/bufr_merge_tovs -i latest -o convio"
+   echo "(7) : $cmd"
+   timex $cmd
+
+#--Filter out misc. data if applicable
+   filter=/cc/rd/ODBDIR/include/PREODB.bufr_filter
+   if [[ -f $filter ]] ; then
+     cmd="$EMOSBIN/bufr_filter -r $filter -i convio -o /dev/null -t CONVIO01"
+     echo "(8) : $cmd"
+     timex $cmd
+   else
+     cmd="mv convio CONVIO01"
+     echo "(8) : $cmd"
+     $cmd
+   fi
+
+   ls -ltr $bufrfile unblocked single latest convio CONVIO01 || :
+#-   rm -f   $bufrfile unblocked latest single
+   rm -f unblocked latest single convio || :
+#
+#
+#
+lmpp=.f.
+export NONPARALLEL=1
+nmxgibul=`wc -c CONVIO01 | awk '{print $1}'`
+#nmxgrcml=`expr 3 \* $nmxgibul / 8`   # Not enough ... sigh!! ==> locmamer=.f.
+nmxgrcml=1000000
+locmamer=.f.
+nmxgibul=`expr 2 \* $nmxgibul / 4`
+#
+echo "NMXGIBUL=$nmxgibul"
+echo "NMXGRCML=$nmxgrcml"
+#
+#           1.1.16    Set ifs comm. file creation
+#
+lifscomm=.f.
+if [ "$lmpp" = ".f." ]
+then
+   lifscomm=.t.
+fi
+#
+lifscomm=.f.
+#
+#           1.1.17    Incremental
+#
+lincrem=.t.
+nresupd=2
+if [ "$lcanari" = ".t." ]
+then
+   lincrem=.f.
+   nresupd=0
+fi
+#
+#lincrem=.f.
+nresupd=0
+#
+#           1.1.18    Additional departutres
+#
+nodept=0
+#
+#           1.3       Check the presence of the files
+#
+#
+#           1.3.0     Loop over 6hr time slots
+#
+ino6hin=1
+yhourin=0
+while [ $ino6hin -le $no6htsl ]
+do
+#
+#           1.3.0.1   New date/time
+#
+yyyymmddhh=`newdate $DAYSTAMP $yhourin`
+yyyymm=`substring $yyyymmddhh 1 6`
+ddhh=`substring $yyyymmddhh 7 10`
+ytime=`substring $yyyymmddhh 9 10`
+#
+Year=`substring $yyyymmddhh 1 4`
+Month=`substring $yyyymmddhh 5 6`
+Month=`expr $Month + 0`
+Day=`substring $yyyymmddhh 7 8`
+Day=`expr $Day + 0`
+#
+#           1.3.0.2   Full/short date/time
+#
+datefull=`substring $yyyymmddhh 1 8`
+dateshor=`substring $yyyymmddhh 3 8`
+time=`substring $yyyymmddhh 9 10`
+#
+#           1.3.0.3   CMA date/time
+#
+dttmcma=$dateshor$time
+#
+#           1.3.0.4   BUFR date/time
+#
+datebufr=`substring $yyyymmddhh 3 8`
+timebufr=000
+if [ $time = 18 ]
+then
+   timebufr=918
+   datebufr=`newdate $yyyymmddhh 24`
+   datebufr=`substring $datebufr 3 8`
+fi
+if [ $time = 00 ]
+then
+   timebufr=912
+fi
+if [ $time = 06 ]
+then
+   timebufr=906
+fi
+dttmbufr=$datebufr$timebufr
+#
+if [ $ino6hin = 1 ]
+then
+   bufrdate1=`substring $yyyymmddhh 1 8`
+   bufrtime1=`substring $yyyymmddhh 9 10`
+fi
+if [ $ino6hin = 2 ]
+then
+   bufrdate2=`substring $yyyymmddhh 1 8`
+   bufrtime2=`substring $yyyymmddhh 9 10`
+fi
+if [ $ino6hin = 3 ]
+then
+   bufrdate3=`substring $yyyymmddhh 1 8`
+   bufrtime3=`substring $yyyymmddhh 9 10`
+fi
+if [ $ino6hin = 4 ]
+then
+   bufrdate4=`substring $yyyymmddhh 1 8`
+   bufrtime4=`substring $yyyymmddhh 9 10`
+fi
+if [ $ino6hin = 5 ]
+then
+   bufrdate5=`substring $yyyymmddhh 1 8`
+   bufrtime5=`substring $yyyymmddhh 9 10`
+fi
+#
+#              1.3.9    Finish loop
+#
+yhourin=`expr $yhourin + 6`
+ino6hin=`expr $ino6hin + 1`
+done
+#
+#              1.4      Namelists
+#
+#  OBNLAT= 90.00,OBSLAT=-90.00,OBWLON=-180.00,OBELON= 180.00,
+#  OBNLAT= 50.00,OBSLAT=-50.00,OBWLON=-20.00,OBELON= 20.00,
+#  OBNLAT= 90.00,OBSLAT=-90.00,OBWLON=-180.00,OBELON= 180.00,
+#  OBNLAT= 10.00,OBSLAT=-10.00,OBWLON=-10.00,OBELON=10.00,
+#  OBNLAT= 90.00,OBSLAT=-90.00,OBWLON=-45.00,OBELON=45.00,
+#  LSYNOP=.T.,
+#  LAIREP=.T.,
+#  LSATOB=.T.,
+#  LODRIBU=.T.,
+#  LTEMP=.T.,
+#  LOPILOT=.T.,
+#  LSATEM=.T.,
+#  LOPAOB=.T.,
+#  LSCATT=.T.,
+#
+# LSCATTHI=$lscatthi,
+cat  >namelists <<**EOF**
+ &NAMRUN
+  LMPP=$lmpp,
+  LADJMER=$ladjmer,
+  LCOLLECT=$lcollect,
+  LMKCMA=.T.,
+  LTOOLS=.F.,
+ /
+ &NAMGLP
+  L3DVAR=$l3dvar,
+  LINCREM=$lincrem,
+  LCANARI=$lcanari,
+  NO6HTSL=$no6htsl,
+  NOBF=$no6htsl,
+  NOTSL=$nosortsl,
+  NMXTSL=7,
+  NTIMSL=1,
+  NANDAT=$nandat,
+  NANTIM=$nantim,
+  N4DMIN=$n4dmin,
+  NTBMAR=$ntbmar,
+  NTFMAR=$ntfmar,
+  LSYNOP=.T.,
+  LAIREP=.T.,
+  LSATOB=.T.,
+  LODRIBU=.T.,
+  LTEMP=.T.,
+  LOPILOT=.T.,
+  LSATEM=.F.,
+  LOPAOB=.T.,
+  LSCATT=.F.,
+  OBNLAT= 90.00,OBSLAT=-90.00,OBWLON= -180.00,OBELON= 180.00,
+  LBOTLSUR=.T.,
+  LBOTSSUR=.T,
+  LBOTUPAS=.T.,
+     LBUSSTPI=.T.,
+     LBUSSTPS=.T.,
+     LBUSSTWP=.T.,
+     LBUSSTTS=.T.,
+     LBUSSTTD=.T.,
+     LBUSSTTM=.T.,
+     LBUSSTTE=.T.,
+  LBOTSATS=.T.,
+     LBSSTHT1=.T.,
+     LBSSTHT2=.T.,
+  LBOTAIRE=.T.,
+  LBOTSATO=.T.,
+  LBOTERS1=.T.,
+  LBOTPAOB=.T.,
+ /
+ &NAMCMA
+  LICMAMER=$licmamer,
+  LOCMAMER=$locmamer,
+  NMXGICML=1,
+  NMXGRCML=$nmxgrcml,
+  NRESUPD=$nresupd,
+  NODEPT=$nodept,
+  LMODPRF=.F.,
+  LMPSYNOP=.F.,
+  LMPAIREP=.F.,
+  LMPSATOB=.F.,
+  LMPDRIBU=.F.,
+  LMPTEMP=.F.,
+  LMPPILOT=.F.,
+  LMPSATEM=.F.,
+  LMPPAOB =.F.,
+  LMPSCAT=.F.,
+  LTOVSOH=.T.,
+  LTOPASS=.T.,
+  LTO1DVA=.T.,
+  LTO1DSL=.T.,
+  LTO1DUL=.T.,
+  LTOBICO=.F.,
+  LSSMIOH=.T.,
+  LATOVOH=.T.,
+  LATPASS=.T.,
+  LAT1DVA=.F.,
+  LAT1DSL=.F.,
+  LAT1DUL=.F.,
+  LATBICO=.T.,
+  NO1DVLV=43,
+  NO1DVVA=7,
+  NO1DVLVS=31,
+ /
+ &NAMMKCMA
+  NOSORTSL=$nosortsl,
+  LIFSCOMM=$lifscomm,
+  LIFDBACK=.T.,
+  LTENDCOR=.T.,
+  LSCATINT=.F.,
+  LSINOSOL=.F.,
+  LTOTSCTH=$ltotscth,
+  NTHINSCA=$nthinsca,
+  nbufrvse(1:68,1:16,1:8)=1,
+  nmkcmvse(1:68,1:11,1:10)=1,
+ /
+ &NAMTOOLS
+ /
+ &NAMDIA
+  LOPRBUFR=.F.,
+  LOPRCMA=.f.,
+  LOPRCMD=.f.,
+  NOCTRQ=999,
+  RDINLAT= 38.48,RDISLAT= 38.46,RDIWLON=-169.34,RDIELON=-169.32,
+  NBURAN1=0,
+  NBURAN2=0,
+  NSKIPBR(1)=0,NSKIPBR(2)=0,NSKIPBR(3)=0,
+ /
+ &NAMBUFR
+  NMXBR=250000,
+  LIBUFMER=$libufmer,
+  LOBUFMER=$lobufmer,
+  NMXGIBUL=$nmxgibul,
+  NMXGRBUL=8193,
+  LCONVF(1)=$lconvf1,
+  LTOVSF(1)=$ltovsf1,
+  LATOVF(1)=$latovf1,
+  LSSMIF(1)=$lssmif1,
+  LSCATF(1)=$lscatf1,
+  LGEOSF(1)=$lgeosf1,
+  LAUXBF(1)=$lauxbf1,
+  LCONVF(2)=$lconvf2,
+  LTOVSF(2)=$latovf2,
+  LATOVF(2)=$ltovsf2,
+  LSSMIF(2)=$lssmif2,
+  LSCATF(2)=$lgeosf2,
+  LGEOSF(2)=$lscatf2,
+  LAUXBF(2)=$lauxbf2,
+  LCONVF(3)=$lconvf3,
+  LTOVSF(3)=$ltovsf3,
+  LATOVF(3)=$latovf3,
+  LSSMIF(3)=$lssmif3,
+  LSCATF(3)=$lscatf3,
+  LGEOSF(3)=$lgeosf3,
+  LAUXBF(3)=$lauxbf3,
+  LCONVF(4)=$lconvf4,
+  LTOVSF(4)=$ltovsf4,
+  LATOVF(4)=$latovf4,
+  LSSMIF(4)=$lssmif4,
+  LSCATF(4)=$lscatf4,
+  LGEOSF(4)=$lgeosf4,
+  LAUXBF(4)=$lauxbf4,
+  LCONVF(5)=$lconvf5,
+  LTOVSF(5)=$ltovsf5,
+  LATOVF(5)=$latovf5,
+  LSSMIF(5)=$lssmif5,
+  LSCATF(5)=$lscatf5,
+  LGEOSF(5)=$lgeosf5,
+  LAUXBF(5)=$lauxbf5,
+  NBFDATE(1)=$bufrdate1,
+  NBFTIME(1)=${bufrtime1}0000,
+  NBFDATE(2)=$bufrdate2,
+  NBFTIME(2)=${bufrtime2}0000,
+  NBFDATE(3)=$bufrdate3,
+  NBFTIME(3)=${bufrtime3}0000,
+  NBFDATE(4)=$bufrdate4,
+  NBFTIME(4)=${bufrtime4}0000,
+  NBFDATE(5)=$bufrdate5,
+  NBFTIME(5)=${bufrtime5}0000,
+  LBUFRFC=.T.,
+  LBIGVALU=.T.,
+  LSPEEDUP=.T.,
+  LBSSPLIT=.F.,
+  LHATBUEN=.T.,
+  LBOPRPRO=.F.,
+ /
+ &NAMSIM
+  LSIMULF(1)=$lsimulf1,
+  LSIMULF(2)=$lsimulf2,
+  LSIMULF(3)=$lsimulf3,
+  LSIMULF(4)=$lsimulf4,
+  LSIMULF(5)=$lsimulf5,
+  LISIMMER=$lisimmer,
+  NMXGISML=1,
+  NMXGRSML=136000,
+ /
+ &NAMOCMA
+  LOCMAF=$locmaf,
+  LOCM2NCM=$locm2ncm,
+  LNCM2OCM=$lncm2ocm,
+  LIOCMMER=$liocmmer,
+  LOOCMMER=$loocmmer,
+ /
+ &NAMIO
+  LBUFERIO=$lbuferio,
+  LIEEEOUT=$lieeeout,
+  LIEEEIN=$lieeein,
+  LOBUFSIN=$lobufsin,
+  LOCMASIN=$locmasin,
+ /
+ &NAMNUMC
+  NOBITS=32,
+  NOBYTES=$nobytes,
+ /
+ &NAMLVLY
+  LOBTHLAY=$lobthlay,
+  NOTHLAY=$nothlay,
+  BTHLAY( 1) = 100000.,TTHLAY( 1) =  70000.,
+  BTHLAY( 2) =  70000.,TTHLAY( 2) =  50000.,
+  BTHLAY( 3) =  50000.,TTHLAY( 3) =  30000.,
+  BTHLAY( 4) =  30000.,TTHLAY( 4) =  10000.,
+  BTHLAY( 5) =  10000.,TTHLAY( 5) =   5000.,
+  BTHLAY( 6) =   5000.,TTHLAY( 6) =   3000.,
+  BTHLAY( 7) =   3000.,TTHLAY( 7) =   1000.,
+  BTHLAY( 8) =      0.,TTHLAY( 8) =      0.,
+  BTHLAY( 9) =      0.,TTHLAY( 9) =      0.,
+  BTHLAY(10) =      0.,TTHLAY(10) =      0.,
+  BTHLAY(11) =      0.,TTHLAY(11) =      0.,
+  BTHLAY(12) =      0.,TTHLAY(12) =      0.,
+  BTHLAY(13) =      0.,TTHLAY(13) =      0.,
+  BTHLAY(14) =      0.,TTHLAY(14) =      0.,
+ /
+ &NAMERR
+  LRHERRMO=.T.,
+  LPERERCO=.T.,
+  LFINERCO=.T.,
+ /
+ &NAMSSMI
+  LSSMITHI=.T.,
+  NSSMISKI=1,
+ /
+ &NAMTRMM
+ /
+**EOF**
+#
+#              1.5      Assign non-obs. files
+#
+#
+#              1.5.1    Namelist
+#
+[[ -f NAMLIS ]] && rm -f NAMLIS
+$ASSIGN_A namelists                           NAMLIS
+
+#
+#              1.6      Assign obs. files
+#
+
+#
+#              1.7    BUFR TABLES
+#
+#BUFR_TABLES='/tmp/emos_sms/tables/next/'   ;   export BUFR_TABLES
+#echo $BUFR_TABLES
+#
+#              1.7.1  IOASSIGN
+#
+NPES=$nproc
+export NPES
+
+#  export IOASSIGN=/era/work/preodb_work/IOASSIGN.$$
+  export IOASSIGN=$SCRATCH/IOASSIGN.$$
+# ioassign -r 4m -w 4m -p 1m -e 4m -a ${MRFSDIR}/_BSORTED.%d _BSORTED.%d
+# ioassign -r 4m -w 4m -p 1m -e 4m -a ${MRFSDIR}/TEMPBF01.%d _TEMPBF01.%d
+#-  ioassign -r 4m -w 4m -p 1m -e 4m -b 2 -m5 -a ${MRFSDIR}/CMA01.%d _CMA01.%d
+#  ioassign -r 4m -w 4m -p 1m -e 4m -a $PWD/TEMPBF01  TEMPBF01
+#  ioassign       -w 4m -p 1m -e 4m -m2 -b2 -a $PWD/CMA01     CMA01
+  ioassign       -w 4m -p 1m -e 4m -a $PWD/CMA01 CMA01
+#-  cat $IOASSIGN
+#
+#              1.7.5  Weight function namelists (if available)
+#
+
+#[ -f /home/rd/mps/public/NAMOBSORT_0 ] && cp /home/rd/mps/public/NAMOBSORT_0 NAMOBSORT_0
+#[ -f /home/rd/mps/public/NAMOBSORT_1 ] && cp /home/rd/mps/public/NAMOBSORT_1 NAMOBSORT_1
+#[ -f /home/da/dad/public/NAMOBSORT_2 ] && cp /home/da/dad/public/NAMOBSORT_2 NAMOBSORT_2
+#[ -f /home/da/dad/public/NAMOBSORT_0 ] && cp /home/da/dad/public/NAMOBSORT_0 NAMOBSORT_0
+#[ -f /home/da/dad/public/NAMOBSORT_1 ] && cp /home/da/dad/public/NAMOBSORT_1 NAMOBSORT_1
+#[ -f /home/da/dad/public/NAMOBSORT_2 ] && cp /home/da/dad/public/NAMOBSORT_2 NAMOBSORT_2
+
+#set +e
+#ls -l NAMOBSORT_*
+#chmod a=r NAMOBSORT_*
+#set -e
+#
+#              1.8    Execute
+#
+
+VPP_STATS=$tmp_vpp_stats
+export VPP_STATS
+#
+#[ -x /home/rd/mps/public/mrfs_assign_${ARCH}.sh ] && /home/rd/mps/public/mrfs_assign_${ARCH}.sh makecma
+#
+#PARALLEL_LOGFILE=logfile.%p
+#export PARALLEL_LOGFILE
+
+# Activate the following line to DISABLE logfile output from procs > 1
+#unset PARALLEL_LOGFILE
+
+#export PARALLEL_SYNCREAD=0
+#export PARALLEL_SYNCWRITE=1
+
+#export TRAP_FPE="INT_OVERFL=ABORT;OVERFL=ABORT;UNDERFL=ZERO;DIVZERO=ABORT;INVALID=ABORT;DEBUG"
+
+abort=no
+#$RUN_PARALLEL $Executable $nproc || abort=yes
+$Executable > logfile 2>&1 || abort=yes
+#egrep -v 'Local ADP Centre information present' logfile
+cat logfile
+[[ $abort = no ]] && rm -f $bufrfile
+#rm -f logfile
+rm -f $IOASSIGN
+#
+#              1.9    Finish off
+#
+#
+#              1.9.1  Abort handling
+#
+set +e
+error_code=0
+if [[ $abort = yes ]]; then
+   error_code=1
+   rm -f CMA01 TEMPBF01
+   rm -f BUGDE BUGEN BUGRE
+   [[ -f CONVIO01 ]] && gzip -1 CONVIO01 &
+   [[ -f logfile  ]] && gzip -1 logfile &
+fi
+#
+set -e
+pwd
+ls -ltr
+exit $error_code

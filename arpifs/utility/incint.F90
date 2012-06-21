@@ -40,14 +40,8 @@ FUNCTION INCINT(KINT,KINC)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMLTSK
-
 
 IMPLICIT NONE
-
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISELFADD
-
 
 
 !     DUMMY INTEGER SCALARS
@@ -63,12 +57,8 @@ INTEGER_M :: INCINT
 !*       1.    INCREMENT INTEGER.
 !              ------------------
 
-IF(LMLTSK) THEN
-  INCINT=ISELFADD(KINT,KINC)+KINC
-ELSE
-  KINT=KINT+KINC
-  INCINT=KINT
-ENDIF
+KINT=KINT+KINC
+INCINT=KINT
 
 !     ------------------------------------------------------------------
 

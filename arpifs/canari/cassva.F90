@@ -1,12 +1,11 @@
 SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,&
-                   &KNLX,   KNM,    PDELTA, PDELPI, PCORMIN,&
-                   &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV,&
-                   &KASELS, KOSELS, PDSELS, KNSELS, PDXMB,  KNOUT)
+                  &KNLX,   KNM,    PDELTA, PDELPI, PCORMIN,&
+                  &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV,&
+                  &KASELS, KOSELS, PDSELS, KNSELS, PDXMB,  KNOUT)
 !----------------------------------------------------------------------------
-!  DK CASSVA : Selection statistique des predicteurs sur une verticale
-!  ---------
-!  auteur        : MCP 08/90
-!  modifications : VC 03/92, PM 01/93, VC 10/93, Ph.C 04/96
+!  CASSVA : Selection statistique des predicteurs sur une verticale
+!  ------
+!  auteur : MCP 08/90
 !----------------------------------------------------------------------------
 !  ENTREE :
 !  ------
@@ -79,8 +78,9 @@ SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,&
 !                   GUESS POUR LES PREDICTANTS (UTILE DANS LE CAS DES
 !                   EPAISSEURS DES VENTS ET DE LA TEMPERATURE).
 
+!  MODIFICATIONS:   VC 03/92, PM 01/93, VC 10/93, Ph.C 04/96
+!  -------------    FT 11/00  CMAFOC --> ODB
 !---------------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
@@ -89,17 +89,13 @@ USE QAPABL   , ONLY : JPNPM    ,JPKZMA
 USE PARDIMO  , ONLY : JPNOTP
 
 
-
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: ISMAX
 
-
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KIV
-INTEGER_M :: KNOUT
+INTEGER_M :: KIV, KNOUT
 
 INTEGER_M ::   KTASK, KANTY, KH, KNBPV, KNLX, KNM(KNLX)
 LOGICAL   LDFLAI(0:JPNVX), LDFLAJ(0:JPNINV)
@@ -117,30 +113,27 @@ INTEGER_M :: IN
 !     LOCAL REAL SCALARS
 REAL_B :: ZPRES
 
-
 !---------------------------------------------------------------------------
 !  - 1 -  Selection des predicteurs dans une couche de pression donnee
 !         ------------------------------------------------------------
 
-
 ZPRES  = PRESS(ISMAX(KNBPV,PRESS,1))
 LLVERT = KNBPV  /=  1
 CALL CASPIA (KANTY , LLVERT, LDFLAJ, PDELTA, PDELPI, ZPRES,&
-             &KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)
+            &KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)
 
 !---------------------------------------------------------------------------
 !  - 2 -  Selection statistique des predicteurs et recuperation du second
 !         membre du systeme lineaire et des ecart-types d'erreur du guess
 !         ---------------------------------------------------------------
 
-
 IF ( IN == 0 ) THEN
   KNOUT = 0
 ELSE
   CALL CASELA (KTASK,  LDFLAI, KNLX,   KNM,    PCORMIN,&
-   &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV ,&
-   &KASELS, KOSELS, PDSELS, KNSELS,&
-   &PDXMB,  IN,     KNOUT)
+              &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV ,&
+              &KASELS, KOSELS, PDSELS, KNSELS,&
+              &PDXMB,  IN,     KNOUT)
 ENDIF
 
 !---------------------------------------------------------------------------

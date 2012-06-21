@@ -33,66 +33,32 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT,KOFFTOT)
 !                          series, id's and later subtypes
 !     JN.Thepaut  971113 : Setup for CANARI
 !     R.Randriamampianina: 970417 : 3DVAR ALADIN
+!     E.Andersson 001013 : Area concept redundant, except for SATEM data
+!     E.Holm      000508 : Add retrieved ozone layers NSTRO3
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCST   , ONLY : RTT
-USE YOMANCS  , ONLY : RDEGREES ,RMDI
-USE YOMCT0   , ONLY : NCONF    ,LSCREEN  ,LELAM    ,LCANARI
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,NSTMCD   ,NGTHR1   ,&
-            &         NGTHR2   ,NGTHRB   ,NSSMI
-USE YOMOBA   , ONLY : MAPOMM
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
             &         NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC
-USE YOMCTOBS , ONLY : ECLSMA
-USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS  ,MNSERIES ,MNSATID  ,&
-            &         MNSUBTYPE,MKSERIES ,MKSATID  ,MKSUBTYPE,&
-            &         MBSATID  ,MBSUBTYPE
-USE YOMMVO   , ONLY : GSSTS
-USE YOMDB    , ONLY : ROBSU    ,MDBOTP   ,MDBOCH   ,MDBSID   ,&
-            &         MDBLAT   ,MDBTLA
+USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE   ,NSATOBGRP  ,SATOBGRP_TABLE
+USE YOMDB    , ONLY : ROBSU    ,MDBOCH   ,MDBSSIA  ,MDB_satid_AT_sat,&
+                    & MDBOTP   ,MDBSBCMM
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMECTAB , ONLY : NTSLOTNO
-
+USE YOMLUN   , ONLY : NULERR   ,NULOUT
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KOBTOT
-INTEGER_M :: KOFFTOT
+INTEGER_M :: KOBTOT,KOFFTOT,KTSLOTNO
 
+INTEGER_M :: ICDTYP,IOBSCHAR,ISATID,ISENSOR,II4,IIC,IOBSCHAR_OUT
+INTEGER_M :: IRET,IRET_SAT,IRET_SATOB,INFO,IOBTOT,JGRP,JOBS,IAREA1,IMETHOD
+INTEGER_M, ALLOCATABLE :: IAREA(:)
 
-
-CHARACTER(LEN=8) CLSATNB
-LOGICAL LLAND
-
-! Add counter variables and functions to accomodate transition
-! from multiple satellite series, id's and subtypes to ISAT.
-! Current limit on ISAT is NMXAREA = 10
-
-INTEGER_M :: IDESCRIPTOR(3)
-INTEGER_M :: JISERIES, JISATID, JISUBTYPE
-INTEGER_M :: ISERIES_INDEX, ISATID_INDEX, ISUBTYPE_INDEX
-INTEGER_M :: ICMA_ID, ISAT, ICOEF
-
-LOGICAL :: LLFOUND
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I20DEG, IABNO, IAREA, IAREAAUX, IAREAD, ICDTYPE,&
-             &ICMOCH, II4, IIC, ILATOB, &
-             &IPOSM, ITYPE, J1, J2, JOBS
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTOVS
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZLATOB, ZSEAICE
-
+REAL_B :: ZINFO
 
 #include "fcobs.h"
 
@@ -100,228 +66,157 @@ REAL_B :: ZLATOB, ZSEAICE
 !*       1. INITIALIZE
 !*          ----------
 
-INTEGER_M :: IRET, KTSLOTNO, INFO, IOBTOT
+IF (KTSLOTNO >= 1) THEN
+  IOBTOT = KOBTOT
+ELSE
+  IOBTOT = NOBTOT
+ENDIF
+
+!     -------------------------------------------------------------
+!*       2. GET NON-SATELLITE DATA
+!*          ----------------------
 
 IRET = 0
-CALL NGETDB('SUOBAREA', 0, IRET, INFO, 0, &
+CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
             -1, KTSLOTNO, -1, -1, -1)
-IF (IRET == 0) RETURN
-IOBTOT = NOBTOT
-IF (KTSLOTNO >= 1) IOBTOT = KOBTOT
-IF (IRET /= IOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
-  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,', but got =',IRET
-  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM NGETDB',IRET)
-ENDIF
+WRITE(NULOUT,*) ' SUOBAREA: ',IRET
 
-IF ( LCANARI) NTSLOTNO=1  ! Oh dear !! What does ODB say about THIS ?
-!*       1.1   30 degrees in radiance. Melting of sea-ice.
-I20DEG=2000
-ZSEAICE=RTT-1.7_JPRB
-!*       1.2   INDEX TO SAY THAT SOME OBSERVATION HAS NOT BEEN
-!*             ALLOCATED AN 'AREA'
-IAREAD=0
+!*          2.1   Set AREA=1
+
+IAREA1=1
+DO JOBS = 1,IRET
+  IOBSCHAR = ROBSU(JOBS,MDBOCH)
+  ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
+  II4    = IBITS(IOBSCHAR, NRETTBP, NRETTOC)
+  IIC    = IBITS(IOBSCHAR, NINSTBP, NINSTOC)
+  IOBSCHAR_OUT = 0
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT,IAREA1,NARETBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT,II4   ,NRETTBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT,IIC   ,NINSTBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT,ICDTYP,NCDTBP )
+  ROBSU(JOBS,MDBOCH) = IOBSCHAR_OUT
+ENDDO
+
+!*          2.2   Store in ODB
+
+CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
+
 !     -------------------------------------------------------------
-!*       2. Loop CMA observation array
+!*       3. GET SATELLITE DATA - All are NSATEM
+!*          -----------------------------------
+
+IRET_SAT = 0
+CALL GETDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO,0,&
+            -1, KTSLOTNO, -1, -1, -1)
+WRITE(NULOUT,*) ' SUOBAREA_SAT: ',IRET_SAT
+
+!*       4. Loop CMA observation array
 !           --------------------------
-!*          2.1   Start loop over CMA
-OBS_LOOP: DO JOBS = 1,IOBTOT
-  IF (.NOT.LELAM.OR.ROBSU(JOBS,MDBTLA) /= RMDI) THEN
-!*          2.1.1 CHECK IF AREA ALREADY DEFINED (FOR REUSED OBS. FLES)
-!*                                    redundend, iarea is overwritten in
-!            preob-verification-mode (postprocessor of cmafiles). Therefore
-!                                     reestablish the satellite identifiers.
-    ICMOCH   = ROBSU(JOBS,MDBOCH)
-    IAREAAUX = IBITS(ICMOCH, NARETBP, NARETOC )
-    ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
-    ITYPE    = ROBSU(JOBS,MDBOTP)
-    LLTOVS   = ITYPE == NSATEM
-    IF(IAREAAUX /= 0) THEN
-      IF ( LECMWF ) THEN
-        IAREAD = IAREAD + 1
-        IF(.NOT.LLTOVS) CYCLE OBS_LOOP
-      ENDIF
+
+!*          4.1   Allocate and set default value
+ALLOCATE(IAREA(IRET_SAT))
+IAREA(:)=0
+
+!*          4.2   For SATEM data we pick up the 'Sat data group number'.
+DO JGRP=1,NSATGRP
+  DO JOBS = 1,IRET_SAT
+    IOBSCHAR = ROBSU(JOBS,MDBOCH)
+    ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
+    ISATID = ROBSU(JOBS,MDB_satid_AT_sat)
+    ISENSOR= ROBSU(JOBS,MDBSSIA)
+
+! Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
+
+    IF(ISATID   == SATGRP_TABLE(JGRP)%bufrid   .AND. &
+     & ICDTYP   == SATGRP_TABLE(JGRP)%codetype .AND. &
+     & ISENSOR  == SATGRP_TABLE(JGRP)%sensor           ) THEN
+      IAREA(JOBS)=JGRP
     ENDIF
-    CLSATNB = TRANSFER(ROBSU(JOBS,MDBSID), CLSATNB)
-!*   SATOB
-!    IAREA=1 : METEOSAT
-!    IAREA=2 : INSAT
-!    IAREA=3 : HIMAWARI
-!    IAREA=4 : GOES
-!    IAREA=5 : un-identified  !!!
-    IF(ITYPE == NSATOB) THEN
-      IF(CLSATNB(6:6) == '0') THEN
-        IAREA=1
-      ELSEIF(CLSATNB(6:6) == '4') THEN
-        IAREA=2
-      ELSEIF(CLSATNB(6:6) == '1') THEN
-        IAREA=3
-      ELSEIF(CLSATNB(6:6) == '2') THEN
-        IAREA=4
-      ELSE
-        IAREA=5
-      ENDIF
-!*   SATEM - TOVS RADIANCES, AND THICKNESSES AND PWC AND ALSO SSMI
-    ELSEIF(ITYPE == NSATEM .AND.&
-     &(ICDTYPE == NGTHR1.OR. ICDTYPE == NGTHR2.OR.&
-     &ICDTYPE == NGTHRB .OR. ICDTYPE == NSSMI) ) THEN
 
-      READ(CLSATNB,*)ICMA_ID
+  ENDDO
+ENDDO
+IF(COUNT(IAREA(:)==0) /= 0) CALL ABOR1('SUOBAREA_SAT, SOME NOT SET to GRP-No')
 
-      LLFOUND = .FALSE.
-      SERIES_LOOP: DO JISERIES = 1, MNSERIES
-        SATID_LOOP: DO JISATID = 1, MNSATID(JISERIES)
+!*          4.3   Put AREA in CMA
+DO JOBS = 1,IRET_SAT
+  IOBSCHAR = ROBSU(JOBS,MDBOCH)
+  ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
+  II4    = IBITS(IOBSCHAR, NRETTBP, NRETTOC)
+  IIC    = IBITS(IOBSCHAR, NINSTBP, NINSTOC)
+  IOBSCHAR_OUT = 0
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT,IAREA(JOBS),NARETBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT ,II4     ,NRETTBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT ,IIC     ,NINSTBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT ,ICDTYP  ,NCDTBP )
+  ROBSU(JOBS,MDBOCH) = IOBSCHAR_OUT
+ENDDO
 
-          IF ((ICMA_ID == MKSATID(JISERIES,JISATID)) .OR.&
-           &(ICMA_ID == MBSATID(JISERIES,JISATID))) THEN
+!*          4.4   Put back in ODB
 
-            IDESCRIPTOR(1) = MKSERIES(JISERIES)
-            IDESCRIPTOR(2) = MKSATID(JISERIES,JISATID)
-            ISERIES_INDEX  = JISERIES
-            ISATID_INDEX   = JISATID
+DEALLOCATE(IAREA)
+CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO, 0)
 
-            SUBTYPE_LOOP: DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
-
-              IF ((ICDTYPE == MKSUBTYPE(JISERIES,JISUBTYPE)) .OR.&
-               &(ICDTYPE == MBSUBTYPE(JISERIES,JISUBTYPE))) THEN
-
-                LLFOUND = .TRUE.
-                IDESCRIPTOR(3) = MKSUBTYPE(JISERIES,JISUBTYPE)
-                ISUBTYPE_INDEX = JISUBTYPE
-
-              ENDIF
-
-            ENDDO SUBTYPE_LOOP
-
-            CALL TRANSLATE_ID(MNSERIES,MNSERIES,MNSATID,MNSUBTYPE,&
-             &MKSERIES,ISERIES_INDEX,ISATID_INDEX,ISUBTYPE_INDEX,&
-             &ISAT,ICOEF)
-
-          ENDIF
-          IF (LLFOUND) EXIT SERIES_LOOP
-
-        ENDDO SATID_LOOP
-      ENDDO SERIES_LOOP
-
-      IF (.NOT.(LLFOUND)) THEN
-        WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (1): ',CLSATNB
-        CALL FLUSH(NULOUT)
-        CALL ABOR1('SUOBAREA: WRONG SAT ID (1) ')
-      ELSEIF (LLFOUND) THEN
-        IAREA = ISAT
-      ENDIF
-!*   SATEM - SSMI PWC
-!*      ELSEIF(ITYPE.EQ.NSATEM .AND. ICDTYPE.EQ.NSSMI) THEN
-!*        IPOSM = MAPOMM(JOBS)
-!*        IABNO = JOBS
-!*        ZTS=GSSTS(IPOSM)
-!*        LLAND=ECLSMA(IABNO).GE.0.2 .OR. ZTS.LT.ZSEAICE
-
-!*        IF(LLAND) THEN
-!*          IAREA = 5
-!*        ELSE
-!*          IAREA = 1
-!*        ENDIF
-
-!*   SATEM - THICKNESSES AND PWC .... only for TOVS
-
-    ELSEIF(ITYPE == NSATEM) THEN
-
-      IF(LECMWF)THEN
-        IABNO = JOBS
-        LLAND=ECLSMA(IABNO) >= 0.2_JPRB
-        IF(CLSATNB == CIDSAT(1,1) .OR. CLSATNB == CIDSAT(1,2)&
-         &.OR. CLSATNB == CIDSATS(1)) THEN
-          ISAT=1
-        ELSEIF(CLSATNB == CIDSAT(2,1) .OR. CLSATNB == CIDSAT(2,2)&
-         &.OR. CLSATNB == CIDSATS(2)) THEN
-          ISAT=2
-        ELSEIF( LSCREEN .OR. CLSATNB == CIDSATS(3) ) THEN
-          ISAT=3
-        ELSE
-          WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (2): ',CLSATNB &
-           &,((CIDSAT(J1,J2),J1=1,2),J2=1,2)&
-           &,CIDSATS(1),CIDSATS(2),CIDSATS(3)
-          CALL FLUSH(NULOUT)
-          CALL ABOR1('SUOBAREA: WRONG SAT ID (2)')
-        ENDIF
-        IAREA=ISAT
-
-      ELSEIF(.NOT.LCANARI)THEN
-
-        IPOSM = MAPOMM(JOBS)
-        IABNO = JOBS
-        LLAND=ECLSMA(IABNO) >= 0.2_JPRB
-        CLSATNB = TRANSFER(ROBSU(JOBS,MDBSID), CLSATNB)
-
-        IF(CLSATNB == CIDSAT(1,1) .OR. CLSATNB == CIDSAT(1,2)&
-         &.OR. CLSATNB == CIDSATS(1)) THEN
-          ISAT=1
-        ELSEIF(CLSATNB == CIDSAT(2,1) .OR. CLSATNB == CIDSAT(2,2)&
-         &.OR. CLSATNB == CIDSATS(2)) THEN
-          ISAT=2
-        ELSEIF(CLSATNB == CIDSAT(3,1) .OR. CLSATNB == CIDSAT(3,2)&
-         &.OR. CLSATNB == CIDSATS(3)) THEN
-          ISAT=3
-        ELSEIF(CLSATNB == CIDSAT(4,1) .OR. CLSATNB == CIDSAT(4,2)&
-         &.OR. CLSATNB == CIDSATS(4)) THEN
-          ISAT=4
-        ELSEIF( LSCREEN .OR. CLSATNB == CIDSATS(5) ) THEN
-          ISAT=5
-        ELSE
-          WRITE(NULOUT,*) ' SATEM - thicknesses and pwc '
-          WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (3): ',CLSATNB &
-           &,((CIDSAT(J1,J2),J1=1,2),J2=1,2)&
-           &,CIDSATS(1),CIDSATS(2),CIDSATS(3)
-          CALL FLUSH(NULOUT)
-          CALL ABOR1('SUOBAREA: WRONG SAT ID (3)')
-        ENDIF
-        IAREA=(ISAT-1)*2+1
-        IF(LLAND .AND. ISAT <= 4) IAREA=IAREA+1
-
-      ELSE
-
-        IAREA=IAREAAUX
-
-      ENDIF
-!*   I20DEG=20 degrees. Defines N.HEM/TROPICS/S.HEM
-    ELSE
-      ZLATOB=ROBSU(JOBS,MDBLAT)
-      ILATOB=NINT(ZLATOB*RDEGREES*100._JPRB)
-      IF(ILATOB >= I20DEG) THEN
-        IAREA=1
-      ELSEIF(ILATOB > -I20DEG) THEN
-        IAREA=2
-      ELSE
-        IAREA=3
-      ENDIF
-    ENDIF
-!*          2.4   Put AREA in CMA
-    II4    = IBITS(ICMOCH, NRETTBP, NRETTOC)
-    IIC    = IBITS(ICMOCH, NINSTBP, NINSTOC)
-    ICMOCH = 0
-    ICMOCH = INSERT(ICMOCH ,IAREA   ,NARETBP)
-    ICMOCH = INSERT(ICMOCH ,II4     ,NRETTBP)
-    ICMOCH = INSERT(ICMOCH ,IIC     ,NINSTBP)
-    ICMOCH = INSERT(ICMOCH ,ICDTYPE ,NCDTBP )
-    ROBSU(JOBS,MDBOCH) = ICMOCH
-!*          2.5   NEXT REPORT
-  ENDIF
-ENDDO OBS_LOOP
 !     -------------------------------------------------------------
-!*       3. CHECK FOR SUCCESSFULNESS
-!           ------------------------
-IF(IAREAD /= 0) THEN
-  WRITE(NULOUT,'('' AREA HAS ALREADY BEEN DEFINED'')')
-  IF(IAREAD /= IOBTOT) THEN
-    WRITE(NULOUT,'('' BUT IT WAS DEFINED FOR: '',I10,&
-     &'' REPORTS, OUT OF: '',I10)')&
-     &IAREAD,IOBTOT
-  ENDIF
+!*       5. GET SATELLITE DATA - All are NSATOB
+!*          -----------------------------------
+
+IRET_SATOB = 0
+CALL GETDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0,&
+            -1, KTSLOTNO, -1, -1, -1)
+WRITE(NULOUT,*) ' SUOBAREA_SATOB: ',IRET_SATOB
+
+IF (IRET+IRET_SAT+IRET_SATOB /= IOBTOT) THEN
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
+  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
+            &    ' but got =',IRET,IRET_SAT,IRET_SATOB
+  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',IRET+IRET_SAT+IRET_SATOB)
 ENDIF
-!     -------------------------------------------------------------
 
-CALL NPUTDB('SUOBAREA', 0, IRET, INFO, 0)
+!*       4. Loop CMA observation array
+!           --------------------------
+
+!*          4.1   Allocate and set default value
+ALLOCATE(IAREA(IRET_SATOB))
+IAREA(:)=0
+
+!*          4.2   For SATOB data we pick up the 'Sat data group number'.
+DO JGRP=1,NSATOBGRP
+  DO JOBS = 1,IRET_SATOB
+    IOBSCHAR = ROBSU(JOBS,MDBOCH)
+    ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
+    ISATID = ROBSU(JOBS,MDB_satid_AT_sat)
+    IMETHOD= ROBSU(JOBS,MDBSBCMM)
+
+! SATOB data groups are defined by their (bufrid,codetype,method)-triplet.
+
+    IF(ISATID   == SATOBGRP_TABLE(JGRP)%bufrid   .AND. &
+     & ICDTYP   == SATOBGRP_TABLE(JGRP)%codetype .AND. &
+     & IMETHOD  == SATOBGRP_TABLE(JGRP)%method           ) THEN
+      IAREA(JOBS)=JGRP
+    ENDIF
+
+  ENDDO
+ENDDO
+IF(COUNT(IAREA(:)==0) /= 0) CALL ABOR1('SUOBAREA_SATOB, SOME NOT SET to GRP-No')
+
+!*          4.3   Put AREA in CMA
+DO JOBS = 1,IRET_SATOB
+  IOBSCHAR = ROBSU(JOBS,MDBOCH)
+  ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
+  II4    = IBITS(IOBSCHAR, NRETTBP, NRETTOC)
+  IIC    = IBITS(IOBSCHAR, NINSTBP, NINSTOC)
+  IOBSCHAR_OUT = 0
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT,IAREA(JOBS),NARETBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT ,II4     ,NRETTBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT ,IIC     ,NINSTBP)
+  IOBSCHAR_OUT = INSERT(IOBSCHAR_OUT ,ICDTYP  ,NCDTBP )
+  ROBSU(JOBS,MDBOCH) = IOBSCHAR_OUT
+ENDDO
+
+!*          4.4   Put back in ODB
+
+DEALLOCATE(IAREA)
+CALL PUTDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
 
 RETURN
 END SUBROUTINE SUOBAREA

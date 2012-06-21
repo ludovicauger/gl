@@ -1,4 +1,4 @@
-SUBROUTINE READVEC (cdfile,pritz)
+SUBROUTINE READVEC (cdfile,pritz,pbltop)
 
 !*** *READVEC*
 
@@ -16,6 +16,7 @@ SUBROUTINE READVEC (cdfile,pritz)
 !   Explicit Output:
 !                     pritz   -- optional argument. Used to return the
 !                                ritz value of a singular vector
+!                     pbltop  -- optional argument. Height of boundary layer
 
 !   Externals.
 !   ----------
@@ -31,6 +32,8 @@ SUBROUTINE READVEC (cdfile,pritz)
 !   --------------
 !      Original 21/11/95
 !      29/01/97 -- message passing
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        Modified : 00-10-26 by M.Fisher : added optional argument PBLTOP
 
 !-----------------------------------------------------------------------
 
@@ -38,7 +41,7 @@ SUBROUTINE READVEC (cdfile,pritz)
 #include "tsmbkind.h"
 
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLUN   , ONLY : NULOUT
@@ -46,13 +49,17 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
 USE YOMMPI   , ONLY : MINTET
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMTAG   , ONLY : MTAGREADVEC
-USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,NGRBLNSP
+USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
+                    & NGRBO3   ,NGRBLNSP ,NGRBBLH
+USE YOMSKF   , ONLY : LSKF
+USE YOMGEM   , ONLY : NBDYSZ
+USE MPL_MODULE
 
 
 IMPLICIT NONE
 
 CHARACTER*(*) cdfile
-REAL_B, INTENT(OUT), OPTIONAL :: pritz
+REAL_B, INTENT(OUT), OPTIONAL :: pritz, pbltop(NBDYSZ)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -61,32 +68,37 @@ REAL_B, INTENT(OUT), OPTIONAL :: pritz
 INTEGER_M :: jpgrblen
 INTEGER_M :: jpncodes
 
-PARAMETER (jpncodes=5)
+PARAMETER (jpncodes=7)
 PARAMETER (jpgrblen=100000)
 INTEGER_M :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
         &igrib(jpgrblen)
 REAL_B ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
 INTEGER_M, DIMENSION(jpncodes) :: icodes
-LOGICAL llfound((jpncodes-1)*NFLEVG +1)
+LOGICAL llfound((jpncodes-2)*NFLEVG +2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: iblen, icode, ierr, ifield, ileng, ilenp,&
-             &ilev, imsglen, infound, inwanted, iout, iret, &
-             &isendr, itag, itagr, iunit, iword, j, jget, &
+             &ilev, infound, inwanted, iout, &
+             &itag, iunit, iword, j, jget, &
              &jproc
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: llwanted
 
 
-icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBLNSP/)
+icodes=(/NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP,NGRBBLH/)
 
+if (LSKF) then
+  inwanted = (jpncodes-3)*NFLEVG +1  ! SKF doesn't read ozone.
+else
+  inwanted = (jpncodes-2)*NFLEVG +1
+endif
 
-inwanted = (jpncodes-1)*NFLEVG +1
+if (PRESENT(pbltop)) inwanted = inwanted+1
 
 !--- processor 1 does the IO
 
-if (.not.LMESSP .or. MYPROC == 1) then
+if ( MYPROC == 1) then
 
 !--- open the file
 
@@ -113,7 +125,6 @@ if (.not.LMESSP .or. MYPROC == 1) then
 
 !--- decode GRIB sections 0,1 and 2
 
-    iret  = 0
     ilenp = jpgrblen
     ileng = jpgrblen
     call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
@@ -139,6 +150,12 @@ if (.not.LMESSP .or. MYPROC == 1) then
     if (.not.llwanted) CYCLE reading_loop
 
     if (icodes(j) == NGRBLNSP) then
+      if (PRESENT(pbltop)) then
+        ifield = inwanted-1
+      else
+        ifield = inwanted
+      endif
+    else if (icodes(j) == NGRBBLH) then
       ifield = inwanted
     else
       ifield = ilev+NFLEVG*(j-1)
@@ -149,15 +166,13 @@ if (.not.LMESSP .or. MYPROC == 1) then
 
 !--- send the field to the other processes
 
-    if (LMESSP) then
-      itag  = MTAGREADVEC + infound
-      iblen = (iout + NINTLEN-1)/NINTLEN
+    itag  = MTAGREADVEC + infound
+    iblen = (iout + NINTLEN-1)/NINTLEN
 
-      do jproc=2,NPROC
-        call MPE_SEND (igrib,iblen,MINTET,NPRCIDS(jproc),itag,0,0,0,ierr)
-        if (ierr < 0) call ABOR1('READVEC : ERROR IN MPE_SEND')
-      enddo
-    endif
+    do jproc=2,NPROC
+      CALL MPL_SEND(igrib(1:iblen),KDEST=NPRCIDS(jproc),KTAG=ITAG, &
+             &   CDSTRING='READVEC:')
+    enddo
 
 !--- decode and store in SP3 or SPA2
 
@@ -175,9 +190,8 @@ else
     itag = MTAGREADVEC + jget
     iblen = jpgrblen
 
-    call MPE_RECV (igrib,iblen,MINTET,NPRCIDS(1),itag,0,0,0,&
-     &imsglen,isendr,itagr,ierr)
-    if (ierr < 0) call ABOR1('READVEC : ERROR IN MPE_RECV')
+    CALL MPL_RECV(igrib(1:iblen),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
+     & CDSTRING='READVEC:')
     call DECODE
   enddo
 endif
@@ -214,14 +228,14 @@ USE YOMMP
 USE YOMMPI
 USE YOMLAP
 USE YOMTAG
+USE YOMGEM   , ONLY : NGPTOTMX ,NGPTOTG
 
 
 
 INTEGER_M :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
 LOGICAL llocal
-REAL_B :: zz
+REAL_B :: zz, ZFLD(NGPTOTMX)
 
-iret  = 0
 ilenp = jpgrblen
 ileng = jpgrblen
 call GRIBEX (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,&
@@ -235,53 +249,71 @@ endif
 ilev  = isec1(8)
 icode = isec1(6)
 
-llocal=.false.
-do j=1,NFLEVL
-  if (ilev == MYLEVS(j)) then
-    llocal=.true.
-    ilevl=j
-    EXIT
+if (icode == NGRBBLH) then
+  llocal=.true.
+  ilevl=1
+  if (isec4(1) /= NGPTOTG) then
+    write (NULOUT,*) ' READVEC: expected ',NGPTOTG,' points, got ',isec4(1)
+    call ABOR1 ('Boundary layer height is at the wrong resolution')
   endif
-enddo
+else
+  llocal=.false.
+  do j=1,NFLEVL
+    if (ilev == MYLEVS(j)) then
+      llocal=.true.
+      ilevl=j
+      EXIT
+    endif
+  enddo
+endif
 
 if (llocal) then
 
 !--- store in SPA3 or SPA2, truncating or padding with zero as necessary
 
-  do jmloc=1,NUMP
-    im=MYMS(jmloc)
-    iasm0 = 1+(isec2(2)+1   )*(isec2(2)+2   )-(isec2(2)+1-im)*(isec2(2)+2-im)
+  if (icode == NGRBBLH) then
+    if (MYPROC == 1) call ISNDGPF (zfpdat(1:NGPTOTG),ZFLD,icode,ilevl)
+    call IRCVGPF (pbltop,ZFLD,icode,ilevl,1)
+  else
+    do jmloc=1,NUMP
+      im=MYMS(jmloc)
+      iasm0 = 1+(isec2(2)+1   )*(isec2(2)+2   )-(isec2(2)+1-im)*(isec2(2)+2-im)
 
-    do jir=0,MIN(1,im)
+      do jir=0,MIN(1,im)
 !OCL NOVREC
-      do jn=im,NSMAX
-        inm  = NASM0(im)+(jn-im)*2+jir
-        inm2 = iasm0    +(jn-im)*2+jir
+        do jn=im,NSMAX
+          inm  = NASM0(im)+(jn-im)*2+jir
+          inm2 = iasm0    +(jn-im)*2+jir
+  
+          if (jn <= isec2(2)) then
+            zz = zfpdat(inm2)
+          else
+            zz = _ZERO_
+          endif
 
-        if (jn <= isec2(2)) then
-          zz = zfpdat(inm2)
-        else
-          zz = _ZERO_
-        endif
+          if (icode == NGRBVO) then
+            SPVOR(ilevl,inm) = zz
+          else if (icode == NGRBD) then
+            SPDIV(ilevl,inm) = zz
+          else if (icode == NGRBT) then
+            SPT  (ilevl,inm) = zz
+          else if (icode == NGRBQ) then
+            SPQ  (ilevl,inm) = zz
+          else if (icode == NGRBO3) then
+            SPO3 (ilevl,inm) = zz
+          else if (icode == NGRBLNSP) then
+            SPSP       (inm) = zz
+          else
+            continue
+          endif
 
-        if (icode == NGRBVO) then
-          SPVOR(ilevl,inm) = zz
-        else if (icode == NGRBD) then
-          SPDIV(ilevl,inm) = zz
-        else if (icode == NGRBT) then
-          SPT  (ilevl,inm) = zz
-        else if (icode == NGRBQ) then
-          SPQ  (ilevl,inm) = zz
-        else if (icode == NGRBLNSP) then
-          SPSP       (inm) = zz
-        else
-          continue
-        endif
-
+        enddo
       enddo
     enddo
-  enddo
+  endif
 
 endif
+
+RETURN
 END SUBROUTINE DECODE
 END SUBROUTINE READVEC

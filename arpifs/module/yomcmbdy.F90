@@ -311,6 +311,12 @@ INTEGER_M :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 !               NCMSSCBW     R     CHANNEL BAND WIDTH
 !               NCMSSANP     R     ANTENNA POLARISATION
 
+!     SATEM (RETRIEVED OZONE LAYERS):
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMRO3HEI    R     (TANGENT) HEIGHT
+
 !     SCATT.:
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
@@ -353,6 +359,7 @@ INTEGER_M :: NCMSCKP           ! SATBODY pk9real:Kp@scatt_body
 INTEGER_M :: NCMSCIRF          ! SATBODY pk9real:invresid_1@scatt_body
 INTEGER_M :: NCMSCIRS          ! SATBODY pk9real:invresid_2@scatt_body
 INTEGER_M :: NCMSCDIS          ! SATBODY pk9real:dirskill@scatt_body
+INTEGER_M :: NCMRO3HEI         ! ROBODY  pk9real:aux1@body
 
 !-----------------------------------------------------------------------
 

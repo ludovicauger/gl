@@ -4,7 +4,6 @@ SUBROUTINE FPFILTER
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT
-USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NSMAX    ,NCMAX    ,NTMAX,   NUMP
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT
@@ -118,26 +117,9 @@ ITMXSUR=2*((NTMAX+1)/2)+1
 
 !*    1.3   Compute filtering matrixes for each zonal wavenumber
 
+DO JMLOC=1,NUMP
 
-!     DO JM=0,NSMAX
-
-! Distinguish : cases Serial or Distributed Memory
-
-IF (LMESSP) THEN
-  JMIN=1
-  JMAX=NUMP
-ELSE
-  JMIN=0
-  JMAX=NSMAX
-ENDIF
-
-DO JMLOC=JMIN,JMAX
-
-  IF(LMESSP) THEN
-    JM=MYMS(JMLOC)
-  ELSE
-    JM=JMLOC
-  ENDIF
+  JM=MYMS(JMLOC)
 
   ISRANGE=NSMAX+1-JM
   ITRANGE=NTMAX+1-JM

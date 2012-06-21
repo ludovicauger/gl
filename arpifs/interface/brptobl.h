@@ -32,7 +32,7 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  - communication interface
+!        MPL_SEND, MPL_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -47,6 +47,7 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !     --------------
 !        Original   : 96-10-23 
 !        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -57,6 +58,7 @@ USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPSP, MYSETW
 USE YOMTAG   , ONLY : MTAGLM
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 
 

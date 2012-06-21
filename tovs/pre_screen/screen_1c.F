@@ -159,6 +159,7 @@ C     LOOP OVER ALL SUBSETS IN ORIGINAL PACKET
 
          IOK=1 
          XOB8=VALUES((IK-1)*KEL+85)
+         XQC =VALUES((IK-1)*KEL+15)
          XLAT=VALUES((IK-1)*KEL+22)
          XLON=VALUES((IK-1)*KEL+23)
          IFOV=NINT( VALUES((IK-1)*KEL+12) )
@@ -183,6 +184,9 @@ C        APPLY REQUIRED THRESHOLD TO OBS-RTX DEPARTURE
      *   MOD(IFOV,2*HIRS_FOV_THIN).EQ.0)THEN
          IOK=0
          ENDIF
+C        DELETE CALIBRATION LINES 
+
+         IF( XQC .GT. 8. .and. XQC .LE. 64. ) IOK=1
 
       ELSE IF (MSU.EQ.1.AND.ISSI.EQ.1)THEN !MSU DATA
 
@@ -262,4 +266,3 @@ C
 C     
       STOP
       END
-

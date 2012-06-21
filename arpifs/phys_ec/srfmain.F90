@@ -1,5 +1,8 @@
 SUBROUTINE SRFMAIN(&
    &KIDIA   , KFDIA , KLON  , KLEV  , KLEVS  , KTILES &
+ &, KLEVSN  , KLEVI ,KDHVTSS,KDHFTSS, KDHVTTS,KDHFTTS &
+ &, KDHVTIS ,KDHFTIS,KDHVSSS,KDHFSSS, KDHVIIS,KDHFIIS &
+ &, KDHVWLS ,KDHFWLS &
  &, PTSPHY  , KTVL  , KTVH  , PFRTI , PAHFSTI, PEVAPTI, PSSRFLTI &
  &, LDLAND  , LDSICE, LDSI  , LDNH &
  &, PSNM1M  ,PTSNM1M,PASNM1M,PRSNM1M, PTSAM1M, PTIAM1M &
@@ -12,13 +15,16 @@ SUBROUTINE SRFMAIN(&
  &, PFWEV &
 !-TENDENCIES OUTPUT
  &, PSNE1   , PTSNE1, PASNE1, PRSNE1, PTSAE1 , PTIAE1, PWLE1 &
- &, PWSAE1)
+ &, PWSAE1 &
+! DDH OUTPUTS
+ &, PDHTSS  , PDHTTS, PDHTIS, PDHSSS, PDHIIS , PDHWLS)
 
 !**** *SRFMAIN* - UPDATES LAND VALUES OF TEMPERATURE, MOISTURE AND SNOW.
 
 !     P.VITERBO       E.C.M.W.F.     16/03/93.
 !     MODIFIED BY
 !     SURFACE TILES   P.VITERBO/ACMB          8/03/99.
+!     Surface DDH for TILES P. Viterbo        17/05/2000.
 
 !     PURPOSE.
 !     --------
@@ -61,6 +67,20 @@ SUBROUTINE SRFMAIN(&
 !                 SURFACE BOUNDARY CONDITION)
 !    *KTVL*       VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*       VEGETATION TYPE FOR HIGH VEGETATION FRACTION
+!    *KLEVSN*     Number of snow layers (diagnostics) 
+!    *KLEVI*      Number of sea ice layers (diagnostics)
+!    *KDHVTSS*    Number of variables for snow energy budget
+!    *KDHFTSS*    Number of fluxes for snow energy budget
+!    *KDHVTTS*    Number of variables for soil energy budget
+!    *KDHFTTS*    Number of fluxes for soil energy budget
+!    *KDHVTIS*    Number of variables for sea ice energy budget
+!    *KDHFTIS*    Number of fluxes for sea ice energy budget
+!    *KDHVSSS*    Number of variables for snow water budget
+!    *KDHFSSS*    Number of fluxes for snow water budget
+!    *KDHVIIS*    Number of variables for interception layer water budget
+!    *KDHFIIS*    Number of fluxes for interception layer water budget
+!    *KDHVWLS*    Number of variables for soil water budget
+!    *KDHFWLS*    Number of fluxes for soil water budget
 
 !     INPUT PARAMETERS (REAL):
 
@@ -123,6 +143,12 @@ SUBROUTINE SRFMAIN(&
 !    *PWFSD*      WATER FLUX BETWEEN LAYER 1 AND 2              M/S
 !    *PMELT*      WATER FLUX CORRESPONDING TO SURFACE SNOW MELT M/S
 !    *PFWEV*      EVAPORATION OVER LAND SURFACE                 M/S
+!    *PDHTSS*     Diagnostic array for snow T (see module yomcdh)
+!    *PDHTTS*     Diagnostic array for soil T (see module yomcdh)
+!    *PDHTIS*     Diagnostic array for ice T (see module yomcdh)
+!    *PDHSSS*     Diagnostic array for snow mass (see module yomcdh)
+!    *PDHIIS*     Diagnostic array for interception layer (see module yomcdh)
+!    *PDHWLS*     Diagnostic array for soil water (see module yomcdh)
 
 
 !     METHOD.
@@ -179,6 +205,10 @@ INTEGER_M :: KLEV
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
 INTEGER_M :: KTILES
+INTEGER_M :: KLEVSN,KLEVI
+INTEGER_M :: KDHVTSS,KDHFTSS,KDHVTTS,KDHFTTS
+INTEGER_M :: KDHVTIS,KDHFTIS,KDHVSSS,KDHFSSS,KDHVIIS,KDHFIIS
+INTEGER_M :: KDHVWLS,KDHFWLS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTSPHY
@@ -199,6 +229,12 @@ REAL_B :: PTSDFL(KLON)   ,PROFD(KLON)           ,PROFS(KLON)    ,&
 REAL_B :: PSNE1(KLON)    ,PTSNE1(KLON)          ,PASNE1(KLON)   ,&
      &PRSNE1(KLON)   ,PTSAE1(KLON,KLEVS)    ,PTIAE1(KLON,KLEVS),&
      &PWLE1(KLON)    ,PWSAE1(KLON,KLEVS)
+REAL_B :: PDHTSS(KLON,KLEVSN,KDHVTSS+KDHFTSS)
+REAL_B :: PDHTTS(KLON,KLEVS,KDHVTTS+KDHFTTS)
+REAL_B :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS)
+REAL_B :: PDHSSS(KLON,KLEVSN,KDHVSSS+KDHFSSS)
+REAL_B :: PDHIIS(KLON,KDHVIIS+KDHFIIS)
+REAL_B :: PDHWLS(KLON,KLEVS,KDHVWLS+KDHFWLS)
 
 LOGICAL LDSI
 LOGICAL LDLAND(KLON),LDSICE(KLON)          ,LDNH(KLON)
@@ -250,13 +286,14 @@ zssfl(kidia:kfdia)=max(_ZERO_,pssfl(kidia:kfdia))
 
 CALL SRFSN(&
   &KIDIA  , KFDIA  , KLON   ,KLEVS , KTILES, &
+  &KLEVSN ,KDHVTSS ,KDHFTSS ,KDHVSSS,KDHFSSS, &
   &PTSPHY ,&
   &PSNM1M , PTSNM1M,PASNM1M,PRSNM1M,&
   &PTSAM1M, &
   &PSLRFL ,PSSRFLTI,PFRTI  ,PAHFSTI,PEVAPTI,&
   &ZSSFC  , ZSSFL  ,PEVAPSNW ,&
-  &ZSN    , ZTSN   ,ZASN   ,ZRSN   ,ZGSN   ,ZMSN   ,ZEMSSN  &
-  &)
+  &ZSN    , ZTSN   ,ZASN   ,ZRSN   ,ZGSN   ,ZMSN   ,ZEMSSN ,  &
+  &PDHTSS , PDHSSS)
 
 !     ------------------------------------------------------------------
 
@@ -276,23 +313,29 @@ CALL SRFRCG(&
 ! soil
 CALL SRFT(&
        &KIDIA  , KFDIA  , KLON   , KLEVS  , KTILES, &
+       &KDHVTTS ,KDHFTTS , &
        &PTSPHY ,&
        &PTSAM1M, PWSAM1M,&
        &PFRTI  , PAHFSTI,PEVAPTI ,&
        &PSLRFL ,PSSRFLTI, ZGSN  , &
        &ZCTSA  , ZTSA   ,PTSDFL ,&
-       &LDLAND)
+       &LDLAND ,&
+       &PDHTTS)
 ! sea-ice
 IF (LDSI) THEN
   CALL SRFI(&
        &KIDIA  , KFDIA  , KLON   , KLEVS , KTILES, &
+       &KLEVI  , KDHVTIS,KDHFTIS , &
        &PTSPHY , &
        &PTIAM1M, &
        &PFRTI  , PAHFSTI, PEVAPTI, &
        &PSLRFL ,PSSRFLTI, &
-       &ZTIA   , LDSICE , LDNH)
+       &ZTIA   , LDSICE , LDNH   , &
+       &PDHTIS)
 ELSE
   ZTIA(KIDIA:KFDIA,1:KLEVS)=PTIAM1M(KIDIA:KFDIA,1:KLEVS)
+  PDHTIS(KIDIA:KFDIA,:,1:4)=_ZERO_
+  PDHTIS(KIDIA:KFDIA,:,9:12)=_ZERO_
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -304,24 +347,28 @@ ENDIF
 
 CALL SRFWL(&
       &KIDIA,KFDIA,KLON,KTILES,&
+      &KDHVIIS,KDHFIIS,&
       &PTSPHY,&
       &PWLM1M,&
       &PCVL,PCVH,PWLMX,&
       &PFRTI  , PEVAPTI ,ZRSFC,ZRSFL,PEVAPSNW,&
       &ZWL,ZFWEL1,ZTSFC,ZTSFL,ZEINTTI,&
-      &LDLAND)
+      &LDLAND,&
+      &PDHIIS)
 
 !*         4.2  COMPUTATION OF SOIL MOISTURE DIFFUSIVITY AND RIGHT HAND
 !                 SIDES
 
 CALL SRFWEXC(&
        &KIDIA,KFDIA,KLON,KLEVS,KTILES,&
+       &KDHVWLS,KDHFWLS,&
        &PTSPHY,KTVL,KTVH,PFRTI,PEVAPTI,&
        &PWSAM1M,PTSAM1M,&
        &ZTSFC,ZTSFL,ZMSN,ZEMSSN,ZEINTTI,PEVAPSNW,&
        &PROFS,ZCFW,ZRHSW,&
        &ZSAWGFL,ZFWEL1,ZFWE234,&
-       &LDLAND)
+       &LDLAND,&
+       &PDHWLS)
 
 !*         4.3  SOLUTION OF TRIDIAGONAL SYSTEM OF EQUATIONS
 
@@ -331,24 +378,28 @@ CALL SRFWDIF(KIDIA,KFDIA,KLON,KLEVS,PWSAM1M,ZCFW,ZRHSW,ZCDAWZ,ZWSADIF,LDLAND)
 
 CALL SRFWINC(&
     &KIDIA,KFDIA,KLON,KLEVS,&
+    &KDHVWLS,KDHFWLS,&
     &PTSPHY,&
     &PWSAM1M,ZWSADIF,ZSAWGFL,ZCFW,&
     &ZWSA,PWFSD,&
-    &LDLAND)
+    &LDLAND,&
+    &PDHWLS)
 
 !*         4.5     WATER CORRECTIONS.
 
 CALL SRFWNG(&
        &KIDIA,KFDIA,KLON,KLEVS,&
+       &KDHVWLS,KDHFWLS,&
        &PTSPHY,&
        &ZWL,PWLMX,ZWSA,&
        &PROFS,PROFD,PWFSD,&
-       &LDLAND)
+       &LDLAND,&
+       &PDHWLS)
 
 !*         4.6     CONTRIBUTION OF BOTTOM DRAINAGE TO TOTAL RUNOFF.
 
 WHERE (LDLAND(KIDIA:KFDIA)) PROFD(KIDIA:KFDIA)=&
-  &PROFD(KIDIA:KFDIA)-ZSAWGFL(KIDIA:KFDIA,KLEVS)*PTSPHY/RHOH2O
+  &PROFD(KIDIA:KFDIA)+ZSAWGFL(KIDIA:KFDIA,KLEVS)*PTSPHY/RHOH2O
 
 !     ------------------------------------------------------------------
 
@@ -387,7 +438,6 @@ WHERE (LDLAND(KIDIA:KFDIA)) PROFD(KIDIA:KFDIA)=&
   PROFS(KIDIA:KFDIA) =PROFS(KIDIA:KFDIA)/PTSPHY
   PROFD(KIDIA:KFDIA) =PROFD(KIDIA:KFDIA)/PTSPHY
   PTSDFL(KIDIA:KFDIA)=-PTSDFL(KIDIA:KFDIA)
-  PWFSD(KIDIA:KFDIA) =-PWFSD(KIDIA:KFDIA)
   PMELT(KIDIA:KFDIA) =ZMSN(KIDIA:KFDIA)/RHOH2O
 
   RETURN

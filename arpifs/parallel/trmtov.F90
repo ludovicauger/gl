@@ -55,6 +55,7 @@ SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
 !     Modifications.
 !     --------------
 !        Original: 95-10-01 
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -70,6 +71,7 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -88,8 +90,8 @@ REAL_B :: ZCOMBUF(KBUFLEN)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IL, ILRECV, INSFREC, IOFF, IPOS, IRECV,&
-             &IRECVD, IRECVSET, ISEND, ISENDSET, ITAG, &
-             &ITAGR, JL, JLOC, JROC, JSP
+             &IRECVSET, ISEND, ISENDSET, ITAG, &
+             &JL, JLOC, JROC, JSP
 !     INTEGER FUNCTIONS
 INTEGER_M :: MYSENDSET,MYRECVSET
 
@@ -153,8 +155,8 @@ IF( KSIGN == -1 )THEN
       IF( IPOS > 0 )THEN
         IF( IPOS > KBUFLEN ) CALL ABOR1(&
          &'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
-        CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
-        IF (IERR < 0) CALL ABOR1(' TRMTOV : ERROR IN MPE_SEND')
+        CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND), &
+         & KTAG=ITAG,CDSTRING='TRMTOV:')
       ENDIF
     ENDIF
 
@@ -167,9 +169,8 @@ IF( KSIGN == -1 )THEN
 
 !*            receive message (if not empty)
 
-        CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
-         &ITAG,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-        IF( IERR < 0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_RECV')
+        CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV), &
+         & KTAG=ITAG,KOUNT=ILRECV,CDSTRING='TRMTOV:')
 
 !*             copy data from buffer into global vertical arrays
 
@@ -206,10 +207,7 @@ IF( KSIGN == -1 )THEN
 ! completed communication
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1('TRMTOV: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='TRMTOV:')
   ENDIF
 
 
@@ -275,8 +273,8 @@ ELSEIF( KSIGN == +1 )THEN
       IF( IPOS > 0 )THEN
         IF( IPOS > KBUFLEN ) CALL ABOR1(&
          &'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
-        CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_SEND')
+        CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND), &
+             & KTAG=ITAG,CDSTRING='TRMTOV:')
       ENDIF
     ENDIF
 
@@ -289,9 +287,8 @@ ELSEIF( KSIGN == +1 )THEN
 
 !*            receive message (if not empty)
 
-        CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
-         &ITAG,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-        IF( IERR < 0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_RECV')
+        CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),&
+         & KTAG=ITAG,KOUNT=ILRECV,CDSTRING='TRMTOV:')
 
 !*            copy data from buffer into global vertical arrays
 
@@ -328,10 +325,7 @@ ELSEIF( KSIGN == +1 )THEN
 ! completed communication
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1('TRMTOV: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='TRMTOV:')
   ENDIF
 
 

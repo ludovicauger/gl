@@ -514,7 +514,7 @@ DO JK=KLEV-1,3,-1
           if ( pmfu(jl,jk+1) > _ZERO_ ) then
            zrho=PAPH(JL,JK+1)/(RD*PTENH(JL,JK+1))
            zdelz=(PAPH(JL,JK+1)-PAPH(JL,JK))/(RG*ZRHO)
-           pmfude_rate(jl,jk+1)=zdmfde(jl)/(pmfu(jl,jk+1)*zdelz)
+           pmfude_rate(jl,jk)=zdmfde(jl)/zdelz
           end if
           
         ENDIF

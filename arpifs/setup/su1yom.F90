@@ -52,28 +52,28 @@ SUBROUTINE SU1YOM
 !        Modified by R. EL Khatib : 98-04-02 Cleanup arguments to SUSPEC
 !        E. Holm    :  97-12-01 - Call to SUSPEC changed (incl. ozone)
 !        M.Hamrud   :  98-03-08 - Remove call to SUCNTVVA
+!        Y.Tremolet :  00-08-09 - Remove NTRAJE, use module TRAJECTORY
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
+USE YOMDIM   , ONLY : LGPUA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB   ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT1   , ONLY : NTRAJE   ,N1POS    ,N1HIS    ,N1GDI    ,&
+USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
             &N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
             &N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
-            &LRFILAF  ,LTRAJGP
+            &LRFILAF
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
             &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
             &SPSV     ,SPSP     ,SPOR
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
-
+USE TRAJECTORY, ONLY: ltrajgp
 
 IMPLICIT NONE
-
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICONF
@@ -126,14 +126,8 @@ ENDIF
 !*       2.    Initialize YOMCT1.
 !              ------------------
 
-
 !        2.1 Set implicit default values
 
-IF(LCRAYPVP) THEN
-  NTRAJE=1
-ELSE
-  NTRAJE=0
-ENDIF
 N1POS=1
 N1HIS=1
 N1GDI=1
@@ -148,8 +142,7 @@ N1ISP=0
 N1MASS=1
 N1RES=1
 LRFILAF=.TRUE.
-LTRAJGP=.FALSE.
-
+LTRAJGP=.false.
 
 !        2.2 Modify default values according to LECMWF
 
@@ -157,12 +150,13 @@ LTRAJGP=.FALSE.
 IF (LECMWF) THEN
   LRFILAF=.FALSE.
   N1ISP=0
-  IF(LMESSP) THEN
-    LTRAJGP=.TRUE.
+  IF (NCONF==131) THEN
+    LTRAJGP=.true.
+  ELSE
+    LTRAJGP=.false.
   ENDIF
 ELSE
   N1ISP=1
-  IF (NCONF == 701) NTRAJE=0
 ENDIF
 
 !*       2.3   READ NAMELIST.
@@ -186,13 +180,8 @@ ENDIF
 
 !*       2.5   PRINT VALUES
 
-IF(NTRAJE == 0)THEN
-  WRITE(UNIT=NULOUT,FMT='('' TRAJECTORY IN MEMORY '')')
-ELSEIF(NTRAJE == 1)THEN
-  WRITE(UNIT=NULOUT,FMT='('' TRAJECTORY ON DISK '')')
-ELSE
-  CALL ABOR1('SU1YOM')
-ENDIF
+WRITE(NULOUT,'(A,L2)') ' LTRAJGP=',LTRAJGP
+
 WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
        &'' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
        &'' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&

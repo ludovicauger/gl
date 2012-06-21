@@ -13,8 +13,9 @@ USE YOMAFN   , ONLY : CNXTCC   ,CNX10U   ,CNX10V   ,CNX2T    ,&
             &CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,CNXSTR   ,&
             &CNXTSR   ,CNXTTR   ,&
             &CNX10FF  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
+            &TFP_TX   ,TFP_TN   ,&
             &CNXUGST  ,CNXVGST
-USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU
+USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,CFPFMT
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,&
             &LXTRT    ,LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,&
             &LXICV    ,LXCLP    ,LXGST    ,LXTGST   ,LXNEBTT  ,LXNEBPA  ,LXCLS
@@ -194,6 +195,18 @@ IF (NFPXFU > 0) THEN
     CALL ABOR1('U AND V COMPONENTS ARE BOTH NECESSARY !')
   ENDIF
 ENDIF
+
+! Tn, Tx must be read if Tcls is recomputed : 
+DO JFLD=1,NFP2DF
+  IF (CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
+     &CFP2DF(JFLD)==TFP_TN%CLNAME ) THEN
+    LXFU=.TRUE.
+    LXCLS=.TRUE.
+    IF (NSTOP == 0) THEN
+      LREAXFU=.TRUE.
+    ENDIF
+  ENDIF
+ENDDO
 
 RETURN
 END SUBROUTINE SUXFUFP

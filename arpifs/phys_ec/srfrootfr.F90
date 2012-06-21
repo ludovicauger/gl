@@ -42,9 +42,17 @@ SUBROUTINE SRFROOTFR(KLEVS,KVTYPES,PSDEPTH,PROOTF)
 !     References.
 !     ----------
 
+!     Authors:
+!     --------
+
 ! Canadell, 1996:
 ! Jackson, 1996:
 ! Zeng, 1998:
+
+!     Modifications:
+!     --------------
+!     C. Fischer 00-12-20 Meteo-France recode initialization for prootf
+!                         to avoid memory overflow on SUN workstations
 
 
 #include "tsmbkind.h"
@@ -132,7 +140,10 @@ ZSD=ZISD(KLEVS)
 DO JT=1,KVTYPES
   IF (ZAA(JT) <= 0.01_JPRB) THEN
 !   Initialize "odd" types, for which root depth is not relevant
-    PROOTF(1:4,JT)=_ZERO_
+    PROOTF(1,JT)=_ZERO_
+    IF (KLEVS >= 2) PROOTF(2,JT)=_ZERO_
+    IF (KLEVS >= 3) PROOTF(3,JT)=_ZERO_
+    IF (KLEVS >= 4) PROOTF(4,JT)=_ZERO_
     IFLAG=2
   ELSE
 ! Layer 1
@@ -157,10 +168,31 @@ ENDDO
 
 ! Redefine root depth of "funny" classes as depth of top soil layer
 
-PROOTF(1:KLEVS,8) =(/_ONE_,_ZERO_,_ZERO_,_ZERO_/)
-PROOTF(1:KLEVS,12)=(/_ONE_,_ZERO_,_ZERO_,_ZERO_/)
-PROOTF(1:KLEVS,14)=(/_ONE_,_ZERO_,_ZERO_,_ZERO_/)
-PROOTF(1:KLEVS,15)=(/_ONE_,_ZERO_,_ZERO_,_ZERO_/)
-PROOTF(1:KLEVS,20)=(/_ONE_,_ZERO_,_ZERO_,_ZERO_/)
+PROOTF(1,8) =_ONE_
+PROOTF(1,12)=_ONE_
+PROOTF(1,14)=_ONE_
+PROOTF(1,15)=_ONE_
+PROOTF(1,20)=_ONE_
+IF (KLEVS >= 2) THEN
+  PROOTF(2,8) =_ZERO_
+  PROOTF(2,12)=_ZERO_
+  PROOTF(2,14)=_ZERO_
+  PROOTF(2,15)=_ZERO_
+  PROOTF(2,20)=_ZERO_
+ENDIF
+IF (KLEVS >= 3) THEN
+  PROOTF(3,8) =_ZERO_
+  PROOTF(3,12)=_ZERO_
+  PROOTF(3,14)=_ZERO_
+  PROOTF(3,15)=_ZERO_
+  PROOTF(3,20)=_ZERO_
+ENDIF
+IF (KLEVS >= 4) THEN
+  PROOTF(4,8) =_ZERO_
+  PROOTF(4,12)=_ZERO_
+  PROOTF(4,14)=_ZERO_
+  PROOTF(4,15)=_ZERO_
+  PROOTF(4,20)=_ZERO_
+ENDIF
 
 END SUBROUTINE SRFROOTFR

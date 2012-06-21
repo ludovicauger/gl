@@ -50,6 +50,7 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 !     --------------
 !        JJMorcrette 99-01-28 sunshine duration
 !        JJMorcrette 9909     6 aerosol types
+!        D.Dent      00-09-01 : convert from MPE to MPL
 !     ------------------------------------------------------------------
 
 
@@ -63,6 +64,7 @@ USE YOMMP    , ONLY : NPRCIDS
 USE YOERAD   , ONLY : NSW
 USE YOMPRAD  , ONLY : NRIMAXT  ,NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,&
             &NRIMAXLB ,NRIMAXLN
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -113,7 +115,7 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
 REAL_B :: ZBUF( IABS(NRIMAXT-NRIMAXLT)*(2*NSW+10+17*KLEV+7*(KLEV+1)) )
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBEG, IBUFLEN, IEND, ierr, ilrecv, IPOS,&
+INTEGER_M :: IBEG, IBUFLEN, IEND, ilrecv, IPOS,&
              &ircvid, ircvtg, IRECV, IRLONI, ISEND, ITAG, &
              &JJP, JK, JL, JN, JSW
 
@@ -253,8 +255,8 @@ IF( LDIR )THEN
       ENDIF
       ITAG=mtagrclb+1
       CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      call mpe_send(ZBUF,ipos,mrealt,nprcids(isend),itag,0,0,0,ierr)
-      if (ierr < 0) call abor1(' radclb : Error in mpe_send')
+      CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+             &   CDSTRING='RADCLB:')
       IRLONI=IRLONI+NRIMAXLN(JJP)
     ENDDO
   ENDIF
@@ -267,9 +269,8 @@ IF( LDIR )THEN
     DO JJP=1,NRLPRCS
       ITAG=mtagrclb+1
       CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      call mpe_recv(ZBUF,IBUFLEN,mrealt,nprcids(irecv),itag,0,&
-       &0,0,ilrecv,ircvid,ircvtg,ierr)
-      if (ierr < 0) call abor1(' radclb : Error in mpe_recv')
+      CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+       & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='RADCLB:')
       IF( ILRECV == 0.OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
         WRITE(NULOUT,'(" RADCLB AT 200, ERROR IN RCV, ILRECV="&
          &,I6," IRCVID=",I6," IRCVTG=",I6)')
@@ -419,8 +420,8 @@ ELSE
       ENDIF
       ITAG=mtagrclb+2
       CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      call mpe_send(ZBUF,ipos,mrealt,nprcids(isend),itag,0,0,0,ierr)
-      if (ierr < 0) call abor1(' radclb : Error in mpe_send')
+      CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+             &   CDSTRING='RADCLB:')
       IRLONI=IRLONI+NRIMAXLN(JJP)
     ENDDO
   ENDIF
@@ -432,9 +433,8 @@ ELSE
     DO JJP=1,NRLPRCS
       ITAG=mtagrclb+2
       CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      call mpe_recv(ZBUF,IBUFLEN,mrealt,nprcids(irecv),itag,0,&
-       &0,0,ilrecv,ircvid,ircvtg,ierr)
-      if (ierr < 0) call abor1(' radclb : Error in mpe_recv')
+      CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+       & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='RADCLB:')
       IF( ILRECV == 0.OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
         WRITE(NULOUT,'(" RADCLB AT 400, ERROR IN RCV, ILRECV="&
          &,I6," IRCVID=",I6," IRCVTG=",I6)')
@@ -487,10 +487,7 @@ ENDIF
 
 900 CONTINUE
 IF( NPROC > 1 )THEN
-  CALL MPE_BARRIER(IERR)
-  IF( IERR /= 0 )THEN
-    CALL ABOR1('RADCLB: ERROR IN MPE_BARRIER')
-  ENDIF
+  CALL MPL_BARRIER(CDSTRING='RADCLB:')
 ENDIF
 
 RETURN

@@ -1,6 +1,6 @@
-SUBROUTINE GNHGRP (KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC &
+SUBROUTINE GNHGRP (KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC ,PVBH &
                   &,PRTR  ,PRTL   ,PRTM   ,PREL   ,PREM &
-                  &,PRPP  ,PLNPR  ,PALPH  ,POROGL ,POROGM &
+                  &,PRPP  ,PLNPR  ,PALPH  ,PRPRES, POROGL ,POROGM &
                   &,PRE0F ,POROGLL,POROGMM,POROGLM &
                   &,PSPD0L,PSPD0M &
                   &,PVORT0,PDIVT0 ,PSVD0L,PSVD0M &
@@ -27,6 +27,7 @@ SUBROUTINE GNHGRP (KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC &
 !     KPROF                   :  working length
 !     KFLEV                   :  number of levels
 !     PVC            (KFLEV)  :  VA(J)*VB(J-1)-VA(J-1)*VB(J)
+!     PVBH         (0:KFLEV)  :  VB(J)
 !     PRTR  (KPROMA,  KFLEV)  :  R(air)*temperature/(1+PROND)
 !     PRTL  (KPROMA,  KFLEV)  :  zonal component of GRAD(RT)
 !     PRTM  (KPROMA,  KFLEV)  :  meridional component of GRAD(RT)
@@ -35,6 +36,7 @@ SUBROUTINE GNHGRP (KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC &
 !     PRPP  (KPROMA   KFLEV)  :  1./ Pl.Pl-1
 !     PLNPR (KPROMA   KFLEV)  :  approx of log of Pl/Pl-1
 !     PALPH (KPROMA   KFLEV)  :  alpha l
+!     PRPRES(KPROMA   KFLEV)  :  inverse of half-level pressure
 !     POROGL(KPROMA)          :  zonal gradient of orography
 !     POROGM(KPROMA)          :  meridional gradient of orography
 !     PRE0F (KPROMA,  KFLEV)  :  full level pressure
@@ -89,6 +91,8 @@ SUBROUTINE GNHGRP (KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC &
 !     Modifications.
 !     --------------
 !        Original : 93-05-04
+!     Radmila B.  : 01-01-24: cleaning of conceptual errors & happy
+!                             cancellation
 !     ------------------------------------------------------------------
 #endif
 
@@ -106,11 +110,13 @@ INTEGER_M :: KSTART
 
 
 REAL_B :: PVC           (KFLEV)
+REAL_B :: PVBH          (0:KFLEV)
 REAL_B :: PRTR   (KPROMA,KFLEV)
 REAL_B :: PRTL   (KPROMA,KFLEV)    , PRTM   (KPROMA,  KFLEV)
 REAL_B :: PREL   (KPROMA)          , PREM   (KPROMA)
 REAL_B :: PRPP   (KPROMA,  KFLEV)
 REAL_B :: PLNPR  (KPROMA,KFLEV)    , PALPH  (KPROMA,  KFLEV)
+REAL_B :: PRPRES  (KPROMA,  KFLEV)
 REAL_B :: POROGL (KPROMA)          , POROGM (KPROMA)
 REAL_B :: PRE0F  (KPROMA,KFLEV)
 REAL_B :: POROGLL(KPROMA)          , POROGMM(KPROMA)
@@ -133,16 +139,15 @@ REAL_B :: PGRAWL(KPROMA,0:KFLEV) , PGRAWM(KPROMA,0:KFLEV)
 !     ------------------------------------------------------------------
 
 REAL_B :: ZTILP (KPROMA,0:KFLEV)
-REAL_B :: ZTILPL(KPROMA,0:KFLEV) , ZTILPM(KPROMA,0:KFLEV)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z1AL, ZAL, ZCLPS, ZCORR, ZDELAL, ZGD, ZGLNPL,&
+REAL_B :: Z1AL, ZAL, ZCLPS, ZCORR, ZGD, ZGLNPL, ZGRAPS,&
           &ZGLNPM, ZGPFL, ZGPFM, ZGT, ZGT2, ZPISTAR, &
-          &ZPOMER, ZROND, ZRPRP1, ZRT, ZRTDEL, ZRTG, &
-          &ZRTG1, ZRTG2, ZRTP, ZUT0M, ZVT0M
+          &ZPOMER, ZROND, ZRPRP1, ZRT, ZRTDEL, ZRTG, ZRTG0, ZRTG3, &
+          &ZRTG1, ZRTG2, ZRTP, ZUT0M, ZVT0M, ZHAPPYL, ZHAPPYM
 
 
 !     ------------------------------------------------------------------
@@ -170,10 +175,6 @@ DO JROF=KSTART,KPROF
 
   ZTILP (JROF,0)     = _ZERO_
   ZTILP (JROF,KFLEV) = PSPD0(JROF,KFLEV)*ZPISTAR
-  ZTILPL(JROF,0)     = _ZERO_
-  ZTILPL(JROF,KFLEV) = PSPD0L(JROF,KFLEV)*ZPISTAR
-  ZTILPM(JROF,0)     = _ZERO_
-  ZTILPM(JROF,KFLEV) = PSPD0M(JROF,KFLEV)*ZPISTAR
 
 ENDDO
 
@@ -182,18 +183,13 @@ DO JLEV=1,KFLEV-1
   DO JROF=KSTART,KPROF
     ZTILP (JROF,JLEV) = _HALF_*(PSPD0 (JROF,JLEV  ) +&
      &PSPD0 (JROF,JLEV+1))*ZPISTAR
-    ZTILPL(JROF,JLEV) = _HALF_*(PSPD0L(JROF,JLEV  ) +&
-     &PSPD0L(JROF,JLEV+1))*ZPISTAR
-    ZTILPM(JROF,JLEV) = _HALF_*(PSPD0M(JROF,JLEV  ) +&
-     &PSPD0M(JROF,JLEV+1))*ZPISTAR
   ENDDO
 ENDDO
 
 DO JLEV=KFLEV,2,-1
   DO JROF=KSTART,KPROF
 
-    ZGD=_HALF_*((_ONE_-PALPH(JROF,JLEV))**2+_ONE_)*PVC(JLEV)*&
-     &PRPP(JROF,JLEV)/(_ONE_- PALPH(JROF,JLEV))
+    ZGD = PVC(JLEV)*PRPP(JROF,JLEV)
     ZROND  = PSPD0(JROF,JLEV)*PSITLAF(JLEV)/PRE0F(JROF,JLEV)
     ZCORR  = PLNPR(JROF,JLEV)/(_ONE_+ZROND)
     ZGT=PRTR(JROF,JLEV)*(ZCORR*ZROND*PRGTR(JROF,JLEV) - ZGD)
@@ -236,6 +232,11 @@ ENDDO
 !*       2.    FINAL TERM COMPUTATION
 !              ----------------------
 
+! the total pressure gradient force is composed from three main terms:
+!
+! pressure force = grad phi + dparc p_tilde/dparc pi * grad_phi +
+!                  RT grad ln (total pressure)
+!
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
 
@@ -243,29 +244,47 @@ DO JLEV=1,KFLEV
     Z1AL  = _ONE_ - ZAL
     ZROND = PSPD0(JROF,JLEV)*PSITLAF(JLEV)/PRE0F(JROF,JLEV)
     ZRPRP1= _ONE_/(_ONE_+ZROND)
-    ZDELAL= PLNPR(JROF,JLEV) - ZAL
-    ZPOMER= _ONE_+(ZTILP(JROF,JLEV)-ZTILP(JROF,JLEV-1))*PRDELP(JROF,JLEV)
+    ZPOMER= (ZTILP(JROF,JLEV)-ZTILP(JROF,JLEV-1))*PRDELP(JROF,JLEV)
     ZCLPS = ZAL*ZROND*ZRPRP1*PRGTR(JROF,JLEV)
+    ZGRAPS= PVC(JLEV)*PRDELP(JROF,JLEV)*(PRPRES(JROF,JLEV) - &
+   &        PLNPR(JROF,JLEV)*PRDELP(JROF,JLEV))
 
     ZRT   = PRTR(JROF,JLEV)
     ZRTP  = ZRT*PRGTR(JROF,JLEV)
     ZRTDEL= ZRT*PRDELP(JROF,JLEV)
-    ZRTG  = ZRT*(ZCLPS-_HALF_*Z1AL*PVC(JLEV)*PRPP(JROF,JLEV))
+    ZRTG  = ZRT*(ZCLPS + ZGRAPS)
+    ZRTG0 = ZRT*PVBH(JLEV)*PRPRES(JROF,JLEV)
     ZRTG1 = ZAL*ZRPRP1
-    ZRTG2 = ZRTG1*ZRT*PSITLAF(JLEV)/PRE0F(JROF,JLEV)
+    ZRTG3 = ZRT*PSITLAF(JLEV)/PRE0F(JROF,JLEV)
+    ZRTG2 = ZRTG1*ZRTG3
 
-    ZGLNPL           = ZRTP*PREL(JROF) +&
-     &ZRTDEL * (ZDELAL *ZTILPL(JROF,JLEV-1) +&
-     &ZAL *ZTILPL(JROF,JLEV))
-    ZGLNPM           = ZRTP*PREM(JROF) +&
-     &ZRTDEL * (ZDELAL *ZTILPM(JROF,JLEV-1) +&
-     &ZAL *ZTILPM(JROF,JLEV))
+!
+! first part of RT grad ln (total pressure) containing grad P_hat
+!
+    ZGLNPL = ZRTG3 * PSPD0L(JROF,JLEV)
+    ZGLNPM = ZRTG3 * PSPD0M(JROF,JLEV)
+!
+! total full-level geopotential gradient which needs to be multiplied
+! by dparc p_tilde/dparc pi
+!
     ZGPFL            = PGPHL(JROF,JLEV)+ZRTG* PREL(JROF) + ZRTG1*&
      &PRTL(JROF,JLEV)  -ZRTG2*PSPD0L(JROF,JLEV)
     ZGPFM            = PGPHM(JROF,JLEV)+ZRTG* PREM(JROF) + ZRTG1*&
      &PRTM(JROF,JLEV)  -ZRTG2*PSPD0M(JROF,JLEV)
-    PSGRTL(JROF,JLEV) = ZGPFL*ZPOMER + ZGLNPL
-    PSGRTM(JROF,JLEV) = ZGPFM*ZPOMER + ZGLNPM
+!
+! full-level geopotential gradient (term multiplied by 1) 
+! happilly cancelling with the second part of RT grad ln (total pressure) 
+! containing grad pi (in fact grad pi_s)
+!
+    ZHAPPYL          = PGPHL(JROF,JLEV)+ZRTG0* PREL(JROF) + ZRTG1*&
+     &PRTL(JROF,JLEV)  -ZRTG2*PSPD0L(JROF,JLEV)
+    ZHAPPYM          = PGPHM(JROF,JLEV)+ZRTG0* PREM(JROF) + ZRTG1*&
+     &PRTM(JROF,JLEV)  -ZRTG2*PSPD0M(JROF,JLEV)
+!
+! pressure force 
+!
+    PSGRTL(JROF,JLEV) = ZHAPPYL + ZGPFL*ZPOMER + ZGLNPL
+    PSGRTM(JROF,JLEV) = ZHAPPYM + ZGPFM*ZPOMER + ZGLNPM
 
   ENDDO
 ENDDO
@@ -274,6 +293,3 @@ ENDDO
 
 RETURN
 END SUBROUTINE GNHGRP
-
-
-

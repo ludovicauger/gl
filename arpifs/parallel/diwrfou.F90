@@ -5,9 +5,10 @@ SUBROUTINE DIWRFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND &
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRGPEW  ,NPRGPNS
-USE YOMMP    , ONLY : MYPROC   ,NFRSTLAT ,NLSTLAT
+USE YOMMP    , ONLY : MYPROC   ,NFRSTLAT ,NLSTLAT  ,NPRCIDS
 USE YOMMPI   , ONLY : MREALT
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -21,7 +22,7 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
 !        All wave numbers 0 to KNMAX are communicated even if zero
 !        (reduced grid is currently not taken in account for simplification).
 !       Only works for LSPLIT=.FALSE., LAPPLE=.TRUE. 
-!       One call of MPE_SEND and MPE_RECV communicates the KNUMF fields.
+!       One call of MPL_SEND and MPL_RECV communicates the KNUMF fields.
 
 !**   Interface.
 !     ----------
@@ -53,7 +54,7 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
 
 !     Externals.
 !     ----------
-!       Calls MPE_SEND, MPE_RECV, SET2PE. 
+!       Calls MPL_SEND, MPL_RECV, SET2PE. 
 
 !     Reference.
 !     ----------
@@ -66,6 +67,7 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
 !     --------------
 !        Original : FEB 1999
 !        Modified by G> Radnoti 99/11/07  ALADIN geometry
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 
 !     ------------------------------------------------------------------
 #endif
@@ -94,7 +96,6 @@ INTEGER_M :: IGL1
 INTEGER_M :: IGL2
 INTEGER_M :: ILEN
 INTEGER_M :: ILENB
-INTEGER_M :: ILENR
 INTEGER_M :: IOFF
 INTEGER_M :: IRCV
 INTEGER_M :: ISENDER
@@ -126,10 +127,10 @@ IF (KIND == 0) THEN
 
   IF (IFOTOT > 0) THEN
     ILEN=IFOTOT*KNUMF
-    ITAG=KMTAGDISTFO+KNUM*KIOPROC*NPROC+MYPROC
+    ITAG=KMTAGDISTFO
     IF(KIOPROC /= MYPROC)THEN
-      CALL MPE_SEND(PFO,ILEN,MREALT,KIOPROC,ITAG,0,0,0,IERR)
-      IF (IERR < 0) CALL ABOR1('DIWRFOU: ERROR IN MPE_SEND')
+      CALL MPL_SEND(PFO(1:ILEN),KDEST=NPRCIDS(KIOPROC),KTAG=ITAG, &
+             &   CDSTRING='DIWRFOU:')
       IF (NPRINTLEV == 2) THEN
         WRITE(NULOUT,*) 'DIWRFOU : send Fourier space field', &
          &' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,&
@@ -152,11 +153,10 @@ IF (KIND == 1) THEN
 
       CALL SET2PE(IRCV,JA,JB,0,0)
       ILENB=IFOTOTMX*KNUMF
-      ITAG=KMTAGDISTFO+KNUM*KIOPROC*NPROC+IRCV
+      ITAG=KMTAGDISTFO
       IF (IRCV /= KIOPROC) THEN
-        CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0 &
-         &,0,ILENR,ISENDER,ITAGR,IERR)
-        IF (IERR < 0) CALL ABOR1('DIWRFOU: ERROR IN MPE_RECV')
+        CALL MPL_RECV(ZFLD(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+         & KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRFOU:')
         IF (NPRINTLEV == 2) THEN
           WRITE(NULOUT,*) 'DIWRFOU : recv Fourier space field', &
            &' num ',KNUM,' from ',ISENDER,' to ',KIOPROC, &

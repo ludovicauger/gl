@@ -51,6 +51,7 @@ subroutine bgvecs
 !     L.Isaksen    96-05-05 : Adapted for Message Passing
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
+!     Y.Tremolet   00-08-15 : module TRAJECTORY
 
 !-----------------------------------------------------------------------
 
@@ -58,21 +59,20 @@ subroutine bgvecs
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LFDBOP   ,LMESSP   ,LOBS
-USE YOMCT1   , ONLY : LTRAJGP
+USE YOMCT0   , ONLY : LFDBOP   ,LOBS
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
             &LBGTRUNC ,LBGM     ,LBGOBS
 USE YOMJG    , ONLY : LSUBFG    ,NOFCEF
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
+USE YOMSP    , ONLY : SP5A3    ,SP5A2
 USE YOM_DISTRIBUTED_VECTORS
-
+USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 
 IMPLICIT NONE
 
@@ -104,39 +104,16 @@ END INTERFACE
 !              -------------------------
 
 ! Preset anebuf to 0
-if (LMESSP) then
 
-  ipct=1
-  do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    zane(istc:iendc,:) = _ZERO_
+ipct=1
+do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  zane(istc:iendc,:) = _ZERO_
 
-    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-  enddo
+  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+enddo
 
-else
-
-  do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-
-      do jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        irof=NSTABUF(jlat)
-        do jlon=1,ilon
-          irof = irof+1
-          zane(irof,:) = _ZERO_
-        enddo
-      enddo
-      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
-    endif
-  enddo
-endif
 
 IF (NBGVECS > 0) THEN
 
@@ -159,7 +136,10 @@ IF (NBGVECS > 0) THEN
   enddo
 
 !--- Take Bg to Fourier space.
-  IF(.NOT.(LBGM .OR. LTRAJGP)) call STEPO('BE0000000')
+  IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
+    CALL get_traj_spec(SP5A3,SP5A2)
+    call STEPO('0E0000000')
+  ENDIF
 
 !--- loop over random vectors
   call allocate_vector (zchi_dv,NVADIM)
@@ -226,58 +206,25 @@ ENDIF
 !              --------------------------------------
 
 IF(NBGVECS == 0) THEN
-  if (LMESSP) then
 
-    ipct=1
-    do jkglo=1,NGPTOT,NPROMA
-      istc=1
-      iendc=min(NPROMA,NGPTOT-jkglo+1)
-      call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  ipct=1
+  do jkglo=1,NGPTOT,NPROMA
+    istc=1
+    iendc=min(NPROMA,NGPTOT-jkglo+1)
+    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
-      zane(istc:iendc,:) = _ZERO_
+    zane(istc:iendc,:) = _ZERO_
 
-      do jk=istc,iendc
-        do jlev=1,NFLEVG
-          zane(jk,jlev+NANEBVO) = zfce(jk,jlev+NFCEBVO)**2
-          zane(jk,jlev+NANEBQ ) = zfce(jk,jlev+NFCEBQ )**2
-        enddo
+    do jk=istc,iendc
+      do jlev=1,NFLEVG
+        zane(jk,jlev+NANEBVO) = zfce(jk,jlev+NFCEBVO)**2
+        zane(jk,jlev+NANEBQ ) = zfce(jk,jlev+NFCEBQ )**2
       enddo
-
-      call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
     enddo
 
-  else
+    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  enddo
 
-    do jjpct=NDGSA,NSLBR
-      if (NSLBCT(3,jjpct) == 1) then
-        istrow  = max(1,NSLBCT(1,jjpct))
-        iendrow = min(NDGL,NSLBCT(2,jjpct))
-        ipct    = jjpct
-        istc    = NCIST(istrow)
-        iendc   = NCIEND(iendrow)
-        call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
-
-        do jlat=istrow,iendrow
-          ilon=NLOEN(jlat)
-          irof=NSTABUF(jlat)
-          do jlon=1,ilon
-            irof = irof+1
-            zane(irof,:) = _ZERO_
-            do jlev=1,NFLEVG
-              zane(irof,jlev+NANEBVO) =zfce(irof,jlev+NFCEBVO)**2
-              zane(irof,jlev+NANEBQ ) =zfce(irof,jlev+NFCEBQ )**2
-            enddo
-          enddo
-
-          zane(NSTABUF(jlat)       ,:) =zane(NSTABUF(jlat)+ilon,:)
-          zane(NSTABUF(jlat)+ilon+1,:) =zane(NSTABUF(jlat)+   1,:)
-          zane(NSTABUF(jlat)+ilon+2,:) =zane(NSTABUF(jlat)+   2,:)
-        enddo
-        call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
-      endif
-    enddo
-
-  endif
 
 !--- Estimate variances for variables implicit in Jb
 

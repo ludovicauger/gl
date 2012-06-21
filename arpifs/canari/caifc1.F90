@@ -18,11 +18,13 @@ IMPLICIT NONE
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBODY, INFO, INLV, IRET, JO, JW
 
+REAL_B :: ZINFO
+
 !--------------------------------------------------------------------
 
 MOBDD1(NCD1NUP) = 0
 
-CALL NGETDB('CAIFC1', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CAIFC1', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
 
 DO JO = 1,NOBTOT
   INLV = MLNKH2B(JO+1)-MLNKH2B(JO)
@@ -32,7 +34,7 @@ DO JO = 1,NOBTOT
   ENDDO
 ENDDO
 
-CALL NPUTDB('CAIFC1', 0, IRET, INFO, 0)
+CALL PUTDB('CAIFC1', 0, IRET, INFO, 0, ZINFO, 0)
 
 !--------------------------------------------------------------------
 

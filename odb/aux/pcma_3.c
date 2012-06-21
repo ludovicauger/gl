@@ -12,12 +12,10 @@ pcma_3_driver(        FILE *fp_out,
 	           Packbuf *pbuf)
 {
   int rc = 0;
-  int count, nbytes, nwrt, chunk, replen;
+  int count, nbytes, chunk, replen;
   int total_count = 0;
   int lenactive;
   unsigned int *packed_data = NULL;
-
-  nwrt = 0;
 
   replen = lencma;
   chunk = replen - 1; /* Report w/o length information */
@@ -53,7 +51,7 @@ pcma_3_driver(        FILE *fp_out,
   count          = HDRLEN + RNDUP(nbytes,b4)/b4;    /* Actual count of uint words */
   packed_data[2] = nbytes; /* True no. of bytes packed */
 
-  if (fp_out) nwrt = fwrite(packed_data, sizeof(*packed_data), count, fp_out);
+  if (fp_out) (void) fwrite(packed_data, sizeof(*packed_data), count, fp_out);
 
   if (pbuf) {
     unsigned int *tmp = pcma_alloc(pbuf, count);
@@ -97,7 +95,6 @@ upcma_3_driver(const unsigned int packed_data[],
 	       double cma[], int lencma)
 {
   int rc = 0;
-  int nwrt = 0;
   int replen;
 
   replen = lencma;
@@ -119,7 +116,7 @@ upcma_3_driver(const unsigned int packed_data[],
     rc++; /* To account the replen itself ... */
   }
 
-  if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);
+  if (fp_out) (void) fwrite(cma, sizeof(double), lencma, fp_out);
 
   return rc;
 }

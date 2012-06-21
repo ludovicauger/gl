@@ -13,6 +13,7 @@ SUBROUTINE RD_OBS_BOXES
 !        M. HAMRUD    15/10/96 : 4-D VAR
 !        M. HAMRUD    25/10/97 : Message passing 
 !        E.ANDERSSON  03/07/98 : Global number of TOVS data
+!        D.Dent      00-09-01 : convert from MPE to MPL
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -33,6 +34,7 @@ USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MTAGROB
 USE YOMOBA   , ONLY : ROBSAR
 USE YOMCUN   , ONLY : NCMA_IO
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -52,11 +54,12 @@ INTEGER_M :: ITOTLEN   ! Total length of all CMA files
 INTEGER_M :: IPROC,IPROCA,IPROCB ! # of procs; nprocA & nprocB
 INTEGER_M :: ILROTYP,IUROTYP ! Obstype range
 INTEGER_M :: ITSLOT,IIPROC,IIPROCA,IIPROCB
-INTEGER_M :: I,ILEN,IERR,IBLEN,IMSGLEN,ISENDR,ITAGR,IMSGLEN2
+INTEGER_M :: I,ILEN,IERR,IBLEN,IMSGLEN,ILCAN
 INTEGER_M :: ITOTOBS,IOFFOBS,IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA
 INTEGER_M :: IGSUM(3)
 INTEGER_M :: JROC,JTS,J
 INTEGER_M :: IDBINFO(size(IOBSTYP)), IRET
+REAL_B :: ZINFO
 
 !     ------------------------------------------------------------------
 !*       1.    READ AND EXTRACT INFO FROM OBS_BOXES.
@@ -89,9 +92,9 @@ IF (NCMA_IO == 3) THEN
   IUROTYP = NOOBST
 
   IRET = 0
-  CALL NGETDB('OBS_BOXES', 0, IRET, IDBINFO, size(IDBINFO), &
+  CALL GETDB('OBS_BOXES', 0, IRET, IDBINFO, size(IDBINFO),ZINFO,0, &
               -1, NACTIM, -1, NOOBST, -1)
-  CALL NPUTDB('OBS_BOXES', 0, IRET, IDBINFO, size(IDBINFO))
+  CALL PUTDB('OBS_BOXES', 0, IRET, IDBINFO, size(IDBINFO),ZINFO,0)
 
   i = 0
   do j=1,NOOBST
@@ -226,8 +229,8 @@ ELSE
 !*        2.2   Send to all other processors
 
       DO JROC = 2 , NPROC
-        CALL MPE_SEND(IBUF,ILEN,MINTET,NPRCIDS(JROC),ITAG,0,0,0,IERR)
-        IF (IERR < 0)CALL ABOR1(' RD_OBS_BOXES : ERROR IN MPE_SEND IBUF')
+        CALL MPL_SEND(IBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='RD_OBS_BOXES:')
       ENDDO
     ENDIF
 
@@ -235,9 +238,8 @@ ELSE
 
 !*        2.3   Receive from processor 1
 
-    CALL MPE_RECV(IBUF,IBLEN,MINTET,NPRCIDS(IOMASTER),ITAG,0,&
-     &0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-    IF (IERR < 0) CALL ABOR1(' RD_OBS_BOXES : ERROR IN MPE_RECV')
+    CALL MPL_RECV(IBUF(1:IBLEN),KSOURCE=NPRCIDS(IOMASTER),KTAG=ITAG, &
+     & KOUNT=IMSGLEN,CDSTRING='RD_OBS_BOXES:')
 
 !*        2.4   Unpack received message
 

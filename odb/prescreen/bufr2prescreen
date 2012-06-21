@@ -1,0 +1,37 @@
+#!/bin/csh -f
+#
+#-- Converts ATOVS (LEVEL-1C) BUFRs to PRESCREEN/ODB format using static views
+#
+
+set dbname=PRESCREEN
+
+if ( $#argv < 2 ) then
+  echo "Usage: $0 npools BUFR-file(s)"
+  exit 1
+endif
+
+foreach f ( ${dbname}.so ${dbname}.ddl_ ${dbname}.ddl ${dbname}_H.h IOASSIGN.${dbname} )
+  if (   -l $f ) rm -f $f
+  if ( ! -f $f ) ln -s $ODB_SYSPATH/$f .
+end
+
+if ( -f IOASSIGN.${dbname} ) then
+  setenv IOASSIGN IOASSIGN.${dbname}
+  if ( ! -f IOASSIGN ) ln -s IOASSIGN.${dbname} IOASSIGN
+endif
+
+unlimit
+
+set nproc=$1
+shift
+
+if ( $nproc > 1 ) then
+  set Exe=`which sprescreen.x`
+  echo "mpirun -np $nproc $Exe $*"
+        mpirun -np $nproc $Exe $* || exit 2
+else
+  echo "sprescreen.1.x $*"
+        sprescreen.1.x $* || exit 2
+endif
+
+exit 0

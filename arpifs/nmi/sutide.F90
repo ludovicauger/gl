@@ -11,7 +11,7 @@ USE YOMNMIA  , ONLY : CNMTIDE  ,NVMOD    ,NTIDLEN  ,NVMODT   ,&
             &NTIDL    ,NTIDMAX  ,NXTIDE
 USE YOMNMIB  , ONLY : TIDE
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,LARPEGEF ,LMESSP
+USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,LARPEGEF
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NVMODIST
 
 #ifdef DOC
@@ -563,8 +563,7 @@ ELSE
 
 ! For the Message Passing version only one PE reads the tidal file
 
-  LLREADTIDAL= .NOT.LMESSP.OR.&
-   &(LMESSP.AND.NPROCM(1) == MYSETW.AND.NVMODIST(1,NPRTRV) == 1)
+  LLREADTIDAL=  (NPROCM(1) == MYSETW.AND.NVMODIST(1,NPRTRV) == 1)
   IF (LLREADTIDAL) THEN
     CALL PBOPEN(IUNITTD,CNMTIDE,'r',IRET)
     IF(IRET /= 0) THEN
@@ -607,9 +606,9 @@ ELSE
     ENDIF
   ENDIF
 
-! Distribute tidal array to the PE's that require it (Message Passing)
+! Distribute tidal array to the PE's that require it
 
-  IF (LMESSP.AND.NPROC > 1) CALL COMTIDE(TIDE,+1)
+  IF (NPROC > 1) CALL COMTIDE(TIDE,+1)
 
   WRITE(UNIT=NULOUT,&
    &FMT='('' **************************************************'',&

@@ -77,7 +77,8 @@ LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I').OR.(CDCONF(5:5) == 'G')&
     &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C').OR.(CDCONF(5:5) == 'X')
 
 LDJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
-         &CDCONF(6:6) == 'G' .OR.&
+         &CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'H' .OR.&
+         &CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.&
          &CDCONF(6:6) == 'P' .OR. CDCONF(6:6) == 'Q' .OR.&
          &CDCONF(6:6) == 'R' .OR. CDCONF(6:6) == 'S' .OR.&
          &CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&

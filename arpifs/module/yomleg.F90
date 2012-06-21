@@ -13,10 +13,6 @@ SAVE
 ! LRELEG: .TRUE., Legendre Polynomials read on file
 ! LWRLEG: .TRUE., Legendre Polynomials written on file
 
-! RPNM(NLEI3,NSPOLEG)  : Legendre polynomials
-!        Are kept the polynomials from m=0 to NSMAX
-!     and for a given m from n=NTMAX+1 to m
-
 ! RW(NDGL)           : weights of the gaussian quadrature
 ! RMU(NDGSA:NDGEN)   : mu              sin(theta)
 ! R1MU2(NDGSA:NDGEN) : 1.-MU*MU        cos(theta)**2
@@ -30,13 +26,7 @@ SAVE
 ! RIPI0(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : bi-cubic interpolation coefficients
 ! RIPI1(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : bi-cubic interpolation coefficients
 ! RIPI2(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : bi-cubic interpolation coefficients
-! NPMT(0:NSMAX)      : adress for legendre polynomial for given M (NTMAX)
-! NPMS(0:NSMAX)      : adress for legendre polynomial for given M (NSMAX)
-! NPMG(0:NSMAX)      : Global version of NPMS
-!         e.g RPNM(.,NPMT(JM)+JN) gives m=JM,n=NTMAX+2-JN
-!             RPNM(.,NPMS(JM)+JN) gives m=JM,n=NSMAX+2-JN
 
-REAL_B,ALLOCATABLE:: RPNM(:,:)
 REAL_B,ALLOCATABLE:: RW(:)
 REAL_B,ALLOCATABLE:: RMU(:)
 REAL_B,ALLOCATABLE:: R1MU2(:)
@@ -50,9 +40,6 @@ REAL_B,ALLOCATABLE:: RLATI(:)
 REAL_B,ALLOCATABLE:: RIPI0(:)
 REAL_B,ALLOCATABLE:: RIPI1(:)
 REAL_B,ALLOCATABLE:: RIPI2(:)
-INTEGER_M,ALLOCATABLE:: NPMT(:)
-INTEGER_M,ALLOCATABLE:: NPMS(:)
-INTEGER_M,ALLOCATABLE:: NPMG(:)
 LOGICAL LRELEG
 LOGICAL LWRLEG
 

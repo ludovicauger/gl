@@ -44,6 +44,7 @@ SUBROUTINE ORCVGPF(PRCV,PFLD,KPARAM,KLEVEL)
 !          - PFLD does not contain polar values any longer, and non polar
 !            values are stored from its element 1.
 !    R. El Khatib : 99-12-28 remove poles rows
+!        D.Dent   : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,6 +56,7 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -66,8 +68,8 @@ INTEGER_M,INTENT(IN)  :: KPARAM,KLEVEL
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB,&
-             &ILENR, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
-             &ITAGR, J, JA, JB, JGL, JLON
+             &ILOFF, IOFF, IRCV, ITAG, &
+             &J, JA, JB, JGL, JLON
 
 
 DO JB=1,NPRGPEW
@@ -88,13 +90,10 @@ DO JB=1,NPRGPEW
     ENDIF
     IF( NPROC > 1 )THEN
       CALL SET2PE(IRCV,JA,JB,0,0)
-      ITAG = MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+IRCV
+      ITAG = MTAGDISTGP
       ILENB = NGPTOTG
-      CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),&
-       &ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-      IF( IERR < 0 )THEN
-        CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
-      ENDIF
+      CALL MPL_RECV(PFLD(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+       & CDSTRING='ORCVGPF:')
     ENDIF
     ILEN = 0
     ILOFF = 0

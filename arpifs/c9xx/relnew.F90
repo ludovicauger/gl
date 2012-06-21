@@ -7,7 +7,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
            &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NFLEV    ,&
            &NSMAX    ,NSEFRE   ,NSPEC2
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NQUAD    ,LELAM    ,LMESSP
+USE YOMCT0   , ONLY : NQUAD    ,LELAM
 USE YOMCST   , ONLY : RG
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,&
            &VBH      ,NBDYSZ   ,NSTTYP   ,NHTYP    ,RMUCEN   ,&
@@ -103,11 +103,7 @@ REAL_B :: ZEPS
 
 
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 IREP= 0
 INUM= 7

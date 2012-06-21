@@ -11,13 +11,13 @@ USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
             &NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,&
-            &LSPTRLC1 ,LNEWNORMT0
+            &LSPTRLC1 ,LNEWNORMT0,LFORCE  ,LFORCEWR
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMJG    , ONLY : LSUBFG
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMSKF   , ONLY : LSKF
-USE YOMSP    , ONLY : SPQ
+USE YOMSP    , ONLY : SPQ,SPSP
 USE YOMCAIN
 USE YOM_LCZTOIFS
 USE YOM_DISTRIBUTED_VECTORS
@@ -68,10 +68,10 @@ USE SUB_SCAAS
 !        Original : 92-02-25
 !        Roberto Buizza : 93-10-25 Covariance matrix constraint when
 !                                  computing optimal perturbations
-!        F. Bouttier    : 94-10-07 New interface to CVARU3I/IAD
 !        Roberto Buizza : 96-02-15 New op to re-define norm at t0
 !        Jan Barkmeijer : 96-10-21 option to run in control space
 !        Mike Fisher    : 97-12-03 spectral SCALP for NLANTYPE=5,6,8,9
+!        Jan Barkmeijer : 00-11-06 option LFORCE to compute forcing SVs
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,13 +85,12 @@ INTEGER_M :: KDIM
 !     ------------------------------------------------------------------
 REAL_B :: ZVAZX(KDIM), ZVAZG(KDIM), PVAZIN(KDIM), PVAZOUT(KDIM)
 TYPE (distributed_vector) :: ZVAZY,ZVAZH
-REAL_B :: ZWEIGHTS(KDIM)
+REAL_B :: ZWEIGHTS(KDIM),ZZERO(KDIM)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILANTYPE, ITYPE, JN
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSKF, LLTOUCHQ
+LOGICAL :: LLSKF
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZFACT, ZNORMV0, ZNORMV0LAN, ZNORMV1, ZNORMV2,&
@@ -211,6 +210,17 @@ IF(NLANTYPE == 1) THEN
 
     CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
   ENDIF
+
+!     - tendency forcing
+
+  IF (LFORCE) THEN
+    LFORCEWR=.TRUE.
+    CALL LCNORTL
+    LFORCEWR=.FALSE.
+    ZZERO(:)=_ZERO_
+    CALL CAIN(ZZERO)
+  ENDIF
+  
 
 !     - linear integration
 
@@ -398,8 +408,7 @@ ELSEIF(NLANTYPE == 2) THEN
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
 
-  LLTOUCHQ=.TRUE.
-  CALL CVARU3I(LLTOUCHQ)
+  CALL CVARU3I
   CALL CVARU2I
 
 !     - norm control
@@ -498,8 +507,7 @@ ELSEIF(NLANTYPE == 2) THEN
 !     - adj of coordinate transf
 
   CALL CVARU2IAD
-  LLTOUCHQ=.TRUE.
-  CALL CVARU3IAD(LLTOUCHQ)
+  CALL CVARU3IAD
 
 !     - inv of canonical injection
 
@@ -595,8 +603,7 @@ ELSEIF(NLANTYPE == 3) THEN
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
 
-  LLTOUCHQ=.TRUE.
-  CALL CVARU3I(LLTOUCHQ)
+  CALL CVARU3I
   CALL CVARU2I
 
 !     - norm control
@@ -675,8 +682,7 @@ ELSEIF(NLANTYPE == 3) THEN
 !     - adj of coordinate transf
 
   CALL CVARU2IAD
-  LLTOUCHQ=.TRUE.
-  CALL CVARU3IAD(LLTOUCHQ)
+  CALL CVARU3IAD
 
 !     - inv of canonical injection
 

@@ -16,46 +16,51 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
                      &MDBOTP   ,MDBTLA   ,MDBLAT   ,MDBALT   ,MDBFGE   ,&
                      &MDBPPP   ,MDBVNM   ,MDBPRL   ,MDBRBPIO ,MDBRBOE  ,&
-                     &MDBFLG   ,MDBFOE   ,MDBFGC1  ,MDBOMF   ,MDBOMN
+                     &MDBFLG   ,MDBFOE   ,MDBFGC1  ,MDBOMF   ,MDBOMN   ,&
+                     &MDBOCH
+USE YOMCMHDR , ONLY : NCDTOC   ,NCDTBP
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : NSYNOP
+USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMMP    , ONLY : MYPROC
+USE YOMCTOBS , ONLY : ECEMIS   ,ECOROG
+USE YOMCST   , ONLY : RG
+USE YOMOBS   , ONLY : LSLREJ
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QALORI   , ONLY : QCAOBS
 USE QACOST   , ONLY : QPOVZ
+USE QACOBS   , ONLY : OROLIM   ,ORODIF
 USE QAMCOK   , ONLY : RCOEFK
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
                      &NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
-USE YOMMP    , ONLY : MYPROC
-
 
 IMPLICIT NONE
 
-
 INTEGER_M :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
 INTEGER_M :: INBCLG(JPMXVAR,JPNOTP,0:25)
-INTEGER_M :: ITOT (JPMXVAR,JPNOTP), IREJL(JPMXVAR,JPNOTP,0:1)
-INTEGER_M :: IREJG(JPMXVAR,JPNOTP,0:1)
+INTEGER_M :: ITOT(JPMXVAR,JPNOTP), IREJL(JPMXVAR,JPNOTP,0:1)
+INTEGER_M :: IREJG(JPMXVAR,JPNOTP,0:1), IOROL(2), IOROG(2)
 INTEGER_M :: INLV(NOBTOT),ITY(NOBTOT)
-REAL_B ::    ZSTRET(2)
-REAL_B ::    ZMREL (JPMXVAR,JPNOTP,2), ZMREG (JPMXVAR,JPNOTP,2)
-LOGICAL LLTYP(JPNOTP)
+REAL_B :: ZSTRET(2)
+REAL_B :: ZMREL(JPMXVAR,JPNOTP,2), ZMREG(JPMXVAR,JPNOTP,2)
+LOGICAL LLTYP(JPNOTP), LLALT, LLORO, LLAND
 CHARACTER*32 CLNOM(JPMXVAR)
 INTEGER_M , DIMENSION(:,:), ALLOCATABLE :: ICODW
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, INFO, &
-            &IBPFINA, ICQF, ICQF1, ICQF1O, &
+            &IBPFINA, ICDT, ICQF, ICQF1, ICQF1O, &
             &ICQF2, ICQF2O, ICQF3, ICQF4, ICQFB, IDIM, &
             &IFLAG, IFLG, IFLGB, IFLGEC, IFLGLNB, IFLGLU, &
-            &ILEN, ILENF, ILN, INM, INMB, INMS, INOW, IRG, ITASK, &
+            &ILEN, ILENF, ILN, INM, INMB, INMS, INOW, IOT, IRG, ITASK, &
             &IVNM, IVNMB, IVNMEC, IWAG, IXNLV, IRESECR, &
             &JJ, JNM, JOBS, JTY, JW, JWB
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB,&
-         &ZPRES, ZPRESB, ZPRH, ZPRM, ZRES, ZRG, ZSIGG, ZSIGO
+REAL_B :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
+         &ZPRESB, ZPRH, ZPRM, ZRES, ZRG, ZSIGG, ZSIGO, ZSEUIL, ZALTDIF, &
+         &ZINFO
 
 #include "qastat.h"
 #include "qabitu.h"
@@ -90,21 +95,24 @@ ZMREL (:,:,:) = _ZERO_
 INBCLL(:,:,:) = 0
 INBCLG(:,:,:) = 0
 
+IOROL (:) = 0
+IOROG (:) = 0
+
 ZPRB     = RMDI
 ILEN     = 1
 ILENF    = 4
 IWAG     = 0
 LLTYP(:) = .FALSE.
 
-! On n'est pas en multi-taches, donc ITASK doit valoir 1.
+! on n'est pas en multi-taches, donc ITASK doit valoir 1.
 ITASK = 1
 
-CALL NGETDB('CANCER', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
 
 IF (IRET /= NOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)' Expecting ',NOBTOT,', but got =',IRET
-  CALL ABORTDB('CANCER', 'INCONSISTENCIES FROM NGETDB', IRET)
+  CALL ABORTDB('CANCER', 'INCONSISTENCIES FROM GETDB', IRET)
 ENDIF
 
 IF (NRESECR == 1) THEN
@@ -113,7 +121,7 @@ ELSE
   IRESECR=MDBOMN
 ENDIF
 
-!  dimensionnement de ICODW
+! dimensionnement de ICODW
 DO JOBS = 1,NOBTOT
   INLV(JOBS) = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
   ITY(JOBS) = MOBHDR(JOBS,MDBOTP)
@@ -122,6 +130,15 @@ IXNLV = MAXVAL(INLV(1:NOBTOT))
 
 ALLOCATE (ICODW(NOBTOT,IXNLV))
 ICODW(:,:) = 0
+
+! mise a jour de ECEMIS qui a servi au rejet des parametres de surface
+! selon le masque terre/mer d'interpolation du guess.
+IF (LELAM .AND. LSLREJ) THEN
+  ZSEUIL=50._JPRB
+  DO JOBS = 1 , NOBTOT
+    IF (ECEMIS(JOBS) > ZSEUIL) ECEMIS(JOBS)=ECEMIS(JOBS)-100._JPRB
+  ENDDO
+ENDIF
 
 !-----------------------------------------------------------------------
 !  - 2 - Verification des residus par rapport a sigma.
@@ -137,7 +154,28 @@ DO JOBS = 1 , NOBTOT
   ZLAT      = ROBHDR(JOBS,MDBLAT)
   ZSTRET(1) = QCAOBS(1,JOBS)
   ZSTRET(2) = QCAOBS(2,JOBS)
+  ICDT      = MOBHDR(JOBS,MDBOCH)
+  ZALTDIF   = ABS(ZALT-ECOROG(JOBS)/RG)
+  IOT       = IBITS(ICDT,NCDTBP,NCDTOC)
   INOW      = 0
+
+  LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD .OR. IOT==NATSCD .OR. IOT==NSYRCD)
+
+!  elimination des SYNOP trop eleves
+  IF (LLAND .AND. ZALT > OROLIM ) THEN
+    LLALT=.TRUE.
+    IOROL(1)=IOROL(1)+1
+  ELSE
+    LLALT=.FALSE.
+  ENDIF
+
+!  elimination des SYNOP si (relief modele-altitude obs) > ORODIF
+  IF (LLAND .AND. ZALTDIF > ORODIF ) THEN
+    LLORO=.TRUE.
+    IOROL(2)=IOROL(2)+1
+  ELSE
+    LLORO=.FALSE.
+  ENDIF
 
 !  - 2.2 -  Boucle sur les wagons
 
@@ -189,16 +227,16 @@ DO JOBS = 1 , NOBTOT
         ZCORVE = _ONE_/(_ONE_+ZKZ*LOG(ZPRB/ZPRH)**2)
 
         IF ( IVNM == NVNUMB(4) ) THEN
-          ZSIGG = SQRT(ROBODY(IBODY,MDBFGE)**2 +&
-                      &ROBODY(IBODY,MDBRBOE)**2 -&
-                      &_TWO_*ROBODY(IBODY,MDBFGE)*&
+          ZSIGG = SQRT(ROBODY(IBODY,MDBFGE)**2 + &
+                      &ROBODY(IBODY,MDBRBOE)**2 - &
+                      &_TWO_*ROBODY(IBODY,MDBFGE)* &
                       &ROBODY(IBODY,MDBRBOE)*ZCORVE)
         ELSEIF ( IVNM == NVNUMB(58) ) THEN
           IF ( LRESCPL ) THEN
             ROBODY(IBODY,MDBFGE) = _HALF_ *&
-                            &SQRT(ROBODY(IBODY,MDBFGE)**2 +&
-                                 &ROBODY(IBODY,MDBRBOE)**2 +&
-                                 &_TWO_*ROBODY(IBODY,MDBFGE)*&
+                            &SQRT(ROBODY(IBODY,MDBFGE)**2 + &
+                                 &ROBODY(IBODY,MDBRBOE)**2 + &
+                                 &_TWO_*ROBODY(IBODY,MDBFGE)* &
                                  &ROBODY(IBODY,MDBRBOE)*ZCORVE)
             ZSIGG = ROBODY(IBODY,MDBFGE)
           ENDIF
@@ -211,6 +249,18 @@ DO JOBS = 1 , NOBTOT
 !  ----------------------------------------
     IFLG = ROBODY(IBODY,MDBFLG)
     IFLGLNB = KBITLU(IFLG,NCLNIN,ILEN)
+
+!  elimination des parametres des SYNOP trop eleves
+!  ------------------------------------------------
+    IF (LLALT) THEN
+      IFLGLNB = 1
+      IFLG = KBIT1OU0(IFLG,IFLGLNB,NCLNIN)
+    ENDIF
+
+!  elimination des parametres des SYNOP pour lesquels
+!  relief modele-altitude obs est superieure a ORODIF
+!  --------------------------------------------------
+    IF (LLORO) IBAD = 1
 
 !  repartition des observations par classe
 !  ---------------------------------------
@@ -280,9 +330,11 @@ ENDDO
 !  ---------------------------------------
 
 IDIM=JPMXVAR*JPNOTP*26
-CALL CASND1(INBCLL,INBCLG,IDIM,10)
+CALL CASND1(INBCLL,INBCLG,IDIM,10,1)
 IDIM=JPMXVAR*JPNOTP*2
 CALL CASNDR1(ZMREL,ZMREG,IDIM,11)
+
+CALL CASND1(IOROL,IOROG,2,12,1)
 
 DO JTY = 1 , JPNOTP
   DO JNM = 1 , JPMXVAR
@@ -362,7 +414,7 @@ ENDDO
 400 CONTINUE
 
 IDIM=JPMXVAR*JPNOTP*2
-CALL CASND1(IREJL,IREJG,IDIM,12)
+CALL CASND1(IREJL,IREJG,IDIM,13,1)
 
 IF (MYPROC == 1) THEN
 
@@ -398,8 +450,9 @@ IF (MYPROC == 1) THEN
 !  Impressions de resultats statistiques supplementaires
 !  -----------------------------------------------------
 
+  WRITE (NULOUT,414) IOROG(1),IOROG(2)
   ZEPS = 0.000001_JPRB
-  WRITE (NULOUT,414)
+  WRITE (NULOUT,415)
 
   DO JTY = 1 , JPNOTP
     IF (.NOT.LLTYP(JTY)) CYCLE
@@ -417,7 +470,6 @@ IF (MYPROC == 1) THEN
   ENDDO
 
   WRITE (NULOUT,416)
-  CALL FLUSH(NULOUT)
 
 ENDIF
 
@@ -427,7 +479,7 @@ DEALLOCATE(ICODW)
 !  - 5 - Mise a jour ODB.
 !        ---------------
 
-CALL NPUTDB('CANCER', 0, IRET, INFO, 0)
+CALL PUTDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0)
 
 !-----------------------------------------------------------------------
 !  - 6 - Formats.
@@ -439,7 +491,10 @@ CALL NPUTDB('CANCER', 0, IRET, INFO, 0)
           &' nombre total de wagons : ',I8,/)
 412 FORMAT(/,12X,'Type d''observations numero ',I2,/)
 413 FORMAT(1X)
-414 FORMAT(/,' Statistiques supplementaires ',/,1X,28('-'))
+414 FORMAT(/,' Elimination des SYNOP sur relief:',/,&
+          &'    altitude station trop haute: ',I5,/,&
+          &'    relief modele trop eloigne:  ',I5,/,1X)
+415 FORMAT(/,' Statistiques supplementaires ',/,1X,28('-'))
 416 FORMAT(/' Fin de l''impression des statistiques supplementaires',&
           &' de CANCER ',/,1X,62('-'),//)
 417 FORMAT(2X,A32,A11,F8.3,A9,F8.3,A2,I5.5,A1)

@@ -1,0 +1,27 @@
+%type  <node>    having
+%type  <numargs> aggrlist xaggr
+%type  <str>     aggr
+%type  <numargs> groupby
+
+
+groupby	: ODB_GROUPBY		{ }
+	;
+
+having	: ODB_HAVING		{ }
+	;
+
+aggrlist: xaggr				{ $$ = $1; } 
+	| aggrlist ODB_COMMA xaggr	{ $$ = $1 + $3; }
+	| ODB_LP aggrlist ODB_RP	{ $$ = $2; }
+	;
+
+xaggr	: aggr ODB_LP xname ODB_RP	{ ODB_push($1); ODB_push($3); $$ = 1; }
+	;
+
+aggr	: ODB_AGGR_COUNT		{ $$ = STRDUP(aggr_count); }
+	| ODB_AGGR_AVG			{ $$ = STRDUP(aggr_avg); }
+	| ODB_AGGR_SUM			{ $$ = STRDUP(aggr_sum); }
+	| ODB_AGGR_MIN			{ $$ = STRDUP(aggr_min); }
+	| ODB_AGGR_MAX			{ $$ = STRDUP(aggr_max); }
+	| ODB_AGGR_RMS			{ $$ = STRDUP(aggr_rms); }
+	;

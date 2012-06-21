@@ -6,7 +6,7 @@ cma_rewind_(integer4 *unit,
 {
   int rc = 0;
   int index = IOINDEX(*unit);
-  int bin = IOBIN(*unit); /* Ignored, since ALL will be rewound */
+  /* int bin = IOBIN(*unit); */ /* Ignored, since ALL will be rewound */
 
   if (iostuff_debug) fprintf(stderr,"cma_rewind(%d) ",*unit);
 

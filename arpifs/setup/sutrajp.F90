@@ -74,9 +74,6 @@ IMPLICIT NONE
 !*       1.2  Packing parameters
 !        -----------------------
 
-NPCKFT95 = 1
-NEXPBT95 = 6
-
 NPCKFTS5 = 1
 NEXPBTS5 = 6
 

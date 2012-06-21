@@ -1,6 +1,4 @@
 SUBROUTINE CNT4
-
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NG3D5    ,NSMAX    ,LADER
@@ -10,8 +8,8 @@ USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
             &NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
             &NOPGMR   ,NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
             &LSMSSIG  ,LTWOTL   ,LFPOS    ,LAGHIS   ,&
-            &LTRAJ    ,LOBSC1   ,LOBSREF  ,LELAM    ,&
-            &LFBDAP   ,LSIDG    ,LMESSP   ,LSITRIC  ,LWRTC    ,&
+            &LOBSC1   ,LOBSREF  ,LELAM    ,&
+            &LFBDAP   ,LSIDG    ,LSITRIC  ,LWRTC    ,&
             &LWRTCFOU ,LSLAG    ,LOBS     ,LNHDYN   ,LFULLIMP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
@@ -46,11 +44,11 @@ USE YOMSTOPH , ONLY : LSTOPH   ,NFRSTOPH
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP, GTF, GT1F, SLBUF1
-USE YOMGT0B  , ONLY : GT0BUF
-USE YOMGTXB  , ONLY : GTXBUF
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
-
+USE MPL_MODULE
+USE YOMSP    , ONLY : SPA3,   SPA2
+USE TRAJECTORY, ONLY: STORE_TRAJ_SPEC
 #ifdef DOC
 
 !**** *CNT4*  - Controls integration job at level 4
@@ -134,7 +132,9 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
 !        R. El Khatib : 00-07-27 fullpos aux. gp fields computed once for all in gridfpos
 !        C. Temperton 00-02-10: NVSEP (used in adjoint of semi-Lagrangian)
 !        C. Temperton 00-06-15: NVSEP -> NVSEPC,NVSEPL.
-!        D. Giard : 00-08-24 unification of echkevo
+!        Y. Tremolet  00-08-09: use module TRAJECTORY
+!        D. Giard     00-08-24: unification of echkevo
+!        D.Dent       00-09-01 : MPE to MPL conversion
 #endif
 !     ------------------------------------------------------------------
 
@@ -163,9 +163,6 @@ LOGICAL :: LL2D, LLAGHIS, LLAGPHY, LLCFU, LLCOLA,&
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
-
-
-
 
 INTERFACE
 #include "user_clock.h"
@@ -231,7 +228,6 @@ PARAMETER ( CPENV = "SMSNAME" )
 
 !      -----------------------------------------------------------
 
-
 !*    1.    Initialize
 !           ----------
 WRITE(NULOUT,'('' START CNT4 '')')
@@ -277,7 +273,9 @@ ENDIF
 
 !*       1.3   Reset to 0 coupled fields
 
-IF(NFRCO /= 0) CALL SUGCO0SM
+IF(NFRCO /= 0) THEN
+  CALL SUGCO0DM
+ENDIF
 
 !*       1.4   Control reset for instantaneous diagnostics
 
@@ -339,9 +337,8 @@ IACTIM=1
 
 !*       3.1   Main temporal loop
 
-IF(LMESSP.AND.NPROC > 1) THEN
-  CALL MPE_BARRIER(IERR)
-  IF (IERR < 0) CALL ABOR1('cnt4 : MPE_BARRIER error')
+IF(NPROC > 1) THEN
+  CALL MPL_BARRIER(CDSTRING='CNT4:')
 ENDIF
 CALL GSTATS(1,0)
 
@@ -369,7 +366,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
   CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
-
 !*       3.2   Current value of the time step length
 
   IF(JSTEP == 0.OR.LTWOTL)THEN
@@ -378,19 +374,13 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     TDT=_TWO_*TSTEP
   ENDIF
 
-
 !*       3.3   Reset of time dependant constants (clock,astronomy,climatology...)
 !         and send atmospheric fluxes to the ocean (if coupling)
-
 
   IF(NFRCO /= 0) THEN
     IF(MOD(JSTEP,NFRCO) == 0) THEN
       IF(LMCC03) THEN
-        IF(LMESSP) THEN
-          CALL WRCODM
-        ELSE
-          CALL WRCOSM
-        ENDIF
+        CALL WRCODM
       ENDIF
     ENDIF
   ENDIF
@@ -439,7 +429,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   LLMLPP =IHISTS(JSTEP/NFRHIS) == 1.AND.MOD(JSTEP,NFRHIS) == 0
   LMASCOR =IMASSCONS(JSTEP/NFRMASSCON) == 1.AND.MOD(JSTEP,NFRMASSCON) == 0
   LLRQCFU=((JSTEP > 0).OR.LREACFU).AND.LCUMFU
-  LLRQXFU=((JSTEP > 0).OR.LREAXFU.OR.(NEINI == 1)).AND.LXFU
+  LLRQXFU=LXFU.AND.NCONF == 1.AND.(LREAXFU.OR.NSTOP > 0)
   LRESET=(LLMLPP.AND.LFBDAP).OR.(LLRQXFU.AND.LLXFU)
   LLWVTIME=(MOD(JSTEP,NSTPW) == 0).AND.NCONF == 1
   IF (LWCOU.AND.LLSTOP) THEN
@@ -458,7 +448,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     LLMLPP9=.FALSE.
   ENDIF
 
-
 !*       3.61  Prepare Full post-processing
 
   IF (LFPOS) THEN
@@ -466,15 +455,12 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     CALL SU4FPOS(LLPLPP,LLPLPP9,LLAGHIS,ITIME)
   ENDIF
 
-
 !*       3.62  Diagnostics
-
 
   IF(LLSPNRM) CALL SPNORM(0)
 !        IF(LLGPNRM) CALL GPNORM(0)
 
 !*       3.63  Fluxes outputs
-
 
   IF(LLCFU.AND.LLRQCFU) CALL WRCFUPP
   IF(LLXFU.AND.LLRQXFU) CALL WRXFUPP
@@ -486,7 +472,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
 !*       3.65  Not-lagged Full-post-processing on physics and fluxes
 
-
   IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP.AND..NOT.LLAGHIS) THEN
     IF(NPHYFPB+NCFUFPB+NXFUFPB+NFPVT0 > 0) THEN
       NDYNFPL=0
@@ -496,7 +481,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   ENDIF
 
 !*       3.66  Prepare for post-processing
-
 
   IF(LOPPCNT.AND.(LLPLPP.OR.LLMLPP).AND..NOT.LFPOS) THEN
     ITIME=JSTEP*TSTEP+_HALF_
@@ -535,7 +519,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
 !*       3.7   Post-processing time step
 
-
   IF (LLPLPP.AND.&
    &((IANATS(NSIM4D/NFRANA) == 1.AND.MOD(NSIM4D,NFRANA) == 0)&
    &.OR. NSIM4D == NSIM4DL)        ) THEN
@@ -553,11 +536,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       LFDBOP=LLFDBOP
       NOUTTYPE=IOUTTYPE
       LTWANA=.FALSE.
-    ENDIF
-
-    IF(LTRAJ) THEN
-      CLCONF(1:9)='T00000000'
-      CALL STEPO(CLCONF)
     ENDIF
 
 !*       3.7.2 Post-processing
@@ -583,7 +561,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ELSE
       CLCONF(1:1)='0'
     ENDIF
-
 
     IF (.NOT.LFPOS) THEN
 !        Ordinary post-processing
@@ -687,10 +664,16 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       CLCONF(9:9)='A'
       LFGPHD = .TRUE.
     ENDIF
-    IF (CLCONF /= '000000000') CALL STEPO(CLCONF)
+    IF (CLCONF /= '000000000') THEN
+      IF(CLCONF == 'T00000000') THEN
+        WRITE(NULOUT,'(A,I6)')'FORCED WRITING OF SPECTRAL TRAJ. ',NSTEP
+        CALL STORE_TRAJ_SPEC(SPA3,SPA2,NSTEP)
+      ELSE
+        CALL STEPO(CLCONF)
+      ENDIF
+    ENDIF
 
   ELSE
-
 
 !*       3.8   Ordinary time step
 
@@ -702,13 +685,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
 
 !*       3.8.2 Traj will be written first
-
-
-    IF(LTRAJ) THEN
-      CLCONF(1:9)='T00000000'
-      LFGPHD = .FALSE.
-      CALL STEPO(CLCONF)
-    ENDIF
 
     IF(LLWRTRA) THEN
       CLCONF(1:1)='T'
@@ -793,21 +769,23 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     IF(NCONF == 1 .AND. JSTEP == 2 .AND. (LWRTC.OR.LWRTCFOU)) THEN
       CLCONF(1:1)='K'
     ENDIF
-    IF (CLCONF /= '000000000') CALL STEPO(CLCONF)
-
+    IF (CLCONF /= '000000000') THEN
+      IF(CLCONF == 'T00000000') THEN
+        WRITE(NULOUT,'(A,I6)')'FORCED WRITING OF SPECTRAL TRAJ. ',NSTEP
+        CALL STORE_TRAJ_SPEC(SPA3,SPA2,NSTEP)
+      ELSE
+        CALL STEPO(CLCONF)
+      ENDIF
+    ENDIF
   ENDIF
-
 
 !*       3.10  Lagged model-level PP. output
 
   IF(LLMLPPLO.AND..NOT.LLWRTRA.AND..NOT.LFPOS) THEN
     CLCONF(1:9)='L00000000'
     LFGPHD = .FALSE.
-
     CALL STEPO(CLCONF)
   ENDIF
-
-
 
   IF (LLAGHIS) THEN
     LLFDBOP=LFDBOP
@@ -833,7 +811,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   ENDIF
 
 !*       3.10.1 Lagged Full-post-processing on physics and fluxes
-
 
   IF (LFPOS.AND.NFPCT0 >= 1) THEN
     IF( ((LLPLPP.OR.LLPLPP9).AND.LLAGHIS).OR.&
@@ -963,6 +940,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.14  Call the wave coupling
 
   IF (LLWVTIME) THEN
+    CALL GSTATS(38,0)
     LLWRRW = LWCOU .AND.(LLSTOP .OR. LLWRRC)
     CALL WVCOUPLE(TSTEP,NSTPW,LLSTOP,LLWRRW)
     IF (LWCOU .AND. LLWRRW) THEN
@@ -970,6 +948,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       LLWRRC = .FALSE.
     ENDIF
     LLWRRW =  .FALSE.
+    CALL GSTATS(38,1)
   ENDIF
 
 
@@ -1025,13 +1004,13 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
    &I2.2,'' +CPU='',F7.3)')&
    &CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6)&
    &,NSTEP,IHOUR,IMIN,ZT2-ZT1
-  IF ((LMESSP.AND.MYPROC == 1).OR..NOT.LMESSP) THEN
+  IF (MYPROC == 1) THEN
     WRITE(NULERR,*) CLDAYF
   ENDIF
   WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
 ENDDO        ! End of main loop over time steps
 
-IF (LMESSP .AND. ((LLOBSC1.AND.LOBS) .OR. &
+IF ( ((LOBSC1.AND.LOBS) .OR. &
    ( ((NCONF == 131).AND.LOBSREF) .AND. &
      .NOT.(LOBSREF.AND.L131TL.AND.LOBSTL) ) )     ) THEN
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
@@ -1058,8 +1037,6 @@ IF (LOMPDIST) THEN
   IF (ALLOCATED(GTF)    ) DEALLOCATE(GTF)
   IF (ALLOCATED(GT1F)   ) DEALLOCATE(GT1F)
   IF (ALLOCATED(SLBUF1) ) DEALLOCATE(SLBUF1)
-  IF (ALLOCATED(GT0BUF) ) DEALLOCATE(GT0BUF)
-  IF (ALLOCATED(GTXBUF) ) DEALLOCATE(GTXBUF)
 ENDIF
 
 !     ------------------------------------------------------------------

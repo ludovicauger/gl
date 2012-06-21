@@ -1,0 +1,75 @@
+#include "defs.h"
+
+#define DELIM "|"
+
+PRIVATE char *list = NULL;
+
+PUBLIC void
+destroy_list()
+{
+  FREE(list);
+}
+
+
+PUBLIC char *
+init_list(const char *p)
+{
+  destroy_list();
+  if (p) {
+    ALLOC(list, strlen(p) + 3);
+    sprintf(list,"%s%s%s",DELIM,p,DELIM);
+  }
+  else {
+    ALLOC(list,2);
+    strcpy(list,DELIM);
+  }
+  return list;
+}
+
+
+PUBLIC Boolean 
+in_list(const char *p)
+{
+  Boolean found = 0;
+  if (list && p) {
+    char *token;
+    ALLOC(token, strlen(p) + 3);
+    sprintf(token,"%s%s%s",DELIM,p,DELIM);
+    found = (strstr(list, token) != NULL);
+    FREE(token);
+  }
+  return found;
+}
+
+
+PUBLIC Boolean 
+in_extlist(const char *p, const char *extlist)
+{
+  Boolean found = 0;
+  if (extlist && p) {
+    char *token;
+    ALLOC(token, strlen(p) + 3);
+    sprintf(token,"%s%s%s",DELIM,p,DELIM);
+    found = (strstr(extlist, token) != NULL);
+    FREE(token);
+  }
+  return found;
+}
+
+PUBLIC char *
+add_list(const char *p)
+{
+  if (!list) {
+    list = init_list(p);
+  }
+  else {
+    int lenp = p ? strlen(p) : 0;
+    if (p && lenp > 0) {
+      int lenlist = strlen(list);
+      REALLOC(list, lenlist + lenp + 2);
+      strcat(list, p);
+      strcat(list, DELIM);
+    }
+  }
+  return list;
+}

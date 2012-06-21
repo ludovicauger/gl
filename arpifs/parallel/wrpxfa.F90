@@ -62,6 +62,7 @@ SUBROUTINE WRPXFA(PGPFIELDS,CDGPPREF,KGPLEV,CDGPSUFF,KGPFIELDS,&
 !    R. El Khatib : 99-12-27 arp IPTR to gathflnm
 !    A. Bogatchev : 00-04-24 call barrier only for nproc>1
 !    E. Sevautl   : 00-04026 introduction of LMPOFF
+!    D.Dent       : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -77,6 +78,7 @@ USE YOMCT1   , ONLY : LRFILAF
 !ab>>
 USE YOMCT0   , ONLY : LMPOFF   ,NPROC
 !ab<<
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -323,10 +325,7 @@ ENDIF
 !           ---------------------------------
 
 IF ( .NOT.LMPOFF )THEN
-  CALL MPE_BARRIER(IERR)
-  IF ( IERR /= 0 )THEN
-    CALL ABOR1(' WRPXFA : ERROR IN MPE_BARRIER')
-  ENDIF
+  CALL MPL_BARRIER(CDSTRING='WRPXFA:')
 ENDIF
 
 

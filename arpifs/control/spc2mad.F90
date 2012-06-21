@@ -4,7 +4,6 @@ SUBROUTINE SPC2MAD(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NUMP
-USE YOMMUL   , ONLY : M
 USE YOMLAP   , ONLY : MYMS
 
 #ifdef DOC
@@ -50,27 +49,21 @@ USE YOMLAP   , ONLY : MYMS
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: INCINT
-
 
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOUNT, IM
+INTEGER_M :: JM, IM
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
-100 CONTINUE
-ICOUNT=INCINT(M,1)
-IF(ICOUNT <= NUMP) THEN
-  IM=MYMS(ICOUNT)
+DO JM=1,NUMP
+  IM=MYMS(JM)
   CALL SPC2AD(CDCONF,IM)
-  GO TO 100
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 

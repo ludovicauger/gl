@@ -50,7 +50,8 @@ SUBROUTINE WRMLFP(CDCONF)
 !       T. Stockdale (00-02-16) : seasonal stream / local use 15
 !       D. Dent       00-04-12  : Support for computation of 
 !                                 potential temperature
-!    R. El Khatib : 99-12-28 remove poles rows
+!       R. El Khatib  99-12-28  : remove poles rows
+!       D.Dent        00-09-01  : convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
@@ -64,7 +65,7 @@ USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : CTYPE    ,LMESSP   ,NCONF    ,NSTOP    ,&
+USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,&
             &NPROC    ,NPRTRW   ,LFDBOP  ,LOBSC1
 USE YOMCT3   , ONLY : NSTEP
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -100,7 +101,7 @@ USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPM ,MSEC3    ,&
             &NGRB149  ,NGRB150  ,NGRB153  ,NGRB154  ,&
             &NGRB241  ,NGRB242  ,NGRB249  ,&
             &NGRBCVL  ,NGRBCVH  ,NGRBTVL  ,NGRBTVH,&
-            &NGRBTH   ,&
+            &NGRBTH   ,NGRB10FG ,&
             &NGRBMX2T ,NGRBMN2T ,NSTREAM  ,NSYSTEM  ,NMETHOD
 USE YOMCST   , ONLY : RG  ,RDAY
 USE YOMNMIA  , ONLY : NVMODT   ,NTIDL    ,NTIDMAX  ,LNMIRQ   ,LEXTIDE
@@ -126,6 +127,7 @@ USE YOMSKF   , ONLY : MSKFVEC  ,LTWSKFY  ,LTWSKFZ
 USE YOETHF   , ONLY : RHOH2O
 USE YOESOIL  , ONLY : RDAW
 USE GRIDPOINT_BUFFERS
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -177,17 +179,17 @@ INTEGER_M :: IAUX2, IAUX3, IBF, IBIT, IBSET, IBYTE, ICC,&
              &IFLDOFF, IFLDOUT, IFLDSCH, IFNLEN, IGGMAX, &
              &IGRIBCD, IHOUR, IHOURTD, II, IINC, &
              &IIWC, IIWCTYPE, IJUMP, ILEN, ILENCH, ILENF, &
-             &ILENG, ILENIN, ILENLO, ILENR, ILENRE, ILEV, &
+             &ILENG, ILENIN, ILENLO, ILENRE, ILEV, &
              &ILEVEL, ILEVELO, ILEVLC, ILOCLV, ILVMX, ILWC, &
              &ILWCTYPE,  IMAXDYFLD, IMAXFLD, IMAXLOOP, &
              &IMAXPTS, IMIN,  IMONTHTD, IMSL, IMSLTYPE, &
              &IMTS, INF, IO3, IO3TYPE, IPARAM, IPARAMO, &
              &IPROCA, IPT, IPTFLD, IQ, IQTYPE, IRCV, &
              &IRET, IRHUM, IRHUMTYPE, IROUND, IRSERV, ISEC, &
-             &ISENDER, ISHMAX, ISKIP, ISND, ISP, ISPA2, &
+             &ISHMAX, ISKIP, ISND, ISP, ISPA2, &
              &ISPA2L, ISPA3, ISPEC2, ISPEC2G, ISPECG, ISPTYPE, &
              &ILNSP, ILNSPTYPE, ITH, ITHTYPE, &
-             &IST, ISTAT, ISTROUT, IT, ITAG, ITAGR, ITTYPE, &
+             &IST, ISTAT, ISTROUT, IT, ITAG, ITTYPE, &
              &ITYPE, IU, IUAGG, IUGG, IULFP2, IUNITGG, &
              &IUSH, IUTYPE, IV, IVOR, IVORTYPE, IVTYPE, &
              &IVV, IVVTYPE, IWORD, IYEARTD,  &
@@ -208,10 +210,6 @@ LOGICAL :: LLCOM
 INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 #include "fcttim.h"
-
-INTERFACE
-#include "extgpf.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -897,12 +895,10 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 
       IF( ISPEC2 > 0.AND. NPROC > 1 ) THEN
         ISND = IGRIBIOSH(5,JF)
-        ITAG = MTAGDISTSP+(IPARAM*NFPLEV+ILEVEL)*NPROC+MYPROC
+        ITAG = MTAGDISTSP
         IF( NPROC > 1 )THEN
-          CALL MPE_SEND(ZFPDAT1,ISPEC2,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-          IF( IERR < 0 )THEN
-            CALL ABOR1(' WRMLFP : SH ERROR IN MPE_SEND')
-          ENDIF
+          CALL MPL_SEND(ZFPDAT1(1:ISPEC2),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='WRMLFP:')
         ENDIF
       ENDIF
     ENDIF
@@ -948,13 +944,9 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
         ILEN = NPOSSP(JA+1)-NPOSSP(JA)
         IF( ILEN > 0.AND. NPROC > 1 ) THEN
           CALL SET2PE(IRCV,0,0,JA,IBSET)
-          ITAG = MTAGDISTSP+(IPARAMO*NFPLEV+ILEVELO)*NPROC+IRCV
-          CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,&
-           &NPRCIDS(IRCV),ITAG,0,0,&
-           &0,ILENR,ISENDER,ITAGR,IERR)
-          IF( IERR < 0 )THEN
-            CALL ABOR1(' WRMLFP : SH ERROR IN MPE_RECV')
-          ENDIF
+          ITAG = MTAGDISTSP
+          CALL MPL_RECV(ZFPDAT1(NPOSSP(JA):NPOSSP(JA+1)-1), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLFP:')
         ENDIF
       ENDDO
 
@@ -1022,10 +1014,7 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 ! output
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1(' WRMLFP: SH ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='WRMLFP:')
   ENDIF
 
 ENDDO
@@ -1049,11 +1038,10 @@ IF(NFP2DF /= 0 .AND. ISRCHEQ(NFP2DF,MFP2DF,1,IGRIBCD) <= NFP2DF) THEN
 !*       2.7.1   MESSAGE PASSING VERSION : GATHER TIDAL WAVE CONTRIBUTIONS ON
 !                ONE PE. THIS PE WILL WRITE OUT THE COMPLETE TIDAL FILE
 
-  IF (LNMIRQ.AND.LEXTIDE.AND.LMESSP.AND.NPROC > 1) THEN
+  IF (LNMIRQ.AND.LEXTIDE.AND.NPROC > 1) THEN
     CALL COMTIDE(TIDE,-1)
   ENDIF
-  LLWRITETIDAL=.NOT.LMESSP.OR.&
-   &(LMESSP.AND.NPROCM(1) == MYSETW.AND.NVMODIST(1,MYSETV) == 1)
+  LLWRITETIDAL = NPROCM(1) == MYSETW .AND. NVMODIST(1,MYSETV) == 1
   IF(LNMIRQ.AND.LEXTIDE.AND.LLWRITETIDAL) THEN
 
     CLBL0 = 'TIDE'
@@ -1304,7 +1292,7 @@ IF ( LLPHY.AND.(.NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ).AND.&
   DO J=1,IGGMAX
     II = IGRIBIOGG(1,J)
 ! Force max and min 2m T to processor 1 to get gribheader right
-    IF(II == NGRBMX2T .OR. II == NGRBMN2T) THEN
+    IF(II == NGRBMX2T .OR. II == NGRBMN2T .OR. II == NGRB10FG) THEN
       IGRIBIOGG(2,J) = 1
     ELSE
       IGRIBIOGG(2,J) = MOD(J-1,NSTROUT)+1
@@ -1382,27 +1370,16 @@ IF ( LLPHY.AND.(.NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ).AND.&
     DO JF=JFLOOP,MIN(IGGMAX,JFLOOP+IFLDOUT-1)
       IGRIBCD = IGRIBIOGG(1,JF)
       IF( IGRIBIOGG(3,JF) /= 1 ) THEN
-        IF(LMESSP) THEN
-          II=0
-          DO IST=1,NFPRGPL,IJUMP
-            IEND  = MIN(IST+IJUMP-1,NFPRGPL)
-            ISKIP = IEND-IST+1
-            DO J=IST,IEND
-              ZREAL(J) = GPFPBUF(II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1)
-            ENDDO
-            II = II+NFPPHYB
-          ENDDO
-        ELSE
-          IBF = JF
-          IEF = JF
-          INF = 1
-          IST = 0
 
-          IFLDOFF=0
-          CALL EXTFPF(INF,INF,NFPPHYB,&
-           &GPFPBUF,NLENPFPBL,NSTAPFPB,IBF,NPCKFFPP,&
-           &NEXPBFPP,ZREAL,NFPRGPG,INF,IFLDOFF)
-        ENDIF
+        II=0
+        DO IST=1,NFPRGPL,IJUMP
+          IEND  = MIN(IST+IJUMP-1,NFPRGPL)
+          ISKIP = IEND-IST+1
+          DO J=IST,IEND
+            ZREAL(J) = GPFPBUF(II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1)
+          ENDDO
+          II = II+NFPPHYB
+        ENDDO
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
 
@@ -1533,10 +1510,7 @@ IF ( LLPHY.AND.(.NOT.(LTWBGV.OR.LTWCGL.OR.LTWSKFY.OR.LTWSKFZ).AND.&
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLFP: GG ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLFP:')
     ENDIF
 
   ENDDO
@@ -1647,10 +1621,10 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
   ELSE
     IJUMP = MIN(NGPTOT,NPROMA)
     IMAXPTS=NGPTOT
-    IF( .NOT. ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
+    IF( .NOT. ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF).AND.(IFIELDST>0)) THEN
       CALL ABOR1('WRMLFP:GAUXBUF NOT ALLOCATED')
     ENDIF
-    IF( .NOT. GAUXBUF%LFILLED) THEN
+    IF( .NOT. GAUXBUF%LFILLED.AND.(IFIELDST>0)) THEN
       CALL ABOR1('WRMLFP:GAUXBUF NOT FILLED')
     ENDIF
   ENDIF
@@ -1745,40 +1719,21 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
       IGRIBCD = IGRIBU(JF)
       ILEVEL  = ILEVELU(JF)
       IF( ISKIPU(JF) /= 1 ) THEN
-        IF(LMESSP) THEN
-          II=0
-          DO IST=1,IMAXPTS,IJUMP
-            IEND=MIN(IST+IJUMP-1,IMAXPTS)
-            ISKIP=IEND-IST+1
-            DO J=IST,IEND
-              IF( CFPFMT == 'GAUSS' ) THEN
-                ZREAL(J) = GDFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-              ELSE
-!mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
-                ZREAL(J) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-              ENDIF
-            ENDDO
-            II=II+IMAXDYFLD
-          ENDDO
-        ELSE
-          IBF = JF
-          IEF = JF
-          INF = 1
-          IST = 0
 
-          IF( CFPFMT == 'GAUSS' ) THEN
-            IFLDOFF=0
-            CALL EXTFPF(INF,INF,NFPDYNB,&
-             &GDFPBUF,NLENDFPBL,NSTADFPB,IFLDPTU,IBF,&
-             &NPCKFFPD,NEXPBFPD,ZREAL,NFPRGPG,INF,IFLDOFF)
-          ELSE
-            LLCOM=.FALSE.
-            IDIMG=NFPRGPG
-            INFL=1
-            CALL EXTGPF(INF,GAUXBUF,IFLDPTU,IBF,ZREAL,INFL,IDIMG,INFD,&
-             &IFLDOFF,LLCOM)
-          ENDIF
-        ENDIF
+        II=0
+        DO IST=1,IMAXPTS,IJUMP
+          IEND=MIN(IST+IJUMP-1,IMAXPTS)
+          ISKIP=IEND-IST+1
+          DO J=IST,IEND
+            IF( CFPFMT == 'GAUSS' ) THEN
+              ZREAL(J) = GDFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
+            ELSE
+!mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
+              ZREAL(J) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
+            ENDIF
+          ENDDO
+          II=II+IMAXDYFLD
+        ENDDO
 
 !*             SCALE FIELDS
 
@@ -1897,10 +1852,7 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLFP: GGU ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLFP:')
     ENDIF
 ! End of Lopp over all fields
   ENDDO

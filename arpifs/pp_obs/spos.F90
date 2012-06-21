@@ -1,9 +1,8 @@
-SUBROUTINE SPOS(KM,KSTA,KEND)
+SUBROUTINE SPOS(KSTA,KEND)
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL
 USE YOMDIM   , ONLY : NSMAX    ,NPMAX    ,NCMAX    ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
@@ -33,8 +32,6 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,NFPWID   ,&
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !          INPUT:
-!           KM       : zonal wave number
-!                      used only if LMESSP=.F.; LFPFIL=.T.; NSMAX < NCMAX
 !           KSTA     : first spectral coefficient processed
 !           KEND     : last spectral coefficient processed
 
@@ -73,10 +70,10 @@ IMPLICIT NONE
 
 
 !     DUMMY:
-INTEGER_M,INTENT(IN) :: KM,KSTA,KEND
+INTEGER_M,INTENT(IN) :: KSTA,KEND
 
 !     LOCAL:
-!     II    : =1 if KM=0 ; =2 if not
+!     II    : =1 if IM=0 ; =2 if not
 !     ZSPD  : ALL input derivatives for the working wavenumber
 !     ZSPD  : ALL output derivatives of ONE subdomain for the working wavenumber
 !     ZSPB  : output derivatives for ONE field for the working wavenumber
@@ -88,7 +85,7 @@ REAL_B,ALLOCATABLE :: ZSPB(:,:,:)
 REAL_B :: ZPFIL(0:NSMAX)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIM, II, IM, IN, INUMPCAL, ISE, ISM, JDOM,&
+INTEGER_M :: IDIM, II, IM, IN, ISE, ISM, JDOM,&
              &JF, JFLD, JMLOC, JN, JSE
 
 !     LOCAL LOGICAL SCALARS
@@ -100,16 +97,6 @@ REAL_B :: ZB, ZK
 
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINARY INITIALISATIONS FOR ALL ZONAL WAVE NUMBERS.
-!              -------------------------------------------------------
-
-IF (LMESSP) THEN
-  INUMPCAL=NUMP
-ELSE
-  INUMPCAL=1
-ENDIF
-
-!     ------------------------------------------------------------------
 
 !*       2.    FILTERING OF DERIVATIVES.
 !              -------------------------
@@ -124,13 +111,9 @@ IF (NSPDFP > 0.AND.CFPFMT /= 'MODEL') THEN
 
 !*            2.1.1   CASE NSMAX < NCMAX.
 
-      DO JMLOC=1,INUMPCAL
+      DO JMLOC=1,NUMP
 
-        IF (LMESSP) THEN
-          IM=MYMS(JMLOC)
-        ELSE
-          IM=KM
-        ENDIF
+        IM=MYMS(JMLOC)
 
 !*            2.1.1.1 INPUT MEMORY TRANSFER
 

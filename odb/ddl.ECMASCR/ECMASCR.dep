@@ -1,0 +1,89 @@
+#-- Last updated:  31-Jan-2000
+
+DDLS=\
+	ECMASCR.ddl \
+	CMA.inc \
+	mdi.inc \
+	obstype.inc \
+	varno.inc \
+	vertco_type.inc \
+	ppcode.inc \
+	sensor.inc \
+	blacklist.inc
+
+TABLES=\
+	desc \
+	ddrs \
+	index \
+	hdr \
+	sat \
+	satob \
+    reo3 \
+	rtovs \
+	rtovs_slev \
+	rtovs_mlev \
+	rtovs_pred \
+	atovs \
+	atovs_pred \
+	scatt \
+	ssmi \
+	ssmi_slev \
+	ssmi_mlev \
+	body \
+	errstat \
+	update \
+	rtovs_body \
+	ssmi_body \
+	scatt_body
+
+VIEWS=\
+	a_atovs \
+	a_atovs_pred \
+	a_body \
+	a_errstat \
+	a_hdr \
+    a_reo3 \
+	a_rtovs \
+	a_rtovs_body \
+	a_rtovs_mlev \
+	a_rtovs_pred \
+	a_rtovs_slev \
+	a_satob \
+	a_scatt \
+	a_scatt_body \
+	a_ssmi \
+	a_ssmi_body \
+	a_ssmi_mlev \
+	a_ssmi_slev \
+	a_update \
+	date_time \
+	ddrdata \
+	mobhdr_obsort \
+	obsort_atovs \
+	obsort_atovs_pred \
+	obsort_body \
+	obsort_ddrs \
+	obsort_errstat \
+	obsort_hdr \
+	obsort_hdr2body \
+	obsort_index \
+    obsort_reo3 \
+	obsort_rtovs \
+	obsort_rtovs_body \
+	obsort_rtovs_mlev \
+	obsort_rtovs_pred \
+	obsort_rtovs_slev \
+	obsort_sat \
+	obsort_satob \
+	obsort_scatt \
+	obsort_scatt_body \
+	obsort_ssmi \
+	obsort_ssmi_body \
+	obsort_ssmi_mlev \
+	obsort_ssmi_slev \
+	obsort_update \
+	robhdr_obsort \
+	ssa_robhdr_2m \
+	ssa_robhdr_snow \
+	ssa_robody_2m \
+	ssa_robody_snow

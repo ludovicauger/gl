@@ -57,12 +57,12 @@ SUBROUTINE GETIBUFR(PREPORT ,KREPORT ,KREPLEN ,&
 
 USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,&
             &LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,LSSMIF   ,&
-            &LGEOSF   ,LAUXBF   ,LIBUFMER
+            &LGEOSF   ,LREO3F   ,LAUXBF   ,LIBUFMER
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
-            &CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CFBBOI
+            &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CFBBOI
 USE YOMIOD   , ONLY : NOUT     ,NCONVIO  ,NTOVSIO  ,NATOVIO  ,&
-            &NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NA1BUIO  ,NFBBOI   ,&
-            &NIORQTYP ,NFILETYP
+            &NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NREO3IO  ,NA1BUIO  ,&
+            &NFBBOI  , NIORQTYP ,NFILETYP
 
 
 IMPLICIT NONE
@@ -182,9 +182,21 @@ IF(KPASS == 6)                        THEN
   ENDIF
 ENDIF
 
-!*          1.1.7       AUX. OBS. FILE
+!*          1.1.7       RETRIEVED OZONE LAYERS OBS. FILE
 
 IF(KPASS == 7)                        THEN
+  IF(LREO3F(KSLOT))                     THEN
+    IFILE  = NREO3IO(KSLOT)
+    CLFILE = CREO3IO(KSLOT)
+    LDFILE = .TRUE.
+  ELSE
+    LDFILE = .FALSE.
+  ENDIF
+ENDIF
+
+!*          1.1.8       AUX. OBS. FILE
+
+IF(KPASS == 8)                        THEN
   IF(LAUXBF(KSLOT))                     THEN
     IFILE  = NA1BUIO(KSLOT)
     CLFILE = CA1BUIO(KSLOT)
@@ -194,9 +206,9 @@ IF(KPASS == 7)                        THEN
   ENDIF
 ENDIF
 
-!*          1.1.8       FEEDBACK OBS. FILE
+!*          1.1.9       FEEDBACK OBS. FILE
 
-IF(KPASS == 8)                        THEN
+IF(KPASS == 9)                        THEN
 !        IF(LAUXBF)                            THEN
   IFILE  = NFBBOI (KSLOT)
   CLFILE = CFBBOI (KSLOT)

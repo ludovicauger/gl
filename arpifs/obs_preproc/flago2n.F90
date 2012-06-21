@@ -33,6 +33,9 @@ INTEGER_M :: ICLN, ICLNCO, ICQE, ICQECO,&
              &IDSTA4, IFLG, INCLN, INCQE, INCQF, &
              &INCQK, INCQV, IRBLE, IREV1, JO, JW
 
+!     LOCAL REAL SCALARS
+REAL_B :: ZINFO
+
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -62,7 +65,7 @@ ENDIF
 
 IRET=0
 INFO=0
-CALL NGETDB('FLAGO',0,IRET,INFO,0,-1,-1,-1,-1,-1)
+CALL GETDB('FLAGO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1)
 
 !  - 1 -  For each observation
 !         --------------------
@@ -134,7 +137,7 @@ DO JO=1,NOBTOT
   ENDDO
 ENDDO
 
-CALL NPUTDB('FLAGO',0,IRET,INFO,0)
+CALL PUTDB('FLAGO',0,IRET,INFO,0,ZINFO,0)
 
 !-----------------------------------------------------------------------
 

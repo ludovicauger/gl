@@ -41,6 +41,7 @@ SUBROUTINE ISNDGPF(PSND,PFLD,KPARAM,KLEVEL)
 !     --------------
 !        Original : 96-03-19
 !    R. El Khatib : 99-12-28 remove poles rows
+!        D.Dent   : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,6 +53,7 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX ,NGPTOTG
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -97,12 +99,10 @@ DO JB=1,NPRGPEW
 
     IF( ILEN > 0 )THEN
       CALL SET2PE(ISND,JA,JB,0,0)
-      ITAG=MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+ISND
+      ITAG=MTAGDISTGP
       IF( NPROC > 1 )THEN
-        CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1(' ISNDGPF:ERROR IN MPE_SEND')
-        ENDIF
+        CALL MPL_SEND(PFLD(1:ILEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='ISNDGPF:')
       ENDIF
     ENDIF
 

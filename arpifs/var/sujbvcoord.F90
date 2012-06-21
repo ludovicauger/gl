@@ -1,0 +1,549 @@
+SUBROUTINE SUJBVCOORD (KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMDPHY  , ONLY : NGP
+USE YOMCST   , ONLY : RKAPPA, RG
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMDYN   , ONLY : NLOSP
+USE YOMGEM   , ONLY : VBH, VAH, VC, VDELB
+USE YOMFCEB  , ONLY : GPBUF_JBVCOORD, BLTOP
+USE YOMLUN   , ONLY : NULERR
+
+#ifdef DOC
+
+
+!**** *SUJBVCOORD*  - ROUTINE FOR CALCULATING PRESSURE ON Jb VERTICAL
+!****                 LEVELS.
+
+!     PURPOSE.
+!     --------
+
+!        CALCULATE PRESSURE ON Jb VERTICAL LEVELS.
+
+
+!**   INTERFACE.
+!     ----------
+
+!        *CALL* *SUJBVCOORD (..)*
+
+!        INPUT:
+!           *PTT0*    - FIRST GUESS TEMPERATURE
+!           *PTT0*    - FIRST GUESS SPECIFIC HUMIDITY
+!           *PSPT0*   - FIRST GUESS SURFACE PRESSURE
+
+!        IMPLICIT OUTPUT:
+!                      INDICES LOCATING MODEL LEVLES IN THE Jb VERTICAL GRID
+!                      AND VICE VERSA ARE WRITTEN TO GPBUF_JBVCOORD.
+
+!     METHOD.
+!     -------
+
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        M. Fisher    *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        00/10/26 M. Fisher : Boundary layer top is a coordinate surface
+
+!     ------------------------------------------------------------------
+#endif
+
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KNUMB,KSTGLO
+REAL_B   ,INTENT(IN)  :: PTT0(NPROMA,NFLEVG),PQT0(NPROMA,NFLEVG)
+REAL_B   ,INTENT(IN)  :: PSPT0(NPROMA)
+REAL_B                :: ZP_JBVCOORD (NPROMA,NFLEVG), &
+                     &   ZP_MODEL(NPROMA,NFLEVG), &
+                     &   ZLEVEL(NPROMA,NFLEVG),ZBUF(NPROMA,NFLEVG,2)
+
+REAL_B :: ZPRSH  (NPROMA,0:NFLEVG), ZDELP0(NPROMA,0:NFLEVG+1), &
+        & ZRDELP0(NPROMA,NFLEVG  ), ZLNPR0(NPROMA,NFLEVG    ), &
+        & ZALPH0 (NPROMA,NFLEVG  ), ZRTGR0(NPROMA,NFLEVG    ), &
+        & ZRPRE0 (NPROMA,NFLEVG  ), ZRPP0 (NPROMA,NFLEVG    ), &
+        & ZIT0   (NPROMA,NFLEVG  ), ZLT0  (NPROMA,NFLEVG    ), &
+        & ZR0    (NPROMA,NFLEVG  ), ZCP0  (NPROMA,NFLEVG    ), &
+        & ZKAP0  (NPROMA,NFLEVG  ), ZPHI0 (NPROMA,0:NFLEVG  ), &
+        & ZPHIF0 (NPROMA,NFLEVG  ) 
+
+REAL_B :: ZAH(0:NFLEVG),ZBH(0:NFLEVG),ZCH(0:NFLEVG),ZDH(0:NFLEVG)
+REAL_B :: ZA(NFLEVG),ZB(NFLEVG),ZC(NFLEVG),ZD(NFLEVG),ZVA(NFLEVG),ZVB(NFLEVG)
+REAL_B :: ZP1(NPROMA),ZP2(NPROMA),ZP3(NPROMA)
+REAL_B :: ZF1(NPROMA),ZF2(NPROMA),ZF3(NPROMA)
+REAL_B :: ZALPHA(NPROMA),ZPBLTOP(NPROMA), ZT_OF_P(NPROMA)
+
+INTEGER_M :: IABOVE(NPROMA),IBRAC1(NPROMA),IBRAC2(NPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEND, IENDC, IPCT, IST, ISTC, JLEV, JROF, ITER, J, IBLLEV
+
+INTEGER_M, PARAMETER :: JPMAXIT=30
+REAL_B ,   PARAMETER :: PPTOL=1E-6_JPRB
+REAL_B ,   PARAMETER :: PPMAXBLH=4500.0_JPRB
+
+!     LOCAL REAL SCALARS
+
+REAL_B :: ZTEST
+ 
+INTERFACE
+#include "sc2wrg.h"
+END INTERFACE
+
+!      Calculate coefficients for full levels from half-level coefficients
+
+CALL GET_JBVCOORD_COEFFS (ZAH,ZBH,ZCH,ZDH,IBLLEV)
+
+ZVA(:) = 0.5_JPRB * (VAH(0:NFLEVG-1) + VAH(1:NFLEVG))
+ZVB(:) = 0.5_JPRB * (VBH(0:NFLEVG-1) + VBH(1:NFLEVG))
+ZA(:)  = 0.5_JPRB * (ZAH(0:NFLEVG-1) + ZAH(1:NFLEVG))
+ZB(:)  = 0.5_JPRB * (ZBH(0:NFLEVG-1) + ZBH(1:NFLEVG))
+ZC(:)  = 0.5_JPRB * (ZCH(0:NFLEVG-1) + ZCH(1:NFLEVG))
+ZD(:)  = 0.5_JPRB * (ZDH(0:NFLEVG-1) + ZDH(1:NFLEVG))
+
+!      Find out which gridpoints to process.
+
+IST   = 1
+IEND  = KNUMB
+ISTC  = 1
+IENDC = KNUMB
+IPCT  = 1
+
+!      Calculate surface pressure and pressure on model half-levels
+
+IF (NLOSP == 1) THEN
+  ZPRSH(IST:IEND,NFLEVG) = PSPT0(IST:IEND)
+ELSE
+  ZPRSH(IST:IEND,NFLEVG)= EXP(PSPT0(IST:IEND))
+ENDIF
+
+CALL GPPREH (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSH)
+
+!      Calculate geopotential (minus orography)
+
+CALL GPXYB (NPROMA,IST,IEND,NFLEVG,VDELB,VC, &
+          & ZPRSH,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0, &
+          & ZRPRE0,ZRPP0)
+
+ZIT0(IST:IEND,:) = 0.0_JPRB
+ZLT0(IST:IEND,:) = 0.0_JPRB
+CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQT0,ZIT0,ZLT0,ZCP0,ZR0,ZKAP0)
+
+ZPHI0(IST:IEND,NFLEVG) = 0.0_JPRB
+CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI0,ZPHIF0,PTT0,ZR0,ZLNPR0,ZALPH0)
+
+!      Limit the boundary layer height to below PPMAXBLH
+
+DO JROF=IST,IEND
+  BLTOP(KSTGLO-1+JROF)=MIN(PPMAXBLH,BLTOP(KSTGLO-1+JROF))
+ENDDO
+
+!      Convert boundary layer height to pressure
+
+IBRAC1(IST:IEND) = NFLEVG
+DO JLEV=NFLEVG-1,0,-1
+  DO JROF=IST,IEND
+    IF (BLTOP(KSTGLO-1+JROF)*RG > ZPHI0(JROF,JLEV)) IBRAC1(JROF) = JLEV
+  ENDDO
+ENDDO
+
+IF (MINVAL(IBRAC1(IST:IEND))<1) &
+ & CALL ABOR1 ('SUJBVCOORD: BOUNDARY LAYER TOP IS ABOVE TOP OF MODEL')
+
+DO JROF=IST,IEND
+  ZTEST = (BLTOP(KSTGLO-1+JROF)*RG    - ZPHI0(JROF,IBRAC1(JROF))) &
+        &/(ZPHI0(JROF,IBRAC1(JROF)-1) - ZPHI0(JROF,IBRAC1(JROF)))
+  ZPBLTOP(JROF) = ZPRSH(JROF,IBRAC1(JROF)) &
+        &*(( ZPRSH(JROF,IBRAC1(JROF))/ZPRSH(JROF,IBRAC1(JROF)-1) )**ZTEST)
+ENDDO
+
+!      Limit the boundary layer top to above the half-level NFLEVG-1.
+
+ZPBLTOP(IST:IEND) = MIN(ZPRSH(IST:IEND,NFLEVG-1),ZPBLTOP(IST:IEND))
+
+!      Calculate pressure on model full-levels
+
+DO JLEV=1,NFLEVG
+  ZP_MODEL(IST:IEND,JLEV) = ZVA(JLEV) + ZVB(JLEV)*ZPRSH(IST:IEND,NFLEVG)
+ENDDO
+
+!      The top and bottom Jb vertical levels are coincident with
+!      the top and bottom model levels
+
+ZP_JBVCOORD(IST:IEND,1)      = ZP_MODEL(IST:IEND,1)
+ZP_JBVCOORD(IST:IEND,NFLEVG) = ZP_MODEL(IST:IEND,NFLEVG)
+
+!      Levels above the boundary layer have to be located by root finding
+!      for the function:
+!             f(p) = p*(ZD(JLEV)+ZC(JLEV)*( T(p)**(-1./RKAPPA) ) )
+!                   - ZA(JLEV) - ZB(JLEV)*ZPRSH(JROF,NFLEVG)
+!      The root-finding algorithm is bisection (because it vectorizes)
+
+LEVEL_LOOP: DO JLEV=2,IBLLEV
+
+!      Initial brackets and function values at the brackets
+
+  IBRAC1(IST:IEND) = 1
+  ZP1(IST:IEND) = ZP_JBVCOORD(IST:IEND,1)
+  ZF1(:) = LEVEL_FUNCTION (ZP1(:),JLEV,PTT0(:,1))
+
+  IBRAC2(IST:IEND) = NFLEVG
+  ZP2(IST:IEND) = ZP_JBVCOORD(IST:IEND,NFLEVG)
+  ZF2(:) = LEVEL_FUNCTION (ZP2(:),JLEV,PTT0(:,NFLEVG))
+
+!      Initial trial point
+
+  ZP3(IST:IEND) = SQRT(ZP1(IST:IEND)*ZP2(IST:IEND))
+
+  ITER=0
+  BISECTION: DO
+
+!      Function value at initial trial point
+
+    IABOVE(IST:IEND) = 0
+
+    DO J=MINVAL(IBRAC1(IST:IEND)),MAXVAL(IBRAC2(IST:IEND))-1
+      DO JROF=IST,IEND
+        ZTEST = (ZP3(JROF)-ZP_MODEL(JROF,J)) &
+             & /(ZP_MODEL(JROF,J+1)-ZP_MODEL(JROF,J))
+        IF (ZTEST <= _ONE_ .AND. ZTEST >= _ZERO_ ) THEN
+          ZALPHA(JROF) = ZTEST
+          IABOVE(JROF) = J
+        ENDIF
+      ENDDO
+    ENDDO
+
+    IF (ANY(IABOVE(IST:IEND) == 0)) CALL ABOR1 ('INTERPOLATION FAILED')
+
+    DO JROF=IST,IEND
+      ZT_OF_P(JROF) = ZALPHA(JROF)*PTT0(JROF,IABOVE(JROF)+1)  &
+            & +(_ONE_ -ZALPHA(JROF))*PTT0(JROF,IABOVE(JROF))
+    ENDDO
+
+    ZF3(:) = LEVEL_FUNCTION (ZP3(:),JLEV,ZT_OF_P(:))
+
+!      Move the lower brackets
+
+    WHERE (ZF1(IST:IEND)*ZF3(IST:IEND) <= _ZERO_ )
+      ZP2(IST:IEND) = ZP3(IST:IEND)
+      ZF2(IST:IEND) = ZF3(IST:IEND)
+      IBRAC2(IST:IEND) = IABOVE(IST:IEND) +1
+    ENDWHERE
+
+!      Move the upper brackets
+
+    WHERE (ZF2(IST:IEND)*ZF3(IST:IEND) <= _ZERO_ )
+      ZP1(IST:IEND) = ZP3(IST:IEND)
+      ZF1(IST:IEND) = ZF3(IST:IEND)
+      IBRAC1(IST:IEND) = IABOVE(IST:IEND)
+    ENDWHERE
+
+!      New trial point
+
+    ZP3(IST:IEND) = SQRT(ZP1(IST:IEND)*ZP2(IST:IEND))
+
+    IF ( MAXVAL((ZP2(IST:IEND)-ZP1(IST:IEND))/ZP3(IST:IEND)) < PPTOL ) &
+      & EXIT BISECTION
+
+    IF ( MAXVAL(ZF1(IST:IEND)*ZF2(IST:IEND)) > _ZERO_ ) THEN
+      CALL ABOR1 ('SUJBVCOORD: BRACKETS DON''T BRACKET')
+    ENDIF
+
+    IF (ITER > JPMAXIT) THEN
+        PRINT *,'TOO MANY ITERATIONS: ITER=',ITER,' JLEV=',JLEV
+        CALL ABOR1 ('TOO MANY ITERATIONS IN SUJBVCOORD')
+    ENDIF
+    ITER = ITER+1
+  ENDDO BISECTION
+
+  ZP_JBVCOORD(IST:IEND,JLEV) = ZP3(IST:IEND)
+ENDDO LEVEL_LOOP
+
+!       In the boundary layer, levels are evenly spaced in log(p)
+
+DO JLEV=IBLLEV+1,NFLEVG-1
+  ZP_JBVCOORD(IST:IEND,JLEV) = ZPBLTOP(IST:IEND)                   &
+         &     *( (ZP_JBVCOORD(IST:IEND,NFLEVG)/ZPBLTOP(IST:IEND)) &
+         &       **( (REAL(JLEV-IBLLEV  ,JPRB)-0.5_JPRB)           &
+         &          /(REAL(NFLEVG-IBLLEV,JPRB)-0.5_JPRB)) )
+
+ENDDO
+
+!       Check that ZP_JBVCOORD increases with level number.
+
+DO JROF=IST,IEND
+  IF (MAXVAL( ZP_JBVCOORD(JROF,1:NFLEVG-1) &
+          &  -ZP_JBVCOORD(JROF,2:NFLEVG  ))>0.0_JPRB) then
+
+    WRITE (NULERR,*) 'ERROR: Jb vertical levels are not monotonic'
+    WRITE (NULERR,*) 'Example profile at jrof=',jrof,' jlev=',jlev, &
+         &      ' surface pressure=',ZPRSH(jrof,NFLEVG), &
+         &      ' BL top  pressure=',ZPBLTOP(jrof), &
+         &      ' pressure profile=',ZP_JBVCOORD(jrof,:)
+
+    CALL ABOR1 ('ERROR: Jb vertical levels are not monotonic')
+  ENDIF
+ENDDO
+
+!       We now have pressures on model levels in ZP_MODEL, and pressures on
+!       Jb vertical levels in ZP_JBVCOORD.
+!       Calculate in ZBUF(:,:,1) where each model level lies with respect to
+!       the Jb vertical grid. Calculate in ZBUF(:,:,2) where each Jb vertical
+!       level lies with respect to the model grid.
+
+DO JLEV=1,NFLEVG
+  ZLEVEL(IST:IEND,JLEV) = REAL(JLEV,JPRB)
+ENDDO
+
+ZBUF(IST:IEND,     1,1) = _ONE_
+ZBUF(IST:IEND,NFLEVG,1) = REAL(NFLEVG,JPRB)
+ZBUF(IST:IEND,     1,2) = _ONE_
+ZBUF(IST:IEND,NFLEVG,2) = REAL(NFLEVG,JPRB)
+
+DO JLEV=2,NFLEVG-1
+  ZBUF(:,JLEV,1) = T_INTERP (ZP_MODEL(:,JLEV),ZP_JBVCOORD,ZLEVEL)
+  ZBUF(:,JLEV,2) = T_INTERP (ZP_JBVCOORD(:,JLEV),ZP_MODEL,ZLEVEL)
+ENDDO
+
+!       Write fractional model level to the buffer
+
+CALL SC2WRG (GPBUF_JBVCOORD,IPCT,KSTGLO,ISTC,IENDC,ZBUF)
+
+RETURN
+
+CONTAINS
+  FUNCTION LEVEL_FUNCTION (ZP,KLEV,ZT)
+  REAL_B, DIMENSION(NPROMA) :: LEVEL_FUNCTION
+
+!   This function defines the Jb vertical coordinates by
+!   having a single root at the pressure on Jb-level JLEV.
+
+    REAL_B    :: ZP(NPROMA), ZT(NPROMA)
+    INTEGER_M :: KLEV
+
+    LEVEL_FUNCTION(IST:IEND) = &
+        & ZP(IST:IEND)*( ZD(KLEV) + ZC(KLEV)*(ZT**(-1./RKAPPA)) ) &
+        & -ZA(KLEV) -ZB(KLEV)*ZPBLTOP(IST:IEND)
+
+  END FUNCTION LEVEL_FUNCTION
+
+  FUNCTION T_INTERP (ZP,ZP_MODEL,ZT)
+  REAL_B, DIMENSION(NPROMA) :: T_INTERP
+
+    REAL_B,    INTENT(IN) :: ZP(NPROMA), ZP_MODEL(NPROMA,NFLEVG), &
+                           & ZT(NPROMA,NFLEVG)
+    INTEGER_M :: IUP, JJROF
+    REAL_B    :: ZALPH, ZTEST
+
+    DO JJROF=IST,IEND
+      IUP = 0
+      ZTEST  = _ZERO_
+      DO J=1,NFLEVG-1
+        ZTEST = (ZP(JJROF)-ZP_MODEL(JJROF,J)) &
+             & /(ZP_MODEL(JJROF,J+1)-ZP_MODEL(JJROF,J))
+        IF (ZTEST <= _ONE_ .AND. ZTEST >= _ZERO_ ) THEN
+          ZALPH = ZTEST
+          IUP   = J
+        ENDIF
+      ENDDO
+      IF (IUP == 0) THEN
+        WRITE (NULERR,*) 'VERTICAL INTERPOLATION FAILED: ZP=',ZP(JJROF),&
+         &               ' ZP_MODEL=',ZP_MODEL(JJROF,:)
+        CALL ABOR1 ('INTERPOLATION FAILED')
+      ENDIF
+
+      T_INTERP(JJROF) = ZALPH*ZT(JJROF,IUP+1) + (_ONE_ -ZALPH)*ZT(JJROF,IUP)
+    ENDDO
+
+    IF (MINVAL(T_INTERP(IST:IEND)) < _ZERO_ ) THEN
+      call abor1 ('SUJBVCOORD: negative T_INTERP')
+    ENDIF
+  END FUNCTION T_INTERP
+
+END SUBROUTINE SUJBVCOORD
+
+SUBROUTINE GET_JBVCOORD_COEFFS (ZAH,ZBH,ZCH,ZDH,KBLLEV)
+
+!--- this routine is a temporary fix. The coefficients should eventually be
+!--- stored in the Jb statistics file, and read from there.
+
+#include "tsmbkind.h"
+
+  USE YOMDIM   , ONLY : NFLEVG
+
+  REAL_B :: ZAH(0:NFLEVG),ZBH(0:NFLEVG),ZCH(0:NFLEVG),ZDH(0:NFLEVG)
+  REAL_B :: ZAH_L60(0:60),ZBH_L60(0:60),ZCH_L60(0:60),ZDH_L60(0:60)
+  REAL_B :: ZAH_L31(0:31),ZBH_L31(0:31),ZCH_L31(0:31),ZDH_L31(0:31)
+  INTEGER_M, INTENT(OUT) :: KBLLEV
+
+
+  DATA ZAH_L60 /&
+           &     0.00000000_JPRB,    20.00000000_JPRB,    38.42533900_JPRB,&
+           &    63.64779700_JPRB,    95.63696300_JPRB,   134.48330700_JPRB,&
+           &   180.58435100_JPRB,   234.77905300_JPRB,   298.49585000_JPRB,&
+           &   373.97192400_JPRB,   464.61816400_JPRB,   575.65112300_JPRB,&
+           &   713.21801800_JPRB,   883.66040000_JPRB,  1094.83471700_JPRB,&
+           &  1356.47460900_JPRB,  1680.64038100_JPRB,  2082.27392600_JPRB,&
+           &  2579.88867200_JPRB,  3196.42163100_JPRB,  3960.29150400_JPRB,&
+           &  4906.70703100_JPRB,  6018.01953100_JPRB,  7306.63281300_JPRB,&
+           &  8772.73560855_JPRB,  9660.05185547_JPRB,  9829.15551455_JPRB,&
+           &  9938.71002136_JPRB,  9986.83869081_JPRB,  9972.52027544_JPRB,&
+           &  9895.56439358_JPRB,  9756.56948314_JPRB,  9555.93045884_JPRB,&
+           &  9294.37300414_JPRB,  8973.33236042_JPRB,  8595.15406866_JPRB,&
+           &  8163.16609058_JPRB,  7681.67795986_JPRB,  7155.91849148_JPRB,&
+           &  6591.93871864_JPRB,  5996.48797113_JPRB,  5376.87310288_JPRB,&
+           &  4740.81977692_JPRB,  4096.30447874_JPRB,  3451.41055022_JPRB,&
+           &  2814.16246408_JPRB,  2192.37250596_JPRB,  1593.48486185_JPRB,&
+           &  1024.42566120_JPRB,   491.45092026_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB/
+  DATA ZBH_L60 /&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.85049896E-02_JPRB, 0.27117464E-01_JPRB,&
+           & 0.48515239E-01_JPRB, 0.72714275E-01_JPRB, 0.99694748E-01_JPRB,&
+           & 0.12940232E+00_JPRB, 0.16175009E+00_JPRB, 0.19676840E+00_JPRB,&
+           & 0.23441721E+00_JPRB, 0.27458819E+00_JPRB, 0.31710847E+00_JPRB,&
+           & 0.36174655E+00_JPRB, 0.40821809E+00_JPRB, 0.45619304E+00_JPRB,&
+           & 0.50530288E+00_JPRB, 0.55514836E+00_JPRB, 0.60530747E+00_JPRB,&
+           & 0.65534249E+00_JPRB, 0.70480917E+00_JPRB, 0.75326361E+00_JPRB,&
+           & 0.80027095E+00_JPRB, 0.84541308E+00_JPRB, 0.88829668E+00_JPRB,&
+           & 0.92856098E+00_JPRB, 0.96588590E+00_JPRB, 0.10000000E+01_JPRB,&
+           & 0.10000000E+01_JPRB, 0.10000000E+01_JPRB, 0.10000000E+01_JPRB,&
+           & 0.10000000E+01_JPRB, 0.10000000E+01_JPRB, 0.10000000E+01_JPRB,&
+           & 0.10000000E+01_JPRB, 0.10000000E+01_JPRB, 0.10000000E+01_JPRB,&
+           & 0.10000000E+01_JPRB/
+  DATA ZCH_L60 /&
+           &            0.0_JPRB,            0.0_JPRB,            0.0_JPRB,&
+           &     24527579.1_JPRB,     98260704.8_JPRB,    171035899.9_JPRB,&
+           &    248266001.1_JPRB,    274386446.0_JPRB,    265002049.7_JPRB,&
+           &    254185001.7_JPRB,    241615076.3_JPRB,    226830856.8_JPRB,&
+           &    209423920.4_JPRB,    189206731.3_JPRB,    175425766.2_JPRB,&
+           &    173208770.8_JPRB,    170489811.7_JPRB,    167163540.2_JPRB,&
+           &    163106978.1_JPRB,    158179121.2_JPRB,    152222256.5_JPRB,&
+           &    145066232.0_JPRB,    136973952.2_JPRB,    128000360.8_JPRB,&
+           &    106727956.0_JPRB,     89585990.4_JPRB,     81241912.9_JPRB,&
+           &     82929340.6_JPRB,     85374107.1_JPRB,     88671462.7_JPRB,&
+           &     89017673.2_JPRB,     86846363.9_JPRB,     84735583.2_JPRB,&
+           &     82633655.2_JPRB,     80486135.1_JPRB,     78234496.6_JPRB,&
+           &     75815959.8_JPRB,     73164356.7_JPRB,     70211843.7_JPRB,&
+           &     66891480.6_JPRB,     63140612.4_JPRB,     58904981.8_JPRB,&
+           &     54143511.3_JPRB,     48833235.1_JPRB,     42974350.5_JPRB,&
+           &     36594517.8_JPRB,     29752056.7_JPRB,     22537276.1_JPRB,&
+           &     15071441.1_JPRB,      7502857.9_JPRB,            0.0_JPRB,&
+           &            0.0_JPRB,            0.0_JPRB,            0.0_JPRB,&
+           &            0.0_JPRB,            0.0_JPRB,            0.0_JPRB,&
+           &            0.0_JPRB,            0.0_JPRB,            0.0_JPRB,&
+           &            0.0_JPRB/
+  DATA ZDH_L60 /&
+           &     1.00000000_JPRB,     1.00000000_JPRB,     1.00000000_JPRB,&
+           &     0.87888212_JPRB,     0.65226898_JPRB,     0.40947933_JPRB,&
+           &     0.12134781_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.12902194_JPRB,     0.25850071_JPRB,     0.32372460_JPRB,&
+           &     0.35023487_JPRB,     0.37319840_JPRB,     0.39250288_JPRB,&
+           &     0.42095980_JPRB,     0.45639925_JPRB,     0.49065284_JPRB,&
+           &     0.52390080_JPRB,     0.55628214_JPRB,     0.58791346_JPRB,&
+           &     0.61889874_JPRB,     0.64933206_JPRB,     0.67929670_JPRB,&
+           &     0.70886171_JPRB,     0.73807711_JPRB,     0.76696861_JPRB,&
+           &     0.79553190_JPRB,     0.82372883_JPRB,     0.85148366_JPRB,&
+           &     0.87868215_JPRB,     0.90517253_JPRB,     0.93076932_JPRB,&
+           &     0.95526006_JPRB,     0.97841509_JPRB,     1.00000000_JPRB,&
+           &     1.00000000_JPRB,     1.00000000_JPRB,     1.00000000_JPRB,&
+           &     1.00000000_JPRB,     1.00000000_JPRB,     1.00000000_JPRB,&
+           &     1.00000000_JPRB,     1.00000000_JPRB,     1.00000000_JPRB,&
+           &     1.00000000_JPRB/
+
+
+  DATA ZAH_L31 /&
+           &     0.00000000_JPRB,  2000.00000000_JPRB,  4000.00000000_JPRB,&
+           &  6000.00000000_JPRB,  8000.00000000_JPRB,  9676.53839193_JPRB,&
+           &  9878.84806030_JPRB,  9995.93028404_JPRB, 10035.84114545_JPRB,&
+           & 10000.54840450_JPRB,  9890.07603958_JPRB,  9704.41652445_JPRB,&
+           &  9444.30774030_JPRB,  9111.41802684_JPRB,  8708.24361204_JPRB,&
+           &  8237.89854000_JPRB,  7703.90512108_JPRB,  7110.04927387_JPRB,&
+           &  6460.33847529_JPRB,  5759.08393016_JPRB,  5011.11901013_JPRB,&
+           &  4222.16014568_JPRB,  3399.31255335_JPRB,  2551.72010367_JPRB,&
+           &  1691.35552896_JPRB,   833.94307332_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB,     0.00000000_JPRB,&
+           &     0.00000000_JPRB,     0.00000000_JPRB/
+  DATA ZBH_L31 /&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.00000000E+00_JPRB,&
+           & 0.00000000E+00_JPRB, 0.00000000E+00_JPRB, 0.38431669E-02_JPRB,&
+           & 0.25351274E-01_JPRB, 0.49477900E-01_JPRB, 0.76580397E-01_JPRB,&
+           & 0.10689335E+00_JPRB, 0.14052672E+00_JPRB, 0.17748324E+00_JPRB,&
+           & 0.21768267E+00_JPRB, 0.26098666E+00_JPRB, 0.30722099E+00_JPRB,&
+           & 0.35619280E+00_JPRB, 0.40770196E+00_JPRB, 0.46154557E+00_JPRB,&
+           & 0.51751532E+00_JPRB, 0.57538737E+00_JPRB, 0.63490472E+00_JPRB,&
+           & 0.69575187E+00_JPRB, 0.75752182E+00_JPRB, 0.81967550E+00_JPRB,&
+           & 0.88149341E+00_JPRB, 0.94201991E+00_JPRB, 0.10000000E+01_JPRB,&
+           & 0.10000000E+01_JPRB, 0.10000000E+01_JPRB, 0.10000000E+01_JPRB,&
+           & 0.10000000E+01_JPRB, 0.10000000E+01_JPRB/
+  DATA ZCH_L31 /&
+           &            0.0_JPRB,            0.0_JPRB,     37979262.8_JPRB,&
+           &    102826897.5_JPRB,    119235921.7_JPRB,     91766524.1_JPRB,&
+           &     80978670.9_JPRB,     82795768.6_JPRB,     85481935.3_JPRB,&
+           &     89165837.7_JPRB,     88031954.2_JPRB,     85638636.6_JPRB,&
+           &     83284083.2_JPRB,     80901114.0_JPRB,     78413827.6_JPRB,&
+           &     75736391.5_JPRB,     72772005.6_JPRB,     69411854.2_JPRB,&
+           &     65534215.5_JPRB,     61004259.2_JPRB,     55675501.6_JPRB,&
+           &     49394472.6_JPRB,     42010896.1_JPRB,     33396557.8_JPRB,&
+           &     23476821.6_JPRB,     12278952.0_JPRB,            0.0_JPRB,&
+           &            0.0_JPRB,            0.0_JPRB,            0.0_JPRB,&
+           &            0.0_JPRB,            0.0_JPRB/
+  DATA ZDH_L31 /&
+           &     1.00000000_JPRB,     1.00000000_JPRB,     0.75000000_JPRB,&
+           &     0.25000000_JPRB,     0.03335146_JPRB,     0.24310210_JPRB,&
+           &     0.32296481_JPRB,     0.35267529_JPRB,     0.37759402_JPRB,&
+           &     0.39808642_JPRB,     0.43366894_JPRB,     0.47208007_JPRB,&
+           &     0.50920572_JPRB,     0.54521550_JPRB,     0.58029286_JPRB,&
+           &     0.61464052_JPRB,     0.64847867_JPRB,     0.68203966_JPRB,&
+           &     0.71556072_JPRB,     0.74927452_JPRB,     0.78339652_JPRB,&
+           &     0.81810703_JPRB,     0.85352530_JPRB,     0.88967224_JPRB,&
+           &     0.92641837_JPRB,     0.96341383_JPRB,     1.00000000_JPRB,&
+           &     1.00000000_JPRB,     1.00000000_JPRB,     1.00000000_JPRB,&
+           &     1.00000000_JPRB,     1.00000000_JPRB/
+
+IF (NFLEVG.EQ.60) THEN
+  KBLLEV = 50
+  ZAH(:) = ZAH_L60(:)
+  ZBH(:) = ZBH_L60(:)
+  ZCH(:) = ZCH_L60(:)
+  ZDH(:) = ZDH_L60(:)
+ELSE IF (NFLEVG.EQ.31) THEN
+  KBLLEV = 26
+  ZAH(:) = ZAH_L31(:)
+  ZBH(:) = ZBH_L31(:)
+  ZCH(:) = ZCH_L31(:)
+  ZDH(:) = ZDH_L31(:)
+ELSE
+  CALL ABOR1 ('COEFFS FOR Jb VERTICAL LEVELS UNDEFINED FOR THIS NFLEVG')
+ENDIF
+
+RETURN
+END SUBROUTINE GET_JBVCOORD_COEFFS

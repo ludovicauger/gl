@@ -56,7 +56,9 @@ SUBROUTINE GETREPP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
 
 !     MODIFICATIONS
 !     -------------
-
+!     2000-07-05 Elias Holm: Set Vostok altitude to 3488m for ERA
+!     2000-08-30 Sami Saarinen: Station id 99999 regenerated for ERA
+!                               Vostok assignment bug fixed for ERA
 
 !-----------------------------------------------------------------------
 
@@ -117,12 +119,14 @@ INTEGER_M :: IALT, IBL, ICHAR, IDAY, IHOUR, ILATB, ILEN,&
              &ILM, ILN1, ILN2, ILONB, IMIN, IMONTH, IPOS, &
              &ISEC, IST, ISTID, ISTWBL, IYEAR, KBP, KVAL, &
              &KVAR
+INTEGER_M :: IZLAT, IZLON
 
 !     LOCAL CHARACTER SCALARS
 CHARACTER*8 :: CLBLANK, CLSTID1, CLSTID2
 
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
+REAL_B :: ZLAT, ZLON
 
 
 
@@ -292,6 +296,7 @@ ENDIF
 ISTWBL= NBWBLPOS(KBCDSQNO,KBOTSQNO)
 ISTID = NBSIDPOS(KBCDSQNO,KBOTSQNO)
 CDSTID = '        '
+KSTID = -1
 
 !*          2.3.1       LAND SURFACE OBS.
 
@@ -312,7 +317,37 @@ IF(KBOBTYP == NBOTLSUR)                      THEN
 
     IF(IBL /= NMDI.AND.IST /= NMDI)   THEN
       KSTID  = IBL*1000 + IST
-      WRITE(CDSTID,'(3X,I5.5)') KSTID
+      IF (KSTID == 99999) THEN
+        WRITE(NOUT,'(''0WARNING IN GETREPP'')')
+        WRITE(NOUT,'('' BUFR LAND SURFACE OBS. HAS'',&
+         &'' MEANINGLESS STATION ID 99999'')')
+        IF (PLAT < 0) THEN
+          CDSTID(1:1) = 's'    ! stands for sOUTHERN HEMISPHERE
+        ELSE
+          CDSTID(1:1) = 'n'    ! stands for nORTHERN HEMISPHERE
+        ENDIF
+        ZLAT = ABS(PLAT)
+        IZLAT = 10 * ZLAT
+        WRITE(CDSTID(2:4),'(I3.3)') IZLAT
+        IF (PLON < 0) THEN
+          CDSTID(8:8) = 'w'    ! stands for wESTERN BLOCK
+        ELSE
+          CDSTID(8:8) = 'e'    ! stands for eASTERN BLOCK
+        ENDIF
+        ZLON = ABS(PLON)
+        IF (ZLON < 100) THEN
+          IZLON = 10 * ZLON
+        ELSE
+          IZLON = ZLON
+        ENDIF
+        WRITE(CDSTID(5:7),'(I3.3)') IZLON
+        WRITE(NOUT,'('' TEMPORARY STATION ID="'',A8,&
+         &''" HAD BEEN GENERATED USING THE (LAT,LON) BELOW'')') CDSTID
+        WRITE(NOUT,'('' LAT.= '',F10.2)') PLAT
+        WRITE(NOUT,'('' LON.= '',F10.2)') PLON
+      ELSE
+        WRITE(CDSTID,'(3X,I5.5)') KSTID
+      ENDIF
     ELSE
       WRITE(NOUT,'(''0WARNING IN GETREPP'')')
       WRITE(NOUT,'('' BUFR LAND SURFACE OBS. HAS'',&
@@ -745,6 +780,7 @@ IF(IALT /= NMDI)                     THEN
   IF(.NOT.(PVALUES(IALT,KN) >= RDWMLIM.AND.&
    &PVALUES(IALT,KN) <= RUPMLIM     )) THEN
     PALT  = PVALUES(IALT,KN)
+    IF(CDSTID == '   89606') PALT = 3488._JPRB   ! CORRECT VOSTOK ALTITUDE
   ENDIF
 
 !*          2.4.1       IF SEA SURFACE SET IT TO 0

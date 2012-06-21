@@ -1,23 +1,25 @@
 SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,&
    &KSLSTA,KSLONL,KSLOFF,KSLEXT,KSLCORE,KASLB1,&
    &KSLPROCS,KSLMPBUFSZ,KSLRPT,KSLSPT,&
-   &KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM)
+   &KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM,KMAP,KMAPLEN)
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,LELAM
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,&
+            &LELAM    ,LSLAG   ,NCONF
 USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NSLPAD   ,NSTA     ,&
             &NONL     ,NFRSTLAT ,NLSTLAT  ,&
             &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,&
             &NDGENG   ,NDGENL   ,NDGUXG   ,NDLON    ,NDLSUR   ,&
-            &NPROMA   ,NDSUR1
+            &NPROMA   ,NDSUR1   ,NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTA
 USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
 
 #ifdef DOC
 
@@ -95,6 +97,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !          KSLCOMM     - list of the processors this processor has to 
 !                        communicate with.
 !                        Computed only if NPROC > 1.
+!          KMAP        - Halo map info for SL adjoint reproducibility
 
 !        Implicit arguments :
 !        --------------------
@@ -126,6 +129,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        K. YESSAD (MAY 1998): additional cleaning.
 !        K. YESSAD (JUNE 1998): adaptation to ALADIN;
 !         merge of SLCSET and ESLCSET.
+!        G. Mozdzynski (July 2000): bit reproducibility support
 
 !     ------------------------------------------------------------------
 #endif
@@ -153,6 +157,8 @@ INTEGER_M, INTENT(OUT) :: KSLRECVPOS(KSLRPTSUR)
 INTEGER_M, INTENT(OUT) :: KSENDPTR(NPROC+1)
 INTEGER_M, INTENT(OUT) :: KRECVPTR(NPROC+1)
 INTEGER_M, INTENT(OUT) :: KSLCOMM(NPROC)
+INTEGER_M, INTENT(OUT) :: KMAP(4,NDLON)
+INTEGER_M, INTENT(OUT) :: KMAPLEN
 
 !     LOCAL:
 REAL_B :: ZLSA(1:NDGENL)
@@ -164,10 +170,11 @@ INTEGER_M :: IALF, IALFGLO, IALS, IALSGLO, IBIG, ICEND,&
              &IGLLOC, IGPREM, IGPTOT, ILF, ILON, ILS, IPERIOD, &
              &IPTF, IPTS, IPTSET, IROFINC, ISLPAD, ISLWM2, &
              &ISS, IU, JGLGLO, JGLGLO2, JGLLOC, JGLLOC2, &
-             &JLON, JNUM, JROC, JROF
+             &JLON, JNUM, JROC, JROF, JLP, IPT, ILPT, IST, IEND, &
+             &JFLD, IGLSLOC, IGLSGLO
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCOND, LLP
+LOGICAL :: LLCOND, LLP, LLNOR, LLSUD
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z1GP, Z1GPMAX, ZANGLE, ZBIG, ZDEN, ZDIST,&
@@ -182,6 +189,7 @@ REAL_B :: Z1GP, Z1GPMAX, ZANGLE, ZBIG, ZDEN, ZDIST,&
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
+KMAPLEN=0
 
 IF (LELAM .AND. CDSL == 'SL') THEN
   IDGENG=NDGUXG
@@ -351,6 +359,7 @@ DO JGLLOC=ILS,ILF
      &IGLGLO >= NDGLG-(KSLWIDE-1))
   ENDIF
 
+
   IF (LLCOND) THEN
     KSLSTA(JGLLOC)=1
     KSLONL(JGLLOC)=NLOENG(IGLGLO)
@@ -363,6 +372,15 @@ DO JGLLOC=ILS,ILF
     KSLONL(JGLLOC)=IPTF-IPTS+1
     KSLOFF(JGLLOC)=IPTSET+ISLPAD
     IPTSET=IPTSET+KSLONL(JGLLOC)+ISLPAD*2
+  ENDIF
+
+  IF( IGLGLO>=1.AND.IGLGLO<=NDGLG )THEN
+    KMAPLEN=KMAPLEN+1
+    IF( KMAPLEN >= NDLON ) CALL ABOR1('SLCSET: KMAPLEN >= NDLON')
+    KMAP(1,KMAPLEN)=IGLGLO
+    KMAP(2,KMAPLEN)=KSLSTA(JGLLOC)
+    KMAP(3,KMAPLEN)=KSLONL(JGLLOC)
+    KMAP(4,KMAPLEN)=KSLOFF(JGLLOC)
   ENDIF
 
 !       optional diagnostic output
@@ -461,13 +479,100 @@ IF (LOUTPUT.AND.LMPDIAG) CALL FLUSH(NULOUT)
 
 KASLB1=IPTSET
 !     Modify KASLB1 to avoid bad values for bank conflicts
-!     choice of '225' is empirical.
+!     choice of '27' is empirical(good for both vpp700 and vpp5000).
 IF(MOD(KASLB1,512) == 0) THEN
-  KASLB1=KASLB1+225
+  KASLB1=KASLB1+27
 ELSE
-  KASLB1=((KASLB1-1)/512 +1 ) * 512 +225
+  KASLB1=((KASLB1-1)/512 +1 ) * 512 +27
 ENDIF
 IF(LLP) WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
+
+!
+!     Allocate NSLMAP and RSASIGN (required for SL adjoint)
+!
+!     NSLMAP is initialised to values so that SL buffer points are unique
+!     
+!     RSASIGN is initialised to handle symmetric and antisymmetric
+!     properties of fields at polar latitudes
+!       RSASIGN(:,1)= 1.0  (for fields where RPARSL1 = 1.0)
+!       RSASIGN(:,2)= 1.0  (for non mirror latitudes)
+!                   =-1.0  (for mirror latitudes)
+! 
+
+IF ( CDSL == 'AD'.AND.LSLAG.AND.(NCONF == 131.OR.NCONF == 401) ) THEN
+  ALLOCATE(NSLMAP(KASLB1*(NFLEVG+2)))
+  IF (LLP) WRITE(NULOUT,9) 'NSLMAP ',SIZE(NSLMAP),SHAPE(NSLMAP)
+  ALLOCATE(RSASIGN(KASLB1,2))
+  IF (LLP) WRITE(NULOUT,9) 'RSASIGN',SIZE(RSASIGN),SHAPE(RSASIGN)
+  DO JROF=1,KASLB1*(NFLEVG+2)
+    NSLMAP(JROF)=JROF
+  ENDDO
+  DO JFLD=1,KASLB1
+    RSASIGN(JFLD,1)=_ONE_
+    RSASIGN(JFLD,2)=_ONE_
+  ENDDO
+!     ** Search through all latitudes within halo region.
+  DO JGLLOC=ILS,ILF
+    IGLGLO=JGLLOC+NFRSTLOFF
+    LLNOR=(IGLGLO >= NDGSAG).AND.(IGLGLO <= 0)
+    LLSUD=(IGLGLO >= NDGLG+1).AND.(IGLGLO <= NDGENG)
+    IF (LLNOR.OR.LLSUD) THEN
+      IF (LLNOR) IGLSGLO=1-IGLGLO
+      IF (LLSUD) IGLSGLO=2*NDGLG+1-IGLGLO
+!         * Local view 
+      IGLLOC=IGLGLO-NFRSTLOFF
+      IGLSLOC=IGLSGLO-NFRSTLOFF
+!         * Determine which mirror points come from this processors core region.
+      DO JLP=KSLSTA(IGLLOC),KSLONL(IGLLOC)+KSLSTA(IGLLOC)-1
+        ILPT=MOD(JLP-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+        IPT =KSLOFF(IGLLOC)+&
+         &MOD(ILPT-KSLSTA(IGLLOC)+NLOENG(IGLGLO),NLOENG(IGLGLO))
+        IPTF=KSLOFF(IGLSLOC)+&
+         &MOD(ILPT-KSLSTA(IGLSLOC)+NLOENG(IGLSGLO),NLOENG(IGLSGLO))
+!           Mark which mirrored latitudes points close to the poles require 
+!           correction for symmetric and antisymmetric properties
+        RSASIGN(IPT+1,2)=-_ONE_
+!           Remap mirror points that are located on this processor
+        IF ( (KSLOFF(IGLSLOC) <= IPTF).AND.&
+         &(IPTF <= KSLOFF(IGLSLOC)+KSLONL(IGLSLOC)-1) ) THEN
+          DO JFLD=1,NFLEVG+2
+            NSLMAP((JFLD-1)*KASLB1+IPT+1)=(JFLD-1)*KASLB1+IPTF+1
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+  DO JGLLOC=ILS,ILF
+    IF (NLOENG(JGLLOC+NFRSTLOFF) == KSLONL(JGLLOC)) THEN
+      IST =KSLOFF(JGLLOC)-1
+      IEND=KSLOFF(JGLLOC)+NLOENG(JGLLOC+NFRSTLOFF)
+!         Remap 3 point latitudinal extensions
+      DO JFLD=1,NFLEVG+2
+        NSLMAP((JFLD-1)*KASLB1+IEND+2)=NSLMAP((JFLD-1)*KASLB1+IST+3)
+        NSLMAP((JFLD-1)*KASLB1+IEND+1)=NSLMAP((JFLD-1)*KASLB1+IST+2)
+        NSLMAP((JFLD-1)*KASLB1+IST +1)=NSLMAP((JFLD-1)*KASLB1+IEND )
+      ENDDO
+    ENDIF
+  ENDDO
+  DO JGLLOC=ILS,ILF
+    IF (NLOENG(JGLLOC+NFRSTLOFF) == KSLONL(JGLLOC)) THEN
+      IST =KSLOFF(JGLLOC)-1
+      IEND=KSLOFF(JGLLOC)+NLOENG(JGLLOC+NFRSTLOFF)
+!         Make 3 point latitudinal extensions consistent
+      RSASIGN(IEND+2,2)=RSASIGN(IST+3,2)
+      RSASIGN(IEND+1,2)=RSASIGN(IST+2,2)
+      RSASIGN(IST +1,2)=RSASIGN(IEND ,2)
+    ENDIF
+  ENDDO
+! DO JROF=1,KASLB1
+!   WRITE(NULOUT,'("SLCSET: SLBUF POINT ",I10," IS REMAPPED TO ",I10)')&
+!    &JROF,NSLMAP(JROF)
+! ENDDO
+! DO JROF=1,KASLB1
+!   WRITE(NULOUT,'("SLCSET: RSASIGN(n,2) POINT ",I10," HAS SIGN ",E10.3)')&
+!    &JROF,RSASIGN(JROF,2)
+! ENDDO
+ENDIF
 
 IF (KSLWIDE > 0) THEN
 
@@ -500,6 +605,8 @@ IF (KSLWIDE > 0) THEN
   ENDIF
 
 ENDIF
+
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
 

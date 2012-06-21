@@ -197,6 +197,7 @@ C               NEAR-SURFACE LAYER + ADD UPWARD AND DOWNWARD PARTS
            RADOV(J,2*JPLEV+2) = ZBDTR*(1.-EMS(J))*TAUSFC(J)*TAUSFC(J)
            RADCL(J)=ZBDT+ZBDTR*(1.-EMS(J))*TAUSFC(J)*TAUSFC(J)
            BDTRC(J,:) = BDTRC(J,:) * TAUSFC(J)
+           BDT(J,NLEVSF(KPROF(J))) = BDT(J,ILEV1) + ZBDT
  240  CONTINUE
 C
 C     -----------------------------------------------------------------
@@ -224,6 +225,8 @@ C
         DO 410 JLEV=1,NLEVSF(KPROF(J))-1
           RADOV(J,JLEV)=BDT(J,JLEV)+B(J,JLEV)*TAU(J,JLEV)
  410    CONTINUE
+        RADOV(J,NLEVSF(KPROF(J))) = BDT(J,NLEVSF(KPROF(J)))
+     &                                + TAUSFC(J)*BS(J)
  420  CONTINUE
 ! Downward part (takes reflection and 
 !                upward clear-sky transmission into account)

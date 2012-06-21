@@ -1,4 +1,4 @@
-SUBROUTINE QNEGHYPTL(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
+SUBROUTINE QNEGHYPTL(KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 !****-------------------------------------------------------------------
 !**** *QNEGHYPTL* - takes care of negative and hypersaturated humidities.TL
 !****----------------------------------------------------------------------
@@ -7,7 +7,6 @@ SUBROUTINE QNEGHYPTL(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 !        *CALL* *QNEGHYPTL(...)
 !        Explicit arguments :
 !        --------------------
-!        KGL1,KGL2 : first and last latitude of computations
 !        PQT       : humidity field (input - output)
 !        PTT       : temperature field (input)
 !        PSPT      : surface pressure field (input)
@@ -34,9 +33,7 @@ SUBROUTINE QNEGHYPTL(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LMESSP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMSC2   , ONLY : NDIST    ,NDIEND
 USE YOMDYN   , ONLY : NLOSP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
@@ -48,8 +45,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KGL1
-INTEGER_M :: KGL2
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
 
@@ -120,13 +115,8 @@ REAL_B :: Z, Z5, ZA1, ZB1, ZC1, ZC2, ZC3, ZDELTA, ZEW,&
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 
-IF (LMESSP) THEN
-  IST   = KSTART
-  IEND  = KPROF
-ELSE
-  IST   = NDIST(KGL1)
-  IEND  = NDIEND(KGL2)
-ENDIF
+IST   = KSTART
+IEND  = KPROF
 
 !*    0.1   Compute suface pressure
 

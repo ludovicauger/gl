@@ -101,7 +101,7 @@ void ifssig(int *goon, int *restart)
   *go_on = 0;
   *re_start = 0;
 
-  if( mpe_myrank_() == 1 )
+  if( cmpl_myrank_() == 1 )
   {
     sigcheck = signal(CHECKPOINT, catch);
     sigrestart = signal(RESTART, catch);
@@ -149,7 +149,7 @@ main()
   }
 }
 
-int mpe_myrank_()
+int cmpl_myrank_()
 {
   return 1;
 }

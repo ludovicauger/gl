@@ -32,7 +32,7 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  - communication interface
+!        MPL_SEND, MPL_RECV  - communication interface
 
 !     Reference.
 !     ----------
@@ -47,6 +47,7 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !     --------------
 !        Original   : 96-10-23 
 !        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -57,6 +58,7 @@ USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NPSP, MYSETW
 USE YOMTAG   , ONLY : MTAGLM
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 
 
@@ -97,8 +99,8 @@ IF(NPSP == 1) THEN
     ISENDSET=MYSENDSET(NPRTRV,MYSETV,JROCB)
     CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
 
-    CALL MPE_SEND(PPSP,KLEN,MREALT,NPRCIDS(ISEND),ITAGBR,0,0,0,IERR)
-    IF (IERR < 0) CALL ABOR1(' BRPTOB : ERROR IN MPE_SEND')
+    CALL MPL_SEND(PPSP(1:KLEN),KDEST=NPRCIDS(ISEND),KTAG=ITAGBR, &
+             &   CDSTRING='BRPTOBL:')
 
   ENDDO
 
@@ -113,9 +115,8 @@ ELSE
   CALL SET2PE(IRECV,0,0,MYSETW,IRECVSET)
   ILRECV=0
 
-  CALL MPE_RECV(PPSP,KLEN,MREALT,NPRCIDS(IRECV),&
-   &ITAGBR,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-  IF (IERR < 0) CALL ABOR1(' BRPTOB : ERROR IN MPE_RECV')
+  CALL MPL_RECV(PPSP(1:KLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAGBR, &
+   & KOUNT=ILRECV,CDSTRING='BRPTOBL:')
 
   IF (ILRECV /= KLEN) THEN
     WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',KLEN

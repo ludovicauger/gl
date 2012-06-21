@@ -44,7 +44,9 @@ SUBROUTINE WRCOEDM
 !                   96-02-22 T. Stockdale (dimension of write statement, for SL)
 !                   96-03-20 G. Mozdzynski(support distributed memory)
 !                   98-07-20 T. Stockdale (merge of wrcoesm and wrcoedm)
-!    R. El Khatib : 99-12-28 remove poles rows
+!                   99-12-28 R. El Khatib (remove poles rows)
+!                   00-07-14 T. Stockdale (bugfix for calls to message passing)
+!                   00-08-18 T. Stockdale (bugfix for previous bugfix)
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,8 +58,8 @@ USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOMDIM   , ONLY : NDGL     ,NDLON
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,FHUMS
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOTG  ,NLOENG
-USE YOMCT0   , ONLY : NFRCO    ,LMESSP
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOTG  ,NGPTOTMX ,NGPTOT
+USE YOMCT0   , ONLY : NFRCO
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC
 
@@ -78,13 +80,14 @@ REAL_B :: ZFRSOS(NGPTOTG)
 REAL_B :: ZSTRSU(NGPTOTG)
 REAL_B :: ZSTRSV(NGPTOTG)
 REAL_B :: ZFHUMS(NGPTOTG)
-REAL_B :: ZREAL(NGPTOTG)
+REAL_B :: ZREAL(NDLON*NDGL)
+REAL_B :: ZWORK(NGPTOTMX)
 REAL_B :: ZFACT
 INTEGER_M :: ICSTEP
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IA, ILEVEL, IND, IPARAM, IRET, ISND, ISST1,&
-             &ISST2, ISTEP, JGL, JL
+             &ISST2, ISTEP, JGL, JL ,J
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDONE
@@ -94,14 +97,6 @@ LOGICAL :: LLDONE
 !*       1.    PREPARATIONS.
 !              --------------
 !   WRCOE is called from end of CNT4, so different timekeeping
-
-write(nulout,*) 'Entered WRCOE'
-write(nulout,*) 'ngptotg ',ngptotg
-write(nulout,*) 'ndgl ',ndgl
-write(nulout,*) 'nloeng(1) ',nloeng(1)
-write(nulout,*) 'nloeng(ndgl) ',nloeng(ndgl)
-write(nulout,*) 'nstagp(1) ',nstagp(1)
-write(nulout,*) 'nstagp(ndgl) ',nstagp(ndgl)
 
 ISTEP=NSTEP
 IF(ISTEP <= 0) THEN
@@ -116,53 +111,48 @@ ENDIF
 ISND=1
 ILEVEL=0
 
-IF(LMESSP) THEN
   IPARAM=1
+  DO J=1,NGPTOT
+     ZWORK(J)=FCHAS(J,1)
+  ENDDO
   CALL OSNDGPF(FCHAS(1,1),IPARAM,ILEVEL,ISND)
   IF( MYPROC == ISND )THEN
-    CALL ORCVGPF(ZFCHAS,FCHAS(1,1),IPARAM,ILEVEL)
+    CALL ORCVGPF(ZFCHAS,ZWORK,IPARAM,ILEVEL)
   ENDIF
   IPARAM=2
+  DO J=1,NGPTOT
+     ZWORK(J)=FRSOS(J,1)
+  ENDDO
   CALL OSNDGPF(FRSOS(1,1),IPARAM,ILEVEL,ISND)
   IF( MYPROC == ISND )THEN
-    CALL ORCVGPF(ZFRSOS,FRSOS(1,1),IPARAM,ILEVEL)
+    CALL ORCVGPF(ZFRSOS,ZWORK,IPARAM,ILEVEL)
   ENDIF
   IPARAM=3
+  DO J=1,NGPTOT
+     ZWORK(J)=STRSU(J)
+  ENDDO
   CALL OSNDGPF(STRSU,IPARAM,ILEVEL,ISND)
   IF( MYPROC == ISND )THEN
-    CALL ORCVGPF(ZSTRSU,STRSU,IPARAM,ILEVEL)
+    CALL ORCVGPF(ZSTRSU,ZWORK,IPARAM,ILEVEL)
   ENDIF
   IPARAM=4
+  DO J=1,NGPTOT
+     ZWORK(J)=STRSV(J)
+  ENDDO
   CALL OSNDGPF(STRSV,IPARAM,ILEVEL,ISND)
   IF( MYPROC == ISND )THEN
-    CALL ORCVGPF(ZSTRSV,STRSV,IPARAM,ILEVEL)
+    CALL ORCVGPF(ZSTRSV,ZWORK,IPARAM,ILEVEL)
   ENDIF
   IPARAM=5
+  DO J=1,NGPTOT
+     ZWORK(J)=FHUMS(J,1)
+  ENDDO
   CALL OSNDGPF(FHUMS(1,1),IPARAM,ILEVEL,ISND)
   IF( MYPROC == ISND )THEN
-    CALL ORCVGPF(ZFHUMS,FHUMS(1,1),IPARAM,ILEVEL)
+    CALL ORCVGPF(ZFHUMS,ZWORK,IPARAM,ILEVEL)
   ENDIF
-ELSE
-  IND=0
-  DO JGL=1,NDGL
-    DO JL=1,NLOENG(JGL)
-      ZFCHAS(IND+JL)=FCHAS(JL+NSTAGP(JGL),1)
-      ZFRSOS(IND+JL)=FRSOS(JL+NSTAGP(JGL),1)
-      ZSTRSU(IND+JL)=STRSU(JL+NSTAGP(JGL))
-      ZSTRSV(IND+JL)=STRSV(JL+NSTAGP(JGL))
-      ZFHUMS(IND+JL)=FHUMS(JL+NSTAGP(JGL),1)
-    ENDDO
-    IND=IND+NLOENG(JGL)
-  ENDDO
-ENDIF
-
-write(nulout,*) 'data transferred ok'
-call flush(nulout)
 
 IF( MYPROC == ISND )THEN
-  write(nulout,*) 'ZFCHAS(1)   ',ZFCHAS(1)
-  write(nulout,*) 'ZFCHAS(end) ',ZFCHAS(NGPTOTG)
-  call flush(nulout)
 
   ZFACT=_ONE_/(NFRCO*TSTEP)
   DO JL=1,NGPTOTG
@@ -172,9 +162,6 @@ IF( MYPROC == ISND )THEN
     ZSTRSV(JL)=ZSTRSV(JL)*ZFACT
     ZFHUMS(JL)=ZFHUMS(JL)*ZFACT
   ENDDO
-
-  write(nulout,*) 'data arrays set up ok'
-  call flush(nulout)
 
 !     ------------------------------------------------------------------
 
@@ -240,7 +227,6 @@ IF( MYPROC == ISND )THEN
 
   IF((NOACOMM <= 2).OR.(NOACOMM == 4)) THEN
     CLOSE(NULCO)
-    write(nulout,*) 'flxatmos written'
   ENDIF
 
   WRITE(NULOUT,*) 'SURFACE FLUXES WRITTEN TO COUPLING FILES'
@@ -269,7 +255,6 @@ IF( MYPROC == ISND )THEN
     CALL PBWRITE(NCULF(7),ISTEP,NINTLEN,IRET)
     CALL PBFLUSH(NCULF(7))
     WRITE(NULOUT,*) 'OASIS SIGNALLED VIA PIPES'
-    write(nulout,*) 'PBWRITE in wrcoe: iret was ',iret
   ENDIF
 
 
@@ -332,13 +317,7 @@ ENDIF
 !              -------------
 
 !  At the next joint cycle, we should create a single SUGCO0
-IF(LMESSP) THEN
-  CALL SUGCO0DM
-ELSE
-  CALL SUGCO0SM
-ENDIF
-write(nulout,*) 'leaving routine wrcoe'
-call flush(nulout)
+CALL SUGCO0DM
 
 !     ------------------------------------------------------------------
 

@@ -34,11 +34,9 @@ subroutine scaleae (pscale)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMVAR   , ONLY : NOANEF
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : ANEBUF
 
 
@@ -55,7 +53,7 @@ REAL_B :: zane(NPROMA,NOANEF)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: idum, iendc, iendrow, ilon, imaxrecs, imaxrexcs,&
              &ipct, ireads, irof, istc, istrow, jjpct, &
-             &jk, jkglo, jlat, jlon
+             &jk, jkglo, jf
 
 !     LOCAL REAL SCALARS
 REAL_B :: zdum
@@ -66,45 +64,20 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
-if (LMESSP) then
 
-  do jkglo=1,NGPTOT,NPROMA
-    ipct=1
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+ipct=1
+do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  do jf=1,NOANEF
     do jk=istc,iendc
-      zane(jk,:)=pscale*zane(jk,:)
+      zane(jk,jf)=pscale*zane(jk,jf)
     enddo
-    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
+  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+enddo
 
-else
-
-  do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
-      do jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        irof=NSTABUF(jlat)
-        do jlon=1,ilon
-          irof = irof+1
-          zane(irof,:) = pscale*zane(irof,:)
-        enddo
-        zane(NSTABUF(jlat)       ,:) = zane(NSTABUF(jlat)+ilon,:)
-        zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
-        zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
-      enddo
-      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
-    endif
-  enddo
-
-endif
 
 return
 end

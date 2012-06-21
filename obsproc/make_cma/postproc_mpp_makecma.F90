@@ -141,8 +141,8 @@ CALL setparam_obsort(NOUT,'FORWARD_TIME', NTFMAR, iret)
 CALL setparam_obsort(NOUT,'INCREMENTAL_RUN', LINCREM, iret)
 CALL setparam_obsort(NOUT,'CANARI_RUN', LCANARI, iret)
 
-CALL setparam_obsort(NOUT,'WRITE_IFS',.TRUE.,iret)
-CALL setparam_obsort(NOUT,'IFS_FILE','obs_boxes',iret)
+CALL setparam_obsort(NOUT,'WRITE_IFS',.FALSE.,iret)
+!CALL setparam_obsort(NOUT,'IFS_FILE','obs_boxes',iret)
 
 CALL setparam_obsort(NOUT,'PRINT_NFIRST_OBS',3,iret)
 

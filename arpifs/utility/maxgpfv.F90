@@ -4,7 +4,7 @@ SUBROUTINE MAXGPFV(KFLDPTP,PMAX)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LMESSP   ,&
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,&
             &LMPOFF
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
             &NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,&
@@ -16,7 +16,7 @@ USE YOMGPPB  , ONLY : GPPBUF
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMSC2   , ONLY : NLATPBF
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -75,6 +75,7 @@ USE YOMSC2   , ONLY : NLATPBF
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 00-04-24 A.Bogatchev, J.Vivoda, call mpe for nproc>1 only
 !        Modified : 00-05-26 E.Sevault introduction of LMPOFF
+!        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 #endif
@@ -89,13 +90,14 @@ REAL_B,INTENT(OUT) :: PMAX
 !     LOCAL: 
 REAL_B :: ZREAL(NGPTOTG)
 REAL_B :: ZREALG(NGPTOTG)
+REAL_B :: ZMAX(1)
 REAL_B,ALLOCATABLE :: ZREALL(:)
 REAL_B,ALLOCATABLE :: ZGPP(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IERR, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
+INTEGER_M :: IEND, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
              &IPARAM, IPCT, IPROC1, IPROCA1, IPROCB1, IRCV, &
-             &IRCVID, IRCVTG, ISND, IST, ISTAF, ITAG, JA, &
+             &ISND, IST, ISTAF, ITAG, JA, &
              &JB, JF, JGL, JKGLO, JLON, JROF
 
 !     LOCAL LOGICAL SCALARS
@@ -105,7 +107,6 @@ LOGICAL :: LLCOM
 INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 INTERFACE
-#include "extgpf.h"
 #include "sc2rdg.h"
 END INTERFACE
 !     ------------------------------------------------------------------
@@ -123,7 +124,7 @@ DO JF=1,NMAXGCOD
   ENDIF
 ENDDO
 
-!     * Define "main" processor IPROC1.
+! * Define "main" processor IPROC1.
 
 IPROCA1=1
 IPROCB1=1
@@ -134,77 +135,56 @@ IF (ISTAF == 0) THEN
   WRITE (NULOUT,*) ' MAXGPFV : POINTER ',KFLDPTP, ' IS UNKNOWN'
 ELSE
 
-  IF (LMESSP) THEN
+  ALLOCATE(ZREALL(NGPTOTMX))
 
-    ALLOCATE(ZREALL(NGPTOTMX))
+! * Fetch DM-local data ZREALL in GPPBUF.
 
-!          * Fetch DM-local data ZREALL in GPPBUF.
+  ALLOCATE(ZGPP(NPROMA,NGP))
+  DO JKGLO=1,NGPTOT,NPROMA
 
-    ALLOCATE(ZGPP(NPROMA,NGP))
-    DO JKGLO=1,NGPTOT,NPROMA
+    IST=1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IPCT=1
 
-      IST=1
-      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      IPCT=NLATPBF(1)
+    CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
 
-      CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
-
-      DO JROF=IST,IEND
-        ZREALL(JROF+JKGLO-1)=ZGPP(JROF,IFLDPTR)
-      ENDDO
-
+    DO JROF=IST,IEND
+      ZREALL(JROF+JKGLO-1)=ZGPP(JROF,IFLDPTR)
     ENDDO
 
-    DEALLOCATE(ZGPP)
+  ENDDO
 
-!          * Communicate DM-local data ZREALL to the DM-global array 
-!            ZREAL in the "main" processor IPROC1.
+  DEALLOCATE(ZGPP)
 
+! * Communicate DM-local data ZREALL to the DM-global array 
+!   ZREAL in the "main" processor IPROC1.
 
-    CALL OSNDGPF(ZREALL,IPARAM,0,IPROC1)
+  CALL OSNDGPF(ZREALL,IPARAM,0,IPROC1)
 
-    IF (LLPROC1) THEN
-      IF (NPROC == 1) THEN
-!             NGPTOT=NGPTOTG in this case.
-        ZREAL(1:NGPTOTG)=ZREALL(1:NGPTOTG)
-      ELSE
-        CALL ORCVGPF(ZREALG,ZREALL(1),IPARAM,0)
-        ZREAL(1:NGPTOTG)=ZREALG(1:NGPTOTG)
-      ENDIF
+  IF (LLPROC1) THEN
+    IF (NPROC == 1) THEN
+!     NGPTOT=NGPTOTG in this case.
+      ZREAL(1:NGPTOTG)=ZREALL(1:NGPTOTG)
+    ELSE
+      CALL ORCVGPF(ZREALG,ZREALL(1),IPARAM,0)
+      ZREAL(1:NGPTOTG)=ZREALG(1:NGPTOTG)
     ENDIF
-
-   IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' MAXGPFV: ERROR IN MPE_BARRIER')
-      ENDIF
-    ENDIF
-
-    DEALLOCATE(ZREALL)
-
-!         First and last rows in ZREAL : 
-    IGL1=1
-    IGL2=NDGLG
-
-  ELSE
-
-!          * Fetch data ZREAL in GPPBUF.
-
-    LLCOM=.FALSE.
-    IDIMG=NGPTOTG
-    INFL=1
-    CALL EXTGPF(1,GPPBUF,NFLDPTP,ISTAF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
-
-!         First and last rows in ZREAL : 
-    IGL1=1
-    IGL2=NDGLG
-
   ENDIF
 
-  IF ((LMESSP.AND.LLPROC1).OR.(.NOT.LMESSP)) THEN
+  IF( NPROC > 1 )THEN
+    CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
+  ENDIF
 
-!          * Computes the maximum PMAX of field ZREAL in the "main" processor
-!            IPROC1 and prints it.
+  DEALLOCATE(ZREALL)
+
+! First and last rows in ZREAL : 
+  IGL1=1
+  IGL2=NDGLG
+
+  IF (LLPROC1) THEN
+
+!   * Computes the maximum PMAX of field ZREAL in the "main" processor
+!     IPROC1 and prints it.
 
     ILEN=0
     PMAX=ZREAL(ILEN+MAX(NDLUN,1))
@@ -220,40 +200,37 @@ ELSE
 
   ENDIF
 
-!        * Communicates PMAX to all other processors if DM.
+! * Communicates PMAX to all other processors if DM.
 
-  IF ( LMESSP .AND. .NOT.LMPOFF ) THEN
+  IF (  .NOT.LMPOFF ) THEN
 
-! send PMAX 
+!   send PMAX 
+
     IF( LLPROC1 )THEN
       DO JB=1,NPRGPEW
         DO JA=1,NPRGPNS
           CALL SET2PE(ISND,JA,JB,0,0)
-          ITAG=MTAGDISTGP+NPROC+ISND
-          CALL MPE_SEND(PMAX,1,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-          IF( IERR < 0 )THEN
-            CALL ABOR1(' MAXGPFV:ERROR IN MPE_SEND')
-          ENDIF
+          ITAG=MTAGDISTGP
+          ZMAX(1)=PMAX
+          CALL MPL_SEND(ZMAX,KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='MAXGPFV:')
         ENDDO
       ENDDO
     ENDIF
 
-! receive PMAX
+!   receive PMAX
 
     ILEN=1
     IRCV=1
-    ITAG=MTAGDISTGP+NPROC+MYPROC
-    CALL MPE_RECV(PMAX,ILEN,MREALT,NPRCIDS(IRCV),&
-     &ITAG,0,0,0,ILRECV,IRCVID,IRCVTG,IERR)
-    IF (IERR < 0.OR. ILRECV /= ILEN ) THEN
-      CALL ABOR1(' MAXGPFV:ERROR IN MPE_RECV')
+    ITAG=MTAGDISTGP
+    CALL MPL_RECV(ZMAX,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+     & KOUNT=ILRECV,CDSTRING='MAXGPFV:')
+    IF (ILRECV /= ILEN ) THEN
+      CALL ABOR1(' MAXGPFV:ERROR IN MPL_RECV')
     ENDIF
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' MAXGPFV: ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
     ENDIF
 
   ENDIF

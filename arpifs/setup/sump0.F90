@@ -43,7 +43,7 @@ subroutine sump0(kulout,kulnam)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
-            &NPRINTLEV,LFDBOP   ,LMESSP   ,LALLOPR  ,LWRTCFOU
+            &NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
             &LSPLITIN ,LSPLITOUT,NLAGA    ,NVALAG   ,&
@@ -89,7 +89,11 @@ else
     LSPLIT=.TRUE.
   ENDIF
 endif
-lslondem=.false.
+if ( lecmwf ) then
+  lslondem=.true.
+else
+  lslondem=.false.
+endif
 lslondem_active=.false.
 if ( lecmwf ) then
   lsplitin=.false.
@@ -135,8 +139,8 @@ call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
 
 ! * Test that LSPLIT=.F. when using option LWRTCFOU with DM.
-IF (LMESSP.AND.LWRTCFOU.AND.LSPLIT) THEN
-  WRITE(KULOUT,'(1X,A,A)') ' SUMP0: when LWRTCFOU=T and LMESSP=T,'&
+IF (LWRTCFOU.AND.LSPLIT) THEN
+  WRITE(KULOUT,'(1X,A,A)') ' SUMP0: when LWRTCFOU=T ,'&
    &,' LSPLIT must be equal to .FALSE. .'
   WRITE(KULOUT,'(1X,A)') '        Relaunch job with LSPLIT = .FALSE.'
   CALL FLUSH(KULOUT)
@@ -162,8 +166,6 @@ else
   endif
 endif
 if( nslpad < 0 ) call abor1(' nslpad must be >=0 ')
-if( nouttype > 2.and..not.lmessp)&
-     &call abor1(' invalid NOUTTYPE with LMESSP=FALSE ')
 
 !     Initialise FDB if required
 
@@ -186,6 +188,7 @@ if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 9 format(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
+write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
 
 
 return

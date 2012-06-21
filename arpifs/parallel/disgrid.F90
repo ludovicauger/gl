@@ -11,6 +11,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV
 USE YOMOP    , ONLY : NAGDIO
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -49,6 +50,7 @@ USE YOMMPI   , ONLY : MREALT
 !     --------------
 !        96-01-01 : Original
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,8 +113,8 @@ IF (KIND == 0) THEN
         CALL SET2PE(ISND,JA,JB,0,0)
         ITAG=MTAGDISTGP+IPARAM*NPROC+ISND
         IF(NPRCIDS(ISND) /= MYPROC)THEN
-          CALL MPE_SEND(ZFLD,ILEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-          IF (IERR < 0) CALL ABOR1('DISGRID: ERROR IN MPE_SEND')
+          CALL MPL_SEND(ZFLD(1:ILEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='DISGRID:')
           IF (NPRINTLEV == 2) THEN
             WRITE(NULOUT,*) 'DISGRID : send gridpoint field',&
              &' to ',NPRCIDS(ISND),' with tag ',ITAG
@@ -135,9 +137,8 @@ ELSE
     IRCV=NAGDIO(1,KNUM)
     ITAG=MTAGDISTGP+IPARAM*NPROC+MYPROC
     IF( NPROC > 1 )THEN
-      CALL MPE_RECV(PREAL,NGPTOT,MREALT,NPRCIDS(IRCV),&
-       &ITAG,0,0,0,ILEN,ISENDER,ITAGR,IERR)
-      IF (IERR < 0) CALL ABOR1('DISGRID: ERROR IN MPE_RECV')
+      CALL MPL_RECV(PREAL(1:NGPTOT),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+       & KOUNT=ILEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DISGRID:')
       IF (NPRINTLEV == 2) THEN
         WRITE(NULOUT,*) 'DISGRID : recv gridpoint field',&
          &' from ',ISENDER,' with tag ',ITAGR

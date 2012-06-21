@@ -83,7 +83,7 @@
       INTEGER :: KPFID(NCHAN)
       INTEGER :: KCHID(NCHAN)
 
-      INTEGER :: KNPF, KNCHPF, KNLEV, ID, ICOEF
+      INTEGER :: KNPF, KNCHPF, KNLEV, ICOEF
 
       INTEGER :: RTFAIL(JPNSAT) 
       REAL    :: PRAD(NCHAN)
@@ -120,17 +120,11 @@
       KPFID(1:NCHAN) = 1                ! 1,1,1...
       KCHID(1:NCHAN) = KCHAN(1:NCHAN)   ! 1,2,3...
 
-      ID    = 0
       ICOEF = 0
-      
       CALL TRANSLATE_ID(JPTSERIES_USED,NSERIES,NSATID,NSUBTYPE,
      *                  KSERIES,ISERIES,ISATID,ISUBTYPE,
-     *                  ID,ICOEF)
+     *                  ICOEF)
 
-      IF (ID == 0) THEN
-        IFAIL = 999
-        CALL ABOR1('TOVSCODE - RTMOD: ID PROBLEM')
-      ENDIF
       IF (ICOEF == 0) THEN
         IFAIL = 999
         CALL ABOR1('TOVSCODE - RTMOD: ICOEF PROBLEM')

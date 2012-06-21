@@ -17,7 +17,7 @@ USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NVALUE   ,&
             &NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,&
             &RTAPDI
 USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,&
-            &NPRTRW   ,LARPEGEF ,LMESSP
+            &NPRTRW   ,LARPEGEF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMRIP   , ONLY : NINDAT
@@ -29,6 +29,7 @@ USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMMPI   , ONLY : MREALT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -96,6 +97,7 @@ USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LRPOLE in 'CALL CHIEN'.
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 #endif
 

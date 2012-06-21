@@ -93,7 +93,7 @@ RPARZI=1000._JPRB
 !     COMPUTATION OF SKIN TEMPERATURE
 
 RLAMSK=15._JPRB
-LELWDD=.FALSE.
+LELWDD=.TRUE.
 
 !     ------------------------------------------------------------------
 

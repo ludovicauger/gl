@@ -8,6 +8,8 @@ C Author: L.Phalippou 02/06/95
 C Revised: 12/02/96 Bug fixes
 C Elisabeth Gerard 15/01/98 Bug fix (LDCL=.T. if PCLWF>1.E-20) 
 C Elisabeth Gerard 28/07/98 Vectorisation
+C M Hamrud 9/10/00 Remove ZQLM as it is useless and causes out of bounds
+C (wrongly dimensioned)
 C
 C Model levels to fixed levels
 C
@@ -63,7 +65,7 @@ C  LOCAL:
       INTEGER IOBS
       INTEGER I, J, IBOT, I2, I1
       LOGICAL LLEXDN
-      REAL ZQLM(NDMAX)
+C      REAL ZQLM(NDMAX)
       REAL ZCLWBOT, ZDP, ZSUMQ
       REAL ZSUMQL, ZFRAC
 
@@ -94,7 +96,7 @@ C       Cloud fraction and liquid/ice can be negative
 C       (due to pack-unpack or time interpolation in presat)
           DO I=1,KM
             PQLM(IOBS,I)=MAX(PQLM(IOBS,I),0.)
-            ZQLM(I)=PQLM(IOBS,I)
+C            ZQLM(I)=PQLM(IOBS,I)
           ENDDO
 C
 C       Check if the last model levels are not sampled
@@ -113,6 +115,7 @@ C       Check if the last model levels are not sampled
 C      
 C       Reassign liquid cloud if there is more than 1 level 
 C       below the last fixed level
+C ** This code block does not do anything useful /MH **
         IF (LLEXDN) THEN
           ZCLWBOT=0.
           IF (IBOT+1.LE.KM) THEN
@@ -125,10 +128,10 @@ C           IBOT and the surface
             ENDDO
           ENDIF
 C         Assign the bottom CLW to the level IBOT
-          IF (ZCLWBOT.GT.0.) THEN 
-            ZQLM(IBOT)=PQLM(IOBS,IBOT)+ZCLWBOT/
-     .                (PM(IOBS,IBOT)-PM(IOBS,IBOT-1))
-          ENDIF
+C          IF (ZCLWBOT.GT.0.) THEN 
+C            ZQLM(IBOT)=PQLM(IOBS,IBOT)+ZCLWBOT/
+C     .                (PM(IOBS,IBOT)-PM(IOBS,IBOT-1))
+C          ENDIF
         ENDIF
 C
 C       Total precipitable water vapour and liquid (model levels)

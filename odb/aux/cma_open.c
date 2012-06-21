@@ -6,7 +6,7 @@ IOcma cmaio[MAXCMAIO] = { 0 };
 FILE *
 CMA_get_fp(const integer4 *unit)
 {
-  int rc = 0;
+  /* int rc = 0; */
   int index = IOINDEX(*unit);
   int bin = IOBIN(*unit);
   FILE *fp = NULL;
@@ -81,7 +81,7 @@ cma_open_(integer4       *unit,
     IOcma *pcmaio = &cmaio[index];
     char *tmp_filename;
     char Mode;
-    int j, numbins, iorc;
+    int j, numbins;
 
     init_cmaio(pcmaio);
 
@@ -109,7 +109,7 @@ cma_open_(integer4       *unit,
 
     if (iostuff_debug) fprintf(stderr,"('%s') :",pcmaio->io.logical_name);
     
-    iorc = IOgetattr(&pcmaio->io);
+    (void) IOgetattr(&pcmaio->io);
 
     numbins = pcmaio->io.numbins;
 

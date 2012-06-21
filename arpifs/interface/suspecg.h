@@ -10,7 +10,7 @@ USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,&
             &NFGPUA   ,NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,&
             &NS3D     ,NS2D     ,LGPQ     ,LGPO3    ,LSPQ     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LGPQIN   ,NFPASS  ,NFLSUR
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LMESSP   ,LGPOROG ,&
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LGPOROG ,&
             &LFULLIMP
 USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
             &CFNFGI   ,CFNANI
@@ -24,6 +24,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTRIN   ,&
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMVFP   , ONLY : LSPINT
 USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -86,6 +87,7 @@ USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
 !        M. Hamrud : 98-05-20 Distribute GRIB decoding
 !        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
 !        E.Holm    : 98-11-06 Ozone included in internal interpolation
+!        D.Dent    : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 #endif
 

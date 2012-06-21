@@ -15,7 +15,6 @@ SAVE
 
 !     --------- definition of Jb through namelist NAMJG --------------------
 
-!     LMVCHV:  .T. ===> Multivariate change of variable (.F. => univariate).
 !     LCFCE  : .T. ===> Use horizontally constant background errors   T= YES
 !     LSPFCE : .T. ===> background error normalization in spectral space
 !     LUVPAT : .F. ===> Horiz. pattern of bg errs = vorticity pattern T= YES
@@ -43,6 +42,8 @@ SAVE
 !     RSCENER  scaling of the total energy Jb (LJBENER option)
 !     LCORCOSU enforce compactly supported correlations
 !     LINVJGNRI exact inverse of multiplication by bg errors.
+!     LJGNRSGP normalize forecast gridpoint fields (q and o3) in spectral space
+!     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
 
 !     --------------------  Jb Internal arrays ------------------------
 
@@ -52,18 +53,18 @@ SAVE
 !     SIBI    : INVERSE OF VERTICAL STRUCTURE MATRIX (B) - NEEDED FOR CVAR2...
 !     FP2TPS  : P TO T,PS OPERATOR - NEEDED FOR CVAR2IN/AD
 
-!     FCEMN   : Global rms values of background errors (upper-air)
-!     FCEMNP  : Global rms values of background errors (lnsp)
-!     FCEMNPU : Global rms values of background errors (unbalanced lnsp)
+!     FCEMN   : Structure containing global mean profiles of bg errors
+!         %PS : Global rms values of background errors (lnsp)
+!         %PSU: Global rms values of background errors (unbalanced lnsp)
+!         %VO : Global rms values of background errors (vorticity)
+!         %U  : Global rms values of background errors (zonal wind component)
+!         %Z  : Global rms values of background errors (height)
+!         %Q  : Global rms values of background errors (specific humidity)
+!         %T  : Global rms values of background errors (temperature)
+!         %TU : Global rms values of background errors (unbalanced temperature)
+!         %D  : Global rms values of background errors (divergence)
+!         %O3 : Global rms values of background errors (ozone)
 !     FCEIMN  : Global rms values of input background errors
-!     NFCEMVO : location of vorticity errors in FCEMN
-!     NFCEMU  : location of u errors in FCEMN
-!     NFCEMZ  : location of geopotential errors in FCEMN
-!     NFCEMQ  : location of Q errors in FCEMN
-!     NFCEMT  : location of temperature errors in FCEMN
-!     NFCEMTU : location of unbalanced temperature errors in FCEMN
-!     NFCEMD  : location of divergence errors in FCEMN
-!     NFCEMO3 : location of unbalanced ozone errors in FCEMN
 
 !     FGEGVNS : MATRIX OF EIGENVALUES OF BALANCED PART (VORTICITY)
 !     FGEDVNS : MATRIX OF EIGENVECTORS OF BALANCED PART (VORTICITY)
@@ -126,7 +127,6 @@ LOGICAL LCFCE
 LOGICAL LNONSEP
 LOGICAL LNOQ
 LOGICAL LSUBFG
-LOGICAL LMVCHV
 LOGICAL LRDQERR
 LOGICAL LGSA
 LOGICAL LMOCV
@@ -137,20 +137,14 @@ LOGICAL LFACHRO
 LOGICAL LCLMSFCE
 LOGICAL LCORCOSU
 LOGICAL LINVJGNRI
+LOGICAL LJGNRSGP
+LOGICAL L_JBVCOORD
 
 INTEGER_M :: NSUSIG
 INTEGER_M :: NGEOBAL
 INTEGER_M :: NGEOCOR
 INTEGER_M :: NJBVERB
 INTEGER_M :: NBMOCV
-INTEGER_M :: NFCEMVO
-INTEGER_M :: NFCEMU
-INTEGER_M :: NFCEMZ
-INTEGER_M :: NFCEMQ
-INTEGER_M :: NFCEMT
-INTEGER_M :: NFCEMTU
-INTEGER_M :: NFCEMD
-INTEGER_M :: NFCEMO3
 
 REAL_B :: REDNMC
 REAL_B :: RAMENER
@@ -158,7 +152,16 @@ REAL_B :: RSCENER
 
 REAL_B,ALLOCATABLE:: SIBI(:,:)
 REAL_B,ALLOCATABLE:: FP2TPS(:,:,:)
-REAL_B,ALLOCATABLE:: FGSCNM(:,:)
+
+TYPE FGSCNM_STRUCT
+  REAL_B, POINTER :: VOR(:,:)
+  REAL_B, POINTER :: DIV(:,:)
+  REAL_B, POINTER :: TU (:,:)
+  REAL_B, POINTER :: Q  (:,:)
+  REAL_B, POINTER :: O3 (:,:)
+  REAL_B, POINTER :: PSU(:)
+END TYPE FGSCNM_STRUCT
+TYPE (FGSCNM_STRUCT) :: FGSCNM
 
 REAL_B,ALLOCATABLE:: FGEDVNS(:,:,:)
 REAL_B,ALLOCATABLE:: FGEGVNS(:,:)
@@ -172,7 +175,21 @@ REAL_B,ALLOCATABLE:: FGEDVNO3(:,:,:)
 REAL_B,ALLOCATABLE:: FGEGVNO3(:,:)
 REAL_B,ALLOCATABLE:: EPSBALM(:)
 REAL_B,ALLOCATABLE:: EPSBALW(:)
-REAL_B,ALLOCATABLE:: FCEMN(:,:)
+
+TYPE FCEMN_STRUCT
+  REAL_B :: PS
+  REAL_B :: PSU
+  REAL_B, POINTER :: VO(:)
+  REAL_B, POINTER :: U (:)
+  REAL_B, POINTER :: Z (:)
+  REAL_B, POINTER :: Q (:)
+  REAL_B, POINTER :: T (:)
+  REAL_B, POINTER :: TU(:)
+  REAL_B, POINTER :: D (:)
+  REAL_B, POINTER :: O3(:)
+END TYPE FCEMN_STRUCT
+TYPE (FCEMN_STRUCT) :: FCEMN
+
 REAL_B,ALLOCATABLE:: FCEIMN(:)
 REAL_B,ALLOCATABLE:: FGMWNE(:)
 REAL_B,ALLOCATABLE:: STPS(:,:,:)

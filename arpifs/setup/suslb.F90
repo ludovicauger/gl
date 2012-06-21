@@ -143,6 +143,7 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,&
 !        C.Temperton: 00-02-08: MSLB1C0 included for SL TL/AD               
 !         (for improved vectorization in the "update loop" in LARCINAD)
 !        C.Temperton: 00-02-14: LSLAG and NCONF=601       
+!        C.Temperton: 00-10-10: LSLAG and NCONF=801       
 !     ------------------------------------------------------------------
 
 #endif
@@ -519,7 +520,7 @@ IF(LAGPHY) THEN
 ENDIF
 
 IF (LSLAG.AND.(NCONF == 131.OR.NCONF == 401.&
- &OR.NCONF == 501.OR.NCONF == 601)) THEN
+ &OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)) THEN
   IPTX    = IPTR2
   IF (LADVF.AND.L2TLFF) THEN
     MSLB2U15 = IPTX
@@ -961,7 +962,8 @@ IF(LSLAG) THEN
   ENDIF
 ! For improved vectorization in SL TL/AD applications:
 ! (!!! ASSUMES NVLAG.NE.1 !!!)
-  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
+  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601&
+   &.OR.NCONF == 801) THEN
     MSLB1C0  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1C0     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -1147,7 +1149,8 @@ IF(LSLAG) THEN
 
 ! Buffers used in tangent-linear/adjoint of semi-Lagrangian
 
-  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
+  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601&
+   &.OR.NCONF == 801) THEN
 
     MSLB1U95 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1U95    = ',IPTX,ILVP2
@@ -1232,6 +1235,8 @@ IF (LLP) WRITE (IU,*)
 !          -----------------------------------------
 
 IF (LSLAG) THEN
+  IF (ALLOCATED(RPARSL1)) DEALLOCATE(RPARSL1)
+  IF(ALLOCATED(RPARSL1)) DEALLOCATE(RPARSL1) ! To make SUSLB recallable
   ALLOCATE(RPARSL1(NFLDSLB1))
   IF(LLP)WRITE(IU,9) 'RPARSL1  ',SIZE(RPARSL1),SHAPE(RPARSL1)
 ENDIF
@@ -1397,7 +1402,8 @@ IF (LSLAG) THEN
       IC9=MSLB1C9-1
       RPARSL1(JF+IC9)=_ONE_
     ENDIF
-    IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
+    IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601&
+     &.OR.NCONF == 801) THEN
       IC0=MSLB1C0-1
       RPARSL1(JF+IC0)=_ONE_
     ENDIF
@@ -1418,7 +1424,8 @@ IF (LSLAG) THEN
 
 !        2.15 Computation of RPARSL1 for TL/AD of semi-Lagrangian.
 
-  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
+  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601&
+   &.OR.NCONF == 801) THEN
 
     DO JF=1,ILVP2
       IU95=MSLB1U95-1

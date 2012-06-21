@@ -58,8 +58,8 @@ disk2mrfs(const char *input,
   int fs, myfs;
   IObuf in  = { 0, NULL };
   IObuf out = { 0, NULL };
-  unsigned char *p_out;
-  int outlen;
+  /* unsigned char *p_out; */
+  /* int outlen; */
   FILE *fp_in, *fp_out;
   int *fsizes;
   int *fproc;

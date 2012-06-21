@@ -34,16 +34,16 @@ SUBROUTINE SUIOD(CDRUN)
 
 USE YOMIOD   , ONLY : LBUFERIO ,LIEEEIN  ,LIEEEOUT ,LOBUFSIN ,&
             &LOCMASIN ,NOUT     ,NCONVIO  ,NTOVSIO  ,NATOVIO  ,&
-            &NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NA1BUIO  ,NA2BUIO  ,&
-            &NSIMUIO  ,NOCMAIO  ,NCMAIO   ,NACMAO   ,NTEMPBF  ,&
-            &NFBBOI   ,NBUGDE   ,NBUGEN   ,NBUGRE   ,NSCASPE  ,&
-            &NSCASIG  ,NSCATAB  ,NSPECIO  ,NIORQTYP ,NFILETYP ,&
-            &lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
+            &NSCATIO  ,NSSMIIO  ,NGEOSIO  ,NREO3IO  ,NA1BUIO  ,&
+            &NA2BUIO  ,NSIMUIO  ,NOCMAIO  ,NCMAIO   ,NACMAO   ,&
+            &NTEMPBF  ,NFBBOI   ,NBUGDE   ,NBUGEN   ,NBUGRE   ,&
+            &NSCASPE  ,NSCASIG  ,NSCATAB  ,NSPECIO  ,NIORQTYP ,&
+            &NFILETYP ,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
-            &CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CSIMUIO  ,&
-            &COCMAIO  ,CCMAIO   ,CACMAO   ,CFBBOI   ,CTEMPBF  ,&
-            &CBUGDE   ,CBUGEN   ,CBUGRE   ,CSCASPE  ,CSCASIG  ,&
-            &CSCATAB  ,CSPECIO
+            &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CA2BUIO  ,&
+            &CSIMUIO  ,COCMAIO  ,CCMAIO   ,CACMAO   ,CFBBOI   ,&
+            &CTEMPBF  ,CBUGDE   ,CBUGEN   ,CBUGRE   ,CSCASPE  ,&
+            &CSCASIG  ,CSCATAB  ,CSPECIO
 
 USE YOMMPP   , ONLY : L_SUIOD_CALLED, nonparallel
 
@@ -77,8 +77,9 @@ endif
 !                       4. SCATTEROMETER
 !                       5. SSMI/TRMM
 !                       6. GEOSTATIONARY SAT.
-!                       7. AUX.1
-!                       8. AUX.5
+!                       7. RETRIEVED OZONE LAYERS
+!                       8. AUX.1
+!                       9. AUX.5
 
 NCONVIO( 1)  = 11
 CCONVIO( 1)  = 'CONVIO01'
@@ -92,6 +93,8 @@ NSSMIIO( 1)  = 46
 CSSMIIO( 1)  = 'SSMIIO01'
 NGEOSIO( 1)  = 56
 CGEOSIO( 1)  = 'GEOSIO01'
+NREO3IO( 1)  = 63
+CREO3IO( 1)  = 'REO3IO01'
 NA1BUIO( 1)  = 14
 CA1BUIO( 1)  = 'A1BUIO01'
 NA2BUIO( 1)  = 15
@@ -109,6 +112,8 @@ NSSMIIO( 2)  = 47
 CSSMIIO( 2)  = 'SSMIIO02'
 NGEOSIO( 2)  = 57
 CGEOSIO( 2)  = 'GEOSIO02'
+NREO3IO( 2)  = 64
+CREO3IO( 2)  = 'REO3IO02'
 NA1BUIO( 2)  = 21
 CA1BUIO( 2)  = 'A1BUIO02'
 NA2BUIO( 2)  = 22
@@ -126,6 +131,8 @@ NSSMIIO( 3)  = 48
 CSSMIIO( 3)  = 'SSMIIO03'
 NGEOSIO( 3)  = 58
 CGEOSIO( 3)  = 'GEOSIO03'
+NREO3IO( 3)  = 65
+CREO3IO( 3)  = 'REO3IO03'
 NA1BUIO( 3)  = 28
 CA1BUIO( 3)  = 'A1BUIO03'
 NA2BUIO( 3)  = 29
@@ -143,6 +150,8 @@ NSSMIIO( 4)  = 49
 CSSMIIO( 4)  = 'SSMIIO04'
 NGEOSIO( 4)  = 59
 CGEOSIO( 4)  = 'GEOSIO04'
+NREO3IO( 4)  = 66
+CREO3IO( 4)  = 'REO3IO04'
 NA1BUIO( 4)  = 35
 CA1BUIO( 4)  = 'A1BUIO04'
 NA2BUIO( 4)  = 36
@@ -160,6 +169,8 @@ NSSMIIO( 5)  = 50
 CSSMIIO( 5)  = 'SSMIIO05'
 NGEOSIO( 5)  = 60
 CGEOSIO( 5)  = 'GEOSIO05'
+NREO3IO( 5)  = 67
+CREO3IO( 5)  = 'REO3IO05'
 NA1BUIO( 5)  = 42
 CA1BUIO( 5)  = 'A1BUIO05'
 NA2BUIO( 5)  = 43

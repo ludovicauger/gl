@@ -37,18 +37,34 @@ SUBROUTINE SUCOS
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMCOSJB , ONLY : FJBCOST
-
+USE YOMCOSJO , ONLY : JOT      ,FJOS
+USE YOMCMA   , ONLY : NMXOTP
 
 IMPLICIT NONE
+INTEGER_M JOTP,JCTP
 
 !      -----------------------------------------------------------
 
 !*       1.    SETUP OF JC
 IF(NCONF/100 == 1) CALL SUJC
+
 !*       2.    SETUP OF JB
 IF(ALLOCATED(FJBCOST)) FJBCOST(:,:)=_ZERO_
+
 !*       3.    SETUP OF JO
-IF(.NOT.LSIMOB)    CALL SUJO
+IF(.NOT.LSIMOB) THEN
+  FJOS(:) = _ZERO_
+
+  DO JOTP=1,NMXOTP
+    DO JCTP=1,JOT(JOTP)%size
+      JOT(JOTP)%jost(JCTP)%cost(:)=_ZERO_
+      JOT(JOTP)%jost(JCTP)%count(:)=0
+      JOT(JOTP)%jost(JCTP)%obserr(:)=_ZERO_
+    ENDDO
+  ENDDO
+
+ENDIF
+
 !*       4.    SETUP OF SPECTRAL OBS J
 IF(LSIMOB)THEN
   IF(NCONF == 821)THEN

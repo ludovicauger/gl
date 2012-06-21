@@ -36,11 +36,11 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
             &LSPI     ,LSPA
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,&
-            &LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LVSLWBC
+            &LNHDYN   ,LRPLANE  ,LSIDG   ,LVSLWBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,&
             &RKAPPA   ,RV
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,RKRF     ,SIALPH   ,&
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,&
             &SILNPR   ,SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
             &NLOSP    ,NVLAG    ,NWLAG    ,NTLAG    ,NQLAG    ,&
             &NSPDLAG  ,NSVDLAG  ,BETADT   ,&
@@ -264,6 +264,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !     Modifications.
 !     --------------
 !        Original : 99/10/13.
+!        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
 !  ------------------------------------------------------------------
 #endif
 
@@ -436,14 +437,16 @@ REAL_B :: ZBETA, ZBT, ZDT, ZESGM, ZESGP
 
 CALL LASURE(CDCONF,BETADT,LSIDG &
            &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
-           &,LSPO3,LSPL,LSPI,LSPA,LGPO3,LGPL,LGPI,LGPA,LADVAMV &
+           &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
            &,LVENIN,LVADRES &
            &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
            &,PGM,VETAH,VETAF,PRDELP &
            &,ZDT,ZBETA,ZBT &
-           &,LLADVO3,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
+           &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
            &,ZBDT,ZREDIV,ZESGP,ZESGM &
            &,ZUSDE,ZUSDP )
+! In semi-Lagrangian, ozone is always advected if present:
+LLADVO3=LSPO3.OR.LGPO3    !! also set in LAPINEAD
 
 ZTOD9(:,:)=_ZERO_
 ZGAGT9L(:,:)=_ZERO_
@@ -481,14 +484,14 @@ CALL LATTESAD(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
 CALL LATTEXAD(KPROMA,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
            &,NWLAG,NTLAG,LLADVO3,LCORAN &
            &,ZDT,ZBT,ZBDT,XIDT &
-           &,NSTEP,NTRSLTYPE,LTWOTL,LSETTLS,LADVF,L2TLFF,LRFRIC &
+           &,NSTEP,NTRSLTYPE,LTWOTL,LSETTLS,LADVF,L2TLFF &
            &,ZESGP,ZESGM &
            &,ZGAGT0L,ZGAGT0M,ZTOD0 &
            &,ZGAGT9L,ZGAGT9M,ZTOD9 &
            &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,RCMSLP0 &
            &,POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF &
            &,VETAH,PRATAX,PRATAH &
-           &,PKAP,PVVEL,PRDELP,PEVEL,RKRF &
+           &,PKAP,PVVEL,PRDELP,PEVEL &
            &,PUT0,PVT0,PTT0,PQT0,PO3T0,PSVT0 &
            &,PUT9,PVT9,PTT9,PQT9,PO3T9,PSVT9 &
            &,PKAP5,PVVEL5,PRDELP5,PEVEL5,PTT5 &

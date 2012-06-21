@@ -1,0 +1,28 @@
+#
+# Makefile to build Y2K part of libodb.a (borrowed from ECLIB)
+#
+
+FCEXT	=F90
+
+include $(ROOT)/build/config.$(ARCH)
+
+COBJS	=	\
+		eclib_c.o	\
+		eclib_f.o
+
+OBJS=$(COBJS)
+
+.SUFFIXES: .c .o .h
+
+all:	$(OBJS)
+
+.c.o:
+	$(CC) -c $(CCINCL) $(CCFLAGS) -D__LONGLONG $<
+
+eclib_c.o: $(INCL)/julian.h julian_lib.c error.c $(INCL)/eclib.h
+eclib_f.o: $(INCL)/julian.h julian_lib.c error.c $(INCL)/eclib.h
+
+clean:
+	-rm -f *.o
+	-rm -f *.lst
+	-rm -f *~

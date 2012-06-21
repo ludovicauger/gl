@@ -41,16 +41,17 @@ SUBROUTINE PRSTA(KSLOT,LDLAST,KLEN)
 !     --------------
 !        Original : 95-03-15
 !        Modified : 
+!        Elias Holm 20001009 : Use maximum variable number NVNUMAX for
+!                              dimensioning NDOBVA, NDEPEX, and NDEPNE
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
-USE YOMSCREE , ONLY : ND1DQI   ,ND1DQS   ,NRDBRR   ,NRDBRD   ,&
+USE YOMSCREE , ONLY : ND1DQS   ,NRDBRR   ,NRDBRD   ,&
             &         NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
             &         NDEPNE   ,NA1DQS   ,CA1DQS
 USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
@@ -60,10 +61,10 @@ USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
             &         MDBRST   ,MDBREV1  ,MDBVNM   ,MDBOMF   ,&
             &         MDBDSTA  ,MDBDEV1  ,MDBLAT   ,MDBLON   ,MDBOTP
 USE YOMSCC   , ONLY : LSCDPR
-
+USE YOMVNMB  , ONLY : NVNUMAX
+USE YOMTVRAD , ONLY : NSATGRP
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KSLOT, KLEN
@@ -71,11 +72,8 @@ INTEGER_M :: KSLOT, KLEN
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDLAST
 
-
-
-
 INTEGER_M :: ILIST(32),IRSTA(4),IDSTA(4)
-INTEGER_M :: IRFL(5),IDFL(2),ITOT(5),ISUM(10)
+INTEGER_M :: IRFL(5),IDFL(2),ITOT(5),ISUM(10),I1DSUM
 INTEGER_M,DIMENSION(:), ALLOCATABLE :: IGLO(:)
 
 !     LOCAL INTEGER SCALARS
@@ -86,7 +84,6 @@ INTEGER_M :: ICMVNM, ICOUNT, IDIM,&
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCMOMF
-
 
 #include "fcobs.h"
 
@@ -137,17 +134,9 @@ IPREVSL = 0
 
 !*          2.2   LOOP OVER THE OBSERVATIONS
 
-! OBS_LOOP: DO JOBS = 1, MLNSET(JSET)
   OBS_LOOP: DO JOBS = 1, ILEN
 
-
-!*          2.3   FIND OUT OBSERVATION POINTER, REPORT LENGTH ETC.
-
-!   ICURPO = MOBPNT(JOBS+IPREVSL)
-
     IOBTYP = MOBHDR(JOBS,MDBOTP)
-
-
 
 !*          2.4   GET REPORT STATUS
 
@@ -182,8 +171,6 @@ IPREVSL = 0
 
 !*       3.       LOOP OVER THE REPORT, DATUM BY DATUM
 !                 ------------------------------------
-
-
 
     REP_LOOP: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
       ILEV = JNLV
@@ -258,7 +245,7 @@ IPREVSL = 0
 !*          5.1   MAKE A JOINT ARRAY FOR COMMUNICATION
 
 
-IF(LMESSP) THEN
+
   IDIM = SIZE(NRDBRR)  + SIZE(NRDBRD) + SIZE(NREVTOT)&
    &+ SIZE(NDEVTOT) + SIZE(NDOBVA) + SIZE(NDEPEX)&
    &+ SIZE(NDEPNE)
@@ -370,14 +357,14 @@ IF(LMESSP) THEN
   IF(LDLAST) THEN
 
     IF(ALLOCATED (IGLO)) DEALLOCATE (IGLO)
-    ALLOCATE (IGLO(ND1DQS*ND1DQI))
+    ALLOCATE (IGLO(ND1DQS*NSATGRP))
     IF(LSCDPR) THEN
       WRITE(NULOUT,9990) 'IGLO   ',SIZE(IGLO   ),SHAPE(IGLO   )
     ENDIF
 
     IPOI = 0
     IGLO(:) = 0
-    DO J1 = 1, ND1DQI
+    DO J1 = 1, NSATGRP
       DO J2 = 1, ND1DQS
         IPOI = IPOI + 1
         IGLO(IPOI) = NA1DQS(J1,J2)
@@ -387,7 +374,7 @@ IF(LMESSP) THEN
     CALL GLOBAL('SUM',NULOUT,IGLO,SIZE(IGLO),-1)
 
     IPOI = 0
-    DO J1 = 1, ND1DQI
+    DO J1 = 1, NSATGRP
       DO J2 = 1, ND1DQS
         IPOI = IPOI + 1
         NA1DQS(J1,J2) = IGLO(IPOI)
@@ -396,7 +383,7 @@ IF(LMESSP) THEN
 
   ENDIF
 
-ENDIF
+
 
 !*          5.5    PRINT REPORT STATISTICS
 
@@ -461,8 +448,8 @@ WRITE(NULOUT,FMT='('' '')')
 
 WRITE(NULOUT,FMT='('' EVENT SUMMARY OF REPORTS: '')')
 WRITE(NULOUT,FMT='('' '')')
-WRITE(NULOUT,FMT='(''   OB.TYP.    1234'',&
-          &''       5678       910'')')
+WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',&
+         &''       5       6       7       8       9      10'')')
 WRITE(NULOUT,FMT='('' EVENT '')')
 DO JO =  1, NOREV1
   WRITE(NULOUT,FMT='(4X,I2,2X,10(I7,1X))')JO,(NREVTOT(JV,JO),JV=1,10)
@@ -477,8 +464,8 @@ WRITE(NULOUT,FMT=*)
 
 WRITE(NULOUT,FMT='('' EVENT SUMMARY OF DATA: '')')
 WRITE(NULOUT,FMT='('' '')')
-WRITE(NULOUT,FMT='(''   OB.TYP.    1234'',&
-          &''       5678       910'')')
+WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',&
+         &''       5       6       7       8       9      10'')')
 WRITE(NULOUT,FMT='('' EVENT '')')
 DO JO =  1, NODEV1
   WRITE(NULOUT,FMT='(4X,I2,2X,10(I7,1X))')JO,(NDEVTOT(JV,JO),JV=1,10)
@@ -495,14 +482,16 @@ IF(.NOT.LDLAST) GOTO 6
 ISUM(:) = 0
 WRITE(NULOUT,FMT='('' NUMBER OF VARIABLES IN DIFFERENT'',&
                    &'' OBSERVATION TYPES: '')')
-WRITE(NULOUT,FMT='(''   OB.TYP.    1234'',&
-          &''       5678       910'')')
+WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',&
+         &''       5       6       7       8       9      10'')')
 WRITE(NULOUT,FMT='('' VARIAB '')')
-DO JO =  1, 130
-  WRITE(NULOUT,FMT='(3X,I3,2X,10(I7,1X))')JO,(NDOBVA(JV,JO),JV=1,10)
-  DO JV = 1, 10
-    ISUM(JV) = ISUM(JV) + NDOBVA(JV,JO)
-  ENDDO
+DO JO =  1, NVNUMAX
+  IF(MAXVAL(NDOBVA(:,JO)) > 0 )THEN
+    WRITE(NULOUT,FMT='(3X,I3,2X,10(I7,1X))')JO,(NDOBVA(JV,JO),JV=1,10)
+    DO JV = 1, 10
+      ISUM(JV) = ISUM(JV) + NDOBVA(JV,JO)
+    ENDDO
+  ENDIF
 ENDDO
 WRITE(NULOUT,FMT='(''   --------------------------------'',&
   &''----------------------------------------------------'')')
@@ -514,14 +503,16 @@ WRITE(NULOUT,FMT=*)
 ISUM(:) = 0
 WRITE(NULOUT,FMT='('' NUMBER OF DEPARTURES IN DIFFERENT'',&
                    &'' OBSERVATION TYPES: '')')
-WRITE(NULOUT,FMT='(''   OB.TYP.    1234'',&
-          &''       5678       910'')')
+WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',&
+         &''       5       6       7       8       9      10'')')
 WRITE(NULOUT,FMT='('' VARIAB '')')
-DO JO =  1, 130
-  WRITE(NULOUT,FMT='(3X,I3,2X,10(I7,1X))')JO,(NDEPEX(JV,JO),JV=1,10)
-  DO JV = 1, 10
-    ISUM(JV) = ISUM(JV) + NDEPEX(JV,JO)
-  ENDDO
+DO JO =  1, NVNUMAX
+  IF(MAXVAL(NDEPEX(:,JO)) > 0 )THEN
+    WRITE(NULOUT,FMT='(3X,I3,2X,10(I7,1X))')JO,(NDEPEX(JV,JO),JV=1,10)
+    DO JV = 1, 10
+      ISUM(JV) = ISUM(JV) + NDEPEX(JV,JO)
+    ENDDO
+  ENDIF
 ENDDO
 WRITE(NULOUT,FMT='(''   --------------------------------'',&
   &''----------------------------------------------------'')')
@@ -533,14 +524,16 @@ WRITE(NULOUT,FMT=*)
 ISUM(:) = 0
 WRITE(NULOUT,FMT='('' NUMBER OF MISSING DEPARTURES IN DIFFERENT'',&
                    &'' OBSERVATION TYPES: '')')
-WRITE(NULOUT,FMT='(''   OB.TYP.    1234'',&
-          &''       5678       910'')')
+WRITE(NULOUT,FMT='(''   OB.TYP.    1       2       3       4'',&
+         &''       5       6       7       8       9      10'')')
 WRITE(NULOUT,FMT='('' VARIAB '')')
-DO J =  1, 130
-  WRITE(NULOUT,FMT='(3X,I3,2X,10(I7,1X))')J,(NDEPNE(JV,J),JV=1,10)
-  DO JV = 1, 10
-    ISUM(JV) = ISUM(JV) + NDEPNE(JV,J)
-  ENDDO
+DO JO =  1, NVNUMAX
+  IF(MAXVAL(NDEPNE(:,JO)) > 0 )THEN
+    WRITE(NULOUT,FMT='(3X,I3,2X,10(I7,1X))')JO,(NDEPNE(JV,JO),JV=1,10)
+    DO JV = 1, 10
+      ISUM(JV) = ISUM(JV) + NDEPNE(JV,JO)
+    ENDDO
+  ENDIF
 ENDDO
 WRITE(NULOUT,FMT='(''   --------------------------------'',&
   &''----------------------------------------------------'')')
@@ -552,7 +545,9 @@ WRITE(NULOUT,FMT=*)
 WRITE(NULOUT,FMT='(''   1D-VAR (TOVS) QUALITY FLAG STATISTICS '')')
 WRITE(NULOUT,FMT='(''   ------------------------------------- '')')
 
-DO JSTA = 1, ND1DQI
+DO JSTA = 1, NSATGRP
+  I1DSUM = SUM(NA1DQS(JSTA,1:ND1DQS))
+  IF(I1DSUM == 0) CYCLE
 
   IF(CA1DQS(JSTA) == ' missing') THEN
     EXIT
@@ -613,12 +608,9 @@ DO JSTA = 1, ND1DQI
   IF(NA1DQS(JSTA,J) /= 0) WRITE(NULOUT,FMT='(&
    &I4,1X,'': ALL RIGHT                                   '',&
    &4X,3X,I7)') J,NA1DQS(JSTA,J)
-  ISUM(1) = 0
-  DO J = 1,ND1DQS
-    ISUM(1) = ISUM(1) + NA1DQS(JSTA,J)
-  ENDDO
+
   WRITE(NULOUT,FMT='(7X,''--------'',43X,''-------'')')
-  WRITE(NULOUT,FMT='(5X,'': IN TOTAL '',42X,I7)') ISUM(1)
+  WRITE(NULOUT,FMT='(5X,'': IN TOTAL '',42X,I7)') I1DSUM
 
 ENDDO
 WRITE(NULOUT,*)

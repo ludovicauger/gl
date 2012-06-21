@@ -1,0 +1,24 @@
+#!/bin/csh -f
+#
+# A script to invoke F90-compilation with correct (module) include path.
+#
+# Usage: odbf90 [flags] Fortran90-file(s) [object(s)] [libraries]
+#
+# Author: Sami Saarinen, ECMWF, 1998-2000
+#
+#
+
+if ( $#argv < 1 ) then
+  head -6 $0 | tail -5
+  exit 1
+endif
+
+#set dummylib="-lodbdummy -lgen"
+set dummylib="-lodbdummy -lgen -lmalloc"
+foreach arg ( $* )
+  if ( "$arg" == "-c" ) set dummylib=""
+end
+
+echo ${ODB_F90} -L \$ODB_LIBPATH $* $dummylib
+exec ${ODB_F90} -L $ODB_LIBPATH $* $dummylib
+

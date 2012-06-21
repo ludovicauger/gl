@@ -1,0 +1,2 @@
+#   VPP option file
+CP_OPT  =        -Wp,-DVPP -Wp,-DADDRESS64 -Wp,-DVPP5000 -I./include -I../include

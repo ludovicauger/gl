@@ -7,15 +7,17 @@ IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------------
+!     Defines the warm restart I/O mechanism for minimization
 
-!*    variables and switches for minimisation IO scheme.
-! LWARM   : .T. = WARM RESTART OF THE MINIMISATION
-!           .F. = COLD RESTART OF THE MINIMISATION
-! CFVATRA: full pathname for the hessian work file (warm start)
-! NMUPD   : NUMBER OF UPDATES IN MINIMISATION CODES (specified if .not.linmem.)
-CHARACTER CFVATRA*128
-INTEGER_M :: NMUPD
-LOGICAL LWARM
+LOGICAL LWARM         ! activates warm restart of the minimization
+
+! Warm restart of the Hessian estimate:
+CHARACTER CFVATRA*128 ! filename of the Hessian workfile for warm restart
+INTEGER_M :: NMUPD    ! number of minimizer updates stored (if .not.linmem)
+
+! Warm restart of the control variable: (see SUVAZX)
+LOGICAL LREADVAZX     ! restart VAZX from file
+LOGICAL LREADSP       ! restart spectral arrays from file
+
 !     ------------------------------------------------------------------
 END MODULE YOMIOMI

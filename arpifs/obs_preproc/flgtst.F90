@@ -62,10 +62,9 @@ USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBOTP   ,&
             &         MDBTELID ,MDBPILID ,MDBFLG   ,&
             &         MDBDSTA  ,MDBDEV1
 USE YOMLUN   , ONLY : NULOUT
-
+USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KSET
@@ -79,7 +78,6 @@ INTEGER_M :: IAPART, ICDTYP,&
              &ILEVID, INACD, INLV, IOBTYP, IPOS, IRDBMXD, &
              &IRDBMXR, IVNM, JNLV, JOBS
 
-
 #include "fcobs.h"
 
 !     ------------------------------------------------------------------
@@ -87,7 +85,7 @@ INTEGER_M :: IAPART, ICDTYP,&
 !        1.       INITIALIZE
 !                 ----------
 
-WRITE(NULOUT,'(''     TRANSFORM DATUM/REPORT FLAG TO STATUS'')')
+IF(LSCDPR) WRITE(NULOUT,'(''     TRANSFORM DATUM/REPORT FLAG TO STATUS'')')
 
 !     ------------------------------------------------------------------
 
@@ -97,7 +95,6 @@ WRITE(NULOUT,'(''     TRANSFORM DATUM/REPORT FLAG TO STATUS'')')
 !*          2.1   LOOP OVER ALL REPS
 
 OBS_LOOP: DO JOBS = 1, MLNSET(KSET)
-
 
 !*          2.2   FIND OUT OBSERVATION POINTER, ETC.
 

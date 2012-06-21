@@ -57,7 +57,6 @@ USE YOMCVA   , ONLY : VAZX
 !        Original : 92-02-25
 !        Roberto Buizza : 93-11-12 Introduction of
 !                                  the covariance matrix constraint
-!        F. Bouttier    : 94-10-07 New interface to CVARU3I
 !        L. Isaksen     : 96-02-20 PVATRA passed as argument
 !        R. Buizza      : 96-06-05 Output in GRIB format    
 !        T. Bergot      : 98-02    Output in FA format
@@ -91,9 +90,6 @@ CHARACTER*9 CLFNAME
 INTEGER_M :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
              &IMSGLVL, IOMASTER, IRET, IRITZ, IRITZREAD, &
              &ITYPE, JEIG, JN, JS
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTOUCHQ
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03
@@ -292,8 +288,7 @@ DO JEIG =1,IRITZREAD
     ELSE
       CALL CAIN (ZWRK)
     ENDIF
-    LLTOUCHQ=.FALSE.
-    CALL CVARU3I(VAZX,LLTOUCHQ)
+    CALL CVARU3I(VAZX)
 
 !     - from P to T,lnps variables
 

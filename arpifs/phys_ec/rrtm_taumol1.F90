@@ -123,7 +123,9 @@
 !******************************************************************************
 
 
-SUBROUTINE RRTM_TAUMOL1 (KLEV)
+SUBROUTINE RRTM_TAUMOL1 (KLEV,TAU,&
+  &TAUAERL,FAC00,FAC01,FAC10,FAC11,FORFAC,JP,JT,JT1,&
+  &COLH2O,LAYTROP,SELFFAC,SELFFRAC,INDSELF,PFRAC)
 
 !     Written by Eli J. Mlawer, Atmospheric & Environmental Research.
 !     Revised by Michael J. Iacono, Atmospheric & Environmental Research.
@@ -143,25 +145,47 @@ USE YOERRTWN , ONLY : NG     ,NSPA   ,NSPB
 USE YOERRTA1 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,&
             &FORREF   ,KA     ,KB     ,SELFREF 
 
-USE YOERRTATM, ONLY : TAUAERL  ,FAC00 ,FAC01 ,FAC10 ,FAC11   ,&
-            &FORFAC  , JP       ,JT    ,JT1   ,ONEMINUS       ,&
-            &COLH2O  , COLCO2   ,COLO3 ,COLN2O,COLCH4, COLO2  ,&
-            &CO2MULT , LAYTROP  ,LAYSWTCH     ,LAYLOW         ,&
-            &PAVEL   , TAVEL    ,PZ    ,TZ    ,TBOUND,NLAYERS ,&
-            &SELFFAC , SELFFRAC ,INDSELF,PFRAC,SEMISS,SEMISLW ,&
-            &IREFLECT
-!  Output
-USE YOERRTGD , ONLY : TAU
-
 !#include "yoeratm.h"
 
 !      REAL TAUAER(JPLAY)
 
 IMPLICIT NONE
 
+!  Output
+REAL_B :: TAU   (JPGPT,JPLAY)
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KLEV
+
+!- from AER
+REAL_B :: TAUAERL(JPLAY,JPBAND)
+
+!- from INTFAC      
+REAL_B :: FAC00(JPLAY)
+REAL_B :: FAC01(JPLAY)
+REAL_B :: FAC10(JPLAY)
+REAL_B :: FAC11(JPLAY)
+REAL_B :: FORFAC(JPLAY)
+
+!- from INTIND
+INTEGER_M :: JP(JPLAY)
+INTEGER_M :: JT(JPLAY)
+INTEGER_M :: JT1(JPLAY)
+
+!- from PRECISE             
+REAL_B :: ONEMINUS
+
+!- from PROFDATA             
+REAL_B :: COLH2O(JPLAY)
+INTEGER_M :: LAYTROP
+
+!- from SELF             
+REAL_B :: SELFFAC(JPLAY)
+REAL_B :: SELFFRAC(JPLAY)
+INTEGER_M :: INDSELF(JPLAY)
+
+!- from SP             
+REAL_B :: PFRAC(JPGPT,JPLAY)
 
 INTEGER_M :: IND0(JPLAY),IND1(JPLAY),INDS(JPLAY)
 

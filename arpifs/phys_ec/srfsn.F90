@@ -1,16 +1,19 @@
 SUBROUTINE SRFSN(&
   &KIDIA  , KFDIA  , KLON   ,KLEVS , KTILES, &
+  &KLEVSN ,KDHVTSS ,KDHFTSS ,KDHVSSS,KDHFSSS, &
   &PTMST  ,&
   &PSSNM1M, PTSNM1M,PASNM1M,PRSNM1M,&
   &PTSAM1M, &
   &PSLRFL ,PSSRFLTI,PFRTI  ,PAHFSTI,PEVAPTI,&
   &PSSFC  , PSSFL  ,PEVAPSNW ,&
-  &PSSN   , PTSN   ,PASN   ,PRSN   ,PGSN   ,PMSN   ,PEMSSN &
-  &)
+  &PSSN   , PTSN   ,PASN   ,PRSN   ,PGSN   ,PMSN   ,PEMSSN , &
+  &PDHTSS , PDHSSS)
 
 !**** *SRFSN* - CONTAINS SNOW PARAMETRIZATION 
 
 !     P.VITERBO/A.BELJAARS      E.C.M.W.F.     20/02/1999
+!     MODIFIED BY
+!     P. Viterbo    Surface DDH for TILES      17/05/2000
 
 !     PURPOSE.
 !     --------
@@ -34,6 +37,11 @@ SUBROUTINE SRFSN(&
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SOIL LAYERS
 !    *KTILES*     NUMBER OF TILES
+!    *KLEVSN*     Number of snow layers (diagnostics) 
+!    *KDHVTSS*    Number of variables for snow energy budget
+!    *KDHFTSS*    Number of fluxes for snow energy budget
+!    *KDHVSSS*    Number of variables for snow water budget
+!    *KDHFSSS*    Number of fluxes for snow water budget
 
 !     INPUT PARAMETERS (REAL):
 
@@ -71,6 +79,11 @@ SUBROUTINE SRFSN(&
 !    *PMSN*       FLUX OF MELT WATER FROM SNOW TO SOIL       KG/M**2/S (#)
 !    *PEMSSN*     EVAPORATIVE MISMATCH RESULTING FROM
 !                  CLIPPING THE SNOW TO ZERO (AFTER P-E)     KG/M**2/S
+
+!     OUTPUT PARAMETERS (DIAGNOSTIC):
+
+!    *PDHTSS*     Diagnostic array for snow T (see module yomcdh)
+!    *PDHSSS*     Diagnostic array for snow mass (see module yomcdh)
 
 ! (#) THOSE TWO QUANTITIES REPRESENT THE WHOLE GRID-BOX. IN RELATION
 !       TO THE DOCUMENTATION, THEY ARE PGSN=Fr_s*G_s, PMSN=Fr_s*M_s
@@ -117,6 +130,8 @@ INTEGER_M :: KIDIA
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
 INTEGER_M :: KTILES
+INTEGER_M :: KLEVSN
+INTEGER_M :: KDHVTSS,KDHFTSS,KDHVSSS,KDHFSSS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
@@ -133,6 +148,8 @@ REAL_B :: PFRTI(KLON,KTILES),PAHFSTI(KLON,KTILES),PEVAPTI(KLON,KTILES)
 REAL_B :: PSSFC(KLON),PSSFL(KLON),PEVAPSNW(KLON)
 REAL_B :: PSSN(KLON),PTSN(KLON),PASN(KLON),PRSN(KLON),PGSN(KLON),PMSN(KLON)
 REAL_B :: PEMSSN(KLON)
+REAL_B :: PDHTSS(KLON,KLEVSN,KDHVTSS+KDHFTSS)
+REAL_B :: PDHSSS(KLON,KLEVSN,KDHVSSS+KDHFSSS)
 
 !      LOCAL VARIABLES
 
@@ -192,6 +209,12 @@ DO JL=KIDIA,KFDIA
     PTSN(JL)=PTSAM1M(JL,1)
     PGSN(JL)=_ZERO_
     PMSN(JL)=_ZERO_
+    PDHTSS(JL,1,1)=_ZERO_
+    PDHTSS(JL,1,2)=PTSNM1M(JL)
+    PDHTSS(JL,1,3)=_ZERO_
+    PDHTSS(JL,1,4)=_ZERO_
+    PDHTSS(JL,1,11)=_ZERO_
+    PDHTSS(JL,1,12)=_ZERO_
   ELSE
 
 !           NET HEAT FLUX AT SNOW SURFACE; THIS IS MULTIPLIED 
@@ -256,6 +279,21 @@ DO JL=KIDIA,KFDIA
         PMSN(JL)=ZMSN*ZDTM/PTMST
       ENDIF
     ENDIF
+! DDH diagnostics.
+! Snow heat capacity per unit surface
+    PDHTSS(JL,1,1)=ZCONS1*ZFRSN(JL)
+! Snow temperature
+    PDHTSS(JL,1,2)=PTSNM1M(JL)
+! Snow energy per unit surface
+    PDHTSS(JL,1,3)=ZCONS1*ZFRSN(JL)*PTSNM1M(JL)
+! Snow thermally active depth
+    PDHTSS(JL,1,4)=ZDSN*ZFRSN(JL)
+! Snow sensible heat flux
+    PDHTSS(JL,1,11)=PFRTI(JL,5)*PAHFSTI(JL,5)+PFRTI(JL,7)*PAHFSTI(JL,7)
+! Snow latent heat flux
+    PDHTSS(JL,1,12)=PFRTI(JL,5)*RLSTT*PEVAPTI(JL,5)+&
+     &              PFRTI(JL,7)*(RLVTT*(PEVAPTI(JL,7)-PEVAPSNW(JL))+&
+     &              RLSTT*PEVAPSNW(JL))
   ENDIF
 ENDDO
 
@@ -285,11 +323,33 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO
 
-!*         4. NORMALIZE QUANTITIES TO THE GRID-SQUARE.
+!*         5. NORMALIZE QUANTITIES TO THE GRID-SQUARE.
 !             ----------------------------------------
 
 PGSN(KIDIA:KFDIA)=ZFRSN(KIDIA:KFDIA)*PGSN(KIDIA:KFDIA)
 PMSN(KIDIA:KFDIA)=ZFRSN(KIDIA:KFDIA)*PMSN(KIDIA:KFDIA)
+
+!*         6. DDH diagnostics.
+!             --- ------------
+
+! Snow density
+PDHTSS(KIDIA:KFDIA,1,5)=PRSNM1M(KIDIA:KFDIA)
+! Snow basal flux
+PDHTSS(KIDIA:KFDIA,1,13)=PGSN(KIDIA:KFDIA)
+! Snow phase change energy
+PDHTSS(KIDIA:KFDIA,1,14)=-RLMLT*PMSN(KIDIA:KFDIA)
+
+! Snow mass
+PDHSSS(KIDIA:KFDIA,1,1)=RHOH2O*PSSNM1M(KIDIA:KFDIA)
+! Large-scale snowfall
+PDHSSS(KIDIA:KFDIA,1,2)=ZSSFL(KIDIA:KFDIA)
+! Convective snowfall
+PDHSSS(KIDIA:KFDIA,1,3)=ZSSFC(KIDIA:KFDIA)
+! Snow evaporation
+PDHSSS(KIDIA:KFDIA,1,4)=PFRTI(KIDIA:KFDIA,5)*PEVAPTI(KIDIA:KFDIA,5)+&
+ &                      PFRTI(KIDIA:KFDIA,7)*PEVAPSNW(KIDIA:KFDIA)
+! Snow melt
+PDHSSS(KIDIA:KFDIA,1,5)=-PMSN(KIDIA:KFDIA)
 
 RETURN
 END SUBROUTINE SRFSN

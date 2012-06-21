@@ -29,7 +29,7 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  -  communication interface
+!        MPL_SEND, MPL_RECV  -  communication interface
 
 !     Reference.
 !     ----------
@@ -45,6 +45,7 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !        E. Holm   : 98-03-15 Ozone included (in call only).
 !        E. Holm   : 98-03-25 Ozone included in program.
 !        M.Hamrud   : 00-02-02  Removal of MYSENDV etc.
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -61,6 +62,7 @@ USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&
             &FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEDVNO3 , &
             &FGEGVNO3
+USE MPL_MODULE
 
 
 IMPLICIT NONE

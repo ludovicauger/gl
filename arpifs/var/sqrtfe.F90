@@ -32,11 +32,9 @@ subroutine sqrtfe
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMJG    , ONLY : NOFCEF
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMFCEB  , ONLY : FCEBUF
 
 
@@ -48,10 +46,9 @@ REAL_B :: zfce(NPROMA,NOFCEF)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: idum, iendc, iendrow, ilon, imaxrecs, imaxrexcs,&
              &ipct, ireads, irof, istc, istrow, jjpct, &
-             &jk, jkglo, jlat, jlon
+             &jk, jkglo,jf
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: lliofce=.false.
 
 !     LOCAL REAL SCALARS
 REAL_B :: zdum
@@ -63,45 +60,20 @@ INTERFACE
 END INTERFACE
 
 
-if (LMESSP) then
 
-  do jkglo=1,NGPTOT,NPROMA
-    ipct=1
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+ipct=1
+do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  do jf=1,NOFCEF
     do jk=istc,iendc
-      zfce(jk,:)=SQRT(zfce(jk,:))
+      zfce(jk,jf)=SQRT(zfce(jk,jf))
     enddo
-    call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
   enddo
+  call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+enddo
 
-else
-
-  do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
-      do jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        irof=NSTABUF(jlat)
-        do jlon=1,ilon
-          irof = irof+1
-          zfce(irof,:) = SQRT(zfce(irof,:))
-        enddo
-        zfce(NSTABUF(jlat)       ,:) = zfce(NSTABUF(jlat)+ilon,:)
-        zfce(NSTABUF(jlat)+ilon+1,:) = zfce(NSTABUF(jlat)+   1,:)
-        zfce(NSTABUF(jlat)+ilon+2,:) = zfce(NSTABUF(jlat)+   2,:)
-      enddo
-      call SC2WRG (FCEBUF,ipct,1,istc,iendc,zfce)
-    endif
-  enddo
-
-endif
 
 return
 end

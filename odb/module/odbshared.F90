@@ -1,0 +1,313 @@
+MODULE odbshared
+
+#include "tsmbkind.h"
+
+USE odbmp ! The message passing module
+USE str, only : toupper, tolower, sadjustl, sadjustr
+
+IMPLICIT NONE
+SAVE
+PUBLIC
+
+#define physproc(x) mod(x-1,ODBMP_nproc)+1
+
+#define trimadjL(x) trim(sadjustl(x))
+#define trimadjR(x) trim(sadjustr(x))
+
+TYPE prt_t
+SEQUENCE
+INTEGER_M :: id
+INTEGER_M :: len
+character(len=40) :: fmt
+END TYPE prt_t
+
+INTEGER_M, parameter :: ODB_MAXBITS = 32
+INTEGER_M, parameter :: ODB_SIZEOF_INT   = 4
+INTEGER_M, parameter :: ODB_SIZEOF_REAL4 = 4
+INTEGER_M, parameter :: ODB_SIZEOF_REAL8 = 8
+
+TYPE(prt_t)&
+     &pint, puint, preal, pstring, &
+     &pbitf, &! (ODB_MAXBITS), 
+     &punknown, phex,&
+     &pyyyymmdd, phhmmss, &
+     &pdbidx
+
+INTEGER_M, parameter :: flag_update = 1
+INTEGER_M, parameter :: flag_pack   = 2
+INTEGER_M, parameter :: flag_get    = flag_update
+INTEGER_M, parameter :: flag_put    = flag_update
+INTEGER_M, parameter :: def_flag    = flag_update ! i.e. GET all, PUT all cols
+
+INTEGER_M, parameter :: maxstrlen = 32767 ! 65536
+INTEGER_M, parameter :: maxvarlen = 64
+INTEGER_M, parameter :: dbnamelen = 80
+REAL_B,    parameter :: rmaxint = 2147483647.0_JPRB
+
+INTEGER_M, parameter :: ODB_NMDI =  2147483647
+REAL_B,    parameter :: ODB_RMDI = -2147483647.0_JPRB
+
+!--   Newline after certain no. of columns (in prtdata)
+INTEGER_M, parameter :: def_wrapcol = 2147483647
+INTEGER_M            ::     wrapcol = def_wrapcol
+
+!--   Show database index
+INTEGER_M, parameter :: def_showdbidx = 0
+INTEGER_M            ::     showdbidx = 0
+
+!-- I/O locking
+INTEGER_M, parameter :: def_haveiolock = 0
+INTEGER_M            ::     haveiolock = 0
+
+!--   Max no. of simultaneously open DBs
+INTEGER_M, parameter :: def_maxhandle = 10
+INTEGER_M            :: maxhandle = 0
+
+INTEGER_M :: idummy = 0
+
+TYPE db_t
+logical :: inuse
+logical :: newdb
+logical :: altered
+logical :: readonly
+INTEGER_M :: glbNpools
+INTEGER_M :: locNpools
+INTEGER_M :: scalef
+INTEGER_M :: maxrows
+INTEGER_M :: iounit
+INTEGER_M :: ntables
+INTEGER_M :: CreationDT(0:1)
+INTEGER_M :: AnalysisDT(0:1)
+INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
+character(len=dbnamelen) :: name
+INTEGER_M, pointer :: poolidx(:)
+END TYPE db_t
+
+TYPE(db_t), allocatable :: db(:)
+logical :: db_initialized = .FALSE.
+logical :: db_trace = .FALSE.
+
+CONTAINS
+
+SUBROUTINE ODB_abort(routine, s, code, really_abort)
+implicit none
+character(len=*), intent(in) :: routine
+character(len=*), intent(in), optional :: s
+INTEGER_M,        intent(in), optional :: code
+logical,          intent(in), optional :: really_abort
+CALL ODBMP_abort(routine, s, code, really_abort)
+END SUBROUTINE ODB_abort
+
+
+SUBROUTINE dummy_load(func)
+external func
+END SUBROUTINE dummy_load
+
+
+FUNCTION free_iounit() RESULT(kunit)
+implicit none
+INTEGER_M :: j, kunit
+logical LLopened
+kunit = -1
+do j=99, 0, -1
+  INQUIRE(unit=j, opened=LLopened)
+  if (.not.LLopened) then
+    kunit = j
+    return
+  endif
+enddo
+END FUNCTION free_iounit
+
+
+
+FUNCTION check(handle, routine, abort) RESULT(okay)
+implicit none
+INTEGER_M, intent(in)           :: handle
+character(len=*), intent(in)  :: routine
+logical, intent(in), optional :: abort
+logical okay
+okay = (handle > 0.and. handle <= maxhandle)
+if (.not.okay) then
+  CALL ODB_abort(routine,'Invalid handle',handle,abort)
+endif
+END FUNCTION check
+
+
+
+FUNCTION get_poolno(handle, poolno) RESULT(ipoolno)
+implicit none
+INTEGER_M, intent(in)           :: handle
+INTEGER_M, intent(in), optional :: poolno
+INTEGER_M :: ipoolno, j, locNpools
+logical valid
+
+ipoolno = -1              ! By default: Any pool that "ODBMP_myproc" is responsible for
+
+if (present(poolno)) then
+  if (poolno > 0) then
+    if (physproc(poolno) == ODBMP_myproc) then
+      ipoolno = poolno ! It's mine
+    else
+      ipoolno = 0      ! Not mine
+    endif
+  else
+    ipoolno = poolno
+  endif
+endif
+
+if (handle > 0 .and. handle <= maxhandle) then
+  locNpools = db(handle)%locNpools
+  if (ipoolno > 0) then ! Check validity
+    valid = .FALSE.
+    LOOP: do j=1,locNpools
+      if (ipoolno == db(handle)%poolidx(j)) then
+        valid = .TRUE.
+        exit LOOP
+      endif
+    enddo LOOP
+    if (.not. valid) ipoolno = -2
+  else if (ipoolno == -1) then ! If "-1", check if only one pool for this PE
+    if (locNpools == 1) ipoolno = db(handle)%poolidx(1) ! Set exactly to this poolno for performance
+  endif
+endif
+
+END FUNCTION get_poolno
+
+
+
+FUNCTION valid_pool(poolno) RESULT(valid)
+implicit none
+INTEGER_M, intent(in) :: poolno
+logical valid
+valid = (poolno == -1 .or. poolno > 0)
+END FUNCTION valid_pool
+
+
+
+SUBROUTINE no_abort()
+implicit none
+return
+END SUBROUTINE no_abort
+
+
+
+FUNCTION get_handle() RESULT(rc)
+implicit none
+INTEGER_M :: j, rc
+if (.not. db_initialized) CALL init_db()
+rc = -1
+do j=1,maxhandle
+  if (.not.db(j)%inuse) then
+    rc = j
+    return
+  endif
+enddo
+END FUNCTION get_handle
+
+
+
+SUBROUTINE init_db()
+implicit none
+INTEGER_M :: j, trace_on
+external odb_inlist, odb_notinlist, odb_debug_print
+external cma_open, cma_close, cma_readb, cma_writeb
+external codb_twindow, codb_tdiff
+external codb_trace, codb_filesize, codb_datetime
+external codb_abort_func
+external cmpl_abort
+!      external abort
+
+if (db_initialized) return
+
+CALL cODB_register_abort_func('cmpl_abort')
+!      CALL cODB_register_abort_func('abort')
+
+CALL ODBMP_init()
+
+CALL cODB_init(ODBMP_myproc, ODBMP_nproc)
+
+if (ODBMP_myproc < 1.or. ODBMP_nproc < 1) then
+  CALL ODB_abort('init_db','Invalid myproc and/or nproc')
+  return
+endif
+
+trace_on = 0
+CALL cODB_trace_init(trace_on)
+db_trace = (trace_on > 0)
+
+CALL ODBMP_trace(db_trace)
+
+CALL cODB_set_signals()
+
+CALL util_igetenv('ODB_WRAPCOL', def_wrapcol, wrapcol)
+if (wrapcol <= 0) wrapcol = def_wrapcol
+
+CALL util_igetenv('ODB_SHOWDBIDX', def_showdbidx, showdbidx)
+if (showdbidx > 0) then
+  showdbidx = 1
+else
+  showdbidx = 0
+endif
+
+CALL util_igetenv('ODB_IO_LOCK', def_haveiolock, haveiolock)
+if (showdbidx <= 0) haveiolock = 0
+
+CALL util_igetenv('ODB_MAXHANDLE', def_maxhandle, maxhandle)
+if (maxhandle <= 0) maxhandle = def_maxhandle
+
+allocate(db(maxhandle))
+
+do j=1,maxhandle
+  db(j)%inuse = .FALSE.
+  db(j)%newdb = .TRUE.
+  db(j)%altered = .FALSE.
+  db(j)%readonly = .FALSE.
+  db(j)%glbNpools = 0
+  db(j)%locNpools = 0
+  db(j)%scalef = 0
+  db(j)%maxrows = 0
+  db(j)%iounit = -1
+  db(j)%ntables = 0
+  db(j)%CreationDT(:) = 0
+  db(j)%AnalysisDT(:) = 0
+  nullify(db(j)%fsize)
+  db(j)%name = '(not defined)'
+  nullify(db(j)%poolidx)
+enddo
+
+pint      = prt_t( 1, 13, '(a12)')
+puint     = prt_t( 2, 13, '(a12)')
+preal     = prt_t( 3, 14, '(1p,g13.6)')
+pstring   = prt_t( 4, 12, "('''',a8,'''')")
+pbitf     = prt_t( 5, 33, '(b32.32)')
+phex      = prt_t( 6, 12, '("0x",z8.8)')
+pyyyymmdd = prt_t( 7, 12, '(i8.8)')
+phhmmss   = prt_t( 8, 12, '(i6.6)')
+pdbidx    = prt_t( 9, 12, '(i12)' )
+punknown  = prt_t(-1, 12, '("??????")')
+
+!-- Enforce some routines into executable even if they
+!   were not directly.
+!   They may be used by the dynamically linked objects.
+!   These externals will in turn bring more code in.
+
+CALL dummy_load(odb_inlist)
+CALL dummy_load(odb_notinlist)
+CALL dummy_load(odb_debug_print)
+CALL dummy_load(cma_open)
+CALL dummy_load(cma_close)
+CALL dummy_load(cma_readb)
+CALL dummy_load(cma_writeb)
+CALL dummy_load(codb_twindow)
+CALL dummy_load(codb_tdiff)
+CALL dummy_load(codb_trace)
+CALL dummy_load(codb_filesize)
+CALL dummy_load(codb_datetime)
+CALL dummy_load(codb_abort_func)
+
+CALL cdummy_load()
+
+db_initialized = .TRUE.
+END SUBROUTINE init_db
+
+END MODULE odbshared

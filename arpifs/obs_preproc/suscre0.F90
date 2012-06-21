@@ -43,17 +43,15 @@ SUBROUTINE SUSCRE0
 
 #include "tsmbkind.h"
 
-USE YOMSCREE , ONLY : NAMBPL   ,ND1DQI   ,ND1DQS   ,NDFLMX &
-                     &,NDFLMN   ,NA1DQS   ,CA1DQS   ,CAMBPL
+USE YOMSCREE , ONLY : NAMBPL   ,NDFLMX ,NDFLMN   ,CAMBPL
 USE YOMLEVSE , ONLY : NSTDPL
 USE YOMALIM  , ONLY : NFLLIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LSCREEN
 USE YOMCOSJO , ONLY : LTC
-
+USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE
 
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
@@ -77,34 +75,6 @@ NDFLMN = 0
 !*          2.2  FLAG LIMITS
 
 NFLLIM(0:3) = (/0,1,2,3/)
-
-!     ------------------------------------------------------------------
-
-!*       3.    ALLOCATE/INITIALIZE AN ARRAY FOR 1DVAR QUALITY STATISTICS
-!              ---------------------------------------------------------
-
-IF(LSCREEN) THEN
-
-!           3.1   ARRAY LENGTH
-
-  ND1DQI = 20
-  ND1DQS = 1000
-
-!           3.2   ALLOCATE THE ARRAYS
-
-  ALLOCATE(NA1DQS(ND1DQI,ND1DQS))
-  WRITE(NULOUT,9990) 'NA1DQS   ',SIZE(NA1DQS   ),SHAPE(NA1DQS   )
-  ALLOCATE(CA1DQS(ND1DQI))
-  WRITE(NULOUT,9990) 'CA1DQS   ',SIZE(CA1DQS   ),SHAPE(CA1DQS   )
-
-!           3.3   INITIALIZE THE ARRAYS
-
-  CA1DQS(:) = ' missing'
-  NA1DQS(:,:) = 0
-ELSE
-  ND1DQI = 0
-  ND1DQS = 0
-ENDIF
 
 !     ------------------------------------------------------------------
 

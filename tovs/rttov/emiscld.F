@@ -123,7 +123,7 @@
 ! pressure layering (Pa)
 !
       zpap(:) = pradpre(:) * 100.
-      zpaps(:) = psurf(:) * 100.
+      zpaps(1:iend) = psurf(1:iend) * 100.
       zpaph(1) = 1.e-2
       do jk=2,nlev
         zpaph(jk) = (zpap(jk-1) + zpap(jk)) * 0.5

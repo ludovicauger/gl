@@ -4,7 +4,7 @@ SUBROUTINE CNT3AD
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LSLAG    ,LTWOTL
-USE YOMDIM   , ONLY : LUVDER
+USE YOMDIM   , ONLY : LUVDER   ,LGPUA,LGPL,LGPI,LGPA,NFGPUA
 USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ
@@ -63,6 +63,7 @@ USE YOMMP    , ONLY : NUMVMO
 !                                           to aid 3/4DVAR conditioning
 !        Modified : 95-01-20 Mike Fisher  - don't call COSJG if LBEQLTL
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
+!        Bouttier : 00-06-12 protect against clouds
 !     ------------------------------------------------------------------
 #endif
 
@@ -73,17 +74,17 @@ LOGICAL :: LLSLAG, LLTWOTL, LLUVDER
 
 !      -----------------------------------------------------------
 
-!*       1.    Initialize LEVEL 3 COMMONS.
-!              ---------------------------
+!*       1.    Initialize LEVEL 3 COMMONS, check and start.
+!              --------------------------------------------
 
 WRITE(UNIT=NULOUT,FMT='('' START CNT3AD'')')
 CALL SU3YOM
-!      -----------------------------------------------------------
 
-!*       2.    START ADJOINT INTEGRATION.
-!              --------------------------
+IF (LGPUA.OR.LGPL.OR.LGPI.OR.LGPA.OR.(NFGPUA>0)) &
+  CALL ABOR1('ERROR CNT3AD - clouds not yet supported by AD model')
 
 CALL CDSTA
+
 !      -----------------------------------------------------------
 
 !*       5.    ADJOINT INTEGRATION.

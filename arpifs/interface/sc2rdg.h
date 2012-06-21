@@ -11,7 +11,7 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !        *CALL* *SC2RDG(...)
 
 !        --------------------  PGPBUF  - grid-point buffer
-!                              KPCT    - packet number  
+!                              KPCT    - packet number  - useless now
 !                              KJUMP   - points to first column
 !                                        processed by this call
 !                              KSTA    - starting point in pct

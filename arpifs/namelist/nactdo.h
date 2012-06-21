@@ -1,8 +1,9 @@
 !--------------------------------------------------------------------
-!  NA NACTDO : Contient les variables logiques controlant le choix
-!  ---------   des observations utilisees dans CANARI
-!  Auteur       : C. Blondin  03/90
-!  modification : Ph. Caille  01/92  03/96
+!   NACTDO : Contient les variables logiques controlant le choix
+!   ------   des observations utilisees dans CANARI
+!
+!   Auteur       : C. Blondin  03/90
+!   modification : Ph. Caille  01/92  03/96
 !--------------------------------------------------------------------
 #ifdef DOC
 
@@ -34,6 +35,7 @@
 
 !--------------------------------------------------------------------
 #endif
+
 NAMELIST / NACTDO /&
   &LADSY , LADSY1 , LADSY2 , LADSY3 , LADSY4 ,&
   &LADAI , LADAI1 , LADAI2 , LADAI3 ,&
@@ -44,4 +46,5 @@ NAMELIST / NACTDO /&
   &LADST , LADST1 , LADST2 , LADST3 ,&
   &LADPB , LADPB1 ,&
   &LADSC , LADSC1 ,&
-  &LADRA , LADRA1
+  &LADRA , LADRA1 ,&
+  &NBODLA, NBODLO

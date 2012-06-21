@@ -20,6 +20,7 @@ USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
 USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS
 USE YOMSIZEOF, ONLY : SIZEOF_INT
 USE YOMPER   , ONLY : PER_TSLOT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -51,7 +52,7 @@ INTERFACE
 #include "bufr_copy_buffer.h"
 END INTERFACE
 
-INTEGER_M, parameter :: int_datatype = 1 ! INTEGER in the MPE-lib
+INTEGER_M, parameter :: int_datatype = 1 ! INTEGER in the MPL-lib
 
 INTEGER_M :: kmax_msglag
 INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
@@ -160,7 +161,7 @@ do stage=1,2
 
     do k=1,nproc
 
-      if (LBARRIER) call MPE_BARRIER(error_code)
+      if (LBARRIER) call MPL_BARRIER
 
       mypair = opponent(k)
       if (mypair == myproc .or. mypair > nproc) cycle ! do k=1,nproc
@@ -222,11 +223,8 @@ do stage=1,2
             nsend_len = nsend_len - actual_len
             total_to_send = total_to_send - actual_len
 
-            CALL mpe_send(send_buffer, actual_len,&
-             &int_datatype,&
-             &mypair, msgtag + sb,&
-             &0, 0, 0,&
-             &error_code)
+            CALL MPL_SEND(send_buffer(1:actual_len),KDEST=mypair, &
+             & KTAG=msgtag+sb,KERROR=error_code)
           else
             kmax_msglag = -1
             exit       ! do klag=0,kmax_msglag
@@ -241,13 +239,9 @@ do stage=1,2
           rb = rb + 1
           msglen = min(kmax_msglen,new_length-i_ptrbufr)
 
-          CALL mpe_recv(&
-           &BUFR_OUT(i_ptrbufr+1), msglen,&
-           &int_datatype,&
-           &mypair, msgtag + rb,&
-           &0, 0, 0,&
-           &recv_count, recv_from, recv_tag,&
-           &error_code)
+          CALL MPL_RECV(BUFR_OUT(i_ptrbufr+1:i_ptrbufr+msglen), &
+           & KSOURCE=mypair,KTAG=msgtag+rb,KERROR=error_code, &
+           & KOUNT=recv_count)
 
           i_ptrbufr = i_ptrbufr + recv_count
           nrecv_len = nrecv_len - recv_count

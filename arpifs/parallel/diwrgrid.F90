@@ -5,12 +5,13 @@ SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
-            &NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
+            &NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV
 USE YOMMPI   , ONLY : MREALT
 USE YOMPPC   , ONLY : LMOVIE
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -49,6 +50,7 @@ USE YOMPPC   , ONLY : LMOVIE
 !          - PREAL does not contain polar values any longer, and non polar
 !            values are stored from its element 1 in all cases.
 !          - removal of dummy argument LDWRMO.
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 #endif
 
@@ -80,14 +82,10 @@ IF (KIND == 0) THEN
 
   IF (NGPTOT > 0) THEN
     ILEN=NGPTOT
-    IF (LMOVIE) THEN
-      ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+MYPROC
-    ELSE
-      ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+MYPROC
-    ENDIF
+    ITAG=MTAGDISTGP
     IF(KIOPROC /= MYPROC)THEN
-      CALL MPE_SEND(PREAL,ILEN,MREALT,KIOPROC,ITAG,0,0,0,IERR)
-      IF (IERR < 0) CALL ABOR1('DIWRGRID: ERROR IN MPE_SEND')
+      CALL MPL_SEND(PREAL(1:ILEN),KDEST=NPRCIDS(KIOPROC),KTAG=ITAG, &
+             &   CDSTRING='DIWRGRID:')
       IF (NPRINTLEV == 2) THEN
         WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',&
          &' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,&
@@ -104,16 +102,11 @@ IF (KIND == 1) THEN
   DO JB=1,NPRGPEW
     DO JA=1,NPRGPNS
       CALL SET2PE(IRCV,JA,JB,0,0)
-      IF (LMOVIE) THEN
-        ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+IRCV
-      ELSE
-        ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+IRCV
-      ENDIF
+      ITAG=MTAGDISTGP
       ILENB=NGPTOTMX
       IF (IRCV /= KIOPROC) THEN
-        CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0,&
-         &0,ILENR,ISENDER,ITAGR,IERR)
-        IF (IERR < 0) CALL ABOR1('DIWRGRID: ERROR IN MPE_RECV')
+        CALL MPL_RECV(ZFLD(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+         & KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID:')
         IF (NPRINTLEV == 2) THEN
           WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',&
            &' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,&

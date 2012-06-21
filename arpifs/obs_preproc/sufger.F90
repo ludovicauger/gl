@@ -21,9 +21,9 @@ SUBROUTINE SUFGER(KTSLOT)
 !*    EXTERNALS
 !     ---------
 
-!        NGETDB  - GET DB
+!        GETDB  - GET DB
 !        GEFGER  - FIRST GUESS ERRORS
-!        NPUTDB  - STORE DB
+!        PUTDB  - STORE DB
 
 !        SUFGER IS CALLED BY SUBROUTINE SCREEN
 
@@ -51,6 +51,7 @@ INTEGER_M :: ILEN
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGEFGER
 
+REAL_B :: ZINFO
 
 !     ------------------------------------------------------------------
 
@@ -66,11 +67,10 @@ LLGEFGER= .TRUE.
 !*          1.1   INITIALIZE DB (LOCALL; ALL REPs)
 
 IRET = 0
-CALL NGETDB('SUFGER',1,IRET,INFO,0,&
+CALL GETDB('SUFGER',1,IRET,INFO,0,ZINFO,0,&
             -1, KTSLOT, -1, -1, -1)
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (ANY TYPE) AVAILABLE '')')
-  GO TO 2
 ELSE
   WRITE(NULOUT,'(''     REPORTS (ALL TYPES) FOUND: '',I10)') IRET
 ENDIF
@@ -84,7 +84,7 @@ ENDIF
 
 !           1.3   PUT THE DB AWAY
 
-CALL NPUTDB('SUFGER',1,IRET,INFO,0)
+CALL PUTDB('SUFGER',1,IRET,INFO,0,ZINFO,0)
 
 !*
 !     ------------------------------------------------------------------
@@ -92,6 +92,5 @@ CALL NPUTDB('SUFGER',1,IRET,INFO,0)
 !        2.       RETURN
 !                 ------
 
-2 CONTINUE
 RETURN
 END SUBROUTINE SUFGER

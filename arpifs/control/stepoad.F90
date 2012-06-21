@@ -5,10 +5,8 @@ SUBROUTINE STEPOAD(CDCONF)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,&
-            &LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 
 #ifdef DOC
 
@@ -26,13 +24,13 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 !        --------------------
 !     CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK      write or read the trajectory
-!   2 : configuration of LTINVAD    inverse Legendre transform
-!   3 : configuration of FTINVAD    inverse Fourier transform
+!   2 : configuration of TRANSINVHAD  inverse Legendre transform
+!   3 : configuration of TRANSINVHAD  inverse Fourier transform
 !   4 : configuration of GPCAD      grid point computations
 !  (5 : configuration of POS        post processing           )
 !  (6 : configuration of OBS        grid point calculations for analysis)
-!   7 : configuration of FTDIRAD    direct Fourier transform
-!   8 : configuration of LTDIRAD    direct Legendre transform
+!   7 : configuration of TRANSDIRHAD  direct Fourier transform
+!   8 : configuration of TRANSDIRHAD  direct Legendre transform
 !   9 : configuration of SPCAD      spectral space computations
 
 
@@ -44,11 +42,11 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 !     -------
 !        See documentation
 
-!     Externals.    IOPACK   - input/output
-!     ----------    LTINVHAD  - inverse Legendre transform - adjoint
-!                   LTDIRhAD  - direct Legendre transform - adjoint
-!                   SPCHAD    - spectral space computations - adjoint
-!                   USER_CLOCK-timing
+!     Externals.    IOPACK       - input/output
+!     ----------    TRANSINVHAD  - inverse spectral transform - adjoint
+!                   TRANSDIRHAD  - direct spectral transform - adjoint
+!                   SPCHAD       - spectral space computations - adjoint
+!                   USER_CLOCK   - timing
 !        Called by CNT4AD and:
 !                   COVOPOB,CVAR2AD,CVAR2INAD,CVARBLAD.
 !                   NMIJC,NNMI2AD,NNMI3AD,OBSIO3D.
@@ -69,6 +67,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 !                            Use of MIOLIB for IO on forecast error files
 !        M.Hamrud : 95-10-30 (New form for CDCONF)
 !        M.Hamrud : 97-02-18  cleaning
+!        M.Hamrud : 00-10-25 implementation of transform package
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,7 +86,6 @@ INTERFACE
 END INTERFACE
 
 CHARACTER*9 CDCONF
-CHARACTER*65 CLDAYF
 
 !     ------------------------------------------------------------------
 
@@ -106,24 +104,18 @@ IF(NCONF/100 /= 3)THEN
   ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
   IJUM=NINT(MAX(ZJUM/100._JPRB,_ONE_))
   IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
-    IF(LCRAYPVP) THEN
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,4F8.3)')&
-       &NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
-    ELSE
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')&
-       &NSTEP,CDCONF,ZVT,ZCT,ZWT
-    ENDIF
+    WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')&
+     &NSTEP,CDCONF,ZVT,ZCT,ZWT
   ENDIF
 ENDIF
-
 IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       1.    WRITES TRAJECTORY.
-!              ------------------
+!*       1.    READ TRAJECTORY (NOT NORMALLY DONE HERE ANY LONGER).
+!              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
   CALL IOPACK(CDCONF(1:1))
@@ -138,27 +130,22 @@ IF(CDCONF(9:9) /= '0')THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-!*       8.    DIRECT LEGENDRE TRANSFORMS.
-!              ---------------------------
+!*       8.    DIRECT TRANSFORMS.
+!              ------------------
 
 IF(CDCONF(8:8) /= '0')THEN
-  CALL LTDIRHAD(CDCONF(8:8))
+  CALL TRANSDIRHAD(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       4.    JO COMPUTATION
 !              --------------
-IF(LOBS.AND.CDCONF(6:6) == 'V'.AND.L131TL.AND.LOBSTL &
-       &.AND..NOT.LOBSREF.AND.LMESSP) THEN
-  IF(.NOT.LMESSP) THEN
-    CALL OBSVAD
-  ENDIF
-ENDIF
+! Moved to CNT4AD
 !     ------------------------------------------------------------------
 
-!*       3.   FOURIER TRANSFORMS  AND GRIDPOINT COMPUTATIONS.
-!             -----------------------------------------------
+!*       3.   GRIDPOINT COMPUTATIONS.
+!             -----------------------
 
 IF(CDCONF(3:7) /= '00000') THEN
   CALL SCAN2HAD(CDCONF)
@@ -166,11 +153,11 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    INVERSE LEGENDRE TRANSFORMS.
-!              ----------------------------
+!*       2.    INVERSE TRANSFORMS.
+!              -------------------
 
 IF(CDCONF(2:2) /= '0')THEN
-  CALL LTINVHAD(CDCONF(2:2))
+  CALL TRANSINVHAD(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------

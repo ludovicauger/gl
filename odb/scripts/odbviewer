@@ -1,0 +1,231 @@
+#!/bin/ksh
+#
+# Usage: odbviewer [-i database_input_dir]   : default = current dir
+#                  [-o report_output_dir]    : default = $SCRATCH/My_Views/db.xxx.yyy.zzz
+#                  [-v viewname]             : default = <none>
+#                  [-e editor]               : default = that of in $ODB_EDITOR
+#                  [-n number_of_PEs]        : default = 1 or value of $NPES
+#                  [-N number_of_PEs]        : default = 1 or value of $NPES
+#                  [-D debugger]             : default = none (f.ex. 'cvd' or 'dbx')
+#                  [-s memory_size in MB]    : default = 100
+#                  [-x x_coord_column_#]     : default = $ODB_XY_COL_X
+#                  [-y y_coord_column_#]     : default = $ODB_XY_COL_Y
+#                  [-t time_column_#]        : default = $ODB_XY_COL_T
+#                  [-f alternate_layout_file]: default = <none>
+#                  database_name
+#
+#
+
+[[ "$DISPLAY" = "" ]] && {
+	echo "***Error: DISPLAY not defined"
+	exit 1
+}
+[[ "$ODB_SYSPATH" = "" ]] && {
+	echo "***Error: ODB_SYSPATH not defined"
+	exit 1
+}
+[[ "$ODB_BINPATH" = "" ]] && {
+	echo "***Error: ODB_BINPATH not defined"
+	exit 1
+}
+[[ "$ODB_VERSION" = "" ]] && {
+	echo "***Error: ODB_VERSION not defined"
+	exit 1
+}
+
+FLAGS=D:e:f:i:N:n:o:s:x:y:t:v:
+
+dbdir=`pwd`
+outdir=
+dbname=
+viewname=
+[[ "$NPES" = "" ]] && export NPES=1
+memsize=300
+debugger=
+layout=
+LayouT=
+
+abort=no
+while getopts ${FLAGS} i
+do
+  case $i in
+  D)	debugger=$OPTARG;;
+  e)	export ODB_EDITOR="$OPTARG";;
+  f)	layout="$OPTARG";;
+  i)	dbdir="$OPTARG";;
+  n|N)	export NPES="$OPTARG";;
+  o)	outdir="$OPTARG";;
+  s)	memsize=$OPTARG;;
+  x)	export ODB_XY_COL_X="$OPTARG";;
+  y)	export ODB_XY_COL_Y="$OPTARG";;
+  t)	export ODB_XY_COL_T="$OPTARG";;
+  v)	viewname="$OPTARG";;
+  \?)	abort=yes; break;;
+  esac
+done
+
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  banner odbviewer
+  echo "ODB_VERSION=$ODB_VERSION"
+  echo "ODB_SYSPATH=$ODB_SYSPATH"
+  echo "ODB_BINPATH=$ODB_BINPATH"
+fi
+
+shift `expr $OPTIND - 1`
+
+if [[ $# -gt 1 || "$abort" = "yes" ]] ; then
+  head -12 $0 | tail -10
+  exit 1
+fi
+
+export PWD=`pwd`
+if [[ $# -eq 0 ]] ; then
+  dbname=`basename $PWD`
+else
+  dbname=$1
+fi
+
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  echo "dbname=$dbname"
+fi
+#echo "dbdir=$dbdir"
+
+cd $dbdir || {
+	echo "***Error: Cannot cd to database directory dbdir='$dbdir'"
+	exit 2
+}
+dbdir=`pwd`
+
+if [[ "$layout" != "" ]] ; then
+  if [[ ! -f $layout ]] ; then
+    echo "***Error: Alternate layout file '$layout' not located"
+    exit 3
+  fi
+  chmod u+w $dbname.ddl
+  rm -f $dbname.ddl
+  cp $layout $dbname.ddl
+  chmod u+w $dbname.ddl
+  odbcomp $dbname.ddl
+  LayouT="-f $layout"
+fi
+
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  echo "dbdir=$dbdir"
+fi
+
+slash2dot=`echo $dbdir | sed 's%/%\.%g'`
+[[ "$outdir" = "" ]] && outdir=$SCRATCH/my_odb_views/db$slash2dot
+
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  # echo "outdir=$outdir"
+  echo "viewname=$viewname"
+  echo "memsize=$memsize"
+fi
+
+[[ -d $outdir ]] || mkdir -p $outdir
+cd $outdir || {
+	echo "***Error: Cannot cd to output directory outdir='$outdir'"
+	exit 3
+}
+outdir=`pwd`
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  echo "outdir=$outdir"
+  #echo "Report output directory is `pwd`"
+fi
+
+if [[ "$layout" != "" ]] ; then
+  if [[ -f $dbdir/$dbname.ddl_ ]] ; then
+    cp $dbdir/$dbname.ddl_ .
+    chmod u+w $dbname.ddl_
+  fi
+  if [[ -f $dbdir/${dbname}_H.h ]] ; then
+    cp $dbdir/${dbname}_H.h .
+    chmod u+w ${dbname}_H.h
+  fi
+fi 
+
+export ODB_STATIC_LINKING=0
+export ODB_OUTPATH=$outdir
+export ODB_SRCPATH_$dbname=$dbdir
+export ODB_DATAPATH_$dbname=$dbdir
+
+if [[ -f $dbdir/IOASSIGN ]] ; then
+  export IOASSIGN=$dbdir/IOASSIGN
+elif [[ -f $dbdir/IOASSIGN.$dbname ]] ; then
+  export IOASSIGN=$dbdir/IOASSIGN.$dbname
+elif [[ -f $ODB_SYSPATH/IOASSIGN.$dbname ]] ; then
+  export IOASSIGN=$ODB_SYSPATH/IOASSIGN.$dbname
+else
+  echo "***Error: IOASSIGN-file for '$dbname' not present"
+  exit 3
+fi
+
+[[ "$debugger" != "" ]] && export NPES=1
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  echo "debugger=$debugger"
+  echo "NPES=$NPES"
+fi
+
+Exe1PE=$ODB_BINPATH/viewer.1.x
+
+if [[ $NPES -eq 1 && -x $Exe1PE ]] ; then
+#  echo "Using one-PE executable '$Exe1PE'"
+  Exe=$Exe1PE
+else
+  Exe=$ODB_BINPATH/viewer.x
+  [[ "$ARCH" = "sgimips" ]] && Exe="mpirun -np $NPES $Exe"
+fi
+
+#-- Automagic radians to degree conversion needed for coverage plots ?
+if [[ "$ODB_VIEWER_RAD2DEG" = "" ]] ; then
+  if [[ "$dbname" = "ECMA" || \
+        "$dbname" = "CCMA" || \
+        "$dbname" = "ECMASCR" ]] ; then
+    export ODB_VIEWER_RAD2DEG=1
+  fi
+fi
+
+[[ "$ODB_GHOSTVIEW" = "" ]] && export ODB_GHOSTVIEW="ghostview -land"
+
+size=$((memsize*1024))
+#echo "memsize=${memsize}MBytes, size=${size}KBytes"
+ulimit -c 0
+ulimit -d $size
+ulimit -s $size
+ulimit -m $size
+ulimit -v $size
+if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+  limit
+fi
+
+export ODB_RLDPATH="$dbdir:${ODB_RLDPATH}"
+#export ODB_COMPILER="$ODB_COMPILER -v"
+
+#printenv | grep ^ODB_ | sort
+
+if [[ "$ARCH" = "hppa" ]] ; then
+  rm -f ftn00 || :
+  ln -s /dev/tty ftn00 || :
+fi
+
+abort=no
+if [[ "$debugger" = "" ]] ; then
+  $Exe $dbname . $PATH $viewname || abort=yes
+else
+  export ODB_ERRTRA=0
+  echo "Using debugger '$debugger'"
+  echo 'Use the following arguments: '$dbname' . " " '"$viewname"
+  $debugger $Exe
+fi
+
+if [[ "$abort" = "yes" ]] ; then
+  if [[ -f RecoverY ]] ; then
+    viewname=`head -1 RecoverY | sed 's/ //g'`
+    exec $0 -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize $LayouT $dbname
+  else
+    echo "***Error: Cannot recover from error(s)"
+    exit 1
+  fi
+fi
+
+exit 0

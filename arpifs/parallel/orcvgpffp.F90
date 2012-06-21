@@ -41,6 +41,7 @@ SUBROUTINE ORCVGPFFP(PRCV,PFLD,KPARAM,KLEVEL)
 !     Modifications.
 !     --------------
 !        Original : 97-07-28
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -50,6 +51,7 @@ USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -65,8 +67,8 @@ REAL_B :: PRCV (NFPRGPG)
 REAL_B :: PFLD (NFPRGPLX)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILENB, ILENR, ILENR0, IRCV, ISENDER,&
-             &ITAG, ITAGR, JA, JB, JJ
+INTEGER_M :: IERR, ILENB, ILENR0, IRCV, &
+             &ITAG, JA, JB, JJ
 
 
 DO JB=1,NPRGPEW
@@ -75,7 +77,7 @@ DO JB=1,NPRGPEW
     IF( NPROC > 1 )THEN
 
       CALL SET2PE(IRCV,JA,JB,0,0)
-      ITAG = MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+IRCV
+      ITAG = MTAGDISTGP
       ILENB = NFPRGPLX
 
       ILENR0=0
@@ -85,12 +87,8 @@ DO JB=1,NPRGPEW
       ENDDO
 
       IF ( ILENR0 > 0 ) THEN
-        CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),&
-         &ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-      ENDIF
-
-      IF( IERR < 0 )THEN
-        CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
+        CALL MPL_RECV(PFLD(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+         & CDSTRING='ORCVGPF:')
       ENDIF
 
       ILENR0=0

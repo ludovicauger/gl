@@ -1,4 +1,4 @@
-SUBROUTINE HOP(KDLEN,KDBDY,KSET,PFJO)
+SUBROUTINE HOP(KDLEN,KDBDY,KSET)
 
 !**** *HOP* - Operator routine for all types of observations.
 
@@ -19,11 +19,10 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,PFJO)
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HOP(KDLEN,KDBDY,KSET,PFJO)*
+!     *CALL* *HOP(KDLEN,KDBDY,KSET)*
 !     WHERE KDLEN = First dimension: Max number of observations, this set
 !           KDBDY = Second dimension: Max number of bodies, this set
 !           KSET  = Number (numero) of the obs set to be treated (INPUT)
-!           PFJO  = Table to store the cost functions of one particular
 !                   task (INPUT/OUTPUT).
 
 !        Also the contents of YOMMVO, YOMOBA, YOMOBSET are implicit
@@ -87,24 +86,25 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,PFJO)
 !     Pedro Viterbo   99/09/01 : Sea-ice fraction
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     F.Bouttier      00/03/27 : Add incremental obs filter
-!     ------------------------------------------------------------------
+!     Xu Li           00/05/23 : (1) Add offset for VTPR1 and VTPR 2
+!                                (2) Transfer Satellite sensor array to HJO    
+!     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA  ,NLSAT
+USE YOMDIMO  , ONLY : NLSAT
 USE YOMVAR   , ONLY : NUPTRA
 USE YOMVRTL  , ONLY : LINCV    ,NUPINCV
-USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP   ,NRESUPD
+USE YOMCMA   , ONLY : NRESUPD
 USE YOMCT0   , ONLY : LOBSREF  ,LSCREEN  ,LCANARI  ,LOBSC1   ,NCONF
 USE YOMCST   , ONLY : RG
 USE YOMOBS   , ONLY : LCAPACH  ,LMFSCREEN,LCACHMT
-USE YOMCMHDR , ONLY : NARETBP  ,NARETOC  ,NCDTBP   ,NCDTOC   ,&
-            &         NRETTBP  ,NRETTOC
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
-USE YOMCOSJO , ONLY : NVAR     ,LRSVCZ   ,LQSCATT  ,NOTVAR
+USE YOMCOSJO , ONLY : LRSVCZ   ,LQSCATT  ,NOTVAR
 USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NTEMP    ,NPILOT   ,&
             &         NSSMI    ,NGTHRB   ,NGTHR1   ,NGTHR2   ,&
             &         NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB    ,NSATEM
@@ -114,7 +114,7 @@ USE YOMSCC   , ONLY : LSUMUPTOVS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
             &         MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MNRCH    ,&
-            &         MCHNUM   ,MID_LIST
+            &         MCHNUM   ,MSENSOR_CHANOFFL   ,SATGRP_TABLE
 USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,SATSLEV  ,MOBODY   ,&
             &         MOBHDR   ,ROBODY   ,MDBDSTA  ,MDBOCH   ,&
             &         MDBLAT   ,MDBLON   ,MDBALT   ,MDBDAT   ,&
@@ -126,7 +126,6 @@ USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,SATSLEV  ,MOBODY   ,&
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KDLEN,KDBDY,KSET
-REAL_B, INTENT(INOUT) :: PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
 
 !                   LOCAL ARRAYS
 !                   ------------
@@ -190,14 +189,10 @@ REAL_B, DIMENSION(KDLEN,KDBDY) :: ZVERTP,ZVERTP_L,ZHOFX
 !   IPNLV   : Pointer to locations in ZHOFX
 INTEGER_M, DIMENSION(KDLEN,KDBDY) :: IVNMRQ,IVAR,IPNLV
 
-!   ISUBTY  :  Observation subtype, index to PFJO table
-!   IAREA   :  Area index in PFJO table
 !   ICDTYP  :  Observation code type from observation array
 !   ICMBDY  :  Number of data entries in each report in this KSET
 !   ICOUNT  :  Number of data per obs, for call to PP-routines
-!   ISSIOB  :  Satellite instrument
-INTEGER_M, DIMENSION(KDLEN) :: ISUBTY,IAREA,ICDTYP,&
-       &ICMBDY,ICOUNT,ICOUNTX,ISSIOB
+INTEGER_M, DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX
 
 !   IX      :  Work array
 INTEGER_M, DIMENSION(KDLEN) :: IX
@@ -212,14 +207,15 @@ INTEGER_M, ALLOCATABLE :: ILAY_INDEX(:,:)
 
 CHARACTER*3 CLV(JPMXVAR)
 INTEGER_M :: IVARL(JPMXVAR)
-INTEGER_M :: ILEN,IOBSTYPE,ICDTYP_TOVS,IAREA_TOVS,ICMOCH,IMXBDY,&
+INTEGER_M :: ILEN,IOBSTYPE,ICDTYP_TOVS,ISATGRP,ICMOCH,IMXBDY,&
            & IIVNM,INDZL,INPWCL,ICH,ICHO(KDLEN),IBODY,INFO,IRET,&
            & IMXCOUNT,ISLCT,IBDY,IDF,IDFS,&
-           & INRCH,ICOEF,ISOBTL(0:4),ICHOFFL(0:4),INSTA,IDSTA(4)
+           & INRCH,ICOEF,INSTA,IDSTA(4),ISENSOR
 INTEGER_M :: JOBS,JBODY,JVNM,JNLV,JL,JCH,JLEV
 REAL_B :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5
-LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LLMETEOSAT,LLAPACH,LL_LAYER,LL_WIND&
+LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LLAPACH,LL_LAYER,LL_WIND&
       &,LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLSUMUPDZ,LLSUMUPPWC,LL_SPEED
+REAL_B :: ZINFO
 
 !     ------------------------------------------------------------------
 !*       1.       Introduction
@@ -229,36 +225,38 @@ LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LLMETEOSAT,LLAPACH,LL_LAYER,LL_WIND&
 
 ILEN   = MLNSET(KSET)
 
-!*          1.2   Initialize ODB
-
-IF (LCANARI) THEN
-  CALL NGETDB('HOP_CA',0,IRET, INFO, 0, KSET, -1, -1, -1, -1)
-ELSE
-  CALL NGETDB('HOP', NUPTRA, IRET, INFO, 0, KSET, -1, -1, -1, -1)
-ENDIF
-IF (IRET /= ILEN) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
-  WRITE(NULERR,*)' Expecting ',ILEN,', but got =',IRET
-  CALL ABORTDB('HOP', 'INCONSISTENCIES FROM NGETDB', IRET)
-ENDIF
-
-!*          1.3   Observation type and code type for TOVS data
+!*          1.2   Observation type and code type for TOVS data
 
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 IF(.NOT. LCANARI .AND. (IOBSTYPE == NSATEM)) THEN
-  ICDTYP_TOVS=MOD(MTYPOB(KSET)/100,1000)
-  IAREA_TOVS =MOD(MTYPOB(KSET)/100000,100)
+  ISATGRP =MOD(MTYPOB(KSET)/100,100)
+  ICDTYP_TOVS=SATGRP_TABLE(ISATGRP)%codetype
+  ISENSOR=SATGRP_TABLE(ISATGRP)%sensor
 ELSE
-  ICDTYP_TOVS=1
-  IAREA_TOVS =1
+  ICDTYP_TOVS=-1
+  ISATGRP =1
+  ISENSOR=1
+ENDIF
+
+!*          1.3   Initialize ODB
+
+IF (LCANARI) THEN
+  CALL GETDB('HOP_CA',0,IRET, INFO, 0, ZINFO, 0, KSET, -1, -1, -1, -1)
+ELSE
+  CALL GETDB('HOP', NUPTRA, IRET, INFO, 0, ZINFO, 0, KSET, -1, -1, -1,&
+            &ICDTYP_TOVS)
+ENDIF
+
+IF (IRET /= ILEN) THEN
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
+  WRITE(NULERR,*)' Expecting ',ILEN,', but got =',IRET
+  CALL ABORTDB('HOP', 'INCONSISTENCIES FROM GETDB', IRET)
 ENDIF
 
 !*          1.4   Other
 
 Z500HPA=50000._JPRB
 ZZ0SCAT(1:ILEN)=_ZERO_
-ICHOFFL(0:4)=(/0,20,24,27,42/) !  Offsets for HIRS/MSU/SSU/AMSU-1/AMSU-B
-ISOBTL(0:4)= (/1, 2, 1, 3, 3/) !  1=hirs/ssu, 2=msu, 3=amsu-a/b, For Jo-table
 
 !*          1.5   Switches
 
@@ -274,8 +272,6 @@ LLAPACH=LCAPACH .AND. (IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT)
 LLTOVCC= ICDTYP_TOVS == NGTHR1 .OR. ICDTYP_TOVS == NGTHR2
 LLRAD1C= ICDTYP_TOVS == NGTHRB
 LLSSMI = ICDTYP_TOVS == NSSMI
-LLMETEOSAT=.FALSE.
-IF(LLRAD1C) LLMETEOSAT=MID_LIST(IAREA_TOVS,1) == 3
 
 !*          1.5.3 Are surface/cloud/radiance operators required or not
 
@@ -284,10 +280,9 @@ LL_SFC_OP=ANY(IOBSTYPE == (/NSYNOP,NDRIBU,NTEMP,NPILOT,NPAOB,NSCATT/)) &
 LL_RAD_OP=LLRAD1C .OR. LLTOVCC
 
 !*          1.5.4 Make connection between CMA-variable number,
-!*                NVAR and FJO-tables and PPOBSA-variable codes.
+!*                NVAR and PPOBSA-variable codes.
 
 CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
-IF(LLSSMI) IVARL(6)=NVAR(23)
 
 !*          1.5.5 Summing up of thicknesses
 
@@ -339,37 +334,19 @@ IF(LL_RAD_OP) CALL QNEGLIM(ZQF5(1,1),1,KDLEN,1,NFLEVG,1,ILEN,1,NFLEVG)
 !                 -------------------------------------
 
 !*          3.1   Find out number of bodies (ICMBDY)
-!                 area for the JO-table (IAREA), code-type (ICDTYP), 
-!                 obs orography (ZOROGOB)
-!                 and subtype for the Jo-table (ISUBTY), from obs array.
+!                 code-type (ICDTYP), 
+!                 obs orography (ZOROGOB) from obs array.
 
 DO JOBS = 1,ILEN
   ICMBDY(JOBS)=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
-
   ICMOCH = MOBHDR(JOBS,MDBOCH)
-  IAREA(JOBS) = IBITS(ICMOCH,NARETBP,NARETOC)
   ICDTYP(JOBS)= IBITS(ICMOCH,NCDTBP ,NCDTOC )
-
   ZCMALT=ROBHDR(JOBS,MDBALT)
   IF(ZCMALT == RMDI .OR. ABS(ZCMALT) >  10000._JPRB) THEN
     ZOROGOB(JOBS) = RMDI
   ELSE
     ZOROGOB(JOBS) = ZCMALT*RG
   ENDIF
-
-  IF(LLRAD1C) THEN
-    ISSIOB(JOBS) = MOBHDR(JOBS,MDBSSIA)
-    IF(LLMETEOSAT) THEN
-      ISUBTY(JOBS) = 1
-    ELSE
-      ISUBTY(JOBS) = ISOBTL(ISSIOB(JOBS))
-    ENDIF
-  ELSEIF(IOBSTYPE == NSATEM) THEN
-    ISUBTY(JOBS) = MAX(1,IBITS(ICMOCH,NRETTBP,NRETTOC))
-  ELSE
-    ISUBTY(JOBS)=1
-  ENDIF
-
 ENDDO
 IMXBDY=MAXVAL(ICMBDY(1:ILEN))
 
@@ -419,13 +396,12 @@ DO JBODY=1,IMXBDY
 
     IF(IVNMRQ(JOBS,JBODY) == NVNUMB( 4) .AND.&
      & ZVERTP(JOBS,JBODY) < ZPRESF5(JOBS,1)) IVNMRQ(JOBS,JBODY)=0
-   ENDDO
+  ENDDO
 
 !*          3.3.4 Rad-1C channel numbers are converted at this point
 
-  IF(LLRAD1C .AND. .NOT.LLMETEOSAT) &
-  & WHERE(IVNMRQ(1:ILEN,JBODY) == NVNUMB(50))&
-  &   ZVERTP(1:ILEN,JBODY)=ZVERTP(1:ILEN,JBODY)+ICHOFFL(ISSIOB(1:ILEN))
+  IF(LLRAD1C) WHERE(IVNMRQ(1:ILEN,JBODY) == NVNUMB(50))&
+  & ZVERTP(1:ILEN,JBODY)=ZVERTP(1:ILEN,JBODY)+MSENSOR_CHANOFFL(ISENSOR)
 
 !*          3.3.5 For SCAT require two ambiguous winds
 
@@ -443,13 +419,12 @@ DO JBODY=1,IMXBDY
 !*                R/S T2m departures, not to affect 'Combined flagging'
 
   IF (LECMWF) THEN
-    IF(IOBSTYPE == NTEMP) &
+  IF(IOBSTYPE == NTEMP) &
    & WHERE(IVNMRQ(1:ILEN,JBODY) == NVNUMB(10)) IVNMRQ(1:ILEN,JBODY)=0
   ELSEIF(NCONF == 131 .OR. NCONF == 151) THEN    
-    IF(IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT) THEN
-      WHERE(IVNMRQ(1:ILEN,JBODY) == NVNUMB( 7)) IVNMRQ(1:ILEN,JBODY)=0
-      WHERE(IVNMRQ(1:ILEN,JBODY) == NVNUMB(10)) IVNMRQ(1:ILEN,JBODY)=0
-    ENDIF
+    IF(IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT) &
+     & WHERE(IVNMRQ(1:ILEN,JBODY) == NVNUMB( 7) .OR. &
+     &       IVNMRQ(1:ILEN,JBODY) == NVNUMB(10)) IVNMRQ(1:ILEN,JBODY)=0
   ENDIF
 
 !*          3.3.8 Discard radiances and ambiguous winds, in CANARI
@@ -500,11 +475,11 @@ ENDIF
 !*          3.7.1 Discard any thickness data not on the list of layers
 
 IF(LLSUMUPDZ) THEN
-  INDZL=MNDZL(1,IAREA_TOVS)
+  INDZL=MNDZL(ISATGRP)
   DO JL=1,INDZL
     WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 4) .AND. &
-    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MDZLNH(JL,1,IAREA_TOVS) .AND.&
-    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MDZLNL(JL,1,IAREA_TOVS) ) &
+    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MDZLNH(JL,ISATGRP) .AND.&
+    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MDZLNL(JL,ISATGRP) ) &
     &  ILAY_INDEX(1:ILEN,1:IMXBDY) = JL
   ENDDO
   WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 4) .AND. &
@@ -514,11 +489,11 @@ ENDIF
 !*          3.7.2 Discard any PWC data not on the list of layers
 
 IF(LLSUMUPPWC) THEN
-  INPWCL=MNPWCL(1,IAREA_TOVS)
+  INPWCL=MNPWCL(ISATGRP)
   DO JL=1,INPWCL
     WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 6) .AND. &
-    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MPWCLNH(JL,1,IAREA_TOVS) .AND.&
-    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MPWCLNL(JL,1,IAREA_TOVS) ) &
+    &NINT(ZVERTP(1:ILEN,1:IMXBDY)) == MPWCLNH(JL,ISATGRP) .AND.&
+    &NINT(ZVERTP_L(1:ILEN,1:IMXBDY)) == MPWCLNL(JL,ISATGRP) ) &
     &  ILAY_INDEX(1:ILEN,1:IMXBDY) = JL
   ENDDO
   WHERE(IVNMRQ(1:ILEN,1:IMXBDY) == NVNUMB( 6) .AND. &
@@ -529,12 +504,12 @@ ENDIF
 !                 There are some channels that RTTOV cannot compute.
 
 IF(LL_RAD_OP) THEN
-  INRCH=MNRCH(1,IAREA_TOVS)
+  INRCH=MNRCH(ISATGRP)
   DO JBODY=1,IMXBDY
     IX(1:ILEN)=INRCH+1
     WHERE(IVNMRQ(1:ILEN,JBODY) /= NVNUMB(50)) IX(1:ILEN)=0
     DO JCH=1,INRCH
-      ICH=MCHNUM(JCH,1,IAREA_TOVS)
+      ICH=MCHNUM(JCH,ISATGRP)
       ICHO(1:ILEN)=NINT(ZVERTP(1:ILEN,JBODY))
       WHERE(ICHO(1:ILEN) == ICH) IX(1:ILEN)=JCH
     ENDDO
@@ -725,7 +700,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.5.5c Various radiance preparations
 
-    CALL HRADP(2,KDLEN,ILEN,KSET,ISSIOB,ZOROG5,ZOROGOB,&
+    CALL HRADP(2,KDLEN,ILEN,KSET,ZOROG5,ZOROGOB,&
               &ZNVANG,ZZEANG,ICOEF,&
               &ZPRESH5,ZPRESF5,ZTF5,ZTSTAR5,ZT05,ZTQOPP5,&
               &ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5)
@@ -821,9 +796,8 @@ ENDIF
 
 !*           6.1  Cost-function, with or without VarQC.
 
-IF(.NOT.LCANARI) &
-& CALL HJO(KDLEN,KDBDY,KSET,ICMBDY,IOBSTYPE,ICDTYP,IAREA,ISUBTY,&
-          &IVAR,ZVERTP,IVNMRQ,ZHOFX,PFJO)
+IF(.NOT.LCANARI) CALL HJO(KDLEN,KDBDY,KSET,ICMBDY,IOBSTYPE,ICDTYP,&
+                         &IVAR,IVNMRQ,ZHOFX,ISENSOR)
 
 ! These arrays will be needed by HJO to do DZ ObsError correlations.
 IF(LLSUMUPDZ .OR. LLSUMUPPWC) DEALLOCATE(ILAY_INDEX)
@@ -838,9 +812,9 @@ IF (LINCV .AND. LOBSC1 .AND. NUPTRA==NUPINCV) &
 !                 ----------
 
 IF (LCANARI) THEN
-  CALL NPUTDB('HOP_CA', 0, IRET, INFO, 0)
+  CALL PUTDB('HOP_CA', 0, IRET, INFO, 0, ZINFO, 0)
 ELSE
-  CALL NPUTDB('HOP', NUPTRA, IRET, INFO, 0)
+  CALL PUTDB('HOP', NUPTRA, IRET, INFO, 0, ZINFO, 0)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -1,13 +1,17 @@
 SUBROUTINE SRFWINC(&
   &KIDIA,KFDIA,KLON,KLEVS,&
+  &KDHVWLS,KDHFWLS,&
   &PTMST,&
   &PWSAM1M,PWSADIF,PSAWGFL,PCFW,&
   &PWSA, PWFSD,&
-  &LDLAND)
+  &LDLAND,&
+  &PDHWLS)
 
 !**** *SRFWINC* -  COMPUTES THE T+1 VALUES OF SOIL MOISTURE
 
 !     P.VITERBO      E.C.M.W.F.      9/02/93
+!     P.VITERBO      E.C.M.W.F.      17-05-2000
+!        (Surface DDH for TILES)
 
 !     PURPOSE.
 !     --------
@@ -31,6 +35,8 @@ SUBROUTINE SRFWINC(&
 !    *KFDIA*      END POINT
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SURFACE LAYERS
+!    *KDHVWLS*    Number of variables for soil water budget
+!    *KDHFWLS*    Number of fluxes for soil water budget
 
 !     INPUT PARAMETERS (REAL):
 
@@ -53,7 +59,12 @@ SUBROUTINE SRFWINC(&
 !    *PWSA*       UNFILTERED VALUE AT T+1                        M
 !    *PSAWGFL*    GRAVITY PART OF WATER FLUX (AT INPUT)
 !                 DRAINAGE + WATER DIFFUSIVITY (OUTPUT)       KG/M**2/S
+!                   (positive downwards, at layer bottom)
 !    *PWFSD*      WATER FLUX BETWEEN LAYER 1 AND 2              M/S
+
+!     OUTPUT PARAMETERS (DIAGNOSTIC):
+
+!    *PDHWLS*     Diagnostic array for soil water (see module yomcdh)
 
 
 !     METHOD.
@@ -95,6 +106,7 @@ INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
+INTEGER_M :: KDHVWLS,KDHFWLS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
@@ -102,6 +114,7 @@ REAL_B :: PTMST
 REAL_B :: PWSAM1M(KLON,KLEVS),PWSADIF(KLON,KLEVS)
 REAL_B :: PSAWGFL(KLON,KLEVS),PCFW(KLON,KLEVS)
 REAL_B :: PWSA(KLON,KLEVS),PWFSD(KLON)
+REAL_B :: PDHWLS(KLON,KLEVS,KDHVWLS+KDHFWLS)
 LOGICAL LDLAND(KLON)
 
 !     LOCAL INTEGER SCALARS
@@ -136,7 +149,7 @@ DO JK=1,KLEVS
 
       IF (JK < KLEVS) THEN
         PSAWGFL(JL,JK)=PSAWGFL(JL,JK)+ZCONS*PCFW(JL,JK)*&
-         &(PWSADIF(JL,JK+1)-PWSADIF(JL,JK))/&
+         &(PWSADIF(JL,JK)-PWSADIF(JL,JK+1))/&
          &RDAW(1)
       ENDIF
     ELSE
@@ -155,6 +168,17 @@ ENDDO
 DO JL=KIDIA,KFDIA
   PWFSD(JL)=PSAWGFL(JL,1)/RHOH2O
 ENDDO
+
+!*         3a. DDH DIAGNOSTICS
+!              ---------------
+
+! Ground water flux (positive downwards)
+PDHWLS(KIDIA:KFDIA,1:KLEVS-1,8)=PSAWGFL(KIDIA:KFDIA,1:KLEVS-1)
+! Bottom water flux accounted as runoff (deep drainage); 
+!    (negative values mean water lost by the layer)
+PDHWLS(KIDIA:KFDIA,KLEVS,6)=PDHWLS(KIDIA:KFDIA,KLEVS,6)-&
+ &                          PSAWGFL(KIDIA:KFDIA,KLEVS)
+
 
 RETURN
 END SUBROUTINE SRFWINC

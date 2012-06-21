@@ -1,15 +1,15 @@
 MODULE YOMDB
 #include "tsmbkind.h"
 
-USE PARCMA, ONLY : JPMXUP
+USE PARCMA, ONLY : JPMXUP, JPXTSL
 IMPLICIT NONE
 SAVE
 PUBLIC
 LOGICAL :: LODB = .TRUE.
-CHARACTER(LEN=*), PARAMETER :: CLEVELDB = '22R3'
+CHARACTER(LEN=*), PARAMETER :: CLEVELDB = '23R4'
 INTEGER_M       , PARAMETER :: MDIDB = 2147483647
 INTEGER_M       , PARAMETER :: UNDEFDB = -1953789045 ! "ODB_UNDEF" ; same as 0x8B8B8B8B
-INTEGER_M       , PARAMETER :: JPMAXTSLDB = 25
+INTEGER_M       , PARAMETER :: JPMAXTSLDB = JPXTSL
 INTEGER_M, PRIVATE :: i
 !***  Observational arrays
 REAL_B   , ALLOCATABLE :: ROBHDR(:,:)
@@ -51,10 +51,11 @@ INTEGER_M :: MDB_wordno_AT_ddrs = UNDEFDB ! pk5int:wordno@ddrs
 INTEGER_M :: MDB_bulkdata_AT_ddrs = UNDEFDB ! pk2real:bulkdata@ddrs
 INTEGER_M :: MDB_andate_AT_desc = UNDEFDB ! YYYYMMDD:andate@desc
 INTEGER_M :: MDB_antime_AT_desc = UNDEFDB ! HHMMSS:antime@desc
+INTEGER_M :: MDB_expver_AT_desc = UNDEFDB ! string:expver@desc
 INTEGER_M :: MLNK_desc2ddrs(2) = (/(UNDEFDB, i=1,2)/) ! LINK(ddrs)@desc
 INTEGER_M :: MLNK_desc2index(2) = (/(UNDEFDB, i=1,2)/) ! LINK(index)@desc
 INTEGER_M ::     MDBONM = UNDEFDB ! int:seqno@hdr
-INTEGER_M ::     MDBOTP = UNDEFDB ! pk2int:obstype@hdr
+INTEGER_M ::     MDBOTP = UNDEFDB ! pk5int:obstype@hdr
 INTEGER_M ::     MDBOCH = UNDEFDB ! OBSCHAR_t:obschar@hdr
 INTEGER_M ::     MDBDAT = UNDEFDB ! YYYYMMDD:date@hdr
 INTEGER_M ::     MDBETM = UNDEFDB ! HHMMSS:time@hdr
@@ -65,6 +66,7 @@ INTEGER_M ::    MDBRBLE = UNDEFDB ! REPORT_BLACKLIST_t:blacklist@hdr
 INTEGER_M ::     MDBBOX = UNDEFDB ! pk9int:sortbox@hdr
 INTEGER_M ::     MDBSTD = UNDEFDB ! pk9int:sitedep@hdr
 INTEGER_M ::     MDBSID = UNDEFDB ! string:statid@hdr
+INTEGER_M ::     MDB_ident_AT_hdr = UNDEFDB ! pk5int:ident@hdr
 INTEGER_M ::     MDBLAT = UNDEFDB ! real8:lat@hdr
 INTEGER_M ::     MDBLON = UNDEFDB ! real8:lon@hdr
 INTEGER_M ::     MDBALT = UNDEFDB ! pk9real:stalt@hdr
@@ -273,6 +275,7 @@ INTEGER_M :: MLNK_sat2rtovs(2) = (/(UNDEFDB, i=1,2)/) ! LINK(rtovs)@sat
 INTEGER_M :: MLNK_sat2ssmi(2) = (/(UNDEFDB, i=1,2)/) ! LINK(ssmi)@sat
 INTEGER_M :: MLNK_sat2scatt(2) = (/(UNDEFDB, i=1,2)/) ! LINK(scatt)@sat
 INTEGER_M :: MLNK_sat2satob(2) = (/(UNDEFDB, i=1,2)/) ! LINK(satob)@sat
+INTEGER_M :: MLNK_sat2reo3(2) = (/(UNDEFDB, i=1,2)/) ! LINK(reo3)@sat
 INTEGER_M :: MLNK_atovs2atovs_pred(2) = (/(UNDEFDB, i=1,2)/) ! LINK(atovs_pred)@atovs
 INTEGER_M :: MLNK_rtovs2rtovs_slev(2) = (/(UNDEFDB, i=1,2)/) ! LINK(rtovs_slev)@rtovs
 INTEGER_M :: MLNK_rtovs2rtovs_mlev(2) = (/(UNDEFDB, i=1,2)/) ! LINK(rtovs_mlev)@rtovs
@@ -331,4 +334,96 @@ INTEGER_M ::   MDBSCIRF = UNDEFDB ! pk9real:invresid_1@scatt_body
 INTEGER_M ::   MDBSCIRS = UNDEFDB ! pk9real:invresid_2@scatt_body
 INTEGER_M ::   MDBSCDIS = UNDEFDB ! pk9real:dirskill@scatt_body
 INTEGER_M ::   MDB_satid_AT_sat = UNDEFDB ! pk5int:satid@sat
+INTEGER_M ::   MDBRO3IT = UNDEFDB ! pk9int:instrument_type@reo3
+INTEGER_M ::   MDBRO3PT = UNDEFDB ! pk5int:product_type@reo3
+INTEGER_M ::  MDBRO3LA1 = UNDEFDB ! pk9real:lat_fovcorner_1@reo3
+INTEGER_M ::  MDBRO3LO1 = UNDEFDB ! pk9real:lon_fovcorner_1@reo3
+INTEGER_M ::  MDBRO3LA2 = UNDEFDB ! pk9real:lat_fovcorner_2@reo3
+INTEGER_M ::  MDBRO3LO2 = UNDEFDB ! pk9real:lon_fovcorner_2@reo3
+INTEGER_M ::  MDBRO3LA3 = UNDEFDB ! pk9real:lat_fovcorner_3@reo3
+INTEGER_M ::  MDBRO3LO3 = UNDEFDB ! pk9real:lon_fovcorner_3@reo3
+INTEGER_M ::  MDBRO3LA4 = UNDEFDB ! pk9real:lat_fovcorner_4@reo3
+INTEGER_M ::  MDBRO3LO4 = UNDEFDB ! pk9real:lon_fovcorner_4@reo3
+INTEGER_M ::  MDBRO3SOE = UNDEFDB ! pk9real:solar_elevation@reo3
+INTEGER_M ::  MDBRO3FOV = UNDEFDB ! pk9int:fov@reo3
+INTEGER_M ::  MDBRO3CLC = UNDEFDB ! pk9real:cloud_cover@reo3
+INTEGER_M ::   MDBRO3CP = UNDEFDB ! pk9real:cloud_top_press@reo3
+INTEGER_M ::   MDBRO3QR = UNDEFDB ! pk5int:quality_retrieval@reo3
+INTEGER_M ::   MDBRO3NL = UNDEFDB ! pk9int:number_layers@reo3
+INTEGER_M ::   MDB_cldptop1_AT_atovs = UNDEFDB ! pk9real:cldptop1@atovs
+INTEGER_M ::   MDB_cldne1_AT_atovs = UNDEFDB   ! pk9real:cldne1@atovs
+INTEGER_M ::   MDB_cldptop2_AT_atovs = UNDEFDB ! pk9real:cldptop2@atovs
+INTEGER_M ::   MDB_cldne2_AT_atovs = UNDEFDB   ! pk9real:cldne2@atovs
+INTEGER_M ::   MDB_cldptop3_AT_atovs = UNDEFDB ! pk9real:cldptop3@atovs
+INTEGER_M ::   MDB_cldne3_AT_atovs = UNDEFDB   ! pk9real:cldne3@atovs
+!================================================================
+!=== The following used to be in YOMDBAUX.F90 prior to CY23R3 ===
+!    Unified on 11/10/2000 by SS
+!================================================================
+! Auxiliary and internal stuff for database hiding layer
+INTEGER_M, PARAMETER :: JPMAXSIMVIEWS = 16
+!***  Observational array lengths
+INTEGER_M :: NROWS_ROBHDR = 0
+INTEGER_M :: NCOLS_ROBHDR = 0
+INTEGER_M :: NROWS_SATSLEV = 0
+INTEGER_M :: NCOLS_SATSLEV = 0
+INTEGER_M :: NROWS_SATPRED = 0
+INTEGER_M :: NCOLS_SATPRED = 0
+INTEGER_M :: NROWS_SATBODY = 0
+INTEGER_M :: NCOLS_SATBODY = 0
+INTEGER_M :: NROWS_SATHDR = 0
+INTEGER_M :: NCOLS_SATHDR = 0
+INTEGER_M :: NROWS_MOBODY = 0
+INTEGER_M :: NCOLS_MOBODY = 0
+INTEGER_M :: NROWS_MOBHDR = 0
+INTEGER_M :: NCOLS_MOBHDR = 0
+INTEGER_M :: NROWS_SATMLEV = 0
+INTEGER_M :: NCOLS_SATMLEV = 0
+INTEGER_M :: NROWS_ROBODY = 0
+INTEGER_M :: NCOLS_ROBODY = 0
+INTEGER_M :: NROWS_MOBSU = 0
+INTEGER_M :: NCOLS_MOBSU = 0
+INTEGER_M :: NROWS_ROBSU = 0
+INTEGER_M :: NCOLS_ROBSU = 0
+INTEGER_M :: NROWS_ROBDDR = 0
+INTEGER_M :: NCOLS_ROBDDR = 0
+!*** Disable UNMAPDB-function
+LOGICAL :: LUNMAPDB_DO = .TRUE.
+!*** Non-IFS/ARPEGE related dynamic MDB-pointers
+!*** PREODB, BUFRBASE and PRESCREEN specific
+INTEGER_M, PARAMETER :: JP_MAXDESC = 10
+INTEGER_M, PARAMETER :: JP_MAXDUPL = 16
+INTEGER_M :: MDB_source_AT_desc   = UNDEFDB
+INTEGER_M :: MDB_version_AT_desc  = UNDEFDB
+INTEGER_M :: MDB_acl_AT_desc      = UNDEFDB
+INTEGER_M :: MDB_creadate_AT_desc = UNDEFDB
+INTEGER_M :: MDB_creatime_AT_desc = UNDEFDB
+INTEGER_M :: MDB_creaby_AT_desc   = UNDEFDB
+INTEGER_M :: MDB_moddate_AT_desc  = UNDEFDB
+INTEGER_M :: MDB_modtime_AT_desc  = UNDEFDB
+INTEGER_M :: MDB_modby_AT_desc    = UNDEFDB
+INTEGER_M :: MDB_fulldesc_AT_desc(JP_MAXDESC) = (/(UNDEFDB, i=1,JP_MAXDESC)/)
+INTEGER_M :: MLNK_desc2hdr(2) = (/(UNDEFDB, i=1,2)/)
+INTEGER_M :: MLNK_hdr2bufr(2) = (/(UNDEFDB, i=1,2)/)
+INTEGER_M :: MDB_subclass_AT_hdr = UNDEFDB
+INTEGER_M :: MDB_rdbtype_AT_hdr  = UNDEFDB
+INTEGER_M :: MDB_subtype_AT_hdr  = UNDEFDB ! pk5int:subtype@hdr
+INTEGER_M :: MDB_bufrtype_AT_hdr = UNDEFDB
+INTEGER_M :: MDB_flag_AT_hdr     = UNDEFDB
+INTEGER_M :: MDB_numlev_AT_hdr   = UNDEFDB
+INTEGER_M :: MDB_duplseqno_AT_hdr(JP_MAXDUPL) = (/(UNDEFDB, i=1,JP_MAXDUPL)/)
+INTEGER_M :: MDB_varno_presence_AT_hdr = UNDEFDB ! varno_presence_t:varno_presence@hdr
+INTEGER_M :: MDB_msg_AT_bufr     = UNDEFDB
+INTEGER_M :: MDB_thinbox_AT_hdr  = UNDEFDB
+INTEGER_M :: MDB_msec_AT_hdr     = UNDEFDB
+INTEGER_M :: MDB_satid_AT_hdr    = UNDEFDB
+INTEGER_M :: MDB_orbit_AT_hdr    = UNDEFDB
+INTEGER_M :: MDB_fov_AT_hdr      = UNDEFDB
+INTEGER_M :: MDB_scanline_AT_hdr = UNDEFDB
+INTEGER_M :: MDB_zenith_AT_hdr   = UNDEFDB
+INTEGER_M :: MLNK_hdr2inbufr(2)  = (/(UNDEFDB, i=1,2)/)
+INTEGER_M :: MDB_msg_AT_inbufr   = UNDEFDB
+INTEGER_M :: MLNK_hdr2outbufr(2) = (/(UNDEFDB, i=1,2)/)
+INTEGER_M :: MDB_msg_AT_outbufr  = UNDEFDB
+!*** End of PREODB, BUFRBASE and PRESCREEN specific
 END MODULE YOMDB

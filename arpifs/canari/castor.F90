@@ -34,17 +34,20 @@ INTEGER_M :: ICMNLV(NMXLEN), IOTP(NOBTOT)
 
 INTEGER_M :: JOBS, JSET, JTYP, IRET, INFO
 
+! LOCAL REAL SCALARS
+REAL_B :: ZINFO
+
 !**---------------------------------------------------------------------
 !**    1.    INITIALISATIONS ET TESTS DE BASE.
 !**          --------------------------------
 
-CALL NGETDB('CASTOR', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CASTOR', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
 
 IF (IRET == 0) RETURN
 IF (IRET /= NOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)'       expecting =',NOBTOT,', but got =',IRET
-  CALL ABORTDB('CASTOR','INCONSISTENCIES FROM NGETDB',IRET)
+  CALL ABORTDB('CASTOR','INCONSISTENCIES FROM GETDB',IRET)
 ENDIF
 
 MLNSET(:)=0
@@ -114,7 +117,7 @@ ENDIF
 
 !**---------------------------------------------------------------------
 
-CALL NPUTDB('CASTOR',0, IRET, INFO, 0)
+CALL PUTDB('CASTOR',0, IRET, INFO, 0, ZINFO, 0)
 
 RETURN
 END SUBROUTINE CASTOR

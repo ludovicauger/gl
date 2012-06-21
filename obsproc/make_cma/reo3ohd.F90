@@ -1,0 +1,171 @@
+SUBROUTINE REO3OHD(KOBTYP, KCDTYP, KOBSQNO, KCDSQNO, KHEADER, PHEADER,&
+             &KHEADERL, KINSPEC, KREVENT2, KDPT, KINS,&
+             &PLA1, PLO1, PLA2, PLO2, PLA3, PLO3, PLA4, PLO4, PSOE,&
+             &KFOV, PCLC, PCP, KQR, KNL )
+
+!**** SUBROUTINE REO3OHD - FILL UP CMA'S RETRIEVED OZONE LAYERS
+!                          REPORT HEADER
+
+!        E. HOLM/D. VASILJEVIC     ECMWF     04/01/2000
+
+!     PURPOSE
+!     -------
+
+!        STORE CMA RETRIEVED OZONE LAYERS REPORT'S OPTIONAL HEADER VALUES.
+
+!**   INTERFACE
+!     ---------
+
+!     CALL REO3OHD(KOBTYP, KCDTYP, KOBSQNO, KCDSQNO, KHEADER, PHEADER,&
+!                  &KHEADERL, KINSPEC, KREVENT2, KDPT, KINS, &
+!                  &PLA1, PLO1, PLA2, PLO2, PLA3, PLO3, PLA4, PLO4, PSOE,&
+!                  &KFOV, PCLC, PCP, KQR, KNL )
+
+!     WHERE:
+!           KOBTYP  = OBS. TYPE
+!           KCDTYP  = CODE TYPE
+!           KOBSQNO = OBS. TYPE SQ. NO.
+!           KCDSQNO = CODE TYPE SQ. NO.
+!           KHEADER = REPORT'S HEADER ARRAY
+!           PHEADER = REPORT'S HEADER ARRAY
+!           KHEADERL= REPORT'S HEADER ARRAY LENGTH
+!           KINSPEC = INSTRUMENT SPECIFICATION
+!           KREVENT2= REP. EVENTS (PART 2)
+!           KINS    = SATELLITE INSTRUMENT
+!           KDPT    = PRODUCT TYPE FOR RETRIEVED ATMOSPHERIC GASES
+!           PLA1    = LATITUDE  FIELD OF VIEW CORNER 1
+!           PLO1    = LONGITUDE FIELD OF VIEW CORNER 1
+!           PLA2    = LATITUDE  FIELD OF VIEW CORNER 2
+!           PLO2    = LONGITUDE FIELD OF VIEW CORNER 2
+!           PLA3    = LATITUDE  FIELD OF VIEW CORNER 3
+!           PLO3    = LONGITUDE FIELD OF VIEW CORNER 3
+!           PLA4    = LATITUDE  FIELD OF VIEW CORNER 4
+!           PLO4    = LONGITUDE FIELD OF VIEW CORNER 4
+!           PSOE    = SOLAR ELEVATION
+!           KFOV    = FIELD OF VIEW NUMBER
+!           PCLC    = CLOUD COVER
+!           PCP     = PRESSURE AT TOP OF CLOUD
+!           KQR     = QUALITY OF RETRIEVAL
+!           KNL     = NUMBER OF LAYERS
+
+!        REO3OHD IS CALLED BY SUBROUTINE REO3SIN
+
+!     METHOD
+!     ------
+
+!        THE APPROPIRIATE WORDS OF A HEADER ARE FILLED UP.
+
+!     EXTERNALS
+!     ---------
+
+!        NONE
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMCMHDR , ONLY : NCMFHL   ,NCMINS   ,NCMREV2  ,NCMRO3IT ,&
+            &NCMRO3PT ,NCMRO3LA1,NCMRO3LO1,NCMRO3LA2,NCMRO3LO2,&
+            &NCMRO3LA3,NCMRO3LO3,NCMRO3LA4,NCMRO3LO4,NCMRO3SOE,&
+            &NCMRO3FOV,NCMRO3CLC,NCMRO3CP ,NCMRO3QR ,NCMRO3NL
+
+IMPLICIT NONE
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO, KCDTYP, KHEADERL, KDPT, KINS, KOBSQNO, KOBTYP,&
+            &KINSPEC, KREVENT2, KHEADER(KHEADERL), KFOV, KQR, KNL
+
+!     DUMMY REAL SCALARS
+REAL_B :: PHEADER(KHEADERL), PLA1, PLO1, PLA2, PLO2, PLA3, PLO3,&
+         & PLA4, PLO4, PSOE, PCLC, PCP
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOFF, IINSWR, IREV2WR, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, EPSMAC, RADIANS, RTICE, RTWAT,&
+         & R2ES, R3LES, RTT, R4LES, R3IES, R4IES
+
+!-----------------------------------------------------------------------
+
+#include "stmfun.h"
+!*
+!-----------------------------------------------------------------------
+
+!        1.             RETRIEVED OZONE LAYERS OBSERVATION HEADER
+!                       -----------------------------------------
+!                       (OPT. PART)
+!                       ----------
+
+IOFF                    = NCMFHL
+
+!*          1.1         INSTRUMENT SPECIFICATION
+
+IINSWR          = IOFF + NCMINS(KCDSQNO,KOBSQNO)
+KHEADER(IINSWR) = KINSPEC
+
+!*          1.2         REPORT's EVENTS 2
+
+IREV2WR                 = IOFF + NCMREV2(KCDSQNO,KOBSQNO)
+KHEADER(IREV2WR)        = KREVENT2
+
+!*          1.3         PASSED ON PARAMETERS
+
+!*          1.3.1       SATELLITE INSTRUMENT
+
+KHEADER(IOFF+NCMRO3IT)  = KINS
+
+!*          1.3.2       PRODUCT TYPE FOR RETRIEVED ATMOSPHERIC GASES
+
+KHEADER(IOFF+NCMRO3PT)  = KDPT
+
+!*          1.3.3       FIELD OF VIEW CONER POSITIONS
+
+PHEADER(IOFF+NCMRO3LA1) = PLA1
+PHEADER(IOFF+NCMRO3LO1) = PLO1
+PHEADER(IOFF+NCMRO3LA2) = PLA2
+PHEADER(IOFF+NCMRO3LO2) = PLO2
+PHEADER(IOFF+NCMRO3LA3) = PLA3
+PHEADER(IOFF+NCMRO3LO3) = PLO3
+PHEADER(IOFF+NCMRO3LA4) = PLA4
+PHEADER(IOFF+NCMRO3LO4) = PLO4
+
+!*          1.3.4       SOLAR ELEVATION
+
+PHEADER(IOFF+NCMRO3SOE) = PSOE
+
+!*          1.3.5       FIELD OF VIEW NUMBER
+
+KHEADER(IOFF+NCMRO3FOV) = KFOV
+
+!*          1.3.6       CLOUD COVER
+
+PHEADER(IOFF+NCMRO3CLC) = PCLC
+
+!*          1.3.7       PRESSURE AT TOP OF CLOUD 
+
+PHEADER(IOFF+NCMRO3CP)  = PCP
+
+!*          1.3.8       QUALITY OF RETRIEVAL
+
+KHEADER(IOFF+NCMRO3QR)  = KQR
+
+!*          1.3.9       NUMBER OF LAYERS
+
+KHEADER(IOFF+NCMRO3NL)  = KNL
+
+!*          1.4         THE TEST TO BE ADDED (IF ANY) AT RUN TIME
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.             RETURN
+!                       ------
+
+RETURN
+END SUBROUTINE REO3OHD

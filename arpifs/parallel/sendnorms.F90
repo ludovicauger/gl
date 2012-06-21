@@ -26,7 +26,7 @@ SUBROUTINE SENDNORMS(PVNORM,PDNORM,PTHERN,PPNORM,PENORM,KMSTR)
 
 !     Externals.
 !     ----------
-!        MPE_SEND  -  Communication Interface
+!        MPL_SEND  -  Communication Interface
 
 !     Reference.
 !     ----------
@@ -39,6 +39,7 @@ SUBROUTINE SENDNORMS(PVNORM,PDNORM,PTHERN,PPNORM,PENORM,KMSTR)
 !     Modifications.
 !     --------------
 !        Original: 96-05-05 
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -48,6 +49,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NUMP
 USE YOMMP    , ONLY : NPRCIDS  ,NPSP
 USE YOMTAG   , ONLY : MTAGNORMS
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -95,8 +97,8 @@ ENDDO
 
 ITAG=MTAGNORMS
 IF (I > 0) THEN
-  CALL MPE_SEND(ZBUF,IBUFLEN,MREALT,NPRCIDS(KMSTR),ITAG,0,0,0,IERR)
-  IF (IERR < 0) CALL ABOR1(' SENDNORMS : ERROR IN MPE_SEND')
+  CALL MPL_SEND(ZBUF(1:IBUFLEN),KDEST=NPRCIDS(KMSTR),KTAG=ITAG, &
+           &   CDSTRING='SENDNORMS:')
 ENDIF
 
 RETURN

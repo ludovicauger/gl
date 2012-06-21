@@ -5,7 +5,7 @@ SUBROUTINE SUALCOS
 !     Purpose.
 !     -------
 !           Allocation of the arrays needed to store the cost function
-!     FJO,FJG,...
+ 
 !**   Interface.
 !**   ---------
 !**   *CALL* * SUALCOS*
@@ -28,31 +28,34 @@ SUBROUTINE SUALCOS
 !     E.Andersson     : 94-03-28 (Make Jo reproducible)
 !     L.Isaksen       : 96-04-04 (Adapted for Message Passing)
 !     L. Dragulanescu : 97-05-24 3DVAR ALADIN
+!     E.Andersson     : 94-03-28 Introduce new Jo-table JOT
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,NFC2D    ,NUMP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-USE YOMDIMO  , ONLY : NOBTOT   ,NMXSOBT  ,NMXAREA
+USE YOMCMA   , ONLY : NMXOTP
+USE YOMDIMO  , ONLY : NOBTOT
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LGUESS   ,LOBSC1   ,&
-            &LSIMOB   ,LALLOPR  ,LELAM
+            &LSIMOB   ,LALLOPR  ,LELAM   ,LOBS
 USE YOMCOSJB , ONLY : FJBCOST
-USE YOMCOSJO1, ONLY : FJO      ,FJOS
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,FJOS
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB
 USE YOMMP    , ONLY : NPSP
 USE YOMVAR   , ONLY : LJC
 USE YOMCVA   , ONLY : NVATOVV
-
+USE YOMCOCTP , ONLY : CCMOOTP  ,CCMOCTP  ,MNOCTP   ,&
+                   &  NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP   ,&
+                   &  NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NRARAD
 
 IMPLICIT NONE
 
-
 LOGICAL LLP
-INTEGER_M :: IU,ILEN
+INTEGER_M :: IU,ILEN,ICDTYP,IOBTYP,INOCTP
+INTEGER_M :: JOTP,JCTP
 
 !     ------------------------------------------------------------------
 
@@ -62,16 +65,45 @@ INTEGER_M :: IU,ILEN
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
-
 !*          1.1   ALLOCATION OF OBS. COST FUNCTION
 
 IF (LLP) WRITE(NULOUT,'('' SUALCOS PRINTOUTS '')')
 IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
     &.OR.LOBSC1)                                        THEN
-  ALLOCATE(FJO(2,NMXOTP  ,NMXSOBT ,NMXVAR  ,NMXAREA ))
-  IF(LLP)WRITE(IU,9) 'FJO      ',SIZE(FJO      ),SHAPE(FJO      )
+
   ALLOCATE(FJOS(NOBTOT))
   IF(LLP)WRITE(IU,9) 'FJOS     ',SIZE(FJOS     ),SHAPE(FJOS     )
+  FJOS(:)=_ZERO_
+
+!*          1.1.1 Allocation for code types, for each observation type.
+  NJOTTSZ = 0
+  JOT(:)%size=0
+
+  IF(LOBS) THEN
+    DO JOTP=1,NMXOTP
+      CALL CMOCTMAP('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTP,1)
+      JOT(IOBTYP)%name=CCMOOTP(IOBTYP)
+      IF(IOBTYP == NSATEM .OR. IOBTYP == NSATOB) CYCLE
+
+      INOCTP=MNOCTP(IOBTYP)
+      ALLOCATE(JOT(IOBTYP)%jost(INOCTP))
+      JOT(IOBTYP)%size=INOCTP
+      NJOTTSZ = NJOTTSZ + JOT(IOBTYP)%size * &
+              & (SIZE(JOT(IOBTYP)%jost(1)%cost(:)) + &
+              &  SIZE(JOT(IOBTYP)%jost(1)%count(:))+ &
+              &  SIZE(JOT(IOBTYP)%jost(1)%obserr(:)))
+
+      DO JCTP=1,INOCTP
+        CALL CMOCTMAP('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTP,JCTP)
+        JOT(IOBTYP)%jost(JCTP)%sname    = CCMOCTP(ICDTYP)
+        JOT(IOBTYP)%jost(JCTP)%cost(:)  = _ZERO_
+        JOT(IOBTYP)%jost(JCTP)%obserr(:)= _ZERO_
+        JOT(IOBTYP)%jost(JCTP)%count(:) = 0
+        JOT(IOBTYP)%jost(JCTP)%codetype = ICDTYP
+      ENDDO
+    ENDDO
+  ENDIF
+
 ENDIF
 
 !*          1.2   ALLOCATION OF GUESS COST FUNCTION

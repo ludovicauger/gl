@@ -2,7 +2,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KCUD,KHVI,LDHVSV,LDHVO3,KVSEPC,KVSEPL,LDFINDVSEP,LDADJO &
-          &,KFPASS,KBUF,KSTABUF,KBUFP &
+          &,KFPASS,KBUF,KSTABUF &
           &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDDAORG,LDVENIN &
           &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
@@ -26,10 +26,13 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
           &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
           &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
-          &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9,PB1)
+          &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
+          &,KL0,KLH0,PDLO &
+          &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+
 
 #ifdef DOC
-!**** *LAINOR- semi-LAgrangian scheme:
+!**** *LAINOR - semi-LAgrangian scheme:(Interpolation)
 !               INterpolations corresponding to the ORigin.
 
 !     Purpose.
@@ -82,7 +85,6 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          KTLAG   - switch for discretization of temperature equation.
@@ -351,7 +353,21 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !                    for split physics (if LDSLPHY=.T. only).
 !          PAP9    - Interpolated quantity at the origin point in qa eqn
 !                    for split physics (if LDSLPHY=.T. only).
-!          PB1     - Semi-Lagrangian Buffer
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          KLH0    - second value of index of the four western points
+!                    of the 16 points interpolation grid if needed.
+!          PDLO    - weights (distances) for horizontal interpolation
+!                    on a same longitude.
+!          PDLAT   - weight (distance) for horizontal interpolation
+!                    on a same latitude.
+!          PCLA    - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          KLEV    - lower level of the vertical interpolation
+!                    grid needed for vertical interpolations.
+!          PDVER   - weights (distances) for vertical linear interpolation
+!                    on a same vertical.
+!          PVINTW  - Vertical cubic interpolation weights.
 
 !        Implicit arguments :
 !        --------------------
@@ -362,8 +378,8 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 
 !     Externals.
 !     ----------
-!        Calls LARCIN.
-!        Is called by LAPINE (3D model) 
+!        Calls LARCINB.
+!        Is called by LAPINEB (3D model) 
 
 !     Reference.
 !     ----------
@@ -435,6 +451,8 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !         - add option "lhvo3" for thermodynamical ozon.
 !        Modified 00-11-16 by C. Temperton: added KVSEP, LDFINDVSEP.
 !        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
+!        Modified August 2000 by Deborah Salmond to split into _traj and _int
+!        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !     ------------------------------------------------------------------
 #endif
 
@@ -470,7 +488,6 @@ LOGICAL,INTENT(IN) ::  LDADJO
 INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
@@ -577,6 +594,15 @@ REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
 INTEGER_M,INTENT(IN) ::  KDLX(KFLEV)
+REAL_B,INTENT(IN) :: PDLO (KPROMA,KFLEV,0:3)
+INTEGER_M,INTENT(IN) :: KL0 (KPROMA,KFLEV,0:3)
+INTEGER_M,INTENT(IN) :: KLH0 (KPROMA,KFLEV,0:3)
+REAL_B,INTENT(IN) :: PDLAT(KPROMA,KFLEV)
+REAL_B,INTENT(IN) :: PCLA(KPROMA,KFLEV,2:4)
+INTEGER_M,INTENT(IN) :: KLEV(KPROMA,KFLEV)
+REAL_B,INTENT(IN) :: PDVER(KPROMA,KFLEV)
+REAL_B,INTENT(IN) :: PVINTW(KPROMA,KFLEV,2:4)
+
 
 !     INPUT AND OUTPUT:
 REAL_B,INTENT(INOUT) ::  PCOSCO(KPROMA,KFLEV)
@@ -625,7 +651,6 @@ REAL_B,INTENT(OUT) ::  PO3P9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLP9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PIP9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PAP9 (KPROMA,KFLEV)
-REAL_B             ::  PB1(KASLB1)
 
 !     LOCAL:
 INTEGER_M :: IWISA(3)
@@ -667,50 +692,6 @@ IWISA(2)=3
 ZVETAON=(_ONE_-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
 ZVETAOX=(_ONE_-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
-IF(LDPLANE) THEN
-
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-
-!             computations on horizontal plans.
-
-      PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
-      PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
-
-!             computations on a vertical.
-
-      PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
-
-    ENDDO
-  ENDDO
-
-ELSE
-
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-
-!             computations on horizontal plans.
-
-      PSINLA(JROF,JLEV)=_TWO_*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)&
-       &-PGEMU (JROF)
-      PSINCO(JROF,JLEV)=_TWO_*PCOPHI(JROF,JLEV)*PSINCO(JROF,JLEV)
-      PCOSCO(JROF,JLEV)=_TWO_*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)&
-       &-PGSQM2(JROF)
-
-!             computations on a vertical.
-
-      PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
-
-!             Computation of the angle <0,G> before calling LARCIN:
-
-      PCOPHI(JROF,JLEV)=_TWO_*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-_ONE_
-
-    ENDDO
-  ENDDO
-
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -722,11 +703,11 @@ IROT=1
 !  Warning: ZWRL0,ZUF0,ZVF0,ZWF0 are not
 !              used in this call to LARCIN.
 
-CALL LARCIN(CDCONF,LDFULLIMP &
+CALL LARCINB(CDCONF,LDFULLIMP &
            &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
            &,KCUD,KHVI,LDHVSV,LDHVO3 &
-           &,KFPASS,KBUF,KSTABUF,KBUFP,KVSEPC,KVSEPL,LDFINDVSEP &
+           &,KFPASS,KBUF,KSTABUF,KVSEPC,KVSEPL,LDFINDVSEP &
            &,IWISA,IXLAG,IROT,LDDAORG &
            &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
            &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
@@ -751,7 +732,10 @@ CALL LARCIN(CDCONF,LDFULLIMP &
            &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
            &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
            &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9 &
-           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9,PB1)
+           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
+           &,KL0,KLH0,PDLO &
+           &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+
 
 !     ------------------------------------------------------------------
 

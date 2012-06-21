@@ -53,6 +53,7 @@ SUBROUTINE WRMLPPG(CDCONF)
 !    R. El Khatib : 99-12-28 remove poles rows
 !       Modified : 00-02-16 T. Stockdale (seasonal stream)
 !       Modified : 99-03-26 P. Viterbo (surface tiling)
+!       Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
@@ -68,7 +69,7 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,&
             &NPRTRW   ,LSPRT    ,LOBSC1   ,&
-            &LMESSP   ,NSTEPINI
+            &NSTEPINI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG     ,NFLEVG   ,NFTHER   ,&
             &NPROMA   ,NFGPUA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
@@ -86,7 +87,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNRF    ,CFNAN    ,&
             &CFNGR    ,CFNIN    ,CFNDEP   ,CFNBGV   ,CFNCGL   ,&
             &CFNSKFY  ,CFNSKFZ  ,LINC     ,NFDBREF  ,NLPATH
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NGPTOTG
 USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,&
             &LTWANA   ,LTWGRA   ,LTWINC   ,LTWBGV   ,&
             &LTWCGL
@@ -112,6 +113,7 @@ USE YOMSKF   , ONLY : MSKFVEC  ,LTWSKFY  ,LTWSKFZ
 USE YOECLDP  , ONLY : RLMIN    ,RAMIN
 USE YOETHF   , ONLY : RHOH2O
 USE YOESOIL  , ONLY : RDAW
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -152,13 +154,13 @@ INTEGER_M :: IBF, IBIT, IBSET, IBYTE, ICODE, ICOUNT, &
              &IF, IFIELDST, IFLDOUT, IFOUND, IFPT, IGGMAX, &
              &IGRIBCD, IHOUR, IHOURTD, &
              &II, IINC, IJUMP, ILEN, ILENCH, ILENF, ILENG, &
-             &ILENIN, ILENLO, ILENR, ILENRE, ILEVEL, ILEVELO, &
+             &ILENIN, ILENLO, ILENRE, ILEVEL, ILEVELO, &
              &ILEVLC, ILOCLV, ILPT, IMIN, IMONTHTD, &
              &IMTS, IND, INF, INUMFLD, IPAR, IPARAM, IPARAMO, &
              &IPCT, IPOS, IPROCA, IPT, IPTA, IPTI, IPTL, &
              &IPTO3, IPTQ, IPTS, IRCV, IROUND, IRSERV, &
-             &ISEC, ISENDER, ISHMAX, ISND, ISP, IST, ISTAT, &
-             &ITAG, ITAGR, IVAR, IWORD, IYEARTD, &
+             &ISEC, ISHMAX, ISND, ISP, IST, ISTAT, &
+             &ITAG, IVAR, IWORD, IYEARTD, &
              &IZZ, J, JA, JCODE, JF, JFLOOP, &
              &JGL, JL, JLEV, JM, JN, JROF, JSTGLO, JVAR
 
@@ -174,7 +176,6 @@ INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 #include "fcttim.h"
 
 INTERFACE
-#include "extgpf.h"
 #include "sc2rdg.h"
 END INTERFACE
 
@@ -478,13 +479,10 @@ IF(NO3DSPM > 0) THEN
         ENDIF
         IF( NSPEC2 > 0 )THEN
           ISND = IGRIBIOSH(5,JF)
-          ITAG = MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
+          ITAG = MTAGDISTSP
           IF( NPROC > 1 )THEN
-            CALL MPE_SEND(ZFPDAT1,NSPEC2,MREALT,NPRCIDS(ISND),&
-             &ITAG,0,0,0,IERR)
-            IF( IERR < 0 )THEN
-              CALL ABOR1(' WRMLPPG : SH ERROR IN MPE_SEND')
-            ENDIF
+            CALL MPL_SEND(ZFPDAT1(1:NSPEC2),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='WRMLPPG:')
           ENDIF
         ENDIF
       ENDIF
@@ -514,14 +512,10 @@ IF(NO3DSPM > 0) THEN
           ILEN = NPOSSP(JA+1)-NPOSSP(JA)
           IF( ILEN > 0 )THEN
             CALL SET2PE(IRCV,0,0,JA,IBSET)
-            ITAG = MTAGDISTSP+(IPARAMO*NFLEVG+ILEVELO)*NPROC+IRCV
+            ITAG = MTAGDISTSP
             IF( NPROC > 1 )THEN
-              CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,&
-               &NPRCIDS(IRCV),ITAG,0,0,&
-               &0,ILENR,ISENDER,ITAGR,IERR)
-              IF( IERR < 0 )THEN
-                CALL ABOR1(' WRMLPPG : SH ERROR IN MPE_RECV')
-              ENDIF
+              CALL MPL_RECV(ZFPDAT1(NPOSSP(JA):NPOSSP(JA+1)-1), &
+               & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPG:')
             ENDIF
           ENDIF
         ENDDO
@@ -578,10 +572,7 @@ IF(NO3DSPM > 0) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLPPG: SH ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLPPG:')
     ENDIF
   ENDDO
 
@@ -595,11 +586,10 @@ IF(ISRCHEQ(NO3DSPM,M3DSPM,1,IGRIBCD) <= NO3DSPM) THEN
 !*       2.7.1   MESSAGE PASSING VERSION : GATHER TIDAL WAVE CONTRIBUTIONS ON
 !                ONE PE. THIS PE WILL WRITE OUT THE COMPLETE TIDAL FILE
 
-  IF (LNMIRQ.AND.LEXTIDE.AND.LMESSP.AND.NPROC > 1) THEN
+  IF (LNMIRQ.AND.LEXTIDE.AND.NPROC > 1) THEN
     CALL COMTIDE(TIDE,-1)
   ENDIF
-  LLWRITETIDAL=.NOT.LMESSP.OR.&
-   &(LMESSP.AND.NPROCM(1) == MYSETW.AND.NVMODIST(1,MYSETV) == 1)
+  LLWRITETIDAL=(NPROCM(1) == MYSETW.AND.NVMODIST(1,MYSETV) == 1)
   IF(LNMIRQ.AND.LEXTIDE.AND.LLWRITETIDAL) THEN
 
     CLBL0 = 'TIDE'
@@ -780,49 +770,28 @@ IF ( LLWRSURF ) THEN
 
     DO JF=JFLOOP,MIN(IGGMAX,JFLOOP+IFLDOUT-1)
       IGRIBCD = IGRIBIOGG(1,JF)
-      IF(LMESSP) THEN
-        IF( IGRIBCD == NGRBZ )THEN
-          DO JROF=1,NGPTOT
-            ZREAL(JROF) = OROG(JROF)
-          ENDDO
-        ELSE
-          II=0
-          IPCT=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            IST=1
-            IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-            IF( GPPBUF%IPACK == 1 )THEN
-              DO J=JSTGLO,JSTGLO+IEND-IST
-                ZREAL(J)=GPPBUF%GPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
-              ENDDO
-              II=II+GPPBUF%IFIELDS
-            ELSE
-              CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
-              DO J=JSTGLO,JSTGLO+IEND-IST
-                ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
-              ENDDO
-            ENDIF
-          ENDDO
-        ENDIF
+      IF( IGRIBCD == NGRBZ )THEN
+        DO JROF=1,NGPTOT
+          ZREAL(JROF) = OROG(JROF)
+        ENDDO
       ELSE
-        IF( IGRIBCD == NGRBZ )THEN
-          IND = IFPT-1
-          DO JGL=1,NDGLG
-            DO JL=1,NLOEN(JGL)
-              ZREAL(IND+JL) = OROG(JL+NSTAGP(JGL))
+        II=0
+        IPCT=1
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IST=1
+          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IF( GPPBUF%IPACK == 1 )THEN
+            DO J=JSTGLO,JSTGLO+IEND-IST
+              ZREAL(J)=GPPBUF%GPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
             ENDDO
-            IND = IND+NLOEN(JGL)
-          ENDDO
-        ELSE
-          IBF = JF
-          IEF = JF
-          INF = 1
-          LLCOM=.FALSE.
-          IDIMG=NGPTOTG
-          INFL=1
-          CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
-           &LLCOM)
-        ENDIF
+            II=II+GPPBUF%IFIELDS
+          ELSE
+            CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+            DO J=JSTGLO,JSTGLO+IEND-IST
+              ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
+            ENDDO
+          ENDIF
+        ENDDO
       ENDIF
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
@@ -921,10 +890,7 @@ IF ( LLWRSURF ) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLPPG: GG ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLPPG:')
     ENDIF
 
   ENDDO
@@ -946,18 +912,9 @@ IF (LGPUA) THEN
 
 !*       5.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
-  IF(LMESSP) THEN
-    IFPT = 1
-    IPTS = NGPTOT
-    ILPT = NGPTOT
-  ELSE
-    IFPT = 1
-    IPTS = 0
-    DO JGL=1,NDGLG
-      IPTS = IPTS+NLOEN(JGL)
-    ENDDO
-    ILPT = IFPT+IPTS-1
-  ENDIF
+  IFPT = 1
+  IPTS = NGPTOT
+  ILPT = NGPTOT
 
   IPTQ  = -99999
   IPTO3 = -99999
@@ -1065,34 +1022,23 @@ IF (LGPUA) THEN
     DO JF=JFLOOP,MIN(IFIELDST,JFLOOP+IFLDOUT-1)
       IGRIBCD = IGRIBU(JF)
       ILEVEL  = ILEVELU(JF)
-      IF(LMESSP) THEN
-        II=0
-        IPCT=1
-        DO JSTGLO=1,NGPTOT,NPROMA
-          IST=1
-          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          IF( GPUABUF%IPACK == 1 )THEN
-            DO J=JSTGLO,JSTGLO+IEND-IST
-              ZREAL(J)=GPUABUF%GPBUF(II*NPROMA+(IFLDPTU(JF)-1)*IEND+J-JSTGLO+1)
-            ENDDO
-            II=II+GPUABUF%IFIELDS
-          ELSE
-            CALL SC2RDG(GPUABUF,IPCT,JSTGLO,IST,IEND,ZGP)
-            DO J=JSTGLO,JSTGLO+IEND-IST
-              ZREAL(J) = ZGP(J-JSTGLO+1,IFLDPTU(JF))
-            ENDDO
-          ENDIF
-        ENDDO
-      ELSE
-        IBF = JF
-        IEF = JF
-        INF = 1
-        LLCOM=.FALSE.
-        IDIMG=NGPTOTG
-        INFL=1
-        CALL EXTGPF(INF,GPUABUF,IFLDPTU,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
-         &LLCOM)
-      ENDIF
+      II=0
+      IPCT=1
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IST=1
+        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IF( GPUABUF%IPACK == 1 )THEN
+          DO J=JSTGLO,JSTGLO+IEND-IST
+            ZREAL(J)=GPUABUF%GPBUF(II*NPROMA+(IFLDPTU(JF)-1)*IEND+J-JSTGLO+1)
+          ENDDO
+          II=II+GPUABUF%IFIELDS
+        ELSE
+          CALL SC2RDG(GPUABUF,IPCT,JSTGLO,IST,IEND,ZGP)
+          DO J=JSTGLO,JSTGLO+IEND-IST
+            ZREAL(J) = ZGP(J-JSTGLO+1,IFLDPTU(JF))
+          ENDDO
+        ENDIF
+      ENDDO
 
       CALL OSNDGPF(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))
 
@@ -1154,10 +1100,7 @@ IF (LGPUA) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLPPG: GGU ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLPPG:')
     ENDIF
 
   ENDDO

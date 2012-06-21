@@ -7,7 +7,7 @@ cma_get_report_(const integer4 *unit,
 		integer4       *retcode)
 {
   int rc = 0;
-  int index = IOINDEX(*unit);
+  /* int index = IOINDEX(*unit); */
   integer4 retc;
   integer4 len;
   real8 report_len;

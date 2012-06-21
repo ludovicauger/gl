@@ -13,11 +13,12 @@ USE YOMARG   , ONLY : JPMXLEV  ,JPDGSA   ,JPDGEN   ,NULOEN   ,&
             &UMUCEN   ,ULOCEN   ,UBETA
 USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG   ,NPPPSH   ,&
             &NULDILA  ,NULERR
-USE YOMCT0   , ONLY : LFPART2  ,LARPEGEF ,LMESSP   ,NPROC    ,NSTEPINI
+USE YOMCT0   , ONLY : LFPART2  ,LARPEGEF ,NPROC    ,NSTEPINI
 USE YOMOP    , ONLY : CFNPL
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMMPI   , ONLY : MINTET
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -67,6 +68,8 @@ USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LLPOLE in 'CALL CHIEN'.
 !        Modified : 98-08-26 Ryad El Khatib (correct comment on UGEMU)
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        Modified : 01-02-06 by S.Martinez : move GETOPT to GET_OPT (!!!)
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,7 +84,7 @@ CHARACTER*16  :: CLOPTP='c:v:e:t:f:a:m:n:'
 CHARACTER*8   :: CLSTOP='-9'
 CHARACTER CLARG*80,CLFNISH*50,CLLEC*16,CLFNIGG*14
 CHARACTER*11 CLNOM
-INTEGER_M :: GETOPT,GETVARG
+INTEGER_M :: GET_OPT,GETVARG
 REAL_B :: ZGEMU(JPDGSA:JPDGEN)
 INTEGER_M :: IGRIB(1024)
 INTEGER_M ::   ISEC0(2),ISEC1(125),ISEC2(22+(JPDGEN-JPDGSA+1)),&
@@ -94,9 +97,9 @@ INTEGER_M :: IARGS=0
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IABORT, IDGEMU, IDGNH, IDIMEN, IDIMLOEN,&
              &IERR, IGRIBLEN, IIAUX, ILEN, ILEN1, ILEN2, &
-             &ILEN4, ILENR2, ILEVMN, ILEVMX, ILONS, IMSGLEN, &
+             &ILEN4, ILENR2, ILEVMN, ILEVMX, ILONS, &
              &INBARI, INC, IOPTVAL, IREP, IRET, ISDAY, &
-             &ISENDR, ISHOUR, ISSSS, ITAG, ITAGR, IUDATE, &
+             &ISHOUR, ISSSS, ITAG, IUDATE, &
              &IUDGL, IUDLON, IUFLEV, IUHTYP, IUNTIN, IUQUAD, &
              &IUSMAX, IUSSSS, IUSTTYP, IWORD, JGL, JLEV, &
              &JROC
@@ -140,7 +143,7 @@ ILEVMX=JPMXLEV
 !              ---------------------------------
 
 200 CONTINUE
-IOPTVAL=GETOPT(CLOPTP,CLARG)
+IOPTVAL=GET_OPT(CLOPTP,CLARG)
 CLOPT=CHAR(IOPTVAL)
 IF(IOPTVAL > 0) THEN
 !             command line option '-n' is included to allow IFS to be called
@@ -395,18 +398,16 @@ IF(NARGS > 0.OR.LFPART2) THEN
 !         Send to all other processors
 
           DO JROC=2,NPROC
-            CALL MPE_SEND(IGRIB,IGRIBLEN,MINTET,NPRCIDS(JROC),&
-             &ITAG,0,0,0,IERR)
-            IF (IERR < 0) CALL ABOR1('SUARG:ERROR IN MPE_SEND')
+            CALL MPL_SEND(IGRIB(1:IGRIBLEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='SUARG:')
           ENDDO
         ENDIF
       ELSEIF (MYPROC >= 2) THEN
 
-!       Recieve from reading processor
+!       Receive from reading processor
 
-        CALL MPE_RECV(IGRIB,IGRIBLEN,MINTET,NPRCIDS(1),ITAG,0,&
-         &0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-        IF (IERR < 0) CALL ABOR1(' SUARG : ERROR IN MPE_RECV')
+        CALL MPL_RECV(IGRIB(1:IGRIBLEN),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
+          & CDSTRING='SUARG:')
       ENDIF
       CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
        &ZFPDAT,ILEN4,IGRIB,1024,IWORD,'I',IERR)
@@ -506,18 +507,16 @@ IF(NARGS > 0.OR.LFPART2) THEN
 !         Send to all other processors
 
           DO JROC=2,NPROC
-            CALL MPE_SEND(IGRIB,IGRIBLEN,MINTET,NPRCIDS(JROC),&
-             &ITAG,0,0,0,IERR)
-            IF(IERR < 0) CALL ABOR1('SUARG:ERROR IN MPE_SEND(2)')
+            CALL MPL_SEND(IGRIB(1:IGRIBLEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='SUARG:')
           ENDDO
         ENDIF
       ELSEIF (MYPROC >= 2) THEN
 
 !       Recieve from reading processor
 
-        CALL MPE_RECV(IGRIB,IGRIBLEN,MINTET,NPRCIDS(1),ITAG,0,&
-         &0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-        IF (IERR < 0) CALL ABOR1(' SUARG : ERROR IN MPE_RECV(2)')
+        CALL MPL_RECV(IGRIB(1:IGRIBLEN),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
+         & CDSTRING='SUARG:')
       ENDIF
       CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
        &ZFPDAT,ILEN4,IGRIB,1024,IWORD,'I',IERR)

@@ -22,7 +22,8 @@ USE YOMCMDDR , ONLY : NLENCD1  ,NCD1CT   ,NCD1CD   ,NCD1OT   ,&
             &NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,&
             &NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,&
             &NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,&
-            &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1AL   ,NTSL_STEPSIZE,&
+            &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1NRO3 ,NCD1AL   ,&
+            &NTSL_STEPSIZE,&
             &NCD1TSL_WORDS,NCD1TSL_INIT_DATE,NCD1TSL_INIT_TIME,&
             &NCD1TSL_BACKWARD_TIME,NCD1TSL_FORWARD_TIME,&
             &NCD1TSL_TIME_DELTA,NCD1TSL_NUMSLOTS,&
@@ -38,8 +39,8 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMSID   ,&
             &NCMSID7  ,NCMSID8  ,NCDTBP   ,NCDTOC
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
-            &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
-            &NSCATT   ,NRARAD
+            &NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
+            &NPAOB    ,NSCATT   ,NRARAD
 USE YOMNUMC  , ONLY : NMDI
 USE yomvirt  , only : is_virtual
 
@@ -65,7 +66,7 @@ INTEGER_M :: max_report_len
 INTEGER_M, parameter :: p_ddr1 = 0
 INTEGER_M :: p_ddr2
 INTEGER_M :: report_len, obs_type, j, tslot, i_ptrcma
-INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, code_type
+INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD, SATEM_SSMI, SATEM_REO3, code_type
 INTEGER_M :: NANDAT, NANTIM
 INTEGER_M :: Creation_Time, Creation_Date
 INTEGER_M :: itime(8)
@@ -123,6 +124,7 @@ SATEM_NONRAD = 0
 SATEM_RAD = 0
 SATEM_ARAD = 0
 SATEM_SSMI = 0
+SATEM_REO3 = 0
 
 !-----------------------------------------------------------------------
 !**   Get date & time
@@ -167,6 +169,8 @@ do j=1,cmanobs
       SATEM_ARAD   = SATEM_ARAD + 1
     else if (code_type == NSSMI )                     then
       SATEM_SSMI   = SATEM_SSMI + 1
+    else if (code_type == NSTRO3 )                    then
+      SATEM_REO3   = SATEM_REO3 + 1
     else
       write(log_io,*)'UPDATE_DDR: Invalid SATEM code_type=',&
        &' found at obs#',j
@@ -203,6 +207,7 @@ local_DDR(p_ddr1 + NCD1NSM)  = SATEM_NONRAD
 local_DDR(p_ddr1 + NCD1NT)   = SATEM_RAD
 local_DDR(p_ddr1 + NCD1NAT)  = SATEM_ARAD
 local_DDR(p_ddr1 + NCD1NSSM) = SATEM_SSMI
+local_DDR(p_ddr1 + NCD1NRO3) = SATEM_REO3
 local_DDR(p_ddr1 + NCD1NPA)  = nobs(NPAOB)
 local_DDR(p_ddr1 + NCD1SC)   = nobs(NSCATT)
 local_DDR(p_ddr1 + NCD1NRR)  = nobs(NRARAD)

@@ -1,4 +1,4 @@
-SUBROUTINE READVEC (cdfile,pritz)
+SUBROUTINE READVEC (cdfile,pritz,pbltop)
 
 !*** *READVEC*
 
@@ -16,6 +16,7 @@ SUBROUTINE READVEC (cdfile,pritz)
 !   Explicit Output:
 !                     pritz   -- optional argument. Used to return the
 !                                ritz value of a singular vector
+!                     pbltop  -- optional argument. Height of boundary layer
 
 !   Externals.
 !   ----------
@@ -31,6 +32,8 @@ SUBROUTINE READVEC (cdfile,pritz)
 !   --------------
 !      Original 21/11/95
 !      29/01/97 -- message passing
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        Modified : 00-10-26 by M.Fisher : added optional argument PBLTOP
 
 !-----------------------------------------------------------------------
 
@@ -38,21 +41,25 @@ SUBROUTINE READVEC (cdfile,pritz)
 #include "tsmbkind.h"
 
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMCT0   , ONLY : NPROC    ,LMESSP
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2G  ,NUMP
+USE YOMCT0   , ONLY : NPROC
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
 USE YOMMPI   , ONLY : MINTET
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMTAG   , ONLY : MTAGREADVEC
-USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,NGRBLNSP
+USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
+                    & NGRBO3   ,NGRBLNSP ,NGRBBLH
+USE YOMSKF   , ONLY : LSKF
+USE YOMGEM   , ONLY : NBDYSZ
+USE MPL_MODULE
 
 
 IMPLICIT NONE
 
 CHARACTER*(*) cdfile
-REAL_B, INTENT(OUT), OPTIONAL :: pritz
+REAL_B, INTENT(OUT), OPTIONAL :: pritz, pbltop(NBDYSZ)
 
 
 END SUBROUTINE READVEC

@@ -9,10 +9,11 @@ USE YOMTAG   , ONLY : MTAGDISTSTDC
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC
 USE YOMOP    , ONLY : NADCIO
+USE MPL_MODULE
 
 #ifdef DOC
 
-!**** *DISSPEC*  - SEND OR RECEIVE MATDILA MATCONT        
+!**** *DISSTDC*  - SEND OR RECEIVE MATDILA MATCONT        
 
 !     Purpose.
 !     --------
@@ -20,10 +21,18 @@ USE YOMOP    , ONLY : NADCIO
 
 !**   Interface.
 !     ----------
-!        *CALL* *DISSPEC(.....)*
+!        *CALL* *DISSTDC(.....)*
 
 !        Explicit arguments :
 !        --------------------
+!        ** INPUT:
+!         KM      : zonal wave number.
+!         KNSMAX  : lower truncation.
+!         KNCMAX  : upper truncation.
+!         CDMAT   : name of the file containing the matrixes.
+!
+!        ** INPUT/OUTPUT:
+!         PSPEC   : array containing matrix coefficients.
 
 !        Implicit arguments :
 !        --------------------
@@ -41,6 +50,8 @@ USE YOMOP    , ONLY : NADCIO
 
 !     Modifications.
 !     --------------
+!        D.Dent     : 00-09-01  MPE to MPL conversion
+!        Modified by K. YESSAD 00-01-10: bugfix for "dm 1 proc".
 
 !     ------------------------------------------------------------------
 #endif
@@ -48,57 +59,65 @@ USE YOMOP    , ONLY : NADCIO
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-INTEGER_M :: KNCMAX
-INTEGER_M :: KNSMAX
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KM
+INTEGER_M,INTENT(IN) :: KNCMAX
+INTEGER_M,INTENT(IN) :: KNSMAX
+CHARACTER*7,INTENT(IN) :: CDMAT
+! * INPUT/OUTPUT:
+REAL_B,INTENT(INOUT) :: PSPEC((KNSMAX+1)*(KNCMAX+1))
 
-
-
-
-REAL_B :: PSPEC((KNSMAX+1)*(KNCMAX+1))
-CHARACTER*7 CDMAT
+! * LOCAL CHARACTER SCALARS:
 CHARACTER*11 CLNAME
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IB, IERR, ILEN, IMLEN, ISENDER, ISND, ITAG, JTAG
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IB, IERR, ILEN, IMLEN, ISND, ITAG
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLEXIST
 
+IF (NPROC > 1) THEN
 
-WRITE(NULOUT,'("DISTRIBUTE STRETCHED DATA FROM ARPEGE FILES")')
+! --- this part is probably still bugged ---
 
-WRITE(CLNAME,'(A,I4.4)') CDMAT,KM
-INQUIRE(FILE=CLNAME,EXIST=LLEXIST)
+  WRITE(NULOUT,'("DISTRIBUTE STRETCHED DATA FROM ARPEGE FILES")')
 
-IF (NADCIO(2,KM) == MYPROC) THEN
-  IF (.NOT.LLEXIST) THEN
-    IMLEN= (KNSMAX+1-KM)*(KNCMAX+1-KM)
-    IF (IMLEN > 0.AND.NPROC > 1) THEN
+  WRITE(CLNAME,'(A,I4.4)') CDMAT,KM
+  INQUIRE(FILE=CLNAME,EXIST=LLEXIST)
+
+  IF (NADCIO(2,KM) == MYPROC) THEN
+    IF (.NOT.LLEXIST) THEN
+      IMLEN= (KNSMAX+1-KM)*(KNCMAX+1-KM)
+      IF (IMLEN > 0.AND.NPROC > 1) THEN
+        IB=NADCIO(1,KM)
+        CALL SET2PE(ISND,0,0,MYPROC,IB)
+        ITAG=MTAGDISTSTDC
+        CALL MPL_RECV(PSPEC(1:IMLEN),KTAG=ITAG, &
+         & KOUNT=ILEN,CDSTRING='DISSTDC:')
+        IF (ILEN /= IMLEN) THEN
+          CALL ABOR1('DISSTDC: INVALID RECEIVE MESSAGE LENGHT')
+        ENDIF
+      ENDIF
+    ENDIF
+
+  ELSE
+
+    IF (LLEXIST) THEN
       IB=NADCIO(1,KM)
       CALL SET2PE(ISND,0,0,MYPROC,IB)
-      ITAG=MTAGDISTSTDC+KM*NPROC+ISND
-      CALL MPE_RECV(PSPEC,IMLEN,MREALT,-1,ITAG,0,0,0,ILEN,ISENDER,JTAG,IERR)
-      IF (IERR < 0) CALL ABOR1('DISSTDC : ERROR IN MPE_RECV')
-      IF (ILEN /= IMLEN) THEN
-        CALL ABOR1('DISSTDC: INVALID RECEIVE MESSAGE LENGHT')
+      IMLEN= (KNSMAX+1-KM)*(KNCMAX+1-KM)
+      IF (IMLEN > 0.AND.NPROC > 1) THEN
+        ITAG=MTAGDISTSTDC+KM*NPROC+ISND
+        CALL MPL_SEND(PSPEC(1:IMLEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+         & CDSTRING='DISSTDC:')
       ENDIF
     ENDIF
   ENDIF
 
 ELSE
 
-  IF (LLEXIST) THEN
-    IB=NADCIO(1,KM)
-    CALL SET2PE(ISND,0,0,MYPROC,IB)
-    IMLEN= (KNSMAX+1-KM)*(KNCMAX+1-KM)
-    IF (IMLEN > 0.AND.NPROC > 1) THEN
-      ITAG=MTAGDISTSTDC+KM*NPROC+ISND
-      CALL MPE_SEND(PSPEC,IMLEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-      IF (IERR < 0) CALL ABOR1('DISSTDC : ERROR IN MPE_SEND')
-    ENDIF
-  ENDIF
+! --- this routine does nothing in this case ---
+
 ENDIF
 
 RETURN

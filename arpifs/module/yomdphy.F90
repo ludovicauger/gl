@@ -12,7 +12,6 @@ SAVE
 !     DIMENSION DES TABLEAUX POINT DE GRILLE PHYSIQUE
 
 !     NGP  : total number of fields in the physics array
-!     NGP5 : total number of fields in the physics array (trajectory)
 !     NGPP : number of fields in the prognostic physics array
 !     NVOC : number of variables in the generic OCEAN.
 !     NVSO : number of variables in the generic SOILB.
@@ -31,6 +30,8 @@ SAVE
 !     NCSN : number of levels in SNOWC
 !     NCWV : number of levels in WAVES
 !     NCXP : number of levels in EXTRP
+!     NCSI : number of sea-ice levels
+!     NCSNEC: number of snow levels in EC physics (specific for ECMWF) 
 !     NTILES: number of surface tiles
 
 !     NVPD : number of variables in the generic GPD.
@@ -65,7 +66,6 @@ SAVE
 !            flux radiatif a p=0 et p=ps.
 
 !     NPH0 : 1 ==> physic's fields at time t    allocated, 0 ==> not
-!     NPH5 : 1 ==> physic's fields at time traj allocated  0 ==> not
 !     NPH9 : 1 ==> physic's fields at time t-dt allocated  0 ==> not
 !     NPHS : 1 ==> physic's climatalogical flds allocated  0 ==> not
 
@@ -73,7 +73,6 @@ SAVE
 INTEGER_M :: NGP
 INTEGER_M :: NGPP
 INTEGER_M :: NVPD
-INTEGER_M :: NGP5
 INTEGER_M :: NVOC
 INTEGER_M :: NVSO
 INTEGER_M :: NVEG
@@ -90,6 +89,8 @@ INTEGER_M :: NCSV
 INTEGER_M :: NCSN
 INTEGER_M :: NCWV
 INTEGER_M :: NCXP
+INTEGER_M :: NCSI
+INTEGER_M :: NCSNEC
 INTEGER_M :: NTILES
 INTEGER_M :: NTSL
 INTEGER_M :: NVSF
@@ -118,7 +119,6 @@ INTEGER_M :: NCHAC
 INTEGER_M :: NCHIN
 INTEGER_M :: NSIRA
 INTEGER_M :: NPH0
-INTEGER_M :: NPH5
 INTEGER_M :: NPH9
 INTEGER_M :: NPHS
 INTEGER_M :: NVTEND

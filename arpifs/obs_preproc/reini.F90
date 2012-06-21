@@ -42,7 +42,9 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICURPO, ILEV, INFO, IRET, JOBS
+INTEGER_M :: ILEV, INFO, IRET, JOBS
+
+REAL_B :: ZINFO
 
 
 #include "fcobs.h"
@@ -63,62 +65,56 @@ ENDIF
 !           1.1   FETCH DATA FROM DATABASE
 
 IRET = 0
-CALL NGETDB('REINI', 0, IRET, INFO, 0, &
+CALL GETDB('REINI', 0, IRET, INFO, 0,ZINFO,0, &
             -1, -1, -1, -1, -1)
 
 IF (IRET /= NOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)'Expecting NOBTOT=',NOBTOT,', but got =',IRET
-  CALL ABORTDB('REINI','INCONSISTENCIES FROM NGETDB',IRET)
+  CALL ABORTDB('REINI','INCONSISTENCIES FROM GETDB',IRET)
 ENDIF
 
 !*
 !     ------------------------------------------------------------------
 
-!        2.       LOOP OVER ALL THE REPORTS IN THE OBSERVATION ARRAY (CMA)
-!                 --------------------------------------------------------
+!        2.       LOOP OVER ALL THE REPORTS IN THE OBSERVATIONS
+!                 ---------------------------------------------
 !*
 !           2.0   START LOOP
 
 REPORT_LOOP: DO JOBS = 1, NOBTOT
 
-  ICURPO = JOBS
+!           2.1   RE-INITIALIZE REPORT FLAGS AND EVENTS
 
-!*
-!           2.2   RE-INITIALIZE REPORT FLAGS AND EVENTS
-
-  MOBHDR(ICURPO,MDBRST ) = _ZERO_
-  MOBHDR(ICURPO,MDBREV1) = _ZERO_
-  MOBHDR(ICURPO,MDBRBLE) = _ZERO_
-!*
-!     ------------------------------------------------------------------
-
-!        3.       LOOP OVER ALL VARIABLES IN THE REPORT
-!                 -------------------------------------
-
-!*          3.2   START LOOP
-
-  DATUM_LOOP: DO ILEV = MLNKH2B(ICURPO),MLNKH2B(ICURPO+1)-1
-
-!*          3.3   RE-INITIALIZE DATUM FLAGS AND EVENTS
-
-    MOBODY(ILEV,MDBFLG ) = _ZERO_
-    MOBODY(ILEV,MDBDSTA) = _ZERO_
-    MOBODY(ILEV,MDBDEV1) = _ZERO_
-    MOBODY(ILEV,MDBDBLE) = _ZERO_
-
-!*          3.4   CLOSE THE LOOP
-
-  ENDDO DATUM_LOOP
-
-!*          3.6   CLOSE THE LOOP
+  MOBHDR(JOBS,MDBRST ) = _ZERO_
+  MOBHDR(JOBS,MDBREV1) = _ZERO_
+  MOBHDR(JOBS,MDBRBLE) = _ZERO_
 
 ENDDO REPORT_LOOP
 
 !*
+!     ------------------------------------------------------------------
+
+!        3.       LOOP OVER ALL VARIABLES IN THE REPORTS
+!                 --------------------------------------
+
+!*          3.0   START LOOP
+
+DATUM_LOOP: DO ILEV = MLNKH2B(1),MLNKH2B(NOBTOT+1)-1
+
+!*          3.1   RE-INITIALIZE DATUM FLAGS AND EVENTS
+
+  MOBODY(ILEV,MDBFLG ) = _ZERO_
+  MOBODY(ILEV,MDBDSTA) = _ZERO_
+  MOBODY(ILEV,MDBDEV1) = _ZERO_
+  MOBODY(ILEV,MDBDBLE) = _ZERO_
+
+ENDDO DATUM_LOOP
+
+!*
 !           4.   UPDATE DATABASE
 
-CALL NPUTDB('REINI', 0, IRET, INFO, 0)
+CALL PUTDB('REINI', 0, IRET, INFO, 0,ZINFO,0)
 
 
 !*

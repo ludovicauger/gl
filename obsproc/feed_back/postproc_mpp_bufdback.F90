@@ -4,7 +4,8 @@ SUBROUTINE POSTPROC_MPP_BUFDBACK
 #include "tsmbkind.h"
 
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
-            &CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CTEMPBF
+            &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CA2BUIO  ,&
+            &CTEMPBF
 USE YOMIOD   , ONLY : NOUT,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
 USE YOMGLP   , ONLY : NOBF
 USE COMRUN   , ONLY : LCOLLECT
@@ -61,9 +62,10 @@ if (LCOLLECT) then
       CL_bufrfile_in(4) = CSCATIO(jslot)
       CL_bufrfile_in(5) = CSSMIIO(jslot)
       CL_bufrfile_in(6) = CGEOSIO(jslot)
-      CL_bufrfile_in(7) = CA1BUIO(jslot)
-      CL_bufrfile_in(8) = CA2BUIO(jslot)
-      i_nfiles = 8
+      CL_bufrfile_in(7) = CREO3IO(jslot)
+      CL_bufrfile_in(8) = CA1BUIO(jslot)
+      CL_bufrfile_in(9) = CA2BUIO(jslot)
+      i_nfiles = 9
     endif
 
     do j=1,i_nfiles

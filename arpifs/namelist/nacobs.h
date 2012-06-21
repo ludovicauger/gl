@@ -3,18 +3,15 @@
 
 #ifdef DOC
 
-!     NAME                 MEANING                         DEFAULT
-!     ----                 -------                         -------
+!      NAME                 MEANING                       DEFAULT
+!      ----                 -------                       -------
 
-!     OBNLAT  NORTHERN BOUNDARY OF OBSERVATION AREA         90.
-!     OBSLAT  SOUTHERN BOUNDARY OF OBSERVATION AREA        -90.
-!     OBWLON  WESTERN BOUNDARY OF OBSERVATION AREA        -180.
-!     OBELON  EASTERN BOUNDARY OF OBSERVATION AREA         180.
+!     OROLIM   MAXIMUM ALTITUDE FOR SURFACE OBS USE       10000.
+!     ORODIF   MAXIMUM ALTITUDE DIFFERENCE BETWEEN        10000.
+!              OBS AND MODEL
 
 #endif
-NAMELIST/NACOBS/&
-&OBNLAT  ,OBSLAT  ,OBWLON  ,OBELON
+
+NAMELIST/NACOBS/ OROLIM , ORODIF
 
 !     ------------------------------------------------------------------
-
-

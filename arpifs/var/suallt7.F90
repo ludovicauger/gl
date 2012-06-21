@@ -39,23 +39,19 @@ SUBROUTINE SUALLT7
 !     --------------
 !        Original : 92-07-10
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
+!        Modified : 00-08-09 Y. Tremolet - Removed NTRAJE
 
-
-!        Modifications:
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMCT1   , ONLY : NTRAJE
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMLUN   , ONLY : NULOUT
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 
-
 IMPLICIT NONE
-
 
 !     ------------------------------------------------------------------
 
@@ -63,12 +59,11 @@ IMPLICIT NONE
 !              --------------------------
 
 WRITE(NULOUT,'('' SUALLT7 PRINTOUTS '')')
-IF(NTRAJE == 0)THEN
-  ALLOCATE(SPA3T7(NFLSUR,NSPEC2,NS3D,(NSTART-NITNMI):NSTOP))
-  ALLOCATE(SPA2T7(NSPEC2,NS2D,(NSTART-NITNMI):NSTOP))
-  WRITE(NULOUT,9990) 'SPA3T7   ',SIZE(SPA3T7   ),SHAPE(SPA3T7   )
-  WRITE(NULOUT,9990) 'SPA2T7   ',SIZE(SPA2T7   ),SHAPE(SPA2T7   )
-ENDIF
+
+ALLOCATE(SPA3T7(NFLSUR,NSPEC2,NS3D,(NSTART-NITNMI):NSTOP))
+ALLOCATE(SPA2T7(NSPEC2,NS2D,(NSTART-NITNMI):NSTOP))
+WRITE(NULOUT,9990) 'SPA3T7   ',SIZE(SPA3T7   ),SHAPE(SPA3T7   )
+WRITE(NULOUT,9990) 'SPA2T7   ',SIZE(SPA2T7   ),SHAPE(SPA2T7   )
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

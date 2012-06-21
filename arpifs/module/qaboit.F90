@@ -26,7 +26,7 @@ SAVE
 !     MBOX   : move to MBOXK
 !***-----------------------------------------------------------------
 INTEGER_M :: MBOXK
-INTEGER_M :: MPROBO(JPBNBT,JPNOTP)
-INTEGER_M :: MNBOBO(JPBNBT,JPNOTP)
+INTEGER_M,ALLOCATABLE :: MPROBO(:,:)
+INTEGER_M,ALLOCATABLE :: MNBOBO(:,:)
 
 END MODULE QABOIT

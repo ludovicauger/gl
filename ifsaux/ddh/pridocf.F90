@@ -95,6 +95,6 @@ elseif(kdocfi(1).eq.6) then
 else
 	write(kulsor,'(a,$)')' PRIDOCF/ERREUR: type de domaine inconnu!...'
 endif
-write(kulsor,'(i5,a,$)')kdocfi(5),' pas de temps,'
+write(kulsor,'(i6,a,$)')kdocfi(5),' pas de temps,'
 write(kulsor,'(2(i3,a))') kdocfi(6),' niveaux, ',kdocfi(15),' domaines.'
 end

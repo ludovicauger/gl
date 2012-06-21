@@ -4,7 +4,7 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 !     parameter (datatype = 1)  ! Integer 
 
 !     integer i, j, recv_count, recv_from, recv_tag
-!     integer error_code, nchilds, parent_proc, rootproc
+!     integer nchilds, parent_proc, rootproc
 !     integer len_v2
 !     integer jj, ifree, ilast
 !     integer ISATID, NSATS
@@ -64,7 +64,7 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 !     vdef(      1:len_v)  = KSATIDS(1:len_v)
 !     vdef(len_v+1:len_v2) = KNOSATOB(1:len_v)
 
-!     call mpe_barrier(error_code)
+!     call mpl_barrier
 
 !     if (myproc == rootproc) then ! i.e. parent_proc == 0
 
@@ -96,16 +96,16 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 !         endif
 !       enddo
 
-!       call mpe_barrier(error_code) ! After this data is ready
+!       call mpl_barrier             ! After this data is ready
 
 !     else
 
-!       call mpe_barrier(error_code) ! After this data is ready
+!       call mpl_barrier             ! After this data is ready
 !       call shmem_get(vdef, vdef, len_v2, rootproc-1)
 
 !     endif
 
-!     call mpe_barrier(error_code) ! After this everybody has received data
+!     call mpl_barrier             ! After this everybody has received data
 
 !     KSATIDS(1:len_v)  = vdef(      1:len_v) 
 !     KNOSATOB(1:len_v) = vdef(len_v+1:len_v2)
@@ -113,13 +113,8 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 #else
 
 !     do i=1,nchilds
-!       call mpe_recv(
-!    &   tmp, len_v2,
-!    &   datatype,
-!    &   -1, msgtag,       ! source=-1, tag=msgtag            
-!    &   0, 0, 0,          ! comm, sync, block
-!    &   recv_count, recv_from, recv_tag,
-!    &   error_code) 
+!       call mpl_recv(tmp(1:len_v2),ktag=msgtag,kount=recv_count, &
+!    &   krecvtag=recv_tag,kfrom=recv_from)
 
 !       if (recv_count /= len_v2) goto 99
 
@@ -150,30 +145,13 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 
 !     if (myproc == rootproc) then ! i.e. parent_proc == 0
 
-!       call mpe_broadcast(     
-!    &   tmp, len_v2,
-!    &   datatype,
-!    &   1, msgtag + 1,    ! broadcaster=1, tag=msgtag + 1
-!    &   0, 0,   0,        ! comm, sync, block
-!    &   error_code)
+!       call mpl_broadcast(tmp(1:len_v2),kroot=1,ktag=msgtag + 1)
 
 !     else
 
-!       call mpe_send(
-!    &   tmp, len_v2,
-!    &   datatype,
-!    &   parent_proc, msgtag, ! destination=parent_proc, tag=msgtag
-!    &   0, 0, 0,             ! comm, sync, block
-!    &   error_code)
+!       call mpl_send(tmp(1:len_v2),kdest=parent_proc,ktag=msgtag)
 
-!       call mpe_recv(
-!    &   tmp, len_v2,
-!    &   datatype,
-!--  $        1, msgtag + 1,    ! any_source, tag=msgtag + 1
-!    &   1, -1,            ! source=1, tag=-1 (blame MPI!)            
-!    &   0, 0, 0,          ! comm, sync, block
-!    &   recv_count, recv_from, recv_tag,
-!    &   error_code)
+!       call mpl_recv(tmp(1:len_v2),ktag=msgtag + 1,kount=recv_count)
 
 !       if (recv_count /= len_v2) goto 99
 
@@ -201,6 +179,8 @@ subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 !     END
 
 #include "tsmbkind.h"
+
+USE MPL_MODULE
 
 IMPLICIT NONE
 

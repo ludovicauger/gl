@@ -27,6 +27,8 @@ SUBROUTINE GENERIC_SUBNAME &
 
 #include "tsmbkind.h"
 
+USE MPL_MODULE
+
 IMPLICIT NONE
 
 
@@ -43,6 +45,9 @@ SUBROUTINE GENERIC_SUBNAME2 &
        &v, len_v,&
        &pseudo_root)
 #include "tsmbkind.h"
+
+USE MPL_MODULE
+
 INTEGER_M,       intent(in)     :: log_io, len_v
 character*(*), intent(in)     :: operation
 GENERIC_TYPE,  intent(inout)  :: v(len_v)
@@ -55,14 +60,14 @@ INTEGER_M :: error_code
 
 !--   Initialize important parts of OBSORT's  "yomparallel"
 !     if SETUP_OBSORT() haven't been (accidentally?) taken place
-!     However, MPE_INIT() will not be repeated there!
+!     However, MPL_INIT() will not be repeated there!
 call INIT_COMMON(-1,'PARPROC')
 
 !--   To get more accurate timings from the actual worker routine
 !     call barrier first. 
 !     It will eliminate all spin wait times that would otherwise
 !     become part of the worker routine time.
-call MPE_BARRIER(error_code)
+call MPL_BARRIER(KERROR=error_code)
 
 call &
      GENERIC_SUBNAME2 &
@@ -81,6 +86,7 @@ SUBROUTINE GENERIC_SUBNAME2 &
 
 #include "tsmbkind.h"
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,NTREE
+USE MPL_MODULE
 
 
 
@@ -150,17 +156,13 @@ call flush(log_io)
 #endif
 
 do i=1,nchilds
-from = -1
 !--         from = ichild(i)
-call mpe_recv(tmp, len_v, datatype,&
-       &from, msgtag, &! source=child#i, tag=msgtag            
-       &0, 0, 0,            &! comm, sync, block
-       &recv_count, recv_from, recv_tag,&
-       &error_code) 
+CALL MPL_RECV(tmp(1:len_v),KTAG=msgtag,KOUNT=recv_count, &
+      & KRECVTAG=recv_tag,KFROM=recv_from,KERROR=error_code)
 
 #ifdef DEBUG
-write(log_io,*) 'i, from, msgtag=',&
-                   &i, from, msgtag
+write(log_io,*) 'i,  msgtag=',&
+                   &i,  msgtag
 write(log_io,*) 'recv_count, recv_from, recv_tag=',&
                    &recv_count, recv_from, recv_tag
 write(log_io,*) 'len_v, error_code=',&
@@ -175,17 +177,11 @@ if (oper_MAX)  v = max(v,tmp)
 enddo
 
 if (myproc /= rootproc) then
-call mpe_send(v, len_v, datatype,&
-       &parent_proc, msgtag, &! source=child#i, tag=msgtag            
-       &0, 0, 0,              &! comm, sync, block
-       &error_code)
+CALL MPL_SEND(v(1:len_v),KDEST=parent_proc,KTAG=msgtag,KERROR=error_code)
 
 if (LLdist) then
-call mpe_recv(v, len_v, datatype,&
-          &parent_proc, msgtag+1,  &! source=child#i, tag=msgtag+1
-          &0, 0, 0,                &! comm, sync, block
-          &recv_count, recv_from, recv_tag,&
-          &error_code) 
+CALL MPL_RECV(v(1:len_v),KSOURCE=parent_proc,KTAG=msgtag+1,KOUNT=recv_count, &
+      & KRECVTAG=recv_tag,KFROM=recv_from,KERROR=error_code)
 
 if (recv_count /= len_v) goto 9999
 endif
@@ -194,10 +190,7 @@ endif
 if (LLdist) then
 do i=1,nchilds
 to = ichild(i)
-call mpe_send(v, len_v, datatype,&
-          &to, msgtag+1,    &! source=child#i, tag=msgtag            
-          &0, 0, 0,          &! comm, sync, block
-          &error_code) 
+CALL MPL_SEND(v(1:len_v),KDEST=to,KTAG=msgtag+1,KERROR=error_code)
 
 enddo
 endif
@@ -206,7 +199,7 @@ return
 
 9999 continue
 write(log_io,*)'*** Error in GLOBAL_OPER '//operation//&
-    &' failed for datatype#',datatype
+    &' failed for datatype#',datatype,' got ',recv_count,' expected ',len_v
 call endrun
 
 END SUBROUTINE GENERIC_SUBNAME2

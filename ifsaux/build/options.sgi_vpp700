@@ -1,2 +1,2 @@
 #   VPP option file
-CP_OPT	=	 -Wp,-DVPP -Wp,-DMPIIOSIM  -I./include
+CP_OPT	=	 -Wp,-DVPP -Wp,-DMPIIOSIM  -I./include -I../include

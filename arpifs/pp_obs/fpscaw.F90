@@ -1,10 +1,10 @@
 !ocl list_copy(32,IADDR)
 !ocl list_copy(32,KFPEXT)
 SUBROUTINE FPSCAW(KFRSTLOFF,&
-                  &LDMESSP,KPROMA,KLEN,KSTART,KEND,KGLN,KGLX,&
+                  &KPROMA,KLEN,KSTART,KEND,KGLN,KGLX,&
                   &KDIM1N,KDIM1X,KDIM2N,KDIM2X,&
                   &KDLUN,KDLUX,KDGUN,KDGUX,&
-                  &KFLDX,KSTALAT,KFPEXT,KBUFP,KW,KGL1,&
+                  &KFLDX,KSTALAT,KFPEXT,KW,KGL1,&
                   &KLONN,KLON,KLOS,KLOSS,KLA,KL0,KFPCT)
 
 #ifdef DOC
@@ -42,7 +42,7 @@ SUBROUTINE FPSCAW(KFRSTLOFF,&
 
 !        Explicit arguments :
 !        --------------------
-!        LDMESSP,KDIM1N,KDIM1X and KW are DM-global.
+!        KDIM1N,KDIM1X and KW are DM-global.
 !        KDLUN,KDLUX,KDGUN,KDGUX are DM-global.
 !        All the other following quantities involved in DM computations 
 !         are DM-local.
@@ -51,7 +51,6 @@ SUBROUTINE FPSCAW(KFRSTLOFF,&
 !          KFRSTLOFF  - Difference 'DM-global numbering of latitudes' -
 !                       'DM-local numbering of latitudes'
 !                       KFRSTLOFF=0 if not distributed memory.
-!          LDMESSP    - .T./.F.: distributed/not distributed memory.
 !          KPROMA     - first horizontal dimension for interpolation buffers.
 !          KLEN       - horizontal dimension for interpolation point quantities.
 !          KSTART     - first element of arrays where computations are 
@@ -74,8 +73,6 @@ SUBROUTINE FPSCAW(KFRSTLOFF,&
 !                       to (ILON=0,IGL) in the KLEN arrays.
 !          KFPEXT     - FULL-POS interpolation buffer extend latitudes over
 !                       poles support (see SUSC2 for allocation).
-!          KBUFP      - position of the latitudes in the buffer.
-!                       Used only if not distributed memory.
 !          KW         - kind of interpolation.
 !                       = 3 ==> 12 or 4 points interpolation
 !                       = 0 ==> buffer transfers instead of interpolations
@@ -136,13 +133,11 @@ INTEGER_M :: KGL1
 
 !     INPUT:
 INTEGER_M,INTENT(IN) :: KFRSTLOFF,KFPCT
-LOGICAL,INTENT(IN) :: LDMESSP
 INTEGER_M,INTENT(IN) :: KPROMA,KLEN,KSTART,KEND,KGLN,KGLX
 INTEGER_M,INTENT(IN) :: KDIM1N,KDIM1X,KDIM2N,KDIM2X
 INTEGER_M,INTENT(IN) :: KDLUN,KDLUX,KDGUN,KDGUX,KFLDX,KW
 INTEGER_M,INTENT(IN) :: KSTALAT(KGLN:KGLX)
 INTEGER_M,INTENT(IN) :: KFPEXT(KDIM1N:KDIM1X,KDIM2N:KDIM2X)
-INTEGER_M,INTENT(IN) :: KBUFP(KGLN:KGLX)
 INTEGER_M,INTENT(IN) :: KLONN(KLEN),KLON(KLEN)
 INTEGER_M,INTENT(IN) :: KLOS(KLEN),KLOSS(KLEN)
 INTEGER_M,INTENT(IN) :: KLA(KLEN)
@@ -163,19 +158,11 @@ INTEGER_M :: IFLDOFF, ILA0, ILA1, ILA1G, ILA2, ILA2G,&
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IF (LDMESSP) THEN
-  DO JGLLOC=KGLN,KGLX
-    IADDR(JGLLOC)=KSTALAT(JGLLOC)
-  ENDDO
-  IPCT=KFPCT
-  IFLDOFF=1
-ELSE
-  DO JGLLOC=KGLN,KGLX
-    IADDR(JGLLOC)=KSTALAT(JGLLOC)+KPROMA*(KFLDX*(KBUFP(JGLLOC)-1))
-  ENDDO
-  IPCT=KBUFP(KGL1)
-  IFLDOFF=KFLDX
-ENDIF
+DO JGLLOC=KGLN,KGLX
+  IADDR(JGLLOC)=KSTALAT(JGLLOC)
+ENDDO
+IPCT=KFPCT
+IFLDOFF=1
 
 !     ----------------------------------------------------------------
 

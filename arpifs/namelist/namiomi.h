@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMIOMI/LWARM,NMUPD,CFVATRA
+NAMELIST/NAMIOMI/LWARM,NMUPD,CFVATRA,LREADVAZX,LREADSP
 
 !     ------------------------------------------------------------------
 

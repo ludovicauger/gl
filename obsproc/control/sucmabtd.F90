@@ -41,7 +41,7 @@ USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,&
             &NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,&
             &NCMTORDE ,NCMTORBA ,NCM1DVCA ,NCMTORDEA,&
             &NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,NCMSSCCF ,NCMSSCBW ,&
-            &NCMSSANP ,&
+            &NCMSSANP ,NCMRO3HEI,&
             &NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,&
             &NCMSCIRF ,NCMSCIRS ,NCMSCDIS
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
@@ -441,6 +441,32 @@ NCMSSCBW = 6
 !*          7.4.3.6 ANTENNA POLARISATION
 
 NCMSSANP = 7
+
+!*          7.5   SATEM (RETRIEVED OZONE LAYERS)
+!                 AT THE MOMENT THERE ARE 2 ENTRIES:
+!                 1. DATUM EVENTS (PART 2)
+!                 2. (TANGENT) HEIGHT
+
+
+!*          7.5.1 BODY LEN.
+
+NCMTBLN (  12,NSATEM) = 2
+NCMTBLNI(  12,NSATEM) = 1
+
+!*          7.5.2 INTEGER PART
+
+
+!*          7.5.2.1 DATUM EVENTS (PART 2) WORD POSITION 
+
+NCMDEV2(  12,NSATEM) = 1
+
+!*          7.5.3 REAL PART
+
+
+!*          7.5.3.1 (TANGENT) HEIGHT
+
+NCMRO3HEI = 2
+
 !*
 !-----------------------------------------------------------------------
 

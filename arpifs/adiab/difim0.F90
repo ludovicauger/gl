@@ -6,10 +6,10 @@ SUBROUTINE DIFIM0(KLATP,KLEV,PKD,PVER,PSCD,PAL,PDV)
 !     --------------------
 !      Input  
 !      -----
-!        KLATP = NDGL+1
+!        KLATP = KDGL+1
 !        KLEV - vertical dimension
-!        PKD  - min. diffusion coefficient (Kd_min)
-!        PVER - vertical dependency of Kd * ratio of Kd/Kd_min for given field
+!        PKD  - diffusion coefficient 
+!        PVER - vertical dependency of K
 !        PSCD - scaling factor
 !        PAL  - precomputed array for matrix inversion
 
@@ -20,6 +20,12 @@ SUBROUTINE DIFIM0(KLATP,KLEV,PKD,PVER,PSCD,PAL,PDV)
 !   Author:
 !   -------
 !     M. Tolstykh, 04/1996
+
+!   Modifications.
+!   --------------
+!    M.Hamrud   01/11/00 : trans package+remove pole point
+!    M. Tolstykh, 11/2000 -  vertical dependency
+!    J.Padilla Barbosa15/01/01:restore poles boundary condtns+bug corrections 
 
 !   INPUT:
 
@@ -32,12 +38,12 @@ IMPLICIT NONE
 INTEGER_M :: KLATP
 INTEGER_M :: KLEV
 
-REAL_B :: PAL(9,0:KLATP)
+REAL_B :: PAL(9,KLEV,0:KLATP)
 REAL_B :: PSCD(0:KLATP)
 REAL_B :: PVER(KLEV)
 REAL_B :: PKD
 !   INPUT/OUTPUT:
-REAL_B :: PDV(0:KLATP,2,KLEV)
+REAL_B :: PDV(2,KLEV,0:KLATP)
 !   LOCAL:
 REAL_B :: ZB(KLEV,4)
 REAL_B :: ZD1(KLEV,0:KLATP),ZTT(2,KLEV,0:KLATP)
@@ -46,21 +52,23 @@ REAL_B :: ZD1(KLEV,0:KLATP),ZTT(2,KLEV,0:KLATP)
 INTEGER_M :: JJ, JK
 
 
-DO JK = 1, KLEV
-  DO JJ = 0, KLATP
-    ZD1(JK,JJ)= PDV(JJ,1,JK) * PSCD(JJ)/PVER(JK)
+DO JJ = 0, KLATP
+  DO JK = 1, KLEV
+    ZD1(JK,JJ)= PDV(1,JK,JJ) * PSCD(JJ)/PVER(JK)
   ENDDO
-  ZB(JK,4) = PAL(5,0)
-  ZB(JK,2) = _ONE_/PKD
+ENDDO
+DO JK = 1, KLEV
+  ZB(JK,4) = PAL(5,JK,0)
+  ZB(JK,2) = _ONE_/(PVER(JK)*PKD)
   ZB(JK,3) = -_ONE_
-  ZB(JK,1) = PAL(5,0)
+  ZB(JK,1) = PAL(5,JK,0)
 ENDDO
 
 CALL MVECTR(KLATP+1,KLEV,ZTT,ZB,PAL,ZD1)
 
-DO JK = 1, KLEV
-  DO JJ = 0, KLATP
-    PDV(JJ,1,JK) = ZTT(2,JK,JJ)*PVER(JK)
+DO JJ = 0, KLATP
+  DO JK = 1, KLEV
+    PDV(1,JK,JJ) = ZTT(2,JK,JJ)
   ENDDO
 ENDDO
 

@@ -3,7 +3,7 @@ SUBROUTINE SULUN(KULOUT)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP   ,LOUTPUT
+USE YOMCT0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
             &NPOSGG   ,NSPHMO   ,NHOUMO   ,NPINMI   ,NFREQ2   ,&
             &NLTYPE   ,NTIDE    ,NTRJSH   ,NTRJGG   ,NINMSH   ,&
@@ -117,13 +117,8 @@ NULDISP    =  2
 !     If DM version diagnostic output optionally only on subset of PEs
 !     NULNAM is set in sumpini.F to JPNULNAM defined in pardim.h  
 
-IF (LMESSP) THEN
-  KULOUT   =  20
-  CALL SUMPOUT(KULOUT)
-ELSE
-  KULOUT     =  6
-  LOUTPUT=.TRUE.
-ENDIF
+KULOUT   =  20
+CALL SUMPOUT(KULOUT)
 
 NSCRTCH    =  8
 NULFP10    =  9

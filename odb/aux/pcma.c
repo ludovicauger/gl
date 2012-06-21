@@ -1,27 +1,29 @@
 #include "pcma.h"
 
+/* Re-introduced 11-Oct-2000 by SS */
+#define METHOD_3_NOT_DISABLED 1
+
 int pcma_blocksize = MINBLOCK;
 int pcma_verbose   = 0;
 
 static 
-int (*pack_func_list[])
+int (*pack_func_list[10])
 (FILE *fp_out, const double cma[], int lencma, Packbuf *pbuf) = 
 {
-  NULL,
-  pcma_1_driver,  /* Method 1 : RMDI packing */
+  NULL,           /* Method 0 : no packing; no relevance here */
+  NULL,           /* Method 1 : not defined */
   pcma_2_driver,  /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
 #ifdef METHOD_3_NOT_DISABLED   
   pcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch */
 #else
   NULL,           /* Method 3 : Lempel-Ziv-Welch; a bug has been discovered */
 #endif
-  pcma_4_driver,  /* Method 4 : Separate genuine double from integers */
+  NULL,           /* Method 4 : not defined */
   pcma_5_driver,  /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
-  pcma_6_driver,  /* Method 6 : Same as 2, but also compresses small numbers [1..65535] */
-  pcma_7_driver,  /* Method 7 : Same as 2, but compresses via 3 most frequent numbers (excl. ZERO & RMDI) */
-  pcma_8_driver,  /* Method 8 : uint zero off packing */
+  NULL,           /* Method 6 : not defined */
+  NULL,           /* Method 7 : not defined */
+  NULL,           /* Method 8 : not defined */
   pcma_9_driver,  /* Method 9 : repeated word */
-  NULL            /* End of function list */
 };
 
 int
@@ -42,13 +44,8 @@ pcma(        FILE *fp_in,
 
   switch (method) {
     /* CMA-specific bitmap methods */
-  case 1:
   case 2:
-  case 4:
   case 5:
-  case 6:
-  case 7:
-  case 8:
   case 9:
     if (sizeof(double)/sizeof(unsigned int) != 2) {
       /* Error : There ain't exactly two uint words per double word */

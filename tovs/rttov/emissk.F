@@ -283,7 +283,7 @@ C
 C     -----------------------------------------------------------------
 C*         1.   SET UP SURFACE EMISSIVITIES.
 C               --- -- ------- ------------
-       EMIS(J) = EMIS(J) + PEMS(J) 
+       EMIS(J) = PEMS(J) 
  220  CONTINUE 
 C       
       RETURN 

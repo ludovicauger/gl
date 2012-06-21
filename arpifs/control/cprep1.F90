@@ -4,7 +4,7 @@ SUBROUTINE CPREP1
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSAG   ,NDGENG   ,&
-            &NDLON    ,NDLSM    ,NFLEVG   ,NSMAX    ,NSEFRE   ,&
+            &NDLON    ,NFLEVG   ,NSMAX    ,NSEFRE   ,&
             &NSPEC    ,NSPEC2   ,NS3D     ,NS2D
 USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
             &NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
@@ -13,7 +13,7 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF
 USE YOMCST   , ONLY : RG       ,R
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH   ,NULCL1
-USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NBDYSZ   ,NSTAGP   ,NGPTOTG
+USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NGPTOTG
 USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,RLAPIN
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
             &CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
@@ -110,6 +110,8 @@ USE YOEVEG    , ONLY : RVCOV
 !  Computations of SURFRESERV.EAU and PROFRESERV.EAU whith SWVLi instead of SWLi
 ! Modified 00-10-25 (Patrick SAEZ *CNRM/GMAP*)
 !  Computations of Percentage of Vegetation whith new mars fields(27/06/00-> )
+! Modified 00-12-12 (Patrick SAEZ *CNRM/GMAP*)
+!  portage en distribue 1 PROC.
 ! -----------------------------------------------------------------
 #endif
 
@@ -118,7 +120,6 @@ IMPLICIT NONE
 
 
 
-#include "nammars.h"
 
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M, PARAMETER:: JPFILN=10 ! max number of input GRIB files to be read
@@ -137,7 +138,7 @@ REAL_B, PARAMETER   :: PPZD4=1.89_JPRB
 
 INTEGER_M :: IDATEF(11)
 INTEGER_M :: IGRIB(MAX(2*NSPEC,NGPTOTG))
-INTEGER_M :: ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1))
+INTEGER_M :: ISEC0(2),ISEC1(60),ISEC2(22+NDGLG)
 INTEGER_M :: ISEC3(2),ISEC4(42)
 INTEGER_M :: IDATEC(11) ! Date of climatological file if LLCLIM
 INTEGER_M :: IGRBS(JPSTOIA) ! grib codes of the stored fields.
@@ -150,7 +151,6 @@ REAL_B :: ZFASPS(NSPEC2)   ! Spectral data to send/receive to reespe/speree.
 REAL_B :: ZFPDAT(NSEFRE)   ! Spectral working array.
 REAL_B :: ZFAGG(NGPTOTG)   ! Grid-point data to write on FA file.
 REAL_B :: ZFAGGA(NGPTOTG,JPSTOIA) ! Grid-point data to store.
-REAL_B :: ZFAGGS(NBDYSZ)   ! Grid-point data to send/receive to reespe/speree.
 REAL_B :: ZFACDST(NGPTOTG) ! store CDST to compute PROFTEMPERATURE
 REAL_B :: ZFASTL4(NGPTOTG) ! store STL4 to compute PROFTEMPERATURE
 REAL_B :: ZFALSM(NGPTOTG)  ! store Land/Sea Mask
@@ -221,6 +221,8 @@ END TYPE CHAMPSCST
 
 TYPE(CHAMPSCST),DIMENSION(11) :: FIELDCST
 
+#include "nammars.h"
+
 ! ** Initialization.
 FIELDCST(1)=CHAMPSCST('SURFRESERV.GLACE    ',0.,0.,.FALSE.)
 FIELDCST(2)=CHAMPSCST('PROFRESERV.GLACE    ',0.,0.,.FALSE.)
@@ -285,13 +287,11 @@ DO JFILN=1,JPFILN
     WRITE(NULOUT,*) 'NSPEC=',NSPEC
     WRITE(NULOUT,*) 'NSPEC2=',NSPEC2
     WRITE(NULOUT,*) 'NSEFRE=',NSEFRE
-    WRITE(NULOUT,*) 'NDLSM=',NDLSM
     WRITE(NULOUT,*) 'NDLON=',NDLON
     WRITE(NULOUT,*) 'NDGLG=',NDGLG
-    WRITE(NULOUT,*) 'NDGENG=',NDGENG
-    WRITE(NULOUT,*) 'NDGSAG=',NDGSAG
     WRITE(NULOUT,*) 'NFLEVG=',NFLEVG
-    WRITE(NULOUT,*) 'NLOENG=',NLOENG
+    WRITE(NULOUT,*) 'NLOENG='
+    WRITE(NULOUT,'(25(1X,I4))')(NLOENG(JGL),JGL=NDGSAG,NDGENG)
     WRITE(NULOUT,*) 'NGPTOTG=',NGPTOTG
     WRITE(NULOUT,*) 'LLCLIM=',LLCLIM
 
@@ -909,28 +909,13 @@ DO JFILN=1,JPFILN
 ! has to be grid-point.
 
       WRITE(NULOUT,*) 'Call speree.'
-      CALL SPEREE(1,1,ZFASP,ZFAGGS)
-      INDEX=0
-      DO JGL=1,NDGLG
-        DO JLON=1,NLOENG(JGL)
-          ZFAGG(INDEX+JLON)=ZFAGGS(JLON+NSTAGP(JGL))
-        ENDDO
-        INDEX=INDEX+NLOENG(JGL)
-      ENDDO
+      CALL SPEREE(1,1,ZFASP,ZFAGG)
     ELSEIF(.NOT.LLINPFS.AND.LLOUTFS) THEN
 
 ! The input field is grid-point and the output one
 ! has to be spectral.
-
-      INDEX=0
-      DO JGL=1,NDGLG
-        DO JLON=1,NLOENG(JGL)
-          ZFAGGS(JLON+NSTAGP(JGL))=ZFAGG(INDEX+JLON)
-        ENDDO
-        INDEX=INDEX+NLOENG(JGL)
-      ENDDO
       WRITE(NULOUT,*) 'Call reespe.'
-      CALL REESPE(1,1,ZFASP,ZFAGGS)
+      CALL REESPE(1,1,ZFASP,ZFAGG)
     ENDIF
 
 ! ** Odd scalings.
@@ -981,15 +966,9 @@ DO JFILN=1,JPFILN
         DO JFRE=1,NSPEC2
           ZFASPS(JFRE)=ZFASP(JFRE)
         ENDDO
-        CALL SPEREE(1,1,ZFASPS,ZFAGGS)
-        ZMIN=ZFAGGS(1+NSTAGP(1))
-        ZMAX=ZFAGGS(1+NSTAGP(1))
-        DO JGL=1,NDGLG
-          DO JLON=1,NLOENG(JGL)
-            ZMIN=MIN(ZMIN,ZFAGGS(JLON+NSTAGP(JGL)))
-            ZMAX=MAX(ZMAX,ZFAGGS(JLON+NSTAGP(JGL)))
-          ENDDO
-        ENDDO
+        CALL SPEREE(1,1,ZFASPS,ZFAGG)
+        ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+        ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
         WRITE(NULOUT,*) 'Extrema in grid-point space:'
         WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
 
@@ -1177,8 +1156,8 @@ ENDDO   ! end of work on each GRIB file
    IF (LLCVL.AND.LLCVH.AND.LLTVL.AND.LLTVH) THEN
      CLSUFF='PROP.VEGETAT ' 
      DO JGPTOTG=1,NGPTOTG
-       ZFAGG(JGPTOTG)=(ZFCVH(JGPTOTG)*RVCOV(ZFTVH(JGPTOTG))) + &
-                     &(ZFCVL(JGPTOTG)*RVCOV(ZFTVL(JGPTOTG)))
+       ZFAGG(JGPTOTG)=(ZFCVH(JGPTOTG)*RVCOV(NINT(ZFTVH(JGPTOTG)))) + &
+                     &(ZFCVL(JGPTOTG)*RVCOV(NINT(ZFTVL(JGPTOTG))))
      ENDDO
      ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
      ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))

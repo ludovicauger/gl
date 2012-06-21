@@ -1,0 +1,16 @@
+//
+//-- ODB/SQL file 'obsort_satob.sql'
+//
+//   Last updated:  19-Jan-2000
+//
+
+SET $all = 1;
+SET $pe = 0;
+
+CREATE VIEW obsort_satob AS
+  SELECT target, "*@satob"
+    FROM index, hdr, sat, satob
+   WHERE obstype = $satob
+     AND ($all = 1 OR status.active = 1)
+     AND  paral($pe, target)
+;

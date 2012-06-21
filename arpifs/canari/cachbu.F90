@@ -1,7 +1,7 @@
 SUBROUTINE CACHBU( PLAT , PLON , PDIST , KNUMB , KLNBB )
 !****--------------------------------------------------------------------------
-!****  DK CACHBU : Calcul des numeros des boites contenues dans un
-!****     ------   cercle de rayon PDIST, centre en PLAT et PLON.
+!****   CACHBU : Calcul des numeros des boites contenues dans un
+!****   ------   cercle de rayon PDIST, centre en PLAT et PLON.
 !****
 !****   Auteur :      VC 08/92
 !****--------------------------------------------------------------------------
@@ -26,19 +26,17 @@ SUBROUTINE CACHBU( PLAT , PLON , PDIST , KNUMB , KLNBB )
 !*** ----------
 !***---------------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RPI      ,RA
-USE QAPABO   , ONLY : JPBNLA   ,JPBNLO   ,JPBNBT   ,JPBNBU
+USE QAPABO   , ONLY : NBONLA   ,NBONLO   ,NBONBT   ,NBONBU
 USE QALOLA   , ONLY : RLAB     ,RLOB
 
-
-
 IMPLICIT NONE
+
 INTEGER_M :: KLNBB
 REAL_B ::    PLAT, PLON, PDIST
-INTEGER_M :: KNUMB(JPBNBT)
+INTEGER_M :: KNUMB(NBONBT)
 
 INTEGER_M :: ILA, ILO, ILAD, ILAF, ILOD, ILOF
 REAL_B ::    ZDLAT, ZDLON, ZDISLA, ZLABO, ZDISLO, ZLOBO, ZDLALO
@@ -53,35 +51,34 @@ INTEGER_M :: IKLO
 !**----------------------------------------------------------------------------
 !**  - 1 - Determination des boites distantes de moins de PDIST de (PLAT,PLON)
 !**        -------------------------------------------------------------------
-!**
 
-ZDLAT  = REAL(JPBNLA,JPRB) / RPI
-ZDLON  = REAL(JPBNLO,JPRB) / RPI * _HALF_
+ZDLAT  = REAL(NBONLA,JPRB) / RPI
+ZDLON  = REAL(NBONLO,JPRB) / RPI * _HALF_
 ZDISLA = PDIST / RA
-ILA    = JPBNLA/2 - NINT((PLAT         ) * ZDLAT - _HALF_)
+ILA    = NBONLA/2 - NINT((PLAT         ) * ZDLAT - _HALF_)
 ILO    = 1 + NINT(PLON * ZDLON - _HALF_)
-ILAD   = JPBNLA/2 - NINT((PLAT + ZDISLA) * ZDLAT - _HALF_)
-ILAF   = JPBNLA/2 - NINT((PLAT - ZDISLA) * ZDLAT - _HALF_)
+ILAD   = NBONLA/2 - NINT((PLAT + ZDISLA) * ZDLAT - _HALF_)
+ILAF   = NBONLA/2 - NINT((PLAT - ZDISLA) * ZDLAT - _HALF_)
 
 ! si on va au dessus d'un pole ...
 
 IF (ILAD  <=  1) THEN
-  KLNBB = 1 + (1-ILAD) * JPBNLO
+  KLNBB = 1 + (1-ILAD) * NBONLO
   DO JBO = 1 , KLNBB
     KNUMB(JBO) = JBO
   ENDDO
   ILAD = 2 + (1-ILAD)
-ELSEIF (ILAF  >=  JPBNLA) THEN
-  KLNBB = 1 + (ILAF-JPBNLA) * JPBNLO
+ELSEIF (ILAF  >=  NBONLA) THEN
+  KLNBB = 1 + (ILAF-NBONLA) * NBONLO
   DO JBO = 1 , KLNBB
-    KNUMB(JBO) = JPBNBU - JBO
+    KNUMB(JBO) = NBONBU - JBO
   ENDDO
-  ILAF = JPBNLA - 1 - (ILAF-JPBNLA)
+  ILAF = NBONLA - 1 - (ILAF-NBONLA)
 ELSE
   KLNBB = 0
 ENDIF
 
-! maintenant on travaille par latitudes non polaires [2,JPBNLA-1]
+! maintenant on travaille par latitudes non polaires [2,NBONLA-1]
 
 DO JLA = ILAD , ILAF
 
@@ -108,9 +105,9 @@ DO JLA = ILAD , ILAF
 ! rectification au franchissement de Greenwich
 
     IF (JLO  <  1) THEN
-      IKLO = JLO + JPBNLO
-    ELSEIF (JLO  >  JPBNLO) THEN
-      IKLO = JLO - JPBNLO
+      IKLO = JLO + NBONLO
+    ELSEIF (JLO  >  NBONLO) THEN
+      IKLO = JLO - NBONLO
     ELSE
       IKLO = JLO
     ENDIF
@@ -130,7 +127,7 @@ DO JLA = ILAD , ILAF
     ZDLALO = CADIT2( PLAT , PLON , ZLABO , ZLOBO )
     IF ( ZDLALO  <=  PDIST**2 ) THEN
       KLNBB        = KLNBB + 1
-      KNUMB(KLNBB) = 1 + (JLA-2) * JPBNLO + IKLO
+      KNUMB(KLNBB) = 1 + (JLA-2) * NBONLO + IKLO
     ENDIF
   ENDDO
 ENDDO

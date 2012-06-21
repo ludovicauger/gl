@@ -3,10 +3,11 @@ SUBROUTINE DISGRIDFP(PREALG,PREALL,KNFG,KDIMGP,KGPL,KGPLX,KGPIND,&
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC
+USE MPL_MODULE
 
 !**** *DISGRIDFP* - Routine to send and receive all distributed output 
 !                  grid point fields for FULL-POS fields
@@ -57,6 +58,7 @@ USE YOMCT0   , ONLY : NPROC
 !     --------------
 !        Original : 98-10
 !        R. El Khatib 99-02-16 Symetry with DIWRGRFP
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ----------------------------------------------------
 
 
@@ -78,8 +80,8 @@ REAL_B, ALLOCATABLE :: ZBUF(:)
 LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IERR, IFLD, ILEN, ILENB, ILENR, IRCV,&
-             &ISENDER, ITAG, ITAGR, JFLD, JJ, JROC
+INTEGER_M :: I, IERR, IFLD, ILEN, ILENB, IRCV,&
+             &ITAG, JFLD, JJ, JROC
 
 
 !   -----------------------------------------------------
@@ -122,10 +124,8 @@ IF (KNFL > 0) THEN
         ENDDO
         ITAG = MTAGDISTGP + MYPROC
         ILEN=KGPD(JROC)*KNFL
-        CALL MPE_SEND(ZBUF,ILEN,MREALT,JROC,ITAG,0,0,0,IERR)
-        IF(IERR < 0)THEN
-          CALL ABOR1(' DISGRIDFP : ERROR IN MPE_SEND')
-        ENDIF
+        CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='DISGRIDFP:')
       ENDIF
     ENDIF
   ENDDO
@@ -148,13 +148,11 @@ IF (KGPL > 0) THEN
         IRCV = JROC
         ITAG = MTAGDISTGP + IRCV
         ILENB=KGPL*KNFD(JROC)
-        CALL MPE_PROBE(IRCV,ITAG,0,LLWAIT,LLEXIST,IERR)
+        CALL MPL_PROBE(KSOURCE=IRCV,KTAG=ITAG,LDWAIT=LLWAIT,LDFLAG=LLEXIST, &
+        &     CDSTRING='DISGRIDFP:')
         IF (LLEXIST) THEN
-          CALL MPE_RECV(ZBUF,ILENB,MREALT,IRCV,ITAG,0,0,0,ILENR,&
-           &ISENDER,ITAGR,IERR)
-          IF (IERR < 0) THEN
-            CALL ABOR1('DISGRIDFP : ERROR IN MPE_RECV')
-          ENDIF
+          CALL MPL_RECV(ZBUF(1:ILENB),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+           & CDSTRING='DISGRIDFP:')
           LLWAITRECV(JROC)=.FALSE.
           DO JFLD=1,KNFD(JROC)
             IFLD=KFLDOFF(JROC)+JFLD

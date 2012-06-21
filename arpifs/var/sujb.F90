@@ -69,13 +69,13 @@ USE YOMJG    , ONLY : &
             &RAMENER  ,&
             &RSCENER  ,NOFCEF   ,NPCKFFCE ,&
             &NEXPBFCE ,LFGNMI   ,&
-            &LINVJGNRI
+            &LINVJGNRI,LJGNRSGP ,L_JBVCOORD
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
             &NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
             &LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP
 USE YOMINI   , ONLY : NEINI
-USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, LJBWREAD, CINFCDF,&
-            &N_FCDIFFS,LJBWFDMEM, N_WAVELET_CUTOFFS,&
+USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, CINFCDF, CINREF,&
+            &N_FCDIFFS, N_DIFFS_PER_REF, LJBWFDMEM, N_WAVELET_CUTOFFS,&
             &N_WAVELET_SCALES
 
 
@@ -85,9 +85,6 @@ INTEGER_M :: ICUTOFFS(100)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IITNMI, INSCALES
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSPOK
 
 #include "namjg.h"
 !      -----------------------------------------------------------
@@ -112,6 +109,8 @@ LSPFCE  = .FALSE.
 LNOQ    = .FALSE.
 LSUBFG  = .TRUE.
 LINVJGNRI = .FALSE.
+L_JBVCOORD = .FALSE.
+LJGNRSGP= .FALSE.
 LUVPAT  = .TRUE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
@@ -120,10 +119,11 @@ LJBTEST = .FALSE.
 LJBENER = .FALSE.
 LJBWAVELET = .FALSE.
 LJBWSTATS  = .FALSE.
-LJBWREAD   = .FALSE.
 LJBWFDMEM  = .TRUE.
 CINFCDF    = 'fcdiff'
+CINREF     = 'rstate'
 N_FCDIFFS  = 0
+N_DIFFS_PER_REF = 0
 
 NPCKFFCE = 1
 NEXPBFCE = 6
@@ -176,13 +176,6 @@ READ(NULNAM,NAMJG)
 
 IF (NCNTVAR == 1) LCFCE = .TRUE.
 L3DBGERR = L3DBGERR .AND. .NOT.LCFCE
-
-!*        Do the normalization by background errors in spectral space
-!*        if the user has asked for it (by setting LSPFCE=.T. in the
-!*        namelist) or if compatible with LCFCE etc.
-
-LLSPOK = .NOT.( .NOT.LCFCE .OR. .NOT.LNOQ)
-LSPFCE = LSPFCE .OR. LLSPOK
 
 !*       3.2   Modify NMI settings if necessary
 !              --------------------------------
@@ -240,15 +233,13 @@ IF (.NOT.LUVPAT)&
   &CALL ABOR1 ('LUVPAT==.F. is incompatible with LSTABAL==.T.')
 
 IF (LJBWAVELET) THEN
-  IF (.NOT.(LJBWREAD.OR.LJBWSTATS))&
-   &CALL ABOR1 ('Wavelet Jb: LJBWREAD and JBWSTATS both false')
   IF (LJBWSTATS.AND.N_FCDIFFS <= 0)&
    &CALL ABOR1 ('Wavelet Jb: LJBWSTATS.AND.N_FCDIFFS <= 0')
 
 !       Do some dimensioning
 
-  INSCALES=10
-  ICUTOFFS(1:INSCALES) = (/106, 82, 63, 42, 30, 21, 15, 10, 7, 4/)
+  INSCALES=12
+  ICUTOFFS(1:INSCALES) = (/319, 255, 159, 95, 63, 42, 30, 21, 15, 10, 7, 4/)
 
   N_WAVELET_SCALES=INSCALES
   DO WHILE (ICUTOFFS(1+INSCALES-N_WAVELET_SCALES) > NSMAX)
@@ -257,10 +248,6 @@ IF (LJBWAVELET) THEN
 
   N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES) =&
    &ICUTOFFS(1+INSCALES-N_WAVELET_SCALES:INSCALES)
-
-  WRITE (NULOUT,*) 'Number of wavelet scales: ',N_WAVELET_SCALES
-  WRITE (NULOUT,*) 'Wavelet filter cutoffs: ',&
-   &N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)
 
 ENDIF
 
@@ -272,17 +259,32 @@ ENDIF
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMJG  '')')
 WRITE(NULOUT,NAMJG)
 
-IF (LCFCE) THEN
-  WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')
-ENDIF
-IF (LSPFCE) THEN
-  WRITE(NULOUT,'('' Background error normalization in spectral space'')')
-ENDIF
-IF (LNONSEP) THEN
-  WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
-ENDIF
-WRITE(NULOUT,*)&
+IF (LJBWAVELET) THEN
+  WRITE (NULOUT,'(/'' Jb formulation is: Wavelet Jb'')')
+  WRITE (NULOUT,'(/'' -----------------------------''/)')
+  WRITE (NULOUT,*) 'Number of wavelet scales: ',N_WAVELET_SCALES
+  WRITE (NULOUT,*) 'Wavelet filter cutoffs: ',&
+   &N_WAVELET_CUTOFFS(1:N_WAVELET_SCALES)
+
+ELSE
+  WRITE(NULOUT,*)&
    &' Jb is using a statistical balance formulation (J. Derber)'
+ENDIF
+
+IF (LJBWAVELET .AND. LJBWSTATS) &
+  & WRITE(NULOUT,'('' Wavelet Jb statistics file will be recalculated'')')
+
+IF (L_JBVCOORD) &
+  & WRITE(NULOUT,'('' Jb vertical coordinate will be used'')')
+
+IF (LCFCE) &
+  & WRITE(NULOUT,'('' Background errors will be horizontally averaged'')')
+
+IF (LSPFCE) &
+  & WRITE(NULOUT,'('' Background error normalization in spectral space'')')
+
+IF (LNONSEP) &
+  & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
 
 !      -----------------------------------------------------------------
 

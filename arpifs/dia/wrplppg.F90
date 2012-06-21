@@ -44,6 +44,7 @@ SUBROUTINE WRPLPPG(CDCONF)
 !        Modified : 99-05-07 D.Dent       (remove scaling for relative humidity)
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 00-02-16 T.Stockdale  (seasonal stream in fdb)
+!        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
@@ -57,7 +58,7 @@ USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,NPRTRW   ,&
-            &LMESSP   ,NSTEPINI ,LOBSC1
+            &NSTEPINI ,LOBSC1
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NPROMA   ,&
             &NFGPUA   ,NG2D1    ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
@@ -78,6 +79,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMCST   , ONLY : RDAY
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -104,11 +106,11 @@ INTEGER_M :: IGRIBIOSH(5,NG3D1P*NFLEVG+NG2D1)
 INTEGER_M :: IBF, IBSET, ICODE, ICOUNT, ID1, IDAY, IDD,&
              &IEF, IEND, IERR, IFIELDST, IFLDOUT, IFPT, &
              &IGRIBCD, IHOUR, IHOUR1, IHOURS, II, IINC, &
-             &IJUMP, ILEN, ILENF, ILENG, ILENR, ILEVEL, &
+             &IJUMP, ILEN, ILENF, ILENG, ILEVEL, &
              &ILEVLC, ILOCLV, IM1, IMIN, IMM, IMTS, INF, &
              &IPARAM, IPROCA, IPT,IPTA,IPTI,IPTL,IPTQ,IPTO3,&
-             &IRCV, ISEC, ISENDER, ISHMAX, ISKIP, ISND, &
-             &ISP, IST, ISTAT, ITAG, ITAGR, IWORD, IYYMMD, &
+             &IRCV, ISEC, ISHMAX, ISKIP, ISND, &
+             &ISP, IST, ISTAT, ITAG, IWORD, IYYMMD, &
              &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
              &JLEV, JM, JN
 
@@ -119,10 +121,6 @@ LOGICAL :: LLCOM
 INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 
 #include "fcttim.h"
-
-INTERFACE
-#include "extgpf.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -402,11 +400,9 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 
       IF( NSPEC2 > 0.AND. NPROC > 1 )THEN
         ISND = IGRIBIOSH(5,JF)
-        ITAG = MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
-        CALL MPE_SEND(ZFPDAT1,NSPEC2,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1(' WRPLPPG : SH ERROR IN MPE_SEND')
-        ENDIF
+        ITAG = MTAGDISTSP
+        CALL MPL_SEND(ZFPDAT1(1:NSPEC2),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='WRPLPPG:')
       ENDIF
     ENDIF
   ENDDO
@@ -426,13 +422,9 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
         ILEN = NPOSSP(JA+1)-NPOSSP(JA)
         IF( ILEN > 0.AND. NPROC > 1 )THEN
           CALL SET2PE(IRCV,0,0,JA,IBSET)
-          ITAG = MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+IRCV
-          CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,&
-           &NPRCIDS(IRCV),ITAG,0,0,&
-           &0,ILENR,ISENDER,ITAGR,IERR)
-          IF( IERR < 0 )THEN
-            CALL ABOR1(' WRPLPP : SH ERROR IN MPE_RECV')
-          ENDIF
+          ITAG = MTAGDISTSP
+          CALL MPL_RECV(ZFPDAT1(NPOSSP(JA):NPOSSP(JA+1)-1), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRPLPP:')
         ENDIF
       ENDDO
 !     reorder spectral field into required grib format
@@ -484,10 +476,7 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 ! output
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1(' WRPLPPG: SH ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING=' WRPLPPG:')
   ENDIF
 
 ENDDO
@@ -611,27 +600,16 @@ IF (LGPUA) THEN
     DO JF=JFLOOP,MIN(IFIELDST,JFLOOP+IFLDOUT-1)
       IGRIBCD = IGRIBU(JF)
       ILEVEL  = ILEVELU(JF)
-      IF(LMESSP) THEN
-        II=0
-        DO IST=1,NGPTOT,IJUMP
-          IEND  = MIN(IST+IJUMP-1,NGPTOT)
-          ISKIP = IEND-IST+1
-          DO J=IST,IEND
+      II=0
+      DO IST=1,NGPTOT,IJUMP
+        IEND  = MIN(IST+IJUMP-1,NGPTOT)
+        ISKIP = IEND-IST+1
+        DO J=IST,IEND
 !mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
-            ZREAL(J) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ENDDO
-          II = II+NFPAUXB
+          ZREAL(J) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
         ENDDO
-      ELSE
-        IBF = JF
-        IEF = JF
-        INF = 1
-        LLCOM=.FALSE.
-        IDIMG=NDLON*NDGL
-        INFL=1
-        CALL EXTGPF(INF,GAUXBUF,IFLDPTU,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
-         &LLCOM)
-      ENDIF
+        II = II+NFPAUXB
+      ENDDO
 
       CALL OSNDGPF(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))
 
@@ -685,10 +663,7 @@ IF (LGPUA) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRPLPPG: GGU ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING=' WRPLPPG:')
     ENDIF
 
   ENDDO

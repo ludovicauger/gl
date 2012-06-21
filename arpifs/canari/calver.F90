@@ -55,7 +55,7 @@ REAL_B :: ZSST, ZT2, ZSN, ZH2, ZV1
 
 #include "qavari.h"
 
-IGPTSK = 0
+IGPTSK = 1
 ZQVAL  = RMDI
 ICMXXX = KCMXXX
 
@@ -65,7 +65,6 @@ ICMXXX = KCMXXX
 
 IF ( .NOT. LRESCPL ) RETURN
 
-CALL TSKVAL(ITASK,IGPTSK)
 
 !  - 1.1 -  boucle sur les obs.
 

@@ -1,5 +1,6 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMVWRK/LURWRK,CFVWRK,CFVCMA,NPCKFTR,NEXPBTR,NPCKGPTRAJ
+NAMELIST/NAMVWRK/LURWRK,CFVWRK,CFVCMA,NPCKFTR,NEXPBTR,NPCKGPTRAJ,&
+  &NTRSLTYPE,NPCKSLTRAJ
 
 !     ------------------------------------------------------------------
 

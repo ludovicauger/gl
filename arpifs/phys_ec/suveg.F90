@@ -32,6 +32,7 @@ SUBROUTINE SUVEG
 !     -------------
 !     J.-J. MORCRETTE  ECMWF      91/07/14
 !     A. BELJAARS      ECMWF      99/01/05    SURFACE TILES
+!     M. HAMRUD        ECMWF      10/11/00    FIX FOR POT. OVERWRITE
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,6 +53,7 @@ IMPLICIT NONE
 
 !     LOCAL REAL SCALARS
 REAL_B :: RCVKLT, ZCONV, ZLARGE, ZSNOW, ZVK
+INTEGER_B :: ITILES
 
 
 !     ------------------------------------------------------------------
@@ -59,9 +61,10 @@ REAL_B :: RCVKLT, ZCONV, ZLARGE, ZSNOW, ZVK
 !*         1.     SET FIRST SET OF CONSTANTS
 !                 --------------------------
 
-ALLOCATE (RVLAMSK(NTILES))
-ALLOCATE (RVLAMSKS(NTILES))
-ALLOCATE (RVTRSR(NTILES))
+ITILES = MAX(NTILES,8)
+ALLOCATE (RVLAMSK(ITILES))
+ALLOCATE (RVLAMSKS(ITILES))
+ALLOCATE (RVTRSR(ITILES))
 
 NVTYPES=20
 

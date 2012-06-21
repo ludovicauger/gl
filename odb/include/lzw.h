@@ -47,8 +47,8 @@
 #define lzw_encode lzw_pack
 #define lzw_decode lzw_unpack
 
-typedef long           John;
-typedef unsigned long uJohn;
+typedef int           John;
+typedef unsigned int uJohn;
 
 static John	         incount;
 static John	         outcount;
@@ -236,7 +236,7 @@ unsigned char *obuf, John olen)
 {
 	John string;
 	int h,disp,ent;
-	int l;
+	/* int l; */
 	int maxcode;
 	John  first_free;
 	John  nbits;

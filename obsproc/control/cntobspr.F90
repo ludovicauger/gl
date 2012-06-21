@@ -39,6 +39,8 @@ USE YOMIOD   , ONLY : NOUT     ,lnewcmaio, lnewbufrio
 
 USE YOMMPP   , ONLY : MYPROC   ,NPROC    ,COMMUNICATOR,NPROCA   ,&
             &NPROCB   ,L_SUIOD_CALLED, nonparallel
+USE YOMCT0B, ONLY : LECMWF
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -70,6 +72,7 @@ INTEGER_M :: getstackusage
 !--   Determine if NONPARALLEL (=1) execution and initialize LMPP
 !     The default is NONPARALLEL == 0 i.e. assume *PARALLEL* execution 
 
+LECMWF = .TRUE.
 call util_igetenv('NONPARALLEL',0,nonparallel)
 
 !--   Initialize LMPP
@@ -347,11 +350,11 @@ if (LMPP) then
 !
 !    DO J=2,NPROC
 !      I=J
-!      CALL MPE_RECV(ISTACK,1,1,I,ITAG,0,0,0,ILREC,IRECD,ITAGR,IERR)
+!      CALL MPL_RECV(ISTACK,KSOURCE=I,KTAG=ITAG)
 !      WRITE(NOUT,'(I4,11X,I10)') I,ISTACK
 !    ENDDO
 !  ELSE
-!    CALL MPE_SEND(ISTACK,1,1,1,ITAG,0,0,0,IERR)
+!    CALL MPL_SEND(ISTACK,KDEST=1,KTAG=ITAG)
 !  ENDIF
 !-- End of commented out --
 

@@ -1,0 +1,1852 @@
+#
+# build_odb.functions: Korn-shell functions for build_odb
+#
+# Author: Sami Saarinen, ECMWF,  1-Nov-2000
+#
+#----------------------------------------------------------------------------------
+
+#----------------------------------------------------------------------------------
+#==================================== Functions ===================================
+#----------------------------------------------------------------------------------
+
+
+function parcat {
+  [[ $# -lt 1 ]] && return
+  [[ $parallel -ne 1 ]] && return
+  typeset f
+  for f in $*
+  do
+    if [[ -f $f ]] ; then
+      myprint "=== Output of '$f' ==="
+      egrep -v ^FCCD_ $f >&2
+#      cat $f >&2
+      myprint "=== End of output : '$f' ==="
+    fi
+  done
+}
+
+function savepid {
+  SUBPROC="$SUBPROC $*"
+}
+
+function waitfor {
+  if [[ $parallel -eq 1 ]] ; then
+    myprint "Waiting for subprocesses $SUBPROC to complete"
+    date
+    wait
+    date
+  fi
+  SUBPROC=
+}
+
+function print_FCCDs {
+#-- FCCD stands for FC Compiler Dependencies
+  if [[ $# -ge 1 ]] ; then
+    typeset file
+    typeset f
+    for file in $*
+    do
+      f=$(basename $file | sed 's/\..*$//' | tr '[A-Z]' '[a-z]')
+      myprint "FCCD_${f}=$(eval  echo \$FCCD_${f})"
+    done
+  else
+    myprint "Current values of FCCD(s):"
+    set | egrep ^FCCD_ >&2
+    myprint "*******************"
+  fi
+}
+
+function get_FCCDs {
+  [[ $# -lt 1 ]] && return
+  typeset once=0
+  typeset f
+  for f in $*
+  do
+    [[ -f $f ]] && {
+      eval $(egrep ^FCCD_ $f)
+      once=1
+    }
+  done
+  [[ $once -eq 1 ]] && print_FCCDs
+}
+
+function set_FCCDs {
+  typeset file
+  typeset f
+  for file in $*
+  do
+    f=$(basename $file | sed 's/\..*$//' | tr '[A-Z]' '[a-z]')
+    eval FCCD_${f}=1
+  done
+}
+
+function is_FCCD {
+  [[ $# -ne 1 ]] && return 1
+  typeset f=$(basename $1 | sed 's/\..*$//' | tr '[A-Z]' '[a-z]')
+  typeset varname=FCCD_$f
+  typeset value=$(eval echo \$$varname 2>/dev/null)
+  [[ $value -eq 1 ]] && return 0 # FCCD was already set
+  return 1 # FCCD was not set 
+}
+
+function report_error {
+  [[ -f $workdir/in_error ]] && {
+    myprint "***Errors were found : $*"
+#    print_FCCDs
+    [[ $bailout -eq 0 ]] && error_exit
+  }
+}
+
+function set_error {
+  cat /dev/null > $workdir/in_error
+  report_error $*
+}
+
+function check_error {
+  [[ -f $workdir/in_error ]] && {
+    egrep 'Errors were found' $workdir/makelog.* 2>/dev/null || true
+    report_error $*
+  }
+  egrep -i 'syntax error' $workdir/makelog.* 2>/dev/null && {
+    set_error "Syntax error(s)"
+  }
+}
+
+function extraction_error {
+  typeset libname=$1
+  shift
+  typeset objs=$*
+  set_error "$libname: Unable to extract object(s) '$objs'"
+}
+
+function rootdir {
+  cd $ROOTDIR || set_error "rootdir $ROOTDIR"
+  [[ $verbose -eq 1 ]] && myprint "rootdir: Now in $(pwd)"
+}
+
+function dt_begin {
+  myprint "Begin: $(date) : $*"
+}
+
+function dt_end {
+  myprint "  End: $(date) : $*"
+}
+
+function wcd {
+  cd $workdir/$1 || set_error "wcd $workdir/$1"
+  [[ $verbose -eq 1 ]] && myprint "wcd: Now in $(pwd)"
+}
+
+function is_symlink {
+  [[ -L $1 ]] && return 0
+  return 1
+}
+
+function prefix {
+  typeset prefix=$1
+  shift
+  typeset arg
+  typeset rc=""
+  for arg in $*
+  do
+    rc="$rc $prefix$arg"
+  done
+  echo $rc
+}
+
+function postfix {
+  typeset postfix=$1
+  shift
+  typeset arg
+  typeset rc=""
+  for arg in $*
+  do
+    rc="$rc $arg$postfix"
+  done
+  echo $rc
+}
+
+function create_dir {
+  typeset dir
+  for dir in $*
+  do
+    if [[ ! -d $dir ]] ; then
+      myprint "<$(pwd)> : Creating directory '$dir' ..."
+      mkdir -p $dir || {
+	set_error "Unable to create directory '$dir'"
+      }
+    fi
+  done
+}
+
+function if_newer_than {
+  typeset ver_bose=$1
+  typeset target=$2
+  shift 2
+  typeset f
+  for f in $*
+  do
+    [[ $target -nt $f ]] && {
+      [[ $ver_bose -eq 1 ]] && {
+        if [[ -f $f ]] ; then
+          myprint "Target $target newer than $f"
+          \ls -ltr $target $f >&2 || true
+        else
+          myprint "Target $target: Reference file $f does not exist yet"
+        fi
+      }
+      return 0 # Is newer
+    }
+  done
+  return 1 # Is NOT newer
+}
+
+function if_older_than {
+  typeset ver_bose=$1
+  typeset target=$2
+  shift 2
+  typeset f
+  for f in $*
+  do
+    [[ ! -f $f ]] && {
+      [[ $ver_bose -eq 1 ]] && {
+        myprint "Target $target: Reference file $f does not exist"
+      }
+      continue
+    }
+    [[ $target -ot $f ]] && {
+      [[ $ver_bose -eq 1 ]] && {
+        myprint "Target $target older than $f"
+        \ls -ltr $target $f >&2 || true
+      }
+      return 0 # Is older
+    }
+  done
+  return 1 # Is NOT older
+}
+
+function differs_from {
+  [[ -f $to/$f ]] || return 1  # Target file does not even exist
+  if [[ $verbose -eq 1 ]] ; then
+    cmp -s $from/$f $to/$f >&2
+  else
+    cmp -s $from/$f $to/$f >/dev/null 2>&1
+  fi
+  return $?
+}
+
+function symlink {
+  typeset from=$1
+  dt_begin "symlink $from"
+  typeset to=$2
+  typeset thisdir=$(pwd)
+  create_dir $to
+  cd $to
+  shift 2
+  typeset f
+  for f in $*
+  do
+    [[ -f $from/$f ]] && ln -s $from/$f . >/dev/null 2>&1 || true
+  done
+  cd $thisdir
+  dt_end "symlink $from"
+}
+
+function copy {
+  typeset from=$1
+  typeset to=$2
+  create_dir $to
+  shift 2
+  typeset f
+  for f in $*
+  do
+    is_symlink $to/$f && { 
+      rm -f $to/$f
+      myprint "<$(pwd)> Symbolic link '$to/$f' removed"
+    }
+    differs_from $from/$f $to/$f || {
+      myprint "copy $from/$f => $to/$f"
+              cp -p $from/$f $to/$f 2>/dev/null || {
+          myprint "***copy problems with '$f'"
+          \ls -ltr $from/$f $to/$f >&2 || true
+	  set_error "<$(pwd)>: Failed to copy file from '$from/$f' to '$to/$f'"
+      }
+      chmod u+w $to/$f
+    }
+  done
+}
+
+function copy_ie { # a copy function that ignores errors
+  typeset from=$1
+  typeset to=$2
+  create_dir $to
+  shift 2
+  typeset f
+  for f in $*
+  do
+    is_symlink $to/$f && { 
+      rm -f $to/$f
+      myprint "<$(pwd)> Symbolic link '$to/$f' removed"
+    }
+    differs_from $from/$f $to/$f || {
+      myprint "copy_ie $from/$f => $to/$f"
+              cp -p $from/$f $to/$f 2>/dev/null || {
+	  myprint "***Warning: <$(pwd)>: Failed to copy file from '$from/$f' to '$to/$f'"
+      }
+      [[ -f $to/$f ]] && chmod u+w $to/$f
+    }
+  done
+}
+
+function untar_with_check {
+  typeset tarfile=$1
+  [[ ! -f $tarfile ]] && return
+  [[ "$tarfile" = "/dev/null" ]] && return
+  shift
+  typeset list_mod=$(tar tf $tarfile $* | awk '{print $1}' | sort -u)
+  typeset f
+  for f in $list_mod
+  do
+    [[ -f $f ]] && rm -f $f
+  done
+  tar -vf$xo $tarfile $list_mod
+}
+
+function check_libshared {
+  typeset f
+  typeset out=""
+  typeset is_archive
+  for f in $*
+  do
+    is_archive=0
+    echo "$f" | egrep '\.a$' >/dev/null 2>&1 && is_archive=1
+    if [[ $is_archive -eq 0 ]] ; then
+      out="$out $f"
+    else
+      ls -l $f >&2 && out="$out $f"
+    fi
+  done
+  echo "$out"
+}
+
+function setup {
+  #-------------------------------------------------------------------------------
+  # Compilers, linkers, their flags and other related parameters per host computer
+  #-------------------------------------------------------------------------------
+
+  typeset arch=$1
+  typeset cycle=$2
+  typeset libdir=$3
+
+  # All subsequent variables that are defined are automatically exported
+  set -a 
+
+  #--  Vob project names
+  IFSDIR=${IFSDIR:=ifs}
+  IFSAUX=${IFSAUX:=ifsaux}
+  OBSORT=${OBSORT:=obsort}
+  OBSPROC=${OBSPROC:=obsproc}
+  VOBPATH=${VOBPATH:=$ROOTDIR/..}
+
+  #-- Common source include directory
+  INCL=../include
+
+  #-- Common module include directory
+  MODINCL=../module
+
+  #-- Libraries directory for external libraries
+  LIBDIR=$libdir
+
+  #-- Include for common header files found under IFSAUX
+  IFSAUX_INCL=${IFSAUX_INCL:=$VOBPATH/$IFSAUX/include}
+
+  #-- IFSAUX modules
+  IFSAUX_MODTAR=${IFSAUX_MODTAR:=$SCRATCH/mod$IFSAUX$EXPVER.tar}
+  IFSAUX_MODINCL=${IFSAUX_MODINCL:=$VOBPATH/$IFSAUX/module}
+
+  #-- IFS modules
+  IFS_MODTAR=${IFS_MODTAR:=$SCRATCH/mod$IFSDIR$EXPVER.tar}
+  IFS_MODINCL=${IFS_MODINCL:=$VOBPATH/$IFSDIR/module}
+
+  #-- OBSPROC modules
+  OBSPROC_MODTAR=${OBSPROC_MODTAR:=$SCRATCH/mod$OBSPROC$EXPVER.tar}
+  OBSPROC_MODINCL=${OBSPROC_MODINCL:=$VOBPATH/$OBSPROC/module}
+
+  #-- OBSORT modules
+  OBSORT_MODTAR=${OBSORT_MODTAR:=$SCRATCH/mod$OBSORT$EXPVER.tar}
+  OBSORT_MODINCL=${OBSORT_MODINCL:=$VOBPATH/$OBSORT/module}
+
+  typeset config_file=$BUILD_SRCDIR/config.$arch
+  if [[ -f $config_file ]] ; then
+    myprint "***Including configuration file '$config_file' ..."
+    . $config_file
+  else
+    set_error "Unable to locate config file '$config_file'"
+  fi
+
+  #-- ODB/SQL compilation of DDL & SQL (common to all platforms)
+  if [[ "$odbsqlpath" != "" ]] ; then
+    ODBSQL=$odbsqlpath
+  else
+    ODBSQL=$workdir/bintmp/odb98.x
+  fi
+
+  set +a
+}
+
+function initialize {
+  dt_begin "Initialize ..."
+  rootdir
+  create_dir $workdir
+  setup $*
+  typeset list=$(prefix $workdir/ $DIRLIST)
+  create_dir $list
+  rm -f $workdir/in_error
+  typeset f
+  typeset dir
+  typeset file
+  for f in $makelog.*
+  do
+    dir=$(dirname $f)
+    file=$(basename $f)
+    \mv $f $dir/old.$file
+  done
+  wcd .
+  pwd ; \ls -ltrR
+
+  rootdir
+
+  copy build $workdir/. odb98.flags
+  copy include $workdir/include odb.h
+
+  typeset list_inc
+  typeset db
+  for db in $dbase
+  do
+    list_inc=$(cd ddl.$db ; \ls *.inc)
+    copy_ie ddl.$db $workdir/include $list_inc
+  done
+
+  dt_end "Initialize."
+}
+
+function conv2modname {
+  typeset list_mod=$(echo $* | perl -pe 's/\.F90//g')
+  [[ $MODUPCASE -eq 1 ]] && list_mod=$(echo $list_mod | perl -pe 's/(\w+)(?!\/)/uc($1)/eg')
+  list_mod=$(postfix .$MODEXT $list_mod)
+  echo "$list_mod"
+}
+
+function conv2modpath {
+  typeset list_mod=$(conv2modname $*)
+  list_mod=$(prefix $MODINCL/ $list_mod)
+  echo "$list_mod"
+}
+
+function conv2incpath {
+  typeset list_inc=$*
+  list_inc=$(prefix $INCL/ $list_inc)
+  echo "$list_inc"
+}
+
+function ccsql_compile {
+  [[ $# -lt 1 ]] && return
+  typeset cmd="$CCSQL -c $CCINCL $CCSQLFLAGS $*"
+  myprint "ccsql_compile: $cmd"
+                     eval $cmd || set_error "ccsql_compile: $cmd"
+}
+
+function ccsql_link {
+  [[ $# -lt 1 ]] && return
+  typeset cmd="$CCSQL $CCINCL $CCSQLFLAGS $*"
+  myprint "ccsql_link: $cmd"
+                  eval $cmd || set_error "ccsql_link: $cmd"
+}
+
+function cc_compile {
+  [[ $# -lt 1 ]] && return
+  typeset cmd="$CC -c $CCINCL $CCFLAGS $*"
+  myprint "cc_compile: $cmd"
+                  eval $cmd || set_error "cc_compile: $cmd"
+}
+
+function cc_link {
+  [[ $# -lt 1 ]] && return
+  typeset cmd="$LDCC $CCINCL $CCFLAGS $LDCCFLAGS $*"
+  myprint "cc_link: $cmd"
+               eval $cmd || set_error "cc_link: $cmd"
+}
+
+function xcc_compile {
+  [[ $# -lt 1 ]] && return
+  typeset cmd="$XCC -c $XCCINCL $XCCFLAGS $*"
+  myprint "xcc_compile: $cmd"
+                   eval $cmd || set_error "xcc_compile: $cmd"
+}
+
+function xcc_link {
+  [[ $# -lt 1 ]] && return
+  typeset cmd="$XLDCC $XCCINCL $XCCFLAGS $XLDCCFLAGS $*"
+  myprint "xcc_link: $cmd"
+                eval $cmd || set_error "xcc_link: $cmd"
+}
+
+function fc_compile {
+  [[ $# -lt 1 ]] && return
+  typeset modfile
+  typeset f
+  typeset cmd
+  for f in $*
+  do
+    modfile=$(conv2modname $f)
+    [[ -f $modfile ]] && rm -f $modfile
+    cmd="$FC -c $FCINCL $FCFLAGS $f"
+    myprint "fc_compile: $cmd"
+                    eval $cmd || set_error "fc_compile: $cmd"
+  done
+}
+
+function fc_link {
+  [[ $# -lt 1 ]] && return
+  typeset cmd=" $LDFC $FCINCL $FCFLAGS $LDFCFLAGS $* $LDFCLIBS"
+  myprint "fc_link: $cmd"
+               eval $cmd || set_error "fc_link: $cmd"
+}
+
+function find_include_depend {
+  [[ $# -ne 1 ]] && echo ""
+  typeset f=$1
+  typeset list_inc=$(egrep '^[\t ]*(#include)[\t ]+"' $f 2>/dev/null | \
+                     awk '{print $2}' | sed 's#[ "]##g' | sort -u)
+  echo "$list_inc"
+}
+
+function find_module_depend {
+  [[ $# -ne 1 ]] && echo ""
+  typeset f=$1
+  typeset list_mod=$($CPP -I$INCL < $f 2>/dev/null | \
+                     egrep -i '^[\t ]*(use)[\t ]+' 2>/dev/null | \
+                     awk '{print $2}' | sed 's#[ ,].*##g' | sort -u)
+  list_mod=$(echo $list_mod | tr '[A-Z]' '[a-z]')
+  echo "$list_mod"
+}
+
+function exclude_done {
+  typeset list=""
+  typeset f
+  for f in $*
+  do
+    is_FCCD $f || list="$list $f"
+  done
+  echo "$list"
+}
+
+function exclude_links {
+  typeset f
+  typeset list=""
+  for f in $*
+  do
+    is_symlink $f || list="$list $f"
+  done
+  echo "$list"
+}
+
+function if_modified {
+  typeset ver_bose=$1
+  typeset name=$2
+  shift 2
+  typeset file
+  typeset f
+  for file in $name $*
+  do
+    f=$(basename $file)
+    egrep "/$f"'$' $MFILES >/dev/null 2>&1 || continue
+    [[ $ver_bose -eq 1 ]] && {
+      if [[ "$file" != "$name" ]] ; then
+        myprint "Dependency file '$file' modified => '$name' needs recompilation"
+      else
+        myprint "File '$name' itself has been modified => needs recompilation"
+      fi
+    }
+    return 0 # Needs recompilation
+  done
+  return 1 # Not modified i.e. no recompilation needed
+}
+
+function cc_compile_depend {
+  typeset f
+  typeset obj
+  typeset list_inc
+  typeset list=""
+
+  for f in $*
+  do
+    [[ -f $f ]] || {
+      set_error "cc_compile_depend: Cannot locate source file '$f'"
+    }
+
+    if [[ $MODIF -eq 1 ]] ; then
+      # Compile only if in modified's list (or implicitly there due to
+      # dependency on *modified* header file(s))
+
+      list_inc=$(find_include_depend $f)
+      list_inc=$(conv2incpath $list_inc)
+
+      if_modified $verbose $f $list_inc && {
+        myprint "Compilation of $f needed since explicit/implicit modification"
+        list="$list $f"
+        continue
+      }
+      continue # Always
+    else
+      obj=$(echo $f | sed 's/\.c$/.o/')
+
+      if_newer_than $verbose $f $obj && {
+        myprint "Compilation of $f needed since newer than $obj"
+        list="$list $f"
+        continue
+      }
+
+      list_inc=$(find_include_depend $f)
+      list_inc=$(conv2incpath $list_inc)
+
+      if_older_than $verbose $obj $list_inc && {
+        myprint "Compilation of $f needed since $obj older than one of ($list_inc)"
+        list="$list $f"
+        continue
+      }
+    fi # if [[ $MODIF -eq 1 ]] ; then ... else
+  done
+
+  cc_compile $list
+}
+
+function fc_compile_depend {
+  typeset modules=$1
+  typeset nest=$2
+  shift 2
+  typeset f
+  typeset obj
+  typeset list_inc
+  typeset list_mod
+  typeset dep_mod
+  typeset list_f90
+  typeset list=""
+  typeset thisdir=$(pwd)
+  typeset dir
+  typeset file
+  typeset nextnest
+  if [[ $verbose -eq 1 ]] ; then
+    typeset nestmsg="<$nest>"
+  else
+    typeset nestmsg=""
+  fi
+
+  ((nextnest=nest+1))
+
+  [[ $verbose -eq 1 ]] && myprint "${nestmsg}fc_compile_depend $modules $nest $*"
+
+  if [[ $modules -eq 0 ]] ; then # These files are *NOT* modules
+    for f in $*
+    do
+      [[ $verbose -eq 1 ]] && myprint "${nestmsg}Processing $f ..."
+
+      [[ -f $f ]] || {
+        set_error "fc_compile_depend: Cannot locate source file '$f'"
+      }
+
+      dir=$(dirname $f)
+      file=$(basename $f)
+
+      dep_mod=$(find_module_depend $f)
+      list_mod=$dep_mod
+      if [[ "$list_mod" != "" ]] ; then
+        myprint "${nestmsg}$f depends on modules ($list_mod)"
+        list_mod=$(exclude_done $list_mod)
+        if [[ "$list_mod" != "" ]] ; then
+          myprint "${nestmsg}$f STILL depends on modules ($list_mod)"
+          myprint ">>> The following modules need attention <<<"
+          print_FCCDs $list_mod
+          myprint ">>> ************************************ <<<"
+          set_error "Not all modules available/compiled for '$f'"
+        fi
+      fi
+
+      if [[ $MODIF -eq 1 ]] ; then
+
+        # Compile only if in modified's list (or implicitly there due to
+        # dependency on *modified* header file(s))
+
+        if_modified $verbose $f  && {
+          myprint "${nestmsg}Compiling $f since explicitly modified"
+          list="$list $file"
+          continue
+        }
+
+        list_inc=$(find_include_depend $f)
+        list_inc=$(conv2incpath $list_inc)
+        if_modified $verbose $f $list_inc && {
+          myprint "${nestmsg}Compiling $f since implicit modification of ($list_inc)"
+          list="$list $file"
+          continue
+        }
+
+        list_mod=$dep_mod
+        list_mod=$(conv2modpath $list_mod)
+        list_mod=$(exclude_links $list_mod)
+        if_older_than $verbose $f $list_mod && {
+	  myprint "${nestmsg}Compiling $f since older than one of ($list_mod)"
+          list="$list $file"
+          continue
+	}
+
+      else # Compile based on object/module modification times
+
+        obj=$(echo $f | sed 's/\.F90$/.o/')
+        if_newer_than $verbose $f $obj && {
+	  myprint "${nestmsg}Compiling $f since newer than $obj"
+          list="$list $file"
+          continue
+        }
+
+        list_inc=$(find_include_depend $f)
+        list_inc=$(conv2incpath $list_inc)
+        list_mod=$dep_mod
+        list_mod=$(conv2modpath $list_mod)
+        list_mod=$(exclude_links $list_mod)
+        if_older_than $verbose $obj $list_mod $list_inc && {
+  	  myprint "${nestmsg}Compiling $f since $obj older than one of ($list_mod $list_inc)"
+          list="$list $file"
+          continue
+        }
+ 
+      fi # if [[ $MODIF -eq 1 ]] ; then ... else
+      
+    done # for f in $*
+    
+  elif [[ $modules -ge 1 ]] ; then # These files *ARE* indeed modules
+    for f in $*
+    do
+      [[ $verbose -eq 1 ]] && myprint "${nestmsg}Processing $f ..."
+
+      is_FCCD $f && {
+        [[ $verbose -eq 1 ]] && myprint "${nestmsg}## Module $f already compiled"
+        continue
+      }
+
+      [[ -f $f ]] || {
+        set_error "fc_compile_depend: Cannot locate source file '$f'"
+      }
+
+      file=$(basename $f)
+      dir=$(dirname $f)
+
+      dep_mod=$(find_module_depend $f)
+      list_mod=$dep_mod
+      if [[ "$list_mod" != "" ]] ; then
+        myprint "${nestmsg}$f depends on modules ($list_mod)"
+        list_mod=$(exclude_done $list_mod)
+	if [[ "$list_mod" != "" ]] ; then
+          [[ $verbose -eq 1 ]] && myprint "${nestmsg}$f still depends on modules ($list_mod)"
+          list_f90=$(prefix $MODINCL/ $list_mod)
+          list_f90=$(postfix .F90 $list_f90)
+	  fc_compile_depend 1 $nextnest $list_f90
+	fi
+        [[ $verbose -eq 1 ]] && myprint "${nestmsg}Resuming with $f ..."
+        is_FCCD $f && {
+          [[ $verbose -eq 1 ]] && myprint "${nestmsg}@@ Module $f already compiled"
+          continue
+        }
+      fi
+
+      if [[ $MODIF -eq 1 ]] ; then
+
+        # Compile only if in modified's list (or implicitly there due to
+        # dependency on *modified* header file(s))
+
+        if_modified $verbose $f  && {
+          myprint "${nestmsg}Compiling $f since explicitly modified"
+          cd $dir || set_error "Unable to cd to '$dir'"
+          fc_compile $file
+          cd $thisdir
+          set_FCCDs $file
+          continue
+        }
+
+        list_inc=$(find_include_depend $f)
+        list_inc=$(conv2incpath $list_inc)
+        if_modified $verbose $f $list_inc && {
+          myprint "${nestmsg}Compiling $f since implicit modification of ($list_inc)"
+          cd $dir || set_error "Unable to cd to '$dir'"
+          fc_compile $file
+          cd $thisdir
+          set_FCCDs $file
+          continue
+        }
+
+        list_mod=$dep_mod
+        list_mod=$(conv2modpath $file $list_mod)
+        list_mod=$(exclude_links $list_mod)
+        if_newer_than $verbose $f $list_mod && {
+	  myprint "${nestmsg}Compiling $f since newer than one of ($list_mod)"
+          cd $dir || set_error "Unable to cd to '$dir'"
+          fc_compile $file
+          cd $thisdir
+          set_FCCDs $file
+          continue
+	}
+
+      else # Compile based on object/module modification times
+
+        obj=$(echo $f | sed 's/\.F90$/.o/')
+        if_newer_than $verbose $f $obj && {
+	  myprint "${nestmsg}Compiling $f since newer than $obj"
+          cd $dir || set_error "Unable to cd to '$dir'"
+          fc_compile $file
+          cd $thisdir
+          set_FCCDs $file
+          continue
+        }
+
+        list_inc=$(find_include_depend $f)
+        list_inc=$(conv2incpath $list_inc)
+        list_mod=$dep_mod
+        list_mod=$(conv2modpath $list_mod)
+        list_mod=$(exclude_links $list_mod)
+        if_older_than $verbose $obj $list_mod $list_inc && {
+  	  myprint "${nestmsg}Compiling $f since $obj older than one of ($list_mod $list_inc)"
+          fc_compile $file
+          cd $thisdir
+          set_FCCDs $file
+          continue
+        }
+ 
+      fi # if [[ $MODIF -eq 1 ]] ; then ... else
+ 
+      set_FCCDs $file
+
+    done # for f in $*
+  fi
+
+  [[ "$list" != "" ]] && fc_compile $list
+}
+
+function create_lib {
+  typeset libname=$1
+  typeset links_too=$2
+  shift 2
+  typeset objs=$*
+  [[ -f $libname ]] && rm -f $libname
+  if [[ $links_too -eq 1 ]] ; then
+   ar -cr$v $libname $objs || \
+     set_error "create_lib: Unable to create library '$libname' from '$objs'"
+  else # Do *NOT* include symbolic links
+    typeset list=
+    typeset f
+    for f in $objs
+    do
+      is_symlink $f && continue # skip symbolic links
+      list="$list $f"
+    done
+    ar -cr$v $libname $list || \
+     set_error "create_lib: Unable to create library '$libname' from '$list'"
+  fi
+  typeset numobjs=$(ar -t $libname | wc -l | awk '{print $1}')
+  if [[ $numobjs -gt 0 ]] ; then
+    return 0
+  else
+    rm -f $libname || :
+    return 1
+  fi
+}
+
+function getobj_lib {
+  [[ $# -lt 2 ]] && return
+  typeset thisdir=$(pwd)
+  typeset libname=$1
+  typeset dir=$2
+  shift 2
+  typeset objs=$*
+  wcd $dir
+  ar -$xo$v $libname $objs || \
+    set_error "getobj_lib: Unable to extract objects '$objs' from '$libname'"
+  cd $thisdir
+}
+
+function lib2tar {
+  [[ $tarfiles -eq 0 ]] && return
+  typeset libname=$1
+  typeset name=$(basename $libname .a)
+  typeset tarfile=$workdir/$name.tar
+
+  wcd .
+  create_dir TAR_$name
+  getobj_lib $libname TAR_$name
+
+  wcd TAR_$name
+  tar -c${v}f $tarfile *.o
+  rm -f *.o
+
+  wcd .
+  pwd ; \ls -l $tarfile
+  rmdir TAR_$name || set_error "Failed to rmdir TAR_$name"
+
+  [[ $kopytar -eq 1 ]] && cp $tarfile $SCRATCH/$name$EXPVER.tar
+}
+
+#----------------------------------------------------------------------------------
+# Function for ODB/SQL compiler making
+#----------------------------------------------------------------------------------
+
+function make_odb_sql_compiler {
+  banner odb/sql
+  dt_begin "Making ODB/SQL compiler ..."
+  rootdir
+
+  typeset list_yacclex="yacc.y lex.l"
+  copy compiler $workdir/odbsql $list_yacclex
+
+  typeset list_src="odb98.c tree.c cmd.c genc.c list.c defines.c regex.c"
+  copy_ie compiler $workdir/odbsql $list_src
+
+  typeset list_aux="cma_open.c cma_close.c cma_detach.c cma_filesize.c cma_stat.c"
+  list_aux="$list_aux iostrdup.c ioconcat.c iogetattr.c iosetbuf.c iostuff_init.c"
+  list_aux="$list_aux iogetsize.c iotimes.c ioknowncmd.c"
+  list_aux="$list_aux ioassign_read.c ioprealloc.c"
+  copy_ie aux $workdir/odbsql $list_aux
+
+  typeset list_inc="defs.h cmaio.h iostuff.h ioassign.h pcma_extern.h"
+  copy_ie include $workdir/include $list_inc
+  list_inc=$(prefix ../include/ $list_inc)
+
+  wcd odbsql
+
+  if_newer_than $verbose yacc.y yacc.o && {
+    myprint "$YACC yacc.y"
+             $YACC yacc.y
+    \mv y.tab.c yacc.c
+    ccsql_compile yacc.c
+  }
+  
+  if_newer_than $verbose lex.l lex.o yacc.c && {
+    myprint "$LEX lex.l"
+             $LEX lex.l
+    \mv lex.yy.c lex.c
+    ccsql_compile lex.c
+  }
+
+  buf=
+  for f in $list_src $list_aux
+  do
+    src=$f
+    obj=$(basename $f .c).o
+    if_newer_than $verbose $src $obj && {
+      buf="$buf $src"
+      continue
+    }
+    if_older_than $verbose $obj yacc.c $list_inc && buf="$buf $src"
+  done
+  ccsql_compile $buf
+
+  if_older_than $verbose $ODBSQL *.o && ccsql_link *.o -o $ODBSQL $CCSQLLIBS
+
+  pwd ; \ls -ltr $ODBSQL
+
+  if [[ $MODIF -eq 1 ]] ; then
+    [[ -d "$BINS" ]] && {
+      copy ../bintmp $BINS odb98.x
+      copy ..        $BINS odb98.flags
+      (cd $BINS ; ls -ltr)
+    }
+  fi
+
+  rootdir
+  dt_end "Making ODB/SQL compiler."
+}
+
+#----------------------------------------------------------------------------------
+# Make external modules
+#----------------------------------------------------------------------------------
+
+function make_external_modules {
+  banner external
+  dt_begin "Making external modules ..."
+
+  myprint "## Compile external Fortran90 modules"
+  rootdir
+
+  typeset list_mod
+  typeset list_obj
+  typeset list_f90
+
+  myprint "## Get includes from $IFSAUX_INCL"
+  rootdir
+  typeset list_inc=$(\cd $IFSAUX_INCL ; \ls *.h)
+  copy $IFSAUX_INCL $workdir/include $list_inc
+
+  # In case of recompilation of MPL-modules, some systems
+  # may not have "mpif.h" available, so we provide a dummy
+  # from $IFSAUX_INCL/mpif_dummy.h
+  # This may or may not be suitable.
+
+  if [[ $recompaux -eq 1 && $supply_dummy_mpif -eq 1 ]] ; then
+    myprint "## Link $IFSAUX_INCL/mpif_dummy.h to $workdir/include/mpif.h"
+    (cd $workdir/include ; ln -s mpif_dummy.h mpif.h 2>/dev/null || :)
+    list_inc="$list_inc mpif.h"
+  fi
+
+  list_inc=$(conv2incpath $list_inc)
+
+
+  if [[ $recompaux -eq 0 ]] ; then
+    myprint "## Prepare external modules"
+    myprint "#### No recompilation requested"
+    if [[ $modinplace -eq 1 ]] ; then
+      myprint "#### taking compiled modules in place"
+    fi
+
+    rootdir
+    wcd module
+    \ls -1 *.$MODEXT | perl -ne 'chomp; unlink $_ if ( -l $_ )'
+
+    myprint "#### ... IFSAUX ..."
+    if [[ $modinplace -eq 1 ]] ; then
+      list_mod=$(cd $IFSAUX_MODINCL ; find . -type f -name "*.F90" -print)
+      list_mod=$(conv2modname $list_mod)
+      symlink $IFSAUX_MODINCL $workdir/module $list_mod
+    else
+      list_mod=$(cd $MODULEDIR/$IFSAUX ; ls *.$MODEXT)
+      symlink $MODULEDIR/$IFSAUX $workdir/module $list_mod
+    fi
+    untar_with_check $IFSAUX_MODTAR $list_mod
+    set_FCCDs $list_mod
+
+    myprint "#### ... IFS ..."
+    if [[ $modinplace -eq 1 ]] ; then
+      list_mod=$(cd $IFS_MODINCL ; find . -type f -name "*.F90" -print)
+      list_mod=$(conv2modname $list_mod)
+      symlink $IFS_MODINCL $workdir/module $list_mod
+    else
+      list_mod=$(cd $MODULEDIR/$IFSDIR ; ls *.$MODEXT)
+      symlink $MODULEDIR/$IFSDIR $workdir/module $list_mod
+    fi
+    untar_with_check $IFS_MODTAR $list_mod
+    set_FCCDs $list_mod
+
+    myprint "#### ... OBSPROC ..."
+    if [[ $modinplace -eq 1 ]] ; then
+      list_mod=$(cd $OBSPROC_MODINCL ; find . -type f -name "*.F90" -print)
+      list_mod=$(conv2modname $list_mod)
+      symlink $OBSPROC_MODINCL $workdir/module $list_mod
+    else
+      list_mod=$(cd $MODULEDIR/$OBSPROC ; ls *.$MODEXT)
+      symlink $MODULEDIR/$OBSPROC $workdir/module $list_mod
+    fi
+    untar_with_check $OBSPROC_MODTAR $list_mod
+    set_FCCDs $list_mod
+
+    myprint "#### ... OBSORT ..."
+    if [[ $modinplace -eq 1 ]] ; then
+      list_mod=$(cd $OBSORT_MODINCL ; find . -type f -name "*.F90" -print)
+      list_mod=$(conv2modname $list_mod)
+      symlink $OBSORT_MODINCL $workdir/module $list_mod
+    else
+      list_mod=$(cd $MODULEDIR/$OBSORT ; ls *.$MODEXT)
+      symlink $MODULEDIR/$OBSORT $workdir/module $list_mod
+    fi
+    untar_with_check $OBSORT_MODTAR $list_mod
+    set_FCCDs $list_mod
+  else
+    myprint "## Prepare modules from IFSAUX"
+    myprint "## Remove existing references to compiled modules"
+    wcd module
+    rm -f *.$MODEXT
+    rootdir
+    wcd module
+
+    list_mod=$(cd $IFSAUX_MODINCL ; \ls -1 mpl_*.F90 | perl -pe 's/\.F90//g')
+    list_mod="parkind1 parkind2 ecsort strhandler $list_mod"
+    list_obj=$(postfix .o $list_mod)
+    rm -f $list_obj || :
+    list_f90=$(postfix .F90 $list_mod)
+    copy_ie $IFSAUX_MODINCL . $list_f90
+    myprint "#### Recompilation of IFSAUX-modules enforced"
+    fc_compile_depend 2 0 $list_f90
+  
+    myprint "## Prepare modules from IFS"
+    rootdir
+    wcd module
+    list_mod="pardimo parcma yomdb yomcoctp yomct0 yomvar"
+    list_mod="$list_mod yomlun yomobset yomcmddr yomcmhdr yomcmbdy yomoba"
+    list_mod="$list_mod yomvnmb yomcma yomdimo yomcosjo yomtvrad"
+    list_obj=$(postfix .o $list_mod)
+    rm -f $list_obj || :
+    list_f90=$(postfix .F90 $list_mod)
+    copy_ie $IFS_MODINCL . $list_f90
+    myprint "#### Recompilation of IFS-modules enforced"
+    fc_compile_depend 2 0 $list_f90
+
+    myprint "## Prepare modules from OBSPROC"
+    rootdir
+    wcd module
+    list_mod="parnumc parbufr yomnumc yomglp comkey comsec1"
+    list_mod="$list_mod comsup combufr"
+    list_obj=$(postfix .o $list_mod)
+    rm -f $list_obj || :
+    list_f90=$(postfix .F90 $list_mod)
+    copy_ie $OBSPROC_MODINCL . $list_f90
+    myprint "#### Recompilation of OBSPROC-modules enforced"
+    fc_compile_depend 2 0 $list_f90
+  
+    myprint "## Prepare modules from OBSORT"
+    rootdir
+    wcd module
+    list_mod="parconst yomparallel yomkeys yomstdin yomwt"
+    list_mod="$list_mod yomvirt yomper"
+    list_obj=$(postfix .o $list_mod)
+    rm -f $list_obj || :
+    list_f90=$(postfix .F90 $list_mod)
+    copy_ie $OBSORT_MODINCL . $list_f90
+    myprint "#### Recompilation of OBSORT-modules enforced"
+    fc_compile_depend 2 0 $list_f90
+  fi
+  
+  rootdir
+  print_FCCDs
+  dt_end "Making external modules."
+}
+
+#----------------------------------------------------------------------------------
+# Make object files for libodb
+#----------------------------------------------------------------------------------
+
+function make_libodb {
+  banner odb
+  dt_begin "Making library libodb ..."
+
+  typeset list_inc
+  typeset list_mod
+  typeset odb_mod
+  typeset list_f90
+  typeset list_lib
+  typeset list_aux
+
+  typeset libname=$workdir/libodb.a
+  rm -f $libname
+
+  myprint "## Compile Fortran90 modules"
+  rootdir
+
+  get_FCCDs $makelog.external
+
+  list_inc=$(cd include ; \ls fodb*.h)
+  copy include $workdir/include $list_inc
+  list_inc=$(prefix ../include/ $list_inc)
+
+  odb_mod=$(cd module ; \ls *.F90 | perl -pe 's/\.F90//g')
+  list_mod=$(conv2modname $odb_mod)
+  if [[ $modinplace -eq 1 ]] ; then
+    symlink $ROOTDIR/module $workdir/module $list_mod
+  else
+    symlink $MODULEDIR/odb $workdir/module $list_mod
+  fi
+
+  list_mod=$odb_mod
+  list_f90=$(postfix .F90 $list_mod)
+  copy_ie module $workdir/module $list_f90
+
+  wcd module
+  fc_compile_depend 1 0 $list_f90
+
+  wcd odb
+  typeset list_obj=$(postfix .o $list_mod)
+  symlink $workdir/module $workdir/odb $list_obj
+ 
+  myprint "## Compile related Fortran90 routines"
+  rootdir
+
+  list_lib=$(cd lib ; \ls [a-z]*.F90)
+  copy lib $workdir/odb $list_lib
+
+  list_aux=$(cd aux ; \ls [a-z]*.F90)
+  copy aux $workdir/odb $list_aux
+
+  typeset list_f90="$list_lib $list_aux"
+
+  wcd odb
+  fc_compile_depend 0 0 $list_f90
+
+  myprint "## Compile related C-routines"
+  rootdir
+ 
+  typeset list_inc1=$(cd include ; \ls *.h)
+  copy include $workdir/include $list_inc1
+  list_inc1=$(prefix ../include/ $list_inc1)
+
+  typeset list_inc2="julian_lib.c error.c"
+  copy_ie y2k $workdir/include $list_inc2
+  list_inc2=$(prefix ../include/ $list_inc2)
+
+  list_inc="$list_inc1 $list_inc2"
+
+  list_lib=$(cd lib ; \ls [a-z]*.c)
+  copy lib $workdir/odb $list_lib
+
+  list_aux=$(cd aux ; \ls [a-z]*.c)
+  copy aux $workdir/odb $list_aux
+
+  list_y2k=$(cd y2k ; \ls eclib_?.c)
+  copy y2k $workdir/odb $list_y2k
+
+  wcd odb
+  cc_compile_depend $list_lib $list_aux $list_y2k
+
+  myprint "## Create/update object library '$libname'"
+
+  wcd .
+  typeset objs=$(\ls odb/*.o)
+
+  create_lib $libname 1 $objs && {
+    pwd ; \ls -ltr $libname
+    ar -tv $libname
+    lib2tar $libname
+  }
+
+  rootdir
+  print_FCCDs
+  dt_end "Making library libodb."
+}
+
+#----------------------------------------------------------------------------------
+# Make object files for libodbport
+#----------------------------------------------------------------------------------
+
+function make_libodbport {
+  banner odbport
+  dt_begin "Making library libodbport ..."
+
+  typeset libname=$workdir/libodbport.a
+  rm -f $libname
+
+  myprint "## Compile related Fortran90 routines"
+  rootdir
+
+  get_FCCDs $makelog.external $makelog.odb
+
+  typeset list_lib=$(cd cma2odb ; \ls [a-z]*.F90)
+  copy cma2odb $workdir/odbport $list_lib
+
+  wcd odbport
+  fc_compile_depend 0 0 $list_lib
+
+  myprint "## Create/update object library '$libname'"
+
+  wcd .
+  typeset objs=$(\ls odbport/*.o)
+
+  create_lib $libname 0 $objs && {
+    pwd ; \ls -ltr $libname
+    ar -tv $libname
+    lib2tar $libname
+  }
+
+  rootdir
+  dt_end "Making library libodbport."
+}
+
+#----------------------------------------------------------------------------------
+# Make object files for libodbmain
+#----------------------------------------------------------------------------------
+
+function make_libodbmain {
+  banner odbmain
+  dt_begin "Making library libodbmain ..."
+
+  typeset libname=$workdir/libodbmain.a
+  rm -f $libname
+
+  myprint "## Compile related Fortran90 routines"
+  rootdir
+
+  get_FCCDs $makelog.external $makelog.odb
+
+  typeset list_f90_1=$(cd tools ; \ls *.F90)
+  copy tools $workdir/odbmain $list_f90_1
+
+  typeset list_f90_2=$(cd cma2odb ; \ls [A-Z]*.F90)
+  copy cma2odb $workdir/odbmain $list_f90_2
+
+  wcd odbmain
+  fc_compile_depend 0 0 $list_f90_1 $list_f90_2
+
+  myprint "## Compile related C-routines"
+  rootdir
+
+  typeset list_c=$(cd tools ; \ls mr2d*.c pcma*.c ioassign.c dtfilt.c dd2ddl.c)
+  [[ "$XWLIBS" != "" ]] && list_c="$list_c b4.c"
+  copy_ie tools $workdir/odbmain $list_c
+
+  wcd odbmain
+  cc_compile_depend $list_c
+
+  myprint "## Create/update object library '$libname'"
+
+  wcd .
+  typeset objs=$(\ls odbmain/*.o)
+
+  create_lib $libname 0 $objs && {
+    pwd ; \ls -ltr $libname
+    ar -tv $libname
+    lib2tar $libname
+  }
+
+  rootdir
+  dt_end "Making library libodbmain."
+}
+
+#----------------------------------------------------------------------------------
+# Make object files for libodbdummy
+#----------------------------------------------------------------------------------
+
+function make_libodbdummy {
+  banner odbdummy
+  dt_begin "Making library libodbdummy ..."
+
+  typeset libname=$workdir/libodbdummy.a
+  rm -f $libname
+
+  myprint "## Compile related Fortran90 routines"
+  rootdir
+
+  get_FCCDs $makelog.external $makelog.odb
+
+  typeset list_f90=$(cd lib ; \ls [A-Z]*.F90)
+  copy lib $workdir/odbdummy $list_f90
+
+  wcd odbdummy
+  fc_compile_depend 0 0 $list_f90
+
+  myprint "## Compile related C-routines"
+  rootdir
+
+  typeset list_c=$(cd lib ; \ls [A-Z]*.c)
+  copy lib $workdir/odbdummy $list_c
+
+  wcd odbdummy 
+  cc_compile_depend $list_c
+
+  myprint "## Create/update object library '$libname'"
+
+  wcd .
+  typeset objs=$(\ls odbdummy/*.o)
+
+  create_lib $libname 0 $objs && {
+    pwd ; \ls -ltr $libname
+    ar -tv $libname
+    lib2tar $libname
+  }
+
+  rootdir
+  dt_end "Making library libodbdummy."
+}
+
+#----------------------------------------------------------------------------------
+# Collect include stuff of the given database(s)
+#----------------------------------------------------------------------------------
+
+function collect_includes {
+  typeset db
+  #-- typeset file=$workdir/cc.rd.module.${arch}.${cycle}.odb.tar
+  typeset file=$1
+  shift
+  typeset dir=$workdir/COLLECT_includes
+ 
+  banner collect
+  myprint "Collecting include files for '$*' into the '$file' ..."
+
+  rootdir
+
+  wcd .
+
+  create_dir COLLECT_includes
+  create_dir COLLECT_includes/sql
+  for db in $*
+  do
+    create_dir COLLECT_includes/sql/$db
+  done
+
+  copy .       $dir odb98.flags
+  copy include $dir odb.h
+
+  wcd module
+  if [[ $MODUPCASE -eq 1 ]] ; then
+    copy . $dir *.$MODEXT
+  else
+    copy . $dir *.$MODEXT
+  fi
+
+  for db in $*
+  do
+    wcd $db
+    copy . $dir ${db}.ddl *.inc ${db}*.h $db.ddl_ $db.IOASSIGN ${db}_Sstatic.c
+    copy . $dir/sql/$db *.sql
+    copy . $dir/sql/$db ${db}*.h
+    copy . $dir/sql/$db *.c
+    [[ $suppress_shared -eq 0 && "$LDSHARED" != "" ]] && copy_ie . $dir $db.so
+  done
+
+  wcd COLLECT_includes
+  tar -c${v}f $file . || set_error "Cannot create tarfile '$file'"
+
+  wcd .
+  pwd ; \ls -ltr $file
+  tar -tvf $file
+
+  wcd .
+  rm -rf COLLECT_includes
+
+  rootdir
+}
+
+#----------------------------------------------------------------------------------
+# Make database shareable objects
+#----------------------------------------------------------------------------------
+
+function make_shareable_objects {
+  [[ $suppress_shared -eq 1 ]] && return
+  [[ "$LDSHARED" = ""       ]] && return
+
+  typeset db=$1
+  banner $db.so
+  dt_begin "Making database SHAREABLE objects for database $db ..."
+
+  rootdir
+  wcd $db
+
+  typeset f
+  typeset view
+  typeset cmd
+
+  myprint "## Creating main object '$db.so'"
+
+  if [[ $MODIF -eq 1 ]] ; then
+    [[ -f $db.o ]] || {
+      typeset table_objs=$(ar -t $LIBDIR/lib$db.a | egrep ^${db}_T)
+      ar -v$xo $LIBDIR/lib$db.a $db.o $table_objs
+      touch $db.o $table_objs
+    }
+  fi
+
+  [[ -f $db.o ]] || {
+    typeset tables
+    tables=$(ar -t $LIBDIR/lib$db.a | egrep ${db}_T_)
+    cmd="ar -v$xo $LIBDIR/lib$db.a $db.o $tables"
+    myprint $cmd
+            $cmd || set_error "$cmd"
+  }
+
+  if_newer_than $verbose $db.o $db.so && {
+    myprint "--LIBSHARED is    : $LIBSHARED"
+    typeset libshared=$(check_libshared $LIBSHARED)
+    myprint "--Using libshared : $libshared"
+    cmd="$LDSHARED $db.o ${db}_T_*.o $libshared -o $db.so"
+    myprint $cmd
+            $cmd || set_error "$cmd"
+  }
+
+  myprint "## Creating view objects '${db}_*.so'"
+  for f in *.sql
+  do
+    view=$(basename $f .sql)
+    cmd="$LDSHARED ${db}_$view.o $db.so -o ${db}_$view.so"
+
+    if [[ $MODIF -eq 1 ]] ; then
+      [[ -f ${db}_$view.o ]] || {
+	ar -v$xo $LIBDIR/lib$db.a ${db}_$view.o
+	touch ${db}_$view.o
+      }
+    fi
+
+    [[ -f ${db}_$view.o ]] || {
+      cmd="ar -v$xo $LIBDIR/lib$db.a ${db}_$view.o"
+      myprint $cmd
+              $cmd || set_error "$cmd"
+    }
+
+    if_newer_than $verbose ${db}_$view.o ${db}_$view.so && {
+      myprint $cmd
+              $cmd || set_error "$cmd"
+      continue
+    }
+
+    if_older_than $verbose ${db}_$view.so $db.so && {
+      myprint $cmd
+              $cmd || set_error "$cmd"
+      continue
+    }
+  done
+
+  pwd ; \ls -ltr *.so
+
+  if [[ $MODIF -eq 1 ]] ; then
+    [[ -d "$LIBS" ]] && {
+      copy . $LIBS *.so
+      typeset suffix
+      for suffix in h ddl_ IOASSIGN
+      do
+        if [[ -f $db.$suffix ]] ; then
+          copy . $LIBS $db.$suffix
+        else
+          copy $XMOD/$IFS_CYCLE/odb $LIBS $db.$suffix
+        fi
+      done
+      (cd $LIBS ; ls -ltr)
+    }
+  fi
+
+  rootdir
+  dt_end "Making database SHAREABLE objects for database $db."
+}
+
+#----------------------------------------------------------------------------------
+# Make database objects
+#----------------------------------------------------------------------------------
+
+function make_database_object_library {
+  typeset db=$1
+  banner $db
+  dt_begin "Making database objects for database $db ..."
+  rootdir
+
+  typeset libname=$workdir/lib$db.a
+  rm -f $libname
+
+  export ODBSQLFLAGS="-V -O3 $ODBDEFLAGS"
+  [[ $verbose -eq 1 ]] && export ODBSQLFLAGS="$ODBSQLFLAGS -v"
+  export ODB_COMPILER_FLAGS=$workdir/odb98.flags
+  export ODB_SETUP_FILE=$db.setup
+  export ODB_SETUP_SHELL=/bin/ksh
+
+  typeset compile_ddl="$ODBSQL -c -I $INCL $ODBSQLFLAGS -l $db"
+  typeset compile_sql="$compile_ddl -i -s -w -S"
+
+  typeset list_h=odb.h
+  #- copy include $workdir/include $list_h
+  list_h=$(conv2incpath $list_h)
+
+  typeset list_inc=$(cd ddl.$db ; \ls *.inc)
+  #-  copy ddl.$db $workdir/include $list_inc
+  list_inc=$(conv2incpath $list_inc)
+  (wcd $db ; ln -s $list_inc . >/dev/null 2>&1 || true)
+
+  typeset ddl_file=$db.ddl
+  copy ddl.$db $workdir/$db $ddl_file
+
+  typeset list_sql=$(cd ddl.$db ; \ls *.sql)
+  copy ddl.$db $workdir/$db $list_sql
+
+  typeset f
+  typeset buf
+  typeset src
+  typeset obj
+  typeset tables
+  typeset table_objs
+  typeset views
+  typeset view_objs
+  typeset dep_inc=""
+
+  myprint "## Compiling data definition layout (schema) for '$db'"
+
+  wcd $db
+  buf=
+  for f in $ddl_file
+  do
+    src=$f
+    obj=$(basename $f .ddl).o
+    tables=$($CPP -D$db < $src 2>/dev/null | \
+             egrep '^CREATE[\t ]*TABLE' | awk '{print $3}')
+    table_objs=$(postfix .o $tables)
+    table_objs=$(prefix ${db}_T_ $table_objs)
+
+    dep_inc=$(find_include_depend $f)
+    dep_inc=$(conv2incpath $dep_inc)
+
+    if [[ $MODIF -eq 1 ]] ; then
+      # Compile only if in modified's list (or implicitly there due to
+      # dependency on *modified* header file(s)) 
+      # ... or any compiler source files have been touched
+
+      if_modified $verbose $f $ODB_COMPILER_FLAGS $dep_inc && {
+        myprint "Compilation of $f needed since explicit/implicit modification"
+        buf=$src
+        break
+      }
+
+      if_older_than $verbose $f $COMPILER_MODIFIED &&  {
+        buf=$src
+        break
+      }
+      break # Always
+    fi # if [[ $MODIF -eq 1 ]]
+
+    if_newer_than $verbose $src $obj $table_objs && {
+      buf=$src
+      break
+    }
+
+    if_older_than $verbose $obj $ODB_COMPILER_FLAGS $ODBSQL $dep_inc && {
+      buf=$src
+      break
+    }
+    break
+  done
+
+  if [[ "$buf" != "" ]] ; then
+    echo "$compile_ddl $buf"
+          $compile_ddl $buf || set_error "$compile_ddl $buf"
+  else
+    # May need aux. files such as $db.ddl_ & $db.h, if any SQL is to be compiled
+    [[ -f $db.ddl_ ]] || copy_ie $MODULEDIR/odb . $db.ddl_
+    [[ -f $db.h    ]] || copy_ie $MODULEDIR/odb . $db.h
+  fi
+
+  [[ -f $db.setup ]] && {
+    myprint "## Creating IOASSIGN-file for '$db'"
+    chmod u+x $db.setup
+    ./$db.setup | tee $db.IOASSIGN
+  }
+
+  myprint "## Compiling SQL (view definitions) for '$db'"
+  buf=
+  for f in $list_sql
+  do
+    src=$f
+    views=$($CPP -D$db < $src 2>/dev/null | \
+            egrep '^CREATE[\t ]*VIEW' | awk '{print $3}')
+    view_objs=$(postfix .o $views)
+    view_objs=$(prefix ${db}_ $view_objs)
+
+    if [[ $MODIF -eq 1 ]] ; then
+      # Compile only if in modified's list (or implicitly there due to
+      # dependency on *modified* header file(s))
+
+      if_modified $verbose $f $ddl_file $ODB_COMPILER_FLAGS $dep_inc && {
+        myprint "Compilation of $f needed since explicit/implicit modification"
+        buf="$buf $src"
+        continue
+      }
+
+      if_older_than $verbose $f $COMPILER_MODIFIED &&  {
+        buf="$buf $src"
+        continue
+      }
+      continue # Always
+    fi # if [[ $MODIF -eq 1 ]]
+
+    if_newer_than $verbose $src $view_objs && {
+      buf="$buf $src"
+      continue
+    }
+
+    for obj in $view_objs
+    do
+      if_older_than $verbose $obj $ODB_COMPILER_FLAGS $ODBSQL $dep_inc $db.ddl_ ${db}*.h && {
+        buf="$buf $src"
+        break
+      }
+    done
+
+    continue
+  done
+
+  [[ "$buf" != "" ]] && {
+    if [[ $MODIF -eq 1 ]] ; then
+      # Regenerate ${db}_Sstatic.c since its an essential file
+      cat > ${db}_Sstatic.c <<EOF
+#define ODB_GENCODE 0
+#include "$db.h"
+PUBLIC void ${db}_static_init() {
+ODB_ANCHOR($db);
+EOF
+      for f in $list_sql
+      do
+        src=$f
+        views=$($CPP -D$db < $src 2>/dev/null | \
+                egrep '^CREATE[\t ]*VIEW' | awk '{print $3}')
+       echo "ODB_ANCHOR_VIEW($db, $views );" >> ${db}_Sstatic.c
+      done
+      echo '}' >> ${db}_Sstatic.c
+    fi
+
+    for f in $buf
+    do
+      echo "$compile_sql $f"
+            $compile_sql $f  || set_error "$compile_sql $f"
+    done
+  } # [[ "$buf" != "" ]] ...
+  
+  if [[ -f ${db}_Sstatic.c ]] ; then
+    myprint "## Handling static linkage (${db}_Sstatic.c)"
+    if [[ $MODIF -eq 1 ]] ; then
+      cc_compile ${db}_Sstatic.c
+    else
+      if_newer_than $verbose ${db}_Sstatic.c ${db}_Sstatic.o && {
+        cc_compile ${db}_Sstatic.c
+      }
+    fi
+  fi
+
+  myprint "## Create/update object library '$libname'"
+  wcd .
+  typeset objs=$(\ls $db/*.o)
+
+  create_lib $libname 0 $objs && {
+    pwd ; \ls -ltr $libname
+    ar -tv $libname
+    lib2tar $libname
+  }
+
+  rootdir
+  dt_end "Making database objects for database $db."
+}
+
+#----------------------------------------------------------------------------------
+# Create some necessary executables needed on the *COMPILATION* platform
+#----------------------------------------------------------------------------------
+
+function make_exec_1 {
+  banner "exec_1"
+
+  typeset dir=$workdir/bintmp
+  #-- adjust PATH immediately
+  export PATH=.:$dir:$PATH
+  myprint "***Adjusted PATH=$PATH"
+  
+  typeset list_inc
+  typeset list_main
+  typeset list_src
+
+  rootdir
+
+  list_inc=$(cd include ; \ls io*.h)
+  copy include $dir $list_inc
+  
+  list_main=$(cd tools ; \ls ioassign.c)
+  copy_ie tools $dir $list_main
+
+  list_src[0]=$(cd aux ; \ls io*.c)
+  copy aux $dir ${list_src[0]}
+
+  wcd bintmp
+
+  myprint "## Create 'ioassign' for compilation platform"
+  if_older_than $verbose ioassign ioassign.c ${list_src[0]} && {
+    rm -f *.o
+    rm -f ioassign
+    xcc_compile ${list_src[0]}
+    xcc_link ioassign.c *.o -o ioassign
+  }
+  pwd ; \ls -ltr ioassign
+
+  rm -f *.o
+
+  rootdir
+}
+
+#----------------------------------------------------------------------------------
+# Create executables needed on the *TARGET* platform
+#----------------------------------------------------------------------------------
+
+function make_exec_2 {
+  banner "exec_2"
+
+  rootdir
+
+  typeset libname=$workdir/libodbmain.a
+  [[ -f $libname ]] || \
+    set_error "Library of main programs '$libname' does not exist"
+
+  typeset dir=$workdir/bin
+
+  wcd bin
+  pwd
+  rm -f *.o
+
+  #-- odbtools.x
+  myprint "## Creating executable 'odbtools.x' ..."
+  ar -$xo$v $libname Odbtools.o || extraction_error $libname Odbtools.o
+  fc_link Odbtools.o \
+          -L$workdir -lodbport -lodb \
+                     -lCCMA -lECMA -lECMASCR \
+          -L$LIBDIR -l$OBSORT -l$OBSPROC -l$IFSDIR -l$IFSAUX \
+          $MPLIBS -lodb -lodbdummy \
+          $EMOSLIB $REGEXLIB $MALLOCLIB \
+          -o odbtools.x
+  ln -s odbtools.x shuffle.x 2>/dev/null || true
+  ln -s odbtools.x to_ecma.x 2>/dev/null || true
+  ln -s odbtools.x to_odb.x  2>/dev/null || true
+
+  #-- dd2ddl.x
+  myprint "## Creating executable 'dd2ddl.x' ..."
+  ar -$xo$v $libname dd2ddl.o || extraction_error $libname dd2ddl.o
+  cc_link dd2ddl.o $MALLOCLIB -o dd2ddl.x
+
+  #-- ioassign
+  myprint "## Creating executable 'ioassign' ..."
+  ar -$xo$v $libname ioassign.o || extraction_error $libname ioassign.o
+  cc_link ioassign.o -L$workdir -lodb $MALLOCLIB -o ioassign
+
+  #-- pcma/upcma
+  myprint "## Creating executables 'pcma' & 'upcma' ..."
+  ar -$xo$v $libname pcma_main.o || extraction_error $libname pcma_main.o
+  cc_link pcma_main.o -L$workdir -lodb -lm $MALLOCLIB -o pcma
+  ln -s pcma upcma 2>/dev/null || true
+
+  #-- mrfs2disk/disk2mrfs
+  myprint "## Creating executables 'mrfs2disk' & 'disk2mrfs' ..."
+  ar -$xo$v $libname mrfscopy.o || extraction_error $libname mrfscopy.o
+  fc_link mrfscopy.o \
+          -L$workdir -lodb \
+          -L$libdir -l$IFSAUX \
+          $MPLIBS $MALLOCLIB -o mrfs2disk
+  ln -s mrfs2disk disk2mrfs 2>/dev/null || true
+
+  #-- mr2d_create
+  myprint "## Creating executable 'mr2d_create' ..."
+  ar -$xo$v $libname mr2d_create.o || extraction_error $libname mr2d_create.o
+  cc_link mr2d_create.o -L$workdir -lodb $MALLOCLIB -o mr2d_create
+
+  #--  mr2d_split
+  myprint "## Creating executable 'mr2d_split' ..."
+  ar -$xo$v $libname mr2d_split.o || extraction_error $libname mr2d_split.o
+  cc_link mr2d_split.o -L$workdir -lodb $MALLOCLIB -o mr2d_split
+
+  #-- viewer.x
+  myprint "## Creating executable 'viewer.x' ..."
+  ar -$xo$v $libname viewer.o || extraction_error $libname viewer.o
+  fc_link viewer.o -L$workdir -lodb \
+          $MPLIBS -lodbdummy $REGEXLIB $MALLOCLIB -o viewer.x
+
+  #-- plotobs.x
+  myprint "## Creating executable 'plotobs.x' ..."
+  ar -$xo$v $libname plotobs.o || extraction_error $libname plotobs.o
+  fc_link plotobs.o $MAGLIB $MALLOCLIB -o plotobs.x 
+
+  #-- b4.x (if X & Xmotif enabled)
+  [[ "$XWLIBS" != "" ]] && {
+    myprint "## Creating executable 'b4.x' ..."
+    ar -$xo$v $libname b4.o || extraction_error $libname b4.o
+    cc_link b4.o $XWLIBS $MALLOCLIB -o b4.x
+  }
+
+  #-- dtfilt.x
+  myprint "## Creating executable 'dtfilt.x' ..."
+  ar -$xo$v $libname dtfilt.o || extraction_error $libname dtfilt.o
+  cc_link dtfilt.o -o dtfilt.x
+
+  rm -f *.o
+  pwd ; \ls -ltr
+  pwd ; \ls -Lltr
+
+  rootdir
+}

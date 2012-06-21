@@ -7,16 +7,17 @@
 !        source of common YOMJG
 
 NAMELIST/NAMJG/&
-             &NSUSIG , NGEOBAL,&
-             &NGEOCOR, NJBVERB, &
-             &REDNMC, &
+             &NSUSIG , NGEOBAL, NGEOCOR, NJBVERB, &
+             &N_FCDIFFS, N_DIFFS_PER_REF, &
+             &CINFCDF, CINREF, &
+             &REDNMC, RAMENER, RSCENER, &
              &LGSA   , LMOCV ,&
              &LFACHRO, LFGNMI,&
              &LUVPAT,  LRDQERR, L3DBGERR,&
-             &LCFCE,   LNONSEP, LJBTEST, &
-             &LJBENER, RAMENER, RSCENER, LCORCOSU,LSPFCE,&
-             &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWREAD,&
-             &CINFCDF, N_FCDIFFS, LJBWFDMEM
+             &LCFCE,   LNONSEP, LJBTEST, L_JBVCOORD, &
+             &LJBENER, LCORCOSU, LSPFCE,&
+             &LCLMSFCE,LJBWAVELET, LJBWSTATS, &
+             &LJBWFDMEM, LINVJGNRI, LJGNRSGP
 
 !     ------------------------------------------------------------------
 

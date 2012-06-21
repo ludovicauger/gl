@@ -40,6 +40,7 @@ SUBROUTINE CNT3TL
 !        Modified : 93-04-13 L. Labbe - Initialize grid point orography
 !        Modified : 94-03-09 L. Labbe - Use of NMI after the run (821)
 !        Modified : 94-08-05 J.N. Thepaut - Filter for the variational jobs.
+!        Bouttier : 00-06-12 protect against clouds
 !     ----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -47,6 +48,7 @@ SUBROUTINE CNT3TL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSENS  , ONLY : NGNMI
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
+USE YOMDIM   , ONLY : LGPUA, LGPL, LGPI, LGPA, NFGPUA
 USE YOMMP    , ONLY : NUMVMO
 
 
@@ -54,20 +56,14 @@ IMPLICIT NONE
 
 !      -----------------------------------------------------------
 
-!*       1.    Initialize LEVEL 3 COMMONS.
-!              ---------------------------
+!*       1.    Initialize LEVEL 3 COMMONS, check and start.
+!              --------------------------------------------
 
 WRITE(UNIT=NULOUT,FMT='('' START CNT3TL'')')
 CALL SU3YOM
-!      -----------------------------------------------------------
 
-!*       2.    RESTART OPTION NOT SUPPORTED.
-!              -----------------------------
-
-!      -----------------------------------------------------------
-
-!*       3.    START.
-!              ------
+IF (LGPUA.OR.LGPL.OR.LGPI.OR.LGPA.OR.(NFGPUA>0)) &
+  CALL ABOR1('ERROR CNT3TL - clouds not yet supported by TL model')
 
 CALL CSTA
 

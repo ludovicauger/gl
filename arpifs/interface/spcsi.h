@@ -14,7 +14,8 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
             &SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
             &SITRICC  ,NLOSP    ,TDT      ,BETADT   ,VESL     ,&
-            &XIDT     ,LIMPF
+            &XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
+            &NLEVVF
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 USE YOMNMIA  , ONLY : LNMIRQ

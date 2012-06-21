@@ -3,6 +3,8 @@ MODULE parconst
 
 #include "tsmbkind.h"
 
+USE PARCMA, ONLY : JPXTSL
+
 IMPLICIT NONE
 
 
@@ -11,7 +13,7 @@ IMPLICIT NONE
 
 INTEGER_M, parameter :: MAXFILENAME_LEN = 255
 INTEGER_M, parameter :: MIN_MSGLEN = 1024
-INTEGER_M, parameter :: MAXTIME_SLOTS = 25
+INTEGER_M, parameter :: MAXTIME_SLOTS = JPXTSL
 INTEGER_M, parameter :: MAXFILES = 100
 INTEGER_M, parameter :: min_obstype =  1
 !     integer, parameter :: max_obstype = 10

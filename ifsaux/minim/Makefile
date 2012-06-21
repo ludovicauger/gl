@@ -1,6 +1,5 @@
-include ../build/config.$(ARCH)
+include ../build/config.fixed.$(ARCH)
 include ../build/options.$(ARCH)
-
 
 FSOURCE	=\
 ctcab.F ctonb.F dd.F dds.F ecube.F euclide.F m1qn3.F m1qn3a.F mlis0.F

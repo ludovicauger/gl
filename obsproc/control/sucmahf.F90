@@ -43,12 +43,19 @@ USE YOMCMHDR , ONLY : NCMFHL   ,NCMFIHL  ,NCMFCHL  ,NCMFRHL  ,&
             &NCMRBLE  ,NCMBOX   ,NCMSTD   ,NCMSID   ,NCMSID2  ,&
             &NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,&
             &NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,&
-            &NCMTLA   ,NCMTLO
+            &NCMTLA   ,NCMTLO   ,NCMSUBTYPE
+USE YOMCT0B, ONLY : LECMWF
 
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: NCMLET
+INTEGER_M :: NCMLET, IOLDCMA
+
+IF (LECMWF) THEN
+  IOLDCMA=0
+ELSE
+  IOLDCMA=-1
+ENDIF
 
 
 !*
@@ -177,6 +184,11 @@ NCMBOX  =  27
 !*          1.15      Site dependant
 
 NCMSTD  =  28
+
+!*          1.16      BUFR subtype for reference
+
+NCMSUBTYPE = 29
+
 !*
 !-----------------------------------------------------------------------
 
@@ -186,35 +198,35 @@ NCMSTD  =  28
 
 !*          2.1       STATION ID (CHARACTER NO. 1)
 
-NCMSID  =  29
+NCMSID  =  30+IOLDCMA
 
 !*          2.2       STATION ID (CHARACTER NO. 2)
 
-NCMSID2 =  30
+NCMSID2 =  31+IOLDCMA
 
 !*          2.3       STATION ID (CHARACTER NO. 3)
 
-NCMSID3 =  31
+NCMSID3 =  32+IOLDCMA
 
 !*          2.4       STATION ID (CHARACTER NO. 4)
 
-NCMSID4 =  32
+NCMSID4 =  33+IOLDCMA
 
 !*          2.5       STATION ID (CHARACTER NO. 5)
 
-NCMSID5 =  33
+NCMSID5 =  34+IOLDCMA
 
 !*          2.6       STATION ID (CHARACTER NO. 6)
 
-NCMSID6 =  34
+NCMSID6 =  35+IOLDCMA
 
 !*          2.7       STATION ID (CHARACTER NO. 7)
 
-NCMSID7 =  35
+NCMSID7 =  36+IOLDCMA
 
 !*          2.8       STATION ID (CHARACTER NO. 8)
 
-NCMSID8 =  36
+NCMSID8 =  37+IOLDCMA
 !*
 !-----------------------------------------------------------------------
 
@@ -224,27 +236,27 @@ NCMSID8 =  36
 
 !*          3.1       LATITUDE
 
-NCMLAT  =  37
+NCMLAT  =  38+IOLDCMA
 
 !*          3.2       LONGITUDE
 
-NCMLON  =  38
+NCMLON  =  39+IOLDCMA
 
 !*          3.3       ALTITUDE
 
-NCMALT  =  39
+NCMALT  =  40+IOLDCMA
 
 !*          3.4       MODEL'S OROGRAPHY
 
-NCMMOR  =  40
+NCMMOR  =  41+IOLDCMA
 
 !*          3.5       TRANSFORMED LAT.
 
-NCMTLA  =  41
+NCMTLA  =  42+IOLDCMA
 
 !*          3.6       TRANSFORMED LON.
 
-NCMTLO  =  42
+NCMTLO  =  43+IOLDCMA
 !*
 !-----------------------------------------------------------------------
 
@@ -257,12 +269,12 @@ NCMTLO  =  42
 
 !*          4.0.1     TOTAL
 
-NCMFHL  =  42
+NCMFHL  =  43+IOLDCMA
 NCMLET  = NCMFHL
 
 !*          4.0.2     INTEGER PART
 
-NCMFIHL =  28
+NCMFIHL =  29+IOLDCMA
 
 !*          4.0.3     CHARACTER PART
 

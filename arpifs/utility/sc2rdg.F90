@@ -11,7 +11,7 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !        *CALL* *SC2RDG(...)
 
 !        --------------------  PGPBUF  - grid-point buffer
-!                              KPCT    - packet number  
+!                              KPCT    - packet number  - useless now
 !                              KJUMP   - points to first column
 !                                        processed by this call
 !                              KSTA    - starting point in pct
@@ -79,7 +79,7 @@ IF( .NOT.PGPBUF%LFILLED) THEN
   WRITE(NULERR,*)'SC2RDG:GRID-POINT BUFFER NOT FILLED ',PGPBUF%CLNAME
   CALL ABOR1('SC2RDG:GRID-POINT BUFFER NOT FILLED')
 ENDIF
-ISTAGPB = PGPBUF%ISTA(KPCT)
+ISTAGPB = 0
 IWORDS = KEND-KSTA+1
 
 

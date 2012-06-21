@@ -1,4 +1,4 @@
-include ../build/config.$(ARCH)
+include ../build/config.fixed.$(ARCH)
 include ../build/options.$(ARCH)
 
 SRCF	=	oldcma_close.F oldcma_open.F oldcma_read.F oldcma_rewind.F oldcma_write.F \

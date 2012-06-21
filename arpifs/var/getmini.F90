@@ -42,50 +42,30 @@ SUBROUTINE GETMINI
 !        Modified 96-10-11 by F.Rabier  : do not use MIO if not on Cray
 !        Modified 96-10-15 by F.Rabier  : move read tbmin to suhess
 !        Modified 98-01-10 by M.Hamrud  : Minimisation parallelized
+!        Modified 00-08-09 by Y.Tremolet: Cleaning
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,&
-            &LCRAYPVP
-USE YOMCT1   , ONLY : NTRAJE
-USE YOMDPHY  , ONLY : NGPP     ,NVPD
-USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
 USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
 USE YOMCVA   , ONLY : NVADIM   ,VAZX
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
-USE YOMSC2   , ONLY : NSLBR
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG
+USE YOMVWRK  , ONLY : CFVWRK
+USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NREALEN
-USE YOMMPI   , ONLY : MREALT
-USE YOMTAG   , ONLY : MTAGGETM
-USE YOMJG    , ONLY : LSUBFG
-USE YOMWAVELET,ONLY : LJBWAVELET
 USE YOM_DISTRIBUTED_VECTORS
 
-
 IMPLICIT NONE
-
-
 
 CHARACTER CLTIME*8
 CHARACTER CLUPTRA*2
 CHARACTER CLFN*128
-REAL_B,ALLOCATABLE ::  ZBUF(:),ZVAZX(:)
+REAL_B,ALLOCATABLE ::  ZVAZX(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, IB, IBLEN, IBUFLEN, ICNTV, IDIMR, IERR,&
-             &IEXPB, IIOTRAJ, ILEN, IMAXRECS, INUMB, IOMASTER, &
-             &IPACK, IREC, IRET, ISTA, ISTEP, IUSERS, IWRDS, &
-             &IZBUFF
-
-INTERFACE
-#include "emptb.h"
-END INTERFACE
+INTEGER_M :: I1, ICNTV, IDIMR, IERR, IOMASTER, IRET, ISTEP
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +93,7 @@ ELSE
   CLFN=CFVWRK(1:I1)//'/traj'//CLTIME
 ENDIF
 
-WRITE(NULOUT,*)'GETMINI: Read control varaible from file ',CLFN
+WRITE(NULOUT,*)'GETMINI: Read control variable from file ',CLFN
 
 !     ------------------------------------------------------------------
 

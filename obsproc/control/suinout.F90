@@ -50,7 +50,7 @@ NIN     =  5
 CIN     = 'IN'
 
 if (nonparallel == 0) then
-#ifdef FUJITSU
+#ifdef VPP
   NOUT    =  9
 #else
   NOUT    =  6

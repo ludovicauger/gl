@@ -1,5 +1,7 @@
 !*******************************************************************************
-SUBROUTINE RRTM_TAUMOL8 (KLEV)
+SUBROUTINE RRTM_TAUMOL8 (KLEV,TAU,WX,&
+  &TAUAERL,FAC00,FAC01,FAC10,FAC11,JP,JT,JT1,&
+  &COLH2O,COLO3,COLN2O,CO2MULT,LAYSWTCH,SELFFAC,SELFFRAC,INDSELF,PFRAC)
 
 !     BAND 8:  1080-1180 cm-1 (low (i.e.>~300mb) - H2O; high - O3)
 
@@ -17,28 +19,48 @@ USE YOERRTA8 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,&
             &KA      , KB     ,SELFREF,ABSCO2A , ABSCO2B ,&
             &ABSN2OA , ABSN2OB,CFC12  ,CFC22ADJ, H2OREF  ,&
             &N2OREF  , O3REF
-USE YOERRTXS , ONLY : WX
-
-USE YOERRTATM, ONLY : TAUAERL  ,FAC00 ,FAC01 ,FAC10 ,FAC11   ,&
-            &FORFAC  , JP       ,JT    ,JT1   ,ONEMINUS       ,&
-            &COLH2O  , COLCO2   ,COLO3 ,COLN2O,COLCH4, COLO2  ,&
-            &CO2MULT , LAYTROP  ,LAYSWTCH     ,LAYLOW         ,&
-            &PAVEL   , TAVEL    ,PZ    ,TZ    ,TBOUND,NLAYERS ,&
-            &SELFFAC , SELFFRAC ,INDSELF,PFRAC,SEMISS,SEMISLW ,&
-            &IREFLECT
-!  Output
-USE YOERRTGD , ONLY : TAU
 
 !  Input
 !#include "yoeratm.h"
 
 
-
 IMPLICIT NONE
 
+REAL_B :: WX(JPXSEC,JPLAY)             ! Amount of trace gases
+!  Output
+REAL_B :: TAU   (JPGPT,JPLAY)
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KLEV
+
+!- from AER
+REAL_B :: TAUAERL(JPLAY,JPBAND)
+
+!- from INTFAC      
+REAL_B :: FAC00(JPLAY)
+REAL_B :: FAC01(JPLAY)
+REAL_B :: FAC10(JPLAY)
+REAL_B :: FAC11(JPLAY)
+
+!- from INTIND
+INTEGER_M :: JP(JPLAY)
+INTEGER_M :: JT(JPLAY)
+INTEGER_M :: JT1(JPLAY)
+
+!- from PROFDATA             
+REAL_B :: COLH2O(JPLAY)
+REAL_B :: COLO3 (JPLAY)
+REAL_B :: COLN2O(JPLAY)
+REAL_B :: CO2MULT(JPLAY)
+INTEGER_M :: LAYSWTCH
+
+!- from SELF             
+REAL_B :: SELFFAC(JPLAY)
+REAL_B :: SELFFRAC(JPLAY)
+INTEGER_M :: INDSELF(JPLAY)
+
+!- from SP             
+REAL_B :: PFRAC(JPGPT,JPLAY)
 
 INTEGER_M :: IND0(JPLAY),IND1(JPLAY),INDS(JPLAY)
 

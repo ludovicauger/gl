@@ -82,6 +82,7 @@ SUBROUTINE SCAN2MTL(CDCONF,KWORK,PSLBUF1,PSLBUF2,KBLOCKS,&
 !        Modified 99-08    D.Salmond   : Remove NSLBCT for LMESSP=.TRUE.
 !        Modified 00-02-04 C. Fischer  : NGPTOTA loops in distributed memory
 !        Modified 99-08-23 C. Temperton: TL of semi-Lagrangian (3D model)
+!        Modified 00-12-04 C. Soci     : bugfix for ZGTC in eul call of CPGTL 
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -548,15 +549,15 @@ IF(IMLAT <= NSLBR) THEN
                &,RFORAT2N(1,0,IGL3),RFORAT3N(1,0,IGL3)&
                &,RFORAT4N(1,0,IGL3),RFORAT5N(1,0,IGL3)&
                &,RFOCOR(1,0,IGL3),RFOAC(1,0,IGL3)&
-               &,ZGTC(1,IRAB3C,IBL),ZGTC(1,IRAB4C,IBL)&
-               &,ZGTC(1,IRAB6C,IBL),ZGTC(1,IRAB3N,IBL)&
-               &,ZGTC(1,IRAB4N,IBL),ZGTC(1,IRAB6N,IBL)&
-               &,ZGTC(1,IRAT1C,IBL),ZGTC(1,IRAT2C,IBL)&
-               &,ZGTC(1,IRAT3C,IBL),ZGTC(1,IRAT4C,IBL)&
-               &,ZGTC(1,IRAT5C,IBL),ZGTC(1,IRAT1N,IBL)&
-               &,ZGTC(1,IRAT2N,IBL),ZGTC(1,IRAT3N,IBL)&
-               &,ZGTC(1,IRAT4N,IBL),ZGTC(1,IRAT5N,IBL)&
-               &,ZGTC(1,ICOR,IBL),ZGTC(1,IAC,IBL))
+               &,ZGTC(1,IRAB3C,IBLTC),ZGTC(1,IRAB4C,IBLTC)&
+               &,ZGTC(1,IRAB6C,IBLTC),ZGTC(1,IRAB3N,IBLTC)&
+               &,ZGTC(1,IRAB4N,IBLTC),ZGTC(1,IRAB6N,IBLTC)&
+               &,ZGTC(1,IRAT1C,IBLTC),ZGTC(1,IRAT2C,IBLTC)&
+               &,ZGTC(1,IRAT3C,IBLTC),ZGTC(1,IRAT4C,IBLTC)&
+               &,ZGTC(1,IRAT5C,IBLTC),ZGTC(1,IRAT1N,IBLTC)&
+               &,ZGTC(1,IRAT2N,IBLTC),ZGTC(1,IRAT3N,IBLTC)&
+               &,ZGTC(1,IRAT4N,IBLTC),ZGTC(1,IRAT5N,IBLTC)&
+               &,ZGTC(1,ICOR,IBLTC),ZGTC(1,IAC,IBLTC))
             ENDIF
             IF (LLNSIA) THEN
               IPCT=IMLAT

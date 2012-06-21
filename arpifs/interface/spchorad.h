@@ -1,4 +1,4 @@
-SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
+SUBROUTINE SPCHORAD(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
                     &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX,PSPTALLG)
 
 
@@ -7,7 +7,7 @@ SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
             &NSMAX    ,NUMP     ,LSPQ    ,LSPO3
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDIO3    ,&
             &RDISV    ,RDISP    ,RCORDIT  ,RDHU    ,&
@@ -31,7 +31,7 @@ USE YOMNUD   , ONLY : LNUDG
 !        *CALL* *SPCHORAD(..)
 
 !        Explicit arguments :  CDCONF  - configuration (see doc.)
-!        --------------------  KM      - Zonal wavenumber 
+!        --------------------  
 !                              KSTA    - First column processed
 !                              KEND    - Last columns processed
 !                              PSPVOR - Vorticity columns
@@ -78,7 +78,7 @@ IMPLICIT NONE
 
 
 CHARACTER*1,INTENT(IN) :: CDCONF
-INTEGER_M,INTENT(IN)     :: KM,KSTA,KEND
+INTEGER_M,INTENT(IN)     :: KSTA,KEND
 REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)

@@ -9,10 +9,9 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLSUR   ,&
             &NG3D1N   ,NFLILT0  ,NFLILT5  ,NSMAX    ,NSPOLEG  ,&
             &NCMAX    ,NXMAX    ,NLEI3    ,NLED1    ,NLED3    ,&
             &NFPGT1   ,NFPAUXB  ,NFPGT0B
-USE YOMDPHY  , ONLY : NGP      ,NGP5
-USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NTASKS   ,NSTART   ,&
-            &NSTOP    ,NPRTRW   ,LCRAYPVP ,LMLTSK   ,&
-            &LFPOS    ,LOBSC1   ,LMESSP
+USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NSTART   ,&
+            &NSTOP    ,NPRTRW   ,&
+            &LFPOS    ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMIOS   , ONLY : JPLWFIO  ,&
             &CIOSPRF  ,CIOTMRF  ,&
@@ -149,13 +148,6 @@ NEXPBGX  = 6
 
 
 IF (LECMWF) THEN
-  IF(LCRAYPVP) THEN
-    IF(NCONF == 1.AND.LOBSC1.AND.NSMAX >= 106) THEN
-      NPCKFT9 = 2
-    ENDIF
-    NPCKFGU = 2
-    NPCKFGX = 2
-  ENDIF
 ELSE
   CFRCF   = 'RFILE'//CNMEXP(1:4)
   CIOTMRF = 'RALTG'//CNMEXP(1:4)
@@ -187,13 +179,8 @@ WRITE(NULOUT,'('' NPCKFCF = '',I2,'' NEXPBCF= '',I2,&
 !*       2.    LEGENDRE POLONOMIALS.
 !              ---------------------
 
-IF (LMESSP) THEN
-  NLEI3D   = (NLEI3-1)/NPRTRW+1
-  NSPOLEGD = NSPOLEG
-ELSE
-  NLEI3D   = 1
-  NSPOLEGD = 1
-ENDIF
+NLEI3D   = (NLEI3-1)/NPRTRW+1
+NSPOLEGD = NSPOLEG
 
 !     ------------------------------------------------------------------
 

@@ -1,61 +1,51 @@
 SUBROUTINE CAAPAR
 !--------------------------------------------------------------------
-!  DK CAAPAR : Statistiques sur l'utilisation des observations
-!  ---------   dans l'analyse CANARI
-!  auteur        : P.Moll  01/93
-!  modifications : V.Casse  08/93  Ph.Caille  04/96
-!                  D.Paradis 03/98 (suppression d'une boucle sur les
-!                                   obs et ajout du cas LMESSP=.T.)
+!   CAAPAR : Statistiques sur l'utilisation des observations
+!   ------   dans l'analyse CANARI  (called by CANACO)
+!
+!   auteur : P.Moll  01/93
 !--------------------------------------------------------------------
-!  Arguments d'entree   : neant
-!  ------------------
-!  Arguments de sortie  : impressions
-!  -------------------
-!  Sous-programme amont : CANARI
-!  --------------------
-!  Sous-programmes aval : CASND1, CASNDR1
-!  --------------------
+
+!  modifications :
+!  -------------
+!       V. Casse    08/93
+!       Ph. Caille  04/96
+!       D. Paradis  03/98  ajout du cas LMESSP=.T.
+!       F.Taillefer 12/00  CMAFOC --> ODB
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBTOT
+USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MUTILW
+USE YOMOBA   , ONLY : MUTILW
 USE YOMANCS  , ONLY : RMDI
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,&
-            &NCMOTP   ,NCMNLV   ,NCMTLA   ,NCMSTD
-USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMESQN  ,NCMRBPIO
 USE YOMVNMB  , ONLY : NVNUMB
+USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
+                     &MDBTLA   ,MDBOTP   ,MDBVNM   ,MDBRBPIO ,MDBFLG   ,&
+                     &MDBESQN
 USE QAKEKI   , ONLY : NCQFCO
-USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
-USE YOMMP    , ONLY : MYPROC
+USE YOMCT0   , ONLY : LELAM
 
 
 IMPLICIT NONE
 
-
 INTEGER_M ::   ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
 INTEGER_M ::   ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
 INTEGER_M ::   ITOTTT(10),     IACUTT(10),     IDISTT(10)
-INTEGER_M ::   ITTTL(3), ITTL(10,3), ITL(18,10,3), IL(18,10,16,3)
-INTEGER_M ::   ITTTG(3), ITTG(10,3), ITG(18,10,3), IG(18,10,16,3)
 REAL_B ::      ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
-REAL_B ::      ZVARG(18,10,16), ZVARTG(18,10),   ZVARTTG(10)
 REAL_B ::      ZPRESS(15)
 CHARACTER CLNOM(18)*34, CLTYPO(10)*13, CLPRE(16)*34
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IACUTTT, IADO, IADW, ICMBLN, ICMHLN, ICQFCO,&
-             &IDIM, IDISTTT, IFLG, IHALO, ILFW, ILRIW, &
-             &INLV, INOWU, INUT, IPP, ISTD, ITOTTTT, ITYP, &
-             &IVNM, IVVNM, JA, JIPP, JJ, JOBS, JT, JW
+INTEGER_M :: IACUTTT, IADW, ICQFCO, IDIM, IDISTTT, IFLG, &
+            &INLV, INOWU, INUT, IPP, ITOTTTT, ITYP, &
+            &IVNM, IVVNM, JA, JIPP, JJ, JOBS, JT, JW
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTG, ZVARTTTL
+REAL_B :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
 
 
-#include "fcobs.h"
 #include "qabitu.h"
 
 !--------------------------------------------------------------------
@@ -148,26 +138,15 @@ IPP     = 0
 !  - 2 -  Statistiques sur les observations
 !         ---------------------------------
 
-DO JOBS = 1 , NOBTOT
-  IADO   = MOBPNT(JOBS)
-  IF ( LELAM .AND. ROBSAR(IADO+NCMTLA) == RMDI ) CYCLE
-! Retrait du halo dans le cas distribue sur plusieurs procs
-  IF (LMESSP.AND.NPROC > 1) THEN
-    ISTD = INTREA(ROBSAR(IADO+NCMSTD))
-    IHALO = KBITLU(ISTD,9,1)
-    IF (IHALO == 1) CYCLE
-  ENDIF
-  INLV   = INTREA(ROBSAR(IADO+NCMNLV))
-  ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
-  ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
-  ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
-  ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-  ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
+DO JOBS = 1 , NOBTOTG
+  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
+  INLV = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+  ITYP = MOBHDR(JOBS,MDBOTP)
 
   DO JW = 1 , INLV
-    IADW = IADO + ICMHLN + (JW-1)*ICMBLN
-    IVNM  = INTREA(ROBSAR(IADW+NCMVNM))
-    ZPIO  = ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
+    IADW  = MLNKH2B(JOBS)+JW-1
+    IVNM  = MOBODY(IADW,MDBVNM)
+    ZPIO  = ROBODY(IADW,MDBRBPIO)
     IVVNM = 18
     IF ( IVNM == NVNUMB( 1) ) IVVNM = 1
     IF ( IVNM == NVNUMB( 2) ) IVVNM = 2
@@ -195,9 +174,9 @@ DO JOBS = 1 , NOBTOT
     IPP = 16
     202 CONTINUE
 
-    INOWU  = INTREA(ROBSAR(IADW+NCMESQN))
+    INOWU  = MOBODY(IADW,MDBESQN)
     INUT   = MUTILW(INOWU)
-    IFLG   = INTREA(ROBSAR(IADW+NCMFLG))
+    IFLG   = MOBHDR(IADW,MDBFLG)
     ICQFCO = KBITLU(IFLG,NCQFCO,1)
 
     ITOTTTT              = ITOTTTT + 1
@@ -225,63 +204,8 @@ DO JOBS = 1 , NOBTOT
 
 ENDDO
 
-
-! Dans le cas distribue sur plusieurs processeurs, seul un processeur
-! va faire les statistiques, les autres se contentent de lui envoyer
-! leurs calculs intermediaires
-
-IF (LMESSP.AND.NPROC > 1) THEN
-  ITTTL(1)    = IACUTTT
-  ITTTL(2)    = IDISTTT
-  ITTTL(3)    = ITOTTTT
-  ITTL(:,1)   = IACUTT
-  ITTL(:,2)   = IDISTT
-  ITTL(:,3)   = ITOTTT
-  ITL(:,:,1)  = IACUT
-  ITL(:,:,2)  = IDIST
-  ITL(:,:,3)  = ITOTT
-  IL(:,:,:,1) = IACU
-  IL(:,:,:,2) = IDIS
-  IL(:,:,:,3) = ITOT
-  IDIM = SIZE(ITTTL)
-  CALL CASND1(ITTTL,ITTTG,IDIM,20)
-  IDIM = SIZE(ITTL)
-  CALL CASND1(ITTL,ITTG,IDIM,21)
-  IDIM = SIZE(ITL)
-  CALL CASND1(ITL,ITG,IDIM,22)
-  IDIM = SIZE(IL)
-  CALL CASND1(IL,IG,IDIM,23)
-  IDIM = 1
-  CALL CASNDR1(ZVARTTTL,ZVARTTTG,IDIM,24)
-  IDIM = SIZE(ZVARTTL)
-  CALL CASNDR1(ZVARTTL,ZVARTTG,IDIM,25)
-  IDIM = SIZE(ZVARTL)
-  CALL CASNDR1(ZVARTL,ZVARTG,IDIM,26)
-  IDIM = SIZE(ZVARL)
-  CALL CASNDR1(ZVARL,ZVARG,IDIM,27)
-
-  IF (MYPROC /= 1) GOTO 500
-
-  IACUTTT = ITTTG(1)
-  IDISTTT = ITTTG(2)
-  ITOTTTT = ITTTG(3)
-  IACUTT  = ITTG(:,1)
-  IDISTT  = ITTG(:,2)
-  ITOTTT  = ITTG(:,3)
-  IACUT   = ITG(:,:,1)
-  IDIST   = ITG(:,:,2)
-  ITOTT   = ITG(:,:,3)
-  IACU    = IG(:,:,:,1)
-  IDIS    = IG(:,:,:,2)
-  ITOT    = IG(:,:,:,3)
-  ZVARTTTL = ZVARTTTG
-  ZVARTTL  = ZVARTTG
-  ZVARTL   = ZVARTG
-  ZVARL    = ZVARG
-ENDIF
-
 !--------------------------------------------------------------------
-!  - 3 -  Impressions des diagnostics
+!  - 2 -  Impressions des diagnostics
 !         ---------------------------
 
 WRITE (NULOUT,404)
@@ -290,28 +214,26 @@ ZMOYTTT = REAL(IACUTTT,JPRB)/REAL(IDISTTT,JPRB)
 ZVAR = ZVARTTTL/REAL(IDISTTT,JPRB) - ZMOYTTT**2
 WRITE (NULOUT,408) IACUTTT,IDISTTT,ITOTTTT,ZMOYTTT,SQRT(ZVAR)
 
-DO JT=1,10
+DO JT = 1,10
   IF ( IDISTT(JT) == 0 ) CYCLE
   WRITE (NULOUT,401) CLTYPO(JT)
   ZMOYTT = REAL(IACUTT(JT),JPRB)/REAL(IDISTT(JT),JPRB)
   ZVAR = ZVARTTL(JT)/REAL(IDISTT(JT),JPRB) - ZMOYTT**2
   WRITE (NULOUT,402) IACUTT(JT),IDISTT(JT),ITOTTT(JT),ZMOYTT,SQRT(ZVAR)
-  DO JJ=1,18
+  DO JJ = 1,18
     IF ( IDIST(JJ,JT) == 0 ) CYCLE
     ZMOYT = REAL(IACUT(JJ,JT),JPRB)/REAL(IDIST(JJ,JT),JPRB)
     ZVAR = ZVARTL(JJ,JT)/REAL(IDIST(JJ,JT),JPRB) - ZMOYT**2
        
-    WRITE (NULOUT,403) CLNOM(JJ),&
-     &IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),&
-     &ZMOYT,SQRT(ZVAR)
+    WRITE (NULOUT,403) CLNOM(JJ),IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),&
+                      &ZMOYT,SQRT(ZVAR)
 
-    DO JA=1,16
+    DO JA = 1,16
       IF ( IDIS(JJ,JT,JA) == 0 ) CYCLE
       ZMOY = REAL(IACU(JJ,JT,JA),JPRB)/REAL(IDIS(JJ,JT,JA),JPRB)
       ZVAR = ZVARL(JJ,JT,JA)/REAL(IDIS(JJ,JT,JA),JPRB) - ZMOY**2
-      WRITE (NULOUT,403) CLPRE(JA),IACU(JJ,JT,JA),&
-       &IDIS(JJ,JT,JA),ITOT(JJ,JT,JA),&
-       &ZMOY,SQRT(ZVAR)
+      WRITE (NULOUT,403) CLPRE(JA),IACU(JJ,JT,JA),IDIS(JJ,JT,JA),&
+                        &ITOT(JJ,JT,JA),ZMOY,SQRT(ZVAR)
     ENDDO
 
   ENDDO

@@ -31,8 +31,8 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,NBDYSZ
 USE YOMPHY   , ONLY : LNEIGE
-
-
+USE YOMMP    , ONLY : LSPLIT
+USE YOMCT0   , ONLY : NPRGPEW
 IMPLICIT NONE
 
 
@@ -64,6 +64,10 @@ REAL_B :: ZDELTA, ZDELTA1, ZDELTA2, ZESLEV, ZPRESS, ZQSAT, ZT, ZTMINI, ZTREF
 !     ------------------------------------------------------------------
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------------------
+IF(LSPLIT .OR. NPRGPEW > 1 ) THEN
+  ! THIS ROUTINE HAS TO BE RE-WRITTEN TO SUPPORT SPLITTING OF LATITUDES/MH
+  CALL ABOR1 ('SUSPQLIMDM:(LSPLIT .OR. NPRGPEW > 1')
+ENDIF
 
 !*      1.1  TRANSFORM T, Q and Qold
 CALL SPEREE(1,1,PFTDAT,ZREET)

@@ -53,11 +53,13 @@ SUBROUTINE CGR1
 !        Modified : 98-01-06 by F. Rabier (Update for new suhess)
 !        Modified : 98-01-10 by M.Hamrud (Minimisation parallelized)
 !        Modified : 99-10-10 by JN Thepaut (to accomodate for new suhess)
+!        Modified : 00-10-10 by C. Temperton (to allow clouds etc. in    
+!                                  trajectory while not in semi-Lag. TL/AD)
 !     --------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
+USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA,   LGPUA
 USE YOMCT0   , ONLY : NCONF    ,LTRAJ    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
@@ -78,6 +80,8 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
             &LHMTO    ,LNEBCO   ,LNEBN    ,LNEBT    ,LRAY     ,&
             &LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF
 USE YOMDYN   , ONLY : LFREIN
+USE YOPHNC   , ONLY : LETRAJP
+USE YOMLCZ   , ONLY : LFORCE
 USE YOMCAIN
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
@@ -158,6 +162,7 @@ IF(.NOT.LTRAJ.AND.L801TL) THEN
     LGPL=.FALSE.
     LGPI=.FALSE.
     LGPA=.FALSE.
+    LGPUA=.FALSE.
     NFGPUA=0
   ELSE
     LMPHYS=.FALSE.
@@ -175,6 +180,14 @@ IF(.NOT.LTRAJ.AND.L801TL) THEN
     LHMTO=.FALSE.
     LFREIN=.FALSE.
   ENDIF
+  CALL SUSLB   !! (recompute semi-Lagrangian buffer pointers for TL/AD)
+ENDIF
+
+IF (LFORCE) THEN
+!  LSPHLC=.FALSE.
+  LEPHYS=.TRUE.
+  LAGPHY=.TRUE.
+  CALL SUSLB   !! (recompute semi-Lagrangian buffer pointers for TL/AD)
 ENDIF
 
 !*       2.2  First call to simulator

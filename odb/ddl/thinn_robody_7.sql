@@ -1,0 +1,19 @@
+//
+//-- ODB/SQL file 'thinn_robody_7.sql'
+//
+//   Last updated:  01-Feb-2000
+//
+
+SET $tslot = -1;
+
+CREATE VIEW thinn_robody_7 AS
+  SELECT seqno,                        // r/o; MUST BECOME FIRST
+         entryno,                      // r/o
+         status@body,                  // r/o
+         varno,                        // r/o
+  FROM   index, hdr, body
+  WHERE	 (obstype = $satem)
+    AND  (obschar.codetype = $satem500)
+    AND  (tslot = $tslot)
+//  AND  (status.active@hdr = 1) AND (tslot = $tslot)
+;

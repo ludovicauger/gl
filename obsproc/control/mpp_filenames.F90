@@ -3,9 +3,10 @@ SUBROUTINE MPP_filenames(KOFFSET)
 
 USE PARIOD   , ONLY : JPMXCMAF ,JPMXBUFF ,JPMXBF6H
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
-            &CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CA2BUIO  ,CSIMUIO  ,&
-            &COCMAIO  ,CCMAIO   ,CACMAO   ,CFBBOI   ,CTEMPBF  ,&
-            &CBUGDE   ,CBUGEN   ,CBUGRE   ,CSCATAB  ,CSPECIO
+            &CSSMIIO  ,CGEOSIO  ,CREO3IO ,CA1BUIO  ,CA2BUIO  ,&
+            &CSIMUIO  ,COCMAIO  ,CCMAIO  ,CACMAO   ,CFBBOI   ,&
+            &CTEMPBF  ,CBUGDE   ,CBUGEN  ,CBUGRE   ,CSCATAB  ,&
+            &CSPECIO
 USE YOMMPP   , ONLY : MYPROC   ,NPROC
 USE YOMMPP   , ONLY : MYPROC   ,NPROC
 USE strhandler ,only: expand_string
@@ -51,6 +52,11 @@ do j=1,JPMXBF6H
   CGEOSIO(j) = trim(adjustl(CGEOSIO(j)))//'.%p'
 enddo
 CALL expand_string(ID_myproc, ID_nproc,1, 1, CGEOSIO(1:JPMXBF6H))
+
+do j=1,JPMXBF6H
+  CREO3IO(j) = trim(adjustl(CREO3IO(j)))//'.%p'
+enddo
+CALL expand_string(ID_myproc, ID_nproc,1, 1, CREO3IO(1:JPMXBF6H))
 
 do j=1,JPMXBF6H
   CA1BUIO(j) = trim(adjustl(CA1BUIO(j)))//'.%p'

@@ -20,7 +20,6 @@ IOassign_write(const char *IOASSIGN,
   else {
     /* Write IOASSIGN data */
     Ioassign *p = ioassign_start;
-    int j;
 
     while ( p && pbcount > 0 ) {
 

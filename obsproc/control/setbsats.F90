@@ -30,15 +30,17 @@ SUBROUTINE SETBSATS(KOUT)
 !     EXTERNALS
 !     ---------
 
-!        SETBSSHI - DEFINE HIGH RES.
-!        SETBSSLT - DEFINE LOW LEVEL TEMP.
-!        SETBSSPA - DEFINE OLD PAOB
-!        SETBSSHT - DEFINE HIGH LEVEL TEMP.
-!        SETBSSPW - DEFINE PWC
-!        SETBSSME - DEFINE MERGED
+!        SETBSSHI  - DEFINE HIGH RES.
+!        SETBSSLT  - DEFINE LOW LEVEL TEMP.
+!        SETBSSPA  - DEFINE OLD PAOB
+!        SETBSSHT  - DEFINE HIGH LEVEL TEMP.
+!        SETBSSPW  - DEFINE PWC
+!        SETBSSME  - DEFINE MERGED
+!        SETBSSRO3 - DEFINE RETRIEVED OZONE LAYERS
 
 !     MODIFICATIONS
 !     -------------
+!     2000-01-05 E. HOLM: CALL TO SETBSSRO3
 
 
 !-----------------------------------------------------------------------
@@ -84,6 +86,10 @@ CALL SETBSSPW(KOUT)
 !*          7.10        MERGED SATEM/TOVS
 
 CALL SETBSSME(KOUT)
+
+!*          7.11        RETRIEVED OZONE LAYERS
+
+CALL SETBSSRO3(KOUT)
 !*
 !-----------------------------------------------------------------------
 

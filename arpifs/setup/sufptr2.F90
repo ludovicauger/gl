@@ -18,7 +18,8 @@ USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
 USE PTRFPB2  , ONLY : NFPVT0   ,CFPVT0   ,MATS0    ,MATSI    ,MAHS0    ,&
            &MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS    ,MASD0    ,&
            &MASW0    ,MASF0    ,MAHV0    ,MASR0    ,MAT2M    ,MAU2M    ,&
-           &MAV2M    ,MAUGU    ,MAVGU    ,MATXI    ,MATNI    ,MAQ2M
+           &MAV2M    ,MAUGU    ,MAVGU    ,MATXI    ,MATNI    ,MAQ2M    ,&
+           &MATR0
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 
@@ -82,6 +83,7 @@ LOGICAL :: LLDYPP ! Surface-dependent vertical post-processing is expected
 LOGICAL :: LLTS   ! Physical surface temperature requested
 LOGICAL :: LLTCLS ! Physical PBL temperature requested
 LOGICAL :: LLORO  ! Interpolated orography requested for physical fields
+LOGICAL :: LLPBL  ! Recomputation of PBL fields
 INTEGER :: IPBLCAPE ! CAPE & CIN option (0 <=> no request needed here)
 
 !     ------------------------------------------------------------------
@@ -102,6 +104,7 @@ MASW0 = 0
 MASF0 = 0
 MAHV0 = 0
 MASR0 = 0
+MATR0 = 0
 MAT2M = 0
 MAU2M = 0
 MAV2M = 0
@@ -186,7 +189,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
 !        2.2.1 Climatology fields
 
 ! Interpolated land-sea mask needed for any correction on surface fields
-  IF (NFPCLI == 0.AND.(LFPOSHOR.OR.LFPEZO)) THEN
+  IF (NFPCLI == 0 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
     NFPVT0=NFPVT0+1
     MAACT=NFPVT0
     CFPVT0(NFPVT0)=CNLSM
@@ -194,7 +197,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
 
 ! if no climatology, anisotropy and direction of topography are computed
 ! from the vector "anisotropy"
-  IF (NFPCLI <= 1.AND.(LFPOSHOR.OR.LFPEZO)) THEN
+  IF (NFPCLI <= 1 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
     DO JFLD=1,NFPPHY
       IF (CFPPHY(JFLD)==CNDPAT .OR. CFPPHY(JFLD)==CNACOT) THEN
         NFPVT0=NFPVT0+1
@@ -223,7 +226,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
 
 ! Cls temperature needed for XFU extreme temperatures and sometimes CAPE
   LLTCLS=(IPBLCAPE==4)
-  IF (LFPOSHOR.OR.LFPEZO) THEN
+  IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==CNXX2T.OR.CFPXFU(JFLD)==CNXN2T) THEN
         LLTCLS=.TRUE.
@@ -237,17 +240,17 @@ IF (LMPHYS.OR.LEPHYS) THEN
   ENDIF
 
 ! Cls specific moisture needed for CAPE sometimes
-IF (IPBLCAPE==4) THEN
-  NFPVT0=NFPVT0+1
-  MAQ2M=NFPVT0
-  CFPVT0(NFPVT0)=CNX2SH
-ENDIF
+  IF (IPBLCAPE==4) THEN
+    NFPVT0=NFPVT0+1
+    MAQ2M=NFPVT0
+    CFPVT0(NFPVT0)=CNX2SH
+  ENDIF
 
 ! Output surface temperature is needed for surface-dependent 
 ! vertical interpolations
   LLTS=LLDYPP.OR.LLTCLS
 ! Output surface temperature is needed for several surface fields :
-  IF (LFPOSHOR.OR.LFPEZO) THEN
+  IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
 !   Surface temperature needed for snow depth correction
     DO JFLD=1,NFPPHY
       IF (CFPPHY(JFLD)==CNSD) THEN
@@ -319,7 +322,7 @@ ENDIF
   ENDDO
 
 ! Surface relative moisture needed for cls relative moisture
-  IF (LFPOSHOR.OR.LFPEZO) THEN
+  IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==CNX2RH) THEN
         NFPVT0=NFPVT0+1
@@ -331,7 +334,9 @@ ENDIF
   ENDIF
 
 ! Advanced PBL post-processing for U,V,T,Q & HU :
-  IF (IPBLCAPE==3 .OR. &
+  LLPBL=(IPBLCAPE==3)
+  DO JFLD=1,NFP2DF
+    IF (&
      &CFP2DF(JFLD)==TFP_UCLS%CLNAME .OR. &
      &CFP2DF(JFLD)==TFP_VCLS%CLNAME .OR. &
      &CFP2DF(JFLD)==TFP_TCLS%CLNAME .OR. &
@@ -340,6 +345,11 @@ ENDIF
      &CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
      &CFP2DF(JFLD)==TFP_TN%CLNAME .OR. &
      &CFP2DF(JFLD)==TFP_FCLS%CLNAME ) THEN
+      LLPBL=.TRUE.
+      EXIT
+    ENDIF
+  ENDDO
+  IF (LLPBL) THEN
 !   Model snow depth :
     NFPVT0=NFPVT0+1
     MASD0=NFPVT0
@@ -348,7 +358,7 @@ ENDIF
     NFPVT0=NFPVT0+1
     MASW0=NFPVT0
     CFPVT0(NFPVT0)=CNSSW
-!   Interpolated surface roughness length :
+!   Interpolated dynamic surface roughness length :
     NFPVT0=NFPVT0+1
     MASR0=NFPVT0
     CFPVT0(NFPVT0)='INTSURFZ0.FOIS.G'
@@ -356,22 +366,33 @@ ENDIF
     NFPVT0=NFPVT0+1
     MAHV0=NFPVT0
     CFPVT0(NFPVT0)=CNHV
+!   Interpolated thermal surface roughness length :
+    NFPVT0=NFPVT0+1
+    MATR0=NFPVT0
+    CFPVT0(NFPVT0)='INTSURFGZ0.THERM'
 !   surface frost
     NFPVT0=NFPVT0+1
     MASF0=NFPVT0
     CFPVT0(NFPVT0)=CNFSSW
   ENDIF
-  IF (CFP2DF(JFLD)==TFP_TX%CLNAME .OR. &
-    &CFP2DF(JFLD)==TFP_TN%CLNAME) THEN
-!   Increment to maxi temperature :
-    NFPVT0=NFPVT0+1
-    MATXI=NFPVT0
-    CFPVT0(NFPVT0)='SURFINCREMENT.TX'
-!   Increment to mini temperature :
-    NFPVT0=NFPVT0+1
-    MATNI=NFPVT0
-    CFPVT0(NFPVT0)='SURFINCREMENT.TN'
-  ENDIF
+  DO JFLD=1,NFP2DF
+    IF (CFP2DF(JFLD)==TFP_TX%CLNAME) THEN
+!     Increment to maxi temperature :
+      NFPVT0=NFPVT0+1
+      MATXI=NFPVT0
+      CFPVT0(NFPVT0)='SURFINCREMENT.TX'
+      EXIT
+    ENDIF
+  ENDDO
+  DO JFLD=1,NFP2DF
+    IF (CFP2DF(JFLD)==TFP_TN%CLNAME) THEN
+!     Increment to mini temperature :
+      NFPVT0=NFPVT0+1
+      MATNI=NFPVT0
+      CFPVT0(NFPVT0)='SURFINCREMENT.TN'
+      EXIT
+    ENDIF
+  ENDDO
 
 ENDIF
 
@@ -390,9 +411,10 @@ IF(LTRACEFP) THEN
    &,'' MASD0 = '',I4,'' MASW0 = '',I4,'' MASF0 = '',I4,'' MAHV0 = '',I4 &
    &,'' MASR0 = '',I4,'' MAT2M = '',I4,'' MAU2M = '',I4,'' MAV2M = '',I4 &
    &,'' MAUGU = '',I4,'' MAVGU = '',I4,'' MATXI = '',I4,'' MATNI = '',I4 &
+   &,'' MATR0 = '',I4 &
    &)') NFPVT0,&
    &MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT,MAFIS,MASD0,MASW0,MASF0,MAHV0,&
-   &MASR0,MAT2M,MAU2M,MAV2M,MAUGU,MAVGU,MATXI,MATNI
+   &MASR0,MAT2M,MAU2M,MAV2M,MAUGU,MAVGU,MATXI,MATNI,MATR0
   IF (NFPVT0 > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (JF CFPVT0 )'')')
     WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&

@@ -18,6 +18,7 @@ USE YOMNUMC  , ONLY : NMDI
 USE yomvirt
 USE yomobsmap
 USE strhandler, only : toupper
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -26,8 +27,6 @@ INTEGER_M, intent(in)       :: log_io
 character*(*), intent(in) :: CDNAME
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER_M ::  mpe_myrank, mpe_nproc
-external mpe_myrank, mpe_nproc
 
 
 INTERFACE
@@ -76,8 +75,8 @@ else if (CLNAME == 'PARPROC') then
 !**   Minimum initialization for parallel processing
 
   if (.not. INIT_PARPROC) then
-    MYPROC = MPE_MYRANK()
-    NPROC  = MPE_NPROC()
+    MYPROC = MPL_MYRANK()
+    NPROC  = MPL_NPROC()
     COMMUNICATOR = 0
     NTREE = 2
     INIT_PARPROC = .TRUE.

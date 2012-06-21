@@ -1,4 +1,4 @@
-SUBROUTINE GPINISLB9AD(KST,KEND,LDADNMI &
+SUBROUTINE GPINISLB9AD(KST,KEND,LDADNMI,LDNHSITER &
  &,PUT0   ,PVT0     ,PTT0    ,PQT0   ,PO3T0   ,PLT0   ,PIT0 &
  &,PAT0   ,PSPT0  &
  &,PUT9   ,PVT9     ,PTT9    ,PQT9   ,PO3T9   ,PLT9   ,PIT9 &
@@ -53,6 +53,7 @@ USE YOEPHY   , ONLY : LAGPHY
 !      Original : 96-01-16 (From GPINISLB9)
 !      Modifications : 96-09-24 (introduction of O3 + 2TSL option)
 !      Modifications : 98-01-14 E. Holm (spectral ozone option)
+!      Modifications : 00-11-09 C. Fischer (ldnhsiter)
 !     ------------------------------------------------------------------
 #endif
 
@@ -64,7 +65,7 @@ INTEGER_M :: KEND
 INTEGER_M :: KST
 
 !     DUMMY LOGICAL SCALARS
-LOGICAL LDADNMI
+LOGICAL LDADNMI, LDNHSITER
 
 
 REAL_B :: PUT0 (NPROMA,NFLEVG)
@@ -102,7 +103,7 @@ INTEGER_M :: JLEV, JROF
 !*        FILL SEMI-LAGRANGIAN BUFFERS FOR LAGGED PHYSICS
 !         -----------------------------------------------
 
-IF (LAGPHY .AND. .NOT.LDADNMI) THEN
+IF (LAGPHY .AND. .NOT.LDADNMI .AND. .NOT.LDNHSITER) THEN
   IF (LTWOTL) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND

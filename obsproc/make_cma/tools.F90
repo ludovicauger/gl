@@ -49,6 +49,7 @@ SUBROUTINE TOOLS
 
 !     MODIFICATIONS
 !     -------------
+!     2000-01-10 E. Holm : Added retrieved ozone layers
 
 
 !-----------------------------------------------------------------------
@@ -61,8 +62,8 @@ USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXBR    ,&
             &NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
             &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,&
             &NPCVALS  ,LCONVF   ,LTOVSF   ,LATOVF   ,LSCATF   ,&
-            &LSSMIF   ,LGEOSF   ,LAUXBF   ,LBIGVALU ,LSPEEDUP ,&
-            &LBIGVALUE
+            &LSSMIF   ,LGEOSF   ,LREO3F   ,LAUXBF   ,LBIGVALU ,&
+            &LSPEEDUP ,LBIGVALUE
 USE PARCMA   , ONLY : JPMXGICL ,JPMXICDL ,JPMXOTP  ,JPMXOCT  ,&
             &JPMXUP   ,JPMXVAR  ,JPMXTOCH
 USE YOMCMA   , ONLY : NMXGRCML ,NMXOTP   ,NMXOCT   ,NMXBEL   ,&
@@ -190,8 +191,8 @@ INTEGER_M :: IABUFMNE, IABUFMNS, IATBUFMNE, IATBUFMNS,&
              &IGBUFMNE, IGBUFMNS, IIBUFARL, IIGLBUFP, IIGLCMAP, &
              &IIGLSIMP, IISIMARL, ILENDDR, INEWKEY, INOIBUFM, &
              &INOICMAR, INOISIMM, INOOBUFM, IOBUFARL, IOGLBUFP, &
-             &ISBUFMNE, ISBUFMNS, ISIMUQNF, ISIMUQNT, ISLOT, &
-             &ISLOTI, ISLOTO, ISPEEDUP, ITBUFMNE, ITBUFMNS, &
+             &ISBUFMNE, ISBUFMNS, IRBUFMNE, IRBUFMNS, ISIMUQNF, ISIMUQNT,&
+             &ISLOT, ISLOTI, ISLOTO, ISPEEDUP, ITBUFMNE, ITBUFMNS, &
              &JBOT, JBST, JCCT, JCOT, KBP, KVAL, KVAR
 
 !     LOCAL CHARACTER SCALARS
@@ -441,6 +442,9 @@ IF(LBUFTOOL)                       THEN
     IGBUFMNS = 0
     IGBUFMNE = 0
 
+    IRBUFMNS = 0
+    IRBUFMNE = 0
+
     IABUFMNS = 0
     IABUFMNE = 0
 
@@ -513,8 +517,8 @@ IF(LBUFTOOL)                       THEN
 
 !*          3.1.6       GEOS FILE
 
-    IGBUFMNS = ISBUFMNS + IBUFMESO
-    IGBUFMNE = ISBUFMNE + IBUFMEEO
+    IGBUFMNS = IGBUFMNS + IBUFMESO
+    IGBUFMNE = IGBUFMNE + IBUFMEEO
     IF(LGEOSF(ISLOT))      THEN
       CALL INIIBUFF(CLRUN,'GEOS OBS',&
        &ISLOT,&
@@ -524,7 +528,20 @@ IF(LBUFTOOL)                       THEN
       IBUFMEEO = IGBUFMNE
     ENDIF
 
-!*          3.1.7       INPUT AUX. FILE
+!*          3.1.7       RETRIEVED OZONE LAYERS FILE
+
+    IRBUFMNS = IRBUFMNS + IBUFMESO
+    IRBUFMNE = IRBUFMNE + IBUFMEEO
+    IF(LREO3F(ISLOT))      THEN
+      CALL INIIBUFF(CLRUN,'REO3 OBS',&
+       &ISLOT,&
+       &ZIGLOBUF,IIGLOBUF,IIGLBUFP,&
+       &IIBUFMEL,INOIBUFM,IRBUFMNS,IRBUFMNE)
+      IBUFMESO = IRBUFMNE
+      IBUFMEEO = IRBUFMNE
+    ENDIF
+
+!*          3.1.8       INPUT AUX. FILE
 
     IABUFMNS = IABUFMNS + IBUFMESO
     IABUFMNE = IABUFMNE + IBUFMEEO
@@ -537,15 +554,15 @@ IF(LBUFTOOL)                       THEN
       IBUFMEEO = IABUFMNE
     ENDIF
 
-!*          3.1.8       DEBUG DECODER FILE
+!*          3.1.9       DEBUG DECODER FILE
 
     CALL INIDEBDE(CLRUN,'WRITE')
 
-!*          3.1.9       DEBUG ENCODER FILE
+!*          3.1.10      DEBUG ENCODER FILE
 
     CALL INIDEBEN(CLRUN,'WRITE')
 
-!*          3.1.10      DEBUG DECODER FILE (FOR RANGE)
+!*          3.1.11      DEBUG DECODER FILE (FOR RANGE)
 
     CALL INIDEBRE(CLRUN,'WRITE')
   ENDIF
@@ -716,21 +733,27 @@ IF(LBUFTOOL)                       THEN
       CALL FINIBUFF(CLRUN,'GEOS OBS',ISLOT)
     ENDIF
 
-!*          3.4.7       AUX. FILE
+!*          3.4.7       RETRIEVED OZONE LAYERS FILE
+
+    IF(LREO3F(ISLOT))               THEN
+      CALL FINIBUFF(CLRUN,'REO3 OBS',ISLOT)
+    ENDIF
+
+!*          3.4.8       AUX. FILE
 
     IF(LAUXBF(ISLOT))               THEN
       CALL FINIBUFF(CLRUN,'AUX1 OBS',ISLOT)
     ENDIF
 
-!*          3.4.8       DEBUG DECODER FILE
+!*          3.4.9       DEBUG DECODER FILE
 
     CALL FINDEBDE(CLRUN)
 
-!*          3.4.9       DEBUG ENCODER FILE
+!*          3.4.10      DEBUG ENCODER FILE
 
     CALL FINDEBEN(CLRUN)
 
-!*          3.4.10      DEBUG DECODER FILE (FOR RANGE)
+!*          3.4.11      DEBUG DECODER FILE (FOR RANGE)
 
     CALL FINDEBRE(CLRUN)
   ENDIF

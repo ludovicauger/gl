@@ -1,10 +1,10 @@
-SUBROUTINE CALINA( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI,&
-                   &KNPRM, KNV, KITER)
+SUBROUTINE CALINA ( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI, &
+                  & KNPRM, KNV, KITER)
 !****-------------------------------------------------------------------
-!****  DK CALINA : Resolution du systeme lineaire  de l'interpolation
-!****     ------   optimale.
+!****    CALINA : Resolution du systeme lineaire  de l'interpolation
+!****    ------   optimale.
 !****
-!****   Auteurs :        MCP 02/90; PB 06/91; PC 12/91; VC 08/92
+!****   Auteurs : MCP 02/90; PB 06/91; PC 12/91; VC 08/92
 !****-------------------------------------------------------------------
 #ifdef DOC
 !***
@@ -13,9 +13,9 @@ SUBROUTINE CALINA( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI,&
 !***       augmente l'effet de pepite de la matrice pour faciliter la
 !***       convergence lorsque le systeme est mal conditionne.
 !***
-!*** Sequence d'appel     : CALL CALINA( PMAT   , PBBB   , POIDS  ,
-!*** ----------------                    KDIMAT , KDIBBB , KDIPOI ,
-!***                                     KNPRM  , KNV    , KITER  )
+!*** Sequence d'appel     : CALL CALINA ( PMAT   , PBBB   , POIDS  ,
+!*** ----------------                     KDIMAT , KDIBBB , KDIPOI ,
+!***                                      KNPRM  , KNV    , KITER  )
 !***
 !*** Arguments d'entree   :
 !*** ------------------
@@ -82,7 +82,6 @@ SUBROUTINE CALINA( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI,&
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KITER
 
@@ -91,26 +90,21 @@ REAL_B ::    PMAT(KDIMAT,KDIMAT), PBBB(KDIBBB,KNV), POIDS(KDIPOI,KNV)
 
 REAL_B :: ZMAT(KNPRM,KNPRM+KNV), ZSCRA(KNPRM,3)
 
-!  nombre maximum de tentatives de resolution du systeme lineaire
-
-
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: JPITER
 INTEGER_M :: JPMODE
 
-
 !     LOCAL REAL PARAMETERS
 REAL_B :: PPEPSI
 
+!  nombre maximum de tentatives de resolution du systeme lineaire
 PARAMETER ( JPITER = 3 )
 
 !  mode de fonctionnement de MINV
-
 PARAMETER ( JPMODE = 0 )
 
 !  critere de convergence pour MINV (valeurs minimales pour le
 !  determinant et le critere de convergence)
-
 PARAMETER ( PPEPSI = 1.E-306_JPRB  )
 
 !  tableau local contenant le critere d'arret pour des matrices de taille =<100
@@ -159,11 +153,9 @@ INTEGER_M :: ILIMIT, J, JC, JJ, JL
 !     LOCAL REAL SCALARS
 REAL_B :: ZDET, ZTRA
 
-
 !**---------------------------------------------------------------------
 !**  - 1 -  INITIALISATIONS DIVERSES
 !**         ------------------------
-!**
 
 KITER = 1
 ZDET  = _ZERO_
@@ -174,7 +166,7 @@ ZTRA=SUM( (/ (PMAT(J,J),J=1,KNPRM) /) ) ** REAL(-KNPRM,JPRB)
 !**  - 2 -  RESOLUTION DU SYSTEME APRES TEST DE CONDITIONNEMENT
 !**         ET "AMELIORATION" DU SYSTEME
 !**         ---------------------------------------------------
-!**
+
 200 CONTINUE
 
 ! initialisation du tableau ZMAT utilise par MINV en entree et en sortie
@@ -193,8 +185,8 @@ CALL MINV(ZMAT, KNPRM, KNPRM, ZSCRA, ZDET, PPEPSI, KNV, JPMODE)
 ! en accroissant les elements diagonaux
 
 IF (KNPRM > 1) THEN
-  IF ( ZDET <= PPEPSI .OR.&
-   &ZTRA*ZDET < ZSTABL(ILIMIT)**REAL(KNPRM-1,JPRB) ) THEN
+  IF ( ZDET <= PPEPSI .OR. &
+     & ZTRA*ZDET < ZSTABL(ILIMIT)**REAL(KNPRM-1,JPRB) ) THEN
     IF ( KITER == JPITER ) THEN
       KITER = -JPITER
       GOTO 300
@@ -211,7 +203,7 @@ ENDIF
 !**---------------------------------------------------------------------
 !**  - 3 -  ECRITURE DU RESULTAT
 !**         --------------------
-!**
+
 300 CONTINUE
 
 DO JL = 1,KNPRM
@@ -223,6 +215,3 @@ ENDDO
 !**---------------------------------------------------------------------
 RETURN
 END SUBROUTINE CALINA
-
-
-

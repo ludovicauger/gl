@@ -28,7 +28,7 @@ USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
                      &NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD   ,NAIREP   ,&
-                     &NSATOB   ,NTEMP    ,NPILOT   ,NSATEM
+                     &NSATOB   ,NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD
 USE YOMLUN   , ONLY : NULOUT
 USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
                     & NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,&
@@ -64,6 +64,7 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
 IMPLICIT NONE
 
 REAL_B :: ZOUAVE(JPNVS-1), ZLOGP(JPNVS)
+LOGICAL LLSATEM
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICDT, INBWAG, INDCOU, INIVO, INOVAR, IOBTYP, IOCH, IOPARO, &
@@ -121,6 +122,12 @@ DO JO = 1 , NOBTOT
     ELSE
       IOSTYP = 5
     ENDIF
+  ELSEIF ( IOBTYP == NSATEM ) THEN
+    IF ( ICDT == NSTMCD ) THEN
+      LLSATEM = .TRUE.
+    ELSE
+      LLSATEM = .FALSE.
+    ENDIF
   ENDIF
 
 !--------------------------------------------------------------------
@@ -177,7 +184,7 @@ DO JO = 1 , NOBTOT
 
 !  - 4.3 -  saisie de l'ecart-type d'erreur d'observation
 
-    IF ( IOBTYP == NSATEM ) THEN
+    IF ( LLSATEM ) THEN
       PRESB  = ROBODY(IWAG,MDBPRL)
       PRESH  = ROBODY(IWAG,MDBPPP)
       INDCOU = 0

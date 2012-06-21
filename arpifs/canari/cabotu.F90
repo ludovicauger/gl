@@ -1,16 +1,16 @@
 SUBROUTINE CABOTU (PLAT,PLON,KBOITE)
 !****----------------------------------------------------------------
-!****  DK CABOTU : Recherche du numero de boite geographique
-!****     ------
-!****  Auteur                : Ph. Caille                  31/07/89
-!****  Derniere modification : 16/07/90
+!****   CABOTU : Recherche du numero de boite geographique
+!****   ------
+!****   Auteur                : Ph. Caille                  31/07/89
+!****   Derniere modification : 16/07/90
 !****----------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMANCS  , ONLY : RDEGREES
-USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBDLA   ,JPBDLO   ,&
-            &JPBNLO   ,JPBNBT
+USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,NBODLA   ,NBODLO   ,&
+                     &NBONLO   ,NBONBT
 
 IMPLICIT NONE
 
@@ -21,7 +21,6 @@ INTEGER_M :: KBOITE
 !     DUMMY REAL SCALARS
 REAL_B :: PLAT
 REAL_B :: PLON
-
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILAT, ILON
@@ -65,31 +64,29 @@ REAL_B :: ZLABPN, ZLABPS, ZLAT, ZLON
 !****----------------------------------------------------------------
 #endif
 
-
 !**------------------------------------------------------------------
 !**  - 1 -  CALCUL DU NUMERO DE BOITE
 !**         -------------------------
-!**
 
-ZLABPN = REAL( JPBLAN - JPBDLA ,JPRB)
-ZLABPS = REAL( JPBLAS + JPBDLA ,JPRB)
+ZLABPN = REAL( JPBLAN - NBODLA ,JPRB)
+ZLABPS = REAL( JPBLAS + NBODLA ,JPRB)
 
 ZLON   = PLON * RDEGREES
 ZLAT   = PLAT * RDEGREES
-IF ( ZLON <   _ZERO_ ) ZLON = ZLON + 360._JPRB
+IF ( ZLON < _ZERO_ ) ZLON = ZLON + 360._JPRB
 IF ( ZLON >= 360._JPRB ) ZLON = ZLON - 360._JPRB
 
 IF ( ZLAT > ZLABPN ) THEN
   KBOITE = 1
 ELSEIF ( ZLAT <= ZLABPS ) THEN
-  KBOITE = JPBNBT
+  KBOITE = NBONBT
 ELSE
-  ILAT   = INT( (ZLABPN-ZLAT) / REAL(JPBDLA,JPRB) )
-  ILON   = INT( ZLON/REAL(JPBDLO,JPRB) ) + 1
-  KBOITE = JPBNLO*ILAT + ILON + 1
+  ILAT   = INT( (ZLABPN-ZLAT) / REAL(NBODLA,JPRB) )
+  ILON   = INT( ZLON/REAL(NBODLO,JPRB) ) + 1
+  KBOITE = NBONLO*ILAT + ILON + 1
 ENDIF
 
-IF ( KBOITE < 1.OR. KBOITE > JPBNBT ) KBOITE = 0
+IF ( KBOITE < 1.OR. KBOITE > NBONBT ) KBOITE = 0
 
 !**------------------------------------------------------------------
 RETURN

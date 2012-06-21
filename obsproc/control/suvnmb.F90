@@ -22,6 +22,7 @@ SUBROUTINE SUVNMB(KOUT)
 !     ------
 
 !        CMA VARIABLE'S NUMBERS ARE DEFINED.
+!        CHANGE NOVARIB AND POSSIBLY NVNUMAX WHEN ADDING NEW VARIABLES
 
 !-----------------------------------------------------------------------
 
@@ -29,7 +30,7 @@ SUBROUTINE SUVNMB(KOUT)
 #include "tsmbkind.h"
 
 USE PARCMA   , ONLY : JPMXVAR
-USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB
+USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
 
 
 !*       1.       CMA VARIABLE'S NUMBERING
@@ -46,7 +47,8 @@ IMPLICIT NONE
 INTEGER_M :: KOUT
 
 NVNUMB(:)=-1
-NOVARIB     =  68
+NOVARIB     =  69
+NVNUMAX     = 206
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
   WRITE(KOUT,'('' NO. OF VARIABLES BIGGER THEN ALLOWED'')')
@@ -323,9 +325,14 @@ NVNUMB( 66) =   8
 
 NVNUMB( 67) =  56
 
-!*          1.68  OZONE
+!*          1.68  LAYER OZONE
 
-NVNUMB( 68) = 130
+NVNUMB( 68) = 206
+
+!*          1.69  HEIGHT
+
+NVNUMB( 69) = 156
+
 !*
 !-----------------------------------------------------------------------
 

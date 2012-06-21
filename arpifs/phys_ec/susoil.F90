@@ -36,6 +36,8 @@ SUBROUTINE SUSOIL
 !     J.-J. MORCRETTE         E.C.M.W.F.      91/07/14
 !     P. VITERBO              E.C.M.W.F.       8/10/93
 !     P. Viterbo     99-03-26    Tiling of the land surface
+!     C. Fischer 00-12-20 Meteo-France recode initialization of rdat to avoid
+!                         memory overflow on SUN workstation
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -92,7 +94,10 @@ ALLOCATE (RDAT(NCSS))
 ALLOCATE (RDAW(NCSS))
 ALLOCATE (RDAI(NCSS))
 
-RDAT(1:NCSS)=(/0.07_JPRB,0.21_JPRB,0.72_JPRB,1.89_JPRB/)
+RDAT(1)=0.07_JPRB
+IF (NCSS >= 2) RDAT(2)=0.21_JPRB
+IF (NCSS >= 3) RDAT(3)=0.72_JPRB
+IF (NCSS >= 4) RDAT(4)=1.89_JPRB
 RDAW(:)=RDAT(:)
 RDAI(:)=RDAT(:)
 

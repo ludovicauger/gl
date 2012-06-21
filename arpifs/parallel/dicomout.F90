@@ -47,6 +47,7 @@ SUBROUTINE DICOMOUT(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD)
 !        Original: 98-02-19
 !        Optimized : 98-06  : Only one message sent or received,      
 !                             Introduce PACKMSG and UNPKMSG
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,10 +55,11 @@ SUBROUTINE DICOMOUT(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD)
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMMPI   , ONLY : MREALT   ,MINTET
 USE YOMOP    , ONLY : MAXFIELD
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -77,7 +79,7 @@ INTEGER_M :: MCHAR
 INTEGER_M :: MESS(2*KDIM+16+3)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ITAGR, JMSGLEN, JSENDR, JTAGR, MAXMESS, MSGLON
+INTEGER_M :: IERR, ITAGR, JMSGLEN, JSENDR, MAXMESS, MSGLON
 
 !     ------------------------------------------------------------------
 
@@ -90,8 +92,8 @@ IF ( NPROC > 1 ) THEN
 
   IF (MYPROC == 1) THEN
 
-    CALL MPE_RECV(MESS,MAXMESS,MINTET,-1,ITAGR,0,0,0,JMSGLEN,&
-     &JSENDR,JTAGR,IERR)
+    CALL MPL_RECV(MESS(1:MAXMESS),KTAG=ITAGR, &
+     & KOUNT=JMSGLEN,CDSTRING='DICOMOUT:')
     IF (JMSGLEN /= MESS(3)) CALL ABOR1('DICOMOUT: RECEIVED'//&
      &' MESSAGE LENGTH OF WRONG SIZE')
 
@@ -112,8 +114,8 @@ IF ( NPROC > 1 ) THEN
 !         write(NULOUT,*) 'Dicomout-send ',ITAGR,MSGLON,KTAG,KFIELD
 !         call flush(NULOUT)
 
-    CALL MPE_SEND(MESS,MSGLON,MINTET,1,ITAGR,0,0,0,IERR)
-    IF (IERR < 0) CALL ABOR1(' DICOMOUT : ERROR IN MPE_SEND')
+    CALL MPL_SEND(MESS(1:MSGLON),KDEST=NPRCIDS(1),KTAG=ITAGR, &
+             &   CDSTRING='DICOMOUT:')
   ENDIF
 ENDIF
 

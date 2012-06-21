@@ -47,7 +47,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
             &LSLAG    ,LTWOTL   ,LFPOS    ,LFPART2  ,LSPRT    ,&
             &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
             &LOBSREF  ,LSIMOB   ,LELAM    ,LCUD     ,&
-            &LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC  ,&
+            &LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC  ,&
             &LRETCFOU ,LWRTCFOU ,LRADVTORO,LRDAORG  ,LFULLIMP ,&
             &LVERCOR
 USE YOMCT0B  , ONLY : LECMWF
@@ -55,19 +55,18 @@ USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,&
             &NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,&
             &LTIDCEP  ,LRPIMP   ,LNPROJ   ,LCONMO   ,LCOIMP   ,&
             &LCOTYGR  ,LCOTYDB  ,LCOTYTD  ,LEULNMI
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,NGP5     ,&
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
             &NVOC     ,NVSO     ,NVEG     ,NVSC     ,NVSG     ,&
             &NVRS     ,NVWV     ,NVXP     ,NVXP2    ,NCOC     ,&
             &NCSS     ,NCSV     ,NCSN     ,NCWV     ,NCXP     ,&
-            &NTILES   ,&
+            &NCSI     ,NCSNEC   ,NTILES   ,&
             &NTSL     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
             &NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,NVEXTR   ,&
             &NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,NVCLIX   ,&
             &NVCLIS   ,NTOZ1D   ,&
             &NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
             &NLOA     ,NLOE     ,NCHAC    ,NCHIN    ,NSIRA    ,&
-            &NPH0     ,NPH5     ,NPH9     ,NPHS     ,NVTEND   ,&
-            &NVCAN
+            &NPH0     ,NPH9     ,NPHS     ,NVTEND   ,NVCAN
 USE YOMVAR   , ONLY : LJC      ,LAVCGL
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
            &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
@@ -271,6 +270,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !        - if not command line, allow options letting SUDIM to compute
 !          some adequate default values for NSMAX, NDGL.
 !      Modified by C. Fischer   : 99-06-30 nvarmax for cost-functions
+!      Modified 00-05-15 by C. Jakob: new EC surface dimensions
 !      Modified NOV 1999 by K. YESSAD:
 !       - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !         'nrlatx', 'nindlat' and 'rdllat' become useless.
@@ -280,6 +280,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !      Modified by D. Giard     : 00-09-12 cleaning old 923
 !      Modified by D. Giard     : 00-09-25 bugfix for 923-DM (NFAUX)
 !      Modified by D. Giard     : 00-10-25 Snow & Vegetation (NVCLIV=10,LVGSN)
+!      Modified by E. Holm      : 00-11-28 Heterogeneous chemistry coefficient added (NVCLIS=8)
+!      Modified by E. Bazile    : 00-12-12 NVRS=4 by default.
 !     ------------------------------------------------------------------
 #endif
 
@@ -363,7 +365,6 @@ NXMAX = 1
 NPMAX = NSMAX
 
 NPH0=1
-NPH5=1
 NPH9=1
 NPHS=1
 NVOC=0
@@ -385,6 +386,8 @@ NCOC=0
 NCSS=1
 NCSV=1
 NCSN=0
+NCSI=0
+NCSNEC=0
 NCWV=0
 NCXP=0
 NTILES=0
@@ -507,6 +510,8 @@ IF (LECMWF) THEN
     LCLDPIN= .TRUE.
     NCSV=2
     NCSS=4
+    NCSI=4
+    NCSNEC=1
     NTILES=8
     NVCLIN=3
     NVSF=15
@@ -517,6 +522,8 @@ IF (LECMWF) THEN
   ELSEIF (NCONF == 501.OR.NCONF == 401) THEN
     NCSV=2
     NCSS=4
+    NCSI=4
+    NCSNEC=1
     NTILES=8
     NVCLIN=3
     NVSF=15
@@ -527,6 +534,8 @@ IF (LECMWF) THEN
   ELSEIF (ANY(SPREAD(NCONF,1,3) == (/101,131,151/))) THEN
     NCSV=2
     NCSS=4
+    NCSI=4
+    NCSNEC=1
     NTILES=8
     NVCLIN=3
     NVSF=15
@@ -546,7 +555,7 @@ IF (LECMWF) THEN
     NTOZ3D=0
     NTOZ2D=1
     NTOZ1D=0
-    NVCLIS=7
+    NVCLIS=8
   ENDIF
   NVWV=1
   NCWV=3
@@ -674,6 +683,7 @@ ELSE
   IF (LSOLV.AND.NCONF /= 923) THEN
     NVCLIV=8
     NVRS=3
+    IF (LFGELS) NVRS=4
     IF (LSNV) THEN
       NVSF=10
       NVSG=3
@@ -943,11 +953,6 @@ IF(ANY(SPREAD(NCONF,1,18) == (/1,101,131,151,301,351,401,&
     NPH0=1
     NPH9=1
   ENDIF
-  IF (NCONF >= 100.AND.NCONF < 900.AND.NCONF /= 701) THEN
-    NPH5=1
-  ELSE
-    NPH5=0
-  ENDIF
   NPHS=1
 ELSEIF(ANY(SPREAD(NCONF,1,21) ==&
    &(/121,122,123,201,202,203,321,322,323,421,422,423,&
@@ -964,6 +969,8 @@ ELSEIF(ANY(SPREAD(NCONF,1,21) ==&
     NCOC=0
     NVSO=0
     NCSS=0
+    NCSI=0
+    NCSNEC=0
     NTILES=0
     NVEG=0
     NCSV=0
@@ -978,7 +985,6 @@ ELSEIF(ANY(SPREAD(NCONF,1,21) ==&
     NVXP2=0
   ENDIF
   NPH0=0
-  NPH5=0
   NPH9=0
   NPHS=0
   NFPP3M=0
@@ -1006,7 +1012,6 @@ ELSEIF(ANY(SPREAD(NCONF,1,21) ==&
   LUVDER=.TRUE.
 ELSEIF(ANY(SPREAD(NCONF,1,3) == (/900,911,912/))) THEN
   NPH0=0
-  NPH5=0
   NPH9=0
   NPHS=0
   NFLEVG=1
@@ -1053,7 +1058,6 @@ ELSEIF(ANY(SPREAD(NCONF,1,3) == (/900,911,912/))) THEN
   LUVDER=.FALSE.
 ELSEIF (ANY(SPREAD(NCONF,1,2) == (/923,931/))) THEN
   NPH0=0
-  NPH5=0
   NPH9=0
   NPHS=0
   LSPT = .FALSE.
@@ -1105,7 +1109,7 @@ ELSE
   CALL ABOR1('SUDIM')
 ENDIF
 
-IF (LMESSP .AND. NCONF == 923) THEN
+IF (NCONF == 923) THEN
   NFAUX=1
 ENDIF
 
@@ -1140,11 +1144,10 @@ NGPP=NVOC*NCOC+NVSO*NCSS+NVEG*NCSV+NVSC*NCSN+NVSG+NVRS+&
 NVPD=NVSF+NVCLIP+NVCLIN+NVCLIV+NVCLIA+NVCLIG+NVRADF*NCRADF+&
      &NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIU
 NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVTEND*NFLEVG
-NGP5=NPH5*(NGPP+NPHS*NVPD)
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
 
-IF (LMESSP.AND.NTSSG == 1) THEN
+IF (NTSSG == 1) THEN
   CALL ABOR1('SUDIM: NTSSG == 1 IS NOT IMPLEMENTED FOR MESSAGE PASSING')
 ENDIF
 IF (LOZONE) THEN
@@ -1223,9 +1226,9 @@ IF (LEO3CH.AND..NOT.LGPO3) THEN
   CALL ABOR1('SUDIM:CHEMISTRY CALLED BUT O3 NOT ADVECTED')
 ENDIF
 IF (LEO3CH) THEN
-  IF (NVCLIS*(NTOZ1D+NTOZ2D+NTOZ3D) < 7) THEN
+  IF (NVCLIS*(NTOZ1D+NTOZ2D+NTOZ3D) < 8) THEN
     WRITE(NULERR,FMT='('' LEO3CH=.T. BUT NTOZ2D=0 AND NTOZ3D=0 '',&
-     &'' OR NVCLIS /= 7! '')')
+     &'' OR NVCLIS /= 8! '')')
     CALL ABOR1('SUDIM: ABOR1 CALLED')
   ENDIF
 ENDIF
@@ -1244,8 +1247,7 @@ CALL SUDIMO(NULOUT)
 !*       1.5  Print physic's dimensioning
 
 WRITE(NULOUT,*) '      PHYSICS DIMENSIONING '
-WRITE(NULOUT,*) ' NGP  = ',NGP ,' NGPP = ',NGPP,' NVPD = ',NVPD &
-               &,' NGP5 = ',NGP5
+WRITE(NULOUT,*) ' NGP  = ',NGP ,' NGPP = ',NGPP,' NVPD = ',NVPD
 WRITE(NULOUT,*) ' NVOC = ',NVOC,' NVSO = ',NVSO,' NVEG = ',NVEG &
                &,' NVSC = ',NVSC,' NVSG = ',NVSG,' NVRS = ',NVRS &
                &,' NVWV = ',NVWV,' NVXP = ',NVXP,' NVXP2 = ',NVXP2 &
@@ -1267,8 +1269,7 @@ WRITE(NULOUT,*)' NVCLIS = ',NVCLIS,' NTOZ2D = ',NTOZ2D &
       &,' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
 WRITE(NULOUT,*) ' NVCLIS = ',NVCLIS,' NTOZ1D = ',NTOZ1D,' NTOZ2D = ',NTOZ2D
 WRITE(NULOUT,*) ' NTOZ3D = ',NTOZ3D,' NTSSG = ',NTSSG
-WRITE(NULOUT,*) ' NPH0 = ',NPH0,' NPH9 = ',NPH9 &
-               &,' NPH5 = ',NPH5,' NPHS = ',NPHS
+WRITE(NULOUT,*) ' NPH0 = ',NPH0,' NPH9 = ',NPH9,' NPHS = ',NPHS
 
 !*       1.6  Verify values of NCMAX, NTMAX and NXMAX according to YOMNM
 
@@ -1498,10 +1499,6 @@ ELSE
   NDSUR1=3-MOD(NDLON,2)
 ENDIF
 NDLSUR=IDLSUR+NDSUR1
-IF (.NOT.LMESSP) THEN
-  NPROMA=MAX(NPROMA,NDLSUR)
-  NPROMA=NPROMA+1-MOD(NPROMA,2)
-ENDIF
 IF (NPROMC  /=  0) THEN
   NPROMC=NPROMC+1-MOD(NPROMC,2)
 ENDIF
@@ -1692,15 +1689,10 @@ NUMLL(IPRUSED+1:NPRTRV+1)=0
 NFLEVL=NUMLL(MYSETV)
 NFLEVLMX=NUMLL(1)
 
-IF (LMESSP) THEN
 
 !     NFLEVG or NFLEVL should be used instead of NFLEV
 
-!cliccliNFLEV=-999999
-  NFLEV=NFLEVG
-ELSE
-  NFLEV=NFLEVG
-ENDIF
+NFLEV=NFLEVG
 
 DO JROCB=1,IPRUSED
   NPSURF(JROCB)=0
@@ -1800,11 +1792,9 @@ IF(NCONF == 701) THEN
   NFLILT0=0
   NFLILT5=0
 
-  IF (LMESSP) THEN
-    NFLILT0=NG3D1*NFLEVL+NG2D1
-    NG3D0=NG3D1
-    NG2D0=NG2D1
-  ENDIF
+  NFLILT0=NG3D1*NFLEVL+NG2D1
+  NG3D0=NG3D1
+  NG2D0=NG2D1
 
 ELSEIF(NCONF == 911.OR.NCONF == 912) THEN
 

@@ -1,0 +1,55 @@
+#!/bin/ksh
+#
+# Creates quick coverage plots (one per year)
+# of the existing sources in PREODB
+#
+# Author: Sami Saarinen, ECMWF, 13-Jun-2000
+#
+# Usage: coverage_PREODB start_year [end_year [inc_year]]
+# 
+
+if [[ $# -eq 3 ]] ; then
+  start_year=$1
+  end_year=$2
+  inc_year=$3
+  if [[ $inc_year -lt 1 ]] ; then
+    inc_year=1
+  fi
+elif [[ $# -eq 2 ]] ; then
+  start_year=$1
+  end_year=$2
+  inc_year=1
+elif [[ $# -eq 1 ]] ; then
+  start_year=$1
+  end_year=$1
+  inc_year=1
+else
+  echo "Usage: coverage_PREODB start_year [end_year [inc_year]]"
+  exit 1
+fi
+
+. /cc/rd/ODBDIR/use_odb.sh
+
+cd $SCRATCH
+mkdir -p coverage_PREODB || :
+cd coverage_PREODB || exit 1
+
+year=$start_year
+while [[ $year -le $end_year ]]
+do
+  rm -f IOASSIGN ps
+  mkvdb -i $year'/*/*/*/1' -o $PWD -t desc PREODB
+  if [[ -f IOASSIGN ]] ; then
+    nolines=`wc -l IOASSIGN | awk '{printf("%d",$1);}'`
+    if [[ $nolines -gt 1 ]] ; then
+      mpirun -np 4 /cc/rd/ODBDIR/sgimips/bin/preodb_stat1.x $year
+      mv ps $year.ps
+    fi
+  fi
+  year=$((year += $inc_year))
+done
+
+echo "Outputs are in the directory `pwd`"
+
+exit 0
+

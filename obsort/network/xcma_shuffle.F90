@@ -19,6 +19,7 @@ USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
 USE YOMSTDIN , ONLY : NULOUT
 USE YOMSIZEOF, ONLY : SIZEOF_REAL
 USE yomkeys, only : jp_key_ptr, jp_key_len, jp_key_proc
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -46,7 +47,7 @@ INTERFACE
 #include "setup_comm_data.h"
 END INTERFACE
 
-INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPE-lib
+INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPL-lib
 
 INTEGER_M :: kmax_msglag
 INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
@@ -54,7 +55,7 @@ INTEGER_M :: total_to_send, total_to_recv
 INTEGER_M :: nsend_len, nsend_nobs, nsend_blocks
 INTEGER_M :: nrecv_len, nrecv_nobs, nrecv_blocks
 INTEGER_M :: error_code, nproc_even
-INTEGER_M :: recv_count, recv_from, recv_tag
+INTEGER_M :: recv_count
 INTEGER_M :: j, k, i_ptrcma, number_of_obs
 INTEGER_M :: is, ir, icnt, replen, tmpsend
 logical LL_break
@@ -118,7 +119,7 @@ do k=1,nproc_even
   write(log_io,'(1x,a,i5)') '--> Next k=',k
   call flush(log_io)
 #endif
-  if (LBARRIER) call MPE_BARRIER(error_code)
+  if (LBARRIER) call MPL_BARRIER
 
   mypair = opponent(k)
 
@@ -236,11 +237,8 @@ do k=1,nproc_even
           nsend_len = nsend_len - msglen
           total_to_send = total_to_send - msglen
 
-          CALL mpe_send(buf(is+1), msglen,&
-           &real_datatype,&
-           &mypair, msgtag + sb,&
-           &0, 0, 0,&
-           &error_code)
+          CALL MPL_SEND(buf(is+1:is+msglen),KDEST=mypair,KTAG=msgtag + sb, &
+           & KERROR=error_code)
 
           is = is + msglen
         else
@@ -257,13 +255,8 @@ do k=1,nproc_even
         rb = rb + 1
         msglen = min(kmax_msglen,nrecv_len)
 
-        CALL mpe_recv(&
-         &buf(ir+1), msglen,&
-         &real_datatype,&
-         &mypair, msgtag + rb,&
-         &0, 0, 0,&
-         &recv_count, recv_from, recv_tag,&
-         &error_code)
+        CALL MPL_RECV(buf(ir+1:ir+msglen),KSOURCE=mypair,KTAG=msgtag + rb, &
+         & KOUNT=recv_count,KERROR=error_code)
 
         ir = ir + recv_count
         nrecv_len = nrecv_len - recv_count

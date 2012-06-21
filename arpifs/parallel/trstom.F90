@@ -64,6 +64,7 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
 !        C. Fischer : 98-12-09 Remove doubly-used arrays npsurf, npsp for cy20
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -79,6 +80,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -100,9 +102,9 @@ REAL_B :: ZCOMBUF(KBUFLEN)
 INTEGER_M :: IPTRSV(NPRTRN+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILRECV, INSFREC, IPOS, IRECV, IRECVD,&
+INTEGER_M :: IERR, ILRECV, INSFREC, IPOS, IRECV, &
              &IRECVSET, ISEND, ISENDSET, ISP, ISPEC2V, &
-             &ITAGR, IVERLL, JL, JROCB, JSP, JVERSP
+             &IVERLL, JL, JROCB, JSP, JVERSP
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLRECV
@@ -224,8 +226,8 @@ ELSE
       IF (IPOS > 0) THEN
         IF (IPOS > KBUFLEN)  CALL ABOR1(&
          &' TRSTOM: MESSAGE LONGER THAN KBUFLEN')
-        CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),MTAGSM,0,0,0,IERR)
-        IF (IERR < 0) CALL ABOR1(' TRSTOM : ERROR IN MPE_SEND')
+        CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND), &
+                 & KTAG=MTAGSM,CDSTRING='TRSTOM:')
       ENDIF
 
     ENDIF
@@ -241,9 +243,8 @@ ELSE
 
 !*        receive message (if not empty)
 
-        CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
-         &MTAGSM,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-        IF (IERR < 0) CALL ABOR1(' TRSTOM : ERROR IN MPE_RECV')
+        CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),&
+         & KTAG=MTAGSM,KOUNT=ILRECV,CDSTRING='TRSTOM:')
 
 !*        copy data from buffer to spectral arrays
 
@@ -296,10 +297,7 @@ ELSE
 ! completed communication
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1('TRSTOM: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='TRSTOM:')
   ENDIF
 
 ENDIF

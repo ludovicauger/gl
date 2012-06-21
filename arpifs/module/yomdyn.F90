@@ -140,7 +140,14 @@ SAVE
 
 !==== RAYLEIGH FRICTION =======================================================
 
-! RKRF(NFLEVG) : coefficient of Rayleigh friction 
+! RKRF(NFLEVG) : coefficient of Rayleigh friction
+ 
+!==== VERTICAL FILTER ========================================================
+
+! LVERFLT : switch to use filter in the vertical 
+! REPSVFVO: coefficient for 2-del-eta vertical filter on vorticity
+! REPSVFDI: coefficient for 2-del-eta vertical filter on divergence
+! NLEVVF  : vertical filter applied for levs 1 to NLEVVF
 
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
@@ -448,11 +455,15 @@ INTEGER_M :: NCURRENT_ITER
 
 REAL_B,ALLOCATABLE:: SIALPH(:)
 REAL_B,ALLOCATABLE:: SILNPR(:)
+REAL_B,ALLOCATABLE:: SICLNPR(:)
 REAL_B,ALLOCATABLE:: SIDELP(:)
+REAL_B,ALLOCATABLE:: SICDELP(:)
 REAL_B,ALLOCATABLE:: SIRDEL(:)
+REAL_B,ALLOCATABLE:: SICRDEL(:)
 REAL_B,ALLOCATABLE:: SITLAH(:)
 REAL_B,ALLOCATABLE:: SITLAF(:)
 REAL_B,ALLOCATABLE:: SIDPHI(:)
+REAL_B,ALLOCATABLE:: SICDPHI(:)
 REAL_B,ALLOCATABLE:: SCGMAP(:,:)
 REAL_B,ALLOCATABLE:: SIB(:,:)
 REAL_B,ALLOCATABLE:: SIMO(:,:)
@@ -522,6 +533,12 @@ LOGICAL LADVAMV
 
 REAL_B,ALLOCATABLE:: RCUDWL(:)
 REAL_B,ALLOCATABLE:: RCUDWM(:,:)
+
+
+LOGICAL LVERFLT
+REAL_B :: REPSVFVO
+REAL_B :: REPSVFDI
+INTEGER_M :: NLEVVF
 
 REAL_B :: VCPR
 REAL_B :: VCTR

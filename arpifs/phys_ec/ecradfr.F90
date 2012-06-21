@@ -38,13 +38,14 @@ SUBROUTINE ECRADFR
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 92-11-25
+!        010129 JJMorcrette clean-up LERAD1H, NLNGR1H
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT3   , ONLY : NSTEP
-USE YOERAD   , ONLY : NRADFR   ,NRADNFR  ,NRADSFR  ,LERAD6H
+USE YOERAD   , ONLY : NRADFR   ,NRADNFR  ,NRADSFR  ,LERAD1H, NLNGR1H
 USE YOMDYN   , ONLY : TSTEP
 
 
@@ -52,8 +53,8 @@ IMPLICIT NONE
 
 !      ----------------------------------------------------------------
 
-IF (NSMAX >= 63.AND. LERAD6H) THEN
-  IF (NSTEP*TSTEP < 6._JPRB*3600._JPRB) THEN
+IF (NSMAX >= 63 .AND. LERAD1H) THEN
+  IF (NSTEP*TSTEP < NLNGR1H *3600._JPRB) THEN
     NRADFR=NRADSFR
   ELSE
     NRADFR=NRADNFR

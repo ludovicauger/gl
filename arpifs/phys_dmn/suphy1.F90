@@ -54,6 +54,7 @@ SUBROUTINE SUPHY1(KULOUT)
 !        Modified by J.M. Piriou : 97-04-17 soil inertia default values.
 !        Modified by D. Giard    : 97-11-13 defaults for veget. features
 !        Modified by E. Bazile   : 97-12-08 Soil freezing.
+!        Modified by E. Bazile   : 00-12-12 Default value for soil freezing.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -234,14 +235,14 @@ GC1Y1=10._JPRB
 ! Deep Soil freezing
 GVEGMX=5._JPRB
 GLAIMX=30._JPRB
-GNEIMX=1._JPRB
+GNEIMX=1.8_JPRB
 GWPIMX=150._JPRB
-GCGEL=0.2_JPRB
+GCGEL=3.E-5_JPRB
 ! Surface soil freezing
-GCGELS=0._JPRB
+GCGELS=5.E-5_JPRB
 GVEGMXS=5._JPRB
 GLAIMXS=30._JPRB
-GNEIMXS=1.1_JPRB
+GNEIMXS=1.8_JPRB
 !  OZONE DIFFUSION AND DEPOSITION
 LRDIFOZ=.FALSE.
 LRDEPOZ=.FALSE.

@@ -2,7 +2,8 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
  &PUT0  ,PVT0  ,PTT0  ,PQT0  ,PLT0  ,PIT0  ,PSVT0,PAT0 ,PO3T0,PDEP0,PWVEL0,&
  &POROG ,PSPT0 ,&
  &PTS0  ,PITS0 ,PSD0  ,PTXI  ,PTNI  ,PSW0  ,PSF0 ,PHV0 ,PSR0 ,PTCLS,PQCLS,&
- &PCFIS ,PCLSM ,PCZ0H ,PCVEG ,PCIVE ,PCARG,PCD2 ,PCSAB,&
+ &PTR0,&
+ &PCFIS ,PCLSM ,PCVEG ,PCIVE ,PCARG,PCD2 ,PCSAB,&
  &PGM   ,&
  &PFP)
 
@@ -49,12 +50,12 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !        PSW0      : output surface water content
 !        PSF0      : output surface frost
 !        PHV0      : output resistance to evapotranspiration
-!        PSR0      : output model roughness length times g
+!        PSR0      : output model dynamical roughness length times g
 !        PTCLS     : interpolated cls temperature
 !        PQCLS     : interpolated cls specific moisture
+!        PTR0      : output model thermal roughness length times g
 !        PCFIS     : output orography
 !        PCLSM     : output land-sea mask
-!        PCZ0H     : climatology roughness length for heat times g
 !        PCVEG     : climatology percentage of vegetation
 !        PCIVE     : climatology index of vegetation
 !        PCARG     : climatology percentage of silt
@@ -144,10 +145,10 @@ REAL_B, INTENT(IN) :: POROG (KPROMA), PSPT0 (KPROMA)
 REAL_B, INTENT(IN) :: PTS0  (KPROMA), PITS0(KPROMA), PSD0 (KPROMA)
 REAL_B, INTENT(IN) :: PSF0  (KPROMA), PHV0 (KPROMA), PSR0 (KPROMA)
 REAL_B, INTENT(IN) :: PSW0  (KPROMA), PTXI (KPROMA), PTNI (KPROMA)
-REAL_B, INTENT(IN) :: PCFIS (KPROMA), PCLSM(KPROMA), PCZ0H(KPROMA)
+REAL_B, INTENT(IN) :: PCFIS (KPROMA), PCLSM(KPROMA)
 REAL_B, INTENT(IN) :: PCARG (KPROMA), PCD2 (KPROMA), PCSAB(KPROMA)
 REAL_B, INTENT(IN) :: PCVEG (KPROMA), PCIVE(KPROMA), PTCLS(KPROMA)
-REAL_B, INTENT(IN) :: PQCLS (KPROMA)
+REAL_B, INTENT(IN) :: PQCLS (KPROMA), PTR0 (KPROMA)
 
 REAL_B, INTENT(IN) :: PGM(KPROMA)
 
@@ -167,10 +168,10 @@ REAL_B :: ZVDIVPP(KPROMA,KOPLEV)   ! vertical divergence on output full levels
 REAL_B :: ZTETAPP(KPROMA,KOPLEV)   ! Teta on output full levels
 REAL_B :: ZEPTHPP(KPROMA,KOPLEV)   ! equivalent potential temperature on output full levels
 REAL_B :: ZTHPWPP(KPROMA,KOPLEV)   ! wet bulb potential temperature on output full levels
-REAL_B :: ZKAPP(KPROMA,KOPLEV)	   ! Kappa on output full levels
-REAL_B :: ZRPP(KPROMA,KOPLEV)	   ! R on output full levels
-REAL_B :: ZCPPP(KPROMA,KOPLEV)	   ! Cp on output full levels
-REAL_B :: ZWIND(KPROMA,KOPLEV)	   ! Wind velocity on output full levels
+REAL_B :: ZKAPP(KPROMA,KOPLEV)     ! Kappa on output full levels
+REAL_B :: ZRPP(KPROMA,KOPLEV)      ! R on output full levels
+REAL_B :: ZCPPP(KPROMA,KOPLEV)     ! Cp on output full levels
+REAL_B :: ZWIND(KPROMA,KOPLEV)     ! Wind velocity on output full levels
 REAL_B :: ZDUM(KPROMA,KOPLEV)      ! dummy field on output full levels
 
 ! ========== Overdimensionned arrays to prepare for interpolations ========
@@ -408,7 +409,7 @@ IF (LL_WWS.OR.LLPBL.OR.LLICV) THEN
 
   IF (LLPBL) THEN
     CALL FPACHMT(KPROMA,KST,KND,NFLEVG,ZOOROG,ZTPP,ZQPP,ZIPP,ZLPP,ZUPP,&
-     &ZVPP,ZSPP,PCLSM,PTS0,PSR0,PCZ0H,PCVEG,PCARG,PCD2,PCIVE,PCSAB,PSD0,PSW0,&
+     &ZVPP,ZSPP,PCLSM,PTS0,PSR0,PTR0,PCVEG,PCARG,PCD2,PCIVE,PCSAB,PSD0,PSW0,&
      &PSF0,PHV0,ZQCLS,ZRHCLS,ZTCLS,ZUCLS,ZVCLS,ZFCLS,'FPACHMT')
   ENDIF
   IF (LLICV) THEN

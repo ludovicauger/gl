@@ -45,6 +45,7 @@ SUBROUTINE SUPHY3(KULOUT)
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified 97-04-17 J.M. Piriou: radiative coefficients default values, and new QSUSX default.
 !        Modified 2000-08 R. Randriamampianina, J.F. Geleyn et J.M. Piriou: change infra-red interaction between layers (GIREC*).
+!        Modified 2000-12-12 by E. Bazile: CYCORA's default value.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -79,24 +80,24 @@ INTEGER_M :: KULOUT
 !        1.1 Set implicit default values
 
 BSFSA=.3490_JPRB
-BSFSI=.3246_JPRB
+BSFSI=.3238_JPRB
 BSFSN=.3300_JPRB
 BSFTA=.3471_JPRB
-BSFTI=.3268_JPRB
-BSFTN=.3583_JPRB
+BSFTI=.3231_JPRB
+BSFTN=.3584_JPRB
 EARRT=0.001324_JPRB
 EOASA=.6727E-01_JPRB
-EOASI=.6820E-02_JPRB
-EOASN=.2230E-01_JPRB
+EOASI=.1692E-01_JPRB
+EOASN=.3353E-01_JPRB
 EOATA=.5037E-01_JPRB
-EOATI=.2987E+01_JPRB
-EOATN=.9059E+01_JPRB
+EOATI=.3455E+01_JPRB
+EOATN=.9077E+01_JPRB
 EODSA=.3665E+00_JPRB
-EODSI=.1419E+01_JPRB
+EODSI=.1406E+01_JPRB
 EODSN=.6558E+01_JPRB
 EODTA=.1766E-01_JPRB
-EODTI=.1065E+01_JPRB
-EODTN=.4301E+01_JPRB
+EODTI=.8435E+00_JPRB
+EODTN=.4319E+01_JPRB
 EORAY=.8606E-06_JPRB
 GCA(1)=.8041E-01_JPRB
 GCA(2)=.1456E+00_JPRB
@@ -127,7 +128,7 @@ QLIMI=15000._JPRB
 QLIP0=8.E+06_JPRB
 QSUSX=3.3E-05_JPRB
 USAA=-.3020_JPRB
-USAI=-.3508_JPRB
+USAI=-.3524_JPRB
 USAN=-.3400_JPRB
 USBA=0._JPRB
 USBI=0._JPRB

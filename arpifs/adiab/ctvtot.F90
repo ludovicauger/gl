@@ -1,4 +1,4 @@
-SUBROUTINE CTVTOT(KGL1,KGL2,KSTART,KPROF,PT,PQ,PL,PI)
+SUBROUTINE CTVTOT(KSTART,KPROF,PT,PQ,PL,PI)
 
 !**** *CTVTOT* - Computes T from 'TV' (TV defined as RT/Rd)
 
@@ -12,8 +12,6 @@ SUBROUTINE CTVTOT(KGL1,KGL2,KSTART,KPROF,PT,PQ,PL,PI)
 
 !        Explicit arguments :
 !        --------------------
-!                              KGL1      first latitude
-!                              KGL2      last latitude
 !                              PT(NPROMA,NFLEVG)    - output: T
 !                                                  - input: TV
 !                              PQ(NPROMA,NFLEVG)    - Q
@@ -43,8 +41,6 @@ SUBROUTINE CTVTOT(KGL1,KGL2,KSTART,KPROF,PT,PQ,PL,PI)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
-USE YOMSC2   , ONLY : NDIST    ,NDIEND
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD
 
@@ -53,8 +49,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KGL1
-INTEGER_M :: KGL2
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
 
@@ -72,13 +66,9 @@ INTEGER_M :: IEND, IST, JLEV, JROF
 !*       1.    COMPUTES T FROM 'TV'
 !              --------------------
 
-IF (LMESSP) THEN
-  IST =KSTART
-  IEND=KPROF
-ELSE
-  IST =NDIST(KGL1)
-  IEND=NDIEND(KGL2)
-ENDIF
+IST =KSTART
+IEND=KPROF
+
 CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ,PI,PL,ZCP,ZR,ZKAP)
 
 DO JLEV = 1, NFLEVG

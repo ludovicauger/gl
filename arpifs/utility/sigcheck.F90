@@ -16,7 +16,7 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 !                LDSIGSTOP: set .TRUE. if stop signal received
 !                LDSIGREST: set .TRUE. if restart file signal received
 
-!        Implicit arguments :  LMESSP,MYPROC
+!        Implicit arguments :  MYPROC
 !        --------------------
 
 !     Method.
@@ -25,7 +25,7 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 !                  They may be set by signal processor (see IFSSIG)
 !                  Values of flags are sent to all other processes
 
-!     Externals.   IFSSIGB, MPE_SEND, MPE_RECV, MPE_BARRIER
+!     Externals.   IFSSIGB, MPL_SEND, MPL_RECV, MPL_BARRIER
 !     ----------
 
 !     Reference.
@@ -39,6 +39,7 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 !     Modifications.
 !     --------------
 !        Original : 96-07-29
+!        D.Dent     00-09-01 : convert from MPE to MPL
 
 !     ------------------------------------------------------------------
 
@@ -46,10 +47,11 @@ SUBROUTINE SIGCHECK(LDSIGSTOP,LDSIGREST)
 
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMMPI   , ONLY : MINTET
-USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMCT0   , ONLY : NPROC
 USE YOMTAG   , ONLY : MTAGSIG
 USE YOMRES   , ONLY : NFLSTOP  ,NFLREST
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -60,9 +62,10 @@ LOGICAL LDSIGREST
 LOGICAL LDSIGSTOP
 
 
+INTEGER_M :: IBUF(2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILREC, IPROC, IRECD, ITAG, JROC
+INTEGER_M :: IERR, IPROC, ITAG, JROC, IFLSTOP, IFLREST
 
 
 
@@ -88,14 +91,19 @@ IF(MYPROC == 1) THEN
     WRITE(NULOUT,'(A)')' SIGNAL RECEIVED: STOP'
   ENDIF
   DO JROC=2,NPROC
-    ITAG=MTAGSIG+JROC
-!          N.B.  storage order dependence..sending NFLSTOP and NFLREST
-    CALL MPE_SEND(NFLSTOP,2,MINTET,NPRCIDS(JROC),ITAG,0,0,0,IERR)
+    ITAG=MTAGSIG
+    IBUF(1)=NFLSTOP
+    IBUF(2)=NFLREST
+    CALL MPL_SEND(IBUF,KDEST=NPRCIDS(JROC),KTAG=ITAG, &
+             &   CDSTRING='SIGCHECK:')
   ENDDO
 ELSE
-  ITAG=MTAGSIG+MYPROC
+  ITAG=MTAGSIG
   IPROC=1
-  CALL MPE_RECV(NFLSTOP,2,MINTET,IPROC,ITAG,0,0,0,ILREC,IRECD,ITAG,IERR)
+  CALL MPL_RECV(IBUF,KSOURCE=NPRCIDS(IPROC),KTAG=ITAG, &
+   & CDSTRING='SIGCHECK:')
+  NFLSTOP=IBUF(1)
+  NFLREST=IBUF(2)
   IF(NFLREST == 1) THEN
     LDSIGREST=.TRUE.
   ENDIF
@@ -105,7 +113,7 @@ ELSE
 ENDIF
 !       reset flag in case execution continues
 NFLREST=0
-IF(LMESSP) CALL MPE_BARRIER(IERR)
+IF(NPROC > 1) CALL MPL_BARRIER(CDSTRING='SIGCHECK:')
 
 RETURN
 END SUBROUTINE SIGCHECK

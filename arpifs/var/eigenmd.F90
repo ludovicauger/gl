@@ -12,7 +12,6 @@ SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 !           are ordered. The eigenvectors are normalized and their sign's are
 !           fixed so as to ensure reproducibility of the final matrix of
 !           normal modes. A matrix of normal modes PMODES is constructed.
-!           Each mode is scled by the sqaure root of its eigenvalue.
 
 !**   Interface.
 !     ----------
@@ -26,6 +25,7 @@ SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 !           Output:
 !                   PMODES   -  Matrix of normalized eigenvectors of the
 !                               matrix PMATRIX
+!                   PEIGENV  -  Vector of eigenvalues of the matrix PMATRIX
 
 !        Implicit arguments :
 !        --------------------
@@ -52,6 +52,7 @@ SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 !     Modifications.
 !     --------------
 !        None
+!        2000-09-13 M.Fisher: don't square-root the eigenvalues
 !     ------------------------------------------------------------------
 
 
@@ -109,7 +110,7 @@ DO JL1=1,KDIM
   ENDDO
 ENDDO
 DO JL1=1,KDIM
-  PEIGENV(KDIM+1-JL1) = SQRT(ZFR(JL1))
+  PEIGENV(KDIM+1-JL1) = ZFR(JL1)
 ENDDO
 ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
 

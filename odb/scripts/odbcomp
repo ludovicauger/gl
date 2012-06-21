@@ -1,0 +1,65 @@
+#!/bin/csh -f
+#
+# A script to compile DDL-file(s)
+#
+# Usage: odbcomp [flags]                 LAYOUT.ddl    # SQL of data layout itself
+#        odbcomp [flags] -c              LAYOUT.ddl    # No shareable object creation
+#        odbcomp [flags] -w    -l LAYOUT viewfile.sql  # SQL of view(s)
+#        odbcomp [flags] -w -c -l LAYOUT viewfile.sql  # No shareable object creation
+#
+# Author: Sami Saarinen, ECMWF, 1998-2000
+#
+
+if ( $#argv < 1 ) then
+  head -9 $0 | tail -8
+  exit 1
+endif
+
+if ( $?ODB_SYSPATH == 0 ) then
+  echo "***Error: ODB_SYSPATH is not defined"
+  exit 1
+endif
+
+set views=0
+set file=""
+foreach arg ( $* )
+  if ( "$arg" == "-w" ) set views=1
+  set file="$arg"
+end
+
+set setup_file="/dev/null"
+set addargs="" 
+
+if ( $?IOASSIGN == 1 ) then
+  if ( -f "$IOASSIGN" ) set addargs="$addargs -l "`head -1 $IOASSIGN | awk '{print $1}'`
+else
+  if ( -f   IOASSIGN  ) set addargs="$addargs -l "`head -1  IOASSIGN | awk '{print $1}'`
+endif
+
+if ( -f "$file" ) then
+  egrep -i 'CREATE[ \t]*VIEW' $file >& /dev/null
+  if ($status == 0) then 
+    set addargs="$addargs -w"
+    set views=1
+  endif
+  if ( $views == 0 ) then
+    set setup_file="`basename $file | sed 's/\..*//' | tr '[a-z]' '[A-Z]'`.setup"
+    setenv ODB_SETUP_FILE "$setup_file"
+  endif
+endif
+
+#if ( $views == 1 ) unsetenv ODB_LIBS
+unsetenv ODB_LIBS
+
+echo ${ODB_COMPILER} -I \$ODB_SYSPATH $addargs $*
+     ${ODB_COMPILER} -I $ODB_SYSPATH $addargs $* || exit 1
+
+if ( "$setup_file" != "/dev/null" ) then
+  if ( -f "$setup_file" ) then
+    chmod u+rx "$setup_file"
+    echo "*** Running IOASSIGN-setup file '$setup_file' ..."
+    $setup_file >&/dev/null
+  endif
+endif
+
+exit 0

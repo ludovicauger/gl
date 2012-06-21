@@ -16,7 +16,7 @@ USE YOMFPC   , ONLY : CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
             &RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
             &NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,&
             &NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
-            &LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS	,&
+            &LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS,&
             &NFPSPLIT ,MFP3DYN  ,NFPTRSPLIT,LFPSPLIT
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,&
@@ -173,25 +173,20 @@ CHARACTER(LEN=1) :: CL2CP ! configuration for surface-dependent 2D fields
 !*       1.    SELECT SCAN FOR SURFACE FIELDS
 !              ------------------------------
 
-IF (NFP3P > 0) THEN
-  CL2VH='B'
-ELSEIF(NFP3TH > 0) THEN
-  CL2VH='T'
-ELSEIF(NFP3PV > 0) THEN
-  CL2VH='V'
+CL2VH='B'
+IF (CFPFMT == 'MODEL') THEN
+  IF(NFP3S > 0) THEN
+    CL2VH='S'
+  ELSEIF(NFP3H > 0) THEN
+    CL2VH='H'
+  ENDIF
 ELSE
-  IF (CFPFMT == 'MODEL') THEN
-    IF(NFP3S > 0) THEN
-      CL2VH='S'
-    ELSEIF(NFP3H > 0) THEN
-      CL2VH='H'
-    ELSE
-!     Choose anyone you like
-      CL2VH='B'
-    ENDIF
-  ELSE
-!   Choose anyone you like
+  IF (NFP3P > 0) THEN
     CL2VH='B'
+  ELSEIF(NFP3TH > 0) THEN
+    CL2VH='T'
+  ELSEIF(NFP3PV > 0) THEN
+    CL2VH='V'
   ENDIF
 ENDIF
 IF (CFPFMT == 'MODEL') THEN
@@ -300,17 +295,17 @@ ELSEIF (CDCONF == 'M') THEN
       I=TFP_W%ICOD
       QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
       ILOOPTR=ILOOPTR + 1
-    ENDIF					 
+    ENDIF 
     IF ( (ILOOPTR == 6).AND.(ILOOPTR <= IMAXLOOP) ) THEN
       I=TFP_S%ICOD
       QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
       ILOOPTR=ILOOPTR + 1
-    ENDIF					 
+    ENDIF 
     IF ( (ILOOPTR == 7).AND.(ILOOPTR <= IMAXLOOP) ) THEN
       I=TFP_CLF%ICOD
       QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
       ILOOPTR=ILOOPTR + 1
-    ENDIF					 
+    ENDIF 
     IF ( (ILOOPTR == 8).AND.(ILOOPTR <= IMAXLOOP) ) THEN
       I=TFP_O3MX%ICOD
       QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)

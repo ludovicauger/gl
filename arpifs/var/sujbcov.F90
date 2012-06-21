@@ -8,7 +8,7 @@ USE YOMJG    , ONLY : LNONSEP  ,LJBTEST  ,LJBENER  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LEKF
 USE YOMKAL   , ONLY : LEXPJB
-USE YOMWAVELET,ONLY : LJBWAVELET
+USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 !**** *SUJBCOV* - Setup of the background error constraint Jb
@@ -43,6 +43,8 @@ USE YOMWAVELET,ONLY : LJBWAVELET
 !     96-07-16 F.Bouttier : create stat bal config for John Derber
 !     97-09-24 E.Holm     : include ozone (stabal96 and GSA file only)
 !     97-11-13 JN.Thepaut : New Jb at DMN also
+!     00-10-26 M.Fisher   : SUJBBAL and SUJBWAVELET now called directly
+!                           from SU0YOMB.
 !     ------------------------------------------------------------------
 #endif
 
@@ -115,13 +117,9 @@ ENDIF
 !     Set up main correlation operator (spectral)
 CALL SUJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
              &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-!     Set up standard error operator (gridpoint)
+!     Set up standard error profiles
 CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
              &ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-IF (CLJBTYPE/='TOTENRGY') THEN
-!     Set up balance constraints (multivariate correlations)
-  CALL SUJBBAL(CLJBTYPE,NJBVERB)
-ENDIF
 !     Set up modification operators
 CALL SUJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 !     Set up mapping between model and error space
@@ -131,11 +129,6 @@ IF (LEKF) THEN
   CALL SUFKAL
   WRITE(NULOUT,*) '---- Resuming Jb setups -------------',CLINE
   IF (LEXPJB) CALL SUJBKAL
-ENDIF
-
-IF (LJBWAVELET) THEN
-  WRITE(NULOUT,*) '---- Set up Matrices for Wavelet Jb -',CLINE
-  CALL SUJBWAVELET
 ENDIF
 
 !        3. Postprocessing

@@ -1,4 +1,4 @@
-SUBROUTINE NGENADA(KCURPO,KNADA)
+SUBROUTINE NGENADA(KOBS,KNADA)
 
 !**** SUBROUTINE GENADA - GET NUMBER OF ACTIVE DATA IN THE REPORT
 
@@ -12,8 +12,8 @@ SUBROUTINE NGENADA(KCURPO,KNADA)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL NGENADA(KCURPO,KNADA)
-!     WHERE KCURPO  = CURRENT REP POINTER
+!     ***CALL NGENADA(KOBS,KNADA)
+!     WHERE KOBS  = CURRENT REP POINTER
 !           KNADA   = NUMBER OF ACTIVE DATA IN THE REPORT
 
 !        NGENADA IS CALLED BY SUBROUTINE REDUN
@@ -30,66 +30,45 @@ SUBROUTINE NGENADA(KCURPO,KNADA)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : Renew the subroutine call
+!        H. Jarvinen  12-12-1996 : Renew the subroutine call
+!        E. Andersson 16-11-2000 : Vectorize with ODB
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
-
 USE YOMDB    , ONLY : MLNKH2B, MOBODY, MDBDSTA
+USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC ,NCMDPABP ,NCMDPAOC ,&
+            &         NCMDREBP ,NCMDREOC ,NCMDBLBP ,NCMDBLOC
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KNADA
-INTEGER_M :: KCURPO
-
-
-
-
-INTEGER_M :: IDSTA(4)
+INTEGER_M :: KOBS
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INUMB, JNLV
+INTEGER_M :: JL
 
+LOGICAL :: LLACT, LLPAS, LLREJ, LLBLA
 
 #include "fcobs.h"
 !*
 !     ------------------------------------------------------------------
 
-!        1.       INITIALIZE
-!                 ----------
-KNADA = 0
-!*
-!     ------------------------------------------------------------------
-
-!        2.       LOOP OVER THE REPORT, DATUM BY DATUM
+!        1.       LOOP OVER THE REPORT, DATUM BY DATUM
 !                 ------------------------------------
+KNADA = 0
 
-DO JNLV = MLNKH2B(KCURPO),MLNKH2B(KCURPO+1)-1
-!*
-!           2.1   GET DATUM STATUS
+DO JL=MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
+  LLACT = IBITS(MOBODY(JL,MDBDSTA), NCMDACBP, NCMDACOC) == 1
+  LLPAS = IBITS(MOBODY(JL,MDBDSTA), NCMDPABP, NCMDPAOC) == 1
+  LLREJ = IBITS(MOBODY(JL,MDBDSTA), NCMDREBP, NCMDREOC) == 1
+  LLBLA = IBITS(MOBODY(JL,MDBDSTA), NCMDBLBP, NCMDBLOC) == 1
 
-  CALL NGEDSTA(MOBODY(JNLV,MDBDSTA),INUMB,IDSTA)
-!*
-!           2.2   CHECK WHETHER THE REPORT STATUS IS PAS/REJ/BLA
+  IF((LLPAS .OR. LLREJ .OR. LLBLA) .AND. .NOT.LLACT) CYCLE
 
-  IF((IDSTA(2) == 1.OR. IDSTA(3) == 1.OR. IDSTA(4) == 1) .AND.&
-   &(IDSTA(1) /= 1)) CYCLE
-!*
-!           2.3   INCREASE THE NUMBER OF ACTIVE DATA
-
-  KNADA = KNADA + 1
-!*
-!           2.4   CLOSE THE LOOP OVER THE REPORT
-
+  KNADA=KNADA+1
 ENDDO
-!*
-!     ------------------------------------------------------------------
 
-!        3.       RETURN
-!                 ------
 RETURN
 END SUBROUTINE NGENADA

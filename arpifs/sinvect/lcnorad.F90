@@ -39,6 +39,11 @@ SUBROUTINE LCNORAD
 !        M.Hamrud : 95-10-30 Changed CLCONF def.
 !     ------------------------------------------------------------------
 
+USE YOMVAR   , ONLY : LTRREF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMSP    , ONLY : SP5A3, SP5A2
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
+
 #include "tsmbkind.h"
 
 IMPLICIT NONE
@@ -58,7 +63,15 @@ IMPLICIT NONE
 !*    1. Trajectory.
 !     --------------
 
-CALL STEPO('BK0000000')
+IF (.NOT.LTRAJGP) THEN
+  IF (LTRREF) THEN
+    CALL STEPO('BK0000000')
+  ELSE
+    CALL get_traj_spec(SP5A3,SP5A2,nstep)
+    CALL STEPO('0K0000000')
+  ENDIF
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*    2. Define the correct configuration and call STEPOAD.

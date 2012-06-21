@@ -1,16 +1,20 @@
 SUBROUTINE SRFWL(&
   &KIDIA,KFDIA,KLON,KTILES,&
+  &KDHVIIS,KDHFIIS,&
   &PTMST,&
   &PWLM1M,&
   &PCVL,PCVH,PWLMX,&
   &PFRTI,PEVAPTI,PRSFC,PRSFL,PEVAPSNW,&
   &PWL,PFWEL1,PTSFC,PTSFL,PEINTTI,&
-  &LDLAND)
+  &LDLAND,&
+  &PDHIIS)
 
+     
 !**** *SRFWL* - COMPUTES CHANGES IN THE SKIN RESERVOIR.
 
 !     Original   P.VITERBO      E.C.M.W.F.     16/01/89
 !     Modified   P.VITERBO    99-03-26   Tiling of the land surface
+!     Modified   P.VITERBO    17-05-2000 Surface DDH for TILES
 
 !     PURPOSE.
 !     --------
@@ -34,6 +38,8 @@ SUBROUTINE SRFWL(&
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KTILES*     NUMBER OF TILES (I.E. SUBGRID AREAS WITH DIFFERENT 
 !                 SURFACE BOUNDARY CONDITION)
+!    *KDHVIIS*    Number of variables for interception layer water budget
+!    *KDHFIIS*    Number of fluxes for interception layer water budget
 
 !     INPUT PARAMETERS (REAL):
 
@@ -73,6 +79,10 @@ SUBROUTINE SRFWL(&
 !                 MISMATCHES, FOR TILE 3, AND DEW DEPOSITION
 !                 FOR TILES 3,4,6,7,8)                         KG/M**2/S
 
+!     OUTPUT PARAMETERS (DIAGNOSTIC):
+
+!    *PDHIIS*     Diagnostic array for interception layer (see module yomcdh)
+
 !     METHOD.
 !     -------
 
@@ -110,6 +120,7 @@ INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
 INTEGER_M :: KLON
 INTEGER_M :: KTILES
+INTEGER_M :: KDHVIIS,KDHFIIS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
@@ -121,6 +132,7 @@ REAL_B :: PRSFC(KLON)    ,PRSFL(KLON)    ,PTSFC(KLON)    ,PTSFL(KLON)
 REAL_B :: PEVAPSNW(KLON)
 REAL_B :: PWL(KLON)      ,PFWEL1(KLON)
 REAL_B :: PEINTTI(KLON,KTILES)
+REAL_B :: PDHIIS(KLON,KDHVIIS+KDHFIIS)
 LOGICAL LDLAND(KLON)
 
 !     LOCAL INTEGER SCALARS
@@ -268,6 +280,20 @@ DO JL=KIDIA,KFDIA
     PTSFL(JL)=PRSFL(JL)
   ENDIF
 ENDDO
+
+!           7.  DDH Diagnostics.
+!               ----------------
+
+! Interception layer water
+PDHIIS(KIDIA:KFDIA,1)=RHOH2O*PWLM1M(KIDIA:KFDIA)
+! Large-scale interception
+PDHIIS(KIDIA:KFDIA,2)=PRSFL(KIDIA:KFDIA)-PTSFL(KIDIA:KFDIA)
+! Convective interception
+PDHIIS(KIDIA:KFDIA,3)=PRSFC(KIDIA:KFDIA)-PTSFC(KIDIA:KFDIA)
+! Evaporation of intercepted water
+PDHIIS(KIDIA:KFDIA,4)=PEINTTI(KIDIA:KFDIA,3)+PEINTTI(KIDIA:KFDIA,4)+&
+ &                    PEINTTI(KIDIA:KFDIA,6)+PEINTTI(KIDIA:KFDIA,7)+&
+ &                    PEINTTI(KIDIA:KFDIA,8)
 
 RETURN
 END SUBROUTINE SRFWL

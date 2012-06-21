@@ -12,6 +12,11 @@ SAVE
 
 ! ---------------------------------------
 
+!  mp_type     :  1=blocked   (MPI_SEND/RECV)
+!              :  2=buffered  (MPI_BSEND/MPI_BRECV)
+!              :  3=immediate (MPI_ISEND/MPI_IRECV)
+!  mbx_size    :  user-provided mailbox size
+
 !  myproc      :  logical processor id (is in the range 1 to nproc)
 !  myseta      :  own processor set a (is in the range 1 to nprgpns)
 !  mysetb      :  own processor set b (is in the range 1 to nprgpew)
@@ -62,15 +67,17 @@ SAVE
 !                 in directories (.false.)
 !  lsplitout   :  output data provided in sequential files (.true.) or
 !                 in directories (.false.)
-!  lparallel   :  true when MPE has been initialised
+!  limp        :  true: immediate message passing in transposition routines
 
 INTEGER_M,ALLOCATABLE:: NPRCIDS(:)
 LOGICAL LSPLIT
 LOGICAL LSPLITIN
 LOGICAL LSPLITOUT
 LOGICAL LOCKIO
-LOGICAL LPARALLEL
+LOGICAL LIMP
 
+INTEGER_M :: MP_TYPE
+INTEGER_M :: MBX_SIZE
 INTEGER_M :: MYPROC
 INTEGER_M :: MYSETA
 INTEGER_M :: MYSETB
@@ -113,19 +120,6 @@ INTEGER_M :: NOUTTYPE
 !             Used when global spectral norms have to be gathered.
 !  nptrms(nprgpns)  :  pointer to the first wave number of a given a-set
 !             in nallms array.
-!  nlatls(nprgpns) :  first latitude for which each a-set calculates
-!             Legendre polynomials
-!  nlatle(nprgpns) :  last latitude for which each a-set calculates
-!             Legendre polynomials
-!  nprocl(ndgsa:ndgen) :  gives process which is responsible for
-!             FFT calculations for each latitude
-!  nproclf(ndgsa:ndgen) :  gives process which is responsible for
-!             FFT calculations for each latitude
-!  nultpp(nprgpns) :  number of latitudes for which each a-set is
-!             calculating the FFT's.
-!             (will become obsolete : nultppf should be used instead)
-!  nultppf(nprgpns) :  number of latitudes for which each a-set is
-!             calculating the FFT's.
 !  mylats(1:ndgenl) if LMESSP else mylats(ndgsag:ndgeng) : mapping
 !             between physical latitude number and local latitude number
 !             in grid point space on this process. This is identical
@@ -217,11 +211,6 @@ INTEGER_M :: NOUTTYPE
 !             belong to it in fourier space. Available for all nprgpew
 !             processors within this processors a-set.
 !  napsets :  number of apple sets at the poles. Default is zero.
-!  ngptrsend(2,ngpblks,nprtrns) : defines grid columns to be sent to
-!             each b-set during trgtol
-!  ngptrrecv(nprtrns) : defines b-sets to receive grid columns from
-!             during trgtol
-!  ngptroff : offsets in trgtol and trltog
 
 !  -- SLCSET and SLRSET variables (based on NSLWIDE).
 !  naslb1  :  local inner dimension of semi-Lagrangian buffer. It is
@@ -313,9 +302,6 @@ INTEGER_M,ALLOCATABLE:: NPROCM(:)
 INTEGER_M,ALLOCATABLE:: NUMPROCFP(:)
 INTEGER_M,ALLOCATABLE:: NPTRMS(:)
 INTEGER_M,ALLOCATABLE:: NALLMS(:)
-INTEGER_M,ALLOCATABLE:: NLATLS(:)
-INTEGER_M,ALLOCATABLE:: NLATLE(:)
-INTEGER_M,ALLOCATABLE:: NULTPP(:)
 INTEGER_M,ALLOCATABLE:: NPTRLS(:)
 INTEGER_M,ALLOCATABLE:: NPTRSV(:)
 INTEGER_M,ALLOCATABLE:: NPTRCV(:)
@@ -328,7 +314,6 @@ INTEGER_M,ALLOCATABLE:: NPTRLL(:)
 INTEGER_M,ALLOCATABLE:: NUMVMO(:)
 INTEGER_M,ALLOCATABLE:: NUMVMOJB(:)
 INTEGER_M,ALLOCATABLE:: MYLEVS(:)
-INTEGER_M,ALLOCATABLE:: NPROCL(:)
 INTEGER_M,ALLOCATABLE:: MYSENDG(:)
 INTEGER_M,ALLOCATABLE:: MYRECVG(:)
 INTEGER_M,ALLOCATABLE:: NPSURF(:)
@@ -344,11 +329,6 @@ LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
 
 INTEGER_M,ALLOCATABLE:: MYLATS(:)
 INTEGER_M,ALLOCATABLE:: NVMODIST(:,:)
-
-
-INTEGER_M,ALLOCATABLE:: NGPTRSEND(:,:,:)
-INTEGER_M,ALLOCATABLE:: NGPTRRECV(:)
-INTEGER_M,ALLOCATABLE:: NGPTROFF(:)
 
 !     -- SLCSET and SLRSET variables (based on NSLWIDE).
 

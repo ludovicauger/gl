@@ -33,11 +33,12 @@ SAVE
 !     MASW0  : surface water content
 !     MASF0  : surface frost
 !     MAHV0  : resistance to evapotranspiration
-!     MASR0  : model surface roughness length
+!     MASR0  : model dynamical surface roughness length
 !     MAUGU  : gusts U direction
 !     MAVGU  : gusts V direction
 !     MATXI  : Tx-Tcls
 !     MATNI  : Tn-Tcls
+!     MATR0  : model thermal surface roughness length
 
 CHARACTER*16 CFPVT0(JPOSVSO)
 
@@ -64,6 +65,7 @@ INTEGER_M :: MAUGU
 INTEGER_M :: MAVGU
 INTEGER_M :: MATXI
 INTEGER_M :: MATNI
+INTEGER_M :: MATR0
 
 !     ------------------------------------------------------------------
 END MODULE PTRFPB2

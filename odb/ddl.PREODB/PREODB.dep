@@ -1,0 +1,18 @@
+#-- Last updated:  22-Jan-2000
+
+DDLS=\
+	PREODB.ddl \
+	mdi.inc \
+	obstype.inc \
+	varno.inc \
+	vertco_type.inc \
+	ppcode.inc
+
+TABLES=\
+	desc \
+	hdr \
+	body \
+	bufr
+
+VIEWS=\
+	xcheck

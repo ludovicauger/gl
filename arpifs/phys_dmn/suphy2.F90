@@ -61,7 +61,7 @@ USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,&
                       &RIPBLC   ,&
                       &LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
                       &HVCLS    ,HTSHM    ,HTSML    ,&
-		      &TSPHY
+                      &TSPHY
 
 
 IMPLICIT NONE

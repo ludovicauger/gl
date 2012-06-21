@@ -22,7 +22,7 @@ subroutine comtide(ptide,ksign)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  -  communication interface
+!        MPL_SEND, MPL_RECV  -  communication interface
 
 !     Reference.
 !     ----------
@@ -34,6 +34,7 @@ subroutine comtide(ptide,ksign)
 
 !     Modifications.
 !     --------------
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 
 !     ------------------------------------------------------------------
 
@@ -46,6 +47,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSETW   ,NPROCM   ,&
 USE YOMNMIA  , ONLY : NVMOD    ,NTIDL    ,NTIDMAX  ,NVMODPP
 USE YOMTAG   , ONLY : MTAGTIDE
 USE YOMMPI   , ONLY : MREALT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -98,8 +100,8 @@ if (ksign == -1) then
 
   if (nprocm(1) == mysetw.and.nvmodist(1,mysetv) == 1) then
     do jrec=1,iwaves*imodes-1
-      call mpe_recv(ztide,ibflen,mrealt,-1,itag,0,0,0,ilrecv,irecvid,it,ierr)
-      if (ierr < 0) call abor1(' comtide : Error in mpe_recv')
+      CALL MPL_RECV(ztide(1:ibflen,1,1),KTAG=ITAG, &
+       & KOUNT=ILRECV,KFROM=irecvid,CDSTRING='COMTIDE:')
       if (ilrecv /= ibflen) call abor1(' comtide : Error in recv')
       irecv=ilogids(irecvid,nproc,1,1)
       call pe2set(irecvid,ia,ib,iaset,ibset)
@@ -127,8 +129,8 @@ if (ksign == -1) then
     enddo
   else
     isend=nprocm(1)
-    call mpe_send(ptide,ibflen,mrealt,nprcids(isend),mtagtide,0,0,0,ierr)
-    if (ierr < 0) call abor1(' comtide : Error in mpe_send')
+    CALL MPL_SEND(PTIDE(1:IBFLEN,1,1),KDEST=NPRCIDS(ISEND),KTAG=MTAGTIDE, &
+             &   CDSTRING='COMTIDE:')
   endif
 
 elseif (ksign == +1) then
@@ -140,19 +142,19 @@ elseif (ksign == +1) then
 
     do jm=1,imodes-1
       call set2pe(isend,0,0,nprocm(1),jm)
-      call mpe_send(ptide,ibflen,mrealt,nprcids(isend),itag1,0,0,0,ierr)
-      if (ierr < 0) call abor1(' comtide : Error in mpe_send')
+      CALL MPL_SEND(PTIDE(1:IBFLEN,1,1),KDEST=NPRCIDS(ISEND),KTAG=ITAG1, &
+             &   CDSTRING='COMTIDE:')
     enddo
     if (.not.llboth) then
       do jm=1,imodes
         call set2pe(isend,0,0,nprocm(1),jm)
-        call mpe_send(ptide,ibflen,mrealt,nprcids(isend),itag1,0,0,0,ierr)
-        if (ierr < 0) call abor1(' comtide : Error in mpe_send')
+        CALL MPL_SEND(PTIDE(1:IBFLEN,1,1),KDEST=NPRCIDS(ISEND),KTAG=ITAG1, &
+             &   CDSTRING='COMTIDE:')
       enddo
     endif
   else if(nvmodpp > 0) then
-    call mpe_recv(ptide,ibflen,mrealt,-1,itag1,0,0,0,ilrecv,irecvid,it,ierr)
-    if (ierr < 0) call abor1(' comtide : Error in mpe_recv')
+    CALL MPL_RECV(PTIDE(1:ibflen,1,1),KTAG=ITAG1, &
+     & KOUNT=ILRECV,CDSTRING='COMTIDE:')
     if (ilrecv /= ibflen) call abor1(' comtide : Error in recv')
   endif
 endif

@@ -46,6 +46,7 @@ USE YOMCT0   , ONLY : LELAM
 !        Modified : 96-01-09 R. El Khatib (deallocate arrays used in Aladin)
 !        Modified : 97-06-17 K. YESSAD (add missing deallocations).
 !        Modified : 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified : 00-10-25 M Hamrud (transform package)
 !     ------------------------------------------------------------------
 #endif
 
@@ -123,6 +124,13 @@ CALL DEALTC
 !               ----------------------------------
 
 IF (LELAM) CALL DEELLO
+!     ------------------------------------------------------------------
+
+!*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
+!               --------------------------------------------
+
+CALL TRANS_END
+
 !     ------------------------------------------------------------------
 
 RETURN

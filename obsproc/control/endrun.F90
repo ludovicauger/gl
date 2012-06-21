@@ -20,6 +20,7 @@ SUBROUTINE ENDRUN
 
 USE YOMIOD   , ONLY : NSTDERR,NOUT,lnewcmaio, lnewbufrio
 USE YOMMPP   , ONLY : nonparallel
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -51,12 +52,12 @@ if (nonparallel == 0) then
   call tracebk
 #endif
 
-#ifdef FUJITSU
+#ifdef VPP
   call errtra
 #endif
 
   call flush(NOUT)
-  call mpei_abort('** ENDRUN **')
+  call mpl_abort('** ENDRUN **')
 
 else
   call abort

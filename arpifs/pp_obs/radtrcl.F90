@@ -1,6 +1,6 @@
-SUBROUTINE RADTRCL(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
-                &PTQOSAT,PPSSAT,PTSSAT,PLSSAT,PT2SAT,PH2SAT,PEMIS,&
-                &PRADM)
+SUBROUTINE RADTRCL(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,KSENSOR,&
+                &PTQOSAT,PPSSAT,PTSSAT,PLSSAT,PT2SAT,PH2SAT,PEMIS,POBSC,&
+                &PRADM,PEFF_PTOP,PEFF_NE)
 
 !**** *RADTRCL* - INTERFACE TO TOVS RAD. TRANSFER CODE
 !                 INCLUDING CLOUD-RADIATION INTERACTION
@@ -25,6 +25,7 @@ SUBROUTINE RADTRCL(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !           PTQOSAT: Model values at TOVS locations, T/Q/O3/CC/CIW/CLW
 !           PLSSAT : MODEL SURFACE TYPE
 !           PEMIS  : Surface emissivity for each channel
+!           KSENSOR: Satellite sensor
 !           PRADM  : Radiances    (output)
 
 !**   EXTERNALS
@@ -43,7 +44,8 @@ SUBROUTINE RADTRCL(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     Rose Munro          980108 : Add satellite view angle input
 !     Rose Munro          980624 : Alter tests on max/min regr. prof. for new RT
 !     Roger Saunders      980815 : Modified for RTTOV5 new interface
-!     Frederic Chevallier 980815 : Insertion of cloud treatment
+!     Frederic Chevallier 000328 : Insertion of cloud treatment
+!     Frederic Chevallier 000623 : Insertion of CO2 slicing
 !*    ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,20 +53,23 @@ SUBROUTINE RADTRCL(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 USE YOMDIMO  , ONLY : NLNPF    ,NLSAT    ,NMXTCHU  ,&
                      &NPNAV    ,NPNSAV   ,NPNSSV   ,NPNCV 
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT   ,&
-           &O3MINRT  ,O3MAXRT  ,NJPPF    ,NJPNSAT  ,RADPRE 
+           &O3MINRT  ,O3MAXRT  ,NJPPF    ,NJPNSAT  ,RADPRE   ,&
+           &MSENSOR_HIRS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 
 !*    0.1  Global arrays
 
-INTEGER_M, INTENT(IN) :: KDPROF,KPROF,KSAT,KMXCH
+INTEGER_M, INTENT(IN) :: KDPROF,KPROF,KSAT,KMXCH,KSENSOR
 INTEGER_M, INTENT(IN), DIMENSION(KDPROF) ::KNCH
 REAL_B, INTENT(IN), DIMENSION(KDPROF,KMXCH) ::PRCH,PEMIS
 REAL_B, INTENT(IN), DIMENSION(KDPROF,NLSAT,6) ::PTQOSAT
 REAL_B, INTENT(IN), DIMENSION(KDPROF) ::&
          &PPSSAT,PTSSAT,PLSSAT,PT2SAT,PH2SAT,PZENANG
+REAL_B, INTENT(IN), DIMENSION(KDPROF,KMXCH)    ::POBSC
 REAL_B, INTENT(OUT), DIMENSION(KDPROF,KMXCH,2) ::PRADM
+REAL_B, INTENT(OUT), DIMENSION(KDPROF,3) ::PEFF_PTOP,PEFF_NE
 
 !*    0.2  Local arrays
 INTEGER_M, DIMENSION(NJPPF*NMXTCHU) :: ICHID,IPFID
@@ -90,6 +95,12 @@ REAL_B :: ZX
 REAL_B, DIMENSION(NLSAT,NJPPF*NMXTCHU)    :: ZCLDEMIS
 REAL_B, DIMENSION(NLSAT+1,NJPPF*NMXTCHU)  :: ZAIT, ZAIS
 REAL_B, DIMENSION(NJPPF*NMXTCHU)          :: ZRADTOT, ZTBCD
+
+!*         Local variables for CO2 slicing
+REAL_B    :: ZBDRF, ZTOP
+REAL_B, DIMENSION(NJPPF*NMXTCHU)    :: ZOBS
+REAL_B, DIMENSION(NLSAT)            :: ZDP
+INTEGER_M :: IPW,ILEV(7), IPFBG(NJPPF), JLEVC(1)
 
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
@@ -187,11 +198,13 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
   ICHPF=0
   PF_LOOP_RI: DO JJPF=1,IEND
+    IPFBG(JJPF) = ICHPF + 1
     DO JCH=1,KNCH(JJPF+IDONE)
       ICHPF=ICHPF+1
       ICHID(ICHPF)=NINT(PRCH(JJPF+IDONE,JCH))
       IPFID(ICHPF)=JJPF
       ZEM(ICHPF)=PEMIS(JJPF+IDONE,JCH)
+      ZOBS(ICHPF)=POBSC(JJPF+IDONE,JCH)
     ENDDO
   ENDDO PF_LOOP_RI
 
@@ -237,12 +250,84 @@ PACKET_LOOP: DO JJPACK=1,IPACK
        ZRADTOT(JCH) = ZRADTOT(JCH) + &
      &    ZAIS(JLEV,JCH) * ZAIT(NLSAT+1,JCH) &
      &    * ZRADOV(JCH,NLSAT+JLEV)
-        ENDDO
+     ENDDO
 
   ENDDO
 
 ! converts radiance into brightness temperature
   CALL BRIGV(ZTBCD,ZRADTOT,ICHID,ICHPF,KSAT)
+
+!*    2.5.3 CO2 slicing, for HIRS only
+
+  IF(KSENSOR .EQ. MSENSOR_HIRS) THEN
+
+    PF_LOOP_CO2: DO JJPF=1,IEND
+
+! Check that we have all the necessary channels in the observations
+      IF (ICHID(IPFBG(JJPF)+7) .NE. 8) CYCLE PF_LOOP_CO2
+!
+! CO2 slicing from the model
+!
+      ZBDRF = 0.
+      IF (ANY(ZTBCD(IPFBG(JJPF):IPFBG(JJPF)+7)>350._JPRB .OR. &
+              ZTBCD(IPFBG(JJPF):IPFBG(JJPF)+7)<150._JPRB) ) THEN
+       WRITE(NULOUT,*) 'BAD MODEL CLOUDY RADIANCE', &
+                  ZTBCD(IPFBG(JJPF):IPFBG(JJPF)+7)
+      ELSE
+      CALL CO2CLD &
+     &  (NLSAT, ZPPRES, ZPROF(:,1,JJPF), ZRADOV(IPFBG(JJPF):IPFBG(JJPF)+7,:), &
+     &   KSAT, JJPF, &
+     &   ZTBCD(IPFBG(JJPF):IPFBG(JJPF)+7), ZTB(IPFBG(JJPF):IPFBG(JJPF)+7), ZBDRF, &
+     &   PEFF_PTOP(JJPF+IDONE,1), PEFF_NE(JJPF+IDONE,1), IPW, ILEV)
+      ENDIF
+!
+! Alternative derivation of cloud variables from the model
+! Use HIRS 8 (window channel)
+!
+      JCH = IPFBG(JJPF)+7
+! Set to clear if clear or if signal too low
+      IF ( ZRAD(JCH) .GE. (ZRADTOT(JCH) + 1) ) THEN
+! Effective cloud top
+        ZTOP = 0.
+        DO JLEV=1,NLSAT
+          ZTOP = ZTOP + ZAIT(JLEV,JCH) * ZPPRES(JLEV)
+        ENDDO
+        ZTOP = ZTOP / (1. - ZAIT(NLSAT+1,JCH))
+! Find nearest RTTOV level
+        DO JLEV=1,NLSAT
+          ZDP(JLEV) = ABS( ZTOP - ZPPRES(JLEV) )
+        ENDDO
+        JLEVC = MINLOC(ZDP)
+        IF ( ( ZRAD(JCH) - ZRADOV(JCH,JLEVC(1)) ) .NE. 0. ) THEN
+          PEFF_PTOP(JJPF+IDONE,2) = ZTOP
+          PEFF_NE(JJPF+IDONE,2) = &
+       &  ( ZRAD(JCH) - ZRADTOT(JCH) ) / ( ZRAD(JCH) - ZRADOV(JCH,JLEVC(1)) )
+        ELSE
+          PEFF_PTOP(JJPF+IDONE,2) = -1.
+          PEFF_NE(JJPF+IDONE,2) = -1.
+        ENDIF
+      ELSE
+        PEFF_PTOP(JJPF+IDONE,2) = 1000.
+        PEFF_NE(JJPF+IDONE,2) = 0.
+      ENDIF
+!
+! CO2 slicing from the observations
+!
+      ZBDRF = 0.
+      IF (ANY(ZOBS(IPFBG(JJPF):IPFBG(JJPF)+7)>350._JPRB .OR. &
+              ZOBS(IPFBG(JJPF):IPFBG(JJPF)+7)<150._JPRB) ) THEN
+       WRITE(NULOUT,*) 'BAD OBSERVED CLOUDY RADIANCE', &
+                  ZOBS(IPFBG(JJPF):IPFBG(JJPF)+7)
+      ELSE
+       CALL CO2CLD &
+     &  (NLSAT, ZPPRES, ZPROF(:,1,JJPF), ZRADOV(IPFBG(JJPF):IPFBG(JJPF)+7,:), &
+     &   KSAT, JJPF, &
+     &   ZOBS(IPFBG(JJPF):IPFBG(JJPF)+7), ZTB(IPFBG(JJPF):IPFBG(JJPF)+7), ZBDRF, &
+     &   PEFF_PTOP(JJPF+IDONE,3), PEFF_NE(JJPF+IDONE,3), IPW, ILEV)
+      ENDIF
+    ENDDO PF_LOOP_CO2
+  ENDIF
+
 
 !*    2.6  Construct output array containing model radiances
 

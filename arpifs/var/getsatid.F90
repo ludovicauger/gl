@@ -28,7 +28,6 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 
 !   MSATDIM     - MAX. NUMBER OF SATID'S FOUND PER SERIES
 !   MSUBDIM     - MAX. NUMBER OF SUBTYPE'S FOUND PER SERIES
-!   MIDDIM      - MAX VALUE OF ISAT IN CMA
 !   MNSERIES    - NUMBER OF SATELLITE SERIES
 !   MNSATID     - NUMBER OF SATELLITES TO PROCESS FOR EACH SERIES
 !   MNSUBTYPE   - NUMBER OF SUBTYPES FOR EACH SERIES
@@ -37,8 +36,6 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 !   MKSUBTYPE   - ARRAY OF SUBTYPE (E.G. 1  FOR TOVS) FOR EACH SERIES
 !   MBSATID     - ARRAY OF BUFR SAT IDs (E.G. 14 FOR NOAA-14) FOR EACH SERIES
 !   MBSUBTYPE   - ARRAY OF BUFR SUBTYPE (E.G. 1  FOR TOVS) FOR EACH SERIES
-!   MID_LIST    - ARRAY OF ISERIES, JISATID, ISUBTYPE ASSOCIATED WITH
-!                EACH RTTOV ID/AREA NO 
 
 ! AUTHOR.
 ! -------
@@ -55,13 +52,17 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT    ,NULNAM
-USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,MIDDIM    ,&
-                      &MNSERIES  ,MNSATID   ,MNSUBTYPE ,&
-                      &MKSERIES  ,MKSATID   ,MKSUBTYPE , &
-                      &MBSATID   ,MBSUBTYPE ,MID_LIST
+USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,MEMIS_SW  ,&
+                     &MNSERIES  ,MNSATID   ,MNSUBTYPE ,&
+                     &MKSERIES  ,MKSATID   ,MKSUBTYPE ,&
+                     &MBSATID   ,MBSUBTYPE ,LCLD_RTCALC,&
+                     &MBGE_SATID_TOVS , MBGE_SATID_ATOVS,&
+                     &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS,&
+                     &MSERIES_NOAA,MSERIES_DMSP,MSERIES_METEOSAT,&
+                     &MSERIES_GOES,MSERIES_GMS
 USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
-USE YOMDIMO  , ONLY : NMXAREA
-
+USE YOMVAR   , ONLY : LBGOBS
+USE YOMANA   , ONLY : NANDAT
 
 IMPLICIT NONE
 
@@ -121,15 +122,16 @@ INTEGER_M, ALLOCATABLE, DIMENSION(:) ::&
   &IBUFR_SATIDS, IRTTOV_SATIDS, &
   &IBUFR_SUBTYPES, IRTTOV_SUBTYPES
 LOGICAL, ALLOCATABLE, DIMENSION(:) :: LLSATIDS_FOUND, LLSUBTYPES_FOUND
+LOGICAL LLFOUND_OLDTOVS,LLFOUND_ATOVS
 
 INTEGER_M :: ISATID_FOUND, ISUBTYPE_FOUND
-INTEGER_M :: JISERIES, JISATID, JISUBTYPE, ISAT, ICOEF
-INTEGER_M :: J, JS, JT
+INTEGER_M :: JISERIES, IX14, IX15,IX210
+INTEGER_M :: J, JS
 
 !-----------------------------------------------------------------------
 !*       1. FIRST GET NOAA ids
 !-----------------------------------------------------------------------
-!..initialise arrays ISATTV and ISUBTV, Set defaults for NAMTOVS
+!..initialise arrays ISATTV ISUBTV, Set defaults for NAMTOVS
 
 ISATTV(:,:) = 0
 ISUBTV(:,:) = 0
@@ -186,9 +188,62 @@ ISUBTYPE_FOUND = 0
 JISERIES  = 0
 
 DO JS=1,KLEN
-  LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
-  LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  IF(ANY(KBUFID(JS)  == IBUFR_SATIDS(:)) .AND. &
+   & ANY(KBUFTYP(JS) == IBUFR_SUBTYPES(:))) THEN
+    LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+    LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  ENDIF
 ENDDO
+
+! The radiance background error calculations require that RT-coefficients are
+! setup for at least one atovs satellite and one pre-atovs satellite.
+! MBGE_SATID_ATOVS and MBGE_SATID_TOVS determine for which two satellites
+! radiance background errors will be computed, in bgobs.F90. NOAA-14 and 15
+! are the defaults.
+MBGE_SATID_TOVS   =0                    ! Rad Bg error will not be calculated
+MBGE_SATID_ATOVS  =0                    !   if these remain zeroed.
+MBGE_RTCOEF_TOVS  =0                    ! To be set in surad.F90
+MBGE_RTCOEF_ATOVS =0                    ! To be set in surad.F90
+
+IF(LBGOBS) THEN
+  LLFOUND_OLDTOVS=.FALSE.
+  LLFOUND_ATOVS  =.FALSE.
+  IX14=0
+  IX15=0
+  DO J=1,JPNNOAA_SATIDS
+    IF(IRTTOV_SATIDS(J) == 14) IX14=J
+    IF(IRTTOV_SATIDS(J) == 15) IX15=J
+    IF(LLSATIDS_FOUND(J)) THEN
+      IF(IRTTOV_SATIDS(J)<=14) THEN
+        LLFOUND_OLDTOVS=.TRUE.
+        MBGE_SATID_TOVS=IRTTOV_SATIDS(J)
+      ENDIF
+      IF(IRTTOV_SATIDS(J)>=15) THEN
+        LLFOUND_ATOVS  =.TRUE.
+        MBGE_SATID_ATOVS=IRTTOV_SATIDS(J)
+      ENDIF
+    ENDIF
+  ENDDO
+  IF(NANDAT >= 19721101 .AND. .NOT.LLFOUND_OLDTOVS) THEN
+    IF(IX14 == 0) CALL ABOR1('GETSATID: THERE IS NO NOAA-14 IN ISATTV, NAMTOVS')
+    LLSATIDS_FOUND(IX14)=.TRUE.
+    MBGE_SATID_TOVS=14
+  ENDIF
+  IF(NANDAT >= 19980501 .AND. .NOT.LLFOUND_ATOVS) THEN
+    IF(IX15 == 0) CALL ABOR1('GETSATID: THERE IS NO NOAA-15 IN ISATTV, NAMTOVS')
+    LLSATIDS_FOUND(IX15)=.TRUE.
+    MBGE_SATID_ATOVS=15
+  ENDIF
+
+  IF(MBGE_SATID_TOVS /= 0 .OR. MBGE_SATID_ATOVS /= 0) THEN
+    IX210=0
+    DO J=1,JPNNOAA_SUBTYPES
+      IF(IBUFR_SUBTYPES(J) == NGTHRB) IX210=J
+    ENDDO
+    IF(IX210 == 0) CALL ABOR1('GETSATID: THERE IS NO NGTHRB IN ISUBTV, NAMTOVS')
+    LLSUBTYPES_FOUND(IX210)=.TRUE.
+  ENDIF
+ENDIF
 
 JISERIES = JISERIES + 1                      ! Increment the series indicator
 DO J=1,JPNNOAA_SATIDS
@@ -202,7 +257,7 @@ ENDDO
 1011 FORMAT(' GETSATID: NOAA ID FOUND, ',I3,'= NOAA-',I2)
 
 IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
-  ITMP_KSERIES(JISERIES) = 1                 ! put NOAA series first in the list,
+  ITMP_KSERIES(JISERIES) = MSERIES_NOAA      ! put NOAA series first in the list,
   ITMP_NSATID(JISERIES)  = ISATID_FOUND      ! assign number of satid's found and
   DO J=1,JPNNOAA_SUBTYPES                    ! load subtypes found.
     IF (LLSUBTYPES_FOUND(J)) THEN
@@ -278,8 +333,11 @@ ISUBTYPE_FOUND = 0
 ! required satellite id's and subtypes.
 
 DO JS=1,KLEN
-  LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
-  LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  IF(ANY(KBUFID(JS)  == IBUFR_SATIDS(:)) .AND. &
+   & ANY(KBUFTYP(JS) == IBUFR_SUBTYPES(:))) THEN
+    LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+    LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  ENDIF
 ENDDO
 
 JISERIES = JISERIES + 1                      ! Increment the series indicator
@@ -294,7 +352,7 @@ ENDDO
 1013 FORMAT(' GETSATID: DMSP ID FOUND, ',I3,'= DMSP-',I2)
 
 IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
-  ITMP_KSERIES(JISERIES) = 2                 ! put DMSP series next in the list,
+  ITMP_KSERIES(JISERIES) = MSERIES_DMSP      ! put DMSP series next in the list,
   ITMP_NSATID(JISERIES)  = ISATID_FOUND      ! assign number of satid's found and
 
   DO J=1,JPNDMSP_SUBTYPES                    ! load subtypes found.
@@ -365,8 +423,11 @@ ISUBTYPE_FOUND = 0
 ! required satellite id's and subtypes.
 
 DO JS=1,KLEN
-  LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
-  LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  IF(ANY(KBUFID(JS)  == IBUFR_SATIDS(:)) .AND. &
+   & ANY(KBUFTYP(JS) == IBUFR_SUBTYPES(:))) THEN
+    LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+    LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  ENDIF
 ENDDO
 
 JISERIES = JISERIES + 1                      ! Increment the series indicator
@@ -381,7 +442,7 @@ ENDDO
 1015 FORMAT(' GETSATID: METEOSAT ID FOUND, ',I3,'= METEOSAT-',I2)
 
 IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
-  ITMP_KSERIES(JISERIES) = 3                 ! put METO series next in the list,
+  ITMP_KSERIES(JISERIES) = MSERIES_METEOSAT  ! put METO series next in the list,
   ITMP_NSATID(JISERIES)  = ISATID_FOUND      ! assign number of satid's found and
 
   DO J=1,JPNMETO_SUBTYPES                    ! load subtypes found.
@@ -451,8 +512,11 @@ ISUBTYPE_FOUND = 0
 ! required satellite id's and subtypes.
 
 DO JS=1,KLEN
-  LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
-  LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  IF(ANY(KBUFID(JS)  == IBUFR_SATIDS(:)) .AND. &
+   & ANY(KBUFTYP(JS) == IBUFR_SUBTYPES(:))) THEN
+    LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+    LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  ENDIF
 ENDDO
 
 JISERIES = JISERIES + 1                      ! Increment the series indicator
@@ -467,7 +531,7 @@ ENDDO
 1017 FORMAT(' GETSATID: GOES ID FOUND, ',I3,'= GOES-',I2)
 
 IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
-  ITMP_KSERIES(JISERIES) = 4                 ! put GOES series next in the list,
+  ITMP_KSERIES(JISERIES) = MSERIES_GOES      ! put GOES series next in the list,
   ITMP_NSATID(JISERIES)  = ISATID_FOUND      ! assign number of satid's found and
 
   DO J=1,JPNGOES_SUBTYPES                    ! load subtypes found.
@@ -537,8 +601,11 @@ ISUBTYPE_FOUND = 0
 ! required satellite id's and subtypes.
 
 DO JS=1,KLEN
-  LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
-  LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  IF(ANY(KBUFID(JS)  == IBUFR_SATIDS(:)) .AND. &
+   & ANY(KBUFTYP(JS) == IBUFR_SUBTYPES(:))) THEN
+    LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+    LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  ENDIF
 ENDDO
 
 JISERIES = JISERIES + 1                       ! Increment the series indicator
@@ -553,7 +620,7 @@ ENDDO
 1019 FORMAT(' GETSATID: GMS ID FOUND, ',I3,'= GMS-',I2)
 
 IF (ISATID_FOUND /= 0) THEN                   ! If some satid's have been found ...
-  ITMP_KSERIES(JISERIES) = 5                  ! put GMS series next in the list,
+  ITMP_KSERIES(JISERIES) = MSERIES_GMS        ! put GMS series next in the list,
   ITMP_NSATID(JISERIES)  = ISATID_FOUND       ! assign number of satid's found and
 
   DO J=1,JPNGMS_SUBTYPES                      ! load subtypes found.
@@ -592,7 +659,6 @@ IF(ALLOCATED(MKSATID))   DEALLOCATE(MKSATID)
 IF(ALLOCATED(MKSUBTYPE)) DEALLOCATE(MKSUBTYPE)
 IF(ALLOCATED(MBSATID))   DEALLOCATE(MBSATID)
 IF(ALLOCATED(MBSUBTYPE)) DEALLOCATE(MBSUBTYPE)
-IF(ALLOCATED(MID_LIST))  DEALLOCATE(MID_LIST)
 
 MNSERIES = JISERIES
 IF (MNSERIES /= 0) THEN
@@ -611,10 +677,7 @@ IF (MNSERIES /= 0) THEN
   ALLOCATE(MBSATID(MNSERIES,MSATDIM))
   ALLOCATE(MBSUBTYPE(MNSERIES,MSUBDIM))
 
-
-  MIDDIM = 0
   DO JISERIES = 1, MNSERIES
-    MIDDIM = MIDDIM + MNSATID(JISERIES)*MNSUBTYPE(JISERIES)
     MKSATID(JISERIES,1:MNSATID(JISERIES)) =&
      &ITMP_KSATID(JISERIES,1:MNSATID(JISERIES))
     MKSUBTYPE(JISERIES,1:MNSUBTYPE(JISERIES)) =&
@@ -624,42 +687,7 @@ IF (MNSERIES /= 0) THEN
     MBSUBTYPE(JISERIES,1:MNSUBTYPE(JISERIES)) =&
      &ITMP_BSUBTYPE(JISERIES,1:MNSUBTYPE(JISERIES))
   ENDDO
-
-!-----------------------------------------------------------------------
-! Calculate the array of pointers ISAT corresponding to the series, id's
-! and subtypes found in the CMA. Note this should be the same as the 
-! correspondence found in TRANSLATE_ID (TOVSCODE)
-!-----------------------------------------------------------------------
-
-  ALLOCATE(MID_LIST(MIDDIM,4))
-
-  IF (MIDDIM>NMXAREA) CALL ABOR1('IFS GETSATID: MIDDIM > NMXAREA')
-
-  ISAT  = 0
-  ICOEF = 0
-
-  DO JISERIES = 1, MNSERIES
-
-    DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
-
-      IF ((MKSERIES(JISERIES) == 1) .AND.&
-       &(JISUBTYPE /= 1)) THEN               ! For NOAA only load coefficients
-        ICOEF = ICOEF - MNSATID(JISERIES)      ! for one subtype
-      ENDIF
-
-      DO JISATID = 1, MNSATID(JISERIES)
-
-        ICOEF = ICOEF + 1
-
-        ISAT = ISAT + 1
-        MID_LIST(ISAT,1) = MKSERIES(JISERIES)
-        MID_LIST(ISAT,2) = MKSATID(JISERIES,JISATID)
-        MID_LIST(ISAT,3) = MKSUBTYPE(JISERIES,JISUBTYPE)
-        MID_LIST(ISAT,4) = ICOEF
-
-      ENDDO
-    ENDDO
-  ENDDO
+ 
 ENDIF
 
 RETURN

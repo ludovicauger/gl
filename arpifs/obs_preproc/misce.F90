@@ -38,13 +38,12 @@ SUBROUTINE MISCE(KSET)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-
+USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KSET
-
 
 !*
 !     ------------------------------------------------------------------
@@ -54,7 +53,7 @@ INTEGER_M :: KSET
 
 !*          1.0   INFORM
 
-WRITE(NULOUT,'(''     MISCELLANEOUS CHECKS '')')
+IF(LSCDPR) WRITE(NULOUT,'(''     MISCELLANEOUS CHECKS '')')
 !*
 !     ------------------------------------------------------------------
 

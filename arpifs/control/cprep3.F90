@@ -4,7 +4,7 @@ SUBROUTINE CPREP3
 
 USE PARDIM   , ONLY : JPMXLE   ,JPMXGL
 USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG
-USE YOMCT0   , ONLY : NQUAD    ,LMESSP
+USE YOMCT0   , ONLY : NQUAD
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NSEFRE   ,NSPEC2   ,&
             &NSMAX    ,NFLEVG   ,NDGSAG   ,NDGENG 
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NHTYP    ,NBDYSZ   ,&
@@ -73,6 +73,7 @@ USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,LWIND
 !         - use CHIEN to compare the frame to the namelist variables.
 !         - bugs corrections, major cleaning.
 !         - correction of false comments.
+!        Modified 01-01-12 by K. YESSAD: bugfix for DM 1 proc.
 !     ------------------------------------------------------------------
 #endif
 
@@ -125,10 +126,6 @@ REAL_B :: ZCLOPO, ZCODIL, ZEPS2, ZREFER, ZSLAPO, ZSLOPO
 WRITE(NULOUT,*)
 WRITE(NULOUT,*) ' ENTRANCE IN CPREP3   !!!!!!! '
 WRITE(NULOUT,*)
-IF (LMESSP) THEN
-  WRITE(NULOUT,*) ' DM CODE NOT AVAILABLE FOR CPREP3.'
-  CALL ABOR1('CPREP3: ABOR1 CALLED')
-ENDIF
 
 IPSI=-1
 IKHI=-1
@@ -277,7 +274,7 @@ DO JM=1,JPMAXFI
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)
-          ZLECE(INDEX+JLON)=ZREEL(JLON+NSTAGP(JGL))
+          ZLECE(INDEX+JLON)=ZREEL(JLON-1+NSTAGP(JGL))
         ENDDO
         INDEX=INDEX+NLOENG(JGL)
       ENDDO
@@ -288,7 +285,7 @@ DO JM=1,JPMAXFI
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)
-          ZLECE(INDEX+JLON)=ZU(JLON+NSTAGP(JGL))
+          ZLECE(INDEX+JLON)=ZU(JLON-1+NSTAGP(JGL))
         ENDDO
         INDEX=INDEX+NLOENG(JGL)
       ENDDO
@@ -297,7 +294,7 @@ DO JM=1,JPMAXFI
       INDEX=0
       DO JGL=1,NDGLG
         DO JLON=1,NLOENG(JGL)
-          ZLECE(INDEX+JLON)=ZV(JLON+NSTAGP(JGL))
+          ZLECE(INDEX+JLON)=ZV(JLON-1+NSTAGP(JGL))
         ENDDO
         INDEX=INDEX+NLOENG(JGL)
       ENDDO

@@ -13,7 +13,7 @@ SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 
 !        Explicit arguments :  
 !        --------------------  PGPBUF - grid-point buffer     (output)
-!                              KPCT   - packet number         (input)
+!                              KPCT   - packet number -useless now
 !                              KJUMP - points to first column 
 !                                    processed by this call   (input)
 !                              KSTA    - start address        (input)
@@ -26,7 +26,7 @@ SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !     Method.
 !     -------
 
-!     Externals. MIOWRITE - write routine from MIO package
+!     Externals. 
 !     ---------- FILLB    - interface to packing routines
 
 !     Reference.

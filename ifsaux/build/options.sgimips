@@ -1,2 +1,2 @@
 #   SGI option file
-CP_OPT	=	 -Wp,-DSGI -Wp,-DBLAS -Wp,-DMPIIOSIM  -I./include
+CP_OPT	=	 -Wp,-DSGI -Wp,-DBLAS -Wp,-DMPIIOSIM  -I./include -I../include

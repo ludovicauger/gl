@@ -5,7 +5,7 @@ SUBROUTINE VDFDIFHAD (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
                       &PAPHM15  ,PCFH5    ,PCFHTI5   ,PCFQTI5 ,&
                       &PTDIF5   ,PQDIF5   ,PCPTSTI5  ,PQSTI5  ,&
                       &PCAIRTI5 ,PCSATTI5 ,PDQSTI5   ,PTSKTI5 ,&
-                      &PTSM1M5  ,PTSNOW5  ,PTICE5    ,PSST    ,&
+                      &PTSKRAD5 ,PTSM1M5  ,PTSNOW5  ,PTICE5    ,PSST    ,&
                       &PTSKTIP15,PQSTIP15 ,PCPTSTIP15,&
                       &PTE5     ,PQE5     ,&
                       &PSSRFLTI ,PSLRFL   ,PEVAPSNW  ,&
@@ -13,7 +13,7 @@ SUBROUTINE VDFDIFHAD (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
                       &PAPHM1   ,PCFH     ,PCFHTI    ,PCFQTI  ,&
                       &PTDIF    ,PQDIF    ,PCPTSTI   ,PQSTI   ,&
                       &PCAIRTI  ,PCSATTI  ,PDQSTI    ,PTSKTI  ,&
-                      &PTSM1M   ,&
+                      &PTSKRAD  ,PTSM1M   ,&
                       &PTSKTIP1 ,PQSTIP1  ,PCPTSTIP1 ,&
                       &PTE     ,PQE)
 !     ------------------------------------------------------------------
@@ -85,6 +85,8 @@ SUBROUTINE VDFDIFHAD (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !     *PSLRFL5*      NET THERMAL RADIATION AT THE SURFACE    (Trajectory)
 !     *PEVAPSNW5*    EVAPORATION FROM SNOW UNDER FOREST      (Trajectory)
 !     *PTSKTI5*      SKIN TEMPERATURE AT T-1                 (Trajectory)
+!     *PTSKRAD5*     SKIN TEMPERATURE at last call of full
+!                     radiation                              (Trajectory)
 !     *PTSM1M5*      TOP SOIL LAYER TEMPERATURE              (Trajectory)
 !     *PTSNOW5*      SNOW TEMPERATURE                        (Trajectory)
 !     *PTICE5*       ICE TEMPERATURE (TOP SLAB)              (Trajectory)
@@ -112,6 +114,8 @@ SUBROUTINE VDFDIFHAD (KIDIA, KFDIA, KLON, KLEV, KTOP,KTILES,&
 !     *PEMIS*        MODEL SURFACE LONGWAVE EMISSIVITY
 !     *PEVAPSNW*     EVAPORATION FROM SNOW UNDER FOREST
 !     *PTSKTI*       SKIN TEMPERATURE AT T-1
+!     *PTSKRAD*      SKIN TEMPERATURE at last call of full
+!                     radiation
 !     *PTSM1M*       TOP SOIL LAYER TEMPERATURE
 !     *PSST*         (OPEN) SEA SURFACE TEMPERATURE
 !     *PTE*          TEMPERATURE TENDENCY
@@ -170,7 +174,7 @@ REAL_B ::  PFRTI(KLON,KTILES),PSSRFLTI5(KLON,KTILES),&
           &PTDIF5(KLON,KLEV),PQDIF5 (KLON,KLEV),&
           &PCPTSTI5(KLON,KTILES),PQSTI5(KLON,KTILES),&
           &PCAIRTI5(KLON,KTILES),PCSATTI5(KLON,KTILES),&
-          &PDQSTI5(KLON,KTILES),PTSKTI5(KLON,KTILES),&
+          &PDQSTI5(KLON,KTILES),PTSKTI5(KLON,KTILES),PTSKRAD5(KLON),&
           &PTSM1M5(KLON),PTSNOW5(KLON),PTICE5(KLON),PSST(KLON),&
           &PQSTIP15(KLON,KTILES),PTSKTIP15(KLON,KTILES),&
           &PCPTSTIP15(KLON,KTILES),PTE5(KLON,KLEV),PQE5(KLON,KLEV),&
@@ -185,7 +189,7 @@ REAL_B ::  PSSRFLTI(KLON,KTILES),&
           &PCPTSTI(KLON,KTILES),PQSTI(KLON,KTILES),&
           &PCAIRTI(KLON,KTILES),PCSATTI(KLON,KTILES),&
           &PDQSTI(KLON,KTILES),PTSKTI(KLON,KTILES),&
-          &PTSM1M(KLON),&
+          &PTSKRAD(KLON),PTSM1M(KLON),&
           &PQSTIP1(KLON,KTILES),PTSKTIP1(KLON,KTILES),&
           &PCPTSTIP1(KLON,KTILES),PTE(KLON,KLEV),PQE(KLON,KLEV),&
           &PSLRFL(KLON),PEVAPSNW(KLON)
@@ -366,7 +370,7 @@ DO JTILE=1,KTILES
   CALL VDFTSK(KIDIA  ,KFDIA  ,KLON &
        &,JTILE ,PTMST &
        &,PSSRFLTI5(1,JTILE),PSLRFL5      ,PEMIS &
-       &,PTSKTI5(1,JTILE),PCFHTI5(1,JTILE)&
+       &,PTSKTI5(1,JTILE),PTSKRAD5,PCFHTI5(1,JTILE)&
        &,PCSATTI5(1,JTILE),PQSTI5(1,JTILE),PCAIRTI5(1,JTILE) &
        &,PQM15(1,KLEV),PCFQTI5(1,JTILE),PDQSTI5(1,JTILE)&
        &,ZTSM1M5 ,PCPTSTI5(1,JTILE)&
@@ -577,14 +581,14 @@ DO JTILE=KTILES,1,-1
   CALL VDFTSKAD(KIDIA,KFDIA,KLON &
            &,JTILE  ,PTMST &
            &,PSSRFLTI5(1,JTILE),PSLRFL5,PEMIS &
-           &,PTSKTI5(1,JTILE),PCFHTI5(1,JTILE) &
+           &,PTSKTI5(1,JTILE),PTSKRAD5,PCFHTI5(1,JTILE) &
            &,PCSATTI5(1,JTILE),PQSTI5(1,JTILE),PCAIRTI5(1,JTILE) &
            &,PQM15(1,KLEV),PCFQTI5(1,JTILE),PDQSTI5(1,JTILE) &
            &,ZTSM1M5,PCPTSTI5(1,JTILE) &
            &,ZAS5   ,ZAQ5   ,ZBS5   ,ZBQ5 &
            &,PTSKTIP15(1,JTILE),PQSTIP15(1,JTILE),PCPTSTIP15(1,JTILE) &
            &,PSSRFLTI(1,JTILE) ,PSLRFL &
-           &,PTSKTI(1,JTILE),PCFHTI(1,JTILE) &
+           &,PTSKTI(1,JTILE),PTSKRAD,PCFHTI(1,JTILE) &
            &,PCSATTI(1,JTILE),PQSTI(1,JTILE),PCAIRTI(1,JTILE) &
            &,PQM1(1,KLEV),PCFQTI(1,JTILE),PDQSTI(1,JTILE) &
            &,ZTSM1M ,PCPTSTI(1,JTILE) &

@@ -42,7 +42,8 @@ SUBROUTINE WRMLFPL(CDCONF)
 !       R. El Khatib 98-10-05 calling sequence to extfpf
 !       R. El Khatib : 99-03-09 Simplify fullpos control
 !       Modified : 99-03-26  J Teixeira    Surface tiling
-!    R. El Khatib : 99-12-28 remove poles rows
+!       R. El Khatib : 99-12-28 remove poles rows
+!       D.Dent       : 00-09-01 convert from MPE to MPL
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,7 +52,7 @@ USE YOMMSC   , ONLY : NINTLEN
 USE YOMMP    , ONLY : LSPLITOUT,MYPROC   ,NSTROUT  ,NFLDOUT  ,NCOMBFLEN
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,&
-            &LFDBOP   ,LOBSC1   ,LMESSP
+            &LFDBOP   ,LOBSC1
 USE YOMCT3   , ONLY : NSTEP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NSPEC2   ,NFPAUXB  ,NFPPHYB  ,NFPDYNB
@@ -86,6 +87,7 @@ USE PTRFP4   , ONLY : NFLDFPP
 USE YOMFPSC2 , ONLY : NFPROMAL
 USE YOETHF   , ONLY : RHOH2O
 USE YOESOIL  , ONLY : RDAW
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -363,27 +365,16 @@ IF ( LLPHY.AND..NOT.(LTWBGV.OR.LTWCGL).AND.&
     DO JF=JFLOOP,MIN(IGGMAX,JFLOOP+IFLDOUT-1)
       IGRIBCD = IGRIBIOGG(1,JF)
       IF( IGRIBIOGG(3,JF) /= 1 ) THEN
-        IF(LMESSP) THEN
-          II=0
-          DO IST=1,NFPRGPL,IJUMP
-            IEND  = MIN(IST+IJUMP-1,NFPRGPL)
-            ISKIP = IEND-IST+1
-            DO J=IST,IEND
-              ZREAL(J) = GPFPBUF(II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1)
-            ENDDO
-            II = II+NFPPHYB
-          ENDDO
-        ELSE
-          IBF = JF
-          IEF = JF
-          INF = 1
-          IST = 0
 
-          IFLDOFF=0
-          CALL EXTFPF(INF,INF,NFPPHYB,&
-           &GPFPBUF,NLENPFPBL,NSTAPFPB,IBF,&
-           &NPCKFFPP,NEXPBFPP,ZREAL,NFPRGPG,INF,IFLDOFF)
-        ENDIF
+        II=0
+        DO IST=1,NFPRGPL,IJUMP
+          IEND  = MIN(IST+IJUMP-1,NFPRGPL)
+          ISKIP = IEND-IST+1
+          DO J=IST,IEND
+            ZREAL(J) = GPFPBUF(II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1)
+          ENDDO
+          II = II+NFPPHYB
+        ENDDO
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
 
@@ -514,10 +505,7 @@ IF ( LLPHY.AND..NOT.(LTWBGV.OR.LTWCGL).AND.&
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLFP: GG ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLFP:')
     ENDIF
 
   ENDDO

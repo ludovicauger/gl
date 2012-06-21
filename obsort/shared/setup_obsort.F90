@@ -18,6 +18,7 @@ USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NSTDERR
 USE distio   , only : dist_open, dist_close
 USE strhandler, only : expand_string
 USE distio, only : GET_MRFSDIR, GET_DIST_MAXFILESIZE
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -46,14 +47,11 @@ INTERFACE
 END INTERFACE
 
 INTEGER_M :: log_io, error_code
-logical LL_mpptrace
 character(len=MAXFILENAME_LEN) filename(1)
 character(len=MAXFILENAME_LEN) namelists_to_read
 character(len=MAXFILENAME_LEN) cl_NMLFILE
 logical, save :: LL_parallel_init = .TRUE.
 INTEGER_M :: nml_in
-!      integer  mpe_myrank, mpe_nproc
-!      external mpe_myrank, mpe_nproc
 
 INTEGER_M :: t1, t2, iusrcl
 common/yom_obsort_timer/ t1, t2
@@ -74,15 +72,14 @@ if (LD_parallel_proc) then
 !**   Begin parallel processing if required
 
   if (LL_parallel_init) then
-    LL_mpptrace = .FALSE.
-    CALL mpe_init(LL_mpptrace, error_code)
+    CALL mpl_init(KOUTPUT=1)
     LL_parallel_init = .FALSE.
   endif
 
 endif
 
-!      myproc = mpe_myrank()
-!      nproc  = mpe_nproc()
+!      myproc = mpl_rank
+!      nproc  = mpl_numproc
 !      communicator = 0
 CALL init_common(-1,'PARPROC')
 

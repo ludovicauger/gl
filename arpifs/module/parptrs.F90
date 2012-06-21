@@ -3,6 +3,8 @@ MODULE PARPTRS
 
 #include "tsmbkind.h"
 
+USE PARCMA   , ONLY : JPMXOTP
+
 IMPLICIT NONE
 
 SAVE
@@ -20,4 +22,9 @@ INTEGER_M,parameter:: NSATEM=7
 INTEGER_M,parameter:: NPAOB=8
 INTEGER_M,parameter:: NSCATT=9
 INTEGER_M,parameter:: NTOVS=10
+
+CHARACTER*6,PARAMETER :: COBT(JPMXOTP)=(/'SYNOP ','AIREP ','SATOB ','DRIBU ', &
+                                  & 'TEMP  ','PILOT ','TOVS  ','PAOB  ', &
+                                  & 'SCATT ','RAWRAD'/)
+
 END MODULE PARPTRS

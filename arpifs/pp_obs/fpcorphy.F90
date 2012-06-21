@@ -9,7 +9,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNCVGW   ,&
             &CNSSW    ,CNDSW    ,CNSD     ,CNSR     ,CNCUGW   ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNSWL1   ,&
             &CNSWL2   ,CNSWL3   ,CNSWL4   ,CNSRC    ,&
-            &CNCHAR   ,CNCLSP   ,CNCCP    ,CNCLSS   ,&
+            &CNCHAR   ,CNCLSP   ,CNCCP    ,CNCLSS   ,CNIC     ,&
             &CNCCSF   ,CNCSSR   ,CNCSMR   ,CNCTSR   ,CNXTCC   ,CNX2T    ,&
             &CNX2RH   ,CNXCCC   ,CNXHCC   ,CNXMCC   ,CNXLCC   ,&
             &CNXX2T   ,CNXN2T   ,CNXLSP   ,CNXCP    ,CNXLSS   ,&
@@ -18,14 +18,15 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNCVGW   ,&
             &CNDPAT   ,CND2     ,CNARG    ,CNSAB    ,CNRSMIN  ,&
             &CNLAN    ,CNCDSW   ,CNCSSW   ,CNRDSW   ,CNBSR    ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNX10FF  ,CNPFSU   ,&
-            &CNCCAPE  ,CNXCAPE  ,CNXGUST  ,CNXCLPH  ,&
+            &CNCCAPE  ,CNXCAPE  ,CNXGUST  ,CNXCLPH  ,CNHV     ,&
             &CNZ0H    ,CNLAI    ,CNBLH    ,CNSUND   ,CNCI     ,&
             &CNASN    ,CNRSN    ,CNCVL    ,CNCVH    ,CNTVL    ,&
             &CNTVH    ,CNFSSW   ,CNACOT   ,CNALS    ,CNALV    ,CNBAAL
 USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI    ,LFPLAKE
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX
+USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX    ,&
+            &GWLMX
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOETHF   , ONLY : RHOH2O
@@ -36,7 +37,7 @@ USE YOERDI   , ONLY : RALBSEAD
 USE YOMRFPDS , ONLY : MFPLSMO  ,MFPFISO  ,MFPCSTO  ,MFPCSWO  ,&
             &MFPSDO   ,MFPDSTO  ,MFPDSWO  ,MFPIVEGO ,MFPARGO  ,&
             &MFPSABO  ,MFPD2O   ,MFPVEGO  ,MFPGZ0O  ,MFPBSRO  ,&
-            &MFPDEVO
+            &MFPDEVO  ,MFPLAIO
 USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MAFIS    ,MAACT    ,MASDO  ,&
             &MAT2M
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
@@ -112,6 +113,8 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 !                            because FPSURF calls FPCORPHY 
 !      J. Boutahar: 2000-03-01 new treatment of the Lakes in Fullpos
 !      R. El Khatib: 2000-03-28 Remove some hard-coded names
+!      Vanda Costa  2000-10-23 add the corrections for inteception content and
+!                              resistance to evapotranspiration
 !        Modified : 00-10-25 by D. Giard (Als,Alv)
 !      R. El Khatib: 00-08-04 Fix : clim snow depth to be corrected with clim surf. temperature
 !      R. El Khatib : 00-07-24 Fix on Tx/Tn
@@ -153,6 +156,8 @@ REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 !     ZCSSW : climatology relative surface soil water content
 !     ZCDSW : climatology relative deep soil water content
 !     ZDTSGDZ: (1./g)*(dT/dz)
+!     ZLAI  : climatology leaf area index
+!     ZVEG  : climatology vegetation
 
 REAL_B :: ZTT (KFPROMA),ZSCAL(KFPROMA),ZMIN (KFPROMA),ZMAX  (KFPROMA)
 REAL_B :: ZSEA(KFPROMA),ZLSM (KFPROMA),ZCLI (KFPROMA),ZALT  (KFPROMA)
@@ -160,19 +165,21 @@ REAL_B :: ZRHS(KFPROMA),ZTS  (KFPROMA),ZSTDV(KFPROMA),ZARG  (KFPROMA)
 REAL_B :: ZSAB(KFPROMA),ZIVG (KFPROMA),ZD2  (KFPROMA),ZWSMX (KFPROMA)
 REAL_B :: ZWFC(KFPROMA),ZWPMX(KFPROMA),ZWSAT(KFPROMA),ZWWILT(KFPROMA)
 REAL_B :: ZCSN(KFPROMA),ZCSSW(KFPROMA),ZCDSW(KFPROMA)
+REAL_B :: ZLAI(KFPROMA),ZVEG(KFPROMA)
 REAL_B :: ZTCLS(KFPROMA)
 CHARACTER CLLOCK*7
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAACT, IAARG, IAD2, IADSW, IAFIS, IAHS0,IAT2M,&
              &IAIVG, IASAB, IASDO, IASSW, IATS0, ICOR, &
+             &IAVEG, IALAI, &
              &JF, JI
 INTEGER_M :: IVARSU, JVAR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLALT, LLARG, LLCDSW, LLCSN, LLCSSW, LLD2,&
            &LLHMT, LLIVG, LLRHS, LLSAB, LLSM, LLSTDV, &
-           &LLTS, LLWX, LLDONE, LLTCLS
+           &LLTS, LLWX, LLDONE, LLVEG, LLLAI, LLTCLS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD, ZDTSGDZ
@@ -200,6 +207,8 @@ IASAB=-999
 IAIVG=-999
 IASSW=-999
 IADSW=-999
+IALAI=-999
+IAVEG=-999
 IAT2M=-999
 DO JF=1,KFIELDS
   IF (CDNAME(JF) == TFP_FIS%CLNAME) THEN
@@ -238,6 +247,12 @@ DO JF=1,KFIELDS
   ELSEIF (CDNAME(JF) == CNCDSW) THEN
 !         Proportion of deep soil water content
     IADSW=JF
+  ELSEIF (CDNAME(JF) == CNLAI) THEN
+!         Leaf area index
+    IALAI=JF
+  ELSEIF (CDNAME(JF) == CNVEG) THEN
+!        Vegetation 
+    IAVEG=JF
   ENDIF
 ENDDO
 
@@ -390,6 +405,52 @@ IF (IAIVG > 0) THEN
   PROW(KST:KEND,IAIVG)=ZIVG(KST:KEND)
 ENDIF
 
+!     2.7 Vegetation 
+
+LLVEG=.TRUE.
+IF (MFPVEGO > 0) THEN
+  ZVEG(KST:KEND)=PCLI(KST:KEND, MFPVEGO)  
+ELSEIF (IAVEG > 0) THEN
+  ZVEG(KST:KEND)=PROW(KST:KEND,IAVEG) 
+ELSE
+  LLVEG=.FALSE.
+ENDIF
+IF (LLVEG) THEN
+  ICOR=8
+  ZMIN(KST:KEND)=_ZERO_
+  ZMAX(KST:KEND)=_ONE_
+  ZSEA(KST:KEND)=_ZERO_
+  IF (.NOT. LLSM) THEN
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK') 
+  ENDIF
+  CALL FPHOR12(1,KST,KEND,ZVEG,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+  IF (IAVEG > 0) THEN
+    PROW(KST:KEND, IAVEG)=ZVEG(KST:KEND)
+  ENDIF
+ENDIF
+
+!     2.8 Leaf area index 
+
+LLLAI=.TRUE.
+IF (MFPLAIO > 0) THEN
+  ZLAI(KST:KEND)=PCLI(KST:KEND, MFPLAIO)  
+ELSEIF (IALAI > 0) THEN
+  ZLAI(KST:KEND)=PROW(KST:KEND,IALAI) 
+ELSE
+  LLLAI=.FALSE.
+ENDIF
+IF (LLLAI) THEN
+  ICOR=7
+  ZMIN(KST:KEND)=_ZERO_
+  ZSEA(KST:KEND)=_ZERO_
+  IF (.NOT. LLSM) THEN
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK') 
+  ENDIF
+  CALL FPHOR12(1,KST,KEND,ZLAI,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+  IF (IALAI > 0) THEN
+    PROW(KST:KEND, IALAI)=ZLAI(KST:KEND)
+  ENDIF
+ENDIF
 
 !*       3. CORRECT AUXILARY QUANTITIES
 !           ---------------------------
@@ -911,9 +972,9 @@ DO JF=1,KFIELDS
       ICOR=0
     ENDIF
 
-!     4.16 Vegetation
+!     4.16 Maximum proportion of vegetation
 
-  ELSEIF (CDNAME(JF) == CNVEG.OR.CDNAME(JF) == 'SURFPROP.VEG.MAX') THEN
+  ELSEIF (CDNAME(JF) == 'SURFPROP.VEG.MAX') THEN
     IF (LMPHYS) THEN
       IF (LLSM) THEN
         ICOR=8
@@ -929,10 +990,11 @@ DO JF=1,KFIELDS
 
 !     4.17 Model Roughness lenth * g
 
-  ELSEIF (CDNAME(JF) == 'INTSURFZ0.FOIS.G') THEN
+  ELSEIF (CDNAME(JF) == 'INTSURFZ0.FOIS.G' .OR. &
+   &CDNAME(JF) == 'INTSURFGZ0.THERM') THEN
     IF (LMPHYS) THEN
       ICOR=4
-      ZMIN(KST:KEND)=0.001_JPRB*RG
+      ZMIN(KST:KEND)=_ZERO_
     ELSE
       ICOR=0
     ENDIF
@@ -1177,7 +1239,47 @@ DO JF=1,KFIELDS
     ICOR=4
     ZMIN(KST:KEND)=_ZERO_
 
-!     4.36 Free surface fields
+!     4.36 Interception content 
+
+  ELSEIF (CDNAME(JF) == CNIC) THEN
+    IF (LMPHYS) THEN
+      IF (LLSM) THEN
+        IF (LLLAI) THEN
+          IF (LLVEG) THEN
+            ICOR=8
+            ZMIN(KST:KEND)=_ZERO_
+            ZMAX(KST:KEND)=GWLMX*ZLAI(KST:KEND)*ZVEG(KST:KEND)
+            ZSEA(KST:KEND)=_ZERO_
+          ELSE
+            CALL ABOR1('FPCORPHY : VEGETATION CLIMATOLOGY IS MISSING')
+          ENDIF
+        ELSE
+          CALL ABOR1('FPCORPHY : LAI CLIMATOLOGY IS MISSING')
+        ENDIF
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
+    ELSE
+      ICOR=0
+    ENDIF
+
+!     4.37 Resistance to evapotranspiration
+
+  ELSEIF (CDNAME(JF) == CNHV) THEN
+    IF (LMPHYS) THEN
+      IF (LLSM) THEN
+        ICOR=8
+        ZMIN(KST:KEND)=_ZERO_
+        ZMAX(KST:KEND)=_ONE_
+        ZSEA(KST:KEND)=_ONE_
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
+    ELSE
+      ICOR=0
+    ENDIF
+
+!     4.38 Free surface fields
 
   ELSEIF (IVARSU > 0) THEN
 !   Compute here !

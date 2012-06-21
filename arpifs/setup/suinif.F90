@@ -59,13 +59,15 @@ SUBROUTINE SUINIF(KFILE)
 !        L. Dragulanescu: 97-05 ALADIN 801
 !        R. El Khatib : 98-04-02 Cleanup ALADIN 801
 !        P. Neytchev : 98-06-28 Removing argument from the call of ESPECRT
+!        R. El Khatib : 00-12-01 Fix for the adiabatic model
 !     -----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
+USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
-            &LFBDAP   ,LMESSP   ,LELAM
+            &LFBDAP   ,LELAM
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
             &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
             &SPSV     ,SPSP     ,SPOR
@@ -105,11 +107,7 @@ END INTERFACE
 CALL GSTATS(14,0)
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
-    IF (LMESSP) THEN
-      CALL SPECFITADM
-    ELSE
-      CALL SPECFITASM
-    ENDIF
+    CALL SPECFITADM
   ELSE
     CALL SPECFITG
   ENDIF
@@ -130,7 +128,7 @@ CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
 
 
 !*       2.1   SURFACE
-IF(LREASUR) THEN
+IF(LREASUR.AND.NGP>0) THEN
   CALL SUGRIDF(LLFIRST,KFILE,SPOR,LLINOR,LLSPOR)
 ENDIF
 
@@ -141,18 +139,10 @@ ENDIF
 
 !*       2.3   COMPUTE RT FROM T AND Q
 IF (LSPRT) THEN
-  IF( LMESSP )THEN
-    IF (LELAM) THEN
-      CALL ESPECRT
-    ELSE
-      CALL SPECRTDM(0)
-    ENDIF
+  IF (LELAM) THEN
+    CALL ESPECRT
   ELSE
-    IF (LELAM) THEN
-      CALL ESPECRT
-    ELSE
-      CALL SPECRTSM(0)
-    ENDIF
+    CALL SPECRTDM(0)
   ENDIF
 ENDIF
 

@@ -11,7 +11,7 @@ USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &NLOENG   ,NSTAGP   ,NSTTYP   ,NBDYSZ   ,RMUCEN   ,&
             &RLOCEN   ,RSTRET   ,RC2P1    ,RC2M1
 USE YOMCT0   , ONLY : NFRCO    ,NPRINTLEV,LNHDYN   ,&
-            &LRPLANE  ,LMESSP   ,LOUTPUT  ,LALLOPR
+            &LRPLANE  ,LOUTPUT  ,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
             &GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,&
@@ -230,13 +230,8 @@ ENDIF
 !*       2.    Initialize part of YOMGC.
 !              -------------------------
 
-IF (LMESSP) THEN
-  ISTLAT=1
-  IENDLAT=NDGENL
-ELSE
-  ISTLAT=NDGSAG
-  IENDLAT=NDGENG
-ENDIF
+ISTLAT=1
+IENDLAT=NDGENL
 
 IF(NSTTYP == 1)THEN
 
@@ -263,11 +258,7 @@ IF(NSTTYP == 1)THEN
     ZRCORI = _TWO_*ROMEGA*ZGEMU
     ZRCORIC= _TWO_*ROMEGA*ZGSQM2
     ZGOMVRL= _TWO_*ROMEGA*RA*ZGSQM2
-    IF( LMESSP )THEN
-      IROF=NSTAGP(JGL)-1
-    ELSE
-      IROF=NSTAGP(JGL)
-    ENDIF
+    IROF=NSTAGP(JGL)-1
     DO JLON = NSTA(NPTRFLOFF+JGL,MYSETB),&
      &NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
       IROF=IROF+1
@@ -289,12 +280,7 @@ IF(NSTTYP == 1)THEN
       GNORDLCL(IROF)=_ZERO_
       GNORDMCL(IROF)=_ZERO_
       GNORDMCM(IROF)=-ZUSA*ZGEMU
-      IF ((.NOT.LMESSP).AND.(IGLG < 1.OR.IGLG > NDGL)) THEN
-!             zero is provisional value for extrapolar latitudes.
-        GAW(IROF)=_ZERO_
-      ELSE
-        GAW(IROF)=RW(IGLG)/(REAL(NLOENG(IGLG),JPRB)*GM(IROF)**2)
-      ENDIF
+      GAW(IROF)=RW(IGLG)/(REAL(NLOENG(IGLG),JPRB)*GM(IROF)**2)
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
@@ -337,11 +323,7 @@ ELSEIF(NSTTYP == 2)THEN
     ZSLABNE=ZB*ZA
     ZTLABNE=ZSLABNE/ZCLABNE
 
-    IF( LMESSP )THEN
-      IROF=NSTAGP(JGL)-1
-    ELSE
-      IROF=NSTAGP(JGL)
-    ENDIF
+    IROF=NSTAGP(JGL)-1
     DO JLON = NSTA(NPTRFLOFF+JGL,MYSETB),&
      &NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
       IROF=IROF+1
@@ -375,15 +357,10 @@ ELSEIF(NSTTYP == 2)THEN
       GOMVRM(IROF) = -Z2OMR * ZSA1
       GNORDL(IROF) = ZSA1 * ZQM2
       GNORDM(IROF) = ZCA1 * ZQM2
+      GAW(IROF)=RW(IGLG)/(REAL(NLOENG(IGLG),JPRB)*GM(IROF)**2)
       GNORDLCL(IROF)=-(ZUSA*ZCLAP*ZUSCLABNE)*ZCLOC
       GNORDMCL(IROF)=(ZUSA*ZCLAP*ZTLABNE)*ZSLOC
       GNORDMCM(IROF)=-ZUSA*(ZSLAP*ZSLABNE+ZCLAP*ZCLABNE*ZCLOC)
-      IF ((.NOT.LMESSP).AND.(IGLG < 1.OR.IGLG > NDGL)) THEN
-!       zero is provisional value for extrapolar latitudes.
-        GAW(IROF)=_ZERO_
-      ELSE
-        GAW(IROF)=RW(IGLG)/(REAL(NLOENG(IGLG),JPRB)*GM(IROF)**2)
-      ENDIF
     ENDDO
   ENDDO
 
@@ -398,73 +375,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    Extra-longitudes extensions.
-!              ----------------------------
-
-IF (.NOT.LMESSP) THEN
-  DO JGL=NDGSAG,NDGENG
-    IOFF=NSTAGP(JGL)
-    RCORI  (0            +IOFF)=RCORI  (NLOENG(JGL)+IOFF)
-    RCORI  (NLOENG(JGL)+1+IOFF)=RCORI  (1          +IOFF)
-    RCORI  (NLOENG(JGL)+2+IOFF)=RCORI  (2          +IOFF)
-    RCORIC (0            +IOFF)=RCORIC (NLOENG(JGL)+IOFF)
-    RCORIC (NLOENG(JGL)+1+IOFF)=RCORIC (1          +IOFF)
-    RCORIC (NLOENG(JGL)+2+IOFF)=RCORIC (2          +IOFF)
-    GEMU   (0            +IOFF)=GEMU   (NLOENG(JGL)+IOFF)
-    GEMU   (NLOENG(JGL)+1+IOFF)=GEMU   (1          +IOFF)
-    GEMU   (NLOENG(JGL)+2+IOFF)=GEMU   (2          +IOFF)
-    GSQM2  (0            +IOFF)=GSQM2  (NLOENG(JGL)+IOFF)
-    GSQM2  (NLOENG(JGL)+1+IOFF)=GSQM2  (1          +IOFF)
-    GSQM2  (NLOENG(JGL)+2+IOFF)=GSQM2  (2          +IOFF)
-    GELAM  (0            +IOFF)=GELAM  (NLOENG(JGL)+IOFF)
-    GELAM  (NLOENG(JGL)+1+IOFF)=GELAM  (1          +IOFF)
-    GELAM  (NLOENG(JGL)+2+IOFF)=GELAM  (2          +IOFF)
-    GELAT  (0            +IOFF)=GELAT  (NLOENG(JGL)+IOFF)
-    GELAT  (NLOENG(JGL)+1+IOFF)=GELAT  (1          +IOFF)
-    GELAT  (NLOENG(JGL)+2+IOFF)=GELAT  (2          +IOFF)
-    GECLO  (0            +IOFF)=GECLO  (NLOENG(JGL)+IOFF)
-    GECLO  (NLOENG(JGL)+1+IOFF)=GECLO  (1          +IOFF)
-    GECLO  (NLOENG(JGL)+2+IOFF)=GECLO  (2          +IOFF)
-    GESLO  (0            +IOFF)=GESLO  (NLOENG(JGL)+IOFF)
-    GESLO  (NLOENG(JGL)+1+IOFF)=GESLO  (1          +IOFF)
-    GESLO  (NLOENG(JGL)+2+IOFF)=GESLO  (2          +IOFF)
-    NUNIQUEGP(0            +IOFF)=NUNIQUEGP(NLOENG(JGL)+IOFF)
-    NUNIQUEGP(NLOENG(JGL)+1+IOFF)=NUNIQUEGP(1          +IOFF)
-    NUNIQUEGP(NLOENG(JGL)+2+IOFF)=NUNIQUEGP(2          +IOFF)
-    GM     (0            +IOFF)=GM     (NLOENG(JGL)+IOFF)
-    GM     (NLOENG(JGL)+1+IOFF)=GM     (1          +IOFF)
-    GM     (NLOENG(JGL)+2+IOFF)=GM     (2          +IOFF)
-    GOMVRL (0            +IOFF)=GOMVRL (NLOENG(JGL)+IOFF)
-    GOMVRL (NLOENG(JGL)+1+IOFF)=GOMVRL (1          +IOFF)
-    GOMVRL (NLOENG(JGL)+2+IOFF)=GOMVRL (2          +IOFF)
-    GOMVRM (0            +IOFF)=GOMVRM (NLOENG(JGL)+IOFF)
-    GOMVRM (NLOENG(JGL)+1+IOFF)=GOMVRM (1          +IOFF)
-    GOMVRM (NLOENG(JGL)+2+IOFF)=GOMVRM (2          +IOFF)
-    GNORDL (0            +IOFF)=GNORDL (NLOENG(JGL)+IOFF)
-    GNORDL (NLOENG(JGL)+1+IOFF)=GNORDL (1          +IOFF)
-    GNORDL (NLOENG(JGL)+2+IOFF)=GNORDL (2          +IOFF)
-    GNORDM (0            +IOFF)=GNORDM (NLOENG(JGL)+IOFF)
-    GNORDM (NLOENG(JGL)+1+IOFF)=GNORDM (1          +IOFF)
-    GNORDM (NLOENG(JGL)+2+IOFF)=GNORDM (2          +IOFF)
-    GNORDLCL(0            +IOFF)=GNORDLCL(NLOENG(JGL)+IOFF)
-    GNORDLCL(NLOENG(JGL)+1+IOFF)=GNORDLCL(1          +IOFF)
-    GNORDLCL(NLOENG(JGL)+2+IOFF)=GNORDLCL(2          +IOFF)
-    GNORDMCL(0            +IOFF)=GNORDMCL(NLOENG(JGL)+IOFF)
-    GNORDMCL(NLOENG(JGL)+1+IOFF)=GNORDMCL(1          +IOFF)
-    GNORDMCL(NLOENG(JGL)+2+IOFF)=GNORDMCL(2          +IOFF)
-    GNORDMCM(0            +IOFF)=GNORDMCM(NLOENG(JGL)+IOFF)
-    GNORDMCM(NLOENG(JGL)+1+IOFF)=GNORDMCM(1          +IOFF)
-    GNORDMCM(NLOENG(JGL)+2+IOFF)=GNORDMCM(2          +IOFF)
-    GAW    (0            +IOFF)=GAW    (NLOENG(JGL)+IOFF)
-    GAW    (NLOENG(JGL)+1+IOFF)=GAW    (1          +IOFF)
-    GAW    (NLOENG(JGL)+2+IOFF)=GAW    (2          +IOFF)
-    NGPLAT (0            +IOFF)=NGPLAT (NLOENG(JGL)+IOFF)
-    NGPLAT (NLOENG(JGL)+1+IOFF)=NGPLAT (1          +IOFF)
-    NGPLAT (NLOENG(JGL)+2+IOFF)=NGPLAT (2          +IOFF)
-  ENDDO
-ENDIF
-!     ------------------------------------------------------------------
-
 !*       4.    Initialize trigonometric lines of longitudes.
 !              ---------------------------------------------
 
@@ -477,11 +387,7 @@ DO JGL = ISTLAT,IENDLAT
     ZINCR=0._JPRB
   ENDIF
   ZDPISNL=_TWO_*RPI/REAL(NLOENG(IGLG),JPRB)
-  IF ( LMESSP ) THEN
-    IROF=NSTAGP(JGL)-1
-  ELSE
-    IROF=NSTAGP(JGL)
-  ENDIF
+  IROF=NSTAGP(JGL)-1
   DO JLON=NSTA(NPTRFLOFF+JGL,MYSETB),NSTA(NPTRFLOFF+JGL,MYSETB)&
    &+NONL(NPTRFLOFF+JGL,MYSETB)-1
     IROF=IROF+1
@@ -496,28 +402,6 @@ DO JGL = ISTLAT,IENDLAT
 ENDDO
 !$OMP END PARALLEL DO
 
-IF (.NOT.LMESSP) THEN
-  DO JGL = NDGSAG,NDGENG
-    IOFF=NSTAGP(JGL)
-    RCOLON(0            +IOFF)=RCOLON(NLOENG(JGL)+IOFF)
-    RSILON(0            +IOFF)=RSILON(NLOENG(JGL)+IOFF)
-    RCOLON(NLOENG(JGL)+1+IOFF)=RCOLON(1          +IOFF)
-    RSILON(NLOENG(JGL)+1+IOFF)=RSILON(1          +IOFF)
-    RCOLON(NLOENG(JGL)+2+IOFF)=RCOLON(2          +IOFF)
-    RSILON(NLOENG(JGL)+2+IOFF)=RSILON(2          +IOFF)
-  ENDDO
-  IF (LRPLANE) THEN
-    DO JGL = NDGSAG,NDGENG
-      IOFF=NSTAGP(JGL)
-      RINDX (0            +IOFF)=RINDX (NLOENG(JGL)+IOFF)
-      RINDY (0            +IOFF)=RINDY (NLOENG(JGL)+IOFF)
-      RINDX (NLOENG(JGL)+1+IOFF)=RINDX (1          +IOFF)
-      RINDY (NLOENG(JGL)+1+IOFF)=RINDY (1          +IOFF)
-      RINDX (NLOENG(JGL)+2+IOFF)=RINDX (2          +IOFF)
-      RINDY (NLOENG(JGL)+2+IOFF)=RINDY (2          +IOFF)
-    ENDDO
-  ENDIF
-ENDIF
 
 !     ------------------------------------------------------------------
 

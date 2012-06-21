@@ -4,7 +4,7 @@ SUBROUTINE GPTCO3(KPROMA,KSTART,KPROF,KFLEV,PDELP,PO3,PDTCO3)
 
 !     Purpose.
 !     --------
-!           Computes total column ozone.
+!           Computes total column ozone in kg/m**2.
 
 !**   Interface.
 !     ----------
@@ -42,12 +42,13 @@ SUBROUTINE GPTCO3(KPROMA,KSTART,KPROF,KFLEV,PDELP,PO3,PDTCO3)
 !     Modifications.
 !     --------------
 !        Original : 96-05-22
+!        00-09-26 E. Holm : Change to SI-units kg/m**2
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCST   , ONLY : RG       ,R        ,RMO3
+USE YOMCST   , ONLY : RG
 
 
 IMPLICIT NONE
@@ -73,8 +74,8 @@ REAL_B :: ZCON, ZRGI
 
 !     ------------------------------------------------------------------
 
-!*       1.    INTEGRATES THE OZONE MIXING RATIO IN THE VERTICAL
-!              -------------------------------------------------
+!*       1.    INTEGRATES THE OZONE MIXING RATIO IN THE VERTICAL (kg/m**2)
+!              -----------------------------------------------------------
 
 ZRGI=_ONE_/RG
 DO JL=KSTART,KPROF
@@ -82,16 +83,8 @@ DO JL=KSTART,KPROF
 ENDDO
 DO JLEV=1,KFLEV
   DO JL=KSTART,KPROF
-    PDTCO3(JL)=PDTCO3(JL)+PO3(JL,JLEV)*PDELP(JL,JLEV)
+    PDTCO3(JL)=PDTCO3(JL)+PO3(JL,JLEV)*PDELP(JL,JLEV)*ZRGI
   ENDDO
-ENDDO
-
-!        1.1   CHANGE TO DOBSON UNITS (1.e-5 m)
-
-
-ZCON=ZRGI*R*273.15_JPRB/(RMO3*101325._JPRB)*1.e+8_JPRB
-DO JL=KSTART,KPROF
-  PDTCO3(JL)=PDTCO3(JL)*ZCON
 ENDDO
 
 !     ------------------------------------------------------------------

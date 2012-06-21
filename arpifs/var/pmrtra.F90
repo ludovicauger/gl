@@ -1,6 +1,5 @@
 SUBROUTINE PMRTRA(KT,KLON,KGL,POROG,PSOL,PTF,PTG,PQ)
 
-
 !      *PMRTRA*  - Read some fields in the trajectory for LPM.
 
 !     Purpose.
@@ -20,14 +19,12 @@ SUBROUTINE PMRTRA(KT,KLON,KGL,POROG,PSOL,PTF,PTG,PQ)
 !        Implicit arguments :
 !        --------------------
 
-
 !     Method.
 !     -------
 !        See documentation
 
 !     Externals.
 !     ----------
-
 
 !     Reference.
 !     ----------
@@ -45,23 +42,19 @@ SUBROUTINE PMRTRA(KT,KLON,KGL,POROG,PSOL,PTF,PTG,PQ)
 !                   95-12-25 Y.Bouteloup Use of Geopotentiel 
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
+!        Modified : 00-08-11 Y.Tremolet  Use module TRAJECTORY
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
 USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
-USE YOMSPT   , ONLY : SPECTRAJ
-USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMGC    , ONLY : OROG
 USE YOMPM3A  , ONLY : MPARAM
-USE YOMVWRK  , ONLY : NPCKFTR  ,NEXPBTR
-
+USE TRAJECTORY, ONLY: get_traj_spec
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KGL
@@ -72,31 +65,15 @@ INTEGER_M :: KT
 REAL_B :: POROG
 REAL_B :: PSOL
 
-
-
-
 REAL_B :: PTF(0:NFLEV),ZSPEC(NSPEC2),ZREEL(NBDYSZ)
 REAL_B :: PTG(0:NFLEV),PQ(NFLEV)
-REAL_B,ALLOCATABLE :: ZSPECBUF(:)
 REAL_B :: ZSPA3(NFLSUR,NSPEC2,NS3D)
 REAL_B :: ZSPA2(       NSPEC2,NS2D)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IROF, IS, IS2, IS3, ISTA, JLEV, JSE
+INTEGER_M :: IROF, JLEV, JSE
 
-
-INTERFACE
-#include "emptb.h"
-END INTERFACE
-
-ALLOCATE (ZSPECBUF(SIZE(SPA3)+SIZE(SPA2)))
-IS3 = SIZE(ZSPA3)
-IS2 = SIZE(ZSPA2)
-IS  = IS2+IS3
-ISTA = 1
-CALL EMPTB(IS,ZSPECBUF,SPECTRAJ(:,KT),IS,ISTA,NPCKFTR,NEXPBTR)
-ZSPA3(:,:,:) = RESHAPE(ZSPECBUF(1:IS3),SHAPE(ZSPA3))
-ZSPA2(:,:) = RESHAPE(ZSPECBUF(IS3+1:IS),SHAPE(ZSPA2))
+CALL get_traj_spec(ZSPA3,ZSPA2,kt)
 
 IROF=KLON+NSTAGP(KGL)
 DO JLEV=1,NFLEV
@@ -140,7 +117,6 @@ ELSE
 ENDIF
 
 POROG=OROG(KLON+NSTAGP(KGL))
-DEALLOCATE (ZSPECBUF)
 
 RETURN
 END SUBROUTINE PMRTRA

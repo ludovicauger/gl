@@ -7,7 +7,6 @@ USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2   ,NSMAX
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
 USE PTRSPOR  , ONLY : XENM     ,XPDE
-USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *INIRP*
@@ -56,11 +55,7 @@ REAL_B :: ZGRID
 
 !     ------------------------------------------------------------------
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 IF (LNEWORO3) THEN
 

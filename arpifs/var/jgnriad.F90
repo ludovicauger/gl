@@ -1,6 +1,6 @@
-SUBROUTINE JGNRIAD (KGL1,KGL2,KNUMB,KSTGLO,PGEMU,KMAPMOCV,&
-                    &PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0,PSVT0,PSPT0,&
-                    &PVORT1,PDIVT1,PHGTT1,PQT1,PO3T1,PSVT1,PSPT1)
+SUBROUTINE JGNRIAD (KNUMB,KSTGLO,KMAPMOCV,&
+                    &PVORT0,PDIVT0,PTT0,PQT0,PO3T0,PSVT0,PSPT0,&
+                    &PVORT1,PDIVT1,PTT1,PQT1,PO3T1,PSVT1,PSPT1)
 
 
 !      JGNRIAD - Adjoint of JGNRI
@@ -8,22 +8,21 @@ SUBROUTINE JGNRIAD (KGL1,KGL2,KNUMB,KSTGLO,PGEMU,KMAPMOCV,&
 !     Arguments :
 !     -----------
 !     Input:
-!       KGL1, KGL2 - first and last latitude of computations
 !       KNUMB - number of elements for which computations
 !               are performed (used in message passing version)
 !       KSTGLO - global offset
 !     Input/output:
-!       PVORT0 - zonal wind at time t
-!       PDIVT0 - meridional wind at time t
-!       PHGTT0 - temperature at time t
+!       PVORT0 - vorticity at time t
+!       PDIVT0 - divergence at time t
+!       PTT0   - temperature at time t
 !       PQT0   - specific humidity at time t
 !       PO3T0  - ozone at time t
 !       PSVT0  - passive tracer variable at time t
 !       PSPT0  - surface pressure variable at time t
 !     Input:
-!       PVORT1 - zonal wind at time t + dt
-!       PDIVT1 - meridional wind at time t + dt
-!       PHGTT1 - temperature at time t + dt
+!       PVORT1 - vorticity at time t + dt
+!       PDIVT1 - divergence at time t + dt
+!       PTT1   - temperature at time t + dt
 !       PQT1   - specific humidity at time t + dt
 !       PO3T1  - ozone at time t + dt
 !       PSVT1  - passive tracer variable at time t + dt
@@ -58,13 +57,10 @@ SUBROUTINE JGNRIAD (KGL1,KGL2,KNUMB,KSTGLO,PGEMU,KMAPMOCV,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFPASS   ,NPROMA   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LSPO3
 USE YOMCST   , ONLY : RPI
-USE YOMCT0   , ONLY : LMESSP
-USE YOMJG    , ONLY : LNOQ      ,&
-            &LMOCV    ,&
-            &FMOCVV   ,FMOCVD   ,FMOCVP   ,NOFCEF
-USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,NLATPBF
+USE YOMJG    , ONLY : LMOCV ,FMOCVV   ,FMOCVD   ,FMOCVP   ,NOFCEF, &
+                    & LJGNRSGP
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBZ   ,NFCEBQ   ,&
             &NFCEBO3  ,NFCEBTU  ,NFCEBD   ,NFCEBSPU ,FCEBUF
 
@@ -73,31 +69,24 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KGL1
-INTEGER_M :: KGL2
-INTEGER_M :: KNUMB
-INTEGER_M :: KSTGLO
+INTEGER_M, INTENT(IN) :: KNUMB, KSTGLO
 
 
+REAL_B, INTENT(OUT) :: PVORT0(NPROMA,NFLEVG), PDIVT0(NPROMA,NFLEVG)
+REAL_B, INTENT(OUT) :: PTT0  (NPROMA,NFLEVG), PQT0  (NPROMA,NFLEVG)
+REAL_B, INTENT(OUT) :: PO3T0 (NPROMA,NFLEVG), PSVT0 (NPROMA,NFLEVG,NFPASS)
+REAL_B, INTENT(OUT) :: PSPT0 (NPROMA)
 
-REAL_B :: PVORT0(NPROMA,NFLEVG), PDIVT0(NPROMA,NFLEVG)
-REAL_B :: PHGTT0(NPROMA,NFLEVG), PQT0  (NPROMA,NFLEVG)
-REAL_B :: PO3T0 (NPROMA,NFLEVG), PSVT0 (NPROMA,NFLEVG,NFPASS)
-REAL_B :: PSPT0 (NPROMA)
+REAL_B, INTENT(INOUT) :: PVORT1(NPROMA,NFLEVG), PDIVT1(NPROMA,NFLEVG)
+REAL_B, INTENT(INOUT) :: PTT1  (NPROMA,NFLEVG), PQT1  (NPROMA,NFLEVG)
+REAL_B, INTENT(INOUT) :: PO3T1 (NPROMA,NFLEVG), PSVT1 (NPROMA,NFLEVG,NFPASS)
+REAL_B, INTENT(INOUT) :: PSPT1 (NPROMA)
 
-REAL_B :: PVORT1(NPROMA,NFLEVG), PDIVT1(NPROMA,NFLEVG)
-REAL_B :: PHGTT1(NPROMA,NFLEVG), PQT1  (NPROMA,NFLEVG)
-REAL_B :: PO3T1 (NPROMA,NFLEVG), PSVT1 (NPROMA,NFLEVG,NFPASS)
-REAL_B :: PSPT1 (NPROMA)
+INTEGER_M, INTENT(IN) :: KMAPMOCV(NPROMA)
 
-REAL_B :: PGEMU(NPROMA)
-INTEGER_M :: KMAPMOCV(NPROMA)
-
-REAL_B :: ZTROPM(NPROMA),ZTROPVO(NPROMA),ZTROPD(NPROMA)
 REAL_B :: ZBX(NFLEVG),ZBY(NFLEVG)
 REAL_B,TARGET  :: ZFCE   (NPROMA,NOFCEF)
 REAL_B,POINTER :: ZFCEVO (:,:)
-REAL_B,POINTER :: ZFCEHGT(:,:)
 REAL_B,POINTER :: ZFCEQ  (:,:)
 REAL_B,POINTER :: ZFCEO3 (:,:)
 REAL_B,POINTER :: ZFCETU (:,:)
@@ -105,10 +94,9 @@ REAL_B,POINTER :: ZFCED  (:,:)
 REAL_B,POINTER :: ZFCESPU(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IENDC, IPCT, IST, ISTC, JLEV, JROF, IDUM
+INTEGER_M :: IEND, IENDC, IPCT, IST, ISTC, JLEV, JROF, IDUM, IDIR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZFI, ZLAT, ZTMIN, ZTROP, ZTROP2, ZWIDTH
 
 
 INTERFACE
@@ -117,18 +105,12 @@ END INTERFACE
 
 ! -------------------------------------------------------------------
 
-IF (LMESSP) THEN
-  IST   = 1
-  IEND  = KNUMB
-  ISTC  = 1
-  IENDC = KNUMB
-ELSE
-  IST   = NDIST(KGL1)
-  IEND  = NDIEND(KGL2)
-  ISTC  = NCIST(KGL1)
-  IENDC = NCIEND(KGL2)
-ENDIF
-IPCT = NLATPBF(KGL1)
+IST   = 1
+IEND  = KNUMB
+ISTC  = 1
+IENDC = KNUMB
+
+IPCT = 1
 CALL SC2RDG(FCEBUF,IPCT,KSTGLO,ISTC,IENDC,ZFCE)
 
 ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
@@ -138,26 +120,18 @@ IF (LSPO3) ZFCEO3  => ZFCE(:,NFCEBO3+1:NFCEBO3+NFLEVG)
 ZFCETU  => ZFCE(:,NFCEBTU+1:NFCEBTU+NFLEVG)
 ZFCESPU => ZFCE(:,NFCEBSPU+1)
 
-!*        CALCULATE FACTORS WITH WHICH TO MODIFY SIGMAS IN THE TROPICS
-
-ZTROPM(:)  = _ONE_
-ZTROPVO(:) = _ONE_
-ZTROPD(:)  = _ONE_
-
 ! -------------------------------------------------------------------
 
-!*      1.  MULTIPLICATION BY FORECAST ERRORS
-
-!          1.5 Modification of vertical correlations
+!          2.5 Modification of vertical correlations
 
 IF(LMOCV)THEN
   DO JROF=IST,IEND
     IF (KMAPMOCV(JROF)>0) THEN
 !                                 Mass
-      ZBX(:)=PHGTT1(JROF,:)
+      ZBX(:)=PTT1(JROF,:)
       CALL MXVA(FMOCVP(1,1,2,KMAPMOCV(JROF)),NFLEVG,1,ZBX,1,&
        &ZBY,1,NFLEVG,NFLEVG)
-      PHGTT1(JROF,:)=ZBY(:)
+      PTT1(JROF,:)=ZBY(:)
 !                                 Divergence
       ZBX(:)=PDIVT1(JROF,:)
       CALL MXVA(FMOCVD(1,1,2,KMAPMOCV(JROF)),NFLEVG,1,ZBX,1,&
@@ -172,20 +146,30 @@ IF(LMOCV)THEN
   ENDDO
 ENDIF
 
+!*      2.  MULTIPLICATION BY FORECAST ERRORS
+
 !                            Surface Pressure
 DO JROF=IST,IEND
   PSPT0(JROF) = PSPT1(JROF)*ZFCESPU(JROF)
 ENDDO
 !                            Ozone
 IF (LSPO3) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PO3T0(JROF,JLEV) = PO3T1(JROF,JLEV)*ZFCEO3(JROF,JLEV)
+  IF (.NOT.LJGNRSGP) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PO3T0(JROF,JLEV) = PO3T1(JROF,JLEV)*ZFCEO3(JROF,JLEV)
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PO3T0(JROF,JLEV) = PO3T1(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 !                            Specific humidity
-IF (.NOT.LNOQ) THEN
+IF (.NOT.LJGNRSGP) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
       PQT0(JROF,JLEV)=PQT1(JROF,JLEV)*ZFCEQ(JROF,JLEV)
@@ -201,7 +185,7 @@ ENDIF
 !                            Mass
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND
-    PHGTT0(JROF,JLEV) = PHGTT1(JROF,JLEV)*ZFCETU(JROF,JLEV)
+    PTT0(JROF,JLEV) = PTT1(JROF,JLEV)*ZFCETU(JROF,JLEV)
   ENDDO
 ENDDO
 
@@ -215,7 +199,7 @@ ENDDO
 !                            Vorticity
 DO JLEV=1,NFLEVG
   DO JROF=IST,IEND
-    PVORT0(JROF,JLEV) = PVORT1(JROF,JLEV)/ZTROPVO(JROF)*ZFCEVO(JROF,JLEV)
+    PVORT0(JROF,JLEV) = PVORT1(JROF,JLEV)*ZFCEVO(JROF,JLEV)
   ENDDO
 ENDDO
 

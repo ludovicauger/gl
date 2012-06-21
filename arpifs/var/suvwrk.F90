@@ -37,6 +37,7 @@ SUBROUTINE SUVWRK(KULOUT)
 !        Original : 92-07-13
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by F. Rabier    : 98-01-06 change default value for NPCKFTR
+!        Modified by C. Temperton : 00-07-10 NTRSLTYPE, NPCKSLTRAJ
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -45,6 +46,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVWRK  , ONLY : CFVWRK   ,CFVCMA   ,NPCKFTR  ,NEXPBTR  ,&
             &NPCKGPTRAJ    ,LURWRK
+USE YOMTRSL  , ONLY : NTRSLTYPE, NPCKSLTRAJ
 
 
 IMPLICIT NONE
@@ -66,6 +68,8 @@ INTEGER_M :: KULOUT
 CFVWRK='.'
 CFVCMA=' '
 NEXPBTR=6
+NTRSLTYPE=2
+NPCKSLTRAJ=1
 
 !        1.2 Modify default values according to LECMWF
 
@@ -100,6 +104,7 @@ IF(.NOT.LURWRK) THEN
 ENDIF
 NPCKFTR=MIN(4,NPCKFTR)
 NPCKGPTRAJ=MIN(2,NPCKGPTRAJ)
+NPCKSLTRAJ=MIN(2,NPCKSLTRAJ)
 !      ----------------------------------------------------------------
 
 !*       4.    Print final values.
@@ -111,6 +116,9 @@ WRITE(UNIT=KULOUT,FMT='('' CFVWRK = '',A25,'' CFVCMA = '',&
  &A25)') CFVWRK,CFVCMA
 WRITE(UNIT=KULOUT,FMT='('' NPCKFTR ='',I2,'' NEXPBTR= '',&
  &I2,'' NPCKGPTRAJ ='',I2)') NPCKFTR,NEXPBTR,NPCKGPTRAJ
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMTRSL '')')
+WRITE(UNIT=KULOUT,FMT='('' NTRSLTYPE ='',I2,'' NPCKSLTRAJ= '',I2)')&
+  &NTRSLTYPE,NPCKSLTRAJ
 
 !     ------------------------------------------------------------------
 

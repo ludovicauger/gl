@@ -28,7 +28,7 @@ SUBROUTINE GPNORM1(PFLD,KDIM,KFIELDS,KSTGLO,KTYPE)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV, MPE_BARRIER  -  Communication interface
+!        MPL_SEND, MPL_RECV, MPL_BARRIER  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -42,6 +42,7 @@ SUBROUTINE GPNORM1(PFLD,KDIM,KFIELDS,KSTGLO,KTYPE)
 !     --------------
 !        Original : 96-07-07
 !        Modified : 99-09-05 Inserted SET2PE. D.Salmond 
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,6 +56,7 @@ USE YOMDIM   , ONLY : NDGL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMGPN   , ONLY : GPNAUX
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -69,9 +71,9 @@ REAL_B,ALLOCATABLE :: ZCOMBUF(:,:), ZSTOLOCAL(:,:)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBUFLEN, ICOMBFLENP, IEND, IENLOOP, IERR,&
              &IGL1, IGL2, IGLG, IGLOFF, IGPNMASTER, IGPPC, &
-             &ILAST, ILEN, ILENR, ILOFF, INMAX, INUMCOM, &
-             &IOFF, IPTF, IRANGE, IRCV, ISENDER, IST, ISTLOOP, &
-             &ITAG, ITAGR, J, JA, JB, JCOM, JF, JFLD, JGL, &
+             &ILAST, ILEN, ILOFF, INMAX, INUMCOM, &
+             &IOFF, IPTF, IRANGE, IRCV, IST, ISTLOOP, &
+             &ITAG, J, JA, JB, JCOM, JF, JFLD, JGL, &
              &JL, JLON
 
 !     LOCAL LOGICAL SCALARS
@@ -150,16 +152,13 @@ IF (NPROC > 1) THEN
   DO JCOM=1,INUMCOM
 !                reduce magnitude of tags for portability to mpps
     IRANGE=1000
-    ITAG = MOD(MTAGGPNORM+MYPROC*200+JCOM,IRANGE)
+    ITAG = MTAGGPNORM
     IST=(JCOM-1)*IGPPC+1
     IEND=MIN(IST+IGPPC-1,NGPTOTMX)
     IF (MYPROC /= IGPNMASTER) THEN
       ZCOMBUF(1:IEND-IST+1,:)=ZSTOBUF(IST:IEND,:)
-      CALL MPE_SEND(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IGPNMASTER),&
-       &ITAG,0,0,0,IERR)
-      IF( IERR < 0 )THEN
-        CALL ABOR1(' GPNORM1: ERROR IN MPE_SEND')
-      ENDIF
+      CALL MPL_SEND(ZCOMBUF(1:IBUFLEN,1),KDEST=NPRCIDS(IGPNMASTER),KTAG=ITAG, &
+             &   CDSTRING='GPNORM1:')
     ENDIF
 
     IF (MYPROC == IGPNMASTER) THEN
@@ -171,12 +170,9 @@ IF (NPROC > 1) THEN
           IF (IRCV == IGPNMASTER) THEN
             ZSTOBUF(IST:IEND,:)=ZSTOLOCAL(IST:IEND,:)
           ELSE
-            ITAG = MOD(MTAGGPNORM+IRCV*200+JCOM,IRANGE)
-            CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IRCV),&
-             &ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-            IF( IERR < 0 )THEN
-              CALL ABOR1(' GPNORM: ERROR IN MPE_RECV')
-            ENDIF
+            ITAG = MTAGGPNORM
+            CALL MPL_RECV(ZCOMBUF(1:IBUFLEN,1),KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
+              & CDSTRING='GPNORM:')
             ZSTOBUF(IST:IEND,:)=ZCOMBUF(1:IEND-IST+1,:)
           ENDIF
 
@@ -218,10 +214,7 @@ IF (NPROC > 1) THEN
         ENDDO
       ENDDO
     ENDIF
-    CALL MPE_BARRIER(IERR)
-    IF( IERR < 0 )THEN
-      CALL ABOR1(' GPNORM1: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='GPNORM1:')
   ENDDO
   DEALLOCATE (ZCOMBUF)
   DEALLOCATE (ZSTOBUF)

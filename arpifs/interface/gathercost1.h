@@ -29,7 +29,7 @@ SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 
 !     Externals.
 !     ----------
-!        MPE_SEND, MPE_RECV  -  Communication interface
+!        MPL_SEND, MPL_RECV  -  Communication interface
 
 !     Reference.
 !     ----------
@@ -44,6 +44,7 @@ SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 !        Original   : 96-04-04
 !        L. Isaksen : 96-07-07 Fix and cleaning
 !        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,6 +56,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,NUMPP    ,NPTRMS   ,&
             &NALLMS ,MYSETV,MYSETW
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
+USE MPL_MODULE
 
 
 IMPLICIT NONE

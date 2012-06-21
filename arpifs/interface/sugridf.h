@@ -1,25 +1,24 @@
-SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR,PBLH)
 
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NPROMA   ,NG3D5
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,NG3D5
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
             &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
             &NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
             &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
             &NVCLIV   ,NVCLIX   ,NVCAN
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LFPOS    ,LMESSP   ,LCANARI
+USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ
+USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LFPOS    ,LCANARI
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMPHY   , ONLY : LSOLV
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
 USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
             &SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
             &VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
             &NFLDPTP
-USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
+USE PTRGPD   , ONLY :  MVARSF   ,MVFZ0F   ,MVFALBF  ,&
             &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
             &MVVHV    ,MVVZ0H   ,MVVALV
 USE QACLIM   , ONLY : LCLIM
@@ -95,6 +94,7 @@ USE QACLIM   , ONLY : LCLIM
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
 !                            => new unified subroutine = SUGRCLIA
+                    00-10-26  M. Fisher: optional argument PBLH
 !                   00-10-25  DG (albedo of vegetation)
 !     ----------------------------------------------------------------------
 #endif
@@ -113,5 +113,6 @@ LOGICAL LDSPOR
 
 
 REAL_B :: PSPOR(:)
+REAL_B, INTENT(OUT), OPTIONAL :: PBLH(NBDYSZ)
 
 END SUBROUTINE SUGRIDF

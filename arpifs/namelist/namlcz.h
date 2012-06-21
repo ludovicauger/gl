@@ -7,6 +7,6 @@ NAMELIST /NAMLCZ/ LANCZOS, LEVOLC, LSCALC, LOCNORM,&
                  &ALAT1, ALON1, ALAT3, ALON3, NLEVMIN, NLEVMAX,&
                  &LSELU,LSELV,LSELT,LSELQ,LSELSP,NEWNORMT0,&
                  &NWTRMIN0,NWTRMAX0,NWTRMIN1,NWTRMAX1,&
-                 &MEMBFGS, GREDBFGS, LCHSYMEIG
+                 &MEMBFGS, GREDBFGS, LCHSYMEIG, LFORCE, LFORCEWR
 !     ----------------------------------------------------------------
 

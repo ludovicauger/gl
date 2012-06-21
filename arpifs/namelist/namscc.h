@@ -24,10 +24,12 @@
 !     RMIND_SSMI - Minimum distance ( meters ) between SSMI obs
 !     RMIND_SATOB - Minimum distance ( meters ) between SATOB obs
 !     RFIND_SATOB - Average distance ( meters ) between SATOB obs
-!     RFIND_SSMI_PWC - Average distance (degrees) between SSMI obs 
+!     RFIND_SSMI_PWC - Average distance (meters) between SSMI obs 
 !                      for total column water vapour
-!     RFIND_SSMI_WSP - Average distance (degrees) between SSMI obs 
+!     RFIND_SSMI_WSP - Average distance (meters) between SSMI obs 
 !                      for wind speed
+!     RMIND_RAD1C - Minimum distance ( meters ) between RAD1C obs
+!     RFIND_RAD1C - Average distance ( meters ) between RAD1C obs
 !     RFIND_AIREP - Average distance (degrees) between AIREP obs
 
 #endif
@@ -36,7 +38,8 @@ NAMELIST/NAMSCC/&
 &RMIND_TOV, RFIND_TOV, RMIND_SSMI, RFIND_SSMI_PWC,&
 &RFIND_SSMI_WSP, RMIND_SATOB, RFIND_SATOB, RFIND_AIREP,&
 &RMIND_SATAM, RFIND_SATAM ,&
-&RMIND_SATOB, RFIND_SATOB, RFIND_AIREP
+&RMIND_SATOB, RFIND_SATOB, RFIND_AIREP ,&
+&RMIND_RAD1C, RFIND_RAD1C
 
 !     ------------------------------------------------------------------
 

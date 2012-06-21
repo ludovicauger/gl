@@ -8,17 +8,17 @@ USE YOMCMDDR , ONLY :  NLENCD1  ,NLENCD2   ,NCD1CT   ,NCD1CD  ,NCD1OT,&
             &NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,&
             &NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,&
             &NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,&
-            &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1AL   ,NCD1NAT  ,&
-            &NCD1OT   ,NCD1OD
+            &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1NRO3 ,NCD1AL   ,&
+            &NCD1NAT  ,NCD1OT   ,NCD1OD
 USE YOMDB , ONLY   : MDBOTP, MDBOCH, MLNK_hdr2body, MDB_bulkdata_AT_ddrs
 USE YOMDB , ONLY   : MOBHDR, ROBDDR
 USE YOMDB , ONLY   : MDIDB, NPOOLSDB
-USE YOMDBAUX, ONLY : NROWS_MOBHDR
+USE YOMDB, ONLY : NROWS_MOBHDR
 USE YOMCMHDR, ONLY : NCDTBP   ,NCDTOC
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
-            &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
-            &NSCATT   ,NRARAD
+            &NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
+            &NPAOB    ,NSCATT   ,NRARAD
 USE YOMCMA, ONLY : NMXCRL
 
 IMPLICIT NONE
@@ -30,14 +30,14 @@ character(len=*), intent(in) :: cdname_in, cdname_out
 
 INTEGER_M :: j, obs_type, max_obstype, code_type
 INTEGER_M :: max_report_len, report_len
-INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI
+INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, SATEM_REO3
 INTEGER_M :: Creation_Time, Creation_Date, numpools, ipoolno
 INTEGER_M :: itime(8), ilev, cmalength, info(2), ireps
-INTEGER_M :: nobs(JPMXOTP), lenddr, iret, ilev, jpool
+INTEGER_M :: nobs(JPMXOTP), lenddr, iret, jpool
 INTEGER_M :: IREPLEN, ICOBSQNO, ICCDSQNO, IOFF
 INTEGER_M :: IHEADFL, IHEADOL, IHEADERL
 INTEGER_M :: IBODYEFL, IBODYERL, IBODYETL, IBODYEL
-REAL_B    :: ZREPORT(NMXCRL)
+REAL_B    :: ZREPORT(NMXCRL), ZINFO
 INTEGER_M :: IREPORT(NMXCRL)
 INTEGER_M, allocatable :: mypools(:)
 
@@ -53,7 +53,7 @@ lenddr = size(zddr)
 CALL setactivedb(cdname_in)
 ipoolno = 1
 iret = 0
-CALL NGETDB('OBSORT_DDRS', 0, iret, info, 0, &
+CALL GETDB('OBSORT_DDRS', 0, iret, info, 0, ZINFO, 0, &
             MDIDB, MDIDB, ipoolno, MDIDB, MDIDB)
 
 if (iret /= lenddr) then
@@ -63,7 +63,7 @@ endif
 zddr(1:lenddr) = ROBDDR(1:lenddr,MDB_bulkdata_AT_ddrs)
 
 iret = 0
-CALL NPUTDB('OBSORT_DDRS', 0, iret, info, 0)
+CALL PUTDB('OBSORT_DDRS', 0, iret, info, 0, ZINFO, 0)
 
 !-----------------------------------------------------------------------
 !** For each LOCALLY owned pool :
@@ -81,7 +81,7 @@ do jpool=1,numpools
   ipoolno = mypools(jpool)
 
   iret = 0
-  CALL NGETDB('UPDATE_DDRS', 0, iret, info, 0, &
+  CALL GETDB('UPDATE_DDRS', 0, iret, info, 0, ZINFO, 0, &
               MDIDB, MDIDB, ipoolno, MDIDB, MDIDB)
 
   ireps = iret
@@ -94,6 +94,7 @@ do jpool=1,numpools
   SATEM_RAD = 0
   SATEM_ARAD = 0
   SATEM_SSMI = 0
+  SATEM_REO3 = 0
 
 !-----------------------------------------------------------------------
 !**   Get date & time
@@ -130,6 +131,8 @@ do jpool=1,numpools
         SATEM_ARAD   = SATEM_ARAD + 1
       else if (code_type == NSSMI )                     then
         SATEM_SSMI   = SATEM_SSMI + 1
+      else if (code_type == NSTRO3 )                    then
+        SATEM_REO3   = SATEM_REO3 + 1
       else
         write(0,*)'UPDATE_DDR_ODB: Invalid SATEM code_type=',code_type,&
                   ' found in row#',j
@@ -171,6 +174,7 @@ do jpool=1,numpools
   zddr(NCD1NT)   = SATEM_RAD
   zddr(NCD1NAT)  = SATEM_ARAD
   zddr(NCD1NSSM) = SATEM_SSMI
+  zddr(NCD1NRO3) = SATEM_REO3
   zddr(NCD1NPA)  = nobs(NPAOB)
   zddr(NCD1SC)   = nobs(NSCATT)
   zddr(NCD1NRR)  = nobs(NRARAD)
@@ -180,7 +184,7 @@ do jpool=1,numpools
 
 !-- Deactivate space reserved by OBSORT_COUNT
   iret = 0
-  CALL NPUTDB('UPDATE_DDRS', 0, iret, info, 0)
+  CALL PUTDB('UPDATE_DDRS', 0, iret, info, 0, ZINFO, 0)
 
 !-- Handle the remaining tables (DDRS & DESC)
 

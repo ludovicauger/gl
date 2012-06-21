@@ -10,11 +10,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
             &LCRAYPVP ,LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,&
-            &LOBSC1   ,LOBSREF  ,LMESSP  ,LNHDYN   ,LFULLIMP ,&
+            &LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
             &LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMMUL   , ONLY : M
 USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
             &LHDOUFD  ,LHDOUP
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
@@ -48,13 +47,13 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        --------------------
 !     CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK     IO handling
-!   2 : configuration of LTINV      inverse Legendre transform
-!   3 : configuration of FTINV      inverse Fourier transform (under SCAN2M*)
+!   2 : configuration of TRANSINVH  inverse Legendre transform
+!   3 : configuration of TRANSINVH  inverse Fourier transform
 !   4 : configuration of CPG        grid point computations   (under SCAN2M*)
 !   5 : configuration of POS        post processing           (under SCAN2M*)
 !   6 : configuration of OBS        comparison to observations(under SCAN2M*)
-!   7 : configuration of FTDIR      direct Fourier transform  (under SCAN2M*)
-!   8 : configuration of LTDIR      direct Legendre transform
+!   7 : configuration of TRANSDIRH  direct Fourier transform
+!   8 : configuration of TRANSDIRH  direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
 
 
@@ -66,14 +65,14 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !     -------
 !        See documentation
 
-!     Externals.    IOPACK   - IO handling
-!     ----------    LTINVH   - inverse Legendre transform
-!                   OBSM     - comparison to observations
-!                   LTDIRH   - direct Legendre transform
-!                   SPCH     - spectral space computations.
-!                   SCAN2H   - interface for IO scan 2
-!                   SUALSPA  - allocate spectral array
-!                   WRSPEC   - write out spectral arrays
+!     Externals.    IOPACK    - IO handling
+!     ----------    TRANSINVH - inverse spectral transform
+!                   OBSM      - comparison to observations
+!                   TRANSDIRH - direct spectral transform
+!                   SPCH      - spectral space computations.
+!                   SCAN2H    - interface grid-point computations
+!                   SUALSPA   - allocate spectral array
+!                   WRSPEC    - write out spectral arrays
 !                   USER_CLOCK-timing
 
 !        Called by CNT4 and:
@@ -122,6 +121,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
 !        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
 !        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM
+!        M.Hamrud     : 00-10-25 implementation of transform package
 !        R. El Khatib : 00-04-10 GDFPBUF allocated here only if SM
 !        R. El Khatib : 00-07-31 reorganize fullpos conf. (5:5)
 !     ------------------------------------------------------------------
@@ -146,16 +146,6 @@ INTERFACE
 END INTERFACE
 
 CHARACTER*9 CDCONF
-
-!   1 : configuration of IOPACK     IO
-!   2 : configuration of LTINV      inverse Legendre transform
-!   3 : configuration of FTINV      inverse Fourier transform
-!   4 : configuration of GPC        grid point computations
-!   5 : configuration of POS        post processing
-!   6 : configuration of OBS        grid point calculations for analysis
-!   7 : configuration of FTDIR      direct Fourier transform
-!   8 : configuration of LTDIR      direct Legendre transform
-!   9 : configuration of SPC        spectral space computations
 
 INTEGER_M, EXTERNAL :: GETHWM
 LOGICAL,SAVE :: LLRESP=.FALSE.
@@ -226,8 +216,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    INVERSE LEGENDRE TRANSFORMS.
-!              ----------------------------
+!*       2.    INVERSE TRANSFORMS.
+!              -------------------
 
 IF (ALLOCATED(SPBFP).AND.(CDCONF(2:2) /= 'P')) THEN
   DEALLOCATE (SPBFP)
@@ -239,13 +229,13 @@ IF (ALLOCATED(SPAFP).AND.(CDCONF(2:2) /= 'P')) THEN
 ENDIF
 
 IF(CDCONF(2:2) /= '0') THEN
-  CALL LTINVH(CDCONF(2:2))
+  CALL TRANSINVH(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.   FOURIER TRANSFORMS  AND GRIDPOINT COMPUTATIONS.
-!             -----------------------------------------------
+!*       3.   GRIDPOINT COMPUTATIONS.
+!             -----------------------
 
 IF(CDCONF(3:7) /= '00000') THEN
 
@@ -272,21 +262,11 @@ IF(CDCONF(3:7) /= '00000') THEN
       IF (NFPDYNB < NDYNFPB) THEN
         CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
       ENDIF
-      IF ((.NOT.ALLOCATED(GDFPBUF)).AND.(.NOT.LMESSP)) THEN
-        ALLOCATE(GDFPBUF(NLENDFPBL))
-        IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
-         &SIZE(GDFPBUF),SHAPE(GDFPBUF)
-      ENDIF
     ENDIF
   ENDIF
   IF (LLHFP) THEN
     IF (NFPDYNB < NDYNFPB) THEN
       CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
-    ENDIF
-    IF ((.NOT.ALLOCATED(GDFPBUF)).AND.(.NOT.LMESSP)) THEN
-      ALLOCATE(GDFPBUF(NLENDFPBL))
-      IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
-       &SIZE(GDFPBUF),SHAPE(GDFPBUF)
     ENDIF
     IF (CDCONF(5:5) == 'I') THEN
       IF (NLENAFPBL > 0.AND..NOT.ALLOCATED(AFPBUF)) THEN
@@ -319,8 +299,7 @@ ENDIF
 
 IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
        &.AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
-       &.AND..NOT.(LMESSP.AND.(LOBSC1.OR.(&
-        &(NCONF == 131).AND.(LOBSREF))))) THEN
+       &.AND..NOT.((LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))))) THEN
 
 !       Decide on whether to do direct and/or adjoint Jo computations
   IF (LCANARI) THEN
@@ -382,8 +361,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       8.    DIRECT LEGENDRE TRANSFORMS.
-!              ---------------------------
+!*       8.    DIRECT TRANSFORMS.
+!              ------------------
 
 IF(CDCONF(8:8) /= '0')THEN
   IF (CDCONF(8:8) == 'P')THEN
@@ -407,7 +386,8 @@ IF(CDCONF(8:8) /= '0')THEN
     ENDIF
   ENDIF
 
-  CALL LTDIRH(CDCONF(8:8))
+  CALL TRANSDIRH(CDCONF)
+
 ENDIF
 
 !     ------------------------------------------------------------------

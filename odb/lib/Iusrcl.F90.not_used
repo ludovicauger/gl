@@ -1,0 +1,84 @@
+FUNCTION IUSRCL()
+      INTEGER IUSRCL
+      INTEGER TIMENOWHIGH
+      DOUBLE PRECISION AMICCLK
+!
+!   MACHINE-DEPENDENT TIMING ROUTINE
+!
+!----------------------------------------------------------------------
+! Author.
+! -------
+!    Ute Gaertel, Wolfgang Joppich, Anton Schueller   *GMD*
+!
+! Modifications.
+! -------------
+!    Original : 93-01-15
+!    Modified : 93-03-15
+!    Modified : 93-08-25
+!----------------------------------------------------------------------
+!
+!------CM 5
+!
+!CM5  integer cmmd_node_timer_clear,cmmd_node_timer_start,
+!CM5 *        cmmd_node_timer_stop,i,istat
+!CM5  double precision time,cmmd_node_timer_elapsed
+!CM5  data istat /0/
+!CM5  save istat
+!CM5
+!CM5  if (istat.eq.0) then
+!CM5    istat = 1
+!CM5    i = cmmd_node_timer_clear(0)
+!CM5    i = cmmd_node_timer_start(0)
+!CM5  endif
+!CM5    i = cmmd_node_timer_stop(0)
+!CM5    time = cmmd_node_timer_elapsed(0)
+!CM5    iusrcl = nint(time*1.0d3)
+!CM5    i = cmmd_node_timer_start(0)
+      double precision util_walltime
+      double precision util_cputime
+      IUSRCL = 0
+!
+!------iPSC/2,  iPSC/860
+!
+!     IUSRCL = MCLOCK()
+!
+!------Parsytec GCel
+!
+!     IUSRCL = TIMENOWHIGH()
+!
+!------IBM RS 6000, Meiko, SGI
+!
+!CSB  IUSRCL = 1000 * SECOND()
+!cli  IUSRCL = 10 * MCLOCK()
+!     IUSRCL =      MCLOCK()
+#if defined(SGI) || defined(VPP)
+      IUSRCL = 1000 * util_walltime()
+!      IUSRCL = 1000 * util_cputime()
+#endif
+!
+!
+!------SUN 
+!
+!3LI  IUSRCL = 1000 
+!
+!
+!------nCUBE/2
+!
+!     IUSRCL = INT (AMICCLK()/1000)
+#ifdef CRAY
+#ifndef T3D
+!
+!------Cray C90
+!
+      IUSRCL = INT( RTC()*4.186D-6 )
+#else
+!------Cray T3D
+!
+      IUSRCL = INT( RTC()*6.667D-6 )
+!--      IUSRCL = 1000 * util_walltime()
+#endif
+#endif
+!
+
+
+END FUNCTION IUSRCL

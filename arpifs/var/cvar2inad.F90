@@ -21,7 +21,6 @@ SUBROUTINE CVAR2INAD (PVAZG)
 !                                 part of the control variable.
 !        Bill Heckley, Erik Andersson, Philippe Courtier 07:06:93 - revised
 !                                 approach to 2 delta eta noise problem
-!        F. Bouttier   94-10-07   LLTOUCHQ switch = if humidity is changed
 !        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPSINAD
 !        Mike Fisher   95-09-20   LMVCHV switch
 !        Mats Hamrud   95-12-15   Remove NFGM .ne.1, cleaning
@@ -32,11 +31,12 @@ SUBROUTINE CVAR2INAD (PVAZG)
 !        F. Bouttier   96-12-13   Change STABAL scalar product
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
 !        M. Siroka     98-06-16   LSTABAL & LELAM
+!        Mike Fisher   00-10-26   Jb vertical coordinate
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,&
+USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,L_JBVCOORD, &
                       &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
@@ -59,9 +59,6 @@ REAL_B, ALLOCATABLE :: ZWORK1(:)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, ISTART, JI, JJ
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTOUCHQ
-
 !     LOCAL REAL SCALARS
 REAL_B :: ZPS
 
@@ -73,7 +70,7 @@ IF (PVAZG%global_length  /=  NVADIM)&
 !     1.    Convert X into X+Xb : add first-guess
 !           -------------------------------------
 
-IF (LSUBFG) CALL ADDFGSA
+!mf IF (LSUBFG) CALL ADDFGSA <-- this routine does nothing!!
 
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------
@@ -91,16 +88,19 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   ENDIF
 ENDIF
 
+!     2.5   Interpolate from Jb vertical coordinate to model levels
+
+IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
+
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-LLTOUCHQ=.TRUE.
 IF (.NOT.LSKF) THEN
-  CALL CVARU3IAD (PVAZG,LLTOUCHQ)
+  CALL CVARU3IAD (PVAZG)
 ELSE
   CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
   ZVAZX = _ZERO_
-  CALL CVARU3IAD (ZVAZX,LLTOUCHQ)
+  CALL CVARU3IAD (ZVAZX)
 
 !     4.    Simplified Kalman Filter
 !           ------------------------

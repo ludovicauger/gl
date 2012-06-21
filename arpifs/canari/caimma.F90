@@ -1,8 +1,8 @@
-SUBROUTINE CAIMMA( PMAT , KDIMAT , PBBB , KDIBBB , KRANG , KVEC )
+SUBROUTINE CAIMMA ( PMAT , KDIMAT , PBBB , KDIBBB , KRANG , KVEC )
 !****-------------------------------------------------------------------
-!****  DK CAIMMA : Impression des matrices d'un systeme lineaire
-!****     ------
-!****   Auteur :      Philippe Caille   31/12/91
+!****    CAIMMA : Impression des matrices d'un systeme lineaire
+!****    ------
+!****    Auteur : Philippe Caille   31/12/91
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -11,8 +11,8 @@ USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 !***
-!*** Sequence d'appel     : CALL CAIMMA( PMAT   , KDIMAT , PBBB    ,
-!*** ----------------                    KDIBBB , KRANG  , KVEC   )
+!*** Sequence d'appel     : CALL CAIMMA ( PMAT   , KDIMAT , PBBB ,
+!*** ----------------                     KDIBBB , KRANG  , KVEC   )
 !***
 !*** Arguments d'entree   :
 !*** ------------------
@@ -43,9 +43,8 @@ USE YOMLUN   , ONLY : NULOUT
 !***--------------------------------------------------------------------
 #endif
 
-
-
 IMPLICIT NONE
+
 INTEGER_M :: KDIMAT, KDIBBB, KRANG, KVEC
 REAL_B ::    PMAT(KDIMAT,KRANG), PBBB(KDIBBB,KVEC)
 
@@ -61,7 +60,6 @@ IRESTE = 0
 !**---------------------------------------------------------------------
 !**  - 1 -  IMPRESSIONS
 !**         -----------
-!**
 
 WRITE (NULOUT,201) KRANG
 
@@ -118,7 +116,6 @@ ENDIF
 !**---------------------------------------------------------------------
 !**  - 2 -  FORMATS
 !**         -------
-!**
 
 201 FORMAT(//,' Impression de la matrice du systeme de rang ',I3)
 202 FORMAT(/,' Colonnes:',10(I7,4X))

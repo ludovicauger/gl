@@ -77,22 +77,17 @@
       REAL :: HTOL = 0.0
 
       REAL    :: A
-      INTEGER :: I, ID, ICOEF
+      INTEGER :: I, ICOEF
 
 ! Start of routine
 ! ----------------
 
-      ID    = 0
       ICOEF = 0
 
       CALL TRANSLATE_ID(JPTSERIES_USED,NSERIES,NSATID,NSUBTYPE,
      *                  KSERIES,ISERIES,ISATID,ISUBTYPE,
-     *                  ID,ICOEF)
+     *                  ICOEF)
 
-      IF (ID == 0) THEN
-        IFAIL = 999
-        CALL ABOR1('TOVSCODE - CHKPRF: ID PROBLEM')
-      ENDIF
       IF (ICOEF == 0) THEN
         IFAIL = 999
         CALL ABOR1('TOVSCODE - CHKPRF: ICOEF PROBLEM')

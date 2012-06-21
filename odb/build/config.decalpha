@@ -1,0 +1,122 @@
+#
+# Configuration file for DEC (Compaq) Alpha
+#
+
+DBASES=PREODB CCMA ECMASCR ECMA
+
+#-- ODB/SQL compiler (default flags from $(ROOT)/build/odb98.flags)
+ODBSQL		=$(ROOT)/compiler/odb98.x
+ODBSQLFLAGS	=-v -V -O3
+ODB_COMPILER_FLAGS=$(ROOT)/build/odb98.flags
+
+#-- Compilation parameters
+ODB_CC			=$(VCC) $(VCCFLAGS)
+#ODB_CC			=$(VCC) $(VCCFLAGS)
+ODB_IOASSIGN_PARAMS	=-r 1m -w 1m -p 1m -e 1m
+ODB_IOASSIGN_MAXPROC	=32
+
+#-- Optimization
+OPT		=-g -O0
+
+#-- Fortran-90
+FC		=f90
+FCFLAGS		=$(OPT) -DALPHA
+
+#-- C-compiler
+CC		=cc
+CCFLAGS		=$(OPT) -DALPHA
+
+#-- Vectorizable C-compiler (set to CC, if not available)
+VCC		=$(CC)
+VCCFLAGS	=$(CCFLAGS)
+
+#-- C-compiler for ODB/SQL-compiler compilation only
+CCSQL		=$(CC)
+CCSQLFLAGS	=$(CCFLAGS)
+
+#-- Linking for Fortran-90 main
+LD		=$(FC)
+LDFLAGS		=$(OPT)
+
+#-- Linking with C main
+LDCC		=$(CC)
+LDCCFLAGS	=$(OPT)
+
+#-- For shareable object creation
+LDSHARED	=ld -all -shared
+LIBSHARED	=
+
+#-- Redefine ASO (create so-files or not (=empty))
+ASO		=
+#ASO		=so
+
+#-- Redefine ASOLIB (selection between lib.a or lib.so)
+#ASOLIB		=so
+ASOLIB		=a
+
+#-- For compiler generation
+COMPLIB		=-lm -lc
+
+#-- Libraries directory
+LIBDIR		=/cc/rd/ODBDIR/$(ARCH)/lib/$(CYCLE)
+
+#-- Directory for auxiliary modules (IFSAUX, IFS & OBSPROC)
+MODDIR		=/cc/rd/ODBDIR/$(ARCH)/module/$(CYCLE)
+
+#-- Some include directories
+INCL		=$(ROOT)/include
+AUXINCL 	=$(ROOT)/../ifsaux/include
+
+#-- Commonly used flags to include files and modules in Fortran-90
+FCINCL	=-I. -I$(INCL) -I$(AUXINCL) -I$(ROOT)/module -I$(MODDIR)
+
+#-- Commonly used flags to include files in C
+CCINCL	=-I. -I$(INCL)
+
+#-- yacc
+YACC	=yacc -d
+YACCLIB	=-ly
+
+#-- lex
+LEX	=flex -v
+LEXLIB	=
+#LEX	=lex
+#LEXLIB	=-ll
+
+#-- Default shell for Makefile commands
+SHELL	=/bin/ksh
+
+#-- Message passing libraries (ECMWF's MPE & MPI-lib)
+MPLIBS=-L $(LIBDIR) -lmpe_parallel -lmpi
+
+#-- X-windows related libs/options
+XWLIBS=-lXm -lXt -lX11
+
+#-- Extract from archive
+AR_EXTRACT	=ar -x
+AR_SUFFIX	=a
+
+#-- Executables to be created for this platform
+EXES=\
+	$(ROOT)/tools/ioassign.x \
+	$(ROOT)/tools/viewer.1.x \
+	$(ROOT)/tools/b4.x
+
+#-- ODB-viewer tool
+$(ROOT)/tools/viewer.1.x:
+	@echo "Building 'viewer' ..."
+	$(AR_EXTRACT) $(LIBDEST)/libodbmain.$(AR_SUFFIX) viewer.o
+	$(LD) $(LDFLAGS) -o $(ROOT)/tools/viewer.1.x viewer.o \
+	  -L $(LIBDEST) -lodb \
+	  -lodbdummy
+
+#-- b4 , the blue window for ODBVIEWER
+$(ROOT)/tools/b4.x:
+	@echo "Building 'b4' ..."
+	(cd tools; $(LDCC) $(LDCCFLAGS) -o $@ b4.c $(XWLIBS))
+
+#-- ioassign.x
+$(ROOT)/tools/ioassign.x:
+	@echo "Building 'ioassign' ..."
+	$(AR_EXTRACT) $(LIBDEST)/libodbmain.$(AR_SUFFIX) ioassign.o
+	$(LDCC) $(LDCCFLAGS) -o $@ ioassign.o -L $(LIBDEST) -lodb

@@ -30,6 +30,8 @@ SUBROUTINE GENERIC_SUBNAME &
 
 #include "tsmbkind.h"
 
+USE MPL_MODULE
+
 IMPLICIT NONE
 
 INTEGER_M, intent(in)    :: log_io, pseudo_root
@@ -46,6 +48,8 @@ SUBROUTINE GENERIC_SUBNAME2 &
 
 #include "tsmbkind.h"
 
+USE MPL_MODULE
+
 INTEGER_M, intent(in)    :: log_io, pseudo_root
 INTEGER_M, intent(in)    :: dim1_v, len_v, k_vstart
 INTEGER_M, intent(inout) :: local_len_v
@@ -54,11 +58,9 @@ END SUBROUTINE GENERIC_SUBNAME2
 #include "init_common.h"
 END INTERFACE
 
-INTEGER_M :: error_code
-
 !--   Initialize important parts of OBSORT's  "yomparallel"
 !     if SETUP_OBSORT() haven't been (accidentally?) taken place
-!     However, MPE_INIT() will not be repeated there!
+!     However, MPL_INIT() will not be repeated there!
 call INIT_COMMON(-1,'PARPROC')
 
 !--   To get more accurate timings from the actual worker routine
@@ -66,7 +68,7 @@ call INIT_COMMON(-1,'PARPROC')
 !     It will eliminate all spin wait times that would otherwise
 !     become part of the worker routine time.
 
-call MPE_BARRIER(error_code)
+call MPL_BARRIER
 
 call &
      GENERIC_SUBNAME2 &
@@ -86,6 +88,7 @@ SUBROUTINE GENERIC_SUBNAME2 &
 #include "tsmbkind.h"
 USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLEN
 USE yomsizeof, ONLY   : GENERIC_SIZE
+USE MPL_MODULE
 
 
 INTEGER_M, intent(in)    :: log_io, pseudo_root
@@ -102,7 +105,7 @@ INTEGER_M, parameter :: datatype = GENERIC_DTYPE
 
 INTEGER_M :: nsend_blocks, nrecv_blocks
 INTEGER_M :: nsend_len, nrecv_len
-INTEGER_M :: recv_count, recv_from, recv_tag, error_code
+INTEGER_M :: recv_count
 INTEGER_M :: sb, rb, i, k
 INTEGER_M :: rootproc
 INTEGER_M, save :: msgtag = -2
@@ -161,13 +164,8 @@ do while ( local_len_v < len_v )
 
 k = local_len_v + 1
 
-CALL mpe_recv(&
-          &v(1,k), (len_v - local_len_v)*dim1_v,&
-          &datatype,&
-          &-1, msgtag,&
-          &0, 0, 0,&
-          &recv_count, recv_from, recv_tag,&
-          &error_code)
+CALL MPL_RECV(v(:,k:len_v),KTAG=msgtag,KOUNT=recv_count, &
+           & CDSTRING='GLOBAL COLLECT:')
 
 msglen = recv_count
 nrecv_len = nrecv_len - msglen
@@ -190,12 +188,8 @@ k = 1
 do sb=1,nsend_blocks
 msglen = min(kmax_msglen, nsend_len)
 
-CALL mpe_broadcast(&
-          &v(1,k), msglen,&
-          &datatype,&
-          &rootproc, msgtag + sb,&
-          &0, 0, 0,&
-          &error_code)
+CALL MPL_BROADCAST(v(:,k:k+msglen/dim1_v-1),KROOT=rootproc,KTAG=msgtag + sb, &
+                & CDSTRING='GLOBAL COLLECT:')
 
 nsend_len = nsend_len - msglen
 k = k + msglen/dim1_v
@@ -215,12 +209,8 @@ k = k_vstart + 1
 do sb=1,nsend_blocks
 msglen = min(kmax_msglen, nsend_len)
 
-CALL mpe_send(&
-          &v(1,k), msglen,&
-          &datatype,&
-          &rootproc, msgtag,&
-          &0, 0, 0,&
-          &error_code)
+CALL MPL_SEND(v(:,k:k+msglen/dim1_v-1),KTAG=msgtag,KDEST=rootproc, &
+                & CDSTRING='GLOBAL COLLECT:')
 
 nsend_len = nsend_len - msglen
 k = k + msglen/dim1_v
@@ -239,13 +229,8 @@ do rb=1,nrecv_blocks
 
 k = local_len_v + 1
 
-CALL mpe_recv(&
-          &v(1,k), (len_v - local_len_v)*dim1_v,&
-          &datatype,&
-          &rootproc, msgtag + rb,&
-          &0, 0, 0,&
-          &recv_count, recv_from, recv_tag,&
-          &error_code)
+CALL MPL_RECV(v(:,k:len_v),KTAG=msgtag+rb,KOUNT=recv_count, &
+           & KSOURCE=rootproc,CDSTRING='GLOBAL COLLECT:')
 
 msglen = recv_count
 nrecv_len = nrecv_len - msglen

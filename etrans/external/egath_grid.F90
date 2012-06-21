@@ -1,0 +1,124 @@
+SUBROUTINE EGATH_GRID(PGPG,KPROMA,KFGATHG,KTO,KRESOL,PGP)
+
+!**** *EGATH_GRID* - Gather global gridpoint array from processors
+
+!     Purpose.
+!     --------
+!        Interface routine for gathering gripoint array
+
+!**   Interface.
+!     ----------
+!     CALL EGATH_GRID(...)
+
+!     Explicit arguments : 
+!     -------------------- 
+!     PGPG(:,:)   - Global gridpoint array
+!     KFGATHG     - Global number of fields to be gathered
+!     KPROMA      - blocking factor for gridpoint input
+!     KTO(:)      - Processor responsible for gathering each field
+!     KRESOL      - resolution tag  which is required ,default is the
+!                   first defined resulution (input)
+!     PGP(:,:,:)  - Local spectral array
+!
+!     Method.
+!     -------
+
+!     Externals.  ESET_RESOL   - set resolution
+!     ----------  GATH_GRID_CTL -  control routine
+
+!     Author.
+!     -------
+!        Mats Hamrud *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 00-03-03
+
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+!ifndef INTERFACE
+
+USE TPM_GEN
+USE TPM_DIM
+USE TPM_DISTR
+
+USE ESET_RESOL_MOD
+USE GATH_GRID_CTL_MOD
+
+!endif INTERFACE
+
+IMPLICIT NONE
+
+! Declaration of arguments
+
+REAL_B    ,OPTIONAL, INTENT(OUT) :: PGPG(:,:)
+INTEGER_M ,OPTIONAL, INTENT(IN)  :: KPROMA
+INTEGER_M          , INTENT(IN)  :: KFGATHG
+INTEGER_M          , INTENT(IN)  :: KTO(:)
+INTEGER_M ,OPTIONAL, INTENT(IN)  :: KRESOL
+REAL_B             , INTENT(IN)  :: PGP(:,:,:)
+
+!ifndef INTERFACE
+
+INTEGER_M :: IFRECV,J,IUBOUND(3),IPROMA,IGPBLKS
+
+!     ------------------------------------------------------------------
+
+! Set current resolution
+CALL ESET_RESOL(KRESOL)
+
+IPROMA = D%NGPTOT
+IF(PRESENT(KPROMA)) THEN
+  IPROMA = KPROMA
+ENDIF
+IGPBLKS = (D%NGPTOT-1)/IPROMA+1
+
+
+IF(UBOUND(KTO,1) < KFGATHG) THEN
+ CALL ABOR1('EGATH_GRID: KTO TOO SHORT!')
+ENDIF
+ 
+IFRECV = 0
+DO J=1,KFGATHG
+  IF(KTO(J) < 1 .OR. KTO(J) > NPROC) THEN
+    WRITE(NERR,*) 'EGATH_GRID:ILLEGAL KTO VALUE',KTO(J),J
+    CALL ABOR1('EGATH_GRID:ILLEGAL KTO VALUE')
+  ENDIF
+  IF(KTO(J) == MYPROC) IFRECV = IFRECV+1
+ENDDO
+
+IUBOUND=UBOUND(PGP)
+IF(IUBOUND(1) < IPROMA) THEN
+  WRITE(NOUT,*)'EGATH_GRID:FIRST DIM. OF PGP TOO SMALL ',IUBOUND(1),IPROMA
+  CALL ABOR1('EGATH_GRID:FIRST DIMENSION OF PGP TOO SMALL ')
+ENDIF
+IF(IUBOUND(2) < KFGATHG) THEN
+  WRITE(NOUT,*)'EGATH_GRID:SEC. DIM. OF PGP TOO SMALL ',IUBOUND(2),KFGATHG
+  CALL ABOR1('EGATH_GRID:SECOND DIMENSION OF PGP TOO SMALL ')
+ENDIF
+IF(IUBOUND(3) < IGPBLKS) THEN
+  WRITE(NOUT,*)'EGATH_GRID:THIRD DIM. OF PGP TOO SMALL ',IUBOUND(3),IGPBLKS
+  CALL ABOR1('EGATH_GRID:THIRD DIMENSION OF PGP TOO SMALL ')
+ENDIF
+
+IF(IFRECV > 0) THEN
+  IF(.NOT.PRESENT(PGPG)) THEN
+    CALL ABOR1('EGATH_GRID:PGPG MISSING')
+  ENDIF
+  IF(UBOUND(PGPG,1) < D%NGPTOTG) THEN
+    CALL ABOR1('EGATH_GRID:FIRST DIMENSION OF PGPG TOO SMALL')
+  ENDIF 
+ IF(UBOUND(PGPG,2) < IFRECV) THEN
+    CALL ABOR1('EGATH_GRID:SECOND DIMENSION OF PGPG TOO SMALL')
+  ENDIF
+ENDIF
+
+CALL GATH_GRID_CTL(PGPG,KFGATHG,IPROMA,KTO,PGP)
+
+!endif INTERFACE
+
+!     ------------------------------------------------------------------
+
+END SUBROUTINE EGATH_GRID

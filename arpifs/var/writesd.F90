@@ -33,6 +33,7 @@ subroutine writesd (cdfile,cdtype)
 !      L. Isaksen  96-05-05  Adapted for Message Passing
 !      E. Holm     98-06-16  Ozone added
 !      E. Andersson98-08-18  Radiance and tcw Bg errors
+!      D.Dent      00-09-01  MPE to MPL conversion
 
 !-----------------------------------------------------------------------
 
@@ -40,18 +41,17 @@ subroutine writesd (cdfile,cdtype)
 #include "tsmbkind.h"
 
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMCT0   , ONLY : CTYPE    ,NPROC    ,LFDBOP   ,LMESSP
+USE YOMCT0   , ONLY : CTYPE    ,NPROC    ,LFDBOP
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA   ,LSPO3
 USE YOMDYN   , ONLY : NLOSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
             &RSEC3    ,NSEC2GG  ,RSEC2
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
             &NANEVARS ,ANEBUF   ,NANEBRAD ,NANEBTCW ,&
@@ -62,6 +62,7 @@ USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
             &NGRBV    ,NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,&
             &NGRBO3   ,NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRB10V  ,&
             &NGRB2T   ,NGRBTCO3
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -127,10 +128,7 @@ do j=1,NOANEF
   isendu(j)=mod(j-1,istrout)+1
 enddo
 
-if (LMESSP) then
-  ALLOCATE (zsigl(ngptotmx))
-endif
-
+ALLOCATE (zsigl(ngptotmx))
 ALLOCATE (zsig(ngptotg))
 ALLOCATE (igrib(ngptotg))
 
@@ -209,52 +207,28 @@ VARIABLE_LOOP : do jvar=1,JPVARS
   igrcode=icodes(jvar)
 
   do jlev=1,ilevx
-    if (LMESSP) then
-      ipct=1
-      MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
-        istc=1
-        iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-        do jkg=jkglo-1+istc,jkglo-1+iendc
-          ikl = jkg-jkglo+1
-          zsigl(jkg) = sqrt(max(_ZERO_,zane(ikl,jlev+ioff)))
-          if (igrcode == NGRBGH) zsigl(jkg) = zsigl(jkg)/RG
-        enddo
-      enddo MESSP_LOOP
-    else
-      ipt = 0
-      SHMEM_LOOP : do jjpct=NDGSA,NSLBR
-        if (NSLBCT(3,jjpct) == 1) then
-          istrow  = max(1,NSLBCT(1,jjpct))
-          iendrow = min(NDGL,NSLBCT(2,jjpct))
-          ipct    = jjpct
-          istc    = NCIST(istrow)
-          iendc   = NCIEND(iendrow)
-          call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
-          do jlat=istrow,iendrow
-            ilon=NLOEN(jlat)
-            irof=NSTABUF(jlat)
-            do jlon=1,ilon
-              ipt = ipt+1
-              irof = irof+1
-              zsig(ipt) = sqrt(max(_ZERO_,zane(irof,jlev+ioff)))
-              if (igrcode == NGRBGH) zsig(ipt) = zsig(ipt)/RG
-            enddo
-          enddo
-        endif
-      enddo SHMEM_LOOP
-    endif
+    ipct=1
+    MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
+      istc=1
+      iendc=min(NPROMA,NGPTOT-jkglo+1)
+      call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+      do jkg=jkglo-1+istc,jkglo-1+iendc
+        ikl = jkg-jkglo+1
+        zsigl(jkg) = sqrt(max(_ZERO_,zane(ikl,jlev+ioff)))
+        if (igrcode == NGRBGH) zsigl(jkg) = zsigl(jkg)/RG
+      enddo
+    enddo MESSP_LOOP
 
 !   The iwritepe handles the writing of this variable/level
 
     iwritepe=isendu(jlev+ioff)
-    if (LMESSP) call OSNDGPF(zsigl,igrcode,jlev,iwritepe)
+    call OSNDGPF(zsigl,igrcode,jlev,iwritepe)
 
     if (MYPROC == iwritepe) then
 
 !  zsigl is the local subset and zsig is the global gathered data
 
-      if (LMESSP) call ORCVGPF(zsig,zsigl,igrcode,jlev)
+      call ORCVGPF(zsig,zsigl,igrcode,jlev)
 
       if(LLRAD) then
         ilevc=NANERADL(jlev)
@@ -323,11 +297,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
 ! all the processor are ready, in particular those that had to do
 ! output
     if (NPROC > 1) then
-      call mpe_barrier(ierr)
-      if (ierr /= 0) then
-        write (NULOUT,*) 'WRITESD: ERROR ',ierr,' IN MPE_BARRIER'
-        call ABOR1 ('WRITESD: ERROR IN MPE_BARRIER')
-      endif
+      call mpl_barrier(CDSTRING='WRITESD:')
     endif
   enddo
 enddo VARIABLE_LOOP
@@ -355,7 +325,7 @@ else
   endif
 endif
 
-if (LMESSP) DEALLOCATE (zsigl)
+DEALLOCATE (zsigl)
 DEALLOCATE (zsig)
 DEALLOCATE (igrib)
 

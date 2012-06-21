@@ -41,11 +41,11 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NDRBCD   ,NBATHY   ,NTESAC   ,NDERS1   ,NTEMP    ,&
             &NLDTCD   ,NSHTCD   ,NTDROP   ,NROCOB   ,NROCSH   ,&
             &NMBTMP   ,NSIMTE   ,NPILOT   ,NLDPCD   ,NSHPCD   ,&
-            &NWPPCD   ,NSATEM   ,NSTMCD   ,NSTOVS   ,NSTDWL   ,&
-            &NSTTOV   ,NGTSTB   ,NGTST1   ,NGTST2   ,NGTHRB   ,&
-            &NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,NPABCD   ,&
-            &NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,NRARAD   ,&
-            &NRARA1   ,NSCAT4   ,NSCAT5   ,NEWPPCD
+            &NWPPCD   ,NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRO3   ,&
+            &NSTDWL   ,NSTTOV   ,NGTSTB   ,NGTST1   ,NGTST2   ,&
+            &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
+            &NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,&
+            &NRARAD   ,NRARA1   ,NSCAT4   ,NSCAT5   ,NEWPPCD
 USE YOMGLP   , ONLY : LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,&
             &LCD022   ,LCD023   ,LCD024   ,LAIREP   ,LCD041   ,&
             &LCD141   ,LCD142   ,LCD144   ,LCD145   ,LCD241   ,&
@@ -56,12 +56,12 @@ USE YOMGLP   , ONLY : LSYNOP   ,LCD011   ,LCD014   ,LCD021   ,&
             &LCD039   ,LCD040   ,&
             &LOPILOT  ,LCD032   ,LCD033   ,LCD034   ,LCD031   ,&
             &LSATEM   ,LCD086   ,LCD186   ,LCD185   ,&
-            &LCD184   ,LCD200   ,LCD201   ,LCD202   ,LCD210   ,&
-            &LCD211   ,LCD212   ,LCD215   ,LOPAOB   ,LCD180   ,&
-            &LSCATT   ,LCD008   ,LCD122   ,LCD210SC ,LRARAD   ,&
-            &LCD001   ,OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON   ,&
-            &EXNLAT   ,EXSLAT   ,EXWLON   ,EXELON   ,LCD300   ,&
-            &LCD301
+            &LCD184   ,LCD206   ,LCD200   ,LCD201   ,LCD202   ,&
+            &LCD210   ,LCD211   ,LCD212   ,LCD215   ,LOPAOB   ,&
+            &LCD180   ,LSCATT   ,LCD008   ,LCD122   ,LCD210SC ,&
+            &LRARAD   ,LCD001   ,OBNLAT   ,OBSLAT   ,OBWLON   ,&
+            &OBELON   ,EXNLAT   ,EXSLAT   ,EXWLON   ,EXELON   ,&
+            &LCD300   ,LCD301
 USE YOMIOD   , ONLY : NOUT
 
 IMPLICIT NONE
@@ -89,7 +89,7 @@ REAL_B :: ZEXELON, ZEXNLAT, ZEXSLAT, ZEXWLON, ZOBELON,&
 !                 ----------------
 
 
-!*          1.0   CHECK WAHT RUN
+!*          1.0   CHECK WHAT RUN
 
 ZOBNLAT = OBNLAT
 ZOBSLAT = OBSLAT
@@ -221,6 +221,7 @@ IF(KOBTYP == NSATEM)      THEN
    &(KCDTYP == NSTOVS.AND..NOT.LCD186).OR.&
    &(KCDTYP == NSTDWL.AND..NOT.LCD185).OR.&
    &(KCDTYP == NSTTOV.AND..NOT.LCD184).OR.&
+   &(KCDTYP == NSTRO3.AND..NOT.LCD206).OR.&
    &(KCDTYP == NGTSTB.AND..NOT.LCD200).OR.&
    &(KCDTYP == NGTST1.AND..NOT.LCD201).OR.&
    &(KCDTYP == NGTST2.AND..NOT.LCD202).OR.&

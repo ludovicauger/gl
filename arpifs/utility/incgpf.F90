@@ -53,12 +53,8 @@ SUBROUTINE INCGPF(KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREAL)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGENL   ,NDLON    ,&
-            &NDLSM    ,NPROMA
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,&
-            &NSLBR    ,NLATPBF
-USE YOMCT0   , ONLY : LMESSP
+USE YOMDIM   , ONLY : NPROMA
+USE YOMGEM   , ONLY : NGPTOT
 USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 
@@ -70,7 +66,6 @@ INTEGER_M, INTENT(IN)  :: KFIELDS, KSTAF
 INTEGER_M, INTENT(IN)  :: KFLDPTP(PGPBUF%IFIELDS)
 REAL_B,    INTENT(IN)  :: PREAL(NGPTOT,KFIELDS)
 
-REAL_B :: ZFIELD(0:NDLSM,KFIELDS,NDGLL)
 REAL_B :: ZGPP(NPROMA,PGPBUF%IFIELDS)
 
 !     LOCAL INTEGER SCALARS
@@ -79,7 +74,6 @@ INTEGER_M :: IEND, IGL1, IGL2, IGLEN, IGLST, IMAXRECS,&
              &JJPCT, JKGLO, JLON, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDUM
 
 
 INTERFACE
@@ -89,84 +83,26 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF (LMESSP) THEN
 
 !*       1.    COPY FROM LOCAL FIELD FORMAT TO NPROMA FORMAT
 !              ---------------------------------------------
 
-  IST=1
-  IPCT=NLATPBF(1)
-  DO JKGLO=1,NGPTOT,NPROMA
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IF (KFIELDS /= PGPBUF%IFIELDS) THEN
-!           Read the fields that will not be overwritten
-      CALL SC2RDG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
-    ENDIF
-    DO JF=1,KFIELDS
-      DO JROF=IST,IEND
-        ZGPP(JROF,KFLDPTP(JF))=PREAL(JROF+JKGLO-1,JF)
-      ENDDO
-    ENDDO
-    CALL SC2WRG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
-  ENDDO
-
-ELSE
-
-!*       2.1   PREPARATIONS.
-!             --------------
-
+IST=1
+IPCT=1
+DO JKGLO=1,NGPTOT,NPROMA
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IF (KFIELDS /= PGPBUF%IFIELDS) THEN
+    !           Read the fields that will not be overwritten
+    CALL SC2RDG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+  ENDIF
   DO JF=1,KFIELDS
-
-!         Memory transfer : 
-    INDEX=0
-    DO JGL=1,NDGLL
-      DO JLON=1,NLOENG(JGL)
-        ZFIELD(JLON,JF,JGL)=PREAL(INDEX+JLON,JF)
-      ENDDO
-      INDEX=INDEX+NLOENG(JGL)
+    DO JROF=IST,IEND
+      ZGPP(JROF,KFLDPTP(JF))=PREAL(JROF+JKGLO-1,JF)
     ENDDO
-
-!         Meridional extension :  
-    DO JGL=1,NDGLL
-      ZFIELD(0,JF,JGL)=ZFIELD(NLOENG(JGL),JF,JGL)
-      ZFIELD(NLOENG(JGL)+1,JF,JGL)=ZFIELD(1,JF,JGL)
-      ZFIELD(NLOENG(JGL)+2,JF,JGL)=ZFIELD(2,JF,JGL)
-    ENDDO
-
   ENDDO
+  CALL SC2WRG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
+ENDDO
 
-
-!*       2.2   COPY FROM FIELD FORMAT TO NPROMA FORMAT
-!              ---------------------------------------
-
-
-  DO JJPCT=NDGSAL,NSLBR
-    IF(NSLBCT(3,JJPCT) == 1) THEN
-      IPCT=JJPCT
-      IGL1=NSLBCT(1,IPCT)
-      IGL2=NSLBCT(2,IPCT)
-      IGLST=MAX(1,IGL1)
-      IGLEN=MIN(NDGLL,IGL2)
-      IST=NCIST(IGLST)
-      IEND=NCIEND(IGLEN)
-      IF (KFIELDS /= PGPBUF%IFIELDS) THEN
-!             Read the fields that will not be overwritten
-        CALL SC2RDG(PGPBUF,IPCT,1,IST,IEND,ZGPP)
-      ENDIF
-      DO JF=1,KFIELDS
-        IROF=NSTABUF(IGLST)-1
-        DO JGL =IGLST,IGLEN
-          DO JLON=0,NLOENG(JGL)+2
-            IROF=IROF+1
-            ZGPP(IROF,KFLDPTP(JF+KSTAF-1))=ZFIELD(JLON,JF,JGL)
-          ENDDO
-        ENDDO
-      ENDDO
-      CALL SC2WRG(PGPBUF,IPCT,1,IST,IEND,ZGPP)
-    ENDIF
-  ENDDO
-
-ENDIF
 
 !     ------------------------------------------------------------------
 

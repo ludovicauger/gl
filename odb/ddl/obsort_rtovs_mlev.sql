@@ -1,0 +1,17 @@
+//
+//-- ODB/SQL file 'obsort_rtovs_mlev.sql'
+//
+//   Last updated:  19-Jan-2000
+//
+
+SET $all = 1;
+SET $pe = 0;
+
+CREATE VIEW obsort_rtovs_mlev AS
+  SELECT target, "*@rtovs_mlev"
+    FROM index, hdr, sat, rtovs, rtovs_mlev
+   WHERE obstype = $satem
+     AND (obschar.codetype = $rtovs OR obschar.codetype = $tovs)
+     AND ($all = 1 OR status.active = 1)
+     AND  paral($pe, target)
+;

@@ -27,7 +27,6 @@ FUNC_NAME(const integer4 *unit,
 
       if (bin >= 0 && bin < pcmaio->io.numbins) {
 	IObin *pbin = &pcmaio->io.bin[bin];
-	char *filename = pbin->true_name;
 	FILE *fp = pbin->fp;
 	int bufsize = *kbufsize;
 
@@ -112,6 +111,7 @@ FUNC_NAME(const integer4 *unit,
 	{
 	  static Boolean check_it = true;
 	  if (check_it) {
+	    char *filename = pbin->true_name;
 	    CMA_flpchecker(FUNC_STR, 1, filename,
 			   pbuf, pbin->filepos, &rc,
 			   &check_it);

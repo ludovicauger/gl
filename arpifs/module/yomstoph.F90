@@ -24,6 +24,8 @@ SAVE
 !      LSTOPH     : .T. to add stochastic diabatic tendencies
 !      RSTOPHx    : matrix of random numbers for variables x=U,V,T,Q
 
+!      LFORCENL   : add perturbations to model tendencies
+
 REAL_B,ALLOCATABLE:: RSTOPHU(:)
 REAL_B,ALLOCATABLE:: RSTOPHV(:)
 REAL_B,ALLOCATABLE:: RSTOPHT(:)
@@ -37,5 +39,6 @@ REAL_B :: ADLATSTOPH
 REAL_B :: ADLONSTOPH
 
 LOGICAL LSTOPH
+LOGICAL LFORCENL
 
 END MODULE YOMSTOPH

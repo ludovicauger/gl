@@ -1,0 +1,17 @@
+//
+//-- ODB/SQL file 'a_ssmi_body.sql'
+//
+//   Last updated:  19-Jan-2000
+//
+
+SET $pe = 0;
+SET $hdr_min = 1;
+SET $hdr_max = 0;
+
+CREATE VIEW a_ssmi_body AS
+  SELECT "*@ssmi_body"
+  FROM   hdr, sat, ssmi, ssmi_body
+  WHERE	 $hdr_min <= #hdr <= $hdr_max
+    AND obstype = $satem 
+    AND obschar.codetype = $ssmi
+;

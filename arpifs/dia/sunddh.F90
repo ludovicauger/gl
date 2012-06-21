@@ -57,6 +57,8 @@ SUBROUTINE SUNDDH
 !     97-06-16. P.Viterbo : new style for surface DDH
 !     97-02-24. J.M. Piriou: correction bug calcul de LHDQLN.
 !     98-05-27. A. Beljaars: boundary layer heigth included.
+!     00-05-15. C. Jakob: new surface DDH (Tiles et al.)
+!     01-01-26 R. El Khatib sucddh moved from su0yoma and called under LECMWF
 
 !     ------------------------------------------------------------------
 
@@ -75,6 +77,9 @@ USE YOMMDDH  , ONLY : JPDHNOX  ,JPDHXPU  ,NDHKD    ,NDHNPU   ,&
             &NDHTSK   ,NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
             &NDHCVSUN ,NDHCVSUL ,NDHVV    ,NDHFVD   ,NDHFVP   ,&
             &NDHVS    ,NDHFSD   ,NDHFSP   ,NDHFFS   ,NDHVFS   ,&
+            &NDHVTLS  ,NDHFTLS  ,NDHVTSS  ,NDHFTSS  ,NDHVTTS  ,&
+            &NDHFTTS  ,NDHVTIS  ,NDHFTIS  ,NDHVSSS  ,NDHFSSS  ,&
+            &NDHVIIS  ,NDHFIIS  ,NDHVWLS  ,NDHFWLS  ,&
             &NDHTHK   ,NDHVHK   ,NDHFHKD  ,NDHFHKP  ,NDHTMC   ,&
             &NDHVMC   ,NDHFMCD  ,NDHFMCP  ,NDHTEN   ,NDHVEN   ,&
             &NDHFEND  ,NDHFENP  ,NDHAVD   ,NDHBVD   ,NDHAVP   ,&
@@ -88,6 +93,7 @@ USE YOMSDDH  , ONLY : NHDQLNVA ,NHDQLNTD ,NHDQLNFD ,NHDQLNFP ,&
             &NHDPASTP ,LHDQLN   ,LHDADD   ,LHDPAS
 USE YOEPHY   , ONLY : LAGPHY   ,LEPCLD
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMDPHY   , ONLY : NCSS    ,NCSI     ,NCSNEC   ,NTILES
 
 
 IMPLICIT NONE
@@ -280,22 +286,73 @@ NDHBMCP = 0
 NDHBENP = 6
 
 !     VARIABLES AU SOL
-NDHVS = 6
-!     "Free-style" surface variables
+
 IF (LECMWF) THEN
-  NDHVFS = 9
+
+!      number of variables in individual classes
+
+  NDHVTLS = 3
+  NDHVTSS = 6
+  NDHVTTS = 4
+  NDHVTIS = 4
+  NDHVSSS = 1
+  NDHVIIS = 1
+  NDHVWLS = 2
+
+!      total number of soil variables
+
+  NDHVS =  NDHVTLS*NTILES+&
+   &(NDHVTSS+NDHVSSS)*NCSNEC+&
+   &(NDHVTTS+NDHVWLS)*NCSS+&
+   &NDHVTIS*NCSI+NDHVIIS
+  
+
+!      number of free-style variables
+
+  NDHVFS = 17
+
 ELSE
+
+  NDHVS = 6
   NDHVFS = 0
+
 ENDIF
+
 !     FLUX/TENDANCES DYNAMIQUES AU SOL
+
 NDHFSD = 0
+
 !     FLUX TENDANCES PHYSIQUES AU SOL
-NDHFSP = 17
-!     "Free-style" surface fluxes
+
 IF (LECMWF) THEN
-  NDHFFS = 2
+
+!      number of fluxes in individual classes
+
+  NDHFTLS = 8
+  NDHFTSS = 8
+  NDHFTTS = 9
+  NDHFTIS = 9
+  NDHFSSS = 4
+  NDHFIIS = 3
+  NDHFWLS = 6
+
+!      total number of soil fluxes
+
+  NDHFSP =  NDHFTLS*NTILES+&
+   &(NDHFTSS+NDHFSSS)*NCSNEC+&
+   &(NDHFTTS+NDHFWLS)*NCSS+&
+   &NDHFTIS*NCSI+NDHFIIS
+  
+
+!      number of free-style fuxes
+
+  NDHFFS = 18
+
 ELSE
+
+  NDHFSP = 17
   NDHFFS = 0
+
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -574,6 +631,10 @@ WRITE (NULOUT,*) ' LOGIQUE ECRITURE LHDEF = ',LHDEF
 WRITE (NULOUT,*) ' '
 WRITE (NULOUT,*) ' ---------------------------------- DDH -'
 WRITE (NULOUT,*) ' '
+
+IF (LECMWF) THEN
+  CALL SUCDDH
+ENDIF
 
 RETURN
 END SUBROUTINE SUNDDH

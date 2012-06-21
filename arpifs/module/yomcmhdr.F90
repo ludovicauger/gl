@@ -54,23 +54,25 @@ SAVE
 !        25     NCMREV1      IP    REPORT'S EVENTS (PART 1)
 !        26     NCMRBLE      IP    REPORT'S BLACKLIST EVENTS
 !        27     NCMBOX       I     SORTING BOX
-!        28     NCMSTD       I     site dependant
+!        28     NCMSTD       I     site dependent
 
-!        29     NCMSID       I     STATION ID (CHARACTER NO. 1)
-!        30     NCMSID2      I     STATION ID (CHARACTER NO. 2)
-!        31     NCMSID3      I     STATION ID (CHARACTER NO. 3)
-!        32     NCMSID4      I     STATION ID (CHARACTER NO. 4)
-!        33     NCMSID5      I     STATION ID (CHARACTER NO. 5)
-!        34     NCMSID6      I     STATION ID (CHARACTER NO. 6)
-!        35     NCMSID7      I     STATION ID (CHARACTER NO. 7)
-!        36     NCMSID8      I     STATION ID (CHARACTER NO. 8)
+!        29     NCMSUBTYPE   I     BUFR SUBTYPE FOR REFERENCE
 
-!        37     NCMLAT       R     LATITUDE
-!        38     NCMLON       R     LONGITUDE
-!        39     NCMALT       R     ALTITUDE
-!        40     NCMMOR       R     MODEL'S OROGRAPHY
-!        41     NCMTLA       R     TRANSFORMED LAT.
-!        42     NCMTLO       R     TRANSFORMED LON.
+!        30     NCMSID       I     STATION ID (CHARACTER NO. 1)
+!        31     NCMSID2      I     STATION ID (CHARACTER NO. 2)
+!        32     NCMSID3      I     STATION ID (CHARACTER NO. 3)
+!        33     NCMSID4      I     STATION ID (CHARACTER NO. 4)
+!        34     NCMSID5      I     STATION ID (CHARACTER NO. 5)
+!        35     NCMSID6      I     STATION ID (CHARACTER NO. 6)
+!        36     NCMSID7      I     STATION ID (CHARACTER NO. 7)
+!        37     NCMSID8      I     STATION ID (CHARACTER NO. 8)
+
+!        38     NCMLAT       R     LATITUDE
+!        39     NCMLON       R     LONGITUDE
+!        40     NCMALT       R     ALTITUDE
+!        41     NCMMOR       R     MODEL'S OROGRAPHY
+!        42     NCMTLA       R     TRANSFORMED LAT.
+!        43     NCMTLO       R     TRANSFORMED LON.
 
 INTEGER_M :: NCMFHL            ! LENGTH ignore:this@please
 INTEGER_M :: NCMFIHL           ! LENGTH ignore:this@please
@@ -93,7 +95,7 @@ INTEGER_M :: NCMBRIL           ! LENGTH ignore:this@please
 INTEGER_M :: NCMBTL            ! LENGTH ignore:this@please
 INTEGER_M :: NCMBTIL           ! LENGTH ignore:this@please
 INTEGER_M :: NCMONM            ! MOBHDR int:seqno@hdr
-INTEGER_M :: NCMOTP            ! MOBHDR pk2int:obstype@hdr
+INTEGER_M :: NCMOTP            ! MOBHDR pk5int:obstype@hdr
 INTEGER_M :: NCMOCH            ! MOBHDR OBSCHAR_t:obschar@hdr
 INTEGER_M :: NCMDAT            ! MOBHDR YYYYMMDD:date@hdr
 INTEGER_M :: NCMETM            ! MOBHDR HHMMSS:time@hdr
@@ -104,6 +106,7 @@ INTEGER_M :: NCMREV1           ! MOBHDR REPORT_EVENT1_t:event1@hdr
 INTEGER_M :: NCMRBLE           ! MOBHDR REPORT_BLACKLIST_t:blacklist@hdr
 INTEGER_M :: NCMBOX            ! MOBHDR pk9int:sortbox@hdr
 INTEGER_M :: NCMSTD            ! MOBHDR pk9int:sitedep@hdr
+INTEGER_M :: NCMSUBTYPE        ! ROBHDR pk5int:subtype@hdr
 INTEGER_M :: NCMSID            ! ROBHDR string:statid@hdr
 INTEGER_M :: NCMSID2           ! LENGTH ignore:this@please
 INTEGER_M :: NCMSID3           ! LENGTH ignore:this@please
@@ -548,6 +551,27 @@ INTEGER_M :: NCMRBLOC ! BITMAP bit1:blacklisted@STATUS_t
 !               NCM1DVBC     I     BACKGROUND CLOUD LIQUIED WATER
 !               NCM1DVAC     I     1D VAR ADJUSTED CLOUD LIQUIED WATER
 
+!     SATEM (RETRIEVED OZONE LAYERS)
+
+!     WORD NO./ VARIABLE / TYPE /                MEANING               /
+!     --------  --------   ----                  -------
+!               NCMRO3IT      I     INSTRUMENT TYPE FOR RETRIEVED ATMOSPHERIC GASES
+!               NCMRO3PT      I     PRODUCT TYPE FOR RETRIEVED ATMOSPHERIC GASES
+!               NCMRO3LA1     I     LATITUDE  FIELD OF VIEW CORNER 1
+!               NCMRO3LO1     I     LONGITUDE FIELD OF VIEW CORNER 1
+!               NCMRO3LA2     I     LATITUDE  FIELD OF VIEW CORNER 2
+!               NCMRO3LO2     I     LONGITUDE FIELD OF VIEW CORNER 2
+!               NCMRO3LA3     I     LATITUDE  FIELD OF VIEW CORNER 3
+!               NCMRO3LO3     I     LONGITUDE FIELD OF VIEW CORNER 3
+!               NCMRO3LA4     I     LATITUDE  FIELD OF VIEW CORNER 4
+!               NCMRO3LO4     I     LONGITUDE FIELD OF VIEW CORNER 4
+!               NCMRO3SOE     I     SOLAR ELEVATION
+!               NCMRO3FOV     I     FIELD OF VIEW NUMBER
+!               NCMRO3CLC     I     CLOUD COVER
+!               NCMRO3CP      I     PRESSURE AT TOP OF CLOUD
+!               NCMRO3QR      I     QUALITY OF RETRIEVAL
+!               NCMRO3NL      I     NUMBER OF RETRIEVED LAYERS
+
 !     SCATT.:
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
@@ -789,6 +813,22 @@ INTEGER_M :: NCM1DVBQ          ! SATMLEV pk9real:q_1@ssmi_mlev
 INTEGER_M :: NCM1DVAQ          ! SATMLEV pk9real:q_2@ssmi_mlev
 INTEGER_M :: NCM1DVBC          ! SATMLEV pk9real:clw_1@ssmi_mlev
 INTEGER_M :: NCM1DVAC          ! SATMLEV pk9real:clw_2@ssmi_mlev
+INTEGER_M :: NCMRO3IT          ! SATHDR pk9int:instrument_type@reo3
+INTEGER_M :: NCMRO3PT          ! SATHDR pk5int:product_type@reo3
+INTEGER_M :: NCMRO3LA1         ! SATHDR pk9real:lat_fovcorner_1@reo3
+INTEGER_M :: NCMRO3LO1         ! SATHDR pk9real:lon_fovcorner_1@reo3
+INTEGER_M :: NCMRO3LA2         ! SATHDR pk9real:lat_fovcorner_2@reo3
+INTEGER_M :: NCMRO3LO2         ! SATHDR pk9real:lon_fovcorner_2@reo3
+INTEGER_M :: NCMRO3LA3         ! SATHDR pk9real:lat_fovcorner_3@reo3
+INTEGER_M :: NCMRO3LO3         ! SATHDR pk9real:lon_fovcorner_3@reo3
+INTEGER_M :: NCMRO3LA4         ! SATHDR pk9real:lat_fovcorner_4@reo3
+INTEGER_M :: NCMRO3LO4         ! SATHDR pk9real:lon_fovcorner_4@reo3
+INTEGER_M :: NCMRO3SOE         ! SATHDR pk9real:solar_elevation@reo3
+INTEGER_M :: NCMRO3FOV         ! SATHDR pk9int:fov@reo3
+INTEGER_M :: NCMRO3CLC         ! SATHDR pk9real:cloud_cover@reo3
+INTEGER_M :: NCMRO3CP          ! SATHDR pk9real:cloud_top_press@reo3
+INTEGER_M :: NCMRO3QR          ! SATHDR pk5int:quality_retrieval@reo3
+INTEGER_M :: NCMRO3NL          ! SATHDR pk9int:number_layers@reo3
 
 !-----------------------------------------------------------------------
 

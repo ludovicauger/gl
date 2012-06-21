@@ -673,6 +673,8 @@ DO JK=1,KLEV
       ZMFDS(JL,JK)=ZMFDS(JL,JK)*ZFAC
       ZMFDQ(JL,JK)=ZMFDQ(JL,JK)*ZFAC
       ZDMFDP(JL,JK)=ZDMFDP(JL,JK)*ZFAC
+!  also rescale detrainment flux for ERA pp
+      pmfdde_rate(jl,jk)=pmfdde_rate(jl,jk)*ZFAC
     ENDIF
   ENDDO
 ENDDO

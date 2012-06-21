@@ -1,0 +1,193 @@
+#
+# Makefile to build auxiliary part of libodb.a
+#
+
+FCEXT	=F90
+
+include $(ROOT)/build/config.$(ARCH)
+
+FOBJS	=	\
+		cma_flperr.o \
+		cma_prt_stat.o \
+		iusrcl.o
+
+LEAVE_OUT_F=
+
+COBJS	=	\
+		binio.o \
+		addrdiff.o \
+		cma_attach.o \
+		cma_bin_file.o \
+		cma_bin_info.o \
+		cma_close.o \
+		cma_debug.o \
+		cma_detach.o \
+		cma_filesize.o \
+		cma_flpcheck.o \
+		cma_get_concat.o \
+		cma_get_concat_byname.o \
+		cma_get_ddrs.o \
+		cma_get_report.o \
+		cma_info.o \
+		cma_is_packed.o \
+		cma_on_mrfs.o \
+		cma_open.o \
+		cma_read.o \
+		cma_readb.o \
+		cma_readi.o \
+		cma_rewind.o \
+		cma_stat.o \
+		cma_wrapup.o \
+		cma_write.o \
+		cma_writeb.o \
+		cma_writei.o \
+		disk2mrfs.o \
+		kmg.o \
+		mrfs2disk.o \
+		mrfsio.o \
+		prealloc.o \
+		pseudo_main.o \
+		filesize.o \
+		ioassign_read.o \
+		ioassign_write.o \
+		ioconcat.o \
+		iocopy.o \
+		iogetattr.o \
+		iogetsize.o \
+		ioknowncmd.o \
+		ioprealloc.o \
+		iosetbuf.o \
+		iostrdup.o \
+		iostuff_init.o \
+		iotimes.o \
+		rsort32.o \
+		util.o \
+		util_ccode.o \
+		util_filehandler.o \
+		util_iobuf.o \
+		util_numprod.o \
+		util_stat.o \
+		pcma.o \
+		pcma_2.o \
+		pcma_3.o \
+		pcma_5.o \
+		pcma_9.o \
+		upcma.o
+
+LEAVE_OUT_C=\
+		svipc.o \
+		gethwm.o
+
+OBJS=$(FOBJS) $(COBJS)
+
+.SUFFIXES: .c .o .h .F90
+
+all:	$(OBJS)
+
+.c.o:
+	$(CC) -c $(CCINCL) $(CCFLAGS) $<
+
+.F90.o:
+	$(FC) -c $(FCINCL) $(FCFLAGS) $*.$(FCEXT)
+
+cma_flperr.o:	cma_flperr.F90
+cma_prt_stat.o:	cma_prt_stat.F90
+iusrcl.o:	iusrcl.F90
+
+binio.o:	binio.c
+cma_attach.o:	cma_attach.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_bin_file.o: cma_bin_file.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_bin_info.o: cma_bin_info.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_close.o:	cma_close.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_debug.o:	cma_debug.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_detach.o:	cma_detach.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_filesize.o: cma_filesize.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_flpcheck.o:	cma_flpcheck.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_get_concat.o: cma_get_concat.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_get_concat_byname.o: cma_get_concat_byname.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_get_ddrs.o:	cma_get_ddrs.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_get_report.o: cma_get_report.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_info.o: cma_info.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_is_packed.o: cma_is_packed.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_on_mrfs.o:	cma_on_mrfs.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_open.o: cma_open.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_read.o: cma_read.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h $(INCL)/cma_read.h
+cma_readb.o: cma_readb.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h $(INCL)/cma_read.h
+cma_readi.o: cma_readi.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h $(INCL)/cma_read.h
+cma_rewind.o: cma_rewind.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_stat.o: cma_stat.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_wrapup.o: cma_wrapup.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h
+cma_write.o: cma_write.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h $(INCL)/cma_write.h
+cma_writeb.o: cma_writeb.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h $(INCL)/cma_write.h
+cma_writei.o: cma_writei.c \
+	$(INCL)/cmaio.h $(INCL)/iostuff.h $(INCL)/pcma_extern.h $(INCL)/cma_write.h
+disk2mrfs.o: 	disk2mrfs.c $(INCL)/hdr.h
+filesize.o: 	filesize.c $(INCL)/hdr.h
+ioassign_read.o: ioassign_read.c $(INCL)/iostuff.h $(INCL)/ioassign.h
+ioassign_write.o: ioassign_write.c $(INCL)/iostuff.h $(INCL)/ioassign.h
+ioconcat.o: 	ioconcat.c $(INCL)/iostuff.h
+iocopy.o: 	iocopy.c $(INCL)/iostuff.h
+iogetattr.o: 	iogetattr.c $(INCL)/iostuff.h $(INCL)/ioassign.h
+iogetsize.o: 	iogetsize.c $(INCL)/iostuff.h
+ioknowncmd.o: 	ioknowncmd.c $(INCL)/iostuff.h
+ioprealloc.o: 	ioprealloc.c $(INCL)/iostuff.h
+iosetbuf.o: 	iosetbuf.c $(INCL)/iostuff.h
+iostrdup.o: 	iostrdup.c $(INCL)/iostuff.h
+iostuff_init.o: iostuff_init.c $(INCL)/iostuff.h
+iotimes.o:	iotimes.c $(INCL)/iostuff.h
+kmg.o: 		kmg.c $(INCL)/hdr.h
+mrfs2disk.o: 	mrfs2disk.c $(INCL)/hdr.h
+mrfsio.o: 	mrfsio.c $(INCL)/hdr.h
+prealloc.o: prealloc.c $(INCL)/hdr.h
+pseudo_main.o: pseudo_main.c $(INCL)/hdr.h
+util.o: util.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+
+pcma.o:	pcma.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+upcma.o: upcma.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+pcma_3.o: pcma_3.c $(INCL)/lzw.h
+
+pcma_2.o: pcma_2.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+	$(VCC) -c $(CCINCL) $(VCCFLAGS) pcma_2.c
+
+pcma_3.o: pcma_3.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+	$(VCC) -c $(CCINCL) $(VCCFLAGS) pcma_3.c
+
+pcma_5.o: pcma_5.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+	$(VCC) -c $(CCINCL) $(VCCFLAGS) pcma_5.c
+
+pcma_9.o: pcma_9.c $(INCL)/pcma.h $(INCL)/pcma_extern.h
+	$(VCC) -c $(CCINCL) $(VCCFLAGS) pcma_9.c
+
+rsort32.o:	rsort32.c
+	$(VCC) -c $(CCINCL) $(VCCFLAGS) rsort32.c
+
+svipc.o: svipc.c $(INCL)/svipc.h
+
+clean:
+	-rm -f *.o
+	-rm -f *.lst
+	-rm -f *~

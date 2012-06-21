@@ -192,7 +192,7 @@ cma_info_(const integer4 *unit,
       int mininfo;
       
       if (pbin->filepos == pbin->begin_filepos) {
-	int leninfo = 0;
+	/* int leninfo = 0; */
 
 	/* The very first time */
 	pcmaio->ddr_read_counter = 0;
@@ -223,7 +223,7 @@ cma_info_(const integer4 *unit,
 
       if (bin >= 0 && bin < pcmaio->io.numbins) {
 	IObin *pbin = &pcmaio->io.bin[bin];
-	FILE *fp = pbin->fp;
+	/* FILE *fp = pbin->fp; */
 	int mininfo = *infolen;
 	Boolean is_mr2d = false;
 

@@ -50,6 +50,7 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !       Modified : 96-10-09 F. Rabier (add timestep in PP of increments)
 !       Modified : 97-10-14 G. Mozdzynski (support mpi-io)
 !    R. El Khatib : 99-12-28 remove poles rows
+!       Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
@@ -63,7 +64,7 @@ USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,&
-            &NPRTRW   ,LSPRT    ,LOBSC1   ,LMESSP   ,&
+            &NPRTRW   ,LSPRT    ,LOBSC1   ,&
             &NSTEPINI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,&
@@ -78,7 +79,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNRF    ,CFNAN    ,&
             &CFNGR    ,CFNIN    ,CFNDEP   ,CFNBGV   ,CFNCGL   ,&
             &LINC     ,NFDBREF  ,NLPATH
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT   ,NGPTOTG
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,&
             &LTWANA   ,LTWGRA   ,LTWINC   ,LTWBGV   ,&
             &LTWCGL
@@ -95,6 +96,7 @@ USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMPPC   , ONLY : M3DSPM   ,M2DGGPL  ,MGGLEV   ,M3DGGEX  ,&
             &NO2DGG   ,NO3DSPM  ,NO2DGGL  ,NOGGLEV  ,NO3DGGEX ,&
             &LRSUP
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -129,11 +131,11 @@ INTEGER_M :: IGRIBIOSH(5,NS3D*NFLEVG+NS2D)
 INTEGER_M :: IBF, IBSET, ICODE, ID1, IDAY, IDD, IEF, IEND,&
              &IERR, IEXMAX, IF, IFLDOUT, IFPT, IGGMAX, &
              &IGRIBCD, IHOUR, IHOUR1, IHOURS, II, IINC, &
-             &IJUMP, ILEN, ILENF, ILENG, ILENR, ILEV, ILEVEL, &
+             &IJUMP, ILEN, ILENF, ILENG, ILEV, ILEVEL, &
              &ILEVLC, ILOCLV, ILPT, IM1, IMIN, IMM, IMTS, &
              &INF, INUMFLD, IPARAM, IPCT, IPOS, IPROCA, &
-             &IPT, IPTS, IRCV, ISEC, ISENDER, ISHMAX, ISND, &
-             &ISP, IST, ISTAT, ITAG, ITAGR, IWORD, IYYMMD, &
+             &IPT, IPTS, IRCV, ISEC, ISHMAX, ISND, &
+             &ISP, IST, ISTAT, ITAG, IWORD, IYYMMD, &
              &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
              &JGL, JLEV, JM, JN, JSTGLO
 
@@ -149,7 +151,6 @@ INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 #include "fcttim.h"
 
 INTERFACE
-#include "extgpf.h"
 #include "sc2rdg.h"
 END INTERFACE
 
@@ -367,13 +368,10 @@ IF(NO3DSPM > 0) THEN
         ENDIF
         IF( NSPEC2 > 0 )THEN
           ISND = IGRIBIOSH(5,JF)
-          ITAG = MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
+          ITAG = MTAGDISTSP
           IF( NPROC > 1 )THEN
-            CALL MPE_SEND(ZFPDAT1,NSPEC2,MREALT,NPRCIDS(ISND),&
-             &ITAG,0,0,0,IERR)
-            IF( IERR < 0 )THEN
-              CALL ABOR1(' WRMLPPLG : SH ERROR IN MPE_SEND')
-            ENDIF
+            CALL MPL_SEND(ZFPDAT1(1:NSPEC2),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='WRMLPPLG:')
           ENDIF
         ENDIF
       ENDIF
@@ -397,14 +395,10 @@ IF(NO3DSPM > 0) THEN
           ILEN = NPOSSP(JA+1)-NPOSSP(JA)
           IF( ILEN > 0 )THEN
             CALL SET2PE(IRCV,0,0,JA,IBSET)
-            ITAG = MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+IRCV
+            ITAG = MTAGDISTSP
             IF( NPROC > 1 )THEN
-              CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,&
-               &NPRCIDS(IRCV),ITAG,0,0,&
-               &0,ILENR,ISENDER,ITAGR,IERR)
-              IF( IERR < 0 )THEN
-                CALL ABOR1(' WRMLPPLG : SH ERROR IN MPE_RECV')
-              ENDIF
+              CALL MPL_RECV(ZFPDAT1(NPOSSP(JA):NPOSSP(JA+1)-1), &
+               & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
             ENDIF
           ENDIF
         ENDDO
@@ -463,10 +457,7 @@ IF(NO3DSPM > 0) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLPPLG: SH ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLPPLG:')
     ENDIF
   ENDDO
 
@@ -482,7 +473,7 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
      &(LRSUP.AND.(LMPHYS.OR.LEPHYS).OR.LOBSC1.OR.&
       &NCONF == 151.OR.NCONF == 131.OR.NCONF == 101) ) THEN
 
-  LLZGP = LMESSP .AND. GPPBUF%IPACK /= 1
+  LLZGP = GPPBUF%IPACK /= 1
   IF (LLZGP) THEN
     ALLOCATE(ZGP(NPROMA,NGP))
   ENDIF
@@ -567,34 +558,24 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
 
     DO JF=JFLOOP,MIN(IGGMAX,JFLOOP+IFLDOUT-1)
       IGRIBCD = IGRIBIOGG(1,JF)
-      IF(LMESSP) THEN
-        II=0
-        IPCT=1
-        DO JSTGLO=1,NGPTOT,NPROMA
-          IST=1
-          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          IF( GPPBUF%IPACK == 1 )THEN
-            DO J=JSTGLO,JSTGLO+IEND-IST
-              ZREAL(J)=GPPBUF%GPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
-            ENDDO
-            II=II+GPPBUF%IFIELDS
-          ELSE
-            CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
-            DO J=JSTGLO,JSTGLO+IEND-IST
-              ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
-            ENDDO
-          ENDIF
-        ENDDO
+      II=0
+      IPCT=1
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IST=1
+        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IF( GPPBUF%IPACK == 1 )THEN
+          DO J=JSTGLO,JSTGLO+IEND-IST
+            ZREAL(J)=GPPBUF%GPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
+          ENDDO
+          II=II+GPPBUF%IFIELDS
+        ELSE
+          CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+          DO J=JSTGLO,JSTGLO+IEND-IST
+            ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
+          ENDDO
+        ENDIF
+      ENDDO
 
-      ELSE
-        IBF = JF
-        IEF = JF
-        INF = 1
-        LLCOM=.FALSE.
-        IDIMG=NGPTOTG
-        INFL=1
-        CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,LLCOM)
-      ENDIF
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
 
@@ -691,10 +672,7 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRMLPPLG: GG ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING='WRMLPPLG:')
     ENDIF
 
   ENDDO
@@ -787,34 +765,23 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
       DO JF=JFLOOP,MIN(IEXMAX,JFLOOP+IFLDOUT-1)
         IGRIBCD = IGRIBIOEX(1,JF)
         ILEV    = IFLDLV(JF)
-        IF(LMESSP) THEN
-          II=0
-          IPCT=1
-          DO JSTGLO=1,NGPTOT,NPROMA
-            IST=1
-            IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-            IF( GPPBUF%IPACK == 1 )THEN
-              DO J=JSTGLO,JSTGLO+IEND-IST
-                ZREAL(J)=GPPBUF%GPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
-              ENDDO
-              II=II+GPPBUF%IFIELDS
-            ELSE
-              CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
-              DO J=JSTGLO,JSTGLO+IEND-IST
-                ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
-              ENDDO
-            ENDIF
-          ENDDO
-        ELSE
-          IBF = JF
-          IEF = JF
-          INF = 1
-          LLCOM=.FALSE.
-          IDIMG=NGPTOTG
-          INFL=1
-          CALL EXTGPF(INF,GPPBUF,IFLDPT,IBF,ZREAL,INFL,IDIMG,INFD,IFLDOFF,&
-           &LLCOM)
-        ENDIF
+        II=0
+        IPCT=1
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IST=1
+          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IF( GPPBUF%IPACK == 1 )THEN
+            DO J=JSTGLO,JSTGLO+IEND-IST
+              ZREAL(J)=GPPBUF%GPBUF(II*NPROMA+(IFLDPT(JF)-1)*IEND+J-JSTGLO+1)
+            ENDDO
+            II=II+GPPBUF%IFIELDS
+          ELSE
+            CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
+            DO J=JSTGLO,JSTGLO+IEND-IST
+              ZREAL(J)=ZGP(J-JSTGLO+1,IFLDPT(JF))
+            ENDDO
+          ENDIF
+        ENDDO
 
         CALL OSNDGPF(ZREAL,IGRIBCD,ILEV,IGRIBIOEX(2,JF))
 
@@ -864,10 +831,7 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
 ! output
 
       IF( NPROC > 1 )THEN
-        CALL MPE_BARRIER(IERR)
-        IF( IERR /= 0 )THEN
-          CALL ABOR1(' WRMLPPLG: GGEX ERROR IN MPE_BARRIER')
-        ENDIF
+        CALL MPL_BARRIER(CDSTRING='WRMLPPLG:')
       ENDIF
 
     ENDDO

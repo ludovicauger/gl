@@ -1,0 +1,180 @@
+#
+# ODB init-file for C-shell (or T-shell)
+#
+# Usage: source /cc/rd/ODBDIR/use_odb
+#
+
+if ( $?IFS_CYCLE   == 0 ) setenv IFS_CYCLE   22r3
+if ( $?ODB_VERSION == 0 ) setenv ODB_VERSION latest
+if ( $?ECLIB       == 0 ) setenv ECLIB       -lec
+
+setenv ODB_PLATFORM $ARCH
+setenv ODB_DIR      /cc/rd/ODBDIR
+setenv ODB_ROOT     $ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
+setenv ODB_SYSPATH  $ODB_ROOT/include
+setenv ODB_LIBPATH  $ODB_ROOT/lib
+setenv ODB_BINPATH  $ODB_ROOT/bin
+setenv ODB_RLDPATH  .:${ODB_SYSPATH}:${ODB_LIBPATH}
+setenv PATH         .:${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
+
+setenv ODB_COMPILER "$ODB_ROOT/bin/odb98.x -V -O3"
+
+if ( -f $ODB_DIR/include/odb98.flags.$ODB_VERSION ) then
+  setenv ODB_COMPILER_FLAGS "$ODB_DIR/include/odb98.flags.$ODB_VERSION"
+else
+  setenv ODB_COMPILER_FLAGS "$ODB_DIR/include/odb98.flags"
+endif
+
+setenv ODB_LIBS             "-L $ODB_LIBPATH -lodb"
+setenv ODB_IOASSIGN_MAXPROC 32
+setenv ODB_IOASSIGN_PARAMS  "-r 1m -w 1m"
+
+if ( "$ARCH" == "sgimips" ) then
+  # Get rid of FPU IEEE messages at the beginning
+  setenv _RLD_ARGS "-log /dev/null"
+  setenv SGI_ABI -n32
+  setenv ODB_F90      "f90 $SGI_ABI -mips4 -I$ODB_SYSPATH"
+  setenv ODB_CC       "cc $SGI_ABI -mips4 -woff 1174,1275,1552 -I$ODB_SYSPATH"
+  setenv ODB_LD       "ld $SGI_ABI -shared -mips4"
+  setenv LD_LIBRARYN32_PATH "${LD_LIBRARYN32_PATH}:${ODB_RLDPATH}"
+else if ( "$ARCH" == "hppa" ) then
+  setenv ODB_F90      "f90 +cpp=yes -DHPPA +ppu +Z -I$ODB_SYSPATH"
+  setenv ODB_CC       "c89 -DHPPA -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH"
+  setenv ODB_LD       "ld -b"
+  if ( $?SHLIB_PATH == 0 ) then
+    setenv SHLIB_PATH "${ODB_RLDPATH}"
+  else
+    setenv SHLIB_PATH "${SHLIB_PATH}:${ODB_RLDPATH}"
+  endif
+  setenv ODB_REPORTER "xterm -e vi -R"
+  setenv ODB_PLOTTER "echo Cannot plot on HPPA : "
+else if ( "$ARCH" == "sun4" ) then
+  # Get rid of FPU IEEE messages at the beginning
+  setenv ODB_F90      "f90 -g -xpp=cpp -I$ODB_SYSPATH"
+  setenv ODB_CC       "cc -g -I$ODB_SYSPATH -DSUN4"
+  setenv ODB_LD       "ld -dy -G"
+#  setenv LD_LIBRARY_PATH "/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
+  setenv ODB_PLOTTER "echo Cannot plot on SUN4 : "
+endif
+
+if ( $?ODB_EDITOR == 0 ) then
+  if ( $?EDITOR == 0 ) then
+    setenv ODB_EDITOR emacs
+  else
+    set editor=`basename $EDITOR`
+    if ( "$editor" == "vi" ) then
+      setenv ODB_EDITOR "xterm -e $EDITOR"
+    else
+      setenv ODB_EDITOR "$EDITOR"
+    endif
+  endif
+# setenv ODB_EDITOR   "xterm -e vi"
+# setenv ODB_EDITOR   "ie"
+# setenv ODB_EDITOR   "pipe"
+endif
+
+# Pause mechanism
+  setenv ODB_WILL_PAUSE 1
+# unsetenv ODB_WILL_PAUSE
+
+# Packing upon creation on=1/off=0 all together (ALL columns ==> no PCMA) ?
+  unsetenv ODB_PACKING
+# setenv ODB_PACKING 0
+
+# When to turn packing off on a particular column ?
+  unsetenv ODB_PACK_THRESHOLD
+# setenv ODB_PACK_THRESHOLD 8192    # bytes
+  unsetenv ODB_PACK_FACTOR
+# setenv ODB_PACK_FACTOR "2.0"      # Ratio between packed vs. unpacked
+
+# Print message about auto-turning off the packing
+  unsetenv ODB_PACK_PRTMSG
+# setenv ODB_PACK_PRTMSG 1
+
+# Plotting utility
+  if ( $?ODB_PLOTTER == 0 ) setenv ODB_PLOTTER  "plotobs.x -b"
+
+# Reporting utility
+#  if ( $?ODB_REPORTER == 0 ) setenv ODB_REPORTER b3.x
+  if ( $?ODB_REPORTER == 0 ) setenv ODB_REPORTER b4.x
+  setenv ODB_GHOSTVIEW "ghostview -land"
+  setenv ODB_XY_PLOTTER "odbxyplot"
+  setenv ODB_XY_COL_X   1
+  setenv ODB_XY_COL_Y   2
+  setenv ODB_XY_COL_T   0
+
+# Max. no. of handles (i.e. simultaneously open ODBs)
+  if ( $?ODB_MAXHANDLE == 0 ) setenv ODB_MAXHANDLE 5
+
+# Setup
+  setenv ODB_SETUP_SHELL /bin/csh
+
+# Tracing
+# unsetenv ODB_TRACE_FILE
+# setenv ODB_TRACE_FILE /my_path/my_trace_file
+# setenv ODB_TRACE_FLUSH_FREQ 10
+
+# Error tracing
+  setenv ODB_ERRTRA 1
+# unsetenv ODB_ERRTRA
+
+# Hash table
+  unsetenv ODB_HASHSIZE
+  unsetenv ODB_HASHDEBUG
+  unsetenv ODB_HASHHITS
+# setenv ODB_HASHSIZE 30013
+# setenv ODB_HASHDEBUG 1
+# setenv ODB_HASHDEBUG 2
+# setenv ODB_HASHDEBUG -1000
+# setenv ODB_HASHHITS  5
+
+# Print SQL (in report printing)
+# setenv ODB_PRINT_SQL 1
+  setenv ODB_PRINT_SQL 0
+
+# Suppress printing Data or LEN_xxx or OFF_xxx columns (in report printing)
+# If you want data columns NOT to be suppressed make sure you have bits 0001 = 1
+# If you want LEN_xx columns NOT to be suppressed make sure ...         0010 = 2
+# If you want OFF_xx columns NOT to be suppressed make sure ...         0100 = 4
+# If you want Bitfield columns NOT to be suppressed make sure ...       1000 = 8
+# For combination, use arithmetic-OR (ie. add subcomponents up) :
+# -- for all               ==> use value of 1+2+4+8 = 15 i.e. 1111
+# -- for data and LEN_xxx  ==> use value of 1+2     = 3
+# -- for data and OFF_xxx  ==> use value of 1+  4   = 5
+# -- for LEN_xxx & OFF_xxx ==> use value of   2+4   = 6 (i.e. no actual data cols)
+# -- for activation of Bitfield columns : add 8
+# setenv ODB_PRINT_DATA_COL 11
+  setenv ODB_PRINT_DATA_COL 3
+# setenv ODB_PRINT_DATA_COL 1
+# setenv ODB_PRINT_DATA_COL 0
+
+# ODB-viewer specific :
+  setenv ODB_VIEWER_REMOVE_DUPLICATES 1
+# setenv ODB_VIEWER_REMOVE_DUPLICATES 0
+# setenv ODB_VIEWER_RAD2DEG 0
+# setenv ODB_VIEWER_RAD2DEG 1
+  setenv ODB_VIEWER_ENV_FILE /dev/null
+
+# cma2odb timeslot resolution (to simulate pre-ODB system) in seconds
+  setenv ODB_TIMESLOT_RESOLUTION 60
+# setenv ODB_TIMESLOT_RESOLUTION  1
+
+#*************************************************
+
+tty -s
+if ( $status == 0 ) then
+  setenv MANPATH $ODB_DIR/man:$MANPATH
+  banner 0db
+  env | grep ^ODB_ | sort
+  echo "Some useful commands:"
+  echo "odbf90     - Compiles ODB/F90 application"
+  echo "odbcomp    - Compiles ODB data layout & view definitions"
+#  echo "odblink    - Regenerate the ODB-database specific shareadble object (<DBASE>.so)"
+#  echo "odbvlink   - Regenerate the VIEW-specific shareable object(s) (.so -file(s))"
+  echo "odbviewer  - Generates reports and coverage plots of view requests"
+  echo "cma2odb    - ECMA/ECMASCR or CCMA to ODB conversion (IFS cycle $IFS_CYCLE)"
+  echo "odb2ecma   - ODB to ECMA/ECMASCR conversion (IFS cycle $IFS_CYCLE)"
+  echo "odbshuffle - Observation shuffle tool (e.g. ECMA->CCMA and vice versa)"
+endif
+
+#*************************************************

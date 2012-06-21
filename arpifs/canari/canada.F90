@@ -4,12 +4,10 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
                   &KNX,    KNLX,   LDFLAI, LDFLAJ, KNM,&
                   &PSIGPS, PRESIA, PSIGA,  KNPR)
 !-----------------------------------------------------------------------
-!  DK CANADA: Pour une liste de variables en un ensemble de points
-!  ---------  selection geographique, statistique et/ou analyse
+!   CANADA : Pour une liste de variables en un ensemble de points,
+!   ------   selection geographique, statistique et/ou analyse
 !
-!  auteur        : YD 09/89
-!  modifications : MCP 02/90, VC 03/92, 08/92, 08/94, PM 01/93,
-!                  Ph.C 03/96
+!   auteur : YD 09/89
 !-----------------------------------------------------------------------
 !  ENTREES:
 !  -------
@@ -44,6 +42,9 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 !  SOUS-PROGRAMMES: CASGVA, CASSVA, CATRMA, CALINA, CAIMMA
 !  ---------------  CAINSU, MXMAOP, RDOT
 
+!  MODIFICATIONS: MCP 02/90, VC 03/92, 08/92, 08/94, PM 01/93, Ph.C 03/96
+!  -------------  FT  11/00  CMAFOC --> ODB
+
 !  REMARQUES:
 !  ---------
 !   KQUOI = 1,2 ou 3 ou bien KQUOI = 0 puis -1,-2 ou -3
@@ -54,17 +55,16 @@ SUBROUTINE CANADA (KQUOI,  KANTY,  KTASK,  PDISTR, PDELTA, PDELPI,&
 #include "tsmbkind.h"
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA   ,JPNPM2
-USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV   ,JPPXZ    ,&
-            &JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
-            &JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN
+USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV   ,JPPXZ   ,&
+                     &JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
+                     &JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMCMBDY , ONLY : NCMFLG   ,NCMESQN
-USE YOMOBA   , ONLY : ROBSAR   ,MUTILW
+USE YOMDB    , ONLY : MOBODY   ,MDBFLG   ,MDBESQN
+USE YOMOBA   , ONLY : MUTILW
 USE YOMLUN   , ONLY : NULOUT
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
 USE QAKEKI   , ONLY : NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
-            &NCUH2M   ,NCUV10   ,NCUSST   ,NCURR
-
+                     &NCUH2M   ,NCUV10   ,NCUSST   ,NCURR
 
 IMPLICIT NONE
 
@@ -104,13 +104,12 @@ REAL_B ::    ZMATBI(JPNPM2,JPNPM2), ZRESID(JPNPM2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAD, IBP, IFLAG, IFLG, IITER, IIV, INUW,&
-             &JH, JO, JSEL, JV, JVAR, JX
+            &JH, JO, JSEL, JV, JVAR, JX
 
 !     LOCAL REAL SCALARS
 REAL_B :: PKZ1, ZA2, ZKZ, ZNU2, ZVAR
 
 
-#include "fcobs.h"
 #include "qabitu.h"
 #include "qavari.h"
 
@@ -190,7 +189,7 @@ DO JH = 1 , KNBPH
 
 !  - 2.3 - selection statistique par verticale et mise a jour des flags
 
-  IF ( IABS(KQUOI) == 2.OR. IABS(KQUOI) == 3 ) THEN
+  IF ( IABS(KQUOI) == 2 .OR. IABS(KQUOI) == 3 ) THEN
 
 !  ZDXMBV contient les covariances normees (le second membre)
 !  et les valeurs absolues des correlations
@@ -204,27 +203,27 @@ DO JH = 1 , KNBPH
 !  initialisation du code d'utilisation et fabrication de la matrice 
 !  du systeme lineaire par verticale
 
-    IF ( IABS(KQUOI) == 3.AND. INPRV /= 0 ) THEN
+    IF ( IABS(KQUOI) == 3 .AND. INPRV /= 0 ) THEN
 
       IF ( KANTY == 0 ) THEN
         IFLAG  = 1
 
         IF ( LDFLAI(JPPXZ) ) THEN
-          IBP    = NCUPS
+          IBP = NCUPS
         ELSEIF ( LDFLAI(JPPXT) .OR. LDFLAI(JPPXU) .OR.LDFLAI(JPPXV) ) THEN
-          IBP    = NCUUVT
+          IBP = NCUUVT
         ELSEIF ( LDFLAI(JPPXHU) ) THEN
-          IBP    = NCUHU
+          IBP = NCUHU
         ELSEIF ( LDFLAI(JPPXT2) ) THEN
-          IBP    = NCUT2M 
+          IBP = NCUT2M 
         ELSEIF ( LDFLAI(JPPXH2) ) THEN
-          IBP    = NCUH2M
+          IBP = NCUH2M
         ELSEIF ( LDFLAI(JPPXU1) .OR. LDFLAI(JPPXV1) ) THEN
-          IBP    = NCUV10
+          IBP = NCUV10
         ELSEIF ( LDFLAI(JPPXST) ) THEN
-          IBP    = NCUSST
+          IBP = NCUSST
         ELSEIF ( LDFLAI(JPPXSN) ) THEN
-          IBP    = NCURR 
+          IBP = NCURR 
         ELSE
           GOTO 233
         ENDIF
@@ -232,10 +231,10 @@ DO JH = 1 , KNBPH
         DO JVAR = 1 , JPNVY
           DO JSEL = 1 , INSELV(JVAR)
             IAD  = IASELV(JVAR,JSEL)
-            IFLG = INTREA(ROBSAR(IAD+NCMFLG))
+            IFLG = MOBODY(IAD,MDBFLG)
             IFLG = KBIT1OU0(IFLG,IFLAG,IBP)
-            ROBSAR(IAD+NCMFLG) = REAINT(IFLG)
-            INUW = INTREA(ROBSAR(IAD+NCMESQN))
+            MOBODY(IAD,MDBFLG) = IFLG
+            INUW = MOBODY(IAD,MDBESQN)
             MUTILW(INUW) = MUTILW(INUW) + 1
           ENDDO
         ENDDO
@@ -311,7 +310,7 @@ DO JH = 1 , KNBPH
                  &PRESIA(JH,1,1), KNBPH, 1, KNLX*KNBPV, INPRV, 1)
     ENDIF
 
-  ELSEIF ( IABS(KQUOI) == 1.OR. IABS(KQUOI) == 2 ) THEN
+  ELSEIF ( IABS(KQUOI) == 1 .OR. IABS(KQUOI) == 2 ) THEN
 
 !-----------------------------------------------------------------------
 !  - 3 -  Pour chaque point sur la verticale
@@ -403,10 +402,10 @@ DO JH = 1 , KNBPH
           DO JVAR = 1 , JPNVY
             DO JSEL = 1 , INSELS(JVAR)
               IAD  = IASELS(JVAR,JSEL)
-              IFLG = INTREA(ROBSAR(IAD+NCMFLG))
+              IFLG = MOBODY(IAD,MDBFLG)
               IFLG = KBIT1OU0(IFLG,IFLAG,IBP)
-              ROBSAR(IAD+NCMFLG) = REAINT(IFLG)
-              INUW = INTREA(ROBSAR(IAD+NCMESQN))
+              MOBODY(IAD,MDBFLG) = IFLG
+              INUW = MOBODY(IAD,MDBESQN)
               MUTILW(INUW) = MUTILW(INUW) + 1
             ENDDO
           ENDDO
@@ -414,7 +413,7 @@ DO JH = 1 , KNBPH
         ENDIF
 
         CALL CATRMA (KTASK,IASELS(1,1),IOSELS(1,1),INSELS(1),&
-         &INPRS,ZMATBI(1,1),ZRESID(1),IIV)
+                    &INPRS,ZMATBI(1,1),ZRESID(1),IIV)
       ENDIF
 
 !  - 3.2 - analyse point par point
@@ -427,7 +426,7 @@ DO JH = 1 , KNBPH
 
       IF ( INPRS == 0 ) THEN
 
-        DO JX=1,KNLX
+        DO JX = 1,KNLX
           PRESIA(JH,JX,JV) = _ZERO_
           PSIGA(JH,JX,JV) = PSIGPS(JH,JX,JV)
         ENDDO
@@ -435,7 +434,7 @@ DO JH = 1 , KNBPH
       ELSE
         IITER = 0
         CALL CALINA (ZMATBI(1,1), ZDXMB(1,1,JV), ZPOIDS(1,1,JV),&
-         &JPNPM2, JPNPM, JPNPM2, INPRS, KNLX, IITER)
+                    &JPNPM2, JPNPM, JPNPM2, INPRS, KNLX, IITER)
 
         IF ( IITER < 1 ) THEN
           WRITE (NULOUT,501)
@@ -467,7 +466,7 @@ DO JH = 1 , KNBPH
 !  calcul des residus analyses
 
         CALL MXMAOP(ZPOIDS(1,1,JV), JPNPM2, 1, ZRESID(1), 1, 1,&
-         &PRESIA(JH,1,JV), KNBPH, 1, KNLX, INPRS, 1)
+                   &PRESIA(JH,1,JV), KNBPH, 1, KNLX, INPRS, 1)
       ENDIF
 
 !-----------------------------------------------------------------------

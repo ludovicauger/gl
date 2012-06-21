@@ -40,6 +40,7 @@ subroutine sumpini(kulnam)
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 00-04-17 by J. Vivoda: LMSEEP in 1 proc without calls to MPE
 !        Modified 00-05-26 by E. Sevault: introduction of LMPOFF
+!        Modified 00-09-01 by D.Dent    : MPE to MPL conversion
 
 !     ------------------------------------------------------------------
 
@@ -51,15 +52,15 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,&
             &NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    ,&
             &CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,&
-            &NTASKS   ,NSPACE   ,NCYCLE   ,NFFTCR   ,NSTART   ,&
+            &NCYCLE   ,NFFTCR   ,NSTART   ,&
             &NSTOP    ,NQUAD    ,N2DINI   ,NSPPR    ,&
             &NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,&
             &NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,&
             &NFRDHP   ,NFRCO    ,NOPGMR   ,NPROC    ,&
-            &NOUTPUT  ,NMESSP   ,NPRINTLEV,NI0      ,NFRMASSCON,&
+            &NOUTPUT  ,NPRINTLEV,NI0      ,NFRMASSCON,&
             &NI1      ,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
             &NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,NPROCK   ,&
-            &LCRAYPVP ,LMLTSK   ,&
+            &LCRAYPVP ,&
             &LGRBOP   ,&
             &LARPEGEF ,LSMSSIG  ,&
             &LSLAG    ,LAPRXPK  ,&
@@ -69,7 +70,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
             &LSIMOB   ,LELAM    ,LFULLIMP ,&
             &LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,&
-            &LMESSP   ,LMPOFF   ,&
+            &LMPOFF   ,&
             &LBACKG   ,LMINIM   ,LSCREEN  ,&
             &LREFOUT  ,&
             &LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
@@ -77,26 +78,28 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
             &LRADVTORO,LRDAORG  ,LVERCOR
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LPARALLEL
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
-USE YOMSTATS , ONLY : LSTATS   ,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,&
-            &LTRACE_STATS,NTRACE_STATS
 USE YOM_DISTRIBUTED_VECTORS
+USE YOMCVER  , ONLY : LVERTFE  ,  NVSCH
 
+USE MPL_MODULE
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: kulnam
 
-character*1 YLSERIAL
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDV_CHUNK_SIZE, ierr, isqr, ja, NPROCA, NPROCB
+INTEGER_M :: IDV_CHUNK_SIZE, ierr, isqr, ja, NPROCA, NPROCB,NTRACE_STATS
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LSLPHY, LVSLWBC
+LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LSLPHY, LVSLWBC, &
+          &LSLADREP
+LOGICAL :: LSTATS   ,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,&
+            &LTRACE_STATS
 
 #include "nampar0.h"
 #include "namct0.h"
@@ -105,7 +108,6 @@ LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LSLPHY, LVSLWBC
 kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP
 OPEN(KULNAM,ACTION="READ")
-
 !     read NAMPAR namelist
 !     --------------------
 
@@ -118,9 +120,7 @@ nprgpew=0
 nprtrw =0
 nprtrv =0
 noutput=1
-lmessp=.false.
 lmpoff=.false.
-nmessp=0
 lmpdiag=.false.
 idv_chunk_size = 1023
 
@@ -128,7 +128,11 @@ lstats = .false.
 lstatscpu = .false.
 lsyncstats = .true.
 ldetailed_stats = .false.
-
+ltrace_stats = .false.
+ntrace_stats = 0
+mp_type=JP_BLOCKING_STANDARD
+mbx_size=0
+limp=.false.
 
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
@@ -140,58 +144,43 @@ read(kulnam,nam_distributed_vectors)
 !     Determine processor values if only nproc is supplied
 !     ----------------------------------------------------
 
-if (lmessp) then
+if (nproca > 0.and.nprocb > 0) then
+  if (nproc > 0.and.nproca*nprocb /= nproc) call abor1(&
+   &'sumpini: inconsistency between nproca, nprocb, and nproc')
+  nproc=nproca*nprocb
+  nprgpns=nproca
+  nprgpew=nprocb
+else
+  if (nprgpns > 0.and.nprgpew > 0) then
+    
+    if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
+     &'sumpini: inconsistency between nprgpns, nprgpew, and &
+     &nproc')
+    nproc=nprgpns*nprgpew
 
-  nmessp=1
-  if (nproca > 0.and.nprocb > 0) then
-    if (nproc > 0.and.nproca*nprocb /= nproc) call abor1(&
-     &'sumpini: inconsistency between nproca, nprocb, and nproc')
-    nproc=nproca*nprocb
-    nprgpns=nproca
-    nprgpew=nprocb
   else
-    if (nprgpns > 0.and.nprgpew > 0) then
-
-      if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
-       &'sumpini: inconsistency between nprgpns, nprgpew, and &
-       &nproc')
-      nproc=nprgpns*nprgpew
-
-    else
 
 !           calculate nprgpns and nprgpew from supplied nproc
 !           this version selects most square-like distribution
 
-      isqr=int(sqrt(real(nproc,JPRB)))+1
-      do ja=1,isqr
-        if (nproc/ja*ja == nproc) nprgpew=ja
-      enddo
-      nprgpns=nproc/nprgpew
-    endif
+    isqr=int(sqrt(real(nproc,JPRB)))+1
+    do ja=1,isqr
+      if (nproc/ja*ja == nproc) nprgpew=ja
+    enddo
+    nprgpns=nproc/nprgpew
   endif
-
-  if ( nproc > 1 ) lmpoff=.false.
-
-else
-
-  nproc=1
-  nprgpns=1
-  nprgpew=1
-  if(lstats)then
-    call abor1('sumpini:lstats=true incompatible with lmessp=.false.')
-  endif
-
 endif
 
-!    init mpe lib according to mp switch
+if ( nproc > 1 ) lmpoff=.false.
+
+
+!    init mpl lib according to mp switch
 ! I don't know why we have to close and re-open KULNAM but it fails
 ! otherwise on the vpp5000 /MH
 CLOSE(KULNAM)
-if (lmpoff) then
-  lparallel=.false.
-else
-  lparallel=.true.
-  call mpe_init(.false.,ierr)
+if (.not.lmpoff) then
+  call mpl_init
+
 endif
 OPEN(KULNAM,ACTION="READ")
 
@@ -217,11 +206,17 @@ call sualmp0
 !    Sets up distributed memory environment if required
 
 call su0dminit
-call sutag
-call sumpi
-if(lstats) then
-  call sustats
+if (.not.lmpoff) then
+  call mpl_buffer_method(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS)
 endif
+
+
+call sutag
+
+call gstats_setup(nproc,myproc,nprcids,&
+&lstats,lstatscpu,lsyncstats,ldetailed_stats,ltrace_stats,&
+ &ntrace_stats)
+call gstats_psut
 
 call setup_distvec(nproc,myproc,mintet,mrealt,&
     &mt_distributed_vector,idv_chunk_size,nprcids)

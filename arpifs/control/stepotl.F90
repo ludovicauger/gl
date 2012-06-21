@@ -5,12 +5,8 @@ SUBROUTINE STEPOTL(CDCONF)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,&
-            &LOPDIS   ,LOBS     ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMECTAB , ONLY : NTSLOTNO
-USE YOMCUN   , ONLY : CMAFILES
-USE YOMVRTL  , ONLY : LOBSTL
 
 #ifdef DOC
 
@@ -28,13 +24,13 @@ USE YOMVRTL  , ONLY : LOBSTL
 !        --------------------
 !     CHARACTER*9 CDCONF
 !   1 : configuration of IOPACK      write the trajectory
-!   2 : configuration of LTINV      inverse Legendre transform
-!   3 : configuration of FTINV      inverse Fourier transform
+!   2 : configuration of TRANSINVH  inverse Legendre transform
+!   3 : configuration of TRANSINVH  inverse Fourier transform
 !   4 : configuration of CPCTL      lin. tan. grid point computations
 !   5 : configuration of POSTL      post processing
-!   6 : configuration of OBSVTL      comparison to observations
-!   7 : configuration of FTDIR      direct Fourier transform
-!   8 : configuration of LTDIR      direct Legendre transform
+!   6 : configuration of OBSVTL     comparison to observations
+!   7 : configuration of TRANSDIRH  direct Fourier transform
+!   8 : configuration of TRANSDIRH  direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
 
 
@@ -66,6 +62,7 @@ USE YOMVRTL  , ONLY : LOBSTL
 !        F. Bouttier : 95-12-28 Clean calls to OBSV using config string
 !        M.Hamrud    : 97-02-24 Use OBSVTL instead of OBSV
 !        D.Dent      : 97-10-02 Replace SECOND by USER_CLOCK 
+!        M.Hamrud    : 00-10-25 implementation of transform package
 !     --------------------------------------------------- 
 #endif
 
@@ -84,17 +81,6 @@ INTERFACE
 END INTERFACE
 
 CHARACTER*9 CDCONF
-!   1 : configuration of IOPACK      write the trajectory
-!   2 : configuration of LTINV      inverse Legendre transform
-!   3 : configuration of FTINV      inverse Fourier transform
-!   4 : configuration of GPCTL      lin. tan. grid point computations
-!   5 : configuration of POSTL      post processing
-!   6 : configuration of OBSVTL      comparison to observations
-!   7 : configuration of FTDIR      direct Fourier transform
-!   8 : configuration of LTDIR      direct Legendre transform
-!   9 : configuration of SPC        spectral space computations
-
-CHARACTER*65 CLDAYF
 
 !     ------------------------------------------------------------------
 
@@ -112,13 +98,8 @@ IF(NCONF/100 /= 3)THEN
   ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
   IJUM=NINT(MAX(ZJUM/100._JPRB,_ONE_))
   IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
-    IF(LCRAYPVP) THEN
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,4F8.3)')&
-       &NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
-    ELSE
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,3F8.3)')&
-       &NSTEP,CDCONF,ZVT,ZCT,ZWT
-    ENDIF
+    WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9,3F8.3)')&
+     &NSTEP,CDCONF,ZVT,ZCT,ZWT
   ENDIF
 ENDIF
 
@@ -127,8 +108,8 @@ IF (LOPDIS) THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-!*       1.    WRITE TRAJECTORY
-!              ----------------
+!*       1.    READ TRAJECTORY (NOT NORMALLY DONE HERE ANY LONGER).
+!              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
 
@@ -137,18 +118,18 @@ IF(CDCONF(1:1) /= '0')THEN
 ENDIF
 !     ------------------------------------------------------------------
 
-!*       2.    INVERSE LEGENDRE TRANSFORMS.
-!              ----------------------------
+!*       2.    INVERSE TRANSFORMS.
+!              -------------------
 
 IF(CDCONF(2:2) /= '0')THEN
 
-  CALL LTINVH(CDCONF(2:2))
+  CALL TRANSINVH(CDCONF)
 
 ENDIF
 !     ------------------------------------------------------------------
 
-!*       3.   FOURIER TRANSFORMS AND GRIDPOINT COMPUTATIONS.
-!             ----------------------------------------------
+!*       3.    GRIDPOINT COMPUTATIONS.
+!             ------------------------
 
 IF(CDCONF(3:7) /= '00000') THEN
 
@@ -160,30 +141,15 @@ ENDIF
 !*       4.    JO COMPUTATION
 !              --------------
 
-IF (LOBS.AND.(CDCONF(6:6) == 'V'.AND..NOT.LMESSP)) THEN
-!       Decide on whether to do direct or TL Jo computations
-  IF(NCONF == 131)THEN
-    IF(LOBSTL)THEN
-      IF(.NOT.LMESSP) THEN
-        CALL OBSVTL
-      ENDIF
-    ELSE
-      CALL OBSV('DI')
-    ENDIF
-  ELSE
-    CALL ABOR1('STEPOTL:UNKNOWN WAY TO USE OBSERVATIONS')
-  ENDIF
-
-  WRITE(NULOUT,'(''    WE HAVE DONE FILE NAME    : '',A)')CMAFILES(NTSLOTNO)
-ENDIF
+!Moved to CNT4TL
 !     ------------------------------------------------------------------
 
-!*       8.    DIRECT LEGENDRE TRANSFORMS.
-!              ---------------------------
+!*       8.    DIRECT TRANSFORMS.
+!              ------------------
 
 IF(CDCONF(8:8) /= '0')THEN
 
-  CALL LTDIRH(CDCONF(8:8))
+  CALL TRANSDIRH(CDCONF)
 
 ENDIF
 !     ------------------------------------------------------------------

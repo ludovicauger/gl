@@ -49,16 +49,15 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
 !        Modified : 93-06-2  by P. Courtier imposes symmetric grid
 !        Modified : 93-02-07 by R. El Khatib (computation of the reduced grid)
+!        Modified : 00-10-25 by M.hamrud (remove dead code)
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE PARDIM   , ONLY : JPMXGL
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDLON    ,NSMAX
-USE YOMLEG   , ONLY : RPNM     ,RW       ,NPMS
+USE YOMDIM   , ONLY : NDGL     ,NDGNH
 USE YOMRGRI  , ONLY : NRGRI    ,RALIAS
-USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 
 
 IMPLICIT NONE
@@ -74,17 +73,11 @@ INTEGER_M :: KULOUT
 
 #include "namrgri.h"
 INTEGER_M :: KLOEN(KDGSA:KDGEN)
-REAL_B :: PPNM(NLEI3D,NSPOLEGD)
-REAL_B :: ZGR(0:(NDLON-1)/3,NDGNH,2)
-REAL_B :: ZORTH(0:NSMAX,0:NSMAX),ZONE(0:NSMAX,0:NSMAX)
-INTEGER_M :: IFFTP0(NDLON)
-INTEGER_M :: ILOEN(NDGNH)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBFFT, ILOTOT, INMAX, IOMAX, J, JGL, JM, JM1, JM2, JN1, JN2, JO
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZMAX
 
 
 !     ------------------------------------------------------------------
@@ -93,7 +86,7 @@ REAL_B :: ZMAX
 !          ----------------
 
 IF(KDGL >= JPMXGL)THEN
-  CALL ABOR1('SURGRI')
+  CALL ABOR1('SURGRI:KDGL >= JPMXGL')
 ENDIF
 
 RALIAS=-4._JPRB
@@ -103,110 +96,6 @@ WRITE(KULOUT,FMT='('' COMMON YOMRGRI'')')
 WRITE(KULOUT,FMT='(''   RALIAS = '',F4.0)') RALIAS
 !     ------------------------------------------------------------------
 
-! Computation of reduced grid temporarily (?) disabled
-
-IF (.FALSE.) THEN
-
-!*         2. COMPUTE REDUCED GRID
-!          ------------------------
-
-
-!          2.1 Check orthogonality of polynomials
-  INMAX=MIN((NDLON-1)/3,NSMAX)
-  WRITE(KULOUT,*) ' INMAX = ',INMAX
-!     Check orthogonality of polynomials up to IOMAX with those within INMAX
-!     IOMAX=NSMAX ==> quadratic grid IF NSMAX=INMAX*1.5 (oversized NSMAX)
-!     IOMAX=INMAX ==> linear grid
-  DO JM1=0,NSMAX
-    DO JM2=0,NSMAX
-      ZONE(JM1,JM2)=_ZERO_
-    ENDDO
-  ENDDO
-  DO JM=0,NSMAX
-    ZONE(JM,JM)=_ONE_
-  ENDDO
-  DO JO=1,2
-    IF(JO == 1)THEN
-      IOMAX=NSMAX
-    ELSE
-      IOMAX=INMAX
-    ENDIF
-    DO JM=0,INMAX
-      DO JN1=JM,INMAX
-        DO JN2=JM,IOMAX
-          ZORTH(JN1,JN2)=_ZERO_
-        ENDDO
-      ENDDO
-      DO JGL=NDGNH,1,-1
-        DO JN1=JM,INMAX
-          DO JN2=JM,IOMAX
-            ZORTH(JN1,JN2)=ZORTH(JN1,JN2)+&
-             &RPNM(JGL,NPMS(JM)+NSMAX+2-JN1)*&
-             &RPNM(JGL,NPMS(JM)+NSMAX+2-JN2)&
-             &*REAL(1+(-1)**MOD(JN1-JM,2)*(-1)**MOD(JN2-JM,2),JPRB)&
-             &*RW(JGL)
-          ENDDO
-        ENDDO
-        ZMAX=-_ONE_
-        DO JN1=JM,INMAX
-          DO JN2=JM,IOMAX
-            ZMAX=MAX(ZMAX,ABS(ZORTH(JN1,JN2)-ZONE(JN1,JN2)))
-          ENDDO
-        ENDDO
-        ZGR(JM,JGL,JO)=ZMAX
-      ENDDO
-    ENDDO
-  ENDDO
-  DO JO=1,2
-    IF(JO == 1)THEN
-      IOMAX=NSMAX
-    ELSE
-      IOMAX=INMAX
-    ENDIF
-    DO JM=0,INMAX
-      DO JGL=NDGNH,1,-1
-        ZGR(JM,JGL,JO)=LOG10(ZGR(JM,JGL,JO))
-      ENDDO
-    ENDDO
-  ENDDO
-
-!          2.2 Compute reduced grid
-  CALL SUFFTP(NDLON,IFFTP0)
-  DO JGL=1,NDGNH
-!     linear grid
-    DO JM=INMAX,0,-1
-      IF ((ZGR(JM,MIN(NDGNH,JGL+1),2)) >= -12._JPRB)THEN
-        ILOEN(JGL)=2*MIN(JM+1,INMAX)+1
-        GO TO  223
-      ENDIF
-    ENDDO
-    223 CONTINUE
-!     quadratic grid
-    DO JM=INMAX,0,-1
-      IF ((ZGR(JM,MIN(NDGNH,JGL+1),1)) >= RALIAS)THEN
-        ILOEN(JGL)=MAX(ILOEN(JGL),3*MIN(JM+1,INMAX)+1)
-        GO TO  225
-      ENDIF
-    ENDDO
-    225 CONTINUE
-    IBFFT=ILOEN(JGL)
-!     fft compatibility
-    DO J=ILOEN(JGL),NDLON
-      IF (IFFTP0(J) == 0)THEN
-        ILOEN(JGL)=J
-        GO TO  229
-      ENDIF
-    ENDDO
-    229 CONTINUE
-  ENDDO
-
-  DO J=1,NDGNH
-    NRGRI(J)=ILOEN(J)
-  ENDDO
-
-ENDIF
-
-!     ------------------------------------------------------------------
 
 !*         3. MODIFY REDUCED GRID ACCORDING TO NAMELIST
 !          --------------------------------------------

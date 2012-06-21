@@ -1,5 +1,5 @@
-SUBROUTINE FPOSHOR(KPCT,KGL1,KBUFP1,KDGSA,KDGEN,PBUF1,KAFPB,&
- &KFLDFPB,KFPB1,KDYN,KPHY,KSTALAT,CDCONF)
+SUBROUTINE FPOSHOR(KPCT,KGL1,KDGSA,KDGEN,PBUF1,KAFPB,&
+ &KFLDFPB,KDYN,KPHY,KSTALAT,CDCONF)
 
 
 #include "tsmbkind.h"
@@ -23,7 +23,7 @@ USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO  ,MFPFISO
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
 USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
 USE YOMFPC   , ONLY : NFPCLI   ,NFPDOM   ,NFPINDYN ,NFPINPHY
-USE YOMCT0   , ONLY : LMESSP   ,LALLOPR
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NFPEXT   ,NFRSTLOFF
 USE YOMPHY   , ONLY : LMPHYS
@@ -55,21 +55,14 @@ USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!     KBUFP1 used only if not distributed memory.
 
 !     All dummy arguments are input ones.
 
 !     KPCT   : packet pointer of the working task
 !     KGL1   : first (local) latitude in packet KPCT
-!     KBUFP1 : pointer of each packet in buffer 1
-!              Used only if not distributed memory.
-!     KDGSA  : first dimension of KBUFP1
-!     KDGEN  : last dimension of KBUFP1
 !     PBUF1  : buffer 1 which contain the fields to interpolate
 !     KAFPB  : horizontal dimension of a field in the buffer
 !     KFLDFPB: number of fields in buffer
-!     KFPB1  : number of packets in buffer 1
-!              KFPB1 is necessary equal to 1 if distributed memory.
 !     KDYN   : number of dynamic fields in buffer
 !     KPHY   : number of physical fields in buffer
 !     KSTALAT: start adress of each latitude in rows
@@ -138,12 +131,11 @@ IMPLICIT NONE
 CHARACTER*1,INTENT(IN) :: CDCONF
 !     * scalar integers:
 INTEGER_M,INTENT(IN) :: KPCT,KDGSA,KDGEN,KAFPB,KFLDFPB
-INTEGER_M,INTENT(IN) :: KFPB1,KDYN,KPHY,KGL1
+INTEGER_M,INTENT(IN) :: KDYN,KPHY,KGL1
 !     * control variables used only if LMESSP=.F.
-INTEGER_M,INTENT(IN) :: KBUFP1(KDGSA:KDGEN)
 INTEGER_M,INTENT(IN) :: KSTALAT(KDGSA:KDGEN)
 !     * buffers to be interpolated:
-REAL_B,INTENT(IN) :: PBUF1(KAFPB*KFLDFPB*KFPB1)
+REAL_B,INTENT(IN) :: PBUF1(KAFPB*KFLDFPB)
 
 !     LOCAL:
 !     * weights and indexes:
@@ -211,20 +203,13 @@ LLSUBROW=NFPBSR(KPCT) >= 1
 IF (LLSUBROW) THEN
 
 !       Size of a field in input buffers
-  IFLDSIZB=KAFPB*KFPB1
+  IFLDSIZB=KAFPB
 
-!       SM/DM aspects
-  IF (LMESSP) THEN
-    IDIM1N=1-NDLON
-    IDIM1X=NDLON+NDLON
-    IDIM2N=NDGSAL-NFPWIDE
-    IDIM2X=NDGENL+NFPWIDE
-  ELSE
-    IDIM1N=0
-    IDIM1X=NDLON+2
-    IDIM2N=NDGSAG
-    IDIM2X=NDGENG
-  ENDIF
+  IDIM1N=1-NDLON
+  IDIM1X=NDLON+NDLON
+  IDIM2N=NDGSAL-NFPWIDE
+  IDIM2X=NDGENL+NFPWIDE
+
 
 !       Adiabatic/diabatic and quadratic/bilinear aspects 
   IF (LFPOSBUF) THEN
@@ -449,10 +434,10 @@ DO JBSR=1,NFPBSR(KPCT)
 !        2.3.2 INTERPOLATIONS FOR FIELDS OF FPBUF1.
 
   CALL FPSCAW(NFRSTLOFF,&
-   &LMESSP,NPROMA,NFPROMAL,IST,IEND,KDGSA,KDGEN,&
+   &NPROMA,NFPROMAL,IST,IEND,KDGSA,KDGEN,&
    &IDIM1N,IDIM1X,IDIM2N,IDIM2X,&
    &NDLUN,NDLUX,NDGUN,NDGUX,&
-   &KFLDFPB,KSTALAT,NFPEXT,KBUFP1,NFPWIDE,KGL1,&
+   &KFLDFPB,KSTALAT,NFPEXT,NFPWIDE,KGL1,&
    &ILONN,ILON,ILOS,ILOSS,ILA,IL1,IFPCT)
 
   IF (IFIELDS > 0 .AND. (CDCONF == 'A'.OR.CDCONF == 'I')) THEN

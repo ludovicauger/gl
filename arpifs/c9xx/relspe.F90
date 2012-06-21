@@ -58,7 +58,6 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGL     ,NSEFRE   ,NSPEC2
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
@@ -93,11 +92,7 @@ INTEGER_M :: IADR, IBID, ID, IMODE, INDC, INDK, IRZ, ITERMAX, &
 REAL_B :: ZDF1, ZRXMIN, ZSJ, ZF
 
 
-IF (LMESSP) THEN
-  ID= 1
-ELSE
-  ID= 0
-ENDIF
+ID= 1
 
 !     ------------------------------------------------------------------
 

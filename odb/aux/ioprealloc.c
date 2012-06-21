@@ -1,6 +1,6 @@
 #include "iostuff.h"
 
-#ifdef VPP
+#ifdef __uxppx__
 #include <sys/fs/vfl.h>
 #endif
 
@@ -51,14 +51,14 @@ IOprealloc(const char *filename,
   int blk_size = 0;
   FILE *fp = NULL;
   const char *write_mode = "w";
-  const int vfl_mode = 0664;
   Boolean allocated = false;
 
   if (prealloc > 0) {
     blk_size = IOget_path_blocksize(filename);
 
-#ifdef VPP
+#ifdef __uxppx__
     if (blk_size > 0) {
+      const int vfl_mode = 0664;
       prealloc = RNDUP(prealloc,blk_size)/blk_size;
       if (extent <= 0) extent = blk_size;
       extent = RNDUP(extent,blk_size)/blk_size;

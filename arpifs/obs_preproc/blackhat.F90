@@ -9,7 +9,6 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 
 !        CONTROLS IFS OBS. BLACKLISTING
 
-
 !**   INTERFACE
 !     ---------
 
@@ -40,13 +39,12 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 
 #include "tsmbkind.h"
 
-USE YOMDB  !xxx
 USE YOMOBSET , ONLY : NSETOT   ,MLNSET   ,MTYPOB
 USE YOMOBS   , ONLY : LMFSCREEN,LOBCLN
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMSCC   , ONLY : LFIRST
-USE YOMCOCTP , ONLY : NSCATT
-
+USE YOMCOCTP , ONLY : NSATEM
+USE YOMTVRAD , ONLY : SATGRP_TABLE
+USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
 
@@ -54,12 +52,8 @@ IMPLICIT NONE
 INTEGER_M :: KTSLOT, KSET
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IRET, INFO
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLBLACKCON, LLBLACKTOV, LLBLACKSSM, LLBLACKATO, LLBLACKSTB, &
-   &       LLBLACKSCA
-
+INTEGER_M :: IRET, INFO, IOBSTYPE,ICDTYP_TOVS,IBLACK_VIEWS,JVIEW,ISATGRP
+REAL_B :: ZINFO
 
 !*
 !     ------------------------------------------------------------------
@@ -67,257 +61,58 @@ LOGICAL :: LLBLACKCON, LLBLACKTOV, LLBLACKSSM, LLBLACKATO, LLBLACKSTB, &
 !*       1.       START
 !                 -----
 
-WRITE(NULOUT,'('' *** BLACKHAT (BLACKLIST)'')')
-WRITE(NULOUT,'(''     SET:'',I10)') KSET
-WRITE(0,'('' *** BLACKHAT (BLACKLIST)'')')
-WRITE(0,'(''     SET:'',I10)') KSET
-call flush(0)
-LLBLACKCON = .TRUE.
-LLBLACKSTB = .TRUE.
-LLBLACKSCA = .TRUE.
-LLBLACKATO = .TRUE.
-LLBLACKTOV = .TRUE.
-LLBLACKSSM = .TRUE.
+IF(LSCDPR) WRITE(NULOUT,'('' *** BLACKHAT (BLACKLIST)     SET:'',I10)') KSET
+
 IRET = 0
+
+!           1.1   CODETYPE FOR THIS SET, ONLY SATEM DATA
+
+IOBSTYPE = MOD(MTYPOB(KSET),100)
+IF(IOBSTYPE == NSATEM) THEN
+  ISATGRP = MOD(MTYPOB(KSET)/100,100)
+  ICDTYP_TOVS = SATGRP_TABLE(ISATGRP)%codetype
+ELSE
+  ICDTYP_TOVS=-1
+ENDIF
+
 !*
 !     ------------------------------------------------------------------
 
 !*       2.       MAKE INDEPENDENT BLACKLISTING DECISIONS
 !                 ---------------------------------------
 
-!           2.1   CONVENTIONAL OBS
+!           2.1   There are six ODB-views defined for BLACK, LOOP
 
-WRITE(NULOUT,'(''     BLACK_1 (CONVENTIONAL OBS)'')')
-WRITE(0,'(''     BLACK_1 (CONVENTIONAL OBS)'')')
-call flush(0)
+IBLACK_VIEWS=7
 
-!           2.1.0 INITIALIZE DB (LOCALL; CONVENTIONAL REPs)
+DO JVIEW=1,IBLACK_VIEWS
 
-CALL NGETDB('BLACK',1,IRET,INFO,0,&
-            KSET, KTSLOT, -1, -1, -1)
-IF(IRET == 0) THEN
-  WRITE(NULOUT,'(''     NO REPORTS (CONVENTIONAL) FOUND'')')
-  WRITE(0,'(''     NO REPORTS (CONVENTIONAL) FOUND'')')
-  call flush(0)
-  GO TO 220
-ELSE
-  WRITE(NULOUT,'(''     REPORTS (CONVENTIONAL) FOUND: '',I10)') IRET
-  WRITE(0,'(''     REPORTS (CONVENTIONAL) FOUND: '',I10)') IRET
-  call flush(0)
-ENDIF
-CALL BLACKHAT_CHECK_ERROR(1)
+!           2.1.1 INITIALIZE DB (LOCALL; CONVENTIONAL REPs)
 
-!           2.1.1 BLACKLISTING
+  WRITE(NULOUT,*) 'VUE_BL ',JVIEW
+  CALL GETDB('BLACK',JVIEW,IRET,INFO,0,ZINFO,0,&
+   &  KSET, KTSLOT,-1,-1,ICDTYP_TOVS)
+  IF(IRET /= 0) THEN
+    CALL BLACKHAT_CHECK_ERROR(JVIEW)
 
-IF( LMFSCREEN ) THEN
-  IF ( LOBCLN ) CALL BLACKCLN(KSET)
-ELSE
-  IF(LLBLACKCON) THEN
-    CALL BLACK(KSET)
+!           2.1.2 BLACKLISTING
+    IF( LMFSCREEN ) THEN
+      if(JVIEW==5) CALL BLACKSAT(KSET)
+      IF ( (LOBCLN).and.(JVIEW<3) ) CALL BLACKCLN(KSET)
+    ELSE
+      CALL BLACK(KSET)
+    ENDIF
+
+!           2.1.3 PUT THE ODB VIEW AWAY
+    CALL PUTDB('BLACK',JVIEW,IRET,INFO,0,ZINFO,0)
   ENDIF
-ENDIF
 
-!           2.1.2 PUT THE DB AWAY
-
-CALL NPUTDB('BLACK',1,IRET,INFO,0)
-
-
-!           2.2   SATOB
-
-220 CONTINUE
-WRITE(NULOUT,'(''     BLACK_2 (SATOB OBS) '')')
-WRITE(0,'(''     BLACK_2 (SATOB OBS) '')')
-call flush(0)
-
-!           2.2.0 INITIALIZE DB (LOCALL; SATOB REPs)
-
-CALL NGETDB('BLACK',2,IRET,INFO,0,&
-            KSET, KTSLOT, -1, -1, -1)
-IF (IRET == 0) THEN
-  WRITE(NULOUT,'(''     NO REPORTS (SATOB) FOUND'')')
-  WRITE(0,'(''     NO REPORTS (SATOB) FOUND'')')
-  call flush(0)
-  GO TO 230
-ELSE
-  WRITE(NULOUT,'(''     REPORTS (SATOB) FOUND: '',I10)') IRET
-  WRITE(0,'(''     REPORTS (SATOB) FOUND: '',I10)') IRET
-  call flush(0)
-ENDIF
-CALL BLACKHAT_CHECK_ERROR(2)
-
-!           2.2.1 BLACKLISTING
-
-IF( LMFSCREEN ) THEN
-  IF ( LOBCLN ) CALL BLACKCLN(KSET)
-ELSE
-  IF(LLBLACKSTB) THEN
-    CALL BLACK(KSET)
-  ENDIF
-ENDIF
-
-!           2.2.2 PUT THE DB AWAY
-
-CALL NPUTDB('BLACK',2,IRET,INFO,0)
-
-!           2.3   SCAT
-
-230 CONTINUE
-WRITE(NULOUT,'(''     BLACK_3 (SCAT OBS)'')')
-WRITE(0,'(''     BLACK_3 (SCAT OBS)'')')
-call flush(0)
-
-!           2.3.0 INITIALIZE DB (LOCALL; SCAT REPs)
-
-CALL NGETDB('BLACK',3,IRET,INFO,0,&
-            KSET, KTSLOT, -1, -1, -1)
-IF (IRET == 0) THEN
-  WRITE(NULOUT,'(''     NO REPORTS (SCAT) FOUND'')')
-  WRITE(0,'(''     NO REPORTS (SCAT) FOUND'')')
-  call flush(0)
-  GO TO 240
-ELSE
-  WRITE(NULOUT,'(''     REPORTS (SCAT) FOUND: '',I10)') IRET
-  WRITE(0,'(''     REPORTS (SCAT) FOUND: '',I10)') IRET
-  call flush(0)
-ENDIF
-CALL BLACKHAT_CHECK_ERROR(3)
-
-!           2.3.1 BLACKLISTING
-
-IF( .NOT.LMFSCREEN ) THEN
-  IF(LLBLACKSCA) THEN
-    CALL BLACK(KSET)
-  ENDIF
-ENDIF
-
-!           2.3.2 PUT THE DB AWAY
-
-CALL NPUTDB('BLACK',3,IRET,INFO,0)
-
-!           2.4   ATOVS
-
-240 CONTINUE
-WRITE(NULOUT,'(''     BLACK_4 (ATOVS)'')')
-WRITE(0,'(''     BLACK_4 (ATOVS)'')')
-call flush(0)
-
-!           2.4.0 INITIALIZE DB (LOCALL; ATOVS REPs)
-
-CALL NGETDB('BLACK',4,IRET,INFO,0,&
-            KSET, KTSLOT, -1, -1, -1)
-IF (IRET == 0) THEN
-  WRITE(NULOUT,'(''     NO REPORTS (ATOVS) FOUND '')')
-  WRITE(0,'(''     NO REPORTS (ATOVS) FOUND '')')
-  call flush(0)
-  GO TO 250
-ELSE
-  WRITE(NULOUT,'(''     REPORTS (ATOVS) FOUND: '',I10)') IRET
-  WRITE(0,'(''     REPORTS (ATOVS) FOUND: '',I10)') IRET
-  call flush(0)
-ENDIF
-CALL BLACKHAT_CHECK_ERROR(4)
-
-!           2.4.1 BLACKLISTING
-
-IF( LMFSCREEN ) THEN
-!x  CALL BLACKSAT(KSET)
-ELSE
-  IF(LLBLACKATO) THEN
-    CALL BLACK(KSET)
-  ENDIF
-ENDIF
-
-!           2.4.2 PUT THE DB AWAY
-
-CALL NPUTDB('BLACK',4,IRET,INFO,0)
-
-!           2.5   (R)TOVS
-
-250 CONTINUE
-WRITE(NULOUT,'(''     BLACK_5 ((R)TOVS)'')')
-WRITE(0,'(''     BLACK_5 ((R)TOVS)'')')
-call flush(0)
-
-!           2.5.0 INITIALIZE DB (LOCALL; (R)TOVS REPs)
-
-CALL NGETDB('BLACK',5,IRET,INFO,0,&
-            KSET, KTSLOT, -1, -1, -1)
-IF (IRET == 0) THEN
-  WRITE(NULOUT,'(''     NO REPORTS ((R)TOVS) FOUND '')')
-  WRITE(0,'(''     NO REPORTS ((R)TOVS) FOUND '')')
-  call flush(0)
-  GO TO 260
-ELSE
-  WRITE(NULOUT,'(''     REPORTS ((R)TOVS) FOUND: '',I10)') IRET
-  WRITE(0,'(''     REPORTS ((R)TOVS) FOUND: '',I10)') IRET
-  call flush(0)
-ENDIF
-CALL BLACKHAT_CHECK_ERROR(5)
-
-!           2.5.1 BLACKLISTING
-
-IF( LMFSCREEN ) THEN
-  CALL BLACKSAT(KSET)
-ELSE
-  IF(LLBLACKTOV) THEN
-    CALL BLACK(KSET)
-  ENDIF
-ENDIF
-
-!           2.5.2 PUT THE DB AWAY
-
-CALL NPUTDB('BLACK',5,IRET,INFO,0)
-
-!           2.6   SSMI
-
-260 CONTINUE
-WRITE(NULOUT,'(''     BLACK_6 (SSMI)'')')
-WRITE(0,'(''     BLACK_6 (SSMI)'')')
-call flush(0)
-
-!           2.6.0 INITIALIZE DB (LOCALL; SSMI REPs)
-
-CALL NGETDB('BLACK',6,IRET,INFO,0,&
-            KSET, KTSLOT, -1, -1, -1)
-IF (IRET == 0) THEN
-  WRITE(NULOUT,'(''     NO REPORTS (SSMI) FOUND '')')
-  WRITE(0,'(''     NO REPORTS (SSMI) FOUND '')')
-  call flush(0)
-  GO TO 3
-ELSE
-  WRITE(NULOUT,'(''     REPORTS (SSMI) FOUND: '',I10)') IRET
-  WRITE(0,'(''     REPORTS (SSMI) FOUND: '',I10)') IRET
-  call flush(0)
-ENDIF
-CALL BLACKHAT_CHECK_ERROR(6)
-
-!           2.6.1 BLACKLISTING
-
-IF( .NOT.LMFSCREEN ) THEN
-  IF(LLBLACKSSM) THEN
-    CALL BLACK(KSET)
-  ENDIF
-ENDIF
-
-!           2.6.2 PUT THE DB AWAY
-
-CALL NPUTDB('BLACK',6,IRET,INFO,0)
-
-!*
-!     ------------------------------------------------------------------
-
-!*       3.       SOMETHING ELSE
-!                 --------------
-
-3 CONTINUE
-
-!*
-!     ------------------------------------------------------------------
-
-!        4.       RETURN
-!                 ------
+!           2.1.4 END LOOP OVER ODB VIEWS
+ENDDO
 
 RETURN
+
+! -------------------------------------------------------------------
 
 CONTAINS
 

@@ -1,11 +1,11 @@
 SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
-                    &PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,&
-                    &KASELS,KOSELS,PDSELS,KNSELS,&
-                    &PDXMB, KNIN,  KNOUT)
+                  & PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,&
+                  & KASELS,KOSELS,PDSELS,KNSELS,&
+                  & PDXMB, KNIN,  KNOUT)
 !****----------------------------------------------------------------------
-!**** DK CASELA : Selection statistique
+!****    CASELA : Selection statistique
 !****    ------
-!**** Auteurs : MCP 08/90, VC 03/92
+!****   Auteurs : MCP 08/90, VC 03/92
 !****-------------------------------------------------------------------
 !*** But : Selection statistique pour un ensemble de predictants des
 !*** ---   "meilleurs" predicteurs autour d'un point pour un ou plusieurs
@@ -58,16 +58,13 @@ SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
 !***   que les tableaux locaux ZCOVAR et ZCOREL sont declares (KNIN,KNLX,KNBPV).
 !***--------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY
 
 
-
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KIV
@@ -93,30 +90,26 @@ REAL_B ::    ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JV, JX, JY
 
-
 !**---------------------------------------------------------------------
 !**  - 1 - CALCUL DES COVARIANCES/CORRELATIONS ENTRE LES ERREURS DES
 !**        PREDICTEURS PRESELECTIONNES ET CELLES DES PREDICTANTS.
 !**        ---------------------------------------------------------
-!**
 
 CALL CACOVA( KTASK  , LDFLAI , KNLX   , PLAT   , PLON   , PRESS  ,&
-             &PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,&
-             &KNSELS , KNIN   , ZCOVAR , ZCOREL)
+           & PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,&
+           & KNSELS , KNIN   , ZCOVAR , ZCOREL)
 
 !**---------------------------------------------------------------------
 !**  - 2 - SELECTION DES "MEILLEURS" PREDICTEURS.
 !**        -------------------------------------
-!**
 
 CALL CAMERA ( KASELS, KOSELS, PDSELS, KNSELS, ZCOVAR, ZCOREL,&
-              &PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
+            & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
 
 !**---------------------------------------------------------------------
 !**  - 3 - RECUPERATION DU SECOND MEMBRE DU SYSTEME LINEAIRE
 !**        ET DES CORRELATIONS.
 !**        -------------------------------------------------
-
 
 DO JV = 1 , KNBPV
   DO JX = 1 , KNLX

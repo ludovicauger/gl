@@ -1,4 +1,4 @@
-SUBROUTINE QNEGHYP(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT)
+SUBROUTINE QNEGHYP(KSTART,KPROF,PQT,PTT,PSPT)
 !****-------------------------------------------------------------------
 !**** *QNEGHYP* - takes care of negative and hypersaturated humidities
 !****-----------------------------------------------------------------
@@ -7,7 +7,6 @@ SUBROUTINE QNEGHYP(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT)
 !        *CALL* *QNEGHYP(...)
 !        Explicit arguments :
 !        --------------------
-!        KGL1,KGL2 : first and last latitude of computations
 !        PQT       : humidity field
 !        PTT       : temperature field
 !        PSP       : surface pressure field
@@ -32,9 +31,7 @@ SUBROUTINE QNEGHYP(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LMESSP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMSC2   , ONLY : NDIST    ,NDIEND
 USE YOMDYN   , ONLY : NLOSP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
@@ -46,8 +43,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KGL1
-INTEGER_M :: KGL2
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
 
@@ -98,13 +93,8 @@ REAL_B :: Z, ZA1, ZB1, ZC1, ZC2, ZC3, ZDELTA, ZEW, ZEWSP, ZQSAT
 
 !*       1. INITIALISE AUXILLARY ARRAYS.
 
-IF (LMESSP) THEN
-  IST   = KSTART
-  IEND  = KPROF
-ELSE
-  IST   = NDIST(KGL1)
-  IEND  = NDIEND(KGL2)
-ENDIF
+IST   = KSTART
+IEND  = KPROF
 
 !*    1.1   Compute suface pressure
 

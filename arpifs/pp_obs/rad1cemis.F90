@@ -1,5 +1,5 @@
-SUBROUTINE RAD1CEMIS(KOBPNT,ISSIOB,PANGL,ZANGL,&
-            &ZUF5,ZVF5,ZLS5,ZTS5,ZSN5,ZWS5,LDRADPP)
+SUBROUTINE RAD1CEMIS(KOBS,ISATID,ISENSOR,PANGL,ZANGL,&
+            &ZUF5,ZVF5,ZLS5,ZTS5,ZCI5,ZSN5,ZWS5,LDRADPP,ISUR_M)
 
 
 ! ROUTINE.
@@ -14,7 +14,8 @@ SUBROUTINE RAD1CEMIS(KOBPNT,ISSIOB,PANGL,ZANGL,&
 
 ! INPUT.
 ! ------
-!     KOBPNT 
+!     KOBS 
+!     ISATID  - input satellite ID
 !     ISENSOR - input satellite sensor indicator
 !     PANGL - input satellite nadir angle (deg)
 !     ZANGL - input satellite zenith angle (deg)
@@ -24,10 +25,11 @@ SUBROUTINE RAD1CEMIS(KOBPNT,ISSIOB,PANGL,ZANGL,&
 !     PTS - input model skin temperature
 !     PSN - input model snow cover
 !     PWS - input model soil moisture
+!     CI5 - input model ice fraction
 
 ! OUTPUT.
 ! -------
-!    NONE
+!     ISUR_M- surface type     
 
 ! EXTERNALS.
 ! ----------
@@ -35,20 +37,30 @@ SUBROUTINE RAD1CEMIS(KOBPNT,ISSIOB,PANGL,ZANGL,&
 
 ! AUTHOR.
 ! -------
-! Tony McNally (aug 98) 
+! Tony McNally (aug 98)
+! MODIFICATIONS
+! Xu Li          00/05/23 : Add the handle of emissivity for VTPR 
+! g kelly        00/08/23 : Add window chans for microwave emissivity   
+! c koepken      00/10/17 : add ISATID as input arg. for EMIS_IR
+!                00/11/06 : add IR emiss calculation (SSIREM) for VTPR
 
 #include "tsmbkind.h"
 
-USE PARCMA   , ONLY : JPSMETSND
 USE YOMDIMO  , ONLY : NMXTCH
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDB    , ONLY : MLNKH2B  ,ROBODY   ,MDBPPP   ,MDBPER
+USE YOMDB    , ONLY : MLNKH2B  ,ROBODY   ,MDBPPP   ,MDBPER,   &
+             &   MDBVAR ,  MDBVNM,  MOBODY    
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
+             & MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_CHANOFFL, &
+             & MSENSOR_VTPR1, MSENSOR_VTPR2, MSENSOR_METEOSAT,MEMIS_SW
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: ISSIOB
-INTEGER_M :: KOBPNT
+INTEGER_M :: ISENSOR,ISUR_M
+INTEGER_M :: ISATID
+INTEGER_M :: KOBS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PANGL
@@ -59,6 +71,14 @@ REAL_B :: ZTS5
 REAL_B :: ZUF5
 REAL_B :: ZVF5
 REAL_B :: ZWS5
+REAL_B :: ZCI5
+REAL_B :: Z23R
+REAL_B :: Z31R
+REAL_B :: Z50R
+REAL_B :: Z89R
+
+
+
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDRADPP
@@ -66,13 +86,60 @@ LOGICAL LDRADPP
 REAL_B :: ZEMIS(NMXTCH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IND, INN, IOFF, IIND, JBODY
+INTEGER_M :: IND, INN, JBODY
 
 #include "fcobs.h"
 
-IF (ISSIOB == 1.OR.ISSIOB == 3.OR.ISSIOB == 4) THEN
+IF(ISENSOR == MSENSOR_MSU .OR. ISENSOR == MSENSOR_AMSUA &
+   &                     .OR. ISENSOR == MSENSOR_AMSUB) THEN
+ IF(ISENSOR == MSENSOR_MSU .OR. ISENSOR == MSENSOR_AMSUA ) THEN
 
-  CALL EMIS_MW(ISSIOB,&
+  DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
+   IND = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
+
+     IF(MOBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
+
+
+!chan # eq chan # from body
+        IF(IND == 1  ) Z23R = ROBODY(JBODY,MDBVAR)
+        IF(IND == 2  ) Z31R = ROBODY(JBODY,MDBVAR)
+        IF(IND == 3  ) Z50R = ROBODY(JBODY,MDBVAR)
+        IF(ISENSOR == MSENSOR_MSU  .AND. IND ==  4 ) Z89R = ROBODY(JBODY,MDBVAR)
+        IF(ISENSOR == MSENSOR_AMSUA .AND. IND == 15 ) Z89R = ROBODY(JBODY,MDBVAR)
+     ENDIF
+
+
+  ENDDO
+
+  ELSE
+
+      Z23R = 270._JPRB
+      Z31R = 270._JPRB
+      Z50R = 270._JPRB
+      Z89R = 270._JPRB 
+ ENDIF
+  ISUR_M=0
+
+ IF( MEMIS_SW == 1 ) THEN
+
+  CALL EMIS_MW_N(ISENSOR,&
+   &PANGL,&
+   &ZANGL,&
+   &ZUF5,&
+   &ZVF5,&
+   &ZLS5,&
+   &ZTS5,&
+   &ZSN5,&
+   &ZWS5,&
+   &ZCI5,&
+   &Z23R,&
+   &Z31R,&
+   &Z50R,&
+   &Z89R,&
+   &ISUR_M,&
+   &ZEMIS    )
+  ELSE
+  CALL EMIS_MW(ISENSOR,&
    &PANGL,&
    &ZANGL,&
    &ZUF5,&
@@ -83,9 +150,12 @@ IF (ISSIOB == 1.OR.ISSIOB == 3.OR.ISSIOB == 4) THEN
    &ZWS5,&
    &ZEMIS    )
 
-ELSEIF (ISSIOB == 0 .OR. ISSIOB == JPSMETSND) THEN
+ ENDIF
 
-  CALL EMIS_IR(ISSIOB,&
+ELSEIF (ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_METEOSAT .or. &
+        ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2 ) THEN
+
+  CALL EMIS_IR(ISATID,ISENSOR,&
    &PANGL,&
    &ZANGL,&
    &ZUF5,&
@@ -96,7 +166,7 @@ ELSEIF (ISSIOB == 0 .OR. ISSIOB == JPSMETSND) THEN
    &ZWS5,&
    &ZEMIS    )
  
-ELSEIF (ISSIOB == 2) THEN
+ELSEIF (ISENSOR == MSENSOR_SSU) THEN
 
 ! no need for an SSU emissivity calculation
 
@@ -104,63 +174,63 @@ ELSE
   CALL ABOR1('UNRECOGNIZED SENSOR INDICATOR')
 ENDIF
 
-DO JBODY = MLNKH2B(KOBPNT),MLNKH2B(KOBPNT+1)-1   !loop body entries (20ir/4mw)
+DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   IND = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-  IOFF = 0
+  IF(LDRADPP) IND=IND-MSENSOR_CHANOFFL(ISENSOR)
 
-  IF(ISSIOB == 0)THEN !HIRS
+  IF(ISENSOR == MSENSOR_HIRS) THEN
 
     DO INN = 1,20
       IF(INN == IND) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDBPER) = ZEMIS(INN)
+        ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
 
-  ELSEIF(ISSIOB == 1)THEN !MSU
+  ELSEIF(ISENSOR == MSENSOR_MSU) THEN
 
-    IF (LDRADPP) IOFF=20
-    IIND = IND - IOFF
     DO INN = 1,4
-      IF(INN == IIND) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDBPER) = ZEMIS(INN+20)
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
 
-  ELSEIF(ISSIOB == 2)THEN !SSU
+  ELSEIF(ISENSOR == MSENSOR_SSU) THEN
 
-    IF (LDRADPP) IOFF=24
-    IIND = IND - IOFF
     DO INN = 1,3
-      IF(INN == IIND) THEN !chan # eq chan # from body
+      IF(INN == IND) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = _ONE_        
       ENDIF
     ENDDO
 
-  ELSEIF(ISSIOB == 3)THEN !AMSU-A
+  ELSEIF(ISENSOR == MSENSOR_AMSUA) THEN
 
-    IF (LDRADPP) IOFF=27
-    IIND = IND - IOFF
     DO INN = 1,15
-      IF(INN == IIND) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDBPER) = ZEMIS(INN+27)
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
 
-  ELSEIF(ISSIOB == 4)THEN !AMSU-B
+  ELSEIF(ISENSOR == MSENSOR_AMSUB) THEN
 
-    IF (LDRADPP) IOFF=42
-    IIND = IND - IOFF
     DO INN = 1,5
-      IF(INN == IIND) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDBPER) = ZEMIS(INN+42)
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
+      ENDIF
+    ENDDO
+    
+  ELSEIF(ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2) THEN
+
+    DO INN = 1,8
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
 
-  ELSEIF(ISSIOB == JPSMETSND)THEN !Meteosat Sounder
+  ELSEIF(ISENSOR == MSENSOR_METEOSAT) THEN
 
     DO INN = 1,2
       IF(INN == IND) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDBPER) = ZEMIS(INN)
+        ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
 

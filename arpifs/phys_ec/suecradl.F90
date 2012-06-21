@@ -41,6 +41,8 @@ SUBROUTINE SUECRADL
 !     --------------
 !        980317: JJMorcrette  clean-up (NRAD, NFLUX)
 !        990907: JJMorcrette  clean-up RRTM
+!        000901: D.Dent       convert from MPE to MPL
+!        010129: JJMorcrette  clean-up LERAD1H, NLNGR1H
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,11 +53,12 @@ USE YOMTAG   , ONLY : MTAGRCLBI
 USE YOMMPI   , ONLY : MINTET
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NOZOCL   ,&
             &NRADFR   ,NRADPFR  ,NRADPLA  ,NRINT    ,&
-            &NOVLP    ,NRPROMA  ,NRADF2C  ,NRADC2F  ,LERAD6H  ,&
-            &LERADHS  ,LEPO3RA  ,LRADLB   ,LOPTRPROMA
+            &NOVLP    ,NRPROMA  ,NRADF2C  ,NRADC2F  ,NLNGR1H  ,&
+            &LERAD1H  ,LERADHS  ,LEPO3RA  ,LRADLB   ,LOPTRPROMA
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB
 USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL,JPMAXLOADP,NRIMAXT  ,&
             &NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,NRIMAXLB ,NRIMAXLN
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -68,9 +71,10 @@ INTEGER_M :: ICOMBUF(NPRGPNS*NPRGPEW)
 CHARACTER*14 CLDBG
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAVE, IBFLEN, IDEF, IDEFA, IDEFB, ierr, &
-             &ilrecv, ILSEND, IMAXTG, IMOVE, IPE, ircvid, &
-             &ircvtg, IRECV, IREM, ISEND, ISUR, ISURA, &
+INTEGER_M :: IAVE, IBFLEN, IDEF, IDEFA, IDEFB, &
+             &ilrecv, ILSEND, IMAXTG, IMOVE, IPE, &
+             &IRCVTG, IRCVID, &
+             &IRECV, IREM, ISEND, ISUR, ISURA, &
              &ISURB, ITAG, IUNIT, J, JA, JB, JBB, &
              &JJ, IB, IR, IRBLKS, IRPROMABEG, IRPROMAEND
 
@@ -115,17 +119,15 @@ ENDDO
 ITAG=mtagrclbi+1
 IF( MYSETB /= 1 )THEN
   CALL SET2PE(ISEND,MYSETA,1,0,0)
-  ILSEND=1
   ICOMBUF(1)=IRIMAXT(MYSETA,MYSETB)
-  call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,0,ierr)
-  if (ierr < 0) call abor1(' suecradl : Error in mpe_send')
+  CALL MPL_SEND(ICOMBUF(1:1),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+           &   CDSTRING='SUECRADL:')
 ELSE
   DO JB=2,NPRGPEW
     CALL SET2PE(IRECV,MYSETA,JB,0,0)
     IBFLEN=1
-    call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,0,&
-     &0,0,ilrecv,ircvid,ircvtg,ierr)
-    if (ierr < 0) call abor1(' suecradl: Error in mpe_recv')
+    CALL MPL_RECV(ICOMBUF(1:IBFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+     & KOUNT=ILRECV,KRECVTAG=IRCVTG,KFROM=IRCVID,CDSTRING='SUECRADL:')
     IF( ILRECV /= IBFLEN .OR.&
      &IRCVID /= nprcids(IRECV) .OR.&
      &IRCVTG /= ITAG )THEN
@@ -148,17 +150,16 @@ IF( MYSETB == 1 )THEN
       ENDDO
       CALL SET2PE(ISEND,JA,1,0,0)
       ILSEND=NPRGPEW
-      call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,0,ierr)
-      if (ierr < 0) call abor1(' suecradl: Error in mpe_send')
+      CALL MPL_SEND(ICOMBUF(1:ilsend),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+           &   CDSTRING='SUECRADL:')
     ENDIF
   ENDDO
   DO JA=1,NPRGPNS
     IF( JA /= MYSETA )THEN
       CALL SET2PE(IRECV,JA,1,0,0)
       IBFLEN=NPRGPEW
-      call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,&
-       &0,0,0,ilrecv,ircvid,ircvtg,ierr)
-      if (ierr < 0) call abor1(' suecradl: Error in mpe_recv')
+      CALL MPL_RECV(ICOMBUF(1:IBFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+       & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='SUECRADL:')
       IF( ILRECV /= IBFLEN .OR.&
        &IRCVID /= nprcids(IRECV) .OR.&
        &IRCVTG /= ITAG )THEN
@@ -186,15 +187,14 @@ IF( MYSETB == 1 )THEN
     ENDDO
     CALL SET2PE(ISEND,MYSETA,JB,0,0)
     ILSEND=NPRGPNS*NPRGPEW
-    call mpe_send(ICOMBUF,ilsend,mintet,nprcids(isend),itag,0,0,0,ierr)
-    if (ierr < 0) call abor1(' suecradl : Error in mpe_send')
+    CALL MPL_SEND(ICOMBUF(1:ilsend),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+         &   CDSTRING='SUECRADL:')
   ENDDO
 ELSE
   CALL SET2PE(IRECV,MYSETA,1,0,0)
   IBFLEN=NPRGPNS*NPRGPEW
-  call mpe_recv(ICOMBUF,IBFLEN,mintet,nprcids(irecv),itag,0,&
-   &0,0,ilrecv,ircvid,ircvtg,ierr)
-  if (ierr < 0) call abor1(' suecradl: Error in mpe_recv')
+  CALL MPL_RECV(ICOMBUF(1:IBFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+   & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='SUECRADL:')
   IF( ILRECV /= IBFLEN .OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
     WRITE(NULOUT,'(" SUECRADL: AT 190 ERROR IN RCV")')
     CALL ABOR1('SUECRADL: AT 190 ERROR IN RCV')
@@ -263,6 +263,10 @@ IF (LOPTRPROMA) THEN
         NRPROMA=IR
       ENDIF
     ENDDO
+  ENDIF
+!   Force nrproma to be odd
+  IF( MOD(NRPROMA,2) == 0 )THEN
+    NRPROMA=NRPROMA+1
   ENDIF
   IF (LOUTPUT) THEN
     WRITE(NULOUT,'("SUECRADL: NRPROMA OPTIMISED =",I6)') NRPROMA

@@ -53,8 +53,8 @@ MODULE yom_distributed_vectors
 
 !   Externals.
 !   ----------
-!       MPE_SEND
-!       MPE_RECV
+!       MPL_SEND
+!       MPL_RECV
 !       ABOR1
 
 !   Reference.
@@ -68,12 +68,15 @@ MODULE yom_distributed_vectors
 !   Modifications.
 !   --------------
 !       Original   97-11-26
+!       D.Dent     00-09-01  MPE to MPL conversion
 
 !     ------------------------------------------------------------------
 
 
 
 #include "tsmbkind.h"
+
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -684,56 +687,32 @@ FUNCTION dvsection (handle,kstart,kend)
 
 !         copy a section of a distributed_vector to array
 
-INTEGER_M,                   INTENT(IN)    :: kstart,kend
+INTEGER_M,                 INTENT(IN)    :: kstart,kend
 TYPE (distributed_vector), INTENT(IN)    :: handle
-REAL_B, DIMENSION(kstart:kend)             :: dvsection
+REAL_B, DIMENSION(kstart:kend)           :: dvsection
 
-INTEGER_M :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr
+INTEGER_M :: irecv_counts(nproc)
+INTEGER_M :: istart,iend,jroc
 
 if (.not.ASSOCIATED(handle%local))&
      &call ABOR1('error: copy from unallocated distributed_vector')
 
-!         broadcast the local part to the other PEs
+!         work out which bits of the vector to recieve from whom
 
-itag = mt_distributed_vector
+DO jroc=1,NPROC
+  istart = MAX(kstart,jstart(jroc,handle%global_length))
+  iend   = MIN(kend  ,jend  (jroc,handle%global_length))
+  irecv_counts(jroc) = max(0,iend+1-istart)
+ENDDO
 
 istart = MAX(kstart,handle%local_start)
 iend   = MIN(kend  ,handle%local_end  )
-if (iend >= istart) then
-  DO jroc=1,NPROC
-    IF (jroc /= MYPROC) THEN
-      CALL MPE_SEND (handle%local,iend+1-istart,MREALT,&
-       &NPRCIDS(jroc),itag,0,0,0,ierr)
-      IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_SEND')
-    ENDIF
-  ENDDO
-endif
 
-!         copy the local part
+!         send and recieve bits of the vector and concatenate into dvsection
 
-dvsection(istart:iend) = handle%local(istart:iend)
-
-!         collect the local parts from the other PEs
-
-DO jroc=1,NPROC
-  IF (jroc /= MYPROC) THEN
-    istart = MAX(kstart,jstart (jroc,handle%global_length))
-    iend   = MIN(kend  ,jend   (jroc,handle%global_length))
-    IF (iend >= istart) THEN
-      CALL MPE_RECV (dvsection(istart),iend+1-istart,&
-       &MREALT,NPRCIDS(jroc),itag,0,0,0,imsglen,&
-       &isendr,itagr,ierr)
-      IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
-    ENDIF
-  ENDIF
-ENDDO
-
-!         synchronize
-CALL MPE_BARRIER (ierr)
-IF (ierr < 0) CALL ABOR1('DOT_PRODUCT: ERROR IN MPE_BARRIER')
+call MPL_ALLGATHER (handle%local(istart:iend),dvsection,irecv_counts)
 
 RETURN
-
 END FUNCTION dvsection
 
 FUNCTION multiply_dv_ar (handle,pvec)
@@ -879,9 +858,8 @@ IF (myend >= mystart) THEN
 
   DO jroc=0,NPROC-2
     iroc=mod(myproc+jroc,nproc)+1
-    CALL MPE_SEND (partial(ichnk1),ichnk2+1-ichnk1,&
-     &MREALT,NPRCIDS(iroc),itag,0,0,0,ierr)
-    IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_SEND')
+    CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
+     &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
   ENDDO
 ENDIF
 
@@ -894,9 +872,8 @@ else
 endif
 
 DO jroc=1,iprocs
-  CALL MPE_RECV (zbuf(1),nchnks,MREALT,-1,itag,0,0,0,imsglen,&
-   &isendr,itagr,ierr)
-  IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
+  CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
+   & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
   istart = jstart (isendr,klen)
   iend   = jend   (isendr,klen)
   ichnk1 = 1+(istart-1)/ndv_chunk_size
@@ -910,8 +887,7 @@ dot_product_helper = SUM (partial)
 
 
 !   synchronize
-CALL MPE_BARRIER (ierr)
-IF (ierr < 0) CALL ABOR1('DOT_PRODUCT: ERROR IN MPE_BARRIER')
+CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR:')
 
 RETURN
 END FUNCTION dot_product_helper
@@ -990,8 +966,8 @@ dot_product_dv_dv =&
         REAL_B,    INTENT(IN), DIMENSION(:) :: pvec
         INTEGER_M, INTENT(IN)  :: mystart,myend,klen,nchnks
 
-        INTEGER_M :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
-         &ichnk1,ichnk2,i2,iprocs,iroc,jj
+        INTEGER_M :: j,istart,iend,itag,jroc,ierr,&
+         &ichnk1,ichnk2,i2,iprocs,iroc,jj,isendr
         REAL_B, DIMENSION(nchnks) :: partial,zbuf
 
         itag    = mt_distributed_vector
@@ -1017,9 +993,8 @@ dot_product_dv_dv =&
 
           DO jroc=0,NPROC-2
             iroc=mod(myproc+jroc,nproc)+1
-            CALL MPE_SEND (partial(ichnk1),ichnk2+1-ichnk1,&
-             &MREALT,NPRCIDS(iroc),itag,0,0,0,ierr)
-            IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_SEND')
+            CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
+             &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
           ENDDO
         ENDIF
 
@@ -1033,9 +1008,8 @@ dot_product_dv_dv =&
         endif
 
         DO jroc=1,iprocs
-          CALL MPE_RECV (zbuf(1),nchnks,MREALT,-1,itag,0,0,0,imsglen,&
-           &isendr,itagr,ierr)
-          IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
+          CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
+           & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
           istart = jstart (isendr,klen)
           iend   = jend   (isendr,klen)
           ichnk1 = 1+(istart-1)/ndv_chunk_size
@@ -1048,8 +1022,7 @@ dot_product_dv_dv =&
         sum_helper = SUM (partial)
 
 !   synchronize
-        CALL MPE_BARRIER (ierr)
-        IF (ierr < 0) CALL ABOR1('SUM: ERROR IN MPE_BARRIER')
+        CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR SUM:')
 
         RETURN
         END FUNCTION sum_helper
@@ -1095,9 +1068,8 @@ dot_product_dv_dv =&
 
           DO jroc=0,NPROC-2
             iroc=mod(myproc+jroc,nproc)+1
-            CALL MPE_SEND (partial(ichnk1),ichnk2+1-ichnk1,&
-             &MREALT,NPRCIDS(iroc),itag,0,0,0,ierr)
-            IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_SEND')
+            CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
+             &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
           ENDDO
         ENDIF
 
@@ -1111,9 +1083,8 @@ dot_product_dv_dv =&
         endif
 
         DO jroc=1,iprocs
-          CALL MPE_RECV (zbuf(1),nchnks,MREALT,-1,itag,0,0,0,imsglen,&
-           &isendr,itagr,ierr)
-          IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
+          CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
+           & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
           istart = jstart (isendr,klen)
           iend   = jend   (isendr,klen)
           ichnk1 = 1+(istart-1)/ndv_chunk_size
@@ -1126,8 +1097,7 @@ dot_product_dv_dv =&
         maxval_helper = MAXVAL (partial)
 
 !   synchronize
-        CALL MPE_BARRIER (ierr)
-        IF (ierr < 0) CALL ABOR1('MAXVAL: ERROR IN MPE_BARRIER')
+        CALL MPL_BARRIER (CDSTRING='MAXVAL:')
 
         RETURN
         END FUNCTION maxval_helper
@@ -1173,10 +1143,8 @@ dot_product_dv_dv =&
               istart=jstart(jroc,handle%global_length)
               iend=jend(jroc,handle%global_length)
               if (iend >= istart) then
-                CALL MPE_SEND (pvec(istart),iend+1-istart,MREALT,&
-                 &NPRCIDS(jroc),itag,0,0,0,ierr)
-                IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN  &
-                 &MPE_SEND')
+                CALL MPL_SEND (pvec(istart:iend),KDEST=NPRCIDS(jroc), &
+                 &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
               ENDIF
             ENDIF
           ENDDO
@@ -1191,16 +1159,14 @@ dot_product_dv_dv =&
           istart = jstart (myproc,handle%global_length)
           iend   = jend   (myproc,handle%global_length)
           IF (iend >= istart) THEN
-            CALL MPE_RECV (handle%local(:),iend+1-istart,MREALT,&
-             &-1,itag,0,0,0,imsglen,&
-             &isendr,itagr,ierr)
-            IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
+            CALL MPL_RECV(handle%local(istart:iend),KOUNT=imsglen, &
+             & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
             IF (imsglen /= iend+1-istart)&
-             &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPE_RECV')
+             &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPL_RECV')
           ENDIF
         ENDIF
 
-        CALL MPE_BARRIER(IERR)
+        CALL MPL_BARRIER (CDSTRING='SCATTER_VECTOR:')
 
         RETURN
 
@@ -1225,8 +1191,8 @@ dot_product_dv_dv =&
 
           DO jroc=1,NPROC
             IF (jroc /= MYPROC) THEN
-              CALL MPE_SEND (pvec,ilen,MREALT,NPRCIDS(jroc),itag,0,0,0,ierr)
-              IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_SEND')
+              CALL MPL_SEND (pvec(1:ilen),KDEST=NPRCIDS(jroc), &
+               &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
             ENDIF
           ENDDO
 
@@ -1237,15 +1203,13 @@ dot_product_dv_dv =&
 
 !         collect the local parts from the distributing PE
 
-          CALL MPE_RECV (parray,ilen,MREALT,&
-           &-1,itag,0,0,0,imsglen,&
-           &isendr,itagr,ierr)
-          IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_RECV')
+          CALL MPL_RECV(parray(1:ilen),KOUNT=imsglen, &
+           & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
           IF (imsglen /= ilen)&
-           &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPE_RECV')
+           &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPL_RECV')
         ENDIF
 
-        CALL MPE_BARRIER(IERR)
+        CALL MPL_BARRIER (CDSTRING='SCATTER_VECTOR:')
 
         RETURN
 
@@ -1278,13 +1242,12 @@ dot_product_dv_dv =&
               istart=jstart(jroc,handle%global_length)
               iend=jend(jroc,handle%global_length)
               if (iend >= istart) then
-                CALL MPE_SEND (MYPROC,1,MINTET,NPRCIDS(jroc),itag,0,0,0,ierr)
-                CALL MPE_RECV (pvec(istart),iend+1-istart,MREALT,&
-                 &NPRCIDS(jroc),itag,0,0,0,imsglen,isendr,itagr,ierr)
+                CALL MPL_SEND (MYPROC,KDEST=NPRCIDS(jroc), &
+                 &   KTAG=itag)
+                CALL MPL_RECV(pvec(istart:iend),KSOURCE=NPRCIDS(jroc), &
+                 & KOUNT=imsglen,KTAG=itag,CDSTRING='gather_VECTOR:')
                 IF (imsglen /= iend+1-istart)&
-                 &CALL ABOR1('gather_VECTOR:WRONG LENGTH IN MPE_RECV')
-                IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN  &
-                 &MPE_SEND')
+                 &CALL ABOR1('gather_VECTOR:WRONG LENGTH IN MPL_RECV')
               ENDIF
             ENDIF
           ENDDO
@@ -1299,18 +1262,16 @@ dot_product_dv_dv =&
           istart = jstart (myproc,handle%global_length)
           iend   = jend   (myproc,handle%global_length)
           IF (iend >= istart) THEN
-            CALL MPE_RECV (iroc,1,MINTET,-1,itag,0,0,0,imsglen,isendr,itagr, &
-             &ierr)
-            IF (ierr < 0)CALL ABOR1('GATHER_VECTOR ERROR IN MPE_RECV')
+            CALL MPL_RECV(iroc,KFROM=isendr, &
+             & KTAG=itag,CDSTRING='GATHER_VECTOR:')
             IF(NPRCIDS(iroc) /= isendr)&
              &CALL ABOR1('GATHER_VECTOR : NPRCIDS(iroc) /= isendr')
-            CALL MPE_SEND (handle%local(:),iend+1-istart,MREALT,&
-             &NPRCIDS(iroc),itag,0,0,0,ierr)
-            IF (ierr < 0)CALL ABOR1('DISTRIBUTED VECTOR ERROR IN MPE_SEND')
+            CALL MPL_SEND (handle%local(istart:iend),KTAG=itag, &
+             & KDEST=NPRCIDS(iroc),CDSTRING='DISTRIBUTED VECTOR:')
           ENDIF
         ENDIF
 
-        CALL MPE_BARRIER(IERR)
+        CALL MPL_BARRIER (CDSTRING='GATHER_VECTOR:')
 
         RETURN
 

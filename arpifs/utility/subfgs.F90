@@ -38,39 +38,28 @@ SUBROUTINE SUBFGS
 !        Modified : 97-11-13 JN.Thepaut - introducing NFD2D 
 !        Modified : 97-05-23 L. Dragulanescu -- 3DVAR ALADIN
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
+!        Modified : 00-08-04 Y.Tremolet - use module TRAJECTORY
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
-USE YOMCT3   , ONLY : NSTEP
+USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NFD2D
 USE YOMMP    , ONLY : NPSP
-USE YOMVRTL  , ONLY : L801TL
-USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YEMSP    , ONLY : SPA1     ,SP5A1
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVX5
 USE YOMANCS  , ONLY : RMDI
-
+USE TRAJECTORY, ONLY: get_traj_spec
 
 IMPLICIT NONE
-
-
-INTEGER_M :: ISTEP
 
 !     ------------------------------------------------------------------
 
 !*    1.    SUBSTRACT THE TRAJECTORY at initial time FROM THE SP3 ARRAYS
 !           ------------------------------------------------------------
 
-ISTEP = NSTEP
-NSTEP=NSTART
-IF (L801TL) THEN
-  NSTEP = NSTART - NITNMI
-ENDIF
-CALL STEPO('B00000000')
-NSTEP = ISTEP
+CALL get_traj_spec(SP5A3,SP5A2)
 
 !     3-D FIELDS
 
@@ -91,11 +80,10 @@ ENDIF
 !     TOVS CONTROL VARIABLE
 IF(LTOVSCV) THEN
   WHERE(TOVSCVX5(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVX5(:,:)
-  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-  RETURN
-  END SUBROUTINE SUBFGS
-
+RETURN
+END SUBROUTINE SUBFGS
 

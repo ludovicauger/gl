@@ -6,7 +6,8 @@ SUBROUTINE RRTM_ECRT_140GP &
  &, pts  , pth  , pt &
  &, zemis, zemiw &
  &, pq   , pcco2, pozn, pcldf, ptaucld, ptclear &
- &)
+ &, CLDFRAC,TAUCLD,COLDRY,WKL,WX &
+ &, TAUAERL,PAVEL,TAVEL,PZ,TZ,TBOUND,NLAYERS,SEMISS,IREFLECT)
 
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 
@@ -21,21 +22,11 @@ SUBROUTINE RRTM_ECRT_140GP &
 
 #include "tsmbkind.h"
 
-USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY
+USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY   ,&
+            &JPINPX
 USE YOERAD   , ONLY : NOVLP
 USE YOERDI   , ONLY : RCARDI   ,RCH4     ,RN2O    ,RCFC11  ,RCFC12
 USE YOESW    , ONLY : RAER
-USE YOERRTSP , ONLY : COLDRY   ,WKL     ,NMOL
-USE YOERRTXS , ONLY : IXINDX   ,NXMOL   ,WX
-USE YOERRTCLD, ONLY : CLDFRAC  ,TAUCLD
-
-USE YOERRTATM, ONLY : TAUAERL  ,FAC00 ,FAC01 ,FAC10 ,FAC11   ,&
-            &FORFAC  , JP       ,JT    ,JT1   ,ONEMINUS       ,&
-            &COLH2O  , COLCO2   ,COLO3 ,COLN2O,COLCH4, COLO2  ,&
-            &CO2MULT , LAYTROP  ,LAYSWTCH     ,LAYLOW         ,&
-            &PAVEL   , TAVEL    ,PZ    ,TZ    ,TBOUND,NLAYERS ,&
-            &SELFFAC , SELFFRAC ,INDSELF,PFRAC,SEMISS,SEMISLW ,&
-            &IREFLECT
 
 !------------------------------Arguments--------------------------------
 
@@ -71,8 +62,30 @@ REAL_B :: pcco2                      ! CO2 mass mixing ratio
 !      real rcfc12                     ! CFC12 mass mixing ratio
 REAL_B :: pcldf(klon,klev)           ! Cloud fraction
 REAL_B :: ptaucld(klon,klev,JPBAND)  ! Cloud optical depth
+REAL_B :: CLDFRAC(JPLAY)             ! Cloud fraction
+REAL_B :: TAUCLD(JPLAY,JPBAND)       ! Spectral optical thickness
+REAL_B :: COLDRY(JPLAY)
+REAL_B :: WKL(JPINPX,JPLAY)
+REAL_B :: WX(JPXSEC,JPLAY)           ! Amount of trace gases
+
+!- from AER
+REAL_B :: TAUAERL(JPLAY,JPBAND)
+
+!- from PROFILE             
+REAL_B :: PAVEL(JPLAY)
+REAL_B :: TAVEL(JPLAY)
+REAL_B :: PZ(0:JPLAY)
+REAL_B :: TZ(0:JPLAY)
+REAL_B :: TBOUND
+INTEGER_M :: NLAYERS
+
+!- from SURFACE             
+REAL_B :: SEMISS(JPBAND)
+INTEGER_M :: IREFLECT
+
 REAL_B :: ztauaer(5)
 REAL_B :: zc1j(0:klev)               ! total cloud from top and level k
+INTEGER_M ::  IXINDX(JPINPX)         ! Indices of trace gases accounted for
 
 REAL_B :: amd                  ! Effective molecular weight of dry air (g/mol)
 REAL_B :: amw                  ! Molecular weight of water vapor (g/mol)
@@ -100,6 +113,7 @@ data gravit/ 9.80665E02_JPRB /
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IATM, IMOL, IX, IXMAX, J1, J2, JAE, JB, JK, JL, L
+INTEGER_M :: NMOL, NXMOL
 
 !     LOCAL REAL SCALARS
 REAL_B :: amm, ZCLDLY, ZCLEAR, ZCLOUD, ZEPSEC

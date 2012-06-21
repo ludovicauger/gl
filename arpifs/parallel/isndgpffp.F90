@@ -41,6 +41,7 @@ SUBROUTINE ISNDGPFFP(PSND,PFLD,KPARAM,KLEVEL)
 !     Modifications.
 !     --------------
 !        Original : 97-07-28
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -50,6 +51,7 @@ USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -74,7 +76,7 @@ DO JB=1,NPRGPEW
     IF( NPROC > 1 )THEN
 
       CALL SET2PE(ISND,JA,JB,0,0)
-      ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+ISND
+      ITAG=MTAGDISTGP
 
       ILEN=0
       DO JJ=1,NFPRGPG
@@ -85,10 +87,8 @@ DO JB=1,NPRGPEW
       ENDDO
 
       IF( ILEN > 0 )THEN
-        CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1(' ISNDGPFFP:ERROR IN MPE_SEND')
-        ENDIF
+        CALL MPL_SEND(PFLD(1:ILEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='ISNDGPFFP:')
       ENDIF
 
     ELSE

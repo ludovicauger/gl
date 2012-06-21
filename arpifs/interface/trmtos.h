@@ -62,6 +62,7 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 !                              interface block ,change data strucure
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -77,7 +78,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
 USE YOMTAG   , ONLY : MTAGMS
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 

@@ -7,9 +7,7 @@ SUBROUTINE CAMELO
 
 #include "tsmbkind.h"
 
-USE YOMCMA   , ONLY : LECFIO
 USE YOMDIMO  , ONLY : NOBTOT
-USE QACTEX   , ONLY : LAEOBS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 #ifdef DOC
@@ -20,11 +18,11 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 !  Sous-programmes aval : 
 !  --------------------   
 !     CABIYO : initialisation des ecarts-types d'erreur d'obs.
-!     NGETDB : recuperation observations
+!     GETDB  : recuperation observations
 !     CARACO : mise a jour informations sur les observations
 !     CALICO : saisie des ecarts-types d'erreur d'obs et mise a jour
 !              informations supplementaires sur les parametres observes
-!     NPUTDB : mise a jour base des observations
+!     PUTDB  : mise a jour base des observations
 !     CAPITO : impressions recapitulatives
 
 !  COMMON utilises : YOMCMA - YOMLUN - YOMDIMO - QACTEX
@@ -38,16 +36,10 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 IMPLICIT NONE
 
 INTEGER_M :: INFO, IRET
+REAL_B :: ZINFO
 
-!--------------------------------------------------------------------
 
-IF ( .NOT. LAEOBS .OR. .NOT. LECFIO ) NOBTOT = 0
-IF ( .NOT. LAEOBS ) THEN
-  WRITE (NULOUT,501)
-  GOTO 400
-ENDIF
-WRITE (NULOUT,502)
-IF ( .NOT. LECFIO ) GOTO 300
+WRITE (NULOUT,501)
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisation des ecarts-types d'erreurs d'observation
@@ -61,12 +53,12 @@ CALL CABIYO
 
 !  - 2.1 -  recuperation des observations en memoire
 
-CALL NGETDB('CAMELO',0,IRET,INFO,0,-1,-1,-1,-1,-1)
+CALL GETDB('CAMELO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1)
 IF (IRET==0) GOTO 400
 IF (IRET/=NOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM NGETDB'')')
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',IRET
-  CALL ABORTDB('CAMELO','INCONSISTENCIES FROM NGETDB',IRET)
+  CALL ABORTDB('CAMELO','INCONSISTENCIES FROM GETDB',IRET)
 ENDIF
 
 !  - 2.2 -  mise a jour donnees sur observations
@@ -79,17 +71,15 @@ CALL CALICO
 
 !  - 2.4 -  mise a jour base de donnees
 
-CALL NPUTDB('CAMELO',0,IRET,INFO,0)
+CALL PUTDB('CAMELO',0,IRET,INFO,0,ZINFO,0)
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions recapitulatives
 !         ---------------------------
 
-300 CONTINUE
-
 CALL CAPITO( NULOUT )
 
-WRITE (NULOUT,503)
+WRITE (NULOUT,502)
 
 !------------------------------------------------------------------
 !  - 4 -  Vidage du buffer de sortie
@@ -103,10 +93,7 @@ CALL FLUSH( NULOUT )
 !  - 5 -  Formats
 !         -------
 
-501 FORMAT(/,8X,64('*'),/,8X,'*   La lecture des observations n''est',&
-       &' pas demandee   *',/,8X,64('*'),//)
-
-502 FORMAT(///,'            *******************************',&
+501 FORMAT(///,'            *******************************',&
        &'*************************************************',&
        &'************',/,12X,'*',90(' '),'*',/,'          ',&
        &'  *      C H A R G E M E N T   D E S   O B S    E',&
@@ -115,7 +102,7 @@ CALL FLUSH( NULOUT )
        &'*************************************************',&
        &'****************************',//)
 
-503 FORMAT(//,'            *******************************',&
+502 FORMAT(//,'            *******************************',&
        &'*************************************************',&
        &'************',/,12X,'*',90(' '),'*',/,'          ',&
        &'  *                                F I N   D E   ',&

@@ -4,7 +4,7 @@ SUBROUTINE SUJBBAL(CDJBTYPE,KPRT)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NSMAX    ,NCMAX    ,NUMP     ,LSPO3
-USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMCT0   , ONLY : NPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMJG    , ONLY : LGSA     ,STPS     ,&
             &SDIV     ,SO3      ,BFACT1   ,BFACT2
@@ -91,7 +91,7 @@ IF(CDJBTYPE=='STABAL96')THEN
 
 !              3.1 Determine resolution of file data
 
-  IF ((.NOT.LMESSP).OR.(MYPROC==IOMASTER)) THEN
+  IF (MYPROC==IOMASTER) THEN
     OPEN(NULTMP,FILE='stabal96.bal',FORM='unformatted')
     READ(NULTMP) CLID
     WRITE(NULOUT,*) 'GSA ID=',CLID
@@ -128,7 +128,7 @@ IF(CDJBTYPE=='STABAL96')THEN
     REWIND(NULTMP)
   ENDIF
 !                          Broadcast dimensions if necessary
-  IF (LMESSP.AND.(NPROC>1))CALL BROADCINT(INMAXF,1,IOMASTER,MTAGFCE+202)
+  IF (NPROC>1) CALL BROADCINT(INMAXF,1,IOMASTER,MTAGFCE+202)
   ISPECF=(INMAXF+1)*(INMAXF+2)
 
 !         3.2 Allocate input arrays
@@ -148,7 +148,7 @@ IF(CDJBTYPE=='STABAL96')THEN
 
 !           3.3 Read balance operators from GSA file
 
-  IF ((.NOT.LMESSP).OR.(MYPROC==IOMASTER)) THEN
+  IF (MYPROC==IOMASTER) THEN
 
 !             GSA file header
     READ(NULTMP) CLID
@@ -267,7 +267,7 @@ IF(CDJBTYPE=='STABAL96')THEN
 
 !                 3.3 Distribute to other processors
 
-  IF (LMESSP.AND.(NPROC>1)) CALL COMMJBBAL(NFLEVG,INMAXF,ISPECF,&
+  IF (NPROC>1) CALL COMMJBBAL(NFLEVG,INMAXF,ISPECF,&
    &ZBFACT1,ZBFACT2,ZSDIV,ZSTPS,ZSO3)
 
 !                 3.4 Convert to model truncation

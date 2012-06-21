@@ -29,6 +29,7 @@ SUBROUTINE PPBUFFER(CDLFN,KGRIB,KWORD)
 !     Modifications.
 !     --------------
 !       Original : 97-10-14 
+!       Modified : 00-09-01 D.Dent: convert from MPE to MPL
 
 !     ------------------------------------------------------------------
 
@@ -42,6 +43,7 @@ USE YOMCT0   , ONLY : CNMEXP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMMPI   , ONLY : MINTET
+USE MPL_MODULE
 
 
 IMPLICIT NONE

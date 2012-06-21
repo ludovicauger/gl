@@ -8,9 +8,7 @@ USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
 USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NACUMTS
 USE YOMDYN   , ONLY : TDT
-USE YOMSC2   , ONLY : NSTABUF
 USE YOMGTNB  , ONLY : NWFADT   ,GTNBUF   ,NSTAGTNB
-USE YOMGEM   , ONLY : NMEN
 
 #ifdef DOC
 
@@ -113,6 +111,12 @@ REAL_B :: ZDT
 !*        1.    INITIALISATION STEPS.
 !               -------------- ------
 
+! I have disabled this routine as it does not work properly with 
+! message passing (the way of accumalating tendencies in fourier space)
+! Can be resurrected if need be /Mats Hamrud
+
+CALL ABOR1('CPACTND1 TEMPORARELY? DEAD')
+
 
 ZDT = _ONE_/TDT
 
@@ -145,9 +149,9 @@ IF (NSTEP >= NACUMTS-1) THEN
   ILENN=IFIELDS*(KGL2-KGL1+1)*2*NWFADT
   ILENRN=((ILENN-1)/512+1)*512
   ILENMAX=0
-  DO JGL=KGL1,KGL2
-    ILENMAX=ILENMAX+IFIELDS*2*MIN(NWFADT,NMEN(JGL))
-  ENDDO
+!  DO JGL=KGL1,KGL2
+!    ILENMAX=ILENMAX+IFIELDS*2*MIN(NWFADT,NMEN(JGL))
+!  ENDDO
 
   IF (NSTEP >= NACUMTS) THEN
 
@@ -168,20 +172,20 @@ IF (NSTEP >= NACUMTS-1) THEN
 !*       1.6  ADD TO ACCUMULATED TENDENCIES
 
   II=0
-  DO JGL=KGL1,KGL2
-    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*MIN(NWFADT,NMEN(JGL))
-      DO JLEV=1,NFLEVG
-        II=II+1
-        ZGTN(II)=ZGTN(II)+ZTTN(JLON,JLEV)
-        II=II+1
-        ZGTN(II)=ZGTN(II)+ZUTN(JLON,JLEV)
-        II=II+1
-        ZGTN(II)=ZGTN(II)+ZVTN(JLON,JLEV)
-      ENDDO
-      II=II+1
-      ZGTN(II)=ZGTN(II)+ZSPTN(JLON)
-    ENDDO
-  ENDDO
+!  DO JGL=KGL1,KGL2
+!    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*MIN(NWFADT,NMEN(JGL))
+!      DO JLEV=1,NFLEVG
+!        II=II+1
+!        ZGTN(II)=ZGTN(II)+ZTTN(JLON,JLEV)
+!        II=II+1
+!        ZGTN(II)=ZGTN(II)+ZUTN(JLON,JLEV)
+!        II=II+1
+!        ZGTN(II)=ZGTN(II)+ZVTN(JLON,JLEV)
+!      ENDDO
+!      II=II+1
+!      ZGTN(II)=ZGTN(II)+ZSPTN(JLON)
+!    ENDDO
+!  ENDDO
 
 
 !*       1.8       COPY TO MEMORY BUFFER

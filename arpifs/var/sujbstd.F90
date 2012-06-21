@@ -5,14 +5,13 @@ SUBROUTINE SUJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,LSPO3
-USE YOMCT0   , ONLY : LMESSP   ,NPROC
-USE YOMJG    , ONLY : NFCEMVO  ,NFCEMU   ,NFCEMZ   ,NFCEMQ   ,&
-            &NFCEMT   ,NFCEMTU  ,NFCEMD   ,NFCEMO3  ,REDNMC   ,&
-            &FCEMN    ,FCEMNP   ,FCEMNPU
+USE YOMCT0   , ONLY : NPROC
+USE YOMJG    , ONLY : REDNMC   ,FCEMN
 USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : VP00     ,VAH      ,VBH
 USE YOMDYN   , ONLY : NLOSP
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 #ifdef DOC
 !**** *SUJBSTD* - Prepare gdpt standard errors for background constraint Jb
@@ -56,6 +55,9 @@ USE YOMLUN   , ONLY : NULOUT
 !     97-04-24 F.Bouttier : Support changing NFLEVG
 !     97-10-27 F.Bouttier : Bugfix rlapin bounds and adjust mass fudge factor
 !     97-09-25 E.Holm     : Included ozone
+!     00-09-01 D.Dent     : MPE to MPL conversion
+!     00-10-26 M.Fisher   : FCEMN is now a structure. SUECGES is now
+!                           called directly from SU0YOMB.
 !     ------------------------------------------------------------------
 #endif
 
@@ -78,7 +80,6 @@ REAL_B, INTENT(IN) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
 REAL_B :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),ZVARO3(NFLEVG),&
      &ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU
 REAL_B :: ZVARVO(NFLEVG),ZVARU(NFLEVG)
-REAL_B :: ZLENP(NFLEVG),ZLENVO(NFLEVG)
 REAL_B :: ZPRESF(NFLEVG+1),ZPRESH(0:NFLEVG+1)
 REAL_B :: ZFUDGE
 INTEGER_M, PARAMETER :: JPKZ = KIND(ZFUDGE)
@@ -173,51 +174,42 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
 !             variances to agree with typical 6-hour forecast errors.
 !             The f-plane approximation is ok for z except near the ground.
 
-  NFCEMVO=1
-  NFCEMD =2
-  NFCEMU =3
-  NFCEMZ =4
-  NFCEMT =5
-  NFCEMTU=6
-  NFCEMQ =7
-  NFCEMO3=8
   DO JJ=1,NFLEVG
-    FCEMN(JJ,NFCEMVO)=REDNMC*SQRT(ZVARVO(JJ))
-    FCEMN(JJ,NFCEMD )=REDNMC*SQRT(ZVARD(JJ))
-    FCEMN(JJ,NFCEMU )=REDNMC*SQRT(ZVARU(JJ))
-    FCEMN(JJ,NFCEMZ )=REDNMC*SQRT(ZVARP(JJ))
-    FCEMN(JJ,NFCEMT )=REDNMC*SQRT(ZVART(JJ))
-    FCEMN(JJ,NFCEMTU)=REDNMC*SQRT(ZVARTU(JJ))
-!   FCEMN(JJ,NFCEMQ )=REDNMC*SQRT(ZVARQ(JJ))
-    FCEMN(JJ,NFCEMQ )=       SQRT(ZVARQ(JJ))     ! No rescaling of Q
+    FCEMN%VO(JJ)=REDNMC*SQRT(ZVARVO(JJ))
+    FCEMN%D (JJ)=REDNMC*SQRT(ZVARD(JJ))
+    FCEMN%U (JJ)=REDNMC*SQRT(ZVARU(JJ))
+    FCEMN%Z (JJ)=REDNMC*SQRT(ZVARP(JJ))
+    FCEMN%T (JJ)=REDNMC*SQRT(ZVART(JJ))
+    FCEMN%TU(JJ)=REDNMC*SQRT(ZVARTU(JJ))
+    FCEMN%Q (JJ)=       SQRT(ZVARQ(JJ))     ! No rescaling of Q
   ENDDO
   IF(LSPO3)THEN
     DO JJ=1,NFLEVG
-      FCEMN(JJ,NFCEMO3)=REDNMC*SQRT(ZVARO3(JJ))
+      FCEMN%O3(JJ)=REDNMC*SQRT(ZVARO3(JJ))
     ENDDO
   ENDIF
-  FCEMNPU= REDNMC*SQRT(ZVARSPU)
-  FCEMNP = REDNMC*SQRT(ZVARSP)
-  IF (NLOSP==1) FCEMNPU = FCEMNPU*VP00
-  IF (NLOSP==1) FCEMNP  = FCEMNP *VP00
+  FCEMN%PSU= REDNMC*SQRT(ZVARSPU)
+  FCEMN%PS = REDNMC*SQRT(ZVARSP)
+  IF (NLOSP==1) FCEMN%PSU = FCEMN%PSU*VP00
+  IF (NLOSP==1) FCEMN%PS  = FCEMN%PS *VP00
 
   IF(KPRT>=1)THEN
     WRITE(NULOUT,*) ' Reducing NMC stdev by factor ',REDNMC
     WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-    IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU*VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU
-    IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMNP*VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMNP
+    IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
+    IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU
+    IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
+    IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS
     IF(LSPO3)THEN
       WRITE(NULOUT,*) '       Vor      unbal Div  '//&
        &'    Wind        mass    '//&
        &'     T       unbal T    '//&
        &'     Q       unbal O3'
       DO JJ=1,NFLEVG
-        WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN(JJ,NFCEMVO),&
-         &FCEMN(JJ,NFCEMD),FCEMN(JJ,NFCEMU) ,FCEMN(JJ,NFCEMZ),&
-         &FCEMN(JJ,NFCEMT),FCEMN(JJ,NFCEMTU),FCEMN(JJ,NFCEMQ),&
-         &FCEMN(JJ,NFCEMO3)
+        WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
+         &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+         &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ),&
+         &FCEMN%O3(JJ)
       ENDDO
     ELSE
       WRITE(NULOUT,*) '       Vor      unbal Div  '//&
@@ -225,9 +217,9 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
        &'     T       unbal T    '//&
        &'     Q'
       DO JJ=1,NFLEVG
-        WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN(JJ,NFCEMVO),&
-         &FCEMN(JJ,NFCEMD),FCEMN(JJ,NFCEMU) ,FCEMN(JJ,NFCEMZ),&
-         &FCEMN(JJ,NFCEMT),FCEMN(JJ,NFCEMTU),FCEMN(JJ,NFCEMQ)
+        WRITE(NULOUT,'(I3,8(1X,G11.4))') JJ,FCEMN%VO(JJ),&
+         &FCEMN%D(JJ),FCEMN%U(JJ) ,FCEMN%Z(JJ),&
+         &FCEMN%T(JJ),FCEMN%TU(JJ),FCEMN%Q(JJ)
       ENDDO
     ENDIF
   ENDIF
@@ -240,12 +232,9 @@ ENDIF
 
 WRITE(NULOUT,*) '2.Read sigma-b fields from GRIB gdpt file'
 CALL FLUSH(NULOUT)
-IF (LMESSP.AND.(NPROC>1)) THEN
-  CALL MPE_BARRIER(IERR)
-  IF (IERR/=0) CALL ABOR1(' SUJBSTD: ERROR IN MPE_BARRIER')
+IF (NPROC>1) THEN
+  CALL MPL_BARRIER(CDSTRING='SUJBSTD:')
 ENDIF
-CALL SUECGES
-
 
 RETURN
 END SUBROUTINE SUJBSTD

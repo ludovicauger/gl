@@ -1,4 +1,4 @@
-include ../build/config.$(ARCH)
+include ../build/config.fixed.$(ARCH)
 include ../build/options.$(ARCH)
 
 FSOURCE	=\

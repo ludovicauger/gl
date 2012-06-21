@@ -1,0 +1,168 @@
+SUBROUTINE CANACO ( KOPT )
+!****-----------------------------------------------------------------------
+!****   CANACO : Chargement des observations pour le coeur de l'analyse
+!****   ------   (called by CANARI) ou relachement de ces obs.
+!****
+!****   auteur : F. Taillefer  12/00
+!****-----------------------------------------------------------------------
+!
+!   ABS(KOPT) = 1   - chargement global des observations pour l'analyse
+!                       . KOPT > 0 : analyse elle-meme
+!                       . KOPT < 0 : controle de qualite
+!                   - mise a jour des differents tableaux d'adresses necessaires
+!
+!   ABS(KOPT) = 2   - visualisation observations avec statistiques d'utilisation
+!                   - mise a jour base de donnees
+!                       . KOPT > 0 : analyse elle-meme
+!                       . KOPT < 0 : controle de qualite
+!
+!****-----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMDIMO  , ONLY : NOBTOTG
+USE YOMOBA   , ONLY : MUTILW
+USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
+                     &MDBLON   ,MDBLAT   ,MDBOCH   ,MDBOTP   ,MDBVNM   ,&
+                     &MDBFLG   ,MDBPPP   ,MDBPRL   ,MDBRBPIO ,MDBFGE   ,&
+                     &MDBOMF   ,MDBRBOE  ,MDBOER   ,MDBRER   ,MDBESQN  ,&
+                     &MDBBOX
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMCT0   , ONLY : NPROC
+USE YOMMP    , ONLY : MYPROC
+USE QABOIT   , ONLY : MNBOBO   ,MPROBO
+
+
+IMPLICIT NONE
+
+INTEGER_M :: KOPT
+
+INTEGER_M, ALLOCATABLE :: IBUFR(:)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBOX, IND, ITYPO, IRET, INFO, IVERS, JOBS, JWAG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZINFO
+
+!---------------------------------------------------------------------------
+
+IF (KOPT > 0) THEN
+!  cas de l'analyse en point de grille
+  IVERS=1
+ELSE
+!  cas du controle de qualite
+  IVERS=0
+ENDIF
+
+!---------------------------------------------------------------------------
+!  - 1 -  Avant les differentes analyses
+!         ------------------------------
+
+IF (ABS(KOPT) == 1) THEN
+
+!  - 1.1 -  chargement en memoire des observations
+
+  WRITE(NULOUT,'(/,'' CANACO --> chargement global des observations '',/)')
+
+  CALL GETDB('CANACO', IVERS, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
+  
+  IF (IRET /= NOBTOTG) THEN
+    WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
+    WRITE(NULERR,*)' Expecting ',NOBTOTG,', but got =',IRET
+    CALL ABORTDB('CANACO', 'INCONSISTENCIES FROM GETDB', IRET)
+  ENDIF
+
+!  - 1.2 -  mise a jour des tableaux d'adresses necessaires
+
+  IF (KOPT > 0) THEN
+
+!  - 1.2.1 - MNBOBO et MPROBO
+
+    DO JOBS = 1,NOBTOTG
+      IBOX=MOBHDR(JOBS,MDBBOX)
+      ITYPO=MOBHDR(JOBS,MDBOTP)
+      IF (MNBOBO(IBOX,ITYPO) == 0) MPROBO(IBOX,ITYPO)=JOBS
+      MNBOBO(IBOX,ITYPO)=MNBOBO(IBOX,ITYPO)+1
+    ENDDO
+
+!  - 1.2.2 - MUTILW
+
+    IRET=SIZE(MOBODY,1)
+    ALLOCATE(MUTILW(IRET))
+    MUTILW(:)=0
+
+!  - 1.2.3 - MDBESQN
+
+    IND=0
+    DO JWAG = 1,IRET
+      IND=IND+1
+      MOBODY(JWAG,MDBESQN)=IND
+    ENDDO
+
+  ENDIF
+
+!---------------------------------------------------------------------------
+!  - 2 -  Apres ces analyses
+!         ------------------
+
+ELSEIF ( ABS(KOPT) == 2 ) THEN
+
+  IF (KOPT > 0) THEN
+
+!  - 2.1 -  mise a jour valeurs globales
+
+    IRET=SIZE(MOBODY,1)
+    ALLOCATE(IBUFR(IRET))
+
+!  - 2.1.1 - MUTILW
+
+    CALL CASND1(MUTILW,IBUFR,IRET,15)
+    IF (MYPROC == 1) MUTILW(:)=IBUFR(:)
+
+!  - 2.1.2 - flag d'utilsation des observations MDBFLG
+
+    IF (NPROC > 1) THEN
+      DO JWAG = 1,IRET
+        IBUFR(JWAG)=MOBODY(JWAG,MDBFLG)
+      ENDDO
+      CALL CAUPFLG(IBUFR,IRET)
+      DO JWAG = 1,IRET
+        MOBODY(JWAG,MDBFLG)=IBUFR(JWAG)
+      ENDDO
+    ENDIF
+
+    DEALLOCATE(IBUFR)
+
+!  - 2.2 -  impressions de controle des analyses
+
+    IF (MYPROC == 1) THEN
+
+!  - 2.2.1 - visualisation tableaux d'observations
+
+      CALL CAVIAR
+
+!  - 2.2.2 - statistiques d'utilisation des observations
+
+      CALL CAAPAR
+
+    ENDIF
+
+  ENDIF
+
+!  - 2.3 -  mise a jour base de donnees
+
+  CALL PUTDB('CANACO', IVERS, IRET, INFO, 0, ZINFO, 0)
+
+  IF (IVERS == 1) THEN
+    WRITE(NULOUT,'(/,'' CANACO --> mise a jour base des observations '')')
+  ELSE
+    WRITE(NULOUT,'(/,'' CANACO --> relachement base des observations '')')
+  ENDIF
+  CALL FLUSH(NULOUT)
+
+ENDIF
+
+!---------------------------------------------------------------------------
+RETURN
+END SUBROUTINE CANACO

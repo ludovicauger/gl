@@ -6,6 +6,7 @@ SUBROUTINE SU0YOMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -98,6 +99,9 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !        D.Dent        :99-05-06 More flexible FULL-POS post-processing options
+!        C.Jakob       :00-05-15 Add setup of character arrays for DDH-SUCDDH
+!        D.Dent        : 00-09-01  MPE to MPL conversion
+!        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,10 +122,7 @@ IF( .NOT.LFPART2 ) THEN
   CALL SUMPINI(NULNAM)
 ELSE
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1(' SU0YOMA: ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING='SU0YOMA:')
   ENDIF
 ENDIF
 

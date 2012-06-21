@@ -175,7 +175,6 @@ pcma_prealloc(const char *filename,
   int blk_size = 0;
   FILE *fp = NULL;
   const char *write_mode = "w";
-  const int vfl_mode = 0664;
   unsigned char allocated = 0;
 
   if (prealloc > 0) {
@@ -183,6 +182,7 @@ pcma_prealloc(const char *filename,
 
 #ifdef VPP
     if (blk_size > 0) {
+      const int vfl_mode = 0664;
       prealloc = RNDUP(prealloc,blk_size)/blk_size;
       if (extent <= 0) extent = blk_size;
       extent = RNDUP(extent,blk_size)/blk_size;

@@ -28,7 +28,7 @@ SUBROUTINE WRCFUPP
 !         FAIENC
 !         FAIRME
 !         ETC.
-!         WRFUSM
+!         WRFUDM
 
 !     REFERENCE.
 !     ----------
@@ -50,7 +50,7 @@ SUBROUTINE WRCFUPP
 
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
 USE YOMDYN   , ONLY : TSTEP
-USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,LMESSP
+USE YOMCT0   , ONLY : CNMEXP   ,NCONF
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOP    , ONLY : CNMCA    ,LINC
@@ -77,7 +77,7 @@ IOPROC=1
 WRITE(NULOUT,*) ' START  WRCFUPP'
 
 !*       1.2   OPEN FILES
-IF (MYPROC == IOPROC.OR..NOT.LMESSP) THEN
+IF (MYPROC == IOPROC) THEN
   CLCAR1 = 'ICMFL'
   CLCAR2 = CNMEXP(1:4)
   IF (NSTEP < 0) THEN
@@ -157,17 +157,13 @@ ENDIF
 !*       2.0   WRITE GRID POINT FIELDS ON *FA* FILE :
 !              -------------------------------------
 
-IF (LMESSP) THEN
-  CALL WRFUDM(NULUSR1)
-ELSE
-  CALL WRFUSM(NULUSR1)
-ENDIF
+CALL WRFUDM(NULUSR1)
 !        ----------------------------------------------------------------
 
 !*       3.    CLOSE FDB, SAVE FILES ETC.
 !              --------------------------
 
-IF (MYPROC == IOPROC.OR..NOT.LMESSP) THEN
+IF (MYPROC == IOPROC) THEN
   IF (LRFILAF) THEN
     CALL LFILAF(IREP,NULUSR1,.FALSE.)
   ENDIF

@@ -50,6 +50,7 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,&
             &LSMOOTHD ,LSMOOTHA ,LSMOOTHB ,LCVRASP  ,&
             &LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP  ,LCLOUDS
 USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
+USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 
 #ifdef DOC
 
@@ -121,6 +122,7 @@ USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
 !        Modified by J.M. Piriou  : 99-06-18 LCVLIS and LCVCAS
 !        Modified by J.M. Piriou  : 99-07-07 Introduce reproductibility in physics (NPHYREP).
 !        Modified by D. Giard     : 00-10-25 LVGSN (snow and vegetation)
+!        Modified by E. Bazile    : 00-11-12 CYCORA's defaul value.      
 !     ------------------------------------------------------------------
 #endif
 
@@ -133,7 +135,7 @@ INTEGER_M :: KULOUT
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: NEXPBT95, NG2D95, NG3D95, NG3P95, NG3S95, NG3T95, NPCKFT95
+INTEGER_M :: NG2D95, NG3D95, NG3P95, NG3S95, NG3T95
 
 
 #include "namphy.h"
@@ -158,9 +160,9 @@ LCAPE=.FALSE.
 LCONDWT=.FALSE.
 LCVCAS=.FALSE.
 LCVLIS=.FALSE.
-LCVPP=.TRUE.
+LCVPP=.FALSE.
 LCVDD=.FALSE.
-LCVEVAP=.TRUE.
+LCVEVAP=.FALSE.
 LHUNEG=.TRUE.
 LNECPP=.FALSE.
 LNEIGE=.TRUE.
@@ -179,7 +181,7 @@ LNEBT=.FALSE.
 LOZONE=.FALSE.
 LRAY=.FALSE.
 LRAYLU=.FALSE.
-LRAYPL=.TRUE.
+LRAYPL=.FALSE.
 LRAYFM=.FALSE.
 LRAYFM15=.FALSE.
 LRRMES=.FALSE.
@@ -221,8 +223,8 @@ LTVEG=.FALSE.
 
 NBITER=2
 NDPSFI=0
-NPHYREP=0
-NOIR=1
+NPHYREP=1
+NOIR=0
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -289,6 +291,11 @@ LECOND2 = .FALSE.
 LEQNGT2 = .FALSE.
 LESURF2 = .FALSE.
 LEKPERT = .FALSE.
+
+!*       Packing parameters
+!        -------------------
+NPCKFT95 = 1
+NEXPBT95 = 6
 
 !     LOGICAL FOR THE VERT DIFF SCHEME VDIFLCZ USED IN CONF 601
 
@@ -438,11 +445,15 @@ ELSE
     LMPHYS=.TRUE.
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
+    LCVPP=.TRUE.
     LRAY=.TRUE.
     LRAYLU=.TRUE.
     LRAYPL=.TRUE.
     LGWD=.TRUE.
+    LSRCON=.TRUE.
     LCVRA=.TRUE.
+    LCVDD=.TRUE.
+    LCVCAS=.TRUE.
     LSTRA=.TRUE.
     LSFHYD=.TRUE.
     LNEBT=.FALSE.
@@ -452,6 +463,7 @@ ELSE
     LAGPHY=.FALSE.
     LSOLV=.TRUE.
     LFGEL=.TRUE.
+    LFGELS=.TRUE.
   ENDIF
   IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 601)&
    &.OR.(NCONF == 801)) THEN

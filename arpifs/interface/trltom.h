@@ -47,16 +47,18 @@ SUBROUTINE TRLTOM(PFBUF,PFBUF_IN,KFBUFL,KSTA,KFIELD)
 !                                            (NCOMBFLEN) for nphase.eq.1
 !        Modified : 99-05-28  D.Salmond - Optimise copies. 
 !        Modified : 00-02-02  M.Hamrud  - Remove NPHASE
+!        Modified : 00-09-01  D.Dent    - MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,MYSETV, NCOMBFLEN
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,MYSETV, NCOMBFLEN, &
+                    & MP_TYPE  ,LIMP
 USE YOMTAG   , ONLY : MTAGLM
 USE YOMMPI   , ONLY : MREALT
 USE YOMGT0B  , ONLY : MSTABF   ,NLTSGTB  ,NLTSFTB
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 

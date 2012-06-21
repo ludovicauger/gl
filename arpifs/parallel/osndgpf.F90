@@ -39,6 +39,7 @@ SUBROUTINE OSNDGPF(PSND,KPARAM,KLEVEL,KSND)
 !     Modifications.
 !     --------------
 !        Original : 96-03-19
+!        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -49,6 +50,7 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -62,11 +64,9 @@ INTEGER_M :: IERR, ITAG
 
 
 IF( NPROC > 1.AND. NGPTOT > 0 )THEN
-  ITAG = MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+MYPROC
-  CALL MPE_SEND(PSND,NGPTOT,MREALT,NPRCIDS(KSND),ITAG,0,0,0,IERR)
-  IF( IERR < 0 )THEN
-    CALL ABOR1(' OSNDGPF: GG ERROR IN MPE_SEND')
-  ENDIF
+  ITAG = MTAGDISTGP
+  CALL MPL_SEND(PSND(1:NGPTOT),KDEST=NPRCIDS(KSND),KTAG=ITAG, &
+           &   CDSTRING='OSNDGPF:')
 ENDIF
 
 RETURN

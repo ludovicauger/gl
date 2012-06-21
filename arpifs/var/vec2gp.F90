@@ -1,4 +1,4 @@
-subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
+subroutine vec2gp (cdconf,knumb,kstglo &
                   &,pu ,pv ,pt ,pq ,pvor ,po3 ,psp &
                   &,pu5,pv5,pt5,pq5,pvor5,po35,psp5,porog,ppertts)
 
@@ -17,8 +17,6 @@ subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
 !   Explicit Arguments:
 !                     cdconf   - 'A' => add squares of gridpoint values
 !                                'B' => subtract squares of point values
-!                     kstrowl  - first latitude of computations
-!                     kendrowl - first latitude of computations
 !                     knumb    - number of values in buffer
 !                     kstglo   - indexing for buffer: global start
 !                     pu       - gridpoint values of zonal wind
@@ -53,6 +51,7 @@ subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
 !      M. Fisher:    96/07/09 - Included vorticity
 !      E. Andersson  98/06/04 - Radiance and tcw Bg Errors and BgQC
 !      P.Viterbo     99/09/01 - Surface tiles
+!      Y.Tremolet    00/08/15 - Module TRAJECTORY
 
 !-----------------------------------------------------------------------
 
@@ -60,32 +59,31 @@ subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
-USE YOMCT0   , ONLY : LMESSP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
             &LBGOBS
-USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,NLATPBF
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
             &NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
             &NANERADL
-USE YOMDPHY  , ONLY : NGP5
 USE YOMDIMO  , ONLY : NMXTCHU
-USE PTRGP0   , ONLY : MTSLNU0  ,MFSNNU0  ,MQLINU0
-USE PTRGPD5  , ONLY : MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
-           &MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5
+USE PTRGP5   , ONLY : MTRENU5  ,MFSNNU5  ,MQLINU5
+USE TRAJ_CONST, ONLY: MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
+           &MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5, NTRAJ_CST
 USE YOMIOS   , ONLY : NPCKFGP5 ,NEXPBGP5
-USE YOMGP5B  , ONLY : GP5BUF
 USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
+USE YOMCT3   , ONLY : NSTEP
+USE YOMTVRAD , ONLY : MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS
+USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
 
 IMPLICIT NONE
 
 !--- arguments
 
 CHARACTER*1, INTENT(IN) :: cdconf
-INTEGER_M, INTENT(IN) :: kstrowl,kendrowl,knumb,kstglo
+INTEGER_M, INTENT(IN) :: knumb,kstglo
 REAL_B, INTENT(IN), DIMENSION(NPROMA,NFLEVG) ::&
       &pu ,pv ,pt ,pq ,pvor ,po3 &
      &,pu5,pv5,pt5,pq5,pvor5,po35
@@ -113,10 +111,10 @@ REAL_B,POINTER :: zaneu10(:)
 REAL_B,POINTER :: zanev10(:)
 REAL_B,POINTER :: zanet2 (:)
 REAL_B,POINTER :: zanesp (:)
-REAL_B :: ZGP5(NPROMA,NGP5)
+REAL_B :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
 
 INTEGER_M :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
-       &,jlev,jrof,jch,idum
+       &,jlev,jrof,jch,iblk
 REAL_B :: zsign
 
 INTERFACE
@@ -144,7 +142,9 @@ ENDIF
 IF(LSPO3) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
 IF(LSPO3.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
 
-IF(NANERADS > NMXTCHU) CALL ABOR1('BGOBS: NANERADS > NMXTCHU')
+IF(MBGE_RTCOEF_TOVS > 0 .OR. MBGE_RTCOEF_ATOVS > 0) THEN
+  IF(NANERADS > NMXTCHU) CALL ABOR1('BGOBS: NANERADS > NMXTCHU')
+ENDIF
 
 !--- decide whether to add or subtract squares
 
@@ -156,25 +156,18 @@ endif
 
 !--- read analysis error buffer
 
-if (lmessp) then
-  ist   = 1
-  iend  = knumb
-  istc  = 1
-  iendc = knumb
-  ipct  = 1
-else
-  ist   = NDIST(kstrowl)
-  iend  = NDIEND(kendrowl)
-  istc  = NCIST(kstrowl)
-  iendc = NCIEND(kendrowl)
-  ipct  = NLATPBF(kstrowl)
-endif
+ist   = 1
+iend  = knumb
+istc  = 1
+iendc = knumb
+ipct  = 1
 
 call SC2RDG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 
 !--- read surface fields
 
-CALL SC2RDG(GP5BUF,IPCT,KSTGLO,ISTC,IENDC,ZGP5)
+iblk=(kstglo-1)/NPROMA+1
+CALL get_traj_sfc(ZGP5,ZGP5CST,nstep,iblk)
 
 !--- calculate observed quantites, at g.p.
 !--- prepare request of a number of tovs channels and channel numbers
@@ -186,26 +179,27 @@ IF(LBGOBS) THEN
   ISAT=IAREA
   INRCH =NANERADS
   ICH(:)=NANERADL(:)
-!--- MVFITM5=lsm, MTSLNU0=surface temp,
+!--- MVFITM5=lsm, MTRENU0=skin temp,
 !--- MQLINU0=WS,  MFSNNU0=SN,  MVFZ0F5=Z0  ,MVFVEG5=VEG
   DO JROF=IST,IEND
     IF (LECMWF) THEN
-      ZCI(JROF)=ZGP5(JROF,MVFCI5)
+      ZCI(JROF)=ZGP5CST(JROF,MVFCI5)
       ZVEG(JROF)=&
-       &ZGP5(JROF,MVFCVH5)*RVCOV(NINT(ZGP5(JROF,MVFTVH5)))+&
-       &ZGP5(JROF,MVFCVL5)*RVCOV(NINT(ZGP5(JROF,MVFTVL5)))
+       &ZGP5CST(JROF,MVFCVH5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVH5)))+&
+       &ZGP5CST(JROF,MVFCVL5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))
     ELSE
-      ZVEG(JROF)=ZGP5(JROF,MVFVEG5)
-      IF (ZGP5(JROF,MTSLNU0) < RTFREEZSICE) THEN
+      ZVEG(JROF)=ZGP5CST(JROF,MVFVEG5)
+      IF (ZGP5(JROF,MTRENU5) < RTFREEZSICE) THEN
         ZCI(JROF)=1.
       ELSE
         ZCI(JROF)=0.
       ENDIF
     ENDIF
   ENDDO
+  ZRADM(:,:)=_ZERO_              ! BGOBS might not perform Radiance calc.
   call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,porog &
-   &,ZGP5(ist,MVFITM5),ZGP5(ist,MTSLNU0),ZGP5(ist,MQLINU0)&
-   &,ZGP5(ist,MFSNNU0),ZGP5(ist,MVFZ0F5),ZVEG ,ZCI&
+   &,ZGP5CST(ist,MVFITM5),ZGP5(ist,MTRENU5),ZGP5(ist,MQLINU5)&
+   &,ZGP5(ist,MFSNNU5),ZGP5CST(ist,MVFZ0F5),ZVEG ,ZCI&
    &,PU(ist,1),PV(ist,1),PT(ist,1) &
    &,PQ(ist,1) ,PO3(ist,1),PSP(ist),PPERTTS(ist)&
    &,PU5(ist,1),PV5(ist,1),PT5(ist,1)&

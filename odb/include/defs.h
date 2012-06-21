@@ -1,0 +1,352 @@
+
+/* defs.h */
+
+#include <stdio.h>
+#include <ctype.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <math.h>
+#include <limits.h>
+#include <signal.h>
+#ifdef HPPA
+#include <sys/time.h>
+#else
+#include <sys/select.h>
+#endif
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#define ODB_H "$ODB_SYSPATH/odb.h"
+
+#define exit ODB_exit
+
+#define FOPEN(name, mode)    ODB_fopen(name, mode)
+#define FCLOSE(fp)           if (fp) { ODB_fclose(fp); fp = NULL; }
+#define FREWIND(fp)          if (fp) { rewind(fp); }
+
+#define MAXBITS 32
+
+#define NIL "(nil)"
+
+#define UINT "uint"
+#define BITFIELD "Bitfield"
+#define STRING "string"
+#define S2D     "S2D_"
+#define S2DLEN   4     /* Must be == strlen(S2D) */
+#define UNUSED "Unused"
+
+#ifndef MAXLINE
+#define MAXLINE    1024
+#endif
+
+#define ODB_SCALE 10000
+
+#define ODB_GTGT  ODB_GT * ODB_SCALE + ODB_GT
+#define ODB_GTGE  ODB_GT * ODB_SCALE + ODB_GE
+#define ODB_GEGE  ODB_GE * ODB_SCALE + ODB_GE
+#define ODB_GEGT  ODB_GE * ODB_SCALE + ODB_GT
+
+#define ODB_LTLT  ODB_LT * ODB_SCALE + ODB_LT
+#define ODB_LTLE  ODB_LT * ODB_SCALE + ODB_LE
+#define ODB_LELE  ODB_LE * ODB_SCALE + ODB_LE
+#define ODB_LELT  ODB_LE * ODB_SCALE + ODB_LT
+
+
+#define PRIVATE static
+#define PUBLIC
+
+#undef  MIN
+#define MIN(a,b) ( (a) < (b) ? (a) :  (b) )
+#undef  MAX
+#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
+#undef  ABS
+#define ABS(x)   ( (x) >= 0  ? (x) : -(x) )
+
+#define valloc malloc
+
+#define  ALLOC(x,size)    \
+ { int bytes = sizeof(*x) * (size); \
+   bytes = MAX(bytes, 1); \
+   x = valloc(bytes); \
+   if (!x) { \
+     fprintf(stderr,"ALLOC of %d bytes for '%s' failed : file='%s', line=%d\n", \
+             bytes, #x, __FILE__, __LINE__); \
+     raise(SIGABRT); \
+   } \
+ }
+
+#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
+
+#define REALLOC(x,size) x = realloc(x, sizeof(*x) * (size))
+#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
+#define STRDUP  strdup
+
+#define strequ(s1,s2)   (strcmp(s1,s2) == 0)
+#define strnequ(s1,s2,n)   (strncmp(s1,s2,n) == 0)
+
+#define IS_DOLLAR(s) (*s == '$')
+#define IS_HASH(s)   (*s == '#')
+#define IS_LINK(s)    strequ(s,"Link")
+#define IS_VARCHAR(s) (isalnum(*s) || (*s == '_'))
+#define IS_WILDCARD(s) (strstr(s,"*@") != NULL)
+#define IS_REGEX(s, slen)  ( \
+			    ((slen > 2) && (s[0] == '/' && s[slen-1] == '/')) || \
+			    ((slen > 3) && (strnequ(s,"!/",2) && s[slen-1] == '/')) || \
+			    ((slen > 3) && (s[0] == '/' && strnequ(&s[slen-2],"/i",2))) || \
+			    ((slen > 4) && (strnequ(s,"!/",2) && strnequ(&s[slen-2],"/i",2))) \
+			   )
+
+#define LINKOFFSETTYPE "pk5int"
+#define LINKLENTYPE    "pk5int"
+
+#define BETWEEN(x,a,b) ( ((x) >= (a)) && ((x) <= (b)) )
+
+#define ZEROIT(x,n1,n2) { int l; for(l=(n1); l<(n2); l++) (x)[l] = 0; }
+
+#define EMPTY_MEMBER "/* an empty member */"
+
+PRIVATE char msg[MAXLINE];
+#define PRTMSG(s) \
+{ fprintf(stderr,"\"%s\":%d : ",__FILE__,__LINE__); fprintf(stderr,s); }
+#define YYerror(s) { \
+  if (s != NULL) { \
+    int len=strlen(s); \
+    PRTMSG(s); \
+    if (s[len-1] != '\n') fputc('\n', stderr); \
+  } \
+  yyerror(NULL); \
+}
+#define SETMSG0(s) sprintf(msg,(s))
+#define SETMSG1(s,var1) sprintf(msg,(s),(var1))
+#define SETMSG2(s,var1,var2) sprintf(msg,(s),(var1),(var2))
+#define SETMSG3(s,var1,var2,var3) sprintf(msg,(s),(var1),(var2),(var3))
+#define SETMSG4(s,var1,var2,var3,var4) sprintf(msg,(s),(var1),(var2),(var3),(var4))
+
+typedef unsigned char Boolean;
+
+typedef struct _ODB_Arridx {
+  int low;
+  int high;
+  int inc;
+  Boolean only_low;
+  Boolean only_high;
+} ODB_Arridx;
+
+typedef struct _ODB_Filelist {
+  char *filename;
+  Boolean create_so;
+  struct _ODB_Filelist *next;
+} ODB_Filelist;
+
+typedef struct _ODB_Tree {
+  int    what;      /* What sort of command */
+  double dval;      /* Direct numeric value (if applicable) */
+  int    argc;      /* No of args */
+  void **argv;      /* Argument list */
+  int   level;      /* FROM-level nesting (0,1,2,...) or uninitialized = -1 */
+} ODB_Tree;
+
+typedef struct _ODB_Cmd {
+  int lineno;                 /* ODB-source line number */
+  ODB_Tree *node;             /* Pointer to the next expression */
+  struct _ODB_Cmd *next;
+} ODB_Cmd;
+
+typedef struct _ODB_Symbol {
+  int kind;         /* The kind of an entry : ODB_{TYPE|NAME|USDNAME|STRING|TABLE|VIEW} */
+  char *name;       /* Name of the symbol in concern */
+  double dval;      /* Direct numeric value (if applicable) */
+  char *dname;      /* True value of name (kind == ODB_STRINGs) */
+  uint  flag;       /* Various flags needed during the processing */
+  Boolean only_view; /* A dollar symbol that exist for VIEW only */
+  struct _ODB_Symbol *next;
+} ODB_Symbol;
+
+#define RESET_SYM(x,num) ((x) &= ~(1U << ((num)-1)))
+#define   SET_SYM(x,num) ((x) |=  (1U << ((num)-1)))
+#define  DONE_SYM(x,num) ((x) &   (1U << ((num)-1)))
+
+typedef struct _ODB_Type {
+  ODB_Symbol *type;    /* Ptr to a symbol to describe the type itself */
+  int nsym;            /* No. of members */
+  ODB_Symbol **sym;    /* Pointers to type symbols */
+  ODB_Symbol **member; /* Pointers to member symbols */
+  Boolean no_members;  /* If a raw typedef : TYPE mytype = uint; */
+  Boolean processed;   /* If ODB_TYPE has been processed to the C-language already */
+  Boolean bitstream;   /* Solely a bit stream (up to MAXBITS allowed) */
+  int *pos;            /* Start of a bit position */
+  int *len;            /* No. of bits in that position */
+  struct _ODB_Type *next;
+} ODB_Type;
+
+typedef struct _ODB_Table {
+  ODB_Symbol *table; /* Ptr to a symbol to describe the table itself */
+  int tableno;       /* Sequence number of this table : [0..maxtables-1] */
+  int nsym;          /* No. of types/symbols in this table */
+  ODB_Type   **type; /* Pointers to types */
+  ODB_Symbol **sym;  /* Pointers to variable symbols */
+  char    **expname; /* Fully expanded names ("datatype:varname@table") */
+  int     *linkmode; /* 0 = not a  link; 1 = link-offset; 2 = link-length */
+  int         nlink; /* No. of links to the other tables, if any */
+  char   **linkname; /* Link names (before are the link-tables are available */
+  struct _ODB_Table **link; /* Links to the other tables */
+  struct _ODB_Table *next;
+} ODB_Table;
+
+typedef struct _ODB_AndList {
+  ODB_Tree *expr;
+  int maxfrom;
+} ODB_AndList;
+
+typedef struct _ODB_View {
+  ODB_Symbol *view;    /* Ptr to a symbol to describe the view itself */
+
+  int nselect;         /* No. of symbols in SELECT-clause */
+  ODB_Symbol **select; /* Ptrs to SELECT-symbols */
+  Boolean select_distinct; /* SELECT DISTINCT (or SELECT UNIQUE) was used */
+
+  int nfrom;           /* No. of tables in FROM-clause */
+  ODB_Table **from;    /* Ptrs to FROM-tables */
+  int maxfrom;         /* The most inner loop of [0..nfrom-1], where to put the WHERE-test */
+  Boolean *active;     /* Table is active, if in SELECT i.e. Index_Table[] is needed */
+  char **merged_with;  /* Table maybe aliased with some other table, i.e. Index_Table[] merge can occur */
+
+  int nwhere;          /* No. of symbols in WHERE-clause */
+  ODB_Symbol **where;  /* Ptrs to WHERE-symbols */
+
+  int nuniqueby;       /* No. of UNIQUE BY symbols; naturally > 0 if UNIQUE BY present */
+  ODB_Symbol **uniqueby; /* UNIQUEBY symbols */
+
+  int norderby;        /* No. of symbols in ORDER BY-clause */
+  ODB_Symbol **orderby;/* Ptrs to ORDER BY-symbols */
+  int *mkeys;          /* Resolved (SELECT-matched) sorting columns 
+			  from ORDER BY-clause for use by (multi-)KEYSORT() */
+
+  int  *table_index;   /* Index to from[] -table for each SELECT/WHERE-symbol */
+  char **tag;          /* An array of symbol tags of the  SELECT/WHERE-variables */
+
+  char **call_arg;     /* A symbol of the SELECT/WHERE-variables when passed to the help routines */
+
+  char **def_put;      /* LHS name to be used when addressing SELECT/WHERE-variables in C-code */
+  char **alias_put;    /* Alias or the actual name as in #define for LHS */
+
+  char **def_get;      /* RHS name to be used when addressing SELECT/WHERE-variables in C-code */
+  char **alias_get;    /* Alias or the actual name as in #define for RHS */
+
+  ODB_Tree *cond;      /* Pointer to condition code */
+  ODB_AndList *andlist;  /* A list of AND-expressions */
+  int andlen;            /* No. of AND-expressions */
+
+  struct _ODB_View *next;
+} ODB_View;
+
+typedef struct _ODB_Tracesym {
+  int  flag;
+  int  next;
+  int  maxfrom;
+  int  *table_index;
+  char **where;
+  char **tag;
+  Boolean has_maxcount; /* The maxcount() function has been referred (=1), not referred (=0) */
+  Boolean has_Unique;   /* The Unique() function has been referred (=1), not referred (=0) */
+} ODB_Tracesym;
+
+typedef struct _ODB_Stack {
+  void *p;
+  struct _ODB_Stack *prev;
+  struct _ODB_Stack *next;
+} ODB_Stack;
+
+extern ODB_Symbol   *ODB_new_symbol(int kind, const char *s);
+extern ODB_Type     *ODB_new_type(const char *p, Boolean reuse_okay);
+extern ODB_Table    *ODB_new_table(const char *p, Boolean reuse_okay);
+extern ODB_View     *ODB_new_view(const char *p, Boolean reuse_okay);
+extern ODB_Cmd      *ODB_new_cmd(ODB_Tree *pnode);
+extern ODB_Tree     *ODB_oper(int what, void *p1, void *p2, void *p3);
+extern void          ODB_push(void *p1);
+extern void         *ODB_pop();
+
+extern char *ODB_keymap(int what);
+
+extern char *ODB_lowercase(const char *s);
+extern char *ODB_uppercase(const char *s);
+extern char *ODB_capitalize(const char *s);
+
+extern ODB_Symbol  *ODB_lookup(int kind, const char *s, ODB_Symbol *start_symbol);
+extern ODB_Type    *ODB_lookup_type(const char *name, ODB_Type *start_type);
+extern ODB_Table   *ODB_lookup_table(const char *name, ODB_Table *start_table);
+extern ODB_View    *ODB_lookup_view(const char *name, ODB_View *start_view);
+
+extern Boolean      ODB_in_table(const char *name, const ODB_Table *ptable, int *index);
+extern Boolean      ODB_in_type(const char *name, const ODB_Type *ptype, int *index);
+
+extern ODB_Symbol **ODB_resolve_relations(const char *label,
+					  const char *vname,
+					  ODB_Table **table, 
+					  int ntable,
+					  ODB_Symbol **sym, 
+					  int *sign_in,
+					  int nsym,
+					  Boolean allow_dollar,
+					  Boolean allow_hash,
+					  int *nsym_out,
+					  int **sign_out);
+
+extern Boolean ODB_matchup_sym(Boolean report_error,
+			       const char *target_label,
+			       ODB_Symbol **target,
+			       int ntarget,
+			       const char *with_label,
+			       ODB_Symbol **with,
+			       int nwith,
+			       int *key);
+
+extern const char *ODB_getalias(const char *your_type);
+
+extern FILE *ODB_fopen(const char *file, const char *mode);
+extern int   ODB_fclose(FILE *fp);
+
+extern ODB_Symbol  *ODB_start_symbol();
+extern ODB_Type    *ODB_start_type();
+extern ODB_Table   *ODB_start_table();
+extern ODB_View    *ODB_start_view();
+extern ODB_Cmd     *ODB_start_cmd();
+
+extern void ODB_print_symbols(FILE *fp);
+extern int ODB_pick_tables();
+extern int ODB_pick_symbols(ODB_Table **from, int nfrom);
+extern int ODB_trace_symbols(ODB_Tree *pnode, ODB_Tracesym *t);
+extern int ODB_wildcard(const char *s, ODB_Table **from, int nfrom);
+extern int ODB_regex(const char *s, ODB_Table **from, int nfrom);
+extern Boolean ODB_is_integer(const char *s);
+extern void ODB_where_massage(ODB_View *pview);
+
+extern ODB_Symbol **ODB_remove_duplicates(ODB_Symbol **psym, int nsym, int *Ndrem);
+extern Boolean ODB_dupl_symbols(ODB_Symbol **psym, int nsym, Boolean extract);
+extern Boolean ODB_split(const char *s, 
+			 char **type, char **var, char **member, char **table);
+
+extern   char *ODB_extract(const char *in, int left_delim, int right_delim);
+extern void ODB_link_massage();
+
+extern ODB_Filelist *genc(Boolean views_only);
+
+extern void ODB_exit(int status);
+extern int ODB_evaluate(ODB_Tree *pnode, double *dval);
+
+extern void     destroy_list();
+extern char    *init_list(const char *p);
+extern Boolean  in_list(const char *p);
+extern Boolean  in_extlist(const char *p, const char *extlist);
+extern char    *add_list(const char *p);
+
+extern void dump_c(FILE *cfp, int lineno, ODB_Tree *pnode);
+
+extern void   ODB_put_define(const char *s);
+extern double ODB_get_define(const char *s);
+
+#ifndef THIS_IS_YACC_FILE
+#include "y.tab.h"
+#endif
+

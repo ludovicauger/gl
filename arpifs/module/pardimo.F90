@@ -28,7 +28,7 @@ SAVE
 !*
 !****-------------------------------------------------------------------
 INTEGER_M, PARAMETER :: JPNOTP=10
-INTEGER_M, PARAMETER :: JPXTIM=25
+INTEGER_M, PARAMETER :: JPXTIM=99
 
 INTEGER_M, PARAMETER :: JPNUMV=65
 INTEGER_M, PARAMETER :: JPXSOBT=3

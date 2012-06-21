@@ -38,13 +38,10 @@ subroutine estsiga (cdtype)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
-USE YOMJG    , ONLY : NFCEMVO  ,NFCEMU   ,NFCEMZ   ,&
-            &NFCEMT   ,FCEMN   ,NOFCEF   ,FCEMNP
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
+USE YOMJG    , ONLY : FCEMN    ,NOFCEF
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
             &NANEVARS ,ANEBUF
@@ -87,136 +84,64 @@ endif
 
 !--- calculate standard deviations of analysis error
 
-if (LMESSP) then
 
-  ipct=1
-  MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+ipct=1
+MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
-    do jvar=1,JPVARS
-      ioff=ioff_l(jvar)
-      do jlev=1,NFLEVG
-        do jk=istc,iendc
-          if (ioff == NANEBU .or. ioff == NANEBV) then
-            zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)&
-             &*( GM(jkglo-1+jk)&
-             &*FCEMN(jlev,NFCEMU)&
-             &/FCEMN(jlev,NFCEMVO) )**2
-          else if (ioff == NANEBZ) then
-            zane(jk,jlev+ioff) =&
-             &0.20_JPRB*(zreduc*FCEMN(jlev,NFCEMZ))**2 &
-             &+0.80_JPRB*_TWO_*zane(jk,jlev+NANEBVO)&
-             &*( GEMU(jkglo-1+jk)&
-             &*FCEMN(jlev,NFCEMZ)&
-             &/FCEMN(jlev,NFCEMVO) )**2
-          else if (ioff == NANEBT) then
-            zane(jk,jlev+ioff) =&
-             &0.20_JPRB*(zreduc*FCEMN(jlev,NFCEMT))**2 &
-             &+0.80_JPRB*_TWO_*zane(jk,jlev+NANEBVO)&
-             &*( GEMU(jkglo-1+jk)&
-             &*FCEMN(jlev,NFCEMT)&
-             &/FCEMN(jlev,NFCEMVO) )**2
-          else if (ioff == NANEBVO) then
-            continue
-          else if (ioff == NANEBQ) then
-            continue
-          else if (ioff == NANEBO3) then
+  do jvar=1,JPVARS
+    ioff=ioff_l(jvar)
+    do jlev=1,NFLEVG
+      do jk=istc,iendc
+        if (ioff == NANEBU .or. ioff == NANEBV) then
+          zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)&
+           &*( GM(jkglo-1+jk)&
+           &*FCEMN%U(jlev)&
+           &/FCEMN%VO(jlev) )**2
+        else if (ioff == NANEBZ) then
+          zane(jk,jlev+ioff) =&
+           &0.20_JPRB*(zreduc*FCEMN%Z(jlev))**2 &
+           &+0.80_JPRB*_TWO_*zane(jk,jlev+NANEBVO)&
+           &*( GEMU(jkglo-1+jk)&
+           &*FCEMN%Z(jlev)&
+           &/FCEMN%VO(jlev) )**2
+        else if (ioff == NANEBT) then
+          zane(jk,jlev+ioff) =&
+           &0.20_JPRB*(zreduc*FCEMN%T(jlev))**2 &
+           &+0.80_JPRB*_TWO_*zane(jk,jlev+NANEBVO)&
+           &*( GEMU(jkglo-1+jk)&
+           &*FCEMN%T(jlev)&
+           &/FCEMN%VO(jlev) )**2
+        else if (ioff == NANEBVO) then
+          continue
+        else if (ioff == NANEBQ) then
+          continue
+        else if (ioff == NANEBO3) then
 ! Something is needed here if we are going to cycle O3-errors sensibly
 ! in the case of NBGVECS=0. (=not randomization).
 ! The zane computed here should reflect total o3 (bal+unbal), to be inflated
 ! in estsig, and then used in BGQC-checks in subsequent screening.
-            continue
-          else
-            continue
-          endif
-        enddo
+          continue
+        else
+          continue
+        endif
       enddo
-      if (ioff == NANEBSP) then
-        do jk=istc,iendc
-          zane(jk,1+ioff)=zane(jk,NFLEVG+NANEBZ)&
-           &*(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
-        enddo
-      endif
     enddo
-    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-  enddo MESSP_LOOP
-
-else
-
-  SHMEM_LOOP : do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
-
-      do jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        do jvar=1,JPVARS
-          ioff=ioff_l(jvar)
-          do jlev=1,NFLEVG
-            do jlon=1,ilon
-              irof = NSTABUF(jlat)+jlon
-              if (ioff == NANEBU .or. ioff == NANEBV) then
-                zane(irof,jlev+ioff) = zane(irof,jlev+NANEBVO)&
-                 &*( GM(jlon+NSTAGP(jlat))&
-                 &*FCEMN(jlev,NFCEMU)&
-                 &/FCEMN(jlev,NFCEMVO) )**2
-              else if (ioff == NANEBZ) then
-                zane(irof,jlev+NANEBZ) =&
-                 &0.20_JPRB*(zreduc*FCEMN(jlev,NFCEMZ))**2 &
-                 &+0.80_JPRB*_TWO_*zane(irof,jlev+NANEBVO)&
-                 &*( GEMU(jlon+NSTAGP(jlat))&
-                 &*FCEMN(jlev,NFCEMZ)&
-                 &/FCEMN(jlev,NFCEMVO) )**2
-              else if (ioff == NANEBT) then
-                zane(irof,jlev+NANEBT) =&
-                 &0.20_JPRB*(zreduc*FCEMN(jlev,NFCEMT))**2 &
-                 &+0.80_JPRB*_TWO_*zane(irof,jlev+NANEBVO)&
-                 &*( GEMU(jlon+NSTAGP(jlat))&
-                 &*FCEMN(jlev,NFCEMT)&
-                 &/FCEMN(jlev,NFCEMVO) )**2
-              else if (ioff == NANEBVO) then
-                continue
-              else if (ioff == NANEBQ) then
-                continue
-              else if (ioff == NANEBO3) then
-                continue
-              else
-                continue
-              endif
-            enddo
-          enddo
-          if (ioff == NANEBSP) then
-            do jlon=1,ilon
-              irof = NSTABUF(jlat)+jlon
-              zane(irof,1+ioff)=zane(irof,NFLEVG+NANEBZ)&
-               &*(FCEMNP/FCEMN(NFLEVG,NFCEMZ))**2
-            enddo
-          endif
-        enddo
-        zane(NSTABUF(jlat)       ,:) = zane(NSTABUF(jlat)+ilon,:)
-        zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
-        zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
+    if (ioff == NANEBSP) then
+      do jk=istc,iendc
+        zane(jk,1+ioff)=zane(jk,NFLEVG+NANEBZ)&
+         &*(FCEMN%PS/FCEMN%Z(NFLEVG))**2
       enddo
-      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
     endif
-  enddo SHMEM_LOOP
+  enddo
+  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+enddo MESSP_LOOP
 
-endif
 
 return
 end

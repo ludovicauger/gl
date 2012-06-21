@@ -47,7 +47,7 @@ SUBROUTINE SUOBSORT
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LMESSP   ,&
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,&
             &LSCREEN  ,LCANARI
 USE YOMOBS   , ONLY : LINCREM
 USE YOMMP    , ONLY : MYPROC   ,NLAGA    ,NLAGB
@@ -78,9 +78,6 @@ END INTERFACE
 !*       1.    INITIALIZE OBSERVATION SORTING
 !              ------------------------------
 
-!           1.0   TEST FOR MESSAGE PASSING VERSION
-
-IF(.NOT.LMESSP) GOTO 2
 
 !           1.1   INITIALIZE
 

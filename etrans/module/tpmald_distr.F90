@@ -1,0 +1,26 @@
+MODULE TPMALD_DISTR
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
+
+TYPE ALDDISTR_TYPE
+
+INTEGER_M ,POINTER :: NESM0(:)  ! Address in a spectral array of (m, n=m)
+INTEGER_M ,POINTER :: NCPL2M(:)
+INTEGER_M ,POINTER :: NPME(:)
+
+END TYPE ALDDISTR_TYPE
+
+TYPE(ALDDISTR_TYPE),ALLOCATABLE,TARGET :: ALDDISTR_RESOL(:)
+TYPE(ALDDISTR_TYPE),POINTER     :: DALD
+
+end module tpmald_distr
+
+
+
+
+
+
+

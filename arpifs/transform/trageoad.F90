@@ -1,5 +1,5 @@
 SUBROUTINE TRAGEOAD(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
-                    &LDMESSP,KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,&
+                    &KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,&
                     &KUMCP,KMYMS,KNCMAX,KACM0,&
                     &KCPEC2,KSPORTS,KTYP,KDIR,PRLOCEN,PRLOREC,&
                     &PSPECS,PSPECC)
@@ -22,7 +22,7 @@ SUBROUTINE TRAGEOAD(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
 !**   Interface.
 !     ----------
 !         *CALL* TRAGEOAD(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,
-!                         LDMESSP,KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,
+!                         KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,
 !                         KUMCP,KMYMS,KNCMAX,KACM0,
 !                         KCPEC2,KSPORTS,KTYP,KDIR,PRLOCEN,PRLOREC,
 !                         PSPECS,PSPECC)
@@ -39,8 +39,6 @@ SUBROUTINE TRAGEOAD(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
 !      LDOPDIL     - if .F., the file containing the dilatation /
 !                    contraction matrix is to be opened and closed    (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
-!      LDMESSP     - T. = distributed memory message passing version  (INPUT)
-!                    used
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
 !      KNSMAX      - Smaller troncature (work sphere).                (INPUT)
@@ -131,7 +129,7 @@ INTEGER_M :: KUMCP
 REAL_B :: PRLOCEN
 REAL_B :: PRLOREC
 
-LOGICAL LDOPROT,LDOPDIL,LDMESSP
+LOGICAL LDOPROT,LDOPDIL
 INTEGER_M :: KASM0(0:KNSMAX),KACM0(0:KNCMAX),KMYMS(1:KUMCP)
 !     INPUT/OUTPUT:
 REAL_B :: PSPECS(KFIELD*KSPEC2),PSPECC(KFIELD*KCPEC2)
@@ -177,7 +175,7 @@ IF (KSPORTS /= 0.AND.KSPORTS /= 1) THEN
   WRITE (KULOUT,'(A)')' FATAL  : KSPORTS MUST BE EQUAL TO 0 OR 1.'
   CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
 ENDIF
-IF (LDMESSP) THEN
+IF (.TRUE.) THEN
   WRITE (KULOUT,'(A)') ' PARALLEL VERSION NOT YET IMPLEMENTED'
   CALL ABOR1('TRAGEOAD: ABOR1 CALLED')
 ENDIF

@@ -1,14 +1,10 @@
-SUBROUTINE HPOSLAG(KGL1,KGL2,KFPB1,KFLDFPB,&
-                   &KDYN,KPHY,KAFPB1,CDCONF,PFPBUF1)
+SUBROUTINE HPOSLAG(KFLDFPB,KDYN,KPHY,KAFPB1,CDCONF,PFPBUF1)
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMLTSK   ,LMESSP
 USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGUN    ,NDGUX    ,&
             &NDGSAFPH ,NDGENFPH
-USE YOMSC2   , ONLY : NSTABUF  ,NBFPFP1  ,NLATPBF  ,&
-            &NFPB1EV  ,NFPWIDE  ,NLOCKFP1
 USE YOMMP    , ONLY : NFPOFF
 
 #ifdef DOC
@@ -33,10 +29,6 @@ USE YOMMP    , ONLY : NFPOFF
 
 !          All dummy arguments are input variables.
 
-!          KGL1   : first latitude of computation
-!          KGL2   : last latitude of computation
-!          KFPB1  : number of packets in buffer 1
-!                   KFPB1 is necessary equal to 1 if distributed memory.
 !          KFLDFPB: number of fields in the output post-processing buffer
 !          KDYN   : number of input dynamic fields
 !          KPHY   : number of input physical fields
@@ -55,8 +47,7 @@ USE YOMMP    , ONLY : NFPOFF
 !     EXTERNALS.
 !     ----------
 !      Calls FPOSHOR.
-!      Calls functions MFINDBUF, MDONEBUF if not distributed memory.
-!      Is called by SCAN2MSM,SCAN2MDM.
+!      Is called by SCAN2MDM.
 
 !     REFERENCE.
 !     ----------
@@ -83,20 +74,12 @@ USE YOMMP    , ONLY : NFPOFF
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: MDONEBUF
-INTEGER_M, EXTERNAL :: MFINDBUF
-
-
 
 !     DUMMY (INPUT):
-INTEGER_M,INTENT(IN) :: KGL1,KGL2,KFPB1
 INTEGER_M,INTENT(IN) :: KFLDFPB,KDYN,KPHY,KAFPB1
 CHARACTER*1,INTENT(IN) :: CDCONF
-REAL_B,INTENT(IN) :: PFPBUF1(KAFPB1,KFLDFPB,KFPB1)
+REAL_B,INTENT(IN) :: PFPBUF1(KAFPB1,KFLDFPB,1)
 !     LOCAL:
-!     IBUFP1  : pointer of each packet in PFPBUF1
-INTEGER_M :: IBUFP1(NDGSAG:NDGENG)
 INTEGER_M :: ISTALAT(NDGSAFPH:NDGENFPH)
 !     IPCT    : packet pointer of the working task
 INTEGER_M :: IPCT
@@ -111,59 +94,19 @@ INTEGER_M :: IDGUN, IDGUX, IDONE, IGLEN, IGLST, IPCTR, JGL, JGLLOC
 !           ----------------------------
 
 DO JGLLOC=NDGSAFPH,NDGENFPH
-  IF( LMESSP )THEN
-    ISTALAT(JGLLOC)=NFPOFF(JGLLOC)
-  ELSE
-    ISTALAT(JGLLOC)=NSTABUF(JGLLOC)
-  ENDIF
+  ISTALAT(JGLLOC)=NFPOFF(JGLLOC)
 ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       1. BUFFER POINTER
-!           --------------
-!           Computation of IBUFP1 (useless if LMESSP=.T.).
 
-IF (.NOT.LMESSP) THEN
-  IF (NFPWIDE == 0) THEN
-    IDGUN=NDGSAG
-    IDGUX=NDGENG
-  ELSE
-    IDGUN=NDGUN
-    IDGUX=NDGUX
-  ENDIF
-  IGLST=MAX(KGL1-NFPWIDE,MAX(NDGSAG,IDGUN))
-  IGLEN=MIN(KGL2+NFPWIDE,MIN(NDGENG,IDGUX))
-  DO JGL=NDGSAG,NDGENG
-    IBUFP1(JGL)=0
-  ENDDO
-  DO JGL=IGLST,IGLEN
-    IPCTR=NLATPBF(JGL)
-    IBUFP1(JGL)=MFINDBUF(IPCTR,NBFPFP1,KFPB1)
-  ENDDO
-ENDIF
-
-!     ------------------------------------------------------------------
 
 !*       2. HORIZONTAL INTERPOLATIONS
 !           -------------------------
 
-IPCT=NLATPBF(KGL1)
-CALL FPOSHOR(IPCT,KGL1,IBUFP1,NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,&
-             &KFLDFPB,KFPB1,&
-             &KDYN,KPHY,ISTALAT,CDCONF)
-
-!     ------------------------------------------------------------------
-
-!*       3. SIGNAL BUFFER HAS BEEN USED
-!           ---------------------------
-
-IF (.NOT.LMESSP) THEN
-  DO JGL=IGLST,IGLEN
-    IPCTR=NLATPBF(JGL)
-    IDONE=MDONEBUF(IPCTR,NBFPFP1,KFPB1,NLOCKFP1,NFPB1EV,LMLTSK)
-  ENDDO
-ENDIF
+IPCT=1
+CALL FPOSHOR(IPCT,1,NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,&
+             &KFLDFPB,KDYN,KPHY,ISTALAT,CDCONF)
 
 !     ------------------------------------------------------------------
 

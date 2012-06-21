@@ -43,61 +43,32 @@ SUBROUTINE SAVMINI (PVAZX)
 !        Modified : 98-01-10 M.Hamrud    Minimisation parallelized
 !        Modified 97-05    by R. Randriamampianina 3DVAR ALADIN
 !        Modified : 99-08-02 M.Fisher    Move M1QN3 stuff to SAVHESS
+!        Modified : 00-08-09 Y.Tremolet  Cleaning
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVL   ,NFPASS   ,NPROMA   ,&
-            &NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,LCRAYPVP
-USE YOMCT1   , ONLY : NTRAJE
-USE YOMDPHY  , ONLY : NGPP     ,NVPD
-USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
 USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
-USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
-USE YOMIOMI  , ONLY : CFVATRA  ,NMUPD
-USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
-USE YOMSC2   , ONLY : NSLBR
-USE YOMVRTL  , ONLY : L131TL
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVWRK  , ONLY : CFVWRK
 USE YOMMP    , ONLY : MYPROC
-USE YOMMSC   , ONLY : NREALEN,NINTLEN
-USE YOMJG    , ONLY : LSUBFG
+USE YOMMSC   , ONLY : NREALEN
 USE YOM_DISTRIBUTED_VECTORS
-
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: MIOGETFB
-
-
-
 !     DUMMY INTEGER SCALARS
-
 
 TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: PVAZX
 CHARACTER CLTIME*8
 CHARACTER CLUPTRA*2
 CHARACTER CLFN*128
 REAL_B,ALLOCATABLE ::  ZBUF2(:)
-REAL_B,ALLOCATABLE ::  ZBUF3(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I1, IB, IBLEN, IBUFLEN, ICNTV,&
-             &IDIMR, IEXPB, IIOTRAJ, ILEN, IMAXRECS, &
-             &INUMB, IOMASTER, IPACK, IREC, IRET, ISTA, &
-             &ISTEP, IUSERS, IWRDS, IZBUFF, JLEV, &
-             &JNM, JVAR, IDPROB
-
-!     LOCAL LOGICAL SCALARS
-
-
-INTERFACE
-#include "emptb.h"
-#include "fillb.h"
-END INTERFACE
+INTEGER_M :: I1, ICNTV, IDIMR, IOMASTER, IRET, ISTEP, IDPROB
 
 !     ------------------------------------------------------------------
 
@@ -163,7 +134,6 @@ IF(MYPROC == IOMASTER) THEN
 ELSE
   CALL GATHER_VECTOR(PVAZX)
 ENDIF
-
 
 !     ------------------------------------------------------------------
 

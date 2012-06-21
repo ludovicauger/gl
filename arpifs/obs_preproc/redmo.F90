@@ -42,27 +42,20 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBOTP   ,&
             &         MDBVNM   ,MDBDSTA  ,MDBDEV1
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-
+USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KLEN
 
-
-
-
-INTEGER_M :: IDSTA(4)
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICOUNT, IIPS,&
              &IIZ, ILEV, JNLV, ILEN, JOBS
-
+INTEGER_M :: IDSTA(4)
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLPS, LLZ
-
 
 #include "fcobs.h"
 !*
@@ -71,12 +64,7 @@ LOGICAL :: LLPS, LLZ
 !        1.       INITIALIZE
 !                 ----------
 
-WRITE(NULOUT,'(''     REDUNDANT MASS OBS'')')
-
-!*          1.1   FIND OUT OBSERVATION POINTER TO THE REPORT
-
-!*
-!           1.2   COLLECT HEADER INFORMATION OF REFERENCE REPORT
+IF(LSCDPR) WRITE(NULOUT,'(''     REDUNDANT MASS OBS'')')
 
 !*
 !     ------------------------------------------------------------------

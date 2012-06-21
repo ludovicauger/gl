@@ -45,13 +45,15 @@ SUBROUTINE SULCZ
 !                                        energy norm is used
 !                    J Barkmeijer: 97-2-14 Add switch LJACDAV to run the
 !                                          Jacobi-Davidson scheme
+!             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NCONF    ,LMESSP   ,LBACKG
+USE YOMCT0   , ONLY : NCONF    ,LBACKG  ,NSTART   ,NSTOP
+USE YOMCT0   , ONLY : NCONF    ,LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI
 USE YOMLCZ   , ONLY : RLANBUF   ,NITERL   ,NWEIGL   ,&
@@ -62,16 +64,18 @@ USE YOMLCZ   , ONLY : RLANBUF   ,NITERL   ,NWEIGL   ,&
             &COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
             &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
             &LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
-            &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG
+            &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG,&
+            &LFORCE   ,LFORCEWR
 USE YOMCVA   , ONLY : NVADIM
 USE YOMGRB   , ONLY : NSEC1
+USE YOMNMIA  , ONLY : LNMIRQ
 
 
 IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IMAXRECS, IUSERS
+INTEGER_M :: IMAXRECS, IUSERS,i,j
 
 #include "namlcz.h"
 !     ------------------------------------------------------------------
@@ -83,6 +87,8 @@ INTEGER_M :: IMAXRECS, IUSERS
 
 LANCZOS=.TRUE.
 LJACDAV=.FALSE.
+LFORCE=.FALSE.
+LFORCEWR=.FALSE.
 LEVOLC=.TRUE.
 LSCALC=.FALSE.
 LSPTRLC0=.FALSE.
@@ -232,6 +238,7 @@ WRITE(NULOUT,'(''                           5     rot-kin en'')')
 WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
 WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') COEQTERM
 WRITE(NULOUT,'('' Compute the unstable pertur = '',L1)') LANCZOS
+WRITE(NULOUT,'('' NOT initial BUT tendency pertur = '',L1)') LFORCE
 WRITE(NULOUT,'('' Write basic/TL evolution    = '',L1)') LEVOLC
 WRITE(NULOUT,'('' Write the scal prod weight  = '',L1)') LSCALC
 WRITE(NULOUT,'('' Localize the norm computat  = '',L1)') LOCNORM
@@ -272,6 +279,14 @@ IF(NCONF/100 == 6) THEN
   ALLOCATE(RLANBUF(NVADIM,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
+
+! tendency perturbations
+
+IF(LFORCE) THEN
+  IF (LNMIRQ.AND.NCONF/100 == 6) CALL ABOR1('ASSYMETRIC OPK')
+  CALL SUFORCE
+ENDIF
+
 
 !     5. Redine some parameter of GRIB sector 1 for write SVs in
 !        GRIB format

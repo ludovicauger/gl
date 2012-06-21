@@ -66,17 +66,17 @@ typedef struct iobuf_t {
   unsigned char *p;
 } IObuf;
 
-#define MPEI_ABORT    mpei_abort_
-#define MPE_INIT      mpe_init_
-#define MPE_NPROC     mpe_nproc_
-#define MPE_MYRANK    mpe_myrank_
-#define MPE_BARRIER   mpe_barrier_
-#define MPE_SEND      mpe_send_
-#define MPE_RECV      mpe_recv_
-#define MPE_BROADCAST mpe_broadcast_
-#define MPE_LOCK      mpe_lock_
-#define MPE_UNLOCK    mpe_unlock_
-#define MPE_END       mpe_end_
+#define MPEI_ABORT    cmpl_abort_
+#define MPE_INIT      cmpl_init_
+#define MPE_NPROC     cmpl_nproc_
+#define MPE_MYRANK    cmpl_myrank_
+#define MPE_BARRIER   cmpl_barrier_
+#define MPE_SEND      cmpl_send_
+#define MPE_RECV      cmpl_recv_
+#define MPE_BROADCAST cmpl_broadcast_
+#define MPE_LOCK       mpe_lock_
+#define MPE_UNLOCK     mpe_unlock_
+#define MPE_END       cmpl_end_
 
 
 #define SEND(msg, msglen, msgtype, to) \

@@ -51,7 +51,7 @@ INTEGER_M :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
             &IVNM, IZON, J1, J2, J3, JCQ, JVAL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON, ZRG, ZMULTI, ZONM
+REAL_B :: ZLAT, ZLON, ZRG, ZMULTI, ZONM, ZINFO
 
 #include "qabitu.h"
 
@@ -78,7 +78,7 @@ IF ( KOD == 1 ) ZRG = RG
 
 WRITE (NULOUT,201)
 
-CALL NGETDB('CAVISO', 0, IRET, INFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0, KST, -1, -1, -1, -1)
 
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions
@@ -344,7 +344,7 @@ ENDDO
 
 WRITE (NULOUT,206)
 
-CALL NPUTDB('CAVISO', 0, IRET, INFO, 0)
+CALL PUTDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0)
 
 !--------------------------------------------------------------------------
 !  - 2 -  Formats

@@ -15,11 +15,12 @@ SUBROUTINE CANARI
 !    - initialisation parametres relatifs aux observations
 !    - calcul des residus observes ou initialises
 !    - controle de la qualite des observations
-!    - analyse Ps, UVT, Hu, T2m, H2m, V1m, PR, CS, SST, CD
+!    - analyse Ps, UVT, Hu, T2m, H2m, V1m, Snow, SST
+!    - mise a jour des champs de surface Ts, Tp, Ws, Wp et Snow
 !    - mise a jour des constantes de surface (pour ISBA)
-!    - ecriture des champs analyses
 !    - visualisation  des tableaux  d'observations et statistiques
 !      sur l'utilisation des observations
+!    - ecriture des champs analyses
 !    - alimentation fichier historique analyse
 !    - calcul des residus analyses
 !---------------------------------------------------------------------------
@@ -30,13 +31,13 @@ USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB    , ONLY : MDBOMN   ,MDBOMF
-USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG   ,LMESSP   ,NPROC
+USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG   ,NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
 USE QAPABL   , ONLY : JP3KSE
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
-USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAEOMF   ,&
+USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
                      &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
                      &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
                      &LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
@@ -89,6 +90,7 @@ IF ( LAEINC ) THEN
 
   CALL FLUSH(NULOUT)
 ENDIF
+
 
 !---------------------------------------------------------------------------
 !  - 2 -  Initialisation des statistiques liees a l'ebauche
@@ -146,13 +148,7 @@ CALL CA0DGU
 IF ( LAEICS ) THEN
   CALL CAVEGI
   CALL UPDTIM (0,_ZERO_,_ZERO_,.FALSE.)
-  IF ( LISSEW ) THEN
-    IF ( LMESSP ) THEN
-      CALL CALINCWDM
-    ELSE
-      CALL CALINCWSM
-    ENDIF
-  ENDIF
+  IF ( LISSEW ) CALL CALINCWDM
 ENDIF
 
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
@@ -171,7 +167,7 @@ IF ( LAEOMF ) THEN
 
   NRESECR = 1
   IF ( NAEINC == 2 ) NRESECR = 2
-
+  
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
 
@@ -215,10 +211,10 @@ IF ( LAECHK .OR. LLANA ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 7 -  Controle de la qualite des observations
+!  - 6 -  Controle de la qualite des observations
 !         ---------------------------------------
 
-!  - 7.1 -  Controle de coherence spatiale
+!  - 6.1 -  Controle de coherence spatiale
 
 IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -226,9 +222,9 @@ IF ( LAECHK ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
        &':',CLTIM(5:6),'         Debut controle qualite '
 
-  WRITE (NULOUT,702)
+  WRITE (NULOUT,602)
   CALL CAVODK
-  WRITE (NULOUT,703)
+  WRITE (NULOUT,603)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A22)') CLTIM(1:2),':', &
@@ -236,14 +232,14 @@ IF ( LAECHK ) THEN
        &' Fin controle qualite '
 
 ELSE
-  WRITE (NULOUT,701)
+  WRITE (NULOUT,601)
 ENDIF
 
-!  - 7.2 -  Synthese des codes qualite
+!  - 6.2 -  Synthese des codes qualite
 
 CALL CANTIK
 
-!  - 7.3 -  Impressions
+!  - 6.3 -  Impressions
 
 IF ( LAVOCQ ) THEN
   CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
@@ -252,20 +248,20 @@ ENDIF
 
 CALL FLUSH(NULOUT)
 
-701 FORMAT(/,/,3X,'**********************************',/, &
+601 FORMAT(/,/,3X,'**********************************',/, &
           &    3X,'*   pas de controle de qualite   *',/, &
           &    3X,'**********************************')
 
-702 FORMAT(/,/,3X,'************************************',/, &
+602 FORMAT(/,/,3X,'************************************',/, &
           &    3X,'*   debut du controle de qualite   *',/, &
           &    3X,'************************************',/)
 
-703 FORMAT(/,3X,'**********************************',/, &
+603 FORMAT(/,3X,'**********************************',/, &
           &  3X,'*   fin du controle de qualite   *',/, &
           &  3X,'**********************************')
 
 !---------------------------------------------------------------------------
-!  - 8 -  Analyses
+!  - 7 -  Analyses
 !         --------
 
 IF ( LLANA ) THEN
@@ -274,7 +270,7 @@ IF ( LLANA ) THEN
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
        &':',CLTIM(5:6),'         Debut analyses '
 
-  WRITE (NULOUT,801)
+  WRITE (NULOUT,701)
   ALLOCATE(RCATSL(NPROMA,NFLEVG,NTASKS))
   WRITE(NULOUT,9990) 'RCATSL    ', SIZE(RCATSL ), SHAPE(RCATSL )
   ALLOCATE(RCARES(NPROMA,NFLEVG,NTASKS))
@@ -283,18 +279,22 @@ IF ( LLANA ) THEN
   WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
   WRITE(NULOUT,*) '   '
 
+  CALL CANACO(1)
+
   IF (.NOT.LELAM) THEN
     CALL STEPO('0M1001AA0')
   ELSE
     CALL STEPO('0M2001AA0')
   ENDIF
 
+  WRITE(NULOUT,*) '     '
+  CALL CAIDGU
+
+  CALL CANACO(2)
+
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A18)') CLTIM(1:2),':', &
        &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin analyses !!! '
-
-  WRITE(NULOUT,*) '     '
-  CALL CAIDGU
 
   IF ( LAVOAN ) THEN
     CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
@@ -303,7 +303,7 @@ IF ( LLANA ) THEN
 
   CALL FLUSH(NULOUT)
 
-  WRITE (NULOUT,802)
+  WRITE (NULOUT,702)
   DEALLOCATE(RCATSL)
   DEALLOCATE(RCARES)
   DEALLOCATE(RCASIG)
@@ -313,16 +313,16 @@ IF (ALLOCATED(NINSELG)) DEALLOCATE(NINSELG)
 IF (ALLOCATED(NIASELG)) DEALLOCATE(NIASELG)
 IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
 
-801 FORMAT(/,3X,'**********************',/, &
+701 FORMAT(/,3X,'**********************',/, &
           &  3X,'*   debut analyses   *',/, &
           &  3X,'**********************',/)
 
-802 FORMAT(3X,'********************',/, &
+702 FORMAT(3X,'********************',/, &
           &3X,'*   fin analyses   *',/, &
           &3X,'********************',/)
 
 !---------------------------------------------------------------------------
-!  - 9 -  Ecriture du fichier analyse
+!  - 8 -  Ecriture du fichier analyse
 !         ---------------------------
 
 IF ( LAEWIO ) THEN
@@ -334,43 +334,26 @@ ELSE
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 10 -  Statistiques sur l'utilisation des observations
-!          et gestion des ecart-types d'erreur d'analyse
-!          -----------------------------------------------
-
-IF ( LLANA ) THEN
-  CALL CAVIAR(4)
-  CALL CAAPAR
-  CALL FLUSH(NULOUT)
-ENDIF
+!  - 9 -  Gestion des ecart-types d'erreur d'analyse
+!         ------------------------------------------
 
 ICOM=0
 IF ( LAESTA ) THEN
   IF (IREPN /= 1) CALL CAOHIS(.TRUE.,IREPN)
   ICOM=ICOM+1
   WRITE(NULOUT,'(//,''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
-  IF (LMESSP) THEN
-    CALL CALICEDM
-  ELSE
-    CALL CALICESM
-  ENDIF
+  CALL CALICEDM
   IF (MYPROC <= NSTROUT) CALL FAIRME(IREP,NULASS,'KEEP')
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 11 -  Gestion des increments de lissage des champs de surface
+!  - 10 -  Gestion des increments de lissage des champs de surface
 !          -------------------------------------------------------
 
-IF ( LAEICS .AND. LISSEW ) THEN
-  IF (LMESSP) THEN
-    CALL CAEINCWDM
-  ELSE
-    CALL CAEINCWSM
-  ENDIF
-ENDIF
+IF ( LAEICS .AND. LISSEW ) CALL CAEINCWDM
 
 !---------------------------------------------------------------------------
-!  - 12 -  Second calcul des residus 
+!  - 11 -  Second calcul des residus 
 !          -------------------------
 
 IF ( LAEOMN ) THEN
@@ -392,7 +375,7 @@ IF ( LAEOMN ) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-!  - 13 -  Visualisation des obs. en fin d'analyse
+!  - 12 -  Visualisation des obs. en fin d'analyse
 !          ---------------------------------------
 
 IF ( LAVISO ) THEN
@@ -400,6 +383,13 @@ IF ( LAVISO ) THEN
               & NBPLVO , NBSTVO , NINDVO )
   CALL FLUSH(NULOUT)
 ENDIF
+
+!---------------------------------------------------------------------------
+!  - 13 -  Mise a jour finale des observations
+!          -----------------------------------
+
+IF ( LAERFO .AND. LECFIO ) CALL CARCFO
+CALL FLUSH(NULOUT)
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

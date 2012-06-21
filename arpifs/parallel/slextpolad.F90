@@ -7,6 +7,7 @@ SUBROUTINE SLEXTPOLAD(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1,&
 USE YOMMP    , ONLY : NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL
 USE YOMGEM   , ONLY : NLOENG
+USE YOMMASK  , ONLY : MASK_SL1 ,LSLONDEM
 
 #ifdef DOC
 
@@ -113,6 +114,11 @@ DO JGLLOC=ILSB,ILFB
       PB1A(IST+2,JFLD,1)=PB1A(IST+2,JFLD,1)+PB1A(IEND+1,JFLD,1)
       PB1A(IEND ,JFLD,1)=PB1A(IEND ,JFLD,1)+PB1A(IST +1,JFLD,1)
     ENDDO
+    IF(LSLONDEM)THEN
+      MASK_SL1(IST+3)=1
+      MASK_SL1(IST+2)=1
+      MASK_SL1(IEND)=1
+    ENDIF
   ENDIF
 ENDDO
 
@@ -152,6 +158,7 @@ DO JGLLOC=ILSB,ILFB
       DO JFLD=1,KFLDSLB
         PB1A(IPT+1,JFLD,1)=PARSLB(JFLD)*PB1A(IPT+1,JFLD,1)
       ENDDO
+      IF(LSLONDEM) MASK_SL1(IPT+1)=1
 
 !           update only if the polar mimic points are required on this processor
 
@@ -162,6 +169,10 @@ DO JGLLOC=ILSB,ILFB
 !           zero mimic points to avoid adding contribution twice in slcomm
           PB1A(IPT+1,JFLD,1)=_ZERO_
         ENDDO
+        IF(LSLONDEM)THEN
+          MASK_SL1(IPTF+1)=1
+          MASK_SL1(IPT+1)=1
+        ENDIF
       ENDIF
 
     ENDDO

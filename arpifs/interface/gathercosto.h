@@ -1,4 +1,4 @@
-SUBROUTINE GATHERCOSTO(PFJO,PFJOS,PFJOG,PFJOSG)
+SUBROUTINE GATHERCOSTO(PFJOS,PFJOSG)
 
 !**** *GATHERCOSTO*  - Gather Jo function contributions
 
@@ -12,9 +12,7 @@ SUBROUTINE GATHERCOSTO(PFJO,PFJOS,PFJOG,PFJOSG)
 
 !        Explicit arguments :
 !        --------------------
-!        PFJO    : Local diagnostic Jo (FJO)
 !        PFJOS   : Local reproducible Jo cost function (FJOS)
-!        PFJOG   : Global diagnostic Jo (FJO)
 !        PFJOSG  : Global reproducible Jo cost function (FJOS)
 
 !        Implicit arguments :
@@ -39,24 +37,23 @@ SUBROUTINE GATHERCOSTO(PFJO,PFJOS,PFJOG,PFJOSG)
 !     Modifications.
 !     --------------
 !        Original  : 96-04-04
+!        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOTM
-USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NCOSTLAG ,MYSENDG  ,MYRECVG
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
 USE YOMGLOBS , ONLY : NOBTOTP  ,NTSLTOBP ,NSTAGLOBS
 USE YOMECTAB , ONLY : NTSLTOB  ,NTSLTOBOFF
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
-REAL_B,INTENT(IN)  :: PFJO  (:,:,:,:,:)
 REAL_B,INTENT(IN)  :: PFJOS (:)
-REAL_B,INTENT(OUT) :: PFJOG (:,:,:,:,:)
 REAL_B,INTENT(OUT) :: PFJOSG(:)
 
 END SUBROUTINE GATHERCOSTO

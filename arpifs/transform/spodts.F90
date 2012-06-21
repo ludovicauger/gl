@@ -1,4 +1,4 @@
-SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,LDMESSP,KFIELD,KFLDSUR,&
+SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
                   &KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
                   &KMYMS,KDIR,PSPECS,PSPECC)
 #ifdef DOC
@@ -12,7 +12,7 @@ SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,LDMESSP,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPODTS(KULDICO,LDOPEN,KULOUT,LDMESSP,KFIELD,KFLDSUR,
+!         *CALL* SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,
 !                       KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,
 !                       KMYMS,KDIR,PSPECS,PSPECC)
 
@@ -23,8 +23,6 @@ SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,LDMESSP,KFIELD,KFLDSUR,&
 !                    are stored.
 !      LDOPEN      - if .F., matrix files are to be opened and closed (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
-!      LDMESSP     - T. = distributed memory message passing version  (INPUT)
-!                    used 
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
 !      KNSMAX      - Smaller troncature.                              (INPUT)
@@ -79,6 +77,7 @@ SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,LDMESSP,KFIELD,KFLDSUR,&
 !        Modification by D. Giard : July 1994
 !         (matrix files opened/closed earlier/later or not : LDOPEN)
 !        Modified by L. Isaksen  95-06-06 : Reordering of spectral arrays
+!        Modified by K. YESSAD 00-01-10: bugfix for "dm 1 proc".
 !     ------------------------------------------------------------------
 #endif
 
@@ -102,7 +101,7 @@ INTEGER_M :: KULDICO
 INTEGER_M :: KULOUT
 INTEGER_M :: KUMTP
 
-LOGICAL LDOPEN, LDMESSP
+LOGICAL LDOPEN
 INTEGER_M :: KASM0(0:KNSMAX),KACM0(0:KNCMAX),KMYMS(1:KUMTP)
 !     INPUT/OUTPUT:
 REAL_B :: PSPECS(KFLDSUR,KSPEC2),PSPECC(KFLDSUR,KCPEC2)
@@ -148,48 +147,32 @@ ISMXSUR=KNSMAX+1+MOD(KNSMAX,2)
 ICMXSUR=KNCMAX+1+MOD(KNCMAX,2)
 INAR=KNSMAX+1
 
-IF (.NOT.LDMESSP) THEN
-  IF (LDOPEN) THEN
-    CALL LFIPOS(IRP,KULDICO)
-  ELSEIF (KDIR == 1) THEN
-    CALL LFIOUV(IRP,KULDICO,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
-     &.FALSE.,1,INAR,INARI)
-  ELSEIF (KDIR == -1) THEN
-    CALL LFIOUV(IRP,KULDICO,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
-     &.FALSE.,1,INAR,INARI)
-  ENDIF
+! --- this code is valid at least for nproc=1 --------------------------------
+
+IF (LDOPEN) THEN
+  CALL LFIPOS(IRP,KULDICO)
+ELSEIF (KDIR == 1) THEN
+  CALL LFIOUV(IRP,KULDICO,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
+   &.FALSE.,1,INAR,INARI)
+ELSEIF (KDIR == -1) THEN
+  CALL LFIOUV(IRP,KULDICO,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
+   &.FALSE.,1,INAR,INARI)
 ENDIF
+
+! ----------------------------------------------------------------------------
+
 
 DO JMLOC=1,KUMTP
   JM=KMYMS(JMLOC)
-  IF (LDMESSP) THEN
-    IF (LDOPEN) THEN
-      CALL LFIPOS(IRP,KULDICO)
-    ELSEIF (KDIR == 1) THEN
-      WRITE(CLNOM,'(A,I4.4)') 'MATDILA',JM
-      CALL LFIOUV(IRP,KULDICO,.TRUE.,CLNOM,'UNKNOWN',.TRUE.,&
-       &.FALSE.,1,INAR,INARI)
-    ELSEIF (KDIR == -1) THEN
-      WRITE(CLNOM,'(A,I4.4)') 'MATDILA',JM
-      CALL LFIOUV(IRP,KULDICO,.TRUE.,CLNOM,'UNKNOWN',.TRUE.,&
-       &.FALSE.,1,INAR,INARI)
-    ENDIF
-  ENDIF
 
-  CALL SPDICO(KULDICO,KULOUT,LDMESSP,KFIELD,KFLDSUR,&
+  CALL SPDICO(KULDICO,KULOUT,KFIELD,KFLDSUR,&
    &KNSMAX,ISMXSUR,KASM0,KSPEC2,&
    &KNCMAX,ICMXSUR,KACM0,KCPEC2,&
    &JM,KDIR,PSPECS,PSPECC)
 
-  IF (LDMESSP) THEN
-    IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULDICO,'UNKNOWN')
-  ENDIF
-
 ENDDO
 
-IF (.NOT.LDMESSP) THEN
-  IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULDICO,'UNKNOWN')
-ENDIF
+IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULDICO,'UNKNOWN')
 
 RETURN
 END SUBROUTINE SPODTS

@@ -59,12 +59,12 @@ USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,NTCMAX   ,&
             &NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
-            &NLACN    ,NLCN     ,NLTN     ,NASN0    ,NASM0    ,&
+            &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
             &NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
             &NTVALUE  ,NSTREL   ,MYMS     ,NSPINDX  ,NSPINDXG ,&
             &NVAINDX  ,NSPZERO  ,NSE0     ,NSPNSUM  ,NLCMTC   ,&
             &NATCM0   ,NLTCN    ,RLAPDI   ,RLAPIN   ,RCAPDI   ,&
-            &RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC,REPSNM   ,RN
+            &RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC
 USE YOMMP    , ONLY : MYSETW   ,NPROCM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
@@ -190,25 +190,6 @@ ENDIF
 !*       3.    Initialize arrays used in the Legendre transforms.
 !              --------------------------------------------------
 
-ICOUNT=0
-IF (.NOT.LELAM) THEN
-  DO JMLOC=1,NUMP
-    IM = MYMS(JMLOC)
-    DO JN=IM,NTMAX+2
-      ICOUNT=ICOUNT+1
-      REPSNM(ICOUNT)=REAL(SQRT(REAL(JN*JN-IM*IM,JPKD)/&
-       &REAL(4*JN*JN-1,JPKD)),JPKS)
-    ENDDO
-  ENDDO
-ENDIF
-
-DO JN=-1,NTMAX+3
-  RN(JN)=REAL(JN,JPRB)
-ENDDO
-
-DO JN=-1,NTMAX+2
-  NLTN(JN)=NTMAX+2-JN
-ENDDO
 
 IF (.NOT.LELAM) THEN
   IC=1
@@ -247,8 +228,6 @@ IF (.NOT.LELAM) THEN
     NLTCN(JN)=NTCMAX+2-JN
   ENDDO
 
-  WRITE(UNIT=NULOUT,FMT='('' NLTN'')')
-  WRITE(UNIT=NULOUT,FMT='(30(1X,I3))')NLTN
   WRITE(UNIT=NULOUT,FMT='('' NLTCN'')')
   WRITE(UNIT=NULOUT,FMT='(30(1X,I3))')NLTCN
 

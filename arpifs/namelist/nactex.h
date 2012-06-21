@@ -3,7 +3,6 @@
 ! ---------   differentes phases de CANARI
 !----------------------------------------------------------------------
 !  LAEINC  : .T. incremental (3 fichiers en entree)
-!  LAEOBS  : .T. lecture du fichier d'observations
 !  LAEOMF  : .T. calcul et saisie des residus via NCMOMF
 !  NAEINC  :  0 --> OMF (defaut), 1 --> OMF + FC1, 2 --> OMN
 !  LAEOMN  : .T. calcul et saisie des residus via NCMOMN
@@ -27,7 +26,7 @@
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !  NSSTLIS : rappel vers la SST americaine (et nb de jours de retard possibles)
 !----------------------------------------------------------------------
-NAMELIST / NACTEX / LAEINC  , LAEOBS  , LAEOMF  , &
+NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  , &
                   & LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  , &
                   & LAESNM  , LAESST  , LAEICS  , LAECDS  , &

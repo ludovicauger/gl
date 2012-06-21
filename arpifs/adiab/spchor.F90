@@ -1,14 +1,14 @@
-SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
+SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
                   &PSPQ,PSPO3,PSPSV,PSPSP,PSPAUX)
 
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-            &NUMP     ,LSPQ    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
+            &NUMP    ,LGPQ     ,LSPQ     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP   ,LFULLIMP
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDIO3    ,&
             &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
@@ -39,7 +39,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !        *CALL* *SPCHOR(..)
 
 !        Explicit arguments :  CDCONF  - configuration (see doc.)
-!        --------------------  KM      - Zonal wavenumber 
+!        --------------------  
 !                              KSTA    - First column processed
 !                              KEND    - Last columns processed
 !                              PSPVOR - Vorticity columns
@@ -90,6 +90,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !        M. Tolstykh 96-10-14: Fourier space horizontal diffusion
 !        L. Isaksen 96-12-12: Merged with message passing version.
 !                             Renamed and recoded. Based on J. Latour version
+!        R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
 !        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
 
 !     ------------------------------------------------------------------
@@ -100,7 +101,7 @@ IMPLICIT NONE
 
 
 CHARACTER*1,INTENT(IN) ::  CDCONF
-INTEGER_M,INTENT(IN)    :: KM,KSTA,KEND
+INTEGER_M,INTENT(IN)    :: KSTA,KEND
 REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)    :: PSPT  (:,:)
@@ -117,12 +118,12 @@ REAL_B :: ZSPY(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
 REAL_B :: ZREF(KSTA:KEND)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, ILEV, ILEV0, ILEVG, ILL, IM, IN, INUMPCAL,&
+INTEGER_M :: IL, ILEV, ILEV0, ILEVG, ILL, IM, IN, &
              &IS0, JLEV, JMLOC, JN, JSE, JSP, JSTEP, JV, &
              &JVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCFL, ZDT, ZFACFR, ZFACT, ZLAPDI, ZLAPIN, ZUSNUD
+REAL_B :: ZCFL, ZDT, ZFACFR, ZFACT, ZLAPDI, ZLAPIN, ZUSNUD,ZVMAX
 
 
 !  ILEV0 is the ordinal of the first level for this processor
@@ -148,12 +149,19 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 
     IF (LFREIN) THEN
 
-      DO JLEV=1,NFLEVL
+      IF (NFLEVL == NFLEVG) THEN
+        ZVMAX=_ZERO_
+      ELSE
+        CALL ABOR1('SPCHOR : LFREIN not coded for V-level distribution')
+      ENDIF
+      DO JLEV=NFLEVL,1,-1
         ILEVG=ILEV0+JLEV
+        ZVMAX=MAX(ZVMAX,VMAX(ILEVG))
+!       So the diffusion will be applied from the "jet" level to the top
 !OCL NOVREC
         DO JSP=KSTA,KEND
           ZCFL=ABS(TDT*_HALF_)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*&
-           &VMAX(JLEV+ILEV0)
+           &ZVMAX
           ZFACFR= _ONE_/(_ONE_+RFREIN*MAX(_ZERO_,ZCFL-FLCCRI))
           PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)*ZFACFR
           PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)*ZFACFR
@@ -169,11 +177,19 @@ IF (NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
       ENDDO
 
       DO JVAR=1,NFPASS
-        DO JLEV=1,NFLEVL
+        IF (NFLEVL == NFLEVG) THEN
+          ZVMAX=_ZERO_
+        ELSE
+          CALL ABOR1('SPCHOR : LFREIN not coded for V-level distribution')
+        ENDIF
+        DO JLEV=NFLEVL,1,-1
+        ILEVG=ILEV0+JLEV
+        ZVMAX=MAX(ZVMAX,VMAX(ILEVG))
+!       So the diffusion will be applied from the "jet" level to the top
 !OCL NOVREC
           DO JSP=KSTA,KEND
             IN=NVALUE(JSP)
-            ZCFL=ABS(TDT*_HALF_)*SQRT(ABS(RLAPDI(IN)))*VMAX(JLEV+ILEV0)
+            ZCFL=ABS(TDT*_HALF_)*SQRT(ABS(RLAPDI(IN)))*ZVMAX
             ZFACFR= _ONE_/(_ONE_+RFREIN*MAX(_ZERO_,ZCFL-FLCCRI))
             PSPSV(JLEV,JSP,JVAR)=PSPSV(JLEV,JSP,JVAR)*ZFACFR
           ENDDO
@@ -251,23 +267,9 @@ ENDIF
         ZSPX(:,:,:)=_ZERO_
         ZSPY(:,:,:)=_ZERO_
 
-! Trick to be able to use the same code with and without Message Passing
-! If LMESSP all waves are treated in this call to spchor.F 
-! If LMESSP=.F. only KM is treated, to allow for Macro-tasking over M
+        DO JMLOC=1,NUMP
 
-        IF (LMESSP) THEN
-          INUMPCAL=NUMP
-        ELSE
-          INUMPCAL=1
-        ENDIF
-
-        DO JMLOC=1,INUMPCAL
-
-          IF (LMESSP) THEN
-            IM=MYMS(JMLOC)
-          ELSE
-            IM=KM
-          ENDIF
+          IM=MYMS(JMLOC)
 
           DO JN=IM,NSMAX
             JSE=NASM0(IM)+2*(JN-IM)
@@ -519,7 +521,7 @@ ENDIF
 !              --------------------------------------------
 
   IF (CDCONF == 'F') THEN
-    IF (KM <= 0.AND.MYPROC == 1) WRITE(NULOUT,*) ' FIELDS IN PRESS. FILTERED'
+    IF (MYPROC == 1) WRITE(NULOUT,*) ' FIELDS IN PRESS. FILTERED'
     DO JV=1,NFPP3E
       DO JLEV=1,NFLEVL
 !OCL NOVREC

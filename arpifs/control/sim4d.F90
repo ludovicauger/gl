@@ -7,7 +7,9 @@ USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NFLEVG   ,NF3D     ,&
             &NFD2D    ,NVARMAX  ,NSMAX    ,NSPEC2   ,NS3D     ,NUMP
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,&
-            &LTRAJ    ,LGUESS   ,LSIMOB   ,LELAM
+            &LTRAJ    ,LGUESS   ,LSIMOB   ,LELAM   ,NPROC
+USE YOMCT1   , ONLY : N1SDI
+USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP_DV ,&
             &NVAFRE   ,NVATOVV
@@ -21,7 +23,7 @@ USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
 
 USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,&
             &SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,&
-            &SPSVD    ,SPSV     ,SPSP     ,SPOR     ,SP5Q
+            &SPSVD    ,SPSV     ,SPSP     ,SPOR
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
 USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 USE YEMCVA   , ONLY : NVA1D
@@ -30,6 +32,7 @@ USE YEMLAP   , ONLY : NCPL4N
 USE YOMTNEWT , ONLY : LSIMPLE  ,GFULL    ,GFIRST   ,XFIRST
 USE YOMDIMO  , ONLY : NOBTOVG
 USE YOMWAVELET,ONLY : LJBWAVELET,N_WAVELET_CUTOFFS,N_WAVELET_SCALES
+USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
 
@@ -121,6 +124,7 @@ USE SUB_SCAAS
 !        A. Horanyi    99-06-23 : Special treatment of mean wind for ALADIN
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !        F. Bouttier   99-12-13 : cater for cost-functions without a Jb
+!        J. Barkmeijer 00-11-06 : option LFORCE to use perturbed tendencies
 !     ----------------------------------------------------------------------
 
 #endif
@@ -167,7 +171,6 @@ REAL_B :: ZPSC
 
 INTERFACE
 #include "suspec.h"
-#include "sugridf.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
@@ -412,6 +415,15 @@ WRITE(NULOUT,*) '-------Simulator : call direct and adjoint ',&
 IF (L131TL.OR.L801TL) THEN
   LTLINT=.TRUE.
   IF(L131TL.OR.(L801TL.AND.NSIM4D /= 0)) THEN
+    IF (LFORCE) THEN
+      ALLOCATE(ZVAZX(KDPROB))
+      LFORCEWR=.TRUE.
+      CALL LCNORTL
+      LFORCEWR=.FALSE.
+      ZVAZX(:)=_ZERO_
+      CALL CAIN(ZVAZX)
+      DEALLOCATE(ZVAZX)
+    ENDIF
     CALL CNT3TL
   ENDIF
   LTLINT=.FALSE.
@@ -434,6 +446,10 @@ ENDIF
 !              --------------------
 
 CALL CNT3AD
+IF (LSLADREP.AND.NSIM4D==0.AND.NPROC>1)THEN
+  WRITE(NULOUT,'("SIM4D: CALLING SUSLAD3")')
+  CALL SUSLAD3
+ENDIF
 IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
@@ -524,7 +540,11 @@ ICONF=NCONF/100
 IF((ICONF == 1.OR.ICONF == 8).AND.NDIAG /= 0.AND.NSIM4D /= NSIM4DL) THEN
   NSIM4D=NSIM4D+1
 ENDIF
-IF (NSIM4D<=2) CALL FLUSH(NULOUT)
+IF (NSIM4D<=2) THEN
+  CALL FLUSH(NULOUT)
+ELSE
+  N1SDI=0
+ENDIF
 
 !        8.3   Modify the gradient if in the inner iterations of tnewt
 

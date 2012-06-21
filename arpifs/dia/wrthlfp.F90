@@ -44,6 +44,7 @@ SUBROUTINE WRTHLFP(CDCONF)
 !       D.Dent       00-01-10 pass first dimension to FPSPNORM 
 !    R. El Khatib : 00-08-18 derived type
 !       D. Dent      00-04-12 output of Montgomery geopotential and pressure
+!      D.Dent        00-09-01 : convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
@@ -58,7 +59,7 @@ USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NPROC    ,NPRTRW   ,&
-            &LFDBOP   ,LMESSP
+            &LFDBOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP     ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPQ     ,&
@@ -74,7 +75,7 @@ USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPP ,MSEC3    ,&
 USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNPL    ,LINC     ,&
             &NFDBREF  ,NLPATH
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFT  ,MFP2DF   ,RFP3TH   ,&
@@ -88,6 +89,8 @@ USE YOMFP4L  , ONLY : NFLDFPL  ,NFLDAFPL ,NFLDDFPL ,NFLDFPXL ,&
 USE YOM4FPOS , ONLY : NOFPTH
 USE YOMFPSP  , ONLY : SPAFP    ,SPDFP
 USE YOMFPSC2 , ONLY : NFPROMAL
+USE PARFPOS , ONLY : JPOS2DF , JPOS3DF
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -123,18 +126,18 @@ INTEGER_M,ALLOCATABLE  :: IGRIBIOSH(:,:)
 INTEGER_M :: IAUX2, IAUX3, IBF, IBSET, ICC, ICCTYPE, ICHUNKS,&
              &ICODE, ID1, IDAY, IDD, IDIV, IDIVTYPE, IEF, &
              &IEND, IERR, IEXT099, IEXTYPE099, IFIELDST, &
-             &IFLD, IFLDOFF, IFLDOUT, IFLDSCH, IGRIBCD, &
+             &IFLD, IFLDOUT, IFLDSCH, IGRIBCD, &
              &IHOUR, IHOUR1, II, IINC, IIWC, IIWCTYPE, &
-             &IJUMP, ILEN, ILENF, ILENG, ILENR, ILEV, ILEVEL, &
+             &IJUMP, ILEN, ILENF, ILENG, ILEV, ILEVEL, &
              &ILEVLC, ILOCLV, ILVMX, ILWC, ILWCTYPE, IM1, &
              &IMAXDYFLD, IMAXFLD, IMAXLOOP, IMAXPTS, IMIN, &
              &IMM, IMSL, IMSLTYPE, IMTS, INF, IO3, IO3TYPE, &
              &IPARAM, IPOS, IPTFLD, IQ, IQTYPE, IRCV, IRHUM, &
              &IPV, IPVTYPE, &
-             &IRHUMTYPE, ISEC, ISENDER, ISHMAX, ISKIP, &
+             &IRHUMTYPE, ISEC, ISHMAX, ISKIP, &
              &ISND, ISP, ISPA2, ISPA2L, ISPA3, ISPEC2, &
              &ISPEC2G, ISPECG, ISPTYPE, IST, ISTAT, ISTROUT, &
-             &IT, ITAG, ITAGR, ITTYPE, ITYPE, IU, IUGG, &
+             &IT, ITAG, ITTYPE, ITYPE, IU, IUGG, &
              &IUSH, IUTYPE, IV, IVOR, IVORTYPE, IVTYPE, &
              &IVV, IVVTYPE, IWORD, IYYMMD, IYYYY, IYYYY1, &
              &IZ, IZTYPE, J, JA, JF, JFLD, JFLOOP, JLEV, &
@@ -151,13 +154,9 @@ LOGICAL :: LLCC, LLCLWC, LLDIV, LLDYN, LLEXT099, LLGEOP, &
 REAL_B :: RDAY, ZMEAN
 
 LOGICAL :: LLCOM
-INTEGER_M :: IDIMG, INFL, INFD(NPROC), IFLDOFF(NPROC)
+INTEGER_M :: IDIMG, INFL, INFD(NPROC)
 
 #include "fcttim.h"
-
-INTERFACE
-#include "extgpf.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -286,115 +285,120 @@ IF((NSPAFPL+NSPDFPL) > 0.AND.LFITP.AND.LLDYN.AND.CFPFMT == 'MODEL') THEN
       ENDIF
       LLSURF=LLDYN.AND..NOT.LLUPPER
 
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBT.AND..NOT.LLTEMP.AND.LLUPPER ) THEN
-        LLTEMP = .TRUE.
-        IT=JFLD
-        ITTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBQ.AND..NOT.LLSHUM.AND.LSPQ.AND.&
-       &LLUPPER ) THEN
-        LLSHUM = .TRUE.
-        IQ=JFLD
-        IQTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBU.AND..NOT.LLUWND.AND.LLUPPER ) THEN
-        LLUWND = .TRUE.
-        IU=JFLD
-        IUTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBV.AND..NOT.LLVWND.AND.LLUPPER ) THEN
-        LLVWND = .TRUE.
-        IV=JFLD
-        IVTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBW.AND..NOT.LLWWND.AND.LLUPPER ) THEN
-        LLWWND = .TRUE.
-        IVV=JFLD
-        IVVTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBVO.AND..NOT.LLVOR.AND.LLUPPER ) THEN
-        LLVOR  = .TRUE.
-        IVOR=JFLD
-        IVORTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBD.AND..NOT.LLDIV.AND.LLUPPER ) THEN
-        LLDIV  = .TRUE.
-        IDIV=JFLD
-        IDIVTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBPV.AND..NOT.LLPV.AND.LLUPPER ) THEN
-        LLPV  = .TRUE.
-        IPV=JFLD
-        IPVTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBR.AND..NOT.LLRHUM.AND.LLUPPER ) THEN
-        LLRHUM = .TRUE.
-        IRHUM=JFLD
-        IRHUMTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBO3.AND.&
-       &.NOT.LLO3.AND..NOT.LGPO3.AND.LLUPPER ) THEN
-        LLO3  = .TRUE.
-        IO3=JFLD
-        IO3TYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBCIWC.AND.&
-       &.NOT.LLIWC.AND..NOT.LGPI.AND.LLUPPER ) THEN
-        LLIWC  = .TRUE.
-        IIWC=JFLD
-        IIWCTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBCLWC.AND.&
-       &.NOT.LLCLWC.AND..NOT.LGPL.AND.LLUPPER ) THEN
-        LLCLWC  = .TRUE.
-        ILWC=JFLD
-        ILWCTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBCC.AND.&
-       &.NOT.LLCC.AND..NOT.LGPA.AND.LLUPPER ) THEN
-        LLCC  = .TRUE.
-        ICC=JFLD
-        ICCTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBZ.AND..NOT.LLGEOP.AND.LLUPPER ) THEN
-        LLGEOP = .TRUE.
-        IZ=JFLD
-        IZTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBPTHPV.AND..NOT.LLPL.AND.LLUPPER ) THEN
-        LLPL  = .TRUE.
-        IPL=JFLD
-        IPLTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBMONT.AND..NOT.LLMG.AND.LLUPPER ) THEN
-        LLMG = .TRUE.
-        IMG=JFLD
-        IMGTYPE=JSCAN
-      ENDIF
+      IF(IFLD.LE.JPOS3DF) THEN
+
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBT.AND..NOT.LLTEMP.AND.LLUPPER ) THEN
+          LLTEMP = .TRUE.
+          IT=JFLD
+          ITTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBQ.AND..NOT.LLSHUM.AND.LSPQ.AND.LLUPPER ) THEN
+          LLSHUM = .TRUE.
+          IQ=JFLD
+          IQTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBU.AND..NOT.LLUWND.AND.LLUPPER ) THEN
+          LLUWND = .TRUE.
+          IU=JFLD
+          IUTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBV.AND..NOT.LLVWND.AND.LLUPPER ) THEN
+          LLVWND = .TRUE.
+          IV=JFLD
+          IVTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBW.AND..NOT.LLWWND.AND.LLUPPER ) THEN
+          LLWWND = .TRUE.
+          IVV=JFLD
+          IVVTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBVO.AND..NOT.LLVOR.AND.LLUPPER ) THEN
+          LLVOR  = .TRUE.
+          IVOR=JFLD
+          IVORTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBD.AND..NOT.LLDIV.AND.LLUPPER ) THEN
+          LLDIV  = .TRUE.
+          IDIV=JFLD
+          IDIVTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBPV.AND..NOT.LLPV.AND.LLUPPER ) THEN
+          LLPV  = .TRUE.
+          IPV=JFLD
+          IPVTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBR.AND..NOT.LLRHUM.AND.LLUPPER ) THEN
+          LLRHUM = .TRUE.
+          IRHUM=JFLD
+          IRHUMTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBO3.AND.&
+         &.NOT.LLO3.AND..NOT.LGPO3.AND.LLUPPER ) THEN
+          LLO3  = .TRUE.
+          IO3=JFLD
+          IO3TYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBCIWC.AND.&
+         &.NOT.LLIWC.AND..NOT.LGPI.AND.LLUPPER ) THEN
+          LLIWC  = .TRUE.
+          IIWC=JFLD
+          IIWCTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBCLWC.AND.&
+         &.NOT.LLCLWC.AND..NOT.LGPL.AND.LLUPPER ) THEN
+          LLCLWC  = .TRUE.
+          ILWC=JFLD
+          ILWCTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBCC.AND.&
+         &.NOT.LLCC.AND..NOT.LGPA.AND.LLUPPER ) THEN
+          LLCC  = .TRUE.
+          ICC=JFLD
+          ICCTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBZ.AND..NOT.LLGEOP.AND.LLUPPER ) THEN
+          LLGEOP = .TRUE.
+          IZ=JFLD
+          IZTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBPTHPV.AND..NOT.LLPL.AND.LLUPPER ) THEN
+          LLPL  = .TRUE.
+          IPL=JFLD
+          IPLTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBMONT.AND..NOT.LLMG.AND.LLUPPER ) THEN
+          LLMG = .TRUE.
+          IMG=JFLD
+          IMGTYPE=JSCAN
+        ENDIF
 ! extra fields; spectral field 099 only
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRB099.AND.LLUPPER.AND..NOT.LLEXT099 ) THEN
-        LLEXT099 = .TRUE.
-        IEXT099=JFLD
-        IEXTYPE099=JSCAN
+        IF(LLUPPER.AND..NOT.LLEXT099 ) THEN
+          LLEXT099 = .TRUE.
+          IEXT099=JFLD
+          IEXTYPE099=JSCAN
+        ENDIF
+
       ENDIF
 
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBSP.AND..NOT.LLSP.AND.LLSURF.AND.&
-       &LFIT2D ) THEN
-        LLSP  = .TRUE.
-        ISP=JFLD
-        ISPTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBLNSP.AND..NOT.LLLNSP.AND.LLSURF.AND.&
-       &LFIT2D ) THEN
-        LLLNSP  = .TRUE.
-        ILNSP=JFLD
-        ILNSPTYPE=JSCAN
-      ENDIF
-      IF(TFP_DYNDS(IFLD)%IGRIB == NGRBMSL.AND.&
-       &.NOT.LLMSLP.AND.LLSURF.AND.LFIT2D ) THEN
-        LLMSLP = .TRUE.
-        IMSL=JFLD
-        IMSLTYPE=JSCAN
+      IF(IFLD.LE.JPOS2DF) THEN
+
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBSP.AND..NOT.LLSP.AND.LLSURF.AND.LFIT2D ) THEN
+          LLSP  = .TRUE.
+          ISP=JFLD
+          ISPTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBLNSP.AND..NOT.LLLNSP.AND.LLSURF.AND.LFIT2D ) THEN
+          LLLNSP  = .TRUE.
+          ILNSP=JFLD
+          ILNSPTYPE=JSCAN
+        ENDIF
+        IF(TFP_DYNDS(IFLD)%IGRIB == NGRBMSL.AND.&
+         &.NOT.LLMSLP.AND.LLSURF.AND.LFIT2D ) THEN
+          LLMSLP = .TRUE.
+          IMSL=JFLD
+          IMSLTYPE=JSCAN
+        ENDIF
+
       ENDIF
     ENDDO
   ENDDO
@@ -817,11 +821,9 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 
       IF( ISPEC2 > 0.AND. NPROC > 1 )THEN
         ISND = IGRIBIOSH(5,JF)
-        ITAG = MTAGDISTSP+(IPARAM*NFPLEV+ILEVEL)*NPROC+MYPROC
-        CALL MPE_SEND(ZFPDAT1,ISPEC2,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1(' WRPLFP : SH ERROR IN MPE_SEND')
-        ENDIF
+        ITAG = MTAGDISTSP
+        CALL MPL_SEND(ZFPDAT1(1:ISPEC2),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
+             &   CDSTRING='WRPLFP:')
       ENDIF
     ENDIF
   ENDDO
@@ -855,13 +857,9 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
         ILEN = NPOSSP(JA+1)-NPOSSP(JA)
         IF( ILEN > 0.AND. NPROC > 1 )THEN
           CALL SET2PE(IRCV,0,0,JA,IBSET)
-          ITAG = MTAGDISTSP+(IPARAM*NFPLEV+ILEVEL)*NPROC+IRCV
-          CALL MPE_RECV(ZFPDAT1(NPOSSP(JA)),ILEN,MREALT,&
-           &NPRCIDS(IRCV),ITAG,0,0,&
-           &0,ILENR,ISENDER,ITAGR,IERR)
-          IF( IERR < 0 )THEN
-            CALL ABOR1(' WRPLPP : SH ERROR IN MPE_RECV')
-          ENDIF
+          ITAG = MTAGDISTSP
+          CALL MPL_RECV(ZFPDAT1(NPOSSP(JA):NPOSSP(JA+1)-1), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRTHLFP:')
         ENDIF
       ENDDO
 !     reorder spectral field into required grib format
@@ -918,10 +916,7 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 ! output
 
   IF( NPROC > 1 )THEN
-    CALL MPE_BARRIER(IERR)
-    IF( IERR /= 0 )THEN
-      CALL ABOR1(' WRPLFP: SH ERROR IN MPE_BARRIER')
-    ENDIF
+    CALL MPL_BARRIER(CDSTRING=' WRTHLFP:')
   ENDIF
 
 ENDDO
@@ -1074,40 +1069,21 @@ IF (LLDYN.AND.(NFP3DFT+NFP2DF) > 0) THEN
       IGRIBCD = IGRIBU(JF)
       ILEVEL  = ILEVELU(JF)
       IF( ISKIPU(JF) /= 1 ) THEN
-        IF(LMESSP) THEN
-          II=0
-          DO IST=1,IMAXPTS,IJUMP
-            IEND  = MIN(IST+IJUMP-1,IMAXPTS)
-            ISKIP = IEND-IST+1
-            DO J=IST,IEND
-              IF( CFPFMT == 'GAUSS' ) THEN
-                ZREAL(J) = GDFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-              ELSE
-!mf This needs changing. Gridpoint bufferws should be accessed using SC2RDG.
-                ZREAL(J) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-              ENDIF
-            ENDDO
-            II = II+IMAXDYFLD
-          ENDDO
-        ELSE
-          IBF = JF
-          IEF = JF
-          INF = 1
-          IST = 0
 
-          IF( CFPFMT == 'GAUSS' ) THEN
-            IFLDOFF=0
-            CALL EXTFPF(INF,INF,NFPDYNB,&
-             &GDFPBUF,NLENDFPBL,NSTADFPB,IBF,&
-             &NPCKFFPD,NEXPBFPD,ZREAL,NFPRGPG,INF,IFLDOFF)
-          ELSE
-            LLCOM=.FALSE.
-            IDIMG=NFPRGPG
-            INFL=1
-            CALL EXTGPF(INF,GAUXBUF,IFLDPTU,IBF,ZREAL,INFL,IDIMG,INFD,&
-             &IFLDOFF,LLCOM)
-          ENDIF
-        ENDIF
+        II=0
+        DO IST=1,IMAXPTS,IJUMP
+          IEND  = MIN(IST+IJUMP-1,IMAXPTS)
+          ISKIP = IEND-IST+1
+          DO J=IST,IEND
+            IF( CFPFMT == 'GAUSS' ) THEN
+              ZREAL(J) = GDFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
+            ELSE
+!mf This needs changing. Gridpoint bufferws should be accessed using SC2RDG.
+              ZREAL(J) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
+            ENDIF
+          ENDDO
+          II = II+IMAXDYFLD
+        ENDDO
 
         IF( CFPFMT == 'GAUSS' ) THEN
           CALL OSNDGPFFP(ZREAL,IGRIBCD,ILEVEL,ISENDU(JF))
@@ -1189,10 +1165,7 @@ IF (LLDYN.AND.(NFP3DFT+NFP2DF) > 0) THEN
 ! output
 
     IF( NPROC > 1 )THEN
-      CALL MPE_BARRIER(IERR)
-      IF( IERR /= 0 )THEN
-        CALL ABOR1(' WRPLFP: GGU ERROR IN MPE_BARRIER')
-      ENDIF
+      CALL MPL_BARRIER(CDSTRING=' WRTHLFP:')
     ENDIF
 ! End Loop over all fields
   ENDDO

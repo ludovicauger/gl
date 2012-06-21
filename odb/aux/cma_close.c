@@ -5,7 +5,7 @@ cma_close_(const integer4 *unit, integer4 *retcode)
 {
   int rc = 0;
   int index = IOINDEX(*unit);
-  int bin = IOBIN(*unit); /* Ignore, since closing ALL bins */
+  /* int bin = IOBIN(*unit); */ /* Ignore, since closing ALL bins */
 
   if (iostuff_debug) fprintf(stderr,"cma_close(%d)\n",index);
 

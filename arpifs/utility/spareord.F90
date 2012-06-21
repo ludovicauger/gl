@@ -5,7 +5,6 @@ SUBROUTINE SPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMLAP   , ONLY : NSPINDX  ,NSPZERO
-USE YOMCT0   , ONLY : LMESSP
 USE YOMMPG   , ONLY : NDIM0G
 
 #ifdef DOC
@@ -73,7 +72,6 @@ INTEGER_M :: II, IM, ISP, JLEV, JM, JN, JSP
 !*       1.   Rearrange spectral data structure 
 !             ---------------------------------
 
-IF (LMESSP) THEN
 
   DO JLEV=1,KFLEV
     II=0
@@ -107,24 +105,6 @@ IF (LMESSP) THEN
     ENDDO
   ENDDO
 
-ELSE
-
-  DO JLEV=1,KFLEV
-    IF (LD_FILE_TO_MODEL) THEN
-      DO JSP=1,NSEFRE
-        PSPBUF(JLEV,NSPINDX(JSP))=PSPFILE(JLEV,JSP)
-      ENDDO
-      DO JN=0,NSMAX
-        PSPBUF(JLEV,NSPZERO(JN))=_ZERO_
-      ENDDO
-    ELSE
-      DO JSP=1,NSEFRE
-        PSPFILE(JLEV,JSP)=PSPBUF(JLEV,NSPINDX(JSP))
-      ENDDO
-    ENDIF
-  ENDDO
-
-ENDIF
 
 
 !     ------------------------------------------------------------------

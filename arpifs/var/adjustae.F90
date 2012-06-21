@@ -33,16 +33,15 @@ subroutine adjustae
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LMESSP
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
             &NPROMA   ,NFLSUR   ,NFLEVL  ,NDLON    ,NSPEC2
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG   ,&
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NGPTOTG   ,&
             &NLOENG   ,NGPTOTMX
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN,NITADJAE ,NSIM4D, LBGM
-USE YOMJG    , ONLY : FCEMN    ,NFCEMVO
+USE YOMJG    , ONLY : FCEMN
 USE YOMDYN   , ONLY : TSTEP
-USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMANEB  , ONLY : NANEBVO  ,ANEBUF
 USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
             &NFRSTLAT ,NLSTLAT  ,MYSETA   ,MYSETB   ,MYLEVS
@@ -77,52 +76,21 @@ call setran (0)
 
 !--- Calculate a weighted global mean vorticity analysis error
 
-if (LMESSP) then
-
-  zmean = _ZERO_
-  ipct=1
-  MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-
-    do jk=istc,iendc
-      zda = GAW(JKGLO-1+JK)
-      do jlev=1,NFLEVG
-        zgrid(jk+jkglo-1,jlev) = zda/FCEMN(JLEV,NFCEMVO)**2
-        zmean = zmean + zane(jk,jlev+NANEBVO)*zda/FCEMN(JLEV,NFCEMVO)**2
-      enddo
+zmean = _ZERO_
+ipct=1
+do jkglo=1,NGPTOT,NPROMA
+  istc=1
+  iendc=min(NPROMA,NGPTOT-jkglo+1)
+  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  
+  do jk=istc,iendc
+    zda = GAW(JKGLO-1+JK)
+    do jlev=1,NFLEVG
+      zgrid(jk+jkglo-1,jlev) = zda/FCEMN%VO(JLEV)**2
+      zmean = zmean + zane(jk,jlev+NANEBVO)*zda/FCEMN%VO(JLEV)**2
     enddo
-  enddo MESSP_LOOP_1
-
-else
-
-  SHMEM_LOOP_1 : do jjpct=NDGSA,NSLBR
-    if (NSLBCT(3,jjpct) == 1) then
-      istrow  = max(1,NSLBCT(1,jjpct))
-      iendrow = min(NDGL,NSLBCT(2,jjpct))
-      ipct    = jjpct
-      istc    = NCIST(istrow)
-      iendc   = NCIEND(iendrow)
-      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
-
-      do jlat=istrow,iendrow
-        ilon=NLOEN(jlat)
-        irof=NSTABUF(jlat)
-        do jlon=1,ilon
-          zda = GAW(JLON+NSTAGP(JLAT))
-          irof = irof+1
-          do jlev=1,NFLEVG
-            zgrid(jlon+NSTAGP(jlat),jlev) =zda/FCEMN(JLEV,NFCEMVO)**2
-            zmean = zmean + zane(irof,jlev+NANEBVO)&
-             &*zda/FCEMN(JLEV,NFCEMVO)**2
-          enddo
-        enddo
-      enddo
-    endif
-  enddo SHMEM_LOOP_1
-
-endif
+  enddo
+enddo
 
 write (NULOUT,*) 'ADJUSTAE: weighted mean analysis error=',zmean
 

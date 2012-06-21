@@ -64,6 +64,7 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
 !        C. Fischer : 98-12-09 Remove doubly-used arrays npsurf, npsp for cy20
+!        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
 
@@ -79,6 +80,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 
 IMPLICIT NONE

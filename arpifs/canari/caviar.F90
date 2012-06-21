@@ -1,83 +1,51 @@
-SUBROUTINE CAVIAR (KOPT)
+SUBROUTINE CAVIAR
 !-----------------------------------------------------------------------
-!  DK CAVIAR : Statistiques sur l'utilisation des observations
-!  ---------   dans l'analyse CANARI
-
-!  auteur        : P.Moll 01/92
-!  modifications : P.Moll 01/93, V.Casse 10/93, Ph.Caille 04/96
-!                : FT 06/00 cas DM code
+!   CAVIAR : Statistiques sur l'utilisation des observations
+!   ------   dans l'analyse CANARI  (called by CANACO)
+!
+!   auteur : P.Moll 01/92
 !-----------------------------------------------------------------------
-!  Sequence d'appel     : CALL CAVIAR ( KOPT )
-!  ----------------
-!  Arguments d'entree   :
-!  ------------------
-!    KOPT   : = 1  resultats sur l'analyse de Ps
-!             = 2  resultats sur l'analyse de T,u,v
-!             = 3  resultats sur l'analyse de Hu
-!             = 4  resultats sur l'ensemble des analyses
-!             = 5  resultats sur l'analyse de T 2m
-!             = 6  resultats sur l'analyse de Hu 2m
-!             = 7  resultats sur l'analyse de uv 10m
-!             = 8  resultats sur l'analyse de SST
-!             = 9  resultats sur l'analyse de precipitations (neige)
 
-!  Arguments de sortie  : impressions
-!  -------------------
-!  Sous-programme amont : CANARI
-!  --------------------
-!  Sous-programmes aval : CASND1
-!  --------------------
-!  COMMON utilises      : QAKEKI
-!  ---------------        YOMMVO   - YOMOBSET - YOMDIM
-!                         YOMDIMG  - YOMDDROA - YOMOAHDR
-!                         YOMOABDY - YOMNUMBR - YOMOCTP
-!                         YOMLUN   - YOMOBA
+!  Modifications :
+!  ------------- 
+!      P. Moll     01/93
+!      V. Casse    10/93
+!      Ph.Caille   04/96
+!      F.Taillefer 06/00 : cas DM code
+!      F.Taillefer 12/00 : CMAFOC --> ODB
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBTOT
+USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,&
-            &NCMOTP   ,NCMNLV   ,NCMLAT   ,NCMTLA   ,NCMSTD
-USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMRBPIO
+USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
+                     &MDBTLA   ,MDBLAT   ,MDBOTP   ,MDBVNM   ,MDBRBPIO ,&
+                     &MDBFLG
 USE YOMVNMB  , ONLY : NVNUMB
-USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,&
-            &NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
-USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
+USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
-USE YOMMP    , ONLY : MYPROC
-
+USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,&
+                     &NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
 
 IMPLICIT NONE
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KOPT
-
 
 INTEGER_M :: IUTILT(9)
 INTEGER_M :: IUTI(18,10,16,5),ITOT(18,10,16,5),IDIS(18,10,16,5)
 INTEGER_M :: IUTIT(18,10,16),ITOTT(18,10,16),IDIST(18,10,16)
 INTEGER_M :: IUTITT(18,10),ITOTTT(18,10),IDISTT(18,10)
 INTEGER_M :: IUTITTT(10),ITOTTTT(10),IDISTTT(10)
-INTEGER_M :: ITTTTL(3),ITTTL(10,3),ITTL(18,10,3),ITL(18,10,16,3),IL(18,10,16,5,3)
-INTEGER_M :: ITTTTG(3),ITTTG(10,3),ITTG(18,10,3),ITG(18,10,16,3),IG(18,10,16,5,3)
 REAL_B ::    ZPRESS(15)
 CHARACTER CLNOM(18)*34,CLTYPO(10)*13,CLPRE(16)*34,CLZON(5)*34
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, ICMBLN, ICMHLN, ICQFCO, ICQUTIL,&
-             &IDIM, IDISTTTT, IFLG, IHALO, ILA, ILFW, ILRIW, INLV, IPP,&
-             &ISTD, ITOTTTTT, ITYP, IUTITTTT, IVNM, IVVNM, JA,&
-             &JIPP, JJ, JOBS, JT, JW, JZ
+INTEGER_M :: IADW, ICQFCO, ICQUTIL, IDIM, IDISTTTT, IFLG, ILA,&
+            &INLV, IPP, ITOTTTTT, ITYP, IUTITTTT, IVNM, IVVNM,&
+            &JA, JIPP, JJ, JOBS, JT, JW, JZ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZLAT, ZPCTD, ZPCTU, ZPIO
 
-
-#include "fcobs.h"
 #include "qabitu.h"
 
 !-----------------------------------------------------------------------
@@ -173,32 +141,21 @@ IUTITTTT = 0
 !  - 2 -  Statistiques sur les observations
 !         ---------------------------------
 
-DO JOBS = 1 , NOBTOT
-  IADO  = MOBPNT(JOBS)
-  IF ( LELAM .AND. ROBSAR(IADO+NCMTLA) == RMDI ) CYCLE
-! Retrait du halo dans le cas distribue sur plusieurs procs
-  IF (LMESSP.AND.NPROC > 1) THEN
-    ISTD = INTREA(ROBSAR(IADO+NCMSTD))
-    IHALO = KBITLU(ISTD,9,1)
-    IF (IHALO == 1) CYCLE
-  ENDIF
-  ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-  ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
-  ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
-  ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
-  INLV   = INTREA(ROBSAR(IADO+NCMNLV))
-  ITYP   = INTREA(ROBSAR(IADO+NCMOTP))
-  ZLAT   = ROBSAR(IADO+NCMLAT)*RDEGREES
-  ILA    = 1
+DO JOBS = 1 , NOBTOTG
+  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
+  INLV = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+  ITYP = MOBHDR(JOBS,MDBOTP)
+  ZLAT = ROBHDR(JOBS,MDBLAT)*RDEGREES
+  ILA  = 1
   IF ( ZLAT <=  60._JPRB .AND. ZLAT >  20._JPRB ) ILA = 2
   IF ( ZLAT <=  20._JPRB .AND. ZLAT > -20._JPRB ) ILA = 3
   IF ( ZLAT <= -20._JPRB .AND. ZLAT > -60._JPRB ) ILA = 4
-  IF ( ZLAT <= -60._JPRB                    ) ILA = 5
+  IF ( ZLAT <= -60._JPRB                        ) ILA = 5
 
   DO JW = 1 , INLV
-    IADW  = IADO + ICMHLN + (JW-1)*ICMBLN
-    IVNM  = INTREA(ROBSAR(IADW+NCMVNM))
-    ZPIO  = ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
+    IADW  = MLNKH2B(JOBS)+JW-1
+    IVNM  = MOBODY(IADW,MDBVNM)
+    ZPIO  = ROBODY(IADW,MDBRBPIO)
     IVVNM = 18
     IF ( IVNM == NVNUMB( 1) ) IVVNM =  1
     IF ( IVNM == NVNUMB( 2) ) IVVNM =  2
@@ -218,7 +175,7 @@ DO JOBS = 1 , NOBTOT
     IF ( IVNM == NVNUMB(57) ) IVVNM = 16
     IF ( IVNM == NVNUMB(58) ) IVVNM = 17
 
-    IFLG      = INTREA(ROBSAR(IADW+NCMFLG))
+    IFLG      = MOBODY(IADW,MDBFLG)
     IUTILT(1) = KBITLU(IFLG,NCUPS,1)
     IUTILT(2) = KBITLU(IFLG,NCUUVT,1)
     IUTILT(3) = KBITLU(IFLG,NCUHU,1)
@@ -227,9 +184,8 @@ DO JOBS = 1 , NOBTOT
     IUTILT(7) = KBITLU(IFLG,NCUV10,1)
     IUTILT(8) = KBITLU(IFLG,NCUSST,1)
     IUTILT(9) = KBITLU(IFLG,NCURR,1)
-    IUTILT(4) = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(5),&
-               &IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))
-    ICQUTIL   = IUTILT(KOPT)
+    ICQUTIL   = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(5),&
+                   &IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))
     ICQFCO    = KBITLU(IFLG,NCQFCO,1)
 
     DO JIPP = 1 , 15
@@ -265,75 +221,17 @@ DO JOBS = 1 , NOBTOT
 
 ENDDO
 
-! Dans le cas distribue sur plusieurs processeurs, seul un processeur
-! va faire les statistiques, les autres se contentent de lui envoyer
-! leurs calculs intermediaires
-
-IF (LMESSP.AND.NPROC > 1) THEN
-  ITTTTL(1)     = IUTITTTT
-  ITTTTL(2)     = IDISTTTT
-  ITTTTL(3)     = ITOTTTTT
-  ITTTL(:,1)    = IUTITTT
-  ITTTL(:,2)    = IDISTTT
-  ITTTL(:,3)    = ITOTTTT
-  ITTL(:,:,1)   = IUTITT
-  ITTL(:,:,2)   = IDISTT
-  ITTL(:,:,3)   = ITOTTT
-  ITL(:,:,:,1)  = IUTIT
-  ITL(:,:,:,2)  = IDIST
-  ITL(:,:,:,3)  = ITOTT
-  IL(:,:,:,:,1) = IUTI
-  IL(:,:,:,:,2) = IDIS
-  IL(:,:,:,:,3) = ITOT
-  IDIM = SIZE(ITTTTL)
-  CALL CASND1(ITTTTL,ITTTTG,IDIM,40)
-  IDIM = SIZE(ITTTL)
-  CALL CASND1(ITTTL,ITTTG,IDIM,41)
-  IDIM = SIZE(ITTL)
-  CALL CASND1(ITTL,ITTG,IDIM,42)
-  IDIM = SIZE(ITL)
-  CALL CASND1(ITL,ITG,IDIM,43)
-  IDIM = SIZE(IL)
-  CALL CASND1(IL,IG,IDIM,44)
-
-  IF (MYPROC /= 1) GOTO 500
-
-  IUTITTTT = ITTTTG(1)
-  IDISTTTT = ITTTTG(2)
-  ITOTTTTT = ITTTTG(3)
-  IUTITTT  = ITTTG(:,1)
-  IDISTTT  = ITTTG(:,2)
-  ITOTTTT  = ITTTG(:,3)
-  IUTITT   = ITTG(:,:,1)
-  IDISTT   = ITTG(:,:,2)
-  ITOTTT   = ITTG(:,:,3)
-  IUTIT    = ITG(:,:,:,1)
-  IDIST    = ITG(:,:,:,2)
-  ITOTT    = ITG(:,:,:,3)
-  IUTI     = IG(:,:,:,:,1)
-  IDIS     = IG(:,:,:,:,2)
-  ITOT     = IG(:,:,:,:,3)
-ENDIF
-
 !--------------------------------------------------------------------
-!  - 3 -  Impressions des diagnostics
+!  - 2 -  Impressions des diagnostics
 !         ---------------------------
 
-IF ( KOPT == 1 ) THEN
-  WRITE (NULOUT,404)
-ELSEIF ( KOPT == 2 ) THEN
-  WRITE (NULOUT,405)
-ELSEIF ( KOPT == 3 ) THEN
-  WRITE (NULOUT,406)
-ELSEIF ( KOPT == 4 )THEN
-  WRITE (NULOUT,407)
-ENDIF
+WRITE (NULOUT,404)
 
 IF ( IDISTTTT == 0 ) GOTO 500
 
 ZPCTU = 100._JPRB * REAL(IUTITTTT,JPRB) / REAL(IDISTTTT,JPRB)
 ZPCTD = 100._JPRB * REAL(IDISTTTT,JPRB) / REAL(ITOTTTTT,JPRB)
-WRITE (NULOUT,408) IUTITTTT,ZPCTU,IDISTTTT,ZPCTD,ITOTTTTT
+WRITE (NULOUT,405) IUTITTTT,ZPCTU,IDISTTTT,ZPCTD,ITOTTTTT
 
 DO JT = 1 , 10
   IF ( IDISTTT(JT) == 0 ) CYCLE
@@ -347,27 +245,26 @@ DO JT = 1 , 10
     ZPCTU = 100._JPRB * REAL(IUTITT(JJ,JT),JPRB) / REAL(IDISTT(JJ,JT),JPRB)
     ZPCTD = 100._JPRB * REAL(IDISTT(JJ,JT),JPRB) / REAL(ITOTTT(JJ,JT),JPRB)
     WRITE (NULOUT,403) CLNOM(JJ),IUTITT(JJ,JT),ZPCTU,&
-     &IDISTT(JJ,JT),ZPCTD,ITOTTT(JJ,JT)
+                      &IDISTT(JJ,JT),ZPCTD,ITOTTT(JJ,JT)
 
     DO JA = 1 , 16
       IF ( IDIST(JJ,JT,JA) == 0 ) CYCLE
       ZPCTU = 100._JPRB * REAL(IUTIT(JJ,JT,JA),JPRB) /&
-       &REAL(IDIST(JJ,JT,JA),JPRB)
+                         &REAL(IDIST(JJ,JT,JA),JPRB)
       ZPCTD = 100._JPRB * REAL(IDIST(JJ,JT,JA),JPRB) /&
-       &REAL(ITOTT(JJ,JT,JA),JPRB)
+                         &REAL(ITOTT(JJ,JT,JA),JPRB)
       WRITE (NULOUT,403) CLPRE(JA),IUTIT(JJ,JT,JA),ZPCTU,&
-       &IDIST(JJ,JT,JA),ZPCTD,ITOTT(JJ,JT,JA)
-      IF ( KOPT /= 4 ) EXIT
+                        &IDIST(JJ,JT,JA),ZPCTD,ITOTT(JJ,JT,JA)
 
       DO JZ = 1 , 5
         IF ( IDIS(JJ,JT,JA,JZ) == 0 ) CYCLE
         ZPCTU = 100._JPRB * REAL(IUTI(JJ,JT,JA,JZ),JPRB) /&
-         &REAL(IDIS(JJ,JT,JA,JZ),JPRB)
+                           &REAL(IDIS(JJ,JT,JA,JZ),JPRB)
         ZPCTD = 100._JPRB * REAL(IDIS(JJ,JT,JA,JZ),JPRB) /&
-         &REAL(ITOT(JJ,JT,JA,JZ),JPRB)
+                           &REAL(ITOT(JJ,JT,JA,JZ),JPRB)
         WRITE (NULOUT,403) CLZON(JZ),IUTI(JJ,JT,JA,JZ),ZPCTU,&
-         &IDIS(JJ,JT,JA,JZ),ZPCTD,&
-         &ITOT(JJ,JT,JA,JZ)
+                          &IDIS(JJ,JT,JA,JZ),ZPCTD,&
+                          &ITOT(JJ,JT,JA,JZ)
       ENDDO
 
     ENDDO
@@ -387,30 +284,6 @@ ENDDO
        &3X,I5,' (',F5.1,' %)',4X,I5,/)
 403 FORMAT(A34,I5,' (',F5.1,' %)',3X,I5,' (',F5.1,' %)',4X,I5)
 404 FORMAT(//,'     *********************************************',&
-       &'***********************',/,'     *  Impression des di',&
-       &'agnostics d''utilisation pour Ps  (s/p CAVIAR)  *',/,&
-       &'     ************************************************',&
-       &'********************',///,&
-       &'     Analyse de Ps                               no',&
-       &'mbre de parametres',/,'    ===============           ',&
-       &'        utilises    controles corrects  presents',/)
-405 FORMAT(//,'     *********************************************',&
-       &'**************************',/,'     *  Impression des',&
-       &' diagnostics d''utilisation pour T,u,v  (s/p CAVIAR) ',&
-       &' *',/,'     *****************************************',&
-       &'******************************',///,&
-       &'     Analyse de T, U, V                          no',&
-       &'mbre de parametres',/,'    ====================      ',&
-       &'        utilises    controles corrects  presents',/)
-406 FORMAT(//,'     *********************************************',&
-       &'***********************',/,'     *  Impression des di',&
-       &'agnostics d''utilisation pour Hu  (s/p CAVIAR)  *',/,&
-       &'     ************************************************',&
-       &'********************',///,&
-       &'     Analyse de Hu                               no',&
-       &'mbre de parametres',/,'    ===============           ',&
-       &'        utilises    controles corrects  presents',/)
-407 FORMAT(//,'     *********************************************',&
        &'***************************',/,'     *  Impression de',&
        &'s diagnostics d''utilisation pour CANARI  (s/p CAVIAR',&
        &')  *',/,'     ***************************************',&
@@ -418,7 +291,7 @@ ENDDO
        &'     Analyse complete                            no',&
        &'mbre de parametres',/,'    ==================        ',&
        &'        utilises    controles corrects  presents',/)
-408 FORMAT(' tous messages confondus        :',I6,' (',F5.1,' %)',&
+405 FORMAT(' tous messages confondus        :',I6,' (',F5.1,' %)',&
        &2X,I6,' (',F5.1,' %)',3X,I6)
 
 !--------------------------------------------------------------------

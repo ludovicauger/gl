@@ -41,9 +41,11 @@ SUBROUTINE COSJC
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,&
             &NS3D     ,NS2D     ,NFLSUR
-USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVRTL  , ONLY : L131TL
+USE YOMCT3   , ONLY : NSTEP
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 
 IMPLICIT NONE
@@ -60,8 +62,10 @@ WRITE(UNIT=NULOUT,FMT='('' START JC COMPUTATIONS '')')
 !*    2.    Read trajectory.
 !           ----------------
 
-
-CALL STEPO('BE0000000')
+CALL GET_TRAJ_SPEC(SP5A3,SP5A2,NSTEP)
+IF(.NOT.LTRAJGP) THEN
+  CALL STEPO('0E0000000')
+ENDIF
 !     ------------------------------------------------------------------
 
 !*    3.    Swap gradient and trajectory.

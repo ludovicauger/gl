@@ -4,14 +4,15 @@ SUBROUTINE PREPROC_MPP_MAKECMA
 
 USE PARIOD   , ONLY : JPMXBF6H
 USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
-            &CSSMIIO  ,CGEOSIO  ,CA1BUIO  ,CSIMUIO  ,CCMAIO   ,&
-            &CTEMPBF
+            &CSSMIIO  ,CGEOSIO  ,CREO3IO  ,CA1BUIO  ,CSIMUIO  ,&
+            &CCMAIO   ,CTEMPBF
 USE YOMIOD   , ONLY : NOUT,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
 USE YOMGLP   , ONLY : NO6HTSL
 USE COMRUN   , ONLY : LADJMER  ,LCMASORT
 USE PARBUFR  , ONLY : JPXBFPTS
 USE COMBUFR  , ONLY : NMXGIBUL ,NMXBR    ,LCONVF   ,LTOVSF   ,&
-            &LATOVF   ,LSCATF   ,LSSMIF   ,LGEOSF   ,LAUXBF
+            &LATOVF   ,LSCATF   ,LSSMIF   ,LGEOSF   ,LREO3F   ,&
+            &LAUXBF
 USE YOMSIM   , ONLY : LSIMULF
 
 
@@ -43,7 +44,7 @@ INTEGER_M :: i_nfiles, i_collect_node, iret
 INTEGER_M :: info(8), j, increment, jslot
 INTEGER_M :: ICONV_OFFSET, ITOVS_OFFSET, ISCAT_OFFSET
 INTEGER_M :: ISSMI_OFFSET, IA1BU_OFFSET, ISIMU_OFFSET
-INTEGER_M :: IATOV_OFFSET, IGEOS_OFFSET
+INTEGER_M :: IATOV_OFFSET, IGEOS_OFFSET, IREO3_OFFSET
 INTEGER_M :: i_max_bufr_array_len, i_max_cma_reports
 !     integer i_seqno_offset(JPMXBF6H)
 !     integer i_seqno_offset(JPMXBF6H+1)
@@ -89,7 +90,7 @@ CALL setparam_obsort(NOUT,'SYNC_READ',    lsyncread, iret)
 CALL setparam_obsort(NOUT,'WRITE_ZERO_BUFR',.TRUE., iret)
 
 i_seqno_offset(:) = 0
-increment = 2000000     ! Keep this less than 21 million / JPMXBF6H
+increment = 3000000     ! Keep this less than 21 million / JPMXBF6H
 i_seqno_offset(1) = 0
 !     do j=2,JPMXBF6H
 !     do j=2,JPMXBF6H+1
@@ -113,8 +114,9 @@ do JSLOT = 1 , NO6HTSL
   ISCAT_OFFSET = i_seqno_offset(4)
   ISSMI_OFFSET = i_seqno_offset(5)
   IGEOS_OFFSET = i_seqno_offset(6)
-  IA1BU_OFFSET = i_seqno_offset(7)
-  ISIMU_OFFSET = i_seqno_offset(8)
+  IREO3_OFFSET = i_seqno_offset(7)
+  IA1BU_OFFSET = i_seqno_offset(8)
+  ISIMU_OFFSET = i_seqno_offset(9)
   WRITE(NOUT,'(10x,''CMA SEQ. NO. OFFSET TABLES:'')')
 !     do j=1,JPMXBF6H
 !     do j=1,JPMXBF6H+1
@@ -130,6 +132,7 @@ do JSLOT = 1 , NO6HTSL
   WRITE(NOUT,'(10x,a,L5)')&
    &'Including SSMI/TRMM-obs ?  LSSMIF  = ',LSSMIF(JSLOT)
   WRITE(NOUT,'(10x,a,L5)') 'Including GEOS-obs ?  LGEOSF  = ',LGEOSF(JSLOT)
+  WRITE(NOUT,'(10x,a,L5)') 'Including REO3-obs ?  LREO3F  = ',LREO3F(JSLOT)
   WRITE(NOUT,'(10x,a,L5)') 'Including AUXB-obs ?  LAUXBF  = ',LAUXBF(JSLOT)
 
   i_cross_check(:) = 0
@@ -233,13 +236,29 @@ do JSLOT = 1 , NO6HTSL
     endif
   endif
 
+!*          1.1.7       RETRIEVED OZONE LAYERS OBS.
 
-!*          1.1.7       AUX. OBS.
+  IF(LREO3F(JSLOT)) then
+    inquire(file=CREO3IO(JSLOT),exist=LL_file_exist)
+    if (LL_file_exist) then
+      i_cross_check(7) = 1
+      i_nfiles = i_nfiles + 1
+      CL_bufrfile_in(i_nfiles) = CREO3IO(JSLOT)
+      CALL makeseqno_obsort(NOUT,IREO3_OFFSET,&
+       &bufrfile_in=CREO3IO(JSLOT:JSLOT))
+    else
+      WRITE(NOUT,'(10x,''File '',a,&
+       &'' was not found on this processor'')') &
+       &trim(CREO3IO(JSLOT))
+    endif
+  endif
+
+!*          1.1.8       AUX. OBS.
 
   IF(LAUXBF(JSLOT)) then
     inquire(file=CA1BUIO(JSLOT),exist=LL_file_exist)
     if (LL_file_exist) then
-      i_cross_check(7) = 1
+      i_cross_check(8) = 1
       i_nfiles = i_nfiles + 1
       CL_bufrfile_in(i_nfiles) = CA1BUIO(JSLOT)
       CALL makeseqno_obsort(NOUT,IA1BU_OFFSET,&
@@ -261,7 +280,7 @@ do JSLOT = 1 , NO6HTSL
   goto 120
 
 
-!*          1.1.8       SIMULATED OBS.
+!*          1.1.9       SIMULATED OBS.
 
   IF(LSIMULF(JSLOT)) THEN
     inquire(file=CSIMUIO(JSLOT),exist=LL_file_exist)
@@ -310,9 +329,13 @@ do JSLOT = 1 , NO6HTSL
     LL_file_failure = .TRUE.
     LL_which_fails(6) = .TRUE.
   endif
-  if (LAUXBF(JSLOT) .and. i_cross_check(7) /= 1) then
+  if (LREO3F(JSLOT) .and. i_cross_check(7) /= 1) then
     LL_file_failure = .TRUE.
     LL_which_fails(7) = .TRUE.
+  endif
+  if (LAUXBF(JSLOT) .and. i_cross_check(8) /= 1) then
+    LL_file_failure = .TRUE.
+    LL_which_fails(8) = .TRUE.
   endif
 
   if (LL_file_failure) then
@@ -343,7 +366,10 @@ do JSLOT = 1 , NO6HTSL
       WRITE(NOUT,*)'GEOS-obs : # of files found  = ',i_cross_check(6)
     endif
     if (LL_which_fails(7)) then
-      WRITE(NOUT,*)'AUXB-obs : # of files found  = ',i_cross_check(7)
+      WRITE(NOUT,*)'REO3-obs : # of files found  = ',i_cross_check(7)
+    endif
+    if (LL_which_fails(8)) then
+      WRITE(NOUT,*)'AUXB-obs : # of files found  = ',i_cross_check(8)
     endif
     CALL endrun
   endif
@@ -355,6 +381,7 @@ do JSLOT = 1 , NO6HTSL
   LSCATF(JSLOT) = .FALSE.
   LSSMIF(JSLOT) = .FALSE.
   LGEOSF(JSLOT) = .FALSE.
+  LREO3F(JSLOT) = .FALSE.
   LAUXBF(JSLOT) = .TRUE.
   LSIMULF(JSLOT)= .FALSE.
 
@@ -364,8 +391,9 @@ do JSLOT = 1 , NO6HTSL
   i_seqno_offset(4) = ISCAT_OFFSET
   i_seqno_offset(5) = ISSMI_OFFSET
   i_seqno_offset(6) = IGEOS_OFFSET
-  i_seqno_offset(7) = IA1BU_OFFSET
-  i_seqno_offset(8) = ISIMU_OFFSET
+  i_seqno_offset(7) = IREO3_OFFSET
+  i_seqno_offset(8) = IA1BU_OFFSET
+  i_seqno_offset(9) = ISIMU_OFFSET
   CALL global('MAX',NOUT,i_seqno_offset,size(i_seqno_offset),-1)
 
 enddo                     ! do JSLOT = 1 , NO6HTSL

@@ -7,9 +7,7 @@ SUBROUTINE CPACTND2(KGL1,KGL2,KSTART,KPROF,KPCT,KWORK,PWORK,&
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
 USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NACUMTS  ,NACUMTF
-USE YOMSC2   , ONLY : NSTABUF
 USE YOMGTNB  , ONLY : NWFADT   ,GTNBUF   ,NSTAGTNB
-USE YOMGEM   , ONLY : NMEN
 
 #ifdef DOC
 
@@ -101,6 +99,11 @@ REAL_B :: ZNORM
 !*        1.    INITIALISATION STEPS.
 !               -------------- ------
 
+! I have disabled this routine as it does not work properly with 
+! message passing (the way of accumalating tendencies in fourier space)
+! Can be resurrected if need be /Mats Hamrud
+
+CALL ABOR1('CPACTND2 TEMPORARELY? DEAD')
 
 IF (NSTEP == NACUMTF-1) THEN
 
@@ -110,9 +113,9 @@ IF (NSTEP == NACUMTF-1) THEN
   ILENN=IFIELDS*(KGL2-KGL1+1)*2*NWFADT
   ILENRN=((ILENN-1)/512+1)*512
   ILENMAX=0
-  DO JGL=KGL1,KGL2
-    ILENMAX=ILENMAX+IFIELDS*2*MIN(NWFADT,NMEN(JGL))
-  ENDDO
+!  DO JGL=KGL1,KGL2
+!    ILENMAX=ILENMAX+IFIELDS*2*MIN(NWFADT,NMEN(JGL))
+!  ENDDO
 
 !*       1.2  COPY FROM MEMORY BUFFER
 
@@ -129,20 +132,20 @@ IF (NSTEP == NACUMTF-1) THEN
   PSPT1(:)=_ZERO_
 
   II=0
-  DO JGL=KGL1,KGL2
-    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*MIN(NWFADT,NMEN(JGL))
-      DO JLEV=1,NFLEVG
-        II=II+1
-        PTT1(JLON,JLEV)=ZGTN(II)
-        II=II+1
-        PUT1(JLON,JLEV)=ZGTN(II)
-        II=II+1
-        PVT1(JLON,JLEV)=ZGTN(II)
-      ENDDO
-      II=II+1
-      PSPT1(JLON)=ZGTN(II)
-    ENDDO
-  ENDDO
+!  DO JGL=KGL1,KGL2
+!    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*MIN(NWFADT,NMEN(JGL))
+!      DO JLEV=1,NFLEVG
+!        II=II+1
+!        PTT1(JLON,JLEV)=ZGTN(II)
+!        II=II+1
+!        PUT1(JLON,JLEV)=ZGTN(II)
+!        II=II+1
+!        PVT1(JLON,JLEV)=ZGTN(II)
+!      ENDDO
+!      II=II+1
+!      PSPT1(JLON)=ZGTN(II)
+!    ENDDO
+!  ENDDO
 
 !*        1.4  INVERSE FOURIER TRANSFORM ON TENDENCIES.
 

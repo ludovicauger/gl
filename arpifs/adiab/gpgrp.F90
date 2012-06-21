@@ -5,7 +5,7 @@ SUBROUTINE GPGRP  (LDNEWGRP,LDVERCOR &
                   &,PRPRE,PRPP,PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM &
                   &,POROGL,POROGM &
                   &,PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM &
-                  &,PSGRTL,PSGRTM &
+                  &,PSGRTL,PSGRTM,PRPREF &
                   &,CDLOCK &
                   &)
 
@@ -14,6 +14,8 @@ SUBROUTINE GPGRP  (LDNEWGRP,LDVERCOR &
 
 USE YOMCST   , ONLY : RD
 USE YOMDYN   , ONLY : NDLNPR
+USE YOMGEM   , ONLY : VETAH,    VETAF,  VDELB,  VBF
+USE YOMCVER  , ONLY : LVERTFE
 
 #ifdef DOC
 !**** *GPGRP* - Computation of the pressure gradient force term used in the
@@ -39,7 +41,8 @@ USE YOMDYN   , ONLY : NDLNPR
 !         - "R" is the air constant (including water contribution).
 !         - "T" is the temperature.
 !
-!        Discretisation of the pressure gradient term on layer "l" writes:
+!        Discretisation of the pressure gradient term on layer "l" writes,
+!        if lvertfe=.false.:
 !
 !        vnabla Phi_s
 !        + sum[k=L to k=l+1] (vnabla(RT))[k] delta[k]
@@ -104,7 +107,8 @@ USE YOMDYN   , ONLY : NDLNPR
 !        Discretisation of the "RT" terms is he same as with the thin layer
 !        hypothesis (replace "vnabla" by "rssavnabla").
 !
-!        Discretisation of the sum of "mu_s" terms on layer "l" follows:
+!        Discretisation of the sum of "mu_s" terms on layer "l" follows,
+!        if lvertfe=.false.:
 !
 !          sum[k=L to k=l+1] Rd mu_s (rssavnabla(Ts))[k] delta[k]
 !        + sum[k=L to k=l+1] Rd Ts (rssavnabla(mu_s))[k] delta[k]
@@ -112,6 +116,19 @@ USE YOMDYN   , ONLY : NDLNPR
 !        + Rd mu_s (rssavnabla(Ts))[l] alpha[l]
 !        + Rd Ts (rssavnabla(mu_s))[l] alpha[l]
 !        + Rd mu_s[l] Ts[l] ((vnabla(alpha))[l] + (vnabla(prehyd)/prehyd)[l])
+!
+!     ------------------------------------------------------------------------
+!
+!     The options currently available in cycle 24 are:
+!     ldnewgrp=.false.: 
+!     * ldvercor=.false. only.
+!     * lvertfe=.false. and lvertfe=.true.
+!     * remark: code for ldnewgrp=.false. will probably disppear in the future
+!       so the lvertfe=.true. code will have to be reported on the
+!       ldnewgrp=.true. code.
+!     ldnewgrp=.true.:
+!     * ldvercor=.false. and ldvercor=.true.
+!     * lvertfe=.false. only.
 !
 
 !**   Interface.
@@ -136,6 +153,7 @@ USE YOMDYN   , ONLY : NDLNPR
 !           PREL         : zonal component of "rssavnabla prehyds"
 !           PREM         : meridian component of "rssavnabla prehyds"
 !           PRPRE        : 1./(prehyd[lbar]) (on interlayers) 
+!           PRPREF       : 1./(prehyd[l]) (on layers)
 !           PRPP         : 1./((prehyd[lbar])*(prehyd[lbar-1]))
 !           PLNPR        : "delta" on layers (is equal to
 !                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
@@ -195,11 +213,11 @@ USE YOMDYN   , ONLY : NDLNPR
 !         - new way of coding to isolate the quantities
 !           "rssavnabla alpha + log prehyd" and "rssavnabla delta" which
 !           are the only ones depending on "ndlnpr".
+!        00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
 
 ! * INPUT
 LOGICAL,INTENT(IN)    :: LDNEWGRP
@@ -217,6 +235,7 @@ REAL_B,INTENT(IN)     :: PRTM(KPROMA,KFLEV)
 REAL_B,INTENT(IN)     :: PREL(KPROMA)
 REAL_B,INTENT(IN)     :: PREM(KPROMA)
 REAL_B,INTENT(IN)     :: PRPRE(KPROMA,KFLEV)
+REAL_B,INTENT(IN)     :: PRPREF(KPROMA,KFLEV)
 REAL_B,INTENT(IN)     :: PRPP(KPROMA,KFLEV)
 REAL_B,INTENT(IN)     :: PLNPR(KPROMA,KFLEV)
 REAL_B,INTENT(IN)     :: PLNPRL(KPROMA,KFLEV)
@@ -243,7 +262,8 @@ CHARACTER*5,INTENT(IN) :: CDLOCK
 !     ------------------------------------------------------------------
 
 ! * LOCAL REAL ARRAYS
-REAL_B :: ZGPHL(KPROMA,KFLEV), ZGPHM(KPROMA,KFLEV)
+REAL_B :: ZGPHL(KPROMA,0:KFLEV), ZGPHM(KPROMA,0:KFLEV)
+REAL_B :: ZINL(KPROMA,KFLEV) , ZINM(KPROMA,KFLEV)
 
 ! * LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
@@ -258,35 +278,68 @@ REAL_B :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
 
 IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
 
+!     check for non-supported non-merged configurations
+
+IF ((LDVERCOR.OR.LDNEWGRP).AND.LVERTFE) CALL ABOR1('GPGRP: BAD OPTIONS')
+
 !     ------------------------------------------------------------------
 
 !*       1.    SUMMATION OF GRAD(PHI) AND FINAL TERM COMPUTATION
 !              -------------------------------------------------
 
 !     Old way of computing, code currently valid only for "lvercor=F".
+!     Both options lvertfe=.false. and lvertfe=.true. are present.
 
 IF (.NOT.LDNEWGRP) THEN
 
-DO JROF=KSTART,KPROF
-  ZGPHL(JROF,KFLEV)=POROGL(JROF)
-  ZGPHM(JROF,KFLEV)=POROGM(JROF)
-ENDDO
-
 IF(NDLNPR == 0) THEN
 
-  DO JLEV=KFLEV,2,-1
-    DO JROF=KSTART,KPROF
-      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
-      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
-       &-ZGT*PREL(JROF)
-      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
-       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
-       &-ZGT*PREM(JROF)
+  IF(LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZGT=-PRT(JROF,JLEV)*(VDELB(JLEV)-PLNPR(JROF,JLEV)*&
+         &VBF(JLEV))*PRPREF(JROF,JLEV)
+        ZINL(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+         &+ZGT*PREL(JROF))/(VETAH(JLEV)-VETAH(JLEV-1))
+        ZINM(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+         &+ZGT*PREM(JROF))/(VETAH(JLEV)-VETAH(JLEV-1))
+      ENDDO
     ENDDO
-  ENDDO
+    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINL,ZGPHL,1)
+    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZINM,ZGPHM,1)
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PSGRTL(JROF,JLEV)=ZGPHL(JROF,JLEV-1)+POROGL(JROF)
+        PSGRTM(JROF,JLEV)=ZGPHM(JROF,JLEV-1)+POROGM(JROF)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JROF=KSTART,KPROF
+      ZGPHL(JROF,KFLEV)=POROGL(JROF)
+      ZGPHM(JROF,KFLEV)=POROGM(JROF)
+    ENDDO
+    DO JLEV=KFLEV,2,-1
+      DO JROF=KSTART,KPROF
+        ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
+        ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+         &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+         &-ZGT*PREL(JROF)
+        ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+         &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+         &-ZGT*PREM(JROF)
+      ENDDO
+    ENDDO
+  ENDIF
 
 ELSEIF(NDLNPR == 1) THEN
+
+  IF(LVERTFE) THEN
+    CALL ABOR1(' LVERTFE=.T. INCOMPATIBLE WITH NDLNPR == 1')
+  ENDIF
+  DO JROF=KSTART,KPROF
+    ZGPHL(JROF,KFLEV)=POROGL(JROF)
+    ZGPHM(JROF,KFLEV)=POROGM(JROF)
+  ENDDO
 
   DO JLEV=KFLEV,2,-1
     DO JROF=KSTART,KPROF
@@ -303,20 +356,38 @@ ELSEIF(NDLNPR == 1) THEN
 
 ENDIF
 
+! old section 2
+
 IF(NDLNPR == 0) THEN
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
-      ZRT=PRT(JROF,JLEV)*PVBH(JLEV)*PRPRE(JROF,JLEV)
-      PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
-       &*PRTL(JROF,JLEV)+ZRT*PREL(JROF)
-      PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
-       &*PRTM(JROF,JLEV)+ZRT*PREM(JROF)
+!   GRAD(alpha*R*T)+R*T*GRAD(LOGP)=alpha*R*GRAD(T)+R*T*GRAD(LOGP(K+1/2))  
+!     alpha=LOG(P(K+1/2))-LOG(P(K))
+
+  IF(LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZRT=PRT(JROF,JLEV)*VBF(JLEV)*PRPREF(JROF,JLEV)
+        PSGRTL(JROF,JLEV)= PSGRTL(JROF,JLEV)+ZRT*PREL(JROF)
+        PSGRTM(JROF,JLEV)= PSGRTM(JROF,JLEV)+ZRT*PREM(JROF)
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZRT=PRT(JROF,JLEV)*PVBH(JLEV)*PRPRE(JROF,JLEV)
+        PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
+         &*PRTL(JROF,JLEV)+ZRT*PREL(JROF)
+        PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
+         &*PRTM(JROF,JLEV)+ZRT*PREM(JROF)
+      ENDDO
+    ENDDO
+  ENDIF
 
 ELSEIF(NDLNPR == 1) THEN
 
+  IF(LVERTFE) THEN
+    CALL ABOR1(' LVERTFE=.T. INCOMPATIBLE WITH NDLNPR == 1')
+  ENDIF
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       ZRDELP = SQRT(PRPP(JROF,JLEV))/PLNPR(JROF,JLEV)
@@ -346,7 +417,8 @@ ENDIF ! end case (ldnewgrp=false).
 !     Calculation of "rssavnabla alpha" and "rssavnabla alpha + log prehyd"
 !     on layers has been moved in "gpgrxyb".
 !     This new way of coding normally gives the same results for "ndlnpr=0".
-!     Code is provided for "ldvercor=false" and "ldvercor=true".
+!     Code is provided for "ldvercor=false" and "ldvercor=true", and
+!     lvertfe=.false. (but not lvertfe=.true.).
 
 IF (LDNEWGRP) THEN
 

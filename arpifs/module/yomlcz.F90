@@ -16,6 +16,10 @@ SAVE
 
 TYPE (DISTRIBUTED_VECTOR) :: VAZX0, VAZG0
 REAL_B,ALLOCATABLE:: RLANBUF(:,:)
+REAL_B,ALLOCATABLE:: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)
+REAL_B,ALLOCATABLE:: GPFORCET(:,:,:,:),GPFORCEQ(:,:,:,:)
+REAL_B,ALLOCATABLE:: GPFORCESP(:,:,:) ,RSPFORCE(:)
+REAL_B,ALLOCATABLE:: GPFU(:,:),GPFV(:,:),GPFT(:,:),GPFQ(:,:)
 CHARACTER CFLAN*128
 INTEGER_M :: MEMBFGS
 INTEGER_M :: NITERL
@@ -58,6 +62,8 @@ LOGICAL LSELSP
 LOGICAL LNEWNORMT0
 LOGICAL LJACDAV
 LOGICAL LCHSYMEIG
+LOGICAL LFORCE
+LOGICAL LFORCEWR
 !     ------------------------------------------------------------------
 
 !*     Variables for eigensystem evaluation with Lanczos code
@@ -66,6 +72,8 @@ LOGICAL LCHSYMEIG
 !                 read them from an input file and compute the TL evolution
 !      LJACDAV : .T. to compute unstable perturbations with 
 !                     the Jacobi-Davidson code
+!      LFORCE  : .T. to compute Forcing SVs: unstable perturbations for
+!                     model tendencies
 !      LEVOLC   : .T. to write the evolution of the basic state and
 !                 of some eigenvectors (TL evol)
 !      LSCALC   : .T. to write in the unit NULUSR3 the scalar product

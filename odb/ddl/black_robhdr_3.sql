@@ -1,0 +1,28 @@
+//
+//-- ODB/SQL file 'black_robhdr_3.sql'
+//
+//   Last updated:  24-Oct-2000
+//
+
+SET $kset = 0;
+SET $tslot = -1;
+
+CREATE VIEW black_robhdr_3 AS
+  SELECT seqno,                        // r/o; MUST BECOME FIRST
+         abnob,                        // r/o
+         body.len,                     // r/o
+	     obstype,                      // r/o
+	     obschar,                      // r/o
+	     date,                         // r/o
+	     time,                         // r/o
+         status,                       // possibly updated (in ECMA)
+	 blacklist,                    // possibly updated (in ECMA)
+         stalt,                        // r/o
+         lat, lon,                     // r/o
+         modoro,                       // r/o
+         statid,                       // r/o
+  FROM   index, hdr
+  WHERE	 (obstype = $scatt)
+    AND  (kset = $kset)
+    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+;

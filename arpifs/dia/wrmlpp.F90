@@ -61,7 +61,7 @@ SUBROUTINE WRMLPP(CDCONF)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,LMESSP
+USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
 
 
 IMPLICIT NONE
@@ -81,11 +81,7 @@ ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
 IF(.NOT.LGRBOP) THEN
-  IF (LMESSP) THEN
-    CALL WRMLPPADM(CDCONF)
-  ELSE
-    CALL WRMLPPASM(CDCONF)
-  ENDIF
+  CALL WRMLPPADM(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------

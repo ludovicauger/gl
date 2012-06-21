@@ -1,14 +1,12 @@
 SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
-                   &PRESS  , KH,      KTASK,&
-                   &KASELS , KOSELS , PDSELS , KNSELS , KNOUT  )
+                 & PRESS  , KH     , KTASK  ,&
+                 & KASELS , KOSELS , PDSELS , KNSELS , KNOUT  )
 !-----------------------------------------------------------------------
-!  DK CASPIA : Selection de  predicteurs  interessants  dans  une
-!  ---------   couche de  pression, parmi un  ensemble d'observa-
-!              tions selectionnees autour d'un point
-!  auteur        : M-C.Pierrard 05/90
-!  modifications : Ph.Caille 09/92
-!                  Ph.Caille 04/96  passage du CMAFOC au CMAFOC
-!                  LG 03/00  SN analyses added 
+!   CASPIA : Selection de predicteurs interessants dans une couche
+!   ------   de pression, parmi un ensemble d'observations selectionnees
+!            autour d'un point.
+!
+!   auteur : M.-C. Pierrard 05/90
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -16,13 +14,12 @@ SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
 USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVY    ,JPNINV   ,JPPXHU   ,JPPXSN
 USE PARDIMO  , ONLY : JPNOTP
-USE QAVARA   , ONLY : NVXINV
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,NCMNLV
-USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPRL   ,NCMRBPIO
+USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MLNKH2B  ,MDBFLG   ,&
+                     &MDBPRL   ,MDBRBPIO ,MDBVNM
 USE YOMVNMB  , ONLY : NVNUMB
-USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
-USE YOMOBA   , ONLY : ROBSAR
 USE YOMLUN   , ONLY : NULOUT
+USE QAVARA   , ONLY : NVXINV
+USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 
 #ifdef DOC
@@ -94,13 +91,15 @@ USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 !          - si le  nombre maximum  de predicteurs  selectionnables
 !            est  atteint,  impression  d'un message  et fin  de la
 !            selection
+
+!  Modifications : Ph. Caille 09/92
+!  -------------   Ph. Caille 04/96  passage du CMAFOC au CMAFOC
+!                  LG         03/00  SN analyses added 
+!                  FT         11/00  CMAFOC --> ODB
 !--------------------------------------------------------------------
 #endif
 
-
-
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KANTY
@@ -116,36 +115,32 @@ LOGICAL LDFLAJ(0:JPNINV), LDVERT
 REAL_B ::    PDELTA(JPNOTP), PDSELS(JPNVY,JPKZMA)
 INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
 
-!  PARAMETER local utilise pour gagner du temps
 
-!     LOCAL INTEGER PARAMETERS
+!     LOCAL INTEGER PARAMETER (utilise pour gagner du temps)
 INTEGER_M :: JPMXWG
 
 PARAMETER ( JPMXWG = 5000 )
 
-INTEGER_M ::   IAWAG(JPNVY,JPMXWG),IAGARD(JPMXWG)
-INTEGER_M ::   INEXT(JPNVY),IPROCH(JPNVY)
-INTEGER_M ::   IAWAG1(JPMXWG),IAWAG2(JPMXWG),INUM1(JPMXWG)
-REAL_B ::      ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
-REAL_B ::      ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
+INTEGER_M :: IAWAG(JPNVY,JPMXWG),IAGARD(JPMXWG)
+INTEGER_M :: INEXT(JPNVY),IPROCH(JPNVY)
+INTEGER_M :: IAWAG1(JPMXWG),IAWAG2(JPMXWG),INUM1(JPMXWG)
+REAL_B ::    ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
+REAL_B ::    ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, ICMBLN, ICMHLN, ICODY, IFLG,&
-             &II, ILFW, ILNUM1, ILRIW, INBWAG, INGARD, &
-             &INSEL, INWAG, IVNM, JDEC, JEXT, JGARD, JOB, &
-             &JTYP, JVAR, JWAG
+INTEGER_M :: IADO, IADW, ICODY, IFLG, II, ILNUM1, INBWAG, INGARD, &
+            &INSEL, INWAG, IVNM, IDEC, JEXT, JGARD, JOB, &
+            &JTYP, JVAR, JWAG
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
 
 
-#include "fcobs.h"
 #include "qabitu.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Preambule
 !         ---------
-
 
 KNSELS(:) = 0
 KNOUT     = 0
@@ -165,7 +160,7 @@ KNOUT     = 0
 
 
 !  boucle sur les types d'observations
-JDEC = 0
+IDEC = 0
 DO JTYP = 1 , JPNOTP
   IF (PDELTA(JTYP) <= _ZERO_) GOTO 254
 
@@ -184,17 +179,13 @@ DO JTYP = 1 , JPNOTP
 !   - 2.1 -  Positionnement des predicteurs retenus par rapport
 !            a la couche (zphaut,zpbas)
 
-    IADO   = NIASELG(JDEC+JOB,KH,KTASK)
-    INWAG  = INTREA(ROBSAR(IADO+NCMNLV))
-    ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-    ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
-    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
-    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    IADO   = NIASELG(IDEC+JOB,KH,KTASK)
+    INWAG  = MLNKH2B(JOB+1)-MLNKH2B(JOB)
     INBWAG = 0
-    IADW   = IADO + ICMHLN
 
     DO JWAG = 1 , INWAG
-      ICODY = INTREA(ROBSAR(IADW+NCMVNM))
+      IADW  = MLNKH2B(JOB)+JWAG-1
+      ICODY = MOBODY(IADW,MDBVNM)
 
       IF ( LDFLAJ(ICODY) ) THEN
         INBWAG = INBWAG + 1
@@ -202,17 +193,13 @@ DO JTYP = 1 , JPNOTP
 
         IF ( ICODY == NVNUMB(4) ) THEN
 ! cas des epaisseurs
-          ZPRES1(INBWAG) = ( ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)&
-           &+ ROBSAR(IADW+NCMPRL) ) * _HALF_
+          ZPRES1(INBWAG) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*_HALF_
         ELSE
-          ZPRES1(INBWAG) = ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
+          ZPRES1(INBWAG) = ROBODY(IADW,MDBRBPIO)
         ENDIF
 
-        ZINPR1(INBWAG) = ( ZPRES1(INBWAG) - ZPBAS ) *&
-         &( ZPRES1(INBWAG) - ZPHAUT )
+        ZINPR1(INBWAG) = (ZPRES1(INBWAG)-ZPBAS) * (ZPRES1(INBWAG)-ZPHAUT)
       ENDIF
-
-      IADW = IADW + ICMBLN
     ENDDO
 
 !  - 2.2 -  Selection des predicteurs situes dans la couche
@@ -232,9 +219,9 @@ DO JTYP = 1 , JPNOTP
 
     INBWAG = 0
     DO JWAG = 1 , ILNUM1
-      IFLG         = INTREA(ROBSAR(IAWAG1(INUM1(JWAG))+NCMFLG))
-      IF (( KANTY <= 10.AND. KBITLU(IFLG,NCQFCO,1) == 1 ) .OR.&
-       &( KANTY > 10.AND. KBITLU(IFLG,NCQFIN,1) /= 1 )) THEN
+      IFLG = MOBODY(IAWAG1(INUM1(JWAG)),MDBFLG)
+      IF (( KANTY <= 10 .AND. KBITLU(IFLG,NCQFCO,1) == 1 ) .OR. &
+         &( KANTY > 10 .AND. KBITLU(IFLG,NCQFIN,1) /= 1 )) THEN
         INBWAG = INBWAG+1
         IAWAG2(INBWAG) = IAWAG1 ( INUM1(JWAG) )
         ZPRES2(INBWAG) = ZPRES1 ( INUM1(JWAG) )
@@ -242,10 +229,10 @@ DO JTYP = 1 , JPNOTP
     ENDDO
 
     DO JWAG = 1 , INBWAG
-      IVNM  = INTREA(ROBSAR(IAWAG2(JWAG)+NCMVNM))
+      IVNM  = MOBODY(IAWAG2(JWAG),MDBVNM)
       ICODY = NVXINV(IVNM)
 !lg      
-!     IF (ICODY == JPPXSN) ICODY=JPPXHU
+!      IF (ICODY == JPPXSN) ICODY = JPPXHU
       INEXT(ICODY)               = INEXT(ICODY) + 1
       IAWAG(ICODY,INEXT(ICODY))  = IAWAG2(JWAG)
       ZPRESS(ICODY,INEXT(ICODY)) = ZPRES2(JWAG)
@@ -307,7 +294,7 @@ DO JTYP = 1 , JPNOTP
           INSEL              = KNSELS(JVAR)
           KASELS(JVAR,INSEL) = IAGARD(JGARD)
           KOSELS(JVAR,INSEL) = IADO
-          PDSELS(JVAR,INSEL) = RZDSELG(JDEC+JOB,KH,KTASK)
+          PDSELS(JVAR,INSEL) = RZDSELG(IDEC+JOB,KH,KTASK)
           IF ( INSEL == JPKZMA ) THEN
             WRITE (NULOUT,261) JPKZMA,JVAR,PRESS
             GOTO 300
@@ -318,7 +305,7 @@ DO JTYP = 1 , JPNOTP
     ENDDO
   ENDDO
   254 CONTINUE
-  JDEC = JDEC + NINSELG(JTYP,KH,KTASK)
+  IDEC = IDEC + NINSELG(JTYP,KH,KTASK)
 ENDDO
 
 !  - 2.6 -  formats

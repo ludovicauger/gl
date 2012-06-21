@@ -1,14 +1,17 @@
 SUBROUTINE SRFI(&
   &KIDIA  , KFDIA  , KLON   , KLEVS , KTILES,&
+  &KLEVI  , KDHVTIS,KDHFTIS ,&
   &PTMST  ,&
   &PTIAM1M,&
   &PFRTI  , PAHFSTI, PEVAPTI,&
   &PSLRFL ,PSSRFLTI,&
-  &PTIA   , LDICE  , LDNH)
+  &PTIA   , LDICE  , LDNH   ,&
+  &PDHTIS)
 
 !**** *SRFI* - Computes temperature changes in soil.
 
 !     P.VITERBO/A.BELJAARS      E.C.M.W.F.     15/03/1999
+!     Modified P. Viterbo       17-05-2000  Surface DDH for TILES
 
 !     PURPOSE.
 !     --------
@@ -31,6 +34,9 @@ SUBROUTINE SRFI(&
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SOIL LAYERS
 !    *KTILES*     NUMBER OF SURFACE TILES
+!    *KLEVI*      Number of sea ice layers (diagnostics)
+!    *KDHVTIS*    Number of variables for sea ice energy budget
+!    *KDHFTIS*    Number of fluxes for sea ice energy budget
 
 !     INPUT PARAMETERS (REAL):
 
@@ -59,6 +65,9 @@ SUBROUTINE SRFI(&
 
 !    *PTIA*       SOIL TEMPERATURE                               K
 
+!     OUTPUT PARAMETERS (DIAGNOSTIC):
+
+!    *PDHTIS*     Diagnostic array for ice T (see module yomcdh)
 
 !     METHOD.
 !     -------
@@ -93,6 +102,8 @@ INTEGER_M :: KIDIA
 INTEGER_M :: KLEVS
 INTEGER_M :: KLON
 INTEGER_M :: KTILES
+INTEGER_M :: KLEVI
+INTEGER_M :: KDHVTIS,KDHFTIS
 
 !     DUMMY REAL SCALARS
 REAL_B :: PTMST
@@ -110,6 +121,7 @@ REAL_B :: PSLRFL(KLON)
 REAL_B :: PTIA(KLON,KLEVS)
 REAL_B :: PFRTI(KLON,KTILES),PSSRFLTI(KLON,KTILES),&
      &PAHFSTI(KLON,KTILES),PEVAPTI(KLON,KTILES)
+REAL_B :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS)
 
 !      LOCAL VARIABLES
 
@@ -211,7 +223,64 @@ ENDDO
 CALL SRFWDIF(KIDIA,KFDIA,KLON,KLEVS,PTIAM1M,ZLST,ZRHS,ZCDZ,ZTIA,LLDOICE)
 
 
-!*         5. New temperatures
+!*          5. DDH diagnostics
+!              ---------------
+
+DO JL=KIDIA,KFDIA
+  IF (LLDOICE(JL)) THEN
+! Sensible heat flux
+    PDHTIS(JL,1,9)=PFRTI(JL,2)*PAHFSTI(JL,2)
+! Latent heat flux
+    PDHTIS(JL,1,10)=RLSTT*PFRTI(JL,2)*PEVAPTI(JL,2)
+  ELSE
+    PDHTIS(JL,1,9:10)=_ZERO_
+    PDHTIS(JL,1,13)=_ZERO_
+  ENDIF
+ENDDO
+PDHTIS(KIDIA:KFDIA,2:KLEVI,9:10)=_ZERO_
+! Flux ice-soil
+PDHTIS(KIDIA:KFDIA,1:KLEVI,13)=_ZERO_
+
+DO JK=1,KLEVI
+  DO JL=KIDIA,KFDIA
+    IF (LLDOICE(JL)) THEN
+! Heat capacity per unit surface
+      PDHTIS(JL,JK,1)=RRCSICE*ZDAI(JL,JK)
+! Soil temperature
+      PDHTIS(JL,JK,2)=PTIAM1M(JL,JK)
+! Layer energy per unit surface
+      PDHTIS(JL,JK,3)=RRCSICE*ZDAI(JL,JK)*PTIAM1M(JL,JK)
+! Layer depth
+      PDHTIS(JL,JK,4)=ZDAI(JL,JK)
+    ELSE
+      PDHTIS(JL,JK,1:4)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
+! Ice water phase changes
+PDHTIS(KIDIA:KFDIA,1:KLEVI,12)=_ZERO_
+
+DO JK=1,KLEVI-1
+  DO JL=KIDIA,KFDIA
+    IF (LLDOICE(JL)) THEN
+! Ground heat flux
+      PDHTIS(JL,JK,11)=RSIMP*(ZTIA(JL,JK)-ZTIA(JL,JK+1))*ZLST(JL,JK)/&
+       &PTMST
+    ELSE
+      PDHTIS(JL,JK,11)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  IF (LLDOICE(JL)) THEN
+    PDHTIS(JL,KLEVS,11)=RSIMP*(ZTIA(JL,KLEVS)-RTFREEZSICE)*ZLST(JL,JK)/&
+     &PTMST
+  ELSE
+    PDHTIS(JL,KLEVS,11)=_ZERO_
+  ENDIF
+ENDDO
+
+!*         6. New temperatures
 !             ----------------
 
 DO JK=1,KLEVS

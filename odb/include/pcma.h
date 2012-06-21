@@ -60,18 +60,21 @@ static const unsigned int pwr2[32+1] =
 #define NMDI_1 1105199103U
 #define NMDI_2 4290772992U
 
-#define MAX(a,b) ( ( (a) > (b) ) ? (a) :  (b) )
+#undef MIN
 #define MIN(a,b) ( ( (a) < (b) ) ? (a) :  (b) )
+
+#undef MAX
+#define MAX(a,b) ( ( (a) > (b) ) ? (a) :  (b) )
+
+#undef ABS
 #define ABS(x)   ( ( (x) >= 0  ) ? (x) : -(x) )
 
 #define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
 
-#define valloc malloc
-
 #define  ALLOC(x,size)    \
  { int bytes = sizeof(*x) * (size); \
    bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
+   x = malloc(bytes); \
    if (!x) { pcma_error("ALLOC()", bytes, #x, __FILE__, __LINE__, 1); } }
 #define REALLOC(x,size)   \
  { int bytes = sizeof(*x) * (size); \

@@ -1,4 +1,4 @@
-subroutine vec2gpfe (kstrowl,kendrowl,knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
+subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 
 !*** *VEC2GPFE*
 
@@ -13,8 +13,6 @@ subroutine vec2gpfe (kstrowl,kendrowl,knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 !      CALL VEC2GPFE
 
 !   Explicit Arguments:
-!                     kstrowl  - first latitude of computations
-!                     kendrowl - first latitude of computations
 !                     knumb    - number of values in buffer
 !                     kstglo   - indexing for buffer: global start
 !                     pvor     - gridpoint values of vorticity
@@ -47,10 +45,8 @@ subroutine vec2gpfe (kstrowl,kendrowl,knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
-USE YOMCT0   , ONLY : LMESSP
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3
 USE YOMJG    , ONLY : NOFCEF
-USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,NLATPBF
 USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
             &NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF
 
@@ -60,7 +56,7 @@ IMPLICIT NONE
 
 !--- arguments
 
-INTEGER_M, INTENT(IN) :: kstrowl,kendrowl,knumb,kstglo
+INTEGER_M, INTENT(IN) :: knumb,kstglo
 REAL_B, INTENT(IN), DIMENSION(NPROMA,NFLEVG) :: pvor,pdiv,pt,pq,po3
 REAL_B, INTENT(IN), DIMENSION(NPROMA)        :: psp
 
@@ -92,19 +88,11 @@ zfcesp => zfce(:,NFCEBSPU+1)
 
 !--- read buffer
 
-if (lmessp) then
-  ist   = 1
-  iend  = knumb
-  istc  = 1
-  iendc = knumb
-  ipct  = 1
-else
-  ist   = NDIST(kstrowl)
-  iend  = NDIEND(kendrowl)
-  istc  = NCIST(kstrowl)
-  iendc = NCIEND(kendrowl)
-  ipct  = NLATPBF(kstrowl)
-endif
+ist   = 1
+iend  = knumb
+istc  = 1
+iendc = knumb
+ipct  = 1
 
 call SC2RDG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
 

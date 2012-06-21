@@ -55,21 +55,9 @@ SUBROUTINE RRTM_RRTM_140GP &
 
 #include "tsmbkind.h"
 
-USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY
+USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY    ,&
+            &JPINPX
 USE YOERRTWN , ONLY : WAVENUM1 ,WAVENUM2 ,DELWAVE  ,NG       ,NSPA     ,NSPB
-USE YOERRTCTL, ONLY : ISTART   ,IEND
-USE YOERRTCLD, ONLY : ICLDLYR  ,CLDFRAC  ,TAUCLD
-
-USE YOERRTATM, ONLY : TAUAERL  ,FAC00 ,FAC01 ,FAC10 ,FAC11   ,&
-            &FORFAC  , JP       ,JT    ,JT1   ,ONEMINUS       ,&
-            &COLH2O  , COLCO2   ,COLO3 ,COLN2O,COLCH4, COLO2  ,&
-            &CO2MULT , LAYTROP  ,LAYSWTCH     ,LAYLOW         ,&
-            &PAVEL   , TAVEL    ,PZ    ,TZ    ,TBOUND,NLAYERS ,&
-            &SELFFAC , SELFFRAC ,INDSELF,PFRAC,SEMISS,SEMISLW ,&
-            &IREFLECT
-!  Output
-USE YOERRTOUT, ONLY : CLFNET   ,CLHTR   ,FNET      ,HTR      ,&
-           &TOTDFLUC , TOTDFLUX ,TOTUFLUC,TOTUFLUX
 
 !------------------------------Arguments--------------------------------
 
@@ -103,11 +91,92 @@ REAL_B :: PFLUC(klon,2,klev+1)     ! LW clear sky flux (1=up, 2=down)
 REAL_B :: PEMIT(klon)              ! Surface LW emissivity
 REAL_B :: PTCLEAR(klon)            ! clear-sky fraction of column
 
+INTEGER_M :: ICLDLYR(JPLAY)        ! Cloud indicator
+REAL_B :: CLDFRAC(JPLAY)           ! Cloud fraction
+REAL_B :: TAUCLD(JPLAY,JPBAND)     ! Spectral optical thickness
+
+REAL_B :: ABSS1 (JPGPT*JPLAY)
+REAL_B :: ATR1  (JPGPT,JPLAY)
+EQUIVALENCE (ABSS1(1),ATR1(1,1))
+
+REAL_B :: OD    (JPGPT,JPLAY)
+
+REAL_B :: TAUSF1(JPGPT*JPLAY)
+REAL_B :: TF1   (JPGPT,JPLAY)
+EQUIVALENCE (TAUSF1(1),TF1(1,1))
+
+REAL_B :: COLDRY(JPLAY)
+REAL_B :: WKL(JPINPX,JPLAY)
+
+REAL_B :: WX(JPXSEC,JPLAY)         ! Amount of trace gases
+
+REAL_B :: CLFNET  (0:JPLAY)
+REAL_B :: CLHTR   (0:JPLAY)
+REAL_B :: FNET    (0:JPLAY)
+REAL_B :: HTR     (0:JPLAY)
+REAL_B :: TOTDFLUC(0:JPLAY)
+REAL_B :: TOTDFLUX(0:JPLAY)
+REAL_B :: TOTUFLUC(0:JPLAY)
+REAL_B :: TOTUFLUX(0:JPLAY)
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: i, icld, iplon, K
+INTEGER_M :: ISTART
+INTEGER_M :: IEND
 
 !     LOCAL REAL SCALARS
 REAL_B :: FLUXFAC, HEATFAC, PI, ZEPSEC, ZTCLEAR
+
+!- from AER
+REAL_B :: TAUAERL(JPLAY,JPBAND)
+
+!- from INTFAC      
+REAL_B :: FAC00(JPLAY)
+REAL_B :: FAC01(JPLAY)
+REAL_B :: FAC10(JPLAY)
+REAL_B :: FAC11(JPLAY)
+REAL_B :: FORFAC(JPLAY)
+
+!- from INTIND
+INTEGER_M :: JP(JPLAY)
+INTEGER_M :: JT(JPLAY)
+INTEGER_M :: JT1(JPLAY)
+
+!- from PRECISE             
+REAL_B :: ONEMINUS
+
+!- from PROFDATA             
+REAL_B :: COLH2O(JPLAY)
+REAL_B :: COLCO2(JPLAY)
+REAL_B :: COLO3 (JPLAY)
+REAL_B :: COLN2O(JPLAY)
+REAL_B :: COLCH4(JPLAY)
+REAL_B :: COLO2 (JPLAY)
+REAL_B :: CO2MULT(JPLAY)
+INTEGER_M :: LAYTROP
+INTEGER_M :: LAYSWTCH
+INTEGER_M :: LAYLOW
+
+!- from PROFILE             
+REAL_B :: PAVEL(JPLAY)
+REAL_B :: TAVEL(JPLAY)
+REAL_B :: PZ(0:JPLAY)
+REAL_B :: TZ(0:JPLAY)
+REAL_B :: TBOUND
+INTEGER_M :: NLAYERS
+
+!- from SELF             
+REAL_B :: SELFFAC(JPLAY)
+REAL_B :: SELFFRAC(JPLAY)
+INTEGER_M :: INDSELF(JPLAY)
+
+!- from SP             
+REAL_B :: PFRAC(JPGPT,JPLAY)
+
+!- from SURFACE             
+REAL_B :: SEMISS(JPBAND)
+REAL_B :: SEMISLW
+INTEGER_M :: IREFLECT
 
 
 !     HEATFAC is the factor by which one must multiply delta-flux/ 
@@ -138,7 +207,8 @@ DO iplon = kidia,kfdia
    &, pts  , pth  , pt &
    &, zemis, zemiw &
    &, pq   , pcco2, pozn, pcldf, ptaucld, ztclear &
-   &)
+   &, CLDFRAC,TAUCLD,COLDRY,WKL,WX &
+   &, TAUAERL,PAVEL,TAVEL,PZ,TZ,TBOUND,NLAYERS,SEMISS,IREFLECT)
 
   PTCLEAR(iplon)=ztclear
 
@@ -150,9 +220,15 @@ DO iplon = kidia,kfdia
 !  coefficients and indices needed to compute the optical depths
 !  by interpolating data from stored reference atmospheres. 
 
-  CALL RRTM_SETCOEF_140GP (KLEV)
+  CALL RRTM_SETCOEF_140GP (KLEV,COLDRY,WKL &
+   &, FAC00,FAC01,FAC10,FAC11,FORFAC,JP,JT,JT1 &
+   &, COLH2O,COLCO2,COLO3,COLN2O,COLCH4,COLO2,CO2MULT &
+   &, LAYTROP,LAYSWTCH,LAYLOW,PAVEL,TAVEL,SELFFAC,SELFFRAC,INDSELF)
 
-  CALL RRTM_GASABS1A_140GP (KLEV)
+  CALL RRTM_GASABS1A_140GP (KLEV,ATR1,OD,TF1,COLDRY,WX &
+   &, TAUAERL,FAC00,FAC01,FAC10,FAC11,FORFAC,JP,JT,JT1,ONEMINUS &
+   &, COLH2O,COLCO2,COLO3,COLN2O,COLCH4,COLO2,CO2MULT &
+   &, LAYTROP,LAYSWTCH,LAYLOW,SELFFAC,SELFFRAC,INDSELF,PFRAC)
 
 !- Call the radiative transfer routine.
 
@@ -175,7 +251,9 @@ DO iplon = kidia,kfdia
 !  Clear radiative transfer is done for clear layers and cloudy radiative
 !  transfer is done for cloudy layers as identified by icldlyr.
 
-  CALL RRTM_RTRN1A_140GP (KLEV)
+  CALL RRTM_RTRN1A_140GP (KLEV,ISTART,IEND,ICLDLYR,CLDFRAC,TAUCLD,ABSS1 &
+   &, OD,TAUSF1,CLFNET,CLHTR,FNET,HTR,TOTDFLUC,TOTDFLUX,TOTUFLUC,TOTUFLUX &
+   &, TAVEL,PZ,TZ,TBOUND,PFRAC,SEMISS,SEMISLW,IREFLECT)
 
 ! ***   Pass clear sky and total sky up and down flux profiles to ECRT
 !       output arrays (zflux, zfluc). Array indexing from bottom to top 

@@ -705,8 +705,7 @@ IF (IMLAT <= NSLBR) THEN
             ENDIF
 
 !           * move data from blocked form to latitude (NASLB1) form
-            IF (LSLAG.AND.(CDCONF(4:4) == 'A'.OR.&
-             &CDCONF(4:4) == 'T')) THEN
+            IF (LSLAG.AND..NOT.(CDCONF(4:4) == 'S'.AND.LNHDYN)) THEN
               DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOTA)
                 ZSLBUF1(NSLCORE(JROF),:)=ZSLBUF1AUX(JROF-JKGLO+1,:)
               ENDDO
