@@ -36,6 +36,9 @@ SUBROUTINE TRANSINVH(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC , NOPGMR 
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMINI   , ONLY : LINITER
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
             &SP7VOR   ,SP7DIV   ,SPHV     ,SP5HV    ,SP7HV    ,&
             &SPSV     ,SP5SV    ,SP7SV    ,SPSP     ,SP5SP    ,&
@@ -94,7 +97,8 @@ LLCFIL = CDCONF(2:2) == 'C'.OR.CDCONF(2:2) == 'F'.OR.CDCONF(2:2) == 'I'.OR.&
        & CDCONF(2:2) == 'L'
 LLP    = CDCONF(2:2) == 'P'
 LLFSCOMP = LLDERR .AND. ((LRFRIC.AND.LSLAG.AND.NCONF == 1) .OR. &
-         & (NOPGMR == 4.AND.LFGPHD))
+       &(NOPGMR == 4 .AND. ((.NOT.LINITER).OR.(NSTEP>NSTAR2))&
+       & .AND. LFGPHD))
 
 LLHFP =   (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z')&
      &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C')&

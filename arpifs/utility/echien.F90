@@ -1,6 +1,6 @@
 SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
             &KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,&
-            &PBETA,KFLEV,PREF,PVALH,PVBH,KINF,&
+            &KFLEV,PREF,PVALH,PVBH,KINF,&
             &PEPS,KULOUT)
 
 !**** *ECHIEN*  - CHeck Input ENvironment:   LAM case
@@ -16,7 +16,7 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !     ----------
 !        *CALL* *ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,
 !    S            KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
-!    S            PBETA,KFLEV,PREF,PVALH,PVBH,KINF,
+!    S            KFLEV,PREF,PVALH,PVBH,KINF,
 !    S            PEPS,KULOUT)
 
 !        Explicit arguments :
@@ -29,8 +29,8 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        Determination of reference geometry:
 
 !        KTYPTR        ...   Truncation NMSMAX
-!        LDMAP         ...   .TRUE. : Map projection calculated by EGGX
-!                      ...   .FALSE.: Biperiodic experiment file, EGGX
+!        LDMAP         ...   .TRUE. : Map projection calculated by EGGPACK
+!                      ...   .FALSE.: Biperiodic experiment file, EGGPACK
 !                                     routine not called
 !        KTRONC        ...   Truncation NSMAX
 !        KDGL          ...   Number of latitudes without poles
@@ -38,7 +38,6 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        KNLOPA        ...   Limited Area characteristics
 !        KNOZPA        ...   Subtruncations ... not checked
 !        PSINLA        ...   Horizontal geometry characteristics
-!        PBETA         ...   Map orientation characteristic
 !        KFLEV         ...   Number of vertical levels
 !        PREF          ...   Reference pressure
 !        PVALH         ...   "A" coefficients of vertical system
@@ -107,11 +106,14 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !                                 arrays  dimensionnings)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of some obsolete comments about poles.
+!        Modified 01-04-09 by M. Janousek: New geographic parameters
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCST   , ONLY : RPI
+USE YOMCST   , ONLY : RPI , RA
+USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDLSUR   ,NDGUNG    ,&
+                     &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
 
 
 IMPLICIT NONE
@@ -131,7 +133,6 @@ INTEGER_M :: KULOUT
 LOGICAL LDMAP
 
 !     DUMMY REAL SCALARS
-REAL_B :: PBETA
 REAL_B :: PEPS
 REAL_B :: PREF
 
@@ -162,6 +163,10 @@ INTEGER_M :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
 REAL_B ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
 REAL_B ::    ZSINLA(JPMXXLAT)
 
+! Work files for EGGX only
+REAL_B, ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:), ZGM(:,:),&
+                      &ZGENORX(:,:),ZGENORY(:,:)
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IERRA, II, INIVER, INLATI, INXLON,&
              &ITRONC, ITYPTR, JFLEV, JL, JLEV
@@ -170,8 +175,9 @@ INTEGER_M :: IERR, IERRA, II, INIVER, INLATI, INXLON,&
 LOGICAL :: LLMAP
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z2PI, ZCLOPO, ZCODIL, ZDIFF, ZREF, ZSLAPO, ZSLOPO
-
+REAL_B :: Z2PI, ZCLOPO, ZCODIL, ZDIFF, ZREF, ZSLAPO, ZSLOPO, ZEPS
+REAL_B :: ZRPK, ZLON0, ZLAT0, ZLONC, ZLATC, ZDELX, ZDELY, ZELX, ZELY
+REAL_B :: ZEXWN,ZEYWN, ZLON1, ZLAT1, ZLON2, ZLAT2
 
 !     ------------------------------------------------------------------
 
@@ -199,6 +205,82 @@ ELSE
   LLMAP=ZCODIL >= _ZERO_
 ENDIF
 
+Z2PI = _TWO_*RPI
+
+IF(ZSINLA(1) >= _ZERO_) THEN
+  ! Echien smells the old EGGX (i.e. the old format of the cadre)
+  WRITE(KULOUT,*) ' the cadre >>',CDNAMC,'<< has the old EGGX format'
+  WRITE(KULOUT,*) ' => consistency check of the geometry in the cadre&
+                   & will be more forgiving'
+  ZEPS=PEPS*1000._JPRB
+
+  ZRPK=ZSINLA(10)
+  ZLON0=ZSINLA(8)
+  ZLAT0=ZSINLA(9)
+  ZLON1=ZSINLA(4)
+  ZLAT1=ZSINLA(5)
+  ZLON2=ZSINLA(6)
+  ZLAT2=ZSINLA(7)
+  ZELX=ZSINLA(13)
+  ZELY=ZSINLA(14)
+  ZEXWN=ZSINLA(17)
+  ZEYWN=ZSINLA(18)
+
+  IF (ZRPK < _ZERO_) THEN
+!   latlon case :
+    IF (ZLON1 <= ZLON2) THEN 
+      ZLONC=_HALF_*MOD(ZLON1+ZLON2,Z2PI)
+    ELSE
+      ZLONC=_HALF_*MOD(ZLON1-Z2PI+ZLON2,Z2PI)
+    ENDIF
+    ZLATC=_HALF_*(ZLAT1+ZLAT2)
+    ZDELX=ZSINLA(15)
+    ZDELY=ZSINLA(16)
+  ELSEIF(LLMAP) THEN
+!   projection
+    ALLOCATE(ZGELAM(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
+    ALLOCATE(ZGELAT(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
+    ALLOCATE(ZGM(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
+    ALLOCATE(ZGENORX(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
+    ALLOCATE(ZGENORY(INLOPA(3):INLOPA(4),INLOPA(5):INLOPA(6)))
+
+    WRITE(KULOUT,*) 'Call EGGX_N by ECHIEN'
+
+    CALL EGGX_N(RPI,RA,INT(ZSINLA(1)),ZSINLA(2),ZSINLA(3),ZSLAPO,&
+               &ZSINLA(4),ZSINLA(5),ZSINLA(6),ZSINLA(7),ZLON0,ZLAT0,&
+               &ZSINLA(10),KULOUT,INT(ZSINLA(11)),INT(ZSINLA(12)),&
+               &ZGELAM,ZGELAT,ZGM,ZGENORX,ZGENORY,&
+               &INLOPA(3),INLOPA(4),INLOPA(5),INLOPA(6),&
+               &INLOPA(3),INLOPA(4),INLOPA(5),INLOPA(6),&
+               &ZDELX,ZDELY,ZLONC,ZLATC)
+    DEALLOCATE(ZGELAM)
+    DEALLOCATE(ZGELAT)
+    DEALLOCATE(ZGM)
+    DEALLOCATE(ZGENORX)
+    DEALLOCATE(ZGENORY)
+  ENDIF
+
+ELSE
+
+  ZEPS=PEPS
+
+  ZRPK =ZSINLA(2)
+  ZLON0=ZSINLA(3)
+  ZLAT0=ZSINLA(4)
+  ZLONC=ZSINLA(5)
+  ZLATC=ZSINLA(6)
+  ZDELX=ZSINLA(7)
+  ZDELY=ZSINLA(8)
+  ZELX =ZSINLA(9)
+  ZELY =ZSINLA(10)
+  ZEXWN=ZSINLA(11)
+  ZEYWN=ZSINLA(12)
+  ZLON1=ZSINLA(13)
+  ZLAT1=ZSINLA(14)
+  ZLON2=ZSINLA(15)
+  ZLAT2=ZSINLA(16)
+
+ENDIF
 
 
 IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
@@ -207,7 +289,6 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 !*       3.    Checklist
 !              ---------
 
-  Z2PI = _TWO_*RPI
   IERR=0
 
 !*      3.1  Spectral dimensions
@@ -249,85 +330,48 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
   ELSEIF(LLMAP.AND.LDMAP) THEN
 
-    IF(NINT(ZSINLA(1)) /= NINT(PSINLA(1))) THEN
-      WRITE(KULOUT,*) ' ROTATION PARAMETER MISMATCH : '&
-       &,'FILE = ',NINT(ZSINLA(1)), ' ; ARGUMENT = ',NINT(PSINLA(1))
+    IF((ZRPK >= _ZERO_ .AND. PSINLA(2) < _ZERO_) .OR.&
+      &(ZRPK < _ZERO_ .AND. PSINLA(2) >= _ZERO_)) THEN
+      WRITE(KULOUT,*) ' PROJECTION TYPE MISMATCH : '&
+       &,'FILE = ',ZRPK, ' ; ARGUMENT = ',PSINLA(2)
       IERR=1
     ENDIF
 
-    ZDIFF=ABS(MOD(ZSINLA(2)-PSINLA(2),Z2PI))
-    IF(ZDIFF > PEPS.AND.(Z2PI-ZDIFF) > PEPS) THEN
-      WRITE(KULOUT,*) ' ROTATION REFERENCE LONGITUDE MISMATCH : '&
-       &,'FILE = ',ZSINLA(2), ' ; ARGUMENT = ',PSINLA(2)
-      CALL ABOR1('ECHIEN: ABOR1 CALLED')
+    ZDIFF=ABS(MOD(ZLON0-PSINLA(3),Z2PI))
+    IF(ZDIFF > ZEPS.AND.(Z2PI-ZDIFF) > ZEPS) THEN
+      WRITE(KULOUT,*) ' REFERENCE LONGITUDE MISMATCH : '&
+       &,'FILE = ',ZLON0, ' ; ARGUMENT = ',PSINLA(3)
       IERR=1
     ENDIF
 
-    IF(ABS(ZSINLA(3)-PSINLA(3)) > PEPS) THEN
-      WRITE(KULOUT,*) ' ROTATION REFERENCE LATITUDE MISMATCH : '&
-       &,'FILE = ',ZSINLA(3), ' ; ARGUMENT = ',PSINLA(3)
+    IF(ABS(ZLAT0-PSINLA(4)) > ZEPS) THEN
+      WRITE(KULOUT,*) ' REFERENCE LATITUDE MISMATCH : '&
+       &,'FILE = ',ZLAT0, ' ; ARGUMENT = ',PSINLA(4)
       IERR=1
     ENDIF
 
-    ZDIFF=ABS(MOD(ZSLAPO-PBETA,Z2PI))
-    IF(ZDIFF > PEPS.AND.(Z2PI-ZDIFF) > PEPS) THEN
-      WRITE(KULOUT,*) ' EBETA ANGLE MISMATCH : '&
-       &,'FILE = ',ZSLAPO, ' ; ARGUMENT = ',PBETA
-      CALL ABOR1('ECHIEN: ABOR1 CALLED')
+    ZDIFF=ABS(MOD(ZLONC-PSINLA(5),Z2PI))
+    IF(ZDIFF > ZEPS.AND.(Z2PI-ZDIFF) > ZEPS) THEN
+      WRITE(KULOUT,*) ' DOMAIN CENTRE LONGITUDE MISMATCH : '&
+       &,'FILE = ',ZLONC, ' ; ARGUMENT = ',PSINLA(5)
       IERR=1
     ENDIF
 
-    ZDIFF=ABS(MOD(ZSINLA(4)-PSINLA(4),Z2PI))
-    IF(ZDIFF > PEPS.AND.(Z2PI-ZDIFF) > PEPS) THEN
-      WRITE(KULOUT,*) ' SOUTH WEST LONGITUDE MISMATCH : '&
-       &,'FILE = ',ZSINLA(4), ' ; ARGUMENT = ',PSINLA(4)
+    IF(ABS(ZLATC-PSINLA(6)) > ZEPS) THEN
+      WRITE(KULOUT,*) ' DOMAIN CENTRE LATITUDE MISMATCH : '&
+       &,'FILE = ',ZLATC, ' ; ARGUMENT = ',PSINLA(6)
       IERR=1
     ENDIF
 
-    IF(ABS(ZSINLA(5)-PSINLA(5)) > PEPS) THEN
-      WRITE(KULOUT,*) ' SOUTH WEST LATITUDE MISMATCH : '&
-       &,'FILE = ',ZSINLA(5), ' ; ARGUMENT = ',PSINLA(5)
+    IF(ABS(ZDELX-PSINLA(7)) > ZEPS*10000.) THEN
+      WRITE(KULOUT,*) ' RESOLUTION IN X MISMATCH : '&
+       &,'FILE = ',ZDELX, ' ; ARGUMENT = ',PSINLA(7)
       IERR=1
     ENDIF
 
-    ZDIFF=ABS(MOD(ZSINLA(6)-PSINLA(6),Z2PI))
-    IF(ZDIFF > PEPS.AND.(Z2PI-ZDIFF) > PEPS) THEN
-      WRITE(KULOUT,*) ' NORTH EAST LONGITUDE MISMATCH : '&
-       &,'FILE = ',ZSINLA(6), ' ; ARGUMENT = ',PSINLA(6)
-      IERR=1
-    ENDIF
-
-    IF(ABS(ZSINLA(7)-PSINLA(7)) > PEPS) THEN
-      WRITE(KULOUT,*) ' NORTH EAST LATITUDE MISMATCH : '&
-       &,'FILE = ',ZSINLA(7), ' ; ARGUMENT = ',PSINLA(7)
-      IERR=1
-    ENDIF
-
-    IF(SIGN(_ONE_,ZSINLA(10)) > 0.OR.SIGN(_ONE_,PSINLA(10)) > _ZERO_) THEN
-      IF(ABS(ZSINLA(10)-PSINLA(10)) > PEPS) THEN
-        WRITE(KULOUT,*) ' PROJECTION PARAMETER MISMATCH :'&
-         &,' FILE = ',ZSINLA(10), ' ; ARGUMENT = ',PSINLA(10)
-        IERR=1
-      ENDIF
-    ENDIF
-
-    IF(NINT(ZSINLA(12)) /= NINT(PSINLA(12))) THEN
-      WRITE(KULOUT,*) ' CHOICE OF PROJECTION REFERENCE POINT '&
-       &,'MISMATCH : '&
-       &,' FILE = ',ZSINLA(12), ' ; ARGUMENT = ',PSINLA(12)
-      IERR=1
-    ENDIF
-
-    ZDIFF=ABS(MOD(ZSINLA(8)-PSINLA(8),Z2PI))
-    IF(ZDIFF > PEPS.AND.(Z2PI-ZDIFF) > PEPS) THEN
-      WRITE(KULOUT,*) ' PROJECTION REFERENCE LONGITUDE MISMATCH :'&
-       &,' FILE = ',ZSINLA(8), ' ; ARGUMENT = ',PSINLA(8)
-      IERR=1
-    ENDIF
-
-    IF(ABS(ZSINLA(9)-PSINLA(9)) > PEPS) THEN
-      WRITE(KULOUT,*) ' PROJECTION REFERENCE LATITUDE MISMATCH :'&
-       &,' FILE = ',ZSINLA(9), ' ; ARGUMENT = ',PSINLA(9)
+    IF(ABS(ZDELY-PSINLA(8)) > ZEPS*10000.) THEN
+      WRITE(KULOUT,*) ' RESOLUTION IN Y MISMATCH : '&
+       &,'FILE = ',ZDELY, ' ; ARGUMENT = ',PSINLA(8)
       IERR=1
     ENDIF
 
@@ -385,28 +429,28 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
     IF(INLOPA(3) /= KNLOPA(3)) THEN
       WRITE(KULOUT,*) ' START INDEX FOR C+I IN X DIRECTION '&
-       &,'(NDLUN) MISMATCH : '&
+       &,'(NDLUNG) MISMATCH : '&
        &,' FILE = ',INLOPA(3), ' ; ARGUMENT = ',KNLOPA(3)
       IERR=1
     ENDIF
 
     IF(INLOPA(4) /= KNLOPA(4)) THEN
       WRITE(KULOUT,*) ' END INDEX FOR C+I IN X DIRECTION '&
-       &,'(NDLUX) MISMATCH : '&
+       &,'(NDLUXG) MISMATCH : '&
        &,' FILE = ',INLOPA(4), ' ; ARGUMENT = ',KNLOPA(4)
       IERR=1
     ENDIF
 
     IF(INLOPA(5) /= KNLOPA(5)) THEN
       WRITE(KULOUT,*) ' START INDEX FOR C+I IN Y DIRECTION '&
-       &,'(NDGUN) MISMATCH : '&
+       &,'(NDGUNG) MISMATCH : '&
        &,' FILE = ',INLOPA(5), ' ; ARGUMENT = ',KNLOPA(5)
       IERR=1
     ENDIF
 
     IF(INLOPA(6) /= KNLOPA(6)) THEN
       WRITE(KULOUT,*) ' END INDEX FOR C+I IN Y DIRECTION '&
-       &,'(NDGUX) MISMATCH : '&
+       &,'(NDGUXG) MISMATCH : '&
        &,' FILE = ',INLOPA(6), ' ; ARGUMENT = ',KNLOPA(6)
       IERR=1
     ENDIF
@@ -425,15 +469,15 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
 
   ELSE
 
-    IF(ABS(ZSINLA(13)-PSINLA(13)) > PEPS) THEN
+    IF(ABS(ZELX-PSINLA(9)) > ZEPS) THEN
       WRITE(KULOUT,*) ' WAVE LENGTH IN X DIRECTION  MISMATCH : '&
-       &,'FILE = ',ZSINLA(13), ' ; ARGUMENT = ',PSINLA(13)
+       &,'FILE = ',ZELX, ' ; ARGUMENT = ',PSINLA(9)
       IERR=1
     ENDIF
 
-    IF(ABS(ZSINLA(14)-PSINLA(14)) > PEPS) THEN
+    IF(ABS(ZELY-PSINLA(10)) > ZEPS) THEN
       WRITE(KULOUT,*) ' WAVE LENGTH IN Y DIRECTION  MISMATCH : '&
-       &,'FILE = ',ZSINLA(14), ' ; ARGUMENT = ',PSINLA(14)
+       &,'FILE = ',ZELY, ' ; ARGUMENT = ',PSINLA(10)
       IERR=1
     ENDIF
 
@@ -511,10 +555,22 @@ ELSEIF(KINF == 1) THEN
 
   KNXLON = INXLON
   KDGL   = INLATI
-  PBETA  = ZSLAPO
-  DO JL= 1, JPXGEO
-    PSINLA(JL) = ZSINLA(JL)
-  ENDDO
+  PSINLA(1) = -_ONE_
+  PSINLA(2) = ZRPK
+  PSINLA(3) = ZLON0
+  PSINLA(4) = ZLAT0
+  PSINLA(5) = ZLONC
+  PSINLA(6) = ZLATC
+  PSINLA(7) = ZDELX
+  PSINLA(8) = ZDELY
+  PSINLA(9) = ZELX
+  PSINLA(10)= ZELY
+  PSINLA(11)= ZEXWN
+  PSINLA(12)= ZEYWN
+  PSINLA(13)= ZLON1
+  PSINLA(14)= ZLAT1
+  PSINLA(15)= ZLON2
+  PSINLA(16)= ZLAT2
   DO JL= 1, JPXPAH
     KNLOPA(JL) = INLOPA(JL)
   ENDDO

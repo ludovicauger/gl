@@ -36,6 +36,8 @@ SUBROUTINE SUESC2
 !        Modified : 00-01-05 C. Fischer modify default initialization for nstagnb
 !        Modified : 00-10-23 C. Fischer change GPNHBUF to gridpoint_buffer type
 !        Modified : 01-03-14 M. Szczech Phasing ->AL15 ( + no more lmessp)
+!        Modified : 02-04-09 A. Bogatchev correct number of arguments for 
+!                               ALLOCATE_GRIDPOINT_BUFFER
 !     ------------------------------------------------------------------
 
 
@@ -244,9 +246,9 @@ ENDIF
 !   starting address is needed for each processor.
 
 IF (LNHDYN.AND.(NSTOP > 0.OR.NEINI /= 0)) THEN
-  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,NFGPNH,NPCKFGN,NEXPBGN)
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,NFGPNH,NPCKFGN)
 ELSE
-  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,0,NPCKFGN,NEXPBGN)
+  CALL ALLOCATE_GRIDPOINT_BUFFER ('GPNHBUF',GPNHBUF,0,NPCKFGN)
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

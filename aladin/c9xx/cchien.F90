@@ -35,6 +35,7 @@ SUBROUTINE CCHIEN(CLNOCA,KFILE,KINF)
 !       J. Boutahar : 95-12-15 Introduction a NEDOM variable
 !       D. Giard    : 97-03-13 Reduced checking for orography
 !       J. Vivoda   : 99-06-04 Switch off subtr. packaing for 2D plane model
+!       M. Janousek : 01-04-11 Port of new domain definition parameters
 !****--------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -44,10 +45,10 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
-USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
-            &ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,&
+USE YEMGEO   , ONLY : ERPK     ,&
+            &ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
             &ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
-            &ELX      ,ELY      ,EXWN     ,EYWN     ,EBETA    ,LMAP
+            &ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP
 
 
 IMPLICIT NONE
@@ -71,7 +72,7 @@ REAL_B ::    ZVALH(0:100),ZVBH(0:100)
 INTEGER_M :: IINF, INIVER, INLATI, INXLON, ITRONC, ITYPTR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZBETA, ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
+REAL_B :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
 
 
 
@@ -91,29 +92,28 @@ IF (KINF == -2) THEN
    &ZVALH,ZVBH,.FALSE.)
 
   IF (I2NLOP(2) == 0) KINF=-3
-  ZBETA = ZSLAPO
 ENDIF
 
 !*       3. Read model geometry
 
-Z2SINLA(1)  = REAL(NROTEQ,JPRB)
-Z2SINLA(2)  = ELONR
-Z2SINLA(3)  = ELATR
-Z2SINLA(4)  = ELON1
-Z2SINLA(5)  = ELAT1
-Z2SINLA(6)  = ELON2
-Z2SINLA(7)  = ELAT2
-Z2SINLA(8)  = ELON0
-Z2SINLA(9)  = ELAT0
-Z2SINLA(10) = ERPK
-Z2SINLA(11) = REAL(NSOTRP,JPRB)
-Z2SINLA(12) = REAL(NGIV0,JPRB)
-Z2SINLA(13) = ELX
-Z2SINLA(14) = ELY
-Z2SINLA(15) = EDELX
-Z2SINLA(16) = EDELY
-Z2SINLA(17) = EXWN
-Z2SINLA(18) = EYWN
+Z2SINLA(1)  = -1
+Z2SINLA(2)  = ERPK
+Z2SINLA(3)  = ELON0
+Z2SINLA(4)  = ELAT0
+Z2SINLA(5)  = ELONC
+Z2SINLA(6)  = ELATC
+Z2SINLA(7)  = EDELX
+Z2SINLA(8)  = EDELY
+Z2SINLA(9)  = ELX
+Z2SINLA(10) = ELY
+Z2SINLA(11) = EXWN
+Z2SINLA(12) = EYWN
+Z2SINLA(13) = ELON1
+Z2SINLA(14) = ELAT1
+Z2SINLA(15) = ELON2
+Z2SINLA(16) = ELAT2
+Z2SINLA(17) = _ZERO_
+Z2SINLA(18) = _ZERO_
 ! no subtrucation packing for 2D plane model
 IF(     (NDLON <= 4.AND.NMSMAX <= 1)&
    &.OR.(NDGLG <= 4.AND.NSMAX  <= 1) )THEN
@@ -130,7 +130,6 @@ IF (KINF > -2) THEN
   I2NLOP(2) = NEDOM
   I2NLOP(7) = NBZONL
   I2NLOP(8) = NBZONG
-  ZBETA = EBETA
 ENDIF
 
 !*       4. Check
@@ -140,7 +139,7 @@ IINF = MAX(KINF,-1)
 
 CALL ECHIEN(CLNOCA,KFILE,NMSMAX,LMAP,&
         &NSMAX,NDGLG,NDLON,I2NLOP,I2NOZP,Z2SINLA,&
-        &ZBETA,NFLEVG,VP00,VALH,VBH,IINF,&
+        &NFLEVG,VP00,VALH,VBH,IINF,&
         &ZEPS,NULOUT)
 
 RETURN

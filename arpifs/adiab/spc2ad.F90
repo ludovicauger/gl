@@ -155,9 +155,9 @@ IF (LLSHW.OR.LLVEQ) THEN
 
     IF (CDCONF == 'A') THEN
 
-      IF (NOPGMR == 0.OR.NOPGMR == 4) THEN
+      IF (NOPGMR == 0) THEN
 
-!             5.1  Horizontal diffusion on work sphere.
+!             5.1  Horizontal diffusion on computational sphere.
 
 
         DO JI=1,II

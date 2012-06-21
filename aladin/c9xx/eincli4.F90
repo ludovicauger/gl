@@ -5,11 +5,11 @@ SUBROUTINE EINCLI4
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-           &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
-           &SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBD    ,&
-           &SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D
+           &NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,SMANQ    ,&
+           &SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
+           &SALBD    ,SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NDGL     ,NDLON
+USE YOMDIM   , ONLY : NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG    ,NDGLG     ,NDLON
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -37,12 +37,11 @@ USE YOMLUN   , ONLY : NULOUT
 !     - g*thermal roughness length   (6)
 !     - g*cinetic roughness length : contribution from vegetation (7)
 !     - albedo : contribution from vegetation                     (8)
-!     The target grid is a regular grid (geographical or in plane projection)
-!     with possible rotation of the pole.
+!     The target grid is a regular grid (geographical or in plane projection).
 
 !     Input data are global, and coming from units 11 to 15 :
-!     ALL input fields are organized from 0 to 360 deg in longitude
-!                                    from N to S in latitude
+!     ALL input fields are organized from 0 to 360(E) deg in longitude
+!                                    from North to South in latitude
 !     - fraction of vegetation cover                (file veg_GL, unit 11)
 !     - roughness length of vegetation              (file z0v_Gl, unit 12)
 !     - albedo of vegetation                        (file alv_Gl, unit 13)
@@ -63,7 +62,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     fraction of vegetation cover keeps significant.
 !     The ratio of thermal to cinetic roughness length is fixed to 1/10 .
 !     Coherence between fields computed in EINCLI1,EINCLI2,EINCLI3 and EINCLI4
-!     is checked. The output fields are added to or modified in the ARPEGE file.
+!     is checked. The output fields are added to or modified in the ALADIN file.
 
 !     EXTERNALS
 !     ---------
@@ -94,9 +93,12 @@ USE YOMLUN   , ONLY : NULOUT
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
 !     D. Giard 99-07-02 case of hardly any land
-!     D. Giard 00-09-26 combining log(z0*) instead of z0*
-!                       albedo of vegetation saved in clim file
+!     D. Giard 00-09-26 albedo of vegetation saved in clim file
 !                       adjusting urbanisation to vegetation in part 2
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     D. Giard 00-12-13 reduced memory cost; better consistency between masks
+!     D. Giard 01-11-23 add lake type
+!     D. Giard 01-11-30 corrections for defaults
 
 #endif
 
@@ -121,35 +123,34 @@ PARAMETER(JPNVAR=5,JPBX=2,JPBY=2)
 
 !     LOCAL ARRAYS
 ! Input grid geometry:
-REAL_B :: ZALV(NDATX,NDATY),ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)&
-        &,ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY)
 ! ZFLD needs 2 empty rows / columns at each border for interpolation routines:
-REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
+REAL_B :: ZDTA(NDATX,NDATY,2),ZDES(NDATX,NDATY)
+REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,0:2)
+REAL_B ,ALLOCATABLE :: ZAUX(:)
 ! Final grid geometry (C+I):
-REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-3:JPNVAR+3)&
-        &,ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)&
-        &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)
+REAL_B :: ZRES((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),-3:JPNVAR+3)&
+        &,ZCMP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),0:JPNVAR)&
+        &,ZMSK((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
+REAL_B ,ALLOCATABLE :: ZCMS(:,:)
 ! Total grid (C+I+E) for EBICLI
-REAL_B :: ZEXT(NDLON*NDGL,0:JPNVAR+3)
+REAL_B :: ZEXT(NDLON*NDGLG,0:JPNVAR+3)
 
 REAL_B :: ZDEF(JPNVAR)
-REAL_B ,ALLOCATABLE :: ZAUX(:)
-
 CHARACTER CLPREF(-3:JPNVAR+3)*8,CLSUFF(-3:JPNVAR+3)*12
 CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
 LOGICAL LLBIP(0:JPNVAR+3),LLWRI(0:JPNVAR+3)
 INTEGER_M :: INIVL(0:JPNVAR+3)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
-             &IMES, IMSKI, IMSKR, INIV, INUM, IREP, ITFING, &
-             &IV, IX, IXFING, IY, IYFING, IZ, J, JC, JF, JJ
+INTEGER_M :: IARI, IARP, IC, ICF, ICN, ICO, IDATX, IDATY, IINF, &
+             &IMES, IMSKI, IMSKR, INIV, INUM, IREP, ITFING, IV, &
+             &IX, IXFING, IY, IYFING, IZ, J, JF, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST, LLNOVEG
+LOGICAL :: LLIMST
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z0D, Z0U, Z0V, ZA, ZEPS, ZEPX, ZFZ, ZL, ZR, ZU, ZV, ZVI
+REAL_B :: Z0, ZA, ZEPS, ZEPX, ZFZ, ZL, ZR, ZU, ZV, ZVI
 
 
 !------------------------------------------------------------------------
@@ -165,8 +166,8 @@ ICO=NPINT*NPINT
 IDATX=NDATX+2*JPBX
 IDATY=NDATY+2*JPBY
 ! final grid:
-IXFING=NDLUX-NDLUN+1
-IYFING=NDGUX-NDGUN+1
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
 
 !     1.2 Type of data files.
@@ -191,121 +192,38 @@ ENDDO
 LLBIP(0)=.FALSE.
 LLWRI(0)=.FALSE.
 
-DO JC=0,JPNVAR+3
-  DO J=1,NDGL*NDLON
-    ZEXT(J,JC)=_ZERO_
+DO JF=0,JPNVAR+3
+  DO J=1,NDGLG*NDLON
+    ZEXT(J,JF)=_ZERO_
   ENDDO
 ENDDO
 
-!     1.5 Default values
+!     1.5 Default values for interpolated fields (desert)
 
 ! Vegetation fraction
 ZDEF(1)=_ZERO_
-! Roughness length of vegetation
-ZDEF(2)=SZZ0D
+! Roughness length of vegetation (Log(z) interpolated)
+ZDEF(2)=LOG(SZZ0D)
 ! Albedo of vegetation
 ZDEF(3)=SALBD
 ! Leaf Area Index
 ZDEF(4)=_ZERO_
-! Minimum surface resistance
-ZDEF(5)=SRSMD
+! Minimum surface resistance (LAI/Rsm interpolated)
+ZDEF(5)=_ZERO_
 
 !     1.6 Miscellaneous.
 
 ZFZ= SFCZ0*RG
-Z0U= LOG(SZZ0U)
-Z0D= LOG(SZZ0D)
 
 ZEPS=0.1_JPRB
 ZEPX=1.E-10_JPRB
 
 !     ------------------------------------------------------------------
 
-!     2. READING DATA.
-!        -------------
+!     2. READ INITIAL ALADIN CLIM FILE.
+!        ------------------------------
 
-IF (LIEEE) THEN
-  ALLOCATE (ZAUX(NDATX*NDATY))
-ENDIF
-
-!    2.1 Datasets
-
-OPEN(UNIT=11,FILE='veg_GL',FORM=CLFORM)
-IF (LIEEE) THEN
-  READ(11)ZAUX
-  DO JJ=NDATY,1,-1
-    DO J=1,NDATX
-      IZ=J+(NDATY-JJ)*NDATX
-      ZVEG(J,JJ)=ZAUX(IZ)
-    ENDDO
-  ENDDO
-ELSE
-  READ(11,*) ((ZVEG(J,JJ),J=1,NDATX),JJ=NDATY,1,-1)
-ENDIF
-CLOSE(11)
-
-OPEN(UNIT=12,FILE='z0v_GL',FORM=CLFORM)
-IF (LIEEE) THEN
-  READ(12)ZAUX
-  DO JJ=NDATY,1,-1
-    DO J=1,NDATX
-      IZ=J+(NDATY-JJ)*NDATX
-      ZZ0V(J,JJ)=ZAUX(IZ)
-    ENDDO
-  ENDDO
-ELSE
-  READ(12,*) ((ZZ0V(J,JJ),J=1,NDATX),JJ=NDATY,1,-1)
-ENDIF
-CLOSE(12)
-
-OPEN(UNIT=13,FILE='alv_GL',FORM=CLFORM)
-IF (LIEEE) THEN
-  READ(13)ZAUX
-  DO JJ=NDATY,1,-1
-    DO J=1,NDATX
-      IZ=J+(NDATY-JJ)*NDATX
-      ZALV(J,JJ)=ZAUX(IZ)
-    ENDDO
-  ENDDO
-ELSE
-  READ(13,*) ((ZALV(J,JJ),J=1,NDATX),JJ=NDATY,1,-1)
-ENDIF
-CLOSE(13)
-
-OPEN(UNIT=14,FILE='lai_GL',FORM=CLFORM)
-IF (LIEEE) THEN
-  READ(14)ZAUX
-  DO JJ=NDATY,1,-1
-    DO J=1,NDATX
-      IZ=J+(NDATY-JJ)*NDATX
-      ZLAI(J,JJ)=ZAUX(IZ)
-    ENDDO
-  ENDDO
-ELSE
-  READ(14,*) ((ZLAI(J,JJ),J=1,NDATX),JJ=NDATY,1,-1)
-ENDIF
-CLOSE(14)
-
-OPEN(UNIT=15,FILE='rsm_GL',FORM=CLFORM)
-IF (LIEEE) THEN
-  READ(15)ZAUX
-  DO JJ=NDATY,1,-1
-    DO J=1,NDATX
-      IZ=J+(NDATY-JJ)*NDATX
-      ZRSM(J,JJ)=ZAUX(IZ)
-    ENDDO
-  ENDDO
-ELSE
-  READ(15,*) ((ZRSM(J,JJ),J=1,NDATX),JJ=NDATY,1,-1)
-ENDIF
-CLOSE(15)
-
-IF (LIEEE) THEN
-  DEALLOCATE (ZAUX)
-ENDIF
-
-!    2.2 Arpege file (land use type, initial values for some fields)
-
+! Setup
 INUM=3
 IREP=0
 IARI=0
@@ -318,10 +236,12 @@ LLIMST=.TRUE.
 IINF=-1
 INIV=0
 
+! Open file
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
             &IMES,IARP,IARI,CLNOMC)
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
+! Read useful fields, including initial values for some ones
 CLSUFF(-3)='PROP.URBANIS'
 CLSUFF(-2)='PROP.TERRE  '
 CLSUFF(-1)='IND.VEG.DOMI'
@@ -335,174 +255,468 @@ DO J=-3,3
   CLPREF(J)='SURF    '
   CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
 ENDDO
-DO J=1,ITFING
-  ZRES(J,0)=_ONE_-ZRES(J,0)
-ENDDO
 
 ! Reload land-sea mask on C+I+E domain for EBICLI
 CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),.FALSE.)
 
 !     ------------------------------------------------------------------
 
-!     3. INTERPOLATION OF FIELDS.
-!     ---------------------------
+!     3. READ AND INTERPOLATE DATA : VEGETATION FRACTION.
+!        ------------------------------------------------
 
+ICF=1
+ICN=1
 
-!     3.1 Definition of masks and fields
+!    3.1 Read input data
 
-LLNOVEG=.FALSE.
+IF (LIEEE) THEN
+  ALLOCATE ( ZAUX(NDATX*NDATY) )
+ENDIF
+
+OPEN(UNIT=11,FILE='veg_GL',FORM=CLFORM)
+IF (LIEEE) THEN
+  READ(11) ZAUX
+  DO JJ=NDATY,1,-1
+    DO J=1,NDATX
+      IZ=J+(NDATY-JJ)*NDATX
+      ZDTA(J,JJ,1)= ZAUX(IZ)
+    ENDDO
+  ENDDO
+ELSE
+  READ(11,*) ((ZDTA(J,JJ,1),J=1,NDATX),JJ=NDATY,1,-1)
+ENDIF
+CLOSE(11)
+
+IF (LIEEE) THEN
+  DEALLOCATE ( ZAUX )
+ENDIF
+
+!    3.2 Define masks
+
+! Input grid (missing data + desert)
 DO JJ=JPBY+1,JPBY+NDATY
   DO J=JPBX+1,JPBX+NDATX
     IX=J -JPBX
     IY=JJ-JPBY
-
-!  Vegetation fraction
-    IF (ZVEG(IX,IY) <= SMANQ) THEN
-      ZFLD(J,JJ,1,1)= _ONE_
+    IF (ZDTA(IX,IY,1) <= SMANQ) THEN
+      ZFLD(J,JJ,0)= _ONE_
     ELSE
-      ZFLD(J,JJ,1,1)= _ZERO_
+      ZFLD(J,JJ,0)= _ZERO_
     ENDIF
-    ZFLD(J,JJ,1,2)= ZVEG(IX,IY)
-    LLNOVEG= ZVEG(IX,IY) < SVEG
-
-!  Roughness length
-    IF ( LLNOVEG .OR. (ZZ0V(IX,IY) < ZEPX) ) THEN
-      ZFLD(J,JJ,2,1)= _ONE_
-      ZFLD(J,JJ,2,2)= SMANQ -_ONE_
+    ZFLD(J,JJ,1)= ZDTA(IX,IY,1)
+    IF (ZDTA(IX,IY,1) < SVEG) THEN
+      ZDES(IX,IY)= _ONE_
     ELSE
-      ZFLD(J,JJ,2,1)= _ZERO_
-      ZFLD(J,JJ,2,2)= LOG(ZZ0V(IX,IY))
-    ENDIF
-
-!  Albedo
-    IF ( LLNOVEG .OR. (ZALV(IX,IY) <= SMANQ) ) THEN
-      ZFLD(J,JJ,3,1)= _ONE_
-    ELSE
-      ZFLD(J,JJ,3,1)= _ZERO_
-    ENDIF
-    ZFLD(J,JJ,3,2)= ZALV(IX,IY)
-
-!  Leaf area index and minimum surface resistance
-    IF ( LLNOVEG .OR.(ZLAI(IX,IY) <= SMANQ) .OR. (ZRSM(IX,IY) < ZEPX) ) THEN
-      ZFLD(J,JJ,4,1)= _ONE_
-      ZFLD(J,JJ,5,1)= _ONE_
-      ZFLD(J,JJ,4,2)= SMANQ -_ONE_
-      ZFLD(J,JJ,5,2)= SMANQ -_ONE_
-    ELSE
-      ZFLD(J,JJ,4,1)= _ZERO_
-      ZFLD(J,JJ,5,1)= _ZERO_
-      ZFLD(J,JJ,4,2)= ZLAI(IX,IY)
-      ZFLD(J,JJ,5,2)= ZLAI(IX,IY)/ZRSM(IX,IY)
+      ZDES(IX,IY)= _ZERO_
     ENDIF
   ENDDO
 ENDDO
 
-!     3.2 Interpolation of masks (missing or suspect data)
+! Output grid (sea mask)
+DO J=1,ITFING
+  ZMSK(J)= _ONE_-ZRES(J,0)
+ENDDO
 
-IFLD=JPNVAR
-CALL EINTER8(ZFLD(1,1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1,1),&
+!    3.3 Interpolations
+
+! Interpolation of mask (missing or suspect data)
+CALL EINTER8(ZFLD(1,1,0),IDATY,IDATX,1,ZCMP(1,0),&
             &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!     3.3 Interpolation of fields, each with its own mask
-
-IFLD=1
-DO JF=1,JPNVAR
-
-!  Intersection between mask and domain
-  IMSKR=0
-  IMSKI=0
-  DO J=1,ITFING
-    IF (ZCMP(J,JF,1) > _ZERO_) IMSKR=IMSKR+1
-    IF (ZCMP(J,JF,1) > _ONE_-ZEPS) IMSKI=IMSKI+1
-  ENDDO
-
-!  No mask over the ALADIN domain : interpolation of data without mask
-  IF (IMSKR == 0) THEN
-    WRITE(NULOUT,'('' NO EFFECTIVE MASK - FIELD'',I2)') JF
-    CALL EINTER8(ZFLD(1,1,JF,2),IDATY,IDATX,IFLD,ZCMP(1,JF,2),&
-                &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
-
-!  No available data over the ALADIN domain
-  ELSEIF (IMSKI == ITFING) THEN
-    WRITE(NULOUT,'('' NO AVAILABLE DATA FOR THIS AREA !'',I2)') JF
-    DO J=1,ITFING
-      ZCMP(J,JF,2)= ZDEF(JF)
-      ZCMS(J,JF,2)= ZDEF(JF)
-    ENDDO
-
-!  Standard case : interpolation of data with a mask
-  ELSE
-    CALL EINTER10(ZFLD(1,1,JF,2),IDATY,IDATX,IFLD,ZCMP(1,JF,2),&
-                 &ZCMS(1,JF,2),IYFING,IXFING,ITFING,EDELX,EDELY,&
-                 &NPINT,ICO,NULOUT,ZFLD(1,1,JF,1),&
-                 &ZCMP(1,JF,1),ZRES(1,0),ZCMS(1,JF,1),SMASK)
-  ENDIF
+! Intersection between mask and domain
+IMSKR=0
+IMSKI=0
+DO J=1,ITFING
+  IF (ZCMP(J,0) > _ZERO_) IMSKR= IMSKR+1
+  IF (ZCMP(J,0) > _ONE_-ZEPS) IMSKI= IMSKI+1
 ENDDO
 
-!     3.4 Modification (1-3) or creation (4-6) of ARPEGE fields
+! No mask over the ALADIN domain : interpolation of data without mask
+IF (IMSKR == 0) THEN
+  WRITE(NULOUT,'('' NO EFFECTIVE MASK - VEG'')')
+  CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),&
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! No available data over the ALADIN domain
+ELSEIF (IMSKI == ITFING) THEN
+  WRITE(NULOUT,'('' NO AVAILABLE DATA FOR THIS AREA ! - VEG'')')
+  DO JF=ICF,ICF+ICN-1
+    DO J=1,ITFING
+      ZCMP(J,JF)= ZDEF(JF)
+    ENDDO
+  ENDDO
+
+! Standard case : interpolation of data with a mask
+ELSE
+  ALLOCATE ( ZCMS(ITFING,0:ICN) )
+  CALL EINTER10(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),ZCMS(1,1),&
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+  DO JF=ICF,ICF+ICN-1
+    IC=JF-ICF+1
+    DO J=1,ITFING
+      IF (ZCMP(J,JF) <= SMANQ) ZCMP(J,JF)= ZCMS(J,IC)
+    ENDDO
+  ENDDO
+  DEALLOCATE ( ZCMS )
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!     4. READ AND INTERPOLATE DATA : LOG OF ROUGHNESS LENGTH.
+!        ----------------------------------------------------
+
+ICF=2
+ICN=1
+
+
+!    4.1 Read input data
+
+IF (LIEEE) THEN
+  ALLOCATE ( ZAUX(NDATX*NDATY) )
+ENDIF
+
+OPEN(UNIT=12,FILE='z0v_GL',FORM=CLFORM)
+IF (LIEEE) THEN
+  READ(12) ZAUX
+  DO JJ=NDATY,1,-1
+    DO J=1,NDATX
+      IZ=J+(NDATY-JJ)*NDATX
+      ZDTA(J,JJ,1)= ZAUX(IZ)
+    ENDDO
+  ENDDO
+ELSE
+  READ(12,*) ((ZDTA(J,JJ,1),J=1,NDATX),JJ=NDATY,1,-1)
+ENDIF
+CLOSE(12)
+
+IF (LIEEE) THEN
+  DEALLOCATE ( ZAUX )
+ENDIF
+
+!    4.2 Define masks
+
+! Input grid (missing data + desert)
+DO JJ=JPBY+1,JPBY+NDATY
+  DO J=JPBX+1,JPBX+NDATX
+    IX=J -JPBX
+    IY=JJ-JPBY
+    IF (ZDTA(IX,IY,1) < ZEPX .OR. ZDES(IX,IY) >= SMASK) THEN
+      ZFLD(J,JJ,0)= _ONE_
+      ZFLD(J,JJ,1)= SMANQ -_ONE_
+    ELSE
+      ZFLD(J,JJ,0)= _ZERO_
+      ZFLD(J,JJ,1)= LOG(ZDTA(IX,IY,1))
+    ENDIF
+  ENDDO
+ENDDO
+
+! Output grid (sea + desert masks)
+DO J=1,ITFING
+  ZMSK(J)= _ONE_-ZRES(J,0)*MAX(_ZERO_,SIGN(_ONE_,ZRES(J,1)-SVEG))
+ENDDO
+
+!    4.3 Interpolations
+
+! Interpolation of mask (missing or suspect data)
+CALL EINTER8(ZFLD(1,1,0),IDATY,IDATX,1,ZCMP(1,0),&
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! Intersection between mask and domain
+IMSKR=0
+IMSKI=0
+DO J=1,ITFING
+  IF (ZCMP(J,0) > _ZERO_) IMSKR= IMSKR+1
+  IF (ZCMP(J,0) > _ONE_-ZEPS) IMSKI= IMSKI+1
+ENDDO
+
+! No mask over the ALADIN domain : interpolation of data without mask
+IF (IMSKR == 0) THEN
+  WRITE(NULOUT,'('' NO EFFECTIVE MASK - Z0V'')')
+  CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),&
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! No available data over the ALADIN domain
+ELSEIF (IMSKI == ITFING) THEN
+  WRITE(NULOUT,'('' NO AVAILABLE DATA FOR THIS AREA ! - Z0V'')')
+  DO JF=ICF,ICF+ICN-1
+    DO J=1,ITFING
+      ZCMP(J,JF)= ZDEF(JF)
+    ENDDO
+  ENDDO
+
+! Standard case : interpolation of data with a mask
+ELSE
+  ALLOCATE ( ZCMS(ITFING,0:ICN) )
+  CALL EINTER10(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),ZCMS(1,1),&
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+  DO JF=ICF,ICF+ICN-1
+    IC=JF-ICF+1
+    DO J=1,ITFING
+      IF (ZCMP(J,JF) <= SMANQ) ZCMP(J,JF)= ZCMS(J,IC)
+    ENDDO
+  ENDDO
+  DEALLOCATE ( ZCMS )
+ENDIF
+							   
+!     ------------------------------------------------------------------
+
+!     5. READ AND INTERPOLATE DATA : ALBEDO.
+!        -----------------------------------
+
+ICF=3
+ICN=1
+
+!    5.1 Read input data
+
+IF (LIEEE) THEN
+  ALLOCATE ( ZAUX(NDATX*NDATY) )
+ENDIF
+
+OPEN(UNIT=13,FILE='alv_GL',FORM=CLFORM)
+IF (LIEEE) THEN
+  READ(13) ZAUX
+  DO JJ=NDATY,1,-1
+    DO J=1,NDATX
+      IZ=J+(NDATY-JJ)*NDATX
+      ZDTA(J,JJ,1)= ZAUX(IZ)
+    ENDDO
+  ENDDO
+ELSE
+  READ(13,*) ((ZDTA(J,JJ,1),J=1,NDATX),JJ=NDATY,1,-1)
+ENDIF
+CLOSE(13)
+
+IF (LIEEE) THEN
+  DEALLOCATE ( ZAUX )
+ENDIF
+
+ 
+!    5.2 Define masks
+
+! Input grid (missing data + desert)
+DO JJ=JPBY+1,JPBY+NDATY
+  DO J=JPBX+1,JPBX+NDATX
+    IX=J -JPBX
+    IY=JJ-JPBY
+    IF (ZDTA(IX,IY,1) <= SMANQ .OR. ZDES(IX,IY) >= SMASK) THEN
+      ZFLD(J,JJ,0)= _ONE_
+    ELSE
+      ZFLD(J,JJ,0)= _ZERO_
+    ENDIF
+    ZFLD(J,JJ,1)= ZDTA(IX,IY,1)
+  ENDDO
+ENDDO
+
+! Output grid (sea + desert masks, no change in ZMSK)
+
+!    5.3 Interpolations
+
+! Interpolation of mask (missing or suspect data)
+CALL EINTER8(ZFLD(1,1,0),IDATY,IDATX,1,ZCMP(1,0),&
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! Intersection between mask and domain
+IMSKR=0
+IMSKI=0
+DO J=1,ITFING
+  IF (ZCMP(J,0) > _ZERO_) IMSKR= IMSKR+1
+  IF (ZCMP(J,0) > _ONE_-ZEPS) IMSKI= IMSKI+1
+ENDDO
+
+! No mask over the ALADIN domain : interpolation of data without mask
+IF (IMSKR == 0) THEN
+  WRITE(NULOUT,'('' NO EFFECTIVE MASK - ALV'')')
+  CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),&
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! No available data over the ALADIN domain
+ELSEIF (IMSKI == ITFING) THEN
+  WRITE(NULOUT,'('' NO AVAILABLE DATA FOR THIS AREA ! - ALV'')')
+  DO JF=ICF,ICF+ICN-1
+    DO J=1,ITFING
+      ZCMP(J,JF)= ZDEF(JF)
+    ENDDO
+  ENDDO
+
+! Standard case : interpolation of data with a mask
+ELSE
+  ALLOCATE ( ZCMS(ITFING,0:ICN) )
+  CALL EINTER10(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),ZCMS(1,1),&
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+  DO JF=ICF,ICF+ICN-1
+    IC=JF-ICF+1
+    DO J=1,ITFING
+      IF (ZCMP(J,JF) <= SMANQ) ZCMP(J,JF)= ZCMS(J,IC)
+    ENDDO
+  ENDDO
+  DEALLOCATE ( ZCMS )
+ENDIF
+							   
+!     ------------------------------------------------------------------
+
+!     6. READ AND INTERPOLATE DATA : LEAF AREA INDEX, MIN. SURF. RESISTANCE.
+!        -------------------------------------------------------------------
+
+ICF=4
+ICN=2
+
+!    6.1 Read input data
+
+IF (LIEEE) THEN
+  ALLOCATE ( ZAUX(NDATX*NDATY) )
+ENDIF
+
+! Leaf area index
+OPEN(UNIT=14,FILE='lai_GL',FORM=CLFORM)
+IF (LIEEE) THEN
+  READ(14) ZAUX
+  DO JJ=NDATY,1,-1
+    DO J=1,NDATX
+      IZ=J+(NDATY-JJ)*NDATX
+      ZDTA(J,JJ,1)= ZAUX(IZ)
+    ENDDO
+  ENDDO
+ELSE
+  READ(14,*) ((ZDTA(J,JJ,1),J=1,NDATX),JJ=NDATY,1,-1)
+ENDIF
+CLOSE(14)
+
+! Minimum surface resistance
+OPEN(UNIT=15,FILE='rsm_GL',FORM=CLFORM)
+IF (LIEEE) THEN
+  READ(15) ZAUX
+  DO JJ=NDATY,1,-1
+    DO J=1,NDATX
+      IZ=J+(NDATY-JJ)*NDATX
+      ZDTA(J,JJ,2)= ZAUX(IZ)
+    ENDDO
+  ENDDO
+ELSE
+  READ(15,*) ((ZDTA(J,JJ,2),J=1,NDATX),JJ=NDATY,1,-1)
+ENDIF
+CLOSE(15)
+
+IF (LIEEE) THEN
+  DEALLOCATE ( ZAUX )
+ENDIF
+
+!    6.2 Define masks
+
+! Input grid (missing data + desert)
+DO JJ=JPBY+1,JPBY+NDATY
+  DO J=JPBX+1,JPBX+NDATX
+    IX=J -JPBX
+    IY=JJ-JPBY
+    IF (ZDTA(IX,IY,1) <= SMANQ .OR. ZDTA(IX,IY,2) <= ZEPX &
+	                      &.OR. ZDES(IX,IY) >= SMASK) THEN
+      ZFLD(J,JJ,0)= _ONE_
+      ZFLD(J,JJ,1)= SMANQ -_ONE_
+      ZFLD(J,JJ,2)= SMANQ -_ONE_
+    ELSE
+      ZFLD(J,JJ,0)= _ZERO_
+      ZFLD(J,JJ,1)= ZDTA(IX,IY,1)
+      ZFLD(J,JJ,2)= ZDTA(IX,IY,1)/ZDTA(IX,IY,2)
+    ENDIF
+  ENDDO
+ENDDO
+
+! Output grid (sea + desert masks, no change in ZMSK)
+
+!    6.3 Interpolations
+
+! Interpolation of mask (missing or suspect data)
+CALL EINTER8(ZFLD(1,1,0),IDATY,IDATX,1,ZCMP(1,0),&
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! Intersection between mask and domain
+IMSKR=0
+IMSKI=0
+DO J=1,ITFING
+  IF (ZCMP(J,0) > _ZERO_) IMSKR= IMSKR+1
+  IF (ZCMP(J,0) > _ONE_-ZEPS) IMSKI= IMSKI+1
+ENDDO
+
+! No mask over the ALADIN domain : interpolation of data without mask
+IF (IMSKR == 0) THEN
+  WRITE(NULOUT,'('' NO EFFECTIVE MASK - LAI,RSM'')')
+  CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),&
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
+! No available data over the ALADIN domain
+ELSEIF (IMSKI == ITFING) THEN
+  WRITE(NULOUT,'('' NO AVAILABLE DATA FOR THIS AREA ! - LAI,RSM'')')
+  DO JF=ICF,ICF+ICN-1
+    DO J=1,ITFING
+      ZCMP(J,JF)= ZDEF(JF)
+    ENDDO
+  ENDDO
+
+! Standard case : interpolation of data with a mask
+ELSE
+  ALLOCATE ( ZCMS(ITFING,0:ICN) )
+  CALL EINTER10(ZFLD(1,1,1),IDATY,IDATX,ICN,ZCMP(1,ICF),ZCMS(1,1),&
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,0),ZCMP(1,0),ZMSK,ZCMS(1,0),SMASK)
+  DO JF=ICF,ICF+ICN-1
+    IC=JF-ICF+1
+    DO J=1,ITFING
+      IF (ZCMP(J,JF) <= SMANQ) ZCMP(J,JF)= ZCMS(J,IC)
+    ENDDO
+  ENDDO
+  DEALLOCATE ( ZCMS )
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!     7. MODIFY (1-3) OR CREATE (4-8) OF ALADIN FIELDS.
+!        ----------------------------------------------
 
 DO J=1,ITFING
 
-!  First define initial value
+!    7.1 Initial and limit values
 
-!  Vegetation fraction
-  IF (ZCMP(J,1,2) <= SMANQ) THEN
-    ZV= ZCMS(J,1,2)
-  ELSE
-    ZV= ZCMP(J,1,2)
-  ENDIF
-  ZVI= MAX(_ZERO_,MIN(_ONE_,ZV))
-  ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-2))
+!  Vegetation fraction (corrected with land fraction)
+  ZVI= ZCMP(J,1)
+  ZVI= MAX(_ZERO_,MIN(_ONE_,ZVI))
+  ZV = MIN(ZRES(J,1),ZVI*ZRES(J,-2))
 
-!  Log of roughness length
-  IF (ZCMP(J,2,2) <= SMANQ) THEN
-    Z0V= ZCMS(J,2,2)
-  ELSE
-    Z0V= ZCMP(J,2,2)
-  ENDIF
+!  Roughness length of vegetation
+  Z0= ZCMP(J,2)
+  Z0= EXP(Z0)
 
-!  Albedo
-  IF (ZCMP(J,3,2) <= SMANQ) THEN
-    ZA= ZCMS(J,3,2)
-  ELSE
-    ZA= ZCMP(J,3,2)
-  ENDIF
+!  Albedo of vegetation
+  ZA= ZCMP(J,3)
   ZA= MIN(SALBX,MAX(SALBN,ZA))
 
 !  Leaf area index
-  IF (ZCMP(J,4,2) <= SMANQ) THEN
-    ZL= ZCMS(J,4,2)
-  ELSE
-    ZL= ZCMP(J,4,2)
-  ENDIF
+  ZL= ZCMP(J,4)
   ZL= MAX(_ZERO_,ZL)
 
 !  Minimum surface resistance
-  IF (ZCMP(J,5,2) <= SMANQ) THEN
-    ZR= ZCMS(J,5,2)
-  ELSE
-    ZR= ZCMP(J,5,2)
-  ENDIF
+  ZR= ZCMP(J,5)
   ZR= ZL/MAX(ZR,ZEPX)
 
-!  Then correct according to land-use type
-
+!    7.2 Corrections according to land-use type
+ 
 !  Set values over sea (no vegetation, albedo and roughness unchanged)
   IV= NINT(ZRES(J,-1))
-  IF (IV == NTPMER) THEN
+  IF (IV == NTPMER .OR. IV == NTPLAC) THEN
     ZRES(J,1)= _ZERO_
     ZRES(J,4)= _ZERO_
     ZRES(J,5)= SRSMX
     ZRES(J,6)= ZRES(J,2)
     ZRES(J,7)= _ZERO_
-    ZRES(J,8)= ZRES(J,3)
+    ZRES(J,8)= SALBN
   ELSE
 
 !  Correct if vegetation cover is not significant
-    IF ((IV == NTPGLA).OR.(ZVI < SVEG)) THEN
+    IF (IV == NTPGLA .OR. ZVI < SVEG) THEN
       ZV = _ZERO_
-      Z0V= SZZ0D
-      ZA = SALBD
+      Z0 = SZZ0D
+      ZA = SALBN
       ZL = _ZERO_
       ZR = SRSMD
     ENDIF
@@ -510,17 +724,16 @@ DO J=1,ITFING
 !  Roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
     ZU = ZRES(J,-3)
-    Z0V= ZV*Z0V + ZU*Z0U + (_ONE_-ZU-ZV)*Z0D
-    Z0V= ZFZ*EXP(Z0V)
+    Z0 = ZFZ*(ZV*Z0 + ZU*SZZ0U + (_ONE_-ZU-ZV)*SZZ0D)
 
 !  Final values
     ZRES(J,1)= ZV
-    ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0V**2)
+    ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0**2)
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(_ONE_-ZV)*ZRES(J,3)+ZV*ZA))
     ZRES(J,4)= ZL
     ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
     ZRES(J,6)= ZRES(J,2)*STHER
-    ZRES(J,7)= Z0V
+    ZRES(J,7)= Z0
     ZRES(J,8)= ZA
   ENDIF
 
@@ -528,8 +741,8 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!     4. BIPER + WRITING FIELDS IN CLIM FILE
-!     --------------------------------------
+!     8. BIPERIODIZE AND WRITE FIELDS IN CLIM FILE
+!     ------------------------------------------------
 
 CLPREF(4)='SURF    '
 CLPREF(5)='SURF    '
@@ -542,14 +755,14 @@ CLSUFF(6)='GZ0.THERM   '
 CLSUFF(7)='Z0VEG.FOIS.G'
 CLSUFF(8)='ALBEDO.VEG  '
 
-DO JC=1,JPNVAR+3
+DO JF=1,JPNVAR+3
   DO J=1,ITFING
-    ZEXT(J,JC)=ZRES(J,JC)
+    ZEXT(J,JF)=ZRES(J,JF)
   ENDDO
 ENDDO
 
-IFLD=JPNVAR+4
-CALL EBICLI(IFLD,INIVL,CLPREF(0),CLSUFF(0),INUM,ZEXT,LLBIP,LLWRI)
+ICN=JPNVAR+4
+CALL EBICLI(ICN,INIVL,CLPREF(0),CLSUFF(0),INUM,ZEXT,LLBIP,LLWRI)
 
 CALL ECHK923(INUM)
 

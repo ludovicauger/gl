@@ -3,7 +3,7 @@ SUBROUTINE SUOROG(PSPOR,LDORTRA)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NSPEC2
-USE YOMGEM   , ONLY : NBDYSZ
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : LNHDYN   ,LELAM
 USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
             &OROGMM   ,OROGLM
@@ -69,7 +69,7 @@ USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
 !         - removal of LLPOLE in 'CALL SPEREESM/DM', 'CALL SPEUVSM/DM'.
 !         - correct extra-polar calculations (previously incorrect and
 !           not valid for any value of NDGSUR) if SM mode, at least to
-!           avoid the use of false or uninitialised values in NBDYSZ-do loops
+!           avoid the use of false or uninitialised values in NGPTOT-do loops
 !           memory transfers (in practical the extrapolar values of OROG..
 !           arrays are currently not used elsewhere in the code, at least 
 !           in cycle 19).
@@ -81,18 +81,15 @@ USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
 IMPLICIT NONE
 
 
-!     INPUT:
-REAL_B :: PSPOR(NSPEC2)
-LOGICAL LDORTRA
+! * INPUT:
+REAL_B,INTENT(IN)  :: PSPOR(NSPEC2)
+LOGICAL,INTENT(IN) :: LDORTRA
 
-!     LOCAL:
+! * LOCAL REAL ARRAYS:
 REAL_B, ALLOCATABLE :: ZREEL(:), ZU(:), ZV(:), ZDIV(:), ZSWORK(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IXN, IXS, IYN, IYS, JGL, JGLSUR, JROF, JSE
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZMUL, ZMULDE2, ZMULDER
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JROF, JSE
 
 
 !     ------------------------------------------------------------------
@@ -111,16 +108,16 @@ ENDIF
 
 !*       1.2.1   ALLOCATIONS.
 
-ALLOCATE(ZREEL(NBDYSZ))
-ALLOCATE(ZU(NBDYSZ))
-ALLOCATE(ZV(NBDYSZ))
+ALLOCATE(ZREEL(NGPTOT))
+ALLOCATE(ZU(NGPTOT))
+ALLOCATE(ZV(NGPTOT))
 ALLOCATE(ZDIV(NSPEC2))
 ALLOCATE(ZSWORK(NSPEC2))
 
 !*       1.2.2   INITIALIZE GRIDPOINT OROGRAPHY
 
 CALL SPEREE(1,1,PSPOR,ZREEL)
-DO JROF=1,NBDYSZ
+DO JROF=1,NGPTOT
   IF(LDORTRA)THEN
     OROG5(JROF)= ZREEL(JROF)
   ELSE
@@ -136,7 +133,7 @@ ENDDO
 
 CALL SPEUV(ZDIV,PSPOR,ZU,ZV,1,1,2)
 
-DO JROF =1,NBDYSZ
+DO JROF =1,NGPTOT
   IF(LDORTRA)THEN
     OROG5L(JROF) = ZU(JROF)
     OROG5M(JROF) = ZV(JROF)
@@ -158,7 +155,7 @@ IF(LNHDYN) THEN
   CALL REESPE(1,1,ZSWORK,ZU)
   CALL SPEUV(ZDIV,ZSWORK,ZU,ZREEL,1,1,2)
 
-  DO JROF =1,NBDYSZ
+  DO JROF =1,NGPTOT
     OROGLL(JROF) = ZU(JROF)
     OROGLM(JROF) = ZREEL(JROF)
   ENDDO
@@ -166,7 +163,7 @@ IF(LNHDYN) THEN
 !       * orogmm:
   CALL REESPE(1,1,ZSWORK,ZV)
   CALL SPEUV(ZDIV,ZSWORK,ZU,ZV,1,1,2)
-  DO JROF =1,NBDYSZ
+  DO JROF =1,NGPTOT
     OROGMM(JROF) = ZV(JROF)
   ENDDO
 ENDIF

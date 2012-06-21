@@ -41,11 +41,12 @@ SUBROUTINE EINTFAC(PUVAVG,KSIGN)
 !     --------------
 !        Original : 92-12-24
 !        Checked  : 95-05-04  F90-LD
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV
+USE YOMDIM   , ONLY : NFLEVG
 USE YEMSP    , ONLY : SPA1
 
 
@@ -55,7 +56,7 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KSIGN
 
-REAL_B :: PUVAVG(NFLEV,2)
+REAL_B :: PUVAVG(NFLEVG,2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV
@@ -72,12 +73,12 @@ IF (KSIGN /= 1.AND.KSIGN /= -1) THEN
   CALL ABOR1
 ENDIF
 IF (KSIGN == 1) THEN
-  DO JLEV=1,NFLEV
+  DO JLEV=1,NFLEVG
     PUVAVG(JLEV,1) = SPA1(JLEV,1)
     PUVAVG(JLEV,2) = SPA1(JLEV,2)
   ENDDO
 ELSE
-  DO JLEV=1,NFLEV
+  DO JLEV=1,NFLEVG
     SPA1(JLEV,1) = PUVAVG(JLEV,1)
     SPA1(JLEV,2) = PUVAVG(JLEV,2)
   ENDDO

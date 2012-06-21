@@ -16,7 +16,7 @@ SAVE
 !            to be retained consistent with filtering parameters on
 !            real sphere taking into account rotation and stretching
 ! GTNBUF(NLENGTNB)      : buffer
-! NSTAGTNB(NDGSA:NDGEN) : start adresses for packets within buffer
+! NSTAGTNB(NDGSAG:NDGENG) : start adresses for packets within buffer
 
 INTEGER_M :: NLENGTNB
 INTEGER_M :: NWFADT

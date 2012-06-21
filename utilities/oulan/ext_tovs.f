@@ -203,6 +203,8 @@
       I_NB_SAT_OUT   = 0
 
       BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
         IF ( CL_DONNEES(3,JO)(1:2).EQ.'KW' ) THEN
           I_NB_NESDIS  = I_NB_NESDIS + 1
         ELSE IF ( CL_DONNEES(3,JO)(1:2).EQ.'LF' ) THEN

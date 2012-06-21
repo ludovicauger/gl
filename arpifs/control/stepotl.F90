@@ -7,7 +7,7 @@ USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS&
-                    &,LELAM    ,LNHDYN   ,LRUBC
+                    &,LELAM    ,LNHDYN   ,LRUBC    ,LPC_OLD  , LPC_NOTR
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT3   , ONLY : NSTEP
@@ -75,6 +75,7 @@ USE YOMCT3   , ONLY : NSTEP
 !        M.Hamrud    : 00-10-25 implementation of transform package
 !        C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
 !        G. Radnoti  : 01-03-15 Aladin spectral transform package
+!        J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !     --------------------------------------------------- 
 #endif
 
@@ -196,7 +197,11 @@ IF(CDCONF(9:9) /= '0')THEN
     CALL SPCH(CDCONF(9:9))
   ELSE
 !*      iteration of S.-I. solver if required
-    IF (LNHDYN.AND.(NSITER > 0)) THEN
+!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!* !!!! This condition could be potential problem for RUBC !!!
+!* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
+!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    IF (NSITER > 0.AND.((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR)) THEN
       IF (NCURRENT_ITER == 0) THEN
         CALL ESPAWR
       ELSEIF (NCURRENT_ITER /= 0) THEN

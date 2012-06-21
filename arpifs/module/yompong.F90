@@ -9,8 +9,8 @@ SAVE
 
 !===========   SPONGE FUNCTION  ==========================
 
-!  REPONGF(NFLEV)  : SPONGE AT FULL LEVELS
-!  REPONGH(0:NFLEV)  : SPONGE AT HALF LEVELS
+!  REPONGF(NFLEVG)  : SPONGE AT FULL LEVELS
+!  REPONGH(0:NFLEVG)  : SPONGE AT HALF LEVELS
 
 !===========   SPONGE COEFFICIENTS =======================
 

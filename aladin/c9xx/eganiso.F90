@@ -46,14 +46,15 @@ SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 !                        (GTOPT suplies -P3 in case of Aladin)
 !     D. Giard 00-09-15: message passing
 !     M. Szczech 01-03-14: Phasing ->AL15 (no more lmessp)
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ---------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RPI
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
-USE YOMGEM   , ONLY : NSTAGP
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
+USE YOMGEM   , ONLY : NTSTAGP
 USE YOMGC    , ONLY : GNORDL   ,GNORDM
 
 
@@ -65,17 +66,17 @@ INTEGER_M :: KPDG
 
 REAL_B :: P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
 
+INTEGER_M :: IADL(NDGLG)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAD, ID, IPT, J, JI, JJ
+INTEGER_M :: IADR, IPT, J, JI, JJ
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
 
+!     ------------------------------------------------------------------
 
-ID=1
-
-!  1. PROCESSING
-!  ------------
+IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
 ZSECUR=1.E-15_JPRB
 
@@ -105,14 +106,14 @@ ENDDO
 !   * Orientation with respect to the model grid
 
 IPT=0
-DO JJ=NDGUN,NDGUX
-  DO JI=NDLUN,NDLUX
+DO JJ=NDGUNG,NDGUXG
+  DO JI=NDLUNG,NDLUXG
     IPT=IPT+1
-    IAD=JI+NSTAGP(JJ)-ID
-    IF (GNORDM(IAD) == _ZERO_) THEN
+    IADR=JI+IADL(JJ)
+    IF (GNORDM(IADR) == _ZERO_) THEN
       ZPHI=RPI*_HALF_
     ELSE
-      ZPHI=-ATAN(GNORDL(IAD)/GNORDM(IAD))
+      ZPHI=-ATAN(GNORDL(IADR)/GNORDM(IADR))
     ENDIF
     PTHETA(IPT)=PTHETA(IPT)+ZPHI
   ENDDO

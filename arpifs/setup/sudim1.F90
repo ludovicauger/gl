@@ -7,10 +7,8 @@ USE PARDIM   , ONLY : JPFPPYX
 USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,&
             &NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,&
             &USTRET
-USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDGSUR   ,&
-            &NDGSA    ,NDGSAG   ,NDGEN    ,NDGENG   ,NDLON    ,&
-            &NDSUR1   ,NDLSUR   ,NDLSM    ,NDGUN    ,NDGUX    ,&
-            &NDLUN    ,NDLUX    ,NFLEV    ,NFLEVL   ,NFLEVLMX ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDLON    ,&
+            &NDSUR1   ,NDLSUR   ,NDLSM    ,NFLEVL   ,NFLEVLMX ,&
             &NFLEVG   ,NFTHER   ,NFPASS   ,NFAUX    ,NF3D     ,&
             &NFD2D    ,NFC2D    ,NPROMA   ,NFGPUA   ,NFTHERG  ,&
             &NFPASSG  ,NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,&
@@ -29,7 +27,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDGSUR   ,&
             &NLEI2    ,NLEI3    ,NLEI4    ,NLEI6    ,NLEI7    ,&
             &NLED1    ,NLED2    ,NLED3    ,NLED4    ,&
             &NLED5    ,NLTD1N   ,NFPPYX   ,NFPPYE   ,NRLEVX   ,&
-            &NDIMDHU  ,NUMP     ,NPROMNH  ,LVOR     ,&
+            &NUMP     ,NPROMNH  ,LVOR     ,&
             &LGRAQ    ,LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPT     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     ,&
@@ -60,7 +58,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
             &NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIN   ,&
             &NVCLIA   ,NVCLIG   ,NVCLIU   ,NVRADF   ,NVEXTR   ,&
             &NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,NVCLIX   ,&
-            &NVCLIS   ,NTOZ1D   ,&
+            &NVCLIS   ,NTOZ1D   ,NVO3ABC  ,&
             &NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
             &NLOA     ,NLOE     ,&
             &NPH0     ,NPH9     ,NPHS     ,NVTEND   ,NVCAN
@@ -70,7 +68,8 @@ USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
            &LN923    ,NOACOMM
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
             &LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
-            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LVGSN
+            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LVGSN    ,&
+	    &LO3ABC
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
             &JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
             &JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
@@ -280,13 +279,12 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !      R. El Khatib : 01-08-07 Pruning options
 !      Modified by M. Hamrud    : 01-03-25 Split in two
 !      Modified by R. El khatib : 01-10-23 quick&dirty fix for fullpos after split in two
+!      Modified by Y.Bouteloup  : 02-03-29 xxO3ABC => climatological ozone profiles
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-
-INTEGER_M,SAVE :: IPROM2
 
 #include "namdim.h"
 #include "namdphy.h"
@@ -294,19 +292,15 @@ INTEGER_M,SAVE :: IPROM2
 #include "namgem.h"
 #include "namfpc.h"
 
-INTEGER_M :: IKNTMP(0:500),IKMTMP(0:500)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAL1, IAL2, IDERI, IDGSUR, IDGSURFPOS, IDGSUROBS,&
-             &IDGSURSL, IDLSUR, IFPP2T3,&
-             &IG3D9, IGRAQ, IKN, ILEVPP, INVTL, &
-             &IPRUSED, IREST, IUNDGL, IUVDER, IVOR, JJ, &
-             &JM, JN, JROCB
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: INVTL, IUNDGLG
+INTEGER_M,SAVE :: IPROM2
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2D,  LLCON, LLGRID,  LLNMI
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLCON, LLNMI
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL
 
 !     ------------------------------------------------------------------
@@ -324,7 +318,7 @@ ZEPS=1.E-12_JPRB
 
 !        1.1.1 Set implicit default values
 
-NDGL  =32
+NDGLG =32
 NDLON =64
 NFLEVG=19
 NSMAX =21
@@ -332,16 +326,13 @@ NCMAX = 1
 NTMAX = 1
 NTCMAX= MIN(6,NSMAX)
 
-!     NMTCMAX not yet defined, put provisionaly value NTCMAX
-NMTCMAX=NTCMAX
-
 NPROMA=67
 NPROMB=0
 NPROMC=0
-NDGUN = 1
-NDGUX = NDGL
-NDLUN = 1
-NDLUX = NDLON
+NDGUNG= 1
+NDGUXG= NDGLG
+NDLUNG= 1
+NDLUXG= NDLON
 
 
 IF(NSMAX < 799 ) THEN
@@ -403,6 +394,10 @@ NVCLIN=3
 NVCLIA=0
 NVCLIG=0
 NVCLIU=0
+NVO3ABC=0
+IF (LO3ABC) THEN
+   NVO3ABC=3
+ENDIF   
 IF(LNUDG) THEN
   IF(LNUDST)NVCLIU=NVCLIU+1
   IF(LNUDSM)NVCLIU=NVCLIU+1
@@ -519,7 +514,7 @@ IF (LECMWF) THEN
     NVCLIN=3
     NVSF=15
     NVRADF=5
-    NCRADF=NFLEV+1
+    NCRADF=NFLEVG+1
     INVTL=5
     NVDIAG=52+INVTL*NTILES
   ELSEIF (NCONF == 131) THEN
@@ -550,7 +545,7 @@ IF (LECMWF) THEN
   NCWV=3
 ELSE
   IF (NARGS /= 0.OR.LFPART2) THEN
-    NDGL=NUDGL
+    NDGLG=NUDGL
     NDLON=NUDLON
     NFLEVG = NUFLEV
     NSMAX = NUSMAX
@@ -587,9 +582,9 @@ ELSE
 !         NUCMAX.
         NSMAX=NUCMAX
       ENDIF
-!     * compute NDGL; for a given couple (NSMIN,NSMAX), the same value of
-!       NDGL is used for dilatation matrices and rotation matrices.
-!       Save NDGL in IUNDGL.
+!     * compute NDGLG; for a given couple (NSMIN,NSMAX), the same value of
+!       NDGLG is used for dilatation matrices and rotation matrices.
+!       Save NDGLG in IUNDGLG.
       IF (USTRET > _ONE_) THEN
         ZNCS=3._JPRB
       ELSE
@@ -597,9 +592,9 @@ ELSE
       ENDIF
       ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
       ZDGL=_HALF_*ZDLON
-      NDGL=NINT(ZDGL)
-      NDGL=NDGL+MOD(NDGL,2)
-      IUNDGL=NDGL
+      NDGLG=NINT(ZDGL)
+      NDGLG=NDGLG+MOD(NDGLG,2)
+      IUNDGLG=NDGLG
 !     * compute NFLEVG and NUFLEV.
       NFLEVG = 1
       NUFLEV = 1
@@ -610,10 +605,10 @@ ELSE
     IF (LELAM) THEN
       NMSMAX=NUSTTYP
       NVARMAX=NMSMAX
-      NDLUN=NULIM(3)
-      NDLUX=NULIM(4)
-      NDGUN=NULIM(5)
-      NDGUX=NULIM(6)
+      NDLUNG=NULIM(3)
+      NDLUXG=NULIM(4)
+      NDGUNG=NULIM(5)
+      NDGUXG=NULIM(6)
     ENDIF
   ENDIF
   IF(ANY(SPREAD(NCONF,1,7) == (/1,131,401,501,601,801,940/))) THEN
@@ -689,6 +684,9 @@ ENDIF
 LOPTPROMA=NPROMA > 0
 NPROMA=IABS(NPROMA)
 
+!     NMTCMAX not yet defined, put provisionaly value NTCMAX
+NMTCMAX=NTCMAX
+
 !-----------------------------------------------------------------------
 !     CHOIX DE LA VALEUR DE NVCLIN, DIMENSION DU TABLEAU DE VALEURS
 !     PSEUDO-HISTORIQUES VCLIN (PNEBH DANS APLPAR):
@@ -713,7 +711,7 @@ ENDIF
 !     READ NAMELISTS.
 
 IF ((NCONF == 911) .AND. (NARGS == 0)) THEN
-! * one needs RSTRET to compute a correct default value for (NSMAX,NDGL)
+! * one needs RSTRET to compute a correct default value for (NSMAX,NDGLG)
 !   once known NSMIN, if command line is not activated (default=1).
   RSTRET=1._JPRB
   CALL POSNAM(NULNAM,'NAMGEM')
@@ -730,9 +728,9 @@ IF ((NARGS /= 0.OR.LFPART2).AND..NOT.((NCONF == 911).OR.(NCONF == 912))) THEN
     NSMAX=NUSMAX
     WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
   ENDIF
-  IF (NDGL /= NUDGL) THEN
-    NDGL=NUDGL
-    WRITE(NULOUT,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
+  IF (NDGLG /= NUDGL) THEN
+    NDGLG=NUDGL
+    WRITE(NULOUT,*) 'NDGLG  OVERWRITTEN BY COMMAND LINE'
   ENDIF
   IF (NDLON /= NUDLON) THEN
     NDLON=NUDLON
@@ -757,21 +755,21 @@ IF ((NARGS /= 0.OR.LFPART2).AND..NOT.((NCONF == 911).OR.(NCONF == 912))) THEN
       NMSMAX=NUSTTYP
       WRITE(NULOUT,*) 'NMSMAX   OVERWRITTEN BY COMMAND LINE'
     ENDIF
-    IF (NDLUN /= NULIM(3)) THEN
-      NDLUN=NULIM(3)
-      WRITE(NULOUT,*) 'NDLUN   OVERWRITTEN BY COMMAND LINE'
+    IF (NDLUNG /= NULIM(3)) THEN
+      NDLUNG=NULIM(3)
+      WRITE(NULOUT,*) 'NDLUNG  OVERWRITTEN BY COMMAND LINE'
     ENDIF
-    IF (NDLUX /= NULIM(4)) THEN
-      NDLUX=NULIM(4)
-      WRITE(NULOUT,*) 'NDLUX   OVERWRITTEN BY COMMAND LINE'
+    IF (NDLUXG /= NULIM(4)) THEN
+      NDLUXG=NULIM(4)
+      WRITE(NULOUT,*) 'NDLUXG  OVERWRITTEN BY COMMAND LINE'
     ENDIF
-    IF (NDGUN /= NULIM(5)) THEN
-      NDGUN=NULIM(5)
-      WRITE(NULOUT,*) 'NDGUN   OVERWRITTEN BY COMMAND LINE'
+    IF (NDGUNG /= NULIM(5)) THEN
+      NDGUNG=NULIM(5)
+      WRITE(NULOUT,*) 'NDGUNG  OVERWRITTEN BY COMMAND LINE'
     ENDIF
-    IF (NDGUX /= NULIM(6)) THEN
-      NDGUX=NULIM(6)
-      WRITE(NULOUT,*) 'NDGUX   OVERWRITTEN BY COMMAND LINE'
+    IF (NDGUXG /= NULIM(6)) THEN
+      NDGUXG=NULIM(6)
+      WRITE(NULOUT,*) 'NDGUXG  OVERWRITTEN BY COMMAND LINE'
     ENDIF
   ENDIF
 ELSEIF ((NARGS /= 0).AND.(NCONF == 911)) THEN
@@ -787,9 +785,9 @@ ELSEIF ((NARGS /= 0).AND.(NCONF == 911)) THEN
     NSMAX=NUCMAX
     WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
   ENDIF
-  IF (NDGL /= IUNDGL) THEN
-    NDGL=IUNDGL
-    WRITE(NULOUT,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
+  IF (NDGLG /= IUNDGLG) THEN
+    NDGLG=IUNDGLG
+    WRITE(NULOUT,*) 'NDGLG  OVERWRITTEN BY COMMAND LINE'
   ENDIF
 ELSEIF ((NARGS /= 0).AND.(NCONF == 912)) THEN
   IF (NSMIN /= NUSMAX) THEN
@@ -800,9 +798,9 @@ ELSEIF ((NARGS /= 0).AND.(NCONF == 912)) THEN
     NSMAX=NUCMAX
     WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
   ENDIF
-  IF (NDGL /= IUNDGL) THEN
-    NDGL=IUNDGL
-    WRITE(NULOUT,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
+  IF (NDGLG /= IUNDGLG) THEN
+    NDGLG=IUNDGLG
+    WRITE(NULOUT,*) 'NDGLG  OVERWRITTEN BY COMMAND LINE'
   ENDIF
 ENDIF
 
@@ -812,19 +810,19 @@ IF ((NARGS == 0) .AND. (NCONF == 911)) THEN
 ! * For configuration 911, if the command line is not activated,
 !   RSTRET and NSMIN are compulsory (if not specified the above
 !   defined default value is taken).
-!   For NSMAX and NDGL:
+!   For NSMAX and NDGLG:
 !   - if a negative value is specified in the namelist for NSMAX, but not
-!     for NDGL, the code recomputes a "good" value of NSMAX but does not
-!     modify NDGL.
-!   - if a negative value is specified in the namelist for NDGL, but not
-!     for NSMAX, the code recomputes a "good" value of NDGL according to 
+!     for NDGLG, the code recomputes a "good" value of NSMAX but does not
+!     modify NDGLG.
+!   - if a negative value is specified in the namelist for NDGLG, but not
+!     for NSMAX, the code recomputes a "good" value of NDGLG according to 
 !     NSMAX, but does not modify NSMAX.
 !   - if a negative value is specified in the namelist for NSMAX and
-!     NDGL, the code recomputes a "good" value of NSMAX, then a value of
-!     NDGL consistent with NSMAX.
+!     NDGLG, the code recomputes a "good" value of NSMAX, then a value of
+!     NDGLG consistent with NSMAX.
 !   - in the other cases, the (positive) default value (computed above)
 !     or the (>=0) namelist value (if present) is taken into account,
-!     even if the value of NDGL is not consistent with the value of NSMAX;
+!     even if the value of NDGLG is not consistent with the value of NSMAX;
 !     if NSMAX < NSMIN, then abort.
   IF ((NSMAX >= 0) .AND. (NSMIN > NSMAX)) THEN
     WRITE(NULOUT,*) ' SUDIM: NSMIN HAS TO BE < OR = NSMAX'
@@ -833,7 +831,7 @@ IF ((NARGS == 0) .AND. (NCONF == 911)) THEN
   IF (NSMAX < 0) THEN 
     CALL SUNCMAX(NSMIN,RSTRET,ZSEUIL,NSMAX)
   ENDIF 
-  IF (NDGL < 0) THEN
+  IF (NDGLG < 0) THEN
     IF (RSTRET > _ONE_) THEN
       ZNCS=3._JPRB
     ELSE
@@ -841,8 +839,8 @@ IF ((NARGS == 0) .AND. (NCONF == 911)) THEN
     ENDIF
     ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
     ZDGL=_HALF_*ZDLON
-    NDGL=NINT(ZDGL)
-    NDGL=NDGL+MOD(NDGL,2)
+    NDGLG=NINT(ZDGL)
+    NDGLG=NDGLG+MOD(NDGLG,2)
   ENDIF
 ENDIF
 
@@ -850,15 +848,15 @@ IF ((NARGS == 0) .AND. (NCONF == 912)) THEN
 ! * For configuration 912, if the command line is not activated:
 !   - if NSMIN <= NSMAX nothing else to do.
 !     if NSMIN > NSMAX, then abort.
-!   - no negative value specified in namelist for NDGL:
+!   - no negative value specified in namelist for NDGLG:
 !     nothing else to do.
-!   - a negative value is given in namelist for NDGL.
-!     NDGL is recomputed consistently with NSMIN and NSMAX.
+!   - a negative value is given in namelist for NDGLG.
+!     NDGLG is recomputed consistently with NSMIN and NSMAX.
   IF (NSMIN > NSMAX) THEN
     WRITE(NULOUT,*) ' SUDIM: NSMIN HAS TO BE < OR = NSMAX'
     CALL ABOR1(' SUDIM: ABOR1 CALLED')
   ENDIF
-  IF (NDGL < 0) THEN
+  IF (NDGLG < 0) THEN
     IF (NSMIN < NSMAX) THEN
       ZNCS=3._JPRB
     ELSE
@@ -866,8 +864,8 @@ IF ((NARGS == 0) .AND. (NCONF == 912)) THEN
     ENDIF
     ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
     ZDGL=_HALF_*ZDLON
-    NDGL=NINT(ZDGL)
-    NDGL=NDGL+MOD(NDGL,2)
+    NDGLG=NINT(ZDGL)
+    NDGLG=NDGLG+MOD(NDGLG,2)
   ENDIF
 ENDIF
 
@@ -1076,7 +1074,7 @@ NGPP=NVOC*NCOC+NVSO*NCSS+NVEG*NCSV+NVSC*NCSN+NVSG+NVRS+&
      &NVWV*NCWV+NVXP*NCXP+NVXP2+NVCAN
 NVPD=NVSF+NVCLIP+NVCLIN+NVCLIV+NVCLIA+NVCLIG+NVRADF*NCRADF+&
      &NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIU
-NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVTEND*NFLEVG
+NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVO3ABC+NVTEND*NFLEVG
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
 

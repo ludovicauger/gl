@@ -38,51 +38,49 @@ SUBROUTINE SUALOBS
 !             F. Taillefer   97-10-09: allocation of model errors at the obs.
 !                                      point (moved from SUALGES)
 !             Pedro Viterbo  99-09-01: Surface tiles arrays
+!    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : LCANARI  ,LSIMOB   ,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG
-USE YOMDIMO  , ONLY : NOBTOT   ,&
-           &NMXSET   ,NMXLEN   ,NOBTOV   ,&
-           &NOBSCA   ,NOBNTV
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMO  , ONLY : NOBTOT   ,NMXSET   ,NMXLEN   ,NOBTOV   ,&
+                     &NOBSCA   ,NOBNTV
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
-           &MOBDD2   ,COBDD1   ,COBDD2   ,&
-           &MAPOMM
+                     &MOBDD2   ,COBDD1   ,COBDD2   ,MAPOMM
 USE YOMECTAB , ONLY : MPROMOBS
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY
-USE YOMMVO   , ONLY :&
-            &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,&
-            &GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,&
-            &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,&
-            &GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
-            &GOSP     ,GOSTS    ,&
-            &GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,&
-            &GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
-            &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,&
-            &GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,&
-            &GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,&
-            &GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
-            &GSSP     ,GSSTS    ,&
-            &GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,&
-            &GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,&
-            &GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,&
-            &GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,&
-            &GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
-            &GSCPS5   ,GSCTS5   ,GSCZ05   ,&
-            &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
-            &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
-            &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,&
+                     &GOMO3    ,GOMCLW   ,GOMCIW   ,GOMCC    ,&
+                     &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,&
+                     &GOMO35   ,GOMCLW5  ,GOMCIW5  ,GOMCC5   ,&
+                     &GOSP     ,GOSTS    ,GOSST    ,&
+                     &GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,GOSP5    ,&
+                     &GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
+                     &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,&
+                     &GSMO3    ,GSMCLW   ,GSMCIW   ,GSMCC    ,&
+                     &GSMU5    ,GSMV5    ,GSMT5    ,GSMQ5    ,&
+                     &GSMO35   ,GSMCLW5  ,GSMCIW5  ,GSMCC5   ,&
+                     &GSSP     ,GSSTS    ,&
+                     &GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,GSSUL    ,&
+                     &GSSVL    ,GSSP5    ,GSSTS5   ,GSSWS5   ,GSSSN5   ,&
+                     &GSSZ05   ,GSSWL5   ,GSSUL5   ,GSSVL5   ,GSCU     ,&
+                     &GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,GSCTS    ,&
+                     &GSCZ0    ,GSCU5    ,GSCV5    ,GSCT5    ,GSCQ5    ,&
+                     &GSCPS5   ,GSCTS5   ,GSCZ05   ,&
+                     &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
+                     &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+                     &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
+                     &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
 USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,&
-           &ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,&
-           &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
-           &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN  ,&
-           &ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,ECCI
+                     &ECOROG   ,ECVEGE   ,ECPRWA   ,ECPRSN   ,ECARG    ,&
+                     &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
+                     &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN  ,&
+                     &ECCVH    ,ECCVL    ,ECTVH    ,ECTVL    ,ECCI
 USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    , EMMSN   ,&
-            &EMMT2    ,EMMH2    ,EMMV1 
+                     &EMMT2    ,EMMH2    ,EMMV1 
 USE YOMPHY   , ONLY : LSOLV
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
@@ -90,11 +88,8 @@ USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
 
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
 INTEGER_M :: IU
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
 
 !    -------------------------------------------------------------------
@@ -105,7 +100,6 @@ LLP = LALLOPR
 IU = NULOUT
 
 IF (LLP) WRITE(NULOUT,'('' SUALOBS PRINTOUTS '')')
-
 
 IF(.NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(MOBDD1(NLEND1I))
@@ -121,7 +115,6 @@ IF(NOBTOT > 0) THEN
   ALLOCATE(MAPOMM(NOBTOT))
   IF(LLP)WRITE(IU,9) 'MAPOMM   ',SIZE(MAPOMM   ),SHAPE(MAPOMM   )
 ENDIF
-
 
 !    -------------------------------------------------------------------
 !*          2.  ARRAYS OF MODEL VAR AT OBS POINTS (YOMMVO)
@@ -176,6 +169,8 @@ IF(.NOT.LSIMOB) THEN
   IF(LLP)WRITE(IU,9) 'GOSZ0    ',SIZE(GOSZ0    ),SHAPE(GOSZ0    )
   ALLOCATE(GOSWL (NOBNTV))
   IF(LLP)WRITE(IU,9) 'GOSWL    ',SIZE(GOSWL    ),SHAPE(GOSWL    )
+  ALLOCATE(GOSST (NOBNTV))
+  IF(LLP)WRITE(IU,9) 'GOSST    ',SIZE(GOSST    ),SHAPE(GOSST    )
 
   IF(LGSMU) THEN
     ALLOCATE(GSMU  (NFLEVG,NOBTOV))
@@ -376,7 +371,7 @@ ALLOCATE(MLNSET (NMXSET))
 IF(LLP)WRITE(IU,9) 'MLNSET   ',SIZE(MLNSET   ),SHAPE(MLNSET   )
 
 !    -------------------------------------------------------------------
-!*          5. ARRAYS FOR "CONSTANT" FIELDS (YOMCTOBS)
+!*          4. ARRAYS FOR "CONSTANT" FIELDS (YOMCTOBS)
 !              ---------------------------------------
 
 IF (NOBTOT > 0) THEN
@@ -438,7 +433,7 @@ IF (NOBTOT > 0) THEN
 ENDIF
 
 !    -------------------------------------------------------------------
-!*          6. ARRAYS FOR MODEL ERRORS FIELDS
+!*          5. ARRAYS FOR MODEL ERRORS FIELDS
 !              ------------------------------
 
 ! vc: allocation if LCANARI but used only if LCASIG !

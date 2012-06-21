@@ -39,19 +39,22 @@ SUBROUTINE GP_MODEL_AD(CDCONF,LDALT0)
 !     Modifications.
 !     --------------
 !     C. Fischer   01-03-06: Merge LAM version into global code
+!     J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
+!    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,&
+USE YOMDIM   , ONLY : NFLEVG   ,&
            &NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,NGTC     ,&
            &NG2D5    ,NG3D5    ,NGT0     ,NGT1     ,LSPQ     ,&
            &LSPO3    ,NG2D0    ,NG3D0    ,NGPBLKS  ,&
            &NDGSAG   ,NDGENG   
 USE YOMCT0   , ONLY : NCONF    ,NPROC,&
            &LOBS     ,LRUBC    ,LSLAG    ,&
-           &LRETCFOU ,NSTOP    ,LNHDYN   ,LELAM    ,LFULLIMP
+           &LRETCFOU ,NSTOP    ,LNHDYN   ,LELAM    ,LFULLIMP ,&
+           &LPC_OLD  ,LPC_NOTR
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB2 ,NFLDOBB1 ,NFLDSLB1
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB2 ,NFLDSLB1
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RATATH   ,RATATX   ,&
            &NLOENG   ,NSTAGP   ,NGPTOT   ,RINDX    ,RINDY    ,&
            &NGPTOT_CAP
@@ -99,31 +102,27 @@ USE PTRGPP , ONLY : MGT1,MUT1,MVT1,MSPT1,MTT1,MQT1,MO3T1,MLT1,MIT1&
                   &,MHVT0M,MTT0M,MQT0M,MO3T0M,MLT0M,MIT0M,MSPDT0M,MSVDT0M &
                   &,MSVT0,MSVT0L,MSVT0M,MSPT0,MSPT0L,MSPT0M,MEVT0,MAT0 &
                   &,MFLDSGT0
+
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-
-
+! * DUMMY:
 CHARACTER*9 CDCONF
 LOGICAL LDALT0
 
+! * LOCAL REAL ARRAYS:
 REAL_B, ALLOCATABLE :: ZSLBUF(:,:), ZSLBUF2(:,:,:)
 REAL_B :: ZSLBUF2X(NPROMA,NFLDSLB2,NGPBLKS)
 !     REAL ZQT5(NPROMA,NFLEVG)
 !     REAL ZTT5(NPROMA,NFLEVG)
 REAL_B,ALLOCATABLE :: ZGTC(:,:,:)
 REAL_B, ALLOCATABLE :: ZSLBUF1AUX(:,:), ZSLBUF1(:,:)
-REAL_B, ALLOCATABLE :: ZOBBUF1AUX(:,:,:), ZOBBUF1(:,:)
-REAL_B :: ZPARITY(NFLDOBB1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAC, IBL, IBLTC, ICEND, ICENDE, IGPCOMP, ICOR,IOBB1,&
-             &ICSTA, IDUM, &
-             &IEXPB, IFLDSFLT, IFLDSGT0, IFLDSGT1, &
-             &IFLDSGT5, IFLDSGTC, IFLDSLB1, &
-             &INUL, &
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IAC, IBL, IBLTC, ICEND, ICENDE, IGPCOMP, ICOR, &
+             &IFLDSGTC, IFLDSLB1, &
              &IOFF, &
-             &IPTX, &
              &IRAB3C, &
              &IRAB3N, IRAB4C, IRAB4N, IRAB6C, IRAB6N, IRAT1C, &
              &IRAT1N, IRAT2C, IRAT2N, IRAT3C, IRAT3N, IRAT4C, &
@@ -133,32 +132,25 @@ INTEGER_M :: IAC, IBL, IBLTC, ICEND, ICENDE, IGPCOMP, ICOR,IOBB1,&
              &IGL3, IGL4, &
              &ISLB2,JFLD,IGPTOT
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2D, LLDERR, LLINC, LLNHSFIRST, LLNHSITER
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LL2D, LLINC, LLNHSITER
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZZZ
 
 !    -------------------------------------------------------------------
 !*       1.    INITIALISATION
 !    -------------------------------------------------------------------
 
-IF(CDCONF(3:3) == 'B' .OR. CDCONF(3:3) == 'D')  THEN
-  LLDERR=.FALSE.
-ELSE
-  LLDERR=.TRUE.
-ENDIF
 IF(NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
   LL2D=.TRUE.
 ELSE
   LL2D=.FALSE.
 ENDIF
 
-! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF(4:4) == 'S')
+ &((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations

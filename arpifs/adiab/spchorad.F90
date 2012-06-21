@@ -134,9 +134,9 @@ IF (NCONF == 1&
 
     IF (CDCONF == 'A') THEN
 
-      IF (NOPGMR == 0.OR.NOPGMR == 4) THEN
+      IF (NOPGMR == 0) THEN
 
-!           3.1  Horizontal diffusion on work sphere.
+!           3.1  Horizontal diffusion on computational sphere.
 
         DO JVAR=1,NFPASS
           DO JLEV=1,NFLEVL

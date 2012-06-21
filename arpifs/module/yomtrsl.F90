@@ -20,7 +20,7 @@ SAVE
 !       ** N.B. Only NTRSLTYPE=2 is supported in the 3-d model **
 !    NPCKSLTRAJ                   : packing factor (<=2) for SL trajectory
 !    TRAJSL(0:NSTOP,NLENGTSLB)    : buffer for 3D fields
-!    NSTAGTSLB(NDGSA:NDGEN)       : start adresses for packets within buffer
+!    NSTAGTSLB(NDGSAG:NDGENG)     : start adresses for packets within buffer
 !                                   for 3D fields
 
 INTEGER_M :: NLENGTSLB

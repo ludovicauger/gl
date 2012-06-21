@@ -1,5 +1,5 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
-&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN)
+&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS)
 
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
@@ -48,6 +48,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        02-04-11 A. Bogatchev : Passing of TCDIS
 
 !     ------------------------------------------------------------------
 
@@ -62,6 +63,7 @@ INTEGER_M ,INTENT(IN) :: KSMAX,KDGL
 INTEGER_M ,INTENT(IN) :: KMSMAX, KDGUX
 
 REAL_B    ,OPTIONAL,INTENT(IN) :: PEXWN, PEYWN
+REAL_B    ,OPTIONAL,INTENT(IN) :: PTCDIS
 LOGICAL   ,OPTIONAL,INTENT(IN) :: LDSPLIT
 LOGICAL   ,OPTIONAL,INTENT(IN) :: LDLINEAR_GRID
 INTEGER_M ,OPTIONAL,INTENT(IN) :: KAPSETS

@@ -37,37 +37,36 @@ subroutine advsiga
 
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NSTOP    ,LFDBOP
 USE YOMCT1   , ONLY : N1POS    ,N1HIS
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
-            &NPROMA   ,NFLSUR
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSUR
 USE YOMSP    , ONLY : SPSV
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
 USE YOMDYN   , ONLY : TSTEP
 USE YOMANEB  , ONLY : NANEBVO  ,ANEBUF
 
+!-----------------------------------------------------------------------
+
 
 IMPLICIT NONE
 
-
+! * LOCAL REAL ARRAYS:
 REAL_B :: zane(NPROMA,NOANEF)
 REAL_B, ALLOCATABLE :: zreel(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: i1his, i1pos, idum, iendc, iendrow, ihists0,&
-             &ihists1, ilon, imaxrecs, imaxrexcs, ipct, &
-             &iposts0, iposts1, ireads, irof, istc, istop, &
-             &istrow, jjpct, jk, jkglo, jlat, jlev, jlon
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: i1his, i1pos, iendc, ihists0, ihists1, ipct, &
+             &iposts0, iposts1, istc, istop, &
+             &jk, jkglo, jlev
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: llfdbop
-
-!     LOCAL REAL SCALARS
-REAL_B :: zdum
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
+
+!-----------------------------------------------------------------------
 
 !--- copy vorticity analysis errors into zreel
 

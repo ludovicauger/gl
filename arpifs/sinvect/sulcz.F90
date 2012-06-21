@@ -72,10 +72,6 @@ USE YOMNMIA  , ONLY : LNMIRQ
 
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IMAXRECS, IUSERS,i,j
-
 #include "namlcz.h"
 !     ------------------------------------------------------------------
 
@@ -118,7 +114,7 @@ COEQTERM=0._JPRB
 !     Define variables to confine the norm conputation.
 !     The area is defined :
 !     - vertically: by the min (NLEVMIN) and max (NMAXLEV) level number
-!       (the top of the atm has lev=1, the surface level lev=NFLEV);
+!       (the top of the atm has lev=1, the surface level lev=NFLEVG);
 !     - horizontally: it is defined by the NW (point 1) and the SE
 !       (point 3) corners.
 !     So we have: - by the south (ALAT3) and the north (ALAT1) latitude

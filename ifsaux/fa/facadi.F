@@ -323,17 +323,6 @@ C
          ELSEIF (2*KNLOPA(8).GT.(KNLOPA(6)-KNLOPA(5))) THEN
            KREP=-75
            GOTO 1001
-         ELSEIF (INT(PSINLA(1)).NE.0.AND.INT(PSINLA(1)).NE.1) THEN
-           KREP=-102
-           GOTO 1001
-         ELSEIF (INT(PSINLA(11)).NE.0.AND.INT(PSINLA(11)).NE.1.AND.
-     S           INT(PSINLA(11)).NE.2) THEN
-           KREP=-103
-           GOTO 1001
-         ELSEIF (INT(PSINLA(12)).NE.0.AND.INT(PSINLA(12)).NE.1.AND.
-     S           INT(PSINLA(12)).NE.2.AND.INT(PSINLA(12)).NE.3) THEN
-           KREP=-103
-           GOTO 1001
          ENDIF
 C
 C

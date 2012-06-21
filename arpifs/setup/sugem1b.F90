@@ -9,10 +9,9 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGNH    ,&
             &NSMAX    ,NTCMAX   ,NDSUR1   ,NDLON
 USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
             &NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,&
-            &NHTYP    ,NBDYSZ   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
+            &NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
             &R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
-            &RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,&
-            &TEQK     ,NBDYSZG
+            &RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,TEQK
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
             &LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU
 USE YOMLUN   , ONLY : NULOUT
@@ -91,15 +90,14 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, IGLN, IGLS, INDGLL,&
-             &IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JGLSUR, &
-             &JLON, JM
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, INDGLL,&
+             &IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JLON
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLP
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZC, ZX
 
 
@@ -191,8 +189,8 @@ WRITE(UNIT=NULOUT,FMT='(4(A,E16.7))')&
 
 !     ------------------------------------------------------------------
 
-!*       5.     Compute NSTAGP, NBDYSZ, NBDYSZG.
-!               --------------------------------
+!*       5.     Compute NSTAGP
+!               --------------
 
 ISTALAT=NDGSAL
 IENDLAT=NDGENL
@@ -212,8 +210,6 @@ DO JGL=ISTALAT,IENDLAT
   ENDIF
 ENDDO
 
-NBDYSZ=IROF-1
-
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' NSTAGP'')')
   WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')(NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
@@ -226,9 +222,9 @@ ENDIF
 
 !*       6.1    allocation of RATATH and RATATX.
 
-ALLOCATE(RATATH (NBDYSZ))
+ALLOCATE(RATATH (NGPTOT))
 IF(LLP)WRITE(IU,9) 'RATATH   ',SIZE(RATATH   ),SHAPE(RATATH   )
-ALLOCATE(RATATX (NBDYSZ))
+ALLOCATE(RATATX (NGPTOT))
 IF(LLP)WRITE(IU,9) 'RATATX   ',SIZE(RATATX   ),SHAPE(RATATX   )
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

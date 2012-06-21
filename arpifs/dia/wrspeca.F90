@@ -12,7 +12,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
 USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
 USE YOMCT0   , ONLY : NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,NCONF    ,&
            &NPRTRW
-USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,SIDELP
+USE YOMDYN   , ONLY : SIDELP
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTROUT  ,NPTRLL   ,NBSETLEV ,&
            &NBSETSP  ,MYSETW   ,MYLEVS
 USE YOMMPG   , ONLY : NPOSSP
@@ -73,6 +73,7 @@ USE YOMGEM   , ONLY : NGPTOT   ,VP00
 !     Modifications.
 !     --------------
 !        Original : 01-04-17 from suspeca
+!        Modified 02-03-08 C. Fischer - rescaling of new NH variables
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -139,6 +140,7 @@ CHARACTER*16, ALLOCATABLE :: CLNOMA(:)
 REAL_B ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
 REAL_B ,      ALLOCATABLE :: ZVALCO(:,:)
 REAL_B ,      ALLOCATABLE :: ZSPBUFTSP(:),ZGDSP(:),ZGD5SP(:)
+REAL_B ,      ALLOCATABLE :: ZSPSPD(:,:),ZSPSVD(:,:)
 INTERFACE
 #include "evduvgeo.h"
 END INTERFACE
@@ -162,11 +164,26 @@ ENDIF
 !*       0. PRE-CONDITIONMENT OF WIND FOR ALADIN
 !           ------------------------------------
 
+!        0.1 Compute geographical wind from Vorticity, Divergence & mean wind
+
 IF (LELAM) THEN
   ALLOCATE(ZSPU(NFLSUR,NSPEC2))
   ALLOCATE(ZSPV(NFLSUR,NSPEC2))
   WRITE (NULOUT,*)' WRSPECA : VOR,DIV + MEAN U,V --> U.GEO,V.GEO '
   CALL EVDUVGEO(NFLSUR,NFLEVL,PSPVOR,PSPDIV,PSPUB,PSPVB,ZSPU,ZSPV)
+ENDIF
+
+!        0.2. Scale NH variables
+
+IF ( LNHDYN ) THEN
+  ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
+
+  ZSPSPD(:,:)=PSPSPD(:,:)  ! copy to avoid overwriting
+  ZSPSVD(:,:)=PSPSVD(:,:)  ! copy to avoid overwriting
+
+  CALL GNHPDVDCONV(PSPSP,PSPT,ZSPSPD,ZSPSVD,.TRUE.)
+
 ENDIF
 
 
@@ -505,14 +522,12 @@ IF (IFLDSPG > 0) THEN
             ELSEIF (CLSUFF(IFLDG) == TFP_PD%CLNAME(1:12)) THEN
 !             NH Pressure departure :
               DO JSP=1,NSPEC2
-                ZSPBUF(JSP+ISPOFF,JFLD)=PSPSPD(ILEVL(IFLDG),JSP)*&
-                 &SITLAF(ILEVG(IFLDG))
+                ZSPBUF(JSP+ISPOFF,JFLD)=ZSPSPD(ILEVL(IFLDG),JSP)
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == TFP_VD%CLNAME(1:12)) THEN
 !             NH vertical divergence :
               DO JSP=1,NSPEC2
-                ZSPBUF(JSP+ISPOFF,JFLD)=PSPSVD(ILEVL(IFLDG),JSP)*&
-                 &SIDPHI(ILEVG(IFLDG))
+                ZSPBUF(JSP+ISPOFF,JFLD)=ZSPSVD(ILEVL(IFLDG),JSP)
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == TFP_O3MX%CLNAME(1:12) .AND. LSPO3) THEN
 !             Ozone :
@@ -650,6 +665,10 @@ ENDIF ! (IFLDSPG > 0)
 IF (LELAM) THEN
   DEALLOCATE(ZSPU)
   DEALLOCATE(ZSPV)
+ENDIF
+IF ( LNHDYN ) THEN
+  DEALLOCATE(ZSPSPD)
+  DEALLOCATE(ZSPSVD)
 ENDIF
 
 IF (MYPROC <= NSTROUT) THEN

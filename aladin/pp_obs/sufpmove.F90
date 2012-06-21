@@ -5,12 +5,10 @@ SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 USE YOMCT0 , ONLY   : NPROC    ,LELAM    ,NPRTRV
 USE YOMDIM , ONLY   : NFLEVL   ,NFLSUR   ,NSPEC2   ,NFPASS   ,NDGUXG   ,&
            &NDLUXG   ,NDLON    ,NDGLG    ,NFLEVG
-USE YOMLUN , ONLY   : NULOUT
-USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG  , NSTAGP  ,NBDYSZ
+USE YOMLUN , ONLY   : NULOUT   ,NULNAM
+USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG  , NSTAGP
 USE YOMMP  , ONLY   : MYPROC
 USE YOMGC  , ONLY   : GELAM    ,GELAT
-USE YOMDYN , ONLY   : NLOSP
-USE YOMFPC , ONLY   : LFPSPLIT ,NFPSPLIT 
 
 #ifdef DOC
 
@@ -60,6 +58,8 @@ USE YOMFPC , ONLY   : LFPSPLIT ,NFPSPLIT
 !     --------------
 !        Original : 99-07-30
 !  Ryad El Khatib : 01-03-15 Remove Shared Memory code
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!        R. El Khatib : 01-08-07 Pruning options
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -106,6 +106,8 @@ REAL_B, ALLOCATABLE :: ZGELAMG(:), ZGELATG(:)
 
 REAL_B :: ZTLAM(KDLUX,KDGUX), ZTLAT(KDLUX,KDGUX)
 
+NAMELIST/NAMFPMOVE/IPUICOS, ILVGUESS
+
 !      -----------------------------------------------------------
 
 !*       0. PREPARATION
@@ -115,17 +117,15 @@ IOMASTER=1
 IF (NPRTRV > 1) THEN
   CALL ABOR1('SUFPMOVE : NOT YET CODED FOR NPRTRV > 1')
 ENDIF   
-! temporarily development : use namelist variables LFPSPLIT & NFPSPLIT
-! to choose the power of the function (NFPSPLIT/100) and the level to localize
-! the cyclone through the max of vorticity
-IF (LFPSPLIT) THEN
-  CALL ABOR1('SUFPMOVE : LFPSPLIT IS EXPECTED TO BE .FALSE. !!')
-ELSE
-  IPUICOS=NFPSPLIT/100
-  ILVGUESS=NFPSPLIT-(IPUICOS*100)
-  IF (ILVGUESS < 0 .OR. ILVGUESS > NFLEVG) THEN
-    CALL ABOR1('SUFPMOVE : INCORRECT VALUE NFPSPLIT')
-  ENDIF
+IPUICOS=1
+ILVGUESS=NFLEVG
+CALL POSNAM(NULNAM,'NAMFPMOVE')
+READ(NULNAM,NAMFPMOVE)
+
+WRITE(NULOUT,'('' IPUICOS = '',I2,'' ILVGUESS = '',I3)') IPUICOS, ILVGUESS
+
+IF (ILVGUESS < 0 .OR. ILVGUESS > NFLEVG) THEN
+  CALL ABOR1('SUFPMOVE : INCORRECT VALUE ILVGUESS')
 ENDIF
 
 !*       1. LOCALIZE THE CYCLONE
@@ -206,10 +206,7 @@ IF (MYPROC == IOMASTER) THEN
     ENDDO
 !   Localize minimum value
     ILOC0(:)=MINLOC(ZCORE)
-    ZGELOC(0,0)=ZCORE(ILOC0(1),ILOC0(2))
-    IF (NLOSP == 0) THEN
-      ZGELOC(0,0)=EXP(ZGELOC(0,0))
-    ENDIF
+    ZGELOC(0,0)=EXP(ZCORE(ILOC0(1),ILOC0(2)))
     ILOC(1,0)=ILOC0(1)
     ILOC(2,0)=ILOC0(2)
 !   Select Inner zone C+I for vorticity

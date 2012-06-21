@@ -37,7 +37,7 @@ INTEGER_M :: KOPT
 INTEGER_M, ALLOCATABLE :: IBUFR(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOX, ITYPO, IRET, INFO, IVERS, JOBS
+INTEGER_M :: IBOX, IND, ITYPO, IRET, INFO, IVERS, JOBS, JWAG
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZINFO
@@ -87,9 +87,17 @@ IF (ABS(KOPT) == 1) THEN
 
 !  - 1.2.2 -  MUTILW
 
-    IRET=MLNKH2B(NOBTOTG+1)-1
+    IRET=SIZE(MOBODY,1)
     ALLOCATE(MUTILW(IRET))
     MUTILW(:)=0
+
+!  - 1.2.3 -  MDBESQN
+
+    IND=0
+    DO JWAG = 1,IRET
+      IND=IND+1
+      MOBODY(JWAG,MDBESQN)=IND
+    ENDDO
 
   ENDIF
 
@@ -103,39 +111,39 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.1 -  mise a jour valeurs globales
 
-    IRET=MLNKH2B(NOBTOTG+1)-1
+    IRET=SIZE(MOBODY,1)
     ALLOCATE(IBUFR(IRET))
 
 !  - 2.1.1 -  MUTILW
 
-    IBUFR(:)=MUTILW(:)
-    CALL CASND1(IBUFR,MUTILW,IRET,15,2)
+    CALL CASND1(MUTILW,IBUFR,IRET,15)
+    IF (MYPROC == 1) MUTILW(:)=IBUFR(:)
 
 !  - 2.1.2 -  flag d'utilsation des observations MDBFLG
 
     IF (NPROC > 1) THEN
-      DO JOBS = 1,IRET
-        IBUFR(JOBS)=MOBODY(JOBS,MDBFLG)
+      DO JWAG = 1,IRET
+        IBUFR(JWAG)=MOBODY(JWAG,MDBFLG)
       ENDDO
       CALL CAUPFLG(IBUFR,IRET)
-      DO JOBS = 1,IRET
-        MOBODY(JOBS,MDBFLG)=IBUFR(JOBS)
+      DO JWAG = 1,IRET
+        MOBODY(JWAG,MDBFLG)=IBUFR(JWAG)
       ENDDO
     ENDIF
 
     DEALLOCATE(IBUFR)
 
-!  - 2.2 -  visualisation tableaux d'observations
+!  - 2.2 -  impressions de controle des analyses
 
-    IF (NPRINTLEV >= 1 .AND. MYPROC == 1) THEN
+    IF (MYPROC == 1) THEN
 
-!  - 2.2.1 - visualisation tableaux d'observations
+!  - 2.2.1 -  visualisation tableaux d'observations
 
       CALL CAVIAR
 
-!  - 2.2.2 - statistiques d'utilisation des observations
+!  - 2.2.2 -  statistiques d'utilisation des observations
 
-      CALL CAAPAR
+      IF (NPRINTLEV >= 1) CALL CAAPAR
 
     ENDIF
 

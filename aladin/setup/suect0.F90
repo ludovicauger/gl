@@ -44,17 +44,18 @@ SUBROUTINE SUECT0(KULOUT)
 !        Modified : 99-03-17 C. Fischer: initialize switch lwrelsg
 !        Modified : 00-04-05 C. Soci: read/write lsg, remove lwrelsg 
 !        Modified : 00-10-24 M. Szczech: remove leiols
+!        Modified : 02-03-22 M. Jerczynski: removal of NGRSP
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
-USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,&
-            &NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,&
-            &LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,&
-            &LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
-            &RLSDX    ,NECRILSG ,LRDLSG
+USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
+           &NBICPD   ,NBICVD   ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
+           &LE0COTA  ,LEREADINI,JPLSGT   ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
+           &RLSDX    ,NECRILSG ,LRDLSG
 
 
 IMPLICIT NONE
@@ -79,7 +80,6 @@ NBICOP = 1
 NBICPD = 0
 NBICVD = 0
 NECRIPL= 1
-NGRSP  = 0
 LQCPL  = .FALSE.
 
 NECOAD = 0
@@ -128,7 +128,6 @@ IF ((LQCPL).AND.NCONF == 701) THEN
   CALL ABOR1
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
-WRITE(UNIT=KULOUT,FMT='('' NGRSP   = '',I2)') NGRSP
 WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
 WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,&
  &' LE0COTA = ',LE0COTA

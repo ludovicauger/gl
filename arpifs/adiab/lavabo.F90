@@ -8,6 +8,10 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
                  &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
                  &,PCL9,PSVL9 &
                  &,PSVDL9,PSPDL9,PYL9 &
+                 !--------- PC_NOTR arrays (jv, 03/2002) --
+                 &,PCU9  ,PCV9 ,PCT9 &
+                 &,PCSPD9,PCSVD9,PCSP9 &
+                 !-----------------------------------------
                  &,PVCRSSAL9 &
                  &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
@@ -74,6 +78,7 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !          PSPDL9  - SL quantity to be interpolated at O for "P-hat" eqn.
 !          PSVDL9  - SL quantity to be interpolated at O for "d-hat" eqn.
 !          PYL9    - SL quantity to be interpolated at O for Y-term (NH).
+!          PC[X]L9  - SL quantity to be interpolated at O for PC_NOTR scheme
 !          PVCRSSAL9 "rs/a" at t-dt (3TL) ot t (2TL) to be interpolated at O.
 !          PUL0    - second SL quantity to be
 !                    interpolated (linearly) at O if KWLAG=3,
@@ -174,10 +179,13 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !         - relaxation of thin layer hypothesis.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOMCT0  , ONLY : LPC_OLD, LPC_NOTR
 
 IMPLICIT NONE
 
@@ -221,6 +229,12 @@ REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PYL9(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PCU9  (KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PCV9  (KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PCT9  (KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PCSPD9(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PCSVD9(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PCSP9 (KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVCRSSAL9(KPROMVC,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
@@ -311,8 +325,30 @@ IF (LDNHDYN) THEN
     PSPDL0(KSTART:KPROF,0) = _ZERO_
     PSPDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
   ENDIF
+ENDIF
+IF(LDNHDYN.AND.LPC_OLD)THEN
   PYL9(KSTART:KPROF,0) = _ZERO_
   PYL9(KSTART:KPROF,KFLEV+1) = _ZERO_
+ELSEIF( LPC_NOTR )THEN
+  PCU9(KSTART:KPROF,0) = _ZERO_
+  PCU9(KSTART:KPROF,KFLEV+1) = _ZERO_
+
+  PCV9(KSTART:KPROF,0) = _ZERO_
+  PCV9(KSTART:KPROF,KFLEV+1) = _ZERO_
+
+  PCT9(KSTART:KPROF,0) = _ZERO_
+  PCT9(KSTART:KPROF,KFLEV+1) = _ZERO_
+
+  IF( LDNHDYN )THEN
+    PCSPD9(KSTART:KPROF,0) = _ZERO_
+    PCSPD9(KSTART:KPROF,KFLEV+1) = _ZERO_
+
+    PCSVD9(KSTART:KPROF,0) = _ZERO_
+    PCSVD9(KSTART:KPROF,KFLEV+1) = _ZERO_
+  ENDIF
+
+  PCSP9(KSTART:KPROF,0) = _ZERO_
+  PCSP9(KSTART:KPROF,KFLEV+1) = _ZERO_
 ENDIF
 PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
 PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_

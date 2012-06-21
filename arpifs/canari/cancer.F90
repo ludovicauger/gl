@@ -6,6 +6,7 @@ SUBROUTINE CANCER
 !  auteur        :  P. Moll 06/91
 !  modifications :  VC 07/93, Ph.C 11/93, VC 04/94, Ph.C 03/96, FT 09/00
 !                   MS 03/01  adds LVERAL
+!                   FT 03/02  debug rejet 2e composante vent
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -155,9 +156,13 @@ DO JOBS = 1 , NOBTOT
   ZSTRET(1) = QCAOBS(1,JOBS)
   ZSTRET(2) = QCAOBS(2,JOBS)
   ICDT      = MOBHDR(JOBS,MDBOCH)
-  ZALTDIF   = ABS(ZALT-ECOROG(JOBS)/RG)
   IOT       = IBITS(ICDT,NCDTBP,NCDTOC)
   INOW      = 0
+  IF (ZALT /= RMDI) THEN
+    ZALTDIF = ABS(ZALT-ECOROG(JOBS)/RG)
+  ELSE
+    ZALTDIF = _ZERO_
+  ENDIF
 
   LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD.OR.IOT==NATSCD.OR.IOT==NSYRCD.OR.IOT==NRADOH)
 
@@ -330,7 +335,7 @@ ENDDO
 !  ---------------------------------------
 
 IDIM=JPMXVAR*JPNOTP*26
-CALL CASND1(INBCLL,INBCLG,IDIM,10,1)
+CALL CASND1(INBCLL,INBCLG,IDIM,10)
 IDIM=JPMXVAR*JPNOTP*2
 CALL CASNDR1(ZMREL,ZMREG,IDIM,11)
 
@@ -370,7 +375,7 @@ DO JOBS = 1 , NOBTOT
       IF ( ZPRES == ZPRESB ) THEN
         IVNMB = MOBODY(IADWB,MDBVNM)
         IFLGB = MOBODY(IADWB,MDBFLG)
-        ICQFB = KBITLU(IFLG,1,ILENF)
+        ICQFB = KBITLU(IFLGB,1,ILENF)
         IF ( ICQF == ICQFB ) THEN
           CYCLE
         ELSEIF ( ICQF > ICQFB ) THEN
@@ -427,7 +432,7 @@ IF (MYPROC == 1) THEN
     DO JNM = 1 , JPMXVAR
       IF ( ITOT(JNM,JTY ) == 0) CYCLE
       WRITE (NULOUT,'(A32,/)') CLNOM(JNM)
-      WRITE (NULOUT,421) (REAL(JJ,JPRB)/100._JPRB, JJ=20,440,20)
+      WRITE (NULOUT,421) (REAL(JJ,JPRB)*0.01_JPRB, JJ=20,440,20)
       WRITE (NULOUT,420) (INBCLG(JNM,JTY,JJ), JJ=0,21)
       WRITE (NULOUT,421) (100._JPRB*REAL(INBCLG(JNM,JTY,JJ),JPRB)/&
        &MAX(_ONE_,REAL(ICUMCL(JNM,JTY,22),JPRB)), JJ=0,21)

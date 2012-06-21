@@ -59,7 +59,7 @@ subroutine xformev (kdprob,kmxvec,ldanerr)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D    ,NPROMA   ,NDGSA
+USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,NS3D     ,NS2D    ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YOMLAP   , ONLY : NSPINDX

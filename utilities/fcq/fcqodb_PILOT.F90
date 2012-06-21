@@ -10,8 +10,9 @@ SUBROUTINE fcqodb_PILOT(nombase)
 USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
-!x implicit none
+implicit none
 #include "fcqodb_fonction.h"
+#include "openmp_obs.h"
 
   character*4, INTENT(IN) :: nombase
   INTEGER_M :: icq(JPDIMCQ), ilela(JPDIMCQ)

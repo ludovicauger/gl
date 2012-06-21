@@ -29,7 +29,7 @@ SUBROUTINE CPG_DIA( &
  & PQICE,PQLI,PQS, &
  & PRH,PRHCLS,PRUISL,PRUISP,PRUISS, &
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRTU,PSTRTV, &
- & PUCLS,PVCLS,PTCLS,PUGST,PVGST, &
+ & PUCLS,PVCLS,PTCLS,PQCLS,PUGST,PVGST, &
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
 !---------------------------------------------------------------------
@@ -42,7 +42,7 @@ SUBROUTINE CPG_DIA( &
 #include "tsmbkind.h"
 
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCT0   , ONLY : LVERCOR  ,NFRCO
+USE YOMCT0   , ONLY : LVERCOR  ,NFRCO, LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,&
             &NPROMM   ,NPROMNH  ,LGPA     ,NPROMVC
@@ -136,7 +136,8 @@ USE YOMXFU   , ONLY : LXFU
 !        PHI0FM    : meridian component of "rssavnabla (gz)" on layers.
 !        PCP0      : "cp" at t.
 !        PR0       : air constant "R" at t.
-!        PEVEL0    : "etadot d prehyd / d eta" on interlayers at t.
+!        PEVEL0    : "etadot d prehyd / d eta" at t.
+!                    On interlayers (resp. layers) if LVERTFE=F (resp. T).
 !        PVVEL0    : "omega/prehyd" on layers at t.
 !        POMEGA    : "omega" on layers at t, including the "lrubc" and
 !                    "delta m=1" effects.
@@ -234,6 +235,7 @@ USE YOMXFU   , ONLY : LXFU
 !        PUCLS     : U-component of wind at 10 meters (diagnostic).
 !        PVCLS     : V-component of wind at 10 meters (diagnostic).
 !        PTCLS     : temperature at 2 meters (diagnostic).
+!        PQCLS     : specific humidity at 2 meters (diagnostic).
 !        PUGST     : U-component of gusts (diagnostic).
 !        PVGST     : V-component of gusts (diagnostic).
 !        ---------------------- end of output of aplpar -----------------------
@@ -282,6 +284,7 @@ USE YOMXFU   , ONLY : LXFU
 !     --------------
 !      Original : 2001-08-13
 !      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
+!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -443,6 +446,7 @@ REAL_B,INTENT(IN)     :: PSTRTV(NPROMM,0:NFLEVG)
 REAL_B,INTENT(IN)     :: PUCLS(NPROMM)
 REAL_B,INTENT(IN)     :: PVCLS(NPROMM)
 REAL_B,INTENT(IN)     :: PTCLS(NPROMM)
+REAL_B,INTENT(IN)     :: PQCLS(NPROMM)
 REAL_B,INTENT(IN)     :: PUGST(NPROMM)
 REAL_B,INTENT(IN)     :: PVGST(NPROMM)
 ! * other physical quantities.
@@ -477,7 +481,6 @@ REAL_B :: ZDUM1(NPROMA)
 REAL_B :: ZENTRA(NPROMA,NFLEVG)
 REAL_B :: ZENTRV(NPROMA,NFLEVG)
 REAL_B :: ZNEB(NPROMA,NFLEVG)
-REAL_B :: ZQCLS(NPROMM)
 REAL_B :: ZQSAT(NPROMA,NFLEVG)
 REAL_B :: ZRH(NPROMA,NFLEVG)
 REAL_B :: ZSTRCU(NPROMM,0:NFLEVG)
@@ -504,7 +507,7 @@ IF(CDLOCK /= 'CPG_DIA') CALL ABOR1('CPG_DIA: BAD NUMBER OF ARGUMENTS!')
 !*       1.    DDH:
 !              ----
 
-IF((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T'))THEN
+IF(((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T')).AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
   
   IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')&
    &.AND.(.NOT.LDLNHSITER)) THEN
@@ -625,7 +628,7 @@ ENDIF
 ! * Search the cases where the arrays ZSTR.. are diagnosed.
 !   For these cases, copy PSTR.. into ZSTR.
 LLUSE_STR=.FALSE.
-IF((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T'))THEN
+IF(((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T')).AND..NOT.(LPC_FULL.AND.CDCONF.EQ.'S'))THEN
   IF(LCUMFU.AND.(.NOT.LDLNHSITER).AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.&
    &(.NOT.LAGPHY))THEN
     ! - use them in the CFU.
@@ -655,7 +658,7 @@ ENDIF
 ! * Search the cases where the arrays Z(U,V)CLS and Z(U,V)GST are diagnosed.
 !   For these cases, copy P(U,V)CLS and P(U,V)GST into Z(U,V)CLS and Z(U,V)GST.
 LLUSE_CLSGST=.FALSE.
-IF((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T'))THEN
+IF(((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T')).AND..NOT.(LPC_FULL.AND.CDCONF.EQ.'S'))THEN
   IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER).AND.(.NOT.LDLNHSITER)) THEN
     ! - use them in the XFU.
     LLUSE_CLSGST=.TRUE.
@@ -691,7 +694,7 @@ IF ((.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER).AND.(LDLDIAB.OR.&
   ENDIF
 ENDIF
 
-IF((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T'))THEN
+IF(((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T')).AND..NOT.(LPC_FULL.AND.CDCONF.EQ.'S'))THEN
 
 !*    2.2   CUMUL OF FLUX DIAGNOSTICS
 
@@ -738,7 +741,7 @@ IF((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T'))THEN
     CALL CPXFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLRESET,&
      &PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO,&
      &PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
-     &ZUCLS,  ZVCLS,  PTCLS,  ZQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
+     &ZUCLS,  ZVCLS,  PTCLS,  PQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
      &PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCAPE,  PMOCON, PCLPH,&
      &ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL &
      &)

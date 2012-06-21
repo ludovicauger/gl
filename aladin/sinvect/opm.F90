@@ -42,6 +42,7 @@ SUBROUTINE OPM(KDIM,PX,PY)
 !     --------------
 !        Original :       98-05-04
 !        C. Fischer       99-11-04 Phase with CY21T2_r5
+!        C. Fischer       02-03-13 merge ecain* into cain*
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,7 +55,7 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,COEQTERM ,&
             &LSPTRLC0, NOPMSTOP ,VAZX0    ,VAZG0    ,LJACDAV
 USE YOMJG    , ONLY : LSUBFG
-USE YEMECAIN , ONLY : ECAIN  ,ECAININ
+USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -118,9 +119,9 @@ IF(NLANTYPE == 6 .OR. NLANTYPE == 8) THEN
 ! in Aladin: q is not used at all in the norms for the time being
 
 !  IF (LJACDAV .AND. ABS(COEQTERM)<TINY(COEQTERM)) THEN
-  CALL ECAIN(ZVAZY)
+  CALL CAIN(ZVAZY)
   SPQ(:,:)=_ZERO_
-  CALL ECAININ(ZVAZY)
+  CALL CAININ(ZVAZY)
 !  ENDIF
 
 ! nconf=131 is essential
@@ -157,9 +158,9 @@ IF(NLANTYPE == 6 .OR. NLANTYPE == 8) THEN
 
 ! in Aladin: q is not used at all in the norms for the time being
 !  IF (LJACDAV .AND. ABS(COEQTERM)<TINY(COEQTERM)) THEN
-  CALL ECAIN(PY)
+  CALL CAIN(PY)
   SPQ(:,:)=_ZERO_
-  CALL ECAININ(PY)
+  CALL CAININ(PY)
 !  ENDIF
 
   IF(LJACDAV .AND. LSPTRLC0) THEN

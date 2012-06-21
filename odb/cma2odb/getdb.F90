@@ -116,7 +116,7 @@ if (kinfolen >= 3 .and. lenretr >= 6) then
   if (cdretr(1:6) == 'OBSORT') then
     LLobsort = .TRUE.
     iall = kinfo(3)
-    LLtarget_is_ECMA = (iall > 1)
+    LLtarget_is_ECMA = (CACTIVEDB == 'ECMASCR')  ! creation d'une base ECMA -- LLtarget_is_ECMA = (iall > 1)
   endif
 endif
 

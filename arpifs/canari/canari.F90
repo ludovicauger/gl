@@ -31,9 +31,15 @@ USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
-USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG   ,NPROC
+USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMGC    , ONLY : GELAT    ,GELAM
+USE YOMANCS  , ONLY : RDEGREES
+USE YOMDPHY  , ONLY : NGP
+USE YOMGPPB  , ONLY : GPPBUF
+USE PTRGP0   , ONLY : MCANRI0
 USE QAPABL   , ONLY : JP3KSE
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
@@ -47,6 +53,7 @@ USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
                      &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW
+USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 
 
 IMPLICIT NONE
@@ -54,23 +61,25 @@ IMPLICIT NONE
 !     EXTERNAL REAL FUNCTIONS
 REAL_B, EXTERNAL :: second
 
-REAL_B ::      ZXCPU
+REAL_B :: ZXCPU
 CHARACTER CLDAT*8, CLTIM*10, CLCONF*9
 
+REAL_B,ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
+
+REAL_B :: ZTLON, ZDLON
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMOMF, ICOM, IDLON, IREP, IREPN, IREPO
+INTEGER_M :: ICOM, IDLON, IREP, IREPN, IREPO
+INTEGER_M :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLANA
 
 #include "openmp_obs.h"
-
-!  CLCONF(x) :  x = 1 ecriture d'une trajectoire
-!               x = 2 transformee de Legendre inverse
-!               x = 3 transformee de Fourier inverse
-!               x = 5 calculs en point de grille
-!               x = 7 transformee de Fourier directe
-!               x = 8 transformee de Legendre directe
+INTERFACE
+#include "sc2rdg.h"
+#include "sc2wrg.h"
+END INTERFACE
 
 !---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
@@ -155,6 +164,38 @@ ENDIF
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
 
 CALL CACLSST
+
+!  - 4.4 -  Mise a jour du masque d'analyse
+
+IF (LANMASK) THEN
+
+  IPCT=SIZE(GELAM)
+  ALLOCATE(ZLON(IPCT))
+  ALLOCATE(ZLAT(IPCT))
+  ZLON(:)=GELAM(:) * RDEGREES
+  ZLAT(:)=GELAT(:) * RDEGREES
+
+  ZDLON=ALONEB-ALONWB
+
+  IBUF=MCANRI0+2
+  ALLOCATE(ZGPP(NPROMA,NGP))
+  IPCT=1
+  IST=1
+  DO JSTGLO = 1 , NGPTOT , NPROMA
+    IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+    CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
+    IOFF=JSTGLO-1
+    DO JL = IST , IEND
+      IOFF=IOFF+1
+      ZTLON=(ZLON(IOFF)-ALONWB)*(ZLON(IOFF)-ALONEB)*ZDLON
+      IF (ZTLON > _ZERO_ .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB) &
+        &   ZGPP(JL,IBUF)=_ZERO_
+    ENDDO
+    CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
+  ENDDO
+  DEALLOCATE(ZGPP)
+
+ENDIF
 
 !---------------------------------------------------------------------------
 !  - 5 -  Premier calcul des residus (avec toutes les interpolations)
@@ -282,11 +323,7 @@ IF ( LLANA ) THEN
 
   CALL CANACO(1)
 
-  IF (.NOT.LELAM) THEN
-    CALL STEPO('0M1001AA0')
-  ELSE
-    CALL STEPO('0M2001AA0')
-  ENDIF
+  CALL STEPO('0M1001AA0')
 
   WRITE(NULOUT,*) '     '
   CALL CAIDGU

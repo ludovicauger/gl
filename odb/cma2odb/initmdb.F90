@@ -276,6 +276,7 @@ do it = 1, inumt
   CALL cmdb_REG('status@hdr', 'MDBRST', MDBRST, it, rc)
   CALL cmdb_REG('subclass@hdr', 'MDB_subclass_AT_hdr', MDB_SUBCLASS_AT_HDR, it, rc)
   CALL cmdb_REG('subtype@hdr', 'MDB_subtype_AT_hdr', MDB_SUBTYPE_AT_HDR, it, rc)
+  CALL cmdb_REG('zone@hdr', 'MDB_zone_AT_hdr', MDB_ZONE_AT_HDR, it, rc)
   CALL cmdb_REG('surfpress_1@rtovs_slev', 'MDB1DBP', MDB1DBP, it, rc)
   CALL cmdb_REG('surfpress_1@ssmi_slev', 'MDB1BPS', MDB1BPS, it, rc)
   CALL cmdb_REG('surfpress_2@rtovs_slev', 'MDB1DAP', MDB1DAP, it, rc)

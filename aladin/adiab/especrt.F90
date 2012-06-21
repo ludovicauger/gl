@@ -36,12 +36,13 @@ SUBROUTINE ESPECRT(KDIR)
 !     Modifications.
 !     --------------
 !        Original : 01-03-20
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
-USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPUA   ,NFLSUR   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LSPL     ,LSPI
 USE YOMCST   , ONLY : RD

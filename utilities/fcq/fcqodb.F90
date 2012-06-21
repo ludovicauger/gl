@@ -18,12 +18,12 @@ PROGRAM fcqodb
 #include "tsmbkind.h"
 USE FCQODB_MODULE 
 USE YOMDB
-
 implicit none
+#include "openmp_obs.h"
+
 ! definitions odb
   character(len=4) :: nombase = '    '
   INTEGER_M :: info(32), ierr
-  REAL_B :: zinfo
 
 !  - 1 - initialisations
 !-----------------------------------

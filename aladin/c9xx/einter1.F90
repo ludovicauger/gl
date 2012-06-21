@@ -6,6 +6,9 @@ SUBROUTINE EINTER1(PZ0,KLAT0,KLON0,KNPT0,KNCH,PZI,KLAT,KLON,KNPT,&
 USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1
 USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY   ,NSLICE
 USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1
+USE YOMCT0   , ONLY : LRPLANE
+USE EGGPACK
 
 !     PURPOSE.
 !     --------
@@ -42,7 +45,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     EXTERNAL
 !     ---------
 
-!     EGGRVS
+!     EGGPACK
 
 !     AUTHORS.
 !     --------
@@ -61,6 +64,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
 !     N. Pristov & M.EL ABED: not global grids (from E. Cordoneanu 's einter1la)
 !     P. Le Moigne 98-11-26: spare dynamical memory in case expensive grids.
+!     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 !      --------------------------------------------------------------------
 
 
@@ -86,8 +90,7 @@ REAL_B :: PDELY
 
 
 REAL_B :: PZI(KNPT,KNCH),PZ0(KNPT0,KNCH)
-REAL_B , ALLOCATABLE :: ZXCO(:), ZYCO(:), ZGM(:)
-REAL_B , ALLOCATABLE :: ZGNORX(:), ZGNORY(:)
+REAL_B , ALLOCATABLE :: ZXCO(:), ZYCO(:)
 INTEGER_M , ALLOCATABLE ::  INBLAT(:), IICO(:)
 INTEGER_M :: IXY(KNCO)
 
@@ -99,6 +102,11 @@ INTEGER_M :: II1, II2, IJ1, ILONG, IM, INDEX, INDICE,&
 !     LOCAL REAL SCALARS
 REAL_B :: ZCONO, ZCONO1, ZGX, ZGY, ZX, ZY
 
+!     LOCAL TYPES
+TYPE (LOLA)                :: TLKRES, TLREFC
+TYPE (LOLA) , ALLOCATABLE  :: TLGRID_LOLA(:)
+TYPE (PARAM_PROJ)          :: TLMODDOM
+TYPE (XY)   , ALLOCATABLE  :: TLGRID_XY(:)
 
 !     ------------------------------------------------------------------
 
@@ -159,9 +167,8 @@ DO JS=1,NSLICE
 
   ALLOCATE(ZXCO(IICO(JS)))
   ALLOCATE(ZYCO(IICO(JS)))
-  ALLOCATE(ZGM(IICO(JS)))
-  ALLOCATE(ZGNORX(IICO(JS)))
-  ALLOCATE(ZGNORY(IICO(JS)))
+  ALLOCATE(TLGRID_XY(IICO(JS)))
+  ALLOCATE(TLGRID_LOLA(IICO(JS)))
 
   INDEX=INDEX+INBLAT(JS-1)
 
@@ -173,9 +180,9 @@ DO JS=1,NSLICE
       DO JL=1,KPP
         DO JK=1,KPP
           IZ=(JL-1)*KPP + JK + ((JI-1+(JJ-INDEX)*KLON))*KPP*KPP
-          ZXCO(IZ)=(REAL(JI,JPRB)-1.5_JPRB)*PDELX &
+          TLGRID_XY(IZ)%X=(REAL(JI,JPRB)-1.5_JPRB)*PDELX &
            &+(REAL(JK,JPRB)-_HALF_)*PDELX*ZCONO
-          ZYCO(IZ)=(REAL(JJ,JPRB)-1.5_JPRB)*PDELY &
+          TLGRID_XY(IZ)%Y=(REAL(JJ,JPRB)-1.5_JPRB)*PDELY &
            &+(REAL(JL,JPRB)-_HALF_)*PDELY*ZCONO
         ENDDO
       ENDDO
@@ -184,8 +191,25 @@ DO JS=1,NSLICE
   ENDDO
 !      Coordinate transform
 
-  CALL EGGRVS(RPI,RA,PDELX,PDELY,IICO(JS),1,IICO(JS),KULOUT,&
-   &ZXCO,ZYCO,ZGM,ZGNORX,ZGNORY)
+  IF (LRPLANE) THEN
+    TLKRES%LON=ELON0*180._JPRB/RPI
+    TLKRES%LAT=ELAT0*180._JPRB/RPI
+    TLKRES=ANGLE_DOMAIN(TLKRES,RPI,'+-','D')
+    TLREFC%LON=ELON1*180._JPRB/RPI
+    TLREFC%LAT=ELAT1*180._JPRB/RPI
+    TLREFC=ANGLE_DOMAIN(TLREFC,RPI,'+-','D')
+    TLMODDOM=REF_DATAS(TLKRES,RPI,RA)
+    TLGRID_LOLA=&
+         & XY_TO_LATLON(XY_NEW_TO_STD_ORIGIN(TLREFC,TLGRID_XY,TLMODDOM,RPI),&
+                       &TLMODDOM,RPI)
+  ELSE
+    TLGRID_LOLA(:)%LON=ELON1+TLGRID_XY(:)%X
+    TLGRID_LOLA(:)%LAT=ELAT1+TLGRID_XY(:)%Y
+  ENDIF
+  ZXCO(:)=TLGRID_LOLA(:)%LON
+  ZYCO(:)=TLGRID_LOLA(:)%LAT
+  DEALLOCATE(TLGRID_XY)
+  DEALLOCATE(TLGRID_LOLA)
 
 !     Loop in the box : the nearest value is taken.
   IF (LGLOBE) THEN
@@ -251,9 +275,6 @@ DO JS=1,NSLICE
 
   DEALLOCATE(ZXCO)
   DEALLOCATE(ZYCO)
-  DEALLOCATE(ZGM)
-  DEALLOCATE(ZGNORX)
-  DEALLOCATE(ZGNORY)
 
 ENDDO
 

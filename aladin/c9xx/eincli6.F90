@@ -3,7 +3,8 @@ SUBROUTINE EINCLI6
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX,NDGL     ,NDLON
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  ,&
+           &NDGLG    ,NDLON
 USE YOMDPHY  , ONLY : NCSS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
@@ -13,7 +14,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
            &NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
-           &SALBM    ,SALBB    ,SEMIM    ,SEMIB
+           &SALBM    ,SALBB    ,SEMIM    ,SEMIB    ,SZZ0M    ,SZZ0B
 
 #ifdef DOC
 !**** *EINCLI6*
@@ -50,6 +51,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     FA-LFI package (FAITOU,LFILAF,FAIRME)
 !     CCHIEN
 !     ECHK923
+!     ACSOLW
 
 !     AUTHORS.
 !     --------
@@ -70,7 +72,11 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
 !     D. Giard 99-07-02 : case of hardly any land points   
-!     D. Giard 00-09-26 : correction of snow according to temperature
+!     D. Giard 00-09-26 : correction of snow according to temperature/moisture
+!     R. Zaaboul 00-11-20 : limitation of soil moisture to field capacity
+!     D. Giard 01-11-12 : roughness lengths depending on sea-ice limit
+!                         use of allocatable arrays to save memory
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 #endif
 
@@ -80,43 +86,50 @@ IMPLICIT NONE
 #ifdef DOC
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
+! JPNV : maximum number of climatological soil variables to be derived
+! JPNC : maximum number of sea/sea-ice characteristics to be modified
+! JPNF : maximum number of fields to write
 #endif
 
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: JPBX
 INTEGER_M :: JPBY
+INTEGER_M :: JPNV
+INTEGER_M :: JPNC
+INTEGER_M :: JPNF
 
-PARAMETER(JPBX=2,JPBY=2)
+PARAMETER(JPBX=2,JPBY=2,JPNV=7,JPNC=4,JPNF=JPNV+JPNC)
 
 
 !  Initial and interpolated datasets
-REAL_B,ALLOCATABLE :: ZITM(:,:),ZREL(:,:),ZMSK(:,:),ZFLD(:,:)
-REAL_B,ALLOCATABLE :: ZAUX1(:),ZAUX2(:)
+REAL_B ,ALLOCATABLE :: ZITM(:,:), ZREL(:,:), ZMSK(:,:), ZFLD(:,:)
+REAL_B ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
 !  Interpolated data (C+I)
-REAL_B :: ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),6)&
-        &,ZXMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+REAL_B :: ZCMP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),6)&
+        &,ZXMP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZCMS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
 !  Work array
-REAL_B :: ZXMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
-REAL_B :: ZLSR((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+REAL_B :: ZXMS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
+REAL_B :: ZLSR((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
 !  ALADIN fields
-REAL_B :: ZLS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZGO((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZIV((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZAL((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZEM((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZTS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZTP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZWS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZWP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZSN((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+REAL_B :: ZLS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZGO((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZTS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZTP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZWS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZWP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZSN((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
+REAL_B ,ALLOCATABLE :: ZIV(:), ZAR(:), ZD2(:) ,ZSA(:)&
+                     &,ZAL(:) ,ZEM(:) ,Z0D(:) ,Z0T(:)&
+                     &,ZWSA(:) ,ZWFC(:) ,ZWWI(:) ,ZWPX(:) ,ZWSX(:)
 !  Writing array (C+I+E)
-REAL_B :: ZEXT(NDLON*NDGL,0:9),ZZEXT(NDLON*NDGL)
+REAL_B :: ZEXT0(NDLON*NDGLG)
+REAL_B ,ALLOCATABLE :: ZEXT(:,:)
 
-CHARACTER CLNOMC*16,CLNOMF*16,CLFORM*12
-CHARACTER CLPREF(0:9)*8,CLSUFF(0:9)*12
-LOGICAL LLBIP(0:9),LLWRI(0:9)
-INTEGER_M :: INIVL(0:9)
+CHARACTER CLNOMC*16,CLNOMF*16,CLFORM*12,CLLOCK*7
+CHARACTER CLPREF(0:JPNF)*8,CLSUFF(0:JPNF)*12
+LOGICAL LLBIP(0:JPNF),LLWRI(0:JPNF)
+INTEGER_M :: INIVL(0:JPNF)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
@@ -124,18 +137,16 @@ INTEGER_M :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
              &ITFING, IXFING, IYFING, IZ, J, JC, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST, LLOP, LLRE, LLSN, LLST, LLTM,&
+LOGICAL :: LLHMT, LLIMST, LLOP, LLRE, LLSOL, LLSN, LLST, LLTM,&
            &LLTP, LLTS, LLWP, LLWS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPX, ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
 
-
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
 
 !     1.1 Constants
 
@@ -153,13 +164,13 @@ ZTR=RTT+STR
 !     1.2 Interpolation
 
 ICO=NPINT*NPINT
-IXFING=NDLUX-NDLUN+1
-IYFING=NDGUX-NDGUN+1
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
 IDATY=NDATY+2*JPBY
 IDATX=NDATX+2*JPBX
 
-!     1.3 ARPEGE and data files
+!     1.3 ALADIN and data files
 
 INUM=3
 IMES=1
@@ -184,30 +195,26 @@ CALL EGEO923
 
 !     1.5 Arrays for final biperiodization and writing
 
-DO J=1,9
+LLBIP(0)=.FALSE.
+LLWRI(0)=.FALSE.
+INIVL(0)= 0
+DO J=1,JPNV
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
   INIVL(J)= 1
 ENDDO
-LLBIP(0)=.FALSE.
-LLWRI(0)=.FALSE.
-INIVL(0)= 0
-
-DO JC=0,9
-  DO J=1,NDGL*NDLON
-    ZEXT(J,JC)= _ZERO_
-  ENDDO
+DO J=JPNV+1,JPNF
+  LLBIP(J)=.TRUE.
+  LLWRI(J)=.TRUE.
+  INIVL(J)= 0
 ENDDO
 
-DO J=1,NDGL*NDLON
-  ZZEXT(J)= _ZERO_
-ENDDO
+ZEXT0(:)= _ZERO_
 
 !     ------------------------------------------------------------------
 
 !     2. CHECK REQUIRED FIELDS.
 !        ----------------------
-
 
 !     2.1 Check new datasets
 
@@ -295,6 +302,7 @@ IF (.NOT.(LLST.OR.LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN)) THEN
   WRITE(NULOUT,'('' EINCLI6 : NEW SURFACE FIELDS MISSING !'')')
   RETURN
 ENDIF
+LLSOL=LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN
 
 WRITE(NULOUT,'('' NEW FIELDS TO BE USED BY EINCLI6 :'')')
 IF (LLST) WRITE(NULOUT,'('' SEA SURFACE TEMPERATURE'')')
@@ -320,13 +328,13 @@ WRITE(NULOUT,'('' 12/4 POINTS INTERPOLATION FOR SST'',&
 WRITE(NULOUT,'('' 4 POINTS INTERPOLATION FOR LAND VARIABLES'',&
                &'', WITH THE MASK OF MISSING DATA'')')
 
-!     2.3 Open ARPEGE fields
+!     2.3 Open ALADIN fields
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
             &IMES,IARP,IARI,CLNOMC)
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
-!     2.4 Read ARPEGE fields - surface constants
+!     2.4 Read ALADIN fields - surface constants
 
 INIV=0
 
@@ -360,26 +368,38 @@ IF (.NOT.(LLST.OR.LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN)) THEN
 ENDIF
 
 !  Land-sea mask on C+I+E zone
-CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZZEXT(1),.FALSE.)
-ZEXT(:,0)=ZZEXT(:)
+CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZEXT0,.FALSE.)
 
 !  Orography*g (if required for temperature)
 IF (LLRE.OR.LLST) THEN
   CALL ELECI(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGO,NULOUT)
 ENDIF
 
-!  Land-use type (to control snow cover or soil moisture)
-IF (LLWS.OR.LLWP.OR.LLSN) THEN
+!  Land-use type and soil characteristics (for controls on land)
+IF (LLSOL) THEN
+  ALLOCATE ( ZIV(ITFING) )
+  ALLOCATE ( ZAR(ITFING) )
+  ALLOCATE ( ZSA(ITFING) )
+  ALLOCATE ( ZD2(ITFING) )
   CALL ELECI(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZIV,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.ARGILE ',ZAR,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.SABLE  ',ZSA,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'EPAIS.SOL   ',ZD2,NULOUT)
 ENDIF
 
-!  Albedo and emissivity (to be modified according to SST)
+!  Albedo, emissivity, roughness (to be modified according to SST)
 IF (LLST.AND.LSOLV) THEN
+  ALLOCATE ( ZAL(ITFING) )
+  ALLOCATE ( ZEM(ITFING) )
+  ALLOCATE ( Z0D(ITFING) )
+  ALLOCATE ( Z0T(ITFING) )
   CALL ELECI(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZAL,NULOUT)
   CALL ELECI(IREP,INUM,'SURF',INIV,'EMISSIVITE  ',ZEM,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'Z0.FOIS.G   ',Z0D,NULOUT)
+  CALL ELECI(IREP,INUM,'SURF',INIV,'GZ0.THERM   ',Z0T,NULOUT)
 ENDIF
 
-!     2.5 Read ARPEGE fields - climatology
+!     2.5 Read ALADIN fields - climatology
 
 INIV=1
 CALL ELECI(IREP,INUM,'SURF',INIV,'TEMPERATURE ',ZTS,NULOUT)
@@ -393,7 +413,6 @@ CALL ELECI(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,NULOUT)
 !     3. READ AND INTERPOLATE NEW FIELDS.
 !        --------------------------------
 
-
 !     3.1 Land Sea Mask and Sea Surface Temperature
 
 310 IF (.NOT.LLST) GO TO 320
@@ -401,21 +420,21 @@ CALL ELECI(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,NULOUT)
 ALLOCATE ( ZITM(IDATX,IDATY) )
 ALLOCATE ( ZFLD(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE(ZAUX1(NDATX*NDATY))
-  ALLOCATE(ZAUX2(NDATX*NDATY))
+  ALLOCATE ( ZAUX1(NDATX*NDATY) )
+  ALLOCATE ( ZAUX2(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=11,FILE='itm_GL',FORM=CLFORM)
 OPEN(UNIT=13,FILE='sst_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(11)ZAUX1
-  READ(13)ZAUX2
+  READ(11) ZAUX1
+  READ(13) ZAUX2
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZITM(J,JJ)=ZAUX1(IZ)
-      ZFLD(J,JJ)=ZAUX2(IZ)
+      ZITM(J,JJ)= ZAUX1(IZ)
+      ZFLD(J,JJ)= ZAUX2(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -433,13 +452,13 @@ CALL EINTER6(ZFLD,IDATY,IDATX,1,ZCMP(1,1),&
 DEALLOCATE ( ZFLD )
 DEALLOCATE ( ZITM )
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
-  DEALLOCATE (ZAUX2)
+  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE ( ZAUX2 )
 ENDIF
 
 !  Move to model height
 DO J=1,ITFING
-  ZCMP(J,1)=ZCMP(J,1)+ZGST*ZGO(J)
+  ZCMP(J,1)= ZCMP(J,1)+ZGST*ZGO(J)
 ENDDO
 
 !     3.2 g*Orography
@@ -448,17 +467,17 @@ ENDDO
 
 ALLOCATE ( ZREL(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE(ZAUX1(NDATX*NDATY))
+  ALLOCATE( ZAUX1(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=12,FILE='rel_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(12)ZAUX1
+  READ(12) ZAUX1
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZREL(J,JJ)=ZAUX1(IZ)
+      ZREL(J,JJ)= ZAUX1(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -466,7 +485,7 @@ ELSE
 ENDIF
 CLOSE(12)
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
+  DEALLOCATE ( ZAUX1 )
 ENDIF
 
 !     3.3 Land Surface Temperature
@@ -476,17 +495,17 @@ ENDIF
 ALLOCATE ( ZFLD(IDATX,IDATY) )
 ALLOCATE ( ZMSK(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE(ZAUX1(NDATX*NDATY))
+  ALLOCATE ( ZAUX1(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=14,FILE='tsl_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(14)ZAUX1
+  READ(14) ZAUX1
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZFLD(J,JJ)=ZAUX1(IZ)
+      ZFLD(J,JJ)= ZAUX1(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -494,7 +513,7 @@ ELSE
 ENDIF
 CLOSE(14)
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
+  DEALLOCATE ( ZAUX1 )
 ENDIF
 
 !  Define mask then reduce to sea level before interpolation
@@ -505,7 +524,7 @@ DO JJ=JPBY+1,JPBY+NDATY
     ELSE
       ZMSK(J,JJ)= _ZERO_
     ENDIF
-    ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
+    ZFLD(J,JJ)= ZFLD(J,JJ)-ZGST*ZREL(J,JJ)
   ENDDO
 ENDDO
 
@@ -561,17 +580,17 @@ ENDIF
 ALLOCATE ( ZFLD(IDATX,IDATY) )
 ALLOCATE ( ZMSK(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE (ZAUX1(NDATX*NDATY))
+  ALLOCATE ( ZAUX1(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=15,FILE='tpl_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(15)ZAUX1
+  READ(15) ZAUX1
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZFLD(J,JJ)=ZAUX1(IZ)
+      ZFLD(J,JJ)= ZAUX1(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -579,7 +598,7 @@ ELSE
 ENDIF
 CLOSE(15)
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
+  DEALLOCATE ( ZAUX1 )
 ENDIF
 
 !  Define mask then reduce to sea level before interpolation
@@ -648,17 +667,17 @@ IF (.NOT.LLWS) GO TO 360
 ALLOCATE ( ZFLD(IDATX,IDATY) )
 ALLOCATE ( ZMSK(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE (ZAUX1(NDATX*NDATY))
+  ALLOCATE ( ZAUX1(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=16,FILE='wsl_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(16)ZAUX1
+  READ(16) ZAUX1
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZFLD(J,JJ)=ZAUX1(IZ)
+      ZFLD(J,JJ)= ZAUX1(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -666,7 +685,7 @@ ELSE
 ENDIF
 CLOSE(16)
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
+  DEALLOCATE ( ZAUX1 )
 ENDIF
 
 !  Define mask
@@ -725,17 +744,17 @@ DEALLOCATE ( ZMSK )
 ALLOCATE ( ZFLD(IDATX,IDATY) )
 ALLOCATE ( ZMSK(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE (ZAUX1(NDATX*NDATY))
+  ALLOCATE ( ZAUX1(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=17,FILE='wpl_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(17)ZAUX1
+  READ(17) ZAUX1
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZFLD(J,JJ)=ZAUX1(IZ)
+      ZFLD(J,JJ)= ZAUX1(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -743,7 +762,7 @@ ELSE
 ENDIF
 CLOSE(17)
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
+  DEALLOCATE ( ZAUX1 )
 ENDIF
 
 !  Define mask
@@ -802,17 +821,17 @@ DEALLOCATE ( ZMSK )
 ALLOCATE ( ZFLD(IDATX,IDATY) )
 ALLOCATE ( ZMSK(IDATX,IDATY) )
 IF (LIEEE) THEN
-  ALLOCATE (ZAUX1(NDATX*NDATY))
+  ALLOCATE ( ZAUX1(NDATX*NDATY) )
 ENDIF
 
 !  Read
 OPEN(UNIT=18,FILE='snl_GL',FORM=CLFORM)
 IF (LIEEE) THEN
-  READ(18)ZAUX1
+  READ(18) ZAUX1
   DO JJ=NDATY+JPBY,1+JPBY,-1
     DO J=1+JPBX,NDATX+JPBX
       IZ=J-JPBX+(NDATY+JPBY-JJ)*NDATX
-      ZFLD(J,JJ)=ZAUX1(IZ)
+      ZFLD(J,JJ)= ZAUX1(IZ)
     ENDDO
   ENDDO
 ELSE
@@ -820,7 +839,7 @@ ELSE
 ENDIF
 CLOSE(18)
 IF (LIEEE) THEN
-  DEALLOCATE (ZAUX1)
+  DEALLOCATE ( ZAUX1 )
 ENDIF
 
 !  Define mask
@@ -889,9 +908,13 @@ IF (LLST) THEN
       IF (ZCMP(J,1) <= TMERGL) THEN
         ZAL(J)= SALBB
         ZEM(J)= SEMIB
+        Z0D(J)= SZZ0B*RG
+        Z0T(J)= SZZ0B*RG
       ELSE
         ZAL(J)= SALBM
         ZEM(J)= SEMIM
+        Z0D(J)= SZZ0M*RG
+        Z0T(J)= SZZ0M*RG
       ENDIF
     ENDIF
   ENDDO
@@ -899,26 +922,35 @@ ENDIF
 
 !     4.2 Modifications on land
 
-IF (LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN) THEN
+IF (LLSOL) THEN
+  ALLOCATE ( ZWSA(ITFING) )
+  ALLOCATE ( ZWFC(ITFING) )
+  ALLOCATE ( ZWWI(ITFING) )
+  ALLOCATE ( ZWPX(ITFING) )
+  ALLOCATE ( ZWSX(ITFING) )
+  LLHMT=.FALSE.
+  CLLOCK='ACSOLW '
+  CALL ACSOLW(1,ITFING,ITFING,ZAR,ZD2,ZLS,ZIV,ZSA,&
+             &LLHMT,ZWFC,ZWPX,ZWSA,ZWSX,ZWWI,CLLOCK)
+
   DO J=1,ITFING
     IF (ZLS(J) > SMASK) THEN
-
 !  Read new fields
       IF (LLTS) ZTS(J)=MAX(_ZERO_,ZCMP(J,2))
       IF (LLTP) ZTP(J)=MAX(_ZERO_,ZCMP(J,3))
       IF (LLWS) ZWS(J)=MIN(_ONE_,MAX(_ZERO_,ZCMP(J,4)))
       IF (LLWP) ZWP(J)=MIN(_ONE_,MAX(_ZERO_,ZCMP(J,5)))
       IF (LLSN) ZSN(J)=MAX(_ZERO_,ZCMP(J,6))
-
 !  No superficial fields available
       IF (LLTP.AND..NOT.LLTS) ZTS(J)=ZTP(J)
       IF (LLWP.AND..NOT.LLWS) ZWS(J)=ZWP(J)
-
 !  Control of snow against temperature and moisture
       IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=_ZERO_
       IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=_ZERO_
       IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=_ZERO_
-
+!  Control of soil moisture
+      ZWS(J)=MIN(ZWS(J),ZWFC(J)/ZWSA(J))
+      ZWP(J)=MIN(ZWP(J),ZWFC(J)/ZWSA(J))
 !  Control for ice cap
       IF (NINT(ZIV(J)) == NTPGLA) THEN
         ZWS(J)= _ONE_
@@ -927,9 +959,18 @@ IF (LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN) THEN
       ELSE
         ZSN(J)= MIN(ZSN(J),ZNEI4)
       ENDIF
-
     ENDIF
   ENDDO
+
+  DEALLOCATE ( ZWSA )
+  DEALLOCATE ( ZWFC )
+  DEALLOCATE ( ZWWI )
+  DEALLOCATE ( ZWPX )
+  DEALLOCATE ( ZWSX )
+  DEALLOCATE ( ZIV )
+  DEALLOCATE ( ZAR )
+  DEALLOCATE ( ZSA )
+  DEALLOCATE ( ZD2 )
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -939,9 +980,20 @@ ENDIF
 
 !     5.1 Setup
 
+! Writing array
+ALLOCATE ( ZEXT(NDLON*NDGLG,0:JPNF) )
+DO JC=0,JPNF
+  DO J=1,NDGLG*NDLON
+    ZEXT(J,JC)= _ZERO_
+  ENDDO
+ENDDO
+
 ! Land-sea mask
 CLPREF(0)= 'SURF'
 CLSUFF(0)= 'IND.TERREMER'
+DO J=1,NDGLG*NDLON
+  ZEXT(J,0)= ZEXT0(J)
+ENDDO
 
 ! Climatological surface fields
 CLPREF(1)= 'SURF'
@@ -985,17 +1037,25 @@ IFLD=I
 
 ! Albedo and emissivity
 IF (LLST.AND.LSOLV) THEN
-  CLPREF(I+1)= 'SURF'
-  CLPREF(I+2)= 'SURF'
+  DO JC=I+1,I+JPNC
+    CLPREF(JC)= 'SURF'
+    INIVL(JC)= 0
+  ENDDO
   CLSUFF(I+1)= 'ALBEDO      '
   CLSUFF(I+2)= 'EMISSIVITE  '
-  INIVL(I+1)= 0
-  INIVL(I+2)= 0
+  CLSUFF(I+3)= 'Z0.FOIS.G   '
+  CLSUFF(I+4)= 'GZ0.THERM   '
   DO J=1,ITFING
     ZEXT(J,I+1)= ZAL(J)
     ZEXT(J,I+2)= ZEM(J)
+    ZEXT(J,I+3)= Z0D(J)
+    ZEXT(J,I+4)= Z0T(J)
   ENDDO
-  IFLD=IFLD+2
+  DEALLOCATE ( ZAL )
+  DEALLOCATE ( ZEM )
+  DEALLOCATE ( Z0D )
+  DEALLOCATE ( Z0T )
+  IFLD=IFLD+4
 ENDIF
 
 !     5.2 Biperiodization and writing
@@ -1003,7 +1063,9 @@ ENDIF
 CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
            &LLBIP(0),LLWRI(0))
 
-!     5.3 Control and close ARPEGE file
+DEALLOCATE ( ZEXT )
+
+!     5.3 Control and close ALADIN file
 
 CALL ECHK923(INUM)
 

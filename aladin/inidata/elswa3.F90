@@ -65,25 +65,25 @@ SUBROUTINE ELSWA3
 !                            to be package-conform: filling GT3BUF done below
 !                            the package (true passed to etransinvh means that),
 !                            after that only RUBC business + ERDLSGRAD
-!                           
-
+!    R. El Khatib : 01-12-06 Cleaning sm variables                           
+!        Modified 02-03-22 : A. Bogatchev: remove reference for NFFTCR,NUBLITB,
+!                            NUBLITD,NSLBR
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGENL, NDGLG    ,NDGL, NDGSAL   ,NDLON    ,NDLSUR   ,&
+USE YOMDIM   , ONLY : NDGENL, NDGLG    ,NDGLG, NDGSAL   ,NDLON    ,NDLSUR   ,&
             &NFLEVG   ,NGT0     ,NGT1     ,LADER    ,&
             &NPROMA   ,NGPBLKS  ,NSPEC2   ,NG2D0    ,NG2D1    ,&
             &NG3D0    ,NG3D1    ,NMSMAX   ,NSMAX    ,NUMP
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3
-USE YOMCT0   , ONLY : NCONF    ,NFFTCR   ,NPRTRV   ,LRUBC, NPRGPEW
-USE YOMIOS   , ONLY : NUBLITB  ,NUBLITD
-USE YOMSC2   , ONLY : NCIST    ,NCIEND   ,NSLBR
+USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LRUBC, NPRGPEW
+USE YOMSC2   , ONLY : NCIST    ,NCIEND 
 USE YOMFFT   , ONLY : NFFTW
 USE YEMGT3B  , ONLY : NLENGT3B ,NEDLST
-USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT   ,NGPTOTMX ,NSTAGP
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT   ,NGPTOTMX ,NSTAGP
 USE YOMDYN   , ONLY : NRUBC
 USE YOMGC    , ONLY : OROG
 USE YOMLAP   , ONLY : MYMS

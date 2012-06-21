@@ -19,6 +19,10 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
           &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PQSL &
           &,PO3SL,PLSL,PISL,PASL,PSVSL,PCSL &
           &,PSVDSL,PSVDSL2,PSPDSL,PSPDSL2,PYSL &
+          !-------- PC_NOTR arrays (jv 03/2002) --
+          &,PCUSL  , PCVSL  ,PCTSL  &
+          &,PCSPDSL, PCSVDSL,PCSPSL &
+          !---------------------------------------
           &,PVCRSSASL &
           &,PUSLP,PVSLP,PTSLP,PQSLP,PO3SLP,PLSLP,PISLP,PASLP &
           &,KVSEPC,KVSEPL &
@@ -26,6 +30,10 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
           &,PDP &
           &,PUF,PVF,PTF,PQF &
           &,PO3F,PLF,PIF,PAF,PSVF,PCF,PSVDF,PSPDF,PYF &
+          !-------- PC_NOTR arrays (jv 03/2002) --
+          &,PCUF  , PCVF  ,PCTF &
+          &,PCSPDF, PCSVDF,PCSPF &
+          !---------------------------------------
           &,PVCRSSAF &
           &,PUFZ,PVFZ &
           &,PUPF,PVPF,PTPF,PQPF,PO3PF,PLPF,PIPF,PAPF &
@@ -171,6 +179,7 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 !          PSPDSL2     - Second quantity to interpolate at O
 !                        (if NSPDLAG=3) in the "P-hat" equation.
 !          PYSL        - 3D quantity to interpolate at O in the Y-term.
+!          PC[X]SL     - 3D quantity to interpolate at O in the PC_NOTR scheme
 !          PVCRSSASL   - "rs/a" to interpolate at O.
 !          PUSLP       - additional quantity in U-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
@@ -213,6 +222,7 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 !          PSVDF       - Interpolated 3D quantity at O in the "d-hat" eqn.
 !          PSPDF       - Interpolated 3D quantity at O in the "P-hat" eqn.
 !          PYF         - Interpolated 3D quantity at O in the Y-term.
+!          PC[X]F      - Interpolated 3D quantity at O in PC_NOTR scheme
 !          PVCRSSAF    - Interpolated "rs/a" at O.
 !          PUFZ and PVFZ for SL2TL scheme:
 !          PUFZ        - Interpolated U-wind at O for L2TLFF=.T. option.
@@ -360,12 +370,14 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 !         - Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        D.Salmond (15-10-01) FULLIMP mods
+!       J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
 USE YOMFIMP  , ONLY : LFULLIMP_A2
+USE YOMCT0   , ONLY : LPC_OLD, LPC_NOTR
 
 IMPLICIT NONE
 
@@ -463,6 +475,14 @@ REAL_B,INTENT(IN)         :: PSVDSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PYSL(KASLB1,KFLDN:KFLDX,KBUF)
+
+REAL_B,INTENT(IN)         ::  PCUSL  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         ::  PCVSL  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         ::  PCTSL  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         ::  PCSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         ::  PCSVDSL(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         ::  PCSPSL (KASLB1,KFLDN:KFLDX,KBUF)
+
 REAL_B,INTENT(IN)         :: PVCRSSASL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PUSLP(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVSLP(KASLB1,KFLDN:KFLDX,KBUF)
@@ -496,6 +516,12 @@ REAL_B,INTENT(OUT)        :: PCF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVDF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSPDF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PYF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PCUF  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PCVF  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PCTF  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PCSPDF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PCSVDF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PCSPF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PVCRSSAF(KPROMVC,KFLEV)
 REAL_B,INTENT(OUT)        :: PUFZ(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PVFZ(KPROMA,KFLEV)
@@ -1039,11 +1065,42 @@ IF (KWISA == 3) THEN
           ENDDO
         ENDDO
       ENDIF
+    ENDIF
+
+    IF( LPC_OLD.AND.LDNHDYN )THEN
 !     * Semi-implicit Y-term.
       CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
        &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
        &,PYSL,PYF)
+    ELSEIF( LPC_NOTR )THEN
+ 
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PCUSL,PCUF)
+
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PCVSL,PCVF)
+
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PCTSL,PCTF)
+
+      IF( LDNHDYN )THEN
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+         &,PCSPDSL,PCSPDF)
+
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+         &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+         &,PCSVDSL,PCSVDF)
+      ENDIF
+
+      CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
+       &,PCSPSL,PCSPF)
     ENDIF
+
 !   * "rs/a":
     IF (LDVERCOR.AND.LDADVFW) THEN
       IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN

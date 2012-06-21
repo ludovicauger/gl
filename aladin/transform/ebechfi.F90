@@ -29,12 +29,13 @@ SUBROUTINE EBECHFI(PPEPHI,PEPHI)
 !     Modifications.
 !     --------------
 !     98-12-04: phasing calls esperee/ereespe - L. Gerard
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !****--------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NMSMAX   ,NSMAX    ,NSEFRE   ,NUMP
-USE YOMGEM   , ONLY : NBDYSZ
+USE YOMGEM   , ONLY : NGPTOT
 USE YEMLAP   , ONLY : NCPLM    ,NESM0
 USE QASSET   , ONLY : ESIG
 USE YOMLAP   , ONLY : MYMS
@@ -45,8 +46,8 @@ IMPLICIT NONE
 
 
 REAL_B :: ZZSPEC (NFLSUR,NSEFRE)
-REAL_B :: PPEPHI(NBDYSZ,NFLEVG)
-REAL_B :: PEPHI(NBDYSZ,NFLEVG)
+REAL_B :: PPEPHI(NGPTOT,NFLEVG)
+REAL_B :: PEPHI(NGPTOT,NFLEVG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, IM, INDEX, ISTART, JLEV, JMLOC, JN, JPG
@@ -90,7 +91,7 @@ ENDDO
 CALL ESPEREE(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
 DO JN = 1 , NFLEVG
-  DO JPG = 1 , NBDYSZ
+  DO JPG = 1 , NGPTOT
     ESIG(JN,JPG)  = PPEPHI(JPG,JN)
     PEPHI(JPG,JN) = PPEPHI(JPG,JN)
   ENDDO

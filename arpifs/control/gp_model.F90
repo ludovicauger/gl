@@ -45,6 +45,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     K. YESSAD    01-07-06: Update dummy arguments of CALL_SL.
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     R. El Khatib 01-08-07: Pruning options
+!     J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
 !     ------------------------------------------------------------------
 
 
@@ -58,7 +59,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
                      &LSPL     ,LSPI     ,LSPA     ,NDGENL
 USE YOMCT0   , ONLY :LSLAG     ,NPROC    ,&
                      &LRUBC    ,LRETCFOU ,LWRTCFOU ,&
-                     &LNHDYN   ,LFULLIMP ,NCONF    ,LELAM
+                     &LNHDYN   ,LFULLIMP ,NCONF    ,LELAM ,LPC_OLD , LPC_NOTR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
                      &RATATH   ,RATATX   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX ,&
@@ -156,10 +157,10 @@ REAL_B :: ZZZ
 !     ------------------------------------------------------------------
 
 ! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
+LLNHSFIRST=((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(.NOT.LFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF(4:4) == 'S')
+ &((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -419,7 +420,7 @@ CALL GSTATS(1001,1)
   ENDIF
 
 
-  IF(LFULLIMP.AND.CDCONF(4:4).NE.'T')THEN
+  IF((LFULLIMP.AND.CDCONF(4:4).NE.'T').AND.LEPHYS)THEN
     IF (.NOT.ALLOCATED(ZSLBUF1AUX)) ALLOCATE (ZSLBUF1AUX(NPROMA,NFLDSLB1))
     DO JKGLO=1,NGPTOT,NPROMA
       ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -483,22 +484,18 @@ CALL GSTATS(1002,0)
 
     IF(LLNHSITER) ZGT1A(:,:) = _ZERO_
 
-    IF (CDCONF(4:4) /= 'S' .OR. LNHDYN) THEN
-
 !FIELDS: GPP contains PB2 fields (input)
 !FIELDS: ZGT1A will contain PUT1 etc. (output)
 
-      CALL CPGLAG(NCURRENT_ITER,LFULLIMP,LNHDYN,CDCONF(4:4)&
-                &,ICEND,JKGLO,ICENDE &
-                &,GPP(1,1,IBL)&
-                &,GM(IOFF)&
-                &,ZGT1A(1,MUT1) ,ZGT1A(1,MVT1) ,ZGT1A(1,MTT1)&
-                &,ZGT1A(1,MQT1) ,ZGT1A(1,MO3T1),ZGT1A(1,MLT1)&
-                &,ZGT1A(1,MIT1) ,ZGT1A(1,MSPDT1),ZGT1A(1,MSVDT1)&
-                &,ZGT1A(1,MSVT1),ZGT1A(1,MSPT1),ZGT1A(1,MAT1)&
-                &,ZGT1A(1,MVVELPP), ZGT1A(1,MTPP))
-
-    ENDIF
+    CALL CPGLAG(NCURRENT_ITER,LFULLIMP,LNHDYN,CDCONF(4:4)&
+              &,ICEND,JKGLO,ICENDE &
+              &,GPP(1,1,IBL)&
+              &,GM(IOFF)&
+              &,ZGT1A(1,MUT1) ,ZGT1A(1,MVT1) ,ZGT1A(1,MTT1)&
+              &,ZGT1A(1,MQT1) ,ZGT1A(1,MO3T1),ZGT1A(1,MLT1)&
+              &,ZGT1A(1,MIT1) ,ZGT1A(1,MSPDT1),ZGT1A(1,MSVDT1)&
+              &,ZGT1A(1,MSVT1),ZGT1A(1,MSPT1),ZGT1A(1,MAT1)&
+              &,ZGT1A(1,MVVELPP), ZGT1A(1,MTPP))
 
 !FIELDS: GPP gets PUT1 etc. from ZGT1A
     GPP(1:ICEND,1:IFLDSGT1A,IBL)=ZGT1A(1:ICEND,1:IFLDSGT1A)

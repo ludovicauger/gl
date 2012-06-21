@@ -10,7 +10,8 @@ USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
             &LSMSSIG  ,LTWOTL   ,LFPOS    ,&
             &LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
             &LFBDAP   ,LSIDG    ,LSITRIC  ,&
-            &LWRTCFOU ,LSLAG    ,LOBS     ,LNHDYN   ,LFULLIMP
+            &LWRTCFOU ,LSLAG    ,LOBS     ,LFULLIMP ,&
+            &LPC_OLD  ,LPC_FULL ,LPC_NOTR
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -133,8 +134,9 @@ USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE
 !        D.Dent       00-09-01 : MPE to MPL conversion
 !        C. Temperton 01-01-23: bugfix for NCONF=601,801 and LSLAG=.T.
 !        D.Salmond (15-10-01) FULLIMP mods
-!       R. El Khatib  01-07-11 : use LNF to fix restart
+!        R. El Khatib  01-07-11 : use LNF to fix restart
 !        R. El Khatib : 01-08-07 Pruning options
+!        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 #endif
 !     ------------------------------------------------------------------
 
@@ -721,7 +723,7 @@ DO JSTEP=NSTAR2,ISTOP
 
       IF (NSITER == 0.OR.LFULLIMP) THEN
         CLCONF(9:9)='A'
-      ELSE IF (NSITER > 0.AND. LNHDYN) THEN
+      ELSE IF (NSITER > 0.AND.(LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL)) THEN
         CLCONF(9:9)='T'
       ELSE IF(NSITER < 0) THEN
         CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
@@ -757,7 +759,7 @@ DO JSTEP=NSTAR2,ISTOP
   ENDIF
 !       3.10.0  Corrector step
 
-  IF(JSTEP < NSTOP .AND. (LNHDYN.OR.LFULLIMP) .AND. NSITER > 0)THEN
+  IF(JSTEP < NSTOP .AND. (LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL.OR.LFULLIMP) .AND. NSITER > 0)THEN
 
 ! ITERATION STEP
 

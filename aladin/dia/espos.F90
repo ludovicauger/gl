@@ -9,8 +9,8 @@ USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFP4   , ONLY : NSPAFP   ,NSPDFP   ,NGT0FPB  ,NGT03FP
 USE PTRFP4   , ONLY : NFLDAFP
-USE YOMFPF   , ONLY : RFPBEL   ,RFPBEG   ,RFPBET   ,RFPBEP   ,&
-            &RFPBEH   ,RFPBED   ,LFPBEL   ,LFPBEG   ,LFPBET   ,&
+USE YOMFPF   , ONLY : RFPBEG   ,RFPBET   ,RFPBEP   ,&
+            &RFPBEH   ,RFPBED   ,LFPBEG   ,LFPBET   ,&
             &LFPBEP   ,LFPBEH   ,LFPBED
 USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 
@@ -57,6 +57,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 !      R. El Khatib 99-12-06 Protections for 2D model
 !      R. El Khatib : 00-08-18 derived type
 !      R. El Khatib : 01-05-04 Enable post-processing of filtered spectra
+!      R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -109,16 +110,14 @@ DO JFLD=1,NSPAFP
       LLBEL=LFPBEH
       IF (LFPBEH) ZB=-_HALF_*RFPBEH
     ELSE
-      LLBEL=LFPBEL
-      IF (LFPBEL) ZB=-_HALF_*RFPBEL
+      LLBEL=.FALSE. 
     ENDIF
   ELSE
     IF (NFLDAFP(JFLD) == TFP_MSL%ICOD) THEN
       LLBEL=LFPBEP
       IF (LFPBEP) ZB=-_HALF_*RFPBEP
     ELSE
-      LLBEL=LFPBEL
-      IF (LFPBEL) ZB=-_HALF_*RFPBEL
+      LLBEL=.FALSE.
     ENDIF
   ENDIF
   IF (LLBEL) THEN

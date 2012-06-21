@@ -786,7 +786,7 @@ WRITE(NULOUT,'(A)') ' '
 ! &END
 !----------------
 ! &NAMDIM
-!    NDGL   = 192 : number of points (latitude).
+!    NDGLG  = 192 : number of points (latitude).
 !    NDGLON = 384 : number of points (longitude).
 !    NFLEVG =  21 : number of levels for the 3D model.
 !    NSMAX  = 127 : the truncation of the 3D model (transformed sphere).

@@ -4,12 +4,13 @@ SUBROUTINE SUEFPG3(KGP,PLA,PLO,PGM,PNORX,PNORY,KNUMD,KFPRGPG)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
-USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YEMGEO   , ONLY : EDELX    ,EDELY    ,ELON0    ,ELAT0   ,ELON1   ,ELAT1
 USE YOMFPC   , ONLY : NFPINCR
 USE YEMFPG   , ONLY : NFPLOC
 USE YOMCT0   , ONLY : LALLOPR  ,LRPLANE
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMFPG   , ONLY : NFPTTYP
+USE EGGPACK
 
 #ifdef DOC
 
@@ -79,19 +80,22 @@ INTEGER_M, INTENT(INOUT) :: KNUMD(KGP)
 
 INTEGER_M, INTENT(OUT) :: KFPRGPG
 
-!     ZX, ZY : reverse computation of x/y coordinate by EGGDIR
-!     ZWORK, ZFPNX1, ZFPNY1 : dummy arrays for EGGRVS
-
 LOGICAL LLFPIN(KGP)
-REAL_B, ALLOCATABLE :: ZY(:), ZX(:)
-REAL_B, ALLOCATABLE :: ZFPNX1(:), ZFPNY1(:), ZWORK(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IERRMAX, INUM, IP, IROW, IW, J, JI
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z2PI, ZDIF1, ZDIF2, ZDIF3, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN
+REAL_B :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI
 
+!     LOCAL TYPES
+TYPE (LOLA)                :: TLKRES, TLREFC
+TYPE (PARAM_PROJ)          :: TLMODDOM
+TYPE (XY)   , ALLOCATABLE  :: TLGRID_XY(:), TLGRID_XY1(:)
+
+!-----------------------------------------------------------------------
+
+Z180SPI=180._JPRB/RPI
 
 !-----------------------------------------------------------------------
 
@@ -173,53 +177,60 @@ ELSE
   ENDIF
 ENDIF
 
-!     3. TEST THE REVERSIBILITY BETWEEN EGGDIR AND EGGRVS
-!        ------------------------------------------------
+!     3. TEST THE REVERSIBILITY BETWEEN XY_TO_LATLON AND LATLON_TO_XY
+!        ------------------------------------------------------------
 
-ALLOCATE(ZY(KFPRGPG))
-ALLOCATE(ZX(KFPRGPG))
-ALLOCATE(ZFPNX1(KFPRGPG))
-ALLOCATE(ZFPNY1(KFPRGPG))
-ALLOCATE(ZWORK(KFPRGPG))
-ZX(1:KFPRGPG)=PLO(1:KFPRGPG)
-ZY(1:KFPRGPG)=PLA(1:KFPRGPG)
-Z2PI=_TWO_*RPI
-ZEGG=1.E-8_JPRB    ! large tolerance  for EGGX !!
-CALL EGGRVS(RPI,RA,EDELX,EDELY,KFPRGPG,1,KFPRGPG,NULOUT,&
- &ZX,ZY,ZWORK,ZFPNX1,ZFPNY1)
-CALL EGGDIR(RPI,RA,EDELX,EDELY,KFPRGPG,1,KFPRGPG,NULOUT,ZX,ZY)
-IF (.NOT.LRPLANE) THEN
+!  The case .NOT.LRPLANE is not tested since the transformation
+!  is trivial (like in LMAP=.F.). In fact, the geometric routines cannot
+!  be used in LRPLANE=.F. at all.
+
+IF (LRPLANE) THEN
+  TLKRES%LON=ELON0*Z180SPI
+  TLKRES%LAT=ELAT0*Z180SPI
+  TLKRES=ANGLE_DOMAIN(TLKRES,RPI,'+-','D')
+  TLREFC%LON=ELON1*Z180SPI
+  TLREFC%LAT=ELAT1*Z180SPI
+  TLREFC=ANGLE_DOMAIN(TLREFC,RPI,'+-','D')
+  TLMODDOM=REF_DATAS(TLKRES,RPI,RA)
+  ALLOCATE(TLGRID_XY(KFPRGPG))
+  ALLOCATE(TLGRID_XY1(KFPRGPG))
+  TLGRID_XY(1:KFPRGPG)%X=PLO(1:KFPRGPG)
+  TLGRID_XY(1:KFPRGPG)%Y=PLA(1:KFPRGPG)
+
+! translate TLGRID_XY to the system with the standard origin from the
+! current system with the origin at [ELON1,ELAT1] (by XY_NEW_TO_STD_ORIGIN)
+! then calculate lat-lon coordinates (by XY_TO_LATLON)
+! then calculate back x-y coordinates with the standard origin (LATLON_TO_XY)
+! and then move it back to the system with the origin at [ELON1,ELAT1]
+!                                                   (by XY_STD_TO_NEW_ORIGIN)
+  TLGRID_XY1=XY_STD_TO_NEW_ORIGIN(&
+              &TLREFC,&
+              &LATLON_TO_XY     (&
+                   &XY_TO_LATLON   (&
+                      &XY_NEW_TO_STD_ORIGIN(&
+                         &TLREFC,&
+                         &TLGRID_XY,&
+                         &TLMODDOM,RPI     ),&
+                      &TLMODDOM,RPI),&
+                   &TLMODDOM,RPI),&
+                &TLMODDOM,RPI   ) 
+
+  ZEGG=1.E-8_JPRB    ! large tolerance  for EGGN !!
+  IERR=0
   DO J=1,KFPRGPG
-    ZX(J)=MOD(ZX(J)+Z2PI,Z2PI)&
-     &*MAX(_ZERO_,SIGN(_ONE_,ABS(MOD(ZX(J)+Z2PI,Z2PI)-Z2PI)-ZEGG))
+    ZDIF1 = ABS(TLGRID_XY1(J)%X-PLO(J))
+    ZDIF2 = ABS(TLGRID_XY1(J)%Y-PLA(J))
+    IF (ZDIF1 > ZEGG.OR.ZDIF2 > ZEGG) THEN
+      WRITE(NULOUT,*) 'GRID POINT                  >> ', J, ' : X, Y = ',&
+       &PLO(J),PLA(J)
+      WRITE(NULOUT,*) 'TO_XY(TO_LATLON(GRID POINT))>> ', J, ' : X, Y = ',&
+       &TLGRID_XY1(J)%X,TLGRID_XY1(J)%Y
+      IERR=IERR+1
+    ENDIF
   ENDDO
+  DEALLOCATE(TLGRID_XY)
+  DEALLOCATE(TLGRID_XY1)
 ENDIF
-IERR=0
-DO J=1,KFPRGPG
-  IF (LRPLANE) THEN
-    ZDIF1 = ABS(ZX(J)-PLO(J))
-    ZDIF2 = _ZERO_
-  ELSE
-    ZDIF1 = ABS(MOD(ZX(J)-PLO(J),Z2PI))
-    ZDIF2 = ABS(ZDIF1 - Z2PI)
-  ENDIF
-  ZDIF3 = ABS(ZY(J)-PLA(J))
-  IF ((ZDIF1 > ZEGG.AND.ZDIF2 > ZEGG).OR.ZDIF3 > ZEGG) THEN
-    WRITE(NULOUT,*) 'EGGDIR                >> ', J, ' : X, Y = ',&
-     &PLO(J),PLA(J)
-    WRITE(NULOUT,*) 'EGGDIR(EGGRVS(EGGDIR))>> ', J, ' : X, Y = ',ZX(J),ZY(J)
-    IERR=IERR+1
-  ENDIF
-ENDDO
-IF (IERR /= 0) THEN
-  WRITE(NULOUT,*) 'EGGRVS NOT REVERSE OF EGGDIR'
-  CALL ABOR1('SUEFPG3 : ABOR1 CALLED')
-ENDIF
-DEALLOCATE(ZY)
-DEALLOCATE(ZX)
-DEALLOCATE(ZFPNX1)
-DEALLOCATE(ZFPNY1)
-DEALLOCATE(ZWORK)
 
 ! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

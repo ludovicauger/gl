@@ -16,7 +16,6 @@ SAVE
 !     NGPTOT_CAP  : Size of grid points arrays for ALADIN
 !     NGPTOTMX : Maximum number of grid columns on any of the PEs
 !     NGPTOTG  : Total number of grid columns on the Globe
-!     NBDYSZ : Size of boundary field array ( NGPTOT + possible EW halo of 3)
 
 !*    Defining the transformed sphere
 
@@ -43,24 +42,24 @@ SAVE
 !     RCOR1   COMPONENT (0,1) OF CORIOLIS
 !     RCOR2   COMPONENT (1,1) OF CORIOLIS
 
-!     RCOLON(NBDYSZ) cosine of longitude on transformed sphere
-!     RSILON(NBDYSZ)   sine        "             "         "
-!     RINDX (NBDYSZ) Longitude index
-!     RINDY (NBDYSZ) Latitude index
-!     RATATH(NBDYSZ) RA*TAN(THETA) on real sphere
-!     RATATX(NBDYSZ) Curvature term for LAM (for u eq.)
+!     RCOLON(NGPTOT) cosine of longitude on transformed sphere
+!     RSILON(NGPTOT)   sine        "             "         "
+!     RINDX (NGPTOT) Longitude index
+!     RINDY (NGPTOT) Latitude index
+!     RATATH(NGPTOT) RA*TAN(THETA) on real sphere
+!     RATATX(NGPTOT) Curvature term for LAM (for u eq.)
 
-!     NLOEN(NDGSA:NDGEN)  : number of active points on a parallel
+!     NLOEN(NDGSAG:NDGENG)  : number of active points on a parallel
 !     NLOENG(NDGSAG:NDGENG) : global version of NLOEN
-!     NMEN(NDGSA:NDGEN)   : associated cut-off wave number
-!     NMENTC(NDGSA:NDGEN) : same as NMEN but for truncation NTCMAX.
+!     NMEN(NDGSAG:NDGENG)   : associated cut-off wave number
+!     NMENTC(NDGSAG:NDGENG) : same as NMEN but for truncation NTCMAX.
 !     NMENG(NDGSAG:NDGENG)   : global version of NMEN
 !     NDGLU(0:MAX(NSMAX,NMSMAX)) : number of active points in an hemisphere
 !                          for a given wave number m
-!     NSTAGP(NBDYSZ)     : start position of latitude data for boundary fields
-!     NESTAGP(NBDYSZ)    : start position of latitude data for boundary fields
+!     NSTAGP(NGPTOT)     : start position of latitude data for boundary fields
+!     NESTAGP(NGPTOT)    : start position of latitude data for boundary fields
 !                          in extension zone (ALADIN).
-!     NTSTAGP(NBDYSZ)    : start position of latitude data for boundary fields
+!     NTSTAGP(NGPTOT)    : start position of latitude data for boundary fields
 !                          in C+I+E zone (ALADIN).
 
 !*  DEFINING THE VERTICAL COORDINATE
@@ -136,8 +135,6 @@ INTEGER_M :: NGPTOT
 INTEGER_M :: NGPTOT_CAP
 INTEGER_M :: NGPTOTG
 INTEGER_M :: NGPTOTMX
-INTEGER_M :: NBDYSZ
-INTEGER_M :: NBDYSZG
 INTEGER_M :: NBEEGP
 INTEGER_M :: NBNEGP
 REAL_B :: RMUCEN

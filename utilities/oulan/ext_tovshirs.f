@@ -167,14 +167,39 @@
 
 ! 170 valeurs pour 1 message
 
-      BOUCLE_MESSAGE: DO JO=1,IFIN
+      I_NB_LANNION   = 0
+      I_NB_BRACK     = 0
+      I_NB_CEP       = 0
+      I_NB_AUTRE     = 0
+      I_NB_LANNION_P = 0
+      I_NB_BRACK_P   = 0
+      I_NB_CEP_P     = 0
+      I_NB_AUTRE_P   = 0
+      BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
         INBEXTOT = INBEXTOT + 1
         ILSAUTE  = 0
+        IF ( NINT(Z_DONNEES(2,JO)).EQ.211 ) THEN
+          I_NB_LANNION = I_NB_LANNION + 1
+        ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.74 ) THEN
+          I_NB_BRACK   = I_NB_BRACK + 1
+        ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.98 ) THEN
+          I_NB_CEP     = I_NB_CEP + 1
+        ELSE
+          I_NB_AUTRE   = I_NB_AUTRE + 1
+        ENDIF
+
+!  Selection en fonction du producteur
+
+      IF (  ( NINT(Z_DONNEES(2,JO)).EQ.211 .AND. .NOT.L_THIRS_LANNION ) 
+     & .OR. ( NINT(Z_DONNEES(2,JO)).EQ.74  .AND. .NOT.L_THIRS_BRACK   )
+     & .OR. ( NINT(Z_DONNEES(2,JO)).EQ.98  .AND. .NOT.L_THIRS_CEP     )
+     &   ) CYCLE BOUCLE_MESSAGE
+
         IF ( LHIRSECH ) THEN
-          I_NB_MES_PAQ = NINT(Z_DONNEES(162,JO))
-          INOL = (JO-1) / I_NB_MES_PAQ
-          INOL = MOD( INOL+1 , NHIRSSAUT )
-          INOC = MOD( JO  , NHIRSSAUT )
+          INOL = MOD( Z_DONNEES(16,JO) , NHIRSSAUT+1 )
+          INOC = MOD( Z_DONNEES(17,JO) , NHIRSSAUT+1 )
           IF ( INOL*INOC.NE.1 ) ILSAUTE = 1
         ENDIF
         IRLN     = NABSO
@@ -210,11 +235,16 @@
         IOTP = NSATEM
         ZLAT = Z_DONNEES(27,JO)
         ZLON = Z_DONNEES(28,JO)
-        IF ( I_CQ_BDM(27,JO).EQ.2 .OR.
-     &       I_CQ_BDM(28,JO).EQ.2 ) CYCLE BOUCLE_MESSAGE
+        IF ( I_CQ_BDM(27,JO).EQ.2 .OR. Z_DONNEES(27,JO).EQ.RABSI .OR.
+     &       I_CQ_BDM(28,JO).EQ.2 .OR. Z_DONNEES(28,JO).EQ.RABSI      )
+     &    CYCLE BOUCLE_MESSAGE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
+        ICODPRO = NINT(Z_DONNEES(2,JO))
+        IF ( ICODPRO.NE.74 .AND. ICODPRO.NE.98 .AND.
+     &       ICODPRO.NE.211 ) ICODPRO = 0
+
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,IZERO,
      &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES(21,JO) ) * 10000  +
@@ -349,6 +379,15 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.3 ) THEN
+          IF ( NINT(Z_DONNEES(2,JO)).EQ.211 ) THEN
+            I_NB_LANNION_P = I_NB_LANNION_P + 1
+          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.74 ) THEN
+            I_NB_BRACK_P   = I_NB_BRACK_P + 1
+          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.98 ) THEN
+            I_NB_CEP_P     = I_NB_CEP_P + 1
+          ELSE
+            I_NB_AUTRE_P   = I_NB_AUTRE_P + 1
+          ENDIF
           INBRETOT       = INBRETOT + 1
           INBSAT(ILENVE) = INBSAT(ILENVE) + 1
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
@@ -368,6 +407,8 @@
         WRITE (NULOUT,202) INOSAT(JNST),INBSAT(JNST)
       ENDDO
       WRITE (NULOUT,203)
+      WRITE (NULOUT,205) I_NB_LANNION,I_NB_LANNION_P,I_NB_BRACK,
+     &  I_NB_BRACK_P,I_NB_CEP,I_NB_CEP_P,I_NB_AUTRE,I_NB_AUTRE_P
       DO J=1,10
         IF ( INBSATOUT(J).GT.0 )
      &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
@@ -381,6 +422,10 @@
  203  FORMAT(/)
  204  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
      &       36X,10(A6,2X))
+ 205  FORMAT(/,'   producteur      nombre de messages extraits     no',
+     & 'mbre de messsages retenus',//,5X,'Lannion',18X,I6,26X,I6,/,5X,
+     & 'Bracknell',16X,I6,26X,I6,/,5X,'CEP',22X,I6,26X,I6,/,5X,'autre',
+     & 20X,I6,26X,I6,/)
 
 !-----------------------------------------------------------------------
 

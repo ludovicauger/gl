@@ -1,27 +1,27 @@
 SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF &
  &,KFLEV,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
- &,KVSEPC,KVSEPL,LDFINDVSEP &
+ &,LDVERCOR,LDFINDVSEP &
  &,KULOUT,KBUF,KSTABUF &
- &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDSETTLS,LDCUTRA &
- &,LDELTRA &
+ &,KITER,PVMAX1,PVMAX2 &
+ &,LDPLANE,LDSETTLS,LDELTRA &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
  &,PINDX,PINDY,PGMDTX,PGMDTY &
- &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+ &,PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
  &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
  &,PDT &
  &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+ &,KVSEPC,KVSEPL &
  &,PLON,PLAT &
- &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
+ &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
  &,PR,PS &
- &,PUF,PVF,PWF &
+ &,PUF,PVF &
  &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+ &,CDLOCK)
 
 
 #include "tsmbkind.h"
-
-USE YOMMP    , ONLY : NSLCORE
 
 #ifdef DOC
 !**** *ELARMES - semi-LAgrangian scheme:
@@ -30,11 +30,11 @@ USE YOMMP    , ONLY : NSLCORE
 !     Purpose.
 !     --------
 
-!      The computation of the location of the medium point I of
+!      The computation of the location of the medium point "M" of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
-!     Trajectories are great circles.
-!      In ELARMES the trajectories are streight lines on the plane.
+!     Trajectories are great circles for spherical geometry.
+!      In ELARMES the trajectories are straight lines on the plane.
 
 !**   Interface.
 !     ----------
@@ -46,8 +46,7 @@ USE YOMMP    , ONLY : NSLCORE
 !        INPUT:
 !          KASLB1  - horizontal dimension of SLBUF1.
 !          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KFLEV   - vertical dimension.
 !          KGLN    - lower dimension for latitude.
@@ -58,46 +57,38 @@ USE YOMMP    , ONLY : NSLCORE
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
-!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
+!          LDVERCOR- .T./.F.: thin layer hypothesis relaxed/applied.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          KULOUT  - output logical unit.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KITER   - Number of iterations for computing the medium point.
-!          PVMAX1  - For a wind above this value, print of a warning.
-!          PVMAX2  - For a wind above this value, CALL ABOR1.
-!          LDVENIN - .T.: non interpolating vertical scheme.
-!                    .F.: interpolating vertical scheme.
+!          PVMAX1  - For "(a/rs)*wind" above this value, print of a warning.
+!          PVMAX2  - For "(a/rs)*wind" above this value, CALL ABOR1.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
-!          LDCUTRA - .T./.F.: Cobic/Trilinear interpolation for wind used in
-!                    the algorithm of trajectory research.
-!                    (currently only LDCUTRA=.F. is coded in the 3D model).
 !          LDELTRA - .T./.F.: "Elegant"/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
-!          PURL0   - U-component of the wind, to be interpolated.
-!          PVRL0   - V-component of the wind, to be interpolated.
-!          PWRL0   - W-component of the wind, to be interpolated.
-!          PURL    - U-component of the wind.
-!          PVRL    - V-component of the wind.
-!          PWRL    - W-component of the wind.
+!          PURL0   - U-component of "(a/rs)*wind", to be interpolated.
+!          PVRL0   - V-component of "(a/rs)*wind", to be interpolated.
+!          PWRL0   - "etadot", to be interpolated.
+!          PURL    - U-component of "(a/rs)*wind".
+!          PVRL    - V-component of "(a/rs)*wind".
+!          PWRL    - "etadot".
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
 !          PGMDTX  - m * DELTA t / DELTA x.
 !          PGMDTY  - m * DELTA t / DELTA y.
 !          PVETAF  - Values of ETA at full-levels.
 !          PVETAH  - Values of ETA at half levels.
+!          KRLEVX  - Dimension of KVAUTF.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
-!          KVAUTN  - Help table for vertical box search: gives the number
-!                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -112,20 +103,24 @@ USE YOMMP    , ONLY : NSLCORE
 !                      2 * Delta t otherwise.
 !                    For a 2TLSL scheme, PDT is always the timestep Delta t.
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
+!          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
-!          PSILON  - sinus of the grid-point longitude on the
+!          PSILON  - sine of the grid-point longitude on the
 !                    computational sphere.
-!          PGEMU   - sinus of the grid-point geographical latitude.
-!          PGSQM2  - cosinus of the grid-point geographical latitude.
-!          PGECLO  - cosinus of the grid-point geographical longitude.
-!          PGESLO  - sinus of the grid-point geographical longitude.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
+
+!        INPUT/OUTPUT:
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
 !          PLON    - x-coordinate of the "true" origin point.
@@ -136,23 +131,18 @@ USE YOMMP    , ONLY : NSLCORE
 !          PSINCO  - y-coordinate of the medium point (projection back to C+I
 !                    zone if trajectory goes outside). The protection concerns
 !                    the whole length of the trajectory.
-!          PSINLA  - sinus of the interpolation point geographic latitude.
-!          PCOPHI  - cosinus of the geographic angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
 !          PR      - first element of the wind displacement matrix.
 !          PS      - second element of the wind displacement matrix.
-!          PUF     - U-wind at the medium point necessary to
+!          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
 !                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
-!          PVF     - V-wind velocity at the medium point necessary to
+!          PVF     - V-comp of "(a/rs)*wind" at the medium point necessary to
 !                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
-!          PWF     - Vertical velocity at the medium point necessary to
-!                    find the positions of the medium and origin points.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -168,6 +158,10 @@ USE YOMMP    , ONLY : NSLCORE
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -213,13 +207,21 @@ USE YOMMP    , ONLY : NSLCORE
 !               'krlatx', 'kindlat' and 'pdllat' become useless.
 !        Modified 00-11-10 by I. GOSPODINOV: phasing.
 !        Modified 01-03-16 by M. Janousek: adaptation to on-demand s-L comm.
+!        Modified 01-06-26 by K. YESSAD:
+!         - cleanings (remove useless variables),
+!           update or correct some comments, especially in the context of the
+!           introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
+!           are interpolated and no longer winds if lvercor=true).
+!         - relaxation of thin layer hypothesis.
+!        Modified 02-03-21 by K. YESSAD: pruning and some other cleanings.
+!
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-! INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -233,8 +235,7 @@ INTEGER_M,INTENT(IN) ::  KDLUN
 INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
-INTEGER_M,INTENT(INOUT) ::  KVSEPC
-INTEGER_M,INTENT(INOUT) ::  KVSEPL
+LOGICAL,INTENT(IN) ::  LDVERCOR
 LOGICAL,INTENT(IN) ::  LDFINDVSEP
 INTEGER_M,INTENT(IN) ::  KULOUT
 INTEGER_M,INTENT(IN) ::  KBUF
@@ -242,10 +243,8 @@ INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KITER
 REAL_B,INTENT(IN) ::  PVMAX1
 REAL_B,INTENT(IN) ::  PVMAX2
-LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDSETTLS
-LOGICAL,INTENT(IN) ::  LDCUTRA
 LOGICAL,INTENT(IN) ::  LDELTRA
 REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
@@ -259,10 +258,9 @@ REAL_B,INTENT(IN) ::  PGMDTX(KPROMA)
 REAL_B,INTENT(IN) ::  PGMDTY(KPROMA)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
-INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
-REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 INTEGER_M,INTENT(IN) ::  KRLEVX
+INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
+REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
@@ -287,7 +285,12 @@ REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
 
-! OUTPUT:
+! * INPUT/OUTPUT:
+INTEGER_M,INTENT(INOUT) ::  KVSEPC
+INTEGER_M,INTENT(INOUT) ::  KVSEPL
+
+! * OUTPUT:
+!   (apparent "INOUT" but actually "output" for PR and PS).
 REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA,KFLEV)
@@ -295,58 +298,66 @@ REAL_B,INTENT(OUT) ::  PSINCO(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSINLA(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLEV  (KPROMA,KFLEV)
-INTEGER_M,INTENT(OUT) ::  KDLX(KFLEV)
-REAL_B,INTENT(OUT) ::  PR (KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PS (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PR (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PS (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PUF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PWF(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) :: PDLO (KPROMA,KFLEV,0:3)
 INTEGER_M,INTENT(OUT) :: KL0 (KPROMA,KFLEV,0:3)
 INTEGER_M,INTENT(OUT) :: KLH0 (KPROMA,KFLEV,0:3)
+REAL_B,INTENT(OUT) :: PDLO (KPROMA,KFLEV,0:3)
 REAL_B,INTENT(OUT) :: PDLAT(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PDVER(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PVINTW(KPROMA,KFLEV,2:4)
 
-! LOCAL INTEGER:
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN)  :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IHVI
-INTEGER_M :: ILEV
 INTEGER_M :: ILEVEXP
-INTEGER_M :: ILEVM1
-INTEGER_M :: ILEVP1
 INTEGER_M :: IROFEXP
 INTEGER_M :: IROT
 INTEGER_M :: ISTESB
 INTEGER_M :: ISTEST
-INTEGER_M :: IWISA(4)
+INTEGER_M :: ITIP
 INTEGER_M :: JITER
 INTEGER_M :: JLEV
 INTEGER_M :: JROF
 
-! LOCAL REAL:
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLINTV
+
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDGUN, ZDGUX, ZDLUN, ZDLUX
 REAL_B :: ZEW, ZEWX
-REAL_B :: ZFAC
 REAL_B :: ZINDX, ZINDY, ZINEZ, ZINEZV(KPROMA)
 REAL_B :: ZLEVB, ZLEVO, ZLEVT
-REAL_B :: ZMILI, ZMILS
 REAL_B :: ZNOR, ZNORX
 REAL_B :: ZPU, ZPV
-REAL_B :: ZRAP, ZRAPI, ZRAPS
 REAL_B :: ZTXO, ZTYO
-REAL_B :: ZUSDLI, ZUSDLS
+REAL_B :: ZUSELESS1, ZUSELESS2
 REAL_B :: ZVMAX1, ZVMAX2
+
+! * LOCAL REAL ARRAYS:
+REAL_B :: ZWF(KPROMA,KFLEV)
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ELARMES') CALL ABOR1('ELARMES: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
 
-!*** The displacement matrix PR, PS is set here. It regards
-!    possible NWLAG = 1 option, which is not interesting in
-!    the case of the plane. If ever, PR and PS needs to be
+!*** The displacement matrix PR, PS is set here.
+!    If ever, PR and PS needs to be
 !    calculated by ELARCHE (analog to PP, PQ matrix).
 
 ZNOR=_ZERO_
@@ -373,10 +384,18 @@ DO JLEV=1,KFLEV
 ENDDO
 
 IF (ZNOR > ZVMAX1) THEN
-  WRITE(KULOUT,*) ' MAX V WIND=',SQRT(ZNOR)
+  IF (LDVERCOR) THEN
+    WRITE(KULOUT,*) ' MAX (a/rs)*V WIND=',SQRT(ZNOR)
+  ELSE
+    WRITE(KULOUT,*) ' MAX V WIND=',SQRT(ZNOR)
+  ENDIF
 ENDIF
 IF (ZEW > ZVMAX1) THEN
-  WRITE(KULOUT,*) ' MAX U WIND=',SQRT(ZEW)
+  IF (LDVERCOR) THEN
+    WRITE(KULOUT,*) ' MAX (a/rs)*U WIND=',SQRT(ZEW)
+  ELSE
+    WRITE(KULOUT,*) ' MAX U WIND=',SQRT(ZEW)
+  ENDIF
 ENDIF
 IF (ZNOR > ZVMAX2) THEN
   ZNOR=_ZERO_
@@ -390,11 +409,19 @@ IF (ZNOR > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  WRITE(KULOUT,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
+  IF (LDVERCOR) THEN
+    WRITE(KULOUT,*) ' (a/rs)*V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
+  ELSE
+    WRITE(KULOUT,*) ' V WIND =',SQRT(ZNOR),' IS TOO STRONG, EXPLOSION.'
+  ENDIF
   WRITE(KULOUT,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(KULOUT,*) ' PCOLON= ',PCOLON(IROFEXP)
   WRITE(KULOUT,*) ' PGEMU = ',PGEMU(IROFEXP)
-  CALL ABOR1(' !!!V WIND TOO STRONG, EXPLOSION!!!')
+  IF (LDVERCOR) THEN
+    CALL ABOR1(' !!!(a/rs)*V WIND TOO STRONG, EXPLOSION!!!')
+  ELSE
+    CALL ABOR1(' !!!V WIND TOO STRONG, EXPLOSION!!!')
+  ENDIF
 ENDIF
 IF (ZEW > ZVMAX2) THEN
   ZEW=_ZERO_
@@ -408,23 +435,19 @@ IF (ZEW > ZVMAX2) THEN
       ENDIF
     ENDDO
   ENDDO
-  WRITE(KULOUT,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
+  IF (LDVERCOR) THEN
+    WRITE(KULOUT,*) ' (a/rs)*U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
+  ELSE
+    WRITE(KULOUT,*) ' U WIND =',SQRT(ZEW),' IS TOO STRONG, EXPLOSION.'
+  ENDIF
   WRITE(KULOUT,*) ' LEVEL= ',ILEVEXP,' POINT= ',IROFEXP
   WRITE(KULOUT,*) ' PCOLON= ',PCOLON(IROFEXP)
   WRITE(KULOUT,*) ' PGEMU = ',PGEMU(IROFEXP)
-  CALL ABOR1(' !!!U WIND TOO STRONG, EXPLOSION!!!')
-ENDIF
-
-IF (LDVENIN) THEN
-  IWISA(3)=1
-ELSE
-  IWISA(3)=0
-ENDIF
-
-IF (LDCUTRA) THEN
-  IWISA(4)=1
-ELSE
-  IWISA(4)=0
+  IF (LDVERCOR) THEN
+    CALL ABOR1(' !!!(a/rs)*U WIND TOO STRONG, EXPLOSION!!!')
+  ELSE
+    CALL ABOR1(' !!!U WIND TOO STRONG, EXPLOSION!!!')
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -445,7 +468,6 @@ DO JITER=1,KITER
 
   ZLEVT=PVETAF(0)
   ZLEVB=PVETAF(KFLEV+1)
-  ZFAC=REAL(KRLEVX,JPRB)/(PVETAF(KFLEV+1)-PVETAF(0))
   ISTEST=0
   ISTESB=0
 
@@ -488,7 +510,7 @@ DO JITER=1,KITER
 
 !       * computations on a vertical.
 
-        PWF(JROF,JLEV)=PWRL(JROF,JLEV)
+        ZWF(JROF,JLEV)=PWRL(JROF,JLEV)
         ZLEVO=PVETAF(JLEV)-PDT*PWRL(JROF,JLEV)*ZINEZ
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-_HALF_)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-_HALF_)))
@@ -509,7 +531,7 @@ DO JITER=1,KITER
       DO JROF=KSTART,KPROF
 
 !       * ZPU,ZPV are the coordinates of VM in the local repere
-!         related to G.
+!         related to F.
 
         ZINDX=PINDX(JROF)
         ZINDY=PINDY(JROF)
@@ -520,7 +542,7 @@ DO JITER=1,KITER
         IF(LDSETTLS) THEN
           ZPU=_HALF_*(PUF(JROF,JLEV)+PURL(JROF,JLEV))
           ZPV=_HALF_*(PVF(JROF,JLEV)+PVRL(JROF,JLEV))
-          PWF(JROF,JLEV)=_HALF_*(PWF(JROF,JLEV)+PWRL(JROF,JLEV)*ZINEZ)
+          ZWF(JROF,JLEV)=_HALF_*(ZWF(JROF,JLEV)+PWRL(JROF,JLEV)*ZINEZ)
         ELSE
           ZPU=PUF(JROF,JLEV)
           ZPV=PVF(JROF,JLEV)
@@ -557,7 +579,7 @@ DO JITER=1,KITER
 
 !       * computations on a vertical.
 
-        ZLEVO=PVETAF(JLEV)-PDT*PWF(JROF,JLEV)*ZINEZ
+        ZLEVO=PVETAF(JLEV)-PDT*ZWF(JROF,JLEV)*ZINEZ
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-_HALF_)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-_HALF_)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
@@ -581,79 +603,38 @@ DO JITER=1,KITER
      &ISTESB,' TIMES.'
   ENDIF
 
-  IF (LDVENIN) THEN
-
-    DO JLEV=1,KFLEV
-      ZMILS=_HALF_*(PVETAF(JLEV-1)+PVETAF(JLEV))
-      ZMILS=REAL(INT(ZFAC*ZMILS)+1,JPRB)/ZFAC
-      ZMILI=_HALF_*(PVETAF(JLEV+1)+PVETAF(JLEV))
-      ZMILI=REAL(INT(ZFAC*ZMILI),JPRB)/ZFAC
-      ZUSDLS=_ONE_/(ZMILS-PVETAF(JLEV))
-      ZUSDLI=_ONE_/(ZMILI-PVETAF(JLEV))
-      KDLX(JLEV)=0
-      DO JROF=KSTART,KPROF
-        ZLEVO=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-        ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        ZRAPS=(ZLEVO-PVETAF(JLEV))*ZUSDLS
-        ZRAPI=(ZLEVO-PVETAF(JLEV))*ZUSDLI
-        ZRAP=MAX(ZRAPS,ZRAPI)
-        KDLX(JLEV)=MAX(KDLX(JLEV),INT(ZRAP))
-      ENDDO
-      IF (KDLX(JLEV) /= 0) THEN
-        DO JROF=KSTART,KPROF
-          ZLEVO=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-          ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-          ILEV=KVAUTN(NINT(ZLEVO*ZFAC))
-!         * Adjustement of ILEV by +/-1 if necessary:
-          IF(ZLEVO < PVETAF(ILEV)) THEN
-            ILEVM1=MAX(ILEV-1,1)
-            IF(ABS(ZLEVO-PVETAF(ILEVM1)) < PVETAF(ILEV)-ZLEVO) ILEV=ILEVM1
-          ELSE
-            ILEVP1=MIN(ILEV+1,KFLEV)
-            IF(ABS(PVETAF(ILEVP1)-ZLEVO) < ZLEVO-PVETAF(ILEV)) ILEV=ILEVP1
-          ENDIF
-          PLEV(JROF,JLEV)=_HALF_*(PVETAF(ILEV)+PVETAF(JLEV))
-        ENDDO
-      ELSE
-        DO JROF=KSTART,KPROF
-          PLEV(JROF,JLEV)=PVETAF(JLEV)
-        ENDDO
-      ENDIF
-    ENDDO
-
-  ENDIF
-
-
-!*       2.2   DETERMINATION OF THE WIND AT THE MEDIUM POINT "M".
+!*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT THE MEDIUM POINT "M".
 
   IF(JITER /= KITER) THEN
 
 !   If (LDSETTLS=T or LDELTRA=T)
-!   and JITER < KITER the wind is interpolated at
+!   and JITER < KITER "(a/rs)*wind" is interpolated at
 !   the origin point "O" instead of at the medium point "M".
 !   In the other cases the wind is interpolated at "M".
 
-    IWISA(1)=1
-    IWISA(2)=3
     IHVI=0
     IROT=0
+    ITIP=1
+    LLINTV=.TRUE.
 
-    CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
-     &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-     &,IHVI,KBUF,KSTABUF &
-     &,KVSEPC,KVSEPL,LDFINDVSEP &
-     &,IWISA,IROT,LDPLANE &
+    CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
+     &,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
+     &,IHVI,KBUF,KSTABUF,LDFINDVSEP,LLINTV &
+     &,ITIP,IROT,LDPLANE &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-     &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
-     &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+     &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+     &,PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX &
      &,PURL0,PVRL0,PWRL0 &
+     &,KVSEPC,KVSEPL &
      &,PLON,PLAT &
      &,PR,PS &
-     &,PUF,PVF,PWF &
+     &,PUF,PVF,ZWF &
      &,KL0,KLH0,PDLO &
-     &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+     &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+     &,ZUSELESS1,ZUSELESS2 &
+     &,'LARCINA')
 
   ELSE
 
@@ -664,6 +645,8 @@ DO JITER=1,KITER
   ENDIF
 
 ENDDO
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ELARMES

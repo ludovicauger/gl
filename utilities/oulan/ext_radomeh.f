@@ -3,7 +3,6 @@
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
-
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
 #include "oulan_yompin.h"
@@ -142,6 +141,8 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO

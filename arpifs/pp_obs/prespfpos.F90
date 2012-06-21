@@ -3,7 +3,10 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,&
-            &NSTOP    ,LALLOPR
+           &NSTOP    ,LALLOPR  ,LELAM    ,NOPGMR
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMINI   , ONLY : NEINI
 USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFGPUA   ,NFLEVL   ,NS2D     ,NS3D
 USE YOMGPSK  , ONLY : GPSUABUF
@@ -82,6 +85,7 @@ USE YOMFA    , ONLY : NVGRIB
 !     --------------
 !        Original : 98-01-28 from STEPO
 !    R. El Khatib : 01-03-16 Control with NGRSP for aladin
+!       R. El Khatib 02-03-19 lagged Fourier diffusion before packing
 !    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
@@ -143,6 +147,9 @@ IF (LFPOS.OR.LDVPP) THEN
       LDRESP=.TRUE.
     ENDIF
     IF (NSTOP > 0.AND.(.NOT.LFPART2).AND.(.NOT.LARPEGEF.OR.NVGRIB /= 0)) THEN
+      IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
+        CALL FSPGLHLAG
+      ENDIF       
 !           Set fields to be packed
       CALL SPACONVERT(.TRUE.)
 !           Packing

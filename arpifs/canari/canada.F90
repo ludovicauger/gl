@@ -84,7 +84,6 @@ INTEGER_M :: KNPR(KNBPH,KNBPV)
 REAL_B ::    ZPRESS(KNBPV), ZSIGP(JPNVX,KNBPV)
 REAL_B ::    ZDXMB(JPNPM,KNLX,KNBPV*2), ZPOIDS(JPNPM2,KNLX,KNBPV)
 REAL_B ::    ZDXMBV(JPNPM,KNLX,KNBPV*2)
-INTEGER_M :: IUTILT(3)
 
 !  Variables statiques sauvegardees
 !     1) resultats de la selection statistique

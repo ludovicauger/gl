@@ -57,12 +57,16 @@ SUBROUTINE WRMLPP(CDCONF)
 !       Modified  92-09-16  R. El Khatib (parameterization of file name)
 !       Modified  93-10-29 M.Hamrud (split in two routines, one for
 !       writing out in GRIB, one for ARPEGE file output)                   
+!       R. El Khatib 02-03-19 lagged Fourier diffusion before writing out
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
-
+USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,NOPGMR
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMINI   , ONLY : NEINI
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -70,20 +74,33 @@ CHARACTER*1 CDCONF
 
 !     ------------------------------------------------------------------
 
-!*       1.    CALL APPROPRIATE OUTPUT ROUTINE
+!*       1.    LAGGED FOURIER SPACE DIFFUSION
+!              ------------------------------
+
+IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
+  WRITE(NULOUT,*) 'WRMLPP : FOURIER SPACE DIFFUSION CALLED'
+  CALL WRSPEC
+  CALL FSPGLHLAG
+ENDIF
+
+!*       2.    CALL APPROPRIATE OUTPUT ROUTINE
 !              -------------------------------
 
+!*       2.1   GRIB OUTPUT
 
-!*       1.1   GRIB OUTPUT
 IF(LGRBOP.AND.(.NOT.LFPOS)) THEN
   CALL WRMLPPG(CDCONF)
 ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
+
 IF(.NOT.LGRBOP) THEN
   CALL WRMLPPADM(CDCONF)
 ENDIF
 
+IF (NOPGMR==4.AND.((NEINI /= 0).OR.(NSTEP>NSTAR2))) THEN
+  CALL RDSPEC(.FALSE.)
+ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

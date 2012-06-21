@@ -12,8 +12,8 @@ SAVE
 !*   Buffer for trajectory array at time t-dt (nonhydrostatic dynamics)
 
 !    NLENNH95B                    : length of buffer for 3D fields
-!    TRAJNH(0:NSTOP,NLENNH95B)    : buffer for 3D fields
-!    NSTANH95B(NDGSA:NDGEN)       : start adresses for packets within 
+!    TRAJNH(NLENNH95B,0:NSTOP)    : buffer for 3D fields
+!    NSTANH95B(NDGSAG:NDGENG)     : start adresses for packets within 
 !                                   buffer
 
 INTEGER_M :: NLENNH95B

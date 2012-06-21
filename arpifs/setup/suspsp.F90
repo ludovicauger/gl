@@ -6,7 +6,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NDGLG
 USE YOMCT0   , ONLY : NPROC    ,LELAM    ,NPRTRV   ,NPRTRW
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NBSETSP
-USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 
 #ifdef DOC
 
@@ -57,15 +57,22 @@ USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT
 
 IMPLICIT NONE
 
+! * INPUT/OUTPUT:
 REAL_B,    INTENT(INOUT) :: PSPSP (NSPEC2)
 
-!     Z0SPSP : mean value of surface pressure
-!     ISETW0 : Set-W processor owning wavenumber 0
-!     IPRW0  : processor owning Surface pressure wavenumber 0
+! * LOCAL INTEGER ARRAYS:
+INTEGER_M :: IPOSSP(NPRTRW+1)
 
-INTEGER_M :: ISETW0, IPRW0, ISEND, IRECV, JSETW, IPOSSP(NPRTRW+1), JGLG, JLON
-INTEGER_M :: JK
-REAL_B    :: Z0SPSP, ZBUF0(NPRTRW), ZREEL(NBDYSZ)
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: ISETW0 ! Set-W processor owning wavenumber 0
+INTEGER_M :: IPRW0  ! processor owning Surface pressure wavenumber 0
+INTEGER_M :: ISEND, IRECV, JK, JSETW
+
+! * LOCAL REAL SCALARS:
+REAL_B    :: Z0SPSP ! mean value of surface pressure
+
+! * LOCAL REAL ARRAYS:
+REAL_B    :: ZBUF0(NPRTRW), ZREEL(NGPTOT)
 
 !-----------------------------------------------------------
 

@@ -10,6 +10,7 @@ SUBROUTINE ECOUPL1AD(PGTF,KENDROWL,KFIELDS,KFFIELDS,KLEN,KSTA,KPTRGP)
 !     -------
 !       G. Radnoti
 !     Modifications.
+!      G. Radnoti: bug correction: mandatory argument KPTRGP
 !     --------------
 !        Original : 01-03-12
 
@@ -30,7 +31,7 @@ INTEGER_M :: KFIELDS
 INTEGER_M :: KFFIELDS 
 INTEGER_M :: KLEN
 INTEGER_M :: KSTA(KENDROWL)
-INTEGER_M , OPTIONAL, INTENT(IN) :: KPTRGP(KFIELDS)
+INTEGER_M :: KPTRGP(KFIELDS)
 ! Dummy array argument:
 REAL_B    :: PGTF(KFIELDS,KLEN)
 ! Local variables
@@ -71,37 +72,21 @@ DO JGL=1,KENDROWL
       ZALFA(1:IENDV-ISTV+1,:)=EALFA(ISTV:IENDV,:)
       ZGM(1:IENDV-ISTV+1)=GM(ISTV:IENDV)
       ZOROG(1:IENDV-ISTV+1)=OROG(ISTV:IENDV)
-      IF (PRESENT(KPTRGP)) THEN
        DO JJ=1,KFIELDS
        DO JI=IST,IEND1
          ZGT1(JI-IST+1,KPTRGP(JJ))=PGTF(JJ,JI)
        ENDDO
        ENDDO
-      ELSE
-       DO JJ=1,KFIELDS
-       DO JI=IST,IEND1
-         ZGT1(JI-IST+1,JJ)=PGTF(JJ,JI)
-       ENDDO
-       ENDDO
-      ENDIF
       CALL ELSCOT1AD(JGL,ZGM,ZOROG,ZALFA &
              &,ZGT1(1,IUT1),ZGT1(1,IVT1),ZGT1(1,ITT1)&
              &,ZGT1(1,IQT1),ZGT1(1,ILT1),ZGT1(1,IIT1)&
              &,ZGT1(1,ISPD1),ZGT1(1,ISVD1),ZGT1(1,ISVT1)&
              &,ZGT1(1,ISPT1))
-      IF (PRESENT(KPTRGP)) THEN
        DO JJ=1,KFIELDS
        DO JI=IST,IEND
          PGTF(JJ,JI)=ZGT1(JI-IST+1,KPTRGP(JJ))
        ENDDO
        ENDDO
-      ELSE
-       DO JJ=1,KFIELDS
-       DO JI=IST,IEND
-         PGTF(JJ,JI)=ZGT1(JI-IST+1,JJ)
-       ENDDO
-       ENDDO
-      ENDIF
 ENDDO
 DEALLOCATE(ZALFA)
 RETURN

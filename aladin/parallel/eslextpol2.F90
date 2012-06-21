@@ -68,6 +68,7 @@ ILFB=MIN(NDGUXG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
 ! domain by one column to the left and by two column to the
 ! right as does EXTX in vectorial version.
 
+CALL GSTATS(1131,0)
 !$OMP PARALLEL&
 !$OMP&PRIVATE(JL,IST,IEND,JFLD)
 
@@ -91,6 +92,7 @@ ENDDO
 !$OMP END DO
 
 !$OMP END PARALLEL
+CALL GSTATS(1131,1)
 
 RETURN
 END SUBROUTINE ESLEXTPOL2

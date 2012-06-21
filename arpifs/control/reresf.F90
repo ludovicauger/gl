@@ -64,7 +64,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULRCF   ,NPPPSH
 USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRTRW   ,NPRTRV   ,&
             &LNF
 USE YOMCT2   , ONLY : NSTAR2
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
+USE YOMDIM   , ONLY : NFLEVG   ,&
             &NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,NG3D9    ,&
             &NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,LGPUA   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA

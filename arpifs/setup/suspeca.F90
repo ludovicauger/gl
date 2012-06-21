@@ -10,7 +10,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
            &NSEFRE   ,NS3D
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
-           &NPRTRW
+           &NPRTRW   ,LFPART2
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
            &NBSETSP  ,MYSETW
 USE YOMMPG   , ONLY : NPOSSP
@@ -76,6 +76,7 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !          J. Masek : 01-06-25 rescaling of new NH variables
 !      R. El Khatib : 01-05-10 Harmonization with wrspeca ; remove blending (dead)
 !        R. El Khatib : 01-08-07 Pruning options
+!      C. Fischer : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -544,8 +545,12 @@ IF (IFLDSPG > 0) THEN
 
 !       2.7 Scale NH variables
 
-  IF ( LNHDYN .AND. N3DINI==0 ) THEN
-    CALL GNHPDVDCONV(PSPSP,PSPT,PSPSPD,PSPSVD,.FALSE.)
+  IF ( LNHDYN ) THEN
+    IF (.NOT.LFPART2) THEN
+!     Inside the post-processing the variables are not scaled 
+!     in order to remain independent from the model SI scheme. 
+      CALL GNHPDVDCONV(PSPSP,PSPT,PSPSPD,PSPSVD,.FALSE.)
+    ENDIF
   ENDIF
 
 ENDIF ! (IFLDSPG > 0)

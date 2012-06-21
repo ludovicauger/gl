@@ -99,11 +99,13 @@ SUBROUTINE REDUN(KTSLOT)
 !        SELEC   - MAKE LEVEL SELECTION
 !        REDSM   - FIND SYNOP MASS OBSERVATIONS REDUNDANT TO TEMP
 !        PUTDB  - PUT DATA BASE AWAY
+!        REDPROF - FIND REDUNDANT PROFILER REPORTS
 
 
 !**   MODIFICATIONS
 !     -------------
 !     98082900 : J-N Thepaut : allow for the use of french SYNOR stations
+!     27/11/2001 A. Deckmyn  : added profiler redundancy check (3.)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -116,6 +118,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMDB
+USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -234,6 +237,12 @@ CALL GETDB('REDUN',6,IRET,INFO,0,ZINFO,0,&
             -1, KTSLOT, -1, -1, -1)
 
 IF(IRET /= 0) THEN
+  IF (.NOT.LECMWF) THEN
+    WRITE(NULOUT,'(''     REDUN_6a; PROFILER REDUNDANCY CHECK'')')
+    ILEN = IRET
+    CALL REDPROF(ILEN)
+  ENDIF
+
   ILEN = IRET
   CALL REDML(ILEN)
   CALL PUTDB('REDUN',6,IRET,INFO,0,ZINFO,0)

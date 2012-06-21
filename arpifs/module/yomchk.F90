@@ -25,21 +25,21 @@ SAVE
 !                   longitude and latitude indices of gridpoints
 !                   indices de longitude et latitude, respectivement,
 !                   des points choisis
-!                   1 <= NYCHK(i) <= NDGL     1 <= NXCHK(i) <= NLOEN(NYCHK(i))
+!                   1 <= NYCHK(i) <= NDGLG    1 <= NXCHK(i) <= NLOEN(NYCHK(i))
 ! NFLDCHK         : number of "2d" spectral fields required
 !                   nombre de champs spectraux "2d" selectionnes
 !                   (champs a un niveau donne ou pression de surface ou ln(ps))
 ! NNFCHK(i), i=1,NFLDCHK :
 !                   fields indices
 !                   indices des champs choisis
-! 3d :  =(n-1)*NFLEV+k
-!       k= vertical level /niveau vertical  (1 <= k <= NFLEV)
+! 3d :  =(n-1)*NFLEVG+k
+!       k= vertical level /niveau vertical  (1 <= k <= NFLEVG)
 !       n=1 -> vorticity / tourbillon    n=2 -> divergence
 !       n=3 -> u                         n=4 -> v
 !       n=4+p -> p-th thermodynamic field / p-ieme variable thermodynamique
 !               (n=5 -> T  n=6 -> q)
 !       n=4+NFTHER+p -> p-th passive scalar field / p-ieme variable passive
-!       =(4+NFTHER+NFPASS)*NFLEV+1 -> ps or ln(ps)
+!       =(4+NFTHER+NFPASS)*NFLEVG+1 -> ps or ln(ps)
 ! LECHKPS =.TRUE. : ps required instead of ln(ps)
 !                   diagnostic sur ps et non ln(ps)
 

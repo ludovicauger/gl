@@ -1,14 +1,13 @@
 SUBROUTINE FPEZONE(LDBIP,KFIELDS,KFLDST,&
-                   &PBIBUF,KLENBUF,KSTABUF,KPCK,KEXP,&
-                   &PEBUF,KLENEBUF,KSTAEBUF,KEPCK,KEEXP)
+                   &PBIBUF,KLENBUF,KSTABUF,&
+                   &PEBUF,KLENEBUF,KSTAEBUF)
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : MYPROC
 USE YOMFPEZO , ONLY : NSTREFP  ,NFPEG    ,NFPEBLKS
-USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUN &
-           &,NFPGUN   ,NFPLUX   ,NFPGUX
+USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMFPSC2 , ONLY : NFPTBSRL
@@ -24,9 +23,8 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 !**    Interface.
 !      ----------
 !      *CALL* *FPEZONE(LDBIP,KFIELDS,KFLDST,
-!                      PBIBUF,KLENBUF,KSTABUF,KPCK,KEXP,
-!                      PEBUF,KLENEBUF,KSTAEBUF,KEPCK,
-!                      KEEXP)
+!                      PBIBUF,KLENBUF,KSTABUF,
+!                      PEBUF,KLENEBUF,KSTAEBUF)
 
 !      Explicit arguments :
 !      --------------------
@@ -36,13 +34,9 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 !        PBIBUF  : biperiodicisation buffer
 !        KLENBUF : length of biperiodicisation buffer
 !        KSTABUF : starting address of rows in biperiodicisation buffer
-!        KPCK    : packing factor for biperiodicisation data
-!        KEXP    : number of bits used for expone,t when packing biperiodicisation data
 !        PEBUF   : E-zone buffer
 !        KLENEBUF: length of E-zone buffer
 !        KSTAEBUF: starting address of rows in E-zone buffer
-!        KEPCK   : packing factor for E-zone data
-!        KEEXP   : number of bits used for expone,t when packing E-zone data
 
 !      Implicit arguments :  see USE above
 !      --------------------
@@ -59,6 +53,7 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 !        R. El Khatib 99-02-03 new interface to EXTFPF ; reunification SM/DM ;
 !                              symetry EXTFPEZO/INCFPEZO.
 !        R. Randriamampianina Remove all *IO* 
+!        R. El Khatib : 01-08-07 Pruning options
 !     -------------------------------------------------------------
 #endif
 
@@ -66,9 +61,7 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 IMPLICIT NONE
 INTEGER_M,   INTENT(IN)  :: KFIELDS, KFLDST, KLENBUF, KLENEBUF
 INTEGER_M,   INTENT(IN)  :: KSTABUF(NFPTBSRL), KSTAEBUF(NFPEBLKS)
-INTEGER_M,   INTENT(IN)  :: KPCK, KEXP
-INTEGER_M,   INTENT(IN)  :: KEPCK, KEEXP
-LOGICAL,   INTENT(IN)  :: LDBIP(KFLDST)
+LOGICAL,     INTENT(IN)  :: LDBIP(KFLDST)
 REAL_B,      INTENT(IN)  :: PBIBUF(KLENBUF)
 REAL_B,      INTENT(OUT) :: PEBUF(KLENEBUF)
 
@@ -142,8 +135,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*       2.3 EXTRACT CORE AND DISTRIBUTE IT TO PROCESSOR COMPUTING E-ZONE
 
-  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,&
-   &KLENBUF,KSTABUF,IBFA,KPCK,KEXP,ZREAL,IZVAL,INFD,IFLDOFF)
+  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,KLENBUF,KSTABUF,IBFA,ZREAL,IZVAL,INFD,&
+   &IFLDOFF)
 
 !*       2.4 "E-ZONE" PROCESSORS BIPERIODICISE THEN EXTRACT GLOBAL E-ZONE
 
@@ -153,15 +146,14 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
     IEFAL=IBFA-1+IFLDOFF(MYPROC)+INFL
 
     IF (ALL(LDBIP(IBFAL:IEFAL))) THEN
-      CALL FPBIPER(NFPLUN,NFPLUX,NFPGUN,NFPGUX,NLON(1),NLAT(1),&
-       &INFL,IZVAL,ZREAL,.TRUE.,.TRUE.)
+      CALL FPBIPER(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,IZVAL,ZREAL)
     ELSE
       IFIELD=1
       DO JFIELD=1,INFL
         IFLDA=IBFAL-1+JFIELD
         IF (LDBIP(IFLDA)) THEN
-          CALL FPBIPER(NFPLUN,NFPLUX,NFPGUN,NFPGUX,NLON(1),&
-           &NLAT(1),IFIELD,IZVAL,ZREAL(1,JFIELD),.TRUE.,.TRUE.)
+          CALL FPBIPER(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,IZVAL,&
+           &ZREAL(1,JFIELD))
         ENDIF
       ENDDO
     ENDIF
@@ -192,8 +184,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*      2.5 GO FROM FIELD-DISTRIBUTED E-ZONE TO E-ZONE-DISTRIBUTED FIELDS
 
-  CALL INCFPEZO(INFG,INFL,KFIELDS,PEBUF,&
-   &KLENEBUF,KSTAEBUF,IBFA,KEPCK,KEEXP,ZFIELDEG,INFD,IFLDOFF)
+  CALL INCFPEZO(INFG,INFL,KFIELDS,PEBUF,KLENEBUF,KSTAEBUF,IBFA,ZFIELDEG,INFD,&
+   &IFLDOFF)
 
   DEALLOCATE(ZFIELDEG)
 

@@ -3,7 +3,6 @@ SUBROUTINE GPGEOTOP(KST,KEND,POROG,PT,PQ,PL,PI,PSP,PGEOTOP)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 
 #ifdef DOC
@@ -52,6 +51,7 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 !     Modifications.
 !     --------
 !        Original : 99-04-07
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -93,15 +93,9 @@ CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PQ,PI,PL,ZCP,ZR,ZKAP)
 !*       2.    PRESSURES AND ARRAYS RELATED TO HYBRID COORDINATE
 !              -------------------------------------------------
 
-IF (NLOSP == 0) THEN
-  DO JROF = KST, KEND
-    ZPRESH(JROF,NFLEVG) = EXP(PSP(JROF))
-  ENDDO
-ELSE
-  DO JROF = KST, KEND
-    ZPRESH(JROF,NFLEVG) = PSP(JROF)
-  ENDDO
-ENDIF
+DO JROF = KST, KEND
+  ZPRESH(JROF,NFLEVG) = EXP(PSP(JROF))
+ENDDO
 CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZPRESH)
 CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,ZPRESH,ZDELP,ZRDELP,&
  &ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)

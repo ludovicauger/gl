@@ -1,5 +1,5 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
-&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN)
+&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS)
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -48,6 +48,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        02-04-11 A. Bogatchev: Passing of TCDIS
 
 !     ------------------------------------------------------------------
 
@@ -67,6 +68,7 @@ USE TPMALD_DISTR
 USE TPMALD_FFT
 USE TPMALD_FIELDS
 USE TPMALD_GEO
+USE TPMALD_TCDIS
 
 
 USE ESET_RESOL_MOD
@@ -87,6 +89,7 @@ INTEGER_M ,INTENT(IN) :: KSMAX,KDGL
 INTEGER_M ,INTENT(IN) :: KMSMAX, KDGUX
 
 REAL_B    ,OPTIONAL,INTENT(IN) :: PEXWN, PEYWN
+REAL_B    ,OPTIONAL,INTENT(IN) :: PTCDIS
 LOGICAL   ,OPTIONAL,INTENT(IN) :: LDSPLIT
 LOGICAL   ,OPTIONAL,INTENT(IN) :: LDLINEAR_GRID
 INTEGER_M ,OPTIONAL,INTENT(IN) :: KAPSETS
@@ -102,7 +105,11 @@ LOGICAL :: LLP1,LLP2
 
 !     ------------------------------------------------------------------
 
-
+IF(.NOT.PRESENT(PTCDIS)) THEN
+ TCDIS=_HALF_
+ELSE
+ TCDIS=PTCDIS
+ENDIF
 IF(MSETUP0 /= 1) THEN
   CALL ABOR1('ESETUP_TRANS: SETUP_TRANS0 HAS TO BE CALLED BEFORE ESETUP_TRANS')
 ENDIF
@@ -137,7 +144,6 @@ ENDIF
 
 ! Point at structures due to be initialized
 CALL ESET_RESOL(NDEF_RESOL)
-write(*,*) 'after eset_resol'
 IF(LLP1) WRITE(NOUT,*) '=== DEFINING RESOLUTION ',NCUR_RESOL
 
 
@@ -202,22 +208,17 @@ ENDIF
 
 ! Setup distribution independent dimensions
 CALL ESETUP_DIMS
-write(*,*) 'after esetup_dims'
 IF (PRESENT(PEXWN)) GALD%EXWN=PEXWN
 IF (PRESENT(PEYWN)) GALD%EYWN=PEYWN
 
 ! First part of setup of distributed environment
 CALL SUEMP_TRANS_PRELEG
-write(*,*) 'after suemp_trans_preleg'
 ! Compute arrays related to grid-point geometry
 CALL ESETUP_GEOM
-write(*,*) 'after esetup_geom'
 ! Second part of setup of distributed environment
 CALL SUEMP_TRANS
-write(*,*) 'after suemp_trans'
 ! Initialize Fast Fourier Transform package
 CALL SUEFFT
-write(*,*) 'after suefft'
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

@@ -49,7 +49,7 @@ SUBROUTINE SURINC
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX   ,NSEFRE, NFLEVG   ,&
+USE YOMDIM   , ONLY : NPROMA   ,NSMAX   ,NSEFRE, NFLEVG   ,&
                  &    NS3D,  NS2D  ,LSPO3
 USE YOMDPHY  , ONLY : NGPP     ,NVPD
 USE YOMLAP   , ONLY : NATLM0

@@ -16,7 +16,7 @@ SUBROUTINE ERELSPE(KPDG,POCE,PREL,PSPCM)
 !    *CALL* *ERELSPE ( KPDG, POCE, PREL, PSPCM )*
 
 !       *KPDG*        - Number of grid points
-!       *PREL*        - Orography (Input/Output)
+!       *PREL*        - Orography
 !       *POCE*        - Fraction of ocean
 !       *PSPCM*       - Threshold used to define ocean on the grid
 
@@ -52,8 +52,8 @@ SUBROUTINE ERELSPE(KPDG,POCE,PREL,PSPCM)
 !        P. Le Moigne , 980929 : minimization parallelized.
 !        D. Giard , 990611 : biperiodisation already performed
 !        V. Ivanovici, 990921 : call of ECHKREL
-!        D. Giard, 000915 : message passing
-!        M. Szczech 01-03-15 : phasing->al15 (lmessp cleaning)
+!        D. Giard, 000915 : PREL as input only
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 #endif
 
@@ -61,9 +61,8 @@ SUBROUTINE ERELSPE(KPDG,POCE,PREL,PSPCM)
 
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV    ,XENM
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,&
-            &NSEFRE   ,NSPEC2
-USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMCLA   , ONLY : LNEWORO3 ,NDIAOR
 USE YOM_DISTRIBUTED_VECTORS
@@ -83,11 +82,11 @@ REAL_B :: POCE(KPDG),PREL(KPDG)
 
 
 !     LOCAL ARRAYS
-REAL_B :: ZRNM(NSPEC2),ZREV(NBDYSZ)
+REAL_B :: ZRNM(NSPEC2),ZREV(NGPTOT)
 TYPE (DISTRIBUTED_VECTOR) :: ZXRNM,ZXSNM
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBID, ID, IMODE, INDIC, IRZ, ITERMAX, JS, JX, JY
+INTEGER_M :: IBID, IMODE, IRZ, ITERMAX, JS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDF1, ZF, ZRXMIN
@@ -214,17 +213,7 @@ ENDDO
 
 CALL ESPEREE(1,1,ZRNM,XREV)
 
-!*    EXTRACT THE OROGRAPHY FOR C+I DOMAIN
-
-ID= 1
-
-INDIC=0
-DO JY=NDGUN,NDGUX
-  DO JX=NDLUN,NDLUX
-    INDIC=INDIC + 1
-    PREL(INDIC)=XREV(JX+NSTAGP(JY)-ID)
-  ENDDO
-ENDDO
+!     ------------------------------------------------------------------
 
 9001 FORMAT(' INITIAL VALUE FOR STD ENVELOPE ',E12.5)
 9002 FORMAT(' INITIAL VALUE ',E12.5)

@@ -7,7 +7,7 @@ SUBROUTINE BALVERTAD(PSPZZP)
 
 !     Arguments.
 !     ----------
-!       Output : PSPZZP(NFLEV,NSPEC2) - balanced P values for BALSTAT
+!       Output : PSPZZP(NFLEVG,NSPEC2) - balanced P values for BALSTAT
 
 !     Externals. TRMTOS MXMAOP TRSTOM
 !     ----------

@@ -30,6 +30,7 @@ SUBROUTINE SUEBICU
 !        94-01-20 G. Radnoti set EALFA=1 in E-zone after spectral transforms
 !        Modified : 96-06-11 L.D. ->AL06
 !        01-03-14 M. Szczech : Phasing ->AL15 (no more lmessp)
+!        R. El Khatib : 01-08-07 Pruning options
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,7 +57,6 @@ IMPLICIT NONE
 REAL_B :: ZB     (NBZONL+1,NBZONG+1,NGALEF)
 REAL_B :: ZEALP  (NGALEF)
 REAL_B :: ZEPA   (JPALFNM)
-INTEGER_M :: IEAL(JPALFNM),INAL(JPALFNM),IMAL(JPALFNM)
 REAL_B :: ZEALFA(0:NDLSM,NGALEF,NDGSAG:NDGENG)
 
 !     LOCAL INTEGER SCALARS
@@ -78,18 +78,16 @@ IF (LECOBI) THEN
 !*   1. Set default values and modify them.
 !       -----------------------------------
 
-  IEAL=2
-  INAL=1
-  IMAL=1
-  ZEPA=_TWO_
+  ZEPA(:)=2.16_JPRB
+  ZEPA(3)=5.52_JPRB
   ZEALFA=0
 
   CALL POSNAM(NULNAM,'NEMBICU')
   READ(NULNAM,NEMBICU)
 
-  NEAL(1)=IEAL(1)
-  NNAL(1)=INAL(1)
-  NMAL(1)=IMAL(1)
+  NEAL(1)=2
+  NNAL(1)=3
+  NMAL(1)=1
   REPA(1)=ZEPA(1)
   NFALFA=1
   ZEPS=1.E-4_JPRB
@@ -107,36 +105,36 @@ IF (LECOBI) THEN
 
     IF ( NBICOU == 2 ) THEN
       JFLD=JFLD+1
-      NEAL(JFLD)=IEAL(1)
-      NNAL(JFLD)=INAL(1)
-      NMAL(JFLD)=IMAL(1)
+      NEAL(JFLD)=2
+      NNAL(JFLD)=3
+      NMAL(JFLD)=1
       REPA(JFLD)=ZEPA(1)
       NFALFA(1)=JFLD
     ENDIF
 
     IF ( NBICOT == 2 ) THEN
       JFLD=JFLD+1
-      NEAL(JFLD)=IEAL(2)
-      NNAL(JFLD)=INAL(2)
-      NMAL(JFLD)=IMAL(2)
+      NEAL(JFLD)=2
+      NNAL(JFLD)=3
+      NMAL(JFLD)=1
       REPA(JFLD)=ZEPA(2)
       NFALFA(2)=JFLD
     ENDIF
 
     IF ( NBICOQ == 2 ) THEN
       JFLD=JFLD+1
-      NEAL(JFLD)=IEAL(3)
-      NNAL(JFLD)=INAL(3)
-      NMAL(JFLD)=IMAL(3)
+      NEAL(JFLD)=2
+      NNAL(JFLD)=3
+      NMAL(JFLD)=1
       REPA(JFLD)=ZEPA(3)
       NFALFA(3)=JFLD
     ENDIF
 
     IF ( NBICOP == 2 ) THEN
       JFLD=JFLD+1
-      NEAL(JFLD)=IEAL(4)
-      NNAL(JFLD)=INAL(4)
-      NMAL(JFLD)=IMAL(4)
+      NEAL(JFLD)=2
+      NNAL(JFLD)=3
+      NMAL(JFLD)=1
       REPA(JFLD)=ZEPA(4)
       NFALFA(4)=JFLD
     ENDIF
@@ -144,17 +142,17 @@ IF (LECOBI) THEN
     IF (LNHDYN) THEN
       IF ( NBICPD == 2 ) THEN
         JFLD=JFLD+1
-        NEAL(JFLD)=IEAL(5)
-        NNAL(JFLD)=INAL(5)
-        NMAL(JFLD)=IMAL(5)
+        NEAL(JFLD)=2
+        NNAL(JFLD)=3
+        NMAL(JFLD)=1
         REPA(JFLD)=ZEPA(5)
         NFALFA(5)=JFLD
       ENDIF
       IF ( NBICVD == 2 ) THEN
         JFLD=JFLD+1
-        NEAL(JFLD)=IEAL(6)
-        NNAL(JFLD)=INAL(6)
-        NMAL(JFLD)=IMAL(6)
+        NEAL(JFLD)=2
+        NNAL(JFLD)=3
+        NMAL(JFLD)=1
         REPA(JFLD)=ZEPA(6)
         NFALFA(6)=JFLD
       ENDIF

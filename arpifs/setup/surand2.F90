@@ -47,7 +47,7 @@ SUBROUTINE SURAND2
 USE YOMSTOPH , ONLY : ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV,&
       &RSTOPHT, RSTOPHQ
 USE YOMGC    , ONLY : GELAM     , GELAT
-USE YOMGEM   , ONLY : NBDYSZ
+USE YOMGEM   , ONLY : NGPTOT
 !     ------------------------------------------------------------------
 
 
@@ -89,7 +89,7 @@ CALL RANDOM_NUMBER(ZGLPTSQ(:,:))
 !         grid points inside the same box have the same random number
 
 !$OMP PARALLEL DO PRIVATE(JROF,ZLON,ZLAT,ILATBOX,ILONBOX)
-DO JROF=1,NBDYSZ
+DO JROF=1,NGPTOT
   ZLON=GELAM(JROF)*ZCONV
   ZLAT=GELAT(JROF)*ZCONV
 

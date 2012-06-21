@@ -81,6 +81,7 @@ SUBROUTINE SCAN2MDM(CDCONF,KDIM2FP1)
 !     D.Salmond    01-06-20: Introduce GP_MODEL
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     R. El Khatib 01-08-07: Pruning options
+!     J. Vivoda  03-2002     NH schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -92,7 +93,8 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NSTOP    ,&
                      &LFPOS    ,LSPRT    ,&
                      &LOBS     ,LOBSC1   ,LOBSREF  ,&
-                     &NSTART   ,LRUBC    ,LNHDYN   ,LFULLIMP ,LELAM
+                     &NSTART   ,LRUBC    ,LNHDYN   ,LFULLIMP ,&
+                     &LELAM  ,LPC_OLD  ,LPC_FULL ,LPC_NOTR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDFPB  , ONLY : GDFPBUF  ,NLENDFPBL
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
@@ -164,7 +166,7 @@ REAL_B,DIMENSION(:,:),ALLOCATABLE :: ZCAGUE,ZESIG,ZSGPHI,ZSGHUM
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAFPB1, IBL, ICEND,&
-            &ICENDE, IDIVT1, IEND, IEND1, &
+            &IDIVT1, IEND, IEND1, &
             &IFLDAUX, IFLDCFU, IFLDPHY,  &
             &IFLDXFU, IFPDYN, &
             &IFPPHY, IGT0FPB, IMAXFLDS, &
@@ -174,14 +176,13 @@ INTEGER_M :: IAFPB1, IBL, ICEND,&
             &IST, IST1,  &
             &ITASK, &
             &IVORT1, &
-            &JI, JKGLO, JROF, JLEV, IBLK, ILEV, JL, &
+            &JKGLO, JROF, JLEV, IBLK, ILEV, JL, &
             &IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,ISVT1, &
             &IGPCOMP
 
-
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLWRITE, LLINC, LLVFP, &
-          &LLNHSFIRST, LLNHSITER
+          &LLNHSITER
 
 INTERFACE
 #include "sc2rdg.h"
@@ -199,11 +200,9 @@ CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
 
 LLINC=.FALSE.
 
-! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF(4:4) == 'S')
+ &((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -329,7 +328,7 @@ ENDIF
 ! Store surface and grid-point trajectory
 ! ---------------------------------------
 
-IF (LTRAJSAVE .AND. .NOT. LLNHSITER) THEN
+IF (LTRAJSAVE .AND. .NOT. LLNHSITER.AND..NOT.(LPC_FULL.AND.CDCONF.EQ.'S')) THEN
   CALL STORE_TRAJ_MAIN(SPA3,SPSP,GPP,SIZE(GPP,2),NSTEP)
   IF(LELAM) CALL ECOPTRA('T')
   IF (NGP /= 0) THEN

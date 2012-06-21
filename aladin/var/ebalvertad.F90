@@ -7,7 +7,7 @@ SUBROUTINE EBALVERTAD(PSPZZP)
 
 !     Arguments.
 !     ----------
-!       Output : PSPZZP(NFLEV,NSPEC2) - balanced P values for EBALSTAT
+!       Output : PSPZZP(NFLEVG,NSPEC2) - balanced P values for EBALSTAT
 
 !     Externals. TRMTOS MXMAOP TRSTOM
 !     ----------
@@ -43,6 +43,7 @@ SUBROUTINE EBALVERTAD(PSPZZP)
 !     --------------
 !        Original : 98-04-20 M. Siroka
 !        Modified : 98-06-22 M. Siroka : change call of TRMTOS, TRSTOM
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,7 +60,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN, IKSTAR, IM, IN, JSP
+INTEGER_M :: IKSTAR, IM, IN, JSP
 
 
 INTERFACE
@@ -81,11 +82,10 @@ REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
 ZDUML=_ZERO_
 CALL TRMTOS(ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
             &ZSZPG,ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
-            &IBUFLEN,1,.FALSE.)
+            &1,.FALSE.)
 
 !  2.    Convert from P and unbalanced fields to full fields
 !        ---------------------------------------------------
@@ -134,7 +134,7 @@ ENDDO
 
 CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
             &PSPZZP,SPDIV, SPT,  SPQ,   ZDUMG,SPSP,&
-            &IBUFLEN,1,.FALSE.,.FALSE.)
+            &1,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 

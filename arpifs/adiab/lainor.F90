@@ -13,6 +13,10 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX &
           &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
+          !--------- JV PC ---------------
+          &,PCUL9  , PCVL9  ,PCTL9  &
+          &,PCSPDL9, PCSVDL9,PCSPL9 &
+          !-------------------------------	  
           &,PVCRSSAL9 &
           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI &
@@ -26,6 +30,10 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,PO,PQ &
           &,PDP9,PU9,PV9,PT9,PQ9 &
           &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
+          !--------- JV PC ---------------
+          &,PCU9  , PCV9  ,PCT9 &
+          &,PCSPD9, PCSVD9,PCSP9 &
+          !-------------------------------	  
           &,PVCRSSA9 &
           &,PZUZ9,PZVZ9 &
           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
@@ -127,6 +135,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !          PSPDL0      - Second quantity to interpolate at O in "P-hat" eqn.
 !                        if NSPDLAG=3.
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
+!          PC[X]L9      - 3D quantity to interpolate at O for LPC_NOTR scheme
 !          PVCRSSAL9   - "rs/a" to interpolate at O.
 !          PULP9       - additional quantity in U-wind eqn for split physics
 !                        to be interpolated at O (if LDSLPHY=.T. only).
@@ -214,6 +223,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !          PSVD9       - Interpolated 3D quantity at O in the "d-hat" eqn.
 !          PSPD9       - Interpolated 3D quantity at O in the "P-hat" eqn.
 !          PY9         - Interpolated 3D quantity at O in the Y-term.
+!          PC[X]9      - Interpolated 3D quantity at O for LPC_NOTR scheme
 !          PVCRSSA9    - Interpolated "rs/a" at O.
 !          PZUZ9 and PZVZ9 for SL2TL scheme:
 !          PZUZ9       - Interpolated U-wind at O for L2TLFF=.T. option.
@@ -331,6 +341,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !         - Relaxation of thin layer hypothesis.
 !         - Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!       J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -407,6 +418,14 @@ REAL_B,INTENT(IN)         :: PSVDL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PYL9(KASLB1,KFLDN:KFLDX,KBUF)
+
+REAL_B,INTENT(IN)         :: PCUL9  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCVL9  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCTL9  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCSVDL9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCSPL9 (KASLB1,KFLDN:KFLDX,KBUF)
+
 REAL_B,INTENT(IN)         :: PVCRSSAL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PULP9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PVLP9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -468,6 +487,14 @@ REAL_B,INTENT(OUT)        :: PC9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVD9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSPD9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PY9(KPROMA,KFLEV)
+
+REAL_B,INTENT(OUT)        ::  PCU9  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        ::  PCV9  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        ::  PCT9  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        ::  PCSPD9(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        ::  PCSVD9(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        ::  PCSP9 (KPROMA,KFLEV)
+
 REAL_B,INTENT(OUT)        :: PVCRSSA9(KPROMVC,KFLEV)
 REAL_B,INTENT(OUT)        :: PZUZ9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PZVZ9(KPROMA,KFLEV)
@@ -543,6 +570,10 @@ CALL LARCINB(CDCONF,LDFULLIMP &
            &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
            &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
            &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
+          !--------- JV PC ---------------
+           &,PCUL9  , PCVL9  ,PCTL9  &
+           &,PCSPDL9, PCSVDL9,PCSPL9 &
+           !-------------------------------	   
            &,PVCRSSAL9 &
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
            &,KVSEPC,KVSEPL &
@@ -551,6 +582,10 @@ CALL LARCINB(CDCONF,LDFULLIMP &
            &,PDP9 &
            &,PU9,PV9,PT9,PQ9 &
            &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
+           !--------- JV PC ---------------
+           &,PCU9  , PCV9  ,PCT9 &
+           &,PCSPD9, PCSVD9,PCSP9 &
+           !-------------------------------	   
            &,PVCRSSA9 &
            &,PZUZ9,PZVZ9 &
            &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &

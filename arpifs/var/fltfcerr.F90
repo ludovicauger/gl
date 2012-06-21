@@ -34,25 +34,26 @@ SUBROUTINE FLTFCERR
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,&
-            &NSMAX    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
 USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NBGTRUNC
 USE YOMJG    , ONLY : NOFCEF
 USE YOMFCEB  , ONLY : FCEBUF
 USE YOMDIMO  , ONLY : NMXTCHU
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: ipct, jkglo, istc, iendc, jk, j, jmloc, im, jir, jn, inm
 
-INTEGER_M :: imaxrecs, ireads, idum, ipct, jkglo, istc, iendc,&
-        &jk, j, jjpct, istrow, iendrow, jlat, ilon, irof, jlon,&
-        &jmloc, im, jir, jn, inm
-REAL_B ::    zdum, zfilt
+! * LOCAL REAL SCALARS:
+REAL_B :: zfilt
 
+! * LOCAL REAL ARRAYS:
 REAL_B :: zfce(NPROMA,NOFCEF),zspec(NOFCEF,NSPEC2)
 REAL_B, ALLOCATABLE :: zreel(:,:)
 
@@ -61,10 +62,11 @@ INTERFACE
 #include "sc2wrg.h"
 END INTERFACE
 
+!-----------------------------------------------------------------------
 
 !--- copy analysis errors into zreel
 
-ALLOCATE (zreel(NBDYSZ,NOFCEF))
+ALLOCATE (zreel(NGPTOT,NOFCEF))
 
 ipct=1
 MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA

@@ -143,12 +143,14 @@ SUBROUTINE GNHPDVD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV &
 !                   Dirichlet condition for pressure at the top.
 !        Modified : MAR 2001 by P.Smolikova: variables for pressure departure 
 !                   and pseudo vert. divergence
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 #endif
 
 
 #include "tsmbkind.h"
 
 USE YOMDYN  , ONLY : SITR, NPDVAR, NVDVAR
+USE YOMCT0  , ONLY : LPC_OLD
 
 IMPLICIT NONE
 
@@ -228,11 +230,12 @@ REAL_B :: Z1, Z2, ZACUGF, ZACVGF, ZAL, ZCL,&
           &ZCPCV, ZDELF0, ZDELF9, ZDELTU, ZDELTV, ZDIFFU, &
           &ZDIFFV, ZEPN, ZEPNBT, ZEPNTP, ZG2RRT, ZJACOB, &
           &ZLVG0, ZLVG9, ZLVGW, ZPOMBT, ZPOMER, ZPOMTP, &
-          &ZRG2, ZWSL, ZWB1, ZWC1, ZRCV, ZPPI9
+          &ZRG2, ZWSL, ZWB1, ZWC1, ZRCV
 
 !     LOCAL REAL VECTORS
 REAL_B :: ZPTILD(KPROMA,KFLEV)
 REAL_B :: ZDPHI (KPROMA,KFLEV)
+REAL_B :: ZPPI9 (KPROMA) 
 
 
 !     ------------------------------------------------------------------
@@ -425,19 +428,19 @@ DO JLEV=1,KFLEV
   ENDDO
 ENDDO
 
-IF (.NOT.LLTWOTL) THEN
+IF (.NOT.LLTWOTL.AND.LPC_OLD) THEN
 
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
 
 !     calculation of p/pi for diff. variables for pressure departure
       IF (NPDVAR==0) THEN
-        ZPPI9 = PSPDT9(JROF,JLEV)*PSITLAF(JLEV) &
+        ZPPI9(JROF) = PSPDT9(JROF,JLEV)*PSITLAF(JLEV) &
          &/PRES9F(JROF,JLEV) + _ONE_
       ELSEIF (NPDVAR==1) THEN
-        ZPPI9 = PSPDT9(JROF,JLEV) + _ONE_
+        ZPPI9(JROF) = PSPDT9(JROF,JLEV) + _ONE_
       ELSEIF (NPDVAR==2) THEN
-        ZPPI9 = EXP( PSPDT9(JROF,JLEV) )
+        ZPPI9(JROF) = EXP( PSPDT9(JROF,JLEV) )
       ENDIF
 
       ZDELF9 =PLNPR9(JROF,JLEV)*PTT9(JROF,JLEV)*PRRED0(JROF,JLEV)
@@ -456,7 +459,7 @@ IF (.NOT.LLTWOTL) THEN
          &(PTT9(JROF,JLEV)*PSIDPHI(JLEV)/(SITR*ZDELF9) - _ONE_)+ZLVG9
       ELSEIF (NVDVAR==2) THEN
         PD3Y9(JROF,JLEV)=PSVDT9(JROF,JLEV) * &
-         &(ZPPI9-_ONE_) + ZLVG9
+         &(ZPPI9(JROF)-_ONE_) + ZLVG9
       ELSEIF (NVDVAR==3) THEN
         PD3Y9(JROF,JLEV)=ZLVG9
       ENDIF

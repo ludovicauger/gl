@@ -67,17 +67,20 @@ USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,&
            &SP5SP    ,SP5C2D   ,SP5OR    ,SP5VELT1
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
-USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : NPSP
 USE YOMGT0B  , ONLY : GPDEPART
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL
 USE YOMVAR   , ONLY : L3DFGAT
-USE TRAJECTORY, ONLY: allocate_trajectory,LTRAJSAVE
+USE TRAJECTORY, ONLY: allocate_trajectory
+USE TRAJ_UTILITY, ONLY: LTRAJSAVE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLKSIZE, IFLDS, IPT
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IFLDS, IPT
 
 !     ------------------------------------------------------------------
 
@@ -138,9 +141,10 @@ IF(NFC2D > 0) THEN
 ENDIF
 
 ! Dont understand this/makes all fail/MH
-!IF (.NOT.LTRAJSAVE) THEN
+! reactivated but ltrajsave needs to be taken from traj_utility/CF
+IF (.NOT.LTRAJSAVE) THEN
   CALL ALLOCATE_TRAJECTORY
-!ENDIF
+ENDIF
 
 IF (LSLAG.AND..NOT.ALLOCATED(TRAJSL)) THEN
   ALLOCATE(TRAJSL(NLENGTSLB,0:NSTOP))

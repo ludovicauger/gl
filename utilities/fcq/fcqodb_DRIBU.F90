@@ -12,6 +12,7 @@ USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
 #include "fcqodb_fonction.h"
+#include "openmp_obs.h"
 
   character*4, INTENT(IN) :: nombase
   INTEGER_M :: icq(JPDIMCQ), ilela(JPDIMCQ)
@@ -64,7 +65,7 @@ implicit none
             endif
             if ((KBITLU(iflg,NCQFPC,1) == 1).or.(KBITLU(iflg,NCQFIN,1) == 1)) icu = 2
           endif
-! traitement su CCMA apres canari
+! traitement sur CCMA apres canari
 !-------------------------------------
         else 
           icln = 1 ; icql = 1 ; icu  = 0

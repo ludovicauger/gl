@@ -387,6 +387,7 @@ INTEGER_M :: mlnk_hdr2bufr(2)
 INTEGER_M :: mdb_subclass_at_hdr 
 INTEGER_M :: mdb_rdbtype_at_hdr  
 INTEGER_M :: mdb_subtype_at_hdr  
+INTEGER_M :: mdb_zone_at_hdr  
 INTEGER_M :: mdb_bufrtype_at_hdr 
 INTEGER_M :: mdb_flag_at_hdr     
 INTEGER_M :: mdb_numlev_at_hdr   

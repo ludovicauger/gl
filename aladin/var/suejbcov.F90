@@ -5,7 +5,7 @@ SUBROUTINE SUEJBCOV
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : LELAM
-USE YOMJG    , ONLY : LNONSEP  ,NJBVERB   ,LJBTEST 
+USE YOMJG    , ONLY : NJBVERB   ,LJBTEST 
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -42,6 +42,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     99-07-06 : M. Siroka : cleanning NONSEP93
 !     01-03-16 : C. Fischer: SUEJBBAL and SUJBWAVELET now called directly
 !                           from SU0YOMB.
+!     02-03-26 : M. Jerczynski : removal of LNONSEP
 !     ------------------------------------------------------------------
 #endif
 
@@ -66,16 +67,11 @@ REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (LNONSEP) THEN
-  CLJBTYPE='STABAL96'
-  WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
-  WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
-  WRITE (NULOUT,*)&
-   &' REMARK: THIS WILL BE THE ONLY VALID OPTION FOR Jb IN ',&
-   &'THE FUTURE ALADIN'
-ELSE
-  CALL ABOR1('SUEJBCOV: other Jb option than STABAL96 not implemented')
-ENDIF
+CLJBTYPE='STABAL96'
+WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
+WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
+WRITE (NULOUT,*)&
+   &' REMARK: THIS IS THE ONLY VALID OPTION FOR Jb IN THE ALADIN'
 
 !     Insert above your favourite Jb configuration
 
@@ -109,8 +105,6 @@ CALL SUEJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
 !     Set up standard error profiles
 CALL SUEJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
              &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-!     Set up modification operators
-CALL SUEJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 
 !  4 routines bellow are NOT DEVELOPPED for ALADIN yet !
 !                                  (jun 1998  M. Siroka)

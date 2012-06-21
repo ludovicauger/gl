@@ -65,15 +65,15 @@ else
   dbase_out = 'CCMA'
   cltransmode = 'ECMA --> CCMA'
   if (.not.L_canari) then
-    iversion = 0
-    iall = 0  
+      iversion = 0
+      iall = 0
   else
-    iversion = 1
-    iall = 1
-    if (L_reduc) iall=0
+      iversion = 1
+      iall = 1
+      if (L_canalt) iall = 2
+      if (L_reduc) iall = -iall
   endif
 endif
-
 
 MYPROC = mpl_myrank()
 write(0,*) MYPROC,': Entering SHUFFLE_ODB for '//trim(cltransmode)
@@ -85,10 +85,15 @@ CALL obsproc_init(log_io, .FALSE.)
 !== Set virtual no. of procs
 
 vnprocA = kprocA
-vnprocB = kprocB
-vnproc  = vnprocA * vnprocB
-
-COLLECT_NODE = -1
+if (kprocB /= 0) then
+  vnprocB = kprocB
+  vnproc  = vnprocA * vnprocB
+  COLLECT_NODE = -1
+else
+  vnprocB = 1
+  vnproc  =1
+  COLLECT_NODE = 1
+endif
 
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0

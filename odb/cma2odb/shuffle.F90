@@ -107,6 +107,10 @@ L_reduc = .false.
 call getenv('TO_ODB_REDUC',env)
 if (env /= ' ') L_reduc = (trim(env) == '1')
 
+L_canalt = .false.
+call getenv('TO_ODB_CANALT',env)
+if (env /= ' ') L_canalt = (trim(env) == '1')
+
 LLscreen=.false.
 LLminim=.false.
 LLmatchup=.false.

@@ -124,11 +124,14 @@ ICDTBODY(:) = (/&
 
 IREP = 0
 IOFF = 0
-DO WHILE (IOFF < KSIZE)
-  IREP  = IREP + 1
-  IRLEN = OBSAR(IOFF+ICMRLN)
-  IOFF  = IOFF + IRLEN
-ENDDO
+
+ DO WHILE (IOFF < KSIZE)
+   if (abs(POBSAR(IOFF+ICMRLN)) > 20000) goto 111
+   IRLEN = OBSAR(IOFF+ICMRLN)
+   IREP  = IREP + 1
+   IOFF  = IOFF + IRLEN
+ ENDDO
+111 continue
 
 !-- Allocate --
 ALLOCATE(IPTR(IREP))
@@ -443,21 +446,35 @@ DO J=1,IREP
   ROBHDR(IADDR,MDBMOR) = OBSAR(IOFF+NCMMOR) ! pk9real:modoro@hdr
   ROBHDR(IADDR,MDBINS) = OBSAR(IOFF+ICMFHL+1) ! INSTRM_t:instspec@hdr
   ROBHDR(IADDR,MDBREV2) = OBSAR(IOFF+ICMFHL+2) ! REPORT_EVENT2_t:event2@hdr
-  if (LECMWF) then
   IF (IOBSTYPE(J) == NSYNOP) THEN
-    ROBHDR(IADDR,MDBHOANS) = OBSAR(IOFF+ICMFHL+NCMHOANS) ! pk9real:anemoht@hdr
-    ROBHDR(IADDR,MDBHOBAS) = OBSAR(IOFF+ICMFHL+NCMHOBAS) ! pk9real:baroht@hdr
+    ROBHDR(IADDR,MDBHOANS) = -abs(MDIDB)
+    ROBHDR(IADDR,MDBHOBAS) = -abs(MDIDB)
+    if (LECMWF) then
+      ROBHDR(IADDR,MDBHOANS) = OBSAR(IOFF+ICMFHL+NCMHOANS) ! pk9real:anemoht@hdr
+      ROBHDR(IADDR,MDBHOBAS) = OBSAR(IOFF+ICMFHL+NCMHOBAS) ! pk9real:baroht@hdr
+    endif
   ELSE IF (IOBSTYPE(J) == NDRIBU) THEN
-    ROBHDR(IADDR,MDBHOAND) = OBSAR(IOFF+ICMFHL+NCMHOAND) ! pk9real:anemoht@hdr
-    ROBHDR(IADDR,MDBHOBAD) = OBSAR(IOFF+ICMFHL+NCMHOBAD) ! pk9real:baroht@hdr
+    ROBHDR(IADDR,MDBHOAND) = -abs(MDIDB)
+    ROBHDR(IADDR,MDBHOBAD) = -abs(MDIDB)
+    if (LECMWF) then
+      ROBHDR(IADDR,MDBHOAND) = OBSAR(IOFF+ICMFHL+NCMHOAND) ! pk9real:anemoht@hdr
+      ROBHDR(IADDR,MDBHOBAD) = OBSAR(IOFF+ICMFHL+NCMHOBAD) ! pk9real:baroht@hdr
+    endif
   ELSE IF (IOBSTYPE(J) == NTEMP) THEN
-    ROBHDR(IADDR,MDBHOANT) = OBSAR(IOFF+ICMFHL+NCMHOANT) ! pk9real:anemoht@hdr
-    ROBHDR(IADDR,MDBHOBAT) = OBSAR(IOFF+ICMFHL+NCMHOBAT) ! pk9real:baroht@hdr
+    ROBHDR(IADDR,MDBHOANT) = -abs(MDIDB)
+    ROBHDR(IADDR,MDBHOBAT) = -abs(MDIDB)
+    if (LECMWF) then
+      ROBHDR(IADDR,MDBHOANT) = OBSAR(IOFF+ICMFHL+NCMHOANT) ! pk9real:anemoht@hdr
+      ROBHDR(IADDR,MDBHOBAT) = OBSAR(IOFF+ICMFHL+NCMHOBAT) ! pk9real:baroht@hdr
+    endif
   ELSE IF (IOBSTYPE(J) == NPILOT) THEN
-    ROBHDR(IADDR,MDBHOANP) = OBSAR(IOFF+ICMFHL+NCMHOANP) ! pk9real:anemoht@hdr
-    ROBHDR(IADDR,MDBHOBAP) = OBSAR(IOFF+ICMFHL+NCMHOBAP) ! pk9real:baroht@hdr
+    ROBHDR(IADDR,MDBHOANP) = -abs(MDIDB)
+    ROBHDR(IADDR,MDBHOBAP) = -abs(MDIDB)
+    if (LECMWF) then
+      ROBHDR(IADDR,MDBHOANP) = OBSAR(IOFF+ICMFHL+NCMHOANP) ! pk9real:anemoht@hdr
+      ROBHDR(IADDR,MDBHOBAP) = OBSAR(IOFF+ICMFHL+NCMHOBAP) ! pk9real:baroht@hdr
+    endif
   ENDIF
-  endif
   IF (ITYPOB(J) == NGTHRB*IMULT + NSATEM) THEN
     ROBHDR(IADDR,MDBSSIA) = OBSAR(IOFF+ICMFHL+NCMSSIA) ! pk9int:sensor@hdr
   ENDIF
@@ -551,7 +568,7 @@ DO J=1,IREP
       ELSE
         ZDIR = ATAN2(ZU,ZV)
       ENDIF
-      ZDIR = RAD2DEG(ZDIR)
+      ZDIR = RAD2DEG(ZDIR) + 180.
       ROBODY(IADDR,MDB_AUX1_AT_BODY) = ZDIR
     ELSE
       ROBODY(IADDR,MDB_AUX1_AT_BODY) = -abs(MDIDB)
@@ -715,37 +732,40 @@ DO WHILE (I < JPHDR)
 !*** satob
     IF (LLSATOB) THEN
       IADDR = IADDR + 1
-      SATHDR(IADDR,MDBSBCMM) = OBSAR(IOFF+NCMSBCMM) ! pk9int:comp_method@satob
-      SATHDR(IADDR,MDBSBIUP) = OBSAR(IOFF+NCMSBIUP) ! pk9int:instdata@satob
-      SATHDR(IADDR,MDBSBDPT) = OBSAR(IOFF+NCMSBDPT) ! pk9int:dataproc@satob
-      SATHDR(IADDR,MDB_TB_AT_SATOB) = OBSAR(IOFF+NCM_tb_AT_satob)! pk9real:tb@satob
-      SATHDR(IADDR,MDB_T_AT_SATOB)     = -ABS(MDIDB)  ! pk9real:t@satob
-      SATHDR(IADDR,MDB_ZENITH_AT_SATOB) = -ABS(MDIDB) ! pk9real:zenith@satob
-      SATHDR(IADDR,MDB_SHEAR_AT_SATOB)  = -ABS(MDIDB) ! pk9real:shear@satob
-      SATHDR(IADDR,MDB_T200_AT_SATOB)   = -ABS(MDIDB) ! pk9real:t200@satob
-      SATHDR(IADDR,MDB_T500_AT_SATOB)   = -ABS(MDIDB) ! pk9real:t500@satob
-      SATHDR(IADDR,MDB_TOP_MEAN_T_AT_SATOB) = -ABS(MDIDB) ! pk9real:top_mean_t@satob
-      SATHDR(IADDR,MDB_TOP_WV_AT_SATOB) = -ABS(MDIDB) ! pk9real:top_wv@satob
-      SATHDR(IADDR,MDB_DT_BY_DP_AT_SATOB)= -ABS(MDIDB) ! pk9real:dt_by_dp@satob
-      SATHDR(IADDR,MDB_P_BEST_AT_SATOB) = -ABS(MDIDB) ! pk9real:p_best@satob
-      SATHDR(IADDR,MDB_U_BEST_AT_SATOB)= -ABS(MDIDB)  ! pk9real:u_best@satob
-      SATHDR(IADDR,MDB_V_BEST_AT_SATOB)= -ABS(MDIDB)  ! pk9real:v_best@satob
-      SATHDR(IADDR,MDB_P_OLD_AT_SATOB) = -ABS(MDIDB) ! pk9real:p_old@satob
-      SATHDR(IADDR,MDB_U_OLD_AT_SATOB)= -ABS(MDIDB)  ! pk9real:u_old@satob
-      SATHDR(IADDR,MDB_V_OLD_AT_SATOB)= -ABS(MDIDB)  ! pk9real:v_old@satob
-      DO JLEV = 1, JPMX_SATOB_WEIGHT
-        SATHDR(IADDR,MDB_WEIGHT_AT_SATOB(JLEV)) = -ABS(MDIDB)  ! pk9real:weight@satob
-      ENDDO
+      SATHDR(IADDR,MDBSBCMM) = abs(MDIDB)
+      if (LECMWF) then
+        SATHDR(IADDR,MDBSBCMM) = OBSAR(IOFF+NCMSBCMM) ! pk9int:comp_method@satob
+        SATHDR(IADDR,MDBSBIUP) = OBSAR(IOFF+NCMSBIUP) ! pk9int:instdata@satob
+        SATHDR(IADDR,MDBSBDPT) = OBSAR(IOFF+NCMSBDPT) ! pk9int:dataproc@satob
+        SATHDR(IADDR,MDB_TB_AT_SATOB) = OBSAR(IOFF+NCM_tb_AT_satob)! pk9real:tb@satob
+        SATHDR(IADDR,MDB_T_AT_SATOB)     = -ABS(MDIDB)  ! pk9real:t@satob
+        SATHDR(IADDR,MDB_ZENITH_AT_SATOB) = -ABS(MDIDB) ! pk9real:zenith@satob
+        SATHDR(IADDR,MDB_SHEAR_AT_SATOB)  = -ABS(MDIDB) ! pk9real:shear@satob
+        SATHDR(IADDR,MDB_T200_AT_SATOB)   = -ABS(MDIDB) ! pk9real:t200@satob
+        SATHDR(IADDR,MDB_T500_AT_SATOB)   = -ABS(MDIDB) ! pk9real:t500@satob
+        SATHDR(IADDR,MDB_TOP_MEAN_T_AT_SATOB) = -ABS(MDIDB) ! pk9real:top_mean_t@satob
+        SATHDR(IADDR,MDB_TOP_WV_AT_SATOB) = -ABS(MDIDB) ! pk9real:top_wv@satob
+        SATHDR(IADDR,MDB_DT_BY_DP_AT_SATOB)= -ABS(MDIDB) ! pk9real:dt_by_dp@satob
+        SATHDR(IADDR,MDB_P_BEST_AT_SATOB) = -ABS(MDIDB) ! pk9real:p_best@satob
+        SATHDR(IADDR,MDB_U_BEST_AT_SATOB)= -ABS(MDIDB)  ! pk9real:u_best@satob
+        SATHDR(IADDR,MDB_V_BEST_AT_SATOB)= -ABS(MDIDB)  ! pk9real:v_best@satob
+        SATHDR(IADDR,MDB_P_OLD_AT_SATOB) = -ABS(MDIDB) ! pk9real:p_old@satob
+        SATHDR(IADDR,MDB_U_OLD_AT_SATOB)= -ABS(MDIDB)  ! pk9real:u_old@satob
+        SATHDR(IADDR,MDB_V_OLD_AT_SATOB)= -ABS(MDIDB)  ! pk9real:v_old@satob
+        DO JLEV = 1, JPMX_SATOB_WEIGHT
+          SATHDR(IADDR,MDB_WEIGHT_AT_SATOB(JLEV)) = -ABS(MDIDB)  ! pk9real:weight@satob
+        ENDDO
 
-      IF (ICODETYPE(J) == NSTB87) THEN
-        SATHDR(IADDR,MDBSBQI1) = OBSAR(IOFF+NCMSBQI1) ! pk9int:QI_1@satob
-        SATHDR(IADDR,MDBSBQI2) = OBSAR(IOFF+NCMSBQI2) ! pk9int:QI_2@satob
-        SATHDR(IADDR,MDBSBQI3) = OBSAR(IOFF+NCMSBQI3) ! pk9int:QI_3@satob
-      ELSE
-        SATHDR(IADDR,MDBSBQI1) = -abs(MDIDB) ! pk9int:QI_1@satob
-        SATHDR(IADDR,MDBSBQI2) = -abs(MDIDB) ! pk9int:QI_2@satob
-        SATHDR(IADDR,MDBSBQI3) = -abs(MDIDB) ! pk9int:QI_3@satob
-      ENDIF
+        IF (ICODETYPE(J) == NSTB87) THEN
+          SATHDR(IADDR,MDBSBQI1) = OBSAR(IOFF+NCMSBQI1) ! pk9int:QI_1@satob
+          SATHDR(IADDR,MDBSBQI2) = OBSAR(IOFF+NCMSBQI2) ! pk9int:QI_2@satob
+          SATHDR(IADDR,MDBSBQI3) = OBSAR(IOFF+NCMSBQI3) ! pk9int:QI_3@satob
+        ELSE
+          SATHDR(IADDR,MDBSBQI1) = -abs(MDIDB) ! pk9int:QI_1@satob
+          SATHDR(IADDR,MDBSBQI2) = -abs(MDIDB) ! pk9int:QI_2@satob
+          SATHDR(IADDR,MDBSBQI3) = -abs(MDIDB) ! pk9int:QI_3@satob
+        ENDIF
+      endif
 !*** scatt
     ELSE IF (LLSCATT) THEN
       IADDR = IADDR + 1

@@ -7,7 +7,7 @@ SUBROUTINE GPSPV(CDCONF,LDFULLIMP,LDNHSITER,KST,KEND,PGM &
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LTWOTL
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL
 
 #ifdef DOC
 !**** *GPSPV* - 
@@ -44,6 +44,7 @@ USE YOMCT0   , ONLY : LTWOTL
 !     Modifications.
 !     --------------
 !        R. El Khatib : 01-08-07 Pruning options
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,7 +82,7 @@ REAL_B :: PZPRE9M(NPROMA)
 INTEGER_M :: JROF
 LOGICAL LLCT,LL9
 
-LLCT=LDFULLIMP.AND.CDCONF.EQ.'T'
+LLCT=(LDFULLIMP.AND.CDCONF.EQ.'T').OR.(LPC_FULL.AND.CDCONF.EQ.'S')
 LL9=(.NOT.LTWOTL.AND..NOT.LDNHSITER).OR.LLCT
 
 

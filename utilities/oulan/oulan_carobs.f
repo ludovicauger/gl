@@ -76,6 +76,8 @@
             KNCMOCH = NSTBCD
          ELSE IF ( CDTYPM.EQ.'SATGEO    ' ) THEN
             KNCMOCH = NSTB86
+         ELSE IF ( CDTYPM.EQ.'GEOWIND   ' ) THEN
+            KNCMOCH = NSTB87
          ELSE IF ( CDTYPM.EQ.'BUOY      ' ) THEN
             KNCMOCH = NDRBCD
          ELSE IF ( CDTYPM.EQ.'BATHY     ' ) THEN
@@ -148,6 +150,9 @@
             KNCMOCH = KNCMOCH + KSATSB*1000
          ELSE IF ( KTYPO.EQ.NSATEM ) THEN
             KNCMOCH = KNCMOCH + KTYPINS*1000
+         ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' .OR.
+     &             CDTYPM.EQ.'TOVSHIRS  '      ) THEN
+            KNCMOCH = KNCMOCH + KTYPSTA*1000
          ENDIF
 
 !--------------------------------------------------------------------

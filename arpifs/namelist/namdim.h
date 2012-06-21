@@ -1,6 +1,6 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMDIM/&
-  &NDGL  ,NDLON ,NDGUX ,NDLUX ,&
+  &NDGLG ,NDLON ,NDGUXG,NDLUXG,&
   &NFLEVG,NFPASS,NFAUX ,NPMAX ,NTCMAX,NVARMAX,&
   &NMSMAX,NSMAX ,NSMIN ,NCMAX ,NXMAX ,NTMAX ,NPROMA,NFPP3M,&
   &LGPQ  ,LGPO3 ,LGPL  ,LGPI  ,LGPA  ,LSPQ  ,LSPO3 ,LSPL  ,LSPI  ,&

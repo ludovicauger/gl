@@ -44,7 +44,7 @@ subroutine writesd (cdfile,cdtype)
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : CTYPE    ,NPROC
 USE YOMCST   , ONLY : RDAY     ,RG
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
             &RSEC3    ,NSEC2GG  ,RSEC2

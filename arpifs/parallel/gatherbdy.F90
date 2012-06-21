@@ -4,7 +4,7 @@ SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
 
 !     Purpose.
 !     --------
-!           Gather global version of a boundary field RXXX(NBDYSZ) array
+!           Gather global version of a boundary field RXXX(NGPTOT) array
 !           on each PE
 
 !**   Interface.
@@ -13,7 +13,7 @@ SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
 
 !        Explicit arguments :
 !        --------------------
-!        PRBDY (NBDYSZ)  : Local version of PRBDY (input)
+!        PRBDY (NGPTOT)  : Local version of PRBDY (input)
 !        PRBDYG(NGPTOTG) : Global version of PRBDY (output)
 
 !        Implicit arguments :
@@ -63,7 +63,7 @@ REAL_B ,INTENT(OUT) :: PRBDYG(:)
 REAL_B :: ZPRBDY(NGPTOTMX)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAPROC, IBPROC, IBUFLEN, IERR, IFPT, IGL1,&
+INTEGER_M :: IAPROC, IBPROC, IBUFLEN, IFPT, IGL1,&
              &IGL2, IGLOFF, ILAST, ILEN, ILOFF, ILREC, &
              &IOFF, IRECV, IRECVID, ISEND, ITAG, &
              &ITOTADD, ITOTREC, IV, IW, J, JGL, JLON, JROC

@@ -23,7 +23,7 @@ SUBROUTINE SLINT(&
    &PSLCI    ,PSLCVH   ,PSLCVL  ,PSLTVH   ,PSLTVL  ,&
    &PSLPRWA  ,PSLPRSN  ,PSLARG  ,PSLSAB   ,&
    &PSLHV    ,PSLZ0H   ,PSLOROG ,PSLESN   ,PSLET2  ,&
-   &PSLEH2   ,PSLEV1   ,KLSOBS)
+   &PSLEH2   ,PSLEV1   ,PSLSST  ,KLSOBS)
 
 !**** *SLINT* - Horizontal interpolation of the model variables
 !               from grid points to observation points by using semi-
@@ -86,6 +86,10 @@ SUBROUTINE SLINT(&
 !            POBB1XWP = PART OF S/L BUFFER FOR Wp CLIM.
 !            POBB1XSN = PART OF S/L BUFFER FOR Snow CLIM.
 !            POBB1XTP = PART OF S/L BUFFER FOR Tp CLIM.
+!            POBB1ESN = PART OF S/L BUFFER FOR SNOW MODEL ERROR
+!            POBB1ET2 = PART OF S/L BUFFER FOR T2m MODEL ERROR
+!            POBB1EH2 = PART OF S/L BUFFER FOR Hu2m MODEL ERROR
+!            POBB1EV1 = PART OF S/L BUFFER FOR WIND 10m MODEL ERROR
 
 !     Externals.
 !     ---------
@@ -115,12 +119,13 @@ SUBROUTINE SLINT(&
 !     99-09-01 P.Viterbo   : Surface tiles
 !     00-06-29 M.Zitouni   : Land/sea mask
 !     00-10-20 F.Taillefer : Land/sea mask reform
+!     02-05-22 F.Taillefer : Add SST in obs equivalent estimation
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
-                     &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NFLEVG   ,&
+                     &NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,&
                      &NDGSAH   ,NDGENH
 USE YOMDPHY  , ONLY : NVCLIV
 USE YOMLUN   , ONLY : NULOUT
@@ -135,17 +140,14 @@ USE YOMPHY   , ONLY : LSOLV
 USE YOMMVO   , ONLY : LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
                      &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF, &
-            &NASLB1   ,NSLSTA   ,NSLPROCS,NSLMPBUFSZ, &
-            &NSLRPT   ,NSLSPT   ,NSLSENDPOS,&
-            &NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM  ,NSLONL
-USE YOMMASK  , ONLY : MASK_SL2,NFIXSFLD
-
+                     &NASLB1   ,NSLSTA   ,NSLPROCS ,NSLMPBUFSZ, &
+                     &NSLRPT   ,NSLSPT   ,NSLSENDPOS,&
+                     &NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM  ,NSLONL
+USE YOMMASK  , ONLY : MASK_SL2 ,NFIXSFLD
 
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
 INTEGER_M :: KASLB1, KENOSQN, KGL1, KGL2, KPROMB, KSTOSQN
 INTEGER_M :: KLSOBS(KPROMB)
 
@@ -245,6 +247,7 @@ REAL_B, INTENT(OUT) :: PSLESN  (KPROMB)
 REAL_B, INTENT(OUT) :: PSLET2  (KPROMB)
 REAL_B, INTENT(OUT) :: PSLEH2  (KPROMB)
 REAL_B, INTENT(OUT) :: PSLEV1  (KPROMB)
+REAL_B, INTENT(OUT) :: PSLSST  (KPROMB)
 
 REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
 REAL_B :: ZLEV(KPROMB,1)
@@ -258,26 +261,19 @@ INTEGER_M :: IDLX(1)
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 INTEGER_M :: IL0ULI(KPROMB,2,2), IL0UDI(KPROMB,0:3,0:3)
 
-!     LOCAL INTEGER SCALARS
 INTEGER_M :: IDUM1, IFLDN, IFLDX, IGLGLO, IHOR,&
             &IHVI, IWIS, J1, JGL, JLAT, JROF
 
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLTDLX, LLINC
 
-!     LOCAL REAL SCALARS
 REAL_B :: ZDEPI, ZDUM1, ZDUM1BIS, ZDUM1F, ZDUM1H, ZDUM2,&
          &ZDUM3, ZDUM4, ZDUM5, ZDVERW, ZHVW, ZPIS2
-!     LOCAL REAL ARRAY
+
 REAL_B :: ZPARITY(NFLDOBB1)
 
-
-
 !    -------------------------------------------------------------------
-!*       1. INTERPOLATION AT OBS. POINTS
-!           ----------------------------
-
-!*       1.1    PRESET
+!*       1. PRESET INTERPOLATION AT OBS. POINTS
+!           -----------------------------------
 
 IWIS = NOBSHOR
 IF ( IWIS /= 201.AND. IWIS /= 203 ) THEN
@@ -306,11 +302,13 @@ ENDDO
 
 ZLEV(:,:) = _ZERO_
 
-!*       1.2    INTERPOLATION/BUFFER PARAMETERS
+!    -------------------------------------------------------------------
+!*       2. SET INTERPOLATION/BUFFER PARAMETERS
+!           -----------------------------------
 
 IF ( LRPLANE ) THEN
   CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
-              &NDLUN,NDLUX,NDGUN,NDGUX,&
+              &NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
               &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
               &PLON,PLAT,ZLEV,&
               &ZDUM1F,ZDUM1H,IDUM1,ZDUM2,1,_ONE_,&
@@ -384,9 +382,11 @@ ELSEIF (IWIS == 203) THEN
   ENDDO
 ENDIF
 
-!*       1.3    UPPER-AIR FIELDS INTERPOLATION
+!    -------------------------------------------------------------------
+!*       3. UPPER-AIR FIELDS INTERPOLATION
+!           ------------------------------
 
-!*       1.3.1  U COMPONENT
+!*       3.1  U COMPONENT
 
 IF (IWIS == 201) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
@@ -400,7 +400,7 @@ ELSEIF (IWIS == 203) THEN
                 &POBB1U5,PSLU)
 ENDIF
 
-!*       1.3.2  V COMPONENT
+!*       3.2  V COMPONENT
 
 IF (IWIS == 201) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
@@ -414,7 +414,7 @@ ELSEIF (IWIS == 203) THEN
                 &POBB1V5,PSLV)
 ENDIF
 
-!*       1.3.3  TEMPERATURE
+!*       3.3  TEMPERATURE
 
 IF (IWIS == 201) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
@@ -428,7 +428,7 @@ ELSEIF (IWIS == 203) THEN
                 &POBB1T5,PSLT)
 ENDIF
 
-!*       1.3.4  SPECIFIC HUMIDITY
+!*       3.4  SPECIFIC HUMIDITY
 
 IF (IWIS == 201) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
@@ -442,7 +442,7 @@ ELSEIF (IWIS == 203) THEN
                 &POBB1Q5,PSLQ)
 ENDIF
 
-!*       1.3.4b OZONE
+!*       3.5  OZONE
 
 IF(LGOMO3.OR. LGSMO3) THEN
   IF (IWIS == 201) THEN
@@ -458,7 +458,7 @@ IF(LGOMO3.OR. LGSMO3) THEN
   ENDIF
 ENDIF
 
-!*       1.3.5  SURFACE PRESSURE (DONE IN THE CONTEXT OF UPPERAIR)
+!*       3.6  SURFACE PRESSURE (DONE IN THE CONTEXT OF UPPERAIR)
 
 IF (IWIS == 201) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
@@ -472,7 +472,7 @@ ELSEIF (IWIS == 203) THEN
                 &POBB1SP5,PSLSP)
 ENDIF
 
-!*       1.3.6  OROGRAPHY (HAS TO FOLLOW PS INTERPOLATION)
+!*       3.7  OROGRAPHY (HAS TO FOLLOW PS INTERPOLATION)
 
 IF (IWIS == 201) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
@@ -486,7 +486,7 @@ ELSEIF (IWIS == 203) THEN
                 &POBB1OR5,PSLOROG)
 ENDIF
 
-!*       1.3.7  GEOGRAPHICAL NORTH DIRECTION (ANGLE)
+!*       3.8  GEOGRAPHICAL NORTH DIRECTION (ANGLE)
 
 IF ( NSTTYP > 1.OR. LELAM ) THEN
   IF (IWIS == 201) THEN
@@ -513,10 +513,12 @@ ELSE
   PSLDM(:) = _ONE_
 ENDIF
 
-!*       1.4    SURFACE FIELDS INTERPOLATION
+!    -------------------------------------------------------------------
+!*       4. OTHER FIELDS INTERPOLATION
+!           --------------------------
 
-!*       1.4.0  RESET INTERPOLATION; SURFACE/CONSTANT FIELDS ARE
-!*              DONE USING BI-LINEAR (CODE: 201) INTERPOLATION
+!*       4.1  RESET INTERPOLATION; SURFACE/CONSTANT FIELDS ARE
+!*            DONE USING BI-LINEAR (CODE: 201) INTERPOLATION
 
 IF (IWIS == 203) THEN
   IFLDN = 1
@@ -525,7 +527,7 @@ IF (IWIS == 203) THEN
   IHOR  = 0
   IF ( LRPLANE ) THEN
     CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
-                &NDLUN,NDLUX,NDGUN,NDGUX,&
+                &NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
                 &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
                 &PLON,PLAT,ZLEV,&
                 &ZDUM1F,ZDUM1H,IDUM1,ZDUM2,1,_ONE_,&
@@ -551,7 +553,7 @@ IF (IWIS == 203) THEN
 
 ENDIF
 
-!*       1.7    FIELDS FOR MODEL ERRORS STATISTICS (FRENCH OI)  - PART I
+!*       4.2  FIELDS FOR MODEL ERRORS STATISTICS (FRENCH OI)  - PART I
 
 IF ( LCANARI .AND. LCASIG ) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
@@ -568,14 +570,14 @@ ENDIF
 ! because ZDSLAT and ZDSLON are different. They are changed in a sense
 ! that they depend on land/sea mask.
 
-!*       1.5.2  CORIOLIS PAR.
+!*       4.3  CORIOLIS PAR.
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1CO5,PSLCORI)
 
-!*       1.8  CLOUD LIQUID WATER
+!*       4.4  CLOUD LIQUID WATER
 
 !   *** WARNING - LAIDLIC HAS TO BE CALLED AFTER CALL TO LASCAW
 !                 FOR LINEAR INTERPOLATION
@@ -585,28 +587,34 @@ IF(LGOMCLW .OR. LGSMCLW) CALL LAIDLIC(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
                                      &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                                      &POBB1LW5,PSLCLW)
 
-!*       1.9  CLOUD ICE
+!*       4.5  CLOUD ICE
 
 IF(LGOMCIW .OR. LGSMCIW) CALL LAIDLIC(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
                                      &IFLDN,IFLDX,NOBB1,&
                                      &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                                      &POBB1IW5,PSLCIW)
 
-!*       1.10 CLOUD COVER
+!*       4.6  CLOUD COVER
 
 IF(LGOMCC .OR. LGSMCC) CALL LAIDLIC(KASLB1,KPROMB,1,KPROMB,NFLEVG,&
                                    &IFLDN,IFLDX,NOBB1,&
                                    &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                                    &POBB1CC5,PSLCC)
 
-! Modification of ZDSLAT and ZDSLON due to land/sea mask
+!    -------------------------------------------------------------------
+!*       5. SURFACE FIELDS INTERPOLATION
+!           ----------------------------
+
+!*       5.1  MODIFICATION OF ZDSLAT/ZDSLON DUE TO LAND/SEA MASK
+
+ZLEV(:,:) = _ZERO_
 
 IF ( LCANARI .AND. LSLREJ ) THEN
 
   DO JROF = 1,KPROMB
 
 !for land observation
-    IF ( KLSOBS(JROF) == 1 ) THEN
+    IF ( KLSOBS(JROF) == 1 .OR. KLSOBS(JROF) == 2 ) THEN
 !*         if point 1,1 is land and point 1,2 is sea
       IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,1,2),1,1) .LT. _HALF_ ) THEN
@@ -642,37 +650,37 @@ IF ( LCANARI .AND. LSLREJ ) THEN
          &POBB1LS5(IL0ULI(JROF,1,2),1,1) .LT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,1),1,1) .LT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,2),1,1) .LT. _HALF_ ) THEN
-        KLSOBS(JROF) = 10
+        ZLEV(JROF,1) = _TWO_
       ENDIF
 
 !for sea observation
     ELSEIF (KLSOBS(JROF) == 0 ) THEN
-!*         if point 1,1 is land and point 1,2 is sea
+!*         if point 1,1 is sea and point 1,2 is land
       IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .LT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,1,2),1,1) .GT. _HALF_ ) THEN
         ZDSLON(JROF,1,1) = 0.
       ENDIF
-!*         if point 1,1 is sea and point 1,2 is land
+!*         if point 1,1 is land and point 1,2 is sea
       IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,1,2),1,1) .LT. _HALF_ ) THEN
         ZDSLON(JROF,1,1) = 1.
       ENDIF
-!*         if both points 1,1 and 1,2 are sea
+!*         if both points 1,1 and 1,2 are land
       IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,1,2),1,1) .GT. _HALF_ ) THEN
         ZDSLAT(JROF,1) = 1.
       ENDIF
-!*         if point 2,1 is land and point 2,2 is sea
+!*         if point 2,1 is sea and point 2,2 is land
       IF (POBB1LS5(IL0ULI(JROF,2,1),1,1) .LT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,2),1,1) .GT. _HALF_ ) THEN
         ZDSLON(JROF,1,2) = 0.
       ENDIF
-!*         if point 2,1 is sea and point 2,2 is land
+!*         if point 2,1 is land and point 2,2 is sea
       IF (POBB1LS5(IL0ULI(JROF,2,1),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,2),1,1) .LT. _HALF_ ) THEN
         ZDSLON(JROF,1,2) = 1.
       ENDIF
-!*         if both points 2,1 and 2,2 are sea
+!*         if both points 2,1 and 2,2 are land
       IF (POBB1LS5(IL0ULI(JROF,2,1),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,2),1,1) .GT. _HALF_ ) THEN
         ZDSLAT(JROF,1) = 0.
@@ -682,65 +690,65 @@ IF ( LCANARI .AND. LSLREJ ) THEN
          &POBB1LS5(IL0ULI(JROF,1,2),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,1),1,1) .GT. _HALF_ .AND.&
          &POBB1LS5(IL0ULI(JROF,2,2),1,1) .GT. _HALF_ ) THEN
-        KLSOBS(JROF) = 10
+        ZLEV(JROF,1) = _TWO_
       ENDIF
     ENDIF
   ENDDO
 ENDIF
 
-!*       1.4.2  SURFACE TEMPERATURE
+!*       5.2  SURFACE TEMPERATURE
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1TS5,PSLTS)
 
-!*       1.4.3  SOIL WETNESS
+!*       5.3  SOIL WETNESS
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1WS5,PSLWS)
 
-!*       1.4.4  SNOW
+!*       5.4  SNOW
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1SN5,PSLSN)
 
-!*       1.4.5  ROUGHNESS LEN.
+!*       5.5  ROUGHNESS LEN.
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1Z05,PSLZ0)
 
-!*       1.4.6  SKIN RESERVOIR
+!*       5.6  SKIN RESERVOIR
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1WL5,PSLWL)
 
-!*       1.5    CONSTANT FIELDS (SAME INTERPOLATION AS FOR
+!*       5.7  CONSTANT FIELDS (SAME INTERPOLATION AS FOR
 !*                               SURFACE FIELDS)
 
-!*       1.5.3  ALBEDO
+!*       5.7.1  ALBEDO
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1AL5,PSLALBE)
 
-!*       1.5.4  EMISSIVITY
+!*       5.7.2  EMISSIVITY
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
               &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
               &POBB1EM5,PSLEMIS)
 
-!*       1.5.5  SEA/LAND MASK
+!*       5.7.3  SEA/LAND MASK
 
 CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
               &IFLDN,IFLDX,NOBB1,&
@@ -749,35 +757,35 @@ CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
 
 IF (LECMWF) THEN
 
-!*       1.5.6a  SEA-ICE FRACTION 
+!*       5.7.4  SEA-ICE FRACTION 
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1CI5,PSLCI)
 
-!*       1.5.6b  HIGH VEGETATION FRACTION (nearest-grid point)
+!*       5.7.5  HIGH VEGETATION FRACTION (nearest-grid point)
 
   CALL LAIDLIC  (KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1CVH5,PSLCVH)
 
-!*       1.5.6c  LOW VEGETATION FRACTION (nearest-grid point)
+!*       5.7.6  LOW VEGETATION FRACTION (nearest-grid point)
 
   CALL LAIDLIC  (KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1CVL5,PSLCVL)
 
-!*       1.5.6d  HIGH VEGETATION TYPE (nearest-grid point)
+!*       5.7.7  HIGH VEGETATION TYPE (nearest-grid point)
 
   CALL LAIDLIC  (KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1TVH5,PSLTVH)
 
-!*       1.5.6e  LOW VEGETATION TYPE (nearest-grid point)
+!*       5.7.8  LOW VEGETATION TYPE (nearest-grid point)
 
   CALL LAIDLIC  (KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
@@ -786,7 +794,7 @@ IF (LECMWF) THEN
 
 ELSE
 
-!*       1.5.6  VEGETATION 
+!*       5.7.9  VEGETATION 
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
@@ -794,7 +802,7 @@ ELSE
                 &POBB1VG5,PSLVEGE)
 ENDIF
 
-!*       1.5.7  WATER PRECIPITATION (IF CANARI)
+!*       5.8  WATER PRECIPITATION (IF CANARI)
 
 IF ( LCANARI ) THEN
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
@@ -802,14 +810,14 @@ IF ( LCANARI ) THEN
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1PW5,PSLPRWA)
 
-!*       1.5.8  SNOW PRECIPITATION (IF CANARI)
+!*       5.9  SNOW PRECIPITATION (IF CANARI)
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1PS5,PSLPRSN)
 
-!*       1.5.9  CLIMATOLOGICAL FIELDS (IF CANARI)
+!*       5.10 CLIMATOLOGICAL FIELDS (IF CANARI)
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
@@ -837,32 +845,32 @@ IF ( LCANARI ) THEN
                 &POBB1XSN,PSXSN)
 ENDIF
 
-!*       1.6    FIELDS FOR ISBA
+!*       5.11  FIELDS FOR ISBA
 
 IF ( LSOLV ) THEN
 
-!*       1.6.1  PERCENTAGE OF CLAY WITHIN THE SOIL
+!*       5.11.1 PERCENTAGE OF CLAY WITHIN THE SOIL
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1ARG5,PSLARG)
 
-!*       1.6.2  PERCENTAGE OF SAND WITHIN THE SOIL
+!*       5.11.2 PERCENTAGE OF SAND WITHIN THE SOIL
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1SAB5,PSLSAB)
 
-!*       1.6.3  RESISTANCE TO EVAPOTRANSPIRATION
+!*       5.11.3 RESISTANCE TO EVAPOTRANSPIRATION
 
   CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
                 &IFLDN,IFLDX,NOBB1,&
                 &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
                 &POBB1HV5,PSLHV)
 
-!*       1.6.4  G*THERMAL ROUGHNESS LENGTH
+!*       5.11.4 G*THERMAL ROUGHNESS LENGTH
 
   IF (NVCLIV >= 8) THEN
     CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,    1,&
@@ -874,7 +882,7 @@ IF ( LSOLV ) THEN
   ENDIF
 ENDIF
 
-!*       1.7    FIELDS FOR MODEL ERRORS STATISTICS (FRENCH OI)
+!*       5.12  FIELDS FOR MODEL ERRORS STATISTICS (FRENCH OI)
 
 IF ( LCANARI .AND. LCASIG ) THEN
 
@@ -904,17 +912,78 @@ IF ( LCANARI .AND. LCASIG ) THEN
                 &POBB1EV1,PSLEV1)
 ENDIF
 
-!*       1.8    Consider land/sea mask  (FRENCH OI)
+!*       5.13  SURFACE TEMPERATURE : SPECIAL TREATMENT FOR COASTAL OBS
 
-! We want to reject the T2m and Hu2m of the observations which are surrounded
-! by 4 sea points over ground and with 4 land points over sea.
-! To allow this rejection, we use the PSLEMIS array to "mark" the concerned obs.
+! Some observations need 2 Ts interpolated fields : one for land parameter (T2m,Hu2m,...)
+! and one for sea parameter (SST).
+! The land case is OK, now prepare Ts over sea.
+
+PSLSST(:) = PSLTS(:)
 
 IF ( LCANARI .AND. LSLREJ ) THEN
+  IDUM1=0
+
   DO JROF = 1,KPROMB
-    IF (KLSOBS(JROF) == 10) PSLEMIS(JROF) = PSLEMIS(JROF)+100._JPRB
+
+    IF ( KLSOBS(JROF) == 2 ) THEN
+
+      IDUM1=IDUM1+1
+
+!*         if point 1,1 is sea and point 1,2 is land
+      IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .LT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,1,2),1,1) .GT. _HALF_ ) THEN
+        ZDSLON(JROF,1,1) = 0.
+      ENDIF
+!*         if point 1,1 is land and point 1,2 is sea
+      IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,1,2),1,1) .LT. _HALF_ ) THEN
+        ZDSLON(JROF,1,1) = 1.
+      ENDIF
+!*         if both points 1,1 and 1,2 are land
+      IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,1,2),1,1) .GT. _HALF_ ) THEN
+        ZDSLAT(JROF,1) = 1.
+      ENDIF
+!*         if point 2,1 is sea and point 2,2 is land
+      IF (POBB1LS5(IL0ULI(JROF,2,1),1,1) .LT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,2,2),1,1) .GT. _HALF_ ) THEN
+        ZDSLON(JROF,1,2) = 0.
+      ENDIF
+!*         if point 2,1 is land and point 2,2 is sea
+      IF (POBB1LS5(IL0ULI(JROF,2,1),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,2,2),1,1) .LT. _HALF_ ) THEN
+        ZDSLON(JROF,1,2) = 1.
+      ENDIF
+!*         if both points 2,1 and 2,2 are land
+      IF (POBB1LS5(IL0ULI(JROF,2,1),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,2,2),1,1) .GT. _HALF_ ) THEN
+        ZDSLAT(JROF,1) = 0.
+      ENDIF
+!*         if four points are land
+      IF (POBB1LS5(IL0ULI(JROF,1,1),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,1,2),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,2,1),1,1) .GT. _HALF_ .AND.&
+         &POBB1LS5(IL0ULI(JROF,2,2),1,1) .GT. _HALF_ ) THEN
+        ZLEV(JROF,1) = _ONE_
+      ENDIF
+    ENDIF
   ENDDO
+
+  IF (IDUM1 /= 0) THEN
+    CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,     1,&
+                  &IFLDN,IFLDX,NOBB1,&
+                  &ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
+                  &POBB1TS5,PSLSST)
+  ENDIF
 ENDIF
+    
+!*       5.14  CONSIDER LAND/SEA MASK  (FRENCH OI)
+
+! We want to reject the parameters of the observations which are surrounded
+! by 4 sea points over ground (T2m and Hu2m) and with 4 land points over sea (SST).
+! To allow this rejection, we use the PSLEMIS array to "mark" the concerned obs.
+
+IF ( LCANARI .AND. LSLREJ ) PSLEMIS(:) = PSLEMIS(:)+ZLEV(:,1)*100._JPRB
 
 !    -------------------------------------------------------------------
 RETURN

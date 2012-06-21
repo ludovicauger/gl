@@ -3,7 +3,7 @@ SUBROUTINE ECHNORMAD(PVIN,PVOUT)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG    ,NUMP
-USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIQR     ,SIRPRG   ,SIRPRN
+USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : MYMS
@@ -13,7 +13,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
 USE YOMLCZ   , ONLY : NEWNORMT0
-USE YEMECAIN , ONLY : ECAININ
+USE YOMCAIN  , ONLY : CAININ
 
 #ifdef DOC
 
@@ -39,7 +39,7 @@ USE YEMECAIN , ONLY : ECAININ
 !     -------
 !        See documentation
 
-!     Externals.    ECAININ - inverse of the Canonical injection
+!     Externals.    CAININ - inverse of the Canonical injection
 !     ----------
 !     Reference.
 !     ----------
@@ -55,6 +55,7 @@ USE YEMECAIN , ONLY : ECAININ
 !     --------------
 !        Original : 98-05-04
 !        Modified : 99-10-18 C. Fischer newnorm=3 (enstrophy)
+!        Modified : 02-03-13 C. Fischer merge ecain* into cain*
 !     ------------------------------------------------------------------
 #endif
 
@@ -147,7 +148,7 @@ ENDIF
 !     -----------------------------------
 
 
-CALL ECAININ(ZNEWSCALP)
+CALL CAININ(ZNEWSCALP)
 
 !*    2.1 Check positivness.
 

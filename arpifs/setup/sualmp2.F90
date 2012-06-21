@@ -6,10 +6,8 @@ SUBROUTINE SUALMP2
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,NPRTRNS  ,&
             &NPRTRV   ,LALLOPR  ,LELAM    ,&
             &NPRGPNS, NPRGPEW
-USE YOMDIM   , ONLY : NDGSA    ,NDGSAG   ,NDGSAL   ,&
-            &NDGEN    ,NDGENG   ,NDGENL   ,&
-            &NLEI3    ,NUMP     ,NUMCP    ,NGPBLKS  ,&
-            &NMSMAX
+USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NMSMAX   ,&
+            &NLEI3    ,NUMP     ,NUMCP    ,NGPBLKS
 USE YOMMP    , ONLY : NUMVMO   ,NUMVMOJB ,&
             &MYLATS   ,NVMODIST,NGLOBALINDEX
 USE YOMLAP   , ONLY : MYMS

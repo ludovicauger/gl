@@ -36,30 +36,33 @@ SUBROUTINE FLTBGERR
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA   ,&
-            &NSMAX    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
 USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NOANEF   ,NBGTRUNC
 USE YOMANEB  , ONLY : ANEBUF   ,NANEBRAD ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * LOCAL REAL ARRAYS:
+REAL_B :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NGPTOT,NOANEF)
 
-REAL_B :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NBDYSZ,NOANEF)
-INTEGER_M :: ibl,idum,iendc,iendrow,ilon,im,imaxrecs &
-       &,inm,ipct,ireads,irof,istc,istrow &
-       &,j,jir,jjpct,jk,jkglo,jlat,jlon,jmloc,jn
-REAL_B :: zdum,zfilt
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: iendc,im,inm,ipct,istc,j,jir,jk,jkglo,jmloc,jn
+
+! * LOCAL REAL SCALARS:
+REAL_B :: zfilt
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
 
+!-----------------------------------------------------------------------
 
 !--- copy analysis errors into zreel
 

@@ -26,8 +26,8 @@ SAVE
 !       XDRMTK  : Mesospheric drag coefficient for T
 !       XDRMTP  : Bottom pressure for T
 
-!       RMESOU(NFLEV)  : Vertical mesospheric drag profil for U and V
-!       RMESOT(NFLEV)  : Vertical mesospheric drag profil for T
+!       RMESOU(NFLEVG) : Vertical mesospheric drag profil for U and V
+!       RMESOT(NFLEVG) : Vertical mesospheric drag profil for T
 
 
 REAL_B,ALLOCATABLE:: RMESOU(:)

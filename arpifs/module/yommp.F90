@@ -128,7 +128,7 @@ INTEGER_M :: NBLKOUT
 !  nptrfloff    : offset for pointer to the first latitude of own a-set
 !               NSTA and NONL arrays, i.e. nptrfrstlatf(myseta)-1
 !  nptrlat      : pointer to start of latitude in grid-point space
-!  lsplitlat(ndgl) : true if latitude is split in grid point space
+!  lsplitlat(ndglg) : true if latitude is split in grid point space
 !              over two a-sets
 !  myfrstactlat : first actual lat on this PE in grid-point space,
 !                 it is nfrstlat(myseta)

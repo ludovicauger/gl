@@ -4,12 +4,11 @@ SUBROUTINE SUESCAL
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NUMP
-USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,&
+USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
             &SIRPRG   ,SIRPRN   ,SITLAF
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMSENS  , ONLY : NPSCAL
 USE YOMCST   , ONLY : RCPD     ,RLVTT    ,RD       ,RG
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME     ,RLEPDIM
@@ -17,10 +16,12 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPSP     ,SPOR     ,SPSVD    ,&
             &SPSPD
 USE YEMSP    , ONLY : SPUB     ,SPVB
-USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT, SCALP_DV,SCALPSQRT_DV
+USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,&
+            &SCALPSQRT_DV       ,NVATOVV ,NVATOV   ,NVAFRE   ,NVAFIE,&
+            &RSCALPSQRT_DV
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE
 USE YOM_DISTRIBUTED_VECTORS
-USE YEMECAIN , ONLY : ECAININ
+USE YOMCAIN  , ONLY : CAININ
 USE YOMVAR   , ONLY : LJCDFI
 
 #ifdef DOC
@@ -69,18 +70,20 @@ USE YOMVAR   , ONLY : LJCDFI
 !        Modified : 99-08-02 C. Fischer Jc-DFI scalar product setup
 !        Modified : 99-10-12 C. Fischer correct call to ewrtsv+new norm "3"
 !        Modified : 00-05-18 C. Fischer add q-term in total energy for e601
+!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Modified : 02-03-13 C. Fischer merge ecain* into cain*
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-REAL_B :: ZSCAL(NVADIM)
+REAL_B, ALLOCATABLE :: ZSCAL(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IESCA, IM, IN, INM, JLEV, JMLOC, JN
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZMFACT, ZRGEO
+REAL_B :: ZMFACT, ZRGEO, ZSIQR
 
 !      -----------------------------------------------------------
 
@@ -93,6 +96,7 @@ SPA3(:,:,:)=_ONE_
 SPA2(:,:)=_ONE_
 SPUB(:)=_ONE_
 SPVB(:)=_ONE_
+ZSIQR=1.E-5_JPRB
 
 
 !     Energy in configuration 601 - Modification Roberto Buizza
@@ -104,9 +108,8 @@ SPVB(:)=_ONE_
 
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
-IF((NCONF == 101.AND..NOT.LGUESS).OR.&
-   &(NCONF == 131.AND..NOT.LGUESS).OR.&
- &ANY(SPREAD(NCONF,1,7) == (/1,301,351,401,501,601,801/))) THEN
+IF((NCONF == 131.AND..NOT.LGUESS).OR.&
+ &ANY(SPREAD(NCONF,1,5) == (/1,401,501,601,801/))) THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
@@ -158,7 +161,7 @@ IF((NCONF == 101.AND..NOT.LGUESS).OR.&
           IF (LNHDYN) THEN
             SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
           ENDIF
-          SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(JLEV)/SIQR/_TWO_
+          SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(JLEV)/ZSIQR/_TWO_
         ENDIF
       ENDDO
     ENDDO
@@ -199,7 +202,7 @@ ENDIF
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
-IF(ANY(SPREAD(NCONF,1,6) == (/122,202,322,422,522,622/)))THEN
+IF(ANY(SPREAD(NCONF,1,3) == (/202,422,522/)))THEN
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
@@ -215,47 +218,16 @@ ENDIF
 
 !*       1.3   SHALLOW-WATER
 
-IF(ANY(SPREAD(NCONF,1,7) == (/121,201,321,421,521,621,821/)))THEN
-  IF(NPSCAL == 1)THEN
+IF(ANY(SPREAD(NCONF,1,3) == (/201,421,521/)))THEN
 !        --- SCALAR PRODUCT ENERGY ---
-    ZRGEO=REFGEO
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      DO JN=0,NCPL4M(IM)-1
-        INM=NESM0(IM)+JN
-        IN=INT(JN/4)
-        ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
-        SPVOR(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/_TWO_)
-        SPDIV(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/_TWO_)
-        SPSP (  INM)= ZMFACT/_TWO_
-      ENDDO
-    ENDDO
-  ELSEIF(NPSCAL == 2)THEN
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      DO JN=0,NCPL4M(IM)-1
-        INM=NESM0(IM)+JN
-        IN=INT(JN/4)
-        ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
-        SPVOR(1,INM)= ZMFACT
-        SPDIV(1,INM)= ZMFACT
-        SPSP (  INM)= ZMFACT
-      ENDDO
-    ENDDO
-  ENDIF
-ENDIF
-
-!*       1.4   LINEAR GRAVITY WAVE
-!           (SCALAR PRODUCT ENERGY)
-
-IF(ANY(SPREAD(NCONF,1,6) == (/123,203,323,423,523,623/)))THEN
-  ZRGEO=1.E+5_JPRB
+  ZRGEO=REFGEO
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
       INM=NESM0(IM)+JN
       IN=INT(JN/4)
       ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
+      SPVOR(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/_TWO_)
       SPDIV(1,INM)=-ZMFACT*(RLEPINM(NPME(JN)+IM/4)*ZRGEO/_TWO_)
       SPSP (  INM)= ZMFACT/_TWO_
     ENDDO
@@ -264,20 +236,11 @@ ENDIF
 
 !*       1.5   3-D VARIATIONAL JOB
 
-IF(NCONF == 151.OR.(NCONF == 101.AND.LGUESS)&
-               &.OR.(NCONF == 131.AND.LGUESS))THEN
+IF(NCONF == 131.AND.LGUESS)THEN
 !        COMPUTE INNER PRODUCT FOR JG - grid point computations
   IF (NCNTVAR == 1.OR. NCNTVAR == 3) CALL ESCALJGS
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
   CALL ESCALJGS
-ENDIF
-
-!     1.6    Kalman filter
-!            -------------
-
-IF(NCONF/100 == 3.AND.NCONF /= 351)THEN
-  SPA3(:,:,:)=_ONE_
-  SPA2(:,:)=_ONE_
 ENDIF
 
 !      -----------------------------------------------------------
@@ -285,7 +248,8 @@ ENDIF
 !*       2.    Initialize scalar product array.
 !              --------------------------------
 
-CALL ECAININ(SCALP)
+ALLOCATE(ZSCAL(NVADIM))
+CALL CAININ (ZSCAL)
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
@@ -299,25 +263,31 @@ ENDIF
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
 IF (NCONF == 801) THEN
-  SCALP(:)=_TWO_*SCALP(:)
+  ZSCAL(:)=_TWO_*ZSCAL(:)
 ENDIF
 
 !*    2.2   Check positivness.
 
 IF(NVADIM > 0) THEN
-  IF(MINVAL(SCALP) < _ZERO_)THEN
+  IF(MINVAL(ZSCAL(:)) < _ZERO_)THEN
     WRITE(UNIT=NULOUT,FMT='('' SCALP NEGATIVE '')')
     CALL ABOR1('SUESCAL')
   ENDIF
 ENDIF
 
-!*    2.3   Precalculate SQRT of SCALP
 
-!OCL NOALIAS
+SCALP(:) = ZSCAL(:)
 SCALPSQRT(:) = SQRT(SCALP(:))
-
 SCALP_DV = SCALP
 SCALPSQRT_DV = SCALPSQRT
+
+WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
+  RSCALPSQRT_DV%local(:) = _ONE_ / SCALPSQRT_DV%local(:)
+ELSEWHERE
+  RSCALPSQRT_DV%local(:) = _ZERO_
+ENDWHERE
+
+DEALLOCATE(ZSCAL)
 
 !     2.4   Write the weigth SCALP
 
@@ -339,8 +309,10 @@ IF(NCONF == 601) THEN
 ! FA Format
 
       WRITE(NULOUT,'('' >> Sub SUESCAL: ecriture fic FA'')')
-      CALL ECAININ(ZSCAL)
+      ALLOCATE (ZSCAL(NVADIM))
+      CALL CAININ(ZSCAL)
       CALL EWRTSV(ZSCAL,NVADIM,0)
+      DEALLOCATE (ZSCAL)
     ENDIF
   ENDIF
 ENDIF

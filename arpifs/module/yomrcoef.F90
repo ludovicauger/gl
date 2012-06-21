@@ -24,8 +24,8 @@ SAVE
 
 !*   Number of arrays for radiation coefficients
 
-!    NG3SR                        : number of 3D fields (NFLEV)
-!    NGMTR                        : number of matrices (0:NFLEV,0:NFLEV)
+!    NG3SR                        : number of 3D fields (NFLEVG)
+!    NGMTR                        : number of matrices (0:NFLEVG,0:NFLEVG)
 !    NLATWR                       : number of latitude to be written
 !    NLATRD                       : number of latitude to be read
 

@@ -4,11 +4,11 @@ SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFD2D    ,&
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,&
            &NFLSUR   ,NSPEC2   ,NS3D
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LELAM    ,LSIDG    ,LOBSC1, &
-            &NSTOP 
+            &NSTOP   ,LPC_OLD  ,LPC_FULL ,LPC_NOTR
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,&
@@ -90,6 +90,7 @@ USE YOMINI   , ONLY : LSCRINI
 !        M.Hamrud : 99-07-25 : Remove Matsuno
 !        D. Giard : 00-07-07 : predictor-corrector scheme; update
 !        D. Giard : 00-07-11 : screening for finalisation
+!        A. Bogatchev : 02-03-29 : Introducing of LPC_XXXX keys for PC NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -345,7 +346,7 @@ DO JSTEP=ISTART,ISTOP
   ENDIF
 
 ! Non-hydrostatic or RUBC or predictor-corrector time-step
-  IF (NSITER > 0) THEN
+  IF (NSITER > 0.AND.(LPC_OLD.OR.LPC_NOTR.OR.LPC_FULL)) THEN
 
     NCURRENT_ITER=0
     CLCONF(9:9)='T'

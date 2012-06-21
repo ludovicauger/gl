@@ -80,6 +80,13 @@ SAVE
 !     * MSLB1AP9  : pointer for qa eqn term to be interpolated at O:
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1RSSA9: pointer for quantity (rs/a)(t-dt) to be interpolated at O.
+! 
+!     * MSLB1PCU9 : pointer for corrective term for corrector in PC_NOTR scheme for U      
+!     * MSLB1PCV9 : pointer for corrective term for corrector in PC_NOTR scheme for V      
+!     * MSLB1PCT9 : pointer for corrective term for corrector in PC_NOTR scheme for T      
+!     * MSLB1PCSP9 : pointer for corrective term for corrector in PC_NOTR scheme for SP      
+!     * MSLB1PCPD9 : pointer for corrective term for corrector in PC_NOTR scheme for PD      
+!     * MSLB1PCVD9 : pointer for corrective term for corrector in PC_NOTR scheme for VD      
 
 REAL_B,ALLOCATABLE:: RPARSL1(:)
 
@@ -136,4 +143,10 @@ INTEGER_M :: MSLB1LP9
 INTEGER_M :: MSLB1IP9
 INTEGER_M :: MSLB1AP9
 INTEGER_M :: MSLB1RSSA9
+INTEGER_M :: MSLB1PCU9
+INTEGER_M :: MSLB1PCV9
+INTEGER_M :: MSLB1PCT9
+INTEGER_M :: MSLB1PCPD9
+INTEGER_M :: MSLB1PCVD9
+INTEGER_M :: MSLB1PCSP9
 END MODULE PTRSLB1

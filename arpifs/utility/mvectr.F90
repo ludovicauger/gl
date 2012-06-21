@@ -1,4 +1,4 @@
-SUBROUTINE MVECTR(KN,KLEV,PU,PB0,PALP,PD)
+SUBROUTINE MVECTR(KN,KLEV,PU,PB0,PALP,PAA,PD)
 
 !   Purpose: 
 !   -------
@@ -7,7 +7,12 @@ SUBROUTINE MVECTR(KN,KLEV,PU,PB0,PALP,PD)
 
 !   Author:
 !   -------
-!     M. Tolstykh, 04/1996
+!     M. Tolstykh
+!
+!     Modifications.
+!     --------------
+!        Original  : 04/1996 
+!        M. Tolstykh (02/2002): Some optimizations
 
 !  INPUT:
 
@@ -20,10 +25,11 @@ IMPLICIT NONE
 INTEGER_M :: KLEV
 INTEGER_M :: KN
 
-REAL_B :: PD(KLEV,KN),PB0(KLEV,4)
-REAL_B :: PALP(9,KLEV,KN)
+REAL_B,INTENT(IN) :: PD(KLEV,KN),PB0(KLEV,4)
+REAL_B,INTENT(IN) :: PALP(KLEV,8,KN)
+REAL_B,INTENT(IN) :: PAA(KN)
 !  OUTPUT:
-REAL_B :: PU(2,KLEV,KN)
+REAL_B,INTENT(OUT) :: PU(2,KLEV,KN)
 !  LOCAL:
 REAL_B :: ZBT(2,KLEV,KN)
 
@@ -42,26 +48,26 @@ ENDDO
 
 DO JJ = 2, KN-1
   DO JK = 1, KLEV
-    ZV1 = -PALP(5,JK,JJ)*ZBT(1,JK,JJ-1) + PD(JK,JJ)
-    ZV2 = -PALP(5,JK,JJ)*ZBT(2,JK,JJ-1)
-    ZBT(1,JK,JJ) = PALP(9,JK,JJ)*ZV1 - PALP(7,JK,JJ)*ZV2
-    ZBT(2,JK,JJ) = -PALP(8,JK,JJ)*ZV1 + PALP(6,JK,JJ)*ZV2
+    ZV1 = -PAA(JJ)*ZBT(1,JK,JJ-1) + PD(JK,JJ)
+    ZV2 = -PAA(JJ)*ZBT(2,JK,JJ-1)
+    ZBT(1,JK,JJ) = PALP(JK,8,JJ)*ZV1 - PALP(JK,6,JJ)*ZV2
+    ZBT(2,JK,JJ) = -PALP(JK,7,JJ)*ZV1 + PALP(JK,5,JJ)*ZV2
   ENDDO
 ENDDO
 
 DO JK = 1, KLEV
-  ZV1 = -PALP(5,JK,KN)*ZBT(1,JK,KN-1) + PD(JK,KN)
-  ZV2 = -PALP(5,JK,KN)*ZBT(2,JK,KN-1)
-  PU(1,JK,KN) = PALP(9,JK,KN)*ZV1 - PALP(7,JK,KN)*ZV2
-  PU(2,JK,KN) = -PALP(8,JK,KN)*ZV1 + PALP(6,JK,KN)*ZV2
+  ZV1 = -PAA(KN)*ZBT(1,JK,KN-1) + PD(JK,KN)
+  ZV2 = -PAA(KN)*ZBT(2,JK,KN-1)
+  PU(1,JK,KN) = PALP(JK,8,KN)*ZV1 - PALP(JK,6,KN)*ZV2
+  PU(2,JK,KN) = -PALP(JK,7,KN)*ZV1 + PALP(JK,5,KN)*ZV2
 ENDDO
 
 DO JJ = KN-1, 1, -1
   DO JK = 1, KLEV
-    PU(1,JK,JJ) = PALP(1,JK,JJ)*PU(1,JK,JJ+1)&
-     &+ PALP(2,JK,JJ)*PU(2,JK,JJ+1) + ZBT(1,JK,JJ)
-    PU(2,JK,JJ) = PALP(3,JK,JJ)*PU(1,JK,JJ+1)&
-     &+ PALP(4,JK,JJ)*PU(2,JK,JJ+1) + ZBT(2,JK,JJ)
+    PU(1,JK,JJ) = PALP(JK,1,JJ)*PU(1,JK,JJ+1)&
+     &+ PALP(JK,2,JJ)*PU(2,JK,JJ+1) + ZBT(1,JK,JJ)
+    PU(2,JK,JJ) = PALP(JK,3,JJ)*PU(1,JK,JJ+1)&
+     &+ PALP(JK,4,JJ)*PU(2,JK,JJ+1) + ZBT(2,JK,JJ)
   ENDDO
 ENDDO
 

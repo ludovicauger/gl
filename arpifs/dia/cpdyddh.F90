@@ -266,8 +266,9 @@ SUBROUTINE CPDYDDH (&
 !                       "rssavnabla prehyds" of surface hydrostatic pressure.
 !      PAPRS          : hydrostatic pressure on interlayers.
 !      PAPRSF         : hydrostatic pressure on layers.
-!      PEVEL          : "etapt d prehyd/d eta" on interlayers,
+!      PEVEL          : "etapt d prehyd/d eta",
 !                       including the "lrubc" and "delta m=1" effects.
+!                       On interlayers (resp. layers) if LVERTFE=F (resp. T).
 !      POMEGA         : "omega" on layers, including the "lrubc" and
 !                       "delta m=1" effects.
 !      PFPLCL         : convective liquid rainfall flux, on interlayers.
@@ -337,6 +338,8 @@ SUBROUTINE CPDYDDH (&
 !     00-08-08, K. YESSAD: cleanings (dummy arguments, correct false comments)
 !     00-08-08, K. YESSAD: bug correction for "delta m=1".
 !     R. El Khatib : 01-08-07 Pruning options
+!     02-05-21, K. YESSAD: corrections for consistency with LVERTFE=T
+!               for cases lvercor=f, ndpsfi=0, lrubc=f.
 !     ------------------------------------------------------------------
 
 
@@ -351,6 +354,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : VDELB
 USE YOMPHY   , ONLY : NDPSFI
 USE YOMCT0   , ONLY : LSLAG
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
             &NDHAVD   ,NDHAHKD  ,NDHBHKD  ,NDHAMCD  ,NDHBMCD
@@ -545,12 +549,34 @@ ENDIF
 
 ! * Variable intermediaire contenant / intermediate variable containing:
 !   " (rs**2/a**2)_[lbar] (etapt d prehyd/d eta)_[lbar] " 
-IF (LDVERCOR) THEN
-  ZRS2SA2EVELH(KSTART:KPROF,0:KFLEV)=&
-   & PVCRSSAH(KSTART:KPROF,0:KFLEV)*PVCRSSAH(KSTART:KPROF,0:KFLEV)*&
-   & PEVEL(KSTART:KPROF,0:KFLEV)
+IF (LVERTFE) THEN
+  ! * Top and surface:
+  ZRS2SA2EVELH(KSTART:KPROF,0)=_ZERO_     ! lrubc=t, ndpsfi=1 not yet coded
+  ZRS2SA2EVELH(KSTART:KPROF,KFLEV)=_ZERO_ ! lrubc=t, ndpsfi=1 not yet coded
+  ! * interlayers 1 to L-1:
+  IF (LDVERCOR) THEN
+    DO JLEV=1,KFLEV-1
+      ZRS2SA2EVELH(KSTART:KPROF,JLEV)=&
+       & _HALF_*(&
+       & PVCRSSAF(KSTART:KPROF,JLEV)*PVCRSSAF(KSTART:KPROF,JLEV)*&
+       & PEVEL(KSTART:KPROF,JLEV) &
+       & +PVCRSSAF(KSTART:KPROF,JLEV+1)*PVCRSSAF(KSTART:KPROF,JLEV+1)*&
+       & PEVEL(KSTART:KPROF,JLEV+1) )
+    ENDDO
+  ELSE
+    DO JLEV=1,KFLEV-1
+      ZRS2SA2EVELH(KSTART:KPROF,JLEV)=&
+       &_HALF_*(PEVEL(KSTART:KPROF,JLEV)+PEVEL(KSTART:KPROF,JLEV+1))
+    ENDDO
+  ENDIF
 ELSE
-  ZRS2SA2EVELH(KSTART:KPROF,0:KFLEV)=PEVEL(KSTART:KPROF,0:KFLEV)
+  IF (LDVERCOR) THEN
+    ZRS2SA2EVELH(KSTART:KPROF,0:KFLEV)=&
+     & PVCRSSAH(KSTART:KPROF,0:KFLEV)*PVCRSSAH(KSTART:KPROF,0:KFLEV)*&
+     & PEVEL(KSTART:KPROF,0:KFLEV)
+  ELSE
+    ZRS2SA2EVELH(KSTART:KPROF,0:KFLEV)=PEVEL(KSTART:KPROF,0:KFLEV)
+  ENDIF
 ENDIF
 
 
@@ -1497,9 +1523,11 @@ IF ( LHDMCI ) THEN
   IDHCV=NDHVV+NDHAVD+NDHBHKD
 
 ! * Remarque: partie non remise a jour vis a vis de l'abandon d'hypothese
-!   de couche mince (code peu comprehensible et semblant eloigne des
+!   de couche mince, valable pour lvertfe=.false. seulement
+!   (code peu comprehensible et semblant eloigne des
 !   equations, et peu d'utilisateurs declares).
-! * Remark: code not updated for relaxation of thin layer hypothesis.
+! * Remark: code not updated for relaxation of thin layer hypothesis;
+!   code valid for lvertfe=.false. only.
 
 ! * CONDITION A LA LIMITE INFERIEURE / BOTTOM BOUNDARY CONDITION
 

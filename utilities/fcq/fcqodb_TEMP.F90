@@ -10,8 +10,9 @@ SUBROUTINE fcqodb_TEMP(nombase)
 USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
-!x implicit none
+implicit none
 #include "fcqodb_fonction.h"
+#include "openmp_obs.h"
 
   character*4, INTENT(IN) :: nombase
   INTEGER_M :: icq(JPDIMCQ), ilela(JPDIMCQ)
@@ -92,12 +93,12 @@ USE YOMVNMB, ONLY : NVNUMB
           idsta = MOBODY(jw,MDBDSTA)
           if (idsta /= int(RMDI)) icln = KBITLU(idsta,4,1) + 1
           if (iflg /= int(RMDI)) then
-            if ( KBITLU(iflg,NCQFCO,1) == 1 ) then
+            if ( KBITLU(iflg,1,1) == 1 ) then
               icql = 1
-            else if ( KBITLU(iflg,NCQFPI,1) == 1 ) then
+            else if ( KBITLU(iflg,3,1) == 1 ) then
               icql = 2
             endif
-            if ((KBITLU(iflg,NCQFPC,1) == 1).or.(KBITLU(iflg,NCQFIN,1) == 1)) icu = 2
+            if ((KBITLU(iflg,2,1) == 1).or.(KBITLU(iflg,4,1) == 1)) icu = 2
           endif
 ! traitement sur CCMA apres canari
 !-------------------------------------

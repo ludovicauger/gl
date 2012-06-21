@@ -8,7 +8,7 @@ SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH &
 
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VBF
+USE YOMGEM   , ONLY : VBF    ,VDELB
 
 #ifdef DOC
 !**** *GPGRXYB* - Complement to routine "GPXYB".
@@ -21,12 +21,13 @@ USE YOMGEM   , ONLY : VBF
 !     "alpha" and "delta" are computed on model layers in routine "GPXYB",
 !     but not their horizontal gradient. So this routine provides the
 !     horizontal gradients on layers. Quantity
-!     "(rssavnabla(alpha)) + (rssavnabla(prehyd)/prehyd)" is also provided
-!     separately (its "NDLNPR=0" expression is simpler than the expressions
+!     "(rssavnabla(alpha)) + (rssavnabla(prehyd)/prehyd)"
+!     is also provided separately (for case LVERTFE=.F.
+!     its "NDLNPR=0" expression is simpler than the expressions
 !     of "rssavnabla(alpha)" and "rssavnabla(prehyd)/prehyd").
-!     Discretisation depends on variable "NDLNPR".
+!     Discretisation depends on variables "NDLNPR" and "LVERTFE".
 !
-!     For NDLNPR=0 discretisations are:
+!     For LVERTFE=.F., NDLNPR=0, discretisations are:
 !
 !      (rssavnabla(delta))[l] =
 !      - (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])/(prehyd[lbar]*prehyd[lbar-1])
@@ -39,7 +40,7 @@ USE YOMGEM   , ONLY : VBF
 !      "(rssavnabla(prehyd)/prehyd)[l]" from
 !      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
 !
-!     For NDLNPR=1 discretisations are:
+!     For LVERTFE=.F., NDLNPR=1, discretisations are:
 !
 !      (rssavnabla(delta))[l] =
 !      - delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
@@ -59,6 +60,15 @@ USE YOMGEM   , ONLY : VBF
 !
 !      In this case "(rssavnabla(alpha))[l]" is computed prior to
 !      "(rssavnabla(alpha))[l] + (rssavnabla(prehyd)/prehyd)[l]"
+!
+!     For LVERTFE=.T., NDLNPR=0, discretisations are:
+!
+!      (rssavnabla(delta))[l] =
+!      delta[l] * ((Delta B)[l]/(Delta prehyd)[l] - B[l]/prehyd[l])
+!      * (rssavnabla prehyds)
+!
+!      rssavnabla(alpha) is useless in this case.
+
 !
 !     Notations:
 !      - "rssavnabla" is the semi-reduced horizontal gradient operator.
@@ -125,6 +135,7 @@ USE YOMGEM   , ONLY : VBF
 !     Modifications.
 !     --------------
 !        Original : 00-08-11
+!        K. YESSAD: May 2002: bugs and comments correction for LVERTFE=T
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,7 +175,7 @@ CHARACTER*7,INTENT(IN) :: CDLOCK
 REAL_B :: ZCOEFA(KPROMA), ZCOEFAPL(KPROMA), ZCOEFD(KPROMA)
 
 ! * LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
+INTEGER_M :: JLEV
 
 !     ------------------------------------------------------------------
 
@@ -179,7 +190,8 @@ IF(CDLOCK /= 'GPGRXYB') CALL ABOR1('GPGRXYB: BAD NUMBER OF ARGUMENTS!')
 IF(NDLNPR == 0) THEN
   DO JLEV=1,KFLEV
     IF(LVERTFE) THEN
-      ZCOEFD(KD:KF)=VBF(JLEV)*PLNPR(KD:KF,JLEV)*PRDELP(KD:KF,JLEV)
+      ZCOEFD(KD:KF)=(VDELB(JLEV)*PRDELP(KD:KF,JLEV)-PRTGR(KD:KF,JLEV))&
+       & *PLNPR(KD:KF,JLEV)
     ELSE
       ZCOEFD(KD:KF)=-PVC(JLEV)*PRPP(KD:KF,JLEV)
     ENDIF
@@ -187,7 +199,7 @@ IF(NDLNPR == 0) THEN
     PLNPRM(KD:KF,JLEV)=ZCOEFD(KD:KF)*PREM(KD:KF)
   ENDDO
 ELSEIF(NDLNPR == 1) THEN
-  IF(LVERTFE) CALL ABOR1(' NDLNPR = 1 NOT IMPLEMENTED WITH LVERTFE')
+  IF(LVERTFE) CALL ABOR1(' GPGRXYB: NDLNPR = 1 NOT IMPLEMENTED WITH LVERTFE')
   DO JLEV=1,KFLEV
     ZCOEFD(KD:KF)=-PVC(JLEV)*PLNPR(KD:KF,JLEV)*PRPRE(KD:KF,JLEV)&
      & *PRDELP(KD:KF,JLEV)

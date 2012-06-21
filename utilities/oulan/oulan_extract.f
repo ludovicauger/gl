@@ -6,7 +6,7 @@
 !  Modifications :
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
-      PARAMETER ( JP_MAX_MES = 40   , JP_MAX_NB_SAT = 4  )
+      PARAMETER ( JP_MAX_MES = 45   , JP_MAX_NB_SAT = 4  )
 
 #include "oulan_pardimo.h"
 #include "oulan_yomdirs.h"
@@ -33,6 +33,7 @@
       INBACAR       = 0
       INBSATOB      = 0
       INBSATGEO     = 0
+      INBGEOWIND    = 0
       INBBUOY       = 0
       INBBATHY      = 0
       INBTESAC      = 0
@@ -104,6 +105,7 @@
       CLMES(29) = ' TOVSMSU    '
       CLMES(30) = ' TOVSAMSUA  '
       CLMES(31) = ' RADOMEH    '
+      CLMES(32) = ' GEOWIND    '
 
 !-----------------------------------------------------------------------
 
@@ -333,6 +335,19 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
+!  Extraction des GEOWIND
+
+            IF ( LGEOWIND .AND. NBGEOWIND.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 ACCESS='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'GEOWIND   '
+               CALL EXT_GEOWIND(NBGEOWIND,INBGEOWIND,CLTYPM,INBWAG,
+     &                          ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(32))
+               IF ( INBGEOWIND.GT.0 ) INBOBS = INBOBS + INBGEOWIND
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
 !  Extraction des SATEM
 
             IF ( LSATEM .AND. NBSATEM.GT.0 ) THEN
@@ -544,6 +559,7 @@
               CLTYPM   = 'SSMI      '
               INBT     = ( ZLATN - ZLATS ) / 5 + 1
               INBSSMIE = MIN( NBSSMI , 50000 )
+              INBSSMIP = 0
               DO JSSMI=1,INBT
                 IF ( INBSSMI.GE.NBSSMI ) CYCLE
                 IF ( NINIT.EQ.0 )
@@ -551,7 +567,7 @@
      &                  ACCESS='APPEND',STATUS='UNKNOWN')
                 ZLATNP   = ZLATN - (JSSMI-1)*5.
                 ZLATSP   = ZLATNP - 4.999999
-                CALL EXT_SSMI(IINBSSMIE,INBSSMIP,CLTYPM,INBWAG,
+                CALL EXT_SSMI(INBSSMIE,INBSSMIP,CLTYPM,INBWAG,
      &            ZLATNP,ZLATSP,ZLONO,ZLONE,INBSATEL,IPLEIN(26))
                 IF ( INBSSMIP.GT.0 ) THEN
                   INBSSMI = INBSSMI + INBSSMIP
@@ -651,8 +667,9 @@
      &   WRITE (CLNOEC( 9),'(I6)') INBAIREP + INBAMDAR + INBACAR
       IF ( LSATOB      ) WRITE (CLNOEC(10),'(I6)') INBSATOB
       IF ( LSATGEO     ) WRITE (CLNOEC(11),'(I6)') INBSATGEO
-      IF ( LSATOB.OR.LSATGEO )
-     &   WRITE (CLNOEC(12),'(I6)') INBSATOB + INBSATGEO
+      IF ( LGEOWIND    ) WRITE (CLNOEC(41),'(I6)') INBGEOWIND
+      IF ( LSATOB.OR.LSATGEO.OR.LGEOWIND )
+     &   WRITE (CLNOEC(12),'(I6)') INBSATOB + INBSATGEO + INBGEOWIND
       IF ( LBUOY       ) WRITE (CLNOEC(13),'(I6)') INBBUOY
       IF ( LBATHY      ) WRITE (CLNOEC(14),'(I6)') INBBATHY
       IF ( LTESAC      ) WRITE (CLNOEC(15),'(I6)') INBTESAC
@@ -700,7 +717,8 @@
         IF ( IPLEIN(J).NE.0 ) WRITE (NULOUT,303) IPLEIN(J),CLMES(J)
       ENDDO
       WRITE (NULOUT,302)
-      WRITE (NULOUT,301) (CLNOEC(J),J=1,40)
+      WRITE (NULOUT,301) (CLNOEC(J),J=1,11),CLNOEC(41),
+     &                   (CLNOEC(J),J=12,40)
 
 !-----------------------------------------------------------------------
 
@@ -710,17 +728,18 @@
  300  CONTINUE
 
  301  FORMAT(/,5X,'Nombres de messages extraits',48X,'total cat.',//,
-     &  ' SYNOP      : ',A6,'  SHIP',8X,': ',A6,'  SYNOR      : ',A6,
-     &  '  RADOMEH    : ',A6,3X,A6,/,' AIREP      : ',A6,'  AMDAR    ',
+     &  ' SYNOP      : ',A6,'  SHIP',7X,': ',A6,'  SYNOR      : ',A6,
+     &  '  RADOMEH    : ',A6,3X,A6,/,' AIREP      : ',A6,'  AMDAR   ',
      &  '   : ',A6,'  ACAR   ',
-     &  '    : ',A6,24X,A6,/,' SATOB      : ',A6,'  SATGEO      : ',A6,
-     &  45X,A6,/,' BUOY',7X,': ',A6,'  BATHY       : ',A6,'  TESAC   ',
-     &  '   : ',A6,24X,A6,/,' TEMP       : ',A6,'  TEMPSHIP    : ',A6,
+     &  '    : ',A6,24X,A6,/,' SATOB      : ',A6,'  SATGEO     : ',A6,
+     &  '  GEOWIND    : ',A6,
+     &  24X,A6,/,' BUOY',7X,': ',A6,'  BATHY      : ',A6,'  TESAC   ',
+     &  '   : ',A6,24X,A6,/,' TEMP       : ',A6,'  TEMPSHIP   : ',A6,
      &  '  TEMPMOBIL  : ',A6,'  TEMPDROP   : ',A6,3X,A6,/,' PILOT    ',
-     &  '  : ',A6,'  PILOTSHIP   : ',A6,'  PILOTMOBIL : ',A6,/,' EUROP',
-     &  'ROFIL : ',A6,'  PROFILER    : ',A6,45X,A6,/,' SATEM      : ',
-     &  A6,'  TOVS120     : ',A6,'  ATOVS      : ',A6,' SSMI',8X,': ',
-     &  A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU     : ',A6,'  TOVSAMSUA  : '
+     &  '  : ',A6,'  PILOTSHIP  : ',A6,'  PILOTMOBIL : ',A6,/,' EUROP',
+     &  'ROFIL : ',A6,'  PROFILER   : ',A6,45X,A6,/,' SATEM      : ',
+     &  A6,'  TOVS120    : ',A6,'  ATOVS      : ',A6,' SSMI',8X,': ',
+     &  A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU    : ',A6,'  TOVSAMSUA  : '
      &  ,A6,24X,A6,/,' CYCLONE    : ',A6,67X,A6,/,' ERS1UWI    : ',A6,
      &  67X,A6,//,' nombre total d''observations transferees : ',A6,/)
  302  FORMAT(/)

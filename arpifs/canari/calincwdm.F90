@@ -29,7 +29,7 @@ SUBROUTINE CALINCWDM
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NDGSA    , &
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    , &
                     & NFLEVG   ,NSMAX    ,NPROMA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM

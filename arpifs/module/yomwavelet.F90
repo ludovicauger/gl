@@ -60,7 +60,7 @@ MODULE YOMWAVELET
 !      ---------"---------%EVALS   = eigenvalues of the covariance matrices
 
 !      WAVELET_GRID_STRUCT        = derived type for grid definitions
-!      ---------"---------%NDGL        = Number of Gaussian latitudes
+!      ---------"---------%NDGLG       = Number of Gaussian latitudes
 !      ---------"---------%NLOENG      = Number of points in each row
 !      ---------"---------%NRESOL_ID   = Resolution id for transform package
 !      ---------"---------%NGPTOT      = Number of gridpoints on this PE
@@ -115,7 +115,7 @@ TYPE (WAVELET_VCOR_STRUCT), ALLOCATABLE, DIMENSION(:) :: VCORVO,&
                                                          &VCORO3
 
 TYPE WAVELET_GRID_STRUCT
-  INTEGER_M                            :: NDGL, NRESOL_ID, NGPTOT, NGPTOTG, &
+  INTEGER_M                            :: NDGLG, NRESOL_ID, NGPTOT, NGPTOTG, &
                                         & NGPTOTMX, NSPEC2, NSMAX, &
                                         & NPTRFLOFF, NUMP
   INTEGER_M, POINTER, DIMENSION(:)     :: NLOENG, NPTRFRSTLAT, NFRSTLAT, &

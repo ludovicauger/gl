@@ -1,4 +1,4 @@
-SUBROUTINE DIFIM0(KLATP,KLEV,KDIM2,PKD,PVER,PSCD,PAL,PDV)
+SUBROUTINE DIFIM0(KLATP,KLEV,KDIM2,PKD,PVER,PSCD,PAL,PAA,PDV)
 
 !  Implicit fourth-order horizontal diffusion for wavenumber KM=0
 
@@ -12,7 +12,8 @@ SUBROUTINE DIFIM0(KLATP,KLEV,KDIM2,PKD,PVER,PSCD,PAL,PDV)
 !        PKD  - diffusion coefficient 
 !        PVER - vertical dependency of K
 !        PSCD - scaling factor
-!        PAL  - precomputed array for matrix inversion
+!        PAL  - precomputed array of coeffs for matrix inversion
+!        PAA  - precomputed array of coeffs for matrix inversion
 
 !      Input/output  
 !      ------------
@@ -27,6 +28,7 @@ SUBROUTINE DIFIM0(KLATP,KLEV,KDIM2,PKD,PVER,PSCD,PAL,PDV)
 !    M.Hamrud   01/11/00 : trans package+remove pole point
 !    M. Tolstykh, 11/2000 -  vertical dependency
 !    J.Padilla Barbosa15/01/01:restore poles boundary condtns+bug corrections 
+!    M. Tolstykh 02/2002: Some optimizations
 
 !   INPUT:
 
@@ -40,12 +42,13 @@ INTEGER_M :: KLATP
 INTEGER_M :: KLEV
 INTEGER_M :: KDIM2
 
-REAL_B :: PAL(9,KLEV,0:KLATP)
-REAL_B :: PSCD(0:KLATP)
-REAL_B :: PVER(KLEV)
+REAL_B,INTENT(IN) :: PAL(KLEV,8,0:KLATP)
+REAL_B,INTENT(IN) :: PAA(0:KLATP)
+REAL_B,INTENT(IN) :: PSCD(0:KLATP)
+REAL_B,INTENT(IN) :: PVER(KLEV)
 REAL_B :: PKD
 !   INPUT/OUTPUT:
-REAL_B :: PDV(2,KDIM2,0:KLATP)
+REAL_B,INTENT(INOUT) :: PDV(2,KDIM2,0:KLATP)
 !   LOCAL:
 REAL_B :: ZB(KLEV,4)
 REAL_B :: ZD1(KLEV,0:KLATP),ZTT(2,KLEV,0:KLATP)
@@ -60,13 +63,13 @@ DO JJ = 0, KLATP
   ENDDO
 ENDDO
 DO JK = 1, KLEV
-  ZB(JK,4) = PAL(5,JK,0)
+  ZB(JK,4) = PAA(0)
   ZB(JK,2) = _ONE_/(PVER(JK)*PKD)
   ZB(JK,3) = -_ONE_
-  ZB(JK,1) = PAL(5,JK,0)
+  ZB(JK,1) = PAA(0)
 ENDDO
 
-CALL MVECTR(KLATP+1,KLEV,ZTT,ZB,PAL,ZD1)
+CALL MVECTR(KLATP+1,KLEV,ZTT,ZB,PAL,PAA,ZD1)
 
 DO JJ = 0, KLATP
   DO JK = 1, KLEV

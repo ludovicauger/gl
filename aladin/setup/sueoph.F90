@@ -42,6 +42,8 @@ SUBROUTINE SUEOPH
 !        R. El Khatib : 99-12-06 : short formula for unpacked subtruncation
 !        R. El Khatib : 00-06-05 : LTIMEP0
 !        M. Szczech   : 01-03-14 : Phasing ->AL15 ( + no more lmessp)
+!        R. El Khatib : 01-08-07 Pruning options
+!        M. Janousek  : 01-04-16 : NCADFORM, read NAMOPH before call SUEFRAME
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,13 +60,13 @@ USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
             &CFNGR    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,&
             &CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,CFNGGG   ,&
             &CFNDDH   ,CFPATH   ,CFNBS    ,LINC     ,NLPATH   ,&
-            &MAXFIELD ,LTIMEP0
+            &MAXFIELD ,LTIMEP0  ,NCADFORM
 USE YEMOP    , ONLY : CEFLS    ,CEFNLSH
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
-USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
-            &ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,&
+USE YEMGEO   , ONLY : ERPK     ,&
+            &ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
             &ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
-            &ELX      ,ELY      ,EXWN     ,EYWN     ,EBETA    ,LMAP
+            &ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT 
 USE YOMDPHY  , ONLY : NGP
 USE YOMCFU   , ONLY : NFDCFU
@@ -140,23 +142,7 @@ CEFNLSH='ELSCF'//CNMEXP(1:4)//'ALBC'//'    '
 
 !     ------------------------------------------------------------------
 
-!*       3.    INITIALISE STANDARD FRAME OF *FA*
-!              ---------------------------------
-
-CNMCA = 'CADRE.STANDARD.E'
-LLGARD = .TRUE.
-ISTRON=MAX(0,MIN(11,NMSMAX,NSMAX)-1)
-
-CALL SUEFRAME(CNMCA,EBETA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,&
-                    &LLGARD,NROTEQ,ELONR,ELATR,ELON1,ELAT1,&
-                    &ELON2,ELAT2,ELON0,ELAT0,ERPK,NSOTRP,&
-                    &NGIV0,ELX,ELY,EDELX,EDELY,EXWN,EYWN,&
-                    &NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,&
-                    &NFLEVG,VP00,VALH,VBH,NEDOM,ISTRON)
-
-!     ------------------------------------------------------------------
-
-!*       4.    INITIALISE INCREMENTAL SWITCH
+!*       3.    INITIALISE INCREMENTAL SWITCH
 !              -----------------------------
 LINC=.FALSE.
 CFNHWF='hiwif'
@@ -167,6 +153,23 @@ READ(NULNAM,NAMOPH)
 
 WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
  &LINC, CFNHWF, LTIMEP0
+WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
+
+!     ------------------------------------------------------------------
+
+!*       4.    INITIALISE STANDARD FRAME OF *FA*
+!              ---------------------------------
+
+CNMCA = 'CADRE.STANDARD.E'
+LLGARD = .TRUE.
+ISTRON=MAX(0,MIN(11,NMSMAX,NSMAX)-1)
+
+CALL SUEFRAME(CNMCA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,&
+                    &LLGARD,ELON0,ELAT0,ELONC,ELATC,EDELX,EDELY,&
+                    &ELON1,ELAT1,ELON2,ELAT2,ERPK,&
+                    &ELX,ELY,EXWN,EYWN,&
+                    &NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,&
+                    &NFLEVG,VP00,VALH,VBH,NEDOM,ISTRON)
 
 RETURN
 END SUBROUTINE SUEOPH

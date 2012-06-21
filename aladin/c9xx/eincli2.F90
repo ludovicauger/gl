@@ -12,7 +12,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
            &SARGD    ,SSABN    ,SSABX    ,SSABD    ,SZZ0M    ,&
            &SZZ0B    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
@@ -42,11 +42,11 @@ USE YOMPHY   , ONLY : LSOLV
 !     - percentage of sand
 !     - useful depth of the soil column
 !     - maximum vegetation fraction
-!     The target grid is a regular grid (geographical or in plane projection )
-!     with rotation of the pole (if asked)
+
+!     The target grid is a regular grid (geographical or in plane projection).
 !     Input data are global, and coming from units 11 to 18 :
-!     ALL input fields are organized from 0 to 360 deg in longitude
-!                                    from N to S in latitude
+!     ALL input fields are organized from 0 to 360(E) deg in longitude
+!                                    from North to South in latitude
 !     - dominant land use type                          (file itp_GL, unit 11)
 !     - bare ground albedo                              (file alb_GL, unit 12)
 !     - emissivity                                      (file emi_GL, unit 13)
@@ -54,18 +54,20 @@ USE YOMPHY   , ONLY : LSOLV
 !                        (files dps_GL, arg_GL, sab_GL units 14, 15, 16 resp.)
 !     - max. vegetation cover along the annual cycle    (file vgx_GL, unit 17)
 !     - root depth                                      (file dpr_GL, unit 18)
+
 !     Fields are calculated with a mask, taking into account missing data. The
 !     same mask is imposed for the following fields:
 !     - bare ground albedo and emissivity
 !     - hydrological depth of soil, percentages of clay and sand
-!     Data over sea are assumed to be missing (undefined) for soil depth and
-!     texture as well as for vegetation characteristics. The case of no missing
-!     data (no mask) is considered for bare ground albedo and emissivity.
+!     Data for sea, lake and ice-cap are assumed to be missing (undefined) for 
+!     soil depth and texture as well as for vegetation characteristics.
+!     The case of no missing data is considered for bare ground albedo and 
+!     emissivity (no mask).
 !     Information from the fraction of vegetation cover is used for root depth.
+!     The fraction of vegetation cover is weighted by the fraction of land.
 !     A 4-point interpolation operator is used for all fields. The values on
 !     the Gaussian grid are the averages of the values in the boxes (a box is
 !     a part of the subgrid corresponding to a point of the Gaussian grid).
-!     The fraction of vegetation cover is weighted by the fraction of land.
 !     The output fields are biperiodicised and added to the ARPEGE file.
 
 !     When old-fashioned fields are required (case LSOLV=.FALSE.), only the
@@ -75,7 +77,6 @@ USE YOMPHY   , ONLY : LSOLV
 !     - vegetation cover
 !     - g*roughness length
 !       (adding the contributions from urbanization and vegetation)
-
 
 !     EXTERNALS
 !     ---------
@@ -109,6 +110,8 @@ USE YOMPHY   , ONLY : LSOLV
 !     D. Giard 99-12-21 more surface types allowed
 !     D. Giard 00-09-26 adjusting urbanisation to vegetation (if LSOLV=.T.)
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     D. Giard 01-11-13 more allocatable arrays to save memory
 
 #endif
 
@@ -133,17 +136,16 @@ INTEGER_M :: JPTYVE
 PARAMETER(JPTYVE=5,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
 
 !     LOCALS ARRAYS
-REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
-REAL_B,ALLOCATABLE :: ZAUX1(:),ZAUX2(:),ZAUX3(:)
+REAL_B,ALLOCATABLE :: ZFLD (:,:,:), ZITP(:)
+REAL_B,ALLOCATABLE :: ZAUX1(:), ZAUX2(:), ZAUX3(:)
 ! Final grid arrays (C+I)
-REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-1:JPNFIX+1)
-REAL_B :: ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNF)&
-        &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNF)&
-        &,ZIVD((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZIVS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZLS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+REAL_B :: ZRES((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),-1:JPNFIX+1)
+REAL_B :: ZCMP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNF)&
+        &,ZCMS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNF)&
+        &,ZLS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
+REAL_B,ALLOCATABLE :: ZIVD (:), ZIVS(:) 
 ! Writing arrays (C+I+E)
-REAL_B :: ZEXT(NDGL*NDLON,0:JPNFIX+4)
+REAL_B :: ZEXT(NDGLG*NDLON,0:JPNFIX+4)
 
 CHARACTER CLPREF(-1:JPNFIX+4)*8,CLSUFF(-1:JPNFIX+4)*12
 CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
@@ -170,14 +172,13 @@ REAL_B :: ZD, ZEPS, ZFZ0, ZMAX1, ZMAX2, ZSUM, ZV, ZZ0R, ZZARG, ZZSAB
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-
 !     1.1 Dimensions for data and interpolation.
 
 IDATX=NDATX+2*JPBX
 IDATY=NDATY+2*JPBY
 
-IXFING=NDLUX-NDLUN+1
-IYFING=NDGUX-NDGUN+1
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
 ICO=NPINT*NPINT
 
@@ -231,7 +232,7 @@ LLBIP(1)=.FALSE.
 LLWRI(0)=.FALSE.
 
 DO JC=0,JPNFIX+4
-  DO J=1,NDGL*NDLON
+  DO J=1,NDGLG*NDLON
     ZEXT(J,JC)=_ZERO_
   ENDDO
 ENDDO
@@ -281,7 +282,6 @@ ENDIF
 
 !     2. DOMINANT LAND USE TYPE.
 !        -----------------------
-
 
 !     2.1 Allocate temporary space
 
@@ -336,10 +336,13 @@ IFLD=JPTYVE
 CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1),&
             &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!     2.4 Deallocate temporary space
+!     2.4 Deallocate/allocate temporary space
 
 DEALLOCATE ( ZITP )
 DEALLOCATE ( ZFLD )
+
+ALLOCATE ( ZIVD (ITFING) )
+ALLOCATE ( ZIVS (ITFING) )
 
 !     2.5 Determination of dominant and secondary types
 
@@ -440,12 +443,17 @@ DO JY=1,IYFING
   INDEX1=INDEX1+IXFING
   INDEX2=INDEX2+NDLON
 ENDDO
-DO JY=IYFING+1,NDGL
+DO JY=IYFING+1,NDGLG
   DO JX=1,NDLON
     ZEXT(JX+INDEX2,1)=IVD
   ENDDO
   INDEX2=INDEX2+NDLON
 ENDDO
+
+!     2.10 Deallocate temporary space
+
+DEALLOCATE ( ZIVS )
+DEALLOCATE ( ZIVD )
 
 !     ------------------------------------------------------------------
 
@@ -866,7 +874,6 @@ ENDDO
 
 !     6. FINAL CALCULATIONS AND WRITING.
 !     ----------------------------------
-
 
 !     6.1 Physical computations on the final grid
 

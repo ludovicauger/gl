@@ -20,7 +20,7 @@ SAVE
 !
 ! RPWEN1 and RPWEN2: weights to compute some northern pole values
 ! RPWES1 and RPWES2: weights to compute some southern pole values
-!
+!     (not used currently)
 ! RFDH(Y): contains the coefficient of vertical dependency.
 !  (Y)= DV for divergence, VR for vorticity, T for temperature,
 !  Q for humidity, O3 for thermodynamic ozon, SV for passive
@@ -40,7 +40,10 @@ SAVE
 ! LFGPHD: orders if Fourier space horizontal diffusion has to be
 !  called after inverse Legendre transforms or not.
 !
-
+! RFDAAM - lower matrix element for each KM
+!   (Note: this matrix is diagonal with equal elements, so only one element 
+!           is stored)
+!
 REAL_B :: RKDMN
 REAL_B :: RKVMN
 REAL_B :: RKTMN
@@ -64,6 +67,7 @@ REAL_B,ALLOCATABLE:: RSCRT(:)
 REAL_B,ALLOCATABLE:: RSCRQ(:)
 REAL_B,ALLOCATABLE:: RSCRO3(:)
 REAL_B,ALLOCATABLE:: RSCRS(:)
+REAL_B,ALLOCATABLE:: RFDAAM(:,:)
 REAL_B,ALLOCATABLE:: RFDAL(:,:,:,:)
 REAL_B,ALLOCATABLE:: RFVAL(:,:,:,:)
 REAL_B,ALLOCATABLE:: RFTAL(:,:,:,:)

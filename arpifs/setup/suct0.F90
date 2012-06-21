@@ -36,12 +36,14 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,&
             &LSITRIC  ,LNOBGON  ,&
             &LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,&
             &LVSLWBC  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
-            &LFULLIMP ,LVERCOR  ,NPROC, LIFSTRAJ, LIFSMIN
+            &LFULLIMP ,LVERCOR  ,NPROC, LIFSTRAJ, LIFSMIN ,&
+            &LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_OLD ,LPC_NOTR
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 USE YOMCVER  , ONLY : LVERTFE, NVSCH
 USE YEMCT0   , ONLY : NFRLSG
+
 
 #ifdef DOC
 
@@ -140,6 +142,7 @@ USE YEMCT0   , ONLY : NFRLSG
 !        Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib 02-01-21 default value for LSLAG
+!        J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,6 +167,12 @@ LFULLIMP=.FALSE.
 NFRLSG=1
 LSLAG=.TRUE.
 
+LPC_FULL=.FALSE.
+LPC_NESC=.FALSE.
+LPC_XIDT=.FALSE.
+LPC_OLD =.FALSE.
+LPC_NOTR=.FALSE.
+
 !     Model
 IF (LFPART2) THEN
   LELAM=(CFPFMT == 'LELAM').OR.(CFPFMT == 'LALON')
@@ -172,7 +181,7 @@ ELSE
   IF (NARGS /= 0) THEN
     LELAM=LUELAM
     IF (LELAM) THEN
-      LRPLANE=SIGN(1,INT(UGEMU(10))) == 1
+      LRPLANE=UGEMU(2) >= _ZERO_
     ELSE
       LRPLANE=.FALSE.
     ENDIF
@@ -581,7 +590,7 @@ IF (NARGS /= 0) THEN
     WRITE(NULOUT,*) 'LELAM OVERWRITTEN BY COMAND LINE'
   ENDIF
   IF (LELAM) THEN
-    IF(LRPLANE.AND.SIGN(1,INT(UGEMU(10))) /= 1) THEN
+    IF(LRPLANE.AND.UGEMU(2) < _ZERO_) THEN
       LRPLANE=.FALSE.
       WRITE(NULOUT,*) 'LRPLANE OVERWRITTEN BY COMAND LINE'
     ENDIF
@@ -798,6 +807,20 @@ IF (LVERTFE.AND.LNHDYN) THEN
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
+!* No full-type of predictor/corrector in NHS/TL-AD models so far
+IF (LNHDYN.AND.(.NOT.LPC_OLD).AND.&
+    &(ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN
+  WRITE (KULOUT,*) 'SUCT0: LNHDYN and LPC_OLD are mandatory for nhs tl ad models'
+  CALL ABOR1('SUCT0: ABOR1 CALLED')
+ENDIF
+
+!* Save T9 arrays in I/O buffer is mandatory in NHS tl ad models
+IF (LNHDYN.AND.LPC_OLD.AND.&
+    &(ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN
+  LTRAJNH=.TRUE.
+ENDIF
+
+
 !      -----------------------------------------------------------
 !*       3.    Print final values.
 !              ------------------
@@ -906,6 +929,16 @@ WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(1) = ',LRGPTCNORM(1)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LVERCOR = ',LVERCOR
+
+!
+! PC output
+!
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LFULLIMP = ',LFULLIMP
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_FULL = ',LPC_FULL
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_OLD = ',LPC_OLD
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NOTR = ',LPC_NOTR
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESC = ',LPC_NESC
+WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_XIDT = ',LPC_XIDT
 
 !     ------------------------------------------------------------------
 RETURN

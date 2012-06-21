@@ -3,8 +3,8 @@ SUBROUTINE EINCLIB
 #include "tsmbkind.h"
 
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
-USE YOMDIM   , ONLY : NDGL     ,NDGUN    ,NDGUX    ,NDLUN    ,&
-           &NDLUX    ,NDLON    ,NFLEV
+USE YOMDIM   , ONLY : NDGLG     ,NDGUNG    ,NDGUXG    ,NDLUNG    ,&
+           &NDLUXG    ,NDLON    ,NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSTA   , ONLY : STPRE
 USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
@@ -17,8 +17,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !     --------
 
 !      Horizontal and vertical interpolation of the fields used in the
-!      linear photochemical parameterization of ozone; biperiodization;
-!      spectral fit.
+!      linear photochemical parameterization of ozone; biperiodization
 
 !**   INTERFACE.
 !     ----------
@@ -35,7 +34,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 !     EXTERNALS.
 !     ----------
-
 
 !     EGEO923
 !     EINTER8
@@ -56,6 +54,8 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !     --------------
 !         D. Giard 98-12-08 YOMCLI instead of PARAMETER, new biper.
 !         D. Giard 00-09-12 storing as spectral fields suppressed
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!         D. Giard 01-11-30 message passing : global variables
 #endif
 
 
@@ -89,11 +89,11 @@ PARAMETER(JPNIV=26,JPNCH=7,JPBX=2,JPBY=2,JPNMOI=12,JPLEV=100)
 ! Input data
 REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZPD(:,:,:),ZAUX(:,:)
 ! Interpolated fields (C+I)
-REAL_B :: ZC((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNIV)&
-    &,ZP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNIV)&
-    &,ZS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),NFLEV)
+REAL_B :: ZC((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNIV)&
+    &,ZP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNIV)&
+    &,ZS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),NFLEVG)
 ! Output fields (C+I+E or spectral)
-REAL_B :: ZWR(NDLON*NDGL)
+REAL_B :: ZWR(NDLON*NDGLG)
 ! Scaling factors
 REAL_B :: ZSCALE(JPNCH)
 
@@ -103,7 +103,7 @@ CHARACTER CLSUFF(JPNCH)*20,CLNOMC*16,CLNOMF*14,CLCOM*2,CLPR*1
 INTEGER_M :: ICH, ICO, IDATX, IDATY, IINF, ILCOM, ILEND, &
              &IARI, IARP, IMES, INIQ, INJQ, INSOUR, INUM, &
              &IPLAT, IPLON, IPNCH, IPNIV, IREP, ITFING, &
-             &IXFING, IYFING, IZ, J, JC, JJ, JL, JMOIS
+             &IXFING, IYFING, IZ, J, JC, JI, JJ, JL, JMOIS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBI, LLIMST, LLWR
@@ -111,28 +111,28 @@ LOGICAL :: LLBI, LLIMST, LLWR
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPS
 
-
 !     ------------------------------------------------------------------
 
 !*    1. SET INITIAL VALUES.
 !        -------------------
 
-!     Grids
+! Grids
 
-IXFING=NDLUX-NDLUN+1
-IYFING=NDGUX-NDGUN+1
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
 
 ICO=NPINT*NPINT
-INJQ=NDGL*NPINT
+INJQ=NDGLG*NPINT
 INIQ=NDLON*NPINT
+
 IDATX=NDATX+2*JPBX
 IDATY=NDATY+2*JPBY
 ILEND=NDATX*NDATY
 
 CALL EGEO923
 
-!     Arpege fields identifiers and scaling
+! Fields identifiers and scaling
 
 DO JC=1,JPNCH
   WRITE(UNIT=CLSUFF(JC),FMT='(''OZONE.A'',I1)') JC
@@ -145,7 +145,7 @@ CLPR='S'
 LLBI=.TRUE.
 LLWR=.TRUE.
 
-!     ARPEGE files
+! ALADIN file characteristics
 
 ZEPS=1.E-06_JPRB
 INUM=3
@@ -154,17 +154,16 @@ CLNOMC='Const.Clim.Surfa'
 LLIMST=.TRUE.
 IMES=1
 IARI=0
-IARP=NFLEV*JPNCH
+IARP=NFLEVG*JPNCH
 
 !     ------------------------------------------------------------------
 !*
 !     2. LOOP ON THE MONTH.
 !        ------------------
 
-
 DO JMOIS=1,JPNMOI
 
-!     Open Arpege file and check geometry
+! Open ALADIN file and check geometry
 
   WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
   CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
@@ -173,7 +172,7 @@ DO JMOIS=1,JPNMOI
   IINF=-1
   CALL CCHIEN(CLNOMC,INUM,IINF)
 
-!     Open and check Source files
+! Open and check Source files
 
   INSOUR=10+JMOIS
   OPEN(INSOUR,FORM='UNFORMATTED')
@@ -183,12 +182,11 @@ DO JMOIS=1,JPNMOI
   WRITE(NULOUT,FMT='('' IPNCH '',I3)') IPNCH
   IF (IPNCH > JPNCH) CALL ABOR1('EINCLIB: TOO MANY FIELDS !')
 
-!     Loop on the fields
+! Loop on the fields
 
   DO JC=1,IPNCH
 
-!     Read field characteristics
-
+! Read field characteristics
     READ(INSOUR) ICH,IPNIV,IPLAT,IPLON
 
     WRITE(NULOUT,FMT=&
@@ -202,51 +200,42 @@ DO JMOIS=1,JPNMOI
       CALL ABOR1('EINCLIB: BAD SIZE OF INPUT FIELDS !')
     ENDIF
 
-!     Read pressure levels (the same for all fields and months).
-
+! Read pressure levels (the same for all fields and months).
     ALLOCATE ( ZAUX (NDATY,JPNIV))
     READ (INSOUR) ZAUX
 
-    IF (JC == 1.AND.JMOIS == 1) THEN
-
+    IF (JC == 1 .AND. JMOIS == 1) THEN
       ALLOCATE (  ZPD (IDATX,IDATY,JPNIV) )
-
       DO JL=1,JPNIV
         DO JJ=1+JPBY,NDATY+JPBY
-          DO J=1+JPBX,NDATX+JPBX
+          DO JI=1+JPBX,NDATX+JPBX
             IZ=JJ-JPBY
-            ZPD(J,JJ,JL)=ZAUX(IZ,JL)
+            ZPD(JI,JJ,JL)=ZAUX(IZ,JL)
           ENDDO
         ENDDO
       ENDDO
-
     ENDIF
 
     DEALLOCATE ( ZAUX )
 
-!     Read field at each pressure level.
-
+! Read field at each pressure level.
     ALLOCATE ( ZFLD (IDATX,IDATY,JPNIV) )
     ALLOCATE ( ZAUX (ILEND,1))
 
     DO JL=1,JPNIV
-
       READ (INSOUR) ZAUX
-
-      DO J=1+JPBX,NDATX+JPBX
+      DO JI=1+JPBX,NDATX+JPBX
         DO JJ=1+JPBY,NDATY+JPBY
-          IZ=(J-JPBX)+(JJ-1-JPBY)*NDATX
-          ZFLD(J,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JC)
+          IZ=(JI-JPBX)+(JJ-1-JPBY)*NDATX
+          ZFLD(JI,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JC)
         ENDDO
       ENDDO
-
     ENDDO
 
     DEALLOCATE ( ZAUX )
 
-!        Horizontal interpolation (4 points)
-
-    IF(JC == 1.AND.JMOIS == 1)THEN
+! Horizontal interpolation (4 points)
+    IF (JC == 1 .AND. JMOIS == 1) THEN
       CALL EINTER8(ZPD,IDATY,IDATX,IPNIV,ZP,IYFING,IXFING,ITFING,&
                   &EDELX,EDELY,NPINT,ICO,NULOUT)
     ENDIF
@@ -254,22 +243,20 @@ DO JMOIS=1,JPNMOI
     CALL EINTER8(ZFLD,IDATY,IDATX,IPNIV,ZC,IYFING,IXFING,ITFING,&
                 &EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!        Vertical interpolation (linear in pressure)
+! Vertical interpolation (linear in pressure)
+    CALL INTRV2(ZC,ZS,ITFING,IPNIV,NFLEVG,ZP,STPRE,ITFING,ITFING)
 
-    CALL INTRV2(ZC,ZS,ITFING,IPNIV,NFLEV,ZP,STPRE,ITFING,ITFING)
-
-!        Biperiodization and writing
-
-    DO JL=1,NFLEV
+! Biperiodization and writing
+    DO JL=1,NFLEVG
       DO J=1,ITFING
         ZWR(J)=ZS(J,JL)
       ENDDO
       CALL EBICLI(1,JL,CLPR,CLSUFF(JC),INUM,ZWR,LLBI,LLWR)
     ENDDO
-
   ENDDO
 
-  IF(JMOIS == 1)THEN
+! Closing files
+  IF (JMOIS == 1) THEN
     CALL LFILAF (IREP,INUM,.TRUE.)
     LLIMST=.FALSE.
   ENDIF

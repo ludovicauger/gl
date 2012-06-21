@@ -5,7 +5,7 @@ SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUMP     ,NSPEC2G
 USE YOMCT0   , ONLY : NPROC
-USE YOMJG    , ONLY : LGSA     ,STPS     ,SDIV     ,SHUM     ,BFACT
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : MYPROC
@@ -42,6 +42,7 @@ USE YEMLAP   , ONLY : NESM0    ,NESM0G   ,NCPL4M
 !     98-06-24 Modified : M. Siroka - checking domain params. (EDOG routine)
 !     99-06-10 C. Fischer - update for al11t2
 !     99-06-16 M. Siroka - clean 'NONSEP93'
+!     02-03-26 M. Jerczynski : removal of LGSA
 !     ------------------------------------------------------------------
 #endif
 
@@ -107,10 +108,6 @@ WRITE(NULOUT,9990) 'ZBFACT  ',SIZE(ZBFACT),SHAPE(ZBFACT)
 !    1.2.1 Read STABAL file, binary style
 
 IF (MYPROC==IOMASTER) THEN
-
-  IF (.NOT.LGSA) THEN
-    CALL ABOR1('Option ".NOT. LGSA" is not implemented for ALADIN')
-  ENDIF
 
 !    1.2.2 Read STABAL file, GSA style
 

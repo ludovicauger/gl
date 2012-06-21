@@ -1,6 +1,7 @@
       SUBROUTINE EXT_ACAR(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -130,11 +131,12 @@
 !  Traitements
 !  -----------
 
-      DO JO=1,I_NB_MESS
+      OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( (Z_DONNEES(23,JO).EQ.RABSI.OR.I_CQ_BDM(23,JO).EQ.2) .AND.
      &       (Z_DONNEES(41,JO).EQ.RABSI.OR.I_CQ_BDM(41,JO).EQ.2)
-     &     ) CYCLE
-
+     &     ) CYCLE OBS_BCLE
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(3,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -168,7 +170,8 @@
         IOTP = NAIREP
         ZLAT = Z_DONNEES(20,JO)
         ZLON = Z_DONNEES(21,JO)
-        IF ( I_CQ_BDM(20,JO).EQ.2 .OR. I_CQ_BDM(21,JO).EQ.2 ) CYCLE
+        IF ( I_CQ_BDM(20,JO).EQ.2 .OR. I_CQ_BDM(21,JO).EQ.2 )
+     &    CYCLE OBS_BCLE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
@@ -236,7 +239,7 @@
           IF ( I_CQ_BDM(41,JO).NE.NABSI ) ICQCV = I_CQ_BDM(41,JO)
           IPOCV  = 13
         ELSE
-          CYCLE
+          CYCLE OBS_BCLE
         ENDIF
 
         INBP = 0
@@ -291,7 +294,7 @@
           KNBWAG  = KNBWAG + 1
         ENDIF
 
-      ENDDO
+      ENDDO OBS_BCLE
 
 !-----------------------------------------------------------------------
 

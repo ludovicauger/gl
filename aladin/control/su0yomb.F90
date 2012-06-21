@@ -3,7 +3,7 @@ SUBROUTINE SU0YOMB
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,&
+USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
             &NCMAX    ,NTMAX    ,NUNDEFLD,&
             &NDLSUR   ,NFLEVG   ,NDGSAG   ,NDGENG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
@@ -13,7 +13,7 @@ USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL
-USE YOMJG    , ONLY : LNONSEP  ,NJBVERB
+USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YEMGEO   , ONLY : LMAP
 USE YOMSIMPHL, ONLY : LRAYSP
@@ -63,7 +63,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUGEM1A- INITIALIZE GEOMETRY PART 1-a
 !      SUTRANS- INITIALIZE TRANSFORM PACKAGE
 !      SUETRANS -INITIALIZE ALADIN TRANSPACK
-!      SUGEM -  INITIALIZE GEOMETRY
+!      SUGEM  - INITIALIZE GEOMETRY
 !      SUGEM2 - INITIALIZE GEOMETRY
 !      SULFI  - READ SOME FEATURES OF LFI FILES ( FOR SUDIL OR SUROT).
 !      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
@@ -165,6 +165,9 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        P. Saez       : 00-12-12 SUSC2B, SUALSPA  not called by
 !                         configuration 901
 !        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
+!        R. El Khatib : 01-08-07 Pruning options
+!        J. Masek      : 01-05-25 modified interface to SUEGEO2
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 #endif
 
@@ -194,14 +197,9 @@ CLINE='----------------------------------'
 
 ICONF=NCONF/100
 
-LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
-  &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
-  &NCONF == 821
-LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
-  &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
-LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
-  &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
-LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
+LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
+LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
+LL2D=LLSHW.OR.LLVEQ
 
 !*    Initialize physics fields descriptors
 WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
@@ -265,7 +263,7 @@ ENDIF
 !*    Initialize Aladin geometry (second part)
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up Aladin geometry, part 2 -',CLINE
-  CALL SUEGEO2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  CALL SUEGEO2
   IF (ICONF == 1) CALL SUEVARGP
 ENDIF
 
@@ -293,24 +291,29 @@ IF(ICONF == 7) THEN
   CALL SUALCAN
 ENDIF
 
+!*    Initialize LFI files parameters
+WRITE(NULOUT,*) '---- Set up lfi files ----',CLINE
+IF (NCONF == 911.OR.NCONF == 912) THEN
+  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
+ELSE
+  CALL SULFI(NULNAM,NULOUT,NTMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
+ENDIF
+
 !*    Initialize dilatation or rotation matrix
 IF (.NOT.LELAM) THEN
   IF (NCONF == 911) THEN
     WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
-    CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
-    CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH,NULDILA,NULCONT,NULOUT &
-     &,RSTRET,LLIMST,INIMES,IFACTD)
+    CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
+     &INIMES,IFACTD)
     STOP
   ENDIF
   IF (NCONF == 912) THEN
     WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
     ZLATI=ASIN(RMUCEN)
-    CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
     CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC'&
      &,LLIMST,INIMES,IFACTR)
     STOP
   ENDIF
-  CALL MATOPEN(NTMAX,NCMAX,RSTRET,NSTTYP)
 ENDIF
 
 !*    Initialize geometry (second part)
@@ -331,9 +334,11 @@ CALL SUFFT
 IF (LELAM) CALL SUEFFT
 
 !*    Initialize buffers for gridpoint scanning, part1
-IF (NCONF /= 926.AND.NCONF /= 951.AND.NCONF /= 952) THEN
+IF (NCONF /= 951) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
   CALL SUSC2A
+! no call to susc2b at this place because of Aladin mismatch
+! for LAM duplicatum the call to susc2b is moved down
 ENDIF
 
 !*    Initialize biper. and spectral fit of yomgc in Aladin
@@ -415,7 +420,7 @@ WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
 !*    Initialize buffers for gridpoint scanning, part2
-IF (NCONF /= 926.AND.NCONF /= 951.AND.NCONF /= 952) THEN
+IF (NCONF /= 951) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
   IF (NCONF /= 901) CALL SUSC2B
   IF (LELAM) CALL SUESC2
@@ -453,7 +458,7 @@ ENDIF
 
 !*    Initialize Jb error covariance model
 IF (LBACKG) THEN
-  IF (LNONSEP) THEN
+  IF (.NOT.LJBENER) THEN
     WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
     IF(LELAM) THEN
       CALL SUEJBBAL('STABAL96  ',NJBVERB)

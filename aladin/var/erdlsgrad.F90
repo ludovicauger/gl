@@ -72,6 +72,7 @@ USE MPL_MODULE
 !     --------------
 !        ORIGINAL : 2000-03-08
 !        C. Fischer 01-03-15 : new MPL message passing
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

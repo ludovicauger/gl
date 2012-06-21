@@ -59,7 +59,7 @@ USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
 !        KPCT      : packet number.
 !        KGL3,KGL4 : DM-local first and last latitude of computations
 !                    - bounds NPROMA-packets for calculations.
-!        KOFF      : index offset between NPROMM-arrays and NBDYSZ-arrays.
+!        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KSTGLO    : global offset.
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        PDTPHY    : timestep used in the physics.

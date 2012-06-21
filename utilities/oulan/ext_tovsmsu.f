@@ -160,7 +160,9 @@
 
 ! 170 valeurs pour 1 message
 
-      BOUCLE_MESSAGE: DO JO=1,IFIN
+      BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
         IRLN      = NABSO
         IOTP      = NABSO
         IOCH      = NABSO

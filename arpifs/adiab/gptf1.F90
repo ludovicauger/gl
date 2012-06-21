@@ -53,6 +53,7 @@ SUBROUTINE GPTF1(LDFULLIMP,KSTART,KPROF,LDLSTEP,&
 !      Modified 98-01-08 by E.Holm (Included spectral ozone)
 !      Modified 99-08-16 by C. Temperton (removed redundant RKROMA)
 !      Modified 15-10-01 D.Salmond FULLIMP mods
+!      J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,7 +62,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
 USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVSLWBC
+USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LVSLWBC  ,LPC_FULL
 
 
 IMPLICIT NONE
@@ -119,7 +120,7 @@ IF (LTWOTL) THEN
     DO JL=KSTART,KPROF
       PUT9(JL,JK)=PUT0(JL,JK)
       PVT9(JL,JK)=PVT0(JL,JK)
-      IF(LDFULLIMP)THEN
+      IF(LDFULLIMP.OR.LPC_FULL)THEN
         IF(NFTHER.GE.1) THEN
           PTT9(JL,JK)  = PTT0(JL,JK)
           PTT9L(JL,JK) = PTT0L(JL,JK)
@@ -140,11 +141,19 @@ IF (LTWOTL) THEN
         IF(LSPA.OR.LGPA) THEN
           PAT9(JL,JK) = PAT0(JL,JK)
         ENDIF
+        IF(LNHDYN) THEN
+          PSPD9(JL,JK) = PSPD0(JL,JK)
+          PSVD9(JL,JK) = PSVD0(JL,JK)
+          PSPD9L(JL,JK) =PSPD0L(JL,JK)
+          PSVD9L(JL,JK) =PSVD0L(JL,JK)
+          PSPD9M(JL,JK) =PSPD0M(JL,JK)
+          PSVD9M(JL,JK) =PSVD0M(JL,JK)
+        ENDIF
       ENDIF
     ENDDO
   ENDDO
 
-  IF(LDFULLIMP)THEN
+  IF(LDFULLIMP.OR.LPC_FULL)THEN
     DO JL=KSTART,KPROF
       PSPT9(JL)  = PSPT0(JL)
       PSPT9L(JL) = PSPT0L(JL)

@@ -1,6 +1,7 @@
       SUBROUTINE EXT_PILOT(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -43,6 +44,9 @@
       INCQ(3) = 1
 
       ICQUN   = 1
+
+      ICUTOFF = 1
+      IF ( CDTYPM.NE.'PILOT     ' ) ICUTOFF = 2
 
 !-----------------------------------------------------------------------
 
@@ -126,6 +130,9 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(ICUTOFF,JO)(1:14).GT.CDATFIN(4) ) 
+     &    CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO

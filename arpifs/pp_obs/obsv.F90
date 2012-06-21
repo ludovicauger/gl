@@ -1,5 +1,5 @@
 SUBROUTINE OBSV(CDOBJOB)
-!-----------------------------------------------------------------------
+!----------------------------------------------------------------------------
 !**** *OBSV* - VERTICAL PART OF THE OBSERVATION OPERATORS.
 !**
 !**   PURPOSE.
@@ -34,18 +34,17 @@ SUBROUTINE OBSV(CDOBJOB)
 !     D.   Dent  :     97-10-02 replace SECOND and TIMEF with USER_CLOCK
 !     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
 !                               for DMN 4D-Var
-!-----------------------------------------------------------------------
+!----------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARDIMO  , ONLY : JPXVAR
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULERR
-USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF  ,&
-            &NSTOP
+USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF  ,NSTOP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCOSJO , ONLY : LTC
-USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLTOBOFF,NTSLOTNO
+USE YOMECTAB , ONLY : NOOPOT   ,NTSLTOB  ,NTSLOTNO ,NTSLTOBOFF
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
 USE YOMOBS   , ONLY : LOBCLN
@@ -59,21 +58,19 @@ END INTERFACE
 
 CHARACTER*2,INTENT(IN) :: CDOBJOB
 EXTERNAL TASKOB
-INTEGER_M :: JSUM,JSET,IOBTOT,IOFFTOT
+INTEGER_M :: JSET,IOBTOT,IOFFTOT
 
 !*    ------------------------------------------------------------------
-
-!*    0 . SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
-!*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
-!     ------------------------------------------------------------------
+!*    0. SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
+!*       FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
+!        ---------------------------------------------------------
 
 WRITE(NULOUT,*) ' START JO COMPUTATIONS   config=',CDOBJOB
 
 CALL GSTATS(40,0)
 
-
-!*    0.1  SET UP CMA 'AREA' PARAMETER
-!*        'AREA' COULD DEPEND ON Ts, SO THIS HAS TO BE DONE AFTER HOR4
+!*      0.1. SET UP CMA 'AREA' PARAMETER
+!*          'AREA' COULD DEPEND ON Ts, SO THIS HAS TO BE DONE AFTER HOR4
 
 IF(NSIM4D == 0.AND..NOT.LCANARI) THEN
   IF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
@@ -84,9 +81,8 @@ IF(NSIM4D == 0.AND..NOT.LCANARI) THEN
 ENDIF
 
 !*    ------------------------------------------------------------------
-
-!*      1 . MOST OBS TYPES
-!       ------------------
+!*    1. MOST OBS TYPES
+!        --------------
 
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
@@ -94,12 +90,12 @@ IF(LCANARI)THEN
   CALL CASTOR
 ELSEIF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
   CALL ECSET(-1,NOBTOT,0)
-
 ELSE
   IOBTOT = NTSLTOB(NTSLOTNO)
   IOFFTOT = NTSLTOBOFF(NTSLOTNO)
   CALL ECSET(NTSLOTNO,IOBTOT,IOFFTOT)
 ENDIF
+
 WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 
 IF(.NOT.LECMWF.AND.LOBSC1.AND..NOT.LSCREEN.AND.LOBCLN)THEN
@@ -108,21 +104,22 @@ IF(.NOT.LECMWF.AND.LOBSC1.AND..NOT.LSCREEN.AND.LOBCLN)THEN
   ENDDO
 ENDIF
 
-!*    1.2.MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
+!*      1.2. MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
 
-!     PRESET CURRENT OBS SET NUMBER (NUMERO)
-!     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
-!     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
+!       PRESET CURRENT OBS SET NUMBER (NUMERO)
+!       THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
+!       AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
 CALL TASKOB(CDOBJOB)
 
 CALL GSTATS(40,1)
-!*    ------------------------------------------------------------------
 
+!*    ------------------------------------------------------------------
 !*    2. CORRELATED OBSERVATION ERRORS
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
+
 IF(NTSLOTNO == NACTIM .AND. NCONF/100 == 1) THEN
   IF(NACTIM > 1.AND.LTC) CALL GSTATS(90,0)
   IF(NACTIM > 1.AND.LTC) CALL COMTC
@@ -130,8 +127,7 @@ IF(NTSLOTNO == NACTIM .AND. NCONF/100 == 1) THEN
 ENDIF
 
 !*    ------------------------------------------------------------------
-
-!*    5. Diagnostic print of the GOM arrays (Useful for debugging).
+!*    3. Diagnostic print of the GOM arrays (Useful for debugging).
 !*       In the normal incremental 3D-Var this will give three
 !*       sets of output:
 !*       1) RMS of FG at observation points (model levels)
@@ -145,9 +141,8 @@ ENDIF
 !!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
 !!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
-IF((NCONF/100 == 1.OR. LSCREEN) .AND.&
- &NDIAG /= 0.AND.&
- &(NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN
+IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. &
+ & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN
   CALL PRTGOM(1,NSETOT)
 ENDIF
 

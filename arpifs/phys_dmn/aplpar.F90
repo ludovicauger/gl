@@ -17,7 +17,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
  &PTC    , PWC    , PVERVEL, PEMTD  , PEMTU  , PTRSO  , PCLON  ,&
  &PSLON  , PALBF  , PALBSF , PEMISF , PGETRL , PITM   , PVEG0  ,&
  &PGZ0F  , PGZ0RLF, PVRLAN ,&
- &PVRLDI , PMU0   , PMU0LU , PMU0M  , PGELAM , PGEMU  , PGM    ,&
+ &PVRLDI , PVO3ABC, PMU0   , PMU0LU , PMU0M  , PGELAM , PGEMU  , PGM    ,&
  &POMPAC , PAC    , PCOR   , PMMU0  , PDHSF  ,&
  &PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
  &PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
@@ -224,6 +224,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 ! PVEG0      : FRACTIONAL COVER BY VEGETATION.
 ! PVRLAN     : ANISOTROPIE DU RELIEF SOUS MAILLE.
 ! PVRLDI     : ANGLE DE LA DIRECTION DU RELIEF AVEC L'AXE DES X.
+! PVO3ABC    : A,B and C coef for climatological ozone profiles
 ! PGZ0F      : GRAVITY * ROUGHNESS LENGTH (TIME VARIABLE).
 ! PGZ0F      : CHAMP TEMPOREL DE G FOIS LA LONGUEUR DE RUGOSITE.
 ! PGZ0RLF    : GRAVITY * RELIEF ROUGHNESS LENGTH (TIME VARIABLE).
@@ -598,6 +599,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !        R. El Khatib : 01-08-07 Pruning options
 !     2001-08, J.M. Piriou / J.F Geleyn - New definition and use of the thermal mixing length.
 !     2001-11-27, J.M. Piriou add grid-scale precipitation into energy input to deep convection (LSRCONT).
+!     2002-03-30  Y.Bouteloup add PVO3ABC and LO3ABC (climatological ozone profiles)
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -622,7 +624,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT  ,LHUNEG   ,&
             &LNEBN    ,LNEBR    ,LNEBT    ,LOZONE   ,LRAY     ,&
             &LRAYFM   ,LRAYFM15 ,LRRMES   ,LSFHYD   ,LSNV     ,&
             &LSOLV    ,LSRCON   ,LSRCONT  ,LSTRA    ,LSTRAS   ,&
-            &LTHERMO  ,LVDIF
+            &LTHERMO  ,LVDIF    ,LO3ABC
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NRPROMA
 USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
             &NRADFR15 ,NRPROMA15
@@ -700,7 +702,7 @@ REAL_B :: PALBF(KLON),PALBSF(KLON),PARG(KLON),PD2(KLON),&
  &PLAI(KLON), PMU0(KLON), PMU0LU(KLON), PMU0M(KLON), PRSMIN(KLON),&
  &PSAB(KLON), PVEG0(KLON), PGZ0F(KLON), PGZ0RLF(KLON),&
  &PVRLAN(KLON), PGZ0H(KLON), PGZ0HF(KLON),&
- &PVRLDI(KLON), PGELAM(KLON), PGEMU(KLON),&
+ &PVRLDI(KLON), PVO3ABC(KLON,3), PGELAM(KLON), PGEMU(KLON),&
  &PGM(KLON)
 !        ATTENTION SI KVCLIA < 4 LES CHAMPS SUIVANTS NE SONT
 !        PAS REELLEMENT ALLOUES EN MEMOIRE.
@@ -982,7 +984,7 @@ IF (LMPHYS) THEN
     NKOZO=1
     NOZONE=1
   ELSE
-    CALL SUOZON ( KIDIA,KFDIA,KLON,KLEV,ZQO3,.FALSE.,PAPRS,PRDELP )
+    CALL SUOZON ( KIDIA,KFDIA,KLON,KLEV,ZQO3,.FALSE.,PAPRS,PRDELP,LO3ABC,PVO3ABC )
   ENDIF
 
 !     GAZ CARBONIQUE.

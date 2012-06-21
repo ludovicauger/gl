@@ -130,6 +130,7 @@ USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
 !        K. YESSAD (JUNE 1998): adaptation to ALADIN;
 !         merge of SLCSET and ESLCSET.
 !        G. Mozdzynski (July 2000): bit reproducibility support
+!        A. Bogatchev (April 2002): fixed bug for IALFGLO in LELAM case
 
 !     ------------------------------------------------------------------
 #endif
@@ -281,6 +282,7 @@ DO JGLLOC=ILS,ILF
 
     Z1GPMAX=_ONE_/REAL(NDLON,JPRB)
     ZDLMAX=ZDIST
+    IALFGLO = 1
 
   ELSE
 

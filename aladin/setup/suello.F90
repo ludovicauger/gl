@@ -53,13 +53,15 @@ SUBROUTINE SUELLO
 !        Modified : 98-12-11 C.Fischer allocate NESPZERO for yemecain
 !        Modified : 01-03-14 M.Szczech Phasing ->AL15 ( + no more lmessp)
 !        Modified : 01-03-15 M. Szczech allocate RDIO3E (ozone) for yomdim 
+!        Modified : 02-04-09 A. Bogatchev cleaning of NFFTCR
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NFFTCR   ,NPRGPNS  ,LFPOS    ,LNHDYN   ,LRUBC
-USE YOMDIM   , ONLY : NDGLG    ,NDGSA    ,NDGEN    ,NDLON    ,&
+USE YOMCT0   , ONLY : NPRGPNS  ,LFPOS    ,LNHDYN   ,LRUBC
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
             &NFLEVG   ,NPROMA   ,NMSMAX   ,NSMAX    ,&
             &NFPXLEV  ,NSPEC2G
 USE YEMDIM   , ONLY : NSECPLG  ,NG3D3    ,NG2D3    ,NGALFU   ,NGALEF
@@ -89,14 +91,14 @@ INTEGER_M :: JL
 
 !*       1.1   FOURIER TRANSFORM - YEMFFT.
 
-ALLOCATE(TRIGSE(NDGLG*NFFTCR))
+ALLOCATE(TRIGSE(NDGLG))
 WRITE(NULOUT,9990) 'TRIGSE    ',SIZE(TRIGSE    ),SHAPE(TRIGSE    )
 ALLOCATE(NFAXE(19))
 WRITE(NULOUT,9990) 'NFAXE     ',SIZE(NFAXE     ),SHAPE(NFAXE     )
 
-ALLOCATE(TRIGSG(NDLON*NFFTCR,NDGSA:NDGEN))
+ALLOCATE(TRIGSG(NDLON,NDGSAG:NDGENG))
 WRITE(NULOUT,9990) 'TRIGSG   ',SIZE(TRIGSG   ),SHAPE(TRIGSG   )
-ALLOCATE(NFAXG(19,NDGSA:NDGEN))
+ALLOCATE(NFAXG(19,NDGSAG:NDGENG))
 WRITE(NULOUT,9990) 'NFAXG    ',SIZE(NFAXG    ),SHAPE(NFAXG    )
 
 !*       1.2   LAPLACE SPACE ARRAYS - YEMLAP.

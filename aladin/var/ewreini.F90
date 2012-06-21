@@ -24,11 +24,13 @@ SUBROUTINE EWREINI(SIMUL,KDIM,PX,PG,PDX)
 !       Modifications
 !       -------------
 !          Original : 98-09-30
-
+!          Modified 02-03-13 by C. Fischer: merge ecain* into cain*
+!     ------------------------------------------------------------------
 #endif
+
 #include "tsmbkind.h"
 
-USE YEMECAIN , ONLY : ECAIN
+USE YOMCAIN  , ONLY : CAIN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
 USE YOM_DISTRIBUTED_VECTORS
@@ -63,7 +65,7 @@ LTWGRA=.FALSE.
 LGRASCAL=.FALSE.
 NSTEP=0
 
-CALL ECAIN(ZX)
+CALL CAIN(ZX)
 CALL STEPO('A00000000')
 
 !        4. Deallocate

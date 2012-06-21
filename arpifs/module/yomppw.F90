@@ -10,7 +10,7 @@ SAVE
 !     ------------------------------------------------------------------
 !*    POST PROCESSING WORKING 
 
-! XPLEV(NFLEV)  : array containing pressure levels (in Pascal)
+! XPLEV(NFLEVG)  : array containing pressure levels (in Pascal)
 ! NFPP3E : number of "extra" 3-D  fields in pres.lev. post-processing
 ! NFMP3E : number of "extra" 3-D  fields in model lev. post-processing
 ! NG3D1P : number of 3-D fields in pressure level post-processing

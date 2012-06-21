@@ -32,6 +32,7 @@ SUBROUTINE GPUVH(KPROMA,KSTART,KPROF,PUT0,PVT0,PLNPR,PALPH,PLHU,PLHV)
 !     Modifications.
 !     --------------
 !        Original : 97-06-05
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -118,22 +119,22 @@ DO JROF=KSTART,KPROF
 !* Bottom half levels: wind
 
 
-!* NFLEV-3:
+!* NFLEVG-3:
 
   PLHU(JROF,NFLEVG-3)=(_TWO_*PLHU(JROF,NFLEVG-3)+PLHU(JROF,NFLEVG-2))/3._JPRB
   PLHV(JROF,NFLEVG-3)=(_TWO_*PLHV(JROF,NFLEVG-3)+PLHV(JROF,NFLEVG-2))/3._JPRB
 
-!* NFLEV-2:
+!* NFLEVG-2:
 
   PLHU(JROF,NFLEVG-2)=(_TWO_*PLHU(JROF,NFLEVG-1)+PLHU(JROF,NFLEVG-2))/3._JPRB
   PLHV(JROF,NFLEVG-2)=(_TWO_*PLHV(JROF,NFLEVG-1)+PLHV(JROF,NFLEVG-2))/3._JPRB
 
-!* NFLEV-1:
+!* NFLEVG-1:
 
   PLHU(JROF,NFLEVG-1) = PUT0(JROF,NFLEVG)
   PLHV(JROF,NFLEVG-1) = PVT0(JROF,NFLEVG)
 
-!* NFLEV:
+!* NFLEVG:
 
   PLHU(JROF,NFLEVG) = PLHU(JROF,NFLEVG-1)
   PLHV(JROF,NFLEVG) = PLHV(JROF,NFLEVG-1)

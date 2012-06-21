@@ -6,6 +6,9 @@ SUBROUTINE EINTER8(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
 USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
 USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
 USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELAT1    ,ELON1
+USE YOMCT0   , ONLY : LRPLANE
+USE EGGPACK
 
 !     PURPOSE.
 !     --------
@@ -42,7 +45,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     EXTERNALS.
 !     ----------
 
-!       EGGRVS
+!       EGGPACK
 
 !     AUTHORS.
 !     --------
@@ -56,6 +59,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     L. Gerard 10 JUNE 1997: support not global grids.
 !     D. Giard  97-11-10    : some more tests
 !     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
+!     M. Janousek 01-04-16: Replace EGGRVS by EGGPACK functions
 
 
 IMPLICIT NONE
@@ -79,8 +83,7 @@ REAL_B :: PDELY
 
 
 REAL_B :: PZI(KNPT,KNCH),PZ0(KLON0,KLAT0,KNCH)
-REAL_B :: ZWGT4(KNCO,4),ZXCO(KNCO*KLAT*KLON),ZYCO(KNCO*KLAT*KLON),&
- &ZGM(KNCO*KLAT*KLON),ZGNORX(KNCO*KLAT*KLON),ZGNORY(KNCO*KLAT*KLON)
+REAL_B :: ZWGT4(KNCO,4),ZXCO(KNCO*KLAT*KLON),ZYCO(KNCO*KLAT*KLON)
 INTEGER_M :: IXX(KNCO),IYY(KNCO)
 
 !     LOCAL INTEGER SCALARS
@@ -90,6 +93,11 @@ INTEGER_M :: ICO, II1, IJ1, IM, INDICE, IPAUT, IXM, IYM,&
 !     LOCAL REAL SCALARS
 REAL_B :: ZCONO, ZCONO2, ZCX, ZCY, ZGX, ZGY, ZX, ZXX, ZY, ZYY
 
+!     LOCAL TYPES
+TYPE (LOLA)                :: TLKRES, TLREFC
+TYPE (LOLA) , ALLOCATABLE  :: TLGRID_LOLA(:)
+TYPE (PARAM_PROJ)          :: TLMODDOM
+TYPE (XY)   , ALLOCATABLE  :: TLGRID_XY(:)
 
 !c
 !c Initial grid: PZ0(KLON0,KLAT0): grille en coord geographiques.
@@ -169,6 +177,8 @@ ENDIF
 !     2. Bulk summation.
 
 ICO=KNCO*KLAT*KLON
+ALLOCATE(TLGRID_XY(ICO))
+ALLOCATE(TLGRID_LOLA(ICO))
 INDICE=0
 ZCONO=_ONE_/REAL(KPP,JPRB)
 !c
@@ -183,9 +193,9 @@ DO JJ=1,KLAT
 !c le point x=jk ds la boite d'abscisse JI a comme abscisse
 !c jk/kpp * PDELX + l'abscisse de JI
         IZ=(JL-1)*KPP + JK + ((JI-1+(JJ-1)*KLON))*KPP*KPP
-        ZXCO(IZ)=(REAL(JI,JPRB)-1.5_JPRB)*PDELX &
+        TLGRID_XY(IZ)%X=(REAL(JI,JPRB)-1.5_JPRB)*PDELX &
          &+(REAL(JK,JPRB)-_HALF_)*PDELX*ZCONO
-        ZYCO(IZ)=(REAL(JJ,JPRB)-1.5_JPRB)*PDELY &
+        TLGRID_XY(IZ)%Y=(REAL(JJ,JPRB)-1.5_JPRB)*PDELY &
          &+(REAL(JL,JPRB)-_HALF_)*PDELY*ZCONO
       ENDDO
     ENDDO
@@ -194,9 +204,27 @@ DO JJ=1,KLAT
 ENDDO
 
 !  Coordinate transform.
-CALL EGGRVS(RPI,RA,PDELX,PDELY,ICO,1,ICO,KULOUT,ZXCO,ZYCO,ZGM,ZGNORX,ZGNORY)
-! ZXCO(1:KNCO) will be the longitudes of the points into the box
-! ZYCO(1:KNCO) will be the latitudes  of the points into the box
+IF (LRPLANE) THEN
+  TLKRES%LON=ELON0*180._JPRB/RPI
+  TLKRES%LAT=ELAT0*180._JPRB/RPI
+  TLKRES=ANGLE_DOMAIN(TLKRES,RPI,'+-','D')
+  TLREFC%LON=ELON1*180._JPRB/RPI
+  TLREFC%LAT=ELAT1*180._JPRB/RPI
+  TLREFC=ANGLE_DOMAIN(TLREFC,RPI,'+-','D')
+  TLMODDOM=REF_DATAS(TLKRES,RPI,RA)
+  TLGRID_LOLA=&
+       & XY_TO_LATLON(XY_NEW_TO_STD_ORIGIN(TLREFC,TLGRID_XY,TLMODDOM,RPI),&
+                   &TLMODDOM,RPI)
+ELSE
+  TLGRID_LOLA(:)%LON=ELON1+TLGRID_XY(:)%X
+  TLGRID_LOLA(:)%LAT=ELAT1+TLGRID_XY(:)%Y
+ENDIF
+ZXCO(:)=TLGRID_LOLA(:)%LON
+ZYCO(:)=TLGRID_LOLA(:)%LAT
+DEALLOCATE(TLGRID_XY)
+DEALLOCATE(TLGRID_LOLA)
+! ZXCO(1:KNCO) are the longitudes of the points into the box
+! ZYCO(1:KNCO) are the latitudes  of the points into the box
 
 DO JJ=1,KLAT
   DO JI=1,KLON

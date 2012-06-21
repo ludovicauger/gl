@@ -20,6 +20,7 @@ SUBROUTINE WRSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS &
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
+!                              PUT95 a PVT15: trajectory to be written (input)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -46,53 +47,44 @@ SUBROUTINE WRSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS &
 !        Modified by C. Temperton 00-07-10 Allow NPCKSLTRAJ=2
 !        ------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE,NPCKSLTRAJ
 
+!        ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KFIELDS
-INTEGER_M :: KJUMP
-INTEGER_M :: KPCT
-INTEGER_M :: KSTA
-INTEGER_M :: KSTEP
-
-
-
-
-REAL_B :: PUT95   (NPROMA)
-REAL_B :: PVT95   (NPROMA)
-REAL_B :: PSPNLT95(NPROMA)
-REAL_B :: PUL95   (NPROMA)
-REAL_B :: PVL95   (NPROMA)
-REAL_B :: PSPL95  (NPROMA)
-REAL_B :: PUL05   (NPROMA)
-REAL_B :: PVL05   (NPROMA)
-REAL_B :: PSPL05  (NPROMA)
-REAL_B :: PURL05  (NPROMA)
-REAL_B :: PVRL05  (NPROMA)
-REAL_B :: PURL5   (NPROMA)
-REAL_B :: PVRL5   (NPROMA)
-REAL_B :: PUSI5   (NPROMA)
-REAL_B :: PVSI5   (NPROMA)
-REAL_B :: PUT15   (NPROMA)
-REAL_B :: PVT15   (NPROMA)
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KEND
+INTEGER_M,INTENT(IN) :: KFIELDS
+INTEGER_M,INTENT(IN) :: KJUMP
+INTEGER_M,INTENT(IN) :: KPCT
+INTEGER_M,INTENT(IN) :: KSTA
+INTEGER_M,INTENT(IN) :: KSTEP
+REAL_B,INTENT(IN) :: PUT95   (NPROMA)
+REAL_B,INTENT(IN) :: PVT95   (NPROMA)
+REAL_B,INTENT(IN) :: PSPNLT95(NPROMA)
+REAL_B,INTENT(IN) :: PUL95   (NPROMA)
+REAL_B,INTENT(IN) :: PVL95   (NPROMA)
+REAL_B,INTENT(IN) :: PSPL95  (NPROMA)
+REAL_B,INTENT(IN) :: PUL05   (NPROMA)
+REAL_B,INTENT(IN) :: PVL05   (NPROMA)
+REAL_B,INTENT(IN) :: PSPL05  (NPROMA)
+REAL_B,INTENT(IN) :: PURL05  (NPROMA)
+REAL_B,INTENT(IN) :: PVRL05  (NPROMA)
+REAL_B,INTENT(IN) :: PURL5   (NPROMA)
+REAL_B,INTENT(IN) :: PVRL5   (NPROMA)
+REAL_B,INTENT(IN) :: PUSI5   (NPROMA)
+REAL_B,INTENT(IN) :: PVSI5   (NPROMA)
+REAL_B,INTENT(IN) :: PUT15   (NPROMA)
+REAL_B,INTENT(IN) :: PVT15   (NPROMA)
 
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENB, ILENP, ILENR,&
-             &ILENRP, IPCKUNIT, IREC, ISTA, ISTAGPB, IWORDS, &
-             &NEXPBTSL
-
-!     LOCAL LOGICAL SCALARS
-
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS
+INTEGER_M :: NEXPBTSL ! ??? non DOCTOR, should be in YOMIOP or renamed ???
 
 INTERFACE
 #include "fillb.h"

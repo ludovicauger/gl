@@ -5,7 +5,7 @@ SUBROUTINE SUARPIO(KIND)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : LSPLITOUT,NSTRIN   ,NSTROUT
-USE YOMCT0   , ONLY : NPROC    ,LOUTPUT
+USE YOMCT0   , ONLY : NPROC    ,LOUTPUT  ,NPRINTLEV
 USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD
 
 #ifdef DOC
@@ -39,7 +39,7 @@ USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD
 !     Modifications.
 !     --------------
 !        Original: 96-01-26
-
+!        R. El Khatib 02-05-16 : verboose control
 !     ------------------------------------------------------------------
 #endif
 
@@ -115,7 +115,7 @@ ELSE                  ! OUTPUT
 ENDIF
 
 
-IF (LOUTPUT) THEN
+IF (LOUTPUT.AND.NPRINTLEV>1) THEN
   WRITE(NULOUT,*) 'NASPIO'
   WRITE(NULOUT,'(15(1X,I4))') NASPIO
   WRITE(NULOUT,*) 'NAGDIO'

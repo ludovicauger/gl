@@ -381,6 +381,7 @@
 #define MDB_SUBCLASS_AT_HDR   o_(it)%mdb_subclass_at_hdr 
 #define MDB_RDBTYPE_AT_HDR    o_(it)%mdb_rdbtype_at_hdr  
 #define MDB_SUBTYPE_AT_HDR    o_(it)%mdb_subtype_at_hdr  
+#define MDB_ZONE_AT_HDR       o_(it)%mdb_zone_at_hdr  
 #define MDB_BUFRTYPE_AT_HDR   o_(it)%mdb_bufrtype_at_hdr 
 #define MDB_FLAG_AT_HDR       o_(it)%mdb_flag_at_hdr     
 #define MDB_NUMLEV_AT_HDR     o_(it)%mdb_numlev_at_hdr   

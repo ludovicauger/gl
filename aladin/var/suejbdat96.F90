@@ -5,7 +5,6 @@ SUBROUTINE SUEJBDAT96(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NPROC
-USE YOMJG    , ONLY : LGSA
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC
 USE YEMLAP   , ONLY : NCPLM
@@ -51,6 +50,7 @@ USE YEMLAP   , ONLY : NCPLM
 !    98-04-20  M.Siroka : implementation of new Jb
 !    98-06-24  M.Siroka : checking domain params. (EDOG routine)
 !    99-06-11  C. Fischer: update for cy21t2
+!    02-03-26  M. Jerczynski: removal of LGSA
 !    ------------------------------------------------------------------
 #endif
 
@@ -111,9 +111,9 @@ ENDIF
 
 !    -----------------------------------------------------------------
 
-!  only the 'STABAL96' & LGSA=.TRUE. option is implemented
+!  only the 'STABAL96' option is implemented
 
-IF ((CDJBTYPE=='STABAL96').AND.LGSA) THEN
+IF (CDJBTYPE=='STABAL96') THEN
 
 !  1. Read raw data
 

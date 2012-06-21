@@ -43,7 +43,7 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !     ------------------------------------------------------------------
 #endif
 
-USE YOMDIM   , ONLY : NDGSA, NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMLUN   , ONLY : NULERR
 USE GRIDPOINT_BUFFERS , ONLY : GRIDPOINT_BUFFER
 

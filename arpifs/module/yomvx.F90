@@ -12,11 +12,11 @@ SAVE
 !     SPECTRAL "ENHANCED DIFFUSION" ARRAYS
 
 !     NVXTSK              : dimension for VMOXM.
-!     VMAX(NFLEV)         : MAXIMUM ((a/rs) * REAL WIND * MAP FACTOR)
+!     VMAX(NFLEVG)        : MAXIMUM ((a/rs) * REAL WIND * MAP FACTOR)
 !                           FOR EACH LEVEL.
-!     VMOXM(NFLEV,NVXTSK) : MAXIMUM ((a/rs) * REAL WIND * MAP FACTOR)
+!     VMOXM(NFLEVG,NVXTSK): MAXIMUM ((a/rs) * REAL WIND * MAP FACTOR)
 !                           FOR EACH LEVEL AND EACH TASK.
-!     VCFL(NFLEV)         : MAXIMUM CFL NUMBER IN THE VERTICAL.
+!     VCFL(NFLEVG)        : MAXIMUM CFL NUMBER IN THE VERTICAL.
 
 INTEGER_M :: NVXTSK
 

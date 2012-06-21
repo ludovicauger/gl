@@ -1,6 +1,6 @@
 SUBROUTINE GPINIDDH(KST,KEND &
                    &,KDDHI,PDHSF,PDHCV,PNEB,PCLCT &
-                   &,kstglo)
+                   &,KSTGLO)
 !****
 !     ------------------------------------------------------------------
 
@@ -41,8 +41,7 @@ SUBROUTINE GPINIDDH(KST,KEND &
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGUN    ,NDGUX    ,NDLUN    ,&
-            &NDLUX    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMMDDH  , ONLY : NDHCVSUN ,NDDHI    ,HDSF
 
 
@@ -66,7 +65,7 @@ REAL_B :: PNEB   (NPROMA,NFLEVG)
 REAL_B :: PCLCT (NPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBIN, IGL, ILON, IROF, JGL, JLEV, JLON, JROF, JSU
+INTEGER_M :: JLEV, JROF, JSU
 
 
 DO JROF=KST,KEND

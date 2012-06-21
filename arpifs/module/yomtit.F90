@@ -13,7 +13,7 @@ SAVE
 
 !    NLENIT15B                    : length of buffer for 3D fields
 !    TRAJIT(0:NSTOP,NLENIT15B)    : buffer for 3D fields
-!    NSTAIT15B(NDGSA:NDGEN)       : start adresses for packets within
+!    NSTAIT15B(NDGSAG:NDGENG)     : start adresses for packets within
 !                                   buffer
 
 INTEGER_M :: NLENIT15B

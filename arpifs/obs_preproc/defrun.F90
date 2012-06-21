@@ -31,6 +31,7 @@ SUBROUTINE DEFRUN
 !     99-07-15 Wafaa.Sadiki, C.Soci - move the thinning parameters for moving platforms in namelist
 !     00-06-15 g.kelly  rad1c   Added screening parameters
 !     00-04-04 P. Moll : change thresholds for SATOBS and AIREPS
+!     02-05-03 Zahra Sahlaoui - NTSLVSTST initialisation for 3dvar
 
 !     ------------------------------------------------------------------
 
@@ -468,6 +469,8 @@ IF ( .NOT.LECMWF ) THEN
   RFIND_AIREP = 1.7_JPRB*RA/RDEGREES
   RMIND_SATOB = 0.6_JPRB*RA/RDEGREES
   RFIND_SATOB = 2.5_JPRB*RA/RDEGREES
+  RMIND_RAD1C(:) = 0.8_JPRB*RA/RDEGREES
+  RFIND_RAD1C(:) = 1.6_JPRB*RA/RDEGREES
 ENDIF
 
 !*          1.11.6 METEO-FRANCE SCREENING ADITIONALS SWITCHES
@@ -483,11 +486,14 @@ ENDIF
 
 !*          1.11.8 TIMESLOT VS TIMESTEP
 
-NTSLVSTST(:) = 0
+NTSLVSTST(:) = -9999
 IF (LCANARI) THEN
   NTSLOTNOS=1
   NTSLOTNOE=1
-ELSE
+ELSEIF ( NSTOP .EQ. 0 ) THEN ! case 3dvar, no need to call tslvstst
+  NTSLVSTST(1) = 0
+ELSE    ! case 4dvar, call tslvstst to compute ntslvstst
+  NTSLVSTST(:) = 0
   CALL TSLVSTST(NSTART,NSTOP,TSTEP,NACTIM,NTSLVSTST)
 ENDIF
 

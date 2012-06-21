@@ -91,10 +91,10 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !                             Renamed and recoded. Based on J. Latour version
 !        R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
 !        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
-
+!        M. Tolstykh 02-02-12: No diffusion on the work sphere if
+!                              Fourier diffusion is chosen
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
@@ -204,9 +204,9 @@ IF (NCONF == 1 &
 
     IF (CDCONF == 'A'.OR.LFULLIMP) THEN
 
-      IF (NOPGMR == 0.OR.NOPGMR == 4) THEN
+      IF (NOPGMR == 0) THEN
 
-!           3.1  Horizontal diffusion on work sphere.
+!           3.1  Horizontal diffusion on computational sphere.
 
 
         ZDT=ABS(TDT)

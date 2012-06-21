@@ -36,7 +36,7 @@ implicit none
   NCQFIN=4
   NCUT2M=24
   NCUH2M=25
-  NCUSST=28  
+  NCUSST=29  
 
 ! initialisation NVNUMB
   call suvnmb(NULOUT)

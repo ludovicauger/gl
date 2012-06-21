@@ -54,21 +54,22 @@ SUBROUTINE SUALCTV
 !     E.Andersson  98-07-03 : TOVS control variable
 !     M.Siroka     98-12-09 : mean wind is not a control variable in LELAM 131
 !     R. El Khatib 01-08-07 : Pruning options
+!     F. Taillefer 02-03-30 : Add RETURN if CANARI
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFD2D    ,NSMAX    ,&
-            &NS3D     ,NS2D     ,NSEFRE
+                     &NS3D     ,NS2D     ,NSEFRE
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR  ,LELAM    ,NPROC
 USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCVA   , ONLY : NVATRU   ,NVAFIE   ,NVAFRE   ,NVADIM   ,&
-            &NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,&
-            &SCALP    ,SCALPSQRT,WORK_CVS ,&
-            &SCALP_DV ,SCALPSQRT_DV       ,RSCALPSQRT_DV ,&
-            &NVATOV   ,NVATOVV
+                     &NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,&
+                     &SCALP    ,SCALPSQRT,WORK_CVS ,&
+                     &SCALP_DV ,SCALPSQRT_DV       ,RSCALPSQRT_DV ,&
+                     &NVATOV   ,NVATOVV
 USE YOMWAVELET, ONLY : LJBWAVELET, N_WAVELET_CUTOFFS,N_WAVELET_SCALES
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX  ,TOVSCVX5 ,&
@@ -84,31 +85,29 @@ LOGICAL LLP
 INTEGER_M :: IU,IV,IVAFIE,JFIE,JVAR,J,JLEV,JV,JL,JSCALE,INPM1,INPP1,IFRE
 
 !      -----------------------------------------------------------------
-
 !*       1.    Allocate space.
-!              ---------------
+!              --------------
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 IF (LLP) WRITE(NULOUT,'('' SUALCTV PRINTOUTS '')')
 ALLOCATE(NVA3D(NS3D))
-IF(LLP)WRITE(IU,9) 'NVA3D    ',SIZE(NVA3D    ),SHAPE(NVA3D    )
+IF (LLP)WRITE(IU,9) 'NVA3D    ',SIZE(NVA3D    ),SHAPE(NVA3D    )
 ALLOCATE(NVA2D(NS2D))
-IF(LLP)WRITE(IU,9) 'NVA2D    ',SIZE(NVA2D    ),SHAPE(NVA2D    )
+IF (LLP)WRITE(IU,9) 'NVA2D    ',SIZE(NVA2D    ),SHAPE(NVA2D    )
 IF (LELAM) THEN
   ALLOCATE(NVA1D(2,NFLEVG))
   WRITE(NULOUT,9) 'NVA1D    ',SIZE(NVA1D    ),SHAPE(NVA1D    )
 ENDIF
+
 !     ------------------------------------------------------------------
-
 !*       2.    Set default values.
-!              -------------------
-
+!              ------------------
 
 !        2.1 Set implicit default values
 
-NVATRU  = NSMAX
-NVATOVV=1
+NVATRU = NSMAX
+NVATOVV = 1
 
 IF(NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF/100 == 9)THEN
   IV=0
@@ -127,7 +126,7 @@ DO JFIE=1,NS2D
   NVA2D(JFIE)=IV
 ENDDO
 IF (LELAM) THEN
-  IF (NCONF  /=  131) THEN
+  IF (NCONF /= 131) THEN
     DO JFIE=1,2
       DO JLEV=1,NFLEVG
         NVA1D(JFIE,JLEV)=IV
@@ -169,13 +168,7 @@ ENDDO
 
 IF (.NOT.LELAM) THEN
   NVAFRE=(NVATRU+1)*(NVATRU+1)
-!DP
-  IF (LCANARI) THEN
-    NVADIM=MAX(NVAFIE*NVAFRE,0)
-  ELSE
-    NVADIM=MAX(NVAFIE*NVAFRE,1)
-  ENDIF
-!DP
+  NVADIM=NVAFIE*NVAFRE
 ELSE
   IVAFIE=0
   DO JV=1,2
@@ -214,10 +207,12 @@ ENDIF
 IF(.NOT.LTOVSCV) NVATOVV=0
 NVATOV=NVATOVV*NOBTOVG
 NVADIM=NVADIM+NVATOV
-!      -----------------------------------------------------------
 
+IF (LCANARI) RETURN
+
+!      -----------------------------------------------------------
 !*       3.    Allocate space.
-!              ---------------
+!              --------------
 
 CALL ALLOCATE_VECTOR(VAZX,NVADIM)
 IF(LLP)WRITE(IU,9) 'VAZX     ',SIZE(VAZX%local     ),SHAPE(VAZX%local     )
@@ -271,10 +266,10 @@ IF(LTOVSCV) THEN
   IF(LLP)WRITE(IU,9) 'NVATOVINDX',SIZE(NVATOVINDX),SHAPE(NVATOVINDX)
   IF(LLP)WRITE(IU,9) 'NVATOVOFF',SIZE(NVATOVOFF),SHAPE(NVATOVOFF)
 ENDIF
-!      -----------------------------------------------------------------
 
+!      -----------------------------------------------------------------
 !*       4.    PRINTS.
-!              -------
+!              ------
 
 WRITE(UNIT=NULOUT,FMT='('' DEFINITION OF THE CONTROL VARIABLE'')')
 IF (NPRINTLEV >= 1) THEN
@@ -302,5 +297,3 @@ WRITE(UNIT=NULOUT,FMT='('' NVATRU = '',I6,'' NVAFIE = '',I6 &
 
 RETURN
 END SUBROUTINE SUALCTV
-
-

@@ -135,12 +135,17 @@ SUBROUTINE SUEHOWLSM(KDGLG,&
 !     Modifications
 !     -------------
 !        J. Boutahar: 2000-03-01:new treatment of the Lakes in Fullpos
+!        R. El Khatib 01-06-14 LFPLAKE => NFPLAKE
+!        A. Bogatchev 02-04-17 GATHERSUM => MPL_ALLREDUCE
 !-----------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPC   , ONLY : LFPLAKE
+USE YOMFPC   , ONLY : NFPLAKE
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -171,8 +176,8 @@ INTEGER_M :: IMKIN1, IMKIN10, IMKIN11, IMKIN12, IMKIN2,&
              &IMKIN3, IMKIN4, IMKIN5, IMKIN6, IMKIN7, IMKIN8, &
              &IMKIN9, IMKOUT, JLEN
 
-INTEGER_M :: ILACISOLE ! counter of isolated lakes
-INTEGER_M :: ILEISOLE  ! counter of isolated islands
+INTEGER_M :: ISNGLL(2) ! wrk local counter of singular points ;
+INTEGER_M :: ISNGLG(2) ! global counter of singular points
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO, ZDLO1,&
@@ -191,8 +196,7 @@ REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO, ZDLO1,&
 !           ----------------
 
 ZEPSIL=1.E-5_JPRB
-ILACISOLE=0
-ILEISOLE=0
+ISNGLL(:)=0
 
 !     ---------------------------------------------------------------------
 
@@ -216,7 +220,7 @@ IF (KBINL == 1) THEN
     ZWLSI17=_ZERO_
 
 
-    IF (LFPLAKE) THEN
+    IF (NFPLAKE /= 0) THEN
 !     Land-sea nature of surrounding points and of the target point itself :
       IMKOUT=NINT(PLSMOUT(JLEN))
       IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
@@ -229,11 +233,11 @@ IF (KBINL == 1) THEN
         IF (NINT(PLSMOUT(JLEN))==0)THEN
 !         A lake has been created
           KICLAC(JLEN)=1
-          ILACISOLE=ILACISOLE+1
+          ISNGLL(1)=ISNGLL(1)+1
         ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
 !         An island has been created
           KICLAC(JLEN)=2
-          ILEISOLE=ILEISOLE+1
+          ISNGLL(2)=ISNGLL(2)+1
         ENDIF
       ELSE
 !       At least one of the surrounding points is the same kind as the target point
@@ -360,7 +364,7 @@ IF (KBINL == 0) THEN
     ZWLSI16=_ZERO_
     ZWLSI17=_ZERO_
 !
-    IF (LFPLAKE) THEN
+    IF (NFPLAKE /= 0) THEN
 !     Land-sea nature of surrounding points and of the target point itself :
       IMKOUT=NINT(PLSMOUT(JLEN))
       IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
@@ -385,11 +389,11 @@ IF (KBINL == 0) THEN
         IF (NINT(PLSMOUT(JLEN))==0)THEN
 !         A lake has been created 
           KICLAC(JLEN)=1
-          ILACISOLE=ILACISOLE+1
+          ISNGLL(1)=ISNGLL(1)+1
         ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
 !         An island has been created
           KICLAC(JLEN)=2
-          ILEISOLE=ILEISOLE+1
+          ISNGLL(2)=ISNGLL(2)+1
         ENDIF
       ELSE
 !       At least one of the surrounding points is the same kind as the target point
@@ -626,8 +630,14 @@ IF (KBINL == 0) THEN
   ENDDO
 
 ENDIF
-WRITE(UNIT=NULOUT,FMT='('' ILEISOLE IN Aladin = '',I4)')ILEISOLE
-WRITE(UNIT=NULOUT,FMT='('' ILACISOLEIN Aladin = '',I4)')ILACISOLE
+
+ISNGLG(:) = ISNGLL(:)
+IF (NPROC > 1) THEN
+  CALL MPL_ALLREDUCE(ISNGLG,'SUM')
+ENDIF
+
+WRITE(UNIT=NULOUT,FMT='('' SINGULAR POINTS FOR HORIZONTAL INTERPOLATIONS : '',&
+ &I4, '' ISOLATED LAKE(S) + '',I4,'' ISOLATED ISLAND(S)'')') ISNGLG
 
 !     ---------------------------------------------------------------------
 

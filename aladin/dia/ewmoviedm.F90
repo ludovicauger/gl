@@ -33,17 +33,18 @@ SUBROUTINE EWMOVIEDM (CDCOMM,KLEV,PFPDAT,KPARAM,KTYP)
 !        Modified : 98-11-26 P.Neytchev, Phasing call to *DIWRGRID*
 !        Phasing  : 98-12-13 M. Zitouni: Removed LMESSP,NSTAGP,NLOENG because
 !                                        they were not used.
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
-USE YOMDIM   , ONLY : NDGL      ,NDLON    ,NSPEC2   ,&
+USE YOMDIM   , ONLY : NDGLG      ,NDLON    ,NSPEC2   ,&
             &NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDLSUR
 USE YOMPPC   , ONLY : MPLEV
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGEM   , ONLY : NGPTOTG  ,NBDYSZ   ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT   ,NGPTOT
 USE YOMMP    , ONLY : MYPROC
 USE YOMOP    , ONLY : MAXFIELD ,NAGDIO
 
@@ -59,8 +60,8 @@ INTEGER_M :: KTYP
 CHARACTER CDCOMM*(*)
 INTEGER_M :: KLEV,ISEC,JI,JJ
 REAL_B :: PFPDAT (NSPEC2)
-REAL_B :: ZWRK(NBDYSZ)
-REAL_B :: ZPDG(NDLON,NDGL)
+REAL_B :: ZWRK(NGPTOT)
+REAL_B :: ZPDG(NDLON,NDGLG)
 REAL_B :: ZTIME
 INTEGER_S :: ISHORT(NGPTOTG)
 INTEGER_M :: IBITS,ICOMPRESS

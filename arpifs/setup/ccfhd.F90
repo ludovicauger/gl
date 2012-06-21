@@ -1,4 +1,4 @@
-SUBROUTINE CCFHD(KPN,KPP,KLATMX,KLEV,PBD,PCD,PFAL)
+SUBROUTINE CCFHD(KPN,KPP,KLATMX,KLEV,PBD,PCD,PFAA,PFAL)
 
 #ifdef DOC
 
@@ -21,7 +21,8 @@ SUBROUTINE CCFHD(KPN,KPP,KLATMX,KLEV,PBD,PCD,PFAL)
 !          KLEV       - vertical dimension
 !          PBD        - diagonal 2x2 matrix coefficients
 !          PCD        - overdiagonal 2x2 matrix coefficients
-!         INPUT/OUTPUT:
+!          PFAA        - subdiagonal matrix coefficient
+!         OUTPUT:
 !          PFAL       - coefficients for matrix inversion
 
 !        Implicit arguments :  None
@@ -44,6 +45,7 @@ SUBROUTINE CCFHD(KPN,KPP,KLATMX,KLEV,PBD,PCD,PFAL)
 !     --------------
 !        Original  : Nov 1997 
 !        M. TOLSTYKH (December 2000):  Vert. dependency for Fourier diffusion
+!        M. TOLSTYKH (02/2002): Some optimizations
 
 ! -----------------------------------------------------------------------
 
@@ -57,7 +59,8 @@ IMPLICIT NONE
 
 INTEGER_M,INTENT(IN)  :: KPN, KPP, KLATMX, KLEV
 REAL_B,INTENT(IN)     :: PBD(5,KLEV,0:KLATMX),PCD(5,KLEV,0:KLATMX)
-REAL_B,INTENT(INOUT)  :: PFAL(9,KLEV,0:KLATMX)
+REAL_B,INTENT(IN)     :: PFAA(0:KLATMX)
+REAL_B,INTENT(OUT)    :: PFAL(KLEV,8,0:KLATMX)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IJEN, IJST, J, JJ, JK, JL
@@ -71,46 +74,46 @@ IJEN = KPP - 1
 
 DO JL = 1, KLEV
   ZDET = _ONE_/(PBD(1,JL,KPN)*PBD(4,JL,KPN)-PBD(2,JL,KPN)*PBD(3,JL,KPN))
-  PFAL(1,JL,KPN) = - (PBD(4,JL,KPN)*PCD(1,JL,KPN) &
+  PFAL(JL,1,KPN) = - (PBD(4,JL,KPN)*PCD(1,JL,KPN) &
                &- PBD(2,JL,KPN)*PCD(3,JL,KPN)) * ZDET
-  PFAL(2,JL,KPN) = - (PBD(4,JL,KPN)*PCD(2,JL,KPN) &
+  PFAL(JL,2,KPN) = - (PBD(4,JL,KPN)*PCD(2,JL,KPN) &
                &- PBD(2,JL,KPN)*PCD(4,JL,KPN)) * ZDET
-  PFAL(3,JL,KPN) = (PBD(3,JL,KPN)*PCD(1,JL,KPN) &
+  PFAL(JL,3,KPN) = (PBD(3,JL,KPN)*PCD(1,JL,KPN) &
                &- PBD(1,JL,KPN)*PCD(3,JL,KPN)) * ZDET
-  PFAL(4,JL,KPN) = (PBD(3,JL,KPN)*PCD(2,JL,KPN) &
+  PFAL(JL,4,KPN) = (PBD(3,JL,KPN)*PCD(2,JL,KPN) &
                &- PBD(1,JL,KPN)*PCD(4,JL,KPN)) * ZDET
 
   DO  J = IJST, IJEN
-    ZW11 = PFAL(5,JL,J)*PFAL(1,JL,J-1) + PBD(1,JL,J)
-    ZW12 = PFAL(5,JL,J)*PFAL(2,JL,J-1) + PBD(2,JL,J)
-    ZW21 = PFAL(5,JL,J)*PFAL(3,JL,J-1) + PBD(3,JL,J)
-    ZW22 = PFAL(5,JL,J)*PFAL(4,JL,J-1) + PBD(4,JL,J)
+    ZW11 = PFAA(J)*PFAL(JL,1,J-1) + PBD(1,JL,J)
+    ZW12 = PFAA(J)*PFAL(JL,2,J-1) + PBD(2,JL,J)
+    ZW21 = PFAA(J)*PFAL(JL,3,J-1) + PBD(3,JL,J)
+    ZW22 = PFAA(J)*PFAL(JL,4,J-1) + PBD(4,JL,J)
     ZDET = _ONE_/(ZW11*ZW22-ZW12*ZW21)
-    PFAL(6,JL,J) = ZW11*ZDET
-    PFAL(7,JL,J) = ZW12*ZDET
-    PFAL(8,JL,J) = ZW21*ZDET
-    PFAL(9,JL,J) = ZW22*ZDET
-    PFAL(1,JL,J)=-PFAL(9,JL,J)*PCD(1,JL,J)+PFAL(7,JL,J)*PCD(3,JL,J)
-    PFAL(2,JL,J)=-PFAL(9,JL,J)*PCD(2,JL,J)+PFAL(7,JL,J)*PCD(4,JL,J)
-    PFAL(3,JL,J) =PFAL(8,JL,J)*PCD(1,JL,J)-PFAL(6,JL,J)*PCD(3,JL,J)
-    PFAL(4,JL,J) =PFAL(8,JL,J)*PCD(2,JL,J)-PFAL(6,JL,J)*PCD(4,JL,J)
+    PFAL(JL,5,J) = ZW11*ZDET
+    PFAL(JL,6,J) = ZW12*ZDET
+    PFAL(JL,7,J) = ZW21*ZDET
+    PFAL(JL,8,J) = ZW22*ZDET
+    PFAL(JL,1,J)=-PFAL(JL,8,J)*PCD(1,JL,J)+PFAL(JL,6,J)*PCD(3,JL,J)
+    PFAL(JL,2,J)=-PFAL(JL,8,J)*PCD(2,JL,J)+PFAL(JL,6,J)*PCD(4,JL,J)
+    PFAL(JL,3,J) =PFAL(JL,7,J)*PCD(1,JL,J)-PFAL(JL,5,J)*PCD(3,JL,J)
+    PFAL(JL,4,J) =PFAL(JL,7,J)*PCD(2,JL,J)-PFAL(JL,5,J)*PCD(4,JL,J)
   ENDDO
-  ZW11 = PFAL(5,JL,KPP)*PFAL(1,JL,IJEN) + PBD(1,JL,KPP)
-  ZW12 = PFAL(5,JL,KPP)*PFAL(2,JL,IJEN) + PBD(2,JL,KPP)
-  ZW21 = PFAL(5,JL,KPP)*PFAL(3,JL,IJEN) + PBD(3,JL,KPP)
-  ZW22 = PFAL(5,JL,KPP)*PFAL(4,JL,IJEN) + PBD(4,JL,KPP)
+  ZW11 = PFAA(KPP)*PFAL(JL,1,IJEN) + PBD(1,JL,KPP)
+  ZW12 = PFAA(KPP)*PFAL(JL,2,IJEN) + PBD(2,JL,KPP)
+  ZW21 = PFAA(KPP)*PFAL(JL,3,IJEN) + PBD(3,JL,KPP)
+  ZW22 = PFAA(KPP)*PFAL(JL,4,IJEN) + PBD(4,JL,KPP)
   ZDET = _ONE_/(ZW11*ZW22-ZW12*ZW21)
-  PFAL(6,JL,KPP) = ZW11*ZDET
-  PFAL(7,JL,KPP) = ZW12*ZDET
-  PFAL(8,JL,KPP) = ZW21*ZDET
-  PFAL(9,JL,KPP) = ZW22*ZDET
+  PFAL(JL,5,KPP) = ZW11*ZDET
+  PFAL(JL,6,KPP) = ZW12*ZDET
+  PFAL(JL,7,KPP) = ZW21*ZDET
+  PFAL(JL,8,KPP) = ZW22*ZDET
 ENDDO
 
 IF (KPN /= 0) THEN
   DO JJ = KPN, KPP
-    DO JL = 1, KLEV
-      DO JK = 1, 9
-        PFAL(JK,JL,JJ-KPN) = PFAL(JK,JL,JJ)
+    DO JK = 1, 8
+      DO JL = 1, KLEV
+        PFAL(JL,JK,JJ-KPN) = PFAL(JL,JK,JJ)
       ENDDO
     ENDDO
   ENDDO

@@ -72,7 +72,7 @@ SAVE
 
 !     FGMWNE : MASS-WEIGHTED NORMALIZED FC ERRORS FROM OI
 
-!     MAPMOCV(NBDYSZ) : global mapping of the modification operators on grid.
+!     MAPMOCV(NGPTOT) : global mapping of the modification operators on grid.
 !        On each point JJ the matrices to use are FMOCVx(:,:,:,MAPMOCV(JJ))
 
 !     STPS(:,:,:),SDIV(:,:,:),SO3(:,:,:),BFACT1(:),BFACT2(:) : coefficients

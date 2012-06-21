@@ -48,6 +48,7 @@ SUBROUTINE SUELCZ
 !                    C Fischer: 98-04-22 Implement for Aladin
 !                    C Fischer: 99-11-04 Phase with CY21T2_r5 (remove liolan)
 !             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -128,7 +129,7 @@ COEQTERM=_ZERO_
 !     Define variables to confine the norm conputation.
 !     The area is defined :
 !     - vertically: by the min (NLEVMIN) and max (NMAXLEV) level number
-!       (the top of the atm has lev=1, the surface level lev=NFLEV);
+!       (the top of the atm has lev=1, the surface level lev=NFLEVG);
 !     - horizontally: it is defined by the NW (point 1) and the SE
 !       (point 3) corners.
 !     So we have: - by the south (ALAT3) and the north (ALAT1) latitude

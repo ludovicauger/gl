@@ -15,7 +15,7 @@ USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,&
             &NTILES   ,NVTEND
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDRM   ,LNUDSD   ,LNUDSM   ,LNUDST
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
+USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15 ,LO3ABC
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCT0B  , ONLY : LECMWF
 USE PTRGP0   , ONLY : MGP0     ,MOCEAN0  ,MSOILB0  ,MVEGET0  ,&
@@ -62,7 +62,8 @@ USE PTRGPD   , ONLY :  MVARSF   ,MVCLIP   ,MVCLIV   ,&
             &MVFCI    ,MVDBLH   ,MVDSUND  ,MVVALS   ,MVVALV   ,&
             &MVDEWSSTL,MVDNSSSTL,MVDSSHFTL,MVDETL   ,MVDSKTTL ,&
             &MVDTTRC  ,MVDTSRC  ,MVDSTRC  ,MVDSSRC  ,&
-            &MVDES    ,MVDSMLT  ,MVD10FG  ,MVDLSPF
+            &MVDES    ,MVDSMLT  ,MVD10FG  ,MVDLSPF  ,MVO3ABC  ,&
+	    &MVO3A    ,MVO3B    ,MVO3C
 USE TRAJ_CONST, ONLY : NTRAJ_CST,MTRAJCST,&
             &MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,MVFGETRL5,MVFITM5  ,&
             &MVFSST5  ,MVFVEG5  ,MVFVRLAN5,MVFVRLDI5,MVFSIG5  ,&
@@ -123,6 +124,7 @@ USE TRAJECTORY, ONLY : NGP5, MTRAJSFC
 !        Modified 99-03-26 by J. Teixeira: Surface tiling
 !        Modified 00-03-06 by A. Beljaars: PP of TTRC,TSRC,STRC,SSRC,ES,SMLT,10FG,LSPF
 !        Modified 00-10-25 by D. Giard: two more fields in VCLIV
+!        Modified 02-03-29 by Y. Bouteloup: A,B and C (Climatological ozone profiles)
 !     ------------------------------------------------------------------
 #endif
 
@@ -804,6 +806,21 @@ IF(LNUDSD) THEN
 ELSE
   MVUSD=INDEF
 ENDIF
+
+!*    2.44   VO3ABC
+
+if (LO3ABC) THEN
+   MVO3ABC=IPTR
+   MVO3A  =IPTR
+   MVO3B  =IPTR+1
+   MVO3C  =IPTR+2
+   IPTR   =IPTR+3
+ELSE
+   MVO3ABC=INDEF
+   MVO3A  =INDEF
+   MVO3B  =INDEF
+   MVO3C  =INDEF
+ENDIF      
 
 !*    2.5    VRADF
 

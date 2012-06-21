@@ -133,6 +133,7 @@ LOGICAL :: LLDATA
 
 
 INTERFACE
+#include "suspeca.h"
 #include "suspecb.h"
 #include "suspecg.h"
 #include "suspecg1.h"

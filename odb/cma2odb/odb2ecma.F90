@@ -263,7 +263,7 @@ IF (IOFF > KCMALEN) THEN
   CALL ABORTDB('ODB2ECMA','Invalid no. of POBSAR-words processed', IOFF)
 ENDIF
 
-ICMALEN = IOFF
+ICMALEN = KCMALEN   ! ICMALEN = IOFF
 
 KRETCODE = ICMALEN
 
@@ -510,7 +510,6 @@ DO J=1,IREP
     POBSAR(IOFF+NCMOMN) = ROBODY(IADDR+JLEV,MDBOMN) ! pk9real:an_depar@update
     POBSAR(IOFF+NCMOMF) = ROBODY(IADDR+JLEV,MDBOMF) ! pk9real:fg_depar@update
     POBSAR(IOFF+NCMFGC1) = ROBODY(IADDR+JLEV,MDBFGC1) ! pk9real:fg_check_1@update
-!x    print *,'FGC2 ',IOFF+NCMFGC2
     POBSAR(IOFF+NCMFGC2) = ROBODY(IADDR+JLEV,MDBFGC2) ! pk9real:fg_check_2@update
   ENDDO
   IADDR = IADDR + ILEV(J)
@@ -562,7 +561,7 @@ DO WHILE (I < JPHDR)
     ICMFHL = POBSAR(IOFF + NCMHFLN)
     IOFF = IOFF + ICMFHL
 !*** satob
-    IF (LLSATOB) THEN
+    IF (LECMWF.and.LLSATOB) THEN
       IADDR = IADDR + 1
       POBSAR(IOFF+NCMSBCMM) = SATHDR(IADDR,MDBSBCMM) ! pk9int:comp_method@satob
       POBSAR(IOFF+NCMSBIUP) = SATHDR(IADDR,MDBSBIUP) ! pk9int:instdata@satob
@@ -574,7 +573,7 @@ DO WHILE (I < JPHDR)
         POBSAR(IOFF+NCMSBQI3) = SATHDR(IADDR,MDBSBQI3) ! pk9int:QI_3@satob
       ENDIF
 !*** scatt
-    ELSE IF (LLSCATT) THEN
+    ELSE IF (LECMWF.and.LLSCATT) THEN
       IADDR = IADDR + 1
       POBSAR(IOFF+NCMSCSAT) = SATHDR(IADDR,MDBSCSAT) ! pk9int:track@scatt
       POBSAR(IOFF+NCMSCCNO) = SATHDR(IADDR,MDBSCCNO) ! pk9int:cellno@scatt
@@ -1035,8 +1034,6 @@ DO WHILE (I < JPBODY)
         IADDR = IADDR + 1
         POBSAR(IOFF+NCM1DVC) = SATBODY(IADDR,MDB1DVC) ! pk9real:radcost@rtovs_body
         POBSAR(IOFF+NCMTORDE) = SATBODY(IADDR,MDBTORDE) ! pk9real:depar@rtovs_body
-!x	print *,'DVC ',IOFF,NCM1DVC,NCMTORDE,SATBODY(IADDR,MDB1DVC),SATBODY(IADDR,MDBTORDE)
-!x	print *,J,IPTR(J),IHLEN,JLEV,IBLEN,ICMFBL,ICMRBLN
       ENDDO
 !*** ssmi_body
     ELSE IF (ITYPE == NSSMI*IMULT + NSATEM) THEN
@@ -1067,8 +1064,6 @@ ENDDO
 !-- Deallocate --
 DEALLOCATE(ICOUNT)
 
-!x write(6,66) POBSAR(1:ICMALEN)
-66 format(5F15.2)
 !-- Print a warning, if insane values found (print only once, even if called many times)
 IF (.not.once_only) THEN
   IF (ANY(POBSAR(1:ICMALEN) == HUGE_DUMMY)) THEN

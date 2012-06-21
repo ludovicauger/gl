@@ -3,7 +3,7 @@ SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 
 #ifdef DOC
 !**** *ELECI*
@@ -39,6 +39,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 !     AUTHORS
 !     -------
 !     L. Gerard 4/06/1997
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 
 !     MODIFICATIONS
@@ -60,12 +61,12 @@ INTEGER_M :: KNUM
 INTEGER_M :: KREP
 INTEGER_M :: KULOUT
 
-REAL_B :: PS((NDLUX-NDLUN+1)*(NDGUX-NDGUN+1))
+REAL_B :: PS((NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1))
 CHARACTER CDPREF*(*), CDSUFF*(*)
 !---------------------------------------------------------------------
 ! LOCALS
 !---------------------------------------------------------------------
-REAL_B :: ZEXT(NDGL*NDLON)
+REAL_B :: ZEXT(NDGLG*NDLON)
 LOGICAL LLCOSP
 
 !     LOCAL INTEGER SCALARS
@@ -81,10 +82,10 @@ if (KREP /= 0) RETURN
 !c
 !c I am not convinced by the separation of ishft:
 !c      anyway it is normally 0
-ISHFT=NDLUN-1
+ISHFT=NDLUNG-1
 INC=NDLON
-INY=NDGUX-NDGUN+1
-INX=NDLUX-NDLUN+1
+INY=NDGUXG-NDGUNG+1
+INX=NDLUXG-NDLUNG+1
 ! extract C+I zone:
 INDEX1=0
 INDEX2=0

@@ -1,8 +1,7 @@
       SUBROUTINE EXT_SYNOP(KNBMESS,KNBMECR,CDTYPM,KNBWAG,KAUSTRA,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
-
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -12,7 +11,7 @@
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
 
-      PARAMETER ( JP_NBX_PAR = 15     )
+      PARAMETER ( JP_NBX_PAR = 15       )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
       CHARACTER  CDTYPM           *  10
@@ -33,6 +32,7 @@
 
       CHARACTER  CLINDIC          * 12
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
+      INTEGER    IPLATF(99999)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
@@ -40,16 +40,30 @@
 #include "oulan_yombitu.h"
 
       EW(T) = EXP( 60.22274788372                                    -
-     S             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -
-     S             ( 6822.400210096 -
-     S               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
-     S             ALOG(T)*( 5.139266694451 -
-     S               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
+     &             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -
+     &             ( 6822.400210096 -
+     &               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
+     &             ALOG(T)*( 5.139266694451 -
+     &               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
 
       KNBMECR = 0
       KPLEIN  = 0
 
       ZALTSY  = 500.
+
+      IPLATF        = 0
+      IPLATF(01300) = 1
+      IPLATF(01400) = 1
+      IPLATF(01401) = 1
+      IPLATF(02517) = 1
+      IPLATF(06252) = 1
+      IPLATF(06254) = 1
+      IPLATF(06320) = 1
+      IPLATF(06321) = 1
+      IPLATF(10004) = 1
+      IPLATF(10007) = 1
+      IPLATF(10015) = 1
+      IPLATF(10124) = 1
 
       DO J=1,127
         CL_FROM(J:J)  = ' '
@@ -66,6 +80,9 @@
       INCQ(3) = 1
 
       ICQUN   = 1
+
+      ICUTOFF = 1
+      IF ( CDTYPM.EQ.'SHIP      ' ) ICUTOFF = 2
 
 !-----------------------------------------------------------------------
 
@@ -193,6 +210,9 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(ICUTOFF,JO)(1:14).GT.CDATFIN(4) ) 
+     &    CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -247,6 +267,13 @@
           IINDIC = NINT( Z_DONNEES(1,JO) ) * 1000  +
      &             NINT( Z_DONNEES(2,JO) )
           WRITE (CLINDIC(3:7),'(I5.5)') IINDIC
+          IF ( IINDIC.GE.1 .AND. IINDIC.LE.99999 ) THEN
+            IF ( IPLATF(IINDIC).EQ.1 ) THEN
+              ITPM = MOD( IOCH , 1000 )
+              ITPM = ITPM + 10
+              IOCH = (IOCH/1000)*1000 + ITPM
+            ENDIF
+          ENDIF
         ELSE
           IVALCL = NINT( Z_DONNEES(3,JO) )
           INOCL  = IVALCL / 1000

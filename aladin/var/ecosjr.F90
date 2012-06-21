@@ -43,6 +43,7 @@ SUBROUTINE ECOSJR
 !       Modified : 99-06-21 C. Fischer update for cy21t2
 !       Modified : 99-11-05 C. Fischer phase with CY21T2_r5
 !       Modified : 00-04-06 C. Soci phase with CY22T1_r2
+!       02-04-23 : C. Fischer phase with cy25
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -67,22 +68,23 @@ USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMMP    , ONLY : NPSP
 USE YEMCOSJR , ONLY : FUVB
+USE MPL_MODULE
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!      -----------------------------------------------------------
-CHARACTER*16 CLSPT0,CLAR1*5
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
 REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
 REAL_B :: ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
 REAL_B :: ZSPSP (      NSPEC2)
 REAL_B :: ZSPUB(NFLEVL),ZSPVB(NFLEVL)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILONGA, ILONGS, IM, IMN, IREP, ISP, JLEV, JMLOC, JN, JVAR
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IM, IMN, ISP, JLEV, JMLOC, JN, JVAR
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: Z, ZDIV, ZQ, ZSP, ZSPB, ZT, ZVOR, ZZF, ZZFTOT
 
 
@@ -98,7 +100,6 @@ REAL_B :: Z, ZDIV, ZQ, ZSP, ZSPB, ZT, ZVOR, ZZF, ZZFTOT
 ZFSPALT(:,:,:)=FSPALT(:,:,:)
 IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
 
-IREP=0
 !      --------------------------------------------------------------
 
 !*       2. COMPUTATION OF THE COST FUNCTION AND ITS GRADIENT.
@@ -157,7 +158,6 @@ DO JMLOC=1,NUMP
       ZVOR=-RLEPINM(IMN)*SIDELP(JLEV)/_TWO_
       ZDIV=-RLEPINM(IMN)*SIDELP(JLEV)/_TWO_
       ZT  =RCPD*SIDELP(JLEV)/SITR/_TWO_
-!          ZQ  =RLVTT*SIDELP(JLEV)/SIQR/2.
       ZQ=_ZERO_
 !               Jr & gradJr, Vorticity
       Z=ZVOR*(SPVOR(JLEV,ISP))**2
@@ -230,11 +230,11 @@ IF (NDIAG /= 0) THEN
     ENDDO
   ENDIF
 
-  CALL GATHERSUM(ZZF,ZZFTOT,1)
+  CALL MPL_ALLREDUCE(ZZF,'SUM',LDREPROD=.FALSE.)
 
 
   WRITE(UNIT=NULOUT,FMT='(1X,''SIMUL= '',I3,2X,''NSTEP = ''&
-   &,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZFTOT
+   &,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZF
 ENDIF
 
 

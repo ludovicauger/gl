@@ -13,6 +13,7 @@ SUBROUTINE CPG_END( &
  & PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPDT9,PSVDT9,PSPT9,PZSPT9, &
  & PVCASRS9F, &
  & PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSPDNLT9,PSVDNLT9,PYNLT9, &
+ & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCSVDNLT9 , &
  & PGP1, &
 !---------------------------------------------------------------------
 ! - INPUT/OUTPUT .
@@ -38,7 +39,8 @@ USE PTRGP0   , ONLY : MGP0     ,MFSNNU0  ,MTRENU0
 USE PTRGP9   , ONLY : MGP9     ,MFSNNU9  ,MTRENU9
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LNHDYN    ,LVERCOR
+USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LNHDYN    ,LVERCOR ,&
+            &LPC_OLD  ,LPC_FULL ,LPC_XIDT
 USE YOMIOP   , ONLY : NG2DS5
 USE YOEPHY   , ONLY : LAGPHY
 USE YOPHLC   , ONLY : LSPHLC
@@ -136,12 +138,20 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PZSPT9    : the same as PSPT9.
 !        PVCASRS9F : "a/rs" on layers at t-dt.
 !        PEDOTT9   : "etadot" at t-dt.
-!        PUNLT9    : nonlinear term in U-equn at t-dt.
-!        PVNLT9    : nonlinear term in V-equn at t-dt.
-!        PTNLT9    : nonlinear term in T-equn at t-dt.
-!        PSPNLT9   : nonlinear term in ps-equn at t-dt.
-!        PSPDNLT9  : nonlinear term in "P-hat"-equn at t-dt.
-!        PSVDNLT9  : nonlinear term in "d-hat"-equn at t-dt.
+!        PUNLT9    : nonlinear term in U-equn at t-dt. (predictor)
+!        PVNLT9    : nonlinear term in V-equn at t-dt. (predictor)
+!        PTNLT9    : nonlinear term in T-equn at t-dt. (predictor)
+!        PSPNLT9   : nonlinear term in ps-equn at t-dt. (predictor)
+!        PSPDNLT9  : nonlinear term in "P-hat"-equn at t-dt. (predictor)
+!        PSVDNLT9  : nonlinear term in "d-hat"-equn at t-dt. (predictor)
+
+!        PCUNLT9      - nonlinear term in U-equn at t. (corrector)
+!        PCVNLT9      - nonlinear term in V-equn at t. (corrector)
+!        PCTNLT9      - nonlinear term in T-equn at t. (corrector)
+!        PCSPDNLT9    - nonlinear term in "P-hat"-equn at t. (corrector)
+!        PCSVDNLT9    - nonlinear term in "d-hat"-equn at t. (corrector)
+!        PCSPNLT9    - nonlinear term in continuity-equn at t      (corrector)
+
 !        PYNLT9    : nonlinear term in Y-corr. s.-i. at t-dt.
 !        PGP1      : grid-point surface fields at t+dt.
 
@@ -221,6 +231,7 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !     --------------
 !      Original : 01-08-14
 !      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
+!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -291,6 +302,14 @@ REAL_B,INTENT(IN)     :: PSPNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSVDNLT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(IN)     :: PSPDNLT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(IN)     :: PYNLT9(NPROMNH,NFLEVG)
+
+REAL_B,INTENT(INOUT) ::  PCUNLT9(NPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCVNLT9(NPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCTNLT9(NPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCSPDNLT9(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCSVDNLT9(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCSPNLT9(NPROMA,NFLEVG)
+
 ! * grid-point buffers.
 REAL_B,INTENT(IN)     :: PGP1(NPROMM,NGPP)
 
@@ -364,7 +383,7 @@ IF(CDLOCK /= 'CPG_END') CALL ABOR1('CPG_END: BAD NUMBER OF ARGUMENTS!')
 !*    1.    SAVE DATA IN BUFFER "PB2".
 !           --------------------------
 
-IF(LDFULLIMP.AND.(CDCONF == 'T'))THEN
+IF(LDFULLIMP.AND.(CDCONF == 'T').AND.(LPC_FULL.AND.CDCONF=='S'))THEN
 
 ! * Save 0 buffers.
 
@@ -448,7 +467,7 @@ ENDIF
 
 ! switch off time filter at T if NHS iteration is on
 
-IF((.NOT.LDFULLIMP).OR.(CDCONF .NE. 'T'))THEN
+IF(.NOT.(LDFULLIMP.AND.CDCONF.EQ.'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
   IF (.NOT.LDLNHSITER) THEN
     CALL GPTF1(LDFULLIMP,KST,KEND,LDLLSTEP,&
      &PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,&
@@ -465,19 +484,27 @@ ENDIF
 !*    5.    WRITE TO WORK FILES.
 !           --------------------
 
-IF((.NOT.LDLLSTEP).AND.(.NOT.LDLNHSITER).OR.(LDFULLIMP.AND.(CDCONF.NE.'T')))&
+IF((.NOT.LDLLSTEP).AND.(.NOT.LDLNHSITER) &
+  &.OR.(LDFULLIMP.AND.(CDCONF.NE.'T')) &
+  &.OR.(LPC_FULL .AND.(CDCONF.NE.'S')))&
  &THEN
   CALL SC2WRT9(LDFULLIMP,LVERCOR,KSTC,KENDC,KSTGLO &
    &,PDIVT9,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPT9 &
    &,PTT9L,PTT9M,PSPT9L,PSPT9M &
    &,PSPDT9,PSVDT9,PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M &
    &,PEDOTT9,PVCASRS9F,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
+   &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCSVDNLT9  &
    &,PVORT9,PUT9L,PVT9L &
    &,'SC2WRT9')
+
+  IF( (LPC_FULL.AND.LPC_XIDT).AND.CDCONF.NE.'S' )THEN
+    ! JV store M(t-dt) 
+    CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
+  ENDIF
 ENDIF
 
 
-IF((.NOT.LDFULLIMP).OR.(CDCONF.NE.'T'))THEN
+IF(.NOT.(LDFULLIMP.AND.CDCONF.EQ.'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
   IF ((LDLDIAB.OR.LSPHLC.OR.LSIMPH).AND.(.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER))&
    &THEN
     IF ((CDCONF /= 'M').AND.(CDCONF /= 'X')) THEN
@@ -493,9 +520,13 @@ ENDIF
 !*  Save the intermediate "strangers" for the corrective NHS
 !   iteration, if needed.
 
-IF(LDLNHSFIRST) THEN
+IF(LDLNHSFIRST.AND.(LPC_OLD.AND.LNHDYN)) THEN
+  IF(.NOT.LSLAG)THEN
+    DO JLEV=1,NFLEVG
+      PGPNH(KST:KEND,KGPN3Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
+    ENDDO
+  ENDIF
   DO JLEV=1,NFLEVG
-    PGPNH(KST:KEND,KGPN3Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
     PGPNH(KST:KEND,KGPNRR+JLEV-1)=PRRED0(KST:KEND,JLEV  )
     PGPNH(KST:KEND,KGPNGL+JLEV-1)=PGPHL (KST:KEND,JLEV-1)
     PGPNH(KST:KEND,KGPNGM+JLEV-1)=PGPHM (KST:KEND,JLEV-1)

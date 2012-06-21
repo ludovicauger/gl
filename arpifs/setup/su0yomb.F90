@@ -3,7 +3,7 @@ SUBROUTINE SU0YOMB
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX ,&
           & NUNDEFLD
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFDBOP   ,LFPART2  ,&
@@ -101,66 +101,62 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL      : 87-10-15
-!        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING
-!                                NORMAL MODES LCONMO
-!        ALAIN  JOLY   : 10-8-90, 1/91, INTRODUCTION DIAGNOSTICS DDH
-!        PASCAL MARQUET: 90-12-15, INTRODUCTION OF UNIT "NPINMI" IN SUMODE3
-!        PASCAL MARQUET: 90-04-01, CALL SUMODE3 without argument.
+!        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING NORMAL MODES LCONMO
+!        ALAIN  JOLY   : 10-08-90  1/91, INTRODUCTION DIAGNOSTICS DDH
+!        PASCAL MARQUET: 90-12-15  INTRODUCTION OF UNIT "NPINMI" IN SUMODE3
+!        PASCAL MARQUET: 90-04-01  CALL SUMODE3 without argument.
 !        BILL HECKLEY  : 91-02-20  COMPUTATION OF FIRST GUESS ERRORS
 !        BILL HECKLEY  : 91-06-05  NORMAL MODES COMPUTED ACCORDING TO LCONMO
-!        Roberto Buizza: 92-02-26 Unstable modes computation using Lanczos
-!        D. GIARD      : 92-01-16, tests of LCONMO suppressed, since :
-!                        - these tests are done in SUNMI or SUMODE3
-!                        - normal modes CAN be read from files in SUMODE3
-!        D. GIARD      : 92-03-09, SUMODE3 is not called if LNOINI
-!        Y. BOUTELOUP  : 92-04-15, SUMUL and SUSC2 are not called if
-!                                  LMLTSK = FALSE
-!        J.M. PIRIOU   : 92-05-05, CALL SUALTDH moved after CALL SUSC2.
-!        P.Courtier    : 92-12-18, move sumul to allow multitasking of suleg
-!        D. Giard      : 92-12-08, call SULFI before SUROT or SUDIL
-!        D. Giard      : 92-12-08, call SULFI before SUROT or SUDIL
-!        Bill Heckley  : 93-05-19, call SUECGES after SUGERCO
-!        R. El Khatib  : 94-02-03, SULEG and SUGEM1 moved inside SUGEM
-!        K. YESSAD     : 93-07-30, SULEG not called in conf 911.
+!        Roberto Buizza: 92-02-26  Unstable modes computation using Lanczos
+!        D. GIARD      : 92-01-16  tests of LCONMO suppressed, since :
+!                           - these tests are done in SUNMI or SUMODE3
+!                           - normal modes CAN be read from files in SUMODE3
+!        D. GIARD      : 92-03-09  SUMODE3 is not called if LNOINI
+!        Y. BOUTELOUP  : 92-04-15  SUMUL and SUSC2 are not called if LMLTSK = FALSE
+!        J.M. PIRIOU   : 92-05-05  CALL SUALTDH moved after CALL SUSC2.
+!        P.Courtier    : 92-12-18  move sumul to allow multitasking of suleg
+!        D. Giard      : 92-12-08  call SULFI before SUROT or SUDIL
+!        D. Giard      : 92-12-08  call SULFI before SUROT or SUDIL
+!        Bill Heckley  : 93-05-19  call SUECGES after SUGERCO
+!        R. El Khatib  : 94-02-03  SULEG and SUGEM1 moved inside SUGEM
+!        K. YESSAD     : 93-07-30  SULEG not called in conf 911.
 !       Erik Andersson : 06:07:93  Non-separable structure functions
-!        Roberto Buizza: 93-10-27 Covariance matrix constraint when
-!                                 computing optimal perturbations
-!        R. El Khatib  : 94-03-03, Full-POS implementation
-!        R. El Khatib  : 94-04-18, More Full-POS implementation
-!        D. Giard      : 94-07-26, call to MATOPEN; SULFI changed
-!        L. Isaksen    : 95-06-06, Set-up for distributed memory version
-!        F. Bouttier   : 96-02-02 New Jb setup, Improve readability
+!        Roberto Buizza: 93-10-27  Covariance matrix constraint when
+!                                  computing optimal perturbations
+!        R. El Khatib  : 94-03-03  Full-POS implementation
+!        R. El Khatib  : 94-04-18  More Full-POS implementation
+!        D. Giard      : 94-07-26  call to MATOPEN; SULFI changed
+!        L. Isaksen    : 95-06-06  Set-up for distributed memory version
+!        F. Bouttier   : 96-02-02  New Jb setup, Improve readability
 !        M.Hamrud      : 96-03-10  Remove call to SUMNFCE
-!        P. Le Moigne  : 96-03-18, SUSCAL not called if conf 9*
-!        M. Janiskova  : 99-02-21, call SUSIMPR for simp.radiation
-!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
-!        K. YESSAD     : 99-04-13, adequate initialisation of granul. factors 
-!        R. El Khatib  : 99-04-22 NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
-!        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
-!        R. El Khatib  : 99-11-10 SUSC2 => SUSC2A + SUSC2B
-!        C. Temperton  : 00-04-12 SUPHY etc. avoided for shallow water model
-!        M. Fisher     : 00-10-26 Reorganize Jb setup
-!        D. Giard      : 00-09-15 SUSC2A/B called by configuration 923
-!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
-!        P. Saez       : 00-12-12 SUSC2B, SUALSPA  not called by
-!                         configuration 901
-!        R. El Khatib : 01-08-07 Pruning options
+!        P. Le Moigne  : 96-03-18  SUSCAL not called if conf 9*
+!        M. Janiskova  : 99-02-21  call SUSIMPR for simp.radiation
+!        K. YESSAD     : 99-02-17  options LRETCFOU, LWRTCFOU.
+!        K. YESSAD     : 99-04-13  adequate initialisation of granul. factors 
+!        R. El Khatib  : 99-04-22  NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
+!        R. El Khatib  : 99-08-06  SUFPG moved inside SUBFPOS
+!        R. El Khatib  : 99-11-10  SUSC2 => SUSC2A + SUSC2B
+!        C. Temperton  : 00-04-12  SUPHY etc. avoided for shallow water model
+!        M. Fisher     : 00-10-26  Reorganize Jb setup
+!        D. Giard      : 00-09-15  SUSC2A/B called by configuration 923
+!        R. El Khatib  : 01-02-01  SUCFU/XFU moved from su0yoma to su0yomb after calling susta
+!        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by configuration 901
+!        R. El Khatib  : 01-08-07  Pruning options
+!        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-
 CHARACTER*35 CLINE
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: ICONF, IFACTD, IFACTR, INIMES
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST, LLSHW, LLVEQ, LLGRW, LL2D
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZLATI
 
 !     ------------------------------------------------------------------
@@ -246,7 +242,7 @@ ENDIF
 !*    Initialize dilatation or rotation matrix
 IF (NCONF == 911) THEN
   WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
-  CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
+  CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
    &INIMES,IFACTD)
   STOP
 ENDIF
@@ -376,7 +372,7 @@ IF (LBACKG) THEN
 ENDIF
 
 !*    Initialize scalar product
-IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9)) THEN
+IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7)) THEN
   WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
   CALL SUSCAL
 ENDIF
@@ -411,6 +407,5 @@ WRITE(NULOUT,*) ' '
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
-
 RETURN
 END SUBROUTINE SU0YOMB

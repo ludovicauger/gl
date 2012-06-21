@@ -23,7 +23,7 @@ SUBROUTINE SWAP37
 !     ------------------------------------------------------------------
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NFLEVG   ,NFD2D    ,NSPEC2   ,NS3D
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,NSPEC2   ,NS3D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
 USE YEMSP    , ONLY : SPA1     ,SP7A1
 USE YOMCT0   , ONLY : LELAM
@@ -31,7 +31,7 @@ USE YOMCT0   , ONLY : LELAM
 IMPLICIT NONE
 
 REAL_B :: Z(NSPEC2)
-REAL_B :: Z1(NFLEV,2)
+REAL_B :: Z1(NFLEVG,2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: J, JLEV, JVAR

@@ -43,12 +43,13 @@ SUBROUTINE SUEDIM
 !        R. EL Khatib : 96-05-13 NDGLSUR for "under-linear" grid
 !        R. EL Khatib : 98-02-04 remove NFGPNH already in SUDIM
 !        Ryad El Khatib  00-12-20: Remove erroneous prints after reading command line
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUX    ,NDLUX    ,&
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUXG    ,NDLUXG    ,&
             &NFLEVG   ,NFTHER   ,NFPASS   ,NF3D     ,LUVDER   ,&
             &NMSMAX   ,NSMAX    ,NSEFRE   ,NSAUX    ,LVOR     ,&
             &LGRAQ    ,LADER
@@ -129,7 +130,7 @@ NS2DFI =2*NS2DFD
 NS3DYX =2*NF3D
 NS2DYX =2*NS2DFD
 NFTM   =2*NMSMAX+2
-IDGLSUR=MAX(NDGL,2*NSMAX+1)
+IDGLSUR=MAX(NDGLG,2*NSMAX+1)
 IDGSUR1=3-MOD(IDGLSUR,2)
 NDGLSUR=IDGLSUR+IDGSUR1
 
@@ -140,8 +141,8 @@ NG3D3 = 0
 NG2D3 = 0
 IFTHER= 0
 
-IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUX /= NDLON).OR.&
-  &(NDGUX /= NDGL)) THEN
+IF((NBZONL /= 0).OR.(NBZONG /= 0).OR.(NDLUXG /= NDLON).OR.&
+  &(NDGUXG /= NDGLG)) THEN
   LECOBI=.TRUE.
 ELSE
   LECOBI=.FALSE.
@@ -208,7 +209,7 @@ ENDIF
 !           ------------------
 
 
-IAL1=3*NSMAX+1-NDGL
+IAL1=3*NSMAX+1-NDGLG
 IAL2=3*NMSMAX+1-NDLON
 IF(IAL1 > 0.OR.IAL2 > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' ******** ALIASING IN THE ''&

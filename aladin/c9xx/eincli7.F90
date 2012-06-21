@@ -3,13 +3,13 @@ SUBROUTINE EINCLI7
 
 #include "tsmbkind.h"
 
-USE YOMGEM   , ONLY : NSTAGP
+USE YOMGEM   , ONLY : NTSTAGP
 USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
            &NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,EDLON    ,&
            &EDLAT    ,SMASK    ,SMANQ    ,SALBB    ,SALBM    ,&
            &SEMIB    ,SEMIM    ,SDEPN    ,SDEPX
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY1  , ONLY : TMERGL
@@ -39,8 +39,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !      - albedo and emissivity (according to climatological temperature)
 !      - maximum soil depth
 !      - climatological temperatures (superficial, mean)
-!     The target grid is a regular grid (geographical or in plane projection)
-!     with possible rotation of the pole.
+!     The target grid is a regular grid (geographical or in plane projection).
 !     The source grid can be any regular rectangular latitude by longitude
 !     grid, the first point being at the NW edge, longitudes going eastwards,
 !     and latitude going southwards (the NE edge is before the SW edge).
@@ -90,7 +89,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     D. Giard    00-01-28 control of smoothing
 !     D. Giard    00-09-15 message passing
 !     S. Kertesz  00-04-26 bug in height correction
-!     M. Szczech  01-03-15 Phasing ->AL15 (no more lmessp)
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 #endif
 
@@ -111,27 +110,28 @@ REAL_B :: ZDPS0(NDATX,NDATY),ZITP0(NDATX,NDATY),ZMSK0(NDATX,NDATY)&
         &,ZREL0(NDATX,NDATY),ZTPL0(NDATX,NDATY),ZTSL0(NDATX,NDATY) 
 REAL_B ,ALLOCATABLE :: ZAUX(:)
 ! Output grid arrays (C+I):
-REAL_B :: ZALB1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&    
-        &,ZDEP1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZDPS1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZEMI1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&    
-        &,ZITM1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZITP1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZLND1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZREL1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZTPL1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-        &,ZTSL1((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+REAL_B :: ZALB1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&    
+        &,ZDEP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZDPS1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZEMI1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&    
+        &,ZITM1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZITP1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZLND1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZREL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZTPL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
+        &,ZTSL1((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))
 ! Writing arrays (C+I+E)
-REAL_B :: ZEXT(NDGL*NDLON,0:7)
+REAL_B :: ZEXT(NDGLG*NDLON,0:7)
 REAL_B :: ZITP(JPTYVE)
 
 CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
 CHARACTER CLPREF(0:7)*8,CLSUFF(0:7)*12
 LOGICAL LLBIP(0:7),LLWRI(0:7)
 INTEGER_M :: INIVL(0:7)
+INTEGER_M :: IADL(NDGLG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, ID, IDLA,&
+INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, IDLA,&
              &IDLO, IDPS, IFLD, IINF, IITP, ILAT, ILON, IM,&
              &IMES, INDEX1, INDEX2, INIV, INUM, IOS, IPTL, IREP,&
              &IT, ITFING, ITPL, ITSL, IXFING, IYFING, IZ,&
@@ -155,8 +155,8 @@ REAL_B :: ZCV, ZD, ZDLA, ZDLO, ZDPS, ZEPS, ZITPM, ZITPN, ZLAT, ZLON,&
 
 ! Final grid geometry:
 
-IXFING=NDLUX-NDLUN+1
-IYFING=NDGUX-NDGUN+1
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
 
 ZCV= 180._JPRB/RPI
@@ -164,7 +164,7 @@ ZEPS= 1.E-10_JPRB
 ZGST= RDTDZ1/RG
 ZLIS= _ONE_/REAL(NPINT,JPRB)
 
-ID= 1
+IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
 !     1.2 Type of data files
 
@@ -212,7 +212,7 @@ INIVL(6)=1
 INIVL(7)=1
 
 DO JC=0,7
-  DO J=1,NDGL*NDLON
+  DO J=1,NDGLG*NDLON
     ZEXT(J,JC)=_ZERO_
   ENDDO
 ENDDO
@@ -456,7 +456,7 @@ CALL ELECI(IREP,INUM,'PROF',INIV,'TEMPERATURE ',ZTPL1,NULOUT)
 !       ------------------------
 
 ! ALADIN GEOMETRY: zone C+I
-!   NDGUN to NDGUX, NDLUN to NDLUX
+!   NDGUNG to NDGUXG, NDLUNG to NDLUXG
 !   I = index of the element in the final grid
 
 I=0
@@ -482,16 +482,15 @@ DO JJ=1,IYFING
 !  NPINT (1 by default), i.e. decreasing ZLIS.
 
 !  Check the latitude
-    ZLAT= GELAT(J+NSTAGP(JJ)-ID)*ZCV
+    ZLAT= GELAT(J+IADL(JJ))*ZCV
     ILAT= NINT(_HALF_+(ZLAT-ELATSW)/EDLAT)
 !  Latitude mesh size evaluation (including projected grids) (in degrees):
     IF (JJ < IYFING.AND.JJ > 1) THEN
-      ZZDL= (GELAT(J+NSTAGP(JJ+1)-ID)-GELAT(J+NSTAGP(JJ-1)-ID))*ZCV&
-           &/_TWO_
+      ZZDL= (GELAT(J+IADL(JJ+1))-GELAT(J+IADL(JJ-1)))*ZCV/_TWO_
     ELSEIF(JJ < IYFING) THEN
-      ZZDL= (GELAT(J+NSTAGP(JJ+1)-ID)-GELAT(J+NSTAGP(JJ  )-ID))*ZCV
+      ZZDL= (GELAT(J+IADL(JJ+1))-GELAT(J+IADL(JJ  )))*ZCV
     ELSE
-      ZZDL= (GELAT(J+NSTAGP(JJ  )-ID)-GELAT(J+NSTAGP(JJ-1)-ID))*ZCV
+      ZZDL= (GELAT(J+IADL(JJ  ))-GELAT(J+IADL(JJ-1)))*ZCV
     ENDIF
     ZDLA= ZLIS*ZZDL/EDLAT
     IDLA= INT(ZDLA)
@@ -499,7 +498,7 @@ DO JJ=1,IYFING
     I1LA= MAX(1    ,ILAT-IDLA)
     I2LA= MIN(NDATY,ILAT+IDLA)
 !  Check the longitude
-    ZLON= GELAM(J+NSTAGP(JJ)-ID)*ZCV
+    ZLON= GELAM(J+IADL(JJ))*ZCV
     ZZDL=MOD(ZLON-ELONSW,360._JPRB)
     IF (ZZDL < 0) ZZDL=ZZDL+360._JPRB
     ILON= NINT(_HALF_+(ZZDL)/EDLON)
@@ -507,14 +506,13 @@ DO JJ=1,IYFING
     IF (ILON <= _ZERO_.OR.ILON > NDATX) GOTO 410
 ! Longitude mesh size evaluation (including projected grids) (in degrees):
     IF (J < IXFING.AND.J > 1) THEN
-      ZZDL= (GELAM(J+1+NSTAGP(JJ)-ID)-GELAM(J-1+NSTAGP(JJ)-ID))*ZCV&
-           &/_TWO_
+      ZZDL= (GELAM(J+1+IADL(JJ))-GELAM(J-1+IADL(JJ)))*ZCV/_TWO_
       IF (ZZDL < _ZERO_) ZZDL=ZZDL+180._JPRB
     ELSE
       IF(J < IXFING) THEN
-        ZZDL= (GELAM(J+1+NSTAGP(JJ)-ID)-GELAM(  J+NSTAGP(JJ)-ID))*ZCV
+        ZZDL= (GELAM(J+1+IADL(JJ))-GELAM(  J+IADL(JJ)))*ZCV
       ELSE
-        ZZDL= (GELAM(  J+NSTAGP(JJ)-ID)-GELAM(J-1+NSTAGP(JJ)-ID))*ZCV
+        ZZDL= (GELAM(  J+IADL(JJ))-GELAM(J-1+IADL(JJ)))*ZCV
       ENDIF
 ! ZZDL MUST be >0:
       ZZDL=MOD(ZZDL,360._JPRB)
@@ -645,7 +643,7 @@ DO JY=1,IYFING
   INDEX1=INDEX1+IXFING
   INDEX2=INDEX2+NDLON
 ENDDO
-DO JY=IYFING+1,NDGL
+DO JY=IYFING+1,NDGLG
   DO JX=1,NDLON
     ZEXT(JX+INDEX2,1)=IT
   ENDDO

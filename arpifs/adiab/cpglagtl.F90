@@ -7,56 +7,15 @@ SUBROUTINE CPGLAGTL (CDCONF,KNUMB,KSTGLO,KNUMBE,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NDGUN    ,NDGUX    ,&
-            &NFLEVG   ,NFPASS   ,NPROMA   ,LGPO3    ,LSPO3
-USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LNHDYN
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT      ,NSITER   ,NCURRENT_ITER
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET,&
-            &NSTTYP
-USE YOMRIP   , ONLY : RIP0     ,RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
-USE YOMIOP   , ONLY : NG3D95   ,NG3P95   ,NG3S95   ,NG2T95   ,NG2D95
-USE YOMSC2   , ONLY : NSLB1    ,NSLB2    ,NFLDSLB2 ,&
-            &NFLDSLB1
-USE YOMGPPB  , ONLY : GPPBUF
-USE YOMPHY2  , ONLY : TSPHY
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVXP     ,&
-            &NVXP2    ,NCSS    ,NTILES   ,NCXP     ,NVRADF   ,&
-            &NVEXTR   ,NVXTR2  ,NCEXTR
-USE YOPHNC   , ONLY : LETRAJP
-USE PTRSLB1  , ONLY:   MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,&
-            &MSLB1VR9 ,MSLB1SP0 ,MSLB1SP9 ,MSLB1U9  ,MSLB1V9  ,&
-            &MSLB1T9  ,MSLB1Q9  ,MSLB1O39 ,&
-            &MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1QP9 ,MSLB1O3P9,&
-            &MSLB1SV9 ,MSLB1C9  ,&
-            &MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1C0  ,&
-            &MSLB1UR05,MSLB1VR05,MSLB1WR05,MSLB1UR95,MSLB1VR95,&
-            &MSLB1SP05,MSLB1SP95,MSLB1U95 ,MSLB1V95 ,MSLB1T95 ,&
-            &MSLB1Q95 ,MSLB1O395,MSLB1C95 ,MSLB1U05 ,MSLB1V05 ,&
-            &MSLB1T05 ,MSLB1C05 
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LGPO3    ,LSPO3
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_NOTR , LPC_FULL
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMGEM   , ONLY : RSTRET   ,NSTTYP
+USE YOMSC2   , ONLY : NFLDSLB2
 USE PTRSLB2  , ONLY :  MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
-            &MSLB2O31 ,MSLB2SV1 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,&
-            &MSLB2PD1 ,MSLB2VD1 ,&
-            &MSLB2SP1 ,MSLB2U9  ,MSLB2V9  ,MSLB2T9  ,MSLB2Q9  ,&
-            &MSLB2O39 ,MSLB2L9  ,MSLB2A9  ,MSLB2I9  ,MSLB2SP9 ,&
-            &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2VVEL,&
-            &MSLB2URL ,MSLB2VRL ,MSLB2WRL ,&
-            &MSLB2URL5,MSLB2VRL5,MSLB2WRL5,&
-            &MSLB2U15 ,MSLB2V15 ,MSLB2PDSI,MSLB2VDSI
-USE PTRGP0   , ONLY : MGP0
-USE PTRGP9   , ONLY : MGP9     ,MTSLNU9  ,MQLINU9  ,MFSNNU9  ,&
-            &MTRENU9  ,MWRENU9
-USE PTRGPD   , ONLY : MVNACPR  ,MVDIEWSS ,MVDINSSS ,&
-            &MVDISSHF ,MVDIE    ,MVDZ0F   ,MVDLZ0H ,&
-            &MVDEWSSTL,MVDNSSSTL,MVDSSHFTL,MVDETL   ,MVDSKTTL
-USE TRAJ_CONST, ONLY: MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,MVFGETRL5,&
-            &MVFITM5  ,MVFVEG5  ,MVFVRLAN5,MVFVRLDI5,MVFSIG5  ,&
-            &MVFLZ0H5 ,&
-            &MVFCVL5  ,MVFCVH5 ,MVFTVL5 ,MVFTVH5 ,MVFCI5  ,&
-            &MVFSST5, NTRAJ_CST
-USE PTRGP5   , ONLY : MASNU5  ,MRSNU5 , MTSNU5
+            &MSLB2O31 ,MSLB2SV1 ,MSLB2PD1 ,MSLB2VD1 ,MSLB2SP1 ,&
+            &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
+            &MSLB2PDSI,MSLB2VDSI
 
 #ifdef DOC
 !**** *CPGLAGTL* - Grid point calculations lagged part.Tan. linear.
@@ -71,6 +30,9 @@ USE PTRGP5   , ONLY : MASNU5  ,MRSNU5 , MTSNU5
 
 !        Explicit arguments :
 !        --------------------
+
+!        Remark: KSLB2, KASLB1, KSTGLO, KNUMBE, PFORCE[X] are currently not used
+
 !        CDCONF    : configuration of work
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
@@ -120,22 +82,19 @@ USE PTRGP5   , ONLY : MASNU5  ,MRSNU5 , MTSNU5
 !      Y.Tremolet: 00-08-15 use module TRAJECTORY
 !      C.Fischer: 00-11-14 interface of PB2 in NHS iter step
 !      R. El Khatib : 01-08-07 Pruning options
+!      03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
+! * DUMMY:
 INTEGER_M :: KNUMB
 INTEGER_M :: KNUMBE
 INTEGER_M :: KSLB2
 INTEGER_M :: KSTGLO
 INTEGER_M :: KASLB1
-
-
-
-
 CHARACTER*1 CDCONF
 REAL_B :: PB2  (NPROMA,NFLDSLB2)
 REAL_B :: PGM    (NPROMA)
@@ -154,24 +113,11 @@ REAL_B :: PFORCET(NPROMA,NFLEVG)
 REAL_B :: PFORCEQ(NPROMA,NFLEVG)
 
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IENDC, IFIELDS, IFLD9,&
-             &IGLEN, IGLST, ILEV, IPCT, IPCTR, &
-             &IST, ISTC, JFLD, JGL, JLEV, JROF, &
-             &JVAR, IFLDTL, IFLDN, IFLDX, IBLK
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IEND, ILEV, IST, JLEV, JROF, JVAR
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLPHYL, LLNHSFIRST, LLNHSITER,&
-           &LLFULLIMP
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZALPH5, ZDTPHY
- 
-!     MORE LOCAL REAL SCALARS
-!!! N.B. If LSLPHY=.T. is included in the tangent-linear
-!        code, these will have to be made into arrays:
-REAL_B :: ZUP9,ZVP9,ZTP9,ZQP9,ZLP9,ZIP9,ZAP9,ZO3P9
-
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLNHSITER, LLFULLIMP, LLNOTR, LLPC_FULL_C
 
 !     ------------------------------------------------------------------
 
@@ -182,20 +128,18 @@ REAL_B :: ZUP9,ZVP9,ZTP9,ZQP9,ZLP9,ZIP9,ZAP9,ZO3P9
 
 !*       1.1   INITIAL COMPUTATIONS
 
-IPCT = 1
 IST   = 1
 IEND  = KNUMB
-ISTC  = 1
-IENDC = KNUMBE
 
 
 LLFULLIMP=.FALSE.
 
-! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LLFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
+! corrector of full iterative process 
+LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
+LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LLFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF == 'S')
+ &LLNOTR.AND.(CDCONF == 'S')
 
 
 !*       1.5  DYNAMICS (provisional ?) for non-hydrostatic iteration

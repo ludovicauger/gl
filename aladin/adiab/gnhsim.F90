@@ -120,12 +120,13 @@ REAL_B :: PLNPR(NPROMA,  NFLEVG)
 
 REAL_B :: ZGPHL      (NPROMA,0:NFLEVG),    ZGPHM  (NPROMA,0:NFLEVG)
 REAL_B :: ZYY        (NPROMA,  NFLEVG)
+REAL_B :: ZPPI       (NPROMA) 
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IITFIELDS, JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZBDT, ZDELF, ZLVG1, ZPPI
+REAL_B :: ZBDT, ZDELF, ZLVG1
 
 
 !     ------------------------------------------------------------------
@@ -170,12 +171,12 @@ DO JLEV=1,NFLEVG
 
 !   calculation of p/pi for diff. variables for pressure departure
       IF (NPDVAR==0) THEN
-	ZPPI = PSPD1(JROF,JLEV)*SITLAF(JLEV) &
+	ZPPI(JROF) = PSPD1(JROF,JLEV)*SITLAF(JLEV) &
          &/PREF1(JROF,JLEV) + _ONE_
       ELSEIF (NPDVAR==1) THEN
-        ZPPI = PSPD1(JROF,JLEV) + _ONE_
+        ZPPI(JROF) = PSPD1(JROF,JLEV) + _ONE_
       ELSEIF (NPDVAR==2) THEN
-        ZPPI = EXP( PSPD1(JROF,JLEV) )
+        ZPPI(JROF) = EXP( PSPD1(JROF,JLEV) )
       ENDIF
 
       IF (NVDVAR==0) THEN
@@ -185,7 +186,7 @@ DO JLEV=1,NFLEVG
         ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*&
 	 &((PTT1(JROF,JLEV)*SIDPHI(JLEV))/(SITR*ZDELF) - _ONE_)+ ZLVG1
       ELSEIF (NVDVAR==2) THEN
-        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(ZPPI - _ONE_)+ ZLVG1
+        ZYY(JROF,JLEV) = PSVD1(JROF,JLEV)*(ZPPI(JROF) - _ONE_)+ ZLVG1
       ELSEIF (NVDVAR==3) THEN
         ZYY(JROF,JLEV) = ZLVG1
       ENDIF

@@ -157,6 +157,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !        Modified 99-08-20 by C.Temperton (WRSLTRAJ -> WRSLTRAJ2)
 !        Modified 01-07-11 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Modified 03-2002  J.Vivoda iterface to SC2...9 routines
 !     ------------------------------------------------------------------
 #endif
 
@@ -274,6 +275,7 @@ IF(.NOT.LLFSTEP) THEN
    &,ZDUM,ZDUM,ZSPT9L,ZSPT9M &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZVCASRS9F_USELESS,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM &
+   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM &
    &,'SC2RDT9')
 ENDIF
@@ -496,6 +498,7 @@ IF(.NOT.LLLSTEP) THEN
    &,ZDUM,ZDUM,ZSPT9L,ZSPT9M &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZVCASRS9F_USELESS,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM &
+   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM &
    &,'SC2WRT9')
 ENDIF

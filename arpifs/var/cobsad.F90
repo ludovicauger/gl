@@ -40,7 +40,7 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,PB1,PGM &
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
+USE YOMDIM   , ONLY : NFLEVG   ,&
             &NFTHER   ,NPROMA   ,NDGSUR   ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
 USE YOMDPHY  , ONLY : NGP      ,NVRADF
@@ -49,31 +49,29 @@ USE YOMECTAB , ONLY : NTSLOTNO
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMSC2   , ONLY : NFLDOBB1
 
+!    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
+! * DUMMY:
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
 INTEGER_M :: KSTGLO
-
-
-
 REAL_B :: PGM(NPROMA)
 REAL_B :: PB1(NPROMA,NFLDOBB1)
 REAL_B :: PSPT(NPROMA)
 REAL_B, DIMENSION(NPROMA,NFLEVG) ::PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
 
-REAL_B :: ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
+! * LOCAL REAL ARRAYS:
+REAL_B :: ZGM(NPROMA), ZGP(NPROMA,NGP)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IEND, IENDC, ILEVCC, ILEVCIW,&
              &ILEVCLW, ILEVO3, ILEVQ, ILEVT, ILEVU, ILEVV, &
              &IOBB1CC, IOBB1CIW, IOBB1CLW, IOBB1O3, IOBB1Q, &
              &IOBB1SP, IOBB1T, IOBB1U, IOBB1V, IOBBUF1, &
-             &IPCT, IPCTY, IST, ISTC, IX, IY, J, JGL, JLEV, &
-             &JROF
+             &IPCT, IST, ISTC, JLEV, JROF
 
 
 !    -------------------------------------------------------------------

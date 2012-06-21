@@ -49,6 +49,7 @@ SUBROUTINE SUPHY2(KULOUT)
 !        R. EL Khatib : 2000-06-13 RIPBLC
 !        R. EL Khatib : 2000-08-21 Turbulent gusts setup
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
+!        Modified by R. EL Khatib : 02-03-29 Control XMULAF<0 ; add LMULAF
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -57,7 +58,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,&
+USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
                       &XMULAF   ,HCLP     ,HTCLS    ,&
                       &RIPBLC   ,&
                       &LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
@@ -101,6 +102,7 @@ RIPBLC=0.5_JPRB
 LRAFTUR=.FALSE.
 GZ0RAF=10.0_JPRB
 FACRAF=15.0_JPRB
+LMULAF=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
@@ -145,18 +147,26 @@ ENDDO
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
 WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
-     &,/,'' HTCLS = '',E10.4 &
+     &,'' LMULAF = '',L2,/,'' HTCLS = '',E10.4 &
      &,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
      &,'' RIPBLC  = '',F8.4 &
      &,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
      &,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
      &,'' NTSML = '',I3 &
      &)')&
- &XMUCVPP,XMULAF,&
+ &XMUCVPP,XMULAF,LMULAF,&
  &HTCLS,HVCLS,HCLP,&
  &RIPBLC,&
  &LRAFTUR,GZ0RAF,FACRAF,&
  &HTSHM,NTSHM,HTSML,NTSML
+
+!*       5.    Control
+!              -------
+
+IF (XMULAF > _ZERO_) THEN
+  WRITE(UNIT=KULOUT,*) 'XMULAF SHOULD BE NEGATIVE'
+  CALL ABOR1('SUPHY2 : ABOR1 CALLED')
+ENDIF
 
 !     ------------------------------------------------------------------
 

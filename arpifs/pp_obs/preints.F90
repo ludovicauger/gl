@@ -1,7 +1,7 @@
 SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
                    &PRESH5,PRESF5,&
                    &PUF5,PVF5,PTF5,PQF5,PQN5,&
-                   &PTS5,&
+                   &PTS5,PSST5,&
                    &PCP5,PRF5,PKAP5,&
                    &PWS5,PVEG5,PCI5,PWL5,&
                    &PSN5,PSLM5,PZ05,&
@@ -25,7 +25,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !        CALL PREINTS(KDLEN,KLEN,KSET,
 !       1             PRESH5,PRESF5,
 !       2             PUF5,PVF5,PTF5,PQF5,
-!       3             PTS5,
+!       3             PTS5,PSST5,
 !       4             PCP5,PRF5,PKAP5,
 !       5             PWS5,PVEG5,PCI5,PWL5,
 !       6             PSN5,PSLM5,PZ05,
@@ -43,6 +43,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !              PTF5    = T VALUES (MODEL) AT OB. POINS
 !              PQF5    = Q VALUES (MODEL) AT OB. POINS
 !              PTS5    = SURFACE TEMPERATURE
+!              PSST5   = SURFACE TEMPERATURE OVER SEA (duplicated obs)
 !              PCP5    = Cp
 !              PRF5    = R
 !              PKAP5   =
@@ -92,24 +93,23 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !     P. Moll     99-08-02 : ACHMT final transplantation
 !     E. Gerard   99-05-05 : Interpolation of SATEM type obs.
 !     P. Viterbo  99-09-01 : Surface tiles.
-
+!     F.Taillefer 02-05-22 : Add array for SST
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMMVO   , ONLY :&
-            &GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,&
-            &GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
-            &GSSTS    ,GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,&
-            &GSSTS5   ,GSSWS5   ,GSSSN5   ,GSSZ05   ,GSSWL5   ,&
-            &GSCTS    ,GSCZ0    ,&
-            &GSCTS5   ,GSCZ05
+USE YOMMVO   , ONLY : GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,GOSWL    ,&
+                     &GOSTS5   ,GOSWS5   ,GOSSN5   ,GOSZ05   ,GOSWL5   ,&
+                     &GSSTS    ,GSSWS    ,GSSSN    ,GSSZ0    ,GSSWL    ,&
+                     &GSSTS5   ,GSSWS5   ,GSSSN5   ,GSSZ05   ,GSSWL5   ,&
+                     &GSCTS    ,GSCZ0    ,GOSST    ,&
+                     &GSCTS5   ,GSCZ05
 USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMOBS   , ONLY : LCACHMT
 USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,&
-            &ECCI    ,ECCVH    ,ECCVL    ,ECTVH    ,ECTVL
+                     &ECCI     ,ECCVH    ,ECCVL    ,ECTVH    ,ECTVL
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSCATT   ,NSATEM
@@ -121,36 +121,36 @@ USE YOMDB
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KSET,KDLEN,KLEN
-REAL_B ::&
- &PRESH5   (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )&
- &,PALPH5  (KDLEN,  NFLEVG ),PLNPR5  (KDLEN,  NFLEVG )&
- &,PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )&
- &,PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )&
- &,ZAPHIH5 (KDLEN,0:NFLEVG ),PRF5    (KDLEN,  NFLEVG )&
- &,PCP5    (KDLEN,  NFLEVG ),PTS5    (KDLEN          )&
- &,PWS5    (KDLEN          ),PKAP5   (KDLEN,  NFLEVG )&
- &,PVEG5   (KDLEN          ),PCI5    (KDLEN          )&
- &,PWL5    (KDLEN          )&
- &,PSN5    (KDLEN          ),PSLM5   (KDLEN          )&
- &,PZ05    (KDLEN          ),PAPHI5  (KDLEN,  NFLEVG )&
- &,PCPTGZ5 (KDLEN          ),PWET5   (KDLEN          )&
- &,PQS5    (KDLEN          ),PCPTS5  (KDLEN          )&
- &,PRI5    (KDLEN          ),PBN5    (KDLEN          )&
- &,PBM5    (KDLEN          ),PBH5    (KDLEN          )&
- &,PQN5    (KDLEN,0:NFLEVG ),PES5    (KDLEN,2        )
+REAL_B :: PRESH5  (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )&
+        &,PALPH5  (KDLEN,  NFLEVG ),PLNPR5  (KDLEN,  NFLEVG )&
+        &,PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )&
+        &,PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )&
+        &,ZAPHIH5 (KDLEN,0:NFLEVG ),PRF5    (KDLEN,  NFLEVG )&
+        &,PCP5    (KDLEN,  NFLEVG ),PTS5    (KDLEN          )&
+        &,PWS5    (KDLEN          ),PKAP5   (KDLEN,  NFLEVG )&
+        &,PVEG5   (KDLEN          ),PCI5    (KDLEN          )&
+        &,PWL5    (KDLEN          ),PSST5   (KDLEN          )&
+        &,PSN5    (KDLEN          ),PSLM5   (KDLEN          )&
+        &,PZ05    (KDLEN          ),PAPHI5  (KDLEN,  NFLEVG )&
+        &,PCPTGZ5 (KDLEN          ),PWET5   (KDLEN          )&
+        &,PQS5    (KDLEN          ),PCPTS5  (KDLEN          )&
+        &,PRI5    (KDLEN          ),PBN5    (KDLEN          )&
+        &,PBM5    (KDLEN          ),PBH5    (KDLEN          )&
+        &,PQN5    (KDLEN,0:NFLEVG ),PES5    (KDLEN,2        )
 
 INTEGER_M :: IOBSTYPE,IABNOB,IPOSM,ILEN,ISET,JOBS
 
 #include "openmp_obs.h"
 
-!*
-!        1.       PREPARATION OF INTERPOLATION
+!     ------------------------------------------------------------------
+!*       1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
-ISET=ABS(KSET)
-ILEN     = KLEN
+
+ISET = ABS(KSET)
+ILEN = KLEN
 
 !   KSET < 0 INDICATES THAT MODEL DATA HAVE ALREADY BEEN FILLED
-IF(KSET >= 0) THEN
+IF (KSET >= 0) THEN
 IOBSTYPE = MOD(MTYPOB(ISET),100)
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
@@ -163,7 +163,7 @@ IOBSTYPE = MOD(MTYPOB(ISET),100)
     IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
     IPOSM  = MAPOMM(IABNOB)
 
-    IF(IOBSTYPE == NSCATT) THEN
+    IF (IOBSTYPE == NSCATT) THEN
       IF (LTLINT .AND. LOBSTL) THEN
         PTS5 (JOBS)=GSCTS5(IPOSM)
         PZ05 (JOBS)=GSCZ05(IPOSM)
@@ -201,6 +201,7 @@ IOBSTYPE = MOD(MTYPOB(ISET),100)
         PWL5 (JOBS)=GOSWL (IPOSM)
         PSN5 (JOBS)=GOSSN (IPOSM)
         PZ05 (JOBS)=GOSZ0 (IPOSM)
+        PSST5(JOBS)=GOSST (IPOSM)
       ENDIF
     ENDIF
     IF (LECMWF) THEN
@@ -227,13 +228,12 @@ IOBSTYPE = MOD(MTYPOB(ISET),100)
     PSLM5(JOBS)=ECLSMA(IABNOB)
   ENDDO
 ENDIF
-!*
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !*       2.  PREPARATION OF SURFACE ARRAYS
 !            -----------------------------
 
-IF(.NOT.LECMWF .AND. LCACHMT) RETURN
+IF (.NOT.LECMWF .AND. LCACHMT) RETURN
 
 !*          2.1   FIND OUT POST-PROCESSED GEOPOTENTIAL IN THE LOWER
 !                 LEVEL MODEL
@@ -245,10 +245,9 @@ CALL GPGEO(KDLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
 !*          2.3.1 COMPUTE THE ROUGHNESS LENGTH OVER SEA
 
-IF(.NOT.LECMWF) THEN
+IF (.NOT.LECMWF) THEN
   CALL ROUSEA(KDLEN,1,ILEN,NFLEVG,PAPHI5(1,NFLEVG),&
-   &PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,&
-   &PZ05)
+             &PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,PZ05)
 ENDIF
 
 !*         2.4    NEW THERMODYNAMIC VARIABLE AND BOUNDARY CONDITIONS.
@@ -265,13 +264,13 @@ CALL SURBOUND(&
 !*         2.5    COMPUTATION OF THE MODIFIED ROUGHNESS LENGTHS.
 
 CALL EXCHCO(&
- &KDLEN,1,ILEN,NFLEVG,&
- &PQN5(1,NFLEVG),PTF5(1,NFLEVG),&
- &PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),&
- &PTS5,PUF5(1,NFLEVG),PVF5(1,NFLEVG),PZ05,&
- &PWET5,PQS5,&
- &PRI5,PBN5,PBM5,PBH5)
+            &KDLEN,1,ILEN,NFLEVG,&
+            &PQN5(1,NFLEVG),PTF5(1,NFLEVG),&
+            &PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),&
+            &PTS5,PUF5(1,NFLEVG),PVF5(1,NFLEVG),PZ05,&
+            &PWET5,PQS5,&
+            &PRI5,PBN5,PBM5,PBH5)
 
-
+!     ------------------------------------------------------------------
 RETURN
 END SUBROUTINE PREINTS

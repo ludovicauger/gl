@@ -188,6 +188,7 @@ SUBROUTINE ACDIFUS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
 !        97-04, sublimation sur banquise si LMCC02     -  M. Deque
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        99-02, Passage de PWS,PWSI pour le gel de surface - E. Bazile.
+!        02-04, LMULAF 
 !        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
@@ -203,7 +204,7 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
 USE YOMMCC   , ONLY : LMCC02
 USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : TSPHY    ,LMULAF
 
 
 IMPLICIT NONE
@@ -288,6 +289,19 @@ ZGDTI=_ONE_/ZGDT
 ZPUL=_TWO_*RPI/RDAY
 
 ZEPS1=1.E-08_JPRB
+
+IF (LMULAF) THEN
+  DO JLEV=KTDIA+1,KLEV-1
+    DO JLON=KIDIA,KFDIA
+      PXTROV(JLON,JLEV)=MAX(PXTROV(JLON,JLEV),PXTROV(JLON,JLEV-1))
+      PXUROV(JLON,JLEV)=MAX(PXUROV(JLON,JLEV),PXUROV(JLON,JLEV-1))
+    ENDDO
+  ENDDO
+  DO JLON=KIDIA,KFDIA
+    PXDROV(JLON)=MAX(PXDROV(JLON),PXUROV(JLON,KLEV-1))
+    PXHROV(JLON)=MAX(PXHROV(JLON),PXTROV(JLON,KLEV-1))
+  ENDDO
+ENDIF
 
 !*
 !     ------------------------------------------------------------------

@@ -9,7 +9,7 @@ SUBROUTINE LAVENT(CDCONF &
                  &,PVETAH,PRDELP,PEVEL,PVCW0F &
                  &,PUT0,PVT0,PUT9,PVT9 &
                  &,PUL9,PVL9 &
-                 &,PEDOTT9,PVCASRST9 &
+                 &,PEDOTT9,PVCASRS9F &
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
                  &,PURL,PVRL,PWRL &
                  &,CDLOCK)
@@ -85,8 +85,9 @@ SUBROUTINE LAVENT(CDCONF &
 
 !        INPUT/OUTPUT:
 !          PEDOTT9    - etadot at t-dt.
-!          PVCASRST9  - "(a/rs)" at t-dt.
-!
+!          PVCASRS9F  - "a/rs" on layers at t-dt.
+!                       (input variable for SL3TL scheme)
+!                       (input/output variable for SL2TL scheme)
 
 !        OUTPUT:
 !          PURL0      - (a/rs)*(U-component of the wind) used for the
@@ -151,9 +152,12 @@ SUBROUTINE LAVENT(CDCONF &
 !         - correction of false comments.
 !         - some cleanings, especially for better vectorization.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
+
+USE YOMCT0  , ONLY : LPC_FULL, LPC_NESC
 
 IMPLICIT NONE
 
@@ -197,7 +201,7 @@ REAL_B,INTENT(IN)        :: PVL9(KPROMA,KFLSA:KFLEN)
 
 ! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT)     :: PEDOTT9(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT)     :: PVCASRST9(KPROMVC,KFLEV)
+REAL_B,INTENT(INOUT)     :: PVCASRS9F(KPROMVC,KFLEV)
 
 ! * OUTPUT:
 REAL_B,INTENT(OUT)       :: PURL0(KPROMA,KFLSA:KFLEN)
@@ -222,7 +226,7 @@ REAL_B :: ZBC1, ZBC2
 REAL_B :: ZWRL0(KPROMA,KFLEV)
 
 ! * LOCAL LOGICAL:
-LOGICAL LLCNT
+LOGICAL LLCT
 
 !     ------------------------------------------------------------------
 
@@ -232,11 +236,14 @@ IF(CDLOCK /= 'LAVENT') CALL ABOR1('LAVENT: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-LLCNT = LDFULLIMP.AND.CDCONF /= 'T'
+LLCT = (LDFULLIMP.AND.CDCONF == 'T').OR.(LPC_FULL.AND.CDCONF == 'S')
 
 IF(LDFULLIMP)THEN
   ZBC1=2.-2.*PBCOR_VERT
   ZBC2=2.-ZBC1
+ELSEIF( LPC_FULL )THEN
+  ZBC1=_ONE_
+  ZBC2=_ONE_
 ENDIF
 
 !     * Computation of wind components necessary to find the SL trajectory.
@@ -298,7 +305,7 @@ IF (LDTWOTL) THEN
 
   ELSE
 
-    IF(.NOT.LDFULLIMP)THEN
+    IF(.NOT.(LDFULLIMP.OR.LPC_FULL) )THEN
 
       DO JLEV=1,KFLEV
         IF(LDVERTFE) THEN
@@ -329,10 +336,10 @@ IF (LDTWOTL) THEN
           IF (LDVERCOR) THEN
             PURL0(KD:KF,1:KFLEV)=&
              &_TWO_*PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
-             &-_ONE_*PUT9(KD:KF,1:KFLEV)*PVCASRST9(KD:KF,1:KFLEV)
+             &-_ONE_*PUT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
             PVRL0(KD:KF,1:KFLEV)=&
              &_TWO_*PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
-             &-_ONE_*PVT9(KD:KF,1:KFLEV)*PVCASRST9(KD:KF,1:KFLEV)
+             &-_ONE_*PVT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
           ELSE
             PURL0(KD:KF,1:KFLEV)=_TWO_*PUT0(KD:KF,1:KFLEV)&
              &-_ONE_*PUT9(KD:KF,1:KFLEV)
@@ -355,10 +362,10 @@ IF (LDTWOTL) THEN
           IF (LDVERCOR) THEN
             PURL0(KD:KF,1:KFLEV)=&
              &1.5_JPRB*PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
-             &-_HALF_*PUT9(KD:KF,1:KFLEV)*PVCASRST9(KD:KF,1:KFLEV)
+             &-_HALF_*PUT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
             PVRL0(KD:KF,1:KFLEV)=&
              &1.5_JPRB*PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
-             &-_HALF_*PVT9(KD:KF,1:KFLEV)*PVCASRST9(KD:KF,1:KFLEV)
+             &-_HALF_*PVT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
           ELSE
             PURL0(KD:KF,1:KFLEV)=1.5_JPRB*PUT0(KD:KF,1:KFLEV)&
              &-_HALF_*PUT9(KD:KF,1:KFLEV)
@@ -374,7 +381,7 @@ IF (LDTWOTL) THEN
       ENDIF
       PEDOTT9(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)
       IF (LDVERCOR) THEN
-        PVCASRST9(KD:KF,1:KFLEV)=PVCASRS0F(KD:KF,1:KFLEV)
+        PVCASRS9F(KD:KF,1:KFLEV)=PVCASRS0F(KD:KF,1:KFLEV)
       ENDIF
 
     ELSE
@@ -389,7 +396,79 @@ IF (LDTWOTL) THEN
            &*(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(KD:KF,JLEV)
         ENDIF
       ENDDO
-      IF (LLCNT) THEN
+
+      !######################
+      ! PREDICTOR
+      !######################
+      IF (.NOT.LLCT) THEN
+
+        IF (KSTEP <= 0 .OR. LDFULLIMP .OR. LPC_NESC) THEN
+
+	  ! * non-extrapolating scheme X(t+dt) = X(t) 
+          IF (LDVERCOR) THEN
+            PURL0(KD:KF,1:KFLEV)=&
+             & PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
+            PVRL0(KD:KF,1:KFLEV)=&
+             & PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
+          ELSE
+            PURL0(KD:KF,1:KFLEV)=PUT0(KD:KF,1:KFLEV)
+            PVRL0(KD:KF,1:KFLEV)=PVT0(KD:KF,1:KFLEV)
+          ENDIF
+          PWRL0(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)*ZBC1
+          PURL(KD:KF,1:KFLEV)=PURL0(KD:KF,1:KFLEV)
+          PVRL(KD:KF,1:KFLEV)=PVRL0(KD:KF,1:KFLEV)
+          PWRL(KD:KF,1:KFLEV)=PWRL0(KD:KF,1:KFLEV)*ZBC2
+        ELSE
+
+          ! * extrapolating schemes X(t+dt) = f( X(t),X(t-dt) )
+          IF(LDSETTLS) THEN
+            IF (LDVERCOR) THEN
+              PURL0(KD:KF,1:KFLEV)=&
+               &_TWO_*PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
+               &-_ONE_*PUT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
+              PVRL0(KD:KF,1:KFLEV)=&
+               &_TWO_*PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
+               &-_ONE_*PVT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
+            ELSE
+              PURL0(KD:KF,1:KFLEV)=_TWO_*PUT0(KD:KF,1:KFLEV)&
+               &-_ONE_*PUT9(KD:KF,1:KFLEV)
+              PVRL0(KD:KF,1:KFLEV)=_TWO_*PVT0(KD:KF,1:KFLEV)&
+               &-_ONE_*PVT9(KD:KF,1:KFLEV)
+            ENDIF
+            PWRL0(KD:KF,1:KFLEV)=_TWO_*ZWRL0(KD:KF,1:KFLEV)&
+             &-_ONE_*PEDOTT9(KD:KF,1:KFLEV)
+            IF (LDVERCOR) THEN
+              PURL(KD:KF,1:KFLEV)=&
+               & PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
+              PVRL(KD:KF,1:KFLEV)=&
+               & PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
+            ELSE
+              PURL(KD:KF,1:KFLEV)=PUT0(KD:KF,1:KFLEV)
+              PVRL(KD:KF,1:KFLEV)=PVT0(KD:KF,1:KFLEV)
+            ENDIF
+            PWRL(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)
+          ELSE
+            IF (LDVERCOR) THEN
+              PURL0(KD:KF,1:KFLEV)=&
+               &1.5_JPRB*PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
+               &-_HALF_*PUT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
+              PVRL0(KD:KF,1:KFLEV)=&
+               &1.5_JPRB*PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)&
+               &-_HALF_*PVT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
+            ELSE
+              PURL0(KD:KF,1:KFLEV)=1.5_JPRB*PUT0(KD:KF,1:KFLEV)&
+               &-_HALF_*PUT9(KD:KF,1:KFLEV)
+              PVRL0(KD:KF,1:KFLEV)=1.5_JPRB*PVT0(KD:KF,1:KFLEV)&
+               &-_HALF_*PVT9(KD:KF,1:KFLEV)
+            ENDIF
+            PWRL0(KD:KF,1:KFLEV)=1.5_JPRB*ZWRL0(KD:KF,1:KFLEV)&
+             &-_HALF_*PEDOTT9(KD:KF,1:KFLEV)
+            PURL(KD:KF,1:KFLEV)=PURL0(KD:KF,1:KFLEV)
+            PVRL(KD:KF,1:KFLEV)=PVRL0(KD:KF,1:KFLEV)
+            PWRL(KD:KF,1:KFLEV)=PWRL0(KD:KF,1:KFLEV)
+          ENDIF
+	ENDIF
+
         IF (LDVERCOR) THEN
           PURL0(KD:KF,1:KFLEV)=&
            & PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
@@ -404,11 +483,15 @@ IF (LDTWOTL) THEN
         PVRL(KD:KF,1:KFLEV)=PVRL0(KD:KF,1:KFLEV)
         PWRL(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)*ZBC2
       ELSE 
+      !######################
+      ! CORRECTOR
+      !######################
+
         IF (LDVERCOR) THEN
           PURL0(KD:KF,1:KFLEV)=&
-           & PUT9(KD:KF,1:KFLEV)*PVCASRST9(KD:KF,1:KFLEV)
+           & PUT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
           PVRL0(KD:KF,1:KFLEV)=&
-           & PVT9(KD:KF,1:KFLEV)*PVCASRST9(KD:KF,1:KFLEV)
+           & PVT9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
         ELSE
           PURL0(KD:KF,1:KFLEV)=PUT9(KD:KF,1:KFLEV)
           PVRL0(KD:KF,1:KFLEV)=PVT9(KD:KF,1:KFLEV)
@@ -425,9 +508,9 @@ IF (LDTWOTL) THEN
         ENDIF
         PWRL(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)*ZBC2
       ENDIF
-      IF(LLCNT) PEDOTT9(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)
-      IF (LDVERCOR.AND.LLCNT) THEN
-        PVCASRST9(KD:KF,1:KFLEV)=PVCASRS0F(KD:KF,1:KFLEV)
+      IF(.NOT.LLCT) PEDOTT9(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)
+      IF (LDVERCOR.AND..NOT.LLCT) THEN
+        PVCASRS9F(KD:KF,1:KFLEV)=PVCASRS0F(KD:KF,1:KFLEV)
       ENDIF
 
     ENDIF
@@ -435,9 +518,12 @@ IF (LDTWOTL) THEN
   ENDIF
 
   IF (LD2TLFF1) THEN
-!   only valid for ldvercor=false.
     PURL9(KD:KF,1:KFLEV)=PUT0(KD:KF,1:KFLEV)
     PVRL9(KD:KF,1:KFLEV)=PVT0(KD:KF,1:KFLEV)
+    IF (LDVERCOR) THEN
+      PURL9(KD:KF,1:KFLEV)=PURL9(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
+      PVRL9(KD:KF,1:KFLEV)=PVRL9(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
+    ENDIF
   ENDIF
 
 ELSE
@@ -467,9 +553,12 @@ ELSE
   PWRL(KD:KF,1:KFLEV)=PWRL0(KD:KF,1:KFLEV)
 
   IF (LD2TLFF1) THEN
-!   only valid for ldvercor=false.
     PURL9(KD:KF,1:KFLEV)=PUT9(KD:KF,1:KFLEV)
     PVRL9(KD:KF,1:KFLEV)=PVT9(KD:KF,1:KFLEV)
+    IF (LDVERCOR) THEN
+      PURL9(KD:KF,1:KFLEV)=PURL9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
+      PVRL9(KD:KF,1:KFLEV)=PVRL9(KD:KF,1:KFLEV)*PVCASRS9F(KD:KF,1:KFLEV)
+    ENDIF
   ENDIF
 
 ENDIF

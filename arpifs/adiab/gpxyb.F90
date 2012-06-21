@@ -29,6 +29,8 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC &
 !     PLNPR (KPROMA,KFLEV)   : LOGARITHM OF RATIO OF PRESSURE     (output)
 !     PALPH (KPROMA,KFLEV)   : COEFFICIENTS OF THE HYDROSTATICS   (output)
 !     PRTGR (KPROMA,KFLEV)   : FOR PRES. GRAD. TERM AND ENE. CONV.(output)
+!                              ((rssavnabla prehyd/prehyd)_[layer]
+!                              = prtgr_[layer] * (rssavnabla prehyds))
 !     PRPRES(KPROMA,KFLEV)   : inverse of HALF LEVEL PRESSURE     (output)
 !     PRPP  (KPROMA,KFLEV)   : inverse of PRES(J)*PRES(J-1)       (output)
 
@@ -56,6 +58,10 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC &
 !        Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
 !        Modified : 99-06-04 Optimisation   D.SALMOND
+!        Modified : 02-03-08 K. YESSAD: consistent discretisations of
+!                    "alpha" (PALPH) and "prtgr" (PRTGR)
+!                    for finite element vertical discretisation
+!                    to allow model to run with MF-physics and DDH.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -128,9 +134,12 @@ IF(NDLNPR == 0) THEN
         PRDELP(JLON,JLEV)=_ONE_/PDELP(JLON,JLEV)
         ZPRESF=VAF(JLEV) + VBF(JLEV)*PRES(JLON,KFLEV)
         PLNPR(JLON,JLEV)=PDELP(JLON,JLEV)/ZPRESF
-        PRTGR (JLON,JLEV)=PRDELP(JLON,JLEV)&
-         &*(PVDELB(JLEV)+PVC(JLEV)*PLNPR(JLON,JLEV)*PRDELP(JLON,&
-         &JLEV))
+        ! * PRTGR needed for DDH and option LVERCOR=T.
+        !   for finite element vertical discretisation,
+        !   "prtgr_[layer]" is simply B_[layer]/prehyd_[layer]
+        PRTGR (JLON,JLEV)=VBF(JLEV)/ZPRESF
+        ! * PALPH needed for MF physics:
+        PALPH(JLON,JLEV)=(PRES(JLON,JLEV)-ZPRESF)/ZPRESF 
       ENDDO
     ENDDO
   ELSE

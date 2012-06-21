@@ -1,6 +1,7 @@
       SUBROUTINE EXT_CYCLONE(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                       PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -128,10 +129,12 @@
 !  Traitements
 !  -----------
 
-      DO JO=1,I_NB_MESS
+      OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IF ( (Z_DONNEES(23,JO).EQ.RABSI.OR.I_CQ_BDM(23,JO).EQ.2) .AND.
      &       (Z_DONNEES(41,JO).EQ.RABSI.OR.I_CQ_BDM(41,JO).EQ.2)
-     &     ) CYCLE
+     &     ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -162,7 +165,8 @@
 
 !  Saisie de la locomotive
 
-        IF ( I_CQ_BDM(14,JO).EQ.2 .OR. I_CQ_BDM(15,JO).EQ.2 ) CYCLE
+        IF ( I_CQ_BDM(14,JO).EQ.2 .OR. I_CQ_BDM(15,JO).EQ.2 )
+     &    CYCLE OBS_BCLE
         IOTP = NPAOB
         ZLAT = Z_DONNEES(14,JO)
         ZLON = Z_DONNEES(15,JO)
@@ -247,7 +251,7 @@
           KNBWAG  = KNBWAG + 1
         ENDIF
 
-      ENDDO
+      ENDDO OBS_BCLE
 
 !-----------------------------------------------------------------------
 

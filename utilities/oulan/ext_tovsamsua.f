@@ -31,7 +31,9 @@
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
       CHARACTER CLINDIC*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
-      INTEGER   INBSATOUT(10)
+      CHARACTER CLSATECH(10)*3,CLNBSATECH(10)*6
+      INTEGER   INBSATOUT(10),INBSATECH(10)
+      INTEGER   IORD(KNBMESS),IPROST(11),INOSTVU(11),ISCRET(56)
       INTEGER   ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
       INTEGER   INCQ(0:3),ICODL(0:3),ICODC(0:18),INOSAT(30),INBSAT(30)
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
@@ -85,6 +87,15 @@
         CLNBSATOUT(J) = '      '
         CLSATOUT(J)   = '   '
         INBSATOUT(J)  = 0
+      ENDDO
+
+      DO J=1,11
+        IPROST(J)  = 0
+        INOSTVU(J) = 0
+      ENDDO
+
+      DO J=1,56
+        ISCRET(J) = 0
       ENDDO
 
       I_NB_SAT_OUT = 0
@@ -169,13 +180,119 @@
 
 ! 133 valeurs pour 1 message
 
-      BOUCLE_MESSAGE: DO JO=1,IFIN
-        INBEXTOT  = INBEXTOT + 1
+      IF ( MNBSATSEL(N_TOVSAMSUA).GT.5 ) THEN
+      ELSE
+        DO JSAT=1,MNBSATSEL(N_TOVSAMSUA)
+          MNOSATSEL(N_TOVSAMSUA,MNBSATSEL(N_TOVSAMSUA)+JSAT) = 
+     &      MNOSATSEL(N_TOVSAMSUA,JSAT) + 100
+        ENDDO
+        MNBSATSEL(N_TOVSAMSUA) = MNBSATSEL(N_TOVSAMSUA) * 2
+      ENDIF
+      BOUCLE_LANNION: DO JO=1,I_NB_MESS
+        IF ( Z_DONNEES(2,JO).EQ.211 ) 
+     &    Z_DONNEES(12,JO) = Z_DONNEES(12,JO) + 100.
+      ENDDO BOUCLE_LANNION
+        
+      IF ( LAMSUAECH ) THEN
+        I_NB_SAT_ECH = 0
+        INBSATECH    = 0
+        BOUCLE_ECH1: DO JO=1,I_NB_MESS
+          IF ( Z_DONNEES(12,JO).NE.RABSI ) THEN
+            IINDIC = NINT( Z_DONNEES(12,JO) )
+            WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+            ILPREND = 0
+            DO JSAT=1,MNBSATSEL(N_TOVSAMSUA)
+              IF ( IINDIC.EQ.MNOSATSEL(N_TOVSAMSUA,JSAT) ) ILPREND = 1
+            ENDDO
+            IF ( ILPREND.EQ.1 ) THEN
+              ILYEST = 0
+              DO JSAT=1,I_NB_SAT_ECH
+                IF ( CLINDIC(8:10).EQ.CLSATECH(JSAT) ) ILYEST = JSAT
+              ENDDO
+              IF ( ILYEST.EQ.0 ) THEN
+                I_NB_SAT_ECH = I_NB_SAT_ECH + 1
+                IF ( I_NB_SAT_ECH.LE.10 ) THEN
+                  CLSATECH(I_NB_SAT_ECH)  = CLINDIC(8:10)
+                  INBSATECH(I_NB_SAT_ECH) = 1
+                ENDIF
+              ELSE IF ( ILYEST.LE.10 ) THEN
+                INBSATECH(ILYEST) = INBSATECH(ILYEST) + 1
+              ENDIF
+            ENDIF
+          ENDIF
+        ENDDO BOUCLE_ECH1
+
+        IPROST(1) = 0
+        BOUCLE_ECH2: DO JST=2,I_NB_SAT_ECH+1
+          IPROST(JST) = IPROST(JST-1) + INBSATECH(JST-1)
+        ENDDO BOUCLE_ECH2
+
+        BOUCLE_ECH3: DO JO=1,I_NB_MESS
+          IF ( Z_DONNEES(12,JO).NE.RABSI ) THEN
+            IINDIC = NINT( Z_DONNEES(12,JO) )
+            WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
+            ILYEST = 0
+            DO JSAT=1,I_NB_SAT_ECH
+              IF ( CLINDIC(8:10).EQ.CLSATECH(JSAT) ) ILYEST = JSAT
+            ENDDO
+            IF ( ILYEST.EQ.0 ) THEN
+              INOSTVU(I_NB_SAT_ECH+1) = INOSTVU(I_NB_SAT_ECH+1) + 1
+              IORD(IPROST(I_NB_SAT_ECH+1)+INOSTVU(I_NB_SAT_ECH+1)) = JO
+            ELSE
+              INOSTVU(ILYEST) = INOSTVU(ILYEST) + 1
+              IORD(IPROST(ILYEST)+INOSTVU(ILYEST)) = JO
+            ENDIF
+          ELSE
+            INOSTVU(I_NB_SAT_ECH+1) = INOSTVU(I_NB_SAT_ECH+1) + 1
+            IORD(IPROST(I_NB_SAT_ECH+1)+INOSTVU(I_NB_SAT_ECH+1)) = JO
+          ENDIF
+        ENDDO BOUCLE_ECH3
+
+        DO JSC=1,56
+          INOSC = MOD( JSC , NAMSUASAUT+1 )
+          IF ( INOSC.EQ.1 ) ISCRET(JSC) = 1
+        ENDDO
+      ENDIF
+
+      I_NB_LANNION   = 0
+      I_NB_BRACK     = 0
+      I_NB_CEP       = 0
+      I_NB_AUTRE     = 0
+      I_NB_LANNION_P = 0
+      I_NB_BRACK_P   = 0
+      I_NB_CEP_P     = 0
+      I_NB_AUTRE_P   = 0
+      BOUCLE_MESSAGE: DO JOD=1,I_NB_MESS
+        JO = JOD
+        IF ( LAMSUAECH ) JO = IORD(JOD)
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
+        INBEXTOT = INBEXTOT + 1
+        ILSAUTE  = 0
+        IF ( NINT(Z_DONNEES(2,JO)).EQ.211 ) THEN
+          I_NB_LANNION = I_NB_LANNION + 1
+        ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.74 ) THEN
+          I_NB_BRACK   = I_NB_BRACK + 1
+        ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.98 ) THEN
+          I_NB_CEP     = I_NB_CEP + 1
+        ELSE
+          I_NB_AUTRE   = I_NB_AUTRE + 1
+        ENDIF
+
+!  Selection en fonction du producteur
+
+      IF (  ( NINT(Z_DONNEES(2,JO)).EQ.211 .AND. .NOT.L_TAMSUA_LANNION ) 
+     & .OR. ( NINT(Z_DONNEES(2,JO)).EQ.74  .AND. .NOT.L_TAMSUA_BRACK   )
+     & .OR. ( NINT(Z_DONNEES(2,JO)).EQ.98  .AND. .NOT.L_TAMSUA_CEP     )
+     &   ) CYCLE BOUCLE_MESSAGE
+
         IF ( LAMSUAECH ) THEN
           I_NB_MES_PAQ = NINT(Z_DONNEES(133,JO))
-          INOL = (JO-1) / I_NB_MES_PAQ
-          INOL = MOD( INOL+1 , NAMSUASAUT )
-          INOC = MOD( JO , NAMSUASAUT )
+          INOL    = (JOD-1) / I_NB_MES_PAQ
+          INOL    = MOD( INOL+1 , NAMSUASAUT+1 )
+          INOSCAN = NINT( Z_DONNEES(17,JO) )
+          INOC    = 0
+          IF ( INOSCAN.GE.1 .AND. INOSCAN.LE.30 ) INOC = ISCRET(INOSCAN)
           IF ( INOL*INOC.NE.1 ) ILSAUTE = 1
         ENDIF
         IRLN      = NABSO
@@ -210,12 +327,16 @@
         IOTP = NSATEM
         ZLAT = Z_DONNEES(27,JO)
         ZLON = Z_DONNEES(28,JO)
-        IF ( I_CQ_BDM(27,JO).EQ.2 .OR.
-     &       I_CQ_BDM(28,JO).EQ.2 ) CYCLE BOUCLE_MESSAGE
+        IF ( I_CQ_BDM(27,JO).EQ.2 .OR. Z_DONNEES(27,JO).EQ.RABSI .OR.
+     &       I_CQ_BDM(28,JO).EQ.2 .OR. Z_DONNEES(28,JO).EQ.RABSI      ) 
+     &    CYCLE BOUCLE_MESSAGE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
+        ICODPRO = NINT(Z_DONNEES(2,JO))
+        IF ( ICODPRO.NE.74 .AND. ICODPRO.NE.98 .AND.
+     &       ICODPRO.NE.211 ) ICODPRO = 0
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,IZERO,
      &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES(21,JO) ) * 10000  +
@@ -227,6 +348,7 @@
 
         IF ( Z_DONNEES(12,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(12,JO) )
+     
           WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
           ILPREND = 0
           DO JSAT=1,MNBSATSEL(N_TOVSAMSUA)
@@ -349,6 +471,15 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.3 ) THEN
+          IF ( NINT(Z_DONNEES(2,JO)).EQ.211 ) THEN
+            I_NB_LANNION_P = I_NB_LANNION_P + 1
+          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.74 ) THEN
+            I_NB_BRACK_P   = I_NB_BRACK_P + 1
+          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.98 ) THEN
+            I_NB_CEP_P     = I_NB_CEP_P + 1
+          ELSE
+            I_NB_AUTRE_P   = I_NB_AUTRE_P + 1
+          ENDIF
           INBRETOT       = INBRETOT + 1
           INBSAT(ILENVE) = INBSAT(ILENVE) + 1
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
@@ -368,6 +499,8 @@
         WRITE (NULOUT,302) INOSAT(JNST),INBSAT(JNST)
       ENDDO
       WRITE (NULOUT,303)
+      WRITE (NULOUT,305) I_NB_LANNION,I_NB_LANNION_P,I_NB_BRACK,
+     &  I_NB_BRACK_P,I_NB_CEP,I_NB_CEP_P,I_NB_AUTRE,I_NB_AUTRE_P
       DO J=1,10
         IF ( INBSATOUT(J).GT.0 )
      &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
@@ -381,6 +514,10 @@
  303  FORMAT(/)
  304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
      &       36X,10(A6,2X))
+ 305  FORMAT(/,'   producteur      nombre de messages extraits     no',
+     & 'mbre de messsages retenus',//,5X,'Lannion',18X,I6,26X,I6,/,5X,
+     & 'Bracknell',16X,I6,26X,I6,/,5X,'CEP',22X,I6,26X,I6,/,5X,'autre',
+     & 20X,I6,26X,I6,/)
 
       RETURN
       END

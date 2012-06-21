@@ -1,5 +1,5 @@
       SUBROUTINE EXT_SYNOR(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
@@ -82,20 +82,20 @@
       DL_MAX_LON  = PLONE
 
       DO J2=1,KNBMESS
-      CL_DONNEES(1,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(2,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(3,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(4,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(5,J2) = '                              '//
-     & '                                                     '
-         DO J1=1,100
-            Z_DONNEES(J1,J2) = RABSI
-            I_CQ_BDM(J1,J2)  = NABSI
-         ENDDO
+        CL_DONNEES(1,J2) = '                              '//
+     &   '                                                     '
+        CL_DONNEES(2,J2) = '                              '//
+     &   '                                                     '
+        CL_DONNEES(3,J2) = '                              '//
+     &   '                                                     '
+        CL_DONNEES(4,J2) = '                              '//
+     &   '                                                     '
+        CL_DONNEES(5,J2) = '                              '//
+     &   '                                                     '
+        DO J1=1,100
+          Z_DONNEES(J1,J2) = RABSI
+          I_CQ_BDM(J1,J2)  = NABSI
+        ENDDO
       ENDDO
 
 !-----------------------------------------------------------------------
@@ -108,25 +108,25 @@
       PRINT *,' '
 
       CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-     S                       CL_MAX_DATE , CL_AUTORISATION ,
-     S                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     S                       CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
-     S                       CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
-     S                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     S                       DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
-     S                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+     &                       CL_MAX_DATE , CL_AUTORISATION ,
+     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     &                       CL_LISTE_PARAM , I_NB_PARAM , Z_DONNEES ,
+     &                       CL_DONNEES , I_CQ_BDM , I_TYPE_SORTIE ,
+     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     &                       DL_MIN_LON , DL_MAX_LON , CL_LISTE_STAT ,
+     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
       PRINT *,' '
 
-         IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
-     &        I_CODE_RETOUR_EXT.NE.1       ) THEN
-            PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
- 101        FORMAT(/,' Probleme lors de l''extraction des ',A10,
-     &             ' I_CODE_RETOUR_EXT = ',I2,/)
-            RETURN
-         ENDIF
+      IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
+     &     I_CODE_RETOUR_EXT.NE.1       ) THEN
+        PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
+ 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
+     &         ' I_CODE_RETOUR_EXT = ',I2,/)
+        RETURN
+      ENDIF
 
       IF ( I_NB_MESS.EQ.KNBMESS ) KPLEIN = I_NB_MESS
       IF ( NINIT.EQ.1 ) RETURN
@@ -136,41 +136,44 @@
 !  Traitements
 !  -----------
 
-         DO JO=1,I_NB_MESS
-	 IRLN    = NABSO
-         IOTP    = NABSO
-         IOCH    = NABSO
-         ZLAT    = RABSO
-         ZLON    = RABSO
-         IDAT    = NABSO
-         IETM    = NABSO
-         ZALT    = RABSO
-         INLV    = NABSO
-         IRFL    = 11111
-         ISTD    = 0
-         CLINDIC = 12H '        '
-         CLLAT   = 12H
-         CLLON   = 12H
-         ICQLAT  = 1
-         ICQLON  = 1
-         ICQDAT  = 1
-         ICQETM  = 1
-         ICQALT  = 1
+      OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
+        IRLN    = NABSO
+        IOTP    = NABSO
+        IOCH    = NABSO
+        ZLAT    = RABSO
+        ZLON    = RABSO
+        IDAT    = NABSO
+        IETM    = NABSO
+        ZALT    = RABSO
+        INLV    = NABSO
+        IRFL    = 11111
+        ISTD    = 0
+        CLINDIC = 12H '        '
+        CLLAT   = 12H
+        CLLON   = 12H
+        ICQLAT  = 1
+        ICQLON  = 1
+        ICQDAT  = 1
+        ICQETM  = 1
+        ICQALT  = 1
 
-         DO JA=1,JP_NBX_PAR
-           IVNM(JA) = NABSO
-           ZPOB(JA) = RABSO
-           ZPRL(JA) = RABSO
-           ZVAR(JA) = RABSO
-           IFLG(JA) = NABSO
-         ENDDO
+        DO JA=1,JP_NBX_PAR
+          IVNM(JA) = NABSO
+          ZPOB(JA) = RABSO
+          ZPRL(JA) = RABSO
+          ZVAR(JA) = RABSO
+          IFLG(JA) = NABSO
+        ENDDO
 
 !  Saisie de la locomotive
 
          IOTP = NSYNOP
          ZLAT = Z_DONNEES(14,JO)
          ZLON = Z_DONNEES(15,JO)
-         IF ( I_CQ_BDM(14,JO).EQ.2 .OR. I_CQ_BDM(15,JO).EQ.2 ) CYCLE
+         IF ( I_CQ_BDM(14,JO).EQ.2 .OR. I_CQ_BDM(15,JO).EQ.2 )
+     &     CYCLE OBS_BCLE
          WRITE (CLLAT(2:11),'(F10.5)') ZLAT
          WRITE (CLLON(2:11),'(F10.5)') ZLON
          IOCH    = 0
@@ -521,7 +524,7 @@
                KNBWAG  = KNBWAG + INBP
             ENDIF
 
-         ENDDO
+         ENDDO OBS_BCLE
 
 !-----------------------------------------------------------------------
 

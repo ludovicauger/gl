@@ -56,6 +56,8 @@ SAVE
 !     MSLB2V15     - SLB2-pointer for grid-point quantity in V-wind eqn
 !                    (same as MSLB2V1 but for trajectory).
 !     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
+!     MSLB2PC[X]1  - pointers for corrective terms used during corrector in PC_NOTR scheme
+!
 
 
 INTEGER_M :: MSLBUF2
@@ -103,5 +105,11 @@ INTEGER_M :: MSLB2VSI5
 INTEGER_M :: MSLB2U15
 INTEGER_M :: MSLB2V15
 INTEGER_M :: MSLB2VCVWEI
+INTEGER_M :: MSLB2PCU1
+INTEGER_M :: MSLB2PCV1
+INTEGER_M :: MSLB2PCT1
+INTEGER_M :: MSLB2PCPD1
+INTEGER_M :: MSLB2PCVD1
+INTEGER_M :: MSLB2PCSP1
 
 END MODULE PTRSLB2

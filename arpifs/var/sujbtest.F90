@@ -3,7 +3,7 @@ SUBROUTINE SUJBTEST(KPRT)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSMAX    ,NSPEC2   ,NS3D     ,NS2D
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NS3D     ,NS2D
 USE YOMJG    , ONLY : LSUBFG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
@@ -78,7 +78,7 @@ LSUBFG=.FALSE.
 !        2. Create 2 random spectral perturbations
 
 LOOPXY : DO JXY=1,2
-  DO JL=1,NFLEV
+  DO JL=1,NFLEVG
     CALL RANDOM_NUMBER(ZRAND)
     SPVOR(JL,:) = _ONE_-_TWO_*ZRAND(:)
     SPVOR(JL,NASM0(0)) = _ZERO_

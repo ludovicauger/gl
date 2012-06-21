@@ -5,6 +5,7 @@ SUBROUTINE CPPHINP(KST,KEND &
 
 #include "tsmbkind.h"
 
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15, LRAYLU
 USE YOEPHY   , ONLY : LEPHYS
@@ -46,37 +47,38 @@ USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 !     Modifications.
 !     --------------
 !        1999-04, J.M. Piriou: Moon radiation.
+!        2002-05, K. YESSAD: consistency with finite element scheme.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KST
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KEND
+INTEGER_M,INTENT(IN) :: KST
+REAL_B,INTENT(IN)    :: PGEMU  (NPROMA )
+REAL_B,INTENT(IN)    :: PGELAM (NPROMA )
+REAL_B,INTENT(IN)    :: PUT0   (NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PVT0   (NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PQT0   (NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PQT0L  (NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PQT0M  (NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PEVEL0 (NPROMA,0:NFLEVG)
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PMU0   (NPROMA)
+REAL_B,INTENT(OUT)   :: PMU0LU (NPROMA)
+REAL_B,INTENT(OUT)   :: PMU0M  (NPROMA)
+REAL_B,INTENT(OUT)   :: PCVGQ  (NPROMM,NFLEVG)
 
-
-REAL_B :: PGEMU  (NPROMA )
-REAL_B :: PGELAM (NPROMA )
-REAL_B :: PUT0   (NPROMA,NFLEVG)
-REAL_B :: PVT0   (NPROMA,NFLEVG)
-REAL_B :: PQT0   (NPROMA,NFLEVG)
-REAL_B :: PQT0L  (NPROMA,NFLEVG)
-REAL_B :: PQT0M  (NPROMA,NFLEVG)
-REAL_B :: PRDELP0(NPROMA,NFLEVG)
-REAL_B :: PEVEL0 (NPROMA,0:NFLEVG)
-REAL_B :: PMU0   (NPROMA)
-REAL_B :: PMU0LU (NPROMA)
-REAL_B :: PMU0M  (NPROMA)
-REAL_B :: PCVGQ  (NPROMM,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZED
 
+!     ------------------------------------------------------------------
 
 !*       1.1   Astronomy.
 
@@ -132,19 +134,69 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-DO JLEV=1,NFLEVG-1
+IF (LVERTFE) THEN
+
+  ! * "pevel0" contains full-layer "etadot (d prehyd / d eta)"
+  !   The current discretisation of the vertical advection of a variable X
+  !   which is proposed is:
+  !   [etadot d X/d eta](l) =
+  !    0.5 * [1 / Delta eta](l) * [etadot d prehyd/d eta](l) * (X(l+1)-X(l-1))
+  !   Some modifications may occur in the future.
+
+  ! * Layer 1:
+
   DO JROF=KST,KEND
-    ZED=_HALF_*PEVEL0(JROF,JLEV)
-
-    PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
-     &(PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
-     &*ZED*PRDELP0(JROF,JLEV  )
-
-    PCVGQ(JROF,JLEV+1)=PCVGQ(JROF,JLEV+1)+&
-     &(PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
-     &*ZED*PRDELP0(JROF,JLEV+1)
+    PCVGQ(JROF,1  )=PCVGQ(JROF,1  )+&
+     &(PQT0(JROF,1)-PQT0  (JROF,2))&
+     &*PEVEL0(JROF,1)*PRDELP0(JROF,1  )
   ENDDO
-ENDDO
+
+  ! * Layers 2 to L-1:
+
+  DO JLEV=2,NFLEVG-1
+    DO JROF=KST,KEND
+      ZED=_HALF_*PEVEL0(JROF,JLEV)
+
+      PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
+       &(PQT0(JROF,JLEV-1)-PQT0  (JROF,JLEV+1))&
+       &*ZED*PRDELP0(JROF,JLEV  )
+    ENDDO
+  ENDDO
+
+  ! * Layer L:
+
+  DO JROF=KST,KEND
+    PCVGQ(JROF,NFLEVG  )=PCVGQ(JROF,NFLEVG  )+&
+     &(PQT0(JROF,NFLEVG-1)-PQT0  (JROF,NFLEVG))&
+     &*PEVEL0(JROF,NFLEVG)*PRDELP0(JROF,NFLEVG  )
+  ENDDO
+
+ELSE
+
+  ! * "pevel0" contains half-layer "etadot (d prehyd / d eta)":
+  !   The discretisation of the vertical advection of a variable X writes:
+  !   [etadot d X/d eta](l) =
+  !    0.5 * [1 / Delta eta](l) *
+  !    { [etadot d prehyd/d eta](lbar) * (X(l+1)-X(l))
+  !    + [etadot d prehyd/d eta](lbar-1) * (X(l)-X(l-1)) }
+
+  DO JLEV=1,NFLEVG-1
+    DO JROF=KST,KEND
+      ZED=_HALF_*PEVEL0(JROF,JLEV)
+
+      PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
+       &(PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
+       &*ZED*PRDELP0(JROF,JLEV  )
+
+      PCVGQ(JROF,JLEV+1)=PCVGQ(JROF,JLEV+1)+&
+       &(PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
+       &*ZED*PRDELP0(JROF,JLEV+1)
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE CPPHINP

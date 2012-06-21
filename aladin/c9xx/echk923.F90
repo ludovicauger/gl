@@ -3,7 +3,7 @@ SUBROUTINE ECHK923(KNUM)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+USE YOMDIM   , ONLY : NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCLI   , ONLY : SVEG
 
@@ -41,6 +41,7 @@ USE YOMCLI   , ONLY : SVEG
 !     D. Giard 99-12-21 more surface types allowed
 !     D. Giard 00-10-20 new name for bare-ground albedo
 !                       albedo of vegetation
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 #endif
 
@@ -67,10 +68,10 @@ INTEGER_M :: JPNTOT
 INTEGER_M :: JPNVAR
 INTEGER_M :: JPTYVE
 
-PARAMETER(JPTYVE=5,JPNFIX=9,JPNCLI=7,JPNVAR=7)
+PARAMETER(JPTYVE=5,JPNFIX=9,JPNCLI=7,JPNVAR=8)
 PARAMETER(JPNTOT=JPNFIX+JPNCLI+JPNVAR)
 
-REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNTOT)
+REAL_B :: ZRES((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),JPNTOT)
 REAL_B :: ZS(JPNTOT,JPTYVE,4)
 INTEGER_M :: IPTS(JPTYVE)
 CHARACTER CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
@@ -169,7 +170,7 @@ IVX= 8
 IVG= JPNFIX+JPNCLI+1
 ZEPS= 1.E-10_JPRB
 
-DO J=1,(NDGUX-NDGUN+1)*(NDLUX-NDLUN+1)
+DO J=1,(NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1)
   IV=NINT(ZRES(J,2))
 !  fraction of vegetation over land
   IF (IV > 2) THEN
@@ -181,15 +182,15 @@ DO J=1,(NDGUX-NDGUN+1)*(NDLUX-NDLUN+1)
   DO JT=1,JPTYVE
     IF (IV == JT) THEN
       IPTS(JT)=IPTS(JT)+1
-!C loop over fields
+!  loop over fields
       DO JF=3,JPNTOT
         ZS(JF,JT,1)= MIN(ZS(JF,JT,1),ZRES(J,JF))
         ZS(JF,JT,2)= MAX(ZS(JF,JT,2),ZRES(J,JF))
         ZS(JF,JT,3)= ZS(JF,JT,3) + ZRES(J,JF)
         ZS(JF,JT,4)= ZS(JF,JT,4) + ZRES(J,JF)**2
       ENDDO
-!C  fraction of desert
-      IF (ZRES(J,JPNFIX+JPNCLI+1) < SVEG)ZS(2,JT,3)=ZS(2,JT,3)+_ONE_
+!  fraction of desert
+      IF (ZRES(J,JPNFIX+JPNCLI+1) < SVEG) ZS(2,JT,3)=ZS(2,JT,3)+_ONE_
     ENDIF
   ENDDO
 ENDDO
@@ -205,7 +206,7 @@ DO JT=1,JPTYVE
   ENDDO
 ENDDO
 IPT=MAX(1,IPT)
-IF (IPT /= (NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
+IF (IPT /= (NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
   &CALL ABOR1(' ECHK923 : UNKNOWN LAND USE TYPES !' )
 
 !     ------------------------------------------------------------------

@@ -43,7 +43,7 @@ SUBROUTINE RD801
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
+USE YOMDIM   , ONLY : NSPEC2
 USE YOMSP    , ONLY : SP5VOR   ,SP5DIV   ,SP7VOR   ,SP7DIV   ,&
             &SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,SP5S     ,&
             &SP5SPD   ,SP5SVD   ,SP7T     ,SP7Q     ,SP7O3    ,&

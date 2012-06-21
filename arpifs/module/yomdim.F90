@@ -13,31 +13,25 @@ SAVE
 
 ! === COLLOCATION GRID OF THE DYNAMICS ===
 
-! NDGL   : number of rows of latitudes
-! NDGLG  : Global version of NDGL (identical to NDGL) to be removed !
+! NDGLG  : number of rows of latitudes
 ! NDGLL  : number of rows of latitudes for which this process is
 !          performing Fourier Space calculations
 ! NDGNH  : number of rows in the northern hemisphere
-! NDGSUR : number of additional rows at each pole for semi-lagrangian
-!          job or calculation of observation equivalents
-! NDGSA  = -NDGSUR+1
-! NDGSAG = Global version of NDGSA (to be removed !)
-! NDGSAL = Local version of NDGSA (NDGSA in SM version, 1 in DM 
-!          version)
-! NDGSAH = NDGSA (in SM version), 1-NSLWIDE (in DM version)
-! NDGSAFPH=NDGSA (in SM version), 1-NFPWIDE (in DM version)
-! NDGEN  = NDGL+NDGSUR
-! NDGENG = Global version of NDGEN (to be removed !)
+! NDGSUR : number of additional rows at each pole for horizontal
+!          interpolations.
+! NDGSAG = -NDGSUR+1
+! NDGSAL = Local version of NDGSAG.
+! NDGSAH = 1-NSLWIDE in DM version.
+! NDGSAFPH=1-NFPWIDE in DM version.
+! NDGENG = NDGLG+NDGSUR
 ! NDGENL = Number of latitude rows for which this process has grid
-!          point calculations to perform (it is NDGEN in SM version)
-! NDGENH = NDGEN (in SM version), NDGENL+NSLWIDE (in DM version)
-! NDGENFPH=NDGEN (in SM version), NDGENL+NFPWIDE (in DM version)
-! NDGUN  : first row of the area of interest in Aladin
-!        = NDGSA in the global model
-! NDGUX  : last  row of the area of interest in Aladin
-!        = NDGEN in the global model
-! NDGUNG : Global version of NDGUN (to be removed !)
-! NDGUXG : Global version of NDGUX (to be removed !)
+!          point calculations to perform.
+! NDGENH = NDGENL+NSLWIDE in DM version.
+! NDGENFPH=NDGENL+NFPWIDE in DM version.
+! NDGUNG : first row of the area of interest in Aladin
+!        = NDGSAG in the global model
+! NDGUXG : last  row of the area of interest in Aladin
+!        = NDGENG in the global model
 ! NDGUNL : local first row in C+I zone in distributed memory Aladin
 ! NDGUXL : local last row in C+I zone in distributed memory Aladin
 
@@ -45,12 +39,10 @@ SAVE
 ! NDSUR1 : over dimensioning of NDLON for technical reasons (at least 2)
 ! NDLSUR = NDLON+NDSUR1
 ! NDLSM  = NDLSUR-1
-! NDLUN  : first meridian of the area of interest in Aladin
+! NDLUNG : first meridian of the area of interest in Aladin
 !        = 1 in the global model
-! NDLUX  : last  meridian of the area of interest in Aladin
+! NDLUXG : last  meridian of the area of interest in Aladin
 !        = NDLON in the global model
-! NDLUNG : Global version of NDLUN (to be removed !)
-! NDLUXG : Global version of NDLUX (to be removed !)
 ! NDLUNL : local first meridian in C+I zone in distributed memory Aladin
 ! NDLUXL : local last meridian in C+I zone in distributed memory Aladin
 ! NPROMA : working dimension for grid-point computations
@@ -72,7 +64,6 @@ SAVE
 
 ! === NUMBER OF FIELDS ===
 
-! NFLEV  : number of levels
 ! NFLEVG : number of levels in grid point space
 ! NFLEVL : number of levels in Fourier and Legendre space
 ! NFLEVLMX : maximum NFLEVL among all PEs
@@ -231,7 +222,6 @@ SAVE
 ! === OTHER QUANTITIES ===
 
 ! NRLEVX: USED TO DIMENSION NVAUTF IN YOMGEM.
-! NDIMDHU:DIMENSION FOR LOCAL ARRAYS IN SPC (UNIFIED HORIZONTAL DIFFUSION).
 ! NUNDEFLD: index value for unused/undefined fields (default=-9999)
 !         : should be set to 1 when using compiler subscript checking
 
@@ -292,26 +282,18 @@ INTEGER_M,ALLOCATABLE:: NDLUNL(:,:)
 INTEGER_M,ALLOCATABLE:: NDLUXL(:,:)
 
 
-INTEGER_M :: NDGL
 INTEGER_M :: NDGLG
 INTEGER_M :: NDGLL
 INTEGER_M :: NDGNH
 INTEGER_M :: NDGSUR
-INTEGER_M :: NDGSA
 INTEGER_M :: NDGSAG
 INTEGER_M :: NDGSAL
-INTEGER_M :: NDGEN
 INTEGER_M :: NDGENG
 INTEGER_M :: NDGENL
 INTEGER_M :: NDLON
 INTEGER_M :: NDSUR1
 INTEGER_M :: NDLSUR
 INTEGER_M :: NDLSM
-INTEGER_M :: NDGUN
-INTEGER_M :: NDGUX
-INTEGER_M :: NDLUN
-INTEGER_M :: NDLUX
-INTEGER_M :: NFLEV
 INTEGER_M :: NFLEVL
 INTEGER_M :: NFLEVLMX
 INTEGER_M :: NFLEVG
@@ -409,7 +391,6 @@ INTEGER_M :: NLTD1N
 INTEGER_M :: NFPPYX
 INTEGER_M :: NFPPYE
 INTEGER_M :: NRLEVX
-INTEGER_M :: NDIMDHU
 INTEGER_M :: NUMP
 INTEGER_M :: NUMXP
 INTEGER_M :: NUMCP

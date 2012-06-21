@@ -11,13 +11,14 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFPASS   ,&
             &NUNDEFLD
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
-            &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ   ,VP00     ,RNLGINC
+            &NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,&
             &LAPRXPK  ,LTWOTL   ,LNHDYN   ,LSIMOB   ,&
             &LELAM    ,LRPLANE  ,LSIDG    ,&
             &LSITRIC  ,NSTOP    ,LFPOS    ,LFPART2  ,LRUBC    ,&
-            &NPRINTLEV,LALLOPR  ,LFULLIMP ,LVERCOR
+            &NPRINTLEV,LALLOPR  ,LFULLIMP ,LVERCOR  ,&
+            &LPC_OLD  ,LPC_NOTR ,LPC_NESC ,LPC_FULL, LPC_XIDT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
@@ -67,7 +68,7 @@ USE YOMJGPV  , ONLY : LBALPV
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YOMCVER  , ONLY : LVERTFE
 USE TRAJECTORY, ONLY : tstep_traj, nsmax_traj
-USE TESTVAR, ONLY: nsmax_testvar, time_testvar, nstep_testvar
+USE TESTVAR , ONLY: nsmax_testvar, time_testvar, nstep_testvar
 
 #ifdef DOC
 
@@ -255,6 +256,8 @@ USE TESTVAR, ONLY: nsmax_testvar, time_testvar, nstep_testvar
 !        J. Masek : 2001-05-25: (NPDVAR,NVDVAR) other than (0,0) enabled
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        K. YESSAD: 02-03-12 Thin layer hyp relaxation for L2TLFF=T.
+!        J. Vivoda    : 03-2002 PC schemes for NH dynamics
 !     ------------------------------------------------------------------
 
 #endif
@@ -285,6 +288,8 @@ INTEGER_M :: IER, ISIGN, J, JJ, JL1, JL2, JLEV, JLON
 
 !     LOCAL LOGICAL:
 LOGICAL :: LL2D
+LOGICAL :: LL2TLFFX_NOVC
+LOGICAL :: LL2TLFFX_VC
 LOGICAL :: LL2TLFFX
 LOGICAL :: LL2TLNOANT
 LOGICAL :: LL3TLSLI
@@ -523,14 +528,13 @@ IF(LECMWF) THEN
   IF(.NOT.LSLAG) HDIRDIV=HDIRDIV/2.5_JPRB 
 ELSE
   FRANDH=0._JPRB
-  IF (NOPGMR.EQ.0.OR.NOPGMR.EQ.2) THEN
-    CALL SUHDOC(NSMAX,NDLON,RSTRET,RNLGINC &
-     &,REXPDH,REXPDHU &
-     &,HDIRDIV,HDIRVOR,HDIRT,HDIRQ,HDIRO3,HDIRSV &
-     &,HDIRSP,HDIRPD,HDIRVD &
-     &,HDURDIV,HDURVOR,HDURT,HDURQ,HDURO3,HDURSV &
-     &,HDURSP,HDURPD,HDURVD)
-  ELSE IF (NOPGMR.EQ.4)  THEN !Fourier Horiz. Diffusion
+  CALL SUHDOC(NSMAX,NDLON,RSTRET,RNLGINC &
+   &,REXPDH,REXPDHU &
+   &,HDIRDIV,HDIRVOR,HDIRT,HDIRQ,HDIRO3,HDIRSV &
+   &,HDIRSP,HDIRPD,HDIRVD &
+   &,HDURDIV,HDURVOR,HDURT,HDURQ,HDURO3,HDURSV &
+   &,HDURSP,HDURPD,HDURVD)
+  IF (NOPGMR.EQ.4)  THEN !Fourier Horiz. Diffusion
     CALL SUDFHD
   ENDIF
 ENDIF
@@ -1079,18 +1083,19 @@ ELSE
   ENDIF
 ENDIF
 
-!     Check RW2TLFF and reset if necessary; compute L2TLFF:
-!     Refined computation of 2*Omega*Vec*r can be activated only if:
-!      - 3TL SLI scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T.
-!      - LVERCOR=.FALSE.
+!      Check RW2TLFF and reset if necessary; compute L2TLFF:
+!      Refined computation of 2*Omega*Vec*r can be activated only if:
+!      - 3TL SLI scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T. if LVERCOR=.F.
+!        3TL SLI scheme, (LADVF=.T. or LADVFW=.T.) or
+!        2TL SLI scheme, (LADVF=.T. or LADVFW=.T.) if LVERCOR=.T.
 !      - NWLAG=3.
-!     Case LVERCOR=T + (LADVF=T or LADVFW=T) to be coded later. 
 
-LL2TLFFX=(RW2TLFF > 0._JPRB).AND.LADVF
+LL2TLFFX_NOVC=(RW2TLFF > 0._JPRB).AND.(.NOT.LVERCOR).AND.LADVF
+LL2TLFFX_VC=(RW2TLFF > 0._JPRB).AND.LVERCOR.AND.(LADVF.OR.LADVFW)
+LL2TLFFX=LL2TLFFX_NOVC.OR.(LL2TLFFX_VC.AND.(NCONF == 1))
 LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL)
 LL2TLNOANT=LSLAG.AND.LTWOTL
-IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LL2TLFFX.AND.(.NOT.LVERCOR))&
- &THEN
+IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LL2TLFFX) THEN
 ! * cases where l2tlff=.true. is available and asked for.
   IF (NCONF == 1) THEN
 !   - case where l2tlff=.true. and all values of rw2tlff are available.
@@ -1124,6 +1129,53 @@ IF (VNORM <= _ZERO_) THEN
   WRITE(UNIT=KULOUT,FMT=&
    &'('' WRONG CHOICE FOR THE SCALING OF VERTICAL EIGENMODES '')')
   CALL ABOR1('SUDYN : ABOR1 CALLED')
+ENDIF
+
+IF( LPC_XIDT.AND..NOT.(LPC_FULL) )THEN
+   WRITE(KULOUT,*) 'LPC_XIDT has meaning with LPC_OLD key only'
+   CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( LPC_XIDT.AND.XIDT.LE._ZERO_ )THEN
+   WRITE(KULOUT,*) 'If LPC_XIDT is on than XIDT has to be bigger than 0.0'
+   CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+
+IF( LPC_OLD.AND..NOT.LNHDYN )THEN
+   WRITE(KULOUT,*) 'Old D3 Predictor/Corrector (LPC_OLD) works for NH dynamics only'
+   CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( LPC_NESC.AND..NOT.(LPC_FULL.OR.LPC_NOTR) )THEN
+   WRITE(KULOUT,*) 'LPC_NESC (nonetrapolating scheme) HAS MEANING ONLY WITH PC SCHEME LPC_FULL.OR.LPC_NOTR'
+   CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( NSITER==0.AND.((LPC_OLD.AND.LNHDYN).OR.LPC_FULL.OR.LPC_NOTR ) )THEN
+  WRITE(KULOUT,*) 'No iterations NSITER=0 but LPC_OLD or LPC_FULL or LPC_NOTR is .T.'
+  WRITE(KULOUT,*) 'A lot of meaningless allocations'
+!  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( NSITER>0.AND..NOT.((LPC_OLD.AND.LNHDYN).OR.LPC_FULL.OR.LPC_NOTR))THEN
+  WRITE(KULOUT,*) 'NH dyn with NSITER>0 needs LPC_OLD or LPC_FULL or LPC_NOTR'          
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( LPC_OLD.AND.(LPC_FULL.OR.LPC_NOTR.OR.LFULLIMP) )THEN
+  WRITE(KULOUT,*) 'Two versions of iterative scheme are ON'          
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( LPC_FULL.AND.(LPC_NOTR.OR.LFULLIMP) )THEN
+  WRITE(KULOUT,*) 'Two versions of iterative scheme are ON'          
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
+ENDIF
+
+IF( LPC_NOTR.AND.LFULLIMP )THEN
+  WRITE(KULOUT,*) 'Two versions of iterative scheme are ON'          
+  CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 
 IF(LNHDYN) THEN
@@ -1162,8 +1214,8 @@ ENDIF
 
 IF (NSITER < 0) THEN
   CALL ABOR1('SUDYN: NEGATIVE NSITER NOT ALLOWED')
-ELSE IF (NSITER > 0 .AND. .NOT.(LFULLIMP.OR.LNHDYN.OR.LRUBC)) THEN
-  CALL ABOR1('SUDYN: NSITER > 0 ONLY FOR LFULLIMP OR LNHDYN OR LRUBC')
+ELSE IF (NSITER > 0 .AND..NOT.(LFULLIMP.OR.LRUBC.OR.LPC_OLD.OR.LPC_FULL.OR.LPC_NOTR)) THEN
+  CALL ABOR1('SUDYN: NSITER > 0 ONLY FOR LFULLIMP.OR.LRUBC.OR.LPC_OLD.OR.LPC_FULL.OR.LPC_NOTR')
 ENDIF
 
 ! Check consistency of "VCAK", "VCTR" and LADVFW with "LVERCOR".
@@ -1515,6 +1567,8 @@ ENDIF
 IF (NOPGMR == 4) THEN
   HDUTIME=-_ONE_
   CALL SUFGPHD
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*    6.0   CALCULATE INVERSE OF THE B MATRIX.
@@ -1529,16 +1583,6 @@ IF(LBALPV) THEN
 
   ZEPS=100.0_JPRB*TINY(_ONE_)
   CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-ENDIF
-!     ------------------------------------------------------------------
-!                                                     -1
-!*       7.0   COMPUTES SIRUB, THE KERNEL OF -SIGAM->B  -SITNU->
-!              -------------------------------------------------
-
-
-!     ------------------------------------------------------------------
-
-
 ENDIF
 
 !     ------------------------------------------------------------------

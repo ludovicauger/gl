@@ -4,8 +4,11 @@ SUBROUTINE EINCLIR
 #include "tsmbkind.h"
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NDGL     ,NDLON
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE    ,&
+           &NTPMER   ,NTPLAC   ,NTPGLA   ,NTPDES   ,SALBB    ,&
+           &SVEG     ,SMASK    
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+           &NDGLG    ,NDLON
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -14,7 +17,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     PURPOSE.
 !     --------
 
-!      Interpolation of aerosol fields
+!      Interpolation or computation of aerosol fields
 
 !**   INTERFACE.
 !     ----------
@@ -24,26 +27,32 @@ USE YOMLUN   , ONLY : NULOUT
 !     METHOD.
 !     -------
 
-!      The fields are read on unit 11 (ex 3)
-!      They are interpolated on the gaussian grid.
-!      Finally they are written on Arpege file unit 3 (ex 41 to 52)
+!      The data are read on unit 11, if available, then interpolated.
+!      Else, fields are derived from surface characteristics.
+!      Finally they are written on ALADIN clim file (unit 3).
 
 !     EXTERNALS.
 !     ----------
 
+!     ABOR1
 !     EGEO923
 !     EINTER2
 !     EBICLI
-!     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
+!     ELECI
+!     ELISLAP
+!     FA-LFI package (FAITOU,LFILAF,FAIRME)
 !     CCHIEN
 
 !     AUTHORS.
 !     --------
 
-!         D. GIARD SEP 00 FROM INCLIR.
+!         D. GIARD SEPT. 00 FROM INCLIR.
 
 !     MODIFICATIONS.
 !     --------------
+!    R. El Khatib : 01-12-06 Cleaning sm variables
+!        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
+!                        CAUTION : scaling should be checked in this case!           
 
 #endif
 						  
@@ -63,24 +72,24 @@ PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 !     JPNCH: Number of fields to be processed.
 #endif
 
-REAL_B :: ZS(NDGL*NDLON,JPNCH),ZZLA(NDATY),ZZLO(NDATX)
-REAL_B,ALLOCATABLE :: ZFLD(:,:),ZRES(:)
+REAL_B :: ZS(NDGLG*NDLON,JPNCH),ZPORT(JPNCH)
+REAL_B,ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
+REAL_B,ALLOCATABLE :: ZDUM(:), ZURB(:), ZVGX(:), ZITP(:), ZALB(:)
 
-INTEGER_M :: INIV(JPNCH)
+INTEGER_M :: INIVL(JPNCH),ILISSE(JPNCH)
 LOGICAL LLBIP(JPNCH),LLWRI(JPNCH)
 CHARACTER CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
 CHARACTER CLNOMC*16, CLNOMF*10, CLFORM*12
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
-            &IMES, INUM, IREP, ITFING, IXFING, IYFING, J, JF, JJ
+INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, INIV, &
+            &INUM, IOS, IREP, ITP, ITFING, IXFING, IYFING, J, JF, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST
+LOGICAL :: LLIMST, LLDATA, LLOPEN
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZSCALE
-
+REAL_B :: ZEPS, ZSCALE, ZURBN
 
 !     ------------------------------------------------------------------
 !*
@@ -89,22 +98,24 @@ REAL_B :: ZEPS, ZSCALE
 
 ZEPS=1.E-10_JPRB
 ZSCALE=100._JPRB
+ZURBN=5.E-3_JPRB
 
 !     Grids.
 
 ICO=NPINT*NPINT
 IDATX=NDATX+2*JPBX
 IDATY=NDATY+2*JPBY
-IXFING=NDLUX-NDLUN+1
-IYFING=NDGUX-NDGUN+1
+IXFING=NDLUXG-NDLUNG+1
+IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
 
 CALL EGEO923
 
-!     Aladin fields/files identifiers
+!     Aladin fields
 
+INIV=0
 DO J=1,JPNCH
-  INIV(J) =0
+  INIVL(J) =0
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
   CLPRE(J)='SURF'
@@ -113,6 +124,24 @@ CLSUF(1)='AEROS.SEA   '
 CLSUF(2)='AEROS.LAND  '
 CLSUF(3)='AEROS.URBAN '
 CLSUF(4)='AEROS.DESERT'
+DO JF=1,JPNCH
+  DO J=1,NDLON*NDGLG
+    ZS(J,JF)=_ZERO_
+  ENDDO
+ENDDO
+
+!     Smoothing of aerosols (to be tuned)
+
+ILISSE(1)=30
+ILISSE(2)=40
+ILISSE(3)=10
+ILISSE(4)=30
+ZPORT(1)=1.E+6_JPRB
+ZPORT(2)=1.E+6_JPRB
+ZPORT(3)=1.E+6_JPRB
+ZPORT(4)=1.E+6_JPRB
+
+!     AADIN file identifiers
 
 INUM=3
 IREP=0
@@ -129,7 +158,7 @@ IINF=0
 
 IF (LIEEE) THEN
   CLFORM='UNFORMATTED'
-  CALL ABOR1('INCLIR : INPUT FILES NOT YET READY !')
+  CALL ABOR1('EINCLIR : INPUT FILES NOT YET READY !')
 ELSE
   CLFORM='FORMATTED'
 ENDIF
@@ -139,28 +168,47 @@ ENDIF
 !     2. OPEN FILES.
 !        -----------
 
-!     Aladin file
+!     ALADIN clim file
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
            &IMES,IARP,IARI,CLNOMC)
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
-!     Data
+!     External input data (if any)
+
+LLDATA=.FALSE.
+LLOPEN=.FALSE.
+IOS= 0
+INQUIRE(FILE='aero_GL',IOSTAT=IOS,EXIST=LLDATA,OPENED=LLOPEN)
+LLDATA= LLDATA .AND. (IOS == 0) .AND. .NOT.LLOPEN
+
+IF (LLDATA) THEN
+  OPEN(UNIT=11,FILE='aero_GL',FORM=CLFORM)
+  GO TO 300
+ELSE
+  GO TO 400
+ENDIF
 
 !     ------------------------------------------------------------------
 !*
 !     3. READ AND INTERPOLATE DATA.
 !        --------------------------
 
+300   CONTINUE
+WRITE(NULOUT,'('' EINCLIR : AEROSOL FIELDS INTERPOLATED'')')
+
 !     Allocate temporary space
 
 ALLOCATE ( ZFLD(IDATX,IDATY) )
+ALLOCATE ( ZZLA(NDATY) )
+ALLOCATE ( ZZLO(NDATX) )
 ALLOCATE ( ZRES(ITFING) )
 
 !     Read file header
 
 READ(11,9901) ZZLA
 READ(11,9901) ZZLO
+9901 FORMAT(5F15.4)
 
 !     Loop on fields
 
@@ -188,26 +236,85 @@ DO JF=1,JPNCH
   ENDDO
 
 ENDDO
+9902 FORMAT(12F6.2)
 
 !     Deallocate temporary space
 
 DEALLOCATE ( ZRES )
 DEALLOCATE ( ZFLD )
+DEALLOCATE ( ZZLA )
+DEALLOCATE ( ZZLO )
 
-9901 FORMAT(5F15.4)
-9902 FORMAT(12F6.2)
+!     Close input file
+
+CLOSE(11)
+GO TO 500
 
 !     ------------------------------------------------------------------
 !*
-!     4. WRITE FIELDS.
+!     4. COMPUTE FIELDS.
+!        ---------------
+
+400   CONTINUE
+WRITE(NULOUT,'('' EINCLIR : AEROSOL FIELDS COMPUTED'')')
+
+!     Allocate temporary space
+
+ALLOCATE ( ZDUM(ITFING) )
+ALLOCATE ( ZURB(ITFING) )
+ALLOCATE ( ZVGX(ITFING) )
+ALLOCATE ( ZITP(ITFING) )
+ALLOCATE ( ZALB(ITFING) )
+
+!     Read surface characteristics
+
+CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.URBANIS',ZURB,NULOUT)
+CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.VEG.MAX',ZVGX,NULOUT)
+CALL ELECI(IREP,INUM,'SURF',INIV,'IND.VEG.DOMI',ZITP,NULOUT)
+CALL ELECI(IREP,INUM,'SURF',INIV,'ALBEDO      ',ZALB,NULOUT)
+
+!     Compute and smooth aerosols distribution
+
+DO J=1,ITFING
+  ZDUM(J)=0.
+  ITP=NINT(ZITP(J))
+  IF (ZURB(J) > ZURBN) &
+   &ZS(J,3)=_ONE_
+  IF ((ITP == NTPMER .OR. ITP == NTPLAC) .AND. ZALB(J) < SALBB) &
+   &ZS(J,1)= _ONE_
+  IF (ITP /= NTPMER .AND. ITP /= NTPLAC .AND. ITP /= NTPGLA) &
+   &ZS(J,2)= _ONE_
+  IF (ITP == NTPDES .AND. ZVGX(J) < SVEG ) &
+   &ZS(J,4)= _ONE_ 
+ENDDO
+
+DO JF=1,JPNCH
+  DO J=1,ILISSE(JF)
+    CALL ELISLAP(ZS(1,JF),IYFING,IXFING,ITFING,ZDUM,SMASK,ZPORT(JF))
+  ENDDO
+ENDDO     
+
+!     Deallocate temporary space
+
+DEALLOCATE ( ZDUM )
+DEALLOCATE ( ZURB )
+DEALLOCATE ( ZVGX )
+DEALLOCATE ( ZITP )
+DEALLOCATE ( ZALB )
+
+!     ------------------------------------------------------------------
+!*
+!     5. WRITE FIELDS.
 !        -------------
+
+500  CONTINUE
 
 !     Biperiodize and write fields
 
 IFLD=JPNCH
-CALL EBICLI(IFLD,INIV,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI)
+CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI)
 
-!     Close Aladin file
+!     Close ALADIN clim file
 
 CALL LFILAF (IREP,INUM,.TRUE.)
 CALL FAIRME (IREP,INUM,'KEEP')

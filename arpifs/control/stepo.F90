@@ -4,14 +4,14 @@ SUBROUTINE STEPO(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
-USE YOMDIM   , ONLY : NDGL     ,NFLSUR   ,NSPEC2   ,&
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,&
             &NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB, NFPAUXB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
             &LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,&
             &LOBSC1   ,LOBSREF  ,LNHDYN   ,LFULLIMP ,&
-            &LELAM    ,LRUBC
+            &LELAM    ,LRUBC    ,LPC_OLD  , LPC_NOTR
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT0B  , ONLY : LECMWF
@@ -140,6 +140,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
 !        G. Radnoti   : 01-03-15 Aladin spectral transform package
 !        R. El Khatib : 01-08-07 Pruning options
+!        J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -409,7 +410,11 @@ IF (CDCONF(9:9) /= '0') THEN
   ENDIF
   IF (CDCONF(9:9) /= 'P') THEN
 !*      iteration of S.-I. solver if required
-    IF (NSITER > 0.AND.LNHDYN) THEN
+!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!* !!!! This condition could be potential problem for RUBC !!!
+!* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
+!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    IF (NSITER > 0.AND.((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR)) THEN
       IF (NCURRENT_ITER == 0) THEN
         IF (LELAM) THEN
           CALL ESPAWR

@@ -9,7 +9,7 @@ SUBROUTINE CPGLAG(KCURRENT_ITER,LDFULLIMP,LDNHDYN,CDCONF,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   
-USE YOMCT0   , ONLY : LSLAG 
+USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD   ,LPC_NOTR, LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NSITER   ,TSTEP    ,TDT      
 USE YOMNMIA  , ONLY : NACUMTS  ,NACUMTF  ,RTACUMT  ,LACUMTND
@@ -21,7 +21,9 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
             &MSLB2VD1 ,MSLB2Y1  ,MSLB2SV1 ,MSLB2SP1 ,MSLB2U0  ,&
             &MSLB2V0  ,MSLB2T0  ,MSLB2SP0 ,&
             &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,&
-            &MSLB2PDSI,MSLB2VDSI,MSLB2SPSI,MSLB2VVEL
+            &MSLB2PDSI,MSLB2VDSI,MSLB2SPSI,MSLB2VVEL ,&
+            &MSLB2PCU1, MSLB2PCV1, MSLB2PCT1 ,&
+            &MSLB2PCPD1, MSLB2PCVD1, MSLB2PCSP1
 
 #ifdef DOC
 !**** *CPGLAG* - Grid point calculations - lagged part.
@@ -138,6 +140,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !      Modified 00-10-03 by C.Fischer: interface of PB2 in NHS iter step
 !      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      Modified 01-08-07 by R. El Khatib - Pruning options
+!      03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -178,7 +181,7 @@ INTEGER_M :: IEND, IENDC, IFIELDS, IFLD0, IFLD9, &
              &JFLD, JLEV, JROF
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLADNMI, LLMLPP, LLNHSFIRST, LLNHSITER
+LOGICAL :: LLADNMI, LLMLPP, LLNHSFIRST, LLNHSITER, LLNOTR, LLPC_FULL_C
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZDT, ZDTPHY, ZNORM
@@ -194,11 +197,14 @@ REAL_B :: ZDT, ZDTPHY, ZNORM
 
 IPCT = 1
 
+! corrector of full iterative process 
+LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
+LLNOTR = (LDNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LDNHDYN.AND.(.NOT.LDFULLIMP).AND.NSITER > 0.AND.KCURRENT_ITER == 0
+LLNHSFIRST=LLNOTR.AND.(.NOT.LDFULLIMP).AND.NSITER > 0.AND.KCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(KCURRENT_ITER >= 1).AND.(.NOT.LDFULLIMP).AND.&
- &(LDNHDYN).AND.(CDCONF == 'S')
+ &LLNOTR.AND.(CDCONF == 'S')
 
 ! Adiabatic NNMI iteration
 LLADNMI = CDCONF == 'E' .OR. CDCONF == 'F'
@@ -229,28 +235,51 @@ IENDC = KNUMBE
 
 !     ------------------------------------------------------------------
 
-!*       2.   DYNAMICS (provisional ?) for non-hydrostatic iteration
-!             ------------------------------------------------------
-
-IF(LLNHSITER) THEN
-
-  DO JLEV=1,NFLEVG
-    ILEV = JLEV-1
-    DO JROF=IST,IEND
-      PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
-    ENDDO
-  ENDDO
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       5.   FINISH
 !             ------
 
 !*       5.1  TRANSFER FROM BUFFER TO T+DT ARRAYS (USUAL CASE)
 
-IF (.NOT.LLNHSITER) THEN
+IF(LLNHSITER) THEN
+
+  IF( LPC_OLD.AND.LDNHDYN)THEN
+
+    DO JLEV=1,NFLEVG
+      ILEV = JLEV-1
+      DO JROF=IST,IEND
+        PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
+      ENDDO
+    ENDDO
+
+  ELSEIF( LPC_NOTR )THEN
+
+    DO JLEV=1,NFLEVG
+     ILEV = JLEV-1
+     DO JROF=IST,IEND
+       PUT1(JROF,JLEV)  = PB2(JROF,MSLB2U1+ILEV)
+       PVT1(JROF,JLEV)  = PB2(JROF,MSLB2V1+ILEV)
+       PTT1(JROF,JLEV)  = PB2(JROF,MSLB2T1+ILEV)
+     ENDDO
+    ENDDO
+
+    IF( LDNHDYN )THEN
+      DO JLEV=1,NFLEVG
+        ILEV = JLEV-1
+        DO JROF=IST,IEND
+          PSPD1(JROF,JLEV) = PB2(JROF,MSLB2PD1+ILEV)
+          PSVD1(JROF,JLEV) = PB2(JROF,MSLB2VD1+ILEV)
+        ENDDO
+      ENDDO
+    ENDIF
+  
+    DO JROF=IST,IEND
+       PSPT1(JROF) = PB2(JROF,MSLB2SP1)
+    ENDDO 
+
+  ENDIF
+
+
+ELSE
 
   CALL GPENDTR(CDCONF,LDFULLIMP &
    &,IST,IEND,LLADNMI,LLMLPP,ZDT &
@@ -271,13 +300,15 @@ ENDIF
 !*       5.2   WRITE OUT NON-HYDROSTATIC STRANGER Y
 
 IF (LLNHSFIRST.AND.LSLAG) THEN
-  CALL ESTRCPL(IST,IEND,ISTC,IENDC,KSTGLO,IPCT,PB2(1,MSLB2Y1))
+  CALL ESTRCPL(IST,IEND,ISTC,IENDC,KSTGLO,IPCT,PB2(1,MSLB2Y1) &
+    &, PB2(1,MSLB2PCU1),PB2(1,MSLB2PCV1),PB2(1,MSLB2PCT1) &
+    &, PB2(1,MSLB2PCPD1),PB2(1,MSLB2PCVD1),PB2(1,MSLB2PCSP1) )
 ENDIF
 
 
 !*       5.5  LAST STEP IN ACCUMULATION OF DIABATIC TENDENCIES
 
-IF (LACUMTND.AND.NSTEP == NACUMTF-1.AND..NOT.LLNHSITER) THEN
+IF (LACUMTND.AND.NSTEP == NACUMTF-1.AND..NOT.LLNHSITER.AND..NOT.LLPC_FULL_C) THEN
   ZNORM = _ONE_ / REAL(NACUMTF - NACUMTS + 1,JPRB)
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND

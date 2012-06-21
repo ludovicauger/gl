@@ -17,11 +17,11 @@ SAVE
 !    TRAJPHYS(NLENGT95B,0:NSTOP)  : buffer for 3D fields
 !    TRAJPHTE(NLENGTT5B,0:NSTOP)  : buffer for 3D phys.tendencies
 !    TRAJPHSF(NLENGTS5B,0:NSTOP+1): buffer for surface fields
-!    NSTAGT95B(NDGSA:NDGEN)       : start adresses for packets within buffer
+!    NSTAGT95B(NDGSAG:NDGENG)     : start adresses for packets within buffer
 !                                   for 3D fields
-!    NSTAGTT5B(NDGSA:NDGEN)       : start adresses for packets within buffer
+!    NSTAGTT5B(NDGSAG:NDGENG)     : start adresses for packets within buffer
 !                                   for 3D phys. tendencies 
-!    NSTAGTS5B(NDGSA:NDGEN)       : start adresses for packets within buffer
+!    NSTAGTS5B(NDGSAG:NDGENG)     : start adresses for packets within buffer
 !                                   for surface fields
 
 INTEGER_M :: NLENGT95B

@@ -178,13 +178,14 @@ SUBROUTINE GNHDYN(CDCONF &
 !         - make variable names consistent with the 'lacdyn' ones.
 !         - correct "lrubc" and "delta m=1" cases.
 !        R. El Khatib : 01-08-07 Pruning options      
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ    ,LGPL     ,LGPI     ,LSPL     ,LSPI
 USE YOMCST   , ONLY : RG       ,RD       ,RETV
-USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC
+USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC  ,LPC_OLD
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
             &BETADT   ,SITR     ,LADVAMV
 USE YOMGEM   , ONLY : RSTRET
@@ -597,7 +598,9 @@ DO JLEV=1,NFLEVG
 
 !   * Y term combination: Y+ first guess to enter iterations
 
-    PD3Y0(JROF,JLEV)=_TWO_*PD3Y0(JROF,JLEV)-ZD3Y9(JROF,JLEV)
+    IF( LPC_OLD )THEN
+      PD3Y0(JROF,JLEV)=_TWO_*PD3Y0(JROF,JLEV)-ZD3Y9(JROF,JLEV)
+    ENDIF
 
   ENDDO
 ENDDO

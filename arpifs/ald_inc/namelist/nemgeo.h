@@ -4,9 +4,8 @@
 !                  NAMELIST FOR GEOMETRY, BIPERIODICISATION
 !
 !     ------------------------------------------------------------------
-NAMELIST/NEMGEO/ LMAP,NROTEQ,NGIV0,ERPK,ELONR,ELATR,EBETA &
-               &,ELON1,ELAT1,ELON2,ELAT2,ELON0,ELAT0 &
-               &,ELX,ELY,RCORI_ACAD
+NAMELIST/NEMGEO/ LMAP &
+               &,ELON0,ELAT0,ELONC,ELATC &
+               &,EDELX,EDELY,RCORI_ACAD
 !     ------------------------------------------------------------------
-
 

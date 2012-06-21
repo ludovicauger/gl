@@ -8,8 +8,7 @@ SUBROUTINE MF_PHYS &
  & PUT0,PVT0,PTT0,PQT0,PQT0L,PQT0M,PLT0,PIT0,PSVT0,PDIVT0, &
  & PCP0,PR0,PDELP0,PRDELP0,PHI0,PHIF0,PRE0,PRE0F,PALPH0,PLNPR0, &
  & PVCASRS0F,PVCASRS0H,PVCTS0F, &
- & PUT9,PUT9L,PVT9,PVT9L,PTT9,PQT9,PLT9,PIT9,PSVT9,PSPT9,PDIVT9,PVORT9, &
- & PSPDT9,PSVDT9, &
+ & PUT9,PVT9,PTT9,PQT9,PLT9,PIT9,PSVT9,PSPT9, &
  & PCP9,PR9,PDELP9,PRDELP9,PHI9,PHIF9,PRE9,PRE9F,PALPH9,PLNPR9, &
  & PKOZO, &
 !---------------------------------------------------------------------
@@ -40,16 +39,15 @@ SUBROUTINE MF_PHYS &
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMM   ,NPROMNH  ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMM   ,&
   &NPROMVC  ,NTCMAX
-USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL   ,LNHDYN   ,LVERCOR  ,&
+USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL   ,LVERCOR  ,&
   &NCONF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
 USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
-USE YOMIOPNH , ONLY : NG3NH95  ,LTRAJNH
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS   ,LOZONE
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LRAYSP
@@ -73,7 +71,7 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFZ0RLF ,MVFALBF  ,&
   &MVAESEA  ,MVAELAN  ,MVAEURB  ,MVAEDES  ,MVGICFR  ,&
   &MVGSOUP  ,MVGIRUP  ,MVGCHSS  ,MVGEVAP  ,MVGTAUX  ,&
   &MVGTAUY  ,MVUST    ,MVUSM    ,MVURM    ,MVUSD    ,&
-  &MVREMTD  ,MVREMTU  ,MVRTRSW
+  &MVREMTD  ,MVREMTU  ,MVRTRSW  ,MVO3ABC
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1Q9  ,MSLB1L9  ,&
   &MSLB1I9  ,MSLB1SV9 ,MSLB1SP9
 USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,MSLB2L1  ,&
@@ -103,7 +101,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,MSLB2L1  ,&
 !                    - bounds NGPTOT-packets for DM calculations.
 !        KGL3,KGL4 : DM-local first and last latitude of computations
 !                    - bounds NPROMA-packets for calculations.
-!        KOFF      : index offset between NPROMM-arrays and NBDYSZ-arrays.
+!        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KSTGLO    : global offset.
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        LDWRTCFOU0: .T. -> CPPFTTCDIR is called.
@@ -144,19 +142,13 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,MSLB2L1  ,&
 !        PVCASRS0H : "a/rs" on interlayers at time t.
 !        PVCTS0F   : "Ts" on layers at time t (ref temperature for lvercor=t).
 !        PUT9      : zonal wind time t-dt.
-!        PUT9L     : zonal derivative of zonal wind time t-dt.
 !        PVT9      : meridian wind time t-dt.
-!        PVT9L     : zonal derivative of meridian wind time t-dt.
 !        PTT9      : temperature at time t-dt.
 !        PQT9      : humidity at time t-dt.
 !        PLT9      : liquid water at time t-dt.
 !        PIT9      : ice at time t-dt.
 !        PSVT9     : passive scalars at time t-dt.
 !        PSPT9     : surface pressure variable at time t-dt.
-!        PDIVT9    : horizontal divergence at time t-dt.
-!        PVORT9    : vorticity at time t-dt.
-!        PSPDT9    : NH variable P-hat at time t-dt.
-!        PSVDT9    : NH variable d-hat at time t-dt.
 !        PCP9      : "cp" at time t-dt.
 !        PR9       : "R" at time t-dt.
 !        PDELP9    : pressure depth "delta prehyd" of layers at time t-dt.
@@ -173,7 +165,8 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,MSLB2L1  ,&
 !     -------------
 !        PB2       : buffer 2 (stores data between non lagged and lagged
 !                    grid-point computations).
-!        PEVEL0    : "etadot d prehyd / d eta" on interlayers at time t.
+!        PEVEL0    : "etadot d prehyd / d eta" at time t.
+!                    On interlayers (resp. layers) if LVERTFE=.F. (resp. .T.).
 !        PVVEL0    : "omega/prehyd" on layers at time t.
 !        PSDFI0    : vertical integral of divergence with
 !                    "lrubc" and with "delta m=1" contributions
@@ -312,6 +305,8 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,MSLB2L1  ,&
 !       K. YESSAD and F. BOUYSSEL (FEB 2001): debug code for SL2TL.
 !       01-03, mesospheric drag - F. Bouyssel
 !       01-09-24 R. El Khatib : vectorization-doctorization
+!       02-03-29 Y.Bouteloup : Climatological ozone profiles
+!       02-04-22 C. Fischer : remove call to wrnhtrajm
 !     ------------------------------------------------------------------
 #endif
 
@@ -366,19 +361,13 @@ REAL_B,INTENT(IN)     :: PVCASRS0F(NPROMVC,NFLEVG)
 REAL_B,INTENT(IN)     :: PVCASRS0H(NPROMVC,0:NFLEVG)
 REAL_B,INTENT(IN)     :: PVCTS0F(NPROMVC,NFLEVG)
 REAL_B,INTENT(IN)     :: PUT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PUT9L(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PVT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PVT9L(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PTT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PQT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PIT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSVT9(NPROMA,NFLEVG,NFPASS)
 REAL_B,INTENT(IN)     :: PSPT9(NPROMA)
-REAL_B,INTENT(IN)     :: PDIVT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PVORT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPDT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(IN)     :: PCP9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PR9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PDELP9(NPROMA,0:NFLEVG+1)
@@ -500,7 +489,6 @@ CHARACTER*3,INTENT(IN):: CDLOCK
 INTEGER_M :: IDEBOZ, IDEBOZ1
 INTEGER_M :: IFIELDS, IFIELDSS, IFIELDST
 INTEGER_M :: IJL
-INTEGER_M :: INHFIELDS
 INTEGER_M :: IOZONE
 INTEGER_M :: JL1, JL2, JLEV
 INTEGER_M :: JROF
@@ -713,7 +701,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
       &PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
       &PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
       &PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
-      &PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) ,&
+      &PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
       &ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
       &ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
       &ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
@@ -774,7 +762,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
       &PGP(1,MVFALBF)  , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
       &PGP(1,MVFGETRL) , PGP(1,MVFITM )  , PGP(1,MVFVEG )  ,&
       &PGP(1,MVFZ0F)   , PGP(1,MVFZ0RLF ),&
-      &PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) ,&
+      &PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
       &ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
       &ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
       &ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
@@ -1270,21 +1258,15 @@ ENDIF
 
 IF (LTRAJPS.AND.(.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER)) THEN
   IFIELDS=NG3D95*NFLEVG+NG2D95
-  CALL WRPHTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IFIELDS,&
-    &PUT9,PVT9,PTT9,PQT9,PSPT9)
   IF (LTWOTL) THEN
     CALL WRPHTRSF(NSTEP,KST,KEND,KSTGLO,KPCT,NG2DS5,&
       &PQS,PGP(1,MTRENU0),PGP(1,MFSNNU0))
   ELSE
+    CALL WRPHTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IFIELDS,&
+      &PUT9,PVT9,PTT9,PQT9,PSPT9)
     CALL WRPHTRSF(NSTEP,KST,KEND,KSTGLO,KPCT,NG2DS5,&
       &PQS,PGP(1,MTRENU9),PGP(1,MFSNNU9))
   ENDIF
-ENDIF
-IF (LNHDYN.AND.LTRAJNH.AND.(.NOT.LDLNHSITER)) THEN
-  INHFIELDS=NG3NH95*NFLEVG+1
-  CALL WRNHTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,INHFIELDS,&
-    &PSPDT9,PSVDT9,PVORT9,PDIVT9,PUT9L,PVT9L,&
-    &PUT9,PVT9,PTT9,PSPT9)
 ENDIF
 
 !
@@ -1305,7 +1287,6 @@ IF (LSIMPH.AND..NOT.LDLADNMI.AND..NOT.LDLNHSITER) THEN
       &PSTRTU,PSTRTV,&
       &PSTRMU,PSTRMV,PFRMH,&
       &PRDELP0,PHIF0,&
-      &PSTRMU,PSTRMV,PFRMH,&
       &PUT0,PVT0,PTT0,PQT0,&
       &PQS,PGP(1,MTRENU0),POROG,&
       &PTENDU,PTENDV,ZTENDH,ZTENDQ,&
@@ -1319,7 +1300,6 @@ IF (LSIMPH.AND..NOT.LDLADNMI.AND..NOT.LDLNHSITER) THEN
       &PFRSO,PFRTH,&
       &PSTRCU,PSTRCV,PSTRDU,PSTRDV,&
       &PSTRTU,PSTRTV,&
-      &PSTRMU,PSTRMV,PFRMH,&
       &PSTRMU,PSTRMV,PFRMH,&
       &PRDELP9,PHIF9,&
       &PUT9,PVT9,PTT9,PQT9,&
@@ -1372,28 +1352,7 @@ IF (LSIMPH.AND.(.NOT.LDLADNMI).AND.(.NOT.LDLNHSITER)) THEN
         &PFDIS,PB1(1,MSLB1T9+1),PB1(1,MSLB1Q9+1),&
         &PB1(1,MSLB1U9+1),PB1(1,MSLB1V9+1))
     ENDIF
-  ELSE IF (LSLAG.AND.(NCONF == 501)) THEN
-!   Remark: the approximation currently (and provisionally) made is that the
-!   non-lagged physics is evaluated at the final point of the SL-trajectory in
-!   the semi-Lagrangian scheme, for the TL and AD of the simplified physics.
-!   So one needs for this configuration (test that the TL code is actually the
-!   TL code of the direct code) to evaluate the physics at the
-!   final point of the SL-trajectory also in the direct code.
-!   So tendencies are put in PB2.
-    IF (LTWOTL) THEN
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-        &ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-        &PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
-        &PFDIS,PB2(1,MSLB2T1),PB2(1,MSLB2Q1),&
-        &PB2(1,MSLB2U1),PB2(1,MSLB2V1))
-    ELSE
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-        &ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-        &PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
-        &PFDIS,PB2(1,MSLB2T1),PB2(1,MSLB2Q1),&
-        &PB2(1,MSLB2U1),PB2(1,MSLB2V1))
-    ENDIF
-  ELSE IF (LSLAG.AND.(NCONF /= 501)) THEN
+  ELSE
     CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
       &ZTENDH,ZTENDQ,PTENDU,PTENDV,&
       &PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&

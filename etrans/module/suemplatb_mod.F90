@@ -51,11 +51,13 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !     Modifications.
 !     --------------
 !        Original : 98-12-07
+!        02-04-11 A. Bogatchev: Passing of TCDIS
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE TPM_GEN
+USE TPMALD_TCDIS
 
 IMPLICIT NONE
 
@@ -78,8 +80,6 @@ INTEGER_M :: IFIRST(KPROCA)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICOMP, IGL, IMEDIA, IPROCA, IRESTML, ITOT, JA, JGL
 
-!     LOCAL REAL SCALARS
-REAL_B :: TCDIS
 
 
 !      -----------------------------------------------------------------
@@ -89,10 +89,6 @@ REAL_B :: TCDIS
 
 !     * Computation of KMEDIAP and KRESTM.
 
-!     !??? TCDIS does not seem DOCTOR!!
-TCDIS=_HALF_
-!rgCALL POSNAM(NULNAM,'NEMPAR')
-!rgREAD(NULNAM,NEMPAR)
 
 IMEDIA = 0
 DO JGL=KDGSA,KDGUX

@@ -5,23 +5,19 @@ SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM    ,LRPLANE
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDLSUR   ,NDGUN    ,&
-            &NDGUX    ,NDLUN    ,NDLUX    ,NDGLG
+USE YOMDIM   , ONLY : NDGUXG   ,NDLUXG   ,NDGLG
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
-            &RLONW    ,RLONE    ,NFPLUX   ,NFPGUX
-USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,RFPDX    ,RFPDY    ,&
-            &NFPTTYP  ,NFPROTEQ ,FPMUCEN  ,&
-            &FPLOCEN  ,FPSTRET  ,FPBETA   ,FPLONR   ,FPLATR   ,&
-            &FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP   ,&
-            &FPLX     ,FPLY
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
-            &NLOENG   ,NGPTOTG
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
+           &RLONE    ,NFPLUX   ,NFPGUX   ,RLONC    ,RLATC    ,RDELX    ,&
+           &RDELY
+USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,&
+           &FPSTRET  ,FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP   ,FPLX     ,&
+           &FPLY
+USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,NLOENG   ,&
+           &NGPTOTG
 USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
-            &ELONR    ,ELATR    ,ELON1    ,ELAT1    ,ELON2    ,&
-            &ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
-            &EBETA    ,LMAP
+USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON0    ,ELAT0    ,&
+           &EDELX    ,EDELY    ,ELON1    ,ELAT1    ,LMAP     ,NSOTRP
 USE YOMLEG   , ONLY : RMU
 
 #ifdef DOC
@@ -63,8 +59,9 @@ USE YOMLEG   , ONLY : RMU
 !        YOMVV1, YOMGEM, YOMLEG
 !        YOMCST
 
-!     EXTERNALS. EGGX CORDON ECORDON TRARECA SUGENORD
-!     ----------
+!     EXTERNALS. CORDON ECORDON TRARECA SUGENORD ELALO2XY
+!     ---------- 
+!
 !     Called by SUFPG.
 
 !     AUTHOR.    RYAD EL KHATIB *METEO-FRANCE*
@@ -79,6 +76,7 @@ USE YOMLEG   , ONLY : RMU
 !        981001 R. El Khatib LFPOSHOR =>LDSAME+LDPOSHOR
 !        99-04-15 R. El Khatib Translation in aladin
 !        00-05-31 R. El Khatib Do not use EGGX if "latlon" format
+!        01-04-14 M. Janousek: Replacement of EGGX by EGGPACK functions
 !        R. El Khatib : 01-08-07 Pruning options
 #endif
 !-----------------------------------------------------------------------
@@ -105,29 +103,18 @@ REAL_B, INTENT(OUT) :: PFPNORX(KFPRGP), PFPNORY(KFPRGP)
 !     ZSLAT            : sine of the relative latitudes
 !     ZSLAM, ZCLAM     : sine and cosine of the relative longitudes
 
-!     ZX, ZY           : relative locations on LAM grid
-!     ZRVLAT, ZRVLAM   : reverse computation of real latitudes and longitudes 
-!                        by EGGRVS 
-
 !     ZFPMU            : sine of latitudes on the "work" pp. sphere
 !     ZFPSLO, ZFPCLO   : sine and cosine of longitudes on the "work" pp. sphere
 
 !     ZFPNX2, ZFPNY2   : geographical compass, from the output geometry. 
 !     ZFPNX1, ZFPNY1   : geographical compass, from the input geometry. 
 
-!     ZMGELAM, ZMGELAT : dummy arrays for EGGX
-!     ZMGM,            : dummy arrays for EGGX
-!     ZMGENORX,ZMGENORY: dummy arrays for EGGX
-!     ZWORK            : dummy array for EGGRVS
 
-REAL_B, ALLOCATABLE :: ZGELAT(:), ZGELAM(:)
+REAL_B, ALLOCATABLE :: ZGELAT(:), ZGELAM(:), ZGNORX(:), ZGNORY(:)
 REAL_B, ALLOCATABLE :: ZGESLAT(:), ZGESLAM(:), ZGECLAM(:)
 REAL_B, ALLOCATABLE :: ZSLAT(:), ZSLAM(:), ZCLAM(:)
-REAL_B, ALLOCATABLE :: ZX(:), ZY(:), ZRVLAT(:), ZRVLAM(:)
 REAL_B, ALLOCATABLE :: ZFPMU(:), ZFPSLO(:), ZFPCLO(:)
 REAL_B, ALLOCATABLE :: ZFPNX2(:), ZFPNY2(:), ZFPNX1(:), ZFPNY1(:)
-REAL_B, ALLOCATABLE :: ZMGELAM(:,:), ZMGELAT(:,:), ZMGM(:,:)
-REAL_B, ALLOCATABLE :: ZMGENORX(:,:), ZMGENORY(:,:), ZWORK(:)
 REAL_B, ALLOCATABLE :: ZZLA(:), ZZLO(:)
 
 !     LOCAL INTEGER SCALARS
@@ -138,15 +125,15 @@ INTEGER_M :: J, JDOM, JGL, JI, JIN, JLON, JOUT
 LOGICAL :: LLSUBSET
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z180SPI, Z2C, Z2PI, ZBETA, ZC2M1, ZC2P1,&
+REAL_B :: Z180SPI, Z2C, Z2PI, ZC2M1, ZC2P1,&
           &ZCAFPCLO, ZCAFPLO, ZCAFPSLA, ZCAFPSLO, ZCLACEN, &
-          &ZCLOCEN, ZDELX, ZDELY, ZDLA, ZDLO, ZDUM, &
-          &ZEGG, ZEPS, ZFCLACEN, ZFCLOCEN, ZFSLACEN, &
+          &ZCLOCEN, ZDLA, ZDLO, ZDUM, &
+          &ZEPS, ZFCLACEN, ZFCLOCEN, ZFSLACEN, &
           &ZFSLOCEN, ZGEFPCLO, ZGEFPSLA, ZGEFPSLO, ZGELOCEN, &
-          &ZGEMUCEN, ZLAT0, ZLATN, ZLATR, ZLATS, ZLON, &
-          &ZLON0, ZLONE, ZLONR, ZLONW, ZPIS180, ZPISNL, &
-          &ZRELA, ZRELO, ZSIGN, ZSLACEN, ZSLOCEN, ZUS2C
-
+          &ZGEMUCEN, ZLONW, ZLONE, ZLATS, ZLATN, ZLON0, ZLAT0, ZLONC, ZLATC,&
+          &ZDELX, ZDELY, ZLON, ZPIS180, ZPISNL, &
+          &ZRELA, ZRELO, ZSIGN, ZSLACEN, ZSLOCEN, ZUS2C, &
+          &ZLON1, ZLAT1
 
 !-----------------------------------------------------------------------
 
@@ -172,18 +159,18 @@ IF (CFPFMT == 'LALON') THEN
 
   IPTR = 0
   DO J = 1, NFPDOM
-    RFPDX(J) = (RLONE(J)-RLONW(J))*ZPIS180/REAL(NLON(J)-1,JPRB)
-    RFPDY(J) = (RLATN(J)-RLATS(J))*ZPIS180/REAL(NLAT(J)-1,JPRB)
     ZLATS = RLATS(J) * ZPIS180
     ZLONW = RLONW(J) * ZPIS180
+    ZDELX = RDELX(J) * ZPIS180
+    ZDELY = RDELY(J) * ZPIS180
     DO JGL = 1, NLAT(J)
       DO JLON = 1, NLON(J)
         IPTR=IPTR+1
-        ZGELAM(IPTR) = ZLONW+MOD(REAL(JLON-1,JPRB)*RFPDX(J),Z2PI)
+        ZGELAM(IPTR) = ZLONW+MOD(REAL(JLON-1,JPRB)*ZDELX,Z2PI)
         IF (ZGELAM(IPTR) >= Z2PI) THEN
           ZGELAM(IPTR)=ZGELAM(IPTR)-Z2PI
         ENDIF
-        ZGELAT(IPTR) = ZLATS+REAL(JGL-1,JPRB)*RFPDY(J)
+        ZGELAT(IPTR) = ZLATS+REAL(JGL-1,JPRB)*ZDELY
       ENDDO
     ENDDO
   ENDDO
@@ -199,16 +186,13 @@ ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
   ALLOCATE(ZGELAM(KFPRGP))
 
   IPTR = 1
+  ZLON0 = FPLON0 * ZPIS180
+  ZLAT0 = FPLAT0 * ZPIS180
   DO J = 1, NFPDOM
-    ZLATN = RLATN(J) * ZPIS180
-    ZLATS = RLATS(J) * ZPIS180
-    ZLONE = RLONE(J) * ZPIS180
-    ZLONW = RLONW(J) * ZPIS180
-    ZLONR = FPLONR * ZPIS180
-    ZLATR = FPLATR * ZPIS180
-    ZLON0 = FPLON0 * ZPIS180
-    ZLAT0 = FPLAT0 * ZPIS180
-    ZBETA = FPBETA * ZPIS180
+    ZLONC = RLONC(J) * ZPIS180
+    ZLATC = RLATC(J) * ZPIS180
+    ZDELX = RDELX(J)
+    ZDELY = RDELY(J)
     IFPLUX=NFPLUX
     IFPGUX=NFPGUX
     IF (LDSAME) THEN
@@ -216,28 +200,29 @@ ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
     ELSE
       ISOTRP=1
     ENDIF
-    CALL EGGX(RPI,RA,NFPROTEQ,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,&
+
+    WRITE(NULOUT,*) 'Call EGGX_N by SUFPG2'
+
+    CALL EGGX_N(RPI,RA,-1,0.,0.,0.,ZLONW,ZLATS,&
      &ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,NULOUT,ISOTRP,0,&
      &ZGELAM(IPTR),ZGELAT(IPTR),PFPGM(IPTR),ZFPNX2(IPTR),&
      &ZFPNY2(IPTR),1,IFPLUX,1,IFPGUX,1,IFPLUX,&
-     &1,IFPGUX,RFPDX(J),RFPDY(J))
+     &1,IFPGUX,ZDELX,ZDELY,ZLONC,ZLATC)
     IF (NFPTTYP == 2) THEN
 !     Translate
       CALL SUFPMOVE(FPMUCEN,FPLOCEN,ZGELAM(IPTR),ZGELAT(IPTR),IFPLUX,IFPGUX)
     ENDIF
     IF (FPRPK >= _ZERO_) THEN
-      RLATN(J) = ZLATN * Z180SPI    !  Overwrite the coordinates
-      RLATS(J) = ZLATS * Z180SPI    !  of corners because
-      RLONE(J) = ZLONE * Z180SPI    !  they might have been modified
-      RLONW(J) = ZLONW * Z180SPI    !  by EGGX
+      RLATN(J) = ZLATN * Z180SPI
+      RLATS(J) = ZLATS * Z180SPI
+      RLONE(J) = ZLONE * Z180SPI
+      RLONW(J) = ZLONW * Z180SPI
       IF (RLONE(J) < RLONW(J)) THEN
         RLONW(J)=RLONW(J)-360._JPRB
       ENDIF
     ENDIF
-    IF (LFPMAP) THEN
-      RFPDX(J)=FPLX/REAL(NLON(J),JPRB)
-      RFPDY(J)=FPLY/REAL(NLAT(J),JPRB)
-    ENDIF
+    FPLX=RDELX(J)*REAL(NLON(J),JPRB)
+    FPLY=RDELY(J)*REAL(NLAT(J),JPRB)
     IPTR = IPTR + IFPLUX*IFPGUX
   ENDDO
   DO J = 1, IPTR-1
@@ -355,83 +340,39 @@ ENDIF
 
 IF (LELAM.AND..NOT.LDSAME) THEN
 
-  IF (LMAP) THEN
+  IF (LMAP.AND.LRPLANE) THEN
 
-!         3.1.1 Set up model geometry 
-!               (fill YEMGGCM to enable the use of EGGDIR/EGGRVS ; 
-!               correct dimensionning is not necessary)
+    ALLOCATE(ZGNORX(KFPRGP))
+    ALLOCATE(ZGNORY(KFPRGP))
 
-    ALLOCATE(ZMGELAM(0:NDLSUR,NDGSAG:NDGENG))
-    ALLOCATE(ZMGELAT(0:NDLSUR,NDGSAG:NDGENG))
-    ALLOCATE(ZMGM(0:NDLSUR,NDGSAG:NDGENG))
-    ALLOCATE(ZMGENORX(0:NDLSUR,NDGSAG:NDGENG))
-    ALLOCATE(ZMGENORY(0:NDLSUR,NDGSAG:NDGENG))
-    CALL EGGX(RPI,RA,NROTEQ,ELONR,ELATR,EBETA,ELON1,ELAT1,ELON2,&
-     &ELAT2,ELON0,ELAT0,ERPK,NULOUT,NSOTRP,NGIV0,ZMGELAM,ZMGELAT,&
-     &ZMGM,ZMGENORX,ZMGENORY,0,NDLSUR,NDGSAG,NDGENG,NDLUN,NDLUX,&
-     &NDGUN,NDGUX,ZDELX,ZDELY)
-    DEALLOCATE(ZMGELAM)
-    DEALLOCATE(ZMGELAT)
-    DEALLOCATE(ZMGM)
-    DEALLOCATE(ZMGENORX)
-    DEALLOCATE(ZMGENORY)
+    ZLON0=ELON0*Z180SPI ; ZLAT0=ELAT0*Z180SPI
+    ZLON1=ELON1*Z180SPI ; ZLAT1=ELAT1*Z180SPI
 
-!         3.1.2 Compute relative locations of output grid points
+    WRITE(NULOUT,*) 'Call ELALO2XY by SUFPG2'
 
-    ZEGG=EPSILON(_ONE_)*100000._JPRB    ! large tolerance  for EGGX !!
-    ALLOCATE(ZX(KFPRGP))
-    ALLOCATE(ZY(KFPRGP))
-    ZX=ZGELAM
-    ZY=ZGELAT
-    CALL EGGDIR(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,ZX,ZY)
-    PFPLA=ZY
-    IF (LRPLANE) THEN
-      PFPLO=ZX
-    ELSE
-      DO J=1,KFPRGP
-        PFPLO(J)=MOD(ZX(J)+Z2PI,Z2PI)&
-         &*MAX(_ZERO_,SIGN(_ONE_,ABS(MOD(ZX(J)+Z2PI,Z2PI)-Z2PI)-ZEGG))
-      ENDDO
-    ENDIF
-
-!         3.1.3 Geographical compass, seen from input geometry 
-
-    ALLOCATE(ZRVLAT(KFPRGP))
-    ALLOCATE(ZRVLAM(KFPRGP))
-    ALLOCATE(ZFPNX1(KFPRGP))
-    ALLOCATE(ZFPNY1(KFPRGP))
-    ALLOCATE(ZWORK(KFPRGP))
-    ZRVLAM=ZX
-    ZRVLAT=ZY
-    CALL EGGRVS(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,&
-     &ZRVLAM,ZRVLAT,ZWORK,ZFPNX1,ZFPNY1)
-
-!         3.1.4 Final rotation
+    CALL ELALO2XY(KFPRGP,ZLON0,ZLAT0,ZLON1,ZLAT1,ZGELAM,ZGELAT,&
+                 &PFPLO,PFPLA,ZGNORX,ZGNORY)
 
     DO J = 1, KFPRGP
-      PFPNORX(J)=-ZFPNX1(J)*ZFPNY2(J)+ZFPNY1(J)*ZFPNX2(J)
-      PFPNORY(J)=ZFPNY1(J)*ZFPNY2(J)+ZFPNX1(J)*ZFPNX2(J)
+      PFPNORX(J)=-ZGNORX(J)*ZFPNY2(J)+ZGNORY(J)*ZFPNX2(J)
+      PFPNORY(J)=ZGNORY(J)*ZFPNY2(J)+ZGNORX(J)*ZFPNX2(J)
     ENDDO
 
-    DEALLOCATE(ZX)
-    DEALLOCATE(ZY)
-    DEALLOCATE(ZRVLAT)
-    DEALLOCATE(ZRVLAM)
-    DEALLOCATE(ZFPNX1)
-    DEALLOCATE(ZFPNY1)
-    DEALLOCATE(ZWORK)
+    DEALLOCATE(ZGNORX)
+    DEALLOCATE(ZGNORY)
     DEALLOCATE(ZFPNX2)
     DEALLOCATE(ZFPNY2)
 
   ELSE
 
+    ! LMAP=.F. and LRPLANE=.F. are treated identicaly
     IPTR=0
     DO JDOM = 1, NFPDOM
       DO JGL = 1, NFPGUX
         DO JLON = 1, NFPLUX
           IPTR=IPTR+1
-          PFPLO(IPTR) = REAL(JLON-1,JPRB)*RFPDX(JDOM)
-          PFPLA(IPTR) = REAL(JGL-1,JPRB)*RFPDY(JDOM)
+          PFPLO(IPTR) = REAL(JLON-1,JPRB)*RDELX(JDOM)
+          PFPLA(IPTR) = REAL(JGL-1,JPRB)*RDELY(JDOM)
         ENDDO
       ENDDO
     ENDDO
@@ -568,21 +509,15 @@ IF (.NOT.LDSAME) THEN
     ENDIF
   ELSEIF (LELAM.AND..NOT.LRPLANE) THEN
     IF (CFPFMT == 'LALON') THEN
-      IF (NROTEQ == 0) THEN
-!             Trivial : poles are the sames
+!  NB: The new EGGX does not use NROTEQ (it is virtually 0)
+!      Therefore the rotated lat-lon domains should be defined maybe
+!      using ELON0,ELAT0 - not yet coded
         ITRIV=1
-      ELSE
-!             Direct computation from EGGX formulations : poles are distincts
-        ITRIV=3
-      ENDIF
     ELSEIF (CFPFMT == 'GAUSS') THEN
-      IF (NROTEQ == 0.AND.NFPTTYP == 1) THEN
+      IF (NFPTTYP == 1) THEN
 !             Trivial : poles are the sames
         ITRIV=1
-      ELSEIF (NROTEQ == 0.AND.NFPTTYP == 2) THEN
-!             Direct computation from EGGX formulations : poles are distincts
-        ITRIV=3
-      ELSEIF (NROTEQ == 1.AND.NFPTTYP == 1) THEN
+      ELSEIF (NFPTTYP == 2) THEN
 !             Direct computation from EGGX formulations : poles are distincts
         ITRIV=3
       ELSE
@@ -689,19 +624,19 @@ IF (.NOT.LDSAME) THEN
   LLSUBSET=.TRUE.
   ZEPS=1.E-4_JPRB
   IPTR=0
-  ALLOCATE(ZZLA(NGPTOTG))
-  ALLOCATE(ZZLO(NGPTOTG))
   IF (LELAM) THEN
+    ALLOCATE(ZZLA(NDGUXG*NDLUXG),ZZLO(NDGUXG*NDLUXG))
     ZRELA=_ONE_/EDELY
     ZRELO=_ONE_/EDELX
-    DO JGL = NDGUN, NDGUX
-      DO JLON = NDLUN, NDLUX
+    DO JGL = 1, NDGUXG
+      DO JLON = 1, NDLUXG
         IPTR=IPTR+1
-        ZZLO(IPTR) = REAL(JLON-NDLUN,JPRB)*EDELX
-        ZZLA(IPTR) = REAL(JGL-NDGUN,JPRB)*EDELY
+        ZZLO(IPTR) = REAL(JLON-1,JPRB)*EDELX
+        ZZLA(IPTR) = REAL(JGL-1,JPRB)*EDELY
       ENDDO
     ENDDO
   ELSE
+    ALLOCATE(ZZLA(NGPTOTG),ZZLO(NGPTOTG))
     ZRELA=_ONE_/RPI
     ZRELO=_ONE_/Z2PI
     DO JGL = 1,NDGLG

@@ -38,7 +38,8 @@ SUBROUTINE ECOPTRA(CDCONF)
 !        Original : 95-07-19
 !        Modified : 97-05-23 L.Dragulanescu  -for conf. 801 with L801TL
 !        Modified : 99-11-05 C.Fischer - remove Matsuno
-
+!        Modified : 01-11-22 A.Bogatchev - fixed bug in calling form CNT3
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -46,11 +47,12 @@ SUBROUTINE ECOPTRA(CDCONF)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEV
+USE YOMDIM   , ONLY : NFLEVG
 USE YEMSP    , ONLY : SPA1     ,SP5A1    ,SP7A1
 USE YEMSPT   , ONLY : SPA1T
 USE YEMSPT7  , ONLY : SPA1T7
 USE YOMVAR   , ONLY : LTRREF
+USE YOMNMIA  , ONLY : NITNMI
 
 
 IMPLICIT NONE
@@ -59,7 +61,7 @@ IMPLICIT NONE
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JVAR
+INTEGER_M :: JLEV, JVAR ,ISTEP
 
 
 INTERFACE
@@ -72,13 +74,18 @@ END INTERFACE
 !*       1.    WRITE TRAJECTORY IN CORE.
 !              -------------------------
 
+IF(NSTEP==-999) THEN
+ ISTEP=NSTART-NITNMI
+ELSE
+ ISTEP=NSTEP
+ENDIF
 IF(.NOT.LTRREF)THEN
   IF(CDCONF == 'T')THEN
 
 !*       1.1   COPY SPECTRAL MEAN FIELDS
     DO JVAR=1,2
-      DO JLEV=1,NFLEV
-        SPA1T(JLEV,JVAR,NSTEP)=SPA1(JLEV,JVAR)
+      DO JLEV=1,NFLEVG
+        SPA1T(JLEV,JVAR,ISTEP)=SPA1(JLEV,JVAR)
       ENDDO
     ENDDO
 
@@ -89,8 +96,8 @@ IF(.NOT.LTRREF)THEN
 
   ELSEIF(CDCONF == 'B'.OR.CDCONF == 'V')THEN
     DO JVAR=1,2
-      DO JLEV=1,NFLEV
-        SP5A1(JLEV,JVAR)=SPA1T(JLEV,JVAR,NSTEP)
+      DO JLEV=1,NFLEVG
+        SP5A1(JLEV,JVAR)=SPA1T(JLEV,JVAR,ISTEP)
       ENDDO
     ENDDO
   ENDIF
@@ -102,8 +109,8 @@ ELSE
 
   IF(CDCONF == 'T')THEN
     DO JVAR=1,2
-      DO JLEV=1,NFLEV
-        SPA1T7(JLEV,JVAR,NSTEP)=SPA1(JLEV,JVAR)
+      DO JLEV=1,NFLEVG
+        SPA1T7(JLEV,JVAR,ISTEP)=SPA1(JLEV,JVAR)
       ENDDO
     ENDDO
 
@@ -115,8 +122,8 @@ ELSE
   ELSEIF(CDCONF == 'B')THEN
 !C
     DO JVAR=1,2
-      DO JLEV=1,NFLEV
-        SP7A1(JLEV,JVAR)=SPA1T7(JLEV,JVAR,NSTEP)
+      DO JLEV=1,NFLEVG
+        SP7A1(JLEV,JVAR)=SPA1T7(JLEV,JVAR,ISTEP)
       ENDDO
     ENDDO
   ENDIF

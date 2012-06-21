@@ -36,11 +36,12 @@ SUBROUTINE SUEFFT
 !     --------------
 !        Original : 91-12-05
 !        Checked 95-06-01 :  F90-LD
+!        02-03-22: A. Bogatchev cleaning of code NFFTCR=2
+!        02-04-09: A. Bogatchev cleaning NFFTCR
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NFFTCR
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGSAG   ,NDGENG ,NDGENL,   NDLON
 USE YEMFFT   , ONLY : TRIGSE   ,NFAXE    ,TRIGSG   ,NFAXG
 USE YOMGEM   , ONLY : NLOENG
@@ -58,25 +59,12 @@ INTEGER_M :: JGL
 
 !*       1.    INITIALIZE FFT. (for global variable)
 
-IF(NFFTCR == 1) THEN
-  DO JGL=1,NDGLG
-    CALL SET99(TRIGSG(1,JGL),NFAXG(1,JGL),NLOENG(JGL))
-  ENDDO
-ELSEIF(NFFTCR == 2)THEN
-  DO JGL=1,NDGLG
-    CALL FFTFAX(NLOENG(JGL),NFAXG(1,JGL),TRIGSG(1,JGL))
-  ENDDO
-ELSE
-  CALL ABOR1('ERROR NFFTCR')
-ENDIF
+DO JGL=1,NDGLG
+  CALL SET99(TRIGSG(1,JGL),NFAXG(1,JGL),NLOENG(JGL))
+ENDDO
 
-IF (NFFTCR == 1) THEN
-  CALL SET99(TRIGSE,NFAXE,NDGLG)
-ELSEIF (NFFTCR == 2) THEN
-  CALL FFTFAX(NDGLG,NFAXE,TRIGSE)
-ENDIF
+CALL SET99(TRIGSE,NFAXE,NDGLG)
 
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 
 RETURN

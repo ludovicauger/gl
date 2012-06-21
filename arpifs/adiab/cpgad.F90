@@ -28,12 +28,12 @@ SUBROUTINE CPGAD(CDCONF,LDRETCFOU,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,&
-            &NPROMA   ,NG2D9    ,NG3D9    ,NPROMM   ,LVOR     ,&
-            &LGRAQ    ,LUVDER   ,LSPO3    ,LGPO3    ,&
-            &NDGSUR   ,NPROMNH  ,NTCMAX   ,NFGPNH
+            &NPROMA   ,NPROMM   ,LVOR     ,&
+            &LGRAQ    ,LUVDER   ,LSPO3    ,&
+            &NPROMNH  ,NTCMAX   ,NFGPNH
 USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,&
             &LRUBC    ,LTWOTL  ,LNHDYN   ,LVSLWBC  ,&
-            &LSPRT
+            &LSPRT    ,LPC_OLD  ,LPC_NOTR ,LPC_FULL
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMIOPNH , ONLY : NG3NH95  ,LTRAJNH
 USE YOMCT2   , ONLY : NSTOP2
@@ -46,33 +46,25 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSC2   , ONLY : NSLB2    ,&
-            &NFLDSLB2 ,&
-            &NFLDSLB1 ,NSLB1    ,&
-            &NSLWIDE
-USE YOMPHY   , ONLY : LOZONE   ,LMPHYS
+USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
+USE YOMPHY   , ONLY : LOZONE
 USE YEMGNHB  , ONLY : GPNHBUF
-USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,LRAYSP
-USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR
-USE YOMIOP   , ONLY : NG3D95   ,NG3DT95  ,NG3PR95  ,NG2D95   ,&
-           &NG2DSF5  ,NG2DS5
+USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
+USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
 USE YOPHLC   , ONLY : LSPHLC
-USE YOMDPHY  , ONLY : NTSSG
-USE PTRSLB1  , ONLY : RPARSL1  ,MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
+USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
             &MSLB1Q9  ,MSLB1O39 ,MSLB1SV9 ,MSLB1C9  ,MSLB1U0  ,&
             &MSLB1V0  ,MSLB1T0  ,MSLB1SP9 ,MSLB1SP0 ,MSLB1C0  ,&
             &MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,&
-            &MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1QP9 ,MSLB1O3P9,&
-            &MSLB1SP95,MSLBUF1
+            &MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1QP9 ,MSLB1O3P9
 USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
             &MSLB2O31 ,MSLB2SV1 ,MSLB2SP1 ,MSLB2U9  ,MSLB2V9  ,&
             &MSLB2T9  ,MSLB2Q9  ,MSLB2O39 ,MSLB2L9  ,MSLB2I9  ,&
             &MSLB2A9  ,MSLB2SP9 ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,&
             &MSLB2SPSI,MSLB2URL ,MSLB2VRL ,MSLB2WRL ,&
             &MSLB2PD1 ,MSLB2VD1 ,MSLB2PDSI,MSLB2VDSI,MSLB2VVEL
-USE TRAJ_CONST, ONLY : MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,MVFGETRL5,&
-            &MVFITM5  ,MVFVEG5  ,MVFVRLAN5,MVFVRLDI5,NTRAJ_CST
-USE TRAJECTORY, ONLY : NGP5, get_traj_sfc
+USE TRAJ_CONST, ONLY : MVFITM5  ,NTRAJ_CST
+USE TRAJECTORY, ONLY : NGP5, GET_TRAJ_SFC
 
 #ifdef DOC
 !**** *CPGAD* - Adjoint grid point calculations.
@@ -87,11 +79,14 @@ USE TRAJECTORY, ONLY : NGP5, get_traj_sfc
 
 !        Explicit arguments :
 !        --------------------
+
+!        Remark: KSLB2 and KSLB1 are currently not used.
+
 !        CDCONF    : configuration of work
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        KGL3,KGL4 : DM-local first and last latitude of computations
 !                    - bounds NPROMA-packets for SM and DM calculations.
-!        KOFF      : index offset between NPROMM-arrays and NBDYSZ-arrays.
+!        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
 !        KSTGLO    : global offset (used in message passing version)
@@ -255,6 +250,8 @@ USE TRAJECTORY, ONLY : NGP5, get_traj_sfc
 !      Modified 01-07-11 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 03-2002  J.Vivoda  interface to SC2...9 routines
+!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -694,7 +691,7 @@ INTEGER_M :: IEND, IENDC, IFIELDS, ILEV,&
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLADNMI, LLFSTEP, LLLSTEP, LLRSTEP, LLFULLIMP
-LOGICAL :: LLVERCOR, LLNHSITER, LLNHSFIRST
+LOGICAL :: LLVERCOR, LLNHSITER, LLNHSFIRST, LLNOTR , LLPC_FULL_C
 LOGICAL :: LLRDVCASRS9F
 LOGICAL :: LLWRVCASRS9F
 
@@ -742,11 +739,15 @@ ENDIF
 
 LLFULLIMP=.FALSE.
 
+! corrector of full iterative process 
+LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
+! PC routines without trajectories reiteration
+LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LLFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
+LLNHSFIRST=LLNOTR.AND.(.NOT.LLFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LLFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF == 'S')
+ &LLNOTR.AND.(CDCONF == 'S')
 
 ! Adiabatic NNMI iteration
 LLADNMI= CDCONF == 'E' .OR. CDCONF == 'F'
@@ -907,6 +908,7 @@ IF (.NOT.LLNHSITER) THEN
      &,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M &
      &,ZEDOTT9,ZVCASRS9F_USELESS,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9 &
      &,ZDUM,ZDUM,ZDUM &
+     &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
      &,ZVORT9,ZUT9L,ZVT9L &
      &,'SC2RDT9')
   ELSE
@@ -1983,6 +1985,7 @@ IF (.NOT.LLNHSITER) THEN
      &,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M &
      &,ZEDOTT9,ZVCASRS9F_USELESS,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9 &
      &,ZDUM,ZDUM,ZDUM &
+     &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
      &,ZVORT9,ZUT9L,ZVT9L &
      &,'SC2WRT9')
   ENDIF

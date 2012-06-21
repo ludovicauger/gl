@@ -18,6 +18,8 @@ SAVE
 !                 : "ANTI-FIBRIL." FACTOR FOR CVPP.
 !       XMULAF    : FACTEUR "ANTI-FIBRIL." (1. RECOMMANDE SI ACTIF).
 !                 : "ANTI-FIBRIL." FACTOR (1. RECOMMENDED IF ACTIVATED).
+!       LMULAF    : CONTROL DE l'ANTI-FIBRIL. SUR LA VERTICALE
+!                 : CONTROL "ANTI-FIBRIL." ON VERTICAL
 !       HCLP      : HAUTEUR MOYENNE DE LA CLP ( EN GENERAL 1500M ).
 !                 : MEAN PBL DEPTH ( IN GENERAL 1500M ).
 !       HTCLS     : HAUTEUR METEO POUR T ET Q ( EN GENERAL 2M ).
@@ -56,5 +58,6 @@ REAL_B :: RIPBLC
 REAL_B :: GZ0RAF
 REAL_B :: FACRAF
 LOGICAL :: LRAFTUR
+LOGICAL :: LMULAF
 !     ------------------------------------------------------------------
 END MODULE YOMPHY2

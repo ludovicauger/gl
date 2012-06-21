@@ -72,6 +72,9 @@
       ZPSTD(18) =   2000.
       ZPSTD(19) =   1000.
 
+      ICUTOFF = 1
+      IF ( CDTYPM.NE.'TEMP      ' ) ICUTOFF = 2
+
 !-----------------------------------------------------------------------
 
 !  Initialisations des arguments de la fonction d'extraction
@@ -155,6 +158,9 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(ICUTOFF,JO)(1:14).GT.CDATFIN(4) ) 
+     &    CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO

@@ -29,7 +29,7 @@ USE YOMDIMO,    ONLY : NOBTOVG
 USE YOMDIM,     ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2,&
                        &LSPO3    ,NSPEC2G  ,NFLEVG   ,NS3D,&
                        &NS2D     ,NUMP     ,NPROMA
-USE YOMGEM,     ONLY : NGPTOT    ,NBDYSZ
+USE YOMGEM,     ONLY : NGPTOT
 USE YOMSP,      ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV,&
                        &SPT      ,SPQ      ,SPO3     ,SPSP,&
                        &SP7A3   ,SP7A2
@@ -90,7 +90,7 @@ IF (LJBWFDMEM) THEN
   ENDIF
 ENDIF
 
-IF (L_JBVCOORD) ALLOCATE (BLTOP(NBDYSZ))
+IF (L_JBVCOORD) ALLOCATE (BLTOP(NGPTOT))
 
 IF(LTOVSCV) THEN
   ALLOCATE(ZGTOVSCV(NOBTOVG,NVATOVV))

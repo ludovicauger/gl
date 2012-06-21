@@ -45,6 +45,7 @@ SUBROUTINE SUECUV
 !        Modified : 99-11-28 G. Radnoti (cleaning), no need of DM-global treatment 
 !        Modified : 00-02-02 D. Giard (cleaning for e923)
 !                   01-03-11 G. Radnoti new transpack, remove lmessp
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 
@@ -55,7 +56,7 @@ USE YOMCT0   , ONLY : LOUTPUT  ,NCONF
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL   ,&
             &NDLSUR   ,NDLSM    ,NSPEC2   , NDLON,  NDSUR1
 USE YOMLEG   , ONLY : RW       ,RSQM2
-USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOENG   ,NSTAGP   ,NBDYSZ, NGPTOT
+USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOENG   ,NSTAGP   ,NGPTOT, NGPTOT
 USE YEMGEO   , ONLY : LMAP
 USE YOMGC    , ONLY : GM       ,GAW
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
@@ -110,7 +111,7 @@ ENDDO
 
 IF (NCONF /= 923) THEN
   IF (LMAP) THEN
-    DO JLON=1,NBDYSZ
+    DO JLON=1,NGPTOT
       RATATH(JLON)= _TWO_*RATATH(JLON)
       RATATX(JLON)=-_TWO_*RATATX(JLON)
     ENDDO

@@ -56,6 +56,7 @@ SUBROUTINE SUEVARGP
 !     --------------
 !        Original : 99-12-30
 !        01-03-15 : C. Fischer : remove lmessp
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 
 
@@ -65,7 +66,7 @@ USE YOMDIM   , ONLY : NDGENL   ,NDGLG    ,&
             &NDGSAG   ,NDGENG   ,&
             &NDLON    ,NDLSUR   ,NDLSM    ,NDGUNG   ,&
             &NDGUXG   ,NDLUNG   ,NDLUXG
-USE YOMGEM   , ONLY : NBDYSZ   ,NSTAGP
+USE YOMGEM   , ONLY : NGPTOT   ,NSTAGP
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCST   , ONLY : RPI
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,&
@@ -97,7 +98,7 @@ WRITE(NULOUT,*) ' *** SUEVARGP : SETUP GRIDPOINT 3DVAR GEOMETRY '
 !     1. ALLOCATE
 !     -----------
 
-ALLOCATE(GVARGP(NBDYSZ))
+ALLOCATE(GVARGP(NGPTOT))
 WRITE(NULOUT,9990) 'GVARGP   ',SIZE(GVARGP),SHAPE(GVARGP)
 GVARGP(:)=_ZERO_
 

@@ -61,8 +61,7 @@ SUBROUTINE SUMDFCE
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGENL   ,&
-            &NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NGPTOTG
 USE YOMLEG   , ONLY : RLATI
@@ -73,30 +72,26 @@ USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFLOFF
 USE YOMGC    , ONLY : GAW
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * LOCAL REAL ARRAYS:
 REAL_B,TARGET  :: ZFCE   (NPROMA,NOFCEF)
 REAL_B,POINTER :: ZFCEVO (:,:)
-REAL_B,POINTER :: ZFCEHGT(:,:)
-
 REAL_B, ALLOCATABLE :: ZFGMWNE(:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM, IEND, IENDC, IENDROW, ILAT, ILON, IMAXRECS,&
-             &IN, IOFF, IPCT, IREADS, IROF, IST, ISTC, &
-             &ISTROW, IVAR, IX, JJPCT, JK, JKGLO, JKT, &
-             &JLAT, JLATLOC, JLEV, JLON
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IENDC, IN, IPCT, ISTC, IVAR, JK, JKGLO, JKT, JLEV
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDA, ZDUM, ZDX, ZLAT, ZSUMA, ZSUMP, ZVAR
+! * LOCAL REAL SCALARS:
+REAL_B :: ZDA, ZSUMA, ZSUMP, ZVAR
 
 
 INTERFACE
 #include "sc2rdg.h"
 #include "gatherbdy.h"
 END INTERFACE
-
 
 !     ------------------------------------------------------------------
 

@@ -12,8 +12,8 @@ USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LFBDAP   ,LNHDYN   ,&
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : LGPUA    ,LSPI     ,LSPL     ,LSPO3    ,LSPQ     ,&
-                    & NDGENL   ,NDGLG    ,NDGSAL   ,NDLON    ,NFGPUA   ,&
-                    & NFLEVG   ,NFLEVL   ,NFLSUR   ,NFPASS   ,NFTHER   ,&
+                    & NDLON    ,NFGPUA   ,&
+                    & NFLEVG   ,NFLSUR   ,NFPASS   ,NFTHER   ,&
                     & NGPBLKS  ,NPROMA   ,NSEFRE   ,NSPEC2   ,NSPEC2G  ,&
                     & NS3D
 USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
@@ -23,7 +23,7 @@ USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
                     & NVXP     ,NVXP2
 USE YOMDYN   , ONLY : SIDELP   ,SIDPHI   ,SITLAF
 USE YOMGC    , ONLY : GM
-USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT   ,NGPTOTG  ,NSTAGP
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NSTAGP
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI   ,RLAPIN
 USE YOMLUN   , ONLY : NTRJSH   ,NULHWF   ,NULOUT
@@ -103,6 +103,7 @@ USE YOMXFU   , ONLY : LXFU
 !        Modified 01-06-25 J. Masek - rescaling of new NH variables
 !        R. El Khatib : 01-08-07 Pruning options + wrspeca
 !        Modified 01-10-17 P. Marquet: INUMG instead of IFIELD in ZREALG
+!        Modified 02-03-08 C. Fischer: rescaling of NH var. moved to wrspeca
 !     -------------------------------------------------------------------------
 #endif
 
@@ -112,7 +113,6 @@ IMPLICIT NONE
 CHARACTER(LEN=1):: CDCONF
 CHARACTER(LEN=4):: CLINC
 CHARACTER(LEN=8):: CLTYP(MAXFIELD)
-CHARACTER(LEN=16):: CLHER(NFTHER)
 CHARACTER(LEN=16):: CLLNOM
 CHARACTER(LEN=16):: CLPARA(MAXFIELD)
 
@@ -124,12 +124,6 @@ INTEGER_M, ALLOCATABLE :: ILNOMA(:)
 INTEGER_M, ALLOCATABLE :: ILONGD(:)
 
 
-REAL_B:: ZDATA(NSEFRE)
-REAL_B:: ZGDSP(NBDYSZ),ZGDSP5(NBDYSZ)
-REAL_B:: ZSPECBUF(NSPEC2)
-REAL_B:: ZSPECG(NSPEC2G,2+NFLEVG*(2+NFPASS+NFTHER))
-REAL_B:: ZSPU(NFLSUR,NSPEC2),ZSPV(NFLSUR,NSPEC2)
-REAL_B :: ZSPSPD(NFLSUR,NSPEC2),ZSPSVD(NFLSUR,NSPEC2)
 
 REAL_B, ALLOCATABLE :: ZREALBUF(:,:)
 REAL_B, ALLOCATABLE :: ZREALG(:,:)
@@ -138,27 +132,21 @@ REAL_B, ALLOCATABLE :: ZZVALCO(:)
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M:: IBF, IDIMG, IDMOPL, IEF, IEND, IFCAN,&
+INTEGER_M:: IBF, IDIMG, IEF, IEND, IFCAN,&
              &IFIELD, IFIELDST, IFIELM, IFIELM1, IFISBA, &
-             &IFL, JFLD, IREK, IFTHER, II, IINC, IINDEX, &
-             &IJUMP, IMAXFL, IMAXFLSGP, INBCSP, INBPDG, &
-             &IND, INGRIB, INGRIG, INUMG, INUML, &
-             &IOPROC, IPUILA, IREP, IROF, ISKIP, &
-             &ISPD, IST, ISTRON, ISVD, IVALCO, &
-             &J, JC, JCH, JDIM, JF, JGL, JJ, JLEV, &
-             &JLEVG, JLON, JNM, JNUMG, JSE, JSP, JV, JVAR, &
-             &IBSETV
-
-
-!     LOCAL REAL SCALARS
-REAL_B:: ZWGHT
+             &IFL, JFLD, IREK, II, IINC, IINDEX, &
+             &IJUMP, IMAXFL, IMAXFLSGP, &
+             &INUMG, &
+             &IOPROC, IREP, ISKIP, &
+             &IST, IVALCO, &
+             &J, JC, JCH, JDIM, JF, &
+             &JNUMG, JV
 
 !     ------------------------------------------------------------------
 !*       1.   PREPARATIONS.
 !             -------------
 
  INUMG=0
- INUML=0
  IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
  IMAXFLSGP=IMAXFL+2+NFLEVG*(2+NFPASS+NFTHER)+3
  IVALCO = MAX(NGPTOTG+2,NSEFRE+2)
@@ -180,7 +168,6 @@ REAL_B:: ZWGHT
  ALLOCATE (ZZVALCO(IVALCO))
 
  CLNOMA=""
- ZDATA(:)=_ZERO_
  ZREALG(:,:)=_ZERO_
  ZREALBUF(:,:)=_ZERO_
  ZVALCO=_ZERO_
@@ -195,16 +182,6 @@ IF (LRMLP.AND.(CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
   CALL WRSPECA(NTRJSH,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,SPOR,SPSPD,SPSVD,&
    &SPO3,SPUB,SPVB,SP5SP) 
 ENDIF
-!*    2.1   RESCALE NH VARIABLES
-
-  IF ( LNHDYN ) THEN
-
-    ZSPSPD(:,:)=SPSPD(:,:)  ! copy to avoid overwriting
-    ZSPSVD(:,:)=SPSVD(:,:)  ! copy to avoid overwriting
-
-    CALL GNHPDVDCONV(SPSP,SPT,ZSPSPD,ZSPSVD,.TRUE.)
-
-  ENDIF
 
 
 !     ------------------------------------------------------------

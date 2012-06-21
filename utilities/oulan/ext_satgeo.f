@@ -1,6 +1,7 @@
       SUBROUTINE EXT_SATGEO(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -153,9 +154,11 @@
 !  Traitements
 !  -----------
 
-      DO JO=1,I_NB_MESS
+      OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( Z_DONNEES(16,JO).EQ.RABSI .OR.
-     &       I_CQ_BDM(16,JO).EQ.2            ) CYCLE
+     &       I_CQ_BDM(16,JO).EQ.2            ) CYCLE OBS_BCLE
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -189,7 +192,8 @@
         IOTP = NSATOB
         ZLAT = Z_DONNEES(12,JO)
         ZLON = Z_DONNEES(13,JO)
-        IF ( I_CQ_BDM(12,JO).EQ.2 .OR. I_CQ_BDM(13,JO).EQ.2 ) CYCLE
+        IF ( I_CQ_BDM(12,JO).EQ.2 .OR. I_CQ_BDM(13,JO).EQ.2 ) 
+     &    CYCLE OBS_BCLE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
@@ -237,7 +241,7 @@
             ELSE IF ( ILYEST.LE.10 ) THEN
               INBSATOUT(ILYEST) = INBSATOUT(ILYEST) + 1
             ENDIF
-            CYCLE
+            CYCLE OBS_BCLE
           ENDIF
           ILENVE = 0
           DO JNST=1,INUMST
@@ -258,7 +262,7 @@
             INOSAT = 69
           ENDIF
         ELSE
-          CYCLE
+          CYCLE OBS_BCLE
         ENDIF
 
         IZERO = 0
@@ -350,7 +354,7 @@
           KNBWAG  = KNBWAG + 1
         ENDIF
 
-      ENDDO
+      ENDDO OBS_BCLE
 
 !-----------------------------------------------------------------------
 

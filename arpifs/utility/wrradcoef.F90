@@ -8,7 +8,7 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !**** *WRRADCOF* - Write out the constants for solar and thermal radiation
 
 !     Purpose.  Write out the constants for solar and thermal radiation
-!     --------  from work file
+!     --------  (grid-point transmission coefficients) from work file.
 
 !**   Interface.
 !     ----------
@@ -19,7 +19,10 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !                              KEND     - end adress           (input)
 !                              KJUMP    - offset into gp array (input)
 !                              KFIELDSS - number of fields     (input)
-!                              KFIELDST
+!                              KFIELDST (currently useless)
+!                              PRAB3C to PAC: grid-point transmission
+!                                       coefficients to be written
+!                                       (inout for PAC; input for other ones)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -48,7 +51,7 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMRCOEF , ONLY : LGLOBRAD &
                     &, NLENGSRB ,SOLRAD &
                     &, NLENGTRB ,THERRAD &
@@ -56,39 +59,33 @@ USE YOMRCOEF , ONLY : LGLOBRAD &
                     &, NPCKFTHR ,NEXPBTHR &
                     &, NLATWR   ,TRWEIGHT ,TRMATSUM
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KFIELDSS
-INTEGER_M :: KFIELDST
-INTEGER_M :: KJUMP
-INTEGER_M :: KPCT
-INTEGER_M :: KSTA
-
-
-
-
-REAL_B :: PRAB3C(NPROMA,NFLEVG),PRAB3N(NPROMA,NFLEVG)&
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KEND
+INTEGER_M,INTENT(IN) :: KFIELDSS
+INTEGER_M,INTENT(IN) :: KFIELDST
+INTEGER_M,INTENT(IN) :: KJUMP
+INTEGER_M,INTENT(IN) :: KPCT
+INTEGER_M,INTENT(IN) :: KSTA
+REAL_B,INTENT(IN) :: PRAB3C(NPROMA,NFLEVG),PRAB3N(NPROMA,NFLEVG)&
     &,PRAB4C(NPROMA,NFLEVG),PRAB4N(NPROMA,NFLEVG)&
     &,PRAB6C(NPROMA,NFLEVG),PRAB6N(NPROMA,NFLEVG)
-REAL_B :: PRAT1C(NPROMA,NFLEVG),PRAT1N(NPROMA,NFLEVG)&
+REAL_B,INTENT(IN) :: PRAT1C(NPROMA,NFLEVG),PRAT1N(NPROMA,NFLEVG)&
     &,PRAT2C(NPROMA,NFLEVG),PRAT2N(NPROMA,NFLEVG)&
     &,PRAT3C(NPROMA,NFLEVG),PRAT3N(NPROMA,NFLEVG)&
     &,PRAT4C(NPROMA,NFLEVG),PRAT4N(NPROMA,NFLEVG)&
     &,PRAT5C(NPROMA,NFLEVG),PRAT5N(NPROMA,NFLEVG)&
     &,PCOR  (NPROMA,NFLEVG)
-REAL_B :: PAC(NFLEVG+1,NFLEVG+1)
+! * INPUT/OUTPUT:
+REAL_B,INTENT(INOUT) :: PAC(NFLEVG+1,NFLEVG+1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKSS, IJUMP, ILENBS, ILENBT, ILENPS,&
-             &ILENPT, ILENRPS, ILENRPT, ILENRS, ILENRT, &
-             &ILENS, ILENT, IPCKUNITS, IRECS, IRECT, ISTAGPSB, &
-             &ISTAGPTB, ISTAS, ISTAT, IWORDS, IWORDT, IZGPSR, &
-             &IZGPTR, JF, JJ, JK
-
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IBLOCKSS, IJUMP, ILENBS, ILENBT, IPCKUNITS, ISTAGPSB, &
+             &ISTAGPTB, IWORDS, IWORDT, JF, JJ, JK
 
 INTERFACE
 #include "fillb.h"

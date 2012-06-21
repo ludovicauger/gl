@@ -12,6 +12,7 @@ USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
 #include "fcqodb_fonction.h"
+#include "openmp_obs.h"
 
   INTEGER_M :: icq(JPDIMCQ), ilela(JPDIMCQ)
   INTEGER_M :: info(2), nbobs, jobs, jw, ifo, ip, idecod, ictyp(3), jdata

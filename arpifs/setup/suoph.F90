@@ -18,7 +18,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
             &CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
             &CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
             &CFNSKFY  ,CFNSKFZ  ,CFNTC    ,LINC     ,&
-            &NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0
+            &NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,NCADFORM
 USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NMENG    ,VALH     ,&
             &VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMLEG   , ONLY : RMU
@@ -86,6 +86,7 @@ USE YOMVAR   , ONLY : LFDBERR
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LLPOLE, LLPOLE1 and these variables in CALL SUFRAME.
 !        R. El Khatib : 00-06-05 : LTIMEP0
+!        M. Janousek: 01-11-26 : NCADFORM - format of FA file frame
 !     ------------------------------------------------------------------
 #endif
 
@@ -214,6 +215,7 @@ ENDIF
 LINC=.FALSE.
 CFNHWF='hiwif'
 LTIMEP0 = (NCONF == 1)
+NCADFORM=0
 
 !        4.2 Modify default values according to LECMWF
 
@@ -227,6 +229,7 @@ READ(NULNAM,NAMOPH)
 
 WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2)') &
  &LINC, CFNHWF, LTIMEP0
+WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
 
 ! -------------------------------------------------------------------
 

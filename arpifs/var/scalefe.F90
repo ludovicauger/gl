@@ -33,40 +33,28 @@ subroutine scalefe (pscale)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMJG    , ONLY : NOFCEF
 USE YOMFCEB  , ONLY : FCEBUF
 
-
 IMPLICIT NONE
 
-
-!     DUMMY REAL SCALARS
+! * DUMMY:
 REAL_B :: pscale
 
-
-
+! * LOCAL REAL ARRAYS:
 REAL_B :: zfce(NPROMA,NOFCEF)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: idum, iendc, iendrow, ilon, imaxrecs, imaxrexcs,&
-             &ipct, ireads, irof, istc, istrow, jjpct, &
-             &jk, jkglo, jf
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: lliofce=.false.
-
-!     LOCAL REAL SCALARS
-REAL_B :: zdum
-
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: iendc, ipct, istc, jk, jkglo, jf
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
 
-
+!-----------------------------------------------------------------------
 
 ipct=1
 do jkglo=1,NGPTOT,NPROMA

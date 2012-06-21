@@ -6,7 +6,7 @@ SUBROUTINE EWRTSV (PVEIG,KDIM,KEIG)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
 USE SUB_SCAAS
-USE YEMECAIN , ONLY : ECAIN
+USE YOMCAIN  , ONLY : CAIN
 #ifdef DOC
 
 !**** *EWRTSV*
@@ -44,6 +44,7 @@ USE YEMECAIN , ONLY : ECAIN
 !     Modifications.
 !     --------------
 !        Original   : 98-05-13
+!        Modified 02-03-13 by C. Fischer: merge ecain* into cain*
 !     ------------------------------------------------------------------
 #endif
 
@@ -65,7 +66,7 @@ WRITE(NULOUT,'('' >> Sub EWRTSV <<'')')
 WRITE(NULOUT,*) "EWRTSV : ecriture en fic ALADIN"
 call SCAAS(KDIM,PVEIG,PVEIG,ZNORM)
 write(nulout,*) "EWRTSV : norme initiale = ",znorm
-call ECAIN(PVEIG)
+call CAIN(PVEIG)
 LTWLCZ=.TRUE.
 LLTWGRA=LTWGRA
 LTWGRA=.FALSE.

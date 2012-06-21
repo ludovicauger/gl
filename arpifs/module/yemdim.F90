@@ -48,7 +48,7 @@ SAVE
 !*   Logical for coupling and biperiodicisation
 !    LECOBI : logical for coupling and biperiodicisation
 !             It is true if NBZONL ne 0 or NBZONG ne 0
-!             or NDLUX ne NDLON or NDGUX ne NDGL
+!             or NDLUXG ne NDLON or NDGUXG ne NDGL
 
 INTEGER_M :: NS3DFD
 INTEGER_M :: NS2DFD

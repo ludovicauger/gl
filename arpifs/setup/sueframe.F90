@@ -1,9 +1,11 @@
-SUBROUTINE SUEFRAME(CDMCA,PEBETA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
-                    &LDGARD,KROTEQ,PELONR,PELATR,PELON1,PELAT1,&
-                    &PELON2,PELAT2,PELON0,PELAT0,PERPK,&
-                    &PELX,PELY,PEDELX,PEDELY,PEXWN,PEYWN,&
+SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
+                    &LDGARD,PELON0,PELAT0,PELONC,PELATC,PEDELX,PEDELY,&
+                    &PELON1,PELAT1,PELON2,PELAT2,&
+                    &PERPK,PELX,PELY,PEXWN,PEYWN,&
                     &KDLUN,KDLUX,KDGUN,KDGUX,KBZONL,KBZONG,KFLEV,&
                     &PVP00,PVALH,PVBH,KDOM,KS)
+
+USE YOMOP , ONLY : NCADFORM
 
 #ifdef DOC
 
@@ -19,27 +21,25 @@ SUBROUTINE SUEFRAME(CDMCA,PEBETA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !        Explicit arguments :
 !        --------------------
 !     CDMCA : name of the frame
-!     PEBETA: angle of rotation
 !     LDMAP : .T./.F. if coordinates/wavelenghts define the domain
 !     KMSMAX: truncation in y direction
 !     KSMAX : truncation in x direction
 !     KDGL  : number of latitude rows in C+I+E
 !     KDLON : number of longitude rows in C+I+E
 !     LDGARD: .TRUE. if the frame should be kept after closing the last file
-!     KROTEQ: parameter for the rotation
-!     PELONR: LAR geographic longitude of reference point of rotation
-!     PELATR: FIR geographic latitude of reference point of rotation
+!     PELON0: LA0 geographic longitude of reference for the projection
+!     PELAT0: FI0 geographic latitude of reference for the projection
+!     PELONC: LAR geographic longitude of the centre of domain
+!     PELATC: FIR geographic latitude of the centre of domain
+!     PEDELX: grid size along x
+!     PEDELY: grid size along y
 !     PELON1: LA1G geographic longitude of the SW corner of useful domain
 !     PELAT1: FI1G geographic latitude of the SW corner of useful domain
 !     PELON2: LA1G geographic longitude of the NE corner of useful domain
 !     PELAT2: FI1G geographic latitude of the NE corner of useful domain
-!     PELON0: LA0 geographic longitude of reference for the projection
-!     PELAT0: FI0 geographic latitude of reference for the projection
-!     PERPK : K projection parameter and definition
+!     PERPK : K projection parameter
 !     PELX  : wavelenght of the domain in x direction
 !     PELY  : wavelenght of the domain in y direction
-!     PEDELX: grid size along x
-!     PEDELY: grid size along y
 !     PEXWN : wavenumber in x direction
 !     PEYWN : wavenumber in y direction
 !     KDLUN : lower first dimension of the domain of interest
@@ -97,7 +97,6 @@ INTEGER_M :: KDLUX
 INTEGER_M :: KDOM
 INTEGER_M :: KFLEV
 INTEGER_M :: KMSMAX
-INTEGER_M :: KROTEQ
 INTEGER_M :: KS
 INTEGER_M :: KSMAX
 
@@ -106,17 +105,16 @@ LOGICAL LDGARD
 LOGICAL LDMAP
 
 !     DUMMY REAL SCALARS
-REAL_B :: PEBETA
 REAL_B :: PEDELX
 REAL_B :: PEDELY
 REAL_B :: PELAT0
+REAL_B :: PELON0
+REAL_B :: PELATC
+REAL_B :: PELONC
 REAL_B :: PELAT1
 REAL_B :: PELAT2
-REAL_B :: PELATR
-REAL_B :: PELON0
 REAL_B :: PELON1
 REAL_B :: PELON2
-REAL_B :: PELONR
 REAL_B :: PELX
 REAL_B :: PELY
 REAL_B :: PERPK
@@ -140,7 +138,7 @@ REAL_B :: ZCLOPO, ZCODIL, ZSLAPO, ZSLOPO
 
 !*       1.   DEFINE THE FRAME
 
-ZSLAPO = PEBETA
+ZSLAPO = _ZERO_
 ZCLOPO = 0._JPRB
 ZSLOPO = 0._JPRB
 IF (LDMAP) THEN
@@ -153,24 +151,47 @@ ITRONC = KSMAX
 INLATI = KDGL
 INXLON = KDLON
 
-ZGEOM (1)  = REAL(KROTEQ,JPRB)
-ZGEOM (2)  = PELONR
-ZGEOM (3)  = PELATR
-ZGEOM (4)  = PELON1
-ZGEOM (5)  = PELAT1
-ZGEOM (6)  = PELON2
-ZGEOM (7)  = PELAT2
-ZGEOM (8)  = PELON0
-ZGEOM (9)  = PELAT0
-ZGEOM (10) = PERPK
-ZGEOM (11) = _ZERO_
-ZGEOM (12) = _ZERO_
-ZGEOM (13) = PELX
-ZGEOM (14) = PELY
-ZGEOM (15) = PEDELX
-ZGEOM (16) = PEDELY
-ZGEOM (17) = PEXWN
-ZGEOM (18) = PEYWN
+IF (NCADFORM == 0) THEN
+  ! old format of file frame (CADRE)
+  ZGEOM (1)  = _ZERO_             ! ex-NROTEQ
+  ZGEOM (2)  = _ZERO_             ! ex-ELONR
+  ZGEOM (3)  = _ZERO_             ! ex-ELATR
+  ZGEOM (4)  = PELON1
+  ZGEOM (5)  = PELAT1
+  ZGEOM (6)  = PELON2
+  ZGEOM (7)  = PELAT2
+  ZGEOM (8)  = PELON0
+  ZGEOM (9)  = PELAT0
+  ZGEOM (10) = PERPK
+  ZGEOM (11) = _ZERO_             ! ex-NSOTRP
+  ZGEOM (12) = _ZERO_             ! ex-NGIV0
+  ZGEOM (13) = PELX
+  ZGEOM (14) = PELY
+  ZGEOM (15) = PEDELX
+  ZGEOM (16) = PEDELY
+  ZGEOM (17) = PEXWN
+  ZGEOM (18) = PEYWN
+ELSE
+  ! new format of file frame (CADRE)
+  ZGEOM (1)  = -1
+  ZGEOM (2)  = PERPK
+  ZGEOM (3)  = PELON0
+  ZGEOM (4)  = PELAT0
+  ZGEOM (5)  = PELONC
+  ZGEOM (6)  = PELATC
+  ZGEOM (7)  = PEDELX
+  ZGEOM (8)  = PEDELY
+  ZGEOM (9)  = PELX
+  ZGEOM (10) = PELY
+  ZGEOM (11) = PEXWN
+  ZGEOM (12) = PEYWN
+  ZGEOM (13) = PELON1
+  ZGEOM (14) = PELAT1
+  ZGEOM (15) = PELON2
+  ZGEOM (16) = PELAT2
+  ZGEOM (17) = _ZERO_             ! free
+  ZGEOM (18) = _ZERO_             ! free
+ENDIF
 
 IDOM  (1)  = KS
 IDOM  (2)  = KDOM

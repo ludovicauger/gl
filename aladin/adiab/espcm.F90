@@ -84,6 +84,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0G
 !        C. Fischer: 00-06-20 change cdconf=N or Y to S or T
 !        M. Szczech: 01-03-12 phasing->al15 (+ no more lmessp)
 !        M. Szczech: 01-03-16 thermodynamical ozone
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     ------------------------------------------------------------------
 #endif
 

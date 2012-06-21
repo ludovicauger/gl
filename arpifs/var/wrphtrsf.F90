@@ -16,6 +16,8 @@ SUBROUTINE WRPHTRSF (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,PQS,PTS,PSNS)
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
+!                              PQS,PTS,PSNS: trajectory to be written
+!                                        on a buffer          (input)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -45,32 +47,26 @@ SUBROUTINE WRPHTRSF (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,PQS,PTS,PSNS)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMTPHY  , ONLY : NLENGTS5B,TRAJPHSF
 USE YOMIOP   , ONLY : NPCKFTS5 ,NEXPBTS5
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KFIELDS
-INTEGER_M :: KJUMP
-INTEGER_M :: KPCT
-INTEGER_M :: KSTA
-INTEGER_M :: KSTEP
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KEND
+INTEGER_M,INTENT(IN) :: KFIELDS
+INTEGER_M,INTENT(IN) :: KJUMP
+INTEGER_M,INTENT(IN) :: KPCT
+INTEGER_M,INTENT(IN) :: KSTA
+INTEGER_M,INTENT(IN) :: KSTEP
+REAL_B,INTENT(IN)    :: PQS(NPROMA),PTS(NPROMA),PSNS(NPROMA)
 
-
-
-
-REAL_B :: PQS(NPROMA),PTS(NPROMA),PSNS(NPROMA)
-
-REAL_B :: ZGPS5  (((NPROMA*KFIELDS-1)/512+1)*512)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEN, ILENB, ILENP, ILENR, ILENRP, IREC,&
-             &ISTA, ISTAGPB, IWORDS, IZGPS5
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: ILENB, ISTAGPB, IWORDS
 
 
 INTERFACE
@@ -84,7 +80,6 @@ END INTERFACE
 
 !*       1.1       CALCULATE LENGTHS
 
-ILEN   = NPROMA*KFIELDS
 IWORDS = KEND-KSTA+1
 
 !*       1.2       WRITE OUT BUFFER

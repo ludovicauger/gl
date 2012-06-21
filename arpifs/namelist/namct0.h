@@ -26,7 +26,8 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
-              &,LFULLIMP,LVERTFE,NVSCH,LSLADREP,LVECADIN
+              &,LFULLIMP,LVERTFE,NVSCH,LSLADREP,LVECADIN &
+              &,LPC_OLD ,LPC_NOTR, LPC_XIDT, LPC_NESC, LPC_FULL
 
 !     ------------------------------------------------------------------
 

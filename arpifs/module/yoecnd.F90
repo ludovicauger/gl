@@ -18,7 +18,7 @@ REAL_B :: REPQMI
 !     -----------------------------------------------------------------
 !*    CONTROL PARAMETERS FOR MOIST PROCESSES
 
-! CEVAPCU(NFLEV):
+! CEVAPCU(NFLEVG):
 ! REPFLM :  Minimum flux to avoid zero division in ice proportion
 !           computations
 ! REPFLS :  Square-root of previous flux

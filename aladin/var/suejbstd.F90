@@ -8,7 +8,6 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMJG    , ONLY : REDNMC   ,FCEMN
 USE YEMLAP   , ONLY : NCPLM    ,NPME     ,RLEPDIN  ,RLEPINN
 USE YOMGEM   , ONLY : VP00
-USE YOMDYN   , ONLY : NLOSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA
 USE YEMGEO   , ONLY : ERPK
@@ -55,6 +54,7 @@ USE MPL_MODULE
 !     99-06-16 : M. Siroka : remove 'NONSEP93'
 !     01-03-15 : C. Fischer: FCEMN is now a f90 structure. SUECGES is now
 !                           called directly from SU0YOMB.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -186,18 +186,14 @@ DO JJ=1,NFLEVG
 ENDDO
 FCEMN%PSU= REDNMC*SQRT(ZVARSPU)
 FCEMN%PS = REDNMC*SQRT(ZVARSP)
-IF (NLOSP==1) FCEMN%PSU = FCEMN%PSU*VP00
-IF (NLOSP==1) FCEMN%PS  = FCEMN%PS *VP00
 
 ! is this usefull (and correct) for ALADIN ? (errors of wind, mass etc.)
 
 IF(KPRT>=1)THEN
   WRITE(NULOUT,*) 'Reducing NMC stdev by factor ',REDNMC
   WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-  IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
-  IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU
-  IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
-  IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS
+  WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
+  WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
   WRITE(NULOUT,*) '       Vor      unbal Div  '//&
    &'    Wind        mass    '//&
    &'     T       unbal T         Q'

@@ -11,7 +11,7 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
             &LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,&
             &LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
             &LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
-            &LSRCON   ,LSRCONT  ,&
+            &LSRCON   ,LSRCONT  ,LO3ABC   ,&
             &LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
             &LRAYLU   ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN
 USE YOEPHY   , ONLY : LEPHYS    ,&
@@ -117,6 +117,7 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 !        Modified by J.M. Piriou  : 2001-11-27 LSRCONT
 !        R. El Khatib : 2001-08-07 Pruning options
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
+!        Modified by Y. Bouteloup : 2002-03-05 LO3ABC
 !     ------------------------------------------------------------------
 #endif
 
@@ -161,6 +162,7 @@ LHUNEG=.TRUE.
 LNEIGE=.TRUE.
 LRNUMX=.FALSE.
 L2PHYS=.FALSE.
+LO3ABC=.FALSE.
 
 LCVRA=.FALSE.
 LGWDC=.FALSE.
@@ -532,10 +534,10 @@ WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
       &'' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,&
       &'' L2PHYS = '',L5,'' LCVEVAP = '',L5,&
       &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
-      &'' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5 &
+      &'' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5  &
      &)')&
  &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVEVAP,LCVDD,&
- &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT
+ &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT, LO3ABC
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 &
      &,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
      &,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&

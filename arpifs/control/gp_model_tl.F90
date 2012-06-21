@@ -37,6 +37,7 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !     Modifications.
 !     --------------
 !     C. Fischer   01-03-06: Merge LAM version into global code
+!     J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -48,7 +49,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
            &NGPBLKS  ,NDLON    ,NUNDEFLD
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
             &LSLAG    ,LOBS    ,LFULLIMP ,LNHDYN   ,&
-            &LRUBC    ,LRETCFOU,LELAM
+            &LRUBC    ,LRETCFOU,LELAM ,LPC_OLD , LPC_NOTR
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NFLDSLB2 ,NFLDOBB1 ,&
             &NSLB1
@@ -143,10 +144,10 @@ ELSE
 ENDIF
 
 ! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
+LLNHSFIRST=((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(.NOT.LFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF(4:4) == 'S')
+ &((LNHDYN.AND.LPC_OLD).OR.LPC_NOTR).AND.(CDCONF(4:4) == 'S')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations

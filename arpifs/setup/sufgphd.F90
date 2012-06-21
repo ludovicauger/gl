@@ -4,24 +4,25 @@ SUBROUTINE SUFGPHD
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVL   ,&
-            &NFLEVG   ,NSMAX    ,NFTHER   ,NFPASS   ,LGPQ
-USE YOMGEM   , ONLY : NDGLU    ,RC2P1    ,RC2M1    ,VP00 
+            &NFLEVG  ,NSMAX    ,NFTHER   ,NFPASS   ,LGPQ    ,&
+	    &LGPO3   ,LSPQ     ,LSPO3 
+USE YOMGEM   , ONLY : NDGLU, RSTRET ,RC2P1  ,RC2M1  ,VP00, NLOENG 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NOPGMR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TDT      ,HDUTIME  ,SLEVDHU  ,SLEVDHU2 ,&
-            &HDFRVOR  ,HDFRDIV  ,HDFRT    ,HDFRQ    ,HDFRO3   ,&
+            &HDFRVOR  ,HDFRDIV ,HDFRT    ,HDFRQ    ,HDFRO3   ,&
             &HDFRSV   ,HDFRSP
-USE YOMDFHD  , ONLY : REXPKDX
+USE YOMDFHD  , ONLY : REXPKDX  ,ROOFRP
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMSTA   , ONLY : STPRE
 USE YOMLEG   , ONLY : RMU
-USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,&
-            &RKO3MN   ,RKSMN    ,RFHDSP   ,RPWEN1   ,RPWEN2   ,&
-            &RPWES1   ,RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,&
-            &RFHDQ    ,RFHDO3   ,RFHDSV   ,RSCR     ,RSCRV    ,&
-            &RSCRT    ,RSCRQ    ,RSCRO3   ,RSCRS    ,RFDAL    ,&
-            &RFVAL    ,RFTAL    ,RFQAL    ,RFO3AL   ,RFSAL
+USE YOMFHD   , ONLY : RKDMN   ,RKVMN   ,RKTMN   ,RKQMN    ,&
+            &RKO3MN  ,RKSMN   ,RFHDSP  ,RPWEN1  ,RPWEN2   ,&
+            &RPWES1  ,RPWES2  ,RFHDVR  ,RFHDDV  ,RFHDT    ,&
+            &RFHDQ   ,RFHDO3  ,RFHDSV  ,RSCR    ,RSCRV    ,&
+            &RSCRT   ,RSCRQ   ,RSCRO3  ,RSCRS   ,RFDAL    ,&
+            &RFVAL   ,RFTAL   ,RFQAL   ,RFO3AL  ,RFSAL   ,RFDAAM
 USE YOMMP    , ONLY : MYLEVS
 
 
@@ -40,7 +41,7 @@ USE YOMMP    , ONLY : MYLEVS
 !        Explicit arguments :  None
 !        --------------------
 
-!        Implicit arguments :  None
+!        Implicit arguments :  YOMFHD
 !        --------------------
 
 !     Method.
@@ -64,7 +65,9 @@ USE YOMMP    , ONLY : MYLEVS
 !        M. TOLSTYKH (December 2000):  Vert. dependency for Fourier diffusion
 !        J.PADILLA BARBOSA (12/2000):Horiz. Dependency for Fourier Horiz. Diff.
 !        J.PADILLA BARBOSA (03/2001):REXPKDX in NAMDFHD and YOMDFHD
-
+!        M.Tolstykh 02/02 :  Bug corrections for latitudinal dependency
+!                            + some optimizations
+!        R. El Khatib 02-04-02 : roof ref. pressure
 ! -----------------------------------------------------------------------
 
 #endif
@@ -73,34 +76,28 @@ USE YOMMP    , ONLY : MYLEVS
 IMPLICIT NONE
 
 
-!     LOCAL:
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZBD(5,NFLEVL,0:NDGLG+1),ZCD(5,NFLEVL,0:NDGLG+1)
-REAL_B :: ZSNFI(0:NDGLG+1),ZFIP(0:NDGLG+1)
-REAL_B :: ZSNFIEXP(0:NDGLG+1),ZSTRETEXP(0:NDGLG+1)  
+REAL_B :: ZSNFI(0:NDGLG+1),ZFIP(0:NDGLG+1)  
 REAL_B :: ZRA(0:NDGLG+1),ZRC(0:NDGLG+1)
 REAL_B :: ZDFI(0:NDGLG+1),ZDFIC(0:NDGLG+1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IJEN, IJST, ILEV, IPN, IPP, JJ, JLEV, JM, JL
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IJEN, IJST, ILEV, IPN, IPP, JJ, JLEV, JM, JL, J
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LL3D
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDFI0, ZDFIN, ZDLAM, ZDT, ZEPS, ZKDMN0, ZKQMN0, ZKO3MN0,&
           &ZKSMN0, ZKTMN0, ZKVMN0, ZP1DHF, ZP2DHF, ZPKDHF, &
-          &ZSC, ZSNAF2, ZTT,& 
-          &ZSUMDFI, ZFACPI, &
-          &RSTRETEXP, PGMRAEXP, PGMRBEXP    
+          &ZSC, ZSNAF2, ZTT, ZC2P1, ZC2M1,ZSTRET
 
-!
+! -----------------------------------------------------------------------
+
 ZDT=ABS(TDT)
 IF (HDUTIME /= ZDT.AND.NOPGMR == 4) THEN
 
-! Initialize to zero         
-ZSUMDFI = 0.                 
-ZFACPI = 0.                
-RSTRETEXP= 0.
 
   WRITE(NULOUT,*)&
    &'SUFGPHD - Initialization of Fourier space horizontal &
@@ -113,30 +110,38 @@ RSTRETEXP= 0.
 
   LL3D=NFLEVG > 1
 
+! -----------------------------------------------------------------------
+
 !  0.  Preliminary initializations
 
 
 !  0.1 Vertical dependencies
 
+!
+!  ZSTRET is pseudo- stretching coefficient
+!
+  ZSTRET = RSTRET ** ((4._JPRB + REXPKDX)/4._JPRB)
   IF (LL3D) THEN
 
     ZEPS=1.E-6_JPRB
     IF (HDFRVOR < _ONE_.OR.HDFRDIV < _ONE_.OR.HDFRT < ZEPS &
-     &.OR.HDFRQ < ZEPS.OR.HDFRO3 < ZEPS.OR.HDFRSV < ZEPS) THEN
+     &.OR.HDFRQ < ZEPS) THEN
       WRITE(NULOUT,*) ' PROBLEM OF HDF* IN SUFGPHD '
       CALL ABOR1(' SUFGPHD')
     ENDIF
-    ZKDMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRDIV
+    HDFRO3 = MAX(ZEPS,HDFRO3)
+    HDFRSV = MAX(ZEPS,HDFRSV)
+    ZKDMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRDIV*ZSTRET*_TWO_/RPI)
     RKDMN = ZKDMN0 * ZDT
-    ZKVMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRVOR
+    ZKVMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRVOR*ZSTRET*_TWO_/RPI)
     RKVMN = ZKVMN0 * ZDT
-    ZKTMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRT
+    ZKTMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRT*ZSTRET*_TWO_/RPI)
     RKTMN = ZKTMN0 * ZDT
-    ZKQMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRQ
+    ZKQMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRQ*ZSTRET*_TWO_/RPI)
     RKQMN = ZKQMN0 * ZDT
-    ZKO3MN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRO3
+    ZKO3MN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRO3*ZSTRET*_TWO_/RPI)
     RKO3MN = ZKO3MN0 * ZDT
-    ZKSMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRSV
+    ZKSMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRSV*ZSTRET*_TWO_/RPI)
     RKSMN = ZKSMN0 * ZDT
     DO JLEV = 1, NFLEVL
       ILEV=MYLEVS(JLEV)
@@ -151,12 +156,12 @@ RSTRETEXP= 0.
       ELSEIF (STPRE(ILEV) >= ZP2DHF) THEN
 !             MEDIUM LAYER :
 !             THE DIFFUSION COEFFICIENT IS A(JN)/(PRESSURE-B(JN))
-        ZPKDHF = ZP1DHF/ STPRE(ILEV)
+        ZPKDHF = ZP1DHF/MAX(ROOFRP,STPRE(ILEV))
       ELSE
 !             HIGH LAYER (ABOVE SLEVDHU2) :
 !             THE DIFFUSION COEFFICIENT IS A(JN)/PRESSURE
 !             AND THE TRUNCATION IS MIN(NSMAX,NSREFDHU)
-        ZPKDHF = ZP1DHF/STPRE(ILEV)
+        ZPKDHF = ZP1DHF/MAX(ROOFRP,STPRE(ILEV))
       ENDIF
       RFHDVR(JLEV) = ZPKDHF
       RFHDDV(JLEV) = ZPKDHF
@@ -171,94 +176,75 @@ RSTRETEXP= 0.
       WRITE(NULOUT,*) ' PROBLEM OF HDF* IN SUFGPHD '
       CALL ABOR1(' SUFGPHD')
     ENDIF
-    ZKDMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRDIV
+    ZKDMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRDIV*ZSTRET*_TWO_/RPI)
     RKDMN = ZKDMN0 *ZDT
-    ZKVMN0 = (RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/HDFRVOR
+    ZKVMN0 =(RA**2/REAL(NSMAX*(NSMAX+1),JPRB))**2/(HDFRVOR*ZSTRET*_TWO_/RPI)
     RKVMN = ZKVMN0 *ZDT
-    RFHDVR(1) = 1._JPRB
-    RFHDDV(1) = 1._JPRB
+    RFHDVR(1) = _ONE_
+    RFHDDV(1) = _ONE_
   ENDIF
 
   RFHDSP = 1._JPRB
 
-!  IF (MYLEVS(NFLEVL) == NFLEVG) THEN
-!    WRITE(NULOUT,'(A18,4E16.5)') ' DIV. COEFFICIENT:'&
-!     &, ZKDMN0 ,RFHDVR(NFLEVL),RFHDVR(NFLEVL/2),RFHDVR(1)
-!  ENDIF
+  IF (MYLEVS(NFLEVL) == NFLEVG) THEN
+    WRITE(NULOUT,'(A80)')  &
+  & 'Equiv. modified damping times for DIV. and VOR. at the (pseudo) equator'
+    WRITE(NULOUT,'(2E16.5)') HDFRDIV * ZSTRET*2./RPI, HDFRVOR * ZSTRET*2./RPI 
+    WRITE(NULOUT,'(A38,6E16.5)') ' DIV., VOR, T COEFFICIENT, vert. dep.:'&
+     &, ZKDMN0, ZKVMN0, ZKTMN0 ,RFHDVR(NFLEVL),RFHDVR(NFLEVL/2),RFHDVR(1)
+  ENDIF
 
 !  0.2 Latitudes and related coefficients
+!
+
+! Define pseudo-latitudes taking into account pseudostretching
+
+  ZC2P1 = ZSTRET*ZSTRET + _ONE_
+  ZC2M1 = ZSTRET*ZSTRET - _ONE_ 
 
   DO JJ = 1, NDGLG
-    ZTT = (RC2P1*RMU(JJ)+RC2M1)/(RC2P1+RC2M1*RMU(JJ))
-    ZSNFI(JJ) = ASIN(ZTT)
+    ZTT = (ZC2P1*RMU(JJ)+ZC2M1)/(ZC2P1+ZC2M1*RMU(JJ))
+    ZSNFI(JJ) = - ASIN(ZTT) 
   ENDDO
-  ZSNFI(0)= _HALF_*RPI
-  ZSNFI(NDGLG+1)= -_HALF_*RPI
-  ZDFI0 = ZSNFI(1)-_HALF_*RPI
-  ZDFIN = ZSNFI(NDGLG)+_HALF_*RPI
+  ZSNFI(0)= -_HALF_*RPI
+  ZSNFI(NDGLG+1)= _HALF_*RPI
+  ZDFI0 = ZSNFI(1)+_HALF_*RPI
+  ZDFIN = ZSNFI(NDGLG)-_HALF_*RPI
+
+!  Midpoints and delta(fi)
 
   DO JJ = 1, NDGLG+1
     ZFIP(JJ) = _HALF_*(ZSNFI(JJ)+ZSNFI(JJ-1))
     ZDFI(JJ) = ZSNFI(JJ)-ZSNFI(JJ-1)
-    ZSUMDFI = ZSUMDFI + (ABS(ZDFI(JJ)))**((4.+REXPKDX)/4.)   
   ENDDO
-  ZFACPI = RPI/ZSUMDFI                          
-  ZDLAM = _TWO_*RPI/REAL(NDLON,JPRB)
+
+! centered delta fi etc 
+
   DO JJ = 1, NDGLG
     ZDFIC(JJ) = ZFIP(JJ+1)-ZFIP(JJ)
     ZRA(JJ) = COS(ZFIP(JJ))/ZDFI(JJ)
     ZRC(JJ) = COS(ZFIP(JJ+1))/ZDFI(JJ+1)
     RSCR(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKDMN
     RSCRV(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKVMN
-!Calculation of (Delta phi)' = ZFACPI*(Delta phi)
-    ZDFI(JJ) = ZDFI(JJ)/ABS(ZDFI(JJ))    &       
-    &  *(ABS(ZDFI(JJ)))**((4.+REXPKDX)/4.)*ZFACPI            
-    ZDFIC(JJ) = ZDFIC(JJ)/ABS(ZDFIC(JJ))  &       
-    &  *(ABS(ZDFIC(JJ)))**((4.+REXPKDX)/4.)*ZFACPI         
   ENDDO                                                       
-
-!Obtention of (phi)'
-  ZSNFIEXP(0)= _HALF_*RPI
-  ZSNFIEXP(NDGLG+1)= -_HALF_*RPI
-  DO JJ = 1, NDGLG
-    ZSNFIEXP(JJ)= ZSNFIEXP(JJ-1)+ZDFI(JJ)
-  ENDDO
-!A 'new' stretching factor corresponding to (phi)'
-  DO JJ = 1, NDGLG
-    ZSTRETEXP(JJ)= SQRT(ABS((RMU(JJ)-1.)*(SIN(ZSNFIEXP(JJ))+1) &
-    &             /(RMU(JJ)+1.)/(SIN(ZSNFIEXP(JJ))-1) ) )
-    RSTRETEXP= RSTRETEXP + ZSTRETEXP(JJ)
-  ENDDO
-    RSTRETEXP = RSTRETEXP/(NDGLG)
-
-!Map Factors 
-  PGMRAEXP= _HALF_*(RSTRETEXP+_ONE_/RSTRETEXP)
-  PGMRBEXP= _HALF_*(RSTRETEXP-_ONE_/RSTRETEXP)
-
-    DO JJ = 1, NDGLG
-      RSCR(JJ) = RSCR(JJ)*RSTRETEXP/(PGMRAEXP+PGMRBEXP*RMU(JJ))   
-      RSCRV(JJ) = RSCRV(JJ)*RSTRETEXP/(PGMRAEXP+PGMRBEXP*RMU(JJ)) 
-    ENDDO
 
   IF (LL3D) THEN
     DO JJ = 1, NDGLG
-      RSCRT(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKTMN &
-      & *RSTRETEXP/(PGMRAEXP+PGMRBEXP*RMU(JJ))
-      RSCRQ(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKQMN &
-      & *RSTRETEXP/(PGMRAEXP+PGMRBEXP*RMU(JJ))
-      RSCRO3(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKO3MN &
-      & *RSTRETEXP/(PGMRAEXP+PGMRBEXP*RMU(JJ))
-      RSCRS(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKSMN &
-      & *RSTRETEXP/(PGMRAEXP+PGMRBEXP*RMU(JJ))
+      RSCRT(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKTMN 
+      RSCRQ(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKQMN 
+      RSCRO3(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKO3MN 
+      RSCRS(JJ) = (SIN(ZFIP(JJ+1))-SIN(ZFIP(JJ)))/RKSMN
     ENDDO
   ENDIF
 
-!  0.3 Coefficients for polar extrapolation
+!  0.3 Coefficients for polar extrapolation (not used currently)
 
   RPWEN2 = -ZDFI(1)**2/(ZDFI(2)*(ZDFI(2)+_TWO_*ZDFI(1)))
   RPWEN1 = _ONE_ + RPWEN2
   RPWES2 = -ZDFI(NDGLG+1)**2/(ZDFI(NDGLG)*(ZDFI(NDGLG)+_TWO_*ZDFI(NDGLG+1)))
   RPWES1 = _ONE_ + RPWES2
+
+! Pole values for some coeffs
 
   RSCR(0) = _ONE_/RKDMN
   RSCR(NDGLG+1) = _ONE_/RKDMN
@@ -275,10 +261,12 @@ RSTRETEXP= 0.
     RSCRS(NDGLG+1) = _ONE_/RKSMN
   ENDIF
 
-!  IF (MYLEVS(NFLEVL) == NFLEVG) THEN
-!    WRITE(NULOUT,'(A18,4E16.5)') ' DIV. COEFFICIENT:'&
-!     &, ZKDMN0 ,RFHDVR(NFLEVL),RFHDVR(NFLEVL/2),RFHDVR(1)
-!  ENDIF
+  IF (MYLEVS(NFLEVL) == NFLEVG) THEN
+    WRITE(NULOUT,*) ' DIV. COEFFICIENT (in latitude):'
+    WRITE(NULOUT,'(1X,7E12.5)') (RKDMN/ZDT/ZDFIC(J),J=1,NDGLG,15)
+  ENDIF
+
+! -----------------------------------------------------------------------
 
 !  1. Initialize coefficients of diffusion solver, case  M #0
 
@@ -289,8 +277,12 @@ RSTRETEXP= 0.
     IJEN = NDGLG + 1 - IJST
     IPN = IJST - 1
     IPP = IJEN + 1
+
+! common coefficients for all arrays
+
     DO JL = 1, NFLEVL
       DO JJ = IJST, IJEN
+        ZDLAM = _TWO_*RPI/REAL(NLOENG(JJ),JPRB)
         ZSNAF2 = 4.0_JPRB*SIN(_HALF_*ZDLAM*REAL(JM,JPRB))**2/(ZDLAM**2)
         ZSC = _HALF_*ZSNAF2 * ZDFIC(JJ)&
           &* (_ONE_/COS(ZFIP(JJ))+_ONE_/COS(ZFIP(JJ+1)))
@@ -314,72 +306,98 @@ RSTRETEXP= 0.
       ZBD(3,JL,IPP) = _ZERO_
       ZBD(4,JL,IPP) = _ONE_
     ENDDO
-
+! subdiagonal matrix  (this matrix is diagonal with equal elements)
+    RFDAAM(IPP,JM) = _ZERO_
+    RFDAAM(IPN,JM) = _ZERO_
+    DO JJ = IJST,IJEN
+      RFDAAM(JJ,JM) = ZRA(JJ)/RA**2
+    ENDDO
 !  Initialize coefficients for 2x2 block tridiagonal solver
+
+! array for divergence diffusion
+
     DO JL = 1, NFLEVL
-      RFDAL(5,JL,IPP,JM) = _ZERO_
+!      RFDAL(5,JL,IPP,JM) = _ZERO_
       DO JJ = IJST,IJEN
-        RFDAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
+!        RFDAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
         ZBD(3,JL,JJ) = - RSCR(JJ)*RKDMN
         ZBD(2,JL,JJ) = RSCR(JJ)/RFHDDV(JL)
       ENDDO
     ENDDO
-    CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAL(1,1,0,JM))
+    CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,JM),RFDAL(1,1,0,JM))
+
+! array for vorticity diffusion (actually used for horiz. velocities)
 
     DO JL = 1, NFLEVL
-      RFVAL(5,JL,IPP,JM) = _ZERO_
       DO JJ = IJST,IJEN
-        RFVAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
         ZBD(3,JL,JJ) = - RSCRV(JJ)*RKVMN
         ZBD(2,JL,JJ) = RSCRV(JJ)/RFHDVR(JL)
       ENDDO
     ENDDO
-    CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFVAL(1,1,0,JM))
+    CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,JM),RFVAL(1,1,0,JM))
 
     IF (LL3D) THEN
+
+! array for T diffusion
+
       DO JL = 1, NFLEVL
-        RFTAL(5,JL,IPP,JM) = _ZERO_
         DO JJ = IJST,IJEN
-          RFTAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
           ZBD(3,JL,JJ) = - RSCRT(JJ)*RKTMN
           ZBD(2,JL,JJ) = RSCRT(JJ)/RFHDT(JL)
         ENDDO
       ENDDO
-      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFTAL(1,1,0,JM))
-      DO JL = 1, NFLEVL
-        RFQAL(5,JL,IPP,JM) = _ZERO_
-        DO JJ = IJST,IJEN
-          RFQAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
-          ZBD(3,JL,JJ) = - RSCRQ(JJ)*RKQMN
-          ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
+      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,JM),RFTAL(1,1,0,JM))
+
+! array for q diffusion
+
+      IF (LSPQ) THEN
+        DO JL = 1, NFLEVL
+          DO JJ = IJST,IJEN
+            ZBD(3,JL,JJ) = - RSCRQ(JJ)*RKQMN
+            ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
+          ENDDO
         ENDDO
-      ENDDO
-      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFQAL(1,1,0,JM))
-      DO JL = 1, NFLEVL
-        RFO3AL(5,JL,IPP,JM) = _ZERO_
-        DO JJ = IJST,IJEN
-          RFO3AL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
-          ZBD(3,JL,JJ) = - RSCRO3(JJ)*RKO3MN
-          ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)
+        CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,JM),RFQAL(1,1,0,JM))
+      ENDIF
+
+! array for O3 diffusion
+
+      IF (LSPO3) THEN
+        DO JL = 1, NFLEVL
+          DO JJ = IJST,IJEN
+            ZBD(3,JL,JJ) = - RSCRO3(JJ)*RKO3MN
+            ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)
+          ENDDO
         ENDDO
-      ENDDO
-      CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFO3AL(1,1,0,JM))
+        CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,JM),RFO3AL(1,1,0,JM))
+      ENDIF
+
+! array for passive scalars diffusion
+
       IF (NFPASS > 0) THEN
         DO JL = 1, NFLEVL
-          RFSAL(5,JL,IPP,JM) = _ZERO_
           DO JJ = IJST,IJEN
-            RFSAL(5,JL,JJ,JM) = ZRA(JJ)/RA**2
             ZBD(3,JL,JJ) = - RSCRS(JJ)*RKSMN
             ZBD(2,JL,JJ) = RSCRS(JJ)/RFHDSV(JL)
           ENDDO
         ENDDO
-        CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFSAL(1,1,0,JM))
+        CALL CCFHD(IPN,IPP,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,JM),RFSAL(1,1,0,JM))
       ENDIF
+
+    ENDIF
+! now shift the auxiliary array to the beginning, as RF(X)AL
+    IF (IPN /= 0) THEN
+      DO JJ = IPN, IPP
+        RFDAAM(JJ-IPN,JM) = RFDAAM(JJ,JM)
+      ENDDO
     ENDIF
 
   ENDDO
 
+! -----------------------------------------------------------------------
+
 ! 2. Initialize coefficients for M=0
+
   DO JL = 1, NFLEVL
     DO  JJ = 1, NDGLG
       ZBD(1,JL,JJ) = -(ZRA(JJ) + ZRC(JJ))/RA**2
@@ -397,98 +415,96 @@ RSTRETEXP= 0.
     ZBD(1,JL,0) = -4.0_JPRB/(ZDFI0*RA)**2
     ZBD(4,JL,NDGLG+1) = -4.0_JPRB/(ZDFIN*RA)**2
     ZBD(1,JL,NDGLG+1) = -4.0_JPRB/(ZDFIN*RA)**2
-    ZCD(2,JL,0) = 0._JPRB
-    ZCD(3,JL,0) = 0._JPRB
+    ZCD(2,JL,0) = _ZERO_
+    ZCD(3,JL,0) = _ZERO_
   ENDDO
+
+! subdiagonal matrix (it is diagonam with equal elements)
+
+  RFDAAM(NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
+  RFDAAM(0,0) = -4.0_JPRB/(ZDFI0*RA)**2
+  DO JJ = 1, NDGLG
+    RFDAAM(JJ,0) = ZRA(JJ)/RA**2
+  ENDDO
+
+! array for divergence diffusion
 
   DO JL = 1, NFLEVL
     DO JJ = 1, NDGLG
-      RFDAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
       ZBD(2,JL,JJ) = RSCR(JJ)/RFHDDV(JL)
       ZBD(3,JL,JJ) = -RSCR(JJ)*RKDMN
     ENDDO
-    RFDAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-    RFDAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
     ZBD(2,JL,0) = _ONE_/(RKDMN*RFHDDV(JL))
     ZBD(2,JL,NDGLG+1) = _ONE_/(RKDMN*RFHDDV(JL))
   ENDDO
+  CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,0),RFDAL(1,1,0,0))
 
-  CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAL(1,1,0,0))
+! array for vorticity diffusion (actually used for velocity components)
 
   DO JL = 1, NFLEVL
     DO JJ = 1, NDGLG
-      RFVAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
       ZBD(2,JL,JJ) = RSCRV(JJ)/RFHDVR(JL)
       ZBD(3,JL,JJ) = -RSCRV(JJ)*RKVMN
     ENDDO
-    RFVAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-    RFVAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
     ZBD(2,JL,0) = _ONE_/(RKVMN*RFHDVR(JL))
     ZBD(2,JL,NDGLG+1) = _ONE_/(RKVMN*RFHDVR(JL))
   ENDDO
-
-  CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFVAL(1,1,0,0))
+  CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,0),RFVAL(1,1,0,0))
 
   IF (LL3D) THEN
 
+! array for T diffusion
+
     DO JL = 1, NFLEVL
       DO JJ = 1, NDGLG
-        RFTAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
         ZBD(2,JL,JJ) = RSCRT(JJ)/RFHDT(JL)
         ZBD(3,JL,JJ) = -RSCRT(JJ)*RKTMN
       ENDDO
-      RFTAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-      RFTAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
       ZBD(2,JL,0) = _ONE_/(RKTMN*RFHDT(JL))
       ZBD(2,JL,NDGLG+1) = _ONE_/(RKTMN*RFHDT(JL))
     ENDDO
+    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,0),RFTAL(1,1,0,0))
 
-    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFTAL(1,1,0,0))
+! array for q diffusion
 
-    DO JL = 1, NFLEVL
-      DO JJ = 1, NDGLG
-        RFQAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
-        ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
-        ZBD(3,JL,JJ) = -RSCRQ(JJ)*RKQMN
-      ENDDO
-      RFQAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-      RFQAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-      ZBD(2,JL,0) = _ONE_/(RKQMN*RFHDQ(JL))
-      ZBD(2,JL,NDGLG+1) = _ONE_/(RKQMN*RFHDQ(JL))
-    ENDDO
-
-    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFQAL(1,1,0,0))
-
-    DO JL = 1, NFLEVL
-      DO JJ = 1, NDGLG
-        RFO3AL(5,JL,JJ,0) = ZRA(JJ)/RA**2
-        ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)
-        ZBD(3,JL,JJ) = -RSCRO3(JJ)*RKO3MN
-      ENDDO
-      RFO3AL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-      RFO3AL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
-      ZBD(2,JL,0) = _ONE_/(RKO3MN*RFHDO3(JL))
-      ZBD(2,JL,NDGLG+1) = _ONE_/(RKO3MN*RFHDO3(JL))
-    ENDDO
-
-    CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFO3AL(1,1,0,0))
-
-    IF (NFPASS > 0) THEN
-
+    IF (LSPQ) THEN
       DO JL = 1, NFLEVL
         DO JJ = 1, NDGLG
-          RFSAL(5,JL,JJ,0) = ZRA(JJ)/RA**2
+          ZBD(2,JL,JJ) = RSCRQ(JJ)/RFHDQ(JL)
+          ZBD(3,JL,JJ) = -RSCRQ(JJ)*RKQMN
+        ENDDO
+        ZBD(2,JL,0) = _ONE_/(RKQMN*RFHDQ(JL))
+        ZBD(2,JL,NDGLG+1) = _ONE_/(RKQMN*RFHDQ(JL))
+      ENDDO
+      CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,0),RFQAL(1,1,0,0))
+    ENDIF
+
+! array for O3 diffusion
+
+    IF (LSPO3) THEN
+      DO JL = 1, NFLEVL
+        DO JJ = 1, NDGLG
+          ZBD(2,JL,JJ) = RSCRO3(JJ)/RFHDO3(JL)
+          ZBD(3,JL,JJ) = -RSCRO3(JJ)*RKO3MN
+        ENDDO
+        ZBD(2,JL,0) = _ONE_/(RKO3MN*RFHDO3(JL))
+        ZBD(2,JL,NDGLG+1) = _ONE_/(RKO3MN*RFHDO3(JL))
+      ENDDO
+      CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,0),RFO3AL(1,1,0,0))
+    ENDIF
+
+! array for passive scalars diffusion
+
+    IF (NFPASS > 0) THEN
+      DO JL = 1, NFLEVL
+        DO JJ = 1, NDGLG
           ZBD(2,JL,JJ) = RSCRS(JJ)/RFHDSV(JL)
           ZBD(3,JL,JJ) = -RSCRS(JJ)*RKSMN
         ENDDO
-        RFSAL(5,JL,NDGLG+1,0) = 4.0_JPRB/(ZDFIN*RA)**2
-        RFSAL(5,JL,0,0) = -4.0_JPRB/(ZDFI0*RA)**2
         ZBD(2,JL,0) = _ONE_/(RKSMN*RFHDSV(JL))
         ZBD(2,JL,NDGLG+1) = _ONE_/(RKSMN*RFHDSV(JL))
       ENDDO
-
-      CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFSAL(1,1,0,0))
-
+      CALL CCFHD(0,NDGLG+1,NDGLG+1,NFLEVL,ZBD,ZCD,RFDAAM(0,0),RFSAL(1,1,0,0))
     ENDIF
 
   ENDIF

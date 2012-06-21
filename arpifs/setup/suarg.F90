@@ -10,7 +10,7 @@ USE YOMARG   , ONLY : JPMXLEV  ,JPDGSA   ,JPDGEN   ,NULOEN   ,&
             &UVBH     ,UGEMU    ,UTSTEP   ,NUTMAX   ,NUCMAX   ,&
             &NUDGL    ,NUDLON   ,NUFLEV   ,NUSMAX   ,NUHTYP   ,&
             &NUSTTYP  ,NUDATE   ,NUSSSS   ,USTRET   ,&
-            &UMUCEN   ,ULOCEN   ,UBETA
+            &UMUCEN   ,ULOCEN
 USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NINIGG   ,NPPPSH   ,&
             &NULDILA  ,NULERR
 USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI
@@ -318,7 +318,7 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
         IIAUX=0
         UGEMU=0._JPRB
         CALL ECHIEN(CLLEC,IIAUX,NUSTTYP,LLMAP,NUSMAX,NUDGL,&
-         &NUDLON,IULIM,IUMEN,UGEMU,UBETA,NUFLEV,ZPREF,UVALH,UVBH,&
+         &NUDLON,IULIM,IUMEN,UGEMU,NUFLEV,ZPREF,UVALH,UVBH,&
          &1,ZEPS,NULOUT)
         UMUCEN=1._JPRB
         ULOCEN=0._JPRB
@@ -421,10 +421,12 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
         UMUCEN=ZMUCEN
         ULOCEN=ZLOCEN
       ELSE
-        CALL ETGBSEC2(ISEC2,ILEN2,ZSEC2,ILENR2,IUDGL,IUDLON,&
-         &UBETA,IUSMAX,IUSTTYP,NULIM(1),IDIMEN,&
-         &UGEMU(1),IDGEMU,IUFLEV,ZVALH,ZVBH,&
-         &ILEVMN,ILEVMX,NULOUT)
+        ! Needs remake to new LAM domain definition parameters
+        CALL ABOR1('SUARG: REMAKE ETGBSEC2')
+!       CALL ETGBSEC2(ISEC2,ILEN2,ZSEC2,ILENR2,IUDGL,IUDLON,&
+!        &UBETA,IUSMAX,IUSTTYP,NULIM(1),IDIMEN,&
+!        &UGEMU(1),IDGEMU,IUFLEV,ZVALH,ZVBH,&
+!        &ILEVMN,ILEVMX,NULOUT)
 !                 Truncations
         NUSMAX=IUSMAX
         NUSTTYP=IUSTTYP
@@ -521,10 +523,12 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
           NULOEN(JGL)=IULOEN(JGL)
         ENDDO
       ELSE
-        CALL ETGBSEC2(ISEC2,ILEN2,ZSEC2,ILENR2,IUDGL,IUDLON,&
-         &UBETA,IUSMAX,IUSTTYP,NULIM,IDIMEN,&
-         &UGEMU(1),IDGEMU,IUFLEV,ZVALH,ZVBH,&
-         &ILEVMN,ILEVMX,NULOUT)
+        ! Needs remake to new LAM domain definition parameters
+        CALL ABOR1('SUARG: REMAKE ETGBSEC2')
+!       CALL ETGBSEC2(ISEC2,ILEN2,ZSEC2,ILENR2,IUDGL,IUDLON,&
+!        &UBETA,IUSMAX,IUSTTYP,NULIM,IDIMEN,&
+!        &UGEMU(1),IDGEMU,IUFLEV,ZVALH,ZVBH,&
+!        &ILEVMN,ILEVMX,NULOUT)
 
 !                 Grid definition
         NUHTYP=0
@@ -683,8 +687,7 @@ IF(NARGS > 0 .OR. NFPCT0==0) THEN
        &JGL+IDGNH,NULOEN(IDGNH+1-JGL),JGL+IDGNH,NUMEN(IDGNH+1-JGL)
     ENDDO
   ELSE
-    WRITE(UNIT=NULOUT,FMT='('' NUSTTYP = '',I3, '' UBETA = '',&
-     &F9.6)') NUSTTYP, UBETA
+    WRITE(UNIT=NULOUT,FMT='('' NUSTTYP = '',I3)') NUSTTYP
     WRITE(UNIT=NULOUT,FMT='(&
      &'' ISTROE = '',I3, '' IDOM   = '',I3, &
      &'' IDLUN  = '',I3, '' IDLUX  = '',I3)')&
@@ -693,26 +696,14 @@ IF(NARGS > 0 .OR. NFPCT0==0) THEN
      &'' IDGUN  = '',I3, '' IDGUX  = '',I3,&
      &'' IDZONL = '',I3, '' IDZONG = '',I3)')&
      &NULIM(5), NULIM(6), NULIM(7), NULIM(8) 
+    WRITE(UNIT=NULOUT,FMT='('' ZRPK = '',E13.3)') UGEMU(2)
     WRITE(UNIT=NULOUT,FMT='(&
-     &'' IROTEQ = '',I3, '' ISOTRP  = '',I3, &
-     &'' IGIV0  = '',I3)') &
-     &INT(UGEMU(1)), INT(UGEMU(11)), INT(UGEMU(12)) 
+     &'' ZLON0 = '',E13.3, '' ZLAT0 = '',E13.3, &
+     &'' ZLONC = '',E13.3, '' ZLATC = '',E13.3)') &
+     &UGEMU(3), UGEMU(4), UGEMU(5), UGEMU(6)  
     WRITE(UNIT=NULOUT,FMT='(&
-     &'' ZLONR = '',E13.3, '' ZLATR = '',E13.3, &
-     &'' ZLON1 = '',E13.3, '' ZLAT1 = '',E13.3)') &
-     &UGEMU(2), UGEMU(3), UGEMU(4), UGEMU(5)  
-    WRITE(UNIT=NULOUT,FMT='(&
-     &'' ZLON2 = '',E13.3, '' ZLAT2 = '',E13.3, &
-     &'' ZLON0 = '',E13.3, '' ZLAT0 = '',E13.3)') &
-     &UGEMU(6), UGEMU(7), UGEMU(8), UGEMU(9)  
-    WRITE(UNIT=NULOUT,FMT='(&
-     &'' ZRPK  = '',E13.3,  &
-     &'' ZLX   = '',E13.3, '' ZLY   = '',E13.3)') &
-     &UGEMU(10), UGEMU(13), UGEMU(14)
-    WRITE(UNIT=NULOUT,FMT='(&
-     &'' ZDELX = '',E13.3, '' ZDELY = '',E13.3, &
-     &'' ZXWN  = '',E13.3, '' ZYWN  = '',E13.3)') &
-     &UGEMU(15), UGEMU(16), UGEMU(17), UGEMU(18) 
+     &'' ZDELX = '',E13.3, '' ZDELY = '',E13.3)') &
+     &UGEMU(7), UGEMU(8)
   ENDIF
 ENDIF
 RETURN

@@ -8,7 +8,8 @@ SUBROUTINE RDRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !**** *RDRADCOF* - Read out the constants for solar and thermal radiation
 
 !     Purpose.  Read out the constants for solar and thermal radiation
-!     --------  from work file
+!     --------  (grid-point transmission coefficients) from work file:
+!               they are used in the simplified physics.
 
 !**   Interface.
 !     ----------
@@ -19,7 +20,8 @@ SUBROUTINE RDRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !                              KEND     - end adress           (input)
 !                              KJUMP    - offset into gp array (input)
 !                              KFIELDSS - number of fields     (input)
-!                              KFIELDST
+!                              KFIELDST (currently useless)
+!                              PRAB3C to PAC: transmission coefficients (output)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -28,7 +30,7 @@ SUBROUTINE RDRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !     -------
 
 !     Externals. EMPTB - interface to packing routines
-!     ---------- MIOREAD - read routine from MIO package
+!     ----------
 
 !     Reference.
 !     ----------
@@ -48,7 +50,7 @@ SUBROUTINE RDRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMRCOEF , ONLY : LGLOBRAD &
                     &, NLENGSRB ,SOLRAD &
                     &, NLENGTRB ,THERRAD &
@@ -56,38 +58,35 @@ USE YOMRCOEF , ONLY : LGLOBRAD &
                     &, NPCKFTHR ,NEXPBTHR &
                     &, NLATWR   ,NLATRD
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KFIELDSS
-INTEGER_M :: KFIELDST
-INTEGER_M :: KJUMP
-INTEGER_M :: KPCT
-INTEGER_M :: KSTA
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KEND
+INTEGER_M,INTENT(IN) :: KFIELDSS
+INTEGER_M,INTENT(IN) :: KFIELDST
+INTEGER_M,INTENT(IN) :: KJUMP
+INTEGER_M,INTENT(IN) :: KPCT
+INTEGER_M,INTENT(IN) :: KSTA
 
-
-
-
-REAL_B :: PRAB3C(NPROMA,NFLEVG),PRAB3N(NPROMA,NFLEVG)&
+! * OUTPUT:
+REAL_B,INTENT(OUT) :: PRAB3C(NPROMA,NFLEVG),PRAB3N(NPROMA,NFLEVG)&
     &,PRAB4C(NPROMA,NFLEVG),PRAB4N(NPROMA,NFLEVG)&
     &,PRAB6C(NPROMA,NFLEVG),PRAB6N(NPROMA,NFLEVG)
-REAL_B :: PRAT1C(NPROMA,NFLEVG),PRAT1N(NPROMA,NFLEVG)&
+REAL_B,INTENT(OUT) :: PRAT1C(NPROMA,NFLEVG),PRAT1N(NPROMA,NFLEVG)&
     &,PRAT2C(NPROMA,NFLEVG),PRAT2N(NPROMA,NFLEVG)&
     &,PRAT3C(NPROMA,NFLEVG),PRAT3N(NPROMA,NFLEVG)&
     &,PRAT4C(NPROMA,NFLEVG),PRAT4N(NPROMA,NFLEVG)&
     &,PRAT5C(NPROMA,NFLEVG),PRAT5N(NPROMA,NFLEVG)&
     &,PCOR  (NPROMA,NFLEVG)
-REAL_B :: PAC(NFLEVG+1,NFLEVG+1)
+REAL_B,INTENT(OUT) :: PAC(NFLEVG+1,NFLEVG+1)
 
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKSS, IJUMP, ILENBS, ILENBT, ILENRS,&
-             &ILENRT, IPCKUNITS, IRECS, IRECT, ISTAGPSB, &
-             &ISTAGPTB, ISTAS, ISTAT, IWORDS, IWORDT, IZGPSR, &
-             &IZGPTR, JF
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IBLOCKSS, IJUMP, ILENBS, ILENBT, IPCKUNITS, ISTAGPSB, &
+             &ISTAGPTB, IWORDS, IWORDT, JF
 
 
 INTERFACE

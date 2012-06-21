@@ -28,11 +28,15 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
             &MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,&
             &MSLB1C9  ,MSLB1SP9 ,MSLB1SP0 ,&
             &MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1QP9 ,MSLB1LP9 ,&
-            &MSLB1IP9 ,MSLB1AP9 ,MSLB1O3P9,MSLB1RSSA9,RPARSL1
+            &MSLB1IP9 ,MSLB1AP9 ,MSLB1O3P9,MSLB1RSSA9,RPARSL1 ,&
+            &MSLB1PCU9 ,MSLB1PCV9 ,MSLB1PCT9  ,&
+            &MSLB1PCPD9 ,MSLB1PCVD9 ,MSLB1PCSP9 
 USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
             &MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,MSLB2PD1 ,&
             &MSLB2VD1 ,MSLB2Y1  ,MSLB2SV1 ,MSLB2SP1 ,&
-            &MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2VCVWEI
+            &MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2VCVWEI,&
+            &MSLB2PCU1 ,MSLB2PCV1 ,MSLB2PCT1  ,&
+            &MSLB2PCPD1 ,MSLB2PCVD1 ,MSLB2PCSP1
 USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
            &NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
            &NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
@@ -125,6 +129,7 @@ USE YOMFIMP  , ONLY : &
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
 !     Modified 15-10-01 D.Salmond: FULLIMP mods.
+!     Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -414,6 +419,10 @@ DO JSTGLO=1,NGPTOT,NPROMA
       &,PB1(1,MSLB1O39),PB1(1,MSLB1L9),PB1(1,MSLB1I9),PB1(1,MSLB1A9) &
       &,PB1(1,MSLB1SV9),PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
       &,PB1(1,MSLB1PD9),PB1(1,MSLB1Y9) &
+      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
+      &,PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9) &
+      &,PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9) &
+      !--------------------------------------------------------
       &,PB1(1,MSLB1RSSA9) &
       &,PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0) &
       &,PB1(1,MSLB1VD0),PB1(1,MSLB1PD0) &
@@ -427,7 +436,12 @@ DO JSTGLO=1,NGPTOT,NPROMA
       &,PB2(1,MSLB2O31,IBL),PB2(1,MSLB2L1,IBL) &
       &,PB2(1,MSLB2I1,IBL),PB2(1,MSLB2A1,IBL),PB2(1,MSLB2SV1,IBL) &
       &,PB2(1,MSLB2VD1,IBL),PB2(1,MSLB2PD1,IBL) &
-      &,PB2(1,MSLB2Y1,IBL),PB2(1,MSLB2SP1,IBL) &
+      &,PB2(1,MSLB2Y1,IBL) &
+      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
+      &,PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL) &
+      &,PB2(1,MSLB2PCPD1,IBL), PB2(1,MSLB2PCVD1,IBL), PB2(1,MSLB2PCSP1,IBL) &
+      !--------------------------------------------------------
+      &,PB2(1,MSLB2SP1,IBL) &
       &,ZQX,ZQY &
       &,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
       &,ZO39,ZL9,ZI9,ZA9,ZC9 &
@@ -468,6 +482,10 @@ DO JSTGLO=1,NGPTOT,NPROMA
       &,PB1(1,MSLB1O39),PB1(1,MSLB1L9),PB1(1,MSLB1I9),PB1(1,MSLB1A9) &
       &,PB1(1,MSLB1SV9),PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
       &,PB1(1,MSLB1PD9),PB1(1,MSLB1Y9) &
+      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
+      &,PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9) &
+      &,PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9) &
+      !--------------------------------------------------------
       &,PB1(1,MSLB1RSSA9) &
       &,PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0) &
       &,PB1(1,MSLB1VD0),PB1(1,MSLB1PD0) &
@@ -481,7 +499,12 @@ DO JSTGLO=1,NGPTOT,NPROMA
       &,PB2(1,MSLB2O31,IBL),PB2(1,MSLB2L1,IBL) &
       &,PB2(1,MSLB2I1,IBL),PB2(1,MSLB2A1,IBL),PB2(1,MSLB2SV1,IBL) &
       &,PB2(1,MSLB2VD1,IBL),PB2(1,MSLB2PD1,IBL) &
-      &,PB2(1,MSLB2Y1,IBL),PB2(1,MSLB2SP1,IBL) &
+      &,PB2(1,MSLB2Y1,IBL) &
+      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
+      &,PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL) &
+      &,PB2(1,MSLB2PCPD1,IBL), PB2(1,MSLB2PCVD1,IBL), PB2(1,MSLB2PCSP1,IBL) &
+      !--------------------------------------------------------
+      &,PB2(1,MSLB2SP1,IBL) &
       &,ZQX,ZQY &
       &,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
       &,ZO39,ZL9,ZI9,ZA9,ZC9 &

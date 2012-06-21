@@ -38,7 +38,7 @@ subroutine estsiga (cdtype)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
 USE YOMJG    , ONLY : FCEMN    ,NOFCEF
@@ -49,23 +49,35 @@ USE YOMFCEB  , ONLY : FCEBUF
 USE YOMLUN   , ONLY : NULERR
 USE YOMGC    , ONLY : GEMU     ,GM
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-
-REAL_B :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
-CHARACTER*2 CDTYPE
+! * PARAMETER INTEGER SCALARS:
 INTEGER_M, PARAMETER :: JPVARS=8
+
+! * LOCAL REAL ARRAYS:
+REAL_B :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+
+! * LOCAL CHARACTER SCALARS:
+CHARACTER*2 CDTYPE
+
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: ioff_l(JPVARS)
-INTEGER_M :: imaxrecs,ireads,idum,imaxrexcs,ipct,istc,iendc &
-       &,ioff,istrow,iendrow,ilon,irof &
-       &,jkglo,jk,jvar,jlev,jjpct,jlat,jlon
-REAL_B :: zgrow,zdt,zreduc,zdum
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev
+
+! * LOCAL REAL SCALARS:
+REAL_B :: zgrow,zdt,zreduc
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
+
+!-----------------------------------------------------------------------
+
 ioff_l=(/NANEBU,NANEBV,NANEBZ,NANEBSP,NANEBT,NANEBVO,NANEBQ,NANEBO3/)
 
 !--- zgrow   = error growth rate time constant (per day) and

@@ -3,6 +3,7 @@
  &,PTT9L,PTT9M,PSPT9L,PSPT9M &
  &,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M &
  &,PEDOTT9,PVCASRST9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
+ &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCSVDNLT9 &
  &,PVORT9,PUT9L,PVT9L &
  &,CDLOCK)
 
@@ -53,14 +54,21 @@
 !           PSVD9M     - meridian derivative of t-dt 'd-hat' (NH).
 !           PEDOTT9    - t-dt 'eta dot' (used in SL2TL for traj research).
 !           PVCASRST9  - t-dt "(a/rs)" (used in SL2TL for traj research).
-!           PUNLT9     - t-dt NL term for extrapolation in 2TLSL U-wind eqn.
-!           PVNLT9     - t-dt NL term for extrapolation in 2TLSL V-wind eqn.
-!           PTNLT9     - t-dt NL term for extrapolation in 2TLSL T eqn.
-!           PSPNLT9    - t-dt NL term for extrapolation in 2TLSL continuity eq.
-!           PSVDNLT9   - t-dt NL term for extrapolation in 2TLSL 'd-hat' eqn.
-!           PSPDNLT9   - t-dt NL term for extrapolation in 2TLSL 'P-hat' eqn.
+!           PUNLT9     - t-dt NL term for extrapolation in 2TLSL U-wind eqn. (predictor)
+!           PVNLT9     - t-dt NL term for extrapolation in 2TLSL V-wind eqn. (predictor)
+!           PTNLT9     - t-dt NL term for extrapolation in 2TLSL T eqn. (predictor)
+!           PSPNLT9    - t-dt NL term for extrapolation in 2TLSL continuity eq. (predictor)
+!           PSVDNLT9   - t-dt NL term for extrapolation in 2TLSL 'd-hat' eqn. (predictor)
+!           PSPDNLT9   - t-dt NL term for extrapolation in 2TLSL 'P-hat' eqn. (predictor)
 !           PYNLT9     - t-dt NL term for extrapolation in 2TLSL eqns,
 !                        relative to the 'Y' term (NL SI terms).
+!          PCUNLT9      - nonlinear term in U-equn at t. (corrector)
+!          PCVNLT9      - nonlinear term in V-equn at t. (corrector)
+!          PCTNLT9      - nonlinear term in T-equn at t. (corrector)
+!          PCSPDNLT9    - nonlinear term in "P-hat"-equn at t. (corrector)
+!          PCSVDNLT9    - nonlinear term in "d-hat"-equn at t. (corrector)
+!          PCSPNLT9    - nonlinear term in continuity-equn at t      (corrector)
+
 !           PVORT9     - t-dt vorticity.
 !           PUT9L      - zonal derivative of t-dt U-wind.
 !           PVT9L      - zonal derivative of t-dt V-wind.
@@ -111,6 +119,7 @@
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        J.Vivoda (03-2002) PC scheme for NH dynamics (PC_XXXX keys)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -118,13 +127,13 @@
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,&
             &NPROMA   ,NPROMVC  ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMCT0   , ONLY : LTWOTL    ,LNHDYN   ,LVSLWBC
+USE YOMCT0   , ONLY : LTWOTL    ,LNHDYN   ,LVSLWBC  ,&
+            &LPC_NESC  ,LPC_XIDT ,LPC_OLD, LPC_FULL, LPC_NOTR
 USE YOMGT9B  , ONLY : GT9BUF
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
 
 ! * INPUT:
 LOGICAL,INTENT(IN)   ::  LDFULLIMP
@@ -164,6 +173,15 @@ REAL_B,INTENT(OUT) ::  PSPNLT9 (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSVDNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSPDNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PYNLT9  (NPROMA,NFLEVG)
+
+REAL_B,INTENT(OUT) ::  PCUNLT9  (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PCVNLT9  (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PCTNLT9  (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PCSPNLT9 (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PCSVDNLT9(NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PCSPDNLT9(NPROMA,NFLEVG)
+
+
 REAL_B,INTENT(OUT) ::  PVORT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PUT9L   (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVT9L   (NPROMA,NFLEVG)
@@ -231,24 +249,30 @@ IF (LTWOTL) THEN
         CALL EMPTB(IWORDS,PVCASRST9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
          &IPACK,IEXPB)
       ENDIF
-      CALL EMPTB(IWORDS,PUNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-       &IPACK,IEXPB)
-      CALL EMPTB(IWORDS,PVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-       &IPACK,IEXPB)
+      IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
+        CALL EMPTB(IWORDS,PUNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
     ENDIF
     IF (NFTHER > 0) THEN
-      IF(LDFULLIMP)THEN
+      IF(LDFULLIMP.OR.LPC_FULL)THEN
         CALL EMPTB(IWORDS,PTT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
         CALL EMPTB(IWORDS,PQT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
         CALL EMPTB(IWORDS,PTT9L(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
         CALL EMPTB(IWORDS,PTT9M(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
       ENDIF
-      CALL EMPTB(IWORDS,PTNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+      IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
+        CALL EMPTB(IWORDS,PTNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
+    ENDIF
+    IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
+      CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
        &IPACK,IEXPB)
     ENDIF
-    CALL EMPTB(IWORDS,PSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-     &IPACK,IEXPB)
-    IF(LDFULLIMP)THEN
+    IF(LDFULLIMP.OR.LPC_FULL)THEN
       IF(LSPO3.OR.LGPO3) THEN
         CALL EMPTB(IWORDS,PO3T9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
       ENDIF
@@ -261,18 +285,55 @@ IF (LTWOTL) THEN
       IF(LSPA.OR.LGPA) THEN
         CALL EMPTB(IWORDS,PAT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
       ENDIF
+      IF(LNHDYN) THEN
+        CALL EMPTB(IWORDS,PSPD9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PSVD9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PSPD9L(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PSVD9L(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PSPD9M(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PSVD9M(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
     ENDIF
-    IF (LNHDYN) THEN
-      CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
-       &ISTAGPB,IPACK,IEXPB)
-      CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
-       &ISTAGPB,IPACK,IEXPB)
-      CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-       &IPACK,IEXPB)
+    IF( LPC_FULL.OR.LPC_NOTR )THEN
+        IF (NFLEVG > 1) THEN
+           CALL EMPTB(IWORDS,PCUNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+            &IPACK,IEXPB)
+           CALL EMPTB(IWORDS,PCVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+            &IPACK,IEXPB)
+        ENDIF
+        IF (NFTHER > 0) THEN
+           CALL EMPTB(IWORDS,PCTNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+            &IPACK,IEXPB)
+        ENDIF
+        CALL EMPTB(IWORDS,PCSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        IF (LNHDYN) THEN
+          CALL EMPTB(IWORDS,PCSVDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+           &IPACK,IEXPB)
+          CALL EMPTB(IWORDS,PCSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+           &IPACK,IEXPB)
+        ENDIF
+    ENDIF
+    IF(LNHDYN) THEN
+      IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
+        CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
+         &ISTAGPB,IPACK,IEXPB)
+        CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
+         &ISTAGPB,IPACK,IEXPB)
+      ENDIF
+      IF(LPC_OLD)THEN
+        CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
     ENDIF
   ENDDO
-
-  IF(LDFULLIMP)THEN
+  IF(LDFULLIMP.OR.LPC_FULL)THEN
     DO JVAR=1,NFPASS
       DO JF=1,NFLEVG
         CALL EMPTB(IWORDS,PSVT9(KSTA,JF,JVAR),GT9BUF%GPBUF,&
@@ -283,9 +344,7 @@ IF (LTWOTL) THEN
     CALL EMPTB(IWORDS,PSPT9L(KSTA),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
     CALL EMPTB(IWORDS,PSPT9M(KSTA),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
   ENDIF
-
 ELSE
-
   DO JF=1,NFLEVG
     CALL EMPTB(IWORDS,PDIVT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
     CALL EMPTB(IWORDS,PUT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)

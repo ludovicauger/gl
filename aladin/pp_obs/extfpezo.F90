@@ -1,6 +1,5 @@
-SUBROUTINE EXTFPEZO(KNFG,KNFL,KFIELDS,&
-                    &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,&
-                    &PREALG,KNFD,KFLDOFF)
+SUBROUTINE EXTFPEZO(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,&
+ &KNFD,KFLDOFF)
 
 
 #include "tsmbkind.h"
@@ -38,8 +37,6 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
 !          KSTAF    - first field to be extracted
-!          KPCKF    - packing factor
-!          KEXPB    - number of bits used for exponent when packing
 !          KNFD     - number of fields in each processor
 !          KFLDOFF  - offset before the first global field belonging to my proc.
 !        OUTPUT:
@@ -71,6 +68,7 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !     --------------
 !       R. El Khatib 99-01-28 Contigus distribution + simplifications
 !       R. Randriamampianina 00-11-02 Remove all *IO* 
+!       R. El Khatib : 01-08-07 Pruning options
 !     -----------------------------------------------------------------
 #endif
 
@@ -79,7 +77,6 @@ IMPLICIT NONE
 
 
 INTEGER_M, INTENT(IN)  :: KNFL, KNFG, KFIELDS, KSTAF
-INTEGER_M, INTENT(IN)  :: KPCKF, KEXPB
 INTEGER_M, INTENT(IN)  :: KLENGPB, KSTAGPB(NFPEBLKS)
 INTEGER_M, INTENT(IN)  :: KFLDOFF(NPROC), KNFD(NPROC)
 REAL_B,    INTENT(IN)  :: PGPBUF(KLENGPB)
@@ -96,7 +93,7 @@ REAL_B :: ZEFP(NFPROMEL,KFIELDS), ZEZONEL(NFPEL,KNFG)
 INTEGER_M :: IEGPIND(NFPEX,NPROC),IFPED(NPROC),IEGPOFF(NPROC)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEBLK, IEND, IFLD, IOFF, IREADS, IST, ISTBLK,&
+INTEGER_M :: IEBLK, IEND, IFLD, IOFF, IREADS, IST, &
              &JE, JEL, JFLD, JFP, JROC
 
 !     LOCAL REAL SCALARS
@@ -117,7 +114,6 @@ END INTERFACE
 !*       2. COPY FROM LOCAL NFPROMEL FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
 
-ISTBLK=1
 DO JEL=1,NFPEL,NFPROMEL
 
   IEBLK=(JEL-1)/NFPROMEL + 1
@@ -125,8 +121,7 @@ DO JEL=1,NFPEL,NFPROMEL
   IST=1
   IEND=MIN(NFPROMEL,NFPEL-JEL+1)
 
-  CALL SC2RDGFP(NFPROMEL,IEBLK,KFIELDS,ISTBLK,PGPBUF,&
-   &KLENGPB,KSTAGPB(IEBLK),1,IST,IEND,KPCKF,KEXPB,ZEFP)
+  CALL SC2RDGFP(NFPROMEL,KFIELDS,PGPBUF,KSTAGPB(IEBLK),IST,IEND,ZEFP)
 
   DO JFLD=1,KNFG
     IFLD=JFLD+KSTAF-1

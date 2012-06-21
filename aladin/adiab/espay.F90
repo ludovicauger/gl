@@ -31,19 +31,20 @@ SUBROUTINE ESPAY(CDCONF)
 !        Modified : 95-06-07  F90-LD
 !        R. El Khatib 99-04-07 : NRUBC=2
 !        C. Fischer 00-04-10  change CDCONF='Y' to 'S' + ncurrent_iter
+!        03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !----------------------------------------------------------------------
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NUMP     ,NFLEVL
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,&
-                      &SPSP     ,SPEVELT1
+                      &SPSP     ,SPEVELT1,SPDIV    ,SPSVD
 USE YEMSP    , ONLY : SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,SPEVELT9
 USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,&
                       &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC  ,&
                       &NSITER   ,NCURRENT_ITER
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RKAPPA
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  , LPC_NOTR
 USE YOMCT3   , ONLY : NSTEP
 USE YEMDYN   , ONLY : XKCOEF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -59,6 +60,12 @@ REAL_B :: ZGPT   (       NSPEC2)
 REAL_B :: ZEVITER(       NSPEC2)
 REAL_B :: ZSPGPT3(NSPEC2)
 
+REAL_B :: ZPCDIV(NFLSUR,NSPEC2)
+REAL_B :: ZPCT  (NFLSUR,NSPEC2)
+REAL_B :: ZPCSPD(NFLSUR,NSPEC2)
+REAL_B :: ZPCSVD(NFLSUR,NSPEC2)
+REAL_B :: ZPCSP (NSPEC2)
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDUM, IM, IN, ISPFIELDS, JA, JB, JLEV, JMLOC, JN, JSE, KTIMLEV
 
@@ -72,9 +79,18 @@ REAL_B :: ZBDT
 IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
 !*    1. Copy "Y" to local array
 !    -----------------------------------
-  IF (LNHDYN) THEN
-    ZYITER (:,:) = SPSPD(:,:)
-  ELSEIF (NRUBC > 0) THEN
+  IF (LNHDYN.AND.LPC_OLD) THEN
+      ZYITER (:,:) = SPSPD(:,:)
+  ELSEIF( LPC_NOTR )THEN
+      ZPCDIV(:,:) = SPDIV(:,:)
+      ZPCT  (:,:) = SPT  (:,:)
+      ZPCSP (:)   = SPSP (:)
+      IF( LNHDYN )THEN
+        ZPCSVD(:,:) = SPSVD(:,:)
+        ZPCSPD(:,:) = SPSPD(:,:)
+      ENDIF
+  ENDIF
+  IF (NRUBC > 0) THEN
     ZGPT (:)     = SPSP(:)
   ENDIF
 !----------------------------------------------------------------------
@@ -144,9 +160,17 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'S') THEN
 !*    5. Make corrections for NH case.
 !    ----------------------
 
-  IF (LNHDYN) THEN
+  IF( LPC_OLD.AND.LNHDYN )THEN           
     SPT(:,:)   = SPT(:,:)   - RD*SITR*ZYITER(:,:)/RCVD
     SPSPD(:,:) = SPSPD(:,:) - RCPD *  ZYITER(:,:)/RCVD
+  ELSEIF( LPC_NOTR )THEN
+    SPDIV(:,:) = SPDIV(:,:) + ZPCDIV(:,:) 
+    SPT  (:,:) = SPT  (:,:) + ZPCT  (:,:) 
+    SPSP (:)   = SPSP (:)   + ZPCSP (:) 
+    IF( LNHDYN )THEN
+      SPSVD(:,:) = SPSVD(:,:) + ZPCSVD(:,:) 
+      SPSPD(:,:) = SPSPD(:,:) + ZPCSPD(:,:) 
+    ENDIF
   ENDIF
 
   IF (NCURRENT_ITER == NSITER) THEN

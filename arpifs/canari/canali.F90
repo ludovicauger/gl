@@ -22,10 +22,13 @@ USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,          &
                      &JPPXH2   ,JPPXU1   ,JPPXV1
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : VP00     ,NBDYSZ
+USE YOMGEM   , ONLY : VP00
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
                      &NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : LELAM
+USE YOMDPHY  , ONLY : NVCAN
+USE YEMGEO   , ONLY : ELON1    ,ELON2	 ,ELAT1	   ,ELAT2
+USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,& 
                      &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
@@ -33,8 +36,8 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
                      &LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
                      &LAERFO   ,LVERAL   ,&
                      &NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS
-USE QACTAN   , ONLY : NCANLI   ,NCANLS
-USE YOMDPHY  , ONLY : NVCAN
+USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,LANMASK  ,ALATNB   ,ALATSB   ,&
+                     &ALONWB   ,ALONEB
 USE QACOBS   , ONLY : OROLIM   ,ORODIF
 USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
                      &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
@@ -52,15 +55,14 @@ USE QALOLA   , ONLY : RLAB     ,RLOB
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JJ, JVERT
-
+REAL_B :: ZLIM1, ZLIM2
 #include "nalori.h"
 #include "nactex.h"
 #include "naimpo.h"
 #include "namcok.h"
 #include "nadock.h"
 #include "nacobs.h"
+#include "nactan.h"
 
 
 WRITE (NULOUT,801)
@@ -170,18 +172,70 @@ ALLOCATE(RLOB(NBONLP))
 WRITE (NULOUT,807) NBODLA,NBODLO
 
 !-----------------------------------------------------------------------
-!  - 4 -  Verification de la taille du buffer des champs
-!         points de grille speciaux pour CANARI.
-!         ----------------------------------------------
+!  - 4 -  Initialisation et impression de QACTAN.
+!         --------------------------------------
+
+!  - 4.1 -  initialisation limites sur la verticale (force)
+
+NCANLI=1
+NCANLS=NFLEVG
+
+!  - 4.2 -  initialisation domaine geographique
+
+IF (LELAM) THEN
+  ALONEB=ELON2*RDEGREES
+  ALONWB=ELON1*RDEGREES
+  ALATSB=ELAT1*RDEGREES
+  ALATNB=ELAT2*RDEGREES
+ELSE
+  ALONEB=360._JPRB
+  ALONWB=0._JPRB
+  ALATNB=90._JPRB
+  ALATSB=-90._JPRB
+ENDIF
+
+LANMASK=.FALSE.
+
+!  - 4.3 -  lecture namelist NACTAN
+
+CALL POSNAM(NULNAM,'NACTAN')
+READ (NULNAM,NACTAN,ERR=707,END=719)
+
+!  - 4.4 -  controle valeurs
+
+ZLIM1=_ZERO_
+ZLIM2=360._JPRB
+
+IF (ALONWB < ZLIM1) ALONWB=ALONWB+ZLIM2
+IF (ALONEB < ZLIM1) ALONEB=ALONEB+ZLIM2
+
+IF (ALONWB < ZLIM1 .OR. ALONEB < ZLIM1 .OR. ALONWB > ZLIM2 .OR. ALONEB > ZLIM2) &
+  &CALL ABOR1(' ** Pb dans CANALI - Longitudes NACTAN indefinissables ** ')
+
+ZLIM1=90._JPRB
+ZLIM2=-90._JPRB
+
+IF (ALATNB > ZLIM1 .OR. ALATSB < ZLIM2 .OR. ALATNB <= ALATSB) &
+  &CALL ABOR1(' ** Pb dans CANALI - Latitudes NACTAN indefinissables ** ')
+
+IF (LELAM) THEN
+  IF (ALATNB > ELAT2*RDEGREES) CALL ABOR1(' ** Pb dans CANALI - ALATNB > ELAT2 ** ')
+  IF (ALATSB < ELAT1*RDEGREES) CALL ABOR1(' ** Pb dans CANALI - ALATSB < ELAT1 ** ')
+  IF (ALONWB < ELON1*RDEGREES) CALL ABOR1(' ** Pb dans CANALI - ALONWB < ELON1 ** ')
+  IF (ALONEB > ELON2*RDEGREES) CALL ABOR1(' ** Pb dans CANALI - ALONEB > ELON2 ** ')
+ENDIF
+
+!  - 4.5 -  impression QACTAN
+
+WRITE (NULOUT,813) LANMASK,ALATNB,ALATSB,ALONWB,ALONEB
+
+!  - 4.6 -  verification de la taille du buffer des champs points de
+!	    grille speciaux pour CANARI
 
 IF (NVCAN < 8) THEN
   WRITE (NULOUT,*) ' --> probleme sur NVCAN = ',NVCAN
   CALL ABOR1(' ** Pb dans CANALI : NVCAN trop petit ** ')
 ENDIF
-
-!  initialisation residuelle
-NCANLI=1
-NCANLS=NFLEVG
 
 !-----------------------------------------------------------------------
 !  - 5 -  Initialisation et impression de NAIMPO.
@@ -413,6 +467,10 @@ CALL ABOR1(' ** Pb dans CANALI erreur de lecture NALORI ** ')
 704 FORMAT(/,' ** Pb dans CANALI erreur de lecture NACTEX ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NACTEX ** ')
 
+707 WRITE (NULOUT,708)
+708 FORMAT(/,' ** Pb dans CANALI erreur de lecture NACTAN ** ',/)
+CALL ABOR1(' ** Pb dans CANALI erreur de lecture NACTAN ** ')
+
 709 WRITE (NULOUT,710)
 710 FORMAT(/,' ** Pb dans CANALI erreur de lecture NAIMPO ** ',/)
 CALL ABOR1(' ** Pb dans CANALI erreur de lecture NAIMPO ** ')
@@ -430,6 +488,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NALORI **')
 716 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
           &NACTEX ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTEX **')
+
+719 WRITE (NULOUT,720)
+720 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
+	  &NACTAN ** ',/)
+CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTAN **')
 
 721 WRITE (NULOUT,722)
 722 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
@@ -461,33 +524,33 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
        &' NAMELIST  ( s/p CANALI )  *',/,'  ******',&
        &'************************************************')
 
-802 FORMAT(/,' Impression de NACTEX ',/,&
+802 FORMAT(/,' Impression de QACTEX ',/,&
           &  ' -------------------- ',/,&
 &' LAEINC  = lecture 3 fichiers modele (incremental): .',L1,'.',/,&
-&' LAEOMF  = calcul des residus NCMFGE             :   .',L1,'.',/,&
-&' LAEOMN  = calcul des residus NCMOMN             :   .',L1,'.',/,&
-&' LAECHK  = controle qualite des observations     :   .',L1,'.',/,&
-&' LAEPDS  = analyse pression de surface           :   .',L1,'.',/,&
-&' LAEUVT  = analyse vent/temperature              :   .',L1,'.',/,&
-&' LAEHUM  = analyse humidite                      :   .',L1,'.',/,&
-&' LAET2M  = analyse temperature a 2 metres        :   .',L1,'.',/,&
-&' LAEH2M  = analyse humidite a 2 metres           :   .',L1,'.',/,&
-&' LAEV1M  = analyse vent a 10 metres              :   .',L1,'.',/,&
-&' LAESNM  = analyse hauteur de neige              :   .',L1,'.')
+&' LAEOMF  = calcul des residus NCMFGE              :   .',L1,'.',/,&
+&' LAEOMN  = calcul des residus NCMOMN              :   .',L1,'.',/,&
+&' LAECHK  = controle qualite des observations      :   .',L1,'.',/,&
+&' LAEPDS  = analyse pression de surface            :   .',L1,'.',/,&
+&' LAEUVT  = analyse vent/temperature               :   .',L1,'.',/,&
+&' LAEHUM  = analyse humidite                       :   .',L1,'.',/,&
+&' LAET2M  = analyse temperature a 2 metres         :   .',L1,'.',/,&
+&' LAEH2M  = analyse humidite a 2 metres            :   .',L1,'.',/,&
+&' LAEV1M  = analyse vent a 10 metres               :   .',L1,'.',/,&
+&' LAESNM  = analyse hauteur de neige               :   .',L1,'.')
 
 803 FORMAT(&
-&' LAESST  = analyse temperature surface mer       :   .',L1,'.',/,&
-&' LAEICS  = initialisation champs de surface      :   .',L1,'.',/,&
-&' LAECDS  = calcul champs diagnostics surface     :   .',L1,'.',/,&
-&' LAESTU  = utilisation de stat. assimilees       :   .',L1,'.',/,&
-&' LAESTA  = assimilation des statistiques         :   .',L1,'.',/,&
-&' LAEWIO  = ecriture du fichier resultat          :   .',L1,'.',/,&
-&' LAERFO  = recopie du fichier CMAFOC             :   .',L1,'.',/,&
-&' LVERAL  = aucune action sur flags de qualite    :   .',L1,'.',/,&
-&' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN         :   ',I2,/,&
-&' RCLIMCA = rappel clim. champs de surface        :   ',F7.5,/,&
-&' RCLISST = rappel clim. pour la SST              :   ',F7.5,/,&
-&' NSSTLIS = rappel vers la SST americaine         :   ',I2)
+&' LAESST  = analyse temperature surface mer        :   .',L1,'.',/,&
+&' LAEICS  = initialisation champs de surface       :   .',L1,'.',/,&
+&' LAECDS  = calcul champs diagnostics surface      :   .',L1,'.',/,&
+&' LAESTU  = utilisation de stat. assimilees        :   .',L1,'.',/,&
+&' LAESTA  = assimilation des statistiques          :   .',L1,'.',/,&
+&' LAEWIO  = ecriture du fichier resultat           :   .',L1,'.',/,&
+&' LAERFO  = recopie du fichier CMAFOC              :   .',L1,'.',/,&
+&' LVERAL  = aucune action sur flags de qualite     :   .',L1,'.',/,&
+&' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN          :   ',I2,/,&
+&' RCLIMCA = rappel clim. champs de surface         :   ',F7.5,/,&
+&' RCLISST = rappel clim. pour la SST               :   ',F7.5,/,&
+&' NSSTLIS = rappel vers la SST americaine          :   ',I2)
 
 807 FORMAT(&
 &' NBODLA = longueur d''une boite sur un meridien      :   ',I4,/,&
@@ -512,12 +575,12 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' NINDVO = indicatif pour les changements d''unites    :  ',I4,/,&
 &' NBCLVO = nombre de colonnes pour les impressions    :  ',I4)
 
-811 FORMAT(/,' Impression de NALORI ',/,&
+811 FORMAT(/,' Impression de QALORI ',/,&
             &' -------------------- ',/,&
-&' RCALPH = alpha                                      : ',F6.2,/,&
+&' RCALPH = alpha                                    : ',F6.2,/,&
 &)
 
-812 FORMAT(/,' Impression de NAMCOK ',/,&
+812 FORMAT(/,' Impression de QAMCOK ',/,&
             &' -------------------- ',/,&
        &' geopotentiel SY ',F6.2,/,' geopotentiel DR ',F6.2,/,&
        &' geopotentiel TP ',F6.2,/,' epaisseur    ST ',F6.2,//,&
@@ -533,10 +596,18 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
        &' SST          SY ',F6.2,/,' SST          DR ',F6.2,//,&
        &' neige        SY ',F6.2)
 
+813 FORMAT(/,' Impression de QACTAN ',/,&
+            &' -------------------- ',/,&
+ &' reduction du domaine horizontal d''analyse   :',4X,'.',L1,'.',/,&
+ &' latitude nord du domaine d''analyse          :',2X,F8.2,/,&
+ &' latitude sud du domaine d''analyse           :',2X,F8.2,/,&
+ &' longitude ouest du domaine d''analyse        :',2X,F8.2,/,&
+ &' longitude est du domaine d''analyse	         :',2X,F8.2)
+
 814 FORMAT(/,' Impression de QACOBS ',/,&
             &' -------------------- ',/,&
- &' altitude maximale d''utilisation des obs de surface :',6X,F8.2,/,&
- &' difference maximale altitude obs/relief modele     :',6X,F8.2)
+ &' altitude maximale d''utilisation des obs de surface :',4X,F8.2,/,&
+ &' difference maximale altitude obs/relief modele     :',4X,F8.2)
 
 815 FORMAT(/,' Impression partielle de QADOCK ',/,&
             &' ------------------------------ ',/,&

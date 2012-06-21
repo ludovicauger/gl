@@ -20,7 +20,7 @@ LOOP: do j=1,JPMAXSIMDB
     exit LOOP
   endif
 enddo LOOP
-if (ODBMP_myproc == 1) CALL ctxprint(1, 'In CLOSEDB', CACTIVEDB)
+!xx if (ODBMP_myproc == 1) CALL ctxprint(1, 'In CLOSEDB', CACTIVEDB)
 if (NULOUT == 20) call flush(NULOUT)
 !ss: removed!$OMP END SINGLE
 END SUBROUTINE closedb

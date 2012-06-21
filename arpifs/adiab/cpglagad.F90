@@ -6,46 +6,15 @@ SUBROUTINE CPGLAGAD (CDCONF,KNUMB,KSTGLO,KNUMBE,KSLB2,PB2,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NDGUN    ,NDGUX    ,&
-            &NFLEVG   ,NFPASS   ,NPROMA   ,LGPO3    ,LSPO3
-USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LNHDYN
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT      ,NSITER   ,NCURRENT_ITER
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET,&
-            &NSTTYP
-USE YOMRIP   , ONLY : RIP0     ,RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
-USE YOMIOP   , ONLY : NG3D95   ,NG3P95   ,NG3S95   ,NG2T95   ,NG2D95
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,LGPO3    ,LSPO3
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD  ,LPC_NOTR, LPC_FULL
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMGEM   , ONLY : RSTRET   ,NSTTYP
 USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMGPPB  , ONLY : GPPBUF
-USE YOMPHY2  , ONLY : TSPHY
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVXP     ,&
-            &NVXP2    ,NCSS    ,NTILES   ,NCXP     ,NVRADF   ,&
-            &NVEXTR   ,NVXTR2  ,NCEXTR
-USE YOPHNC   , ONLY : LETRAJP
 USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
-            &MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,MSLB2SV1 ,&
-            &MSLB2PD1 ,MSLB2VD1 ,&
-            &MSLB2SP1 ,MSLB2U9  ,MSLB2V9  ,MSLB2T9  ,MSLB2Q9  ,&
-            &MSLB2O39 ,MSLB2L9  ,MSLB2I9  ,MSLB2A9  ,MSLB2SP9 ,&
-            &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2VVEL,&
-            &MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2URL5,MSLB2VRL5,&
-            &MSLB2WRL5,MSLB2U15 ,MSLB2V15 ,MSLB2PDSI,MSLB2VDSI
-USE PTRGP0   , ONLY : MGP0
-USE PTRGP9   , ONLY : MGP9     ,MTSLNU9  ,MQLINU9  ,MFSNNU9  ,&
-            &MTRENU9  ,MWRENU9
-USE PTRGP1   , ONLY : MTRENU1
-USE PTRGPD   , ONLY : MVNACPR  ,MVDIEWSS ,MVDINSSS ,&
-            &MVDISSHF ,MVDIE    ,MVDZ0F   ,MVDLZ0H ,&
-            &MVDEWSSTL,MVDNSSSTL,MVDSSHFTL,MVDETL   ,MVDSKTTL
-USE TRAJ_CONST, ONLY : MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,MVFGETRL5,&
-            &MVFITM5  ,MVFVEG5  ,MVFVRLAN5,MVFVRLDI5,MVFSIG5  ,&
-            &MVFLZ0H5 ,&
-            &MVFCVL5  ,MVFCVH5 ,MVFTVL5 ,MVFTVH5 ,MVFCI5  ,&
-            &MVFSST5, NTRAJ_CST
-USE PTRGP5   , ONLY : MASNU5  ,MRSNU5 , MTSNU5
-USE TRAJECTORY, ONLY: get_traj_sfc, get_traj_phys, NGP5
+            &MSLB2O31 ,MSLB2SV1 ,MSLB2PD1 ,MSLB2VD1 ,MSLB2SP1 ,&
+            &MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
+            &MSLB2PDSI,MSLB2VDSI
 
 #ifdef DOC
 !**** *CPGLAGAD* - Grid point calculations lagged part.adjoint.
@@ -60,6 +29,9 @@ USE TRAJECTORY, ONLY: get_traj_sfc, get_traj_phys, NGP5
 
 !        Explicit arguments :
 !        --------------------
+
+!        Remark: KSLB2, KNUMBE and KSTGLO are currently not used.
+
 !        CDCONF    : configuration of work
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
@@ -109,21 +81,18 @@ USE TRAJECTORY, ONLY: get_traj_sfc, get_traj_phys, NGP5
 !      G. Mozdzynski: 00-07-06 take out lapinead for reproducibility
 !      C.Fischer: 00-11-14 interface of PB2 in NHS iter step
 !      R. El Khatib : 01-08-07 Pruning options
+!      03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
+! * DUMMY:
 INTEGER_M :: KNUMB
 INTEGER_M :: KNUMBE
 INTEGER_M :: KSTGLO
 INTEGER_M :: KSLB2
-
-
-
-
 CHARACTER*1 CDCONF
 REAL_B :: PB2  (NPROMA,NFLDSLB2)
 REAL_B :: PGM  (NPROMA)
@@ -137,19 +106,11 @@ REAL_B :: PSPT1(NPROMA)
 REAL_B :: PSPD1(NPROMA,NFLEVG)
 REAL_B :: PSVD1(NPROMA,NFLEVG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IENDC, IFIELDS, IGLEN, IGLST,&
-             &IFLDN, IFLDX, IPCTR, &
-             &ILEV, IPCT, IST, ISTC, &
-             &IUSE, JGL, JLEV, JROF, JVAR, IBLK
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IEND, ILEV, IST, JLEV, JROF, JVAR
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLNEWB, LLPHYL, LLNHSFIRST, LLNHSITER,&
-           &LLFULLIMP
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZALPH5, ZDTPHY
-
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLNHSITER, LLNHSFIRST, LLFULLIMP, LLNOTR, LLPC_FULL_C
 
 !     ------------------------------------------------------------------
 
@@ -162,16 +123,15 @@ REAL_B :: ZALPH5, ZDTPHY
 
 IST   = 1
 IEND  = KNUMB
-ISTC  = 1
-IENDC = KNUMBE
 
 LLFULLIMP = .FALSE.
 
-! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LNHDYN.AND.(.NOT.LLFULLIMP).AND.NSITER > 0.AND.NCURRENT_ITER == 0
+! corrector of full iterative process 
+LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
+LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
 LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LLFULLIMP).AND.&
- &(LNHDYN).AND.(CDCONF == 'S')
+ &LLNOTR.AND.(CDCONF == 'S')
 
 
 !------------------------------------------------------------------------

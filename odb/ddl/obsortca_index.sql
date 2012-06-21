@@ -10,7 +10,8 @@ SET $pe = 0;
 CREATE VIEW obsortca_index AS
   SELECT "*@index"
     FROM index, hdr
-   WHERE ($all = 1 OR status.active = 1)
-    AND (obstype IN ($synop,$dribu,$temp,$pilot,$paob) ) AND (tslot = 4)
+   WHERE ($all >= 1 OR status.active = 1)
+     AND (tslot = 4) AND (obstype NOT IN ($satem,$scatt))
+     AND ($all = 2 OR $all = -2 OR obstype IN ($synop,$dribu,$temp,$pilot,$paob))
      AND  paral($pe, target)
 ;

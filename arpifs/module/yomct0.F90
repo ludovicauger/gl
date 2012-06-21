@@ -126,7 +126,7 @@ SAVE
 !             .T.: full levels are computed by PK=(PK+1/2 + PK-1/2)*0.5
 !             .F.: full levels are computed by a more complicated formula
 !                  consistent with "alpha" in geopotential formula.
-! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEV
+! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEVG
 !             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
 ! LRUBC     : .T.: if radiational upper boundary condition
 ! LVSLWBC   : .T.: if new formulation of lower boundary condition for vert. div.
@@ -263,8 +263,32 @@ SAVE
 ! LREFOUT : .T. compare to reference run
 ! LREFGEN : .T. to generate reference file
 ! LMPDIAG : .T. = extensive message passing diagnostic output requested
+!
+!----------------------------------------------
+! PC SCHEMES QUANTITIES CONSTANT DURING INTEGRATION
+!----------------------------------------------
+!
+! LPC_FULL - full PC scheme switch (with reiterations of trajectories)
+!
+!
+! LPC_OLD - iterative scheme without trajectories recalculations
+!         - with iteration of D3 terms (Bubnova et all., 1995)
+!
+!
+! LPC_NOTR - iterative scheme without trajectories tecomputations
+!
+!
+! LPC_NESC - non-extrapolating two-time level SL SI scheme
+!          - X(t+dt/2) = X(t) during predictor
+!
+!
+! LPC_XIDT - pseudo second order decentering in PC scheme
+!          - key used to allocate special buffer for needed quantities
+!            to transfer informations from predictor to corrector
+!
 
 !==============================================================================
+
 
 ! * Parameters:
 INTEGER_M, PARAMETER :: JPNPST=240
@@ -377,6 +401,12 @@ INTEGER_M :: NOUTPUT
 LOGICAL LREFOUT
 LOGICAL LREFGEN
 LOGICAL LMPDIAG
+
+LOGICAL  LPC_FULL
+LOGICAL  LPC_OLD
+LOGICAL  LPC_NOTR
+LOGICAL  LPC_NESC
+LOGICAL  LPC_XIDT
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

@@ -10,19 +10,19 @@ SAVE
 !     ------------------------------------------------------------------
 !*    Description of Legendre polynomials
 
-! RW(NDGL)           : weights of the gaussian quadrature
-! RMU(NDGSA:NDGEN)   : mu              sin(theta)
-! R1MU2(NDGSA:NDGEN) : 1.-MU*MU        cos(theta)**2
-! R1MUI(NDGSA:NDGEN) : 1./R1MU2      1/cos(theta)**2
-! R1MUA(NDGSA:NDGEN) : 1./R1MU2/RA   1/(a*cos(theta)**2)
-! RSQM2(NDGSA:NDGEN) : SQRT(R1MU2)     cos(theta)
-! R1QM2(NDGSA:NDGEN) : 1./SQRT(R1MU2) 1/cos(theta)
-! RACTHE(NDGSA:NDGEN): 1./SQRT(R1MU2) 1/(a*cos(theta))
-! RLATIG(NDGSA:NDGEN): arcsin(mu)      theta  GLOBAL VIEW
-! RLATI(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : arcsin(mu)      theta
-! RIPI0(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : bi-cubic interpolation coefficients
-! RIPI1(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : bi-cubic interpolation coefficients
-! RIPI2(NDGSAL-NSLWIDE:NDGENL+NSLWIDE) : bi-cubic interpolation coefficients
+! RW          : weights of the gaussian quadrature
+! RMU         : mu              sin(theta)
+! R1MU2       : 1.-MU*MU        cos(theta)**2
+! R1MUI       : 1./R1MU2      1/cos(theta)**2
+! R1MUA       : 1./R1MU2/RA   1/(a*cos(theta)**2)
+! RSQM2       : SQRT(R1MU2)     cos(theta)
+! R1QM2       : 1./SQRT(R1MU2) 1/cos(theta)
+! RACTHE      : 1./SQRT(R1MU2) 1/(a*cos(theta))
+! RLATIG      : arcsin(mu)      theta  GLOBAL VIEW
+! RLATI       : arcsin(mu)      theta
+! RIPI0       : bi-cubic interpolation coefficients
+! RIPI1       : bi-cubic interpolation coefficients
+! RIPI2       : bi-cubic interpolation coefficients
 
 REAL_B,ALLOCATABLE:: RW(:)
 REAL_B,ALLOCATABLE:: RMU(:)

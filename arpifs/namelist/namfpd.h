@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFPD/NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,RLONE    ,&
-     &NFPLUX   ,NFPGUX
+NAMELIST/NAMFPD/NLAT     ,NLON     ,RLONC    ,RLATC    ,RDELX    ,RDELY    ,&
+               &NFPLUX   ,NFPGUX
 !     ------------------------------------------------------------------
 

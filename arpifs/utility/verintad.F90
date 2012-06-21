@@ -60,33 +60,36 @@ SUBROUTINE VERINTAD(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,KTYPE)
 #include "tsmbkind.h"
 
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH  ,RINTE
-
-!     INPUT:
-
-IMPLICIT NONE
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-INTEGER_M :: KTYPE
-
-REAL_B :: PIN(KPROMA,KFLEV)
-!     OUTPUT:
-REAL_B :: POUT(KPROMA,KFLEV+1)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLE, JLEV, JROF
-
+USE YOMLUN   , ONLY : NULERR
 
 !     ------------------------------------------------------------------
 
-IF(.NOT.LVERTFE) CALL ABOR1(' !!! LVERTFE=.F. !!!')
+IMPLICIT NONE
+
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+INTEGER_M,INTENT(IN) :: KTYPE
+
+! * Matches with INPUT data in the direct code.
+REAL_B,INTENT(INOUT) :: PIN(KPROMA,KFLEV)
+
+! * Matches with OUTPUT data in the direct code:
+REAL_B,INTENT(INOUT) :: POUT(KPROMA,KFLEV+1)
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JLE, JLEV, JROF
+
+!     ------------------------------------------------------------------
+
+IF(.NOT.LVERTFE) CALL ABOR1(' !!! LVERTFE=.F. IN VERINTAD !!!')
 IF(KTYPE /= 0.AND.KTYPE /= 1) THEN
-  WRITE(0,*) ' INVALID KTYPE IN VERINT =',KTYPE
-  CALL ABOR1
+  WRITE(NULERR,*) ' INVALID KTYPE IN VERINTAD =',KTYPE
+  CALL ABOR1(' VERINTAD: ABOR1 CALLED')
 ENDIF
 
 IF(KTYPE == 1) THEN

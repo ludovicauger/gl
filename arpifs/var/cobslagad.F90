@@ -43,7 +43,7 @@ SUBROUTINE COBSLAGAD(KASLB1,PB1)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG,NDGSA,NDGEN
+USE YOMDIM   , ONLY : NFLEVG,NDGSAG,NDGENG
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMCT0   , ONLY : LCANARI  ,LELAM
 USE YOMSC2   , ONLY : NFLDOBB1
@@ -51,34 +51,21 @@ USE YOMECTAB , ONLY : NTSLTOB  ,NTSLOTNO  ,NTSLOTNOS  ,NTSLOTNOE
 USE YOMGLOBS , ONLY : MAPRECVOBSAD
 USE YOMLUN   , ONLY : NULOUT
 
+!    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KASLB1
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KASLB1
-
-
-
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) :: PB1  (KASLB1,NFLDOBB1)
 
-INTEGER_M :: IBUFP1(NDGSA:NDGEN)
+! * LOCAL INTEGER ARRAYS:
+INTEGER_M :: IBUFP1(NDGSAG:NDGENG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ICURPO, IEND, IENOSQN, IPCT, IPROMB, IPROMBMP,&
-             &ISTART, ISTOSQN, ITS, IUSE, JGL, JOBS, JTSLOT
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLNEWB
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZGL1, ZGL2, ZLAT
-
-
-!    -------------------------------------------------------------------
-!*       1.    Interface to global arrays.
-!              ---------------------------
-
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IENOSQN, IPROMB, IPROMBMP, ISTOSQN, ITS, JTSLOT
 
 !    -------------------------------------------------------------------
 !*       2.   LAGGED PART OF INTERPOLATION AT OBS. POINTS

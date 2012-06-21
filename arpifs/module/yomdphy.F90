@@ -47,6 +47,7 @@ SAVE
 !     NVDIAG : number of variables in the generic VDIAG
 !     NVCLIX : number of variables in the generic VCLIX
 !     NVCLIU : number of variables in the generic VCLIU
+!     NVO3ABC: number of variables in the generic VO3ABC
 
 !     NCRADF : number of levels in the generic VRADF
 !     NCEXTR : number of levels in the generic VEXTRA
@@ -100,6 +101,7 @@ INTEGER_M :: NVCLIN
 INTEGER_M :: NVCLIA
 INTEGER_M :: NVCLIG
 INTEGER_M :: NVCLIU
+INTEGER_M :: NVO3ABC
 INTEGER_M :: NVRADF
 INTEGER_M :: NVEXTR
 INTEGER_M :: NVXTR2

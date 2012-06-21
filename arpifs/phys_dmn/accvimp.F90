@@ -184,6 +184,7 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2000-08, Introduce a qsat normalization into the smoothing of the Jq term (under LCVLIS=T). - J.M. Piriou.
 !      2001-02, Hysteresis of precipitations melting/freezing (uses GCVMLT). - J.M. Piriou.
 !      2001-11, Security for forcing KNND=0 with ZALF=0. - E. Bazile.
+!      2002-04, Security ZEPS1 increased. - E. Bazile / J.M. Piriou.
 !-----------------------------------------------------------------------
 
 
@@ -402,7 +403,7 @@ ZCPSMD=RCS-RCPD
 ZGDT=RG*TSPHY
 ZGDTI=_ONE_/ZGDT
 
-ZEPS1=1.E-01_JPRB
+ZEPS1=1.E+03_JPRB
 ZEPS2=1.E+01_JPRB
 ZEPS3=1.E-01_JPRB
 ZEPS4=1.E-06_JPRB
@@ -1536,7 +1537,7 @@ IF (ITOP < KLEV+1) THEN
      &KNLAB,&
      &PALPH,PAPHIF,PAPRS,PAPRSF,PCP,&
      &PDELP,PLNPR,PQ,PQW,PR,PRDELP,PT,PTW,PU,PV,&
-     &ZDSE,ZENTRD,ZLHE,ZPOID,ZSNP,ZZLHP,ZLHSB,&
+     &ZALF,ZDSE,ZENTRD,ZLHE,ZPOID,ZSNP,ZZLHP,ZLHSB,&
      &PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,&
      &'ACCVIMPD')
   ENDIF

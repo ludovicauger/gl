@@ -116,6 +116,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !        Modified Oct 2000 by M. Szczech: no LDADVAMV test for ozon.
 !        Clive Temperton 00-11-06 : bugfix for ozone advection
 !        R. El Khatib : 01-08-07 Pruning options
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !     ------------------------------------------------------------------
 #endif
 
@@ -176,7 +177,7 @@ INTEGER_M :: JLEV, JROF
 
 PDTS2 = _HALF_*PDT
 PBETA = _ZERO_
-IF (CDCONF == 'A'.OR.CDCONF == 'B') THEN
+IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'S') THEN
   PBETA = PBETADT
 ELSEIF (CDCONF == 'E'.OR.CDCONF == 'F'.OR.CDCONF == 'M') THEN
   PBETA = _ZERO_

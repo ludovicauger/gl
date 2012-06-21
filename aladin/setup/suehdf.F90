@@ -47,6 +47,7 @@ SUBROUTINE SUEHDF
 !        L. Gerard & D. Banciu: 98-11-30:
 !            RPRESCR additional critical level for enhanced diffusion
 !        M. Szczech 01-03-15 thermodynamical ozone
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
@@ -55,7 +56,7 @@ SUBROUTINE SUEHDF
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP
 USE YOMDYN   , ONLY : REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
             &HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSV   ,HDIRSP   ,&
-            &FRANDH   ,SLEVDH   ,RPRESCR
+            &FRANDH   ,SLEVDH
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,RDIQE    ,RDIO3E    ,&
 	    &RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
 USE YOMLAP   , ONLY : MYMS
@@ -73,7 +74,7 @@ IMPLICIT NONE
 INTEGER_M :: IM, IN, JLEV, JMLOC, JN, KL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH
+REAL_B :: ZEPS, ZP1DH, ZP1DHCR, ZPKDH, ZPRESCR
 
 !     LOCAL REAL FUNCTIONS
 REAL_B :: PDILEV
@@ -144,7 +145,8 @@ ELSE
   ZEPS=1.E-6_JPRB
 
   ZP1DH=MAX(_TWO_*ZEPS,SLEVDH*VP00)
-  ZP1DHCR=MAX(ZEPS,RPRESCR)
+  ZPRESCR=_ZERO_
+  ZP1DHCR=MAX(ZEPS,ZPRESCR)
 
   DO JLEV=1,NFLEVG
 

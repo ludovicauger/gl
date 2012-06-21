@@ -1,6 +1,7 @@
       SUBROUTINE EXT_SATOB(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -175,6 +176,8 @@
       OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( Z_DONNEES(16,JO).EQ.RABSI .OR.
      &       I_CQ_BDM(16,JO).EQ.2            ) CYCLE OBS_BCLE
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO

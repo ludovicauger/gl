@@ -191,6 +191,7 @@
       N_SSMI        = 28
       N_ERS1UWI     = 29
       N_RADOMEH     = 30
+      N_GEOWIND     = 31
 
       DO J=1,40
         CDTPMBDM(J)  = '          '
@@ -226,6 +227,7 @@
       CDTPMBDM(28)  = 'SSMI      '
       CDTPMBDM(29)  = 'ERS1UWI   '
       CDTPMBDM(30)  = 'RADOMEH   '
+      CDTPMBDM(31)  = 'GEOWIND   '
 
 !--------------------------------------------------------------------
 
@@ -338,68 +340,77 @@
 !  - 3.1 -  initialisation  NADIRS
 !           ----------------------
 
-      NDATE           = 0
-      NRESO           = 0
-      NDIFFM1         = 0
-      NDIFFP1         = 0
-      NDIFFM2         = 0
-      NDIFFP2         = 0
-      NINIT           = 0
+      NDATE            = 0
+      NRESO            = 0
+      NDIFFM1          = 0
+      NDIFFP1          = 0
+      NDIFFM2          = 0
+      NDIFFP2          = 0
+      NDIFFCO          = 0
+      NINIT            = 0
 
-      LSYNOP          = .FALSE.
-      LSHIP           = .FALSE.
-      LSYNOR          = .FALSE.
-      LRADOMEH        = .FALSE.
-      LCYCLONE        = .FALSE.
-      LAIREP          = .FALSE.
-      LAMDAR          = .FALSE.
-      LSATOB          = .FALSE.
-      LSATGEO         = .FALSE.
-      LBUOY           = .FALSE.
-      LBATHY          = .FALSE.
-      LTESAC          = .FALSE.
-      LTEMP           = .FALSE.
-      LTEMPSHIP       = .FALSE.
-      LTEMPMOBIL      = .FALSE.
-      LPILOT          = .FALSE.
-      LPILOTSHIP      = .FALSE.
-      LPILOTMOBIL     = .FALSE.
-      LEUROPROFIL     = .FALSE.
-      LPROFILER       = .FALSE.
-      LSATEM          = .FALSE.
-      LMOD1C          = .FALSE.
-      LTOVS120        = .FALSE.
-      LHIRS           = .FALSE.
-      LMSU            = .FALSE.
-      LSSU            = .FALSE.
-      LTVQEP          = .FALSE.
-      LATOVS          = .FALSE.
-      LHIRSA          = .FALSE.
-      LAMSUA          = .FALSE.
-      LAMSUB          = .FALSE.
-      LTOVSHIRS       = .FALSE.
-      LTOVSMSU        = .FALSE.
-      LTOVSAMSUA      = .FALSE.
-      L_TOVS_NESDIS   = .TRUE.
-      L_TOVS_LANNION  = .FALSE.
-      L_ATOVS_NESDIS  = .TRUE.
-      L_ATOVS_LANNION = .FALSE.
-      LERS1UWI        = .FALSE.
-      LSSMI           = .FALSE.
-      LSSMIECH        = .TRUE.
-      NSSMISAUT       = 4
-      LAMSUAECH       = .TRUE.
-      NAMSUASAUT      = 2
-      LHIRSECH        = .TRUE.
-      NHIRSSAUT       = 4
-      LZONEA          = .TRUE.
-      LZONEB          = .FALSE.
-      LZONEC          = .FALSE.
-      LNIVPA          = .FALSE.
-      LNIVPB          = .FALSE.
-      LNIVPC          = .FALSE.
-      LRH2Q           = .FALSE.
-      LFTSYSUP        = .FALSE.
+      LSYNOP           = .FALSE.
+      LSHIP            = .FALSE.
+      LSYNOR           = .FALSE.
+      LRADOMEH         = .FALSE.
+      LCYCLONE         = .FALSE.
+      LAIREP           = .FALSE.
+      LAMDAR           = .FALSE.
+      LSATOB           = .FALSE.
+      LSATGEO          = .FALSE.
+      LGEOWIND         = .FALSE.
+      LBUOY            = .FALSE.
+      LBATHY           = .FALSE.
+      LTESAC           = .FALSE.
+      LTEMP            = .FALSE.
+      LTEMPSHIP        = .FALSE.
+      LTEMPMOBIL       = .FALSE.
+      LPILOT           = .FALSE.
+      LPILOTSHIP       = .FALSE.
+      LPILOTMOBIL      = .FALSE.
+      LEUROPROFIL      = .FALSE.
+      LPROFILER        = .FALSE.
+      LSATEM           = .FALSE.
+      LMOD1C           = .FALSE.
+      LTOVS120         = .FALSE.
+      LHIRS            = .FALSE.
+      LMSU             = .FALSE.
+      LSSU             = .FALSE.
+      LTVQEP           = .FALSE.
+      LATOVS           = .FALSE.
+      LHIRSA           = .FALSE.
+      LAMSUA           = .FALSE.
+      LAMSUB           = .FALSE.
+      LTOVSHIRS        = .FALSE.
+      LTOVSMSU         = .FALSE.
+      LTOVSAMSUA       = .FALSE.
+      LERS1UWI         = .FALSE.
+      LSSMI            = .FALSE.
+      LSSMIECH         = .TRUE.
+      NSSMISAUT        = 4
+      LAMSUAECH        = .TRUE.
+      NAMSUASAUT       = 2
+      LHIRSECH         = .TRUE.
+      NHIRSSAUT        = 4
+      L_TOVS_NESDIS    = .TRUE.
+      L_TOVS_LANNION   = .FALSE.
+      L_ATOVS_NESDIS   = .TRUE.
+      L_ATOVS_LANNION  = .FALSE.
+      L_TAMSUA_LANNION = .FALSE.
+      L_TAMSUA_BRACK   = .TRUE.
+      L_TAMSUA_CEP     = .FALSE.
+      L_THIRS_LANNION  = .FALSE.
+      L_THIRS_BRACK    = .TRUE.
+      L_THIRS_CEP      = .FALSE.
+      LCUTOFF          = .FALSE.
+      LZONEA           = .TRUE.
+      LZONEB           = .FALSE.
+      LZONEC           = .FALSE.
+      LNIVPA           = .FALSE.
+      LNIVPB           = .FALSE.
+      LNIVPC           = .FALSE.
+      LRH2Q            = .FALSE.
+      LFTSYSUP         = .FALSE.
 
       DO J=1,19
         LTHIRSTB(J) = .TRUE.
@@ -438,11 +449,11 @@
       NIVPBC          = 0
 
       DO JST=1,JPXSTSAT
-         MSTSATID(JST) = 0
+        MSTSATID(JST) = 0
       ENDDO
 
       DO JST=1,JPXSTPRD
-         MSTPRDID(JST) = 0
+        MSTPRDID(JST) = 0
       ENDDO
 
       NBSTSAT         = 3
@@ -484,6 +495,12 @@
       MNBSATSEL(N_SATGEO)      = 2
       MNOSATSEL(N_SATGEO,1)    = 052
       MNOSATSEL(N_SATGEO,2)    = 054
+
+!  selection des satellites pour les GEOWIND
+
+      MNBSATSEL(N_GEOWIND)     = 2
+      MNOSATSEL(N_GEOWIND,1)   = 052
+      MNOSATSEL(N_GEOWIND,2)   = 054
 
 !  selection des satellites pour les SATEM
 
@@ -541,6 +558,7 @@
       NBACAR          = 0
       NBSATOB         = 0
       NBSATGEO        = 0
+      NBGEOWIND       = 0
       NBBUOY          = 0
       NBBATHY         = 0
       NBTESAC         = 0

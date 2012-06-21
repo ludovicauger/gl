@@ -109,15 +109,15 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
 USE YOMCOSJO , ONLY : LQSCATT  ,NOTVAR
 USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NTEMP    ,NPILOT   ,&
-            &         NSSMI    ,NGTHRB   ,NGTHR1   ,NGTHR2   ,&
-            &         NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB    ,NSATEM
+                     &NSSMI    ,NGTHRB   ,NGTHR1   ,NGTHR2   ,&
+                     &NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB    ,NSATEM
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANCS  , ONLY : RMDI     ,NMDI
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
-            &         MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MNRCH    ,&
-            &         MCHNUM   ,MSENSOR_CHANOFFL   ,SATGRP_TABLE, &
-            &         SATOBGRP_TABLE
+                     &MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MNRCH    ,&
+                     &MCHNUM   ,MSENSOR_CHANOFFL   ,SATGRP_TABLE, &
+                     &SATOBGRP_TABLE
 USE YOMDB
 
 IMPLICIT NONE
@@ -149,11 +149,12 @@ REAL_B, DIMENSION(KDLEN,NFLEVG) ::&
 !   ZT05    :   Surface temperature (see CTSTAR)
 !   ZTSTAR5 :   Surface temperature (see CTSTAR)
 !   ZTS5    :   Model's surface temperature.
+!   ZSST5   :   Model's surface temperature over sea (duplicated obs).
 !   ZOROG5  :   Model orography at obs points
 !   ZLS5    :   Land/sea
 !   ZCI5    :   Sea-ice fraction
 !   ZAL5    :   Albedo
-REAL_B, DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5
+REAL_B, DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5,ZSST5
 
 !   Model surface fields, at observation points
 REAL_B, DIMENSION(KDLEN) :: ZSLM5,ZWS5,ZVEG5,ZWL5,ZSN5,ZZ05,ZZ0SCAT
@@ -221,11 +222,10 @@ LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LLAPACH,LL_LAYER,LL_WIND&
       & LL_MEAN_UV
 REAL_B :: ZINFO
 
-!     ------------------------------------------------------------------
-!*       1.       Introduction
-
 #include "openmp_obs.h"
 
+!     ------------------------------------------------------------------
+!*       1.       Introduction
 !                 ------------
 
 !*          1.1   Set length (=number of observations)
@@ -328,7 +328,7 @@ CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
 IF(LL_SFC_OP) CALL PREINTS(KDLEN,ILEN,KSET,&
                           &ZPRESH5,ZPRESF5,&
                           &ZUF5,ZVF5,ZTF5,ZQF5,ZQN5,&
-                          &ZTS5,&
+                          &ZTS5,ZSST5,&
                           &ZCP5,ZRF5,ZKAP5,&
                           &ZWS5,ZVEG5,ZCI5,ZWL5,&
                           &ZSN5,ZSLM5,ZZ05,&
@@ -654,7 +654,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       CALL PPOBSAC(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),KSET,IOBSTYPE,ICOUNT,ZZ0SCAT,&
                   &ZOROGOB,ZOROG5,ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&       
                   &ZCP5,ZRF5,ZUF5,ZVF5,ZTF5,ZQF5,&         
-                  &ZTS5,ZWS5,ZVEG5,ZSN5,ZSLM5,ZZ05,&       
+                  &ZTS5,ZSST5,ZWS5,ZVEG5,ZSN5,ZSLM5,ZZ05,&       
                   &IDF,ZXPP)
     ENDIF      
 

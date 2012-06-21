@@ -6,8 +6,9 @@ SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF ,KFLEV ,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGUN    ,NDLUN
-USE YOMDYN   , ONLY : LCORAN
+USE YOMCT0   , ONLY : LVERCOR
+USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
+USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
@@ -34,9 +35,9 @@ USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
 !     ----------
 
 !     *CALL* *ELARCHE(KPROMA,KSTART,KPROF ,KFLEV ,
-!    S                PGEMU ,PGSQM2,PGECLO,PGESLO,
-!    S                PIX   ,PJY   ,PO    ,PQ    ,
-!    S                POMVRL,POMVRM )
+!                     PGEMU ,PGSQM2,PGECLO,PGESLO,
+!                     PIX   ,PJY   ,PO    ,PQ    ,
+!                     POMVRL,POMVRM )
 
 
 !     Explicit arguments:
@@ -59,11 +60,11 @@ USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
 !     INPUT/OUTPUT:
 !       POMVRL      - input : x-coordinate of the "true" origin point
 !                     in the fractional system (even out of the C+I zone),
-!                     used for the LADVF and LCORAN options
+!                     used for the LADVF option
 !                   - output: x-component of the 2 omega x R
 !       POMVRM      - input : y-coordinate of the "true" origin point
 !                     in the fractional system (even out of the C+I zone),
-!                     used for the LADVF and LCORAN options
+!                     used for the LADVF option
 !                   - output: y-component of the 2 omega x R
 
 !     OUTPUT:
@@ -113,52 +114,60 @@ USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
 !     --------------
 !       Original : 31 JANUARY 1996.
 !       15 MAY 1996: Radmila Bubnova: adding the 2 omega x R terms
+!       R. El Khatib : 01-12-06 Cleaning sm variables
+!       28 FEB 2002: K. YESSAD: cleaning + pruning + option LVERCOR=T
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 !     -----------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KPROMA
+INTEGER_M,INTENT(IN) :: KSTART
+INTEGER_M,INTENT(IN) :: KPROF
+INTEGER_M,INTENT(IN) :: KFLEV
+REAL_B,INTENT(IN)    :: PGEMU (KPROMA)
+REAL_B,INTENT(IN)    :: PGSQM2(KPROMA)
+REAL_B,INTENT(IN)    :: PGECLO(KPROMA)
+REAL_B,INTENT(IN)    :: PGESLO(KPROMA)
+REAL_B,INTENT(IN)    :: PIX(KPROMA,KFLEV)
+REAL_B,INTENT(IN)    :: PJY(KPROMA,KFLEV)
+! * INPUT/OUTPUT:
+REAL_B,INTENT(INOUT) :: POMVRL (KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: POMVRM (KPROMA,KFLEV)
+! * OUTPUT:
+REAL_B,INTENT(OUT)   :: PO (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PQ (KPROMA,KFLEV)
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLCOMPUTE_OMVAK_O
 
-
-
-
-!     INPUT:
-REAL_B :: PGEMU (KPROMA)
-REAL_B :: PGSQM2(KPROMA)
-REAL_B :: PGECLO(KPROMA)
-REAL_B :: PGESLO(KPROMA)
-REAL_B :: PIX(KPROMA,KFLEV)
-REAL_B :: PJY(KPROMA,KFLEV)
-!     INPUT/OUTPUT:
-REAL_B :: POMVRL (KPROMA,KFLEV)
-REAL_B :: POMVRM (KPROMA,KFLEV)
-!     OUTPUT:
-REAL_B :: PO (KPROMA,KFLEV)
-REAL_B :: PQ (KPROMA,KFLEV)
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLAT, ZCOSLON,&
           &ZDGUN, ZDLUN, ZLON, ZNORDX, ZNORDY, ZPP, &
           &ZQQ, ZREGPK, ZRR, ZRR2, ZSIDLAM, ZSINLAT, &
           &ZSINLON, ZSINSI, ZXP, ZXX, ZYP, ZYY
 
-
+! ----------------------------------------------------------------------
 
 !        0. Initialization.
 !        ------------------
 
-ZDLUN   = REAL(NDLUN,JPRB)
-ZDGUN   = REAL(NDGUN,JPRB)
+ZDLUN   = REAL(NDLUNG,JPRB)
+ZDGUN   = REAL(NDGUNG,JPRB)
+
+LLCOMPUTE_OMVAK_O= &
+ & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))
+
+! ----------------------------------------------------------------------
+
+!        1. Calculations.
+!        ----------------
 
 IF (LMAP) THEN
 
@@ -171,7 +180,7 @@ IF (LMAP) THEN
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF
 
-        IF(LCORAN) THEN
+        IF(LLCOMPUTE_OMVAK_O) THEN
           ZXX = (POMVRL(JROF,JLEV)-ZDLUN-RIPORE)*EDELX
           ZYY = (POMVRM(JROF,JLEV)-ZDGUN-RJPORE)*EDELY
         ELSE
@@ -214,7 +223,7 @@ IF (LMAP) THEN
 
 !       * calculation of the 2 omega x R vector
 
-        IF (LCORAN) THEN
+        IF (LLCOMPUTE_OMVAK_O) THEN
           POMVRL(JROF,JLEV)=  _TWO_*ROMEGA*RA*ZCOSLAT*ZNORDY
           POMVRM(JROF,JLEV)= -_TWO_*ROMEGA*RA*ZCOSLAT*ZNORDX
         ENDIF
@@ -231,7 +240,7 @@ IF (LMAP) THEN
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF
 
-        IF(LCORAN) THEN
+        IF(LLCOMPUTE_OMVAK_O) THEN
           ZXP = (POMVRL(JROF,JLEV)-ZDLUN)*EDELX
           ZYP = (POMVRM(JROF,JLEV)-ZDGUN)*EDELY
         ELSE
@@ -270,7 +279,7 @@ IF (LMAP) THEN
 
 !       * calculation of the 2 omega x R vector
 
-        IF (LCORAN) THEN
+        IF (LLCOMPUTE_OMVAK_O) THEN
           POMVRL(JROF,JLEV)=  _TWO_*ROMEGA*RA*ZCOSLAT
           POMVRM(JROF,JLEV)=  _ZERO_
         ENDIF
@@ -297,6 +306,8 @@ ELSE
   ENDDO
 
 ENDIF
+
+! ----------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ELARCHE

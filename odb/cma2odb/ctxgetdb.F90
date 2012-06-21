@@ -190,7 +190,7 @@ if (khdr_max /= MDIDB .and. khdr_max > 0) then
   end where
 endif
 
-if (kall == 0 .or. kall == 1 .or. kall == 2) then
+if (kall /= MDIDB) then
   inumvar = inumvar + 1
   idxvar(inumvar) = 7 ! Index to CL_setvars, where '$all' is situated
   zvalues(inumvar) = kall

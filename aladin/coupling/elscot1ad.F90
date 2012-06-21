@@ -52,13 +52,16 @@ SUBROUTINE ELSCOT1AD(KGL,PGM,POROG,PALFA,&
 !                   after elscot1 from cycle AL09
 !        Claude Fischer 99-08-02  modified esc2rad (according ryad)
 !        G. Radnoti   01-04-18 : make sure coupling with zeros in iter step
+!        R. El Khatib : 01-08-07 Pruning options
+!        J .Vivoda  03-2002    PC schemes for NH dynamics (LPC_XXXX keys)
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRUBC   ,LCANARI
-USE YOMDYN   , ONLY : NLOSP    ,NCURRENT_ITER
+USE YOMCT0   , ONLY : LRUBC   ,LCANARI   ,LNHDYN   ,&
+             &LPC_OLD  ,LPC_NOTR
+USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YEMCT0   , ONLY : NECOAD
 USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
@@ -175,7 +178,9 @@ CALL ESRLXT1AD(NDLON,IST,IEND,NFLEVG,NGALEF &
 !-----------------------------------------------------------------------
 !*     3. COPY INTO GT3
 !        --------------
-IF (NCURRENT_ITER>0) ZGT3=_ZERO_
+IF (NCURRENT_ITER>0.AND.((LPC_OLD.AND.LNHDYN).OR.LPC_NOTR)) THEN
+  ZGT3=_ZERO_
+ENDIF
 IF (NECOAD == -1) THEN
   ITIMLEV=1
   LLGP=.TRUE.

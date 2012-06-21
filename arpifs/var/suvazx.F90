@@ -47,7 +47,7 @@ SUBROUTINE SUVAZX
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV    ,NFD2D    ,NSPEC2   ,LGPUA
+USE YOMDIM   , ONLY : NFD2D    ,NSPEC2   ,LGPUA
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPO3     ,SPW      ,SPS      ,&
             &SPSPD    ,SPSVD    ,SPSV     ,SPSP     ,SPOR

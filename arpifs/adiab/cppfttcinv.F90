@@ -12,7 +12,7 @@ SUBROUTINE CPPFTTCINV(KGL1,KGL2,KOFF &
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LRPLANE  ,LRGPTCNORM
-USE YOMDIM   , ONLY : NTCMAX   ,NPROMM   ,NFLEVG   ,NDLSUR   ,NDGLG &
+USE YOMDIM   , ONLY : NTCMAX   ,NPROMM   ,NFLEVG   ,NDLSUR&
                    & ,NDLUNL   ,NDLUXL 
 USE YOMGEM   , ONLY : NSTAGP   ,NMENTC   ,NTSTAGP
 USE YOMLUN   , ONLY : NULOUT
@@ -38,7 +38,7 @@ USE YOMMP    , ONLY : MYSETB   ,NONL     ,MYLATS   ,NPTRFLOFF
 !        INPUT:
 !          KGL1      - lower DM-local latitude for this NPROMM-packet.
 !          KGL2      - upper DM-local latitude for this NPROMM-packet.
-!          KOFF      - index offset between NPROMM-arrays and NBDYSZ-arrays.
+!          KOFF      - index offset between NPROMM-arrays and NGPTOT-arrays.
 !          PBASCO    - basis of cosinus.
 !          PBASSI    - basis of sinus.
 
@@ -178,7 +178,6 @@ REAL_B :: ZGPTC(NDLSUR,17*NFLEVG+(NFLEVG+1)*(NFLEVG+1))
 REAL_B :: ZGPITC(NDLSUR,17*NFLEVG+(NFLEVG+1)*(NFLEVG+1))
 REAL_B :: ZGPRTC(NDLSUR,17*NFLEVG+(NFLEVG+1)*(NFLEVG+1))
 REAL_B :: ZMOTC(17*NFLEVG+(NFLEVG+1)*(NFLEVG+1))
-REAL_B :: ZNUM
 
 ! ------------------------------------------------------------------
 

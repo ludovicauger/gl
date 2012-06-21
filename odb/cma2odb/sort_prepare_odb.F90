@@ -71,7 +71,7 @@ if (myproc == 1) then
 endif
 
 do j=1,number_of_obs
-  MOBHDR(j,jp_key_dest_proc) = 0
+  MOBHDR(j,jp_key_dest_proc) = 1
 enddo
 
 !call dbg_print('At begin', NCOLS_MOBHDR)

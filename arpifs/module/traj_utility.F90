@@ -11,6 +11,7 @@ MODULE TRAJ_UTILITY
 !     Modifications.
 !     --------------
 !        Original : 2000-11-23
+!        Modified : 02-05-06 C. Fischer - test allocated msteptraj
 
 !     ------------------------------------------------------------------
 
@@ -65,7 +66,8 @@ INTEGER_M :: itsteplr,itstephr,itime,i
 ! Initialize controls for the trajectory
 ! --------------------------------------
 
-ALLOCATE(msteptraj(nstart-nitnmi:nstop))
+if (.not.allocated(msteptraj)) &
+ &ALLOCATE(msteptraj(nstart-nitnmi:nstop))
 
 itstephr=nint(tstep)
 itsteplr=nint(tstep_traj)

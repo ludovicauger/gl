@@ -15,6 +15,8 @@ SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
+!                              PUT95 to PSP95: trajectory to be written
+!                                        in a buffer          (input)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -46,37 +48,30 @@ SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMTPHY  , ONLY : NLENGT95B,TRAJPHYS
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KEND
-INTEGER_M :: KFIELDS
-INTEGER_M :: KJUMP
-INTEGER_M :: KPCT
-INTEGER_M :: KSTA
-INTEGER_M :: KSTEP
+! * INPUT:
+INTEGER_M,INTENT(IN) :: KEND
+INTEGER_M,INTENT(IN) :: KFIELDS
+INTEGER_M,INTENT(IN) :: KJUMP
+INTEGER_M,INTENT(IN) :: KPCT
+INTEGER_M,INTENT(IN) :: KSTA
+INTEGER_M,INTENT(IN) :: KSTEP
+REAL_B,INTENT(IN)    :: PUT95(NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PVT95(NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PTT95(NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PQT95(NPROMA,NFLEVG)
+REAL_B,INTENT(IN)    :: PSP95(NPROMA)
 
-
-
-
-REAL_B :: PUT95   (NPROMA,NFLEVG)
-REAL_B :: PVT95   (NPROMA,NFLEVG)
-REAL_B :: PTT95   (NPROMA,NFLEVG)
-REAL_B :: PQT95   (NPROMA,NFLEVG)
-REAL_B :: PSP95   (NPROMA)
-
-REAL_B :: ZGP95  (((NPROMA*KFIELDS-1)/512+1)*512)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENB, ILENP, ILENR,&
-             &ILENRP, IPCKUNIT, IREC, ISTA, ISTAGPB, IWORDS, &
-             &IZGP95, JF
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IBLOCKS, IJUMP, ILENB, IPCKUNIT, ISTAGPB, IWORDS, JF
 
 
 INTERFACE

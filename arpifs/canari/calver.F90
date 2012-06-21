@@ -9,7 +9,7 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !   
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA   ,RD
 USE YOMCTOBS , ONLY : ECCORI
@@ -34,7 +34,7 @@ INTEGER_M :: KSET,KDLEN,KDBDY,KMXCOUNT
 !   PRESF5 :  FULL LEVEL PRESSURE VALUES AT OBS POINTS OF SET KSET
 !   PRES   :  PRESSURE LEVELS OF OBS
 
-REAL_B :: PRESF5(KDLEN,NFLEV) , PRES(KDLEN,KMXCOUNT)
+REAL_B :: PRESF5(KDLEN,NFLEVG) , PRES(KDLEN,KMXCOUNT)
 
 !   KCOUNT :  NUMBER OF OBS TO TREAT IN A GIVEN SET
 
@@ -42,11 +42,11 @@ INTEGER_M, DIMENSION(KDLEN,KDBDY) :: KPNLV
 INTEGER_M :: KCOUNT(KDLEN)
 
 !     LOCAL ARRAYS
-REAL_B :: ZPHI(0:NFLEV) , ZHUM(0:NFLEV) , ZSTRET (2)
+REAL_B :: ZPHI(0:NFLEVG) , ZHUM(0:NFLEVG) , ZSTRET (2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IABNOB, IBODY, ICMXXX, IGPTSK, &
-            &INUMB, IPB, ITASK, JJPB, JLEV, JOBS, JWAG
+            &INUMB, IPB, JJPB, JLEV, JOBS, JWAG
 
 !     LOCAL REAL SCALARS
 REAL_B :: PKZ1, PRESLOG, ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI
@@ -88,10 +88,10 @@ DO JOBS = 1 , MLNSET(KSET)
 !  localisation verticale de l'obs.
 !  --------------------------------
 
-    IF (PRES(JOBS,JWAG) >= PRESF5(JOBS,NFLEV)) THEN
+    IF (PRES(JOBS,JWAG) >= PRESF5(JOBS,NFLEVG)) THEN
       IPB=0
     ELSE
-      DO JJPB = NFLEV-1 , 1 , -1
+      DO JJPB = NFLEVG-1 , 1 , -1
         IPB = JJPB + 1
         IF (PRES(JOBS,JWAG) > PRESF5(JOBS,JJPB)) GOTO 102
       ENDDO
@@ -103,7 +103,7 @@ DO JOBS = 1 , MLNSET(KSET)
 !  et des champs de surface
 !  --------------------------------------------------
 
-    DO JLEV = 1 , NFLEV
+    DO JLEV = 1 , NFLEVG
       ZHUM(JLEV) = EMMH(JLEV,IABNOB)
       ZPHI(JLEV) = EMMZ(JLEV,IABNOB)
     ENDDO
@@ -131,7 +131,7 @@ DO JOBS = 1 , MLNSET(KSET)
         ZQVAL = ZHUM(1)
       ELSEIF ( IPB == 0 ) THEN
 !  l'obs. se trouve au-dessous du dernier niveau du modele.
-        ZQVAL = ZHUM(NFLEV)
+        ZQVAL = ZHUM(NFLEVG)
       ELSE
 !  cas normal : on interpole l'humidite lineairement en log(p)
         ZA    = (ZHUM(IPB-1)-ZHUM(IPB))/&
@@ -152,7 +152,7 @@ DO JOBS = 1 , MLNSET(KSET)
         ZQVAL = ZPHI(1)
       ELSEIF ( IPB == 0 ) THEN
 ! l'obs se trouve au-dessous du dernier niveau du modele
-        ZQVAL = ZPHI(NFLEV)
+        ZQVAL = ZPHI(NFLEVG)
       ELSE
 ! cas normal : on interpole le geopotentiel lineairement en log(p)
         ZA    = (ZPHI(IPB-1)-ZPHI(IPB))/&

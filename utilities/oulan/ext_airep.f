@@ -1,6 +1,7 @@
       SUBROUTINE EXT_AIREP(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -35,11 +36,11 @@
 #include "oulan_yombitu.h"
 
       EW(T) = EXP( 60.22274788372                                    -
-     S             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -
-     S             ( 6822.400210096 -
-     S               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
-     S             ALOG(T)*( 5.139266694451 -
-     S               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
+     &             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -
+     &             ( 6822.400210096 -
+     &               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
+     &             ALOG(T)*( 5.139266694451 -
+     &               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -132,10 +133,11 @@
 !  Traitements
 !  -----------
 
-      DO JO=1,I_NB_MESS
+      OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( Z_DONNEES(16,JO).EQ.RABSI .OR.
-     &       I_CQ_BDM(16,JO).EQ.2            ) CYCLE
-
+     &       I_CQ_BDM(16,JO).EQ.2            ) CYCLE OBS_BCLE
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(2,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -169,7 +171,8 @@
         IOTP = NAIREP
         ZLAT = Z_DONNEES(13,JO)
         ZLON = Z_DONNEES(14,JO)
-        IF ( I_CQ_BDM(13,JO).EQ.2 .OR. I_CQ_BDM(14,JO).EQ.2 ) CYCLE
+        IF ( I_CQ_BDM(13,JO).EQ.2 .OR. I_CQ_BDM(14,JO).EQ.2 ) 
+     &    CYCLE OBS_BCLE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
@@ -303,7 +306,7 @@
           KNBWAG  = KNBWAG + 1
         ENDIF
 
-      ENDDO
+      ENDDO OBS_BCLE
 
 !-----------------------------------------------------------------------
 

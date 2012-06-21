@@ -79,7 +79,7 @@ SET  $ADJ = 2;
 
 
 CREATE TYPE obschar_t AS (
-  codetype bit9,                        // OBS. CODE TYPE 
+  codetype bit10,                        // OBS. CODE TYPE 
   instype bit10,                        // INS. TYPE 
   retrtype bit6,                        // RETRIEVAL TYPE 
   datagroup bit6,                       // DATA PROCESSING GROUP

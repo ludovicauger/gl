@@ -47,7 +47,7 @@ SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RPI
-USE YOMDIM   , ONLY : NDGL
+USE YOMDIM   , ONLY : NDGLG
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NSTTYP
 USE YOMGC    , ONLY : GNORDL   ,GNORDM
 
@@ -97,7 +97,7 @@ IF (NSTTYP == 2) THEN
 !     Orientation with respect to the model grid
 
   IPT=0
-  DO JJ=1,NDGL
+  DO JJ=1,NDGLG
     DO JI=1,NLOENG(JJ)
       IPT=IPT+1
       IADR=JI+NSTAGP(JJ)-ID

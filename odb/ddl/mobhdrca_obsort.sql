@@ -13,7 +13,8 @@ CREATE VIEW mobhdrca_obsort AS
          date, time,             //  r/o
          body.len,               //  r/o
          target,                 //  this is the "dest_proc" and will be updated
-    FROM index, hdr
-   WHERE ($all = 1 OR status.active = 1)
-     AND (obstype IN ($synop,$dribu,$temp,$pilot,$paob) ) AND (tslot = 4)
+  FROM index, hdr
+  WHERE ($all >= 1 OR status.active = 1)
+    AND (tslot = 4)
+    AND ($all = 2 OR $all = -2 OR obstype IN ($synop,$dribu,$temp,$pilot,$paob)) 
 ;

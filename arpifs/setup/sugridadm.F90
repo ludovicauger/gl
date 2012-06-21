@@ -10,7 +10,8 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
 USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
             &NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
             &NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
-            &NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCAN
+            &NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCAN    ,&
+	    &NVO3ABC
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
             &NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,&
@@ -24,7 +25,8 @@ USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
 USE YEMOP    , ONLY : CEFNLSH
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
             &CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
-            &CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP  ,CCANRI
+            &CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP  ,CCANRI   ,&
+	    &CVO3ABC
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 
@@ -81,6 +83,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 !         - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !        D. Giard     : 98-09-07 KFILE=8 for ALADIN
 !        D. Giard     : 00-07-11 KFILE=8 as temporary file in finalisation
+!        Y. Bouteloup : 02-03-29 xxO3ABC => Climatological ozone profiles
 !     ------------------------------------------------------------------
 #endif
 
@@ -560,33 +563,36 @@ ENDDO
 
 DO JC=1,NVCAN
   IFIELD=IFIELD+1
-  ZVAL=0.0_JPRB
-  IF (JC == 3) ZVAL=_ONE_
+  INDEX=IINDEX
   INUM=INUM+1
   IF (INUM <= MAXFIELD) THEN
     IFLD(INUM)=IFIELD
     IF (NAGDIO(1,INUM) == MYPROC) THEN
-      ZFIELDBUF=ZVAL
-      IF (JC == 3.AND. LELAM) THEN
+      LLABORT=.FALSE.
+      CALL RDGPFA(IUNTIN,CCANRI(JC),KDEB,KFIN,INDEX,&
+                 &ZFIELDBUF,JC,0,NFLDPTP(IFIELD),'ARPEGE',&
+                 &'CANRI',LLABORT)
+      IF (JC == 3) THEN
+        ZFIELDBUF(:)=_ONE_
+        WRITE(NULOUT,'(''         changed to 1. '')')
+        IF (LELAM) THEN
 ! we won't want to deal with the E-domain ALADIN in CANARI
-        IROF=0
-        DO JGL=KDEB,NDGUXG
-          IROF=IROF+NDLUXG
-          DO JLON=NDLUXG+1,NLOENG(JGL)
-            IROF=IROF+1
-            ZFIELDBUF(IROF)=_ZERO_
+          IROF=0
+          DO JGL=KDEB,NDGUXG
+            IROF=IROF+NDLUXG
+            DO JLON=NDLUXG+1,NLOENG(JGL)
+              IROF=IROF+1
+              ZFIELDBUF(IROF)=_ZERO_
+            ENDDO
           ENDDO
-        ENDDO
-        DO JGL=NDGUXG+1,KFIN
-          DO JLON=1,NLOENG(JGL)
-            IROF=IROF+1
-            ZFIELDBUF(IROF)=_ZERO_
+          DO JGL=NDGUXG+1,KFIN
+            DO JLON=1,NLOENG(JGL)
+              IROF=IROF+1
+              ZFIELDBUF(IROF)=_ZERO_
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
       ENDIF
-      WRITE(NULOUT,'(2X,A,'' INITIALIZED AT '',F3.1,&
-       &'' INTO CANRI '',I2.2,1X,I3.3)')&
-       &CCANRI(JC),ZVAL,JC,NFLDPTP(IFIELD)
       CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
       PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
     ENDIF
@@ -659,6 +665,29 @@ DO JV=1,NVCLIV
         CALL RDGPFA(IUNTIN,CVCLIV(JV),KDEB,KFIN,INDEX,&
          &ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',&
          &'VCLIV',.TRUE.)
+        CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+        PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+      CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
+    ENDIF
+  ENDIF
+ENDDO
+
+!*       4.4   VO3ABC
+
+DO JV=1,NVO3ABC
+  IFIELD=IFIELD+1
+  INDEX=IINDEX
+  IF (CVO3ABC(JV) /= '                ') THEN
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD) THEN
+      IFLD(INUM)=IFIELD
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        CALL RDGPFA(IUNTIN,CVO3ABC(JV),KDEB,KFIN,INDEX,&
+         &ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',&
+         &'VO3ABC',LLABORT)
         CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
         PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
       ENDIF

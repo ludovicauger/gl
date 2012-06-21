@@ -3,8 +3,8 @@ SUBROUTINE EINIRP(PREL,KPDG)
 #include "tsmbkind.h"
 
 USE YOMCLA  , ONLY : FENVA   ,FENVP   ,NDIAOR  ,LNEWORO3 
-USE YOMDIM  , ONLY : NDGL    ,NDLON   ,NSEFRE  ,NSPEC2  ,NMSMAX
-USE YOMGEM  , ONLY : NLOEN   ,NSTAGP  ,NBDYSZ
+USE YOMDIM  , ONLY : NDGLG   ,NDLON   ,NSEFRE  ,NSPEC2  ,NMSMAX
+USE YOMGEM  , ONLY : NTSTAGP ,NGPTOT  ,RNLGINC
 USE YOMLAP  , ONLY : NSPINDX ,NASN0
 USE YEMLAP  , ONLY : NESM0   ,NCPL4M 
 USE PTRSPOR , ONLY : XENM    ,XPDE
@@ -34,7 +34,8 @@ USE PTRSPOR , ONLY : XENM    ,XPDE
 !     MODIFICATIONS.
 !     --------------
 !     D. Giard  00-09-15 message passing
-!     M. Szczech 01-03-15 Phasing ->AL15 (no more lmessp)
+!     D. Giard  00-12-05 new definition of grid type
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 #endif
 
@@ -46,25 +47,27 @@ INTEGER_M :: KPDG
 !     DUMMY REAL ARRAYS
 REAL_B :: PREL(KPDG)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ID, INDIC, IN, INU, IR, J, JJ, JM, JN, JS
+!     LOCAL ARRAYS
+REAL_B :: ZXENM(NSPEC2), ZREL(NGPTOT)
+INTEGER_M :: IADL(NDGLG)
 
-!     LOCAL REAL ARRAYS
-REAL_B :: ZXENM(NSPEC2), ZREL(NBDYSZ)
+!     LOCAL REAL SCALARS
 REAL_B :: ZGRID
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INDIC, IN, INU, IR, J, JJ, JM, JN, JS
 
 CHARACTER CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
 LOGICAL LLBIP(8),LLWRI(8)
 
 !     ------------------------------------------------------------------
 
-ID= 1
+IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
 IF (LNEWORO3) THEN
 
 ! Type of grid : 3.0 quadratic, 2.5 semi-linear, 2.0 linear
-  ZGRID=REAL(NDLON,JPRB)/REAL(NMSMAX+1,JPRB)
-  ZGRID=NINT(_TWO_*ZGRID)/_TWO_
+  ZGRID= RNLGINC + _TWO_
 
 ! Weights as a function of the radial wavenumber
   DO JN=0,NMSMAX
@@ -86,9 +89,9 @@ ENDIF
 IF (LNEWORO3 .OR. NDIAOR >= 1 ) THEN
 
 ! Spectral components of the mean orography
-  DO JJ=1,NDGL
+  DO JJ=1,NDGLG
     DO J=1,NDLON
-      ZREL(J+NSTAGP(JJ)-ID)=PREL((JJ-1)*NDLON+J)
+      ZREL(J+IADL(JJ))=PREL((JJ-1)*NDLON+J)
     ENDDO
   ENDDO
   

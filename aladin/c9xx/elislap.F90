@@ -8,7 +8,7 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 !       Spatial smoothing of a field by adding the laplacian times a constant
 !     factor. This enables to deal with the inhomogeneity of the grid point
 !     density. This routine may be called several times to increase smoothing.
-!     In the initial version, the logarithm of the field was smoothed.
+!     In the initial version, the logarithm of the field is smoothed.
 
 !**   INTERFACE.
 !     ----------
@@ -56,12 +56,13 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 !        D. Giard       10/03/2000 : LOG conversion outside of LISLAP (for use 
 !              with other fields), characteristic length as argument, cleaning.
 !        M. Szczech     15/03/2001 : phasing->al15 (lmessp cleaning)
+!    R. El Khatib : 01-12-06 Cleaning sm variables
 
 #include "tsmbkind.h"
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMDIM   , ONLY : NDGUN    ,NDLUN
-USE YOMGEM   , ONLY : NSTAGP
+USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG   ,NDGLG
+USE YOMGEM   , ONLY : NTSTAGP
 USE YOMGC    , ONLY : GM
 
 
@@ -75,10 +76,12 @@ INTEGER_M :: KLATG, KLONG, KPDG
 REAL_B :: PSPCM, PORTEE
 
 REAL_B :: P(KPDG),POCE(KPDG)
+
 REAL_B :: ZWORK(KPDG),ZMASK(KPDG)
+INTEGER_M :: IADL(NDGLG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ID, IND, JI, JJ, JK
+INTEGER_M :: IADR, IND, JI, JJ, JK
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
@@ -89,7 +92,7 @@ REAL_B :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
 !     1.  SET INITIAL VALUES
 !         ------------------
 
-ID=1
+IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
  
 ZDX2=EDELX**2
 ZDY2=EDELY**2
@@ -108,8 +111,8 @@ ENDDO
 DO JJ=2,KLATG-1
   DO JI=2,KLONG-1
     IND=(JJ-1)*KLONG+JI
-    ZSF=0.25_JPRB*&
-     &MIN(ZPO2*GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)-ID)**2,ZDX2,ZDY2)
+    IADR=JI+NDLUNG-1+IADL(JJ+NDGUNG-1)
+    ZSF=0.25_JPRB*MIN(ZPO2*GM(IADR)**2,ZDX2,ZDY2)
 !     Laplacian
     ZDELTA=ZSF*&
      &((ZMASK(IND+1    )*(ZWORK(IND+1    )-ZWORK(IND))&

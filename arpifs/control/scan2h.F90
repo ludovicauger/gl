@@ -4,23 +4,18 @@ SUBROUTINE SCAN2H(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-USE YOMDIM   , ONLY : &
-            &NFLEVG   ,NPROMA   ,NSMAX    ,NGPBLKS  ,LGPUA    ,&
-            &NFPAUXB  ,NFLEVL
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,&
-            &NPROC    ,&
-            &LSLAG    ,LFPOS    ,&
-            &LOBSC1   ,LALLOPR
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NSMAX    ,NGPBLKS  ,LGPUA    ,&
+                     &NFPAUXB  ,NFLEVL
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NPROC    ,&
+                     &LSLAG    ,LFPOS    ,LOBSC1   ,LALLOPR
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMIOS   , ONLY : NPCKFGX
-USE YOMSC2   , ONLY : NSLWIDE  ,&
-            &NSLB1    ,NSLB2    ,NOBB1    ,NFLDSLB1 ,NFLDSLB2 ,&
-            &NFLDOBB1 ,NFPB1
+USE YOMSC2   , ONLY : NSLWIDE  ,NSLB1    ,NSLB2    ,NOBB1    ,NFLDSLB1 ,&
+                     &NFLDSLB2 ,NFLDOBB1 ,NFPB1
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMXFU   , ONLY : LXFU
-USE YOMDYN   , ONLY : TSTEP    ,LFREIN   ,LCHDIF  ,RFREIN    ,&
-            &FLCCRI   ,RDIVOR   ,RDIDIV   ,RDITG   ,RDIQ     ,&
-            &RDIO3
+USE YOMDYN   , ONLY : TSTEP    ,LFREIN   ,LCHDIF   ,RFREIN   ,FLCCRI   ,&
+                     &RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,RDIO3
 USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VCFL
 USE YOMCST   , ONLY : R1SA
 USE YOMLUN   , ONLY : NULOUT
@@ -95,23 +90,18 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-
-
 CHARACTER*9 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICFL, IDIM2FP1, IDUM, IGLN, IGLX, IMAXRECS,&
-             &IOBB1, IREADS,  J, JGL, JJPROC, JLEV, &
-             &JN, JROC, ILEV0
+INTEGER_M :: ICFL, IDIM2FP1, JLEV, JN, ILEV0
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDUM, LLHFP, LLVFP
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCFLX, ZDIVOR, ZDUM, ZFACFR, ZVCFL, ZVMAX
+REAL_B :: ZCFLX, ZDIVOR, ZFACFR, ZVCFL, ZVMAX
 
 !     ------------------------------------------------------------------
-
 !*       1.    CALL COMPUTATIONS DONE IN GRID-POINT/FOURIER SPACE.
 !              ---------------------------------------------------
 
@@ -128,9 +118,7 @@ LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')&
   &.OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C')&
   &.OR.(CDCONF(5:5) == 'X').OR.(CDCONF(5:5) == 'G')
 
-
 !*    1.2   ALLOCATE BUFFERS,RESET BUFFER POINTERS
-
 
 IDIM2FP1=0
 IF (LLHFP) THEN
@@ -151,9 +139,7 @@ IF (.NOT.LFPOS.AND..NOT.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF).AND.LLVFP) THEN
   CALL ALLOCATE_GRIDPOINT_BUFFER ('GAUXBUF',GAUXBUF,NFPAUXB,NPCKFGX)
 ENDIF
 
-
 CALL SCAN2MDM(CDCONF,IDIM2FP1)
-
 
 !*    1.6   MAX WIND DIAGNOSTIC
 
@@ -220,7 +206,7 @@ ENDIF
 
 8 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 RETURN
 END SUBROUTINE SCAN2H

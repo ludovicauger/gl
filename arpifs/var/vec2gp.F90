@@ -58,7 +58,7 @@ subroutine vec2gp (cdconf,knumb,kstglo &
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LSPO3
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
             &LBGOBS

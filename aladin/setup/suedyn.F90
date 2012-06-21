@@ -41,12 +41,14 @@ SUBROUTINE SUEDYN
 !     Modifications.
 !     --------------
 !        Original : 92-04-30
-!        V.Ducrocq (92-07-06)  update frequency of lateral boundary
-!        I.Ihasz   (92-11-13)  initialise horizontal diffusion
-!        R.Bubnova (94-05-10)  filter post-processed fileds - coeff.
-!        R.Bubnova (95-02-03)  cleaning
-!        R. El Khatib 99-04-22 HDRUBC
-
+!        Modified : 92-07-06 V.Ducrocq : update frequency of lateral boundary
+!        Modified : 92-11-13 I.Ihasz   : initialise horizontal diffusion
+!        Modified : 94-05-10 R.Bubnova : filter post-processed fileds - coeff.
+!        Modified : 95-02-03 R.Bubnova : cleaning
+!        Modified : 99-04-22 R. El Khatib : HDRUBC
+!        Modified : 02-03-22 M. Jerczynski : removal of RBELL1 and RBELL2
+!        R. El Khatib : 01-08-07 Pruning options
+!        Modified : 02-04-11 A. Bogatchev : Adding TCDIS
 
 
 !     ------------------------------------------------------------------
@@ -58,7 +60,7 @@ USE YOMCT0   , ONLY : LRUBC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
 USE YOMDIM   , ONLY : NSMAX
 USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB   ,NRUBC
-USE YEMDYN   , ONLY : RBELL1   ,RBELL2   ,NEFRCL   ,TEFRCL,XKCOEF   ,HDRUBC
+USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
@@ -81,15 +83,21 @@ REAL_B :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
 !*    1. Set default values
 !        ------------------
 TEFRCL=TSTEP
-RBELL1=6._JPRB
-RBELL2=6._JPRB
 HDRUBC=_ZERO_
+TCDIS=_HALF_
 
 !     ------------------------------------------------------------------
 !*    2. Modify default value and print the final one
 !        --------------------------------------------
 CALL POSNAM(NULNAM,'NEMDYN')
 READ(NULNAM,NEMDYN)
+
+IF(TCDIS>_ONE_.OR.TCDIS<_ZERO_) THEN
+ TCDIS = _HALF_
+ WRITE(NULOUT,'('' WRONG VALUE FOR TCDIS '',F5.1,'' TCDIS SET TO 0.5'')') TCDIS
+ELSE
+ WRITE(NULOUT,'('' TCDIS='',F8.2)') TCDIS
+ENDIF
 
 ZEPS=1.E-12_JPRB
 
@@ -109,8 +117,7 @@ ENDIF
 
 HDRUBC=MAX(_ZERO_,HDRUBC)
 
-WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1,'' RBELL1 = '',&
-  &E15.2,'' RBELL2 = '',E15.2)') TEFRCL, RBELL1, RBELL2
+WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1)') TEFRCL
 IF (NRUBC == 2) THEN
   WRITE(UNIT=NULOUT,FMT='('' HDRUBC = '',E15.2)') HDRUBC
 ENDIF

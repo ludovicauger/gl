@@ -1,6 +1,7 @@
       SUBROUTINE EXT_ERS1(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -157,7 +158,9 @@
 
       INBLT = 0
 
-      DO JO=1,I_NB_MESS
+      OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         ILAV = 0
         INOL = (JO-1)/19 + 1
         IF ( INOL.NE.ILAV ) THEN
@@ -166,7 +169,7 @@
         ENDIF
         ILR = MOD( INBLT , 4 )
         ICR = MOD( JO , 19 )
-        IF ( ICODL(ILR).NE.1 .OR. ICODC(ICR).NE.1 ) CYCLE
+        IF ( ICODL(ILR).NE.1 .OR. ICODC(ICR).NE.1 ) CYCLE OBS_BCLE
         IRLN      = NABSO
         IOTP      = NABSO
         IOCH      = NABSO
@@ -218,7 +221,7 @@
           IINDIC = NINT( Z_DONNEES(2,JO) )
           WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
         ELSE
-          CYCLE
+          CYCLE OBS_BCLE
         ENDIF
 
         IF ( I_CQ_BDM(35,JO).NE.NABSI )
@@ -303,7 +306,7 @@
           KNBWAG  = KNBWAG + 1
         ENDIF
 
-      ENDDO
+      ENDDO OBS_BCLE
 
 !-----------------------------------------------------------------------
 

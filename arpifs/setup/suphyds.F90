@@ -10,8 +10,8 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,          &
                     & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
                     & NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,&
                     & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
-                    & NVCLIX   ,NVCAN
-USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL
+                    & NVCLIX   ,NVCAN    ,NVO3ABC
+USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL    ,LO3ABC
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,          &
                     & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
@@ -39,25 +39,27 @@ USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,          &
                     & JPCOC    ,JPCSV    ,JPCSN    ,JPCWV    ,JPCXP    ,&
                     & JPCSS    ,&
                     & JPVSF    ,JPVCLIP  ,JPVDIAG  ,JPVCLIV  ,JPVRADF  ,&
-                    & JPVEXTR  ,JPVXTR2  ,JPVCLIX  ,JPCAN    ,          &
+                    & JPVEXTR  ,JPVXTR2  ,JPVCLIX  ,JPCAN    ,JPO3ABC  ,&
                     & CCANRI   ,COCEAN   ,CSOILB   ,                    &
                     & CVEGET   ,CSNOWC   ,CSNOWG   ,CRESVR   ,CWAVES   ,&
                     & CEXTRP   ,CXTRP2   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
                     & CVDIAG   ,CVRADF   ,CVEXTRA  ,CVEXTR2  ,CVCLIX   ,&
+		    & CVO3ABC  ,                                        &
                     & NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,NSNOWGGB ,&
                     & NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,NVARSFGB ,&
                     & NVCLIPGB ,NVCLIVGB ,NVDIAGGB ,NVRADFGB ,NVEXTRAGB,&
-                    & NVEXTR2GB,NVCLIXGB ,NCANRIGB ,                    &
+                    & NVEXTR2GB,NVCLIXGB ,NCANRIGB ,NVO3ABCGB,          &
                     & FCANRIDF ,OCEANDF  ,SOILBDF  ,VEGETDF  ,          &
                     & SNOWCDF  ,SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,&
                     & XTRP2DF  ,VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VDIAGDF  ,&
-                    & VRADFDF  ,VEXTRADF ,VEXTR2DF ,VCLIXDF  ,NFLDPTP  ,&
-                    & NFLDGB   ,NMAXGCOD
+                    & VRADFDF  ,VEXTRADF ,VEXTR2DF ,VCLIXDF  ,VO3ABCDF ,&
+                    & NFLDPTP  ,NFLDGB   ,NMAXGCOD
 USE PTRGP0   , ONLY : MOCEAN0  ,MSOILB0  ,MVEGET0  ,MSNOWC0  ,          &
                     & MSNOWG0  ,MRESVR0  ,MWAVES0  ,MEXTRP0  ,MXTRP20  ,&
                     & MCANRI0
-USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,          &
-                    & MVEXTRA  ,MVEXTR2  ,MVDIAG   ,MVCLIX
+USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,MVO3A    ,&
+                    & MVO3B    ,MVO3C    ,MVEXTRA  ,MVEXTR2  ,MVDIAG   ,&
+		    & MVCLIX   ,MVO3ABC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMAFN   , ONLY : CNPVX2   ,CNAMPDS
 USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
@@ -117,6 +119,7 @@ USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 !        D.Dent       : 00-12-20 Define character names for 2D extra fields
 !        D. Giard     : 00-10-25 Albedos for vegetation and bare-ground
 !        R. El Khatib : 01-08-07 Pruning options
+!        Y. Bouteloup : 02-03-29 Climatological ozone profiles (xxO3ABC)
 !     ------------------------------------------------------------------
 #endif
 
@@ -255,6 +258,12 @@ DO JF=1,JPCAN
   CCANRI  (JF) = '                '
   NCANRIGB(JF) = -999
   FCANRIDF(JF) = _ZERO_
+ENDDO
+
+DO JF=1,JPO3ABC
+  CVO3ABC  (JF) = '                '
+  NVO3ABCGB(JF) = -999
+  VO3ABCDF (JF) = _ZERO_
 ENDDO
 
 !        1.2 Modify default values according to LECMWF
@@ -465,6 +474,12 @@ IF (LCANARI) THEN
     CCANRI(13)= 'SURFINC.HUMIDITE'
   ENDIF
 ENDIF
+
+IF (LO3ABC) THEN
+   CVO3ABC(1) = 'SURFA.OF.OZONE'
+   CVO3ABC(2) = 'SURFB.OF.OZONE'
+   CVO3ABC(3) = 'SURFC.OF.OZONE'
+ENDIF   
 
 IF(LEPHYS) THEN
   NVDIAGGB(1) = NGRBLSP
@@ -706,6 +721,11 @@ DO JV=1,NVCLIX
   IFIELD=IFIELD+1
   NFLDPTP(IFIELD)=MVCLIX-1+JV
   NFLDGB (IFIELD)=NVCLIXGB(JV)
+ENDDO
+
+DO JV=1,NVO3ABC
+  IFIELD=IFIELD+1
+  NFLDPTP(IFIELD)=MVO3ABC-1+JV
 ENDDO
 
 NMAXGCOD=IFIELD

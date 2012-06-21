@@ -11,6 +11,7 @@ MODULE TRAJECTORY
 !     Modifications.
 !     --------------
 !        Original : 2000-08-04
+!        Modified : 02-05-06 C. Fischer - ltrajsave=false when deallocate
 
 !     ------------------------------------------------------------------
 
@@ -73,6 +74,8 @@ CALL DEALLOCATE_TRAJ_MAIN
 CALL DEALLOCATE_TRAJ_SFC
 CALL DEALLOCATE_TRAJ_PHYS
 CALL DEALLOCATE_TRAJ_SLAG
+
+LTRAJSAVE = .FALSE.
 
 RETURN
 END SUBROUTINE DEALLOCATE_TRAJECTORY
