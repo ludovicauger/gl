@@ -169,7 +169,7 @@ ENDIF
 !! Print output to check network performance !!
 IF (LNNOUT) THEN
   ZERROR=SUM((TRAINOUT(:NPATS)-OUTPRED(:NPATS))**2)
-  ZERROR=(SQRT(ZERROR)*OUT_STD/SCAL)/NPATS
+  ZERROR=(SQRT(ZERROR/NPATS)*OUT_STD/SCAL)
   PRINT*,'CHANNEL ',KCHAN,'->',NPATS,' patterns',NINPPB-1,'selected inputs',' ->RMS = ',ZERROR,&
          ' (',ITER,' iterations)'
 ENDIF

@@ -107,7 +107,7 @@ SAVE
 
 ! VAESEA  - aerosol : sea                           (DMN)
 ! VAELAN  - aerosol : land                          (DMN)
-! VAEURB  - aerosol : urban                         (DMN)
+! VAESOO  - aerosol : soot                          (DMN)
 ! VAEDES  - aerosol : desert                        (DMN)
 
 ! VGICFR  - sea-ice fraction                         (DMN)
@@ -255,7 +255,7 @@ SAVE
 
 !     REAL VAESEA (NPROMA)
 !     REAL VAELAN (NPROMA)
-!     REAL VAEURB (NPROMA)
+!     REAL VAESOO (NPROMA)
 !     REAL VAEDES (NPROMA)
 
 !     REAL VGICFR (NPROMA)
@@ -389,7 +389,7 @@ INTEGER(KIND=JPIM) :: MVBCCH
 INTEGER(KIND=JPIM) :: MVPBLH
 INTEGER(KIND=JPIM) :: MVAESEA
 INTEGER(KIND=JPIM) :: MVAELAN
-INTEGER(KIND=JPIM) :: MVAEURB
+INTEGER(KIND=JPIM) :: MVAESOO
 INTEGER(KIND=JPIM) :: MVAEDES
 INTEGER(KIND=JPIM) :: MVGICFR
 INTEGER(KIND=JPIM) :: MVGSOUP

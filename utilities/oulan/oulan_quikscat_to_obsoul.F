@@ -14,7 +14,7 @@
 
       PARAMETER ( JP_NBX_PAR = 10 )
 
-      CHARACTER CL_BRUT*7, CLLAT*12, CLLON*12
+      CHARACTER CL_BRUT*8, CLLAT*12, CLLON*12
       CHARACTER CDTYPM*10, CL_NULL*5, CLDATSET*14
       CHARACTER CLINDIC*12, CLSATOUT(10)*3, CLNBSATOUT(10)*6
       INTEGER   INOSAT(30), INBSAT(30), INBSATOUT(10)
@@ -182,14 +182,14 @@
 !  -----------------------------------------------------------------
 
         READ (WVC_Row_Time,'(I4,1X,I3,1X,I2,1X,I2,1X,I2,1X,I3)')
-     &    year, days, hour, minute, second
+     &    year, days, hour, minute, seconde
         CALL OULAN_QUANTIEME_TO_MOISJOUR(year,days,month,day)
         IF ( day == 0 .and. month == 1) CYCLE BOUCLE_PAQUET
 
         IDAT = year*10000 + month*100  + day
         IETM = hour*10000 + minute*100 + seconde
-        WRITE (CLDATSET( 1: 8),'(I8)') IDAT
-        WRITE (CLDATSET( 9:14),'(I6)') IETM
+        WRITE (CLDATSET( 1: 8),'(I8)')   IDAT
+        WRITE (CLDATSET( 9:14),'(I6.6)') IETM !format pour tout remplir
 
         IF ( LCUTOFF .AND. CLDATSET.GT.CDATFIN(4) ) CYCLE BOUCLE_PAQUET
 
@@ -306,13 +306,19 @@
               ZV         = - ZFF * COS(ZDD*RDERAD)
               INBP       = INBP + 1
               IVNM(INBP) = NVNUMB(62)
+!              IVNM(INBP) = NVNUMB(48)
               ZPOB(INBP) = Max_Likelihood_Est(JW,JWVC)
+              ZPRL(INBP) = Num_Ambigs(JWVC)
               ZVAR(INBP) = ZU
+!              ZVAR(INBP) = Wind_Dir(JW,JWVC)
               IFLG(INBP) = I_FLG
               INBP       = INBP + 1
               IVNM(INBP) = NVNUMB(61)
+!              IVNM(INBP) = NVNUMB(49)
               ZPOB(INBP) = Max_Likelihood_Est(JW,JWVC)
+              ZPRL(INBP) = Num_Ambigs(JWVC)
               ZVAR(INBP) = ZV
+!              ZVAR(INBP) = Wind_Speed(JW,JWVC)
               IFLG(INBP) = I_FLG
             ENDIF
           ENDDO BOUCLE_VENTS
@@ -322,7 +328,7 @@
 
 !  Copie de l'observation sur le fichier d'obs.
 
-          IF ( INBP.GT.1 .AND. I_NB_WIND == Num_Ambigs(jwvc) ) THEN
+          IF ( INBP.GT.1 .AND. I_NB_WIND == Num_Ambigs(JWVC) ) THEN
             INBRETOT = INBRETOT + 1
             WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,

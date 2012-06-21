@@ -26,16 +26,19 @@
       CHARACTER   CLBLAN*30,CLABORT*15
       CHARACTER   CLRH2Q*3,CLFTSY*3,CLCUTOFF*3,CLSATSEL(10)*3
       CHARACTER   CLSSMIECH*3,CLAMSUAECH*3,CLAMSUBECH*3,CLHIRSECH*3
-      CHARACTER   CL_CUTOFF_C*3,CL_CUTOFF_L*3,CLSODAT*3
+      CHARACTER   CL_CUTOFF_C*3,CL_CUTOFF_L*3,CLSODAT*3,CLGEOPO*3
       CHARACTER   CL_T_NE*3,CL_T_LA*3,CL_AT_NE*3,CL_AT_LA*3
       CHARACTER   CL_TA_LA*3,CL_TA_BR*3,CL_TA_CEP*3,CL_TA_EUM*3
       CHARACTER   CL_TB_LA*3,CL_TB_BR*3,CL_TB_CEP*3,CL_TB_EUM*3
       CHARACTER   CL_TH_LA*3,CL_TH_BR*3,CL_TH_CEP*3,CL_TH_EUM*3
       CHARACTER   CL_TA_LA_AV*3,CL_TA_BR_AV*3,CL_TA_CE_AV*3
       CHARACTER   CL_TA_EU_AV*3,CL_TH_LA_AV*3,CL_TH_BR_AV*3
-      CHARACTER   CL_TH_CE_AV*3,CL_TH_EU_AV*3
-      CHARACTER   CL_GW_ELW*3,CL_GW_HRV*3,CL_GW_HWW*3,CL_GW_WVW*3
+      CHARACTER   CL_TH_CE_AV*3,CL_TH_EU_AV*3,CL_GW_MVW*3
+      CHARACTER   CL_GW_IR*3,CL_GW_VIS*3,CL_GW_CLVW*3,CL_GW_CSVW*3
       CHARACTER   CL_TB_AIRS*3,CL_TB_AMSUA*3,CL_TB_HSB*3
+      CHARACTER   CL_QUIKSCAT_BUFR*3,CL_QUIKSCAT_OBSOUL*3
+      CHARACTER   CL_AIRSBT_AMSUA_ECH*3
+      CHARACTER   CL_AIRSBT_VISNIR*3,CL_AIRSBT_WCH*3
       INTEGER     ILNMOIS(12)
 
       CLADAT        = '                    '
@@ -223,6 +226,15 @@
         ENDIF
       ENDIF
 
+      IF ( LQUIKSCAT .AND. L_QUIKSCAT_BUFR ) THEN
+        WRITE (NULOUT,201)
+ 201    FORMAT(/,' ATTENTION  vous avez demande la constitution d''un ',
+     &         'fichier BUFR contenant les',/,' ---------  donnees QUI',
+     &         'KSCAT en vue de proceder a un pretraitement specifique',
+     &         /,12X,'Cette configuration d''OULAN exclut une quelconq',
+     &         'ue extraction d''un',/,12X,'autre type de messages.',/)
+      ENDIF
+
 !-----------------------------------------------------------------------
 
 !  Preparation des impressions
@@ -368,6 +380,12 @@
         CLSODAT = '.T.'
       ELSE
         CLSODAT = '.F.'
+      ENDIF
+
+      IF ( L_GEOPOINTS ) THEN
+        CLGEOPO = '.T.'
+      ELSE
+        CLGEOPO = '.F.'
       ENDIF
 
       IF ( LRH2Q ) THEN
@@ -556,28 +574,34 @@
         CL_TH_EUM = '.F.'
       ENDIF
 
-      IF ( L_GW_ELW ) THEN
-        CL_GW_ELW = '.T.'
+      IF ( L_GW_IR ) THEN
+        CL_GW_IR = '.T.'
       ELSE
-        CL_GW_ELW = '.F.'
+        CL_GW_IR = '.F.'
       ENDIF
 
-      IF ( L_GW_HRV ) THEN
-        CL_GW_HRV = '.T.'
+      IF ( L_GW_VIS ) THEN
+        CL_GW_VIS = '.T.'
       ELSE
-        CL_GW_HRV = '.F.'
+        CL_GW_VIS = '.F.'
       ENDIF
 
-      IF ( L_GW_HWW ) THEN
-        CL_GW_HWW = '.T.'
+      IF ( L_GW_CLVW ) THEN
+        CL_GW_CLVW = '.T.'
       ELSE
-        CL_GW_HWW = '.F.'
+        CL_GW_CLVW = '.F.'
       ENDIF
 
-      IF ( L_GW_WVW ) THEN
-        CL_GW_WVW = '.T.'
+      IF ( L_GW_CSVW ) THEN
+        CL_GW_CSVW = '.T.'
       ELSE
-        CL_GW_WVW = '.F.'
+        CL_GW_CSVW = '.F.'
+      ENDIF
+
+      IF ( L_GW_MVW ) THEN
+        CL_GW_MVW = '.T.'
+      ELSE
+        CL_GW_MVW = '.F.'
       ENDIF
 
       IF ( L_AIRSBT_AIRS ) THEN
@@ -596,6 +620,36 @@
         CL_TB_HSB = '.T.'
       ELSE
         CL_TB_HSB = '.F.'
+      ENDIF
+
+      IF ( L_AIRSBT_AMSUA_ECH ) THEN
+        CL_AIRSBT_AMSUA_ECH = '.T.'
+      ELSE
+        CL_AIRSBT_AMSUA_ECH = '.F.'
+      ENDIF
+
+      IF ( L_QUIKSCAT_BUFR ) THEN
+        CL_QUIKSCAT_BUFR = '.T.'
+      ELSE
+        CL_QUIKSCAT_BUFR = '.F.'
+      ENDIF
+
+      IF ( L_QUIKSCAT_OBSOUL ) THEN
+        CL_QUIKSCAT_OBSOUL = '.T.'
+      ELSE
+        CL_QUIKSCAT_OBSOUL = '.F.'
+      ENDIF
+
+      IF ( L_AIRSBT_VISNIR ) THEN
+        CL_AIRSBT_VISNIR = '.T.'
+      ELSE
+        CL_AIRSBT_VISNIR = '.F.'
+      ENDIF
+
+      IF ( L_AIRSBT_WCH ) THEN
+        CL_AIRSBT_WCH = '.T.'
+      ELSE
+        CL_AIRSBT_WCH = '.F.'
       ENDIF
 
       IF ( LSYNOP      ) WRITE (CLNBOB( 1),'(I6)') NBSYNOP
@@ -652,10 +706,12 @@
       WRITE (NULOUT,404) CLIMP5,CLIMP1,CLIMP2,CLIMP3,CLIMP4
       WRITE (NULOUT,405)
       WRITE (NULOUT,403) (CLNBOB(J),J=1,35)
-      WRITE (NULOUT,411) CLSODAT,CLRH2Q,CLFTSY,CLCUTOFF,NINIT,
+      WRITE (NULOUT,411) CLSODAT,CLRH2Q,CLFTSY,CLCUTOFF,CLGEOPO,NINIT,
      &                   CLSSMIECH,NSSMISAUT,CLAMSUAECH,NAMSUASAUT,
-     &                   CLAMSUBECH,NAMSUBSAUT,CLHIRSECH,NHIRSSAUT
+     &                   CLAMSUBECH,NAMSUBSAUT,CLHIRSECH,NHIRSSAUT,
+     &                   CL_AIRSBT_AMSUA_ECH,NAIRSBTAMSUASAUT
       WRITE (NULOUT,412) CL_T_NE,CL_T_LA,CL_AT_NE,CL_AT_LA
+      WRITE (NULOUT,421) CL_QUIKSCAT_BUFR,CL_QUIKSCAT_OBSOUL
       WRITE (NULOUT,417) CL_CUTOFF_C,CL_CUTOFF_L
       IF ( L_CUTOFF_C ) THEN
         WRITE (NULOUT,418) CL_TA_BR_AV,CL_TA_BR,CL_TA_EU_AV,CL_TA_EUM,
@@ -673,8 +729,9 @@
      &                     CL_TH_LA,CL_TH_BR,CL_TH_CEP,CL_TH_EUM
       ENDIF
 
-      WRITE (NULOUT,419) CL_GW_ELW,CL_GW_HRV,CL_GW_HWW,CL_GW_WVW,
-     &                   CL_TB_AIRS,CL_TB_AMSUA,CL_TB_HSB
+      WRITE (NULOUT,419) CL_GW_IR,CL_GW_VIS,CL_GW_CLVW,CL_GW_CSVW,
+     &                   CL_GW_MVW,CL_TB_AIRS,CL_TB_AMSUA,CL_TB_HSB,
+     &                   CL_AIRSBT_VISNIR,CL_AIRSBT_WCH
 
       WRITE (NULOUT,413)
       IF ( LSATOB ) THEN
@@ -857,11 +914,13 @@
  409  FORMAT(/,' Erreur de lecture sur la NAMELIST NANBOB ',/)
  410  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NANBOB',/)
  411  FORMAT(/,' L_SAUT_DATE = ',A3,/,' LRH2Q       = ',A3,/,' LFTSYSU',
-     &       'P    = ',A3,/,' LCUTOFF     = ',A3,//,' NINIT       = ',
-     &       I2,//,' LSSMIECH    = ',A3,/,' NSSMISAUT   = ',I2,/,' LAM',
-     &       'SUAECH   = ',A3,/,' NAMSUASAUT  = ',I2,/,' LAMSUBECH   = '
-     &       ,A3,/,' NAMSUBSAUT  = ',I2,/,' LHIRSECH    = ',A3,/,
-     &       ' NHIRSSAUT   = ',I2,/)
+     &       'P    = ',A3,/,' LCUTOFF     = ',A3,/,' L_GEOPOINTS = ',A3,
+     &       //,' NINIT       = ',I2,//,
+     &       ' LSSMIECH            = ',A3,'   NSSMISAUT        = ',I2,/,
+     &       ' LAMSUAECH           = ',A3,'   NAMSUASAUT       = ',I2,/,
+     &       ' LAMSUBECH           = ',A3,'   NAMSUBSAUT       = ',I2,/,
+     &       ' LHIRSECH            = ',A3,'   NHIRSSAUT        = ',I2,/,
+     &       ' L_AIRSBT_AMSUA_ECH  = ',A3,'   NAIRSBTAMSUASAUT = ',I2,/)
  412  FORMAT(' L_TOVS_NESDIS     = ',A3,/,' L_TOVS_LANNION    = ',A3,//,
      &       ' L_ATOVS_NESDIS    = ',A3,/,' L_ATOVS_LANNION   = ',A3,/)
  413  FORMAT(/,'  selection des satellites',/,2X,24('-'),/)
@@ -887,10 +946,12 @@
      &      ' L_THIRS_LANNION   = ',A3,5X,' L_THIRS_LANNION   = ',A3,/,
      &      ' L_THIRS_CEP       = ',A3,5X,' L_THIRS_CEP       = ',A3,/,
      &      80('-'),/)
- 419  FORMAT(' L_GW_ELW          = ',A3,/,' L_GW_HRV          = ',A3,/,
-     &       ' L_GW_HWW          = ',A3,/,' L_GW_WVW          = ',A3,//,
+ 419  FORMAT(' L_GW_IR           = ',A3,/,' L_GW_VIS          = ',A3,/,
+     &       ' L_GW_CLVW         = ',A3,/,' L_GW_CSVW         = ',A3,/,
+     &       ' L_GW_MWW          = ',A3,//,
      &       ' L_AIRSBT_AIRS     = ',A3,/,' L_AIRSBT_AMSUA    = ',A3,/,
-     &       ' L_AIRSBT_HSB      = ',A3,/)
+     &       ' L_AIRSBT_HSB      = ',A3,/,' L_AIRSBT_VISNIR   = ',A3,/,
+     &       ' L_AIRSBT_WCH      = ',A3,/)
  420  FORMAT(80('-'),/,' A T T E N T I O N  : les logiques ci-apres ',
      &      'ont ete forcees',//,8X,'avant',24X,'apres',//,
      &      ' L_TAMSUA_BRACK    = ',A3,5X,' L_TAMSUA_BRACK    = ',A3,/,
@@ -904,6 +965,7 @@
      &      ' L_THIRS_LANNION   = ',A3,5X,' L_THIRS_LANNION   = ',A3,/,
      &      ' L_THIRS_CEP       = ',A3,5X,' L_THIRS_CEP       = ',A3,/,
      &      80('-'),/)
+ 421  FORMAT(' L_QUIKSCAT_BUFR   = ',A3,/,' L_QUIKSCAT_OBSOUL = ',A3,/)
 
 !-----------------------------------------------------------------------
 

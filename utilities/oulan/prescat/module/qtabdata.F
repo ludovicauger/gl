@@ -2,6 +2,7 @@
       MODULE QTABDATA
 
 !     Paramters which define the model function table
+!     Modification DIAPASON 2004/06 C. Payan
 
       INTEGER, PARAMETER :: nWsStep=250 
       INTEGER, PARAMETER :: nWdStep=145
@@ -17,6 +18,6 @@
 	
 !     Sigma0 Noise Table
 
-      REAL :: NOISE(2400)
+      DOUBLE PRECISION :: NOISE(2400)
 
       END MODULE QTABDATA

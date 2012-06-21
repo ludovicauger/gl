@@ -5,7 +5,7 @@
 !  Ph. Caille      09.01.1996
 !  modifications : 31.07.2001  Ph. C.  extraction des RADOMEH
 !-----------------------------------------------------------------------------------------
-      CHARACTER CDTPMBDM(40)*10
+      CHARACTER CDTPMBDM(JPNMXTO)*10
       INTEGER   NVNUMB(JPNUMV)
 
       COMMON / YOMTPO    / NSYNOP,NAIREP,NSATOB,NDRIBU,NTEMP,NPILOT,

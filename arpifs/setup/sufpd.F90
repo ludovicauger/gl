@@ -82,6 +82,7 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 04-07-08 S. Martinez (Introduce ATOUR05 domain)
 !     ------------------------------------------------------------------
 #endif
 
@@ -384,6 +385,13 @@ ELSE
       NLON(J)=720
       RLONC(J)=179.75_JPRB
       RLATC(J)=0._JPRB
+      RDELX(J)=0.5_JPRB
+      RDELY(J)=0.5_JPRB
+    ELSEIF (CFPDOM(J) == 'ATOUR05') THEN
+      NLAT(J)=241
+      NLON(J)=401
+      RLONC(J)=0._JPRB
+      RLATC(J)=20._JPRB
       RDELX(J)=0.5_JPRB
       RDELY(J)=0.5_JPRB
     ELSE

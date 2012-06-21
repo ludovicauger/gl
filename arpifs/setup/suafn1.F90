@@ -58,16 +58,18 @@ SUBROUTINE SUAFN1
 !        R. El Khatib : 00-08-18 derived type for dynamic fields
 !        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
 !        R. El Khatib : 01-08-07 Pruning options
-!        F. Vana    : 02-07-03 Virtual potential temperature
+!        F. Vana      : 02-07-03 Virtual potential temperature
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
 !        D.Dent       : 02--5-15 Extend extra field options 
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    R. El Khatib : 03-05-13 test LECMWF.AND..NOT.LARPEGEF for c901
+!        R. El Khatib : 03-04-17 Fullpos improvemnts
+!        R. El Khatib : 03-05-13 test LECMWF.AND..NOT.LARPEGEF for c901
 !                            + dirty fix yomfpc/namfpc
 !        R. El Khatib : 03-08-08 gfl
-!    R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!            M. Tudor : 03-10-17 YXPF and YFAXPF in gfl
+!        R. El Khatib : 03-08-18 Roughness lengths not packed
+!        M.Hamrud     : 03-10-01 CY28 Cleaning
+!        M. Tudor     : 03-10-17 YXPF and YFAXPF in gfl
+!        F. Taillefer : 04-05-26 Add ozone and aerosols fields
+!        Y.Bouteloup  : 04-03-26 introduction of MTS radiance
 !     ------------------------------------------------------------------ 
 #endif
 
@@ -568,6 +570,13 @@ ELSE
   GFP_VEG  =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFPROP.VEGETAT',CL)
   GFP_Z0H  =GFP_SU(-9999,IA,12,0,0,LLT,LLF,LLT,'SURFGZ0.THERM   ',CL)
   GFP_Z0V  =GFP_SU(-9999,IA,12,0,0,LLT,LLF,LLT,'SURFZ0VEG.FOIS.G',CL)
+  GFP_ASEA =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFAEROS.SEA   ',CL)
+  GFP_ALAN =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFAEROS.LAND  ',CL)
+  GFP_ASOO =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFAEROS.SOOT  ',CL)
+  GFP_ADES =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFAEROS.DESERT',CL)
+  GFP_O3A  =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFA.OF.OZONE  ',CL)
+  GFP_O3B  =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFB.OF.OZONE  ',CL)
+  GFP_O3C  =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFC.OF.OZONE  ',CL)
   GFP_SPAR =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'PHOTO.ACTIVE.RAD',CL)
   GFP_SUVB =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'UV-B RADIATION  ',CL)
   GFP_CAPE =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'CONV.AV.POT.ENER',CL)
@@ -711,7 +720,7 @@ GFP_CSOC =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFRAYT SOL CL ',CL)
 GFP_CTHC =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFRAYT THER CL',CL)
 GFP_CSOP =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFRAYT DIR SUR',CL)
 GFP_CTOP =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'TOPRAYT DIR SOM ',CL)
-GFP_CSOD =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFRAYT DIFF DE',CL)
+GFP_CSOD =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFRAYT SOLA DE',CL)
 GFP_CTHD =GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SURFRAYT THER DE',CL)
 GFP_CFON =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFFONTE NEIGE ',CL)
 GFP_CCHS =GFP_SU(-9999,IG,12,0,0,LLT,LLF,LLT,'SURFCHAL. DS SOL',CL)
@@ -773,6 +782,10 @@ GFP_INCHN=GFP_SU(-9999,IG, 0,0,0,LLT,LLF,LLT,'SURFINCREMENT.HN',CL)
 GFP_INCHX=GFP_SU(-9999,IG, 0,0,0,LLT,LLF,LLT,'SURFINCREMENT.HX',CL)
 GFP_INCTN=GFP_SU(-9999,IG, 0,0,0,LLT,LLF,LLT,'SURFINCREMENT.TN',CL)
 GFP_INCTX=GFP_SU(-9999,IG, 0,0,0,LLT,LLF,LLT,'SURFINCREMENT.TX',CL)
+GFP_XIRCD=GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SOMMTB_IR_CLOUDY',CL)
+GFP_XIRCL=GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SOMMTB_IR_CLEAR',CL)
+GFP_XWVCD=GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SOMMTB_WV_CLOUDY',CL)
+GFP_XWVCL=GFP_SU(-9999,IG,12,0,0,LLF,LLF,LLT,'SOMMTB_WV_CLEAR',CL)
 
 !     ------------------------------------------------------------------
 

@@ -252,13 +252,10 @@
           ILPREND = 1
           IF ( ICODPRO.EQ.25 ) THEN
             I_NB_CRC_P    = I_NB_CRC_P + 1
-            CLINDIC(3:10) = '      25'
           ELSE IF ( ICODPRO.EQ.34 ) THEN
             I_NB_JAP_P    = I_NB_JAP_P + 1
-            CLINDIC(3:10) = '      34'
           ELSE IF ( ICODPRO.EQ.52 ) THEN
             I_NB_USA_P    = I_NB_USA_P + 1
-            CLINDIC(3:10) = '      52'
           ELSE
             ILPREND       = 0
           ENDIF
@@ -267,6 +264,11 @@
      &      (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
+
+          IF ( L_GEOPOINTS ) THEN
+            ITPM = MOD( IOCH , 1000 )
+            WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,ITPM
+          ENDIF
         ENDIF
 
       ENDDO OBS_BCLE

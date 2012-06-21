@@ -229,6 +229,13 @@ TYPE(FPDSPHY) :: GFP_ES    !Evaporation of snow
 TYPE(FPDSPHY) :: GFP_SMLT  !Snow melt
 TYPE(FPDSPHY) :: GFP_LSPF  !large scale precipitation fraction
 TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous pp)
+TYPE(FPDSPHY) :: GFP_ASEA  !Marine aerosols
+TYPE(FPDSPHY) :: GFP_ALAN  !Continental aerosols
+TYPE(FPDSPHY) :: GFP_ASOO  !Carbone aerosols
+TYPE(FPDSPHY) :: GFP_ADES  !Desert aerosols
+TYPE(FPDSPHY) :: GFP_O3A   !First ozone profile (A one)
+TYPE(FPDSPHY) :: GFP_O3B   !Second ozone profile (B one)
+TYPE(FPDSPHY) :: GFP_O3C   !Third ozone profile (C one)
 TYPE(FPDSPHY) :: GFP_SPAR  !Surface PARadiation
 TYPE(FPDSPHY) :: GFP_SUVB  !Surface UV-B radiation
 TYPE(FPDSPHY) :: GFP_CAPE  !Conv.avail.potential energy
@@ -337,6 +344,10 @@ TYPE(FPDSPHY) :: GFP_INCTX !Increment to maxi temperature (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCTN !Increment to mini temperature (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini relative moisture (ECMWF)
+TYPE(FPDSPHY) :: GFP_XIRCD ! IR cloudy radiance
+TYPE(FPDSPHY) :: GFP_XIRCL ! IR clear sky radiance
+TYPE(FPDSPHY) :: GFP_XWVCD ! WV cloudy radiance
+TYPE(FPDSPHY) :: GFP_XWVCL ! WV clear sky radiance
 
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

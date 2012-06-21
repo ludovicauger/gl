@@ -4,9 +4,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVO3ABC
+USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVO3ABC  ,NVCLIA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV   ,CVO3ABC   ,NFLDPTP
+USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV   ,CVO3ABC  ,CVCLIA   ,&
+ & NFLDPTP
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 
@@ -63,6 +64,7 @@ USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 !        ORIGINAL : 97-12-03
 !        Y. Bouteloup : 02-09-11 xxO3ABC => Climatological ozone profiles
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Marquet   : 02-07-17 add VCLIA for aerosol files
 !     ------------------------------------------------------------------
 #endif
 
@@ -184,7 +186,31 @@ DO JV=1,NVCLIV
   ENDIF
 ENDDO
 
-!*       3.4    VO3ABC
+!*       3.4    VCLIA
+
+DO JV=1,NVCLIA
+  IFIELD=IFIELD+1
+  IND=IND+1
+  IF (CVCLIA(JV) /= '                ') THEN
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD) THEN
+      IFLD(INUM)=IND
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        INDEX=IINDEX
+        CALL RDGPFA(IUNTIN,CVCLIA(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
+         & JV,0,NFLDPTP(IFIELD),'CLIMATE','VCLIA',.FALSE.)
+        CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+! for myself (I/O)
+        PFIELD(1:NGPTOT,IND)=ZFIELDBUF(1:NGPTOT)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+      CALL ABOR1('SUGRIDVADM : ABOR1 CALLED')
+    ENDIF
+  ENDIF
+ENDDO
+
+!*       3.5    VO3ABC
 
 DO JV=1,NVO3ABC
   IFIELD=IFIELD+1

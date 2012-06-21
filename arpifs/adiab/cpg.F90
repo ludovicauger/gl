@@ -300,6 +300,7 @@ USE YOMOML
 !      Modified 2003-10-31 M. Tudor - GFLPT and call cpg_pt
 !      Modified 2004-01-12 K. YESSAD: remove ZSPT0.., ZZSPT9.., use GMVS instead.
 !      Modified 2003-12-12 F. Vinit : new input for cpg_dia: output of APLPAR: PALB, PGZ0, PGZ0H.
+!      Modified 2004-03-26 Y. Bouteloup - introduction of MTS radiance
 !     -------------------------------------------------------------------------------------------
 #endif
 
@@ -472,6 +473,11 @@ REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)          ! cf. PDHCV in CPG_D
 REAL(KIND=JPRB) :: ZTENDU(NPROMM,NFLEVG)                    ! cf. PTENDU in MF_PHYS.
 REAL(KIND=JPRB) :: ZTENDV(NPROMM,NFLEVG)                    ! cf. PTENDV in MF_PHYS.
 REAL(KIND=JPRB) :: ZVMX(NFLEVG,NGPBLKS)
+REAL(KIND=JPRB) :: ZIRCD(NPROMM)                            ! cf. PIRCD in MF_PHYS.
+REAL(KIND=JPRB) :: ZIRCL(NPROMM)                            ! cf. PIRCL in MF_PHYS.
+REAL(KIND=JPRB) :: ZWVCD(NPROMM)                            ! cf. PWVCD in MF_PHYS.
+REAL(KIND=JPRB) :: ZWVCL(NPROMM)                            ! cf. PWVCL in MF_PHYS.
+
 ! - other auxiliary quantities at time 9.
 REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9(:,:,:)                 ! cf. PRE9 in CPG_GP.
 REAL(KIND=JPRB),ALLOCATABLE :: ZPRE9F(:,:,:)                ! cf. PRE9F in CPG_GP.
@@ -927,6 +933,7 @@ DO JSPLIT=1,ILP
          & ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS, &
          & ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRMU,ZSTRMV,ZSTRTU,ZSTRTV, &
          & ZUCLS,ZVCLS,ZTCLS,ZUGST,ZVGST, &
+         & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
          & ZMOCON,ZFDIS, &
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
          & ZTENDU,ZTENDV, &
@@ -998,6 +1005,7 @@ DO JSPLIT=1,ILP
          & ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS, &
          & ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRTU,ZSTRTV, &
          & ZUCLS,ZVCLS,ZTCLS,ZQCLS,ZUGST,ZVGST, &
+         & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
          & ZMOCON,ZFDIS, &
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
          & ZDHCV, &

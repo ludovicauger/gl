@@ -76,6 +76,9 @@
 !
 !     Modifications.
 !
+!          C. Payan      *Meteo France*   June 2004
+!             modification pour DIAPASON
+!
 !     -----------------------------------------------------------------
 
       USE QINVERT
@@ -90,7 +93,7 @@
       character *256 :: infile, outfile
       integer :: j, iargc, narg, nmess, nskip
       logical :: okargs
-      external iargc
+!     external iargc
 
 !     Sampling interval for rebinning 25 km data
 !          isample=2 => output 50 km winds

@@ -11,7 +11,7 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
  & NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
  & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
  & NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCAN    ,&
- & NVO3ABC  
+ & NVO3ABC  ,NVCLIA
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,&
@@ -26,7 +26,7 @@ USE YEMOP    , ONLY : CEFNLSH
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
  & CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
  & CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP  ,CCANRI   ,&
- & CVO3ABC  
+ & CVO3ABC  ,CVCLIA
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 
@@ -85,6 +85,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 !        D. Giard     : 00-07-11 KFILE=8 as temporary file in finalisation
 !        Y. Bouteloup : 02-03-29 xxO3ABC => Climatological ozone profiles
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Marquet   : 02-07-17 add VCLIA for aerosol files
 !     ------------------------------------------------------------------
 #endif
 
@@ -680,7 +681,30 @@ DO JV=1,NVCLIV
   ENDIF
 ENDDO
 
-!*       4.4   VO3ABC
+!*       4.4   VCLIA
+
+DO JV=1,NVCLIA
+  IFIELD=IFIELD+1
+  INDEX=IINDEX
+  IF (CVCLIA(JV) /= '                '.AND..NOT.LMCC01) THEN
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD) THEN
+      IFLD(INUM)=IFIELD
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        CALL RDGPFA(IUNTIN,CVCLIA(JV),KDEB,KFIN,INDEX,&
+         & ZFIELDBUF,JV,0,NFLDPTP(IFIELD),'ARPEGE',&
+         & 'VCLIA',.TRUE.)
+        CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+        PFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+      CALL ABOR1('SUGRIDADM : ABOR1 CALLED')
+    ENDIF
+  ENDIF
+ENDDO
+
+!*       4.5   VO3ABC
 
 DO JV=1,NVO3ABC
   IFIELD=IFIELD+1

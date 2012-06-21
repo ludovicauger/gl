@@ -29,8 +29,8 @@ REAL(KIND=JPRB)             :: SCAL                  !scale for input/output nor
 REAL(KIND=JPRB)             :: SELECTINP             !threshold for input selection
 REAL(KIND=JPRB)             :: NU                    !regularization factor (for performance fn)
 REAL(KIND=JPRB)             :: NU2                   !regularization factor (for performance fn)
+REAL(KIND=JPRB)             :: BETA                  !coef for analysis correction before learning
 INTEGER(KIND=JPIM),ALLOCATABLE:: LISS(:)             !offset for regularization
-
 
 !! Arrays : NN Bias Correction Jacobian Matrix !!
 REAL(KIND=JPRB),ALLOCATABLE :: NNJAC(:,:,:)

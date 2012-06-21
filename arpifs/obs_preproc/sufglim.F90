@@ -22,6 +22,7 @@ SUBROUTINE SUFGLIM
 !**   MODIFICATIONS
 !     -------------
 !     98-05-15 Erik Andersson - Move BgQC limits in defrun + namelist.
+!     04-06-26 C. Payan       - fix RSCATLI with SST for MF
 
 !     ------------------------------------------------------------------
 
@@ -35,6 +36,7 @@ USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
 USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,&
  & RSCAFAC  ,NSCIND1  ,NSCIND2  ,NSCADIS  ,NSCAMIN  ,&
  & RSCADIS  ,NNSCMLE  ,RNSCMLE  ,NQSCMLE  ,RQSCMLE  
+USE YOMOBS   , ONLY : LMFSCREEN
 
 IMPLICIT NONE
 
@@ -83,7 +85,10 @@ RSCAWLI = 25._JPRB
 
 !*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND (IN K)
 
+!if EC, in fraction of ice
 RSCATLI = 0.01_JPRB
+!if MF, in K
+IF (LMFSCREEN) RSCATLI = 278._JPRB
 
 !*          3.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
 

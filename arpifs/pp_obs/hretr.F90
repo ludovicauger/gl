@@ -921,13 +921,9 @@ IF(LLRAD1C) THEN
     ZQIN(1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,2) ! spec.hum. prof
 
 !*          5.4.2 Estimate (and load into obs. array) bias/sdev 
-    IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
-      ZPRED=0.
-    ELSE
       CALL RAD1COBE(JOBS,IGRP,&
        & IDATOB(JOBS),ZLAT(JOBS),ISENSOR,IFOVOB(JOBS),ZBOAOB(JOBS),ZZEANG(JOBS),&
        & ZPIN, ZTIN, ZQIN, ZTS5(JOBS), ZU10IN, ZV10IN, ZPRED)  
-    ENDIF
 
 !*          5.4.3 Estimate (and load into obs. array) surface emissivity values
 
@@ -999,7 +995,7 @@ IF(LLRAD1C) THEN
     ZOBS   = 0.0_JPRB
     ZOBSC  = 0.0_JPRB
     ZRADM  = 0.0_JPRB
-    ICLDFLG= 1.0_JPRB
+    ICLDFLG= 0.0_JPRB
 
     ICOUNT(1:ILEN) = 0
     DO JBODY=1,IMXBDY
@@ -1064,11 +1060,8 @@ IF(LLRAD1C) THEN
           ZOBSV=ROBODY(IBODY,MDBVAR)
           IF(ZOBSV /= RMDI) THEN
             ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
-            IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
+            IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) &
               ROBODY(IBODY,MDBTORB)= ZNNBIAS(JOBS,ICOUNT(JOBS)) ! NN-estimated bias for AIRS
-              ROBODY(IBODY,MDBOER) = ROERR_RAD1C(ISENSOR,ICHAN) ! Obs error
-              ROBODY(IBODY,MDBFOE) = ROERR_RAD1C(ISENSOR,ICHAN) ! Final error
-            ENDIF
             ZBIAS=ROBODY(IBODY,MDBTORB)
             IF(ZBIAS /= RMDI) THEN
               IF (LECMWF) THEN

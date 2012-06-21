@@ -19,6 +19,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 ! -------   ----        -------
 ! 1         03/2000     Original code (F. Chevallier and P. Bauer) 
 ! 2         03/2001     Fortran 90    (F. Chevallier)
+!           02/2004     protect from exp overflows (J.M. Piriou)
 !
 
  USE CPARAM, ONLY : pi,&                    ! Pi constant
@@ -255,7 +256,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 ! Cloud layer emissivity
 !
-       pcldemis(jc,jk) = 1. - exp( -zmsalu(idp)*zflwp(idp) -zmsaiu*zfiwp(idp) )
+       pcldemis(jc,jk) = 1. - exp( min(0.,-zmsalu(idp)*zflwp(idp) -zmsaiu*zfiwp(idp)) )
 !
      ELSE
        pcldemis(jc,jk) = 0.

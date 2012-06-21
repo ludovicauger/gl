@@ -51,6 +51,7 @@ SUBROUTINE MPOBSEQ(&
 !     02-08-01 D. Salmond  : LIMP_NOOLAP Option for non-overlapping
 !                            message passing and buffer packing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     04-06-23 C.Payan     : Control on ZBUFR pointer
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NPROC    ,LCANARI  ,LCASIG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMLUN   , ONLY : NULERR   
+USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMGLOBS , ONLY : NOBSSEND ,NSTASEND ,&
@@ -867,9 +868,17 @@ ELSE ! LIMP_NOOLAP=.FALSE. (for VPP5000)
       ENDIF
     ENDDO
     IF(LLEXIST) THEN
-      CALL MPL_RECV(ZBUFR(IENDR(IRECV):IENDR(IRECV)+IBUFLENR-1), &
-       & KSOURCE=NPRCIDS(IRECV),KTAG=ITAG,KOUNT=ILRECV(1), &
-       & CDSTRING='MPOBSEQ:')  
+      ISTR=IENDR(IRECV)
+      IEND=ISTR + NOBSRECV(IRECV,ITS)*IBUFLENP-1
+!*CONTROL OF ZBUFR POINTER
+      IF (IEND > IBUFLENR) THEN
+         WRITE(NULOUT,*)'Pb of ZBUFR pointer in mpobseq.F90 : ',&
+      &                 'corrective action IEND = IBUFLENR'
+         IEND = IBUFLENR
+      ENDIF
+      CALL MPL_RECV(ZBUFR(ISTR:IEND), &
+                  & KSOURCE=NPRCIDS(IRECV),KTAG=ITAG,KOUNT=ILRECV(1), &
+                  & CDSTRING='MPOBSEQ:')
 
       IENDR(IRECV) = IENDR(IRECV)+ILRECV(1)
       IF (ILRECV(1) == IMAXSLEN) THEN

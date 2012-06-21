@@ -33,6 +33,7 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 
 !**   MODIFICATIONS
 !     -------------
+!     04/06/23  C.Payan  : vue sur scat (JVIEW==3)
 
 !     ------------------------------------------------------------------
 
@@ -112,7 +113,7 @@ DO JVIEW=1,IBLACK_VIEWS
 
 !           2.1.2 BLACKLISTING
     IF( LMFSCREEN ) THEN
-      IF(JVIEW==5.OR.JVIEW==4) CALL BLACKSAT(KSET)
+      IF(JVIEW==3.OR.JVIEW==4.OR.JVIEW==5) CALL BLACKSAT(KSET)
       IF ( (LOBCLN).AND.(JVIEW<3) ) CALL BLACKCLN(KSET)
     ELSE
       CALL BLACK(KSET)

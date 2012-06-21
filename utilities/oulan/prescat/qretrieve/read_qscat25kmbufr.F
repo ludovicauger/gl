@@ -76,6 +76,9 @@
 !
 !     Modifications.
 !
+!          C. Payan      *Meteo France*   June 2004
+!             modification pour DIAPASON
+!
 !     -----------------------------------------------------------------
 
       USE QINVERT, ONLY : Sat_motion
@@ -151,8 +154,8 @@
      2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
      3          JKEY=46,JBYTE=80000)
 
-      PARAMETER (KELEM=20000)
-      PARAMETER (KVALS=80000)
+      PARAMETER (KELEM=1000)
+      PARAMETER (KVALS=20000)
 
       INTEGER KBUFF(JBUFL)
       INTEGER KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)

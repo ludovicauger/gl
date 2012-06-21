@@ -45,6 +45,10 @@ c                       grid
 c
 c       Externals: NONE
 
+c       Modifications.
+c            C. Payan    *Meteo France*   June 2004
+c               modification pour DIAPASON
+
         USE QTABDATA
 
         real, parameter :: MISSING = -777.77
@@ -53,8 +57,8 @@ c       Externals: NONE
         real    qmm,qmp,qpm,qpp,qinp
 
         integer itheta,iwd,iws,ipol
-        real    table_re(nWsStep,73,nThetaStep,2)
-        real    qscat1_table(40:60,0:50,0:90)
+        double precision    table_re(nWsStep,73,nThetaStep,2)
+        double precision    qscat1_table(40:60,0:50,0:90)
 
 c============ Welcome message:
 c       print*,' *** WELCOME TO READTABLE *** '

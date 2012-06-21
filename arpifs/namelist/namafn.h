@@ -35,7 +35,9 @@ NAMELIST/NAMAFN/ &
 & GFP_Z0H   ,GFP_X10FF ,GFP_XCAPE ,GFP_XMOCO ,GFP_XCLPH ,GFP_XGUST , &
 & GFP_XUGST ,GFP_XVGST ,GFP_CSMR  ,GFP_FSSW  ,GFP_CDUTP ,GFP_ALS   , &
 & GFP_ALV   ,GFP_SFIS  ,GFP_PVGMX ,GFP_Z0V   ,GFP_PURB  ,GFP_D2MX  , &
-& GFP_SPAR  ,GFP_SUVB  ,GFP_CAPE                                   , &
+& GFP_ASEA  ,GFP_ALAN  ,GFP_ASOO  ,GFP_ADES                        , &
+& GFP_O3A   ,GFP_O3B   ,GFP_O3C   ,GFP_SPAR  ,GFP_SUVB  ,GFP_CAPE  , &
+& GFP_XIRCD ,GFP_XIRCL ,GFP_XWVCD ,GFP_XWVCL                       , &
 & TFP_Z     ,TFP_T     ,TFP_U     ,TFP_V     ,TFP_Q     ,TFP_HU    , &
 & TFP_VV    ,TFP_VOR   ,TFP_DIV   ,TFP_PSI   ,TFP_KHI   ,TFP_W     , &
 & TFP_S     ,TFP_TH    ,TFP_THPW  ,TFP_CLF   ,TFP_O3MX  ,TFP_WND   , &

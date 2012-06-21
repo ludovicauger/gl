@@ -14,7 +14,7 @@ USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
  & NCXP     ,NGP      ,NGPP     ,NVCAN    ,NVCLIP   ,&
  & NVCLIV   ,NVDIAG   ,NVEG     ,NVOC     ,NVRS     ,&
  & NVSC     ,NVSF     ,NVSG     ,NVSO     ,NVWV     ,&
- & NVXP     ,NVXP2    ,NVO3ABC  
+ & NVXP     ,NVXP2    ,NVO3ABC  ,NVCLIA
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
 USE YOMGPPB  , ONLY : GPPBUF
@@ -26,7 +26,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
 USE YOMPHYDS , ONLY : CCANRI   ,CEXTRP   ,COCEAN   ,CRESVR   ,CSNOWC   ,&
  & CSNOWG   ,CSOILB   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
  & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP  ,&
- & CVO3ABC  
+ & CVO3ABC  ,CVCLIA
 USE YOMPPC   , ONLY : LRSUP
 USE YOMSP    , ONLY :     &
  & SPSPD    ,SPSVD    ,SPT        
@@ -96,10 +96,11 @@ USE YOM_YGFL , ONLY : YGFL
 !        O.Spaniel    : 03-04-15 cleaning-added interface wrspeca.h
 !        R. El Khatib : 03-04-17 Cleanups
 !        K. YESSAD    : 03-07-04 Bugfix for lsprt=true.
-!        R. El Khatib : 03-08-08 : gfl+get rid of wrspeca dummies since it is called one here
+!        R. El Khatib : 03-08-08 gfl+get rid of wrspeca dummies since it is called one here
 !        R. El Khatib : 03-08-18 Roughness lengths not packed
 !        G. Hello : 03-09-19 rescaling of NH var
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 02-07-17 P. Marquet add VCLIA for aerosol files
 !     -------------------------------------------------------------------------
 #endif
 
@@ -158,7 +159,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
 INUMG=0
-IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC
+IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC+NVCLIA
 IVALCO = NGPTOTG+2
 JDIM=2+NGPTOTG
 
@@ -616,6 +617,28 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
       ENDIF
     ENDDO
 
+    DO JV=1,NVCLIA
+      IFIELD=IFIELD+1
+      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
+        IFIELM=IFIELD-IBF+1+IFIELM1
+        IF(CVCLIA(JV) /= '                '.AND..NOT.LMCC01) THEN
+          INUMG=INUMG+1
+          CLTYP(INUMG)=CVCLIA(JV)(1:4)
+          CLPARA(INUMG)=CVCLIA(JV)(5:)
+          ILEV(INUMG)=0
+          IJNUMG=INUMG
+          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
+            IOPROC=NAGDIO(1,IJNUMG)
+            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+          ELSE
+            DO J=1,NGPTOT
+              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
+            ENDDO
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDDO
+
     DO JV=1,NVO3ABC
       IFIELD=IFIELD+1
       IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
@@ -632,7 +655,7 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
             CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
           ELSE
             DO J=1,NGPTOT
-              ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
+              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
             ENDDO
           ENDIF
         ENDIF

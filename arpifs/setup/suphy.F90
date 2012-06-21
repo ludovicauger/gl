@@ -70,6 +70,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 LOGICAL :: LLSHW, LLVEQ, LL2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "phrtsetup.intfb.h"
 #include "suphec.intfb.h"
 #include "suphmf.intfb.h"
 #include "suphyfl.intfb.h"
@@ -107,6 +108,15 @@ ENDIF
 !              ----------------------------------
 
 CALL SUPHYFL
+
+!     ------------------------------------------------------------------
+
+!
+!-------------------------------------------------
+! Initialize "model to satellite" RTTOV parameters.
+!-------------------------------------------------
+!
+CALL PHRTSETUP(KULOUT)
 
 !     ------------------------------------------------------------------
 

@@ -57,6 +57,8 @@
 !
 !     Modifications.
 !
+!          C. Payan      *Meteo France*   June 2004
+!             modification pour DIAPASON
 !
 !     -----------------------------------------------------------------
 
@@ -400,7 +402,8 @@ c     set section 1
 
       ksec1( 1)=18
       ksec1( 2)=3
-      ksec1( 3)=98              ! Originating centre (98 = ECMWF)
+      ksec1( 3)=98              ! Originating centre
+                                ! (98 = ECMWF; 85 = Toulouse CMRS mais table a creer)
       ksec1( 4)=0               ! Originating sub-centre (none)
       ksec1( 5)=0               ! Update sequence number (none)
       ksec1( 6)=12              ! Bufr message type (12 = Surface data (satellite))

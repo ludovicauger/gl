@@ -29,6 +29,7 @@ SUBROUTINE CPG_DIA( &
  & PRH,PRHCLS,PRUISL,PRUISP,PRUISS, &
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRTU,PSTRTV, &
  & PUCLS,PVCLS,PTCLS,PQCLS,PUGST,PVGST, &
+ & PIRCD ,PIRCL ,PWVCD ,PWVCL ,&
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
  !---------------------------------------------------------------------
@@ -203,7 +204,7 @@ USE YOMXFU   , ONLY : LXFU
 !        PFRMH     : mesospheric enthalpy flux.
 !        PFRSO     : shortwave radiative flux.
 !        PFRSOC    : shortwave clear sky radiative flux.
-!        PFRSODS   : surface downwards diff. solar flux.
+!        PFRSODS   : surface downwards solar flux.
 !        PFRSOLU   : downward lunar flux at surface.
 !        PFRSOPS   : surface parallel solar flux.
 !        PFRSOPT   : top parallel solar flux.
@@ -234,6 +235,10 @@ USE YOMXFU   , ONLY : LXFU
 !        PQCLS     : specific humidity at 2 meters (diagnostic).
 !        PUGST     : U-component of gusts (diagnostic).
 !        PVGST     : V-component of gusts (diagnostic).
+!        PIRCD     : IR Cloudy radiance (diagnostic from RTTOV)
+!        PIRCL     : IR Clear sky radiance (diagnostic from RTTOV)
+!        PWVCD     : WV Cloudy radiance (diagnostic from RTTOV)
+!        PWVCL     : WV Clear sky radiance (diagnostic from RTTOV)
 !        ---------------------- end of output of aplpar -----------------------
 !        PMOCON    : moisture convergence.
 !        PFDIS     : enthalpy flux due to dissipation of kinetic energy. 
@@ -284,7 +289,8 @@ USE YOMXFU   , ONLY : LXFU
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 2003-12-12 F.Vinit : New Input for CPPHDDH: Surface Albedo,
 !               surfaces Roughness diagnosis, surface downwards IR flux,
-!               surface downwards solar flux. 
+!               surface downwards solar flux.
+!      Modified 2004-03-26 Y.Bouteloup : introduction of MTS radiance 
 !     -------------------------------------------------------------------------------
 #endif
 
@@ -440,6 +446,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTCLS(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCLS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUGST(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVGST(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIRCD(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIRCL(NPROMM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWVCD(NPROMM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWVCL(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOCON(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDIS(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHPCL(NPROMM,0:NFLEVG) 
@@ -747,7 +757,7 @@ IF(((.NOT.LDFULLIMP).OR.(CDCONF /= 'T')).AND..NOT.(LPC_FULL.AND.CDCONF == 'S'))T
      & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
      & ZUCLS,  ZVCLS,  PTCLS,  PQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
      & PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCAPE,  PMOCON, PCLPH,&
-     & ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL &
+     & ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL, PIRCD , PIRCL,  PWVCD,  PWVCL &
      & )  
   ENDIF
 

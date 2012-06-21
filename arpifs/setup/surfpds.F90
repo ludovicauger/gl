@@ -9,11 +9,13 @@ USE YOMAFN   , ONLY : GFP_LSM  ,GFP_GFIS ,GFP_ST   ,GFP_DST  ,GFP_CSSW , &
  & GFP_CDSW ,GFP_SD   ,GFP_SR   ,GFP_BSR  ,GFP_AL   ,GFP_EMIS , &
  & GFP_SDOG ,GFP_VEG  ,GFP_ACOT ,GFP_DPAT ,GFP_IVEG ,GFP_RSMIN, &
  & GFP_ARG  ,GFP_SAB  ,GFP_D2   ,GFP_LAI  ,GFP_Z0H  ,GFP_BAAL , &
- & GFP_ALS  ,GFP_ALV  ,GFP_PHYDS  
+ & GFP_ALS  ,GFP_ALV  ,GFP_PHYDS,GFP_ASEA ,GFP_ALAN ,GFP_ASOO , &
+ & GFP_ADES ,GFP_O3A  ,GFP_O3B  ,GFP_O3C 
 USE YOMFPC   , ONLY : NFPCLI   ,LTRACEFP
 USE YOMRFPDS , ONLY : MOFPTR   ,MFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   , &
  & MFPGNXO  ,MFPGNYO  
-USE YOMPHY   , ONLY : LMPHYS   ,LVGSN
+USE YOMPHY   , ONLY : LMPHYS   ,LVGSN    ,LO3ABC
+USE YOMDPHY  , ONLY : NVCLIA
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
@@ -68,7 +70,7 @@ USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
 !        R. El Khatib : 98-09-11 LFPOSHOR
 !        D. Giard     : 00-10-25 albedos for bare ground and vegetation
 !        R. Randriamampianina 00-11-17 use of LVGSN
-!    R. El Khatib : 03-04-17 Fullpos improvments
+!        R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif
@@ -135,6 +137,19 @@ IF (NFPCLI > 0) THEN
         CALL SET_NEXT(GFP_ALV%ICOD)
       ENDIF
 
+    ENDIF
+
+    IF (NVCLIA == 4) THEN
+      CALL SET_NEXT(GFP_ASEA%ICOD)
+      CALL SET_NEXT(GFP_ALAN%ICOD)
+      CALL SET_NEXT(GFP_ASOO%ICOD)
+      CALL SET_NEXT(GFP_ADES%ICOD)
+    ENDIF
+
+    IF (LO3ABC) THEN
+      CALL SET_NEXT(GFP_O3A%ICOD)
+      CALL SET_NEXT(GFP_O3B%ICOD)
+      CALL SET_NEXT(GFP_O3C%ICOD)
     ENDIF
 
   ENDIF

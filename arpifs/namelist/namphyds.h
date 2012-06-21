@@ -13,6 +13,7 @@ NAMELIST/NAMPHYDS/&
                   &OCEANDF,  SOILBDF,  VEGETDF,  SNOWCDF,&
                   &SNOWGDF,  RESVRDF,  EXTRPDF,  FCANRIDF,&
                   &VARSFDF,  VCLIPDF,  VCLIVDF,  VDIAGDF,&
-                  &VRADFDF,  VEXTRADF, VEXTR2DF, VCLIXDF
+                  &VRADFDF,  VEXTRADF, VEXTR2DF, VCLIXDF,&
+                  &CVCLIA,   NVCLIAGB, VCLIADF
 
 

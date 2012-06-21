@@ -1,5 +1,5 @@
-      SUBROUTINE EXT_GEOWIND(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     &                       PLATN,PLATS,PLONO,PLONE,KPLEIN)
+      SUBROUTINE EXT_GEOWIND(KNBSATSEL,KNOSATSEL,KNBMESS,KNBMECR,CDTYPM,
+     &                       KNBWAG,PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
@@ -12,7 +12,7 @@
 #include "oulan_yomcsts.h"
 
       PARAMETER ( JP_NBX_PAR = 3        , JP_DIM_STRUCT = 146          )
-      PARAMETER ( JP_NBX_SAT = 10       , JP_NB_TYP_MES = 4            )
+      PARAMETER ( JP_NBX_SAT = 10       , JP_NB_TYP_MES = 5            )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
       CHARACTER  CDTYPM           *  10 , CL_NULL                 *    5
@@ -29,11 +29,13 @@
       INTEGER    I_CQ_BDM(JP_DIM_STRUCT,KNBMESS)
       REAL       Z_DONNEES(JP_DIM_STRUCT,KNBMESS)
 
+      INTEGER    KNOSATSEL(KNBSATSEL)
+
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
       CHARACTER  CLINDIC*12,CLIDSB*12,CLNOSAT(8)*3
-      CHARACTER  CLSATOUT(10)*3,CLNBSATOUT(10)*6
+      CHARACTER  CLSATOUT(10)*3,CLNBSATOUT(10)*6,CL_IMP*40
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
       INTEGER    INBMSB(8),INBSATOUT(10)
       INTEGER    I_NB_MTYP(JP_NBX_SAT,JP_NB_TYP_MES)
@@ -58,6 +60,7 @@
       ICQUN        = 1
       CLNBSATOUT   = '      '
       CLSATOUT     = '   '
+      CL_IMP       = '                                        '
       INBSATOUT    = 0
       I_NB_SAT_OUT = 0
       I_NB_MTYP    = 0
@@ -83,21 +86,26 @@
       CL_BASE             = 'Y'
 
       CL_WHERE(1:22) = ' AND LLTBUFR_VAL IN ('''
-      ID = 22
-      DO J=1,MNBSATSEL(N_GEOWIND)
-        IF ( MNOSATSEL(N_GEOWIND,J).GE.100 ) THEN
-          WRITE (CL_WHERE(ID+1:ID+3),'(I3)') MNOSATSEL(N_GEOWIND,J)
-          IF ( J.LT.MNBSATSEL(N_GEOWIND) ) THEN
+      ID  = 22
+      IDP = 0
+      DO J=1,KNBSATSEL
+        IF ( KNOSATSEL(J).GE.100 ) THEN
+          WRITE (CL_WHERE(ID+1:ID+3),'(I3)') KNOSATSEL(J)
+          CL_IMP(IDP+1:IDP+3) = CL_WHERE(ID+1:ID+3)
+          IF ( J.LT.KNBSATSEL ) THEN
             CL_WHERE(ID+4:ID+6) = ''','''
-            ID = ID + 6
+            ID  = ID + 6
+            IDP = IDP + 4
           ELSE
             CL_WHERE(ID+4:ID+5) = ''')'
           ENDIF
         ELSE
-          WRITE (CL_WHERE(ID+1:ID+2),'(I2)') MNOSATSEL(N_GEOWIND,J)
-          IF ( J.LT.MNBSATSEL(N_GEOWIND) ) THEN
+          WRITE (CL_WHERE(ID+1:ID+2),'(I2)') KNOSATSEL(J)
+          CL_IMP(IDP+1:IDP+2) = CL_WHERE(ID+1:ID+2)
+          IF ( J.LT.KNBSATSEL ) THEN
             CL_WHERE(ID+3:ID+5) = ''','''
-            ID = ID + 5
+            ID  = ID + 5
+            IDP = IDP + 3
           ELSE
             CL_WHERE(ID+3:ID+4) = ''')'
           ENDIF
@@ -171,45 +179,90 @@
 
 !--------------------------------------------------------------------------
 
-!  Selection en fonction du type de message
-
+!  Terminologie EUMETSAT
 !   ELW   Expanded Low resolution cloud motion Winds
-!   HRV   High Resolution Visible winds
-!   HWW   High resolution Water vapor Winds
-!   WVW   clear sky Wator Vapor Winds
+!   HRV   High Resolution Visible Winds
+!   HWW   High resolution Water Vapor Winds
+!   WVW   clear sky Water Vapor Winds
+!  Terminologie Toufesque
+!   MVW   mixed (cloud and clear) sky Water Vapor Winds
+!  Terminologie Oulan (comptage ITYPMESS)
+!    IR   Infra-Red Winds
+!   VIS   Visible Winds
+!  CLVW   Cloudy water Vapor Winds
+!  CSVW   Clear Sky water Vapor Winds
+!   MVW   Mixed (clear sky and cloudy) Vapor Winds
 
-!  methode de calcul du vent                1       2       3       5
-!                              ----------------------------------------
-!  sous type message             6                 HRV     HWW
-!                               87         ELW     ELW     ELW     WVW
+!  Terminologie Bufr OMM
+!  methode de calcul      canal associe :
+!     du vent :
+!  ------------------     -------------------------
+!       1                 Infra-Red
+!
+!       2                 Visible
+!
+!       3                 Cloud Water Vapor
+!
+!       4                 Combination of channels
+!
+!       5                 Clear-Sky Water Vapor
+!
+!       6                 Ozone channel
+!
+!       7                 Cloud and Clear-Sky Water Vapor
+!
+!  type de message                       ELW     HRV     HWW     WVW    MVW
+!                            ----------------------------------------------
+!  sous type message           6                  2       3 
+!                             87        1-2-3                     5
+!                             10          1       2       3       5
+!                              0         1-2                             7  
+!
+!  type traite par satellite
+!
+!         satellite         sous-types de messages      methode de calcul
+!
+!    052  Meteosat 5                  87                1  5
+!                                      6                2  3
+!
+!    054  Meteosat 7                  87                1  5
+!                                      6                2  3
+!
+!    055  Meteosat 8 (MSG)            10                1  2  3  5
+!
+!    254  GOES 10                     87                1  2  3  5
+!
+!    256  GOES 12                     87                1  2  3  5
+!
+!    253  GOES 9                       0                1  2  7
 
-!  comptage (ITYPMES) :  ELW --> 1   HRV --> 2   HWW --> 3   WVW --> 4
+!  comptage (ITYPMES) :
+!    IR --> 1   VIS --> 2   CLVW --> 3   CSVW --> 4   MVW --> 5
 
         IF ( Z_DONNEES(21,JO).EQ.RABSI .OR. Z_DONNEES(22,JO).EQ.RABSI
      &       .OR. Z_DONNEES(110,JO).EQ.RABSI ) CYCLE OBS_BCLE
         IF ( LCUTOFF .AND. 
      &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
 
-        IF ( Z_DONNEES(110,JO).EQ.6 ) THEN
-          IF ( Z_DONNEES(21,JO).EQ.2 ) THEN
-            IF ( .NOT.L_GW_HRV ) CYCLE OBS_BCLE
-            ITYPMES = 2
-          ELSE IF ( Z_DONNEES(21,JO).EQ.3 ) THEN
-            IF ( .NOT.L_GW_HWW ) CYCLE OBS_BCLE
-            ITYPMES = 3
-          ELSE
-            CYCLE OBS_BCLE
-          ENDIF
-        ELSE IF ( Z_DONNEES(110,JO).EQ.87 ) THEN
-          IF ( Z_DONNEES(21,JO).GE.1 .AND. Z_DONNEES(21,JO).LE.3 ) THEN
-            IF ( .NOT.L_GW_ELW ) CYCLE OBS_BCLE
-            ITYPMES = 1
-          ELSE IF ( Z_DONNEES(21,JO).EQ.5 ) THEN
-            IF ( .NOT.L_GW_WVW ) CYCLE OBS_BCLE
-            ITYPMES = 4
-          ELSE 
-            CYCLE OBS_BCLE
-          ENDIF
+!  on ne selectionne que sur le canal (ou methode de calcul)
+!  attention si donnees en haute et basse resolution d'un meme satellite,
+!  pas de distinction.
+!  voir alors avec le sous-type Z_DONNEES(110,JO)
+        IF ( Z_DONNEES(21,JO).EQ.1 ) THEN
+           IF ( .NOT.L_GW_IR ) CYCLE OBS_BCLE
+           ITYPMES = 1
+        ELSE IF ( Z_DONNEES(21,JO).EQ.2 ) THEN
+           IF ( .NOT.L_GW_VIS ) CYCLE OBS_BCLE
+           ITYPMES = 2
+        ELSE IF ( Z_DONNEES(21,JO).EQ.3 ) THEN
+           IF ( .NOT.L_GW_CLVW ) CYCLE OBS_BCLE
+           ITYPMES = 3
+        ELSE IF ( Z_DONNEES(21,JO).EQ.5 ) THEN
+           IF ( .NOT.L_GW_CSVW ) CYCLE OBS_BCLE
+           ITYPMES = 4
+        ELSE IF ( Z_DONNEES(21,JO).EQ.7 ) THEN
+           IF ( .NOT.L_GW_MVW ) CYCLE OBS_BCLE
+           ITYPMES = 5
         ELSE
           CYCLE OBS_BCLE
         ENDIF
@@ -259,6 +312,7 @@
 !   Meteosat-5      005         052    254         254   052     Europe
 !   Meteosat-6      006         053    254         254   053     Europe
 !   Meteosat-7      007         054    254         254   054     Europe
+!   Meteosat-8      008         055    254         254   055     Europe
 !   GMS-5           105         152     34          34   152     Japon
 !   GOES-9          253         253      7           7   253     Japon
 !   GOES-8        221/252       252      7           7   252     Etats-Unis
@@ -270,8 +324,8 @@
           IINDIC = NINT( Z_DONNEES(2,JO) )
           WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
           ILPREND = 0
-          DO JSAT=1,MNBSATSEL(N_GEOWIND)
-            IF ( IINDIC.EQ.MNOSATSEL(N_GEOWIND,JSAT) ) ILPREND = 1
+          DO JSAT=1,KNBSATSEL
+            IF ( IINDIC.EQ.KNOSATSEL(JSAT) ) ILPREND = 1
           ENDDO
           IF ( ILPREND.EQ.0 ) THEN
             ILYEST = 0
@@ -386,6 +440,8 @@
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
+          IF ( L_GEOPOINTS ) 
+     &      WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
         ENDIF
 
       ENDDO OBS_BCLE
@@ -395,13 +451,14 @@
 !  Impressions
 !  -----------
 
+      WRITE (NULOUT,301) KNBSATSEL,CL_IMP,KNBMESS
+
       ITOT = 0
       DO J=1,8
         ITOT = ITOT + INBMSB(J)
       ENDDO
 
       IF ( ITOT.GT.0 ) THEN
-        WRITE (NULOUT,301)
         DO J=1,8
           IF ( CLNOSAT(J).EQ.'052' ) THEN
             CLIDSB = ' Meteosat-5 '
@@ -409,12 +466,16 @@
             CLIDSB = ' Meteosat-6 '
           ELSE IF ( CLNOSAT(J).EQ.'054' ) THEN
             CLIDSB = ' Meteosat-7 '
+          ELSE IF ( CLNOSAT(J).EQ.'055' ) THEN
+            CLIDSB = ' Meteosat-8 '
           ELSE IF ( CLNOSAT(J).EQ.'252' ) THEN
             CLIDSB = ' GOES-8     '
           ELSE IF ( CLNOSAT(J).EQ.'253' ) THEN
             CLIDSB = ' GOES-9     '
           ELSE IF ( CLNOSAT(J).EQ.'254' ) THEN
             CLIDSB = ' GOES-10    '
+          ELSE IF ( CLNOSAT(J).EQ.'256' ) THEN
+            CLIDSB = ' GOES-12    '
           ELSE IF ( CLNOSAT(J).EQ.'152' ) THEN
             CLIDSB = ' GMS-5      '
           ELSE IF ( CLNOSAT(J).EQ.'420' ) THEN
@@ -437,20 +498,25 @@
         IF ( I_NB_MTYP(J,1)+I_NB_MTYP(J,2)+
      &       I_NB_MTYP(J,3)+I_NB_MTYP(J,4).GT.0 )
      &    WRITE (NULOUT,306) CLNOSAT(J),I_NB_MTYP(J,1),I_NB_MTYP(J,2),
-     &                       I_NB_MTYP(J,3),I_NB_MTYP(J,4)
+     &          I_NB_MTYP(J,3),I_NB_MTYP(J,4),I_NB_MTYP(J,5)
       ENDDO
 
- 301  FORMAT(/,4X,' Extraction des messages GEOWIND ',/,5X,31('-'),/)
- 302  FORMAT(2X,A12,2X,A3,5X,I5)
+ 301  FORMAT(/,4X,' Extraction des messages GEOWIND ',/,5X,31('-'),//,
+     &       ' nombre de satellites demandes  : ',I2,/,
+     &       ' numeros des satellites         : ',A40,/,
+     &       ' nombre de messages demandes    : ',I6,/)
+ 302  FORMAT(2X,A12,2X,A3,3X,I7)
  303  FORMAT(/)
  304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
      &       36X,10(A6,2X))
- 305  FORMAT(' Expanded Low resolution cloud motion Winds   ELW ',/,
-     &       ' High Resolution Visible winds                HRV ',/,
-     &       ' High resolution Water vapor Winds            HWW ',/,
-     &       ' clear sky Wator Vapor Winds                  WVW ',//,
-     &       ' satellites ',8X,'ELW',5X,'HRV',5X,'HWW',5X,'WVW',/)
- 306  FORMAT(5X,A3,8X,4I8)
+ 305  FORMAT(' Infra-Red cloud motion winds                      IR ',/,
+     &       ' VISible cloud motion winds                       VIS ',/,
+     &       ' CLoudy water Vapor Winds                        CLVW ',/,
+     &       ' Clear Sky wator Vapor Winds                     CSVW ',/,
+     &       ' Mixed (cloud and clear) sky wator Vapor Winds    MVW ',
+     &       //,' satellites ',9X,'IR',5X,'VIS',5X,'CLVW',5X,'CSVW',5X,
+     &       'MVW',/)
+ 306  FORMAT(5X,A3,8X,5I8)
 
 !-----------------------------------------------------------------------
 

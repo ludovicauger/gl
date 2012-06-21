@@ -63,6 +63,8 @@
 !
 !     Modifications.
 !
+!          C. Payan      *Meteo France*   June 2004
+!             modification pour DIAPASON
 !
 !     -----------------------------------------------------------------
       USE QINVERT, ONLY : s0_mp_bias, Sat_motion
@@ -234,7 +236,7 @@ c  QSCAT 50 km Data Storage Arrays
      &        Sigma0_Qual_Flag_s, Sigma0_Mode_Flag_s, 
      &        Sigma0_Surface_Flag_s,
      &        MP_Rain_Index_s,NOF_Rain_Index_s,
-     &        L_Rain_s,L_Dist_s,Rn_s
+     &        L_Rain_s,L_Dist_s,Rn_s,Rev_Number_s
 
       real, parameter :: MISSING = -777.77
       real, parameter :: DEFAULT = 1.7E38
@@ -263,6 +265,7 @@ c  QSCAT 50 km Data Storage Arrays
 
       if (is == 1) then
 
+         Rev_Number_s(:) = 0
          WVC_Row_Time_s(:) = ' '
          WVC_Lat_s(:,:) = MISSING
          WVC_Lon_s(:,:) = MISSING

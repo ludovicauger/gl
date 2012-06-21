@@ -59,13 +59,15 @@ SUBROUTINE SUAFN2
 !        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
 !        R. El Khatib : 01-08-04 Montgomery potential on theta surfaces only
 !        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        F. Vana      : 02-07-03 Virtual potential temperature
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
 !        D. Dent      : 02-05-15 Extend extra field options
 !        JJMorcrette  : 02-10-29 PAR, UVB, CAPE
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 03-04-17 Fullpos improvemnts
+!        M.Hamrud     : 03-10-01 CY28 Cleaning
+!        F. Taillefer : 04-05-26 Add ozone and aerosols fields
+!        Y.Bouteloup  : 04-03-26 Introduction of MTS radiance
 !     ------------------------------------------------------------------
 #endif
 
@@ -367,6 +369,13 @@ CALL CTRL_GFP(I,IMAX,GFP_VEG  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_Z0F  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_Z0H  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_Z0V  ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ASEA ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ALAN ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ASOO ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ADES ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_O3A  ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_O3B  ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_O3C  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_SPAR ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_SUVB ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_CAPE ,GFP_PHYDS)
@@ -474,6 +483,11 @@ CALL CTRL_GFP(I,IMAX,GFP_XUGST,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_XVGST,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_XX2HU,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_XN2HU,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_XIRCD,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_XIRCL,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_XWVCD,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_XWVCL,GFP_PHYDS)
+
 
 IF (I < 1) THEN
   CALL ABOR1('SUAFN2 : INTERNAL ERROR I<1')

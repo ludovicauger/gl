@@ -244,6 +244,8 @@
      &                   IVNM(1),ZPOB(1),ZPRL(1),ZVAR(1),IFLG(1)
         KNBMECR = KNBMECR + 1
         KNBWAG  = KNBWAG + 1
+        IF ( L_GEOPOINTS ) 
+     &    WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
       ENDDO BOUCLE_MESSAGE
 
 !-----------------------------------------------------------------------

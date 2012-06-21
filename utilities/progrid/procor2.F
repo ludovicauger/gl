@@ -59,6 +59,10 @@
 !                                 programme pour echeance min et max des temperatures
 !      25/12/2002 ajout champs niveaux modeles et changement table 128 pour des flux
 !      10/03/2003 07/04/03 ajout des champs iso zero -10 et iso T'W
+!      09/12/2003 23/04/04 ajout des champs fausses images temperature de brillance 
+!       07/06/2004  ajout des champs chimie  Mocage 
+!       10/06/2004   ajout champs niveaux V 
+!       29/06/2004 re ajout des champs chimie  Mocage
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -413,6 +417,35 @@
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
                  KSEC1(16)=0
+          ELSEIF(CDSUFF.EQ.'WIND_VELOC') THEN
+!                        Vitesse du vent ( experience)
+          KSEC1(6)=32
+          KFCC=24
+          ELSEIF(CDSUFF.EQ.'TC03') THEN
+!         Rapport de milange volumique  d'Ozone intigri sur verticale
+          KSEC1(1)=1
+          KSEC1(6)= 10
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO_TOT') THEN
+!         Rapport de milange volumique  de Monoxyde d'azote intigri sur verticale
+          KSEC1(1)=159
+          KSEC1(6)= 22
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO2_TOT') THEN
+!         Rapport de milange volumique  de Dioxyde  d'azote intigri sur verticale
+          KSEC1(1)=159
+          KSEC1(6)= 23
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'CO_TOT') THEN
+!         Rapport de milange volumique  de Monoxyde de carbone intigri sur verticale
+          KSEC1(1)=159
+          KSEC1(6)= 24
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'CH4_TOT') THEN
+!         Rapport de milange volumique  de Methane intigri sur verticale
+          KSEC1(1)=159
+          KSEC1(6)= 21 
+          KFCC=12
 	  ELSE
 !				Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -447,6 +480,30 @@
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
                  KSEC1(16)=0
+          ELSEIF(CDSUFF.EQ.'TB_OZ_CLEAR') THEN
+!  Temperature de brillance  de l'atmosphere dans le canal ozone ciel clair
+                  KSEC1(6)=170
+                  KFCC=12
+          ELSEIF(CDSUFF.EQ.'TB_OZ_CLOUD') THEN
+!  Temperature de brillance  de l'atmosphere dans le canal ozone avec nuages
+                  KSEC1(6)=171
+                  KFCC=12
+          ELSEIF(CDSUFF.EQ.'TB_IR_CLEAR') THEN
+!Temperature de brillance de l'atmosphere dans le canal infra rouge  ciel clair
+                  KSEC1(6)=172
+                  KFCC=12
+          ELSEIF(CDSUFF.EQ.'TB_IR_CLOUD') THEN
+!Temperature de brillance de l'atmosphere dans le canal infra rouge avec nuages
+                  KSEC1(6)=173
+                  KFCC=12
+          ELSEIF(CDSUFF.EQ.'TB_WV_CLEAR') THEN
+!Temperature de brillance de l'atmosphere dans le canal vapeur d'eau ciel clair 
+                  KSEC1(6)=174
+                  KFCC=12
+          ELSEIF(CDSUFF.EQ.'TB_WV_CLOUD') THEN
+!Temperature de brillance de l'atmosphere dans le canal vapeur d'eau avec nuages
+                  KSEC1(6)=175
+                  KFCC=12
 	  ELSE
 !
 	         KSEC1(6)=-999
@@ -696,7 +753,111 @@
          KSEC1(7)=1
          KSEC1(8)=0
          KFCC=16
+	  ELSEIF(CDSUFF.EQ.'WIND_VELOC') THEN
+!			 Vitesse du vent ( experience)
+	  KSEC1(6)=32
+	  KFCC=24
 !
+          ELSEIF(CDSUFF.EQ.'O3') THEN
+!             Rapport de melange volumique  d'Ozone
+          KSEC1(1)=159
+          KSEC1(6)= 1
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO2') THEN
+!             Rapport de melange volumique  de Dioxyde d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 2
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO') THEN
+!             Rapport de melange volumique  de monoxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 3
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'PAN') THEN
+!             Rapport de melange volumique  de PeroxyAcetyl Nitrate
+          KSEC1(1)=159
+          KSEC1(6)= 4
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'HNO3') THEN
+!             Rapport de melange volumique  d Acide nitrique 
+          KSEC1(1)=159
+          KSEC1(6)= 5
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'SO2') THEN
+!             Rapport de melange volumique  de Dioxyde de soufre
+          KSEC1(1)=159
+          KSEC1(6)= 6
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'CO') THEN
+!             Rapport de melange volumique  de Monoxyde de carbone
+          KSEC1(1)=159
+          KSEC1(6)= 7
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'CH4') THEN
+!             Rapport de melange volumique  de Methane 	
+          KSEC1(1)=159
+          KSEC1(6)= 8
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'C2H6') THEN
+!             Rapport de melange volumique  d'Ethane 	
+          KSEC1(1)=159
+          KSEC1(6)= 9
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'NC4H10') THEN
+!             Rapport de melange volumique  de 	n-Butane
+          KSEC1(1)=159
+          KSEC1(6)= 10
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'C2H4') THEN
+!             Rapport de melange volumique  d'Ethene	
+          KSEC1(1)=159
+          KSEC1(6)= 11
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'C3H6') THEN
+!             Rapport de melange volumique  de Propene
+          KSEC1(1)=159
+          KSEC1(6)= 12
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'OXYL') THEN
+!             Rapport de melange volumique  d'Ortho-xylene
+          KSEC1(1)=159
+          KSEC1(6)= 13
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'C5H8') THEN
+!             Rapport de melange volumique  d'Isoprene 
+          KSEC1(1)=159
+          KSEC1(6)= 14
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'APINEN') THEN
+!             Rapport de melange volumique  d'Alpha-pinene 
+          KSEC1(1)=159
+          KSEC1(6)= 15
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'HCHO') THEN
+!             Rapport de melange volumique  de  Formaldehyde 
+          KSEC1(1)=159
+          KSEC1(6)= 16
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'CH3CHO') THEN
+!             Rapport de melange volumique  d'Acetaldehyde 
+          KSEC1(1)=159
+          KSEC1(6)= 17
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'GLYOX') THEN
+!             Rapport de melange volumique  de Glyoxal 
+          KSEC1(1)=159
+          KSEC1(6)= 18
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MGLYOX') THEN
+!             Rapport de melange volumique  de Methyl glyoxal
+          KSEC1(1)=159
+          KSEC1(6)= 19
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'CH3COE') THEN
+!             Rapport de melange volumique  de Methyl ethyl cetone
+          KSEC1(1)=159
+          KSEC1(6)= 20
+          KFCC=12
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -779,6 +940,110 @@
 !                        potentiel de vitesse (experience)
 	  KSEC1(6)=36
 	  KFCC=24
+          ELSEIF(CDSUFF.EQ.'WIND_VELOC') THEN
+!                        Vitesse du vent ( experience)
+          KSEC1(6)=32
+          KFCC=24
+          ELSEIF(CDSUFF.EQ.'O3') THEN
+!             Rapport de melange volumique  d'Ozone
+          KSEC1(1)=159
+          KSEC1(6)= 1
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO2') THEN
+!             Rapport de melange volumique  de Dioxyde d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 2
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO') THEN
+!             Rapport de melange volumique  de monoxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 3
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'PAN') THEN
+!             Rapport de melange volumique  de PeroxyAcetyl Nitrate
+          KSEC1(1)=159
+          KSEC1(6)= 4
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'HNO3') THEN
+!             Rapport de melange volumique  d Acide nitrique 
+          KSEC1(1)=159
+          KSEC1(6)= 5
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'SO2') THEN
+!             Rapport de melange volumique  de Dioxyde de soufre
+          KSEC1(1)=159
+          KSEC1(6)= 6
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'CO') THEN
+!             Rapport de melange volumique  de Monoxyde de carbone
+          KSEC1(1)=159
+          KSEC1(6)= 7
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'CH4') THEN
+!             Rapport de melange volumique  de Methane 	
+          KSEC1(1)=159
+          KSEC1(6)= 8
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'C2H6') THEN
+!             Rapport de melange volumique  d'Ethane 	
+          KSEC1(1)=159
+          KSEC1(6)= 9
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'NC4H10') THEN
+!             Rapport de melange volumique  de 	n-Butane
+          KSEC1(1)=159
+          KSEC1(6)= 10
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'C2H4') THEN
+!             Rapport de melange volumique  d'Ethene	
+          KSEC1(1)=159
+          KSEC1(6)= 11
+          KFCC=12
+         ELSEIF(CDSUFF.EQ.'C3H6') THEN
+!             Rapport de melange volumique  de Propene
+          KSEC1(1)=159
+          KSEC1(6)= 12
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'OXYL') THEN
+!             Rapport de melange volumique  d'Ortho-xylene
+          KSEC1(1)=159
+          KSEC1(6)= 13
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'C5H8') THEN
+!             Rapport de melange volumique  d'Isoprene 
+          KSEC1(1)=159
+          KSEC1(6)= 14
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'APINEN') THEN
+!             Rapport de melange volumique  d'Alpha-pinene 
+          KSEC1(1)=159
+          KSEC1(6)= 15
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'HCHO') THEN
+!             Rapport de melange volumique  de  Formaldehyde 
+          KSEC1(1)=159
+          KSEC1(6)= 16
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'CH3CHO') THEN
+!             Rapport de melange volumique  d'Acetaldehyde 
+          KSEC1(1)=159
+          KSEC1(6)= 17
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'GLYOX') THEN
+!             Rapport de melange volumique  de Glyoxal 
+          KSEC1(1)=159
+          KSEC1(6)= 18
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MGLYOX') THEN
+!             Rapport de melange volumique  de Methyl glyoxal
+          KSEC1(1)=159
+          KSEC1(6)= 19
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'CH3COE') THEN
+!             Rapport de melange volumique  de Methyl ethyl cetone
+          KSEC1(1)=159
+          KSEC1(6)= 20
+          KFCC=12
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -818,6 +1083,10 @@
 !      			humidite relative
           KSEC1(6)=52
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI_RELATIV') THEN
+!			humidite relative
+          KSEC1(6)=52
+		KFCC=12
           ELSEIF(CDSUFF.EQ.'HUMI.SPECI') THEN
 !				  Humidite specifique
            KSEC1(6)=51
@@ -834,6 +1103,10 @@
 ! 				Vitesse Verticale
           KSEC1(6)=39
           KFCC=16
+          ELSEIF(CDSUFF.EQ.'VITESSE_VERT') THEN
+!				Vitesse Verticale
+          KSEC1(6)=39
+        	KFCC=16
 	  ELSEIF(CDSUFF.EQ.'TEMPE_POTENT') THEN
 ! 				temperature potentielle
           KSEC1(6)=13
@@ -846,6 +1119,14 @@
 ! 				Divergence
           KSEC1(6)=44
           KFCC=16
+         ELSEIF(CDSUFF.EQ.'THETA_PRIM_W') THEN
+!				THETA PRIM
+          KSEC1(6)=14
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'WIND_VELOC') THEN
+!                        Vitesse du vent ( experience)
+          KSEC1(6)=32
+          KFCC=24
 	  ELSE
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -972,6 +1253,10 @@
 ! 				Vent U
           KSEC1(6)=34
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'VITESSE_VERT') THEN
+!				Vitesse Verticale
+          KSEC1(6)=39
+		KFCC=16
           ELSEIF(CDSUFF.EQ.'VORTICITY') THEN
 ! 				Tourbillon 
           KSEC1(6)=43
@@ -981,6 +1266,106 @@
           KSEC1(6)=44
           KFCC=16
 
+	  ELSEIF(CDSUFF.EQ.'O3') THEN
+!		Rapport de melange volumique  d'Ozone
+          KSEC1(1)=159
+          KSEC1(6)= 1
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO2') THEN
+!		Rapport de melange volumique  de Dioxyde d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 2
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'NO') THEN
+!		Rapport de melange volumique  de monoxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 3
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'PAN') THEN
+!		Rapport de melange volumique  de PeroxyAcetyl Nitrate
+          KSEC1(1)=159
+          KSEC1(6)= 4
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'HNO3') THEN
+!		Rapport de melange volumique  d Acide nitrique
+          KSEC1(1)=159
+          KSEC1(6)= 5
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'SO2') THEN
+!		Rapport de melange volumique  de Dioxyde de soufre
+          KSEC1(1)=159
+          KSEC1(6)= 6
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'CO') THEN
+!		Rapport de melange volumique  de Monoxyde de carbone
+          KSEC1(1)=159
+          KSEC1(6)= 7
+          KFCC=12
+	 ELSEIF(CDSUFF.EQ.'CH4') THEN
+!		Rapport de melange volumique  de Methane
+          KSEC1(1)=159
+          KSEC1(6)= 8
+          KFCC=12
+	 ELSEIF(CDSUFF.EQ.'C2H6') THEN
+!		Rapport de melange volumique  d'Ethane
+          KSEC1(1)=159
+          KSEC1(6)= 9
+          KFCC=12
+	 ELSEIF(CDSUFF.EQ.'NC4H10') THEN
+!		Rapport de melange volumique  de	n-Butane
+          KSEC1(1)=159
+          KSEC1(6)= 10
+          KFCC=12
+	 ELSEIF(CDSUFF.EQ.'C2H4') THEN
+!		Rapport de melange volumique  d'Ethene
+          KSEC1(1)=159
+          KSEC1(6)= 11
+          KFCC=12
+	 ELSEIF(CDSUFF.EQ.'C3H6') THEN
+!		Rapport de melange volumique  de Propene
+          KSEC1(1)=159
+          KSEC1(6)= 12
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'OXYL') THEN
+!		Rapport de melange volumique  d'Ortho-xylene
+          KSEC1(1)=159
+          KSEC1(6)= 13
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'C5H8') THEN
+!		Rapport de melange volumique  d'Isoprene
+          KSEC1(1)=159
+          KSEC1(6)= 14
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'APINEN') THEN
+!		Rapport de melange volumique  d'Alpha-pinene
+          KSEC1(1)=159
+          KSEC1(6)= 15
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'HCHO') THEN
+!		Rapport de melange volumique  de	Formaldehyde
+          KSEC1(1)=159
+          KSEC1(6)= 16
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'CH3CHO') THEN
+!		Rapport de melange volumique  d'Acetaldehyde
+          KSEC1(1)=159
+          KSEC1(6)= 17
+          KFCC=12
+        E LSEIF(CDSUFF.EQ.'GLYOX') THEN
+!		Rapport de melange volumique  de Glyoxal
+          KSEC1(1)=159
+          KSEC1(6)= 18
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'MGLYOX') THEN
+!		Rapport de melange volumique  de Methyl glyoxal
+          KSEC1(1)=159
+          KSEC1(6)= 19
+          KFCC=12
+	ELSEIF(CDSUFF.EQ.'CH3COE') THEN
+!		Rapport de melange volumique  de Methyl ethyl cetone
+          KSEC1(1)=159 
+          KSEC1(6)= 20
+          KFCC=12
           ELSE
 !        Autres champs non referencee
          WRITE(*,*)' Champs sans reference grib ', CDNOMA

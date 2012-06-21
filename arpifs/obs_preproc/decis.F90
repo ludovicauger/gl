@@ -44,6 +44,7 @@ SUBROUTINE DECIS(KTSLOT)
 !                            balcktovs -> blacksat
 !    08/09/1999 : P. Moll  : appel conditionnel de blackcln (cleaning
 !                            a haute resolution) 
+!    26/06/2004 : C. Payan : appel de SCAQC pour QSCAT pour LMFSCREEN
 
 !     ------------------------------------------------------------------
 
@@ -312,6 +313,10 @@ IF(LLSCAQC .AND. .NOT.LMFSCREEN) THEN
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1975,0)
   CALL SCAQC(ILEN,'ERS')
   CALL SCAQC(ILEN,'NSCAT')
+  CALL SCAQC(ILEN,'QSCAT')
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1975,1)
+ELSE IF(LLSCAQC .AND. LMFSCREEN) THEN
+  IF (.NOT.LSYNCSTATS) CALL GSTATS(1975,0)
   CALL SCAQC(ILEN,'QSCAT')
   IF (.NOT.LSYNCSTATS) CALL GSTATS(1975,1)
 ENDIF

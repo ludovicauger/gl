@@ -55,15 +55,17 @@ USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 !          - print variables in the same order as they are computed in
 !            suafn1.f90 and suafn2.f90.
 !      R. El Khatib : 00-03-22 Support for new phys. fields
-!        D. Giard : 00-10-25 Albedos for bare ground and vegetation
+!          D. Giard : 00-10-25 Albedos for bare ground and vegetation
 !      R. El Khatib : 00-08-18 derived type for dynamic fields
-!        R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        F. Vana    : 02-07-03 Virtual potential temperature
-!        R. El Khatib : 02-09-04 Iso -10 Celsius
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
+!      R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!           F. Vana : 02-07-03 Virtual potential temperature
+!      R. El Khatib : 02-09-04 Iso -10 Celsius
+!      R. El Khatib : 03-04-17 Fullpos improvemnts
+!          M.Hamrud : 03-10-01 CY28 Cleaning
+!      F. Taillefer : 04-05-26 Add ozone and aerosols fields
+!      Y. Bouteloup : 04-03-26 Introduction of MTS radiance
 !     ------------------------------------------------------------------
 #endif
 
@@ -245,6 +247,13 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Vegetation roughness length (*g)..','GFP_Z0V  ',GFP_Z0V  )
   CALL PRINT_GFP('Proportion of urbanisation........','GFP_PURB ',GFP_PURB )
   CALL PRINT_GFP('Maximum soil depth................','GFP_D2MX ',GFP_D2MX )
+  CALL PRINT_GFP('Marine aerosols...................','GFP_ASEA ',GFP_ASEA )
+  CALL PRINT_GFP('Continental aerosols..............','GFP_ALAN ',GFP_ALAN )
+  CALL PRINT_GFP('Carbone aerosols..................','GFP_ASOO ',GFP_ASOO )
+  CALL PRINT_GFP('Desert aerosols...................','GFP_ADES ',GFP_ADES )
+  CALL PRINT_GFP('First ozone profile (A)...........','GFP_O3A  ',GFP_O3A  )
+  CALL PRINT_GFP('Second ozone profile (B)..........','GFP_O3B  ',GFP_O3B  )
+  CALL PRINT_GFP('Third ozone profile (C)...........','GFP_O3C  ',GFP_O3C  )
 
   DO JVAR=1,JPOSVX2
     WRITE(CLTEXT,FMT='(A14,I2.2,A9)') 'Extra field n ',JVAR,'.........'
@@ -468,6 +477,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Increment to maxi temperature.....','GFP_INCTX',GFP_INCTX)
   CALL PRINT_GFP('Increment to mini rel. moisture...','GFP_INCHN',GFP_INCHN)
   CALL PRINT_GFP('Increment to maxi rel. moisture...','GFP_INCHX',GFP_INCHX)
+  CALL PRINT_GFP('IR cloudy radiance from model.....','GFP_XIRCD',GFP_XIRCD)
+  CALL PRINT_GFP('IR clear sky radiance from model..','GFP_XIRCL',GFP_XIRCL)
+  CALL PRINT_GFP('WV cloudy radiance from model.....','GFP_XWVCD',GFP_XWVCD)
+  CALL PRINT_GFP('WV clear sky radiance from model..','GFP_XWVCL',GFP_XWVCL)
 
 ENDIF
 

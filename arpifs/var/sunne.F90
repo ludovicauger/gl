@@ -9,7 +9,8 @@ USE YOMNNE, ONLY              : NINPUTS, NINPPB, NHIDDEN, NDIM, &
  & NO_OF_EPOCHS, SCAL, SELECTINP, NU, NU2, LISS, &
  & EIG_VEC, EIG_VAL, &
  & JAC_MOY, JAC_STD, &
- & W, INP_MOY, INP_STD, OUT_MOY, OUT_STD  
+ & W, INP_MOY, INP_STD, OUT_MOY, OUT_STD, &
+ & BETA 
 
 IMPLICIT NONE
 
@@ -40,9 +41,7 @@ LNNJAC   = .FALSE. !! write sensitivity files
 LNNOUT   = .FALSE. !! test performance
 LNNM1QN3 = .FALSE. !! use M1QN3 minimisation program
 NINPUTS  =2*NLSAT+6!! number of inputs
-NINPPB   =NINPUTS+1!! INPut Plus Bias : accounts for bias to input
 NHIDDEN  = 3       !! number of hidden neurons
-NDIM=NINPPB*NHIDDEN+(NHIDDEN+1) ! Dimension of 1D 'W' and 'GW' arrays
 NO_OF_EPOCHS=100   !! maximum number of epochs (in learning process)
 SCAL     = 0.83    !! scale for input/output normalisation
 SELECTINP= 0.9     !! threshold for input selection
@@ -52,11 +51,15 @@ ALLOCATE(LISS(3))
 LISS(1)  = 7       !! Bounds for regularization smoothing
 LISS(2)  = 50      !! Bounds for regularization smoothing
 LISS(3)  = 92      !! Bounds for regularization smoothing
+BETA     = 0.5     !! Coefficient for analysis correction before learning process
+                   !! (estimation of analysis bias from beta*(Guess-Ana)
 
 WRITE(NULOUT,*)'Reading NN namelist'
 CALL POSNAM(NULNAM,'NAMNN')
 READ(NULNAM,NAMNN)
 WRITE(NULOUT,NAMNN)
+NINPPB   =NINPUTS+1!! INPut Plus Bias : accounts for bias to input
+NDIM=NINPPB*NHIDDEN+(NHIDDEN+1) ! Dimension of 1D 'W' and 'GW' arrays
 
 ALLOCATE(INP_MOY(NMXTCHU,NINPUTS))                        !mean of input  vector
 ALLOCATE(INP_STD(NMXTCHU,NINPUTS))                        !std  of input  vector

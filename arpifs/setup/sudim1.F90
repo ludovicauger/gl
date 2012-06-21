@@ -53,7 +53,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
  & JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
  & JPCSN    ,JPCXP    ,JPCSS    ,JPVSF    ,JPVCLIP  ,&
- & JPVDIAG  ,JPVCLIU  ,JPCAN  
+ & JPVDIAG  ,JPVCLIU  ,JPCAN    ,JPVCLIA
 USE YOEPHY   , ONLY : LEPHYS   ,LEPCLD   ,LEO3CH
 USE YOMINI   , ONLY : NEINI
 USE YOMFPC
@@ -273,6 +273,7 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !      Modified by M. Tudor     : 03-10-06 MF part of NVCLIN removed, NVCLIH modified
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified by M. Tudor     : 03-10-17 moved 3D variables from NVCLIH to GFL
+!      Modified by P. Marquet   : 02-07-17 add VCLIA for aerosol files
 !     ------------------------------------------------------------------
 #endif
 
@@ -1373,6 +1374,11 @@ ENDIF
 IF(NVCLIU > JPVCLIU) THEN
   WRITE(NULERR,'(''NVCLIU MUST BE SMALLER OR EQ. TO JPVCLIU'')')
   CALL ABOR1(' PROBLEM WITH NVCLIU ')
+ENDIF
+IF(NVCLIA > JPVCLIA) THEN
+  WRITE(NULERR,'(''NVCLIA MUST BE SMALLER OR EQ. TO JPVCLIA'')')
+  WRITE(NULERR,'(''NVCLIA='',I5,'' JPVCLIA='',I5)') NVCLIA, JPVCLIA
+  CALL ABOR1(' PROBLEM WITH : NVCLIA > JPVCLIA ')
 ENDIF
 IF(NVDIAG > JPVDIAG) THEN
   WRITE(NULERR,'(''NVDIAG MUST BE SMALLER OR EQ. TO JPVDIAG'')')

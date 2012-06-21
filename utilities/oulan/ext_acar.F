@@ -276,6 +276,11 @@
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
+
+          IF ( L_GEOPOINTS ) THEN
+            ITPM = MOD( IOCH , 1000 )
+            WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,ITPM
+          ENDIF
         ENDIF
 
       ENDDO OBS_BCLE

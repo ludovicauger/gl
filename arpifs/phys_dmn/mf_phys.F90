@@ -37,6 +37,7 @@ SUBROUTINE MF_PHYS &
  & PRH,PRHCLS,PRUISL,PRUISP,PRUISS, &
  & PSTRCU,PSTRCV,PSTRDU,PSTRDV,PSTRMU,PSTRMV,PSTRTU,PSTRTV, &
  & PUCLS,PVCLS,PTCLS,PUGST,PVGST, &
+ & PIRCD,PIRCL,PWVCD,PWVCL ,&
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
  & PTENDU,PTENDV, &
@@ -83,7 +84,7 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFZ0RLF ,MVFALBF  ,&
  & MVFVEG   ,MVFVRLAN ,MVFVRLDI ,MVVIVEG  ,&
  & MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
  & MVVHV    ,MVVZ0H   ,MVPTPC   ,MVPWPC   ,&
- & MVAESEA  ,MVAELAN  ,MVAEURB  ,MVAEDES  ,&
+ & MVAESEA  ,MVAELAN  ,MVAESOO  ,MVAEDES  ,&
  & MVUST    ,MVUSM    ,MVURM    ,MVUSD    ,&
  & MVREMTD  ,MVREMTU  ,MVRTRSW  ,&
  & MVO3ABC  ,MVRMOON  ,MVTCCH   ,MVSCCH   ,MVBCCH   ,&
@@ -254,7 +255,7 @@ USE YOMSCM   , ONLY : LGSCM
 !        PFRMH     : mesospheric enthalpy flux.
 !        PFRSO     : shortwave radiative flux.
 !        PFRSOC    : shortwave clear sky radiative flux.
-!        PFRSODS   : surface downwards diff. solar flux.
+!        PFRSODS   : surface downwards solar flux.
 !        PFRSOLU   : downward lunar flux at surface.
 !        PFRSOPS   : surface parallel solar flux.
 !        PFRSOPT   : top parallel solar flux.
@@ -287,6 +288,10 @@ USE YOMSCM   , ONLY : LGSCM
 !        PTCLS     : temperature at 2 meters (diagnostic).
 !        PUGST     : U-component of gusts (diagnostic).
 !        PVGST     : V-component of gusts (diagnostic).
+!        PIRCD     : IR Cloudy radiance (diagnostic from RTTOV)
+!        PIRCL     : IR Clear sky radiance (diagnostic from RTTOV)
+!        PWVCD     : WV Cloudy radiance (diagnostic from RTTOV)
+!        PWVCL     : WV Clear sky radiance (diagnostic from RTTOV)
 !        ---------------------- end of output of aplpar -----------------------
 !        PMOCON    : moisture convergence.
 !        PFDIS     : enthalpy flux due to dissipation of kinetic energy. 
@@ -349,6 +354,7 @@ USE YOMSCM   , ONLY : LGSCM
 !       2003-10-17 M. Tudor: CPF and SPF in GFL, ZFPLXH, PFPLXH
 !       2003-12-10 F. Vinit : new fields in output (from APLPAR: PALB,PGZ0,PGZ0H).
 !       2004-03-05 Y.Bouteloup : Snow, Rain and TKE 
+!       2004-03-26 Y.Bouteloup : introduction of MTS radiance
 !     ----------------------------------------------------------------------------------
 #endif
 
@@ -527,6 +533,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCLS(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTCLS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUGST(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVGST(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PIRCD(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PIRCL(NPROMM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWVCD(NPROMM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWVCL(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOCON(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIS(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFHPCL(NPROMM,0:NFLEVG) 
@@ -785,7 +795,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & PRDELP0,&
      & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
      & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
-     & PGP(1,MVAEURB ) , PGP(1,MVAEDES ) , PRCORI          ,&
+     & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , PRCORI          ,&
      & PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   ,&
      & PST0   , PRT0   , PTKET0 ,&
      & PSVT0  ,& ! obsolescent, must be replaced by PO3T0
@@ -810,6 +820,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
      & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
      & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
+     & POROG  , &
      & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
      & PDIFTQL,&
      & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
@@ -834,6 +845,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & PTCLS  ,&
      & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
      & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
+     & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
      & 'APLPAR' )  
 
     !
@@ -874,6 +886,8 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & PGP(1,MVTCCH)  ,PGP(1,MVSCCH)      ,PGP(1,MVBCCH)   ,PGP(1,MVPBLH)     ,&
      & PGP(1,MVVRSMIN),PGP(1,MVVSAB  )    ,PGP(1,MVFVEG )                     ,&
      & PGP(1,MVFVRLAN),PGP(1,MVFVRLDI)    ,PGP(1,MVVZ0H  )                    ,&
+     & PGP(1,MVAESEA ),PGP(1,MVAELAN )    ,PGP(1,MVAESOO ) ,PGP(1,MVAEDES )   ,&
+     & PGP(1,MVO3ABC) ,&
      & 'WRITEPHYSIO')
     !
 
@@ -891,7 +905,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & PRDELP9,&
      & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
      & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
-     & PGP(1,MVAEURB ) , PGP(1,MVAEDES ) , PRCORI          ,&
+     & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , PRCORI          ,&
      & PUT9   , PVT9   , PTT9   , PQT9   , PIT9   , PLT9   ,&
      & PST0   , PRT0   , PTKET0 ,&
      & PSVT9  , PVORT0 ,&
@@ -915,6 +929,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
      & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
      & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
+     & POROG  , &
      & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
      & PDIFTQL,&
      & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
@@ -939,6 +954,7 @@ IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
      & PTCLS  ,&
      & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
      & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
+     & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
      & 'APLPAR' )  
 
   ENDIF

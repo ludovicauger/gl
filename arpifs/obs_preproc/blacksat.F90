@@ -22,6 +22,7 @@ SUBROUTINE BLACKSAT(KSET)
 !     09/10/2003   traitement AIRS T.Auligne
 !     08/09/2003   traitement AMSUB Z.Sahlaoui
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     26/06/2004   traitement scatterometres  C. Payan
 !-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -31,8 +32,11 @@ USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MLNSET  
-USE YOMCOCTP , ONLY :    NGTHR1   ,NGTHR2    ,NGTHRB    
+USE YOMNMEV  , ONLY : ND1EVENT    ,NR1EVENT
+USE YOMCOCTP , ONLY :    NGTHR1   ,NGTHR2    ,NGTHRB       , &
+ & NSCATT
 USE YOMANCS  , ONLY : RDEGREES
+USE YOMCTOBS , ONLY : ECLSMA
 USE YOMTVRAD , ONLY : MXSENSOR, MSENSOR_HIRS, MSENSOR_AMSUA, &
  & MSENSOR_AIRS, MSENSOR_METEOSAT, MSENSOR_MSG_HR,&
  & MSENSOR_AMSUB
@@ -40,12 +44,12 @@ USE YOMDIMO  , ONLY : NMXTCHU
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
-INTEGER(KIND=JPIM),PARAMETER :: JPTCHAN=2425 !47(ATOVS) + 2378(AIRS)
+INTEGER(KIND=JPIM),PARAMETER :: JPTCHAN=2435 !47(ATOVS) + 2(MVIRI) +8(SEVIRI) + 2378(AIRS)
 #include "fcobs.h"
 #include "qabitu.h"
 
 INTEGER(KIND=JPIM) :: JOBS, IOBTYP, ICMDPT
-INTEGER(KIND=JPIM) :: ICMLSQ, JNLV, ICMVNM
+INTEGER(KIND=JPIM) :: ICMLSQ, JNLV, ICMVNM, IABNOB
 INTEGER(KIND=JPIM) :: ICMPPP, ISCPOS
 INTEGER(KIND=JPIM) :: ICDT, IWINDOW_CH(0:MXSENSOR), ISSIOB, ICHOFF
 INTEGER(KIND=JPIM) :: ICLWP_CH1(0:MXSENSOR), ICLWP_CH2(0:MXSENSOR)
@@ -131,47 +135,47 @@ IBL_LAT(50:57)    = (/ 1, 0, 0, 0, 1, 0, 0, 0 /)
 !324 channels AIRS
 !Index     1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16   17   18   19   20
 
-INDEX=(/   1,   6,   7,  10,  11,  15,  16,  17,  20,  21,  22,  24,  27,  28,  30,  36,  39,  40,  42,  51,&
- & 52,  54,  55,  56,  59,  62,  63,  68,  69,  71,  72,  73,  74,  75,  76,  77,  78,  79,  80,  82,&
- & 83,  84,  86,  92,  93,  98,  99, 101, 104, 105, 108, 110, 111, 113, 116, 117, 123, 124, 128, 129,&
+INDEX=&
+ &(/ 1,   6,   7,  10,  11,  15,  16,  17,  20,  21,  22,  24,  27,  28,  30,  36,  39,  40,  42,  51,&
+ &  52,  54,  55,  56,  59,  62,  63,  68,  69,  71,  72,  73,  74,  75,  76,  77,  78,  79,  80,  82,&
+ &  83,  84,  86,  92,  93,  98,  99, 101, 104, 105, 108, 110, 111, 113, 116, 117, 123, 124, 128, 129,&
  & 138, 139, 144, 145, 150, 151, 156, 157, 159, 162, 165, 168, 169, 170, 172, 173, 174, 175, 177, 179,&
  & 180, 182, 185, 186, 190, 192, 193, 198, 201, 204, 207, 210, 213, 215, 216, 218, 221, 224, 226, 227,&
  & 232, 239, 248, 250, 251, 252, 253, 256, 257, 261, 262, 267, 272, 295, 299, 300, 305, 308, 309, 310,&
  & 318, 321, 325, 333, 338, 355, 362, 375, 453, 475, 484, 497, 528, 587, 672, 787, 791, 843, 870, 914,&
  & 950,1003,1012,1019,1024,1030,1038,1048,1069,1079,1082,1083,1088,1090,1092,1095,1104,1111,1115,1116,&
- & 1119,1120,1123,1130,1138,1142,1178,1199,1206,1221,1237,1252,1260,1263,1266,1278,1285,1290,1301,1304,&
- & 1329,1371,1382,1400,1401,1402,1403,1415,1424,1449,1455,1466,1471,1477,1479,1488,1500,1519,1520,1538,&
- & 1545,1565,1574,1583,1593,1614,1627,1636,1644,1652,1669,1674,1681,1694,1708,1717,1723,1740,1748,1751,&
- & 1756,1763,1766,1771,1777,1780,1783,1794,1800,1803,1806,1812,1826,1843,1852,1865,1866,1867,1868,1869,&
- & 1872,1873,1875,1876,1877,1881,1882,1883,1884,1897,1901,1911,1917,1918,1921,1923,1924,1928,1937,1938,&
- & 1939,1941,1946,1947,1948,1958,1971,1973,1988,1995,2084,2085,2097,2098,2099,2100,2101,2103,2104,2106,&
- & 2107,2108,2109,2110,2111,2112,2113,2114,2115,2116,2117,2118,2119,2120,2121,2122,2123,2128,2134,2141,&
- & 2145,2149,2153,2164,2189,2197,2209,2226,2234,2280,2318,2321,2325,2328,2333,2339,2348,2353,2355,2357,&
- & 2363,2370,2371,2377 /)  
+ &1119,1120,1123,1130,1138,1142,1178,1199,1206,1221,1237,1252,1260,1263,1266,1278,1285,1290,1301,1304,&
+ &1329,1371,1382,1400,1401,1402,1403,1415,1424,1449,1455,1466,1471,1477,1479,1488,1500,1519,1520,1538,&
+ &1545,1565,1574,1583,1593,1614,1627,1636,1644,1652,1669,1674,1681,1694,1708,1717,1723,1740,1748,1751,&
+ &1756,1763,1766,1771,1777,1780,1783,1794,1800,1803,1806,1812,1826,1843,1852,1865,1866,1867,1868,1869,&
+ &1872,1873,1875,1876,1877,1881,1882,1883,1884,1897,1901,1911,1917,1918,1921,1923,1924,1928,1937,1938,&
+ &1939,1941,1946,1947,1948,1958,1971,1973,1988,1995,2084,2085,2097,2098,2099,2100,2101,2103,2104,2106,&
+ &2107,2108,2109,2110,2111,2112,2113,2114,2115,2116,2117,2118,2119,2120,2121,2122,2123,2128,2134,2141,&
+ &2145,2149,2153,2164,2189,2197,2209,2226,2234,2280,2318,2321,2325,2328,2333,2339,2348,2353,2355,2357,&
+ &2363,2370,2371,2377 /)
 INDEX(:)=INDEX(:)+57
 IBL_MER(INDEX)=&
- ! CEP sur mer
- & (/   1,   1,   0,   1,   1,   0,   1,   1,   0,   0,   0,   1,   0,   0,   1,   1,   1,   0,   1,   1,&
- & 0,   1,   1,   1,   1,   1,   1,   1,   0,   1,   0,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
- & 1,   1,   1,   0,   0,   0,   0,   1,   0,   0,   1,   0,   0,   1,   0,   0,   0,   1,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   1,   0,   1,   0,   0,   1,   0,   0,   0,   0,   1,   0,&
- & 0,   1,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   1,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
+&(/1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
+ & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
+ & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
+ & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
+ & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
+ & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   0,   1,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,&
- & 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   1,   0,   0,&
+ & 0,   0,   1,   1,   1,   1,   1,   0,   0,   0,   0,   0,   1,   0,   0,   0,   0,   0,   0,   0,&
+ & 0,   0,   0,   0,   0,   1,   0,   0,   1,   0,   0,   1,   1,   0,   0,   1,   0,   0,   0,   1,&
+ & 0,   1,   0,   0,   0,   1,   0,   0,   0,   1,   0,   1,   0,   0,   0,   0,   0,   1,   0,   0,&
  & 0,   0,   0,   0,   0,   0,   0,   1,   1,   0,   0,   0,   0,   0,   0,   0,   0,   0,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
- & 1,   1,   1,   1 /)  
+ & 1,   1,   1,   1 /)
 
 IBL_LAT(58:JPTCHAN)=IBL_MER(58:JPTCHAN)
 IBL_TERRE(58:JPTCHAN)=IBL_MER(58:JPTCHAN) ! CEP sur
-IBL_TERRE(251:JPTCHAN)=1                  ! terre
+IBL_TERRE(261:JPTCHAN)=1                  ! terre
 IBL_MODORO(58:JPTCHAN)=IBL_TERRE(58:JPTCHAN)
 IBL_SEAICE(58:JPTCHAN)=IBL_TERRE(58:JPTCHAN)
 IBL_NUAGEUX(58:JPTCHAN)=IBL_TERRE(58:JPTCHAN)
@@ -312,13 +316,13 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 !  Evaluate predicted SST for AIRS from channels 791, 914, 1285, 1301 & 2333
       IF (ISSIOB == MSENSOR_AIRS ) THEN
         IF (ICMPPP == 791) THEN
-          ZVR_CH791= ROBODY(JNLV,MDBOMF)
+          ZVR_CH791= ROBODY(JNLV,MDBVAR)
         ELSEIF (ICMPPP == 914) THEN
-          ZVR_CH914= ROBODY(JNLV,MDBOMF)
+          ZVR_CH914= ROBODY(JNLV,MDBVAR)
         ELSEIF (ICMPPP == 1285) THEN
-          ZVR_CH1285= ROBODY(JNLV,MDBOMF)
+          ZVR_CH1285= ROBODY(JNLV,MDBVAR)
         ELSEIF (ICMPPP == 1301) THEN
-          ZVR_CH1301= ROBODY(JNLV,MDBOMF)
+          ZVR_CH1301= ROBODY(JNLV,MDBVAR)
         ELSEIF (ICMPPP == 2333) THEN
           ZVR_CH2333= ROBODY(JNLV,MDBVAR)
         ENDIF
@@ -510,7 +514,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
         IF(ROBODY(JNLV,MDBRDFL) /= 0) IBL_SET(ICMPPP)=1
 
     ! Test on AIRS VIS/NIR clear pourcentage (day-time only!)
-        IF((ROBHDR(JOBS,MDBREV2) >= 10).AND.(ROBHDR(JOBS,MDBREV2) < 100)) &
+        IF((ROBHDR(JOBS,MDBREV2) >= 5).AND.(ROBHDR(JOBS,MDBREV2) < 100)) &
          & IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_NUAGEUX(58:JPTCHAN)  
 
         IF(ROBHDR(JOBS,MDBREV2) == 100) THEN
@@ -602,11 +606,19 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
        & MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))  
     ENDDO DATUM_LOOP2
 
-! traitement ers
-!--------------------
-!x  ELSE IF ( IOBTYP == NSCATT ) THEN   ! traitement ERS
-!x    IF(ECLSMA(IABNOB) > 0.1)&
-!x     &CALL CHRSTA(ROBSAR(ICURPO+1),IRLN,'BLACKLST')
+! traitement diffusiometres
+!--------------------------
+  ELSE IF ( IOBTYP == NSCATT ) THEN
+    IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
+    ZCMLSQ = ECLSMA(IABNOB)
+    IF(ZCMLSQ > 0.1) THEN
+       MOBHDR(JOBS,MDBRST) = ICHSTAT_BLACKLST(MOBHDR(JOBS,MDBRST))
+!      MOBHDR(JOBS,MDBREV1)= ICHEV1( MOBHDR(JOBS,MDBREV1),NR1EVENT(11))
+       PARAMETER_LOOP: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+         MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))
+         MOBODY(JNLV,MDBDEV1)=ICHEV1(MOBODY(JNLV,MDBDEV1),ND1EVENT(15))
+       ENDDO PARAMETER_LOOP
+    ENDIF
   ENDIF
 ENDDO REPORT_LOOP
 

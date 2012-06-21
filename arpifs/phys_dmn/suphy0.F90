@@ -78,6 +78,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
 !        E. Bazile : 2004-02-24 (introduce EDK).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        E. Bazile : 2004-06-30 (inroduces XKLM).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,7 +104,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & XWSBLM   ,GCVNU    ,GCVMLT   ,RCVEVAP  ,GPBLHK0  ,GPBLHRA  ,&
  & UTILGUST ,RRGAMMA  ,RRSCALE  ,GCVPSIE  ,QSUSXC   ,QSUSXS   ,&
  & ETACUT   ,RNEGAT   ,RNLCURV  ,QSSUSV   ,QXRHX    ,GCISMIN  ,&
- & GWDPROF  ,GWDVALI  ,RCIN     ,EDK  
+ & GWDPROF  ,GWDVALI  ,RCIN     ,EDK      ,XKLM
 
 IMPLICIT NONE
 
@@ -219,6 +220,7 @@ RICRLM=0.5_JPRB
 RRGAMMA=0.8_JPRB
 RRSCALE=1.15E-4_JPRB
 XBLM=6.5_JPRB
+XKLM=1.0_JPRB
 XMAXLM=3000._JPRB
 XMINLM=500._JPRB
 XWSALM=0.1_JPRB
@@ -293,11 +295,12 @@ WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
  & ,'' QXRHX  = '',E10.4,'' QXRR   = '',E10.4,/&
  & ,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4,/&
  & ,'' GCVADS = '',E10.4,'' GCVBETA= '',E10.4 &
- & ,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4 &
+ & ,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4,'' XKLM = '',E10.4 &
  & ,'' XMINLM = '',E10.4,'' XMAXLM = '',E10.4 &
  & )')&
  & USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,QSSUSV,QSUSXC,QSUSXS,GCCSV,QXRAL &
- & ,QXRDEL,QXRHX,QXRR,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM  
+ & ,QXRDEL,QXRHX,QXRR,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XKLM,XMINLM &
+ & ,XMAXLM  
 WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
  & ,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4,'' GCVPSIE = '',E10.4 &
  & ,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
