@@ -1,15 +1,19 @@
-      MODULE PARCLIMF
+MODULE PARCLIMF
 
-      USE PARCLI
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARCLI
+
+
+IMPLICIT NONE
+
+SAVE
 
 !------------------------------------------------------------------------------
 !     JPNCHS : Number of *N108* fields (depending on JPNMOI).
 !     JPNCHF : Number of final  fields (depending on JPNMOI).
 
-      INTEGER, PARAMETER :: JPNCHS=JPNMOS*JPNMOI+JPNFIS 
-      INTEGER, PARAMETER :: JPNCHF=JPNMOF*JPNMOI+JPNFIF 
+INTEGER_M, PARAMETER :: JPNCHS=JPNMOS*JPNMOI+JPNFIS
+INTEGER_M, PARAMETER :: JPNCHF=JPNMOF*JPNMOI+JPNFIF
 
-      END MODULE PARCLIMF
+END MODULE PARCLIMF

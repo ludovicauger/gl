@@ -1,4 +1,4 @@
-      SUBROUTINE UPSPEC
+SUBROUTINE UPSPEC
 
 !**** *UPSPEC*  - Updates spectral arrays (NCONF=131).
 
@@ -46,64 +46,72 @@
 !     R. El Khatib: 98-04-02 Cleanup ALADIN 3DVAR
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTART   ,LOBSC1
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMNMIA  , ONLY : NITNMI
-      USE YOMVAR   , ONLY : NUPTRA
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
-     &            SPSV     ,SPSP     ,SPOR
-      USE YOMVFP   , ONLY : LARCHFP
-      USE YOMRINC  , ONLY : NTLPEC2G
-      USE YEMSP    , ONLY : SPUB     ,SPVB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NSTART   ,LOBSC1
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMNMIA  , ONLY : NITNMI
+USE YOMVAR   , ONLY : NUPTRA
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
+            &SPSV     ,SPSP     ,SPOR
+USE YOMVFP   , ONLY : LARCHFP
+USE YOMRINC  , ONLY : NTLPEC2G
+USE YEMSP    , ONLY : SPUB     ,SPVB
 
-      INTERFACE
+
+IMPLICIT NONE
+
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST, LLINOR, LLSPOR
+
+
+INTERFACE
 #include "suspec.h"
-      END INTERFACE  
+END INTERFACE
 
 !      -----------------------------------------------------------
 
 !*       1.    Read/write spectral arrays from previous variational file.
 !              ----------------------------------------------------------
 
-      IF(.NOT.LARCHFP.OR.(LOBSC1.AND.NUPTRA.GT.0)) THEN
-        IF(NTLPEC2G.GT.NSPEC2) THEN
-          WRITE(NULOUT,*) 
-     &      ' UPSPEC WARNING: RESOLUTIONS OF TRAJ. AND VAR. JOB DIFFER'
-        ENDIF
-      ENDIF
+IF(.NOT.LARCHFP.OR.(LOBSC1.AND.NUPTRA > 0)) THEN
+  IF(NTLPEC2G > NSPEC2) THEN
+    WRITE(NULOUT,*)&
+     &' UPSPEC WARNING: RESOLUTIONS OF TRAJ. AND VAR. JOB DIFFER'
+  ENDIF
+ENDIF
 
-      NSTEP=NSTART-NITNMI
-      IF(LOBSC1) THEN
-        IF(NUPTRA.GT.0) THEN
-          CALL STEPO('B00000000')
-        ELSE
-          IF(LARCHFP) THEN
+NSTEP=NSTART-NITNMI
+IF(LOBSC1) THEN
+  IF(NUPTRA > 0) THEN
+    CALL STEPO('B00000000')
+  ELSE
+    IF(LARCHFP) THEN
 !           If ECMWF Do nothing! Change of resolution is done externally.
-            IF(.NOT. LECMWF) THEN
-              CALL ARCHFP
-            ENDIF
-          ELSE
-            CALL STEPO('T00000000')
-          ENDIF
-        ENDIF
-      ELSE
-        IF(LARCHFP) THEN
-          LLFIRST=.TRUE.
-          LLINOR =.TRUE.
-          CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,
-     &                SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
-        ELSE
-          CALL STEPO('B00000000')
-        ENDIF
+      IF(.NOT. LECMWF) THEN
+        CALL ARCHFP
       ENDIF
+    ELSE
+      CALL STEPO('T00000000')
+    ENDIF
+  ENDIF
+ELSE
+  IF(LARCHFP) THEN
+    LLFIRST=.TRUE.
+    LLINOR =.TRUE.
+    CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
+     &SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+  ELSE
+    CALL STEPO('B00000000')
+  ENDIF
+ENDIF
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPSPEC
+RETURN
+END SUBROUTINE UPSPEC

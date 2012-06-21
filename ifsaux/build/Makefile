@@ -351,11 +351,13 @@ OBJS_MODEL_IO = \
 # ./module
 #
 OBJS_MODULE = \
+		parkind1.o \
+		parkind2.o \
 		strhandler.o \
 		distio.o \
 		ecsort.o \
 		yom_distributed_vectors.o
-# distio.F ecsort.F strhandler.F yom_distributed_vectors.F
+# parkind1.f90  parkind2.f90 distio.F ecsort.F strhandler.F yom_distributed_vectors.F
 #
 #
 # ./mpe
@@ -743,13 +745,13 @@ other:   $(PACK_MISC) gribF
 # ---------------------
 #
 gribf: OK.grib
-	$(FC) $(FFLAGS) $(DEFINE) -c gsbite_mf.f
+	$(FRT_NAME) $(FRT_OPTS) -c gsbite_mf.f
 #
 gribF: OK.grib
-	$(FC) $(FFLAGS) $(DEFINE) -c gsbite_mf.F
+	$(FRT_NAME) $(FRT_OPTS) -c gsbite_mf.F
 #
 gribc: OK.grib
-	$(CC) $(CFLAGS) $(DEFINE) -c gsbite_mf.c
+	$(VCC_NAME) $(VCC_OPTS) -c gsbite_mf.c
 #
 OK.grib:
 	touch OK.grib
@@ -819,19 +821,19 @@ utilities_pack: $(OBJS_UTILITIES_PACK)
 # --------------------
 #
 .s.o:
-	$(FC) $(FFLAGS) -c $<
+	$(FRT_NAME) $(FRT_OPTS) -c $<
 #
 .c.o:
-	$(CC) $(CFLAGS) $(DEFINE) -c $<
+	$(VCC_NAME) $(VCC_OPTS) -c $<
 #
 .f.o:
-	$(FC) $(FFLAGS) -c $<
+	$(FRT_NAME) $(FRT_OPTS) -c $<
 #
 .f90.o:
-	$(FC) $(FFLAGS) -c $<
+	$(FRT_NAME) $(FRT_OPTS) -c $<
 #
 .F.o:
-	$(FC) $(FFLAGS) $(DEFINE) -c $<
+	$(FRT_NAME) $(FRT_OPTS) -c $<
 #
 # Cleaning
 # --------

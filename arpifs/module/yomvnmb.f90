@@ -1,9 +1,13 @@
-      MODULE YOMVNMB
+MODULE YOMVNMB
 
-      USE PARCMA
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARCMA
+
+
+IMPLICIT NONE
+
+SAVE
 
 
 !*     YOMVNMB - CMA VARIABLE NUMBERING
@@ -83,9 +87,9 @@
 !     NVNUMB( 67)   I     VIRTUAL TEMPERATURE
 !     NVNUMB( 68)   I     OZONE
 
-      INTEGER NOVARIB 
-      INTEGER NVNUMB(JPMXVAR) 
+INTEGER_M :: NOVARIB
+INTEGER_M :: NVNUMB(JPMXVAR)
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMVNMB
+END MODULE YOMVNMB

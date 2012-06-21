@@ -1,4 +1,4 @@
-      FUNCTION CAQUAD (PLA1,PLO1,PLA2,PLO2)
+FUNCTION CAQUAD (PLA1,PLO1,PLA2,PLO2)
 !****--------------------------------------------------------------------
 !****  *CAQUAD* : Determination du quadrant
 !****   ------
@@ -23,25 +23,33 @@
 !****--------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RA
+#include "tsmbkind.h"
 
-      REAL CAQUAD
-      REAL PLA1, PLO1, PLA2, PLO2
+USE YOMCST   , ONLY : RA
+
+
+IMPLICIT NONE
+REAL_B :: CAQUAD
+REAL_B :: PLA1, PLO1, PLA2, PLO2
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFTQA1, IFTQA2
+
 
 #include "qadits.h"
 
-      IF (CASI1N(PLA1,PLA2,COS(PLO2-PLO1)).GE.0.) THEN
-        IFTQA1=1
-        IFTQA2=2
-      ELSE
-        IFTQA1=4
-        IFTQA2=3
-      ENDIF
-      IF (CACON (PLA2,SIN(PLO2-PLO1)).GE.0.) THEN
-        CAQUAD=IFTQA1
-      ELSE
-        CAQUAD=IFTQA2
-      ENDIF
+IF (CASI1N(PLA1,PLA2,COS(PLO2-PLO1)) >= _ZERO_) THEN
+  IFTQA1=1
+  IFTQA2=2
+ELSE
+  IFTQA1=4
+  IFTQA2=3
+ENDIF
+IF (CACON (PLA2,SIN(PLO2-PLO1)) >= _ZERO_) THEN
+  CAQUAD=IFTQA1
+ELSE
+  CAQUAD=IFTQA2
+ENDIF
 
-      RETURN
-      END
+RETURN
+END FUNCTION CAQUAD

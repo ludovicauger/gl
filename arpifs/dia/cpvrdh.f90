@@ -1,5 +1,4 @@
-      SUBROUTINE CPVRDH (KPROMA, KFL0, KFLEV, PFILD,
-     & CDTYP, KDIVG, KVDHGO, KVDHJ)
+SUBROUTINE CPVRDH (KPROMA, KFL0, KFLEV, PFILD,CDTYP, KDIVG, KVDHGO, KVDHJ)
 !****
 !     ------------------------------------------------------------------
 
@@ -54,84 +53,107 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMCST   , ONLY : RG
-      USE YOMLDDH  , ONLY : LSDDH    ,LHDLIST  ,LHDVRF
-      USE YOMMDDH  , ONLY : VDHV1    ,VDHF1    ,NVDHCT1  ,NVDHCT3  ,
-     &            NVDHFL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT3   , ONLY : NSTEP
+USE YOMCST   , ONLY : RG
+USE YOMLDDH  , ONLY : LSDDH    ,LHDLIST  ,LHDVRF
+USE YOMMDDH  , ONLY : VDHV1    ,VDHF1    ,NVDHCT1  ,NVDHCT3  ,NVDHFL
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIVG
+INTEGER_M :: KFL0
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROMA
+INTEGER_M :: KVDHGO
+INTEGER_M :: KVDHJ
+
+!     DUMMY REAL SCALARS
+REAL_B :: PFILD
+
+
 
 !     ------------------------------------------------------------------
-      DIMENSION PFILD(KPROMA,KFL0:KFLEV)
-      CHARACTER*(*) CDTYP
+DIMENSION PFILD(KPROMA,KFL0:KFLEV)
+CHARACTER*(*) CDTYP
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZFACG
+
 !*
 !     ------------------------------------------------------------------
 !     1.- ADMISSION EVENTUELLE
-      IF ( (.NOT.LSDDH) .OR. (.NOT.LHDVRF) ) RETURN
-      IF ( KVDHGO.NE.1 .OR. NSTEP.LT.0 ) RETURN
-      ZFACG = 1.
-      IF ( KDIVG.LT.0 ) ZFACG = -1.
-      IF ( IABS(KDIVG).EQ.2 ) ZFACG = ZFACG/RG
+IF ( (.NOT.LSDDH) .OR. (.NOT.LHDVRF) ) RETURN
+IF ( KVDHGO /= 1.OR. NSTEP < 0 ) RETURN
+ZFACG = _ONE_
+IF ( KDIVG < 0 ) ZFACG = -_ONE_
+IF ( IABS(KDIVG) == 2 ) ZFACG = ZFACG/RG
 !*
 !     ------------------------------------------------------------------
 !     2.- RELEVE D UNE VARIABLE
-      IF ( CDTYP.EQ.'VAR' ) THEN
-        IF ( NVDHCT3.NE.NSTEP ) THEN
-          WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',
-     &     ' RELEVE DEJA EFFECTUE NVDHCT3 = ',NVDHCT3,
-     &     ' NSTEP = ',NSTEP
-        ENDIF
-        NVDHCT3 = NVDHCT3 + 1
-        DO JLEV = 1, KFLEV
-          VDHV1(JLEV) = PFILD(KVDHJ,JLEV)*ZFACG
-        ENDDO
-      ENDIF
+IF ( CDTYP == 'VAR' ) THEN
+  IF ( NVDHCT3 /= NSTEP ) THEN
+    WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',&
+     &' RELEVE DEJA EFFECTUE NVDHCT3 = ',NVDHCT3,&
+     &' NSTEP = ',NSTEP
+  ENDIF
+  NVDHCT3 = NVDHCT3 + 1
+  DO JLEV = 1, KFLEV
+    VDHV1(JLEV) = PFILD(KVDHJ,JLEV)*ZFACG
+  ENDDO
+ENDIF
 !*
 !     ------------------------------------------------------------------
 !     3.- RELEVE D UNE TENDANCE
-      IF ( CDTYP.EQ.'TEN' ) THEN
-        IF ( NVDHCT1.NE.NSTEP ) THEN
-          WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',
-     &     ' RELEVE DEJA EFFECTUE NVDHCT1 = ',NVDHCT1,
-     &     ' NSTEP = ',NSTEP
-        ENDIF
-        NVDHCT1 = NVDHCT1 + 1
-        IF ( NVDHFL .EQ. 1 ) THEN
-          WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',
-     &     ' UN FLUX A ETE RELEVE: CETTE TENDANCE VA L ECRASER'
-        ENDIF
-        NVDHFL = 0
-        DO JLEV = 1, KFLEV
-          VDHF1(JLEV) = PFILD(KVDHJ,JLEV)*ZFACG
-        ENDDO
-      ENDIF
+IF ( CDTYP == 'TEN' ) THEN
+  IF ( NVDHCT1 /= NSTEP ) THEN
+    WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',&
+     &' RELEVE DEJA EFFECTUE NVDHCT1 = ',NVDHCT1,&
+     &' NSTEP = ',NSTEP
+  ENDIF
+  NVDHCT1 = NVDHCT1 + 1
+  IF ( NVDHFL  ==  1 ) THEN
+    WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',&
+     &' UN FLUX A ETE RELEVE: CETTE TENDANCE VA L ECRASER'
+  ENDIF
+  NVDHFL = 0
+  DO JLEV = 1, KFLEV
+    VDHF1(JLEV) = PFILD(KVDHJ,JLEV)*ZFACG
+  ENDDO
+ENDIF
 !*
 !     ------------------------------------------------------------------
 !     4.- RELEVE D UN FLUX
-      IF ( CDTYP.EQ.'FLU' ) THEN
-        IF ( NVDHCT1.NE.NSTEP ) THEN
-          WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',
-     &     ' RELEVE DEJA EFFECTUE NVDHCT1 = ',NVDHCT1,
-     &     ' NSTEP = ',NSTEP
-        ENDIF
-        NVDHCT1 = NVDHCT1 + 1
-        IF ( NVDHFL .EQ. 0 ) THEN
-          WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',
-     &     ' UNE TENDANCE A ETE RELEVEE: CE FLUX VA L ECRASER'
-        ENDIF
-        NVDHFL = 1
-        DO JLEV = 0, KFLEV
-          VDHF1(JLEV) = PFILD(KVDHJ,JLEV)*ZFACG
-        ENDDO
-      ENDIF
+IF ( CDTYP == 'FLU' ) THEN
+  IF ( NVDHCT1 /= NSTEP ) THEN
+    WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',&
+     &' RELEVE DEJA EFFECTUE NVDHCT1 = ',NVDHCT1,&
+     &' NSTEP = ',NSTEP
+  ENDIF
+  NVDHCT1 = NVDHCT1 + 1
+  IF ( NVDHFL  ==  0 ) THEN
+    WRITE (NULOUT,*) ' ERREUR DDH * VRF *** ',&
+     &' UNE TENDANCE A ETE RELEVEE: CE FLUX VA L ECRASER'
+  ENDIF
+  NVDHFL = 1
+  DO JLEV = 0, KFLEV
+    VDHF1(JLEV) = PFILD(KVDHJ,JLEV)*ZFACG
+  ENDDO
+ENDIF
 
-      IF ( LHDLIST ) THEN
-        WRITE (NULOUT,*) ' DDH * VRF CPVR KVDHGO = ',KVDHGO,
-     &   ' KVDHJ = ',KVDHJ,' CDTYP = ',CDTYP,' NSTEP = ',NSTEP,
-     &   ' 1/FAC = ',1./ZFACG
-      ENDIF
+IF ( LHDLIST ) THEN
+  WRITE (NULOUT,*) ' DDH * VRF CPVR KVDHGO = ',KVDHGO,&
+   &' KVDHJ = ',KVDHJ,' CDTYP = ',CDTYP,' NSTEP = ',NSTEP,&
+   &' 1/FAC = ',_ONE_/ZFACG
+ENDIF
 
-      RETURN
-      END SUBROUTINE CPVRDH
+RETURN
+END SUBROUTINE CPVRDH

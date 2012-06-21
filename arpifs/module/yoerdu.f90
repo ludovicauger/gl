@@ -1,25 +1,29 @@
-      MODULE YOERDU
+MODULE YOERDU
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOERDU* - CONTROL, PARAMETERS AND SECURITY IN RADIATION
 !     ------------------------------------------------------------------
 
-      INTEGER NUAER 
-      INTEGER NTRAER 
-      INTEGER NIMP 
-      INTEGER NOUT 
-      REAL RCDAY 
-      REAL R10E 
-      REAL REPLOG 
-      REAL REPSC 
-      REAL REPSCO 
-      REAL REPSCQ 
-      REAL REPSCT 
-      REAL REPSCW 
-      REAL DIFF 
+INTEGER_M :: NUAER
+INTEGER_M :: NTRAER
+INTEGER_M :: NIMP
+INTEGER_M :: NOUT
+REAL_B :: RCDAY
+REAL_B :: R10E
+REAL_B :: REPLOG
+REAL_B :: REPSC
+REAL_B :: REPSCO
+REAL_B :: REPSCQ
+REAL_B :: REPSCT
+REAL_B :: REPSCW
+REAL_B :: DIFF
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -45,4 +49,4 @@
 ! REPSCT : REAL      SEC. EPSILON FOR SHORTWAVE OPTICAL THICKNESS
 ! REPSCW : REAL      SEC. EPSILON FOR CLOUD LIQUID WATER PATH
 !     -----------------------------------------------------------------
-      END MODULE YOERDU
+END MODULE YOERDU

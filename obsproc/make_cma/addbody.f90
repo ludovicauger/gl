@@ -1,4 +1,4 @@
-      SUBROUTINE ADDBODY(PREPORT,KREPORT,KREPLEN,PBODYE,KBODYE,KBODYEL)
+SUBROUTINE ADDBODY(PREPORT,KREPORT,KREPLEN,PBODYE,KBODYE,KBODYEL)
 
 !**** SUBROUTINE ADDBODY - ADD A BODY ENTRY TO A REPORT
 
@@ -41,17 +41,28 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT(NMXCRL) , PBODYE (KBODYEL)
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEL
+INTEGER_M :: KREPLEN
+
+REAL_B ::PREPORT(NMXCRL) , PBODYE (KBODYEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL) , KBODYE (KBODYEL)
+INTEGER_M ::KREPORT(NMXCRL) , KBODYE (KBODYEL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INEWLEN, JCOPY
+
 
 !-----------------------------------------------------------------------
 
@@ -63,29 +74,29 @@
 
 !*          1.1         CHECK IF IT CAN BE ADDED
 
-      INEWLEN = KREPLEN+KBODYEL
-      IF(INEWLEN.GT.NMXCRL)      THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBODY'')')
-        WRITE(NOUT,'('' CMA REPORT ARRAY NOT BIG ENOUGH'')')
-        WRITE(NOUT,'('' LEN. TO BE   :'',I10)') INEWLEN
-        WRITE(NOUT,'('' EXPECTED LEN.:'',I10)') NMXCRL
-        CALL ENDRUN
-      ENDIF
+INEWLEN = KREPLEN+KBODYEL
+IF(INEWLEN > NMXCRL)      THEN
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBODY'')')
+  WRITE(NOUT,'('' CMA REPORT ARRAY NOT BIG ENOUGH'')')
+  WRITE(NOUT,'('' LEN. TO BE   :'',I10)') INEWLEN
+  WRITE(NOUT,'('' EXPECTED LEN.:'',I10)') NMXCRL
+  CALL ABOR1('SUBROUTINE ADDBODY')
+ENDIF
 
 !*          1.2         ADD IT
 
-      DO JCOPY = 1 , KBODYEL
-        PREPORT(KREPLEN+JCOPY) = PBODYE (JCOPY)
-      ENDDO
+DO JCOPY = 1 , KBODYEL
+  PREPORT(KREPLEN+JCOPY) = PBODYE (JCOPY)
+ENDDO
 
-      DO JCOPY = 1 , KBODYEL
-        KREPORT(KREPLEN+JCOPY) = KBODYE (JCOPY)
-      ENDDO
+DO JCOPY = 1 , KBODYEL
+  KREPORT(KREPLEN+JCOPY) = KBODYE (JCOPY)
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE ADDBODY
+RETURN
+END SUBROUTINE ADDBODY

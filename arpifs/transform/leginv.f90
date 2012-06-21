@@ -1,4 +1,4 @@
-      SUBROUTINE LEGINV(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF)
+SUBROUTINE LEGINV(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF)
 
 !**** *LEGINV* - Inverse Legendre transform
 
@@ -51,53 +51,67 @@
 !         - removal of calls to LTPOLS.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NSPEC2   ,NLEI1    ,NLEI3    ,
-     &            NLEI4
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZLEPO(0:NLEI3,NLEI4)
-      REAL ZIA(NLEI1,2*KFIELD)
-      REAL ZSOA(0:NLEI3,2*KFIELD),ZAOA(0:NLEI3,2*KFIELD)
+USE YOMDIM   , ONLY : NDGL     ,NSPEC2   ,NLEI1    ,NLEI3    ,NLEI4
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ
 
-      INTERFACE
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+INTEGER_M :: KM
+
+
+REAL_B :: PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZLEPO(0:NLEI3,NLEI4)
+REAL_B :: ZIA(NLEI1,2*KFIELD)
+REAL_B :: ZSOA(0:NLEI3,2*KFIELD),ZAOA(0:NLEI3,2*KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFC, IFIRST, ILAST
+
+
+INTERFACE
 #include "prfi1b.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*        1.    LEGENDRE POLYNOMIALS.
 !               ---------------------
 
-      CALL PRLE1(KM,ZLEPO,PLPBUF)
+CALL PRLE1(KM,ZLEPO,PLPBUF)
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE THE FIELDS.
 !              -------------------
 
-      IFIRST=1
-      ILAST=KFIELD
-      CALL PRFI1B(KM,ZIA(1,1),PSPEC,IFIRST,ILAST)
+IFIRST=1
+ILAST=KFIELD
+CALL PRFI1B(KM,ZIA(1,1),PSPEC,IFIRST,ILAST)
 
 !     ------------------------------------------------------------------
 
 !*       3.    LEGENDRE TRANSFORM.
 !              -------------------
 
-      IFC=2*KFIELD
-      CALL LEINV(KM,IFC,ZIA,ZAOA,ZSOA,ZLEPO)
+IFC=2*KFIELD
+CALL LEINV(KM,IFC,ZIA,ZAOA,ZSOA,ZLEPO)
 
 !     ------------------------------------------------------------------
 
 !*       4.    SYMMETRIC/ANTISYMMETRIC RECOMBINATION.
 !              --------------------------------------
 
-      CALL ASRE1BO(KFIELD,KM,ZAOA,ZSOA,PREEL)
+CALL ASRE1BO(KFIELD,KM,ZAOA,ZSOA,PREEL)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LEGINV
+RETURN
+END SUBROUTINE LEGINV

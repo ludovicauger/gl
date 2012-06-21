@@ -1,4 +1,4 @@
-      SUBROUTINE PPSTAT
+SUBROUTINE PPSTAT
 
 !**** *PPSTAT*  - Print post processing statistics
 
@@ -30,43 +30,55 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMIO    , ONLY : NPPFILES ,NPPBUFWRI,RPPBUFWRT,RPPBUFWAT
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      
+USE YOMIO    , ONLY : NPPFILES ,NPPBUFWRI,RPPBUFWRT,RPPBUFWAT
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IWRI, J
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLHEAD
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZTOT, ZWAT, ZWRT
+
+
 
 !     ------------------------------------------------------------------
 
 
-      IWRI=0
-      ZWRT=0.
-      ZWAT=0.
-      ZTOT=0.
-      LLHEAD=.TRUE.
-      DO J=1,NPPFILES
-        IF( NPPBUFWRI(J).GT.0 )THEN
-          IF( LLHEAD )THEN
-            WRITE(NULOUT,'("")')
-            WRITE(NULOUT,'("POST PROCESSING STATISTICS")')
-            WRITE(NULOUT,'("")')
-            WRITE(NULOUT,'("  FILE  WRITES  WRITE_TIME  WAIT_TIME",
-     &        " TOTAL_TIME")')
-            LLHEAD=.FALSE.
-          ENDIF
-          WRITE(NULOUT,'(3X,I2,2X,I6,3(3X,F8.3))')
-     &      J,NPPBUFWRI(J),RPPBUFWRT(J),RPPBUFWAT(J),
-     &      RPPBUFWRT(J)+RPPBUFWAT(J)
-          IWRI=IWRI+NPPBUFWRI(J)
-          ZWRT=ZWRT+RPPBUFWRT(J)
-          ZWAT=ZWAT+RPPBUFWAT(J)
-          ZTOT=ZTOT+RPPBUFWRT(J)+RPPBUFWAT(J)
-        ENDIF
-      ENDDO
-      IF( IWRI.GT.0 )THEN
-        WRITE(NULOUT,'("TOTAL",2X,I6,3(3X,F8.3))')
-     &    IWRI,ZWRT,ZWAT,ZTOT
-      ENDIF
+IWRI=0
+ZWRT=_ZERO_
+ZWAT=_ZERO_
+ZTOT=_ZERO_
+LLHEAD=.TRUE.
+DO J=1,NPPFILES
+  IF( NPPBUFWRI(J) > 0 )THEN
+    IF( LLHEAD )THEN
+      WRITE(NULOUT,'("")')
+      WRITE(NULOUT,'("POST PROCESSING STATISTICS")')
+      WRITE(NULOUT,'("")')
+      WRITE(NULOUT,'("  FILE  WRITES  WRITE_TIME  WAIT_TIME"," TOTAL_TIME")')
+      LLHEAD=.FALSE.
+    ENDIF
+    WRITE(NULOUT,'(3X,I2,2X,I6,3(3X,F8.3))')&
+     &J,NPPBUFWRI(J),RPPBUFWRT(J),RPPBUFWAT(J),&
+     &RPPBUFWRT(J)+RPPBUFWAT(J)
+    IWRI=IWRI+NPPBUFWRI(J)
+    ZWRT=ZWRT+RPPBUFWRT(J)
+    ZWAT=ZWAT+RPPBUFWAT(J)
+    ZTOT=ZTOT+RPPBUFWRT(J)+RPPBUFWAT(J)
+  ENDIF
+ENDDO
+IF( IWRI > 0 )THEN
+  WRITE(NULOUT,'("TOTAL",2X,I6,3(3X,F8.3))')IWRI,ZWRT,ZWAT,ZTOT
+ENDIF
 
-      RETURN
-      END SUBROUTINE PPSTAT
+RETURN
+END SUBROUTINE PPSTAT

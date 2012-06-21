@@ -1,4 +1,4 @@
-      SUBROUTINE CADAVR
+SUBROUTINE CADAVR
 !-----------------------------------------------------------------------
 ! DK CADAVR : DETERMINATION, ADAPTATION ET VERIFICATION DES RESIDUS
 !    ------
@@ -7,43 +7,47 @@
 !   BUT   : ROUTINE DE CONTROLE DES RESIDUS OBSERVES DE NIVEAU 4
 !-----------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE QALBAR   , ONLY : LRESCPL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE QALBAR   , ONLY : LRESCPL
 
-      CHARACTER CLCONF*9
+
+IMPLICIT NONE
+
+
+CHARACTER CLCONF*9
 
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions suivant le type des residus calcules
 !         ------------------------------------------------
 
-      WRITE (NULOUT,101)
- 101  FORMAT(//,5X,' ************************************** ',/,
-     &          5X,' *      Initialisation de NCMxxx      * ',/,
-     &          5X,' ************************************** ',/)
+WRITE (NULOUT,101)
+101 FORMAT(//,5X,' ************************************** ',/,&
+          &5X,' *      Initialisation de NCMxxx      * ',/,&
+          &5X,' ************************************** ',/)
 
 !-----------------------------------------------------------------------
 !  - 2 -  Appel a STEPO dans la configuration 'OBS'
 !         -----------------------------------------
 
-      IF ( LRESCPL ) THEN
-        WRITE(NULOUT,'('' Interpolation guess (s/p STEPO)'')')
-      ELSE
-        WRITE(NULOUT,'('' Interpolation analyse (s/p STEPO)'')')
-      ENDIF
+IF ( LRESCPL ) THEN
+  WRITE(NULOUT,'('' Interpolation guess (s/p STEPO)'')')
+ELSE
+  WRITE(NULOUT,'('' Interpolation analyse (s/p STEPO)'')')
+ENDIF
 
-      CLCONF(1:9)='0M100C000'
+CLCONF(1:9)='0M100C000'
 
-      CALL STEPO(CLCONF)
+CALL STEPO(CLCONF)
 
 !-----------------------------------------------------------------------
 !  - 3 -  Verification des residus et ecriture des flags
 !         ----------------------------------------------
 
-      WRITE(NULOUT,'(/,'' Verification des residus (s/p CANCER)'')')
-      CALL CANCER
+WRITE(NULOUT,'(/,'' Verification des residus (s/p CANCER)'')')
+CALL CANCER
 
 !-----------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CADAVR
+RETURN
+END SUBROUTINE CADAVR

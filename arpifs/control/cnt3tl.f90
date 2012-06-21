@@ -1,4 +1,4 @@
-      SUBROUTINE CNT3TL
+SUBROUTINE CNT3TL
 
 !**** *CNT3TL*  - LEVEL 3 CONTROL ROUTINE OF THE MODEL
 
@@ -42,19 +42,23 @@
 !        Modified : 94-08-05 J.N. Thepaut - Filter for the variational jobs.
 !     ----------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
-      USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
-      USE YOMMP    , ONLY : NUMVMO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
+USE YOMMP    , ONLY : NUMVMO
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
-      WRITE(UNIT=NULOUT,FMT='('' START CNT3TL'')')
-      CALL SU3YOM
+WRITE(UNIT=NULOUT,FMT='('' START CNT3TL'')')
+CALL SU3YOM
 !      -----------------------------------------------------------
 
 !*       2.    RESTART OPTION NOT SUPPORTED.
@@ -65,14 +69,14 @@
 !*       3.    START.
 !              ------
 
-      CALL CSTA
+CALL CSTA
 
 !*       3.1   INITIALIZATION OF OROGRAPHY AS CONTROL VARIABLE
 !              -----------------------------------------------
 
-      IF(LOROCTV)THEN
-        CALL SUORCTV
-      ENDIF
+IF(LOROCTV)THEN
+  CALL SUORCTV
+ENDIF
 !      -----------------------------------------------------------
 
 !*       4.    FILTERING. 
@@ -82,28 +86,28 @@
 !*       4.1   NORMAL MODE INITIALIZATION.
 !              ---------------------------
 
-      IF (NGNMI.EQ.0)THEN
-        IF (LNMIRQ) THEN
-          CALL CNMITL
-        ELSEIF (LNPROJ) THEN
-          CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-        ENDIF
-      ENDIF
+IF (NGNMI == 0)THEN
+  IF (LNMIRQ) THEN
+    CALL CNMITL
+  ELSEIF (LNPROJ) THEN
+    CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
+  ENDIF
+ENDIF
 
 !      -----------------------------------------------------------
 
 !*       5.    INTEGRATION.
 !              ------------
 
-      CALL CNT4TL
+CALL CNT4TL
 !      -----------------------------------------------------------
 
 !*       6.    NORMAL MODE INITIALIZATION.
 !              ---------------------------
 
-      IF (LNMIRQ.AND.NGNMI.EQ.1) THEN
-        CALL CNMITL
-      ENDIF
-      WRITE(UNIT=NULOUT,FMT='('' END CNT3TL'')')
-      RETURN
-      END SUBROUTINE CNT3TL
+IF (LNMIRQ.AND.NGNMI == 1) THEN
+  CALL CNMITL
+ENDIF
+WRITE(UNIT=NULOUT,FMT='('' END CNT3TL'')')
+RETURN
+END SUBROUTINE CNT3TL

@@ -1,24 +1,28 @@
-      MODULE YOMKAP
+MODULE YOMKAP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ---------------------------------------------------------------
 !*     YOMKAP
 !     Authors : Y.Bouteloup at COMPAS & F.Bouttier at GMAP 02 june 1993
 !     ---------------------------------------------------------------
-      INTEGER, PARAMETER :: JPARLOC=100 
-      INTEGER NPARLOC 
-      INTEGER NSPECIF 
-      INTEGER MLOCDEF(4,JPARLOC) 
-      INTEGER NDIMLOC 
-      INTEGER NPARACOV 
-      INTEGER NSELTRAJ 
-      LOGICAL LVARONLY 
-      LOGICAL LEXPCOV 
-      LOGICAL LCHKPRO 
-      LOGICAL LCHKADJ 
+INTEGER_M, PARAMETER :: JPARLOC=100
+INTEGER_M :: NPARLOC
+INTEGER_M :: NSPECIF
+INTEGER_M :: MLOCDEF(4,JPARLOC)
+INTEGER_M :: NDIMLOC
+INTEGER_M :: NPARACOV
+INTEGER_M :: NSELTRAJ
+LOGICAL LVARONLY
+LOGICAL LEXPCOV
+LOGICAL LCHKPRO
+LOGICAL LCHKADJ
 
 
 !     ---------------------------------------------------------------
-      END MODULE YOMKAP
+END MODULE YOMKAP

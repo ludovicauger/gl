@@ -1,6 +1,6 @@
-      SUBROUTINE CAPDGU( KX  , KY  , KZ  ,
-     &                   KXD , KYD , KZD , KXF , KYF , KZF ,
-     &                   KOUT , CDVAR , PC , LD )
+SUBROUTINE CAPDGU( KX  , KY  , KZ  ,&
+                   &KXD , KYD , KZD , KXF , KYF , KZF ,&
+                   &KOUT , CDVAR , PC , LD )
 !****----------------------------------------------------------------
 !****  DK CAPDGU : Calcul et  impression des  moyenne, ecart-type  et
 !****     ------   extrema d'un champ
@@ -10,9 +10,11 @@
 !****  Derniere modification : Vincent Casse                  05/92
 !****----------------------------------------------------------------
 
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
-      USE YOMGC    , ONLY : GELAM    ,GELAT
-      USE YOMANCS  , ONLY : RDEGREES
+#include "tsmbkind.h"
+
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMANCS  , ONLY : RDEGREES
 
 #ifdef doc
 !***
@@ -52,119 +54,128 @@
 !*** ----------
 !****----------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
 
-      INTEGER           KX, KY, KZ, KXD, KYD, KZD, KXF, KYF, KZF, KOUT
-      CHARACTER         CDVAR(10)*1
-      REAL              PC(KX,KY,KZ)
-      LOGICAL           LD
-      INTEGER           IKXD2, IKYD2, IKZD2, IKXF2, IKYF2, IKZF2
-      LOGICAL           LLD2
+
+INTEGER_M ::           KX, KY, KZ, KXD, KYD, KZD, KXF, KYF, KZF, KOUT
+CHARACTER         CDVAR(10)*1
+REAL_B ::              PC(KX,KY,KZ)
+LOGICAL           LD
+INTEGER_M ::           IKXD2, IKYD2, IKZD2, IKXF2, IKYF2, IKZF2
+LOGICAL           LLD2
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILONW, INBPT, ITOT, ITOTU, IXU, IYU, JX, JY, JZ
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZECTY, ZLAMAX, ZLAMIN, ZLOMAX, ZLOMIN, ZMAX, ZMEAN, ZMIN
+
 
 !**---------------------------------------------------------------------
 !**  - 1 -  TRAITEMENT DU CHAMP
 !**         -------------------
 !**
 
-      WRITE (KOUT,201) CDVAR
+WRITE (KOUT,201) CDVAR
 
-      IXU   = KXF - KXD + 1
-      IYU   = KYF - KYD + 1
-      ITOT  = KX  * KY
-      ITOTU = IXU * IYU
+IXU   = KXF - KXD + 1
+IYU   = KYF - KYD + 1
+ITOT  = KX  * KY
+ITOTU = IXU * IYU
 
-      LLD2   = LD .OR. (ITOTU .EQ. ITOT)
+LLD2   = LD .OR. (ITOTU  ==  ITOT)
 
-      IF ( ITOTU.GT.0 .AND. ITOTU.LT.ITOT ) THEN
-        IKZD2 = KZD
-        IKZF2 = KZF
-        IKYD2 = KYD
-        IKYF2 = KYF
-        IKXD2 = KXD
-        IKXF2 = KXF
-        WRITE (KOUT,202) 'partiel ', IXU, IYU
-      ELSE
-        GOTO 998
+IF ( ITOTU > 0.AND. ITOTU < ITOT ) THEN
+  IKZD2 = KZD
+  IKZF2 = KZF
+  IKYD2 = KYD
+  IKYF2 = KYF
+  IKXD2 = KXD
+  IKXF2 = KXF
+  WRITE (KOUT,202) 'partiel ', IXU, IYU
+ELSE
+  GOTO 998
+ENDIF
+
+999 CONTINUE
+WRITE (KOUT,204)
+
+DO JZ = IKZD2 , IKZF2
+  ZMEAN  = _ZERO_
+  ZECTY  = _ZERO_
+  ZMAX   = -1.E+12_JPRB
+  ZMIN   = +1.E+12_JPRB
+  INBPT  = 0
+
+  DO JY = IKYD2 , IKYF2
+    DO JX = IKXD2 , MIN(IKXF2,NLOEN(JY))
+      INBPT = INBPT + 1
+      ZMEAN = ZMEAN + PC(JX,JY,JZ)
+      ZECTY = ZECTY + PC(JX,JY,JZ)**2
+
+      IF ( PC(JX,JY,JZ)  >  ZMAX ) THEN
+        ZMAX   = PC(JX,JY,JZ)
+        ILONW  = MIN( KXD , NLOEN(JY) )
+        ZLAMAX = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
+        ZLOMAX = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
       ENDIF
 
-  999 CONTINUE
-      WRITE (KOUT,204)
-
-      DO JZ = IKZD2 , IKZF2
-        ZMEAN  = 0.
-        ZECTY  = 0.
-        ZMAX   = -1.E+12
-        ZMIN   = +1.E+12
-        INBPT  = 0
-
-        DO JY = IKYD2 , IKYF2
-          DO JX = IKXD2 , MIN(IKXF2,NLOEN(JY))
-            INBPT = INBPT + 1
-            ZMEAN = ZMEAN + PC(JX,JY,JZ)
-            ZECTY = ZECTY + PC(JX,JY,JZ)**2
-
-            IF ( PC(JX,JY,JZ) .GT. ZMAX ) THEN
-              ZMAX   = PC(JX,JY,JZ)
-              ILONW  = MIN( KXD , NLOEN(JY) )
-              ZLAMAX = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
-              ZLOMAX = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
-            ENDIF
-
-            IF ( PC(JX,JY,JZ) .LT. ZMIN ) THEN
-              ZMIN   = PC(JX,JY,JZ)
-              ILONW  = MIN( KXD , NLOEN(JY) )
-              ZLAMIN = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
-              ZLOMIN = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
-            ENDIF
-          ENDDO
-        ENDDO
-
-        IF ( INBPT.NE.0 ) THEN
-          ZMEAN = ZMEAN / INBPT
-          ZECTY = SQRT( MAX(ZECTY / INBPT - ZMEAN**2, 0.) )
-        ENDIF
-
-        WRITE (KOUT,205) JZ, ZMEAN, ZECTY, ZMIN, ZLAMIN, ZLOMIN,
-     &   ZMAX, ZLAMAX, ZLOMAX
-      ENDDO
-
-      WRITE (KOUT,206)
-
-  998 IF ( LLD2 ) THEN
-        LLD2  = .FALSE.
-        IKZD2 = 1
-        IKZF2 = KZ
-        IKYD2 = 1
-        IKYF2 = KY
-        IKXD2 = 1
-        IKXF2 = KX
-        WRITE (KOUT,202) 'total   ', KX, KY
-        GOTO 999
+      IF ( PC(JX,JY,JZ)  <  ZMIN ) THEN
+        ZMIN   = PC(JX,JY,JZ)
+        ILONW  = MIN( KXD , NLOEN(JY) )
+        ZLAMIN = GELAT(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
+        ZLOMIN = GELAM(ILONW+JX-1+NSTAGP(JY)) * RDEGREES
       ENDIF
+    ENDDO
+  ENDDO
+
+  IF ( INBPT /= 0 ) THEN
+    ZMEAN = ZMEAN / INBPT
+    ZECTY = SQRT( MAX(ZECTY / INBPT - ZMEAN**2, _ZERO_) )
+  ENDIF
+
+  WRITE (KOUT,205) JZ, ZMEAN, ZECTY, ZMIN, ZLAMIN, ZLOMIN,&
+   &ZMAX, ZLAMAX, ZLOMAX
+ENDDO
+
+WRITE (KOUT,206)
+
+998 IF ( LLD2 ) THEN
+  LLD2  = .FALSE.
+  IKZD2 = 1
+  IKZF2 = KZ
+  IKYD2 = 1
+  IKYF2 = KY
+  IKXD2 = 1
+  IKXF2 = KX
+  WRITE (KOUT,202) 'total   ', KX, KY
+  GOTO 999
+ENDIF
 
 !**------------------------------------------------------------------
 !**  - 2 -  FORMATS
 !**         -------
 !**
 
- 201  FORMAT(//,' Renseignements fournis par CAPDGU pour le champ ',
-     &       10A1,/,
-     &          ' ------------------------------------------------',
-     &          '----------',/)
- 202  FORMAT(' Champ ',A8,'     KX : ',I4,'   KY : ',I4)
- 204  FORMAT(/,'  -----------------------------------------------',
-     &         '-----------------------------------------------',/,
-     &         ' | niv.     moyenne    ecart-type     minimum   ',
-     &         '  lat.     lon.      maximum     lat.     lon.  |',/,
-     &         '  ------------------------------------------------',
-     &         '----------------------------------------------')
- 205  FORMAT(' |  ',I2,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',
-     &       F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')
- 206  FORMAT('  --------------------------------------------------',
-     &       '--------------------------------------------')
+201 FORMAT(//,' Renseignements fournis par CAPDGU pour le champ ',&
+       &10A1,/,&
+          &' ------------------------------------------------',&
+          &'----------',/)
+202 FORMAT(' Champ ',A8,'     KX : ',I4,'   KY : ',I4)
+204 FORMAT(/,'  -----------------------------------------------',&
+         &'-----------------------------------------------',/,&
+         &' | niv.     moyenne    ecart-type     minimum   ',&
+         &'  lat.     lon.      maximum     lat.     lon.  |',/,&
+         &'  ------------------------------------------------',&
+         &'----------------------------------------------')
+205 FORMAT(' |  ',I2,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
+       &F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')
+206 FORMAT('  --------------------------------------------------',&
+       &'--------------------------------------------')
 
 !**------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CAPDGU
+RETURN
+END SUBROUTINE CAPDGU

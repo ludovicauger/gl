@@ -1,7 +1,7 @@
-      SUBROUTINE GETICMAR(KSLOT,
-     &                    PREPORT ,KREPORT ,KREPLEN,
-     &                    PGLOBCMA,KGLOBCMA,KGLCMAP,KCMAGLE,
-     &                    LDEND                             )  
+SUBROUTINE GETICMAR(KSLOT,&
+                    &PREPORT ,KREPORT ,KREPLEN,&
+                    &PGLOBCMA,KGLOBCMA,KGLCMAP,KCMAGLE,&
+                    &LDEND                             )  
 
 !**** SUBROUTINE GETICMAR - GET CMA REPORT
 
@@ -53,170 +53,187 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LICMAMER
-      USE YOMCMHDR , ONLY : NCMRLN
-      USE YOMCIOD  , ONLY : CCMAIO
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NIORQTYP ,
-     &            NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT (NMXCRL  )
+USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LICMAMER
+USE YOMCMHDR , ONLY : NCMRLN
+USE YOMCIOD  , ONLY : CCMAIO
+USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NCMAIO   ,NIORQTYP ,NFILETYP
 
-     & ,PGLOBCMA(NMXGRCML)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCMAGLE
+INTEGER_M :: KGLCMAP
+INTEGER_M :: KREPLEN
+INTEGER_M :: KSLOT
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDEND
+
+REAL_B ::PREPORT (NMXCRL  ),PGLOBCMA(NMXGRCML)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT (NMXCRL  )
+INTEGER_M ::KREPORT (NMXCRL  ),KGLOBCMA(NMXGICML)
 
-     & ,KGLOBCMA(NMXGICML)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICMAUNT, IFILE, IFILETYP, ILENIN, ILENOUT,&
+             &IORQTYP, IREPLEN, JCOPY
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILE, CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             GET A CMA REPORT FROM A FILE
 !                       ----------------------------
 
-      IF(LICMAMER)                                    GO TO 2
+IF(LICMAMER)                                    GO TO 2
 
 !*          1.1         CMA FILE
 
-      IFILE   = NCMAIO(KSLOT)
-      CLFILE  = CCMAIO(KSLOT)
-      IORQTYP = NIORQTYP(11)
-      IFILETYP= NFILETYP( 4)
-      CLFILEN = 'CMA'
+IFILE   = NCMAIO(KSLOT)
+CLFILE  = CCMAIO(KSLOT)
+IORQTYP = NIORQTYP(11)
+IFILETYP= NFILETYP( 4)
+CLFILEN = 'CMA'
 
 !*          1.2         READ
 
 
 !*          1.2.1       INITIAL (IN CASE OF PB..)/COMPLETE READ
 
-      IF(.NOT.LBUFERIO)         THEN
-        ILENIN = 1
-      ELSE
-        ILENIN = KREPLEN
-      ENDIF
-      ILENOUT   = ILENIN
-      ICMAUNT   = 0
-      CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IFILE,CLFILE,
-     &            PREPORT(NCMRLN  ),ILENIN,ILENOUT,ICMAUNT)
+IF(.NOT.LBUFERIO)         THEN
+  ILENIN = 1
+ELSE
+  ILENIN = KREPLEN
+ENDIF
+ILENOUT   = ILENIN
+ICMAUNT   = 0
+CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IFILE,CLFILE,&
+            &PREPORT(NCMRLN  ),ILENIN,ILENOUT,ICMAUNT)
 
 !*          1.2.1.1     NORMAL IO COMPLITION
 
-      IF(ICMAUNT.EQ.-1)          THEN
-        LDEND   = .FALSE.
-        KREPLEN = ILENOUT
-        GO TO 122
-      ENDIF
+IF(ICMAUNT == -1)          THEN
+  LDEND   = .FALSE.
+  KREPLEN = ILENOUT
+  GO TO 122
+ENDIF
 
 !*          1.2.1.2     END OF FILE
 
-      IF(ICMAUNT.EQ. 0)          THEN
-        LDEND    = .TRUE.
-        GO TO 3
-      ENDIF
+IF(ICMAUNT ==  0)          THEN
+  LDEND    = .TRUE.
+  GO TO 3
+ENDIF
 
 !*          1.2.1.3     ABNORMAL IO
 
-      WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETICMAR; IO ERROR'')')
-      WRITE(NOUT,'('' ICMAUNT='',I10)') ICMAUNT
-      WRITE(NOUT,'('' CLFILE ='',A)')   CLFILE
-      CALL ENDRUN
+WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETICMAR; IO ERROR'')')
+WRITE(NOUT,'('' ICMAUNT='',I10)') ICMAUNT
+WRITE(NOUT,'('' CLFILE ='',A)')   CLFILE
+CALL ABOR1('SUBROUTINE GETICMAR')
 
 !*          1.2.2       CONVERT FIRST REAL WORD INTO INTEGER
 
- 122  CONTINUE
-      CALL RTOI(PREPORT(NCMRLN  ),KREPORT(NCMRLN  ),1)
+122 CONTINUE
+CALL RTOI(PREPORT(NCMRLN  ),KREPORT(NCMRLN  ),1)
 
 !*          1.2.3       FURTHER READ IN CASE OF PB..
 
-      IF(.NOT.LBUFERIO)    THEN
-        ILENIN  = KREPORT(NCMRLN) - 1
-        ILENOUT = ILENIN
-        ICMAUNT = 0
-        CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IFILE,CLFILE,
-     &   PREPORT(NCMRLN+1),ILENIN,ILENOUT,ICMAUNT)
+IF(.NOT.LBUFERIO)    THEN
+  ILENIN  = KREPORT(NCMRLN) - 1
+  ILENOUT = ILENIN
+  ICMAUNT = 0
+  CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IFILE,CLFILE,&
+   &PREPORT(NCMRLN+1),ILENIN,ILENOUT,ICMAUNT)
 
 !*          1.2.3.1     NORMAL IO COMPLITION
 
-        IF(ICMAUNT.EQ.-1)          THEN
-          LDEND   = .FALSE.
-          KREPLEN = ILENOUT
-          GO TO 3
-        ENDIF
+  IF(ICMAUNT == -1)          THEN
+    LDEND   = .FALSE.
+    KREPLEN = ILENOUT
+    GO TO 3
+  ENDIF
 
 !*          1.2.3.2     END OF FILE
 
-        IF(ICMAUNT.EQ. 0)          THEN
-          LDEND    = .TRUE.
-          GO TO 3
-        ENDIF
+  IF(ICMAUNT ==  0)          THEN
+    LDEND    = .TRUE.
+    GO TO 3
+  ENDIF
 
 !*          1.2.3.3     ABNORMAL IO
 
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETICMAR; IO ERROR'')')
-        WRITE(NOUT,'('' ICMAUNT='',I10)') ICMAUNT
-        WRITE(NOUT,'('' CLFILE ='',A)')   CLFILE
-        CALL ENDRUN
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETICMAR; IO ERROR'')')
+  WRITE(NOUT,'('' ICMAUNT='',I10)') ICMAUNT
+  WRITE(NOUT,'('' CLFILE ='',A)')   CLFILE
+  CALL ABOR1('SUBROUTINE GETICMAR')
 
 !*          1.2.4       OTHERWISE EXIT
 
-      ELSE
-        GO TO 3
-      ENDIF
+ELSE
+  GO TO 3
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        2.             GET A CMA REPORT FROM MEMORY
 !                       ----------------------------
 
- 2    CONTINUE
+2 CONTINUE
 
 !*          2.1         CHECK IF END OF ARRAY
 
 !     IF(KGLCMAP.GE.KGLOBCMA(1))           THEN
-      IF(KGLCMAP.GE.KCMAGLE    )           THEN
-        LDEND = .TRUE.
-        GO TO 4
-      ELSE
-        LDEND = .FALSE.
-      ENDIF
+IF(KGLCMAP >= KCMAGLE    )           THEN
+  LDEND = .TRUE.
+  GO TO 4
+ELSE
+  LDEND = .FALSE.
+ENDIF
 
 !*          2.2         COPY
 
 !     IREPLEN = KGLOBCMA(KGLCMAP+NCMRLN)
-      CALL RTOI(PGLOBCMA(KGLCMAP+NCMRLN),KREPORT(NCMRLN  ),1)
-      IREPLEN = KREPORT(NCMRLN  )
-      DO JCOPY = 1 , IREPLEN
-        PREPORT(JCOPY) = PGLOBCMA(KGLCMAP+JCOPY)
-      ENDDO
-      KGLCMAP  = KGLCMAP + IREPLEN
-      KREPLEN  = IREPLEN
+CALL RTOI(PGLOBCMA(KGLCMAP+NCMRLN),KREPORT(NCMRLN  ),1)
+IREPLEN = KREPORT(NCMRLN  )
+DO JCOPY = 1 , IREPLEN
+  PREPORT(JCOPY) = PGLOBCMA(KGLCMAP+JCOPY)
+ENDDO
+KGLCMAP  = KGLCMAP + IREPLEN
+KREPLEN  = IREPLEN
 !*
 !-----------------------------------------------------------------------
 
 !        3.             CONVERT REALS TO INTEGERS/CHARACTERS
 !                       ------------------------------------
 
- 3    CONTINUE
+3 CONTINUE
 
 !*          3.1         CONVERSION
 
 
 !*          3.1.1       REAL TO INTEGER
 
-      CALL CONRCM2I(PREPORT,KREPORT)
+CALL CONRCM2I(PREPORT,KREPORT)
 
 !*          3.1.2       REAL TO CHARACTER
 
-      CALL CONRCM2C(PREPORT,KREPORT)
+CALL CONRCM2C(PREPORT,KREPORT)
 !*
 !-----------------------------------------------------------------------
 
 !        4.             RETURN
 !                       ------
 
- 4    CONTINUE
-      RETURN
-      END SUBROUTINE GETICMAR
+4 CONTINUE
+RETURN
+END SUBROUTINE GETICMAR

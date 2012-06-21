@@ -1,4 +1,4 @@
-      SUBROUTINE EXTPOLB(KX,KY,KPROMA,KFIELD,KSTABUF,KDLON,PX,PY,PMUL)
+SUBROUTINE EXTPOLB(KX,KY,KPROMA,KFIELD,KSTABUF,KDLON,PX,PY,PMUL)
 
 !**** *EXTPOLB* - Extend fields over the poles
 
@@ -42,33 +42,51 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGSA    ,NDGEN
 
 
-      INTEGER KSTABUF(NDGSA:NDGEN)
-      REAL PX(KPROMA,KFIELD)
-      REAL PY(KPROMA,KFIELD)
-      REAL PMUL(KFIELD)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDLON
+INTEGER_M :: KFIELD
+INTEGER_M :: KPROMA
+INTEGER_M :: KX
+INTEGER_M :: KY
+
+
+
+
+INTEGER_M :: KSTABUF(NDGSA:NDGEN)
+REAL_B :: PX(KPROMA,KFIELD)
+REAL_B :: PY(KPROMA,KFIELD)
+REAL_B :: PMUL(KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISTAX, ISTAY, JFIE, JLON
+
 !     ------------------------------------------------------------------
 
 !     1. Realizes transfer.
 !     ---------------------
-      ISTAX=KSTABUF(KX)
-      ISTAY=KSTABUF(KY)
-      DO JFIE=1,KFIELD
-        DO JLON=1,KDLON/2
-          PY(ISTAY+JLON,JFIE)=PX(ISTAX+JLON+KDLON/2,JFIE)*PMUL(JFIE)
-        ENDDO
-        DO JLON=KDLON/2+1,KDLON
-          PY(ISTAY+JLON,JFIE)=PX(ISTAX+JLON-KDLON/2,JFIE)*PMUL(JFIE)
-        ENDDO
-      ENDDO
+ISTAX=KSTABUF(KX)
+ISTAY=KSTABUF(KY)
+DO JFIE=1,KFIELD
+  DO JLON=1,KDLON/2
+    PY(ISTAY+JLON,JFIE)=PX(ISTAX+JLON+KDLON/2,JFIE)*PMUL(JFIE)
+  ENDDO
+  DO JLON=KDLON/2+1,KDLON
+    PY(ISTAY+JLON,JFIE)=PX(ISTAX+JLON-KDLON/2,JFIE)*PMUL(JFIE)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EXTPOLB
+RETURN
+END SUBROUTINE EXTPOLB
+
 
 

@@ -1,4 +1,4 @@
-      SUBROUTINE CTONB(KDPROB,PU,PV)
+SUBROUTINE CTONB(KDPROB,PU,PV)
 
 !***  *CTONB* - change to orthonormal basis
 
@@ -45,22 +45,32 @@
 !        M.Hamrud    : 98-01-10 - Minimisation parallelized
 !     ------------------------------------------------------------------
 
-      USE YOMCVA   , ONLY : SCALPSQRT_DV
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCVA   , ONLY : SCALPSQRT_DV
+USE YOM_DISTRIBUTED_VECTORS
 
-      TYPE (DISTRIBUTED_VECTOR) PU,PV
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDPROB
+
+
+
+TYPE (DISTRIBUTED_VECTOR) PU,PV
 
 !     --------------------------------------------------
 
 !*    1.  CHANGE BASIS
 !         ------------
 
-      PV%LOCAL(:)=SCALPSQRT_DV%LOCAL(:)*PU%LOCAL(:)
+PV%LOCAL(:)=SCALPSQRT_DV%LOCAL(:)*PU%LOCAL(:)
 
 !     --------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CTONB
+RETURN
+END SUBROUTINE CTONB
+
 

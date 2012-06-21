@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMBDTP
+SUBROUTINE SUCMBDTP
 
 !**** SUBROUTINE SUCMBDTP - CMA OBS./CODE TYPE DEPENDENT
 !                           PACKED INFO. FORMAT
@@ -33,17 +33,18 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,
-     &            NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,NTTROBP  ,NTTROOC  ,
-     &            NTDPABP  ,NTDPAOC  ,NTCPABP  ,NTCPAOC  ,NTBPABP  ,
-     &            NTBPAOC  ,NTAPABP  ,NTAPAOC  ,NTSURBP  ,NTSUROC  ,
-     &            NTSWLBP  ,NTSWLOC  ,NTSTLBP  ,NTSTLOC  ,NPLIDBP  ,
-     &            NPLIDOC  ,NPMWLBP  ,NPMWLOC  ,NPTROBP  ,NPTROOC  ,
-     &            NPDPABP  ,NPDPAOC  ,NPCPABP  ,NPCPAOC  ,NPBPABP  ,
-     &            NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NPSURBP  ,NPSUROC  ,
-     &            NPSWLBP  ,NPSWLOC  ,NPSTLBP  ,NPSTLOC
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMBDY , ONLY : NCMTETII ,NCMTELTI ,NCMTELNI ,NTLIDBP  ,&
+            &NTLIDOC  ,NTMWLBP  ,NTMWLOC  ,NTTROBP  ,NTTROOC  ,&
+            &NTDPABP  ,NTDPAOC  ,NTCPABP  ,NTCPAOC  ,NTBPABP  ,&
+            &NTBPAOC  ,NTAPABP  ,NTAPAOC  ,NTSURBP  ,NTSUROC  ,&
+            &NTSWLBP  ,NTSWLOC  ,NTSTLBP  ,NTSTLOC  ,NPLIDBP  ,&
+            &NPLIDOC  ,NPMWLBP  ,NPMWLOC  ,NPTROBP  ,NPTROOC  ,&
+            &NPDPABP  ,NPDPAOC  ,NPCPABP  ,NPCPAOC  ,NPBPABP  ,&
+            &NPBPAOC  ,NPAPABP  ,NPAPAOC  ,NPSURBP  ,NPSUROC  ,&
+            &NPSWLBP  ,NPSWLOC  ,NPSTLBP  ,NPSTLOC
+
 !*
 
 !        1.       SYNOP
@@ -101,65 +102,67 @@
 
 !*          5.2   LEVEL ID.
 
-      NTLIDBP  = 0
-      NTLIDOC  = 9
+
+IMPLICIT NONE
+NTLIDBP  = 0
+NTLIDOC  = 9
 
 !*          5.2.1 MAX WIND LEVEL
 
-      NTMWLBP  = 0  
-      NTMWLOC  = 1  
+NTMWLBP  = 0
+NTMWLOC  = 1
 
 !*          5.2.2 TROPOPAUSE
 
-      NTTROBP  = 1
-      NTTROOC  = 1  
+NTTROBP  = 1
+NTTROOC  = 1
 
 !*          5.2.3 D PART
 
-      NTDPABP  = 2
-      NTDPAOC  = 1  
+NTDPABP  = 2
+NTDPAOC  = 1
 
 !*          5.2.4 C PART
 
-      NTCPABP  = 3
-      NTCPAOC  = 1  
+NTCPABP  = 3
+NTCPAOC  = 1
 
 !*          5.2.5 B PART
 
-      NTBPABP  = 4
-      NTBPAOC  = 1  
+NTBPABP  = 4
+NTBPAOC  = 1
 
 !*          5.2.6 A PART
 
-      NTAPABP  = 5
-      NTAPAOC  = 1  
+NTAPABP  = 5
+NTAPAOC  = 1
 
 !*          5.2.7 SURFACE LEVEL
 
-      NTSURBP  = 6
-      NTSUROC  = 1  
+NTSURBP  = 6
+NTSUROC  = 1
 
 !*          5.2.8 SIGNIFICANT WIND LEVEL
 
-      NTSWLBP  = 7
-      NTSWLOC  = 1  
+NTSWLBP  = 7
+NTSWLOC  = 1
 
 !*          5.2.9 SIGNIFICANT TEMPERATURE LEVEL
 
-      NTSTLBP  = 8
-      NTSTLOC  = 1  
+NTSTLBP  = 8
+NTSTLOC  = 1
 
 !*      6.5.3     TEMP TIME INCREMENT
 
-      NCMTETII = 3
+NCMTETII = 3
 
 !*      6.5.4     TEMP LATITUDE INCREMENT
 
-      NCMTELTI = 4
+NCMTELTI = 4
 
 !*      6.5.5     TEMP LONGITUDE INCREMENT
 
-      NCMTELNI = 5
+NCMTELNI = 5
 !*
 !-----------------------------------------------------------------------
 
@@ -174,53 +177,53 @@
 
 !*          6.2   LEVEL ID.
 
-      NPLIDBP  = 0
-      NPLIDOC  = 9
+NPLIDBP  = 0
+NPLIDOC  = 9
 
 !*          6.2.1 MAX WIND LEVEL
 
-      NPMWLBP  = 0  
-      NPMWLOC  = 1  
+NPMWLBP  = 0
+NPMWLOC  = 1
 
 !*          6.2.2 TROPOPAUSE
 
-      NPTROBP  = 1
-      NPTROOC  = 1  
+NPTROBP  = 1
+NPTROOC  = 1
 
 !*          6.2.3 D PART
 
-      NPDPABP  = 2
-      NPDPAOC  = 1  
+NPDPABP  = 2
+NPDPAOC  = 1
 
 !*          6.2.4 C PART
 
-      NPCPABP  = 3
-      NPCPAOC  = 1  
+NPCPABP  = 3
+NPCPAOC  = 1
 
 !*          6.2.5 B PART
 
-      NPBPABP  = 4
-      NPBPAOC  = 1  
+NPBPABP  = 4
+NPBPAOC  = 1
 
 !*          6.2.6 A PART
 
-      NPAPABP  = 5
-      NPAPAOC  = 1  
+NPAPABP  = 5
+NPAPAOC  = 1
 
 !*          6.2.7 SURFACE LEVEL
 
-      NPSURBP  = 6
-      NPSUROC  = 1  
+NPSURBP  = 6
+NPSUROC  = 1
 
 !*          6.2.8 SIGNIFICANT WIND LEVEL
 
-      NPSWLBP  = 7
-      NPSWLOC  = 1  
+NPSWLBP  = 7
+NPSWLOC  = 1
 
 !*          6.2.9 SIGNIFICANT TEMPERATURE LEVEL
 
-      NPSTLBP  = 8
-      NPSTLOC  = 1  
+NPSTLBP  = 8
+NPSTLOC  = 1
 !*
 !-----------------------------------------------------------------------
 
@@ -271,5 +274,5 @@
 !        11.      RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMBDTP
+RETURN
+END SUBROUTINE SUCMBDTP

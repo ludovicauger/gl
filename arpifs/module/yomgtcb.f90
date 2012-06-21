@@ -1,7 +1,11 @@
-      MODULE YOMGTCB
+MODULE YOMGTCB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! GTCBUF(NLENGTCB)      : buffer
 ! NSTAGTCB(NDGSA:NDGEN) : start adresses for latitudes within buffer
 
-      INTEGER NLENGTCB 
+INTEGER_M :: NLENGTCB
 
-      REAL,ALLOCATABLE:: GTCBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGTCB(:) 
+REAL_B,ALLOCATABLE:: GTCBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGTCB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGTCB
+END MODULE YOMGTCB

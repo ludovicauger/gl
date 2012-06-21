@@ -1,17 +1,21 @@
-      MODULE YOMGC5
+MODULE YOMGC5
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     --------------------------------------------------
 !*    grid point boundary for trajectory
 
-      REAL,ALLOCATABLE:: OROG5(:) 
-      REAL,ALLOCATABLE:: OROG5L(:) 
-      REAL,ALLOCATABLE:: OROG5M(:) 
+REAL_B,ALLOCATABLE:: OROG5(:)
+REAL_B,ALLOCATABLE:: OROG5L(:)
+REAL_B,ALLOCATABLE:: OROG5M(:)
 
 !  -   containing pointers
 
 
 !     --------------------------------------------------
-      END MODULE YOMGC5
+END MODULE YOMGC5

@@ -1,11 +1,15 @@
-      MODULE QAETEO
+MODULE QAETEO
 
-      USE PARDIMO
+#include "tsmbkind.h"
 
-      USE QAPASS
+USE PARDIMO
 
-      IMPLICIT NONE
-      SAVE
+USE QAPASS
+
+
+IMPLICIT NONE
+
+SAVE
 
 !--------------------------------------------------------------------
 !  QAETEO : comdeck  contenant  les tableaux  des ecarts-types
@@ -26,11 +30,11 @@
 ! Pour de plus amples  informations voir les commentaires  dans le
 ! sous-programme "CABIYO"
 !--------------------------------------------------------------qaeteo
-      INTEGER, PARAMETER :: JPEOTO=5 
-      INTEGER, PARAMETER :: JPEOPO=5 
+INTEGER_M, PARAMETER :: JPEOTO=5
+INTEGER_M, PARAMETER :: JPEOPO=5
 
-      REAL ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS) 
-      REAL ETEOST(JPNVS*(JPNVS-1)/2) 
-      REAL ETEOHU(3) 
+REAL_B :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)
+REAL_B :: ETEOST(JPNVS*(JPNVS-1)/2)
+REAL_B :: ETEOHU(3)
 
-      END MODULE QAETEO
+END MODULE QAETEO

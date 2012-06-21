@@ -1,4 +1,4 @@
-      SUBROUTINE EPRFIB0AD(KFLEV,KM,PREEL,PFFT,KSTAGP)
+SUBROUTINE EPRFIB0AD(KFLEV,KM,PREEL,PFFT,KSTAGP)
 !
 !**** *EPRFIB0AD* - Interface between gridpoint array and the temporary
 !                     working array of the meridional FFT - adjoint
@@ -44,13 +44,17 @@
 !        P. LeMoigne: 98-01-09, dimensionning of PREEL to NBDYSZG
 !     ------------------------------------------------------------------
 !
-      USE YOMDIM   , ONLY : NDGSAG   ,NDGENG
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMGEM   , ONLY : NBDYSZG
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGSAG   ,NDGENG
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMGEM   , ONLY : NBDYSZG
 !
-      INTEGER KFLEV
-      REAL PREEL(NBDYSZG,KFLEV)
-      REAL PFFT(NDGLSUR,2*KFLEV)
-      INTEGER KM, KSTAGP(NDGSAG:NDGENG)
+
+IMPLICIT NONE
+INTEGER_M :: KFLEV
+REAL_B :: PREEL(NBDYSZG,KFLEV)
+REAL_B :: PFFT(NDGLSUR,2*KFLEV)
+INTEGER_M :: KM, KSTAGP(NDGSAG:NDGENG)
 !
-      END SUBROUTINE EPRFIB0AD
+END SUBROUTINE EPRFIB0AD

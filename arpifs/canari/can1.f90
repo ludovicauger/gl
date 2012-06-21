@@ -1,4 +1,4 @@
-      SUBROUTINE CAN1
+SUBROUTINE CAN1
 !--------------------------------------------------------------------
 !    CAN1 : Controle au niveau 1 de l'analyse par interpolation
 !    ----   optimale
@@ -39,23 +39,31 @@
 !                - execution de l'analyse
 !--------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCMA   , ONLY : LECFIO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCMA   , ONLY : LECFIO
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKFILE
+
 
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
 !         ----------------------------
 
-      IF ( NCONF.NE.701 ) THEN
-        WRITE (NULOUT,803) NCONF
-        CALL ABOR1 (' Configuration interdite  (s/p CAN1) ')
-      ELSE
-        WRITE (NULOUT,801) NCONF
-      ENDIF
+IF ( NCONF /= 701 ) THEN
+  WRITE (NULOUT,803) NCONF
+  CALL ABOR1 (' Configuration interdite  (s/p CAN1) ')
+ELSE
+  WRITE (NULOUT,801) NCONF
+ENDIF
 
 !-----------------------------------------------------------------------
 !  - 2 -  INITIALISATIONS DE COMMON ET AUTRES VARIABLES
@@ -63,87 +71,87 @@
 
 !  - 2.1 -  initialisation des COMMON et var. de niveaux 1, 2 et 3
 
-      CALL SU1YOM
-      CALL SU2YOM
-      CALL SU3YOM
+CALL SU1YOM
+CALL SU2YOM
+CALL SU3YOM
 
-      NSTEP = 0
-      NSPLI = 1
+NSTEP = 0
+NSPLI = 1
 
 !-----------------------------------------------------------------------
 !  - 3 -  CHARGEMENT DES OBSERVATIONS
 !         ---------------------------
 
-      CALL SUOBS
+CALL SUOBS
 
 !-----------------------------------------------------------------------
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELIST NECESSAIRES A CANARI
 !         --------------------------------------------------------
 
-      CALL CANALI
+CALL CANALI
 
 !-----------------------------------------------------------------------
 !  - 5 -  CHARGEMENT DE L'EBAUCHE
 !         -----------------------
 
-      IF ( LELAM ) THEN
-        CALL ELSAC
-        CALL ESPNORMSM(0)
-      ELSE
-        IKFILE = 0
-        CALL SUINIF(IKFILE)
-        CALL SPNORM(0)
-      ENDIF
+IF ( LELAM ) THEN
+  CALL ELSAC
+  CALL ESPNORMSM(0)
+ELSE
+  IKFILE = 0
+  CALL SUINIF(IKFILE)
+  CALL SPNORM(0)
+ENDIF
 
 !-----------------------------------------------------------------------
 !  - 6 -  ECHANGE D'OBS ENTRE PROCESSEURS
 !         -------------------------------
 
-      IF ( LMESSP .AND. LECFIO ) CALL CAEXCO
+IF ( LMESSP .AND. LECFIO ) CALL CAEXCO
 
 !-----------------------------------------------------------------------
 !  - 7 -  INITIALISATIONS SPECIFIQUES
 !         ---------------------------
 
-      CALL CASINO
+CALL CASINO
 
 !--------------------------------------------------------------------
 !  - 8 -  LANCEMENT DE L'ANALYSE
 !         ----------------------
 
-      CALL CANARI
+CALL CANARI
 
-      IF ( LELAM ) THEN
-        CALL ESPNORMSM(0)
-      ELSE
-        CALL SPNORM(0)
-      ENDIF
+IF ( LELAM ) THEN
+  CALL ESPNORMSM(0)
+ELSE
+  CALL SPNORM(0)
+ENDIF
 
-      WRITE (NULOUT,802) NCONF
+WRITE (NULOUT,802) NCONF
 
 !-----------------------------------------------------------------------
 !  - 9 -  FORMATS
 !         -------
 
- 801  FORMAT(/,'    *********************************************',/,
-     &         '    *                                           *',/,
-     &         '    * BIENVENUE DANS L''ANALYSE OBJECTIVE CANARI *',/,
-     &         '    *                                           *',/,
-     &         '    *********************************************',/,
-     &         ' DEBUT D''ANALYSE  configuration demandee ',I6)
- 802  FORMAT(///,' ANALYSE TERMINEE  configuration demandee ',I6,///,
-     &           '    *********************************************',/,
-     &           '    *                                           *',/,
-     &           '    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,
-     &           '    *                                           *',/,
-     &           '    *********************************************')
- 803  FORMAT(' La configuration ',I6,' n''est pas encore utilisable ',
-     &       ///,'    *********************************************',/,
-     &           '    *                                           *',/,
-     &           '    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,
-     &           '    *                                           *',/,
-     &           '    *********************************************')
+801 FORMAT(/,'    *********************************************',/,&
+         &'    *                                           *',/,&
+         &'    * BIENVENUE DANS L''ANALYSE OBJECTIVE CANARI *',/,&
+         &'    *                                           *',/,&
+         &'    *********************************************',/,&
+         &' DEBUT D''ANALYSE  configuration demandee ',I6)
+802 FORMAT(///,' ANALYSE TERMINEE  configuration demandee ',I6,///,&
+           &'    *********************************************',/,&
+           &'    *                                           *',/,&
+           &'    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
+           &'    *                                           *',/,&
+           &'    *********************************************')
+803 FORMAT(' La configuration ',I6,' n''est pas encore utilisable ',&
+       &///,'    *********************************************',/,&
+           &'    *                                           *',/,&
+           &'    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
+           &'    *                                           *',/,&
+           &'    *********************************************')
 
 !-----------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CAN1
+RETURN
+END SUBROUTINE CAN1

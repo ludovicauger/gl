@@ -1,4 +1,4 @@
-      SUBROUTINE COVOIMO(PINCREM)
+SUBROUTINE COVOIMO(PINCREM)
 
 !**** *COVOIMO*  - Update the model state with gdpt increments
 
@@ -49,68 +49,78 @@
 !         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2   ,NUMP
-      USE YOMLUN   , ONLY : NULUSR3
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,VBZX     ,VBZG
-      USE YOMCST   , ONLY : RG
-      USE YOMLAP   , ONLY : NASM0    ,NSPINDX
-      USE YOMKAL   , ONLY : LOIMO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PINCREM(NDLON*NDGL),ZCHAINC(NDLON,NDGL)
-      REAL ZGDPT(NBDYSZ),ZPHI(NSPEC2),ZVBZX(NSPEC2)
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMLUN   , ONLY : NULUSR3
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,VBZX     ,VBZG
+USE YOMCST   , ONLY : RG
+USE YOMLAP   , ONLY : NASM0    ,NSPINDX
+USE YOMKAL   , ONLY : LOIMO
+
+
+IMPLICIT NONE
+
+REAL_B :: PINCREM(NDLON*NDGL),ZCHAINC(NDLON,NDGL)
+REAL_B :: ZGDPT(NBDYSZ),ZPHI(NSPEC2),ZVBZX(NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIMANA, JGL, JJ, JLON, JS, JSP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZMOY, ZSUM
+
 
 !*    1. Write the gdpt increment field
 !        ------------------------------
 
-      IDIMANA=NDLON*NDGL
+IDIMANA=NDLON*NDGL
 !        Optional increment writeout before spectral space
-      IF(LOIMO) THEN
-        ZSUM=0.
-        DO JJ=1,IDIMANA
-          ZSUM=ZSUM+PINCREM(JJ)
-        ENDDO
-        ZMOY=ZSUM/REAL(IDIMANA)
-        DO JLON=1,NDLON
-          DO JGL=1,NDGL
-            ZCHAINC(JLON,JGL)=PINCREM((JLON-1)*NDGL+JGL)-ZMOY
-          ENDDO
-        ENDDO
-        CALL COVOUT(NULUSR3,'Increments on z500 mean 0  ',9999,ZCHAINC)
-      ENDIF
+IF(LOIMO) THEN
+  ZSUM=_ZERO_
+  DO JJ=1,IDIMANA
+    ZSUM=ZSUM+PINCREM(JJ)
+  ENDDO
+  ZMOY=ZSUM/REAL(IDIMANA,JPRB)
+  DO JLON=1,NDLON
+    DO JGL=1,NDGL
+      ZCHAINC(JLON,JGL)=PINCREM((JLON-1)*NDGL+JGL)-ZMOY
+    ENDDO
+  ENDDO
+  CALL COVOUT(NULUSR3,'Increments on z500 mean 0  ',9999,ZCHAINC)
+ENDIF
 
 !*    2. Filter the increment in control variable space
 !        ----------------------------------------------
 
-      CALL COVOICV(PINCREM,VBZX,.TRUE.)
+CALL COVOICV(PINCREM,VBZX,.TRUE.)
 
 !        Optional increment writeout after spectral space
-      IF(LOIMO) THEN
+IF(LOIMO) THEN
 
 !*      1.1 Rearrange from spectral control variable form to state variable form
 !           --------------------------------------------------------------------
 
-        DO JSP=1,NVAFRE
-          ZVBZX(NSPINDX(JSP))=VBZX(JSP)
-        ENDDO
-        CALL BALADS(.FALSE.,1./RG,1,1,NUMP,
-     &              NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
-        CALL SPEREESM(1,1,ZPHI,ZGDPT)
-        DO JLON=1,NDLON
-          DO JGL=1,NDGL
-            ZCHAINC(JLON,JGL)=ZGDPT(JLON+NSTAGP(JGL))
-          ENDDO
-        ENDDO
-        CALL COVOUT(NULUSR3,'Filtered increments        ',9999,ZCHAINC)
-      ENDIF
+  DO JSP=1,NVAFRE
+    ZVBZX(NSPINDX(JSP))=VBZX(JSP)
+  ENDDO
+  CALL BALADS(.FALSE.,_ONE_/RG,1,1,NUMP,NSMAX,NASM0,NSPEC2,ZVBZX,ZPHI)
+  CALL SPEREESM(1,1,ZPHI,ZGDPT)
+  DO JLON=1,NDLON
+    DO JGL=1,NDGL
+      ZCHAINC(JLON,JGL)=ZGDPT(JLON+NSTAGP(JGL))
+    ENDDO
+  ENDDO
+  CALL COVOUT(NULUSR3,'Filtered increments        ',9999,ZCHAINC)
+ENDIF
 
 !*    3. Add the increment to first-guess X state in VBZG
 !        ------------------------------------------------
 
-      DO JS=1,NVADIM
-        VBZG(JS)=VBZG(JS)+VBZX(JS)
-      ENDDO
+DO JS=1,NVADIM
+  VBZG(JS)=VBZG(JS)+VBZX(JS)
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVOIMO
+RETURN
+END SUBROUTINE COVOIMO

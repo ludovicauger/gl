@@ -1,4 +1,4 @@
-      SUBROUTINE SUCOSJB
+SUBROUTINE SUCOSJB
 
 !**** *SUCOSJB*- Routine to initialize cost function common - YOMCOSJB
 !*               First Guess constraint
@@ -42,21 +42,25 @@
 !        E.Andersson98-07-11  TOVS control variable
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NF3D     ,NFD2D
-      USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,
-     &            NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
-      USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
-      USE YOMCVA   , ONLY : NVATOVV
-      USE YOMVAR   , ONLY : LTOVSCV
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      INTEGER J
+USE YOMDIM   , ONLY : NF3D     ,NFD2D
+USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,&
+            &NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
+USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
+USE YOMCVA   , ONLY : NVATOVV
+USE YOMVAR   , ONLY : LTOVSCV
+
+
+IMPLICIT NONE
+
+INTEGER_M :: J
 !      -----------------------------------------------------------
 
 !*       1.    RESET COST FUNCTION to 0.
 !              -------------------------
 
-      FJBCOST(:,:)=0.
+FJBCOST(:,:)=_ZERO_
 
 !      -----------------------------------------------------------
 
@@ -65,7 +69,7 @@
 
 !     2.2 SPECTRAL SPACE
 
-      RINCLJB(:)=0.
+RINCLJB(:)=_ZERO_
 
 !      -----------------------------------------------------------
 
@@ -73,43 +77,43 @@
 !              ---------------------------------------------------------
 
 !     4.1   VORTICITY
-      IF(NGMCOS(NGSJGPNT,NGSVRPNT).EQ.2) THEN
-        RINCLJB(1)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSVRPNT) == 2) THEN
+  RINCLJB(1)=_ONE_
+ENDIF
 
 !     4.2   DIVERGENCE
-      IF(NGMCOS(NGSJGPNT,NGSDVPNT).EQ.2) THEN
-        RINCLJB(2)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSDVPNT) == 2) THEN
+  RINCLJB(2)=_ONE_
+ENDIF
 
 !     4.3   TEMPERATURE
-      IF(NGMCOS(NGSJGPNT,NGSTTPNT).EQ.2) THEN
-        RINCLJB(3)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSTTPNT) == 2) THEN
+  RINCLJB(3)=_ONE_
+ENDIF
 
 !     4.4   SPECIFIC HUMIDITY
-      IF(NGMCOS(NGSJGPNT,NGSQQPNT).EQ.2) THEN
-        RINCLJB(4)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSQQPNT) == 2) THEN
+  RINCLJB(4)=_ONE_
+ENDIF
 
 !     4.5   OZONE
-      IF(NGMCOS(NGSJGPNT,NGSO3PNT).EQ.2) THEN
-        RINCLJB(5)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSO3PNT) == 2) THEN
+  RINCLJB(5)=_ONE_
+ENDIF
 
 !     4.6   SURFACE PRESSURE
-      IF(NGMCOS(NGSJGPNT,NGSPSPNT).EQ.2) THEN
-        RINCLJB(NF3D+1)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSPSPNT) == 2) THEN
+  RINCLJB(NF3D+1)=_ONE_
+ENDIF
 
 !     4.7   TOVS CONTROL VARIABLE
-      IF(LTOVSCV) THEN
-        DO J=1,NVATOVV
-          RINCLJB(NF3D+NFD2D+J)=1.
-        ENDDO
-      ENDIF
+IF(LTOVSCV) THEN
+  DO J=1,NVATOVV
+    RINCLJB(NF3D+NFD2D+J)=_ONE_
+  ENDDO
+ENDIF
 
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUCOSJB
+RETURN
+END SUBROUTINE SUCOSJB

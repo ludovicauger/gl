@@ -1,13 +1,25 @@
-      SUBROUTINE SUPROCFP(LDFPBUF,PLA,PLO,KPROCFP)
+SUBROUTINE SUPROCFP(LDFPBUF,PLA,PLO,KPROCFP)
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDLUNG	 ,NDLUXG
-      USE YOMFPG   , ONLY : NFPRGPG
-      USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,NGPTOTG
-      USE YOMCST   , ONLY : RPI
-      USE YOMLEG   , ONLY : RLATIG
-      USE YEMGEO   , ONLY : EDELX    ,EDELY
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDLUNG   ,NDLUXG
+USE YOMFPG   , ONLY : NFPRGPG
+USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,NGPTOTG
+USE YOMCST   , ONLY : RPI
+USE YOMLEG   , ONLY : RLATIG
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IASGPLAG, IASGPLOG, IAXNW, IFPLANW, ILAG,&
+             &IROF, IZLATG, JGLGLO, JJPG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZFRL, ZLOO, ZLSDEPI
+
 
 #ifdef DOC
 
@@ -29,7 +41,7 @@
 !                        characteristics
 !         PLA, PLO : global latitudes, longitudes of all output points
 !         OUTPUT : 
-          KPROCFP  : processor number each point belongs
+KPROCFP  : processor number each point belongs
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -78,15 +90,15 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      LOGICAL, INTENT(IN)  :: LDFPBUF
-      REAL,    INTENT(IN)  :: PLA(NFPRGPG), PLO(NFPRGPG)
-      INTEGER, INTENT(OUT) :: KPROCFP(NFPRGPG)
+
+LOGICAL, INTENT(IN)  :: LDFPBUF
+REAL_B,    INTENT(IN)  :: PLA(NFPRGPG), PLO(NFPRGPG)
+INTEGER_M, INTENT(OUT) :: KPROCFP(NFPRGPG)
 
 !     IGPTOTL : Number of model points in each processor
 
-      INTEGER ISTAGPG(NDGLG),IPROCGP(NGPTOTG)
+INTEGER_M :: ISTAGPG(NDGLG),IPROCGP(NGPTOTG)
 
 !-----------------------------------------------------------------------
 
@@ -96,74 +108,74 @@
 
 !     1.1 Starting adress of each global latitude
 
-      IROF=1
-      DO JGLGLO=1,NDGLG
-        ISTAGPG(JGLGLO)=IROF
-        IROF=IROF+NLOENG(JGLGLO)
-      ENDDO
+IROF=1
+DO JGLGLO=1,NDGLG
+  ISTAGPG(JGLGLO)=IROF
+  IROF=IROF+NLOENG(JGLGLO)
+ENDDO
 
 
 !     1.2 Processor number each model point belongs
 
-      CALL SUPROCGP(IPROCGP)
+CALL SUPROCGP(IPROCGP)
 
 
 
 !*     2. COMPUTE KPROCFP
 !         ---------------
 
-      IF (LDFPBUF) THEN
+IF (LDFPBUF) THEN
 
-        IF (LELAM) THEN
-          DO JJPG=1,NFPRGPG
+  IF (LELAM) THEN
+    DO JJPG=1,NFPRGPG
 
-            ZFRL =PLA(JJPG)/EDELY
-            ILAG =INT(ZFRL)+NDGUNG
+      ZFRL =PLA(JJPG)/EDELY
+      ILAG =INT(ZFRL)+NDGUNG
 !           * IFPLANW: DM-global regular y-coordinate number situated 
 !             immediately south of the interpolation point.
-            IFPLANW=ILAG
+      IFPLANW=ILAG
 !           * IASGPLAG: DM-global regular y-coordinate number of the
 !             model grid-point which is associated to the interpolation point.
-            IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+      IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
 !           * IASGPLOG: x-coordinate number of the point of y-coord. number 
 !             IASGPLAG, immediately west to the interpolation point.
-            ZFRL  =PLO(JJPG)/EDELX
-            IAXNW =INT(ZFRL)+NDLUNG
-            IASGPLOG=MAX(NDLUNG,MIN(IAXNW,NDLUXG))
+      ZFRL  =PLO(JJPG)/EDELX
+      IAXNW =INT(ZFRL)+NDLUNG
+      IASGPLOG=MAX(NDLUNG,MIN(IAXNW,NDLUXG))
 
-            KPROCFP(JJPG)=IPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+      KPROCFP(JJPG)=IPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
 
-          ENDDO
-        ELSE
-          DO JJPG=1,NFPRGPG
+    ENDDO
+  ELSE
+    DO JJPG=1,NFPRGPG
 
-            IZLATG=INT(R4JP*(0.5*RPI-PLA(JJPG))+0.75)
-            ILAG  =INT(R4JP*(0.5*RPI-PLA(JJPG))+0.75)
-     &            +NINT(SIGN(0.5,RLATIG(IZLATG)-PLA(JJPG))-1.5)
+      IZLATG=INT(R4JP*(_HALF_*RPI-PLA(JJPG))+0.75_JPRB)
+      ILAG  =INT(R4JP*(_HALF_*RPI-PLA(JJPG))+0.75_JPRB)&
+       &+NINT(SIGN(_HALF_,RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)
 !           * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
 !             immediately north of the interpolation point.
-            IFPLANW=ILAG+1
+      IFPLANW=ILAG+1
 !           * IASGPLAG: DM-global Gaussian/Lobatto latitude number of the
 !              model grid-point which is associated to the interpolation point.
-            IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+      IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
 !           * IASGPLOG: Longitude number of the point of latitude number 
 !             IASGPLAG, immediately west to the interpolation point.
-            ZLOO = MOD(PLO(JJPG),2.*RPI)
-            ZLSDEPI=REAL(NLOENG(IASGPLAG))/(2.*RPI)
-            IASGPLOG=INT(ZLOO*ZLSDEPI)
-            IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
+      ZLOO = MOD(PLO(JJPG),_TWO_*RPI)
+      ZLSDEPI=REAL(NLOENG(IASGPLAG),JPRB)/(_TWO_*RPI)
+      IASGPLOG=INT(ZLOO*ZLSDEPI)
+      IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
 
-            KPROCFP(JJPG)=IPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+      KPROCFP(JJPG)=IPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
 
-          ENDDO
-        ENDIF
+    ENDDO
+  ENDIF
 
-      ELSE
+ELSE
 
-        KPROCFP(:)=IPROCGP(:)
+  KPROCFP(:)=IPROCGP(:)
 
-      ENDIF
+ENDIF
 
 
-      RETURN
-      END SUBROUTINE SUPROCFP
+RETURN
+END SUBROUTINE SUPROCFP

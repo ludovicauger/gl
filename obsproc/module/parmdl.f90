@@ -1,6 +1,10 @@
-      MODULE PARMDL
+MODULE PARMDL
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*    PARMDL - MODEL VARIOUS PARAMETERS
 
@@ -11,8 +15,8 @@
 !     ----                    -------
 !     JPXSDDRL    I    MAX. LENGTH MODEL SPECTRAL FILE DDR
 
-      INTEGER, PARAMETER :: JPXSDDRL=3072 
+INTEGER_M, PARAMETER :: JPXSDDRL=3072
 
 !-----------------------------------------------------------------------
 
-      END MODULE PARMDL
+END MODULE PARMDL

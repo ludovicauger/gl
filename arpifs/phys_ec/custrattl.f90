@@ -1,12 +1,12 @@
-      SUBROUTINE CUSTRATTL
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV
-     &  ,  LDCUM,    PTSPHY
-     &  ,  PAP5,     PAPH5,    PGEO5
-     &  ,  PTEN5,    PQEN5,    PQSAT5,   PENTH5
-     &  ,  PTENT5,   PTENQ5                             
-     &  ,  PAP,      PAPH,     PGEO
-     &  ,  PTEN,     PQEN,     PQSAT,    PENTH
-     &  ,  PTENT,    PTENQ                              )
+SUBROUTINE CUSTRATTL &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
+  &,  LDCUM,    PTSPHY &
+  &,  PAP5,     PAPH5,    PGEO5 &
+  &,  PTEN5,    PQEN5,    PQSAT5,   PENTH5 &
+  &,  PTENT5,   PTENQ5                             &
+  &,  PAP,      PAPH,     PGEO &
+  &,  PTEN,     PQEN,     PQSAT,    PENTH &
+  &,  PTENT,    PTENQ                              )
 
 !**** *CUSTRATTL* - COMPUTES T,Q TENDENCIES FOR STRATOCUMULUS
 !                   CONVECTION
@@ -100,46 +100,72 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-      USE YOETHF   , ONLY : RVTMP2
-      USE YOEVDF   , ONLY : RVDIFTS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+USE YOETHF   , ONLY : RVTMP2
+USE YOEVDF   , ONLY : RVDIFTS
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
 
 
 
-      REAL     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),
-     &         PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),
-     &         PQSAT5(KLON,KLEV),      PGEO5(KLON,KLEV),
-     &         PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1)
-     &  ,      PENTH5(KLON,KLEV)
 
-      REAL     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),
-     &         PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),
-     &         PQSAT(KLON,KLEV),       PGEO(KLON,KLEV),
-     &         PAP(KLON,KLEV),         PAPH(KLON,KLEV+1)
-     &  ,      PENTH(KLON,KLEV)
 
-      REAL     ZTC5(KLON,KLEV),        ZQC5(KLON,KLEV),
-     &         ZCF5(KLON,KLEV),        ZCPTGZ5(KLON,KLEV),
-     &         ZTDIF5(KLON,KLEV),      ZQDIF5(KLON,KLEV),
-     &         ZCPTS5(KLON),           ZQS5(KLON),
-     &         ZEBS5(KLON,KLEV),       ZTCOE5(KLON),
-     &         ZAP5(KLON,KLEV+1),      ZQOLD5(KLON)
-      REAL     ZPP5(KLON)
+REAL_B ::     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),&
+         &PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),&
+         &PQSAT5(KLON,KLEV),      PGEO5(KLON,KLEV),&
+         &PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1)&
+  &,      PENTH5(KLON,KLEV)
 
-      REAL     ZTC(KLON,KLEV),         ZQC(KLON,KLEV),
-     &         ZCF(KLON,KLEV),         ZCPTGZ(KLON,KLEV),
-     &         ZTDIF(KLON,KLEV),       ZQDIF(KLON,KLEV),
-     &         ZCPTS(KLON),            ZQS(KLON),
-     &         ZEBS(KLON,KLEV),        ZTCOE(KLON),
-     &         ZAP(KLON,KLEV+1),       ZQOLD(KLON)
-      REAL     ZPP(KLON)
+REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
+         &PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
+         &PQSAT(KLON,KLEV),       PGEO(KLON,KLEV),&
+         &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1)&
+  &,      PENTH(KLON,KLEV)
 
-      INTEGER  ILAB(KLON,KLEV)
-      LOGICAL  LLFLAG(KLON),           LLO2(KLON),
-     &         LDCUM(KLON),            LLBL(KLON)
-      LOGICAL  LLO1
+REAL_B ::     ZTC5(KLON,KLEV),        ZQC5(KLON,KLEV),&
+         &ZCF5(KLON,KLEV),        ZCPTGZ5(KLON,KLEV),&
+         &ZTDIF5(KLON,KLEV),      ZQDIF5(KLON,KLEV),&
+         &ZCPTS5(KLON),           ZQS5(KLON),&
+         &ZEBS5(KLON,KLEV),       ZTCOE5(KLON),&
+         &ZAP5(KLON,KLEV+1),      ZQOLD5(KLON)
+REAL_B ::     ZPP5(KLON)
+
+REAL_B ::     ZTC(KLON,KLEV),         ZQC(KLON,KLEV),&
+         &ZCF(KLON,KLEV),         ZCPTGZ(KLON,KLEV),&
+         &ZTDIF(KLON,KLEV),       ZQDIF(KLON,KLEV),&
+         &ZCPTS(KLON),            ZQS(KLON),&
+         &ZEBS(KLON,KLEV),        ZTCOE(KLON),&
+         &ZAP(KLON,KLEV+1),       ZQOLD(KLON)
+REAL_B ::     ZPP(KLON)
+
+INTEGER_M ::  ILAB(KLON,KLEV)
+LOGICAL  LLFLAG(KLON),           LLO2(KLON),&
+         &LDCUM(KLON),            LLBL(KLON)
+LOGICAL  LLO1
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICALL, IK, ILEVH, IS, ITOP, ITOPP1, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S5, Z1SP5, Z2S5, Z3S5, ZBUO5, ZCONS1, ZCONS2,&
+          &ZCONS3, ZCONS4, ZDISC5, ZDQDT, ZDQDT5, ZDTDT, &
+          &ZDTDT5, ZFAC5, ZKDIFF1, ZKDIFF2, ZQDP5, ZSUM5, &
+          &ZTMST, ZTPFAC1, ZTPFAC2
+
 
 
 !-----------------------------------------------------------------------
@@ -148,16 +174,16 @@
 !                  ---------------------------------
 
 
-      ZTPFAC1=RVDIFTS
-      ZTPFAC2=1./ZTPFAC1
-      ZKDIFF1=10.
-      ZKDIFF2=2.5
-      ZTMST=PTSPHY
-      ZCONS1=ZTPFAC1*ZTMST*RG**2/(0.5*RD)
-      ZCONS2=1./ZTMST
-      ZCONS3=ZTMST*RCPD
-      ZCONS4=ZCONS3*RVTMP2
-      ILEVH=KLEV/2
+ZTPFAC1=RVDIFTS
+ZTPFAC2=_ONE_/ZTPFAC1
+ZKDIFF1=10._JPRB
+ZKDIFF2=2.5_JPRB
+ZTMST=PTSPHY
+ZCONS1=ZTPFAC1*ZTMST*RG**2/(_HALF_*RD)
+ZCONS2=_ONE_/ZTMST
+ZCONS3=ZTMST*RCPD
+ZCONS4=ZCONS3*RVTMP2
+ILEVH=KLEV/2
 
 !----------------------------------------------------------------------
 
@@ -165,14 +191,14 @@
 !                  ------------------------
 
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZCPTGZ (JL,JK)=PGEO (JL,JK)+PTEN (JL,JK)*RCPD
-          ZCPTGZ5(JL,JK)=PGEO5(JL,JK)+PTEN5(JL,JK)*RCPD
-          ZCF5(JL,JK)=0.
-          ILAB(JL,JK)=0
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZCPTGZ (JL,JK)=PGEO (JL,JK)+PTEN (JL,JK)*RCPD
+    ZCPTGZ5(JL,JK)=PGEO5(JL,JK)+PTEN5(JL,JK)*RCPD
+    ZCF5(JL,JK)=_ZERO_
+    ILAB(JL,JK)=0
+  ENDDO
+ENDDO
 
 
 !-----------------------------------------------------------------
@@ -185,162 +211,161 @@
 !                   ----------------------------------------------------
 
 
-      DO JL=KIDIA,KFDIA
-        ZTC5(JL,KLEV)=PTEN5(JL,KLEV)+0.25
-        ZQC5(JL,KLEV)=PQEN5(JL,KLEV)
-        IF(.NOT.LDCUM(JL)) THEN
-          ILAB(JL,KLEV)=1
-        ELSE
-          ILAB(JL,KLEV)=0
-        ENDIF
-        LLO2(JL)=.FALSE.
-        LLBL(JL)=.TRUE.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZTC5(JL,KLEV)=PTEN5(JL,KLEV)+0.25_JPRB
+  ZQC5(JL,KLEV)=PQEN5(JL,KLEV)
+  IF(.NOT.LDCUM(JL)) THEN
+    ILAB(JL,KLEV)=1
+  ELSE
+    ILAB(JL,KLEV)=0
+  ENDIF
+  LLO2(JL)=.FALSE.
+  LLBL(JL)=.TRUE.
+ENDDO
 
-      DO JK=KLEV-1,ILEVH,-1
+DO JK=KLEV-1,ILEVH,-1
 
-        IS=0
-        DO JL=KIDIA,KFDIA
-          IF(PAP5(JL,JK).LT.0.9*PAPH5(JL,KLEV+1)) LLBL(JL)=.FALSE. 
-          IF(ILAB(JL,JK+1).GT.0) THEN
-            IS=IS+1
-          ENDIF
-        ENDDO
-        IF(IS.EQ.0) CYCLE
+  IS=0
+  DO JL=KIDIA,KFDIA
+    IF(PAP5(JL,JK) < 0.9_JPRB*PAPH5(JL,KLEV+1)) LLBL(JL)=.FALSE.
+    IF(ILAB(JL,JK+1) > 0) THEN
+      IS=IS+1
+    ENDIF
+  ENDDO
+  IF(IS == 0) CYCLE
 
-        DO JL=KIDIA,KFDIA
-          IF(LLBL(JL)) THEN
-            ZTC5(JL,JK)=(ZTC5(JL,JK+1)*RCPD+PGEO5(JL,JK+1)-
-     &       PGEO5(JL,JK))/RCPD
-            ZQC5(JL,JK)=ZQC5(JL,JK+1)
-            IF(ILAB(JL,JK+1).GT.0) THEN
-              LLFLAG(JL)=.TRUE.
-            ELSE
-              LLFLAG(JL)=.FALSE.
-            ENDIF
-            ZAP5(JL,JK)=PAP5(JL,JK)
-            ZPP5(JL)=PAP5(JL,JK)
-            ZQOLD5(JL)=ZQC5(JL,JK)
-          ENDIF
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LLBL(JL)) THEN
+      ZTC5(JL,JK)=(ZTC5(JL,JK+1)*RCPD+PGEO5(JL,JK+1)-PGEO5(JL,JK))/RCPD
+      ZQC5(JL,JK)=ZQC5(JL,JK+1)
+      IF(ILAB(JL,JK+1) > 0) THEN
+        LLFLAG(JL)=.TRUE.
+      ELSE
+        LLFLAG(JL)=.FALSE.
+      ENDIF
+      ZAP5(JL,JK)=PAP5(JL,JK)
+      ZPP5(JL)=PAP5(JL,JK)
+      ZQOLD5(JL)=ZQC5(JL,JK)
+    ENDIF
+  ENDDO
 
-        DO JL=KIDIA,KFDIA
-          IF(.NOT.LLBL(JL)) LLFLAG(JL)=.FALSE.
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(.NOT.LLBL(JL)) LLFLAG(JL)=.FALSE.
+  ENDDO
 
-        IK=JK
-        ICALL=1
+  IK=JK
+  ICALL=1
 !      CALL CUADJTQTL
 !     *   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
 !     *   , IK
 !     *   , ZPP5,     ZTC5,     ZQC5
 !     *   , ZPP,      ZTC,      ZQC,      LLFLAG,   ICALL)
 
-        CALL CUADJTQ
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , IK
-     &   , ZPP5,     ZTC5,     ZQC5,     LLFLAG,   ICALL)
+  CALL CUADJTQ &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, IK &
+   &, ZPP5,     ZTC5,     ZQC5,     LLFLAG,   ICALL)
 
-        DO JL=KIDIA,KFDIA
-          IF(LLBL(JL)) THEN
-            IF(ZQC5(JL,JK).NE.ZQOLD5(JL)) THEN
-              ILAB(JL,JK)=2
-            ENDIF
-          ENDIF
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LLBL(JL)) THEN
+      IF(ZQC5(JL,JK) /= ZQOLD5(JL)) THEN
+        ILAB(JL,JK)=2
+      ENDIF
+    ENDIF
+  ENDDO
 
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LLBL(JL)) THEN
-            ZBUO5=ZTC5(JL,JK)*(1.+RETV  *ZQC5(JL,JK))-
-     &       PTEN5(JL,JK)*(1.+RETV  *PQEN5(JL,JK))
-            IF(ZBUO5.LT.0.) ILAB(JL,JK)=0
-            IF(ZBUO5.GT.0..AND.ILAB(JL,JK).EQ.0.AND.ILAB(JL,JK+1).EQ.1)
-     &       ILAB(JL,JK)=1
-            IF(ILAB(JL,JK).EQ.2) LLO2(JL)=.TRUE.
-          ENDIF
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LLBL(JL)) THEN
+      ZBUO5=ZTC5(JL,JK)*(_ONE_+RETV  *ZQC5(JL,JK))-&
+       &PTEN5(JL,JK)*(_ONE_+RETV  *PQEN5(JL,JK))
+      IF(ZBUO5 < _ZERO_) ILAB(JL,JK)=0
+      IF(ZBUO5 > _ZERO_.AND.ILAB(JL,JK) == 0.AND.ILAB(JL,JK+1) == 1)&
+       &ILAB(JL,JK)=1
+      IF(ILAB(JL,JK) == 2) LLO2(JL)=.TRUE.
+    ENDIF
+  ENDDO
 
-      ENDDO
+ENDDO
 
-      IS=0
-      DO JL=KIDIA,KFDIA
-        LLBL(JL)=.TRUE.
-        IF(LLO2(JL)) THEN
-          IS=IS+1
+IS=0
+DO JL=KIDIA,KFDIA
+  LLBL(JL)=.TRUE.
+  IF(LLO2(JL)) THEN
+    IS=IS+1
+  ENDIF
+ENDDO
+IF(IS == 0) GO TO 700
+
+ITOP=KLEV
+DO JK=KLEV-1,ILEVH,-1
+
+  DO JL=KIDIA,KFDIA
+    IF(PAP5(JL,JK) < 0.9_JPRB*PAPH5(JL,KLEV+1)) LLBL(JL)=.FALSE.
+  ENDDO
+
+  DO JL=KIDIA,KFDIA
+    IF(LLBL(JL)) THEN
+      IF(ILAB(JL,JK) == 2) THEN
+        ZCF5(JL,JK)=ZKDIFF1
+        IF(ILAB(JL,KLEV-2) == 0) THEN
+          ZCF5(JL,JK)=ZKDIFF2
         ENDIF
-      ENDDO
-      IF(IS.EQ.0) GO TO 700
-
-      ITOP=KLEV
-      DO JK=KLEV-1,ILEVH,-1
-
-        DO JL=KIDIA,KFDIA
-          IF(PAP5(JL,JK).LT.0.9*PAPH5(JL,KLEV+1)) LLBL(JL)=.FALSE. 
-        ENDDO
-
-        DO JL=KIDIA,KFDIA
-          IF(LLBL(JL)) THEN
-            IF(ILAB(JL,JK).EQ.2) THEN
-              ZCF5(JL,JK)=ZKDIFF1
-              IF(ILAB(JL,KLEV-2).EQ.0) THEN
-                ZCF5(JL,JK)=ZKDIFF2
-              ENDIF
-            ELSE
-              ZCF5(JL,JK)=0.
-            ENDIF
-            IF(ZCF5(JL,JK+1).GT.0..AND.ILAB(JL,JK).EQ.0) THEN
+      ELSE
+        ZCF5(JL,JK)=_ZERO_
+      ENDIF
+      IF(ZCF5(JL,JK+1) > _ZERO_.AND.ILAB(JL,JK) == 0) THEN
 !jfm            ZCF5(JL,JK)=ZCF5(JL,JK+1)*5.*
 !jfm     1        MAX(PQEN5(JL,JK+1)/PQSAT5(JL,JK+1)-0.8,0.0)*
 !jfm     1        MAX(PQEN5(JL,JK+1)/PQSAT5(JL,JK+1)-PQEN5(JL,JK)/
 !jfm     1        PQSAT5(JL,JK),0.)
-              Z1S5  = PQEN5(JL,JK)/PQSAT5(JL,JK)
-              Z1SP5 = PQEN5(JL,JK+1)/PQSAT5(JL,JK+1)
-              IF ((Z1SP5-0.8).GT.0.) THEN
-                Z2S5 = Z1SP5-0.8
-              ELSE
-                Z2S5 = 0.0
-              ENDIF
-              IF ((Z1SP5-Z1S5).GT.0.) THEN
-                Z3S5 = Z1SP5-Z1S5
-              ELSE
-                Z3S5 = 0.0
-              ENDIF
-              ZCF5(JL,JK)=ZCF5(JL,JK+1)*5.*Z2S5*Z3S5     
-            ENDIF
-          ENDIF
-        ENDDO
+        Z1S5  = PQEN5(JL,JK)/PQSAT5(JL,JK)
+        Z1SP5 = PQEN5(JL,JK+1)/PQSAT5(JL,JK+1)
+        IF ((Z1SP5-0.8_JPRB) > _ZERO_) THEN
+          Z2S5 = Z1SP5-0.8_JPRB
+        ELSE
+          Z2S5 = _ZERO_
+        ENDIF
+        IF ((Z1SP5-Z1S5) > _ZERO_) THEN
+          Z3S5 = Z1SP5-Z1S5
+        ELSE
+          Z3S5 = _ZERO_
+        ENDIF
+        ZCF5(JL,JK)=ZCF5(JL,JK+1)*5._JPRB*Z2S5*Z3S5
+      ENDIF
+    ENDIF
+  ENDDO
 
-        ZSUM5=0.
-        DO JL=KIDIA,KFDIA
-          ZSUM5=ZSUM5+ZCF5(JL,JK)
-        ENDDO
-        IF(ZSUM5.GT.0.) ITOP=JK
+  ZSUM5=_ZERO_
+  DO JL=KIDIA,KFDIA
+    ZSUM5=ZSUM5+ZCF5(JL,JK)
+  ENDDO
+  IF(ZSUM5 > _ZERO_) ITOP=JK
 
-      ENDDO
+ENDDO
 
-      IF(ITOP.EQ.KLEV) GO TO 700
+IF(ITOP == KLEV) GO TO 700
 
 !*    4.7          EXCHANGE COEFFICIENTS.
 
 
-      DO JK=ITOP,KLEV-1
-        DO JL=KIDIA,KFDIA
-          ZCF5(JL,JK)=ZCF5(JL,JK)*ZCONS1*PAPH5(JL,JK+1)/
-     &     ((PGEO5(JL,JK)-PGEO5(JL,JK+1))*
-     &     (PTEN5(JL,JK)+PTEN5(JL,JK+1)))
-        ENDDO
-      ENDDO
+DO JK=ITOP,KLEV-1
+  DO JL=KIDIA,KFDIA
+    ZCF5(JL,JK)=ZCF5(JL,JK)*ZCONS1*PAPH5(JL,JK+1)/&
+     &((PGEO5(JL,JK)-PGEO5(JL,JK+1))*&
+     &(PTEN5(JL,JK)+PTEN5(JL,JK+1)))
+  ENDDO
+ENDDO
 
 !*    4.8          DUMMY SURFACE VALUES OF T AND Q AT SURFACE
 
-      DO JL=KIDIA,KFDIA
-        ZCPTS (JL)=ZTPFAC2*ZCPTGZ (JL,KLEV)
-        ZCPTS5(JL)=ZTPFAC2*ZCPTGZ5(JL,KLEV)
-        ZQS (JL)=ZTPFAC2*PQEN (JL,KLEV)
-        ZQS5(JL)=ZTPFAC2*PQEN5(JL,KLEV)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZCPTS (JL)=ZTPFAC2*ZCPTGZ (JL,KLEV)
+  ZCPTS5(JL)=ZTPFAC2*ZCPTGZ5(JL,KLEV)
+  ZQS (JL)=ZTPFAC2*PQEN (JL,KLEV)
+  ZQS5(JL)=ZTPFAC2*PQEN5(JL,KLEV)
+ENDDO
 
 
 !----------------------------------------------------------------------
@@ -349,70 +374,70 @@
 !                  --------------------------------------------
 
 
-      ITOPP1=ITOP+1
+ITOPP1=ITOP+1
 
 !*    5.1          SETTING OF RIGHT HAND SIDES.
 
 
-      DO JK=ITOP,KLEV
-        DO JL=KIDIA,KFDIA
-          ZTDIF (JL,JK)=ZTPFAC2*ZCPTGZ (JL,JK)
-          ZTDIF5(JL,JK)=ZTPFAC2*ZCPTGZ5(JL,JK)
-          ZQDIF (JL,JK)=ZTPFAC2*PQEN (JL,JK)
-          ZQDIF5(JL,JK)=ZTPFAC2*PQEN5(JL,JK)
-        ENDDO
-      ENDDO
+DO JK=ITOP,KLEV
+  DO JL=KIDIA,KFDIA
+    ZTDIF (JL,JK)=ZTPFAC2*ZCPTGZ (JL,JK)
+    ZTDIF5(JL,JK)=ZTPFAC2*ZCPTGZ5(JL,JK)
+    ZQDIF (JL,JK)=ZTPFAC2*PQEN (JL,JK)
+    ZQDIF5(JL,JK)=ZTPFAC2*PQEN5(JL,JK)
+  ENDDO
+ENDDO
 
 !*    5.2          TOP LAYER ELIMINATION.
 
 
-      DO JL=KIDIA,KFDIA
-        ZTCOE5(JL)=ZCF5(JL,ITOP)
-        ZQDP5=1./(PAPH5(JL,ITOPP1)-PAPH5(JL,ITOP))
-        ZDISC5=1./(1.+ZCF5(JL,ITOP)*ZQDP5)
-        ZEBS5(JL,ITOP)=ZDISC5*(ZCF5(JL,ITOP)*ZQDP5)
-        ZQDIF (JL,ITOP)=ZDISC5*ZQDIF (JL,ITOP)
-        ZQDIF5(JL,ITOP)=ZDISC5*ZQDIF5(JL,ITOP)
-        ZTDIF (JL,ITOP)=ZDISC5*ZTDIF (JL,ITOP)
-        ZTDIF5(JL,ITOP)=ZDISC5*ZTDIF5(JL,ITOP)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZTCOE5(JL)=ZCF5(JL,ITOP)
+  ZQDP5=_ONE_/(PAPH5(JL,ITOPP1)-PAPH5(JL,ITOP))
+  ZDISC5=_ONE_/(_ONE_+ZCF5(JL,ITOP)*ZQDP5)
+  ZEBS5(JL,ITOP)=ZDISC5*(ZCF5(JL,ITOP)*ZQDP5)
+  ZQDIF (JL,ITOP)=ZDISC5*ZQDIF (JL,ITOP)
+  ZQDIF5(JL,ITOP)=ZDISC5*ZQDIF5(JL,ITOP)
+  ZTDIF (JL,ITOP)=ZDISC5*ZTDIF (JL,ITOP)
+  ZTDIF5(JL,ITOP)=ZDISC5*ZTDIF5(JL,ITOP)
+ENDDO
 
 !*    5.3          ELIMINATION FOR LAYERS BELOW
 
 
 
-      DO JK=ITOPP1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZQDP5=1./(PAPH5(JL,JK+1)-PAPH5(JL,JK))
-          ZFAC5=ZTCOE5(JL)*ZQDP5
-          ZTCOE5(JL)=ZCF5(JL,JK)
-          ZDISC5=1./(1.+ZFAC5*(1.-ZEBS5(JL,JK-1))+ZCF5(JL,JK)*ZQDP5)
-          ZEBS5(JL,JK)=ZDISC5*(ZCF5(JL,JK)*ZQDP5)
-          ZQDIF (JL,JK)=ZDISC5*(ZQDIF (JL,JK)+ZFAC5*ZQDIF (JL,JK-1))
-          ZQDIF5(JL,JK)=ZDISC5*(ZQDIF5(JL,JK)+ZFAC5*ZQDIF5(JL,JK-1))
-          ZTDIF (JL,JK)=ZDISC5*(ZTDIF (JL,JK)+ZFAC5*ZTDIF (JL,JK-1))
-          ZTDIF5(JL,JK)=ZDISC5*(ZTDIF5(JL,JK)+ZFAC5*ZTDIF5(JL,JK-1))
-        ENDDO
-      ENDDO
+DO JK=ITOPP1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZQDP5=_ONE_/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+    ZFAC5=ZTCOE5(JL)*ZQDP5
+    ZTCOE5(JL)=ZCF5(JL,JK)
+    ZDISC5=_ONE_/(_ONE_+ZFAC5*(_ONE_-ZEBS5(JL,JK-1))+ZCF5(JL,JK)*ZQDP5)
+    ZEBS5(JL,JK)=ZDISC5*(ZCF5(JL,JK)*ZQDP5)
+    ZQDIF (JL,JK)=ZDISC5*(ZQDIF (JL,JK)+ZFAC5*ZQDIF (JL,JK-1))
+    ZQDIF5(JL,JK)=ZDISC5*(ZQDIF5(JL,JK)+ZFAC5*ZQDIF5(JL,JK-1))
+    ZTDIF (JL,JK)=ZDISC5*(ZTDIF (JL,JK)+ZFAC5*ZTDIF (JL,JK-1))
+    ZTDIF5(JL,JK)=ZDISC5*(ZTDIF5(JL,JK)+ZFAC5*ZTDIF5(JL,JK-1))
+  ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        ZQDIF (JL,KLEV)=ZQDIF (JL,KLEV)+(ZEBS5(JL,KLEV)*ZQS (JL))
-        ZQDIF5(JL,KLEV)=ZQDIF5(JL,KLEV)+(ZEBS5(JL,KLEV)*ZQS5(JL))
-        ZTDIF (JL,KLEV)=ZTDIF (JL,KLEV)+(ZEBS5(JL,KLEV)*ZCPTS (JL))
-        ZTDIF5(JL,KLEV)=ZTDIF5(JL,KLEV)+(ZEBS5(JL,KLEV)*ZCPTS5(JL))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZQDIF (JL,KLEV)=ZQDIF (JL,KLEV)+(ZEBS5(JL,KLEV)*ZQS (JL))
+  ZQDIF5(JL,KLEV)=ZQDIF5(JL,KLEV)+(ZEBS5(JL,KLEV)*ZQS5(JL))
+  ZTDIF (JL,KLEV)=ZTDIF (JL,KLEV)+(ZEBS5(JL,KLEV)*ZCPTS (JL))
+  ZTDIF5(JL,KLEV)=ZTDIF5(JL,KLEV)+(ZEBS5(JL,KLEV)*ZCPTS5(JL))
+ENDDO
 
 !*    5.5          BACK-SUBSTITUTION.
 
 
-      DO JK=KLEV-1,ITOP,-1
-        DO JL=KIDIA,KFDIA
-          ZQDIF (JL,JK)=ZQDIF (JL,JK)+(ZEBS5(JL,JK)*ZQDIF (JL,JK+1))
-          ZQDIF5(JL,JK)=ZQDIF5(JL,JK)+(ZEBS5(JL,JK)*ZQDIF5(JL,JK+1))
-          ZTDIF (JL,JK)=ZTDIF (JL,JK)+(ZEBS5(JL,JK)*ZTDIF (JL,JK+1))
-          ZTDIF5(JL,JK)=ZTDIF5(JL,JK)+(ZEBS5(JL,JK)*ZTDIF5(JL,JK+1))
-        ENDDO
-      ENDDO
+DO JK=KLEV-1,ITOP,-1
+  DO JL=KIDIA,KFDIA
+    ZQDIF (JL,JK)=ZQDIF (JL,JK)+(ZEBS5(JL,JK)*ZQDIF (JL,JK+1))
+    ZQDIF5(JL,JK)=ZQDIF5(JL,JK)+(ZEBS5(JL,JK)*ZQDIF5(JL,JK+1))
+    ZTDIF (JL,JK)=ZTDIF (JL,JK)+(ZEBS5(JL,JK)*ZTDIF (JL,JK+1))
+    ZTDIF5(JL,JK)=ZTDIF5(JL,JK)+(ZEBS5(JL,JK)*ZTDIF5(JL,JK+1))
+  ENDDO
+ENDDO
 
 
 !---------------------------------------------------------------------
@@ -421,24 +446,24 @@
 !                  -------------------------------------
 
 
-      DO JK=ITOP,KLEV
-        DO JL=KIDIA,KFDIA
-          ZDQDT =(ZQDIF (JL,JK)-ZTPFAC2*PQEN (JL,JK))*ZCONS2
-          ZDQDT5=(ZQDIF5(JL,JK)-ZTPFAC2*PQEN5(JL,JK))*ZCONS2
-          PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT 
-          PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-          ZDTDT =(ZTDIF (JL,JK)-ZTPFAC2*ZCPTGZ (JL,JK))/
-     &     (ZCONS3+ZCONS4*PQEN5(JL,JK))
-          ZDTDT5=(ZTDIF5(JL,JK)-ZTPFAC2*ZCPTGZ5(JL,JK))/
-     &     (ZCONS3+ZCONS4*PQEN5(JL,JK))
-          PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT 
-          PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-          PENTH5(JL,JK)=(ZTDIF5(JL,JK)-ZTPFAC2*ZCPTGZ5(JL,JK))*ZCONS2
-        ENDDO
-      ENDDO
+DO JK=ITOP,KLEV
+  DO JL=KIDIA,KFDIA
+    ZDQDT =(ZQDIF (JL,JK)-ZTPFAC2*PQEN (JL,JK))*ZCONS2
+    ZDQDT5=(ZQDIF5(JL,JK)-ZTPFAC2*PQEN5(JL,JK))*ZCONS2
+    PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT
+    PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+    ZDTDT =(ZTDIF (JL,JK)-ZTPFAC2*ZCPTGZ (JL,JK))/&
+     &(ZCONS3+ZCONS4*PQEN5(JL,JK))
+    ZDTDT5=(ZTDIF5(JL,JK)-ZTPFAC2*ZCPTGZ5(JL,JK))/&
+     &(ZCONS3+ZCONS4*PQEN5(JL,JK))
+    PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT
+    PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
+    PENTH5(JL,JK)=(ZTDIF5(JL,JK)-ZTPFAC2*ZCPTGZ5(JL,JK))*ZCONS2
+  ENDDO
+ENDDO
 
-  700 CONTINUE
+700 CONTINUE
 
 
-      RETURN
-      END SUBROUTINE CUSTRATTL
+RETURN
+END SUBROUTINE CUSTRATTL

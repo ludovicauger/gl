@@ -1,7 +1,11 @@
-      MODULE YOMSPHB
+MODULE YOMSPHB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! SPHBUF(NLENSPHB)           : buffer
 ! NSTASPHB(NVMODM*(NXMAX+1)) : start adresses for packets within buffer
 
-      INTEGER NLENSPHB 
+INTEGER_M :: NLENSPHB
 
-      REAL,ALLOCATABLE:: SPHBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTASPHB(:) 
+REAL_B,ALLOCATABLE:: SPHBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTASPHB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMSPHB
+END MODULE YOMSPHB

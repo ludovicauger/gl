@@ -1,4 +1,4 @@
-      SUBROUTINE SP7TO3
+SUBROUTINE SP7TO3
 
 !**** *SP7TO3* - Routine to copy SP7 spectral array to SP3 arrays
 
@@ -37,11 +37,15 @@
 !        Modified : 97-05    G. Gregoric and S. Issara 3DVAR ALADIN
 
 
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
-      USE YOMCT0   , ONLY : LELAM
-      USE YEMSP    , ONLY : SPA1     ,SP7A1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+USE YOMCT0   , ONLY : LELAM
+USE YEMSP    , ONLY : SPA1     ,SP7A1
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -49,19 +53,20 @@
 !           --------------------
 
 !     3-D FIELDS
-      SPA3(:,:,:) = SP7A3(:,:,:)
+SPA3(:,:,:) = SP7A3(:,:,:)
 
 !     2-D FIELDS
-      SPA2(:,:) = SP7A2(:,:)
+SPA2(:,:) = SP7A2(:,:)
 
 !     1-D FIELDS
-      IF (LELAM) THEN
-        SPA1(:,:) = SP7A1(:,:)
-      ENDIF
+IF (LELAM) THEN
+  SPA1(:,:) = SP7A1(:,:)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SP7TO3
+RETURN
+END SUBROUTINE SP7TO3
+
 
 

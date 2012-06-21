@@ -1,4 +1,4 @@
-      SUBROUTINE REESPESM(KFLSUR,KFIELD,PSPEC,PREEL)
+SUBROUTINE REESPESM(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *REESPESM* -Direct transform to Spherical harmonics
 
@@ -43,45 +43,59 @@
 !        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLSUR   ,NSMAX    ,NSPEC2
-      USE YOMCT0   , ONLY : NFFTCR   ,LIOLPOL  ,LMESSP
-      USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,NBDYSZ
-      USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
-      REAL ZWORK(NDLSUR*NFFTW*NFFTCR)
-      REAL ZLPBUF(NBLIOLP,NIOBFLP)
+USE YOMDIM   , ONLY : NDGL     ,NDLSUR   ,NSMAX    ,NSPEC2
+USE YOMCT0   , ONLY : NFFTCR   ,LIOLPOL  ,LMESSP
+USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,NBDYSZ
+USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+
+
+REAL_B :: PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
+REAL_B :: ZWORK(NDLSUR*NFFTW*NFFTCR)
+REAL_B :: ZLPBUF(NBLIOLP,NIOBFLP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IMAXRECS, JFIE, JGL, JM
+
 !     ------------------------------------------------------------------
 
 !*       0.    Temporary special treatment for DM version
 
-      IF (LMESSP) THEN
-        CALL REESPEDM(KFLSUR,KFIELD,PSPEC,PREEL)
-        RETURN
-      ENDIF
+IF (LMESSP) THEN
+  CALL REESPEDM(KFLSUR,KFIELD,PSPEC,PREEL)
+  RETURN
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       1.    DIRECT FOURIER TRANSFORMS.
 !              --------------------------
 
-      DO JGL=1,NDGL
-        CALL FFT99(PREEL(1+NSTAGP(JGL),1),ZWORK,
-     &   TRIGS(1,JGL),NFAX(1,JGL),1,NBDYSZ,NLOEN(JGL),KFIELD,-1)
-      ENDDO
+DO JGL=1,NDGL
+  CALL FFT99(PREEL(1+NSTAGP(JGL),1),ZWORK,&
+   &TRIGS(1,JGL),NFAX(1,JGL),1,NBDYSZ,NLOEN(JGL),KFIELD,-1)
+ENDDO
 !     ------------------------------------------------------------------
 
 !     2.    RESET TO 0 OUTSIDE TRUNCATION.
 !     ------------------------------------
 
-      DO JGL=1,NDGL
-        DO JFIE=1,KFIELD
-          DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2
-            PREEL(JM+NSTAGP(JGL),JFIE)=0.
-          ENDDO
-        ENDDO
-      ENDDO
+DO JGL=1,NDGL
+  DO JFIE=1,KFIELD
+    DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2
+      PREEL(JM+NSTAGP(JGL),JFIE)=_ZERO_
+    ENDDO
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 !*       3.    LEGENDRE TRANSFORMS.
@@ -89,17 +103,17 @@
 
 
 !*       3.1   INITIALIZE IO-SCHEME.
-      IF(LIOLPOL) THEN
-        IMAXRECS=NSMAX+1
-        CALL MIOBUFR(NIOLPOL,NIOBFLP,ZLPBUF,ZLPBUF,NBLIOLP)
-        CALL MIOSREC(NIOLPOL,-1,0,IMAXRECS,0,0)
-      ENDIF
+IF(LIOLPOL) THEN
+  IMAXRECS=NSMAX+1
+  CALL MIOBUFR(NIOLPOL,NIOBFLP,ZLPBUF,ZLPBUF,NBLIOLP)
+  CALL MIOSREC(NIOLPOL,-1,0,IMAXRECS,0,0)
+ENDIF
 !*       3.2   TRANSFORM.
-      DO JM=0,NSMAX
-        CALL LEGDIR(JM,KFLSUR,KFIELD,PSPEC,PREEL,ZLPBUF)
-      ENDDO
+DO JM=0,NSMAX
+  CALL LEGDIR(JM,KFLSUR,KFIELD,PSPEC,PREEL,ZLPBUF)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE REESPESM
+RETURN
+END SUBROUTINE REESPESM

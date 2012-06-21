@@ -1,4 +1,4 @@
-      SUBROUTINE DOLFIL(PTAUS,PDT,KSTEP,LDPRINT,PHW)
+SUBROUTINE DOLFIL(PTAUS,PDT,KSTEP,LDPRINT,PHW)
 
 #ifdef DOC
 
@@ -42,49 +42,73 @@
 !        Original : 96-01-18
 !----------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL, EXTERNAL :: FCHEBY 
-      REAL ZX(0:90),ZP(0:90)
-      REAL PHW(181)
-! Everything reset to 0.
-      DO J=1,181
-        PHW(J)= 0.
-      ENDDO
-      DO J=0,90
-        ZX(J)= 0.
-        ZP(J)= 0.
-      ENDDO
-! Constants
-      ZPI= 2.*ASIN(1.)
-      ZTETAS= ZPI*PDT/PTAUS
-      ZL= REAL(2*KSTEP+1)
-! Discretization of [0,pi/2]; computation of Chebyshev polynomials
-      ZD= ZPI/ZL
-      ZS= 1./COS(ZTETAS)
-      DO J=0,KSTEP
-        ZX(J)= REAL(J)*ZD
-        ZP(J)= FCHEBY(ZS*COS(ZX(J)),2*KSTEP)
-      ENDDO
-      ZR= 2./ZP(0)
-! Computing weights : forward then backward time-steps
-      DO JN=0,KSTEP
-        ZH= 1.
-        DO J=1,KSTEP
-          ZH= ZH + ZR*ZP(J)*COS(REAL(2*J)*ZX(JN))
-        ENDDO
-        PHW(KSTEP+1+JN)= ZH/ZL
-      ENDDO
-      DO JN=1,KSTEP
-        PHW(KSTEP+1-JN)= PHW(KSTEP+1+JN)
-      ENDDO
-! Printings
-      IF (LDPRINT) THEN
-        WRITE(6,'('' Dolph-Chebyshev Filter '')')
-        WRITE(6,'('' Stop-band period (h), Ripple ratio '',F8.3,F8.4)')
-     &       PTAUS/3600.,ZR/2.
-      ENDIF 
 
-      RETURN
-      END SUBROUTINE DOLFIL
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSTEP
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDPRINT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDT
+REAL_B :: PTAUS
+
+
+REAL_B, EXTERNAL :: FCHEBY
+REAL_B :: ZX(0:90),ZP(0:90)
+REAL_B :: PHW(181)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZD, ZH, ZL, ZPI, ZR, ZS, ZTETAS
+
+! Everything reset to 0.
+DO J=1,181
+  PHW(J)= _ZERO_
+ENDDO
+DO J=0,90
+  ZX(J)= _ZERO_
+  ZP(J)= _ZERO_
+ENDDO
+! Constants
+ZPI= _TWO_*ASIN(_ONE_)
+ZTETAS= ZPI*PDT/PTAUS
+ZL= REAL(2*KSTEP+1,JPRB)
+! Discretization of [0,pi/2]; computation of Chebyshev polynomials
+ZD= ZPI/ZL
+ZS= _ONE_/COS(ZTETAS)
+DO J=0,KSTEP
+  ZX(J)= REAL(J,JPRB)*ZD
+  ZP(J)= FCHEBY(ZS*COS(ZX(J)),2*KSTEP)
+ENDDO
+ZR= _TWO_/ZP(0)
+! Computing weights : forward then backward time-steps
+DO JN=0,KSTEP
+  ZH= _ONE_
+  DO J=1,KSTEP
+    ZH= ZH + ZR*ZP(J)*COS(REAL(2*J,JPRB)*ZX(JN))
+  ENDDO
+  PHW(KSTEP+1+JN)= ZH/ZL
+ENDDO
+DO JN=1,KSTEP
+  PHW(KSTEP+1-JN)= PHW(KSTEP+1+JN)
+ENDDO
+! Printings
+IF (LDPRINT) THEN
+  WRITE(6,'('' Dolph-Chebyshev Filter '')')
+  WRITE(6,'('' Stop-band period (h), Ripple ratio '',F8.3,F8.4)')&
+   &PTAUS/3600._JPRB,ZR/_TWO_
+ENDIF
+
+RETURN
+END SUBROUTINE DOLFIL
+
 
 

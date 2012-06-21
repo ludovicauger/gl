@@ -1,8 +1,8 @@
-      SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV
-     &  , KAER,KMODE,KFLUX,KRAD
-     &  , PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PPSOL,PQOF,PTL
-     &  , PAER,PTAVE,PVIEW,PWV
-     &  , PCOLR,PCOLC,PFLUX,PFLUC             )
+SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV &
+  &, KAER,KMODE,KFLUX,KRAD &
+  &, PCCO2,PCLDLD,PCLDLU,PDP,PDT0,PEMIS,PPMB,PPSOL,PQOF,PTL &
+  &, PAER,PTAVE,PVIEW,PWV &
+  &, PCOLR,PCOLC,PFLUX,PFLUC             )
 
 !**** *LW15*   - ORGANIZES THE LONGWAVE CALCULATIONS
 !****            FROZEN VERSION (CYCLE 15) OF LW
@@ -81,36 +81,63 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOMLW15  , ONLY : NUA15
-      USE YOMRDU15 , ONLY : RCDAY15
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : R
+USE YOMLW15  , ONLY : NUA15
+USE YOMRDU15 , ONLY : RCDAY15
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KAER
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLUX
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KMODE
+INTEGER_M :: KRAD
+INTEGER_M :: KTDIA
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCCO2
+
+
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PCLDLD(KLON,KLEV),PCLDLU(KLON,KLEV),PDP(KLON,KLEV)
-     &  ,  PDT0(KLON)        ,PEMIS(KLON)       ,PPMB(KLON,KLEV+1)
-     &  ,  PPSOL(KLON), PQOF(KLON,KLEV), PTL(KLON,KLEV+1)
-     &  ,  PAER(KLON,KLEV,5), PTAVE(KLON,KLEV), PVIEW(KLON)
-     &  ,  PWV(KLON,KLEV)
+REAL_B :: PCLDLD(KLON,KLEV),PCLDLU(KLON,KLEV),PDP(KLON,KLEV)&
+  &,  PDT0(KLON)        ,PEMIS(KLON)       ,PPMB(KLON,KLEV+1)&
+  &,  PPSOL(KLON), PQOF(KLON,KLEV), PTL(KLON,KLEV+1)&
+  &,  PAER(KLON,KLEV,5), PTAVE(KLON,KLEV), PVIEW(KLON)&
+  &,  PWV(KLON,KLEV)
 
-      REAL PCOLR(KLON,KLEV)    , PCOLC(KLON,KLEV)
-     &  ,  PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
+REAL_B :: PCOLR(KLON,KLEV)    , PCOLC(KLON,KLEV)&
+  &,  PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
-      REAL ZABCU(KLON,NUA15,3*KLEV+1)
-     &  ,  ZBINT(KLON,KLEV+1)
-     &  ,  ZBSUI(KLON)
-     &  ,  ZCTS(KLON,KLEV), ZCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  ZFDN(KLON,KLEV+1)
-     &  ,  ZFUP(KLON,KLEV+1)
+REAL_B :: ZABCU(KLON,NUA15,3*KLEV+1)&
+  &,  ZBINT(KLON,KLEV+1)&
+  &,  ZBSUI(KLON)&
+  &,  ZCTS(KLON,KLEV), ZCNTRB(KLON,KLEV+1,KLEV+1)&
+  &,  ZFDN(KLON,KLEV+1)&
+  &,  ZFUP(KLON,KLEV+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILIM, JK, JKL, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDFNET
+
 
 !     ------------------------------------------------------------------
 
@@ -124,9 +151,9 @@
 !                -------------------------
 
 
-      CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD
-     &  ,  PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV
-     &  ,  ZABCU   )
+CALL LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD &
+  &,  PAER,PCCO2,PDP,PPMB,PPSOL,PQOF,PTAVE,PVIEW,PWV &
+  &,  ZABCU   )
 
 !     ------------------------------------------------------------------
 
@@ -136,12 +163,12 @@
 !                ---------------------------------
 
 
-      CALL LWBV15( KIDIA,KFDIA,KLON,KLEV
-     & , KMODE,KFLUX,KRAD,ILIM
-     & , PDP,PDT0,PEMIS,PPMB,PTL
-     & , PTAVE
-     & , PCOLC,PFLUC
-     & , ZABCU,ZBINT,ZBSUI,ZCTS,ZCNTRB,ZFDN,ZFUP)
+CALL LWBV15( KIDIA,KFDIA,KLON,KLEV &
+ &, KMODE,KFLUX,KRAD,ILIM &
+ &, PDP,PDT0,PEMIS,PPMB,PTL &
+ &, PTAVE &
+ &, PCOLC,PFLUC &
+ &, ZABCU,ZBINT,ZBSUI,ZCTS,ZCNTRB,ZFDN,ZFUP)
 
 !     ------------------------------------------------------------------
 
@@ -149,21 +176,21 @@
 !                --------------------------------
 
 
-      CALL LWC15 ( KIDIA,KFDIA,KLON,KLEV
-     & , ILIM
-     & , ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,ZCTS,PEMIS,ZFDN,ZFUP
-     & , PFLUX                                                )
+CALL LWC15 ( KIDIA,KFDIA,KLON,KLEV &
+ &, ILIM &
+ &, ZBINT,ZBSUI,PCLDLD,PCLDLU,ZCNTRB,ZCTS,PEMIS,ZFDN,ZFUP &
+ &, PFLUX                                                )
 
-      DO JKL = 1 , KLEV
-        JK = KLEV+1 - JKL
-        DO JL = KIDIA,KFDIA
-          ZDFNET = PFLUX(JL,1,JK+1) + PFLUX(JL,2,JK+1)
-     &     -PFLUX(JL,1,JK  ) - PFLUX(JL,2,JK  )
-          PCOLR(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
-        ENDDO
-      ENDDO
+DO JKL = 1 , KLEV
+  JK = KLEV+1 - JKL
+  DO JL = KIDIA,KFDIA
+    ZDFNET = PFLUX(JL,1,JK+1) + PFLUX(JL,2,JK+1)&
+     &-PFLUX(JL,1,JK  ) - PFLUX(JL,2,JK  )
+    PCOLR(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LW15
+RETURN
+END SUBROUTINE LW15

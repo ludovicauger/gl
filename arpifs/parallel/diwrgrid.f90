@@ -1,15 +1,16 @@
-      SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL)
+SUBROUTINE DIWRGRID(KIOPROC,KNUM,KIND,KDIM,PREAL)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,
-     &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LELAM   ,
-     &            NPRINTLEV
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMPPC   , ONLY : LMOVIE
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
+            &NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LELAM   ,NPRINTLEV
+USE YOMMPI   , ONLY : MREALT
+USE YOMPPC   , ONLY : LMOVIE
 
 #ifdef DOC
 
@@ -50,95 +51,110 @@
 !          - removal of dummy argument LDWRMO.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
-      REAL PREAL(KDIM)
-      REAL ZREALTOT(NGPTOTG)
-      REAL ZFLD(NGPTOTMX)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM
+INTEGER_M :: KIND
+INTEGER_M :: KIOPROC
+INTEGER_M :: KNUM
 
-      IF (KIND.EQ.0) THEN
+
+
+
+REAL_B :: PREAL(KDIM)
+REAL_B :: ZREALTOT(NGPTOTG)
+REAL_B :: ZFLD(NGPTOTMX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB,&
+             &ILENR, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
+             &ITAGR, J, JA, JB, JGL, JLON
+
+
+IF (KIND == 0) THEN
 
 !     send fields to output node  :  KIOPROC
 
-        IF (NGPTOT.GT.0) THEN
-          ILEN=NGPTOT
-          IF (LMOVIE) THEN
-            ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+MYPROC
-          ELSE
-            ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+MYPROC
-          ENDIF
-          IF(KIOPROC.NE.MYPROC)THEN
-            CALL MPE_SEND(PREAL,ILEN,MREALT,KIOPROC,
-     &           ITAG,0,0,0,IERR)
-            IF (IERR.LT.0) CALL ABOR1('DIWRGRID: ERROR IN MPE_SEND')
-            IF (NPRINTLEV.EQ.2) THEN
-              WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',
-     &       ' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,
-     &       ' with tag ',ITAG
-            ENDIF
-          ENDIF
-        ENDIF
+  IF (NGPTOT > 0) THEN
+    ILEN=NGPTOT
+    IF (LMOVIE) THEN
+      ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+MYPROC
+    ELSE
+      ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+MYPROC
+    ENDIF
+    IF(KIOPROC /= MYPROC)THEN
+      CALL MPE_SEND(PREAL,ILEN,MREALT,KIOPROC,ITAG,0,0,0,IERR)
+      IF (IERR < 0) CALL ABOR1('DIWRGRID: ERROR IN MPE_SEND')
+      IF (NPRINTLEV == 2) THEN
+        WRITE(NULOUT,*) 'DIWRGRID : send gridpoint field',&
+         &' num ',KNUM,' from ',MYPROC,' to ',KIOPROC,&
+         &' with tag ',ITAG
       ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 
-      IF (KIND.EQ.1) THEN
+IF (KIND == 1) THEN
 
 !     KIOPROC receives gridpoint field
 
-        DO JB=1,NPRGPEW
-          DO JA=1,NPRGPNS
-            CALL SET2PE(IRCV,JA,JB,0,0)
-            IF (LMOVIE) THEN
-              ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+IRCV
-            ELSE
-              ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+IRCV
-            ENDIF
-            ILENB=NGPTOTMX
-            IF (IRCV.NE.KIOPROC) THEN
-              CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0,
-     &             0,ILENR,ISENDER,ITAGR,IERR)
-              IF (IERR.LT.0) CALL ABOR1('DIWRGRID: ERROR IN MPE_RECV')
-              IF (NPRINTLEV.EQ.2) THEN
-                WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',
-     &         ' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,
-     &         ' with tag ',ITAGR
-              ENDIF
-            ELSE
-              DO J=1,NGPTOT
-                ZFLD(J)=PREAL(J)
-              ENDDO
-            ENDIF
-
-            IGLOFF=NPTRFRSTLAT(JA)
-            IGL1  = NFRSTLAT(JA)
-            IGL2  = NLSTLAT(JA)
-            IOFF=0
-            IF (JA.GT.1) THEN
-              IF (NLSTLAT(JA-1).EQ.NFRSTLAT(JA)) THEN
-                ILAST=NLSTLAT(JA-1)-1
-              ELSE
-                ILAST=NLSTLAT(JA-1)
-              ENDIF
-              DO J=NFRSTLAT(1),ILAST
-                IOFF=IOFF+NLOENG(J)
-              ENDDO
-            ENDIF
-            ILEN=0
-            ILOFF=0
-            DO JGL=IGL1,IGL2
-              DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB) 
-                ZREALTOT(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=
-     &           ZFLD(ILEN+JLON)
-              ENDDO
-              ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
-              ILOFF=ILOFF + NLOENG(JGL)
-            ENDDO
-          ENDDO
+  DO JB=1,NPRGPEW
+    DO JA=1,NPRGPNS
+      CALL SET2PE(IRCV,JA,JB,0,0)
+      IF (LMOVIE) THEN
+        ITAG=MTAGDISTGP*10+KNUM*KIOPROC*NPROC+IRCV
+      ELSE
+        ITAG=MTAGDISTGP+KNUM*KIOPROC*NPROC+IRCV
+      ENDIF
+      ILENB=NGPTOTMX
+      IF (IRCV /= KIOPROC) THEN
+        CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0,&
+         &0,ILENR,ISENDER,ITAGR,IERR)
+        IF (IERR < 0) CALL ABOR1('DIWRGRID: ERROR IN MPE_RECV')
+        IF (NPRINTLEV == 2) THEN
+          WRITE(NULOUT,*) 'DIWRGRID : recv gridpoint field',&
+           &' num ',KNUM,' from ',ISENDER,' to ',KIOPROC,&
+           &' with tag ',ITAGR
+        ENDIF
+      ELSE
+        DO J=1,NGPTOT
+          ZFLD(J)=PREAL(J)
         ENDDO
-
-        PREAL(1:NGPTOTG)=ZREALTOT(1:NGPTOTG)
-
       ENDIF
 
-      RETURN
-      END SUBROUTINE DIWRGRID
+      IGLOFF=NPTRFRSTLAT(JA)
+      IGL1  = NFRSTLAT(JA)
+      IGL2  = NLSTLAT(JA)
+      IOFF=0
+      IF (JA > 1) THEN
+        IF (NLSTLAT(JA-1) == NFRSTLAT(JA)) THEN
+          ILAST=NLSTLAT(JA-1)-1
+        ELSE
+          ILAST=NLSTLAT(JA-1)
+        ENDIF
+        DO J=NFRSTLAT(1),ILAST
+          IOFF=IOFF+NLOENG(J)
+        ENDDO
+      ENDIF
+      ILEN=0
+      ILOFF=0
+      DO JGL=IGL1,IGL2
+        DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
+          ZREALTOT(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=&
+           &ZFLD(ILEN+JLON)
+        ENDDO
+        ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
+        ILOFF=ILOFF + NLOENG(JGL)
+      ENDDO
+    ENDDO
+  ENDDO
+
+  PREAL(1:NGPTOTG)=ZREALTOT(1:NGPTOTG)
+
+ENDIF
+
+RETURN
+END SUBROUTINE DIWRGRID

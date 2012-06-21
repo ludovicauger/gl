@@ -1,9 +1,11 @@
-      SUBROUTINE PREPSNM(KM,KMLOC,PEPSNM)
+SUBROUTINE PREPSNM(KM,KMLOC,PEPSNM)
 
 
-      USE YOMDIM   , ONLY : NTMAX
-      USE YOMLAP   , ONLY : REPSNM
-      USE YOMLEG   , ONLY : NPMT
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NTMAX
+USE YOMLAP   , ONLY : REPSNM
+USE YOMLEG   , ONLY : NPMT
 
 #ifdef DOC
 
@@ -47,9 +49,15 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN) :: KM,KMLOC
-      REAL, INTENT(OUT) :: PEPSNM(0:NTMAX+2)
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN) :: KM,KMLOC
+REAL_B, INTENT(OUT) :: PEPSNM(0:NTMAX+2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JN
+
 
 !     ------------------------------------------------------------------
 
@@ -57,16 +65,17 @@
 !                 ------------
 
 
-      IF (KM.GT.0) THEN
-        PEPSNM(0:KM-1) = 0.0
-      ENDIF
+IF (KM > 0) THEN
+  PEPSNM(0:KM-1) = _ZERO_
+ENDIF
 
-      DO JN=KM,NTMAX+2
-        PEPSNM(JN) = REPSNM(NPMT(KM)+KMLOC-KM+JN)
-      ENDDO
+DO JN=KM,NTMAX+2
+  PEPSNM(JN) = REPSNM(NPMT(KM)+KMLOC-KM+JN)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PREPSNM
+RETURN
+END SUBROUTINE PREPSNM
+
 

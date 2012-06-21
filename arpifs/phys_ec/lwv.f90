@@ -1,10 +1,10 @@
-      SUBROUTINE LWV 
-     & ( KIDIA, KFDIA, KLON , KLEV , KUAER , KTRAER
-     & , PABCU, PB   , PBINT, PBSUR, PBTOP , PDBSL
-     & , PEMIS, PEMIW
-     & , PGA  , PGB  , PGASUR,PGBSUR,PGATOP, PGBTOP
-     & , PCNTRB,PFLUC
-     & )
+SUBROUTINE LWV &
+ &( KIDIA, KFDIA, KLON , KLEV , KUAER , KTRAER &
+ &, PABCU, PB   , PBINT, PBSUR, PBTOP , PDBSL &
+ &, PEMIS, PEMIW &
+ &, PGA  , PGB  , PGASUR,PGBSUR,PGATOP, PGBTOP &
+ &, PCNTRB,PFLUC &
+ &)
 
 !**** *LWV*   - LONGWAVE RADIATION, VERTICAL INTEGRATION
 
@@ -67,9 +67,23 @@
 !        JJ Morcrette 96-06-07 Surface LW window emissivity
 !-----------------------------------------------------------------------
 
-      USE YOELW    , ONLY : NINT     ,NIPD     ,NUA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOELW    , ONLY : NINT     ,NIPD     ,NUA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTRAER
+INTEGER_M :: KUAER
+
+
 
 !-----------------------------------------------------------------------
 
@@ -77,27 +91,30 @@
 !              ---------
 
 
-      REAL PABCU(KLON,NUA,3*KLEV+1)
-     &  ,  PB(KLON,NINT,KLEV+1)   , PBINT(KLON,KLEV+1)
-     &  ,  PBSUR(KLON,NINT)       , PBTOP(KLON,NINT)
-     &  ,  PDBSL(KLON,NINT,KLEV*2)
-     &  ,  PEMIS(KLON)            , PEMIW(KLON)
-     &  ,  PGA(KLON,NIPD,2,KLEV)  , PGB(KLON,NIPD,2,KLEV)
-     &  ,  PGASUR(KLON,NIPD,2)    , PGBSUR(KLON,NIPD,2)
-     &  ,  PGATOP(KLON,NIPD,2)    , PGBTOP(KLON,NIPD,2)
+REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
+  &,  PB(KLON,NINT,KLEV+1)   , PBINT(KLON,KLEV+1)&
+  &,  PBSUR(KLON,NINT)       , PBTOP(KLON,NINT)&
+  &,  PDBSL(KLON,NINT,KLEV*2)&
+  &,  PEMIS(KLON)            , PEMIW(KLON)&
+  &,  PGA(KLON,NIPD,2,KLEV)  , PGB(KLON,NIPD,2,KLEV)&
+  &,  PGASUR(KLON,NIPD,2)    , PGBSUR(KLON,NIPD,2)&
+  &,  PGATOP(KLON,NIPD,2)    , PGBTOP(KLON,NIPD,2)
 
-      REAL PCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  PFLUC(KLON,2,KLEV+1)
+REAL_B :: PCNTRB(KLON,KLEV+1,KLEV+1),  PFLUC(KLON,2,KLEV+1)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZADJD(KLON,KLEV+1)  , ZADJU(KLON,KLEV+1)
-     &  ,  ZDBDT(KLON,NINT,KLEV)
-     &  ,  ZDISD(KLON,KLEV+1)  , ZDISU(KLON,KLEV+1)
-     &  ,  ZDWFSU(KLON,NINT)
+REAL_B :: ZADJD(KLON,KLEV+1)  , ZADJU(KLON,KLEV+1)&
+  &,  ZDBDT(KLON,NINT,KLEV)&
+  &,  ZDISD(KLON,KLEV+1)  , ZDISU(KLON,KLEV+1)&
+  &,  ZDWFSU(KLON,NINT)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JA, JK, JL
+
 
 !-----------------------------------------------------------------------
 
@@ -107,19 +124,19 @@
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
 
-      DO JK=1,KLEV+1
-        DO JL=KIDIA,KFDIA
-          ZADJD(JL,JK)=0.
-          ZADJU(JL,JK)=0.
-          ZDISD(JL,JK)=0.
-          ZDISU(JL,JK)=0.
-        ENDDO
-      ENDDO
-      DO JA=1,NINT
-        DO JL=KIDIA,KFDIA
-          ZDWFSU(JL,JA)=0.
-        ENDDO
-      ENDDO
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    ZADJD(JL,JK)=_ZERO_
+    ZADJU(JL,JK)=_ZERO_
+    ZDISD(JL,JK)=_ZERO_
+    ZDISU(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
+DO JA=1,NINT
+  DO JL=KIDIA,KFDIA
+    ZDWFSU(JL,JA)=_ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -131,38 +148,38 @@
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
 
-      CALL LWVN 
-     &  ( KIDIA, KFDIA, KLON  , KLEV , KUAER
-     &  , PABCU, PDBSL, PGA   , PGB
-     &  , ZADJD, ZADJU, PCNTRB, ZDBDT, ZDWFSU  
-     &  )
+CALL LWVN &
+  &( KIDIA, KFDIA, KLON  , KLEV , KUAER &
+  &, PABCU, PDBSL, PGA   , PGB &
+  &, ZADJD, ZADJU, PCNTRB, ZDBDT, ZDWFSU  &
+  &)
 
 !     ------------------------------------------------------------------
 
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
 !                  ---------------------------------
 
-      CALL LWVD
-     &  ( KIDIA , KFDIA, KLON , KLEV  , KTRAER
-     &  , PABCU , ZDBDT, PGA  , PGB
-     &  , PCNTRB, ZDISD, ZDISU, ZDWFSU
-     &  )
+CALL LWVD &
+  &( KIDIA , KFDIA, KLON , KLEV  , KTRAER &
+  &, PABCU , ZDBDT, PGA  , PGB &
+  &, PCNTRB, ZDISD, ZDISU, ZDWFSU &
+  &)
 
 !     ------------------------------------------------------------------
 
 !*         2.3     EXCHANGE WITH THE BOUNDARIES
 !                  ----------------------------
 
-      CALL LWVB
-     &  ( KIDIA , KFDIA , KLON  , KLEV  , KUAER
-     &  , PABCU , ZADJD , ZADJU 
-     &  , PB    , PBINT , PBSUR , PBTOP
-     &  , ZDISD , ZDISU , PEMIS , PEMIW 
-     &  , PGASUR, PGBSUR, PGATOP, PGBTOP
-     &  , ZDWFSU,PFLUC  
-     &  )
+CALL LWVB &
+  &( KIDIA , KFDIA , KLON  , KLEV  , KUAER &
+  &, PABCU , ZADJD , ZADJU &
+  &, PB    , PBINT , PBSUR , PBTOP &
+  &, ZDISD , ZDISU , PEMIS , PEMIW &
+  &, PGASUR, PGBSUR, PGATOP, PGBTOP &
+  &, ZDWFSU,PFLUC  &
+  &)
 
 !-----------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LWV
+RETURN
+END SUBROUTINE LWV

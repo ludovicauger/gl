@@ -1,13 +1,13 @@
-      SUBROUTINE EXTGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,
-     &                  PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,
-     &                  KPCKF,KEXPB,PREAL)
+SUBROUTINE EXTGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
+                  &PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,&
+                  &KPCKF,KEXPB,PREAL)
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NPROMA
-      USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
-     &            NSLBR
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMGEM   , ONLY : NLOEN
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NPROMA
+USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
+USE YOMCT0   , ONLY : LELAM
+USE YOMGEM   , ONLY : NLOEN
 
 #ifdef DOC
 
@@ -77,15 +77,19 @@
 !            non polar values are stored in the elements 1 to NGPTOTG of PREAL.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTEGER,INTENT(IN)  :: KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP
-      LOGICAL,INTENT(IN)  :: LDIOGP
-      INTEGER,INTENT(IN)  :: KLENGPB,KSTAF,KPCKF,KEXPB
-      INTEGER,INTENT(IN)  :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
-      REAL   ,INTENT(IN)  :: PGPBUF(:)
+IMPLICIT NONE
+
+
+INTEGER_M,INTENT(IN)  :: KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP
+LOGICAL,INTENT(IN)  :: LDIOGP
+INTEGER_M,INTENT(IN)  :: KLENGPB,KSTAF,KPCKF,KEXPB
+INTEGER_M,INTENT(IN)  :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
+REAL_B   ,INTENT(IN)  :: PGPBUF(:)
 !     * first dimension of PREAL is kept to NDLON*(NDGL+2) for consistency with
 !       routines calling EXTGPF, but the useful dimension is actually NGPTOTG.
-      REAL   ,INTENT(OUT) :: PREAL(NDLON*(NDGL+2),KFIELDS)
+REAL_B   ,INTENT(OUT) :: PREAL(NDLON*(NDGL+2),KFIELDS)
 
-      END SUBROUTINE EXTGPF
+
+
+END SUBROUTINE EXTGPF

@@ -1,7 +1,11 @@
-      MODULE YOMVWRK
+MODULE YOMVWRK
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -16,10 +20,10 @@
 
 ! NPCKFTR  : packing factor for trajectory ( <=4)
 ! NEXPBTR  : number of bits used for exponent
-      CHARACTER CFVWRK*128 
-      CHARACTER CFVCMA*128 
-      INTEGER NPCKFTR 
-      INTEGER NEXPBTR 
-      LOGICAL LURWRK 
+CHARACTER CFVWRK*128
+CHARACTER CFVCMA*128
+INTEGER_M :: NPCKFTR
+INTEGER_M :: NEXPBTR
+LOGICAL LURWRK
 !     ------------------------------------------------------------------
-      END MODULE YOMVWRK
+END MODULE YOMVWRK

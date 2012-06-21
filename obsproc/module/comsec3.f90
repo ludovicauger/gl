@@ -1,6 +1,10 @@
-      MODULE COMSEC3
+MODULE COMSEC3
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*     COMSEC3 - BUFR SECTION 3
 
@@ -15,12 +19,12 @@
 !      NS3004           I   FLAG (DATA TYPE, COMPRESSION)
 !      NCMPBBP          I   COMPRESSION FLAG BIT POSITION
 
-      INTEGER NS3001 
-      INTEGER NS3002 
-      INTEGER NS3003 
-      INTEGER NS3004 
-      INTEGER NCMPBBP 
+INTEGER_M :: NS3001
+INTEGER_M :: NS3002
+INTEGER_M :: NS3003
+INTEGER_M :: NS3004
+INTEGER_M :: NCMPBBP
 
 !-----------------------------------------------------------------------
 
-      END MODULE COMSEC3
+END MODULE COMSEC3

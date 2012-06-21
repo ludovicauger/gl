@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE SUCOND ( KULOUT , KLEV , PETA )
+SUBROUTINE SUCOND ( KULOUT , KLEV , PETA )
 
 !**** *SUCOND* - INITIALIZE COMMON YOECND CONTROLLING LARGE-SCALE COND.
 
@@ -42,18 +42,32 @@
 !        ORIGINAL : 88-12-15
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RG
-      USE YOEPHY   , ONLY : LEEVAP
-      USE YOECND   , ONLY : CEVAPCU  ,REPFLM   ,REPFLS   ,REPQMI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCST   , ONLY : RG
+USE YOEPHY   , ONLY : LEEVAP
+USE YOECND   , ONLY : CEVAPCU  ,REPFLM   ,REPFLS   ,REPQMI
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KULOUT
+
+
 
 !      ----------------------------------------------------------------
 
 !*       0.    ARRAY DIMENSIONS
 !              ----------------
 
-      REAL PETA(KLEV)
+REAL_B :: PETA(KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK
+
 
 !      ----------------------------------------------------------------
 
@@ -61,25 +75,25 @@
 !              -------------------
 
 
-      DO JK=1,KLEV
-        IF(LEEVAP) THEN
-          CEVAPCU(JK)=1.93E-6*261.*SQRT(1.E3/(38.3*0.293)
-     &     *SQRT(PETA(JK))) * 0.5/RG
-        ELSE
-          CEVAPCU(JK)=0.0
-        ENDIF   
-      ENDDO
+DO JK=1,KLEV
+  IF(LEEVAP) THEN
+    CEVAPCU(JK)=1.93E-6_JPRB*261._JPRB*SQRT(1.E3_JPRB/(38.3_JPRB*0.293_JPRB)&
+     &*SQRT(PETA(JK))) * _HALF_/RG
+  ELSE
+    CEVAPCU(JK)=_ZERO_
+  ENDIF
+ENDDO
 
-      REPFLM=1.E-24
-      REPFLS=SQRT(REPFLM)
+REPFLM=1.E-24_JPRB
+REPFLS=SQRT(REPFLM)
 
-      REPQMI=1.E-12
-
-!     -----------------------------------------------------------------
-
-      WRITE(UNIT=KULOUT,FMT='('' COMMON YOECND '')')
+REPQMI=1.E-12_JPRB
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUCOND
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOECND '')')
+
+!     -----------------------------------------------------------------
+
+RETURN
+END SUBROUTINE SUCOND

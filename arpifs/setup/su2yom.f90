@@ -1,4 +1,4 @@
-      SUBROUTINE SU2YOM
+SUBROUTINE SU2YOM
 
 !**** *SU2YOM*  - Initialize level 2 commons and some higher
 
@@ -38,20 +38,24 @@
 !        CLIVE TEMPERTON: 90-01-16 : CALL ADDED TO SUMODE3
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NSTART   ,NSTOP
-      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT2, set default values.
 !              --------------------------------------
 
-      NSTAR2=NSTART
-      NSTOP2=NSTOP
-      NSTP=1
+NSTAR2=NSTART
+NSTOP2=NSTOP
+NSTP=1
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SU2YOM
+RETURN
+END SUBROUTINE SU2YOM

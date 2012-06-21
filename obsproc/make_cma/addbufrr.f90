@@ -1,7 +1,7 @@
-      SUBROUTINE ADDBUFRR(PREPORT ,KREPORT ,KREPLEN,
-     &                    KSLOT   ,KUNIT   ,CDUNIT ,
-     &                    PGLOBBUF,KGLOBBUF,KGLBUFP,
-     &                    KBUFMEL ,KBUFARL ,KNOBUFM )
+SUBROUTINE ADDBUFRR(PREPORT ,KREPORT ,KREPLEN,&
+                    &KSLOT   ,KUNIT   ,CDUNIT ,&
+                    &PGLOBBUF,KGLOBBUF,KGLBUFP,&
+                    &KBUFMEL ,KBUFARL ,KNOBUFM )
 
 !**** SUBROUTINE ADDBUFRR - ADD BUFR REPORT
 
@@ -53,31 +53,45 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,
-     &            LOBUFMER
+#include "tsmbkind.h"
+
+USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,LOBUFMER
 !     USE YOMCIOD  , ONLY : CLUNIT
-      USE YOMIOD   , ONLY : NOUT     ,NIORQTYP ,NFILETYP
+USE YOMIOD   , ONLY : NOUT     ,NIORQTYP ,NFILETYP
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDUNIT
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFARL
+INTEGER_M :: KGLBUFP
+INTEGER_M :: KNOBUFM
+INTEGER_M :: KREPLEN
+INTEGER_M :: KSLOT
+INTEGER_M :: KUNIT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDUNIT
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PREPORT (NPBFLI  )
+REAL_B ::PREPORT (NPBFLI  ),PGLOBBUF(NMXGRBUL)
 
-     & ,PGLOBBUF(NMXGRBUL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NPBFLI   )
+INTEGER_M ::KREPORT(NPBFLI   ),KGLOBBUF(NMXGIBUL),KBUFMEL (NMXBR   )
 
-     & ,KGLOBBUF(NMXGIBUL)
 
-     & ,KBUFMEL (NMXBR   ) 
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, IGLBUFP, ILENIN, ILENOUT, INOBUFM,&
+             &IORQTYP, IUNIT, IUNITS, JCOPY
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
@@ -87,82 +101,82 @@
 
 !*          1.1         FILE RESIDENT (WRITE IT OUT)
 
-      IF(.NOT.LOBUFMER)                  THEN
-        ILENIN   = KREPLEN
-        ILENOUT  = ILENIN
-        IUNIT    = KUNIT
-        CLUNIT   = CDUNIT
-        IUNITS   = 0
-        IORQTYP  = NIORQTYP(21)
-        CLFILEN  = 'BUFR'
-        IFILETYP = NFILETYP( 3)
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   KREPORT,ILENIN,ILENOUT,IUNITS)
+IF(.NOT.LOBUFMER)                  THEN
+  ILENIN   = KREPLEN
+  ILENOUT  = ILENIN
+  IUNIT    = KUNIT
+  CLUNIT   = CDUNIT
+  IUNITS   = 0
+  IORQTYP  = NIORQTYP(21)
+  CLFILEN  = 'BUFR'
+  IFILETYP = NFILETYP( 3)
+  CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+   &KREPORT,ILENIN,ILENOUT,IUNITS)
 !    1              PREPORT,ILENIN,ILENOUT,IUNITS)
-        IF(IUNITS.NE.-1)      THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBUFRR; IO ERROR'')')
-          WRITE(NOUT,'('' UNIT STATUS= '',I10)') IUNITS
-          WRITE(NOUT,'('' UNIT NAME  = '',A)')   CLUNIT
-          WRITE(NOUT,'('' UNIT NO.   = '',I10)') IUNIT
-          CALL ENDRUN
-        ENDIF
+  IF(IUNITS /= -1)      THEN
+    WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBUFRR; IO ERROR'')')
+    WRITE(NOUT,'('' UNIT STATUS= '',I10)') IUNITS
+    WRITE(NOUT,'('' UNIT NAME  = '',A)')   CLUNIT
+    WRITE(NOUT,'('' UNIT NO.   = '',I10)') IUNIT
+    CALL ABOR1('SUBROUTINE ADDBUFRR')
+  ENDIF
 
 !*          1.2         MEMORY RESIDENT (COPY IT)
 
-      ELSE
+ELSE
 
 !*          1.2.1       PRESET
 
-        INOBUFM = KNOBUFM + 1
-        IGLBUFP = KGLBUFP + KREPLEN
+  INOBUFM = KNOBUFM + 1
+  IGLBUFP = KGLBUFP + KREPLEN
 
 !*          1.2.2       CHECK IF:
 !                       1. ENOUGH SPACE
 !                       2. TOTOAL NO. OF BUFR MESSAGES NOT EXCEEDED
 
-        IF(IGLBUFP.GT.NMXGIBUL)               THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBUFRR'')')
-          WRITE(NOUT,'('' NOT ENOUGH SPACE TO STORE BUFR REPORT'')')  
-          WRITE(NOUT,'('' LEN. OF SPACE PROVIDED: '',I10)') NMXGIBUL 
-          WRITE(NOUT,'('' LEN. OF SPACE ASKED   : '',I10)') IGLBUFP
-          CALL ENDRUN
-        ENDIF
+  IF(IGLBUFP > NMXGIBUL)               THEN
+    WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBUFRR'')')
+    WRITE(NOUT,'('' NOT ENOUGH SPACE TO STORE BUFR REPORT'')')
+    WRITE(NOUT,'('' LEN. OF SPACE PROVIDED: '',I10)') NMXGIBUL
+    WRITE(NOUT,'('' LEN. OF SPACE ASKED   : '',I10)') IGLBUFP
+    CALL ABOR1('SUBROUTINE ADDBUFRR')
+  ENDIF
 
-        IF(INOBUFM.GT.NMXBR   )               THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBUFRR'')')
-          WRITE(NOUT,'('' TOO MANY BUFR OUTPUT MESSAGES'')')  
-          WRITE(NOUT,'('' EXPECTED NO. MESSAGES: '',I10)') NMXBR
-          CALL ENDRUN
-        ENDIF
+  IF(INOBUFM > NMXBR   )               THEN
+    WRITE(NOUT,'(''0ERROR IN SUBROUTINE ADDBUFRR'')')
+    WRITE(NOUT,'('' TOO MANY BUFR OUTPUT MESSAGES'')')
+    WRITE(NOUT,'('' EXPECTED NO. MESSAGES: '',I10)') NMXBR
+    CALL ABOR1('SUBROUTINE ADDBUFRR')
+  ENDIF
 
 !*          1.2.3       COPY
 
-        DO JCOPY = 1 , KREPLEN
+  DO JCOPY = 1 , KREPLEN
 !        PGLOBBUF(KGLBUFP+JCOPY) = PREPORT(JCOPY)
-          KGLOBBUF(KGLBUFP+JCOPY) = KREPORT(JCOPY)
-        ENDDO
+    KGLOBBUF(KGLBUFP+JCOPY) = KREPORT(JCOPY)
+  ENDDO
 
 !*          1.2.4       UPDATE OUTPUT BUFR ARRAY POSITION
 
-        KGLBUFP = IGLBUFP
+  KGLBUFP = IGLBUFP
 
 !*          1.2.5       UPDATE BUFR LENGTHS TABLE
 
-        KBUFMEL(INOBUFM) = KREPLEN
+  KBUFMEL(INOBUFM) = KREPLEN
 
 !*          1.2.6       UPDATE NO. OF OUTPUT BUFR REPORTS
 
-        KNOBUFM  = INOBUFM
+  KNOBUFM  = INOBUFM
 
 !*          1.2.7       UPDATE LENGTH OF OUTPUT BUFR ARRAY
 
-        KBUFARL  = KBUFARL + KREPLEN
-      ENDIF
+  KBUFARL  = KBUFARL + KREPLEN
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE ADDBUFRR
+RETURN
+END SUBROUTINE ADDBUFRR

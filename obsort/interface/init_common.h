@@ -1,5 +1,9 @@
-      SUBROUTINE init_common(log_io, CDNAME)
-      implicit none
-      integer, intent(in)       :: log_io
-      character*(*), intent(in) :: CDNAME
-      END SUBROUTINE init_common
+SUBROUTINE init_common(log_io, CDNAME)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, intent(in)       :: log_io
+character*(*), intent(in) :: CDNAME
+END SUBROUTINE init_common

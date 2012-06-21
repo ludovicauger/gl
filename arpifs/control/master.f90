@@ -1,6 +1,11 @@
-      PROGRAM MASTER
-      CALL CNT0
-      STOP
-      END
+PROGRAM MASTER
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+CALL CNT0
+STOP
+END
+
 
 

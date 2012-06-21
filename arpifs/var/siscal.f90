@@ -1,4 +1,4 @@
-      SUBROUTINE SISCAL(KLEV,KLON,PT1,PSP1,PT2,PSP2,PSC,KNLON)
+SUBROUTINE SISCAL(KLEV,KLON,PT1,PSP1,PT2,PSP2,PSC,KNLON)
 
 !**** *SISCAL*  - Scalar product for mass variable
 
@@ -48,33 +48,48 @@
 !        L. Isaksen : 96-04-04 Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RCPD
-      USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PT1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP1(KNLON)
-      REAL PT2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP2(KNLON)
-      REAL PSC(KNLON)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RCPD
+USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
+
+
+REAL_B :: PT1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP1(KNLON)
+REAL_B :: PT2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP2(KNLON)
+REAL_B :: PSC(KNLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDT, JLEV, JLON
+
 !     ------------------------------------------------------------------
 
 !*       1.    Computes scalar product.
 !              ------------------------
 
-      DO JLON=1,KNLON
-        PSC(JLON)=PSP1(JLON)*PSP2(JLON)*SIRPRG/SIRPRN*.5
-      ENDDO
-      DO JLEV=1,NFLEVG
-        DO JLON=1,KNLON
-          IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-          PSC(JLON)=PSC(JLON)+PT1(IDT)*PT2(IDT)*SIDELP(JLEV)*RCPD/
-     &              SITR*.5
-        ENDDO
-      ENDDO
+DO JLON=1,KNLON
+  PSC(JLON)=PSP1(JLON)*PSP2(JLON)*SIRPRG/SIRPRN*_HALF_
+ENDDO
+DO JLEV=1,NFLEVG
+  DO JLON=1,KNLON
+    IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+    PSC(JLON)=PSC(JLON)+PT1(IDT)*PT2(IDT)*SIDELP(JLEV)*RCPD/SITR*_HALF_
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SISCAL
+RETURN
+END SUBROUTINE SISCAL
+
 

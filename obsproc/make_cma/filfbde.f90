@@ -1,11 +1,11 @@
-      SUBROUTINE FILFBDE(KBODYE,PBODYE,
-     &                   KVNM  ,KVCT  ,
-     &                   PVCR1 ,PVCR2 ,
-     &                   PVAL  ,POMAN ,POMFG,
-     &                   PFOERR,POERR ,PRERR,PPERR,PFGERR,
-     &                   KPVFLG,KANFLG,KDST ,KDEV1,
-     &                   PFGCC1,PFGCC2,
-     &                   KENTSN                             )
+SUBROUTINE FILFBDE(KBODYE,PBODYE,&
+                   &KVNM  ,KVCT  ,&
+                   &PVCR1 ,PVCR2 ,&
+                   &PVAL  ,POMAN ,POMFG,&
+                   &PFOERR,POERR ,PRERR,PPERR,PFGERR,&
+                   &KPVFLG,KANFLG,KDST ,KDEV1,&
+                   &PFGCC1,PFGCC2,&
+                   &KENTSN                             )
 
 !**** SUBROUTINE FILFBDE - FILL UP BODY ENTRY 
 
@@ -68,20 +68,46 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXBEL
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMRDFL  ,NCMFLG   ,
-     &            NCMDSTA  ,NCMDEV1  ,NCMESQN  ,NCMPPP   ,NCMPRL   ,
-     &            NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,NCMOER   ,
-     &            NCMRER   ,NCMPER   ,NCMFGE   ,NCMFGC1  ,NCMFGC2
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PBODYE (NMXBEL)
+USE YOMCMA   , ONLY : NMXBEL
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMRDFL  ,NCMFLG   ,&
+            &NCMDSTA  ,NCMDEV1  ,NCMESQN  ,NCMPPP   ,NCMPRL   ,&
+            &NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,NCMOER   ,&
+            &NCMRER   ,NCMPER   ,NCMFGE   ,NCMFGC1  ,NCMFGC2
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KANFLG
+INTEGER_M :: KDEV1
+INTEGER_M :: KDST
+INTEGER_M :: KENTSN
+INTEGER_M :: KPVFLG
+INTEGER_M :: KVCT
+INTEGER_M :: KVNM
+
+!     DUMMY REAL SCALARS
+REAL_B :: PFGCC1
+REAL_B :: PFGCC2
+REAL_B :: PFGERR
+REAL_B :: PFOERR
+REAL_B :: POERR
+REAL_B :: POMAN
+REAL_B :: POMFG
+REAL_B :: PPERR
+REAL_B :: PRERR
+REAL_B :: PVAL
+REAL_B :: PVCR1
+REAL_B :: PVCR2
+
+REAL_B ::PBODYE (NMXBEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KBODYE (NMXBEL)
+INTEGER_M ::KBODYE (NMXBEL)
 
 !-----------------------------------------------------------------------
 
@@ -95,87 +121,87 @@
 
 !*          1.1         VARIABLE NUMBER
 
-      KBODYE(NCMVNM ) = KVNM
+KBODYE(NCMVNM ) = KVNM
 
 !*          1.2         TYPE OF VERTICAL COORDINATE
 
-      KBODYE(NCMVCO ) = KVCT
+KBODYE(NCMVCO ) = KVCT
 
 !*          1.3         VERTICAL COORDINATE REFERENCE 1
 
-      PBODYE(NCMPPP ) = PVCR1
+PBODYE(NCMPPP ) = PVCR1
 
 !*          1.4         VERTICAL COORDINATE REFERENCE 2
 
-      PBODYE(NCMPRL ) = PVCR2
+PBODYE(NCMPRL ) = PVCR2
 
 !*          1.5         OBSERVED VALUE
 
-      PBODYE(NCMVAR ) = PVAL
+PBODYE(NCMVAR ) = PVAL
 
 !*          1.6         OBSERVED MINUS ANALYSED VALUE
 
-      PBODYE(NCMOMN ) = POMAN
+PBODYE(NCMOMN ) = POMAN
 
 !*          1.7         OBSERVED MINUS FIRST GUESS VALUE
 
-      PBODYE(NCMOMF ) = POMFG
+PBODYE(NCMOMF ) = POMFG
 
 !*          1.8         FINAL OBSERVATION ERROR
 
-      PBODYE(NCMFOE ) = PFOERR
+PBODYE(NCMFOE ) = PFOERR
 
 !*          1.9         OBSERVATION ERROR
 
-      PBODYE(NCMOER ) = POERR
+PBODYE(NCMOER ) = POERR
 
 !*          1.10        REPRESENTATIVNESS ERROR
 
-      PBODYE(NCMRER ) = PRERR
+PBODYE(NCMRER ) = PRERR
 
 !*          1.11        PERSISTENCE ERROR
 
-      PBODYE(NCMPER ) = PPERR
+PBODYE(NCMPER ) = PPERR
 
 !*          1.12        FIRST GUESS ERROR
 
-      PBODYE(NCMFGE ) = PFGERR
+PBODYE(NCMFGE ) = PFGERR
 
 !*          1.13        PRESSURE AND VARIABLE FLAGS
 
-      KBODYE(NCMRDFL) = KPVFLG
+KBODYE(NCMRDFL) = KPVFLG
 
 !*          1.14        ANALYSIS FLAGS
 
-      KBODYE(NCMFLG ) = KANFLG
+KBODYE(NCMFLG ) = KANFLG
 
 !*          1.15        STATUS
 
-      KBODYE(NCMDSTA) = KDST
+KBODYE(NCMDSTA) = KDST
 
 !*          1.16        GENERAL EVENTS
 
-      KBODYE(NCMDEV1) = KDEV1
+KBODYE(NCMDEV1) = KDEV1
 
 !*          1.17        BLACKLIST EVENTS (DEFAULT KEPT)
 
 
 !*          1.18        FIRST GUESS CHECK CONSTANT 1
 
-      PBODYE(NCMFGC1) = PFGCC1
+PBODYE(NCMFGC1) = PFGCC1
 
 !*          1.19        FIRST GUESS CHECK CONSTANT 2
 
-      PBODYE(NCMFGC2) = PFGCC2
+PBODYE(NCMFGC2) = PFGCC2
 
 !*          1.20        BODY ENTRY SQ. NO.
 
-      KBODYE(NCMESQN) = KENTSN
+KBODYE(NCMESQN) = KENTSN
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE FILFBDE
+RETURN
+END SUBROUTINE FILFBDE

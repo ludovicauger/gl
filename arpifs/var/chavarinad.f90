@@ -1,4 +1,4 @@
-      SUBROUTINE CHAVARINAD
+SUBROUTINE CHAVARINAD
 
 !**** *CHAVARINAD*    - Change of Variable
 
@@ -43,24 +43,28 @@
 !        M.Hamrud     15:12:95 Remove NCNTVAR=3
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCNTVAR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NCNTVAR
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
 !*    1.    CHANGE VARIABLE.
 !           ----------------
 
-      IF      (NCNTVAR.EQ.1)THEN
+IF      (NCNTVAR == 1)THEN
 !       DO NOTHING      
-      ELSEIF (NCNTVAR.EQ.2)THEN
-        CALL CVAR2INAD
-      ELSE
-        CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARINAD')
-      ENDIF
+ELSEIF (NCNTVAR == 2)THEN
+  CALL CVAR2INAD
+ELSE
+  CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARINAD')
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CHAVARINAD
+RETURN
+END SUBROUTINE CHAVARINAD

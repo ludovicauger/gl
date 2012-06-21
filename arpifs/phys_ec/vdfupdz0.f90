@@ -1,8 +1,8 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE VDFUPDZ0(KIDIA,KFDIA,KLON,KLEV,LDLAND,LDSICE,
-     &                   PUM1,PVM1,
-     &                   PTM1,PQM1,PAPHM1,PGEOM1,PUSTR,PVSTR,PAHFS,
-     &                   PEVAP,PTSM1M,PCHAR,PZ0M,PZ0H,PZ0Q,PBUO,PZDL)
+SUBROUTINE VDFUPDZ0(KIDIA,KFDIA,KLON,KLEV,LDLAND,LDSICE,&
+                   &PUM1,PVM1,&
+                   &PTM1,PQM1,PAPHM1,PGEOM1,PUSTR,PVSTR,PAHFS,&
+                   &PEVAP,PTSM1M,PCHAR,PZ0M,PZ0H,PZ0Q,PBUO,PZDL)
 !     ------------------------------------------------------------------
 
 !**   *VDFUPDZ0* - COMPUTES Z0M,Z0H,Z0Q OVER SEA; SETS Z0H,Z0Q OVER LAND
@@ -69,22 +69,42 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOEVDF   , ONLY : RKAP     ,RVDIFTS  ,RZ0ICE   ,REPDU2   ,
-     &            REPUST   ,RNUM     ,RNUH     ,RNUQ     ,RPARZI
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+#include "tsmbkind.h"
 
-      LOGICAL   LDLAND(KLON),LDSICE(KLON)
-      REAL PUM1(KLON,KLEV),PVM1(KLON,KLEV)    ,PTM1(KLON,KLEV)  ,
-     &     PQM1(KLON,KLEV),PAPHM1(KLON,KLEV+1),PGEOM1(KLON,KLEV),
-     &     PUSTR(KLON)    ,PVSTR(KLON)        ,PAHFS(KLON)      ,
-     &     PEVAP(KLON)    ,PTSM1M(KLON)       ,PZ0M(KLON)       ,
-     &     PZ0H(KLON)     ,PZ0Q(KLON)         ,PBUO(KLON)       ,
-     &     PZDL(KLON)     ,PCHAR(KLON)
+USE YOEVDF   , ONLY : RKAP     ,RVDIFTS  ,RZ0ICE   ,REPDU2   ,&
+            &REPUST   ,RNUM     ,RNUH     ,RNUQ     ,RPARZI
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+LOGICAL   LDLAND(KLON),LDSICE(KLON)
+REAL_B :: PUM1(KLON,KLEV),PVM1(KLON,KLEV)    ,PTM1(KLON,KLEV)  ,&
+     &PQM1(KLON,KLEV),PAPHM1(KLON,KLEV+1),PGEOM1(KLON,KLEV),&
+     &PUSTR(KLON)    ,PVSTR(KLON)        ,PAHFS(KLON)      ,&
+     &PEVAP(KLON)    ,PTSM1M(KLON)       ,PZ0M(KLON)       ,&
+     &PZ0H(KLON)     ,PZ0Q(KLON)         ,PBUO(KLON)       ,&
+     &PZDL(KLON)     ,PCHAR(KLON)
 
 !*    LOCAL STORAGE
 !     ----- -------
 
-      LOGICAL LO
+LOGICAL LO
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCON2, ZDU2, ZIPBL, ZRO, ZROWQ, ZROWT, ZTPFAC2,&
+          &ZTPFAC3, ZTPFAC4, ZUST, ZUST2, ZUST4, ZWST2
+
 
 
 !     ------------------------------------------------------------------
@@ -93,15 +113,15 @@
 !               ---------- ----------
 
 
-      ZTPFAC2=1./RVDIFTS
-      ZTPFAC3=1.-ZTPFAC2
-      ZTPFAC4=1.+ZTPFAC3
+ZTPFAC2=_ONE_/RVDIFTS
+ZTPFAC3=_ONE_-ZTPFAC2
+ZTPFAC4=_ONE_+ZTPFAC3
 
-      ZCON2  =2./3.
+ZCON2  =_TWO_/3._JPRB
 
 !     PBL HEIGHT FOR W* - EFFECT
 
-      ZIPBL=RPARZI
+ZIPBL=RPARZI
 
 !     ------------------------------------------------------------------
 
@@ -110,38 +130,37 @@
 !                  ROUGHNESS LENGTHS
 
 
-      DO JL=KIDIA,KFDIA
-        ZRO=PAPHM1(JL,KLEV+1)/
-     &   ( RD*(PTM1(JL,KLEV)*(1.+RETV*PQM1(JL,KLEV))) )
-        ZROWQ=PEVAP(JL)
-        ZROWT=PAHFS(JL)/RCPD
-        PBUO(JL)=RG*(-RETV*ZROWQ-ZROWT/PTSM1M(JL))/ZRO
-        ZUST4=PUSTR(JL)**2+PVSTR(JL)**2
+DO JL=KIDIA,KFDIA
+  ZRO=PAPHM1(JL,KLEV+1)/( RD*(PTM1(JL,KLEV)*(_ONE_+RETV*PQM1(JL,KLEV))) )
+  ZROWQ=PEVAP(JL)
+  ZROWT=PAHFS(JL)/RCPD
+  PBUO(JL)=RG*(-RETV*ZROWQ-ZROWT/PTSM1M(JL))/ZRO
+  ZUST4=PUSTR(JL)**2+PVSTR(JL)**2
 
 !     APPLY W* CORRECTION
 
-        IF (PBUO(JL) .GT. 0.) THEN
-          ZWST2=(PBUO(JL)*ZIPBL)**ZCON2
-          ZDU2=MAX(REPDU2,PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2)
-          ZUST4=ZUST4*((ZDU2+ZWST2)/ZDU2)**2
-        ENDIF
+  IF (PBUO(JL)  >  _ZERO_) THEN
+    ZWST2=(PBUO(JL)*ZIPBL)**ZCON2
+    ZDU2=MAX(REPDU2,PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2)
+    ZUST4=ZUST4*((ZDU2+ZWST2)/ZDU2)**2
+  ENDIF
 
-        ZUST2= SQRT(ZUST4)/ZRO
-        ZUST=MAX(SQRT(ZUST2),REPUST)
-        PZDL(JL)=-PGEOM1(JL,KLEV)*RKAP*PBUO(JL)/(RG*ZUST**3)
+  ZUST2= SQRT(ZUST4)/ZRO
+  ZUST=MAX(SQRT(ZUST2),REPUST)
+  PZDL(JL)=-PGEOM1(JL,KLEV)*RKAP*PBUO(JL)/(RG*ZUST**3)
 
-        IF (LDLAND(JL)) THEN
+  IF (LDLAND(JL)) THEN
 
 !        PZ0M RETAINS ITS LAND VALUE
 !        PZ0H RETAINS ITS LAND VALUE
 
-          PZ0Q(JL)=PZ0H(JL)
-        ELSE
-          IF (LDSICE(JL)) THEN
-            PZ0M(JL)=RZ0ICE
-            PZ0H(JL)=RZ0ICE
-            PZ0Q(JL)=RZ0ICE
-          ELSE
+    PZ0Q(JL)=PZ0H(JL)
+  ELSE
+    IF (LDSICE(JL)) THEN
+      PZ0M(JL)=RZ0ICE
+      PZ0H(JL)=RZ0ICE
+      PZ0Q(JL)=RZ0ICE
+    ELSE
 
 
 !        A :  - VERTICAL DIFFUSION AT ALL MODEL LEVELS
@@ -165,13 +184,13 @@
 !             - Z0M, Z0H, Z0Q WITH NU/U* SCALING AT LOW WIND SPEEDS
 !               AND Z0M=0.018(U*)**2/G AT HIGH WIND SPEED
 
-            PZ0M(JL)=RNUM/ZUST + (PCHAR(JL)/RG)*ZUST2
-            PZ0H(JL)=RNUH/ZUST
-            PZ0Q(JL)=RNUQ/ZUST
+      PZ0M(JL)=RNUM/ZUST + (PCHAR(JL)/RG)*ZUST2
+      PZ0H(JL)=RNUH/ZUST
+      PZ0Q(JL)=RNUQ/ZUST
 
-          ENDIF
-        ENDIF
-      ENDDO
+    ENDIF
+  ENDIF
+ENDDO
 
-      RETURN
-      END SUBROUTINE VDFUPDZ0
+RETURN
+END SUBROUTINE VDFUPDZ0

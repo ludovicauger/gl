@@ -1,4 +1,4 @@
-      SUBROUTINE BALAD(LDADD,PNOR,KFIELD,KSMAX,KASN0,KSEFRE,PVOR,PZ)
+SUBROUTINE BALAD(LDADD,PNOR,KFIELD,KSMAX,KASN0,KSEFRE,PVOR,PZ)
 
 !**** *BALAD*  - Selfadjoint linear balance equation
 
@@ -65,61 +65,79 @@
 !                          3DVAR (designed to replace FLTLBAL/FLTLBALAD)
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : ROMEGA   ,RA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      LOGICAL LDADD
-      REAL PNOR
-      REAL PVOR(KFIELD,KSEFRE),PZ(KFIELD,KSEFRE)
-      INTEGER KASN0(0:KSMAX)
+USE YOMCST   , ONLY : ROMEGA   ,RA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KSEFRE
+INTEGER_M :: KSMAX
+
+
+LOGICAL LDADD
+REAL_B :: PNOR
+REAL_B :: PVOR(KFIELD,KSEFRE),PZ(KFIELD,KSEFRE)
+INTEGER_M :: KASN0(0:KSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IN, IN1, IN2, JF, JM, JN, JNM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA, ZB, ZCC
+
 !     -----------------------------------------------------------------
 
 !*    1. SOLVE LINEAR BALANCE EQUATION.
 !        ------------------------------
 
-      ZCC=-2.*ROMEGA*RA**2*PNOR
-      DO JF=1,KFIELD
-        IF(.NOT.LDADD)THEN
-          DO JNM=1,KSEFRE
-            PZ(JF,JNM)=0.
-          ENDDO
-        ENDIF
+ZCC=-_TWO_*ROMEGA*RA**2*PNOR
+DO JF=1,KFIELD
+  IF(.NOT.LDADD)THEN
+    DO JNM=1,KSEFRE
+      PZ(JF,JNM)=_ZERO_
+    ENDDO
+  ENDIF
 !       The mean is always zero
-        PZ(JF,KASN0(0))=0.
-        DO JM=(1-KSMAX),KSMAX-1
-          IN1=MAX(1,ABS(JM))
-          IF (2*((KSMAX-IN1)/2).EQ.(KSMAX-IN1)) THEN
+  PZ(JF,KASN0(0))=_ZERO_
+  DO JM=(1-KSMAX),KSMAX-1
+    IN1=MAX(1,ABS(JM))
+    IF (2*((KSMAX-IN1)/2) == (KSMAX-IN1)) THEN
 !          Last coefficient is not computed (to ensure bijectivity)
-            IN2=KSMAX-1
-          ELSE
-            IN2=KSMAX
-          ENDIF
+      IN2=KSMAX-1
+    ELSE
+      IN2=KSMAX
+    ENDIF
 !        first line of matrix
-          IN=IN1
-          ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))/REAL((2*IN+3)*(2*IN+1)))*
-     &     (1.-1./REAL(IN+1))
-          PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)
-     &     +ZCC/(IN*(IN+1))*ZB*PVOR(JF,KASN0(IN+1)+JM)
+    IN=IN1
+    ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM),JPRB)/REAL((2*IN+3)*(2*IN+1),JPRB))*&
+     &(_ONE_-_ONE_/REAL(IN+1,JPRB))
+    PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)&
+     &+ZCC/(IN*(IN+1))*ZB*PVOR(JF,KASN0(IN+1)+JM)
 !        central lines of tridiagonal matrix
-          IF (IN1+1.LT.IN2-1) THEN
-            DO JN=IN1+1,IN2-1
-              IN=JN
-              ZA=SQRT(REAL((IN+JM)*(IN-JM))/REAL((2*IN+1)*(2*IN-1)))*
-     &         (1.+1./REAL(IN))
-              ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM))
-     &               /REAL((2*IN+3)*(2*IN+1)))
-     &           *(1.-1./REAL(IN+1))
-              PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)+ZCC/(IN*(IN+1))*
-     &         (ZA*PVOR(JF,KASN0(IN-1)+JM)+ZB*PVOR(JF,KASN0(IN+1)+JM))
-            ENDDO
-          ENDIF
-!        last line of matrix (drop high order term)
-          IN=IN2
-          ZA=SQRT(REAL((IN+JM)*(IN-JM))/REAL((2*IN+1)*(2*IN-1)))*
-     &     (1.+1./REAL(IN))
-          PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)
-     &     +ZCC/(IN*(IN+1))*ZA*PVOR(JF,KASN0(IN-1)+JM)
-        ENDDO
+    IF (IN1+1 < IN2-1) THEN
+      DO JN=IN1+1,IN2-1
+        IN=JN
+        ZA=SQRT(REAL((IN+JM)*(IN-JM),JPRB)/REAL((2*IN+1)*(2*IN-1),JPRB))*&
+         &(_ONE_+_ONE_/REAL(IN,JPRB))
+        ZB=SQRT(REAL((IN+1+JM)*(IN+1-JM),JPRB)&
+         &/REAL((2*IN+3)*(2*IN+1),JPRB))&
+         &*(_ONE_-_ONE_/REAL(IN+1,JPRB))
+        PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)+ZCC/(IN*(IN+1))*&
+         &(ZA*PVOR(JF,KASN0(IN-1)+JM)+ZB*PVOR(JF,KASN0(IN+1)+JM))
       ENDDO
-      RETURN
-      END SUBROUTINE BALAD
+    ENDIF
+!        last line of matrix (drop high order term)
+    IN=IN2
+    ZA=SQRT(REAL((IN+JM)*(IN-JM),JPRB)/REAL((2*IN+1)*(2*IN-1),JPRB))*&
+     &(_ONE_+_ONE_/REAL(IN,JPRB))
+    PZ(JF,KASN0(IN)+JM)=PZ(JF,KASN0(IN)+JM)&
+     &+ZCC/(IN*(IN+1))*ZA*PVOR(JF,KASN0(IN-1)+JM)
+  ENDDO
+ENDDO
+RETURN
+END SUBROUTINE BALAD

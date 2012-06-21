@@ -1,38 +1,42 @@
-      MODULE YOECLD
+MODULE YOECLD
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOECLD* - CONTROL PARAMETERS FOR DIAGNOSTIC CLOUDS
 !     -----------------------------------------------------------------
 
-      REAL,ALLOCATABLE:: CETA(:) 
+REAL_B,ALLOCATABLE:: CETA(:)
 
-      REAL RANVA 
-      REAL RANVB 
-      REAL RANVH 
-      REAL RCCA 
-      REAL RCCB 
-      REAL RCCC 
-      REAL RCFCT 
-      REAL RCLWMR 
-      REAL RCSCAL 
-      REAL RETAHB 
-      REAL RETAMB 
-      REAL RLOIA 
-      REAL RLOIB 
-      REAL RLOIC 
-      REAL RLOID 
-      REAL RLONIA 
-      REAL RLONIB 
-      REAL RRHH 
-      REAL RRHL 
-      REAL RRHM 
-      REAL RGAMMAS 
-      REAL REPSCR 
-      REAL REPSEC 
-      LOGICAL LOMEGA 
+REAL_B :: RANVA
+REAL_B :: RANVB
+REAL_B :: RANVH
+REAL_B :: RCCA
+REAL_B :: RCCB
+REAL_B :: RCCC
+REAL_B :: RCFCT
+REAL_B :: RCLWMR
+REAL_B :: RCSCAL
+REAL_B :: RETAHB
+REAL_B :: RETAMB
+REAL_B :: RLOIA
+REAL_B :: RLOIB
+REAL_B :: RLOIC
+REAL_B :: RLOID
+REAL_B :: RLONIA
+REAL_B :: RLONIB
+REAL_B :: RRHH
+REAL_B :: RRHL
+REAL_B :: RRHM
+REAL_B :: RGAMMAS
+REAL_B :: REPSCR
+REAL_B :: REPSEC
+LOGICAL LOMEGA
 
 
 
@@ -68,4 +72,4 @@
 !  REPSEC:  REAL     MINIMUM HORIZONTAL CLOUD COVER (SECURITY FACTOR)
 !  LOMEGA:  LOGICAL  SWITCH FOR OMEGA-FILTER ON MIDDLE CLOUD
 !     ------------------------------------------------------------------
-      END MODULE YOECLD
+END MODULE YOECLD

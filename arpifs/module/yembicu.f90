@@ -1,7 +1,11 @@
-      MODULE YEMBICU
+MODULE YEMBICU
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !  ----------------------------------------------------------------------
 
@@ -15,12 +19,12 @@
 
 !     Arrays for relaxation
 
-      REAL,ALLOCATABLE:: EALFA(:,:) 
-      REAL,ALLOCATABLE:: REPA(:) 
-      INTEGER,ALLOCATABLE:: NFALFA(:) 
-      INTEGER,ALLOCATABLE:: NEAL(:) 
-      INTEGER,ALLOCATABLE:: NNAL(:) 
-      INTEGER,ALLOCATABLE:: NMAL(:) 
+REAL_B,ALLOCATABLE:: EALFA(:,:)
+REAL_B,ALLOCATABLE:: REPA(:)
+INTEGER_M,ALLOCATABLE:: NFALFA(:)
+INTEGER_M,ALLOCATABLE:: NEAL(:)
+INTEGER_M,ALLOCATABLE:: NNAL(:)
+INTEGER_M,ALLOCATABLE:: NMAL(:)
 
 !     POINTER statements :
 
@@ -28,4 +32,4 @@
 !      containing pointers :
 
 !  ------------------------------------------------------------------
-      END MODULE YEMBICU
+END MODULE YEMBICU

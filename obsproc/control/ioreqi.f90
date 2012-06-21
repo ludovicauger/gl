@@ -1,5 +1,5 @@
-      SUBROUTINE IOREQI(KIORQTYP,KFILETYP,CDNAME,KUNIT,CDUNIT,
-     &                  KBUFER,KBUFLIN,KBUFLOUT,KUNITS)
+SUBROUTINE IOREQI(KIORQTYP,KFILETYP,CDNAME,KUNIT,CDUNIT,&
+                  &KBUFER,KBUFLIN,KBUFLOUT,KUNITS)
 
 !**** SUBROUTINE IOREQI - HAT ROUTINE FOR IO (INTEGER)
 
@@ -52,17 +52,32 @@
 
 
 !     USE YOMCIOD  , ONLY : CLUNIT
-      USE YOMIOD   , ONLY : NOUT     ,NIORQTYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDNAME,CDUNIT
+USE YOMIOD   , ONLY : NOUT     ,NIORQTYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFLIN
+INTEGER_M :: KBUFLOUT
+INTEGER_M :: KFILETYP
+INTEGER_M :: KIORQTYP
+INTEGER_M :: KUNIT
+INTEGER_M :: KUNITS
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDNAME,CDUNIT
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KBUFER(KBUFLIN)
+INTEGER_M ::KBUFER(KBUFLIN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILENIN, ILENOUT, IUNIT, IUNITS
+
 !*
 !-----------------------------------------------------------------------
 
@@ -70,101 +85,99 @@
 !        1.       I/O REQUEST PREPARATION
 !                 -----------------------
 
-      IUNIT   = KUNIT
-      CLUNIT  = CDUNIT
-      IUNITS  = KUNITS
+IUNIT   = KUNIT
+CLUNIT  = CDUNIT
+IUNITS  = KUNITS
 
-      ILENIN  = KBUFLIN
-      ILENOUT = KBUFLOUT
+ILENIN  = KBUFLIN
+ILENOUT = KBUFLOUT
 !*
 !-----------------------------------------------------------------------
 
 !        2.       OPEN FILE
 !                 ---------
 
-      IF(KIORQTYP.EQ.NIORQTYP( 1).OR.
-     &   KIORQTYP.EQ.NIORQTYP( 2).OR.
-     &   KIORQTYP.EQ.NIORQTYP( 3).OR.
-     &   KIORQTYP.EQ.NIORQTYP( 4).OR.
-     &   KIORQTYP.EQ.NIORQTYP( 5).OR.
-     &   KIORQTYP.EQ.NIORQTYP( 6)    )        THEN
+IF(KIORQTYP == NIORQTYP( 1).OR.&
+   &KIORQTYP == NIORQTYP( 2).OR.&
+   &KIORQTYP == NIORQTYP( 3).OR.&
+   &KIORQTYP == NIORQTYP( 4).OR.&
+   &KIORQTYP == NIORQTYP( 5).OR.&
+   &KIORQTYP == NIORQTYP( 6)    )        THEN
 
 !*          2.1   OPEN
 
-        CALL IOOPEN(KIORQTYP,KFILETYP,IUNIT,CLUNIT)
+  CALL IOOPEN(KIORQTYP,KFILETYP,IUNIT,CLUNIT)
 !*
 !-----------------------------------------------------------------------
 
 !        3.       READ FILE
 !                 ---------
 
-      ELSEIF(KIORQTYP.EQ.NIORQTYP(11))       THEN
+ELSEIF(KIORQTYP == NIORQTYP(11))       THEN
 
 !*          3.1   READ IN
 
-        CALL IOREADI(KFILETYP,CDNAME,IUNIT,CLUNIT,KBUFER,ILENIN,
-     &   ILENOUT,IUNITS)
+  CALL IOREADI(KFILETYP,CDNAME,IUNIT,CLUNIT,KBUFER,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        4.       WRITE OUT FILE
 !                 --------------
 
-      ELSEIF(KIORQTYP.EQ.NIORQTYP(21))       THEN
+ELSEIF(KIORQTYP == NIORQTYP(21))       THEN
 
 !*          4.1   WRITE OUT
 
-        CALL IOWRITEI(KFILETYP,IUNIT,CLUNIT,KBUFER,ILENIN,
-     &   ILENOUT,IUNITS)
+  CALL IOWRITEI(KFILETYP,IUNIT,CLUNIT,KBUFER,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        5.       CLOSE FILE
 !                 ----------
 
-      ELSEIF(KIORQTYP.EQ.NIORQTYP(31))       THEN
+ELSEIF(KIORQTYP == NIORQTYP(31))       THEN
 
 !*          5.1   CLOSE
 
-        CALL IOCLOSE(KFILETYP,IUNIT,CLUNIT)
+  CALL IOCLOSE(KFILETYP,IUNIT,CLUNIT)
 !*
 !-----------------------------------------------------------------------
 
 !        6.       REWIND FILE
 !                 -----------
 
-      ELSEIF(KIORQTYP.EQ.NIORQTYP(41))       THEN
+ELSEIF(KIORQTYP == NIORQTYP(41))       THEN
 
 !*          6.1   REWIND
 
-        CALL IOREWIND(KFILETYP,IUNIT,CLUNIT)
+  CALL IOREWIND(KFILETYP,IUNIT,CLUNIT)
 !*
 !-----------------------------------------------------------------------
 
 !        7.       UNKNOWN IO REQUEST
 !                 ------------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREQI'')')
-        WRITE(NOUT,'('' UNKNOWN IO REQUEST: '',I10)') KIORQTYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREQI'')')
+  WRITE(NOUT,'('' UNKNOWN IO REQUEST: '',I10)') KIORQTYP
+  CALL ABOR1('SUBROUTINE IOREQI')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        8.       RESET INPUT ARGUMENTS
 !                 ---------------------
 
-      KUNIT    = IUNIT
-      CDUNIT   = CLUNIT
-      KUNITS   = IUNITS
+KUNIT    = IUNIT
+CDUNIT   = CLUNIT
+KUNITS   = IUNITS
 
-      KBUFLOUT = ILENOUT
+KBUFLOUT = ILENOUT
 !*
 !-----------------------------------------------------------------------
 
 !        9.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE IOREQI
+RETURN
+END SUBROUTINE IOREQI

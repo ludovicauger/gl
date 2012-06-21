@@ -1,4 +1,4 @@
-      SUBROUTINE LEGTRI (PSIN,KCP,KDIM,PALP)
+SUBROUTINE LEGTRI (PSIN,KCP,KDIM,PALP)
 
 !**** *LEGTRI* - *LEGENDRE FUNCTIONS FOR A TRIANGULAR TRUNCATION.
 
@@ -37,7 +37,27 @@
 
 !          NONE.
 
-      REAL PALP(KDIM)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCP
+INTEGER_M :: KDIM
+
+!     DUMMY REAL SCALARS
+REAL_B :: PSIN
+
+REAL_B :: PALP(KDIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IC, ICP, II, IM, IM2, JM1, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z2M, ZCOS, ZE1, ZE2, ZF1M, ZF2M, ZM, ZN, ZN2, ZRE1, ZSIN
+
 
 !     ------------------------------------------------------------------
 
@@ -45,8 +65,8 @@
 !                 ----------- --------
 
 
-      ZSIN=PSIN
-      ICP=KCP
+ZSIN=PSIN
+ICP=KCP
 
 !     ------------------------------------------------------------------
 
@@ -54,39 +74,39 @@
 !                 -------------
 
 
-      IC=ICP-1
-      ZCOS=SQRT(1.-ZSIN**2)
-      II=2
-      PALP(1)=1.
-      ZF1M=SQRT(3.)
-      PALP(2)=ZF1M*ZSIN
-      DO JM1=1,ICP
-        IM=JM1-1
-        ZM=IM
-        Z2M=ZM+ZM
-        ZRE1=SQRT(Z2M+3.)
-        ZE1=1./ZRE1
-        IF(IM.EQ.0) GO TO 201
-        ZF2M=ZF1M*ZCOS/SQRT(Z2M)
-        ZF1M=ZF2M*ZRE1
-        II=II+1
-        PALP(II)=ZF2M
-        IF(IM.EQ.IC) GO TO 203
-        II=II+1
-        PALP(II)=ZF1M*ZSIN
-        IF(JM1.EQ.IC) GO TO 203
-  201   CONTINUE
-        IM2=IM+2
-        DO JN=IM2,IC
-          ZN=JN
-          ZN2=ZN**2
-          ZE2=SQRT((4.*ZN2-1.)/(ZN2-ZM**2))
-          II=II+1
-          PALP(II)=ZE2*(ZSIN*PALP(II-1)-ZE1*PALP(II-2))
-          ZE1=1./ZE2
-        ENDDO
-  203   continue
-      ENDDO
+IC=ICP-1
+ZCOS=SQRT(_ONE_-ZSIN**2)
+II=2
+PALP(1)=_ONE_
+ZF1M=SQRT(3._JPRB)
+PALP(2)=ZF1M*ZSIN
+DO JM1=1,ICP
+  IM=JM1-1
+  ZM=IM
+  Z2M=ZM+ZM
+  ZRE1=SQRT(Z2M+3._JPRB)
+  ZE1=_ONE_/ZRE1
+  IF(IM == 0) GO TO 201
+  ZF2M=ZF1M*ZCOS/SQRT(Z2M)
+  ZF1M=ZF2M*ZRE1
+  II=II+1
+  PALP(II)=ZF2M
+  IF(IM == IC) GO TO 203
+  II=II+1
+  PALP(II)=ZF1M*ZSIN
+  IF(JM1 == IC) GO TO 203
+  201 CONTINUE
+  IM2=IM+2
+  DO JN=IM2,IC
+    ZN=JN
+    ZN2=ZN**2
+    ZE2=SQRT((4._JPRB*ZN2-_ONE_)/(ZN2-ZM**2))
+    II=II+1
+    PALP(II)=ZE2*(ZSIN*PALP(II-1)-ZE1*PALP(II-2))
+    ZE1=_ONE_/ZE2
+  ENDDO
+  203 continue
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -94,7 +114,8 @@
 !                 -------
 
 
-      RETURN
-      END SUBROUTINE LEGTRI
+RETURN
+END SUBROUTINE LEGTRI
+
 
 

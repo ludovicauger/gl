@@ -1,215 +1,222 @@
-      SUBROUTINE EMIS_MW(ISENSOR,PANGL,ZANGL,
-     &                   PU10,PV10,PLS,PTS,PSN,PWS,PEM)
+SUBROUTINE EMIS_MW(ISENSOR,PANGL,ZANGL,PU10,PV10,PLS,PTS,PSN,PWS,PEM)
 
-C     PURPOSE.
-C     -------
-C     Routine called by TOVCLR to compute microwave surface emissivity 
-C     for various surface conditions
+!     PURPOSE.
+!     -------
+!     Routine called by TOVCLR to compute microwave surface emissivity 
+!     for various surface conditions
 
-C     INTERFACE.
-C     ---------
-C     call emis_mw(ISENSOR,PANGL,PLS,PTS,PSN,PWS,PEM)
+!     INTERFACE.
+!     ---------
+!     call emis_mw(ISENSOR,PANGL,PLS,PTS,PSN,PWS,PEM)
 
-C     ARGUMENTS
-C     ---------
-C     ISENSOR - input satellite sensor indicator
-C     PANGL - input satellite nadir angle (deg)
-C     ZANGL - input satellite zenith angle (deg)
-C     PU10- input model 10m wind U component
-C     PV10- input model 10m wind V component
-C     PLS - input model land/sea flag
-C     PTS - input model skin temperature
-C     PSN - input model snow cover
-C     PWS - input model soil moisture
-C     PEM - output microwave surface emissivity        
- 
-C     EXTERNALS
-C     ---------
-C     * none * all routines self contained here
+!     ARGUMENTS
+!     ---------
+!     ISENSOR - input satellite sensor indicator
+!     PANGL - input satellite nadir angle (deg)
+!     ZANGL - input satellite zenith angle (deg)
+!     PU10- input model 10m wind U component
+!     PV10- input model 10m wind V component
+!     PLS - input model land/sea flag
+!     PTS - input model skin temperature
+!     PSN - input model snow cover
+!     PWS - input model soil moisture
+!     PEM - output microwave surface emissivity        
 
-C     AUTHOR
-C     ------
-C     Tony McNally - March 1998
+!     EXTERNALS
+!     ---------
+!     * none * all routines self contained here
 
-C     MODIFICATIONS
-C     -------------
-C     * none *
-C
-      REAL PANGL,ZANGL,RZANGL,SIN2,COS2,
-     * PU10,PV10,ZWSP,PLS,PTS,PSN,PWS,PEM(47) 
-      INTEGER ISENSOR
-C
-C     0.0 Pre-convert angles to radians      
-C     ---------------------------------
-      RZANGL = ZANGL*3.14/180.00
-      COS2=COS(PANGL*3.14/180.00)**2
-      SIN2=SIN(PANGL*3.14/180.00)**2
-C
-C     0.1 Pre-compute surface wind speed     
-C     ----------------------------------
-      ZWSP = SQRT( PU10*PU10 + PV10*PV10 ) 
-C
-      PEM(:)=0.99
- 
-C     *** VARIOUS CONDITIONS NOW FOLLOW FOR EMISSIVITY ESTIMATION ***
-C     ===============================================================
-C
-C     1.0 Ice free open sea or mixed ice               
-C     ==================================
-      IF(NINT(PLS).EQ.0.AND.PTS.GE.265.0) THEN
-      PEM(:)=0.60
+!     AUTHOR
+!     ------
+!     Tony McNally - March 1998
 
-      IF (ISENSOR.EQ.1) THEN !msu
-C      polarization of msu-1 and msu-3     
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,50.3*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,50.3*1E9,REF,EH)
-       PEM(21) = EV*COS2 + EH*SIN2 
-
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,55.0*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,55.0*1E9,REF,EH)
-       PEM(23) = EV*COS2 + EH*SIN2   
- 
-C      polarization of msu-2 and msu-4
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,53.7*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,53.7*1E9,REF,EH)
-       PEM(22) = EH*COS2 + EV*SIN2    
-
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,58.0*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,58.0*1E9,REF,EH)
-       PEM(24) = EH*COS2 + EV*SIN2   
-
-      ELSE IF(ISENSOR.EQ.3) THEN !amsu-a
-
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,23.8*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,23.8*1E9,REF,EH)
-       PEM(28) = EV*COS2 + EH*SIN2
-
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,31.4*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,31.4*1E9,REF,EH)
-       PEM(29) = EV*COS2 + EH*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,50.3*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,50.3*1E9,REF,EH)
-       PEM(30) = EV*COS2 + EH*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,52.8*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,52.8*1E9,REF,EH)
-       PEM(31) = EV*COS2 + EH*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,53.6*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,53.6*1E9,REF,EH)
-       PEM(32) = EH*COS2 + EV*SIN2
-
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,54.4*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,54.4*1E9,REF,EH)
-       PEM(33) = EH*COS2 + EV*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,54.9*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,54.9*1E9,REF,EH)
-       PEM(34) = EV*COS2 + EH*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,55.5*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,55.5*1E9,REF,EH)
-       PEM(35) = EH*COS2 + EV*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,57.3*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,57.3*1E9,REF,EH)
-       PEM(36:41) = EH*COS2 + EV*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,89.0*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,89.0*1E9,REF,EH)
-       PEM(42) = EV*COS2 + EH*SIN2
- 
-      ELSE IF(ISENSOR.EQ.4) THEN !amsu-b
-      
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,89.0*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,89.0*1E9,REF,EH)
-       PEM(43) = EV*COS2 + EH*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,150.0*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,150.0*1E9,REF,EH)
-       PEM(44) = EV*COS2 + EH*SIN2
- 
-       CALL REFL(ZWSP,RZANGL,'V',PTS,36.5,183.3*1E9,REF,EV)
-       CALL REFL(ZWSP,RZANGL,'H',PTS,36.5,183.3*1E9,REF,EH)
-       PEM(45:47) = EV*COS2 + EH*SIN2
- 
-      ELSE
- 
-       CALL ABOR1('NO SENSOR TYPE FOR MW EMISSIVITY')
-
-      ENDIF
-
-      RETURN
-
-      ENDIF
+!     MODIFICATIONS
+!     -------------
+!     * none *
 
 
-C     2.0 Sea ice
-C     ===========
+#include "tsmbkind.h"
 
-C     2.1 Exposed sea ice
-C     -------------------
-      IF(NINT(PLS).EQ.0.AND.PTS.LT.273.0) THEN
-C      PRINT*,'FOUND EXPOSED SEA ICE',PLS,PTS,PSN,PWS
-       PEM(:)=0.97
-       RETURN
-      ENDIF
+IMPLICIT NONE
+REAL_B :: PANGL,ZANGL,RZANGL,SIN2,COS2,&
+ &PU10,PV10,ZWSP,PLS,PTS,PSN,PWS,PEM(47) 
+INTEGER_M :: ISENSOR
 
-C     2.2 Sea ice with snow cover
-C     ---------------------------
-      IF(NINT(PLS).EQ.0.AND.PTS.LT.271.0.AND.PSN.GT.0.0) THEN
-       PEM(:)=0.90
-C      PRINT*,'FOUND SEA ICE WITH SNOW COVER',PLS,PTS,PSN,PWS
-       RETURN
-      ENDIF
+!     LOCAL REAL SCALARS
+REAL_B :: EH, EV, REF
 
 
-C     3.0 Land
-C     ========
+!     0.0 Pre-convert angles to radians      
+!     ---------------------------------
+RZANGL = ZANGL*3.14_JPRB/180.00_JPRB
+COS2=COS(PANGL*3.14_JPRB/180.00_JPRB)**2
+SIN2=SIN(PANGL*3.14_JPRB/180.00_JPRB)**2
 
-C     3.1 Exposed dry land
-C     --------------------
-      IF(NINT(PLS).EQ.1.AND.PSN.LE.0.0.AND.PWS.LE.10.0) THEN
-C      PRINT*,'FOUND EXPOSED DRY LAND',PLS,PTS,PSN,PWS
-       PEM(:)=0.92
-       RETURN
-      ENDIF
+!     0.1 Pre-compute surface wind speed     
+!     ----------------------------------
+ZWSP = SQRT( PU10*PU10 + PV10*PV10 )
 
-C     3.2 Exposed moist land or light snow cover
-C     ------------------------------------------
-      IF(NINT(PLS).EQ.1.AND.PSN.LE.20.0.AND.PWS.GT.10.0) THEN
-C      PRINT*,'FOUND EXPOSED MOIST LAND',PLS,PTS,PSN,PWS
-       PEM(:)=0.95
-       RETURN
-      ENDIF
+PEM(:)=0.99_JPRB
 
-C     3.3 Land with deep snow cover
-C     -----------------------------
-      IF(NINT(PLS).EQ.1.AND.PSN.GT.20.0.AND.PSN.LE.80.0) THEN 
-       IF(PTS.LE.265.0) THEN
-C        PRINT*,'FOUND LAND WITH LIGHT SNOW COVER',PLS,PTS,PSN,PWS
-         PEM(:)=0.83
-         RETURN
-       ELSE
-         PEM(:)=0.95 !revert to moist land value 
-         RETURN
-       ENDIF
-      ENDIF
+!     *** VARIOUS CONDITIONS NOW FOLLOW FOR EMISSIVITY ESTIMATION ***
+!     ===============================================================
 
-C     3.4 Land with very deep snow cover
-C     ----------------------------------
-      IF(NINT(PLS).EQ.1.AND.PSN.GT.80.0) THEN
-       IF(PTS.LE.265.0) THEN
-C       PRINT*,'FOUND LAND WITH DEEP SNOW COVER',PLS,PTS,PSN,PWS
-        PEM(:)=0.80
-        RETURN
-       ELSE
-        PEM(:)=0.95 !revert to moist land value 
-        RETURN
-       ENDIF
-      ENDIF
+!     1.0 Ice free open sea or mixed ice               
+!     ==================================
+IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
+  PEM(:)=0.60_JPRB
+
+  IF (ISENSOR == 1) THEN !msu
+!      polarization of msu-1 and msu-3     
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,50.3_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,50.3_JPRB*1E9_JPRB,REF,EH)
+    PEM(21) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,55.0_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,55.0_JPRB*1E9_JPRB,REF,EH)
+    PEM(23) = EV*COS2 + EH*SIN2
+
+!      polarization of msu-2 and msu-4
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,53.7_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,53.7_JPRB*1E9_JPRB,REF,EH)
+    PEM(22) = EH*COS2 + EV*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,58.0_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,58.0_JPRB*1E9_JPRB,REF,EH)
+    PEM(24) = EH*COS2 + EV*SIN2
+
+  ELSEIF(ISENSOR == 3) THEN !amsu-a
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,23.8_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,23.8_JPRB*1E9_JPRB,REF,EH)
+    PEM(28) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,31.4_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,31.4_JPRB*1E9_JPRB,REF,EH)
+    PEM(29) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,50.3_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,50.3_JPRB*1E9_JPRB,REF,EH)
+    PEM(30) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,52.8_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,52.8_JPRB*1E9_JPRB,REF,EH)
+    PEM(31) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,53.6_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,53.6_JPRB*1E9_JPRB,REF,EH)
+    PEM(32) = EH*COS2 + EV*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,54.4_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,54.4_JPRB*1E9_JPRB,REF,EH)
+    PEM(33) = EH*COS2 + EV*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,54.9_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,54.9_JPRB*1E9_JPRB,REF,EH)
+    PEM(34) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,55.5_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,55.5_JPRB*1E9_JPRB,REF,EH)
+    PEM(35) = EH*COS2 + EV*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,57.3_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,57.3_JPRB*1E9_JPRB,REF,EH)
+    PEM(36:41) = EH*COS2 + EV*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,89.0_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,89.0_JPRB*1E9_JPRB,REF,EH)
+    PEM(42) = EV*COS2 + EH*SIN2
+
+  ELSEIF(ISENSOR == 4) THEN !amsu-b
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,89.0_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,89.0_JPRB*1E9_JPRB,REF,EH)
+    PEM(43) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,150.0_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,150.0_JPRB*1E9_JPRB,REF,EH)
+    PEM(44) = EV*COS2 + EH*SIN2
+
+    CALL REFL(ZWSP,RZANGL,'V',PTS,36.5_JPRB,183.3_JPRB*1E9_JPRB,REF,EV)
+    CALL REFL(ZWSP,RZANGL,'H',PTS,36.5_JPRB,183.3_JPRB*1E9_JPRB,REF,EH)
+    PEM(45:47) = EV*COS2 + EH*SIN2
+
+  ELSE
+
+    CALL ABOR1('NO SENSOR TYPE FOR MW EMISSIVITY')
+
+  ENDIF
+
+  RETURN
+
+ENDIF
 
 
-      RETURN
-      END
+!     2.0 Sea ice
+!     ===========
+
+!     2.1 Exposed sea ice
+!     -------------------
+IF(NINT(PLS) == 0.AND.PTS < 273.0_JPRB) THEN
+!      PRINT*,'FOUND EXPOSED SEA ICE',PLS,PTS,PSN,PWS
+  PEM(:)=0.97_JPRB
+  RETURN
+ENDIF
+
+!     2.2 Sea ice with snow cover
+!     ---------------------------
+IF(NINT(PLS) == 0.AND.PTS < 271.0_JPRB.AND.PSN > _ZERO_) THEN
+  PEM(:)=0.90_JPRB
+!      PRINT*,'FOUND SEA ICE WITH SNOW COVER',PLS,PTS,PSN,PWS
+  RETURN
+ENDIF
+
+
+!     3.0 Land
+!     ========
+
+!     3.1 Exposed dry land
+!     --------------------
+IF(NINT(PLS) == 1.AND.PSN <= _ZERO_.AND.PWS <= 10.0_JPRB) THEN
+!      PRINT*,'FOUND EXPOSED DRY LAND',PLS,PTS,PSN,PWS
+  PEM(:)=0.92_JPRB
+  RETURN
+ENDIF
+
+!     3.2 Exposed moist land or light snow cover
+!     ------------------------------------------
+IF(NINT(PLS) == 1.AND.PSN <= 20.0_JPRB.AND.PWS > 10.0_JPRB) THEN
+!      PRINT*,'FOUND EXPOSED MOIST LAND',PLS,PTS,PSN,PWS
+  PEM(:)=0.95_JPRB
+  RETURN
+ENDIF
+
+!     3.3 Land with deep snow cover
+!     -----------------------------
+IF(NINT(PLS) == 1.AND.PSN > 20.0_JPRB.AND.PSN <= 80.0_JPRB) THEN
+  IF(PTS <= 265.0_JPRB) THEN
+!        PRINT*,'FOUND LAND WITH LIGHT SNOW COVER',PLS,PTS,PSN,PWS
+    PEM(:)=0.83_JPRB
+    RETURN
+  ELSE
+    PEM(:)=0.95_JPRB !revert to moist land value
+    RETURN
+  ENDIF
+ENDIF
+
+!     3.4 Land with very deep snow cover
+!     ----------------------------------
+IF(NINT(PLS) == 1.AND.PSN > 80.0_JPRB) THEN
+  IF(PTS <= 265.0_JPRB) THEN
+!       PRINT*,'FOUND LAND WITH DEEP SNOW COVER',PLS,PTS,PSN,PWS
+    PEM(:)=0.80_JPRB
+    RETURN
+  ELSE
+    PEM(:)=0.95_JPRB !revert to moist land value
+    RETURN
+  ENDIF
+ENDIF
+
+
+RETURN
+END SUBROUTINE EMIS_MW

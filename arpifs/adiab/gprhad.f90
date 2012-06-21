@@ -1,6 +1,6 @@
-      SUBROUTINE GPRHAD(KPROMA,KSTART,KPROF,KFLEV
-     &                 ,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH
-     &                 ,PES5,PRESF5,PQ5,PT5)
+SUBROUTINE GPRHAD(KPROMA,KSTART,KPROF,KFLEV &
+                 &,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH &
+                 &,PES5,PRESF5,PQ5,PT5)
 
 !**** *GPRHAD* - COMPUTES ES AND RH FROM T AND Q - ADJOINT
 
@@ -57,27 +57,50 @@
 !     Per Unden : 1997-04-29  Use Tetens formula with new coefficients
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY   , ONLY : LNEIGE
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-      USE YOMCT0B  , ONLY : LECMWF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
+USE YOMPHY   , ONLY : LNEIGE
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+USE YOMCT0B  , ONLY : LECMWF
 
-      REAL PQ(KPROMA,KFLEV)
-      REAL PT(KPROMA,KFLEV)
-      REAL PRESF(KPROMA,KFLEV)
-      REAL PES(KPROMA,KFLEV)
-      REAL PRH(KPROMA,KFLEV)
-      REAL PES5(KPROMA,KFLEV)
-      REAL PQ5(KPROMA,KFLEV)
-      REAL PT5(KPROMA,KFLEV)
-      REAL PRESF5(KPROMA,KFLEV)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY REAL SCALARS
+REAL_B :: PRHMAX
+REAL_B :: PRHMIN
+
+
+
+REAL_B :: PQ(KPROMA,KFLEV)
+REAL_B :: PT(KPROMA,KFLEV)
+REAL_B :: PRESF(KPROMA,KFLEV)
+REAL_B :: PES(KPROMA,KFLEV)
+REAL_B :: PRH(KPROMA,KFLEV)
+REAL_B :: PES5(KPROMA,KFLEV)
+REAL_B :: PQ5(KPROMA,KFLEV)
+REAL_B :: PT5(KPROMA,KFLEV)
+REAL_B :: PRESF5(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: RTICECU, ZALFAAD, ZDAL, ZDELTA, ZRH, ZRH5
+
 !     ------------------------------------------------------------------
 
 !*       0.    FUNCTIONS.
@@ -91,63 +114,62 @@
 !*       1.    COMPUTES ES AND RH.
 !              -------------------
 
-      DO JLEV=1,KFLEV
-        DO JL=KSTART,KPROF
-          ZRH5=(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.))
-     &         /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))
-          IF(ZRH5.GT.PRHMIN .AND. ZRH5.LT.PRHMAX) THEN
-            ZRH=PRH(JL,JLEV)
-          ELSE
-            ZRH=0.0
-          ENDIF
-          PRH(JL,JLEV)=0.
-          PRESF(JL,JLEV)=PRESF(JL,JLEV)+PQ5(JL,JLEV)*(RETV+1.)
-     &                   /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))*ZRH
-          PQ(JL,JLEV)=PQ(JL,JLEV)+(PRESF5(JL,JLEV)*(RETV+1.))
-     &                /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))*ZRH
-          PQ(JL,JLEV)=PQ(JL,JLEV)-(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*
-     &                            (RETV+1.))/
-     &                ((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2*RETV*
-     &                PES5(JL,JLEV)*ZRH
-          PES(JL,JLEV)=PES(JL,JLEV)-
-     &                 (PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.))/
-     &                 ((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2*
-     &                 (1.+RETV*PQ5(JL,JLEV))*ZRH
-        ENDDO
-        IF(LECMWF) THEN
-          DO JL=KSTART,KPROF
-            ZDAL=PES(JL,JLEV)
-            IF(PT5(JL,JLEV).LE.RTICE) ZDAL=0.
-            IF(PT5(JL,JLEV).GE.RTWAT) ZDAL=0.
-            IF( ( (PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE) )**2 .GE. 1. ) THEN
-              ZALFAAD=0.
-            ELSE
-              ZALFAAD=2.*(PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE)**2*ZDAL
-            ENDIF
-            PT(JL,JLEV)=PT(JL,JLEV)+
-     &                  (RETV+1.)*FOEEWMAD(PES(JL,JLEV),PT5(JL,JLEV),
-     &                                     ZALFAAD)
-          ENDDO
-        ELSE
-          IF(LNEIGE) THEN
-            DO JL=KSTART,KPROF
-              ZDELTA=MAX(0.,SIGN(1.,RTT-PT5(JL,JLEV)))
-              PT(JL,JLEV)=PT(JL,JLEV)+
-     &                  FOEWAD(PES(JL,JLEV),PT5(JL,JLEV),ZDELTA)
-            ENDDO
-          ELSE
-            DO JL=KSTART,KPROF
-              ZDELTA=0.0
-              PT(JL,JLEV)=PT(JL,JLEV)+
-     &                  FOEWAD(PES(JL,JLEV),PT5(JL,JLEV),ZDELTA)
-            ENDDO
-          ENDIF
-        ENDIF
+DO JLEV=1,KFLEV
+  DO JL=KSTART,KPROF
+    ZRH5=(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))
+    IF(ZRH5 > PRHMIN .AND. ZRH5 < PRHMAX) THEN
+      ZRH=PRH(JL,JLEV)
+    ELSE
+      ZRH=_ZERO_
+    ENDIF
+    PRH(JL,JLEV)=_ZERO_
+    PRESF(JL,JLEV)=PRESF(JL,JLEV)+PQ5(JL,JLEV)*(RETV+_ONE_)&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))*ZRH
+    PQ(JL,JLEV)=PQ(JL,JLEV)+(PRESF5(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))*ZRH
+    PQ(JL,JLEV)=PQ(JL,JLEV)-(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*&
+     &(RETV+_ONE_))/&
+     &((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2*RETV*&
+     &PES5(JL,JLEV)*ZRH
+    PES(JL,JLEV)=PES(JL,JLEV)-&
+     &(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+_ONE_))/&
+     &((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2*&
+     &(_ONE_+RETV*PQ5(JL,JLEV))*ZRH
+  ENDDO
+  IF(LECMWF) THEN
+    DO JL=KSTART,KPROF
+      ZDAL=PES(JL,JLEV)
+      IF(PT5(JL,JLEV) <= RTICE) ZDAL=_ZERO_
+      IF(PT5(JL,JLEV) >= RTWAT) ZDAL=_ZERO_
+      IF( ( (PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE) )**2  >=  _ONE_ ) THEN
+        ZALFAAD=_ZERO_
+      ELSE
+        ZALFAAD=_TWO_*(PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE)**2*ZDAL
+      ENDIF
+      PT(JL,JLEV)=PT(JL,JLEV)+&
+       &(RETV+_ONE_)*FOEEWMAD(PES(JL,JLEV),PT5(JL,JLEV),&
+       &ZALFAAD)
+    ENDDO
+  ELSE
+    IF(LNEIGE) THEN
+      DO JL=KSTART,KPROF
+        ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT5(JL,JLEV)))
+        PT(JL,JLEV)=PT(JL,JLEV)+FOEWAD(PES(JL,JLEV),PT5(JL,JLEV),ZDELTA)
       ENDDO
+    ELSE
+      DO JL=KSTART,KPROF
+        ZDELTA=_ZERO_
+        PT(JL,JLEV)=PT(JL,JLEV)+FOEWAD(PES(JL,JLEV),PT5(JL,JLEV),ZDELTA)
+      ENDDO
+    ENDIF
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPRHAD
+RETURN
+END SUBROUTINE GPRHAD
+
 
 

@@ -1,4 +1,4 @@
-      SUBROUTINE FIRST(KSET)
+SUBROUTINE FIRST(KSET)
 
 !**** SUBROUTINE FIRST - CONTROL FIRST GUESS CHECK DECISIONS
 
@@ -37,19 +37,36 @@
 !     ------------------------------------------------------------------
 
 
-      USE PARDIMO  , ONLY : JPNUMV
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMNLV
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMSCC   , ONLY : LSCDPR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE PARDIMO  , ONLY : JPNUMV
+USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMNLV
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN
+USE YOMLUN   , ONLY : NULOUT
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMSCC   , ONLY : LSCDPR
 
 
-      INTEGER IVRBLS(JPNUMV)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSET
+
+
+
+
+INTEGER_M :: IVRBLS(JPNUMV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IABNOB, IBODLN, ICMHLN, ICMNLV, ICMRLN, ICMVNM,&
+             &ICURPO, ILEV, IOBTYP, ISQN, JNLV, JOBS, JV
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLNOTFND
+
 
 #include "fcobs.h"
 !*
@@ -60,42 +77,41 @@
 
 !*          1.0   INFORM
 
-      IF(KSET.EQ.1)
-     &WRITE(NULOUT,'('' *** FIRST GUESS CHECK '')')
+IF(KSET == 1)WRITE(NULOUT,'('' *** FIRST GUESS CHECK '')')
 
 !*          1.1   OBSERVATION TYPE
 
-      IOBTYP  = MOD(MTYPOB(KSET),100)
-      LLNOTFND = .FALSE.
-      DO JV = 1, JPNUMV
-        IVRBLS(JV) = 0
-      ENDDO
+IOBTYP  = MOD(MTYPOB(KSET),100)
+LLNOTFND = .FALSE.
+DO JV = 1, JPNUMV
+  IVRBLS(JV) = 0
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       LOOP OVER THE SET, REPORT BY REPORT
 !                 -----------------------------------
 
-      OBS_LOOP: DO JOBS = 1,MLNSET(KSET)
+OBS_LOOP: DO JOBS = 1,MLNSET(KSET)
 
 !*          2.1   FIND OUT OBSERVATION POINTER AND HEADER INFO
 
-        IABNOB = MABNOB(JOBS,KSET)
-        ICURPO = MOBPNT(IABNOB)
-        ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
-        ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
-        IBODLN = INTREA(ROBSAR(ICURPO+NCMBLN))
-        ICMNLV = INTREA(ROBSAR(ICURPO+NCMNLV))
+  IABNOB = MABNOB(JOBS,KSET)
+  ICURPO = MOBPNT(IABNOB)
+  ICMRLN = INTREA(ROBSAR(ICURPO+NCMRLN))
+  ICMHLN = INTREA(ROBSAR(ICURPO+NCMHLN))
+  IBODLN = INTREA(ROBSAR(ICURPO+NCMBLN))
+  ICMNLV = INTREA(ROBSAR(ICURPO+NCMNLV))
 
 !*          2.2   LOOP OVER THE REPORT
 
-        DAT_LOOP: DO JNLV = 1, ICMNLV
-          ILEV = ICURPO+ICMHLN+(JNLV-1)*IBODLN
+  DAT_LOOP: DO JNLV = 1, ICMNLV
+    ILEV = ICURPO+ICMHLN+(JNLV-1)*IBODLN
 
 !*          2.3   WHICH VARIABLE
 
-          ICMVNM = INTREA(ROBSAR(ILEV+NCMVNM))
-          ISQN   = INTREA(ROBSAR(ILEV+NCMESQN))
+    ICMVNM = INTREA(ROBSAR(ILEV+NCMVNM))
+    ISQN   = INTREA(ROBSAR(ILEV+NCMESQN))
 !*
 !     ------------------------------------------------------------------
 
@@ -105,32 +121,32 @@
 !*          3.1   FIRST GUESS CHECK FOR U/V, U10M/V10M AND AMBIG U/V
 !                 - BOTH COMPONENTS ARE CHECKED AT THE SAME TIME
 
-          IF(ICMVNM.EQ.NVNUMB( 1) .OR. ICMVNM.EQ.NVNUMB(56) .OR.
-     &       ICMVNM.EQ.NVNUMB(62)) THEN
-            CALL FGWND(KSET,JOBS,ROBSAR(ICURPO+1),ICMRLN,ISQN)
-          ELSEIF(ICMVNM.EQ.NVNUMB( 2) .OR. ICMVNM.EQ.NVNUMB(57) .OR.
-     &            ICMVNM.EQ.NVNUMB(61)) THEN
-            CONTINUE
+    IF(ICMVNM == NVNUMB( 1) .OR. ICMVNM == NVNUMB(56) .OR.&
+     &ICMVNM == NVNUMB(62)) THEN
+      CALL FGWND(KSET,JOBS,ROBSAR(ICURPO+1),ICMRLN,ISQN)
+    ELSEIF(ICMVNM == NVNUMB( 2) .OR. ICMVNM == NVNUMB(57) .OR.&
+     &ICMVNM == NVNUMB(61)) THEN
+      CONTINUE
 !*
 !           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD
 
-          ELSEIF(ICMVNM.EQ.NVNUMB( 3) .OR. ICMVNM.EQ.NVNUMB(47)  .OR.
-     &            ICMVNM.EQ.NVNUMB( 4) .OR. ICMVNM.EQ.NVNUMB( 8) .OR.
-     &            ICMVNM.EQ.NVNUMB(10) .OR. ICMVNM.EQ.NVNUMB(63) .OR.
-     &            ICMVNM.EQ.NVNUMB( 5) .OR. ICMVNM.EQ.NVNUMB( 7) .OR.
-     &            ICMVNM.EQ.NVNUMB(50)) THEN
-            CALL FGCHK(ROBSAR(ICURPO+1),ICMRLN,ISQN)
+    ELSEIF(ICMVNM == NVNUMB( 3) .OR. ICMVNM == NVNUMB(47)  .OR.&
+     &ICMVNM == NVNUMB( 4) .OR. ICMVNM == NVNUMB( 8) .OR.&
+     &ICMVNM == NVNUMB(10) .OR. ICMVNM == NVNUMB(63) .OR.&
+     &ICMVNM == NVNUMB( 5) .OR. ICMVNM == NVNUMB( 7) .OR.&
+     &ICMVNM == NVNUMB(50)) THEN
+      CALL FGCHK(ROBSAR(ICURPO+1),ICMRLN,ISQN)
 !*
 !           3.3   VARIABLE MISSING FROM FIRST GUESS CHECK
 
-          ELSE
-            DO JV = 1, JPNUMV
-              IF(NVNUMB(JV).EQ.ICMVNM) THEN
-                IVRBLS(JV) = 1
-                LLNOTFND = .TRUE.
-              ENDIF
-            ENDDO
-          ENDIF
+    ELSE
+      DO JV = 1, JPNUMV
+        IF(NVNUMB(JV) == ICMVNM) THEN
+          IVRBLS(JV) = 1
+          LLNOTFND = .TRUE.
+        ENDIF
+      ENDDO
+    ENDIF
 !*
 !     ------------------------------------------------------------------
 
@@ -139,24 +155,24 @@
 
 !*          4.1   ... OVER THE REPORT
 
-        ENDDO DAT_LOOP
+  ENDDO DAT_LOOP
 
 !*          4.2   ... OVER THE CMA
 
-      ENDDO OBS_LOOP
+ENDDO OBS_LOOP
 
 !*          4.3   PRINT LIST OF VARIABLES MISSING FROM F.G. CHECK
 
-      IF(LSCDPR .AND. LLNOTFND) THEN
-        WRITE(*,*) ' IN FIRST: NO FIRST GUESS CHECK FOR VARIABLES: '
-        DO JV = 1, JPNUMV
-          IF(IVRBLS(JV).NE.0) WRITE(*,*) '           - ', NVNUMB(JV)
-        ENDDO
-      ENDIF
+IF(LSCDPR .AND. LLNOTFND) THEN
+  WRITE(*,*) ' IN FIRST: NO FIRST GUESS CHECK FOR VARIABLES: '
+  DO JV = 1, JPNUMV
+    IF(IVRBLS(JV) /= 0) WRITE(*,*) '           - ', NVNUMB(JV)
+  ENDDO
+ENDIF
 !*
 !     ------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE FIRST
+RETURN
+END SUBROUTINE FIRST

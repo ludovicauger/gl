@@ -1,4 +1,4 @@
-      SUBROUTINE EUPDSPB0AD(KM,KFIRST,KLAST,POA,PSPEC)
+SUBROUTINE EUPDSPB0AD(KM,KFIRST,KLAST,POA,PSPEC)
 !ifdef DOC
 !
 !**** *EUPDSPB0* - Update spectral arrays after direct FFT transform
@@ -43,12 +43,16 @@
 !     ------------------------------------------------------------------
 !endif
 !
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
 !
-      INTEGER,INTENT(IN)  :: KM,KFIRST,KLAST
-      REAL   ,INTENT(OUT) :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
-      REAL   ,INTENT(IN)  :: PSPEC(:,:)
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN)  :: KM,KFIRST,KLAST
+REAL_B   ,INTENT(OUT) :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
+REAL_B   ,INTENT(IN)  :: PSPEC(:,:)
 !
 ! === END OF INTERFACE BLOCK ===
 !
-      END SUBROUTINE EUPDSPB0AD
+END SUBROUTINE EUPDSPB0AD

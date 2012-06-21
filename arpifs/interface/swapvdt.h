@@ -1,4 +1,4 @@
-      SUBROUTINE SWAPVDT(PVOR1,PDIV1,PT1,PVOR2,PDIV2,PT2)
+SUBROUTINE SWAPVDT(PVOR1,PDIV1,PT1,PVOR2,PDIV2,PT2)
 
 !**** *SWAPVDT* - ROUTINE TO SWAP SPECTRAL ARRAYS
 
@@ -33,9 +33,14 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PVOR1(:,:),PDIV1(:,:),PT1(:,:)
-      REAL PVOR2(:,:),PDIV2(:,:),PT2(:,:)
-      END SUBROUTINE SWAPVDT
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+
+
+IMPLICIT NONE
+
+REAL_B :: PVOR1(:,:),PDIV1(:,:),PT1(:,:)
+REAL_B :: PVOR2(:,:),PDIV2(:,:),PT2(:,:)
+
+END SUBROUTINE SWAPVDT

@@ -1,4 +1,4 @@
-      SUBROUTINE EPRFI1AD(KM,PFFT,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP)
+SUBROUTINE EPRFI1AD(KM,PFFT,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP)
 !ifdef DOC
 !
 !**** *EPRFI1AD* Prepare spectral fields for inverse meridional FFT - adjoint
@@ -43,14 +43,18 @@
 !     ------------------------------------------------------------------
 !endif
 !
-      USE YOMDIM   , ONLY : NLEI2
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLEI2
+USE YEMDIM   , ONLY : NDGLSUR
 !
-      INTEGER,INTENT(IN) :: KM
-      REAL PFFT(NDGLSUR,NLEI2)
-      REAL PSPVOR(:,:)  ,PSPDIV(:,:)
-      REAL PSPHV (:,:,:),PSPSV (:,:,:)
-      REAL PSPSP (:)
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN) :: KM
+REAL_B :: PFFT(NDGLSUR,NLEI2)
+REAL_B :: PSPVOR(:,:)  ,PSPDIV(:,:)
+REAL_B :: PSPHV (:,:,:),PSPSV (:,:,:)
+REAL_B :: PSPSP (:)
 !
 ! === END OF INTERFACE BLOCK ===
-      END SUBROUTINE EPRFI1AD
+END SUBROUTINE EPRFI1AD

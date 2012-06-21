@@ -1,7 +1,7 @@
-      SUBROUTINE SUEMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,
-     &                   KFRSTLAT,KLSTLAT,KFRSTLOFF,
-     &                   KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,
-     &                   KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
+SUBROUTINE SUEMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,&
+                  &KFRSTLAT,KLSTLAT,KFRSTLOFF,&
+                  &KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,&
+                  &KULTPP,KPROCL,KPTRLS,LDSPLIT,LDSPLITLAT)
 
 !**** *SUEMPLAT * - Routine to initialize parallel environment
 
@@ -65,23 +65,27 @@
 !        J.Boutahar:98-07-06 Phasing with CY19 of Arpege
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGSA
+#include "tsmbkind.h"
 
-      INTEGER         :: KMEDIAP
-      INTEGER         :: KRESTM
-      INTEGER         :: KDGSA
-      INTEGER         :: KDGL
-      INTEGER         :: KPROCA
-      INTEGER         :: KMYSETA
-      INTEGER         :: KFRSTLAT(:)
-      INTEGER         :: KLSTLAT(:)
-      INTEGER         :: KFRSTLOFF
-      INTEGER         :: KPTRFRSTLAT(:)
-      INTEGER         :: KPTRLSTLAT(:)
-      INTEGER         :: KPTRFLOFF
-      INTEGER         :: KULTPP(:)
-      INTEGER         :: KPROCL(NDGSA:)
-      INTEGER         :: KPTRLS(:)
-      LOGICAL         :: LDSPLIT
-      LOGICAL         :: LDSPLITLAT(:)
-      END SUBROUTINE SUEMPLAT
+USE YOMDIM   , ONLY : NDGSA
+
+
+IMPLICIT NONE
+INTEGER_M         :: KMEDIAP
+INTEGER_M         :: KRESTM
+INTEGER_M         :: KDGSA
+INTEGER_M         :: KDGL
+INTEGER_M         :: KPROCA
+INTEGER_M         :: KMYSETA
+INTEGER_M         :: KFRSTLAT(:)
+INTEGER_M         :: KLSTLAT(:)
+INTEGER_M         :: KFRSTLOFF
+INTEGER_M         :: KPTRFRSTLAT(:)
+INTEGER_M         :: KPTRLSTLAT(:)
+INTEGER_M         :: KPTRFLOFF
+INTEGER_M         :: KULTPP(:)
+INTEGER_M         :: KPROCL(NDGSA:)
+INTEGER_M         :: KPTRLS(:)
+LOGICAL         :: LDSPLIT
+LOGICAL         :: LDSPLITLAT(:)
+END SUBROUTINE SUEMPLAT

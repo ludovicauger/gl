@@ -1,4 +1,4 @@
-      SUBROUTINE SUPHMF(KULOUT)
+SUBROUTINE SUPHMF(KULOUT)
 
 !**** *SUPHMF*   - Calls initialization of commons controlling physics
 !                  in the Meteo-France version.
@@ -50,15 +50,25 @@
 !              --------------------------------------------------
 
 
-      CALL SUPHY0(KULOUT)
-      CALL SUPHY1(KULOUT)
-      CALL SUPHY2(KULOUT)
-      CALL SUPHY3(KULOUT)
-      CALL SUTOPH(KULOUT)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+CALL SUPHY0(KULOUT)
+CALL SUPHY1(KULOUT)
+CALL SUPHY2(KULOUT)
+CALL SUPHY3(KULOUT)
+CALL SUTOPH(KULOUT)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPHMF
+RETURN
+END SUBROUTINE SUPHMF
+
 
 

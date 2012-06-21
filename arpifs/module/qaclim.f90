@@ -1,7 +1,11 @@
-      MODULE QACLIM
+MODULE QACLIM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !****  CD QACLIM : CHAMPS CLIMATOLOGIQUES
@@ -10,7 +14,7 @@
 !****-------------------------------------------------------------------
 !     LCLIM      : .TRUE. SI ON A PU LIRE LA CLIM DANS *SUGRCLIA*
 
-      LOGICAL LCLIM 
+LOGICAL LCLIM
 
 !****-------------------------------------------------------------------
-      END MODULE QACLIM
+END MODULE QACLIM

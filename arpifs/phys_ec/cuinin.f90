@@ -1,12 +1,12 @@
-      SUBROUTINE CUININ
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTEN,     PQEN,     PQSEN,    PUEN,     PVEN
-     &   , PVERVEL,  PGEO,     PAPH,     PAP
-     &   , KLWMIN,   KLAB     
-     &   , PTENH,    PQENH,    PQSENH,   PGEOH
-     &   , PTU,      PQU,      PTD,      PQD
-     &   , PUU,      PVU,      PUD,      PVD
-     &   , PLU  )
+SUBROUTINE CUININ &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTEN,     PQEN,     PQSEN,    PUEN,     PVEN &
+   &, PVERVEL,  PGEO,     PAPH,     PAP &
+   &, KLWMIN,   KLAB     &
+   &, PTENH,    PQENH,    PQSENH,   PGEOH &
+   &, PTU,      PQU,      PTD,      PQD &
+   &, PUU,      PVU,      PUD,      PVD &
+   &, PLU  )
 
 !          M.TIEDTKE         E.C.M.W.F.     12/89
 
@@ -84,30 +84,50 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RCPD
-      USE YOEPHLI  , ONLY : LPHYLIN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RCPD
+USE YOEPHLI  , ONLY : LPHYLIN
 
 
-      REAL     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),
-     &         PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),
-     &         PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),
-     &         PAPH(KLON,KLEV+1),      PTENH(KLON,KLEV),
-     &         PQENH(KLON,KLEV),       PQSENH(KLON,KLEV),
-     &         PAP(KLON,KLEV)
+IMPLICIT NONE
 
-      REAL     PTU(KLON,KLEV),         PQU(KLON,KLEV),
-     &         PTD(KLON,KLEV),         PQD(KLON,KLEV),
-     &         PUU(KLON,KLEV),         PVU(KLON,KLEV),
-     &         PUD(KLON,KLEV),         PVD(KLON,KLEV),
-     &         PLU(KLON,KLEV)
-      INTEGER  KLAB(KLON,KLEV),        KLWMIN(KLON)
 
-      REAL     ZWMAX(KLON)
-      REAL     ZPH(KLON)
-      LOGICAL  LLFLAG(KLON)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
+         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),&
+         &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),&
+         &PAPH(KLON,KLEV+1),      PTENH(KLON,KLEV),&
+         &PQENH(KLON,KLEV),       PQSENH(KLON,KLEV),&
+         &PAP(KLON,KLEV)
+
+REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
+         &PTD(KLON,KLEV),         PQD(KLON,KLEV),&
+         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
+         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
+         &PLU(KLON,KLEV)
+INTEGER_M ::  KLAB(KLON,KLEV),        KLWMIN(KLON)
+
+REAL_B ::     ZWMAX(KLON)
+REAL_B ::     ZPH(KLON)
+LOGICAL  LLFLAG(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: icall, IK, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZALFA, ZZS
+
 
 !----------------------------------------------------------------------
 
@@ -116,70 +136,69 @@
 !*                 FIND LEVEL OF MAXIMUM VERTICAL VELOCITY
 !                  ----------------------------------------------
 
-      ZALFA=LOG(2.)
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
-          PTENH(JL,JK)=(MAX(RCPD*PTEN(JL,JK-1)+PGEO(JL,JK-1),
-     &     RCPD*PTEN(JL,JK)+PGEO(JL,JK))-PGEOH(JL,JK))/RCPD
-          PQENH(JL,JK)=PQEN(JL,JK-1)
-          PQSENH(JL,JK)=PQSEN(JL,JK-1)
-          ZPH(JL)=PAPH(JL,JK)
-          LLFLAG(JL)=.TRUE.
-        ENDDO
+ZALFA=LOG(_TWO_)
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENH(JL,JK)=(MAX(RCPD*PTEN(JL,JK-1)+PGEO(JL,JK-1),&
+     &RCPD*PTEN(JL,JK)+PGEO(JL,JK))-PGEOH(JL,JK))/RCPD
+    PQENH(JL,JK)=PQEN(JL,JK-1)
+    PQSENH(JL,JK)=PQSEN(JL,JK-1)
+    ZPH(JL)=PAPH(JL,JK)
+    LLFLAG(JL)=.TRUE.
+  ENDDO
 
 !orig   IF(JK.GE.KLEV-1) GO TO 130
-        IF(JK.GE.KLEV-1) CYCLE
-        IK=JK
-        if(lphylin)then
-          icall=0
-          CALL CUADJTQS
-     &     ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &     , IK
-     &     , ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
-        else
-          ICALL=3
-          CALL CUADJTQ
-     &     ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &     , IK
-     &     , ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
-        end if
+  IF(JK >= KLEV-1) CYCLE
+  IK=JK
+  if(lphylin)then
+    icall=0
+    CALL CUADJTQS &
+     &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+     &, IK &
+     &, ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
+  else
+    ICALL=3
+    CALL CUADJTQ &
+     &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+     &, IK &
+     &, ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
+  end if
 
-        DO JL=KIDIA,KFDIA
-          PQENH(JL,JK)=MIN(PQEN(JL,JK-1),PQSEN(JL,JK-1))
-     &     +(PQSENH(JL,JK)-PQSEN(JL,JK-1))
-          PQENH(JL,JK)=MAX(PQENH(JL,JK),0.)
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    PQENH(JL,JK)=MIN(PQEN(JL,JK-1),PQSEN(JL,JK-1))&
+     &+(PQSENH(JL,JK)-PQSEN(JL,JK-1))
+    PQENH(JL,JK)=MAX(PQENH(JL,JK),_ZERO_)
+  ENDDO
 !orig  130   continue
-      ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        PTENH(JL,KLEV)=(RCPD*PTEN(JL,KLEV)+PGEO(JL,KLEV)-
-     &   PGEOH(JL,KLEV))/RCPD
-        PQENH(JL,KLEV)=PQEN(JL,KLEV)
-        PTENH(JL,1)=PTEN(JL,1)
-        PQENH(JL,1)=PQEN(JL,1)
-        KLWMIN(JL)=KLEV
-        ZWMAX(JL)=0.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PTENH(JL,KLEV)=(RCPD*PTEN(JL,KLEV)+PGEO(JL,KLEV)-PGEOH(JL,KLEV))/RCPD
+  PQENH(JL,KLEV)=PQEN(JL,KLEV)
+  PTENH(JL,1)=PTEN(JL,1)
+  PQENH(JL,1)=PQEN(JL,1)
+  KLWMIN(JL)=KLEV
+  ZWMAX(JL)=_ZERO_
+ENDDO
 
-      DO JK=KLEV-1,2,-1
-        DO JL=KIDIA,KFDIA
-          ZZS=MAX(RCPD*PTENH(JL,JK)+PGEOH(JL,JK),
-     &     RCPD*PTENH(JL,JK+1)+PGEOH(JL,JK+1))
-          PTENH(JL,JK)=(ZZS-PGEOH(JL,JK))/RCPD
-        ENDDO
-      ENDDO
+DO JK=KLEV-1,2,-1
+  DO JL=KIDIA,KFDIA
+    ZZS=MAX(RCPD*PTENH(JL,JK)+PGEOH(JL,JK),&
+     &RCPD*PTENH(JL,JK+1)+PGEOH(JL,JK+1))
+    PTENH(JL,JK)=(ZZS-PGEOH(JL,JK))/RCPD
+  ENDDO
+ENDDO
 
-      DO JK=KLEV,3,-1
+DO JK=KLEV,3,-1
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(PVERVEL(JL,JK).LT.ZWMAX(JL)) THEN
-            ZWMAX(JL)=PVERVEL(JL,JK)
-            KLWMIN(JL)=JK
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(PVERVEL(JL,JK) < ZWMAX(JL)) THEN
+      ZWMAX(JL)=PVERVEL(JL,JK)
+      KLWMIN(JL)=JK
+    ENDIF
+  ENDDO
+ENDDO
 
 
 !-----------------------------------------------------------------------
@@ -187,22 +206,22 @@
 !*    2.0          INITIALIZE VALUES FOR UPDRAFTS AND DOWNDRAFTS
 !*                 ---------------------------------------------
 
-      DO JK=1,KLEV
-        IK=JK-1
-        IF(JK.EQ.1) IK=1
-        DO JL=KIDIA,KFDIA
-          PTU(JL,JK)=PTENH(JL,JK)
-          PTD(JL,JK)=PTENH(JL,JK)
-          PQU(JL,JK)=PQENH(JL,JK)
-          PQD(JL,JK)=PQENH(JL,JK)
-          PLU(JL,JK)=0.
-          PUU(JL,JK)=PUEN(JL,IK)
-          PUD(JL,JK)=PUEN(JL,IK)
-          PVU(JL,JK)=PVEN(JL,IK)
-          PVD(JL,JK)=PVEN(JL,IK)
-          KLAB(JL,JK)=0
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  IK=JK-1
+  IF(JK == 1) IK=1
+  DO JL=KIDIA,KFDIA
+    PTU(JL,JK)=PTENH(JL,JK)
+    PTD(JL,JK)=PTENH(JL,JK)
+    PQU(JL,JK)=PQENH(JL,JK)
+    PQD(JL,JK)=PQENH(JL,JK)
+    PLU(JL,JK)=_ZERO_
+    PUU(JL,JK)=PUEN(JL,IK)
+    PUD(JL,JK)=PUEN(JL,IK)
+    PVU(JL,JK)=PVEN(JL,IK)
+    PVD(JL,JK)=PVEN(JL,IK)
+    KLAB(JL,JK)=0
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUININ
+RETURN
+END SUBROUTINE CUININ

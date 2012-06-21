@@ -1,6 +1,6 @@
-      SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,
-     &                  PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,
-     &                  KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
+SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
+                  &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,&
+                  &KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
 
 !**** *trstom * - Transposition from vertical to horizontal spectral
 !                 coefficients
@@ -68,27 +68,32 @@
 
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
-      USE YOMCT0   , ONLY : NPRTRN
-      USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,
-     &            NPTRSVF  ,NUMLL    ,NPTRLL   ,
-     &            MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,
-     &            NPSURF   ,NPSP     ,MYSETV    ,MYSETN    ,
-     &            NSPEC2V   ,NSPEC2VF
-      USE YOMTAG   , ONLY : MTAGSM
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KBUFLEN,KTYPE
-      LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
+USE YOMCT0   , ONLY : NPRTRN
+USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
+            &NPTRSVF  ,NUMLL    ,NPTRLL   ,&
+            &MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,&
+            &NPSURF   ,NPSP     ,MYSETV    ,MYSETN    ,&
+            &NSPEC2V   ,NSPEC2VF
+USE YOMTAG   , ONLY : MTAGSM
+USE YOMMPI   , ONLY : MREALT
+USE YOMLUN   , ONLY : NULOUT
 
-      REAL,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)
-      REAL,INTENT(IN)    :: PSPTG  (:,:), PSPQG  (:,:)
-      REAL,INTENT(IN)    :: PSPO3G (:,:), PSPSPG (:)
 
-      REAL,INTENT(OUT)   :: PPVOR(:,:),PPDIV(:,:)
-      REAL,INTENT(OUT)   :: PPT  (:,:),PPQ  (:,:)
-      REAL,INTENT(OUT)   :: PPO3 (:,:),PPSP (:)
+IMPLICIT NONE
 
-      END SUBROUTINE TRSTOM
+INTEGER_M,INTENT(IN) :: KBUFLEN,KTYPE
+LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
+
+REAL_B,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)
+REAL_B,INTENT(IN)    :: PSPTG  (:,:), PSPQG  (:,:)
+REAL_B,INTENT(IN)    :: PSPO3G (:,:), PSPSPG (:)
+
+REAL_B,INTENT(OUT)   :: PPVOR(:,:),PPDIV(:,:)
+REAL_B,INTENT(OUT)   :: PPT  (:,:),PPQ  (:,:)
+REAL_B,INTENT(OUT)   :: PPO3 (:,:),PPSP (:)
+
+
+END SUBROUTINE TRSTOM

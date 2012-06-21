@@ -1,4 +1,4 @@
-      SUBROUTINE PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
+SUBROUTINE PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 
 #ifdef DOC
 
@@ -32,7 +32,7 @@
 !        --------------------
 !     Method.
 !     -------
-!   
+
 !        PE allocation order is row oriented (e.g. NPRGPNS or NPRTRW = 4):
 
 !                1  2  3  4 
@@ -60,31 +60,35 @@
 !     ------------------------------------------------------------------
 #endif
 
-      USE YOMCT0   , ONLY : NPRGPNS ,NPRGPEW ,NPRTRW  ,NPRTRV  ,NPROC
+#include "tsmbkind.h"
 
-      INTEGER,INTENT(IN)  :: KPE
-      INTEGER,INTENT(OUT) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
+USE YOMCT0   , ONLY : NPRGPNS ,NPRGPEW ,NPRTRW  ,NPRTRV  ,NPROC
+
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN)  :: KPE
+INTEGER_M,INTENT(OUT) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
 
 !     ------------------------------------------------------------------
 
 !*       1.    Check input argument for validity 
 !              ---------------------------------
 
-      IF(KPE.LE.0.OR.KPE.GT.NPROC) THEN
-         WRITE(*,'(A,2I8)') ' PE2SET INVALID ARGUMENT ',KPE,NPROC
-         CALL ABOR1(' PE2SET INVALID ARGUMENT ')
+IF(KPE <= 0.OR.KPE > NPROC) THEN
+  WRITE(*,'(A,2I8)') ' PE2SET INVALID ARGUMENT ',KPE,NPROC
+  CALL ABOR1(' PE2SET INVALID ARGUMENT ')
 
-      ELSE
+ELSE
 
 !*       2.    Compute output parameters
 !              -------------------------
 
-         KPRGPEW=MOD(KPE-1,NPRGPEW)+1
-         KPRGPNS=(KPE-1)/NPRGPEW+1
-         KPRTRV =MOD(KPE-1,NPRTRV)+1
-         KPRTRW =(KPE-1)/NPRTRV+1
+  KPRGPEW=MOD(KPE-1,NPRGPEW)+1
+  KPRGPNS=(KPE-1)/NPRGPEW+1
+  KPRTRV =MOD(KPE-1,NPRTRV)+1
+  KPRTRW =(KPE-1)/NPRTRV+1
 
-      ENDIF
+ENDIF
 
-      RETURN
-      END
+RETURN
+END SUBROUTINE PE2SET

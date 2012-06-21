@@ -1,14 +1,19 @@
-      MODULE YOMVV1
+MODULE YOMVV1
 
-      USE PARDIM
+#include "tsmbkind.h"
+#include "hugekind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIM
 
 
-      REAL VVP00 
-      DOUBLE PRECISION DVALH(0:JPMXLE)
-      DOUBLE PRECISION DVBH(0:JPMXLE)
+IMPLICIT NONE
+
+SAVE
+
+
+REAL_B :: VVP00
+REAL_H :: DVALH(0:JPMXLE)
+REAL_H :: DVBH(0:JPMXLE)
 
 !-----------------------------------------------------------------------------
-      END MODULE YOMVV1
+END MODULE YOMVV1

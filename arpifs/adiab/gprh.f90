@@ -1,5 +1,4 @@
-      SUBROUTINE GPRH(KPROMA,KSTART,KPROF,KFLEV
-     &               ,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)
+SUBROUTINE GPRH(KPROMA,KSTART,KPROF,KFLEV,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)
 
 !**** *GPRH* - COMPUTES ES AND RH FROM T AND Q
 
@@ -52,23 +51,46 @@
 !     Per Unden : 1997-04-29  Use Tetens formula with new coefficients
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY   , ONLY : LNEIGE
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-      USE YOMCT0B  , ONLY : LECMWF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
+USE YOMPHY   , ONLY : LNEIGE
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+USE YOMCT0B  , ONLY : LECMWF
 
-      REAL PQ(KPROMA,KFLEV)
-      REAL PT(KPROMA,KFLEV)
-      REAL PRESF(KPROMA,KFLEV)
-      REAL PES(KPROMA,KFLEV)
-      REAL PRH(KPROMA,KFLEV)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY REAL SCALARS
+REAL_B :: PRHMAX
+REAL_B :: PRHMIN
+
+
+
+REAL_B :: PQ(KPROMA,KFLEV)
+REAL_B :: PT(KPROMA,KFLEV)
+REAL_B :: PRESF(KPROMA,KFLEV)
+REAL_B :: PES(KPROMA,KFLEV)
+REAL_B :: PRH(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: RTICECU, ZDELTA, ZRH
+
 !     ------------------------------------------------------------------
 
 !*       0.    FUNCTIONS.
@@ -80,32 +102,32 @@
 !*       1.    COMPUTES ES AND RH.
 !              -------------------
 
-      DO JLEV=1,KFLEV
-        IF(LECMWF) THEN
-          DO JL=KSTART,KPROF
-            PES(JL,JLEV)=(RETV+1.)*FOEEWM(PT(JL,JLEV))
-          ENDDO
-        ELSE
-          IF(LNEIGE) THEN
-            DO JL=KSTART,KPROF
-              ZDELTA=MAX(0.,SIGN(1.,RTT-PT(JL,JLEV)))
-              PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
-            ENDDO
-          ELSE
-            DO JL=KSTART,KPROF
-              ZDELTA=0.0
-              PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
-            ENDDO
-          ENDIF      
-        ENDIF
-        DO JL=KSTART,KPROF
-          ZRH=(PRESF(JL,JLEV)*PQ(JL,JLEV)*(RETV+1.))
-     &       /((1.+RETV*PQ(JL,JLEV))*PES(JL,JLEV))
-          PRH(JL,JLEV)=MAX(PRHMIN,MIN(ZRH,PRHMAX))
-        ENDDO
+DO JLEV=1,KFLEV
+  IF(LECMWF) THEN
+    DO JL=KSTART,KPROF
+      PES(JL,JLEV)=(RETV+_ONE_)*FOEEWM(PT(JL,JLEV))
+    ENDDO
+  ELSE
+    IF(LNEIGE) THEN
+      DO JL=KSTART,KPROF
+        ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT(JL,JLEV)))
+        PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
       ENDDO
+    ELSE
+      DO JL=KSTART,KPROF
+        ZDELTA=_ZERO_
+        PES(JL,JLEV)=FOEW(PT(JL,JLEV),ZDELTA)
+      ENDDO
+    ENDIF
+  ENDIF
+  DO JL=KSTART,KPROF
+    ZRH=(PRESF(JL,JLEV)*PQ(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ(JL,JLEV))*PES(JL,JLEV))
+    PRH(JL,JLEV)=MAX(PRHMIN,MIN(ZRH,PRHMAX))
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPRH
+RETURN
+END SUBROUTINE GPRH

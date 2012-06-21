@@ -1,4 +1,4 @@
-      SUBROUTINE SEARCHB(KIDEX,CDCHAR)
+SUBROUTINE SEARCHB(KIDEX,CDCHAR)
 
 !**** *SEARCHB - searches first blank index in a character string.
 
@@ -39,17 +39,27 @@
 !     --------------
 !        Original : 92-07-14
 !     ------------------------------------------------------------------
-      CHARACTER*128 CDCHAR
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIDEX
+
+CHARACTER*128 CDCHAR
 !     -----------------------------------------------------------------
 
 !*    1. compute index.
 !     -----------------
 
-      KIDEX=INDEX(CDCHAR,' ')
+KIDEX=INDEX(CDCHAR,' ')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SEARCHB
+RETURN
+END SUBROUTINE SEARCHB
+
 
 

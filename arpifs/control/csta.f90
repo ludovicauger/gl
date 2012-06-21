@@ -1,4 +1,4 @@
-      SUBROUTINE CSTA
+SUBROUTINE CSTA
 
 !**** *CSTA*  - START OF THE MODEL
 
@@ -38,31 +38,35 @@
 !        Original : 87-10-15
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNOR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNOR
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    Initialize Spectral array.
 !              --------------------------
 
-      IF (.NOT.LFPART2) THEN
-        IF(NCONF/100.EQ.0.OR.NCONF/100.EQ.2) THEN
-          CALL SUINIF(0)
-        ENDIF
-      ELSE
-        CALL SUINIF(5)
-      ENDIF
+IF (.NOT.LFPART2) THEN
+  IF(NCONF/100 == 0.OR.NCONF/100 == 2) THEN
+    CALL SUINIF(0)
+  ENDIF
+ELSE
+  CALL SUINIF(5)
+ENDIF
 !      -----------------------------------------------------------
 
 !*       2.    Change of orography.
 !              --------------------
 
-      IF(LNOR)THEN
-        CALL NOR
-      ENDIF
+IF(LNOR)THEN
+  CALL NOR
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CSTA
+RETURN
+END SUBROUTINE CSTA

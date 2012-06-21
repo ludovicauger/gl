@@ -1,15 +1,15 @@
 !     ------------------------------------------------------------------
 !*    NAMELIST NAMCOS - GENERAL COST FUNCTION CONTROL PARAMETERS
-!
+
 !     W. HECKLEY   ECMWF   91-02-20
-!
+
 #ifdef DOC
-!
+
 !*    Cost functions' pointers/parameters (for data assimilation)
-!
+
 ! NGSCOS = 1 ===> COST FUNCTION COMPUTED IN GRID POINT SPACE
 !        = 2 ===>          - " -            SPECTRAL SPACE
-!
+
 !     COST FNCTIONS' RELEVANT POINTERS
 !     WORD NO./ VARIABLE      / TYPE /                MEANING          /
 !     --------  --------       ----                  -------
@@ -30,14 +30,15 @@
 !         "     NGSPSPNT        I     PS FIELD POINTER
 !         "     NGSUUPNT        I     U FIELD POINTER
 !         "     NGSVVPNT        I     V FIELD POINTER
-!
+
 #endif
-!
-      NAMELIST/NAMCOS/
-     & NGSCOS
-     &,NGMCOS  ,NJSPACE
-     &,NGSJCPNT,NGSJGPNT,NGSJOPNT
-     &,NGSVRPNT,NGSDVPNT,NGSTTPNT,NGSQQPNT
-     &,NGSO3PNT,NGSPSPNT,NGSUUPNT,NGSVVPNT
-!
+
+NAMELIST/NAMCOS/&
+&NGSCOS &
+&,NGMCOS  ,NJSPACE &
+&,NGSJCPNT,NGSJGPNT,NGSJOPNT &
+&,NGSVRPNT,NGSDVPNT,NGSTTPNT,NGSQQPNT &
+&,NGSO3PNT,NGSPSPNT,NGSUUPNT,NGSVVPNT
+
 !     ------------------------------------------------------------------
+

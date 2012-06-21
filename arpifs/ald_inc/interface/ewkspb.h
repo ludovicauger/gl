@@ -1,4 +1,4 @@
-      SUBROUTINE EWKSPB(KFLSUR,KFIRST,KLAST,KFTM,KM1,KM2,PSPEC,PFFT)
+SUBROUTINE EWKSPB(KFLSUR,KFIRST,KLAST,KFTM,KM1,KM2,PSPEC,PFFT)
 !
 !**** *EWKSPB* - Interface between temporary working arrays of FFT and the
 !                 spectral array
@@ -49,10 +49,14 @@
 !
 !     ------------------------------------------------------------------
 !
-      USE YOMDIM   , ONLY : NSEFRE
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSEFRE
+USE YEMDIM   , ONLY : NDGLSUR
 !
-      REAL PSPEC(KFLSUR,NSEFRE)
-      REAL PFFT(NDGLSUR,KLAST-KFIRST+1,KFTM)
+
+IMPLICIT NONE
+REAL_B :: PSPEC(KFLSUR,NSEFRE)
+REAL_B :: PFFT(NDGLSUR,KLAST-KFIRST+1,KFTM)
 !
-      END SUBROUTINE EWKSPB
+END SUBROUTINE EWKSPB

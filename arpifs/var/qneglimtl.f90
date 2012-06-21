@@ -1,5 +1,5 @@
-      subroutine qneglimtl (pq,pq5,k1dim1,k1dim2,k2dim1,k2dim2,
-     &                    k1ist,k1end,k2ist,k2end)
+subroutine qneglimtl (pq,pq5,k1dim1,k1dim2,k2dim1,k2dim2,&
+                    &k1ist,k1end,k2ist,k2end)
 
 ! *QNEGLIM* - limits specific humidity - tangent linear and adjoint
 
@@ -47,34 +47,38 @@
 !--- globals
 
 
-      USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
+#include "tsmbkind.h"
+
+USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
 
 
 !--- arguments
 
-      INTEGER, INTENT(IN)    :: k1dim1,k1dim2,k2dim1,k2dim2,
-     &                          k1ist,k1end,k2ist,k2end
-      REAL,    INTENT(INOUT) :: pq (k1dim1:k1dim2,k2dim1:k2dim2),
-     &                          pq5(k1dim1:k1dim2,k2dim1:k2dim2)
+
+IMPLICIT NONE
+INTEGER_M, INTENT(IN)    :: k1dim1,k1dim2,k2dim1,k2dim2,&
+                          &k1ist,k1end,k2ist,k2end
+REAL_B,    INTENT(INOUT) :: pq (k1dim1:k1dim2,k2dim1:k2dim2),&
+                          &pq5(k1dim1:k1dim2,k2dim1:k2dim2)
 
 !--- locals
 
-      INTEGER j1,j2
-      REAL    zq5,zabs5,zsign5
+INTEGER_M :: j1,j2
+REAL_B ::    zq5,zabs5,zsign5
 
-      do j2=k2ist,k2end
-        do j1=k1ist,k1end
-          zq5 = QNLCURV*(pq5(j1,j2)-QNLMINQ)
+do j2=k2ist,k2end
+  do j1=k1ist,k1end
+    zq5 = QNLCURV*(pq5(j1,j2)-QNLMINQ)
 
-          if      (zq5.gt. 17.) then
-            pq(j1,j2) = pq(j1,j2)
-          else if (zq5.lt.-17.) then
-            pq(j1,j2) = 0.
-          else
-            pq(j1,j2) = 0.5*( tanh(zq5) + 1.0 )*pq(j1,j2)
-          endif
-        enddo
-      enddo
+    if      (zq5 >  17._JPRB) then
+      pq(j1,j2) = pq(j1,j2)
+    else if (zq5 < -17._JPRB) then
+      pq(j1,j2) = _ZERO_
+    else
+      pq(j1,j2) = _HALF_*( tanh(zq5) + _ONE_ )*pq(j1,j2)
+    endif
+  enddo
+enddo
 
-      return
-      end
+return
+end

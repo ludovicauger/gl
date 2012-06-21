@@ -1,18 +1,16 @@
-      SUBROUTINE SU0YOMB
+SUBROUTINE SU0YOMB
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,
-     &            NCMAX    ,NTMAX
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,
-     &            NULROTC
-      USE YOMCT0   , ONLY : NCONF    ,LFPOS    ,LBACKG   ,LFDBOP   ,
-     &            LFPART2
-      USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
-      USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
-      USE YOMLDDH  , ONLY : LSDDH
-      USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,
-     &            LMPCGL
-      USE PTRFPB2  , ONLY : NFPVT0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
+USE YOMCT0   , ONLY : NCONF    ,LFPOS    ,LBACKG   ,LFDBOP   ,LFPART2
+USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
+USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
+USE YOMLDDH  , ONLY : LSDDH
+USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL
+USE PTRFPB2  , ONLY : NFPVT0
 
 #ifdef DOC
 
@@ -126,201 +124,211 @@
 !        P. Le Moigne  : 96-03-18, SUSCAL not called if conf 9*
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
 
 
-      CHARACTER*35 CLINE
+
+CHARACTER*35 CLINE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICONF, IFACTD, IFACTR, INIMES
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLIMST
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZLATI
+
 !     ------------------------------------------------------------------
-      CLINE='----------------------------------'
+CLINE='----------------------------------'
 
-      ICONF=NCONF/100
+ICONF=NCONF/100
 !*    Initialize physics fields descriptors
-      WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
-      CALL SUPHYDS
+WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
+CALL SUPHYDS
 
 !*    Initialize post-processing
-      WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
-      CALL SUPP(' ')
+WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
+CALL SUPP(' ')
 
 !*    Initialize multitasking
-      IF(NCONF.NE.926.AND.NCONF.NE.923) THEN
-        WRITE(NULOUT,*) '---- Set up multitasking ----------',CLINE
-        CALL SUMUL(NULOUT)
-      ENDIF
+IF(NCONF /= 926.AND.NCONF /= 923) THEN
+  WRITE(NULOUT,*) '---- Set up multitasking ----------',CLINE
+  CALL SUMUL(NULOUT)
+ENDIF
 
 !*    Initialize I/O-scheme
-      WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
-      CALL SUIOS
+WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
+CALL SUIOS
 
 !*    Initialize geometry (very first part)
-      WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
-      CALL SUGEM1A
+WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
+CALL SUGEM1A
 
 !     Initialize distributed memory partitioning parameters
-      WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
-      CALL SUMP
+WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
+CALL SUMP
 
 !     Allocate spectral arrays
-      WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
-      IF(NCONF.NE.1) THEN
-        CALL SUALSPA
-      ENDIF
-      CALL SUALSPA1
-      IF (ICONF.EQ.1.OR.ICONF.EQ.6.OR.ICONF.EQ.8) THEN
-        CALL SUALLR
-      ENDIF
-      CALL SUALCOS
+WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
+IF(NCONF /= 1) THEN
+  CALL SUALSPA
+ENDIF
+CALL SUALSPA1
+IF (ICONF == 1.OR.ICONF == 6.OR.ICONF == 8) THEN
+  CALL SUALLR
+ENDIF
+CALL SUALCOS
 
 !     Initialize Laplace space constants commons
-      WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
-      CALL SULAP
+WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
+CALL SULAP
 
 !*    Initialize geometry (first part) and Legendre polynomials
-      WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
-      CALL SUVERT
-      WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
-      CALL SUGEM
+WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
+CALL SUVERT
+WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+CALL SUGEM
 
 !*    Allocate background constraint arrays
-      WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
-      CALL SUALGES
+WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
+CALL SUALGES
 
 !*    Allocate OI CANARI grid points arrays
-      IF(ICONF.EQ.7) THEN
-        WRITE(NULOUT,*) '------- Allocate CANARI arrays ----',CLINE
-        CALL SUALCAN
-      ENDIF
+IF(ICONF == 7) THEN
+  WRITE(NULOUT,*) '------- Allocate CANARI arrays ----',CLINE
+  CALL SUALCAN
+ENDIF
 
 !*    Initialize dilatation or rotation matrix
-      IF (NCONF.EQ.911) THEN
-        WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
-        CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
-        CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH
-     &             ,NULDILA,NULCONT,NULOUT,RSTRET
-     &             ,LLIMST,INIMES,IFACTD)
-        STOP
-      ENDIF
-      IF (NCONF.EQ.912) THEN
-        WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
-        ZLATI=ASIN(RMUCEN)
-        CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
-        CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC'
-     &             ,LLIMST,INIMES,IFACTR)
-        STOP
-      ENDIF
-      CALL MATOPEN(NTMAX,NCMAX,RSTRET,NSTTYP)
+IF (NCONF == 911) THEN
+  WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
+  CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+  CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH &
+   &,NULDILA,NULCONT,NULOUT,RSTRET &
+   &,LLIMST,INIMES,IFACTD)
+  STOP
+ENDIF
+IF (NCONF == 912) THEN
+  WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
+  ZLATI=ASIN(RMUCEN)
+  CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+  CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',LLIMST,INIMES,IFACTR)
+  STOP
+ENDIF
+CALL MATOPEN(NTMAX,NCMAX,RSTRET,NSTTYP)
 
 !*    Initialize geometry (second part)
-      WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
-      CALL SUGEM2
+WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
+CALL SUGEM2
 
 !*    Initialize output geometry (Full-POS)
-      IF (LFPOS) THEN
-        WRITE(NULOUT,*) '-- Set up F-post processing geometry ',CLINE
-        CALL SUFPG
-      ENDIF
+IF (LFPOS) THEN
+  WRITE(NULOUT,*) '-- Set up F-post processing geometry ',CLINE
+  CALL SUFPG
+ENDIF
 
 !*    Initialize FFT'S.
-      WRITE(NULOUT,*) '---- Set up Fast Fourier Transforms -',CLINE
-      CALL SUFFT
+WRITE(NULOUT,*) '---- Set up Fast Fourier Transforms -',CLINE
+CALL SUFFT
 
 !*    Initialize domains and masks for DDH
 
-      CALL SUALMDH
+CALL SUALMDH
 
-      IF ( LSDDH ) THEN
-        WRITE(NULOUT,*) '---- Set up DDH diagnostic domains ',CLINE
-        CALL SUMDDH
-      ENDIF
+IF ( LSDDH ) THEN
+  WRITE(NULOUT,*) '---- Set up DDH diagnostic domains ',CLINE
+  CALL SUMDDH
+ENDIF
 
 
 !     Initialize model:
 
 !*    Initialize Dynamics
-      WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
-      CALL SUDYN(NULOUT)
+WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
+CALL SUDYN(NULOUT)
 !*    Initialize Physics
-      WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
-      CALL SUPHY(NULOUT)
+WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
+CALL SUPHY(NULOUT)
 !*    Initialize special keys for the climate version
-      WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-      CALL SUMCC(NULOUT)
+WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
+CALL SUMCC(NULOUT)
 
 !*    Initialize GRIB coding parameters
-      WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
-      CALL SUGRIB
+WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
+CALL SUGRIB
 !*    Initialize file handling
-      WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
-      CALL SUOPH
+WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
+CALL SUOPH
 !*    Initialize FA (Arpege files) field names
-      WRITE(NULOUT,*) '---- Set up files : FA field names --',CLINE
-      CALL SUDIF
+WRITE(NULOUT,*) '---- Set up files : FA field names --',CLINE
+CALL SUDIF
 
 !*    Initialise restart mechanism
-      WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
-      CALL SURES(NULOUT)
+WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
+CALL SURES(NULOUT)
 
 !*    Initialize buffers for gridpoint scanning
-      IF (NCONF.NE.926.AND.NCONF.NE.923.AND.NCONF.NE.951
-     &    .AND.NCONF.NE.952) THEN
-        WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
-        CALL SUSC2
-      ENDIF
+IF (NCONF /= 926.AND.NCONF /= 923.AND.NCONF /= 951.AND.NCONF /= 952) THEN
+  WRITE(NULOUT,*) '---- Set up gridpoint scanning----',CLINE
+  CALL SUSC2
+ENDIF
 
 !*    Full Post-processing (2nd part)
-      IF (LFPOS) THEN
-        WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
-        CALL SUBFPOS
-      ELSE
+IF (LFPOS) THEN
+  WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
+  CALL SUBFPOS
+ELSE
 !       Security         
-        NFPVT0 = 0
-      ENDIF      
+  NFPVT0 = 0
+ENDIF
 
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
-      WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
-      CALL SUALTDH
+WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
+CALL SUALTDH
 
 !*    Initialize normal modes if initialization code is actually used
-      IF (.NOT.LNOINI) THEN
-        WRITE(NULOUT,*) '----- Set up normal modes --------',CLINE
-        CALL SUMODE3(NVMODM)
-      ENDIF
+IF (.NOT.LNOINI) THEN
+  WRITE(NULOUT,*) '----- Set up normal modes --------',CLINE
+  CALL SUMODE3(NVMODM)
+ENDIF
 
 !*    Initialize incremental 3D/4D-var
-      IF(.NOT.(ICONF.EQ.7.OR.ICONF.EQ.9)) THEN
-        WRITE(NULOUT,*) '--- Set up incremental assimilation',CLINE
-        CALL SURINC
-      ENDIF
+IF(.NOT.(ICONF == 7.OR.ICONF == 9)) THEN
+  WRITE(NULOUT,*) '--- Set up incremental assimilation',CLINE
+  CALL SURINC
+ENDIF
 
 !*    Initialize control of the Lanczos algorithm
-      IF(.NOT.(ICONF.EQ.0.OR.ICONF.EQ.2)) THEN
-        WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
-        CALL SULCZ
-      ENDIF
+IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
+  WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
+  CALL SULCZ
+ENDIF
 
 !*    Initialize Jb error covariance model
-      IF (LBACKG) THEN
-        WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
-        CALL SUJBCOV
-      ENDIF
+IF (LBACKG) THEN
+  WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
+  CALL SUJBCOV
+ENDIF
 
 !*    Initialize scalar product
-      IF(.NOT.(NCONF.EQ.1.OR.ICONF.EQ.2.OR.ICONF.EQ.9)) THEN
-        WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
-        CALL SUSCAL
-      ENDIF
+IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9)) THEN
+  WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
+  CALL SUSCAL
+ENDIF
 
 !     Set up Simplified Kalman Filter
-      IF (LBACKG) THEN
-        WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
-        CALL SUSKF
-      ENDIF
+IF (LBACKG) THEN
+  WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
+  CALL SUSKF
+ENDIF
 
 !     Preconditioner for minimization, etc.
-      IF (LMPCGL) THEN
-        WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---',CLINE
-        CALL PREPPCM
-      ENDIF
+IF (LMPCGL) THEN
+  WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---',CLINE
+  CALL PREPPCM
+ENDIF
 
 !     Diagnose background error setup
 !EA   IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
@@ -330,16 +338,16 @@
 !EA   ENDIF
 
 !     Set up Stochastic Physics
-      IF (.NOT.LFPART2) CALL SURAND1
+IF (.NOT.LFPART2) CALL SURAND1
 
-      WRITE(NULOUT,*) '-------------------------------------',CLINE
-      WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE
-      WRITE(NULOUT,*) '-------------------------------------',CLINE
-      WRITE(NULOUT,*) ' '
-      WRITE(NULOUT,*) ' '
-      CALL FLUSH(NULOUT)
+WRITE(NULOUT,*) '-------------------------------------',CLINE
+WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE
+WRITE(NULOUT,*) '-------------------------------------',CLINE
+WRITE(NULOUT,*) ' '
+WRITE(NULOUT,*) ' '
+CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SU0YOMB
+RETURN
+END SUBROUTINE SU0YOMB

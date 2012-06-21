@@ -1,6 +1,6 @@
-      SUBROUTINE PILOTOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,
-     &                    KHEADER ,PHEADER ,KHEADERL,
-     &                    KINSPEC ,KREVENT2                  )
+SUBROUTINE PILOTOHD(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO,&
+                    &KHEADER ,PHEADER ,KHEADERL,&
+                    &KINSPEC ,KREVENT2                  )
 
 !**** SUBROUTINE PILOTOHD - FILL UP CMA'S PILOT REPORT HEADER
 
@@ -47,19 +47,50 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMFHL   ,NCMINS   ,NCMREV2
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PHEADER(KHEADERL)
+USE YOMCMHDR , ONLY : NCMFHL   ,NCMINS   ,NCMREV2
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KHEADERL
+INTEGER_M :: KINSPEC
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KREVENT2
+
+REAL_B ::PHEADER(KHEADERL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KHEADER(KHEADERL)
+INTEGER_M ::KHEADER(KHEADERL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IINSWR, IOFF, IREV2WR, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -70,22 +101,22 @@
 !        1.             PILOT OBSERVATION HEADER (OPTIONAL PART)
 !                       ----------------------------------------
 
-      IOFF =  NCMFHL
+IOFF =  NCMFHL
 
 !*          1.1         INSTRUMENT SPECIFICATION
 
-      IINSWR          = IOFF + NCMINS(KCDSQNO,KOBSQNO)
-      KHEADER(IINSWR) = KINSPEC
+IINSWR          = IOFF + NCMINS(KCDSQNO,KOBSQNO)
+KHEADER(IINSWR) = KINSPEC
 
 !*          1.2         REPORT's EVENTS 2
 
-      IREV2WR         = IOFF + NCMREV2(KCDSQNO,KOBSQNO)
-      KHEADER(IREV2WR)= KREVENT2
+IREV2WR         = IOFF + NCMREV2(KCDSQNO,KOBSQNO)
+KHEADER(IREV2WR)= KREVENT2
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE PILOTOHD
+RETURN
+END SUBROUTINE PILOTOHD

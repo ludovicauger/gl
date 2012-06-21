@@ -1,7 +1,11 @@
-      MODULE YEMMUL
+MODULE YEMMUL
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -32,9 +36,9 @@
 !AB   INTEGER NFFTIME(0:NMSMAX,2)
 !AB   INTEGER NFFTDME(0:NMSMAX,2)
 !AB   INTEGER NSPCE  (0:NMSMAX,2)
-      INTEGER,ALLOCATABLE:: NFFTIME(:,:) 
-      INTEGER,ALLOCATABLE:: NFFTDME(:,:) 
-      INTEGER,ALLOCATABLE:: NSPCE(:,:) 
+INTEGER_M,ALLOCATABLE:: NFFTIME(:,:)
+INTEGER_M,ALLOCATABLE:: NFFTDME(:,:)
+INTEGER_M,ALLOCATABLE:: NSPCE(:,:)
 
 !     NCFTIE : in the previous array, active from 0     to NCFTIE
 !     NCFTDE : ------------------------------------------- NCFTDE
@@ -42,13 +46,13 @@
 !     NEWRMX : the maximum of those coefficients which are packed in
 !              one task for ESPC
 
-      INTEGER NMAIMUE 
-      INTEGER NMADMUE 
-      INTEGER NMSPCE 
-      INTEGER NCFTIE 
-      INTEGER NCFTDE 
-      INTEGER NCSPE 
-      INTEGER NEWRMX 
+INTEGER_M :: NMAIMUE
+INTEGER_M :: NMADMUE
+INTEGER_M :: NMSPCE
+INTEGER_M :: NCFTIE
+INTEGER_M :: NCFTDE
+INTEGER_M :: NCSPE
+INTEGER_M :: NEWRMX
 
 
 !AB   POINTER (MFFTIME,NFFTIME)
@@ -58,4 +62,4 @@
 
 
 !     ------------------------------------------------------------------
-      END MODULE YEMMUL
+END MODULE YEMMUL

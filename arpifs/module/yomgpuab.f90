@@ -1,7 +1,11 @@
-      MODULE YOMGPUAB
+MODULE YOMGPUAB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! GPUABUF(NLENGUB)      : buffer
 ! NSTAGUB(NDGSA:NDGEN)  : start adresses for packets within buffer
 
-      INTEGER NLENGUB 
+INTEGER_M :: NLENGUB
 
-      REAL,ALLOCATABLE:: GPUABUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGUB(:) 
+REAL_B,ALLOCATABLE:: GPUABUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGUB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGPUAB
+END MODULE YOMGPUAB

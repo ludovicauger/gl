@@ -1,10 +1,10 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE GWPROFIL
-     &         ( KIDIA ,KFDIA   ,KLON   , KTDIA, KLEV
-     &         , LDGWD
-     &         , KKCRITH, KCRIT , KKENVH, KKNU,KKNU2
-     &         , PAPHM1, PRHO   , PSTAB , PVPH , PRI , PTAU
-     &         , PDMOD , PSIG   , PHSTD      )
+SUBROUTINE GWPROFIL &
+         &( KIDIA ,KFDIA   ,KLON   , KTDIA, KLEV &
+         &, LDGWD &
+         &, KKCRITH, KCRIT , KKENVH, KKNU,KKNU2 &
+         &, PAPHM1, PRHO   , PSTAB , PVPH , PRI , PTAU &
+         &, PDMOD , PSIG   , PHSTD      )
 
 !**** *GWPROFIL*
 
@@ -77,34 +77,52 @@
 !     MIGRATION OF THE NEW GWDRAG TO I.F.S. (F. LOTT, 22/11/93)
 !-----------------------------------------------------------------------
 
-      USE YOEGWD   , ONLY : GRCRIT   ,GKDRAG   ,GSSEC    ,GTSEC
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPDRAG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOEGWD   , ONLY : GRCRIT   ,GKDRAG   ,GSSEC    ,GTSEC
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPDRAG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      INTEGER KKCRITH(KLON),KCRIT(KLON)
-     &       ,KKENVH(KLON),KKNU(KLON),KKNU2(KLON)
-      LOGICAL LDGWD(KLON)
+INTEGER_M :: KKCRITH(KLON),KCRIT(KLON),KKENVH(KLON),KKNU(KLON),KKNU2(KLON)
+LOGICAL LDGWD(KLON)
 
-      REAL PAPHM1(KLON,KLEV+1), PSTAB(KLON,KLEV+1),
-     &     PRHO  (KLON,KLEV+1), PVPH (KLON,KLEV+1),
-     &     PRI   (KLON,KLEV+1), PTAU(KLON,KLEV+1)
+REAL_B :: PAPHM1(KLON,KLEV+1), PSTAB(KLON,KLEV+1),&
+     &PRHO  (KLON,KLEV+1), PVPH (KLON,KLEV+1),&
+     &PRI   (KLON,KLEV+1), PTAU(KLON,KLEV+1)
 
-      REAL PDMOD (KLON) , PSIG(KLON),
-     &     PHSTD(KLON)
+REAL_B :: PDMOD (KLON) , PSIG(KLON),PHSTD(KLON)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZDZ2 (KLON,KLEV) , ZNORM(KLON) , ZORO(KLON)
-      REAL ZTAU (KLON,KLEV+1)
+REAL_B :: ZDZ2 (KLON,KLEV) , ZNORM(KLON) , ZORO(KLON)
+REAL_B :: ZTAU (KLON,KLEV+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZALFA, ZALPHA, ZB, ZDEL, ZDELP, ZDELPT, ZDZ2N, ZKDRAG, ZRIW, ZSQR
+
 
 !-----------------------------------------------------------------------
 
@@ -118,106 +136,105 @@
 
 !     Constant for surface stress
 
-      IF (LPHYLIN) THEN
-        ZKDRAG=RLPDRAG
-      ELSE
-        ZKDRAG=GKDRAG
-      ENDIF
+IF (LPHYLIN) THEN
+  ZKDRAG=RLPDRAG
+ELSE
+  ZKDRAG=GKDRAG
+ENDIF
 
 
-      DO JL=KIDIA,KFDIA
-        IF(LDGWD(JL)) THEN
-          ZORO(JL)=PSIG(JL)*PDMOD(JL)/4./MAX(PHSTD(JL),1.0)
-          ZTAU(JL,KKNU(JL)+1)=PTAU(JL,KKNU(JL)+1)
-          ZTAU(JL,KLEV+1)    =PTAU(JL,KLEV+1)
-        ENDIF   
-      ENDDO
-  
+DO JL=KIDIA,KFDIA
+  IF(LDGWD(JL)) THEN
+    ZORO(JL)=PSIG(JL)*PDMOD(JL)/4._JPRB/MAX(PHSTD(JL),_ONE_)
+    ZTAU(JL,KKNU(JL)+1)=PTAU(JL,KKNU(JL)+1)
+    ZTAU(JL,KLEV+1)    =PTAU(JL,KLEV+1)
+  ENDIF
+ENDDO
 
-      DO JK=KLEV,2,-1
+
+DO JK=KLEV,2,-1
 
 
 !*         1.1    CONSTANT WAVE STRESS UNTIL TOP OF THE
 !                 BLOCKING LAYER.
 
-        DO JL=KIDIA,KFDIA
-          IF(LDGWD(JL)) THEN
-            IF(JK.GE.KKNU2(JL)) THEN
-              PTAU(JL,JK)=ZTAU(JL,KLEV+1)
-            ENDIF
-          ENDIF   
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDGWD(JL)) THEN
+      IF(JK >= KKNU2(JL)) THEN
+        PTAU(JL,JK)=ZTAU(JL,KLEV+1)
+      ENDIF
+    ENDIF
+  ENDDO
 
 
 !*         1.2    WAVE DISPLACEMENT AT NEXT LEVEL.
 
 
 !OCL  VCT(CEX)
-        DO JL=KIDIA,KFDIA
-          IF(LDGWD(JL)) THEN
-            IF(JK.LT.KKNU2(JL)) THEN
-              ZNORM(JL)=ZKDRAG*PRHO(JL,JK)*SQRT(PSTAB(JL,JK))
-     &         *PVPH(JL,JK)*ZORO(JL)
-              ZDZ2(JL,JK)=PTAU(JL,JK+1)/MAX(ZNORM(JL),GSSEC)
-            ENDIF
-          ENDIF   
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDGWD(JL)) THEN
+      IF(JK < KKNU2(JL)) THEN
+        ZNORM(JL)=ZKDRAG*PRHO(JL,JK)*SQRT(PSTAB(JL,JK))*PVPH(JL,JK)*ZORO(JL)
+        ZDZ2(JL,JK)=PTAU(JL,JK+1)/MAX(ZNORM(JL),GSSEC)
+      ENDIF
+    ENDIF
+  ENDDO
 
 !*         1.3    WAVE RICHARDSON NUMBER, NEW WAVE DISPLACEMENT
 !*                AND STRESS:  BREAKING EVALUATION AND CRITICAL 
 !                 LEVEL
 
-        DO JL=KIDIA,KFDIA
-          IF(LDGWD(JL)) THEN
-            IF(JK.LT.KKNU2(JL)) THEN
-              IF((PTAU(JL,JK+1).LT.GTSEC).OR.(JK.LE.KCRIT(JL))) THEN
-                PTAU(JL,JK)=0.0
-              ELSE
-                ZSQR=SQRT(PRI(JL,JK))
-                ZALFA=SQRT(PSTAB(JL,JK)*ZDZ2(JL,JK))/PVPH(JL,JK)
-                ZRIW=PRI(JL,JK)*(1.-ZALFA)/(1+ZALFA*ZSQR)**2
-                IF(ZRIW.LT.GRCRIT) THEN
-                  ZDEL=4./ZSQR/GRCRIT+1./GRCRIT**2+4./GRCRIT
-                  ZB=1./GRCRIT+2./ZSQR
-                  ZALPHA=0.5*(-ZB+SQRT(ZDEL))
-                  ZDZ2N=(PVPH(JL,JK)*ZALPHA)**2/PSTAB(JL,JK)
-                  PTAU(JL,JK)=ZNORM(JL)*ZDZ2N
-                ELSE
-                  PTAU(JL,JK)=ZNORM(JL)*ZDZ2(JL,JK)
-                ENDIF
-                PTAU(JL,JK)=MIN(PTAU(JL,JK),PTAU(JL,JK+1))
-              ENDIF
-            ENDIF
-          ENDIF    
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDGWD(JL)) THEN
+      IF(JK < KKNU2(JL)) THEN
+        IF((PTAU(JL,JK+1) < GTSEC).OR.(JK <= KCRIT(JL))) THEN
+          PTAU(JL,JK)=_ZERO_
+        ELSE
+          ZSQR=SQRT(PRI(JL,JK))
+          ZALFA=SQRT(PSTAB(JL,JK)*ZDZ2(JL,JK))/PVPH(JL,JK)
+          ZRIW=PRI(JL,JK)*(_ONE_-ZALFA)/(1+ZALFA*ZSQR)**2
+          IF(ZRIW < GRCRIT) THEN
+            ZDEL=4._JPRB/ZSQR/GRCRIT+_ONE_/GRCRIT**2+4._JPRB/GRCRIT
+            ZB=_ONE_/GRCRIT+_TWO_/ZSQR
+            ZALPHA=_HALF_*(-ZB+SQRT(ZDEL))
+            ZDZ2N=(PVPH(JL,JK)*ZALPHA)**2/PSTAB(JL,JK)
+            PTAU(JL,JK)=ZNORM(JL)*ZDZ2N
+          ELSE
+            PTAU(JL,JK)=ZNORM(JL)*ZDZ2(JL,JK)
+          ENDIF
+          PTAU(JL,JK)=MIN(PTAU(JL,JK),PTAU(JL,JK+1))
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDDO
 
-      ENDDO
-  
+ENDDO
+
 !  REORGANISATION OF THE STRESS PROFILE
 !  IF BREAKING OCCURS AT LOW LEVEL:
-      DO JL=KIDIA,KFDIA
-        IF(LDGWD(JL)) THEN
-          ZTAU(JL,KKENVH(JL)) =PTAU(JL,KKENVH(JL))
-          ZTAU(JL,KKCRITH(JL))=PTAU(JL,KKCRITH(JL))
-        ENDIF   
-      ENDDO
+DO JL=KIDIA,KFDIA
+  IF(LDGWD(JL)) THEN
+    ZTAU(JL,KKENVH(JL)) =PTAU(JL,KKENVH(JL))
+    ZTAU(JL,KKCRITH(JL))=PTAU(JL,KKCRITH(JL))
+  ENDIF
+ENDDO
 
-      DO JK=1,KLEV
+DO JK=1,KLEV
 
-        DO JL=KIDIA,KFDIA
-          IF(LDGWD(JL)) THEN
-            IF(JK.GT.KKCRITH(JL).AND.JK.LT.KKENVH(JL))THEN
+  DO JL=KIDIA,KFDIA
+    IF(LDGWD(JL)) THEN
+      IF(JK > KKCRITH(JL).AND.JK < KKENVH(JL))THEN
 
-              ZDELP=PAPHM1(JL,JK)-PAPHM1(JL,KKENVH(JL))
-              ZDELPT=PAPHM1(JL,KKCRITH(JL))-PAPHM1(JL,KKENVH(JL))
-              PTAU(JL,JK)=ZTAU(JL,KKENVH(JL)) +
-     &         (ZTAU(JL,KKCRITH(JL))-ZTAU(JL,KKENVH(JL)) )*
-     &         ZDELP/ZDELPT
-     
-            ENDIF
-          ENDIF            
-        ENDDO
-      ENDDO
+        ZDELP=PAPHM1(JL,JK)-PAPHM1(JL,KKENVH(JL))
+        ZDELPT=PAPHM1(JL,KKCRITH(JL))-PAPHM1(JL,KKENVH(JL))
+        PTAU(JL,JK)=ZTAU(JL,KKENVH(JL)) +&
+         &(ZTAU(JL,KKCRITH(JL))-ZTAU(JL,KKENVH(JL)) )*&
+         &ZDELP/ZDELPT
 
-      RETURN
-      END SUBROUTINE GWPROFIL
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+RETURN
+END SUBROUTINE GWPROFIL

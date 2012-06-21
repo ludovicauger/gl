@@ -1,4 +1,4 @@
-      SUBROUTINE CNT2
+SUBROUTINE CNT2
 
 !**** *CNT2*  -  Controls integration job at level 2.
 
@@ -41,9 +41,13 @@
 !        Modified : 98-08    Thierry Bergot. allocation for nconf=601 
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF    ,LELAM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : NCONF    ,LELAM
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialization.
@@ -52,22 +56,22 @@
 
 !*       1.1   Initialize YOMCT2.
 
-      CALL SU2YOM
+CALL SU2YOM
 
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
-      IF(NCONF/100.EQ.1.OR.NCONF.EQ.801.OR.NCONF.EQ.601) THEN
-        CALL SUALLT
-        IF (LELAM) CALL SUELLT
-      ENDIF
+IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
+  CALL SUALLT
+  IF (LELAM) CALL SUELLT
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.    Call level 3 control routine.
 !              -----------------------------
 
-      CALL CNT3
+CALL CNT3
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CNT2
+RETURN
+END SUBROUTINE CNT2

@@ -1,7 +1,11 @@
-      MODULE YEMGT3B
+MODULE YEMGT3B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 ! ------------------------------------------------------
 !   GT3BUF (NLENGT3B) : Buffer for lateral boundary fields.
@@ -14,17 +18,17 @@
 ! *****************************************************************************
 
 
-      INTEGER,ALLOCATABLE:: NBZONLW(:) 
-      INTEGER,ALLOCATABLE:: NBZONLE(:) 
-      INTEGER,ALLOCATABLE:: NELOEN(:) 
-      INTEGER,ALLOCATABLE:: NBZONC(:) 
+INTEGER_M,ALLOCATABLE:: NBZONLW(:)
+INTEGER_M,ALLOCATABLE:: NBZONLE(:)
+INTEGER_M,ALLOCATABLE:: NELOEN(:)
+INTEGER_M,ALLOCATABLE:: NBZONC(:)
 
 !*   Buffer for Lateral boundary field arrays.
 
-      INTEGER NLENGT3B 
-      INTEGER NEDLST 
+INTEGER_M :: NLENGT3B
+INTEGER_M :: NEDLST
 
-      REAL,ALLOCATABLE:: GT3BUF(:) 
+REAL_B,ALLOCATABLE:: GT3BUF(:)
 
 !     POINTER statements :
 
@@ -32,4 +36,4 @@
 !      containing pointers
 
 !  ------------------------------------------------------------
-      END MODULE YEMGT3B
+END MODULE YEMGT3B

@@ -1,7 +1,11 @@
-      MODULE YOMIOMI
+MODULE YOMIOMI
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -17,13 +21,13 @@
 ! NMUPD   : NUMBER OF UPDATES IN MINIMISATION CODES (specified if .not.linmem.)
 ! NMTRA   : Memory allocated for the descent algorithm (Internal only,
 !             its value is implied by NMUPD)
-      CHARACTER CFVATRA*128 
-      INTEGER NFVATRA 
-      INTEGER NBLIOMI 
-      INTEGER NBLIODK 
-      INTEGER NMUPD 
-      INTEGER NMTRA 
-      LOGICAL LINMEM 
-      LOGICAL LWARM 
+CHARACTER CFVATRA*128
+INTEGER_M :: NFVATRA
+INTEGER_M :: NBLIOMI
+INTEGER_M :: NBLIODK
+INTEGER_M :: NMUPD
+INTEGER_M :: NMTRA
+LOGICAL LINMEM
+LOGICAL LWARM
 !     ------------------------------------------------------------------
-      END MODULE YOMIOMI
+END MODULE YOMIOMI

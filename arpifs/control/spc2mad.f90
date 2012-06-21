@@ -1,9 +1,11 @@
-      SUBROUTINE SPC2MAD(CDCONF)
+SUBROUTINE SPC2MAD(CDCONF)
 
 
-      USE YOMDIM   , ONLY : NUMP
-      USE YOMMUL   , ONLY : M
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NUMP
+USE YOMMUL   , ONLY : M
+USE YOMLAP   , ONLY : MYMS
 
 #ifdef DOC
 
@@ -45,22 +47,32 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
-      CHARACTER*1 CDCONF
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
-        IM=MYMS(ICOUNT)
-        CALL SPC2AD(CDCONF,IM)
-        GO TO 100
-      ENDIF
+100 CONTINUE
+ICOUNT=INCINT(M,1)
+IF(ICOUNT <= NUMP) THEN
+  IM=MYMS(ICOUNT)
+  CALL SPC2AD(CDCONF,IM)
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPC2MAD
+RETURN
+END SUBROUTINE SPC2MAD

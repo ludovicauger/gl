@@ -1,8 +1,10 @@
-      SUBROUTINE ARCHFP
+SUBROUTINE ARCHFP
 
 
-      USE YOMFPC   , ONLY : LFPBACK
-      USE YOMCT0   , ONLY : LELAM
+#include "tsmbkind.h"
+
+USE YOMFPC   , ONLY : LFPBACK
+USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -46,8 +48,17 @@
 !        Modified : 97-05   L. Dragulanescu for ALADIN 
 #endif
 !     ------------------------------------------------------------------
-      IMPLICIT LOGICAL(L)
-      CHARACTER*1 CLCONF(9)
+
+IMPLICIT NONE
+
+CHARACTER*1 CLCONF(9)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ITIME
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLOVER
+
 
 
 !      -----------------------------------------------------------
@@ -55,24 +66,24 @@
 !*    1.    Initialize
 !           ----------
 
-      ITIME=0.
-      CLCONF='000000000'
-      CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,ITIME)
+ITIME=_ZERO_
+CLCONF='000000000'
+CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,ITIME)
 
 !      -----------------------------------------------------------
 
 !*    2.    Actual archiving.
 !           ----------------
 
-      IF (LELAM) THEN
-        CALL ESPNORMSM(0)
-      ELSE
-        CALL SPNORM(0)
-      ENDIF
-      CALL CPREP4(CLCONF,LFPBACK,LLOVER)
-      IF(.NOT.LLOVER) RETURN
+IF (LELAM) THEN
+  CALL ESPNORMSM(0)
+ELSE
+  CALL SPNORM(0)
+ENDIF
+CALL CPREP4(CLCONF,LFPBACK,LLOVER)
+IF(.NOT.LLOVER) RETURN
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ARCHFP
+RETURN
+END SUBROUTINE ARCHFP

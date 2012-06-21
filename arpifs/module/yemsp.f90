@@ -1,7 +1,11 @@
-      MODULE YEMSP
+MODULE YEMSP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -9,24 +13,24 @@
 
 ! -   MEAN VALUES OF THE WIND COMPONENTS
 
-      REAL,ALLOCATABLE,TARGET :: SPA1(:,:) 
+REAL_B,ALLOCATABLE,TARGET :: SPA1(:,:)
 
 ! -   TRAJECTORY
 
-      REAL,ALLOCATABLE,TARGET :: SP5A1(:,:) 
+REAL_B,ALLOCATABLE,TARGET :: SP5A1(:,:)
 
 ! -   STARTING POINT OF MINIMIZATION
 
-      REAL,ALLOCATABLE,TARGET :: SP7A1(:,:) 
+REAL_B,ALLOCATABLE,TARGET :: SP7A1(:,:)
 
 ! -   Splitting of the array SPA1,SP5A1,SP7A1
 
-      REAL,POINTER:: SPUB(:) 
-      REAL,POINTER:: SPVB(:) 
-      REAL,POINTER:: SP5UB(:) 
-      REAL,POINTER:: SP5VB(:) 
-      REAL,POINTER:: SP7UB(:) 
-      REAL,POINTER:: SP7VB(:) 
+REAL_B,POINTER:: SPUB(:)
+REAL_B,POINTER:: SPVB(:)
+REAL_B,POINTER:: SP5UB(:)
+REAL_B,POINTER:: SP5VB(:)
+REAL_B,POINTER:: SP7UB(:)
+REAL_B,POINTER:: SP7VB(:)
 
 !     ------------------------------------------------------------------
-      END MODULE YEMSP
+END MODULE YEMSP

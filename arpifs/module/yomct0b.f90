@@ -1,7 +1,11 @@
-      MODULE YOMCT0B
+MODULE YOMCT0B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -9,7 +13,7 @@
 
 ! LECMWF  : .T. = set-up default values used at ECMWF
 !           .F. = set-up default values used at METEO-FRANCE
-      LOGICAL LECMWF 
+LOGICAL LECMWF
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCT0B
+END MODULE YOMCT0B

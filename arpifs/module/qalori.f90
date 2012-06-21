@@ -1,7 +1,11 @@
-      MODULE QALORI
+MODULE QALORI
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****------------------------------------------------------------------
 !****  CD QALORI : fonctions de transformation
@@ -22,14 +26,14 @@
 !     NCAMNS : Amplitude vers le bas du sus-dit lissage
 !     NCAPLS : Amplitude vers le haut du sus-dit lissage
 
-      REAL,ALLOCATABLE:: QCAGUE(:,:) 
-      REAL,ALLOCATABLE:: QCAOBS(:,:) 
+REAL_B,ALLOCATABLE:: QCAGUE(:,:)
+REAL_B,ALLOCATABLE:: QCAOBS(:,:)
 
-      REAL RCALPH 
-      REAL RCAUTE 
-      REAL RCAPRP 
-      INTEGER NCAMNS 
-      INTEGER NCAPLS 
+REAL_B :: RCALPH
+REAL_B :: RCAUTE
+REAL_B :: RCAPRP
+INTEGER_M :: NCAMNS
+INTEGER_M :: NCAPLS
 
 !****-------------------------------------------------------------------
-      END MODULE QALORI
+END MODULE QALORI

@@ -1,5 +1,4 @@
-      SUBROUTINE ADDHEAD(PREPORT,KREPORT,KREPLEN ,
-     &                   PHEADER,KHEADER,KHEADERL )
+SUBROUTINE ADDHEAD(PREPORT,KREPORT,KREPLEN ,PHEADER,KHEADER,KHEADERL )
 
 !**** SUBROUTINE ADDHEAD - ADD REPORT'S HEADER INTO REPORT'S ARRAY
 
@@ -42,16 +41,27 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT(NMXCRL) , PHEADER(KHEADERL)
+USE YOMCMA   , ONLY : NMXCRL
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KHEADERL
+INTEGER_M :: KREPLEN
+
+REAL_B ::PREPORT(NMXCRL) , PHEADER(KHEADERL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL) , KHEADER(KHEADERL)
+INTEGER_M ::KREPORT(NMXCRL) , KHEADER(KHEADERL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JCOPY
+
 !*
 !-----------------------------------------------------------------------
 
@@ -61,18 +71,18 @@
 
 !*          1.1         ADD IT
 
-      DO JCOPY = 1 ,  KHEADERL
-        PREPORT(JCOPY) = PHEADER(JCOPY)
-      ENDDO
+DO JCOPY = 1 ,  KHEADERL
+  PREPORT(JCOPY) = PHEADER(JCOPY)
+ENDDO
 
-      DO JCOPY = 1 ,  KHEADERL
-        KREPORT(JCOPY) = KHEADER(JCOPY)
-      ENDDO
+DO JCOPY = 1 ,  KHEADERL
+  KREPORT(JCOPY) = KHEADER(JCOPY)
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE ADDHEAD
+RETURN
+END SUBROUTINE ADDHEAD

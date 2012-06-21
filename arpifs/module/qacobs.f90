@@ -1,7 +1,11 @@
-      MODULE QACOBS
+MODULE QACOBS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !--------------------------------------------------------------------
 !  CD QACOBS: CANARI OBSERVATION PARAMETERS
@@ -14,11 +18,11 @@
 !     OBSLAT   R   SOUTHERN BOUNDARY OF OBSERVATION AREA
 !     OBWLON   R   WESTERN BOUNDARY OF OBSERVATION AREA
 !     OBELON   R   EASTERN BOUNDARY OF OBSERVATION AREA
-      REAL OBNLAT 
-      REAL OBSLAT 
-      REAL OBWLON 
-      REAL OBELON 
+REAL_B :: OBNLAT
+REAL_B :: OBSLAT
+REAL_B :: OBWLON
+REAL_B :: OBELON
 
 !     ------------------------------------------------------------------
 
-      END MODULE QACOBS
+END MODULE QACOBS

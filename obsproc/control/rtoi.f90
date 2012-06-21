@@ -1,4 +1,4 @@
-      SUBROUTINE rtoi(preal_v, kint_v, kl)
+SUBROUTINE rtoi(preal_v, kint_v, kl)
 
 !**** SUBROUTINE rtoi - To convert from 64-bit REAL to INTEGER
 
@@ -20,15 +20,20 @@
 
 !-----------------------------------------------------------------------        
 
-      implicit none
-      integer kl
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M :: kl
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      real    preal_v(kl)
-      integer kint_v(kl)
-      integer j
-      do j=1,kl
-        kint_v(j) = min(max(-2147483647D0,preal_v(j)),2147483647D0)
-      enddo
-      END SUBROUTINE rtoi
+REAL_B ::    preal_v(kl)
+INTEGER_M :: kint_v(kl)
+INTEGER_M :: j
+do j=1,kl
+  kint_v(j) = min(max(-2147483647D0,preal_v(j)),2147483647D0)
+enddo
+END SUBROUTINE rtoi
+
 
 

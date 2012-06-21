@@ -1,4 +1,4 @@
-      SUBROUTINE MOSCA(KSIM)
+SUBROUTINE MOSCA(KSIM)
 
 !**** *MOSCA  - Computes a preconditioning.
 
@@ -31,61 +31,72 @@
 !     M.Hamrud    : 98-01-10 - Extend use of parallel vectors
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,SCALP    ,
-     &            SCALPSQRT,SCALP_DV ,SCALPSQRT_DV
-      USE YOMVAR   , ONLY : LMOSCA
-      USE YOM_DISTRIBUTED_VECTORS
-      USE SUB_SCAAS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,SCALP    ,&
+            &SCALPSQRT,SCALP_DV ,SCALPSQRT_DV
+USE YOMVAR   , ONLY : LMOSCA
+USE YOM_DISTRIBUTED_VECTORS
+USE SUB_SCAAS
 
-      INTEGER, INTENT(IN) :: KSIM
-      REAL ZTRA(NVADIM),ZVAZX(NVADIM),ZVAZG(NVADIM)
+
+IMPLICIT NONE
+
+
+INTEGER_M, INTENT(IN) :: KSIM
+REAL_B :: ZTRA(NVADIM),ZVAZX(NVADIM),ZVAZG(NVADIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JCUM, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZF, ZVAZGN
+
 
 !     ------------------------------------------------------------------
 
 !        1.       Initializations
 !                 ---------------
 
-      ZTRA(:)=0.
-      ZVAZGN=0.
-      LMOSCA=.TRUE.
+ZTRA(:)=_ZERO_
+ZVAZGN=_ZERO_
+LMOSCA=.TRUE.
 
-      CALL SETRAN
+CALL SETRAN
 
 !        2.       Main loop.
 !                 ----------
 
-      DO JCUM=1,KSIM
-        ZVAZX(:)=VAZX
-        CALL GASDEV (ZVAZX,NVADIM)
-        VAZX=ZVAZX(:)
-        CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,0)
-        CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGN)
-        WRITE(UNIT=NULOUT,FMT='(1X,'' CUMULATION = '',I4,
-     &  '' COST FUNCTION = '',E13.7,'' SQUARE NORM OF THE GRADIENT = ''
-     &  ,E13.7)') JCUM,ZF,ZVAZGN
+DO JCUM=1,KSIM
+  ZVAZX(:)=VAZX
+  CALL GASDEV (ZVAZX,NVADIM)
+  VAZX=ZVAZX(:)
+  CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,0)
+  CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGN)
+  WRITE(UNIT=NULOUT,FMT='(1X,'' CUMULATION = '',I4,&
+   &'' COST FUNCTION = '',E13.7,'' SQUARE NORM OF THE GRADIENT = ''&
+   &,E13.7)') JCUM,ZF,ZVAZGN
 
-        ZVAZG(:)=VAZG
-        DO JN=1,NVADIM
-          ZTRA(JN)=ZTRA(JN)+ZVAZG(JN)*ZVAZG(JN)/REAL(KSIM)
-        ENDDO
+  ZVAZG(:)=VAZG
+  DO JN=1,NVADIM
+    ZTRA(JN)=ZTRA(JN)+ZVAZG(JN)*ZVAZG(JN)/REAL(KSIM,JPRB)
+  ENDDO
 
-      ENDDO
+ENDDO
 
 !        3.       Update scalar product.
 !                 ----------------------
 
-      DO JN=1,NVADIM
-        SCALP(JN)=(SCALP(JN)**2)*ZTRA(JN)
-        SCALPSQRT(JN)=SQRT(SCALP(JN))
-      ENDDO
-      SCALP_DV=SCALP(:)
-      SCALPSQRT_DV=SCALPSQRT(:)
+DO JN=1,NVADIM
+  SCALP(JN)=(SCALP(JN)**2)*ZTRA(JN)
+  SCALPSQRT(JN)=SQRT(SCALP(JN))
+ENDDO
+SCALP_DV=SCALP(:)
+SCALPSQRT_DV=SCALPSQRT(:)
 
-      LMOSCA=.FALSE.
+LMOSCA=.FALSE.
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MOSCA
+RETURN
+END SUBROUTINE MOSCA

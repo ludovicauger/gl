@@ -1,3 +1,4 @@
-      NAMELIST / NADOCK /  QDSTRA, MINMA                      
+NAMELIST / NADOCK /  QDSTRA, MINMA                      
+
 
 

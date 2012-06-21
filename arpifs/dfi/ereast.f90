@@ -1,10 +1,12 @@
-      SUBROUTINE EREAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
+SUBROUTINE EREAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 
-      USE YOMCST   , ONLY : RDAY
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
-      USE YOMDFI   , ONLY : HWREC    ,NORDFI   ,LRECURS
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RDAY
+USE YOMDYN   , ONLY : TSTEP
+USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
+USE YOMDFI   , ONLY : HWREC    ,NORDFI   ,LRECURS
 
 #ifdef DOC
 
@@ -54,70 +56,91 @@
 !        D. Giard : 98-08-27 modifications for finalisation
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDAT
+INTEGER_M :: KDEC
+INTEGER_M :: KDFI
+INTEGER_M :: KDIGLST
+INTEGER_M :: KSSS
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IA, ID, IDAT, IDEC, IM, ISSS
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCHANGE
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZJU, ZTI
+
 #include "fcttim.h"
 !     ------------------------------------------------------------------
 
-      LLCHANGE=.FALSE.
+LLCHANGE=.FALSE.
 
 !*             POTENTIAL SHIFT IN NSTEP.
 !              -------------------------
 
 ! corresponding step for filtered fields, in case of finalisation
-      IF (LRECURS) THEN
-        IDEC= MAX(0,2*KDIGLST-NINT(HWREC(2*NORDFI+3)/ABS(TSTEP)))
-      ELSE
-        IDEC= KDIGLST
-      ENDIF
+IF (LRECURS) THEN
+  IDEC= MAX(0,2*KDIGLST-NINT(HWREC(2*NORDFI+3)/ABS(TSTEP)))
+ELSE
+  IDEC= KDIGLST
+ENDIF
 ! check effective shift
-      KDEC=0
+KDEC=0
 ! forward filtering -> finalisation or
 !  initialisation (recursive filtering with time-span lower than delay)
-      IF (KDFI.EQ.4 .OR. KDFI.EQ.998) THEN
-        KDEC= IDEC
+IF (KDFI == 4.OR. KDFI == 998) THEN
+  KDEC= IDEC
 ! backward+forward dfi sessions
-      ELSEIF (KDFI.EQ.6) THEN
-        KDEC= -MAX(0,SIGN(IDEC,NINT(TSTEP)))
-      ENDIF
+ELSEIF (KDFI == 6) THEN
+  KDEC= -MAX(0,SIGN(IDEC,NINT(TSTEP)))
+ENDIF
 
 !*             CURRENT TIME.
 !              -------------
 
 ! forward dfi session (t<=0)
-      IF (KDFI.EQ.2) THEN
-        NSSSSS=KSSS-INT(KDIGLST*ABS(TSTEP))
+IF (KDFI == 2) THEN
+  NSSSSS=KSSS-INT(KDIGLST*ABS(TSTEP))
 ! forward dfi session (t<=0) for modified diabatic scheme
-      ELSEIF (KDFI.EQ.5) THEN
-        NSSSSS=KSSS-INT((KDIGLST+1)*ABS(TSTEP))
+ELSEIF (KDFI == 5) THEN
+  NSSSSS=KSSS-INT((KDIGLST+1)*ABS(TSTEP))
 ! backward+forward dfi sessions
-      ELSEIF (KDFI.EQ.6) THEN
-        NSSSSS=KSSS+INT(KDEC*ABS(TSTEP))
+ELSEIF (KDFI == 6) THEN
+  NSSSSS=KSSS+INT(KDEC*ABS(TSTEP))
 ! forward filtering -> finalisation or
 !  initialisation (recursive filtering with time-span lower than delay)
-      ELSEIF (KDFI.EQ.998) THEN
-        NSSSSS=KSSS+INT(KDEC*ABS(TSTEP))
-        IF (NSSSSS.EQ.KSSS) LLCHANGE=.TRUE.
+ELSEIF (KDFI == 998) THEN
+  NSSSSS=KSSS+INT(KDEC*ABS(TSTEP))
+  IF (NSSSSS == KSSS) LLCHANGE=.TRUE.
 ! backward dfi session (t<=0) : KDFI=1    !
 ! forward dfi session (t>=0) : KDFI=3,4   ! initial time reset
 ! initialisation : KDFI=999               !
-      ELSE
-        NSSSSS=KSSS
-      ENDIF
-      IF (KDFI.EQ.998.AND.LLCHANGE) KDFI=999
+ELSE
+  NSSSSS=KSSS
+ENDIF
+IF (KDFI == 998.AND.LLCHANGE) KDFI=999
 
 !*             REDEFINE ASTRONOMICAL CONSTANTS.
 !              --------------------------------
 
-      IF (NSSSSS.LT.0) NSSSSS=INT(RDAY) + NSSSSS
-      IDAT=KDAT
-      ISSS=NSSSSS
-      ID=NDD(IDAT)
-      IM=NMM(IDAT)
-      IA=NCCAA(IDAT)
-      ZJU=RJUDAT(IA,IM,ID)
-      ZTI=RTIME(IA,IM,ID,ISSS)
-      RTIMST=ZTI
-      RTIMTR=ZTI
+IF (NSSSSS < 0) NSSSSS=INT(RDAY) + NSSSSS
+IDAT=KDAT
+ISSS=NSSSSS
+ID=NDD(IDAT)
+IM=NMM(IDAT)
+IA=NCCAA(IDAT)
+ZJU=RJUDAT(IA,IM,ID)
+ZTI=RTIME(IA,IM,ID,ISSS)
+RTIMST=ZTI
+RTIMTR=ZTI
 
-      RETURN
-      END SUBROUTINE EREAST
+RETURN
+END SUBROUTINE EREAST

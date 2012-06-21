@@ -1,8 +1,10 @@
-      SUBROUTINE GTOPTY2(KLAT,KLON,PREL)
+SUBROUTINE GTOPTY2(KLAT,KLON,PREL)
 
 
-      USE YOMCST   , ONLY : RPI      ,RA
-      USE YOMCLI   , ONLY : LGLOBE   ,NGLOBY
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBY
 
 #ifdef DOC
 !     PURPOSE
@@ -37,58 +39,73 @@
 !     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu gtopty2la)
 
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PREL(KLON,KLAT),ZPY2(KLON,2)
 
-      ZC=RPI/REAL(NGLOBY)
-      ZY=2.*RA*ZC
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLAT
+INTEGER_M :: KLON
+
+
+REAL_B :: PREL(KLON,KLAT),ZPY2(KLON,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IL, J, JI, JJ
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZC, ZY
+
+
+ZC=RPI/REAL(NGLOBY,JPRB)
+ZY=_TWO_*RA*ZC
 
 !  First latitude circle
-      IF (LGLOBE) THEN
-        DO J=1,KLON
-          IL=1+MOD(J-1+KLON/2,KLON)     
-          ZPY2(J,1)=(PREL(IL,1)-PREL(J,2))/ZY
-          ZPY2(J,1)=ZPY2(J,1)**2
-        ENDDO
-      ELSE
-        DO JI=1,KLON
-          ZPY2(JI,1)=(PREL(JI,1)-PREL(JI,2))/ZY/2.
-          ZPY2(JI,1)=ZPY2(JI,1)**2
-        ENDDO
-      ENDIF
+IF (LGLOBE) THEN
+  DO J=1,KLON
+    IL=1+MOD(J-1+KLON/2,KLON)
+    ZPY2(J,1)=(PREL(IL,1)-PREL(J,2))/ZY
+    ZPY2(J,1)=ZPY2(J,1)**2
+  ENDDO
+ELSE
+  DO JI=1,KLON
+    ZPY2(JI,1)=(PREL(JI,1)-PREL(JI,2))/ZY/_TWO_
+    ZPY2(JI,1)=ZPY2(JI,1)**2
+  ENDDO
+ENDIF
 
 !  Internal latitude circles
 
-      DO JJ=2,KLAT-1
-        DO J=1,KLON
-          ZPY2(J,2)=(PREL(J,JJ-1)-PREL(J,JJ+1))/ZY
-          ZPY2(J,2)=ZPY2(J,2)**2
-        ENDDO
-        DO J=1,KLON
-          PREL(J,JJ-1)=ZPY2(J,1)
-          ZPY2(J,1)=ZPY2(J,2)
-        ENDDO
-      ENDDO
+DO JJ=2,KLAT-1
+  DO J=1,KLON
+    ZPY2(J,2)=(PREL(J,JJ-1)-PREL(J,JJ+1))/ZY
+    ZPY2(J,2)=ZPY2(J,2)**2
+  ENDDO
+  DO J=1,KLON
+    PREL(J,JJ-1)=ZPY2(J,1)
+    ZPY2(J,1)=ZPY2(J,2)
+  ENDDO
+ENDDO
 
 !  Last latitude circle
-      IF (LGLOBE) THEN
-        DO J=1,KLON
-          IL=1+MOD(J-1+KLON/2,KLON)
-          ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(IL,KLAT))/ZY
-          ZPY2(J,2)=ZPY2(J,2)**2
-        ENDDO
-      ELSE
-        DO J=1,KLON
-          ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(J,KLAT))/ZY/2.
-          ZPY2(J,2)=ZPY2(J,2)**2
-        ENDDO
-      ENDIF
+IF (LGLOBE) THEN
+  DO J=1,KLON
+    IL=1+MOD(J-1+KLON/2,KLON)
+    ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(IL,KLAT))/ZY
+    ZPY2(J,2)=ZPY2(J,2)**2
+  ENDDO
+ELSE
+  DO J=1,KLON
+    ZPY2(J,2)=(PREL(J,KLAT-1)-PREL(J,KLAT))/ZY/_TWO_
+    ZPY2(J,2)=ZPY2(J,2)**2
+  ENDDO
+ENDIF
 
 
-      DO J=1,KLON
-        PREL(J,KLAT-1)=ZPY2(J,1)
-        PREL(J,KLAT  )=ZPY2(J,2)
-      ENDDO
+DO J=1,KLON
+  PREL(J,KLAT-1)=ZPY2(J,1)
+  PREL(J,KLAT  )=ZPY2(J,2)
+ENDDO
 
-      RETURN
-      END SUBROUTINE GTOPTY2
+RETURN
+END SUBROUTINE GTOPTY2

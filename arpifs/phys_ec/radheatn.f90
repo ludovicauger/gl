@@ -1,14 +1,14 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE RADHEATN
-     &  (  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV , LDZERO
-     &  ,  PALB   , PAPHM1 , PAPM1  , PCLC
-     &  ,  PDP    , PEMIS  , PEMTED , PEMTEU , PMU0
-     &  ,  PQIWP  , PQLWP  , PQM1   
-     &  ,  PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M ,PTSPHY
-     &  ,  PHRSW  , PHRLW  
-     &  ,  PFRSO  , PFRTH  , PFRSOD , PFRTHD
-     &  ,  PCEMTR , PCTRSO , PFRSOC , PFRTHC , PINCSR
-     &  )
+SUBROUTINE RADHEATN &
+  &(  KIDIA  , KFDIA  , KLON   , KTDIA  , KLEV , LDZERO &
+  &,  PALB   , PAPHM1 , PAPM1  , PCLC &
+  &,  PDP    , PEMIS  , PEMTED , PEMTEU , PMU0 &
+  &,  PQIWP  , PQLWP  , PQM1   &
+  &,  PTE    , PTM1   , PTRSOL , PTRSOD , PTSM1M ,PTSPHY &
+  &,  PHRSW  , PHRLW  &
+  &,  PFRSO  , PFRTH  , PFRSOD , PFRTHD &
+  &,  PCEMTR , PCTRSO , PFRSOC , PFRTHC , PINCSR &
+  &)
 
 !**** *RADHEAT* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
@@ -66,61 +66,87 @@
 !     J.-J. MORCRETTE  E.C.M.W.F. 95/04/18.   output downward surf. flux
 !-----------------------------------------------------------------------
 
-      USE YOMPHY3  , ONLY : RII0
-      USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
-      USE YOETHF   , ONLY : RVTMP2
-      USE YOERDI   , ONLY : RRAE
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY3  , ONLY : RII0
+USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
+USE YOETHF   , ONLY : RVTMP2
+USE YOERDI   , ONLY : RRAE
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDZERO
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
+
+
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL
-     &     PALB(KLON) 
-     &  ,  PAPHM1(KLON,KLEV+1) , PAPM1(KLON,KLEV)
-     &  ,  PCLC(KLON,KLEV)     , PDP(KLON,KLEV)      
-     &  ,  PEMIS(KLON)
-     &  ,  PEMTED (KLON,KLEV+1), PEMTEU (KLON,KLEV+1)
-     &  ,  PMU0(KLON)
-     &  ,  PTRSOL (KLON,KLEV+1), PTRSOD(KLON)
-     &  ,  PQIWP(KLON,KLEV)    , PQLWP(KLON,KLEV)
-     &  ,  PQM1(KLON,KLEV)
-     &  ,  PTE(KLON,KLEV)
-     &  ,  PTM1(KLON,KLEV)     , PTSM1M(KLON)
-     &  ,  PHRSW(KLON,KLEV)    , PHRLW(KLON,KLEV)
+REAL_B ::&
+     &PALB(KLON) &
+  &,  PAPHM1(KLON,KLEV+1) , PAPM1(KLON,KLEV)&
+  &,  PCLC(KLON,KLEV)     , PDP(KLON,KLEV)      &
+  &,  PEMIS(KLON)&
+  &,  PEMTED (KLON,KLEV+1), PEMTEU (KLON,KLEV+1)&
+  &,  PMU0(KLON)&
+  &,  PTRSOL (KLON,KLEV+1), PTRSOD(KLON)&
+  &,  PQIWP(KLON,KLEV)    , PQLWP(KLON,KLEV)&
+  &,  PQM1(KLON,KLEV)&
+  &,  PTE(KLON,KLEV)&
+  &,  PTM1(KLON,KLEV)     , PTSM1M(KLON)&
+  &,  PHRSW(KLON,KLEV)    , PHRLW(KLON,KLEV)&
 
-     &  ,  PFRSO(KLON,KLEV+1)  , PFRTH(KLON,KLEV+1)
-     &  ,  PFRSOD(KLON)        , PFRTHD(KLON)
+  &,  PFRSO(KLON,KLEV+1)  , PFRTH(KLON,KLEV+1)&
+  &,  PFRSOD(KLON)        , PFRTHD(KLON)&
 
-     &  ,  PCEMTR(KLON,2), PCTRSO(KLON,2)
+  &,  PCEMTR(KLON,2), PCTRSO(KLON,2)&
 
-     &  ,  PFRSOC(KLON,2), PFRTHC(KLON,2), PINCSR(KLON)
+  &,  PFRSOC(KLON,2), PFRTHC(KLON,2), PINCSR(KLON)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL
-     &     ZDTDT(KLON)
-     &  ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)
-     &  ,  ZFSWT(KLON), ZFSWB(KLON), ZFLWT(KLON), ZFLWB(KLON)
-     &  ,  ZI0(KLON)  , ZTH4(KLON)
+REAL_B ::&
+     &ZDTDT(KLON)&
+  &,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
+  &,  ZFSWT(KLON), ZFSWB(KLON), ZFLWT(KLON), ZFLWB(KLON)&
+  &,  ZI0(KLON)  , ZTH4(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILONS, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
+
 
 !     ------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
-      ZTMST=PTSPHY
-      ZCONS1=RRAE*(RRAE+2.)
-      ZCONS3=RG/RCPD
-      ILONS=KFDIA-KIDIA+1
-      ZBUD = 1.
-      ZRII0=RII0
+ZTMST=PTSPHY
+ZCONS1=RRAE*(RRAE+_TWO_)
+ZCONS3=RG/RCPD
+ILONS=KFDIA-KIDIA+1
+ZBUD = _ONE_
+ZRII0=RII0
 
 !     ------------------------------------------------------------------
 
@@ -135,14 +161,14 @@
 !                 ------------------------
 
 
-      DO JL=KIDIA,KFDIA
-        IF (PMU0(JL).GE.1.E-10) THEN
-          ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
-        ELSE
-          ZI0(JL)=0.
-        ENDIF
-        PINCSR(JL)=ZI0(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  IF (PMU0(JL) >= 1.E-10_JPRB) THEN
+    ZI0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCONS1)-PMU0(JL)) * ZRII0
+  ELSE
+    ZI0(JL)=_ZERO_
+  ENDIF
+  PINCSR(JL)=ZI0(JL)
+ENDDO
 !     ------------------------------------------------------------------
 
 !*         3.     TEMPERATURES AT LAYERS' BOUNDARIES.
@@ -160,71 +186,71 @@
 !*         4.1     TOP FLUX.
 
 
-      DO JL=KIDIA,KFDIA
-        ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
-        ZFTE(JL)=PEMTED(JL,1)
-        ZFSWT(JL)=ZFSO(JL)
-        ZFLWT(JL)=ZFTE(JL)
-        ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
-        PFRTH(JL,1)=ZFTE(JL)
-        PFRSO(JL,1)=ZFSO(JL)
+DO JL=KIDIA,KFDIA
+  ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
+  ZFTE(JL)=PEMTED(JL,1)
+  ZFSWT(JL)=ZFSO(JL)
+  ZFLWT(JL)=ZFTE(JL)
+  ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
+  PFRTH(JL,1)=ZFTE(JL)
+  PFRSO(JL,1)=ZFSO(JL)
 
-        PFRSOC(JL,1)=ZI0(JL)*PCTRSO(JL,1)
-        PFRTHC(JL,1)=PCEMTR(JL,1)      
-      ENDDO
+  PFRSOC(JL,1)=ZI0(JL)*PCTRSO(JL,1)
+  PFRTHC(JL,1)=PCEMTR(JL,1)
+ENDDO
 
 
 !*         4.2     VERTICAL LOOP, BOTTOM FLUX AND HEATING RATE.
 
 !***
-      DO JK=1,KLEV
+DO JK=1,KLEV
 !***
-        DO JL=KIDIA,KFDIA
-          ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
-          ZFTE(JL)=PEMTED(JL,JK+1)
-          ZFSWB(JL)=ZFSO(JL)
-          ZFLWB(JL)=ZFTE(JL)
-          ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
-          IF(.NOT.LDZERO) THEN
-            ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)
-     &       -PAPHM1(JL,JK))*(1.+RVTMP2*PQM1(JL,JK)))
-            PTE(JL,JK)=PTE(JL,JK)+ZDTDT(JL)
-          ENDIF   
-          PHRSW(JL,JK)=-ZCONS3*(ZFSWB(JL)-ZFSWT(JL))/((PAPHM1(JL,JK+1)
-     &     -PAPHM1(JL,JK))*(1.+RVTMP2*PQM1(JL,JK)))
-          PHRLW(JL,JK)=-ZCONS3*(ZFLWB(JL)-ZFLWT(JL))/((PAPHM1(JL,JK+1)
-     &     -PAPHM1(JL,JK))*(1.+RVTMP2*PQM1(JL,JK)))
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
+    ZFTE(JL)=PEMTED(JL,JK+1)
+    ZFSWB(JL)=ZFSO(JL)
+    ZFLWB(JL)=ZFTE(JL)
+    ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
+    IF(.NOT.LDZERO) THEN
+      ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&
+       &-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+      PTE(JL,JK)=PTE(JL,JK)+ZDTDT(JL)
+    ENDIF
+    PHRSW(JL,JK)=-ZCONS3*(ZFSWB(JL)-ZFSWT(JL))/((PAPHM1(JL,JK+1)&
+     &-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+    PHRLW(JL,JK)=-ZCONS3*(ZFLWB(JL)-ZFLWT(JL))/((PAPHM1(JL,JK+1)&
+     &-PAPHM1(JL,JK))*(_ONE_+RVTMP2*PQM1(JL,JK)))
+  ENDDO
 
 !*         4.4     FLUX SWAP, END OF THE LOOP AND SURFACE SOLAR FLUX.
 
-        DO JL=KIDIA,KFDIA
-          ZFLT(JL)=ZFLB(JL)
-          ZFSWT(JL)=ZFSWB(JL)
-          ZFLWT(JL)=ZFLWB(JL)
-          PFRTH(JL,JK+1)=ZFTE(JL)
-          PFRSO(JL,JK+1)=ZFSO(JL)
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    ZFLT(JL)=ZFLB(JL)
+    ZFSWT(JL)=ZFSWB(JL)
+    ZFLWT(JL)=ZFLWB(JL)
+    PFRTH(JL,JK+1)=ZFTE(JL)
+    PFRSO(JL,JK+1)=ZFSO(JL)
+  ENDDO
 !***
-      ENDDO
+ENDDO
 !***
 
-      DO JL=KIDIA,KFDIA
-        PFRSOC(JL,2)=ZI0(JL)*PCTRSO(JL,2)
-        PFRTHC(JL,2)=PCEMTR(JL,2)      
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PFRSOC(JL,2)=ZI0(JL)*PCTRSO(JL,2)
+  PFRTHC(JL,2)=PCEMTR(JL,2)
+ENDDO
 
 
 !*         4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE
 
 
-      DO JL=KIDIA,KFDIA
-        PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
-        ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
-        PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
+  ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
+  PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RADHEATN
+RETURN
+END SUBROUTINE RADHEATN

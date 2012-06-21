@@ -1,4 +1,4 @@
-      SUBROUTINE AREA(PLAT,KAREA,KA)
+SUBROUTINE AREA(PLAT,KAREA,KA)
 
 !**** SUBROUTINE AREA - FIND OUT AREA
 
@@ -37,35 +37,46 @@
 
 !*          1.0         GLOBAL (SET AREA INDEX TO 1)
 
-      IF(KAREA.GT.0)              THEN
-        KA=1
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KA
+INTEGER_M :: KAREA
+
+!     DUMMY REAL SCALARS
+REAL_B :: PLAT
+
+IF(KAREA > 0)              THEN
+  KA=1
 
 !*          1.1         N. HEMISPHERE
 
-      ELSEIF(PLAT.LE. 90.0.AND.
-     &        PLAT.GE. 20.0     ) THEN
-        KA=1
+ELSEIF(PLAT <=  90.0_JPRB.AND.PLAT >=  20.0_JPRB     ) THEN
+  KA=1
 
 !*          1.2         TROPICAL BELT
 
-      ELSEIF(PLAT.LT. 20.0.AND.
-     &        PLAT.GT.-20.0     ) THEN
-        KA=2
+ELSEIF(PLAT <  20.0_JPRB.AND.PLAT > -20.0_JPRB     ) THEN
+  KA=2
 
 !*          1.3         S. HEMISPHERE
 
-      ELSEIF(PLAT.LE.-20.0.AND.
-     &        PLAT.GE.-90.0     ) THEN
-        KA=3
-      ENDIF
+ELSEIF(PLAT <= -20.0_JPRB.AND.PLAT >= -90.0_JPRB     ) THEN
+  KA=3
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 
 !        2.             RETURN
 !                       ------
-      RETURN
-      END SUBROUTINE AREA
+RETURN
+END SUBROUTINE AREA
+
 
 
 

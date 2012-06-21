@@ -1,7 +1,11 @@
-      MODULE YOMGP5B
+MODULE YOMGP5B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! GP5BUF(NLENGP5B)      : buffer
 ! NSTAGP5B(NDGSA:NDGEN) : start adresses for packets within buffer
 
-      INTEGER NLENGP5B 
+INTEGER_M :: NLENGP5B
 
-      REAL,ALLOCATABLE:: GP5BUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGP5B(:) 
+REAL_B,ALLOCATABLE:: GP5BUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGP5B(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGP5B
+END MODULE YOMGP5B

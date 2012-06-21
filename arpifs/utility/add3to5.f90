@@ -1,4 +1,4 @@
-      SUBROUTINE ADD3TO5
+SUBROUTINE ADD3TO5
 
 !**** *ADD5TO3* - ROUTINE TO ADD SP5 AND SP3 SPECTRAL ARRAYS
 
@@ -35,33 +35,37 @@
 !        Modified 97-05-23 by L. Dragulanescu: Mean wind for ALADIN
 
 
-      USE YOMDIM   , ONLY : NFD2D    ,LSPO3
-      USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,
-     &            SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,
-     &            SP5T     ,SP5Q     ,SP5O3
-      USE YEMSP    , ONLY : SPA1     ,SP5A1
-      USE YOMCT0   , ONLY : LELAM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFD2D    ,LSPO3
+USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
+            &SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,&
+            &SP5T     ,SP5Q     ,SP5O3
+USE YEMSP    , ONLY : SPA1     ,SP5A1
+USE YOMCT0   , ONLY : LELAM
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Ax to SPAx.
 !           ------------------
 
-      SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
-      SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
-      SP5T(:,:)   = SPT(:,:)   + SP5T(:,:)
-      SP5Q(:,:)   = SPQ(:,:)   + SP5Q(:,:)
+SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
+SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
+SP5T(:,:)   = SPT(:,:)   + SP5T(:,:)
+SP5Q(:,:)   = SPQ(:,:)   + SP5Q(:,:)
 
-      IF (LSPO3) THEN
-        SP5O3(:,:)  = SPO3(:,:)  + SP5O3(:,:)
-      ENDIF 
+IF (LSPO3) THEN
+  SP5O3(:,:)  = SPO3(:,:)  + SP5O3(:,:)
+ENDIF
 
-      SP5A2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
+SP5A2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
 
-      IF (LELAM) SP5A1(:,:) = SPA1(:,:) + SP5A1(:,:)
+IF (LELAM) SP5A1(:,:) = SPA1(:,:) + SP5A1(:,:)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ADD3TO5
+RETURN
+END SUBROUTINE ADD3TO5

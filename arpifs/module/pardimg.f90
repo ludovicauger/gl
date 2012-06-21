@@ -1,7 +1,11 @@
-      MODULE PARDIMG
+MODULE PARDIMG
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !****  / PARDIMG /  W.HECKLEY 90/07; P.MOLL 90/07, 91/01
@@ -22,13 +26,13 @@
 !**  JPNEMO  :
 !**  JPNESO  :
 !****--------------------------------------------------------------
-      INTEGER, PARAMETER :: JPLAT=160 
-      INTEGER, PARAMETER :: JPERVAR=5 
-      INTEGER, PARAMETER :: JPFGSP=14 
-      INTEGER, PARAMETER :: JPINDFE=JPERVAR*JPLAT-1/512+1*512 
-      INTEGER, PARAMETER :: JPGE3D=2 
-      INTEGER, PARAMETER :: JPGE2D=1 
-      INTEGER, PARAMETER :: JPNEMO=2 
-      INTEGER, PARAMETER :: JPNESO=1 
+INTEGER_M, PARAMETER :: JPLAT=160
+INTEGER_M, PARAMETER :: JPERVAR=5
+INTEGER_M, PARAMETER :: JPFGSP=14
+INTEGER_M, PARAMETER :: JPINDFE=JPERVAR*JPLAT-1/512+1*512
+INTEGER_M, PARAMETER :: JPGE3D=2
+INTEGER_M, PARAMETER :: JPGE2D=1
+INTEGER_M, PARAMETER :: JPNEMO=2
+INTEGER_M, PARAMETER :: JPNESO=1
 !****-------------------------------------------------------------------
-      END MODULE PARDIMG
+END MODULE PARDIMG

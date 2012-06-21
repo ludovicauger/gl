@@ -1,10 +1,10 @@
-      SUBROUTINE PRESCAFB(LDTAKEN,KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
-     &                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
-     &                    KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
-     &                    KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &                    PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
-     &                    KDIM1,KDIM2,KVLENO,
-     &                    PCMAREP,KCMAREP                         )
+SUBROUTINE PRESCAFB(LDTAKEN,KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,&
+                    &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,&
+                    &KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,&
+                    &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+                    &PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,&
+                    &KDIM1,KDIM2,KVLENO,&
+                    &PCMAREP,KCMAREP                         )
 
 !**** SUBROUTINE PRESCAFB - "PRESCAT" FEEDBACK
 
@@ -78,57 +78,95 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,
-     &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPDREP
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RDEGREE  ,RTT      ,
-     &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
-     &            RTWAT    ,RTICE    ,RMDI     ,EPSMAC
-      USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMHLN   ,NCMBLN   ,
-     &            NCMLAT   ,NCMLON   ,NCMSCPFL
-      USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMRBLN  ,NCMSCIRF ,
-     &            NCMSCIRS ,NCMSCDIS
-      USE YOMGLP   , ONLY : L3DVAR
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDNAMES(NPELEM     )
+USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
+            &NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,&
+            &NPVALS   ,NPDREP
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RDEGREE  ,RTT      ,&
+            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+            &RTWAT    ,RTICE    ,RMDI     ,EPSMAC
+USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMHLN   ,NCMBLN   ,&
+            &NCMLAT   ,NCMLON   ,NCMSCPFL
+USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMRBLN  ,NCMSCIRF ,&
+            &NCMSCIRS ,NCMSCDIS
+USE YOMGLP   , ONLY : L3DVAR
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KCCDTYP
+INTEGER_M :: KCOBTYP
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KTDEXLI
+INTEGER_M :: KTDEXLO
+INTEGER_M :: KTDLENI
+INTEGER_M :: KTDLENO
+INTEGER_M :: KVLENO
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDTAKEN
+
+CHARACTER*(*)CDNAMES(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS(NPELEM     )
+CHARACTER*(*)CDUNITS(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
 
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES(NPVALS     )
+REAL_B ::PVALUES(NPVALS     ),PCMAREP(NMXCRL     )
 
-     & ,PCMAREP(NMXCRL     )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)
-     & ,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , 
-     &  KSEC4 (NPSEC4)
-     & ,KEY     (NPKEY        )
+INTEGER_M ::&
+ &KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)&
+ &,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , &
+  &KSEC4 (NPSEC4)&
+ &,KEY     (NPKEY        )&
 
-     & ,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )
-     & ,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )
+ &,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )&
+ &,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )&
 
-     & ,KDATA   (NPDREP       )
+ &,KDATA   (NPDREP       )&
 
-     & ,KCMAREP (NMXCRL       )
+ &,KCMAREP (NMXCRL       )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBOTSQN, IBSTSQN, ICMAPO, ICMATPO, IEND,&
+             &ILIM, IOFF, IPROFL, ISKIP, ISTART, JB, KBP, &
+             &KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLIC, ZCENTRE,&
+          &ZDIRSK, ZLAT, ZLON, ZPRESCAA, ZRESFS, ZRESSS
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -140,38 +178,37 @@
 
 !*          1.1         PRESET LOCAL VARIABLES
 
-      ZLAT     = PCMAREP(NCMLAT)*RDEGREE
-      ZLON     = PCMAREP(NCMLON)*RDEGREE
+ZLAT     = PCMAREP(NCMLAT)*RDEGREE
+ZLON     = PCMAREP(NCMLON)*RDEGREE
 
 !*          1.2         VARIOUS PRESETS
 
 
 !*          1.2.1       BUFR TYPE/SUB-TYPE MAPPING
 
-      IBOTSQN = NMDI
-      IBSTSQN = NMDI
-      CALL BUOCTMAP(NOUT,
-     &              'CODETOSQ',KBOBTYP ,KBCDTYP ,IBOTSQN,IBSTSQN)
+IBOTSQN = NMDI
+IBSTSQN = NMDI
+CALL BUOCTMAP(NOUT,'CODETOSQ',KBOBTYP ,KBCDTYP ,IBOTSQN,IBSTSQN)
 
 !*          1.2.2       SOME BUFR REPORT POINTERS/LIMITS
 
-      ILIM = NBUFRLN (IBSTSQN,IBOTSQN)
+ILIM = NBUFRLN (IBSTSQN,IBOTSQN)
 
 !*          1.2.3        ORIGINATING CENTRE AND APPLICATIONS
 
-      ZCENTRE= 98.
+ZCENTRE= 98._JPRB
 
 !*          1.2.3.1      GENERAL APPLICATIONS
 
-      IF(L3DVAR)       THEN
-        ZAPLIC = 61.
-      ELSE
-        ZAPLIC = 65.
-      ENDIF
+IF(L3DVAR)       THEN
+  ZAPLIC = 61._JPRB
+ELSE
+  ZAPLIC = 65._JPRB
+ENDIF
 
 !*          1.2.3.2      "PRESCAT" APPLICATION
 
-      ZPRESCAA  =100.
+ZPRESCAA  =100._JPRB
 !*
 !-----------------------------------------------------------------------
 
@@ -181,7 +218,7 @@
 
 !*          2.0         PRESET
 
-      IOFF =  NCMFHL
+IOFF =  NCMFHL
 
 !*          2.1         DESCRIPTORS
 !                       1. ORIGINATING CENTRE
@@ -191,65 +228,65 @@
 !                       5. PRESCAT PRODUCT FLAG
 !                       6. SKILL
 
-      KTDLSTO (KTDLENO+ 1) = 001031
-      KTDLSTO (KTDLENO+ 2) = 001032
+KTDLSTO (KTDLENO+ 1) = 001031
+KTDLSTO (KTDLENO+ 2) = 001032
 
-      KTDLSTO (KTDLENO+ 3) = 021226
-      KTDLSTO (KTDLENO+ 4) = 021226
-      KTDLSTO (KTDLENO+ 5) = 021225
+KTDLSTO (KTDLENO+ 3) = 021226
+KTDLSTO (KTDLENO+ 4) = 021226
+KTDLSTO (KTDLENO+ 5) = 021225
 !     DIDIER SAID TO USE NEW DESCRIPTOR (33215)
 !     KTDLSTO (KTDLENO+ 6) = 033213
-      KTDLSTO (KTDLENO+ 6) = 033215
+KTDLSTO (KTDLENO+ 6) = 033215
 
-      KTDLENO = KTDLENO + 6
+KTDLENO = KTDLENO + 6
 
 !*          2.2         FIND OUT VALUES
 
 
 !*          2.2.1       PRESCAT PRODUCT FLAG
 
-      IPROFL  = KCMAREP(IOFF+NCMSCPFL)
+IPROFL  = KCMAREP(IOFF+NCMSCPFL)
 
 !*          2.2.2       RESIDUAL DISTANCE OF FIRST AND SECOND SOLUTION,
 !                       SKILL
 
-      ZRESFS = RMDI
-      ZRESSS = RMDI
-      ZDIRSK = RMDI
+ZRESFS = RMDI
+ZRESSS = RMDI
+ZDIRSK = RMDI
 
-      ISTART = KCMAREP(NCMHLN)
-      IEND   = KCMAREP(NCMRLN) - 1
-      ISKIP  = MAX(1,KCMAREP(NCMBLN))
-      ICMAPO = KCMAREP(NCMHLN)
-      DO JB = ISTART,IEND,ISKIP
-        ICMATPO = ICMAPO + NCMFBL + NCMRBLN
-        IF(KCMAREP(ICMAPO+NCMVNM).EQ.NVNUMB( 61).OR.
-     &   KCMAREP(ICMAPO+NCMVNM).EQ.NVNUMB( 62)    )    THEN
-          ZRESFS  = PCMAREP(ICMATPO+NCMSCIRF)
-          ZRESSS  = PCMAREP(ICMATPO+NCMSCIRS)
-          ZDIRSK  = PCMAREP(ICMATPO+NCMSCDIS)
-          GO TO 230
-        ENDIF
-        ICMAPO = ICMAPO + KCMAREP(NCMBLN)
-      ENDDO
+ISTART = KCMAREP(NCMHLN)
+IEND   = KCMAREP(NCMRLN) - 1
+ISKIP  = MAX(1,KCMAREP(NCMBLN))
+ICMAPO = KCMAREP(NCMHLN)
+DO JB = ISTART,IEND,ISKIP
+  ICMATPO = ICMAPO + NCMFBL + NCMRBLN
+  IF(KCMAREP(ICMAPO+NCMVNM) == NVNUMB( 61).OR.&
+   &KCMAREP(ICMAPO+NCMVNM) == NVNUMB( 62)    )    THEN
+    ZRESFS  = PCMAREP(ICMATPO+NCMSCIRF)
+    ZRESSS  = PCMAREP(ICMATPO+NCMSCIRS)
+    ZDIRSK  = PCMAREP(ICMATPO+NCMSCDIS)
+    GO TO 230
+  ENDIF
+  ICMAPO = ICMAPO + KCMAREP(NCMBLN)
+ENDDO
 
 !*          2.3         STORE VALUES
 
- 230  CONTINUE
-      PVALUES(KVLENO+ 1) = ZCENTRE
-      PVALUES(KVLENO+ 2) = ZPRESCAA
+230 CONTINUE
+PVALUES(KVLENO+ 1) = ZCENTRE
+PVALUES(KVLENO+ 2) = ZPRESCAA
 
-      PVALUES(KVLENO+ 3) = ZRESFS
-      PVALUES(KVLENO+ 4) = ZRESSS
-      PVALUES(KVLENO+ 5) = IPROFL
-      PVALUES(KVLENO+ 6) = ZDIRSK
+PVALUES(KVLENO+ 3) = ZRESFS
+PVALUES(KVLENO+ 4) = ZRESSS
+PVALUES(KVLENO+ 5) = IPROFL
+PVALUES(KVLENO+ 6) = ZDIRSK
 
-      KVLENO = KVLENO + 6
+KVLENO = KVLENO + 6
 !*
 !-----------------------------------------------------------------------
 
 !         3.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE PRESCAFB
+RETURN
+END SUBROUTINE PRESCAFB

@@ -1,7 +1,11 @@
-      MODULE QANADA
+MODULE QANADA
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QANADA : donnees issues de la selection geographique
@@ -12,10 +16,10 @@
 !     NIASELG : adresses des OBS. selectionnees
 !     RZDSELG : distance aux OBS. selectionnees
 
-      INTEGER,ALLOCATABLE:: NINSELG(:,:,:) 
-      INTEGER,ALLOCATABLE:: NIASELG(:,:,:) 
+INTEGER_M,ALLOCATABLE:: NINSELG(:,:,:)
+INTEGER_M,ALLOCATABLE:: NIASELG(:,:,:)
 
-      REAL,ALLOCATABLE:: RZDSELG(:,:,:) 
+REAL_B,ALLOCATABLE:: RZDSELG(:,:,:)
 
 !****-------------------------------------------------------------------
-      END MODULE QANADA
+END MODULE QANADA

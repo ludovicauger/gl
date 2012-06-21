@@ -1,6 +1,8 @@
-      SUBROUTINE SPACONVERT(LDMODEL_TO_FILE)
+SUBROUTINE SPACONVERT(LDMODEL_TO_FILE)
 
-      USE YOMCT0   , ONLY : LELAM    ,LNHDYN
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 
 #ifdef DOC
 
@@ -13,7 +15,7 @@
 !        Arpege/Ifs : Vor/Div in model is Psi/Khi in file
 !        Aladin     : Vor/Div + mean wind in model is geographical wind in file
 !        Both       : NH variables are scaled.
-!
+
 !**   Interface.
 !     ----------
 !        *CALL* *SPACONVERT(LDMODEL_TO_FILE)
@@ -48,24 +50,26 @@
 !     ------------------------------------------------------------------
 #endif
 
-      LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
-      LOGICAL                 :: LLUNSCALE
+
+IMPLICIT NONE
+LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+LOGICAL                 :: LLUNSCALE
 
 !      -----------------------------------------------------------
 
 
-      IF (LELAM) THEN
-        CALL ESPCONVERT(LDMODEL_TO_FILE)
-      ELSE
-        CALL SPCONVERT(LDMODEL_TO_FILE)
-      ENDIF
+IF (LELAM) THEN
+  CALL ESPCONVERT(LDMODEL_TO_FILE)
+ELSE
+  CALL SPCONVERT(LDMODEL_TO_FILE)
+ENDIF
 
-      IF (LNHDYN) THEN
-        LLUNSCALE=LDMODEL_TO_FILE
-        CALL NHCONVERT(LLUNSCALE)
-      ENDIF
+IF (LNHDYN) THEN
+  LLUNSCALE=LDMODEL_TO_FILE
+  CALL NHCONVERT(LLUNSCALE)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPACONVERT
+RETURN
+END SUBROUTINE SPACONVERT

@@ -1,10 +1,10 @@
-      SUBROUTINE TOVSBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,
-     &                  PREPORT ,KREPORT ,KREPLEN ,KHEADERL,
-     &                  PBODYE  ,KBODYE  ,KBODYEL ,
-     &                  KBODYEFL,KBODYERL,KBODYETL,
-     &                  KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,
-     &                  PVOERR  ,PVPERR  ,PVFERR  ,KREFFL  ,KVFLG   ,
-     &                  KDATEV2                                      )
+SUBROUTINE TOVSBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,&
+                  &PREPORT ,KREPORT ,KREPLEN ,KHEADERL,&
+                  &PBODYE  ,KBODYE  ,KBODYEL ,&
+                  &KBODYEFL,KBODYERL,KBODYETL,&
+                  &KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
+                  &PVOERR  ,PVPERR  ,PVFERR  ,KREFFL  ,KVFLG   ,&
+                  &KDATEV2                                      )
 
 !**** SUBROUTINE TOVSBE - CREATE TOVS BODY ENTRY
 
@@ -77,19 +77,67 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
+USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEFL
+INTEGER_M :: KBODYEL
+INTEGER_M :: KBODYERL
+INTEGER_M :: KBODYETL
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KDATEV2
+INTEGER_M :: KHEADERL
+INTEGER_M :: KNOBDYE
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KREFFL
+INTEGER_M :: KREPLEN
+INTEGER_M :: KVERC
+INTEGER_M :: KVFLG
+INTEGER_M :: KVNM
+
+!     DUMMY REAL SCALARS
+REAL_B :: PREFV1
+REAL_B :: PREFV2
+REAL_B :: PVAL
+REAL_B :: PVFERR
+REAL_B :: PVOERR
+REAL_B :: PVPERR
+
+REAL_B ::PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+INTEGER_M ::KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -104,37 +152,37 @@
 !                       VALUES WHICH ARE EITHER MISSING (REAL OR
 !                       INTEGER) INDICATORS OR ZEROS
 
-      CALL GETBODY(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,
-     &             KBODYE  ,PBODYE  ,
-     &             KBODYEFL,KBODYERL,KBODYETL,KBODYEL  )
+CALL GETBODY(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+             &KBODYE  ,PBODYE  ,&
+             &KBODYEFL,KBODYERL,KBODYETL,KBODYEL  )
 
 !*          1.2         COMMON PART (FIXED AND RUN DEPENDENT)
 
-      CALL CRECBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,
-     &              PREPORT ,KREPORT ,KREPLEN ,KHEADERL,
-     &              PBODYE  ,KBODYE  ,KBODYEL ,
-     &              KBODYEFL,KBODYERL,KBODYETL,  
-     &              KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,
-     &              PVOERR  ,PVPERR  ,PVFERR  ,KREFFL  ,KVFLG    )
+CALL CRECBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,&
+              &PREPORT ,KREPORT ,KREPLEN ,KHEADERL,&
+              &PBODYE  ,KBODYE  ,KBODYEL ,&
+              &KBODYEFL,KBODYERL,KBODYETL,  &
+              &KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
+              &PVOERR  ,PVPERR  ,PVFERR  ,KREFFL  ,KVFLG    )
 
 !*          1.3         TOVS PART
 
-      CALL CRTOBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,
-     &              PREPORT ,KREPORT ,KREPLEN ,KHEADERL,
-     &              PBODYE  ,KBODYE  ,KBODYEL ,
-     &              KBODYEFL,KBODYERL,KBODYETL,  
-     &              KDATEV2                                      )
+CALL CRTOBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,&
+              &PREPORT ,KREPORT ,KREPLEN ,KHEADERL,&
+              &PBODYE  ,KBODYE  ,KBODYEL ,&
+              &KBODYEFL,KBODYERL,KBODYETL,  &
+              &KDATEV2                                      )
 
 !*          1.4         ADD BODY ENTRY TO THE REPORTS ARRAY AND
 !                       ACCOUNT FOR A NEW BODY ENTRY
 
-      CALL ADDBODY(PREPORT,KREPORT,KREPLEN,PBODYE,KBODYE,KBODYEL)
-      CALL BODYST (KNOBDYE,KREPLEN,KBODYEL)
+CALL ADDBODY(PREPORT,KREPORT,KREPLEN,PBODYE,KBODYE,KBODYEL)
+CALL BODYST (KNOBDYE,KREPLEN,KBODYEL)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE TOVSBE
+RETURN
+END SUBROUTINE TOVSBE

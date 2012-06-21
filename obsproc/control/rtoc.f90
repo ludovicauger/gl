@@ -1,4 +1,4 @@
-      SUBROUTINE rtoc(preal_v, cdhar_v, kl)
+SUBROUTINE rtoc(preal_v, cdhar_v, kl)
 
 !**** SUBROUTINE rtoc - To convert from 64-bit REAL to CHAR
 
@@ -19,16 +19,21 @@
 
 !-----------------------------------------------------------------------        
 
-      implicit none
-      integer kl
-!-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      real    preal_v(kl)
-      character(len=*) cdhar_v
 
-      integer j
-      do j=1,kl
-        cdhar_v(j:j) = char(int(preal_v(j)))
-      enddo
-      END SUBROUTINE rtoc
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M :: kl
+!-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
+REAL_B ::    preal_v(kl)
+character(len=*) cdhar_v
+
+INTEGER_M :: j
+do j=1,kl
+  cdhar_v(j:j) = char(int(preal_v(j)))
+enddo
+END SUBROUTINE rtoc
+
 
 

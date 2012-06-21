@@ -1,4 +1,4 @@
-      FUNCTION SHADE(PHI,SIGMA)
+FUNCTION SHADE(PHI,SIGMA)
 
 !***  DETERMINE SHADOW FACTOR BY WAVES
 
@@ -11,17 +11,31 @@
 
 !----------------------------------------------------------------------
 
-      REAL SHADE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PHI
+REAL_B :: SIGMA
+
+REAL_B :: SHADE
+
+!     LOCAL REAL SCALARS
+REAL_B :: EPS, PI, V
+
 
 !*    1. DETERMINE SHADOW FACTOR.
 !     ---------------------------
 
-      EPS = 0.000001
-      PI  = 4.*ATAN(1.)
-      V   = ABS(TAN(PHI))/(SQRT(2.)*SIGMA)
+EPS = 0.000001_JPRB
+PI  = 4._JPRB*ATAN(_ONE_)
+V   = ABS(TAN(PHI))/(SQRT(_TWO_)*SIGMA)
 
-      SHADE = 2.*V/( V*(1. + ERF(V)) + EXP(-V**2)/SQRT(PI) )
-      IF (SIGMA.LE.0.01) SHADE = 1. 
+SHADE = _TWO_*V/( V*(_ONE_ + ERF(V)) + EXP(-V**2)/SQRT(PI) )
+IF (SIGMA <= 0.01_JPRB) SHADE = _ONE_
 
-      RETURN
-      END FUNCTION SHADE
+RETURN
+END FUNCTION SHADE

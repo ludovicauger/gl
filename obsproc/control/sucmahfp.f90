@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMAHFP
+SUBROUTINE SUCMAHFP
 
 !**** SUBROUTINE SUCMAHFP - CMA HEADER (FIXED PART) 
 !                           PACKED INFO. FORMAT
@@ -34,17 +34,18 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,
-     &            NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  ,NYYOFF   ,
-     &            NMMOFF   ,NDDOFF   ,NHHOFF   ,NMIOFF   ,NSSOFF   ,
-     &            NLTFLBP  ,NLTFLOC  ,NLNFLBP  ,NLNFLOC  ,NDTFLBP  ,
-     &            NDTFLOC  ,NTMFLBP  ,NTMFLOC  ,NALFLBP  ,NALFLOC  ,
-     &            NHMSBP   ,NHMSOC   ,NQCSBP   ,NQCSOC   ,NORFBP   ,
-     &            NORFOC   ,NFLGBP   ,NFLGOC   ,NHFSBP   ,NHFSOC   ,
-     &            NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,NCMRREBP ,
-     &            NCMRREOC ,NCMRBLBP ,NCMRBLOC
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
+            &NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC  ,NYYOFF   ,&
+            &NMMOFF   ,NDDOFF   ,NHHOFF   ,NMIOFF   ,NSSOFF   ,&
+            &NLTFLBP  ,NLTFLOC  ,NLNFLBP  ,NLNFLOC  ,NDTFLBP  ,&
+            &NDTFLOC  ,NTMFLBP  ,NTMFLOC  ,NALFLBP  ,NALFLOC  ,&
+            &NHMSBP   ,NHMSOC   ,NQCSBP   ,NQCSOC   ,NORFBP   ,&
+            &NORFOC   ,NFLGBP   ,NFLGOC   ,NHFSBP   ,NHFSOC   ,&
+            &NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,NCMRREBP ,&
+            &NCMRREOC ,NCMRBLBP ,NCMRBLOC
+
 !*
 
 !        1.        OBSERVATION CHARACTERISTICS
@@ -58,23 +59,25 @@
 
 !*          1.1    OBS. CODE TYPE PACKING BIT PATTERN
 
-      NCDTBP  =   0
-      NCDTOC  =   9
+
+IMPLICIT NONE
+NCDTBP  =   0
+NCDTOC  =   9
 
 !*          1.2    OBS. INSTRUMENT TYPE PACKING BIT PATTERN
 
-      NINSTBP =  10
-      NINSTOC =  10
+NINSTBP =  10
+NINSTOC =  10
 
 !*          1.3    OBS. RETRIEVAL TYPE PACKING BIT PATTERN
 
-      NRETTBP =  20
-      NRETTOC =   6
+NRETTBP =  20
+NRETTOC =   6
 
 !*          1.4    OBS. GEOGRAPHICAL AREA TYPE PACKING BIT PATTERN
 
-      NARETBP =  26
-      NARETOC =   6
+NARETBP =  26
+NARETOC =   6
 !*
 !-----------------------------------------------------------------------
 
@@ -94,27 +97,27 @@
 
 !*          2.1    YEAR OFFSET
 
-      NYYOFF  =  10**4
+NYYOFF  =  10**4
 
 !*          2.2    MONTH OFFSET
 
-      NMMOFF  =  10**2
+NMMOFF  =  10**2
 
 !*          2.3    DAY OFFSET
 
-      NDDOFF  =  10**0
+NDDOFF  =  10**0
 
 !*          2.4    EXACT HOUR OFFSET
 
-      NHHOFF =  10**4
+NHHOFF =  10**4
 
 !*          2.5    EXACT MINUTE OFFSET
 
-      NMIOFF =  10**2
+NMIOFF =  10**2
 
 !*          2.6    EXACT SECONDE OFFSET
 
-      NSSOFF =  10**0
+NSSOFF =  10**0
 !*
 !-----------------------------------------------------------------------
 
@@ -140,28 +143,28 @@
 
 !*          3.1    LATITUDE FLAGS BIT POS. AND NO. OF BITS TAKEN
 
-      NLTFLBP =   0
-      NLTFLOC =   6
+NLTFLBP =   0
+NLTFLOC =   6
 
 !*          3.2    LONGITUDE FLAGS BIT POS. AND NO. OF BITS TAKEN
 
-      NLNFLBP =   6
-      NLNFLOC =   6
+NLNFLBP =   6
+NLNFLOC =   6
 
 !*          3.3    DATE FLAGS BIT POS. AND NO. OF BITS TAKEN
 
-      NDTFLBP =  12
-      NDTFLOC =   6
+NDTFLBP =  12
+NDTFLOC =   6
 
 !*          3.4    TIME FLAGS BIT POS. AND NO. OF BITS TAKEN
 
-      NTMFLBP =  18
-      NTMFLOC =   6
+NTMFLBP =  18
+NTMFLOC =   6
 
 !*          3.5    ALTITUDE FLAGS BIT POS. AND NO. OF BITS TAKEN
 
-      NALFLBP =  24
-      NALFLOC =   6
+NALFLBP =  24
+NALFLOC =   6
 
 !*          3.6    FLAGS BIT PATTERN
 
@@ -181,28 +184,28 @@
 
 !*          3.6.1  HUMAN MONITOR SUBSTITUTION BIT POS. AND BITS OCC.
 
-      NHMSBP  =   0
-      NHMSOC  =   1
+NHMSBP  =   0
+NHMSOC  =   1
 
 !*          3.6.2  Q/C SUBSTITUTION BIT POS. AND BITS OCC.
 
-      NQCSBP  =   1
-      NQCSOC  =   1
+NQCSBP  =   1
+NQCSOC  =   1
 
 !*          3.6.3  OVER-RIDE FLAG BIT POS. AND BITS OCC.
 
-      NORFBP  =   2
-      NORFOC  =   1
+NORFBP  =   2
+NORFOC  =   1
 
 !*          3.6.4  PARAMETER FLAG BIT POS. AND BITS OCC.
 
-      NFLGBP  =   3
-      NFLGOC  =   2
+NFLGBP  =   3
+NFLGOC  =   2
 
 !*          3.6.5  PARAMETER FLAG FLAG SET BY H/QC POS. AND BITS OCC.
 
-      NHFSBP  =   5
-      NHFSOC  =   1
+NHFSBP  =   5
+NHFSOC  =   1
 !*
 !-----------------------------------------------------------------------
 
@@ -217,23 +220,23 @@
 
 !*          4.1    ACTIVE REPORT BIT POS. AND NO. OF BITS TAKEN
 
-      NCMRACBP=   0
-      NCMRACOC=   1
+NCMRACBP=   0
+NCMRACOC=   1
 
 !*          4.2    PASSIVE REPORT BIT POS. AND NO. OF BITS TAKEN
 
-      NCMRPABP=   1
-      NCMRPAOC=   1
+NCMRPABP=   1
+NCMRPAOC=   1
 
 !*          4.3    REJECTED REPORT BIT POS. AND NO. OF BITS TAKEN
 
-      NCMRREBP=   2
-      NCMRREOC=   1
+NCMRREBP=   2
+NCMRREOC=   1
 
 !*          4.4    BLACKLISTED REPORT BIT POS. AND NO. OF BITS TAKEN
 
-      NCMRBLBP=   3
-      NCMRBLOC=   1
+NCMRBLBP=   3
+NCMRBLOC=   1
 !*
 !-----------------------------------------------------------------------
 
@@ -257,5 +260,5 @@
 !        7.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMAHFP
+RETURN
+END SUBROUTINE SUCMAHFP

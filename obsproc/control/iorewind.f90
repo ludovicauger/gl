@@ -1,4 +1,4 @@
-      SUBROUTINE IOREWIND(KFILETYP,KUNIT,CDUNIT)
+SUBROUTINE IOREWIND(KFILETYP,KUNIT,CDUNIT)
 
 !**** SUBROUTINE IOREWIND - HAT ROUTINE FOR IO REWIND
 
@@ -38,12 +38,23 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
-     &                      lnewcmaio, lnewbufrio
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDUNIT
+USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,lnewcmaio, lnewbufrio
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILETYP
+INTEGER_M :: KUNIT
+
+CHARACTER*(*)CDUNIT
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IRET
+
 !*
 !-----------------------------------------------------------------------
 
@@ -53,22 +64,22 @@
 
 !*          1.1   NAMELIST FILE; THERE ARE NO RETURN CODES
 
-      IF(KFILETYP.EQ.NFILETYP( 1))            THEN
-        REWIND KUNIT
+IF(KFILETYP == NFILETYP( 1))            THEN
+  REWIND KUNIT
 
 !*          1.2   ORDINARY FILE; THERE ARE NO RETURN CODES:
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 2))       THEN 
-        REWIND KUNIT
+ELSEIF(KFILETYP == NFILETYP( 2))       THEN
+  REWIND KUNIT
 
 !*          1.3   BUFR FILE
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 3))       THEN 
+ELSEIF(KFILETYP == NFILETYP( 3))       THEN
 
 !*          1.3.1 BUFFER IN/OUT CASE; THERE ARE NO RETURN CODES:
 
-        IF(LBUFERIO)                  THEN
-          REWIND KUNIT
+  IF(LBUFERIO)                  THEN
+    REWIND KUNIT
 
 !*          1.3.2 REWIND FILE (USING PBSEEK)
 !                 RETURN CODES:
@@ -76,27 +87,27 @@
 !                 2.   -1 = EOF
 !                 3.   -2 = ERROR IN HANDLING THE FILE
 
-        ELSE
-          IRET = 0
-          CALL PBSEEK(KUNIT,0,0,IRET)
-          IF(IRET.NE.0)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')  
-            WRITE(NOUT,'('' COULD NOT REPOSITION THE FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            CALL ENDRUN
-          ENDIF
-        ENDIF
+  ELSE
+    IRET = 0
+    CALL PBSEEK(KUNIT,0,0,IRET)
+    IF(IRET /= 0)                      THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')
+      WRITE(NOUT,'('' COULD NOT REPOSITION THE FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      CALL ABOR1('SUBROUTINE IOREWIND')
+    ENDIF
+  ENDIF
 
 !*          1.4   CMA FILE
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 4))       THEN 
+ELSEIF(KFILETYP == NFILETYP( 4))       THEN
 
 !*          1.4.1 BUFFER IN/OUT CASE; THERE ARE NO RETURN CODES:
 
-        IF(LBUFERIO)                  THEN
-          REWIND KUNIT
+  IF(LBUFERIO)                  THEN
+    REWIND KUNIT
 
 !*          1.4.2 REWIND FILE (USING PBSEEK)
 !                 RETURN CODES:
@@ -104,30 +115,30 @@
 !                 2.   -1 = EOF
 !                 3.   -2 = ERROR IN HANDLING THE FILE
 
-        ELSE
-          IRET = 0
-          if (lnewcmaio) then
-             CALL cma_rewind(KUNIT,IRET)
-          else
-             CALL PBSEEK(KUNIT,0,0,IRET)
-          endif
-          IF(IRET.NE.0)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')  
-            WRITE(NOUT,'('' COULD NOT REPOSITION THE FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            CALL ENDRUN
-          ENDIF
-        ENDIF
+  ELSE
+    IRET = 0
+    if (lnewcmaio) then
+      CALL cma_rewind(KUNIT,IRET)
+    else
+      CALL PBSEEK(KUNIT,0,0,IRET)
+    endif
+    IF(IRET /= 0)                      THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')
+      WRITE(NOUT,'('' COULD NOT REPOSITION THE FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      CALL ABOR1('SUBROUTINE IOREWIND')
+    ENDIF
+  ENDIF
 
 !*          1.5   UNKNOWN FILE TYPE
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')  
-        WRITE(NOUT,'('' FILE TYPE NOT KNOWN:'',I10)') KFILETYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREWIND'')')
+  WRITE(NOUT,'('' FILE TYPE NOT KNOWN:'',I10)') KFILETYP
+  CALL ABOR1('SUBROUTINE IOREWIND')
+ENDIF
 
 !*          1.6   FILE REPOSITIONED
 
@@ -137,5 +148,5 @@
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE IOREWIND
+RETURN
+END SUBROUTINE IOREWIND

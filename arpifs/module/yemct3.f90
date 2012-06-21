@@ -1,7 +1,11 @@
-      MODULE YEMCT3
+MODULE YEMCT3
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !----------------------------------------------------------
 !    Control variables for the LAM model  - changed at level 3
@@ -21,10 +25,10 @@
 !              the  I/O work file or the buffer (.TRUE. in that case)
 !          OR  at the end of the I/O work file or buffer (.FALSE. in that case).
 
-      REAL EWB1 
-      REAL EWB2 
-      INTEGER NETLS1 
-      INTEGER NETLS2 
-      LOGICAL LESWLS 
+REAL_B :: EWB1
+REAL_B :: EWB2
+INTEGER_M :: NETLS1
+INTEGER_M :: NETLS2
+LOGICAL LESWLS
 !-----------------------------------------------------------------------------
-      END MODULE YEMCT3
+END MODULE YEMCT3

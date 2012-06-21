@@ -1,7 +1,11 @@
-      MODULE YOMSENS
+MODULE YOMSENS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     --------------------------------------------------
 
@@ -27,18 +31,18 @@
 !                             1 - QUADRATIC DISTANCE TO A REFERENCE (DEFAULT)
 !                             2 - LINEAR INTEGRAL OF PARAMETERS
 
-      LOGICAL LGRVOL 
-      INTEGER NPSCAL 
-      INTEGER NGNMI 
-      INTEGER NJROPT 
-      REAL RPLON 
-      REAL RPLAT 
-      REAL SIGOR 
-      REAL ESIGOR 
-      REAL SCALOR 
-      LOGICAL LOROCTV 
-      LOGICAL LSTEP 
-      LOGICAL LMINI 
+LOGICAL LGRVOL
+INTEGER_M :: NPSCAL
+INTEGER_M :: NGNMI
+INTEGER_M :: NJROPT
+REAL_B :: RPLON
+REAL_B :: RPLAT
+REAL_B :: SIGOR
+REAL_B :: ESIGOR
+REAL_B :: SCALOR
+LOGICAL LOROCTV
+LOGICAL LSTEP
+LOGICAL LMINI
 
 !     --------------------------------------------------
-      END MODULE YOMSENS
+END MODULE YOMSENS

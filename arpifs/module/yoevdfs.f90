@@ -1,31 +1,35 @@
-      MODULE YOEVDFS
+MODULE YOEVDFS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOEVDFS* CONTAINS STABILITY FUNCTION TABLES FOR *VDF...*
 !     ------------------------------------------------------------------
 
-      INTEGER, PARAMETER :: JPRITBL=101 
-      REAL RITBL(JPRITBL) 
-      REAL ARITBL(JPRITBL) 
-      REAL RCHBA 
-      REAL RCHBB 
-      REAL RCHBC 
-      REAL RCHBD 
-      REAL RCHB23A 
-      REAL RCHBBCD 
-      REAL RCHBCD 
-      REAL RCHETA 
-      REAL RCHETB 
-      REAL RCHETC 
-      REAL RCHBHDL 
-      REAL RCDHALF 
-      REAL RCDHPI2 
-      REAL RIMAX 
-      REAL DRITBL 
-      REAL DRI26 
+INTEGER_M, PARAMETER :: JPRITBL=101
+REAL_B :: RITBL(JPRITBL)
+REAL_B :: ARITBL(JPRITBL)
+REAL_B :: RCHBA
+REAL_B :: RCHBB
+REAL_B :: RCHBC
+REAL_B :: RCHBD
+REAL_B :: RCHB23A
+REAL_B :: RCHBBCD
+REAL_B :: RCHBCD
+REAL_B :: RCHETA
+REAL_B :: RCHETB
+REAL_B :: RCHETC
+REAL_B :: RCHBHDL
+REAL_B :: RCDHALF
+REAL_B :: RCDHPI2
+REAL_B :: RIMAX
+REAL_B :: DRITBL
+REAL_B :: DRI26
 
 !**   ** *YOEDFS* CONTAINS STABILITY FUNCTION TABLES FOR *VDF...*
 
@@ -59,4 +63,4 @@
 !     *ARITBL*    REAL ARRAY *SECOND DERIVATIVES OF TABULATED FUNCTION
 !                            FOR SPLINE INTERPOLATION.
 !     ------------------------------------------------------------------
-      END MODULE YOEVDFS
+END MODULE YOEVDFS

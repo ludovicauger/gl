@@ -1,5 +1,5 @@
-      SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, KNSELS, PCOVAR, PCOREL,
-     &                   PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
+SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, KNSELS, PCOVAR, PCOREL,&
+                   &PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
 !****------------------------------------------------------------------------
 !**** DK CAMERA
 !**** ---------
@@ -52,26 +52,43 @@
 !***      bien correles que lui-meme
 !****------------------------------------------------------------------------
 
-      USE QAPABL   , ONLY : JPKZMA
-      USE QAPAVU   , ONLY : JPNVY
+#include "tsmbkind.h"
 
-      INTEGER KNIN, KNLX, KNBPV
-      INTEGER KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-      REAL    PDSELS(JPNVY,JPKZMA)
-      REAL    PCOVAR(KNIN,KNLX*KNBPV), PCOREL(KNIN,KNLX*KNBPV)
-      INTEGER KNM(KNLX), KNOUT
+USE QAPABL   , ONLY : JPKZMA
+USE QAPAVU   , ONLY : JPNVY
 
-      LOGICAL       LLGARD(KNIN)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISMAX
+
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCORMIN
+
+INTEGER_M :: KNIN, KNLX, KNBPV
+INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
+REAL_B ::    PDSELS(JPNVY,JPKZMA)
+REAL_B ::    PCOVAR(KNIN,KNLX*KNBPV), PCOREL(KNIN,KNLX*KNBPV)
+INTEGER_M :: KNM(KNLX), KNOUT
+
+LOGICAL       LLGARD(KNIN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJPRE, ISEL, IXV, IY, IYG, JJPRE, JJTYP, JSEL, JV, JX, JXV, JY
+
 
 !**--------------------------------------------------------------------------
 !**  - 1 - Elimination des predicteurs trop peu correles avec les predictants.
 !**        ------------------------------------------------------------------
 
 ! calcul du nombre de predicteurs possibles
-      KNOUT   = 0
-      DO JJTYP = 1 , JPNVY
-        KNOUT = KNOUT + KNSELS(JJTYP)
-      ENDDO
+KNOUT   = 0
+DO JJTYP = 1 , JPNVY
+  KNOUT = KNOUT + KNSELS(JJTYP)
+ENDDO
 
 !**--------------------------------------------------------------------------
 !**  - 2 - SELECTION DES MEILLEURS PREDICTEURS, PREDICTANT PAR PREDICTANT.
@@ -80,57 +97,57 @@
 ! Le tableau PCOREL sera mis a une valeur negative quand
 !  le predicteur est selectionne pour eviter une seconde selection
 
-      DO JJPRE = 1 , KNOUT
-        LLGARD(JJPRE) = .FALSE.
-      ENDDO
+DO JJPRE = 1 , KNOUT
+  LLGARD(JJPRE) = .FALSE.
+ENDDO
 
 ! choix par predictants d'au plus KNM(JX) predicteurs
 
-      DO JV = 1 , KNBPV
-        DO JX = 1 , KNLX
-          IXV = JX+KNLX*(JV-1)
-          DO JY = 1 , KNM(JX)
-            IJPRE = ISMAX(KNOUT, PCOREL(1,IXV), 1)
-            IF (PCOREL(IJPRE,IXV) .LT. PCORMIN) THEN
-              EXIT
-            ELSE
-              LLGARD(IJPRE) = .TRUE.
+DO JV = 1 , KNBPV
+  DO JX = 1 , KNLX
+    IXV = JX+KNLX*(JV-1)
+    DO JY = 1 , KNM(JX)
+      IJPRE = ISMAX(KNOUT, PCOREL(1,IXV), 1)
+      IF (PCOREL(IJPRE,IXV)  <  PCORMIN) THEN
+        EXIT
+      ELSE
+        LLGARD(IJPRE) = .TRUE.
 ! NO SHORTLOOP (3*24 > 64 et checking)
-              DO JXV = IXV , KNLX*KNBPV
-                PCOREL(IJPRE,JXV) = - PCOREL(IJPRE,JXV)
-              ENDDO
-            ENDIF
-          ENDDO
+        DO JXV = IXV , KNLX*KNBPV
+          PCOREL(IJPRE,JXV) = - PCOREL(IJPRE,JXV)
         ENDDO
-      ENDDO
+      ENDIF
+    ENDDO
+  ENDDO
+ENDDO
 
 !**--------------------------------------------------------------------------
 !**  - 3 - Remise en ordre des tableaux selon le choix.
 !**        -------------------------------------------
 
-      IY  = 0
-      IYG = 0
-      DO JJTYP = 1 , JPNVY
-        ISEL = 0
-        DO JSEL = 1 , KNSELS(JJTYP)
-          IY = IY + 1
-          IF (LLGARD(IY)) THEN
-            ISEL = ISEL + 1
-            IYG = IYG + 1
-            KASELS(JJTYP,ISEL) = KASELS(JJTYP,JSEL)
-            KOSELS(JJTYP,ISEL) = KOSELS(JJTYP,JSEL)
-            PDSELS(JJTYP,ISEL) = PDSELS(JJTYP,JSEL)
+IY  = 0
+IYG = 0
+DO JJTYP = 1 , JPNVY
+  ISEL = 0
+  DO JSEL = 1 , KNSELS(JJTYP)
+    IY = IY + 1
+    IF (LLGARD(IY)) THEN
+      ISEL = ISEL + 1
+      IYG = IYG + 1
+      KASELS(JJTYP,ISEL) = KASELS(JJTYP,JSEL)
+      KOSELS(JJTYP,ISEL) = KOSELS(JJTYP,JSEL)
+      PDSELS(JJTYP,ISEL) = PDSELS(JJTYP,JSEL)
 ! NO SHORTLOOP
-            DO JXV = 1 , KNLX*KNBPV
-              PCOVAR(IYG,JXV) = PCOVAR(IY,JXV)
-              PCOREL(IYG,JXV) = ABS(PCOREL(IY,JXV))
-            ENDDO
-          ENDIF
-        ENDDO
-        KNSELS(JJTYP) = ISEL
+      DO JXV = 1 , KNLX*KNBPV
+        PCOVAR(IYG,JXV) = PCOVAR(IY,JXV)
+        PCOREL(IYG,JXV) = ABS(PCOREL(IY,JXV))
       ENDDO
-      KNOUT = IYG
+    ENDIF
+  ENDDO
+  KNSELS(JJTYP) = ISEL
+ENDDO
+KNOUT = IYG
 
 !**--------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CAMERA
+RETURN
+END SUBROUTINE CAMERA

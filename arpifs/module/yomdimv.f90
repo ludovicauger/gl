@@ -1,7 +1,11 @@
-      MODULE YOMDIMV
+MODULE YOMDIMV
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !**----------------------------------------------------------------
 !**  /YOMDIMV/  D. GIARD                   94/05/20
@@ -9,8 +13,8 @@
 !**  CREATION DE NECTOBV ET NECTOEV POUR EVITER PROVISOIREMENT
 !**  UNE MODIFICATION DE PARDIMO (JPCSTO)
 
-      INTEGER NECTOBV(4) 
-      INTEGER NECTOEV(4) 
+INTEGER_M :: NECTOBV(4)
+INTEGER_M :: NECTOEV(4)
 
 !  Position    Pointee         Description
 !     1        ECARG
@@ -19,4 +23,4 @@
 !     4        ECZ0H
 
 !**------------------------------------------------------------------
-      END MODULE YOMDIMV
+END MODULE YOMDIMV

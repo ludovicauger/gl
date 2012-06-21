@@ -1,4 +1,4 @@
-      SUBROUTINE COVANA
+SUBROUTINE COVANA
 
 !**** *COVANA*  - Control of the analysis
 
@@ -43,50 +43,54 @@
 !        Original : 92-09-14 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMKAL   , ONLY : NANALY
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMKAL   , ONLY : NANALY
+
+
+IMPLICIT NONE
+
 
 !*    1. Initializations.
 !        ----------------
 
-      WRITE(NULOUT,*) 'KALMAN FILTER ANALYSIS STEP :'
-      IF (NANALY.EQ.0) THEN
-        WRITE(NULOUT,*) 'NO ANALYSIS IS PERFORMED.'
-      ENDIF
+WRITE(NULOUT,*) 'KALMAN FILTER ANALYSIS STEP :'
+IF (NANALY == 0) THEN
+  WRITE(NULOUT,*) 'NO ANALYSIS IS PERFORMED.'
+ENDIF
 
 !*    2. Kalman Filter analysis
 !        ----------------------
 
-      IF (NANALY.EQ.1) THEN
-        WRITE(NULOUT,*) ' UPDATE MODEL STATE AND COVARIANCES.'
-        CALL COVANKA
-      ENDIF
+IF (NANALY == 1) THEN
+  WRITE(NULOUT,*) ' UPDATE MODEL STATE AND COVARIANCES.'
+  CALL COVANKA
+ENDIF
 
 !*    3. Emulation of Canari
 !        -------------------
 
-      IF (NANALY.EQ.2) THEN
-        WRITE(NULOUT,*) ' EMULATION OF OPERATIONAL O.I.'
-        CALL COVANOI
-      ENDIF
+IF (NANALY == 2) THEN
+  WRITE(NULOUT,*) ' EMULATION OF OPERATIONAL O.I.'
+  CALL COVANOI
+ENDIF
 
 !*    4. Utility : build a small obs file
 !        --------------------------------
 
-      IF (NANALY.EQ.3) THEN
-        WRITE(NULOUT,*) ' EXTRACTION OF A SMALL OBS FILE'
-        CALL COVSMOB
-      ENDIF
+IF (NANALY == 3) THEN
+  WRITE(NULOUT,*) ' EXTRACTION OF A SMALL OBS FILE'
+  CALL COVSMOB
+ENDIF
 
 !*    5. Covariance gain equation
 !        ------------------------
 
-      IF (NANALY.EQ.4) THEN
-        WRITE(NULOUT,*) ' ANALYSIS GAIN FOR THE COVARIANCES ONLY'
-        CALL COVGACO
-      ENDIF
+IF (NANALY == 4) THEN
+  WRITE(NULOUT,*) ' ANALYSIS GAIN FOR THE COVARIANCES ONLY'
+  CALL COVGACO
+ENDIF
 
-      RETURN
-      END SUBROUTINE COVANA
+RETURN
+END SUBROUTINE COVANA

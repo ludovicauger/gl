@@ -1,7 +1,7 @@
-      SUBROUTINE CUADJTQ
-     & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
-     & KK,
-     & PSP,      PT,       PQ,       LDFLAG,   KCALL)
+SUBROUTINE CUADJTQ &
+ &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ &KK,&
+ &PSP,      PT,       PQ,       LDFLAG,   KCALL)
 
 
 !          M.TIEDTKE         E.C.M.W.F.     12/89
@@ -65,20 +65,42 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2
 
 
-      REAL     PT(KLON,KLEV),          PQ(KLON,KLEV),
-     &         PSP(KLON)
-      LOGICAL  LDFLAG(KLON)
+IMPLICIT NONE
 
-      REAL     ZCOND(KLON),            ZQP(KLON)
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCALL
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KK
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B ::     PT(KLON,KLEV),          PQ(KLON,KLEV),PSP(KLON)
+LOGICAL  LDFLAG(KLON)
+
+REAL_B ::     ZCOND(KLON),            ZQP(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISUM, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S, Z2S, ZCOND1, ZCOR, ZFOEEWI, ZFOEEWL,&
+          &ZOEALFA, ZQMAX, ZQSAT, ZTARG
+
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -88,457 +110,441 @@
 !                  ----------------
 
 
-      ZQMAX=0.5
+ZQMAX=_HALF_
 
 !*********************************************
-      IF (.NOT.LPHYLIN) THEN
+IF (.NOT.LPHYLIN) THEN
 !*********************************************                 
 
 
 !     2.           CALCULATE CONDENSATION AND ADJUST T AND Q ACCORDINGLY
 !                  -----------------------------------------------------
 
-        IF (KCALL.EQ.1 ) THEN
+  IF (KCALL == 1 ) THEN
 
-          ISUM=0
+    ISUM=0
 !DIR$    IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL)) THEN
-              ZQP(JL)=1./PSP(JL)
-              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
-              ZQSAT=MIN(0.5,ZQSAT)
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
-              ZCOND(JL)=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
-              ZCOND(JL)=MAX(ZCOND(JL),0.)
-              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND(JL)
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
-              IF(ZCOND(JL).NE.0.0) ISUM=ISUM+1
-            ELSE
-              ZCOND(JL)=0.0
-            ENDIF
-          ENDDO
-
-          IF(ISUM.EQ.0) GO TO 230
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL).AND.ZCOND(JL).NE.0.) THEN
-              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
-              ZQSAT=MIN(0.5,ZQSAT)
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
-              ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
-              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-            ENDIF
-          ENDDO
-
-  230     CONTINUE
-
-        ENDIF
-
-        IF(KCALL.EQ.2) THEN
-
-          ISUM=0
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL)) THEN
-              ZQP(JL)=1./PSP(JL)
-              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
-              ZQSAT=MIN(0.5,ZQSAT)
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
-              ZCOND(JL)=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
-              ZCOND(JL)=MIN(ZCOND(JL),0.)
-              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND(JL)
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
-              IF(ZCOND(JL).NE.0.0) ISUM=ISUM+1
-            ELSE
-              ZCOND(JL)=0.0
-            ENDIF
-          ENDDO
-
-          IF(ISUM.EQ.0) GO TO 330
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL).AND.ZCOND(JL).NE.0.) THEN
-              ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
-              ZQSAT=MIN(0.5,ZQSAT)
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
-              ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &         /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
-              PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-            ENDIF
-          ENDDO
-
-  330     CONTINUE
-
-        ENDIF
-
-        IF(KCALL.EQ.0) THEN
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQP(JL)=1./PSP(JL)
-            ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-            ZQSAT=MIN(0.5,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-            ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-            PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-            ZQSAT=MIN(0.5,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-            ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-            PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
-
-
-        ENDIF
-
-        IF(KCALL.EQ.4) THEN
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQP(JL)=1./PSP(JL)
-            ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-            ZQSAT=MIN(0.5,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-            ZCOND(JL)=(PQ(JL,KK)-ZQSAT)
-     &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-            PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND(JL)
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
-          ENDDO
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
-            ZQSAT=MIN(0.5,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-            ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &       /(1.+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
-            PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
-
-        ENDIF
-
-        IF(KCALL.EQ.3) THEN
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQP(JL)=1./PSP(JL)
-            ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
-            ZQSAT=MIN(0.5,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-            ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &       /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
-            PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
-            ZQSAT=MIN(0.5,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-            ZCOND1=(PQ(JL,KK)-ZQSAT)
-     &       /(1.+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
-            PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
-
-        ENDIF
-!*********************************************
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL)) THEN
+        ZQP(JL)=_ONE_/PSP(JL)
+        ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+        ZQSAT=MIN(_HALF_,ZQSAT)
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
+        ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+        ZCOND(JL)=MAX(ZCOND(JL),_ZERO_)
+        PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND(JL)
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
+        IF(ZCOND(JL) /= _ZERO_) ISUM=ISUM+1
       ELSE
+        ZCOND(JL)=_ZERO_
+      ENDIF
+    ENDDO
+
+    IF(ISUM == 0) GO TO 230
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL).AND.ZCOND(JL) /= _ZERO_) THEN
+        ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+        ZQSAT=MIN(_HALF_,ZQSAT)
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
+        ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+        PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+      ENDIF
+    ENDDO
+
+    230 CONTINUE
+
+  ENDIF
+
+  IF(KCALL == 2) THEN
+
+    ISUM=0
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL)) THEN
+        ZQP(JL)=_ONE_/PSP(JL)
+        ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+        ZQSAT=MIN(_HALF_,ZQSAT)
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
+        ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+        ZCOND(JL)=MIN(ZCOND(JL),_ZERO_)
+        PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND(JL)
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
+        IF(ZCOND(JL) /= _ZERO_) ISUM=ISUM+1
+      ELSE
+        ZCOND(JL)=_ZERO_
+      ENDIF
+    ENDDO
+
+    IF(ISUM == 0) GO TO 330
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL).AND.ZCOND(JL) /= _ZERO_) THEN
+        ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+        ZQSAT=MIN(_HALF_,ZQSAT)
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
+        ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+        PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+      ENDIF
+    ENDDO
+
+    330 CONTINUE
+
+  ENDIF
+
+  IF(KCALL == 0) THEN
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQP(JL)=_ONE_/PSP(JL)
+      ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
+      ZQSAT=MIN(_HALF_,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
+      PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
+      ZQSAT=MIN(_HALF_,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
+      PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
+
+
+  ENDIF
+
+  IF(KCALL == 4) THEN
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQP(JL)=_ONE_/PSP(JL)
+      ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
+      ZQSAT=MIN(_HALF_,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+      ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
+      PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND(JL)
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
+    ENDDO
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQSAT=FOEEWM(PT(JL,KK))*ZQP(JL)
+      ZQSAT=MIN(_HALF_,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEM(PT(JL,KK)))
+      PT(JL,KK)=PT(JL,KK)+FOELDCPM(PT(JL,KK))*ZCOND1
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
+
+  ENDIF
+
+  IF(KCALL == 3) THEN
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQP(JL)=_ONE_/PSP(JL)
+      ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+      ZQSAT=MIN(_HALF_,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+      PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP(JL)
+      ZQSAT=MIN(_HALF_,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*FOEDEMCU(PT(JL,KK)))
+      PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
+
+  ENDIF
+!*********************************************
+ELSE
 !*********************************************                 
 
 
 !     2.           CALCULATE CONDENSATION AND ADJUST T AND Q ACCORDINGLY
 !                  -----------------------------------------------------
 
-        IF (KCALL.EQ.1 ) THEN
+  IF (KCALL == 1 ) THEN
 
-          ISUM=0
+    ISUM=0
 !DIR$    IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL)) THEN
-              ZQP(JL)=1./PSP(JL)
-              ZTARG=PT(JL,KK)
-              ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-              ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-              ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-              ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-              Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-              ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL)) THEN
+        ZQP(JL)=_ONE_/PSP(JL)
+        ZTARG=PT(JL,KK)
+        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+        ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+        ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+        ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+        Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+        ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
 
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
 
-              Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &         (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-              ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
+        Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+         &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+        ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
 
-              ZCOND(JL)=MAX(ZCOND(JL),0.)
+        ZCOND(JL)=MAX(ZCOND(JL),_ZERO_)
 
-              PT(JL,KK)=PT(JL,KK)+
-     &         (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND(JL)
+        PT(JL,KK)=PT(JL,KK)+&
+         &(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND(JL)
 
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
-              IF(ZCOND(JL).NE.0.0) ISUM=ISUM+1
-            ELSE
-              ZCOND(JL)=0.0
-            ENDIF
-          ENDDO
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
+        IF(ZCOND(JL) /= _ZERO_) ISUM=ISUM+1
+      ELSE
+        ZCOND(JL)=_ZERO_
+      ENDIF
+    ENDDO
 
-          IF(ISUM.EQ.0) GO TO 231
-
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL).AND.ZCOND(JL).NE.0.) THEN
-
-              ZTARG=PT(JL,KK)
-              ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-              ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-              ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-              ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-              Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-              ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
-
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
-
-              Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &         (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-              ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
-
-              PT(JL,KK)=PT(JL,KK)+
-     &         (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND1
-
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-            ENDIF
-          ENDDO
-
-  231     CONTINUE
-
-        ENDIF
-
-        IF(KCALL.EQ.2) THEN
-
-          ISUM=0
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL)) THEN
-              ZQP(JL)=1./PSP(JL)
-
-              ZTARG=PT(JL,KK)
-              ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-              ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-              ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-              ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-              Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-              ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
-
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
-
-              Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &         (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-              ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
-
-              ZCOND(JL)=MIN(ZCOND(JL),0.)
-
-              PT(JL,KK)=PT(JL,KK)+
-     &         (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND(JL)
-
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
-              IF(ZCOND(JL).NE.0.0) ISUM=ISUM+1
-            ELSE
-              ZCOND(JL)=0.0
-            ENDIF
-          ENDDO
-
-          IF(ISUM.EQ.0) GO TO 331
+    IF(ISUM == 0) GO TO 231
 
 !DIR$    IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDFLAG(JL).AND.ZCOND(JL).NE.0.) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL).AND.ZCOND(JL) /= _ZERO_) THEN
 
-              ZTARG=PT(JL,KK)
-              ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-              ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-              ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-              ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-              Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-              ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
+        ZTARG=PT(JL,KK)
+        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+        ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+        ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+        ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+        Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+        ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
 
-              ZCOR=1./(1.-RETV  *ZQSAT)
-              ZQSAT=ZQSAT*ZCOR
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
 
-              Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &         (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-              ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
+        Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+         &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+        ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
 
-              PT(JL,KK)=PT(JL,KK)+
-     &         (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND1
+        PT(JL,KK)=PT(JL,KK)+(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND1
 
-              PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-            ENDIF
-          ENDDO
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+      ENDIF
+    ENDDO
 
-  331     CONTINUE
+    231 CONTINUE
 
-        ENDIF
+  ENDIF
 
-        IF(KCALL.EQ.0) THEN
+  IF(KCALL == 2) THEN
+
+    ISUM=0
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL)) THEN
+        ZQP(JL)=_ONE_/PSP(JL)
+
+        ZTARG=PT(JL,KK)
+        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+        ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+        ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+        ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+        Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+        ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
+
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
+
+        Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+         &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+        ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
+
+        ZCOND(JL)=MIN(ZCOND(JL),_ZERO_)
+
+        PT(JL,KK)=PT(JL,KK)+&
+         &(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND(JL)
+
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
+        IF(ZCOND(JL) /= _ZERO_) ISUM=ISUM+1
+      ELSE
+        ZCOND(JL)=_ZERO_
+      ENDIF
+    ENDDO
+
+    IF(ISUM == 0) GO TO 331
 
 !DIR$    IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQP(JL)=1./PSP(JL)
+    DO JL=KIDIA,KFDIA
+      IF(LDFLAG(JL).AND.ZCOND(JL) /= _ZERO_) THEN
 
-            ZTARG=PT(JL,KK)
-            ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-            ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-            ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-            Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-            ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
+        ZTARG=PT(JL,KK)
+        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+        ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+        ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+        ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+        Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+        ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
 
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
+        ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+        ZQSAT=ZQSAT*ZCOR
 
-            Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &       (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-            ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
+        Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+         &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+        ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
 
-            PT(JL,KK)=PT(JL,KK)+
-     &       (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND1
+        PT(JL,KK)=PT(JL,KK)+(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND1
 
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
+        PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+      ENDIF
+    ENDDO
 
-!DIR$    IVDEP
-!OCL NOVREC
-          DO JL=KIDIA,KFDIA
+    331 CONTINUE
 
-            ZTARG=PT(JL,KK)
-            ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-            ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-            ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-            Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-            ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
+  ENDIF
 
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
-
-            Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &       (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-            ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
-
-            PT(JL,KK)=PT(JL,KK)+
-     &       (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND1
-
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
-
-
-        ENDIF
-
-        IF(KCALL.EQ.4) THEN
+  IF(KCALL == 0) THEN
 
 !DIR$    IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            ZQP(JL)=1./PSP(JL)
+    DO JL=KIDIA,KFDIA
+      ZQP(JL)=_ONE_/PSP(JL)
 
-            ZTARG=PT(JL,KK)
-            ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-            ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-            ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-            Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-            ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
+      ZTARG=PT(JL,KK)
+      ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+      ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+      ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+      ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+      Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+      ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
 
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
 
-            Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &       (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-            ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
+      Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+       &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
 
-            PT(JL,KK)=PT(JL,KK)+
-     &       (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND(JL)
+      PT(JL,KK)=PT(JL,KK)+(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND1
 
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
-          ENDDO
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
 
 !DIR$    IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
+    DO JL=KIDIA,KFDIA
 
-            ZTARG=PT(JL,KK)
-            ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-            ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-            ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI)
-            Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
-            ZQSAT=0.5*((1.-Z1S)*ZQSAT+(1.+Z1S)*ZQMAX) 
+      ZTARG=PT(JL,KK)
+      ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+      ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+      ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+      ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+      Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+      ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
 
-            ZQSAT=MIN(ZQMAX,ZQSAT)
-            ZCOR=1./(1.-RETV  *ZQSAT)
-            ZQSAT=ZQSAT*ZCOR
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
 
-            Z2S=    ZOEALFA *R5ALVCP*(1./(ZTARG-R4LES)**2)+
-     &       (1.-ZOEALFA)*R5ALSCP*(1./(ZTARG-R4IES)**2)
-            ZCOND1=(PQ(JL,KK)-ZQSAT)/(1.+ZQSAT*ZCOR*Z2S)
+      Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+       &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
 
-            PT(JL,KK)=PT(JL,KK)+
-     &       (ZOEALFA*RALVDCP+(1.-ZOEALFA)*RALSDCP)*ZCOND1
+      PT(JL,KK)=PT(JL,KK)+(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND1
 
-            PQ(JL,KK)=PQ(JL,KK)-ZCOND1
-          ENDDO
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
 
-        ENDIF
+
+  ENDIF
+
+  IF(KCALL == 4) THEN
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+      ZQP(JL)=_ONE_/PSP(JL)
+
+      ZTARG=PT(JL,KK)
+      ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+      ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+      ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+      ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+      Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+      ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
+
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+
+      Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+       &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+      ZCOND(JL)=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
+
+      PT(JL,KK)=PT(JL,KK)+(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND(JL)
+
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND(JL)
+    ENDDO
+
+!DIR$    IVDEP
+!OCL NOVREC
+    DO JL=KIDIA,KFDIA
+
+      ZTARG=PT(JL,KK)
+      ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+      ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+      ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+      ZQSAT=ZQP(JL)*(ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI)
+      Z1S=TANH(RLPAL2*(ZQSAT-ZQMAX))
+      ZQSAT=_HALF_*((_ONE_-Z1S)*ZQSAT+(_ONE_+Z1S)*ZQMAX)
+
+      ZQSAT=MIN(ZQMAX,ZQSAT)
+      ZCOR=_ONE_/(_ONE_-RETV  *ZQSAT)
+      ZQSAT=ZQSAT*ZCOR
+
+      Z2S=    ZOEALFA *R5ALVCP*(_ONE_/(ZTARG-R4LES)**2)+&
+       &(_ONE_-ZOEALFA)*R5ALSCP*(_ONE_/(ZTARG-R4IES)**2)
+      ZCOND1=(PQ(JL,KK)-ZQSAT)/(_ONE_+ZQSAT*ZCOR*Z2S)
+
+      PT(JL,KK)=PT(JL,KK)+(ZOEALFA*RALVDCP+(_ONE_-ZOEALFA)*RALSDCP)*ZCOND1
+
+      PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+    ENDDO
+
+  ENDIF
 
 !*********************************************
-      ENDIF
+ENDIF
 !*********************************************                 
 
-      RETURN
-      END SUBROUTINE CUADJTQ
+RETURN
+END SUBROUTINE CUADJTQ

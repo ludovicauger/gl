@@ -1,6 +1,6 @@
-      SUBROUTINE COBSAD(KGL1,KGL2,KSTART,KPROF,KSTGLO,KOBB1,PB1,PGM
-     &                 ,PUT,PVT,PTT,PQT,PO3T,PSPT
-     &                 ,PLT,PIT,PAT)
+SUBROUTINE COBSAD(KGL1,KGL2,KSTART,KPROF,KSTGLO,KOBB1,PB1,PGM &
+                 &,PUT,PVT,PTT,PQT,PO3T,PSPT &
+                 &,PLT,PIT,PAT)
 
 !**** *COBSAD* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -39,46 +39,72 @@
 !       - use routine INIPEX.
 !    -------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,
-     &            NFTHER   ,NPROMA   ,NDGSUR   ,
-     &            LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
-      USE YOMDPHY  , ONLY : NGP      ,NVRADF
-      USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LOBSC1   ,
-     &            LRPLANE  ,LMESSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
+            &NFTHER   ,NPROMA   ,NDGSUR   ,&
+            &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
+USE YOMDPHY  , ONLY : NGP      ,NVRADF
+USE YOMCT0   , ONLY : NCONF    ,LMLTSK   ,LOBSC1   ,LRPLANE  ,LMESSP
 !     USE YOMCT0B  , ONLY : LECMWF
-      USE YOMECTAB , ONLY : NTSLOTNO
-      USE YOEPHY   , ONLY : LEPHYS
-      USE YOMSC2   , ONLY : NSTABUF  ,NDIST    ,NDIEND   ,NCIST    ,
-     &            NCIEND   ,NBFPOB1  ,NLATPBF  ,NLOCKOB1 ,NOBB1    ,
-     &            NFLDOBB1 ,NOBB1EV
-      USE YOMGEM   , ONLY : NLOEN
+USE YOMECTAB , ONLY : NTSLOTNO
+USE YOEPHY   , ONLY : LEPHYS
+USE YOMSC2   , ONLY : NSTABUF  ,NDIST    ,NDIEND   ,NCIST    ,&
+            &NCIEND   ,NBFPOB1  ,NLATPBF  ,NLOCKOB1 ,NOBB1    ,&
+            &NFLDOBB1 ,NOBB1EV
+USE YOMGEM   , ONLY : NLOEN
 
-      IMPLICIT LOGICAL (L)
 
-      REAL PGM(NPROMA)
-      REAL PB1(NPROMA,NFLDOBB1,KOBB1)
-      REAL PSPT(NPROMA)
-      REAL, DIMENSION(NPROMA,NFLEVG) ::
-     &      PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
+IMPLICIT NONE
 
-      REAL ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: MDONEBUF
+INTEGER_M, EXTERNAL :: MFINDBUF
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KGL1
+INTEGER_M :: KGL2
+INTEGER_M :: KOBB1
+INTEGER_M :: KPROF
+INTEGER_M :: KSTART
+INTEGER_M :: KSTGLO
+
+
+
+REAL_B :: PGM(NPROMA)
+REAL_B :: PB1(NPROMA,NFLDOBB1,KOBB1)
+REAL_B :: PSPT(NPROMA)
+REAL_B, DIMENSION(NPROMA,NFLEVG) ::PUT,PVT,PTT,PQT,PO3T,PLT,PIT,PAT
+
+REAL_B :: ZPARITY(NFLDOBB1), ZGM(NPROMA), ZGP(NPROMA,NGP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IB1, IB1Y, IDONE, IEND, IENDC, ILEVCC, ILEVCIW,&
+             &ILEVCLW, ILEVO3, ILEVQ, ILEVT, ILEVU, ILEVV, &
+             &IOBB1CC, IOBB1CIW, IOBB1CLW, IOBB1O3, IOBB1Q, &
+             &IOBB1SP, IOBB1T, IOBB1U, IOBB1V, IOBBUF1, &
+             &IPCT, IPCTY, IST, ISTC, IX, IY, J, JGL, JLEV, &
+             &JROF
+
 
 !    -------------------------------------------------------------------
 !*       1.    SET-UP.
 !              ------
 
-      IPCT = NLATPBF(KGL1)
-      IF (LMESSP) THEN
-        IST   = KSTART
-        IEND  = KPROF
-        ISTC  = KSTART
-        IENDC = KPROF
-      ELSE
-        IST   = NDIST(KGL1)
-        IEND  = NDIEND(KGL2)
-        ISTC  = NCIST(KGL1)
-        IENDC = NCIEND(KGL2)
-      ENDIF
+IPCT = NLATPBF(KGL1)
+IF (LMESSP) THEN
+  IST   = KSTART
+  IEND  = KPROF
+  ISTC  = KSTART
+  IENDC = KPROF
+ELSE
+  IST   = NDIST(KGL1)
+  IEND  = NDIEND(KGL2)
+  ISTC  = NCIST(KGL1)
+  IENDC = NCIEND(KGL2)
+ENDIF
 
 !    -------------------------------------------------------------------
 !*       2.    Interface to global arrays.
@@ -86,29 +112,29 @@
 
 !*       2.1   PREPARE MAPPING FACTOR
 
-      DO JROF = IST , IEND
-        ZGM(JROF) = PGM(JROF)
-      ENDDO
+DO JROF = IST , IEND
+  ZGM(JROF) = PGM(JROF)
+ENDDO
 
 !*       2.2   LOCATE BUFFERS
 
 !       This is not MGETBUF since buffer was already gotten in COBSLAGAD
-      IF (LMESSP) THEN
-        IB1=(KSTGLO-1)/NPROMA+1
-      ELSE
-        IB1=MFINDBUF(IPCT,NBFPOB1,NOBB1)
-      ENDIF
+IF (LMESSP) THEN
+  IB1=(KSTGLO-1)/NPROMA+1
+ELSE
+  IB1=MFINDBUF(IPCT,NBFPOB1,NOBB1)
+ENDIF
 
-      IOBBUF1 = 1
-      IOBB1U  = IOBBUF1
-      IOBB1V  = IOBB1U   +NFLEVG
-      IOBB1T  = IOBB1V   +NFLEVG
-      IOBB1Q  = IOBB1T   +NFLEVG
-      IOBB1SP = IOBB1Q   +NFLEVG
-      IOBB1O3 = IOBB1SP  +1
-      IOBB1CLW= IOBB1O3  +NFLEVG
-      IOBB1CIW= IOBB1CLW +NFLEVG
-      IOBB1CC = IOBB1CIW +NFLEVG
+IOBBUF1 = 1
+IOBB1U  = IOBBUF1
+IOBB1V  = IOBB1U   +NFLEVG
+IOBB1T  = IOBB1V   +NFLEVG
+IOBB1Q  = IOBB1T   +NFLEVG
+IOBB1SP = IOBB1Q   +NFLEVG
+IOBB1O3 = IOBB1SP  +1
+IOBB1CLW= IOBB1O3  +NFLEVG
+IOBB1CIW= IOBB1CLW +NFLEVG
+IOBB1CC = IOBB1CIW +NFLEVG
 !      IOBB1TS = IOBB1SP  +1
 !      IOBB1WS = IOBB1TS  +1
 !      IOBB1SN = IOBB1WS  +1
@@ -129,44 +155,43 @@
 
 !        2.3.0 INITIALIZE SURFACE FIELDS
 
-      ZGP(:,:)=0.
+ZGP(:,:)=_ZERO_
 
 !     ------------------------------------------------------------------
 !*       3.    LATERAL BOUNDARY EXTRAPOLATIONS.
 !              -------------------------------
 
-      IF (.NOT.LMESSP) THEN
+IF (.NOT.LMESSP) THEN
 
-        IF (.NOT.LRPLANE) THEN
+  IF (.NOT.LRPLANE) THEN
 
-          DO JGL = KGL1 , KGL2
+    DO JGL = KGL1 , KGL2
 
-            CALL INIPEX(JGL,NDGL,NDGSUR,IX,IY)
+      CALL INIPEX(JGL,NDGL,NDGSUR,IX,IY)
 
-            IF (IY.NE.-999) THEN
-              DO J = 1 , 2*NFLEVG
-                ZPARITY(J) = -1.0
-              ENDDO
-              DO J = 2*NFLEVG+1 , NFLDOBB1
-                ZPARITY(J) = +1.0
-              ENDDO
-              IPCTY=NLATPBF(IY)
+      IF (IY /= -999) THEN
+        DO J = 1 , 2*NFLEVG
+          ZPARITY(J) = -_ONE_
+        ENDDO
+        DO J = 2*NFLEVG+1 , NFLDOBB1
+          ZPARITY(J) = +_ONE_
+        ENDDO
+        IPCTY=NLATPBF(IY)
 !      This is not MGETBUF since buffer was already gotten in COBSLAGAD
-              IB1Y=MFINDBUF(IPCTY,NBFPOB1,NOBB1)
-              CALL EXTMERBAD(IY,IY,NPROMA,NFLDOBB1,NDGSA,NDGEN,
-     &                       NSTABUF,NLOEN,PB1(1,IOBBUF1,IB1Y))
-              CALL EXTPOLBAD(JGL,IY,NPROMA,NFLDOBB1,NSTABUF,
-     &                       NLOEN(JGL),PB1(1,IOBBUF1,IB1),
-     &                       PB1(1,IOBBUF1,IB1Y),ZPARITY)
-              IDONE=MDONEBUF(IPCTY,NBFPOB1,NOBB1,NLOCKOB1,NOBB1EV,
-     &                       LMLTSK)
-            ENDIF
-          ENDDO
-
-        ENDIF
-        CALL EXTMERBAD(KGL1,KGL2,NPROMA,NFLDOBB1,NDGSA,NDGEN,NSTABUF,
-     &                 NLOEN,PB1(1,IOBBUF1,IB1))
+        IB1Y=MFINDBUF(IPCTY,NBFPOB1,NOBB1)
+        CALL EXTMERBAD(IY,IY,NPROMA,NFLDOBB1,NDGSA,NDGEN,&
+         &NSTABUF,NLOEN,PB1(1,IOBBUF1,IB1Y))
+        CALL EXTPOLBAD(JGL,IY,NPROMA,NFLDOBB1,NSTABUF,&
+         &NLOEN(JGL),PB1(1,IOBBUF1,IB1),&
+         &PB1(1,IOBBUF1,IB1Y),ZPARITY)
+        IDONE=MDONEBUF(IPCTY,NBFPOB1,NOBB1,NLOCKOB1,NOBB1EV,LMLTSK)
       ENDIF
+    ENDDO
+
+  ENDIF
+  CALL EXTMERBAD(KGL1,KGL2,NPROMA,NFLDOBB1,NDGSA,NDGEN,NSTABUF,&
+   &NLOEN,PB1(1,IOBBUF1,IB1))
+ENDIF
 
 !    -------------------------------------------------------------------
 !*       4.    FILL OBBUFFERS.
@@ -177,51 +202,43 @@
 !              T and Q : if exist
 !              WC and CC : if exist
 
-      DO JLEV = 1 , NFLEVG
-        ILEVU   = IOBB1U  + JLEV-1
-        ILEVV   = IOBB1V  + JLEV-1
-        ILEVT   = IOBB1T  + JLEV-1
-        ILEVQ   = IOBB1Q  + JLEV-1
-        ILEVO3  = IOBB1O3 + JLEV-1
-        ILEVCLW = IOBB1CLW+ JLEV-1
-        ILEVCIW = IOBB1CIW+ JLEV-1
-        ILEVCC  = IOBB1CC + JLEV-1
-        DO JROF = IST , IEND
-          PUT(JROF,JLEV) = PUT(JROF,JLEV)
-     &                   + PB1(JROF,ILEVU,IB1) * ZGM(JROF)
-          PVT(JROF,JLEV) = PVT(JROF,JLEV)
-     &                   + PB1(JROF,ILEVV,IB1) * ZGM(JROF)
+DO JLEV = 1 , NFLEVG
+  ILEVU   = IOBB1U  + JLEV-1
+  ILEVV   = IOBB1V  + JLEV-1
+  ILEVT   = IOBB1T  + JLEV-1
+  ILEVQ   = IOBB1Q  + JLEV-1
+  ILEVO3  = IOBB1O3 + JLEV-1
+  ILEVCLW = IOBB1CLW+ JLEV-1
+  ILEVCIW = IOBB1CIW+ JLEV-1
+  ILEVCC  = IOBB1CC + JLEV-1
+  DO JROF = IST , IEND
+    PUT(JROF,JLEV) = PUT(JROF,JLEV)+ PB1(JROF,ILEVU,IB1) * ZGM(JROF)
+    PVT(JROF,JLEV) = PVT(JROF,JLEV)+ PB1(JROF,ILEVV,IB1) * ZGM(JROF)
 
-          IF(NFTHER.NE.0) PTT(JROF,JLEV) =
-     &                    PTT(JROF,JLEV) + PB1(JROF,ILEVT,IB1)
+    IF(NFTHER /= 0) PTT(JROF,JLEV) =PTT(JROF,JLEV) + PB1(JROF,ILEVT,IB1)
 
-          IF(LSPQ) PQT(JROF,JLEV) =
-     &             PQT(JROF,JLEV) + PB1(JROF,ILEVQ,IB1)
+    IF(LSPQ) PQT(JROF,JLEV) =PQT(JROF,JLEV) + PB1(JROF,ILEVQ,IB1)
 
-          IF(LSPO3) PO3T(JROF,JLEV) =
-     &              PO3T(JROF,JLEV) + PB1(JROF,ILEVO3,IB1)
+    IF(LSPO3) PO3T(JROF,JLEV) =PO3T(JROF,JLEV) + PB1(JROF,ILEVO3,IB1)
 
-          IF(LSPL) PLT(JROF,JLEV) =
-     &             PLT(JROF,JLEV) + PB1(JROF,ILEVCLW,IB1)
+    IF(LSPL) PLT(JROF,JLEV) =PLT(JROF,JLEV) + PB1(JROF,ILEVCLW,IB1)
 
-          IF(LSPI) PIT(JROF,JLEV) =
-     &             PIT(JROF,JLEV) + PB1(JROF,ILEVCIW,IB1)
+    IF(LSPI) PIT(JROF,JLEV) =PIT(JROF,JLEV) + PB1(JROF,ILEVCIW,IB1)
 
-          IF(LSPA) PAT(JROF,JLEV) =
-     &             PAT(JROF,JLEV) + PB1(JROF,ILEVCC ,IB1)
-        ENDDO
-      ENDDO
+    IF(LSPA) PAT(JROF,JLEV) =PAT(JROF,JLEV) + PB1(JROF,ILEVCC ,IB1)
+  ENDDO
+ENDDO
 
 !*       4.2   SURFACE PRESSURE
 
 !     In barotropic vorticity model we may use PSPT to hold z500 data
-      IF (.NOT.( (MOD(NCONF,100).EQ.22 .OR. NCONF.EQ.202) .AND.
+IF (.NOT.( (MOD(NCONF,100) == 22.OR. NCONF == 202) .AND.&
 ! trick to avoid testing PSPT5
-     &           ABS(PSPT(IST)).GE.20000. ) ) THEN
-        DO JROF = IST , IEND
-          PSPT(JROF) = PSPT(JROF) + PB1(JROF,IOBB1SP,IB1)
-        ENDDO
-      ENDIF
+           &ABS(PSPT(IST)) >= 20000._JPRB ) ) THEN
+  DO JROF = IST , IEND
+    PSPT(JROF) = PSPT(JROF) + PB1(JROF,IOBB1SP,IB1)
+  ENDDO
+ENDIF
 
 !*       4.3   PHYSICAL AND CONSTANT FIELDS
 
@@ -248,13 +265,12 @@
 !*       4.4   PRESET PB1
 
 !        SIGNAL BUFFER HAS BEEN USED
-      IF (.NOT.LMESSP) THEN
-        DO JGL=KGL1,KGL2
-          IPCT=NLATPBF(JGL)
-          IDONE=MDONEBUF(IPCT,NBFPOB1,NOBB1,NLOCKOB1,NOBB1EV,
-     &                   LMLTSK)
-        ENDDO
-      ENDIF
+IF (.NOT.LMESSP) THEN
+  DO JGL=KGL1,KGL2
+    IPCT=NLATPBF(JGL)
+    IDONE=MDONEBUF(IPCT,NBFPOB1,NOBB1,NLOCKOB1,NOBB1EV,LMLTSK)
+  ENDDO
+ENDIF
 
 !    -------------------------------------------------------------------
 !*       5.    READ SURFACE FIELDS.
@@ -276,5 +292,5 @@
 !CC      ZGP(:,:)=0.
 
 !    -------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE COBSAD
+RETURN
+END SUBROUTINE COBSAD

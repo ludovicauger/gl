@@ -1,4 +1,4 @@
-      SUBROUTINE SUFGLIM
+SUBROUTINE SUFGLIM
 
 !**** SUBROUTINE SUFGLIM - SETUP THE FIRST GUESS ERRORS FLAG LIMITS
 
@@ -26,15 +26,19 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
-      USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,
-     &            RH3700   ,RP500    ,RP700    ,RP850    ,RP1000
-      USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,
-     &            RSCAFAC  ,NSCIND1  ,NSCIND2  ,NSCADIS  ,NSCAMIN  ,
-     &            RSCADIS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
+USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
+            &RH3700   ,RP500    ,RP700    ,RP850    ,RP1000
+USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI  ,RREDTSL  ,RSHIDIS  ,&
+            &RSCAFAC  ,NSCIND1  ,NSCIND2  ,NSCADIS  ,NSCAMIN  ,&
+            &RSCADIS
+
+
+IMPLICIT NONE
+
 
 
 !     ------------------------------------------------------------------
@@ -44,10 +48,10 @@
 
 !*          1.1   WIND DIRECTION CHECK LIMITS
 
-      RAVRWS =  15.
-      RDF060 =  60.
-      RDF090 =  90.
-      RDF120 = 120.
+RAVRWS =  15._JPRB
+RDF060 =  60._JPRB
+RDF090 =  90._JPRB
+RDF120 = 120._JPRB
 !*
 !     ------------------------------------------------------------------
 
@@ -56,18 +60,18 @@
 !*
 !           2.1   PRESSURE LIMITS FOR SYNOP/TEMP/PILOT (IN PA)
 
-      RP500  =  50000.
-      RP700  =  70000.
-      RP850  =  85000.
-      RP1000 = 100000.
+RP500  =  50000._JPRB
+RP700  =  70000._JPRB
+RP850  =  85000._JPRB
+RP1000 = 100000._JPRB
 !*
 !           2.2   HEIGHT LIMITS FOR SYNOP/TEMP/PILOT (IN M)
 
-      RH300  =    300.
-      RH800  =    800.
-      RH1700 =   1700.
-      RH2300 =   2300.
-      RH3700 =   3700.
+RH300  =    300._JPRB
+RH800  =    800._JPRB
+RH1700 =   1700._JPRB
+RH2300 =   2300._JPRB
+RH3700 =   3700._JPRB
 
 !     ------------------------------------------------------------------
 
@@ -76,48 +80,48 @@
 
 !*          3.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
 
-      RSCAWLI = 25.
+RSCAWLI = 25._JPRB
 
 !*          3.2   SST LIMIT FOR USE OF SCATT. WIND (IN K)
 
-      RSCATLI = 273.
+RSCATLI = 273._JPRB
 
 !*          3.3   LIMIT FOR SCATT AVERAGE DISTANCE TO THE CONE
 
-      NSCADIS     = 19
+NSCADIS     = 19
 
-      ALLOCATE(RSCADIS(NSCADIS))
-      WRITE(NULOUT,9990) 'RSCADIS  ',SIZE(RSCADIS  ),SHAPE(RSCADIS  )
+ALLOCATE(RSCADIS(NSCADIS))
+WRITE(NULOUT,9990) 'RSCADIS  ',SIZE(RSCADIS  ),SHAPE(RSCADIS  )
 
-      NSCAMIN     = 100
-      RSCAFAC     = 1.5
-      RSCADIS( 1) = 0.53
-      RSCADIS( 2) = 0.55
-      RSCADIS( 3) = 0.53
-      RSCADIS( 4) = 0.54
-      RSCADIS( 5) = 0.56
-      RSCADIS( 6) = 0.59
-      RSCADIS( 7) = 0.63
-      RSCADIS( 8) = 0.68
-      RSCADIS( 9) = 0.75
-      RSCADIS(10) = 0.83
-      RSCADIS(11) = 0.92
-      RSCADIS(12) = 0.99
-      RSCADIS(13) = 1.07
-      RSCADIS(14) = 1.17
-      RSCADIS(15) = 1.25
-      RSCADIS(16) = 1.33
-      RSCADIS(17) = 1.42
-      RSCADIS(18) = 1.52
-      RSCADIS(19) = 1.64
+NSCAMIN     = 100
+RSCAFAC     = 1.5_JPRB
+RSCADIS( 1) = 0.53_JPRB
+RSCADIS( 2) = 0.55_JPRB
+RSCADIS( 3) = 0.53_JPRB
+RSCADIS( 4) = 0.54_JPRB
+RSCADIS( 5) = 0.56_JPRB
+RSCADIS( 6) = 0.59_JPRB
+RSCADIS( 7) = 0.63_JPRB
+RSCADIS( 8) = 0.68_JPRB
+RSCADIS( 9) = 0.75_JPRB
+RSCADIS(10) = 0.83_JPRB
+RSCADIS(11) = 0.92_JPRB
+RSCADIS(12) = 0.99_JPRB
+RSCADIS(13) = 1.07_JPRB
+RSCADIS(14) = 1.17_JPRB
+RSCADIS(15) = 1.25_JPRB
+RSCADIS(16) = 1.33_JPRB
+RSCADIS(17) = 1.42_JPRB
+RSCADIS(18) = 1.52_JPRB
+RSCADIS(19) = 1.64_JPRB
 
 !*          3.4   TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
 
-      RREDTSL = 5000.
+RREDTSL = 5000._JPRB
 
 !*          3.4   SHIP/DRIBU DISTANCE LIMIT (IN M) (= ONE DEGREE AT EQ.)
 
-      RSHIDIS = 111000.
+RSHIDIS = 111000._JPRB
 
 !     ------------------------------------------------------------------
 
@@ -126,55 +130,55 @@
 
 !*          4.1   FIRST ARRAY
 
-      NSCIND1( 1) = 1
-      NSCIND1( 2) = 2
-      NSCIND1( 3) = 3
-      NSCIND1( 4) = 4
-      NSCIND1( 5) = 5
-      NSCIND1( 6) = 6
-      NSCIND1( 7) = 1
-      NSCIND1( 8) = 2
-      NSCIND1( 9) = 3
-      NSCIND1(10) = 4
-      NSCIND1(11) = 5
-      NSCIND1(12) = 6
-      NSCIND1(13) = 1
-      NSCIND1(14) = 2
-      NSCIND1(15) = 3
-      NSCIND1(16) = 4
-      NSCIND1(17) = 5
-      NSCIND1(18) = 6
-      NSCIND1(19) = 1
-      NSCIND1(20) = 2
-      NSCIND1(21) = 3
-      NSCIND1(22) = 4
-      NSCIND1(23) = 5
-      NSCIND1(24) = 6
-      NSCIND1(25) = 1
-      NSCIND1(26) = 2
-      NSCIND1(27) = 3
-      NSCIND1(28) = 4
-      NSCIND1(29) = 5
-      NSCIND1(30) = 6
+NSCIND1( 1) = 1
+NSCIND1( 2) = 2
+NSCIND1( 3) = 3
+NSCIND1( 4) = 4
+NSCIND1( 5) = 5
+NSCIND1( 6) = 6
+NSCIND1( 7) = 1
+NSCIND1( 8) = 2
+NSCIND1( 9) = 3
+NSCIND1(10) = 4
+NSCIND1(11) = 5
+NSCIND1(12) = 6
+NSCIND1(13) = 1
+NSCIND1(14) = 2
+NSCIND1(15) = 3
+NSCIND1(16) = 4
+NSCIND1(17) = 5
+NSCIND1(18) = 6
+NSCIND1(19) = 1
+NSCIND1(20) = 2
+NSCIND1(21) = 3
+NSCIND1(22) = 4
+NSCIND1(23) = 5
+NSCIND1(24) = 6
+NSCIND1(25) = 1
+NSCIND1(26) = 2
+NSCIND1(27) = 3
+NSCIND1(28) = 4
+NSCIND1(29) = 5
+NSCIND1(30) = 6
 
 !*          4.2   SECOND ARRAY
 
-      NSCIND2( 1) = 1
-      NSCIND2( 2) = 2
-      NSCIND2( 3) = 3
-      NSCIND2( 4) = 1
-      NSCIND2( 5) = 2
-      NSCIND2( 6) = 3
+NSCIND2( 1) = 1
+NSCIND2( 2) = 2
+NSCIND2( 3) = 3
+NSCIND2( 4) = 1
+NSCIND2( 5) = 2
+NSCIND2( 6) = 3
 
 
 !     ------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
-      WRITE(NULOUT,'('' *** FIRST GUESS ERROR LIMITS ARE SET '')')
-      WRITE(NULOUT,'('' '')')
+WRITE(NULOUT,'('' *** FIRST GUESS ERROR LIMITS ARE SET '')')
+WRITE(NULOUT,'('' '')')
 
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-      RETURN
-      END SUBROUTINE SUFGLIM
+RETURN
+END SUBROUTINE SUFGLIM

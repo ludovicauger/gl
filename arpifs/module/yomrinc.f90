@@ -1,7 +1,11 @@
-      MODULE YOMRINC
+MODULE YOMRINC
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -19,18 +23,18 @@
 
 !     ------------------------------------------------------------------
 
-      INTEGER NTLMAX 
-      INTEGER NTLEFRE 
-      INTEGER NTLPEC2G
-      INTEGER NTLPLEN 
+INTEGER_M :: NTLMAX
+INTEGER_M :: NTLEFRE
+INTEGER_M :: NTLPEC2G
+INTEGER_M :: NTLPLEN
 
-      REAL,ALLOCATABLE:: SPA3I(:,:,:) 
-      REAL,ALLOCATABLE:: SPA2I(:,:) 
+REAL_B,ALLOCATABLE:: SPA3I(:,:,:)
+REAL_B,ALLOCATABLE:: SPA2I(:,:)
 
-      LOGICAL LNEGHYP 
-      LOGICAL LIORINC 
-      REAL QNLMINQ 
-      REAL QNLCURV 
+LOGICAL LNEGHYP
+LOGICAL LIORINC
+REAL_B :: QNLMINQ
+REAL_B :: QNLCURV
 
 
-      END MODULE YOMRINC
+END MODULE YOMRINC

@@ -1,4 +1,4 @@
-      SUBROUTINE INIDEBRE(CDRUN,CDFOTYP)
+SUBROUTINE INIDEBRE(CDRUN,CDFOTYP)
 
 !**** SUBROUTINE INIDEBRE - INITIALISE BUFR (RANGE) DECODING DEBUG FILE
 
@@ -32,60 +32,65 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CBUGRE
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NBUGRE   ,NIORQTYP ,
-     &            NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN,CDFOTYP
+USE YOMCIOD  , ONLY : CBUGRE
+USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NBUGRE   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN,CDFOTYP
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             BUFR DECODING DEBUG FILE INITIALISATION
 !                       ---------------------------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE INIDEBRE'')')
-      WRITE(NOUT,'('' BUFR DECODING DEBUG FILE (FOR RANGE)'',
-     &             '' INITIALISATION'')')
+WRITE(NOUT,'(''0SUBROUTINE INIDEBRE'')')
+WRITE(NOUT,'('' BUFR DECODING DEBUG FILE (FOR RANGE)'','' INITIALISATION'')')
 
 !*          1.1         OPEN UP FILE
 
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NBUGRE
-      CLUNIT   = CBUGRE
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP( 3)
-      CLFILEN  = 'BUFR'
-      IFILETYP = NFILETYP( 3)
-      IF(CDFOTYP.EQ.'READ')           THEN
-        IF(LBUFERIO)                    THEN
-          IORQTYP  = NIORQTYP( 3)
-        ELSE
-          IORQTYP  = NIORQTYP( 1)
-        ENDIF
-      ELSE
-        IF(LBUFERIO)                    THEN
-          IORQTYP  = NIORQTYP( 4)
-        ELSE
-          IORQTYP  = NIORQTYP( 2)
-        ENDIF
-      ENDIF
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
-      NBUGRE = IUNIT
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NBUGRE
+CLUNIT   = CBUGRE
+IUNITS   = 0
+IORQTYP  = NIORQTYP( 3)
+CLFILEN  = 'BUFR'
+IFILETYP = NFILETYP( 3)
+IF(CDFOTYP == 'READ')           THEN
+  IF(LBUFERIO)                    THEN
+    IORQTYP  = NIORQTYP( 3)
+  ELSE
+    IORQTYP  = NIORQTYP( 1)
+  ENDIF
+ELSE
+  IF(LBUFERIO)                    THEN
+    IORQTYP  = NIORQTYP( 4)
+  ELSE
+    IORQTYP  = NIORQTYP( 2)
+  ENDIF
+ENDIF
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
+NBUGRE = IUNIT
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INIDEBRE
+RETURN
+END SUBROUTINE INIDEBRE

@@ -1,4 +1,4 @@
-!
+
 ! ***************** NAMELIST NAMINI  ***************************
-!
-      NAMELIST /NAMINI/ NEINI, LBIAS, LINCR
+
+NAMELIST /NAMINI/ NEINI, LBIAS, LINCR

@@ -1,6 +1,4 @@
-      SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF
-     &                 ,PLNPR,PALPH,PWW
-     &                 )
+SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
 
 !**** *GPHLWI* - to half-levels interpolation weights
 
@@ -41,36 +39,51 @@
 !     --------------
 !        Original : November 1997
 !     ------------------------------------------------------------------
-      USE YOMDIM   , ONLY : NFLEVG
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG
 
 
 !*       0.    ARGUMENTS.
 !              ----------
-      REAL PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
 
-      REAL PWW   (KPROMA,NFLEVG)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+REAL_B :: PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
+
+REAL_B :: PWW   (KPROMA,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
 
 !     ------------------------------------------------------------------
 
-      DO JROF=KSTART,KPROF
-        DO JLEV=1, NFLEVG - 1
+DO JROF=KSTART,KPROF
+  DO JLEV=1, NFLEVG - 1
 
-          PWW(JROF,JLEV)=(PLNPR(JROF,JLEV+1)-PALPH(JROF,JLEV+1))
-     &         /(PLNPR(JROF,JLEV+1)-PALPH(JROF,JLEV+1)+PALPH(JROF,JLEV))
+    PWW(JROF,JLEV)=(PLNPR(JROF,JLEV+1)-PALPH(JROF,JLEV+1))&
+     &/(PLNPR(JROF,JLEV+1)-PALPH(JROF,JLEV+1)+PALPH(JROF,JLEV))
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 
-      DO JROF=KSTART,KPROF
+DO JROF=KSTART,KPROF
 
 !* Bottom half level: 
 
-        PWW(JROF,NFLEVG) = 0.
+  PWW(JROF,NFLEVG) = _ZERO_
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE GPHLWI
+RETURN
+END SUBROUTINE GPHLWI

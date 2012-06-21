@@ -1,14 +1,28 @@
-      SUBROUTINE CALIFE(KREP1,KREP2)
+SUBROUTINE CALIFE(KREP1,KREP2)
 !****---------------------------------------------------------------------------
 !****   CALIFE : GESTION DE L'EBAUCHE ET INITIALISATION DES STATISTIQUES.
 !****   ------
 !****  Auteurs : YD 11/89, JH 04/90, AAD 93, VC 04/94, FT 10/95
 !****---------------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMMP    , ONLY : MYPROC   ,NSTRIN
-      USE QAPASS   , ONLY : JPNBGU
-      USE QACTEX   , ONLY : LAESTU   ,LAESTA
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LMESSP
+USE YOMMP    , ONLY : MYPROC   ,NSTRIN
+USE QAPASS   , ONLY : JPNBGU
+USE QACTEX   , ONLY : LAESTU   ,LAESTA
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KREP1
+INTEGER_M :: KREP2
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGUESS
+
 
 #ifdef DOC
 !*  
@@ -36,15 +50,15 @@
 !**   1.    Test de compatibilite du guess lu.
 !**         ---------------------------------
 
-      IGUESS = JPNBGU
-      IF (MYPROC.LE.NSTRIN) CALL CAGADE (IGUESS)
+IGUESS = JPNBGU
+IF (MYPROC <= NSTRIN) CALL CAGADE (IGUESS)
 
 !**-----------------------------------------------------------------------------
 !**   2.    Initialisations.
 !**         ---------------
 
-      CALL CANAPE
-      CALL CABANE
+CALL CANAPE
+CALL CABANE
 
 !**-----------------------------------------------------------------------------
 !**   3.    Assimilation des ecart-types.
@@ -54,30 +68,30 @@
 !  pas une climatologie, utilisation de valeurs tabulees ("climatologie" pour
 !  ecart-types) sinon.
 
-      IF ( LAESTU ) THEN
-        IF (IGUESS.LT.JPNBGU) THEN
-          IF (KREP1.NE.1) CALL CAOHIS (.FALSE.,KREP1)
-          IF (KREP1.EQ.1) THEN
-            IF (LMESSP) THEN
-              CALL CAISSEDM (IGUESS)
-            ELSE
-              CALL CAISSESM (IGUESS)
-            ENDIF
-          ENDIF
-        ENDIF
+IF ( LAESTU ) THEN
+  IF (IGUESS < JPNBGU) THEN
+    IF (KREP1 /= 1) CALL CAOHIS (.FALSE.,KREP1)
+    IF (KREP1 == 1) THEN
+      IF (LMESSP) THEN
+        CALL CAISSEDM (IGUESS)
+      ELSE
+        CALL CAISSESM (IGUESS)
       ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 !  Sauvegarde des ecart-types d'erreur du guess
-      IF ( LAESTA ) THEN
-        IF (KREP2.NE.1) CALL CAOHIS (.TRUE.,KREP2)
-        IF (KREP2.EQ.1) THEN
-          IF (LMESSP) THEN
-            CALL CANIFEDM
-          ELSE
-            CALL CANIFESM
-          ENDIF
-        ENDIF
-      ENDIF
+IF ( LAESTA ) THEN
+  IF (KREP2 /= 1) CALL CAOHIS (.TRUE.,KREP2)
+  IF (KREP2 == 1) THEN
+    IF (LMESSP) THEN
+      CALL CANIFEDM
+    ELSE
+      CALL CANIFESM
+    ENDIF
+  ENDIF
+ENDIF
 
 !**-----------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CALIFE
+RETURN
+END SUBROUTINE CALIFE

@@ -1,4 +1,4 @@
-      SUBROUTINE ECRADFR
+SUBROUTINE ECRADFR
 
 
 !**** *ECRADFR*   - MODIFY FREQUENCY OF FULL-RADIATION COMPUTATIONS
@@ -40,25 +40,29 @@
 !        ORIGINAL : 92-11-25
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NSMAX
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOERAD   , ONLY : NRADFR   ,NRADNFR  ,NRADSFR  ,LERAD6H
-      USE YOMDYN   , ONLY : TSTEP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NSMAX
+USE YOMCT3   , ONLY : NSTEP
+USE YOERAD   , ONLY : NRADFR   ,NRADNFR  ,NRADSFR  ,LERAD6H
+USE YOMDYN   , ONLY : TSTEP
+
+
+IMPLICIT NONE
+
 !      ----------------------------------------------------------------
 
-      IF (NSMAX.GE.63 .AND. LERAD6H) THEN
-        IF (NSTEP*TSTEP.LT.6.*3600.) THEN
-          NRADFR=NRADSFR
-        ELSE
-          NRADFR=NRADNFR
-        ENDIF
-      ENDIF
+IF (NSMAX >= 63.AND. LERAD6H) THEN
+  IF (NSTEP*TSTEP < 6._JPRB*3600._JPRB) THEN
+    NRADFR=NRADSFR
+  ELSE
+    NRADFR=NRADNFR
+  ENDIF
+ENDIF
 
-      CALL UPDTIER ( NSTEP,NRADFR,TSTEP )
+CALL UPDTIER ( NSTEP,NRADFR,TSTEP )
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ECRADFR
+RETURN
+END SUBROUTINE ECRADFR

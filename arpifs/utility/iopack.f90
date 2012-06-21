@@ -1,4 +1,4 @@
-      SUBROUTINE IOPACK(CDCONF)
+SUBROUTINE IOPACK(CDCONF)
 
 !**** *IOPACK*  - input/output handling during integration
 
@@ -56,127 +56,138 @@
 !        Modified 98-10-14 R. El Khatib Full-POS Aladin extension zone
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LCRAYPVP ,
-     &            LFDBOP   ,LGRBOP   ,LOBSC1   ,LOBSREF  ,LELAM    ,
-     &            LRPLANE  ,LWRTC    ,LTRAJ    ,LMESSP
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCT1   , ONLY : NTRAJE
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMVAR   , ONLY : NSIM4D
-      USE YOMVRTL  , ONLY : LTLINT
-      USE YOMFPC   , ONLY : CFPFMT   ,LFPSPEC
-      USE YOMVFP   , ONLY : LARCHFP
-      USE YOMMP    , ONLY : NOUTTYPE
-      USE YOMSENS  , ONLY : NJROPT
-      USE YOMVAR   , ONLY : LTRREF
-      USE YOMFPG   , ONLY : LFPEZO
-      IMPLICIT LOGICAL(L)
-      CHARACTER*1 CDCONF
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LCRAYPVP ,&
+            &LFDBOP   ,LGRBOP   ,LOBSC1   ,LOBSREF  ,LELAM    ,&
+            &LRPLANE  ,LWRTC    ,LTRAJ    ,LMESSP
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT1   , ONLY : NTRAJE
+USE YOMCT3   , ONLY : NSTEP
+USE YOMVAR   , ONLY : NSIM4D
+USE YOMVRTL  , ONLY : LTLINT
+USE YOMFPC   , ONLY : CFPFMT   ,LFPSPEC
+USE YOMVFP   , ONLY : LARCHFP
+USE YOMMP    , ONLY : NOUTTYPE
+USE YOMSENS  , ONLY : NJROPT
+USE YOMVAR   , ONLY : LTRREF
+USE YOMFPG   , ONLY : LFPEZO
+
+IMPLICIT NONE
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOUTTYPE
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LL801, LLA, LLB, LLC, LLE, LLFDBOP, LLHS,&
+           &LLI, LLJ, LLL, LLR, LLT, LLUPTRA, LLV
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE TRAJECTORY.
 !              -----------------
 
-      CALL GSTATS(11,0)
-      LLA  = CDCONF.EQ.'A'.OR.CDCONF.EQ.'F'.OR.
-     &       CDCONF.EQ.'D'
-      LLB  = CDCONF.EQ.'B'
-      LLC  = CDCONF.EQ.'C'
-      LLE  = CDCONF.EQ.'E'
-      LLI  = CDCONF.EQ.'I'
-      LLJ  = CDCONF.EQ.'J'
-      LLR  = CDCONF.EQ.'F'.OR.CDCONF.EQ.'R'
-      LLT  = CDCONF.EQ.'T'
-      LLL  = CDCONF.EQ.'L'
-      LLV  = CDCONF.EQ.'V'
-      LLHS = CDCONF.EQ.'E'.OR.CDCONF.EQ.'U'.OR.CDCONF.EQ.'Y'.OR.
-     &       CDCONF.EQ.'M'.OR.CDCONF.EQ.'Z'
-      LLUPTRA=NCONF.EQ.131.AND.NSIM4D.EQ.0.AND.LOBSREF
-      LL801=NSTEP.EQ.NSTOP.AND.NCONF.EQ.801.AND..NOT.LTLINT
+CALL GSTATS(11,0)
+LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'
+LLB  = CDCONF == 'B'
+LLC  = CDCONF == 'C'
+LLE  = CDCONF == 'E'
+LLI  = CDCONF == 'I'
+LLJ  = CDCONF == 'J'
+LLR  = CDCONF == 'F'.OR.CDCONF == 'R'
+LLT  = CDCONF == 'T'
+LLL  = CDCONF == 'L'
+LLV  = CDCONF == 'V'
+LLHS = CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
+       &CDCONF == 'M'.OR.CDCONF == 'Z'
+LLUPTRA=NCONF == 131.AND.NSIM4D == 0.AND.LOBSREF
+LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
-      IF(NCONF/100.EQ.1) THEN
-        LLFDBOP=LFDBOP
-        LFDBOP=.FALSE.
-        IOUTTYPE=NOUTTYPE
-        NOUTTYPE=1
-      ENDIF
+IF(NCONF/100 == 1) THEN
+  LLFDBOP=LFDBOP
+  LFDBOP=.FALSE.
+  IOUTTYPE=NOUTTYPE
+  NOUTTYPE=1
+ENDIF
 
-      IF (LLT) THEN
-        IF (NTRAJE.EQ.0) THEN
-          CALL COPTRA(CDCONF)
-          IF (LELAM) CALL ECOPTRA(CDCONF)
-        ELSE
-          IF(LOBSC1) THEN
-            IF (LCRAYPVP.AND.LECMWF) CALL WRTTL(CDCONF)
-            IF (LELAM) CALL ECOPTRA(CDCONF)
-          ELSE
-            CALL WRTRA(CDCONF)
-            IF (LELAM) CALL ECOPTRA(CDCONF)
-          ENDIF
-        ENDIF
-      ENDIF
+IF (LLT) THEN
+  IF (NTRAJE == 0) THEN
+    CALL COPTRA(CDCONF)
+    IF (LELAM) CALL ECOPTRA(CDCONF)
+  ELSE
+    IF(LOBSC1) THEN
+      IF (LCRAYPVP.AND.LECMWF) CALL WRTTL(CDCONF)
+      IF (LELAM) CALL ECOPTRA(CDCONF)
+    ELSE
+      CALL WRTRA(CDCONF)
+      IF (LELAM) CALL ECOPTRA(CDCONF)
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.   READ TRAJECTORY.
 !             ----------------
 
-      IF(LLB) THEN
-        IF(NTRAJE.EQ.0) THEN
-          IF (LL801 .AND. NJROPT.EQ.1) THEN
-            IF (.NOT.LTRREF.AND..NOT.LTRAJ) THEN
-              CALL COPTRA(CDCONF)
-              IF (LELAM) CALL ECOPTRA(CDCONF)
-            ELSE
-              CALL RD801
-            ENDIF
-          ELSE 
-            CALL COPTRA(CDCONF)
-            IF (LELAM) CALL ECOPTRA(CDCONF)
-          ENDIF
-        ELSE
-          IF(LOBSC1.OR.LLUPTRA) THEN
-            IF(LARCHFP) THEN
-              CALL RDFPINC
-            ELSE
-              CALL RDTTL(CDCONF)
-            ENDIF
-            IF (LELAM) CALL ECOPTRA(CDCONF)
-          ELSEIF(LL801 .AND. NJROPT.EQ.1) THEN
-            IF (LELAM.AND..NOT.LTRAJ.AND..NOT.LTRREF) THEN
-              CALL RDTRA(CDCONF)
-              CALL ECOPTRA(CDCONF)
-            ELSE
-              CALL RD801
-            ENDIF
-          ELSE
-            CALL RDTRA(CDCONF)
-            IF (LELAM) CALL ECOPTRA(CDCONF)
-          ENDIF
-        ENDIF
+IF(LLB) THEN
+  IF(NTRAJE == 0) THEN
+    IF (LL801.AND. NJROPT == 1) THEN
+      IF (.NOT.LTRREF.AND..NOT.LTRAJ) THEN
+        CALL COPTRA(CDCONF)
+        IF (LELAM) CALL ECOPTRA(CDCONF)
+      ELSE
+        CALL RD801
       ENDIF
-      IF(LLV) THEN
-        IF(NCONF.EQ.821.OR.((NCONF.EQ.801).AND.(NJROPT.EQ.1)))THEN
-          IF(NTRAJE.EQ.0) THEN
-            CALL COPTRA(CDCONF)
-            IF (LELAM) THEN
-              CALL ECOPTRA(CDCONF)  
-              CALL ADD3TO5
-              CALL SUSPE0
-              CALL SUESPE0
-            ENDIF
-          ELSE IF (LELAM) THEN
-            CALL RDTRA(CDCONF)
-            CALL ECOPTRA(CDCONF)
-            CALL ADD3TO5
-            CALL SUSPE0
-            CALL SUESPE0
-          ELSE
-            CALL RD801
-          ENDIF
-        ENDIF
+    ELSE
+      CALL COPTRA(CDCONF)
+      IF (LELAM) CALL ECOPTRA(CDCONF)
+    ENDIF
+  ELSE
+    IF(LOBSC1.OR.LLUPTRA) THEN
+      IF(LARCHFP) THEN
+        CALL RDFPINC
+      ELSE
+        CALL RDTTL(CDCONF)
       ENDIF
+      IF (LELAM) CALL ECOPTRA(CDCONF)
+    ELSEIF(LL801.AND. NJROPT == 1) THEN
+      IF (LELAM.AND..NOT.LTRAJ.AND..NOT.LTRREF) THEN
+        CALL RDTRA(CDCONF)
+        CALL ECOPTRA(CDCONF)
+      ELSE
+        CALL RD801
+      ENDIF
+    ELSE
+      CALL RDTRA(CDCONF)
+      IF (LELAM) CALL ECOPTRA(CDCONF)
+    ENDIF
+  ENDIF
+ENDIF
+IF(LLV) THEN
+  IF(NCONF == 821.OR.((NCONF == 801).AND.(NJROPT == 1)))THEN
+    IF(NTRAJE == 0) THEN
+      CALL COPTRA(CDCONF)
+      IF (LELAM) THEN
+        CALL ECOPTRA(CDCONF)
+        CALL ADD3TO5
+        CALL SUSPE0
+        CALL SUESPE0
+      ENDIF
+    ELSEIF (LELAM) THEN
+      CALL RDTRA(CDCONF)
+      CALL ECOPTRA(CDCONF)
+      CALL ADD3TO5
+      CALL SUSPE0
+      CALL SUESPE0
+    ELSE
+      CALL RD801
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -184,9 +195,9 @@
 !              -------------------
 
 
-      IF (LLR) THEN
-        CALL WRRESF
-      ENDIF
+IF (LLR) THEN
+  CALL WRRESF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -194,17 +205,17 @@
 !              --------------------------
 
 
-      IF (LLC) THEN
-        IF (LELAM) THEN
-          IF (LMESSP) THEN
-            CALL EWRPLPPDM(CDCONF)
-          ELSE
-            CALL EWRPLPPSM(CDCONF)
-          ENDIF
-        ELSE
-          CALL WRPLPP(CDCONF)
-        ENDIF
-      ENDIF
+IF (LLC) THEN
+  IF (LELAM) THEN
+    IF (LMESSP) THEN
+      CALL EWRPLPPDM(CDCONF)
+    ELSE
+      CALL EWRPLPPSM(CDCONF)
+    ENDIF
+  ELSE
+    CALL WRPLPP(CDCONF)
+  ENDIF
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -213,25 +224,25 @@
 !              -----------------------
 
 
-      IF (LLA) THEN
-        IF (LELAM) THEN
-          IF (LMESSP) THEN
-            CALL EWRMLPPDM(CDCONF)
-          ELSE
-            CALL EWRMLPPSM(CDCONF)
-          ENDIF
-        ELSE
-          CALL WRMLPP(CDCONF)
-        ENDIF
-      ENDIF
+IF (LLA) THEN
+  IF (LELAM) THEN
+    IF (LMESSP) THEN
+      CALL EWRMLPPDM(CDCONF)
+    ELSE
+      CALL EWRMLPPSM(CDCONF)
+    ENDIF
+  ELSE
+    CALL WRMLPP(CDCONF)
+  ENDIF
+ENDIF
 
-      IF (LLL) THEN
-        IF (LELAM) THEN
-          CALL ABOR1('IOPACK: ABOR1 CALLED')
-        ELSE
-          CALL WRMLPPL(CDCONF)
-        ENDIF
-      ENDIF
+IF (LLL) THEN
+  IF (LELAM) THEN
+    CALL ABOR1('IOPACK: ABOR1 CALLED')
+  ELSE
+    CALL WRMLPPL(CDCONF)
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -239,42 +250,41 @@
 !              -------------------------------
 
 
-      IF(LLHS) THEN
-        IF (LGRBOP) THEN
-          IF ((CFPFMT.EQ.'MODEL').AND..NOT.LFDBOP.AND.LFPART2) THEN
-            CALL WRMLFP(CDCONF)
-          ELSE
-            IF( CDCONF.EQ.'E'.AND..NOT.LFPSPEC) THEN
-              CALL WRPLFP(CDCONF)
-            ELSEIF( CDCONF.EQ.'Y'.AND..NOT.LFPSPEC) THEN
-              CALL WRPVLFP(CDCONF)
-            ELSEIF( CDCONF.EQ.'M'.AND..NOT.LFPSPEC) THEN
-              CALL WRTHLFP(CDCONF)
-            ELSEIF( ((CDCONF.EQ.'Z').OR.(CDCONF.EQ.'U'))
-     &       .AND..NOT.LFPSPEC ) THEN
-              CALL WRMLFP(CDCONF)
-            ELSE
-              CALL WRMLFP(CDCONF)
-            ENDIF
-          ENDIF
-        ELSE
-          IF (CFPFMT.EQ.'MODEL') THEN
-            IF (LRPLANE) THEN
-              CALL ESPFP
-            ENDIF
-            IF(LARCHFP) THEN
-              CALL WRSFPMIO(CDCONF)
-            ELSE
-              CALL WRSFP(CDCONF)
-            ENDIF
-          ELSE
-            IF (LFPEZO) THEN
-              CALL FPEZO2H('D')
-            ENDIF
-            CALL WRHFP(CDCONF)
-          ENDIF
-        ENDIF
+IF(LLHS) THEN
+  IF (LGRBOP) THEN
+    IF ((CFPFMT == 'MODEL').AND..NOT.LFDBOP.AND.LFPART2) THEN
+      CALL WRMLFP(CDCONF)
+    ELSE
+      IF( CDCONF == 'E'.AND..NOT.LFPSPEC) THEN
+        CALL WRPLFP(CDCONF)
+      ELSEIF( CDCONF == 'Y'.AND..NOT.LFPSPEC) THEN
+        CALL WRPVLFP(CDCONF)
+      ELSEIF( CDCONF == 'M'.AND..NOT.LFPSPEC) THEN
+        CALL WRTHLFP(CDCONF)
+      ELSEIF( ((CDCONF == 'Z').OR.(CDCONF == 'U')).AND..NOT.LFPSPEC ) THEN
+        CALL WRMLFP(CDCONF)
+      ELSE
+        CALL WRMLFP(CDCONF)
       ENDIF
+    ENDIF
+  ELSE
+    IF (CFPFMT == 'MODEL') THEN
+      IF (LRPLANE) THEN
+        CALL ESPFP
+      ENDIF
+      IF(LARCHFP) THEN
+        CALL WRSFPMIO(CDCONF)
+      ELSE
+        CALL WRSFP(CDCONF)
+      ENDIF
+    ELSE
+      IF (LFPEZO) THEN
+        CALL FPEZO2H('D')
+      ENDIF
+      CALL WRHFP(CDCONF)
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -283,9 +293,9 @@
 !              -------------------
 
 
-      IF (LLI) THEN
-        CALL WRINC
-      ENDIF
+IF (LLI) THEN
+  CALL WRINC
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -294,28 +304,28 @@
 !              ----------------
 
 
-      IF (LLJ) THEN
-        CALL RDRINC
-      ENDIF
+IF (LLJ) THEN
+  CALL RDRINC
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      IF(NCONF/100.EQ.1) THEN
-        LFDBOP=LLFDBOP
-        NOUTTYPE=IOUTTYPE
-      ENDIF
+IF(NCONF/100 == 1) THEN
+  LFDBOP=LLFDBOP
+  NOUTTYPE=IOUTTYPE
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       9.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
 
 
-      IF (LWRTC.AND.NSTEP.EQ.1) THEN
-        CALL WRMLPPTC
-      ELSE
-        LWRTC=.FALSE.
-      ENDIF
+IF (LWRTC.AND.NSTEP == 1) THEN
+  CALL WRMLPPTC
+ELSE
+  LWRTC=.FALSE.
+ENDIF
 
-      CALL GSTATS(11,1)
-      RETURN
-      END SUBROUTINE IOPACK
+CALL GSTATS(11,1)
+RETURN
+END SUBROUTINE IOPACK

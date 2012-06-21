@@ -1,4 +1,4 @@
-      SUBROUTINE SWAPVDT(PVOR1,PDIV1,PT1,PVOR2,PDIV2,PT2)
+SUBROUTINE SWAPVDT(PVOR1,PDIV1,PT1,PVOR2,PDIV2,PT2)
 
 !**** *SWAPVDT* - ROUTINE TO SWAP SPECTRAL ARRAYS
 
@@ -33,14 +33,22 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PVOR1(:,:),PDIV1(:,:),PT1(:,:)
-      REAL PVOR2(:,:),PDIV2(:,:),PT2(:,:)
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+
+
+IMPLICIT NONE
+
+REAL_B :: PVOR1(:,:),PDIV1(:,:),PT1(:,:)
+REAL_B :: PVOR2(:,:),PDIV2(:,:),PT2(:,:)
+
 ! === END OF INTERFACE BLOCK ===
+REAL_B :: ZSP(3,NSPEC2)
 
-      REAL ZSP(3,NSPEC2)
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
 
 !     ------------------------------------------------------------------
 
@@ -48,19 +56,19 @@
 !           --------------
 
 
-      DO JLEV=1,NFLEVL
-        ZSP(1,:)      = PVOR1(JLEV,:)
-        PVOR1(JLEV,:) = PVOR2(JLEV,:)
-        PVOR2(JLEV,:) = ZSP(1,:)
-        ZSP(2,:)      = PDIV1(JLEV,:)
-        PDIV1(JLEV,:) = PDIV2(JLEV,:)
-        PDIV2(JLEV,:) = ZSP(2,:)
-        ZSP(3,:)      = PT1  (JLEV,:)
-        PT1  (JLEV,:) = PT2  (JLEV,:)
-        PT2  (JLEV,:) = ZSP(3,:)
-      ENDDO    
+DO JLEV=1,NFLEVL
+  ZSP(1,:)      = PVOR1(JLEV,:)
+  PVOR1(JLEV,:) = PVOR2(JLEV,:)
+  PVOR2(JLEV,:) = ZSP(1,:)
+  ZSP(2,:)      = PDIV1(JLEV,:)
+  PDIV1(JLEV,:) = PDIV2(JLEV,:)
+  PDIV2(JLEV,:) = ZSP(2,:)
+  ZSP(3,:)      = PT1  (JLEV,:)
+  PT1  (JLEV,:) = PT2  (JLEV,:)
+  PT2  (JLEV,:) = ZSP(3,:)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SWAPVDT
+RETURN
+END SUBROUTINE SWAPVDT

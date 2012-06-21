@@ -1,4 +1,4 @@
-      SUBROUTINE SUVDF
+SUBROUTINE SUVDF
 
 !     ------------------------------------------------------------------
 
@@ -35,14 +35,22 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RTT
-      USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RCHAR    ,RVDIFTS  ,
-     &            RTFREEZ  ,RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,
-     &            RSEZ0Q   ,RNUM     ,RNUH     ,RNUQ     ,RENTR    ,
-     &            RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK   ,
-     &            LELWDD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCST   , ONLY : RTT
+USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RCHAR    ,RVDIFTS  ,&
+            &RTFREEZ  ,RZ0ICE   ,REPDU2   ,REPUST   ,RSEZ0H   ,&
+            &RSEZ0Q   ,RNUM     ,RNUH     ,RNUQ     ,RENTR    ,&
+            &RPAR     ,RPAR1    ,RPARSRF  ,RPARZI   ,RLAMSK   ,&
+            &LELWDD
+
+
+IMPLICIT NONE
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: CEPZ0O, ZNU
+
 
 !     ------------------------------------------------------------------
 
@@ -50,12 +58,12 @@
 !                 --------------------------
 
 
-      RLAM   =150.
-      RKAP   =0.4
-      RCHAR  =0.018
-      RVDIFTS=1.5
-      RTFREEZ= RTT - 1.7
-      RZ0ICE =0.001
+RLAM   =150._JPRB
+RKAP   =0.4_JPRB
+RCHAR  =0.018_JPRB
+RVDIFTS=1.5_JPRB
+RTFREEZ= RTT - 1.7_JPRB
+RZ0ICE =0.001_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -63,33 +71,33 @@
 !                  -------------------
 
 
-      CEPZ0O=2.
-      REPDU2 =(0.1)**2
-      REPUST=0.0001
-      RSEZ0H=1.4E-5
-      RSEZ0Q=1.3E-4
+CEPZ0O=_TWO_
+REPDU2 =(0.1_JPRB)**2
+REPUST=0.0001_JPRB
+RSEZ0H=1.4E-5_JPRB
+RSEZ0Q=1.3E-4_JPRB
 
 !     KINEMATIC VISCOSITY OF AIR
 
-      ZNU   =1.5E-5
-      RNUM  =0.11*ZNU
-      RNUH  =0.40*ZNU
-      RNUQ  =0.62*ZNU
+ZNU   =1.5E-5_JPRB
+RNUM  =0.11_JPRB*ZNU
+RNUH  =0.40_JPRB*ZNU
+RNUQ  =0.62_JPRB*ZNU
 
 !     ENTRAINMENT PARAMETRIZATION
 
-      RENTR=0.20
-      RPAR=2.
-      RPAR1=0.6
-      RPARSRF=0.1
-      RPARZI=1000.
+RENTR=0.20_JPRB
+RPAR=_TWO_
+RPAR1=0.6_JPRB
+RPARSRF=0.1_JPRB
+RPARZI=1000._JPRB
 
 !     COMPUTATION OF SKIN TEMPERATURE
 
-      RLAMSK=15.
-      LELWDD=.FALSE.
+RLAMSK=15._JPRB
+LELWDD=.FALSE.
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUVDF
+RETURN
+END SUBROUTINE SUVDF

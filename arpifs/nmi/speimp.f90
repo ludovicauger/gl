@@ -1,9 +1,11 @@
-      SUBROUTINE SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
+SUBROUTINE SPEIMP(PVOR,PDIV,PHGT,PVORM,PDIVM,PHGTM,KVMO,KM,KDIR)
 
 
-      USE YOMCST   , ONLY : ROMEGA   ,RA
-      USE YOMDYN   , ONLY : SIVP
-      USE YOMDIM   , ONLY : NCMAX
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YOMDYN   , ONLY : SIVP
+USE YOMDIM   , ONLY : NCMAX
 
 #ifdef DOC
 
@@ -61,90 +63,104 @@
 !        L. Isaksen 94-11-11 Macro tasking over wavenumbers and modes
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PVOR (2*(NCMAX+1-KM)),PDIV (2*(NCMAX+1-KM)),
-     &     PHGT (2*(NCMAX+1-KM))
-      REAL PVORM(2*(NCMAX+1-KM)),PDIVM(2*(NCMAX+1-KM)),
-     &     PHGTM(2*(NCMAX+1-KM))
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIR
+INTEGER_M :: KM
+INTEGER_M :: KVMO
+
+
+REAL_B :: PVOR (2*(NCMAX+1-KM)),PDIV (2*(NCMAX+1-KM)),PHGT (2*(NCMAX+1-KM))
+REAL_B :: PVORM(2*(NCMAX+1-KM)),PDIVM(2*(NCMAX+1-KM)),PHGTM(2*(NCMAX+1-KM))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJ, IMPVAL, IREVAL, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZGEO, ZOME4, ZZGEO
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM SPECTRAL ARRAYS TO "IMPLICIT NMI" ARRAYS.
 !              ---------------------------------------------------
 
-      IF (KDIR.EQ.1) THEN
-        ZOME4=1./(4.*ROMEGA*ROMEGA)
-        ZZGEO=1./(4.*ROMEGA*ROMEGA*RA*SQRT(SIVP(KVMO)))
-        IJ= 0
+IF (KDIR == 1) THEN
+  ZOME4=_ONE_/(4._JPRB*ROMEGA*ROMEGA)
+  ZZGEO=_ONE_/(4._JPRB*ROMEGA*ROMEGA*RA*SQRT(SIVP(KVMO)))
+  IJ= 0
 
 !*       1.1  REAL COMPONENTS : SAME PARITY (loop 112) AND
 !*            THEN OPPOSITE PARITY (loop 114 if KM is not NCMAX)
-        IF(KM.NE.0) THEN
-          DO JN=KM,NCMAX,2
-            IJ=IJ+1
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-            PVORM(IJ) = - PVOR(IMPVAL)*ZOME4
-            PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
-            PHGTM(IJ) = - PHGT(IMPVAL)*ZGEO
-          ENDDO
-          IF(KM.NE.NCMAX) THEN
-            DO JN=KM+1,NCMAX,2
-              IJ=IJ+1
-              IREVAL=JN+1-KM
-              IMPVAL=NCMAX+1-KM+IREVAL
-              ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-              PVORM(IJ) = - PVOR(IMPVAL)*ZOME4
-              PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
-              PHGTM(IJ) = - PHGT(IMPVAL)*ZGEO
-            ENDDO
-          ENDIF
+  IF(KM /= 0) THEN
+    DO JN=KM,NCMAX,2
+      IJ=IJ+1
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PVORM(IJ) = - PVOR(IMPVAL)*ZOME4
+      PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
+      PHGTM(IJ) = - PHGT(IMPVAL)*ZGEO
+    ENDDO
+    IF(KM /= NCMAX) THEN
+      DO JN=KM+1,NCMAX,2
+        IJ=IJ+1
+        IREVAL=JN+1-KM
+        IMPVAL=NCMAX+1-KM+IREVAL
+        ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+        PVORM(IJ) = - PVOR(IMPVAL)*ZOME4
+        PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
+        PHGTM(IJ) = - PHGT(IMPVAL)*ZGEO
+      ENDDO
+    ENDIF
 
 !*       1.2  IMAGINARY COMPONENTS : SAME PARITY (loop 122) AND
 !*            THEN OPPOSITE PARITY (loop 124 if KM is not NCMAX)
-          DO JN=KM,NCMAX,2
-            IJ=IJ+1
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-            PVORM(IJ) = + PVOR(IREVAL)*ZOME4
-            PDIVM(IJ) = + PDIV(IMPVAL)*ZOME4
-            PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
-          ENDDO
-          IF(KM.NE.NCMAX) THEN
-            DO JN=KM+1,NCMAX,2
-              IJ=IJ+1
-              ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-              IREVAL=JN+1-KM
-              IMPVAL=NCMAX+1-KM+IREVAL
-              PVORM(IJ) = + PVOR(IREVAL)*ZOME4
-              PDIVM(IJ) = + PDIV(IMPVAL)*ZOME4
-              PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
-            ENDDO
-          ENDIF
-        ELSE
+    DO JN=KM,NCMAX,2
+      IJ=IJ+1
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PVORM(IJ) = + PVOR(IREVAL)*ZOME4
+      PDIVM(IJ) = + PDIV(IMPVAL)*ZOME4
+      PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
+    ENDDO
+    IF(KM /= NCMAX) THEN
+      DO JN=KM+1,NCMAX,2
+        IJ=IJ+1
+        ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+        IREVAL=JN+1-KM
+        IMPVAL=NCMAX+1-KM+IREVAL
+        PVORM(IJ) = + PVOR(IREVAL)*ZOME4
+        PDIVM(IJ) = + PDIV(IMPVAL)*ZOME4
+        PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
+      ENDDO
+    ENDIF
+  ELSE
 
 !*       1.3  SPECIAL CASE " KM=0 " : EVEN PARITY (loop 132)
 !*               AND THEN ODD PARITY (loop 134)
 !*               (PDIVM is real, PVORM and PHGTM are pure imaginaries)
-          DO JN=0,NCMAX,2
-            IJ=IJ+1
-            ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-            IREVAL=JN+1-KM
-            PVORM(IJ) = + PVOR(IREVAL)*ZOME4
-            PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
-            PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
-          ENDDO
-          DO JN=1,NCMAX,2
-            IJ=IJ+1
-            IREVAL=JN+1-KM
-            ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-            PVORM(IJ) = + PVOR(IREVAL)*ZOME4
-            PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
-            PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
-          ENDDO
-        ENDIF
+    DO JN=0,NCMAX,2
+      IJ=IJ+1
+      ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      IREVAL=JN+1-KM
+      PVORM(IJ) = + PVOR(IREVAL)*ZOME4
+      PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
+      PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
+    ENDDO
+    DO JN=1,NCMAX,2
+      IJ=IJ+1
+      IREVAL=JN+1-KM
+      ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PVORM(IJ) = + PVOR(IREVAL)*ZOME4
+      PDIVM(IJ) = + PDIV(IREVAL)*ZOME4
+      PHGTM(IJ) = + PHGT(IREVAL)*ZGEO
+    ENDDO
+  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -152,84 +168,85 @@
 !              ---------------------------------------------------
 
 
-      ELSEIF (KDIR.EQ.-1) THEN
-        ZOME4=4.*ROMEGA*ROMEGA
-        ZZGEO=4.*ROMEGA*ROMEGA*RA*SQRT(SIVP(KVMO))
-        IJ= 0
+ELSEIF (KDIR == -1) THEN
+  ZOME4=4._JPRB*ROMEGA*ROMEGA
+  ZZGEO=4._JPRB*ROMEGA*ROMEGA*RA*SQRT(SIVP(KVMO))
+  IJ= 0
 
 !*       2.1  REAL COMPONENTS : SAME PARITY (loop 212) AND
 !*            THEN OPPOSITE PARITY (loop 214, if KM is not NCMAX)
-        IF(KM.NE.0) THEN
-          DO JN=KM,NCMAX,2
-            IJ=IJ+1
-            ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            PVOR(IMPVAL) = - PVORM(IJ)*ZOME4
-            PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
-            PHGT(IMPVAL) = - PHGTM(IJ)*ZGEO
-          ENDDO
-          IF(KM.NE.NCMAX) THEN
-            DO JN=KM+1,NCMAX,2
-              IJ=IJ+1
-              ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-              IREVAL=JN+1-KM
-              IMPVAL=NCMAX+1-KM+IREVAL
-              PVOR(IMPVAL) = - PVORM(IJ)*ZOME4
-              PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
-              PHGT(IMPVAL) = - PHGTM(IJ)*ZGEO
-            ENDDO
-          ENDIF
+  IF(KM /= 0) THEN
+    DO JN=KM,NCMAX,2
+      IJ=IJ+1
+      ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      PVOR(IMPVAL) = - PVORM(IJ)*ZOME4
+      PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
+      PHGT(IMPVAL) = - PHGTM(IJ)*ZGEO
+    ENDDO
+    IF(KM /= NCMAX) THEN
+      DO JN=KM+1,NCMAX,2
+        IJ=IJ+1
+        ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+        IREVAL=JN+1-KM
+        IMPVAL=NCMAX+1-KM+IREVAL
+        PVOR(IMPVAL) = - PVORM(IJ)*ZOME4
+        PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
+        PHGT(IMPVAL) = - PHGTM(IJ)*ZGEO
+      ENDDO
+    ENDIF
 
 !*       2.2  IMAGINARY COMPONENTS : SAME PARITY (loop 222)
 !*            AND THEN OPPOSITE PARITY (loop 224 if JN is not NCMAX)
-          DO JN=KM,NCMAX,2
-            IJ=IJ+1
-            ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            PVOR(IREVAL) = + PVORM(IJ)*ZOME4
-            PDIV(IMPVAL) = + PDIVM(IJ)*ZOME4
-            PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
-          ENDDO
-          IF(KM.NE.NCMAX) THEN
-            DO JN=KM+1,NCMAX,2
-              IJ=IJ+1
-              ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-              IREVAL=JN+1-KM
-              IMPVAL=NCMAX+1-KM+IREVAL
-              PVOR(IREVAL) = + PVORM(IJ)*ZOME4
-              PDIV(IMPVAL) = + PDIVM(IJ)*ZOME4
-              PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
-            ENDDO
-          ENDIF
-        ELSE
+    DO JN=KM,NCMAX,2
+      IJ=IJ+1
+      ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      PVOR(IREVAL) = + PVORM(IJ)*ZOME4
+      PDIV(IMPVAL) = + PDIVM(IJ)*ZOME4
+      PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
+    ENDDO
+    IF(KM /= NCMAX) THEN
+      DO JN=KM+1,NCMAX,2
+        IJ=IJ+1
+        ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+        IREVAL=JN+1-KM
+        IMPVAL=NCMAX+1-KM+IREVAL
+        PVOR(IREVAL) = + PVORM(IJ)*ZOME4
+        PDIV(IMPVAL) = + PDIVM(IJ)*ZOME4
+        PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
+      ENDDO
+    ENDIF
+  ELSE
 
 !*       2.3  SPECIAL CASE " KM=0 " : EVEN PARITY (loop 232)
 !*            AND THEN ODD PARITY (loop 234)
 !*            (PDIVM is real, PVORM and PHGTM are pure imaginaries)
-          DO JN=0,NCMAX,2
-            IJ=IJ+1
-            ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-            IREVAL=JN+1-KM
-            PVOR(IREVAL) = + PVORM(IJ)*ZOME4
-            PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
-            PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
-          ENDDO
-          DO JN=1,NCMAX,2
-            IJ=IJ+1
-            ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-            IREVAL=JN+1-KM
-            PVOR(IREVAL) = + PVORM(IJ)*ZOME4
-            PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
-            PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
-          ENDDO
-        ENDIF
+    DO JN=0,NCMAX,2
+      IJ=IJ+1
+      ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      IREVAL=JN+1-KM
+      PVOR(IREVAL) = + PVORM(IJ)*ZOME4
+      PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
+      PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
+    ENDDO
+    DO JN=1,NCMAX,2
+      IJ=IJ+1
+      ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      IREVAL=JN+1-KM
+      PVOR(IREVAL) = + PVORM(IJ)*ZOME4
+      PDIV(IREVAL) = + PDIVM(IJ)*ZOME4
+      PHGT(IREVAL) = + PHGTM(IJ)*ZGEO
+    ENDDO
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPEIMP
+RETURN
+END SUBROUTINE SPEIMP
+
 

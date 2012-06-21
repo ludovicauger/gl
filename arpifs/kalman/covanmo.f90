@@ -1,4 +1,4 @@
-      SUBROUTINE COVANMO(KOBTODO)
+SUBROUTINE COVANMO(KOBTODO)
 
 !**** *COVANMO*  - Analysis of the model state
 
@@ -43,25 +43,31 @@
 !        Original : 92-09-25 after KLANLA (P.Moll, P.Gauthier, P. Veyre)
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NDLSM
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZG     ,VKAZ     ,
-     &            VKWEI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      INTEGER KOBTODO
-      REAL ZINC(NVADIM)
-      REAL ZTRA(0:NDLSM,1,NDGSA:NDGEN),ZGDPT(NDLON,NDGL)
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NDLSM
+USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZG     ,VKAZ     ,VKWEI
+
+
+IMPLICIT NONE
+
+INTEGER_M :: KOBTODO
+REAL_B :: ZINC(NVADIM)
+REAL_B :: ZTRA(0:NDLSM,1,NDGSA:NDGEN),ZGDPT(NDLON,NDGL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1
+
 
 !*    1. Compute and add the increments to model state
 !        ---------------------------------------------
 
 !       Product ZINC=VKWEIxVKAZ=K(z-Hx)
-      CALL MXVA(VKWEI,1,NVADIM,VKAZ,1,ZINC,1,NVADIM,NOBPAC)
+CALL MXVA(VKWEI,1,NVADIM,VKAZ,1,ZINC,1,NVADIM,NOBPAC)
 
-      DO J1=1,NVADIM
-        VBZG(J1)=VBZG(J1)+ZINC(J1)
-      ENDDO
+DO J1=1,NVADIM
+  VBZG(J1)=VBZG(J1)+ZINC(J1)
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVANMO
+RETURN
+END SUBROUTINE COVANMO

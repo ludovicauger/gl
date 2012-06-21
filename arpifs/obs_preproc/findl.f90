@@ -1,4 +1,4 @@
-      SUBROUTINE FINDL(PCMPPP,KSTDLE,PDIFF)
+SUBROUTINE FINDL(PCMPPP,KSTDLE,PDIFF)
 
 !**** SUBROUTINE FINDL - FIND CLOSEST STANDARD (MANDATORY) PRESSURE LEVEL
 
@@ -32,7 +32,27 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMLEVSE , ONLY : NSTDPL   ,RSTDPL
+#include "tsmbkind.h"
+
+USE YOMLEVSE , ONLY : NSTDPL   ,RSTDPL
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSTDLE
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCMPPP
+REAL_B :: PDIFF
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDIFF
+
 
 !*
 !     ------------------------------------------------------------------
@@ -45,20 +65,21 @@
 !        2.       FIND CLOSEST STD-PRESSURE LEVEL AND DISTANCE TO IT
 !                 --------------------------------------------------
 
-      KSTDLE = 1
-      PDIFF  = ABS(PCMPPP - RSTDPL(1))
-      DO J = 2, NSTDPL
-        ZDIFF = ABS(PCMPPP - RSTDPL(J))
-        IF(ZDIFF.LE.PDIFF) THEN
-          PDIFF  = ZDIFF
-          KSTDLE = J
-        ENDIF
-      ENDDO
+KSTDLE = 1
+PDIFF  = ABS(PCMPPP - RSTDPL(1))
+DO J = 2, NSTDPL
+  ZDIFF = ABS(PCMPPP - RSTDPL(J))
+  IF(ZDIFF <= PDIFF) THEN
+    PDIFF  = ZDIFF
+    KSTDLE = J
+  ENDIF
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE FINDL
+RETURN
+END SUBROUTINE FINDL
+
 

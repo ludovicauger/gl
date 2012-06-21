@@ -1,4 +1,4 @@
-      SUBROUTINE LOCOBOP(KKK,LDC,KIN,LDP,PA,PB)
+SUBROUTINE LOCOBOP(KKK,LDC,KIN,LDP,PA,PB)
 
 !**** *LOCOBOP*  - Local operator
 
@@ -39,14 +39,32 @@
 !        Original : 93-06-07 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIN
+INTEGER_M :: KKK
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDC
+LOGICAL LDP
+
+!     DUMMY REAL SCALARS
+REAL_B :: PA
+REAL_B :: PB
+
+
 
 !*    1. Local operator
 !        --------------
 
-      WRITE(NULOUT,*) 'SORRY, CONFIGURATION NOT YET IMPLEMENTED.'
+WRITE(NULOUT,*) 'SORRY, CONFIGURATION NOT YET IMPLEMENTED.'
 
-      RETURN
-      END SUBROUTINE LOCOBOP
+RETURN
+END SUBROUTINE LOCOBOP

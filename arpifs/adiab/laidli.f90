@@ -1,7 +1,7 @@
-      SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-     &                 ,KFLDN,KFLDX,KBUF
-     &                 ,PDLAT,PDLO,KL0
-     &                 ,PXSL,PXF)
+SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
+                 &,KFLDN,KFLDX,KBUF &
+                 &,PDLAT,PDLO,KL0 &
+                 &,PXSL,PXF)
 
 #ifdef DOC
 !**** *LAIDLI  -  semi-LAgrangian scheme:
@@ -71,12 +71,35 @@
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
-      REAL PDLAT(KPROMB,KFLEV)
-      REAL PDLO (KPROMB,KFLEV,1:2)
-      INTEGER KL0(KPROMB,KFLEV,1:2)
-      REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUF
+INTEGER_M :: KFLDN
+INTEGER_M :: KFLDX
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KPROMB
+INTEGER_M :: KSTART
+
+REAL_B :: PDLAT(KPROMB,KFLEV)
+REAL_B :: PDLO (KPROMB,KFLEV,1:2)
+INTEGER_M :: KL0(KPROMB,KFLEV,1:2)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 !     OUTPUT:
-      REAL PXF (KPROMB,KFLEV)
+REAL_B :: PXF (KPROMB,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDLAT, ZDLO1, ZDLO2, ZVALLO1, ZVALLO2
+
 
 !     ------------------------------------------------------------------
 
@@ -84,28 +107,29 @@
 !              ---------------
 
 
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances.
 
-          ZDLAT =PDLAT(JROF,JLEV)
+    ZDLAT =PDLAT(JROF,JLEV)
 
-          ZDLO1 =PDLO(JROF,JLEV,1)
-          ZDLO2 =PDLO(JROF,JLEV,2)
+    ZDLO1 =PDLO(JROF,JLEV,1)
+    ZDLO2 =PDLO(JROF,JLEV,2)
 
 !     Interpolation.
 
-          ZVALLO1=PXSL(KL0(JROF,JLEV,1)+1) + ZDLO1*
-     &     ( PXSL(KL0(JROF,JLEV,1)+2)-PXSL(KL0(JROF,JLEV,1)+1) )
-          ZVALLO2=PXSL(KL0(JROF,JLEV,2)+1) + ZDLO2*
-     &     ( PXSL(KL0(JROF,JLEV,2)+2)-PXSL(KL0(JROF,JLEV,2)+1) )
-          PXF(JROF,JLEV)= ZVALLO1 + ZDLAT*(ZVALLO2-ZVALLO1)
+    ZVALLO1=PXSL(KL0(JROF,JLEV,1)+1) + ZDLO1*&
+     &( PXSL(KL0(JROF,JLEV,1)+2)-PXSL(KL0(JROF,JLEV,1)+1) )
+    ZVALLO2=PXSL(KL0(JROF,JLEV,2)+1) + ZDLO2*&
+     &( PXSL(KL0(JROF,JLEV,2)+2)-PXSL(KL0(JROF,JLEV,2)+1) )
+    PXF(JROF,JLEV)= ZVALLO1 + ZDLAT*(ZVALLO2-ZVALLO1)
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE LAIDLI
+RETURN
+END SUBROUTINE LAIDLI
+
 
 

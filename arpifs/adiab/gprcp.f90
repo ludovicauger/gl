@@ -1,5 +1,4 @@
-      SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,
-     &                 PCP,PR,PKAP)
+SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PCP,PR,PKAP)
 
 !**** *GPRCP* - Computes Cp, R and R/Cp from Q
 
@@ -47,38 +46,53 @@
 !        Modified by E.Bazile 94-05-13 (Liquid Water and Ice)
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,
-     &            RCW      ,RCS
-      USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PQ(KPROMA,KFLEV),PR(KPROMA,KFLEV),PCP(KPROMA,KFLEV)
-      REAL PQI(KPROMA,KFLEV),PQL(KPROMA,KFLEV)
-      REAL PKAP(KPROMA,KFLEV)
+USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,RCW      ,RCS
+USE YOMDIM   , ONLY : LGPL     ,LGPI     ,LSPL     ,LSPI
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
+REAL_B :: PQ(KPROMA,KFLEV),PR(KPROMA,KFLEV),PCP(KPROMA,KFLEV)
+REAL_B :: PQI(KPROMA,KFLEV),PQL(KPROMA,KFLEV)
+REAL_B :: PKAP(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES R AND CP AND KAPPA.
 !              ----------------------------
 
-      DO JLEV=1,KFLEV
-        DO JLON=KSTART,KPROF
-          PR(JLON,JLEV) =  RD*(1.-PQ(JLON,JLEV))+ RV*PQ(JLON,JLEV)
-          PCP(JLON,JLEV)=RCPD*(1.-PQ(JLON,JLEV))+RCPV*PQ(JLON,JLEV)
-          IF (LSPL.OR.LGPL) THEN
-            PR(JLON,JLEV) =  PR(JLON,JLEV)- RD * PQL(JLON,JLEV)
-            PCP(JLON,JLEV)=PCP(JLON,JLEV) - RCPD *
-     &        PQL(JLON,JLEV) + RCW*PQL(JLON,JLEV)
-          ENDIF
-          IF (LSPI.OR.LGPI) THEN
-            PR(JLON,JLEV) =  PR(JLON,JLEV)- RD * PQI(JLON,JLEV)
-            PCP(JLON,JLEV)=PCP(JLON,JLEV) - RCPD *
-     &        PQI(JLON,JLEV) + RCS*PQI(JLON,JLEV)
-          ENDIF
-          PKAP(JLON,JLEV)=PR(JLON,JLEV)/PCP(JLON,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,KFLEV
+  DO JLON=KSTART,KPROF
+    PR(JLON,JLEV) =  RD*(_ONE_-PQ(JLON,JLEV))+ RV*PQ(JLON,JLEV)
+    PCP(JLON,JLEV)=RCPD*(_ONE_-PQ(JLON,JLEV))+RCPV*PQ(JLON,JLEV)
+    IF (LSPL.OR.LGPL) THEN
+      PR(JLON,JLEV) =  PR(JLON,JLEV)- RD * PQL(JLON,JLEV)
+      PCP(JLON,JLEV)=PCP(JLON,JLEV) - RCPD *&
+       &PQL(JLON,JLEV) + RCW*PQL(JLON,JLEV)
+    ENDIF
+    IF (LSPI.OR.LGPI) THEN
+      PR(JLON,JLEV) =  PR(JLON,JLEV)- RD * PQI(JLON,JLEV)
+      PCP(JLON,JLEV)=PCP(JLON,JLEV) - RCPD *&
+       &PQI(JLON,JLEV) + RCS*PQI(JLON,JLEV)
+    ENDIF
+    PKAP(JLON,JLEV)=PR(JLON,JLEV)/PCP(JLON,JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPRCP
+RETURN
+END SUBROUTINE GPRCP

@@ -1,9 +1,9 @@
-      SUBROUTINE BUFRFOT(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                   KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
-     &                   KDIM1,KDIM2,
-     &                   KTDLST,KTDLEN,KTDEXP,KTDEXL,
-     &                   CDNAMES,CDUNITS,CDVALS,PVALUES,
-     &                   LDFAIL,LDPRINT                         )
+SUBROUTINE BUFRFOT(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                   &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,&
+                   &KDIM1,KDIM2,&
+                   &KTDLST,KTDLEN,KTDEXP,KTDEXL,&
+                   &CDNAMES,CDUNITS,CDVALS,PVALUES,&
+                   &LDFAIL,LDPRINT                         )
 
 !**** SUBROUTINE BUFRFOT - PROCESS INPUT AIREP
 
@@ -67,46 +67,64 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,
-     &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            LBFCFAIL
-      USE COMBUFRN , ONLY : NBDESCR
-      USE COMBUFRC , ONLY : CBNAMES  ,CBUNITS
-      USE YOMBOCTP , ONLY : NBOTLSUR
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      INTEGER
-     & KSUP   (NPSUP  )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)
-     & ,KSEC2  (NPSEC2 )   ,   KSEC3  (NPSEC3)    ,    KSEC4 (NPSEC4)
-     & ,KKEY   (NPKEY  )
+USE COMBUFR  , ONLY : NBUFRLN  ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
+            &NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,&
+            &LBFCFAIL
+USE COMBUFRN , ONLY : NBDESCR
+USE COMBUFRC , ONLY : CBNAMES  ,CBUNITS
+USE YOMBOCTP , ONLY : NBOTLSUR
+USE YOMIOD   , ONLY : NOUT
 
-     & ,KTDLST (NPELEM )   ,   KTDEXP (NPELEM )
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KTDEXL
+INTEGER_M :: KTDLEN
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFAIL
+LOGICAL LDPRINT
+
+INTEGER_M ::&
+ &KSUP   (NPSUP  )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)&
+ &,KSEC2  (NPSEC2 )   ,   KSEC3  (NPSEC3)    ,    KSEC4 (NPSEC4)&
+ &,KKEY   (NPKEY  )&
+
+ &,KTDLST (NPELEM )   ,   KTDEXP (NPELEM )
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES(KDIM1,KDIM2)
+REAL_B ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDNAMES(NPELEM     )
+CHARACTER*(*)CDNAMES(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS(NPELEM     )
+CHARACTER*(*)CDUNITS(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*64
-     & CLRAIN
+CHARACTER*64CLRAIN
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILIM, J
+
 
 !-----------------------------------------------------------------------
 
@@ -118,51 +136,47 @@
 
 !*          1.1         TEST FOR DESCRIPTOR, NAMES AND UNITS
 
-      CLRAIN = 'TOTAL PRECIPITATION PAST'
-      ILIM   = NBUFRLN (KBCDSQNO,KBOTSQNO)
-      DO J=1,ILIM
-        IF(CDNAMES(J).EQ.CBNAMES(J,KBCDSQNO,KBOTSQNO).AND.
-     &   CDUNITS(J).EQ.CBUNITS(J,KBCDSQNO,KBOTSQNO).AND.
-     &   KTDEXP (J).EQ.NBDESCR(J,KBCDSQNO,KBOTSQNO)     )    GO TO 120
+CLRAIN = 'TOTAL PRECIPITATION PAST'
+ILIM   = NBUFRLN (KBCDSQNO,KBOTSQNO)
+DO J=1,ILIM
+  IF(CDNAMES(J) == CBNAMES(J,KBCDSQNO,KBOTSQNO).AND.&
+   &CDUNITS(J) == CBUNITS(J,KBCDSQNO,KBOTSQNO).AND.&
+   &KTDEXP (J) == NBDESCR(J,KBCDSQNO,KBOTSQNO)     )    GO TO 120
 
 !*          1.1.1       CHECK IF LAND SURFACE RAIN INFO.
 
-        IF(KBOBTYP.EQ.NBOTLSUR)          THEN
-          IF(CDNAMES(J)(1:24).EQ.CLRAIN)                      GO TO 120
-        ENDIF
+  IF(KBOBTYP == NBOTLSUR)          THEN
+    IF(CDNAMES(J)(1:24) == CLRAIN)                      GO TO 120
+  ENDIF
 
 !*          1.1.2       FAIL
 
-        LDFAIL = .TRUE.
+  LDFAIL = .TRUE.
 
 !*          1.1.3       PRINT
 
-        IF(LDPRINT)                                            THEN
-          IF(LBFCFAIL)       THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUFRFOT'')')
-          ELSE
-            WRITE(NOUT,'(''0WARNING IN SUBROUTINE BUFRFOT'')')
-          ENDIF
-          WRITE(NOUT,'('' OBSERVATION DOES NOT HAVE'',
-     &     '' EXPECTED FORMAT'')')
-          WRITE(NOUT,'('' BUFR OBS. TYPE: '',I10)') KBOBTYP
-          WRITE(NOUT,'('' BUFR CODE TYPE: '',I10)') KBCDTYP
-          WRITE(NOUT,'('' NOT MACTHED ELEMENT IS AT POS.: '',I5)') J
-          WRITE(NOUT,'('' BUFR NAME    : '',A)')   CDNAMES(J)
-          WRITE(NOUT,'('' EXPECTED NAME: '',A)') 
-     &     CBNAMES(J,KBCDSQNO,KBOTSQNO)
-          WRITE(NOUT,'('' BUFR UNIT    : '',A)')   CDUNITS(J)
-          WRITE(NOUT,'('' EXPECTED UNIT: '',A)')
-     &     CBUNITS(J,KBCDSQNO,KBOTSQNO)
-          WRITE(NOUT,'('' BUFR DES.    : '',I10)') KTDEXP (J)
-          WRITE(NOUT,'('' EXPECTED DES.: '',I10)')
-     &     NBDESCR(J,KBCDSQNO,KBOTSQNO)
-          IF(LBFCFAIL)       THEN
-            CALL PRTBUFR(1,1,
-     &       KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
-     &       KTDLST,KTDLEN,KTDEXP,KTDEXL,
-     &       PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
-          ENDIF
+  IF(LDPRINT)                                            THEN
+    IF(LBFCFAIL)       THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUFRFOT'')')
+    ELSE
+      WRITE(NOUT,'(''0WARNING IN SUBROUTINE BUFRFOT'')')
+    ENDIF
+    WRITE(NOUT,'('' OBSERVATION DOES NOT HAVE'','' EXPECTED FORMAT'')')
+    WRITE(NOUT,'('' BUFR OBS. TYPE: '',I10)') KBOBTYP
+    WRITE(NOUT,'('' BUFR CODE TYPE: '',I10)') KBCDTYP
+    WRITE(NOUT,'('' NOT MACTHED ELEMENT IS AT POS.: '',I5)') J
+    WRITE(NOUT,'('' BUFR NAME    : '',A)')   CDNAMES(J)
+    WRITE(NOUT,'('' EXPECTED NAME: '',A)') CBNAMES(J,KBCDSQNO,KBOTSQNO)
+    WRITE(NOUT,'('' BUFR UNIT    : '',A)')   CDUNITS(J)
+    WRITE(NOUT,'('' EXPECTED UNIT: '',A)')CBUNITS(J,KBCDSQNO,KBOTSQNO)
+    WRITE(NOUT,'('' BUFR DES.    : '',I10)') KTDEXP (J)
+    WRITE(NOUT,'('' EXPECTED DES.: '',I10)')NBDESCR(J,KBCDSQNO,KBOTSQNO)
+    IF(LBFCFAIL)       THEN
+      CALL PRTBUFR(1,1,&
+       &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,&
+       &KTDLST,KTDLEN,KTDEXP,KTDEXL,&
+       &PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
+    ENDIF
 !     ELSE
 !        WRITE(NOUT,'(''0WARNING IN SUBROUTINE BUFRFOT'')')
 !        WRITE(NOUT,'('' OBSERVATION DOES NOT HAVE''
@@ -179,21 +193,21 @@
 !        WRITE(NOUT,'('' BUFR DES.    : '',I10)') KTDEXP (J)
 !        WRITE(NOUT,'('' EXPECTED DES.: '',I10)')
 !    1                   NBDESCR(J,KBCDSQNO,KBOTSQNO)
-        ENDIF
+  ENDIF
 
 !*          1.1.4       EXIT
 
-        GO TO 2
+  GO TO 2
 
 !*          1.2         CLOSE THE LOOP
 
-  120   continue
-      ENDDO
+  120 continue
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
- 2    CONTINUE
-      RETURN
-      END SUBROUTINE BUFRFOT
+2 CONTINUE
+RETURN
+END SUBROUTINE BUFRFOT

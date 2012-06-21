@@ -1,6 +1,6 @@
-      SUBROUTINE PPITPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KSL,
-     &                  PRPRES,PRXP,PFLD,
-     &                  PZPP)
+SUBROUTINE PPITPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KSL,&
+                  &PRPRES,PRXP,PFLD,&
+                  &PZPP)
 
 !**** *PPITPQ* - POST-PROCESS TOP LEVELS QUADRATICALLY
 
@@ -63,13 +63,35 @@
 !        ORIGINAL : 92-04-07
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPPM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PRPRES(KPROMA,KLEVP)
-      REAL PRXP(KPROMA,0:KFLEV,NPPM)
-      REAL PZPP(KPROMA,KLEVP)
-      REAL PFLD(KPROMA,0:KFLEV)
+USE YOMDIM   , ONLY : NPPM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KLEVP
+INTEGER_M :: KLOLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSL
+INTEGER_M :: KSTART
+
+
+REAL_B :: PRPRES(KPROMA,KLEVP)
+REAL_B :: PRXP(KPROMA,0:KFLEV,NPPM)
+REAL_B :: PZPP(KPROMA,KLEVP)
+REAL_B :: PFLD(KPROMA,0:KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I1, I2, I3, JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDEN1, ZDEN2
+
 
 !     ------------------------------------------------------------------
 
@@ -79,15 +101,15 @@
 
 !*       1.0   SET POINTERS TO TOP LEVELS
 
-      IF(KSL.EQ.1 .OR. KSL.EQ.3) THEN
-        I1=0
-        I2=1
-        I3=2
-      ELSE
-        I1=1
-        I2=2
-        I3=3
-      ENDIF
+IF(KSL == 1.OR. KSL == 3) THEN
+  I1=0
+  I2=1
+  I3=2
+ELSE
+  I1=1
+  I2=2
+  I3=3
+ENDIF
 
 !*       1.2   MODIFY INTERPOLATION/EXTRAPOLATION ABOVE SECOND
 !*          LEVEL (JLEV=I2). FIT QUADRATIC POLYNOMIAL IN LN(P) TO THE
@@ -95,27 +117,27 @@
 !*          APPLY TO PRESSURES ABOVE THE SECOND LEVEL FROM THE TOP
 !*          (JLEV=I2).
 
-      DO JLEV=KLOLEV,KLEVP
-        DO JL=KSTART,KPROF
-          IF(PRPRES(JL,JLEV).LT.PRXP(JL,I2,KSL)) THEN
-            ZDEN1=(PRXP(JL,I2,KSL)-PRXP(JL,I1,KSL))
-     &           *(PRXP(JL,I1,KSL)-PRXP(JL,I3,KSL))
-            ZDEN2=(PRXP(JL,I2,KSL)-PRXP(JL,I3,KSL))
-     &           *(PRXP(JL,I1,KSL)-PRXP(JL,I3,KSL))
-            PZPP(JL,JLEV)=PFLD(JL,I2)
-     &                    +(PFLD(JL,I2)-PFLD(JL,I1))
-     &                      *(PRPRES(JL,JLEV)-PRXP(JL,I2,KSL))
-     &                      *(PRPRES(JL,JLEV)-PRXP(JL,I3,KSL))
-     &                      /ZDEN1
-     &                    -(PFLD(JL,I2)-PFLD(JL,I3))
-     &                      *(PRPRES(JL,JLEV)-PRXP(JL,I1,KSL))
-     &                      *(PRPRES(JL,JLEV)-PRXP(JL,I2,KSL))
-     &                      /ZDEN2
-          ENDIF
-        ENDDO
-      ENDDO
+DO JLEV=KLOLEV,KLEVP
+  DO JL=KSTART,KPROF
+    IF(PRPRES(JL,JLEV) < PRXP(JL,I2,KSL)) THEN
+      ZDEN1=(PRXP(JL,I2,KSL)-PRXP(JL,I1,KSL))&
+       &*(PRXP(JL,I1,KSL)-PRXP(JL,I3,KSL))
+      ZDEN2=(PRXP(JL,I2,KSL)-PRXP(JL,I3,KSL))&
+       &*(PRXP(JL,I1,KSL)-PRXP(JL,I3,KSL))
+      PZPP(JL,JLEV)=PFLD(JL,I2)&
+       &+(PFLD(JL,I2)-PFLD(JL,I1))&
+       &*(PRPRES(JL,JLEV)-PRXP(JL,I2,KSL))&
+       &*(PRPRES(JL,JLEV)-PRXP(JL,I3,KSL))&
+       &/ZDEN1 &
+       &-(PFLD(JL,I2)-PFLD(JL,I3))&
+       &*(PRPRES(JL,JLEV)-PRXP(JL,I1,KSL))&
+       &*(PRPRES(JL,JLEV)-PRXP(JL,I2,KSL))&
+       &/ZDEN2
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPITPQ
+RETURN
+END SUBROUTINE PPITPQ

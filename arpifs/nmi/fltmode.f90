@@ -1,15 +1,17 @@
-      SUBROUTINE FLTMODE(KVMOD,KVMODPP,KUMVMO)
+SUBROUTINE FLTMODE(KVMOD,KVMODPP,KUMVMO)
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,
-     &            NCPEC2   ,NTMAX    ,NTPEC2
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NPRTRV
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
-      USE YOMLAP   , ONLY : NSTREL
-      USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LTIDEDG  ,LINITER  ,
-     &            LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
+            &NCPEC2   ,NTMAX    ,NTPEC2
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
+USE YOMLAP   , ONLY : NSTREL
+USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LTIDEDG  ,LINITER  ,&
+            &LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ
+USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
 
@@ -69,22 +71,34 @@
 !     E.Andersson : 96-07-08  Fujitsu vectorisation
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTEGER KUMVMO(NPRTRV)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KVMOD
+INTEGER_M :: KVMODPP
+
+
+
+INTEGER_M :: KUMVMO(NPRTRV)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-      REAL ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-      REAL ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-      REAL ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-      REAL ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-      CHARACTER*39 CLMARK
+CHARACTER*39 CLMARK
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JK
+
 
 !      -----------------------------------------------------------------
 
@@ -93,10 +107,10 @@
 
 !         1.1   READ OF HELP ARRAYS FOR IMPLICIT NMI SCHEME
 
-      IF (LRPIMP) THEN
-        IMODES = NVMODF
-        CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
-      ENDIF
+IF (LRPIMP) THEN
+  IMODES = NVMODF
+  CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
+ENDIF
 
 !         1.2  CHOOSE SUBSET OF HORIZONTAL MODES TO BE USED FOR PROJECTIONS
 
@@ -109,28 +123,28 @@
 !           F        T        T        F           1        1
 !           F        T        F        T           1        2
 
-      IF (LINITER) THEN
-        IMODE  = 0
-        ISPACE = 2
-      ELSE  IF (LNPROJ) THEN
-        ISPACE = 1
-        IF (LRPROJ) THEN
-          IF (LGPROJ) THEN
-            IMODE = 0
-          ELSE
-            IMODE = 1
-          ENDIF
-        ELSEIF (LGPROJ) THEN
-          IMODE = 2
-        ELSE
-          WRITE(NULOUT,'('' *** PROJECTION REQUESTED BUT, BOTH '',
-     &                   ''LRPROJ AND LGPROJ SET TO FALSE ***'')')
-          CALL ABOR1('FLTMODE: ABOR1 CALLED')
-        ENDIF
-      ELSE
-        IMODE  = 0
-        ISPACE = 1
-      ENDIF
+IF (LINITER) THEN
+  IMODE  = 0
+  ISPACE = 2
+ELSE  IF (LNPROJ) THEN
+  ISPACE = 1
+  IF (LRPROJ) THEN
+    IF (LGPROJ) THEN
+      IMODE = 0
+    ELSE
+      IMODE = 1
+    ENDIF
+  ELSEIF (LGPROJ) THEN
+    IMODE = 2
+  ELSE
+    WRITE(NULOUT,'('' *** PROJECTION REQUESTED BUT, BOTH '',&
+     &''LRPROJ AND LGPROJ SET TO FALSE ***'')')
+    CALL ABOR1('FLTMODE: ABOR1 CALLED')
+  ENDIF
+ELSE
+  IMODE  = 0
+  ISPACE = 1
+ENDIF
 
 !      -----------------------------------------------------------------
 
@@ -143,40 +157,40 @@
 !         2.2  COPYING SPECTRAL ARRAYS UP TO m=n=NSMAX
 
 
-      IF (NSMAX.LT.NTMAX) THEN
-        ZVORDI(:,:) = 0.
-        ZDIVDI(:,:) = 0.
-        ZTDI  (:,:) = 0.
-        ZSPDI (:)   = 0.
+IF (NSMAX < NTMAX) THEN
+  ZVORDI(:,:) = _ZERO_
+  ZDIVDI(:,:) = _ZERO_
+  ZTDI  (:,:) = _ZERO_
+  ZSPDI (:)   = _ZERO_
 
-        DO JK=1,NFLEVL
-          DO J=1,NSPEC2
-            I=NSTREL(J)
-            ZVORDI(JK,I)=SPVOR(JK,J)
-            ZDIVDI(JK,I)=SPDIV(JK,J)
-            ZTDI  (JK,I)=SPT  (JK,J)
-          ENDDO
-        ENDDO
+  DO JK=1,NFLEVL
+    DO J=1,NSPEC2
+      I=NSTREL(J)
+      ZVORDI(JK,I)=SPVOR(JK,J)
+      ZDIVDI(JK,I)=SPDIV(JK,J)
+      ZTDI  (JK,I)=SPT  (JK,J)
+    ENDDO
+  ENDDO
 
-        IF (NPSP.EQ.1) THEN
-          DO J=1,NSPEC2
-            I=NSTREL(J)
-            ZSPDI(I)=SPSP(J)
-          ENDDO
-        ELSE
-          ZSPDI(:)=-99999.
-        ENDIF
-      ELSE
-        ZVORDI(1:NFLEVL,:)=SPVOR(1:NFLEVL,:)
-        ZDIVDI(1:NFLEVL,:)=SPDIV(1:NFLEVL,:)
-        ZTDI  (1:NFLEVL,:)=SPT  (1:NFLEVL,:)
+  IF (NPSP == 1) THEN
+    DO J=1,NSPEC2
+      I=NSTREL(J)
+      ZSPDI(I)=SPSP(J)
+    ENDDO
+  ELSE
+    ZSPDI(:)=-99999._JPRB
+  ENDIF
+ELSE
+  ZVORDI(1:NFLEVL,:)=SPVOR(1:NFLEVL,:)
+  ZDIVDI(1:NFLEVL,:)=SPDIV(1:NFLEVL,:)
+  ZTDI  (1:NFLEVL,:)=SPT  (1:NFLEVL,:)
 
-        IF (NPSP.EQ.1) THEN
-          ZSPDI(:)=SPSP(:)
-        ELSE
-          ZSPDI(:)=-99999.
-        ENDIF
-      ENDIF
+  IF (NPSP == 1) THEN
+    ZSPDI(:)=SPSP(:)
+  ELSE
+    ZSPDI(:)=-99999._JPRB
+  ENDIF
+ENDIF
 
 !      -----------------------------------------------------------------
 
@@ -184,49 +198,49 @@
 !              -------------------
 
 
-      LTIDEDG = .FALSE.
-      CALL MO3DPRJ(IMODE,ISPACE,KVMOD,KVMODPP,KUMVMO,ZVORDI,ZDIVDI,ZTDI,
-     &             ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+LTIDEDG = .FALSE.
+CALL MO3DPRJ(IMODE,ISPACE,KVMOD,KVMODPP,KUMVMO,ZVORDI,ZDIVDI,ZTDI,&
+             &ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
 
 !      -----------------------------------------------------------------
 
 !*       4.    UPDATE VARIABLES
 !              ----------------
 
-      IF (NSMAX.LT.NTMAX) THEN
-        DO JK=1,NFLEVL
+IF (NSMAX < NTMAX) THEN
+  DO JK=1,NFLEVL
 !OCL NOALIAS
-          DO J=1,NSPEC2
-            I=NSTREL(J)
-            SPVOR(JK,J)=ZVORDI(JK,I)
-            SPDIV(JK,J)=ZDIVDI(JK,I)
-            SPT  (JK,J)=ZTDI  (JK,I)
-          ENDDO
-        ENDDO
+    DO J=1,NSPEC2
+      I=NSTREL(J)
+      SPVOR(JK,J)=ZVORDI(JK,I)
+      SPDIV(JK,J)=ZDIVDI(JK,I)
+      SPT  (JK,J)=ZTDI  (JK,I)
+    ENDDO
+  ENDDO
 
-        IF (NPSP.EQ.1) THEN
+  IF (NPSP == 1) THEN
 !OCL NOALIAS
-          DO J=1,NSPEC2
-            I=NSTREL(J)
-            SPSP(J)=ZSPDI(I)
-          ENDDO
-        ENDIF
-      ELSE
-        SPVOR(1:NFLEVL,:)=ZVORDI(1:NFLEVL,:)
-        SPDIV(1:NFLEVL,:)=ZDIVDI(1:NFLEVL,:)
-        SPT  (1:NFLEVL,:)=ZTDI  (1:NFLEVL,:)
+    DO J=1,NSPEC2
+      I=NSTREL(J)
+      SPSP(J)=ZSPDI(I)
+    ENDDO
+  ENDIF
+ELSE
+  SPVOR(1:NFLEVL,:)=ZVORDI(1:NFLEVL,:)
+  SPDIV(1:NFLEVL,:)=ZDIVDI(1:NFLEVL,:)
+  SPT  (1:NFLEVL,:)=ZTDI  (1:NFLEVL,:)
 
-        IF (NPSP.EQ.1) THEN
-          SPSP(:)=ZSPDI(:)
-        ENDIF
-      ENDIF
+  IF (NPSP == 1) THEN
+    SPSP(:)=ZSPDI(:)
+  ENDIF
+ENDIF
 
-      IF (LNPROJ) THEN
-        WRITE (UNIT=CLMARK,FMT='('' INITIAL. , PROJECTION '')')
-        WRITE(NULERR,*) CLMARK
-      ENDIF
+IF (LNPROJ) THEN
+  WRITE (UNIT=CLMARK,FMT='('' INITIAL. , PROJECTION '')')
+  WRITE(NULERR,*) CLMARK
+ENDIF
 
 !      -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FLTMODE
+RETURN
+END SUBROUTINE FLTMODE

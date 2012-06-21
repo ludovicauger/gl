@@ -1,9 +1,13 @@
-      MODULE YOMCOSJO
+MODULE YOMCOSJO
 
-      USE PARDIMO
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIMO
+
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !      /YOMCOSJO/ - JO RELEVANT PARAMETERS
@@ -18,58 +22,58 @@
 
 !*       1.1.1 MAX. OF AREAS PER OBS. TYPES
 
-      INTEGER:: NSYNMXAR=3 
-      INTEGER:: NAIRMXAR=3 
-      INTEGER:: NSAOMXAR=5 
-      INTEGER:: NDRIMXAR=3 
-      INTEGER:: NTEMMXAR=3 
-      INTEGER:: NPILMXAR=3 
-      INTEGER:: NSATMXAR=4 
-      INTEGER:: NPAOMXAR=3 
-      INTEGER:: NSCAMXAR=3 
-      INTEGER:: NRRDMXAR=4 
+INTEGER_M:: NSYNMXAR=3
+INTEGER_M:: NAIRMXAR=3
+INTEGER_M:: NSAOMXAR=5
+INTEGER_M:: NDRIMXAR=3
+INTEGER_M:: NTEMMXAR=3
+INTEGER_M:: NPILMXAR=3
+INTEGER_M:: NSATMXAR=4
+INTEGER_M:: NPAOMXAR=3
+INTEGER_M:: NSCAMXAR=3
+INTEGER_M:: NRRDMXAR=4
 
 !*       1.1.2 ARRAY HOLDING AREA POINTERS
 
-      INTEGER , DIMENSION(JPXAREA) :: NAREA=(/
-     &           1,  2,  3,  4,  5, -99 , -99 , -99 , -99 , -99
-     &,        -99,-99,-99,-99,-99, -99 , -99 , -99 , -99 , -99 /)
+INTEGER_M , DIMENSION(JPXAREA) :: NAREA=(/&
+           &1,  2,  3,  4,  5, -99 , -99 , -99 , -99 , -99 &
+&,        -99,-99,-99,-99,-99, -99 , -99 , -99 , -99 , -99 /)
 
-!
+
 !*       1.1.3 STRUCTURE OF AREAS PER OBS. TYPES
-!
-      INTEGER , DIMENSION(JPXAREA,JPNOTP) :: NOTAREA=RESHAPE((/ 
+
+INTEGER_M , DIMENSION(JPXAREA,JPNOTP) :: NOTAREA=RESHAPE((/&
 !    SYNOP (NH,TROP,SH,N/A,N/A)
-     &           0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+           &0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    AIREP (NH,TROP,SH,N/A,N/A)
-     &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    SATOB (METSAT,INDSAT,HIMW,GOESW,GOESE)
-     &,          0,-1, 0, 0, 0, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0,-1, 0, 0, 0, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    DRIBU (NH,TROP,SH,N/A,N/A)
-     &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    TEMP  (NH,TROP,SH,N/A,N/A)
-     &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    PILOT (NH,TROP,SH,N/A,N/A)
-     &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    SATEM (NoaaEven Sea/Land,NoaaOdd Sea/Land)
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    PAOB  (NH,TROP,SH,N/A,N/A)
-     &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    SCATT (NH,TROP,SH,G,N/A)
-     &,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+&,          0, 0, 0,-1,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0 &
 !    R.RAD (NOAA10 S/L,NOAA11 S/L)
-     &,          0, 0, 0, 0,-1, 0, 0, 0, 0, 0
-     &,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0/)
-     &,SHAPE=(/JPXAREA,JPNOTP/))
+&,          0, 0, 0, 0,-1, 0, 0, 0, 0, 0 &
+&,          0, 0, 0, 0, 0, 0, 0, 0, 0, 0/)&
+&,SHAPE=(/JPXAREA,JPNOTP/))
 
 
 
@@ -78,111 +82,111 @@
 
 !*       1.2.1 MAX. OF VARIABLES PER OBS. TYPES
 
-      INTEGER:: NSYNMXVR=5 
-      INTEGER:: NAIRMXVR=3 
-      INTEGER:: NSAOMXVR=2 
-      INTEGER:: NDRIMXVR=4 
-      INTEGER:: NTEMMXVR=4 
-      INTEGER:: NPILMXVR=2 
-      INTEGER:: NSATMXVR=1 
-      INTEGER:: NPAOMXVR=1 
-      INTEGER:: NSCAMXVR=0 
-      INTEGER:: NRRDMXVR=0 
+INTEGER_M:: NSYNMXVR=5
+INTEGER_M:: NAIRMXVR=3
+INTEGER_M:: NSAOMXVR=2
+INTEGER_M:: NDRIMXVR=4
+INTEGER_M:: NTEMMXVR=4
+INTEGER_M:: NPILMXVR=2
+INTEGER_M:: NSATMXVR=1
+INTEGER_M:: NPAOMXVR=1
+INTEGER_M:: NSCAMXVR=0
+INTEGER_M:: NRRDMXVR=0
 
 !*       1.2.2 ARRAY HOLDING VARIABLE POINTERS
 
-      INTEGER , DIMENSION(JPXVAR) :: NVAR=(/
-     &       1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15,16,17,18,19,
+INTEGER_M , DIMENSION(JPXVAR) :: NVAR=(/&
+       &1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,15,16,17,18,19,&
 !           UU VV DD FF DU DV TT ZP DZ RH WC TD CR S0 RR Ps CC LW QQ
-     &      20, 21, 22, 23, 24, 25/)
+      &20, 21, 22, 23, 24, 25/)
 !           uv , X,  X,TCW,TO3,  X
 !         uv: ambigous scat wind
 !        TO3: ozone thickness
-!
 
-      INTEGER , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR=RESHAPE((/
+
+INTEGER_M , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR=RESHAPE((/&
 !    SYNOP
-     &       0, 0,-1,-1,-1,-1,-1, 0,-1, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1
+       &0, 0,-1,-1,-1,-1,-1, 0,-1, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    AIREP
-     &,      0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1
+&,      0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    SATOB
-     &,      0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1
+&,      0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    DRIBU
-     &,      0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1
+&,      0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    TEMP
-     &,      0, 0,-1,-1,-1,-1, 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1
-     &,     -1,-1,-1,-1,-1
+&,      0, 0,-1,-1,-1,-1, 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    PILOT
-     &,      0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1
+&,      0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    SATEM
-     &,     -1,-1,-1,-1,-1,-1,-1,-1, 0,-1, 0,-1, 0,-1,-1,-1,-1,-1,-1,-1
-     &,     -1,-1, 0, 0,-1
+&,     -1,-1,-1,-1,-1,-1,-1,-1, 0,-1, 0,-1, 0,-1,-1,-1,-1,-1,-1,-1 &
+&,     -1,-1, 0, 0,-1 &
 !    PAOB
-     &,     -1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1
+&,     -1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1 &
 !    SCATT
-     &,     -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0
-     &,     -1,-1,-1,-1,-1
+&,     -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0 &
+&,     -1,-1,-1,-1,-1 &
 !    R.RAD
-     &,     -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
-     &,     -1,-1,-1,-1,-1/)
-     &,SHAPE=(/JPXVAR  ,JPNOTP/))
+&,     -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1 &
+&,     -1,-1,-1,-1,-1/)&
+&,SHAPE=(/JPXVAR  ,JPNOTP/))
 
 !*       1.3   OBSERVATION TYPES - SUB-OBS. TYPES RELATIONSHIP
 
 
 !*       1.3.1 MAX. OF SUB OBS.TYPES PER OBS. TYPES
 
-      INTEGER:: NSYNMXSO=2 
-      INTEGER:: NAIRMXSO=2 
-      INTEGER:: NSAOMXSO=3 
-      INTEGER:: NDRIMXSO=1 
-      INTEGER:: NTEMMXSO=3 
-      INTEGER:: NPILMXSO=3 
-      INTEGER:: NSATMXSO=3 
-      INTEGER:: NPAOMXSO=1 
-      INTEGER:: NSCAMXSO=0 
-      INTEGER:: NRRDMXSO=0 
+INTEGER_M:: NSYNMXSO=2
+INTEGER_M:: NAIRMXSO=2
+INTEGER_M:: NSAOMXSO=3
+INTEGER_M:: NDRIMXSO=1
+INTEGER_M:: NTEMMXSO=3
+INTEGER_M:: NPILMXSO=3
+INTEGER_M:: NSATMXSO=3
+INTEGER_M:: NPAOMXSO=1
+INTEGER_M:: NSCAMXSO=0
+INTEGER_M:: NRRDMXSO=0
 
 !*       1.3.2 ARRAY HOLDING SUB-OBS. TYPES POINTERS
 
-      INTEGER,DIMENSION(JPXSOBT):: NSOBT=(/1,2,3/) 
+INTEGER_M,DIMENSION(JPXSOBT):: NSOBT=(/1,2,3/)
 
 
 !*       1.3.3 STRUCTURE OF VARIABLES PER OBS. TYPES
 
-      INTEGER , DIMENSION(JPXSOBT ,JPNOTP  ) :: NOTSOBT=RESHAPE((/ 
+INTEGER_M , DIMENSION(JPXSOBT ,JPNOTP  ) :: NOTSOBT=RESHAPE((/&
 !    SYNOP  (LAND SYNOP,SHIP,N/A)
-     &           0, 0,-1
+           &0, 0,-1 &
 !    AIREP  (NORMAL AIREP,ASDAR,N/A)
-     &,          0, 0,-1
+&,          0, 0,-1 &
 !    SATOB  (P.GE.500MB,P.LT.500MB,W VAPOUR)
-     &,          0, 0, 0
+&,          0, 0, 0 &
 !    DRIBU
-     &,          0,-1,-1
+&,          0,-1,-1 &
 !    TEMP   (GOOD,MEDIUM,POOR)
-     &,          0, 0, 0
+&,          0, 0, 0 &
 !    PILOT  (GOOD,MEDIUM,POOR)
-     &,          0, 0, 0
+&,          0, 0, 0 &
 !    SATEM  (CLEAR,PARTLY CLOUDY,MW)
-     &,          0, 0, 0
+&,          0, 0, 0 &
 !    PAOB
-     &,          0,-1,-1
+&,          0,-1,-1 &
 !    SCATT
-     &,          0,-1,-1
+&,          0,-1,-1 &
 !    R.RAD
-     &,         -1,-1,-1/)
-     &,SHAPE=(/JPXSOBT ,JPNOTP/))
+&,         -1,-1,-1/)&
+&,SHAPE=(/JPXSOBT ,JPNOTP/))
 
 !     LQSCATT     L    .T.=>Scatterometer cost is quadratic.
 !                      Only the ambiguous wind nearer the
 !                      high resolution first guess is used.
-      LOGICAL LQSCATT 
+LOGICAL LQSCATT
 
 !* Variational Quality Control
 !     NITERQC     I    ITERATION NO. AT WHICH VARQC KICKS IN
@@ -195,22 +199,22 @@
 !     RQCPRTL     R    QC PRINT LIMIT
 !     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
 !     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
-      INTEGER NITERQC 
-      INTEGER NODRQC1 
-      INTEGER NODRQC2 
-      INTEGER NQCPRTF 
-      REAL RAQC(JPXVAR,JPNOTP) 
-      REAL RLQC(JPXVAR,JPNOTP) 
-      REAL RBGQC(JPXVAR,JPNOTP,3) 
-      REAL RQCPRTL 
-      LOGICAL LVARQCG 
-      LOGICAL LVARQC(JPXVAR,JPNOTP) 
+INTEGER_M :: NITERQC
+INTEGER_M :: NODRQC1
+INTEGER_M :: NODRQC2
+INTEGER_M :: NQCPRTF
+REAL_B :: RAQC(JPXVAR,JPNOTP)
+REAL_B :: RLQC(JPXVAR,JPNOTP)
+REAL_B :: RBGQC(JPXVAR,JPNOTP,3)
+REAL_B :: RQCPRTL
+LOGICAL LVARQCG
+LOGICAL LVARQC(JPXVAR,JPNOTP)
 
 !* Radiosonde vertical correlation
 !     LRSVCZ      L    SWITCH FOR VERTICAL CORRELATION OF R/S HEIGHT
 !     RRSZPART    R    CORRELATED PART OF RADIOSONDE Z OBS ERROR
-      LOGICAL LRSVCZ
-      REAL RRSZPART
+LOGICAL LRSVCZ
+REAL_B :: RRSZPART
 
 !* SYNOP/DRIBU time correlation
 !     LTC         L    SWITCH FOR TIME CORRELATION
@@ -219,12 +223,12 @@
 !     NTCLOC      I    NUMBER OF TIME CORRELATED OBS-LOCATIONS
 !     RTCEFT      R    E-FOLDING TIME OF CORRELATION FUNCTION
 !     RTCPART     R    TIME CORRELATED PART OF OBS ERROR.
-      LOGICAL LTC 
-      INTEGER NTCOBS 
-      INTEGER NTCOBS_L
-      INTEGER NTCLOC 
-      REAL RTCEFT 
-      REAL RTCPART 
+LOGICAL LTC
+INTEGER_M :: NTCOBS
+INTEGER_M :: NTCOBS_L
+INTEGER_M :: NTCLOC
+REAL_B :: RTCEFT
+REAL_B :: RTCPART
 !     NTCOFF      I    OFFSETS TO STATION LOCATIONS IN THE OTHER ARRAYS
 !     NTCOWN      I    OWNER PROCESSOR
 !     NTCTIM      I    REFERENCE TIME (In minutes as given by REFTIM)
@@ -234,21 +238,21 @@
 !     NTCABN_L    I    ABSOLUTE OBSERVATION NUMBER, OWN PE ONLY
 !     NTCOPT_L    I    OBSERVATION POINTER, OWN PE ONLY
 !     NTCDPT_L    I    DATUM POSITION POINTER, OWN PE ONLY
-      INTEGER,ALLOCATABLE:: NTCOFF(:) 
-      INTEGER,ALLOCATABLE:: NTCOWN(:) 
-      INTEGER,ALLOCATABLE:: NTCTIM(:) 
-      INTEGER,ALLOCATABLE:: NTCVOI(:) 
-      INTEGER,ALLOCATABLE:: NTCIXG_L(:) 
-      INTEGER,ALLOCATABLE:: NTCONM_L(:) 
-      INTEGER,ALLOCATABLE:: NTCABN_L(:) 
-      INTEGER,ALLOCATABLE:: NTCOPT_L(:) 
-      INTEGER,ALLOCATABLE:: NTCDPT_L(:) 
+INTEGER_M,ALLOCATABLE:: NTCOFF(:)
+INTEGER_M,ALLOCATABLE:: NTCOWN(:)
+INTEGER_M,ALLOCATABLE:: NTCTIM(:)
+INTEGER_M,ALLOCATABLE:: NTCVOI(:)
+INTEGER_M,ALLOCATABLE:: NTCIXG_L(:)
+INTEGER_M,ALLOCATABLE:: NTCONM_L(:)
+INTEGER_M,ALLOCATABLE:: NTCABN_L(:)
+INTEGER_M,ALLOCATABLE:: NTCOPT_L(:)
+INTEGER_M,ALLOCATABLE:: NTCDPT_L(:)
 !     RTCNDP      R    NORMALIZED DEPARTURES (PRESSURE OR GEOPOTENTIAL)
 !     RTCAQC      R    PROBABILITY OF GROSS ERROR
 !     RTCLQC      R    RANGE OF POSSIBLE VALUES
-      REAL,ALLOCATABLE:: RTCNDP(:) 
-      REAL,ALLOCATABLE:: RTCAQC(:) 
-      REAL,ALLOCATABLE:: RTCLQC(:) 
+REAL_B,ALLOCATABLE:: RTCNDP(:)
+REAL_B,ALLOCATABLE:: RTCAQC(:)
+REAL_B,ALLOCATABLE:: RTCLQC(:)
 
 !* AIREP-wind space correlation
 !     LAUSC       L    SWITCH FOR AIREP SPACE CORRELATION
@@ -258,13 +262,13 @@
 !     NAUSCMAX    I    MAX NUMBER OF AIREP CORRELATED DATA AT ONE LOCATION
 !     RAUSCPART   R    CORRELATED PART OF AIREP OBS ERROR.
 !     RAUSCEFD    R    E-FOLDING DISTANCE OF AIREP CORRELATION FUNCTION
-      LOGICAL LAUSC
-      INTEGER NAUSCOBS 
-      INTEGER NAUSCOBS_L
-      INTEGER NAUSCLOC 
-      INTEGER NAUSCMAX 
-      REAL RAUSCPART
-      REAL RAUSCEFD
+LOGICAL LAUSC
+INTEGER_M :: NAUSCOBS
+INTEGER_M :: NAUSCOBS_L
+INTEGER_M :: NAUSCLOC
+INTEGER_M :: NAUSCMAX
+REAL_B :: RAUSCPART
+REAL_B :: RAUSCEFD
 
 !     NAUSCOFF    I    OFFSETS TO STATION LOCATIONS IN THE OTHER ARRAYS
 !     NAUSCOWN    I    OWNER PROCESSOR
@@ -274,25 +278,25 @@
 !     NAUSCABN_L  I    ABSOLUTE OBSERVATION NUMBER, OWN PE ONLY
 !     NAUSCOPT_L  I    OBSERVATION POINTER, OWN PE ONLY
 !     NAUSCDPT_L  I    DATUM POSITION POINTER, OWN PE ONLY
-      INTEGER,ALLOCATABLE:: NAUSCOFF(:) 
-      INTEGER,ALLOCATABLE:: NAUSCOWN(:) 
-      INTEGER,ALLOCATABLE:: NAUSCVOI(:) 
-      INTEGER,ALLOCATABLE:: NAUSCIXG_L(:) 
-      INTEGER,ALLOCATABLE:: NAUSCONM_L(:) 
-      INTEGER,ALLOCATABLE:: NAUSCABN_L(:) 
-      INTEGER,ALLOCATABLE:: NAUSCOPT_L(:) 
-      INTEGER,ALLOCATABLE:: NAUSCDPT_L(:) 
+INTEGER_M,ALLOCATABLE:: NAUSCOFF(:)
+INTEGER_M,ALLOCATABLE:: NAUSCOWN(:)
+INTEGER_M,ALLOCATABLE:: NAUSCVOI(:)
+INTEGER_M,ALLOCATABLE:: NAUSCIXG_L(:)
+INTEGER_M,ALLOCATABLE:: NAUSCONM_L(:)
+INTEGER_M,ALLOCATABLE:: NAUSCABN_L(:)
+INTEGER_M,ALLOCATABLE:: NAUSCOPT_L(:)
+INTEGER_M,ALLOCATABLE:: NAUSCDPT_L(:)
 
 !     RAUSCNDP    R    NORMALIZED DEPARTURES, U,V-components
 !     RAUSCAQC    R    PROBABILITY OF GROSS ERROR (Assumed same for U and V)
 !     RAUSCLQC    R    RANGE OF POSSIBLE VALUES           - " -
 !     RAUSCLAT    R    LATITUDE
 !     RAUSCLON    R    LONGITUDE
-      REAL,ALLOCATABLE:: RAUSCNDP(:,:) 
-      REAL,ALLOCATABLE:: RAUSCAQC(:) 
-      REAL,ALLOCATABLE:: RAUSCLQC(:) 
-      REAL,ALLOCATABLE:: RAUSCLAT(:) 
-      REAL,ALLOCATABLE:: RAUSCLON(:) 
+REAL_B,ALLOCATABLE:: RAUSCNDP(:,:)
+REAL_B,ALLOCATABLE:: RAUSCAQC(:)
+REAL_B,ALLOCATABLE:: RAUSCLQC(:)
+REAL_B,ALLOCATABLE:: RAUSCLAT(:)
+REAL_B,ALLOCATABLE:: RAUSCLON(:)
 
 !* AIREP-temperature space correlation
 !     LATSC       L    SWITCH FOR AIREP SPACE CORRELATION
@@ -302,13 +306,13 @@
 !     NATSCMAX    I    MAX NUMBER OF AIREP CORRELATED DATA AT ONE LOCATION
 !     RATSCPART   R    CORRELATED PART OF AIREP OBS ERROR.
 !     RATSCEFD    R    E-FOLDING DISTANCE OF AIREP CORRELATION FUNCTION
-      LOGICAL LATSC
-      INTEGER NATSCOBS 
-      INTEGER NATSCOBS_L
-      INTEGER NATSCLOC 
-      INTEGER NATSCMAX 
-      REAL RATSCPART
-      REAL RATSCEFD
+LOGICAL LATSC
+INTEGER_M :: NATSCOBS
+INTEGER_M :: NATSCOBS_L
+INTEGER_M :: NATSCLOC
+INTEGER_M :: NATSCMAX
+REAL_B :: RATSCPART
+REAL_B :: RATSCEFD
 
 !     NATSCOFF    I    OFFSETS TO STATION LOCATIONS IN THE OTHER ARRAYS
 !     NATSCOWN    I    OWNER PROCESSOR
@@ -318,25 +322,25 @@
 !     NATSCABN_L  I    ABSOLUTE OBSERVATION NUMBER, OWN PE ONLY
 !     NATSCOPT_L  I    OBSERVATION POINTER, OWN PE ONLY
 !     NATSCDPT_L  I    DATUM POSITION POINTER, OWN PE ONLY
-      INTEGER,ALLOCATABLE:: NATSCOFF(:) 
-      INTEGER,ALLOCATABLE:: NATSCOWN(:) 
-      INTEGER,ALLOCATABLE:: NATSCVOI(:) 
-      INTEGER,ALLOCATABLE:: NATSCIXG_L(:) 
-      INTEGER,ALLOCATABLE:: NATSCONM_L(:) 
-      INTEGER,ALLOCATABLE:: NATSCABN_L(:) 
-      INTEGER,ALLOCATABLE:: NATSCOPT_L(:) 
-      INTEGER,ALLOCATABLE:: NATSCDPT_L(:) 
+INTEGER_M,ALLOCATABLE:: NATSCOFF(:)
+INTEGER_M,ALLOCATABLE:: NATSCOWN(:)
+INTEGER_M,ALLOCATABLE:: NATSCVOI(:)
+INTEGER_M,ALLOCATABLE:: NATSCIXG_L(:)
+INTEGER_M,ALLOCATABLE:: NATSCONM_L(:)
+INTEGER_M,ALLOCATABLE:: NATSCABN_L(:)
+INTEGER_M,ALLOCATABLE:: NATSCOPT_L(:)
+INTEGER_M,ALLOCATABLE:: NATSCDPT_L(:)
 
 !     RATSCNDP    R    NORMALIZED DEPARTURES
 !     RATSCAQC    R    PROBABILITY OF GROSS ERROR
 !     RATSCLQC    R    RANGE OF POSSIBLE VALUES
 !     RATSCLAT    R    LATITUDE
 !     RATSCLON    R    LONGITUDE
-      REAL,ALLOCATABLE:: RATSCNDP(:) 
-      REAL,ALLOCATABLE:: RATSCAQC(:) 
-      REAL,ALLOCATABLE:: RATSCLQC(:) 
-      REAL,ALLOCATABLE:: RATSCLAT(:) 
-      REAL,ALLOCATABLE:: RATSCLON(:) 
+REAL_B,ALLOCATABLE:: RATSCNDP(:)
+REAL_B,ALLOCATABLE:: RATSCAQC(:)
+REAL_B,ALLOCATABLE:: RATSCLQC(:)
+REAL_B,ALLOCATABLE:: RATSCLAT(:)
+REAL_B,ALLOCATABLE:: RATSCLON(:)
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCOSJO
+END MODULE YOMCOSJO

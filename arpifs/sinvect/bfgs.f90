@@ -1,4 +1,4 @@
-      subroutine bfgs (pin,pout,psy,kpdim,kp,kip,pscale,ldmpcgl)
+subroutine bfgs (pin,pout,psy,kpdim,kp,kip,pscale,ldmpcgl)
 
 !-----------------------------------------------------------------------
 
@@ -12,7 +12,7 @@
 !   Interface
 !   ---------
 !        CALL BFGS (pin,pout,psy,kpdim,kp,kip,pscale)
-!
+
 !   Explicit Arguments
 !   ------------------
 !                       pin  - input vector.
@@ -52,43 +52,47 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
+USE YOM_DISTRIBUTED_VECTORS
 
-      INTEGER,                   INTENT(in)  :: kp,kip,kpdim
-      REAL,                      INTENT(in)  :: pscale
-      LOGICAL,                   INTENT(in)  :: ldmpcgl
-      TYPE (distributed_vector), INTENT(in)  :: pin
-      TYPE (distributed_vector), INTENT(in), DIMENSION(kpdim,2) :: psy
-      TYPE (distributed_vector), INTENT(out) :: pout
 
-      REAL    :: zr
-      INTEGER :: i,j
-      REAL, DIMENSION(kp) :: zalpha
+IMPLICIT NONE
 
-      pout%local(:) = pin%local(:)
 
-      i=kip
-      do j=kp,1,-1
-        zr = DOT_PRODUCT(psy(i,1),pout)
-        pout%local(:) = pout%local(:) - zr*psy(i,2)%local(:)
-        zalpha(j) = zr
-        i=i-1
-        if (i.eq.0) i=kpdim
-      enddo
+INTEGER_M,                   INTENT(in)  :: kp,kip,kpdim
+REAL_B,                      INTENT(in)  :: pscale
+LOGICAL,                   INTENT(in)  :: ldmpcgl
+TYPE (distributed_vector), INTENT(in)  :: pin
+TYPE (distributed_vector), INTENT(in), DIMENSION(kpdim,2) :: psy
+TYPE (distributed_vector), INTENT(out) :: pout
 
-      if (ldmpcgl) then
-        call precond (pout%global_length,pout,-1)
-      else
-        pout%local(:) = pscale*pout%local(:)
-      endif
+REAL_B    :: zr
+INTEGER_M :: i,j
+REAL_B, DIMENSION(kp) :: zalpha
 
-      do j=1,kp
-        i = 1+mod(i,kpdim)
-        zr = zalpha(j)-DOT_PRODUCT(pout,psy(i,2))
-        pout%local(:) = pout%local(:) + zr*psy(i,1)%local(:)
-      enddo
+pout%local(:) = pin%local(:)
 
-      RETURN
-      END SUBROUTINE bfgs
+i=kip
+do j=kp,1,-1
+  zr = DOT_PRODUCT(psy(i,1),pout)
+  pout%local(:) = pout%local(:) - zr*psy(i,2)%local(:)
+  zalpha(j) = zr
+  i=i-1
+  if (i == 0) i=kpdim
+enddo
+
+if (ldmpcgl) then
+  call precond (pout%global_length,pout,-1)
+else
+  pout%local(:) = pscale*pout%local(:)
+endif
+
+do j=1,kp
+  i = 1+mod(i,kpdim)
+  zr = zalpha(j)-DOT_PRODUCT(pout,psy(i,2))
+  pout%local(:) = pout%local(:) + zr*psy(i,1)%local(:)
+enddo
+
+RETURN
+END SUBROUTINE bfgs

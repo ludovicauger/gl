@@ -1,25 +1,29 @@
-      MODULE YOEPHLI
+MODULE YOEPHLI
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOEPHLI* CONTAINS CONSTANTS FOR THE LINEARIZED PHYSICS
 !     ------------------------------------------------------------------
 
-      LOGICAL LPHYLIN 
+LOGICAL LPHYLIN
 
-      REAL RLPTRC 
-      REAL RLPAL1 
-      REAL RLPAL2 
-      REAL RLPBB 
-      REAL RLPCC 
-      REAL RLPDD 
-      REAL RLPMIXL 
-      REAL RLPBETA 
-      REAL RLPDRAG 
-      REAL RLPEVAP 
-      REAL RLPP00 
+REAL_B :: RLPTRC
+REAL_B :: RLPAL1
+REAL_B :: RLPAL2
+REAL_B :: RLPBB
+REAL_B :: RLPCC
+REAL_B :: RLPDD
+REAL_B :: RLPMIXL
+REAL_B :: RLPBETA
+REAL_B :: RLPDRAG
+REAL_B :: RLPEVAP
+REAL_B :: RLPP00
 
 !*     *YOEPHLI* CONTAINS CONSTANTS NEEDED BY 
 !     THE LINEARIZED PHYSICS
@@ -46,4 +50,4 @@
 !     *LPHYLIN*   LOGICAL  TRUE WHEN LINEARIZED PHYSICS IS ACTIVATED 
 
 !     ------------------------------------------------------------------
-      END MODULE YOEPHLI
+END MODULE YOEPHLI

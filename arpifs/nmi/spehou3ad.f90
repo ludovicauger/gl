@@ -1,10 +1,12 @@
-      SUBROUTINE SPEHOU3AD(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
+SUBROUTINE SPEHOU3AD(PVORI,PDIVI,PHGTI,PFO,KVMO,KM)
 
 
-      USE YOMCT0   , ONLY : LIOHOU
-      USE YOMDIM   , ONLY : NCMAX    ,NXMAX
-      USE YOMIOS   , ONLY : NIOSPH
-      USE YOMSPHB  , ONLY : SPHBUF   ,NSTASPHB
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LIOHOU
+USE YOMDIM   , ONLY : NCMAX    ,NXMAX
+USE YOMIOS   , ONLY : NIOSPH
+USE YOMSPHB  , ONLY : SPHBUF   ,NSTASPHB
 
 #ifdef DOC
 !**** *SPEHOU3AD* - ROUTINE TO TRANSFORM FROM "STANDARD SPACE" TO
@@ -52,79 +54,89 @@
 !     ------------------------------------------------------------------
 
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PVORI(2*(NCMAX+1-KM)),PDIVI(2*(NCMAX+1-KM)),
-     &     PHGTI(2*(NCMAX+1-KM))
-      REAL ZVORI(2*(NCMAX+1-KM)),ZDIVI(2*(NCMAX+1-KM)),
-     &     ZHGTI(2*(NCMAX+1-KM))
-      REAL ZF1(6*(NXMAX+1-KM)),   PFO(6*(NXMAX+1-KM))
-      REAL ZVSPH(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512)
-      INTEGER LOC
 
-      IXP=(MIN(1,KM)+1)*(NCMAX+1-KM)
-      DO JJ=1,IXP
-        ZHGTI(JJ) = 0.
-        ZDIVI(JJ) = 0.
-        ZVORI(JJ) = 0.
-      ENDDO
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+INTEGER_M :: KVMO
+
+
+REAL_B :: PVORI(2*(NCMAX+1-KM)),PDIVI(2*(NCMAX+1-KM)),PHGTI(2*(NCMAX+1-KM))
+REAL_B :: ZVORI(2*(NCMAX+1-KM)),ZDIVI(2*(NCMAX+1-KM)),ZHGTI(2*(NCMAX+1-KM))
+REAL_B :: ZF1(6*(NXMAX+1-KM)),   PFO(6*(NXMAX+1-KM))
+REAL_B :: ZVSPH(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512)
+INTEGER_M :: LOC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUF, IJ, IORDR, IREC, IRLEN, IXP, JJ
+
+
+IXP=(MIN(1,KM)+1)*(NCMAX+1-KM)
+DO JJ=1,IXP
+  ZHGTI(JJ) = _ZERO_
+  ZDIVI(JJ) = _ZERO_
+  ZVORI(JJ) = _ZERO_
+ENDDO
 !     ------------------------------------------------------------------
 
 !        2.    GO INTO NORMAL MODE SPACE.
 
 
-      IREC=(KVMO-1)*(NXMAX+1)+KM+1
-      IORDR=3*(NXMAX-KM+1)
-      IF(LIOHOU) THEN
-        IBUF=LOC(ZVSPH)
-        IRLEN=((IORDR*IORDR-1)/512+1)*512
-        CALL MIOREAD(NIOSPH,IREC,IRLEN,IBUF,'WAIT')
-        CALL MXMAOP(ZVSPH,IORDR,1,PFO,2,1,ZF1,2,1,IORDR,IORDR,2)
-      ELSE
-        CALL MXMAOP(SPHBUF(NSTASPHB(IREC)+1),IORDR,1,PFO,2,1,ZF1,2,1,
-     &   IORDR,IORDR,2)
-      ENDIF
+IREC=(KVMO-1)*(NXMAX+1)+KM+1
+IORDR=3*(NXMAX-KM+1)
+IF(LIOHOU) THEN
+  IBUF=LOC(ZVSPH)
+  IRLEN=((IORDR*IORDR-1)/512+1)*512
+  CALL MIOREAD(NIOSPH,IREC,IRLEN,IBUF,'WAIT')
+  CALL MXMAOP(ZVSPH,IORDR,1,PFO,2,1,ZF1,2,1,IORDR,IORDR,2)
+ELSE
+  CALL MXMAOP(SPHBUF(NSTASPHB(IREC)+1),IORDR,1,PFO,2,1,ZF1,2,1,IORDR,IORDR,2)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       1.    RE-ORDER AND NORMALIZE FIELDS.
 !              ------------------------------
 
-      CALL REORDO3AD(ZF1,ZVORI,ZDIVI,ZHGTI,KVMO,KM,1)
+CALL REORDO3AD(ZF1,ZVORI,ZDIVI,ZHGTI,KVMO,KM,1)
 
 !     ------------------------------------------------------------------
 
 !*       0.    EXTRACTION OF T"NXMAX" FIELDS.
 !              ------------------------------
 
-      IF (KM.EQ.0) THEN
-        DO JJ=1,NXMAX+1
-          PHGTI(JJ) = PHGTI(JJ) + ZHGTI(JJ)
-          ZHGTI(JJ) = 0.
-          PDIVI(JJ) = PDIVI(JJ) + ZDIVI(JJ)
-          ZDIVI(JJ) = 0.
-          PVORI(JJ) = PVORI(JJ) + ZVORI(JJ)
-          ZVORI(JJ) = 0.
-        ENDDO
-      ELSE
-        DO JJ=1,NXMAX+1-KM
-          IJ=JJ+NCMAX+1-KM
-          PHGTI(JJ) = PHGTI(JJ) + ZHGTI(JJ)
-          ZHGTI(JJ) = 0.
-          PHGTI(IJ) = PHGTI(IJ) + ZHGTI(IJ)
-          ZHGTI(IJ) = 0.
-          PDIVI(JJ) = PDIVI(JJ) + ZDIVI(JJ)
-          ZDIVI(JJ) = 0.
-          PDIVI(IJ) = PDIVI(IJ) + ZDIVI(IJ)
-          ZDIVI(IJ) = 0.
-          PVORI(JJ) = PVORI(JJ) + ZVORI(JJ)
-          ZVORI(JJ) = 0.
-          PVORI(IJ) = PVORI(IJ) + ZVORI(IJ)
-          ZVORI(IJ) = 0.
-        ENDDO
-      ENDIF
+IF (KM == 0) THEN
+  DO JJ=1,NXMAX+1
+    PHGTI(JJ) = PHGTI(JJ) + ZHGTI(JJ)
+    ZHGTI(JJ) = _ZERO_
+    PDIVI(JJ) = PDIVI(JJ) + ZDIVI(JJ)
+    ZDIVI(JJ) = _ZERO_
+    PVORI(JJ) = PVORI(JJ) + ZVORI(JJ)
+    ZVORI(JJ) = _ZERO_
+  ENDDO
+ELSE
+  DO JJ=1,NXMAX+1-KM
+    IJ=JJ+NCMAX+1-KM
+    PHGTI(JJ) = PHGTI(JJ) + ZHGTI(JJ)
+    ZHGTI(JJ) = _ZERO_
+    PHGTI(IJ) = PHGTI(IJ) + ZHGTI(IJ)
+    ZHGTI(IJ) = _ZERO_
+    PDIVI(JJ) = PDIVI(JJ) + ZDIVI(JJ)
+    ZDIVI(JJ) = _ZERO_
+    PDIVI(IJ) = PDIVI(IJ) + ZDIVI(IJ)
+    ZDIVI(IJ) = _ZERO_
+    PVORI(JJ) = PVORI(JJ) + ZVORI(JJ)
+    ZVORI(JJ) = _ZERO_
+    PVORI(IJ) = PVORI(IJ) + ZVORI(IJ)
+    ZVORI(IJ) = _ZERO_
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPEHOU3AD
+RETURN
+END SUBROUTINE SPEHOU3AD
+
 

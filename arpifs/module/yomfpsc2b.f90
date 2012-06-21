@@ -1,7 +1,11 @@
-      MODULE YOMFPSC2B
+MODULE YOMFPSC2B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,12 +16,12 @@
 ! NFPSORT     : global location of output point in post-processing buffer 
 ! NFPSTAP     : index of the first post-processing subrow for each model packet
 
-      INTEGER,ALLOCATABLE:: NFPSORT(:,:) 
-      INTEGER,ALLOCATABLE:: NFPSTAP(:) 
-      INTEGER,ALLOCATABLE:: NFPINT(:,:) 
+INTEGER_M,ALLOCATABLE:: NFPSORT(:,:)
+INTEGER_M,ALLOCATABLE:: NFPSTAP(:)
+INTEGER_M,ALLOCATABLE:: NFPINT(:,:)
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMFPSC2B
+END MODULE YOMFPSC2B

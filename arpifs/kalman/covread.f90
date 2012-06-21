@@ -1,4 +1,4 @@
-      SUBROUTINE COVREAD(KLUN)
+SUBROUTINE COVREAD(KLUN)
 
 !***  *COVREAD* reads and decompacts covariance matrix RCOVK
 
@@ -40,32 +40,45 @@
 !        Original : 91-11-06 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,RCOVK
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL ZHALF((NVADIM*(NVADIM+1))/2)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,RCOVK
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLUN
+
+
+REAL_B :: ZHALF((NVADIM*(NVADIM+1))/2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPTR, J1, J2
+
 !     ------------------------------------------------------------------
 
 !*    1. Read compact covariance vector
 !        ------------------------------
 
-      WRITE(NULOUT,*) 'READING COMPACT MATRIX FROM UNIT ',KLUN
-      READ(KLUN) ZHALF
+WRITE(NULOUT,*) 'READING COMPACT MATRIX FROM UNIT ',KLUN
+READ(KLUN) ZHALF
 
 !*    2. Decompact ZHALF into RCOVK symmetric matrix
 !     ----------------------------------------------
 
 
-      WRITE(NULOUT,*) 'DECOMPACTING READ VECTOR INTO RCOVK'
-      IPTR=1
-      DO J1=1,NVADIM
-        DO J2=1,J1
-          RCOVK(J1,J2)=ZHALF(IPTR)
-          RCOVK(J2,J1)=ZHALF(IPTR)
-          IPTR=IPTR+1
-        ENDDO
-      ENDDO
+WRITE(NULOUT,*) 'DECOMPACTING READ VECTOR INTO RCOVK'
+IPTR=1
+DO J1=1,NVADIM
+  DO J2=1,J1
+    RCOVK(J1,J2)=ZHALF(IPTR)
+    RCOVK(J2,J1)=ZHALF(IPTR)
+    IPTR=IPTR+1
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVREAD
+RETURN
+END SUBROUTINE COVREAD

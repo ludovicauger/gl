@@ -1,4 +1,4 @@
-      MODULE YOMTNEWT
+MODULE YOMTNEWT
 
 !     ------------------------------------------------------------------
 
@@ -15,20 +15,24 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
 
-      LOGICAL LTNEWT
-      LOGICAL LSIMPLE
 
-      INTEGER NITERIN
-      INTEGER MEMTN
-      REAL    GREDTN
+IMPLICIT NONE
 
-      TYPE(distributed_vector) :: GFULL
-      TYPE(distributed_vector) :: GFIRST
-      TYPE(distributed_vector) :: XFIRST
+SAVE
 
-      END MODULE YOMTNEWT
+LOGICAL LTNEWT
+LOGICAL LSIMPLE
+
+INTEGER_M :: NITERIN
+INTEGER_M :: MEMTN
+REAL_B ::    GREDTN
+
+TYPE(distributed_vector) :: GFULL
+TYPE(distributed_vector) :: GFIRST
+TYPE(distributed_vector) :: XFIRST
+
+END MODULE YOMTNEWT

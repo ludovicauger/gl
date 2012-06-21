@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMBDFP
+SUBROUTINE SUCMBDFP
 
 !**** SUBROUTINE SUCMBDFP - CMA FIXED PART BODY ENTRY PACKED
 !                           INFO. FORMAT
@@ -33,16 +33,17 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBPFOC ,NCMBVFBP ,NCMBVFOC ,
-     &            NCMBHSBP ,NCMBHSOC ,NCMBQSBP ,NCMBQSOC ,NCMBORBP ,
-     &            NCMBOROC ,NCMBFLBP ,NCMBFLOC ,NCMBSHBP ,NCMBSHOC ,
-     &            NCMBPABP ,NCMBPAOC ,NCMBUABP ,NCMBUAOC ,NCMAFFBP ,
-     &            NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,NCMADFBP ,NCMADFOC ,
-     &            NCMAVFBP ,NCMAVFOC ,NCMABFBP ,NCMABFOC ,NCMDACBP ,
-     &            NCMDACOC ,NCMDPABP ,NCMDPAOC ,NCMDREBP ,NCMDREOC ,
-     &            NCMDBLBP ,NCMDBLOC
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBPFOC ,NCMBVFBP ,NCMBVFOC ,&
+            &NCMBHSBP ,NCMBHSOC ,NCMBQSBP ,NCMBQSOC ,NCMBORBP ,&
+            &NCMBOROC ,NCMBFLBP ,NCMBFLOC ,NCMBSHBP ,NCMBSHOC ,&
+            &NCMBPABP ,NCMBPAOC ,NCMBUABP ,NCMBUAOC ,NCMAFFBP ,&
+            &NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,NCMADFBP ,NCMADFOC ,&
+            &NCMAVFBP ,NCMAVFOC ,NCMABFBP ,NCMABFOC ,NCMDACBP ,&
+            &NCMDACOC ,NCMDPABP ,NCMDPAOC ,NCMDREBP ,NCMDREOC ,&
+            &NCMDBLBP ,NCMDBLOC
+
 !*
 
 !        1.       RDB PRESSURE/VARIABLE FLAGS
@@ -51,13 +52,15 @@
 
 !*          1.1   PRESSURE FLAGS
 
-      NCMBPFBP =  0
-      NCMBPFOC = 15
+
+IMPLICIT NONE
+NCMBPFBP =  0
+NCMBPFOC = 15
 
 !*          1.2   VARIABLE FLAGS
 
-      NCMBVFBP = 15
-      NCMBVFOC = 15
+NCMBVFBP = 15
+NCMBVFOC = 15
 
 !*          1.3   VARIABLE/VARIABLE FLAGS INNER STRUCTURE:
 !                   BIT  0    - 1 HUMAN MONITOR SUBS.
@@ -83,38 +86,38 @@
 
 !*          1.3.1 HUMAN MONITOR SUBS.
 
-      NCMBHSBP =  0
-      NCMBHSOC =  1
+NCMBHSBP =  0
+NCMBHSOC =  1
 
 !*          1.3.2 Q/C SUBS.
 
-      NCMBQSBP =  1
-      NCMBQSOC =  1
+NCMBQSBP =  1
+NCMBQSOC =  1
 
 !*          1.3.3 OVER-RIDE FLAG
 
-      NCMBORBP =  2
-      NCMBOROC =  1
+NCMBORBP =  2
+NCMBOROC =  1
 
 !*          1.3.4 VARIABLE FLAGS
 
-      NCMBFLBP =  3
-      NCMBFLOC =  2
+NCMBFLBP =  3
+NCMBFLOC =  2
 
 !*          1.3.5 PARAM FLAG SET BY HUMAN MONITOR/QC
 
-      NCMBSHBP =  5
-      NCMBSHOC =  1
+NCMBSHBP =  5
+NCMBSHOC =  1
 
 !*          1.3.6 PARAM JUDGED CORRECT BY PREV. ANAL.
 
-      NCMBPABP =  6
-      NCMBPAOC =  2
+NCMBPABP =  6
+NCMBPAOC =  2
 
 !*          1.3.7 PARAM WAS USED BY PREVIOUS ANALYSIS
 
-      NCMBUABP =  8
-      NCMBUAOC =  1
+NCMBUABP =  8
+NCMBUAOC =  1
 !*
 !-----------------------------------------------------------------------
 
@@ -124,28 +127,28 @@
 
 !*          2.1   FINAL FLAG
 
-      NCMAFFBP =  0
-      NCMAFFOC =  4
+NCMAFFBP =  0
+NCMAFFOC =  4
 
 !*          2.2   FIRST GUESS FLAG
 
-      NCMAGFBP =  4
-      NCMAGFOC =  4
+NCMAGFBP =  4
+NCMAGFOC =  4
 
 !*          2.3   DEPARTURE FLAG
 
-      NCMADFBP =  8
-      NCMADFOC =  4
+NCMADFBP =  8
+NCMADFOC =  4
 
 !*          2.4   VARIATIONAL QUALITY CONTROL FLAG
 
-      NCMAVFBP = 12
-      NCMAVFOC =  4
+NCMAVFBP = 12
+NCMAVFOC =  4
 
 !*          2.5   BLACKLIST FLAG
 
-      NCMABFBP = 16
-      NCMABFOC =  4
+NCMABFBP = 16
+NCMABFOC =  4
 !*
 !-----------------------------------------------------------------------
 
@@ -159,23 +162,23 @@
 
 !*          3.1   ACTIVE DATUM
 
-      NCMDACBP=   0
-      NCMDACOC=   1
+NCMDACBP=   0
+NCMDACOC=   1
 
 !*          3.2   PASSIVE DATUM
 
-      NCMDPABP=   1
-      NCMDPAOC=   1
+NCMDPABP=   1
+NCMDPAOC=   1
 
 !*          3.3   REJECTED DATUM
 
-      NCMDREBP=   2
-      NCMDREOC=   1
+NCMDREBP=   2
+NCMDREOC=   1
 
 !*          3.4   BLACKLISTED DATUM
 
-      NCMDBLBP=   3
-      NCMDBLOC=   1
+NCMDBLBP=   3
+NCMDBLOC=   1
 !*
 !-----------------------------------------------------------------------
 
@@ -198,5 +201,5 @@
 !        6.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMBDFP
+RETURN
+END SUBROUTINE SUCMBDFP

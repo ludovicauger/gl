@@ -1,4 +1,4 @@
-      SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
+SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**** *SITNU*   - Continuity equation for semi-implicit.
 
@@ -49,43 +49,58 @@
 !        MPP group  95-10-01 Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RKAPPA
-      USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,
-     &            SITR     ,SIRPRN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP(KNLON)
-      REAL ZSDIV(KNLON,0:NFLEVG)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RKAPPA
+USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
+            &SITR     ,SIRPRN
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
+
+
+REAL_B :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP(KNLON)
+REAL_B :: ZSDIV(KNLON,0:NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDT, JLEV, JLON
+
 !     ------------------------------------------------------------------
 
 !*       1.    SUM DIVERGENCE AND COMPUTES TEMPERATURE.
 !              ----------------------------------------
 
-      DO JLON=1,KNLON
-        ZSDIV(JLON,0)=0.
-      ENDDO
-      DO JLEV=1,NFLEVG
-        DO JLON=1,KNLON
-          IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-          ZSDIV(JLON,JLEV)=ZSDIV(JLON,JLEV-1)+PD(IDT)*SIDELP(JLEV)
-          PT(IDT)=RKAPPA*SITR*(SIRDEL(JLEV)*SILNPR(JLEV)*ZSDIV(JLON,
-     &     JLEV-1)
-     &     +SIALPH(JLEV)*PD(IDT))
-        ENDDO
-      ENDDO
+DO JLON=1,KNLON
+  ZSDIV(JLON,0)=_ZERO_
+ENDDO
+DO JLEV=1,NFLEVG
+  DO JLON=1,KNLON
+    IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+    ZSDIV(JLON,JLEV)=ZSDIV(JLON,JLEV-1)+PD(IDT)*SIDELP(JLEV)
+    PT(IDT)=RKAPPA*SITR*(SIRDEL(JLEV)*SILNPR(JLEV)*ZSDIV(JLON,&
+     &JLEV-1)&
+     &+SIALPH(JLEV)*PD(IDT))
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES SURFACE PRESSURE.
 !              --------------------------
 
-      DO JLON=1,KNLON
-        PSP(JLON)=ZSDIV(JLON,NFLEVG)*SIRPRN
-      ENDDO
+DO JLON=1,KNLON
+  PSP(JLON)=ZSDIV(JLON,NFLEVG)*SIRPRN
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SITNU
+RETURN
+END SUBROUTINE SITNU

@@ -1,17 +1,19 @@
-      SUBROUTINE NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA,KMTRA)
+SUBROUTINE NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA,KMTRA)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF
-      USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT
-      USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0
-      USE YOMJG    , ONLY : LSUBFG
-      USE YOMGRB   , ONLY : NSEC1
-      USE YOMMP    , ONLY : MYPROC
-      USE YOMCAIN  , ONLY : CAIN     ,CAININ
-      USE YOM_DISTRIBUTED_VECTORS
-      USE YOM_LCZTOIFS
-      USE SUB_SCAAS
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF
+USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT
+USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0
+USE YOMJG    , ONLY : LSUBFG
+USE YOMGRB   , ONLY : NSEC1
+USE YOMMP    , ONLY : MYPROC
+USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YOM_DISTRIBUTED_VECTORS
+USE YOM_LCZTOIFS
+USE SUB_SCAAS
 
 #ifdef DOC
 
@@ -48,7 +50,14 @@
 !        Mike Fisher    : 97-11-26 - Distributed memory version
 !     -----------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KMTRA
+
+
 !     -----------------------------------------------------------------
 
 !     -----------------------------------------------------------------
@@ -56,26 +65,37 @@
 !     -----------------------------------------------------------------
 !  EXTRA ARRAYS
 
-      INTEGER          INEIG, INNER, ISTART
-      REAL             ZEPS
-      REAL             ZRITZ(KWEIG),ZHES1(KWEIG,KWEIG), 
-     &                 ZHESS1(KWEIG,KWEIG), ZRV(KWEIG,KWEIG),
-     &                 ZRITZVL(KWEIG)
+INTEGER_M ::          INEIG, INNER, ISTART
+REAL_B ::             ZEPS
+REAL_B ::             ZRITZ(KWEIG),ZHES1(KWEIG,KWEIG),&
+                 &ZHESS1(KWEIG,KWEIG), ZRV(KWEIG,KWEIG),&
+                 &ZRITZVL(KWEIG)
 
-      TYPE (distributed_vector), DIMENSION(KWEIG) :: ZV,ZAV,ZBV
+TYPE (distributed_vector), DIMENSION(KWEIG) :: ZV,ZAV,ZBV
 
-      INTEGER          KDIM,KITER,KWEIG,KINNER
-      REAL             PKAPA
+INTEGER_M ::          KDIM,KITER,KWEIG,KINNER
+REAL_B ::             PKAPA
 
 !     -----------------------------------------------------------------
-      REAL ZVEIG(KDIM),ZWRK(KDIM),PVATRA(KMTRA)
+REAL_B :: ZVEIG(KDIM),ZWRK(KDIM),PVATRA(KMTRA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: i, IBND, IEIGOK, IERR, IINSV, IMSGLVL, IOMASTER,&
+             &IRET, IRITZ, IRITZREAD, ITYPE, J, JEIG, JN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLTOUCHQ
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, ZNORM, ZPREC
+
 !     -----------------------------------------------------------------
 
 !*    1. Memory check
 !     ---------------
 
-      WRITE(NULOUT,*) 'KMTRA= ',KMTRA
-      IF (KDIM.ne.NVADIM) CALL ABOR1 ('KDIM.ne.NVADIM in NALAN2')
+WRITE(NULOUT,*) 'KMTRA= ',KMTRA
+IF (KDIM /= NVADIM) CALL ABOR1 ('KDIM /= NVADIM in NALAN2')
 !     -----------------------------------------------------------------
 
 !*    2. Compute pointers
@@ -83,20 +103,20 @@
 
 !     Compute pointer for ZRITZ
 
-      IRITZ=1
+IRITZ=1
 
 !     Compute pointer for ZEps
 
-      IBND=KITER+1
+IBND=KITER+1
 
 !*    2.5 Allocate distributed vectors
 !     --------------------------------
 
-      DO i=1,KWEIG
-        call ALLOCATE_VECTOR (ZV(i),KDIM)
-        call ALLOCATE_VECTOR (ZAV(i),KDIM)
-        call ALLOCATE_VECTOR (ZBV(i),KDIM)
-      ENDDO
+DO i=1,KWEIG
+  call ALLOCATE_VECTOR (ZV(i),KDIM)
+  call ALLOCATE_VECTOR (ZAV(i),KDIM)
+  call ALLOCATE_VECTOR (ZBV(i),KDIM)
+ENDDO
 
 !     -----------------------------------------------------------------
 
@@ -113,7 +133,7 @@
 
 
 
-      IMSGLVL=5
+IMSGLVL=5
 
 !c      IEV96=NULUSR2
 !c      IEV99=NULUSR5
@@ -124,12 +144,12 @@
 
 
 
-      ISTART = 1
-      INNER=KINNER
+ISTART = 1
+INNER=KINNER
 
 !*  create starting vector
 
-        ZV(1)=PVATRA(1:KDIM)
+ZV(1)=PVATRA(1:KDIM)
 
 ! Solve generalized eigensystem with the Jacobi-Davidson method
 ! of Sleijpen and van der Vorst
@@ -151,73 +171,73 @@
 ! On output the parameter ineig contains the number of converged 
 ! eigenpairs
 
-      DO J=1,KITER
-        ZRITZ(J)=11111.
-      ENDDO
+DO J=1,KITER
+  ZRITZ(J)=11111._JPRB
+ENDDO
 
-      ZEPS  = PKAPA
-      INEIG = KWEIG 
-      IEIGOK =0
-      IERR =0
-      CALL JACDAV( ZRITZ, ZV, INEIG, ISTART, KDIM, INNER,
-     &             KITER, ZEPS, ZAV, ZBV, ZHES1, 
-     &             ZHESS1, ZRV, ZRITZVL )
-      
-      WRITE(NULOUT,*) 'EIGENVALUES FOUND BY JD, INEIG= ',INEIG
-      WRITE(NULOUT,*)
-      DO J=1,KITER
-        WRITE(NULOUT,*) J,ZRITZ(J)
-      ENDDO
+ZEPS  = PKAPA
+INEIG = KWEIG
+IEIGOK =0
+IERR =0
+CALL JACDAV( ZRITZ, ZV, INEIG, ISTART, KDIM, INNER,&
+             &KITER, ZEPS, ZAV, ZBV, ZHES1, &
+             &ZHESS1, ZRV, ZRITZVL )
 
-      WRITE(NULOUT,'('' >> Sub NALAN2 <<'')')
-      WRITE(NULOUT,'('' JD parameters after call JACDAV'')')
-      WRITE(NULOUT,'('' - problem dim          = '',I10)') KDIM
-      WRITE(NULOUT,'('' - max num of iter      = '',I10)') KITER
-      WRITE(NULOUT,'('' - max num of wanted eig= '',I10)') KWEIG
-      WRITE(NULOUT,'('' - JD steps taken      = '',I10)')  KITER
-      WRITE(NULOUT,'('' - JD inner iterations = '',I10)')  INNER
-      WRITE(NULOUT,'('' - OK pairs for machine = '',I10)') IEIGOK
-      WRITE(NULOUT,'('' - accept accuracy      = '',E10.5)') PKAPA
-      WRITE(NULOUT,'('' - Error status         = '',I10)') IERR
+WRITE(NULOUT,*) 'EIGENVALUES FOUND BY JD, INEIG= ',INEIG
+WRITE(NULOUT,*)
+DO J=1,KITER
+  WRITE(NULOUT,*) J,ZRITZ(J)
+ENDDO
+
+WRITE(NULOUT,'('' >> Sub NALAN2 <<'')')
+WRITE(NULOUT,'('' JD parameters after call JACDAV'')')
+WRITE(NULOUT,'('' - problem dim          = '',I10)') KDIM
+WRITE(NULOUT,'('' - max num of iter      = '',I10)') KITER
+WRITE(NULOUT,'('' - max num of wanted eig= '',I10)') KWEIG
+WRITE(NULOUT,'('' - JD steps taken      = '',I10)')  KITER
+WRITE(NULOUT,'('' - JD inner iterations = '',I10)')  INNER
+WRITE(NULOUT,'('' - OK pairs for machine = '',I10)') IEIGOK
+WRITE(NULOUT,'('' - accept accuracy      = '',E10.5)') PKAPA
+WRITE(NULOUT,'('' - Error status         = '',I10)') IERR
 !     -----------------------------------------------------------------
 
 !     Write in the job output all the eigenvalues
 
-      DO JN=1,KITER
-        PVATRA(IRITZ-1+JN)=ZRITZ(JN)
-        PVATRA(IBND-1+JN)=ZEPS
-      ENDDO
+DO JN=1,KITER
+  PVATRA(IRITZ-1+JN)=ZRITZ(JN)
+  PVATRA(IBND-1+JN)=ZEPS
+ENDDO
 
-      WRITE (NULOUT,'('' J ** RITZ ** EIG=SQRT(ABS(RITZ)) ** BND'')')
-      DO JN=1,KITER
-        ZPREC=0.0
-        IF(JN.LE.INEIG) THEN
-          WRITE(NULOUT,'(2X,I3,3(1X,E20.12),'' ** OK **'',1X,E9.4)')
-     &    JN, PVATRA(IRITZ-1+JN),
-     &    SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
-        ELSE
-          WRITE(NULOUT,'(2X,I3,3(1X,E20.12),''         '',1X,E9.4)')
-     &      JN, PVATRA(IRITZ-1+JN),
-     &      SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
-        ENDIF
-      ENDDO
+WRITE (NULOUT,'('' J ** RITZ ** EIG=SQRT(ABS(RITZ)) ** BND'')')
+DO JN=1,KITER
+  ZPREC=_ZERO_
+  IF(JN <= INEIG) THEN
+    WRITE(NULOUT,'(2X,I3,3(1X,E20.12),'' ** OK **'',1X,E9.4)')&
+     &JN, PVATRA(IRITZ-1+JN),&
+     &SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
+  ELSE
+    WRITE(NULOUT,'(2X,I3,3(1X,E20.12),''         '',1X,E9.4)')&
+     &JN, PVATRA(IRITZ-1+JN),&
+     &SQRT(ABS(PVATRA(IRITZ-1+JN))), PVATRA(IBND-1+JN), ZPREC
+  ENDIF
+ENDDO
 
-      WRITE(NULOUT,'('' >> Sub NALAN2 <<'')')
+WRITE(NULOUT,'('' >> Sub NALAN2 <<'')')
 
 !     -----------------------------------------------------------------
 
 !     Open svifs file svifs where SVs(t=0) are going to be written
 
-      IOMASTER=1
-      IF(MYPROC.EQ.IOMASTER) THEN
-        IRET=0
-        CALL PBOPEN(IINSV,'svifs','W',IRET)
-        IF(IRET.NE.0) THEN
-          WRITE(NULOUT,'('' >> Sub NALAN2: PBOPEN FAILED on svifs'')')
-          WRITE(NULOUT,'(''                IRET='',I10)') IRET
-          CALL ABOR1('NALAN2: PBOPEN ERROR')
-        ENDIF
-      ENDIF
+IOMASTER=1
+IF(MYPROC == IOMASTER) THEN
+  IRET=0
+  CALL PBOPEN(IINSV,'svifs','W',IRET)
+  IF(IRET /= 0) THEN
+    WRITE(NULOUT,'('' >> Sub NALAN2: PBOPEN FAILED on svifs'')')
+    WRITE(NULOUT,'(''                IRET='',I10)') IRET
+    CALL ABOR1('NALAN2: PBOPEN ERROR')
+  ENDIF
+ENDIF
 
 !     Define the number of SVs computed and set sector parameter
 
@@ -226,26 +246,26 @@
 
 ! INEIG contains the number of converged eigenvectors after jacdav
 
-      IRITZREAD=INEIG
+IRITZREAD=INEIG
 
-      NSEC1(44)=IRITZREAD
+NSEC1(44)=IRITZREAD
 
 ! From Euclidean space to spectral space
 
-      IF ((NLANTYPE.EQ.5).OR.(NLANTYPE.EQ.6).OR.
-     &    (NLANTYPE.EQ.8).OR.(NLANTYPE.EQ.9)) THEN
-        DO JEIG =1,INEIG
-          ZVEIG(:)=ZAV(JEIG)
-          ITYPE=1
-          CALL LCZTOIFS(ITYPE,ZVEIG,ZWRK)
-          ZBV(JEIG)=ZWRK(:)
-        ENDDO
-      ENDIF      
+IF ((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
+    &(NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN
+  DO JEIG =1,INEIG
+    ZVEIG(:)=ZAV(JEIG)
+    ITYPE=1
+    CALL LCZTOIFS(ITYPE,ZVEIG,ZWRK)
+    ZBV(JEIG)=ZWRK(:)
+  ENDDO
+ENDIF
 
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
 
-      DO JEIG =1,INEIG
+DO JEIG =1,INEIG
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
 
@@ -253,103 +273,102 @@
 !     - output IEV99 (MONTECARLO) from the fastest to the slowest
 
 !     -----------------------------------------------------------------
-        ZVEIG(:)=ZAV(JEIG)
+  ZVEIG(:)=ZAV(JEIG)
 
 !** check symmetry and some eigenpairs
 
-        CALL CHSYMEIG(ZVEIG,ZRITZ,KWEIG,JEIG,INEIG)
+  CALL CHSYMEIG(ZVEIG,ZRITZ,KWEIG,JEIG,INEIG)
 
 ! define 601 SCALP for normalizing SVs
 
-        NCONF=601
-        CALL SUSCAL
+  NCONF=601
+  CALL SUSCAL
 
 !     5.1 Coordinate transformation
 
-        IF(NLANTYPE.EQ.1) THEN
+  IF(NLANTYPE == 1) THEN
 
 !     - from pseudo-variables to IFS-variables
 
-          DO JN=1,KDIM
-            IF(SCALPSQRT(JN).EQ.0) THEN
-              Z=0.
-            ELSE
-              Z=1./SCALPSQRT(JN)
-            ENDIF
-            ZVEIG(JN)=ZVEIG(JN)*Z
-          ENDDO
+    DO JN=1,KDIM
+      IF(SCALPSQRT(JN) == 0) THEN
+        Z=_ZERO_
+      ELSE
+        Z=_ONE_/SCALPSQRT(JN)
+      ENDIF
+      ZVEIG(JN)=ZVEIG(JN)*Z
+    ENDDO
 
 !     - redefinition of norm at t0
 
-          IF (LNEWNORMT0) THEN
-            DO JN=1,KDIM
-              ZWRK(JN)=ZVEIG(JN)
-            ENDDO
-            CALL CHNORMTL(ZWRK,ZVEIG)
-          ENDIF
+    IF (LNEWNORMT0) THEN
+      DO JN=1,KDIM
+        ZWRK(JN)=ZVEIG(JN)
+      ENDDO
+      CALL CHNORMTL(ZWRK,ZVEIG)
+    ENDIF
 
 
-        ELSEIF(NLANTYPE.EQ.2.OR.NLANTYPE.EQ.3) THEN
+  ELSEIF(NLANTYPE == 2.OR.NLANTYPE == 3) THEN
 
 !     - coord transf from real to complex [ R(-1/2) ]
 
-          ITYPE=1
-          CALL LCZTOIFS (ITYPE,ZVEIG,ZWRK)
+    ITYPE=1
+    CALL LCZTOIFS (ITYPE,ZVEIG,ZWRK)
 
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-          CALL CAIN (ZWRK)
-          LLTOUCHQ=.FALSE.
-          CALL CVARU3I(LLTOUCHQ)
+    CALL CAIN (ZWRK)
+    LLTOUCHQ=.FALSE.
+    CALL CVARU3I(LLTOUCHQ)
 
 !     - from P to T,lnps variables
 
-          CALL CVARU2I
+    CALL CVARU2I
 
-          CALL CAININ (ZVEIG)
+    CALL CAININ (ZVEIG)
 
-        ELSEIF(NLANTYPE.EQ.4) THEN
+  ELSEIF(NLANTYPE == 4) THEN
 
-          DO JN=1,KDIM
-            IF(SCALPSQRT(JN).EQ.0) THEN
-              Z=0.
-            ELSE
-              Z=1./SCALPSQRT(JN)
-            ENDIF
-            ZVEIG(JN)=ZVEIG(JN)*Z
-          ENDDO
+    DO JN=1,KDIM
+      IF(SCALPSQRT(JN) == 0) THEN
+        Z=_ZERO_
+      ELSE
+        Z=_ONE_/SCALPSQRT(JN)
+      ENDIF
+      ZVEIG(JN)=ZVEIG(JN)*Z
+    ENDDO
 
 
-        ELSEIF((NLANTYPE.EQ.5).OR.(NLANTYPE.EQ.6).OR.
-     &   (NLANTYPE.EQ.8).OR.(NLANTYPE.EQ.9)) THEN
+  ELSEIF((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
+   &(NLANTYPE == 8).OR.(NLANTYPE == 9)) THEN
 
-          LSUBFG=.FALSE.
+    LSUBFG=.FALSE.
 
-          ZVEIG(:)=ZBV(JEIG)
-          CALL CAIN (ZVEIG)
-          CALL CHAVARIN
-          CALL CAININ (ZVEIG)
+    ZVEIG(:)=ZBV(JEIG)
+    CALL CAIN (ZVEIG)
+    CALL CHAVARIN
+    CALL CAININ (ZVEIG)
 
-          LSUBFG=.TRUE.
+    LSUBFG=.TRUE.
 
-        ENDIF
-     
-        IF(NLANTYPE.GT.1) THEN  
+  ENDIF
+
+  IF(NLANTYPE > 1) THEN
 
 !     - renormalize vectors so that to have unitary energy norm
 
-         
-          CALL SCAAS (KDIM,ZVEIG,ZVEIG,ZNORM)
-          ZNORM=SQRT(ZNORM)
-          WRITE(NULOUT,*) 'NCONF= ',NCONF
-          WRITE(NULOUT,'('' >> Sub NALAN2 - Normalization'')')
-          WRITE(NULOUT,'('' JEIG, SQRT(<V;E*V>)= '',I4,1X,E12.5)')
-     &     JEIG,ZNORM
-          DO JN=1,KDIM
-            ZVEIG(JN)=ZVEIG(JN)/ZNORM
-          ENDDO
-        ENDIF
+
+    CALL SCAAS (KDIM,ZVEIG,ZVEIG,ZNORM)
+    ZNORM=SQRT(ZNORM)
+    WRITE(NULOUT,*) 'NCONF= ',NCONF
+    WRITE(NULOUT,'('' >> Sub NALAN2 - Normalization'')')
+    WRITE(NULOUT,'('' JEIG, SQRT(<V;E*V>)= '',I4,1X,E12.5)')JEIG,ZNORM
+    DO JN=1,KDIM
+      ZVEIG(JN)=ZVEIG(JN)/ZNORM
+    ENDDO
+  ENDIF
 
 
 !     Define the SVs ordering number and the eigenvalue 
@@ -362,49 +381,50 @@
 !                    NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                    Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-        NSEC1(42)=JEIG
-        NSEC1(54)=NINT( LOG10(ZRITZ(JEIG))-5 )
-        NSEC1(55)=NINT( ZRITZ(JEIG)/(EXP(LOG(10.)*NSEC1(54))) )
+  NSEC1(42)=JEIG
+  NSEC1(54)=NINT( LOG10(ZRITZ(JEIG))-5 )
+  NSEC1(55)=NINT( ZRITZ(JEIG)/(EXP(LOG(10._JPRB)*NSEC1(54))) )
 
 !     Define the SVs number and the 
 
 !     5.2 Write the results in the output file IEV99 changing the output
 !         format (from IFS format to mars format)
 
-        CALL WRTLLCZ (IINSV,ZVEIG)
+  CALL WRTLLCZ (IINSV,ZVEIG)
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
-      
-      ENDDO
+
+ENDDO
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 
 !     Close svifs file
 
-      IOMASTER=1
-      IF(MYPROC.EQ.IOMASTER) THEN
-        IRET=0
-        CALL PBCLOSE(IINSV,IRET)
-        IF(IRET.NE.0) THEN
-          WRITE(NULOUT,'('' >> Sub NALAN2: PBCLOSE FAILED on svifs'')')
-          WRITE(NULOUT,'(''                IRET='',I10)') IRET
-          CALL ABOR1('NALAN1: PBCLOSE ERROR')
-        ENDIF
-      ENDIF
+IOMASTER=1
+IF(MYPROC == IOMASTER) THEN
+  IRET=0
+  CALL PBCLOSE(IINSV,IRET)
+  IF(IRET /= 0) THEN
+    WRITE(NULOUT,'('' >> Sub NALAN2: PBCLOSE FAILED on svifs'')')
+    WRITE(NULOUT,'(''                IRET='',I10)') IRET
+    CALL ABOR1('NALAN1: PBCLOSE ERROR')
+  ENDIF
+ENDIF
 
 !*    6. Dellocate distributed vectors
 !     --------------------------------
 
-      DO i=1,KWEIG
-        call DEALLOCATE_VECTOR (ZV(i))
-        call DEALLOCATE_VECTOR (ZAV(i))
-        call DEALLOCATE_VECTOR (ZBV(i))
-      ENDDO
+DO i=1,KWEIG
+  call DEALLOCATE_VECTOR (ZV(i))
+  call DEALLOCATE_VECTOR (ZAV(i))
+  call DEALLOCATE_VECTOR (ZBV(i))
+ENDDO
 
-      WRITE(*,*) 'EXIT NALAN2'
+WRITE(*,*) 'EXIT NALAN2'
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE NALAN2
+RETURN
+END SUBROUTINE NALAN2
 !     -----------------------------------------------------------------
+
 

@@ -1,4 +1,4 @@
-      SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
+SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,CDFMT)
 
 #ifdef DOC
 
@@ -48,79 +48,88 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      CHARACTER*1 CDVFP,CDHFP,CDLFP,CDWFP
-      CHARACTER*5 CDFMT
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSCAN
+
+
+
+CHARACTER*1 CDVFP,CDHFP,CDLFP,CDWFP
+CHARACTER*5 CDFMT
 !     ------------------------------------------------------------------
 
 !*       1.    SCAN FOR EACH LEVEL TYPE
 !              ------------------------
 
-      IF     (KSCAN.EQ.0) THEN
+IF     (KSCAN == 0) THEN
 !        Internal scan on model levels   :
-        CDVFP='M'
-        CDHFP='A'
-        CDLFP='0'
-        CDWFP='Z'
-      ELSEIF (KSCAN.EQ.1) THEN
+  CDVFP='M'
+  CDHFP='A'
+  CDLFP='0'
+  CDWFP='Z'
+ELSEIF (KSCAN == 1) THEN
 !        Post-processing on P levels :
-        CDVFP='B'
-        IF (CDFMT.EQ.'MODEL') THEN
-          CDHFP='0'
-        ELSE
-          CDHFP='A'
-        ENDIF
-        CDLFP='0'
-        CDWFP='E'
-      ELSEIF (KSCAN.EQ.2) THEN
+  CDVFP='B'
+  IF (CDFMT == 'MODEL') THEN
+    CDHFP='0'
+  ELSE
+    CDHFP='A'
+  ENDIF
+  CDLFP='0'
+  CDWFP='E'
+ELSEIF (KSCAN == 2) THEN
 !        Post-processing on H levels :
-        IF (CDFMT.EQ.'MODEL') THEN
-          CDVFP='H'
-          CDHFP='0'
-          CDLFP='0'
-        ELSE
-          CDVFP='M'
-          CDHFP='Z'
-          CDLFP='L'
-        ENDIF
-        CDWFP='U'
-      ELSEIF (KSCAN.EQ.3) THEN
+  IF (CDFMT == 'MODEL') THEN
+    CDVFP='H'
+    CDHFP='0'
+    CDLFP='0'
+  ELSE
+    CDVFP='M'
+    CDHFP='Z'
+    CDLFP='L'
+  ENDIF
+  CDWFP='U'
+ELSEIF (KSCAN == 3) THEN
 !        Post-processing on PV levels :
-        CDVFP='V'
-        IF (CDFMT.EQ.'MODEL') THEN
-          CDHFP='0'
-        ELSE
-          CDHFP='A'
-        ENDIF
-        CDLFP='0'
-        CDWFP='Y'
-      ELSEIF (KSCAN.EQ.4) THEN
+  CDVFP='V'
+  IF (CDFMT == 'MODEL') THEN
+    CDHFP='0'
+  ELSE
+    CDHFP='A'
+  ENDIF
+  CDLFP='0'
+  CDWFP='Y'
+ELSEIF (KSCAN == 4) THEN
 !        Post-processing on TH levels :
-        CDVFP='T'
-        IF (CDFMT.EQ.'MODEL') THEN
-          CDHFP='0'
-        ELSE
-          CDHFP='A'
-        ENDIF
-        CDLFP='0'
-        CDWFP='M'
-      ELSEIF (KSCAN.EQ.5) THEN
+  CDVFP='T'
+  IF (CDFMT == 'MODEL') THEN
+    CDHFP='0'
+  ELSE
+    CDHFP='A'
+  ENDIF
+  CDLFP='0'
+  CDWFP='M'
+ELSEIF (KSCAN == 5) THEN
 !        Post-processing on model levels :
-        IF (CDFMT.EQ.'MODEL') THEN
-          CDVFP='S'
-          CDHFP='0'
-          CDLFP='0'
-        ELSE
-          CDVFP='M'
-          CDHFP='E'
-          CDLFP='Y'
-        ENDIF
-        CDWFP='Z'
-      ELSE
-        CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
-      ENDIF
+  IF (CDFMT == 'MODEL') THEN
+    CDVFP='S'
+    CDHFP='0'
+    CDLFP='0'
+  ELSE
+    CDVFP='M'
+    CDHFP='E'
+    CDLFP='Y'
+  ENDIF
+  CDWFP='Z'
+ELSE
+  CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
+ENDIF
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUFPCONF
+RETURN
+END SUBROUTINE SUFPCONF

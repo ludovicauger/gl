@@ -1,40 +1,44 @@
-      MODULE YOERDI
+MODULE YOERDI
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOERDI* - COEFFICIENTS WITHIN RADIATION INTERFACE
 !     -----------------------------------------------------------------
 
-      REAL RSDTSN 
-      REAL RRAE 
-      REAL RMU00 
-      REAL RALBICE 
-      REAL RALBSEA 
-      REAL RALBSNM 
-      REAL RALBSNO 
-      REAL RCARDI 
-      REAL REMISD 
-      REAL REMISL 
-      REAL REMISN 
-      REAL REMISS 
-      REAL RSNOWAL 
-      REAL RVLBDC 
-      REAL RCH4 
-      REAL RN2O 
-      REAL RO3 
-      REAL RCFC11 
-      REAL RCFC12 
-      REAL REPALB 
-      REAL REPCLC 
-      REAL REPH2O 
-      REAL RALFOMI 
-      REAL RSALFO 
-      REAL RSALBG 
-      REAL RSALSLO 
-      REAL RF1SLO 
-      REAL RALICED 
+REAL_B :: RSDTSN
+REAL_B :: RRAE
+REAL_B :: RMU00
+REAL_B :: RALBICE
+REAL_B :: RALBSEA
+REAL_B :: RALBSNM
+REAL_B :: RALBSNO
+REAL_B :: RCARDI
+REAL_B :: REMISD
+REAL_B :: REMISL
+REAL_B :: REMISN
+REAL_B :: REMISS
+REAL_B :: RSNOWAL
+REAL_B :: RVLBDC
+REAL_B :: RCH4
+REAL_B :: RN2O
+REAL_B :: RO3
+REAL_B :: RCFC11
+REAL_B :: RCFC12
+REAL_B :: REPALB
+REAL_B :: REPCLC
+REAL_B :: REPH2O
+REAL_B :: RALFOMI
+REAL_B :: RSALFO
+REAL_B :: RSALBG
+REAL_B :: RSALSLO
+REAL_B :: RF1SLO
+REAL_B :: RALICED
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -69,4 +73,4 @@
 !                FOR NON-FOREST AREAS
 ! RALICED: MINIMUM ALBEDO IN THE PRESENCE OF MAXIMUM ICE DEW COVER
 !     -----------------------------------------------------------------
-      END MODULE YOERDI
+END MODULE YOERDI

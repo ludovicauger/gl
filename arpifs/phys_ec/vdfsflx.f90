@@ -1,8 +1,8 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE VDFSFLX(KIDIA,KFDIA,KLON,KLEV,PTMST,
-     &                   PUM1,PVM1,PTM1,PQM1,PAPHM1,
-     &                   PCPTGZ,PCPTS,PQS,PCFM,PCFH,PCFQ,PCAIR,PCSAT,
-     &                   PKMFL,PKHFL,PKQFL)
+SUBROUTINE VDFSFLX(KIDIA,KFDIA,KLON,KLEV,PTMST,&
+                   &PUM1,PVM1,PTM1,PQM1,PAPHM1,&
+                   &PCPTGZ,PCPTS,PQS,PCFM,PCFH,PCFQ,PCAIR,PCSAT,&
+                   &PKMFL,PKHFL,PKQFL)
 !     ------------------------------------------------------------------
 
 !**   *VDFSFLX* - COMPUTES SURFACE FLUXES
@@ -65,16 +65,38 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-      USE YOETHF   , ONLY : RVTMP2
-      USE YOEVDF   , ONLY : RVDIFTS
+#include "tsmbkind.h"
 
-      REAL    PUM1(KLON,KLEV)  ,PVM1(KLON,KLEV)    ,PTM1(KLON,KLEV)  ,
-     &        PQM1(KLON,KLEV)  ,PAPHM1(KLON,KLEV+1),PCPTGZ(KLON,KLEV),
-     &        PCPTS(KLON)      ,PQS(KLON)          ,PCFM(KLON,KLEV)  ,
-     &        PCFH(KLON,KLEV)  ,PCFQ(KLON)         ,
-     &        PCAIR(KLON)      ,PCSAT(KLON)
-      REAL    PKMFL(KLON)      ,PKHFL(KLON)        ,PKQFL(KLON)
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+USE YOETHF   , ONLY : RVTMP2
+USE YOEVDF   , ONLY : RVDIFTS
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTMST
+
+REAL_B ::    PUM1(KLON,KLEV)  ,PVM1(KLON,KLEV)    ,PTM1(KLON,KLEV)  ,&
+        &PQM1(KLON,KLEV)  ,PAPHM1(KLON,KLEV+1),PCPTGZ(KLON,KLEV),&
+        &PCPTS(KLON)      ,PQS(KLON)          ,PCFM(KLON,KLEV)  ,&
+        &PCFH(KLON,KLEV)  ,PCFQ(KLON)         ,&
+        &PCAIR(KLON)      ,PCSAT(KLON)
+REAL_B ::    PKMFL(KLON)      ,PKHFL(KLON)        ,PKQFL(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCDRO, ZCONS1, ZCONS16, ZKHFL
+
 
 !*    LOCAL STORAGE
 !     ----- -------
@@ -88,8 +110,8 @@
 !               ---------- ----------
 
 
-      ZCONS1 =RD/(RG*PTMST*RVDIFTS)
-      ZCONS16=RCPD*RVTMP2
+ZCONS1 =RD/(RG*PTMST*RVDIFTS)
+ZCONS16=RCPD*RVTMP2
 
 
 !     ------------------------------------------------------------------
@@ -97,21 +119,17 @@
 !        2. COMPUTE DENSITY AND SURFACE FLUXES AT T-1
 !           ------- ------- --- ------- ------ -- ---
 
-      DO JL=KIDIA,KFDIA
-        ZCDRO    =ZCONS1*PTM1(JL,KLEV)*(1.+RETV*PQM1(JL,KLEV))
-     &   /PAPHM1(JL,KLEV+1)
-        PKMFL(JL)=ZCDRO*PCFM(JL,KLEV)
-     &   *SQRT(PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2)
-        ZKHFL    =ZCDRO*PCFH(JL,KLEV)
-     &   *(PCPTGZ(JL,KLEV)-PCPTS(JL))
-        PKQFL(JL)=ZCDRO*PCFQ(JL)
-     &   *(PCAIR(JL)*PQM1(JL,KLEV)-PCSAT(JL)*PQS(JL))
+DO JL=KIDIA,KFDIA
+  ZCDRO    =ZCONS1*PTM1(JL,KLEV)*(_ONE_+RETV*PQM1(JL,KLEV))/PAPHM1(JL,KLEV+1)
+  PKMFL(JL)=ZCDRO*PCFM(JL,KLEV)*SQRT(PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2)
+  ZKHFL    =ZCDRO*PCFH(JL,KLEV)*(PCPTGZ(JL,KLEV)-PCPTS(JL))
+  PKQFL(JL)=ZCDRO*PCFQ(JL)*(PCAIR(JL)*PQM1(JL,KLEV)-PCSAT(JL)*PQS(JL))
 
-        PKHFL(JL)=(ZKHFL-ZCONS16*PTM1(JL,KLEV)*PKQFL(JL))
-     &   /(RCPD*(1.+RVTMP2*PQM1(JL,KLEV)))
+  PKHFL(JL)=(ZKHFL-ZCONS16*PTM1(JL,KLEV)*PKQFL(JL))&
+   &/(RCPD*(_ONE_+RVTMP2*PQM1(JL,KLEV)))
 
-      ENDDO
+ENDDO
 
 
-      RETURN
-      END SUBROUTINE VDFSFLX
+RETURN
+END SUBROUTINE VDFSFLX

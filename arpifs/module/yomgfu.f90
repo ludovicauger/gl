@@ -1,10 +1,14 @@
-      MODULE YOMGFU
+MODULE YOMGFU
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------
 
 !*    DIAGNOSTICS DE CUMUL DE FLUX
 
-      END MODULE YOMGFU
+END MODULE YOMGFU

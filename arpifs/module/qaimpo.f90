@@ -1,7 +1,11 @@
-      MODULE QAIMPO
+MODULE QAIMPO
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAIMPO : Gestion de la visualisation des tableaux d'observa
@@ -29,18 +33,18 @@
 !***  NBCLVO : nombre de colonnes pour les impressions (80 ou 132)
 !***
 !***-----------------------------------------------------------------
-      LOGICAL LAVISO 
-      LOGICAL LAVOLO 
-      LOGICAL LAVORO 
-      LOGICAL LAVOCQ 
-      LOGICAL LAVOAN 
-      INTEGER NBSYVO 
-      INTEGER NBAIVO 
-      INTEGER NBSBVO 
-      INTEGER NBDRVO 
-      INTEGER NBTPVO 
-      INTEGER NBPLVO 
-      INTEGER NBSTVO 
-      INTEGER NINDVO 
-      INTEGER NBCLVO 
-      END MODULE QAIMPO
+LOGICAL LAVISO
+LOGICAL LAVOLO
+LOGICAL LAVORO
+LOGICAL LAVOCQ
+LOGICAL LAVOAN
+INTEGER_M :: NBSYVO
+INTEGER_M :: NBAIVO
+INTEGER_M :: NBSBVO
+INTEGER_M :: NBDRVO
+INTEGER_M :: NBTPVO
+INTEGER_M :: NBPLVO
+INTEGER_M :: NBSTVO
+INTEGER_M :: NINDVO
+INTEGER_M :: NBCLVO
+END MODULE QAIMPO

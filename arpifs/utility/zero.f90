@@ -1,4 +1,4 @@
-      SUBROUTINE ZERO(PA,KLEN,KJUMP,KNO)
+SUBROUTINE ZERO(PA,KLEN,KJUMP,KNO)
 
 !**** *ZERO* - Set part of array to zero
 
@@ -39,30 +39,46 @@
 !        Original : 87-12-10
 !        M.Hamrud : 95-12-12 Cleaning
 !     ------------------------------------------------------------------
-      IMPLICIT LOGICAL (L)
 
-      REAL PA(KLEN+(KNO-1)*KJUMP)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KJUMP
+INTEGER_M :: KLEN
+INTEGER_M :: KNO
+
+
+
+REAL_B :: PA(KLEN+(KNO-1)*KJUMP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2
+
 
 !*       1.    SET BLOCKS TO 0.
 !              ----------------
 
-      IF(KLEN.GE.KNO)THEN
-        DO J2=0,KNO-1
-          DO J1=1,KLEN
-            PA(J1+J2*KJUMP) = 0.0
-          ENDDO
-        ENDDO  
-      ELSE
-        DO J1=1,KLEN
-          DO J2=0,KNO-1
-            PA(J1+J2*KJUMP) = 0.0
-          ENDDO
-        ENDDO  
-      ENDIF
+IF(KLEN >= KNO)THEN
+  DO J2=0,KNO-1
+    DO J1=1,KLEN
+      PA(J1+J2*KJUMP) = _ZERO_
+    ENDDO
+  ENDDO
+ELSE
+  DO J1=1,KLEN
+    DO J2=0,KNO-1
+      PA(J1+J2*KJUMP) = _ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ZERO
+RETURN
+END SUBROUTINE ZERO
+
 
 

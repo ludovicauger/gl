@@ -1,7 +1,7 @@
-      SUBROUTINE PPTTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-     &               PRES,PLNPRES,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,
-     &               POROG,PRXP,PRXPD,PTSTAR,PT0,PR0,PTF,PTPP,
-     &               PRXP5,PRXPD5,PTSTAR5,PT05,PR05,PTF5)
+SUBROUTINE PPTTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
+               &PRES,PLNPRES,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,&
+               &POROG,PRXP,PRXPD,PTSTAR,PT0,PR0,PTF,PTPP,&
+               &PRXP5,PRXPD5,PTSTAR5,PT05,PR05,PTF5)
 
 !**** *PPTTL* - POST-PROCESS TEMPERATURE - TANGENT LINEAR.
 
@@ -82,210 +82,237 @@
 !        ORIGINAL : 91-01-16
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPPM
-      USE YOMCST   , ONLY : RG       ,RD
-      USE YOMSTA   , ONLY : RDTDZ1
-      USE YOMCT0   , ONLY : LOLDPP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NPPM
+USE YOMCST   , ONLY : RG       ,RD
+USE YOMSTA   , ONLY : RDTDZ1
+USE YOMCT0   , ONLY : LOLDPP
 
-      INTEGER KLEVB(KPROMA,KLEVP,NPPM)
-      REAL PRES(KPROMA,KLEVP),        PLNPRES(KPROMA,KLEVP)
-      REAL PRXP(KPROMA,0:KFLEV,NPPM)
-      REAL POROG(KPROMA),             PTSTAR(KPROMA)
-      REAL PT0(KPROMA),               PR0(KPROMA,KFLEV)
-      LOGICAL LDBELO(KPROMA,KLEVP),   LDBELS(KPROMA,KLEVP)
-      LOGICAL LDBLOW(KLEVP),          LDBLES(KLEVP)
-      REAL PTF(KPROMA,0:KFLEV),       PTPP(KPROMA,KLEVP)
 
-      REAL PRXP5(KPROMA,0:KFLEV,NPPM),ZTPP5(KPROMA,KLEVP)
-      REAL PRXPD5(KPROMA,0:KFLEV,NPPM)
-      REAL PTSTAR5(KPROMA)
-      REAL PT05(KPROMA)
-      REAL PTF5(KPROMA,0:KFLEV)
-      REAL PR05(KPROMA,KFLEV)
+IMPLICIT NONE
 
-      REAL ZTF(KPROMA,0:KFLEV),       ZSTZF(KPROMA,0:KFLEV)
-      REAL ZALPHA(KPROMA)
-      REAL ZALPHA5(KPROMA),           ZTF5(KPROMA,0:KFLEV)
-      REAL ZSTZP(KPROMA,KLEVP)
-      REAL ZR0(KPROMA,0:KFLEV),       ZRP(KPROMA,KLEVP)
-      REAL ZR05(KPROMA,0:KFLEV),      ZRP5(KPROMA,KLEVP)
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KLEVP
+INTEGER_M :: KLOLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDEXTR
+
+!     DUMMY REAL SCALARS
+REAL_B :: PRXPD
+
+
+
+INTEGER_M :: KLEVB(KPROMA,KLEVP,NPPM)
+REAL_B :: PRES(KPROMA,KLEVP),        PLNPRES(KPROMA,KLEVP)
+REAL_B :: PRXP(KPROMA,0:KFLEV,NPPM)
+REAL_B :: POROG(KPROMA),             PTSTAR(KPROMA)
+REAL_B :: PT0(KPROMA),               PR0(KPROMA,KFLEV)
+LOGICAL LDBELO(KPROMA,KLEVP),   LDBELS(KPROMA,KLEVP)
+LOGICAL LDBLOW(KLEVP),          LDBLES(KLEVP)
+REAL_B :: PTF(KPROMA,0:KFLEV),       PTPP(KPROMA,KLEVP)
+
+REAL_B :: PRXP5(KPROMA,0:KFLEV,NPPM),ZTPP5(KPROMA,KLEVP)
+REAL_B :: PRXPD5(KPROMA,0:KFLEV,NPPM)
+REAL_B :: PTSTAR5(KPROMA)
+REAL_B :: PT05(KPROMA)
+REAL_B :: PTF5(KPROMA,0:KFLEV)
+REAL_B :: PR05(KPROMA,KFLEV)
+
+REAL_B :: ZTF(KPROMA,0:KFLEV),       ZSTZF(KPROMA,0:KFLEV)
+REAL_B :: ZALPHA(KPROMA)
+REAL_B :: ZALPHA5(KPROMA),           ZTF5(KPROMA,0:KFLEV)
+REAL_B :: ZSTZP(KPROMA,KLEVP)
+REAL_B :: ZR0(KPROMA,0:KFLEV),       ZRP(KPROMA,KLEVP)
+REAL_B :: ZR05(KPROMA,0:KFLEV),      ZRP5(KPROMA,KLEVP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBL, ISLCT, JL, JLEV, JLEVP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZALP, ZALP5, ZALPC, ZFI2000, ZFI2500, ZGAM,&
+          &ZGAM5, ZTXX, ZUSDFI, ZXX, ZXX5, ZXXX
+
 !     ------------------------------------------------------------------
-      IF(LOLDPP) THEN
-        CALL PPTTL_OLD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-     &   PRES,POROG,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,
-     &   PRXP,PRXPD,PTSTAR,PT0,PTF,PTPP,
-     &   PRXP5,PRXPD5,PTSTAR5,PT05,PTF5)
-        RETURN
-      ENDIF
+IF(LOLDPP) THEN
+  CALL PPTTL_OLD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
+   &PRES,POROG,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,&
+   &PRXP,PRXPD,PTSTAR,PT0,PTF,PTPP,&
+   &PRXP5,PRXPD5,PTSTAR5,PT05,PTF5)
+  RETURN
+ENDIF
 
 !     ------------------------------------------------------------------
 !*    1.    POST-PROCESS TEMPERATURE.
 !           -------------------------
-      CALL PPSTA('PPREF',KPROMA,KSTART,KPROF,KFLEV+1,1
-     &          ,PRXP5(1,0,2),PRXP5(1,0,4),ZTF5,ZSTZF)
-      CALL PPSTATL('PPREF',KPROMA,KSTART,KPROF,KFLEV+1,1
-     &          ,PRXP(1,0,2),PRXP(1,0,4),ZTF,ZSTZF
-     &          ,PRXP5(1,0,2),PRXP5(1,0,4) )
+CALL PPSTA('PPREF',KPROMA,KSTART,KPROF,KFLEV+1,1 &
+          &,PRXP5(1,0,2),PRXP5(1,0,4),ZTF5,ZSTZF)
+CALL PPSTATL('PPREF',KPROMA,KSTART,KPROF,KFLEV+1,1 &
+          &,PRXP(1,0,2),PRXP(1,0,4),ZTF,ZSTZF &
+          &,PRXP5(1,0,2),PRXP5(1,0,4) )
 
-      CALL PPSTA('PPREF',KPROMA,KSTART,KPROF,KLEVP,KLOLEV
-     &          ,PRES,PLNPRES,ZTPP5,ZSTZP)
+CALL PPSTA('PPREF',KPROMA,KSTART,KPROF,KLEVP,KLOLEV,PRES,PLNPRES,ZTPP5,ZSTZP)
 
-      DO JLEVP = KLOLEV, KLEVP
-        DO JL = KSTART,KPROF
-          PTPP(JL,JLEVP) = 0.
-        ENDDO
-      ENDDO
+DO JLEVP = KLOLEV, KLEVP
+  DO JL = KSTART,KPROF
+    PTPP(JL,JLEVP) = _ZERO_
+  ENDDO
+ENDDO
 
-      DO JLEV=1,KFLEV
-        DO JL=KSTART,KPROF
-          ZTF(JL,JLEV)=PTF(JL,JLEV)-RD/PR05(JL,JLEV)*ZTF(JL,JLEV)
-     &     + ZTF5(JL,JLEV)*RD/(PR05(JL,JLEV)**2)*PR0(JL,JLEV)
-          ZTF5(JL,JLEV)=PTF5(JL,JLEV)-ZTF5(JL,JLEV)*RD/PR05(JL,JLEV)
-          ZR0(JL,JLEV) = PR0(JL,JLEV)
-          ZR05(JL,JLEV) = PR05(JL,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,KFLEV
+  DO JL=KSTART,KPROF
+    ZTF(JL,JLEV)=PTF(JL,JLEV)-RD/PR05(JL,JLEV)*ZTF(JL,JLEV)&
+     &+ ZTF5(JL,JLEV)*RD/(PR05(JL,JLEV)**2)*PR0(JL,JLEV)
+    ZTF5(JL,JLEV)=PTF5(JL,JLEV)-ZTF5(JL,JLEV)*RD/PR05(JL,JLEV)
+    ZR0(JL,JLEV) = PR0(JL,JLEV)
+    ZR05(JL,JLEV) = PR05(JL,JLEV)
+  ENDDO
+ENDDO
 
 !*    1.1   PREPARE FOR EXTRAPOLATION ABOVE TOP
 
-      DO JL = KSTART,KPROF
-        ZTF(JL,0) = ZTF(JL,1)
-        ZTF5(JL,0) = ZTF5(JL,1)
-        ZR0(JL,0) = ZR0(JL,1)
-        ZR05(JL,0) = ZR05(JL,1)
-      ENDDO
+DO JL = KSTART,KPROF
+  ZTF(JL,0) = ZTF(JL,1)
+  ZTF5(JL,0) = ZTF5(JL,1)
+  ZR0(JL,0) = ZR0(JL,1)
+  ZR05(JL,0) = ZR05(JL,1)
+ENDDO
 
 !*    1.2   INTERPOLATE TEMPERATURE QUADRATICALY IN LOG(P) TO KEEP GEOPOTENTIAL
 !*          IN UPPERAIR AND BETWEEN LOWEST LEVEL AND SURFACE.
 
-      ISLCT=2
-      CALL PPINTP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,ISLCT,
-     &            LDBELO,LDBLOW,PRES,PRXP5,PRXPD5,ZR05,ZRP5)
-      CALL PPINTPTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,ISLCT,
-     &              LDBELO,LDBLOW,PRES,PRXP,PRXPD,ZR0,ZRP,
-     &              PRXP5,PRXPD5,ZR05)
+ISLCT=2
+CALL PPINTP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,ISLCT,&
+            &LDBELO,LDBLOW,PRES,PRXP5,PRXPD5,ZR05,ZRP5)
+CALL PPINTPTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,ISLCT,&
+              &LDBELO,LDBLOW,PRES,PRXP,PRXPD,ZR0,ZRP,&
+              &PRXP5,PRXPD5,ZR05)
 
-      DO JLEVP = KLOLEV, KLEVP
-        IF (.NOT. LDBLOW(JLEVP)) THEN
-          DO JL = KSTART,KPROF
-            IBL = KLEVB(JL,JLEVP,4)
-            ZXX5 = (PRXP5(JL,IBL,4)-PLNPRES(JL,JLEVP))
-     &           / (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
-            ZGAM5 = (PRXP5(JL,IBL-1,4)+PRXP5(JL,IBL,4)-2.*
-     &          PRXP5(JL,IBL-1,3))/(PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+DO JLEVP = KLOLEV, KLEVP
+  IF (.NOT. LDBLOW(JLEVP)) THEN
+    DO JL = KSTART,KPROF
+      IBL = KLEVB(JL,JLEVP,4)
+      ZXX5 = (PRXP5(JL,IBL,4)-PLNPRES(JL,JLEVP))&
+       &/ (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+      ZGAM5 = (PRXP5(JL,IBL-1,4)+PRXP5(JL,IBL,4)-_TWO_*&
+       &PRXP5(JL,IBL-1,3))/(PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
 
-            ZXX =(PRXP(JL,IBL,4)-ZXX5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,4)))
-     &          / (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
-            ZGAM= ( PRXP(JL,IBL-1,4)+PRXP(JL,IBL,4)
-     &            -2.*PRXP(JL,IBL-1,3) -
-     &            ZGAM5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,4)) )
-     &          / (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+      ZXX =(PRXP(JL,IBL,4)-ZXX5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,4)))&
+       &/ (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+      ZGAM= ( PRXP(JL,IBL-1,4)+PRXP(JL,IBL,4)&
+       &-_TWO_*PRXP(JL,IBL-1,3) -&
+       &ZGAM5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,4)) )&
+       &/ (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
 
-            PTPP(JL,JLEVP) = PTPP(JL,JLEVP) * RD/ZRP5(JL,JLEVP)
-     &                     - ZTPP5(JL,JLEVP) * (RD/(ZRP5(JL,JLEVP)**2))
-     &                     * ZRP(JL,JLEVP)
-     &                     + ZTF(JL,IBL)
-     &                     + (ZTF(JL,IBL-1)-ZTF(JL,IBL))
-     &                     * (ZXX5 + 3. * ZGAM5 * ZXX5 * (ZXX5 - 1.))
-     &                     + (ZTF5(JL,IBL-1)-ZTF5(JL,IBL))
-     &                     * (ZXX + 3. * ZGAM * ZXX5 * (ZXX5 - 1.)
-     &                     + 3. * ZGAM5 * (2.*ZXX*ZXX5-ZXX) )
-          ENDDO
-        ELSE
-          DO JL = KSTART,KPROF
-            IF (.NOT.LDBELO(JL,JLEVP)) THEN
-              IBL = KLEVB(JL,JLEVP,4)
-              ZXX5 = (PRXP5(JL,IBL,4)-PLNPRES(JL,JLEVP))
-     &         / (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
-              ZGAM5 = (PRXP5(JL,IBL-1,4)+PRXP5(JL,IBL,4)-2.*
-     &         PRXP5(JL,IBL-1,3))/(PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+      PTPP(JL,JLEVP) = PTPP(JL,JLEVP) * RD/ZRP5(JL,JLEVP)&
+       &- ZTPP5(JL,JLEVP) * (RD/(ZRP5(JL,JLEVP)**2))&
+       &* ZRP(JL,JLEVP)&
+       &+ ZTF(JL,IBL)&
+       &+ (ZTF(JL,IBL-1)-ZTF(JL,IBL))&
+       &* (ZXX5 + 3._JPRB * ZGAM5 * ZXX5 * (ZXX5 - _ONE_))&
+       &+ (ZTF5(JL,IBL-1)-ZTF5(JL,IBL))&
+       &* (ZXX + 3._JPRB * ZGAM * ZXX5 * (ZXX5 - _ONE_)&
+       &+ 3._JPRB * ZGAM5 * (_TWO_*ZXX*ZXX5-ZXX) )
+    ENDDO
+  ELSE
+    DO JL = KSTART,KPROF
+      IF (.NOT.LDBELO(JL,JLEVP)) THEN
+        IBL = KLEVB(JL,JLEVP,4)
+        ZXX5 = (PRXP5(JL,IBL,4)-PLNPRES(JL,JLEVP))&
+         &/ (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+        ZGAM5 = (PRXP5(JL,IBL-1,4)+PRXP5(JL,IBL,4)-_TWO_*&
+         &PRXP5(JL,IBL-1,3))/(PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
 
-              ZXX =(PRXP(JL,IBL,4)-ZXX5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,
-     &         4)))
-     &         / (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
-              ZGAM= ( PRXP(JL,IBL-1,4)+PRXP(JL,IBL,4)
-     &         -2.*PRXP(JL,IBL-1,3) -
-     &         ZGAM5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,4)) )
-     &         / (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+        ZXX =(PRXP(JL,IBL,4)-ZXX5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,&
+         &4)))&
+         &/ (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
+        ZGAM= ( PRXP(JL,IBL-1,4)+PRXP(JL,IBL,4)&
+         &-_TWO_*PRXP(JL,IBL-1,3) -&
+         &ZGAM5*(PRXP(JL,IBL,4)-PRXP(JL,IBL-1,4)) )&
+         &/ (PRXP5(JL,IBL,4)-PRXP5(JL,IBL-1,4))
 
-              PTPP(JL,JLEVP) = PTPP(JL,JLEVP) * RD/ZRP5(JL,JLEVP)
-     &         - ZTPP5(JL,JLEVP) * (RD/(ZRP5(JL,JLEVP)**2))
-     &         * ZRP(JL,JLEVP)
-     &         + ZTF(JL,IBL)
-     &         + (ZTF(JL,IBL-1)-ZTF(JL,IBL))
-     &         * (ZXX5 + 3. * ZGAM5 * ZXX5 * (ZXX5 - 1.))
-     &         + (ZTF5(JL,IBL-1)-ZTF5(JL,IBL))
-     &         * (ZXX + 3. * ZGAM * ZXX5 * (ZXX5 - 1.)
-     &         + 3. * ZGAM5 * (2.*ZXX*ZXX5-ZXX) )
-            ELSEIF (LDBELO(JL,JLEVP) .AND. .NOT.LDBELS(JL,JLEVP)) THEN
-              ZXX5 = (PRXP5(JL,KFLEV,3) - PLNPRES(JL,JLEVP))
-     &            / (PRXP5(JL,KFLEV,3) - PRXP5(JL,KFLEV,4))
-              ZXX = ( PRXP(JL,KFLEV,3) -
-     &                ZXX5*( PRXP(JL,KFLEV,3) - PRXP(JL,KFLEV,4) ) )
-     &            / (PRXP5(JL,KFLEV,3) - PRXP5(JL,KFLEV,4))
-              PTPP(JL,JLEVP)=PTSTAR(JL)+ZXX5*(PTF(JL,KFLEV)-PTSTAR(JL))
-     &                      +ZXX*(PTF5(JL,KFLEV)-PTSTAR5(JL))
-            ENDIF
-          ENDDO
-        ENDIF
-      ENDDO
+        PTPP(JL,JLEVP) = PTPP(JL,JLEVP) * RD/ZRP5(JL,JLEVP)&
+         &- ZTPP5(JL,JLEVP) * (RD/(ZRP5(JL,JLEVP)**2))&
+         &* ZRP(JL,JLEVP)&
+         &+ ZTF(JL,IBL)&
+         &+ (ZTF(JL,IBL-1)-ZTF(JL,IBL))&
+         &* (ZXX5 + 3._JPRB * ZGAM5 * ZXX5 * (ZXX5 - _ONE_))&
+         &+ (ZTF5(JL,IBL-1)-ZTF5(JL,IBL))&
+         &* (ZXX + 3._JPRB * ZGAM * ZXX5 * (ZXX5 - _ONE_)&
+         &+ 3._JPRB * ZGAM5 * (_TWO_*ZXX*ZXX5-ZXX) )
+      ELSEIF (LDBELO(JL,JLEVP) .AND. .NOT.LDBELS(JL,JLEVP)) THEN
+        ZXX5 = (PRXP5(JL,KFLEV,3) - PLNPRES(JL,JLEVP))&
+         &/ (PRXP5(JL,KFLEV,3) - PRXP5(JL,KFLEV,4))
+        ZXX = ( PRXP(JL,KFLEV,3) -&
+         &ZXX5*( PRXP(JL,KFLEV,3) - PRXP(JL,KFLEV,4) ) )&
+         &/ (PRXP5(JL,KFLEV,3) - PRXP5(JL,KFLEV,4))
+        PTPP(JL,JLEVP)=PTSTAR(JL)+ZXX5*(PTF(JL,KFLEV)-PTSTAR(JL))&
+         &+ZXX*(PTF5(JL,KFLEV)-PTSTAR5(JL))
+      ENDIF
+    ENDDO
+  ENDIF
+ENDDO
 
 !*       1.4   EXTRAPOLATE TEMPERATURE BELOW SURFACE.
 
-      IF (LDEXTR) THEN
-        ZTXX    = 298.0
-        ZFI2000 = 2000.0 * RG
-        ZFI2500 = 2500.0 * RG
-        ZUSDFI  = 1. / (ZFI2500 - ZFI2000)
-        ZALPC   = -RDTDZ1 * RD / RG
-        DO JL = KSTART, KPROF
-          ZXXX = RD * MIN(1., MAX(0., (POROG(JL)-ZFI2000) * ZUSDFI))
-          IF(ZTXX - PT05(JL).LE.0.)THEN
-            IF( ZALPC + ZXXX*MIN(0., ZTXX - PT05(JL)) /
-     &                  MAX(POROG(JL),ZFI2000) .GE. 0.) THEN
-              ZALPHA(JL)=-ZXXX*PT0(JL)/MAX(POROG(JL),ZFI2000)
-            ELSE
-              ZALPHA(JL)=0.
-            ENDIF
-          ELSE
-            ZALPHA(JL)=0.
-          ENDIF
-          ZALPHA5(JL) = MAX(0., ZALPC + ZXXX * MIN(0., ZTXX - PT05(JL))
-     &                                      / MAX(POROG(JL), ZFI2000) )
-        ENDDO
-
-        DO JLEVP = KLOLEV, KLEVP
-          IF (LDBLES(JLEVP)) THEN
-            DO JL = KSTART, KPROF
-              IF (LDBELS(JL,JLEVP)) THEN
-                ZALP5 = ZALPHA5(JL) * (PLNPRES(JL,JLEVP)-
-     &                                 PRXP5(JL,KFLEV,3))
-                ZALP = ZALPHA(JL)*(PLNPRES(JL,JLEVP)-PRXP5(JL,KFLEV,3))
-     &               - ZALPHA5(JL) * PRXP(JL,KFLEV,3)
-                PTPP(JL,JLEVP) = PTSTAR(JL) *
-     &                  (1. + (1. + (0.5 + ZALP5/6.) * ZALP5) * ZALP5)
-     &                         + PTSTAR5(JL) *
-     &                    (1. + ( 1. + 0.5 * ZALP5) * ZALP5) * ZALP
-              ENDIF
-            ENDDO
-          ENDIF
-        ENDDO
+IF (LDEXTR) THEN
+  ZTXX    = 298.0_JPRB
+  ZFI2000 = 2000.0_JPRB * RG
+  ZFI2500 = 2500.0_JPRB * RG
+  ZUSDFI  = _ONE_ / (ZFI2500 - ZFI2000)
+  ZALPC   = -RDTDZ1 * RD / RG
+  DO JL = KSTART, KPROF
+    ZXXX = RD * MIN(_ONE_, MAX(_ZERO_, (POROG(JL)-ZFI2000) * ZUSDFI))
+    IF(ZTXX - PT05(JL) <= _ZERO_)THEN
+      IF( ZALPC + ZXXX*MIN(_ZERO_, ZTXX - PT05(JL)) /&
+       &MAX(POROG(JL),ZFI2000)  >=  _ZERO_) THEN
+        ZALPHA(JL)=-ZXXX*PT0(JL)/MAX(POROG(JL),ZFI2000)
       ELSE
-        DO JLEVP = KLOLEV, KLEVP
-          IF (LDBLES(JLEVP)) THEN
-            DO JL = KSTART, KPROF
-              IF (LDBELS(JL,JLEVP)) THEN
-                PTPP(JL,JLEVP) = PTF(JL,KFLEV)
-              ENDIF
-            ENDDO
-          ENDIF
-        ENDDO
+        ZALPHA(JL)=_ZERO_
       ENDIF
+    ELSE
+      ZALPHA(JL)=_ZERO_
+    ENDIF
+    ZALPHA5(JL) = MAX(_ZERO_, ZALPC + ZXXX * MIN(_ZERO_, ZTXX - PT05(JL))&
+     &/ MAX(POROG(JL), ZFI2000) )
+  ENDDO
+
+  DO JLEVP = KLOLEV, KLEVP
+    IF (LDBLES(JLEVP)) THEN
+      DO JL = KSTART, KPROF
+        IF (LDBELS(JL,JLEVP)) THEN
+          ZALP5 = ZALPHA5(JL) * (PLNPRES(JL,JLEVP)-PRXP5(JL,KFLEV,3))
+          ZALP = ZALPHA(JL)*(PLNPRES(JL,JLEVP)-PRXP5(JL,KFLEV,3))&
+           &- ZALPHA5(JL) * PRXP(JL,KFLEV,3)
+          PTPP(JL,JLEVP) = PTSTAR(JL) *&
+           &(_ONE_ + (_ONE_ + (_HALF_ + ZALP5/6._JPRB) * ZALP5) * ZALP5)&
+           &+ PTSTAR5(JL) *&
+           &(_ONE_ + ( _ONE_ + _HALF_ * ZALP5) * ZALP5) * ZALP
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+ELSE
+  DO JLEVP = KLOLEV, KLEVP
+    IF (LDBLES(JLEVP)) THEN
+      DO JL = KSTART, KPROF
+        IF (LDBELS(JL,JLEVP)) THEN
+          PTPP(JL,JLEVP) = PTF(JL,KFLEV)
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPTTL
+RETURN
+END SUBROUTINE PPTTL
+
 

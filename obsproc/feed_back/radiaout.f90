@@ -1,11 +1,11 @@
-      SUBROUTINE RADIAOUT(LDTAKEN,
-     &                    KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
-     &                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
-     &                    KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
-     &                    KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &                    PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
-     &                    KDIM1,KDIM2,KVLENO,
-     &                    PCMAREP,KCMAREP,KMXCHA                 )
+SUBROUTINE RADIAOUT(LDTAKEN,&
+                    &KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,&
+                    &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,&
+                    &KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,&
+                    &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+                    &PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,&
+                    &KDIM1,KDIM2,KVLENO,&
+                    &PCMAREP,KCMAREP,KMXCHA                 )
 
 !**** SUBROUTINE RADIAOUT- PROCESS TOVS (RADIANCE PART)
 
@@ -83,64 +83,109 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
-     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
-     &            NPDREP
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RDEGREE  ,RTT      ,
-     &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
-     &            RTWAT    ,RTICE    ,RMDB     ,EPSMAC
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMLAT   ,
-     &            NCMLON   ,NCMOTP   ,NCMOCH   ,NCDTBP   ,NCDTOC
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMVAR   ,NCMOMF   ,
-     &            NCMFBL   ,NCMRBLN  ,NCMTORB  ,NCMOER
-      USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2
-      USE YOMFDBAC , ONLY : LNEWSTTPD,LPRESAFB ,LPRESABI ,LPRESASD ,
-     &            LPRESAFG
-      USE YOMGLP   , ONLY : L3DVAR
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDNAMES(NPELEM)
+USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
+            &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,&
+            &NPDREP
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RDEGREE  ,RTT      ,&
+            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+            &RTWAT    ,RTICE    ,RMDB     ,EPSMAC
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMLAT   ,&
+            &NCMLON   ,NCMOTP   ,NCMOCH   ,NCDTBP   ,NCDTOC
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMPPP   ,NCMVAR   ,NCMOMF   ,&
+            &NCMFBL   ,NCMRBLN  ,NCMTORB  ,NCMOER
+USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2
+USE YOMFDBAC , ONLY : LNEWSTTPD,LPRESAFB ,LPRESABI ,LPRESASD ,LPRESAFG
+USE YOMGLP   , ONLY : L3DVAR
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KCCDTYP
+INTEGER_M :: KCOBTYP
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KMXCHA
+INTEGER_M :: KTDEXLI
+INTEGER_M :: KTDEXLO
+INTEGER_M :: KTDLENI
+INTEGER_M :: KTDLENO
+INTEGER_M :: KVLENO
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDTAKEN
+
+CHARACTER*(*)CDNAMES(NPELEM)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS(NPELEM)
+CHARACTER*(*)CDUNITS(NPELEM)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
 
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES(NPVALS     )
+REAL_B ::PVALUES(NPVALS     ),PCMAREP(NMXCRL     )
 
-     & ,PCMAREP(NMXCRL     )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)
-     & ,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , 
-     &  KSEC4 (NPSEC4)
-     & ,KEY     (NPKEY        )
+INTEGER_M ::&
+ &KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)&
+ &,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , &
+  &KSEC4 (NPSEC4)&
+ &,KEY     (NPKEY        )&
 
-     & ,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )
-     & ,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )
+ &,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )&
+ &,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )&
 
-     & ,KDATA   (NPDREP       )
+ &,KDATA   (NPDREP       )&
 
-     & ,KCMAREP (NMXCRL       )
+ &,KCMAREP (NMXCRL       )&
 
-     & ,IPOS    (KMXCHA       )
+ &,IPOS    (KMXCHA       )&
 
-     & ,ICHPOS  (KMXCHA       ) , ICHTAB(KMXCHA        )
+ &,ICHPOS  (KMXCHA       ) , ICHTAB(KMXCHA        )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICCOUNT, ICDTYP, ICHA20, ICHA20A, ICHNO,&
+             &ICOUNRA, IDPOS, ILVPOS, IMXCHA, INOCHA, IOBTYP, &
+             &IPOINTDE, IPPOS, IRPLEN, J, JPDIF, KBP, KVAL, &
+             &KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDELAY, LLNWBITM, LLPSPRE, LLPSVAR
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLDESC1
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLDEPT, ZAPLIC,&
+          &ZCENTRE, ZLAT, ZLON, ZPRESAPL
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -152,25 +197,25 @@
 
 !*          1.1         PRESET LOCAL VARIABLES
 
-      ZLAT     = PCMAREP(NCMLAT)*RDEGREE
-      ZLON     = PCMAREP(NCMLON)*RDEGREE
+ZLAT     = PCMAREP(NCMLAT)*RDEGREE
+ZLON     = PCMAREP(NCMLON)*RDEGREE
 
 !*          1.2         VARIOUS PRESETS
 
 
 !*          1.2.1       ORIGINATING CENTRE AND APPLICATION
 
-      ZCENTRE= 98.
-      IF(L3DVAR)       THEN
-        ZAPLIC = 61.
-      ELSE
-        ZAPLIC = 65.
-      ENDIF
+ZCENTRE= 98._JPRB
+IF(L3DVAR)       THEN
+  ZAPLIC = 61._JPRB
+ELSE
+  ZAPLIC = 65._JPRB
+ENDIF
 
 !*          1.2.2       CHANNEL NO.
 
-      WRITE(CLDESC1,'(''101'',I3.3)') KMXCHA
-      READ (CLDESC1,'(I6.6)')         IMXCHA
+WRITE(CLDESC1,'(''101'',I3.3)') KMXCHA
+READ (CLDESC1,'(I6.6)')         IMXCHA
 
 !*
 !-----------------------------------------------------------------------
@@ -182,7 +227,7 @@
 !*          2.1         DELAYED DESCRIPTOR REPLICATION FACTORS
 !                       FROM THE ORIGINAL EXPANDED BUFR REPORT
 
-      IDPOS = 0
+IDPOS = 0
 !*
 !-----------------------------------------------------------------------
 
@@ -197,7 +242,7 @@
 
 !*          3.2.1       CHECK IF BODY PRESENT (SHORT CMA REPORT)
 
-      IRPLEN = KCMAREP(NCMRLN)
+IRPLEN = KCMAREP(NCMRLN)
 !     IF(IRPLEN.EQ.KCMAREP(NCMHLN))                  THEN
 !        WRITE(NOUT,'(''0SUBROUTINE RADIAOUT'')')
 !        WRITE(NOUT,'('' EMPTY (NO BODY) CMA REPORT'')')
@@ -207,87 +252,87 @@
 
 !*          3.2.2       SEE IF RADIANCES PRESENT
 
-      ICOUNRA =0
-      DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
-        IF(KCMAREP(J+NCMVNM).EQ.NVNUMB( 50))      THEN
-          ICOUNRA  = ICOUNRA +1
-        ENDIF
-      ENDDO
+ICOUNRA =0
+DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
+  IF(KCMAREP(J+NCMVNM) == NVNUMB( 50))      THEN
+    ICOUNRA  = ICOUNRA +1
+  ENDIF
+ENDDO
 
 !*          3.2.3       ADD BUFR DESCRIPTORS
 
-      KTDLSTO(KTDLENO+ 1) = 235000
-      KTDLSTO(KTDLENO+ 2) = 001031
-      KTDLSTO(KTDLENO+ 3) = 001032
-      IF(KMXCHA.LT.20)  THEN
+KTDLSTO(KTDLENO+ 1) = 235000
+KTDLSTO(KTDLENO+ 2) = 001031
+KTDLSTO(KTDLENO+ 3) = 001032
+IF(KMXCHA < 20)  THEN
 !       KTDLSTO(KTDLENO+ 4) = 101019
-        KTDLSTO(KTDLENO+ 4) = IMXCHA
-        KTDLSTO(KTDLENO+ 5) = 012062
-        KTDLENO=KTDLENO +  5
-      ELSE
-        KTDLSTO(KTDLENO+ 4) = 101019
-        KTDLSTO(KTDLENO+ 5) = 012062
-        KTDLSTO(KTDLENO+ 6) = 201132
-        KTDLSTO(KTDLENO+ 7) = 012062
-        KTDLSTO(KTDLENO+ 8) = 201000
-        IF(KMXCHA.GT.20) THEN
-          ICHA20 = KMXCHA - 20
-          WRITE(CLDESC1,'(''101'',I3.3)') ICHA20
-          READ (CLDESC1,'(I6.6)')         ICHA20A
+  KTDLSTO(KTDLENO+ 4) = IMXCHA
+  KTDLSTO(KTDLENO+ 5) = 012062
+  KTDLENO=KTDLENO +  5
+ELSE
+  KTDLSTO(KTDLENO+ 4) = 101019
+  KTDLSTO(KTDLENO+ 5) = 012062
+  KTDLSTO(KTDLENO+ 6) = 201132
+  KTDLSTO(KTDLENO+ 7) = 012062
+  KTDLSTO(KTDLENO+ 8) = 201000
+  IF(KMXCHA > 20) THEN
+    ICHA20 = KMXCHA - 20
+    WRITE(CLDESC1,'(''101'',I3.3)') ICHA20
+    READ (CLDESC1,'(I6.6)')         ICHA20A
 !         KTDLSTO(KTDLENO+ 9) = 101007
-          KTDLSTO(KTDLENO+ 9) = ICHA20A
-          KTDLSTO(KTDLENO+10) = 012062
-          KTDLENO=KTDLENO + 10
-        ELSE
-          KTDLENO=KTDLENO +  8
-        ENDIF
-      ENDIF
+    KTDLSTO(KTDLENO+ 9) = ICHA20A
+    KTDLSTO(KTDLENO+10) = 012062
+    KTDLENO=KTDLENO + 10
+  ELSE
+    KTDLENO=KTDLENO +  8
+  ENDIF
+ENDIF
 
 !*          3.2.4       CANCEL BACKWARD DATA REFERENCE, GENERATING
 !                       CENTRE AND APPLICATION
-      PVALUES(KVLENO+1) = RMDB
-      PVALUES(KVLENO+2) = ZCENTRE
-      PVALUES(KVLENO+3) = ZAPLIC
-      KVLENO=KVLENO+3
+PVALUES(KVLENO+1) = RMDB
+PVALUES(KVLENO+2) = ZCENTRE
+PVALUES(KVLENO+3) = ZAPLIC
+KVLENO=KVLENO+3
 
 !*          3.2.5       RADIANCE EXTRACTION
 
-      INOCHA  = KMXCHA
-      ICCOUNT =  0
-      DO J = 1,INOCHA
-        ICHTAB(J) = 0
-      ENDDO
+INOCHA  = KMXCHA
+ICCOUNT =  0
+DO J = 1,INOCHA
+  ICHTAB(J) = 0
+ENDDO
 
 !*          3.2.5.1     LOOP OVER REPORT
 
-      DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
-        IF(KCMAREP(J+NCMVNM).EQ.NVNUMB( 50))      THEN
-          ICCOUNT = ICCOUNT+1
-          ICHNO   = PCMAREP(J+NCMPPP)
-          IF(ICHNO .LT.1.OR.ICHNO .GT.INOCHA)   THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE RADIAOUT'')')
-            WRITE(NOUT,'('' CHANNEL NUMBER NOT KNOWN'')')
-            WRITE(NOUT,'('' ICHNO  = '',I10)') ICHNO
-            WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
-            WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
-            CALL ENDRUN
-          ELSE
-            ICHPOS(ICHNO  )=J
-            ICHTAB(ICHNO  )=1
-          ENDIF
-        ENDIF
-      ENDDO
+DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
+  IF(KCMAREP(J+NCMVNM) == NVNUMB( 50))      THEN
+    ICCOUNT = ICCOUNT+1
+    ICHNO   = PCMAREP(J+NCMPPP)
+    IF(ICHNO  < 1.OR.ICHNO  > INOCHA)   THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE RADIAOUT'')')
+      WRITE(NOUT,'('' CHANNEL NUMBER NOT KNOWN'')')
+      WRITE(NOUT,'('' ICHNO  = '',I10)') ICHNO
+      WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
+      WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
+      CALL ABOR1('SUBROUTINE RADIAOUT')
+    ELSE
+      ICHPOS(ICHNO  )=J
+      ICHTAB(ICHNO  )=1
+    ENDIF
+  ENDIF
+ENDDO
 
 !*          3.2.5.2     STORE RADIANCES
 
-      DO J=1,INOCHA
-        IF(ICHTAB(J).EQ.1) THEN
-          PVALUES(KVLENO+1)=PCMAREP(ICHPOS(J)+NCMVAR)
-        ELSE
-          PVALUES(KVLENO+1)=RMDB
-        ENDIF
-        KVLENO=KVLENO+1
-      ENDDO
+DO J=1,INOCHA
+  IF(ICHTAB(J) == 1) THEN
+    PVALUES(KVLENO+1)=PCMAREP(ICHPOS(J)+NCMVAR)
+  ELSE
+    PVALUES(KVLENO+1)=RMDB
+  ENDIF
+  KVLENO=KVLENO+1
+ENDDO
 
 !*          3.3         DATUM ERROR STATISTICS, QUALITY CONTROL,
 !                       EVENTS AND DIFFERENCES
@@ -301,106 +346,106 @@
 !                       DATA INDICATORS. THE RECORDS WILL THEN BE A
 !                       CONSTANT LENGTH, READY FOR BUFR COMPRESSION
 
-      ILVPOS = INOCHA
-      DO J=1,ILVPOS
-        IPOS(J) = 0
-      ENDDO
+ILVPOS = INOCHA
+DO J=1,ILVPOS
+  IPOS(J) = 0
+ENDDO
 
-      DO J=1,ILVPOS
-        IF(ICHTAB(J).EQ.1)    THEN
-          IPOS(J) = ICHPOS(J)
-        ELSE
-          IPOS(J) = NMDX
-        ENDIF
-      ENDDO
+DO J=1,ILVPOS
+  IF(ICHTAB(J) == 1)    THEN
+    IPOS(J) = ICHPOS(J)
+  ELSE
+    IPOS(J) = NMDX
+  ENDIF
+ENDDO
 
-      LLNWBITM= .TRUE.
+LLNWBITM= .TRUE.
 
 !*          3.3.2       ALL
 
-      LLDELAY = .FALSE.
-      IDPOS   = 1
-      LLPSVAR =.FALSE.
-      LLPSPRE =.FALSE.
-      IPPOS   = 0
-      CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,LLNWBITM,
-     &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
-     &             IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS,
-     &             LLPSVAR,LLPSPRE,IPPOS)
+LLDELAY = .FALSE.
+IDPOS   = 1
+LLPSVAR =.FALSE.
+LLPSPRE =.FALSE.
+IPPOS   = 0
+CALL DATESFD(ZCENTRE,ZAPLIC,&
+             &PCMAREP,KCMAREP,LLNWBITM,&
+             &KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,&
+             &IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS,&
+             &LLPSVAR,LLPSPRE,IPPOS)
 
 !*          3.3.3       NEW STYLE PRESAT DIFFERENCES
 
-      IOBTYP = KCMAREP(NCMOTP)
-      IF(IOBTYP.EQ.NSATEM)      THEN
-        ICDTYP = IBITS(KCMAREP(NCMOCH),NCDTBP,NCDTOC)
-        IF(ICDTYP.EQ.NGTHR2.OR.ICDTYP.EQ.NGTHR1)  THEN
-          IF(LPRESAFB.AND.LNEWSTTPD)      THEN
-            IF(LPRESABI.OR.LPRESASD.OR.LPRESAFG)    THEN
+IOBTYP = KCMAREP(NCMOTP)
+IF(IOBTYP == NSATEM)      THEN
+  ICDTYP = IBITS(KCMAREP(NCMOCH),NCDTBP,NCDTOC)
+  IF(ICDTYP == NGTHR2.OR.ICDTYP == NGTHR1)  THEN
+    IF(LPRESAFB.AND.LNEWSTTPD)      THEN
+      IF(LPRESABI.OR.LPRESASD.OR.LPRESAFG)    THEN
 
 !*          3.3.2.1     DEVIATIONS
 
-              DO JPDIF = 1 , 3
+        DO JPDIF = 1 , 3
 
 !*          3.3.2.1.1   DEVIATIONS FROM FG
 
-                IF(JPDIF.EQ.          1)     THEN
-                  IF(LPRESAFG)                  THEN
-                    ZPRESAPL = 80.
-                    IPOINTDE = NCMOMF
-                  ELSE
-                    GO TO 33215
-                  ENDIF
+          IF(JPDIF ==           1)     THEN
+            IF(LPRESAFG)                  THEN
+              ZPRESAPL = 80._JPRB
+              IPOINTDE = NCMOMF
+            ELSE
+              GO TO 33215
+            ENDIF
 
 !*          3.3.2.1.2   ESTIMATED BIAS
 
-                ELSEIF(JPDIF.EQ.     2)     THEN
-                  IF(LPRESABI)                 THEN
-                    ZPRESAPL = 82.
-                    IPOINTDE = NCMFBL + NCMRBLN + NCMTORB
-                  ELSE
-                    GO TO 33215
-                  ENDIF
+          ELSEIF(JPDIF ==      2)     THEN
+            IF(LPRESABI)                 THEN
+              ZPRESAPL = 82._JPRB
+              IPOINTDE = NCMFBL + NCMRBLN + NCMTORB
+            ELSE
+              GO TO 33215
+            ENDIF
 
 !*          3.3.2.1.3   ESTIMATED STD
 
 
-                ELSEIF(JPDIF.EQ.     3)     THEN
-                  IF(LPRESASD)                 THEN
-                     ZPRESAPL = 81.
-                     IPOINTDE = NCMOER
-                  ELSE
-                    GO TO 33215
-                  ENDIF
-                ENDIF
+          ELSEIF(JPDIF ==      3)     THEN
+            IF(LPRESASD)                 THEN
+              ZPRESAPL = 81._JPRB
+              IPOINTDE = NCMOER
+            ELSE
+              GO TO 33215
+            ENDIF
+          ENDIF
 
 !*          3.3.2.1.4   DO IT
 
-                ZAPLDEPT = 32.
-                LLDELAY  = .FALSE.
-                IDPOS    = 1
-                CALL PRESATDF(ZCENTRE,ZPRESAPL,ZAPLDEPT,LLNWBITM,
-     &           PCMAREP,KCMAREP,IPOINTDE,
-     &           KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
-     &           IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS          )
+          ZAPLDEPT = 32._JPRB
+          LLDELAY  = .FALSE.
+          IDPOS    = 1
+          CALL PRESATDF(ZCENTRE,ZPRESAPL,ZAPLDEPT,LLNWBITM,&
+           &PCMAREP,KCMAREP,IPOINTDE,&
+           &KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,&
+           &IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS          )
 
 !*          3.3.2.1.5   CLOSE THE LOOP
 
-33215         CONTINUE
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
+          33215 CONTINUE
+        ENDDO
       ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 
 !*          3.4         REPORT TAKEN
 
-      LDTAKEN = .TRUE.
+LDTAKEN = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !         4.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE RADIAOUT
+RETURN
+END SUBROUTINE RADIAOUT

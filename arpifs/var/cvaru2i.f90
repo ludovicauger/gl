@@ -1,4 +1,4 @@
-      SUBROUTINE CVARU2I
+SUBROUTINE CVARU2I
 
 !**** *CVARU2I*    - INVERSE TRANSFORMATION OF MODEL FIELDS
 
@@ -46,62 +46,70 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
-      USE YOMLAP   , ONLY : NVALUE
-      USE YOMSP    , ONLY : SPT      ,SPSP
-      USE YOMJG    , ONLY : FP2TPS
-      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
+USE YOMLAP   , ONLY : NVALUE
+USE YOMSP    , ONLY : SPT      ,SPSP
+USE YOMJG    , ONLY : FP2TPS
+USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLEN, IN, JSP
+
+
+
+INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
-      END INTERFACE
+END INTERFACE
 
-      REAL ZTPS(NFLEVG+1)
-      REAL ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-      REAL ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B :: ZTPS(NFLEVG+1)
+REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 
 !     ------------------------------------------------------------------
 
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-      IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
+IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
 
-      CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,
-     &            ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
-     &            IBUFLEN,2,.FALSE.)
+CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
+            &ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+            &IBUFLEN,2,.FALSE.)
 
 !*    2.    Convert from P to T and ln(Ps)
 !           ------------------------------
 
-      DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+DO JSP=1,NSPEC2V
+  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
 
 !EA     ZTPS(1:NFLEVG+1)=
 !EA  &      MATMUL(FP2TPS(1:NFLEVG+1,1:NFLEVG,IN),ZSPTG(1:NFLEVG,JSP))
 
 !EA     ZTPS(1:NFLEVG+1)=
 !EA  &      MATMUL(FP2TPS(1:NFLEVG+1,1:NFLEVG,IN),ZSPTG(1:NFLEVG,JSP))
-        CALL MXMAOP(FP2TPS(1,1,IN),1,NFLEVG+1,
-     &              ZSPTG(1,JSP),1,NFLEVG,ZTPS,1,NFLEVG+1,
-     &              NFLEVG+1,NFLEVG,1)
+  CALL MXMAOP(FP2TPS(1,1,IN),1,NFLEVG+1,&
+   &ZSPTG(1,JSP),1,NFLEVG,ZTPS,1,NFLEVG+1,&
+   &NFLEVG+1,NFLEVG,1)
 
-        ZSPTG(1:NFLEVG,JSP) = ZTPS(1:NFLEVG)
-        ZSPSPG(JSP) = ZTPS(NFLEVG+1)
-      ENDDO
+  ZSPTG(1:NFLEVG,JSP) = ZTPS(1:NFLEVG)
+  ZSPSPG(JSP) = ZTPS(NFLEVG+1)
+ENDDO
 
 !*    3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-      CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
-     &            ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,
-     &            IBUFLEN,2,.FALSE.,.FALSE.)
+CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+            &ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
+            &IBUFLEN,2,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CVARU2I
+RETURN
+END SUBROUTINE CVARU2I

@@ -1,4 +1,4 @@
-      SUBROUTINE TRLTOM(PFBUF,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
+SUBROUTINE TRLTOM(PFBUF,KFBUFL,KLENL,KLENM,KSTA,KFIELD)
 
 !**** *trltom * - transposition in Fourierspace
 
@@ -50,37 +50,53 @@
 !                                            (NCOMBFLEN) for nphase.eq.1
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
-      USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,
-     &            MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN
-      USE YOMTAG   , ONLY : MTAGLM
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMGT0B  , ONLY : MSTABF   ,NLENGB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,LFAST
+USE YOMMP    , ONLY : NPRCIDS  ,NPHASE   ,MYSETW   ,MYSENDA  ,&
+            &MYRECVA  ,MYMSGS   ,MYSENDSETA,MYRECVSETA,NCOMBFLEN
+USE YOMTAG   , ONLY : MTAGLM
+USE YOMMPI   , ONLY : MREALT
+USE YOMGT0B  , ONLY : MSTABF   ,NLENGB
 
-      INTEGER,INTENT(IN)  :: KFBUFL,KFIELD
-      INTEGER,INTENT(IN)  :: KLENL(1:NPRTRW+1)
-      INTEGER,INTENT(IN)  :: KLENM(1:NPRTRW+1)
-      INTEGER,INTENT(IN)  :: KSTA (1:NPRTRW+1)
-      REAL   ,INTENT(INOUT)  :: PFBUF(:)
+
+IMPLICIT NONE
+
+
+INTEGER_M,INTENT(IN)  :: KFBUFL,KFIELD
+INTEGER_M,INTENT(IN)  :: KLENL(1:NPRTRW+1)
+INTEGER_M,INTENT(IN)  :: KLENM(1:NPRTRW+1)
+INTEGER_M,INTENT(IN)  :: KSTA (1:NPRTRW+1)
+REAL_B   ,INTENT(INOUT)  :: PFBUF(:)
 ! === END OF INTERFACE BLOCK ===
-      INTEGER INFS(NPRTRW)
-      REAL ZCOMBUF(KFBUFL)
+INTEGER_M :: INFS(NPRTRW)
+REAL_B :: ZCOMBUF(KFBUFL)
 
-      LOGICAL LWAITRECV(NPRTRW-1)
-      INTEGER ISENT    (NPRTRW-1)
-      INTEGER IRCVD    (NPRTRW-1)
-      INTEGER ISENDTOT (NPRTRW-1)
-      INTEGER IRECVTOT (NPRTRW-1)
+LOGICAL LWAITRECV(NPRTRW-1)
+INTEGER_M :: ISENT    (NPRTRW-1)
+INTEGER_M :: IRCVD    (NPRTRW-1)
+INTEGER_M :: ISENDTOT (NPRTRW-1)
+INTEGER_M :: IRECVTOT (NPRTRW-1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLEN, ICOMBFLENP, IERR, IFIRS1, IFIRSK1,&
+             &IFIRSK2, IFIRST, IK1, IK2, ILAST, ILAST1, &
+             &ILEN, ILENOL, ILREC, IP, IP1, IPOS, IPOSB, &
+             &IREC, IRECD, IRECSET, IRECV, IRECVSET, ISEND, &
+             &ISENDSET, ISTA, ISTAR, ITAG, ITREC, J, J1, &
+             &JHASE, JK, JROCA
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LDONE, LEXIST, LWAIT
+
 
 
 !     ------------------------------------------------------------------
 
 
-      IBUFLEN=KFBUFL
+IBUFLEN=KFBUFL
 
-      IF( NPHASE .EQ. 1 )THEN
+IF( NPHASE  ==  1 )THEN
 
 !     transposition for nphase .eq. 1
 !     -------------------------------
@@ -88,320 +104,319 @@
 
 ! Set maximum transfer length
 
-        IF( NPRTRW.GT.1 )THEN
-          ICOMBFLENP=NCOMBFLEN/(3*NPRTRW-4)
-        ENDIF
+  IF( NPRTRW > 1 )THEN
+    ICOMBFLENP=NCOMBFLEN/(3*NPRTRW-4)
+  ENDIF
 
 ! Mark all processors as having no outstanding receives,
 ! nothing sent or received.
 
-        DO J=1,NPRTRW-1
-          ISENDSET=MYSENDSETA(J)
-          LWAITRECV(J)=.FALSE.
-          ISENT(J)=0
-          IRCVD(J)=0
-          ISENDTOT(J)=KLENL(ISENDSET)*KFIELD
-          IRECVTOT(J)=KLENM(ISENDSET)*KFIELD
-        ENDDO
-        LDONE=.FALSE.
+  DO J=1,NPRTRW-1
+    ISENDSET=MYSENDSETA(J)
+    LWAITRECV(J)=.FALSE.
+    ISENT(J)=0
+    IRCVD(J)=0
+    ISENDTOT(J)=KLENL(ISENDSET)*KFIELD
+    IRECVTOT(J)=KLENM(ISENDSET)*KFIELD
+  ENDDO
+  LDONE=.FALSE.
 
 ! Avoid conflict of different send and receive KSTA locations by
 ! taking a copy of all of PFBUF, and using ZCOMBUF for sends and
 ! PFBUF for receives
 
-        ZCOMBUF(:)=PFBUF(:)
+  ZCOMBUF(:)=PFBUF(:)
 
 
 ! Loop over the number of processors we need to communicate with
 
-        DO WHILE( .NOT.LDONE )
+  DO WHILE( .NOT.LDONE )
 
-          LDONE=.TRUE.
+    LDONE=.TRUE.
 
 
 ! Send loop.............................................................
 
 
-          DO J=1,NPRTRW-1
+    DO J=1,NPRTRW-1
 
 ! Check if there is no outstanding receive, and we have data to send
 
-            IF( .NOT.LWAITRECV(J).AND.ISENDTOT(J)-ISENT(J).GT.0 )THEN
+      IF( .NOT.LWAITRECV(J).AND.ISENDTOT(J)-ISENT(J) > 0 )THEN
 
-              LDONE=.FALSE.
+        LDONE=.FALSE.
 
-              ISEND=MYSENDA(J)
-              ISENDSET=MYSENDSETA(J)
-              ILEN=MIN(ICOMBFLENP,ISENDTOT(J)-ISENT(J))
-              ISTA=KSTA(MSTABF(ISENDSET))*KFIELD+ISENT(J)+1
-              ITAG=MTAGLM+ISENT(J)/ICOMBFLENP+1
+        ISEND=MYSENDA(J)
+        ISENDSET=MYSENDSETA(J)
+        ILEN=MIN(ICOMBFLENP,ISENDTOT(J)-ISENT(J))
+        ISTA=KSTA(MSTABF(ISENDSET))*KFIELD+ISENT(J)+1
+        ITAG=MTAGLM+ISENT(J)/ICOMBFLENP+1
 
-              CALL MPE_SEND(ZCOMBUF(ISTA),ILEN,MREALT,NPRCIDS(ISEND),
-     &                      ITAG,0,0,0,IERR)
-              IF( IERR.LT.0 )THEN
-                CALL ABOR1('TRLTOM : ERROR IN MPE_SEND')
-              ENDIF
+        CALL MPE_SEND(ZCOMBUF(ISTA),ILEN,MREALT,NPRCIDS(ISEND),&
+         &ITAG,0,0,0,IERR)
+        IF( IERR < 0 )THEN
+          CALL ABOR1('TRLTOM : ERROR IN MPE_SEND')
+        ENDIF
 
-              ISENT(J)=ISENT(J)+ILEN
+        ISENT(J)=ISENT(J)+ILEN
 
-            ENDIF
+      ENDIF
 
-          ENDDO
+    ENDDO
 
 
 !  Receive loop.........................................................
 
 
-          DO J=1,NPRTRW-1
+    DO J=1,NPRTRW-1
 
 ! Check if there is data to receive
 
-            IF( IRECVTOT(J)-IRCVD(J).GT.0 )THEN
+      IF( IRECVTOT(J)-IRCVD(J) > 0 )THEN
 
 ! There is data to receive, probe for a message
 
-              LDONE=.FALSE.
+        LDONE=.FALSE.
 
-              IRECV=MYSENDA(J)
-              ITAG=MTAGLM+IRCVD(J)/ICOMBFLENP+1
-              LWAIT=.FALSE.
+        IRECV=MYSENDA(J)
+        ITAG=MTAGLM+IRCVD(J)/ICOMBFLENP+1
+        LWAIT=.FALSE.
 
-              CALL MPE_PROBE(NPRCIDS(IRECV),ITAG,0,LWAIT,LEXIST,IERR)
-              IF( IERR.LT.0 )THEN
-                CALL ABOR1('TRLTOM: ERROR IN MPE_PROBE')
-              ENDIF
+        CALL MPE_PROBE(NPRCIDS(IRECV),ITAG,0,LWAIT,LEXIST,IERR)
+        IF( IERR < 0 )THEN
+          CALL ABOR1('TRLTOM: ERROR IN MPE_PROBE')
+        ENDIF
 
 
 ! If a message exists, receive it, otherwise flag an outstanding receive
 ! situation exists so that we will avoid sending next block in above
 ! send loop
 
-              IF( LEXIST )THEN
+        IF( LEXIST )THEN
 
-                IRECVSET=MYRECVSETA(J)
-                ILEN=MIN(ICOMBFLENP,IRECVTOT(J)-IRCVD(J))
-                ISTA=KSTA(MSTABF(IRECVSET))*KFIELD+IRCVD(J)+1
+          IRECVSET=MYRECVSETA(J)
+          ILEN=MIN(ICOMBFLENP,IRECVTOT(J)-IRCVD(J))
+          ISTA=KSTA(MSTABF(IRECVSET))*KFIELD+IRCVD(J)+1
 
-                CALL MPE_RECV(PFBUF(ISTA),IBUFLEN,MREALT,NPRCIDS(IRECV),
-     &                        ITAG,0,0,0,ILREC,IRECD,ITREC,IERR)
-                IF( IERR.LT.0 )THEN
-                  CALL ABOR1('TRLTOM : ERROR IN MPE_RECV')
-                ENDIF
-                IF( ILREC.NE.ILEN )THEN
-                  CALL ABOR1('TRLTOM:RECEIVED MESSAGE LENGTH ERROR')
-                ENDIF
+          CALL MPE_RECV(PFBUF(ISTA),IBUFLEN,MREALT,NPRCIDS(IRECV),&
+           &ITAG,0,0,0,ILREC,IRECD,ITREC,IERR)
+          IF( IERR < 0 )THEN
+            CALL ABOR1('TRLTOM : ERROR IN MPE_RECV')
+          ENDIF
+          IF( ILREC /= ILEN )THEN
+            CALL ABOR1('TRLTOM:RECEIVED MESSAGE LENGTH ERROR')
+          ENDIF
 
-                IRCVD(J)=IRCVD(J)+ILEN
-                LWAITRECV(J)=.FALSE.
+          IRCVD(J)=IRCVD(J)+ILEN
+          LWAITRECV(J)=.FALSE.
 
-              ELSE
+        ELSE
 
 ! Expecting data but none found, set outstanding receive flag
 
-                LWAITRECV(J)=.TRUE.
+          LWAITRECV(J)=.TRUE.
 
-              ENDIF
+        ENDIF
 
-            ELSE
+      ELSE
 
 ! No data to receive
 
-              LWAITRECV(J)=.FALSE.
+        LWAITRECV(J)=.FALSE.
 
-            ENDIF
+      ENDIF
 
-          ENDDO
+    ENDDO
 
-        ENDDO
+  ENDDO
 
 
-      ELSE
+ELSE
 
 !     recursive transposition ( for .nphase .ge. 2 )
 !     ----------------------------------------------
 
 !     definition of the  two clusters of processors
 !     ---------------------------------------------
-        IFIRST=1
-        ILAST=NPRTRW
-        IFIRS1=1
-        ILAST1=NPRTRW
-        ILEN=NPRTRW/2
-        ILENOL=NPRTRW
-        IF( MYSETW .GE. IFIRST+ILEN )THEN
-          IFIRST=IFIRST+ILEN
-          ILAST1=ILAST-ILEN
-        ELSE
-          ILAST=ILAST-ILEN
-          IFIRS1=IFIRST+ILEN
-        ENDIF
+  IFIRST=1
+  ILAST=NPRTRW
+  IFIRS1=1
+  ILAST1=NPRTRW
+  ILEN=NPRTRW/2
+  ILENOL=NPRTRW
+  IF( MYSETW  >=  IFIRST+ILEN )THEN
+    IFIRST=IFIRST+ILEN
+    ILAST1=ILAST-ILEN
+  ELSE
+    ILAST=ILAST-ILEN
+    IFIRS1=IFIRST+ILEN
+  ENDIF
 
-        DO JROCA=1,NPRTRW
-          INFS(JROCA)=MYSETW
-        ENDDO
+  DO JROCA=1,NPRTRW
+    INFS(JROCA)=MYSETW
+  ENDDO
 
 !     recursive phases of the transposition
 !     -------------------------------------
 
-        DO JHASE=1,NPHASE-1
+  DO JHASE=1,NPHASE-1
 
 !    copy data to be sent into ZCOMBUF
 !    -------------------------------
 
-          IFIRSK1=MOD(IFIRS1-1,ILENOL)+1
-          IFIRSK2=IFIRSK1
-          IK1=2 ** (JHASE-1)
-          IPOSB=0
-          DO JK=1,IK1
-            DO J=IFIRS1,ILAST1
-              IP=IFIRSK1 + J - IFIRS1
-              IPOS=NLENGB(J,INFS(IP))*KFIELD
-              ISTA=KSTA(MSTABF(IP))*KFIELD
-              DO J1=1,IPOS
-                ZCOMBUF(IPOSB+J1)=PFBUF(ISTA+J1)
-              ENDDO
-              IPOSB=IPOSB + IPOS
-            ENDDO
-            IFIRSK1=IFIRSK1 + ILENOL
-          ENDDO
+    IFIRSK1=MOD(IFIRS1-1,ILENOL)+1
+    IFIRSK2=IFIRSK1
+    IK1=2 ** (JHASE-1)
+    IPOSB=0
+    DO JK=1,IK1
+      DO J=IFIRS1,ILAST1
+        IP=IFIRSK1 + J - IFIRS1
+        IPOS=NLENGB(J,INFS(IP))*KFIELD
+        ISTA=KSTA(MSTABF(IP))*KFIELD
+        DO J1=1,IPOS
+          ZCOMBUF(IPOSB+J1)=PFBUF(ISTA+J1)
+        ENDDO
+        IPOSB=IPOSB + IPOS
+      ENDDO
+      IFIRSK1=IFIRSK1 + ILENOL
+    ENDDO
 
 !        exchange messages
 !        -----------------
-          IF( KFIELD.GT.0 )THEN
-            CALL MPE_SEND(ZCOMBUF,IPOSB,MREALT,
-     &                    NPRCIDS(MYSENDA(JHASE)),
-     &                    MTAGLM,0,0,0,IERR)
-            IF( IERR.LT.0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_SEND')
-            CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,
-     &                    NPRCIDS(MYRECVA(JHASE)),
-     &                    MTAGLM,0,0,0,ILREC,IRECD,ITAG,IERR)
-            IF( IERR.LT.0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_RECV')
-          ENDIF
+    IF( KFIELD > 0 )THEN
+      CALL MPE_SEND(ZCOMBUF,IPOSB,MREALT,&
+       &NPRCIDS(MYSENDA(JHASE)),&
+       &MTAGLM,0,0,0,IERR)
+      IF( IERR < 0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_SEND')
+      CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,&
+       &NPRCIDS(MYRECVA(JHASE)),&
+       &MTAGLM,0,0,0,ILREC,IRECD,ITAG,IERR)
+      IF( IERR < 0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_RECV')
+    ENDIF
 
 !    copy received data into PFBUF
 !    ------------------------------
-          IFIRSK1=IFIRSK2
-          IPOSB=0
-          DO JK=1,IK1
-            DO J=IFIRST,ILAST
-              IP=IFIRSK1 + J - IFIRST
-              IPOS=NLENGB(J,MYMSGS(JK+IK1-1))*KFIELD
-              INFS(IP)=MYMSGS(JK+IK1-1)
-              ISTAR=KSTA(MSTABF(IP))*KFIELD
-              DO J1=1,IPOS
-                PFBUF(ISTAR+J1)=ZCOMBUF(IPOSB+J1)
-              ENDDO
-              IPOSB=IPOSB + IPOS
-            ENDDO
-            IFIRSK1=IFIRSK1 + ILENOL
-          ENDDO
+    IFIRSK1=IFIRSK2
+    IPOSB=0
+    DO JK=1,IK1
+      DO J=IFIRST,ILAST
+        IP=IFIRSK1 + J - IFIRST
+        IPOS=NLENGB(J,MYMSGS(JK+IK1-1))*KFIELD
+        INFS(IP)=MYMSGS(JK+IK1-1)
+        ISTAR=KSTA(MSTABF(IP))*KFIELD
+        DO J1=1,IPOS
+          PFBUF(ISTAR+J1)=ZCOMBUF(IPOSB+J1)
+        ENDDO
+        IPOSB=IPOSB + IPOS
+      ENDDO
+      IFIRSK1=IFIRSK1 + ILENOL
+    ENDDO
 
 !    check received message length
 !    -----------------------------
 
-          IF( KFIELD.GT.0 .AND. ILREC.NE.IPOSB )THEN
-            CALL ABOR1(' TRLTOM:RECEIVED MESSAGE LENGTH DOES NOT MATCH')
-          ENDIF
+    IF( KFIELD > 0.AND. ILREC /= IPOSB )THEN
+      CALL ABOR1(' TRLTOM:RECEIVED MESSAGE LENGTH DOES NOT MATCH')
+    ENDIF
 
 !     refinement of the clusters of processors
 !     ----------------------------------------
 
-          ILENOL=ILEN
-          IF( JHASE .LT. NPHASE-1 )THEN
-            ILEN=ILEN / 2
-            IF( MYSETW .GE. IFIRST+ILEN )THEN
-              IFIRS1=IFIRST
-              IFIRST=IFIRST + ILEN
-              ILAST1=ILAST - ILEN
-            ELSE
-              ILAST1=ILAST
-              ILAST=ILAST - ILEN
-              IFIRS1=IFIRST + ILEN
-            ENDIF
-          ENDIF
+    ILENOL=ILEN
+    IF( JHASE  <  NPHASE-1 )THEN
+      ILEN=ILEN / 2
+      IF( MYSETW  >=  IFIRST+ILEN )THEN
+        IFIRS1=IFIRST
+        IFIRST=IFIRST + ILEN
+        ILAST1=ILAST - ILEN
+      ELSE
+        ILAST1=ILAST
+        ILAST=ILAST - ILEN
+        IFIRS1=IFIRST + ILEN
+      ENDIF
+    ENDIF
 
-        ENDDO
+  ENDDO
 
 
 !     complete the transposition inside clusters
 !     ------------------------------------------
 
-        IK1=2 ** (NPHASE-1)
-        IK2=IK1
+  IK1=2 ** (NPHASE-1)
+  IK2=IK1
 
-        DO J=0,ILAST-IFIRST-1
+  DO J=0,ILAST-IFIRST-1
 
-          ISEND=MYSENDA(NPHASE+J)
-          IREC=MYRECVA(NPHASE+J)
-          ISENDSET=MYSENDSETA(NPHASE+J)
-          IRECSET=MYRECVSETA(NPHASE+J)
+    ISEND=MYSENDA(NPHASE+J)
+    IREC=MYRECVA(NPHASE+J)
+    ISENDSET=MYSENDSETA(NPHASE+J)
+    IRECSET=MYRECVSETA(NPHASE+J)
 
 !     copy data to be sent into ZCOMBUF
 !     -------------------------------
 
-          IP=MOD(ISENDSET-1,ILENOL)+1
-          IP1=IP
-          IPOSB=0
-          DO JK=1,IK1
-            IPOS=NLENGB(ISENDSET,INFS(IP))*KFIELD
-            ISTA=KSTA(MSTABF(IP))*KFIELD
-            DO J1=1,IPOS
-              ZCOMBUF(IPOSB+J1)=PFBUF(ISTA+J1)
-            ENDDO
-            IPOSB=IPOSB + IPOS
-            IP=IP + ILENOL
-          ENDDO
+    IP=MOD(ISENDSET-1,ILENOL)+1
+    IP1=IP
+    IPOSB=0
+    DO JK=1,IK1
+      IPOS=NLENGB(ISENDSET,INFS(IP))*KFIELD
+      ISTA=KSTA(MSTABF(IP))*KFIELD
+      DO J1=1,IPOS
+        ZCOMBUF(IPOSB+J1)=PFBUF(ISTA+J1)
+      ENDDO
+      IPOSB=IPOSB + IPOS
+      IP=IP + ILENOL
+    ENDDO
 
 !        exchange messages
 !        -----------------
 
-          IF( KFIELD.GT.0 )THEN
-            CALL MPE_SEND(ZCOMBUF,IPOSB,MREALT,NPRCIDS(ISEND),
-     &                    MTAGLM,0,0,0,IERR)
-            IF( IERR.LT.0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_SEND')
-            CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IREC),
-     &                    MTAGLM,0,0,0,ILREC,IRECD,ITAG,IERR)
-            IF( IERR.LT.0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_RECV')
-          ENDIF
+    IF( KFIELD > 0 )THEN
+      CALL MPE_SEND(ZCOMBUF,IPOSB,MREALT,NPRCIDS(ISEND),MTAGLM,0,0,0,IERR)
+      IF( IERR < 0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_SEND')
+      CALL MPE_RECV(ZCOMBUF,IBUFLEN,MREALT,NPRCIDS(IREC),&
+       &MTAGLM,0,0,0,ILREC,IRECD,ITAG,IERR)
+      IF( IERR < 0 ) CALL ABOR1(' TRLTOM : ERROR IN MPE_RECV')
+    ENDIF
 
 !        copy received data into PFBUF
 !        ------------------------------
 
-          IP=MOD(IRECSET-1,ILENOL)+1
-          IPOSB=0
-          DO JK=1,IK1
-            IPOS=NLENGB(MYSETW,MYMSGS(JK+IK2-1))*KFIELD
-            ISTAR=KSTA(MSTABF(IP1))*KFIELD
-            DO J1=1,IPOS
-              PFBUF(ISTAR+J1)=ZCOMBUF(IPOSB+J1)
-            ENDDO
-            IPOSB=IPOSB + IPOS
-            IP=IP + ILENOL
-            IP1=IP1 + ILENOL
-          ENDDO
-          IK2=IK2 + IK1
+    IP=MOD(IRECSET-1,ILENOL)+1
+    IPOSB=0
+    DO JK=1,IK1
+      IPOS=NLENGB(MYSETW,MYMSGS(JK+IK2-1))*KFIELD
+      ISTAR=KSTA(MSTABF(IP1))*KFIELD
+      DO J1=1,IPOS
+        PFBUF(ISTAR+J1)=ZCOMBUF(IPOSB+J1)
+      ENDDO
+      IPOSB=IPOSB + IPOS
+      IP=IP + ILENOL
+      IP1=IP1 + ILENOL
+    ENDDO
+    IK2=IK2 + IK1
 
 !    check that received message has correct length
 !    ----------------------------------------------
 
-          IF( KFIELD.GT.0 .AND. ILREC.NE.IPOSB )THEN
-            CALL ABOR1(' TRLTOM:RECEIVED MESSAGE LENGTH DOES NOT MATCH')
-          ENDIF
+    IF( KFIELD > 0.AND. ILREC /= IPOSB )THEN
+      CALL ABOR1(' TRLTOM:RECEIVED MESSAGE LENGTH DOES NOT MATCH')
+    ENDIF
 
-        ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
-      IF( NPROC.GT.1.AND..NOT.LFAST )THEN
-        CALL MPE_BARRIER(IERR)
-        IF( IERR.NE.0 )THEN
-          CALL ABOR1('TRLTOM: ERROR IN MPE_BARRIER')
-        ENDIF
-      ENDIF
+IF( NPROC > 1.AND..NOT.LFAST )THEN
+  CALL MPE_BARRIER(IERR)
+  IF( IERR /= 0 )THEN
+    CALL ABOR1('TRLTOM: ERROR IN MPE_BARRIER')
+  ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE TRLTOM
+RETURN
+END SUBROUTINE TRLTOM

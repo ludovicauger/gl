@@ -1,4 +1,4 @@
-      SUBROUTINE ASRE1BO(KFIELD,KM,PAOA,PSOA,PREEL)
+SUBROUTINE ASRE1BO(KFIELD,KM,PAOA,PSOA,PREEL)
 
 !**** *ASRE1B* - Recombine antisymmetric and symmetric parts
 
@@ -44,42 +44,57 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI3
-      USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI3
+USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
 
 
-      REAL PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
-      REAL PREEL(NBDYSZ,KFIELD)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KM
+
+
+
+
+REAL_B :: PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
+REAL_B :: PREEL(NBDYSZ,KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGLS, II, IJI, IJR, IR, ISL, JFLD, JGL
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    RECOMBINATION  OF SYMMETRIC AND ANTSYMMETRIC PARTS.
 !              ---------------------------------------------------
-      IR=2*KM
-      II=2*KM+1
-      ISL=NDGNH-NDGLU(KM)+1
-      ISL=MAX(ISL,1)
+IR=2*KM
+II=2*KM+1
+ISL=NDGNH-NDGLU(KM)+1
+ISL=MAX(ISL,1)
 
 !*       1.1      RECOMBINE
 
-      DO JFLD=1,KFIELD
-        IJR=2*(JFLD-1)+1
-        IJI=IJR+1
+DO JFLD=1,KFIELD
+  IJR=2*(JFLD-1)+1
+  IJI=IJR+1
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JGL=ISL,NDGNH
-          IGLS=NDGL+1-JGL
-          PREEL(IR+1+NSTAGP(JGL) ,JFLD)=PAOA(JGL,IJR)+PSOA(JGL,IJR)
-          PREEL(II+1+NSTAGP(JGL) ,JFLD)=PAOA(JGL,IJI)+PSOA(JGL,IJI)
-          PREEL(IR+1+NSTAGP(IGLS),JFLD)=PSOA(JGL,IJR)-PAOA(JGL,IJR)
-          PREEL(II+1+NSTAGP(IGLS),JFLD)=PSOA(JGL,IJI)-PAOA(JGL,IJI)
-        ENDDO
-      ENDDO
+  DO JGL=ISL,NDGNH
+    IGLS=NDGL+1-JGL
+    PREEL(IR+1+NSTAGP(JGL) ,JFLD)=PAOA(JGL,IJR)+PSOA(JGL,IJR)
+    PREEL(II+1+NSTAGP(JGL) ,JFLD)=PAOA(JGL,IJI)+PSOA(JGL,IJI)
+    PREEL(IR+1+NSTAGP(IGLS),JFLD)=PSOA(JGL,IJR)-PAOA(JGL,IJR)
+    PREEL(II+1+NSTAGP(IGLS),JFLD)=PSOA(JGL,IJI)-PAOA(JGL,IJI)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ASRE1BO
+RETURN
+END SUBROUTINE ASRE1BO
+
 

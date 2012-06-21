@@ -1,4 +1,4 @@
-      SUBROUTINE COVRESP(PDG)
+SUBROUTINE COVRESP(PDG)
 
 !**** *COVRESP*  - Gridpoint->spectral covariance matrix conversion
 
@@ -41,55 +41,63 @@
 !        Modified : 95-12-22 M.Hamrud    Change of ZPHYS layout
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,RCOVK
-      USE YOMLAP   , ONLY : NSPINDX
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PDG(NDLON,NDGL,NDLON,NDGL),ZTRA(NSEFRE,NDLON,NDGL)
-      REAL ZPHYS(NBDYSZ),ZSPEC(1,NSPEC2)
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,RCOVK
+USE YOMLAP   , ONLY : NSPINDX
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+
+
+IMPLICIT NONE
+
+REAL_B :: PDG(NDLON,NDGL,NDLON,NDGL),ZTRA(NSEFRE,NDLON,NDGL)
+REAL_B :: ZPHYS(NBDYSZ),ZSPEC(1,NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2, JGL, JJ, JK, JLON
+
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
 !        ----------------
 
-      WRITE(NULOUT,*) 'MATRIX CONVERSION : GRIDPOINT TO SPECTRAL SPACE'
+WRITE(NULOUT,*) 'MATRIX CONVERSION : GRIDPOINT TO SPECTRAL SPACE'
 
-      IF (NVADIM.NE.NSEFRE) CALL ABOR1('COVRESP : NVADIM.NE.NSEFRE')
+IF (NVADIM /= NSEFRE) CALL ABOR1('COVRESP : NVADIM /= NSEFRE')
 
 !*    2. Column transform
 !        ----------------
 
-      DO JLON=1,NDLON
-        DO JGL=1,NDGL
-          DO J1=1,NDLON
-            DO J2=1,NDGL
-              ZPHYS(J1+NSTAGP(J2))=PDG(J1,J2,JLON,JGL)
-            ENDDO
-          ENDDO
-          CALL REESPESM(1,1,ZSPEC,ZPHYS)
-          DO JJ=1,NSEFRE
-            ZTRA(JJ,JLON,JGL)=ZSPEC(1,NSPINDX(JJ))
-          ENDDO
-        ENDDO
+DO JLON=1,NDLON
+  DO JGL=1,NDGL
+    DO J1=1,NDLON
+      DO J2=1,NDGL
+        ZPHYS(J1+NSTAGP(J2))=PDG(J1,J2,JLON,JGL)
       ENDDO
+    ENDDO
+    CALL REESPESM(1,1,ZSPEC,ZPHYS)
+    DO JJ=1,NSEFRE
+      ZTRA(JJ,JLON,JGL)=ZSPEC(1,NSPINDX(JJ))
+    ENDDO
+  ENDDO
+ENDDO
 
 !*    3. Line transform
 !        --------------
 
-      DO JJ=1,NVADIM
-        DO JLON=1,NDLON
-          DO JGL=1,NDGL
-            ZPHYS(JLON+NSTAGP(JGL))=ZTRA(JJ,JLON,JGL)
-          ENDDO
-        ENDDO
-        CALL REESPESM(1,1,ZSPEC,ZPHYS)
-        DO JK=1,NVADIM
-          RCOVK(JJ,JK)=ZSPEC(1,NSPINDX(JK))
-        ENDDO
-      ENDDO
+DO JJ=1,NVADIM
+  DO JLON=1,NDLON
+    DO JGL=1,NDGL
+      ZPHYS(JLON+NSTAGP(JGL))=ZTRA(JJ,JLON,JGL)
+    ENDDO
+  ENDDO
+  CALL REESPESM(1,1,ZSPEC,ZPHYS)
+  DO JK=1,NVADIM
+    RCOVK(JJ,JK)=ZSPEC(1,NSPINDX(JK))
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVRESP
+RETURN
+END SUBROUTINE COVRESP

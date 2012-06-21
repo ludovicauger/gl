@@ -1,8 +1,8 @@
-      SUBROUTINE GETHEIG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                   KFLPOS,KSBPOS,
-     &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,
-     &                   PHEIG,KHEFLG,LDBIASCVT)
+SUBROUTINE GETHEIG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                   &KFLPOS,KSBPOS,&
+                   &KN,PVALUES,KDIM1,KDIM2,&
+                   &LDQC,LDBIAS,KOFFSET,&
+                   &PHEIG,KHEFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETHEIG - GET HEIGHT AND ITS FLAG
 
@@ -59,22 +59,63 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBHAIPOS
-      USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,
-     &            NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDI     ,EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALUES(KDIM1,KDIM2) 
+USE COMBUFR  , ONLY : NBHAIPOS
+USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,&
+            &NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDI     ,EPSMAC
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KHEFLG
+INTEGER_M :: KN
+INTEGER_M :: KOFFSET
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDBIAS
+LOGICAL LDBIASCVT
+LOGICAL LDQC
+
+!     DUMMY REAL SCALARS
+REAL_B :: PHEIG
+
+REAL_B ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KFLPOS (KDIM1,KDIM2)     ,    KSBPOS (KDIM1,KDIM2)
+INTEGER_M ::KFLPOS (KDIM1,KDIM2)     ,    KSBPOS (KDIM1,KDIM2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IHEFLG, IHEIP, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZHEIG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -84,101 +125,101 @@
 !        0.             PRESET
 !                       ------
 
-      IHEIP  =  NBHAIPOS(KBCDSQNO,KBOTSQNO)
-      IF(IHEIP.NE.NMDI)       THEN
-        IHEIP   = IHEIP + KOFFSET
-      ELSE  
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETHEIG'')')
-        WRITE(NOUT,'('' HEIGHT POS. NOT DEFINED'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
-        CALL ENDRUN  
-      ENDIF
+IHEIP  =  NBHAIPOS(KBCDSQNO,KBOTSQNO)
+IF(IHEIP /= NMDI)       THEN
+  IHEIP   = IHEIP + KOFFSET
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETHEIG'')')
+  WRITE(NOUT,'('' HEIGHT POS. NOT DEFINED'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
+  CALL ABOR1('SUBROUTINE GETHEIG')
+ENDIF
 
-      ZHEIG  = RMDI
-      IHEFLG =    0
+ZHEIG  = RMDI
+IHEFLG =    0
 !*
 !-----------------------------------------------------------------------
 
 !        1.             LAND SURFACE
 !                       ------------
 
-      IF(KBOBTYP.EQ.NBOTLSUR)                THEN
+IF(KBOBTYP == NBOTLSUR)                THEN
 !*
 !-----------------------------------------------------------------------
 
 !        2.             AIREPS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTAIRE)           THEN
+ELSEIF(KBOBTYP == NBOTAIRE)           THEN
 !*
 !-----------------------------------------------------------------------
 
 !        3.             SATOBS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATO)               THEN
+ELSEIF(KBOBTYP == NBOTSATO)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        4.             UPPERAIR SOUND.
 !                       ---------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTUPAS)               THEN
+ELSEIF(KBOBTYP == NBOTUPAS)               THEN
 
 !*          4.1         HEIGHT
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IHEIP ,
-     &   ZHEIG ,IHEFLG,LDBIASCVT)
-        PHEIG  = ZHEIG
-        KHEFLG = IHEFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IHEIP ,&
+   &ZHEIG ,IHEFLG,LDBIASCVT)
+  PHEIG  = ZHEIG
+  KHEFLG = IHEFLG
 !*
 !-----------------------------------------------------------------------
 
 !        5.             SATELLITE SOUND.
 !                       ----------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATS)               THEN
+ELSEIF(KBOBTYP == NBOTSATS)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        6.             SEA SURFACE
 !                       -----------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSSUR)               THEN
+ELSEIF(KBOBTYP == NBOTSSUR)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        7.             PAOB
 !                       ----
 
-      ELSEIF(KBOBTYP.EQ.NBOTPAOB)               THEN
+ELSEIF(KBOBTYP == NBOTPAOB)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        8.             SCATTEROMETAR
 !                       -------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTERS1)               THEN
+ELSEIF(KBOBTYP == NBOTERS1)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        9.             UNKNOWN BUFR OBS. TYPE
 !                       ----------------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETHEIG'')')
-        WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETHEIG'')')
+  WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
+  CALL ABOR1('SUBROUTINE GETHEIG')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        10.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETHEIG
+RETURN
+END SUBROUTINE GETHEIG

@@ -1,4 +1,4 @@
-      SUBROUTINE QNEG(KPROMA,KIDIA,KFDIA,KFLEV,PQ,PQN)
+SUBROUTINE QNEG(KPROMA,KIDIA,KFDIA,KFLEV,PQ,PQN)
 
 !**** *QNEG* - ELIMINATION OF HUMIDITY NEGATIVE VALUES
 
@@ -27,16 +27,33 @@
 !        ORIGINAL : 92-05-27
 !     ------------------------------------------------------------------
 
-      REAL PQ(KPROMA)
-      REAL PQN(KPROMA)
-      DO JL=KIDIA,KFDIA
-        PQN(JL)=MAX(0.,PQ(JL))
-      ENDDO
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLEV
+INTEGER_M :: KIDIA
+INTEGER_M :: KPROMA
+
+REAL_B :: PQ(KPROMA)
+REAL_B :: PQN(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+DO JL=KIDIA,KFDIA
+  PQN(JL)=MAX(_ZERO_,PQ(JL))
+ENDDO
 
 ! ---------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE QNEG
+RETURN
+END SUBROUTINE QNEG
+
 
 
 

@@ -1,5 +1,4 @@
-      SUBROUTINE SPX2RG(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT,KFILTJB,
-     &                  KFILTJBPP,KUMVMOJB)
+SUBROUTINE SPX2RG(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT,KFILTJB,KFILTJBPP,KUMVMOJB)
 
 !**** *SPX2RG*  - SPLIT X INTO ROSSBY AND GRAVITY COMPONENTS
 
@@ -55,24 +54,38 @@
 !        E.Andersson : 08:07:96 - Fujitsu vectorisation
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPRTRV
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
-      USE YOMNMIA  , ONLY : NVMODF1  ,LRPROJ   ,LGPROJ
-      USE YOMJG    , ONLY : LINBAL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
+USE YOMNMIA  , ONLY : NVMODF1  ,LRPROJ   ,LGPROJ
+USE YOMJG    , ONLY : LINBAL
 
-      REAL PRVOR(NFLEVL,NSPEC2),PRDIV(NFLEVL,NSPEC2)
-      REAL PRT(NFLEVL,NSPEC2)
-      REAL PGVOR(NFLEVL,NSPEC2),PGDIV(NFLEVL,NSPEC2)
-      REAL PGT(NFLEVL,NSPEC2)
-      INTEGER KUMVMOJB(NPRTRV)
 
-      REAL ZSPEC(NSPEC2,3)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILTJB
+INTEGER_M :: KFILTJBPP
+
+
+
+REAL_B :: PRVOR(NFLEVL,NSPEC2),PRDIV(NFLEVL,NSPEC2)
+REAL_B :: PRT(NFLEVL,NSPEC2)
+REAL_B :: PGVOR(NFLEVL,NSPEC2),PGDIV(NFLEVL,NSPEC2)
+REAL_B :: PGT(NFLEVL,NSPEC2)
+INTEGER_M :: KUMVMOJB(NPRTRV)
+
+REAL_B :: ZSPEC(NSPEC2,3)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JSP
+
 
 !     ------------------------------------------------------------------
-      IF (LINBAL .OR. NVMODF1.EQ.NFLEVG) THEN
+IF (LINBAL .OR. NVMODF1 == NFLEVG) THEN
 !     ------------------------------------------------------------------
 
 !*       1.    NO UNI-VARIATE PART
@@ -81,57 +94,57 @@
 
 !*      1.1   SAVE THE ORIGINAL FIELD
 
-        DO JLEV=1,NFLEVL
-          DO JSP=1,NSPEC2
-            PGVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
-            PGDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
-            PGT(JLEV,JSP) =   SPT(JLEV,JSP)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JSP=1,NSPEC2
+      PGVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
+      PGDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
+      PGT(JLEV,JSP) =   SPT(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 !*      1.2   PROJECT
 
-        IF (LINBAL) THEN
-          CALL FLTLBAL
-        ELSE
-          LRPROJ = .TRUE.
-          LGPROJ = .FALSE.
-          CALL FLTMODE(KFILTJB,KFILTJBPP,KUMVMOJB)
-        ENDIF
+  IF (LINBAL) THEN
+    CALL FLTLBAL
+  ELSE
+    LRPROJ = .TRUE.
+    LGPROJ = .FALSE.
+    CALL FLTMODE(KFILTJB,KFILTJBPP,KUMVMOJB)
+  ENDIF
 
 !*       1.3   STORE THE ROSSBY PROJECTION
 
-        DO JLEV=1,NFLEVL
-          DO JSP=1,NSPEC2
-            PRVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
-            PRDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
-            PRT(JLEV,JSP)   = SPT(JLEV,JSP)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JSP=1,NSPEC2
+      PRVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
+      PRDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
+      PRT(JLEV,JSP)   = SPT(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 !*      1.4   STORE THE GRAVITY PROJECTION
 
-        DO JLEV=1,NFLEVL
-          DO JSP=1,NSPEC2
-            PGVOR(JLEV,JSP) = PGVOR(JLEV,JSP) - PRVOR(JLEV,JSP)
-            PGDIV(JLEV,JSP) = PGDIV(JLEV,JSP) - PRDIV(JLEV,JSP)
-            PGT(JLEV,JSP)   = PGT(JLEV,JSP)   - PRT(JLEV,JSP)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JSP=1,NSPEC2
+      PGVOR(JLEV,JSP) = PGVOR(JLEV,JSP) - PRVOR(JLEV,JSP)
+      PGDIV(JLEV,JSP) = PGDIV(JLEV,JSP) - PRDIV(JLEV,JSP)
+      PGT(JLEV,JSP)   = PGT(JLEV,JSP)   - PRT(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 !*       1.5   STORE THE REMAINDER (ZERO)
 
-        DO JLEV=1,NFLEVL
+  DO JLEV=1,NFLEVL
 !OCL NOALIAS
-          DO JSP=1,NSPEC2
-            SPVOR(JLEV,JSP) = 0.
-            SPDIV(JLEV,JSP) = 0.
-            SPT(JLEV,JSP)   = 0.
-          ENDDO
-        ENDDO
+    DO JSP=1,NSPEC2
+      SPVOR(JLEV,JSP) = _ZERO_
+      SPDIV(JLEV,JSP) = _ZERO_
+      SPT(JLEV,JSP)   = _ZERO_
+    ENDDO
+  ENDDO
 
 !     ------------------------------------------------------------------
-      ELSE
+ELSE
 !     ------------------------------------------------------------------
 
 !*       2.    WITH A UNI-VARIATE PART
@@ -140,66 +153,64 @@
 
 !*       2.1   SAVE THE ORIGINAL FIELD
 
-        DO JLEV=1,NFLEVL
-          DO JSP=1,NSPEC2
-            PGVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
-            PGDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
-            PGT(JLEV,JSP) =   SPT(JLEV,JSP)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JSP=1,NSPEC2
+      PGVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
+      PGDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
+      PGT(JLEV,JSP) =   SPT(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 !*       2.2   COMPUTE THE ROSSBY PROJECTION
 
-        LRPROJ = .TRUE.
-        LGPROJ = .FALSE.
-        CALL FLTMODE(KFILTJB,KFILTJBPP,KUMVMOJB)
+  LRPROJ = .TRUE.
+  LGPROJ = .FALSE.
+  CALL FLTMODE(KFILTJB,KFILTJBPP,KUMVMOJB)
 
 !*       2.3   STORE THE ROSSBY PROJECTION
 
-        DO JLEV=1,NFLEVL
-          DO JSP=1,NSPEC2
-            PRVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
-            PRDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
-            PRT(JLEV,JSP)   = SPT(JLEV,JSP)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JSP=1,NSPEC2
+      PRVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
+      PRDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
+      PRT(JLEV,JSP)   = SPT(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 !*       2.4   COMPUTE THE GRAVITY PROJECTION
 
-        LRPROJ = .FALSE.
-        LGPROJ = .TRUE.
-        DO JLEV=1,NFLEVL
+  LRPROJ = .FALSE.
+  LGPROJ = .TRUE.
+  DO JLEV=1,NFLEVL
 !OCL NOALIAS
-          DO JSP=1,NSPEC2
-            SPVOR(JLEV,JSP) = PGVOR(JLEV,JSP)
-            SPDIV(JLEV,JSP) = PGDIV(JLEV,JSP)
-            SPT(JLEV,JSP)   = PGT(JLEV,JSP)
-          ENDDO
-        ENDDO
-        CALL FLTMODE(KFILTJB,KFILTJBPP,KUMVMOJB)
+    DO JSP=1,NSPEC2
+      SPVOR(JLEV,JSP) = PGVOR(JLEV,JSP)
+      SPDIV(JLEV,JSP) = PGDIV(JLEV,JSP)
+      SPT(JLEV,JSP)   = PGT(JLEV,JSP)
+    ENDDO
+  ENDDO
+  CALL FLTMODE(KFILTJB,KFILTJBPP,KUMVMOJB)
 
 !*       2.5   STORE THE GRAVITY PROJECTION AND THE RESIDUAL
 
-        DO JLEV=1,NFLEVL
+  DO JLEV=1,NFLEVL
 !OCL NOALIAS
-          DO JSP=1,NSPEC2
-            ZSPEC(JSP,1)    = PGVOR(JLEV,JSP)
-            PGVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
-            SPVOR(JLEV,JSP) = ZSPEC(JSP,1)-PRVOR(JLEV,JSP)-
-     &                        PGVOR(JLEV,JSP)
-            ZSPEC(JSP,2)    = PGDIV(JLEV,JSP)
-            PGDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
-            SPDIV(JLEV,JSP) = ZSPEC(JSP,2)-PRDIV(JLEV,JSP)-
-     &                        PGDIV(JLEV,JSP)
-            ZSPEC(JSP,3)    = PGT(JLEV,JSP)
-            PGT(JLEV,JSP)   = SPT(JLEV,JSP)
-            SPT(JLEV,JSP)   = ZSPEC(JSP,3)-PRT(JLEV,JSP)-PGT(JLEV,JSP)
-          ENDDO
-        ENDDO
+    DO JSP=1,NSPEC2
+      ZSPEC(JSP,1)    = PGVOR(JLEV,JSP)
+      PGVOR(JLEV,JSP) = SPVOR(JLEV,JSP)
+      SPVOR(JLEV,JSP) = ZSPEC(JSP,1)-PRVOR(JLEV,JSP)-PGVOR(JLEV,JSP)
+      ZSPEC(JSP,2)    = PGDIV(JLEV,JSP)
+      PGDIV(JLEV,JSP) = SPDIV(JLEV,JSP)
+      SPDIV(JLEV,JSP) = ZSPEC(JSP,2)-PRDIV(JLEV,JSP)-PGDIV(JLEV,JSP)
+      ZSPEC(JSP,3)    = PGT(JLEV,JSP)
+      PGT(JLEV,JSP)   = SPT(JLEV,JSP)
+      SPT(JLEV,JSP)   = ZSPEC(JSP,3)-PRT(JLEV,JSP)-PGT(JLEV,JSP)
+    ENDDO
+  ENDDO
 
 !     ------------------------------------------------------------------
-      ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPX2RG
+RETURN
+END SUBROUTINE SPX2RG

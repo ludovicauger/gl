@@ -1,11 +1,11 @@
-      SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
+SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
-     &                    PAPRSF,PCP,PQ,PT,
+                    &PAPRSF,PCP,PQ,PT,&
 ! - OUTPUT 2D .
-     &                    PLH,PLSCPE,PQSAT,PQW,PRH,PTW,
+                    &PLH,PLSCPE,PQSAT,PQW,PRH,PTW,&
 ! - LOCK ARGUMENTS .
-     &                    CDLOCK)
+                    &CDLOCK)
 
 !**** *ACTQSAT * - CALCUL DE SATURATION ET DU THERMOMETRE MOUILLE.
 
@@ -90,26 +90,46 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : NBITER   ,LNEIGE
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
 
 
-      CHARACTER*7 CDLOCK
-      REAL PAPRSF(KLON,KLEV),PCP(KLON,KLEV),PQ(KLON,KLEV),PT(KLON,KLEV)
-     &    ,PLH(KLON,KLEV),PLSCPE(KLON,KLEV),PQSAT(KLON,KLEV)
-     &    ,PQW(KLON,KLEV),PRH(KLON,KLEV),PTW(KLON,KLEV)
-      REAL ZCP(KLON),ZLH(KLON),ZQWI(KLON)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+CHARACTER*7 CDLOCK
+REAL_B :: PAPRSF(KLON,KLEV),PCP(KLON,KLEV),PQ(KLON,KLEV),PT(KLON,KLEV)&
+    &,PLH(KLON,KLEV),PLSCPE(KLON,KLEV),PQSAT(KLON,KLEV)&
+    &,PQW(KLON,KLEV),PRH(KLON,KLEV),PTW(KLON,KLEV)
+REAL_B :: ZCP(KLON),ZLH(KLON),ZQWI(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JIT, JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELT, ZDELTA, ZDQW, ZESP, ZEW, ZQW
+
 
 #include "fcttrm.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-      IF(CDLOCK.NE.'ACTQSAT') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+IF(CDLOCK /= 'ACTQSAT') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -118,8 +138,8 @@
 !         AUXILIARY CONSTANTS.
 
 
-      ZCPVMW=RCPV-RCW
-      ZCPVMS=RCPV-RCS
+ZCPVMW=RCPV-RCW
+ZCPVMS=RCPV-RCS
 
 !*
 !     ------------------------------------------------------------------
@@ -128,7 +148,7 @@
 !          PASSIVE LOOP ON VERTICAL LEVELS.
 
 
-      DO JLEV=KTDIA,KLEV
+DO JLEV=KTDIA,KLEV
 
 !*
 !     ------------------------------------------------------------------
@@ -137,23 +157,23 @@
 !           COMPUTATION OF THE LOCAL ATMOSPHERIC LATENT HEAT.
 
 
-        DO JLON=KIDIA,KFDIA
+  DO JLON=KIDIA,KFDIA
 
 !     CALCULS DEPENDANT DE L'OPTION NEIGE.
 !     SNOW OPTION DEPENDENT COMPUTATIONS.
 
-          IF (LNEIGE) THEN
-            ZDELTA=MAX(0.,SIGN(1.,RTT-PT(JLON,JLEV)))
-          ELSE
-            ZDELTA=0.
-          ENDIF
+    IF (LNEIGE) THEN
+      ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT(JLON,JLEV)))
+    ELSE
+      ZDELTA=_ZERO_
+    ENDIF
 
 !     APPEL A LA FONCTION DEFINIE POUR CALCULER LH.
 !     CALL TO THE DEFINED FUNCTION TO COMPUTE LH.
 
-          PLH(JLON,JLEV)= FOLH (PT(JLON,JLEV),ZDELTA)
+    PLH(JLON,JLEV)= FOLH (PT(JLON,JLEV),ZDELTA)
 
-        ENDDO
+  ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -173,12 +193,12 @@
 !            : AS ZCP BUT FOR THE LATENT HEAT.
 
 
-        DO JLON=KIDIA,KFDIA
-          PQW(JLON,JLEV)=PQ(JLON,JLEV)
-          ZCP(JLON)=PCP(JLON,JLEV)
-          PTW(JLON,JLEV)=PT(JLON,JLEV)
-          ZLH(JLON)=PLH(JLON,JLEV)
-        ENDDO
+  DO JLON=KIDIA,KFDIA
+    PQW(JLON,JLEV)=PQ(JLON,JLEV)
+    ZCP(JLON)=PCP(JLON,JLEV)
+    PTW(JLON,JLEV)=PT(JLON,JLEV)
+    ZLH(JLON)=PLH(JLON,JLEV)
+  ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -187,17 +207,17 @@
 !         NEWTON LOOP FOR THE "WET BULB" POINT.
 
 
-        DO JIT=1,NBITER
-          DO JLON=KIDIA,KFDIA
+  DO JIT=1,NBITER
+    DO JLON=KIDIA,KFDIA
 
 !     CALCULS DEPENDANT DE L'OPTION NEIGE.
 !     SNOW OPTION DEPENDENT COMPUTATIONS.
 
-            IF (LNEIGE) THEN
-              ZDELTA=MAX(0.,SIGN(1.,RTT-PTW(JLON,JLEV)))
-            ELSE
-              ZDELTA=0.
-            ENDIF
+      IF (LNEIGE) THEN
+        ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PTW(JLON,JLEV)))
+      ELSE
+        ZDELTA=_ZERO_
+      ENDIF
 
 !     CALCULS DE SATURATION UTILISANT LES FONCTIONS DEFINIES ET STOCKAGE
 !     TEMPORAIRE DE QSAT(TW).
@@ -209,45 +229,44 @@
 ! ZQWI      : VALEUR COURANTE DE ZQW REUTILISEE COMME QSAT A JIT=1.
 !            : CURRENT VALUE OF ZQW TO BE REUSED AS QSAT AT JIT=1.
 
-            ZEW= FOEW (PTW(JLON,JLEV),ZDELTA)
-            ZESP=ZEW/PAPRSF(JLON,JLEV)
-            ZQW= FOQS (ZESP)
-            ZDQW= FODQS (ZQW,ZESP, FODLEW (PTW(JLON,JLEV),ZDELTA))
-            ZQWI(JLON)=ZQW
+      ZEW= FOEW (PTW(JLON,JLEV),ZDELTA)
+      ZESP=ZEW/PAPRSF(JLON,JLEV)
+      ZQW= FOQS (ZESP)
+      ZDQW= FODQS (ZQW,ZESP, FODLEW (PTW(JLON,JLEV),ZDELTA))
+      ZQWI(JLON)=ZQW
 
 !     INCREMENTATIONS.
 !     INCREMENTATIONS.
 
-            ZDCP=ZCPVMW+ZDELTA*(ZCPVMS-ZCPVMW)
-            ZDELQ=(ZQW-PQW(JLON,JLEV))*ZCP(JLON)/(ZCP(JLON)+ZLH(JLON)*
-     &       ZDQW)
-            ZCP(JLON)=ZCP(JLON)+ZDCP*ZDELQ
-            ZDELT=-ZDELQ*ZLH(JLON)/ZCP(JLON)
-            ZLH(JLON)=ZLH(JLON)+ZDCP*ZDELT
-            PQW(JLON,JLEV)=PQW(JLON,JLEV)+ZDELQ
-            PTW(JLON,JLEV)=PTW(JLON,JLEV)+ZDELT
-            PLSCPE(JLON,JLEV)=PLH(JLON,JLEV)/ZCP(JLON)
-          ENDDO
+      ZDCP=ZCPVMW+ZDELTA*(ZCPVMS-ZCPVMW)
+      ZDELQ=(ZQW-PQW(JLON,JLEV))*ZCP(JLON)/(ZCP(JLON)+ZLH(JLON)*ZDQW)
+      ZCP(JLON)=ZCP(JLON)+ZDCP*ZDELQ
+      ZDELT=-ZDELQ*ZLH(JLON)/ZCP(JLON)
+      ZLH(JLON)=ZLH(JLON)+ZDCP*ZDELT
+      PQW(JLON,JLEV)=PQW(JLON,JLEV)+ZDELQ
+      PTW(JLON,JLEV)=PTW(JLON,JLEV)+ZDELT
+      PLSCPE(JLON,JLEV)=PLH(JLON,JLEV)/ZCP(JLON)
+    ENDDO
 
 !     SAUVEGARDE DE L'HUMIDITE DE SATURATION APRES LA PREMIERE
 !     ITERATION.
 !     SAVING THE SATURATION HUMIDITY AFTER THE FIRST ITERATION.
 
-          IF (JIT.EQ.1) THEN
-            DO JLON=KIDIA,KFDIA
-              PQSAT(JLON,JLEV)=ZQWI(JLON)
-            ENDDO
-          ENDIF
+    IF (JIT == 1) THEN
+      DO JLON=KIDIA,KFDIA
+        PQSAT(JLON,JLEV)=ZQWI(JLON)
+      ENDDO
+    ENDIF
 
-        ENDDO
+  ENDDO
 
 !     CALCUL DE L'HUMIDITE RELATIVE.
 !     RELATIVE HUMIDITY COMPUTATION.
 
-        DO JLON=KIDIA,KFDIA
-          PRH(JLON,JLEV)=(PQ   (JLON,JLEV)*(1.+RETV*PQSAT(JLON,JLEV)))/
-     &     (PQSAT(JLON,JLEV)*(1.+RETV*PQ   (JLON,JLEV)))
-        ENDDO
+  DO JLON=KIDIA,KFDIA
+    PRH(JLON,JLEV)=(PQ   (JLON,JLEV)*(_ONE_+RETV*PQSAT(JLON,JLEV)))/&
+     &(PQSAT(JLON,JLEV)*(_ONE_+RETV*PQ   (JLON,JLEV)))
+  ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -256,7 +275,7 @@
 !          END OF THE VERTICAL LOOP.
 
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE ACTQSAT
+RETURN
+END SUBROUTINE ACTQSAT

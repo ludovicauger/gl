@@ -1,18 +1,20 @@
-      SUBROUTINE NNMI3AD
+SUBROUTINE NNMI3AD
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,
-     &            NCPEC2   ,NTMAX    ,NTPEC2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
-      USE YOMLAP   , ONLY : NASM0    ,NSTREL
-      USE YOMDYN   , ONLY : TSTEP    ,TDT
-      USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,
-     &            NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTART
-      USE YOMCT1   , ONLY : N1SDI
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
+            &NCPEC2   ,NTMAX    ,NTPEC2
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+USE YOMLAP   , ONLY : NASM0    ,NSTREL
+USE YOMDYN   , ONLY : TSTEP    ,TDT
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
+            &NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NSTART
+USE YOMCT1   , ONLY : N1SDI
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
 
@@ -72,31 +74,43 @@
 !        C.Temperton: 98-04-06 : Correction of (benign?) bug  
 !***************************************************************************
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JITER, JK
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLRSPSL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZT1, ZT2
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-      REAL ZVOR(NFLEVL,NSPEC2),ZDIV(NFLEVL,NSPEC2),ZT(NFLEVL,NSPEC2)
-      REAL ZSP(NSPEC2),ZQ(NFLEVL,NSPEC2)
+REAL_B :: ZVOR(NFLEVL,NSPEC2),ZDIV(NFLEVL,NSPEC2),ZT(NFLEVL,NSPEC2)
+REAL_B :: ZSP(NSPEC2),ZQ(NFLEVL,NSPEC2)
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-      REAL ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-      REAL ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-      REAL ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-      REAL ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-      CHARACTER*9 CLCONF,CLCONA
-      CHARACTER*39 CLMARK,CLTIME
-      CHARACTER*10 CLTIMEOD
+CHARACTER*9 CLCONF,CLCONA
+CHARACTER*39 CLMARK,CLTIME
+CHARACTER*10 CLTIMEOD
 
 !     ------------------------------------------------------------------
 
@@ -105,135 +119,134 @@
 
 !*       0.1   SET UP CONFIGURATION FOR STEPO AND STEPOAD.
 
-      CLCONF(1:9)='BE0000000'
+CLCONF(1:9)='BE0000000'
 
-      CLCONA(1:9)='0AAE00A?0'
-      IF (NTMAX.EQ.NSMAX) THEN
-        CLCONA(8:8)='A'
-      ELSE
-        CLCONA(8:8)='T'
-      ENDIF
+CLCONA(1:9)='0AAE00A?0'
+IF (NTMAX == NSMAX) THEN
+  CLCONA(8:8)='A'
+ELSE
+  CLCONA(8:8)='T'
+ENDIF
 
 !*    0.2    DIAGNOSTICS.
 
-      WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
-      IF (LRPIMP) THEN
-        IF (NLEX.EQ.0) THEN
-          WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
-        ELSE
-          WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
-        ENDIF
-      ELSE
-        WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
-      ENDIF
-      IF (N1SDI.EQ.1.AND.LSPNDG) THEN
-        WRITE(NULOUT,
-     &  '('' SPECTRUM DIAGNOSTICS BEFORE NMI ITERATIONS'')')
-        CALL SPNORM(0)
-      ENDIF
+WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
+IF (LRPIMP) THEN
+  IF (NLEX == 0) THEN
+    WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
+  ELSE
+    WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
+  ENDIF
+ELSE
+  WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
+ENDIF
+IF (N1SDI == 1.AND.LSPNDG) THEN
+  WRITE(NULOUT,'('' SPECTRUM DIAGNOSTICS BEFORE NMI ITERATIONS'')')
+  CALL SPNORM(0)
+ENDIF
 
 !*    0.3    READ OF HELP ARRAYS FOR IMPLICIT NMI SCHEME
 
-      IF (LRPIMP) THEN
-        IMODES = NVMOD
-        CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
-      ENDIF
+IF (LRPIMP) THEN
+  IMODES = NVMOD
+  CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
+ENDIF
 
 !*    0.4    SET LOCAL VARIABLES TO ZERO.
 
-      ZVOR(:,:)= 0.
-      ZDIV(:,:)= 0.
-      ZT  (:,:)= 0.
-      ZQ  (:,:)= 0.
-      IF (NPSP.EQ.1) ZSP(:) = 0.
+ZVOR(:,:)= _ZERO_
+ZDIV(:,:)= _ZERO_
+ZT  (:,:)= _ZERO_
+ZQ  (:,:)= _ZERO_
+IF (NPSP == 1) ZSP(:) = _ZERO_
 
-      ZVORDI(:,:)= 0.
-      ZDIVDI(:,:)= 0.
-      ZTDI  (:,:)= 0.
-      IF (NPSP.EQ.1) ZSPDI(:)= 0.
+ZVORDI(:,:)= _ZERO_
+ZDIVDI(:,:)= _ZERO_
+ZTDI  (:,:)= _ZERO_
+IF (NPSP == 1) ZSPDI(:)= _ZERO_
 
 !     ------------------------------------------------------------------
 !     *******************************
 !     ** MAIN LOOP OVER ITERATIONS **
 !     *******************************
 
-      ITERATION_LOOP: DO JITER=NITNMI,1,-1
+ITERATION_LOOP: DO JITER=NITNMI,1,-1
 
-        CALL USER_CLOCK(PTOTAL_CP=ZT1)
+  CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !       If LLRSPSL=.TRUE., Ps is not updated
 !       LLRSPSL must be .FALSE. at the last iteration
 
-        LLRSPSL=LRSPSL
-        IF (JITER.EQ.NITNMI) LLRSPSL=.FALSE.
+  LLRSPSL=LRSPSL
+  IF (JITER == NITNMI) LLRSPSL=.FALSE.
 
 !     ------------------------------------------------------------------
 
 !*       5.    COMPUTE TRAJECTORY.
 
-        NSTEP=NSTART-NITNMI-1+JITER
-        NSPLI=1
-        CALL UPDTIM(0,1.,1.,.FALSE.)
+  NSTEP=NSTART-NITNMI-1+JITER
+  NSPLI=1
+  CALL UPDTIM(0,_ONE_,_ONE_,.FALSE.)
 
-        CALL STEPO(CLCONF)
+  CALL STEPO(CLCONF)
 
 !     ------------------------------------------------------------------
 
 !*       4.    UPDATE STATE VARIABLES.
 !              -----------------------
 
-        IF (MYSETW.EQ.NPROCM(0)) THEN
-          SPVOR(1:NFLEVL,NASM0(0))= 0.
-          SPDIV(1:NFLEVL,NASM0(0))= 0.
-        ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
+    SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+  ENDIF
 
-        IF (NSMAX.LT.NTMAX) THEN
-          IF (NPSP.EQ.1) THEN
-            IF (LLRSPSL) THEN
-              ZSP(:) = ZSP(:) + SPSP(:)
-            ELSE
-              DO J=1,NSPEC2
-                I= NSTREL(J)
-                ZSP(J)  = ZSP(J)   + SPSP(J)
-                ZSPDI(I)= ZSPDI(I) - SPSP(J)
-              ENDDO
-            ENDIF
-          ENDIF
-          DO JK=1,NFLEVL
-            DO J=1,NSPEC2
-              I= NSTREL(J)
-              ZVOR(JK,J)= ZVOR(JK,J) + SPVOR(JK,J)
-              ZDIV(JK,J)= ZDIV(JK,J) + SPDIV(JK,J)
-              ZT  (JK,J)= ZT  (JK,J) + SPT  (JK,J)
-              ZQ  (JK,J)= ZQ  (JK,J) + SPQ  (JK,J)
-              ZVORDI(JK,I)= ZVORDI(JK,I) - SPVOR(JK,J)
-              ZDIVDI(JK,I)= ZDIVDI(JK,I) - SPDIV(JK,J)
-              ZTDI  (JK,I)= ZTDI  (JK,I) - SPT  (JK,J)
-            ENDDO
-          ENDDO
+  IF (NSMAX < NTMAX) THEN
+    IF (NPSP == 1) THEN
+      IF (LLRSPSL) THEN
+        ZSP(:) = ZSP(:) + SPSP(:)
+      ELSE
+        DO J=1,NSPEC2
+          I= NSTREL(J)
+          ZSP(J)  = ZSP(J)   + SPSP(J)
+          ZSPDI(I)= ZSPDI(I) - SPSP(J)
+        ENDDO
+      ENDIF
+    ENDIF
+    DO JK=1,NFLEVL
+      DO J=1,NSPEC2
+        I= NSTREL(J)
+        ZVOR(JK,J)= ZVOR(JK,J) + SPVOR(JK,J)
+        ZDIV(JK,J)= ZDIV(JK,J) + SPDIV(JK,J)
+        ZT  (JK,J)= ZT  (JK,J) + SPT  (JK,J)
+        ZQ  (JK,J)= ZQ  (JK,J) + SPQ  (JK,J)
+        ZVORDI(JK,I)= ZVORDI(JK,I) - SPVOR(JK,J)
+        ZDIVDI(JK,I)= ZDIVDI(JK,I) - SPDIV(JK,J)
+        ZTDI  (JK,I)= ZTDI  (JK,I) - SPT  (JK,J)
+      ENDDO
+    ENDDO
 
-        ELSE
-          IF (NPSP.EQ.1) THEN
-            IF (LLRSPSL) THEN
-              ZSP(:) = ZSP(:) + SPSP(:)
-            ELSE
-              ZSP(:)  = ZSP(:)   + SPSP(:)
-              ZSPDI(:)= ZSPDI(:) - SPSP(:)
-            ENDIF
-          ENDIF
-          ZVOR(1:NFLEVL,:)= ZVOR(1:NFLEVL,:) + SPVOR(1:NFLEVL,:)
-          ZDIV(1:NFLEVL,:)= ZDIV(1:NFLEVL,:) + SPDIV(1:NFLEVL,:)
-          ZT  (1:NFLEVL,:)= ZT  (1:NFLEVL,:) + SPT  (1:NFLEVL,:)
-          ZQ  (1:NFLEVL,:)= ZQ  (1:NFLEVL,:) + SPQ  (1:NFLEVL,:)
-          ZVORDI(1:NFLEVL,:)= ZVORDI(1:NFLEVL,:) - SPVOR(1:NFLEVL,:)
-          ZDIVDI(1:NFLEVL,:)= ZDIVDI(1:NFLEVL,:) - SPDIV(1:NFLEVL,:)
-          ZTDI  (1:NFLEVL,:)= ZTDI  (1:NFLEVL,:) - SPT  (1:NFLEVL,:)
-        ENDIF
-        SPSP(:) = 0.
-        SPVOR(1:NFLEVL,:)= 0.
-        SPDIV(1:NFLEVL,:)= 0.
-        SPT  (1:NFLEVL,:)= 0.
-        SPQ  (1:NFLEVL,:)= 0.
+  ELSE
+    IF (NPSP == 1) THEN
+      IF (LLRSPSL) THEN
+        ZSP(:) = ZSP(:) + SPSP(:)
+      ELSE
+        ZSP(:)  = ZSP(:)   + SPSP(:)
+        ZSPDI(:)= ZSPDI(:) - SPSP(:)
+      ENDIF
+    ENDIF
+    ZVOR(1:NFLEVL,:)= ZVOR(1:NFLEVL,:) + SPVOR(1:NFLEVL,:)
+    ZDIV(1:NFLEVL,:)= ZDIV(1:NFLEVL,:) + SPDIV(1:NFLEVL,:)
+    ZT  (1:NFLEVL,:)= ZT  (1:NFLEVL,:) + SPT  (1:NFLEVL,:)
+    ZQ  (1:NFLEVL,:)= ZQ  (1:NFLEVL,:) + SPQ  (1:NFLEVL,:)
+    ZVORDI(1:NFLEVL,:)= ZVORDI(1:NFLEVL,:) - SPVOR(1:NFLEVL,:)
+    ZDIVDI(1:NFLEVL,:)= ZDIVDI(1:NFLEVL,:) - SPDIV(1:NFLEVL,:)
+    ZTDI  (1:NFLEVL,:)= ZTDI  (1:NFLEVL,:) - SPT  (1:NFLEVL,:)
+  ENDIF
+  SPSP(:) = _ZERO_
+  SPVOR(1:NFLEVL,:)= _ZERO_
+  SPDIV(1:NFLEVL,:)= _ZERO_
+  SPT  (1:NFLEVL,:)= _ZERO_
+  SPQ  (1:NFLEVL,:)= _ZERO_
 
 !     ------------------------------------------------------------------
 
@@ -243,88 +256,88 @@
 ! IMODE=3: projection on grav. waves and division by freq.
 ! ISPACE=1: working space = spectral space
 
-        IMODE=3
-        ISPACE=1
-        CALL MO3DPRJAD(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,
-     &                 ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+  IMODE=3
+  ISPACE=1
+  CALL MO3DPRJAD(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,&
+   &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTE TENDENCIES.
 !              -------------------
 
-        IF (NTMAX.EQ.NSMAX) THEN
-          IF (NPSP.EQ.1) THEN
-            SPSP(:) = SPSP(:) + ZSPDI(:)
-            ZSPDI(:)= 0.
-          ENDIF
-          SPVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:) + ZVORDI(1:NFLEVL,:)
-          SPDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:) + ZDIVDI(1:NFLEVL,:)
-          SPT  (1:NFLEVL,:)= SPT  (1:NFLEVL,:) + ZTDI  (1:NFLEVL,:)
-          ZVORDI(1:NFLEVL,:)= 0.
-          ZDIVDI(1:NFLEVL,:)= 0.
-          ZTDI  (1:NFLEVL,:)= 0.
+  IF (NTMAX == NSMAX) THEN
+    IF (NPSP == 1) THEN
+      SPSP(:) = SPSP(:) + ZSPDI(:)
+      ZSPDI(:)= _ZERO_
+    ENDIF
+    SPVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:) + ZVORDI(1:NFLEVL,:)
+    SPDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:) + ZDIVDI(1:NFLEVL,:)
+    SPT  (1:NFLEVL,:)= SPT  (1:NFLEVL,:) + ZTDI  (1:NFLEVL,:)
+    ZVORDI(1:NFLEVL,:)= _ZERO_
+    ZDIVDI(1:NFLEVL,:)= _ZERO_
+    ZTDI  (1:NFLEVL,:)= _ZERO_
 
-          IF (MYSETW.EQ.NPROCM(0)) THEN
-            SPVOR(1:NFLEVL,NASM0(0))= 0.
-            SPDIV(1:NFLEVL,NASM0(0))= 0.
-          ENDIF
-        ELSE
-          CALL SUALLTT
-          CALL MVTENDAD(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
-        ENDIF
+    IF (MYSETW == NPROCM(0)) THEN
+      SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
+      SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+    ENDIF
+  ELSE
+    CALL SUALLTT
+    CALL MVTENDAD(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
+  ENDIF
 
-        CALL STEPOAD(CLCONA)
-        IF (NTMAX.NE.NSMAX) CALL SUUNLTT
+  CALL STEPOAD(CLCONA)
+  IF (NTMAX /= NSMAX) CALL SUUNLTT
 
 !     ------------------------------------------------------------------
 
 !*       1.    SAVE STATE VARIBLES.
 !              ---------
 
-        IF (NPSP.EQ.1) THEN
-          SPSP(:)= SPSP(:)+ZSP(:)
-          ZSP(:) = 0.
-        ENDIF
-        SPVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:) +ZVOR(1:NFLEVL,:)
-        SPDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:) +ZDIV(1:NFLEVL,:)
-        SPT  (1:NFLEVL,:)= SPT  (1:NFLEVL,:) +ZT  (1:NFLEVL,:)
-        SPQ  (1:NFLEVL,:)= SPQ  (1:NFLEVL,:) +ZQ  (1:NFLEVL,:)
-        ZVOR(1:NFLEVL,:)= 0.
-        ZDIV(1:NFLEVL,:)= 0.
-        ZT  (1:NFLEVL,:)= 0.
-        ZQ  (1:NFLEVL,:)= 0.
+  IF (NPSP == 1) THEN
+    SPSP(:)= SPSP(:)+ZSP(:)
+    ZSP(:) = _ZERO_
+  ENDIF
+  SPVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:) +ZVOR(1:NFLEVL,:)
+  SPDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:) +ZDIV(1:NFLEVL,:)
+  SPT  (1:NFLEVL,:)= SPT  (1:NFLEVL,:) +ZT  (1:NFLEVL,:)
+  SPQ  (1:NFLEVL,:)= SPQ  (1:NFLEVL,:) +ZQ  (1:NFLEVL,:)
+  ZVOR(1:NFLEVL,:)= _ZERO_
+  ZDIV(1:NFLEVL,:)= _ZERO_
+  ZT  (1:NFLEVL,:)= _ZERO_
+  ZQ  (1:NFLEVL,:)= _ZERO_
 
-        IF (MYSETW.EQ.NPROCM(0)) THEN
-          SPVOR(1:NFLEVL,NASM0(0))= 0.
-          SPDIV(1:NFLEVL,NASM0(0))= 0.
-        ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
+    SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+  ENDIF
 
-        WRITE(NULOUT,'('' NON-LINEAR NMI (ADJ), ITERATION='',I2)') JITER
-        IF (N1SDI.EQ.1.AND.LSPNDG) THEN
-          WRITE(NULOUT,FMT=
-     &    '('' SPECTRUM DIAGNOSTICS AFTER'',I2,'' NMI ITERATION(S)'')')
-     &    JITER
-          CALL SPNORM(0)
-        ENDIF
-        CALL USER_CLOCK(PTOTAL_CP=ZT2)
-        CALL DATE_AND_TIME(TIME=CLTIMEOD)
-        WRITE (UNIT=CLTIME,FMT=997)
-     &      CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
-        WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
-        WRITE(NULOUT,*) CLTIME
-        WRITE(NULOUT,*) CLMARK
+  WRITE(NULOUT,'('' NON-LINEAR NMI (ADJ), ITERATION='',I2)') JITER
+  IF (N1SDI == 1.AND.LSPNDG) THEN
+    WRITE(NULOUT,FMT=&
+     &'('' SPECTRUM DIAGNOSTICS AFTER'',I2,'' NMI ITERATION(S)'')')&
+     &JITER
+    CALL SPNORM(0)
+  ENDIF
+  CALL USER_CLOCK(PTOTAL_CP=ZT2)
+  CALL DATE_AND_TIME(TIME=CLTIMEOD)
+  WRITE (UNIT=CLTIME,FMT=997)&
+   &CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
+  WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
+  WRITE(NULOUT,*) CLTIME
+  WRITE(NULOUT,*) CLMARK
 
 !     ** END OF MAIN LOOP OVER ITERATIONS **
 
-      ENDDO ITERATION_LOOP
+ENDDO ITERATION_LOOP
 
-      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
- 997  FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
- 998  FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)
+997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
+998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE NNMI3AD
+RETURN
+END SUBROUTINE NNMI3AD

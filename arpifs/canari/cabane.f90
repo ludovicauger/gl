@@ -1,4 +1,4 @@
-      SUBROUTINE CABANE
+SUBROUTINE CABANE
 !****---------------------------------------------------------------------------
 !****   CABANE : INITIALISATION DES PARAMETRES DU MODELE STATISTIQUE
 !****   ------
@@ -20,105 +20,119 @@
 !     Implicite : common  QACOSS
 !-------------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NDGENL   ,NDGENG   ,NDGSAG   ,
-     &            NDSUR1
-      USE YOMGC    , ONLY : GELAT    ,GM
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH
-      USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
-      USE YOMCT0   , ONLY : LELAM    ,LMESSP
-      USE YOMMP    , ONLY : NSTA     ,NONL     ,MYSETB   ,NPTRFLOFF
-      USE QALORI   , ONLY : QCAGUE   ,RCALPH
-      USE QAPASS   , ONLY : JPNVS    ,JPBLS
-      USE QAREF    , ONLY : REF_STAT ,REF_SST
-      USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUR   ,
-     &            XPOHUD   ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,
-     &            XPOVZ    ,XPOVH
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG   ,NDGENL   ,NDGENG   ,NDGSAG   ,NDSUR1
+USE YOMGC    , ONLY : GELAT    ,GM
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH
+USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
+USE YOMCT0   , ONLY : LELAM    ,LMESSP
+USE YOMMP    , ONLY : NSTA     ,NONL     ,MYSETB   ,NPTRFLOFF
+USE QALORI   , ONLY : QCAGUE   ,RCALPH
+USE QAPASS   , ONLY : JPNVS    ,JPBLS
+USE QAREF    , ONLY : REF_STAT ,REF_SST
+USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUR   ,&
+            &XPOHUD   ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,&
+            &XPOVZ    ,XPOVH
 
-      INTEGER , ALLOCATABLE :: ISTAGP(:)
-      REAL ZPHILO(JPNVS,-90:90), ZHULOC(JPNVS,-90:90)
-      REAL ZPRESH(0:NFLEVG), ZPRESF(NFLEVG)
 
-      REAL , DIMENSION(JPNVS)          :: ZEHU=(/
-     &     .22, .22, .22, .22, .22, .22, .22, .22, .22, .22,
-     &     .22, .22, .21, .21, .20, .20, .19, .18, .17 /)
+IMPLICIT NONE
 
-      SAVE ZEHU
+
+INTEGER_M , ALLOCATABLE :: ISTAGP(:)
+REAL_B :: ZPHILO(JPNVS,-90:90), ZHULOC(JPNVS,-90:90)
+REAL_B :: ZPRESH(0:NFLEVG), ZPRESF(NFLEVG)
+
+REAL_B , DIMENSION(JPNVS)          :: ZEHU=(/&
+     &.22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB, .22_JPRB,&
+     &.22_JPRB, .22_JPRB, .21_JPRB, .21_JPRB, .20_JPRB, .20_JPRB, .19_JPRB, .18_JPRB, .17_JPRB /)
+
+SAVE ZEHU
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IENDLAT, ILAT, IND, INLON, IROF, ISLON, ISTLAT,&
+             &JA, JB, JC, JGL, JL, JLIMNS, JLIMTR, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCOEFN, ZCOEFS, ZCOEFT, ZFPHHU, ZFPHUD, ZFPHUR,&
+          &ZFPHZ, ZFPVH, ZFPVZ, ZGM, ZXL
+
 ! ecart-type d'erreur sur l'humidite relative
 
 !**----------------------------------------------------------------------------
 !**  - 1 - Initialisation de coefficients.
 !**        ------------------------------
 
-      ZFPHZ  = 1.
-      ZFPHUR = 1.
-      ZFPHUD = 0.7
-      ZFPHHU = 0.8
+ZFPHZ  = _ONE_
+ZFPHUR = _ONE_
+ZFPHUD = 0.7_JPRB
+ZFPHHU = 0.8_JPRB
 
-      ZFPVZ = 1.
-      ZFPVH = 6.
+ZFPVZ = _ONE_
+ZFPVH = 6._JPRB
 
-      ZCOEFN = 1.2
-      ZCOEFT = 0.6
-      ZCOEFS = 1.4
+ZCOEFN = 1.2_JPRB
+ZCOEFT = 0.6_JPRB
+ZCOEFS = 1.4_JPRB
 
 !**----------------------------------------------------------------------------
 !**  - 2 - Initialisation des parametres du modele statistique.
 !**        ---------------------------------------------------
 
-      DO JA = 1 , JPNVS
-        XPPRS(JA) = REF_STAT(JPNVS+1-JA,1)
-        XPLRS(JA) = LOG(REF_STAT(JPNVS+1-JA,1))
-      ENDDO
-      DO JB = 1 , JPNVS
-        DO JL = -JPBLS , JPBLS+1
-          XPOHZ(JL,JB)  = ZFPHZ  * REF_STAT(JPNVS+1-JB,6)
-          XPOHUR(JL,JB) = ZFPHUR * REF_STAT(JPNVS+1-JB,6)
-          XPOHUD(JL,JB) = ZFPHUD * REF_STAT(JPNVS+1-JB,6)
-          XPOHHU(JL,JB) = ZFPHHU * REF_STAT(JPNVS+1-JB,6)
-          ZXL  = REAL(JL) - 0.5
+DO JA = 1 , JPNVS
+  XPPRS(JA) = REF_STAT(JPNVS+1-JA,1)
+  XPLRS(JA) = LOG(REF_STAT(JPNVS+1-JA,1))
+ENDDO
+DO JB = 1 , JPNVS
+  DO JL = -JPBLS , JPBLS+1
+    XPOHZ(JL,JB)  = ZFPHZ  * REF_STAT(JPNVS+1-JB,6)
+    XPOHUR(JL,JB) = ZFPHUR * REF_STAT(JPNVS+1-JB,6)
+    XPOHUD(JL,JB) = ZFPHUD * REF_STAT(JPNVS+1-JB,6)
+    XPOHHU(JL,JB) = ZFPHHU * REF_STAT(JPNVS+1-JB,6)
+    ZXL  = REAL(JL,JPRB) - _HALF_
 ! rapport E.T. vent divergent / E.T. vent rotationnel par latitude
-          XRMU(JL,JB) = (1.00-MAX(0.,0.15*(XPPRS(JB)-90000.)/10000.))
-     &                * SIN(RADIANS*ZXL*10.)
+    XRMU(JL,JB) = (1.00_JPRB-MAX(_ZERO_,0.15_JPRB*(XPPRS(JB)-90000._JPRB)/ &
+     &10000._JPRB))&
+     &* SIN(RADIANS*ZXL*10._JPRB)
 ! coefficient d'ageostrophisme par latitude
-          XRNU(JL,JB) = (0.3+MAX(0.,0.6*(XPPRS(JB)-90000.)/10000.))
-     &                * MAX(COS(RADIANS*ZXL*10.),SQRT(3.)*0.5)
-          XPOVZ(JL,JB) = ZFPVZ * REF_STAT(JPNVS+1-JB,5)
-          XPOVH(JL,JB) = ZFPVH * REF_STAT(JPNVS+1-JB,5)
-        ENDDO
-      ENDDO
-      DO JL = -JPBLS , JPBLS+1
-        XPOSST(JL) = REF_SST
-      ENDDO
+    XRNU(JL,JB) = (0.3_JPRB+MAX(_ZERO_,0.6_JPRB*(XPPRS(JB)-90000._JPRB)/ &
+     &10000._JPRB))&
+     &* MAX(COS(RADIANS*ZXL*10._JPRB),SQRT(3._JPRB)*_HALF_)
+    XPOVZ(JL,JB) = ZFPVZ * REF_STAT(JPNVS+1-JB,5)
+    XPOVH(JL,JB) = ZFPVH * REF_STAT(JPNVS+1-JB,5)
+  ENDDO
+ENDDO
+DO JL = -JPBLS , JPBLS+1
+  XPOSST(JL) = REF_SST
+ENDDO
 
-      JLIMNS = 25
-      JLIMTR = 15
+JLIMNS = 25
+JLIMTR = 15
 
-      DO JC = 1 , JPNVS
-        DO JL = -90 , -JLIMNS
-          ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ZCOEFS
-          ZHULOC(JC,JL) = ZEHU(JC)
-        ENDDO
-        DO JL = -(JLIMNS-1) , -(JLIMTR+1)
-          ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ( ZCOEFS +
-     &      (ZCOEFT-ZCOEFS) * REAL(JL+JLIMNS) / REAL(JLIMNS-JLIMTR) )
-          ZHULOC(JC,JL) = ZEHU(JC)
-        ENDDO
-        DO JL = -JLIMTR , JLIMTR
-          ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ZCOEFT
-          ZHULOC(JC,JL) = ZEHU(JC)
-        ENDDO
-        DO JL = JLIMTR+1 , JLIMNS-1
-          ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ( ZCOEFT +
-     &      (ZCOEFN-ZCOEFT) * REAL(JL-JLIMTR) / REAL(JLIMNS-JLIMTR) )
-          ZHULOC(JC,JL) = ZEHU(JC)
-        ENDDO
-        DO JL = JLIMNS , 90
-          ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ZCOEFN
-          ZHULOC(JC,JL) = ZEHU(JC)
-        ENDDO
-      ENDDO
+DO JC = 1 , JPNVS
+  DO JL = -90 , -JLIMNS
+    ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ZCOEFS
+    ZHULOC(JC,JL) = ZEHU(JC)
+  ENDDO
+  DO JL = -(JLIMNS-1) , -(JLIMTR+1)
+    ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ( ZCOEFS +&
+     &(ZCOEFT-ZCOEFS) * REAL(JL+JLIMNS,JPRB) / REAL(JLIMNS-JLIMTR,JPRB) )
+    ZHULOC(JC,JL) = ZEHU(JC)
+  ENDDO
+  DO JL = -JLIMTR , JLIMTR
+    ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ZCOEFT
+    ZHULOC(JC,JL) = ZEHU(JC)
+  ENDDO
+  DO JL = JLIMTR+1 , JLIMNS-1
+    ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ( ZCOEFT +&
+     &(ZCOEFN-ZCOEFT) * REAL(JL-JLIMTR,JPRB) / REAL(JLIMNS-JLIMTR,JPRB) )
+    ZHULOC(JC,JL) = ZEHU(JC)
+  ENDDO
+  DO JL = JLIMNS , 90
+    ZPHILO(JC,JL) = REF_STAT(JPNVS+1-JC,2) * ZCOEFN
+    ZHULOC(JC,JL) = ZEHU(JC)
+  ENDDO
+ENDDO
 
 !**----------------------------------------------------------------------------
 !**  - 3 - Interpolations verticales.
@@ -129,49 +143,49 @@
 !  ou calculer les ecart-types, et interpolations par CABINE.
 
 ! NB : cela fait que les data sont en niveaux sigma variable avec VAH et VBH !
-      ZPRESH(NFLEVG)=101325.
-      CALL GPPRE(1, 1, 1, NFLEVG, VAH, VBH, ZPRESH, ZPRESF)
+ZPRESH(NFLEVG)=101325._JPRB
+CALL GPPRE(1, 1, 1, NFLEVG, VAH, VBH, ZPRESH, ZPRESF)
 
-      IF (LMESSP) THEN
-        ISTLAT=1
-        IENDLAT=NDGENL
-      ELSE
-        ISTLAT=NDGSAG
-        IENDLAT=NDGENG
-      ENDIF
-      IF (LELAM.AND.LMESSP) THEN
-        ALLOCATE(ISTAGP(ISTLAT:IENDLAT))
-        IROF = 1
-        DO JGL=ISTLAT,IENDLAT
-          ISTAGP(JGL)=IROF
-          IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
-        ENDDO
-      ENDIF
-      DO JGL = ISTLAT , IENDLAT
-        IF (LMESSP) THEN
-          IROF=NSTAGP(JGL)-1
-          IF (LELAM ) IROF=ISTAGP(JGL)-1
-          ISLON=NSTA(NPTRFLOFF+JGL,MYSETB)
-          INLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-        ELSE
-          IROF=NSTAGP(JGL)
-          ISLON=0
-          INLON=NLOEN(JGL)+NDSUR1-1
-        ENDIF
-        DO JLON = ISLON , INLON
-          IND=IROF+JLON
-          ZGM = GM(IND)
-          IF (LELAM) ZGM = 3.5
-          QCAGUE(1,IND) = EXP( RCALPH * (1./ZGM - ZGM) )
-          QCAGUE(2,IND) = 1. / SQRT(QCAGUE(1,IND))
-          ILAT = NINT(RDEGREES*GELAT(IND))
-          CALL CABINE(ZPHILO(1,ILAT),ZHULOC(1,ILAT),ZPRESF,IND)
-        ENDDO
-      ENDDO
-      IF (ALLOCATED(ISTAGP)) DEALLOCATE (ISTAGP)
+IF (LMESSP) THEN
+  ISTLAT=1
+  IENDLAT=NDGENL
+ELSE
+  ISTLAT=NDGSAG
+  IENDLAT=NDGENG
+ENDIF
+IF (LELAM.AND.LMESSP) THEN
+  ALLOCATE(ISTAGP(ISTLAT:IENDLAT))
+  IROF = 1
+  DO JGL=ISTLAT,IENDLAT
+    ISTAGP(JGL)=IROF
+    IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
+  ENDDO
+ENDIF
+DO JGL = ISTLAT , IENDLAT
+  IF (LMESSP) THEN
+    IROF=NSTAGP(JGL)-1
+    IF (LELAM ) IROF=ISTAGP(JGL)-1
+    ISLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+    INLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+  ELSE
+    IROF=NSTAGP(JGL)
+    ISLON=0
+    INLON=NLOEN(JGL)+NDSUR1-1
+  ENDIF
+  DO JLON = ISLON , INLON
+    IND=IROF+JLON
+    ZGM = GM(IND)
+    IF (LELAM) ZGM = 3.5_JPRB
+    QCAGUE(1,IND) = EXP( RCALPH * (_ONE_/ZGM - ZGM) )
+    QCAGUE(2,IND) = _ONE_ / SQRT(QCAGUE(1,IND))
+    ILAT = NINT(RDEGREES*GELAT(IND))
+    CALL CABINE(ZPHILO(1,ILAT),ZHULOC(1,ILAT),ZPRESF,IND)
+  ENDDO
+ENDDO
+IF (ALLOCATED(ISTAGP)) DEALLOCATE (ISTAGP)
 
 ! RCAUTE n'est pas utilise !
 
 !**-----------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CABANE
+RETURN
+END SUBROUTINE CABANE

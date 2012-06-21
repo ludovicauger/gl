@@ -1,27 +1,28 @@
 !     ------------------------------------------------------------------
 !*    NAMELIST NAMCVA - GENERAL VARIATIONAL ANALYSIS CONTROL PARAMETERS
-!
+
 !     W. HECKLEY   ECMWF   91-02-20
-!
+
 #ifdef DOC
-!
+
 ! IN THE FOLLOWING ARRAYS, IF THE VALUE IS 1, THE LEVEL IS IN THE
 ! CONTROL VARIABLE, IF THERE IT IS 0 IT IS NOT.
-!
+
 ! NVA3D (NS3D)       : 3-D FIELDS
 ! NVA2D (NS2D)       : 2-D FIELDS
 ! NVATRU             : TRUNCATION OF THE CONTROL VARIABLE
 ! NVAFIE             : TOTAL NUMBER OF 1:S IN NVA3D+NVA2D
 ! NVAFRE             : NUMBER OF DEGREES OF FREEDOM FOR 1 2-D FIELD
 ! NVADIM             : DIMENSION OF THE CONTROL VARIABLE
-!
+
 ! ADDITIONNAL DIMENSIONING FOR THE KALMAN FILTER
 ! NOBPAC : SIZE OF A FULL, UNCORRELATED PACKET OF OBSERVATIONS
-!
+
 #endif
-!
-      NAMELIST/NAMCVA/
-     &              NVATRU,NVAFIE,NVAFRE,NVADIM,
-     &              NOBPAC
-!
+
+NAMELIST/NAMCVA/&
+             &NVATRU,NVAFIE,NVAFRE,NVADIM,&
+             &NOBPAC
+
 !     ------------------------------------------------------------------
+

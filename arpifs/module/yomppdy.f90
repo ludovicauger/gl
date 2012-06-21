@@ -1,9 +1,13 @@
-      MODULE YOMPPDY
+MODULE YOMPPDY
 
-      USE PARDIM
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIM
+
+
+IMPLICIT NONE
+
+SAVE
 
 !-------------------------------------------------------------------
 
@@ -41,17 +45,17 @@
 !     THE REST OF THE CODE ASSUMES IT IS.
 
 
-      CHARACTER*20 CILIPDY(JPFPPYX) 
+CHARACTER*20 CILIPDY(JPFPPYX)
 
 !      INTEGER NPDYRQ(NFPPYE)
 
-      INTEGER NFPPYU 
-      INTEGER NCOMPDY 
-      INTEGER NDYLSTP 
-      LOGICAL LWPDYPP 
-      LOGICAL LWPDYTR 
-      LOGICAL LWPDYDI 
-      LOGICAL LROUVDY 
+INTEGER_M :: NFPPYU
+INTEGER_M :: NCOMPDY
+INTEGER_M :: NDYLSTP
+LOGICAL LWPDYPP
+LOGICAL LWPDYTR
+LOGICAL LWPDYDI
+LOGICAL LROUVDY
 
 !     ARRAY CONTAINING FIELDS
 
@@ -69,4 +73,4 @@
 !      POINTER (MPPMDY,XPPMDY)
 
 !--------------------------------------------------------------------
-      END MODULE YOMPPDY
+END MODULE YOMPPDY

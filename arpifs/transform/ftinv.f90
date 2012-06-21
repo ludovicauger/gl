@@ -1,4 +1,4 @@
-      SUBROUTINE FTINV(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
+SUBROUTINE FTINV(KGL1,KGL2,PGA,PWORK,KWORK,KFIELDS)
 
 !**** *FTINV* - Inverse Fourier transform
 
@@ -51,44 +51,59 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NPROMAG
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMFFT   , ONLY : TRIGS    ,NFAX
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN
-      USE YOMSC2   , ONLY : NSTABUF  ,NCIST
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NPROMAG
+USE YOMCT0   , ONLY : LMESSP
+USE YOMFFT   , ONLY : TRIGS    ,NFAX
+USE YOMGEM   , ONLY : NLOEN    ,NMEN
+USE YOMSC2   , ONLY : NSTABUF  ,NCIST
 
 
-      REAL PWORK(KWORK),PGA(NPROMAG,KFIELDS)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELDS
+INTEGER_M :: KGL1
+INTEGER_M :: KGL2
+INTEGER_M :: KWORK
+
+
+
+
+REAL_B :: PWORK(KWORK),PGA(NPROMAG,KFIELDS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJUMP, ILEN, IST, JLAT
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    RESET TO 0 OUTSIDE TRUNCATION, FOURIER TRANSFORM.
 !              -------------------------------------------------
 
-      DO JLAT=KGL1,KGL2
-        IST=2*(NMEN(JLAT)+1)+1
-        ILEN=NLOEN(JLAT)+3-IST
-        IJUMP=NPROMAG
+DO JLAT=KGL1,KGL2
+  IST=2*(NMEN(JLAT)+1)+1
+  ILEN=NLOEN(JLAT)+3-IST
+  IJUMP=NPROMAG
 
-        CALL ZERO(PGA(IST+NSTABUF(JLAT),1),ILEN,IJUMP,KFIELDS)
+  CALL ZERO(PGA(IST+NSTABUF(JLAT),1),ILEN,IJUMP,KFIELDS)
 
-        CALL FFT99(PGA(NCIST(JLAT),1),PWORK,TRIGS(1,JLAT),
-     &             NFAX(1,JLAT),1,NPROMAG,NLOEN(JLAT),KFIELDS,1)
-      ENDDO
+  CALL FFT99(PGA(NCIST(JLAT),1),PWORK,TRIGS(1,JLAT),&
+   &NFAX(1,JLAT),1,NPROMAG,NLOEN(JLAT),KFIELDS,1)
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       2.    MERIDIONAL EXTENSION
 !              --------------------
 
-      IF (.NOT.LMESSP) THEN
-        CALL EXTMERB(KGL1,KGL2,NPROMAG,KFIELDS,NDGSAL,NDGENL,NSTABUF,
-     &               NLOEN,PGA)
-      ENDIF
+IF (.NOT.LMESSP) THEN
+  CALL EXTMERB(KGL1,KGL2,NPROMAG,KFIELDS,NDGSAL,NDGENL,NSTABUF,NLOEN,PGA)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FTINV
+RETURN
+END SUBROUTINE FTINV

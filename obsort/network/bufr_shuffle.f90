@@ -1,361 +1,363 @@
-      SUBROUTINE bufr_shuffle(
-     $     log_io,
-     $     kmax_msglen, 
-     $     tslot1, tslot2,
-     $     obs, dim1_obs, max_number_of_obs,
-     $     bufrlength, bufrnobs,
-     $     BUFR_INPUT_ARRAY, BUFR_INPUT_LEN,
-     $     SEND_TRAFFIC, RECV_TRAFFIC,
-     $     new_bufrlength, new_bufrnobs,
-     $     BUFR_OUTPUT_ARRAY, BUFR_OUTPUT_LEN,
-     $     num_items)
-      
-c***  Date: 10/7/95; Rewritten 23/10/95
+SUBROUTINE bufr_shuffle(&
+     &log_io,&
+     &kmax_msglen, &
+     &tslot1, tslot2,&
+     &obs, dim1_obs, max_number_of_obs,&
+     &bufrlength, bufrnobs,&
+     &BUFR_INPUT_ARRAY, BUFR_INPUT_LEN,&
+     &SEND_TRAFFIC, RECV_TRAFFIC,&
+     &new_bufrlength, new_bufrnobs,&
+     &BUFR_OUTPUT_ARRAY, BUFR_OUTPUT_LEN,&
+     &num_items)
+
+!***  Date: 10/7/95; Rewritten 23/10/95
 
 
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
-      USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS
-      USE YOMSIZEOF, ONLY : SIZEOF_INT
-      USE YOMPER   , ONLY : PER_TSLOT
+#include "tsmbkind.h"
+#include "hugekind.h"
 
-      implicit none
-      
+USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLAG,LBARRIER
+USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS
+USE YOMSIZEOF, ONLY : SIZEOF_INT
+USE YOMPER   , ONLY : PER_TSLOT
 
-      integer, intent(in)  :: log_io
-      integer, intent(in)  :: kmax_msglen
-      integer, intent(in)  :: tslot1, tslot2
-      integer, intent(in)  :: dim1_obs, max_number_of_obs
-      integer, intent(in)  :: obs(dim1_obs, max_number_of_obs)
 
-      integer, intent(in)  :: num_items
-      integer, intent(in)  :: bufrlength, bufrnobs
-      integer, intent(in), TARGET  :: BUFR_INPUT_ARRAY(:)
-      integer, intent(in), TARGET  :: 
-     $     BUFR_INPUT_LEN(num_items * bufrnobs) 
+IMPLICIT NONE
 
-      integer, intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
-      integer, intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
 
-      integer, intent(in)  :: new_bufrlength, new_bufrnobs
-      integer, intent(out), TARGET :: BUFR_OUTPUT_ARRAY(:)
-      integer, intent(out), TARGET :: 
-     $     BUFR_OUTPUT_LEN(num_items * new_bufrnobs)
+
+INTEGER_M, intent(in)  :: log_io
+INTEGER_M, intent(in)  :: kmax_msglen
+INTEGER_M, intent(in)  :: tslot1, tslot2
+INTEGER_M, intent(in)  :: dim1_obs, max_number_of_obs
+INTEGER_M, intent(in)  :: obs(dim1_obs, max_number_of_obs)
+
+INTEGER_M, intent(in)  :: num_items
+INTEGER_M, intent(in)  :: bufrlength, bufrnobs
+INTEGER_M, intent(in), TARGET  :: BUFR_INPUT_ARRAY(:)
+INTEGER_M, intent(in), TARGET  :: BUFR_INPUT_LEN(num_items * bufrnobs)
+
+INTEGER_M, intent(in)  :: SEND_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+INTEGER_M, intent(in)  :: RECV_TRAFFIC(2,nproc,NUM_TIME_SLOTS)
+
+INTEGER_M, intent(in)  :: new_bufrlength, new_bufrnobs
+INTEGER_M, intent(out), TARGET :: BUFR_OUTPUT_ARRAY(:)
+INTEGER_M, intent(out), TARGET :: BUFR_OUTPUT_LEN(num_items * new_bufrnobs)
+
+
 ! === END OF INTERFACE BLOCK ===
-
-
-      INTERFACE
+INTERFACE
 #include "setup_comm_data.h"
 #include "bufr_copy_buffer.h"
-      END INTERFACE
+END INTERFACE
 
-      integer, parameter :: int_datatype = 1 ! INTEGER in the MPE-lib
+INTEGER_M, parameter :: int_datatype = 1 ! INTEGER in the MPE-lib
 
-      integer kmax_msglag
-      integer msgtag, mypair, offset, sb, rb, klag, msglen
-      integer actual_len, total_to_send, total_to_recv
-      integer nsend_len, nsend_nobs, nsend_blocks
-      integer nrecv_len, nrecv_nobs, nrecv_blocks
-      integer error_code
-      integer recv_count, recv_from, recv_tag
-      integer k, i_ptrbufr, t, k_obs, k_obsptr, number_of_obs
-      integer stage, length, new_length
-      integer j, k_items
-      double precision grand_total
+INTEGER_M :: kmax_msglag
+INTEGER_M :: msgtag, mypair, offset, sb, rb, klag, msglen
+INTEGER_M :: actual_len, total_to_send, total_to_recv
+INTEGER_M :: nsend_len, nsend_nobs, nsend_blocks
+INTEGER_M :: nrecv_len, nrecv_nobs, nrecv_blocks
+INTEGER_M :: error_code
+INTEGER_M :: recv_count, recv_from, recv_tag
+INTEGER_M :: k, i_ptrbufr, t, k_obs, k_obsptr, number_of_obs
+INTEGER_M :: stage, length, new_length
+INTEGER_M :: j, k_items
+REAL_H :: grand_total
 
-      integer, POINTER :: BUFR_IN(:)
-      integer, POINTER :: BUFR_OUT(:)
+INTEGER_M, POINTER :: BUFR_IN(:)
+INTEGER_M, POINTER :: BUFR_OUT(:)
 
-c-----------------------------------------------------------------------
-c**   Automatic arrays
-      integer opponent(nproc+1)
-      integer send_buffer(kmax_msglen)
-      
+!-----------------------------------------------------------------------
+!**   Automatic arrays
+INTEGER_M :: opponent(nproc+1)
+INTEGER_M :: send_buffer(kmax_msglen)
+
 #include "timerdefs.h"
 
-      t1 = iusrcl()
-      grand_total = 0
+t1 = iusrcl()
+grand_total = 0
 
-      if (myproc == 1) write(NULOUT,*)'=== BUFR_SHUFFLE ==='
+if (myproc == 1) write(NULOUT,*)'=== BUFR_SHUFFLE ==='
 
-c-----------------------------------------------------------------------
-c**   Setup tournament table
+!-----------------------------------------------------------------------
+!**   Setup tournament table
 
-      CALL setup_comm_data(log_io, myproc, nproc, opponent)
+CALL setup_comm_data(log_io, myproc, nproc, opponent)
 
-c-----------------------------------------------------------------------
-c**   Set maximum message size (in integer words) and lag
-      
-c--      kmax_msglen = size(send_buffer)
-      kmax_msglag = MAX_MSGLAG
+!-----------------------------------------------------------------------
+!**   Set maximum message size (in integer words) and lag
 
-      write(log_io,*)'BUFR_SHUFFLE: kmax_msglen = ',kmax_msglen,
-     $     ' integer words'
-      write(log_io,*)'                   msglag = ',kmax_msglag
+!--      kmax_msglen = size(send_buffer)
+kmax_msglag = MAX_MSGLAG
 
-      BUFR_OUTPUT_LEN(:) = 0
+write(log_io,*)'BUFR_SHUFFLE: kmax_msglen = ',kmax_msglen,' integer words'
+write(log_io,*)'                   msglag = ',kmax_msglag
 
-c-----------------------------------------------------------------------
-c**   Two stage shuffle to keep the code simpler
-c
-c     1st stage: BUFR-data is re-shuffled
-c     2nd stage: BUFR-length is re-shuffled
-c
-c-----------------------------------------------------------------------
+BUFR_OUTPUT_LEN(:) = 0
 
-c--      write(log_io,*)'BUFR_INPUT_LEN(1:9)=',BUFR_INPUT_LEN(1:9)
+!-----------------------------------------------------------------------
+!**   Two stage shuffle to keep the code simpler
 
-      do stage=1,2
+!     1st stage: BUFR-data is re-shuffled
+!     2nd stage: BUFR-length is re-shuffled
 
-      if (stage == 1) then   
-         write(log_io,*)'BUFR_SHUFFLE: >>> Stage#1 <<< : BUFR-data'
-         BUFR_IN  => BUFR_INPUT_ARRAY
-         BUFR_OUT => BUFR_OUTPUT_ARRAY
-         length     = bufrlength
-         new_length = new_bufrlength
-         k_items    = 1
-      else
-         write(log_io,*)'BUFR_SHUFFLE: >>> Stage#2 <<< : BUFR-lengths'
-         BUFR_IN  => BUFR_INPUT_LEN
-         BUFR_OUT => BUFR_OUTPUT_LEN
-         length     = bufrnobs * num_items
-         new_length = new_bufrnobs * num_items
-         k_items    = num_items
-      endif
+!-----------------------------------------------------------------------
+
+!--      write(log_io,*)'BUFR_INPUT_LEN(1:9)=',BUFR_INPUT_LEN(1:9)
+
+do stage=1,2
+
+  if (stage == 1) then
+    write(log_io,*)'BUFR_SHUFFLE: >>> Stage#1 <<< : BUFR-data'
+    BUFR_IN  => BUFR_INPUT_ARRAY
+    BUFR_OUT => BUFR_OUTPUT_ARRAY
+    length     = bufrlength
+    new_length = new_bufrlength
+    k_items    = 1
+  else
+    write(log_io,*)'BUFR_SHUFFLE: >>> Stage#2 <<< : BUFR-lengths'
+    BUFR_IN  => BUFR_INPUT_LEN
+    BUFR_OUT => BUFR_OUTPUT_LEN
+    length     = bufrnobs * num_items
+    new_length = new_bufrnobs * num_items
+    k_items    = num_items
+  endif
 
 
-c-----------------------------------------------------------------------
-c**   Loop over all time slots
-c     Note BTW that the OBS-table was left in TIME-order
-c     This means we don't have to scan it everytime thoroughly 
-c     to get all data pointers for particular time slot.
-c     Instead we can work within OBS-table subset found between k-index
-c     k_obs + 1 ... k_obs + PER_TSLOT(2,t), where
-c     k_obs is effectively sum(PER_TSLOT(2,1:t-1))
-c
+!-----------------------------------------------------------------------
+!**   Loop over all time slots
+!     Note BTW that the OBS-table was left in TIME-order
+!     This means we don't have to scan it everytime thoroughly 
+!     to get all data pointers for particular time slot.
+!     Instead we can work within OBS-table subset found between k-index
+!     k_obs + 1 ... k_obs + PER_TSLOT(2,t), where
+!     k_obs is effectively sum(PER_TSLOT(2,1:t-1))
 
-      i_ptrbufr = 0
-     
-      do t=max(1,tslot1),min(NUM_TIME_SLOTS,tslot2)
 
-         if (myproc == 1) 
-     $        write(NULOUT,*)'  Timeslot#',t,', Stage#',stage
+  i_ptrbufr = 0
 
-c--         total_to_send = PER_TSLOT(stage,t)
-         total_to_send = sum(SEND_TRAFFIC(stage,:,t)) * k_items
-         total_to_recv = sum(RECV_TRAFFIC(stage,:,t)) * k_items
-         grand_total = grand_total + total_to_send + total_to_recv
-         number_of_obs = PER_TSLOT(2,t)
-         k_obsptr = sum(PER_TSLOT(2,1:t)) - number_of_obs
+  do t=max(1,tslot1),min(NUM_TIME_SLOTS,tslot2)
 
-         write(log_io,'(/,1x,a,i4,/,10x,a,i10,a,2i12)')
-     $        'BUFR_SHUFFLE: BEGIN timeslot#',t,
-     $        '# of obs. =',number_of_obs,
-     $        ', total BUFR-words to send/recv =',
-     $        total_to_send, total_to_recv
+    if (myproc == 1) write(NULOUT,*)'  Timeslot#',t,', Stage#',stage
 
-c-----------------------------------------------------------------------
-c***  Send/recv the BUFR-messages
-c     Use the tournament table approach to select the opponent-pairs
+!--         total_to_send = PER_TSLOT(stage,t)
+    total_to_send = sum(SEND_TRAFFIC(stage,:,t)) * k_items
+    total_to_recv = sum(RECV_TRAFFIC(stage,:,t)) * k_items
+    grand_total = grand_total + total_to_send + total_to_recv
+    number_of_obs = PER_TSLOT(2,t)
+    k_obsptr = sum(PER_TSLOT(2,1:t)) - number_of_obs
 
-         do k=1,nproc
+    write(log_io,'(/,1x,a,i4,/,10x,a,i10,a,2i12)')&
+     &'BUFR_SHUFFLE: BEGIN timeslot#',t,&
+     &'# of obs. =',number_of_obs,&
+     &', total BUFR-words to send/recv =',&
+     &total_to_send, total_to_recv
 
-            if (LBARRIER) call MPE_BARRIER(error_code)
+!-----------------------------------------------------------------------
+!***  Send/recv the BUFR-messages
+!     Use the tournament table approach to select the opponent-pairs
 
-            mypair = opponent(k)
-            if (mypair == myproc .or. mypair > nproc) cycle ! do k=1,nproc
+    do k=1,nproc
 
-            k_obs  = k_obsptr
+      if (LBARRIER) call MPE_BARRIER(error_code)
 
-            msgtag = t*100000*stage
+      mypair = opponent(k)
+      if (mypair == myproc .or. mypair > nproc) cycle ! do k=1,nproc
 
-            nsend_len    = SEND_TRAFFIC(stage,mypair,t) * k_items
-            nsend_nobs   = SEND_TRAFFIC(2,mypair,t)
-            nsend_blocks = (nsend_len + kmax_msglen - 1)/kmax_msglen
+      k_obs  = k_obsptr
 
-            nrecv_len    = RECV_TRAFFIC(stage,mypair,t) * k_items
-            nrecv_nobs   = RECV_TRAFFIC(2,mypair,t)
-            nrecv_blocks = (nrecv_len + kmax_msglen - 1)/kmax_msglen
+      msgtag = t*100000*stage
+
+      nsend_len    = SEND_TRAFFIC(stage,mypair,t) * k_items
+      nsend_nobs   = SEND_TRAFFIC(2,mypair,t)
+      nsend_blocks = (nsend_len + kmax_msglen - 1)/kmax_msglen
+
+      nrecv_len    = RECV_TRAFFIC(stage,mypair,t) * k_items
+      nrecv_nobs   = RECV_TRAFFIC(2,mypair,t)
+      nrecv_blocks = (nrecv_len + kmax_msglen - 1)/kmax_msglen
 
 #ifndef FUJITSU
-            write(log_io,
-     $           '(i5,a,i5,2(/,7x,a,3i9))')
-     $           k,': Communicating with PE# ',mypair,
-     $           'send(len,nobs,blocks)=',
-     $           nsend_len, nsend_nobs, nsend_blocks,
-     $           'recv(len,nobs,blocks)=',
-     $           nrecv_len, nrecv_nobs, nrecv_blocks
+      write(log_io,&
+       &'(i5,a,i5,2(/,7x,a,3i9))')&
+       &k,': Communicating with PE# ',mypair,&
+       &'send(len,nobs,blocks)=',&
+       &nsend_len, nsend_nobs, nsend_blocks,&
+       &'recv(len,nobs,blocks)=',&
+       &nrecv_len, nrecv_nobs, nrecv_blocks
 #endif
 
-            offset = 0
-            sb = 0
-            rb = 0
-            kmax_msglag = MAX_MSGLAG
+      offset = 0
+      sb = 0
+      rb = 0
+      kmax_msglag = MAX_MSGLAG
 
-c
-c**   While there's anything to send or receive, stay in this loop
-c
 
-            do while (sb < nsend_blocks .or. rb < nrecv_blocks)
+!**   While there's anything to send or receive, stay in this loop
 
-c
-c**   Send at maximum "kmax_msglag + 1" blocks to mypair
-c     before receiving anything
-c
 
-               do klag=0,kmax_msglag
-                  if (sb < nsend_blocks) then
-                     sb = sb + 1
-                     msglen = min(kmax_msglen, nsend_len)
+      do while (sb < nsend_blocks .or. rb < nrecv_blocks)
 
-                     CALL bufr_copy_buffer(log_io,
-     $                    stage,
-     $                    mypair, myproc,
-     $                    obs, dim1_obs, k_obs,
-     $                                   k_obsptr + number_of_obs,
-     $                    length,
-     $                    BUFR_IN,
-     $                    send_buffer(1:msglen),
-     $                    actual_len, offset,
-     $                    num_items)
 
-                     nsend_len = nsend_len - actual_len
-                     total_to_send = total_to_send - actual_len
+!**   Send at maximum "kmax_msglag + 1" blocks to mypair
+!     before receiving anything
 
-                     CALL mpe_send(send_buffer, actual_len,
-     $                    int_datatype,
-     $                    mypair, msgtag + sb,
-     $                    0, 0, 0,
-     $                    error_code)
-                  else
-                     kmax_msglag = -1
-                     exit       ! do klag=0,kmax_msglag
-                  endif         ! if (sb < nsend_blocks) 
-               enddo            ! do klag=0,kmax_msglag
- 
-c
-c**   Recv one (if any) block from "mypair"
-c
-              
-               if (rb < nrecv_blocks) then
-                  rb = rb + 1
-                  msglen = min(kmax_msglen,new_length-i_ptrbufr)
 
-                  CALL mpe_recv(
-     $                 BUFR_OUT(i_ptrbufr+1), msglen,
-     $                 int_datatype,
-     $                 mypair, msgtag + rb,
-     $                 0, 0, 0,
-     $                 recv_count, recv_from, recv_tag,
-     $                 error_code)
+        do klag=0,kmax_msglag
+          if (sb < nsend_blocks) then
+            sb = sb + 1
+            msglen = min(kmax_msglen, nsend_len)
 
-                  i_ptrbufr = i_ptrbufr + recv_count
-                  nrecv_len = nrecv_len - recv_count
+            CALL bufr_copy_buffer(log_io,&
+             &stage,&
+             &mypair, myproc,&
+             &obs, dim1_obs, k_obs,&
+             &k_obsptr + number_of_obs,&
+             &length,&
+             &BUFR_IN,&
+             &send_buffer(1:msglen),&
+             &actual_len, offset,&
+             &num_items)
 
-               endif ! if (rb < nrecv_blocks)
+            nsend_len = nsend_len - actual_len
+            total_to_send = total_to_send - actual_len
 
-            enddo    ! do while (sb < nsend_blocks .or. rb < nrecv_blocks)
+            CALL mpe_send(send_buffer, actual_len,&
+             &int_datatype,&
+             &mypair, msgtag + sb,&
+             &0, 0, 0,&
+             &error_code)
+          else
+            kmax_msglag = -1
+            exit       ! do klag=0,kmax_msglag
+          endif         ! if (sb < nsend_blocks)
+        enddo            ! do klag=0,kmax_msglag
 
-            if (nsend_len /= 0 .or. nrecv_len /= 0) then
-               write(log_io,*)'*** Error in BUFR_SHUFFLE: '//
-     $         'Unable to send and/or receive all data to/from proc#',
-     $              mypair
-               write(log_io,*)'Remaining: nsend_len, nrecv_len=',
-     $              nsend_len, nrecv_len
-               CALL endrun
-            endif
 
-         enddo                  ! do k=1,nproc
+!**   Recv one (if any) block from "mypair"
 
-c
-c**   Get the local contribution from BUFR_IN directly
-c
 
-         mypair = myproc
-         k_obs  = k_obsptr
-         msglen = SEND_TRAFFIC(stage,myproc,t) * k_items 
-       ! Same as  RECV_TRAFFIC(stage,myproc,t) * k_items
-         total_to_send = total_to_send - msglen
-         offset = 0
+        if (rb < nrecv_blocks) then
+          rb = rb + 1
+          msglen = min(kmax_msglen,new_length-i_ptrbufr)
 
-         if (total_to_send /= 0) then
-            write(log_io,'(1x,a,i1)')'*** Error in BUFR_SHUFFLE: '//
-     $           'Incorrect number of BUFR-words sent; Stage#',stage
-            write(log_io,*)
-     $           'Supposed to be sent=',
-     $           PER_TSLOT(stage,t) * k_items,
-     $           ', but actually sent=',
-     $           (PER_TSLOT(stage,t)-total_to_send) * k_items
-            call endrun
-         endif
+          CALL mpe_recv(&
+           &BUFR_OUT(i_ptrbufr+1), msglen,&
+           &int_datatype,&
+           &mypair, msgtag + rb,&
+           &0, 0, 0,&
+           &recv_count, recv_from, recv_tag,&
+           &error_code)
 
-         CALL bufr_copy_buffer(log_io,
-     $        stage,
-     $        mypair, myproc,
-     $        obs, dim1_obs, k_obs,
-     $                       k_obsptr + number_of_obs,
-     $        length,
-     $        BUFR_IN,
-     $        BUFR_OUT(i_ptrbufr+1 : i_ptrbufr+msglen),
-     $        actual_len, offset,
-     $        num_items)
-         
-         recv_count = actual_len
-         recv_from  = myproc
-         recv_tag   = -1
-         nrecv_len  = msglen - actual_len
-         i_ptrbufr = i_ptrbufr + actual_len
+          i_ptrbufr = i_ptrbufr + recv_count
+          nrecv_len = nrecv_len - recv_count
 
-         if (actual_len /= msglen) then
-            write(log_io,*)
-     $      "*** Error in BUFR_SHUFFLE: "//
-     $      "Local copy failed: msglens don't agree"
-            write(log_io,*) 
-     $           '  msglen, actual_len, offset=',
-     $           msglen, actual_len, offset
-            call endrun
-         endif
+        endif ! if (rb < nrecv_blocks)
 
-c
-c**   End of timeslot loop
-c
+      enddo    ! do while (sb < nsend_blocks .or. rb < nrecv_blocks)
 
-         write(log_io,'(1x,a,i4,/)')'BUFR_SHUFFLE: END of timeslot#',t
-      enddo                     ! do t=1,NUM_TIME_SLOTS
-
-      if (i_ptrbufr /= new_length) then
-         write(log_io,*)'*** Error in BUFR_SHUFFLE: '//
-     $        'Unable to receive all data'
-         call endrun
+      if (nsend_len /= 0.or. nrecv_len /= 0) then
+        write(log_io,*)'*** Error in BUFR_SHUFFLE: '//&
+         &'Unable to send and/or receive all data to/from proc#',&
+         &mypair
+        write(log_io,*)'Remaining: nsend_len, nrecv_len=',&
+         &nsend_len, nrecv_len
+        CALL endrun
       endif
 
-      enddo                     ! do stage=1,2
+    enddo                  ! do k=1,nproc
 
-      nullify(BUFR_IN)
-      nullify(BUFR_OUT)
 
-      length = 0
-      do j=1,size(BUFR_OUTPUT_LEN),num_items
-         length = length + BUFR_OUTPUT_LEN(j)
-      enddo
+!**   Get the local contribution from BUFR_IN directly
 
-c--      write(log_io,*)'BUFR_OUTPUT_LEN(1:9)=',BUFR_OUTPUT_LEN(1:9)
 
-      if (length /= new_bufrlength) then
-         write(log_io,*)'*** Error in BUFR_SHUFFLE: '//
-     $        'Received BUFR-lengths are rubbish'
-         write(log_io,*)'sum(BUFR_OUTPUT_LEN(:)) =',length
-         write(log_io,*)'         new_bufrlength =',new_bufrlength
-         call endrun
-      endif
+    mypair = myproc
+    k_obs  = k_obsptr
+    msglen = SEND_TRAFFIC(stage,myproc,t) * k_items
+    ! Same as  RECV_TRAFFIC(stage,myproc,t) * k_items
+    ! Same as  RECV_TRAFFIC(stage,myproc,t) * k_items
+    total_to_send = total_to_send - msglen
+    offset = 0
 
-      t2 = iusrcl()
-      write(log_io,9100) 'BUFR_SHUFFLE'    , timediff(t1,t2),
-     $     MBsecs(grand_total * sizeof_int, t1, t2)
+    if (total_to_send /= 0) then
+      write(log_io,'(1x,a,i1)')'*** Error in BUFR_SHUFFLE: '//&
+       &'Incorrect number of BUFR-words sent; Stage#',stage
+      write(log_io,*)&
+       &'Supposed to be sent=',&
+       &PER_TSLOT(stage,t) * k_items,&
+       &', but actually sent=',&
+       &(PER_TSLOT(stage,t)-total_to_send) * k_items
+      call endrun
+    endif
 
-      if (myproc == 1) 
-     $write(NULOUT,9100) '=== BUFR_SHUFFLE', timediff(t1,t2),
-     $     MBsecs(grand_total * sizeof_int, t1, t2)
+    CALL bufr_copy_buffer(log_io,&
+     &stage,&
+     &mypair, myproc,&
+     &obs, dim1_obs, k_obs,&
+     &k_obsptr + number_of_obs,&
+     &length,&
+     &BUFR_IN,&
+     &BUFR_OUT(i_ptrbufr+1 : i_ptrbufr+msglen),&
+     &actual_len, offset,&
+     &num_items)
 
-      END SUBROUTINE bufr_shuffle
+    recv_count = actual_len
+    recv_from  = myproc
+    recv_tag   = -1
+    nrecv_len  = msglen - actual_len
+    i_ptrbufr = i_ptrbufr + actual_len
+
+    if (actual_len /= msglen) then
+      write(log_io,*)&
+       &"*** Error in BUFR_SHUFFLE: "//&
+       &"Local copy failed: msglens don't agree"
+      write(log_io,*)&
+       &'  msglen, actual_len, offset=',&
+       &msglen, actual_len, offset
+      call endrun
+    endif
+
+
+!**   End of timeslot loop
+
+
+    write(log_io,'(1x,a,i4,/)')'BUFR_SHUFFLE: END of timeslot#',t
+  enddo                     ! do t=1,NUM_TIME_SLOTS
+
+  if (i_ptrbufr /= new_length) then
+    write(log_io,*)'*** Error in BUFR_SHUFFLE: '//'Unable to receive all data'
+    call endrun
+  endif
+
+enddo                     ! do stage=1,2
+
+nullify(BUFR_IN)
+nullify(BUFR_OUT)
+
+length = 0
+do j=1,size(BUFR_OUTPUT_LEN),num_items
+  length = length + BUFR_OUTPUT_LEN(j)
+enddo
+
+!--      write(log_io,*)'BUFR_OUTPUT_LEN(1:9)=',BUFR_OUTPUT_LEN(1:9)
+
+if (length /= new_bufrlength) then
+  write(log_io,*)'*** Error in BUFR_SHUFFLE: '//&
+   &'Received BUFR-lengths are rubbish'
+  write(log_io,*)'sum(BUFR_OUTPUT_LEN(:)) =',length
+  write(log_io,*)'         new_bufrlength =',new_bufrlength
+  call endrun
+endif
+
+t2 = iusrcl()
+write(log_io,9100) 'BUFR_SHUFFLE'    , timediff(t1,t2),&
+     &MBsecs(grand_total * sizeof_int, t1, t2)
+
+if (myproc == 1)&
+&write(NULOUT,9100) '=== BUFR_SHUFFLE', timediff(t1,t2),&
+     &MBsecs(grand_total * sizeof_int, t1, t2)
+
+END SUBROUTINE bufr_shuffle
+
 
 

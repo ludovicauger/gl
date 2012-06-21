@@ -1,4 +1,4 @@
-      SUBROUTINE SETBUFR(KOUT)
+SUBROUTINE SETBUFR(KOUT)
 
 !**** SUBROUTINE SETBUFR - SETUP BUFR
 
@@ -36,10 +36,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,
-     &            NBUDMON  ,NBUDDAY  ,NBUDHOU  ,NBUDMIN
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,&
+            &NBUDMON  ,NBUDDAY  ,NBUDHOU  ,NBUDMIN
+
 !*
 
 !        1.             BUFR DEFINITION
@@ -51,52 +52,59 @@
 
 !*          1.0.1       BUFR DDR (COMPRESSED) LENGTH
 
-      NBUCDL =  2
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KOUT
+
+NBUCDL =  2
 
 !*          1.0.2       BUFR DDR (EXPANDED) LENGTH
 
-      NBUEDL = 16
+NBUEDL = 16
 
 !*          1.0.3       BUFR DDR LEN. POSITION
 
-      NBUDLEN=  1
+NBUDLEN=  1
 
 !*          1.0.4       BUFR DDR YEAR POSITION
 
-      NBUDYEA=  9
+NBUDYEA=  9
 
 !*          1.0.5       BUFR DDR MONTH POSITION
 
-      NBUDMON=  8
+NBUDMON=  8
 
 !*          1.0.6       BUFR DDR DAY POSITION
 
-      NBUDDAY=  7
+NBUDDAY=  7
 
 !*          1.0.7       BUFR DDR HOUR POSITION
 
-      NBUDHOU= 10
+NBUDHOU= 10
 
 !*          1.0.8       BUFR DDR MINUTE POSITION
 
-      NBUDMIN= 11
+NBUDMIN= 11
 
 !*          1.1         BUFR FORMAT
 
-      CALL SETBUFRF(KOUT)
+CALL SETBUFRF(KOUT)
 
 !*          1.2         BUFR DESCRIPTIONS
 
-      CALL SETBUFRD(KOUT)
+CALL SETBUFRD(KOUT)
 
 !*          1.3         BUFR DEFINITION DONE
 
-      WRITE(KOUT,'(''0BUFR SETUP'')')
+WRITE(KOUT,'(''0BUFR SETUP'')')
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SETBUFR
+RETURN
+END SUBROUTINE SETBUFR

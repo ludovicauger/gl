@@ -1,4 +1,4 @@
-      SUBROUTINE ORCVGPF(PRCV,PFLD,KPARAM,KLEVEL)
+SUBROUTINE ORCVGPF(PRCV,PFLD,KPARAM,KLEVEL)
 
 !**** *orcvgpf * - Routine to receive a distributed output grid point field
 
@@ -45,60 +45,69 @@
 !            values are stored from its element 1.
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,
-     &            NFRSTLAT ,NLSTLAT
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
+            &NFRSTLAT ,NLSTLAT
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOTMX
+
+
+IMPLICIT NONE
+
 
 !     * Remark: the actual useful dimension for PRCV is NGPTOTG.
 !       Dimension NDLON*(NDGLG+2) is kept for consistency with callers.
-      REAL,INTENT(OUT)    :: PRCV (NDLON*(NDGL+2))
-      REAL,INTENT(IN)     :: PFLD (NGPTOTMX)
-      INTEGER,INTENT(IN)  :: KPARAM,KLEVEL
+REAL_B,INTENT(OUT)    :: PRCV (NDLON*(NDGL+2))
+REAL_B,INTENT(IN)     :: PFLD (NGPTOTMX)
+INTEGER_M,INTENT(IN)  :: KPARAM,KLEVEL
 
-      DO JB=1,NPRGPEW
-        DO JA=1,NPRGPNS
-          IGLOFF = NPTRFRSTLAT(JA)
-          IGL1 = NFRSTLAT(JA)
-          IGL2 = NLSTLAT(JA)
-          IOFF = 0
-          IF(JA.GT.1) THEN
-            IF( NLSTLAT(JA-1).EQ.NFRSTLAT(JA) )THEN
-              ILAST = NLSTLAT(JA-1)-1
-            ELSE
-              ILAST = NLSTLAT(JA-1)
-            ENDIF
-            DO J=NFRSTLAT(1),ILAST
-              IOFF = IOFF+NLOENG(J)
-            ENDDO
-          ENDIF
-          IF( NPROC.GT.1 )THEN
-            CALL SET2PE(IRCV,JA,JB,0,0)
-            ITAG = MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+IRCV
-            ILENB = NDLON*(NDGL+2)
-            CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),
-     &                    ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-            IF( IERR.LT.0 )THEN
-              CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
-            ENDIF
-          ENDIF
-          ILEN = 0
-          ILOFF = 0
-          DO JGL=IGL1,IGL2
-            DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
-              PRCV(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=
-     &          PFLD(ILEN+JLON)
-            ENDDO
-            ILEN = ILEN + NONL(IGLOFF+JGL-IGL1,JB)
-            ILOFF = ILOFF + NLOENG(JGL)
-          ENDDO
-        ENDDO
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB,&
+             &ILENR, ILOFF, IOFF, IRCV, ISENDER, ITAG, &
+             &ITAGR, J, JA, JB, JGL, JLON
+
+
+DO JB=1,NPRGPEW
+  DO JA=1,NPRGPNS
+    IGLOFF = NPTRFRSTLAT(JA)
+    IGL1 = NFRSTLAT(JA)
+    IGL2 = NLSTLAT(JA)
+    IOFF = 0
+    IF(JA > 1) THEN
+      IF( NLSTLAT(JA-1) == NFRSTLAT(JA) )THEN
+        ILAST = NLSTLAT(JA-1)-1
+      ELSE
+        ILAST = NLSTLAT(JA-1)
+      ENDIF
+      DO J=NFRSTLAT(1),ILAST
+        IOFF = IOFF+NLOENG(J)
       ENDDO
+    ENDIF
+    IF( NPROC > 1 )THEN
+      CALL SET2PE(IRCV,JA,JB,0,0)
+      ITAG = MTAGDISTGP+(KPARAM*NFLEVG+KLEVEL)*NPROC+IRCV
+      ILENB = NDLON*(NDGL+2)
+      CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),&
+       &ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
+      IF( IERR < 0 )THEN
+        CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
+      ENDIF
+    ENDIF
+    ILEN = 0
+    ILOFF = 0
+    DO JGL=IGL1,IGL2
+      DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
+        PRCV(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)=PFLD(ILEN+JLON)
+      ENDDO
+      ILEN = ILEN + NONL(IGLOFF+JGL-IGL1,JB)
+      ILOFF = ILOFF + NLOENG(JGL)
+    ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE ORCVGPF
+RETURN
+END SUBROUTINE ORCVGPF

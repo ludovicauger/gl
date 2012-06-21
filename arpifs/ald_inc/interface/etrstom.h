@@ -1,6 +1,6 @@
-      SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,
-     &                   PSPSPDG,PSPSVDG,
-     &                   PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,KBUFLEN)
+SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
+                  &PSPSPDG,PSPSVDG,&
+                  &PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,KBUFLEN)
 
 !**** *etrstom * - transposition from vertical to horizontal spectral
 !                 coefficients
@@ -58,25 +58,35 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
-      USE YOMCT0   , ONLY : NPRTRN   ,LNHDYN
-      USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,
-     &            NUMLL    ,NPTRLL   ,
-     &            MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,
-     &            MYSETV   ,MYSETN   ,
-     &            NPSURF   ,NPSP     ,NSPEC2V
-      USE YOMTAG   , ONLY : MTAGSM
-      USE YOMMPI   , ONLY : MREALT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
+USE YOMCT0   , ONLY : NPRTRN   ,LNHDYN
+USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
+           &NUMLL    ,NPTRLL   ,&
+           &MYSENDN  ,MYRECVV  ,MYSENDSETN,MYRECVSETV,&
+           &MYSETV   ,MYSETN   ,&
+           &NPSURF   ,NPSP     ,NSPEC2V
+USE YOMTAG   , ONLY : MTAGSM
+USE YOMMPI   , ONLY : MREALT
+USE YOMMPAUX , ONLY : TIMCOM
 
-      REAL,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
-      REAL,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
-      REAL,INTENT(IN) :: PSPSPG (:)
-      REAL,INTENT(IN) :: PSPSPDG(:,:),PSPSVDG(:,:)
 
-      REAL,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
-      REAL,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
-      REAL,INTENT(OUT) :: PPSP (:)
-      REAL,INTENT(OUT) :: PPSPD(:,:),PPSVD(:,:)
-      END SUBROUTINE ETRSTOM
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFLEN
+
+
+
+REAL_B,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
+REAL_B,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
+REAL_B,INTENT(IN) :: PSPSPG (:)
+REAL_B,INTENT(IN) :: PSPSPDG(:,:),PSPSVDG(:,:)
+
+REAL_B,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
+REAL_B,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
+REAL_B,INTENT(OUT) :: PPSP (:)
+REAL_B,INTENT(OUT) :: PPSPD(:,:),PPSVD(:,:)
+END SUBROUTINE ETRSTOM

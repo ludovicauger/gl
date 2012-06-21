@@ -1,10 +1,10 @@
-      SUBROUTINE EGGX (PRPI, PRA, KROTEQ, PLONR, PLATR, PBETA,
-     & PLON1, PLAT1, PLON2, PLAT2, PLON0, PLAT0, PRPK, KULOUT,
-     & KSOTRP, KGIV0,
+SUBROUTINE EGGX (PRPI, PRA, KROTEQ, PLONR, PLATR, PBETA,&
+ &PLON1, PLAT1, PLON2, PLAT2, PLON0, PLAT0, PRPK, KULOUT,&
+ &KSOTRP, KGIV0,&
 
-     & PGELAM, PGELAT, PGM, PGNORX, PGNORY,
-     & KDLSA, KDLSUR, KDGSA, KDGEN, KDLUN, KDLUX, KDGUN, KDGUX,
-     & PDELX, PDELY)
+ &PGELAM, PGELAT, PGM, PGNORX, PGNORY,&
+ &KDLSA, KDLSUR, KDGSA, KDGEN, KDLUN, KDLUX, KDGUN, KDGUX,&
+ &PDELX, PDELY)
 !****
 !----------------------------------------------------------------------
 
@@ -242,358 +242,406 @@
 !---------------------------------------------------------------------
 
 
-      USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,
-     &            XLONR    ,XGGPK    ,XRPKSM   ,XLAT0R   ,XLON0R   ,
-     &            XLON0U   ,XIPORE   ,XJPORE   ,XGGM0    ,XLON1R   ,
-     &            XLON1U   ,XLAT1R   ,XLON2R   ,HSUD     ,XBETA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,&
+            &XLONR    ,XGGPK    ,XRPKSM   ,XLAT0R   ,XLON0R   ,&
+            &XLON0U   ,XIPORE   ,XJPORE   ,XGGM0    ,XLON1R   ,&
+            &XLON1U   ,XLAT1R   ,XLON2R   ,HSUD     ,XBETA
 
 
-      REAL PGELAM(KDLSA:KDLSUR,KDGSA:KDGEN)
-      REAL PGELAT(KDLSA:KDLSUR,KDGSA:KDGEN)
-      REAL PGM(KDLSA:KDLSUR,KDGSA:KDGEN)
-      REAL PGNORX(KDLSA:KDLSUR,KDGSA:KDGEN)
-      REAL PGNORY(KDLSA:KDLSUR,KDGSA:KDGEN)
+IMPLICIT NONE
 
-      ZPIS2 = PRPI*0.5
-      ZPIS4 = PRPI*0.25
-      ZSECUR = 1.E-12
-      ZSECAN = 1.E-05
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGEN
+INTEGER_M :: KDGSA
+INTEGER_M :: KDGUN
+INTEGER_M :: KDGUX
+INTEGER_M :: KDLSA
+INTEGER_M :: KDLSUR
+INTEGER_M :: KDLUN
+INTEGER_M :: KDLUX
+INTEGER_M :: KGIV0
+INTEGER_M :: KROTEQ
+INTEGER_M :: KSOTRP
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PBETA
+REAL_B :: PDELX
+REAL_B :: PDELY
+REAL_B :: PLAT0
+REAL_B :: PLAT1
+REAL_B :: PLAT2
+REAL_B :: PLATR
+REAL_B :: PLON0
+REAL_B :: PLON1
+REAL_B :: PLON2
+REAL_B :: PLONR
+REAL_B :: PRA
+REAL_B :: PRPI
+REAL_B :: PRPK
+
+
+
+
+REAL_B :: PGELAM(KDLSA:KDLSUR,KDGSA:KDGEN)
+REAL_B :: PGELAT(KDLSA:KDLSUR,KDGSA:KDGEN)
+REAL_B :: PGM(KDLSA:KDLSUR,KDGSA:KDGEN)
+REAL_B :: PGNORX(KDLSA:KDLSUR,KDGSA:KDGEN)
+REAL_B :: PGNORY(KDLSA:KDLSUR,KDGSA:KDGEN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INBESS, INNEGA, ISPECA, ITERK, ITERKX, JLAT, JLON
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGWH
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONDEG, ZCONRAD, ZCOSA, ZCOSO, ZDCLA0, ZDCLA1,&
+          &ZDCLA2, ZDLON, ZDM, ZDMMAX, ZDMMIN, ZDRK, &
+          &ZDTLAT, ZFACE, ZIPV, ZJPV, ZLAT, ZLAT2R, &
+          &ZLATLIM, ZLON, ZLON2U, ZPIS2, ZPIS4, ZRKAX, &
+          &ZRKI, ZRKII, ZRKIN, ZRKOLD, ZRKT, ZRPK, ZSECAN, &
+          &ZSECUR, ZSINA, ZSINO, ZUSKP
+
+
+ZPIS2 = PRPI*_HALF_
+ZPIS4 = PRPI*0.25_JPRB
+ZSECUR = 1.E-12_JPRB
+ZSECAN = 1.E-05_JPRB
 
 !*
 !---------------------------------------------------------------------
 !     1.- PRINTING INPUT PARAMETERS
-      ZCONRAD = PRPI/180.
-      ZCONDEG = 180./PRPI
+ZCONRAD = PRPI/180._JPRB
+ZCONDEG = 180._JPRB/PRPI
 
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ---------------------------------- '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) '      ARPEGE-ALADIN '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) '    GEOGRAPHY OF GRID-POINTS '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ---------------------------------- '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' INPUT PARAMETERS '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' PI = ',PRPI
-      WRITE (KULOUT,*) ' RADIUS OF PLANET A = ',PRA*1.E-03,' KM '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' X-SIZE OF ARRAYS ',KDLSUR-KDLSA+1
-      WRITE (KULOUT,*) ' Y-SIZE OF ARRAYS ',KDGEN-KDGSA+1
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' X WINDOW KDLUN = ',KDLUN,' KDLUX = ',KDLUX
-      WRITE (KULOUT,*) '          SIZE = ',KDLUX-KDLUN+1
-      WRITE (KULOUT,*) ' Y WINDOW KDGUN = ',KDGUN,' KDGUX = ',KDGUX
-      WRITE (KULOUT,*) '          SIZE = ',KDGUX-KDGUN+1
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ROTATION PARAMETER KROTEQ = ',KROTEQ
-      WRITE (KULOUT,*) '          PLONR = ',PLONR
-      WRITE (KULOUT,*) '          PLATR = ',PLATR
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ANGLE WITH X/LATITUDE AT PLON0 = ',PBETA
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' SW CORNER      PLON1 = ',PLON1
-      WRITE (KULOUT,*) '                PLAT1 = ',PLAT1
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' NE CORNER      PLON2 = ',PLON2
-      WRITE (KULOUT,*) '                PLAT2 = ',PLAT2
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' PROJECTION PARAMETER PRPK = ',PRPK
-      WRITE (KULOUT,*) ' REF POINT      PLON0 = ',PLON0
-      WRITE (KULOUT,*) '                PLAT0 = ',PLAT0
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ISOTROPY PARAMETER KSOTRP = ',KSOTRP
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' PROJECTION REF POINT KGIV0 = ',KGIV0
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ---------------------------------- '
-      WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ---------------------------------- '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) '      ARPEGE-ALADIN '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) '    GEOGRAPHY OF GRID-POINTS '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ---------------------------------- '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' INPUT PARAMETERS '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' PI = ',PRPI
+WRITE (KULOUT,*) ' RADIUS OF PLANET A = ',PRA*1.E-03_JPRB,' KM '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' X-SIZE OF ARRAYS ',KDLSUR-KDLSA+1
+WRITE (KULOUT,*) ' Y-SIZE OF ARRAYS ',KDGEN-KDGSA+1
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' X WINDOW KDLUN = ',KDLUN,' KDLUX = ',KDLUX
+WRITE (KULOUT,*) '          SIZE = ',KDLUX-KDLUN+1
+WRITE (KULOUT,*) ' Y WINDOW KDGUN = ',KDGUN,' KDGUX = ',KDGUX
+WRITE (KULOUT,*) '          SIZE = ',KDGUX-KDGUN+1
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ROTATION PARAMETER KROTEQ = ',KROTEQ
+WRITE (KULOUT,*) '          PLONR = ',PLONR
+WRITE (KULOUT,*) '          PLATR = ',PLATR
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ANGLE WITH X/LATITUDE AT PLON0 = ',PBETA
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' SW CORNER      PLON1 = ',PLON1
+WRITE (KULOUT,*) '                PLAT1 = ',PLAT1
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' NE CORNER      PLON2 = ',PLON2
+WRITE (KULOUT,*) '                PLAT2 = ',PLAT2
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' PROJECTION PARAMETER PRPK = ',PRPK
+WRITE (KULOUT,*) ' REF POINT      PLON0 = ',PLON0
+WRITE (KULOUT,*) '                PLAT0 = ',PLAT0
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ISOTROPY PARAMETER KSOTRP = ',KSOTRP
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' PROJECTION REF POINT KGIV0 = ',KGIV0
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ---------------------------------- '
+WRITE (KULOUT,*) ' '
 
 !     SECURITY CORRECTIONS
-      IF ( KROTEQ.EQ.0 ) THEN
-        PLONR = 0.
-        PLATR = 0.
-      ENDIF
-      IF ( PRPK.LT.0. ) THEN
-        PLON0 = PLONR
-        PLAT0 = PLATR
-      ENDIF
+IF ( KROTEQ == 0 ) THEN
+  PLONR = _ZERO_
+  PLATR = _ZERO_
+ENDIF
+IF ( PRPK < _ZERO_ ) THEN
+  PLON0 = PLONR
+  PLAT0 = PLATR
+ENDIF
 !     CHECK LONGITUDES
-      IF ( KROTEQ.EQ.1 ) THEN
-        IF ( PLONR.LT.0. ) THEN
-          PLONR = PLONR + 2.*PRPI
-          WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',
-     &     ' USED FOR LONGITUDES '
-          WRITE (KULOUT,*) ' *** NEW PLONR = ',PLONR
-        ENDIF
-      ENDIF
-      IF ( PLON1.LT.0. ) THEN
-        PLON1 = PLON1 + 2.*PRPI
-        WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',
-     &   ' USED FOR LONGITUDES '
-        WRITE (KULOUT,*) ' *** NEW PLON1 = ',PLON1
-      ENDIF
-      IF ( PLON2.LT.0. ) THEN
-        PLON2 = PLON2 + 2.*PRPI
-        WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',
-     &   ' USED FOR LONGITUDES '
-        WRITE (KULOUT,*) ' *** NEW PLON2 = ',PLON2
-      ENDIF
-      IF ( KGIV0.EQ.0 .OR. KGIV0.EQ.2 ) THEN
-        IF ( PLON0.LT.0. ) THEN
-          PLON0 = PLON0 + 2.*PRPI
-          WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',
-     &     ' USED FOR LONGITUDES '
-          WRITE (KULOUT,*) ' *** NEW PLON0 = ',PLON0
-        ENDIF
-      ENDIF
+IF ( KROTEQ == 1 ) THEN
+  IF ( PLONR < _ZERO_ ) THEN
+    PLONR = PLONR + _TWO_*PRPI
+    WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',&
+     &' USED FOR LONGITUDES '
+    WRITE (KULOUT,*) ' *** NEW PLONR = ',PLONR
+  ENDIF
+ENDIF
+IF ( PLON1 < _ZERO_ ) THEN
+  PLON1 = PLON1 + _TWO_*PRPI
+  WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',&
+   &' USED FOR LONGITUDES '
+  WRITE (KULOUT,*) ' *** NEW PLON1 = ',PLON1
+ENDIF
+IF ( PLON2 < _ZERO_ ) THEN
+  PLON2 = PLON2 + _TWO_*PRPI
+  WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',&
+   &' USED FOR LONGITUDES '
+  WRITE (KULOUT,*) ' *** NEW PLON2 = ',PLON2
+ENDIF
+IF ( KGIV0 == 0.OR. KGIV0 == 2 ) THEN
+  IF ( PLON0 < _ZERO_ ) THEN
+    PLON0 = PLON0 + _TWO_*PRPI
+    WRITE (KULOUT,*) ' *** EGGX ERROR *** WRONG CONVENTION',&
+     &' USED FOR LONGITUDES '
+    WRITE (KULOUT,*) ' *** NEW PLON0 = ',PLON0
+  ENDIF
+ENDIF
 
-      NYMGGR = KROTEQ
-      XLATR = PLATR
-      XLONR = PLONR
-      XBETA = PBETA
+NYMGGR = KROTEQ
+XLATR = PLATR
+XLONR = PLONR
+XBETA = PBETA
 !*
 !--------------------------------------------------------------------
 !     2.- ROTATION TO EQUATOR
 
-      HSUD = 1.
-      IF ( KROTEQ.EQ.0 ) THEN
+HSUD = _ONE_
+IF ( KROTEQ == 0 ) THEN
 !     SOUTH HEMISPHERE DETECTION
-        IF ( PRPK.EQ.10. .OR. (PRPK.GT.0. .AND. PRPK.LE.1.) ) THEN
+  IF ( PRPK == 10._JPRB .OR. (PRPK > _ZERO_ .AND. PRPK <= _ONE_) ) THEN
 !     WHEN PROJECTION IS UNKNOWN, IF ONE OF THE REQUESTED LATITUDE IS
 !     NEGATIVE, A GUESS FOR THE OTHER MUST BE PROVIDED : SO BOTH PLAT1
 !     AND PLAT2 ARE ASSUMED KNOWN
-          IF ( KSOTRP.EQ.0 ) THEN
-            IF ( PLAT1.LT.0. .AND. PLAT2.LT.0. ) THEN
-              HSUD = -1.
-              PLAT1 = ABS(PLAT1)
-              PLAT2 = ABS(PLAT2)
-            ENDIF
-          ELSEIF (KSOTRP.EQ.1 ) THEN
-            IF ( PLAT1.LT.0. ) THEN
-              IF ( ZPIS2.GE.PLAT2 .AND. PLAT2.GE.-ZPIS2 ) THEN
-                IF ( PLAT2.LT.0. ) THEN
-                  HSUD = -1.
-                  PLAT1 = ABS(PLAT1)
-                  PLAT2 = ABS(PLAT2)
-                ELSEIF ( PRPK.EQ.10. .AND. PLAT2.GE.0. ) THEN
-                  PRPK = 0.
-                ELSE
-                  WRITE (KULOUT,*) ' *** EGGX WARNING *** ',
-     &             ' YOU SHOULD USE MERCATOR PROJECTION '
-                ENDIF
-              ELSEIF ( PRPK.NE.10. ) THEN
-                HSUD = -1.
-                PLAT1 = ABS(PLAT1)
-              ELSE
-                WRITE (KULOUT,*) ' *** EGGX ERROR *** ',
-     &           ' REFERENCE POLE (HSUD) CANNOT BE DECIDED '
-                WRITE (KULOUT,*) ' RERUN WITH A REASONABLE GUESS ',
-     &           ' FOR PLAT2 '
-                STOP
-              ENDIF
-            ENDIF
-
-          ELSEIF ( KSOTRP.EQ.2 ) THEN
-            IF ( PLAT2.LT.0. ) THEN
-              IF ( ZPIS2.GE.PLAT1 .AND. PLAT1.GE.-ZPIS2 ) THEN
-                IF ( PLAT1.LT.0. ) THEN
-                  HSUD = -1.
-                  PLAT1 = ABS(PLAT1)
-                  PLAT2 = ABS(PLAT2)
-                ELSEIF ( PLAT1.GE.0. ) THEN
-                  WRITE (KULOUT,*) ' *** EGGX ERROR *** ',
-     &             ' PLAT1 CANNOT BE GREATER THAN PLAT2 '
-                  WRITE (KULOUT,*) ' RERUN WITH A REASONABLE GUESS ',
-     &            ' FOR PLAT1 '
-                  STOP
-                ENDIF
-              ELSEIF ( PRPK.NE.10. ) THEN
-                HSUD = -1.
-                PLAT2 = ABS(PLAT2)
-              ELSE
-                WRITE (KULOUT,*) ' *** EGGX ERROR *** ',
-     &           ' REFERENCE POLE (HSUD) CANNOT BE DECIDED '
-                WRITE (KULOUT,*) ' RERUN WITH A REASONABLE GUESS ',
-     &           ' FOR PLAT1 '
-                STOP
-              ENDIF
-            ENDIF
+    IF ( KSOTRP == 0 ) THEN
+      IF ( PLAT1 < _ZERO_ .AND. PLAT2 < _ZERO_ ) THEN
+        HSUD = -_ONE_
+        PLAT1 = ABS(PLAT1)
+        PLAT2 = ABS(PLAT2)
+      ENDIF
+    ELSEIF (KSOTRP == 1 ) THEN
+      IF ( PLAT1 < _ZERO_ ) THEN
+        IF ( ZPIS2 >= PLAT2.AND. PLAT2 >= -ZPIS2 ) THEN
+          IF ( PLAT2 < _ZERO_ ) THEN
+            HSUD = -_ONE_
+            PLAT1 = ABS(PLAT1)
+            PLAT2 = ABS(PLAT2)
+          ELSEIF ( PRPK == 10._JPRB .AND. PLAT2 >= _ZERO_ ) THEN
+            PRPK = _ZERO_
+          ELSE
+            WRITE (KULOUT,*) ' *** EGGX WARNING *** ',&
+             &' YOU SHOULD USE MERCATOR PROJECTION '
           ENDIF
-
+        ELSEIF ( PRPK /= 10._JPRB ) THEN
+          HSUD = -_ONE_
+          PLAT1 = ABS(PLAT1)
+        ELSE
+          WRITE (KULOUT,*) ' *** EGGX ERROR *** ',&
+           &' REFERENCE POLE (HSUD) CANNOT BE DECIDED '
+          WRITE (KULOUT,*) ' RERUN WITH A REASONABLE GUESS ',' FOR PLAT2 '
+          STOP
         ENDIF
+      ENDIF
 
-        IF ( HSUD.LT.0. ) THEN
-          PLAT0 = ABS( PLAT0 )
+    ELSEIF ( KSOTRP == 2 ) THEN
+      IF ( PLAT2 < _ZERO_ ) THEN
+        IF ( ZPIS2 >= PLAT1.AND. PLAT1 >= -ZPIS2 ) THEN
+          IF ( PLAT1 < _ZERO_ ) THEN
+            HSUD = -_ONE_
+            PLAT1 = ABS(PLAT1)
+            PLAT2 = ABS(PLAT2)
+          ELSEIF ( PLAT1 >= _ZERO_ ) THEN
+            WRITE (KULOUT,*) ' *** EGGX ERROR *** ',&
+             &' PLAT1 CANNOT BE GREATER THAN PLAT2 '
+            WRITE (KULOUT,*) ' RERUN WITH A REASONABLE GUESS ',' FOR PLAT1 '
+            STOP
+          ENDIF
+        ELSEIF ( PRPK /= 10._JPRB ) THEN
+          HSUD = -_ONE_
+          PLAT2 = ABS(PLAT2)
+        ELSE
+          WRITE (KULOUT,*) ' *** EGGX ERROR *** ',&
+           &' REFERENCE POLE (HSUD) CANNOT BE DECIDED '
+          WRITE (KULOUT,*) ' RERUN WITH A REASONABLE GUESS ',' FOR PLAT1 '
+          STOP
         ENDIF
+      ENDIF
+    ENDIF
+
+  ENDIF
+
+  IF ( HSUD < _ZERO_ ) THEN
+    PLAT0 = ABS( PLAT0 )
+  ENDIF
 
 !     NO ROTATION
-        XLON1R =MOD(PLON1,2.*PRPI)
-        IF ( KSOTRP.NE.2 ) XLAT1R = PLAT1
-        XLON2R = MOD(PLON2,2.*PRPI)
-        IF ( KSOTRP.NE.1 ) ZLAT2R = PLAT2
-        IF ( KGIV0.EQ.0 .OR. KGIV0.EQ.2 ) XLON0R = PLON0
-        IF ( KGIV0.EQ.0 .OR. KGIV0.EQ.1 ) XLAT0R = PLAT0
+  XLON1R =MOD(PLON1,_TWO_*PRPI)
+  IF ( KSOTRP /= 2 ) XLAT1R = PLAT1
+  XLON2R = MOD(PLON2,_TWO_*PRPI)
+  IF ( KSOTRP /= 1 ) ZLAT2R = PLAT2
+  IF ( KGIV0 == 0.OR. KGIV0 == 2 ) XLON0R = PLON0
+  IF ( KGIV0 == 0.OR. KGIV0 == 1 ) XLAT0R = PLAT0
 
-      ELSE
+ELSE
 !     ROTATION
-        IF ( KSOTRP.EQ.0 .OR. KSOTRP.EQ.1 ) THEN
+  IF ( KSOTRP == 0.OR. KSOTRP == 1 ) THEN
 !     ROTATION OF SW CORNER
 !     ----------------------
-          ZSINA = COS( PLATR )*SIN( PLAT1 )
-     &     - SIN( PLATR )*COS( PLAT1 )*COS( PLON1-PLONR )
-          XLAT1R = ASIN( ZSINA )
-          IF ( ABS( XLAT1R ).GE.ZPIS2 ) THEN
-            XLON1R = 0.
-          ELSE
-            ZCOSA = COS( XLAT1R )
-            ZCOSO = ( SIN( PLATR )*SIN( PLAT1 ) +
-     &       COS( PLATR )*COS( PLAT1 )*COS( PLON1-PLONR ) )/ZCOSA
-            ZCOSO = MIN(1.,MAX(-1.,ZCOSO))
-            ZSINO = ( COS( PLAT1 )*SIN( PLON1-PLONR ) )/ZCOSA
-            ZSINO = MIN(1.,MAX(-1.,ZSINO))
-            XLON1R = ACOS( ZCOSO )
-            IF ( ASIN( ZSINO ).LT.0. ) XLON1R = 2.*PRPI - XLON1R
-          ENDIF
-        ENDIF
+    ZSINA = COS( PLATR )*SIN( PLAT1 )&
+     &- SIN( PLATR )*COS( PLAT1 )*COS( PLON1-PLONR )
+    XLAT1R = ASIN( ZSINA )
+    IF ( ABS( XLAT1R ) >= ZPIS2 ) THEN
+      XLON1R = _ZERO_
+    ELSE
+      ZCOSA = COS( XLAT1R )
+      ZCOSO = ( SIN( PLATR )*SIN( PLAT1 ) +&
+       &COS( PLATR )*COS( PLAT1 )*COS( PLON1-PLONR ) )/ZCOSA
+      ZCOSO = MIN(_ONE_,MAX(-_ONE_,ZCOSO))
+      ZSINO = ( COS( PLAT1 )*SIN( PLON1-PLONR ) )/ZCOSA
+      ZSINO = MIN(_ONE_,MAX(-_ONE_,ZSINO))
+      XLON1R = ACOS( ZCOSO )
+      IF ( ASIN( ZSINO ) < _ZERO_ ) XLON1R = _TWO_*PRPI - XLON1R
+    ENDIF
+  ENDIF
 
-        IF ( KSOTRP.EQ.0 .OR. KSOTRP.EQ.2 ) THEN
+  IF ( KSOTRP == 0.OR. KSOTRP == 2 ) THEN
 !     ROTATION OF NE CORNER
 !     ----------------------
-          ZSINA = COS( PLATR )*SIN( PLAT2 )
-     &     - SIN( PLATR )*COS( PLAT2 )*COS( PLON2-PLONR )
-          ZLAT2R = ASIN( ZSINA )
-          IF ( ABS( ZLAT2R ).GE.ZPIS2 ) THEN
-            XLON2R = 0.
-          ELSE
-            ZCOSA = COS( ZLAT2R )
-            ZCOSO = ( SIN( PLATR )*SIN( PLAT2 ) +
-     &       COS( PLATR )*COS( PLAT2 )*COS( PLON2-PLONR ) )/ZCOSA
-            ZCOSO = MIN(1.,MAX(-1.,ZCOSO))
-            ZSINO = ( COS( PLAT2 )*SIN( PLON2-PLONR ) )/ZCOSA
-            ZSINO = MIN(1.,MAX(-1.,ZSINO))
-            XLON2R = ACOS( ZCOSO )
-            IF ( ASIN( ZSINO ).LT.0. ) XLON2R = 2.*PRPI - XLON2R
-          ENDIF
-        ENDIF
+    ZSINA = COS( PLATR )*SIN( PLAT2 )&
+     &- SIN( PLATR )*COS( PLAT2 )*COS( PLON2-PLONR )
+    ZLAT2R = ASIN( ZSINA )
+    IF ( ABS( ZLAT2R ) >= ZPIS2 ) THEN
+      XLON2R = _ZERO_
+    ELSE
+      ZCOSA = COS( ZLAT2R )
+      ZCOSO = ( SIN( PLATR )*SIN( PLAT2 ) +&
+       &COS( PLATR )*COS( PLAT2 )*COS( PLON2-PLONR ) )/ZCOSA
+      ZCOSO = MIN(_ONE_,MAX(-_ONE_,ZCOSO))
+      ZSINO = ( COS( PLAT2 )*SIN( PLON2-PLONR ) )/ZCOSA
+      ZSINO = MIN(_ONE_,MAX(-_ONE_,ZSINO))
+      XLON2R = ACOS( ZCOSO )
+      IF ( ASIN( ZSINO ) < _ZERO_ ) XLON2R = _TWO_*PRPI - XLON2R
+    ENDIF
+  ENDIF
 
 !     ROTATION OF PROJECTION REFERENCE POINT
 !     --------------------------------------
-        IF ( KGIV0.EQ.2 ) THEN
-          WRITE (KULOUT,*) ' *** EGGX ERROR '
-          WRITE (KULOUT,*) ' KGIV0 = 2 IMPOSSIBLE WITH KROTEQ = 1 '
-          STOP
-        ENDIF
-        IF ( KGIV0.EQ.0 .OR. KGIV0.EQ.1 ) THEN
-          ZSINA = COS( PLATR )*SIN( PLAT0 )
-     &     - SIN( PLATR )*COS( PLAT0 )*COS( PLON0-PLONR )
-          XLAT0R = ASIN( ZSINA )
-        ENDIF
-        IF ( KGIV0.EQ.0 ) THEN
-          IF ( ABS( XLAT0R ).GE.ZPIS2 ) THEN
-            XLON0R = 0.
-          ELSE
-            ZCOSA = MAX( COS( XLAT0R ) , ZSECUR )
-            ZCOSO = ( SIN( PLATR )*SIN( PLAT0 ) +
-     &       COS( PLATR )*COS( PLAT0 )*COS( PLON0-PLONR ) )/ZCOSA
-            ZCOSO = MIN(1.,MAX(-1.,ZCOSO))
-            ZSINO = ( COS( PLAT0 )*SIN( PLON0-PLONR ) )/ZCOSA
-            ZSINO = MIN(1.,MAX(-1.,ZSINO))
-            XLON0R = ACOS( ZCOSO )
-            IF ( ASIN( ZSINO ).LT.0. ) XLON0R = 2.*PRPI - XLON0R
-          ENDIF
-        ENDIF
-      ENDIF
+  IF ( KGIV0 == 2 ) THEN
+    WRITE (KULOUT,*) ' *** EGGX ERROR '
+    WRITE (KULOUT,*) ' KGIV0 = 2 IMPOSSIBLE WITH KROTEQ = 1 '
+    STOP
+  ENDIF
+  IF ( KGIV0 == 0.OR. KGIV0 == 1 ) THEN
+    ZSINA = COS( PLATR )*SIN( PLAT0 )&
+     &- SIN( PLATR )*COS( PLAT0 )*COS( PLON0-PLONR )
+    XLAT0R = ASIN( ZSINA )
+  ENDIF
+  IF ( KGIV0 == 0 ) THEN
+    IF ( ABS( XLAT0R ) >= ZPIS2 ) THEN
+      XLON0R = _ZERO_
+    ELSE
+      ZCOSA = MAX( COS( XLAT0R ) , ZSECUR )
+      ZCOSO = ( SIN( PLATR )*SIN( PLAT0 ) +&
+       &COS( PLATR )*COS( PLAT0 )*COS( PLON0-PLONR ) )/ZCOSA
+      ZCOSO = MIN(_ONE_,MAX(-_ONE_,ZCOSO))
+      ZSINO = ( COS( PLAT0 )*SIN( PLON0-PLONR ) )/ZCOSA
+      ZSINO = MIN(_ONE_,MAX(-_ONE_,ZSINO))
+      XLON0R = ACOS( ZCOSO )
+      IF ( ASIN( ZSINO ) < _ZERO_ ) XLON0R = _TWO_*PRPI - XLON0R
+    ENDIF
+  ENDIF
+ENDIF
 
-      IF ( KROTEQ.NE.0 ) THEN
-        IF ( PRPK.GT.0. ) THEN
-          WRITE (KULOUT,*) ' *** EGGX WARNING ',
-     &     ' USE OF ROTATION + NON-MERCATOR PROJECTION WILL LEAD ',
-     &     ' TO UNPREDICTABLE RESULTS, ESP. IN SOUTH HEMISPHERE '
-          IF ( XLAT1R.LT.0. .AND. ZLAT2R.LT.0. ) THEN
-            HSUD = -1.
-            XLAT1R = ABS( XLAT1R )
-            ZLAT2R = ABS( ZLAT2R )
-            XLAT0R = ABS( XLAT0R )
-          ENDIF
-        ENDIF
-      ENDIF
+IF ( KROTEQ /= 0 ) THEN
+  IF ( PRPK > _ZERO_ ) THEN
+    WRITE (KULOUT,*) ' *** EGGX WARNING ',&
+     &' USE OF ROTATION + NON-MERCATOR PROJECTION WILL LEAD ',&
+     &' TO UNPREDICTABLE RESULTS, ESP. IN SOUTH HEMISPHERE '
+    IF ( XLAT1R < _ZERO_ .AND. ZLAT2R < _ZERO_ ) THEN
+      HSUD = -_ONE_
+      XLAT1R = ABS( XLAT1R )
+      ZLAT2R = ABS( ZLAT2R )
+      XLAT0R = ABS( XLAT0R )
+    ENDIF
+  ENDIF
+ENDIF
 
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' HEMISPHERE INDICATOR HSUD = ',HSUD
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ROTATED COORDINATES '
-      WRITE (KULOUT,*) ' SW CORNER      XLON1R = ',XLON1R
-      WRITE (KULOUT,*) '                XLAT1R = ',XLAT1R
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' NE CORNER      XLON2R = ',XLON2R
-      WRITE (KULOUT,*) '                ZLAT2R = ',ZLAT2R
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' REF POINT      XLON0R = ',XLON0R
-      WRITE (KULOUT,*) '                XLAT0R = ',XLAT0R
-      WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' HEMISPHERE INDICATOR HSUD = ',HSUD
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ROTATED COORDINATES '
+WRITE (KULOUT,*) ' SW CORNER      XLON1R = ',XLON1R
+WRITE (KULOUT,*) '                XLAT1R = ',XLAT1R
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' NE CORNER      XLON2R = ',XLON2R
+WRITE (KULOUT,*) '                ZLAT2R = ',ZLAT2R
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' REF POINT      XLON0R = ',XLON0R
+WRITE (KULOUT,*) '                XLAT0R = ',XLAT0R
+WRITE (KULOUT,*) ' '
 
 !*
 !--------------------------------------------------------------------
 !     3.- SPHERICAL GEOMETRY
 
-      IF ( PRPK.LT.0. ) THEN
+IF ( PRPK < _ZERO_ ) THEN
 
 !     THE GRID IS MADE UP OF REGULARLY SPACED POINTS IN LONGITUDE (X)
 !     AND LATITUDE (Y) CORRDINATES
 
 !     PDELX AND PDELY ARE NON DIMENSIONNAL IN THAT CASE
 
-        IF ( KSOTRP.EQ.0 ) THEN
-          XLON1U = XLON1R
-          ZLON2U = XLON2R
-          IF ( ZLON2U.LT.XLON1U ) ZLON2U = 2.*PRPI + ZLON2U
-        ENDIF
+  IF ( KSOTRP == 0 ) THEN
+    XLON1U = XLON1R
+    ZLON2U = XLON2R
+    IF ( ZLON2U < XLON1U ) ZLON2U = _TWO_*PRPI + ZLON2U
+  ENDIF
 !     DEFINES OTHER CORNER
-        IF ( KSOTRP.EQ.1 ) THEN
-          XLON1U = XLON1R
-          ZLAT2R = - XLAT1R
-          ZLON2U = XLON1U + ( ZLAT2R-XLAT1R )*
-     &     REAL(KDLUX-KDLUN)/REAL(KDGUX-KDGUN)
-          XLON2R = ZLON2U
-          IF ( ZLON2U.GE.2.*PRPI ) XLON2R = ZLON2U - 2.*PRPI
-        ENDIF
-        IF ( KSOTRP.EQ.2 ) THEN
-          ZLON2U = XLON2R
-          XLAT1R = - ZLAT2R
-          XLON1U = ZLON2U - ( ZLAT2R-XLAT1R )*
-     &     REAL(KDLUX-KDLUN)/REAL(KDGUX-KDGUN)
-          XLON1R = XLON1U
-          IF ( XLON1U.GE.2.*PRPI ) XLON1R = XLON1U - 2.*PRPI
-        ENDIF
+  IF ( KSOTRP == 1 ) THEN
+    XLON1U = XLON1R
+    ZLAT2R = - XLAT1R
+    ZLON2U = XLON1U + ( ZLAT2R-XLAT1R )*&
+     &REAL(KDLUX-KDLUN,JPRB)/REAL(KDGUX-KDGUN,JPRB)
+    XLON2R = ZLON2U
+    IF ( ZLON2U >= _TWO_*PRPI ) XLON2R = ZLON2U - _TWO_*PRPI
+  ENDIF
+  IF ( KSOTRP == 2 ) THEN
+    ZLON2U = XLON2R
+    XLAT1R = - ZLAT2R
+    XLON1U = ZLON2U - ( ZLAT2R-XLAT1R )*&
+     &REAL(KDLUX-KDLUN,JPRB)/REAL(KDGUX-KDGUN,JPRB)
+    XLON1R = XLON1U
+    IF ( XLON1U >= _TWO_*PRPI ) XLON1R = XLON1U - _TWO_*PRPI
+  ENDIF
 
-        PDELX = ( ZLON2U-XLON1U )/REAL( KDLUX-KDLUN )
-        PDELY = ( ZLAT2R-XLAT1R )/REAL( KDGUX-KDGUN )
+  PDELX = ( ZLON2U-XLON1U )/REAL( KDLUX-KDLUN ,JPRB)
+  PDELY = ( ZLAT2R-XLAT1R )/REAL( KDGUX-KDGUN ,JPRB)
 
-        XIPORE=0.
-        XJPORE=0.
-        XRPKSM=PRPK
-        XGGPK = PRPK
-        NYMGGI = 10
+  XIPORE=_ZERO_
+  XJPORE=_ZERO_
+  XRPKSM=PRPK
+  XGGPK = PRPK
+  NYMGGI = 10
 
-        DO JLAT = KDGUN, KDGUX
-          ZLAT = REAL(JLAT-KDGUN)*PDELY
+  DO JLAT = KDGUN, KDGUX
+    ZLAT = REAL(JLAT-KDGUN,JPRB)*PDELY
 
-          DO JLON = KDLUN, KDLUX
-            ZLON = REAL(JLON-KDLUN)*PDELX
-            PGELAM(JLON,JLAT) = ZLON
-            PGELAT(JLON,JLAT) = ZLAT
-          ENDDO
+    DO JLON = KDLUN, KDLUX
+      ZLON = REAL(JLON-KDLUN,JPRB)*PDELX
+      PGELAM(JLON,JLAT) = ZLON
+      PGELAT(JLON,JLAT) = ZLAT
+    ENDDO
 
-          CALL EGGRVS (PRPI, PRA, PDELX, PDELY, KDLSUR-KDLSA+1,
-     &     1, KDLUX-KDLUN+1, KULOUT,
-     &     PGELAM(KDLUN,JLAT), PGELAT(KDLUN,JLAT), PGM(KDLUN,JLAT),
-     &     PGNORX(KDLUN,JLAT), PGNORY(KDLUN,JLAT))
-        ENDDO
-      ENDIF
+    CALL EGGRVS (PRPI, PRA, PDELX, PDELY, KDLSUR-KDLSA+1,&
+     &1, KDLUX-KDLUN+1, KULOUT,&
+     &PGELAM(KDLUN,JLAT), PGELAT(KDLUN,JLAT), PGM(KDLUN,JLAT),&
+     &PGNORX(KDLUN,JLAT), PGNORY(KDLUN,JLAT))
+  ENDDO
+ENDIF
 
 !*
 !--------------------------------------------------------------------
@@ -603,257 +651,252 @@
 !--------------------------------------------------------------------
 !     5.- PREPARATION OF PROJECTION PARAMETERS
 
-      IF ( PRPK.GE.0. ) THEN
+IF ( PRPK >= _ZERO_ ) THEN
 
 !     PROJECTION LONGITUDES ARE ALWAYS KNOWN
 
 !     SPECIAL LOGICAL TRUE WHEN DOMAIN ASTRIDE GREENWICH MERIDIAN
 !      LLGWH = .F. : GREENWICH OUT OF DOMAIN
 !      LLGWH = .T. : GREENWICH WITHIN DOMAIN
-        LLGWH = ( XLON2R.LT.XLON1R )
-        NYMGGWH = 0
-        IF ( LLGWH ) NYMGGWH = 1
+  LLGWH = ( XLON2R < XLON1R )
+  NYMGGWH = 0
+  IF ( LLGWH ) NYMGGWH = 1
 !     SHIFT LONGITUDES WHEN GREENWICH MERIDIAN IS WITHIN THE DOMAIN
-        XLON1U = XLON1R
-        ZLON2U = XLON2R
-        IF ( LLGWH ) THEN
-          ZLON2U = XLON2R + 2.*PRPI
-        ENDIF
+  XLON1U = XLON1R
+  ZLON2U = XLON2R
+  IF ( LLGWH ) THEN
+    ZLON2U = XLON2R + _TWO_*PRPI
+  ENDIF
 
-        IF ( KGIV0.EQ.1 .OR. KGIV0.EQ.3 ) THEN
-          IF ( ABS(ABS(ZLON2U-XLON1U)-PRPI).GT.ZSECAN ) THEN
-            WRITE (KULOUT,*) ' NORMAL LONGITUDE DIFFERENCE '
-            XLON0U = 0.5*( XLON1U + ZLON2U )
-            XLON0R = XLON0U
-          ELSE
-            WRITE (KULOUT,*) ' LONGITUDE DIFFERENCE = PI '
-            XLON0U = XLON1U + ZPIS4
-            XLON0R = XLON0U
-          ENDIF
-          IF ( XLON0U.GE.2.*PRPI ) XLON0R = XLON0R - 2.*PRPI
-          WRITE (KULOUT,*) ' '
-          WRITE (KULOUT,*) ' PROJECTION REFERENCE LONGITUDE '
-          WRITE (KULOUT,*) ' (ON ROTATED SPHERE) LON0R = ',XLON0R
-          WRITE (KULOUT,*) ' GREENWICH LOGICAL = ',LLGWH
-          WRITE (KULOUT,*) ' '
-        ENDIF
+  IF ( KGIV0 == 1.OR. KGIV0 == 3 ) THEN
+    IF ( ABS(ABS(ZLON2U-XLON1U)-PRPI) > ZSECAN ) THEN
+      WRITE (KULOUT,*) ' NORMAL LONGITUDE DIFFERENCE '
+      XLON0U = _HALF_*( XLON1U + ZLON2U )
+      XLON0R = XLON0U
+    ELSE
+      WRITE (KULOUT,*) ' LONGITUDE DIFFERENCE = PI '
+      XLON0U = XLON1U + ZPIS4
+      XLON0R = XLON0U
+    ENDIF
+    IF ( XLON0U >= _TWO_*PRPI ) XLON0R = XLON0R - _TWO_*PRPI
+    WRITE (KULOUT,*) ' '
+    WRITE (KULOUT,*) ' PROJECTION REFERENCE LONGITUDE '
+    WRITE (KULOUT,*) ' (ON ROTATED SPHERE) LON0R = ',XLON0R
+    WRITE (KULOUT,*) ' GREENWICH LOGICAL = ',LLGWH
+    WRITE (KULOUT,*) ' '
+  ENDIF
 
-        XLON0U = XLON0R
-        IF ( LLGWH .AND. XLON0R.LT.XLON1R ) THEN
-          XLON0U = XLON0R + 2.*PRPI
-        ENDIF
+  XLON0U = XLON0R
+  IF ( LLGWH .AND. XLON0R < XLON1R ) THEN
+    XLON0U = XLON0R + _TWO_*PRPI
+  ENDIF
 
 
 !     PROJECTION TYPE IS GIVEN BY THE USER
 !     ------------------------------------
 
-        IF ( PRPK.LE.1. ) THEN
+  IF ( PRPK <= _ONE_ ) THEN
 
 !     DETERMINES MISSING LATITUDE IF ANY
-          IF ( KSOTRP.GE.1 ) THEN
+    IF ( KSOTRP >= 1 ) THEN
 
 !      ADJUSTMENT OF ONE EXTREME LATITUDE IN ORDER TO HAVE PDELX = PDELY
-            CALL EGGMLT (PRPI,KDLUX,KDLUN,KDGUX,KDGUN,KULOUT,1,
-     &       PRPK,XLON0U,XLON1U,ZLON2U,KSOTRP,XLAT1R,ZLAT2R,
-     &       HSUD,XBETA)
+      CALL EGGMLT (PRPI,KDLUX,KDLUN,KDGUX,KDGUN,KULOUT,1,&
+       &PRPK,XLON0U,XLON1U,ZLON2U,KSOTRP,XLAT1R,ZLAT2R,&
+       &HSUD,XBETA)
 
-          ENDIF
+    ENDIF
 
 !     DETERMINES REFERENCE LATITUDE
 
-          IF ( KGIV0.EQ.2 .OR. KGIV0.EQ.3 ) THEN
-            XLAT0R = 0.5*( ZLAT2R + XLAT1R )
-            XLAT0R = MIN(ZPIS2,MAX(-ZPIS2,XLAT0R))
-            WRITE (KULOUT,*) ' '
-            WRITE (KULOUT,*) ' PROJECTION REFERENCE LATITUDE ',
-     &       ' (ON ROTATED SPHERE) '
-            WRITE (KULOUT,*) ' LAT0R = ',XLAT0R
-            WRITE (KULOUT,*) ' '
-          ENDIF
+    IF ( KGIV0 == 2.OR. KGIV0 == 3 ) THEN
+      XLAT0R = _HALF_*( ZLAT2R + XLAT1R )
+      XLAT0R = MIN(ZPIS2,MAX(-ZPIS2,XLAT0R))
+      WRITE (KULOUT,*) ' '
+      WRITE (KULOUT,*) ' PROJECTION REFERENCE LATITUDE ',&
+       &' (ON ROTATED SPHERE) '
+      WRITE (KULOUT,*) ' LAT0R = ',XLAT0R
+      WRITE (KULOUT,*) ' '
+    ENDIF
 
-        ENDIF
+  ENDIF
 
 !     MAP PROJECTION TYPE AND POSSIBLY ONE CORNER MUST BE DETERMINED
 !     --------------------------------------------------------------
-        IF ( PRPK.EQ.10. ) THEN
+  IF ( PRPK == 10._JPRB ) THEN
 
 
 !     EXPLORE VARIATIONS OF MAP FACTOR
 !     --------------------------------
 
-          ZLATLIM = PRPI/6.
+    ZLATLIM = PRPI/6._JPRB
 !     FIRST GUESS : EITHER STEREO OR MERCATOR
-          IF ( KSOTRP.EQ.0 ) THEN
-            ZRPK = 1.
-            IF ( XLAT1R.LT.ZLATLIM ) ZRPK = 0.
-          ELSEIF ( KSOTRP.EQ.1 ) THEN
-            ZRPK = 1.
-            IF ( XLAT1R.LT.ZLATLIM ) ZRPK = 0.
-          ELSEIF ( KSOTRP.EQ.2 ) THEN
-            ZRPK = 1.
-            IF ( ZLAT2R.LT.ZLATLIM ) ZRPK = 0.
-          ENDIF
+    IF ( KSOTRP == 0 ) THEN
+      ZRPK = _ONE_
+      IF ( XLAT1R < ZLATLIM ) ZRPK = _ZERO_
+    ELSEIF ( KSOTRP == 1 ) THEN
+      ZRPK = _ONE_
+      IF ( XLAT1R < ZLATLIM ) ZRPK = _ZERO_
+    ELSEIF ( KSOTRP == 2 ) THEN
+      ZRPK = _ONE_
+      IF ( ZLAT2R < ZLATLIM ) ZRPK = _ZERO_
+    ENDIF
 
 !     FIRST GUESS POSSIBLE OTHER LATITUDE
-          IF ( KSOTRP.GE.1 ) THEN
-            CALL EGGMLT (PRPI,KDLUX,KDLUN,KDGUX,KDGUN,KULOUT,1,
-     &       ZRPK,XLON0U,XLON1U,ZLON2U,KSOTRP,XLAT1R,ZLAT2R,
-     &       HSUD,XBETA)
-          ENDIF
+    IF ( KSOTRP >= 1 ) THEN
+      CALL EGGMLT (PRPI,KDLUX,KDLUN,KDGUX,KDGUN,KULOUT,1,&
+       &ZRPK,XLON0U,XLON1U,ZLON2U,KSOTRP,XLAT1R,ZLAT2R,&
+       &HSUD,XBETA)
+    ENDIF
 !     FIRST GUESS REFERENCE LATITUDE
-          IF ( KGIV0.EQ.2 .OR. KGIV0.EQ.3 ) THEN
-            XLAT0R = 0.5*( ZLAT2R + XLAT1R )
-            XLAT0R = MIN(ZPIS2,MAX(-ZPIS2,XLAT0R))
-          ENDIF
+    IF ( KGIV0 == 2.OR. KGIV0 == 3 ) THEN
+      XLAT0R = _HALF_*( ZLAT2R + XLAT1R )
+      XLAT0R = MIN(ZPIS2,MAX(-ZPIS2,XLAT0R))
+    ENDIF
 
 !     PREPARING FOR OUTER ITERATION LOOP (RK + LATITUDE)
-          ITERKX = 10
-          ITERK = 0
-          ZRKOLD = ZRPK
+    ITERKX = 10
+    ITERK = 0
+    ZRKOLD = ZRPK
 
-  510     CONTINUE
+    510 CONTINUE
 ! ---      --------                -----------------------
-          ZRKII = 0.01
-          ZDRK = 0.01
-          ZRKI = 0.
-          ISPECA = 0
+    ZRKII = 0.01_JPRB
+    ZDRK = 0.01_JPRB
+    ZRKI = _ZERO_
+    ISPECA = 0
 
 !     IDENTIFYING SPECIAL CASES THAT MUST GO INTO THE INNER LOOP
 !     SPECIAL CASE : DOMAIN ASTRIDE EQUATOR
-          IF ( XLAT1R*ZLAT2R .LE. 0. ) THEN
-            ZRPK = 0.
-            ZRKOLD = ZRPK
-            ISPECA = 1
+    IF ( XLAT1R*ZLAT2R  <=  _ZERO_ ) THEN
+      ZRPK = _ZERO_
+      ZRKOLD = ZRPK
+      ISPECA = 1
 !     SPECIAL CASE : DOMAIN INCLUDING NORTH POLE (THE TEST IS A WEAK ONE)
-          ELSEIF ( HSUD.GT.0. .AND.
-     &     ABS(ZLAT2R).LE.ABS(XLAT1R) ) THEN
-            ZRPK = 1.
-            ZRKOLD = ZRPK
-            ISPECA = 1
+    ELSEIF ( HSUD > _ZERO_ .AND.ABS(ZLAT2R) <= ABS(XLAT1R) ) THEN
+      ZRPK = _ONE_
+      ZRKOLD = ZRPK
+      ISPECA = 1
 !     SPECIAL CASE : DOMAIN INCLUDING SOUTH POLE (THE TEST IS A WEAK ONE)
-          ELSEIF ( HSUD.LT.0. .AND.
-     &     ABS(XLAT1R).LE.ABS(ZLAT2R) ) THEN
-            ZRPK = 1.
-            ZRKOLD = ZRPK
-            ISPECA = 1
+    ELSEIF ( HSUD < _ZERO_ .AND.ABS(XLAT1R) <= ABS(ZLAT2R) ) THEN
+      ZRPK = _ONE_
+      ZRKOLD = ZRPK
+      ISPECA = 1
 !     VARIOUS OTHER SPECIAL CASES THAT MUST NOT COVER THE WHOLE LOOP
-          ELSEIF ( ABS(ABS(ZLAT2R)-ZPIS2).LT.ZSECAN ) THEN
-            ZRKI = ZRKII
-          ELSEIF ( ABS(ABS(XLAT1R)-ZPIS2).LT.ZSECAN ) THEN
-            ZRKI = ZRKII
-          ENDIF
+    ELSEIF ( ABS(ABS(ZLAT2R)-ZPIS2) < ZSECAN ) THEN
+      ZRKI = ZRKII
+    ELSEIF ( ABS(ABS(XLAT1R)-ZPIS2) < ZSECAN ) THEN
+      ZRKI = ZRKII
+    ENDIF
 !     SKIP INNER LOOP IF SPECIAL CASE
-          IF ( ISPECA.EQ.1 ) GO TO 530
+    IF ( ISPECA == 1 ) GO TO 530
 !          ------------------
 
 !     PREPARE FOR INNER LOOP ON RK
-          ZDMMAX = -1.
-          ZDMMIN = 1.E+05
-          ZRKAX = 1.
-          ZRKIN = 1.
-          INNEGA = 0
-          INBESS = 0
-          ZRKT = ZRKI
+    ZDMMAX = -_ONE_
+    ZDMMIN = 1.E+05_JPRB
+    ZRKAX = _ONE_
+    ZRKIN = _ONE_
+    INNEGA = 0
+    INBESS = 0
+    ZRKT = ZRKI
 
 !     INNER LOOP ON RK
 
-  520     CONTINUE
+    520 CONTINUE
 ! ---      --------  ------------
 
 !     COMPUTES MAP FACTOR VARIATION FOR VARIOUS PROJECTION
 
-          IF ( ZRKT.EQ.0. ) THEN
-            ZDM = COS(XLAT0R)/COS(ZLAT2R) - COS(XLAT0R)/COS(XLAT1R)
-          ELSEIF ( ZRKT.NE.1. ) THEN
-            ZDM = (COS(XLAT0R)**(1.-ZRKT))*
-     &       ((1.+SIN(XLAT0R))**ZRKT)*( (COS(XLAT1R)**(ZRKT-1.))*
-     &       ((1.+SIN(XLAT1R))**(-ZRKT)) - (COS(ZLAT2R)**(ZRKT-1.))*
-     &       ((1.+SIN(ZLAT2R))**(-ZRKT)) )
-          ELSEIF ( ZRKT.EQ.1. ) THEN
-            ZDM = (1.+SIN(XLAT0R))*( 1./(1.+SIN(XLAT1R)) -
-     &       1./(1.+SIN(ZLAT2R)) )
-          ENDIF
-          INBESS = INBESS + 1
+    IF ( ZRKT == _ZERO_ ) THEN
+      ZDM = COS(XLAT0R)/COS(ZLAT2R) - COS(XLAT0R)/COS(XLAT1R)
+    ELSEIF ( ZRKT /= _ONE_ ) THEN
+      ZDM = (COS(XLAT0R)**(_ONE_-ZRKT))*&
+       &((_ONE_+SIN(XLAT0R))**ZRKT)*( (COS(XLAT1R)**(ZRKT-_ONE_))*&
+       &((_ONE_+SIN(XLAT1R))**(-ZRKT)) - (COS(ZLAT2R)**(ZRKT-_ONE_))*&
+       &((_ONE_+SIN(ZLAT2R))**(-ZRKT)) )
+    ELSEIF ( ZRKT == _ONE_ ) THEN
+      ZDM = (_ONE_+SIN(XLAT0R))*( _ONE_/(_ONE_+SIN(XLAT1R)) -&
+       &_ONE_/(_ONE_+SIN(ZLAT2R)) )
+    ENDIF
+    INBESS = INBESS + 1
 !          WRITE (KULOUT,*) ' TEST RK ',INBESS,' RK = ',ZRKT,
 !    W     ' DELTA(M) = ',ZDM
-          IF ( ZDM.LE.0. ) THEN
-            INNEGA = INNEGA + 1
-          ENDIF
-          IF ( ZDM.GE.ZDMMAX .AND. ZDM.GT.0. ) THEN
-            ZDMMAX = ZDM
-            ZRKAX = ZRKT
-          ENDIF
-          IF ( ZDM.LE.ZDMMIN .AND. ZDM.GT.0. ) THEN
-            ZDMMIN = ZDM
-            ZRKIN = ZRKT
-          ENDIF
-          ZRKT = ZRKT + ZDRK
-          IF ( ZRKT.LE.1. ) GO TO 520
+    IF ( ZDM <= _ZERO_ ) THEN
+      INNEGA = INNEGA + 1
+    ENDIF
+    IF ( ZDM >= ZDMMAX .AND. ZDM > _ZERO_ ) THEN
+      ZDMMAX = ZDM
+      ZRKAX = ZRKT
+    ENDIF
+    IF ( ZDM <= ZDMMIN .AND. ZDM > _ZERO_ ) THEN
+      ZDMMIN = ZDM
+      ZRKIN = ZRKT
+    ENDIF
+    ZRKT = ZRKT + ZDRK
+    IF ( ZRKT <= _ONE_ ) GO TO 520
 !          ----------------------------
 
-          WRITE (KULOUT,*) ' '
-          WRITE (KULOUT,*) ' CHOICE OF OPTIMAL RK ITERATION ',
-     &     ITERK
-          WRITE (KULOUT,*) ' PREVIOUS RK ',ZRKOLD
-          WRITE (KULOUT,*) ' TEST OVER ',INBESS,' VALUES '
-          WRITE (KULOUT,*) ' INCLUDING ',INNEGA,' NEGATIVE VALUES'
-          WRITE (KULOUT,*) ' RK MINI = ',ZRKI,' INCRMENT = ',ZDRK
-          WRITE (KULOUT,*) ' '
-          WRITE (KULOUT,*) ' DELTA(M) MAXI = ',ZDMMAX,
-     &     ' AT RK = ',ZRKAX
-          WRITE (KULOUT,*) ' DELTA(M) MINI = ',ZDMMIN,
-     &     ' AT RK = ',ZRKIN
+    WRITE (KULOUT,*) ' '
+    WRITE (KULOUT,*) ' CHOICE OF OPTIMAL RK ITERATION ',ITERK
+    WRITE (KULOUT,*) ' PREVIOUS RK ',ZRKOLD
+    WRITE (KULOUT,*) ' TEST OVER ',INBESS,' VALUES '
+    WRITE (KULOUT,*) ' INCLUDING ',INNEGA,' NEGATIVE VALUES'
+    WRITE (KULOUT,*) ' RK MINI = ',ZRKI,' INCRMENT = ',ZDRK
+    WRITE (KULOUT,*) ' '
+    WRITE (KULOUT,*) ' DELTA(M) MAXI = ',ZDMMAX,' AT RK = ',ZRKAX
+    WRITE (KULOUT,*) ' DELTA(M) MINI = ',ZDMMIN,' AT RK = ',ZRKIN
 
 !     UPDATES VALUE OF GUESS ZRPK
-          ZRKOLD = ZRPK
-          ZRPK = ZRKIN
+    ZRKOLD = ZRPK
+    ZRPK = ZRKIN
 
-  530     CONTINUE
+    530 CONTINUE
 !          --------
-          IF ( KSOTRP.EQ.0 ) THEN
+    IF ( KSOTRP == 0 ) THEN
 !     END THE OUTER LOOP IF BOTH LATITUDES WERE KNOWN
-            ZRKOLD = ZRPK
-          ELSEIF ( KSOTRP.GE.1 ) THEN
+      ZRKOLD = ZRPK
+    ELSEIF ( KSOTRP >= 1 ) THEN
 !     DETRMINES NEW OTHER LATITUDE
-            CALL EGGMLT (PRPI,KDLUX,KDLUN,KDGUX,KDGUN,KULOUT,1,
-     &       ZRPK,XLON0U,XLON1U,ZLON2U,KSOTRP,XLAT1R,ZLAT2R,
-     &       HSUD,XBETA)
-          ENDIF
+      CALL EGGMLT (PRPI,KDLUX,KDLUN,KDGUX,KDGUN,KULOUT,1,&
+       &ZRPK,XLON0U,XLON1U,ZLON2U,KSOTRP,XLAT1R,ZLAT2R,&
+       &HSUD,XBETA)
+    ENDIF
 !     NEW REFERENCE LATITUDE
-          IF ( KGIV0.EQ.2 .OR. KGIV0.EQ.3 ) THEN
-            XLAT0R = 0.5*( ZLAT2R + XLAT1R )
-            XLAT0R = MIN(ZPIS2,MAX(-ZPIS2,XLAT0R))
-          ENDIF
+    IF ( KGIV0 == 2.OR. KGIV0 == 3 ) THEN
+      XLAT0R = _HALF_*( ZLAT2R + XLAT1R )
+      XLAT0R = MIN(ZPIS2,MAX(-ZPIS2,XLAT0R))
+    ENDIF
 
 !     COMPLETES INTERATION OF OUTER LOOP (RK AND LATITUDE)
-          ITERK = ITERK + 1
-          IF ( ITERK.GT.ITERKX ) THEN
-            WRITE (KULOUT,*) ' *** EGGX **** TROUBLE '
-            WRITE (KULOUT,*) ' NO CONVERGENCE OF AUTOMATIC CHOICE '
-            STOP
-          ENDIF
+    ITERK = ITERK + 1
+    IF ( ITERK > ITERKX ) THEN
+      WRITE (KULOUT,*) ' *** EGGX **** TROUBLE '
+      WRITE (KULOUT,*) ' NO CONVERGENCE OF AUTOMATIC CHOICE '
+      STOP
+    ENDIF
 
 !                                         -----------
-          IF ( ABS(ZRPK-ZRKOLD).GT.ZDRK ) GO TO 510
+    IF ( ABS(ZRPK-ZRKOLD) > ZDRK ) GO TO 510
 !          ------------------------------------------
 
-          PRPK = ZRPK
-          WRITE (KULOUT,*) ' '
-          WRITE (KULOUT,*) ' --- EGGX AUTOMATIC CHOICE '
-          WRITE (KULOUT,*) ' '
-          WRITE (KULOUT,*) ' FINAL VALUE OF PRPK = ',PRPK
-          WRITE (KULOUT,*) ' '
-          WRITE (KULOUT,*) ' PROJECTION REFERENCE LATITUDE ',
-     &     ' (ON ROTATED SPHERE) '
-          WRITE (KULOUT,*) ' FINAL LATITUDE LAT1 R = ',XLAT1R
-          WRITE (KULOUT,*) ' FINAL LATITUDE LAT2 R = ',ZLAT2R
-          WRITE (KULOUT,*) ' LAT0R = ',XLAT0R
-          WRITE (KULOUT,*) ' '
-        ENDIF
+    PRPK = ZRPK
+    WRITE (KULOUT,*) ' '
+    WRITE (KULOUT,*) ' --- EGGX AUTOMATIC CHOICE '
+    WRITE (KULOUT,*) ' '
+    WRITE (KULOUT,*) ' FINAL VALUE OF PRPK = ',PRPK
+    WRITE (KULOUT,*) ' '
+    WRITE (KULOUT,*) ' PROJECTION REFERENCE LATITUDE ',&
+     &' (ON ROTATED SPHERE) '
+    WRITE (KULOUT,*) ' FINAL LATITUDE LAT1 R = ',XLAT1R
+    WRITE (KULOUT,*) ' FINAL LATITUDE LAT2 R = ',ZLAT2R
+    WRITE (KULOUT,*) ' LAT0R = ',XLAT0R
+    WRITE (KULOUT,*) ' '
+  ENDIF
 
-      ENDIF
+ENDIF
 !     MEMORIZES THE FINAL VALUE OF PRPK
-      XGGPK = PRPK
+XGGPK = PRPK
 
 !*
 !---------------------------------------------------------------------
@@ -862,140 +905,134 @@
 !     REMARK : THE CODE IS GENERAL, BUT STEREO/LAMBERT SHOULD
 !              NOT BE COMBINED TO ROTATION
 
-      IF ( PRPK.GT.1. ) THEN
-        WRITE (KULOUT,*) ' *** EGGX ERROR : NON-EXISTING PROJ.'
-        STOP
-      ENDIF
+IF ( PRPK > _ONE_ ) THEN
+  WRITE (KULOUT,*) ' *** EGGX ERROR : NON-EXISTING PROJ.'
+  STOP
+ENDIF
 
-      IF ( PRPK.GT.0. ) THEN
-        WRITE (KULOUT,*) ' STEREO OR LAMBERT PROJECTION '
-        IF ( PRPK.EQ.1. ) WRITE (KULOUT,*)
-     &   ' EFFECTIVELY STREOGRAPHIC PROJECTION '
+IF ( PRPK > _ZERO_ ) THEN
+  WRITE (KULOUT,*) ' STEREO OR LAMBERT PROJECTION '
+  IF ( PRPK == _ONE_ ) WRITE (KULOUT,*)&
+   &' EFFECTIVELY STREOGRAPHIC PROJECTION '
 
 !     COMPUTES BASIC PARAMETERS
 !     -------------------------
 
 !      HALF COLATITUDE
-        ZDCLA1 = ZPIS4 - 0.5*XLAT1R
-        ZDCLA2 = ZPIS4 - 0.5*ZLAT2R
-        ZDCLA0 = ZPIS4 - 0.5*XLAT0R
+  ZDCLA1 = ZPIS4 - _HALF_*XLAT1R
+  ZDCLA2 = ZPIS4 - _HALF_*ZLAT2R
+  ZDCLA0 = ZPIS4 - _HALF_*XLAT0R
 !     PROJECTION CONSTANTS
-        IF ( PRPK.LT.1. ) THEN
-          XGGM0 = ( COS( XLAT0R )**(1.-PRPK) )*
-     &     ( ( 1. + SIN( XLAT0R ) )**PRPK )
-          ZUSKP = XGGM0/PRPK
-          XRPKSM = 1./ZUSKP
-        ELSE
-          XGGM0 = 1. + SIN( XLAT0R )
-          ZUSKP = XGGM0
-          XRPKSM = 1./ZUSKP
-        ENDIF
+  IF ( PRPK < _ONE_ ) THEN
+    XGGM0 = ( COS( XLAT0R )**(_ONE_-PRPK) )*&
+     &( ( _ONE_ + SIN( XLAT0R ) )**PRPK )
+    ZUSKP = XGGM0/PRPK
+    XRPKSM = _ONE_/ZUSKP
+  ELSE
+    XGGM0 = _ONE_ + SIN( XLAT0R )
+    ZUSKP = XGGM0
+    XRPKSM = _ONE_/ZUSKP
+  ENDIF
 
 !     COMPUTES RESOLUTION
 !     -------------------
 
-        PDELX = PRA*ZUSKP*( (TAN(ZDCLA2)**PRPK)*SIN( PRPK*(
-     &   ZLON2U-XLON0U)-XBETA ) - (TAN(ZDCLA1)**PRPK)*
-     &   SIN( PRPK*(XLON1U-XLON0U)-XBETA ) )/REAL(KDLUX-KDLUN)
-        PDELY = HSUD*PRA*ZUSKP*( (TAN(ZDCLA1)**PRPK)*COS( PRPK*(
-     &   XLON1U-XLON0U)-XBETA ) - (TAN(ZDCLA2)**PRPK)*
-     &   COS( PRPK*(ZLON2U-XLON0U)-XBETA ) )/REAL(KDGUX-KDGUN)
+  PDELX = PRA*ZUSKP*( (TAN(ZDCLA2)**PRPK)*SIN( PRPK*(&
+   &ZLON2U-XLON0U)-XBETA ) - (TAN(ZDCLA1)**PRPK)*&
+   &SIN( PRPK*(XLON1U-XLON0U)-XBETA ) )/REAL(KDLUX-KDLUN,JPRB)
+  PDELY = HSUD*PRA*ZUSKP*( (TAN(ZDCLA1)**PRPK)*COS( PRPK*(&
+   &XLON1U-XLON0U)-XBETA ) - (TAN(ZDCLA2)**PRPK)*&
+   &COS( PRPK*(ZLON2U-XLON0U)-XBETA ) )/REAL(KDGUX-KDGUN,JPRB)
 
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' MAP FACTOR BASE XGGM0 = ',XGGM0
-        WRITE (KULOUT,*) ' ZUSKP = ',ZUSKP
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' X GRID SIZE (KM) = ',PDELX*1.E-03
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' Y GRID SIZE (KM) = ',PDELY*1.E-03
-        WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' MAP FACTOR BASE XGGM0 = ',XGGM0
+  WRITE (KULOUT,*) ' ZUSKP = ',ZUSKP
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' X GRID SIZE (KM) = ',PDELX*1.E-03_JPRB
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' Y GRID SIZE (KM) = ',PDELY*1.E-03_JPRB
+  WRITE (KULOUT,*) ' '
 
 !     COMPUTES POLE LOCATION ON GRID
 !     ------------------------------
 
-        XIPORE =  - PRA*ZUSKP*( TAN( ZDCLA1 )**PRPK )*
-     &   SIN( PRPK*(XLON1U-XLON0U)-XBETA )/PDELX
-        XJPORE =  HSUD*PRA*ZUSKP*( TAN( ZDCLA1 )**PRPK )*
-     &   COS( PRPK*(XLON1U-XLON0U)-XBETA )/PDELY
-        NYMGGI = 10
+  XIPORE =  - PRA*ZUSKP*( TAN( ZDCLA1 )**PRPK )*&
+   &SIN( PRPK*(XLON1U-XLON0U)-XBETA )/PDELX
+  XJPORE =  HSUD*PRA*ZUSKP*( TAN( ZDCLA1 )**PRPK )*&
+   &COS( PRPK*(XLON1U-XLON0U)-XBETA )/PDELY
+  NYMGGI = 10
 
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' POLE LOCATION ON GRID IP = ',XIPORE,
-     &   ' JP = ',XJPORE
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' POLE LOCATION ON GRID IP = ',XIPORE,' JP = ',XJPORE
 
-        ZIPV = REAL( KDLUX ) - PRA*ZUSKP*( TAN( ZDCLA2 )**PRPK )*
-     &   SIN( PRPK*(ZLON2U-XLON0U)-XBETA )/PDELX  - REAL(KDLUN)
-        ZJPV = REAL( KDGUX ) + PRA*ZUSKP*( TAN( ZDCLA2 )**PRPK )*
-     &   COS( PRPK*(ZLON2U-XLON0U)-XBETA )*HSUD/PDELY -
-     &   REAL(KDGUN)
+  ZIPV = REAL( KDLUX ,JPRB) - PRA*ZUSKP*( TAN( ZDCLA2 )**PRPK )*&
+   &SIN( PRPK*(ZLON2U-XLON0U)-XBETA )/PDELX  - REAL(KDLUN,JPRB)
+  ZJPV = REAL( KDGUX ,JPRB) + PRA*ZUSKP*( TAN( ZDCLA2 )**PRPK )*&
+   &COS( PRPK*(ZLON2U-XLON0U)-XBETA )*HSUD/PDELY -&
+   &REAL(KDGUN,JPRB)
 
-        WRITE (KULOUT,*) ' VRF POLE LOCATION ON GRID IP = ',ZIPV,
-     &   ' JP = ',ZJPV
+  WRITE (KULOUT,*) ' VRF POLE LOCATION ON GRID IP = ',ZIPV,' JP = ',ZJPV
 
 !     GRID POINTS LOCATION
 !     --------------------
 
 
-        DO JLAT = KDGUN, KDGUX
+  DO JLAT = KDGUN, KDGUX
 
-          DO JLON = KDLUN, KDLUX
-            PGELAM(JLON,JLAT) = REAL(JLON-KDLUN)*PDELX
-            PGELAT(JLON,JLAT) = REAL(JLAT-KDGUN)*PDELY
-          ENDDO
+    DO JLON = KDLUN, KDLUX
+      PGELAM(JLON,JLAT) = REAL(JLON-KDLUN,JPRB)*PDELX
+      PGELAT(JLON,JLAT) = REAL(JLAT-KDGUN,JPRB)*PDELY
+    ENDDO
 
-          CALL EGGRVS (PRPI, PRA, PDELX, PDELY, KDLSUR-KDLSA+1,
-     &     1, KDLUX-KDLUN+1, KULOUT,
-     &     PGELAM(KDLUN,JLAT), PGELAT(KDLUN,JLAT), PGM(KDLUN,JLAT),
-     &     PGNORX(KDLUN,JLAT), PGNORY(KDLUN,JLAT))
-        ENDDO
+    CALL EGGRVS (PRPI, PRA, PDELX, PDELY, KDLSUR-KDLSA+1,&
+     &1, KDLUX-KDLUN+1, KULOUT,&
+     &PGELAM(KDLUN,JLAT), PGELAT(KDLUN,JLAT), PGM(KDLUN,JLAT),&
+     &PGNORX(KDLUN,JLAT), PGNORY(KDLUN,JLAT))
+  ENDDO
 
-      ENDIF
+ENDIF
 
-      IF ( PRPK.EQ.0. ) THEN
-        WRITE (KULOUT,*) ' MERCATOR PROJECTION '
+IF ( PRPK == _ZERO_ ) THEN
+  WRITE (KULOUT,*) ' MERCATOR PROJECTION '
 
 !     COMPUTES BASIC PARAMETERS
 !     -------------------------
 
 !      HALF COLATITUDE
-        ZDCLA1 = ZPIS4 - 0.5*XLAT1R
-        ZDCLA2 = ZPIS4 - 0.5*ZLAT2R
-        ZDCLA0 = ZPIS4 - 0.5*XLAT0R
+  ZDCLA1 = ZPIS4 - _HALF_*XLAT1R
+  ZDCLA2 = ZPIS4 - _HALF_*ZLAT2R
+  ZDCLA0 = ZPIS4 - _HALF_*XLAT0R
 
 !     COMPUTES RESOLUTION
 !     -------------------
 
-        ZFACE = PRA*COS( XLAT0R )
-        ZDLON =  ZLON2U - XLON1U
-        ZDTLAT = LOG( TAN(ZDCLA1)/TAN(ZDCLA2) )
-        PDELX = ZFACE*( ZDLON*COS(XBETA) + ZDTLAT*SIN(XBETA) )
-     &   /REAL( KDLUX-KDLUN )
-        PDELY = ZFACE*( -ZDLON*SIN(XBETA) + ZDTLAT*COS(XBETA) )
-     &   /REAL( KDGUX-KDGUN )
+  ZFACE = PRA*COS( XLAT0R )
+  ZDLON =  ZLON2U - XLON1U
+  ZDTLAT = LOG( TAN(ZDCLA1)/TAN(ZDCLA2) )
+  PDELX = ZFACE*( ZDLON*COS(XBETA) + ZDTLAT*SIN(XBETA) )&
+   &/REAL( KDLUX-KDLUN ,JPRB)
+  PDELY = ZFACE*( -ZDLON*SIN(XBETA) + ZDTLAT*COS(XBETA) )&
+   &/REAL( KDGUX-KDGUN ,JPRB)
 
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' MAP FACTOR BASE COS( LAT0 ) = ',
-     &   COS( XLAT0R )
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' X GRID SIZE (KM) = ',PDELX*1.E-03
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' Y GRID SIZE (KM) = ',PDELY*1.E-03
-        WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' MAP FACTOR BASE COS( LAT0 ) = ',COS( XLAT0R )
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' X GRID SIZE (KM) = ',PDELX*1.E-03_JPRB
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' Y GRID SIZE (KM) = ',PDELY*1.E-03_JPRB
+  WRITE (KULOUT,*) ' '
 
 !     COMPUTES EQUATOR LOCATION ON GRID
 !     ------------------------------
 
-        XIPORE = - PRA*COS( XLAT0R )*
-     &   ( XLON1U-XLON0U )/PDELX
-        XJPORE = + PRA*COS( XLAT0R )*LOG(
-     &   TAN( ZDCLA1 ) )/PDELY
-        XRPKSM=1.
-        XGGPK = PRPK
-        NYMGGI = 10
+  XIPORE = - PRA*COS( XLAT0R )*( XLON1U-XLON0U )/PDELX
+  XJPORE = + PRA*COS( XLAT0R )*LOG(TAN( ZDCLA1 ) )/PDELY
+  XRPKSM=_ONE_
+  XGGPK = PRPK
+  NYMGGI = 10
 
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' EQUATOR LOCATION ON GRID IE = ',XIPORE,
-     &   ' JE = ',XJPORE
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' EQUATOR LOCATION ON GRID IE = ',XIPORE,' JE = ',XJPORE
 
 !        ZIEV = REAL( KDLUX ) - PRA*COS( XLAT0R )*( ZLON2U-XLON0U )
 !    W      /PDELX
@@ -1010,20 +1047,20 @@
 !     --------------------
 
 
-        DO JLAT = KDGUN, KDGUX
+  DO JLAT = KDGUN, KDGUX
 
-          DO JLON = KDLUN, KDLUX
-            PGELAM(JLON,JLAT) = REAL(JLON-KDLUN)*PDELX
-            PGELAT(JLON,JLAT) = REAL(JLAT-KDGUN)*PDELY
-          ENDDO
+    DO JLON = KDLUN, KDLUX
+      PGELAM(JLON,JLAT) = REAL(JLON-KDLUN,JPRB)*PDELX
+      PGELAT(JLON,JLAT) = REAL(JLAT-KDGUN,JPRB)*PDELY
+    ENDDO
 
-          CALL EGGRVS (PRPI, PRA, PDELX, PDELY, KDLSUR-KDLSA+1,
-     &     1, KDLUX-KDLUN+1, KULOUT,
-     &     PGELAM(KDLUN,JLAT), PGELAT(KDLUN,JLAT), PGM(KDLUN,JLAT),
-     &     PGNORX(KDLUN,JLAT), PGNORY(KDLUN,JLAT))
-        ENDDO
+    CALL EGGRVS (PRPI, PRA, PDELX, PDELY, KDLSUR-KDLSA+1,&
+     &1, KDLUX-KDLUN+1, KULOUT,&
+     &PGELAM(KDLUN,JLAT), PGELAT(KDLUN,JLAT), PGM(KDLUN,JLAT),&
+     &PGNORX(KDLUN,JLAT), PGNORY(KDLUN,JLAT))
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !*
 !---------------------------------------------------------------------
@@ -1033,43 +1070,43 @@
 
 !    FINAL UPDATE OF ACTUAL CORNERS USED
 
-      IF ( KSOTRP.EQ.1 ) THEN
-        PLAT2 = PGELAT(KDLUX,KDGUX)
-        PLON2 = PGELAM(KDLUX,KDGUX)
-      ENDIF
-      IF ( KSOTRP.EQ.2 ) THEN
-        PLAT1 = PGELAT(KDLUN,KDGUN)
-        PLON1 = PGELAM(KDLUN,KDGUN)
-      ENDIF
+IF ( KSOTRP == 1 ) THEN
+  PLAT2 = PGELAT(KDLUX,KDGUX)
+  PLON2 = PGELAM(KDLUX,KDGUX)
+ENDIF
+IF ( KSOTRP == 2 ) THEN
+  PLAT1 = PGELAT(KDLUN,KDGUN)
+  PLON1 = PGELAM(KDLUN,KDGUN)
+ENDIF
 
 !    PLON1 AND PLON2 MUST BE BETWEEN 0 AND 2*RPI
 
-      PLON1=MOD(PLON1,2*PRPI)
-      PLON2=MOD(PLON2,2*PRPI)
+PLON1=MOD(PLON1,2*PRPI)
+PLON2=MOD(PLON2,2*PRPI)
 
-      IF ( HSUD.LT.0. ) THEN
-        IF ( KSOTRP.NE.2 ) THEN
-          PLAT1 = HSUD*PLAT1
-        ENDIF
-        IF ( KSOTRP.NE.1 ) THEN
-          PLAT2 = HSUD*PLAT2
-        ENDIF
-        PLAT0 = HSUD*PLAT0
-      ENDIF
+IF ( HSUD < _ZERO_ ) THEN
+  IF ( KSOTRP /= 2 ) THEN
+    PLAT1 = HSUD*PLAT1
+  ENDIF
+  IF ( KSOTRP /= 1 ) THEN
+    PLAT2 = HSUD*PLAT2
+  ENDIF
+  PLAT0 = HSUD*PLAT0
+ENDIF
 
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ---------- '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) '  EGGX IS OVER '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' ---------- '
-      WRITE (KULOUT,*) ' '
-      WRITE (KULOUT,*) ' '
-      RETURN
-      END SUBROUTINE EGGX
-      SUBROUTINE EGGMLT (PRPI, KDLUX, KDLUN, KDGUX, KDGUN, KULOUT,
-     & KPRINT, PRPK, PLON0U, PLON1U, PLON2U, KSOTRP, PLAT1R, PLAT2R,
-     & PHSUD,PBETA)
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ---------- '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) '  EGGX IS OVER '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' ---------- '
+WRITE (KULOUT,*) ' '
+WRITE (KULOUT,*) ' '
+RETURN
+END SUBROUTINE EGGX
+SUBROUTINE EGGMLT (PRPI, KDLUX, KDLUN, KDGUX, KDGUN, KULOUT,&
+ &KPRINT, PRPK, PLON0U, PLON1U, PLON2U, KSOTRP, PLAT1R, PLAT2R,&
+ &PHSUD,PBETA)
 
 !     GEOGRAPHY OF GRID-POINTS AUXILLARY ROUTINE
 !     LATITUDE FOR ISOTROPIC GRID
@@ -1114,87 +1151,87 @@
 !     ORIGINAL NORTHERN HEMISPHERE VERSION : 31/1/92
 !     SOUTH HEMISPEHER VERSION : 27/1/93
 
-      USE YEMGGCM
-      IF ( KPRINT.EQ.1 ) THEN
-        WRITE (KULOUT,*) ' '
-        WRITE (KULOUT,*) ' --- EGGMLT --- '
-        WRITE (KULOUT,*) ' '
-      ENDIF
-      ZPIS2 = PRPI*0.5
-      ZPIS4 = PRPI*0.25
+USE YEMGGCM
+IF ( KPRINT == 1 ) THEN
+  WRITE (KULOUT,*) ' '
+  WRITE (KULOUT,*) ' --- EGGMLT --- '
+  WRITE (KULOUT,*) ' '
+ENDIF
+ZPIS2 = PRPI*_HALF_
+ZPIS4 = PRPI*0.25_JPRB
 
-      IF ( KSOTRP.GE.1 .AND. PRPK.NE.0. ) THEN
+IF ( KSOTRP >= 1.AND. PRPK /= _ZERO_ ) THEN
 
 !      STEREO LAMBERT PROJECTION
-        ZRAPP = PHSUD*(REAL( KDLUX-KDLUN )/REAL( KDGUX-KDGUN ))
-        ZCS1 = COS( PRPK*(PLON1U-PLON0U)-PBETA )*ZRAPP +
-     &   SIN( PRPK*(PLON1U-PLON0U)-PBETA )
-        IF ( KPRINT.EQ.1 ) THEN
-          WRITE (KULOUT,*) ' ZRAPP = ',ZRAPP
-          WRITE (KULOUT,*) ' PLON1U = ',PLON1U,' 0U = ',PLON0U
-          WRITE (KULOUT,*) ' PLON1U-PLON0U ',PLON1U-PLON0U
-        ENDIF
-        ZCS2 = COS( PRPK*(PLON2U-PLON0U)-PBETA )*ZRAPP +
-     &   SIN( PRPK*(PLON2U-PLON0U)-PBETA )
-        IF ( KSOTRP.EQ.1 ) THEN
-          ZDCLA1 = ZPIS4 - 0.5*PLAT1R
-          ZTGK1 = TAN( ZDCLA1 )**PRPK
-          ZTG2 = ( ZTGK1*ZCS1/ZCS2 )**(1./PRPK)
-          PLAT2R = ZPIS2 - 2.*ATAN( ZTG2 )
-          IF ( KPRINT.EQ.1 ) THEN
-            WRITE (KULOUT,*) ' '
-            WRITE (KULOUT,*) ' NE LATITUDE PLAT2 MODIFIED '
-            WRITE (KULOUT,*) ' ZTGK1 = ',ZTGK1
-            WRITE (KULOUT,*) ' ZCS1 = ',ZCS1
-            WRITE (KULOUT,*) ' ZCS2 = ',ZCS2
-            WRITE (KULOUT,*) ' ROTATED LATITUDE LAT2 R = ',PLAT2R
-          ENDIF
-        ENDIF
-        IF ( KSOTRP.EQ.2 ) THEN
-          ZDCLA2 = ZPIS4 - 0.5*PLAT2R
-          ZTGK2 = TAN( ZDCLA2 )**PRPK
-          ZTG1 = ( ZTGK2*ZCS2/ZCS1 )**(1./PRPK)
-          PLAT1R = ZPIS2 - 2.*ATAN( ZTG1 )
-          IF ( KPRINT.EQ.1 ) THEN
-            WRITE (KULOUT,*) ' '
-            WRITE (KULOUT,*) ' NE LATITUDE PLAT1 MODIFIED '
-            WRITE (KULOUT,*) ' ROTATED LATITUDE LAT1 R = ',PLAT1R
-          ENDIF
-        ENDIF
-      ELSEIF ( KSOTRP.GE.1 .AND. PRPK.EQ.0. ) THEN
+  ZRAPP = PHSUD*(REAL( KDLUX-KDLUN ,JPRB)/REAL( KDGUX-KDGUN ,JPRB))
+  ZCS1 = COS( PRPK*(PLON1U-PLON0U)-PBETA )*ZRAPP +&
+   &SIN( PRPK*(PLON1U-PLON0U)-PBETA )
+  IF ( KPRINT == 1 ) THEN
+    WRITE (KULOUT,*) ' ZRAPP = ',ZRAPP
+    WRITE (KULOUT,*) ' PLON1U = ',PLON1U,' 0U = ',PLON0U
+    WRITE (KULOUT,*) ' PLON1U-PLON0U ',PLON1U-PLON0U
+  ENDIF
+  ZCS2 = COS( PRPK*(PLON2U-PLON0U)-PBETA )*ZRAPP +&
+   &SIN( PRPK*(PLON2U-PLON0U)-PBETA )
+  IF ( KSOTRP == 1 ) THEN
+    ZDCLA1 = ZPIS4 - _HALF_*PLAT1R
+    ZTGK1 = TAN( ZDCLA1 )**PRPK
+    ZTG2 = ( ZTGK1*ZCS1/ZCS2 )**(_ONE_/PRPK)
+    PLAT2R = ZPIS2 - _TWO_*ATAN( ZTG2 )
+    IF ( KPRINT == 1 ) THEN
+      WRITE (KULOUT,*) ' '
+      WRITE (KULOUT,*) ' NE LATITUDE PLAT2 MODIFIED '
+      WRITE (KULOUT,*) ' ZTGK1 = ',ZTGK1
+      WRITE (KULOUT,*) ' ZCS1 = ',ZCS1
+      WRITE (KULOUT,*) ' ZCS2 = ',ZCS2
+      WRITE (KULOUT,*) ' ROTATED LATITUDE LAT2 R = ',PLAT2R
+    ENDIF
+  ENDIF
+  IF ( KSOTRP == 2 ) THEN
+    ZDCLA2 = ZPIS4 - _HALF_*PLAT2R
+    ZTGK2 = TAN( ZDCLA2 )**PRPK
+    ZTG1 = ( ZTGK2*ZCS2/ZCS1 )**(_ONE_/PRPK)
+    PLAT1R = ZPIS2 - _TWO_*ATAN( ZTG1 )
+    IF ( KPRINT == 1 ) THEN
+      WRITE (KULOUT,*) ' '
+      WRITE (KULOUT,*) ' NE LATITUDE PLAT1 MODIFIED '
+      WRITE (KULOUT,*) ' ROTATED LATITUDE LAT1 R = ',PLAT1R
+    ENDIF
+  ENDIF
+ELSEIF ( KSOTRP >= 1.AND. PRPK == _ZERO_ ) THEN
 
 !      MERCATOR PROJECTION
-        ZRAPP = REAL( KDGUX-KDGUN )/REAL( KDLUX-KDLUN )
-        ZCS = ( PLON2U - PLON1U )*(ZRAPP*COS(PBETA)+SIN(PBETA))
-     &   /(COS(PBETA)-ZRAPP*SIN(PBETA))
-        IF ( KSOTRP.EQ.1 ) THEN
-          ZDCLA1 = ZPIS4 - 0.5*PLAT1R
-          ZTGK1 = LOG( TAN( ZDCLA1 ) )
-          ZTG2 = EXP( ZTGK1 - ZCS )
-          PLAT2R = ZPIS2 - 2.*ATAN( ZTG2 )
-          IF ( KPRINT.EQ.1 ) THEN
-            WRITE (KULOUT,*) ' '
-            WRITE (KULOUT,*) ' NE LATITUDE PLAT2 MODIFIED '
-            WRITE (KULOUT,*) ' ROTATED LATITUDE LAT2 R = ',PLAT2R
-          ENDIF
-        ENDIF
-        IF ( KSOTRP.EQ.2 ) THEN
-          ZDCLA2 = ZPIS4 - 0.5*PLAT2R
-          ZTGK2 = LOG( TAN( ZDCLA2 ) )
-          ZTG1 = EXP( ZTGK2 + ZCS )
-          PLAT1R = ZPIS2 - 2.*ATAN( ZTG1 )
-          IF ( KPRINT.EQ.1 ) THEN
-            WRITE (KULOUT,*) ' '
-            WRITE (KULOUT,*) ' NE LATITUDE PLAT1 MODIFIED '
-            WRITE (KULOUT,*) ' ROTATED LATITUDE LAT1 R = ',PLAT1R
-          ENDIF
-        ENDIF
-      ELSEIF (KSOTRP.EQ.0 ) THEN
-        WRITE (KULOUT,*) ' EGGMLT USELESSLY CALLED '
-      ENDIF
-      IF ( KPRINT.EQ.1 ) THEN
-        WRITE (KULOUT,*) ' EGGMLT OVER '
-        WRITE (KULOUT,*) ' '
-      ENDIF
-      RETURN
-      END SUBROUTINE EGGMLT
+  ZRAPP = REAL( KDGUX-KDGUN ,JPRB)/REAL( KDLUX-KDLUN ,JPRB)
+  ZCS = ( PLON2U - PLON1U )*(ZRAPP*COS(PBETA)+SIN(PBETA))&
+   &/(COS(PBETA)-ZRAPP*SIN(PBETA))
+  IF ( KSOTRP == 1 ) THEN
+    ZDCLA1 = ZPIS4 - _HALF_*PLAT1R
+    ZTGK1 = LOG( TAN( ZDCLA1 ) )
+    ZTG2 = EXP( ZTGK1 - ZCS )
+    PLAT2R = ZPIS2 - _TWO_*ATAN( ZTG2 )
+    IF ( KPRINT == 1 ) THEN
+      WRITE (KULOUT,*) ' '
+      WRITE (KULOUT,*) ' NE LATITUDE PLAT2 MODIFIED '
+      WRITE (KULOUT,*) ' ROTATED LATITUDE LAT2 R = ',PLAT2R
+    ENDIF
+  ENDIF
+  IF ( KSOTRP == 2 ) THEN
+    ZDCLA2 = ZPIS4 - _HALF_*PLAT2R
+    ZTGK2 = LOG( TAN( ZDCLA2 ) )
+    ZTG1 = EXP( ZTGK2 + ZCS )
+    PLAT1R = ZPIS2 - _TWO_*ATAN( ZTG1 )
+    IF ( KPRINT == 1 ) THEN
+      WRITE (KULOUT,*) ' '
+      WRITE (KULOUT,*) ' NE LATITUDE PLAT1 MODIFIED '
+      WRITE (KULOUT,*) ' ROTATED LATITUDE LAT1 R = ',PLAT1R
+    ENDIF
+  ENDIF
+ELSEIF (KSOTRP == 0 ) THEN
+  WRITE (KULOUT,*) ' EGGMLT USELESSLY CALLED '
+ENDIF
+IF ( KPRINT == 1 ) THEN
+  WRITE (KULOUT,*) ' EGGMLT OVER '
+  WRITE (KULOUT,*) ' '
+ENDIF
+RETURN
+END SUBROUTINE EGGMLT

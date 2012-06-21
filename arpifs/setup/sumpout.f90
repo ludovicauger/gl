@@ -1,4 +1,4 @@
-      subroutine sumpout(kulout)
+subroutine sumpout(kulout)
 
 !**** *sumpout*   - Sets up distributed memory variables - part 0
 
@@ -37,44 +37,57 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NOUTPUT  ,LOUTPUT
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB
+#include "tsmbkind.h"
 
-      implicit logical (l)
+USE YOMCT0   , ONLY : NOUTPUT  ,LOUTPUT
+USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB
 
-      character*6 clout
-      character*10 cldateod,cltimeod,clzoneod
-      integer ivalues(8)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: kulout
+
+
+
+character*6 clout
+character*10 cldateod,cltimeod,clzoneod
+INTEGER_M :: ivalues(8)
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: lloutp
+
 
 !   NOUTPUT determines which PEs are going produce diagnostic output
 !   The others do not output (LOUTPUT=.F.) or sends data to /dev/null
 
-      if (noutput.le.0) then
-        lloutp=.false.
-      elseif (noutput.eq.1) then
-        if (myseta.eq.1.and.mysetb.eq.1) then
-          lloutp=.true.
-        else
-          lloutp=.false.
-        endif
-      else
-        lloutp=.true.
-      endif
+if (noutput <= 0) then
+  lloutp=.false.
+elseif (noutput == 1) then
+  if (myseta == 1.and.mysetb == 1) then
+    lloutp=.true.
+  else
+    lloutp=.false.
+  endif
+else
+  lloutp=.true.
+endif
 
-      if (lloutp) then
-        write(clout,'(i3.3,a1,i2.2)') myseta,'_',mysetb
-        open (unit=kulout, file='NODE.'//clout,action='write')
-        loutput=.true.
-        call date_and_time(cldateod,cltimeod,clzoneod,ivalues)
-        write(kulout,'(/a,i4,a)')
-     &   '--- Start of IFS output from processor ',
-     &   myproc,' ----------------------------------'
-        write(kulout,'(a,a,'':'',a,'':'',a/)') ' TIME OF START= ',
-     &   cltimeod(1:2),cltimeod(3:4),cltimeod(5:10) 
-      else
-        open (unit=kulout, file='/dev/null')
-        loutput=.false.
-      endif
+if (lloutp) then
+  write(clout,'(i3.3,a1,i2.2)') myseta,'_',mysetb
+  open (unit=kulout, file='NODE.'//clout,action='write')
+  loutput=.true.
+  call date_and_time(cldateod,cltimeod,clzoneod,ivalues)
+  write(kulout,'(/a,i4,a)')&
+   &'--- Start of IFS output from processor ',&
+   &myproc,' ----------------------------------'
+  write(kulout,'(a,a,'':'',a,'':'',a/)') ' TIME OF START= ',&
+   &cltimeod(1:2),cltimeod(3:4),cltimeod(5:10) 
+else
+  open (unit=kulout, file='/dev/null')
+  loutput=.false.
+endif
 
-      return
-      end
+return
+end

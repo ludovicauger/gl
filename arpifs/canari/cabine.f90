@@ -1,4 +1,4 @@
-      SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
+SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 !****------------------------------------------------------------------------
 !****   CABINE : INTERPOLATION VERTICALE DES ECART-TYPES D'ERREUR DE
 !****   ------    PREVISION CLIMATOLOGIQUES.
@@ -40,55 +40,76 @@
 !                 - QAGPSF : tableaux RSGPHI et RSGHUM, et RSGSST.
 !****----------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE QAPASS   , ONLY : JPNVS
-      USE QASSET   , ONLY : ESIG
-      USE QALORI   , ONLY : QCAGUE
-      USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI   ,RSGSST
-      USE QACOSS   , ONLY : XPPRS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG
+USE QAPASS   , ONLY : JPNVS
+USE QASSET   , ONLY : ESIG
+USE QALORI   , ONLY : QCAGUE
+USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI   ,RSGSST
+USE QACOSS   , ONLY : XPPRS
 
-      DIMENSION PHI(JPNVS), PHU(JPNVS)
-      DIMENSION PRESF(NFLEVG)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPOS
+
+!     DUMMY REAL SCALARS
+REAL_B :: PHI
+REAL_B :: PHU
+REAL_B :: PRESF
+
+
+
+DIMENSION PHI(JPNVS), PHU(JPNVS)
+DIMENSION PRESF(NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEV, ILEVHU, ILEVSST, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCOEF
+
 
 !**------------------------------------------------------------------------
 !**   1.    Interpolation verticale des ecart-types de PHI et HU.
 !**         ----------------------------------------------------
 
-      ILEV=JPNVS
-      DO JN = NFLEVG , 1 , -1
-        ILEVHU=NFLEVG+JN
- 120    CONTINUE
-        IF (PRESF(JN).GT.XPPRS(ILEV).OR.ILEV.EQ.1) THEN
-          IF (PRESF(JN).LT.XPPRS(JPNVS).AND.PRESF(JN).GT.XPPRS(1))  THEN
-            ZCOEF=(PRESF(JN)-XPPRS(ILEV))/(XPPRS(ILEV+1)-XPPRS(ILEV))
-            ESIG(JN,KPOS)=PHI(ILEV)+ZCOEF*(PHI(ILEV+1)-PHI(ILEV))
-            ESIG(ILEVHU,KPOS)=PHU(ILEV)+ZCOEF*(PHU(ILEV+1)-PHU(ILEV))
-          ELSE
+ILEV=JPNVS
+DO JN = NFLEVG , 1 , -1
+  ILEVHU=NFLEVG+JN
+  120 CONTINUE
+  IF (PRESF(JN) > XPPRS(ILEV).OR.ILEV == 1) THEN
+    IF (PRESF(JN) < XPPRS(JPNVS).AND.PRESF(JN) > XPPRS(1))  THEN
+      ZCOEF=(PRESF(JN)-XPPRS(ILEV))/(XPPRS(ILEV+1)-XPPRS(ILEV))
+      ESIG(JN,KPOS)=PHI(ILEV)+ZCOEF*(PHI(ILEV+1)-PHI(ILEV))
+      ESIG(ILEVHU,KPOS)=PHU(ILEV)+ZCOEF*(PHU(ILEV+1)-PHU(ILEV))
+    ELSE
 !           Blindage sur niveaux JN hors (1,JPNVS) :
-            ESIG(JN,KPOS)=PHI(ILEV)
-            ESIG(ILEVHU,KPOS)=PHU(ILEV)
-          ENDIF
-          ESIG(JN,KPOS)=ESIG(JN,KPOS)*SQRT(QCAGUE(1,KPOS))
-          ESIG(ILEVHU,KPOS)=ESIG(ILEVHU,KPOS)*SQRT(QCAGUE(1,KPOS))
-          RSGPHI(JN,KPOS)=ESIG(JN,KPOS)
-          RSGHUM(JN,KPOS)=ESIG(ILEVHU,KPOS)
-        ELSE
+      ESIG(JN,KPOS)=PHI(ILEV)
+      ESIG(ILEVHU,KPOS)=PHU(ILEV)
+    ENDIF
+    ESIG(JN,KPOS)=ESIG(JN,KPOS)*SQRT(QCAGUE(1,KPOS))
+    ESIG(ILEVHU,KPOS)=ESIG(ILEVHU,KPOS)*SQRT(QCAGUE(1,KPOS))
+    RSGPHI(JN,KPOS)=ESIG(JN,KPOS)
+    RSGHUM(JN,KPOS)=ESIG(ILEVHU,KPOS)
+  ELSE
 !  Recherche du niveau de pression immediatement superieur a JN
-          ILEV=ILEV-1
-          GOTO 120
-        ENDIF
-      ENDDO
+    ILEV=ILEV-1
+    GOTO 120
+  ENDIF
+ENDDO
 
 !**------------------------------------------------------------------------
 !**   2.    Alimentation des ecart-types de SST.
 !**         -----------------------------------
 
-      ILEVSST=2*NFLEVG+1
-      ESIG(ILEVSST,KPOS)=0.8
-      RSGSST(KPOS)=ESIG(ILEVSST,KPOS)
+ILEVSST=2*NFLEVG+1
+ESIG(ILEVSST,KPOS)=0.8_JPRB
+RSGSST(KPOS)=ESIG(ILEVSST,KPOS)
 
 !**------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CABINE
+RETURN
+END SUBROUTINE CABINE

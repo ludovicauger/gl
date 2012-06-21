@@ -1,4 +1,4 @@
-      SUBROUTINE WRMLPPTC
+SUBROUTINE WRMLPPTC
 
 !**** *WRMLPPTC*  - writes out the model level fields of the model
 
@@ -44,7 +44,11 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 
 !     ------------------------------------------------------------------
@@ -55,9 +59,9 @@
 !     ARPEGE FILE OUTPUT
 
 
-      CALL WRMLPPTCA
+CALL WRMLPPTCA
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE WRMLPPTC
+RETURN
+END SUBROUTINE WRMLPPTC

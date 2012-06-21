@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMABDF
+SUBROUTINE SUCMABDF
 
 !**** SUBROUTINE SUCMABDF - CMA BODY ENTRY (FIXED PART) FORMAT
 
@@ -30,13 +30,14 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMBDY , ONLY : NCMFBL   ,NCMFIBL  ,NCMFRBL  ,NCMVNM   ,
-     &            NCMVCO   ,NCMRDFL  ,NCMFLG   ,NCMDSTA  ,NCMDEV1  ,
-     &            NCMDBLE  ,NCMESQN  ,NCMPPP   ,NCMPRL   ,NCMVAR   ,
-     &            NCMOMN   ,NCMOMF   ,NCMFOE   ,NCMOER   ,NCMRER   ,
-     &            NCMPER   ,NCMFGE   ,NCMFGC1  ,NCMFGC2
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMBDY , ONLY : NCMFBL   ,NCMFIBL  ,NCMFRBL  ,NCMVNM   ,&
+            &NCMVCO   ,NCMRDFL  ,NCMFLG   ,NCMDSTA  ,NCMDEV1  ,&
+            &NCMDBLE  ,NCMESQN  ,NCMPPP   ,NCMPRL   ,NCMVAR   ,&
+            &NCMOMN   ,NCMOMF   ,NCMFOE   ,NCMOER   ,NCMRER   ,&
+            &NCMPER   ,NCMFGE   ,NCMFGC1  ,NCMFGC2
+
 !*
 
 !        1.       BODY ENTRY, FIXED (INTEGER) PART FORMAT
@@ -45,35 +46,37 @@
 
 !*          1.1    VARIABLE NUMBER
 
-      NCMVNM   =   1
+
+IMPLICIT NONE
+NCMVNM   =   1
 
 !*          1.2    VERTICAL COORDINATE TYPE
 
-      NCMVCO   =   2
+NCMVCO   =   2
 
 !*          1.3    OBSERVATION FLAGS (RDB)
 
-      NCMRDFL  =   3
+NCMRDFL  =   3
 
 !*          1.4    OBSERVATION FLAGS (ANALYSIS)
 
-      NCMFLG   =   4
+NCMFLG   =   4
 
 !*          1.5    OBSERVATION STATUS
 
-      NCMDSTA  =   5
+NCMDSTA  =   5
 
 !*          1.6   OBSERVATION EVENTS (PART 1)
 
-      NCMDEV1  =   6
+NCMDEV1  =   6
 
 !*          1.7   OBSERVATION BLACKLIST EVENTS
 
-      NCMDBLE  =   7
+NCMDBLE  =   7
 
 !*          1.8   BODY ENTRY SEQUENCE NO.
 
-      NCMESQN  =   8
+NCMESQN  =   8
 !*
 !-----------------------------------------------------------------------
 
@@ -83,51 +86,51 @@
 
 !*          2.1    VERTICAL COORDINATE REFERENCE 1
 
-      NCMPPP   =   9
+NCMPPP   =   9
 
 !*          2.2    VERTICAL COORDINATE REFERENCE 2
 
-      NCMPRL   =  10
+NCMPRL   =  10
 
 !*          2.3    OBSERVED VARIABLE
 
-      NCMVAR   =  11
+NCMVAR   =  11
 
 !*          2.4    OBSERVED MINUS ANALYSED VALUE
 
-      NCMOMN   =  12
+NCMOMN   =  12
 
 !*          2.5    OBSERVED MINUS FIRST GUESS VALUE
 
-      NCMOMF   =  13
+NCMOMF   =  13
 
 !*          2.7    FINAL OBSERVATION ERROR
 
-      NCMFOE   =  14
+NCMFOE   =  14
 
 !*          2.8    OBSERVATION ERROR
 
-      NCMOER   =  15
+NCMOER   =  15
 
 !*          2.9    REPRESENTATIVENESS ERROR
 
-      NCMRER   =  16
+NCMRER   =  16
 
 !*          2.10   PERSISTENCE ERROR
 
-      NCMPER   =  17
+NCMPER   =  17
 
 !*          2.11   FIRST GUESS ERROR
 
-      NCMFGE   =  18
+NCMFGE   =  18
 
 !*          2.12  FIRST GUESS CHECK CONSTANT 1
 
-      NCMFGC1  =  19
+NCMFGC1  =  19
 
 !*          2.13  FIRST GUESS CHECK CONSTANT 2
 
-      NCMFGC2  =  20
+NCMFGC2  =  20
 !*
 !-----------------------------------------------------------------------
 
@@ -137,27 +140,27 @@
 
 !*          3.1    FIXED PART BODY ENTRY TOTAL LENGTH
 
-      NCMFBL   =  20
+NCMFBL   =  20
 
 !*          3.2    FIXED PART BODY ENTRY TOTAL LENGTH OF INTEGER SECTION
 
-      NCMFIBL  =   8
+NCMFIBL  =   8
 
 !*          3.3    FIXED PART BODY ENTRY TOTAL LENGTH OF REAL SECTION
 
-      NCMFRBL  =   NCMFBL - NCMFIBL
+NCMFRBL  =   NCMFBL - NCMFIBL
 !*
 !-----------------------------------------------------------------------
 
 !        4.       PACKED INFO FORMAT
 !                 ------------------
 
-      CALL SUCMBDFP
+CALL SUCMBDFP
 !*
 !-----------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMABDF
+RETURN
+END SUBROUTINE SUCMABDF

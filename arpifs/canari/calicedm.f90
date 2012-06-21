@@ -1,4 +1,4 @@
-      SUBROUTINE CALICEDM
+SUBROUTINE CALICEDM
 !****--------------------------------------------------------------------------
 !****   CALICEDM : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE ET ALIMENTATION
 !****   --------   DU FICHIER POUR L'ASSIMILATION DES STATISTIQUES.
@@ -6,17 +6,18 @@
 !****    Auteurs :      P. MOLL et F. TAILLEFER    16/11/92
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2   ,
-     &            NSPEC2G
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMGEM   , ONLY : NBDYSZ
-      USE YOMLUN   , ONLY : NULOUT   ,NULASS
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA
-      USE YOMOP    , ONLY : NASPIO
-      USE YOMMPG   , ONLY : NPOSSP
-      USE QACTEX   , ONLY : LAEUVT   ,LAEHUM   ,LAEKAL
-      USE QASSET   , ONLY : ESIG
-      USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2   ,NSPEC2G
+USE YOMCT0   , ONLY : LELAM
+USE YOMGEM   , ONLY : NBDYSZ
+USE YOMLUN   , ONLY : NULOUT   ,NULASS
+USE YOMMP    , ONLY : MYPROC   ,MYSETA
+USE YOMOP    , ONLY : NASPIO
+USE YOMMPG   , ONLY : NPOSSP
+USE QACTEX   , ONLY : LAEUVT   ,LAEHUM   ,LAEKAL
+USE QASSET   , ONLY : ESIG
+USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
 #ifdef DOC
 !* BUT : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE POUR PHI ET HU (SI ELLES
@@ -53,28 +54,34 @@
 !*     98-02-13 R. El Khatib : DIWRSPE -> DIWRSPE+SPREORD
 !****--------------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      CHARACTER *8 CLTYP(2*NFLEVG)
-      INTEGER ILEV(2*NFLEVG)
-      REAL ZCH1(NBDYSZ,NFLEVG), ZCH2(NBDYSZ,NFLEVG), ZECH(NSPEC2)
-      REAL ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
-      REAL ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
+IMPLICIT NONE
+
+
+CHARACTER *8 CLTYP(2*NFLEVG)
+INTEGER_M :: ILEV(2*NFLEVG)
+REAL_B :: ZCH1(NBDYSZ,NFLEVG), ZCH2(NBDYSZ,NFLEVG), ZECH(NSPEC2)
+REAL_B :: ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
+REAL_B :: ZSPECG(NSPEC2G,2*NFLEVG), ZDATA(NSEFRE)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IND, INUML, IOPROC, IREP, JFLD, JLEV, JN, JPG, JSP, KBSOUT
+
 
 !**----------------------------------------------------------------------------
 !**   1.    Calcul de sigma PHI.
 !**         -------------------
 
-      IF ( .NOT. LAEUVT ) THEN
-        RSGPHI(:,:)=ESIG(1:NFLEVG,:)
-      ENDIF
+IF ( .NOT. LAEUVT ) THEN
+  RSGPHI(:,:)=ESIG(1:NFLEVG,:)
+ENDIF
 
 !**----------------------------------------------------------------------------
 !**   2.    Calcul de sigma Humidite.
 !**         ------------------------
 
 !     IF ( .NOT. LAEHUM ) THEN
-        RSGHUM(:,:)=ESIG(NFLEVG+1:2*NFLEVG,:)
+RSGHUM(:,:)=ESIG(NFLEVG+1:2*NFLEVG,:)
 !     ENDIF
 
 !**----------------------------------------------------------------------------
@@ -83,80 +90,79 @@
 
 !*    3.1.  Passage des champs d'ecart-type dans l'espace spectral
 
-      DO JN = 1 , NFLEVG
-        DO JPG = 1 , NBDYSZ
-          ZCH1(JPG,JN)=RSGPHI(JN,JPG)
-          ZCH2(JPG,JN)=RSGHUM(JN,JPG)
-        ENDDO
-      ENDDO
+DO JN = 1 , NFLEVG
+  DO JPG = 1 , NBDYSZ
+    ZCH1(JPG,JN)=RSGPHI(JN,JPG)
+    ZCH2(JPG,JN)=RSGHUM(JN,JPG)
+  ENDDO
+ENDDO
 
-      IF ( .NOT. LELAM ) THEN
-        CALL REESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
-        CALL REESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
-      ELSE
-        CALL EREESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
-        CALL EREESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
-      ENDIF
+IF ( .NOT. LELAM ) THEN
+  CALL REESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL REESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+ELSE
+  CALL EREESPEDM(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL EREESPEDM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+ENDIF
 
 !*    3.2.  Envoi des champs aux processeurs concernes
 
-      CALL SUARPIO(2)
-      INUML=0
-      DO JLEV = 1 , NFLEVG
-        INUML=INUML+1
-        CLTYP(INUML)='ETAPHI'
-        ILEV(INUML)=JLEV
-        ZECH(:)=ZICH1(JLEV,:)
-        IF (NASPIO(1,INUML).NE.MYPROC) THEN
-          IOPROC=NASPIO(1,INUML)
-          CALL DIWRSPE(IOPROC,INUML,0,JLEV,NSPEC2,ZECH)
-        ELSE
-          IND=1
-          DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-            ZSPECG(JSP,INUML)=ZECH(IND)
-            IND=IND+1
-          ENDDO
-        ENDIF
-        INUML=INUML+1
-        ZECH(:)=ZICH2(JLEV,:)
-        CLTYP(INUML)='ETAHU'
-        ILEV(INUML)=JLEV
-        IF (NASPIO(1,INUML).NE.MYPROC) THEN
-          IOPROC=NASPIO(1,INUML)
-          CALL DIWRSPE(IOPROC,INUML,0,JLEV,NSPEC2,ZECH)
-        ELSE
-          IND=1
-          DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
-            ZSPECG(JSP,INUML)=ZECH(IND)
-            IND=IND+1
-          ENDDO
-        ENDIF
-      ENDDO
+CALL SUARPIO(2)
+INUML=0
+DO JLEV = 1 , NFLEVG
+  INUML=INUML+1
+  CLTYP(INUML)='ETAPHI'
+  ILEV(INUML)=JLEV
+  ZECH(:)=ZICH1(JLEV,:)
+  IF (NASPIO(1,INUML) /= MYPROC) THEN
+    IOPROC=NASPIO(1,INUML)
+    CALL DIWRSPE(IOPROC,INUML,0,JLEV,NSPEC2,ZECH)
+  ELSE
+    IND=1
+    DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
+      ZSPECG(JSP,INUML)=ZECH(IND)
+      IND=IND+1
+    ENDDO
+  ENDIF
+  INUML=INUML+1
+  ZECH(:)=ZICH2(JLEV,:)
+  CLTYP(INUML)='ETAHU'
+  ILEV(INUML)=JLEV
+  IF (NASPIO(1,INUML) /= MYPROC) THEN
+    IOPROC=NASPIO(1,INUML)
+    CALL DIWRSPE(IOPROC,INUML,0,JLEV,NSPEC2,ZECH)
+  ELSE
+    IND=1
+    DO JSP = NPOSSP(MYSETA) , NPOSSP(MYSETA+1)-1
+      ZSPECG(JSP,INUML)=ZECH(IND)
+      IND=IND+1
+    ENDDO
+  ENDIF
+ENDDO
 
-      KBSOUT=INUML
+KBSOUT=INUML
 
 !*    3.3.  Alimentation fichier apres reception des champs
 
-      WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''
-     &                ,'' d erreur d analyse'')')
+WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''&
+                &,'' d erreur d analyse'')')
 
-      DO JFLD = 1 , KBSOUT
-        IF (NASPIO(1,JFLD).EQ.MYPROC) THEN
-          IOPROC=NASPIO(1,JFLD)
-          CALL DIWRSPE(IOPROC,JFLD,1,ILEV(JFLD),NSPEC2G,ZSPECG(1,JFLD))
-          CALL SPREORD(1,ZDATA,ZSPECG(1,JFLD),.FALSE.)
-          CALL FAIENC(IREP,NULASS,'S',ILEV(JFLD),CLTYP(JFLD),ZDATA,
-     &                .TRUE.)
-        ENDIF
-      ENDDO
+DO JFLD = 1 , KBSOUT
+  IF (NASPIO(1,JFLD) == MYPROC) THEN
+    IOPROC=NASPIO(1,JFLD)
+    CALL DIWRSPE(IOPROC,JFLD,1,ILEV(JFLD),NSPEC2G,ZSPECG(1,JFLD))
+    CALL SPREORD(1,ZDATA,ZSPECG(1,JFLD),.FALSE.)
+    CALL FAIENC(IREP,NULASS,'S',ILEV(JFLD),CLTYP(JFLD),ZDATA,.TRUE.)
+  ENDIF
+ENDDO
 
 !**----------------------------------------------------------------------------
 !**   4.    Recuperation ecart-types pour previsibilite.
 !**         -------------------------------------------
 !**            (ecriture prealable de RCAPER (Modif de Y.Bouteloup))
 
-      IF (LAEKAL) CALL SUPMP0
+IF (LAEKAL) CALL SUPMP0
 
 !**----------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CALICEDM
+RETURN
+END SUBROUTINE CALICEDM

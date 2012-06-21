@@ -1,4 +1,4 @@
-      SUBROUTINE SC2FPFSC(KGL1,KGL2,PU,PV,KLEV)
+SUBROUTINE SC2FPFSC(KGL1,KGL2,PU,PV,KLEV)
 
 !**** *SC2FPFSC* - Division by a*cos(theta) for post-processed wind
 
@@ -39,40 +39,55 @@
 !        ORIGINAL : 94-04-08
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMDIM   , ONLY : NPROMAG
-      USE YOMLEG   , ONLY : RACTHE
-      USE YOMGEM   , ONLY : NMEN
-      USE YOMSC2   , ONLY : NSTABUF
-      USE YOMMP    , ONLY : NPTRLS, MYSETA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PU  (NPROMAG,KLEV)
-      REAL PV  (NPROMAG,KLEV)
+USE YOMCT0   , ONLY : LMESSP
+USE YOMDIM   , ONLY : NPROMAG
+USE YOMLEG   , ONLY : RACTHE
+USE YOMGEM   , ONLY : NMEN
+USE YOMSC2   , ONLY : NSTABUF
+USE YOMMP    , ONLY : NPTRLS, MYSETA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KGL1
+INTEGER_M :: KGL2
+INTEGER_M :: KLEV
+
+
+REAL_B :: PU  (NPROMAG,KLEV)
+REAL_B :: PV  (NPROMAG,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGLOFF, JGL, JLEV, JLON
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    DIVIDE U V BY A*COS(THETA)
 !              --------------------------
 
-      IF (LMESSP) THEN
-        IGLOFF=NPTRLS(MYSETA)-KGL1
-      ELSE
-        IGLOFF=0
-      ENDIF
+IF (LMESSP) THEN
+  IGLOFF=NPTRLS(MYSETA)-KGL1
+ELSE
+  IGLOFF=0
+ENDIF
 
-      DO JGL=KGL1,KGL2
+DO JGL=KGL1,KGL2
 
-        DO JLEV=1,KLEV
-          DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
-            PU(JLON,JLEV)=PU(JLON,JLEV)*RACTHE(JGL+IGLOFF)
-            PV(JLON,JLEV)=PV(JLON,JLEV)*RACTHE(JGL+IGLOFF)
-          ENDDO
-        ENDDO
+  DO JLEV=1,KLEV
+    DO JLON=NSTABUF(JGL)+1,NSTABUF(JGL)+2*(NMEN(JGL)+1)
+      PU(JLON,JLEV)=PU(JLON,JLEV)*RACTHE(JGL+IGLOFF)
+      PV(JLON,JLEV)=PV(JLON,JLEV)*RACTHE(JGL+IGLOFF)
+    ENDDO
+  ENDDO
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SC2FPFSC
+RETURN
+END SUBROUTINE SC2FPFSC

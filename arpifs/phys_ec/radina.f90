@@ -1,17 +1,17 @@
-      SUBROUTINE RADINA
-     & ( KIDIA , KFDIA , KLON   , KTDIA  , KLEV   , KMODE 
-     & , LDLAND
+SUBROUTINE RADINA &
+ &( KIDIA , KFDIA , KLON   , KTDIA  , KLEV   , KMODE &
+ &, LDLAND &
 
-     & , PALBD , PALBP , PAPRS  , PAPRSF , PCCO2  , PCLFR 
-     & , PCLON,  PSLON 
-     & , PDP ,   PEMIR , PEMIW  
-     & , PGEMU,  PMU0 ,  PQ     , PQS    , PQRAIN , PRAINT  
-     & , PQIWP , PQLWP  
-     & , PSLM  , PT    , PTS 
+ &, PALBD , PALBP , PAPRS  , PAPRSF , PCCO2  , PCLFR &
+ &, PCLON,  PSLON &
+ &, PDP ,   PEMIR , PEMIW  &
+ &, PGEMU,  PMU0 ,  PQ     , PQS    , PQRAIN , PRAINT  &
+ &, PQIWP , PQLWP  &
+ &, PSLM  , PT    , PTS &
 
-     & , PEMTD , PEMTU , PTRSO 
-     & , PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD   
-     & )
+ &, PEMTD , PEMTU , PTRSO &
+ &, PEMIT , PTH   , PCTRSO , PCEMTR , PTRSOD   &
+ &)
 
 !**** *RADINA* - RADIATION INTERFACE TO RADIATION SCHEME USED
 !                DURING ASSIMILATION
@@ -84,58 +84,79 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOERAD   , ONLY : NSW
-      USE YOMPHY3  , ONLY : RII0
-      USE YOERAD   , ONLY : NAER     ,NOZOCL   ,LEPO3RA
-      USE YOEAERD  , ONLY : RCAEROS
-      USE YOERDU   , ONLY : NIMP     ,NOUT
-      USE YOERDI   , ONLY : RRAE     ,REPCLC   ,REPH2O
-      USE YOMPHY   , ONLY : LRAYFM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOERAD   , ONLY : NSW
+USE YOMPHY3  , ONLY : RII0
+USE YOERAD   , ONLY : NAER     ,NOZOCL   ,LEPO3RA
+USE YOEAERD  , ONLY : RCAEROS
+USE YOERDU   , ONLY : NIMP     ,NOUT
+USE YOERDI   , ONLY : RRAE     ,REPCLC   ,REPH2O
+USE YOMPHY   , ONLY : LRAYFM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KMODE
+INTEGER_M :: KTDIA
+
+
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
 
-      LOGICAL LDLAND(KLON)
+LOGICAL LDLAND(KLON)
 
-      REAL PALBD(KLON,NSW)   , PALBP(KLON,NSW)
-      REAL PEMIR(KLON)       , PEMIW(KLON) 
-      REAL PGEMU(KLON)       , PMU0(KLON)
-      REAL PCCO2
-      REAL PCLON(KLON)       , PSLON(KLON)
-      REAL PTS(KLON)
-      REAL PT(KLON,KLEV )
-      REAL PDP(KLON,KLEV )
-      REAL PAPRS(KLON,KLEV+1), PAPRSF(KLON,KLEV )
-      REAL PQ(KLON,KLEV )    , PQS   (KLON,KLEV )
-      REAL PQRAIN(KLON,KLEV) , PRAINT(KLON,KLEV )
-      REAL PQIWP(KLON,KLEV)  , PQLWP (KLON,KLEV )
-      REAL PSLM(KLON)
-      REAL PCLFR(KLON,KLEV )
+REAL_B :: PALBD(KLON,NSW)   , PALBP(KLON,NSW)
+REAL_B :: PEMIR(KLON)       , PEMIW(KLON)
+REAL_B :: PGEMU(KLON)       , PMU0(KLON)
+REAL_B :: PCCO2
+REAL_B :: PCLON(KLON)       , PSLON(KLON)
+REAL_B :: PTS(KLON)
+REAL_B :: PT(KLON,KLEV )
+REAL_B :: PDP(KLON,KLEV )
+REAL_B :: PAPRS(KLON,KLEV+1), PAPRSF(KLON,KLEV )
+REAL_B :: PQ(KLON,KLEV )    , PQS   (KLON,KLEV )
+REAL_B :: PQRAIN(KLON,KLEV) , PRAINT(KLON,KLEV )
+REAL_B :: PQIWP(KLON,KLEV)  , PQLWP (KLON,KLEV )
+REAL_B :: PSLM(KLON)
+REAL_B :: PCLFR(KLON,KLEV )
 
 !     ==== COMPUTED IN RADLSW ===
 
-      REAL PEMTD(KLON,KLEV+1), PEMTU(KLON,KLEV+1)
-      REAL PTRSO(KLON,KLEV+1), PTRSOD(KLON)
+REAL_B :: PEMTD(KLON,KLEV+1), PEMTU(KLON,KLEV+1)
+REAL_B :: PTRSO(KLON,KLEV+1), PTRSOD(KLON)
 
-      REAL PTH(KLON,KLEV+1)  , PEMIT(KLON)
-      REAL PCTRSO(KLON,2)    , PCEMTR(KLON,2)
+REAL_B :: PTH(KLON,KLEV+1)  , PEMIT(KLON)
+REAL_B :: PCTRSO(KLON,2)    , PCEMTR(KLON,2)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-      REAL ZQAER(KLON,KLEV,5) , ZQOZ(KLON,KLEV)
-      
-      REAL ZFRTHC(KLON,KLEV+1), ZFRSOC(KLON,KLEV+1), ZFRSOD(KLON)
-      REAL ZFRTH (KLON,KLEV+1), ZFRSO (KLON,KLEV+1)
-      REAL ZTRSO (KLON,KLEV+1)
-      
-      REAL ZAMU0(KLON)
+REAL_B :: ZQAER(KLON,KLEV,5) , ZQOZ(KLON,KLEV)
+
+REAL_B :: ZFRTHC(KLON,KLEV+1), ZFRSOC(KLON,KLEV+1), ZFRSOD(KLON)
+REAL_B :: ZFRTH (KLON,KLEV+1), ZFRSO (KLON,KLEV+1)
+REAL_B :: ZTRSO (KLON,KLEV+1)
+
+REAL_B :: ZAMU0(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JAER, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S, Z2S, Z3S, ZCRAE, ZRII0
+
 
 !     ------------------------------------------------------------------
 
@@ -143,13 +164,13 @@
 !              ----------------
 
 
-      NIMP=0
-      NOUT=0
-      ZRII0=RII0
-      
+NIMP=0
+NOUT=0
+ZRII0=RII0
+
 !- various constants      
 
-      ZCRAE=RRAE*(RRAE+2.)
+ZCRAE=RRAE*(RRAE+_TWO_)
 
 !     ------------------------------------------------------------------
 
@@ -157,23 +178,23 @@
 
 ! 200 CONTINUE
 
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
-          Z1S = PAPRSF(JL,JK-1)*(PAPRSF(JL,JK)-PAPRS(JL,JK))
-          Z2S = PAPRSF(JL,JK)*(PAPRS(JL,JK)-PAPRSF(JL,JK-1))
-          Z3S = PAPRS(JL,JK)*(PAPRSF(JL,JK)-PAPRSF(JL,JK-1))
-          PTH(JL,JK)=(PT(JL,JK-1)*Z1S+PT(JL,JK)*Z2S)/Z3S
-        ENDDO
-      ENDDO
-      
-      DO JL=KIDIA,KFDIA
-        PTH(JL,1) =
-     &   PT(JL,1)-PAPRSF(JL,1)
-     &   *(PT(JL,1)-PTH(JL,2))         
-     &   /(PAPRSF(JL,1)-PAPRS(JL,2))  
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    Z1S = PAPRSF(JL,JK-1)*(PAPRSF(JL,JK)-PAPRS(JL,JK))
+    Z2S = PAPRSF(JL,JK)*(PAPRS(JL,JK)-PAPRSF(JL,JK-1))
+    Z3S = PAPRS(JL,JK)*(PAPRSF(JL,JK)-PAPRSF(JL,JK-1))
+    PTH(JL,JK)=(PT(JL,JK-1)*Z1S+PT(JL,JK)*Z2S)/Z3S
+  ENDDO
+ENDDO
 
-        PTH(JL,KLEV+1)= PTS(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PTH(JL,1) =&
+   &PT(JL,1)-PAPRSF(JL,1)&
+   &*(PT(JL,1)-PTH(JL,2))         &
+   &/(PAPRSF(JL,1)-PAPRS(JL,2))  
+
+  PTH(JL,KLEV+1)= PTS(JL)
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -183,117 +204,117 @@
 
 ! 300 CONTINUE
 
-      DO JL=KIDIA,KFDIA
-        ZAMU0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZAMU0(JL)=RRAE/(SQRT(PMU0(JL)**2+ZCRAE)-PMU0(JL))
+ENDDO
 
 !*           3.3     SECURITY COMPUTATIONS FOR CRITICAL VARIABLES.
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          IF (PCLFR(JL,JK).LE.REPCLC) THEN
-            PCLFR(JL,JK) = REPCLC
-          ELSEIF (PCLFR(JL,JK).GT.(1.-REPCLC)) THEN
-            PCLFR(JL,JK) = 1.- REPCLC
-          ENDIF    
-          IF (PQS(JL,JK).LE.2.*REPH2O) THEN
-            PQS(JL,JK) = 2.*REPH2O
-          ENDIF
-          IF (PQ(JL,JK).LE.2.*REPH2O) THEN
-            PQ(JL,JK) = 2.*REPH2O
-          ELSEIF (PQ(JL,JK).GT.PQS(JL,JK)*(1.-REPH2O)) THEN
-            PQ(JL,JK) = PQS(JL,JK)*(1.-REPH2O)
-          ENDIF   
-          IF (PQLWP(JL,JK).LE.REPH2O) THEN
-            PQLWP(JL,JK) = REPH2O
-          ENDIF
-          IF (PQIWP(JL,JK).LE.REPH2O) THEN
-            PQIWP(JL,JK) = REPH2O
-          ENDIF
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    IF (PCLFR(JL,JK) <= REPCLC) THEN
+      PCLFR(JL,JK) = REPCLC
+    ELSEIF (PCLFR(JL,JK) > (_ONE_-REPCLC)) THEN
+      PCLFR(JL,JK) = _ONE_- REPCLC
+    ENDIF
+    IF (PQS(JL,JK) <= _TWO_*REPH2O) THEN
+      PQS(JL,JK) = _TWO_*REPH2O
+    ENDIF
+    IF (PQ(JL,JK) <= _TWO_*REPH2O) THEN
+      PQ(JL,JK) = _TWO_*REPH2O
+    ELSEIF (PQ(JL,JK) > PQS(JL,JK)*(_ONE_-REPH2O)) THEN
+      PQ(JL,JK) = PQS(JL,JK)*(_ONE_-REPH2O)
+    ENDIF
+    IF (PQLWP(JL,JK) <= REPH2O) THEN
+      PQLWP(JL,JK) = REPH2O
+    ENDIF
+    IF (PQIWP(JL,JK) <= REPH2O) THEN
+      PQIWP(JL,JK) = REPH2O
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*         4.     OZONE AND AEROSOLS
 
 
-      IF(.NOT.LRAYFM) THEN
-        CALL  RADACA ( KIDIA , KFDIA , KLON  , KTDIA , KLEV
-     &   , PAPRS, PGEMU, PCLON, PSLON, PTH
-     &   , ZQAER, ZQOZ )
+IF(.NOT.LRAYFM) THEN
+  CALL  RADACA ( KIDIA , KFDIA , KLON  , KTDIA , KLEV &
+   &, PAPRS, PGEMU, PCLON, PSLON, PTH &
+   &, ZQAER, ZQOZ )
 
-        IF (NOZOCL.EQ.1.AND..NOT.LEPO3RA) THEN 
-          CALL RADOZC ( KIDIA , KFDIA , KLON, KTDIA, KLEV
-     &     , 1     , KLON , 0  
-     &     , PAPRS , PGEMU
-     &     , ZQOZ  )
-        ENDIF
+  IF (NOZOCL == 1.AND..NOT.LEPO3RA) THEN
+    CALL RADOZC ( KIDIA , KFDIA , KLON, KTDIA, KLEV &
+     &, 1     , KLON , 0  &
+     &, PAPRS , PGEMU &
+     &, ZQOZ  )
+  ENDIF
 
-      ENDIF
+ENDIF
 
-      IF (NAER.EQ.0) THEN
-        DO JAER = 1 , 5
-          DO JK = 1 , KLEV
-            DO JL = KIDIA,KFDIA
-              ZQAER(JL,JK,JAER) = RCAEROS
-            ENDDO
-          ENDDO
-        ENDDO
-      ELSE
-        DO JK = 1 , KLEV
-          DO JL = KIDIA,KFDIA
-            ZQAER(JL,JK, 4  ) = RCAEROS
-          ENDDO
-        ENDDO
-      ENDIF
+IF (NAER == 0) THEN
+  DO JAER = 1 , 5
+    DO JK = 1 , KLEV
+      DO JL = KIDIA,KFDIA
+        ZQAER(JL,JK,JAER) = RCAEROS
+      ENDDO
+    ENDDO
+  ENDDO
+ELSE
+  DO JK = 1 , KLEV
+    DO JL = KIDIA,KFDIA
+      ZQAER(JL,JK, 4  ) = RCAEROS
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
 
 !*         5.      CALL TO ACTUAL RADIATION SCHEME 
 
-            
-       CALL RADLSW 
-     & ( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER
-     & , ZRII0 
-     & , ZQAER , PALBD , PALBP , PAPRS , PAPRSF   
-     & , PCCO2 , PCLFR , PDP   , PEMIR , PEMIW 
-     & , PSLM  , ZAMU0 , ZQOZ  
-     & , PQ    , PQIWP , PQLWP , PQS ,   PQRAIN , PRAINT 
-     & , PTH   , PT    , PTS   
 
-     & , PEMIT , ZFRTHC , ZFRTH , ZFRSOC , ZFRSO , ZFRSOD 
+CALL RADLSW &
+ &( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER &
+ &, ZRII0 &
+ &, ZQAER , PALBD , PALBP , PAPRS , PAPRSF   &
+ &, PCCO2 , PCLFR , PDP   , PEMIR , PEMIW &
+ &, PSLM  , ZAMU0 , ZQOZ  &
+ &, PQ    , PQIWP , PQLWP , PQS ,   PQRAIN , PRAINT &
+ &, PTH   , PT    , PTS   &
 
-     &         ) 
-     
+ &, PEMIT , ZFRTHC , ZFRTH , ZFRSOC , ZFRSO , ZFRSOD &
+
+         &) 
+
 !     ------------------------------------------------------------------
 
 !*         6.     TRANSFORM FLUXES TO MODEL HISTORICAL VARIABLES
 
 ! 600 CONTINUE
 
-      DO JK=1,KLEV+1
-        DO JL=KIDIA,KFDIA
-          PTRSO(JL,JK)=ZFRSO(JL,JK)/(ZRII0*ZAMU0(JL))
-          PEMTD(JL,JK)=ZFRTH(JL,JK)
-          PEMTU(JL,JK)=ZFRTH(JL,JK)
-        ENDDO
-      ENDDO
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    PTRSO(JL,JK)=ZFRSO(JL,JK)/(ZRII0*ZAMU0(JL))
+    PEMTD(JL,JK)=ZFRTH(JL,JK)
+    PEMTU(JL,JK)=ZFRTH(JL,JK)
+  ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        PTRSOD(JL)=ZFRSOD(JL)/(ZRII0*ZAMU0(JL))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PTRSOD(JL)=ZFRSOD(JL)/(ZRII0*ZAMU0(JL))
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        PCTRSO(JL,1) =ZFRSOC(JL,1)/(ZRII0*ZAMU0(JL))
-        PCTRSO(JL,2) =ZFRSOC(JL,KLEV+1)/(ZRII0*ZAMU0(JL))
+DO JL=KIDIA,KFDIA
+  PCTRSO(JL,1) =ZFRSOC(JL,1)/(ZRII0*ZAMU0(JL))
+  PCTRSO(JL,2) =ZFRSOC(JL,KLEV+1)/(ZRII0*ZAMU0(JL))
 
-        PCEMTR(JL,1)=ZFRTHC(JL,     1)
-        PCEMTR(JL,2)=ZFRTHC(JL,KLEV+1)
-      ENDDO
-     
+  PCEMTR(JL,1)=ZFRTHC(JL,     1)
+  PCEMTR(JL,2)=ZFRTHC(JL,KLEV+1)
+ENDDO
+
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RADINA
+RETURN
+END SUBROUTINE RADINA

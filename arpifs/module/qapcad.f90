@@ -1,7 +1,11 @@
-      MODULE QAPCAD
+MODULE QAPCAD
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QAPCAD : Nombre de QUADRANT autour d'une obs.
@@ -11,6 +15,6 @@
 !     ATTENTION : si modification, voir la FONCTION KAQUAD 
 !                 dans le common QADITS.
 
-      INTEGER, PARAMETER :: JPQUAD=4 
+INTEGER_M, PARAMETER :: JPQUAD=4
 !****-------------------------------------------------------------------
-      END MODULE QAPCAD
+END MODULE QAPCAD

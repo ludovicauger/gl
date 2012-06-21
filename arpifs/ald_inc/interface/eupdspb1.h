@@ -1,4 +1,4 @@
-      SUBROUTINE EUPDSPB1(KM,POA,PSPEC)
+SUBROUTINE EUPDSPB1(KM,POA,PSPEC)
 !ifdef DOC
 !
 !**** *EUPDSPB1* - Update spectral arrays after direct meridional FFT
@@ -40,10 +40,14 @@
 !     ------------------------------------------------------------------
 !endif
 !
-      USE YOMDIM   , ONLY : NLED4
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLED4
 !
-      INTEGER,INTENT(IN)    :: KM
-      REAL   ,INTENT(IN)    :: POA(NLED4,2)
-      REAL   ,INTENT(OUT)   :: PSPEC(:)
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN)    :: KM
+REAL_B   ,INTENT(IN)    :: POA(NLED4,2)
+REAL_B   ,INTENT(OUT)   :: PSPEC(:)
 !
-      END SUBROUTINE EUPDSPB1
+END SUBROUTINE EUPDSPB1

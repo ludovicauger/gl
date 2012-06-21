@@ -1,4 +1,4 @@
-      SUBROUTINE CASTRO
+SUBROUTINE CASTRO
 !--------------------------------------------------------------------
 !   CASTRO : Selection des observations utilisees dans CANARI
 !   ------
@@ -19,93 +19,104 @@
 !                         YOMOBA  YOMANCS YOMDIMO YOMCMHDR YOMCOCTP 
 !--------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NOBTOTG  ,NOBTOT
-      USE YOMCT0   , ONLY : LMESSP   ,LELAM    ,NPROC
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMLAT   ,
-     &            NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,
-     &            NCMSTD
-      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
-     &            NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,
-     &            NRARAD
-      USE YOMANCS  , ONLY : RDEGREES
-      USE QACTDO   , ONLY : LADSY    ,LADAI    ,LADSB    ,LADDR    ,
-     &            LADTP    ,LADPL    ,LADST    ,LADPB    ,LADSC    ,
-     &            LADRA
-      USE QAOBEX   , ONLY : MOXPNT   ,MNBOTL
-      USE YOMMP    , ONLY : MYPROC
-      USE YOMANCS  , ONLY : RMDI
-      USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSTOTHA2
-      USE YOMGLOBS , ONLY : NSTAGLOBS
-      USE YOMGLOBS2, ONLY : NSELOBS
+#include "tsmbkind.h"
 
-      IMPLICIT  LOGICAL(L)
+USE YOMDIMO  , ONLY : NOBTOTG  ,NOBTOT
+USE YOMCT0   , ONLY : LMESSP   ,LELAM    ,NPROC
+USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMLAT   ,&
+            &NCMLON   ,NCMTLA   ,NCMTLO   ,NCDTBP   ,NCDTOC   ,&
+            &NCMSTD
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
+            &NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
+            &NRARAD
+USE YOMANCS  , ONLY : RDEGREES
+USE QACTDO   , ONLY : LADSY    ,LADAI    ,LADSB    ,LADDR    ,&
+            &LADTP    ,LADPL    ,LADST    ,LADPB    ,LADSC    ,&
+            &LADRA
+USE QAOBEX   , ONLY : MOXPNT   ,MNBOTL
+USE YOMMP    , ONLY : MYPROC
+USE YOMANCS  , ONLY : RMDI
+USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSTOTHA2
+USE YOMGLOBS , ONLY : NSTAGLOBS
+USE YOMGLOBS2, ONLY : NSELOBS
+
+
+IMPLICIT NONE
+
 
 #include "fcobs.h"
 
-      INTEGER   ILEPRI(NOBTOT)
-      INTEGER   INUMOB(NOBTOT)
+INTEGER_M ::   ILEPRI(NOBTOT)
+INTEGER_M ::   INUMOB(NOBTOT)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADO, ICDT, INBO, IOBSMP, IOCH, IOFF, IOTP, ISELECT, ISTD, JO
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZLAT, ZLON
+
 
 !--------------------------------------------------------------------
 
-      ILEPRI = 0
-      MNBOTL = 0
+ILEPRI = 0
+MNBOTL = 0
 
 ! Dans le cas du distribue sur plusieurs processeurs, il faut
 ! redimensionner MOBPNT pour prendre en compte les obs du halo
 ! qui ont ete ajoutees (NOBTOT a ete augmente).
 
-      IF (LMESSP.AND.NPROC.GT.1) THEN
-        IF (ALLOCATED(MOBPNT)) DEALLOCATE(MOBPNT)
-        ALLOCATE (MOBPNT(NOBTOT))
-      ENDIF
+IF (LMESSP.AND.NPROC > 1) THEN
+  IF (ALLOCATED(MOBPNT)) DEALLOCATE(MOBPNT)
+  ALLOCATE (MOBPNT(NOBTOT))
+ENDIF
 
-      IF ( NOBTOT.GE.1 ) THEN
-        MOBPNT(1) = 0
-        DO JO = 2 , NOBTOT
-          MOBPNT(JO) = MOBPNT(JO-1) +
-     &     INTREA( ROBSAR(MOBPNT(JO-1)+NCMRLN) )
-        ENDDO
-      ENDIF
+IF ( NOBTOT >= 1 ) THEN
+  MOBPNT(1) = 0
+  DO JO = 2 , NOBTOT
+    MOBPNT(JO) = MOBPNT(JO-1) +INTREA( ROBSAR(MOBPNT(JO-1)+NCMRLN) )
+  ENDDO
+ENDIF
 
 !--------------------------------------------------------------------
 !  - 1 -  Boucle sur les observations lues
 !         --------------------------------
 
-      DO JO = 1 , NOBTOT
-        IADO = MOBPNT(JO)
-        IOTP = INTREA( ROBSAR(IADO+NCMOTP) )
-        IOCH = INTREA( ROBSAR(IADO+NCMOCH) )
-        ICDT = IBITS(IOCH,NCDTBP,NCDTOC)
-        ZLAT = REAL( INT(ROBSAR(IADO+NCMLAT)*RDEGREES*1000.) ) * 0.001
-        ZLON = REAL( INT(ROBSAR(IADO+NCMLON)*RDEGREES*1000.) ) * 0.001
-        IF (LMESSP) THEN
+DO JO = 1 , NOBTOT
+  IADO = MOBPNT(JO)
+  IOTP = INTREA( ROBSAR(IADO+NCMOTP) )
+  IOCH = INTREA( ROBSAR(IADO+NCMOCH) )
+  ICDT = IBITS(IOCH,NCDTBP,NCDTOC)
+  ZLAT = REAL( INT(ROBSAR(IADO+NCMLAT)*RDEGREES*1000._JPRB) ,JPRB) *  &
+   &0.001_JPRB
+  ZLON = REAL( INT(ROBSAR(IADO+NCMLON)*RDEGREES*1000._JPRB) ,JPRB) *  &
+   &0.001_JPRB
+  IF (LMESSP) THEN
 ! numero d'ordre dans ROBSAR de l'obs JO
-          ISTD = INT(ROBSAR(IADO+NCMSTD))
-          INUMOB(JO) = IBITS(ISTD,9,18)
-        ENDIF
-        MNBOTL(IOTP) = MNBOTL(IOTP) + 1
+    ISTD = INT(ROBSAR(IADO+NCMSTD))
+    INUMOB(JO) = IBITS(ISTD,9,18)
+  ENDIF
+  MNBOTL(IOTP) = MNBOTL(IOTP) + 1
 
 !  Selection du message
 !  --------------------
-        ISELECT = 0
-        IF (ROBSAR(IADO+NCMTLA).NE.RMDI.AND.
-     &      ROBSAR(IADO+NCMTLO).NE.RMDI)  THEN
+  ISELECT = 0
+  IF (ROBSAR(IADO+NCMTLA) /= RMDI.AND.ROBSAR(IADO+NCMTLO) /= RMDI)  THEN
 
-         IF((IOTP.EQ.NSYNOP.AND.LADSY).OR.(IOTP.EQ.NAIREP.AND.LADAI).OR.
-     &      (IOTP.EQ.NSATOB.AND.LADSB).OR.(IOTP.EQ.NDRIBU.AND.LADDR).OR.
-     &      (IOTP.EQ.NTEMP .AND.LADTP).OR.(IOTP.EQ.NPILOT.AND.LADPL).OR.
-     &      (IOTP.EQ.NSATEM.AND.LADST).OR.(IOTP.EQ.NPAOB .AND.LADPB).OR.
-     &      (IOTP.EQ.NSCATT.AND.LADSC).OR.(IOTP.EQ.NRARAD.AND.LADRA))
-     &    CALL CAILLO(IOTP,ICDT,ZLAT,ZLON,ISELECT)
-        ENDIF
+    IF((IOTP == NSYNOP.AND.LADSY).OR.(IOTP == NAIREP.AND.LADAI).OR.&
+     &(IOTP == NSATOB.AND.LADSB).OR.(IOTP == NDRIBU.AND.LADDR).OR.&
+     &(IOTP == NTEMP .AND.LADTP).OR.(IOTP == NPILOT.AND.LADPL).OR.&
+     &(IOTP == NSATEM.AND.LADST).OR.(IOTP == NPAOB .AND.LADPB).OR.&
+     &(IOTP == NSCATT.AND.LADSC).OR.(IOTP == NRARAD.AND.LADRA))&
+     &CALL CAILLO(IOTP,ICDT,ZLAT,ZLON,ISELECT)
+  ENDIF
 
 !  Initialisation des pointeurs
 !  ----------------------------
-        ILEPRI(JO) = ISELECT
-        MOXPNT(JO) = MOBPNT(JO)
+  ILEPRI(JO) = ISELECT
+  MOXPNT(JO) = MOBPNT(JO)
 
-      ENDDO
+ENDDO
 
 !--------------------------------------------------------------------
 !  - 2 -  Mise a jour de MOBPNT et de NOBTOT
@@ -113,42 +124,42 @@
 
 !  Memorisation de la selection des obs dans le cas du distribue
 !  -------------------------------------------------------------
-      IF (LMESSP) THEN
-        ALLOCATE(NSELOBS(NOBTOTG))
-        IOFF = NSTAGLOBS(MYPROC,1)
-        IOBSMP = NOBTOT - NOBSTOTHA(MYPROC)
-        DO JO = 1 , NOBTOT
+IF (LMESSP) THEN
+  ALLOCATE(NSELOBS(NOBTOTG))
+  IOFF = NSTAGLOBS(MYPROC,1)
+  IOBSMP = NOBTOT - NOBSTOTHA(MYPROC)
+  DO JO = 1 , NOBTOT
 ! Si l'obs JO est dans le halo, on ne s'y interesse pas
-          IF (INUMOB(JO).GT.IOBSMP) CYCLE
-          NSELOBS(IOFF+INUMOB(JO)) = ILEPRI(JO)
-        ENDDO
-        IF (NPROC.GT.1) THEN
+    IF (INUMOB(JO) > IOBSMP) CYCLE
+    NSELOBS(IOFF+INUMOB(JO)) = ILEPRI(JO)
+  ENDDO
+  IF (NPROC > 1) THEN
 ! Echange de donnees pour mettre a jour NSELOBS (obs des autres proc)
-          CALL CAEXSO
+    CALL CAEXSO
 ! Calcul nb d'obs selectionnees dans le halo
-          DO JO = 1 , NOBTOT
-            IF (INUMOB(JO).GT.IOBSMP.AND.ILEPRI(JO).EQ.1) THEN
-              NOBSTOTHA2=NOBSTOTHA2+1
-            ENDIF
-          ENDDO
-        ENDIF
+    DO JO = 1 , NOBTOT
+      IF (INUMOB(JO) > IOBSMP.AND.ILEPRI(JO) == 1) THEN
+        NOBSTOTHA2=NOBSTOTHA2+1
       ENDIF
+    ENDDO
+  ENDIF
+ENDIF
 
-      INBO = 0
+INBO = 0
 
-      DO JO = 1 , NOBTOT
-        IF ( ILEPRI(JO).EQ.1 ) THEN
-          INBO = INBO + 1
-          MOBPNT(INBO) = MOXPNT(JO)
-        ENDIF
-      ENDDO
+DO JO = 1 , NOBTOT
+  IF ( ILEPRI(JO) == 1 ) THEN
+    INBO = INBO + 1
+    MOBPNT(INBO) = MOXPNT(JO)
+  ENDIF
+ENDDO
 
-      DO JO = INBO+1 , NOBTOT
-        MOBPNT(JO) = 0
-      ENDDO
+DO JO = INBO+1 , NOBTOT
+  MOBPNT(JO) = 0
+ENDDO
 
-      NOBTOT = INBO
+NOBTOT = INBO
 
 !--------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CASTRO
+RETURN
+END SUBROUTINE CASTRO

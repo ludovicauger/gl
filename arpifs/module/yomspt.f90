@@ -1,7 +1,11 @@
-      MODULE YOMSPT
+MODULE YOMSPT
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,11 +15,11 @@
 
 !     REAL SPECTRAJ(NFLSUR*NSPEC2*NS3D,(NSTART-NITNMI):NSTOP,NTSPL)
 
-      REAL,ALLOCATABLE:: SPECTRAJ(:,:,:) 
+REAL_B,ALLOCATABLE:: SPECTRAJ(:,:,:)
 
 
 ! -    OF THE POINTERS
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMSPT
+END MODULE YOMSPT

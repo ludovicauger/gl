@@ -1,4 +1,4 @@
-      SUBROUTINE SUJO
+SUBROUTINE SUJO
 
 !**** *SUJO*   - Routine to initialize JO
 
@@ -35,12 +35,25 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
-      USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-      USE YOMCOSJO , ONLY : NOTAREA  ,NOTVAR   ,NOTSOBT
-      USE YOMCOSJO1, ONLY : FJO      ,FJOS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
+USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
+USE YOMCOSJO , ONLY : NOTAREA  ,NOTVAR   ,NOTSOBT
+USE YOMCOSJO1, ONLY : FJO      ,FJOS
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAREAB1, IAREAB2, IOTAREA, IOTSOBT, IOTVAR,&
+             &ISOBTB1, ISOBTB2, IVALUE, IVALUE1, IVALUE2, &
+             &IVARB1, IVARB2, JAREA, JOBT, JSOBT, JVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZVALUE
+
 !*
 #include "fcobs.h"
 
@@ -58,9 +71,9 @@
 !*       2.1  THE FJO ARRAY IS USED FOR DIAGNOSTICS ONLY
 !             THE FJOS ARRAY CONTAINS THE ACTUAL COST-FUNCTION
 
-      FJO(1,:,:,:,:) = 0.0
+FJO(1,:,:,:,:) = _ZERO_
 
-      FJOS(:) = 0.0
+FJOS(:) = _ZERO_
 !*
 !     ------------------------------------------------------------------
 
@@ -71,36 +84,36 @@
 !*       3.1  LOOP OVER OBS. TYPES/SUB-OBS. TYPES/VARIABLES/AREAS
 
 
-      DO JOBT  = 1,NMXOTP
-        DO JSOBT = 1,NMXSOBT
-          IOTSOBT  = NOTSOBT(JSOBT,JOBT) + 2
-          ISOBTB1  = IBITS(IOTSOBT,0,1)
-          ISOBTB2  = IBITS(IOTSOBT,1,1)
-          DO JAREA = 1,NMXAREA
-            IOTAREA  = NOTAREA(JAREA,JOBT) + 2
-            IAREAB1  = IBITS(IOTAREA,0,1)
-            IAREAB2  = IBITS(IOTAREA,1,1)
-            DO JVAR  = 1,NMXVAR
-              IOTVAR   = NOTVAR (JVAR ,JOBT) + 2
-              IVARB1   = IBITS(IOTVAR ,0,1)
-              IVARB2   = IBITS(IOTVAR ,1,1)
-              IVALUE1  = IOR( IOR(ISOBTB1,IVARB1), IAREAB1)
-              IVALUE2  = IAND( IAND(ISOBTB2,IVARB2), IAREAB2)
-              IVALUE   = 0
-              IVALUE   = INSERT(IVALUE,IVALUE1,0)
-              IVALUE   = INSERT(IVALUE,IVALUE2,1)
-              ZVALUE   = REAL(IVALUE-2)
+DO JOBT  = 1,NMXOTP
+  DO JSOBT = 1,NMXSOBT
+    IOTSOBT  = NOTSOBT(JSOBT,JOBT) + 2
+    ISOBTB1  = IBITS(IOTSOBT,0,1)
+    ISOBTB2  = IBITS(IOTSOBT,1,1)
+    DO JAREA = 1,NMXAREA
+      IOTAREA  = NOTAREA(JAREA,JOBT) + 2
+      IAREAB1  = IBITS(IOTAREA,0,1)
+      IAREAB2  = IBITS(IOTAREA,1,1)
+      DO JVAR  = 1,NMXVAR
+        IOTVAR   = NOTVAR (JVAR ,JOBT) + 2
+        IVARB1   = IBITS(IOTVAR ,0,1)
+        IVARB2   = IBITS(IOTVAR ,1,1)
+        IVALUE1  = IOR( IOR(ISOBTB1,IVARB1), IAREAB1)
+        IVALUE2  = IAND( IAND(ISOBTB2,IVARB2), IAREAB2)
+        IVALUE   = 0
+        IVALUE   = INSERT(IVALUE,IVALUE1,0)
+        IVALUE   = INSERT(IVALUE,IVALUE2,1)
+        ZVALUE   = REAL(IVALUE-2,JPRB)
 
 !*       3.1.1 COPY THE VALUE
 
-              FJO     (2,JOBT ,JSOBT,JVAR ,JAREA) = ZVALUE
+        FJO     (2,JOBT ,JSOBT,JVAR ,JAREA) = ZVALUE
 
-            ENDDO
-          ENDDO
-        ENDDO
       ENDDO
+    ENDDO
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUJO
+RETURN
+END SUBROUTINE SUJO

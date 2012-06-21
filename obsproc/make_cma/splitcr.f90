@@ -1,18 +1,18 @@
-      SUBROUTINE SPLITCR(KSLOT,KFIRST,KLAST,
-     &                   KPLAT,KPLON,
-     &                   KPYEAR,KPMON,KPDAY,KPHOUR,KPMIN,KPSEC,
-     &                   KPSTID,KPSTID2,KSTY,
-     &                   LDADDREP,KREPUQN,KBUFO,PBUFO,KLENO,
-     &                   KDATA,PDATA,
-     &                   KSUPI,KSEC0I,KSEC1I,KSEC2I,KSEC3I,KSEC4I,KEYI , 
-     &                   KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO , 
-     &                   PSUPO,PSEC0O,PSEC1O,PSEC2O,PSEC3O,PSEC4O,PKEYO, 
-     &                   KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
-     &                   KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &                   PTDLSTO,        PTDEXPO,
-     &                   PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,
-     &                   PGLOBBUF,KGLOBBUF,KGLBUFP,
-     &                   KBUFMEL ,KBUFARL ,KNOBUFM                     )
+SUBROUTINE SPLITCR(KSLOT,KFIRST,KLAST,&
+                   &KPLAT,KPLON,&
+                   &KPYEAR,KPMON,KPDAY,KPHOUR,KPMIN,KPSEC,&
+                   &KPSTID,KPSTID2,KSTY,&
+                   &LDADDREP,KREPUQN,KBUFO,PBUFO,KLENO,&
+                   &KDATA,PDATA,&
+                   &KSUPI,KSEC0I,KSEC1I,KSEC2I,KSEC3I,KSEC4I,KEYI , &
+                   &KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO , &
+                   &PSUPO,PSEC0O,PSEC1O,PSEC2O,PSEC3O,PSEC4O,PKEYO, &
+                   &KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,&
+                   &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+                   &PTDLSTO,        PTDEXPO,&
+                   &PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,&
+                   &PGLOBBUF,KGLOBBUF,KGLBUFP,&
+                   &KBUFMEL ,KBUFARL ,KNOBUFM                     )
 
 !**** SUBROUTINE SPLITCR - SPLIT COMPRESSED BUFR RECORD INTO INDIVIDUAL
 !                          REPORTS
@@ -128,77 +128,136 @@
 
 
 
-      USE COMBUFR  , ONLY : NMXGRBUL ,NPBFLI   ,NPSUP    ,NPSEC0   ,
-     &            NPSEC1   ,NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,
-     &            NPELEM   ,NPVALS   ,NPCVALS
-      USE COMSEC1  , ONLY : NS1006   ,NS1007   ,NS1009   ,NS1010   ,
-     &            NS1011   ,NS1012   ,NS1013
-      USE COMSEC3  , ONLY : NS3003   ,NS3004   ,NCMPBBP
-      USE COMKEY   , ONLY : NKYTYP   ,NKYYEA   ,NKYMON   ,NKYDAY   ,
-     &            NKYHOU   ,NKYMIN   ,NKYSEC   ,NKYLNW   ,NKYLTS   ,
-     &            NKYLNE   ,NKYLTN   ,NKYNUM   ,NKYSID
-      USE COMDIA   , ONLY : LODEBEN
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
-      USE YOMBOCTP , ONLY : NBOTSATO ,NBOTSATS ,NBOTERS1 ,NBOTPAOB ,
-     &            NBPAST01
-      USE YOMCIOD  , ONLY : CTEMPBF  ,CBUGEN
-      USE YOMIOD   , ONLY : NOUT     ,NTEMPBF  ,NBUGEN   ,NIORQTYP ,
-     &            NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDNAMES (NPELEM )
+USE COMBUFR  , ONLY : NMXGRBUL ,NPBFLI   ,NPSUP    ,NPSEC0   ,&
+            &NPSEC1   ,NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,&
+            &NPELEM   ,NPVALS   ,NPCVALS
+USE COMSEC1  , ONLY : NS1006   ,NS1007   ,NS1009   ,NS1010   ,&
+            &NS1011   ,NS1012   ,NS1013
+USE COMSEC3  , ONLY : NS3003   ,NS3004   ,NCMPBBP
+USE COMKEY   , ONLY : NKYTYP   ,NKYYEA   ,NKYMON   ,NKYDAY   ,&
+            &NKYHOU   ,NKYMIN   ,NKYSEC   ,NKYLNW   ,NKYLTS   ,&
+            &NKYLNE   ,NKYLTN   ,NKYNUM   ,NKYSID
+USE COMDIA   , ONLY : LODEBEN
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+USE YOMBOCTP , ONLY : NBOTSATO ,NBOTSATS ,NBOTERS1 ,NBOTPAOB ,NBPAST01
+USE YOMCIOD  , ONLY : CTEMPBF  ,CBUGEN
+USE YOMIOD   , ONLY : NOUT     ,NTEMPBF  ,NBUGEN   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFARL
+INTEGER_M :: KBUFMEL
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KFIRST
+INTEGER_M :: KGLBUFP
+INTEGER_M :: KLAST
+INTEGER_M :: KLENO
+INTEGER_M :: KNOBUFM
+INTEGER_M :: KPDAY
+INTEGER_M :: KPHOUR
+INTEGER_M :: KPLAT
+INTEGER_M :: KPLON
+INTEGER_M :: KPMIN
+INTEGER_M :: KPMON
+INTEGER_M :: KPSEC
+INTEGER_M :: KPSTID
+INTEGER_M :: KPSTID2
+INTEGER_M :: KPYEAR
+INTEGER_M :: KREPUQN
+INTEGER_M :: KSLOT
+INTEGER_M :: KSTY
+INTEGER_M :: KTDEXLI
+INTEGER_M :: KTDEXLO
+INTEGER_M :: KTDLENI
+INTEGER_M :: KTDLENO
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDADDREP
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDNAMES (NPELEM )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS (NPELEM )
+CHARACTER*(*)CDUNITS (NPELEM )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS  (NPCVALS)
-
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*9
-     & CLSTAT
+CHARACTER*(*)CDVALS  (NPCVALS)
 
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES  (NPVALS )  ,   PBUFO  (NPBFLI)    ,    PDATA  (NPELEM)
-     & ,PTDLSTO  (NPELEM )  ,   PTDEXPO(NPELEM)
+CHARACTER*9CLSTAT
 
-     & ,PSUPO   (NPSUP   )  ,   PSEC0O (NPSEC0)    ,    PSEC1O (NPSEC1)
-     & ,PSEC2O  (NPSEC2  )  ,   PSEC3O (NPSEC3)    ,    PSEC4O (NPSEC4)
-     & ,PKEYO   (NPKEY   )
-
-     & ,PGLOBBUF(NMXGRBUL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KBUFO   (NPBFLI  )   ,   KDATA  (NPELEM)
+REAL_B ::&
+ &PVALUES  (NPVALS )  ,   PBUFO  (NPBFLI)    ,    PDATA  (NPELEM)&
+ &,PTDLSTO  (NPELEM )  ,   PTDEXPO(NPELEM)&
 
-     & ,KSUPI   (NPSUP   )   ,   KSEC0I (NPSEC0)    ,    KSEC1I (NPSEC1)
-     & ,KSEC2I  (NPSEC2  )   ,   KSEC3I (NPSEC3)    ,    KSEC4I (NPSEC4)
-     & ,KEYI    (NPKEY   )
+ &,PSUPO   (NPSUP   )  ,   PSEC0O (NPSEC0)    ,    PSEC1O (NPSEC1)&
+ &,PSEC2O  (NPSEC2  )  ,   PSEC3O (NPSEC3)    ,    PSEC4O (NPSEC4)&
+ &,PKEYO   (NPKEY   )&
 
-     & ,KSUPO   (NPSUP   )   ,   KSEC0O (NPSEC0)    ,    KSEC1O (NPSEC1)
-     & ,KSEC2O  (NPSEC2  )   ,   KSEC3O (NPSEC3)    ,    KSEC4O (NPSEC4)
-     & ,KEYO    (NPKEY   )
+ &,PGLOBBUF(NMXGRBUL)
 
-     & ,KTDLSTI (NPELEM  )   ,   KTDEXPI(NPELEM)
+!-----------------------------------------------------------------------
 
-     & ,KTDLSTO (NPELEM  )   ,   KTDEXPO(NPELEM)
+INTEGER_M ::&
+ &KBUFO   (NPBFLI  )   ,   KDATA  (NPELEM)&
 
-     & ,KGLOBBUF(NMXGRBUL)
+ &,KSUPI   (NPSUP   )   ,   KSEC0I (NPSEC0)    ,    KSEC1I (NPSEC1)&
+ &,KSEC2I  (NPSEC2  )   ,   KSEC3I (NPSEC3)    ,    KSEC4I (NPSEC4)&
+ &,KEYI    (NPKEY   )&
+
+ &,KSUPO   (NPSUP   )   ,   KSEC0O (NPSEC0)    ,    KSEC1O (NPSEC1)&
+ &,KSEC2O  (NPSEC2  )   ,   KSEC3O (NPSEC3)    ,    KSEC4O (NPSEC4)&
+ &,KEYO    (NPKEY   )&
+
+ &,KTDLSTI (NPELEM  )   ,   KTDEXPI(NPELEM)&
+
+ &,KTDLSTO (NPELEM  )   ,   KTDEXPO(NPELEM)&
+
+ &,KGLOBBUF(NMXGRBUL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBLOCK, ICH, ICPOS, IDAY, IDIM1, IDIM2, IERR,&
+             &IFILETYP, IHOUR, ILEN, ILENIN, ILENO, ILENOUT, &
+             &IMIN, IMONTH, IN, IORQTYP, IREP, ISTAT, ISTID, &
+             &IUNIT, IUNITS, IYEAR, J, JK, JN, JO, KBP, &
+             &KVAL, KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDEBUG
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -210,51 +269,51 @@
 !                       ----------------------------
 
 !     LLDEBUG = .TRUE.
-      LLDEBUG = LODEBEN
+LLDEBUG = LODEBEN
 
 !*          1.1         LOOP OVER REPORTS
 
-      DO JN=KFIRST,KLAST
-        IREP = (JN-1) * KDIM1
+DO JN=KFIRST,KLAST
+  IREP = (JN-1) * KDIM1
 
 !*          1.2         INSERT YEAR, MONTH, DAY, HOUR AND MINUTE INTO
 !                       SECTION 1
-        DO J=1,NPSEC1
-          KSEC1O(J)=KSEC1I(J)
-        ENDDO
+  DO J=1,NPSEC1
+    KSEC1O(J)=KSEC1I(J)
+  ENDDO
 
-        IYEAR          = NINT(PVALUES(IREP+KPYEAR))
-        KSEC1O(NS1009) = MOD(IYEAR,100)
-        IMONTH         = NINT(PVALUES(IREP+KPMON))
-        KSEC1O(NS1010) = IMONTH
-        IDAY           = NINT(PVALUES(IREP+KPDAY))
-        KSEC1O(NS1011) = IDAY
-        IHOUR          = NINT(PVALUES(IREP+KPHOUR))
-        KSEC1O(NS1012) = IHOUR
-        IMIN           = NINT(PVALUES(IREP+KPMIN))
-        KSEC1O(NS1013) = IMIN
+  IYEAR          = NINT(PVALUES(IREP+KPYEAR))
+  KSEC1O(NS1009) = MOD(IYEAR,100)
+  IMONTH         = NINT(PVALUES(IREP+KPMON))
+  KSEC1O(NS1010) = IMONTH
+  IDAY           = NINT(PVALUES(IREP+KPDAY))
+  KSEC1O(NS1011) = IDAY
+  IHOUR          = NINT(PVALUES(IREP+KPHOUR))
+  KSEC1O(NS1012) = IHOUR
+  IMIN           = NINT(PVALUES(IREP+KPMIN))
+  KSEC1O(NS1013) = IMIN
 
 !*          1.3         INSERT POSITION, DATE, TIME AND NUMBER OF
 !                       SUBSETS IN KEY
-        DO JK=1,NPKEY
-          KEYO(JK)=KEYI(JK)
-        ENDDO
+  DO JK=1,NPKEY
+    KEYO(JK)=KEYI(JK)
+  ENDDO
 
-        KEYO(NKYYEA) = IYEAR
-        KEYO(NKYMON) = IMONTH
-        KEYO(NKYDAY) = IDAY
-        KEYO(NKYHOU) = IHOUR
-        KEYO(NKYMIN) = IMIN
-        IF(KPSEC.GT.0) THEN
-          KEYO(NKYSEC) = NINT(PVALUES(IREP+KPSEC))
-        ELSE
-          KEYO(NKYSEC) = 0
-        ENDIF
-        KEYO(NKYLNW) = NINT(PVALUES(IREP+KPLON) * 100 000.) + 18 000 000
-        KEYO(NKYLTS) = NINT(PVALUES(IREP+KPLAT) * 100 000.) +  9 000 000
-        KEYO(NKYLNE) = KEYO(NKYLNW)
-        KEYO(NKYLTN) = KEYO(NKYLTS)
-        KEYO(NKYNUM) = 1
+  KEYO(NKYYEA) = IYEAR
+  KEYO(NKYMON) = IMONTH
+  KEYO(NKYDAY) = IDAY
+  KEYO(NKYHOU) = IHOUR
+  KEYO(NKYMIN) = IMIN
+  IF(KPSEC > 0) THEN
+    KEYO(NKYSEC) = NINT(PVALUES(IREP+KPSEC))
+  ELSE
+    KEYO(NKYSEC) = 0
+  ENDIF
+  KEYO(NKYLNW) = NINT(PVALUES(IREP+KPLON) * 100000._JPRB) + 18000000
+  KEYO(NKYLTS) = NINT(PVALUES(IREP+KPLAT) * 100000._JPRB) +  9000000
+  KEYO(NKYLNE) = KEYO(NKYLNW)
+  KEYO(NKYLTN) = KEYO(NKYLTS)
+  KEYO(NKYNUM) = 1
 
 !*          1.4         INSERT STATION ID INTO KEY.
 
@@ -273,156 +332,154 @@
 !                       KEY ARE NOT DEFINED IN THE SETUP YET, HENCE
 !                       HARDCODED
 
-        IF(KSEC1I(NS1006).EQ.NBOTSATO.OR.
-     1     KSEC1I(NS1006).EQ.NBOTSATS.OR.
-     2     KSEC1I(NS1006).EQ.NBOTERS1    )      THEN
-          KEYO(NKYSID) = NINT(PVALUES(IREP+KPSTID))
-        ELSE
-          IF(KSEC1I(NS1006).EQ.NBOTPAOB.AND.
-     &       KSEC1I(NS1007).EQ.NBPAST01     ) THEN
-            CLSTAT='PAOB     '
-          ELSE
-            CLSTAT='         '
-            IF(KSTY.EQ.1) THEN
-              IBLOCK       = NINT(PVALUES(IREP+KPSTID ))
-              ISTAT        = NINT(PVALUES(IREP+KPSTID2))
-              ISTID        = IBLOCK*1000+ISTAT
-              WRITE(CLSTAT,'(I5.5)') ISTID
-            ELSEIF(KSTY.EQ.5) THEN
-              ISTID        = NINT(PVALUES(IREP+KPSTID ))
-              WRITE(CLSTAT,'(I5.5)') ISTID
-            ELSEIF(KSTY.EQ. 6.OR.
-     &             KSTY.EQ.11    ) THEN
-              ICH          = NINT(PVALUES(IREP+KPSTID ))
-              ILEN         = MOD(ICH,1000)
-              ICPOS        = ICH/1000
-              CLSTAT(1:ILEN)=CDVALS(ICPOS)(1:ILEN)
-            ELSE
-              WRITE(NOUT,'(''0ERROR IN SUBROUTINE SPLITCR'')')
-              WRITE(NOUT,'('' UNKNOWN BUFR CLASS'')')
-              WRITE(NOUT,'('' KTDEXPI(KPSTID)='',I10)') KTDEXPI(KPSTID)
-              WRITE(NOUT,'('' KSTY           ='',I10)') KSTY
-              CALL ENDRUN
-            ENDIF
-          ENDIF
+  IF(KSEC1I(NS1006) == NBOTSATO.OR.&
+   &KSEC1I(NS1006) == NBOTSATS.OR.&
+   &KSEC1I(NS1006) == NBOTERS1    )      THEN
+    KEYO(NKYSID) = NINT(PVALUES(IREP+KPSTID))
+  ELSE
+    IF(KSEC1I(NS1006) == NBOTPAOB.AND.KSEC1I(NS1007) == NBPAST01     ) THEN
+      CLSTAT='PAOB     '
+    ELSE
+      CLSTAT='         '
+      IF(KSTY == 1) THEN
+        IBLOCK       = NINT(PVALUES(IREP+KPSTID ))
+        ISTAT        = NINT(PVALUES(IREP+KPSTID2))
+        ISTID        = IBLOCK*1000+ISTAT
+        WRITE(CLSTAT,'(I5.5)') ISTID
+      ELSEIF(KSTY == 5) THEN
+        ISTID        = NINT(PVALUES(IREP+KPSTID ))
+        WRITE(CLSTAT,'(I5.5)') ISTID
+      ELSEIF(KSTY ==  6.OR.KSTY == 11    ) THEN
+        ICH          = NINT(PVALUES(IREP+KPSTID ))
+        ILEN         = MOD(ICH,1000)
+        ICPOS        = ICH/1000
+        CLSTAT(1:ILEN)=CDVALS(ICPOS)(1:ILEN)
+      ELSE
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE SPLITCR'')')
+        WRITE(NOUT,'('' UNKNOWN BUFR CLASS'')')
+        WRITE(NOUT,'('' KTDEXPI(KPSTID)='',I10)') KTDEXPI(KPSTID)
+        WRITE(NOUT,'('' KSTY           ='',I10)') KSTY
+        CALL ABOR1('SUBROUTINE SPLITCR')
+      ENDIF
+    ENDIF
 
-          DO J=1,9
-            KEYO(NKYSID+J)=ICHAR(CLSTAT(J:J))
-          ENDDO
-        ENDIF
+    DO J=1,9
+      KEYO(NKYSID+J)=ICHAR(CLSTAT(J:J))
+    ENDDO
+  ENDIF
 
 !*          1.5         INSERT KEY INTO SECTION 2
 
 
 !*          1.5.1       COPY SECTION 2
 
-        DO J=1,NPSEC2
-          KSEC2O(J)=KSEC2I(J)
-        ENDDO
+  DO J=1,NPSEC2
+    KSEC2O(J)=KSEC2I(J)
+  ENDDO
 
 !*          1.5.2       ENCODE KEY
 
-        IERR = 0
-        CALL BUPKEY(KEYO,KSEC1O,KSEC2O,IERR)
+  IERR = 0
+  CALL BUPKEY(KEYO,KSEC1O,KSEC2O,IERR)
 
 !*          1.5.3       ERROR HANDLING
 
-        IF(IERR.NE.0) THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE SPLITCR'')')
-          WRITE(NOUT,'('' ERROR INSERTING KEY INTO SECTION 2'')')
-          WRITE(NOUT,'('' IERR               = '',I10)') IERR
-          WRITE(NOUT,'('' REPORT (PAKET) NO. = '',I10)') KREPUQN
-          WRITE(NOUT,'('' PAKET ELEMENT NO.  = '',I10)') JN
-          WRITE(NOUT,'('' KEY ENCODER ARGUMENTS LIST:'')')
-          WRITE(NOUT,'('' SECTION 1'')')
-          DO JO = 1 , NPSEC1
-            WRITE(NOUT,'('' '',I5,1X,I10)') JO,KSEC1O(JO)
-          ENDDO
-          WRITE(NOUT,'('' SECTION 2'')')
-          DO JO = 1 , NPSEC2
-            WRITE(NOUT,'('' '',I5,1X,I10)') JO,KSEC2O(JO)
-          ENDDO
-          WRITE(NOUT,'('' KEY'')')
-          DO JO = 1 , NPKEY
-            WRITE(NOUT,'('' '',I5,1X,I10)') JO,KEYO  (JO)
-          ENDDO
+  IF(IERR /= 0) THEN
+    WRITE(NOUT,'(''0ERROR IN SUBROUTINE SPLITCR'')')
+    WRITE(NOUT,'('' ERROR INSERTING KEY INTO SECTION 2'')')
+    WRITE(NOUT,'('' IERR               = '',I10)') IERR
+    WRITE(NOUT,'('' REPORT (PAKET) NO. = '',I10)') KREPUQN
+    WRITE(NOUT,'('' PAKET ELEMENT NO.  = '',I10)') JN
+    WRITE(NOUT,'('' KEY ENCODER ARGUMENTS LIST:'')')
+    WRITE(NOUT,'('' SECTION 1'')')
+    DO JO = 1 , NPSEC1
+      WRITE(NOUT,'('' '',I5,1X,I10)') JO,KSEC1O(JO)
+    ENDDO
+    WRITE(NOUT,'('' SECTION 2'')')
+    DO JO = 1 , NPSEC2
+      WRITE(NOUT,'('' '',I5,1X,I10)') JO,KSEC2O(JO)
+    ENDDO
+    WRITE(NOUT,'('' KEY'')')
+    DO JO = 1 , NPKEY
+      WRITE(NOUT,'('' '',I5,1X,I10)') JO,KEYO  (JO)
+    ENDDO
 
 !*          1.5.4       WRITE OUT FOR DEBUGGING
 
-          ILENIN = NPKEY
-          ILENOUT= ILENIN
-          IUNIT  = NBUGEN
-          CLUNIT = CBUGEN
-          IUNITS = 0  
-          IORQTYP  = NIORQTYP(21)
-          CLFILEN  = 'ORDINARY'
-          IFILETYP = NFILETYP( 2)
+    ILENIN = NPKEY
+    ILENOUT= ILENIN
+    IUNIT  = NBUGEN
+    CLUNIT = CBUGEN
+    IUNITS = 0
+    IORQTYP  = NIORQTYP(21)
+    CLFILEN  = 'ORDINARY'
+    IFILETYP = NFILETYP( 2)
 
-          CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &     KEYO ,ILENIN,ILENOUT,IUNITS)  
+    CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+     &KEYO ,ILENIN,ILENOUT,IUNITS)  
 !    1              PKEYO,ILENIN,ILENOUT,IUNITS)  
 
-          ILENIN = NPSEC1
-          ILENOUT= ILENIN
-          CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &     KSEC1O,ILENIN,ILENOUT,IUNITS)  
+    ILENIN = NPSEC1
+    ILENOUT= ILENIN
+    CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+     &KSEC1O,ILENIN,ILENOUT,IUNITS)  
 !    1              PSEC1O,ILENIN,ILENOUT,IUNITS)  
 
-          ILENIN = NPSEC2
-          ILENOUT= ILENIN
-          CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &     KSEC2O,ILENIN,ILENOUT,IUNITS)  
+    ILENIN = NPSEC2
+    ILENOUT= ILENIN
+    CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+     &KSEC2O,ILENIN,ILENOUT,IUNITS)  
 !    1              PSEC2O,ILENIN,ILENOUT,IUNITS)  
 
-          WRITE(NOUT,'('' DEBUGGING PARAMETERS SAVED ON ENCODING'',
-     &     '' DEBUG FILE'')')
-          CALL ENDRUN
-        ENDIF
+    WRITE(NOUT,'('' DEBUGGING PARAMETERS SAVED ON ENCODING'',&
+     &'' DEBUG FILE'')')
+    CALL ABOR1('SUBROUTINE SPLITCR')
+  ENDIF
 
 !*          1.6         SET COMPRESSED DATA BIT OF KSEC3I(4) TO
 !                       UNCOMPRESSED (IE 0). (THIS IS BIT 2 OF AN 8-BIT
 !                       VALUE, WHERE BIT 1 IS THE LEFTMOST BIT)
-        DO J=1,NPSEC3
-          KSEC3O(J)=KSEC3I(J)
-        ENDDO
-        KSEC3O(NS3003) = 1
-        KSEC3O(NS3004) = IBCLR(KSEC3O(NS3004),NCMPBBP)
+  DO J=1,NPSEC3
+    KSEC3O(J)=KSEC3I(J)
+  ENDDO
+  KSEC3O(NS3003) = 1
+  KSEC3O(NS3004) = IBCLR(KSEC3O(NS3004),NCMPBBP)
 
 !*          1.7         ENCODE SINGLE BUFR REPORT
 
-        ILENO = NPBFLI
-        IN    = JN
-        IDIM1 = KDIM1
-        IDIM2 = KDIM1
-        CALL ENCBUFR(KREPUQN,IN,LLDEBUG,
-     &   KBUFO,PBUFO,ILENO,KDATA,PDATA,
-     &   KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO , 
-     &   PSUPO,PSEC0O,PSEC1O,PSEC2O,PSEC3O,PSEC4O,PKEYO, 
-     &   KTDLSTO,PTDLSTO,KTDLENO,
-     &   KTDEXPO,PTDEXPO,KTDEXLO,
-     &   PVALUES(IREP+1),CDNAMES,CDUNITS,CDVALS(IREP+1),
-     &   IDIM1,IDIM2)
+  ILENO = NPBFLI
+  IN    = JN
+  IDIM1 = KDIM1
+  IDIM2 = KDIM1
+  CALL ENCBUFR(KREPUQN,IN,LLDEBUG,&
+   &KBUFO,PBUFO,ILENO,KDATA,PDATA,&
+   &KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO , &
+   &PSUPO,PSEC0O,PSEC1O,PSEC2O,PSEC3O,PSEC4O,PKEYO, &
+   &KTDLSTO,PTDLSTO,KTDLENO,&
+   &KTDEXPO,PTDEXPO,KTDEXLO,&
+   &PVALUES(IREP+1),CDNAMES,CDUNITS,CDVALS(IREP+1),&
+   &IDIM1,IDIM2)
 
 !*          1.8         ADD BUFR REPORT
 
-        KLENO = ILENO
-        IF(LDADDREP)         THEN
-          IUNIT = NTEMPBF(KSLOT)
-          CLUNIT= CTEMPBF(KSLOT)
-          CALL ADDBUFRR(PBUFO   ,KBUFO   ,ILENO  ,
-     &     KSLOT   ,IUNIT   ,CLUNIT ,
-     &     PGLOBBUF,KGLOBBUF,KGLBUFP,
-     &     KBUFMEL ,KBUFARL ,KNOBUFM )
-        ENDIF
+  KLENO = ILENO
+  IF(LDADDREP)         THEN
+    IUNIT = NTEMPBF(KSLOT)
+    CLUNIT= CTEMPBF(KSLOT)
+    CALL ADDBUFRR(PBUFO   ,KBUFO   ,ILENO  ,&
+     &KSLOT   ,IUNIT   ,CLUNIT ,&
+     &PGLOBBUF,KGLOBBUF,KGLBUFP,&
+     &KBUFMEL ,KBUFARL ,KNOBUFM )
+  ENDIF
 
 !*          1.9         CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !*       3.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SPLITCR
+RETURN
+END SUBROUTINE SPLITCR

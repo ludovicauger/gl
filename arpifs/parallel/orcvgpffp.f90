@@ -1,4 +1,4 @@
-      SUBROUTINE ORCVGPFFP(PRCV,PFLD,KPARAM,KLEVEL)
+SUBROUTINE ORCVGPFFP(PRCV,PFLD,KPARAM,KLEVEL)
 
 !**** *orcvgpf * - Routine to receive a distributed output grid point field
 !                  FULL-POS Dimensions
@@ -43,59 +43,74 @@
 !        Original : 97-07-28
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
-      USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
+USE YOMFPG   , ONLY : NFPLEV   ,NFPRGPG  ,NFPRGPLX
 
-      REAL PRCV (NFPRGPG)
-      REAL PFLD (NFPRGPLX)
 
-      DO JB=1,NPRGPEW
-        DO JA=1,NPRGPNS
+IMPLICIT NONE
 
-          IF( NPROC.GT.1 )THEN
 
-            CALL SET2PE(IRCV,JA,JB,0,0)
-            ITAG = MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+IRCV
-            ILENB = NFPRGPLX
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEVEL
+INTEGER_M :: KPARAM
 
-            ILENR0=0
-            DO JJ=1,NFPRGPG
-              IF( NUMPROCFP(JJ).EQ.IRCV ) ILENR0=ILENR0+1
-              IF( ILENR0.GT.0 ) EXIT
-            ENDDO
 
-            IF ( ILENR0.GT.0 ) THEN
-              CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),
-     &                    ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
-            ENDIF
 
-            IF( IERR.LT.0 )THEN
-              CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
-            ENDIF
+REAL_B :: PRCV (NFPRGPG)
+REAL_B :: PFLD (NFPRGPLX)
 
-            ILENR0=0
-            DO JJ=1,NFPRGPG
-              IF( NUMPROCFP(JJ).EQ.IRCV ) THEN
-                ILENR0=ILENR0+1
-                PRCV(JJ)=PFLD(ILENR0)
-              ENDIF
-            ENDDO
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, ILENB, ILENR, ILENR0, IRCV, ISENDER,&
+             &ITAG, ITAGR, JA, JB, JJ
 
-          ELSE
 
-            DO JJ=1,NFPRGPG
-              PRCV(JJ)=PFLD(JJ)
-            ENDDO
+DO JB=1,NPRGPEW
+  DO JA=1,NPRGPNS
 
-          ENDIF
-          
-        ENDDO
+    IF( NPROC > 1 )THEN
+
+      CALL SET2PE(IRCV,JA,JB,0,0)
+      ITAG = MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NPROC+IRCV
+      ILENB = NFPRGPLX
+
+      ILENR0=0
+      DO JJ=1,NFPRGPG
+        IF( NUMPROCFP(JJ) == IRCV ) ILENR0=ILENR0+1
+        IF( ILENR0 > 0 ) EXIT
       ENDDO
-      
-      RETURN
-      END SUBROUTINE ORCVGPFFP
+
+      IF ( ILENR0 > 0 ) THEN
+        CALL MPE_RECV(PFLD,ILENB,MREALT,NPRCIDS(IRCV),&
+         &ITAG,0,0,0,ILENR,ISENDER,ITAGR,IERR)
+      ENDIF
+
+      IF( IERR < 0 )THEN
+        CALL ABOR1(' ORCVGPF: GG ERROR IN MPE_RECV')
+      ENDIF
+
+      ILENR0=0
+      DO JJ=1,NFPRGPG
+        IF( NUMPROCFP(JJ) == IRCV ) THEN
+          ILENR0=ILENR0+1
+          PRCV(JJ)=PFLD(ILENR0)
+        ENDIF
+      ENDDO
+
+    ELSE
+
+      DO JJ=1,NFPRGPG
+        PRCV(JJ)=PFLD(JJ)
+      ENDDO
+
+    ENDIF
+
+  ENDDO
+ENDDO
+
+RETURN
+END SUBROUTINE ORCVGPFFP

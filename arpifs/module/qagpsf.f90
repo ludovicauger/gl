@@ -1,7 +1,11 @@
-      MODULE QAGPSF
+MODULE QAGPSF
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !****   QAGPSF : CONTIENT DES CHAMPS SPECIFIQUES A CANARI
@@ -14,10 +18,10 @@
 !     RSGHUM   : SIGMA HU calcule par CANARI.
 !     RSGSST   : SIGMA SST calcule par CANARI.
 
-      REAL,ALLOCATABLE:: RSGHUM(:,:) 
-      REAL,ALLOCATABLE:: RCAPER(:,:,:) 
-      REAL,ALLOCATABLE:: RSGPHI(:,:) 
-      REAL,ALLOCATABLE:: RSGSST(:) 
+REAL_B,ALLOCATABLE:: RSGHUM(:,:)
+REAL_B,ALLOCATABLE:: RCAPER(:,:,:)
+REAL_B,ALLOCATABLE:: RSGPHI(:,:)
+REAL_B,ALLOCATABLE:: RSGSST(:)
 
 !****-------------------------------------------------------------------
-      END MODULE QAGPSF
+END MODULE QAGPSF

@@ -1,10 +1,10 @@
-      SUBROUTINE CRSCBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,
-     &                    PREPORT ,KREPORT ,KREPLEN ,KHEADERL,
-     &                    PBODYE  ,KBODYE  ,KBODYEL ,
-     &                    KBODYEFL,KBODYERL,KBODYETL,
-     &                    KDATEV2 ,
-     &                    PBEAZAN ,PBEINAN ,PKP     ,
-     &                    PINREFS ,PINRESS ,PDIRSK                     )
+SUBROUTINE CRSCBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE ,&
+                    &PREPORT ,KREPORT ,KREPLEN ,KHEADERL,&
+                    &PBODYE  ,KBODYE  ,KBODYEL ,&
+                    &KBODYEFL,KBODYERL,KBODYETL,&
+                    &KDATEV2 ,&
+                    &PBEAZAN ,PBEINAN ,PKP     ,&
+                    &PINREFS ,PINRESS ,PDIRSK                     )
 
 !**** SUBROUTINE CRSCBODE - BODY ENTRY (SCAT. DEPENDENT PART)
 
@@ -69,20 +69,49 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
-      USE YOMCOCTP , ONLY : NSCATT
-      USE YOMCMBDY , ONLY : NCMDEV2  ,NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,
-     &            NCMSCIRF ,NCMSCIRS ,NCMSCDIS
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
+USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
+USE YOMCOCTP , ONLY : NSCATT
+USE YOMCMBDY , ONLY : NCMDEV2  ,NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,&
+            &NCMSCIRF ,NCMSCIRS ,NCMSCDIS
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEFL
+INTEGER_M :: KBODYEL
+INTEGER_M :: KBODYERL
+INTEGER_M :: KBODYETL
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KDATEV2
+INTEGER_M :: KHEADERL
+INTEGER_M :: KNOBDYE
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KREPLEN
+
+!     DUMMY REAL SCALARS
+REAL_B :: PBEAZAN
+REAL_B :: PBEINAN
+REAL_B :: PDIRSK
+REAL_B :: PINREFS
+REAL_B :: PINRESS
+REAL_B :: PKP
+
+REAL_B ::PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+INTEGER_M ::KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPOS
+
 
 !-----------------------------------------------------------------------
 
@@ -94,52 +123,52 @@
 
 !*          1.1         GET A BODY ENTRY POSITION
 
-      IPOS = KBODYEFL + KBODYERL
+IPOS = KBODYEFL + KBODYERL
 
 !*          1.2         SCATT
 
-      IF(KOBTYP.EQ.NSCATT)      THEN
+IF(KOBTYP == NSCATT)      THEN
 
 !*          1.2.1       DATUM EVENTS (PART 2)
 
-        KBODYE(IPOS+NCMDEV2(KCDSQNO,KOBSQNO)) = KDATEV2
+  KBODYE(IPOS+NCMDEV2(KCDSQNO,KOBSQNO)) = KDATEV2
 
 !*          1.2.2       BEAM AZIMUTH ANGLE
 
-        PBODYE(IPOS+NCMSCBAA) = PBEAZAN
+  PBODYE(IPOS+NCMSCBAA) = PBEAZAN
 
 !*          1.2.3       BEAM INCIDENCE ANGLE
 
-        PBODYE(IPOS+NCMSCBIA) = PBEINAN
+  PBODYE(IPOS+NCMSCBIA) = PBEINAN
 
 !*          1.2.4       Kp (INSTRUMENT NOISE)
 
-        PBODYE(IPOS+NCMSCKP ) = PKP
+  PBODYE(IPOS+NCMSCKP ) = PKP
 
 !*          1.2.5       INVERSION RESIDUAL OF FIRST SOLUTION
 
-        PBODYE(IPOS+NCMSCIRF) = PINREFS
+  PBODYE(IPOS+NCMSCIRF) = PINREFS
 
 !*          1.2.6       INVERSION RESIDUAL OF SECOND SOLUTION
 
-        PBODYE(IPOS+NCMSCIRS) = PINRESS
+  PBODYE(IPOS+NCMSCIRS) = PINRESS
 
 !*          1.2.7       DIRECTIONAL SKILL
 
-        PBODYE(IPOS+NCMSCDIS) = PDIRSK
+  PBODYE(IPOS+NCMSCDIS) = PDIRSK
 
 !*          1.3         UNKNOWN OBS. TYPE
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE CRSCBODE'')')
-        WRITE(NOUT,'('' OBS. TYPE NOT SCAT.:'',I10)') KOBTYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE CRSCBODE'')')
+  WRITE(NOUT,'('' OBS. TYPE NOT SCAT.:'',I10)') KOBTYP
+  CALL ABOR1('SUBROUTINE CRSCBODE')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE CRSCBODE
+RETURN
+END SUBROUTINE CRSCBODE

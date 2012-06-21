@@ -1,7 +1,7 @@
-      SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-     &                 ,KFLDN,KFLDX,KBUF
-     &                 ,PDLAT,PDLO,KL0
-     &                 ,PXSL,PXF)
+SUBROUTINE LAIDLIOBS(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
+                 &,KFLDN,KFLDX,KBUF &
+                 &,PDLAT,PDLO,KL0 &
+                 &,PXSL,PXF)
 
 #ifdef DOC
 !**** *LAIDLIOBS  -  semi-LAgrangian scheme:
@@ -71,12 +71,35 @@
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
-      REAL PDLAT(KPROMB)
-      REAL PDLO (KPROMB,1:2)
-      INTEGER KL0(KPROMB,2,2)
-      REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUF
+INTEGER_M :: KFLDN
+INTEGER_M :: KFLDX
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KPROMB
+INTEGER_M :: KSTART
+
+REAL_B :: PDLAT(KPROMB)
+REAL_B :: PDLO (KPROMB,1:2)
+INTEGER_M :: KL0(KPROMB,2,2)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 !     OUTPUT:
-      REAL PXF (KPROMB,KFLEV)
+REAL_B :: PXF (KPROMB,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IP11, IP12, IP21, IP22, JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDLAT, ZDLO1, ZDLO2, ZVALLO1, ZVALLO2
+
 
 !     ------------------------------------------------------------------
 
@@ -84,29 +107,29 @@
 !              ---------------
 
 
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances.
 
-          ZDLAT =PDLAT(JROF)
+    ZDLAT =PDLAT(JROF)
 
-          ZDLO1 =PDLO(JROF,1)
-          ZDLO2 =PDLO(JROF,2)
+    ZDLO1 =PDLO(JROF,1)
+    ZDLO2 =PDLO(JROF,2)
 
-          IP11 = KL0(JROF,1,1)+(JLEV-1)*KPROMA
-          IP12 = KL0(JROF,1,2)+(JLEV-1)*KPROMA
-          IP21 = KL0(JROF,2,1)+(JLEV-1)*KPROMA
-          IP22 = KL0(JROF,2,2)+(JLEV-1)*KPROMA
+    IP11 = KL0(JROF,1,1)+(JLEV-1)*KPROMA
+    IP12 = KL0(JROF,1,2)+(JLEV-1)*KPROMA
+    IP21 = KL0(JROF,2,1)+(JLEV-1)*KPROMA
+    IP22 = KL0(JROF,2,2)+(JLEV-1)*KPROMA
 
 !     Interpolation.
 
-          ZVALLO1=PXSL(IP11) + ZDLO1*( PXSL(IP12)-PXSL(IP11) )
-          ZVALLO2=PXSL(IP21) + ZDLO2*( PXSL(IP22)-PXSL(IP21) )
-          PXF(JROF,JLEV)= ZVALLO1 + ZDLAT*(ZVALLO2-ZVALLO1)
+    ZVALLO1=PXSL(IP11) + ZDLO1*( PXSL(IP12)-PXSL(IP11) )
+    ZVALLO2=PXSL(IP21) + ZDLO2*( PXSL(IP22)-PXSL(IP21) )
+    PXF(JROF,JLEV)= ZVALLO1 + ZDLAT*(ZVALLO2-ZVALLO1)
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE LAIDLIOBS
+RETURN
+END SUBROUTINE LAIDLIOBS

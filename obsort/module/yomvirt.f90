@@ -1,28 +1,32 @@
-      MODULE yomvirt
-c
-c..   To hold data structures for virtual PE handling
-c
-c     Sami Saarinen, ECMWF, 20/1/1998
-c
+MODULE yomvirt
 
-      implicit none
+!..   To hold data structures for virtual PE handling
 
-      integer :: vnproc
-      integer :: vnprocA
-      integer :: vnprocB
+!     Sami Saarinen, ECMWF, 20/1/1998
 
-      logical :: is_virtual
-      logical :: forced_virtual
 
-      integer :: nrrpes         ! No. of "round-robin" virtual PEs
 
-c--   My round robin (virtual) PEs
-      integer, allocatable :: myrrpe(:)  ! Length = nrrpes
-      
-c--   Direct access to a myrrpe() element
-      integer, allocatable :: nrridx(:)  ! Length = vnproc
+#include "tsmbkind.h"
 
-c--   A truth table to tell whether particular virtual-PE# is mine
-      logical, allocatable :: is_myrrpe(:) ! Length = vnproc + 1
+IMPLICIT NONE
 
-      END MODULE yomvirt
+
+INTEGER_M :: vnproc
+INTEGER_M :: vnprocA
+INTEGER_M :: vnprocB
+
+logical :: is_virtual
+logical :: forced_virtual
+
+INTEGER_M :: nrrpes         ! No. of "round-robin" virtual PEs
+
+!--   My round robin (virtual) PEs
+INTEGER_M, allocatable :: myrrpe(:)  ! Length = nrrpes
+
+!--   Direct access to a myrrpe() element
+INTEGER_M, allocatable :: nrridx(:)  ! Length = vnproc
+
+!--   A truth table to tell whether particular virtual-PE# is mine
+logical, allocatable :: is_myrrpe(:) ! Length = vnproc + 1
+
+END MODULE yomvirt

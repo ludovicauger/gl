@@ -1,7 +1,9 @@
-      SUBROUTINE UPDSPTB(KM,KFIELD,POA,PSPEC)
+SUBROUTINE UPDSPTB(KM,KFIELD,POA,PSPEC)
 
-      USE YOMDIM   , ONLY : NLED4
-      USE YOMLAP   , ONLY : NLTN     ,NATM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLED4
+USE YOMLAP   , ONLY : NLTN     ,NATM0
 
 #ifdef DOC
 
@@ -46,11 +48,17 @@
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)  :: KM,KFIELD
-      REAL   ,INTENT(IN)  :: POA(NLED4,2*KFIELD)
-      REAL   ,INTENT(OUT) :: PSPEC(:,:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KM,KFIELD
+REAL_B   ,INTENT(IN)  :: POA(NLED4,2*KFIELD)
+REAL_B   ,INTENT(OUT) :: PSPEC(:,:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JFLD, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -59,34 +67,34 @@
 
 
 !*       1.1   KM=0
-      IF (KM.EQ.0) THEN
-        DO JN=2,NLTN(KM)
-          INM=NATM0(KM)+NLTN(JN)*2
+IF (KM == 0) THEN
+  DO JN=2,NLTN(KM)
+    INM=NATM0(KM)+NLTN(JN)*2
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JFLD=1,KFIELD
-            IR=2*(JFLD-1)+1
-            PSPEC(JFLD,INM  )= POA(JN,IR)
-            PSPEC(JFLD,INM+1)= 0.
-          ENDDO
-        ENDDO
+    DO JFLD=1,KFIELD
+      IR=2*(JFLD-1)+1
+      PSPEC(JFLD,INM  )= POA(JN,IR)
+      PSPEC(JFLD,INM+1)= _ZERO_
+    ENDDO
+  ENDDO
 
 !*       1.2   KM!=0
-      ELSE
-        DO JN=2,NLTN(KM)
-          INM=NATM0(KM)+(NLTN(JN)-KM)*2
+ELSE
+  DO JN=2,NLTN(KM)
+    INM=NATM0(KM)+(NLTN(JN)-KM)*2
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JFLD=1,KFIELD
-            IR=2*(JFLD-1)+1
-            II=IR+1
-            PSPEC(JFLD,INM  )= POA(JN,IR)
-            PSPEC(JFLD,INM+1)= POA(JN,II)
-          ENDDO
-        ENDDO
-      ENDIF
+    DO JFLD=1,KFIELD
+      IR=2*(JFLD-1)+1
+      II=IR+1
+      PSPEC(JFLD,INM  )= POA(JN,IR)
+      PSPEC(JFLD,INM+1)= POA(JN,II)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDSPTB
+RETURN
+END SUBROUTINE UPDSPTB

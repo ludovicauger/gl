@@ -1,11 +1,15 @@
-      MODULE QAMCOK
+MODULE QAMCOK
 
-      USE PARDIMO
+#include "tsmbkind.h"
 
-      USE QAPAVU
+USE PARDIMO
 
-      IMPLICIT NONE
-      SAVE
+USE QAPAVU
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QAMCOK : Definition des  coefficients de rejet utilises lors
@@ -15,6 +19,6 @@
 !****-------------------------------------------------------------------
 !     RCOEFK : coefficients de rejet pour les differents controles
 
-      REAL RCOEFK(JPNOTP,0:JPNVX) 
+REAL_B :: RCOEFK(JPNOTP,0:JPNVX)
 !****-------------------------------------------------------------------
-      END MODULE QAMCOK
+END MODULE QAMCOK

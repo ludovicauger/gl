@@ -1,7 +1,11 @@
-      MODULE YOMIOPNH
+MODULE YOMIOPNH
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -9,7 +13,7 @@
 
 ! NG3NH95   : NUMBER OF 3D FIELDS - (NFLEV)
 
-      INTEGER NG3NH95 
+INTEGER_M :: NG3NH95
 
 !     ------------------------------------------------------------------
-      END MODULE YOMIOPNH
+END MODULE YOMIOPNH

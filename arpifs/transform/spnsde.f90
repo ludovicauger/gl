@@ -1,8 +1,10 @@
-      SUBROUTINE SPNSDE(KM,KFIELD,PEPSNM,PF,PNSD)
+SUBROUTINE SPNSDE(KM,KFIELD,PEPSNM,PF,PNSD)
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NTMAX    ,NLEI1
-      USE YOMLAP   , ONLY : RN
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NTMAX    ,NLEI1
+USE YOMLAP   , ONLY : RN
 
 #ifdef DOC
 
@@ -56,11 +58,17 @@
 !        Modified : 97-01-29 M.Hamrud - cleaning/F90
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN) :: KM,KFIELD
-      REAL, INTENT(IN) :: PEPSNM(0:NTMAX+2)
-      REAL, INTENT(IN) :: PF(NLEI1,2*KFIELD)
-      REAL, INTENT(OUT) :: PNSD(NLEI1,2*KFIELD)
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN) :: KM,KFIELD
+REAL_B, INTENT(IN) :: PEPSNM(0:NTMAX+2)
+REAL_B, INTENT(IN) :: PF(NLEI1,2*KFIELD)
+REAL_B, INTENT(OUT) :: PNSD(NLEI1,2*KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJ, ISKIP, J, JN
+
 
 
 !     ------------------------------------------------------------------
@@ -71,21 +79,21 @@
 
 !*       1.1      COMPUTE
 
-      IF(KM.EQ.0) THEN
-        ISKIP = 2
-      ELSE
-        ISKIP = 1
-      ENDIF
+IF(KM == 0) THEN
+  ISKIP = 2
+ELSE
+  ISKIP = 1
+ENDIF
 
-      DO JN=KM,NSMAX+1
-        IJ = NSMAX+3-JN
-        DO J=1,2*KFIELD,ISKIP
-          PNSD(IJ,J) = -RN(JN-1)*PEPSNM(JN  )*PF(IJ+1,J)+
-     &                  RN(JN+2)*PEPSNM(JN+1)*PF(IJ-1,J)
-        ENDDO
-      ENDDO
+DO JN=KM,NSMAX+1
+  IJ = NSMAX+3-JN
+  DO J=1,2*KFIELD,ISKIP
+    PNSD(IJ,J) = -RN(JN-1)*PEPSNM(JN  )*PF(IJ+1,J)+&
+     &RN(JN+2)*PEPSNM(JN+1)*PF(IJ-1,J)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPNSDE
+RETURN
+END SUBROUTINE SPNSDE

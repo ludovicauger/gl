@@ -1,12 +1,16 @@
-      MODULE QACTAN
+MODULE QACTAN
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !-----------------------------------------------------------------------
 !    QACTAN : contient les parametres definissant le domaine vertical
 !    ------   sur lequel est effectuee l'analyse
-!
+
 !  Auteur        : C. Blondin    09/90
 !  Modifications : PhC 03/96      FT 02/98
 !-----------------------------------------------------------------------
@@ -14,7 +18,7 @@
 !  NCANLS : indice maxi de niveau modele du domaine d'analyse
 !-----------------------------------------------------------------------
 
-      INTEGER NCANLI 
-      INTEGER NCANLS 
+INTEGER_M :: NCANLI
+INTEGER_M :: NCANLS
 
-      END MODULE QACTAN
+END MODULE QACTAN

@@ -1,13 +1,14 @@
-      SUBROUTINE CPQSOL(KPROMA,KSTART,KPROF
-     &                 ,PRES,PTS0,PQS,PQSATS,PQSOL)
+SUBROUTINE CPQSOL(KPROMA,KSTART,KPROF,PRES,PTS0,PQS,PQSATS,PQSOL)
 
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY   , ONLY : LNEIGE
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
+USE YOMPHY   , ONLY : LNEIGE
 
 #ifdef DOC
 
@@ -60,40 +61,56 @@
 !        Original : K. YESSAD (after CPDYN), 11 DEC 1992.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
 
 
 !     ------------------------------------------------------------------
 
 !*    INPUT.
-      REAL PRES  (KPROMA,0:NFLEVG)
-      REAL PTS0  (KPROMA)
-      REAL PQS   (KPROMA)
-      REAL PQSATS(KPROMA)
+REAL_B :: PRES  (KPROMA,0:NFLEVG)
+REAL_B :: PTS0  (KPROMA)
+REAL_B :: PQS   (KPROMA)
+REAL_B :: PQSATS(KPROMA)
 !     OUTPUT.
-      REAL PQSOL (KPROMA)
+REAL_B :: PQSOL (KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDELT0, ZES0, ZHU, ZQSATS0
+
 
 #include "fcttrm.h"
 
 
-      DO JROF=KSTART,KPROF
+DO JROF=KSTART,KPROF
 
-        ZHU=PQS(JROF)*(1.+RETV*PQSATS(JROF))/(PQSATS(JROF)*
-     &   (1.+RETV*PQS(JROF)))
+  ZHU=PQS(JROF)*(_ONE_+RETV*PQSATS(JROF))/(PQSATS(JROF)*&
+   &(_ONE_+RETV*PQS(JROF)))
 
-        IF (LNEIGE) THEN
-          ZDELT0 = MAX(0.,SIGN(1.,RTT-PTS0(JROF)))
-        ELSE
-          ZDELT0 = 0.
-        ENDIF
+  IF (LNEIGE) THEN
+    ZDELT0 = MAX(_ZERO_,SIGN(_ONE_,RTT-PTS0(JROF)))
+  ELSE
+    ZDELT0 = _ZERO_
+  ENDIF
 
-        ZES0 = FOEW(PTS0(JROF),ZDELT0)
-        ZQSATS0=FOQS(ZES0/PRES(JROF,NFLEVG))
-        PQSOL(JROF)=ZHU*ZQSATS0/(1.+RETV*ZQSATS0*(1.-ZHU))
+  ZES0 = FOEW(PTS0(JROF),ZDELT0)
+  ZQSATS0=FOQS(ZES0/PRES(JROF,NFLEVG))
+  PQSOL(JROF)=ZHU*ZQSATS0/(_ONE_+RETV*ZQSATS0*(_ONE_-ZHU))
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CPQSOL
+RETURN
+END SUBROUTINE CPQSOL

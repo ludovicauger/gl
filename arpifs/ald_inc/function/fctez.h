@@ -1,16 +1,22 @@
-C ---------------------------------------------------------------
+! ---------------------------------------------------------------
 #ifdef DOC
-C
-C These functions are used to compute the relaxation coefficient:
-C
-C FEZBP and FEZBM are the profiles of the relaxation coefficient
-C
-C FEZE is the exponent e of z**e=x**e+y**e
+!
+! These functions are used to compute the relaxation coefficient:
+!
+! FEZBP and FEZBM are the profiles of the relaxation coefficient
+!
+! FEZE is the exponent e of z**e=x**e+y**e
 #endif
-      FEZBP(PZ,PEPA)=(PEPA+1.)*PZ**PEPA-PEPA*PZ**(PEPA+1.)
-C
-      FEZBM(PZ,PEPA)=1.-(PEPA+1.)*(1.-PZ)**PEPA
-     1               +PEPA*(1.-PZ)**(PEPA+1.)
-C
-      FEZE(PZ,PALP,KNA,KMA)=1./(PALP*(PZ**KNA)*((1.-PZ)**KMA))
-C ------------------------------------------------------------------
+!
+REAL_B :: FEZBP, FEZBM, FEZE
+REAL_B :: PZ, PEPA, PALP
+INTEGER_M :: KNA, KMA
+!
+FEZBP(PZ,PEPA)=(PEPA+_ONE_)*PZ**PEPA-PEPA*PZ**(PEPA+_ONE_)
+!
+FEZBM(PZ,PEPA)=_ONE_-(PEPA+_ONE_)*(_ONE_-PZ)**PEPA &
+              &+PEPA*(_ONE_-PZ)**(PEPA+_ONE_)
+!
+FEZE(PZ,PALP,KNA,KMA)=_ONE_/(PALP*(PZ**KNA)*((_ONE_-PZ)**KMA))
+! ------------------------------------------------------------------
+

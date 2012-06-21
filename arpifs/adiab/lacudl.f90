@@ -1,5 +1,4 @@
-      SUBROUTINE LACUDL(KPROMA,KGLN,KGLX,KFLDX,KSTABUF,KLOEN,KDLON
-     &                 ,PCUDWL,PU,PDU)
+SUBROUTINE LACUDL(KPROMA,KGLN,KGLX,KFLDX,KSTABUF,KLOEN,KDLON,PCUDWL,PU,PDU)
 
 #ifdef DOC
 
@@ -70,64 +69,82 @@
 #endif
 
 !     INPUT:
-      INTEGER KSTABUF(KGLN:KGLX)
-      INTEGER KLOEN(KGLN:KGLX)
-      REAL PCUDWL(-7:7)
-      REAL PU(KPROMA,KFLDX)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDLON
+INTEGER_M :: KFLDX
+INTEGER_M :: KGLN
+INTEGER_M :: KGLX
+INTEGER_M :: KPROMA
+
+INTEGER_M :: KSTABUF(KGLN:KGLX)
+INTEGER_M :: KLOEN(KGLN:KGLX)
+REAL_B :: PCUDWL(-7:7)
+REAL_B :: PU(KPROMA,KFLDX)
 !     OUTPUT:
-      REAL PDU(KPROMA,KFLDX)
+REAL_B :: PDU(KPROMA,KFLDX)
 !     LOCAL
-      REAL ZU(-6:KDLON+7,KFLDX)
-      REAL ZDU(-6:KDLON+7,KFLDX)
+REAL_B :: ZU(-6:KDLON+7,KFLDX)
+REAL_B :: ZDU(-6:KDLON+7,KFLDX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILOEN, ISTABUF, JF, JGL, JLON
+
 
 !     ------------------------------------------------------------------
 
-      DO JGL = KGLN, KGLX
+DO JGL = KGLN, KGLX
 
-        ISTABUF=KSTABUF(JGL)
-        ILOEN=KLOEN(JGL)
+  ISTABUF=KSTABUF(JGL)
+  ILOEN=KLOEN(JGL)
 
-        DO JF=1,KFLDX
-          DO JLON=1,ILOEN
-            ZU(JLON,JF)=PU(ISTABUF+JLON,JF)
-          ENDDO
-        ENDDO
+  DO JF=1,KFLDX
+    DO JLON=1,ILOEN
+      ZU(JLON,JF)=PU(ISTABUF+JLON,JF)
+    ENDDO
+  ENDDO
 
-        DO JLON=-6,0
-          DO JF=1,KFLDX
-            ZU(JLON,JF)=ZU(JLON+ILOEN,JF)
-          ENDDO
-        ENDDO
+  DO JLON=-6,0
+    DO JF=1,KFLDX
+      ZU(JLON,JF)=ZU(JLON+ILOEN,JF)
+    ENDDO
+  ENDDO
 
-        DO JLON=ILOEN+1,ILOEN+7
-          DO JF=1,KFLDX
-            ZU(JLON,JF)=ZU(JLON-ILOEN,JF)
-          ENDDO
-        ENDDO
+  DO JLON=ILOEN+1,ILOEN+7
+    DO JF=1,KFLDX
+      ZU(JLON,JF)=ZU(JLON-ILOEN,JF)
+    ENDDO
+  ENDDO
 
-        DO JF=1,KFLDX
-          DO JLON=1,ILOEN
-            ZDU(JLON,JF)=PCUDWL( 7)*(ZU(JLON+7,JF)-ZU(JLON-7,JF))
-     &                  +PCUDWL( 6)*(ZU(JLON+6,JF)-ZU(JLON-6,JF))
-     &                  +PCUDWL( 5)*(ZU(JLON+5,JF)-ZU(JLON-5,JF))
-     &                  +PCUDWL( 4)*(ZU(JLON+4,JF)-ZU(JLON-4,JF))
-     &                  +PCUDWL( 3)*(ZU(JLON+3,JF)-ZU(JLON-3,JF))
-     &                  +PCUDWL( 2)*(ZU(JLON+2,JF)-ZU(JLON-2,JF))
-     &                  +PCUDWL( 1)*(ZU(JLON+1,JF)-ZU(JLON-1,JF))
-          ENDDO
-        ENDDO
+  DO JF=1,KFLDX
+    DO JLON=1,ILOEN
+      ZDU(JLON,JF)=PCUDWL( 7)*(ZU(JLON+7,JF)-ZU(JLON-7,JF))&
+       &+PCUDWL( 6)*(ZU(JLON+6,JF)-ZU(JLON-6,JF))&
+       &+PCUDWL( 5)*(ZU(JLON+5,JF)-ZU(JLON-5,JF))&
+       &+PCUDWL( 4)*(ZU(JLON+4,JF)-ZU(JLON-4,JF))&
+       &+PCUDWL( 3)*(ZU(JLON+3,JF)-ZU(JLON-3,JF))&
+       &+PCUDWL( 2)*(ZU(JLON+2,JF)-ZU(JLON-2,JF))&
+       &+PCUDWL( 1)*(ZU(JLON+1,JF)-ZU(JLON-1,JF))
+    ENDDO
+  ENDDO
 
-        DO JF=1,KFLDX
-          DO JLON=1,ILOEN
-            PDU(ISTABUF+JLON,JF)=ZDU(JLON,JF)
-          ENDDO
-        ENDDO
+  DO JF=1,KFLDX
+    DO JLON=1,ILOEN
+      PDU(ISTABUF+JLON,JF)=ZDU(JLON,JF)
+    ENDDO
+  ENDDO
 
-      ENDDO
+ENDDO
 
 ! ---------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LACUDL
+RETURN
+END SUBROUTINE LACUDL
+
 
 

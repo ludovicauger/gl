@@ -1,4 +1,4 @@
-      SUBROUTINE SUVWRK(KULOUT)
+SUBROUTINE SUVWRK(KULOUT)
 
 !**** *SURWRK*   - Routine to initialize path names for trajectory
 !                -                              and for cma files
@@ -39,12 +39,20 @@
 !        Modified by F. Rabier    : 98-01-06 change default value for NPCKFTR
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMVWRK  , ONLY : CFVWRK   ,CFVCMA   ,NPCKFTR  ,NEXPBTR  ,
-     &            LURWRK
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMVWRK  , ONLY : CFVWRK   ,CFVCMA   ,NPCKFTR  ,NEXPBTR  ,LURWRK
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+
 #include "namvwrk.h"
 !      ----------------------------------------------------------------
 
@@ -54,20 +62,20 @@
 
 !        1.1 Set implicit default values
 
-      CFVWRK='.'
-      CFVCMA=' '
-      NEXPBTR=6
+CFVWRK='.'
+CFVCMA=' '
+NEXPBTR=6
 
 !        1.2 Modify default values according to LECMWF
 
 
-      IF (LECMWF) THEN
-        LURWRK=.TRUE.
-        NPCKFTR=1
-      ELSE
-        LURWRK=.FALSE.
-        NPCKFTR=1
-      ENDIF
+IF (LECMWF) THEN
+  LURWRK=.TRUE.
+  NPCKFTR=1
+ELSE
+  LURWRK=.FALSE.
+  NPCKFTR=1
+ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -75,33 +83,34 @@
 !              ------------------------
 
 
-      CALL POSNAM(NULNAM,'NAMVWRK')
-      READ(NULNAM,NAMVWRK)
+CALL POSNAM(NULNAM,'NAMVWRK')
+READ(NULNAM,NAMVWRK)
 !      ----------------------------------------------------------------
 
 !*       3.    Second check on the use of SSD.
 !              (and possibly modify the namelist values)
 !              -----------------------------------------
 
-      IF(.NOT.LURWRK) THEN
-        CFVWRK='.'
-        CFVCMA=' '
-      ENDIF
-      NPCKFTR=MIN(4,NPCKFTR)
+IF(.NOT.LURWRK) THEN
+  CFVWRK='.'
+  CFVCMA=' '
+ENDIF
+NPCKFTR=MIN(4,NPCKFTR)
 !      ----------------------------------------------------------------
 
 !*       4.    Print final values.
 !              -------------------
 
-      WRITE(UNIT=KULOUT,FMT='('' COMMON YOMVWRK '')')
-      WRITE(UNIT=KULOUT,FMT='('' LURWRK = '',L2)') LURWRK
-      WRITE(UNIT=KULOUT,FMT='('' CFVWRK = '',A25,'' CFVCMA = '',
-     & A25)') CFVWRK,CFVCMA
-      WRITE(UNIT=KULOUT,FMT='('' NPCKFTR ='',I2,'' NEXPBTR= '',
-     & I2)') NPCKFTR,NEXPBTR
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMVWRK '')')
+WRITE(UNIT=KULOUT,FMT='('' LURWRK = '',L2)') LURWRK
+WRITE(UNIT=KULOUT,FMT='('' CFVWRK = '',A25,'' CFVCMA = '',&
+ &A25)') CFVWRK,CFVCMA
+WRITE(UNIT=KULOUT,FMT='('' NPCKFTR ='',I2,'' NEXPBTR= '',&
+ &I2)') NPCKFTR,NEXPBTR
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUVWRK
+RETURN
+END SUBROUTINE SUVWRK
+
 

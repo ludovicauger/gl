@@ -1,16 +1,20 @@
-      MODULE YOEAST
+MODULE YOEAST
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
-      REAL RDISSE 
-      REAL RZEN1 
-      REAL RZEN2 
-      REAL RZEN3 
-      REAL RDISSEM 
-      REAL RZEN1M 
-      REAL RZEN2M 
-      REAL RZEN3M 
+REAL_B :: RDISSE
+REAL_B :: RZEN1
+REAL_B :: RZEN2
+REAL_B :: RZEN3
+REAL_B :: RDISSEM
+REAL_B :: RZEN1M
+REAL_B :: RZEN2M
+REAL_B :: RZEN3M
 !     ------------------------------------------------------------------
-      END MODULE YOEAST
+END MODULE YOEAST

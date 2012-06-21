@@ -1,4 +1,4 @@
-      SUBROUTINE SIPTPAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTPAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTPAD* - Counterpart of SITNUAD in nonhydrostatic adjoint
 
@@ -53,41 +53,59 @@
 !        Original : November 1998
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
-      USE YOMDYN   , ONLY : SITR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP (KNLON)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
+USE YOMDYN   , ONLY : SITR
 
-!     ------------------------------------------------------------------
 
-      ILEV = KLEV
-      ILON = KLON
-      INLON= KNLON
+IMPLICIT NONE
 
-      Z3DIVC=0.
 
-      DO JLEV = NFLEVG,1,-1
-        DO JLON = INLON,1,-1
-          IAD = 1 + (JLEV-1)*ILEV + (JLON-1)*ILON
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
 
-          Z3DIVC=Z3DIVC+RCPD*PRNH(IAD)
-          PRNH(IAD)=-RCPD*PRNH(IAD)/(RD*SITR)
-          Z3DIVC=Z3DIVC+RD*SITR*PT(IAD)
-          PT(IAD)=0.
-          PDH(IAD)=PDH(IAD)+1./RCVD*Z3DIVC
-          PDV(IAD)=PDV(IAD)+1./RCVD*Z3DIVC
-          Z3DIVC=0.
-        ENDDO
-      ENDDO
 
-      CALL SITNUAD(ILEV,ILON,PDH,PRNH,PSP,INLON)
+REAL_B :: PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP (KNLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAD, ILEV, ILON, INLON, JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z3DIVC
+
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SIPTPAD
+
+ILEV = KLEV
+ILON = KLON
+INLON= KNLON
+
+Z3DIVC=_ZERO_
+
+DO JLEV = NFLEVG,1,-1
+  DO JLON = INLON,1,-1
+    IAD = 1 + (JLEV-1)*ILEV + (JLON-1)*ILON
+
+    Z3DIVC=Z3DIVC+RCPD*PRNH(IAD)
+    PRNH(IAD)=-RCPD*PRNH(IAD)/(RD*SITR)
+    Z3DIVC=Z3DIVC+RD*SITR*PT(IAD)
+    PT(IAD)=_ZERO_
+    PDH(IAD)=PDH(IAD)+_ONE_/RCVD*Z3DIVC
+    PDV(IAD)=PDV(IAD)+_ONE_/RCVD*Z3DIVC
+    Z3DIVC=_ZERO_
+  ENDDO
+ENDDO
+
+CALL SITNUAD(ILEV,ILON,PDH,PRNH,PSP,INLON)
+
+!     ------------------------------------------------------------------
+RETURN
+END SUBROUTINE SIPTPAD

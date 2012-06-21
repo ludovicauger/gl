@@ -1,7 +1,11 @@
-      MODULE YOMWFPB
+MODULE YOMWFPB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,13 +16,13 @@
 ! NSTAWFPB              : start adresses for post-processed packets
 !                         of points within buffer. (DM-LOCAL)
 
-      INTEGER NLENWFPBL 
+INTEGER_M :: NLENWFPBL
 
-      REAL,ALLOCATABLE:: WFPBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAWFPB(:) 
+REAL_B,ALLOCATABLE:: WFPBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAWFPB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMWFPB
+END MODULE YOMWFPB

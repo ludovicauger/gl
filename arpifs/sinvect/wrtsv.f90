@@ -1,10 +1,12 @@
-      SUBROUTINE WRTSV (PVEIG,KDIM,KEIG)
+SUBROUTINE WRTSV (PVEIG,KDIM,KEIG)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMVAR   , ONLY : NSIM4D, LTWLCZ
-      USE SUB_SCAAS
-      USE YOMCAIN  , ONLY : CAIN
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : NSIM4D, LTWLCZ
+USE SUB_SCAAS
+USE YOMCAIN  , ONLY : CAIN
 
 #ifdef DOC
 
@@ -44,25 +46,31 @@
 !        Original   : 98-02    
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-!     ------------------------------------------------------------------
-      REAL PVEIG(KDIM)
-      REAL ZNORM
-      INTEGER KDIM,KEIG
+
+IMPLICIT NONE
 
 !     ------------------------------------------------------------------
+REAL_B :: PVEIG(KDIM)
+REAL_B :: ZNORM
+INTEGER_M :: KDIM,KEIG
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LTWGRA
 
 
-      WRITE(NULOUT,'('' >> Sub WRTSV <<'')')
-      WRITE(NULOUT,*) "wrtsv : ecriture en fic ARPEGE"
-      call SCAAS(KDIM,PVEIG,PVEIG,ZNORM)
-      write(nulout,*) "wrtsv : norme initiale = ",znorm
-      call CAIN(PVEIG)
-      LTWLCZ=.TRUE.
-      LTWGRA=.FALSE.
-      NSIM4D=KEIG
-      call STEPO("A00000000")
-      LTWLCZ=.FALSE.
+!     ------------------------------------------------------------------
+
+
+WRITE(NULOUT,'('' >> Sub WRTSV <<'')')
+WRITE(NULOUT,*) "wrtsv : ecriture en fic ARPEGE"
+call SCAAS(KDIM,PVEIG,PVEIG,ZNORM)
+write(nulout,*) "wrtsv : norme initiale = ",znorm
+call CAIN(PVEIG)
+LTWLCZ=.TRUE.
+LTWGRA=.FALSE.
+NSIM4D=KEIG
+call STEPO("A00000000")
+LTWLCZ=.FALSE.
 !     -----------------------------------------------------------------
-      RETURN
-      END SUBROUTINE WRTSV
+RETURN
+END SUBROUTINE WRTSV

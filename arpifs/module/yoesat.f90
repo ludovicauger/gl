@@ -1,29 +1,33 @@
-      MODULE YOESAT
+MODULE YOESAT
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOESAT* - CONTROL OF SIMULATION OF SATELLITE RADIANCES
 !     -----------------------------------------------------------------
 
-      INTEGER NGEO 
-      INTEGER NPOLO 
-      REAL RGALT(5) 
-      REAL RGNAD(5) 
-      REAL RGNOR(5) 
-      REAL RGSOU(5) 
-      REAL RGWST(5) 
-      REAL RGEAS(5) 
-      LOGICAL LGEOSE 
-      LOGICAL LGEOSW 
-      LOGICAL LGMS 
-      LOGICAL LINDSA 
-      LOGICAL LMTO 
-      LOGICAL LNOAA 
-      LOGICAL LNOAB 
-      LOGICAL LNOAC 
-      LOGICAL LNOAD 
+INTEGER_M :: NGEO
+INTEGER_M :: NPOLO
+REAL_B :: RGALT(5)
+REAL_B :: RGNAD(5)
+REAL_B :: RGNOR(5)
+REAL_B :: RGSOU(5)
+REAL_B :: RGWST(5)
+REAL_B :: RGEAS(5)
+LOGICAL LGEOSE
+LOGICAL LGEOSW
+LOGICAL LGMS
+LOGICAL LINDSA
+LOGICAL LMTO
+LOGICAL LNOAA
+LOGICAL LNOAB
+LOGICAL LNOAC
+LOGICAL LNOAD
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -50,4 +54,4 @@
 ! RGWST : REAL    : LATITUDE OF WEST  LIMIT OF FIELD OF VIEW
 ! RGEAS : REAL    : LATITUDE OF EAST  LIMIT OF FIELD OF VIEW
 !     -----------------------------------------------------------------
-      END MODULE YOESAT
+END MODULE YOESAT

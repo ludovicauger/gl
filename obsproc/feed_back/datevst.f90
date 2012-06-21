@@ -1,9 +1,9 @@
-      SUBROUTINE DATEVST(PCENTRE,
-     &                   PAPLIC,PAPLEVE1,PAPLEVE2,PAPLSTAT,LDNWBITM,
-     &                   PCMAREP,KCMAREP,
-     &                   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &                   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &                   LDPSVAR,LDPSPRE,KPPOS)
+SUBROUTINE DATEVST(PCENTRE,&
+                   &PAPLIC,PAPLEVE1,PAPLEVE2,PAPLSTAT,LDNWBITM,&
+                   &PCMAREP,KCMAREP,&
+                   &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+                   &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+                   &LDPSVAR,LDPSPRE,KPPOS)
 
 !**** SUBROUTINE DATEVST - CONSTRUCT BUFR FOR 3D/4D VAR ANAL. DATUM
 !                          STATUS AND EVENTS
@@ -158,27 +158,83 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMCMBDY , ONLY : NCMDSTA  ,NCMDEV1  ,NCMDACBP ,NCMDACOC ,
-     &            NCMDPABP ,NCMDPAOC ,NCMDREBP ,NCMDREOC ,NCMDBLBP ,
-     &            NCMDBLOC
-      USE YOMFDBAC , ONLY : LFBDEVE1 ,LFBDEVE2 ,LFBDSTAT
-      USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDB     ,EPSMAC
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALO  (KVLEN )
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMCMBDY , ONLY : NCMDSTA  ,NCMDEV1  ,NCMDACBP ,NCMDACOC ,&
+            &NCMDPABP ,NCMDPAOC ,NCMDREBP ,NCMDREOC ,NCMDBLBP ,&
+            &NCMDBLOC
+USE YOMFDBAC , ONLY : LFBDEVE1 ,LFBDEVE2 ,LFBDSTAT
+USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDB     ,EPSMAC
 
-     & ,PCMAREP(NMXCRL)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KAVAR
+INTEGER_M :: KDLEN
+INTEGER_M :: KDPOS
+INTEGER_M :: KPPOS
+INTEGER_M :: KTDLEN
+INTEGER_M :: KTDPOS
+INTEGER_M :: KVLEN
+INTEGER_M :: KVPOS
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDELAY
+LOGICAL LDNWBITM
+LOGICAL LDPSPRE
+LOGICAL LDPSVAR
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAPLEVE1
+REAL_B :: PAPLEVE2
+REAL_B :: PAPLIC
+REAL_B :: PAPLSTAT
+REAL_B :: PCENTRE
+
+REAL_B ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)
+INTEGER_M ::&
+ &KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)&
 
-     & ,KCMAREP(NMXCRL)
+ &,KCMAREP(NMXCRL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUXDES, IAUXDPR, IAVAR, IBIAS, ICHECK, IDACBBP,&
+             &IDACT, IDATEV1, IDATEV2, IDATST, IDBIBBP, &
+             &IDBLBBP, IDBLK, IDDCBBP, IDDFBBP, IDIFLG, &
+             &IDPAS, IDPR, IDPSBBP, IDREJ, IDRJBBP, IDSOBBP, &
+             &IDSTBBP, IDSUBBP, ISTAGE, ISTATUS, ISUBST, &
+             &ISUPOB, J, JVAR, KBP, KVAL, KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLNWBITM
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLDESC
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -190,27 +246,27 @@
 
 !*          1.0         LOCAL BIT MAP SWITCH
 
-      LLNWBITM = LDNWBITM
+LLNWBITM = LDNWBITM
 
 !*          1.1         COUNT HOW MANY ANALYSIS VARIABLES ARE IN CMA
 
-      IDPR=0
-      DO J=1,KAVAR
-        IF(KAPOS(J).GT.0) IDPR = IDPR + 1
-      ENDDO
+IDPR=0
+DO J=1,KAVAR
+  IF(KAPOS(J) > 0) IDPR = IDPR + 1
+ENDDO
 
 !*          1.2         SPECIAL CASE IF PRESSURE IS AN ANALYSIS VAR.
 
-      IF(LDPSVAR)                         THEN
-        IF(LDPSPRE.AND.KPPOS.NE.0)          THEN
-          IDPR  = IDPR  + 1
-          IAVAR = KAVAR + 1
-        ELSE
-          IAVAR = KAVAR
-        ENDIF
-      ELSE
-        IAVAR = KAVAR
-      ENDIF
+IF(LDPSVAR)                         THEN
+  IF(LDPSPRE.AND.KPPOS /= 0)          THEN
+    IDPR  = IDPR  + 1
+    IAVAR = KAVAR + 1
+  ELSE
+    IAVAR = KAVAR
+  ENDIF
+ELSE
+  IAVAR = KAVAR
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -218,241 +274,241 @@
 !                       ------------------------------
 
 
-      IF(.NOT.LFBDEVE1)                            GO TO 3
+IF(.NOT.LFBDEVE1)                            GO TO 3
 
 !*          2.1         QC
 
-      KTDPOS          = KTDPOS + 1
-      KTDLSTO(KTDPOS) = 222000
-      KVPOS           = KVPOS  + 1
-      PVALO  (KVPOS ) = RMDB
+KTDPOS          = KTDPOS + 1
+KTDLSTO(KTDPOS) = 222000
+KVPOS           = KVPOS  + 1
+PVALO  (KVPOS ) = RMDB
 
 !*          2.2         BACKWARD REFERENCE BIT MAP
 
-      KTDPOS          = KTDPOS + 1
-      KVPOS           = KVPOS  + 1
+KTDPOS          = KTDPOS + 1
+KVPOS           = KVPOS  + 1
 
 !*          2.2.1       CANCEL IT
 
-      IF(LLNWBITM)                             THEN
-        KTDLSTO(KTDPOS) = 236000
-        PVALO  (KVPOS ) = RMDB
+IF(LLNWBITM)                             THEN
+  KTDLSTO(KTDPOS) = 236000
+  PVALO  (KVPOS ) = RMDB
 
 !*          2.2.2       USE PREVIOUSLY DEFINED ONE
 
-      ELSE
-        KTDLSTO(KTDPOS) = 237000
-        PVALO  (KVPOS ) = RMDB
-      ENDIF
+ELSE
+  KTDLSTO(KTDPOS) = 237000
+  PVALO  (KVPOS ) = RMDB
+ENDIF
 
 !*          2.3         DESCRIPTORS/VALUES FOR NEW BIT MAP CASE
 
-      IF(LLNWBITM)                             THEN
-        IF(.NOT.LDDELAY)                         THEN
+IF(LLNWBITM)                             THEN
+  IF(.NOT.LDDELAY)                         THEN
 
 !*          2.3.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-          WRITE(CLDESC,'(''101'',I3.3)') IAVAR
-          READ (CLDESC,'(I6.6)')         IAUXDES
-          KTDLSTO(KTDPOS+ 1) = IAUXDES
-          KTDLSTO(KTDPOS+ 2) = 031031
-          KTDLSTO(KTDPOS+ 3) = 001031
-          KTDLSTO(KTDPOS+ 4) = 001032
-          WRITE(CLDESC,'(''101'',I3.3)') IDPR
-          READ (CLDESC,'(I6.6)')         IAUXDPR
-          KTDLSTO(KTDPOS+ 5) = IAUXDPR
-          KTDLSTO(KTDPOS+ 6) = 033202
-          KTDPOS             = KTDPOS + 6
+    WRITE(CLDESC,'(''101'',I3.3)') IAVAR
+    READ (CLDESC,'(I6.6)')         IAUXDES
+    KTDLSTO(KTDPOS+ 1) = IAUXDES
+    KTDLSTO(KTDPOS+ 2) = 031031
+    KTDLSTO(KTDPOS+ 3) = 001031
+    KTDLSTO(KTDPOS+ 4) = 001032
+    WRITE(CLDESC,'(''101'',I3.3)') IDPR
+    READ (CLDESC,'(I6.6)')         IAUXDPR
+    KTDLSTO(KTDPOS+ 5) = IAUXDPR
+    KTDLSTO(KTDPOS+ 6) = 033202
+    KTDPOS             = KTDPOS + 6
 
 !*          2.3.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          2.3.2.1     DATA PRESENT INDICATORS
 
-          IF(LDPSVAR)                      THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-              KVPOS        = KVPOS + 1
-              PVALO(KVPOS) = 0.
-            ENDIF
-          ENDIF
-          DO JVAR=1,KAVAR
-            IF(KAPOS(JVAR).EQ.0)             THEN
-              PVALO(KVPOS+JVAR)=1.
-            ELSE
-              PVALO(KVPOS+JVAR)=0.
-            ENDIF
-          ENDDO
-          KVPOS = KVPOS + KAVAR
+    IF(LDPSVAR)                      THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+        KVPOS        = KVPOS + 1
+        PVALO(KVPOS) = _ZERO_
+      ENDIF
+    ENDIF
+    DO JVAR=1,KAVAR
+      IF(KAPOS(JVAR) == 0)             THEN
+        PVALO(KVPOS+JVAR)=_ONE_
+      ELSE
+        PVALO(KVPOS+JVAR)=_ZERO_
+      ENDIF
+    ENDDO
+    KVPOS = KVPOS + KAVAR
 
 !*          2.3.2.2     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          2.3.2.3     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE1
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE1
 
 !*          2.3.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-        ELSE
-          KTDLSTO(KTDPOS+ 1) = 101000
-          KTDLSTO(KTDPOS+ 2) = 031002
-          KTDLSTO(KTDPOS+ 3) = 031031
-          KTDLSTO(KTDPOS+ 4) = 001031
-          KTDLSTO(KTDPOS+ 5) = 001032
-          KTDLSTO(KTDPOS+ 6) = 101000
-          KTDLSTO(KTDPOS+ 7) = 031002
-          KTDLSTO(KTDPOS+ 8) = 033202
-          KTDPOS             = KTDPOS + 8
+  ELSE
+    KTDLSTO(KTDPOS+ 1) = 101000
+    KTDLSTO(KTDPOS+ 2) = 031002
+    KTDLSTO(KTDPOS+ 3) = 031031
+    KTDLSTO(KTDPOS+ 4) = 001031
+    KTDLSTO(KTDPOS+ 5) = 001032
+    KTDLSTO(KTDPOS+ 6) = 101000
+    KTDLSTO(KTDPOS+ 7) = 031002
+    KTDLSTO(KTDPOS+ 8) = 033202
+    KTDPOS             = KTDPOS + 8
 
 !*          2.3.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          2.3.4.1     DELAYED REPLICATION FACTOR
 
-          KVPOS             =  KVPOS+1
-          PVALO(KVPOS)      =  IAVAR
-          KDPOS             =  KDPOS+1
-          KDATA(KDPOS)      =  IAVAR
+    KVPOS             =  KVPOS+1
+    PVALO(KVPOS)      =  IAVAR
+    KDPOS             =  KDPOS+1
+    KDATA(KDPOS)      =  IAVAR
 
 !*          2.3.4.2     DATA PRESENT INDICATORS
 
-          IF(LDPSVAR)                      THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-              KVPOS        = KVPOS + 1
-              PVALO(KVPOS) = 0.
-            ENDIF
-          ENDIF
-          DO JVAR=1,KAVAR
-            IF(KAPOS(JVAR).EQ.0)             THEN
-              PVALO(KVPOS+JVAR)=1.
-            ELSE
-              PVALO(KVPOS+JVAR)=0.
-            ENDIF
-          ENDDO
-          KVPOS = KVPOS + KAVAR
+    IF(LDPSVAR)                      THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+        KVPOS        = KVPOS + 1
+        PVALO(KVPOS) = _ZERO_
+      ENDIF
+    ENDIF
+    DO JVAR=1,KAVAR
+      IF(KAPOS(JVAR) == 0)             THEN
+        PVALO(KVPOS+JVAR)=_ONE_
+      ELSE
+        PVALO(KVPOS+JVAR)=_ZERO_
+      ENDIF
+    ENDDO
+    KVPOS = KVPOS + KAVAR
 
 !*          2.3.4.3     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          2.3.4.4     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE1
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE1
 
 !*          2.3.4.5     DELAYED REPLICATION FACTOR
 
-          KVPOS         = KVPOS + 1
-          PVALO(KVPOS)  = IDPR
-          KDPOS         = KDPOS + 1
-          KDATA(KDPOS)  = IDPR
-        ENDIF
+    KVPOS         = KVPOS + 1
+    PVALO(KVPOS)  = IDPR
+    KDPOS         = KDPOS + 1
+    KDATA(KDPOS)  = IDPR
+  ENDIF
 
 !*          2.4         DESCRIPTORS/VALUES FOR PREV. DEFINED BIT MAP
 
-      ELSE
+ELSE
 
 !*          2.4.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-        IF(.NOT.LDDELAY)                         THEN
-          KTDLSTO(KTDPOS+ 1) = 001031
-          KTDLSTO(KTDPOS+ 2) = 001032
-          WRITE(CLDESC,'(''101'',I3.3)') IDPR
-          READ (CLDESC,'(I6.6)')         IAUXDPR
-          KTDLSTO(KTDPOS+ 3) = IAUXDPR
-          KTDLSTO(KTDPOS+ 4) = 033202
-          KTDPOS             = KTDPOS + 4
+  IF(.NOT.LDDELAY)                         THEN
+    KTDLSTO(KTDPOS+ 1) = 001031
+    KTDLSTO(KTDPOS+ 2) = 001032
+    WRITE(CLDESC,'(''101'',I3.3)') IDPR
+    READ (CLDESC,'(I6.6)')         IAUXDPR
+    KTDLSTO(KTDPOS+ 3) = IAUXDPR
+    KTDLSTO(KTDPOS+ 4) = 033202
+    KTDPOS             = KTDPOS + 4
 
 !*          2.4.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          2.4.2.1     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          2.4.2.2     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE1
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE1
 
 !*          2.4.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-        ELSE
-          KTDLSTO(KTDPOS+ 1) = 001031
-          KTDLSTO(KTDPOS+ 2) = 001032
-          KTDLSTO(KTDPOS+ 3) = 101000
-          KTDLSTO(KTDPOS+ 4) = 031002
-          KTDLSTO(KTDPOS+ 5) = 033202
-          KTDPOS             = KTDPOS + 5
+  ELSE
+    KTDLSTO(KTDPOS+ 1) = 001031
+    KTDLSTO(KTDPOS+ 2) = 001032
+    KTDLSTO(KTDPOS+ 3) = 101000
+    KTDLSTO(KTDPOS+ 4) = 031002
+    KTDLSTO(KTDPOS+ 5) = 033202
+    KTDPOS             = KTDPOS + 5
 
 !*          2.4.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          2.4.4.1     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          2.4.4.2     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE1
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE1
 
 !*          2.4.4.3     DELAYED REPLICATION FACTOR
 
-          KVPOS         = KVPOS + 1
-          PVALO(KVPOS)  = IDPR
-          KDPOS         = KDPOS + 1
-          KDATA(KDPOS)  = IDPR
-        ENDIF
-      ENDIF
+    KVPOS         = KVPOS + 1
+    PVALO(KVPOS)  = IDPR
+    KDPOS         = KDPOS + 1
+    KDATA(KDPOS)  = IDPR
+  ENDIF
+ENDIF
 
 !*          2.5         DATUM EVENTS (1)
 
 
 !*          2.5.1       EVENTS IF PRESSURE AN ANALYSIS VARIABLE
 
-      IF(LDPSVAR)                   THEN
-        IF(LDPSPRE.AND.KPPOS.NE.0)    THEN
-          IDATEV1=KCMAREP(KPPOS+NCMDEV1)
-          KVPOS  = KVPOS + 1
-          PVALO(KVPOS) = IDATEV1
-        ENDIF
-      ENDIF
+IF(LDPSVAR)                   THEN
+  IF(LDPSPRE.AND.KPPOS /= 0)    THEN
+    IDATEV1=KCMAREP(KPPOS+NCMDEV1)
+    KVPOS  = KVPOS + 1
+    PVALO(KVPOS) = IDATEV1
+  ENDIF
+ENDIF
 
 !*          2.5.2       EVENTS FOR NON PRESSURE ANALYSIS VARIABLE
 
 
 !*          2.5.2.1     LOOP OVER NON-PRESSURE ANALYSIS VARIABLES
 
-      DO JVAR=1,KAVAR
+DO JVAR=1,KAVAR
 
 !*          2.5.2.2     VARIABLE NOT PRESENT
 
-        IF(KAPOS(JVAR).EQ.NMDX) THEN
-          PVALO(KVPOS+1)=RMDB
-          KVPOS=KVPOS+1
+  IF(KAPOS(JVAR) == NMDX) THEN
+    PVALO(KVPOS+1)=RMDB
+    KVPOS=KVPOS+1
 
 !*          2.5.2.3     VARIABLE PRESENT
 
-        ELSEIF(KAPOS(JVAR).NE.0) THEN
-          IDATEV1=KCMAREP(KAPOS(JVAR)+NCMDEV1)
-          KVPOS=KVPOS+1
-          PVALO(KVPOS)=IDATEV1
-        ENDIF
+  ELSEIF(KAPOS(JVAR) /= 0) THEN
+    IDATEV1=KCMAREP(KAPOS(JVAR)+NCMDEV1)
+    KVPOS=KVPOS+1
+    PVALO(KVPOS)=IDATEV1
+  ENDIF
 
 !*          2.5.2.4     CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 
 !*          2.6         SET LOCAL BIT MAP SWITCH TO FALSE ANYWAY
 
-      LLNWBITM = .FALSE.
+LLNWBITM = .FALSE.
 !*
 !-----------------------------------------------------------------------
 
@@ -460,242 +516,242 @@
 !                       ------------------------------
 
 
- 3    CONTINUE
-      IF(.NOT.LFBDEVE2)                            GO TO 4
+3 CONTINUE
+IF(.NOT.LFBDEVE2)                            GO TO 4
 
 !*          3.1         QC
 
-      KTDPOS          = KTDPOS + 1
-      KTDLSTO(KTDPOS) = 222000
-      KVPOS           = KVPOS  + 1
-      PVALO  (KVPOS ) = RMDB
+KTDPOS          = KTDPOS + 1
+KTDLSTO(KTDPOS) = 222000
+KVPOS           = KVPOS  + 1
+PVALO  (KVPOS ) = RMDB
 
 !*          3.2         BACKWARD REFERENCE BIT MAP
 
-      KTDPOS          = KTDPOS + 1
-      KVPOS           = KVPOS  + 1
+KTDPOS          = KTDPOS + 1
+KVPOS           = KVPOS  + 1
 
 !*          3.2.1       CANCEL IT
 
-      IF(LLNWBITM)                             THEN
-        KTDLSTO(KTDPOS) = 236000
-        PVALO  (KVPOS ) = RMDB
+IF(LLNWBITM)                             THEN
+  KTDLSTO(KTDPOS) = 236000
+  PVALO  (KVPOS ) = RMDB
 
 !*          3.2.2       USE PREVIOUSLY DEFINED ONE
 
-      ELSE
-        KTDLSTO(KTDPOS) = 237000
-        PVALO  (KVPOS ) = RMDB
-      ENDIF
+ELSE
+  KTDLSTO(KTDPOS) = 237000
+  PVALO  (KVPOS ) = RMDB
+ENDIF
 
 !*          3.3         DESCRIPTORS/VALUES FOR NEW BIT MAP CASE
 
-      IF(LLNWBITM)                             THEN
-        IF(.NOT.LDDELAY)                         THEN
+IF(LLNWBITM)                             THEN
+  IF(.NOT.LDDELAY)                         THEN
 
 !*          3.3.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-          WRITE(CLDESC,'(''101'',I3.3)') IAVAR
-          READ (CLDESC,'(I6.6)')         IAUXDES
-          KTDLSTO(KTDPOS+ 1) = IAUXDES
-          KTDLSTO(KTDPOS+ 2) = 031031
-          KTDLSTO(KTDPOS+ 3) = 001031
-          KTDLSTO(KTDPOS+ 4) = 001032
-          WRITE(CLDESC,'(''101'',I3.3)') IDPR
-          READ (CLDESC,'(I6.6)')         IAUXDPR
-          KTDLSTO(KTDPOS+ 5) = IAUXDPR
-          KTDLSTO(KTDPOS+ 6) = 033203
-          KTDPOS             = KTDPOS + 6
+    WRITE(CLDESC,'(''101'',I3.3)') IAVAR
+    READ (CLDESC,'(I6.6)')         IAUXDES
+    KTDLSTO(KTDPOS+ 1) = IAUXDES
+    KTDLSTO(KTDPOS+ 2) = 031031
+    KTDLSTO(KTDPOS+ 3) = 001031
+    KTDLSTO(KTDPOS+ 4) = 001032
+    WRITE(CLDESC,'(''101'',I3.3)') IDPR
+    READ (CLDESC,'(I6.6)')         IAUXDPR
+    KTDLSTO(KTDPOS+ 5) = IAUXDPR
+    KTDLSTO(KTDPOS+ 6) = 033203
+    KTDPOS             = KTDPOS + 6
 
 !*          3.3.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          3.3.2.1     DATA PRESENT INDICATORS
 
-          IF(LDPSVAR)                      THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-              KVPOS        = KVPOS + 1
-              PVALO(KVPOS) = 0.
-            ENDIF
-          ENDIF
-          DO JVAR=1,KAVAR
-            IF(KAPOS(JVAR).EQ.0)             THEN
-              PVALO(KVPOS+JVAR)=1.
-            ELSE
-              PVALO(KVPOS+JVAR)=0.
-            ENDIF
-          ENDDO
-          KVPOS = KVPOS + KAVAR
+    IF(LDPSVAR)                      THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+        KVPOS        = KVPOS + 1
+        PVALO(KVPOS) = _ZERO_
+      ENDIF
+    ENDIF
+    DO JVAR=1,KAVAR
+      IF(KAPOS(JVAR) == 0)             THEN
+        PVALO(KVPOS+JVAR)=_ONE_
+      ELSE
+        PVALO(KVPOS+JVAR)=_ZERO_
+      ENDIF
+    ENDDO
+    KVPOS = KVPOS + KAVAR
 
 !*          3.3.2.2     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          3.3.2.3     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE2
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE2
 
 !*          3.3.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-        ELSE
-          KTDLSTO(KTDPOS+ 1) = 101000
-          KTDLSTO(KTDPOS+ 2) = 031002
-          KTDLSTO(KTDPOS+ 3) = 031031
-          KTDLSTO(KTDPOS+ 4) = 001031
-          KTDLSTO(KTDPOS+ 5) = 001032
-          KTDLSTO(KTDPOS+ 6) = 101000
-          KTDLSTO(KTDPOS+ 7) = 031002
-          KTDLSTO(KTDPOS+ 8) = 033203
-          KTDPOS             = KTDPOS + 8
+  ELSE
+    KTDLSTO(KTDPOS+ 1) = 101000
+    KTDLSTO(KTDPOS+ 2) = 031002
+    KTDLSTO(KTDPOS+ 3) = 031031
+    KTDLSTO(KTDPOS+ 4) = 001031
+    KTDLSTO(KTDPOS+ 5) = 001032
+    KTDLSTO(KTDPOS+ 6) = 101000
+    KTDLSTO(KTDPOS+ 7) = 031002
+    KTDLSTO(KTDPOS+ 8) = 033203
+    KTDPOS             = KTDPOS + 8
 
 !*          3.3.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          3.3.4.1     DELAYED REPLICATION FACTOR
 
-          KVPOS             =  KVPOS+1
-          PVALO(KVPOS)      =  IAVAR
-          KDPOS             =  KDPOS+1
-          KDATA(KDPOS)      =  IAVAR
+    KVPOS             =  KVPOS+1
+    PVALO(KVPOS)      =  IAVAR
+    KDPOS             =  KDPOS+1
+    KDATA(KDPOS)      =  IAVAR
 
 !*          3.3.4.2     DATA PRESENT INDICATORS
 
-          IF(LDPSVAR)                      THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-              KVPOS        = KVPOS + 1
-              PVALO(KVPOS) = 0.
-            ENDIF
-          ENDIF
-          DO JVAR=1,KAVAR
-            IF(KAPOS(JVAR).EQ.0)             THEN
-              PVALO(KVPOS+JVAR)=1.
-            ELSE
-              PVALO(KVPOS+JVAR)=0.
-            ENDIF
-          ENDDO
-          KVPOS = KVPOS + KAVAR
+    IF(LDPSVAR)                      THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+        KVPOS        = KVPOS + 1
+        PVALO(KVPOS) = _ZERO_
+      ENDIF
+    ENDIF
+    DO JVAR=1,KAVAR
+      IF(KAPOS(JVAR) == 0)             THEN
+        PVALO(KVPOS+JVAR)=_ONE_
+      ELSE
+        PVALO(KVPOS+JVAR)=_ZERO_
+      ENDIF
+    ENDDO
+    KVPOS = KVPOS + KAVAR
 
 !*          3.3.4.3     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          3.3.4.4     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE2
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE2
 
 !*          3.3.4.5     DELAYED REPLICATION FACTOR
 
-          KVPOS         = KVPOS + 1
-          PVALO(KVPOS)  = IDPR
-          KDPOS         = KDPOS + 1
-          KDATA(KDPOS)  = IDPR
-        ENDIF
+    KVPOS         = KVPOS + 1
+    PVALO(KVPOS)  = IDPR
+    KDPOS         = KDPOS + 1
+    KDATA(KDPOS)  = IDPR
+  ENDIF
 
 !*          3.4         DESCRIPTORS/VALUES FOR PREV. DEFINED BIT MAP
 
-      ELSE
+ELSE
 
 !*          3.4.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-        IF(.NOT.LDDELAY)                         THEN
-          KTDLSTO(KTDPOS+ 1) = 001031
-          KTDLSTO(KTDPOS+ 2) = 001032
-          WRITE(CLDESC,'(''101'',I3.3)') IDPR
-          READ (CLDESC,'(I6.6)')         IAUXDPR
-          KTDLSTO(KTDPOS+ 3) = IAUXDPR
-          KTDLSTO(KTDPOS+ 4) = 033203
-          KTDPOS             = KTDPOS + 4
+  IF(.NOT.LDDELAY)                         THEN
+    KTDLSTO(KTDPOS+ 1) = 001031
+    KTDLSTO(KTDPOS+ 2) = 001032
+    WRITE(CLDESC,'(''101'',I3.3)') IDPR
+    READ (CLDESC,'(I6.6)')         IAUXDPR
+    KTDLSTO(KTDPOS+ 3) = IAUXDPR
+    KTDLSTO(KTDPOS+ 4) = 033203
+    KTDPOS             = KTDPOS + 4
 
 !*          3.4.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          3.4.2.1     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          3.4.2.2     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE2
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE2
 
 !*          3.4.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-        ELSE
-          KTDLSTO(KTDPOS+ 1) = 001031
-          KTDLSTO(KTDPOS+ 2) = 001032
-          KTDLSTO(KTDPOS+ 3) = 101000
-          KTDLSTO(KTDPOS+ 4) = 031002
-          KTDLSTO(KTDPOS+ 5) = 033203
-          KTDPOS             = KTDPOS + 5
+  ELSE
+    KTDLSTO(KTDPOS+ 1) = 001031
+    KTDLSTO(KTDPOS+ 2) = 001032
+    KTDLSTO(KTDPOS+ 3) = 101000
+    KTDLSTO(KTDPOS+ 4) = 031002
+    KTDLSTO(KTDPOS+ 5) = 033203
+    KTDPOS             = KTDPOS + 5
 
 !*          3.4.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          3.4.4.1     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          3.4.4.2     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLEVE2
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLEVE2
 
 !*          3.4.4.3     DELAYED REPLICATION FACTOR
 
-          KVPOS         = KVPOS + 1
-          PVALO(KVPOS)  = IDPR
-          KDPOS         = KDPOS + 1
-          KDATA(KDPOS)  = IDPR
-        ENDIF
-      ENDIF
+    KVPOS         = KVPOS + 1
+    PVALO(KVPOS)  = IDPR
+    KDPOS         = KDPOS + 1
+    KDATA(KDPOS)  = IDPR
+  ENDIF
+ENDIF
 
 !*          3.5         DATUM EVENTS (2)
 
 
 !*          3.5.1       EVENTS IF PRESSURE AN ANALYSIS VARIABLE
 
-      IF(LDPSVAR)                   THEN
-        IF(LDPSPRE.AND.KPPOS.NE.0)    THEN
-          IDATEV2=0
-          KVPOS  = KVPOS + 1
-          PVALO(KVPOS) = IDATEV2
-        ENDIF
-      ENDIF
+IF(LDPSVAR)                   THEN
+  IF(LDPSPRE.AND.KPPOS /= 0)    THEN
+    IDATEV2=0
+    KVPOS  = KVPOS + 1
+    PVALO(KVPOS) = IDATEV2
+  ENDIF
+ENDIF
 
 !*          3.5.2       EVENTS FOR NON PRESSURE ANALYSIS VARIABLE
 
 
 !*          3.5.2.1     LOOP OVER NON-PRESSURE ANALYSIS VARIABLES
 
-      DO JVAR=1,KAVAR
+DO JVAR=1,KAVAR
 
 !*          3.5.2.2     VARIABLE NOT PRESENT
 
-        IF(KAPOS(JVAR).EQ.NMDX) THEN
-          PVALO(KVPOS+1)=RMDB
-          KVPOS=KVPOS+1
+  IF(KAPOS(JVAR) == NMDX) THEN
+    PVALO(KVPOS+1)=RMDB
+    KVPOS=KVPOS+1
 
 !*          3.5.2.3     VARIABLE PRESENT
 
-        ELSEIF(KAPOS(JVAR).NE.0) THEN
-          IDATEV2=0
-          KVPOS=KVPOS+1
-          PVALO(KVPOS)=IDATEV2
-        ENDIF
+  ELSEIF(KAPOS(JVAR) /= 0) THEN
+    IDATEV2=0
+    KVPOS=KVPOS+1
+    PVALO(KVPOS)=IDATEV2
+  ENDIF
 
 !*          3.5.2.4     CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 
 !*          3.6         SET LOCAL BIT MAP SWITCH TO FALSE ANYWAY
 
-      LLNWBITM = .FALSE.
+LLNWBITM = .FALSE.
 !*
 !-----------------------------------------------------------------------
 
@@ -703,287 +759,287 @@
 !                       ----------------------------
 
 
- 4    CONTINUE
-      IF(.NOT.LFBDSTAT)                            GO TO 5
+4 CONTINUE
+IF(.NOT.LFBDSTAT)                            GO TO 5
 
 !*          4.1         QC
 
-      KTDPOS          = KTDPOS + 1
-      KTDLSTO(KTDPOS) = 222000
-      KVPOS           = KVPOS  + 1
-      PVALO  (KVPOS ) = RMDB
+KTDPOS          = KTDPOS + 1
+KTDLSTO(KTDPOS) = 222000
+KVPOS           = KVPOS  + 1
+PVALO  (KVPOS ) = RMDB
 
 !*          4.2         BACKWARD REFERENCE BIT MAP
 
-      KTDPOS          = KTDPOS + 1
-      KVPOS           = KVPOS  + 1
+KTDPOS          = KTDPOS + 1
+KVPOS           = KVPOS  + 1
 
 !*          4.2.1       CANCEL IT
 
-      IF(LLNWBITM)                             THEN
-        KTDLSTO(KTDPOS) = 236000
-        PVALO  (KVPOS ) = RMDB
+IF(LLNWBITM)                             THEN
+  KTDLSTO(KTDPOS) = 236000
+  PVALO  (KVPOS ) = RMDB
 
 !*          4.2.2       USE PREVIOUSLY DEFINED ONE
 
-      ELSE
-        KTDLSTO(KTDPOS) = 237000
-        PVALO  (KVPOS ) = RMDB
-      ENDIF
+ELSE
+  KTDLSTO(KTDPOS) = 237000
+  PVALO  (KVPOS ) = RMDB
+ENDIF
 
 !*          4.3         DESCRIPTORS/VALUES FOR NEW BIT MAP CASE
 
-      IF(LLNWBITM)                             THEN
-        IF(.NOT.LDDELAY)                         THEN
+IF(LLNWBITM)                             THEN
+  IF(.NOT.LDDELAY)                         THEN
 
 !*          4.3.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-          WRITE(CLDESC,'(''101'',I3.3)') IAVAR
-          READ (CLDESC,'(I6.6)')         IAUXDES
-          KTDLSTO(KTDPOS+ 1) = IAUXDES
-          KTDLSTO(KTDPOS+ 2) = 031031
-          KTDLSTO(KTDPOS+ 3) = 001031
-          KTDLSTO(KTDPOS+ 4) = 001032
-          WRITE(CLDESC,'(''101'',I3.3)') IDPR
-          READ (CLDESC,'(I6.6)')         IAUXDPR
-          KTDLSTO(KTDPOS+ 5) = IAUXDPR
-          KTDLSTO(KTDPOS+ 6) = 033204
-          KTDPOS             = KTDPOS + 6
+    WRITE(CLDESC,'(''101'',I3.3)') IAVAR
+    READ (CLDESC,'(I6.6)')         IAUXDES
+    KTDLSTO(KTDPOS+ 1) = IAUXDES
+    KTDLSTO(KTDPOS+ 2) = 031031
+    KTDLSTO(KTDPOS+ 3) = 001031
+    KTDLSTO(KTDPOS+ 4) = 001032
+    WRITE(CLDESC,'(''101'',I3.3)') IDPR
+    READ (CLDESC,'(I6.6)')         IAUXDPR
+    KTDLSTO(KTDPOS+ 5) = IAUXDPR
+    KTDLSTO(KTDPOS+ 6) = 033204
+    KTDPOS             = KTDPOS + 6
 
 !*          4.3.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          4.3.2.1     DATA PRESENT INDICATORS
 
-          IF(LDPSVAR)                      THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-              KVPOS        = KVPOS + 1
-              PVALO(KVPOS) = 0.
-            ENDIF
-          ENDIF
-          DO JVAR=1,KAVAR
-            IF(KAPOS(JVAR).EQ.0)             THEN
-              PVALO(KVPOS+JVAR)=1.
-            ELSE
-              PVALO(KVPOS+JVAR)=0.
-            ENDIF
-          ENDDO
-          KVPOS = KVPOS + KAVAR
+    IF(LDPSVAR)                      THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+        KVPOS        = KVPOS + 1
+        PVALO(KVPOS) = _ZERO_
+      ENDIF
+    ENDIF
+    DO JVAR=1,KAVAR
+      IF(KAPOS(JVAR) == 0)             THEN
+        PVALO(KVPOS+JVAR)=_ONE_
+      ELSE
+        PVALO(KVPOS+JVAR)=_ZERO_
+      ENDIF
+    ENDDO
+    KVPOS = KVPOS + KAVAR
 
 !*          4.3.2.2     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          4.3.2.3     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLSTAT
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLSTAT
 
 !*          4.3.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-        ELSE
-          KTDLSTO(KTDPOS+ 1) = 101000
-          KTDLSTO(KTDPOS+ 2) = 031002
-          KTDLSTO(KTDPOS+ 3) = 031031
-          KTDLSTO(KTDPOS+ 4) = 001031
-          KTDLSTO(KTDPOS+ 5) = 001032
-          KTDLSTO(KTDPOS+ 6) = 101000
-          KTDLSTO(KTDPOS+ 7) = 031002
-          KTDLSTO(KTDPOS+ 8) = 033204
-          KTDPOS             = KTDPOS + 8
+  ELSE
+    KTDLSTO(KTDPOS+ 1) = 101000
+    KTDLSTO(KTDPOS+ 2) = 031002
+    KTDLSTO(KTDPOS+ 3) = 031031
+    KTDLSTO(KTDPOS+ 4) = 001031
+    KTDLSTO(KTDPOS+ 5) = 001032
+    KTDLSTO(KTDPOS+ 6) = 101000
+    KTDLSTO(KTDPOS+ 7) = 031002
+    KTDLSTO(KTDPOS+ 8) = 033204
+    KTDPOS             = KTDPOS + 8
 
 !*          4.3.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          4.3.4.1     DELAYED REPLICATION FACTOR
 
-          KVPOS             =  KVPOS+1
-          PVALO(KVPOS)      =  IAVAR
-          KDPOS             =  KDPOS+1
-          KDATA(KDPOS)      =  IAVAR
+    KVPOS             =  KVPOS+1
+    PVALO(KVPOS)      =  IAVAR
+    KDPOS             =  KDPOS+1
+    KDATA(KDPOS)      =  IAVAR
 
 !*          4.3.4.2     DATA PRESENT INDICATORS
 
-          IF(LDPSVAR)                      THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-              KVPOS        = KVPOS + 1
-              PVALO(KVPOS) = 0.
-            ENDIF
-          ENDIF
-          DO JVAR=1,KAVAR
-            IF(KAPOS(JVAR).EQ.0)             THEN
-              PVALO(KVPOS+JVAR)=1.
-            ELSE
-              PVALO(KVPOS+JVAR)=0.
-            ENDIF
-          ENDDO
-          KVPOS = KVPOS + KAVAR
+    IF(LDPSVAR)                      THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+        KVPOS        = KVPOS + 1
+        PVALO(KVPOS) = _ZERO_
+      ENDIF
+    ENDIF
+    DO JVAR=1,KAVAR
+      IF(KAPOS(JVAR) == 0)             THEN
+        PVALO(KVPOS+JVAR)=_ONE_
+      ELSE
+        PVALO(KVPOS+JVAR)=_ZERO_
+      ENDIF
+    ENDDO
+    KVPOS = KVPOS + KAVAR
 
 !*          4.3.4.3     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          4.3.4.4     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLSTAT
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLSTAT
 
 !*          4.3.4.5     DELAYED REPLICATION FACTOR
 
-          KVPOS         = KVPOS + 1
-          PVALO(KVPOS)  = IDPR
-          KDPOS         = KDPOS + 1
-          KDATA(KDPOS)  = IDPR
-        ENDIF
+    KVPOS         = KVPOS + 1
+    PVALO(KVPOS)  = IDPR
+    KDPOS         = KDPOS + 1
+    KDATA(KDPOS)  = IDPR
+  ENDIF
 
 !*          4.4         DESCRIPTORS/VALUES FOR PREV. DEFINED BIT MAP
 
-      ELSE
+ELSE
 
 !*          4.4.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-        IF(.NOT.LDDELAY)                         THEN
-          KTDLSTO(KTDPOS+ 1) = 001031
-          KTDLSTO(KTDPOS+ 2) = 001032
-          WRITE(CLDESC,'(''101'',I3.3)') IDPR
-          READ (CLDESC,'(I6.6)')         IAUXDPR
-          KTDLSTO(KTDPOS+ 3) = IAUXDPR
-          KTDLSTO(KTDPOS+ 4) = 033204
-          KTDPOS             = KTDPOS + 4
+  IF(.NOT.LDDELAY)                         THEN
+    KTDLSTO(KTDPOS+ 1) = 001031
+    KTDLSTO(KTDPOS+ 2) = 001032
+    WRITE(CLDESC,'(''101'',I3.3)') IDPR
+    READ (CLDESC,'(I6.6)')         IAUXDPR
+    KTDLSTO(KTDPOS+ 3) = IAUXDPR
+    KTDLSTO(KTDPOS+ 4) = 033204
+    KTDPOS             = KTDPOS + 4
 
 !*          4.4.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          4.4.2.1     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          4.4.2.2     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLSTAT
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLSTAT
 
 !*          4.4.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-        ELSE
-          KTDLSTO(KTDPOS+ 1) = 001031
-          KTDLSTO(KTDPOS+ 2) = 001032
-          KTDLSTO(KTDPOS+ 3) = 101000
-          KTDLSTO(KTDPOS+ 4) = 031002
-          KTDLSTO(KTDPOS+ 5) = 033204
-          KTDPOS             = KTDPOS + 5
+  ELSE
+    KTDLSTO(KTDPOS+ 1) = 001031
+    KTDLSTO(KTDPOS+ 2) = 001032
+    KTDLSTO(KTDPOS+ 3) = 101000
+    KTDLSTO(KTDPOS+ 4) = 031002
+    KTDLSTO(KTDPOS+ 5) = 033204
+    KTDPOS             = KTDPOS + 5
 
 !*          4.4.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          4.4.4.1     GENERATING CENTRE
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PCENTRE
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PCENTRE
 
 !*          4.4.4.2     GENERATING APPLICATION
 
-          KVPOS          = KVPOS + 1
-          PVALO(KVPOS)   = PAPLSTAT
+    KVPOS          = KVPOS + 1
+    PVALO(KVPOS)   = PAPLSTAT
 
 !*          4.4.4.3     DELAYED REPLICATION FACTOR
 
-          KVPOS         = KVPOS + 1
-          PVALO(KVPOS)  = IDPR
-          KDPOS         = KDPOS + 1
-          KDATA(KDPOS)  = IDPR
-        ENDIF
-      ENDIF
+    KVPOS         = KVPOS + 1
+    PVALO(KVPOS)  = IDPR
+    KDPOS         = KDPOS + 1
+    KDATA(KDPOS)  = IDPR
+  ENDIF
+ENDIF
 
 !*          4.5         DATUM STATUS
 
 
 !*          4.5.1       STATUS IF PRESSURE AN ANALYSIS VARIABLE
 
-      IF(LDPSVAR)                   THEN
-        IF(LDPSPRE.AND.KPPOS.NE.0)    THEN
-          IDATST = 0
-          KVPOS  = KVPOS + 1
-          PVALO(KVPOS) = IDATST
-        ENDIF
-      ENDIF
+IF(LDPSVAR)                   THEN
+  IF(LDPSPRE.AND.KPPOS /= 0)    THEN
+    IDATST = 0
+    KVPOS  = KVPOS + 1
+    PVALO(KVPOS) = IDATST
+  ENDIF
+ENDIF
 
 !*          4.5.2       FLAGS FOR NON PRESSURE ANALYSIS VARIABLE
 
 
 !*          2.5.2.1     LOOP OVER NON-PRESSURE ANALYSIS VARIABLES
 
-      DO JVAR=1,KAVAR
+DO JVAR=1,KAVAR
 
 !*          4.5.2.2     VARIABLE NOT PRESENT
 
-        IF(KAPOS(JVAR).EQ.NMDX) THEN
-          PVALO(KVPOS+1)=RMDB
-          KVPOS=KVPOS+1
+  IF(KAPOS(JVAR) == NMDX) THEN
+    PVALO(KVPOS+1)=RMDB
+    KVPOS=KVPOS+1
 
 !*          4.5.2.3     VARIABLE PRESENT
 
-        ELSEIF(KAPOS(JVAR).NE.0) THEN
-          IDATST  = 0
+  ELSEIF(KAPOS(JVAR) /= 0) THEN
+    IDATST  = 0
 
-          ISTATUS = KCMAREP(KAPOS(JVAR)+NCMDSTA)
+    ISTATUS = KCMAREP(KAPOS(JVAR)+NCMDSTA)
 
-          IDACT   = IBITS(ISTATUS,NCMDACBP,NCMDACOC)
-          IDPAS   = IBITS(ISTATUS,NCMDPABP,NCMDPAOC)
-          IDREJ   = IBITS(ISTATUS,NCMDREBP,NCMDREOC)
-          IDBLK   = IBITS(ISTATUS,NCMDBLBP,NCMDBLOC)
+    IDACT   = IBITS(ISTATUS,NCMDACBP,NCMDACOC)
+    IDPAS   = IBITS(ISTATUS,NCMDPABP,NCMDPAOC)
+    IDREJ   = IBITS(ISTATUS,NCMDREBP,NCMDREOC)
+    IDBLK   = IBITS(ISTATUS,NCMDBLBP,NCMDBLOC)
 
-          ISTAGE  = 0
+    ISTAGE  = 0
 
-          IDIFLG  = 0
-          ICHECK  = 0
-          ISUPOB  = 0
+    IDIFLG  = 0
+    ICHECK  = 0
+    ISUPOB  = 0
 
-          IBIAS   = 0
-          ISUBST  = 0
+    IBIAS   = 0
+    ISUBST  = 0
 
-          IDATST  = 0
-          IDACBBP = 1
-          IDATST=INSERT(IDATST,IDACT ,IDACBBP)
-          IDPSBBP = 2
-          IDATST=INSERT(IDATST,IDPAS ,IDPSBBP)
-          IDRJBBP = 3
-          IDATST=INSERT(IDATST,IDREJ ,IDRJBBP)
-          IDSTBBP = 4
-          IDATST=INSERT(IDATST,ISTAGE,IDSTBBP)
-          IDDFBBP = 6
-          IDATST=INSERT(IDATST,IDIFLG,IDDFBBP)
-          IDDCBBP = 8
-          IDATST=INSERT(IDATST,ICHECK,IDDCBBP)
-          IDSOBBP = 9
-          IDATST=INSERT(IDATST,ISUPOB,IDSOBBP)
-          IDBLBBP =10
-          IDATST=INSERT(IDATST,IDBLK ,IDBLBBP)
-          IDBIBBP =11
-          IDATST=INSERT(IDATST,IBIAS ,IDBIBBP)
-          IDSUBBP =12
-          IDATST=INSERT(IDATST,ISUBST,IDSUBBP)
-          KVPOS=KVPOS+1
+    IDATST  = 0
+    IDACBBP = 1
+    IDATST=INSERT(IDATST,IDACT ,IDACBBP)
+    IDPSBBP = 2
+    IDATST=INSERT(IDATST,IDPAS ,IDPSBBP)
+    IDRJBBP = 3
+    IDATST=INSERT(IDATST,IDREJ ,IDRJBBP)
+    IDSTBBP = 4
+    IDATST=INSERT(IDATST,ISTAGE,IDSTBBP)
+    IDDFBBP = 6
+    IDATST=INSERT(IDATST,IDIFLG,IDDFBBP)
+    IDDCBBP = 8
+    IDATST=INSERT(IDATST,ICHECK,IDDCBBP)
+    IDSOBBP = 9
+    IDATST=INSERT(IDATST,ISUPOB,IDSOBBP)
+    IDBLBBP =10
+    IDATST=INSERT(IDATST,IDBLK ,IDBLBBP)
+    IDBIBBP =11
+    IDATST=INSERT(IDATST,IBIAS ,IDBIBBP)
+    IDSUBBP =12
+    IDATST=INSERT(IDATST,ISUBST,IDSUBBP)
+    KVPOS=KVPOS+1
 !        PVALO(KVPOS)=IDATST
-          PVALO(KVPOS)=0
-        ENDIF
+    PVALO(KVPOS)=0
+  ENDIF
 
 !*          4.5.2.4     CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 
 !*          4.6         SET LOCAL BIT MAP SWITCH TO FALSE ANYWAY
 
-      LLNWBITM = .FALSE.
+LLNWBITM = .FALSE.
 !*
 !-----------------------------------------------------------------------
 
 !        5.             RETURN
 !                       ------
 
- 5    CONTINUE
-      RETURN
-      END SUBROUTINE DATEVST
+5 CONTINUE
+RETURN
+END SUBROUTINE DATEVST

@@ -1,7 +1,9 @@
-      SUBROUTINE CNMITL
+SUBROUTINE CNMITL
 
 
-      USE YOMNMIA  , ONLY : LINITER  ,LACUMTND ,LIFILT
+#include "tsmbkind.h"
+
+USE YOMNMIA  , ONLY : LINITER  ,LACUMTND ,LIFILT
 
 #ifdef DOC
 
@@ -46,15 +48,17 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    SET SWITCHES FOR INITIALIZATION.
 !              --------------------------------
 
-      LINITER = .TRUE.
-      LACUMTND = .FALSE.
-      LIFILT = .FALSE.
+LINITER = .TRUE.
+LACUMTND = .FALSE.
+LIFILT = .FALSE.
 
 !      -----------------------------------------------------------
 
@@ -64,16 +68,17 @@
 !     Project the contents of the SP3 arrays onto normal-modes,
 !     initialize and project initialized fields back into spectral space.
 
-      CALL CMACTL
+CALL CMACTL
 
 !      -----------------------------------------------------------
 
 !*       3.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
 !              ------------------------------------------
 
-      LINITER = .FALSE.
+LINITER = .FALSE.
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CNMITL
+RETURN
+END SUBROUTINE CNMITL
+
 

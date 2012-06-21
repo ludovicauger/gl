@@ -1,7 +1,11 @@
-      MODULE YOMNMIB
+MODULE YOMNMIB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    Normal Mode Initialization control (YOMNMI part B)
@@ -45,17 +49,17 @@
 !*******************************************************************************
 !   -----------------------------------------------
 
-      LOGICAL,ALLOCATABLE:: LTYPGR(:,:) 
-      LOGICAL,ALLOCATABLE:: LTYPDB(:,:) 
-      LOGICAL,ALLOCATABLE:: LTYPTD(:) 
-      REAL,ALLOCATABLE:: FREQ(:,:) 
-      REAL,ALLOCATABLE:: FREQ2(:,:) 
-      REAL,ALLOCATABLE:: FILT(:,:) 
-      REAL,ALLOCATABLE:: TIDET(:,:) 
-      REAL,ALLOCATABLE:: TIDE(:,:,:) 
+LOGICAL,ALLOCATABLE:: LTYPGR(:,:)
+LOGICAL,ALLOCATABLE:: LTYPDB(:,:)
+LOGICAL,ALLOCATABLE:: LTYPTD(:)
+REAL_B,ALLOCATABLE:: FREQ(:,:)
+REAL_B,ALLOCATABLE:: FREQ2(:,:)
+REAL_B,ALLOCATABLE:: FILT(:,:)
+REAL_B,ALLOCATABLE:: TIDET(:,:)
+REAL_B,ALLOCATABLE:: TIDE(:,:,:)
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMNMIB
+END MODULE YOMNMIB

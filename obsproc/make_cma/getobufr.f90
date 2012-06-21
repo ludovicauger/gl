@@ -1,7 +1,7 @@
-      SUBROUTINE GETOBUFR(PREPORT ,KREPORT ,KREPLEN,
-     &                    PGLOBBUF,KGLOBBUF,KBUFARL,KGLBUFP,
-     &                    KBUFMEL ,KNOBUFM ,KNEXTBM,
-     &                    LDEND                             )  
+SUBROUTINE GETOBUFR(PREPORT ,KREPORT ,KREPLEN,&
+                    &PGLOBBUF,KGLOBBUF,KBUFARL,KGLBUFP,&
+                    &KBUFMEL ,KNOBUFM ,KNEXTBM,&
+                    &LDEND                             )  
 
 !**** SUBROUTINE GETOBUFR - GET OUTPUT BUFR REPORT
 
@@ -51,79 +51,92 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,
-     &            LOBUFMER
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT (NPBFLI  )
+USE COMBUFR  , ONLY : NMXGIBUL ,NMXGRBUL ,NMXBR    ,NPBFLI   ,LOBUFMER
 
-     & ,PGLOBBUF(NMXGRBUL)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFARL
+INTEGER_M :: KGLBUFP
+INTEGER_M :: KNEXTBM
+INTEGER_M :: KNOBUFM
+INTEGER_M :: KREPLEN
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDEND
+
+REAL_B ::PREPORT (NPBFLI  ),PGLOBBUF(NMXGRBUL)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT (NPBFLI  )
+INTEGER_M ::KREPORT (NPBFLI  ),KGLOBBUF(NMXGIBUL),KBUFMEL (NMXBR   )
 
-     & ,KGLOBBUF(NMXGIBUL)
 
-     & ,KBUFMEL (NMXBR   )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGLBUFP, JCOPY
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             GET OUTPUT BUFR REPORT FROM A FILE
 !                       ----------------------------------
 
-      IF(LOBUFMER)                                    GO TO 2
+IF(LOBUFMER)                                    GO TO 2
 
 !*          1.1         NOTHING TO DO YET
 
-      GO TO 3
+GO TO 3
 !*
 !-----------------------------------------------------------------------
 
 !        2.             GET OUTPUT BUFR REPORT FROM MEMORY
 !                       ----------------------------------
 
- 2    CONTINUE
+2 CONTINUE
 
 !*          2.1         CHECK IF PAST LAST REPORT, IF NOT TAKE
 !                       REPORTS LEN.
 
-      IF(KNEXTBM.GT.KNOBUFM)         THEN
-        LDEND   = .TRUE.
-        GO TO 3
-      ELSE
-        LDEND   = .FALSE.
-        KREPLEN = KBUFMEL(KNEXTBM)
-      ENDIF
+IF(KNEXTBM > KNOBUFM)         THEN
+  LDEND   = .TRUE.
+  GO TO 3
+ELSE
+  LDEND   = .FALSE.
+  KREPLEN = KBUFMEL(KNEXTBM)
+ENDIF
 
 !*          2.2         CHECK IF PAST END OF ARRAY
 
-      IGLBUFP = KGLBUFP + KREPLEN
-      IF(IGLBUFP.GT.KBUFARL)         THEN
-        LDEND = .TRUE.
-        GO TO 3
-      ELSE
-        LDEND = .FALSE.
-      ENDIF
+IGLBUFP = KGLBUFP + KREPLEN
+IF(IGLBUFP > KBUFARL)         THEN
+  LDEND = .TRUE.
+  GO TO 3
+ELSE
+  LDEND = .FALSE.
+ENDIF
 
 !*          2.3         COPY
 
-      DO JCOPY = 1 , KREPLEN
-        KREPORT(JCOPY) = KGLOBBUF(KGLBUFP+JCOPY)
+DO JCOPY = 1 , KREPLEN
+  KREPORT(JCOPY) = KGLOBBUF(KGLBUFP+JCOPY)
 !     PREPORT(JCOPY) = PGLOBBUF(KGLBUFP+JCOPY)
-      ENDDO
+ENDDO
 
 !*          2.4         UPDATE GLOBAL ARRAY POSITION
 
-      KGLBUFP = IGLBUFP
+KGLBUFP = IGLBUFP
 !*
 !-----------------------------------------------------------------------
 
 !        3.             RETURN
 !                       ------
 
- 3    CONTINUE
-      RETURN
-      END SUBROUTINE GETOBUFR
+3 CONTINUE
+RETURN
+END SUBROUTINE GETOBUFR

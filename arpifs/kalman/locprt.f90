@@ -1,4 +1,4 @@
-      SUBROUTINE LOCPRT
+SUBROUTINE LOCPRT
 
 !**** *LOCPRT*  - Print
 
@@ -38,14 +38,18 @@
 !        Original : 93-06-07 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !*    1. Output.
 !        -------
 
-      WRITE(NULOUT,*) 'NOTHING TO DO.'
+WRITE(NULOUT,*) 'NOTHING TO DO.'
 
-      RETURN
-      END SUBROUTINE LOCPRT
+RETURN
+END SUBROUTINE LOCPRT

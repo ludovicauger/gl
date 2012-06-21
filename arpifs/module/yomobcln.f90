@@ -1,18 +1,22 @@
-      MODULE YOMOBCLN
+MODULE YOMOBCLN
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 
 !     /YOMOBCLN/ P.MOLL 30/6/97
 
-      REAL,ALLOCATABLE:: RPREG(:,:) 
-      INTEGER         :: NPREG
+REAL_B,ALLOCATABLE:: RPREG(:,:)
+INTEGER_M         :: NPREG
 
 
 
 
 !     ------------------------------------------------------------------
 
-      END MODULE YOMOBCLN
+END MODULE YOMOBCLN

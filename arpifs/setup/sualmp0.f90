@@ -1,8 +1,10 @@
-      SUBROUTINE SUALMP0
+SUBROUTINE SUALMP0
 
 
-      USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRV
-      USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRV
+USE YOMMP    , ONLY : NPRCIDS  ,NUMLL    ,NPSURF
 
 #ifdef DOC
 
@@ -44,13 +46,15 @@
 !     ------------------------------------------------------------------
 
 #endif
-      IMPLICIT LOGICAL (L)
 
-      ALLOCATE(NUMLL(NPRTRV+1))
-      ALLOCATE(NPSURF(NPRTRV))
-      ALLOCATE(NPRCIDS(NPRGPNS*NPRGPEW))
+IMPLICIT NONE
+
+
+ALLOCATE(NUMLL(NPRTRV+1))
+ALLOCATE(NPSURF(NPRTRV))
+ALLOCATE(NPRCIDS(NPRGPNS*NPRGPEW))
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUALMP0
+RETURN
+END SUBROUTINE SUALMP0

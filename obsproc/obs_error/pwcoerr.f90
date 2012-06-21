@@ -1,6 +1,6 @@
-      SUBROUTINE PWCOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,
-     &                   PRES1,PRES2,CDERROR,
-     &                   POBSERR                                   )
+SUBROUTINE PWCOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
+                   &PRES1,PRES2,CDERROR,&
+                   &POBSERR                                   )
 
 !****  SUBROUTINE PWCOERR - PWC OBSERVATION ERROR
 
@@ -48,12 +48,33 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNUMC  , ONLY : RMDI
-      USE YOMOERR  , ONLY : RROUND
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDERROR
+USE YOMNUMC  , ONLY : RMDI
+USE YOMOERR  , ONLY : RROUND
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBTYP
+INTEGER_M :: KSQCDTYP
+INTEGER_M :: KSQOBTYP
+
+!     DUMMY REAL SCALARS
+REAL_B :: PLAT
+REAL_B :: PLON
+REAL_B :: POBSERR
+REAL_B :: PRES1
+REAL_B :: PRES2
+
+CHARACTER*(*)CDERROR
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAREA
+
 !*
 !-----------------------------------------------------------------------
 
@@ -63,11 +84,11 @@
 
 !*          0.1   MISSING IND. FOR OBS. ERROR
 
-      POBSERR= RMDI
+POBSERR= RMDI
 
 !*          0.2   GEOGRAPHICAL AREA TO AREA 1
 
-      IAREA  =   1
+IAREA  =   1
 !*
 !-----------------------------------------------------------------------
 
@@ -81,12 +102,12 @@
 
 !*          1.2   ASSIGN ERROR
 
-      POBSERR = RROUND
+POBSERR = RROUND
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PWCOERR
+RETURN
+END SUBROUTINE PWCOERR

@@ -1,5 +1,5 @@
-      SUBROUTINE INQGRIB (CDFILE,KDATE,KTIME,KNROWS,KLONE,PLON0E,PLATE,
-     &                    KNVARS,KFIELDS,KLEVTYP,KNLEVS,PA,PB)
+SUBROUTINE INQGRIB (CDFILE,KDATE,KTIME,KNROWS,KLONE,PLON0E,PLATE,&
+                    &KNVARS,KFIELDS,KLEVTYP,KNLEVS,PA,PB)
 
 !***  *INQGRIB*      - Return a description of a file of gridpoint GRIB
 !                      data.
@@ -72,20 +72,24 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMCST   , ONLY : RPI      ,R
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMGEM   , ONLY : VBH      ,VAH
-      USE YOMDYN   , ONLY : SIPR
-      USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
-      USE YOMGRB   , ONLY : NGRBTBT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMCST   , ONLY : RPI      ,R
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMGEM   , ONLY : VBH      ,VAH
+USE YOMDYN   , ONLY : SIPR
+USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
+USE YOMGRB   , ONLY : NGRBTBT
 
-      CHARACTER (*),           INTENT(IN)  :: CDFILE
-      INTEGER,                 INTENT(OUT) :: KDATE,KTIME,KNROWS,
-     &                                        KNVARS,KLEVTYP
-      INTEGER, DIMENSION(:),   INTENT(OUT) :: KLONE,KFIELDS,KNLEVS
-      REAL,    DIMENSION(:),   INTENT(OUT) :: PLATE,PLON0E
-      REAL,    DIMENSION(:,:), INTENT(OUT) :: PA,PB
-      END SUBROUTINE INQGRIB
+
+IMPLICIT NONE
+
+
+CHARACTER (*),           INTENT(IN)  :: CDFILE
+INTEGER_M,                 INTENT(OUT) :: KDATE,KTIME,KNROWS,KNVARS,KLEVTYP
+INTEGER_M, DIMENSION(:),   INTENT(OUT) :: KLONE,KFIELDS,KNLEVS
+REAL_B,    DIMENSION(:),   INTENT(OUT) :: PLATE,PLON0E
+REAL_B,    DIMENSION(:,:), INTENT(OUT) :: PA,PB
+
+END SUBROUTINE INQGRIB

@@ -1,7 +1,11 @@
-      MODULE YOMFGLIM
+MODULE YOMFGLIM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 
 !*     YOMFGLIM - FIRST GUESS ERROR FLAG LIMITS
@@ -17,11 +21,11 @@
 !     RDF090      R    WIND DIFF. OF 090 DEGREE (F.G. FLAG=2)
 !     RDF120      R    WIND DIFF. OF 120 DEGREE (F.G. FLAG=3)
 
-      REAL RAVRWS 
-      REAL RDF060 
-      REAL RDF090 
-      REAL RDF120 
+REAL_B :: RAVRWS
+REAL_B :: RDF060
+REAL_B :: RDF090
+REAL_B :: RDF120
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMFGLIM
+END MODULE YOMFGLIM

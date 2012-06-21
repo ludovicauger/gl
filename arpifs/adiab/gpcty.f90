@@ -1,7 +1,7 @@
-      SUBROUTINE GPCTY(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH
-     &  ,PU,PV,PD,PEVT,LDRUBC
-     &  ,PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM
-     &  ,PEVEL,PVVEL,PSDIV,PDIVDP)
+SUBROUTINE GPCTY(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH &
+  &,PU,PV,PD,PEVT,LDRUBC &
+  &,PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM &
+  &,PEVEL,PVVEL,PSDIV,PDIVDP)
 
 !**** *GPCTY* - Computes vertical velocities.
 
@@ -61,107 +61,126 @@
 !        Modification : 89-11 (Yves Bouteloup *EERM/CRMD*)
 !                       Variable mesh
 !     ------------------------------------------------------------------
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDRUBC
+
+
 !     ------------------------------------------------------------------
-      REAL PVDELB(KFLEV)
-      REAL PVBH(0:KFLEV)
-      REAL PU(KPROMA,KFLEV)
-      REAL PV(KPROMA,KFLEV)
-      REAL PD(KPROMA,KFLEV)
-      REAL PDELP(KPROMA,KFLEV)
-      REAL PRDELP(KPROMA,KFLEV)
-      REAL PLNPR(KPROMA,KFLEV)
-      REAL PALPH(KPROMA,KFLEV)
-      REAL PRTGR(KPROMA,KFLEV)
-      REAL PSPL(KPROMA)
-      REAL PSPM(KPROMA)
-      REAL PEVEL(KPROMA,0:KFLEV)
-      REAL PVVEL(KPROMA,KFLEV)
-      REAL PEVT(KPROMA)
-      REAL PSDIV(KPROMA,0:KFLEV)
-      REAL PDIVDP(KPROMA,KFLEV)
+REAL_B :: PVDELB(KFLEV)
+REAL_B :: PVBH(0:KFLEV)
+REAL_B :: PU(KPROMA,KFLEV)
+REAL_B :: PV(KPROMA,KFLEV)
+REAL_B :: PD(KPROMA,KFLEV)
+REAL_B :: PDELP(KPROMA,KFLEV)
+REAL_B :: PRDELP(KPROMA,KFLEV)
+REAL_B :: PLNPR(KPROMA,KFLEV)
+REAL_B :: PALPH(KPROMA,KFLEV)
+REAL_B :: PRTGR(KPROMA,KFLEV)
+REAL_B :: PSPL(KPROMA)
+REAL_B :: PSPM(KPROMA)
+REAL_B :: PEVEL(KPROMA,0:KFLEV)
+REAL_B :: PVVEL(KPROMA,KFLEV)
+REAL_B :: PEVT(KPROMA)
+REAL_B :: PSDIV(KPROMA,0:KFLEV)
+REAL_B :: PDIVDP(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 !     === LOCAL ARRAYS ===
 !          ZVP(KPROMA,KFLEV)     : V.GRAD(PS)
-      REAL ZVP(KPROMA,KFLEV)
+REAL_B :: ZVP(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES V.GRAD(PS).
 !              --------------------
 
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          ZVP(JROF,JLEV)=PU(JROF,JLEV)*PSPL(JROF)+PV(JROF,JLEV)*
-     &     PSPM(JROF)
-        ENDDO
-      ENDDO
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    ZVP(JROF,JLEV)=PU(JROF,JLEV)*PSPL(JROF)+PV(JROF,JLEV)*PSPM(JROF)
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 !*       2.    SUM DIVERGENCE.
 !              ---------------
 
-      DO JROF=KSTART,KPROF
-        PSDIV(JROF,0)=0.
-      ENDDO
+DO JROF=KSTART,KPROF
+  PSDIV(JROF,0)=_ZERO_
+ENDDO
 
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PDIVDP(JROF,JLEV) =
-     &     PD(JROF,JLEV)*PDELP(JROF,JLEV)+ PVDELB(JLEV)*ZVP(JROF,JLEV)
-          PSDIV(JROF,JLEV)=PSDIV(JROF,JLEV-1) + PDIVDP(JROF,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    PDIVDP(JROF,JLEV) =&
+     &PD(JROF,JLEV)*PDELP(JROF,JLEV)+ PVDELB(JLEV)*ZVP(JROF,JLEV)
+    PSDIV(JROF,JLEV)=PSDIV(JROF,JLEV-1) + PDIVDP(JROF,JLEV)
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 !*       3.    ETADOT DP/DETA.
 !              ---------------
 
-      DO JLEV=1,KFLEV-1
-        DO JROF=KSTART,KPROF
-         IF(LDRUBC) THEN
-          PEVEL(JROF,JLEV)=PVBH(JLEV)*PSDIV(JROF,KFLEV)-PSDIV(JROF,JLEV)
-     &                     + (1.-PVBH(JLEV))*PEVT(JROF)
-         ELSE           
-          PEVEL(JROF,JLEV)=PVBH(JLEV)*PSDIV(JROF,KFLEV)-PSDIV(JROF,JLEV)
-         ENDIF          
-        ENDDO
-      ENDDO
-      DO JROF=KSTART,KPROF
-        IF(LDRUBC) THEN
-          PEVEL(JROF,0    )=PEVT(JROF)
-        ELSE           
-          PEVEL(JROF,0    )=0.
-        ENDIF          
-        PEVEL(JROF,KFLEV)=0.
-      ENDDO
+DO JLEV=1,KFLEV-1
+  DO JROF=KSTART,KPROF
+    IF(LDRUBC) THEN
+      PEVEL(JROF,JLEV)=PVBH(JLEV)*PSDIV(JROF,KFLEV)-PSDIV(JROF,JLEV)&
+       &+ (_ONE_-PVBH(JLEV))*PEVT(JROF)
+    ELSE
+      PEVEL(JROF,JLEV)=PVBH(JLEV)*PSDIV(JROF,KFLEV)-PSDIV(JROF,JLEV)
+    ENDIF
+  ENDDO
+ENDDO
+DO JROF=KSTART,KPROF
+  IF(LDRUBC) THEN
+    PEVEL(JROF,0    )=PEVT(JROF)
+  ELSE
+    PEVEL(JROF,0    )=_ZERO_
+  ENDIF
+  PEVEL(JROF,KFLEV)=_ZERO_
+ENDDO
 !     ------------------------------------------------------------------
 
 !*       4.    W/P.
 !              ----
 
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-         IF(LDRUBC) THEN
-          PVVEL(JROF,JLEV)=+PRTGR(JROF,JLEV)*ZVP(JROF,JLEV)
-     &     -PRDELP(JROF,JLEV)*PSDIV(JROF,JLEV-1)*PLNPR(JROF,JLEV)
-     &     -PRDELP(JROF,JLEV)*PALPH(JROF,JLEV)*PVDELB(JLEV)*ZVP(JROF,
-     &  JLEV)
-     &     -PALPH(JROF,JLEV)*PD(JROF,JLEV) + PEVT(JROF)
-     &     *PRDELP(JROF,JLEV)*PLNPR(JROF,JLEV)          
-         ELSE           
-          PVVEL(JROF,JLEV)=+PRTGR(JROF,JLEV)*ZVP(JROF,JLEV)
-     &     -PRDELP(JROF,JLEV)*PSDIV(JROF,JLEV-1)*PLNPR(JROF,JLEV)
-     &     -PRDELP(JROF,JLEV)*PALPH(JROF,JLEV)*PVDELB(JLEV)*ZVP(JROF,
-     &  JLEV)
-     &     -PALPH(JROF,JLEV)*PD(JROF,JLEV)
-         ENDIF          
-        ENDDO
-      ENDDO
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    IF(LDRUBC) THEN
+      PVVEL(JROF,JLEV)=+PRTGR(JROF,JLEV)*ZVP(JROF,JLEV)&
+       &-PRDELP(JROF,JLEV)*PSDIV(JROF,JLEV-1)*PLNPR(JROF,JLEV)&
+       &-PRDELP(JROF,JLEV)*PALPH(JROF,JLEV)*PVDELB(JLEV)*ZVP(JROF,&
+       &JLEV)&
+       &-PALPH(JROF,JLEV)*PD(JROF,JLEV) + PEVT(JROF)&
+       &*PRDELP(JROF,JLEV)*PLNPR(JROF,JLEV)          
+    ELSE
+      PVVEL(JROF,JLEV)=+PRTGR(JROF,JLEV)*ZVP(JROF,JLEV)&
+       &-PRDELP(JROF,JLEV)*PSDIV(JROF,JLEV-1)*PLNPR(JROF,JLEV)&
+       &-PRDELP(JROF,JLEV)*PALPH(JROF,JLEV)*PVDELB(JLEV)*ZVP(JROF,&
+       &JLEV)&
+       &-PALPH(JROF,JLEV)*PD(JROF,JLEV)
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPCTY
+RETURN
+END SUBROUTINE GPCTY
+
 
 

@@ -1,4 +1,4 @@
-      SUBROUTINE SUHER(KLX,KVX,KVXS,PD,PEI,PES,PFI,PFS,PA,PB,PC,PG,PH)
+SUBROUTINE SUHER(KLX,KVX,KVXS,PD,PEI,PES,PFI,PFS,PA,PB,PC,PG,PH)
 
 #ifdef DOC
 
@@ -74,103 +74,116 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLX
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+
 
 !     INPUT:
-      REAL PD(KVXS,KLX)
-      REAL PEI(KVXS,KLX),PES(KVXS,KLX)
-      REAL PFI(KVXS,KLX),PFS(KVXS,KLX)
+REAL_B :: PD(KVXS,KLX)
+REAL_B :: PEI(KVXS,KLX),PES(KVXS,KLX)
+REAL_B :: PFI(KVXS,KLX),PFS(KVXS,KLX)
 !     OUTPUT:
-      REAL PA(KVXS,KLX)
-      REAL PB(KVXS,KLX)
-      REAL PC(KVXS,KLX)
-      REAL PG(KVXS,KLX)
-      REAL PH(KVXS,KLX)
+REAL_B :: PA(KVXS,KLX)
+REAL_B :: PB(KVXS,KLX)
+REAL_B :: PC(KVXS,KLX)
+REAL_B :: PG(KVXS,KLX)
+REAL_B :: PH(KVXS,KLX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IL, JL, JV
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PC,PG,PH.
 !              ------------------------------
 
 
-      IF (KLX.GE.4) THEN
+IF (KLX >= 4) THEN
 
-        DO JV=1,KVX
-          PC(JV,1)=PFI(JV,1)
-          PB(JV,1)=PEI(JV,1)
-          PA(JV,1)= PD(JV,1)
-          PG(JV,1)=PES(JV,1)/PA(JV,1)
-          PH(JV,1)=PFS(JV,1)/PA(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PC(JV,1)=PFI(JV,1)
+    PB(JV,1)=PEI(JV,1)
+    PA(JV,1)= PD(JV,1)
+    PG(JV,1)=PES(JV,1)/PA(JV,1)
+    PH(JV,1)=PFS(JV,1)/PA(JV,1)
+  ENDDO
 
-        DO JV=1,KVX
-          PC(JV,2)=PFI(JV,2)
-          PB(JV,2)=PEI(JV,2)-PC(JV,1)*PG(JV,1)
-          PA(JV,2)= PD(JV,2)-PB(JV,1)*PG(JV,1)
-          PG(JV,2)=(PES(JV,2)-PB(JV,1)*PH(JV,1))/PA(JV,2)
-          PH(JV,2)=PFS(JV,2)/PA(JV,2)
-        ENDDO
+  DO JV=1,KVX
+    PC(JV,2)=PFI(JV,2)
+    PB(JV,2)=PEI(JV,2)-PC(JV,1)*PG(JV,1)
+    PA(JV,2)= PD(JV,2)-PB(JV,1)*PG(JV,1)
+    PG(JV,2)=(PES(JV,2)-PB(JV,1)*PH(JV,1))/PA(JV,2)
+    PH(JV,2)=PFS(JV,2)/PA(JV,2)
+  ENDDO
 
-        IF (KLX.GE.5) THEN
-          DO JL=3,KLX-2
-            DO JV=1,KVX
-              PC(JV,JL)=PFI(JV,JL)
-              PB(JV,JL)=PEI(JV,JL)-PC(JV,JL-1)*PG(JV,JL-1)
-              PA(JV,JL)= PD(JV,JL)-PC(JV,JL-2)*PH(JV,JL-2)
-     &         -PB(JV,JL-1)*PG(JV,JL-1)
-              PG(JV,JL)=(PES(JV,JL)-PB(JV,JL-1)*PH(JV,JL-1))/PA(JV,JL)
-              PH(JV,JL)=PFS(JV,JL)/PA(JV,JL)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 5) THEN
+    DO JL=3,KLX-2
+      DO JV=1,KVX
+        PC(JV,JL)=PFI(JV,JL)
+        PB(JV,JL)=PEI(JV,JL)-PC(JV,JL-1)*PG(JV,JL-1)
+        PA(JV,JL)= PD(JV,JL)-PC(JV,JL-2)*PH(JV,JL-2)-PB(JV,JL-1)*PG(JV,JL-1)
+        PG(JV,JL)=(PES(JV,JL)-PB(JV,JL-1)*PH(JV,JL-1))/PA(JV,JL)
+        PH(JV,JL)=PFS(JV,JL)/PA(JV,JL)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IL=KLX-1
-        DO JV=1,KVX
-          PB(JV,IL)=PEI(JV,IL)-PC(JV,IL-1)*PG(JV,IL-1)
-          PA(JV,IL)= PD(JV,IL)-PC(JV,IL-2)*PH(JV,IL-2)
-     &     -PB(JV,IL-1)*PG(JV,IL-1)
-          PG(JV,IL)=(PES(JV,IL)-PB(JV,IL-1)*PH(JV,IL-1))/PA(JV,IL)
-        ENDDO
+  IL=KLX-1
+  DO JV=1,KVX
+    PB(JV,IL)=PEI(JV,IL)-PC(JV,IL-1)*PG(JV,IL-1)
+    PA(JV,IL)= PD(JV,IL)-PC(JV,IL-2)*PH(JV,IL-2)-PB(JV,IL-1)*PG(JV,IL-1)
+    PG(JV,IL)=(PES(JV,IL)-PB(JV,IL-1)*PH(JV,IL-1))/PA(JV,IL)
+  ENDDO
 
-        IL=KLX
-        DO JV=1,KVX
-          PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PH(JV,IL-2)
-     &     -PB(JV,IL-1)*PG(JV,IL-1)
-        ENDDO
+  IL=KLX
+  DO JV=1,KVX
+    PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PH(JV,IL-2)-PB(JV,IL-1)*PG(JV,IL-1)
+  ENDDO
 
-      ELSEIF (KLX.EQ.3) THEN
+ELSEIF (KLX == 3) THEN
 
-        DO JV=1,KVX
-          PC(JV,1)=PFI(JV,1)
-          PB(JV,1)=PEI(JV,1)
-          PA(JV,1)= PD(JV,1)
-          PG(JV,1)=PES(JV,1)/PA(JV,1)
-          PH(JV,1)=PFS(JV,1)/PA(JV,1)
-          PB(JV,2)=PEI(JV,2)-PC(JV,1)*PG(JV,1)
-          PA(JV,2)= PD(JV,2)-PB(JV,1)*PG(JV,1)
-          PG(JV,2)=(PES(JV,2)-PB(JV,1)*PH(JV,1))/PA(JV,2)
-          PA(JV,3)=PD(JV,3)-PC(JV,1)*PH(JV,1)-PB(JV,2)*PG(JV,2)
-        ENDDO
+  DO JV=1,KVX
+    PC(JV,1)=PFI(JV,1)
+    PB(JV,1)=PEI(JV,1)
+    PA(JV,1)= PD(JV,1)
+    PG(JV,1)=PES(JV,1)/PA(JV,1)
+    PH(JV,1)=PFS(JV,1)/PA(JV,1)
+    PB(JV,2)=PEI(JV,2)-PC(JV,1)*PG(JV,1)
+    PA(JV,2)= PD(JV,2)-PB(JV,1)*PG(JV,1)
+    PG(JV,2)=(PES(JV,2)-PB(JV,1)*PH(JV,1))/PA(JV,2)
+    PA(JV,3)=PD(JV,3)-PC(JV,1)*PH(JV,1)-PB(JV,2)*PG(JV,2)
+  ENDDO
 
-      ELSEIF (KLX.EQ.2) THEN
+ELSEIF (KLX == 2) THEN
 
-        DO JV=1,KVX
-          PB(JV,1)=PEI(JV,1)
-          PA(JV,1)= PD(JV,1)
-          PG(JV,1)=PES(JV,1)/PA(JV,1)
-          PA(JV,2)=PD(JV,2)-PB(JV,1)*PG(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PB(JV,1)=PEI(JV,1)
+    PA(JV,1)= PD(JV,1)
+    PG(JV,1)=PES(JV,1)/PA(JV,1)
+    PA(JV,2)=PD(JV,2)-PB(JV,1)*PG(JV,1)
+  ENDDO
 
-      ELSEIF (KLX.EQ.1) THEN
+ELSEIF (KLX == 1) THEN
 
-        DO JV=1,KVX
-          PA(JV,1)=PD(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PA(JV,1)=PD(JV,1)
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUHER
+RETURN
+END SUBROUTINE SUHER
+
 
 

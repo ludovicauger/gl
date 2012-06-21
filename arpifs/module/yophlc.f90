@@ -1,7 +1,11 @@
-      MODULE YOPHLC
+MODULE YOPHLC
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOPHLC* - SWITCHES FOR SIMPLE PHYSICS
@@ -9,21 +13,21 @@
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
 
-      INTEGER NVDFLC 
-      REAL ALPHA 
-      REAL AH0 
-      REAL USTARL 
-      REAL USTARS 
-      REAL ALANDZ0 
-      REAL ASEAZ0 
-      LOGICAL LSPHLC 
-      LOGICAL LVDFLC 
-      LOGICAL LSDRLC 
-      LOGICAL LCZDEB 
-      LOGICAL LZMCON 
-      LOGICAL LKEXP 
-      LOGICAL LVDFDS 
-      LOGICAL LSDRDS 
+INTEGER_M :: NVDFLC
+REAL_B :: ALPHA
+REAL_B :: AH0
+REAL_B :: USTARL
+REAL_B :: USTARS
+REAL_B :: ALANDZ0
+REAL_B :: ASEAZ0
+LOGICAL LSPHLC
+LOGICAL LVDFLC
+LOGICAL LSDRLC
+LOGICAL LCZDEB
+LOGICAL LZMCON
+LOGICAL LKEXP
+LOGICAL LVDFDS
+LOGICAL LSDRDS
 !     ------------------------------------------------------------------
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
@@ -50,4 +54,4 @@
 !                        DX=X(T*)-X(T)
 !                        X(T+1)=X(T-1)+2*DX
 !     -----------------------------------------------------------------
-      END MODULE YOPHLC
+END MODULE YOPHLC

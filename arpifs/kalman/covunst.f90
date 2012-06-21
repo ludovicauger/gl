@@ -1,4 +1,4 @@
-      SUBROUTINE COVUNST
+SUBROUTINE COVUNST
 
 !**** *COVUNST*  - Approximate method to predict covariances
 
@@ -46,12 +46,16 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*    1. Computations.
 !        -------------
 
-      CALL ABOR1('SORRY. THE SUBROUTINE COVUNST REMAINS TO BE WRITTEN.')
+CALL ABOR1('SORRY. THE SUBROUTINE COVUNST REMAINS TO BE WRITTEN.')
 
-      RETURN
-      END SUBROUTINE COVUNST
+RETURN
+END SUBROUTINE COVUNST

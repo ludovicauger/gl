@@ -1,7 +1,7 @@
-      SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-     &                   ,KFLDN,KFLDX,KBUF
-     &                   ,PDLAT,PDLO,KL0
-     &                   ,PXSL,PXF)
+SUBROUTINE LAIDLIOBSAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
+                   &,KFLDN,KFLDX,KBUF &
+                   &,PDLAT,PDLO,KL0 &
+                   &,PXSL,PXF)
 
 #ifdef DOC
 !**** *LAIDLIAD-  semi-LAgrangian scheme:
@@ -71,12 +71,35 @@
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
-      REAL PDLAT(KPROMB)
-      REAL PDLO (KPROMB,1:2)
-      INTEGER KL0(KPROMB,2,2)
-      REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUF
+INTEGER_M :: KFLDN
+INTEGER_M :: KFLDX
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KPROMB
+INTEGER_M :: KSTART
+
+REAL_B :: PDLAT(KPROMB)
+REAL_B :: PDLO (KPROMB,1:2)
+INTEGER_M :: KL0(KPROMB,2,2)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 !     OUTPUT:
-      REAL PXF (KPROMB,KFLEV)
+REAL_B :: PXF (KPROMB,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IP11, IP12, IP21, IP22, JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDLAT, ZDLO1, ZDLO2, ZVALL01, ZVALL02
+
 
 !     ------------------------------------------------------------------
 
@@ -84,38 +107,39 @@
 !              ---------------
 
 
-      DO JROF=KSTART,KPROF
+DO JROF=KSTART,KPROF
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JLEV=1,KFLEV
+  DO JLEV=1,KFLEV
 
 !     Computation of coordinates and distances.
 
-          ZDLAT = PDLAT(JROF)
+    ZDLAT = PDLAT(JROF)
 
-          ZDLO1 = PDLO(JROF,1)
-          ZDLO2 = PDLO(JROF,2)
+    ZDLO1 = PDLO(JROF,1)
+    ZDLO2 = PDLO(JROF,2)
 
 !     Interpolation.
 
-          ZVALL01 = (1.-ZDLAT)*PXF(JROF,JLEV)
-          ZVALL02 = ZDLAT*PXF(JROF,JLEV)
+    ZVALL01 = (_ONE_-ZDLAT)*PXF(JROF,JLEV)
+    ZVALL02 = ZDLAT*PXF(JROF,JLEV)
 
-          IP11 = KL0(JROF,1,1)+(JLEV-1)*KPROMA
-          IP12 = KL0(JROF,1,2)+(JLEV-1)*KPROMA
-          IP21 = KL0(JROF,2,1)+(JLEV-1)*KPROMA
-          IP22 = KL0(JROF,2,2)+(JLEV-1)*KPROMA
+    IP11 = KL0(JROF,1,1)+(JLEV-1)*KPROMA
+    IP12 = KL0(JROF,1,2)+(JLEV-1)*KPROMA
+    IP21 = KL0(JROF,2,1)+(JLEV-1)*KPROMA
+    IP22 = KL0(JROF,2,2)+(JLEV-1)*KPROMA
 
-          PXSL(IP11) = PXSL(IP11)+(1.-ZDLO1)*ZVALL01
-          PXSL(IP12) = PXSL(IP12)+ZDLO1     *ZVALL01
-          PXSL(IP21) = PXSL(IP21)+(1.-ZDLO2)*ZVALL02
-          PXSL(IP22) = PXSL(IP22)+ZDLO2     *ZVALL02
+    PXSL(IP11) = PXSL(IP11)+(_ONE_-ZDLO1)*ZVALL01
+    PXSL(IP12) = PXSL(IP12)+ZDLO1     *ZVALL01
+    PXSL(IP21) = PXSL(IP21)+(_ONE_-ZDLO2)*ZVALL02
+    PXSL(IP22) = PXSL(IP22)+ZDLO2     *ZVALL02
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE LAIDLIOBSAD
+RETURN
+END SUBROUTINE LAIDLIOBSAD
+
 
 
 

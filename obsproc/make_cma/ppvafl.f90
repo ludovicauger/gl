@@ -1,4 +1,4 @@
-      SUBROUTINE PPVAFL(KPFLG,KVFLG,KFLAG)
+SUBROUTINE PPVAFL(KPFLG,KVFLG,KFLAG)
 
 !**** SUBROUTINE PPVAFL - PRESSURE AND VARIABLE RDB FLAG
 
@@ -61,12 +61,41 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
-      USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLAG
+INTEGER_M :: KPFLG
+INTEGER_M :: KVFLG
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPFLG, IVFLG, IZERO, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
+
 #include "stmfun.h"
 !*
 !-----------------------------------------------------------------------
@@ -77,29 +106,29 @@
 
 !*          1.1         PRESSURE FLAGS
 
-      IZERO=0
-      IPFLG=INSERT(IZERO,KPFLG,NCMBFLBP)
+IZERO=0
+IPFLG=INSERT(IZERO,KPFLG,NCMBFLBP)
 
 !*          1.2         VARIABLE FLAGS
 
-      IZERO=0
-      IVFLG=INSERT(IZERO,KVFLG,NCMBFLBP)
+IZERO=0
+IVFLG=INSERT(IZERO,KVFLG,NCMBFLBP)
 
 !*          1.3         COMBINED FLAGS
 
 
 !*          1.3.1       PRESSURE
 
-      KFLAG = INSERT(KFLAG,IPFLG,NCMBPFBP)
+KFLAG = INSERT(KFLAG,IPFLG,NCMBPFBP)
 
 !*          1.3.2       VARIABLE
 
-      KFLAG = INSERT(KFLAG,IVFLG,NCMBVFBP)
+KFLAG = INSERT(KFLAG,IVFLG,NCMBVFBP)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE PPVAFL
+RETURN
+END SUBROUTINE PPVAFL

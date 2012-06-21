@@ -1,5 +1,5 @@
-      SUBROUTINE SC2RDFTCB(LDIO,KFIELDS,KSTADR,KSTGB,KSTRIDE
-     &                    ,KLENGPB,KLENB,KPROMA,KNMEN,PGPB,PIFBUF,PREEL)
+SUBROUTINE SC2RDFTCB(LDIO,KFIELDS,KSTADR,KSTGB,KSTRIDE &
+                    &,KLENGPB,KLENB,KPROMA,KNMEN,PGPB,PIFBUF,PREEL)
 #ifdef DOC
 
 !**** *SC2RDFTCB* - Copy data from IO buffer into grid-point array
@@ -62,16 +62,30 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNMEN
+INTEGER_M :: KPROMA
+
+
 
 !     INPUT:
-      LOGICAL,INTENT(IN)  :: LDIO
-      INTEGER,INTENT(IN)  :: KFIELDS,KSTADR,KSTGB,KSTRIDE,KLENGPB
-      INTEGER,INTENT(IN)  :: KLENB
-      REAL   ,INTENT(IN)  :: PGPB(KLENGPB)
-      REAL   ,INTENT(IN)  :: PIFBUF(KLENB)
+LOGICAL,INTENT(IN)  :: LDIO
+INTEGER_M,INTENT(IN)  :: KFIELDS,KSTADR,KSTGB,KSTRIDE,KLENGPB
+INTEGER_M,INTENT(IN)  :: KLENB
+REAL_B   ,INTENT(IN)  :: PGPB(KLENGPB)
+REAL_B   ,INTENT(IN)  :: PIFBUF(KLENB)
 !     OUTPUT:
-      REAL   ,INTENT(OUT) :: PREEL(KPROMA,KFIELDS)
+REAL_B   ,INTENT(OUT) :: PREEL(KPROMA,KFIELDS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, IR, JF, JM
+
 !     Interface not yet coded.
 
 !     ------------------------------------------------------------------
@@ -79,37 +93,38 @@
 !*       1.        COPY FROM BUFFER TO GRID-POINT ARRAY.
 !                  -------------------------------------
 
-      IF(.NOT.LDIO) THEN
+IF(.NOT.LDIO) THEN
 
 !*       1.1   NOT IO-SCHEME
 
-        DO JM=0,KNMEN
-          IR=2*JM+1+KSTADR
-          II=2*JM+2+KSTADR
-          DO JF=1,KFIELDS
-            PREEL(IR,JF)=PGPB(KSTGB+JM*KSTRIDE+2*JF-1)
-            PREEL(II,JF)=PGPB(KSTGB+JM*KSTRIDE+2*JF  )
-          ENDDO
-        ENDDO
+  DO JM=0,KNMEN
+    IR=2*JM+1+KSTADR
+    II=2*JM+2+KSTADR
+    DO JF=1,KFIELDS
+      PREEL(IR,JF)=PGPB(KSTGB+JM*KSTRIDE+2*JF-1)
+      PREEL(II,JF)=PGPB(KSTGB+JM*KSTRIDE+2*JF  )
+    ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
 !*       1.2    IO-SCHEME
 
-        DO JM=0,KNMEN
-          IR=2*JM+1+KSTADR
-          II=2*JM+2+KSTADR
-          DO JF=1,KFIELDS
-            PREEL(IR,JF)=PIFBUF(JM*KSTRIDE+2*JF-1)
-            PREEL(II,JF)=PIFBUF(JM*KSTRIDE+2*JF  )
-          ENDDO
-        ENDDO
+  DO JM=0,KNMEN
+    IR=2*JM+1+KSTADR
+    II=2*JM+2+KSTADR
+    DO JF=1,KFIELDS
+      PREEL(IR,JF)=PIFBUF(JM*KSTRIDE+2*JF-1)
+      PREEL(II,JF)=PIFBUF(JM*KSTRIDE+2*JF  )
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SC2RDFTCB
+RETURN
+END SUBROUTINE SC2RDFTCB
+
 
 

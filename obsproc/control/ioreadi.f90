@@ -1,5 +1,5 @@
-      SUBROUTINE IOREADI(KFILETYP,CDNAME,KUNIT,CDUNIT,KBUFER,KBUFLIN,
-     &                   KBUFLOUT,KUNITS)
+SUBROUTINE IOREADI(KFILETYP,CDNAME,KUNIT,CDUNIT,KBUFER,KBUFLIN,&
+                   &KBUFLOUT,KUNITS)
 
 !**** SUBROUTINE IOREADI - IO READ (INTEGER)
 
@@ -52,20 +52,34 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMRUN   , ONLY : LMPP
-      USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
-     &                      lnewcmaio, lnewbufrio,
-     &                      lsyncread, nsynclim
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDNAME,CDUNIT
+USE COMRUN   , ONLY : LMPP
+USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
+USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,&
+                      &lnewcmaio, lnewbufrio,&
+                      &lsyncread, nsynclim
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFLIN
+INTEGER_M :: KBUFLOUT
+INTEGER_M :: KFILETYP
+INTEGER_M :: KUNIT
+INTEGER_M :: KUNITS
+
+CHARACTER*(*)CDNAME,CDUNIT
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KBUFER(KBUFLIN)
+INTEGER_M ::KBUFER(KBUFLIN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLIN, IRET, iretlock, JR
+
 
 !-----------------------------------------------------------------------
 
@@ -74,7 +88,7 @@
 !        0.       PRESET
 !                 ------
 
-      IBUFLIN = KBUFLIN  
+IBUFLIN = KBUFLIN
 
 !-----------------------------------------------------------------------
 
@@ -83,45 +97,44 @@
 !        1.       READ IN NAMELIST FILE
 !                 ---------------------
 
-      IF(KFILETYP.EQ.NFILETYP( 1))            THEN
+IF(KFILETYP == NFILETYP( 1))            THEN
 
 !*          1.1   GET A NAMELIST
 
-        CALL IOREADNL(CDNAME,KUNIT,CDUNIT)
+  CALL IOREADNL(CDNAME,KUNIT,CDUNIT)
 !*
 !-----------------------------------------------------------------------
 
 !        2.       READ IN ORDINARY FILE
 !                 ---------------------
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 2).OR.
-     &        KFILETYP.EQ.NFILETYP( 6)    )       THEN
+ELSEIF(KFILETYP == NFILETYP( 2).OR.KFILETYP == NFILETYP( 6)    )       THEN
 
 !*          2.1   READ IN UNFORMATED FILE
 
-        IF(KFILETYP.EQ.      NFILETYP( 2))          THEN
-          READ(KUNIT,END=2101) (KBUFER(JR),JR=1,IBUFLIN)
-          KUNITS = -1
-          GO TO 7
- 2101     CONTINUE
-          KUNITS =  0
+  IF(KFILETYP ==       NFILETYP( 2))          THEN
+    READ(KUNIT,END=2101) (KBUFER(JR),JR=1,IBUFLIN)
+    KUNITS = -1
+    GO TO 7
+    2101 CONTINUE
+    KUNITS =  0
 
 !*          2.2   READ IN FORMATED FILE
 
-        ELSEIF(KFILETYP.EQ.NFILETYP( 6))           THEN
-          READ(KUNIT,*,END=2201) KBUFER
-          KUNITS = -1
-          GO TO 7
- 2201     CONTINUE
-          KUNITS =  0
-        ENDIF
+  ELSEIF(KFILETYP == NFILETYP( 6))           THEN
+    READ(KUNIT,*,END=2201) KBUFER
+    KUNITS = -1
+    GO TO 7
+    2201 CONTINUE
+    KUNITS =  0
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.       READ IN BUFR FILE
 !                 -----------------
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 3))       THEN
+ELSEIF(KFILETYP == NFILETYP( 3))       THEN
 
 !*          3.1   READ IN USING BUFFER IN
 !                 BUFFER IN (FULL RECORD READ MODE) RETURN CODES:
@@ -130,19 +143,19 @@
 !                  3.  1 = PARTIALLY RECOVERED ERROR OCCURRED
 !                  4.  2 = UNRECOVERED ERROR OCCURRED 
 
-        IF(LBUFERIO)                     THEN
-          CALL READS  (KUNIT,KBUFER,IBUFLIN)
-          CALL CHECKIO(KUNIT,KUNITS)
-          IF(KUNITS.EQ.-1)                      THEN
-            CALL GRECLEN(KUNIT,KBUFLOUT)
-!	           KBUFLOUT = LENGTH(KUNIT)
-          ENDIF  
+  IF(LBUFERIO)                     THEN
+    CALL READS  (KUNIT,KBUFER,IBUFLIN)
+    CALL CHECKIO(KUNIT,KUNITS)
+    IF(KUNITS == -1)                      THEN
+      CALL GRECLEN(KUNIT,KBUFLOUT)
+!                  KBUFLOUT = LENGTH(KUNIT)
+    ENDIF
 
 !*          3.2   READ IN USING PB...
 
-        ELSE
-          IBUFLIN  = IBUFLIN * NOBYTES
-          IRET    = 0  
+  ELSE
+    IBUFLIN  = IBUFLIN * NOBYTES
+    IRET    = 0
 
 !*          3.2.1 UNIT STATUS CODES ARE CONVERTED TO
 !                 LOOK LIKE BUFFER IN ONES
@@ -152,34 +165,34 @@
 !                  3. -2 = FILE HANDLING ERROR
 !                  4. -3 = ARRAY TOO SMALL
 
-          if (lmpp.and.lsyncread.and.
-     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
-          CALL PBBUFR(KUNIT,KBUFER,IBUFLIN,KBUFLOUT,IRET)
-          if (lmpp.and.lsyncread.and.
-     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+    if (lmpp.and.lsyncread.and.&
+     &IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
+    CALL PBBUFR(KUNIT,KBUFER,IBUFLIN,KBUFLOUT,IRET)
+    if (lmpp.and.lsyncread.and.&
+     &IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
 
-          IF(IRET.LT.-1)                        THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')  
-            WRITE(NOUT,'('' COULD NOT READ BUFR FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            CALL ENDRUN
-          ELSEIF(IRET.EQ.-1)                 THEN
-            KUNITS  = IRET + 1
-          ELSE
-            KBUFLOUT = KBUFLOUT / NOBYTES
-            KBUFLOUT = KBUFLOUT + 1
-            KUNITS  = IRET - 1
-          ENDIF
-        ENDIF
+    IF(IRET < -1)                        THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')
+      WRITE(NOUT,'('' COULD NOT READ BUFR FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      CALL ABOR1('SUBROUTINE IOREADI')
+    ELSEIF(IRET == -1)                 THEN
+      KUNITS  = IRET + 1
+    ELSE
+      KBUFLOUT = KBUFLOUT / NOBYTES
+      KBUFLOUT = KBUFLOUT + 1
+      KUNITS  = IRET - 1
+    ENDIF
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        4.       READ IN CMA FILE
 !                 ----------------
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 4))       THEN
+ELSEIF(KFILETYP == NFILETYP( 4))       THEN
 
 !*          4.1   READ IN USING BUFFER IN
 !                 BUFFER IN (FULL RECORD READ MODE) RETURN CODES:
@@ -188,17 +201,17 @@
 !                  3.  1 = PARTIALLY RECOVERED ERROR OCCURRED
 !                  4.  2 = UNRECOVERED ERROR OCCURRED 
 
-        IF(LBUFERIO)                     THEN
-          CALL READS  (KUNIT,KBUFER,IBUFLIN)
-          CALL CHECKIO(KUNIT,KUNITS)
-          IF(KUNITS.EQ.-1)                      THEN
-            CALL GRECLEN(KUNIT,KBUFLOUT)
+  IF(LBUFERIO)                     THEN
+    CALL READS  (KUNIT,KBUFER,IBUFLIN)
+    CALL CHECKIO(KUNIT,KUNITS)
+    IF(KUNITS == -1)                      THEN
+      CALL GRECLEN(KUNIT,KBUFLOUT)
 !              KBUFLOUT = LENGTH(KUNIT)
-          ENDIF  
+    ENDIF
 
 !*          4.2   READ IN USING PB...
 
-        ELSE
+  ELSE
 
 !*          4.2.1 UNIT STATUS CODES ARE CONVERTED TO
 !                 LOOK LIKE BUFFER IN ONES
@@ -207,48 +220,48 @@
 !                  2. -1 = EOF
 !                  3. -2 = FILE HANDLING ERROR
 
-          IRET    = 0  
+    IRET    = 0
 
-          if (lmpp.and.lsyncread .and.
-     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
-          if (lnewcmaio) then
-             IBUFLIN  = IBUFLIN
-             CALL cma_readi(KUNIT,KBUFER,IBUFLIN,IRET)
-          else
+    if (lmpp.and.lsyncread .and.&
+     &IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
+    if (lnewcmaio) then
+      IBUFLIN  = IBUFLIN
+      CALL cma_readi(KUNIT,KBUFER,IBUFLIN,IRET)
+    else
 !            IBUFLIN  = IBUFLIN * NOBYTES
-             IBUFLIN  = IBUFLIN * NCMBYTES
-             CALL PBREAD(KUNIT,KBUFER,IBUFLIN,IRET)
-          endif
-          if (lmpp.and.lsyncread .and.
-     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+      IBUFLIN  = IBUFLIN * NCMBYTES
+      CALL PBREAD(KUNIT,KBUFER,IBUFLIN,IRET)
+    endif
+    if (lmpp.and.lsyncread .and.&
+     &IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
 
-          IF(IRET.LT.-1)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')  
-            WRITE(NOUT,'('' COULD NOT READ CMA FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            CALL ENDRUN
-          ELSEIF(IRET.EQ.-1)                 THEN
-            KUNITS  = IRET + 1
-          ELSE
-            KUNITS  = -1
-          ENDIF
+    IF(IRET < -1)                      THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')
+      WRITE(NOUT,'('' COULD NOT READ CMA FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      CALL ABOR1('SUBROUTINE IOREADI')
+    ELSEIF(IRET == -1)                 THEN
+      KUNITS  = IRET + 1
+    ELSE
+      KUNITS  = -1
+    ENDIF
 !           KBUFLOUT = IRET / NOBYTES
-          if (lnewcmaio) then
-             KBUFLOUT = IRET
-          else
-             KBUFLOUT = IRET / NOBYTES
-          endif
-        ENDIF
+    if (lnewcmaio) then
+      KBUFLOUT = IRET
+    else
+      KBUFLOUT = IRET / NOBYTES
+    endif
+  ENDIF
 
 !*          4.3   IEEE STRUCTURE RECONVERSION
 
 #ifdef YCRAY
-        IEGLEN   = KBUFLOUT
-        IF(LIEEEIN)     THEN
-          CALL IEG2CRAY(8,IEGLEN,KBUFER,0,KBUFER,1)
-        ENDIF
+  IEGLEN   = KBUFLOUT
+  IF(LIEEEIN)     THEN
+    CALL IEG2CRAY(8,IEGLEN,KBUFER,0,KBUFER,1)
+  ENDIF
 #endif
 !*
 !-----------------------------------------------------------------------
@@ -256,7 +269,7 @@
 !        5.       READ IN A FILE (NON CMA/BUFR/ORDINARY)
 !                 --------------------------------------
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 5))       THEN
+ELSEIF(KFILETYP == NFILETYP( 5))       THEN
 
 !*          5.1   READ IN USING BUFFER IN
 !                 BUFFER IN (FULL RECORD READ MODE) RETURN CODES:
@@ -265,19 +278,19 @@
 !                  3.  1 = PARTIALLY RECOVERED ERROR OCCURRED
 !                  4.  2 = UNRECOVERED ERROR OCCURRED 
 
-        IF(LBUFERIO)                     THEN
-          CALL READS  (KUNIT,KBUFER,IBUFLIN)
-          CALL CHECKIO(KUNIT,KUNITS)
-          IF(KUNITS.EQ.-1)                      THEN
-            CALL GRECLEN(KUNIT,KBUFLOUT)
+  IF(LBUFERIO)                     THEN
+    CALL READS  (KUNIT,KBUFER,IBUFLIN)
+    CALL CHECKIO(KUNIT,KUNITS)
+    IF(KUNITS == -1)                      THEN
+      CALL GRECLEN(KUNIT,KBUFLOUT)
 !              KBUFLOUT = LENGTH(KUNIT)
-          ENDIF  
+    ENDIF
 
 !*          5.2   READ IN USING PB...
 
-        ELSE
-          IBUFLIN  = IBUFLIN * NOBYTES
-          IRET    = 0  
+  ELSE
+    IBUFLIN  = IBUFLIN * NOBYTES
+    IRET    = 0
 
 !*          5.2.1 UNIT STATUS CODES ARE CONVERTED TO
 !                 LOOK LIKE BUFFER IN ONES
@@ -286,38 +299,38 @@
 !                  2. -1 = EOF
 !                  3. -2 = FILE HANDLING ERROR
 
-          CALL PBREAD(KUNIT,KBUFER,IBUFLIN,IRET)
-          IF(IRET.LT.-1)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')  
-            WRITE(NOUT,'('' COULD NOT READ NON-BUFR/CMA FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            CALL ENDRUN
-          ELSEIF(IRET.EQ.-1)                 THEN
-            KUNITS  = IRET + 1
-          ELSE
-            KUNITS  = -1
-          ENDIF
-          KBUFLOUT = IRET / NOBYTES
-        ENDIF
+    CALL PBREAD(KUNIT,KBUFER,IBUFLIN,IRET)
+    IF(IRET < -1)                      THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')
+      WRITE(NOUT,'('' COULD NOT READ NON-BUFR/CMA FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      CALL ABOR1('SUBROUTINE IOREADI')
+    ELSEIF(IRET == -1)                 THEN
+      KUNITS  = IRET + 1
+    ELSE
+      KUNITS  = -1
+    ENDIF
+    KBUFLOUT = IRET / NOBYTES
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        6.       UNKNOWN FILE TYPE
 !                 -----------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')  
-        WRITE(NOUT,'('' NOT KNOWN FILE TYPE:'',I10)') KFILETYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOREADI'')')
+  WRITE(NOUT,'('' NOT KNOWN FILE TYPE:'',I10)') KFILETYP
+  CALL ABOR1('SUBROUTINE IOREADI')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        7.       RETURN
 !                 ------
 
- 7    CONTINUE
-      RETURN
-      END SUBROUTINE IOREADI
+7 CONTINUE
+RETURN
+END SUBROUTINE IOREADI

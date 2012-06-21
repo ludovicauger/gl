@@ -1,4 +1,4 @@
-      subroutine precond (kdprob,px,kmat)
+subroutine precond (kdprob,px,kmat)
 
 !**** precond -- preconditioner for conjugate-gradient minimization
 
@@ -52,109 +52,124 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMIOS   , ONLY : NPCCGL   ,NBLCGL   ,NNBCGL
-      USE YOMLUN   , ONLY : NULERR
-      USE YOMVAR   , ONLY : LIOPCCGL
-      USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      implicit logical (L)
-      real zy(NBLCGL,NNBCGL)
-      REAL, ALLOCATABLE, DIMENSION(:) :: zevals
-      REAL dlps
+USE YOMIOS   , ONLY : NPCCGL   ,NBLCGL   ,NNBCGL
+USE YOMLUN   , ONLY : NULERR
+USE YOMVAR   , ONLY : LIOPCCGL
+USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
+USE YOM_DISTRIBUTED_VECTORS
 
-      TYPE (distributed_vector) :: px,zwork
 
-      call ALLOCATE_VECTOR (zwork,kdprob)
-      istart = px%local_start
-      iend   = px%local_end
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: MIODONE
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: kdprob
+INTEGER_M :: kmat
+
+
+REAL_B :: zy(NBLCGL,NNBCGL)
+REAL_B, ALLOCATABLE, DIMENSION(:) :: zevals
+REAL_B :: dlps
+
+TYPE (distributed_vector) :: px,zwork
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ibuf, icount, iend, ilenb, invecs, istart, jk
+
+
+call ALLOCATE_VECTOR (zwork,kdprob)
+istart = px%local_start
+iend   = px%local_end
 
 !--- read number of eigenvectors
 
-      if (LIOPCCGL) then
-        call MIOSREC (NPCCGL,-1,0,0,0,0)
-        call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
+if (LIOPCCGL) then
+  call MIOSREC (NPCCGL,-1,0,0,0,0)
+  call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
 
-        ibuf  = 0
-        ilenb = 0
-        call MIOREAD (NPCCGL,1,ilenb,ibuf,'WAIT')
+  ibuf  = 0
+  ilenb = 0
+  call MIOREAD (NPCCGL,1,ilenb,ibuf,'WAIT')
 
-        invecs = zy(1,ibuf)
-        icount = MIODONE (NPCCGL,1)
-      else
-        invecs = NVCGLPC
-      endif
+  invecs = zy(1,ibuf)
+  icount = MIODONE (NPCCGL,1)
+else
+  invecs = NVCGLPC
+endif
 
-      ALLOCATE (zevals(invecs))
+ALLOCATE (zevals(invecs))
 
 
 !--- tell MIO how many records to expect and enable read-ahead
 
-      if (LIOPCCGL) then
-        call MIOSREC (NPCCGL,-1,-1,invecs+2,0,0)
-        call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
-      endif
+if (LIOPCCGL) then
+  call MIOSREC (NPCCGL,-1,-1,invecs+2,0,0)
+  call MIOBUFR (NPCCGL,NNBCGL,zy,zy,NBLCGL)
+endif
 
 !--- read eigenvalues
 
-      if (LIOPCCGL) then
-        ibuf  = 0
-        ilenb = 0
-        call MIOREAD (NPCCGL,2,ilenb,ibuf,'WAIT')
-        zevals(:) = zy(1:invecs,ibuf)
-        icount = MIODONE (NPCCGL,2)
-      else
-        zevals(:) = RCGLPC(:)
-      endif
+if (LIOPCCGL) then
+  ibuf  = 0
+  ilenb = 0
+  call MIOREAD (NPCCGL,2,ilenb,ibuf,'WAIT')
+  zevals(:) = zy(1:invecs,ibuf)
+  icount = MIODONE (NPCCGL,2)
+else
+  zevals(:) = RCGLPC(:)
+endif
 
 !--- don't try to reduce eigenvalues of the Hessian too much
 
-      zevals(:) = MIN(zevals(:),10.)
+zevals(:) = MIN(zevals(:),10._JPRB)
 
-      if (kmat.eq.-1) then
-        do jk=1,invecs
-          zevals(jk) = 1./zevals(jk)
-        ENDDO
-      else if (kmat.eq.2) then
-        do jk=1,invecs
-          zevals(jk) = sqrt(zevals(jk))
-        ENDDO
-      else if (kmat.eq.-2) then
-        do jk=1,invecs
-          zevals(jk) = 1./sqrt(zevals(jk))
-        ENDDO
-      else if (kmat.ne.1) then
-        write (NULERR,*) 'Error: invalid value for kmat in precond: ',
-     &   kmat
-        call ABOR1('PRECOND: invalid value for kmat' )
-      endif
+if (kmat == -1) then
+  do jk=1,invecs
+    zevals(jk) = _ONE_/zevals(jk)
+  ENDDO
+else if (kmat == 2) then
+  do jk=1,invecs
+    zevals(jk) = sqrt(zevals(jk))
+  ENDDO
+else if (kmat == -2) then
+  do jk=1,invecs
+    zevals(jk) = _ONE_/sqrt(zevals(jk))
+  ENDDO
+else if (kmat /= 1) then
+  write (NULERR,*) 'Error: invalid value for kmat in precond: ',kmat
+  call ABOR1('PRECOND: invalid value for kmat' )
+endif
 
 
 !--- apply preconditioner
 
-      zwork%local(:) = px%local(:)
+zwork%local(:) = px%local(:)
 
-      if (LIOPCCGL) then
-        do jk=1,invecs
-          ibuf  = 0
-          ilenb = 0
-          call MIOREAD (NPCCGL,jk+2,ilenb,ibuf,'WAIT')
-          dlps = DOT_PRODUCT (zwork,zy(1:kdprob,ibuf))
+if (LIOPCCGL) then
+  do jk=1,invecs
+    ibuf  = 0
+    ilenb = 0
+    call MIOREAD (NPCCGL,jk+2,ilenb,ibuf,'WAIT')
+    dlps = DOT_PRODUCT (zwork,zy(1:kdprob,ibuf))
 
-          px%local(:) = px%local(:)
-     &                 +zy(istart:iend,ibuf)*dlps*(zevals(jk)-1.)
+    px%local(:) = px%local(:)+zy(istart:iend,ibuf)*dlps*(zevals(jk)-_ONE_)
 
-          icount = MIODONE (NPCCGL,jk+2)
-        ENDDO
-      else
-        do jk=1,invecs
-          dlps = DOT_PRODUCT (zwork,VCGLPC(jk))
-          px%local(:) = px%local(:)
-     &                 +VCGLPC(jk)%local(:)*dlps*(zevals(jk)-1.)
-        ENDDO
-      endif
+    icount = MIODONE (NPCCGL,jk+2)
+  ENDDO
+else
+  do jk=1,invecs
+    dlps = DOT_PRODUCT (zwork,VCGLPC(jk))
+    px%local(:) = px%local(:)+VCGLPC(jk)%local(:)*dlps*(zevals(jk)-_ONE_)
+  ENDDO
+endif
 
-      DEALLOCATE (zevals)
-      call DEALLOCATE_VECTOR (zwork)
-      return
-      end
+DEALLOCATE (zevals)
+call DEALLOCATE_VECTOR (zwork)
+return
+end

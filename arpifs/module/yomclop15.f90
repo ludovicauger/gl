@@ -1,31 +1,35 @@
-      MODULE YOMCLOP15
+MODULE YOMCLOP15
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !     * YOMCLOP15* PARAMETERS FOR CLOUD OPTICAL PROPERTIES
 !*                       FROZEN VERSION (CYCLE 15) OF YOECLOP
 !     ------------------------------------------------------------------
 
-      REAL RYFWCA15(2) 
-      REAL RYFWCB15(2) 
-      REAL RYFWCC15(2) 
-      REAL RYFWCD15(2) 
-      REAL RYFWCE15(2) 
-      REAL RYFWCF15(2) 
-      REAL REBCUA15(2) 
-      REAL REBCUB15(2) 
-      REAL REBCUC15(2) 
-      REAL REBCUD15(2) 
-      REAL REBCUE15(2) 
-      REAL REBCUF15(2) 
-      REAL REBCUG15 
-      REAL REBCUH15 
-      REAL REFFIA15 
-      REAL REFFIB15 
-      REAL RTIW15 
-      REAL RRIW15 
+REAL_B :: RYFWCA15(2)
+REAL_B :: RYFWCB15(2)
+REAL_B :: RYFWCC15(2)
+REAL_B :: RYFWCD15(2)
+REAL_B :: RYFWCE15(2)
+REAL_B :: RYFWCF15(2)
+REAL_B :: REBCUA15(2)
+REAL_B :: REBCUB15(2)
+REAL_B :: REBCUC15(2)
+REAL_B :: REBCUD15(2)
+REAL_B :: REBCUE15(2)
+REAL_B :: REBCUF15(2)
+REAL_B :: REBCUG15
+REAL_B :: REBCUH15
+REAL_B :: REFFIA15
+REAL_B :: REFFIB15
+REAL_B :: RTIW15
+REAL_B :: RRIW15
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -64,4 +68,4 @@
 ! RTIW15   :  REAL   : TEMPERATURE THRESHOLD
 ! RRIW15   :  REAL   :  TRANSITION RANGE
 !     -----------------------------------------------------------------
-      END MODULE YOMCLOP15
+END MODULE YOMCLOP15

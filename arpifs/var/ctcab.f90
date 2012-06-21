@@ -1,4 +1,4 @@
-      SUBROUTINE CTCAB (KDPROB,PU,PV)
+SUBROUTINE CTCAB (KDPROB,PU,PV)
 
 !***  *CTCAB* change back to initial basis
 
@@ -45,12 +45,25 @@
 !        M.Hamrud    : 98-01-10 - Minimisation parallelized
 !     ------------------------------------------------------------------
 
-      USE YOMCVA   , ONLY : SCALPSQRT_DV
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCVA   , ONLY : SCALPSQRT_DV
+USE YOM_DISTRIBUTED_VECTORS
 
-      TYPE (DISTRIBUTED_VECTOR) PU,PV
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDPROB
+
+
+
+TYPE (DISTRIBUTED_VECTOR) PU,PV
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J
+
 
 !     --------------------------------------------------
 
@@ -58,15 +71,15 @@
 !     ------------------------------------------------------
 
 !OCL NOALIAS
-      DO J=PV%LOCAL_START,PV%LOCAL_END
-        IF(SCALPSQRT_DV%LOCAL(J).EQ.0.) THEN
-          PV%LOCAL(J)=0.
-        ELSE
-          PV%LOCAL(J)=PU%LOCAL(J)/SCALPSQRT_DV%LOCAL(J)
-        ENDIF
-      ENDDO
+DO J=PV%LOCAL_START,PV%LOCAL_END
+  IF(SCALPSQRT_DV%LOCAL(J) == _ZERO_) THEN
+    PV%LOCAL(J)=_ZERO_
+  ELSE
+    PV%LOCAL(J)=PU%LOCAL(J)/SCALPSQRT_DV%LOCAL(J)
+  ENDIF
+ENDDO
 
 !     --------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CTCAB
+RETURN
+END SUBROUTINE CTCAB

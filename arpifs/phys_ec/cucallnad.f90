@@ -1,23 +1,23 @@
-      SUBROUTINE CUCALLNAD
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV
-     &  ,  KSTEP,    KSTART,   LDZERO,   LDLAND
-     &  ,  PTSPHY
-     &  ,  PTM15,    PQM15,    PUM15,    PVM15
-     &  ,  PVERVEL5, PQHFL5,   PAHFS5,   PAPHM15
-     &  ,  PAP5,     PAPH5,    PGEO5,    PGEOH5
-     &  ,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PARPRC5
-     &  ,  KTOPC,    KBASEC,   KTYPE
-     &  ,  KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC
-     &  ,  PLU5,     PLUDE5,   PMFU5,    PMFD5
-     &  ,  PDIFCQ5,  PDIFCS5,  PFHPCL5,  PFHPCN5
-     &  ,  PFPLCL5,  PFPLCN5,  PSTRCU5,  PSTRCV5, PFCQLF5,PFCQIF5
-     &  ,  PTM1,     PQM1,     PUM1,     PVM1
-     &  ,  PVERVEL,  PQHFL,    PAHFS,    PAPHM1
-     &  ,  PAP,      PAPH,     PGEO,     PGEOH
-     &  ,  PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC
-     &  ,  PLU,      PLUDE,    PMFU,     PMFD
-     &  ,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN
-     &  ,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF)
+SUBROUTINE CUCALLNAD &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
+  &,  KSTEP,    KSTART,   LDZERO,   LDLAND &
+  &,  PTSPHY &
+  &,  PTM15,    PQM15,    PUM15,    PVM15 &
+  &,  PVERVEL5, PQHFL5,   PAHFS5,   PAPHM15 &
+  &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
+  &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PARPRC5 &
+  &,  KTOPC,    KBASEC,   KTYPE &
+  &,  KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC &
+  &,  PLU5,     PLUDE5,   PMFU5,    PMFD5 &
+  &,  PDIFCQ5,  PDIFCS5,  PFHPCL5,  PFHPCN5 &
+  &,  PFPLCL5,  PFPLCN5,  PSTRCU5,  PSTRCV5, PFCQLF5,PFCQIF5 &
+  &,  PTM1,     PQM1,     PUM1,     PVM1 &
+  &,  PVERVEL,  PQHFL,    PAHFS,    PAPHM1 &
+  &,  PAP,      PAPH,     PGEO,     PGEOH &
+  &,  PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC &
+  &,  PLU,      PLUDE,    PMFU,     PMFD &
+  &,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN &
+  &,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF)
 
 !          *CUCALLNAD* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                       *CUMASTRNAD* (CUMULUS PARAMETERIZATION)
@@ -177,92 +177,115 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOEPHY   , ONLY : LEPCLD
-      USE YOEPHLI  , ONLY : LPHYLIN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHLI  , ONLY : LPHYLIN
 
 
-      REAL     PTM15(KLON,KLEV),       PQM15(KLON,KLEV)
-     &  ,      PUM15(KLON,KLEV),       PVM15(KLON,KLEV)
-     &  ,      PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV)
-     &  ,      PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV)
-     &  ,      PVERVEL5(KLON,KLEV),    PGEO5(KLON,KLEV)
-     &  ,      PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1)
-     &  ,      PQHFL5(KLON,KLEV+1),    PGEOH5(KLON,KLEV+1)
-     &  ,      PAPHM15(KLON,KLEV+1),   PLU5(KLON,KLEV)
-     &  ,      PLUDE5(KLON,KLEV),      PMFU5(KLON,KLEV)
-     &  ,      PMFD5(KLON,KLEV),       PAHFS5(KLON,KLEV+1)
-      REAL     PARPRC5(KLON)
+IMPLICIT NONE
 
-      REAL     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)
-     &  ,      PUM1(KLON,KLEV),        PVM1(KLON,KLEV)
-     &  ,      PTENT(KLON,KLEV),       PTENQ(KLON,KLEV)
-     &  ,      PTENU(KLON,KLEV),       PTENV(KLON,KLEV)
-     &  ,      PVERVEL(KLON,KLEV),     PGEO(KLON,KLEV)
-     &  ,      PAP(KLON,KLEV),         PAPH(KLON,KLEV+1)
-     &  ,      PQHFL(KLON,KLEV+1),     PGEOH(KLON,KLEV+1)
-     &  ,      PAPHM1(KLON,KLEV+1),    PLU(KLON,KLEV)
-     &  ,      PLUDE(KLON,KLEV),       PMFU(KLON,KLEV)
-     &  ,      PMFD(KLON,KLEV),        PAHFS(KLON,KLEV+1)
-      REAL     PARPRC(KLON)
 
-      REAL     PDIFCQ5(KLON,KLEV+1),   PDIFCS5(KLON,KLEV+1)
-     &  ,      PFHPCL5(KLON,KLEV+1),   PFHPCN5(KLON,KLEV+1)
-     &  ,      PFPLCL5(KLON,KLEV+1),   PFPLCN5(KLON,KLEV+1)
-     &  ,      PSTRCU5(KLON,KLEV+1),   PSTRCV5(KLON,KLEV+1)
-     &  ,      PFCQLF5(KLON,KLEV+1),   PFCQIF5(KLON,KLEV+1)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KSTART
+INTEGER_M :: KSTEP
+INTEGER_M :: KTDIA
 
-      REAL     PDIFCQ(KLON,KLEV+1),    PDIFCS(KLON,KLEV+1)
-     &  ,      PFHPCL(KLON,KLEV+1),    PFHPCN(KLON,KLEV+1)
-     &  ,      PFPLCL(KLON,KLEV+1),    PFPLCN(KLON,KLEV+1)
-     &  ,      PSTRCU(KLON,KLEV+1),    PSTRCV(KLON,KLEV+1)
-     &  ,      PFCQLF(KLON,KLEV+1),    PFCQIF(KLON,KLEV+1)
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDZERO
 
-      INTEGER  KTOPC(KLON),            KBASEC(KLON),
-     &         KTYPE(KLON)
-      LOGICAL  LDLAND(KLON)  
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
 
-      REAL     ZTP15(KLON,KLEV),       ZQP15(KLON,KLEV),
-     &         ZUP15(KLON,KLEV),       ZVP15(KLON,KLEV),
-     &         ZTU5(KLON,KLEV),        ZQU5(KLON,KLEV),
-     &         ZQSAT5(KLON,KLEV),      ZRAIN5(KLON) 
 
-      REAL     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),
-     &         ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),
-     &         ZTU(KLON,KLEV),         ZQU(KLON,KLEV),
-     &         ZQSAT(KLON,KLEV),       ZRAIN(KLON)       
-      INTEGER  KCBOT(KLON),            KCTOP(KLON),
-     &         KBOTSC(KLON)
-      LOGICAL  LDCUM(KLON),            LDSC(KLON)
+
+
+REAL_B ::     PTM15(KLON,KLEV),       PQM15(KLON,KLEV)&
+  &,      PUM15(KLON,KLEV),       PVM15(KLON,KLEV)&
+  &,      PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV)&
+  &,      PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV)&
+  &,      PVERVEL5(KLON,KLEV),    PGEO5(KLON,KLEV)&
+  &,      PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1)&
+  &,      PQHFL5(KLON,KLEV+1),    PGEOH5(KLON,KLEV+1)&
+  &,      PAPHM15(KLON,KLEV+1),   PLU5(KLON,KLEV)&
+  &,      PLUDE5(KLON,KLEV),      PMFU5(KLON,KLEV)&
+  &,      PMFD5(KLON,KLEV),       PAHFS5(KLON,KLEV+1)
+REAL_B ::     PARPRC5(KLON)
+
+REAL_B ::     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)&
+  &,      PUM1(KLON,KLEV),        PVM1(KLON,KLEV)&
+  &,      PTENT(KLON,KLEV),       PTENQ(KLON,KLEV)&
+  &,      PTENU(KLON,KLEV),       PTENV(KLON,KLEV)&
+  &,      PVERVEL(KLON,KLEV),     PGEO(KLON,KLEV)&
+  &,      PAP(KLON,KLEV),         PAPH(KLON,KLEV+1)&
+  &,      PQHFL(KLON,KLEV+1),     PGEOH(KLON,KLEV+1)&
+  &,      PAPHM1(KLON,KLEV+1),    PLU(KLON,KLEV)&
+  &,      PLUDE(KLON,KLEV),       PMFU(KLON,KLEV)&
+  &,      PMFD(KLON,KLEV),        PAHFS(KLON,KLEV+1)
+REAL_B ::     PARPRC(KLON)
+
+REAL_B ::     PDIFCQ5(KLON,KLEV+1),   PDIFCS5(KLON,KLEV+1)&
+  &,      PFHPCL5(KLON,KLEV+1),   PFHPCN5(KLON,KLEV+1)&
+  &,      PFPLCL5(KLON,KLEV+1),   PFPLCN5(KLON,KLEV+1)&
+  &,      PSTRCU5(KLON,KLEV+1),   PSTRCV5(KLON,KLEV+1)&
+  &,      PFCQLF5(KLON,KLEV+1),   PFCQIF5(KLON,KLEV+1)
+
+REAL_B ::     PDIFCQ(KLON,KLEV+1),    PDIFCS(KLON,KLEV+1)&
+  &,      PFHPCL(KLON,KLEV+1),    PFHPCN(KLON,KLEV+1)&
+  &,      PFPLCL(KLON,KLEV+1),    PFPLCN(KLON,KLEV+1)&
+  &,      PSTRCU(KLON,KLEV+1),    PSTRCV(KLON,KLEV+1)&
+  &,      PFCQLF(KLON,KLEV+1),    PFCQIF(KLON,KLEV+1)
+
+INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON),KTYPE(KLON)
+LOGICAL  LDLAND(KLON)
+
+REAL_B ::     ZTP15(KLON,KLEV),       ZQP15(KLON,KLEV),&
+         &ZUP15(KLON,KLEV),       ZVP15(KLON,KLEV),&
+         &ZTU5(KLON,KLEV),        ZQU5(KLON,KLEV),&
+         &ZQSAT5(KLON,KLEV),      ZRAIN5(KLON) 
+
+REAL_B ::     ZTP1(KLON,KLEV),        ZQP1(KLON,KLEV),&
+         &ZUP1(KLON,KLEV),        ZVP1(KLON,KLEV),&
+         &ZTU(KLON,KLEV),         ZQU(KLON,KLEV),&
+         &ZQSAT(KLON,KLEV),       ZRAIN(KLON)       
+INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON),KBOTSC(KLON)
+LOGICAL  LDCUM(KLON),            LDSC(KLON)
 !-----------------------------------------------------------------------
 
-      REAL ZQEA5(KLON,KLEV)
-     &  ,  ZTEA5(KLON,KLEV)
-     &  ,  ZVEA5(KLON,KLEV)
-     &  ,  ZUEA5(KLON,KLEV)
-     &  ,  ZENTHD5(KLON,KLEV),ZENTHS5(KLON,KLEV)
-      REAL ZCONDFLL5(KLON),ZCONDFLN5(KLON)
+REAL_B :: ZQEA5(KLON,KLEV)&
+  &,  ZTEA5(KLON,KLEV)&
+  &,  ZVEA5(KLON,KLEV)&
+  &,  ZUEA5(KLON,KLEV)&
+  &,  ZENTHD5(KLON,KLEV),ZENTHS5(KLON,KLEV)
+REAL_B :: ZCONDFLL5(KLON),ZCONDFLN5(KLON)
 
-      REAL ZQEA(KLON,KLEV)
-     &  ,  ZTEA(KLON,KLEV)
-     &  ,  ZVEA(KLON,KLEV)
-     &  ,  ZUEA(KLON,KLEV)
-     &  ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)
-      REAL ZCONDFLL(KLON),ZCONDFLN(KLON)
+REAL_B :: ZQEA(KLON,KLEV)&
+  &,  ZTEA(KLON,KLEV)&
+  &,  ZVEA(KLON,KLEV)&
+  &,  ZUEA(KLON,KLEV)&
+  &,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)
+REAL_B :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
-      REAL ZTENQ55A(KLON,KLEV),         ZTENT55A(KLON,KLEV),
-     &     ZTENU55A(KLON,KLEV),         ZTENV55A(KLON,KLEV),
-     &     ZQSAT55A(KLON,KLEV)        
+REAL_B :: ZTENQ55A(KLON,KLEV),         ZTENT55A(KLON,KLEV),&
+     &ZTENU55A(KLON,KLEV),         ZTENV55A(KLON,KLEV),&
+     &ZQSAT55A(KLON,KLEV)        
 
-      REAL ZTENQ55B(KLON,KLEV),         ZTENT55B(KLON,KLEV)
+REAL_B :: ZTENQ55B(KLON,KLEV),         ZTENT55B(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLAG, JK, JL
+
 
 
 !DIR$ VFUNCTION EXPHF
@@ -280,22 +303,22 @@
 !*                 ----------------------------------------------
 
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZQEA5(JL,JK)=PTENQ5(JL,JK)
-          ZTEA5(JL,JK)=PTENT5(JL,JK)
-          ZVEA5(JL,JK)=PTENV5(JL,JK)
-          ZUEA5(JL,JK)=PTENU5(JL,JK)
-          ZENTHD5(JL,JK)=0.
-          ZENTHS5(JL,JK)=0.
-        ENDDO
-      ENDDO
-      DO JK=1,KLEV+1
-        DO JL=KIDIA,KFDIA
-          PFPLCL5(JL,JK)=0.0
-          PFPLCN5(JL,JK)=0.0
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZQEA5(JL,JK)=PTENQ5(JL,JK)
+    ZTEA5(JL,JK)=PTENT5(JL,JK)
+    ZVEA5(JL,JK)=PTENV5(JL,JK)
+    ZUEA5(JL,JK)=PTENU5(JL,JK)
+    ZENTHD5(JL,JK)=_ZERO_
+    ZENTHS5(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    PFPLCL5(JL,JK)=_ZERO_
+    PFPLCN5(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
 
 
 
@@ -306,23 +329,23 @@
 !*                 -----------------------------------
 
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZTP15(JL,JK)=PTM15(JL,JK)+PTENT5(JL,JK)*PTSPHY
-          ZQP15(JL,JK)=PQM15(JL,JK)+PTENQ5(JL,JK)*PTSPHY
-          ZUP15(JL,JK)=PUM15(JL,JK)+PTENU5(JL,JK)*PTSPHY
-          ZVP15(JL,JK)=PVM15(JL,JK)+PTENV5(JL,JK)*PTSPHY
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZTP15(JL,JK)=PTM15(JL,JK)+PTENT5(JL,JK)*PTSPHY
+    ZQP15(JL,JK)=PQM15(JL,JK)+PTENQ5(JL,JK)*PTSPHY
+    ZUP15(JL,JK)=PUM15(JL,JK)+PTENU5(JL,JK)*PTSPHY
+    ZVP15(JL,JK)=PVM15(JL,JK)+PTENV5(JL,JK)*PTSPHY
+  ENDDO
+ENDDO
 
-      IFLAG=1
-      CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,
-     &            PAP5  , ZTP15 , ZQSAT5, IFLAG  )  
+IFLAG=1
+CALL SATUR (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+            &PAP5  , ZTP15 , ZQSAT5, IFLAG  )  
 
-      DO JL=KIDIA,KFDIA
-        ZRAIN5(JL)=0.
-        LDCUM(JL)=.FALSE.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZRAIN5(JL)=_ZERO_
+  LDCUM(JL)=.FALSE.
+ENDDO
 
 
 !-----------------------------------------------------------------------
@@ -334,15 +357,15 @@
 !        **   Storage of trajectory tendencies  **
 
 
-      ZTENT55A(:,:)=PTENT5(:,:)
-      ZTENQ55A(:,:)=PTENQ5(:,:)
-      ZTENU55A(:,:)=PTENU5(:,:)
-      ZTENV55A(:,:)=PTENV5(:,:)
+ZTENT55A(:,:)=PTENT5(:,:)
+ZTENQ55A(:,:)=PTENQ5(:,:)
+ZTENU55A(:,:)=PTENU5(:,:)
+ZTENV55A(:,:)=PTENV5(:,:)
 
 !   Save specific humidity at saturation 
 !   (possibly recomputed in CUFLXN)
 
-      ZQSAT55A(:,:)=ZQSAT5(:,:)      
+ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 !      CALL CUMASTRN
 !     *  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV 
@@ -364,7 +387,7 @@
 
 !----------------------------------------------------------------------
 
-      if (.not.lepcld.or.lphylin) then
+if (.not.lepcld.or.lphylin) then
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIA' TO UPDATE CLOUD PARAMETERS FOR RADIATION
@@ -386,8 +409,8 @@
 !        **   Storage of trajectory tendencies  **
 
 
-        ZTENT55B(:,:)=PTENT5(:,:)
-        ZTENQ55B(:,:)=PTENQ5(:,:)
+  ZTENT55B(:,:)=PTENT5(:,:)
+  ZTENQ55B(:,:)=PTENQ5(:,:)
 
 !         CALL CUSTRAT
 !     *     (  KIDIA,    KFDIA,    KLON,    KTDIA,   KLEV
@@ -396,7 +419,7 @@
 !     *     ,  ZTP15,    ZQP15,    ZQSAT5,  ZENTHS5
 !     *     ,  PTENT5,   PTENQ5)
 
-      end if
+end if
 
 !-----------------------------------------------------------------------
 
@@ -484,24 +507,24 @@
 !*                           INITIALISATIONS
 !                            ---------------
 
-      ZTP1(:,:)  = 0.
-      ZQP1(:,:)  = 0.
-      ZUP1(:,:)  = 0.
-      ZVP1(:,:)  = 0.
-      ZTU(:,:)   = 0.
-      ZQU(:,:)   = 0.
-      ZQEA(:,:)  = 0.
-      ZTEA(:,:)  = 0.
-      ZUEA(:,:)  = 0.
-      ZVEA(:,:)  = 0.
-      ZQSAT(:,:) = 0.
-      ZRAIN(:)   = 0.   
-      ZENTHD(:,:)= 0.
-      ZENTHS(:,:)= 0.
-      ZCONDFLL(:)= 0.
-      ZCONDFLN(:)= 0.
+ZTP1(:,:)  = _ZERO_
+ZQP1(:,:)  = _ZERO_
+ZUP1(:,:)  = _ZERO_
+ZVP1(:,:)  = _ZERO_
+ZTU(:,:)   = _ZERO_
+ZQU(:,:)   = _ZERO_
+ZQEA(:,:)  = _ZERO_
+ZTEA(:,:)  = _ZERO_
+ZUEA(:,:)  = _ZERO_
+ZVEA(:,:)  = _ZERO_
+ZQSAT(:,:) = _ZERO_
+ZRAIN(:)   = _ZERO_
+ZENTHD(:,:)= _ZERO_
+ZENTHS(:,:)= _ZERO_
+ZCONDFLL(:)= _ZERO_
+ZCONDFLN(:)= _ZERO_
 
-      if (.not.lepcld.or.lphylin) then
+if (.not.lepcld.or.lphylin) then
 !-----------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRATAD' FOR PARAMETERIZATION OF PBL-CLOUDS
@@ -517,7 +540,7 @@
 !     *     ,  ZTP1,     ZQP1,     ZQSAT,   ZENTHS
 !     *     ,  PTENT,    PTENQ)
 
-      end if
+end if
 
 !-----------------------------------------------------------------------
 
@@ -525,25 +548,25 @@
 !*           -------------------------------------------------------------- 
 
 
-      CALL CUMASTRNAD
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV 
-     &  ,  KSTEP,    KSTART,   LDLAND,   PTSPHY 
-     &  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15 
-     &  ,  PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5 
-     &  ,  PAP5,     PAPH5,    PGEO5,    PGEOH5 
-     &  ,  ZTENT55A, ZTENQ55A, ZTENU55A, ZTENV55A 
-     &  ,  LDCUM,    KTYPE,    KCBOT,    KCTOP
-     &  ,  KBOTSC,   LDSC
-     &  ,  ZTU5,     ZQU5,     PLU5,     PLUDE5
-     &  ,  ZENTHD5,  PFPLCL5,  PFPLCN5,  ZRAIN5
-     &  ,  PMFU5,    PMFD5
-     &  ,  ZTP1,     ZQP1,     ZUP1,     ZVP1 
-     &  ,  PVERVEL,  ZQSAT,    PQHFL,    PAHFS 
-     &  ,  PAP,      PAPH,     PGEO,     PGEOH 
-     &  ,  PTENT,    PTENQ,    PTENU,    PTENV 
-     &  ,  ZTU,      ZQU,      PLU,      PLUDE
-     &  ,  ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN
-     &  ,  PMFU,     PMFD )
+CALL CUMASTRNAD &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+  &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
+  &,  ZTP15,    ZQP15,    ZUP15,    ZVP15 &
+  &,  PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5 &
+  &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
+  &,  ZTENT55A, ZTENQ55A, ZTENU55A, ZTENV55A &
+  &,  LDCUM,    KTYPE,    KCBOT,    KCTOP &
+  &,  KBOTSC,   LDSC &
+  &,  ZTU5,     ZQU5,     PLU5,     PLUDE5 &
+  &,  ZENTHD5,  PFPLCL5,  PFPLCN5,  ZRAIN5 &
+  &,  PMFU5,    PMFD5 &
+  &,  ZTP1,     ZQP1,     ZUP1,     ZVP1 &
+  &,  PVERVEL,  ZQSAT,    PQHFL,    PAHFS &
+  &,  PAP,      PAPH,     PGEO,     PGEOH &
+  &,  PTENT,    PTENQ,    PTENU,    PTENV &
+  &,  ZTU,      ZQU,      PLU,      PLUDE &
+  &,  ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN &
+  &,  PMFU,     PMFD )
 
 !-----------------------------------------------------------------------
 
@@ -552,26 +575,26 @@
 
 
 
-      CALL SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV,
-     &              PAP5  , ZTP15 , ZQSAT5, 
-     &              PAP   , ZTP1  , ZQSAT   )
+CALL SATURAD (KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+              &PAP5  , ZTP15 , ZQSAT5, &
+              &PAP   , ZTP1  , ZQSAT   )
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PTENV (JL,JK) = PTENV (JL,JK) + ZVP1 (JL,JK)*PTSPHY
-          PVM1 (JL,JK) = PVM1 (JL,JK) + ZVP1 (JL,JK)
-          ZVP1 (JL,JK) = 0.
-          PTENU (JL,JK) = PTENU (JL,JK) + ZUP1 (JL,JK)*PTSPHY
-          PUM1 (JL,JK) = PUM1 (JL,JK) + ZUP1 (JL,JK)
-          ZUP1 (JL,JK) = 0.
-          PTENQ (JL,JK) = PTENQ (JL,JK) + ZQP1 (JL,JK)*PTSPHY
-          PQM1 (JL,JK) = PQM1 (JL,JK) + ZQP1 (JL,JK)
-          ZQP1 (JL,JK) = 0.
-          PTENT (JL,JK) = PTENT (JL,JK) + ZTP1 (JL,JK)*PTSPHY
-          PTM1 (JL,JK) = PTM1 (JL,JK) + ZTP1 (JL,JK)
-          ZTP1 (JL,JK) = 0.
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENV (JL,JK) = PTENV (JL,JK) + ZVP1 (JL,JK)*PTSPHY
+    PVM1 (JL,JK) = PVM1 (JL,JK) + ZVP1 (JL,JK)
+    ZVP1 (JL,JK) = _ZERO_
+    PTENU (JL,JK) = PTENU (JL,JK) + ZUP1 (JL,JK)*PTSPHY
+    PUM1 (JL,JK) = PUM1 (JL,JK) + ZUP1 (JL,JK)
+    ZUP1 (JL,JK) = _ZERO_
+    PTENQ (JL,JK) = PTENQ (JL,JK) + ZQP1 (JL,JK)*PTSPHY
+    PQM1 (JL,JK) = PQM1 (JL,JK) + ZQP1 (JL,JK)
+    ZQP1 (JL,JK) = _ZERO_
+    PTENT (JL,JK) = PTENT (JL,JK) + ZTP1 (JL,JK)*PTSPHY
+    PTM1 (JL,JK) = PTM1 (JL,JK) + ZTP1 (JL,JK)
+    ZTP1 (JL,JK) = _ZERO_
+  ENDDO
+ENDDO
 
 !-----------------------------------------------------------------------
 
@@ -579,18 +602,18 @@
 !*                 ----------------------------------------------
 
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PTENU (JL,JK) = PTENU (JL,JK) + ZUEA (JL,JK)
-          ZUEA (JL,JK) = 0.
-          PTENV (JL,JK) = PTENV (JL,JK) + ZVEA (JL,JK)
-          ZVEA (JL,JK) = 0.
-          PTENT (JL,JK) = PTENT (JL,JK) + ZTEA (JL,JK)
-          ZTEA (JL,JK) = 0.
-          PTENQ (JL,JK) = PTENQ (JL,JK) + ZQEA (JL,JK)
-          ZQEA (JL,JK) = 0.
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENU (JL,JK) = PTENU (JL,JK) + ZUEA (JL,JK)
+    ZUEA (JL,JK) = _ZERO_
+    PTENV (JL,JK) = PTENV (JL,JK) + ZVEA (JL,JK)
+    ZVEA (JL,JK) = _ZERO_
+    PTENT (JL,JK) = PTENT (JL,JK) + ZTEA (JL,JK)
+    ZTEA (JL,JK) = _ZERO_
+    PTENQ (JL,JK) = PTENQ (JL,JK) + ZQEA (JL,JK)
+    ZQEA (JL,JK) = _ZERO_
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUCALLNAD
+RETURN
+END SUBROUTINE CUCALLNAD

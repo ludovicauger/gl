@@ -1,4 +1,4 @@
-      SUBROUTINE CABOTU (PLAT,PLON,KBOITE)
+SUBROUTINE CABOTU (PLAT,PLON,KBOITE)
 !****----------------------------------------------------------------
 !****  DK CABOTU : Recherche du numero de boite geographique
 !****     ------
@@ -6,9 +6,29 @@
 !****  Derniere modification : 16/07/90
 !****----------------------------------------------------------------
 
-      USE YOMANCS  , ONLY : RDEGREES
-      USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBDLA   ,JPBDLO   ,
-     &            JPBNLO   ,JPBNBT
+#include "tsmbkind.h"
+
+USE YOMANCS  , ONLY : RDEGREES
+USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBDLA   ,JPBDLO   ,&
+            &JPBNLO   ,JPBNBT
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBOITE
+
+!     DUMMY REAL SCALARS
+REAL_B :: PLAT
+REAL_B :: PLON
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILAT, ILON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZLABPN, ZLABPS, ZLAT, ZLON
+
 
 #ifdef DOC
 !**
@@ -51,26 +71,26 @@
 !**         -------------------------
 !**
 
-      ZLABPN = REAL( JPBLAN - JPBDLA )
-      ZLABPS = REAL( JPBLAS + JPBDLA )
+ZLABPN = REAL( JPBLAN - JPBDLA ,JPRB)
+ZLABPS = REAL( JPBLAS + JPBDLA ,JPRB)
 
-      ZLON   = PLON * RDEGREES
-      ZLAT   = PLAT * RDEGREES
-      IF ( ZLON.LT.  0. ) ZLON = ZLON + 360.
-      IF ( ZLON.GE.360. ) ZLON = ZLON - 360.
+ZLON   = PLON * RDEGREES
+ZLAT   = PLAT * RDEGREES
+IF ( ZLON <   _ZERO_ ) ZLON = ZLON + 360._JPRB
+IF ( ZLON >= 360._JPRB ) ZLON = ZLON - 360._JPRB
 
-      IF ( ZLAT.GT.ZLABPN ) THEN
-        KBOITE = 1
-      ELSEIF ( ZLAT.LE.ZLABPS ) THEN
-        KBOITE = JPBNBT
-      ELSE
-        ILAT   = INT( (ZLABPN-ZLAT) / REAL(JPBDLA) )
-        ILON   = INT( ZLON/REAL(JPBDLO) ) + 1
-        KBOITE = JPBNLO*ILAT + ILON + 1
-      ENDIF
+IF ( ZLAT > ZLABPN ) THEN
+  KBOITE = 1
+ELSEIF ( ZLAT <= ZLABPS ) THEN
+  KBOITE = JPBNBT
+ELSE
+  ILAT   = INT( (ZLABPN-ZLAT) / REAL(JPBDLA,JPRB) )
+  ILON   = INT( ZLON/REAL(JPBDLO,JPRB) ) + 1
+  KBOITE = JPBNLO*ILAT + ILON + 1
+ENDIF
 
-      IF ( KBOITE.LT.1 .OR. KBOITE.GT.JPBNBT ) KBOITE = 0
+IF ( KBOITE < 1.OR. KBOITE > JPBNBT ) KBOITE = 0
 
 !**------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CABOTU
+RETURN
+END SUBROUTINE CABOTU

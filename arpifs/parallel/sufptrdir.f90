@@ -1,4 +1,4 @@
-      SUBROUTINE SUFPTRDIR(KFLEN,KVAR,KFIELD)
+SUBROUTINE SUFPTRDIR(KFLEN,KVAR,KFIELD)
 
 ! ------------------------------------------------------------------
 
@@ -55,25 +55,38 @@
 ! ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPRTRV
-      USE YOMFP4   , ONLY : NGT1FP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMFP4   , ONLY : NGT1FP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEN
+
+
 
 !     DUMMY:
-      INTEGER,INTENT(OUT) :: KFIELD(2,KFLEN,NPRTRV)
-      INTEGER,INTENT(OUT) :: KVAR(NPRTRV)
+INTEGER_M,INTENT(OUT) :: KFIELD(2,KFLEN,NPRTRV)
+INTEGER_M,INTENT(OUT) :: KVAR(NPRTRV)
 
-      IF (NPRTRV.GT.1) THEN
-        CALL ABOR1(' SUFPTRDIR: NOT YET CODED FOR NPRTRV > 1')
-      ENDIF
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLEVG, IFLEVL, IPTR, IVAR, JJ, JROCB
 
-      DO JROCB=1,NPRTRV
 
-        DO JJ=1,KFLEN
-          KFIELD(1,JJ,JROCB)=999
-          KFIELD(2,JJ,JROCB)=-999
-        ENDDO 
+IF (NPRTRV > 1) THEN
+  CALL ABOR1(' SUFPTRDIR: NOT YET CODED FOR NPRTRV > 1')
+ENDIF
+
+DO JROCB=1,NPRTRV
+
+  DO JJ=1,KFLEN
+    KFIELD(1,JJ,JROCB)=999
+    KFIELD(2,JJ,JROCB)=-999
+  ENDDO
 
 !C      numfpll and nptrfpll are not yet coded, to be coded later.
 !C      IFLEVL=NUMFPLL(JROCB)
@@ -83,29 +96,29 @@
 !C      provisional code valid only for nprtrv=1
 !C      (for nprtrv>1 it will be necessary to proceed variable by
 !C      variable, use quantities or code of SUVFPOS+CPVPOSPR) :
-        IFLEVL=NGT1FP
-        IFLEVG=NGT1FP
-        IPTR=1
+  IFLEVL=NGT1FP
+  IFLEVG=NGT1FP
+  IPTR=1
 
-        IVAR=1
-        IF( IFLEVL.GE.1 ) THEN
-          KFIELD(1,IVAR,JROCB)=IPTR
-          KFIELD(2,IVAR,JROCB)=IPTR+IFLEVL-1
-          IVAR=IVAR+1
-        ENDIF
-        IPTR=IPTR+IFLEVG
+  IVAR=1
+  IF( IFLEVL >= 1 ) THEN
+    KFIELD(1,IVAR,JROCB)=IPTR
+    KFIELD(2,IVAR,JROCB)=IPTR+IFLEVL-1
+    IVAR=IVAR+1
+  ENDIF
+  IPTR=IPTR+IFLEVG
 
 !       * Update number of variables to be transposed by TRGTOL
 
-        KVAR(JROCB)=IVAR-1
+  KVAR(JROCB)=IVAR-1
 
-        IF ( IVAR-1.GT.KFLEN ) THEN
-          CALL ABOR1(' SUFPTRDIR : INSUFFICIENT SPACE IN KFIELD')
-        ENDIF 
+  IF ( IVAR-1 > KFLEN ) THEN
+    CALL ABOR1(' SUFPTRDIR : INSUFFICIENT SPACE IN KFIELD')
+  ENDIF
 
-      ENDDO
+ENDDO
 
 ! ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUFPTRDIR
+RETURN
+END SUBROUTINE SUFPTRDIR

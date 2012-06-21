@@ -1,8 +1,10 @@
-      SUBROUTINE SPCHAD(CDCONF)
+SUBROUTINE SPCHAD(CDCONF)
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK
-      USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NCONF    ,NTASKS   ,LMLTSK
+USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
 #ifdef DOC
 
@@ -56,13 +58,22 @@
 !        D. Dent    : 97-10-02 - replace SECOND by USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
 
 
 
-      CHARACTER*1 CDCONF
 
-      EXTERNAL SPCMAD,SPC2MAD
+CHARACTER*1 CDCONF
+
+EXTERNAL SPCMAD,SPC2MAD
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JROC
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LL2D
+
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPECTRAL COMPUTATIONS.
@@ -70,48 +81,48 @@
 
 !        1.1  Spectral computations multitasked on M (SPCMAD or SPC2MAD).
 
-      LL2D= NCONF/100.EQ.2.OR.NCONF/10.EQ.12.OR.
-     &      NCONF/10.EQ.32.OR.NCONF/10.EQ.42.OR.NCONF/10.EQ.52
-     &                    .OR.NCONF/10.EQ.62.OR.NCONF/10.EQ.82
+LL2D= NCONF/100 == 2.OR.NCONF/10 == 12.OR.&
+      &NCONF/10 == 32.OR.NCONF/10 == 42.OR.NCONF/10 == 52 &
+                    &.OR.NCONF/10 == 62.OR.NCONF/10 == 82
 
 
-      M=0
+M=0
 
-      IF (LMLTSK) THEN
+IF (LMLTSK) THEN
 
-        DO JROC=1,NTASKS-1
-          NTSKCA(3,JROC)=JROC
-          NTSKCA(5,JROC)=NSTKSZ
-          NTSKCA(7,JROC)=NSTKINC
-          IF (LL2D) THEN
-            CALL TSKSTART(NTSKCA(1,JROC),SPC2MAD,CDCONF)
-          ELSE
-            CALL TSKSTART(NTSKCA(1,JROC),SPCMAD,CDCONF)
-          ENDIF
-        ENDDO
+  DO JROC=1,NTASKS-1
+    NTSKCA(3,JROC)=JROC
+    NTSKCA(5,JROC)=NSTKSZ
+    NTSKCA(7,JROC)=NSTKINC
+    IF (LL2D) THEN
+      CALL TSKSTART(NTSKCA(1,JROC),SPC2MAD,CDCONF)
+    ELSE
+      CALL TSKSTART(NTSKCA(1,JROC),SPCMAD,CDCONF)
+    ENDIF
+  ENDDO
 
-        IF (LL2D) THEN
-          CALL SPC2MAD(CDCONF)
-        ELSE
-          CALL SPCMAD(CDCONF)
-        ENDIF
+  IF (LL2D) THEN
+    CALL SPC2MAD(CDCONF)
+  ELSE
+    CALL SPCMAD(CDCONF)
+  ENDIF
 
-        DO JROC=1,NTASKS-1
-          CALL TSKWAIT(NTSKCA(1,JROC))
-        ENDDO
+  DO JROC=1,NTASKS-1
+    CALL TSKWAIT(NTSKCA(1,JROC))
+  ENDDO
 
-      ELSE
+ELSE
 
-        IF (LL2D) THEN
-          CALL SPC2MAD(CDCONF)
-        ELSE
-          CALL SPCMAD(CDCONF)
-        ENDIF
+  IF (LL2D) THEN
+    CALL SPC2MAD(CDCONF)
+  ELSE
+    CALL SPCMAD(CDCONF)
+  ENDIF
 
-      ENDIF
+ENDIF
 
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPCHAD
+RETURN
+END SUBROUTINE SPCHAD

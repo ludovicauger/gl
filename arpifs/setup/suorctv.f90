@@ -1,4 +1,4 @@
-      SUBROUTINE SUORCTV
+SUBROUTINE SUORCTV
 
 !**** *SUORCTV* - Initialization of orography as control variable
 
@@ -42,14 +42,18 @@
 
 
 
-      USE YOMSP    , ONLY : SPOR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMSP    , ONLY : SPOR
+
+
+IMPLICIT NONE
+
 
 !*      1. Initialization of grid point orography
 
 
-      CALL SUOROG(SPOR,.FALSE.)
+CALL SUOROG(SPOR,.FALSE.)
 
-      RETURN
-      END SUBROUTINE SUORCTV
+RETURN
+END SUBROUTINE SUORCTV

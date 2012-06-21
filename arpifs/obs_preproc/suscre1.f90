@@ -1,4 +1,4 @@
-      SUBROUTINE SUSCRE1
+SUBROUTINE SUSCRE1
 
 !**** *SUSCRE1*  -  Setup screening commons on level 1
 
@@ -43,18 +43,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMSCREE , ONLY : NIDAIR   ,NGLSYN   ,NGLSHI   ,NGLAIR   ,
-     &            NGLDRI   ,NGLTOV   ,NGLSSM   ,NGLSAT   ,NCDYTL   ,
-     &            NCDSTL   ,NCDATL   ,NCDDTL   ,NCDTTL   ,NCDITL   ,
-     &            NCDWTL   ,
-     &            NRDBRR   ,
-     &            NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,
-     &            NDEPNE
-      USE YOMLEVSE , ONLY : NLLNVA   ,NLLNDA   ,N2MUPNT  ,N2MVPNT  ,
-     &            N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,
-     &            NTPNT    ,NRPNT    ,RSTDPL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMSCREE , ONLY : NIDAIR   ,NGLSYN   ,NGLSHI   ,NGLAIR   ,&
+            &NGLDRI   ,NGLTOV   ,NGLSSM   ,NGLSAT   ,NCDYTL   ,&
+            &NCDSTL   ,NCDATL   ,NCDDTL   ,NCDTTL   ,NCDITL   ,&
+            &NCDWTL   ,&
+            &NRDBRR   ,&
+            &NRDBRD   ,NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
+            &NDEPNE
+USE YOMLEVSE , ONLY : NLLNVA   ,NLLNDA   ,N2MUPNT  ,N2MVPNT  ,&
+            &N2MTPNT  ,N2MRPNT  ,NUPNT    ,NVPNT    ,NZPNT    ,&
+            &NTPNT    ,NRPNT    ,RSTDPL
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2
+
 
 !     ------------------------------------------------------------------
 
@@ -63,15 +71,15 @@
 
 !           1.1   LEVEL SELECTION TABLES
 
-      NLLNVA  =   9
-      NLLNDA  = 200
+NLLNVA  =   9
+NLLNDA  = 200
 
 !     ------------------------------------------------------------------
 
 !*       2.    ALLOCATE TABLES FOR SCREENING
 !              -----------------------------
 
-      CALL SUALSCRE
+CALL SUALSCRE
 
 !     ------------------------------------------------------------------
 
@@ -80,34 +88,34 @@
 
 !           3.1   STANDARD (MANDATORY) PRESSURE LEVELS (IN PASCALS)
 
-      RSTDPL ( 1) =   1000.
-      RSTDPL ( 2) =   2000.
-      RSTDPL ( 3) =   3000.
-      RSTDPL ( 4) =   5000.
-      RSTDPL ( 5) =   7000.
-      RSTDPL ( 6) =  10000.
-      RSTDPL ( 7) =  15000.
-      RSTDPL ( 8) =  20000.
-      RSTDPL ( 9) =  25000.
-      RSTDPL (10) =  30000.
-      RSTDPL (11) =  40000.
-      RSTDPL (12) =  50000.
-      RSTDPL (13) =  70000.
-      RSTDPL (14) =  85000.
-      RSTDPL (15) =  92500.
-      RSTDPL (16) = 100000.
+RSTDPL ( 1) =   1000._JPRB
+RSTDPL ( 2) =   2000._JPRB
+RSTDPL ( 3) =   3000._JPRB
+RSTDPL ( 4) =   5000._JPRB
+RSTDPL ( 5) =   7000._JPRB
+RSTDPL ( 6) =  10000._JPRB
+RSTDPL ( 7) =  15000._JPRB
+RSTDPL ( 8) =  20000._JPRB
+RSTDPL ( 9) =  25000._JPRB
+RSTDPL (10) =  30000._JPRB
+RSTDPL (11) =  40000._JPRB
+RSTDPL (12) =  50000._JPRB
+RSTDPL (13) =  70000._JPRB
+RSTDPL (14) =  85000._JPRB
+RSTDPL (15) =  92500._JPRB
+RSTDPL (16) = 100000._JPRB
 
 !           3.2   LEVEL SELECTION
 
-      N2MUPNT =   1
-      N2MVPNT =   2
-      N2MTPNT =   3
-      N2MRPNT =   4
-      NUPNT   =   5
-      NVPNT   =   6
-      NZPNT   =   7
-      NTPNT   =   8
-      NRPNT   =   9
+N2MUPNT =   1
+N2MVPNT =   2
+N2MTPNT =   3
+N2MRPNT =   4
+NUPNT   =   5
+NVPNT   =   6
+NZPNT   =   7
+NTPNT   =   8
+NRPNT   =   9
 
 !     ------------------------------------------------------------------
 
@@ -126,80 +134,80 @@
 
 !*          6.1   NUMBER OF DIFFERENT REPORTS IN IDENTIFICATION TABLES
 
-      NIDAIR = 0
+NIDAIR = 0
 
 !*          6.2   NUMBER OF REPORTS IN GLOBAL MOVING PLATFORM ARRAYS
 
-      NGLSYN = 0
-      NGLSHI = 0
-      NGLAIR = 0
-      NGLDRI = 0
-      NGLTOV = 0
-      NGLSSM = 0
-      NGLSAT = 0
+NGLSYN = 0
+NGLSHI = 0
+NGLAIR = 0
+NGLDRI = 0
+NGLTOV = 0
+NGLSSM = 0
+NGLSAT = 0
 
 !*          6.3   NUMBER OF ITEMS PER REPORT IN TIME-LOCATION ARRAYS
 
 !*             6.3.1   SYNOPTIC REPORTS
 
-      NCDYTL = 15
+NCDYTL = 15
 
 !*             6.3.2   SHIPS
 
-      NCDSTL = 13
+NCDSTL = 13
 
 !*             6.3.3   AIREPS
 
-      NCDATL = 13
+NCDATL = 13
 
 !*             6.3.4   DRIBUS
 
-      NCDDTL = 13
+NCDDTL = 13
 
 !*             6.3.5   TOVS REPORTS
 
-      NCDTTL = 13
+NCDTTL = 13
 
 !*             6.3.6   SSMI REPORTS
 
-      NCDITL = 13
+NCDITL = 13
 
 !*             6.3.7   SATOB REPORTS
 
-      NCDWTL = 13
+NCDWTL = 13
 
 !*          6.4   RDB-FLAGGED REPORTS/DATUMS
 
-      DO J1 = 1, 10
-        DO J2 = 1,  5
-          NRDBRR(J1,J2) = 0
-          NRDBRD(J1,J2) = 0
-        ENDDO
-      ENDDO
+DO J1 = 1, 10
+  DO J2 = 1,  5
+    NRDBRR(J1,J2) = 0
+    NRDBRD(J1,J2) = 0
+  ENDDO
+ENDDO
 
 !*          6.5   REPORTS/DATUM EVENTS
 
-      DO J1 = 1, 10
-        DO J2 = 1, 32
-          NREVTOT(J1,J2) = 0
-          NDEVTOT(J1,J2) = 0
-        ENDDO
-      ENDDO
+DO J1 = 1, 10
+  DO J2 = 1, 32
+    NREVTOT(J1,J2) = 0
+    NDEVTOT(J1,J2) = 0
+  ENDDO
+ENDDO
 
 !*          6.6   NUMBER OF VARIABLES IN DIFFERENT OBSERVATION TYPES
 
-      DO J1 = 1, 10
-        DO J2 = 1, 130
-          NDOBVA(J1,J2) = 0
-          NDEPEX(J1,J2) = 0  ! F.G. DEPARTURE EXISTS
-          NDEPNE(J1,J2) = 0  ! F.G. DEPARTURE DOES NOT EXIST
-        ENDDO
-      ENDDO
+DO J1 = 1, 10
+  DO J2 = 1, 130
+    NDOBVA(J1,J2) = 0
+    NDEPEX(J1,J2) = 0  ! F.G. DEPARTURE EXISTS
+    NDEPNE(J1,J2) = 0  ! F.G. DEPARTURE DOES NOT EXIST
+  ENDDO
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !*       7.    RETURN
 !              ------
 
-      RETURN
-      END SUBROUTINE SUSCRE1
+RETURN
+END SUBROUTINE SUSCRE1

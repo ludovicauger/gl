@@ -1,7 +1,11 @@
-      MODULE YOMCOSJO1
+MODULE YOMCOSJO1
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !     YOMCOSJO1 - JO TABLES
@@ -11,10 +15,10 @@
 ! FJO(2,NMXOTP  ,NMXSOBT ,NMXVAR  ,NMXAREA )
 ! FJOS(NMXSET)
 
-      REAL,ALLOCATABLE:: FJO(:,:,:,:,:) 
-      REAL,ALLOCATABLE:: FJOS(:) 
+REAL_B,ALLOCATABLE:: FJO(:,:,:,:,:)
+REAL_B,ALLOCATABLE:: FJOS(:)
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCOSJO1
+END MODULE YOMCOSJO1

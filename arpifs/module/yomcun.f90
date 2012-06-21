@@ -1,7 +1,11 @@
-      MODULE YOMCUN
+MODULE YOMCUN
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -10,7 +14,7 @@
 !     CMAFILES:  CMA names
 !     NCMA_IO :  IO-scheme for CMA files
 
-      CHARACTER*30 CMAFILES(26) 
-      INTEGER NCMA_IO
+CHARACTER*30 CMAFILES(26)
+INTEGER_M :: NCMA_IO
 !     ------------------------------------------------------------------
-      END MODULE YOMCUN
+END MODULE YOMCUN

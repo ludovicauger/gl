@@ -1,22 +1,22 @@
-      SUBROUTINE CUMASTRNTL
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &  ,  KSTEP,    KSTART,   LDLAND,   PTSPHY
-     &  ,  PTEN5,    PQEN5,    PUEN5,    PVEN5
-     &  ,  PVERVEL5, PQSEN5,   PQHFL5,   PAHFS5
-     &  ,  PAP5,     PAPH5,    PGEO5,    PGEOH5   
-     &  ,  PTENT5,   PTENQ5,   PTENU5,   PTENV5
-     &  ,  LDCUM,    KTYPE,    KCBOT,    KCTOP
-     &  ,  KBOTSC,   LDSC
-     &  ,  PTU5,     PQU5,     PLU5,     PLUDE5
-     &  ,  PENTH5,   PMFLXR5,  PMFLXS5,  PRAIN5
-     &  ,  PMFU5,    PMFD5
-     &  ,  PTEN,     PQEN,     PUEN,     PVEN
-     &  ,  PVERVEL,  PQSEN,    PQHFL,    PAHFS
-     &  ,  PAP,      PAPH,     PGEO,     PGEOH    
-     &  ,  PTENT,    PTENQ,    PTENU,    PTENV
-     &  ,  PTU,      PQU,      PLU,      PLUDE
-     &  ,  PENTH,    PMFLXR,   PMFLXS,   PRAIN
-     &  ,  PMFU,     PMFD )     
+SUBROUTINE CUMASTRNTL &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+  &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
+  &,  PTEN5,    PQEN5,    PUEN5,    PVEN5 &
+  &,  PVERVEL5, PQSEN5,   PQHFL5,   PAHFS5 &
+  &,  PAP5,     PAPH5,    PGEO5,    PGEOH5   &
+  &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5 &
+  &,  LDCUM,    KTYPE,    KCBOT,    KCTOP &
+  &,  KBOTSC,   LDSC &
+  &,  PTU5,     PQU5,     PLU5,     PLUDE5 &
+  &,  PENTH5,   PMFLXR5,  PMFLXS5,  PRAIN5 &
+  &,  PMFU5,    PMFD5 &
+  &,  PTEN,     PQEN,     PUEN,     PVEN &
+  &,  PVERVEL,  PQSEN,    PQHFL,    PAHFS &
+  &,  PAP,      PAPH,     PGEO,     PGEOH    &
+  &,  PTENT,    PTENQ,    PTENU,    PTENV &
+  &,  PTU,      PQU,      PLU,      PLUDE &
+  &,  PENTH,    PMFLXR,   PMFLXS,   PRAIN &
+  &,  PMFU,     PMFD )     
 
 !**** *CUMASTRNTL*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 !                   (Tangent linear)
@@ -215,97 +215,120 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,
-     &            RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV
-      USE YOMDIM   , ONLY : NSMAX
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,&
+            &RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV
+USE YOMDIM   , ONLY : NSMAX
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KSTART
+INTEGER_M :: KSTEP
+INTEGER_M :: KTDIA
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
 
 
 
-      REAL     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),
-     &         PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),
-     &         PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),
-     &         PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV),
-     &         PQSEN5(KLON,KLEV),      PGEO5(KLON,KLEV),
-     &         PGEOH5(KLON,KLEV+1),
-     &         PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1),
-     &         PVERVEL5(KLON,KLEV),    PQHFL5(KLON,KLEV+1),
-     &         PAHFS5(KLON,KLEV+1)
-      REAL     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),
-     &         PLU5(KLON,KLEV),        PLUDE5(KLON,KLEV),
-     &         PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV),
-     &         PENTH5(KLON,KLEV),      PRAIN5(KLON),
-     &         PMFLXR5(KLON,KLEV+1),   PMFLXS5(KLON,KLEV+1)
 
-      REAL     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),
-     &         PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),
-     &         PTENU(KLON,KLEV),       PTENV(KLON,KLEV),
-     &         PQSEN(KLON,KLEV),       PGEO(KLON,KLEV),
-     &         PGEOH(KLON,KLEV+1),
-     &         PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),
-     &         PVERVEL(KLON,KLEV),     PQHFL(KLON,KLEV+1),
-     &         PAHFS(KLON,KLEV+1)
-      REAL     PTU(KLON,KLEV),         PQU(KLON,KLEV),
-     &         PLU(KLON,KLEV),         PLUDE(KLON,KLEV),
-     &         PMFU(KLON,KLEV),        PMFD(KLON,KLEV),
-     &         PENTH(KLON,KLEV),       PRAIN(KLON),
-     &         PMFLXR(KLON,KLEV+1),    PMFLXS(KLON,KLEV+1)
 
-      INTEGER  KCBOT(KLON),            KCTOP(KLON),
-     &         KTYPE(KLON),            KBOTSC(KLON)
-      LOGICAL  LDLAND(KLON),           LDCUM(KLON),
-     &         LDSC(KLON)
+REAL_B ::     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),&
+         &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
+         &PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),&
+         &PTENU5(KLON,KLEV),      PTENV5(KLON,KLEV),&
+         &PQSEN5(KLON,KLEV),      PGEO5(KLON,KLEV),&
+         &PGEOH5(KLON,KLEV+1),&
+         &PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1),&
+         &PVERVEL5(KLON,KLEV),    PQHFL5(KLON,KLEV+1),&
+         &PAHFS5(KLON,KLEV+1)
+REAL_B ::     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),&
+         &PLU5(KLON,KLEV),        PLUDE5(KLON,KLEV),&
+         &PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV),&
+         &PENTH5(KLON,KLEV),      PRAIN5(KLON),&
+         &PMFLXR5(KLON,KLEV+1),   PMFLXS5(KLON,KLEV+1)
 
-      REAL     ZTENH5(KLON,KLEV),      ZQENH5(KLON,KLEV),
-     &         ZQSENH5(KLON,KLEV),
-     &         ZTD5(KLON,KLEV),        ZQD5(KLON,KLEV),
-     &         ZMFUS5(KLON,KLEV),      ZMFDS5(KLON,KLEV),
-     &         ZMFUQ5(KLON,KLEV),      ZMFDQ5(KLON,KLEV),
-     &         ZDMFUP5(KLON,KLEV),     ZDMFDP5(KLON,KLEV),
-     &         ZMFUL5(KLON,KLEV),      ZRFL5(KLON),
-     &         ZUU5(KLON,KLEV),        ZVU5(KLON,KLEV),
-     &         ZUD5(KLON,KLEV),        ZVD5(KLON,KLEV)
-      REAL     ZENTR5(KLON),           ZHCBASE5(KLON),
-     &         ZMFUB5(KLON),           ZMFUB15(KLON),
-     &         ZDQPBL5(KLON),          ZDQCV5(KLON)
-      REAL     ZSFL5(KLON),            ZDPMEL5(KLON,KLEV),
-     &         ZLGLAC5(KLON,KLEV)
-      REAL     ZDHPBL5(KLON)
+REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
+         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
+         &PTENU(KLON,KLEV),       PTENV(KLON,KLEV),&
+         &PQSEN(KLON,KLEV),       PGEO(KLON,KLEV),&
+         &PGEOH(KLON,KLEV+1),&
+         &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),&
+         &PVERVEL(KLON,KLEV),     PQHFL(KLON,KLEV+1),&
+         &PAHFS(KLON,KLEV+1)
+REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
+         &PLU(KLON,KLEV),         PLUDE(KLON,KLEV),&
+         &PMFU(KLON,KLEV),        PMFD(KLON,KLEV),&
+         &PENTH(KLON,KLEV),       PRAIN(KLON),&
+         &PMFLXR(KLON,KLEV+1),    PMFLXS(KLON,KLEV+1)
 
-      REAL     ZDMFEN5(KLON,KLEV),     ZDMFDE5(KLON,KLEV)  
+INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON),&
+         &KTYPE(KLON),            KBOTSC(KLON)
+LOGICAL  LDLAND(KLON),           LDCUM(KLON),LDSC(KLON)
 
-      REAL     ZTENH(KLON,KLEV),       ZQENH(KLON,KLEV),
-     &         ZQSENH(KLON,KLEV),
-     &         ZTD(KLON,KLEV),         ZQD(KLON,KLEV),
-     &         ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),
-     &         ZMFUQ(KLON,KLEV),       ZMFDQ(KLON,KLEV),
-     &         ZDMFUP(KLON,KLEV),      ZDMFDP(KLON,KLEV),
-     &         ZMFUL(KLON,KLEV),       ZRFL(KLON),
-     &         ZUU(KLON,KLEV),         ZVU(KLON,KLEV),
-     &         ZUD(KLON,KLEV),         ZVD(KLON,KLEV)
-      REAL     ZENTR(KLON),            ZHCBASE(KLON),
-     &         ZMFUB(KLON),            ZMFUB1(KLON),
-     &         ZDQPBL(KLON),           ZDQCV(KLON)
-      REAL     ZSFL(KLON),             ZDPMEL(KLON,KLEV),
-     &         ZLGLAC(KLON,KLEV)
-      REAL     ZDHPBL(KLON)
+REAL_B ::     ZTENH5(KLON,KLEV),      ZQENH5(KLON,KLEV),&
+         &ZQSENH5(KLON,KLEV),&
+         &ZTD5(KLON,KLEV),        ZQD5(KLON,KLEV),&
+         &ZMFUS5(KLON,KLEV),      ZMFDS5(KLON,KLEV),&
+         &ZMFUQ5(KLON,KLEV),      ZMFDQ5(KLON,KLEV),&
+         &ZDMFUP5(KLON,KLEV),     ZDMFDP5(KLON,KLEV),&
+         &ZMFUL5(KLON,KLEV),      ZRFL5(KLON),&
+         &ZUU5(KLON,KLEV),        ZVU5(KLON,KLEV),&
+         &ZUD5(KLON,KLEV),        ZVD5(KLON,KLEV)
+REAL_B ::     ZENTR5(KLON),           ZHCBASE5(KLON),&
+         &ZMFUB5(KLON),           ZMFUB15(KLON),&
+         &ZDQPBL5(KLON),          ZDQCV5(KLON)
+REAL_B ::     ZSFL5(KLON),            ZDPMEL5(KLON,KLEV),ZLGLAC5(KLON,KLEV)
+REAL_B ::     ZDHPBL5(KLON)
 
-      INTEGER  ILAB(KLON,KLEV),        IDTOP(KLON),
-     &         ICTOP0(KLON),
-     &         ILWMIN(KLON)
+REAL_B ::     ZDMFEN5(KLON,KLEV),     ZDMFDE5(KLON,KLEV)
 
-      real     zcape5(klon),                   zheat5(klon)
+REAL_B ::     ZTENH(KLON,KLEV),       ZQENH(KLON,KLEV),&
+         &ZQSENH(KLON,KLEV),&
+         &ZTD(KLON,KLEV),         ZQD(KLON,KLEV),&
+         &ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),&
+         &ZMFUQ(KLON,KLEV),       ZMFDQ(KLON,KLEV),&
+         &ZDMFUP(KLON,KLEV),      ZDMFDP(KLON,KLEV),&
+         &ZMFUL(KLON,KLEV),       ZRFL(KLON),&
+         &ZUU(KLON,KLEV),         ZVU(KLON,KLEV),&
+         &ZUD(KLON,KLEV),         ZVD(KLON,KLEV)
+REAL_B ::     ZENTR(KLON),            ZHCBASE(KLON),&
+         &ZMFUB(KLON),            ZMFUB1(KLON),&
+         &ZDQPBL(KLON),           ZDQCV(KLON)
+REAL_B ::     ZSFL(KLON),             ZDPMEL(KLON,KLEV),ZLGLAC(KLON,KLEV)
+REAL_B ::     ZDHPBL(KLON)
 
-      real     zcape(klon),                           zheat(klon)
-      LOGICAL  LLDDRAF(KLON)
-      LOGICAL  LLO1
+INTEGER_M ::  ILAB(KLON,KLEV),        IDTOP(KLON),ICTOP0(KLON),ILWMIN(KLON)
+
+REAL_B ::     zcape5(klon),                   zheat5(klon)
+
+REAL_B ::     zcape(klon),                           zheat(klon)
+LOGICAL  LLDDRAF(KLON)
+LOGICAL  LLO1
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKB, ITOPM2, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S5, Z3S5, ZALFAW5, ZALV5, ZC4LES5, ZC5LDCP5,&
+          &ZCONS2, ZDH5, ZDQMIN5, ZDZ5, ZEPS5, ZFAC5, &
+          &ZGAM5, ZHHAT5, ZHSAT5, ZMFMAX5, ZPBMPT5, &
+          &ZQALV5, ZQUMQE5, ZRO5, ZTAU, ZZZ5
+
 
 #include "fcttre.h"
 
@@ -316,33 +339,33 @@
 !                  --------------------------------
 
 
-      ZCONS2=1./(RG*PTSPHY)
+ZCONS2=_ONE_/(RG*PTSPHY)
 ! ADJUSTMENT TIME SCALE FOR ADJUSTMENT CLOSURE, NSMAX - SPECTR. TRUNC.
 
 ! in this case we set adj timescale to 7200 sec for T63
 
-      ZTAU  =(63./NSMAX)*7200.0
+ZTAU  =(63._JPRB/NSMAX)*7200.0_JPRB
 
 !----------------------------------------------------------------------
 
 !*    2.           INITIALIZE VALUES AT VERTICAL GRID POINTS IN 'CUINITL'
 !                  -----------------------------------------------------
 
-      CALL CUININTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5
-     &   , PVERVEL5, PGEO5,    PAPH5,    PAP5
-     &   , ILWMIN,   ILAB
-     &   , ZTENH5,   ZQENH5,   ZQSENH5,  PGEOH5
-     &   , PTU5,     PQU5,     ZTD5,     ZQD5
-     &   , ZUU5,     ZVU5,     ZUD5,     ZVD5
-     &   , PLU5    
-     &   , PTEN,     PQEN,     PQSEN,    PUEN,     PVEN
-     &   , PVERVEL,  PGEO,     PAPH,     PAP
-     &   , ZTENH,    ZQENH,    ZQSENH,   PGEOH
-     &   , PTU,      PQU,      ZTD,      ZQD
-     &   , ZUU,      ZVU,      ZUD,      ZVD
-     &   , PLU     )
+CALL CUININTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5 &
+   &, PVERVEL5, PGEO5,    PAPH5,    PAP5 &
+   &, ILWMIN,   ILAB &
+   &, ZTENH5,   ZQENH5,   ZQSENH5,  PGEOH5 &
+   &, PTU5,     PQU5,     ZTD5,     ZQD5 &
+   &, ZUU5,     ZVU5,     ZUD5,     ZVD5 &
+   &, PLU5    &
+   &, PTEN,     PQEN,     PQSEN,    PUEN,     PVEN &
+   &, PVERVEL,  PGEO,     PAPH,     PAP &
+   &, ZTENH,    ZQENH,    ZQSENH,   PGEOH &
+   &, PTU,      PQU,      ZTD,      ZQD &
+   &, ZUU,      ZVU,      ZUD,      ZVD &
+   &, PLU     )
 
 
 !---------------------------------------------------------------------
@@ -354,42 +377,40 @@
 !*             (A) DETERMINE CLOUD BASE VALUES IN 'CUBASENTL'
 !                  -----------------------------------------
 
-      CALL CUBASENTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , ZTENH5,   ZQENH5,   PGEOH5,   PAPH5
-     &   , PTEN5,    PQEN5,    PGEO5
-     &   , PUEN5,    PVEN5
-     &   , PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5
-     &   , ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC  
-     &   , ZTENH,    ZQENH,    PGEOH,    PAPH
-     &   , PTEN,     PQEN,     PGEO
-     &   , PUEN,     PVEN
-     &   , PTU,      PQU,      PLU,      ZUU,      ZVU   )
+CALL CUBASENTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, ZTENH5,   ZQENH5,   PGEOH5,   PAPH5 &
+   &, PTEN5,    PQEN5,    PGEO5 &
+   &, PUEN5,    PVEN5 &
+   &, PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5 &
+   &, ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC  &
+   &, ZTENH,    ZQENH,    PGEOH,    PAPH &
+   &, PTEN,     PQEN,     PGEO &
+   &, PUEN,     PVEN &
+   &, PTU,      PQU,      PLU,      ZUU,      ZVU   )
 
 !*             (B) DETERMINE TOTAL MOISTURE CONVERGENCE AND
 !*                 THEN DECIDE ON TYPE OF CUMULUS CONVECTION 
 !                  -----------------------------------------
 
-      JK=1
-      DO JL=KIDIA,KFDIA
-        ZDQCV5(JL) =PTENQ5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
-        ZDQPBL5(JL)=0.0
-        ZDHPBL5(JL)=0.0
-        IDTOP(JL)=0
-      ENDDO
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
-          ZDQCV5(JL)=ZDQCV5(JL)+PTENQ5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,
-     &     JK))
-          IF(JK.GE.KCBOT(JL)) THEN
-            ZDQPBL5(JL)=ZDQPBL5(JL)+PTENQ5(JL,JK)
-     &       *(PAPH5(JL,JK+1)-PAPH5(JL,JK))
-            ZDHPBL5(JL)=ZDHPBL5(JL)+(RLVTT*PTENQ5(JL,JK)+
-     &       RCPD*PTENT5(JL,JK))
-     &       *(PAPH5(JL,JK+1)-PAPH5(JL,JK))
-          ENDIF
-        ENDDO
-      ENDDO
+JK=1
+DO JL=KIDIA,KFDIA
+  ZDQCV5(JL) =PTENQ5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+  ZDQPBL5(JL)=_ZERO_
+  ZDHPBL5(JL)=_ZERO_
+  IDTOP(JL)=0
+ENDDO
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    ZDQCV5(JL)=ZDQCV5(JL)+PTENQ5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+    IF(JK >= KCBOT(JL)) THEN
+      ZDQPBL5(JL)=ZDQPBL5(JL)+PTENQ5(JL,JK)*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+      ZDHPBL5(JL)=ZDHPBL5(JL)+(RLVTT*PTENQ5(JL,JK)+&
+       &RCPD*PTENT5(JL,JK))&
+       &*(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+    ENDIF
+  ENDDO
+ENDDO
 
 !*             (A) ESTIMATE CLOUD HEIGHT FOR ENTRAINMENT/DETRAINMENT
 !*                 CALCULATIONS IN CUASC (MAX.POSSIBLE CLOUD HEIGHT
@@ -398,58 +419,58 @@
 
 !DIR$ IVDEP
 !OCL NOVREC      
-      DO JL=KIDIA,KFDIA
-        IKB=KCBOT(JL)
-        ZHCBASE5(JL)=RCPD*PTU5(JL,IKB)+PGEOH5(JL,IKB)+RLVTT*PQU5(JL,IKB)
-        ICTOP0(JL)=KCBOT(JL)-1
-      ENDDO
-      DO JK=KLEV-1,3,-1
+DO JL=KIDIA,KFDIA
+  IKB=KCBOT(JL)
+  ZHCBASE5(JL)=RCPD*PTU5(JL,IKB)+PGEOH5(JL,IKB)+RLVTT*PQU5(JL,IKB)
+  ICTOP0(JL)=KCBOT(JL)-1
+ENDDO
+DO JK=KLEV-1,3,-1
 !DIR$ IVDEP
 !OCL NOVREC      
-        DO JL=KIDIA,KFDIA
-          IF (LPHYLIN) THEN
-            ZALFAW5=0.5*(TANH(RLPAL1*(ZTENH5(JL,JK)-RLPTRC))+1.)
-            ZALV5=ZALFAW5*RLVTT+(1.-ZALFAW5)*RLSTT
-          ELSE
-            ZALFAW5=FOEALFA(ZTENH5(JL,JK))
-            ZALV5=FOELHM(ZTENH5(JL,JK))
-          ENDIF   
-          ZQALV5=1./ZALV5
-          ZC5LDCP5=ZALFAW5*R5ALVCP+(1.-ZALFAW5)*R5ALSCP
-          ZC4LES5=ZALFAW5*R4LES+(1.-ZALFAW5)*R4IES
-          ZHSAT5=RCPD*ZTENH5(JL,JK)+PGEOH5(JL,JK)+ZALV5*ZQSENH5(JL,JK)
-          ZGAM5=ZC5LDCP5*ZQSENH5(JL,JK)/
-     &     ((1.-RETV  *ZQSENH5(JL,JK))*(ZTENH5(JL,JK)-ZC4LES5)**2)
-          ZZZ5=RCPD*ZTENH5(JL,JK)*0.608
+  DO JL=KIDIA,KFDIA
+    IF (LPHYLIN) THEN
+      ZALFAW5=_HALF_*(TANH(RLPAL1*(ZTENH5(JL,JK)-RLPTRC))+_ONE_)
+      ZALV5=ZALFAW5*RLVTT+(_ONE_-ZALFAW5)*RLSTT
+    ELSE
+      ZALFAW5=FOEALFA(ZTENH5(JL,JK))
+      ZALV5=FOELHM(ZTENH5(JL,JK))
+    ENDIF
+    ZQALV5=_ONE_/ZALV5
+    ZC5LDCP5=ZALFAW5*R5ALVCP+(_ONE_-ZALFAW5)*R5ALSCP
+    ZC4LES5=ZALFAW5*R4LES+(_ONE_-ZALFAW5)*R4IES
+    ZHSAT5=RCPD*ZTENH5(JL,JK)+PGEOH5(JL,JK)+ZALV5*ZQSENH5(JL,JK)
+    ZGAM5=ZC5LDCP5*ZQSENH5(JL,JK)/&
+     &((_ONE_-RETV  *ZQSENH5(JL,JK))*(ZTENH5(JL,JK)-ZC4LES5)**2)
+    ZZZ5=RCPD*ZTENH5(JL,JK)*0.608_JPRB
 !jfm      ZHHAT5=ZHSAT5-(ZZZ5+ZGAM5*ZZZ5)/(1.+ZGAM5*ZZZ5*ZQALV5)*
 !jfm     1            MAX(ZQSENH5(JL,JK)-ZQENH5(JL,JK),0.)
-          IF ((ZQSENH5(JL,JK)-ZQENH5(JL,JK)).LT.0.) THEN
-            Z1S5 = 0.
-          ELSE
-            Z1S5 = ZQSENH5(JL,JK)-ZQENH5(JL,JK)
-          ENDIF
-          ZHHAT5=ZHSAT5-(ZZZ5+ZGAM5*ZZZ5)/(1.+ZGAM5*ZZZ5*ZQALV5)*Z1S5
-          IF(JK.LT.ICTOP0(JL).AND.ZHCBASE5(JL).GT.ZHHAT5) ICTOP0(JL)=JK
-        ENDDO
-      ENDDO
+    IF ((ZQSENH5(JL,JK)-ZQENH5(JL,JK)) < _ZERO_) THEN
+      Z1S5 = _ZERO_
+    ELSE
+      Z1S5 = ZQSENH5(JL,JK)-ZQENH5(JL,JK)
+    ENDIF
+    ZHHAT5=ZHSAT5-(ZZZ5+ZGAM5*ZZZ5)/(_ONE_+ZGAM5*ZZZ5*ZQALV5)*Z1S5
+    IF(JK < ICTOP0(JL).AND.ZHCBASE5(JL) > ZHHAT5) ICTOP0(JL)=JK
+  ENDDO
+ENDDO
 
 
 !*                 SPECIFY INITIAL CLOUD TYPE
 !*
 
 
-      DO JL=KIDIA,KFDIA      
-        ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,ICTOP0(JL))
-        if (ldcum(jl)) then
-          IF (ZPBMPT5.GE.2.E4) THEN
-            KTYPE(JL)=1
-          ELSE
-            KTYPE(JL)=2
-          ENDIF
-        else
-          ktype(jl)=0
-        endif
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,ICTOP0(JL))
+  if (ldcum(jl)) then
+    IF (ZPBMPT5 >= 2.E4_JPRB) THEN
+      KTYPE(JL)=1
+    ELSE
+      KTYPE(JL)=2
+    ENDIF
+  else
+    ktype(jl)=0
+  endif
+ENDDO
 
 !*             (C) DETERMINE MOISTURE SUPPLY FOR BOUNDARY LAYER
 !*                 AND DETERMINE CLOUD BASE MASSFLUX IGNORING
@@ -458,45 +479,45 @@
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IKB=KCBOT(JL)
-        ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
-        if (ldcum(jl)) then
+DO JL=KIDIA,KFDIA
+  IKB=KCBOT(JL)
+  ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
+  if (ldcum(jl)) then
 
 ! deep convection
 
-          IF (KTYPE(JL).EQ.1) THEN
-            ZMFUB5(JL)=zmfmax5*0.1        
-            ZENTR5(JL)=ENTRPEN
+    IF (KTYPE(JL) == 1) THEN
+      ZMFUB5(JL)=zmfmax5*0.1_JPRB
+      ZENTR5(JL)=ENTRPEN
 
-          else IF (KTYPE(JL).EQ.2) THEN
+    else IF (KTYPE(JL) == 2) THEN
 
 ! shallow convection
 
-            ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-ZQENH5(JL,IKB)
-            ZDQMIN5=MAX(0.01*ZQENH5(JL,IKB),1.E-10)
-            ZDH5=RCPD*(PTU5(JL,IKB)-ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
-            ZDH5=RG*MAX(ZDH5,1.E5*ZDQMIN5)        
-            IF (ZDHPBL5(JL).GT.0.0) THEN
-              ZMFUB5(JL)=ZDHPBL5(JL)/ZDH5          
-              ZMFUB5(JL)=MIN(ZMFUB5(JL),ZMFMAX5)
-            ELSE
-              ZMFUB5(JL)=zmfmax5*0.1
-              LDCUM(JL)=.FALSE.
-            ENDIF
-            ZENTR5(JL)=ENTRSCV
-          endif
+      ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-ZQENH5(JL,IKB)
+      ZDQMIN5=MAX(0.01_JPRB*ZQENH5(JL,IKB),1.E-10_JPRB)
+      ZDH5=RCPD*(PTU5(JL,IKB)-ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
+      ZDH5=RG*MAX(ZDH5,1.E5_JPRB*ZDQMIN5)
+      IF (ZDHPBL5(JL) > _ZERO_) THEN
+        ZMFUB5(JL)=ZDHPBL5(JL)/ZDH5
+        ZMFUB5(JL)=MIN(ZMFUB5(JL),ZMFMAX5)
+      ELSE
+        ZMFUB5(JL)=zmfmax5*0.1_JPRB
+        LDCUM(JL)=.FALSE.
+      ENDIF
+      ZENTR5(JL)=ENTRSCV
+    endif
 
-        else
+  else
 
 ! no buoyancy cloud base from surface
 ! set cloud base mass flux and mixing rate
 ! to default value for safety
 
-          zmfub5(jl)=zmfmax5*0.1         
-          ZENTR5(JL)=ENTRSCV
-        ENDIF
-      ENDDO
+    zmfub5(jl)=zmfmax5*0.1_JPRB
+    ZENTR5(JL)=ENTRSCV
+  ENDIF
+ENDDO
 
 
 !-----------------------------------------------------------------------
@@ -517,26 +538,26 @@
 !*             (B) DO ASCENT IN 'CUASCNTL'IN ABSENCE OF DOWNDRAFTS
 !                  -----------------------------------------------
 
-      CALL CUASCNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTSPHY
-     &   , ZTENH5,   ZQENH5,   PUEN5,    PVEN5
-     &   , PTEN5,    PQEN5,    PQSEN5
-     &   , PGEO5,    PGEOH5,   PAP5,     PAPH5
-     &   , PTENQ5,   PVERVEL5, ILWMIN
-     &   , LDLAND,   LDCUM,    KTYPE,    ILAB
-     &   , PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5
-     &   , PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5
-     &   , ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5
-     &   , ZDMFEN5
-     &   , KCBOT,    KCTOP,    ICTOP0 
-     &   , ZTENH,    ZQENH,    PUEN,     PVEN
-     &   , PTEN,     PQEN,     PQSEN
-     &   , PGEO,     PGEOH,    PAP,      PAPH
-     &   , PTENQ,    PVERVEL
-     &   , PTU,      PQU,      PLU,      ZUU,      ZVU
-     &   , PMFU,     ZMFUB,    ZENTR,    ZLGLAC
-     &   , ZMFUS,    ZMFUQ,    ZMFUL,    PLUDE,    ZDMFUP  )
+CALL CUASCNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTSPHY &
+   &, ZTENH5,   ZQENH5,   PUEN5,    PVEN5 &
+   &, PTEN5,    PQEN5,    PQSEN5 &
+   &, PGEO5,    PGEOH5,   PAP5,     PAPH5 &
+   &, PTENQ5,   PVERVEL5, ILWMIN &
+   &, LDLAND,   LDCUM,    KTYPE,    ILAB &
+   &, PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5 &
+   &, PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5 &
+   &, ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5 &
+   &, ZDMFEN5 &
+   &, KCBOT,    KCTOP,    ICTOP0 &
+   &, ZTENH,    ZQENH,    PUEN,     PVEN &
+   &, PTEN,     PQEN,     PQSEN &
+   &, PGEO,     PGEOH,    PAP,      PAPH &
+   &, PTENQ,    PVERVEL &
+   &, PTU,      PQU,      PLU,      ZUU,      ZVU &
+   &, PMFU,     ZMFUB,    ZENTR,    ZLGLAC &
+   &, ZMFUS,    ZMFUQ,    ZMFUL,    PLUDE,    ZDMFUP  )
 
 
 !*         (C) CHECK CLOUD DEPTH AND CHANGE ENTRAINMENT RATE ACCORDINGLY
@@ -546,27 +567,27 @@
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,KCTOP(JL))
-        IF(LDCUM(JL).AND.KTYPE(JL).EQ.1.AND.ZPBMPT5.LT.2.E4) KTYPE(JL)=2
-        IF(LDCUM(JL)) ICTOP0(JL)=KCTOP(JL)
-        IF(KTYPE(JL).EQ.2) ZENTR5(JL)=ENTRSCV
-        ZRFL5(JL)=ZDMFUP5(JL,1)
-      ENDDO
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
-          ZRFL5(JL)=ZRFL5(JL)+ZDMFUP5(JL,JK)
-        ENDDO
-      ENDDO
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PMFD5(JL,JK)=0.
-          ZMFDS5(JL,JK)=0.
-          ZMFDQ5(JL,JK)=0.
-          ZDMFDP5(JL,JK)=0.
-          ZDPMEL5(JL,JK)=0.
-        ENDDO
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,KCTOP(JL))
+  IF(LDCUM(JL).AND.KTYPE(JL) == 1.AND.ZPBMPT5 < 2.E4_JPRB) KTYPE(JL)=2
+  IF(LDCUM(JL)) ICTOP0(JL)=KCTOP(JL)
+  IF(KTYPE(JL) == 2) ZENTR5(JL)=ENTRSCV
+  ZRFL5(JL)=ZDMFUP5(JL,1)
+ENDDO
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    ZRFL5(JL)=ZRFL5(JL)+ZDMFUP5(JL,JK)
+  ENDDO
+ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PMFD5(JL,JK)=_ZERO_
+    ZMFDS5(JL,JK)=_ZERO_
+    ZMFDQ5(JL,JK)=_ZERO_
+    ZDMFDP5(JL,JK)=_ZERO_
+    ZDPMEL5(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
 
 
 !-----------------------------------------------------------------------
@@ -576,45 +597,45 @@
 
 
 
-      IF(LMFDD) THEN
+IF(LMFDD) THEN
 
 !*             (A) DETERMINE LFS IN 'CUDLFSNTL'
 !                  ----------------------------
 
-        CALL CUDLFSNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , KCBOT,    KCTOP,    LDLAND,   LDCUM 
-     &   , ZTENH5,   ZQENH5,   PUEN5,    PVEN5
-     &   , PTEN5,    PQSEN5,   PGEO5
-     &   , PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5    
-     &   , ZUU5,     ZVU5,     ZMFUB5,   ZRFL5
-     &   , ZTD5,     ZQD5,     ZUD5,     ZVD5
-     &   , PMFD5,    ZMFDS5,   ZMFDQ5,   ZDMFDP5
-     &   , IDTOP,    LLDDRAF
-     &   , ZTENH,    ZQENH,    PUEN,     PVEN
-     &   , PTEN,     PQSEN,    PGEO
-     &   , PGEOH,    PAPH,     PTU,      PQU,      PLU     
-     &   , ZUU,      ZVU,      ZMFUB,    ZRFL
-     &   , ZTD,      ZQD,      ZUD,      ZVD
-     &   , PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP  )
+  CALL CUDLFSNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, KCBOT,    KCTOP,    LDLAND,   LDCUM &
+   &, ZTENH5,   ZQENH5,   PUEN5,    PVEN5 &
+   &, PTEN5,    PQSEN5,   PGEO5 &
+   &, PGEOH5,   PAPH5,    PTU5,     PQU5,     PLU5    &
+   &, ZUU5,     ZVU5,     ZMFUB5,   ZRFL5 &
+   &, ZTD5,     ZQD5,     ZUD5,     ZVD5 &
+   &, PMFD5,    ZMFDS5,   ZMFDQ5,   ZDMFDP5 &
+   &, IDTOP,    LLDDRAF &
+   &, ZTENH,    ZQENH,    PUEN,     PVEN &
+   &, PTEN,     PQSEN,    PGEO &
+   &, PGEOH,    PAPH,     PTU,      PQU,      PLU     &
+   &, ZUU,      ZVU,      ZMFUB,    ZRFL &
+   &, ZTD,      ZQD,      ZUD,      ZVD &
+   &, PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP  )
 
 !*            (B)  DETERMINE DOWNDRAFT T,Q AND FLUXES IN 'CUDDRAFNTL'
 !                  --------------------------------------------------
 
-        CALL CUDDRAFNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , LLDDRAF
-     &   , ZTENH5,   ZQENH5,   PUEN5,    PVEN5
-     &   , PGEO5,    PGEOH5,   PAPH5,    ZRFL5
-     &   , ZTD5,     ZQD5,     ZUD5,     ZVD5,     PMFU5
-     &   , PMFD5,    ZMFDS5,   ZMFDQ5,   ZDMFDP5 
-     &   , ZDMFDE5
-     &   , ZTENH,    ZQENH,    PUEN,     PVEN
-     &   , PGEO,     PGEOH,    PAPH,     ZRFL
-     &   , ZTD,      ZQD,      ZUD,      ZVD,      PMFU
-     &   , PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP )
+  CALL CUDDRAFNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, LLDDRAF &
+   &, ZTENH5,   ZQENH5,   PUEN5,    PVEN5 &
+   &, PGEO5,    PGEOH5,   PAPH5,    ZRFL5 &
+   &, ZTD5,     ZQD5,     ZUD5,     ZVD5,     PMFU5 &
+   &, PMFD5,    ZMFDS5,   ZMFDQ5,   ZDMFDP5 &
+   &, ZDMFDE5 &
+   &, ZTENH,    ZQENH,    PUEN,     PVEN &
+   &, PGEO,     PGEOH,    PAPH,     ZRFL &
+   &, ZTD,      ZQD,      ZUD,      ZVD,      PMFU &
+   &, PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP )
 
-      end if
+end if
 
 !*                (C)  RECALCULATE CLOUD BASE MASSFLUX FROM A
 !*                 CAPE CLOSURE FOR DEEP CONVECTION (KTYPE=1)
@@ -626,41 +647,41 @@
 !   DEEP CONVECTION
 
 
-      DO JL=KIDIA,KFDIA
-        ZHEAT5(JL)=0.
-        ZCAPE5(JL)=0.
-        ZMFUB15(JL)=ZMFUB5(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZHEAT5(JL)=_ZERO_
+  ZCAPE5(JL)=_ZERO_
+  ZMFUB15(JL)=ZMFUB5(JL)
+ENDDO
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          LLO1=LDCUM(JL).AND.KTYPE(JL).EQ.1
-          IF(LLO1.AND.JK.LE.KCBOT(JL).AND.JK.GT.KCTOP(JL)) THEN
-            IKB=KCBOT(JL)
-            ZRO5=PAPH5(JL,JK)/(RD*ZTENH5(JL,JK))
-            ZDZ5=(PAPH5(JL,JK)-PAPH5(JL,JK-1))/(RG*ZRO5)
-            ZHEAT5(JL)=ZHEAT5(JL) +
-     &       (  (PTEN5(JL,JK-1)-PTEN5(JL,JK) + RG*ZDZ5/RCPD)/ZTENH5(JL,
-     &  JK)
-     &       +  0.608*(PQEN5(JL,JK-1)-PQEN5(JL,JK))  ) *
-     &       (RG*(PMFU5(JL,JK)+PMFD5(JL,JK)))/ZRO5
-            ZCAPE5(JL)=ZCAPE5(JL) +
-     &       (RG*(PTU5(JL,JK)-ZTENH5(JL,JK))/ZTENH5(JL,JK)
-     &       +RG*0.608*(PQU5(JL,JK)-ZQENH5(JL,JK))
-     &       -RG*PLU5(JL,JK) ) * ZDZ5
-          ENDIF
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    LLO1=LDCUM(JL).AND.KTYPE(JL) == 1
+    IF(LLO1.AND.JK <= KCBOT(JL).AND.JK > KCTOP(JL)) THEN
+      IKB=KCBOT(JL)
+      ZRO5=PAPH5(JL,JK)/(RD*ZTENH5(JL,JK))
+      ZDZ5=(PAPH5(JL,JK)-PAPH5(JL,JK-1))/(RG*ZRO5)
+      ZHEAT5(JL)=ZHEAT5(JL) +&
+       &(  (PTEN5(JL,JK-1)-PTEN5(JL,JK) + RG*ZDZ5/RCPD)/ZTENH5(JL,&
+       &JK)&
+       &+  0.608_JPRB*(PQEN5(JL,JK-1)-PQEN5(JL,JK))  ) *&
+       &(RG*(PMFU5(JL,JK)+PMFD5(JL,JK)))/ZRO5
+      ZCAPE5(JL)=ZCAPE5(JL) +&
+       &(RG*(PTU5(JL,JK)-ZTENH5(JL,JK))/ZTENH5(JL,JK)&
+       &+RG*0.608_JPRB*(PQU5(JL,JK)-ZQENH5(JL,JK))&
+       &-RG*PLU5(JL,JK) ) * ZDZ5
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL).AND.KTYPE(JL).EQ.1) THEN
-          IKB=KCBOT(JL)
-          ZMFUB15(JL)=(ZCAPE5(JL)*ZMFUB5(JL))/(ZHEAT5(JL)*ZTAU)
-          ZMFUB15(JL)=MAX(ZMFUB15(JL),0.001)
-          ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
-          ZMFUB15(JL)=MIN(ZMFUB15(JL),ZMFMAX5)
-        ENDIF
-      ENDDO
+DO JL=KIDIA,KFDIA
+  IF(LDCUM(JL).AND.KTYPE(JL) == 1) THEN
+    IKB=KCBOT(JL)
+    ZMFUB15(JL)=(ZCAPE5(JL)*ZMFUB5(JL))/(ZHEAT5(JL)*ZTAU)
+    ZMFUB15(JL)=MAX(ZMFUB15(JL),0.001_JPRB)
+    ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
+    ZMFUB15(JL)=MIN(ZMFUB15(JL),ZMFMAX5)
+  ENDIF
+ENDDO
 
 
 !  SHALLOW CONVECTION AND MID_LEVEL
@@ -669,78 +690,76 @@
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        if ( ldcum(jl) .and. 
-     &   (ktype(jl).eq.2 .or. ktype(jl).eq.3) ) THEN
-          IKB=KCBOT(JL)
-          IF(PMFD5(JL,IKB).LT.0.) THEN
-            ZEPS5=-pmfd5(jl,ikb)/max(zmfub5(jl),1.e-10)
-          ELSE
-            ZEPS5=0.
-          ENDIF
-          ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-
-     &     ZEPS5*ZQD5(JL,IKB)-(1.-ZEPS5)*ZQENH5(JL,IKB)
-          ZDQMIN5=MAX(0.01*ZQENH5(JL,IKB),1.E-10)
+DO JL=KIDIA,KFDIA
+  if ( ldcum(jl) .and. (ktype(jl) == 2.or. ktype(jl) == 3) ) THEN
+    IKB=KCBOT(JL)
+    IF(PMFD5(JL,IKB) < _ZERO_) THEN
+      ZEPS5=-pmfd5(jl,ikb)/max(zmfub5(jl),1.e-10_JPRB)
+    ELSE
+      ZEPS5=_ZERO_
+    ENDIF
+    ZQUMQE5=PQU5(JL,IKB)+PLU5(JL,IKB)-&
+     &ZEPS5*ZQD5(JL,IKB)-(_ONE_-ZEPS5)*ZQENH5(JL,IKB)
+    ZDQMIN5=MAX(0.01_JPRB*ZQENH5(JL,IKB),1.E-10_JPRB)
 
 ! shallow convection
 
-          IF(KTYPE(JL).EQ.2) THEN
-            ZDH5=RCPD*(PTU5(JL,IKB)-ZEPS5*ZTD5(JL,IKB)-
-     &       (1.-ZEPS5)*ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
-            ZDH5=RG*MAX(ZDH5,1.E5*ZDQMIN5)
-            IF(ZDHPBL5(JL).GT.0.0) THEN
-              ZMFUB15(JL)=ZDHPBL5(JL)/ZDH5
-            ELSE
-              ZMFUB15(JL)=ZMFUB5(JL)
-            ENDIF
-          ENDIF
+    IF(KTYPE(JL) == 2) THEN
+      ZDH5=RCPD*(PTU5(JL,IKB)-ZEPS5*ZTD5(JL,IKB)-&
+       &(_ONE_-ZEPS5)*ZTENH5(JL,IKB))+RLVTT*ZQUMQE5
+      ZDH5=RG*MAX(ZDH5,1.E5_JPRB*ZDQMIN5)
+      IF(ZDHPBL5(JL) > _ZERO_) THEN
+        ZMFUB15(JL)=ZDHPBL5(JL)/ZDH5
+      ELSE
+        ZMFUB15(JL)=ZMFUB5(JL)
+      ENDIF
+    ENDIF
 
 ! mid-level convection
 
-          if(ktype(jl).eq.3)then
-            zmfub15(jl)=zmfub5(jl)*(1.0+zeps5)
-          end if
+    if(ktype(jl) == 3)then
+      zmfub15(jl)=zmfub5(jl)*(_ONE_+zeps5)
+    end if
 
 ! check if ud base mass flux does not exceed the 
 ! maximum permisable value
 
-          ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
-          zmfub15(jl)=min(zmfub15(jl),zmfmax5)            
-        ENDIF
-      ENDDO
+    ZMFMAX5=(PAPH5(JL,IKB)-PAPH5(JL,IKB-1))*ZCONS2
+    zmfub15(jl)=min(zmfub15(jl),zmfmax5)
+  ENDIF
+ENDDO
 
 ! rescale DD fluxes if deep and shallow convection
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          if ( LLDDRAF(JL) .and.
-     &     ( ktype(jl).eq.1  .or. ktype(jl).eq.2 ) ) THEN
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    if ( LLDDRAF(JL) .and.( ktype(jl) == 1.or. ktype(jl) == 2 ) ) THEN
 !jfm            ZFAC5=ZMFUB15(JL)/MAX(ZMFUB5(JL),1.E-10)
-            IF (ZMFUB5(JL).LT.1.E-10) THEN
-              Z3S5=1.E-10
-            ELSE
-              Z3S5=ZMFUB5(JL)
-            ENDIF
-            ZFAC5=ZMFUB15(JL)/Z3S5         
-            PMFD5(JL,JK)=PMFD5(JL,JK)*ZFAC5
-            ZMFDS5(JL,JK)=ZMFDS5(JL,JK)*ZFAC5
-            ZMFDQ5(JL,JK)=ZMFDQ5(JL,JK)*ZFAC5
-            ZDMFDP5(JL,JK)=ZDMFDP5(JL,JK)*ZFAC5
-          ENDIF
-        ENDDO
-      ENDDO
+      IF (ZMFUB5(JL) < 1.E-10_JPRB) THEN
+        Z3S5=1.E-10_JPRB
+      ELSE
+        Z3S5=ZMFUB5(JL)
+      ENDIF
+      ZFAC5=ZMFUB15(JL)/Z3S5
+      PMFD5(JL,JK)=PMFD5(JL,JK)*ZFAC5
+      ZMFDS5(JL,JK)=ZMFDS5(JL,JK)*ZFAC5
+      ZMFDQ5(JL,JK)=ZMFDQ5(JL,JK)*ZFAC5
+      ZDMFDP5(JL,JK)=ZDMFDP5(JL,JK)*ZFAC5
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JK=2,KLEV-1
-        DO JL=KIDIA,KFDIA
-          ZUU5(JL,JK)=PUEN5(JL,JK-1)
-        ENDDO
-      ENDDO
+DO JK=2,KLEV-1
+  DO JL=KIDIA,KFDIA
+    ZUU5(JL,JK)=PUEN5(JL,JK-1)
+  ENDDO
+ENDDO
 
 ! reset updraught mass flux at cloud base
 
-      DO JL=KIDIA,KFDIA
-        ZMFUB5(JL)=ZMFUB15(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZMFUB5(JL)=ZMFUB15(JL)
+ENDDO
 
 
 
@@ -752,26 +771,26 @@
 !*                 AND FOR MID-LEVEL CONVECTION (TYPE=3).
 !                  -------------------------------------------------
 
-      CALL CUASCNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTSPHY
-     &   , ZTENH5,   ZQENH5,   PUEN5,    PVEN5
-     &   , PTEN5,    PQEN5,    PQSEN5
-     &   , PGEO5,    PGEOH5,   PAP5,     PAPH5
-     &   , PTENQ5,   PVERVEL5, ILWMIN
-     &   , LDLAND,   LDCUM,    KTYPE,    ILAB
-     &   , PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5
-     &   , PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5
-     &   , ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5
-     &   , ZDMFEN5
-     &   , KCBOT,    KCTOP,    ICTOP0 
-     &   , ZTENH,    ZQENH,    PUEN,     PVEN
-     &   , PTEN,     PQEN,     PQSEN
-     &   , PGEO,     PGEOH,    PAP,      PAPH
-     &   , PTENQ,    PVERVEL
-     &   , PTU,      PQU,      PLU,      ZUU,      ZVU
-     &   , PMFU,     ZMFUB,    ZENTR,    ZLGLAC
-     &   , ZMFUS,    ZMFUQ,    ZMFUL,    PLUDE,    ZDMFUP )
+CALL CUASCNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTSPHY &
+   &, ZTENH5,   ZQENH5,   PUEN5,    PVEN5 &
+   &, PTEN5,    PQEN5,    PQSEN5 &
+   &, PGEO5,    PGEOH5,   PAP5,     PAPH5 &
+   &, PTENQ5,   PVERVEL5, ILWMIN &
+   &, LDLAND,   LDCUM,    KTYPE,    ILAB &
+   &, PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5 &
+   &, PMFU5,    ZMFUB5,   ZENTR5,   ZLGLAC5 &
+   &, ZMFUS5,   ZMFUQ5,   ZMFUL5,   PLUDE5,   ZDMFUP5 &
+   &, ZDMFEN5 &
+   &, KCBOT,    KCTOP,    ICTOP0 &
+   &, ZTENH,    ZQENH,    PUEN,     PVEN &
+   &, PTEN,     PQEN,     PQSEN &
+   &, PGEO,     PGEOH,    PAP,      PAPH &
+   &, PTENQ,    PVERVEL &
+   &, PTU,      PQU,      PLU,      ZUU,      ZVU &
+   &, PMFU,     ZMFUB,    ZENTR,    ZLGLAC &
+   &, ZMFUS,    ZMFUQ,    ZMFUL,    PLUDE,    ZDMFUP )
 
 
 !-----------------------------------------------------------------------
@@ -779,23 +798,23 @@
 !*    7.0          DETERMINE FINAL CONVECTIVE FLUXES IN 'CUFLXNTL'
 !                  -----------------------------------------------
 
-      CALL CUFLXNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTSPHY
-     &   , PTEN5,    PQEN5,    PQSEN5,   ZTENH5,   ZQENH5
-     &   , PAPH5,    PAP5,     PGEOH5,   LDLAND,   LDCUM
-     &   , KCBOT,    KCTOP,    IDTOP,    ITOPM2
-     &   , KTYPE,    LLDDRAF
-     &   , PMFU5,    PMFD5,    ZMFUS5,   ZMFDS5
-     &   , ZMFUQ5,   ZMFDQ5,   ZMFUL5,   PLUDE5
-     &   , ZDMFUP5,  ZDMFDP5,  ZDPMEL5,  ZLGLAC5   
-     &   , PMFLXR5,  PMFLXS5,  PRAIN5
-     &   , PTEN,     PQEN,     PQSEN,    ZTENH,    ZQENH
-     &   , PAPH,     PAP,      PGEOH
-     &   , PMFU,     PMFD,     ZMFUS,    ZMFDS
-     &   , ZMFUQ,    ZMFDQ,    ZMFUL,    PLUDE
-     &   , ZDMFUP,   ZDMFDP,   ZDPMEL,   ZLGLAC     
-     &   , PMFLXR,   PMFLXS,   PRAIN )
+CALL CUFLXNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTSPHY &
+   &, PTEN5,    PQEN5,    PQSEN5,   ZTENH5,   ZQENH5 &
+   &, PAPH5,    PAP5,     PGEOH5,   LDLAND,   LDCUM &
+   &, KCBOT,    KCTOP,    IDTOP,    ITOPM2 &
+   &, KTYPE,    LLDDRAF &
+   &, PMFU5,    PMFD5,    ZMFUS5,   ZMFDS5 &
+   &, ZMFUQ5,   ZMFDQ5,   ZMFUL5,   PLUDE5 &
+   &, ZDMFUP5,  ZDMFDP5,  ZDPMEL5,  ZLGLAC5   &
+   &, PMFLXR5,  PMFLXS5,  PRAIN5 &
+   &, PTEN,     PQEN,     PQSEN,    ZTENH,    ZQENH &
+   &, PAPH,     PAP,      PGEOH &
+   &, PMFU,     PMFD,     ZMFUS,    ZMFDS &
+   &, ZMFUQ,    ZMFDQ,    ZMFUL,    PLUDE &
+   &, ZDMFUP,   ZDMFDP,   ZDPMEL,   ZLGLAC     &
+   &, PMFLXR,   PMFLXS,   PRAIN )
 
 
 !----------------------------------------------------------------------
@@ -803,21 +822,21 @@
 !*    8.0          UPDATE TENDENCIES FOR T AND Q IN SUBROUTINE CUDTDQNTL
 !                  -----------------------------------------------------
 
-      CALL CUDTDQNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , ITOPM2,   KTYPE,    KCBOT
-     &   , LDLAND,   LDCUM,    PTSPHY
-     &   , PAPH5,    PTEN5,    ZLGLAC5,  PLUDE5
-     &   , ZMFUS5,   ZMFDS5,   ZMFUQ5,   ZMFDQ5
-     &   , ZMFUL5,   ZDMFUP5,  ZDMFDP5,  ZDPMEL5
-     &   , PTENT5,   PTENQ5,   PENTH5 
-     &   , PMFU5,    PMFD5
-     &   , ZDMFEN5,  ZDMFDE5
-     &   , ZTENH,    ZQENH,    PQEN,     PGEOH,    PGEO 
-     &   , PAPH,     PTEN,     ZLGLAC,   PLUDE
-     &   , ZMFUS,    ZMFDS,    ZMFUQ,    ZMFDQ
-     &   , ZMFUL,    ZDMFUP,   ZDMFDP,   ZDPMEL
-     &   , PTENT,    PTENQ,    PENTH  )
+CALL CUDTDQNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, ITOPM2,   KTYPE,    KCBOT &
+   &, LDLAND,   LDCUM,    PTSPHY &
+   &, PAPH5,    PTEN5,    ZLGLAC5,  PLUDE5 &
+   &, ZMFUS5,   ZMFDS5,   ZMFUQ5,   ZMFDQ5 &
+   &, ZMFUL5,   ZDMFUP5,  ZDMFDP5,  ZDPMEL5 &
+   &, PTENT5,   PTENQ5,   PENTH5 &
+   &, PMFU5,    PMFD5 &
+   &, ZDMFEN5,  ZDMFDE5 &
+   &, ZTENH,    ZQENH,    PQEN,     PGEOH,    PGEO &
+   &, PAPH,     PTEN,     ZLGLAC,   PLUDE &
+   &, ZMFUS,    ZMFDS,    ZMFUQ,    ZMFDQ &
+   &, ZMFUL,    ZDMFUP,   ZDMFDP,   ZDPMEL &
+   &, PTENT,    PTENQ,    PENTH  )
 
 
 !----------------------------------------------------------------------
@@ -825,21 +844,21 @@
 !*    9.0          UPDATE TENDENCIES FOR U AND V IN SUBROUTINE CUDUDVTL
 !                  ----------------------------------------------------
 
-      IF(LMFDUDV) THEN
-        CALL CUDUDVTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , ITOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH5
-     &   , PUEN5,    PVEN5,    PMFU5,    PMFD5
-     &   , ZUU5,     ZUD5,     ZVU5,     ZVD5
-     &   , PTENU5,   PTENV5 
-     &   , ZDMFEN5,  ZDMFDE5
-     &   , PAPH
-     &   , PUEN,     PVEN,     PMFU,     PMFD 
-     &   , ZUU,      ZUD,      ZVU,      ZVD
-     &   , PTENU,    PTENV     )
-      ENDIF
+IF(LMFDUDV) THEN
+  CALL CUDUDVTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, ITOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH5 &
+   &, PUEN5,    PVEN5,    PMFU5,    PMFD5 &
+   &, ZUU5,     ZUD5,     ZVU5,     ZVD5 &
+   &, PTENU5,   PTENV5 &
+   &, ZDMFEN5,  ZDMFDE5 &
+   &, PAPH &
+   &, PUEN,     PVEN,     PMFU,     PMFD &
+   &, ZUU,      ZUD,      ZVU,      ZVD &
+   &, PTENU,    PTENV     )
+ENDIF
 
 
 
-      RETURN
-      END SUBROUTINE CUMASTRNTL
+RETURN
+END SUBROUTINE CUMASTRNTL

@@ -1,12 +1,12 @@
-      SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV
-     &              , KAER
-     &              , PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS
-     &              , PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB
-     &              , PTAU , PTAVE , PAER
-     &              , PHEAT, PFDOWN, PFUP  
-     &              , PCHEAT, PCDOWN, PCUP  
-     &              , PFDNN, PFDNV , PFUPN, PFUPV 
-     &              , PFDNNC,PFDNVC, PFUPNC,PFUPVC )
+SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV &
+              &, KAER &
+              &, PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS &
+              &, PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB &
+              &, PTAU , PTAVE , PAER &
+              &, PHEAT, PFDOWN, PFUP  &
+              &, PCHEAT, PCDOWN, PCUP  &
+              &, PFDNN, PFDNV , PFUPN, PFUPV &
+              &, PFDNNC,PFDNVC, PFUPNC,PFUPVC )
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
 !****        FROZEN VERSION (CYCLE 15) OF SW
@@ -57,42 +57,67 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMRDU15 , ONLY : RCDAY15
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMRDU15 , ONLY : RCDAY15
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KAER
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCARDI
+REAL_B :: PSCT
+
+
 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PPSOL(KLON), PAER(KLON,KLEV,5),PRMU0(KLON)
-     &  ,  PWV(KLON,KLEV),PQS(KLON,KLEV)
+REAL_B :: PPSOL(KLON), PAER(KLON,KLEV,5),PRMU0(KLON)&
+  &,  PWV(KLON,KLEV),PQS(KLON,KLEV)
 
-      REAL PALBD(KLON,2)     , PALBP(KLON,2)
-     &  ,  PCG(KLON,2,KLEV) , PCLDSW(KLON,KLEV)
-     &  ,  PDP(KLON,KLEV)   , POMEGA(KLON,2,KLEV), POZ(KLON,KLEV)
-     &  ,  PPMB(KLON,KLEV+1), PTAU(KLON,2,KLEV), PTAVE(KLON,KLEV)
+REAL_B :: PALBD(KLON,2)     , PALBP(KLON,2)&
+  &,  PCG(KLON,2,KLEV) , PCLDSW(KLON,KLEV)&
+  &,  PDP(KLON,KLEV)   , POMEGA(KLON,2,KLEV), POZ(KLON,KLEV)&
+  &,  PPMB(KLON,KLEV+1), PTAU(KLON,2,KLEV), PTAVE(KLON,KLEV)
 
-      REAL PCHEAT(KLON,KLEV),PCDOWN(KLON,KLEV+1),PCUP(KLON,KLEV+1)
-      REAL PHEAT(KLON,KLEV),PFDOWN(KLON,KLEV+1),PFUP(KLON,KLEV+1)
-     &  ,  PFUPV(KLON) ,PFUPN(KLON) ,PFDNV(KLON) ,PFDNN(KLON)
-     &  ,  PFUPVC(KLON),PFUPNC(KLON),PFDNVC(KLON),PFDNNC(KLON)
+REAL_B :: PCHEAT(KLON,KLEV),PCDOWN(KLON,KLEV+1),PCUP(KLON,KLEV+1)
+REAL_B :: PHEAT(KLON,KLEV),PFDOWN(KLON,KLEV+1),PFUP(KLON,KLEV+1)&
+  &,  PFUPV(KLON) ,PFUPN(KLON) ,PFDNV(KLON) ,PFDNN(KLON)&
+  &,  PFUPVC(KLON),PFUPNC(KLON),PFDNVC(KLON),PFDNNC(KLON)
 
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZAKI(KLON,2)     
-     &  ,  ZCLD(KLON,KLEV) , ZCLEAR(KLON) 
-     &  ,  ZDSIG(KLON,KLEV), ZFACT(KLON)
-     &  ,  ZFD(KLON,KLEV+1), ZFDOWN(KLON,KLEV+1)
-     &  ,  ZFDC(KLON,KLEV+1), ZFDOWNC(KLON,KLEV+1)
-     &  ,  ZFU(KLON,KLEV+1) , ZFUP(KLON,KLEV+1)
-     &  ,  ZFUC(KLON,KLEV+1), ZFUPC(KLON,KLEV+1)
-     &  ,  ZRMU(KLON), ZSEC(KLON)
-     &  ,  ZUD(KLON,5,KLEV+1)
+REAL_B :: ZAKI(KLON,2)&
+  &,  ZCLD(KLON,KLEV) , ZCLEAR(KLON) &
+  &,  ZDSIG(KLON,KLEV), ZFACT(KLON)&
+  &,  ZFD(KLON,KLEV+1), ZFDOWN(KLON,KLEV+1)&
+  &,  ZFDC(KLON,KLEV+1), ZFDOWNC(KLON,KLEV+1)&
+  &,  ZFU(KLON,KLEV+1) , ZFUP(KLON,KLEV+1)&
+  &,  ZFUC(KLON,KLEV+1), ZFUPC(KLON,KLEV+1)&
+  &,  ZRMU(KLON), ZSEC(KLON)&
+  &,  ZUD(KLON,5,KLEV+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INU, JK, JKL, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDFNET
+
 
 !     ------------------------------------------------------------------
 
@@ -100,10 +125,10 @@
 !                 --------------------------------------------
 
 
-      CALL SWU15 ( KIDIA,KFDIA ,KLON ,KLEV,KAER
-     &         , PSCT ,PCARDI,PCLDSW,POZ  ,PPMB ,PPSOL
-     &         , PRMU0,PTAVE ,PWV
-     &         , ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )
+CALL SWU15 ( KIDIA,KFDIA ,KLON ,KLEV,KAER &
+         &, PSCT ,PCARDI,PCLDSW,POZ  ,PPMB ,PPSOL &
+         &, PRMU0,PTAVE ,PWV &
+         &, ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )
 
 
 !     ------------------------------------------------------------------
@@ -112,12 +137,12 @@
 !                 ----------------------- ------------------
 
 
-      INU = 1
+INU = 1
 
-      CALL SW1S15 ( KIDIA , KFDIA, KLON, KLEV, KAER  , INU
-     &  ,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR, PCLDSW
-     &  ,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  
-     &  ,  ZFD  , ZFU   , ZFDC , ZFUC                         )
+CALL SW1S15 ( KIDIA , KFDIA, KLON, KLEV, KAER  , INU &
+  &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR, PCLDSW &
+  &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
+  &,  ZFD  , ZFU   , ZFDC , ZFUC                         )
 
 
 !     ------------------------------------------------------------------
@@ -126,13 +151,13 @@
 !                 -------------------------------------------
 
 
-      INU = 2
+INU = 2
 
-      CALL SW2S15 ( KIDIA, KFDIA, KLON, KLEV, KAER, INU
-     &  ,  PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR, PCLDSW
-     &  ,  ZDSIG ,POMEGA,POZ  , ZRMU , ZSEC , PTAU, ZUD      
-     &  ,  PWV   ,PQS
-     &  ,  ZFDOWN,ZFUP  ,ZFDOWNC,ZFUPC                            )
+CALL SW2S15 ( KIDIA, KFDIA, KLON, KLEV, KAER, INU &
+  &,  PAER  ,ZAKI , PALBD, PALBP, PCG  , ZCLD, ZCLEAR, PCLDSW &
+  &,  ZDSIG ,POMEGA,POZ  , ZRMU , ZSEC , PTAU, ZUD      &
+  &,  PWV   ,PQS &
+  &,  ZFDOWN,ZFUP  ,ZFDOWNC,ZFUPC                            )
 
 
 !     ------------------------------------------------------------------
@@ -141,41 +166,39 @@
 !                 --------------------------
 
 
-      DO JL = KIDIA,KFDIA
-        PFDNN(JL)=ZFDOWN(JL,1)*ZFACT(JL)
-        PFDNV(JL)=ZFD(JL,1)*ZFACT(JL)
-        PFUPN(JL)=ZFUP(JL,KLEV+1)*ZFACT(JL)
-        PFUPV(JL)=ZFU(JL,KLEV+1)*ZFACT(JL)
+DO JL = KIDIA,KFDIA
+  PFDNN(JL)=ZFDOWN(JL,1)*ZFACT(JL)
+  PFDNV(JL)=ZFD(JL,1)*ZFACT(JL)
+  PFUPN(JL)=ZFUP(JL,KLEV+1)*ZFACT(JL)
+  PFUPV(JL)=ZFU(JL,KLEV+1)*ZFACT(JL)
 
-        PFDNNC(JL)=ZFDOWNC(JL,1)*ZFACT(JL)
-        PFDNVC(JL)=ZFDC(JL,1)*ZFACT(JL)
-        PFUPNC(JL)=ZFUPC(JL,KLEV+1)*ZFACT(JL)
-        PFUPVC(JL)=ZFUC(JL,KLEV+1)*ZFACT(JL)
-      ENDDO
+  PFDNNC(JL)=ZFDOWNC(JL,1)*ZFACT(JL)
+  PFDNVC(JL)=ZFDC(JL,1)*ZFACT(JL)
+  PFUPNC(JL)=ZFUPC(JL,KLEV+1)*ZFACT(JL)
+  PFUPVC(JL)=ZFUC(JL,KLEV+1)*ZFACT(JL)
+ENDDO
 
-      DO JK = 1 , KLEV+1
-        DO JL = KIDIA,KFDIA
-          PFUP(JL,JK)   = (ZFUP(JL,JK)   + ZFU(JL,JK)) * ZFACT(JL)
-          PFDOWN(JL,JK) = (ZFDOWN(JL,JK) + ZFD(JL,JK)) * ZFACT(JL)
-          PCUP(JL,JK)   = (ZFUPC(JL,JK)   + ZFUC(JL,JK)) * ZFACT(JL)
-          PCDOWN(JL,JK) = (ZFDOWNC(JL,JK) + ZFDC(JL,JK)) * ZFACT(JL)
-        ENDDO
-      ENDDO
+DO JK = 1 , KLEV+1
+  DO JL = KIDIA,KFDIA
+    PFUP(JL,JK)   = (ZFUP(JL,JK)   + ZFU(JL,JK)) * ZFACT(JL)
+    PFDOWN(JL,JK) = (ZFDOWN(JL,JK) + ZFD(JL,JK)) * ZFACT(JL)
+    PCUP(JL,JK)   = (ZFUPC(JL,JK)   + ZFUC(JL,JK)) * ZFACT(JL)
+    PCDOWN(JL,JK) = (ZFDOWNC(JL,JK) + ZFDC(JL,JK)) * ZFACT(JL)
+  ENDDO
+ENDDO
 
-      DO JKL = 1 , KLEV
-        JK = KLEV+1 - JKL
-        DO JL = KIDIA,KFDIA
-          ZDFNET = PFUP(JL,JK+1) - PFDOWN(JL,JK+1)
-     &     -PFUP(JL,JK  ) + PFDOWN(JL,JK  )
-          PHEAT(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
-          ZDFNET = PCUP(JL,JK+1) - PCDOWN(JL,JK+1)
-     &     -PCUP(JL,JK  ) + PCDOWN(JL,JK  )
-          PCHEAT(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
-        ENDDO
-      ENDDO
+DO JKL = 1 , KLEV
+  JK = KLEV+1 - JKL
+  DO JL = KIDIA,KFDIA
+    ZDFNET = PFUP(JL,JK+1) - PFDOWN(JL,JK+1)-PFUP(JL,JK  ) + PFDOWN(JL,JK  )
+    PHEAT(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
+    ZDFNET = PCUP(JL,JK+1) - PCDOWN(JL,JK+1)-PCUP(JL,JK  ) + PCDOWN(JL,JK  )
+    PCHEAT(JL,JK) = RCDAY15 * ZDFNET / PDP(JL,JKL)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 
-      RETURN
-      END SUBROUTINE SW15
+RETURN
+END SUBROUTINE SW15

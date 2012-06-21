@@ -1,4 +1,4 @@
-      SUBROUTINE ADDFGSA
+SUBROUTINE ADDFGSA
 
 !**** *ADDFGSA* - Routine to ADD FIRST GUESS IN SPECTRAL SPACE
 !****             TO CONTENT OF SP3 ARRAYS
@@ -36,7 +36,11 @@
 !        Modified 95-06-06 L.Isaksen  : Reordering of spectral arrays
 !        Modified 98-07-06 E.Andersson: TOVS control variable
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -61,5 +65,5 @@
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ADDFGSA
+RETURN
+END SUBROUTINE ADDFGSA

@@ -1,4 +1,4 @@
-      subroutine gasdev (pvec,klen)
+subroutine gasdev (pvec,klen)
 
 !**** *GASDEV*   -  Gaussian Random Number Generator.
 
@@ -46,31 +46,48 @@
 
 !-----------------------------------------------------------------------
 
-      real pvec(klen),zv(klen+1)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: klen
+
+REAL_B :: pvec(klen),zv(klen+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: j
+
+!     LOCAL REAL SCALARS
+REAL_B :: zfac, ztwopi
+
 
 !--- generate random points in the square 0<x<=1, 0<y<=1
 
-      call random_number(zv)
-      zv(:) = 1.0 - zv(:)
+call random_number(zv)
+zv(:) = _ONE_ - zv(:)
 
 !--- generate gaussian deviates using Box-Muller method
 
-      ztwopi = 8.0*atan(1.0)
+ztwopi = 8.0_JPRB*atan(_ONE_)
 
-      do j=1,klen-1,2
-        zfac = sqrt(-2.*log(zv(j)))
-        pvec(j  ) = zfac*cos(ztwopi*zv(j+1))
-        pvec(j+1) = zfac*sin(ztwopi*zv(j+1))
-      enddo
+do j=1,klen-1,2
+  zfac = sqrt(-_TWO_*log(zv(j)))
+  pvec(j  ) = zfac*cos(ztwopi*zv(j+1))
+  pvec(j+1) = zfac*sin(ztwopi*zv(j+1))
+enddo
 
 !--- generate last point if klen is odd
 
-      if (mod(klen,2).ne.0) then
-        zfac = sqrt(-2.*log(zv(klen)))
-        pvec(klen) = zfac*cos(ztwopi*zv(klen+1))
-      endif
+if (mod(klen,2) /= 0) then
+  zfac = sqrt(-_TWO_*log(zv(klen)))
+  pvec(klen) = zfac*cos(ztwopi*zv(klen+1))
+endif
 
-      return
-      end
+return
+end
+
 
 

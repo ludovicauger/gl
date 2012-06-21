@@ -1,7 +1,9 @@
-      SUBROUTINE PRFI1B(KM,PIA,PSPEC,KFIRST,KLAST)
+SUBROUTINE PRFI1B(KM,PIA,PSPEC,KFIRST,KLAST)
 
-      USE YOMDIM   , ONLY : NLEI1
-      USE YOMLAP   , ONLY : NLCM     ,NASM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLEI1
+USE YOMLAP   , ONLY : NLCM     ,NASM0
 
 #ifdef DOC
 
@@ -53,8 +55,10 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KM,KFIRST,KLAST
-      REAL PIA(NLEI1,2*(KLAST-KFIRST+1))
-      REAL PSPEC(:,:)
-      END SUBROUTINE PRFI1B
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN) :: KM,KFIRST,KLAST
+REAL_B :: PIA(NLEI1,2*(KLAST-KFIRST+1))
+REAL_B :: PSPEC(:,:)
+END SUBROUTINE PRFI1B

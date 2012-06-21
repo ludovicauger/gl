@@ -1,41 +1,45 @@
-      MODULE YOMLW15
+MODULE YOMLW15
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMLW15* - COEFF. OF THE LONGWAVE RADIATION TRANSFER
 !*                         FROZEN VERSION (CYCLE 15) OF YOELW
 !     ------------------------------------------------------------------
 
-      INTEGER MXIXT15 
-      INTEGER NINT15 
-      INTEGER NIPD15 
-      INTEGER NIPD215 
-      INTEGER NTR15 
-      INTEGER NTRA15 
-      INTEGER NUA15 
-      INTEGER NG115 
-      INTEGER NG1P115 
-      REAL AT15(8,3) 
-      REAL BT15(8,3) 
-      REAL RNTNU15(4) 
-      REAL GA15(11,16,3) 
-      REAL GB15(11,16,3) 
-      REAL OCT15(4) 
-      REAL O1H15 
-      REAL O2H15 
-      REAL RPIALF015 
-      REAL RT115(2) 
-      REAL TINTP15(11) 
-      REAL TREF15 
-      REAL TSTAND15 
-      REAL TSTP15 
-      REAL WG115(2) 
-      REAL XP15(6,6) 
-      REAL RVGCO215 
-      REAL RVGH2O15 
-      REAL RVGO315 
+INTEGER_M :: MXIXT15
+INTEGER_M :: NINT15
+INTEGER_M :: NIPD15
+INTEGER_M :: NIPD215
+INTEGER_M :: NTR15
+INTEGER_M :: NTRA15
+INTEGER_M :: NUA15
+INTEGER_M :: NG115
+INTEGER_M :: NG1P115
+REAL_B :: AT15(8,3)
+REAL_B :: BT15(8,3)
+REAL_B :: RNTNU15(4)
+REAL_B :: GA15(11,16,3)
+REAL_B :: GB15(11,16,3)
+REAL_B :: OCT15(4)
+REAL_B :: O1H15
+REAL_B :: O2H15
+REAL_B :: RPIALF015
+REAL_B :: RT115(2)
+REAL_B :: TINTP15(11)
+REAL_B :: TREF15
+REAL_B :: TSTAND15
+REAL_B :: TSTP15
+REAL_B :: WG115(2)
+REAL_B :: XP15(6,6)
+REAL_B :: RVGCO215
+REAL_B :: RVGH2O15
+REAL_B :: RVGO315
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -74,4 +78,4 @@
 !  RVGH2O15 :  REAL     RESIDUAL PRESSURE FOR H2O VOIGT LINE HALF-WIDTH
 !  RVGO315  :  REAL     RESIDUAL PRESSURE FOR O3  VOIGT LINE HALF-WIDTH
 !     ------------------------------------------------------------------
-      END MODULE YOMLW15
+END MODULE YOMLW15

@@ -1,4 +1,4 @@
-      SUBROUTINE SUGCO0DM
+SUBROUTINE SUGCO0DM
 
 !**** *SUGCO0 * - ROUTINE TO RESET TO 0 THE COUPLED FIELDS
 
@@ -40,37 +40,41 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,
-     &            FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,
-     &            FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,
-     &            TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
+            &FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
+            &FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
+            &TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
+
+
+IMPLICIT NONE
+
 !      ----------------------------------------------------------------
 
 !*       1.    SET YOMGCO TO 0.
 !              ---------------
 
-      FCHAS=0.
-      FRSOS=0.
-      FHUMS=0.
-      FCHLL=0.
-      FCHLN=0.
-      FCHSS=0.
+FCHAS=_ZERO_
+FRSOS=_ZERO_
+FHUMS=_ZERO_
+FCHLL=_ZERO_
+FCHLN=_ZERO_
+FCHSS=_ZERO_
 
-      STRSU=0.
-      STRSV=0.
-      RUIST=0.
-      FHUML=0.
-      FHUMN=0.
-      FRLDS=0.
-      QWPRO=0.
-      TMAX2=-1000.
-      TMIN2=1000.
-      HSNOW=0.
-      TSUR2=0.
-      TSTS =0.
-      TSFL =0.
+STRSU=_ZERO_
+STRSV=_ZERO_
+RUIST=_ZERO_
+FHUML=_ZERO_
+FHUMN=_ZERO_
+FRLDS=_ZERO_
+QWPRO=_ZERO_
+TMAX2=-1000._JPRB
+TMIN2=1000._JPRB
+HSNOW=_ZERO_
+TSUR2=_ZERO_
+TSTS =_ZERO_
+TSFL =_ZERO_
 
-      RETURN
-      END SUBROUTINE SUGCO0DM
+RETURN
+END SUBROUTINE SUGCO0DM

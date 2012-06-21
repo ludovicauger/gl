@@ -1,13 +1,15 @@
-      SUBROUTINE UPDTIDE
+SUBROUTINE UPDTIDE
 
 
-      USE YOMDIM   , ONLY : NXMAX
-      USE YOMCST   , ONLY : RDAY
-      USE YOMLUN   , ONLY : NULOUT   ,NTIDE
-      USE YOMNMIA  , ONLY : NTIDLEN  ,NVMODT   ,NTIDL    ,NXTIDE
-      USE YOMNMIB  , ONLY : TIDE
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMCT0   , ONLY : LARPEGEF
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NXMAX
+USE YOMCST   , ONLY : RDAY
+USE YOMLUN   , ONLY : NULOUT   ,NTIDE
+USE YOMNMIA  , ONLY : NTIDLEN  ,NVMODT   ,NTIDL    ,NXTIDE
+USE YOMNMIB  , ONLY : TIDE
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMCT0   , ONLY : LARPEGEF
 
 #ifdef DOC
 
@@ -59,13 +61,26 @@
 !        C. TEMPERTON : 93-11-01 : Option to use non-Arpege tidal file
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 
 ! ----------------------------------------------------------------------
 
-      CHARACTER*16 CLNTIDE*8 , CLNAME
-      CHARACTER CLBL0*4, CLDAT*12
-      INTEGER IBLO1(18),IDDR(30),IGRIB(5000)
+CHARACTER*16 CLNTIDE*8 , CLNAME
+CHARACTER CLBL0*4, CLDAT*12
+INTEGER_M :: IBLO1(18),IDDR(30),IGRIB(5000)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICHOUR, IDAY, IH1, IH2, ILEN, IMAIL, IMONTH,&
+             &INUMER, IOS, IREP, IS1, IS2, IYEAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLERROR, LLEXIST, LLOPNED
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZTIME
+
 
 ! ----------------------------------------------------------------------
 
@@ -79,53 +94,53 @@
 !            ---------------------------
 
 
-      WRITE(UNIT=NULOUT,
-     & FMT='(/,'' **************************************************'',
-     &       ''** UPDTIDE : **************************************'')')
+WRITE(UNIT=NULOUT,&
+ &FMT='(/,'' **************************************************'',&
+       &''** UPDTIDE : **************************************'')')
 
-      IF (LARPEGEF) THEN
+IF (LARPEGEF) THEN
 
 !       Does the file of name 'CLNTIDE' exist ?
 !       Is the file of name 'CLNTIDE' opened ?
-        CLNTIDE = 'NTIDE'
-        INQUIRE(FILE=CLNTIDE, IOSTAT=IOS, EXIST=LLEXIST, OPENED=LLOPNED)
+  CLNTIDE = 'NTIDE'
+  INQUIRE(FILE=CLNTIDE, IOSTAT=IOS, EXIST=LLEXIST, OPENED=LLOPNED)
 
-        IF( IOS.EQ.0 ) THEN
-          INUMER  =  NTIDE
-          LLERROR = .TRUE.
-          IMAIL   = 1
-          IF(LLEXIST) THEN
+  IF( IOS == 0 ) THEN
+    INUMER  =  NTIDE
+    LLERROR = .TRUE.
+    IMAIL   = 1
+    IF(LLEXIST) THEN
 !           Yes, the file 'CLNTIDE' exist.
-            IF(LLOPNED) THEN
+      IF(LLOPNED) THEN
 !             Yes, the file 'CLNTIDE' is already opened.
 !             The error detected are declared as fatal :
-              WRITE(UNIT=NULOUT,
-     &        FMT='('' THE FILE OF NAME '',A8,'' EXISTS AND IS'',
-     &        '' ALREADY OPENED.'')') CLNTIDE
-              CALL LFIERF(IREP,INUMER,LLERROR)
-              WRITE(UNIT=NULOUT,
-     &        FMT='('' THE ERRORS THAT COULD OCCUR ARE NOW '',
-     &        '' CONSIDERED AS FATAL'')')
-            ELSE
+        WRITE(UNIT=NULOUT,&
+         &FMT='('' THE FILE OF NAME '',A8,'' EXISTS AND IS'',&
+         &'' ALREADY OPENED.'')') CLNTIDE
+        CALL LFIERF(IREP,INUMER,LLERROR)
+        WRITE(UNIT=NULOUT,&
+         &FMT='('' THE ERRORS THAT COULD OCCUR ARE NOW '',&
+         &'' CONSIDERED AS FATAL'')')
+      ELSE
 !             No, the file 'CLNTIDE' is not opened.
-              WRITE(UNIT=NULOUT,
-     &        FMT='('' THE FILE OF NAME '',A8,'' EXISTS BUT IS'',
-     &        '' NOT OPENED.'')') CLNTIDE
-              CALL ABOR1('ERROR IN THE STATUS OF NTIDE (IN UPDTIDE)')
-            ENDIF
-          ELSE
+        WRITE(UNIT=NULOUT,&
+         &FMT='('' THE FILE OF NAME '',A8,'' EXISTS BUT IS'',&
+         &'' NOT OPENED.'')') CLNTIDE
+        CALL ABOR1('ERROR IN THE STATUS OF NTIDE (IN UPDTIDE)')
+      ENDIF
+    ELSE
 !           No, the file 'CLNTIDE' does not exist.
-            WRITE(UNIT=NULOUT,
-     &      FMT='('' THE FILE OF NAME '',A8,'' DOES NOT EXIST.'')')
-     &      CLNTIDE
-            CALL ABOR1('ERROR IN THE STATUS OF NTIDE (IN UPDTIDE)')
-          ENDIF
-        ELSE
-          WRITE(UNIT=NULOUT,
-     &    FMT='(''ERROR IN INQUIRING NTIDE FILE (IN UPDTIDE) :'',
-     &    '' NAME='',A8,''  IOSTAT='',I6 )') CLNTIDE,IOS
-          CALL ABOR1('ERROR IN INQUIRING NTIDE FILE (IN UPDTIDE)')
-        ENDIF
+      WRITE(UNIT=NULOUT,&
+       &FMT='('' THE FILE OF NAME '',A8,'' DOES NOT EXIST.'')')&
+       &CLNTIDE
+      CALL ABOR1('ERROR IN THE STATUS OF NTIDE (IN UPDTIDE)')
+    ENDIF
+  ELSE
+    WRITE(UNIT=NULOUT,&
+     &FMT='(''ERROR IN INQUIRING NTIDE FILE (IN UPDTIDE) :'',&
+     &'' NAME='',A8,''  IOSTAT='',I6 )') CLNTIDE,IOS
+    CALL ABOR1('ERROR IN INQUIRING NTIDE FILE (IN UPDTIDE)')
+  ENDIF
 
 ! ----------------------------------------------------------------------
 
@@ -160,51 +175,51 @@
 
 !       A difference of  10mn = 600s  is allowed for the date on both side of
 !       a round hour. In such case, this round hour will be test (modulo 6h).
-        IS1 = NSSSSS - 600
-        IS2 = NSSSSS + 600
-        IH1 = NCTH(IS1)
-        IH2 = NCTH(IS2)
-        IF( IH2 .NE. (IH1+1) ) THEN
-          IF( (IH2.NE.0) .AND. (IH1.NE.0) ) THEN
-            WRITE(UNIT=NULOUT,
-     &      FMT='(''THE DATE OF THE MODEL MUST BE A ROUND HOUR '',
-     &      ''(IN UPDTIDE).'',/,
-     &      ''   IS1='',I6,''  IS2='',I6,''   IH1='',I6,''  IH2='',I6)')
-     &      IS1,IS2,IH1,IH2
-            CALL ABOR1(' ERROR IN THE HOUR OF THE MODEL (IN UPDTIDE) ')
-            ICHOUR=0
-          ELSE
+  IS1 = NSSSSS - 600
+  IS2 = NSSSSS + 600
+  IH1 = NCTH(IS1)
+  IH2 = NCTH(IS2)
+  IF( IH2  /=  (IH1+1) ) THEN
+    IF( (IH2 /= 0) .AND. (IH1 /= 0) ) THEN
+      WRITE(UNIT=NULOUT,&
+       &FMT='(''THE DATE OF THE MODEL MUST BE A ROUND HOUR '',&
+       &''(IN UPDTIDE).'',/,&
+       &''   IS1='',I6,''  IS2='',I6,''   IH1='',I6,''  IH2='',I6)')&
+       &IS1,IS2,IH1,IH2
+      CALL ABOR1(' ERROR IN THE HOUR OF THE MODEL (IN UPDTIDE) ')
+      ICHOUR=0
+    ELSE
 !           For NSSSSS=0, IH1=IH2=0 : it is a round hour ...
 !           compute the round hour :
-            ICHOUR = IH2
-          ENDIF
-        ELSE
+      ICHOUR = IH2
+    ENDIF
+  ELSE
 !         compute the round hour :
-          ICHOUR = IH2
-        ENDIF
+    ICHOUR = IH2
+  ENDIF
 
-        IF( MOD(ICHOUR,6) .NE. 0 ) THEN
-          WRITE(UNIT=NULOUT,
-     &    FMT='(''THE DATE OF THE MODEL MUST BE A MULTIPLE OF 6 '',
-     &    ''(IN UPDTIDE).'',/,'' DATE='',I9,'' HOUR='',I6)')
-     &    NINDAT,ICHOUR
-          CALL ABOR1(' ERROR IN THE HOUR OF THE MODEL (IN UPDTIDE) ')
-          IYEAR  = 0
-          IMONTH = 0
-          IDAY   = 0
-          ZTIME  = 0.
-        ELSE
-          IYEAR  = NCCAA( NINDAT )
-          IMONTH = NMM  ( NINDAT )
-          IDAY   = NDD  ( NINDAT )
+  IF( MOD(ICHOUR,6)  /=  0 ) THEN
+    WRITE(UNIT=NULOUT,&
+     &FMT='(''THE DATE OF THE MODEL MUST BE A MULTIPLE OF 6 '',&
+     &''(IN UPDTIDE).'',/,'' DATE='',I9,'' HOUR='',I6)')&
+     &NINDAT,ICHOUR
+    CALL ABOR1(' ERROR IN THE HOUR OF THE MODEL (IN UPDTIDE) ')
+    IYEAR  = 0
+    IMONTH = 0
+    IDAY   = 0
+    ZTIME  = _ZERO_
+  ELSE
+    IYEAR  = NCCAA( NINDAT )
+    IMONTH = NMM  ( NINDAT )
+    IDAY   = NDD  ( NINDAT )
 
 !         compute the absolute date of the model in second :
-          ZTIME  = RTIME( IYEAR , IMONTH , IDAY , ICHOUR*3600 )
+    ZTIME  = RTIME( IYEAR , IMONTH , IDAY , ICHOUR*3600 )
 
-          WRITE(UNIT=NULOUT,
-     &    FMT='('' DATE='',I9,'' HOUR='',I6,'' ABSOLUTE DATE='',F15.2)')
-     &    NINDAT,ICHOUR,ZTIME
-        ENDIF
+    WRITE(UNIT=NULOUT,&
+     &FMT='('' DATE='',I9,'' HOUR='',I6,'' ABSOLUTE DATE='',F15.2)')&
+     &NINDAT,ICHOUR,ZTIME
+  ENDIF
 
 !        2.2 THE NAME OF THE ARTICLE IS COMPUTED.
 
@@ -221,8 +236,8 @@
 !        V    : the value of NVMODT (YOMNMI).
 !        NNN  : the value of NXMAX  (YOMDIM).
 
-        WRITE (CLNAME,'(I4,3I2,I2,I1,I3)')
-     &  IYEAR , IMONTH , IDAY , ICHOUR , NTIDL , NVMODT , NXMAX
+  WRITE (CLNAME,'(I4,3I2,I2,I1,I3)')&
+   &IYEAR , IMONTH , IDAY , ICHOUR , NTIDL , NVMODT , NXMAX
 
 
 !        2.3 THE ARTICLE IS WRITTEN ON THE UNIT "INUMER=NTIDE" :
@@ -231,18 +246,18 @@
 
 !       Set the length of the article
 !       (see TIDE in YOMNMI, set up in MOPRJ) :
-        ILEN = NVMODT*NXTIDE
+  ILEN = NVMODT*NXTIDE
 
-        CALL LFIECR(IREP,INUMER,CLNAME,TIDE(1,1,NTIDLEN),ILEN)
+  CALL LFIECR(IREP,INUMER,CLNAME,TIDE(1,1,NTIDLEN),ILEN)
 
-        WRITE(UNIT=NULOUT,
-     &  FMT='(''  +++ THE ARTICLE OF NAME '',A16,
-     &  '' IS WRITTEN IN THE FILE '',A8)') CLNAME, CLNTIDE
-        WRITE(UNIT=NULOUT,
-     &  FMT='(''  +++ YEAR ='',I5, ''  MONTH ='',I3,
-     &  ''  DAY ='' ,I3,''  HOUR ='' ,I3,''  ZTIME ='' ,F15.2,
-     &  ''  NXMAX ='',I4,''  NVMODT ='',I2,''  NTIDL ='',I3)')
-     &  IYEAR,IMONTH,IDAY,ICHOUR,ZTIME,NXMAX,NVMODT,NTIDL
+  WRITE(UNIT=NULOUT,&
+   &FMT='(''  +++ THE ARTICLE OF NAME '',A16,&
+   &'' IS WRITTEN IN THE FILE '',A8)') CLNAME, CLNTIDE
+  WRITE(UNIT=NULOUT,&
+   &FMT='(''  +++ YEAR ='',I5, ''  MONTH ='',I3,&
+   &''  DAY ='' ,I3,''  HOUR ='' ,I3,''  ZTIME ='' ,F15.2,&
+   &''  NXMAX ='',I4,''  NVMODT ='',I2,''  NTIDL ='',I3)')&
+   &IYEAR,IMONTH,IDAY,ICHOUR,ZTIME,NXMAX,NVMODT,NTIDL
 
 
 ! ----------------------------------------------------------------------
@@ -251,21 +266,20 @@
 !            -------------------------------
 
 
-        CALL LFIFER(IREP,INUMER,'KEEP')
+  CALL LFIFER(IREP,INUMER,'KEEP')
 
-        WRITE(UNIT=NULOUT,
-     &  FMT='('' *******************************************'',/,
-     &  ''  THE LFI TIDAL FILE '',A8,'' IS NOW CLOSED '')') CLNTIDE
-        WRITE(UNIT=NULOUT,
-     &  FMT='('' *******************************************'')')
+  WRITE(UNIT=NULOUT,&
+   &FMT='('' *******************************************'',/,&
+   &''  THE LFI TIDAL FILE '',A8,'' IS NOW CLOSED '')') CLNTIDE
+  WRITE(UNIT=NULOUT,FMT='('' *******************************************'')')
 
-        WRITE(UNIT=NULOUT,
-     &  FMT='('' **************************************************'',
-     &  ''** UPDTIDE ****************************************'',/)')
+  WRITE(UNIT=NULOUT,&
+   &FMT='('' **************************************************'',&
+   &''** UPDTIDE ****************************************'',/)')
 
 ! ----------------------------------------------------------------------
 
-      ELSE
+ELSE
 
 ! ----------------------------------------------------------------------
 
@@ -276,9 +290,9 @@
 
 !*** Disabled - only in pseudo-grib format now
 
-      ENDIF
+ENDIF
 
 ! ----------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDTIDE
+RETURN
+END SUBROUTINE UPDTIDE

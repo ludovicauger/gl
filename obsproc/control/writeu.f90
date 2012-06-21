@@ -1,5 +1,5 @@
-      SUBROUTINE WRITEU(KUNIT,PBUF,KLEN,KREC,KRECLT,KTBLEN,
-     &                  KNUMDD,KDDLEN                      )
+SUBROUTINE WRITEU(KUNIT,PBUF,KLEN,KREC,KRECLT,KTBLEN,&
+                  &KNUMDD,KDDLEN                      )
 
 !**** SUBROUTINE WRITEU - WRITE RECORD TO UNBLOCKED FILE
 
@@ -46,7 +46,25 @@
 
 !-----------------------------------------------------------------------
 
-      DIMENSION PBUF(KLEN),KRECLT(KTBLEN)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDDLEN
+INTEGER_M :: KLEN
+INTEGER_M :: KNUMDD
+INTEGER_M :: KREC
+INTEGER_M :: KRECLT
+INTEGER_M :: KTBLEN
+INTEGER_M :: KUNIT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PBUF
+
+DIMENSION PBUF(KLEN),KRECLT(KTBLEN)
 
 !-----------------------------------------------------------------------
 
@@ -57,22 +75,23 @@
 
 !*          1.1   POSITION FILE AT START OF DDR (IF KNUMDD=0) OR
 !                 AT START OF DATA RECORD
-      IF (KNUMDD.EQ.0) THEN
-        IPOS=(KREC-1)*KDDLEN
-      ELSE
-        IDATLN   =   0
-        DO JLEN   =   2,KREC
-          IDATLN  =    IDATLN + KRECLT(JLEN-1)
-        ENDDO
-        IPOS=KNUMDD*KDDLEN+IDATLN
-      ENDIF
-      CALL SETPOS(KUNIT,IPOS)
+IF (KNUMDD == 0) THEN
+  IPOS=(KREC-1)*KDDLEN
+ELSE
+  IDATLN   =   0
+  DO JLEN   =   2,KREC
+    IDATLN  =    IDATLN + KRECLT(JLEN-1)
+  ENDDO
+  IPOS=KNUMDD*KDDLEN+IDATLN
+ENDIF
+CALL SETPOS(KUNIT,IPOS)
 
 !*          1.2   WRITE RECORD
-      BUFFER OUT(KUNIT,1) (PBUF(1),PBUF(KLEN))
+BUFFER OUT(KUNIT,1) (PBUF(1),PBUF(KLEN))
 #endif
 
-      RETURN
-      END SUBROUTINE WRITEU
+RETURN
+END SUBROUTINE WRITEU
+
 
 

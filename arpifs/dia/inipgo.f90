@@ -1,4 +1,4 @@
-      SUBROUTINE INIPGO(KBLOCKS,KNBARP)
+SUBROUTINE INIPGO(KBLOCKS,KNBARP)
 
 !**** *INIPGO*  - DDH output : inititialize pseudo-grib coding
 
@@ -41,13 +41,23 @@
 !        Original : 93-03-01
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHVS
-      USE YOMPGO   , ONLY : NPTCH    ,NPTIN    ,NPTRE    ,NPTIND   ,
-     &            NLENNAM  ,NLENRBL2 ,NLENREA  ,NLENIND  ,NLENINT  ,
-     &            NLENCHA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHVS
+USE YOMPGO   , ONLY : NPTCH    ,NPTIN    ,NPTRE    ,NPTIND   ,&
+            &NLENNAM  ,NLENRBL2 ,NLENREA  ,NLENIND  ,NLENINT  ,&
+            &NLENCHA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBLOCKS
+INTEGER_M :: KNBARP
+
+
 
 !     ------------------------------------------------------------------
 
@@ -55,14 +65,13 @@
 !*       1.  COMPUTE DIMENSIONS NEEDED - ALLOCATE SPACE.
 !            -------------------------------------------
 
-      NLENREA=KBLOCKS*((NFLEVG+1)*(NDHCVSU+NDHVV)+(NDHCSSU+NDHVS))
-     &        +1000
-      NLENIND=KNBARP
-      NLENINT=NLENIND+1000
-      NLENCHA=6000
-      NLENNAM=12
+NLENREA=KBLOCKS*((NFLEVG+1)*(NDHCVSU+NDHVV)+(NDHCSSU+NDHVS))+1000
+NLENIND=KNBARP
+NLENINT=NLENIND+1000
+NLENCHA=6000
+NLENNAM=12
 
-      CALL ALLPGO
+CALL ALLPGO
 
 !     ------------------------------------------------------------------
 
@@ -70,13 +79,13 @@
 !*       2.  RESET POINTERS.
 !            ---------------
 
-      NPTCH=1
-      NPTIN=1
-      NPTRE=1
-      NPTIND=0
-      NLENRBL2=0
+NPTCH=1
+NPTIN=1
+NPTRE=1
+NPTIND=0
+NLENRBL2=0
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE INIPGO
+RETURN
+END SUBROUTINE INIPGO

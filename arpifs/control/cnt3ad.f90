@@ -1,13 +1,15 @@
-      SUBROUTINE CNT3AD
+SUBROUTINE CNT3AD
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LCVROSS  ,LSIMOB
-      USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LINITER  ,
-     &            LNPROJ   ,LRPROJ   ,LGPROJ
-      USE YOMVAR   , ONLY : LJC
-      USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
-      USE YOMJG    , ONLY : LBEQLTL  ,LSTABAL
-      USE YOMMP    , ONLY : NUMVMO
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LCVROSS  ,LSIMOB
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LINITER  ,&
+            &LNPROJ   ,LRPROJ   ,LGPROJ
+USE YOMVAR   , ONLY : LJC
+USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
+USE YOMJG    , ONLY : LBEQLTL  ,LSTABAL
+USE YOMMP    , ONLY : NUMVMO
 
 #ifdef DOC
 
@@ -61,26 +63,32 @@
 !        Modified : 95-01-20 Mike Fisher  - don't call COSJG if LBEQLTL
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGPROJ, LLNITER, LLNPROJ, LLRPROJ
+
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
-      WRITE(UNIT=NULOUT,FMT='('' START CNT3AD'')')
-      CALL SU3YOM
+WRITE(UNIT=NULOUT,FMT='('' START CNT3AD'')')
+CALL SU3YOM
 !      -----------------------------------------------------------
 
 !*       2.    START ADJOINT INTEGRATION.
 !              --------------------------
 
-      CALL CDSTA
+CALL CDSTA
 !      -----------------------------------------------------------
 
 !*       5.    ADJOINT INTEGRATION.
 !              --------------------
 
-      CALL CNT4AD
+CALL CNT4AD
 
 !      -----------------------------------------------------------
 
@@ -91,28 +99,27 @@
 !*       4.4   Jg COMPUTATION.
 !              ---------------
 
-      IF (.NOT.LBEQLTL .AND. .NOT. LSTABAL) THEN
-        IF((NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151)
-     &   .AND..NOT.LSIMOB) THEN
-          IF (LGUESS) THEN
-            CALL COSJG
-          ENDIF
-        ELSEIF(NCONF/100.EQ.8.AND.LOROCTV)THEN
-          IF (LGUESS) THEN
-            CALL COSJGOR
-          ENDIF
-        ENDIF
-      ENDIF
+IF (.NOT.LBEQLTL .AND. .NOT. LSTABAL) THEN
+  IF((NCONF == 101.OR.NCONF == 131.OR.NCONF == 151).AND..NOT.LSIMOB) THEN
+    IF (LGUESS) THEN
+      CALL COSJG
+    ENDIF
+  ELSEIF(NCONF/100 == 8.AND.LOROCTV)THEN
+    IF (LGUESS) THEN
+      CALL COSJGOR
+    ENDIF
+  ENDIF
+ENDIF
 
 
 !*       4.3   Jc COMPUTATION.
 !              ---------------
 
-      IF (NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151) THEN
-        IF (LJC .AND. .NOT.LCVROSS) THEN
-          CALL COSJC
-        ENDIF
-      ENDIF
+IF (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151) THEN
+  IF (LJC .AND. .NOT.LCVROSS) THEN
+    CALL COSJC
+  ENDIF
+ENDIF
 
 
 !*       4.2   HOUGH FILTERING OF INCREMENTS
@@ -123,35 +130,35 @@
 !*       4.1   NORMAL MODE INITIALIZATION ADJOINT.
 !              -----------------------------------
 
-      IF(LNMIRQ.AND.NGNMI.EQ.0) THEN
-        IF (.NOT.LCVROSS) THEN
-          CALL CNMIAD
-        ELSE
+IF(LNMIRQ.AND.NGNMI == 0) THEN
+  IF (.NOT.LCVROSS) THEN
+    CALL CNMIAD
+  ELSE
 !           SAVE SETTINGS
-          LLNITER = LINITER
-          LLNPROJ = LNPROJ
-          LLRPROJ = LRPROJ
-          LLGPROJ = LGPROJ
+    LLNITER = LINITER
+    LLNPROJ = LNPROJ
+    LLRPROJ = LRPROJ
+    LLGPROJ = LGPROJ
 
 !           SET SWITCHES FOR PROJECTION ON TO GRAVITY MODES ONLY
-          LINITER =.FALSE.
-          LNPROJ  =.TRUE.
-          LRPROJ  =.TRUE.
-          LGPROJ  =.FALSE.
+    LINITER =.FALSE.
+    LNPROJ  =.TRUE.
+    LRPROJ  =.TRUE.
+    LGPROJ  =.FALSE.
 
 !           PROJECT
-          CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
+    CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
 
 !           RESET SWITCHES
-          LINITER = LLNITER
-          LNPROJ  = LLNPROJ
-          LRPROJ  = LLRPROJ
-          LGPROJ  = LLGPROJ
-        ENDIF
-      ENDIF
+    LINITER = LLNITER
+    LNPROJ  = LLNPROJ
+    LRPROJ  = LLRPROJ
+    LGPROJ  = LLGPROJ
+  ENDIF
+ENDIF
 
 !      -----------------------------------------------------------
 
-      WRITE(UNIT=NULOUT,FMT='('' END CNT3AD'')')
-      RETURN
-      END SUBROUTINE CNT3AD
+WRITE(UNIT=NULOUT,FMT='('' END CNT3AD'')')
+RETURN
+END SUBROUTINE CNT3AD

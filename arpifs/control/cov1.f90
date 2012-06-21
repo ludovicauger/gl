@@ -1,4 +1,4 @@
-      SUBROUTINE COV1
+SUBROUTINE COV1
 
 !**** *COV1*  - Controls the Kalman filter job at level 1.
 
@@ -46,53 +46,56 @@
 !        Modified : 94-09-30 3D Local predictability configuration
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF
-      USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NCONF
+USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT1.
 !              ------------------
 
-      CALL SU1YOM
-      N1POS=0
-      N1GDI=0
-      N1SDI=0
+CALL SU1YOM
+N1POS=0
+N1GDI=0
+N1SDI=0
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize YOMKAL and YOMKAP.
 !              -----------------------------
 
-      IF (NCONF.EQ.351) THEN
-        CALL SUPM3A
-        CALL SUPM3B
-      ELSE
-        CALL SUFKAL
-        CALL SUFKAP
-      ENDIF
+IF (NCONF == 351) THEN
+  CALL SUPM3A
+  CALL SUPM3B
+ELSE
+  CALL SUFKAL
+  CALL SUFKAP
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    Call level 2 control routine.
 !              -----------------------------
 
-      IF (NCONF.EQ.351) THEN
-        WRITE(NULOUT,*) '3D local predictability model '
-        CALL PM3D
-      ELSEIF (NCONF.EQ.322) THEN
-        WRITE(NULOUT,*) 'KALMAN FILTER WITH VORTICITY EQUATION MODEL'
-        CALL COV2
-      ELSEIF ((NCONF.EQ.371).OR.(NCONF.EQ.372)
-     & .OR.(NCONF.EQ.373)) THEN
-        WRITE(NULOUT,*) 'LOCAL PREDICTABILITY MODEL'
-        CALL LOC2
-      ELSE
-        WRITE(NULOUT,*) '***ERROR COV1 : NCONF=',NCONF
-        CALL ABOR1('SORRY, CONFIGURATION NOT IMPLEMENTED.')
-      ENDIF
+IF (NCONF == 351) THEN
+  WRITE(NULOUT,*) '3D local predictability model '
+  CALL PM3D
+ELSEIF (NCONF == 322) THEN
+  WRITE(NULOUT,*) 'KALMAN FILTER WITH VORTICITY EQUATION MODEL'
+  CALL COV2
+ELSEIF ((NCONF == 371).OR.(NCONF == 372).OR.(NCONF == 373)) THEN
+  WRITE(NULOUT,*) 'LOCAL PREDICTABILITY MODEL'
+  CALL LOC2
+ELSE
+  WRITE(NULOUT,*) '***ERROR COV1 : NCONF=',NCONF
+  CALL ABOR1('SORRY, CONFIGURATION NOT IMPLEMENTED.')
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE COV1
+RETURN
+END SUBROUTINE COV1

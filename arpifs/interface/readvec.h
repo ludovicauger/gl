@@ -1,4 +1,4 @@
-      SUBROUTINE READVEC (cdfile,pritz)
+SUBROUTINE READVEC (cdfile,pritz)
 
 !*** *READVEC*
 
@@ -35,18 +35,24 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMCT0   , ONLY : NPROC    ,LMESSP
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2G  ,NUMP
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
-      USE YOMMPI   , ONLY : MINTET
-      USE YOMLAP   , ONLY : NASM0    ,MYMS
-      USE YOMTAG   , ONLY : MTAGREADVEC
+#include "tsmbkind.h"
 
-      implicit logical (l)
-      CHARACTER*(*) cdfile
-      REAL, INTENT(OUT), OPTIONAL :: pritz
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NSPEC2G  ,NUMP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
+USE YOMMPI   , ONLY : MINTET
+USE YOMLAP   , ONLY : NASM0    ,MYMS
+USE YOMTAG   , ONLY : MTAGREADVEC
+USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,NGRBLNSP
 
-      END SUBROUTINE READVEC
+
+IMPLICIT NONE
+
+CHARACTER*(*) cdfile
+REAL_B, INTENT(OUT), OPTIONAL :: pritz
+
+
+END SUBROUTINE READVEC

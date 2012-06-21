@@ -1,9 +1,9 @@
-      SUBROUTINE SRFWNG(
-     &  KIDIA,KFDIA,KLON,KLEVS,
-     &  PTMST,
-     &  PWL,PWSA,
-     &  PROS,PROD,PVGRAT,PWFSD,
-     &  LDLAND)
+SUBROUTINE SRFWNG(&
+  &KIDIA,KFDIA,KLON,KLEVS,&
+  &PTMST,&
+  &PWL,PWSA,&
+  &PROS,PROD,PVGRAT,PWFSD,&
+  &LDLAND)
 
 !**** *SRFWNG* -  COMPUTES CORRECTIONS TO AVOID NEGATIVE SOIL MOISTURE.
 
@@ -78,24 +78,48 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R
-      USE YOESOIL  , ONLY : RWSAT    ,RWLMAX   ,RDAW
-      USE YOEVEG   , ONLY : RVLT
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : R
+USE YOESOIL  , ONLY : RWSAT    ,RWLMAX   ,RDAW
+USE YOEVEG   , ONLY : RVLT
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
 
-      REAL PWL(KLON)      ,PWSA(KLON,KLEVS)
-      REAL PROS(KLON)      ,PROD(KLON)     ,PVGRAT(KLON)
-      REAL PWFSD(KLON)
-      LOGICAL LDLAND(KLON)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEVS
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTMST
+
+REAL_B :: PWL(KLON)      ,PWSA(KLON,KLEVS)
+REAL_B :: PROS(KLON)      ,PROD(KLON)     ,PVGRAT(KLON)
+REAL_B :: PWFSD(KLON)
+LOGICAL LDLAND(KLON)
 
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------
 
-      REAL ZDWS(KLON)
+REAL_B :: ZDWS(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZD1, ZD2, ZD3, ZD4, ZDWC1, ZDWC2, ZDWD, ZDZWL,&
+          &ZROG, ZRRR, ZRRRC1, ZRRRC2, ZVLT, ZWLMAX, &
+          &ZWLMX, ZWSAT
+
 
 !     ------------------------------------------------------------------
 
@@ -105,13 +129,13 @@
 !*               PHYSICAL CONSTANTS.
 !                -------- ----------
 
-      ZD1=RDAW(1)
-      ZD2=RDAW(2)
-      ZD3=RDAW(3)
-      ZD4=RDAW(4)
-      ZWSAT=RWSAT
-      ZVLT=RVLT
-      ZWLMAX=RWLMAX
+ZD1=RDAW(1)
+ZD2=RDAW(2)
+ZD3=RDAW(3)
+ZD4=RDAW(4)
+ZWSAT=RWSAT
+ZVLT=RVLT
+ZWLMAX=RWLMAX
 
 !     ------------------------------------------------------------------
 
@@ -119,64 +143,64 @@
 !             ----- ----------- --- ---------- ----- -------
 
 
-      DO JL=KIDIA,KFDIA
+DO JL=KIDIA,KFDIA
 
-        IF (LDLAND(JL)) THEN
+  IF (LDLAND(JL)) THEN
 
 !          LIMIT PWL        PWL < ZWLMX
 
-          ZWLMX=ZWLMAX*((1.-PVGRAT(JL))+PVGRAT(JL)*ZVLT)
-          ZDZWL=MAX(0.,PWL(JL)-ZWLMX)
-          PWL(JL)=PWL(JL)-ZDZWL
-          PWSA(JL,1)=PWSA(JL,1)+ZDZWL
+    ZWLMX=ZWLMAX*((_ONE_-PVGRAT(JL))+PVGRAT(JL)*ZVLT)
+    ZDZWL=MAX(_ZERO_,PWL(JL)-ZWLMX)
+    PWL(JL)=PWL(JL)-ZDZWL
+    PWSA(JL,1)=PWSA(JL,1)+ZDZWL
 
 !          LIMIT PWS       0. < PWS < WSAT
 
 
-          ZDWS(JL)=MIN(PWSA(JL,1),0.)
-          PWSA(JL,1)=PWSA(JL,1)-ZDWS(JL)
-          PWSA(JL,2)=PWSA(JL,2)+ZDWS(JL)*ZD1/ZD2
-          ZROG=MAX(0.,PWSA(JL,1)-ZWSAT)
-          PROS(JL)=PROS(JL)+ZROG
-          PWSA(JL,1)=PWSA(JL,1)-ZROG
-          PWFSD(JL)=PWFSD(JL)-ZDWS(JL)/PTMST
+    ZDWS(JL)=MIN(PWSA(JL,1),_ZERO_)
+    PWSA(JL,1)=PWSA(JL,1)-ZDWS(JL)
+    PWSA(JL,2)=PWSA(JL,2)+ZDWS(JL)*ZD1/ZD2
+    ZROG=MAX(_ZERO_,PWSA(JL,1)-ZWSAT)
+    PROS(JL)=PROS(JL)+ZROG
+    PWSA(JL,1)=PWSA(JL,1)-ZROG
+    PWFSD(JL)=PWFSD(JL)-ZDWS(JL)/PTMST
 
 !          LIMIT PWD       0. < PWD < WSAT
 
-          ZDWD=MIN(PWSA(JL,2),0.)
-          PWSA(JL,2)=PWSA(JL,2)-ZDWD
-          PWSA(JL,3)=PWSA(JL,3)+ZDWD*(ZD2/ZD1)*ZD1/ZD3
-          ZRRR=MAX(0.,PWSA(JL,2)-ZWSAT)
-          PROD(JL)=ZD2/ZD1*ZRRR
-          PWSA(JL,2)=PWSA(JL,2)-ZRRR
+    ZDWD=MIN(PWSA(JL,2),_ZERO_)
+    PWSA(JL,2)=PWSA(JL,2)-ZDWD
+    PWSA(JL,3)=PWSA(JL,3)+ZDWD*(ZD2/ZD1)*ZD1/ZD3
+    ZRRR=MAX(_ZERO_,PWSA(JL,2)-ZWSAT)
+    PROD(JL)=ZD2/ZD1*ZRRR
+    PWSA(JL,2)=PWSA(JL,2)-ZRRR
 
 !          LIMIT PWC1      0. < PWC1 < WSAT
 
-          ZDWC1=MIN(PWSA(JL,3),0.)
-          PWSA(JL,3)=PWSA(JL,3)-ZDWC1
-          PWSA(JL,4)=PWSA(JL,4)+ZDWC1*(ZD3/ZD1)*ZD1/ZD4
-          ZRRRC1=MAX(0.,PWSA(JL,3)-ZWSAT)
-          PWSA(JL,3)=PWSA(JL,3)-ZRRRC1
-          PROD(JL)=PROD(JL)+ZD3/ZD1*ZRRRC1
+    ZDWC1=MIN(PWSA(JL,3),_ZERO_)
+    PWSA(JL,3)=PWSA(JL,3)-ZDWC1
+    PWSA(JL,4)=PWSA(JL,4)+ZDWC1*(ZD3/ZD1)*ZD1/ZD4
+    ZRRRC1=MAX(_ZERO_,PWSA(JL,3)-ZWSAT)
+    PWSA(JL,3)=PWSA(JL,3)-ZRRRC1
+    PROD(JL)=PROD(JL)+ZD3/ZD1*ZRRRC1
 
 !          LIMIT PWC2      0. < PWC2 < WSAT
 
-          ZDWC2=MIN(PWSA(JL,4),0.)
-          PWSA(JL,4)=PWSA(JL,4)-ZDWC2
-          ZRRRC2=MAX(0.,PWSA(JL,4)-ZWSAT)
-          PWSA(JL,4)=PWSA(JL,4)-ZRRRC2
-          PROD(JL)=PROD(JL)+ZD4/ZD1*ZRRRC2
-        ELSE
+    ZDWC2=MIN(PWSA(JL,4),_ZERO_)
+    PWSA(JL,4)=PWSA(JL,4)-ZDWC2
+    ZRRRC2=MAX(_ZERO_,PWSA(JL,4)-ZWSAT)
+    PWSA(JL,4)=PWSA(JL,4)-ZRRRC2
+    PROD(JL)=PROD(JL)+ZD4/ZD1*ZRRRC2
+  ELSE
 
 !          SEA POINTS
 
-          PROD(JL)=0.
-          ZDWS(JL)=0.
-          PWFSD(JL)=0.
+    PROD(JL)=_ZERO_
+    ZDWS(JL)=_ZERO_
+    PWFSD(JL)=_ZERO_
 
-        ENDIF
+  ENDIF
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE SRFWNG
+RETURN
+END SUBROUTINE SRFWNG

@@ -1,7 +1,11 @@
-      MODULE YOMXFUB
+MODULE YOMXFUB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! XFUBUF(NLENXFUB)      : buffer
 ! NSTAXFUB(NDGSA:NDGEN) : start adresses for packets within buffer
 
-      INTEGER NLENXFUB 
+INTEGER_M :: NLENXFUB
 
-      REAL,ALLOCATABLE:: XFUBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAXFUB(:) 
+REAL_B,ALLOCATABLE:: XFUBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAXFUB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMXFUB
+END MODULE YOMXFUB

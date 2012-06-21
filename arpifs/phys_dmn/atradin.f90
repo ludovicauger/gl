@@ -1,5 +1,5 @@
 !-----------------------------------------------------------------------
-      SUBROUTINE ATRADIN ( KERR )
+SUBROUTINE ATRADIN ( KERR )
 !-----------------------------------------------------------------------
 
 !**** *ATRADIN* - CONTROLE DE L'INITIALISATION DES VARIABLES DE RADINT.
@@ -59,43 +59,56 @@
 !-----------------------------------------------------------------------
 
 
-      USE PHYFLAG  , ONLY : NDELP    ,NFRSO    ,NFRTH    ,NMU0     ,
-     &            NNEB     ,NPRS     ,NPRSF    ,NQ       ,NQICE    ,
-     &            NQLI     ,NT
-      USE PHYFLGM  , ONLY : NAEDES   ,NAELAN   ,NAESEA   ,NAEURB   ,
-     &            NALB     ,NEMIS    ,NITM     ,NQO3     ,NQSAT    ,NTS
+#include "tsmbkind.h"
+
+USE PHYFLAG  , ONLY : NDELP    ,NFRSO    ,NFRTH    ,NMU0     ,&
+            &NNEB     ,NPRS     ,NPRSF    ,NQ       ,NQICE    ,&
+            &NQLI     ,NT
+USE PHYFLGM  , ONLY : NAEDES   ,NAELAN   ,NAESEA   ,NAEURB   ,&
+            &NALB     ,NEMIS    ,NITM     ,NQO3     ,NQSAT    ,NTS
+
+IMPLICIT NONE
 
 
-      KERR=1
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KERR
 
-      IF ( NAEDES.EQ.0 ) RETURN
-      IF ( NAELAN.EQ.0 ) RETURN
-      IF ( NAESEA.EQ.0 ) RETURN
-      IF ( NAEURB.EQ.0 ) RETURN
-      IF ( NALB.EQ.0 ) RETURN
-      IF ( NPRS.EQ.0 ) RETURN
-      IF ( NPRSF.EQ.0 ) RETURN
-      IF ( NNEB.EQ.0 ) RETURN
-      IF ( NQO3.EQ.0 ) RETURN
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: NFRSOC, NFRTHC
+
+
+
+KERR=1
+
+IF ( NAEDES == 0 ) RETURN
+IF ( NAELAN == 0 ) RETURN
+IF ( NAESEA == 0 ) RETURN
+IF ( NAEURB == 0 ) RETURN
+IF ( NALB == 0 ) RETURN
+IF ( NPRS == 0 ) RETURN
+IF ( NPRSF == 0 ) RETURN
+IF ( NNEB == 0 ) RETURN
+IF ( NQO3 == 0 ) RETURN
 !     IF ( NCLON.EQ.0 ) RETURN
 !     IF ( NSLON.EQ.0 ) RETURN
-      IF ( NDELP.EQ.0 ) RETURN
-      IF ( NEMIS.EQ.0 ) RETURN
+IF ( NDELP == 0 ) RETURN
+IF ( NEMIS == 0 ) RETURN
 !     IF ( NGEMU.EQ.0 ) RETURN
-      IF ( NMU0.EQ.0 ) RETURN
-      IF ( NQ.EQ.0 ) RETURN
-      IF ( NQSAT.EQ.0 ) RETURN
-      IF ( NQICE.EQ.0 ) RETURN
-      IF ( NQLI.EQ.0 ) RETURN
-      IF ( NITM.EQ.0 ) RETURN
-      IF ( NT.EQ.0 ) RETURN
-      IF ( NTS.EQ.0 ) RETURN
+IF ( NMU0 == 0 ) RETURN
+IF ( NQ == 0 ) RETURN
+IF ( NQSAT == 0 ) RETURN
+IF ( NQICE == 0 ) RETURN
+IF ( NQLI == 0 ) RETURN
+IF ( NITM == 0 ) RETURN
+IF ( NT == 0 ) RETURN
+IF ( NTS == 0 ) RETURN
 
-      NFRTH=1
-      NFRSO=1
-      NFRTHC=1
-      NFRSOC=1
+NFRTH=1
+NFRSO=1
+NFRTHC=1
+NFRSOC=1
 
-      KERR=0
-      RETURN
-      END SUBROUTINE ATRADIN
+KERR=0
+RETURN
+END SUBROUTINE ATRADIN

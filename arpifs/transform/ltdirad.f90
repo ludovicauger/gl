@@ -1,13 +1,15 @@
-      SUBROUTINE LTDIRAD(CDCONF,KM,KMLOC,PSIA,PAIA,PLEPO,PEPSNM,POA1,
-     &                   POA2,PLPBUF,KLENB,PBUF)
+SUBROUTINE LTDIRAD(CDCONF,KM,KMLOC,PSIA,PAIA,PLEPO,PEPSNM,POA1,&
+                   &POA2,PLPBUF,KLENB,PBUF)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NG3D1N   ,NTMAX    ,
-     &            NLED1    ,NLED2    ,NLED3    ,NLED4    ,NLED5
-      USE YOMCT0   , ONLY : LIOFOU1
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YOMPPW   , ONLY : NG3D1P
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NG3D1N   ,NTMAX    ,&
+            &NLED1    ,NLED2    ,NLED3    ,NLED4    ,NLED5
+USE YOMCT0   , ONLY : LIOFOU1
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YOMPPW   , ONLY : NG3D1P
+USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
 
@@ -71,71 +73,85 @@
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PSIA(0:NLED1,NLED2),       PAIA(0:NLED1,NLED2)
-      REAL PLEPO(NLED3,0:NLED1),      PEPSNM(0:NTMAX+2)
-      REAL POA1(NLED4,NLED2),         POA2(NLED4,NLED5)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL PBUF(KLENB,NDGL)
-      CHARACTER*1 CDCONF
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KM
+INTEGER_M :: KMLOC
+
+
+REAL_B :: PSIA(0:NLED1,NLED2),       PAIA(0:NLED1,NLED2)
+REAL_B :: PLEPO(NLED3,0:NLED1),      PEPSNM(0:NTMAX+2)
+REAL_B :: POA1(NLED4,NLED2),         POA2(NLED4,NLED5)
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: PBUF(KLENB,NDGL)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFC
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARE LEGENDRE POLONOMIALS AND EPSNM
 !              --------------------------------------
 
-      CALL PRLE2AD(KM,PLEPO,PLPBUF)
+CALL PRLE2AD(KM,PLEPO,PLPBUF)
 
-      CALL PREPSNM(KM,KMLOC,PEPSNM)
+CALL PREPSNM(KM,KMLOC,PEPSNM)
 
 !     ------------------------------------------------------------------
 
 !*       6.    UPDATE SPECTRAL ARRAYS.
 !              -----------------------
 
-      IF (CDCONF.EQ.'T') THEN
-        CALL UPDSPTAD(CDCONF,KM,POA1,POA2)
-      ELSE
-        CALL UPDSPAD(CDCONF,KM,POA1,POA2)
-      ENDIF
+IF (CDCONF == 'T') THEN
+  CALL UPDSPTAD(CDCONF,KM,POA1,POA2)
+ELSE
+  CALL UPDSPAD(CDCONF,KM,POA1,POA2)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       5.    COMPUTE VORTICITY AND DIVERGENCE.
 !              ---------------------------------
 
-      CALL LDSPC2AD(CDCONF,KM,PEPSNM,POA1,POA2)
+CALL LDSPC2AD(CDCONF,KM,PEPSNM,POA1,POA2)
 
 !     ------------------------------------------------------------------
 
 !*       4.    DIRECT LEGENDRE TRANSFORM.
 !              --------------------------
 
-      IF(CDCONF.EQ.'A' .OR. CDCONF.EQ.'T'.OR.CDCONF.EQ.'G') THEN
-        IFC=NG3D1N*2*NFLEVL+2*NPSP
-      ELSEIF (CDCONF.EQ.'B')THEN
-        IFC=NG3D1P*2*NFLEVL+2*NPSP
-      ELSE
-        CALL ABOR1(' LTDIRAD - UNKNOWN CONFIGURATION ')
-      ENDIF
-      CALL LEDIRAD(KM,IFC,PAIA,PSIA,POA1,PLEPO)
+IF(CDCONF == 'A' .OR. CDCONF == 'T'.OR.CDCONF == 'G') THEN
+  IFC=NG3D1N*2*NFLEVL+2*NPSP
+ELSEIF (CDCONF == 'B')THEN
+  IFC=NG3D1P*2*NFLEVL+2*NPSP
+ELSE
+  CALL ABOR1(' LTDIRAD - UNKNOWN CONFIGURATION ')
+ENDIF
+CALL LEDIRAD(KM,IFC,PAIA,PSIA,POA1,PLEPO)
 
 !     ------------------------------------------------------------------
 
 !*       3.    FOURIER SPACE COMPUTATIONS.
 !              ---------------------------
 
-      CALL LDFOU2AD(CDCONF,KM,PAIA,PSIA)
+CALL LDFOU2AD(CDCONF,KM,PAIA,PSIA)
 
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE WORK ARRAYS.
 !              --------------------
 
-      CALL PRFI2AD(CDCONF,KM,KMLOC,LIOFOU1,PAIA,PSIA,KLENB,PBUF)
+CALL PRFI2AD(CDCONF,KM,KMLOC,LIOFOU1,PAIA,PSIA,KLENB,PBUF)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LTDIRAD
+RETURN
+END SUBROUTINE LTDIRAD
+
 

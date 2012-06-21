@@ -1,4 +1,4 @@
-      SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
+SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 
 !**** *WCOUPLE* - CALLS THE WAVE MODEL TO OBTAIN THE 
 !                 CHARNOCK "CONSTANT" FIELD
@@ -96,143 +96,163 @@
 !          RG  - ATM REDUCED GAUSSIAN GRID
 
 
-      USE YOMCT0   , ONLY : LFDBOP   ,LMESSP
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMDIM   , ONLY : NDGL     ,NDLON
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,
-     &            NNORXW   ,NDURAT   ,LWCOU    ,LWCOU2W  ,CBEGDAT
-      USE YOEVDF   , ONLY : RCHAR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : LFDBOP   ,LMESSP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NDGL     ,NDLON
+USE YOMLUN   , ONLY : NULOUT
+USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,&
+            &NNORXW   ,NDURAT   ,LWCOU    ,LWCOU2W  ,CBEGDAT
+USE YOEVDF   , ONLY : RCHAR
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSTPW
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDSTOP
+LOGICAL LDWRRE
+
+!     DUMMY REAL SCALARS
+REAL_B :: PSTEP
+
+
 
 ! temporary
 ! temporary
 
-      CHARACTER *6 CLBETA
-      DATA CLBETA / 'beta  ' /
+CHARACTER *6 CLBETA
+DATA CLBETA / 'beta  ' /
 
-      INTEGER IUGB(NDLON*NDGL),IVGB(NDLON*NDGL)
-      REAL ZBETARG(NDLON*NDGL)  , ZBETAWN(NLONW,NLATW),
-     &     ZBETAWX(NLON1W,NLAT1W), ZDELLO(NLATW), ZDXNS(NLAT1W)
+INTEGER_M :: IUGB(NDLON*NDGL),IVGB(NDLON*NDGL)
+REAL_B :: ZBETARG(NDLON*NDGL)  , ZBETAWN(NLONW,NLATW),&
+     &ZBETAWX(NLON1W,NLAT1W), ZDELLO(NLATW), ZDXNS(NLAT1W)
 
-      DATA LLFRST/.TRUE./
+DATA LLFRST/.TRUE./
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDELWI, IDURAT, ILEN, IRG, JLA, JLO
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFRST, LLRESTARTED
+
 
 !     ------------------------------------------------------------------
-      
-      IF (NSTEP.GT.0 .AND. LWCOU) THEN
-        WRITE(NULOUT,*) '------------------------------------',
-     &                  '----------------------------------- '      
-        WRITE(NULOUT,*) 'THE WAVE MODEL IS CALLED FOR '      
-        IF (LWCOU2W) THEN
-          WRITE(NULOUT,*) 'TWO-WAY INTERACTION BETWEEN WIND AND WAVES '
-        ELSE
-          WRITE(NULOUT,*) 'ONE-WAY INTERACTION BETWEEN WIND AND WAVES '
-        ENDIF
-        WRITE(NULOUT,*) ' '      
-      ENDIF
 
-      IF (NSTEP.EQ.0 .OR. .NOT.LWCOU) RETURN
+IF (NSTEP > 0.AND. LWCOU) THEN
+  WRITE(NULOUT,*) '------------------------------------',&
+   &'----------------------------------- '      
+  WRITE(NULOUT,*) 'THE WAVE MODEL IS CALLED FOR '
+  IF (LWCOU2W) THEN
+    WRITE(NULOUT,*) 'TWO-WAY INTERACTION BETWEEN WIND AND WAVES '
+  ELSE
+    WRITE(NULOUT,*) 'ONE-WAY INTERACTION BETWEEN WIND AND WAVES '
+  ENDIF
+  WRITE(NULOUT,*) ' '
+ENDIF
+
+IF (NSTEP == 0.OR. .NOT.LWCOU) RETURN
 
 !*       1.    GRIB CODING OF LOW LEVEL WINDS.
 !              ---- ------ -- --- ----- ------
 
-      CALL WVXF2GB(IUGB,IVGB,ILEN)
+CALL WVXF2GB(IUGB,IVGB,ILEN)
 
 
 !*       2.    ALLOCATE WAVE RELATED ARRAYS.
 !              -------- ---- ------- -------
 
-      CALL WVALLOC(LFDBOP,LMESSP,LWCOU,LWCOU2W)
+CALL WVALLOC(LFDBOP,LMESSP,LWCOU,LWCOU2W)
 
 !     ------------------------------------------------------------------
 
 !*       3.    CALLS THE WAVE MODEL.
 !              ----- --- ---- ------
 
-      DO JLA=1,NLATW
-        DO JLO=1,NLONW
-          ZBETAWN(JLO,JLA)=0.
-        ENDDO
-      ENDDO
+DO JLA=1,NLATW
+  DO JLO=1,NLONW
+    ZBETAWN(JLO,JLA)=_ZERO_
+  ENDDO
+ENDDO
 
-      IDURAT=NDURAT
-      IDELWI=NINT(PSTEP)*KSTPW
+IDURAT=NDURAT
+IDELWI=NINT(PSTEP)*KSTPW
 
-      CALL WAVEMDL (CBEGDAT, IDELWI, IDURAT, IUGB, IVGB, ILEN, ZBETAWN,
-     &              NLONW, NLATW, LDSTOP, LDWRRE, LLRESTARTED, ZDELLO)
+CALL WAVEMDL (CBEGDAT, IDELWI, IDURAT, IUGB, IVGB, ILEN, ZBETAWN,&
+              &NLONW, NLATW, LDSTOP, LDWRRE, LLRESTARTED, ZDELLO)
 
-      IF (LLFRST) THEN
-        LLFRST=.FALSE.
-        IF (LLRESTARTED) THEN
-          WRITE (NULOUT,*)
-     &    'WVCOUPLE: WAM RESTARTED FOR DATE = ', CBEGDAT
-        ENDIF
-      ENDIF
-      IF ( LDSTOP.OR. LDWRRE) THEN
-        WRITE (NULOUT,*)
-     &    'WVCOUPLE: WAM CREATED RESTART FILES '
-      ENDIF
+IF (LLFRST) THEN
+  LLFRST=.FALSE.
+  IF (LLRESTARTED) THEN
+    WRITE (NULOUT,*)'WVCOUPLE: WAM RESTARTED FOR DATE = ', CBEGDAT
+  ENDIF
+ENDIF
+IF ( LDSTOP.OR. LDWRRE) THEN
+  WRITE (NULOUT,*)'WVCOUPLE: WAM CREATED RESTART FILES '
+ENDIF
 
 !     ------------------------------------------------------------------
 !*        5.   DEALLOCATE UNUSED ARRAYS
 !              ---------- ------ ------
 
-      CALL WVDEALLOC
+CALL WVDEALLOC
 
 !     ------------------------------------------------------------------
 
 !*        6.    OBTAINS THE WAVE STRESSES IN THE REDUCED GRID.
 !               ------- --- ---- -------- -- --- ------- -----
 
-      IF (LWCOU2W) THEN
+IF (LWCOU2W) THEN
 
 !         5.1   EXTENDS THE LAT/LON STRESSES TO THE POLAR AREAS.
 
-        DO JLA=1,NLAT1W
-          DO JLO=1,NLON1W
-            ZBETAWX(JLO,JLA)=RCHAR
-          ENDDO
-        ENDDO
+  DO JLA=1,NLAT1W
+    DO JLO=1,NLON1W
+      ZBETAWX(JLO,JLA)=RCHAR
+    ENDDO
+  ENDDO
 
-        DO JLA=1,NLATW
-          DO JLO=1,NLON1W
-            ZBETAWX(JLO,JLA+NNORXW)=ZBETAWN(JLO,JLA)
-          ENDDO
-        ENDDO
+  DO JLA=1,NLATW
+    DO JLO=1,NLON1W
+      ZBETAWX(JLO,JLA+NNORXW)=ZBETAWN(JLO,JLA)
+    ENDDO
+  ENDDO
 
-        DO JLA=1,NNORXW
-            ZDXNS(JLA)=ZDELLO(1)
-        ENDDO
-        DO JLA=NNORXW+1,NLATW+NNORXW
-            ZDXNS(JLA)=ZDELLO(JLA-NNORXW)
-        ENDDO
-        DO JLA=NLATW+NNORXW+1,NLAT1W
-            ZDXNS(JLA)=ZDELLO(NLATW)
-        ENDDO
+  DO JLA=1,NNORXW
+    ZDXNS(JLA)=ZDELLO(1)
+  ENDDO
+  DO JLA=NNORXW+1,NLATW+NNORXW
+    ZDXNS(JLA)=ZDELLO(JLA-NNORXW)
+  ENDDO
+  DO JLA=NLATW+NNORXW+1,NLAT1W
+    ZDXNS(JLA)=ZDELLO(NLATW)
+  ENDDO
 
 !        5.2   CONVERTS FROM REGULAR LAT/LON USED BY THE WAVE MODEL
 !              INTO THE REDUCED GRID OF THE ATMOSPHERIC MODEL.
 
-        CALL WVWG2RG(ZBETAWX,NLON1W,NLAT1W,ZDXNS, 
-     &               ZBETARG,IRG,NDGL,NDLON*NDGL)
+  CALL WVWG2RG(ZBETAWX,NLON1W,NLAT1W,ZDXNS, ZBETARG,IRG,NDGL,NDLON*NDGL)
 
 !     ------------------------------------------------------------------
 
 !*       6.    PUT THE CHARNOCK FIELD IN THE SURFACE WORK FILE
 !              --- --- -------- ----- -- --- ------- ---- ----
 
-        CALL WVRG2XF(ZBETARG,IRG)
+  CALL WVRG2XF(ZBETARG,IRG)
 
-      ENDIF
+ENDIF
 
-      IF (NSTEP.GT.0 .AND. LWCOU) THEN
-        WRITE(NULOUT,*) ' '      
-        WRITE(NULOUT,*) 'END OF WAVE MODEL CALL '      
-        WRITE(NULOUT,*) '------------------------------------',
-     &                  '----------------------------------- '      
-      ENDIF
+IF (NSTEP > 0.AND. LWCOU) THEN
+  WRITE(NULOUT,*) ' '
+  WRITE(NULOUT,*) 'END OF WAVE MODEL CALL '
+  WRITE(NULOUT,*) '------------------------------------',&
+   &'----------------------------------- '      
+ENDIF
 
 
-      RETURN
-      END SUBROUTINE WVCOUPLE
+RETURN
+END SUBROUTINE WVCOUPLE

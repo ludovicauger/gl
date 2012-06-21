@@ -1,4 +1,4 @@
-      SUBROUTINE COSJR2
+SUBROUTINE COSJR2
 
 !**** *COSJR2*  - COST FUNCTION IN SPECTRAL SPACE, 2D
 
@@ -43,26 +43,36 @@
 !       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NFD2D    ,NSMAX    ,
-     &            NSPEC2   ,NUMP
-      USE YOMDYN   , ONLY : REFGEO
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC
-      USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,
-     &            SP7VOR   ,SP7DIV   ,SPSP     ,SP5SP    ,SP7SP
-      USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
-      USE YOMVAR   , ONLY : LZOWA    ,LMOSCA
-      USE YOMCVA   , ONLY : NVA3D    ,NVA2D
-      USE YOMMP    , ONLY : MYLEVS   ,NPSP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVL   ,NF3D     ,NFD2D    ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMDYN   , ONLY : REFGEO
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC
+USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
+            &SP7VOR   ,SP7DIV   ,SPSP     ,SP5SP    ,SP7SP
+USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
+USE YOMVAR   , ONLY : LZOWA    ,LMOSCA
+USE YOMCVA   , ONLY : NVA3D    ,NVA2D
+USE YOMMP    , ONLY : MYLEVS   ,NPSP
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
-      CHARACTER*16 CLSPT0,CLAR1*5
-      REAL ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
-      REAL ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
-      REAL ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
-      REAL ZSPSP (      NSPEC2)
+CHARACTER*16 CLSPT0,CLAR1*5
+REAL_B :: ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
+REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
+REAL_B :: ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
+REAL_B :: ZSPSP (      NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEV, IM, INM, IREP, IX, JIR, JLEV, JMLOC, JN, JVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, ZDIV, ZMET, ZRGEO, ZSP, ZVOR, ZZF, ZZFTOT
+
 
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION FROM COSJR
 
@@ -74,101 +84,99 @@
 !*       1. Starts COSTRA.
 !           --------------
 
-      IF(LMOSCA)THEN
-        WRITE(NULOUT,'('' COSTRA 2D ==== MOSCA '')')
-      ELSE
-        WRITE(NULOUT,'('' COSTRA 2D ====       '')')
-        ZFSPALT(:,:,:)=FSPALT(:,:,:)
-        IF (NPSP.EQ.1) ZFSPSUR(:,:)=FSPSUR(:,:)
-      ENDIF
+IF(LMOSCA)THEN
+  WRITE(NULOUT,'('' COSTRA 2D ==== MOSCA '')')
+ELSE
+  WRITE(NULOUT,'('' COSTRA 2D ====       '')')
+  ZFSPALT(:,:,:)=FSPALT(:,:,:)
+  IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
+ENDIF
 
-      IREP=0
+IREP=0
 
 !*    2. COMPUTATIONS FOR Jref
 
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        ZMET=1.+REAL(MIN(IM,1))
-        DO JIR=0,MIN(IM,1)
-          DO JN=IM,NSMAX
-            INM=NASM0(IM)+(JN-IM)*2+JIR
-            IF(LZOWA)THEN
-              IX=JMLOC
-            ELSE
-              IX=JN+1
-            ENDIF
-            IF(LMOSCA)THEN
-              WRITE(UNIT=NULOUT,FMT='('' LMOSCA =.F. FOR 12x! '')')
-              CALL ABOR1('COSTRA')
-            ELSE
-              IF(NVA2D(1).EQ.1.AND.NPSP.EQ.1)THEN
-                ZSP=1./2.
-                Z=ZMET*ZSP*(SP5SP(INM)-SP7SP(INM))**2
-                SPSP(INM)=SPSP(INM)+FSURSEL(1)*ZSP*
-     &            (SP5SP(INM)-SP7SP(INM))*2.
-                FSPSUR(1,IX) = FSPSUR(1,IX) + Z
-              ENDIF 
-            ENDIF
-            DO JLEV=1,NFLEVL
-              ILEV=MYLEVS(JLEV)
-              ZRGEO=REFGEO
-              ZVOR=-RLAPIN(JN)*ZRGEO/2.
-              ZDIV=-RLAPIN(JN)*ZRGEO/2.
-              IF(LMOSCA)THEN
-                WRITE(UNIT=NULOUT,FMT='('' LMOSCA =.F. FOR 12x! '')')
-                CALL ABOR1('COSTRA')
-              ELSE
-                Z=ZMET*ZVOR*(SP5VOR(JLEV,INM)-SP7VOR(JLEV,INM))**2
-                IF(NVA3D(1).EQ.1)THEN  
-                  SPVOR(JLEV,INM)=SPVOR(JLEV,INM)+FALTSEL(ILEV,1)*ZVOR
-     &                       *(SP5VOR(JLEV,INM)-SP7VOR(JLEV,INM))*2.
-                  FSPALT (JLEV,1,IX)=FSPALT (JLEV,1,IX)+Z
-                ENDIF
-                IF(NVA3D(2).EQ.1)THEN  
-                  Z=ZMET*ZDIV*(SP5DIV(JLEV,INM)-SP7DIV(JLEV,INM))**2
-                  SPDIV(JLEV,INM)=SPDIV(JLEV,INM)+FALTSEL(ILEV,2)*ZDIV
-     &                *(SP5DIV(JLEV,INM)-SP7DIV(JLEV,INM))*2.
-                  FSPALT (JLEV,2,IX)=FSPALT (JLEV,2,IX)+Z
-                ENDIF  
-              ENDIF
-            ENDDO
-          ENDDO
-        ENDDO
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  ZMET=_ONE_+REAL(MIN(IM,1),JPRB)
+  DO JIR=0,MIN(IM,1)
+    DO JN=IM,NSMAX
+      INM=NASM0(IM)+(JN-IM)*2+JIR
+      IF(LZOWA)THEN
+        IX=JMLOC
+      ELSE
+        IX=JN+1
+      ENDIF
+      IF(LMOSCA)THEN
+        WRITE(UNIT=NULOUT,FMT='('' LMOSCA =.F. FOR 12x! '')')
+        CALL ABOR1('COSTRA')
+      ELSE
+        IF(NVA2D(1) == 1.AND.NPSP == 1)THEN
+          ZSP=_ONE_/_TWO_
+          Z=ZMET*ZSP*(SP5SP(INM)-SP7SP(INM))**2
+          SPSP(INM)=SPSP(INM)+FSURSEL(1)*ZSP*(SP5SP(INM)-SP7SP(INM))*_TWO_
+          FSPSUR(1,IX) = FSPSUR(1,IX) + Z
+        ENDIF
+      ENDIF
+      DO JLEV=1,NFLEVL
+        ILEV=MYLEVS(JLEV)
+        ZRGEO=REFGEO
+        ZVOR=-RLAPIN(JN)*ZRGEO/_TWO_
+        ZDIV=-RLAPIN(JN)*ZRGEO/_TWO_
+        IF(LMOSCA)THEN
+          WRITE(UNIT=NULOUT,FMT='('' LMOSCA =.F. FOR 12x! '')')
+          CALL ABOR1('COSTRA')
+        ELSE
+          Z=ZMET*ZVOR*(SP5VOR(JLEV,INM)-SP7VOR(JLEV,INM))**2
+          IF(NVA3D(1) == 1)THEN
+            SPVOR(JLEV,INM)=SPVOR(JLEV,INM)+FALTSEL(ILEV,1)*ZVOR &
+             &*(SP5VOR(JLEV,INM)-SP7VOR(JLEV,INM))*_TWO_
+            FSPALT (JLEV,1,IX)=FSPALT (JLEV,1,IX)+Z
+          ENDIF
+          IF(NVA3D(2) == 1)THEN
+            Z=ZMET*ZDIV*(SP5DIV(JLEV,INM)-SP7DIV(JLEV,INM))**2
+            SPDIV(JLEV,INM)=SPDIV(JLEV,INM)+FALTSEL(ILEV,2)*ZDIV &
+             &*(SP5DIV(JLEV,INM)-SP7DIV(JLEV,INM))*_TWO_
+            FSPALT (JLEV,2,IX)=FSPALT (JLEV,2,IX)+Z
+          ENDIF
+        ENDIF
       ENDDO
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       5. Writes diagnostics.
 !           -------------------
 
-      IF(.NOT.LMOSCA)THEN
-        ZFSPALT(:,:,:)=FSPALT(:,:,:)-ZFSPALT(:,:,:)
-        ZZF=0.
-        DO JMLOC=1,NUMP
-          DO JVAR=1,NF3D
-            DO JLEV=1,NFLEVL
-              ILEV=MYLEVS(JLEV)
-              ZZF=ZZF+ZFSPALT(JLEV,JVAR,JMLOC)*FALTSEL(ILEV,JVAR)
-            ENDDO
-          ENDDO
-        ENDDO
-        IF (NPSP.EQ.1) THEN
-          DO JMLOC=1,NUMP
-            DO JVAR=1,NFD2D
-              ZZF=ZZF+ZFSPSUR(JVAR,JMLOC)*FSURSEL(JVAR)
-            ENDDO
-          ENDDO
-        ENDIF
+IF(.NOT.LMOSCA)THEN
+  ZFSPALT(:,:,:)=FSPALT(:,:,:)-ZFSPALT(:,:,:)
+  ZZF=_ZERO_
+  DO JMLOC=1,NUMP
+    DO JVAR=1,NF3D
+      DO JLEV=1,NFLEVL
+        ILEV=MYLEVS(JLEV)
+        ZZF=ZZF+ZFSPALT(JLEV,JVAR,JMLOC)*FALTSEL(ILEV,JVAR)
+      ENDDO
+    ENDDO
+  ENDDO
+  IF (NPSP == 1) THEN
+    DO JMLOC=1,NUMP
+      DO JVAR=1,NFD2D
+        ZZF=ZZF+ZFSPSUR(JVAR,JMLOC)*FSURSEL(JVAR)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (NPROC.GT.1) THEN
-          CALL GATHERSUM(ZZF,ZZFTOT,1)
-          ZZF=ZZFTOT
-        ENDIF
+  IF (NPROC > 1) THEN
+    CALL GATHERSUM(ZZF,ZZFTOT,1)
+    ZZF=ZZFTOT
+  ENDIF
 
 
-        WRITE(UNIT=NULOUT,FMT='(1X,''COSJR2: COST FUNCTION = '',E13.7)')
-     &      ZZF
-      ENDIF
+  WRITE(UNIT=NULOUT,FMT='(1X,''COSJR2: COST FUNCTION = '',E13.7)')ZZF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE COSJR2
+RETURN
+END SUBROUTINE COSJR2

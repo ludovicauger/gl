@@ -1,11 +1,11 @@
-      SUBROUTINE SRFWL(
-     &  KIDIA,KFDIA,KLON,
-     &  PTMST,
-     &  PWLM1M,
-     &  PDHFQW,PVGRAT,PWLMX,
-     &  PQHFL,PRSFC,PRSFL,
-     &  PWL,PFWEL1,PTSFC,PTSFL,
-     &  LDLAND)
+SUBROUTINE SRFWL(&
+  &KIDIA,KFDIA,KLON,&
+  &PTMST,&
+  &PWLM1M,&
+  &PDHFQW,PVGRAT,PWLMX,&
+  &PQHFL,PRSFC,PRSFL,&
+  &PWL,PFWEL1,PTSFC,PTSFL,&
+  &LDLAND)
 
 !**** *SRFWL* - COMPUTES CHANGES IN THE SKIN RESERVOIR.
 
@@ -85,22 +85,44 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R
-      USE YOETHF   , ONLY : RHOH2O
-      USE YOESOIL  , ONLY : RPSFR
-      USE YOEVEG   , ONLY : RVINTER
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : R
+USE YOETHF   , ONLY : RHOH2O
+USE YOESOIL  , ONLY : RPSFR
+USE YOEVEG   , ONLY : RVINTER
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
 
-      REAL PWLM1M(KLON)
-      REAL PDHFQW(KLON)   ,PVGRAT(KLON)   ,PWLMX(KLON)
-      REAL PQHFL(KLON)    ,PRSFC(KLON)    ,PRSFL(KLON)    ,
-     &     PTSFC(KLON)    ,PTSFL(KLON)
-      REAL PWL(KLON)      ,PFWEL1(KLON)
-      LOGICAL LDLAND(KLON)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTMST
+
+REAL_B :: PWLM1M(KLON)
+REAL_B :: PDHFQW(KLON)   ,PVGRAT(KLON)   ,PWLMX(KLON)
+REAL_B :: PQHFL(KLON)    ,PRSFC(KLON)    ,PRSFL(KLON)    ,&
+     &PTSFC(KLON)    ,PTSFL(KLON)
+REAL_B :: PWL(KLON)      ,PFWEL1(KLON)
+LOGICAL LDLAND(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONS1, ZDHFQW, ZEPPRCP, ZIPRCP, ZMPRCP,&
+          &ZPSFR, ZQHFLW, ZTMST, ZTPRCP, ZVINTER
+
 
 !     ------------------------------------------------------------------
 
@@ -111,21 +133,21 @@
 !*               PHYSICAL CONSTANTS.
 !                -------- ----------
 
-      ZVINTER=RVINTER
-      ZPSFR=RPSFR
+ZVINTER=RVINTER
+ZPSFR=RPSFR
 
 !*    SECURITY PARAMETERS
 !     -------- ----------
 
-      ZEPPRCP=1.E-20
+ZEPPRCP=1.E-20_JPRB
 
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
-      ZTMST=PTMST
+ZTMST=PTMST
 
-      ZCONS1=ZTMST/RHOH2O
+ZCONS1=ZTMST/RHOH2O
 
 !     ------------------------------------------------------------------
 
@@ -133,74 +155,74 @@
 !               -------- --------
 
 
-      DO JL=KIDIA,KFDIA
-        IF (LDLAND(JL)) THEN
+DO JL=KIDIA,KFDIA
+  IF (LDLAND(JL)) THEN
 
 !           INITIALISE PWL (TO MAKE THE CODE SIMPLER).
 
-          PWL(JL)=PWLM1M(JL)
+    PWL(JL)=PWLM1M(JL)
 
 !           EVAPORATION OF THE SKIN RESERVOIR (JQL.LT.0).
 
 !               (NOTE: JQL=(D/DWL(JQL))*WL)
 
-          IF (PDHFQW(JL).LT.0) THEN
-            ZDHFQW=ZCONS1*PDHFQW(JL)
-            ZQHFLW=ZDHFQW*PWLM1M(JL)
-            PWL(JL)=PWLM1M(JL)+ZQHFLW/(1.-0.5*ZDHFQW)
-            PWL(JL)=MAX(0.,PWL(JL))
-            ZQHFLW=(PWL(JL)-PWLM1M(JL))*(1.-0.5*ZDHFQW)/ZCONS1
-            PQHFL(JL)=PQHFL(JL)-ZQHFLW
-          ENDIF
+    IF (PDHFQW(JL) < 0) THEN
+      ZDHFQW=ZCONS1*PDHFQW(JL)
+      ZQHFLW=ZDHFQW*PWLM1M(JL)
+      PWL(JL)=PWLM1M(JL)+ZQHFLW/(_ONE_-_HALF_*ZDHFQW)
+      PWL(JL)=MAX(_ZERO_,PWL(JL))
+      ZQHFLW=(PWL(JL)-PWLM1M(JL))*(_ONE_-_HALF_*ZDHFQW)/ZCONS1
+      PQHFL(JL)=PQHFL(JL)-ZQHFLW
+    ENDIF
 
 !              COLLECTION OF DEW BY THE SKIN RESERVOIR (JQ.GT.0.).
 
-          IF (PQHFL(JL).GT.0.) THEN
-            ZQHFLW=ZCONS1*PQHFL(JL)
-            PWL(JL)=PWL(JL)+ZQHFLW
-            PQHFL(JL)=MAX(0.,(PWL(JL)-PWLMX(JL))/ZCONS1)
-            PWL(JL)=MIN(PWL(JL),PWLMX(JL))
-          ENDIF
+    IF (PQHFL(JL) > _ZERO_) THEN
+      ZQHFLW=ZCONS1*PQHFL(JL)
+      PWL(JL)=PWL(JL)+ZQHFLW
+      PQHFL(JL)=MAX(_ZERO_,(PWL(JL)-PWLMX(JL))/ZCONS1)
+      PWL(JL)=MIN(PWL(JL),PWLMX(JL))
+    ENDIF
 
 !              BUDGETS.
 
-          PFWEL1(JL)=PFWEL1(JL)+(PWL(JL)-PWLM1M(JL))/ZTMST
+    PFWEL1(JL)=PFWEL1(JL)+(PWL(JL)-PWLM1M(JL))/ZTMST
 
 !             INTERCEPTION OF PRECIPITATION BY THE VEGETATION.
 
 
 !          LARGE SCALE PRECIPITATION.
 
-          IF (PRSFL(JL).GT.ZEPPRCP) THEN
-            ZTPRCP=PRSFL(JL)
-            ZIPRCP=ZTPRCP*PVGRAT(JL)*ZVINTER
-            ZMPRCP=MIN(ZIPRCP,(PWLMX(JL)-PWL(JL))/ZCONS1)
-            PWL(JL)=PWL(JL)+ZMPRCP*ZCONS1
-            PTSFL(JL)=PRSFL(JL)-ZMPRCP
-          ELSE
-            PTSFL(JL)=0.
-          ENDIF
+    IF (PRSFL(JL) > ZEPPRCP) THEN
+      ZTPRCP=PRSFL(JL)
+      ZIPRCP=ZTPRCP*PVGRAT(JL)*ZVINTER
+      ZMPRCP=MIN(ZIPRCP,(PWLMX(JL)-PWL(JL))/ZCONS1)
+      PWL(JL)=PWL(JL)+ZMPRCP*ZCONS1
+      PTSFL(JL)=PRSFL(JL)-ZMPRCP
+    ELSE
+      PTSFL(JL)=_ZERO_
+    ENDIF
 
 !          CONVECTIVE PRECIPITATION.
 
-          IF (PRSFC(JL).GT.ZEPPRCP) THEN
-            ZTPRCP=PRSFC(JL)*ZPSFR
-            ZIPRCP=ZTPRCP*PVGRAT(JL)*ZVINTER
-            ZMPRCP=MIN(ZIPRCP,(PWLMX(JL)-PWL(JL))/ZCONS1)/ZPSFR
-            PWL(JL)=PWL(JL)+ZMPRCP*ZCONS1
-            PTSFC(JL)=PRSFC(JL)-ZMPRCP
-          ELSE
-            PTSFC(JL)=0.
-          ENDIF
+    IF (PRSFC(JL) > ZEPPRCP) THEN
+      ZTPRCP=PRSFC(JL)*ZPSFR
+      ZIPRCP=ZTPRCP*PVGRAT(JL)*ZVINTER
+      ZMPRCP=MIN(ZIPRCP,(PWLMX(JL)-PWL(JL))/ZCONS1)/ZPSFR
+      PWL(JL)=PWL(JL)+ZMPRCP*ZCONS1
+      PTSFC(JL)=PRSFC(JL)-ZMPRCP
+    ELSE
+      PTSFC(JL)=_ZERO_
+    ENDIF
 
 !          SEA POINTS.
 
-        ELSE
-          PWL(JL)=0.
-          PTSFC(JL)=PRSFC(JL)
-          PTSFL(JL)=PRSFL(JL)
-        ENDIF
-      ENDDO
+  ELSE
+    PWL(JL)=_ZERO_
+    PTSFC(JL)=PRSFC(JL)
+    PTSFL(JL)=PRSFL(JL)
+  ENDIF
+ENDDO
 
-      RETURN
-      END SUBROUTINE SRFWL
+RETURN
+END SUBROUTINE SRFWL

@@ -1,4 +1,4 @@
-      SUBROUTINE COVPARA
+SUBROUTINE COVPARA
 
 !**** *COVPARA*  - Improved economical method for first-guess error
 
@@ -40,15 +40,19 @@
 !        Original : 92-xx-xx Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !*    1. Initializations.
 !        ----------------
 
-      WRITE(NULOUT,*) 'The std errors grow according to what.....  '
-      CALL ABOR1('SORRY. SUBROUTINE COVPARA REMAINS TO BE WRITTEN...')
+WRITE(NULOUT,*) 'The std errors grow according to what.....  '
+CALL ABOR1('SORRY. SUBROUTINE COVPARA REMAINS TO BE WRITTEN...')
 
-      RETURN
-      END SUBROUTINE COVPARA
+RETURN
+END SUBROUTINE COVPARA

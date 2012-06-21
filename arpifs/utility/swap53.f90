@@ -1,4 +1,4 @@
-      SUBROUTINE SWAP53
+SUBROUTINE SWAP53
 
 !**** *SWAP53* - ROUTINE TO SWAP SP3 AND SP5 SPECTRAL ARRAYS
 
@@ -35,48 +35,56 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
-      USE YOMMP    , ONLY : NPSP
-      USE YOMCT0   , ONLY : LELAM
-      USE YEMSP    , ONLY : SPA1, SP5A1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL Z(NSPEC2)
-      REAL Z1(NFLEVL,2)
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
+USE YOMMP    , ONLY : NPSP
+USE YOMCT0   , ONLY : LELAM
+USE YEMSP    , ONLY : SPA1, SP5A1
+
+
+IMPLICIT NONE
+
+REAL_B :: Z(NSPEC2)
+REAL_B :: Z1(NFLEVL,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JVAR
+
 
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPAx INTO SP5Ax.
 !           ---------------------
 
-      DO JVAR=1,NS3D
-        DO JLEV=1,NFLEVL
-          Z(:)              =SPA3 (JLEV,:,JVAR)
-          SPA3 (JLEV,:,JVAR)=SP5A3(JLEV,:,JVAR)
-          SP5A3(JLEV,:,JVAR)=Z(:)
-        ENDDO
-      ENDDO
+DO JVAR=1,NS3D
+  DO JLEV=1,NFLEVL
+    Z(:)              =SPA3 (JLEV,:,JVAR)
+    SPA3 (JLEV,:,JVAR)=SP5A3(JLEV,:,JVAR)
+    SP5A3(JLEV,:,JVAR)=Z(:)
+  ENDDO
+ENDDO
 
-      IF (NPSP.EQ.1) THEN
-        DO JVAR=1,NS2D
-          Z(:)         =SPA2 (:,JVAR)
-          SPA2 (:,JVAR)=SP5A2(:,JVAR)
-          SP5A2(:,JVAR)=Z(:)
-        ENDDO
-      ENDIF
+IF (NPSP == 1) THEN
+  DO JVAR=1,NS2D
+    Z(:)         =SPA2 (:,JVAR)
+    SPA2 (:,JVAR)=SP5A2(:,JVAR)
+    SP5A2(:,JVAR)=Z(:)
+  ENDDO
+ENDIF
 
-      IF (LELAM) THEN
-        DO JVAR=1,2
-          DO JLEV=1,NFLEVL
-            Z1   (JLEV,JVAR) = SPA1 (JLEV,JVAR)
-            SPA1 (JLEV,JVAR) = SP5A1(JLEV,JVAR)
-            SP5A1(JLEV,JVAR) = Z1   (JLEV,JVAR)
-          ENDDO
-        ENDDO
-      ENDIF
+IF (LELAM) THEN
+  DO JVAR=1,2
+    DO JLEV=1,NFLEVL
+      Z1   (JLEV,JVAR) = SPA1 (JLEV,JVAR)
+      SPA1 (JLEV,JVAR) = SP5A1(JLEV,JVAR)
+      SP5A1(JLEV,JVAR) = Z1   (JLEV,JVAR)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SWAP53
+RETURN
+END SUBROUTINE SWAP53

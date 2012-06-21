@@ -1,20 +1,20 @@
-      SUBROUTINE RADPAR 
-     & ( KIDIA,  KFDIA,  KLON,   KLEVS,  KVRADF
-     & , KTDIA,  KLEV,   KPOSI,  KSTART, KSTEP
+SUBROUTINE RADPAR &
+ &( KIDIA,  KFDIA,  KLON,   KLEVS,  KVRADF &
+ &, KTDIA,  KLEV,   KPOSI,  KSTART, KSTEP &
 !-----------------------------------------------------------------------
 ! - INPUT .
-     & , PAPRS,  PAPRSF, PT,     PQ
-     & , PL,     PI,     PA
-     & , PSNS,   PTSA,   PWL,    PTL,    PWSA,   PVERVEL
-     & , PALBF,  PEMISF, PLSM,   PVEG
-     & , PMU0M
+ &, PAPRS,  PAPRSF, PT,     PQ &
+ &, PL,     PI,     PA &
+ &, PSNS,   PTSA,   PWL,    PTL,    PWSA,   PVERVEL &
+ &, PALBF,  PEMISF, PLSM,   PVEG &
+ &, PMU0M &
 ! - UPDATED
-     & , PNTOP,  PNBAS,  PACPR
+ &, PNTOP,  PNBAS,  PACPR &
 ! - OUTPUT .
-     & , LDLAND, PALBD,  PALBP
-     & , PNEB,   PQICE,  PQLI,   PQSAT
-     & , PCCC,   PHCC,   PLCC,   PMCC,   PTCC,   PEMIR, PEMIW, PEMIT
-     & , PCLFR,  PCLLW,  PCLIW )
+ &, LDLAND, PALBD,  PALBP &
+ &, PNEB,   PQICE,  PQLI,   PQSAT &
+ &, PCCC,   PHCC,   PLCC,   PMCC,   PTCC,   PEMIR, PEMIW, PEMIT &
+ &, PCLFR,  PCLLW,  PCLIW )
 
 !**** *RADPAR * - CALL ECMWF PHYSICS (TO SUPPORT RADINT)
 
@@ -157,55 +157,76 @@
 !     ******************************************************************
 
 
-      USE YOEPHY   , ONLY : LEDCLD   ,LERADS   ,LEPCLD
-      USE YOERAD   , ONLY : NSW      ,NTSW
-      USE YOESOIL  , ONLY : RDAW
-      USE YOEVDF   , ONLY : RTFREEZ
-      USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOEPHY   , ONLY : LEDCLD   ,LERADS   ,LEPCLD
+USE YOERAD   , ONLY : NSW      ,NTSW
+USE YOESOIL  , ONLY : RDAW
+USE YOEVDF   , ONLY : RTFREEZ
+USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLEVS
+INTEGER_M :: KLON
+INTEGER_M :: KPOSI
+INTEGER_M :: KSTART
+INTEGER_M :: KSTEP
+INTEGER_M :: KTDIA
+INTEGER_M :: KVRADF
+
+
 !*
 !     ------------------------------------------------------------------
 
-      REAL PAPRS(KLON,0:KLEV)
-      REAL PAPRSF(KLON,KLEV)
-      REAL PT(KLON,KLEV), PQ(KLON,KLEV)
-     & ,   PL(KLON,KLEV), PI(KLON,KLEV), PA(KLON,KLEV)
+REAL_B :: PAPRS(KLON,0:KLEV)
+REAL_B :: PAPRSF(KLON,KLEV)
+REAL_B :: PT(KLON,KLEV), PQ(KLON,KLEV)&
+ &,   PL(KLON,KLEV), PI(KLON,KLEV), PA(KLON,KLEV)
 
-      REAL PSNS(KLON) , PWL(KLON)   , PTL(KLON)   
-      REAL PTSA(KLON,KLEVS),PWSA(KLON,KLEVS)  
-      REAL PALBF(KLON), PEMISF(KLON), PLSM(KLON)
-     & ,   PMU0M(KLON), PVEG(KLON)
+REAL_B :: PSNS(KLON) , PWL(KLON)   , PTL(KLON)
+REAL_B :: PTSA(KLON,KLEVS),PWSA(KLON,KLEVS)
+REAL_B :: PALBF(KLON), PEMISF(KLON), PLSM(KLON),   PMU0M(KLON), PVEG(KLON)
 
-      REAL PACPR(KLON), PNTOP(KLON) , PNBAS(KLON)
+REAL_B :: PACPR(KLON), PNTOP(KLON) , PNBAS(KLON)
 
-      REAL PVERVEL(KLON,KLEV)
-      LOGICAL LDLAND(KLON)
+REAL_B :: PVERVEL(KLON,KLEV)
+LOGICAL LDLAND(KLON)
 
-      REAL PNEB(KLON,KLEV) , PQLI(KLON,KLEV)
-     & ,   PQSAT(KLON,KLEV), PQICE(KLON,KLEV) 
+REAL_B :: PNEB(KLON,KLEV) , PQLI(KLON,KLEV)&
+ &,   PQSAT(KLON,KLEV), PQICE(KLON,KLEV) 
 
-      REAL PCLFR (KLON,0:KLEV),PCLLW (KLON,0:KLEV),PCLIW (KLON,0:KLEV)
+REAL_B :: PCLFR (KLON,0:KLEV),PCLLW (KLON,0:KLEV),PCLIW (KLON,0:KLEV)
 
-      REAL ZALB(KLON), PALBD(KLON,NTSW), PALBP(KLON,NTSW)
-      REAL             ZALBD(KLON,NSW) , ZALBP(KLON,NSW)
+REAL_B :: ZALB(KLON), PALBD(KLON,NTSW), PALBP(KLON,NTSW)
+REAL_B ::             ZALBD(KLON,NSW) , ZALBP(KLON,NSW)
 
-      REAL PEMIR(KLON), PEMIW(KLON), PEMIT(KLON)
-      REAL PTCC(KLON), PCCC(KLON), PLCC(KLON), PMCC(KLON), PHCC(KLON)
+REAL_B :: PEMIR(KLON), PEMIW(KLON), PEMIT(KLON)
+REAL_B :: PTCC(KLON), PCCC(KLON), PLCC(KLON), PMCC(KLON), PHCC(KLON)
 
 
 
 !            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
 !                 --------------------------------------
 
-      INTEGER ITOPC(KLON), IBASC(KLON)
+INTEGER_M :: ITOPC(KLON), IBASC(KLON)
 
-      LOGICAL LLSICE(KLON)
+LOGICAL LLSICE(KLON)
 
-      REAL ZSNM1M(KLON),ZWLM1M(KLON),ZWSAM1M(KLON,KLEVS)
+REAL_B :: ZSNM1M(KLON),ZWLM1M(KLON),ZWSAM1M(KLON,KLEVS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLAG, ISDIA, JK, JL, JSW
+
 
 !     ------------------------------------------------------------------
 
@@ -222,37 +243,37 @@
 
 !      print *,' Enter RADPAR '
 
-      IF (KSTEP.EQ.KSTART) THEN
-        DO JL=KIDIA,KFDIA
-          PNTOP(JL) = 1.
-          PNBAS(JL) = 1.
-          PACPR(JL) = 0.
-        ENDDO 
-      ENDIF
+IF (KSTEP == KSTART) THEN
+  DO JL=KIDIA,KFDIA
+    PNTOP(JL) = _ONE_
+    PNBAS(JL) = _ONE_
+    PACPR(JL) = _ZERO_
+  ENDDO
+ENDIF
 
 !*       1.2   CHANGE UNITS/SCALINGS
 
-      DO JL=KIDIA,KFDIA
-        ZSNM1M(JL) = PSNS(JL)*1.E-3
-        ZWLM1M(JL) = PWL (JL)*1.E-3
-      ENDDO
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          ZWSAM1M(JL,JK)=(RDAW(1)/RDAW(JK))*PWSA(JL,JK)*1.E-3
-        ENDDO
-      ENDDO 
+DO JL=KIDIA,KFDIA
+  ZSNM1M(JL) = PSNS(JL)*1.E-3_JPRB
+  ZWLM1M(JL) = PWL (JL)*1.E-3_JPRB
+ENDDO
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    ZWSAM1M(JL,JK)=(RDAW(1)/RDAW(JK))*PWSA(JL,JK)*1.E-3_JPRB
+  ENDDO
+ENDDO
 
 !*      1.3   GLOBAL AUXILLIARY VARAIBLES
 
-      DO JL=KIDIA,KFDIA
-        LDLAND(JL) = PLSM(JL).GT.0.5
-        LLSICE(JL) = .NOT.LDLAND(JL).AND.PTSA(JL,1).LE.RTFREEZ
-      ENDDO
+DO JL=KIDIA,KFDIA
+  LDLAND(JL) = PLSM(JL) > _HALF_
+  LLSICE(JL) = .NOT.LDLAND(JL).AND.PTSA(JL,1) <= RTFREEZ
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        ITOPC(JL) = INT(PNTOP(JL)+0.01)
-        IBASC(JL) = INT(PNBAS(JL)+0.01)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ITOPC(JL) = INT(PNTOP(JL)+0.01_JPRB)
+  IBASC(JL) = INT(PNBAS(JL)+0.01_JPRB)
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -262,121 +283,121 @@
 
 !*         2.2 SURFACE BOUNDARY CONDITIONS
 
-      IF (LERADS) THEN
-        DO JSW=1,NTSW
-          DO JL=KIDIA,KFDIA
-            PALBD(JL,JSW)=PALBF(JL)
-            PALBP(JL,JSW)=PALBF(JL)
-          ENDDO
-        ENDDO
+IF (LERADS) THEN
+  DO JSW=1,NTSW
+    DO JL=KIDIA,KFDIA
+      PALBD(JL,JSW)=PALBF(JL)
+      PALBP(JL,JSW)=PALBF(JL)
+    ENDDO
+  ENDDO
 
 !       print 9221,NTSW,NSW
- 9221   format(1x,'RADPAR NTSW=',I2,' NSW=',I2)
-        ISDIA=KFDIA-KIDIA
+  9221 format(1x,'RADPAR NTSW=',I2,' NSW=',I2)
+  ISDIA=KFDIA-KIDIA
 !        print 9220,KIDIA,KFDIA,KLON,KELVS
- 9220   format(1x,'KIDIA=',I5,' KFDIA=',I5,' KLON=',I5,' KLEVS=',I5)
+  9220 format(1x,'KIDIA=',I5,' KFDIA=',I5,' KLON=',I5,' KLEVS=',I5)
 !        print 9222,(PALBF(JL),JL=KIDIA,KFDIA)        
- 9222   format(1x,'RADPAR PALBF=',20F6.3)
+  9222 format(1x,'RADPAR PALBF=',20F6.3)
 !        print 9223,(PMU0M(JL),JL=KIDIA,KFDIA)        
- 9223   format(1x,'RADPAR PMU0M=',20F6.4)
+  9223 format(1x,'RADPAR PMU0M=',20F6.4)
 !        print 9224,(ZSNM1M(JL),JL=KIDIA,KFDIA)        
- 9224   format(1x,'RADPAR SNM1M=',20F6.1)
+  9224 format(1x,'RADPAR SNM1M=',20F6.1)
 !        print 9225,(PTL(JL),JL=KIDIA,KFDIA)        
- 9225   format(1x,'RADPAR PTL  =',20F6.1)
+  9225 format(1x,'RADPAR PTL  =',20F6.1)
 !        print 9226,(PVEG(JL),JL=KIDIA,KFDIA)        
- 9226   format(1x,'RADPAR PVEG =',20F6.3)
+  9226 format(1x,'RADPAR PVEG =',20F6.3)
 
 !        print 9227
- 9227   format(1x,'RADPAR just before calling RADSRF')        
-        
-       
-        CALL RADSRF
-     &            ( KIDIA  , KFDIA  , KLON   , KLEVS
-     &            , LDLAND , LLSICE
-     &            , PALBF  , PMU0M  , ZSNM1M , PTL
+  9227 format(1x,'RADPAR just before calling RADSRF')
+
+
+  CALL RADSRF &
+   &( KIDIA  , KFDIA  , KLON   , KLEVS &
+   &, LDLAND , LLSICE &
+   &, PALBF  , PMU0M  , ZSNM1M , PTL &
 !    R            , PU(1,KLEV)      , PV(1,KLEV)     
-     &            , PVEG   , ZWLM1M , ZWSAM1M
-     &            , ZALBD  , ZALBP  , ZALB   , PEMIR , PEMIW  , PEMIT
-     &            )
+   &, PVEG   , ZWLM1M , ZWSAM1M &
+   &, ZALBD  , ZALBP  , ZALB   , PEMIR , PEMIW  , PEMIT &
+   &)
 
 !        print 9228
- 9228   format(1x,'RADPAR just after calling RADSRF')        
-        
-        DO JSW=1,NSW
-          DO JL=KIDIA,KFDIA
-            PALBD(JL,JSW)=ZALBP(JL,JSW)
-            PALBP(JL,JSW)=ZALBD(JL,JSW)
-          ENDDO
-        ENDDO
-      ELSE
-        DO JL=KIDIA,KFDIA
-          PEMIR(JL) = PEMISF(JL)
-          PEMIW(JL) = PEMISF(JL)
-          PEMIT(JL) = PEMISF(JL)
-        ENDDO 
-      ENDIF
+  9228 format(1x,'RADPAR just after calling RADSRF')
+
+  DO JSW=1,NSW
+    DO JL=KIDIA,KFDIA
+      PALBD(JL,JSW)=ZALBP(JL,JSW)
+      PALBP(JL,JSW)=ZALBD(JL,JSW)
+    ENDDO
+  ENDDO
+ELSE
+  DO JL=KIDIA,KFDIA
+    PEMIR(JL) = PEMISF(JL)
+    PEMIW(JL) = PEMISF(JL)
+    PEMIT(JL) = PEMISF(JL)
+  ENDDO
+ENDIF
 
 
 !*         2.3 CLOUD 
 
-      IFLAG=2
-      CALL SATUR  (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
-     &           , PAPRSF, PT    , PQSAT , IFLAG)
+IFLAG=2
+CALL SATUR  (KIDIA , KFDIA , KLON  , KTDIA , KLEV &
+           &, PAPRSF, PT    , PQSAT , IFLAG)
 
-      IF (LEDCLD) THEN
-        IF(LEPCLD) THEN
-          CALL  CLDPP
-     &               ( KIDIA , KFDIA , KLON   , KTDIA , KLEV
-     &               , PAPRS , PA    , PL     , PI
-     &               , PCCC  , PHCC  , PLCC   , PMCC  , PTCC
-     &               , PNEB  , PQICE , PQLI )
-        ELSE
-          CALL  CLOUD
-     &               ( KIDIA , KFDIA , KLON   , KTDIA , KLEV
-     &               , IBASC , ITOPC
-     &               , PAPRSF, PACPR
-     &               , PQ    , PQSAT , PT     , PVERVEL
-     &               , PCCC  , PHCC  , PLCC   , PMCC
-     &               , PNEB  , PTCC  , PQICE , PQLI   )
-        ENDIF
+IF (LEDCLD) THEN
+  IF(LEPCLD) THEN
+    CALL  CLDPP &
+     &( KIDIA , KFDIA , KLON   , KTDIA , KLEV &
+     &, PAPRS , PA    , PL     , PI &
+     &, PCCC  , PHCC  , PLCC   , PMCC  , PTCC &
+     &, PNEB  , PQICE , PQLI )
+  ELSE
+    CALL  CLOUD &
+     &( KIDIA , KFDIA , KLON   , KTDIA , KLEV &
+     &, IBASC , ITOPC &
+     &, PAPRSF, PACPR &
+     &, PQ    , PQSAT , PT     , PVERVEL &
+     &, PCCC  , PHCC  , PLCC   , PMCC &
+     &, PNEB  , PTCC  , PQICE , PQLI   )
+  ENDIF
 
-        IF(KVRADF.GE.6) THEN
-          DO JK=1,KLEV
-            DO JL=KIDIA,KFDIA
-              PCLFR(JL,JK) = PNEB(JL,JK)
-              PCLLW(JL,JK) = PQLI(JL,JK)
-              PCLIW(JL,JK) = PQICE(JL,JK)
-            ENDDO
-          ENDDO    
-        ENDIF
+  IF(KVRADF >= 6) THEN
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PCLFR(JL,JK) = PNEB(JL,JK)
+        PCLLW(JL,JK) = PQLI(JL,JK)
+        PCLIW(JL,JK) = PQICE(JL,JK)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        DO JL=KIDIA,KFDIA
-          PACPR(JL) = 0.
-          IBASC(JL) = 1
-          ITOPC(JL) = 1
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    PACPR(JL) = _ZERO_
+    IBASC(JL) = 1
+    ITOPC(JL) = 1
+  ENDDO
 
-      ELSE
+ELSE
 
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            PNEB(JL,JK)  = 0.
-            PQLI(JL,JK)  = 0.
-            PQICE(JL,JK) = 0.
-          ENDDO
-        ENDDO    
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PNEB(JL,JK)  = _ZERO_
+      PQLI(JL,JK)  = _ZERO_
+      PQICE(JL,JK) = _ZERO_
+    ENDDO
+  ENDDO
 
-        DO JL=KIDIA,KFDIA
-          PCCC(JL) = 0.0
-          PHCC(JL) = 0.0
-          PLCC(JL) = 0.0
-          PMCC(JL) = 0.0
-          PTCC(JL) = 0.0
-        ENDDO
-      ENDIF
+  DO JL=KIDIA,KFDIA
+    PCCC(JL) = _ZERO_
+    PHCC(JL) = _ZERO_
+    PLCC(JL) = _ZERO_
+    PMCC(JL) = _ZERO_
+    PTCC(JL) = _ZERO_
+  ENDDO
+ENDIF
 
 !      print *,' Just before coming out of RADPAR '
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RADPAR
+RETURN
+END SUBROUTINE RADPAR

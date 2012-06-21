@@ -1,4 +1,4 @@
-      SUBROUTINE OBSIO3AD
+SUBROUTINE OBSIO3AD
 
 !**** *OBSIO3AD*  - CONTROLS 3D VAR. WITH OBS. IO SCHEME
 
@@ -41,14 +41,22 @@
 !        F. Veerse    : 98-01-21 Remove RSTATI
 !     ------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NACTIM
-      USE YOMECTAB , ONLY : NTSLOTNO
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LOBS
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMDYN   , ONLY : TSTEP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIMO  , ONLY : NACTIM
+USE YOMECTAB , ONLY : NTSLOTNO
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LOBS
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JACTIM
+
 
 !*       1        VARIATIONAL ANALYSIS (3D WITH OBS. IO SCHEME)
 !                 ---------------------------------------------
@@ -56,34 +64,35 @@
 
 !*          1.1   LOOP OVER ALL TIME SLOTS
 
-      DO JACTIM=NACTIM,1,-1
+DO JACTIM=NACTIM,1,-1
 
 !*          1.1.2 PREPARE OBS.
 
-        NTSLOTNO=JACTIM
-        WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3
-     &   ,'' NSTEP : '',I3
-     &   ,'' MODEL TIME (SINCE START) : '',F6.0)')
-     &   NTSLOTNO,NSTEP,REAL(NINT(NSTEP*TSTEP))
-        IF(LOBS)        THEN
-          CALL OBSPREP('V')
-        ENDIF
+  NTSLOTNO=JACTIM
+  WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3 &
+   &,'' NSTEP : '',I3 &
+   &,'' MODEL TIME (SINCE START) : '',F6.0)')&
+   &NTSLOTNO,NSTEP,REAL(NINT(NSTEP*TSTEP),JPRB)
+  IF(LOBS)        THEN
+    CALL OBSPREP('V')
+  ENDIF
 
 !*          1.1.3 DO OBS. COMPARISON (DIRECT)
 
-        CALL STEPO('BKD00V000')
+  CALL STEPO('BKD00V000')
 
 !*          1.1.5 FINISH OFF OBS. COMPARISON (ADJOINT)
 
-        CALL STEPOAD('0GB00V000')
+  CALL STEPOAD('0GB00V000')
 
 !*          1.2   CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 
 !      -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE OBSIO3AD
+RETURN
+END SUBROUTINE OBSIO3AD
+
 
 

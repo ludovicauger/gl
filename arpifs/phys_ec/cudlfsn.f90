@@ -1,13 +1,13 @@
-      SUBROUTINE CUDLFSN
-     &    (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
-     &     KCBOT,    KCTOP,    LDLAND,   LDCUM,
-     &     PTENH,    PQENH,    PUEN,     PVEN,
-     &     PTEN,     PQSEN,    PGEO,
-     &     PGEOH,    PAPH,     PTU,      PQU,      PLU,
-     &     PUU,      PVU,      PMFUB,    PRFL,
-     &     PTD,      PQD,      PUD,      PVD,
-     &     PMFD,     PMFDS,    PMFDQ,    PDMFDP,
-     &     KDTOP,    LDDRAF)
+SUBROUTINE CUDLFSN &
+    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     &KCBOT,    KCTOP,    LDLAND,   LDCUM,&
+     &PTENH,    PQENH,    PUEN,     PVEN,&
+     &PTEN,     PQSEN,    PGEO,&
+     &PGEOH,    PAPH,     PTU,      PQU,      PLU,&
+     &PUU,      PVU,      PMFUB,    PRFL,&
+     &PTD,      PQD,      PUD,      PVD,&
+     &PMFD,     PMFDS,    PMFDQ,    PDMFDP,&
+     &KDTOP,    LDDRAF)
 
 !          THIS ROUTINE CALCULATES LEVEL OF FREE SINKING FOR
 !          CUMULUS DOWNDRAFTS AND SPECIFIES T,Q,U AND V VALUES
@@ -101,39 +101,59 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
 
-      REAL     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),
-     &         PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PTEN(KLON,KLEV),        PQSEN(KLON,KLEV),
-     &         PGEO(KLON,KLEV),
-     &         PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1),
-     &         PTU(KLON,KLEV),         PQU(KLON,KLEV),
-     &         PUU(KLON,KLEV),         PVU(KLON,KLEV),
-     &         PLU(KLON,KLEV),
-     &         PMFUB(KLON),            PRFL(KLON)
+IMPLICIT NONE
 
-      REAL     PTD(KLON,KLEV),         PQD(KLON,KLEV),
-     &         PUD(KLON,KLEV),         PVD(KLON,KLEV),
-     &         PMFD(KLON,KLEV),        PMFDS(KLON,KLEV),
-     &         PMFDQ(KLON,KLEV),       PDMFDP(KLON,KLEV)
-      INTEGER  KCBOT(KLON),            KCTOP(KLON),
-     &         KDTOP(KLON),            IKHSMIN(KLON)
-      LOGICAL  LDLAND(KLON),           LDCUM(KLON),
-     &         LDDRAF(KLON)
 
-      REAL     ZTENWB(KLON,KLEV),      ZQENWB(KLON,KLEV),
-     &         ZCOND(KLON),            ZPH(KLON),
-     &         ZHSMIN(KLON)
-      LOGICAL  LLO2(KLON)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
+         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PTEN(KLON,KLEV),        PQSEN(KLON,KLEV),&
+         &PGEO(KLON,KLEV),&
+         &PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1),&
+         &PTU(KLON,KLEV),         PQU(KLON,KLEV),&
+         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
+         &PLU(KLON,KLEV),&
+         &PMFUB(KLON),            PRFL(KLON)
+
+REAL_B ::     PTD(KLON,KLEV),         PQD(KLON,KLEV),&
+         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
+         &PMFD(KLON,KLEV),        PMFDS(KLON,KLEV),&
+         &PMFDQ(KLON,KLEV),       PDMFDP(KLON,KLEV)
+INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON),&
+         &KDTOP(KLON),            IKHSMIN(KLON)
+LOGICAL  LDLAND(KLON),           LDCUM(KLON),LDDRAF(KLON)
+
+REAL_B ::     ZTENWB(KLON,KLEV),      ZQENWB(KLON,KLEV),&
+         &ZCOND(KLON),            ZPH(KLON),&
+         &ZHSMIN(KLON)
+LOGICAL  LLO2(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICALL, IK, IKE, IS, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBUO, ZFOEEWI, ZFOEEWL, ZHSK, ZMFTOP, ZOEALFA,&
+          &ZOELHM, ZQTEST, ZTARG, ZTTEST
+
 
 #include "fcttre.h"
 !----------------------------------------------------------------------
@@ -142,15 +162,15 @@
 !                  ---------------------------------
 
 
-      DO JL=KIDIA,KFDIA
-        LDDRAF(JL)=.FALSE.
-        KDTOP(JL)=KLEV+1
-        IKHSMIN(JL)=KLEV+1
-        ZHSMIN(JL)=1.E8
-      ENDDO
+DO JL=KIDIA,KFDIA
+  LDDRAF(JL)=.FALSE.
+  KDTOP(JL)=KLEV+1
+  IKHSMIN(JL)=KLEV+1
+  ZHSMIN(JL)=1.E8_JPRB
+ENDDO
 
 !orig IF(.NOT.LMFDD) GO TO 300
-      IF(LMFDD) THEN
+IF(LMFDD) THEN
 
 
 !----------------------------------------------------------------------
@@ -176,55 +196,53 @@
 !                  ----------------------------------------------------
 
 
-      DO JK=3,KLEV-2
-        DO JL=KIDIA,KFDIA
-          IF (LPHYLIN) THEN
-            ZTARG=PTEN(JL,JK)
-            ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-            ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES)) 
-            ZOELHM =ZOEALFA*ZFOEEWL+(1.-ZOEALFA)*ZFOEEWI 
-            ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+
-     &       ZOELHM             *PQSEN(JL,JK)
-          ELSE
-            ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+
-     &       FOELHMCU(PTEN(JL,JK))*PQSEN(JL,JK)
-          ENDIF
-          IF(ZHSK.LT.ZHSMIN(JL)) THEN
-            ZHSMIN(JL)=ZHSK
-            IKHSMIN(JL)=JK
-          ENDIF
-        ENDDO
-      ENDDO
-      IKE=KLEV-3
-      DO JK=3,IKE
+  DO JK=3,KLEV-2
+    DO JL=KIDIA,KFDIA
+      IF (LPHYLIN) THEN
+        ZTARG=PTEN(JL,JK)
+        ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+        ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+        ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+        ZOELHM =ZOEALFA*ZFOEEWL+(_ONE_-ZOEALFA)*ZFOEEWI
+        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+ZOELHM             *PQSEN(JL,JK)
+      ELSE
+        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+FOELHMCU(PTEN(JL,JK))*PQSEN(JL,JK)
+      ENDIF
+      IF(ZHSK < ZHSMIN(JL)) THEN
+        ZHSMIN(JL)=ZHSK
+        IKHSMIN(JL)=JK
+      ENDIF
+    ENDDO
+  ENDDO
+  IKE=KLEV-3
+  DO JK=3,IKE
 
 
 !     2.1          CALCULATE WET-BULB TEMPERATURE AND MOISTURE
 !                  FOR ENVIRONMENTAL AIR IN *CUADJTQ*
 !                  -------------------------------------------
 
-        IS=0
-        DO JL=KIDIA,KFDIA
-          ZTENWB(JL,JK)=PTENH(JL,JK)
-          ZQENWB(JL,JK)=PQENH(JL,JK)
-          ZPH(JL)=PAPH(JL,JK)
-          LLO2(JL)=LDCUM(JL).AND.PRFL(JL).GT.0..AND..NOT.LDDRAF(JL).AND.
-     &     (JK.LT.KCBOT(JL).AND.JK.GT.KCTOP(JL)).AND.
-     &     JK.GE.IKHSMIN(JL)
-          IF(LLO2(JL))THEN
-            IS=IS+1
-          ENDIF
-        ENDDO
+    IS=0
+    DO JL=KIDIA,KFDIA
+      ZTENWB(JL,JK)=PTENH(JL,JK)
+      ZQENWB(JL,JK)=PQENH(JL,JK)
+      ZPH(JL)=PAPH(JL,JK)
+      LLO2(JL)=LDCUM(JL).AND.PRFL(JL) > _ZERO_.AND..NOT.LDDRAF(JL).AND.&
+       &(JK < KCBOT(JL).AND.JK > KCTOP(JL)).AND.&
+       &JK >= IKHSMIN(JL)
+      IF(LLO2(JL))THEN
+        IS=IS+1
+      ENDIF
+    ENDDO
 !orig   IF(IS.EQ.0) GO TO 290
-        IF(IS.EQ.0) CYCLE
+    IF(IS == 0) CYCLE
 
-        IK=JK
-        ICALL=2
-        CALL CUADJTQ
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , IK
-     &   , ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)
+    IK=JK
+    ICALL=2
+    CALL CUADJTQ &
+     &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+     &, IK &
+     &, ZPH,      ZTENWB,   ZQENWB,   LLO2,     ICALL)
 
 
 !     2.2          DO MIXING OF CUMULUS AND ENVIRONMENTAL AIR
@@ -234,41 +252,41 @@
 
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LLO2(JL)) THEN
-            ZTTEST=0.5*(PTU(JL,JK)+ZTENWB(JL,JK))
-            ZQTEST=0.5*(PQU(JL,JK)+ZQENWB(JL,JK))
-            ZBUO=ZTTEST*(1.+RETV  *ZQTEST)-
-     &       PTENH(JL,JK)*(1.+RETV  *PQENH(JL,JK))
-            ZCOND(JL)=PQENH(JL,JK)-ZQENWB(JL,JK)
-            ZMFTOP=-RMFDEPS*PMFUB(JL)
-            IF(ZBUO.LT.0..AND.PRFL(JL).GT.10.*ZMFTOP*ZCOND(JL)) THEN
-              KDTOP(JL)=JK
-              LDDRAF(JL)=.TRUE.
-              PTD(JL,JK)=ZTTEST
-              PQD(JL,JK)=ZQTEST
-              PMFD(JL,JK)=ZMFTOP
-              PMFDS(JL,JK)=PMFD(JL,JK)*(RCPD*PTD(JL,JK)+PGEOH(JL,JK))
-              PMFDQ(JL,JK)=PMFD(JL,JK)*PQD(JL,JK)
-              PDMFDP(JL,JK-1)=-0.5*PMFD(JL,JK)*ZCOND(JL)
-              PRFL(JL)=PRFL(JL)+PDMFDP(JL,JK-1)
-            ENDIF
-          ENDIF
-        ENDDO
-        IF(LMFDUDV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(PMFD(JL,JK).LT.0.) THEN
-              PUD(JL,JK)=0.5*(PUU(JL,JK)+PUEN(JL,JK-1))
-              PVD(JL,JK)=0.5*(PVU(JL,JK)+PVEN(JL,JK-1))
-            ENDIF
-          ENDDO
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL)) THEN
+        ZTTEST=_HALF_*(PTU(JL,JK)+ZTENWB(JL,JK))
+        ZQTEST=_HALF_*(PQU(JL,JK)+ZQENWB(JL,JK))
+        ZBUO=ZTTEST*(_ONE_+RETV  *ZQTEST)-&
+         &PTENH(JL,JK)*(_ONE_+RETV  *PQENH(JL,JK))
+        ZCOND(JL)=PQENH(JL,JK)-ZQENWB(JL,JK)
+        ZMFTOP=-RMFDEPS*PMFUB(JL)
+        IF(ZBUO < _ZERO_.AND.PRFL(JL) > 10._JPRB*ZMFTOP*ZCOND(JL)) THEN
+          KDTOP(JL)=JK
+          LDDRAF(JL)=.TRUE.
+          PTD(JL,JK)=ZTTEST
+          PQD(JL,JK)=ZQTEST
+          PMFD(JL,JK)=ZMFTOP
+          PMFDS(JL,JK)=PMFD(JL,JK)*(RCPD*PTD(JL,JK)+PGEOH(JL,JK))
+          PMFDQ(JL,JK)=PMFD(JL,JK)*PQD(JL,JK)
+          PDMFDP(JL,JK-1)=-_HALF_*PMFD(JL,JK)*ZCOND(JL)
+          PRFL(JL)=PRFL(JL)+PDMFDP(JL,JK-1)
         ENDIF
+      ENDIF
+    ENDDO
+    IF(LMFDUDV) THEN
+      DO JL=KIDIA,KFDIA
+        IF(PMFD(JL,JK) < _ZERO_) THEN
+          PUD(JL,JK)=_HALF_*(PUU(JL,JK)+PUEN(JL,JK-1))
+          PVD(JL,JK)=_HALF_*(PVU(JL,JK)+PVEN(JL,JK-1))
+        ENDIF
+      ENDDO
+    ENDIF
 
 ! 290   continue
-      ENDDO
+  ENDDO
 
 !300  CONTINUE
-      END IF
+ENDIF
 
-      RETURN
-      END SUBROUTINE CUDLFSN
+RETURN
+END SUBROUTINE CUDLFSN

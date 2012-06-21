@@ -1,7 +1,11 @@
-      MODULE YOMFCEB
+MODULE YOMFCEB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -18,20 +22,20 @@
 ! NFCEBO3               : locates unbalanced ozone errors in buffer
 ! NFCEBSPU              : locates unbalanced surface pressure errors
 
-      INTEGER NLENFCEB 
-      INTEGER NFCEBVO 
-      INTEGER NFCEBZ 
-      INTEGER NFCEBQ 
-      INTEGER NFCEBTU 
-      INTEGER NFCEBD 
-      INTEGER NFCEBO3
-      INTEGER NFCEBSPU 
+INTEGER_M :: NLENFCEB
+INTEGER_M :: NFCEBVO
+INTEGER_M :: NFCEBZ
+INTEGER_M :: NFCEBQ
+INTEGER_M :: NFCEBTU
+INTEGER_M :: NFCEBD
+INTEGER_M :: NFCEBO3
+INTEGER_M :: NFCEBSPU
 
-      REAL,ALLOCATABLE:: FCEBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAFCEB(:) 
+REAL_B,ALLOCATABLE:: FCEBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAFCEB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMFCEB
+END MODULE YOMFCEB

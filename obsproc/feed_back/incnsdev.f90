@@ -1,8 +1,8 @@
-      SUBROUTINE INCNSDEV(PCENTRE,PAPLIC,PAPLDEPT,LDNWBITM,
-     &                    PCMAREP,KCMAREP,
-     &                    KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,
-     &                    KVPOS,KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &                    LDPSVAR,LDPSPRE,KPPOS)
+SUBROUTINE INCNSDEV(PCENTRE,PAPLIC,PAPLDEPT,LDNWBITM,&
+                    &PCMAREP,KCMAREP,&
+                    &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,&
+                    &KVPOS,KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+                    &LDPSVAR,LDPSPRE,KPPOS)
 
 !**** SUBROUTINE INCNSDEV - CONSTRUCT BUFR DATUM DIFFERENCES
 
@@ -107,31 +107,82 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL   ,NDEPLISL ,NDEPLIST ,NODEPT   ,
-     &            NRESUPD
-      USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMVAR   ,NCMOMN   ,
-     &            NCMOER   ,NCMIOM0  ,NCMIFC1  ,NCMIFC2  ,NCMIOMN  ,
-     &            NCMIOMSN
-      USE YOMFDBAC , ONLY : LFBDUIDE ,LFBDUHDE ,LFBDULID ,LFBDULFD ,
-     &            LFBDSIDE ,LFBDFIDE ,LEMULDEP
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RG       ,RTT      ,
-     &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
-     &            RTWAT    ,RTICE    ,RMDB     ,RMDI     ,EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALO  (KVLEN )
+USE YOMCMA   , ONLY : NMXCRL   ,NDEPLISL ,NDEPLIST ,NODEPT   ,NRESUPD
+USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMVAR   ,NCMOMN   ,&
+            &NCMOER   ,NCMIOM0  ,NCMIFC1  ,NCMIFC2  ,NCMIOMN  ,&
+            &NCMIOMSN
+USE YOMFDBAC , ONLY : LFBDUIDE ,LFBDUHDE ,LFBDULID ,LFBDULFD ,&
+            &LFBDSIDE ,LFBDFIDE ,LEMULDEP
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RG       ,RTT      ,&
+            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+            &RTWAT    ,RTICE    ,RMDB     ,RMDI     ,EPSMAC
+USE YOMIOD   , ONLY : NOUT
 
-     & ,PCMAREP(NMXCRL)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KAVAR
+INTEGER_M :: KDLEN
+INTEGER_M :: KDPOS
+INTEGER_M :: KPPOS
+INTEGER_M :: KTDLEN
+INTEGER_M :: KTDPOS
+INTEGER_M :: KVLEN
+INTEGER_M :: KVPOS
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDELAY
+LOGICAL LDNWBITM
+LOGICAL LDPSPRE
+LOGICAL LDPSVAR
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAPLDEPT
+REAL_B :: PAPLIC
+REAL_B :: PCENTRE
+
+REAL_B ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)
+INTEGER_M ::&
+ &KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)&
 
-     & ,KCMAREP(NMXCRL)
+ &,KCMAREP(NMXCRL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUXDES, IAUXDPR, IAVAR, ICMDIF, IDPR, IENDDF,&
+             &IENUPD, INOUPD, ISTADF, ISTART, ISTUPD, J, &
+             &JDEP, JDIF, JUPD, JVAR, KBP, KVAL, KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLNWBITM
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLDESC
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZDFTYP, ZHTMAX, ZRHDMAX,&
+          &ZRHDMIN, ZRHVMAX, ZUPTYP, ZVALO
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -143,33 +194,33 @@
 
 !*          1.0         LOCAL BIT MAP SWITCH
 
-      LLNWBITM = LDNWBITM
+LLNWBITM = LDNWBITM
 
 !*          1.1         COUNT HOW MANY ANALYSIS VARIABLES ARE IN CMA
 
-      IDPR=0
-      DO J=1,KAVAR
-        IF(KAPOS(J).GT.0) IDPR = IDPR + 1
-      ENDDO
+IDPR=0
+DO J=1,KAVAR
+  IF(KAPOS(J) > 0) IDPR = IDPR + 1
+ENDDO
 
 !*          1.2         SPECIAL CASE IF PRESSURE IS AN ANALYSIS VAR.
 
-      IF(LDPSVAR)                         THEN
-        IF(LDPSPRE.AND.KPPOS.NE.0)          THEN
-          IDPR  = IDPR  + 1
-          IAVAR = KAVAR + 1
-        ELSE
-          IAVAR = KAVAR
-        ENDIF
-      ELSE
-        IAVAR = KAVAR
-      ENDIF
+IF(LDPSVAR)                         THEN
+  IF(LDPSPRE.AND.KPPOS /= 0)          THEN
+    IDPR  = IDPR  + 1
+    IAVAR = KAVAR + 1
+  ELSE
+    IAVAR = KAVAR
+  ENDIF
+ELSE
+  IAVAR = KAVAR
+ENDIF
 
 !*          1.3         FOR HUMIDITY DATA CHECK LIMITS
 
-      ZRHVMAX =  127.
-      ZRHDMAX =  127.
-      ZRHDMIN = -127.
+ZRHVMAX =  127._JPRB
+ZRHDMAX =  127._JPRB
+ZRHDMIN = -127._JPRB
 !*
 !-----------------------------------------------------------------------
 
@@ -179,504 +230,504 @@
 
 !*          2.0         PRESET LOOP OVER UPDATES
 
-      INOUPD = NRESUPD + 1
-      ISTUPD =  1
-      IENUPD = INOUPD
+INOUPD = NRESUPD + 1
+ISTUPD =  1
+IENUPD = INOUPD
 
 !*          2.1         LOOP OVER UPDATES
 
-      DO JUPD = ISTUPD , IENUPD
+DO JUPD = ISTUPD , IENUPD
 
 !*          2.1.1       PREPARE LOOP OVER DIFFERENCES
 
-        ISTART = 0
-        ISTADF = -3 
-        IENDDF = NODEPT
-        ZUPTYP = REAL(JUPD)
-        ZDFTYP = 999.
-        ICMDIF = NCMOMN
+  ISTART = 0
+  ISTADF = -3
+  IENDDF = NODEPT
+  ZUPTYP = REAL(JUPD,JPRB)
+  ZDFTYP = 999._JPRB
+  ICMDIF = NCMOMN
 
 !*          2.2         LOOP OVER DIFFERENCES
 
-        DO JDIF=ISTADF,IENDDF
+  DO JDIF=ISTADF,IENDDF
 
 !*          2.2.1       FINAL FINAL DEPARTURE
 
-          IF(JUPD.EQ.IENUPD)        THEN
-            IF(LFBDFIDE)              THEN
-              ICMDIF = NCMOMN
-              ZDFTYP = 999.  
-              ZUPTYP =   9.
-            ELSE
-              GO TO 410
-            ENDIF
-          ELSE
-            IF(JDIF.LE.0)         THEN
+    IF(JUPD == IENUPD)        THEN
+      IF(LFBDFIDE)              THEN
+        ICMDIF = NCMOMN
+        ZDFTYP = 999._JPRB
+        ZUPTYP =   9._JPRB
+      ELSE
+        GO TO 410
+      ENDIF
+    ELSE
+      IF(JDIF <= 0)         THEN
 
 !*          2.2.2       INITIAL UPDATE DEPARTURE
 
-              IF(JDIF.EQ.-3)        THEN
-                IF(LFBDUIDE)          THEN
-                  ICMDIF = NCMFBL + NCMIOM0 (JUPD)
-                  ZDFTYP = 0.  
-                ELSE
-                  GO TO 410
-                ENDIF
+        IF(JDIF == -3)        THEN
+          IF(LFBDUIDE)          THEN
+            ICMDIF = NCMFBL + NCMIOM0 (JUPD)
+            ZDFTYP = _ZERO_
+          ELSE
+            GO TO 410
+          ENDIF
 
 !*          2.2.3       UPDATE FC1 DEPARTURE
 
-              ELSEIF(JDIF.EQ.-2)   THEN
-                IF(LFBDUHDE)          THEN
-                  ICMDIF = NCMFBL + NCMIFC1 (JUPD)
-                  ZDFTYP = 1001.  
-                ELSE
-                  GO TO 410
-                ENDIF
+        ELSEIF(JDIF == -2)   THEN
+          IF(LFBDUHDE)          THEN
+            ICMDIF = NCMFBL + NCMIFC1 (JUPD)
+            ZDFTYP = 1001._JPRB
+          ELSE
+            GO TO 410
+          ENDIF
 
 !*          2.2.4       UPDATE FC2 DEPARTURE
 
-              ELSEIF(JDIF.EQ.-1)   THEN
-                IF(LFBDULID)          THEN
-                  ICMDIF = NCMFBL + NCMIFC2 (JUPD)
-                  ZDFTYP = 1002.  
-                ELSE
-                  GO TO 410
-                ENDIF
+        ELSEIF(JDIF == -1)   THEN
+          IF(LFBDULID)          THEN
+            ICMDIF = NCMFBL + NCMIFC2 (JUPD)
+            ZDFTYP = 1002._JPRB
+          ELSE
+            GO TO 410
+          ENDIF
 
 !*          2.2.5       UPDATE FINAL DEPARTURE
 
-              ELSEIF(JDIF.EQ. 0)   THEN
-                IF(LFBDULFD)          THEN
-                  ICMDIF = NCMFBL + NCMIOMN (JUPD)
-                  ZDFTYP = 999.
-                ELSE
-                  GO TO 410
-                ENDIF
-              ENDIF
+        ELSEIF(JDIF ==  0)   THEN
+          IF(LFBDULFD)          THEN
+            ICMDIF = NCMFBL + NCMIOMN (JUPD)
+            ZDFTYP = 999._JPRB
+          ELSE
+            GO TO 410
+          ENDIF
+        ENDIF
 
 !*          2.2.6       SIMULATION DEPARTURES
 
-            ELSEIF(JDIF.GT.0.AND.JDIF.LE.NODEPT) THEN
-              IF(LFBDSIDE)          THEN
-                DO JDEP = ISTART,NDEPLISL
-                  IF(NDEPLIST(JDEP).EQ.1)      THEN
-                    ICMDIF =  NCMIOMSN(JDIF,JUPD)
-                    ZDFTYP =  REAL(JDEP)
-                    ISTART =  JDEP + 1
-                    GO TO 3
-                  ENDIF
-                ENDDO
-                GO TO 4
-              ELSE
-                GO TO 410
-              ENDIF
-            ELSE
-              WRITE(NOUT,'(''0ERROR IN SUBROUTINE INCNSDEV'')')
-              WRITE(NOUT,'('' UNKNOWN DEPARTURE TYPE:'',I5)') JDIF
-              CALL ENDRUN
+      ELSEIF(JDIF > 0.AND.JDIF <= NODEPT) THEN
+        IF(LFBDSIDE)          THEN
+          DO JDEP = ISTART,NDEPLISL
+            IF(NDEPLIST(JDEP) == 1)      THEN
+              ICMDIF =  NCMIOMSN(JDIF,JUPD)
+              ZDFTYP =  REAL(JDEP,JPRB)
+              ISTART =  JDEP + 1
+              GO TO 3
             ENDIF
-          ENDIF
+          ENDDO
+          GO TO 4
+        ELSE
+          GO TO 410
+        ENDIF
+      ELSE
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE INCNSDEV'')')
+        WRITE(NOUT,'('' UNKNOWN DEPARTURE TYPE:'',I5)') JDIF
+        CALL ABOR1('SUBROUTINE INCNSDEV')
+      ENDIF
+    ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             BUFR DESCRIPTORS/VALUES FOR DIFFERENCES
 !                       ---------------------------------------
 
- 3        CONTINUE
+    3 CONTINUE
 
 !*          3.1         QC
 
-          KTDPOS          = KTDPOS + 1
-          KTDLSTO(KTDPOS) = 225000
-          KVPOS           = KVPOS  + 1
-          PVALO  (KVPOS ) = RMDB
+    KTDPOS          = KTDPOS + 1
+    KTDLSTO(KTDPOS) = 225000
+    KVPOS           = KVPOS  + 1
+    PVALO  (KVPOS ) = RMDB
 
 !*          3.2         BACKWARD REFERENCE BIT MAP
 
-          KTDPOS          = KTDPOS + 1
-          KVPOS           = KVPOS  + 1
+    KTDPOS          = KTDPOS + 1
+    KVPOS           = KVPOS  + 1
 
 !*          3.2.1       CANCEL IT
 
-          IF(LLNWBITM)                             THEN
-            KTDLSTO(KTDPOS) = 236000
-            PVALO  (KVPOS ) = RMDB
+    IF(LLNWBITM)                             THEN
+      KTDLSTO(KTDPOS) = 236000
+      PVALO  (KVPOS ) = RMDB
 
 !*          3.2.2       USE PREVIOUSLY DEFINED ONE
 
-          ELSE
-            KTDLSTO(KTDPOS) = 237000
-            PVALO  (KVPOS ) = RMDB
-          ENDIF
+    ELSE
+      KTDLSTO(KTDPOS) = 237000
+      PVALO  (KVPOS ) = RMDB
+    ENDIF
 
 !*          3.3         DESCRIPTORS/VALUES FOR NEW BIT MAP CASE
 
-          IF(LLNWBITM)        THEN
-            IF(.NOT.LDDELAY)    THEN
+    IF(LLNWBITM)        THEN
+      IF(.NOT.LDDELAY)    THEN
 
 !*          3.3.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-              WRITE(CLDESC,'(''101'',I3.3)') IAVAR
-              READ (CLDESC,'(I6.6)')         IAUXDES
-              KTDLSTO(KTDPOS+ 1) = IAUXDES
-              KTDLSTO(KTDPOS+ 2) = 031031
-              KTDLSTO(KTDPOS+ 3) = 001031
-              KTDLSTO(KTDPOS+ 4) = 001032
-              KTDLSTO(KTDPOS+ 5) = 008024
-              KTDLSTO(KTDPOS+ 6) = 033210
-              KTDLSTO(KTDPOS+ 7) = 033211
-              WRITE(CLDESC,'(''101'',I3.3)') IDPR
-              READ (CLDESC,'(I6.6)')         IAUXDPR
-              KTDLSTO(KTDPOS+ 8) = IAUXDPR
-              KTDLSTO(KTDPOS+ 9) = 225255
-              KTDPOS             = KTDPOS + 9
+        WRITE(CLDESC,'(''101'',I3.3)') IAVAR
+        READ (CLDESC,'(I6.6)')         IAUXDES
+        KTDLSTO(KTDPOS+ 1) = IAUXDES
+        KTDLSTO(KTDPOS+ 2) = 031031
+        KTDLSTO(KTDPOS+ 3) = 001031
+        KTDLSTO(KTDPOS+ 4) = 001032
+        KTDLSTO(KTDPOS+ 5) = 008024
+        KTDLSTO(KTDPOS+ 6) = 033210
+        KTDLSTO(KTDPOS+ 7) = 033211
+        WRITE(CLDESC,'(''101'',I3.3)') IDPR
+        READ (CLDESC,'(I6.6)')         IAUXDPR
+        KTDLSTO(KTDPOS+ 8) = IAUXDPR
+        KTDLSTO(KTDPOS+ 9) = 225255
+        KTDPOS             = KTDPOS + 9
 
 !*          3.3.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          3.3.2.1     DATA PRESENT INDICATORS
 
-              IF(LDPSVAR)                      THEN
-                IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-                  KVPOS        = KVPOS + 1
-                  PVALO(KVPOS) = 0.
-                ENDIF
-              ENDIF
-              DO JVAR=1,KAVAR
-                IF(KAPOS(JVAR).EQ.0)               THEN
-                  PVALO(KVPOS+JVAR)=1.
-                ELSE
-                  PVALO(KVPOS+JVAR)=0.
-                ENDIF
-              ENDDO
-              KVPOS = KVPOS + KAVAR
+        IF(LDPSVAR)                      THEN
+          IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+            KVPOS        = KVPOS + 1
+            PVALO(KVPOS) = _ZERO_
+          ENDIF
+        ENDIF
+        DO JVAR=1,KAVAR
+          IF(KAPOS(JVAR) == 0)               THEN
+            PVALO(KVPOS+JVAR)=_ONE_
+          ELSE
+            PVALO(KVPOS+JVAR)=_ZERO_
+          ENDIF
+        ENDDO
+        KVPOS = KVPOS + KAVAR
 
 !*          3.3.2.2     GENERATING CENTRE
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PCENTRE
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PCENTRE
 
 !*          3.3.2.3     GENERATING APPLICATION
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PAPLIC
-              PVALO(KVPOS+1) = PAPLDEPT
-              PVALO(KVPOS+2) = ZUPTYP
-              PVALO(KVPOS+3) = ZDFTYP
-              KVPOS          = KVPOS + 3
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PAPLIC
+        PVALO(KVPOS+1) = PAPLDEPT
+        PVALO(KVPOS+2) = ZUPTYP
+        PVALO(KVPOS+3) = ZDFTYP
+        KVPOS          = KVPOS + 3
 
 !*          3.3.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-            ELSE
-              KTDLSTO(KTDPOS+ 1)=101000
-              KTDLSTO(KTDPOS+ 2)=031002
-              KTDLSTO(KTDPOS+ 3)=031031
-              KTDLSTO(KTDPOS+ 4)=001031
-              KTDLSTO(KTDPOS+ 5)=001032
-              KTDLSTO(KTDPOS+ 6)=008024
-              KTDLSTO(KTDPOS+ 7)=033210
-              KTDLSTO(KTDPOS+ 8)=033211
-              KTDLSTO(KTDPOS+ 9)=101000
-              KTDLSTO(KTDPOS+10)=031002
-              KTDLSTO(KTDPOS+11)=225255
-              KTDPOS=KTDPOS+11
+      ELSE
+        KTDLSTO(KTDPOS+ 1)=101000
+        KTDLSTO(KTDPOS+ 2)=031002
+        KTDLSTO(KTDPOS+ 3)=031031
+        KTDLSTO(KTDPOS+ 4)=001031
+        KTDLSTO(KTDPOS+ 5)=001032
+        KTDLSTO(KTDPOS+ 6)=008024
+        KTDLSTO(KTDPOS+ 7)=033210
+        KTDLSTO(KTDPOS+ 8)=033211
+        KTDLSTO(KTDPOS+ 9)=101000
+        KTDLSTO(KTDPOS+10)=031002
+        KTDLSTO(KTDPOS+11)=225255
+        KTDPOS=KTDPOS+11
 
 !*          3.3.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          3.3.4.1     DELAYED REPLICATION FACTOR
 
-              KVPOS             =  KVPOS+1
-              PVALO(KVPOS)      =  IAVAR
-              KDPOS             =  KDPOS+1
-              KDATA(KDPOS)      =  IAVAR
+        KVPOS             =  KVPOS+1
+        PVALO(KVPOS)      =  IAVAR
+        KDPOS             =  KDPOS+1
+        KDATA(KDPOS)      =  IAVAR
 
 !*          3.3.4.2     DATA PRESENT INDICATORS
 
-              IF(LDPSVAR)                      THEN
-                IF(LDPSPRE.AND.KPPOS.NE.0)       THEN
-                  KVPOS        = KVPOS + 1
-                  PVALO(KVPOS) = 0.
-                ENDIF
-              ENDIF
-              DO JVAR=1,KAVAR
-                IF(KAPOS(JVAR).EQ.0)             THEN
-                  PVALO(KVPOS+JVAR)=1.
-                ELSE
-                  PVALO(KVPOS+JVAR)=0.
-                ENDIF
-              ENDDO
-              KVPOS = KVPOS + KAVAR
+        IF(LDPSVAR)                      THEN
+          IF(LDPSPRE.AND.KPPOS /= 0)       THEN
+            KVPOS        = KVPOS + 1
+            PVALO(KVPOS) = _ZERO_
+          ENDIF
+        ENDIF
+        DO JVAR=1,KAVAR
+          IF(KAPOS(JVAR) == 0)             THEN
+            PVALO(KVPOS+JVAR)=_ONE_
+          ELSE
+            PVALO(KVPOS+JVAR)=_ZERO_
+          ENDIF
+        ENDDO
+        KVPOS = KVPOS + KAVAR
 
 !*          3.3.4.3     GENERATING CENTRE
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PCENTRE
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PCENTRE
 
 !*          3.3.4.4     GENERATING APPLICATION
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PAPLIC
-              PVALO(KVPOS+1) = PAPLDEPT
-              PVALO(KVPOS+2) = ZUPTYP
-              PVALO(KVPOS+3) = ZDFTYP
-              KVPOS          = KVPOS + 3
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PAPLIC
+        PVALO(KVPOS+1) = PAPLDEPT
+        PVALO(KVPOS+2) = ZUPTYP
+        PVALO(KVPOS+3) = ZDFTYP
+        KVPOS          = KVPOS + 3
 
 !*          3.3.4.5     DELAYED REPLICATION FACTOR
 
-              KVPOS         = KVPOS + 1
-              PVALO(KVPOS)  = IDPR
-              KDPOS         = KDPOS + 1
-              KDATA(KDPOS)  = IDPR
-            ENDIF
+        KVPOS         = KVPOS + 1
+        PVALO(KVPOS)  = IDPR
+        KDPOS         = KDPOS + 1
+        KDATA(KDPOS)  = IDPR
+      ENDIF
 
 !*          3.3.5       SET LOCAL BIT MAP SWITCH TO FALSE ANYWAY
 
-            LLNWBITM = .FALSE.
+      LLNWBITM = .FALSE.
 
 !*          3.4         DESCRIPTORS/VALUES FOR PREV. DEFINED BIT MAP
 
-          ELSE
+    ELSE
 
 !*          3.4.1       DESCRIPTORS FOR EXPLICIT REPLICATION FACTORS
 
-            IF(.NOT.LDDELAY)                         THEN
-              KTDLSTO(KTDPOS+ 1) = 001031
-              KTDLSTO(KTDPOS+ 2) = 001032
-              KTDLSTO(KTDPOS+ 3) = 008024
-              KTDLSTO(KTDPOS+ 4) = 033210
-              KTDLSTO(KTDPOS+ 5) = 033211
-              WRITE(CLDESC,'(''101'',I3.3)') IDPR
-              READ (CLDESC,'(I6.6)')         IAUXDPR
-              KTDLSTO(KTDPOS+ 6) = IAUXDPR
-              KTDLSTO(KTDPOS+ 7) = 225255
-              KTDPOS             = KTDPOS + 7
+      IF(.NOT.LDDELAY)                         THEN
+        KTDLSTO(KTDPOS+ 1) = 001031
+        KTDLSTO(KTDPOS+ 2) = 001032
+        KTDLSTO(KTDPOS+ 3) = 008024
+        KTDLSTO(KTDPOS+ 4) = 033210
+        KTDLSTO(KTDPOS+ 5) = 033211
+        WRITE(CLDESC,'(''101'',I3.3)') IDPR
+        READ (CLDESC,'(I6.6)')         IAUXDPR
+        KTDLSTO(KTDPOS+ 6) = IAUXDPR
+        KTDLSTO(KTDPOS+ 7) = 225255
+        KTDPOS             = KTDPOS + 7
 
 !*          3.4.2       VALUES FOR EXPLICIT REPLICATION FACTORS
 
 
 !*          3.4.2.1     GENERATING CENTRE
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PCENTRE
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PCENTRE
 
 !*          3.4.2.2     GENERATING APPLICATION
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PAPLIC
-              PVALO(KVPOS+1) = PAPLDEPT
-              PVALO(KVPOS+2) = ZUPTYP
-              PVALO(KVPOS+3) = ZDFTYP
-              KVPOS          = KVPOS + 3
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PAPLIC
+        PVALO(KVPOS+1) = PAPLDEPT
+        PVALO(KVPOS+2) = ZUPTYP
+        PVALO(KVPOS+3) = ZDFTYP
+        KVPOS          = KVPOS + 3
 
 !*          3.4.3       DESCRIPTORS FOR DELAYED REPLICATION FACTOR
 
-            ELSE
-              KTDLSTO(KTDPOS+ 1) = 001031
-              KTDLSTO(KTDPOS+ 2) = 001032
-              KTDLSTO(KTDPOS+ 3) = 008024
-              KTDLSTO(KTDPOS+ 4) = 033210
-              KTDLSTO(KTDPOS+ 5) = 033211
-              KTDLSTO(KTDPOS+ 6) = 101000
-              KTDLSTO(KTDPOS+ 7) = 031002
-              KTDLSTO(KTDPOS+ 8) = 225255
-              KTDPOS             = KTDPOS + 8
+      ELSE
+        KTDLSTO(KTDPOS+ 1) = 001031
+        KTDLSTO(KTDPOS+ 2) = 001032
+        KTDLSTO(KTDPOS+ 3) = 008024
+        KTDLSTO(KTDPOS+ 4) = 033210
+        KTDLSTO(KTDPOS+ 5) = 033211
+        KTDLSTO(KTDPOS+ 6) = 101000
+        KTDLSTO(KTDPOS+ 7) = 031002
+        KTDLSTO(KTDPOS+ 8) = 225255
+        KTDPOS             = KTDPOS + 8
 
 !*          3.4.4       VALUES FOR DELAYED REPLICATION FACTOR
 
 
 !*          3.4.4.1     GENERATING CENTRE
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PCENTRE
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PCENTRE
 
 !*          3.4.4.2     GENERATING APPLICATION
 
-              KVPOS          = KVPOS + 1
-              PVALO(KVPOS)   = PAPLIC
-              PVALO(KVPOS+1) = PAPLDEPT
-              PVALO(KVPOS+2) = ZUPTYP
-              PVALO(KVPOS+3) = ZDFTYP
-              KVPOS          = KVPOS + 3
+        KVPOS          = KVPOS + 1
+        PVALO(KVPOS)   = PAPLIC
+        PVALO(KVPOS+1) = PAPLDEPT
+        PVALO(KVPOS+2) = ZUPTYP
+        PVALO(KVPOS+3) = ZDFTYP
+        KVPOS          = KVPOS + 3
 
 !*          3.4.4.3     DELAYED REPLICATION FACTOR
 
-              KVPOS         = KVPOS + 1
-              PVALO(KVPOS)  = IDPR
-              KDPOS         = KDPOS + 1
-              KDATA(KDPOS)  = IDPR
-            ENDIF
-          ENDIF
+        KVPOS         = KVPOS + 1
+        PVALO(KVPOS)  = IDPR
+        KDPOS         = KDPOS + 1
+        KDATA(KDPOS)  = IDPR
+      ENDIF
+    ENDIF
 
 !*          3.5         DIFFERENCE STATS.
 
-          ZHTMAX=102800.
+    ZHTMAX=102800._JPRB
 
 !*          3.5.1       STATS. IF PRESSURE AN ANALYSIS VARIABLE
 
-          IF(LDPSVAR)                   THEN
-            IF(LDPSPRE.AND.KPPOS.NE.0)    THEN
-              IF(LEMULDEP)                  THEN
-                IF(PCMAREP(KPPOS+NCMOER).NE.RMDI)      THEN
-                  PVALO(KVPOS+1) = PCMAREP(KPPOS+NCMOER)
-                ELSEIF(PCMAREP(KPPOS+NCMVAR).NE.RMDI) THEN
-                  PVALO(KVPOS+1) = PCMAREP(KPPOS+NCMVAR) / 100.
-                ELSE
-                  PVALO(KVPOS+1) = PCMAREP(KPPOS+ICMDIF)
-                ENDIF
-              ELSE
-                PVALO(KVPOS+1) = PCMAREP(KPPOS+ICMDIF)
-              ENDIF
-              KVPOS          = KVPOS + 1
-            ENDIF
+    IF(LDPSVAR)                   THEN
+      IF(LDPSPRE.AND.KPPOS /= 0)    THEN
+        IF(LEMULDEP)                  THEN
+          IF(PCMAREP(KPPOS+NCMOER) /= RMDI)      THEN
+            PVALO(KVPOS+1) = PCMAREP(KPPOS+NCMOER)
+          ELSEIF(PCMAREP(KPPOS+NCMVAR) /= RMDI) THEN
+            PVALO(KVPOS+1) = PCMAREP(KPPOS+NCMVAR) / 100._JPRB
+          ELSE
+            PVALO(KVPOS+1) = PCMAREP(KPPOS+ICMDIF)
           ENDIF
+        ELSE
+          PVALO(KVPOS+1) = PCMAREP(KPPOS+ICMDIF)
+        ENDIF
+        KVPOS          = KVPOS + 1
+      ENDIF
+    ENDIF
 
 !*          3.5.2       STATS. FOR NON PRESSURE ANALYSIS VARIABLE
 
 
 !*          3.5.2.1     LOOP OVER NON-PRESSURE ANALYSIS VARIABLES
 
-          DO JVAR=1,KAVAR
+    DO JVAR=1,KAVAR
 
 !*          3.5.2.2     VARIABLE NOT PRESENT
 
-            IF(KAPOS(JVAR).EQ.NMDX)   THEN
-              KVPOS        = KVPOS+1
-              PVALO(KVPOS) = RMDB
+      IF(KAPOS(JVAR) == NMDX)   THEN
+        KVPOS        = KVPOS+1
+        PVALO(KVPOS) = RMDB
 
 !*          3.5.2.3     VARIABLE PRESENT
 
-            ELSEIF(KAPOS(JVAR).NE.0) THEN
-              KVPOS = KVPOS+1
+      ELSEIF(KAPOS(JVAR) /= 0) THEN
+        KVPOS = KVPOS+1
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 1).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 2).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(56).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(57).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(61).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(62)    ) THEN
-                IF(LEMULDEP)                                      THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI)           THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI)      THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE 
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
-                GO TO 35231
-              ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 1).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 2).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(56).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(57).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(61).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(62)    ) THEN
+          IF(LEMULDEP)                                      THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI)           THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI)      THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
+          GO TO 35231
+        ENDIF
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 3))     THEN
-                IF(LEMULDEP)                                      THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI)           THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI)      THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 100.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE 
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
-                IF(ZVALO.NE.RMDI)                                 THEN
-                  ZVALO = ZVALO / RG
-                  ZVALO = MIN(ZVALO,ZHTMAX/2.)
-                ENDIF
-                GO TO 35231
-              ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 3))     THEN
+          IF(LEMULDEP)                                      THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI)           THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI)      THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 100._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
+          IF(ZVALO /= RMDI)                                 THEN
+            ZVALO = ZVALO / RG
+            ZVALO = MIN(ZVALO,ZHTMAX/_TWO_)
+          ENDIF
+          GO TO 35231
+        ENDIF
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 4)    )   THEN
-                IF(LEMULDEP)                  THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 100.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE 
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
-                IF(ZVALO.NE.RMDI)                                   THEN
-                  ZVALO = ZVALO / RG
-                ENDIF
-                GO TO 35231
-              ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 4)    )   THEN
+          IF(LEMULDEP)                  THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 100._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
+          IF(ZVALO /= RMDI)                                   THEN
+            ZVALO = ZVALO / RG
+          ENDIF
+          GO TO 35231
+        ENDIF
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 5).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 7)    )   THEN
-                IF(LEMULDEP)                  THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE 
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
-                IF(ZVALO.NE.RMDI)   THEN
-                  ZVALO = MAX(MIN(ZVALO*100.,ZRHDMAX),ZRHDMIN)
-                ENDIF
-                GO TO 35231
-              ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 5).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 7)    )   THEN
+          IF(LEMULDEP)                  THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
+          IF(ZVALO /= RMDI)   THEN
+            ZVALO = MAX(MIN(ZVALO*100._JPRB,ZRHDMAX),ZRHDMIN)
+          ENDIF
+          GO TO 35231
+        ENDIF
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 6)    )   THEN
-                IF(LEMULDEP)                  THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE 
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 6)    )   THEN
+          IF(LEMULDEP)                  THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
 !           IF(ZVALO.NE.RMDI)                                   THEN
 !              ZVALO = ZVALO * 0.001
 !           ENDIF
-                GO TO 35231
-              ENDIF
+          GO TO 35231
+        ENDIF
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB( 8).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(10).OR.
-     &         KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(50)    )  THEN
-                IF(LEMULDEP)                  THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 100.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE 
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
-                GO TO 35231
-              ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB( 8).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(10).OR.&
+         &KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(50)    )  THEN
+          IF(LEMULDEP)                  THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 100._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
+          GO TO 35231
+        ENDIF
 
-              IF(KCMAREP(KAPOS(JVAR)+NCMVNM).EQ.NVNUMB(53))      THEN
-                IF(LEMULDEP)                  THEN
-                  IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                  ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI) THEN
-                    ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10.
-                  ELSE
-                    ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  ENDIF
-                ELSE
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                  IF(ZVALO.NE.RMDI)                            THEN  
-                    ZVALO = 10.*LOG10( ZVALO )
-                  ENDIF
-                ENDIF
-                GO TO 35231
-              ENDIF
+        IF(KCMAREP(KAPOS(JVAR)+NCMVNM) == NVNUMB(53))      THEN
+          IF(LEMULDEP)                  THEN
+            IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+            ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI) THEN
+              ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10._JPRB
+            ELSE
+              ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            ENDIF
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+            IF(ZVALO /= RMDI)                            THEN
+              ZVALO = 10._JPRB*LOG10( ZVALO )
+            ENDIF
+          ENDIF
+          GO TO 35231
+        ENDIF
 
 ! CAN NOT REMEMBER WHAT THIS IS FOR (????), HENCE COMMENT OUT
 
@@ -685,69 +736,69 @@
 !           GO TO 35231
 !        ENDIF
 
-              IF(LEMULDEP)                  THEN
-                IF(PCMAREP(KAPOS(JVAR)+NCMOER).NE.RMDI) THEN
-                  ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
-                ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR).NE.RMDI) THEN
-                  ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10.
-                ELSE
-                  ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-                ENDIF
-              ELSE 
-                ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
-              ENDIF
+        IF(LEMULDEP)                  THEN
+          IF(PCMAREP(KAPOS(JVAR)+NCMOER) /= RMDI) THEN
+            ZVALO = PCMAREP(KAPOS(JVAR)+NCMOER)
+          ELSEIF(PCMAREP(KAPOS(JVAR)+NCMVAR) /= RMDI) THEN
+            ZVALO = PCMAREP(KAPOS(JVAR)+NCMVAR) / 10._JPRB
+          ELSE
+            ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+          ENDIF
+        ELSE
+          ZVALO = PCMAREP(KAPOS(JVAR)+ICMDIF)
+        ENDIF
 
-35231         CONTINUE
+        35231 CONTINUE
 
-              IF(LEMULDEP)                              THEN
-                IF(ZVALO.NE.RMDI)                         THEN
-                  IF(     ICMDIF.EQ.NCMOMN)                 THEN
-                    ZVALO = ZVALO
-                  ELSEIF(ICMDIF.EQ.NCMFBL+NCMIOM0 (     JUPD))  THEN
-                    ZVALO = ZVALO * 1.15
-                  ELSEIF(ICMDIF.EQ.NCMFBL+NCMIFC1 (     JUPD))  THEN
-                    ZVALO = ZVALO * 1.15
-                  ELSEIF(ICMDIF.EQ.NCMFBL+NCMIFC2 (     JUPD))  THEN
-                    ZVALO = ZVALO * 1.10
-                  ELSEIF(ICMDIF.EQ.NCMFBL+NCMIOMN (     JUPD))  THEN
-                    ZVALO = ZVALO * 1.10
-                  ELSEIF(ICMDIF.EQ.       NCMIOMSN(JDIF,JUPD))  THEN
-                    ZVALO = ZVALO * 1.05
-                  ENDIF
-                ENDIF
-              ENDIF
-              PVALO(KVPOS)=ZVALO
+        IF(LEMULDEP)                              THEN
+          IF(ZVALO /= RMDI)                         THEN
+            IF(     ICMDIF == NCMOMN)                 THEN
+              ZVALO = ZVALO
+            ELSEIF(ICMDIF == NCMFBL+NCMIOM0 (     JUPD))  THEN
+              ZVALO = ZVALO * 1.15_JPRB
+            ELSEIF(ICMDIF == NCMFBL+NCMIFC1 (     JUPD))  THEN
+              ZVALO = ZVALO * 1.15_JPRB
+            ELSEIF(ICMDIF == NCMFBL+NCMIFC2 (     JUPD))  THEN
+              ZVALO = ZVALO * 1.10_JPRB
+            ELSEIF(ICMDIF == NCMFBL+NCMIOMN (     JUPD))  THEN
+              ZVALO = ZVALO * 1.10_JPRB
+            ELSEIF(ICMDIF ==        NCMIOMSN(JDIF,JUPD))  THEN
+              ZVALO = ZVALO * 1.05_JPRB
             ENDIF
+          ENDIF
+        ENDIF
+        PVALO(KVPOS)=ZVALO
+      ENDIF
 
 !*          3.5.2.4     CLOSE THE LOOP
 
-          ENDDO
+    ENDDO
 
 !*          3.6         CHECK IF "LAST" UPDATE
 
-          IF(JUPD.EQ.IENUPD)                         GO TO 420
+    IF(JUPD == IENUPD)                         GO TO 420
 !*
 !-----------------------------------------------------------------------
 
 !        4.             CLOSE DIFFERENCE/UPDATES LOOPS
 !                       ------------------------------
 
- 4        CONTINUE
+    4 CONTINUE
 
 !*          4.1         CLOSE ITERATION LOOP
 
-  410     continue
-        ENDDO
+    410 continue
+  ENDDO
 
 !*          4.2         CLOSE UPDATE LOOP
 
-  420   continue
-      ENDDO
+  420 continue
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !        5.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INCNSDEV
+RETURN
+END SUBROUTINE INCNSDEV

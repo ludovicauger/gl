@@ -1,141 +1,136 @@
-      SUBROUTINE cma2cma(log_io,
-     $     input, output,
-     $     ddrlength,
-     $     error_code)
+SUBROUTINE cma2cma(log_io,input, output,ddrlength,error_code)
 
-      USE YOMPARALLEL, ONLY : MYPROC
-      USE YOMSIZEOF, ONLY : SIZEOF_INT,SIZEOF_REAL
-      USE YOMSTDIN , ONLY : NULOUT   ,MAX_IOBUFLEN,MAXREPLEN
-      USE YOMCMDDR , ONLY : NCD1CT   ,NCD1CD   ,NCD1OD   ,NCD1TO
+#include "tsmbkind.h"
 
-      implicit none
+USE YOMPARALLEL, ONLY : MYPROC
+USE YOMSIZEOF, ONLY : SIZEOF_INT,SIZEOF_REAL
+USE YOMSTDIN , ONLY : NULOUT   ,MAX_IOBUFLEN,MAXREPLEN
+USE YOMCMDDR , ONLY : NCD1CT   ,NCD1CD   ,NCD1OD   ,NCD1TO
 
-      integer, intent(in) :: log_io
-      integer, intent(in) :: input, output
-      integer, intent(in) :: ddrlength
-      integer, intent(out):: error_code
+
+IMPLICIT NONE
+
+
+INTEGER_M, intent(in) :: log_io
+INTEGER_M, intent(in) :: input, output
+INTEGER_M, intent(in) :: ddrlength
+INTEGER_M, intent(out):: error_code
+
+
+
 ! === END OF INTERFACE BLOCK ===
-
-
-
-      INTERFACE
+INTERFACE
 #include "allocate_msg.h"
 #include "memory_usage.h"
-      END INTERFACE
+END INTERFACE
 
-      integer j, cmanobs, report_len, p_ddr1, iobuflen
-      integer inbuflen
-      real DDRS(ddrlength)
-      real REPORT(maxreplen)
-      integer, allocatable :: IOBUF(:)
-      integer Creation_Time, Creation_Date
-      character CLTIM*8, CLTIME*6
-      character CLDAT*8, CLDATE*6
-      logical EOF
-      integer itime(8)
+INTEGER_M :: j, cmanobs, report_len, p_ddr1, iobuflen
+INTEGER_M :: inbuflen
+REAL_B :: DDRS(ddrlength)
+REAL_B :: REPORT(maxreplen)
+INTEGER_M, allocatable :: IOBUF(:)
+INTEGER_M :: Creation_Time, Creation_Date
+character CLTIM*8, CLTIME*6
+character CLDAT*8, CLDATE*6
+logical EOF
+INTEGER_M :: itime(8)
 
-      if (myproc == 1) write(NULOUT,*)'=== CMA2CMA ==='
+if (myproc == 1) write(NULOUT,*)'=== CMA2CMA ==='
 
-c-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 
-      CALL oldcma_rewind(input, error_code)
-      CALL oldcma_rewind(output, error_code)
+CALL oldcma_rewind(input, error_code)
+CALL oldcma_rewind(output, error_code)
 
-      CALL oldcma_read(input, DDRS, ddrlength, 0, error_code)
+CALL oldcma_read(input, DDRS, ddrlength, 0, error_code)
 
-      p_ddr1 = 0
+p_ddr1 = 0
 
-c--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
-      CALL DATE_AND_TIME (values=ITIME)
-      Creation_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-      Creation_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+!--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+CALL DATE_AND_TIME (values=ITIME)
+Creation_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+Creation_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
 
-      DDRS(p_ddr1 + NCD1CT)   = Creation_Time
-      DDRS(p_ddr1 + NCD1CD)   = Creation_Date
+DDRS(p_ddr1 + NCD1CT)   = Creation_Time
+DDRS(p_ddr1 + NCD1CD)   = Creation_Date
 
-      cmanobs = DDRS(p_ddr1 + NCD1TO)
+cmanobs = DDRS(p_ddr1 + NCD1TO)
 
-      CALL oldcma_write(output, DDRS, ddrlength, 0, error_code)
+CALL oldcma_write(output, DDRS, ddrlength, 0, error_code)
 
-      if ( maxreplen * sizeof_real > MAX_IOBUFLEN .or.
-     $     MAX_IOBUFLEN <= 0) then
+if ( maxreplen * sizeof_real > MAX_IOBUFLEN .or.MAX_IOBUFLEN <= 0) then
 
-         write(log_io,*)'CMA2CMA: Copying report-by-report'
-         write(log_io,*)'         By setting the MAX_IOBUFLEN >= ',
-     $        maxreplen * sizeof_real,
-     $        ' would have resulted faster copying'
+  write(log_io,*)'CMA2CMA: Copying report-by-report'
+  write(log_io,*)'         By setting the MAX_IOBUFLEN >= ',&
+   &maxreplen * sizeof_real,&
+   &' would have resulted faster copying'
 
-         do j=1,cmanobs
-            
-            CALL oldcma_read(input, REPORT, maxreplen, 1, error_code)
-            
-            if (error_code < 0) then
-               write(log_io,*)'*** Error in CMA2CMA: Input error=',
-     $              error_code
-               call endrun
-            endif
-            
-            report_len = error_code
-            CALL oldcma_write(
-     $           output, REPORT, error_code, -1, error_code)
-            
-            if (error_code /= report_len) then
-               write(log_io,*)'*** Error in CMA2CMA: Output error=',
-     $              error_code
-               call endrun
-            endif
+  do j=1,cmanobs
 
-         enddo
+    CALL oldcma_read(input, REPORT, maxreplen, 1, error_code)
 
-         write(log_io,*)'CMA2CMA: Copying done in ',cmanobs,' steps'
+    if (error_code < 0) then
+      write(log_io,*)'*** Error in CMA2CMA: Input error=',error_code
+      call endrun
+    endif
 
-      else
+    report_len = error_code
+    CALL oldcma_write(output, REPORT, error_code, -1, error_code)
 
-         write(log_io,*)'CMA2CMA: Copying with IOBUF of ',
-     $        MAX_IOBUFLEN,' bytes long'
+    if (error_code /= report_len) then
+      write(log_io,*)'*** Error in CMA2CMA: Output error=',error_code
+      call endrun
+    endif
 
-         iobuflen = (MAX_IOBUFLEN + sizeof_int - 1)/sizeof_int
+  enddo
 
-         ALLOCATE(IOBUF(iobuflen))
-         call ALLOCATE_MSG(log_io,
-     $        'IOBUF',sizeof_int,
-     $        size(IOBUF), shape(IOBUF))
+  write(log_io,*)'CMA2CMA: Copying done in ',cmanobs,' steps'
 
-         j = 0
-         EOF = .FALSE.
+else
 
-         do while (.not. EOF)
+  write(log_io,*)'CMA2CMA: Copying with IOBUF of ',&
+   &MAX_IOBUFLEN,' bytes long'
 
-            CALL PBREAD2(input, IOBUF, MAX_IOBUFLEN, error_code)
+  iobuflen = (MAX_IOBUFLEN + sizeof_int - 1)/sizeof_int
 
-            if (error_code < 0) then
-               write(log_io,*)'*** Error in CMA2CMA: Input error=',
-     $             error_code,' from PBREAD2'
-               call endrun 
-            endif
+  ALLOCATE(IOBUF(iobuflen))
+  call ALLOCATE_MSG(log_io,'IOBUF',sizeof_int,size(IOBUF), shape(IOBUF))
 
-            EOF = (error_code < MAX_IOBUFLEN)
+  j = 0
+  EOF = .FALSE.
 
-            if (error_code > 0) then
-               inbuflen = error_code
-               CALL PBWRITE(output, IOBUF, inbuflen, error_code)
+  do while (.not. EOF)
 
-               if (error_code < 0) then
-                  write(log_io,*)'*** Error in CMA2CMA: Output error=',
-     $                 error_code,' from PBWRITE'
-                  call endrun
-               endif
+    CALL PBREAD2(input, IOBUF, MAX_IOBUFLEN, error_code)
 
-               j = j + 1
-            endif
+    if (error_code < 0) then
+      write(log_io,*)'*** Error in CMA2CMA: Input error=',&
+       &error_code,' from PBREAD2'
+      call endrun
+    endif
 
-         enddo
-         
-         call memory_usage(log_io,'IOBUF', -size(IOBUF), sizeof_int)
-         DEALLOCATE(IOBUF)
+    EOF = (error_code < MAX_IOBUFLEN)
 
-         write(log_io,*)'CMA2CMA: Copying done in ',j,' steps'
+    if (error_code > 0) then
+      inbuflen = error_code
+      CALL PBWRITE(output, IOBUF, inbuflen, error_code)
 
+      if (error_code < 0) then
+        write(log_io,*)'*** Error in CMA2CMA: Output error=',&
+         &error_code,' from PBWRITE'
+        call endrun
       endif
 
-      END SUBROUTINE cma2cma
+      j = j + 1
+    endif
+
+  enddo
+
+  call memory_usage(log_io,'IOBUF', -size(IOBUF), sizeof_int)
+  DEALLOCATE(IOBUF)
+
+  write(log_io,*)'CMA2CMA: Copying done in ',j,' steps'
+
+endif
+
+END SUBROUTINE cma2cma

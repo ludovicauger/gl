@@ -1,4 +1,4 @@
-      SUBROUTINE JCCOMP
+SUBROUTINE JCCOMP
 
 !**** *JCCOMP*  - JC CONTRIBUTION OF THE COST FUNCTION IN SPECTRAL SPACE
 
@@ -39,9 +39,13 @@
 !      J.N. Thepaut (Meteo-France):97-09-19 - remove call to NMDIAG
 !     ------------------------------------------------------------------
 
-      USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
+
+
+IMPLICIT NONE
+
 
 
 !    -------------------------------------------------------------
@@ -50,11 +54,11 @@
 !              --------------------------
 
 
-      IF(LJCNMI) THEN
-        CALL NMIJC
-      ELSEIF(LJCNMTL) THEN
-        CALL NMIJCTL
-      ENDIF
+IF(LJCNMI) THEN
+  CALL NMIJC
+ELSEIF(LJCNMTL) THEN
+  CALL NMIJCTL
+ENDIF
 
 !*       2.    ADDITIONAL CONSTRAINT (FOR INSTANCE CAPTAIN'S AGE).
 !              ---------------------------------------------------
@@ -62,6 +66,7 @@
 
 !   ---  NOT YET IMPLEMENTED  ----
 
-      RETURN
-      END SUBROUTINE JCCOMP
+RETURN
+END SUBROUTINE JCCOMP
+
 

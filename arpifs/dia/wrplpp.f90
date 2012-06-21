@@ -1,4 +1,4 @@
-      SUBROUTINE WRPLPP(CDCONF)
+SUBROUTINE WRPLPP(CDCONF)
 
 !**** *WRPLPP*  - writes out the pressure level post-processed fields
 
@@ -46,12 +46,16 @@
 !       writing out in GRIB, one for ARPEGE file output)  
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,LALLOPR
-      USE YOMAUXB  , ONLY : GAUXBUF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      CHARACTER*1 CDCONF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LGRBOP   ,LFPOS    ,LALLOPR
+USE YOMAUXB  , ONLY : GAUXBUF
+
+
+IMPLICIT NONE
+
+CHARACTER*1 CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -60,24 +64,24 @@
 
 
 !*       1.1   GRIB OUTPUT
-      IF(LGRBOP.AND.(.NOT.LFPOS)) THEN
-        CALL WRPLPPG(CDCONF)
-      ENDIF   
+IF(LGRBOP.AND.(.NOT.LFPOS)) THEN
+  CALL WRPLPPG(CDCONF)
+ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
-      IF(.NOT.LGRBOP) THEN
-        CALL WRPLPPASM(CDCONF)
-      ENDIF
+IF(.NOT.LGRBOP) THEN
+  CALL WRPLPPASM(CDCONF)
+ENDIF
 
 !*     2.   AUXILIARY BUFFER GAUXBUF NO LONGER NEEDED.
 !           ------------------------------------------
 
-      IF (ALLOCATED(GAUXBUF)) THEN
-        IF (LALLOPR) WRITE(NULOUT,9) 'GAUXBUF   '
-        DEALLOCATE (GAUXBUF)
-      ENDIF
+IF (ALLOCATED(GAUXBUF)) THEN
+  IF (LALLOPR) WRITE(NULOUT,9) 'GAUXBUF   '
+  DEALLOCATE (GAUXBUF)
+ENDIF
 
- 9    FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+9 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE WRPLPP
+RETURN
+END SUBROUTINE WRPLPP

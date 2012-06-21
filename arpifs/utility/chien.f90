@@ -1,7 +1,7 @@
-      SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,
-     &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
-     &           KHTYP,KFLEV,PREF,PVALH,PVBH,KQUAD,KINF,
-     &           KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
+SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
+           &PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,&
+           &KHTYP,KFLEV,PREF,PVALH,PVBH,KQUAD,KINF,&
+           &KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
 
 !**** *CHIEN*  - CHeck Input ENvironment
 
@@ -115,34 +115,77 @@
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         -> LDPOLE, LLPOLE become .false. and disappear.
 !     ------------------------------------------------------------------
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGEN
+INTEGER_M :: KDGL
+INTEGER_M :: KDGSA
+INTEGER_M :: KFLEV
+INTEGER_M :: KHTYP
+INTEGER_M :: KINF
+INTEGER_M :: KNXLON
+INTEGER_M :: KQUAD
+INTEGER_M :: KTRONC
+INTEGER_M :: KTYPTR
+INTEGER_M :: KULOUT
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFICP
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCODIL
+REAL_B :: PEPS
+REAL_B :: PLOCEN
+REAL_B :: PREF
+REAL_B :: PSLAPO
+
+
 !     ------------------------------------------------------------------
 
 
-      PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
-      CHARACTER*16 CDNAMC
 
-      INTEGER KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JPMXXLAT
+INTEGER_M :: JPMXXLEV
 
-      REAL PVALH(0:KFLEV),PVBH(0:KFLEV)
-      REAL PSINLA(KDGSA:KDGEN)
+PARAMETER(JPMXXLEV=100,JPMXXLAT=322)
+CHARACTER*16 CDNAMC
+
+INTEGER_M :: KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)
+
+REAL_B :: PVALH(0:KFLEV),PVBH(0:KFLEV)
+REAL_B :: PSINLA(KDGSA:KDGEN)
 
 !* Local arrays:
 
-      INTEGER INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
-      REAL    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
-      REAL    ZSINLA(JPMXXLAT)
-      LOGICAL LLGARD
+INTEGER_M :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
+REAL_B ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
+REAL_B ::    ZSINLA(JPMXXLAT)
+LOGICAL LLGARD
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDGL, IDGNH, IERR, IERRA, IHTYP, INIVER,&
+             &INLATI, INXLON, IQUADF, ISTROW, ITRONC, ITYPTR, &
+             &JFLEV, JL, JLAT, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCLOPO, ZCODIL, ZEPS, ZMUNPOL, ZREF, ZSLAPO, ZSLOPO, ZX1, ZX2
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    Read file characteristics
 !              -------------------------
 
-      WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
-      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
-     &            INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,
-     &            ZVBH,LLGARD)
+WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
+CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
+            &INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
+            &ZVBH,LLGARD)
 
 
 !*       2.    Preliminary tests
@@ -150,231 +193,231 @@
 
 !              Test - type of file
 
-      IF(ITYPTR.LT.0) THEN
-        WRITE(KULOUT,*) 'YOU ARE USING A FILE ALADIN ',
-     &   'WHILE THE MODEL EXPECTS A FILE ARPEGE'
-        CALL ABOR1('ECHIEN: ABOR1 CALLED')
-      ENDIF
+IF(ITYPTR < 0) THEN
+  WRITE(KULOUT,*) 'YOU ARE USING A FILE ALADIN ',&
+   &'WHILE THE MODEL EXPECTS A FILE ARPEGE'
+  CALL ABOR1('ECHIEN: ABOR1 CALLED')
+ENDIF
 
 !              Test - type of collocation grid
 
-      IF(INLOPA(1).EQ.INLOPA(INT(INLATI/2))) THEN
-        IHTYP = 0
-        WRITE(KULOUT,*) 'FILE HAS REGULAR GRID '
-      ELSE
-        IF(INLOPA(1).EQ.16) THEN
-          IHTYP = 1
-          WRITE(KULOUT,*) 'FILE HAS REDUCED GRID '
-        ELSE
-          IHTYP = 2
-          WRITE(KULOUT,*) 'FILE HAS REDUCED GRID - ECMWF '
-        ENDIF
-      ENDIF
+IF(INLOPA(1) == INLOPA(INT(INLATI/2))) THEN
+  IHTYP = 0
+  WRITE(KULOUT,*) 'FILE HAS REGULAR GRID '
+ELSE
+  IF(INLOPA(1) == 16) THEN
+    IHTYP = 1
+    WRITE(KULOUT,*) 'FILE HAS REDUCED GRID '
+  ELSE
+    IHTYP = 2
+    WRITE(KULOUT,*) 'FILE HAS REDUCED GRID - ECMWF '
+  ENDIF
+ENDIF
 
 !              Poles story
 
-      ZMUNPOL = 1. - PEPS
-      IF(ZSINLA(1).GE.ZMUNPOL) THEN
-        WRITE(KULOUT,*) ' FILE CONTAINS THE POLES '
-        LDFICP = .TRUE.
-        IDGL = INLATI - 2
-        IDGNH = (IDGL+1)/2
+ZMUNPOL = _ONE_ - PEPS
+IF(ZSINLA(1) >= ZMUNPOL) THEN
+  WRITE(KULOUT,*) ' FILE CONTAINS THE POLES '
+  LDFICP = .TRUE.
+  IDGL = INLATI - 2
+  IDGNH = (IDGL+1)/2
 !       The following test ensures that the fields of the file
 !       will be read properly :
-        IF(INLOPA(1).NE.INLOPA(2)) THEN
-          WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',
-     &    'SAME NUMBER OF LONGITUDES'
-          WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '
-     &    ,'FILE PROPERLY'
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
-        ENDIF
-      ELSE
-        WRITE(KULOUT,*) ' FILE DOES NOT CONTAINS THE POLES '
-        LDFICP = .FALSE.
-        IDGL = INLATI
-        IDGNH = (IDGL+1)/2
-      ENDIF
+  IF(INLOPA(1) /= INLOPA(2)) THEN
+    WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',&
+     &'SAME NUMBER OF LONGITUDES'
+    WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '&
+     &,'FILE PROPERLY'
+    CALL ABOR1('CHIEN: ABOR1 CALLED')
+  ENDIF
+ELSE
+  WRITE(KULOUT,*) ' FILE DOES NOT CONTAINS THE POLES '
+  LDFICP = .FALSE.
+  IDGL = INLATI
+  IDGNH = (IDGL+1)/2
+ENDIF
 
 !              Test - Gaussian or Lobatto truncation
 
-      IF(LDFICP) THEN
-        ZX1 = 1. - ZSINLA(2)
-        ZX2 = ZSINLA(2) - ZSINLA(3)
-        IF (ZX1.GT.ZX2) THEN
-          IQUADF = 2
-          WRITE(KULOUT,*) 'FILE HAS LOBATTO QUADRATURE'
-          IF(MOD(INLATI,2).EQ.0) THEN
-            WRITE(KULOUT,*) ' WARNING !! INLATI IS EVEN !'
-          ENDIF
-        ELSE
-          IQUADF = 1
-          WRITE(KULOUT,*) 'FILE HAS GAUSSIAN QUADRATURE'
-          IF(MOD(INLATI,2).EQ.1) THEN
-            WRITE(KULOUT,*) ' WARNING !! INLATI IS ODD !'
-          ENDIF
-        ENDIF
-      ELSE
-        IQUADF = 1
-        WRITE(KULOUT,*) 'FILE HAS GAUSSIAN QUADRATURE'
-        IF(MOD(INLATI,2).EQ.1) THEN
-          WRITE(KULOUT,*) ' WARNING !! INLATI IS ODD !'
-        ENDIF
-      ENDIF
+IF(LDFICP) THEN
+  ZX1 = _ONE_ - ZSINLA(2)
+  ZX2 = ZSINLA(2) - ZSINLA(3)
+  IF (ZX1 > ZX2) THEN
+    IQUADF = 2
+    WRITE(KULOUT,*) 'FILE HAS LOBATTO QUADRATURE'
+    IF(MOD(INLATI,2) == 0) THEN
+      WRITE(KULOUT,*) ' WARNING !! INLATI IS EVEN !'
+    ENDIF
+  ELSE
+    IQUADF = 1
+    WRITE(KULOUT,*) 'FILE HAS GAUSSIAN QUADRATURE'
+    IF(MOD(INLATI,2) == 1) THEN
+      WRITE(KULOUT,*) ' WARNING !! INLATI IS ODD !'
+    ENDIF
+  ENDIF
+ELSE
+  IQUADF = 1
+  WRITE(KULOUT,*) 'FILE HAS GAUSSIAN QUADRATURE'
+  IF(MOD(INLATI,2) == 1) THEN
+    WRITE(KULOUT,*) ' WARNING !! INLATI IS ODD !'
+  ENDIF
+ENDIF
 
 
 
-      IF ((KINF.EQ.0).OR.(KINF.EQ.-1)) THEN
+IF ((KINF == 0).OR.(KINF == -1)) THEN
 
 
 !*       3.    Checklist
 !              ---------
 
-        IERR=0
+  IERR=0
 
 
 !*      3.1  Spectral dimensions
 
-        IF(ITRONC.NE.KTRONC) THEN
-          WRITE(KULOUT,*) ' TRUNCATION MISMATCH : '
-     &    ,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC
-          IERR=1
-        ENDIF
+  IF(ITRONC /= KTRONC) THEN
+    WRITE(KULOUT,*) ' TRUNCATION MISMATCH : '&
+     &,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC
+    IERR=1
+  ENDIF
 
 !*      3.2  Spectral-related dimensions
 
-        IF(INXLON.NE.KNXLON) THEN
-          WRITE(KULOUT,*) ' MAX. NUMBER OF LONGITUDES MISMATCH : '
-     &    ,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON
+  IF(INXLON /= KNXLON) THEN
+    WRITE(KULOUT,*) ' MAX. NUMBER OF LONGITUDES MISMATCH : '&
+     &,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON
+    IERR=1
+  ENDIF
+  IF (LDFICP) THEN
+    IF(INLATI /= (KDGL+2)) THEN
+      WRITE(KULOUT,*) 'MAX. NUMBER OF LATITUDES MISMATCH : '&
+       &,'FILE = ',INLATI, ' INCLUDING POLES ; ARGUMENT = ',KDGL
+      IERR=1
+    ELSE
+      ISTROW=1
+      DO JLAT = ISTROW, (INLATI-1)/2
+        IF(KNLOPA(JLAT) /= INLOPA(JLAT+1)) THEN
+          WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',&
+           &'ROW ',JLAT,' : ', &
+           &'FILE = ',INLOPA(JLAT+1), ' ; ARGUMENT = ',KNLOPA(JLAT)
           IERR=1
         ENDIF
-        IF (LDFICP) THEN
-          IF(INLATI.NE.(KDGL+2)) THEN
-            WRITE(KULOUT,*) 'MAX. NUMBER OF LATITUDES MISMATCH : '
-     &      ,'FILE = ',INLATI, ' INCLUDING POLES ; ARGUMENT = ',KDGL
+        IF (KINF == 0) THEN
+          IF(KNOZPA(JLAT) /= INOZPA(JLAT+1)) THEN
+            WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',&
+             &'ROW ',JLAT,' : ', &
+             &'FILE = ',INOZPA(JLAT+1), ' ; ARGUMENT = ',KNOZPA(JLAT)
             IERR=1
-          ELSE
-            ISTROW=1
-            DO JLAT = ISTROW, (INLATI-1)/2
-              IF(KNLOPA(JLAT).NE.INLOPA(JLAT+1)) THEN
-                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
-     &           'FILE = ',INLOPA(JLAT+1), ' ; ARGUMENT = ',KNLOPA(JLAT)
-                IERR=1
-              ENDIF
-              IF (KINF.EQ.0) THEN
-                IF(KNOZPA(JLAT).NE.INOZPA(JLAT+1)) THEN
-                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
-     &           'FILE = ',INOZPA(JLAT+1), ' ; ARGUMENT = ',KNOZPA(JLAT)
-                  IERR=1
-                ENDIF
-              ENDIF
-            ENDDO
-          ENDIF
-        ELSE
-          IF(INLATI.NE.(KDGL)) THEN
-            WRITE(KULOUT,*) 'NUMBER OF LATITUDES MISMATCH : '
-     &      ,'FILE = ',INLATI, ' (NO POLES) ; ARGUMENT = ',KDGL
-            IERR=1
-          ELSE
-            DO JLAT = 1, (INLATI+1)/2
-              IF(KNLOPA(JLAT).NE.INLOPA(JLAT)) THEN
-                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
-     &           'FILE = ',INLOPA(JLAT), ' ; ARGUMENT = ',KNLOPA(JLAT)
-                IERR=1
-              ENDIF
-              IF (KINF.EQ.0) THEN
-                IF(KNOZPA(JLAT).NE.INOZPA(JLAT)) THEN
-                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
-     &           'FILE = ',INOZPA(JLAT), ' ; ARGUMENT = ',KNOZPA(JLAT)
-                  IERR=1
-                ENDIF
-              ENDIF
-            ENDDO
           ENDIF
         ENDIF
+      ENDDO
+    ENDIF
+  ELSE
+    IF(INLATI /= (KDGL)) THEN
+      WRITE(KULOUT,*) 'NUMBER OF LATITUDES MISMATCH : '&
+       &,'FILE = ',INLATI, ' (NO POLES) ; ARGUMENT = ',KDGL
+      IERR=1
+    ELSE
+      DO JLAT = 1, (INLATI+1)/2
+        IF(KNLOPA(JLAT) /= INLOPA(JLAT)) THEN
+          WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',&
+           &'ROW ',JLAT,' : ', &
+           &'FILE = ',INLOPA(JLAT), ' ; ARGUMENT = ',KNLOPA(JLAT)
+          IERR=1
+        ENDIF
+        IF (KINF == 0) THEN
+          IF(KNOZPA(JLAT) /= INOZPA(JLAT)) THEN
+            WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',&
+             &'ROW ',JLAT,' : ', &
+             &'FILE = ',INOZPA(JLAT), ' ; ARGUMENT = ',KNOZPA(JLAT)
+            IERR=1
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDIF
 
 
 !*      3.3  Horizontal geometry
 
-        IF(IHTYP.NE.KHTYP) THEN
-          WRITE(KULOUT,*) ' HORIZONTAL GRID MISMATCH : '
-     &    ,'FILE = ',IHTYP, ' ; ARGUMENT = ',KHTYP
-          IERR=1
-        ENDIF
-        IF(ITYPTR.NE.KTYPTR) THEN
-          WRITE(KULOUT,*) ' TRANSFORMATION MISMATCH : '
-     &    ,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR
-          IERR=1
-        ENDIF
-        IF(ABS(PSLAPO-ZSLAPO).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' SINE OF LATITUDE OF POLE MISMATCH  : '
-     &    ,'FILE = ',ZSLAPO, ' ; ARGUMENT = ',PSLAPO
-          IERR=1
-        ENDIF
-        IF(ABS(COS(PLOCEN)-ZCLOPO).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' COSINE OF LONGITUDE OF POLE MISMATCH : '
-     &    ,'FILE = ',ZCLOPO, ' ; ARGUMENT = ',COS(PLOCEN)
-          IERR=1
-        ENDIF
-        IF(ABS(SIN(PLOCEN)-ZSLOPO).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' SINE OF LONGITUDE OF POLE MISMATCH : '
-     &    ,'FILE = ',ZSLOPO, ' ; ARGUMENT = ',SIN(PLOCEN)
-          IERR=1
-        ENDIF
-        IF(ABS(ZCODIL-PCODIL).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' STRETCHING MISMATCH : '
-     &    ,'FILE = ',ZCODIL, ' ; ARGUMENT = ',PCODIL
-          IERR=1
-        ENDIF
-        IF(KQUAD.NE.IQUADF) THEN
-          WRITE(KULOUT,*) ' QUADRATURE MISMATCH : ',
-     &    'FILE = ',IQUADF, ' ; ARGUMENT = ',KQUAD
-          IERR=1
-        ENDIF
+  IF(IHTYP /= KHTYP) THEN
+    WRITE(KULOUT,*) ' HORIZONTAL GRID MISMATCH : '&
+     &,'FILE = ',IHTYP, ' ; ARGUMENT = ',KHTYP
+    IERR=1
+  ENDIF
+  IF(ITYPTR /= KTYPTR) THEN
+    WRITE(KULOUT,*) ' TRANSFORMATION MISMATCH : '&
+     &,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR
+    IERR=1
+  ENDIF
+  IF(ABS(PSLAPO-ZSLAPO) > PEPS) THEN
+    WRITE(KULOUT,*) ' SINE OF LATITUDE OF POLE MISMATCH  : '&
+     &,'FILE = ',ZSLAPO, ' ; ARGUMENT = ',PSLAPO
+    IERR=1
+  ENDIF
+  IF(ABS(COS(PLOCEN)-ZCLOPO) > PEPS) THEN
+    WRITE(KULOUT,*) ' COSINE OF LONGITUDE OF POLE MISMATCH : '&
+     &,'FILE = ',ZCLOPO, ' ; ARGUMENT = ',COS(PLOCEN)
+    IERR=1
+  ENDIF
+  IF(ABS(SIN(PLOCEN)-ZSLOPO) > PEPS) THEN
+    WRITE(KULOUT,*) ' SINE OF LONGITUDE OF POLE MISMATCH : '&
+     &,'FILE = ',ZSLOPO, ' ; ARGUMENT = ',SIN(PLOCEN)
+    IERR=1
+  ENDIF
+  IF(ABS(ZCODIL-PCODIL) > PEPS) THEN
+    WRITE(KULOUT,*) ' STRETCHING MISMATCH : '&
+     &,'FILE = ',ZCODIL, ' ; ARGUMENT = ',PCODIL
+    IERR=1
+  ENDIF
+  IF(KQUAD /= IQUADF) THEN
+    WRITE(KULOUT,*) ' QUADRATURE MISMATCH : ',&
+     &'FILE = ',IQUADF, ' ; ARGUMENT = ',KQUAD
+    IERR=1
+  ENDIF
 
 
 !*      3.4  Vertical levels
 
-        IF (KINF.EQ.0) THEN
-          IF(INIVER.NE.KFLEV) THEN
-            WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '
-     &      ,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
-            IERR=1
-          ELSE
-            ZEPS=PEPS*10.*MAX(ZREF,PREF)
-            IERRA=0
-            DO JFLEV = 0,KFLEV
-              IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF).GT.ZEPS) THEN
-                WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',
-     &                          'LEVEL ',JFLEV,' : ',
-     &           'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)
-                IERRA=1
-                IERR=1
-              ENDIF
-              IF(ABS(ZVBH(JFLEV)-PVBH(JFLEV)).GT.PEPS) THEN
-                WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',
-     &                          'LEVEL ',JFLEV,' : ',
-     &           'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)
-                IERR=1
-              ENDIF
-            ENDDO          
-            IF (IERRA.NE.0) THEN
-              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',
-     &                        'FILE = ',ZREF, ' ; ARGUMENT = ',PREF
-            ENDIF
-          ENDIF
+  IF (KINF == 0) THEN
+    IF(INIVER /= KFLEV) THEN
+      WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '&
+       &,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
+      IERR=1
+    ELSE
+      ZEPS=PEPS*10._JPRB*MAX(ZREF,PREF)
+      IERRA=0
+      DO JFLEV = 0,KFLEV
+        IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF) > ZEPS) THEN
+          WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',&
+           &'LEVEL ',JFLEV,' : ',&
+           &'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)
+          IERRA=1
+          IERR=1
         ENDIF
-
-
-        IF(IERR.NE.0) THEN
-          CALL ABOR1('CHIEN: ABOR1 CALLED')
+        IF(ABS(ZVBH(JFLEV)-PVBH(JFLEV)) > PEPS) THEN
+          WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',&
+           &'LEVEL ',JFLEV,' : ',&
+           &'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)
+          IERR=1
         ENDIF
+      ENDDO
+      IF (IERRA /= 0) THEN
+        WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',&
+         &'FILE = ',ZREF, ' ; ARGUMENT = ',PREF
+      ENDIF
+    ENDIF
+  ENDIF
 
 
-      ELSEIF(KINF.EQ.1) THEN
+  IF(IERR /= 0) THEN
+    CALL ABOR1('CHIEN: ABOR1 CALLED')
+  ENDIF
+
+
+ELSEIF(KINF == 1) THEN
 
 
 !*       4.    Bring back information from file
@@ -382,61 +425,62 @@
 
 !*      4.1  Pole of dilatation, stretching, truncation, coef. A, B
 
-        KHTYP  = IHTYP
-        KQUAD  = IQUADF
-        KTYPTR = ITYPTR
-        PCODIL = ZCODIL
-        PSLAPO = ZSLAPO
-        PLOCEN = SIGN(1.,ZSLOPO)*ACOS(ZCLOPO)
-        KTRONC = ITRONC
-        KFLEV  = INIVER
-        PREF   = ZREF
-        DO JLEV = 0,KFLEV
-          PVALH(JLEV) = ZVALH(JLEV)
-          PVBH(JLEV)  = ZVBH(JLEV)
-        ENDDO
+  KHTYP  = IHTYP
+  KQUAD  = IQUADF
+  KTYPTR = ITYPTR
+  PCODIL = ZCODIL
+  PSLAPO = ZSLAPO
+  PLOCEN = SIGN(_ONE_,ZSLOPO)*ACOS(ZCLOPO)
+  KTRONC = ITRONC
+  KFLEV  = INIVER
+  PREF   = ZREF
+  DO JLEV = 0,KFLEV
+    PVALH(JLEV) = ZVALH(JLEV)
+    PVBH(JLEV)  = ZVBH(JLEV)
+  ENDDO
 
 !*      4.2  Latitudes and longitudes.
 
-        KNXLON = INXLON
-        IF(LDFICP) THEN
-          KDGL = IDGL
-          DO JL= 0, IDGNH
-            PSINLA(JL) = ZSINLA(JL+1)
-            KNLOPA(JL) = INLOPA(JL+1)
-            KNOZPA(JL) = INOZPA(JL+1)
-          ENDDO
-          DO JL=0, IDGNH
-            PSINLA(KDGL+1 - JL) =  - ZSINLA(JL+1)
-            KNLOPA(KDGL+1 - JL) = INLOPA(JL+1)
-            KNOZPA(KDGL+1 - JL) = INOZPA(JL+1)
-          ENDDO
-        ELSE
-          KDGL = IDGL
-          DO JL= 1, IDGNH
-            PSINLA(JL) = ZSINLA(JL)
-            KNLOPA(JL) = INLOPA(JL)
-            KNOZPA(JL) = INOZPA(JL)
-          ENDDO
-          DO JL=1, IDGNH
-            PSINLA(KDGL - JL + 1) =  - ZSINLA(JL)
-            KNLOPA(KDGL - JL + 1) = INLOPA(JL)
-            KNOZPA(KDGL - JL + 1) = INOZPA(JL)
-          ENDDO
-          PSINLA(0) = 1.
-          PSINLA(KDGL+1) =  - 1.
-          KNLOPA(0) = INLOPA(1)
-          KNLOPA(KDGL+1) = INLOPA(1)
-          KNOZPA(0) = INOZPA(1)
-          KNOZPA(KDGL+1) = INOZPA(1)
-        ENDIF
+  KNXLON = INXLON
+  IF(LDFICP) THEN
+    KDGL = IDGL
+    DO JL= 0, IDGNH
+      PSINLA(JL) = ZSINLA(JL+1)
+      KNLOPA(JL) = INLOPA(JL+1)
+      KNOZPA(JL) = INOZPA(JL+1)
+    ENDDO
+    DO JL=0, IDGNH
+      PSINLA(KDGL+1 - JL) =  - ZSINLA(JL+1)
+      KNLOPA(KDGL+1 - JL) = INLOPA(JL+1)
+      KNOZPA(KDGL+1 - JL) = INOZPA(JL+1)
+    ENDDO
+  ELSE
+    KDGL = IDGL
+    DO JL= 1, IDGNH
+      PSINLA(JL) = ZSINLA(JL)
+      KNLOPA(JL) = INLOPA(JL)
+      KNOZPA(JL) = INOZPA(JL)
+    ENDDO
+    DO JL=1, IDGNH
+      PSINLA(KDGL - JL + 1) =  - ZSINLA(JL)
+      KNLOPA(KDGL - JL + 1) = INLOPA(JL)
+      KNOZPA(KDGL - JL + 1) = INOZPA(JL)
+    ENDDO
+    PSINLA(0) = _ONE_
+    PSINLA(KDGL+1) =  - _ONE_
+    KNLOPA(0) = INLOPA(1)
+    KNLOPA(KDGL+1) = INLOPA(1)
+    KNOZPA(0) = INOZPA(1)
+    KNOZPA(KDGL+1) = INOZPA(1)
+  ENDIF
 
-      ELSE
-        WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
-        CALL ABOR1('CHIEN: ABOR1 CALLED')
-      ENDIF
+ELSE
+  WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
+  CALL ABOR1('CHIEN: ABOR1 CALLED')
+ENDIF
 
-      RETURN
-      END SUBROUTINE CHIEN
+RETURN
+END SUBROUTINE CHIEN
+
 
 

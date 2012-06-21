@@ -1,5 +1,5 @@
-      SUBROUTINE EASREBAD(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,  
-     +                                     PFFT,PGPB,PBUF)
+SUBROUTINE EASREBAD(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,  &
+                                    &PFFT,PGPB,PBUF)
 !
 !**** *EASREBAD* - Interface between the Fourier buffers and the temporary
 !                         working array of FFT - adjoint
@@ -50,14 +50,30 @@
 !       
 !     ------------------------------------------------------------------
 !
-      USE YOMDIM   , ONLY : NDGLG
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGLG
+USE YEMDIM   , ONLY : NDGLSUR
 !
 !
-      REAL PGPB(:)
-      REAL PFFT(NDGLSUR,2*KFIELD)
-      REAL PBUF(KLENB,NDGLG)
-      INTEGER KSTAB(:)
-      LOGICAL LDIO
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KLENB
+INTEGER_M :: KLENGPB
+INTEGER_M :: KM
+INTEGER_M :: KMLOC
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIO
+
+REAL_B :: PGPB(:)
+REAL_B :: PFFT(NDGLSUR,2*KFIELD)
+REAL_B :: PBUF(KLENB,NDGLG)
+INTEGER_M :: KSTAB(:)
+LOGICAL LDIO
 ! === END OF INTERFACE BLOCK ===
-      END SUBROUTINE EASREBAD
+END SUBROUTINE EASREBAD

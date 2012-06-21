@@ -1,19 +1,19 @@
-      SUBROUTINE PREINTSAD(KDLEN,KSET,
-     &                     PRESH,PRESF,
-     &                     PUF,PVF,PTF,PQF,PQN,
-     &                     PTS,
-     &                     PCP,PRF,PKAP,
-     &                     PLNPR,PALPH,
-     &                     PCPTGZ,PCPTS,PBN,PBH,PBM,
-     &                     PAPHI,PZ0,PWS,PVEG,PWL,PSN,
-     &                     PRESH5,PRESF5,
-     &                     PUF5,PVF5,PTF5,PQF5,PQN5,
-     &                     PES5,PQS5,PCPTGZ5,PCPTS5,
-     &                     PZ05,PWS5,PVEG5,PWL5,PSN5,PSLM5,
-     &                     PTS5,
-     &                     PLNPR5,PALPH5,
-     &                     PAPHI5,PWET5,PCP5,PRF5,PKAP5,
-     &                     PRI5,PBN5,PBM5,PBH5)
+SUBROUTINE PREINTSAD(KDLEN,KSET,&
+                     &PRESH,PRESF,&
+                     &PUF,PVF,PTF,PQF,PQN,&
+                     &PTS,&
+                     &PCP,PRF,PKAP,&
+                     &PLNPR,PALPH,&
+                     &PCPTGZ,PCPTS,PBN,PBH,PBM,&
+                     &PAPHI,PZ0,PWS,PVEG,PWL,PSN,&
+                     &PRESH5,PRESF5,&
+                     &PUF5,PVF5,PTF5,PQF5,PQN5,&
+                     &PES5,PQS5,PCPTGZ5,PCPTS5,&
+                     &PZ05,PWS5,PVEG5,PWL5,PSN5,PSLM5,&
+                     &PTS5,&
+                     &PLNPR5,PALPH5,&
+                     &PAPHI5,PWET5,PCP5,PRF5,PKAP5,&
+                     &PRI5,PBN5,PBM5,PBH5)
 
 !****  PREINTSAD  - ADJOINT OF PREINTS
 
@@ -119,148 +119,149 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMMVO   , ONLY : GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,
-     &            GOSWL    ,GSCTS    ,GSCZ0
-      USE YOMOBA   , ONLY : MAPOMM
-      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
-      USE YOMOBS   , ONLY : LSCASUR
-      USE YOMCTOBS , ONLY : ECVEGE
-      USE YOMCST   , ONLY : RG
-      USE YOMCOCTP , ONLY : NSCATT
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      INTEGER, INTENT(IN) :: KSET,KDLEN
-      REAL
-     & PRESH5  (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )
-     & ,PALPH5  (KDLEN,  NFLEVG ),PLNPR5  (KDLEN,  NFLEVG )
-     & ,PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )
-     & ,PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )
-     & ,PQS5    (KDLEN          ),PTS5    (KDLEN          )
-     & ,PAPHI5  (KDLEN,NFLEVG   ),PZ05    (KDLEN          )
-     & ,PWET5   (KDLEN          ),PRI5    (KDLEN          )
-     & ,PBN5    (KDLEN          ),PBM5    (KDLEN          )
-     & ,PBH5    (KDLEN          ),PCPTGZ5 (KDLEN          )
-     & ,PWS5    (KDLEN          ),PCPTS5  (KDLEN          )
-     & ,PWL5    (KDLEN          ),PVEG5   (KDLEN          )
-     & ,PSN5    (KDLEN          ),PSLM5   (KDLEN          )
-     & ,PRF5    (KDLEN,NFLEVG   ),PCP5    (KDLEN,NFLEVG   )
-     & ,PKAP5   (KDLEN,NFLEVG   ),PQN5    (KDLEN,0:NFLEVG )
-     & ,PES5    (KDLEN,2        ),ZAPHIH5 (KDLEN,0:NFLEVG )
-      REAL
-     & PRESH   (KDLEN,0:NFLEVG ),PRESF   (KDLEN,  NFLEVG )
-     & ,PALPH   (KDLEN,  NFLEVG ),PLNPR   (KDLEN,  NFLEVG )
-     & ,PUF     (KDLEN,  NFLEVG ),PVF     (KDLEN,  NFLEVG )
-     & ,PTF     (KDLEN,  NFLEVG ),PQF     (KDLEN,  NFLEVG )
-     & ,ZQS     (KDLEN          ),ZAPHIH  (KDLEN,0:NFLEVG )
-     & ,PCPTGZ  (KDLEN          ),PCPTS   (KDLEN          )
-     & ,PWS     (KDLEN          ),PZ0     (KDLEN          )
-     & ,PWL     (KDLEN          ),PVEG    (KDLEN          )
-     & ,PSN     (KDLEN          ),PAPHI   (KDLEN,NFLEVG   )
-     & ,ZWET    (KDLEN          ),PTS     (KDLEN          )
-     & ,ZFLDH   (KDLEN,0:NFLEVG ),PRF     (KDLEN,NFLEVG   )
-     & ,PCP     (KDLEN,NFLEVG   ),PKAP    (KDLEN,NFLEVG   )
-     & ,PQN     (KDLEN,  NFLEVG ),PBH     (KDLEN          )
-     & ,PBN     (KDLEN          ),PBM     (KDLEN          )
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMO  , ONLY : NMXLEN
+USE YOMMVO   , ONLY : GOSTS    ,GOSWS    ,GOSSN    ,GOSZ0    ,&
+            &GOSWL    ,GSCTS    ,GSCZ0
+USE YOMOBA   , ONLY : MAPOMM
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+USE YOMOBS   , ONLY : LSCASUR
+USE YOMCTOBS , ONLY : ECVEGE
+USE YOMCST   , ONLY : RG
+USE YOMCOCTP , ONLY : NSCATT
 
-      INTEGER IOBSTYPE,IABNOB,IPOSM,ILEN
-     &       ,JOBS,JLEV
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN) :: KSET,KDLEN
+REAL_B ::&
+ &PRESH5  (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )&
+ &,PALPH5  (KDLEN,  NFLEVG ),PLNPR5  (KDLEN,  NFLEVG )&
+ &,PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )&
+ &,PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )&
+ &,PQS5    (KDLEN          ),PTS5    (KDLEN          )&
+ &,PAPHI5  (KDLEN,NFLEVG   ),PZ05    (KDLEN          )&
+ &,PWET5   (KDLEN          ),PRI5    (KDLEN          )&
+ &,PBN5    (KDLEN          ),PBM5    (KDLEN          )&
+ &,PBH5    (KDLEN          ),PCPTGZ5 (KDLEN          )&
+ &,PWS5    (KDLEN          ),PCPTS5  (KDLEN          )&
+ &,PWL5    (KDLEN          ),PVEG5   (KDLEN          )&
+ &,PSN5    (KDLEN          ),PSLM5   (KDLEN          )&
+ &,PRF5    (KDLEN,NFLEVG   ),PCP5    (KDLEN,NFLEVG   )&
+ &,PKAP5   (KDLEN,NFLEVG   ),PQN5    (KDLEN,0:NFLEVG )&
+ &,PES5    (KDLEN,2        ),ZAPHIH5 (KDLEN,0:NFLEVG )
+REAL_B ::&
+ &PRESH   (KDLEN,0:NFLEVG ),PRESF   (KDLEN,  NFLEVG )&
+ &,PALPH   (KDLEN,  NFLEVG ),PLNPR   (KDLEN,  NFLEVG )&
+ &,PUF     (KDLEN,  NFLEVG ),PVF     (KDLEN,  NFLEVG )&
+ &,PTF     (KDLEN,  NFLEVG ),PQF     (KDLEN,  NFLEVG )&
+ &,ZQS     (KDLEN          ),ZAPHIH  (KDLEN,0:NFLEVG )&
+ &,PCPTGZ  (KDLEN          ),PCPTS   (KDLEN          )&
+ &,PWS     (KDLEN          ),PZ0     (KDLEN          )&
+ &,PWL     (KDLEN          ),PVEG    (KDLEN          )&
+ &,PSN     (KDLEN          ),PAPHI   (KDLEN,NFLEVG   )&
+ &,ZWET    (KDLEN          ),PTS     (KDLEN          )&
+ &,ZFLDH   (KDLEN,0:NFLEVG ),PRF     (KDLEN,NFLEVG   )&
+ &,PCP     (KDLEN,NFLEVG   ),PKAP    (KDLEN,NFLEVG   )&
+ &,PQN     (KDLEN,  NFLEVG ),PBH     (KDLEN          )&
+ &,PBN     (KDLEN          ),PBM     (KDLEN          )
+
+INTEGER_M :: IOBSTYPE,IABNOB,IPOSM,ILEN,JOBS,JLEV
 
 !     ------------------------------------------------------------------
 
 !*        1. ARRAYS INITIALIZATION
 
-      ILEN     = MLNSET(KSET)
-      IOBSTYPE = MOD(MTYPOB(KSET),100)
-      IF(IOBSTYPE.EQ.NSCATT .AND. .NOT.LSCASUR) GOTO 3
+ILEN     = MLNSET(KSET)
+IOBSTYPE = MOD(MTYPOB(KSET),100)
+IF(IOBSTYPE == NSCATT .AND. .NOT.LSCASUR) GOTO 3
 
-      DO  JOBS = 1,ILEN
-        ZQS(JOBS)=0.
-        ZWET(JOBS)=0.
-      ENDDO
+DO  JOBS = 1,ILEN
+  ZQS(JOBS)=_ZERO_
+  ZWET(JOBS)=_ZERO_
+ENDDO
 
-      DO JLEV=0,NFLEVG
-        DO JOBS=1,ILEN
-          ZAPHIH5(JOBS,JLEV)=0.
-          ZAPHIH(JOBS,JLEV)=0.
-          ZFLDH(JOBS,JLEV)=0.0
-        ENDDO
-      ENDDO
+DO JLEV=0,NFLEVG
+  DO JOBS=1,ILEN
+    ZAPHIH5(JOBS,JLEV)=_ZERO_
+    ZAPHIH(JOBS,JLEV)=_ZERO_
+    ZFLDH(JOBS,JLEV)=_ZERO_
+  ENDDO
+ENDDO
 
-      CALL GPGEO(KDLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),
-     &             PRF5,PLNPR5,PALPH5)
+CALL GPGEO(KDLEN,1,ILEN,NFLEVG,ZAPHIH5,PAPHI5,PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
 !*         2. ADJOINT OF THE TANGENT LINEAR OF
 !             THE THERMODINAMIC VARIABLES AND DRAG COEFFICIENTS
-      CALL EXCHCOAD    (
-     & KDLEN,1,ILEN,NFLEVG,
-     & PQN5(1,NFLEVG),PTF5(1,NFLEVG),
-     & PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),
-     & PTS5,PQN(1,NFLEVG),PTF(1,NFLEVG),
-     & PAPHI(1,NFLEVG),ZAPHIH(1,NFLEVG),PRF(1,NFLEVG),PTS,
-     & PUF5(1,NFLEVG),PVF5(1,NFLEVG),PZ05,
-     & PUF(1,NFLEVG),PVF(1,NFLEVG),PZ0,
-     & PWET5,PQS5,
-     & ZWET,ZQS,
-     & PRI5,
-     & PBN,PBM,PBH)
-      CALL SURBOUNDAD  (
-     & KDLEN,1,ILEN,NFLEVG,
-     & PQN5(1,NFLEVG),PTF5(1,NFLEVG),PTS5,PRESH5(1,NFLEVG),
-     & PQN(1,NFLEVG),PTF(1,NFLEVG),PTS,PRESH(1,NFLEVG),
-     & PAPHI(1,NFLEVG),
-     & PWS5,PVEG5,PWL5,PSN5,PSLM5,
-     & PWS,PVEG,PWL,PSN,
-     & PES5(1,1),PWET5,PQS5,
-     & ZWET,ZQS,
-     & PCPTGZ,PCPTS)
+CALL EXCHCOAD    (&
+ &KDLEN,1,ILEN,NFLEVG,&
+ &PQN5(1,NFLEVG),PTF5(1,NFLEVG),&
+ &PAPHI5(1,NFLEVG),ZAPHIH5(1,NFLEVG),PRF5(1,NFLEVG),&
+ &PTS5,PQN(1,NFLEVG),PTF(1,NFLEVG),&
+ &PAPHI(1,NFLEVG),ZAPHIH(1,NFLEVG),PRF(1,NFLEVG),PTS,&
+ &PUF5(1,NFLEVG),PVF5(1,NFLEVG),PZ05,&
+ &PUF(1,NFLEVG),PVF(1,NFLEVG),PZ0,&
+ &PWET5,PQS5,&
+ &ZWET,ZQS,&
+ &PRI5,&
+ &PBN,PBM,PBH)
+CALL SURBOUNDAD  (&
+ &KDLEN,1,ILEN,NFLEVG,&
+ &PQN5(1,NFLEVG),PTF5(1,NFLEVG),PTS5,PRESH5(1,NFLEVG),&
+ &PQN(1,NFLEVG),PTF(1,NFLEVG),PTS,PRESH(1,NFLEVG),&
+ &PAPHI(1,NFLEVG),&
+ &PWS5,PVEG5,PWL5,PSN5,PSLM5,&
+ &PWS,PVEG,PWL,PSN,&
+ &PES5(1,1),PWET5,PQS5,&
+ &ZWET,ZQS,&
+ &PCPTGZ,PCPTS)
 
-      CALL QNEGAD(KDLEN,1,ILEN,NFLEVG,
-     &            PQF5(1,NFLEVG),PQF(1,NFLEVG),PQN(1,NFLEVG))
+CALL QNEGAD(KDLEN,1,ILEN,NFLEVG,PQF5(1,NFLEVG),PQF(1,NFLEVG),PQN(1,NFLEVG))
 
 !*          2.1  ADJOINT OF THE ROUGHNESS LENGTH OVER SEA
 
-      CALL ROUSEAAD(NMXLEN,1,ILEN,NFLEVG,
-     &             PAPHI5(1,NFLEVG),PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,
-     &             PAPHI(1,NFLEVG),PUF(1,NFLEVG),PVF(1,NFLEVG),
-     &             PZ0)
+CALL ROUSEAAD(NMXLEN,1,ILEN,NFLEVG,&
+             &PAPHI5(1,NFLEVG),PUF5(1,NFLEVG),PVF5(1,NFLEVG),PSLM5,&
+             &PAPHI(1,NFLEVG),PUF(1,NFLEVG),PVF(1,NFLEVG),&
+             &PZ0)
 
 !*          2.2  ADJOINT OF THE POST-PROCESSING OF THE GEOPOTENTIAL
 
-      CALL GPGEOAD(KDLEN,1,ILEN,NFLEVG,ZAPHIH,PAPHI,PTF,PRF,
-     &           PLNPR,PALPH,PTF5(1,1),PRF5,PLNPR5,PALPH5)
+CALL GPGEOAD(KDLEN,1,ILEN,NFLEVG,ZAPHIH,PAPHI,PTF,PRF,&
+           &PLNPR,PALPH,PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
 !     ------------------------------------------------------------------
 
 !*       3.       ADD THE GRADIENT TO GOM-ARRAYS
 !                 ------------------------------
 
- 3    CONTINUE
+3 CONTINUE
 !OCL NOVREC
-      DO  JOBS = 1,ILEN
-        IABNOB = MABNOB(JOBS,KSET)
-        IPOSM = MAPOMM(IABNOB)
+DO  JOBS = 1,ILEN
+  IABNOB = MABNOB(JOBS,KSET)
+  IPOSM = MAPOMM(IABNOB)
 
-        IF(IOBSTYPE.EQ.NSCATT) THEN
-          GSCTS (IPOSM)=GSCTS (IPOSM)+PTS(JOBS)
-          GSCZ0 (IPOSM)=GSCZ0 (IPOSM)+PZ0(JOBS)/RG
-          ECVEGE(IABNOB)=PVEG(JOBS)
-        ELSE
-          GOSTS (IPOSM)=GOSTS (IPOSM)+PTS(JOBS)
-          GOSWS (IPOSM)=GOSWS (IPOSM)+PWS(JOBS)/1000.
-          ECVEGE(IABNOB)=PVEG(JOBS)
-          GOSWL (IPOSM)=GOSWL (IPOSM)+PWL(JOBS)/2000.
-          GOSSN (IPOSM)=GOSSN (IPOSM)+PSN(JOBS)/1000.
-          GOSZ0 (IPOSM)=GOSZ0 (IPOSM)+PZ0(JOBS)/RG
-        ENDIF
+  IF(IOBSTYPE == NSCATT) THEN
+    GSCTS (IPOSM)=GSCTS (IPOSM)+PTS(JOBS)
+    GSCZ0 (IPOSM)=GSCZ0 (IPOSM)+PZ0(JOBS)/RG
+    ECVEGE(IABNOB)=PVEG(JOBS)
+  ELSE
+    GOSTS (IPOSM)=GOSTS (IPOSM)+PTS(JOBS)
+    GOSWS (IPOSM)=GOSWS (IPOSM)+PWS(JOBS)/1000._JPRB
+    ECVEGE(IABNOB)=PVEG(JOBS)
+    GOSWL (IPOSM)=GOSWL (IPOSM)+PWL(JOBS)/2000._JPRB
+    GOSSN (IPOSM)=GOSSN (IPOSM)+PSN(JOBS)/1000._JPRB
+    GOSZ0 (IPOSM)=GOSZ0 (IPOSM)+PZ0(JOBS)/RG
+  ENDIF
 
-      ENDDO
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        4.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PREINTSAD
+RETURN
+END SUBROUTINE PREINTSAD

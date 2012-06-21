@@ -1,4 +1,20 @@
-      SUBROUTINE FINOEREV(PERERR,POBSERR,PMDI,PFINOERR)
+SUBROUTINE FINOEREV(PERERR,POBSERR,PMDI,PFINOERR)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PERERR
+REAL_B :: PFINOERR
+REAL_B :: PMDI
+REAL_B :: POBSERR
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZOERRSQ, ZPERRSQ
+
 
 !****  SUBROUTINE FINOEREV - EVALUATE FINAL PRE-PROCESSING OBS. ERROR
 
@@ -38,15 +54,14 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
 !*
 
 !        0.       PRESET
 !                 ------
 
-      PFINOERR = PMDI
-      ZPERRSQ  = PMDI
-      ZOERRSQ  = PMDI
+PFINOERR = PMDI
+ZPERRSQ  = PMDI
+ZOERRSQ  = PMDI
 !*
 !-----------------------------------------------------------------------
 
@@ -57,38 +72,38 @@
 
 !*          1.0   BOTH ERRORS MISSING
 
-      IF(PERERR .EQ.PMDI.AND.
-     &   POBSERR.EQ.PMDI     )                     GO TO 2
+IF(PERERR  == PMDI.AND.POBSERR == PMDI     )                     GO TO 2
 
 !*          1.1   SQUARE PERSISTENCE ERROR
 
-      IF(PERERR .EQ.PMDI)                          GO TO 120
-      ZPERRSQ  = PERERR**2
+IF(PERERR  == PMDI)                          GO TO 120
+ZPERRSQ  = PERERR**2
 
 !*          1.2   SQUARE OBSERVATION ERROR
 
- 120  CONTINUE
-      IF(POBSERR.EQ.PMDI)                          GO TO 130
-      ZOERRSQ  = POBSERR**2
+120 CONTINUE
+IF(POBSERR == PMDI)                          GO TO 130
+ZOERRSQ  = POBSERR**2
 
 !*          1.3   FINAL OBSERVATION ERROR
 
- 130  CONTINUE
-      IF(ZPERRSQ.EQ.PMDI)       THEN
-        PFINOERR = POBSERR
-      ELSEIF(ZOERRSQ.EQ.PMDI)  THEN
-        PFINOERR = PERERR
-      ELSE
-        PFINOERR = SQRT(ZPERRSQ+ZOERRSQ)
-      ENDIF
+130 CONTINUE
+IF(ZPERRSQ == PMDI)       THEN
+  PFINOERR = POBSERR
+ELSEIF(ZOERRSQ == PMDI)  THEN
+  PFINOERR = PERERR
+ELSE
+  PFINOERR = SQRT(ZPERRSQ+ZOERRSQ)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
- 2    CONTINUE
-      RETURN
-      END SUBROUTINE FINOEREV
+2 CONTINUE
+RETURN
+END SUBROUTINE FINOEREV
+
 
 

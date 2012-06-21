@@ -1,7 +1,11 @@
-      MODULE YOMMARS
+MODULE YOMMARS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !       JPFILN : max. number of files that can be read
 !       JPXDATE: max. number of different dates that can be extracted from 
@@ -17,16 +21,16 @@
 !       IP2    : time period 2
 !       ITRI   : time range indicator
 !  ****** index 0 indicates the value to be written on file *******
-      INTEGER, PARAMETER :: JPFILN=10 
-      CHARACTER*80 CLFILN(JPFILN) 
-      INTEGER, PARAMETER :: JPXDATE=10 
-      INTEGER IYY(0:JPXDATE) 
-      INTEGER IMM(0:JPXDATE) 
-      INTEGER IDD(0:JPXDATE) 
-      INTEGER IHH(0:JPXDATE) 
-      INTEGER INN(0:JPXDATE) 
-      INTEGER ITUI(0:JPXDATE) 
-      INTEGER IP1(0:JPXDATE) 
-      INTEGER IP2(0:JPXDATE) 
-      INTEGER ITRI(0:JPXDATE) 
-      END MODULE YOMMARS
+INTEGER_M, PARAMETER :: JPFILN=10
+CHARACTER*80 CLFILN(JPFILN)
+INTEGER_M, PARAMETER :: JPXDATE=10
+INTEGER_M :: IYY(0:JPXDATE)
+INTEGER_M :: IMM(0:JPXDATE)
+INTEGER_M :: IDD(0:JPXDATE)
+INTEGER_M :: IHH(0:JPXDATE)
+INTEGER_M :: INN(0:JPXDATE)
+INTEGER_M :: ITUI(0:JPXDATE)
+INTEGER_M :: IP1(0:JPXDATE)
+INTEGER_M :: IP2(0:JPXDATE)
+INTEGER_M :: ITRI(0:JPXDATE)
+END MODULE YOMMARS

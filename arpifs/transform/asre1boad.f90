@@ -1,4 +1,4 @@
-      SUBROUTINE ASRE1BOAD(KFIELD,KM,PAOA,PSOA,PREEL)
+SUBROUTINE ASRE1BOAD(KFIELD,KM,PAOA,PSOA,PREEL)
 
 !**** *ASRE1BAD* - Recombine antisymmetric and symmetric parts, adjoint
 
@@ -44,54 +44,69 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI3
-      USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLEI3
+USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
 
 
-      REAL PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
-      REAL PREEL(NBDYSZ,KFIELD)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KM
+
+
+
+
+REAL_B :: PSOA(0:NLEI3,2*KFIELD),      PAOA(0:NLEI3,2*KFIELD)
+REAL_B :: PREEL(NBDYSZ,KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGLS, II, IJI, IJR, IR, ISL, JFLD, JGL, JJ, JK
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    RECOMBINATION  OF SYMMETRIC AND ANTSYMMETRIC PARTS.
 !              ---------------------------------------------------
-      IR=2*KM
-      II=2*KM+1
-      ISL=NDGNH-NDGLU(KM)+1
-      ISL=MAX(ISL,1)
+IR=2*KM
+II=2*KM+1
+ISL=NDGNH-NDGLU(KM)+1
+ISL=MAX(ISL,1)
 
 !     Security
-      DO JJ=0,NLEI3
-        DO JK=1,2*KFIELD
-          PSOA(JJ,JK)=0.
-          PAOA(JJ,JK)=0.
-        ENDDO
-      ENDDO
+DO JJ=0,NLEI3
+  DO JK=1,2*KFIELD
+    PSOA(JJ,JK)=_ZERO_
+    PAOA(JJ,JK)=_ZERO_
+  ENDDO
+ENDDO
 
 !*       1.1      RECOMBINE
 
-      DO JFLD=1,KFIELD
-        IJR=2*(JFLD-1)+1
-        IJI=IJR+1
+DO JFLD=1,KFIELD
+  IJR=2*(JFLD-1)+1
+  IJI=IJR+1
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JGL=ISL,NDGNH
-          IGLS=NDGL+1-JGL
-          PSOA(JGL,IJI)= PREEL(II+1+NSTAGP(IGLS),JFLD)+
-     &     PREEL(II+1+NSTAGP(JGL) ,JFLD)
-          PAOA(JGL,IJI)=-PREEL(II+1+NSTAGP(IGLS),JFLD)+
-     &     PREEL(II+1+NSTAGP(JGL) ,JFLD)
-          PSOA(JGL,IJR)= PREEL(IR+1+NSTAGP(IGLS),JFLD)+
-     &     PREEL(IR+1+NSTAGP(JGL) ,JFLD)
-          PAOA(JGL,IJR)=-PREEL(IR+1+NSTAGP(IGLS),JFLD)+
-     &     PREEL(IR+1+NSTAGP(JGL) ,JFLD)
-        ENDDO
-      ENDDO
+  DO JGL=ISL,NDGNH
+    IGLS=NDGL+1-JGL
+    PSOA(JGL,IJI)= PREEL(II+1+NSTAGP(IGLS),JFLD)+&
+     &PREEL(II+1+NSTAGP(JGL) ,JFLD)
+    PAOA(JGL,IJI)=-PREEL(II+1+NSTAGP(IGLS),JFLD)+&
+     &PREEL(II+1+NSTAGP(JGL) ,JFLD)
+    PSOA(JGL,IJR)= PREEL(IR+1+NSTAGP(IGLS),JFLD)+&
+     &PREEL(IR+1+NSTAGP(JGL) ,JFLD)
+    PAOA(JGL,IJR)=-PREEL(IR+1+NSTAGP(IGLS),JFLD)+&
+     &PREEL(IR+1+NSTAGP(JGL) ,JFLD)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ASRE1BOAD
+RETURN
+END SUBROUTINE ASRE1BOAD
+
 

@@ -1,5 +1,5 @@
-      SUBROUTINE CAV1AS(KPROMA,KNBPT,KTASK,PSLN,PGP,PESIG,PCAGUE,
-     &                  PGELAT,PGELAM,PGNORDL,PGNORDM,PGM,PRCORI)
+SUBROUTINE CAV1AS(KPROMA,KNBPT,KTASK,PSLN,PGP,PESIG,PCAGUE,&
+                  &PGELAT,PGELAM,PGNORDL,PGNORDM,PGM,PRCORI)
 !****-------------------------------------------------------------------
 !****   CAV1AS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE VENT A 10M
 !****   ------
@@ -25,105 +25,122 @@
 !     --------
 !****---------------------------------------------------------------------
 
-      USE PARDIMO  , ONLY : JPNOTP
-      USE YOMDIM   , ONLY : NFLEVG
-      USE QAPAVU   , ONLY : JPPXU    ,JPPXV
-      USE YOMCST   , ONLY : ROMEGA
-      USE YOMDPHY  , ONLY : NGP
-      USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAV1
-      USE QADOCK   , ONLY : QDSTVA   ,MINMA
-      USE QADIAG   , ONLY : RCATSL
-      USE PTRGP0   , ONLY : MCANRI0
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE PARDIMO  , ONLY : JPNOTP
+USE YOMDIM   , ONLY : NFLEVG
+USE QAPAVU   , ONLY : JPPXU    ,JPPXV
+USE YOMCST   , ONLY : ROMEGA
+USE YOMDPHY  , ONLY : NGP
+USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAV1
+USE QADOCK   , ONLY : QDSTVA   ,MINMA
+USE QADIAG   , ONLY : RCATSL
+USE PTRGP0   , ONLY : MCANRI0
 
-      REAL PSLN(KPROMA), PGP(KPROMA,NGP), PRCORI(KNBPT)
-      REAL PGELAT(KNBPT), PGELAM(KNBPT), PGNORDL(KNBPT), PGNORDM(KNBPT)
-      REAL PESIG(2*NFLEVG+1,KNBPT), PCAGUE(2,KNBPT), PGM(KNBPT)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNBPT
+INTEGER_M :: KPROMA
+INTEGER_M :: KTASK
+
+
+
+REAL_B :: PSLN(KPROMA), PGP(KPROMA,NGP), PRCORI(KNBPT)
+REAL_B :: PGELAT(KNBPT), PGELAM(KNBPT), PGNORDL(KNBPT), PGNORDM(KNBPT)
+REAL_B :: PESIG(2*NFLEVG+1,KNBPT), PCAGUE(2,KNBPT), PGM(KNBPT)
 
 !     INM    : NOMBRE DE PREDICTEURS PAR PREDICTANT.
 !     INBPR  : NOMBRE DE PREDICTEURS PAR POINTS D'ANALYSE.
 
-      REAL    ZDSTVA(JPNOTP)
-      INTEGER INM(2), INBPR(KNBPT), INXI(2), INLXI
+REAL_B ::    ZDSTVA(JPNOTP)
+INTEGER_M :: INM(2), INBPR(KNBPT), INXI(2), INLXI
 
 !     ZETIRE : FONCTION DE STRETCHING POUR LES STATS HORIZONTALES
 !     ZSIGPS : EN GENERAL, ECART TYPES D'ERREUR DE L'EBAUCHE
 !     ZRESIA : RESIDUS ANALYSES.
 !     ZSIGA  : ECART TYPES D'ERREUR D'ANALYSE.
 
-      REAL ZGNORDM(KNBPT), ZGNORDL(KNBPT)
-      REAL ZSIGPS(KNBPT*2)
-      REAL ZRESIA(KNBPT*2), ZSIGA(KNBPT*2)
+REAL_B :: ZGNORDM(KNBPT), ZGNORDL(KNBPT)
+REAL_B :: ZSIGPS(KNBPT*2)
+REAL_B :: ZRESIA(KNBPT*2), ZSIGA(KNBPT*2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IANTY, IQUOI, Ixx, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCORMIN, ZDELPI, Zxxx
+
 
 !**----------------------------------------------------------------------
 !**       1. Initialisations.
 !**          ---------------
 
-      RCATSL(:,1,KTASK) = 0.
+RCATSL(:,1,KTASK) = _ZERO_
 
-      ZGNORDM(:) = PGNORDM(:)/PGM(:)
-      ZGNORDL(:) = PGNORDL(:)/PGM(:)
+ZGNORDM(:) = PGNORDM(:)/PGM(:)
+ZGNORDL(:) = PGNORDL(:)/PGM(:)
 
 !**---------------------------------------------------------------------
 !**       2. Initialisation des statistiques de l'ebauche.
 !**          --------------------------------------------
 
-      DO JROF = 1 , KNBPT
-        ZSIGPS(JROF) = PESIG(NFLEVG,JROF)/MAX(ROMEGA,ABS(PRCORI(JROF)))
-        ZSIGPS(JROF+KNBPT) = PESIG(NFLEVG,JROF)
-     &                     / MAX(ROMEGA,ABS(PRCORI(JROF)))
-      ENDDO
+DO JROF = 1 , KNBPT
+  ZSIGPS(JROF) = PESIG(NFLEVG,JROF)/MAX(ROMEGA,ABS(PRCORI(JROF)))
+  ZSIGPS(JROF+KNBPT) = PESIG(NFLEVG,JROF)/ MAX(ROMEGA,ABS(PRCORI(JROF)))
+ENDDO
 
 !**---------------------------------------------------------------------
 !**       3. Initialisation des parametres.
 !**          -----------------------------
 
-      IQUOI = -1
-      IANTY = 0
+IQUOI = -1
+IANTY = 0
 
-      INLXI = 2
-      INXI(1) = JPPXU
-      INXI(2) = JPPXV
+INLXI = 2
+INXI(1) = JPPXU
+INXI(2) = JPPXV
 
-      ZDELPI = 5000.
-      ZCORMIN = 0.15
+ZDELPI = 5000._JPRB
+ZCORMIN = 0.15_JPRB
 
-      ZDSTVA = 0.
+ZDSTVA = _ZERO_
 
-      ZDSTVA(1) = QDSTVA(1)
-      ZDSTVA(4) = QDSTVA(4)
-      ZDSTVA(5) = QDSTVA(5)
-      ZDSTVA(6) = QDSTVA(6)
+ZDSTVA(1) = QDSTVA(1)
+ZDSTVA(4) = QDSTVA(4)
+ZDSTVA(5) = QDSTVA(5)
+ZDSTVA(6) = QDSTVA(6)
 
-      INM(1) = MINMA(JPPXU)
-      INM(2) = MINMA(JPPXV)
+INM(1) = MINMA(JPPXU)
+INM(2) = MINMA(JPPXV)
 
 !**---------------------------------------------------------------------
 !**       4. Lancement de l'analyse par interpolation optimale.
 !**          -------------------------------------------------
 
-      CALL CANEVA(IQUOI, IANTY, KTASK,
-     &            Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,
-     &            ZCORMIN, PCAGUE, PGELAT, PGELAM,
-     &            PSLN, KNBPT, 1,
-     &            INXI(1), INLXI, NPREA(1,NAV1), NBPREA(NAV1), INM(1),
-     &            ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
+CALL CANEVA(IQUOI, IANTY, KTASK,&
+            &Zxxx, ZDSTVA(1), ZDELPI, Ixx, Ixx,&
+            &ZCORMIN, PCAGUE, PGELAT, PGELAM,&
+            &PSLN, KNBPT, 1,&
+            &INXI(1), INLXI, NPREA(1,NAV1), NBPREA(NAV1), INM(1),&
+            &ZSIGPS(1), ZRESIA(1), ZSIGA(1), INBPR(1))
 
 !**---------------------------------------------------------------------
 !**       5. Calcul des champs analyses.
 !**          --------------------------
 
-      DO JROF = 1 , KNBPT
-        PGP(JROF,MCANRI0+5) = PGP(JROF,MCANRI0+5)
-     &                      + ZGNORDM(JROF) * ZRESIA(JROF      )
-     &                      + ZGNORDL(JROF) * ZRESIA(JROF+KNBPT)
-        PGP(JROF,MCANRI0+6) = PGP(JROF,MCANRI0+6)
-     &                      - ZGNORDL(JROF) * ZRESIA(JROF      )
-     &                      + ZGNORDM(JROF) * ZRESIA(JROF+KNBPT)
-        RCATSL(JROF,1,KTASK) = REAL(INBPR(JROF))
-      ENDDO
+DO JROF = 1 , KNBPT
+  PGP(JROF,MCANRI0+5) = PGP(JROF,MCANRI0+5)&
+   &+ ZGNORDM(JROF) * ZRESIA(JROF      )&
+   &+ ZGNORDL(JROF) * ZRESIA(JROF+KNBPT)
+  PGP(JROF,MCANRI0+6) = PGP(JROF,MCANRI0+6)&
+   &- ZGNORDL(JROF) * ZRESIA(JROF      )&
+   &+ ZGNORDM(JROF) * ZRESIA(JROF+KNBPT)
+  RCATSL(JROF,1,KTASK) = REAL(INBPR(JROF),JPRB)
+ENDDO
 
 !**---------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CAV1AS
+RETURN
+END SUBROUTINE CAV1AS

@@ -1,4 +1,4 @@
-      SUBROUTINE SUPHY(KULOUT)
+SUBROUTINE SUPHY(KULOUT)
 
 !**** *SUPHY*   - Calls physic specific set-up routines
 
@@ -56,7 +56,16 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+
 !     ------------------------------------------------------------------
 
 !*       1.    Call initialization of specific physics' commons.
@@ -67,23 +76,23 @@
 !              --------------------
 
 
-      CALL SUPHMF(KULOUT)
+CALL SUPHMF(KULOUT)
 
 
 !*       1.2   ECMWF Physics
 !              -------------
 
 
-      CALL SUPHEC(KULOUT)
+CALL SUPHEC(KULOUT)
 
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize physics' flags commons.
 !              ----------------------------------
 
-      CALL SUPHYFL
+CALL SUPHYFL
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPHY
+RETURN
+END SUBROUTINE SUPHY

@@ -1,9 +1,9 @@
-      SUBROUTINE CUDUDV
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , KTOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH
-     &   , PUEN,     PVEN,     PMFU,     PMFD 
-     &   , PUU,      PUD,      PVU,      PVD
-     &   , PTENU,    PTENV  )
+SUBROUTINE CUDUDV &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, KTOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH &
+   &, PUEN,     PVEN,     PMFU,     PMFD &
+   &, PUU,      PUD,      PVU,      PVD &
+   &, PTENU,    PTENV  )
 
 
 !**** *CUDUDV* - UPDATES U AND V TENDENCIES,
@@ -58,91 +58,109 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+INTEGER_M :: KTOPM2
 
 
 
-      REAL     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PTENV(KLON,KLEV),       PTENU(KLON,KLEV),
-     &         PAPH(KLON,KLEV+1)
-      REAL     PUU(KLON,KLEV),         PUD(KLON,KLEV),
-     &         PVU(KLON,KLEV),         PVD(KLON,KLEV),
-     &         PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
-      INTEGER  KTYPE(KLON),            KCBOT(KLON)
-      LOGICAL  LDCUM(KLON)
 
-      REAL     ZMFUU(KLON,KLEV),       ZMFDU(KLON,KLEV),
-     &         ZMFUV(KLON,KLEV),       ZMFDV(KLON,KLEV)
+
+REAL_B ::     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PTENV(KLON,KLEV),       PTENU(KLON,KLEV),&
+         &PAPH(KLON,KLEV+1)
+REAL_B ::     PUU(KLON,KLEV),         PUD(KLON,KLEV),&
+         &PVU(KLON,KLEV),         PVD(KLON,KLEV),&
+         &PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
+INTEGER_M ::  KTYPE(KLON),            KCBOT(KLON)
+LOGICAL  LDCUM(KLON)
+
+REAL_B ::     ZMFUU(KLON,KLEV),       ZMFDU(KLON,KLEV),&
+         &ZMFUV(KLON,KLEV),       ZMFDV(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IK, IKB, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDUDT, ZDVDT, ZZP
+
 
 !----------------------------------------------------------------------
 
 !*    1.0          CALCULATE FLUXES AND UPDATE U AND V TENDENCIES
 !                  ----------------------------------------------
 
-      DO JK=KTOPM2,KLEV
-        IK=JK-1
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            ZMFUU(JL,JK)=PMFU(JL,JK)*(PUU(JL,JK)-PUEN(JL,IK))
-            ZMFUV(JL,JK)=PMFU(JL,JK)*(PVU(JL,JK)-PVEN(JL,IK))
-            ZMFDU(JL,JK)=PMFD(JL,JK)*(PUD(JL,JK)-PUEN(JL,IK))
-            ZMFDV(JL,JK)=PMFD(JL,JK)*(PVD(JL,JK)-PVEN(JL,IK))
-          ENDIF
-        ENDDO
-      ENDDO
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
+  IK=JK-1
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      ZMFUU(JL,JK)=PMFU(JL,JK)*(PUU(JL,JK)-PUEN(JL,IK))
+      ZMFUV(JL,JK)=PMFU(JL,JK)*(PVU(JL,JK)-PVEN(JL,IK))
+      ZMFDU(JL,JK)=PMFD(JL,JK)*(PUD(JL,JK)-PUEN(JL,IK))
+      ZMFDV(JL,JK)=PMFD(JL,JK)*(PVD(JL,JK)-PVEN(JL,IK))
+    ENDIF
+  ENDDO
+ENDDO
+DO JK=KTOPM2,KLEV
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL).AND.JK.GT.KCBOT(JL)) THEN
-            IKB=KCBOT(JL)
-            ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,JK))/
-     &       (PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
-            IF(KTYPE(JL).EQ.3) THEN
-              ZZP=ZZP**2
-            ENDIF
-            ZMFUU(JL,JK)=ZMFUU(JL,IKB)*ZZP
-            ZMFUV(JL,JK)=ZMFUV(JL,IKB)*ZZP
-            ZMFDU(JL,JK)=ZMFDU(JL,IKB)*ZZP
-            ZMFDV(JL,JK)=ZMFDV(JL,IKB)*ZZP
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL).AND.JK > KCBOT(JL)) THEN
+      IKB=KCBOT(JL)
+      ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,JK))/(PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
+      IF(KTYPE(JL) == 3) THEN
+        ZZP=ZZP**2
+      ENDIF
+      ZMFUU(JL,JK)=ZMFUU(JL,IKB)*ZZP
+      ZMFUV(JL,JK)=ZMFUV(JL,IKB)*ZZP
+      ZMFDU(JL,JK)=ZMFDU(JL,IKB)*ZZP
+      ZMFDV(JL,JK)=ZMFDV(JL,IKB)*ZZP
+    ENDIF
+  ENDDO
+ENDDO
 
 
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
 
-        IF(JK.LT.KLEV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              ZDUDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*
-     &         (ZMFUU(JL,JK+1)-ZMFUU(JL,JK)+
-     &         ZMFDU(JL,JK+1)-ZMFDU(JL,JK))
-              ZDVDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*
-     &         (ZMFUV(JL,JK+1)-ZMFUV(JL,JK)+
-     &         ZMFDV(JL,JK+1)-ZMFDV(JL,JK))
-              PTENU(JL,JK)=PTENU(JL,JK)+ZDUDT
-              PTENV(JL,JK)=PTENV(JL,JK)+ZDVDT
-            ENDIF
-          ENDDO
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        ZDUDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+         &(ZMFUU(JL,JK+1)-ZMFUU(JL,JK)+&
+         &ZMFDU(JL,JK+1)-ZMFDU(JL,JK))
+        ZDVDT=(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*&
+         &(ZMFUV(JL,JK+1)-ZMFUV(JL,JK)+&
+         &ZMFDV(JL,JK+1)-ZMFDV(JL,JK))
+        PTENU(JL,JK)=PTENU(JL,JK)+ZDUDT
+        PTENV(JL,JK)=PTENV(JL,JK)+ZDVDT
+      ENDIF
+    ENDDO
 
-        ELSE
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              ZDUDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*
-     &         (ZMFUU(JL,JK)+ZMFDU(JL,JK))
-              ZDVDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*
-     &         (ZMFUV(JL,JK)+ZMFDV(JL,JK))
-              PTENU(JL,JK)=PTENU(JL,JK)+ZDUDT
-              PTENV(JL,JK)=PTENV(JL,JK)+ZDVDT
-            ENDIF
-          ENDDO
-        ENDIF
+  ELSE
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        ZDUDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*(ZMFUU(JL,JK)+ZMFDU(JL,JK))
+        ZDVDT=-(RG/(PAPH(JL,JK+1)-PAPH(JL,JK)))*(ZMFUV(JL,JK)+ZMFDV(JL,JK))
+        PTENU(JL,JK)=PTENU(JL,JK)+ZDUDT
+        PTENV(JL,JK)=PTENV(JL,JK)+ZDVDT
+      ENDIF
+    ENDDO
+  ENDIF
 
-      ENDDO
+ENDDO
 
 
-      RETURN
-      END SUBROUTINE CUDUDV
+RETURN
+END SUBROUTINE CUDUDV

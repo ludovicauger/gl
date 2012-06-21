@@ -1,4 +1,4 @@
-      SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
+SUBROUTINE GAWL(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
 
 !**** *GAWL * - Routine to perform the Newton loop
 
@@ -45,44 +45,70 @@
 !     --------------
 !        Original : 92-12-18
 !     ------------------------------------------------------------------
-      DOUBLEPRECISION DDL,DLX,DLXN
 
-      INTEGER, PARAMETER :: JPKD=KIND(DLX)
+#include "tsmbkind.h"
+#include "hugekind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KITER
+INTEGER_M :: KN
+INTEGER_M :: KQUAD
+
+!     DUMMY REAL SCALARS
+REAL_B :: PEPS
+REAL_B :: PL
+REAL_B :: PMOD
+REAL_B :: PW
+
+REAL_H :: DDL,DLX,DLXN
+
+INTEGER_M, PARAMETER :: JPKD=KIND(DLX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDBLE, IFLAG, ITEMAX, JTER
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZW, ZX, ZXN
+
 !     ------------------------------------------------------------------
 
 !*       1. Initialization.
 !           ---------------
 
-      ITEMAX=20
-      ZX=PL
-      DLX=REAL(ZX,JPKD)
-      IDBLE=1
-      IFLAG=0
+ITEMAX=20
+ZX=PL
+DLX=REAL(ZX,JPKD)
+IDBLE=1
+IFLAG=0
 
 !     ------------------------------------------------------------------
 
 !*       2. Newton iteration.
 !           -----------------
 
-      DO JTER=1,ITEMAX+1
-        KITER=JTER
-        CALL CPLEDN(KN,IDBLE,ZX,DLX,IFLAG,KQUAD,ZW,ZXN,DLXN,PMOD)
-        ZX=ZXN
-        DLX=DLXN
+DO JTER=1,ITEMAX+1
+  KITER=JTER
+  CALL CPLEDN(KN,IDBLE,ZX,DLX,IFLAG,KQUAD,ZW,ZXN,DLXN,PMOD)
+  ZX=ZXN
+  DLX=DLXN
 
-        IF(IFLAG.EQ.1) GOTO 213
-        IF(IDBLE.EQ.1.AND.ABS(PMOD).LE.PEPS*1000.) IFLAG=1
-        IF(ABS(PMOD).LE.PEPS*1000.) IDBLE=1
+  IF(IFLAG == 1) GOTO 213
+  IF(IDBLE == 1.AND.ABS(PMOD) <= PEPS*1000._JPRB) IFLAG=1
+  IF(ABS(PMOD) <= PEPS*1000._JPRB) IDBLE=1
 
-      ENDDO
- 213  CONTINUE
-      PL=ZXN
-      DDL=DLXN
-      PW=ZW
+ENDDO
+213 CONTINUE
+PL=ZXN
+DDL=DLXN
+PW=ZW
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GAWL
+RETURN
+END SUBROUTINE GAWL
+
 
 

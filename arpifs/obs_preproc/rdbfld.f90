@@ -1,4 +1,4 @@
-      SUBROUTINE RDBFLD(KPOS,KRDBMX,KFDPRE,KFDVAR)
+SUBROUTINE RDBFLD(KPOS,KRDBMX,KFDPRE,KFDVAR)
 
 !**** SUBROUTINE RDBFLD - GET THE (MAXIMUM) RDB-FLAG FOR DATUM
 
@@ -32,11 +32,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMCMBDY , ONLY : NCMRDFL  ,NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,
-     &            NCMBFLOC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMOBA   , ONLY : ROBSAR
+USE YOMCMBDY , ONLY : NCMRDFL  ,NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDPRE
+INTEGER_M :: KFDVAR
+INTEGER_M :: KPOS
+INTEGER_M :: KRDBMX
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICMRDFL
+
 
 #include "fcobs.h"
 !*
@@ -45,7 +60,7 @@
 !        1.       INITIALIZE
 !                 ----------
 
-      KRDBMX = 0
+KRDBMX = 0
 !*
 !     ------------------------------------------------------------------
 
@@ -54,21 +69,21 @@
 
 !*          2.1   GET THE RDB-FLAG WORD
 
-      ICMRDFL = INTREA(ROBSAR(KPOS+NCMRDFL))
+ICMRDFL = INTREA(ROBSAR(KPOS+NCMRDFL))
 
 !*          2.2   PRESSURE RDB-FLAG
 
-      KFDPRE = IBITS(ICMRDFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
-      IF(KFDPRE.GT.KRDBMX) KRDBMX = KFDPRE
+KFDPRE = IBITS(ICMRDFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
+IF(KFDPRE > KRDBMX) KRDBMX = KFDPRE
 
 !*          2.3   VARIABLE RDB-FLAG
 
-      KFDVAR = IBITS(ICMRDFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
-      IF(KFDVAR.GT.KRDBMX) KRDBMX = KFDVAR
+KFDVAR = IBITS(ICMRDFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+IF(KFDVAR > KRDBMX) KRDBMX = KFDVAR
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE RDBFLD
+RETURN
+END SUBROUTINE RDBFLD

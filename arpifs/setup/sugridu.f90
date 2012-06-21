@@ -1,7 +1,9 @@
-      SUBROUTINE SUGRIDU(KFILE)
+SUBROUTINE SUGRIDU(KFILE)
 
 
-      USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 
 #ifdef DOC
 
@@ -46,7 +48,14 @@
 !        Modified 98-12-15 by R. El Khatib : Arguments to SUGRIDUA
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+
 
 
 !      -----------------------------------------------------------
@@ -55,25 +64,25 @@
 !*       1.    INITIALIZE UPPER AIR GRIDPOINT FIELD.
 !              -------------------------------------
 
-      IF (LARPEGEF) THEN
+IF (LARPEGEF) THEN
 
 !*      1.1   INITIALIZE FIELDS FROM *FA* FILE.
 
-        CALL SUGRIDUA(KFILE)
+  CALL SUGRIDUA(KFILE)
 
-      ELSE
+ELSE
 
 !*      1.2   INITIALIZE FIELDS FROM GRIB FILES OR ARTIFICIAL DATA
 
-        IF ( N3DINI.EQ.0 ) THEN
-          CALL SUGRIDUG(KFILE)
-        ELSE
-          CALL SUGRIDUG1
-        ENDIF
+  IF ( N3DINI == 0 ) THEN
+    CALL SUGRIDUG(KFILE)
+  ELSE
+    CALL SUGRIDUG1
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGRIDU
+RETURN
+END SUBROUTINE SUGRIDU

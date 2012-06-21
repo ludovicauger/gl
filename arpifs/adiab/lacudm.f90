@@ -1,4 +1,4 @@
-      SUBROUTINE LACUDM(KEND,PCUDWM,PV,PDV1,PDV2)
+SUBROUTINE LACUDM(KEND,PCUDWM,PV,PDV1,PDV2)
 
 #ifdef DOC
 
@@ -63,42 +63,51 @@
 #endif
 
 !     INPUT:
-      INTEGER,INTENT(IN) :: KEND
-      REAL,INTENT(IN)    :: PCUDWM(-3:6,2)
-      REAL,INTENT(IN)    :: PV(KEND,-3:6)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN) :: KEND
+REAL_B,INTENT(IN)    :: PCUDWM(-3:6,2)
+REAL_B,INTENT(IN)    :: PV(KEND,-3:6)
 !     OUTPUT:
-      REAL,INTENT(OUT)   :: PDV1(KEND),PDV2(KEND)
+REAL_B,INTENT(OUT)   :: PDV1(KEND),PDV2(KEND)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JR
+
 
 !     ------------------------------------------------------------------
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JR = 1, KEND
-        PDV1(JR) =   PCUDWM(-3,1)*PV(JR,-3)
-     &             + PCUDWM(-2,1)*PV(JR,-2)
-     &             + PCUDWM(-1,1)*PV(JR,-1)
-     &             + PCUDWM( 0,1)*PV(JR, 0)
-     &             + PCUDWM( 1,1)*PV(JR, 1)
-     &             + PCUDWM( 2,1)*PV(JR, 2)
-     &             + PCUDWM( 3,1)*PV(JR, 3)
-     &             + PCUDWM( 4,1)*PV(JR, 4)
-     &             + PCUDWM( 5,1)*PV(JR, 5)
-     &             + PCUDWM( 6,1)*PV(JR, 6)
-        PDV2(JR) =   PCUDWM(-3,2)*PV(JR,-3)
-     &             + PCUDWM(-2,2)*PV(JR,-2)
-     &             + PCUDWM(-1,2)*PV(JR,-1)
-     &             + PCUDWM( 0,2)*PV(JR, 0)
-     &             + PCUDWM( 1,2)*PV(JR, 1)
-     &             + PCUDWM( 2,2)*PV(JR, 2)
-     &             + PCUDWM( 3,2)*PV(JR, 3)
-     &             + PCUDWM( 4,2)*PV(JR, 4)
-     &             + PCUDWM( 5,2)*PV(JR, 5)
-     &             + PCUDWM( 6,2)*PV(JR, 6)
-      ENDDO
+DO JR = 1, KEND
+  PDV1(JR) =   PCUDWM(-3,1)*PV(JR,-3)&
+   &+ PCUDWM(-2,1)*PV(JR,-2)&
+   &+ PCUDWM(-1,1)*PV(JR,-1)&
+   &+ PCUDWM( 0,1)*PV(JR, 0)&
+   &+ PCUDWM( 1,1)*PV(JR, 1)&
+   &+ PCUDWM( 2,1)*PV(JR, 2)&
+   &+ PCUDWM( 3,1)*PV(JR, 3)&
+   &+ PCUDWM( 4,1)*PV(JR, 4)&
+   &+ PCUDWM( 5,1)*PV(JR, 5)&
+   &+ PCUDWM( 6,1)*PV(JR, 6)
+  PDV2(JR) =   PCUDWM(-3,2)*PV(JR,-3)&
+   &+ PCUDWM(-2,2)*PV(JR,-2)&
+   &+ PCUDWM(-1,2)*PV(JR,-1)&
+   &+ PCUDWM( 0,2)*PV(JR, 0)&
+   &+ PCUDWM( 1,2)*PV(JR, 1)&
+   &+ PCUDWM( 2,2)*PV(JR, 2)&
+   &+ PCUDWM( 3,2)*PV(JR, 3)&
+   &+ PCUDWM( 4,2)*PV(JR, 4)&
+   &+ PCUDWM( 5,2)*PV(JR, 5)&
+   &+ PCUDWM( 6,2)*PV(JR, 6)
+ENDDO
 
 ! ---------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LACUDM
+RETURN
+END SUBROUTINE LACUDM
+
 
 

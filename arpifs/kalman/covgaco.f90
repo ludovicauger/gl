@@ -1,4 +1,4 @@
-      SUBROUTINE COVGACO
+SUBROUTINE COVGACO
 
 !**** *COVGACO*  - Update covariances with the gain equation
 
@@ -48,63 +48,76 @@
 !        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON
-      USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX     ,RCOVK
-      USE YOMKAL   , ONLY : NKALTIM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGL     ,NDLON
+USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
+USE YOMCVA   , ONLY : NVADIM   ,NOBPAC   ,VBZX     ,RCOVK
+USE YOMKAL   , ONLY : NKALTIM
 
-      INTERFACE
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUF, JCOL, JJ, JLIN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLBUG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZINIT, ZTIM
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
-      CHARACTER CLINKH*16,CLINKSR*16
-      REAL ZBUFKH(NVADIM),ZBUFKSR(NOBPAC)
-      INTEGER IBUFKSR(NOBPAC)
+CHARACTER CLINKH*16,CLINKSR*16
+REAL_B :: ZBUFKH(NVADIM),ZBUFKSR(NOBPAC)
+INTEGER_M :: IBUFKSR(NOBPAC)
 
 !*    1. File initializations
 !        --------------------
 
-      LLBUG=.FALSE.
-      CALL USER_CLOCK(PTOTAL_CP=ZINIT)
+LLBUG=.FALSE.
+CALL USER_CLOCK(PTOTAL_CP=ZINIT)
 
 !       1.1. Build input filenames
 
-      CLINKH='LINKH'
-      CLINKSR='LINKSR'
-      WRITE(CLINKH(6:8),'(I3.3)') NKALTIM
-      WRITE(CLINKSR(7:9),'(I3.3)') NKALTIM
-      WRITE(NULOUT,*) ' Fetching gain data from files : ',
-     &   CLINKH,' and ',CLINKSR
-      CALL FLUSH(NULOUT)
+CLINKH='LINKH'
+CLINKSR='LINKSR'
+WRITE(CLINKH(6:8),'(I3.3)') NKALTIM
+WRITE(CLINKSR(7:9),'(I3.3)') NKALTIM
+WRITE(NULOUT,*) ' Fetching gain data from files : ',CLINKH,' and ',CLINKSR
+CALL FLUSH(NULOUT)
 
 !       1.2.  Copy the files
 
-      IF(CLINKH.NE.'LINKH') THEN
-        WRITE(NULOUT,*) 'Copying file ',CLINKH,' to LINKH...'
-        OPEN(NULUSR2,FILE=CLINKH,FORM='UNFORMATTED')
-        OPEN(NULUSR5,FILE='LINKH',FORM='UNFORMATTED')
-        DO JJ=1,NVADIM
-          READ(NULUSR2) ZBUFKH
-          WRITE(NULUSR5) ZBUFKH
-        ENDDO
-        CLOSE(NULUSR2)
-        CLOSE(NULUSR5)
-      ENDIF
-      IF(CLINKSR.NE.'LINKSR') THEN
-        WRITE(NULOUT,*) 'Copying file ',CLINKSR,' to LINKSR...'
-        OPEN(NULUSR2,FILE=CLINKSR,FORM='UNFORMATTED')
-        OPEN(NULUSR5,FILE='LINKSR',FORM='UNFORMATTED')
-        DO JJ=1,NDLON*NDGL
-          READ(NULUSR2) IBUF,ZBUFKSR,IBUFKSR
-          WRITE(NULUSR5) IBUF,ZBUFKSR,IBUFKSR
-        ENDDO
-        CLOSE(NULUSR2)
-        CLOSE(NULUSR5)
-      ENDIF
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '       time=',ZTIM-ZINIT
+IF(CLINKH /= 'LINKH') THEN
+  WRITE(NULOUT,*) 'Copying file ',CLINKH,' to LINKH...'
+  OPEN(NULUSR2,FILE=CLINKH,FORM='UNFORMATTED')
+  OPEN(NULUSR5,FILE='LINKH',FORM='UNFORMATTED')
+  DO JJ=1,NVADIM
+    READ(NULUSR2) ZBUFKH
+    WRITE(NULUSR5) ZBUFKH
+  ENDDO
+  CLOSE(NULUSR2)
+  CLOSE(NULUSR5)
+ENDIF
+IF(CLINKSR /= 'LINKSR') THEN
+  WRITE(NULOUT,*) 'Copying file ',CLINKSR,' to LINKSR...'
+  OPEN(NULUSR2,FILE=CLINKSR,FORM='UNFORMATTED')
+  OPEN(NULUSR5,FILE='LINKSR',FORM='UNFORMATTED')
+  DO JJ=1,NDLON*NDGL
+    READ(NULUSR2) IBUF,ZBUFKSR,IBUFKSR
+    WRITE(NULUSR5) IBUF,ZBUFKSR,IBUFKSR
+  ENDDO
+  CLOSE(NULUSR2)
+  CLOSE(NULUSR5)
+ENDIF
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '       time=',ZTIM-ZINIT
 
 !*    2. Update error covariances using that gain matrix
 !        -----------------------------------------------
@@ -112,10 +125,10 @@
 
 !       2.1. Compute (I-KH)P(I-KH)t inside RCOVK
 
-      WRITE(NULOUT,*) '  2.1 Computing (I-KH)P(I-KH)t'
-      CALL COVKPKT(LLBUG)
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
+WRITE(NULOUT,*) '  2.1 Computing (I-KH)P(I-KH)t'
+CALL COVKPKT(LLBUG)
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
 !cccccccccc debugger's advice ccccccccccccccccccccccccccccccccc
 !cc     To see KHPHKt or (I-KH)P(I-KH)t lins, cols & diag :
 !cc   multiply lines & cols by rlapin -> covspre
@@ -125,26 +138,26 @@
 
 !       2.2. Compute KRKt on disk
 
-      WRITE(NULOUT,*) '  2.2 Computing KRKt'
-      CALL COVKRKT(LLBUG)
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
+WRITE(NULOUT,*) '  2.2 Computing KRKt'
+CALL COVKRKT(LLBUG)
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
 
 !       2.3. Compute (I-KH)P(I-KH)t+KRKt
 
-      WRITE(NULOUT,*) '  2.3 Computing (I-KH)P(I-KH)t+KRKt'
-      OPEN(NULUSR2,FILE='LINKRK',FORM='UNFORMATTED')
-      DO JLIN=1,NVADIM
-        IF(LLBUG.AND.(MOD(JLIN,20).EQ.0))WRITE(NULOUT,*)'  lin ',JLIN
-        CALL FLUSH(NULOUT)
-        READ(NULUSR2) VBZX
-        DO JCOL=1,NVADIM
-          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VBZX(JCOL)
-        ENDDO
-      ENDDO
-      CLOSE(NULUSR2)
+WRITE(NULOUT,*) '  2.3 Computing (I-KH)P(I-KH)t+KRKt'
+OPEN(NULUSR2,FILE='LINKRK',FORM='UNFORMATTED')
+DO JLIN=1,NVADIM
+  IF(LLBUG.AND.(MOD(JLIN,20) == 0))WRITE(NULOUT,*)'  lin ',JLIN
+  CALL FLUSH(NULOUT)
+  READ(NULUSR2) VBZX
+  DO JCOL=1,NVADIM
+    RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VBZX(JCOL)
+  ENDDO
+ENDDO
+CLOSE(NULUSR2)
 
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) 'CPU Time for covariance update :',ZTIM-ZINIT
-      RETURN
-      END SUBROUTINE COVGACO
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) 'CPU Time for covariance update :',ZTIM-ZINIT
+RETURN
+END SUBROUTINE COVGACO

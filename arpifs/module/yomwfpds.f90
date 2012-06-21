@@ -1,7 +1,11 @@
-      MODULE YOMWFPDS
+MODULE YOMWFPDS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -19,15 +23,15 @@
 ! MWLSM  : field pointer for the first weight with land-sea mask for scalars
 
 
-      INTEGER NWFPOS 
-      INTEGER MBOX 
-      INTEGER MILA 
-      INTEGER MILON 
-      INTEGER MILOS 
-      INTEGER MILONN 
-      INTEGER MILOSS 
-      INTEGER MWSTD 
-      INTEGER MWLSM 
+INTEGER_M :: NWFPOS
+INTEGER_M :: MBOX
+INTEGER_M :: MILA
+INTEGER_M :: MILON
+INTEGER_M :: MILOS
+INTEGER_M :: MILONN
+INTEGER_M :: MILOSS
+INTEGER_M :: MWSTD
+INTEGER_M :: MWLSM
 
 !     ------------------------------------------------------------------
-      END MODULE YOMWFPDS
+END MODULE YOMWFPDS

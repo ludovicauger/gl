@@ -1,4 +1,4 @@
-      SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
+SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 #ifdef DOC
 
 !**** *EMPTB  *  - Unpack ot just copy from buffer
@@ -49,9 +49,13 @@
 !        Modification : 95-11-01 D.Dent   (remove fix for bug in EXPAND21)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN)    :: KWRDS,KBLEN,KEXPAND,KEXPB
-      REAL,    INTENT(IN)    :: PBUF(:)
-      REAL,    INTENT(OUT)   :: POUT(KWRDS)
-      INTEGER, INTENT(INOUT) :: KSTA
-      END SUBROUTINE EMPTB
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KEXPAND,KEXPB
+REAL_B,    INTENT(IN)    :: PBUF(:)
+REAL_B,    INTENT(OUT)   :: POUT(KWRDS)
+INTEGER_M, INTENT(INOUT) :: KSTA
+END SUBROUTINE EMPTB

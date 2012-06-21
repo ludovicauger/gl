@@ -1,6 +1,6 @@
-      SUBROUTINE PRTQC(KDIM1,KDIM2,KDIM3
-     &                ,KOBS,KCURPO,KCOUNT,CDPAR
-     &                ,PDEP,POM1DEP,POM1DEPQC,PSTDEV,PPO,PQCW)
+SUBROUTINE PRTQC(KDIM1,KDIM2,KDIM3 &
+                &,KOBS,KCURPO,KCOUNT,CDPAR &
+                &,PDEP,POM1DEP,POM1DEPQC,PSTDEV,PPO,PQCW)
 !*
 !****-------------------------------------------------------------------
 !**** *PRTQC* - DIAGNOSTIC PRINT OF QC-INFORMATION
@@ -21,18 +21,31 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMCMHDR , ONLY : NCMOTP   ,NCMSID   ,NCMLAT   ,NCMLON
-      USE YOMCOSJO , ONLY : NQCPRTF  ,RQCPRTL
-      USE YOMANCS  , ONLY : RDEGREES
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMOBA   , ONLY : ROBSAR
+USE YOMCMHDR , ONLY : NCMOTP   ,NCMSID   ,NCMLAT   ,NCMLON
+USE YOMCOSJO , ONLY : NQCPRTF  ,RQCPRTL
+USE YOMANCS  , ONLY : RDEGREES
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
 
-      CHARACTER(LEN=8) CLQC(4),CLSTNID
-      CHARACTER(LEN=3) CDPAR
-      LOGICAL LLPRT
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCURPO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KDIM3
+INTEGER_M :: KOBS
+
+
+
+CHARACTER(LEN=8) CLQC(4),CLSTNID
+CHARACTER(LEN=3) CDPAR
+LOGICAL LLPRT
 
 !   PDEP     : (OBS-MODEL)/SIGMA
 !   POM1DEP  : CONTAINS THE TERM O-1*(OBS-MODEL)
@@ -40,10 +53,13 @@
 !   PQCW     : VARIATION QC WEIGHT (between 0 and 1) - a diagnostic
 !   PSTDEV   : OBSERVATION ERROR STANDARD DEVIATION FOR A GIVEN OBS.
 
-      REAL,    DIMENSION(KDIM3)       ::  PDEP,POM1DEP,POM1DEPQC
-     &                                   ,PQCW,PSTDEV
-      REAL,    DIMENSION(KDIM1,KDIM2) :: PPO
-      INTEGER, DIMENSION(KDIM1)       :: KCOUNT
+REAL_B,    DIMENSION(KDIM3)       ::  PDEP,POM1DEP,POM1DEPQC,PQCW,PSTDEV
+REAL_B,    DIMENSION(KDIM1,KDIM2) :: PPO
+INTEGER_M, DIMENSION(KDIM1)       :: KCOUNT
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICLQC, IOBTYPE, J
+
 
 #include "fcobs.h"
 
@@ -51,34 +67,33 @@
 !*    RQCPRTL can be used to print only the worst rejections
 !*    NQCPRTF controls for which simulations printing will occur
 
-      IF((MOD(NSIM4D,NQCPRTF).EQ.0 .OR. NSIM4D.EQ.NSIM4DL)
-     &   .AND. NDIAG.NE.0) THEN
-        LLPRT=.FALSE.
-        DO J=1,KCOUNT(KOBS)
-          LLPRT=LLPRT .OR. PQCW(J).LE.RQCPRTL
-        ENDDO
+IF((MOD(NSIM4D,NQCPRTF) == 0.OR. NSIM4D == NSIM4DL).AND. NDIAG /= 0) THEN
+  LLPRT=.FALSE.
+  DO J=1,KCOUNT(KOBS)
+    LLPRT=LLPRT .OR. PQCW(J) <= RQCPRTL
+  ENDDO
 
-        IF(LLPRT) THEN
-          DO J=1,KCOUNT(KOBS)
-            CLQC=(/'REJECTED','WRONG?  ','SUSPECT ','ACCEPTED'/)
-            ICLQC=MAX(MIN(INT(PQCW(J)/0.25)+1,4),1)
+  IF(LLPRT) THEN
+    DO J=1,KCOUNT(KOBS)
+      CLQC=(/'REJECTED','WRONG?  ','SUSPECT ','ACCEPTED'/)
+      ICLQC=MAX(MIN(INT(PQCW(J)/0.25_JPRB)+1,4),1)
 
-            CALL RTOC(ROBSAR(KCURPO+NCMSID),CLSTNID,8)
-            IOBTYPE=INTREA(ROBSAR(KCURPO+NCMOTP))
+      CALL RTOC(ROBSAR(KCURPO+NCMSID),CLSTNID,8)
+      IOBTYPE=INTREA(ROBSAR(KCURPO+NCMOTP))
 
-            WRITE(NULOUT,
-     &    '(1x,a,i2,1x,a8,2f8.2,f9.1,1x,a3,i4,2f10.2,3x,4f6.2,1x,a)')
-     &      ' QC: ',IOBTYPE,CLSTNID
-     &             ,ROBSAR(KCURPO+NCMLAT)*RDEGREES
-     &             ,ROBSAR(KCURPO+NCMLON)*RDEGREES
-     &             ,PPO(KOBS,J)
-     &             ,CDPAR,NSIM4D
-     &             ,PSTDEV(J),PDEP(J)*PSTDEV(J)
-     &             ,PDEP(J),POM1DEP(J),POM1DEPQC(J)
-     &             ,PQCW(J),CLQC(ICLQC)
-          ENDDO
-        ENDIF
-      ENDIF
+      WRITE(NULOUT,&
+       &'(1x,a,i2,1x,a8,2f8.2,f9.1,1x,a3,i4,2f10.2,3x,4f6.2,1x,a)')&
+       &' QC: ',IOBTYPE,CLSTNID &
+       &,ROBSAR(KCURPO+NCMLAT)*RDEGREES &
+       &,ROBSAR(KCURPO+NCMLON)*RDEGREES &
+       &,PPO(KOBS,J)&
+       &,CDPAR,NSIM4D &
+       &,PSTDEV(J),PDEP(J)*PSTDEV(J)&
+       &,PDEP(J),POM1DEP(J),POM1DEPQC(J)&
+       &,PQCW(J),CLQC(ICLQC)
+    ENDDO
+  ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE PRTQC
+RETURN
+END SUBROUTINE PRTQC

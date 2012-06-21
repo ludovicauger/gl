@@ -1,4 +1,4 @@
-      SUBROUTINE COVSPRE(PDG)
+SUBROUTINE COVSPRE(PDG)
 
 !**** *COVSPRE*  - Spectral to gridpoint covariance matrix conversion
 
@@ -43,52 +43,60 @@
 !         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : RCOVK
-      USE YOMLAP   , ONLY : NSPINDX
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PDG(NDLON,NDGL,NDLON,NDGL),ZTRA(NSEFRE,NDLON,NDGL)
-      REAL ZPHYS(NBDYSZ),ZSPEC(1,NSPEC2)
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSEFRE   ,NSPEC2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : RCOVK
+USE YOMLAP   , ONLY : NSPINDX
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+
+
+IMPLICIT NONE
+
+REAL_B :: PDG(NDLON,NDGL,NDLON,NDGL),ZTRA(NSEFRE,NDLON,NDGL)
+REAL_B :: ZPHYS(NBDYSZ),ZSPEC(1,NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2, JGL, JJ, JK, JLON
+
 !     ------------------------------------------------------------------
 !*       1. Initializations.
 
 
-      WRITE(NULOUT,*) 'MATRIX CONVERSION: SPECTRAL TO GRIDPOINT SPACE'
+WRITE(NULOUT,*) 'MATRIX CONVERSION: SPECTRAL TO GRIDPOINT SPACE'
 
 !*       2. Column transform
 
 
-      DO JJ=1,NSEFRE
-        DO JK=1,NSEFRE
-          ZSPEC(1,NSPINDX(JK))=RCOVK(JK,JJ)
-        ENDDO
-        CALL SPEREESM(1,1,ZSPEC,ZPHYS)
-        DO JLON=1,NDLON
-          DO JGL=1,NDGL
-            ZTRA(JJ,JLON,JGL)=ZPHYS(JLON+NSTAGP(JGL))
-          ENDDO
-        ENDDO
-      ENDDO
+DO JJ=1,NSEFRE
+  DO JK=1,NSEFRE
+    ZSPEC(1,NSPINDX(JK))=RCOVK(JK,JJ)
+  ENDDO
+  CALL SPEREESM(1,1,ZSPEC,ZPHYS)
+  DO JLON=1,NDLON
+    DO JGL=1,NDGL
+      ZTRA(JJ,JLON,JGL)=ZPHYS(JLON+NSTAGP(JGL))
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       3. Line transform
 
 
-      DO JLON=1,NDLON
-        DO JGL=1,NDGL
-          DO JJ=1,NSEFRE
-            ZSPEC(1,NSPINDX(JK))=ZTRA(JJ,JLON,JGL)
-          ENDDO
-          CALL SPEREESM(1,1,ZSPEC,ZPHYS)
-          DO J1=1,NDLON
-            DO J2=1,NDGL
-              PDG(JLON,JGL,J1,J2)=ZPHYS(J1+NSTAGP(J2))
-            ENDDO
-          ENDDO
-        ENDDO
+DO JLON=1,NDLON
+  DO JGL=1,NDGL
+    DO JJ=1,NSEFRE
+      ZSPEC(1,NSPINDX(JK))=ZTRA(JJ,JLON,JGL)
+    ENDDO
+    CALL SPEREESM(1,1,ZSPEC,ZPHYS)
+    DO J1=1,NDLON
+      DO J2=1,NDGL
+        PDG(JLON,JGL,J1,J2)=ZPHYS(J1+NSTAGP(J2))
       ENDDO
+    ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVSPRE
+RETURN
+END SUBROUTINE COVSPRE

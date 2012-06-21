@@ -1,7 +1,11 @@
-      MODULE YOMHOUB
+MODULE YOMHOUB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! HOUBUF(NLENHOUB)           : buffer
 ! NSTAHOUB(NVMODM*(NXMAX+1)) : start adresses for packets within buffer
 
-      INTEGER NLENHOUB 
+INTEGER_M :: NLENHOUB
 
-      REAL,ALLOCATABLE:: HOUBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAHOUB(:) 
+REAL_B,ALLOCATABLE:: HOUBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAHOUB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMHOUB
+END MODULE YOMHOUB

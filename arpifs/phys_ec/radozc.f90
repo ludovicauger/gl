@@ -1,7 +1,7 @@
-      SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV
-     &                  , KRINT , KDLON , KSHIFT 
-     &                  , PAPRS , PGEMU
-     &                  , POZON                 )
+SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KTDIA , KLEV &
+                  &, KRINT , KDLON , KSHIFT &
+                  &, PAPRS , PGEMU &
+                  &, POZON                 )
 
 !***********************************************************************
 ! CAUTION: THIS ROUTINE WORKS ONLY ON A NON-ROTATED, UNSTRETCHED GRID
@@ -48,10 +48,26 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOEOZOC  , ONLY : RSINC    ,ROZT     ,RPROC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : R
+USE YOEOZOC  , ONLY : RSINC    ,ROZT     ,RPROC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDLON
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KRINT
+INTEGER_M :: KSHIFT
+INTEGER_M :: KTDIA
+
+
 
 
 !     -----------------------------------------------------------------
@@ -59,15 +75,22 @@
 !*       0.1   ARGUMENTS.
 !              ----------
 
-      REAL PAPRS(KLON,KLEV+1),PGEMU(KLON)
+REAL_B :: PAPRS(KLON,KLEV+1),PGEMU(KLON)
 
-      REAL POZON(KDLON,KLEV)
+REAL_B :: POZON(KDLON,KLEV)
 !     ----------------------------------------------------------------- 
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-      REAL ZOZLT(0:35) , ZOZON(KDLON,KLEV+1)
+REAL_B :: ZOZLT(0:35) , ZOZON(KDLON,KLEV+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IL, INLA, JC, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZINTE, ZPMR, ZSILAT, ZSIN
+
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -77,18 +100,18 @@
 
 
 
-      ZSIN=PGEMU(KIDIA)
-      INLA=0
-      ZSILAT=-9999.
-      DO JL=18,1,-1
-        IF (ZSIN.LE.RSINC(JL+1).AND.ZSIN.GE.RSINC(JL)) THEN
-          INLA=JL
-        ENDIF
-      ENDDO
-      IF (INLA.EQ.0) THEN 
-        CALL ABOR1(' Problem with lat. interpolation in radozc!')
-      ENDIF
-      ZSILAT=(ZSIN-RSINC(INLA))/(RSINC(INLA+1)-RSINC(INLA))
+ZSIN=PGEMU(KIDIA)
+INLA=0
+ZSILAT=-9999._JPRB
+DO JL=18,1,-1
+  IF (ZSIN <= RSINC(JL+1).AND.ZSIN >= RSINC(JL)) THEN
+    INLA=JL
+  ENDIF
+ENDDO
+IF (INLA == 0) THEN
+  CALL ABOR1(' Problem with lat. interpolation in radozc!')
+ENDIF
+ZSILAT=(ZSIN-RSINC(INLA))/(RSINC(INLA+1)-RSINC(INLA))
 
 !     ------------------------------------------------------------------
 
@@ -97,16 +120,15 @@
 !                 ---------------------------
 
 
-      IF(INLA.EQ.18.OR.INLA.EQ.1) THEN
-        DO JC=0,35
-          ZOZLT(JC)=ROZT(INLA,JC)         
-        ENDDO
-      ELSE
-        DO JC=0,35
-          ZOZLT(JC)=ROZT(INLA,JC)
-     &     +ZSILAT*(ROZT(INLA+1,JC)-ROZT(INLA,JC))
-        ENDDO
-      ENDIF
+IF(INLA == 18.OR.INLA == 1) THEN
+  DO JC=0,35
+    ZOZLT(JC)=ROZT(INLA,JC)
+  ENDDO
+ELSE
+  DO JC=0,35
+    ZOZLT(JC)=ROZT(INLA,JC)+ZSILAT*(ROZT(INLA+1,JC)-ROZT(INLA,JC))
+  ENDDO
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -116,34 +138,32 @@
 
 
 
-      DO JK=1,KLEV+1
-        IL=KSHIFT
-        DO JL=KIDIA,KFDIA,KRINT
-          IL=IL+1
-          ZPMR=PAPRS(JL,JK)
-          DO JC=0,34
-            IF(ZPMR.GE.RPROC(JC).AND.ZPMR.LT.RPROC(JC+1)) THEN
-              ZINTE=(ZPMR-RPROC(JC+1))
-     &         /(RPROC(JC)-RPROC(JC+1))
-              ZOZON(IL,JK)=ZOZLT(JC+1)
-     &         +ZINTE*(ZOZLT(JC)-ZOZLT(JC+1))
-            ENDIF  
-          ENDDO
-          IF(ZPMR.GE.RPROC(35)) ZOZON(IL,JK)=ZOZLT(35)
-        ENDDO
-      ENDDO
+DO JK=1,KLEV+1
+  IL=KSHIFT
+  DO JL=KIDIA,KFDIA,KRINT
+    IL=IL+1
+    ZPMR=PAPRS(JL,JK)
+    DO JC=0,34
+      IF(ZPMR >= RPROC(JC).AND.ZPMR < RPROC(JC+1)) THEN
+        ZINTE=(ZPMR-RPROC(JC+1))/(RPROC(JC)-RPROC(JC+1))
+        ZOZON(IL,JK)=ZOZLT(JC+1)+ZINTE*(ZOZLT(JC)-ZOZLT(JC+1))
+      ENDIF
+    ENDDO
+    IF(ZPMR >= RPROC(35)) ZOZON(IL,JK)=ZOZLT(35)
+  ENDDO
+ENDDO
 
 ! INTEGRATION IN THE VERTICAL:
-      IL=KSHIFT
-      DO JL=KIDIA,KFDIA,KRINT
-        IL=IL+1
-        DO JK=1,KLEV
-          POZON(IL,JK)=(PAPRS(JL,JK+1)-PAPRS(JL,JK))
-     &     *(ZOZON(IL,JK)+ZOZON(IL,JK+1))*0.5
-        ENDDO
-      ENDDO
+IL=KSHIFT
+DO JL=KIDIA,KFDIA,KRINT
+  IL=IL+1
+  DO JK=1,KLEV
+    POZON(IL,JK)=(PAPRS(JL,JK+1)-PAPRS(JL,JK))&
+     &*(ZOZON(IL,JK)+ZOZON(IL,JK+1))*_HALF_
+  ENDDO
+ENDDO
 
 !     -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RADOZC
+RETURN
+END SUBROUTINE RADOZC

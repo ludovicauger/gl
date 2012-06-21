@@ -1,4 +1,4 @@
-      SUBROUTINE SUOCMA(CDRUN)
+SUBROUTINE SUOCMA(CDRUN)
 
 !**** SUBROUTINE SUOCMA - SETUP OLD CMA FORMAT
 
@@ -35,9 +35,11 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDRUN
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+CHARACTER*(*)CDRUN
 !*
 !-----------------------------------------------------------------------
 
@@ -48,14 +50,15 @@
 
 !*          1.1         OLD CMA FORMAT
 
-      CALL SUOCMAF(CDRUN)
+CALL SUOCMAF(CDRUN)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SUOCMA
+RETURN
+END SUBROUTINE SUOCMA
+
 
 

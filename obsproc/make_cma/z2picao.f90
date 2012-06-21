@@ -1,4 +1,18 @@
-      SUBROUTINE Z2PICAO(PHT,PRES)
+SUBROUTINE Z2PICAO(PHT,PRES)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PHT
+REAL_B :: PRES
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA, ZB, ZC, ZP0, ZP11, ZZ11
+
 
 !**** SUBROUTINE Z2PICAO - CONVERT ICAO HEIGHT TO PRESSURE
 
@@ -50,13 +64,13 @@
 
 !---------------------------------------------------------------------
 
-      ZA   =     5.252368255329
-      ZB   = 44330.769230769
-      ZC   =      .000157583169442
+ZA   =     5.252368255329_JPRB
+ZB   = 44330.769230769_JPRB
+ZC   =      .000157583169442_JPRB
 
-      ZP0  =  1013.25
-      ZP11 =   226.547172
-      ZZ11 = 11000.
+ZP0  =  1013.25_JPRB
+ZP11 =   226.547172_JPRB
+ZZ11 = 11000._JPRB
 
 !---------------------------------------------------------------------
 
@@ -64,15 +78,16 @@
 !                       -----------------------------------
 
 !*          1.1         BELOW 11KM
-      IF (PHT.LE.ZZ11) THEN
-        PRES = ZP0 * (1.-PHT/ZB)**ZA
+IF (PHT <= ZZ11) THEN
+  PRES = ZP0 * (_ONE_-PHT/ZB)**ZA
 
 !*          1.2         ABOVE 11KM
-      ELSE
-        PRES = ZP11 * EXP(-ZC*(PHT-ZZ11))
-      ENDIF
+ELSE
+  PRES = ZP11 * EXP(-ZC*(PHT-ZZ11))
+ENDIF
 
-      RETURN
-      END SUBROUTINE Z2PICAO
+RETURN
+END SUBROUTINE Z2PICAO
+
 
 

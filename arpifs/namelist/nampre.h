@@ -6,6 +6,7 @@
 !***  IPRSK : tableau contenant les predicteurs voulus pour les controles
 !***  IPRSA : tableau contenant les predicteurs voulus pour les analyses
 !****-------------------------------------------------------------------
-      INTEGER IPRSK(JPNINV,JPCHEK), IPRSA(JPNINV,JPANAL)
-      NAMELIST / NAMPRE / IPRSK, IPRSA
+INTEGER_M :: IPRSK(JPNINV,JPCHEK), IPRSA(JPNINV,JPANAL)
+NAMELIST / NAMPRE / IPRSK, IPRSA
 !****-------------------------------------------------------------------
+

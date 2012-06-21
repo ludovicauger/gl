@@ -1,8 +1,10 @@
-      SUBROUTINE UVTVDAD(KM,KFIELD,PEPSNM,PU,PV,PVOR,PDIV)
+SUBROUTINE UVTVDAD(KM,KFIELD,PEPSNM,PU,PV,PVOR,PDIV)
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NTMAX    ,NLED4
-      USE YOMLAP   , ONLY : NLTN     ,RN
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NTMAX    ,NLED4
+USE YOMLAP   , ONLY : NLTN     ,RN
 
 #ifdef DOC
 
@@ -51,10 +53,25 @@
 !        D. Giard : 93-04-05 NLTN(.) instead of NSMAX+2-.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PVOR(NLED4,2*KFIELD),PDIV(NLED4,2*KFIELD)
-      REAL PU  (NLED4,2*KFIELD),PV  (NLED4,2*KFIELD)
-      REAL PEPSNM(0:NTMAX+2)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KM
+
+
+REAL_B :: PVOR(NLED4,2*KFIELD),PDIV(NLED4,2*KFIELD)
+REAL_B :: PU  (NLED4,2*KFIELD),PV  (NLED4,2*KFIELD)
+REAL_B :: PEPSNM(0:NTMAX+2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, IN, IR, J, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZKM
+
 
 !     ------------------------------------------------------------------
 
@@ -62,63 +79,52 @@
 !*       1.    COMPUTE U V FROM VORTICITY AND DIVERGENCE.
 !              ------------------------------------------
 
-      ZKM=KM
+ZKM=KM
 
 
 !*       1.2      COMPUTE VORTICITY AND DIVERGENCE.
 
-      IF(KM.NE.0) THEN
-        DO JN=KM,NTMAX
-          IN=NLTN(JN)
-          DO J=1,KFIELD
-            IR=2*J-1
-            II=IR+1
+IF(KM /= 0) THEN
+  DO JN=KM,NTMAX
+    IN=NLTN(JN)
+    DO J=1,KFIELD
+      IR=2*J-1
+      II=IR+1
 
-            PV(IN,II)=PV(IN,II)-ZKM*PVOR(IN,IR)
-            PU(IN-1,IR)=PU(IN-1,IR)-
-     &       RN(JN)*PEPSNM(JN+1)*PVOR(IN,IR)
-            PU(IN+1,IR)=PU(IN+1,IR)+
-     &       RN(JN+1)*PEPSNM(JN)*PVOR(IN,IR)
+      PV(IN,II)=PV(IN,II)-ZKM*PVOR(IN,IR)
+      PU(IN-1,IR)=PU(IN-1,IR)-RN(JN)*PEPSNM(JN+1)*PVOR(IN,IR)
+      PU(IN+1,IR)=PU(IN+1,IR)+RN(JN+1)*PEPSNM(JN)*PVOR(IN,IR)
 
-            PV(IN,IR)=PV(IN,IR)+ZKM*PVOR(IN,II)
-            PU(IN-1,II)=PU(IN-1,II)-
-     &       RN(JN)*PEPSNM(JN+1)*PVOR(IN,II)
-            PU(IN+1,II)=PU(IN+1,II)+
-     &       RN(JN+1)*PEPSNM(JN)*PVOR(IN,II)
+      PV(IN,IR)=PV(IN,IR)+ZKM*PVOR(IN,II)
+      PU(IN-1,II)=PU(IN-1,II)-RN(JN)*PEPSNM(JN+1)*PVOR(IN,II)
+      PU(IN+1,II)=PU(IN+1,II)+RN(JN+1)*PEPSNM(JN)*PVOR(IN,II)
 
-            PU(IN,II)=PU(IN,II)-ZKM*PDIV(IN,IR)
-            PV(IN-1,IR)=PV(IN-1,IR)+
-     &       RN(JN)*PEPSNM(JN+1)*PDIV(IN,IR)
-            PV(IN+1,IR)=PV(IN+1,IR)-
-     &       RN(JN+1)*PEPSNM(JN)*PDIV(IN,IR)
+      PU(IN,II)=PU(IN,II)-ZKM*PDIV(IN,IR)
+      PV(IN-1,IR)=PV(IN-1,IR)+RN(JN)*PEPSNM(JN+1)*PDIV(IN,IR)
+      PV(IN+1,IR)=PV(IN+1,IR)-RN(JN+1)*PEPSNM(JN)*PDIV(IN,IR)
 
-            PU(IN,IR)=PU(IN,IR)+ZKM*PDIV(IN,II)
-            PV(IN-1,II)=PV(IN-1,II)+
-     &       RN(JN)*PEPSNM(JN+1)*PDIV(IN,II)
-            PV(IN+1,II)=PV(IN+1,II)-
-     &       RN(JN+1)*PEPSNM(JN)*PDIV(IN,II)
+      PU(IN,IR)=PU(IN,IR)+ZKM*PDIV(IN,II)
+      PV(IN-1,II)=PV(IN-1,II)+RN(JN)*PEPSNM(JN+1)*PDIV(IN,II)
+      PV(IN+1,II)=PV(IN+1,II)-RN(JN+1)*PEPSNM(JN)*PDIV(IN,II)
 
-          ENDDO
-        ENDDO
-      ELSE
-        DO JN=KM,NSMAX
-          IN=NLTN(JN)
-          DO J=1,KFIELD
-            IR=2*J-1
-            PU(IN-1,IR)=PU(IN-1,IR)-
-     &       RN(JN)*PEPSNM(JN+1)*PVOR(IN,IR)
-            PU(IN+1,IR)=PU(IN+1,IR)+
-     &       RN(JN+1)*PEPSNM(JN)*PVOR(IN,IR)
-            PV(IN-1,IR)=PV(IN-1,IR)+
-     &       RN(JN)*PEPSNM(JN+1)*PDIV(IN,IR)
-            PV(IN+1,IR)=PV(IN+1,IR)-
-     &       RN(JN+1)*PEPSNM(JN)*PDIV(IN,IR)
-          ENDDO
-        ENDDO
-      ENDIF
+    ENDDO
+  ENDDO
+ELSE
+  DO JN=KM,NSMAX
+    IN=NLTN(JN)
+    DO J=1,KFIELD
+      IR=2*J-1
+      PU(IN-1,IR)=PU(IN-1,IR)-RN(JN)*PEPSNM(JN+1)*PVOR(IN,IR)
+      PU(IN+1,IR)=PU(IN+1,IR)+RN(JN+1)*PEPSNM(JN)*PVOR(IN,IR)
+      PV(IN-1,IR)=PV(IN-1,IR)+RN(JN)*PEPSNM(JN+1)*PDIV(IN,IR)
+      PV(IN+1,IR)=PV(IN+1,IR)-RN(JN+1)*PEPSNM(JN)*PDIV(IN,IR)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UVTVDAD
+RETURN
+END SUBROUTINE UVTVDAD
+
 

@@ -1,6 +1,10 @@
-      MODULE YOMSTRE
+MODULE YOMSTRE
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 
 !*     YOMSTID - SATELLITE ID's
@@ -24,16 +28,16 @@
 !     NPCLOU        I       PARTLY CLOUDY
 !     NCLOUD        I       CLOUDY
 
-      REAL RCLEAR 
-      REAL RPCLOU 
-      REAL RCLOUD 
+REAL_B :: RCLEAR
+REAL_B :: RPCLOU
+REAL_B :: RCLOUD
 
 !-----------------------------------------------------------------------
 
-      INTEGER NCLEAR 
-      INTEGER NPCLOU 
-      INTEGER NCLOUD 
+INTEGER_M :: NCLEAR
+INTEGER_M :: NPCLOU
+INTEGER_M :: NCLOUD
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMSTRE
+END MODULE YOMSTRE

@@ -1,9 +1,13 @@
-      MODULE QAOBEX
+MODULE QAOBEX
 
-      USE PARDIMO
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIMO
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAOBEX : Tableaux contenant toutes les observations lues
@@ -18,18 +22,18 @@
 !                de ROLL/MOLL dans ROBSAR/MOBSAR
 !     MADOXP   : adresse du tableau MOXPNT
 !     MADOPO   : adresse du tableau MOPOSI
-      INTEGER, PARAMETER :: JPNBAO=1000 
+INTEGER_M, PARAMETER :: JPNBAO=1000
 
-      INTEGER,ALLOCATABLE:: MOXPNT(:) 
-      INTEGER,ALLOCATABLE:: MOPOSI(:) 
+INTEGER_M,ALLOCATABLE:: MOXPNT(:)
+INTEGER_M,ALLOCATABLE:: MOPOSI(:)
 
-      INTEGER MNBOLU(JPNBAO) 
-      INTEGER MPROLU(JPNBAO) 
-      INTEGER MNBOTL(JPNOTP) 
-      INTEGER NNBOLU 
-      INTEGER NBARTO 
+INTEGER_M :: MNBOLU(JPNBAO)
+INTEGER_M :: MPROLU(JPNBAO)
+INTEGER_M :: MNBOTL(JPNOTP)
+INTEGER_M :: NNBOLU
+INTEGER_M :: NBARTO
 
 
-      INTEGER NOEXLN 
+INTEGER_M :: NOEXLN
 !****----------------------------------------------------------------
-      END MODULE QAOBEX
+END MODULE QAOBEX

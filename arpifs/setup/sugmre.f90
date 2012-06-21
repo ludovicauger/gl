@@ -1,5 +1,4 @@
-      SUBROUTINE SUGMRE(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0
-     &                 ,PD,PE,PF)
+SUBROUTINE SUGMRE(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 
 #ifdef DOC
 
@@ -73,55 +72,78 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNSMAX
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PGMRA0
+REAL_B :: PGMRA1
+REAL_B :: PGMRA2
+
+
 
 !     INPUT:
-      INTEGER KSE0(0:KNSMAX)
+INTEGER_M :: KSE0(0:KNSMAX)
 !     OUTPUT:
-      REAL PD((KNSMAX+1)*(KNSMAX+2)/2)
-      REAL PE((KNSMAX+1)*(KNSMAX+2)/2)
-      REAL PF((KNSMAX+1)*(KNSMAX+2)/2)
+REAL_B :: PD((KNSMAX+1)*(KNSMAX+2)/2)
+REAL_B :: PE((KNSMAX+1)*(KNSMAX+2)/2)
+REAL_B :: PF((KNSMAX+1)*(KNSMAX+2)/2)
 !     LOCAL:
-      REAL ZEE(0:KNSMAX+2)
+REAL_B :: ZEE(0:KNSMAX+2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISE, ISE0, JM, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZM2, ZN2
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
 
-      WRITE (KULOUT,*)
-      WRITE (KULOUT,'(A)') ' ROUTINE SUGMRE:'
+WRITE (KULOUT,*)
+WRITE (KULOUT,'(A)') ' ROUTINE SUGMRE:'
 
-      DO JM=0,KNSMAX
-        ZM2=REAL(JM*JM)
-        DO JN=JM,KNSMAX+2
-          ZN2=REAL(JN*JN)
-          ZEE(JN)=SQRT(MAX(0.,(ZN2-ZM2)/(4.*ZN2-1.)))
-        ENDDO
-        ISE0=KSE0(JM)
-        DO JN=JM,KNSMAX
-          ISE=ISE0+JN+1-JM
-          PD(ISE)=PGMRA0+PGMRA2*(ZEE(JN)**2+ZEE(JN+1)**2)
-        ENDDO
-        DO JN=JM,KNSMAX-1
-          ISE=ISE0+JN+1-JM
-          PE(ISE)=PGMRA1*ZEE(JN+1)
-        ENDDO
-        ISE=ISE0+KNSMAX+1-JM
-        PE(ISE)=0.
-        DO JN=JM,KNSMAX-2
-          ISE=ISE0+JN+1-JM
-          PF(ISE)=PGMRA2*ZEE(JN+1)*ZEE(JN+2)
-        ENDDO
-        DO JN=KNSMAX-1,KNSMAX
-          ISE=ISE0+JN+1-JM
-          PF(ISE)=0.
-        ENDDO
-      ENDDO
+DO JM=0,KNSMAX
+  ZM2=REAL(JM*JM,JPRB)
+  DO JN=JM,KNSMAX+2
+    ZN2=REAL(JN*JN,JPRB)
+    ZEE(JN)=SQRT(MAX(_ZERO_,(ZN2-ZM2)/(4._JPRB*ZN2-_ONE_)))
+  ENDDO
+  ISE0=KSE0(JM)
+  DO JN=JM,KNSMAX
+    ISE=ISE0+JN+1-JM
+    PD(ISE)=PGMRA0+PGMRA2*(ZEE(JN)**2+ZEE(JN+1)**2)
+  ENDDO
+  DO JN=JM,KNSMAX-1
+    ISE=ISE0+JN+1-JM
+    PE(ISE)=PGMRA1*ZEE(JN+1)
+  ENDDO
+  ISE=ISE0+KNSMAX+1-JM
+  PE(ISE)=_ZERO_
+  DO JN=JM,KNSMAX-2
+    ISE=ISE0+JN+1-JM
+    PF(ISE)=PGMRA2*ZEE(JN+1)*ZEE(JN+2)
+  ENDDO
+  DO JN=KNSMAX-1,KNSMAX
+    ISE=ISE0+JN+1-JM
+    PF(ISE)=_ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGMRE
+RETURN
+END SUBROUTINE SUGMRE
+
 
 

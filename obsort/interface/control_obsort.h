@@ -1,3 +1,7 @@
-      SUBROUTINE control_obsort
-      implicit none
-      END SUBROUTINE control_obsort
+SUBROUTINE control_obsort
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+END SUBROUTINE control_obsort

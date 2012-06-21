@@ -1,27 +1,28 @@
-      SUBROUTINE INCLIA
+SUBROUTINE INCLIA
 
 
-      USE PARCLI   , ONLY : JPNAV    ,JPPOCP   ,JPAUT    ,JPINT    ,
-     &            JPJNT    ,JPNFIN   ,JPNFIS   ,JPNMOS   ,JPNFIF   ,
-     &            JPNMOF   ,JPNMOI   ,JPNFCS   ,JPNFCF   ,PPTSHT   ,
-     &            PPWSHT   ,JPLDAT
-      USE PARCLIMF , ONLY : JPNCHS   ,JPNCHF
-      USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
-     &            GLOPO    ,FACDI
-      USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,FACZ0    ,FENVN    ,
-     &            FENVS    ,LNORO    ,LNLSM
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDLON    ,NFLEV    ,
-     &            NSMAX    ,NSEFRE
-      USE YOMLEG   , ONLY : RW       ,RMU
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
-     &            NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
-      USE YOMCST   , ONLY : RPI      ,RA       ,RG       ,RV       ,
-     &            RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,
-     &            RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,
-     &            RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,
-     &            RGAMD
-      USE YOMPHY1  , ONLY : ALCRIN   ,TMERGL
-      USE PTRSPOR  , ONLY : XRNM
+#include "tsmbkind.h"
+
+USE PARCLI   , ONLY : JPNAV    ,JPPOCP   ,JPAUT    ,JPINT    ,&
+            &JPJNT    ,JPNFIN   ,JPNFIS   ,JPNMOS   ,JPNFIF   ,&
+            &JPNMOF   ,JPNMOI   ,JPNFCS   ,JPNFCF   ,PPTSHT   ,&
+            &PPWSHT   ,JPLDAT
+USE PARCLIMF , ONLY : JPNCHS   ,JPNCHF
+USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
+USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,FACZ0    ,FENVN    ,&
+            &FENVS    ,LNORO    ,LNLSM
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDLON    ,NFLEV    ,&
+            &NSMAX    ,NSEFRE
+USE YOMLEG   , ONLY : RW       ,RMU
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
+            &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+USE YOMCST   , ONLY : RPI      ,RA       ,RG       ,RV       ,&
+            &RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
+            &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
+            &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
+            &RGAMD
+USE YOMPHY1  , ONLY : ALCRIN   ,TMERGL
+USE PTRSPOR  , ONLY : XRNM
 
 #ifdef DOC
 !**** *INCLIA*
@@ -129,113 +130,139 @@
 !  Modified by D. Giard 97-10-22 : call to EINTER6 (one argument suppressed)
 
 #endif
-      IMPLICIT LOGICAL(L)
 
-      REAL ZS((NDGL+2)*NDLON,JPNCHF),ZBO(NDGL+1),ZLONG(NDGL)
-     &,ZCMP(NDGL*NDLON,JPNCHS),ZSINLA(NDGNH+1),ZSLAC(NDGL*NPNPP)
-     &,ZSLOC(NDLON*NPNPP,NDGL),ZCLOC(NDLON*NPNPP,NDGL)
-      REAL ZMU((NDGL+2)*NDLON)
-      INTEGER INIP(NDGL+2),INOZPA(NDGNH+1)
+IMPLICIT NONE
 
-      REAL,ALLOCATABLE :: ZVA (:,:,:)
-      REAL,ALLOCATABLE :: ZFLD(:,:,:)
-      REAL
-     & ZPS(JPNAV*2),ZHH(JPNAV*2),ZHP(JPNAV*2),ZHM(JPNAV*2),ZTT(JPNAV*2)
-     &,ZRR(JPNAV*2),ZUR(JPNAV*2)
-      INTEGER IV(JPNAV*2),IDATEF(JPLDAT)
-      CHARACTER CLNOMC*16, CLNOMF*14, CLSTTO*7, CLSTTF*6
-      CHARACTER CLPREF (0:JPNMOF+JPNFIF)*8, CLSUFF (0:JPNMOF+JPNFIF)*20
-      LOGICAL LLTOUT,LLIMST,LLCOSP,LLGARD,LLNOMM,LLERFA
+
+REAL_B :: ZS((NDGL+2)*NDLON,JPNCHF),ZBO(NDGL+1),ZLONG(NDGL)&
+&,ZCMP(NDGL*NDLON,JPNCHS),ZSINLA(NDGNH+1),ZSLAC(NDGL*NPNPP)&
+&,ZSLOC(NDLON*NPNPP,NDGL),ZCLOC(NDLON*NPNPP,NDGL)
+REAL_B :: ZMU((NDGL+2)*NDLON)
+INTEGER_M :: INIP(NDGL+2),INOZPA(NDGNH+1)
+
+REAL_B,ALLOCATABLE :: ZVA (:,:,:)
+REAL_B,ALLOCATABLE :: ZFLD(:,:,:)
+REAL_B ::&
+ &ZPS(JPNAV*2),ZHH(JPNAV*2),ZHP(JPNAV*2),ZHM(JPNAV*2),ZTT(JPNAV*2)&
+&,ZRR(JPNAV*2),ZUR(JPNAV*2)
+INTEGER_M :: IV(JPNAV*2),IDATEF(JPLDAT)
+CHARACTER CLNOMC*16, CLNOMF*14, CLSTTO*7, CLSTTF*6
+CHARACTER CLPREF (0:JPNMOF+JPNFIF)*8, CLSUFF (0:JPNMOF+JPNFIF)*20
+LOGICAL LLTOUT,LLIMST,LLCOSP,LLGARD,LLNOMM,LLERFA
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICO, IDEC, IDECF, IDECS, IDMOPL, IFL, IINT,&
+             &IJNT, ILEN, ILEN1, ILEN2, INAV, INBARI, INBARP, &
+             &INBCSP, INBPDG, INCHF, INDICE, INFCF, INFIN1, &
+             &INFIN2, INFL, INFL1, INFL2, INGRIB, INGRIG, &
+             &INIMES, INIQ, INIVAU, INJQ, INMOF, INSIGN, &
+             &INUME1, INUMER, IPOCP, IPRSUF, IPUILA, IREP, &
+             &ISTRON, ITNAV, ITOGOS, ITRONC, ITYPTR, J, &
+             &JFL, JI, JIRY, JJ, JJF, JKL, JL, JMOIS
+
+!     LOCAL REAL SCALARS
+REAL_B :: PHUARG, PTDARG, PXARG, PYARG, Z, Z8, ZALGLA,&
+          &ZALMER, ZCONOJ, ZCONOR, ZEMGLA, ZEMMER, ZEPS, &
+          &ZFZ0OR, ZGST, ZLAPOD, ZLOPOD, ZNEI1, ZNEI2, &
+          &ZNEI3, ZNEI4, ZSPCM, ZSURF, ZTSHT, ZWSHT, &
+          &ZXSN, ZYSN, ZZ0GLA, ZZ0MER, ZZ0MIN, ZZ0URB
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOHU
+REAL_B :: FOSN
+REAL_B :: FOWR
+
+
 
 #include "fcttrm.h"
 
 !     Relative humidity function (from Td and T).
-      FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)
+FOHU(PTDARG,PTARG)=ES(PTDARG)/ES(PTARG)
 
 !     Soil relative water content function (from surface relative
 !     humidity).
-      FOWR(PHUARG)=ACOS(1.-2.*PHUARG)/RPI
+FOWR(PHUARG)=ACOS(_ONE_-_TWO_*PHUARG)/RPI
 
 !     Empirical snow climatology function.
-      FOSN(PXARG,PYARG)=MAX(0.,(ZNEI2*PXARG)/(ZNEI3-PXARG)
-     &                         +ZNEI4*(1.-COS(RPI*PYARG)))
+FOSN(PXARG,PYARG)=MAX(_ZERO_,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
+                         &+ZNEI4*(_ONE_-COS(RPI*PYARG)))
 
 !     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-      IREP=0
-      INBARI=0
-      INGRIB=0
-      INBPDG=0
-      INBCSP=0
-      ISTRON=0
-      IPUILA=0
-      IDMOPL=0
+IREP=0
+INBARI=0
+INGRIB=0
+INBPDG=0
+INBCSP=0
+ISTRON=0
+IPUILA=0
+IDMOPL=0
 
 !     Standard vertical gradient of temperature.
-      ZGST=0.0065
+ZGST=0.0065_JPRB
 
 !     Sea albedo.
-      ZALMER=0.07
+ZALMER=0.07_JPRB
 
 !     Floating ice albedo.
-      ZALGLA=0.65
+ZALGLA=0.65_JPRB
 
 !     Sea emissivity.
-      ZEMMER=0.96
+ZEMMER=0.96_JPRB
 
 !     Floating ice emissivity.
-      ZEMGLA=0.97
+ZEMGLA=0.97_JPRB
 
 !     1./ZNEI1 indicates the temperature deficit time soil relative
 !     wetness to saturate the quantity of non-permanent snow.
-      ZNEI1=0.04
+ZNEI1=0.04_JPRB
 
 !     Relative snow equivalent for a small partial permanent ice cover.
-      ZNEI2=10.
+ZNEI2=10._JPRB
 
 !     ZNEI2/(ZNEI3-1.) gives the maximum snow equivalent for total
 !     permanent ice cover.
-      ZNEI3=1.0001
+ZNEI3=1.0001_JPRB
 
 !     Maximum non-permanent snow value halved.
-      ZNEI4=500.
+ZNEI4=500._JPRB
 
 !     Sea roughness length (for the first model time step only).
-      ZZ0MER=0.001
+ZZ0MER=0.001_JPRB
 
 !     Floating ice roughness length.
-      ZZ0GLA=0.001
+ZZ0GLA=0.001_JPRB
 
 !     Minimum value for continental roughness length.
-      ZZ0MIN=0.001
+ZZ0MIN=0.001_JPRB
 
 !     Potential scaling factor for orographic roughness length.
-      ZFZ0OR=1.
+ZFZ0OR=_ONE_
 
 !     Roughness length of urban areas.
-      ZZ0URB=2.5
+ZZ0URB=2.5_JPRB
 
 !     Threshold defining the ocean (ZS(.,1).GT.ZSPCM) ; should be 0.5 .
-      ZSPCM=.5
+ZSPCM=_HALF_
 
-      ZLAPOD=ASIN(RMUCEN)
-      ZLOPOD=RLOCEN
-      FACDI=RSTRET
-      NPOTYP=NSTTYP
+ZLAPOD=ASIN(RMUCEN)
+ZLOPOD=RLOCEN
+FACDI=RSTRET
+NPOTYP=NSTTYP
 
-      ICO=NPNPP*NPNPP
-      INJQ=NDGL*NPNPP
-      INIQ=NDLON*NPNPP
-      ZEPS=1.E-06
+ICO=NPNPP*NPNPP
+INJQ=NDGL*NPNPP
+INIQ=NDLON*NPNPP
+ZEPS=1.E-06_JPRB
 !*
 !     1.5 ALLOCATE TEMPORARY SPACE
 !         ------------------------
 
-      ALLOCATE ( ZVA (JPNAV*2,JPNAV,JPNFIN) )
-      ALLOCATE ( ZFLD(JPINT  ,JPJNT,JPNCHS) )
+ALLOCATE ( ZVA (JPNAV*2,JPNAV,JPNFIN) )
+ALLOCATE ( ZFLD(JPINT  ,JPJNT,JPNCHS) )
 
 
 !     ------------------------------------------------------------------
@@ -244,52 +271,51 @@
 !        --------------------------
 
 
-      SLAPO=SIN(ZLAPOD)
-      GLAPO=COS(ZLAPOD)
-      SLOPO=SIN(ZLOPOD)
-      GLOPO=COS(ZLOPOD)
+SLAPO=SIN(ZLAPOD)
+GLAPO=COS(ZLAPOD)
+SLOPO=SIN(ZLOPOD)
+GLOPO=COS(ZLOPOD)
 
 !     ZBO = Sine of the boundary latitudes of the NDGL boxes.
 
-      ZBO(1)=1.
-      DO JJ=1,NDGL-1
-        INDICE=MIN(JJ,NDGL+1-JJ)
-        ZBO(JJ+1)=ZBO(JJ)-RW(INDICE)*2.
-      ENDDO
-      ZBO(NDGL+1)=-1.
+ZBO(1)=_ONE_
+DO JJ=1,NDGL-1
+  INDICE=MIN(JJ,NDGL+1-JJ)
+  ZBO(JJ+1)=ZBO(JJ)-RW(INDICE)*_TWO_
+ENDDO
+ZBO(NDGL+1)=-_ONE_
 
 !     ZLONG = Cosine of latitude on the computation grid.
 
-      DO JJ=1,NDGL
-        INDICE=MIN(JJ,NDGL+1-JJ)
-        ZLONG(JJ)=SQRT(1.-RMU(INDICE)**2)
-      ENDDO
+DO JJ=1,NDGL
+  INDICE=MIN(JJ,NDGL+1-JJ)
+  ZLONG(JJ)=SQRT(_ONE_-RMU(INDICE)**2)
+ENDDO
 
 !     ZSLAC = Sine of the latitudes of the subgrid.
 !     ZSLOC = Sine of the longitudes of the subgrid.
 !     ZCLOC = Cosine of the longitudes of the subgrid.
 
-      ITOGOS=0
+ITOGOS=0
 
-      ZCONOR=1./REAL(NPNPP)
+ZCONOR=_ONE_/REAL(NPNPP,JPRB)
 
-      DO JJ=1,NDGL
-        DO JL=1,NPNPP
-          ZSLAC((JJ-1)*NPNPP+JL)=ZBO(JJ)+(ZBO(JJ+1)-ZBO(JJ))*(JL-0.5)
-     &     *ZCONOR
-        ENDDO
-        DO JKL=1,NLOEN(JJ)
-          ZMU(JKL+ITOGOS)=RMU(JJ)
-        ENDDO
+DO JJ=1,NDGL
+  DO JL=1,NPNPP
+    ZSLAC((JJ-1)*NPNPP+JL)=ZBO(JJ)+(ZBO(JJ+1)-ZBO(JJ))*(JL-_HALF_)*ZCONOR
+  ENDDO
+  DO JKL=1,NLOEN(JJ)
+    ZMU(JKL+ITOGOS)=RMU(JJ)
+  ENDDO
 
-        ITOGOS=ITOGOS+NLOEN(JJ)
-        ZCONOJ=2.*RPI/REAL(NLOEN(JJ)*NPNPP)
+  ITOGOS=ITOGOS+NLOEN(JJ)
+  ZCONOJ=_TWO_*RPI/REAL(NLOEN(JJ)*NPNPP,JPRB)
 
-        DO JI=1,NLOEN(JJ)*NPNPP
-          ZSLOC(JI,JJ)=SIN(ZCONOJ*(JI-REAL(1+NPNPP)*0.5))
-          ZCLOC(JI,JJ)=COS(ZCONOJ*(JI-REAL(1+NPNPP)*0.5))
-        ENDDO
-      ENDDO
+  DO JI=1,NLOEN(JJ)*NPNPP
+    ZSLOC(JI,JJ)=SIN(ZCONOJ*(JI-REAL(1+NPNPP,JPRB)*_HALF_))
+    ZCLOC(JI,JJ)=COS(ZCONOJ*(JI-REAL(1+NPNPP,JPRB)*_HALF_))
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 !*
@@ -300,82 +326,80 @@
 !     3.1 *USNAVY* tape.
 
 
-      DO JJ=1,JPNAV
+DO JJ=1,JPNAV
 
 !     Data reading.
 
-        READ (1) IV
+  READ (1) IV
 
 !     Data unpacking.
 
-        CALL USNUNP(IV,ZPS,ZHH,ZHP,ZHM,ZRR,ZUR,ZTT)
+  CALL USNUNP(IV,ZPS,ZHH,ZHP,ZHM,ZRR,ZUR,ZTT)
 
-        DO JI=1,JPNAV*2
-          ZVA(JI,JJ,1)=ZPS(JI)
-          ZVA(JI,JJ,2)=ZHH(JI)
-          ZVA(JI,JJ,3)=ZUR(JI)
-          ZVA(JI,JJ,4)=.25*(ZHP(JI)-ZHH(JI))*(ZHH(JI)-ZHM(JI))
-          ZVA(JI,JJ,6)=ZRR(JI)
-          ZVA(JI,JJ,7)=ZTT(JI)
-        ENDDO
-      ENDDO
+  DO JI=1,JPNAV*2
+    ZVA(JI,JJ,1)=ZPS(JI)
+    ZVA(JI,JJ,2)=ZHH(JI)
+    ZVA(JI,JJ,3)=ZUR(JI)
+    ZVA(JI,JJ,4)=.25_JPRB*(ZHP(JI)-ZHH(JI))*(ZHH(JI)-ZHM(JI))
+    ZVA(JI,JJ,6)=ZRR(JI)
+    ZVA(JI,JJ,7)=ZTT(JI)
+  ENDDO
+ENDDO
 
 !     Search for local maxima.
 
-      INAV=JPNAV
-      IPOCP=JPPOCP
-      CALL LOCMAX(INAV,INAV*2,IPOCP,ZVA(1,1,2),ZVA(1,1,5))
+INAV=JPNAV
+IPOCP=JPPOCP
+CALL LOCMAX(INAV,INAV*2,IPOCP,ZVA(1,1,2),ZVA(1,1,5))
 
 !     Combined fields.
 
-      DO JJ=1,JPNAV
-        ZSURF=RPI*RA**2*(COS(RPI*(JJ-1)/REAL(JPNAV))
-     &   -COS(RPI*JJ/REAL(JPNAV)))/REAL(JPNAV)
-        DO JI=1,JPNAV*2
-          ZVA(JI,JJ,5)=ZVA(JI,JJ,5)/ZSURF
-          ZVA(JI,JJ,6)=ZVA(JI,JJ,4)*SQRT(ZVA(JI,JJ,6)/ZSURF)
-        ENDDO
-      ENDDO
+DO JJ=1,JPNAV
+  ZSURF=RPI*RA**2*(COS(RPI*(JJ-1)/REAL(JPNAV,JPRB))&
+   &-COS(RPI*JJ/REAL(JPNAV,JPRB)))/REAL(JPNAV,JPRB)
+  DO JI=1,JPNAV*2
+    ZVA(JI,JJ,5)=ZVA(JI,JJ,5)/ZSURF
+    ZVA(JI,JJ,6)=ZVA(JI,JJ,4)*SQRT(ZVA(JI,JJ,6)/ZSURF)
+  ENDDO
+ENDDO
 
 !     3.2 "Fixed values" *N108* tape.
 
 
 !     Data reading.
 
-      DO JFL=1,JPNFIS
-        DO JJ=3,JPAUT+2
-          READ (2) (ZFLD(JI,JJ,JFL),JI=3,2*JPAUT+2)
-        ENDDO
-      ENDDO
+DO JFL=1,JPNFIS
+  DO JJ=3,JPAUT+2
+    READ (2) (ZFLD(JI,JJ,JFL),JI=3,2*JPAUT+2)
+  ENDDO
+ENDDO
 
 !     3.3 "Monthly dependent" *N108* tape.
 
 
 !     Data reading.
 
-      DO JMOIS=1,JPNMOI
-        IDEC=JPNFIS+JPNMOS*(JMOIS-1)
-        DO JJ=3,JPAUT+2
-          DO JJF=IDEC+1,IDEC+JPNMOS
-            READ (10+JMOIS) (ZFLD(JI,JJ,JJF),JI=3,2*JPAUT+2)
-          ENDDO
+DO JMOIS=1,JPNMOI
+  IDEC=JPNFIS+JPNMOS*(JMOIS-1)
+  DO JJ=3,JPAUT+2
+    DO JJF=IDEC+1,IDEC+JPNMOS
+      READ (10+JMOIS) (ZFLD(JI,JJ,JJF),JI=3,2*JPAUT+2)
+    ENDDO
 !              New SST data
-          READ (3) (ZFLD(JI,JJ,IDEC+5),JI=3,2*JPAUT+2)
-          DO JI=3,2*JPAUT+2
-            IF (ZFLD(JI,JJ,IDEC+5).GT.140.) THEN
+    READ (3) (ZFLD(JI,JJ,IDEC+5),JI=3,2*JPAUT+2)
+    DO JI=3,2*JPAUT+2
+      IF (ZFLD(JI,JJ,IDEC+5) > 140._JPRB) THEN
 
 !               Floating ice : ZFLD was in Kelvin, but we take air temperature
-              ZFLD(JI,JJ,IDEC+5)=MIN(ZFLD(JI,JJ,IDEC+1)+RTT,
-     &         TMERGL-ZEPS)
-            ELSE
+        ZFLD(JI,JJ,IDEC+5)=MIN(ZFLD(JI,JJ,IDEC+1)+RTT,TMERGL-ZEPS)
+      ELSE
 
 !               Sea : ZFLD was in Celsius and is transformed to Kelvin
-              ZFLD(JI,JJ,IDEC+5)=MAX(ZFLD(JI,JJ,IDEC+5)+RTT,
-     &         TMERGL+ZEPS)
-            ENDIF
-          ENDDO
-        ENDDO
-      ENDDO
+        ZFLD(JI,JJ,IDEC+5)=MAX(ZFLD(JI,JJ,IDEC+5)+RTT,TMERGL+ZEPS)
+      ENDIF
+    ENDDO
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 !*
@@ -420,56 +444,55 @@
 !        =17,22,... dTd/dz at mean orography level
 !        =18,23,... SST rapported at mean orography level.
 
-      ITNAV=2*INAV*INAV
-      ILEN=NDGL*NDLON
-      ILEN1=(NDGL+2)*NDLON
-      INFL=JPNCHS
-      INFL1=2
-      INFL2=INFL-JPNFCS
-      INFIN1=6
-      IINT=JPINT
-      IJNT=JPJNT
+ITNAV=2*INAV*INAV
+ILEN=NDGL*NDLON
+ILEN1=(NDGL+2)*NDLON
+INFL=JPNCHS
+INFL1=2
+INFL2=INFL-JPNFCS
+INFIN1=6
+IINT=JPINT
+IJNT=JPJNT
 
 !        Interpolation of Navy data (nearest point)
-      CALL INTER1 (NDGL,NDLON,INAV,2*INAV,INFIN1,NPNPP,ITOGOS,ITNAV
-     &,ICO,INJQ,INIQ,NLOEN(1),ILEN1,ZS,ZVA,ZSLAC,ZSLOC,ZCLOC)
+CALL INTER1 (NDGL,NDLON,INAV,2*INAV,INFIN1,NPNPP,ITOGOS,ITNAV &
+&,ICO,INJQ,INIQ,NLOEN(1),ILEN1,ZS,ZVA,ZSLAC,ZSLOC,ZCLOC)
 
 !        Interpolation of N108 data without land/sea contrast (12 points)
-      CALL INTER2 (NDGL,NDLON,IJNT,IINT,INFL1,NPNPP,ITOGOS
-     &,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP,ZFLD,ZSLAC,ZSLOC,ZCLOC)
+CALL INTER2 (NDGL,NDLON,IJNT,IINT,INFL1,NPNPP,ITOGOS &
+&,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP,ZFLD,ZSLAC,ZSLOC,ZCLOC)
 
 !        Interpolation of N108 data with land/sea contrast (12 or 4 points)
-      CALL INTER6 (NDGL,NDLON,IJNT,IINT,INFL2,NPNPP,ITOGOS
-     &,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,JPNFCS+1),ZFLD(1,1,JPNFCS+1)
-     &,ZSLAC,ZSLOC,ZCLOC,ZFLD(1,1,1),ZS(1,1),ZSPCM)
+CALL INTER6 (NDGL,NDLON,IJNT,IINT,INFL2,NPNPP,ITOGOS &
+&,ICO,INJQ,INIQ,NLOEN(1),ILEN,ZCMP(1,JPNFCS+1),ZFLD(1,1,JPNFCS+1)&
+&,ZSLAC,ZSLOC,ZCLOC,ZFLD(1,1,1),ZS(1,1),ZSPCM)
 
 !     4.2 Preparing data for interpolation 2;ZVA is overwriten
 
 
 !        Preparing data for topographic gradient correlation tensor(TGCT)-part
 !        one
-      CALL GTOPT(INAV,INAV*2,ZVA(1,1,2),ZVA(1,1,3),ZVA(1,1,5)
-     &          ,ZVA(1,1,6))
+CALL GTOPT(INAV,INAV*2,ZVA(1,1,2),ZVA(1,1,3),ZVA(1,1,5),ZVA(1,1,6))
 
 !        Preparing data for TGCT-part two.The component 22 will be calculated
 !        after the interpolation,using the normalisation.Square mean orography
 !        is also saved.
 
-      DO JJ=1,JPNAV
-        DO JI=1,JPNAV*2
-          ZVA(JI,JJ,1)=ZVA(JI,JJ,2)**2
-          IF(ZVA(JI,JJ,7).EQ.0.) THEN
+DO JJ=1,JPNAV
+  DO JI=1,JPNAV*2
+    ZVA(JI,JJ,1)=ZVA(JI,JJ,2)**2
+    IF(ZVA(JI,JJ,7) == _ZERO_) THEN
 !             local isotropy
-            ZVA(JI,JJ,2)=ZVA(JI,JJ,4)
-            ZVA(JI,JJ,4)=0.
-          ELSE
+      ZVA(JI,JJ,2)=ZVA(JI,JJ,4)
+      ZVA(JI,JJ,4)=_ZERO_
+    ELSE
 !             max.local anisotropy
-            Z=SIN(ZVA(JI,JJ,7))
-            ZVA(JI,JJ,2)=ZVA(JI,JJ,4)*2.*Z**2
-            ZVA(JI,JJ,4)=-ZVA(JI,JJ,4)*2.*Z*COS(ZVA(JI,JJ,7))
-          ENDIF
-        ENDDO
-      ENDDO
+      Z=SIN(ZVA(JI,JJ,7))
+      ZVA(JI,JJ,2)=ZVA(JI,JJ,4)*_TWO_*Z**2
+      ZVA(JI,JJ,4)=-ZVA(JI,JJ,4)*_TWO_*Z*COS(ZVA(JI,JJ,7))
+    ENDIF
+  ENDDO
+ENDDO
 
 !     4.3 Interpolation 2
 
@@ -482,9 +505,9 @@
 !         5 TGCT-part one-22
 !         6 TGCT-part one-12
 
-      INFIN2=6
-      CALL INTER1(NDGL,NDLON,INAV,INAV*2,INFIN2,NPNPP,ITOGOS,ITNAV,ICO
-     &  ,INJQ,INIQ,NLOEN(1),ILEN1,ZS(1,INFIN1+1),ZVA,ZSLAC,ZSLOC,ZCLOC)
+INFIN2=6
+CALL INTER1(NDGL,NDLON,INAV,INAV*2,INFIN2,NPNPP,ITOGOS,ITNAV,ICO &
+  &,INJQ,INIQ,NLOEN(1),ILEN1,ZS(1,INFIN1+1),ZVA,ZSLAC,ZSLOC,ZCLOC)
 
 !     ------------------------------------------------------------------
 !*
@@ -509,74 +532,74 @@
 !     10 Emissivity
 !     11 Roughness length of the bare surface (times g, idem)
 
-      DO J=1,ITOGOS
-        Z=ZS(J,3)
-        ZS(J,3)=ZS(J,7)-ZS(J,2)**2
-        ZS(J,7)=Z
-        Z=ZS(J,9)+ZS(J,11)
-        IF(Z.EQ.0) THEN
-          ZS(J,9)=ZS(J,4)*2.-ZS(J,8)
-        ELSE
-          Z=2.*ZS(J,3)/Z
-          Z8=ZS(J,8)
-          ZS(J,8)=ZS(J,8)+Z*ZS(J,9)
-          ZS(J,9)=ZS(J,4)*2.+Z*ZS(J,11)-Z8
-          ZS(J,10)=ZS(J,10)+Z*ZS(J,12)
-        ENDIF
-      ENDDO
+DO J=1,ITOGOS
+  Z=ZS(J,3)
+  ZS(J,3)=ZS(J,7)-ZS(J,2)**2
+  ZS(J,7)=Z
+  Z=ZS(J,9)+ZS(J,11)
+  IF(Z == 0) THEN
+    ZS(J,9)=ZS(J,4)*_TWO_-ZS(J,8)
+  ELSE
+    Z=_TWO_*ZS(J,3)/Z
+    Z8=ZS(J,8)
+    ZS(J,8)=ZS(J,8)+Z*ZS(J,9)
+    ZS(J,9)=ZS(J,4)*_TWO_+Z*ZS(J,11)-Z8
+    ZS(J,10)=ZS(J,10)+Z*ZS(J,12)
+  ENDIF
+ENDDO
 
 !        Calculation of the degree of anisotropy and principal axis of
 !        topography
-      CALL GANISO(ITOGOS,ZS(1,8),ZS(1,9),ZS(1,10),ZS(1,12),ZS(1,13))
+CALL GANISO(ITOGOS,ZS(1,8),ZS(1,9),ZS(1,10),ZS(1,12),ZS(1,13))
 
-      DO J=1,ITOGOS
-        ZS(J,6)=ZS(J,6)+SQRT(MAX(0.,ZS(J,5)))*ZS(J,3)
-        ZS(J,6)=SQRT((ZFZ0OR*ZS(J,6))**2+ZZ0URB**2*ZS(J,7))
-        ZS(J,3)=SQRT(MAX(0.,ZS(J,3)+ZS(J,4)))
-        ZS(J,2)=ZS(J,2)+((FENVN-FENVS)*ZMU(J)+FENVN+FENVS)*0.5
-     &   *ZS(J,3)*(1.-ZS(J,1))
-        ZS(J,7)=ZS(J,1)
+DO J=1,ITOGOS
+  ZS(J,6)=ZS(J,6)+SQRT(MAX(_ZERO_,ZS(J,5)))*ZS(J,3)
+  ZS(J,6)=SQRT((ZFZ0OR*ZS(J,6))**2+ZZ0URB**2*ZS(J,7))
+  ZS(J,3)=SQRT(MAX(_ZERO_,ZS(J,3)+ZS(J,4)))
+  ZS(J,2)=ZS(J,2)+((FENVN-FENVS)*ZMU(J)+FENVN+FENVS)*_HALF_ &
+   &*ZS(J,3)*(_ONE_-ZS(J,1))
+  ZS(J,7)=ZS(J,1)
 
-        IF (ZS(J,1).LE.ZSPCM) THEN
-          ZS(J,11)=MAX(FACZ0*ZS(J,6),ZZ0MIN)
-          ZS(J,6)=SQRT(ZS(J,6)**2+MAX(0.,MIN(1.,ZCMP(J,9)))
-     &     *(MAX(0.,ZCMP(J,8)))**2)
-          ZS(J,6)=MAX(FACZ0*ZS(J,6),ZZ0MIN)
-          ZS(J,8)=MAX(0.,MIN(1.,ZCMP(J,9)/MAX(ZEPS,1.-ZCMP(J,1))))
-          ZS(J,9)=MAX(ZALMER,MIN(ALCRIN,ZCMP(J,12)))
-          ZS(J,10)=MAX(0.,MIN(1.,ZCMP(J,13)))
-        ELSE
-          ZS(J,8)=0.
-          IF (ZCMP(J,12).LE.0.36) THEN
-            ZS(J,11)=ZZ0MER
-            ZS(J,6)=ZZ0MER
-            ZS(J,9)=ZALMER
-            ZS(J,10)=ZEMMER
-          ELSE
-            ZS(J,11)=ZZ0GLA
-            ZS(J,6)=ZZ0GLA
-            ZS(J,9)=ZALGLA
-            ZS(J,10)=ZEMGLA
-          ENDIF
-        ENDIF
-        ZS(J,4)=ZS(J,12)
-        ZS(J,5)=ZS(J,13)
-      ENDDO
+  IF (ZS(J,1) <= ZSPCM) THEN
+    ZS(J,11)=MAX(FACZ0*ZS(J,6),ZZ0MIN)
+    ZS(J,6)=SQRT(ZS(J,6)**2+MAX(_ZERO_,MIN(_ONE_,ZCMP(J,9)))&
+     &*(MAX(_ZERO_,ZCMP(J,8)))**2)
+    ZS(J,6)=MAX(FACZ0*ZS(J,6),ZZ0MIN)
+    ZS(J,8)=MAX(_ZERO_,MIN(_ONE_,ZCMP(J,9)/MAX(ZEPS,_ONE_-ZCMP(J,1))))
+    ZS(J,9)=MAX(ZALMER,MIN(ALCRIN,ZCMP(J,12)))
+    ZS(J,10)=MAX(_ZERO_,MIN(_ONE_,ZCMP(J,13)))
+  ELSE
+    ZS(J,8)=_ZERO_
+    IF (ZCMP(J,12) <= 0.36_JPRB) THEN
+      ZS(J,11)=ZZ0MER
+      ZS(J,6)=ZZ0MER
+      ZS(J,9)=ZALMER
+      ZS(J,10)=ZEMMER
+    ELSE
+      ZS(J,11)=ZZ0GLA
+      ZS(J,6)=ZZ0GLA
+      ZS(J,9)=ZALGLA
+      ZS(J,10)=ZEMGLA
+    ENDIF
+  ENDIF
+  ZS(J,4)=ZS(J,12)
+  ZS(J,5)=ZS(J,13)
+ENDDO
 
-      IF (LNORO) THEN
+IF (LNORO) THEN
 
 !     In this case another orography and a new land-sea mask -if asked- is used.
 !     It is read on an ARPEGE file and, after checking the *CADRE*, it undergoes
 !     a spectral truncation
-        CALL RELNEW(LNLSM,ITOGOS,ZS(1,2),ZS(1,1))
-      ELSE
+  CALL RELNEW(LNLSM,ITOGOS,ZS(1,2),ZS(1,1))
+ELSE
 
 !     Spectral fit to the orography. The ZS(.,2) field, still in meters,
 !     will be overwriten by its spectrally fitted equivalent.
 !     The spectral coefficients are in *XRNM*
 
-        CALL RELSPE(ITOGOS,ZS(1,1),ZS(1,2),ZSPCM)
-      ENDIF
+  CALL RELSPE(ITOGOS,ZS(1,1),ZS(1,2),ZSPCM)
+ENDIF
 
 !     Smoothing of roughness lengths.
 !     The ZS(.,6) and ZS(.,11) fields, still in
@@ -585,18 +608,18 @@
 
 !     ZBO is overwritten.
 
-      DO JJ=1,NDGL
-        INDICE=MIN(JJ,NDGL+1-JJ)
-        INSIGN=SIGN(1,NDGNH-JJ)
-        ZBO(JJ)=REAL(INSIGN)*ASIN(RMU(INDICE))
-      ENDDO
+DO JJ=1,NDGL
+  INDICE=MIN(JJ,NDGL+1-JJ)
+  INSIGN=SIGN(1,NDGNH-JJ)
+  ZBO(JJ)=REAL(INSIGN,JPRB)*ASIN(RMU(INDICE))
+ENDDO
 
-      DO JIRY=1,NFLIS
-        CALL LISLAP(ZS(1,6),NLOEN(1),NDGL,NDLON,ITOGOS,ZLONG,ZBO,FACDI,
-     &   ZS(1,1),ZSPCM)
-        CALL LISLAP(ZS(1,11),NLOEN(1),NDGL,NDLON,ITOGOS,ZLONG,ZBO,FACDI,
-     &   ZS(1,1),ZSPCM)
-      ENDDO
+DO JIRY=1,NFLIS
+  CALL LISLAP(ZS(1,6),NLOEN(1),NDGL,NDLON,ITOGOS,ZLONG,ZBO,FACDI,&
+   &ZS(1,1),ZSPCM)
+  CALL LISLAP(ZS(1,11),NLOEN(1),NDGL,NDLON,ITOGOS,ZLONG,ZBO,FACDI,&
+   &ZS(1,1),ZSPCM)
+ENDDO
 
 !     Monthly dependent values.
 
@@ -608,308 +631,298 @@
 !     JPNFIF+(JMOIS-1)*JPNMOF+6  Relaxation deep soil moisture
 !     JPNFIF+(JMOIS-1)*JPNMOF+7  Snow depth
 
-      DO JMOIS=1,JPNMOI
-        IDECF=JPNFIF+(JMOIS-1)*JPNMOF
-        IDECS=JPNFIS+(JMOIS-1)*JPNMOS
-        DO J=1,ITOGOS
-          IF (ZS(J,1).LE.ZSPCM) THEN
+DO JMOIS=1,JPNMOI
+  IDECF=JPNFIF+(JMOIS-1)*JPNMOF
+  IDECS=JPNFIS+(JMOIS-1)*JPNMOS
+  DO J=1,ITOGOS
+    IF (ZS(J,1) <= ZSPCM) THEN
 
 !     Continent.
 
-            ZS(J,IDECF+1)=ZCMP(J,IDECS+1)+RTT+ZCMP(J,IDECS+2)*(ZS(J,2)
-     &                  -ZCMP(J,2))
-            ZS(J,IDECF+3)=ZCMP(J,IDECS+3)+RTT+ZCMP(J,IDECS+4)*(ZS(J,2)
-     &                  -ZCMP(J,2))
-            ZS(J,IDECF+3)=MIN(ZS(J,IDECF+3),ZS(J,IDECF+1))
-            ZS(J,IDECF+3)=FOHU(ZS(J,IDECF+3),ZS(J,IDECF+1))
-            ZS(J,IDECF+3)=FOWR(MAX(0.,MIN(1.,ZS(J,IDECF+3))))
-            ZXSN=MAX(0.,MIN(1.,ZCMP(J,10)/MAX(ZEPS,1.-ZCMP(J,1))))
-            ZYSN=MAX(0.,MIN(1.,ZNEI1*ZS(J,IDECF+3)*(RTT
-     &          -ZS(J,IDECF+1))))
-            ZS(J,IDECF+7)=FOSN(ZXSN,ZYSN)
-            ZS(J,IDECF+2)=ZS(J,IDECF+1)
-            ZS(J,IDECF+4)=ZS(J,IDECF+3)
-            ZS(J,IDECF+3)=ZS(J,IDECF+1)
-            ZS(J,IDECF+5)=ZS(J,IDECF+4)
-            ZS(J,IDECF+6)=ZS(J,IDECF+4)
-          ELSE
-            IF(ZCMP(J,IDECS+5).LT.TMERGL) THEN
+      ZS(J,IDECF+1)=ZCMP(J,IDECS+1)+RTT+ZCMP(J,IDECS+2)*(ZS(J,2)-ZCMP(J,2))
+      ZS(J,IDECF+3)=ZCMP(J,IDECS+3)+RTT+ZCMP(J,IDECS+4)*(ZS(J,2)-ZCMP(J,2))
+      ZS(J,IDECF+3)=MIN(ZS(J,IDECF+3),ZS(J,IDECF+1))
+      ZS(J,IDECF+3)=FOHU(ZS(J,IDECF+3),ZS(J,IDECF+1))
+      ZS(J,IDECF+3)=FOWR(MAX(_ZERO_,MIN(_ONE_,ZS(J,IDECF+3))))
+      ZXSN=MAX(_ZERO_,MIN(_ONE_,ZCMP(J,10)/MAX(ZEPS,_ONE_-ZCMP(J,1))))
+      ZYSN=MAX(_ZERO_,MIN(_ONE_,ZNEI1*ZS(J,IDECF+3)*(RTT-ZS(J,IDECF+1))))
+      ZS(J,IDECF+7)=FOSN(ZXSN,ZYSN)
+      ZS(J,IDECF+2)=ZS(J,IDECF+1)
+      ZS(J,IDECF+4)=ZS(J,IDECF+3)
+      ZS(J,IDECF+3)=ZS(J,IDECF+1)
+      ZS(J,IDECF+5)=ZS(J,IDECF+4)
+      ZS(J,IDECF+6)=ZS(J,IDECF+4)
+    ELSE
+      IF(ZCMP(J,IDECS+5) < TMERGL) THEN
 
 !     Floating ice : SST.LT.TMERGL
 
-              ZS(J,IDECF+1)=MIN(TMERGL-ZEPS,
-     &         ZCMP(J,IDECS+5)-ZGST*(ZS(J,2)-ZCMP(J,2)))
-            ELSE
+        ZS(J,IDECF+1)=MIN(TMERGL-ZEPS,&
+         &ZCMP(J,IDECS+5)-ZGST*(ZS(J,2)-ZCMP(J,2)))
+      ELSE
 
 !     Sea.
 
-              ZS(J,IDECF+1)=MAX(TMERGL+ZEPS,
-     &         ZCMP(J,IDECS+5)-ZGST*(ZS(J,2)-ZCMP(J,2)))
-            ENDIF
-            ZS(J,IDECF+4)=1.
-            ZS(J,IDECF+7)=0.
-            ZS(J,IDECF+2)=ZS(J,IDECF+1)
-            ZS(J,IDECF+3)=ZS(J,IDECF+1)
-            ZS(J,IDECF+5)=ZS(J,IDECF+4)
-            ZS(J,IDECF+6)=ZS(J,IDECF+4)
-          ENDIF
-        ENDDO
-      ENDDO
+        ZS(J,IDECF+1)=MAX(TMERGL+ZEPS,&
+         &ZCMP(J,IDECS+5)-ZGST*(ZS(J,2)-ZCMP(J,2)))
+      ENDIF
+      ZS(J,IDECF+4)=_ONE_
+      ZS(J,IDECF+7)=_ZERO_
+      ZS(J,IDECF+2)=ZS(J,IDECF+1)
+      ZS(J,IDECF+3)=ZS(J,IDECF+1)
+      ZS(J,IDECF+5)=ZS(J,IDECF+4)
+      ZS(J,IDECF+6)=ZS(J,IDECF+4)
+    ENDIF
+  ENDDO
+ENDDO
 
 !     Time lag and attenuation of deep soil values.
 
-      IF(JPNMOI.EQ.12) THEN
-        ZTSHT=PPTSHT
-        ZWSHT=PPWSHT
-        INMOF=JPNMOF
-        ILEN2=JPNMOF*(JPNMOI-1)+2
-        CALL INCLAG(ZS(1,JPNFIF+1),ZTSHT,ITOGOS,ILEN1,ILEN2,INMOF)
-        CALL INCLAG(ZS(1,JPNFIF+4),ZWSHT,ITOGOS,ILEN1,ILEN2,INMOF)
+IF(JPNMOI == 12) THEN
+  ZTSHT=PPTSHT
+  ZWSHT=PPWSHT
+  INMOF=JPNMOF
+  ILEN2=JPNMOF*(JPNMOI-1)+2
+  CALL INCLAG(ZS(1,JPNFIF+1),ZTSHT,ITOGOS,ILEN1,ILEN2,INMOF)
+  CALL INCLAG(ZS(1,JPNFIF+4),ZWSHT,ITOGOS,ILEN1,ILEN2,INMOF)
 
 !     Time lag and attenuation of deep relaxation values.
 
-        ZTSHT=4.*PPTSHT
-        ZWSHT=4.*PPWSHT
-        CALL INCLAG(ZS(1,JPNFIF+2),ZTSHT,ITOGOS,ILEN1,ILEN2,INMOF)
-        CALL INCLAG(ZS(1,JPNFIF+5),ZWSHT,ITOGOS,ILEN1,ILEN2,INMOF)
+  ZTSHT=4._JPRB*PPTSHT
+  ZWSHT=4._JPRB*PPWSHT
+  CALL INCLAG(ZS(1,JPNFIF+2),ZTSHT,ITOGOS,ILEN1,ILEN2,INMOF)
+  CALL INCLAG(ZS(1,JPNFIF+5),ZWSHT,ITOGOS,ILEN1,ILEN2,INMOF)
 
-        DO JMOIS=1,JPNMOI
-          IDEC=JPNFIF+JPNMOF*(JMOIS-1)
-          DO J=1,ITOGOS
-            IF(ZS(J,1).GT.ZSPCM) THEN
-              ZS(J,IDEC+2)=ZS(J,IDEC+1)
-              ZS(J,IDEC+3)=ZS(J,IDEC+1)
-              ZS(J,IDEC+5)=ZS(J,IDEC+4)
-              ZS(J,IDEC+6)=ZS(J,IDEC+4)
-            ENDIF
-          ENDDO
-        ENDDO
-
+  DO JMOIS=1,JPNMOI
+    IDEC=JPNFIF+JPNMOF*(JMOIS-1)
+    DO J=1,ITOGOS
+      IF(ZS(J,1) > ZSPCM) THEN
+        ZS(J,IDEC+2)=ZS(J,IDEC+1)
+        ZS(J,IDEC+3)=ZS(J,IDEC+1)
+        ZS(J,IDEC+5)=ZS(J,IDEC+4)
+        ZS(J,IDEC+6)=ZS(J,IDEC+4)
       ENDIF
+    ENDDO
+  ENDDO
+
+ENDIF
 
 !     5.2 Addition of "polar" values
 
 
 
-      INFCF=JPNFCF
-      INCHF=JPNCHF
+INFCF=JPNFCF
+INCHF=JPNCHF
 !      ITOGOS and ZS are overwritten
-      CALL POLADD(INCHF,INFCF,NDGL,ITOGOS,ILEN1,NLOEN(1),INIP,ZS,ZSPCM)
+CALL POLADD(INCHF,INFCF,NDGL,ITOGOS,ILEN1,NLOEN(1),INIP,ZS,ZSPCM)
 !     At the poles, the orography variance is isotropic
-      DO JI=1,NLOEN(1)
-        ZS(JI,4)=1.
-        ZS(JI,5)=0.
-        ZS(ITOGOS-NLOEN(1)+JI,4)=1.
-        ZS(ITOGOS-NLOEN(1)+JI,5)=0.
-      ENDDO
+DO JI=1,NLOEN(1)
+  ZS(JI,4)=_ONE_
+  ZS(JI,5)=_ZERO_
+  ZS(ITOGOS-NLOEN(1)+JI,4)=_ONE_
+  ZS(ITOGOS-NLOEN(1)+JI,5)=_ZERO_
+ENDDO
 
 !     5.3 Translation into final units.
 
 
 
 
-      DO J=1,ITOGOS
-        ZS(J,1)=MAX(0.,SIGN(1.,ZSPCM-ZS(J,1)))
-        ZS(J,2)=RG*ZS(J,2)
-        ZS(J,3)=RG*ZS(J,3)
-        ZS(J,11)=RG*ZS(J,11)
-        ZS(J,6)=RG*ZS(J,6)
-        ZS(J,7)=1.-ZS(J,7)
-      ENDDO
-      DO J=1,NSEFRE
-        XRNM(J)=RG*XRNM(J)
-      ENDDO
+DO J=1,ITOGOS
+  ZS(J,1)=MAX(_ZERO_,SIGN(_ONE_,ZSPCM-ZS(J,1)))
+  ZS(J,2)=RG*ZS(J,2)
+  ZS(J,3)=RG*ZS(J,3)
+  ZS(J,11)=RG*ZS(J,11)
+  ZS(J,6)=RG*ZS(J,6)
+  ZS(J,7)=_ONE_-ZS(J,7)
+ENDDO
+DO J=1,NSEFRE
+  XRNM(J)=RG*XRNM(J)
+ENDDO
 
 !     5.4 Final writing on ARPEGE files as results.
 
 
 !     Field identifiers
 
-      CLPREF( 1)='SURF    '
-      CLPREF( 2)='SURF    '
-      CLPREF( 3)='SURF    '
-      CLPREF( 4)='SURF    '
-      CLPREF( 5)='SURF    '
-      CLPREF( 6)='SURF    '
-      CLPREF( 7)='SURF    '
-      CLPREF( 8)='SURF    '
-      CLPREF( 9)='SURF    '
-      CLPREF(10)='SURF    '
-      CLPREF(11)='SURF    '
-      CLPREF(12)='SURF    '
-      CLPREF(13)='PROF    '
-      CLPREF(14)='RELA    '
-      CLPREF(15)='SURF    '
-      CLPREF(16)='PROF    '
-      CLPREF(17)='RELA    '
-      CLPREF(18)='SURF    '
-      CLPREF( 0)='SPECSURF'
-      CLSUFF( 1)='IND.TERREMER'
-      CLSUFF( 2)='GEOPOTENTIEL'
-      CLSUFF( 3)='ET.GEOPOTENTIEL'
-      CLSUFF( 4)='VAR.GEOP.ANISO'
-      CLSUFF( 5)='VAR.GEOP.DIREC'
-      CLSUFF( 6)='Z0.FOIS.G'
-      CLSUFF( 7)='PROP.TERRE'
-      CLSUFF( 8)='PROP.VEGETATION'
-      CLSUFF( 9)='ALBEDO'
-      CLSUFF(10)='EMISSIVITE'
-      CLSUFF(11)='Z0REL.FOIS.G'
-      CLSUFF(12)='TEMPERATURE'
-      CLSUFF(13)='TEMPERATURE'
-      CLSUFF(14)='TEMPERATURE'
-      CLSUFF(15)='PROP.RMAX.EAU'
-      CLSUFF(16)='PROP.RMAX.EAU'
-      CLSUFF(17)='PROP.RMAX.EAU'
-      CLSUFF(18)='RESERV.NEIGE'
-      CLSUFF( 0)='GEOPOTENTIEL'
+CLPREF( 1)='SURF    '
+CLPREF( 2)='SURF    '
+CLPREF( 3)='SURF    '
+CLPREF( 4)='SURF    '
+CLPREF( 5)='SURF    '
+CLPREF( 6)='SURF    '
+CLPREF( 7)='SURF    '
+CLPREF( 8)='SURF    '
+CLPREF( 9)='SURF    '
+CLPREF(10)='SURF    '
+CLPREF(11)='SURF    '
+CLPREF(12)='SURF    '
+CLPREF(13)='PROF    '
+CLPREF(14)='RELA    '
+CLPREF(15)='SURF    '
+CLPREF(16)='PROF    '
+CLPREF(17)='RELA    '
+CLPREF(18)='SURF    '
+CLPREF( 0)='SPECSURF'
+CLSUFF( 1)='IND.TERREMER'
+CLSUFF( 2)='GEOPOTENTIEL'
+CLSUFF( 3)='ET.GEOPOTENTIEL'
+CLSUFF( 4)='VAR.GEOP.ANISO'
+CLSUFF( 5)='VAR.GEOP.DIREC'
+CLSUFF( 6)='Z0.FOIS.G'
+CLSUFF( 7)='PROP.TERRE'
+CLSUFF( 8)='PROP.VEGETATION'
+CLSUFF( 9)='ALBEDO'
+CLSUFF(10)='EMISSIVITE'
+CLSUFF(11)='Z0REL.FOIS.G'
+CLSUFF(12)='TEMPERATURE'
+CLSUFF(13)='TEMPERATURE'
+CLSUFF(14)='TEMPERATURE'
+CLSUFF(15)='PROP.RMAX.EAU'
+CLSUFF(16)='PROP.RMAX.EAU'
+CLSUFF(17)='PROP.RMAX.EAU'
+CLSUFF(18)='RESERV.NEIGE'
+CLSUFF( 0)='GEOPOTENTIEL'
 
 !        Definition of the "CADRE" of ARPEGE files.
 
-      CLNOMC='Const.Clim.Surfa'
-      ITYPTR=NSTTYP
-      ITRONC=NSMAX
-      LLGARD=.TRUE.
+CLNOMC='Const.Clim.Surfa'
+ITYPTR=NSTTYP
+ITRONC=NSMAX
+LLGARD=.TRUE.
 
-      INOZPA(1)=NMEN(1)
-      ZSINLA(1)=1.
-      DO J=2,NDGNH+1
-        INOZPA(J)=NMEN(J-1)
-        ZSINLA(J)=RMU(J-1)
-      ENDDO
+INOZPA(1)=NMEN(1)
+ZSINLA(1)=_ONE_
+DO J=2,NDGNH+1
+  INOZPA(J)=NMEN(J-1)
+  ZSINLA(J)=RMU(J-1)
+ENDDO
 
-      CALL FACADE (CLNOMC,ITYPTR,SLAPO,GLOPO,SLOPO,FACDI,
-     &             ITRONC,NDGL+2,NDLON,INIP(1),INOZPA(1),ZSINLA(1),
-     &             NFLEV,VP00,VALH,VBH,LLGARD)
+CALL FACADE (CLNOMC,ITYPTR,SLAPO,GLOPO,SLOPO,FACDI,&
+             &ITRONC,NDGL+2,NDLON,INIP(1),INOZPA(1),ZSINLA(1),&
+             &NFLEV,VP00,VALH,VBH,LLGARD)
 
-      LLNOMM=.TRUE.
-      CLSTTO='NEW'
-      CLSTTF='KEEP'
-      LLERFA=.TRUE.
-      LLIMST=.TRUE.
-      INIMES=1
-      INBARP=JPNFIF+JPNMOF+1
-      LLTOUT=.TRUE.
+LLNOMM=.TRUE.
+CLSTTO='NEW'
+CLSTTF='KEEP'
+LLERFA=.TRUE.
+LLIMST=.TRUE.
+INIMES=1
+INBARP=JPNFIF+JPNMOF+1
+LLTOUT=.TRUE.
 
-      DO J=2,JPLDAT
-        IDATEF(J)=0
-      ENDDO
+DO J=2,JPLDAT
+  IDATEF(J)=0
+ENDDO
 
-      IDATEF(1)=1
-      IDATEF(3)=15
-      IDATEF(6)=1
+IDATEF(1)=1
+IDATEF(3)=15
+IDATEF(6)=1
 
 !     First of all, writing of constant fields on the first file.
 
-      INUME1=41
-      CLNOMF='Const.Clim.01'
-      IDATEF(2)=1
-      INIVAU=0
-      LLCOSP=.FALSE.
+INUME1=41
+CLNOMF='Const.Clim.01'
+IDATEF(2)=1
+INIVAU=0
+LLCOSP=.FALSE.
 
-      CALL FAITOU (IREP,INUME1,LLNOMM,CLNOMF,CLSTTO,LLERFA,LLIMST,
-     &             INIMES,INBARP,INBARI,CLNOMC)
+CALL FAITOU (IREP,INUME1,LLNOMM,CLNOMF,CLSTTO,LLERFA,LLIMST,&
+             &INIMES,INBARP,INBARI,CLNOMC)
 
-      CALL FANDAR (IREP,INUME1,IDATEF)
+CALL FANDAR (IREP,INUME1,IDATEF)
 
 !        Get GRIB options valid for first file.
 
-      CALL FAVEUR (IREP,INUME1,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
-     &             IDMOPL)
+CALL FAVEUR (IREP,INUME1,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
 
-      DO JFL=1,JPNFIF
+DO JFL=1,JPNFIF
 
-        IF (CLPREF(JFL).EQ.'SURF'.AND.CLSUFF(JFL).EQ.'GEOPOTENTIEL') 
-     &   THEN
+  IF (CLPREF(JFL) == 'SURF'.AND.CLSUFF(JFL) == 'GEOPOTENTIEL') THEN
 
 !        Orography is not packed at all, in order to keep the 2 repre-
 !     sentations of this field in spectral agreement.
 
 !     Change GRIB level of coding to "none"
 
-          INGRIG=0
-          CALL FAGOTE (IREP,INUME1,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,
-     &     IDMOPL)
+    INGRIG=0
+    CALL FAGOTE (IREP,INUME1,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
 
 !     Grid-point orography
 
-          CALL FAIENC (IREP,INUME1,CLPREF(JFL),INIVAU,CLSUFF(JFL),
-     &     ZS(1,JFL),LLCOSP)
+    CALL FAIENC (IREP,INUME1,CLPREF(JFL),INIVAU,CLSUFF(JFL),ZS(1,JFL),LLCOSP)
 
 !     Spectral orography
 
-          IPRSUF=0
-          CALL FAIENC (IREP,INUME1,CLPREF(IPRSUF),INIVAU,CLSUFF(IPRSUF),
-     &     XRNM,.TRUE.)
+    IPRSUF=0
+    CALL FAIENC (IREP,INUME1,CLPREF(IPRSUF),INIVAU,CLSUFF(IPRSUF),&
+     &XRNM,.TRUE.)
 
 !     Reset previous GRIB options
 
-          CALL FAGOTE (IREP,INUME1,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,
-     &     IDMOPL)
-        ELSE
+    CALL FAGOTE (IREP,INUME1,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+  ELSE
 
 !     Standard case.
 
-          CALL FAIENC (IREP,INUME1,CLPREF(JFL),INIVAU,CLSUFF(JFL),
-     &     ZS(1,JFL),LLCOSP)
-        ENDIF
+    CALL FAIENC (IREP,INUME1,CLPREF(JFL),INIVAU,CLSUFF(JFL),ZS(1,JFL),LLCOSP)
+  ENDIF
 
-      ENDDO
+ENDDO
 
 !     Now, loop over months to complete the work.
 
-      DO JMOIS=1,JPNMOI
-        INUMER=40+JMOIS
+DO JMOIS=1,JPNMOI
+  INUMER=40+JMOIS
 
-        IF (JMOIS.NE.1) THEN
+  IF (JMOIS /= 1) THEN
 
 !     Open ARPEGE file, and copy constant records from first file.
 !     ( Thus, no extra decoding/recoding occurs; and we are sure that
 !     the constant fields are exactly the same in all files treated.
 
-          WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
-          IDATEF(2)=JMOIS
+    WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
+    IDATEF(2)=JMOIS
 
-          CALL FAITOU (IREP,INUMER,LLNOMM,CLNOMF,CLSTTO,LLERFA,LLIMST,
-     &     INIMES,INBARP,INBARI,CLNOMC)
-          CALL FANDAR (IREP,INUMER,IDATEF)
+    CALL FAITOU (IREP,INUMER,LLNOMM,CLNOMF,CLSTTO,LLERFA,LLIMST,&
+     &INIMES,INBARP,INBARI,CLNOMC)
+    CALL FANDAR (IREP,INUMER,IDATEF)
 
-          DO JFL=0,JPNFIF
+    DO JFL=0,JPNFIF
 
-            CALL FACOCH (IREP,INUME1,INUMER,CLPREF(JFL),INIVAU,
-     &                   CLSUFF(JFL))
+      CALL FACOCH (IREP,INUME1,INUMER,CLPREF(JFL),INIVAU,CLSUFF(JFL))
 
-          ENDDO
+    ENDDO
 
-        ENDIF
+  ENDIF
 
 !     Climatological fields, varying according to month.
 
-        DO JKL=1,JPNMOF
-          IPRSUF=JPNFIF+JKL
-          IFL=IPRSUF+JPNMOF*(JMOIS-1)
+  DO JKL=1,JPNMOF
+    IPRSUF=JPNFIF+JKL
+    IFL=IPRSUF+JPNMOF*(JMOIS-1)
 
-          CALL FAIENC (IREP,INUMER,CLPREF(IPRSUF),INIVAU,CLSUFF(IPRSUF),
-     &     ZS(1,IFL),LLCOSP)
+    CALL FAIENC (IREP,INUMER,CLPREF(IPRSUF),INIVAU,CLSUFF(IPRSUF),&
+     &ZS(1,IFL),LLCOSP)
 
-        ENDDO
+  ENDDO
 
-        IF (JMOIS.NE.1) THEN
-          CALL LFILAF (IREP,INUMER,.TRUE.)
-          CALL FAIRME (IREP,INUMER,CLSTTF)
-        ENDIF
+  IF (JMOIS /= 1) THEN
+    CALL LFILAF (IREP,INUMER,.TRUE.)
+    CALL FAIRME (IREP,INUMER,CLSTTF)
+  ENDIF
 
-      ENDDO
+ENDDO
 
-      CALL LFILAF (IREP,INUME1,.TRUE.)
-      CALL FAIRME (IREP,INUME1,CLSTTF)
+CALL LFILAF (IREP,INUME1,.TRUE.)
+CALL FAIRME (IREP,INUME1,CLSTTF)
 
 !*
 !     6. DEALLOCATE TEMPORARY SPACE
 !        --------------------------
 
-      DEALLOCATE ( ZVA  )
-      DEALLOCATE ( ZFLD )
+DEALLOCATE ( ZVA  )
+DEALLOCATE ( ZFLD )
 
-      RETURN
-      END SUBROUTINE INCLIA
+RETURN
+END SUBROUTINE INCLIA

@@ -1,4 +1,4 @@
-      SUBROUTINE SUJR2
+SUBROUTINE SUJR2
 
 !**** *SUJR2* - Routine to initialize cost function common - YOMCOSJR
 
@@ -41,20 +41,28 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,NFD2D
-      USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-      USE YOMSENS  , ONLY : NPSCAL
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      INTEGER IVAR3(NF3D),IVAR2(NFD2D)
+USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,NFD2D
+USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+USE YOMSENS  , ONLY : NPSCAL
+USE YOMMP    , ONLY : NPSP
+
+
+IMPLICIT NONE
+
+INTEGER_M :: IVAR3(NF3D),IVAR2(NFD2D)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JVAR
+
 !      -----------------------------------------------------------
 
 !*       1.    RESET REFERENCE COST FUNCTION TO 0.
 !              -----------------------------------
 
-      FSPALT(:,:,:)=0.
-      IF (NPSP.EQ.1) FSPSUR(:,:)=0.
+FSPALT(:,:,:)=_ZERO_
+IF (NPSP == 1) FSPSUR(:,:)=_ZERO_
 
 !      -----------------------------------------------------------
 
@@ -68,28 +76,28 @@
 
 !*    2.1 Default values
 
-      IVAR3(:)=0
-      IVAR2(:)=0
+IVAR3(:)=0
+IVAR2(:)=0
 
-      IF(NPSCAL.EQ.1)THEN
-        IVAR3(1)=1
-        IVAR3(2)=1
-        IVAR2(1)=1
-      ELSEIF(NPSCAL.EQ.2)THEN
-        IVAR3(1)=0
-        IVAR3(2)=0
-        IVAR2(1)=1
-      ENDIF
+IF(NPSCAL == 1)THEN
+  IVAR3(1)=1
+  IVAR3(2)=1
+  IVAR2(1)=1
+ELSEIF(NPSCAL == 2)THEN
+  IVAR3(1)=0
+  IVAR3(2)=0
+  IVAR2(1)=1
+ENDIF
 
-      DO JVAR=1,NF3D
-        DO JLEV=1,NFLEVG
-          FALTSEL(JLEV,JVAR)=IVAR3(JVAR)
-        ENDDO
-      ENDDO
+DO JVAR=1,NF3D
+  DO JLEV=1,NFLEVG
+    FALTSEL(JLEV,JVAR)=IVAR3(JVAR)
+  ENDDO
+ENDDO
 
-      IF (NPSP.EQ.1) FSURSEL(1:NFD2D)=IVAR2(1:NFD2D)
+IF (NPSP == 1) FSURSEL(1:NFD2D)=IVAR2(1:NFD2D)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUJR2
+RETURN
+END SUBROUTINE SUJR2

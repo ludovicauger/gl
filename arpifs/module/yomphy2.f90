@@ -1,7 +1,11 @@
-      MODULE YOMPHY2
+MODULE YOMPHY2
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !     ------------------------------------------------------------------
@@ -30,15 +34,15 @@
 !       NTSML     : INDICE DU NIVEAU DE TRANSITION NUAGES MOYENS/BAS.
 !                 : TRANSITION LEVEL BETWEEN MEDIUM/LOW CLOUDS.
 
-      INTEGER NTSHM 
-      INTEGER NTSML 
-      REAL TSPHY 
-      REAL XMUCVPP
-      REAL XMULAF 
-      REAL HCLP 
-      REAL HTCLS 
-      REAL HVCLS 
-      REAL HTSHM 
-      REAL HTSML 
+INTEGER_M :: NTSHM
+INTEGER_M :: NTSML
+REAL_B :: TSPHY
+REAL_B :: XMUCVPP
+REAL_B :: XMULAF
+REAL_B :: HCLP
+REAL_B :: HTCLS
+REAL_B :: HVCLS
+REAL_B :: HTSHM
+REAL_B :: HTSML
 !     ------------------------------------------------------------------
-      END MODULE YOMPHY2
+END MODULE YOMPHY2

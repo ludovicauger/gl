@@ -1,5 +1,4 @@
-      subroutine qneglim (pq,k1dim1,k1dim2,k2dim1,k2dim2,
-     &                    k1ist,k1end,k2ist,k2end)
+subroutine qneglim (pq,k1dim1,k1dim2,k2dim1,k2dim2,k1ist,k1end,k2ist,k2end)
 
 ! *QNEGLIM* - limits specific humidity to positive values
 
@@ -46,36 +45,43 @@
 !--- globals
 
 
-      USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
+#include "tsmbkind.h"
+
+USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
 
 
 !--- arguments
 
-      INTEGER, INTENT(IN)    :: k1dim1,k1dim2,k2dim1,k2dim2,
-     &                          k1ist,k1end,k2ist,k2end
-      REAL,    INTENT(INOUT) :: pq(k1dim1:k1dim2,k2dim1:k2dim2)
+
+IMPLICIT NONE
+INTEGER_M, INTENT(IN)    :: k1dim1,k1dim2,k2dim1,k2dim2,&
+                          &k1ist,k1end,k2ist,k2end
+REAL_B,    INTENT(INOUT) :: pq(k1dim1:k1dim2,k2dim1:k2dim2)
 
 !--- locals
 
-      INTEGER j1,j2
-      REAL    zq,zabs
+INTEGER_M :: j1,j2
+REAL_B ::    zq,zabs
 
-      do j2=k2ist,k2end
-        do j1=k1ist,k1end
-          zq = QNLCURV*(pq(j1,j2)-QNLMINQ)
+!     LOCAL REAL SCALARS
+REAL_B :: zlog2cosh
 
-          if      (zq.gt. 17.) then
-            pq(j1,j2) = pq(j1,j2)
-          else if (zq.lt.-17.) then
-            pq(j1,j2) = QNLMINQ
-          else
-            zabs = abs(zq)
-            zlog2cosh = zabs + log(1. + exp(-zabs-zabs))
-            pq(j1,j2) = 0.5*( zlog2cosh/QNLCURV
-     &       + pq(j1,j2) + QNLMINQ )
-          endif
-        enddo
-      enddo
 
-      return
-      end
+do j2=k2ist,k2end
+  do j1=k1ist,k1end
+    zq = QNLCURV*(pq(j1,j2)-QNLMINQ)
+
+    if      (zq >  17._JPRB) then
+      pq(j1,j2) = pq(j1,j2)
+    else if (zq < -17._JPRB) then
+      pq(j1,j2) = QNLMINQ
+    else
+      zabs = abs(zq)
+      zlog2cosh = zabs + log(_ONE_ + exp(-zabs-zabs))
+      pq(j1,j2) = _HALF_*( zlog2cosh/QNLCURV+ pq(j1,j2) + QNLMINQ )
+    endif
+  enddo
+enddo
+
+return
+end

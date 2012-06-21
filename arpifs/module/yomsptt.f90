@@ -1,7 +1,11 @@
-      MODULE YOMSPTT
+MODULE YOMSPTT
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -10,13 +14,13 @@
 
 ! -   ARRAYS
 
-      REAL,ALLOCATABLE:: SPTVOR(:,:) 
-      REAL,ALLOCATABLE:: SPTDIV(:,:) 
-      REAL,ALLOCATABLE:: SPTT(:,:) 
-      REAL,ALLOCATABLE:: SPTSP(:) 
+REAL_B,ALLOCATABLE:: SPTVOR(:,:)
+REAL_B,ALLOCATABLE:: SPTDIV(:,:)
+REAL_B,ALLOCATABLE:: SPTT(:,:)
+REAL_B,ALLOCATABLE:: SPTSP(:)
 
 ! -   
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMSPTT
+END MODULE YOMSPTT

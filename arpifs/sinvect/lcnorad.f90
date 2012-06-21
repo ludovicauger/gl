@@ -1,4 +1,4 @@
-      SUBROUTINE LCNORAD
+SUBROUTINE LCNORAD
 
 !**** *LCNORAD*  - Operator to localize a perturbation in gg space
 
@@ -38,7 +38,11 @@
 !        Original : 93-02-01
 !        M.Hamrud : 95-10-30 Changed CLCONF def.
 !     ------------------------------------------------------------------
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 !     CHARACTER*9 CLCONF
 !   1 : configuration of WRTRA      write the trajectory
 !   2 : configuration of LTINV      inverse Legendre transform
@@ -54,7 +58,7 @@
 !*    1. Trajectory.
 !     --------------
 
-      CALL STEPO('BK0000000')
+CALL STEPO('BK0000000')
 !     ------------------------------------------------------------------
 
 !*    2. Define the correct configuration and call STEPOAD.
@@ -62,11 +66,12 @@
 
 !     NB: CLCONF(5)='L' to call the gg localization routine LCNORGG
 
-      CALL STEPOAD('0GB0L0AA0')
+CALL STEPOAD('0GB0L0AA0')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LCNORAD
+RETURN
+END SUBROUTINE LCNORAD
+
 
 

@@ -15,9 +15,10 @@
 !     RGAMA       R       CONVERGENCE TEST COOEFICIENT
 
 #endif
-      NAMELIST/NAMNUMC/
-     & NOBITS  ,NOBYTES
+NAMELIST/NAMNUMC/&
+&NOBITS  ,NOBYTES &
 
-     & ,RALPHA  ,RBETA   ,RGAMA
+&,RALPHA  ,RBETA   ,RGAMA
 
 !-----------------------------------------------------------------------
+

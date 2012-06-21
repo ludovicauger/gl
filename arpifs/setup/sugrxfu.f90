@@ -1,4 +1,4 @@
-      SUBROUTINE SUGRXFU(KFILE)
+SUBROUTINE SUGRXFU(KFILE)
 
 !**** *SUGRXFU*  - Initialize the instantaneous fluxes from *FA*
 
@@ -38,17 +38,26 @@
 !        Original : 97-12-05
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LMESSP
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LMESSP
 
 !     ------------------------------------------------------------------
 
-      IF (LMESSP) THEN
-        CALL SUGRXFUDM(KFILE)
-      ELSE
-        CALL SUGRXFUSM(KFILE)
-      ENDIF
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+IF (LMESSP) THEN
+  CALL SUGRXFUDM(KFILE)
+ELSE
+  CALL SUGRXFUSM(KFILE)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGRXFU
+RETURN
+END SUBROUTINE SUGRXFU

@@ -1,4 +1,4 @@
-      SUBROUTINE RDSPBUF(PSPA3,PSPA2,KIND)
+SUBROUTINE RDSPBUF(PSPA3,PSPA2,KIND)
 
 !**** *RDSPBUF*  - read  additional spectral arrays
 
@@ -39,15 +39,29 @@
 !                   95-10-12 F. Veerse    NFLEV/NFLSUR correction
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMIOS   , ONLY : NIOSPBUF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PSPA3(NFLSUR,NSPEC2,NS3D)
-      REAL PSPA2(NSPEC2,NS2D)
-      REAL ZSPA3B(((NFLSUR*NSPEC2*NS3D-1)/512+1)*512)
-      REAL ZSPA2B(((       NSPEC2*NS2D-1)/512+1)*512)
-      INTEGER LOC
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMIOS   , ONLY : NIOSPBUF
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIND
+
+
+REAL_B :: PSPA3(NFLSUR,NSPEC2,NS3D)
+REAL_B :: PSPA2(NSPEC2,NS2D)
+REAL_B :: ZSPA3B(((NFLSUR*NSPEC2*NS3D-1)/512+1)*512)
+REAL_B :: ZSPA2B(((       NSPEC2*NS2D-1)/512+1)*512)
+INTEGER_M :: LOC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IB, IBUFLEN, II, ILEN, IMAXRECS, INUMB, IREC,&
+             &IZBUFF, JLEV, JNM, JVAR
+
 
 !     ------------------------------------------------------------------
 
@@ -56,12 +70,12 @@
 !              ----------
 
 
-      IMAXRECS=6
-      INUMB=1
-      IZBUFF=0
-      IBUFLEN=0
-      CALL MIOBUFR(NIOSPBUF,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-      CALL MIOSREC(NIOSPBUF,-1,0,IMAXRECS,0,0)
+IMAXRECS=6
+INUMB=1
+IZBUFF=0
+IBUFLEN=0
+CALL MIOBUFR(NIOSPBUF,INUMB,IZBUFF,IZBUFF,IBUFLEN)
+CALL MIOSREC(NIOSPBUF,-1,0,IMAXRECS,0,0)
 
 !     ------------------------------------------------------------------
 
@@ -69,35 +83,36 @@
 !              -------------------
 
 
-      IREC=2*KIND-1
-      IB   = LOC(ZSPA3B)
-      ILEN=0
-      CALL MIOREAD (NIOSPBUF,IREC,ILEN,IB,'WAIT')
-      IREC=2*KIND
-      IB   = LOC(ZSPA2B)
-      ILEN=0
-      CALL MIOREAD (NIOSPBUF,IREC,ILEN,IB,'WAIT')
+IREC=2*KIND-1
+IB   = LOC(ZSPA3B)
+ILEN=0
+CALL MIOREAD (NIOSPBUF,IREC,ILEN,IB,'WAIT')
+IREC=2*KIND
+IB   = LOC(ZSPA2B)
+ILEN=0
+CALL MIOREAD (NIOSPBUF,IREC,ILEN,IB,'WAIT')
 
-      II=0         
-      DO JVAR=1,NS3D
-        DO JNM=1,NSPEC2
-          DO JLEV=1,NFLSUR
-            II=II+1
-            PSPA3(JLEV,JNM,JVAR)=ZSPA3B(II)
-          ENDDO
-        ENDDO
-      ENDDO      
+II=0
+DO JVAR=1,NS3D
+  DO JNM=1,NSPEC2
+    DO JLEV=1,NFLSUR
+      II=II+1
+      PSPA3(JLEV,JNM,JVAR)=ZSPA3B(II)
+    ENDDO
+  ENDDO
+ENDDO
 
-      II=0         
-      DO JVAR=1,NS2D
-        DO JNM=1,NSPEC2
-          II=II+1
-          PSPA2(JNM,JVAR)=ZSPA2B(II)
-        ENDDO
-      ENDDO      
+II=0
+DO JVAR=1,NS2D
+  DO JNM=1,NSPEC2
+    II=II+1
+    PSPA2(JNM,JVAR)=ZSPA2B(II)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RDSPBUF
+RETURN
+END SUBROUTINE RDSPBUF
+
 

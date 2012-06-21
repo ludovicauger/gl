@@ -1,4 +1,4 @@
-      SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
+SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 
 #ifdef DOC
 
@@ -78,27 +78,40 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIX
+INTEGER_M :: KLX
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+
 
 !     INPUT:
-      REAL PA(KVX,KLX)
-      REAL PB(KVX,KLX)
-      REAL PC(KVX,KLX)
-      REAL PY(KVXS,KLX,KIX)
+REAL_B :: PA(KVX,KLX)
+REAL_B :: PB(KVX,KLX)
+REAL_B :: PC(KVX,KLX)
+REAL_B :: PY(KVXS,KLX,KIX)
 !     OUTPUT:
-      REAL PX(KVXS,KLX,KIX)
+REAL_B :: PX(KVXS,KLX,KIX)
 !      ----------------------------------------------------------------
 
 !*       1.    INVERSION OF THE TWO TRIANGULAR TRIDIAGONAL MATRIXES.
 !              -----------------------------------------------------
 
 
-      CALL MXTURE(KLX,KVX,KVXS,KIX,-2,.TRUE. ,PA,PB,PC,PY,PX)
-      CALL MXTURE(KLX,KVX,KVXS,KIX, 1,.FALSE.,PA,PB,PC,PY,PX)
+CALL MXTURE(KLX,KVX,KVXS,KIX,-2,.TRUE. ,PA,PB,PC,PY,PX)
+CALL MXTURE(KLX,KVX,KVXS,KIX, 1,.FALSE.,PA,PB,PC,PY,PX)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MXTURS
+RETURN
+END SUBROUTINE MXTURS
+
 
 

@@ -1,4 +1,4 @@
-      SUBROUTINE PRFI2BO(KFIELD,KM,PAIA,PSIA,PREEL)
+SUBROUTINE PRFI2BO(KFIELD,KM,PAIA,PSIA,PREEL)
 
 !**** *PRFI2B* - Prepare input work arrays for direct transform
 
@@ -45,42 +45,53 @@
 !        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLED1
-      USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PSIA(0:NLED1,2*KFIELD),   PAIA(0:NLED1,2*KFIELD)
-      REAL PREEL(NBDYSZ,KFIELD)
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NLED1
+USE YOMGEM   , ONLY : NDGLU    ,NSTAGP   ,NBDYSZ
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KM
+
+
+REAL_B :: PSIA(0:NLED1,2*KFIELD),   PAIA(0:NLED1,2*KFIELD)
+REAL_B :: PREEL(NBDYSZ,KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGLS, II, IJI, IJR, IR, ISL, JF, JGL
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    EXTRACT SYM./ANTISYM. FIELDS FROM FOURIER ARRAY.
 !              ------------------------------------------------
 
-      IR=2*KM
-      II=2*KM+1
-      ISL=MAX(NDGNH-NDGLU(KM)+1,1)
+IR=2*KM
+II=2*KM+1
+ISL=MAX(NDGNH-NDGLU(KM)+1,1)
 
-      DO JF=1,KFIELD
-        IJR=2*(JF-1)+1
-        IJI=IJR+1
+DO JF=1,KFIELD
+  IJR=2*(JF-1)+1
+  IJI=IJR+1
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JGL=ISL,NDGNH
-          IGLS=NDGL+1-JGL
-          PAIA(JGL,IJR)=PREEL(2*KM+1+NSTAGP(JGL ),JF)-
-     &     PREEL(2*KM+1+NSTAGP(IGLS),JF)
-          PAIA(JGL,IJI)=PREEL(2*KM+2+NSTAGP(JGL ),JF)-
-     &     PREEL(2*KM+2+NSTAGP(IGLS),JF)
-          PSIA(JGL,IJR)=PREEL(2*KM+1+NSTAGP(JGL ),JF)+
-     &     PREEL(2*KM+1+NSTAGP(IGLS),JF)
-          PSIA(JGL,IJI)=PREEL(2*KM+2+NSTAGP(JGL ),JF)+
-     &     PREEL(2*KM+2+NSTAGP(IGLS),JF)
-        ENDDO
-      ENDDO
+  DO JGL=ISL,NDGNH
+    IGLS=NDGL+1-JGL
+    PAIA(JGL,IJR)=PREEL(2*KM+1+NSTAGP(JGL ),JF)-PREEL(2*KM+1+NSTAGP(IGLS),JF)
+    PAIA(JGL,IJI)=PREEL(2*KM+2+NSTAGP(JGL ),JF)-PREEL(2*KM+2+NSTAGP(IGLS),JF)
+    PSIA(JGL,IJR)=PREEL(2*KM+1+NSTAGP(JGL ),JF)+PREEL(2*KM+1+NSTAGP(IGLS),JF)
+    PSIA(JGL,IJI)=PREEL(2*KM+2+NSTAGP(JGL ),JF)+PREEL(2*KM+2+NSTAGP(IGLS),JF)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRFI2BO
+RETURN
+END SUBROUTINE PRFI2BO
+
 

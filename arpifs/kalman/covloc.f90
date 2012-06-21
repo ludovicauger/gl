@@ -1,4 +1,4 @@
-      SUBROUTINE COVLOC
+SUBROUTINE COVLOC
 
 !**** *COVLOC*  - Economical method to predict covariances
 
@@ -45,12 +45,16 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*    1. Computations.
 !        -------------
 
-      CALL ABOR1('SORRY. THE SUBROUTINE COVLOC REMAINS TO BE WRITTEN.')
+CALL ABOR1('SORRY. THE SUBROUTINE COVLOC REMAINS TO BE WRITTEN.')
 
-      RETURN
-      END SUBROUTINE COVLOC
+RETURN
+END SUBROUTINE COVLOC

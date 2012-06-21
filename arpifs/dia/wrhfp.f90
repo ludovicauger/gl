@@ -1,7 +1,9 @@
-      SUBROUTINE WRHFP(CDCONF)
+SUBROUTINE WRHFP(CDCONF)
 
 
-      USE YOMCT0   , ONLY : LMESSP
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 
@@ -50,16 +52,18 @@
 #endif
 
 !     DUMMY:
-      CHARACTER,INTENT(IN) :: CDCONF*1
+
+IMPLICIT NONE
+CHARACTER,INTENT(IN) :: CDCONF*1
 
 !     ------------------------------------------------------------------
 
-      IF (LMESSP) THEN
-        CALL WRHFPDM(CDCONF)
-      ELSE
-        CALL WRHFPSM(CDCONF)
-      ENDIF
+IF (LMESSP) THEN
+  CALL WRHFPDM(CDCONF)
+ELSE
+  CALL WRHFPSM(CDCONF)
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE WRHFP
+RETURN
+END SUBROUTINE WRHFP

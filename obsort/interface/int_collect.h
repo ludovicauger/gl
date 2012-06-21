@@ -1,10 +1,14 @@
-      SUBROUTINE int_collect(log_io,
-     $     v, dim1_v, len_v, 
-     $     k_vstart, local_len_v,
-     $     pseudo_root)
-      implicit none
-      integer, intent(in)    :: log_io, pseudo_root
-      integer, intent(in)    :: dim1_v, len_v, k_vstart
-      integer, intent(inout) :: local_len_v
-      integer, intent(inout) :: v(dim1_v, len_v)
-      END SUBROUTINE int_collect
+SUBROUTINE int_collect(log_io,&
+    &v, dim1_v, len_v, &
+    &k_vstart, local_len_v,&
+    &pseudo_root)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, intent(in)    :: log_io, pseudo_root
+INTEGER_M, intent(in)    :: dim1_v, len_v, k_vstart
+INTEGER_M, intent(inout) :: local_len_v
+INTEGER_M, intent(inout) :: v(dim1_v, len_v)
+END SUBROUTINE int_collect

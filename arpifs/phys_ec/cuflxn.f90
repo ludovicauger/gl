@@ -1,15 +1,15 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE CUFLXN
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV
-     &  ,  PTSPHY
-     &  ,  PTEN,     PQEN,     PQSEN,    PTENH,    PQENH
-     &  ,  PAPH,     PAP,      PGEOH,    LDLAND,   LDCUM
-     &  ,  KCBOT,    KCTOP,    KDTOP,    KTOPM2
-     &  ,  KTYPE,    LDDRAF
-     &  ,  PMFU,     PMFD,     PMFUS,    PMFDS
-     &  ,  PMFUQ,    PMFDQ,    PMFUL,    PLUDE
-     &  ,  PDMFUP,   PDMFDP,   PDPMEL,   PLGLAC   
-     &  ,  PMFLXR,   PMFLXS,   PRAIN )
+SUBROUTINE CUFLXN &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
+  &,  PTSPHY &
+  &,  PTEN,     PQEN,     PQSEN,    PTENH,    PQENH &
+  &,  PAPH,     PAP,      PGEOH,    LDLAND,   LDCUM &
+  &,  KCBOT,    KCTOP,    KDTOP,    KTOPM2 &
+  &,  KTYPE,    LDDRAF &
+  &,  PMFU,     PMFD,     PMFUS,    PMFDS &
+  &,  PMFUQ,    PMFDQ,    PMFUL,    PLUDE &
+  &,  PDMFUP,   PDMFDP,   PDPMEL,   PLGLAC   &
+  &,  PMFLXR,   PMFLXS,   PRAIN )
 
 !          M.TIEDTKE         E.C.M.W.F.     7/86 MODIF. 12/89
 
@@ -92,226 +92,246 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD     ,RLVTT    ,RLSTT    ,
-     &            RLMLT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RCPD     ,RLVTT    ,RLSTT    ,RLMLT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
 
-      REAL     PTEN(KLON,KLEV),        PTENH(KLON,KLEV),
-     &         PQEN(KLON,KLEV),        PQSEN(KLON,KLEV),
-     &         PQENH(KLON,KLEV),       PAP(KLON,KLEV),
-     &         PAPH(KLON,KLEV+1),      PGEOH(KLON,KLEV+1),
-     &         PLGLAC(KLON,KLEV)
+IMPLICIT NONE
 
-      REAL     PMFU(KLON,KLEV),        PMFD(KLON,KLEV),
-     &         PMFUS(KLON,KLEV),       PMFDS(KLON,KLEV),
-     &         PMFUQ(KLON,KLEV),       PMFDQ(KLON,KLEV),
-     &         PDMFUP(KLON,KLEV),      PDMFDP(KLON,KLEV),
-     &         PDPMEL(KLON,KLEV),      PRAIN(KLON),
-     &         PMFUL(KLON,KLEV),       PLUDE(KLON,KLEV),
-     &         PMFLXR(KLON,KLEV+1),    PMFLXS(KLON,KLEV+1)
-      INTEGER  KCBOT(KLON),            KCTOP(KLON),
-     &         KDTOP(KLON),            KTYPE(KLON)
-      LOGICAL  LDDRAF(KLON),           LDLAND(KLON),
-     &         LDCUM(KLON)
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+INTEGER_M :: KTOPM2
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
+
+
+
+
+REAL_B ::     PTEN(KLON,KLEV),        PTENH(KLON,KLEV),&
+         &PQEN(KLON,KLEV),        PQSEN(KLON,KLEV),&
+         &PQENH(KLON,KLEV),       PAP(KLON,KLEV),&
+         &PAPH(KLON,KLEV+1),      PGEOH(KLON,KLEV+1),&
+         &PLGLAC(KLON,KLEV)
+
+REAL_B ::     PMFU(KLON,KLEV),        PMFD(KLON,KLEV),&
+         &PMFUS(KLON,KLEV),       PMFDS(KLON,KLEV),&
+         &PMFUQ(KLON,KLEV),       PMFDQ(KLON,KLEV),&
+         &PDMFUP(KLON,KLEV),      PDMFDP(KLON,KLEV),&
+         &PDPMEL(KLON,KLEV),      PRAIN(KLON),&
+         &PMFUL(KLON,KLEV),       PLUDE(KLON,KLEV),&
+         &PMFLXR(KLON,KLEV+1),    PMFLXS(KLON,KLEV+1)
+INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON),&
+         &KDTOP(KLON),            KTYPE(KLON)
+LOGICAL  LDDRAF(KLON),           LDLAND(KLON),LDCUM(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IK, IKB, ITOP, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZALFAW, ZCONS1, ZCONS1A, ZCONS2, ZCPECONS,&
+          &ZCUCOV, ZDENOM, ZDRFL, ZDRFL1, ZFAC, ZFOEEWI, &
+          &ZFOEEWL, ZOEALFA, ZOEEWM, ZOELHM, ZPDR, ZPDS, &
+          &ZRFL, ZRFLN, ZRMIN, ZRNEW, ZSNMLT, ZTARG, &
+          &ZTAUMEL, ZTMST, ZZP
+
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
 
 !--------------------------------------------------------------------
 !*             SPECIFY CONSTANTS
 
-      ZTMST=PTSPHY
-      ZTAUMEL=5.*3.6E3
-      ZCONS1A=RCPD/(RLMLT*RG*ZTAUMEL)
-      ZCONS2=1./(RG*ZTMST)
-      ZCUCOV=0.05
+ZTMST=PTSPHY
+ZTAUMEL=5._JPRB*3.6E3_JPRB
+ZCONS1A=RCPD/(RLMLT*RG*ZTAUMEL)
+ZCONS2=_ONE_/(RG*ZTMST)
+ZCUCOV=0.05_JPRB
 
-      ZCPECONS=5.44E-4/RG
+ZCPECONS=5.44E-4_JPRB/RG
 
 
 !*    1.0          DETERMINE FINAL CONVECTIVE FLUXES
 !                  ---------------------------------
 
-      ITOP=KLEV
-      DO JL=KIDIA,KFDIA
-        PRAIN(JL)=0.
-        ITOP=MIN(ITOP,KCTOP(JL))
-        IF(.NOT.LDCUM(JL).OR.KDTOP(JL).LT.KCTOP(JL)) LDDRAF(JL)=.FALSE.
-        IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
-      ENDDO
-      KTOPM2=MAX(2,ITOP-2)
+ITOP=KLEV
+DO JL=KIDIA,KFDIA
+  PRAIN(JL)=_ZERO_
+  ITOP=MIN(ITOP,KCTOP(JL))
+  IF(.NOT.LDCUM(JL).OR.KDTOP(JL) < KCTOP(JL)) LDDRAF(JL)=.FALSE.
+  IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
+ENDDO
+KTOPM2=MAX(2,ITOP-2)
 ! TO GET IDENTICAL RESULTS FOR DIFFERENT NPROMA FORCE KTOPM2 TO 2
-      KTOPM2=2
-      DO JK=KTOPM2,KLEV
+KTOPM2=2
+DO JK=KTOPM2,KLEV
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL).AND.JK.GE.KCTOP(JL)-1) THEN
-            PMFUS(JL,JK)=PMFUS(JL,JK)-PMFU(JL,JK)*
-     &       (RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
-            PMFUQ(JL,JK)=PMFUQ(JL,JK)-PMFU(JL,JK)*PQENH(JL,JK)
-            PLGLAC(JL,JK)=PMFU(JL,JK)*PLGLAC(JL,JK)
-            IF(LDDRAF(JL).AND.JK.GE.KDTOP(JL)) THEN
-              PMFDS(JL,JK)=PMFDS(JL,JK)-PMFD(JL,JK)*
-     &         (RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
-              PMFDQ(JL,JK)=PMFDQ(JL,JK)-PMFD(JL,JK)*PQENH(JL,JK)
-            ELSE
-              PMFD(JL,JK)=0.
-              PMFDS(JL,JK)=0.
-              PMFDQ(JL,JK)=0.
-              PDMFDP(JL,JK-1)=0.
-            ENDIF
-          ELSE
-            PMFU(JL,JK)=0.
-            PMFD(JL,JK)=0.
-            PMFUS(JL,JK)=0.
-            PMFDS(JL,JK)=0.
-            PMFUQ(JL,JK)=0.
-            PMFDQ(JL,JK)=0.
-            PMFUL(JL,JK)=0.
-            PLGLAC(JL,JK)=0.
-            PDMFUP(JL,JK-1)=0.
-            PDMFDP(JL,JK-1)=0.
-            PLUDE(JL,JK-1)=0.
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL).AND.JK >= KCTOP(JL)-1) THEN
+      PMFUS(JL,JK)=PMFUS(JL,JK)-PMFU(JL,JK)*(RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
+      PMFUQ(JL,JK)=PMFUQ(JL,JK)-PMFU(JL,JK)*PQENH(JL,JK)
+      PLGLAC(JL,JK)=PMFU(JL,JK)*PLGLAC(JL,JK)
+      IF(LDDRAF(JL).AND.JK >= KDTOP(JL)) THEN
+        PMFDS(JL,JK)=PMFDS(JL,JK)-PMFD(JL,JK)*&
+         &(RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
+        PMFDQ(JL,JK)=PMFDQ(JL,JK)-PMFD(JL,JK)*PQENH(JL,JK)
+      ELSE
+        PMFD(JL,JK)=_ZERO_
+        PMFDS(JL,JK)=_ZERO_
+        PMFDQ(JL,JK)=_ZERO_
+        PDMFDP(JL,JK-1)=_ZERO_
+      ENDIF
+    ELSE
+      PMFU(JL,JK)=_ZERO_
+      PMFD(JL,JK)=_ZERO_
+      PMFUS(JL,JK)=_ZERO_
+      PMFDS(JL,JK)=_ZERO_
+      PMFUQ(JL,JK)=_ZERO_
+      PMFDQ(JL,JK)=_ZERO_
+      PMFUL(JL,JK)=_ZERO_
+      PLGLAC(JL,JK)=_ZERO_
+      PDMFUP(JL,JK-1)=_ZERO_
+      PDMFDP(JL,JK-1)=_ZERO_
+      PLUDE(JL,JK-1)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          IKB=KCBOT(JL)
-          IK=IKB+1
-          ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,IK))/
-     &     (PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
-          IF(KTYPE(JL).EQ.3) THEN
-            ZZP=ZZP**2
-          ENDIF
-          PMFU(JL,IK)=PMFU(JL,IKB)*ZZP
-          IF (LPHYLIN) THEN
-            ZTARG=PTENH(JL,IKB)
-            ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-            ZOELHM=ZOEALFA*RLVTT+(1.-ZOEALFA)*RLSTT
-            PMFUS(JL,IK)=(PMFUS(JL,IKB)-
-     &         ZOELHM               *PMFUL(JL,IKB))*ZZP
-          ELSE
-            PMFUS(JL,IK)=(PMFUS(JL,IKB)-
-     &         FOELHMCU(PTENH(JL,IKB))*PMFUL(JL,IKB))*ZZP
-          ENDIF
-          PMFUQ(JL,IK)=(PMFUQ(JL,IKB)+PMFUL(JL,IKB))*ZZP
-          PMFUL(JL,IK)=0.
-        ENDIF
-      ENDDO
-      DO JK=KTOPM2,KLEV
+DO JL=KIDIA,KFDIA
+  IF(LDCUM(JL)) THEN
+    IKB=KCBOT(JL)
+    IK=IKB+1
+    ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,IK))/(PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
+    IF(KTYPE(JL) == 3) THEN
+      ZZP=ZZP**2
+    ENDIF
+    PMFU(JL,IK)=PMFU(JL,IKB)*ZZP
+    IF (LPHYLIN) THEN
+      ZTARG=PTENH(JL,IKB)
+      ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+      ZOELHM=ZOEALFA*RLVTT+(_ONE_-ZOEALFA)*RLSTT
+      PMFUS(JL,IK)=(PMFUS(JL,IKB)-ZOELHM               *PMFUL(JL,IKB))*ZZP
+    ELSE
+      PMFUS(JL,IK)=(PMFUS(JL,IKB)-FOELHMCU(PTENH(JL,IKB))*PMFUL(JL,IKB))*ZZP
+    ENDIF
+    PMFUQ(JL,IK)=(PMFUQ(JL,IKB)+PMFUL(JL,IKB))*ZZP
+    PMFUL(JL,IK)=_ZERO_
+  ENDIF
+ENDDO
+DO JK=KTOPM2,KLEV
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL).AND.JK.GT.KCBOT(JL)+1) THEN
-            IKB=KCBOT(JL)+1
-            ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,JK))/
-     &       (PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
-            IF(KTYPE(JL).EQ.3) THEN
-              ZZP=ZZP**2
-            ENDIF
-            PMFU(JL,JK)=PMFU(JL,IKB)*ZZP
-            PMFUS(JL,JK)=PMFUS(JL,IKB)*ZZP
-            PMFUQ(JL,JK)=PMFUQ(JL,IKB)*ZZP
-            PMFUL(JL,JK)=0.
-            IF(LDDRAF(JL).AND.PMFD(JL,IKB+1).EQ.0.) THEN
-              PMFD(JL,JK)=PMFD(JL,IKB)*ZZP
-              PMFDS(JL,JK)=PMFDS(JL,IKB)*ZZP
-              PMFDQ(JL,JK)=PMFDQ(JL,IKB)*ZZP
-            ENDIF 
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL).AND.JK > KCBOT(JL)+1) THEN
+      IKB=KCBOT(JL)+1
+      ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,JK))/(PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
+      IF(KTYPE(JL) == 3) THEN
+        ZZP=ZZP**2
+      ENDIF
+      PMFU(JL,JK)=PMFU(JL,IKB)*ZZP
+      PMFUS(JL,JK)=PMFUS(JL,IKB)*ZZP
+      PMFUQ(JL,JK)=PMFUQ(JL,IKB)*ZZP
+      PMFUL(JL,JK)=_ZERO_
+      IF(LDDRAF(JL).AND.PMFD(JL,IKB+1) == _ZERO_) THEN
+        PMFD(JL,JK)=PMFD(JL,IKB)*ZZP
+        PMFDS(JL,JK)=PMFDS(JL,IKB)*ZZP
+        PMFDQ(JL,JK)=PMFDQ(JL,IKB)*ZZP
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 !*    2.            CALCULATE RAIN/SNOW FALL RATES
 !*                  CALCULATE MELTING OF SNOW
 !*                  CALCULATE EVAPORATION OF PRECIP
 !                   -------------------------------
 
-      DO JK=KTOPM2,KLEV
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            PRAIN(JL)=PRAIN(JL)+PDMFUP(JL,JK)
-            IF(PMFLXS(JL,JK).GT.0..AND.PTEN(JL,JK).GT.RTT) THEN
-              ZCONS1=ZCONS1A*(1.+0.5*(PTEN(JL,JK)-RTT))
-              ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))
-              ZSNMLT=MIN(PMFLXS(JL,JK),ZFAC*(PTEN(JL,JK)-RTT))
-              PDPMEL(JL,JK)=ZSNMLT
-              IF (LPHYLIN) THEN
-                ZTARG=PTEN(JL,JK)-ZSNMLT/ZFAC
-                ZOEALFA=0.5*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.)
-                ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-                ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES)) 
-                ZOEEWM=ZOEALFA*ZFOEEWL + (1.-ZOEALFA)*ZFOEEWI
-                PQSEN(JL,JK)=ZOEEWM                         /PAP(JL,JK)
-              ELSE
-                PQSEN(JL,JK)=FOEEWMCU(PTEN(JL,JK)-ZSNMLT/ZFAC)/PAP(JL,
-     &           JK)
-              ENDIF
-            ENDIF
-            IF (LPHYLIN) THEN
-              ZALFAW=0.5*(TANH(RLPAL1*(PTEN(JL,JK)-RLPTRC))+1.)
-            ELSE   
-              ZALFAW=FOEALFCU(PTEN(JL,JK))
-            ENDIF   
-            PMFLXR(JL,JK+1)=PMFLXR(JL,JK)+ZALFAW*
-     &       (PDMFUP(JL,JK)+PDMFDP(JL,JK))+PDPMEL(JL,JK)
-            PMFLXS(JL,JK+1)=PMFLXS(JL,JK)+(1.-ZALFAW)*
-     &       (PDMFUP(JL,JK)+PDMFDP(JL,JK))-PDPMEL(JL,JK)
-            IF(PMFLXR(JL,JK+1)+PMFLXS(JL,JK+1).LT.0.0) THEN
-              PDMFDP(JL,JK)=-(PMFLXR(JL,JK)+PMFLXS(JL,JK)+PDMFUP(JL,JK))
-              PMFLXR(JL,JK+1)=0.0
-              PMFLXS(JL,JK+1)=0.0
-              PDPMEL(JL,JK)  =0.0
-            ENDIF   
-          ENDIF
-        ENDDO
-      ENDDO
-      DO JK=KTOPM2,KLEV
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL).AND.JK.GE.KCBOT(JL).AND.
-     &     PQEN(JL,JK).LT.0.8*PQSEN(JL,JK)) THEN 
-            ZRFL=PMFLXR(JL,JK)+PMFLXS(JL,JK)
-            IF(ZRFL.GT.1.E-20) THEN
-              ZDRFL1=ZCPECONS*MAX(0.,PQSEN(JL,JK)-PQEN(JL,JK))*ZCUCOV*
-     &         (SQRT(PAPH(JL,JK)/PAPH(JL,KLEV+1))/5.09E-3*
-     &         ZRFL/ZCUCOV)**0.5777*
-     &         (PAPH(JL,JK+1)-PAPH(JL,JK))
-              ZRNEW=ZRFL-ZDRFL1
-              ZRMIN=ZRFL-ZCUCOV*MAX(0.,0.8*PQSEN(JL,JK)-PQEN(JL,JK))
-     &         *ZCONS2*(PAPH(JL,JK+1)-PAPH(JL,JK))
-              ZRNEW=MAX(ZRNEW,ZRMIN)
-              ZRFLN=MAX(ZRNEW,0.)
-              ZDRFL=MIN(0.,ZRFLN-ZRFL)
-              ZDENOM=1./MAX(1.E-20,PMFLXR(JL,JK)+PMFLXS(JL,JK))
-              IF (LPHYLIN) THEN
-                ZALFAW=0.5*(TANH(RLPAL1*(PTEN(JL,JK)-RLPTRC))+1.)
-              ELSE   
-                ZALFAW=FOEALFCU(PTEN(JL,JK))
-              ENDIF   
-              ZPDR=ZALFAW*PDMFDP(JL,JK)
-              ZPDS=(1.-ZALFAW)*PDMFDP(JL,JK)
-              PMFLXR(JL,JK+1)=PMFLXR(JL,JK)+ZPDR
-     &         +PDPMEL(JL,JK)+ZDRFL*PMFLXR(JL,JK)*ZDENOM
-              PMFLXS(JL,JK+1)=PMFLXS(JL,JK)+ZPDS
-     &         -PDPMEL(JL,JK)+ZDRFL*PMFLXS(JL,JK)*ZDENOM
-              PDMFUP(JL,JK)=PDMFUP(JL,JK)+ZDRFL
-            ELSE
-              PMFLXR(JL,JK+1)=0.0
-              PMFLXS(JL,JK+1)=0.0 
-              PDMFDP(JL,JK)=0.0
-              PDPMEL(JL,JK)=0.0
-            ENDIF   
-          ENDIF
-        ENDDO
-      ENDDO
+DO JK=KTOPM2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      PRAIN(JL)=PRAIN(JL)+PDMFUP(JL,JK)
+      IF(PMFLXS(JL,JK) > _ZERO_.AND.PTEN(JL,JK) > RTT) THEN
+        ZCONS1=ZCONS1A*(_ONE_+_HALF_*(PTEN(JL,JK)-RTT))
+        ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))
+        ZSNMLT=MIN(PMFLXS(JL,JK),ZFAC*(PTEN(JL,JK)-RTT))
+        PDPMEL(JL,JK)=ZSNMLT
+        IF (LPHYLIN) THEN
+          ZTARG=PTEN(JL,JK)-ZSNMLT/ZFAC
+          ZOEALFA=_HALF_*(TANH(RLPAL1*(ZTARG-RLPTRC))+_ONE_)
+          ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
+          ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
+          ZOEEWM=ZOEALFA*ZFOEEWL + (_ONE_-ZOEALFA)*ZFOEEWI
+          PQSEN(JL,JK)=ZOEEWM                         /PAP(JL,JK)
+        ELSE
+          PQSEN(JL,JK)=FOEEWMCU(PTEN(JL,JK)-ZSNMLT/ZFAC)/PAP(JL,JK)
+        ENDIF
+      ENDIF
+      IF (LPHYLIN) THEN
+        ZALFAW=_HALF_*(TANH(RLPAL1*(PTEN(JL,JK)-RLPTRC))+_ONE_)
+      ELSE
+        ZALFAW=FOEALFCU(PTEN(JL,JK))
+      ENDIF
+      PMFLXR(JL,JK+1)=PMFLXR(JL,JK)+ZALFAW*&
+       &(PDMFUP(JL,JK)+PDMFDP(JL,JK))+PDPMEL(JL,JK)
+      PMFLXS(JL,JK+1)=PMFLXS(JL,JK)+(_ONE_-ZALFAW)*&
+       &(PDMFUP(JL,JK)+PDMFDP(JL,JK))-PDPMEL(JL,JK)
+      IF(PMFLXR(JL,JK+1)+PMFLXS(JL,JK+1) < _ZERO_) THEN
+        PDMFDP(JL,JK)=-(PMFLXR(JL,JK)+PMFLXS(JL,JK)+PDMFUP(JL,JK))
+        PMFLXR(JL,JK+1)=_ZERO_
+        PMFLXS(JL,JK+1)=_ZERO_
+        PDPMEL(JL,JK)  =_ZERO_
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+DO JK=KTOPM2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL).AND.JK >= KCBOT(JL).AND.&
+     &PQEN(JL,JK) < 0.8_JPRB*PQSEN(JL,JK)) THEN 
+      ZRFL=PMFLXR(JL,JK)+PMFLXS(JL,JK)
+      IF(ZRFL > 1.E-20_JPRB) THEN
+        ZDRFL1=ZCPECONS*MAX(_ZERO_,PQSEN(JL,JK)-PQEN(JL,JK))*ZCUCOV*&
+         &(SQRT(PAPH(JL,JK)/PAPH(JL,KLEV+1))/5.09E-3_JPRB*&
+         &ZRFL/ZCUCOV)**0.5777_JPRB*&
+         &(PAPH(JL,JK+1)-PAPH(JL,JK))
+        ZRNEW=ZRFL-ZDRFL1
+        ZRMIN=ZRFL-ZCUCOV*MAX(_ZERO_,0.8_JPRB*PQSEN(JL,JK)-PQEN(JL,JK))&
+         &*ZCONS2*(PAPH(JL,JK+1)-PAPH(JL,JK))
+        ZRNEW=MAX(ZRNEW,ZRMIN)
+        ZRFLN=MAX(ZRNEW,_ZERO_)
+        ZDRFL=MIN(_ZERO_,ZRFLN-ZRFL)
+        ZDENOM=_ONE_/MAX(1.E-20_JPRB,PMFLXR(JL,JK)+PMFLXS(JL,JK))
+        IF (LPHYLIN) THEN
+          ZALFAW=_HALF_*(TANH(RLPAL1*(PTEN(JL,JK)-RLPTRC))+_ONE_)
+        ELSE
+          ZALFAW=FOEALFCU(PTEN(JL,JK))
+        ENDIF
+        ZPDR=ZALFAW*PDMFDP(JL,JK)
+        ZPDS=(_ONE_-ZALFAW)*PDMFDP(JL,JK)
+        PMFLXR(JL,JK+1)=PMFLXR(JL,JK)+ZPDR &
+         &+PDPMEL(JL,JK)+ZDRFL*PMFLXR(JL,JK)*ZDENOM
+        PMFLXS(JL,JK+1)=PMFLXS(JL,JK)+ZPDS &
+         &-PDPMEL(JL,JK)+ZDRFL*PMFLXS(JL,JK)*ZDENOM
+        PDMFUP(JL,JK)=PDMFUP(JL,JK)+ZDRFL
+      ELSE
+        PMFLXR(JL,JK+1)=_ZERO_
+        PMFLXS(JL,JK+1)=_ZERO_
+        PDMFDP(JL,JK)=_ZERO_
+        PDPMEL(JL,JK)=_ZERO_
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUFLXN
+RETURN
+END SUBROUTINE CUFLXN

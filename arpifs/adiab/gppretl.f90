@@ -1,6 +1,6 @@
-      SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,
-     &                   PRESH,PRESF,
-     &                   PRESH5,PRESF5)
+SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
+                   &PRESH,PRESF,&
+                   &PRESH5,PRESF5)
 
 !**** *GPPRETL* - Computes half and full level pressure, tangent linear
 
@@ -59,89 +59,108 @@
 !     Erik Andersson  920326: Altered computation of full level pressure
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LAPRXPK
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : LAPRXPK
 
-      REAL PRESH(KPROMA,0:KFLEV)
-      REAL PRESF(KPROMA,KFLEV)
-      REAL PVAH(0:KFLEV),PVBH(0:KFLEV)
-      REAL ZLNPH(KPROMA,0:KFLEV)
 
-      REAL PRESH5(KPROMA,0:KFLEV)
-      REAL PRESF5(KPROMA,KFLEV)
-      REAL ZLNPH5(KPROMA,0:KFLEV)
+IMPLICIT NONE
 
-      IF (.NOT.LAPRXPK) THEN
-        DO JLEV=0,KFLEV
-          DO JLON=KSTART,KPROF
-            ZLNPH5(JLON,JLEV)=LOG(MAX(PRESH5(JLON,JLEV),0.1))
-          ENDDO
-        ENDDO
-      ENDIF
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
+
+REAL_B :: PRESH(KPROMA,0:KFLEV)
+REAL_B :: PRESF(KPROMA,KFLEV)
+REAL_B :: PVAH(0:KFLEV),PVBH(0:KFLEV)
+REAL_B :: ZLNPH(KPROMA,0:KFLEV)
+
+REAL_B :: PRESH5(KPROMA,0:KFLEV)
+REAL_B :: PRESF5(KPROMA,KFLEV)
+REAL_B :: ZLNPH5(KPROMA,0:KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZLNPF, ZLNPF5
+
+
+IF (.NOT.LAPRXPK) THEN
+  DO JLEV=0,KFLEV
+    DO JLON=KSTART,KPROF
+      ZLNPH5(JLON,JLEV)=LOG(MAX(PRESH5(JLON,JLEV),0.1_JPRB))
+    ENDDO
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PRESSURES.
 !              ------------------------------
 
-      DO JLEV=0,KFLEV-1
-        DO JLON=KSTART,KPROF
-          PRESH(JLON,JLEV)=PVBH(JLEV)*PRESH(JLON,KFLEV)
-        ENDDO
-      ENDDO
+DO JLEV=0,KFLEV-1
+  DO JLON=KSTART,KPROF
+    PRESH(JLON,JLEV)=PVBH(JLEV)*PRESH(JLON,KFLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES FULL LEVEL PRESSURES.
 !              ------------------------------
 
-      IF (.NOT.LAPRXPK) THEN
-        DO JLEV=0,KFLEV
-          DO JLON=KSTART,KPROF
-            IF(PRESH5(JLON,JLEV).GE.0.1) THEN
-              ZLNPH(JLON,JLEV)=PRESH(JLON,JLEV)/PRESH5(JLON,JLEV)
-            ELSE
-              ZLNPH(JLON,JLEV)=0.
-            ENDIF
-          ENDDO
-        ENDDO
-
-        DO JLEV=1,KFLEV
-          DO JLON=KSTART,KPROF
-            ZLNPF5=(PRESH5(JLON,JLEV)*ZLNPH5(JLON,JLEV)
-     &       -PRESH5(JLON,JLEV-1)*ZLNPH5(JLON,JLEV-1))
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))
-     &       -1.
-
-            ZLNPF=(ZLNPH5(JLON,JLEV)
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))
-     &       -(PRESH5(JLON,JLEV)*ZLNPH5(JLON,JLEV)
-     &       -PRESH5(JLON,JLEV-1)*ZLNPH5(JLON,JLEV-1))
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))**2)
-     &       *PRESH(JLON,JLEV)
-     &       +PRESH5(JLON,JLEV)
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))*ZLNPH(JLON,JLEV)
-     &       +(-ZLNPH5(JLON,JLEV-1)
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))
-     &       +(PRESH5(JLON,JLEV)*ZLNPH5(JLON,JLEV)
-     &       -PRESH5(JLON,JLEV-1)*ZLNPH5(JLON,JLEV-1))
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))**2)
-     &       *PRESH(JLON,JLEV-1)
-     &       -PRESH5(JLON,JLEV-1)
-     &       /(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))*ZLNPH(JLON,JLEV-1)
-            PRESF(JLON,JLEV)=EXP(ZLNPF5)*ZLNPF
-          ENDDO
-        ENDDO
-
+IF (.NOT.LAPRXPK) THEN
+  DO JLEV=0,KFLEV
+    DO JLON=KSTART,KPROF
+      IF(PRESH5(JLON,JLEV) >= 0.1_JPRB) THEN
+        ZLNPH(JLON,JLEV)=PRESH(JLON,JLEV)/PRESH5(JLON,JLEV)
       ELSE
-        DO JLEV=1,KFLEV
-          DO JLON=KSTART,KPROF
-            PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*.5
-          ENDDO
-        ENDDO
+        ZLNPH(JLON,JLEV)=_ZERO_
       ENDIF
+    ENDDO
+  ENDDO
+
+  DO JLEV=1,KFLEV
+    DO JLON=KSTART,KPROF
+      ZLNPF5=(PRESH5(JLON,JLEV)*ZLNPH5(JLON,JLEV)&
+       &-PRESH5(JLON,JLEV-1)*ZLNPH5(JLON,JLEV-1))&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))&
+       &-_ONE_
+
+      ZLNPF=(ZLNPH5(JLON,JLEV)&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))&
+       &-(PRESH5(JLON,JLEV)*ZLNPH5(JLON,JLEV)&
+       &-PRESH5(JLON,JLEV-1)*ZLNPH5(JLON,JLEV-1))&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))**2)&
+       &*PRESH(JLON,JLEV)&
+       &+PRESH5(JLON,JLEV)&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))*ZLNPH(JLON,JLEV)&
+       &+(-ZLNPH5(JLON,JLEV-1)&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))&
+       &+(PRESH5(JLON,JLEV)*ZLNPH5(JLON,JLEV)&
+       &-PRESH5(JLON,JLEV-1)*ZLNPH5(JLON,JLEV-1))&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))**2)&
+       &*PRESH(JLON,JLEV-1)&
+       &-PRESH5(JLON,JLEV-1)&
+       &/(PRESH5(JLON,JLEV)-PRESH5(JLON,JLEV-1))*ZLNPH(JLON,JLEV-1)
+      PRESF(JLON,JLEV)=EXP(ZLNPF5)*ZLNPF
+    ENDDO
+  ENDDO
+
+ELSE
+  DO JLEV=1,KFLEV
+    DO JLON=KSTART,KPROF
+      PRESF(JLON,JLEV)=(PRESH(JLON,JLEV-1)+PRESH(JLON,JLEV))*_HALF_
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPPRETL
+RETURN
+END SUBROUTINE GPPRETL

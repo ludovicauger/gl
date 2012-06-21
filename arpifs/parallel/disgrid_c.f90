@@ -1,13 +1,15 @@
-      SUBROUTINE DISGRID_C(KIOPROC,KNUM,KIND,KGPTOT,PREAL)
+SUBROUTINE DISGRID_C(KIOPROC,KNUM,KIND,KGPTOT,PREAL)
 
 
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,
-     &            NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
-      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV
-      USE YOMMPI   , ONLY : MREALT
+#include "tsmbkind.h"
+
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,&
+            &NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV
+USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
 
@@ -49,97 +51,111 @@
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
-      REAL PREAL(KGPTOT)
-      REAL ZFLD(NGPTOTMX)
-      REAL ZFLDTMP(NGPTOT)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KGPTOT
+INTEGER_M :: KIND
+INTEGER_M :: KIOPROC
+INTEGER_M :: KNUM
 
-      IF (KIND.EQ.0) THEN
+
+
+
+REAL_B :: PREAL(KGPTOT)
+REAL_B :: ZFLD(NGPTOTMX)
+REAL_B :: ZFLDTMP(NGPTOT)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN, ILOFF,&
+             &IOFF, IPARAM, ISEND, ISENDER, ISND, ITAG, &
+             &ITAGR, J, JA, JB, JGL, JI, JLON
+
+
+IF (KIND == 0) THEN
 
 !     distribute field to nodes
 
-        IPARAM = KNUM
-        DO JB=1,NPRGPEW
-          DO JA=1,NPRGPNS
+  IPARAM = KNUM
+  DO JB=1,NPRGPEW
+    DO JA=1,NPRGPNS
 
-            IGLOFF=NPTRFRSTLAT(JA)
-            IGL1 = NFRSTLAT(JA)
-            IGL2 = NLSTLAT(JA)
+      IGLOFF=NPTRFRSTLAT(JA)
+      IGL1 = NFRSTLAT(JA)
+      IGL2 = NLSTLAT(JA)
 
-            IOFF=0
-            IF (JA.GT.1) THEN
-              IF ( NLSTLAT(JA-1).EQ.NFRSTLAT(JA) ) THEN
-                ILAST=NLSTLAT(JA-1)-1
-              ELSE
-                ILAST=NLSTLAT(JA-1)
-              ENDIF
-              DO J=NFRSTLAT(1),ILAST
-                IOFF=IOFF+NLOENG(J)
-              ENDDO
-            ENDIF
-
-            ILEN=0
-            ILOFF=0
-            DO JGL=IGL1,IGL2
-              DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
-                ZFLD(ILEN+JLON)=
-     &          PREAL(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)
-              ENDDO
-              ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
-              ILOFF=ILOFF+NLOENG(JGL)
-            ENDDO
-
-            IF (ILEN.GT.0) THEN
-              CALL SET2PE(ISND,JA,JB,0,0)
-              ISEND=NPRCIDS(ISND)
-              ITAG=MTAGDISTGP+IPARAM*NPROC+ISND
-              IF((NPROC.GT.1).AND.(ISEND.NE.MYPROC))THEN
-                CALL MPE_SEND(ZFLD,ILEN,MREALT,ISEND,
-     &                        ITAG,0,0,0,IERR)
-                IF (IERR.LT.0) CALL ABOR1('DISGRID: ERROR IN MPE_SEND')
-                IF (NPRINTLEV.EQ.2) THEN
-                  WRITE(NULOUT,*) 'DISGRID : send gridpoint field',
-     &                          ' to ',NPRCIDS(ISND),' with tag ',ITAG
-                ENDIF
-              ELSE
-                DO JI=1,NGPTOT
-                  ZFLDTMP(JI)=ZFLD(JI)
-                ENDDO
-              ENDIF
-            ENDIF
-          ENDDO
+      IOFF=0
+      IF (JA > 1) THEN
+        IF ( NLSTLAT(JA-1) == NFRSTLAT(JA) ) THEN
+          ILAST=NLSTLAT(JA-1)-1
+        ELSE
+          ILAST=NLSTLAT(JA-1)
+        ENDIF
+        DO J=NFRSTLAT(1),ILAST
+          IOFF=IOFF+NLOENG(J)
         ENDDO
+      ENDIF
+
+      ILEN=0
+      ILOFF=0
+      DO JGL=IGL1,IGL2
+        DO JLON=1,NONL(IGLOFF+JGL-IGL1,JB)
+          ZFLD(ILEN+JLON)=PREAL(IOFF+ILOFF+NSTA(IGLOFF+JGL-IGL1,JB)+JLON-1)
+        ENDDO
+        ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
+        ILOFF=ILOFF+NLOENG(JGL)
+      ENDDO
+
+      IF (ILEN > 0) THEN
+        CALL SET2PE(ISND,JA,JB,0,0)
+        ISEND=NPRCIDS(ISND)
+        ITAG=MTAGDISTGP+IPARAM*NPROC+ISND
+        IF((NPROC > 1).AND.(ISEND /= MYPROC))THEN
+          CALL MPE_SEND(ZFLD,ILEN,MREALT,ISEND,ITAG,0,0,0,IERR)
+          IF (IERR < 0) CALL ABOR1('DISGRID: ERROR IN MPE_SEND')
+          IF (NPRINTLEV == 2) THEN
+            WRITE(NULOUT,*) 'DISGRID : send gridpoint field',&
+             &' to ',NPRCIDS(ISND),' with tag ',ITAG
+          ENDIF
+        ELSE
+          DO JI=1,NGPTOT
+            ZFLDTMP(JI)=ZFLD(JI)
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
 
 !       Store data for current processor
 
-        DO JI=1,NGPTOT
-          PREAL(JI)=ZFLDTMP(JI)
-        ENDDO
+  DO JI=1,NGPTOT
+    PREAL(JI)=ZFLDTMP(JI)
+  ENDDO
 
-      ELSE
+ELSE
 
 !     Receive field
 
-        IPARAM=KNUM
-        IF ( NGPTOT.GT.0 ) THEN
-          ITAG=MTAGDISTGP+IPARAM*NPROC+MYPROC
-          IF( NPROC.GT.1 )THEN
-            CALL MPE_RECV(PREAL,NGPTOT,MREALT,KIOPROC,
-     &                    ITAG,0,0,0,ILEN,ISENDER,ITAGR,IERR)
-            IF (IERR.LT.0) CALL ABOR1('DISGRID: ERROR IN MPE_RECV')
-            IF (NPRINTLEV.EQ.2) THEN
-              WRITE(NULOUT,*) 'DISGRID : recv gridpoint field',
-     &                      ' from ',ISENDER,' with tag ',ITAGR
-            ENDIF
-            IF ( ILEN.NE.NGPTOT ) THEN
-              CALL ABOR1('DISGRID: INVALID RECEIVE MESSAGE LENGTH')
-            ENDIF
-          ENDIF
-        ENDIF
-
+  IPARAM=KNUM
+  IF ( NGPTOT > 0 ) THEN
+    ITAG=MTAGDISTGP+IPARAM*NPROC+MYPROC
+    IF( NPROC > 1 )THEN
+      CALL MPE_RECV(PREAL,NGPTOT,MREALT,KIOPROC,&
+       &ITAG,0,0,0,ILEN,ISENDER,ITAGR,IERR)
+      IF (IERR < 0) CALL ABOR1('DISGRID: ERROR IN MPE_RECV')
+      IF (NPRINTLEV == 2) THEN
+        WRITE(NULOUT,*) 'DISGRID : recv gridpoint field',&
+         &' from ',ISENDER,' with tag ',ITAGR
       ENDIF
+      IF ( ILEN /= NGPTOT ) THEN
+        CALL ABOR1('DISGRID: INVALID RECEIVE MESSAGE LENGTH')
+      ENDIF
+    ENDIF
+  ENDIF
 
-      RETURN
-      END SUBROUTINE DISGRID_C
+ENDIF
+
+RETURN
+END SUBROUTINE DISGRID_C

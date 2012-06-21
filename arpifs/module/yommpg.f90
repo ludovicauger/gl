@@ -1,7 +1,11 @@
-      MODULE YOMMPG
+MODULE YOMMPG
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -14,10 +18,10 @@
 ! NDIM0G    : Defines partitioning of global spectral fields among PEs 
 
 
-      INTEGER,ALLOCATABLE:: NPOSSP(:) 
-      INTEGER,ALLOCATABLE:: NPOSCP(:) 
-      INTEGER,ALLOCATABLE:: NPOSTP(:) 
-      INTEGER,ALLOCATABLE:: NDIM0G(:) 
+INTEGER_M,ALLOCATABLE:: NPOSSP(:)
+INTEGER_M,ALLOCATABLE:: NPOSCP(:)
+INTEGER_M,ALLOCATABLE:: NPOSTP(:)
+INTEGER_M,ALLOCATABLE:: NDIM0G(:)
 
 
-      END MODULE YOMMPG
+END MODULE YOMMPG

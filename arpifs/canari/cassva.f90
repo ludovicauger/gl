@@ -1,7 +1,7 @@
-      SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,
-     &                   KNLX,   KNM,    PDELTA, PDELPI, PCORMIN,
-     &                   PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV,
-     &                   KASELS, KOSELS, PDSELS, KNSELS, PDXMB,  KNOUT)
+SUBROUTINE CASSVA (KTASK,  KANTY,  KH,     LDFLAI, LDFLAJ,&
+                   &KNLX,   KNM,    PDELTA, PDELPI, PCORMIN,&
+                   &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV,&
+                   &KASELS, KOSELS, PDSELS, KNSELS, PDXMB,  KNOUT)
 !----------------------------------------------------------------------------
 !  DK CASSVA : Selection statistique des predicteurs sur une verticale
 !  ---------
@@ -82,30 +82,51 @@
 !---------------------------------------------------------------------------
 
 
-      USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV
-      USE QAPABL   , ONLY : JPNPM    ,JPKZMA
-      USE PARDIMO  , ONLY : JPNOTP
+#include "tsmbkind.h"
+
+USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV
+USE QAPABL   , ONLY : JPNPM    ,JPKZMA
+USE PARDIMO  , ONLY : JPNOTP
 
 
-      INTEGER   KTASK, KANTY, KH, KNBPV, KNLX, KNM(KNLX)
-      LOGICAL   LDFLAI(0:JPNVX), LDFLAJ(0:JPNINV)
-      REAL      PDELTA(JPNOTP), PDELPI, PCORMIN
-      REAL      PLAT, PLON, PRESS(KNBPV), PSIG(JPNVX,KNBPV)
 
-      INTEGER KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-      REAL    PDSELS(JPNVY,JPKZMA), PDXMB(JPNPM,KNLX,KNBPV)
+IMPLICIT NONE
 
-      LOGICAL LLVERT
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISMAX
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIV
+INTEGER_M :: KNOUT
+
+INTEGER_M ::   KTASK, KANTY, KH, KNBPV, KNLX, KNM(KNLX)
+LOGICAL   LDFLAI(0:JPNVX), LDFLAJ(0:JPNINV)
+REAL_B ::      PDELTA(JPNOTP), PDELPI, PCORMIN
+REAL_B ::      PLAT, PLON, PRESS(KNBPV), PSIG(JPNVX,KNBPV)
+
+INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
+REAL_B ::    PDSELS(JPNVY,JPKZMA), PDXMB(JPNPM,KNLX,KNBPV)
+
+LOGICAL LLVERT
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZPRES
+
 
 !---------------------------------------------------------------------------
 !  - 1 -  Selection des predicteurs dans une couche de pression donnee
 !         ------------------------------------------------------------
 
 
-      ZPRES  = PRESS(ISMAX(KNBPV,PRESS,1))
-      LLVERT = KNBPV .NE. 1
-      CALL CASPIA (KANTY , LLVERT, LDFLAJ, PDELTA, PDELPI, ZPRES,
-     &             KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)
+ZPRES  = PRESS(ISMAX(KNBPV,PRESS,1))
+LLVERT = KNBPV  /=  1
+CALL CASPIA (KANTY , LLVERT, LDFLAJ, PDELTA, PDELPI, ZPRES,&
+             &KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)
 
 !---------------------------------------------------------------------------
 !  - 2 -  Selection statistique des predicteurs et recuperation du second
@@ -113,15 +134,15 @@
 !         ---------------------------------------------------------------
 
 
-      IF ( IN.EQ.0 ) THEN
-        KNOUT = 0
-      ELSE
-        CALL CASELA (KTASK,  LDFLAI, KNLX,   KNM,    PCORMIN,
-     &   PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV ,
-     &   KASELS, KOSELS, PDSELS, KNSELS,
-     &   PDXMB,  IN,     KNOUT)
-      ENDIF
+IF ( IN == 0 ) THEN
+  KNOUT = 0
+ELSE
+  CALL CASELA (KTASK,  LDFLAI, KNLX,   KNM,    PCORMIN,&
+   &PLAT,   PLON,   PRESS,  PSIG,   KNBPV,  KIV ,&
+   &KASELS, KOSELS, PDSELS, KNSELS,&
+   &PDXMB,  IN,     KNOUT)
+ENDIF
 
 !---------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CASSVA
+RETURN
+END SUBROUTINE CASSVA

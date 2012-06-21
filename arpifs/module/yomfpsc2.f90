@@ -1,7 +1,11 @@
-      MODULE YOMFPSC2
+MODULE YOMFPSC2
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -15,16 +19,16 @@
 ! NFPTBSRL : TOTAL NUMBER OF SUB-ROWS IN POST-PROCESSING BUFFER  (DM-LOCAL)
 
 
-      INTEGER,ALLOCATABLE:: NFPBSR(:) 
-      INTEGER,ALLOCATABLE:: NFPLENR(:) 
+INTEGER_M,ALLOCATABLE:: NFPBSR(:)
+INTEGER_M,ALLOCATABLE:: NFPLENR(:)
 
-      INTEGER NFPROMAG 
-      INTEGER NFPROMAL 
-      INTEGER NFPTBSRL 
+INTEGER_M :: NFPROMAG
+INTEGER_M :: NFPROMAL
+INTEGER_M :: NFPTBSRL
 
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMFPSC2
+END MODULE YOMFPSC2

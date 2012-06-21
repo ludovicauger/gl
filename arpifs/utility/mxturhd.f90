@@ -1,4 +1,4 @@
-      SUBROUTINE MXTURHD(KLX,KVX,KVXS,KT,LDMT,PA,PB,PC,PY,PX)
+SUBROUTINE MXTURHD(KLX,KVX,KVXS,KT,LDMT,PA,PB,PC,PY,PX)
 
 #ifdef DOC
 
@@ -105,12 +105,34 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLX
+INTEGER_M :: KT
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMT
+
+
 
 !     INPUT:
-      REAL,INTENT(IN)    :: PA(KVX,KLX), PB(KVX,KLX), PC(KVX,KLX)
-      REAL,INTENT(INOUT) :: PY(KVXS,KLX)
-      REAL,INTENT(OUT)   :: PX(KVXS,KLX)
+REAL_B,INTENT(IN)    :: PA(KVX,KLX), PB(KVX,KLX), PC(KVX,KLX)
+REAL_B,INTENT(INOUT) :: PY(KVXS,KLX)
+REAL_B,INTENT(OUT)   :: PX(KVXS,KLX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBB, ZCC
+
 
 ! If LDMT=.F. PY is an input array only, otherwise it is updated at the end
 
@@ -119,128 +141,127 @@
 !*       1.    COMPUTATION OF PX.
 !              ------------------
 
-      IF (KT.EQ.-3) THEN
+IF (KT == -3) THEN
 
-        PX(:,1)=PY(:,1)
+  PX(:,1)=PY(:,1)
 
-        IF (KLX.GE.2) THEN
-          DO JV=1,KVX
-            ZBB=PB(JV,1)
-            PX(JV,2)=PY(JV,2)-ZBB*PX(JV,1)
-          ENDDO
-        ENDIF
+  IF (KLX >= 2) THEN
+    DO JV=1,KVX
+      ZBB=PB(JV,1)
+      PX(JV,2)=PY(JV,2)-ZBB*PX(JV,1)
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.3) THEN
-          DO JL=3,KLX
-            DO JV=1,KVX
-              ZBB=PB(JV,JL-1)
-              ZCC=PC(JV,JL-2)
-              PX(JV,JL)=PY(JV,JL)-ZBB*PX(JV,JL-1)-ZCC*PX(JV,JL-2)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 3) THEN
+    DO JL=3,KLX
+      DO JV=1,KVX
+        ZBB=PB(JV,JL-1)
+        ZCC=PC(JV,JL-2)
+        PX(JV,JL)=PY(JV,JL)-ZBB*PX(JV,JL-1)-ZCC*PX(JV,JL-2)
+      ENDDO
+    ENDDO
+  ENDIF
 
-      ELSEIF (KT.EQ.-2) THEN
+ELSEIF (KT == -2) THEN
 
-        DO JV=1,KVX
-          PX(JV,1)=PY(JV,1)/PA(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PX(JV,1)=PY(JV,1)/PA(JV,1)
+  ENDDO
 
-        IF (KLX.GE.2) THEN
-          DO JV=1,KVX
-            PX(JV,2)=(PY(JV,2)-PB(JV,1)*PX(JV,1))/PA(JV,2)
-          ENDDO
-        ENDIF
+  IF (KLX >= 2) THEN
+    DO JV=1,KVX
+      PX(JV,2)=(PY(JV,2)-PB(JV,1)*PX(JV,1))/PA(JV,2)
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.3) THEN
-          DO JL=3,KLX
-            DO JV=1,KVX
-              PX(JV,JL)=(PY(JV,JL)-PC(JV,JL-2)*PX(JV,JL-2)
-     &                 -PB(JV,JL-1)*PX(JV,JL-1))/PA(JV,JL)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 3) THEN
+    DO JL=3,KLX
+      DO JV=1,KVX
+        PX(JV,JL)=(PY(JV,JL)-PC(JV,JL-2)*PX(JV,JL-2)&
+         &-PB(JV,JL-1)*PX(JV,JL-1))/PA(JV,JL)
+      ENDDO
+    ENDDO
+  ENDIF
 
-      ELSEIF (KT.EQ.1) THEN
+ELSEIF (KT == 1) THEN
 
-        PX(:,KLX)=PY(:,KLX)
+  PX(:,KLX)=PY(:,KLX)
 
-        IF (KLX.GE.2) THEN
-          DO JV=1,KVX
-            ZBB=PB(JV,KLX-1)/PA(JV,KLX-1)
-            PX(JV,KLX-1)=PY(JV,KLX-1)-ZBB*PX(JV,KLX)
-          ENDDO
-        ENDIF
+  IF (KLX >= 2) THEN
+    DO JV=1,KVX
+      ZBB=PB(JV,KLX-1)/PA(JV,KLX-1)
+      PX(JV,KLX-1)=PY(JV,KLX-1)-ZBB*PX(JV,KLX)
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.3) THEN
-          DO JL=KLX-2,1,-1
-            DO JV=1,KVX
-              ZBB=PB(JV,JL)/PA(JV,JL)
-              ZCC=PC(JV,JL)/PA(JV,JL)
-              PX(JV,JL)=PY(JV,JL)
-     &                 -ZBB*PX(JV,JL+1)-ZCC*PX(JV,JL+2)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 3) THEN
+    DO JL=KLX-2,1,-1
+      DO JV=1,KVX
+        ZBB=PB(JV,JL)/PA(JV,JL)
+        ZCC=PC(JV,JL)/PA(JV,JL)
+        PX(JV,JL)=PY(JV,JL)-ZBB*PX(JV,JL+1)-ZCC*PX(JV,JL+2)
+      ENDDO
+    ENDDO
+  ENDIF
 
-      ELSEIF (KT.EQ.2) THEN
+ELSEIF (KT == 2) THEN
 
-        DO JV=1,KVX
-          PX(JV,KLX)=PY(JV,KLX)/PA(JV,KLX)
-        ENDDO
+  DO JV=1,KVX
+    PX(JV,KLX)=PY(JV,KLX)/PA(JV,KLX)
+  ENDDO
 
-        IF (KLX.GE.2) THEN
-          DO JV=1,KVX
-            PX(JV,KLX-1)=(PY(JV,KLX-1)-PB(JV,KLX-1)*PX(JV,KLX))
-     &                  /PA(JV,KLX-1)
-          ENDDO
-        ENDIF
+  IF (KLX >= 2) THEN
+    DO JV=1,KVX
+      PX(JV,KLX-1)=(PY(JV,KLX-1)-PB(JV,KLX-1)*PX(JV,KLX))/PA(JV,KLX-1)
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.3) THEN
-          DO JL=KLX-2,1,-1
-            DO JV=1,KVX
-              PX(JV,JL)=(PY(JV,JL)-PB(JV,JL)*PX(JV,JL+1)
-     &                 -PC(JV,JL)*PX(JV,JL+2))/PA(JV,JL)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 3) THEN
+    DO JL=KLX-2,1,-1
+      DO JV=1,KVX
+        PX(JV,JL)=(PY(JV,JL)-PB(JV,JL)*PX(JV,JL+1)&
+         &-PC(JV,JL)*PX(JV,JL+2))/PA(JV,JL)
+      ENDDO
+    ENDDO
+  ENDIF
 
-      ELSEIF (KT.EQ.3) THEN
+ELSEIF (KT == 3) THEN
 
-        PX(:,KLX)=PY(:,KLX)
+  PX(:,KLX)=PY(:,KLX)
 
-        IF (KLX.GE.2) THEN
-          DO JV=1,KVX
-            ZBB=PB(JV,KLX-1)
-            PX(JV,KLX-1)=PY(JV,KLX-1)-ZBB*PX(JV,KLX)
-          ENDDO
-        ENDIF
+  IF (KLX >= 2) THEN
+    DO JV=1,KVX
+      ZBB=PB(JV,KLX-1)
+      PX(JV,KLX-1)=PY(JV,KLX-1)-ZBB*PX(JV,KLX)
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.3) THEN
-          DO JL=KLX-2,1,-1
-            DO JV=1,KVX
-              ZBB=PB(JV,JL)
-              ZCC=PC(JV,JL)
-              PX(JV,JL)=PY(JV,JL)-ZBB*PX(JV,JL+1)-ZCC*PX(JV,JL+2)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 3) THEN
+    DO JL=KLX-2,1,-1
+      DO JV=1,KVX
+        ZBB=PB(JV,JL)
+        ZCC=PC(JV,JL)
+        PX(JV,JL)=PY(JV,JL)-ZBB*PX(JV,JL+1)-ZCC*PX(JV,JL+2)
+      ENDDO
+    ENDDO
+  ENDIF
 
-      ELSE
-        CALL ABOR1('KT value in MXTURHD NOT IMPLEMENTED')
-      ENDIF
+ELSE
+  CALL ABOR1('KT value in MXTURHD NOT IMPLEMENTED')
+ENDIF
 !      ----------------------------------------------------------------
 
 !*       2.    FINAL MEMORY TRANSFER.
 !              ----------------------
 
-      IF (LDMT) THEN
-        PY(:,:)=PX(:,:)
-      ENDIF
+IF (LDMT) THEN
+  PY(:,:)=PX(:,:)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MXTURHD
+RETURN
+END SUBROUTINE MXTURHD
+
 
 

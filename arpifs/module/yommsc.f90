@@ -1,7 +1,11 @@
-      MODULE YOMMSC
+MODULE YOMMSC
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    Basic parameters
@@ -11,9 +15,9 @@
 ! NLOGLEN - length of logicals in bytes
 ! NDBLLEN - length of double precision reals in bytes
 
-      INTEGER NINTLEN 
-      INTEGER NREALEN 
-      INTEGER NLOGLEN 
-      INTEGER NDBLLEN 
+INTEGER_M :: NINTLEN
+INTEGER_M :: NREALEN
+INTEGER_M :: NLOGLEN
+INTEGER_M :: NDBLLEN
 !     ------------------------------------------------------------------
-      END MODULE YOMMSC
+END MODULE YOMMSC

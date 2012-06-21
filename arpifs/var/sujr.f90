@@ -1,4 +1,4 @@
-      SUBROUTINE SUJR
+SUBROUTINE SUJR
 
 !**** *SUJR* - Routine to initialize cost function common - YOMCOSJR
 
@@ -45,22 +45,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-      USE YEMCOSJR , ONLY : FUVB
-      USE YOMMP    , ONLY : NPSP
-      USE YOMDIM   , ONLY : LSPO3
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : LELAM
+USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+USE YEMCOSJR , ONLY : FUVB
+USE YOMMP    , ONLY : NPSP
+USE YOMDIM   , ONLY : LSPO3
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    RESET REFERENCE COST FUNCTION TO 0.
 !              -----------------------------------
 
-      FSPALT(:,:,:)=0.
-      IF (NPSP.EQ.1) FSPSUR(:,:)=0.
+FSPALT(:,:,:)=_ZERO_
+IF (NPSP == 1) FSPSUR(:,:)=_ZERO_
 
-      IF (LELAM) FUVB(:,:,:)=0.
+IF (LELAM) FUVB(:,:,:)=_ZERO_
 
 !      -----------------------------------------------------------
 
@@ -69,30 +73,31 @@
 
 !*          2.35  U AND V
 
-      FALTSEL(:,1:2)=1.
+FALTSEL(:,1:2)=_ONE_
 
 !*          2.37  T
 
-      FALTSEL(:,3)=1.
+FALTSEL(:,3)=_ONE_
 
 !*          2.38  Q
 
-      FALTSEL(:,4)=1.
+FALTSEL(:,4)=_ONE_
 
 !*          2.39  O3
 
-      IF (LSPO3) FALTSEL(:,5)=1.
+IF (LSPO3) FALTSEL(:,5)=_ONE_
 
 !*          2.40 Mean wind in case of ALADIN
 
-      IF (LELAM) FUVB(2,:,:)=1.
+IF (LELAM) FUVB(2,:,:)=_ONE_
 
 !*          2.41  PS
 
-      IF (NPSP.EQ.1) FSURSEL(:)=1.
+IF (NPSP == 1) FSURSEL(:)=_ONE_
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUJR
+RETURN
+END SUBROUTINE SUJR
+
 

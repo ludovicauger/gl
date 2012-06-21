@@ -1,4 +1,4 @@
-      SUBROUTINE BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
+SUBROUTINE BALADSM(PNOR,KM,KSMAX,PVOR,PZ)
 
 !**** *BALADSM*  - Selfadjoint linear balance equation
 
@@ -58,77 +58,88 @@
 !        Modified : 96-04-04 L. Isaksen  Initialise PZ to zero
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : ROMEGA   ,RA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PNOR
-      REAL PVOR(2,KM:KSMAX),PZ(2,KM:KSMAX)
+USE YOMCST   , ONLY : ROMEGA   ,RA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+INTEGER_M :: KSMAX
+
+
+REAL_B :: PNOR
+REAL_B :: PVOR(2,KM:KSMAX),PZ(2,KM:KSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IN, IN1, IN2, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA, ZB, ZCC
+
 
 !     special case of km=ksmax: do nothing
 
-      PZ(:,:)=0.
-      IF(KM.EQ.KSMAX) RETURN
+PZ(:,:)=_ZERO_
+IF(KM == KSMAX) RETURN
 
-      IN1=MAX(1,ABS(KM))
-      ZCC=-2.*ROMEGA*RA**2*PNOR
+IN1=MAX(1,ABS(KM))
+ZCC=-_TWO_*ROMEGA*RA**2*PNOR
 
 !     special case of m=0, imaginary part and mean set to 0         
 
-      IF(KM.EQ.0)THEN
-        DO JN=0,KSMAX
-          PZ(2,JN)=0.
-        ENDDO
-        PZ(1,0)=0.   
-      ENDIF
+IF(KM == 0)THEN
+  DO JN=0,KSMAX
+    PZ(2,JN)=_ZERO_
+  ENDDO
+  PZ(1,0)=_ZERO_
+ENDIF
 
 !        Last coefficient is not always computed (to ensure bijectivity)
 
-      IF(MOD(KSMAX-IN1+1,2).EQ.1)THEN
-        IN2=KSMAX-1
-        PZ(1,KSMAX)=0.
-        PZ(1,KSMAX)=0.
-      ELSE
-        IN2=KSMAX
-      ENDIF
+IF(MOD(KSMAX-IN1+1,2) == 1)THEN
+  IN2=KSMAX-1
+  PZ(1,KSMAX)=_ZERO_
+  PZ(1,KSMAX)=_ZERO_
+ELSE
+  IN2=KSMAX
+ENDIF
 
 !         first line of matrix
 
-      IN=IN1
-      ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM))/REAL((2*IN+3)*(2*IN+1)))*
-     &   (1.-1./REAL(IN+1))
-      PZ(1,IN)=ZCC/REAL(IN*(IN+1))*ZB*
-     &         PVOR(1,IN+1)
-      IF(KM.NE.0)THEN
-        PZ(2,IN)=ZCC/REAL(IN*(IN+1))*ZB*
-     &   PVOR(2,IN+1)
-      ENDIF
+IN=IN1
+ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM),JPRB)/REAL((2*IN+3)*(2*IN+1),JPRB))*&
+   &(_ONE_-_ONE_/REAL(IN+1,JPRB))
+PZ(1,IN)=ZCC/REAL(IN*(IN+1),JPRB)*ZB*PVOR(1,IN+1)
+IF(KM /= 0)THEN
+  PZ(2,IN)=ZCC/REAL(IN*(IN+1),JPRB)*ZB*PVOR(2,IN+1)
+ENDIF
 
 !         central lines of tridiagonal matrix
 
-      DO JN=IN1+1,IN2-1
-        IN=JN
-        ZA=SQRT(REAL((IN+KM)*(IN-KM))/REAL((2*IN+1)*(2*IN-1)))*
-     &   (1.+1./REAL(IN))
-        ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM))
-     &         /REAL((2*IN+3)*(2*IN+1)))*(1.-1./REAL(IN+1))
-        PZ(1,IN)=ZCC/(IN*(IN+1))*
-     &   (ZA*PVOR(1,IN-1)+ZB*PVOR(1,IN+1))
-        IF(KM.NE.0)THEN
-          PZ(2,IN)=ZCC/(IN*(IN+1))*
-     &     (ZA*PVOR(2,IN-1)+ZB*PVOR(2,IN+1))       
-        ENDIF
-      ENDDO
+DO JN=IN1+1,IN2-1
+  IN=JN
+  ZA=SQRT(REAL((IN+KM)*(IN-KM),JPRB)/REAL((2*IN+1)*(2*IN-1),JPRB))*&
+   &(_ONE_+_ONE_/REAL(IN,JPRB))
+  ZB=SQRT(REAL((IN+1+KM)*(IN+1-KM),JPRB)&
+   &/REAL((2*IN+3)*(2*IN+1),JPRB))*(_ONE_-_ONE_/REAL(IN+1,JPRB))
+  PZ(1,IN)=ZCC/(IN*(IN+1))*(ZA*PVOR(1,IN-1)+ZB*PVOR(1,IN+1))
+  IF(KM /= 0)THEN
+    PZ(2,IN)=ZCC/(IN*(IN+1))*(ZA*PVOR(2,IN-1)+ZB*PVOR(2,IN+1))
+  ENDIF
+ENDDO
 
 !         last line of matrix (drop high order term)
 
-      IN=IN2
-      ZA=SQRT(REAL((IN+KM)*(IN-KM))/REAL((2*IN+1)*(2*IN-1)))*
-     &   (1.+1./REAL(IN))
-      PZ(1,IN)=ZCC/(IN*(IN+1))*ZA*
-     &                PVOR(1,IN-1)
-      IF(KM.EQ.0)THEN
-        PZ(2,IN)=ZCC/(IN*(IN+1))*ZA*
-     &   PVOR(2,IN-1)
-      ENDIF
-      RETURN
-      END SUBROUTINE BALADSM
+IN=IN2
+ZA=SQRT(REAL((IN+KM)*(IN-KM),JPRB)/REAL((2*IN+1)*(2*IN-1),JPRB))*&
+   &(_ONE_+_ONE_/REAL(IN,JPRB))
+PZ(1,IN)=ZCC/(IN*(IN+1))*ZA*PVOR(1,IN-1)
+IF(KM == 0)THEN
+  PZ(2,IN)=ZCC/(IN*(IN+1))*ZA*PVOR(2,IN-1)
+ENDIF
+RETURN
+END SUBROUTINE BALADSM

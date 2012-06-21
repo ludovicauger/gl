@@ -1,7 +1,11 @@
-      MODULE QARBUR
+MODULE QARBUR
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !       QARBUR : tableaux speciaux CANARI pour le calcul des residus
@@ -14,17 +18,17 @@
 !       EMMH    pour Hu
 !       EMMST   pour la SST
 
-      REAL,ALLOCATABLE:: EMMZ(:,:) 
-      REAL,ALLOCATABLE:: EMMH(:,:) 
-      REAL,ALLOCATABLE:: EMMST(:) 
+REAL_B,ALLOCATABLE:: EMMZ(:,:)
+REAL_B,ALLOCATABLE:: EMMH(:,:)
+REAL_B,ALLOCATABLE:: EMMST(:)
 
 !     Tableaux de gestion du passage du nombre et de l'ordre initiaux 
 !     des obs a ceux utilises dans CANARI (cause halo + tri)
 !       MORDCA(i)=j avec i n° ordre initial et j n° ordre dans CANARI
 !       MTYPCA(i)=type obs avec i n° dans l'ordre initial
 
-      INTEGER,ALLOCATABLE:: MORDCA(:)
-      INTEGER,ALLOCATABLE:: MTYPCA(:)
+INTEGER_M,ALLOCATABLE:: MORDCA(:)
+INTEGER_M,ALLOCATABLE:: MTYPCA(:)
 
 !****-------------------------------------------------------------------
-      END MODULE QARBUR
+END MODULE QARBUR

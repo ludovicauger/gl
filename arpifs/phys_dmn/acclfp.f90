@@ -1,12 +1,8 @@
-      SUBROUTINE ACCLFP ( KIDIA,KFDIA,KLON,KLEV,
+SUBROUTINE ACCLFP ( KIDIA,KFDIA,KLON,KLEV,PQ,PT,PQS,PTS,PLHL,PLHN,CDLOCK)
 !  Variables 2D Input
-     &                    PQ,PT,
 !  Variables 1D Input
-     &                    PQS,PTS,
 !  Variables 2D Out
-     &                    PLHL,PLHN,
 ! - LOCK ARGUMENTS .
-     &                    CDLOCK)
 
 !     ------------------------------------------------------------------
 !     CALCUL DES CHALEURS LATENTES DES FLUX DE PRECIPITATIONS POUR LA
@@ -55,57 +51,75 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,
-     &            RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,
-     &            RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,
-     &            RGAMS    ,RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY   , ONLY : NDPSFI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
+            &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
+            &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+            &RGAMS    ,RALPD    ,RBETD    ,RGAMD
+USE YOMPHY   , ONLY : NDPSFI
 
 
-      CHARACTER*7 CDLOCK
-      REAL PT(KLON,KLEV),PQ(KLON,KLEV)
-      REAL PTS(KLON),PQS(KLON)
-      REAL PLHL(KLON,0:KLEV),PLHN(KLON,0:KLEV)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+
+
+
+CHARACTER*7 CDLOCK
+REAL_B :: PT(KLON,KLEV),PQ(KLON,KLEV)
+REAL_B :: PTS(KLON),PQS(KLON)
+REAL_B :: PLHL(KLON,0:KLEV),PLHN(KLON,0:KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCVMCD, ZDPSFI, ZQI, ZTI, ZTQ
+
 
 #include "fcttrm.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-      IF(CDLOCK.NE.'ACCLFP ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+IF(CDLOCK /= 'ACCLFP ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
-      ZDPSFI = REAL( NDPSFI )
-      ZCVMCD = RCPV - RCPD
+ZDPSFI = REAL( NDPSFI ,JPRB)
+ZCVMCD = RCPV - RCPD
 
 ! --- LIMITE SUPERIEURE.
 !     -----------------.
-      DO JLON=KIDIA,KFDIA
-        ZTQ = ZCVMCD * PT(JLON,1)*
-     &   (1. - ZDPSFI * PQ(JLON,1))
-        PLHL(JLON,0) = -(FOLH(PT(JLON,1),0.) - ZTQ)
-        PLHN(JLON,0) = -(FOLH(PT(JLON,1),1.) - ZTQ)
-      ENDDO
+DO JLON=KIDIA,KFDIA
+  ZTQ = ZCVMCD * PT(JLON,1)*(_ONE_ - ZDPSFI * PQ(JLON,1))
+  PLHL(JLON,0) = -(FOLH(PT(JLON,1),_ZERO_) - ZTQ)
+  PLHN(JLON,0) = -(FOLH(PT(JLON,1),_ONE_) - ZTQ)
+ENDDO
 
 ! --- CALCULS NIVEAUX FLUX.
 !     --------------------.
-      DO JLEV = 1 , KLEV-1
-        DO JLON = KIDIA , KFDIA
-          ZTI = 0.5 * ( PT(JLON,JLEV) + PT(JLON,JLEV+1) )
-          ZQI = 0.5 * ( PQ(JLON,JLEV) + PQ(JLON,JLEV+1) )
-          ZTQ= ZCVMCD * ZTI * (1. - ZDPSFI * ZQI)
-          PLHL(JLON,JLEV) = -(FOLH(ZTI,0.) - ZTQ)
-          PLHN(JLON,JLEV) = -(FOLH(ZTI,1.) - ZTQ)
-        ENDDO
-      ENDDO
+DO JLEV = 1 , KLEV-1
+  DO JLON = KIDIA , KFDIA
+    ZTI = _HALF_ * ( PT(JLON,JLEV) + PT(JLON,JLEV+1) )
+    ZQI = _HALF_ * ( PQ(JLON,JLEV) + PQ(JLON,JLEV+1) )
+    ZTQ= ZCVMCD * ZTI * (_ONE_ - ZDPSFI * ZQI)
+    PLHL(JLON,JLEV) = -(FOLH(ZTI,_ZERO_) - ZTQ)
+    PLHN(JLON,JLEV) = -(FOLH(ZTI,_ONE_) - ZTQ)
+  ENDDO
+ENDDO
 
 ! --- LIMITE INFERIEURE.
 !     -----------------.
-      DO JLON=KIDIA,KFDIA
-        ZTQ= ZCVMCD * PTS(JLON) * (1. - ZDPSFI * PQS(JLON))
-        PLHL(JLON,KLEV) = -(FOLH(PTS(JLON),0.) - ZTQ)
-        PLHN(JLON,KLEV) = -(FOLH(PTS(JLON),1.) - ZTQ)
-      ENDDO
+DO JLON=KIDIA,KFDIA
+  ZTQ= ZCVMCD * PTS(JLON) * (_ONE_ - ZDPSFI * PQS(JLON))
+  PLHL(JLON,KLEV) = -(FOLH(PTS(JLON),_ZERO_) - ZTQ)
+  PLHN(JLON,KLEV) = -(FOLH(PTS(JLON),_ONE_) - ZTQ)
+ENDDO
 
-      RETURN
-      END SUBROUTINE ACCLFP
+RETURN
+END SUBROUTINE ACCLFP

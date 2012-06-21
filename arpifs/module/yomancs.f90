@@ -1,7 +1,11 @@
-      MODULE YOMANCS
+MODULE YOMANCS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !      YOMANCS - ANALYSIS NUMERICAL CONSTANTS
@@ -22,15 +26,15 @@
 !      EPSMAC     R      MACHINE PRECISION
 !      RSQRT2PI   R      SQRT(2*PI), USED IN VARIOATIONAL QC
 
-      INTEGER NMDI 
-      INTEGER MBLOLN 
-      INTEGER NOBITS 
-      REAL RMDI 
-      REAL RADIANS 
-      REAL RDEGREES 
-      REAL EPSMAC 
-      REAL RSQRT2PI 
+INTEGER_M :: NMDI
+INTEGER_M :: MBLOLN
+INTEGER_M :: NOBITS
+REAL_B :: RMDI
+REAL_B :: RADIANS
+REAL_B :: RDEGREES
+REAL_B :: EPSMAC
+REAL_B :: RSQRT2PI
 
 !     ------------------------------------------------------------------
 
-      END MODULE YOMANCS
+END MODULE YOMANCS

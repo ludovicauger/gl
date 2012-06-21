@@ -1,7 +1,11 @@
-      MODULE YOMMASS
+MODULE YOMMASS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !-----------------------------------------------------------------------
 
@@ -24,12 +28,12 @@
 !           in the case of ln(ps) being the prognostic variable.
 
 
-      REAL XMSPT0 
-      REAL GMASSI 
-      REAL GMASS0 
-      REAL GMASS9 
-      LOGICAL LMASCOR 
-      LOGICAL LMASPRT 
+REAL_B :: XMSPT0
+REAL_B :: GMASSI
+REAL_B :: GMASS0
+REAL_B :: GMASS9
+LOGICAL LMASCOR
+LOGICAL LMASPRT
 
 !-----------------------------------------------------------------------
-      END MODULE YOMMASS
+END MODULE YOMMASS

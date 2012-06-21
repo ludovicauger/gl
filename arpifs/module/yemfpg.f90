@@ -1,7 +1,11 @@
-      MODULE YEMFPG
+MODULE YEMFPG
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,7 +15,7 @@
 ! NFPLOC : location of the bogussed points within the gaussian grid 
 !          while post-processing from aladin to arpege
 
-      INTEGER,ALLOCATABLE:: NFPLOC(:) 
+INTEGER_M,ALLOCATABLE:: NFPLOC(:)
 
 !     ------------------------------------------------------------------
-      END MODULE YEMFPG
+END MODULE YEMFPG

@@ -1,14 +1,15 @@
-      SUBROUTINE SUWFPDS
+SUBROUTINE SUWFPDS
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMFPC   , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,
-     &            NFP3H    ,NFP3S
-      USE YOMFPG   , ONLY : LFPOSHOR, LFPOSBUF
-      USE YOEPHY   , ONLY : LEPHYS
-      USE YOMPHY   , ONLY : LMPHYS
-      USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,
-     &            MILOS    ,MILONN   ,MILOSS   ,MWSTD    ,MWLSM
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFPC   , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,NFP3S
+USE YOMFPG   , ONLY : LFPOSHOR, LFPOSBUF
+USE YOEPHY   , ONLY : LEPHYS
+USE YOMPHY   , ONLY : LMPHYS
+USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,&
+            &MILOS    ,MILONN   ,MILOSS   ,MWSTD    ,MWLSM
 
 #ifdef DOC
 
@@ -55,82 +56,87 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPTR, IW
+
 
 
 
 !*       1. START UP
 !           --------
 
-      IW=12
+IW=12
 
-      IPTR=0
-      MBOX=-999
-      MILA=-999
-      MILON=-999
-      MILOS=-999
-      MILONN=-999
-      MILOSS=-999
-      MWSTD=-999
-      MWLSM=-999
-   
+IPTR=0
+MBOX=-999
+MILA=-999
+MILON=-999
+MILOS=-999
+MILONN=-999
+MILOSS=-999
+MWSTD=-999
+MWLSM=-999
+
 
 !*       2. SUBDOMAIN POINTER
 !           -----------------
 
-      IF (LFPOSHOR) THEN
-        IPTR=IPTR+1
-        MBOX=IPTR
-      ENDIF
+IF (LFPOSHOR) THEN
+  IPTR=IPTR+1
+  MBOX=IPTR
+ENDIF
 
 
 !*       3. INDEXES
 !           -------
 
-      IF (LFPOSBUF) THEN
-        IPTR=IPTR+1
-        MILA=IPTR
-        IPTR=IPTR+1
-        MILON=IPTR
-        IPTR=IPTR+1
-        MILOS=IPTR
-        IPTR=IPTR+1
-        MILONN=IPTR
-        IPTR=IPTR+1
-        MILOSS=IPTR
-      ENDIF
+IF (LFPOSBUF) THEN
+  IPTR=IPTR+1
+  MILA=IPTR
+  IPTR=IPTR+1
+  MILON=IPTR
+  IPTR=IPTR+1
+  MILOS=IPTR
+  IPTR=IPTR+1
+  MILONN=IPTR
+  IPTR=IPTR+1
+  MILOSS=IPTR
+ENDIF
 
 !*       4. WEIGHTS
 !           -------
 
-      IF (LFPOSBUF) THEN
-        IPTR=IPTR+1
-        MWSTD=IPTR
-        IPTR=IPTR+IW-1
-        IF ((LMPHYS.OR.LEPHYS).AND.LFPOSHOR) THEN
-          IF (NFP3H+NFP3S+NFP2DF+NFPPHY+NFPCFU+NFPXFU.GT.0) THEN
-            IPTR=IPTR+1
-            MWLSM=IPTR
-            IPTR=IPTR+IW-1
-          ENDIF
-        ENDIF
-      ENDIF
+IF (LFPOSBUF) THEN
+  IPTR=IPTR+1
+  MWSTD=IPTR
+  IPTR=IPTR+IW-1
+  IF ((LMPHYS.OR.LEPHYS).AND.LFPOSHOR) THEN
+    IF (NFP3H+NFP3S+NFP2DF+NFPPHY+NFPCFU+NFPXFU > 0) THEN
+      IPTR=IPTR+1
+      MWLSM=IPTR
+      IPTR=IPTR+IW-1
+    ENDIF
+  ENDIF
+ENDIF
 
 !*       5. TOTAL NUMBER OF FIELDS
 !           ----------------------
 
-      NWFPOS=IPTR
+NWFPOS=IPTR
 
 !*       6. PRINT FINAL VALUES
 !           ------------------
 
-      WRITE(UNIT=NULOUT,FMT='('' COMMON YOMWFPDS'')')
-      WRITE(UNIT=NULOUT,FMT='('' NWFPOS = '',I2,'' MBOX = '',I4,
-     &     '' MILA = '',I4,'' MILON = '',I4,'' MILOS  = '',I4,
-     &     '' MILONN = '',I4,'' MILOSS = '',I4)')
-     &     NWFPOS,MBOX,MILA,MILON,MILOS,MILONN,MILOSS
-      WRITE(UNIT=NULOUT,FMT='('' MWSTD = '',I4,'' MWLSM = '',I4)')
-     &     MWSTD,MWLSM
+WRITE(UNIT=NULOUT,FMT='('' COMMON YOMWFPDS'')')
+WRITE(UNIT=NULOUT,FMT='('' NWFPOS = '',I2,'' MBOX = '',I4,&
+     &'' MILA = '',I4,'' MILON = '',I4,'' MILOS  = '',I4,&
+     &'' MILONN = '',I4,'' MILOSS = '',I4)')&
+     &NWFPOS,MBOX,MILA,MILON,MILOS,MILONN,MILOSS
+WRITE(UNIT=NULOUT,FMT='('' MWSTD = '',I4,'' MWLSM = '',I4)')MWSTD,MWLSM
 
-      RETURN
-      END SUBROUTINE SUWFPDS
+RETURN
+END SUBROUTINE SUWFPDS

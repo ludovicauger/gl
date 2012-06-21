@@ -1,4 +1,4 @@
-      SUBROUTINE READGRIB (CDFILE,KNVARS,KFIELDS,KNLEVS,PA,PB,PGRID)
+SUBROUTINE READGRIB (CDFILE,KNVARS,KFIELDS,KNLEVS,PA,PB,PGRID)
 
 !***  *READGRIB*     - Read and decode GRIB format Forecast error file
 !                      as produced by the OI analysis.
@@ -53,18 +53,25 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMGEM   , ONLY : VBH      ,VAH
-      USE YOMDYN   , ONLY : SIPR
-      USE YOMCT0   , ONLY : LALLOPR
-      USE YOMGRB   , ONLY : NGRBTBT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : VBH      ,VAH
+USE YOMDYN   , ONLY : SIPR
+USE YOMCT0   , ONLY : LALLOPR
+USE YOMGRB   , ONLY : NGRBTBT
 
-      CHARACTER (*),           INTENT(IN)  :: CDFILE
-      INTEGER,                 INTENT(IN)  :: KNVARS
-      INTEGER, DIMENSION(:),   INTENT(IN)  :: KFIELDS,KNLEVS
-      REAL, DIMENSION(:,:),    INTENT(IN)  :: PA,PB
-      REAL, DIMENSION(:,:),    INTENT(OUT) :: PGRID
-      END SUBROUTINE READGRIB
+
+IMPLICIT NONE
+
+
+CHARACTER (*),           INTENT(IN)  :: CDFILE
+INTEGER_M,                 INTENT(IN)  :: KNVARS
+INTEGER_M, DIMENSION(:),   INTENT(IN)  :: KFIELDS,KNLEVS
+REAL_B, DIMENSION(:,:),    INTENT(IN)  :: PA,PB
+REAL_B, DIMENSION(:,:),    INTENT(OUT) :: PGRID
+
+
+
+END SUBROUTINE READGRIB

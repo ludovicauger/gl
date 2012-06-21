@@ -1,8 +1,8 @@
-      SUBROUTINE GETRADI(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                   KFLPOS,KSBPOS,
-     &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,
-     &                   PRADI,KRADFLG,LDBIASCVT)
+SUBROUTINE GETRADI(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                   &KFLPOS,KSBPOS,&
+                   &KN,PVALUES,KDIM1,KDIM2,&
+                   &LDQC,LDBIAS,KOFFSET,&
+                   &PRADI,KRADFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETRADI - GET RADIANCE AND ITS FLAG
 
@@ -59,24 +59,65 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBRADPOS
-      USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,
-     &            NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBOTAIRE ,
-     &            NBOTSATO ,NBOTERS1 ,NBERST03 ,NBOTPAOB ,NBSSTHT5 ,
-     &            NBSSSTTR
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDI     ,EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALUES(KDIM1,KDIM2) 
+USE COMBUFR  , ONLY : NBRADPOS
+USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,&
+            &NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBOTAIRE ,&
+            &NBOTSATO ,NBOTERS1 ,NBERST03 ,NBOTPAOB ,NBSSTHT5 ,&
+            &NBSSSTTR
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDI     ,EPSMAC
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KN
+INTEGER_M :: KOFFSET
+INTEGER_M :: KRADFLG
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDBIAS
+LOGICAL LDBIASCVT
+LOGICAL LDQC
+
+!     DUMMY REAL SCALARS
+REAL_B :: PRADI
+
+REAL_B ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KFLPOS (KDIM1,KDIM2)     ,     KSBPOS (KDIM1,KDIM2)
+INTEGER_M ::KFLPOS (KDIM1,KDIM2)     ,     KSBPOS (KDIM1,KDIM2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IRAD, IRADFLG, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZRADI
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -86,120 +127,120 @@
 !        0.             PRESET
 !                       ------
 
-      IRAD   =  NBRADPOS(KBCDSQNO,KBOTSQNO)
-      IF(IRAD .NE.NMDI)       THEN
-        IRAD    = IRAD  + KOFFSET
-      ELSE  
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETRADI'')')
-        WRITE(NOUT,'('' RADIANCE POS. NOT DEFINED'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
-        CALL ENDRUN  
-      ENDIF
+IRAD   =  NBRADPOS(KBCDSQNO,KBOTSQNO)
+IF(IRAD  /= NMDI)       THEN
+  IRAD    = IRAD  + KOFFSET
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETRADI'')')
+  WRITE(NOUT,'('' RADIANCE POS. NOT DEFINED'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
+  CALL ABOR1('SUBROUTINE GETRADI')
+ENDIF
 
-      ZRADI   = RMDI
-      IRADFLG =    0
+ZRADI   = RMDI
+IRADFLG =    0
 !*
 !-----------------------------------------------------------------------
 
 !        1.             LAND SURFACE
 !                       ------------
 
-      IF(KBOBTYP.EQ.NBOTLSUR)                THEN
+IF(KBOBTYP == NBOTLSUR)                THEN
 !*
 !-----------------------------------------------------------------------
 
 !        2.             AIREPS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTAIRE)           THEN
+ELSEIF(KBOBTYP == NBOTAIRE)           THEN
 !*
 !-----------------------------------------------------------------------
 
 !        3.             SATOBS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATO)               THEN
+ELSEIF(KBOBTYP == NBOTSATO)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        4.             UPPERAIR SOUND.
 !                       ---------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTUPAS)               THEN
+ELSEIF(KBOBTYP == NBOTUPAS)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        5.             SATELLITE SOUND.
 !                       ----------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATS)               THEN
-        IF(KBCDTYP.EQ.NBSSTHT1.OR.
-     &   KBCDTYP.EQ.NBSSTHT2.OR.
-     &   KBCDTYP.EQ.NBSSTHT3.OR.
-     &   KBCDTYP.EQ.NBSSTHT4.OR.
-     &   KBCDTYP.EQ.NBSSTHT5.OR.
-     &   KBCDTYP.EQ.NBSSSTTR    )               THEN
+ELSEIF(KBOBTYP == NBOTSATS)               THEN
+  IF(KBCDTYP == NBSSTHT1.OR.&
+   &KBCDTYP == NBSSTHT2.OR.&
+   &KBCDTYP == NBSSTHT3.OR.&
+   &KBCDTYP == NBSSTHT4.OR.&
+   &KBCDTYP == NBSSTHT5.OR.&
+   &KBCDTYP == NBSSSTTR    )               THEN
 
 !*          5.1         RADIANCE
 
-          CALL GETVLFL(KFLPOS,KSBPOS,
-     &     KN,PVALUES,KDIM1,KDIM2,
-     &     LDQC,LDBIAS,
-     &     IRAD  ,
-     &     ZRADI ,IRADFLG,LDBIASCVT)
-          PRADI   = ZRADI
-          KRADFLG = IRADFLG
-        ENDIF
+    CALL GETVLFL(KFLPOS,KSBPOS,&
+     &KN,PVALUES,KDIM1,KDIM2,&
+     &LDQC,LDBIAS,&
+     &IRAD  ,&
+     &ZRADI ,IRADFLG,LDBIASCVT)
+    PRADI   = ZRADI
+    KRADFLG = IRADFLG
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        6.             SEA SURFACE
 !                       -----------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSSUR)               THEN
+ELSEIF(KBOBTYP == NBOTSSUR)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        7.             PAOB
 !                       ----
 
-      ELSEIF(KBOBTYP.EQ.NBOTPAOB)               THEN
+ELSEIF(KBOBTYP == NBOTPAOB)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        8.             SCATTEROMETAR
 !                       -------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTERS1)               THEN
+ELSEIF(KBOBTYP == NBOTERS1)               THEN
 
 !*          8.1         SSMI
 
-        IF(KBCDTYP.EQ.NBERST03)                 THEN
-          CALL GETVLFL(KFLPOS,KSBPOS,
-     &     KN,PVALUES,KDIM1,KDIM2,
-     &     LDQC,LDBIAS,
-     &     IRAD  ,
-     &     ZRADI ,IRADFLG,LDBIASCVT)
-          PRADI   = ZRADI
-          KRADFLG = IRADFLG
-        ENDIF
+  IF(KBCDTYP == NBERST03)                 THEN
+    CALL GETVLFL(KFLPOS,KSBPOS,&
+     &KN,PVALUES,KDIM1,KDIM2,&
+     &LDQC,LDBIAS,&
+     &IRAD  ,&
+     &ZRADI ,IRADFLG,LDBIASCVT)
+    PRADI   = ZRADI
+    KRADFLG = IRADFLG
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        9.             UNKNOWN BUFR OBS. TYPE
 !                       ----------------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETRADI'')')
-        WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
-        CALL ENDRUN  
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETRADI'')')
+  WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
+  CALL ABOR1('SUBROUTINE GETRADI')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        10.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETRADI
+RETURN
+END SUBROUTINE GETRADI

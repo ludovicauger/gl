@@ -1,14 +1,18 @@
-      MODULE YOECND
+MODULE YOECND
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
-      REAL,ALLOCATABLE:: CEVAPCU(:) 
+REAL_B,ALLOCATABLE:: CEVAPCU(:)
 
-      REAL REPFLM 
-      REAL REPFLS 
-      REAL REPQMI 
+REAL_B :: REPFLM
+REAL_B :: REPFLS
+REAL_B :: REPQMI
 
 
 !     -----------------------------------------------------------------
@@ -20,4 +24,4 @@
 ! REPFLS :  Square-root of previous flux
 ! REPQMI :  Minimum specific humidity (security within QNEGAT)
 !     -----------------------------------------------------------------
-      END MODULE YOECND
+END MODULE YOECND

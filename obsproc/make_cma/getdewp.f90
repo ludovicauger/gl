@@ -1,8 +1,8 @@
-      SUBROUTINE GETDEWP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                   KFLPOS,KSBPOS,
-     &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,
-     &                   PDEWP,KDPFLG,LDBIASCVT)
+SUBROUTINE GETDEWP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                   &KFLPOS,KSBPOS,&
+                   &KN,PVALUES,KDIM1,KDIM2,&
+                   &LDQC,LDBIAS,KOFFSET,&
+                   &PDEWP,KDPFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETDEWP - GET DEW POINT AND ITS FLAG
 
@@ -60,22 +60,63 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBDEWPOS
-      USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,
-     &            NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDI     ,EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALUES(KDIM1,KDIM2) 
+USE COMBUFR  , ONLY : NBDEWPOS
+USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,&
+            &NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDI     ,EPSMAC
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KDPFLG
+INTEGER_M :: KN
+INTEGER_M :: KOFFSET
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDBIAS
+LOGICAL LDBIASCVT
+LOGICAL LDQC
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDEWP
+
+REAL_B ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KFLPOS (KDIM1,KDIM2)     ,     KSBPOS (KDIM1,KDIM2)
+INTEGER_M ::KFLPOS (KDIM1,KDIM2)     ,     KSBPOS (KDIM1,KDIM2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDEWP, IDPFLG, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZDEWP
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -85,121 +126,121 @@
 !        0.             PRESET
 !                       ------
 
-      IDEWP  =  NBDEWPOS(KBCDSQNO,KBOTSQNO)
-      IF(IDEWP.NE.NMDI)                      THEN
-        IDEWP  =  IDEWP + KOFFSET
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETDEWP'')')
-        WRITE(NOUT,'('' DEW POINT NOT DEFINED'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
-        CALL ENDRUN  
-      ENDIF
+IDEWP  =  NBDEWPOS(KBCDSQNO,KBOTSQNO)
+IF(IDEWP /= NMDI)                      THEN
+  IDEWP  =  IDEWP + KOFFSET
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETDEWP'')')
+  WRITE(NOUT,'('' DEW POINT NOT DEFINED'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
+  CALL ABOR1('SUBROUTINE GETDEWP')
+ENDIF
 
-      ZDEWP  = RMDI
-      IDPFLG =    0
+ZDEWP  = RMDI
+IDPFLG =    0
 !*
 !-----------------------------------------------------------------------
 
 !        1.             LAND SURFACE
 !                       ------------
 
-      IF(KBOBTYP.EQ.NBOTLSUR)                THEN
+IF(KBOBTYP == NBOTLSUR)                THEN
 
 !*          1.1         DEW POINT
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IDEWP ,
-     &   ZDEWP ,IDPFLG,LDBIASCVT)
-        PDEWP  = ZDEWP
-        KDPFLG = IDPFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IDEWP ,&
+   &ZDEWP ,IDPFLG,LDBIASCVT)
+  PDEWP  = ZDEWP
+  KDPFLG = IDPFLG
 !*
 !-----------------------------------------------------------------------
 
 !        2.             AIREPS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTAIRE)           THEN
+ELSEIF(KBOBTYP == NBOTAIRE)           THEN
 !*
 !-----------------------------------------------------------------------
 
 !        3.             SATOBS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATO)               THEN
+ELSEIF(KBOBTYP == NBOTSATO)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        4.             UPPERAIR SOUND.
 !                       ---------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTUPAS)               THEN
+ELSEIF(KBOBTYP == NBOTUPAS)               THEN
 
 !*          4.1         DEW POINT
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IDEWP ,
-     &   ZDEWP ,IDPFLG,LDBIASCVT)
-        PDEWP  = ZDEWP
-        KDPFLG = IDPFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IDEWP ,&
+   &ZDEWP ,IDPFLG,LDBIASCVT)
+  PDEWP  = ZDEWP
+  KDPFLG = IDPFLG
 !*
 !-----------------------------------------------------------------------
 
 !        5.             SATELLITE SOUND.
 !                       ----------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATS)               THEN
+ELSEIF(KBOBTYP == NBOTSATS)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        6.             SEA SURFACE
 !                       -----------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSSUR)               THEN
+ELSEIF(KBOBTYP == NBOTSSUR)               THEN
 
 !*          6.1         DEW POINT
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IDEWP ,
-     &   ZDEWP ,IDPFLG,LDBIASCVT)
-        PDEWP  = ZDEWP
-        KDPFLG = IDPFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IDEWP ,&
+   &ZDEWP ,IDPFLG,LDBIASCVT)
+  PDEWP  = ZDEWP
+  KDPFLG = IDPFLG
 !*
 !-----------------------------------------------------------------------
 
 !        7.             PAOB
 !                       ----
 
-      ELSEIF(KBOBTYP.EQ.NBOTPAOB)               THEN
+ELSEIF(KBOBTYP == NBOTPAOB)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        8.             SCATTEROMETAR
 !                       -------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTERS1)               THEN
+ELSEIF(KBOBTYP == NBOTERS1)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        9.             UNKNOWN BUFR OBS. TYPE
 !                       ----------------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETDEWP'')')
-        WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETDEWP'')')
+  WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
+  CALL ABOR1('SUBROUTINE GETDEWP')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        10.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETDEWP
+RETURN
+END SUBROUTINE GETDEWP

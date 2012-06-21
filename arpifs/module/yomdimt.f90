@@ -1,11 +1,15 @@
-      MODULE YOMDIMT
+MODULE YOMDIMT
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
-      INTEGER NPROMT
+INTEGER_M :: NPROMT
 
 !     ------------------------------------------------------------------
-      END MODULE YOMDIMT
+END MODULE YOMDIMT

@@ -1,4 +1,5 @@
 !     -----------------------------------------------------------------
-      NAMELIST/NAMRCF/CSTEP, CTIME, NSTEPLPP, GMASSI, GMASS0, GMASS9
+NAMELIST/NAMRCF/CSTEP, CTIME, NSTEPLPP, GMASSI, GMASS0, GMASS9
 !     -----------------------------------------------------------------
+
 

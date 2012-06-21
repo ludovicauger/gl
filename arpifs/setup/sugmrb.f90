@@ -1,4 +1,4 @@
-      SUBROUTINE SUGMRB(PSTRET,PSTRETE,PNEXPDH,PDGMRPC,KDGL,PMU,PW,PT)
+SUBROUTINE SUGMRB(PSTRET,PSTRETE,PNEXPDH,PDGMRPC,KDGL,PMU,PW,PT)
 
 #ifdef DOC
 
@@ -71,11 +71,35 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGL
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDGMRPC
+REAL_B :: PNEXPDH
+REAL_B :: PSTRET
+REAL_B :: PSTRETE
+REAL_B :: PT
+
+
 
 !     INPUT:
-      REAL PMU(KDGL)
-      REAL PW (KDGL)
+REAL_B :: PMU(KDGL)
+REAL_B :: PW (KDGL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JGL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA, ZA0C, ZA0D, ZA0U, ZA1C, ZA1U, ZA2C, ZA2D,&
+          &ZA2U, ZB, ZGMR, ZGMRAP, ZMU
+
 
 !      ----------------------------------------------------------------
 
@@ -83,30 +107,31 @@
 !              ------------------------
 
 
-      ZA=0.5*(PSTRET+1./PSTRET)
-      ZB=0.5*(PSTRET-1./PSTRET)
-      ZA0C=0.25*PSTRETE**PNEXPDH
-      ZA0U=0.75*(1./PSTRET)**PNEXPDH
-      ZA0D=0.5*PDGMRPC
-      ZA1C=0.5*PSTRETE**PNEXPDH
-      ZA1U=-0.5*(1./PSTRET)**PNEXPDH
-      ZA2C=0.25*PSTRETE**PNEXPDH
-      ZA2U=-0.25*(1./PSTRET)**PNEXPDH
-      ZA2D=-0.5*PDGMRPC
+ZA=_HALF_*(PSTRET+_ONE_/PSTRET)
+ZB=_HALF_*(PSTRET-_ONE_/PSTRET)
+ZA0C=0.25_JPRB*PSTRETE**PNEXPDH
+ZA0U=0.75_JPRB*(_ONE_/PSTRET)**PNEXPDH
+ZA0D=_HALF_*PDGMRPC
+ZA1C=_HALF_*PSTRETE**PNEXPDH
+ZA1U=-_HALF_*(_ONE_/PSTRET)**PNEXPDH
+ZA2C=0.25_JPRB*PSTRETE**PNEXPDH
+ZA2U=-0.25_JPRB*(_ONE_/PSTRET)**PNEXPDH
+ZA2D=-_HALF_*PDGMRPC
 
-      PT=0.
-      DO JGL=1,KDGL
-        ZMU=PMU(JGL)
-        ZGMR   =(ZA+ZB*ZMU)**PNEXPDH
-        ZGMRAP =(ZA2C*ZMU*ZMU+ZA1C*ZMU+ZA0C)
-     &   +(ZA2U*ZMU*ZMU+ZA1U*ZMU+ZA0U)
-     &   +(ZA2D*ZMU*ZMU         +ZA0D)
-        PT=PT+((ZGMRAP-ZGMR)**2)*PW(JGL)
-      ENDDO
+PT=_ZERO_
+DO JGL=1,KDGL
+  ZMU=PMU(JGL)
+  ZGMR   =(ZA+ZB*ZMU)**PNEXPDH
+  ZGMRAP =(ZA2C*ZMU*ZMU+ZA1C*ZMU+ZA0C)&
+   &+(ZA2U*ZMU*ZMU+ZA1U*ZMU+ZA0U)&
+   &+(ZA2D*ZMU*ZMU         +ZA0D)
+  PT=PT+((ZGMRAP-ZGMR)**2)*PW(JGL)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGMRB
+RETURN
+END SUBROUTINE SUGMRB
+
 
 

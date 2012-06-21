@@ -1,4 +1,4 @@
-      SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
+SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 
 !**** *EIGENMD*   - Computes eigenvalues and eigenvectors
 
@@ -54,78 +54,98 @@
 !        None
 !     ------------------------------------------------------------------
 
-      IMPLICIT LOGICAL(L)
 
-      INTEGER IWO(KDIM)
+#include "tsmbkind.h"
 
-      REAL PMATRIX(KDIM,KDIM)
-      REAL PMODES (KDIM,KDIM)
-      REAL PEIGENV(KDIM)
-      REAL ZA(KDIM,KDIM),  ZFR(KDIM), ZFI(KDIM)
-      REAL ZMO(KDIM,KDIM), ZWO(KDIM), ZWORK(2*KDIM)
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISAMAX
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM
+
+
+
+INTEGER_M :: IWO(KDIM)
+
+REAL_B :: PMATRIX(KDIM,KDIM)
+REAL_B :: PMODES (KDIM,KDIM)
+REAL_B :: PEIGENV(KDIM)
+REAL_B :: ZA(KDIM,KDIM),  ZFR(KDIM), ZFI(KDIM)
+REAL_B :: ZMO(KDIM,KDIM), ZWO(KDIM), ZWORK(2*KDIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IER, ISIGN, J, JI, JJ, JL1, JL2
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZSUM, ZSUMI, ZTES
+
 !     ------------------------------------------------------------------
 
 !*       1.   SOLVE EIGEN PROBLEM
 !             -------------------
-      DO JL1=1,KDIM
-        DO JL2=1,KDIM
-          ZA(JL1,JL2) = PMATRIX(JL1,JL2)
-        ENDDO
-      ENDDO
+DO JL1=1,KDIM
+  DO JL2=1,KDIM
+    ZA(JL1,JL2) = PMATRIX(JL1,JL2)
+  ENDDO
+ENDDO
 
-      CALL EIGSOL(KDIM,KDIM,ZA,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
-      IF(IER.NE.0)THEN
-        CALL ABOR1('ABORT IN EIGENMD AFTER CALL TO RG')
-      ENDIF
+CALL EIGSOL(KDIM,KDIM,ZA,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
+IF(IER /= 0)THEN
+  CALL ABOR1('ABORT IN EIGENMD AFTER CALL TO RG')
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.   ORDER THE MODES
 !             ---------------
-      CALL SCORDO(KDIM,ZFR,ZFI,ZMO,ZA)
-      DO JL1=1,KDIM
-        DO JL2=1,KDIM
-          PMODES(JL1,KDIM+1-JL2) = ZMO(JL1,JL2)
-        ENDDO
-      ENDDO
-      DO JL1=1,KDIM
-        PEIGENV(KDIM+1-JL1) = SQRT(ZFR(JL1))
-      ENDDO
-      ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
+CALL SCORDO(KDIM,ZFR,ZFI,ZMO,ZA)
+DO JL1=1,KDIM
+  DO JL2=1,KDIM
+    PMODES(JL1,KDIM+1-JL2) = ZMO(JL1,JL2)
+  ENDDO
+ENDDO
+DO JL1=1,KDIM
+  PEIGENV(KDIM+1-JL1) = SQRT(ZFR(JL1))
+ENDDO
+ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
 
 !     ------------------------------------------------------------------
 
 !*       3.   NORMALIZE THE MODES
 !             -------------------
-      DO J=1,KDIM
-        ZSUM = 0.0
-        DO JJ=1,KDIM
-          ZSUM = ZSUM + PMODES(JJ,J)*PMODES(JJ,J)
-        ENDDO
-        ZSUMI = 1./SQRT(ZSUM)
-        DO JJ=1,KDIM
-          PMODES(JJ,J) = PMODES(JJ,J)*ZSUMI
-        ENDDO
-      ENDDO
+DO J=1,KDIM
+  ZSUM = _ZERO_
+  DO JJ=1,KDIM
+    ZSUM = ZSUM + PMODES(JJ,J)*PMODES(JJ,J)
+  ENDDO
+  ZSUMI = _ONE_/SQRT(ZSUM)
+  DO JJ=1,KDIM
+    PMODES(JJ,J) = PMODES(JJ,J)*ZSUMI
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       4.   CHECK THE SIGNS OF THE MODES
 !             ----------------------------
-      DO J=1,KDIM
-        ISIGN = +1
-        IF (PMODES(KDIM,J).LT.0.0) ISIGN = -ISIGN
-        IF (ISIGN.EQ.-1) THEN
-          DO JI=1,KDIM
-            PMODES(JI,J) = - PMODES(JI,J)
-          ENDDO
-        ENDIF
-      ENDDO
-      DO JL1=1,KDIM
-        DO JL2=1,KDIM
-          ZMO(JL1,JL2) = PMODES(JL1,JL2)
-        ENDDO
-      ENDDO
+DO J=1,KDIM
+  ISIGN = +1
+  IF (PMODES(KDIM,J) < _ZERO_) ISIGN = -ISIGN
+  IF (ISIGN == -1) THEN
+    DO JI=1,KDIM
+      PMODES(JI,J) = - PMODES(JI,J)
+    ENDDO
+  ENDIF
+ENDDO
+DO JL1=1,KDIM
+  DO JL2=1,KDIM
+    ZMO(JL1,JL2) = PMODES(JL1,JL2)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -148,7 +168,8 @@
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EIGENMD
+RETURN
+END SUBROUTINE EIGENMD
+
 
 

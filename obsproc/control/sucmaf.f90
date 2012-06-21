@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMAF(LDINCREM,LDCANARI,KMDI)
+SUBROUTINE SUCMAF(LDINCREM,LDCANARI,KMDI)
 
 !**** SUBROUTINE SUCMAF - CENTRAL MEMORY ARRAY FORMAT
 
@@ -43,7 +43,6 @@
 
 
 
-#include "implic.h"
 !*
 
 !        1.       CMA DDR FORMAT
@@ -52,11 +51,24 @@
 
 !*          1.1   FIRST CMA DDR
 
-      CALL SUCMAD1
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KMDI
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDCANARI
+LOGICAL LDINCREM
+
+CALL SUCMAD1
 
 !*          1.2   SECOND CMA DDR
 
-      CALL SUCMAD2
+CALL SUCMAD2
 !*
 !-----------------------------------------------------------------------
 
@@ -66,11 +78,11 @@
 
 !*          2.1    FIXED PART
 
-      CALL SUCMAHF
+CALL SUCMAHF
 
 !*          2.2    OPTIONAL (OBS./CODE TYPE DEPENDENT)
 
-      CALL SUCMAHO(KMDI)
+CALL SUCMAHO(KMDI)
 !*
 !-----------------------------------------------------------------------
 
@@ -80,20 +92,20 @@
 
 !*          3.1    FIXED PART
 
-      CALL SUCMABDF
+CALL SUCMABDF
 
 !*          3.2    OPTIONAL PART (RUN DEPENDENT)
 
-      CALL SUCMABRD(LDINCREM,LDCANARI)
+CALL SUCMABRD(LDINCREM,LDCANARI)
 
 !*          3.3    OPTIONAL PART (OBS./CODE TYPE DEPENDENT)
 
-      CALL SUCMABTD
+CALL SUCMABTD
 !*
 !-----------------------------------------------------------------------
 
 !        4.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMAF
+RETURN
+END SUBROUTINE SUCMAF

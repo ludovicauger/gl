@@ -1,5 +1,4 @@
-      SUBROUTINE PPGRAD(KDIM1,KDIM2,KDIM3
-     &                 ,KOBS,KCOUNT,KLOCPN,PGRA,POM1DEP,PSTDEV)
+SUBROUTINE PPGRAD(KDIM1,KDIM2,KDIM3,KOBS,KCOUNT,KLOCPN,PGRA,POM1DEP,PSTDEV)
 
 !**** PPGRAD - GRADIENT WITH RESPECT TO POST-PROCESSED VALUES
 
@@ -51,25 +50,44 @@
 
 
 
-      IMPLICIT LOGICAL(L)
-      REAL PGRA   (KDIM1,KDIM2)
-     &    ,POM1DEP(KDIM3),PSTDEV  (KDIM3)
-      INTEGER KCOUNT(KDIM1)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KDIM3
+INTEGER_M :: KLOCPN
+INTEGER_M :: KOBS
+
+
+REAL_B :: PGRA   (KDIM1,KDIM2),POM1DEP(KDIM3),PSTDEV  (KDIM3)
+INTEGER_M :: KCOUNT(KDIM1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZGRAN
+
 !*
 !     ------------------------------------------------------------------
 
 !        1.       GRADIENT WITH RESPECT TO POST-PROCESSED VALUES
 !                 ----------------------------------------------
 
-      DO J=1,KCOUNT(KOBS)
-        ZGRAN=-2.*POM1DEP(J+KLOCPN)/PSTDEV(J+KLOCPN)
-        PGRA(KOBS,J)=ZGRAN
-      ENDDO
+DO J=1,KCOUNT(KOBS)
+  ZGRAN=-_TWO_*POM1DEP(J+KLOCPN)/PSTDEV(J+KLOCPN)
+  PGRA(KOBS,J)=ZGRAN
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PPGRAD
+RETURN
+END SUBROUTINE PPGRAD

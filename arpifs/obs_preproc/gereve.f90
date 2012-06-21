@@ -1,4 +1,4 @@
-      SUBROUTINE GEREVE(PREPORT,KRLN,KEVENT,KLIST)
+SUBROUTINE GEREVE(PREPORT,KRLN,KEVENT,KLIST)
 
 !**** SUBROUTINE GEREVE - GET ALL REPORT EVENTS
 
@@ -32,13 +32,27 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMREV1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCMHDR , ONLY : NCMREV1
 
 
-      REAL PREPORT(KRLN)
-      INTEGER KLIST(32)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KEVENT
+INTEGER_M :: KRLN
+
+
+
+
+REAL_B :: PREPORT(KRLN)
+INTEGER_M :: KLIST(32)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICMREV1, IEVE, J
+
 
 #include "fcobs.h"
 !*
@@ -47,31 +61,32 @@
 !        1.       INITIALIZE
 !                 ----------
 
-      KEVENT = 0
-      DO J = 1, 32
-        KLIST(J) = 0
-      ENDDO
+KEVENT = 0
+DO J = 1, 32
+  KLIST(J) = 0
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       GET REPORT EVENTS
 !                 -----------------
 
-      ICMREV1 = INTREA(PREPORT(NCMREV1))
-      IF(ICMREV1.EQ.0) GOTO 3
-      DO J = 1, 32
-        IEVE = IBITS(ICMREV1, J-1, 1)
-        IF(IEVE.EQ.1) THEN
-          KEVENT   = KEVENT +1
-          KLIST(J) = 1
-        ENDIF
-      ENDDO
+ICMREV1 = INTREA(PREPORT(NCMREV1))
+IF(ICMREV1 == 0) GOTO 3
+DO J = 1, 32
+  IEVE = IBITS(ICMREV1, J-1, 1)
+  IF(IEVE == 1) THEN
+    KEVENT   = KEVENT +1
+    KLIST(J) = 1
+  ENDIF
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
- 3    CONTINUE
-      RETURN
-      END SUBROUTINE GEREVE
+3 CONTINUE
+RETURN
+END SUBROUTINE GEREVE
+
 

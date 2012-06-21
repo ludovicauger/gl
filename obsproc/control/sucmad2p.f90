@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMAD2P
+SUBROUTINE SUCMAD2P
 
 !**** SUBROUTINE SUCMAD2P - CMA SECOND DDR PACKD INFO. FORMAT
 
@@ -33,7 +33,6 @@
 
 
 
-#include "implic.h"
 !*
 
 
@@ -48,5 +47,9 @@
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMAD2P
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+RETURN
+END SUBROUTINE SUCMAD2P

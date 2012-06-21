@@ -1,4 +1,4 @@
-      SUBROUTINE FLGOBA(KWAG,LDOK)
+SUBROUTINE FLGOBA(KWAG,LDOK)
 
 !**** SUBROUTINE FLGOBA - DELETE BAD WAGONS OF OBA
 
@@ -29,10 +29,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMCMBDY , ONLY : NCMFLG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMOBA   , ONLY : ROBSAR
+USE YOMCMBDY , ONLY : NCMFLG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KWAG
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDOK
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICQFCO, IFLG
+
 
 
 #include "fcobs.h"
@@ -40,13 +56,14 @@
 
 !-----------------------------------------------------------------------
 
-      LDOK   = .TRUE.
-      IFLG   = INTREA(ROBSAR(KWAG+NCMFLG))
-      ICQFCO = KBITLU(IFLG,1,1)
-      IF ( ICQFCO.NE.1 ) LDOK=.FALSE.
+LDOK   = .TRUE.
+IFLG   = INTREA(ROBSAR(KWAG+NCMFLG))
+ICQFCO = KBITLU(IFLG,1,1)
+IF ( ICQFCO /= 1 ) LDOK=.FALSE.
 
 !-----------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FLGOBA
+RETURN
+END SUBROUTINE FLGOBA
+
 

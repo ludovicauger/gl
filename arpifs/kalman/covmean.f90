@@ -1,4 +1,4 @@
-      SUBROUTINE COVMEAN(PCHA,PMEAN)
+SUBROUTINE COVMEAN(PCHA,PMEAN)
 
 !**** *COVMEAN*  - Approximate cheap mean of a field on the sphere
 
@@ -48,26 +48,42 @@
 !        Original : 91-11-18 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON
-      USE YOMGC    , ONLY : GSQM2
-      USE YOMGEM   , ONLY : NSTAGP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PCHA(NDLON,NDGL)
+USE YOMDIM   , ONLY : NDGL     ,NDLON
+USE YOMGC    , ONLY : GSQM2
+USE YOMGEM   , ONLY : NSTAGP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PMEAN
+
+
+REAL_B :: PCHA(NDLON,NDGL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDX, ZSUM, ZTOT
+
 
 !*      1.Integration over the sphere
 !         ---------------------------
 
-      ZSUM=0.
-      ZTOT=0.
-      DO J1=1,NDLON
-        DO J2=1,NDGL
-          ZDX=GSQM2(J1+NSTAGP(J2))
-          ZTOT=ZTOT+ZDX
-          ZSUM=ZSUM+ZDX*PCHA(J1,J2)
-        ENDDO
-      ENDDO
-      PMEAN=ZSUM/ZTOT
+ZSUM=_ZERO_
+ZTOT=_ZERO_
+DO J1=1,NDLON
+  DO J2=1,NDGL
+    ZDX=GSQM2(J1+NSTAGP(J2))
+    ZTOT=ZTOT+ZDX
+    ZSUM=ZSUM+ZDX*PCHA(J1,J2)
+  ENDDO
+ENDDO
+PMEAN=ZSUM/ZTOT
 
-      RETURN
-      END SUBROUTINE COVMEAN
+RETURN
+END SUBROUTINE COVMEAN

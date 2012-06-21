@@ -1,4 +1,4 @@
-      SUBROUTINE SUMDFCE
+SUBROUTINE SUMDFCE
 
 !**** *SUMDFCE*  - CALCULATE HORIZONTAL PATTERN OF BACKGROUND ERROR
 
@@ -58,39 +58,51 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,LMESSP
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGENL   ,
-     &            NFLEVG   ,NPROMA
-      USE YOMCST   , ONLY : RPI
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG
-      USE YOMLEG   , ONLY : RLATI
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMJG    , ONLY : LIOFCE   ,LUVPAT   ,LCFCE    ,LFACHR   ,
-     &            NFCEMVO  ,NFCEMZ   ,FCEMN    ,FGMWNE   ,NIOFCE   ,
-     &            NOFCEF   ,NPCKFFCE ,NEXPBFCE
-      USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
-     &            NSLBR
-      USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,FCEBUF   ,
-     &            NSTAFCEB
-      USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFLOFF
-      USE YOMGC    , ONLY : GAW
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGENL   ,&
+            &NFLEVG   ,NPROMA
+USE YOMCST   , ONLY : RPI
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG
+USE YOMLEG   , ONLY : RLATI
+USE YOMLUN   , ONLY : NULOUT
+USE YOMJG    , ONLY : LIOFCE   ,LUVPAT   ,LCFCE    ,LFACHR   ,&
+            &NFCEMVO  ,NFCEMZ   ,FCEMN    ,FGMWNE   ,NIOFCE   ,&
+            &NOFCEF   ,NPCKFFCE ,NEXPBFCE
+USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
+USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBZ   ,FCEBUF   ,NSTAFCEB
+USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFLOFF
+USE YOMGC    , ONLY : GAW
 
 
-      REAL , DIMENSION(10)  :: ZXT=(/
-     &     0.667,0.714,0.833,1.00,1.00,1.00,1.00,1.00,1.00,1.00/)
-      REAL,TARGET  :: ZFCE   (NPROMA,NOFCEF)
-      REAL,POINTER :: ZFCEVO (:,:)
-      REAL,POINTER :: ZFCEHGT(:,:)
-
-      REAL, ALLOCATABLE :: ZFGMWNE(:)
+IMPLICIT NONE
 
 
-      INTERFACE
+
+REAL_B , DIMENSION(10)  :: ZXT=(/&
+     &0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB/)
+REAL_B,TARGET  :: ZFCE   (NPROMA,NOFCEF)
+REAL_B,POINTER :: ZFCEVO (:,:)
+REAL_B,POINTER :: ZFCEHGT(:,:)
+
+REAL_B, ALLOCATABLE :: ZFGMWNE(:)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDUM, IEND, IENDC, IENDROW, ILAT, ILON, IMAXRECS,&
+             &IN, IOFF, IPCT, IREADS, IROF, IST, ISTC, &
+             &ISTROW, IVAR, IX, JJPCT, JK, JKGLO, JKT, &
+             &JLAT, JLATLOC, JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z10DEG, ZDA, ZDUM, ZDX, ZFACHR, ZLAT, ZSUMA, ZSUMAG, ZSUMP, ZVAR
+
+
+
+INTERFACE
 #include "sc2rdg.h"
 #include "gatherbdy.h"
-      END INTERFACE
+END INTERFACE
 
 
 !     ------------------------------------------------------------------
@@ -98,95 +110,95 @@
 !*    0.2   Vertically integrate height or vorticity, and normalize it.
 !           -----------------------------------------------------------
 
-      IF (LUVPAT) THEN
-        ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
-      ELSE
-        ZFCEHGT => ZFCE(:,NFCEBZ +1:NFCEBZ +NFLEVG)
-      ENDIF
+IF (LUVPAT) THEN
+  ZFCEVO  => ZFCE(:,NFCEBVO+1:NFCEBVO+NFLEVG)
+ELSE
+  ZFCEHGT => ZFCE(:,NFCEBZ +1:NFCEBZ +NFLEVG)
+ENDIF
 
-      IVAR=3
-      ZSUMP=0.
-      ZSUMA=0.
-      IN=0
-      IF(LIOFCE) THEN
-        IMAXRECS=NDGEN-NDGSA+1
-        IREADS=0
-        IDUM=1
-        CALL MIOBUFR(NIOFCE,IDUM,ZDUM,ZDUM,IDUM)
-        CALL MIOSREC(NIOFCE,IREADS,0,IMAXRECS,0,0)
-      ENDIF
+IVAR=3
+ZSUMP=_ZERO_
+ZSUMA=_ZERO_
+IN=0
+IF(LIOFCE) THEN
+  IMAXRECS=NDGEN-NDGSA+1
+  IREADS=0
+  IDUM=1
+  CALL MIOBUFR(NIOFCE,IDUM,ZDUM,ZDUM,IDUM)
+  CALL MIOSREC(NIOFCE,IREADS,0,IMAXRECS,0,0)
+ENDIF
 
 !--- MESSAGE PASSING
 
-      IF (LMESSP) THEN
-        IF (LCFCE) THEN
-          DO JKT=1,NGPTOT
-            FGMWNE(JKT)=1.0
-          ENDDO
-        ELSE
+IF (LMESSP) THEN
+  IF (LCFCE) THEN
+    DO JKT=1,NGPTOT
+      FGMWNE(JKT)=_ONE_
+    ENDDO
+  ELSE
 
 !--- LOOP OVER LATITUDES
 
-          IPCT=1
+    IPCT=1
 
-          MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
-            ISTC=1
-            IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
-            CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &           NLENFCEB,NSTAFCEB(IPCT),JKGLO,LIOFCE,
-     &           ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
+    MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
+       &NLENFCEB,NSTAFCEB(IPCT),JKGLO,LIOFCE,&
+       &ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
 
 !--- LOOP OVER NPROMA PACKAGE (Message Passing version)
 
-            DO JK=ISTC,IENDC
+      DO JK=ISTC,IENDC
 
 !--- WEIGHTED SUM OVER LEVELS (Message Passing version)
 
-              FGMWNE(JKGLO-1+JK) = 0.
+        FGMWNE(JKGLO-1+JK) = _ZERO_
 
-              DO JLEV=1,NFLEVG
-                IF (LUVPAT) THEN
-                  ZVAR = (ZFCEVO(JK,JLEV)/FCEMN(JLEV,NFCEMVO))**2
-                ELSE
-                  ZVAR = (ZFCEHGT(JK,JLEV)/FCEMN(JLEV,NFCEMZ))**2
-                ENDIF
-                FGMWNE(JKGLO-1+JK) = FGMWNE(JKGLO-1+JK) + ZVAR
-              ENDDO
+        DO JLEV=1,NFLEVG
+          IF (LUVPAT) THEN
+            ZVAR = (ZFCEVO(JK,JLEV)/FCEMN(JLEV,NFCEMVO))**2
+          ELSE
+            ZVAR = (ZFCEHGT(JK,JLEV)/FCEMN(JLEV,NFCEMZ))**2
+          ENDIF
+          FGMWNE(JKGLO-1+JK) = FGMWNE(JKGLO-1+JK) + ZVAR
+        ENDDO
 
 !--- WEIGHT WITH GRIDBOX AREA
 
-              ZDA   = GAW(JKGLO-1+JK)
-              FGMWNE(JKGLO-1+JK) = FGMWNE(JKGLO-1+JK)*ZDA
-              ZSUMA = ZSUMA + ZDA
-            ENDDO
-          ENDDO  MESSP_LOOP
+        ZDA   = GAW(JKGLO-1+JK)
+        FGMWNE(JKGLO-1+JK) = FGMWNE(JKGLO-1+JK)*ZDA
+        ZSUMA = ZSUMA + ZDA
+      ENDDO
+    ENDDO  MESSP_LOOP
 
 !--- GATHER THE GLOBAL SUM OF AREA OVER ALL GRIDBOXES (SAFETY CHECK)
 
-          IF (NPROC.GT.1) THEN
-            CALL GATHERSUM(ZSUMA,ZSUMAG,1)
-            ZSUMA   = ZSUMAG
-          ENDIF
+    IF (NPROC > 1) THEN
+      CALL GATHERSUM(ZSUMA,ZSUMAG,1)
+      ZSUMA   = ZSUMAG
+    ENDIF
 
-          IF (ABS(ZSUMA-1.0).GT.1e-5) THEN
-            WRITE (NULOUT,*) 'ERROR IN SUMDFCE: GLOBAL SUM OF GAW<>1'
-            CALL ABOR1 ('ERROR IN SUMDFCE: GLOBAL SUM OF GAW<>1')
-          ENDIF
+    IF (ABS(ZSUMA-_ONE_) > 1e-5_JPRB) THEN
+      WRITE (NULOUT,*) 'ERROR IN SUMDFCE: GLOBAL SUM OF GAW<>1'
+      CALL ABOR1 ('ERROR IN SUMDFCE: GLOBAL SUM OF GAW<>1')
+    ENDIF
 
 ! NORMALIZE SO THAT FGMWNE BECOMES A HORIZONTAL INDEX OF FC ERROR
 ! THIS IS ONLY DONE FOR THIS PE'S GRID POINTS BASED ON THE GLOBAL ZSUM.
 
-          IF (NPROC.GT.1) THEN
-            ALLOCATE(ZFGMWNE(NGPTOTG))
-            CALL GATHERBDY(FGMWNE,ZFGMWNE)
-            ZSUMP = SUM (ZFGMWNE(1:NGPTOTG))
-            DEALLOCATE(ZFGMWNE)
-          ELSE
-            ZSUMP = SUM (FGMWNE(1:NGPTOTG))
-          ENDIF
+    IF (NPROC > 1) THEN
+      ALLOCATE(ZFGMWNE(NGPTOTG))
+      CALL GATHERBDY(FGMWNE,ZFGMWNE)
+      ZSUMP = SUM (ZFGMWNE(1:NGPTOTG))
+      DEALLOCATE(ZFGMWNE)
+    ELSE
+      ZSUMP = SUM (FGMWNE(1:NGPTOTG))
+    ENDIF
 
 
-          FGMWNE(:)=SQRT(FGMWNE(:)/GAW(:)/ZSUMP)
+    FGMWNE(:)=SQRT(FGMWNE(:)/GAW(:)/ZSUMP)
 
 ! INCREASE BACKGROUND ERRORS IN TROPICAL AREAS ACCORDING TO HR
 ! (TONY HOLLINGSWORTH)
@@ -195,89 +207,87 @@
 ! TROPICAL SIGMA-B WITHOUT ZFACHR WERE TOO SMALL /ERIK ANDERSSON
 ! IN THE MESSAGE PASSING VERSION A LATITUDE LOOP IN NEEDED TOO
 
-          IF (LFACHR) THEN
-            DO JLATLOC=1,NDGENL
-              IROF=NSTAGP(JLATLOC)-1
-              ZLAT=ABS(RLATI(JLATLOC))
-              Z10DEG=RPI/18.
-              ILAT=INT(ZLAT/Z10DEG)
-              IX=ILAT+1
-              ZDX=ZLAT/Z10DEG-ILAT
-              ZFACHR=ZXT(6)/( ZXT(IX)+ZDX*(ZXT(IX+1)-ZXT(IX)) )
-              DO JLON = NSTA(NPTRFLOFF+JLATLOC,MYSETB),
-     &                  NSTA(NPTRFLOFF+JLATLOC,MYSETB)+
-     &                  NONL(NPTRFLOFF+JLATLOC,MYSETB)-1
-                IROF=IROF+1
-                FGMWNE(IROF)=FGMWNE(IROF)*ZFACHR
-              ENDDO
-            ENDDO
-          ENDIF
-        ENDIF
+    IF (LFACHR) THEN
+      DO JLATLOC=1,NDGENL
+        IROF=NSTAGP(JLATLOC)-1
+        ZLAT=ABS(RLATI(JLATLOC))
+        Z10DEG=RPI/18._JPRB
+        ILAT=INT(ZLAT/Z10DEG)
+        IX=ILAT+1
+        ZDX=ZLAT/Z10DEG-ILAT
+        ZFACHR=ZXT(6)/( ZXT(IX)+ZDX*(ZXT(IX+1)-ZXT(IX)) )
+        DO JLON = NSTA(NPTRFLOFF+JLATLOC,MYSETB),&
+         &NSTA(NPTRFLOFF+JLATLOC,MYSETB)+&
+         &NONL(NPTRFLOFF+JLATLOC,MYSETB)-1
+          IROF=IROF+1
+          FGMWNE(IROF)=FGMWNE(IROF)*ZFACHR
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDIF
 
-      ELSE
+ELSE
 
-        IF (LCFCE) THEN
-          DO JLAT=1,NDGL
-            ILON = NLOEN(JLAT)
-            DO JLON=1,ILON
-              FGMWNE(JLON+NSTAGP(JLAT)) = 1.0
-            ENDDO
-          ENDDO
-        ELSE
-          SHMEM_LOOP : DO JJPCT=NDGSA,NSLBR
-            IF (NSLBCT(3,JJPCT) .EQ. 1 ) THEN
-              ISTROW  = MAX(1,NSLBCT(1,JJPCT))
-              IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
-              IST    = NCIST(ISTROW)
-              IEND   = NCIEND(IENDROW)
-              IPCT   = JJPCT
-              ISTC   = NCIST(ISTROW)
-              IENDC  = NCIEND(IENDROW)
-              CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,
-     &             NLENFCEB,NSTAFCEB(IPCT),1,LIOFCE,
-     &             ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
-              DO JLAT=ISTROW,IENDROW
-                ILON = NLOEN(JLAT)
-                IN=IN+ILON
+  IF (LCFCE) THEN
+    DO JLAT=1,NDGL
+      ILON = NLOEN(JLAT)
+      DO JLON=1,ILON
+        FGMWNE(JLON+NSTAGP(JLAT)) = _ONE_
+      ENDDO
+    ENDDO
+  ELSE
+    SHMEM_LOOP : DO JJPCT=NDGSA,NSLBR
+      IF (NSLBCT(3,JJPCT)  ==  1 ) THEN
+        ISTROW  = MAX(1,NSLBCT(1,JJPCT))
+        IENDROW = MIN(NDGL,NSLBCT(2,JJPCT))
+        IST    = NCIST(ISTROW)
+        IEND   = NCIEND(IENDROW)
+        IPCT   = JJPCT
+        ISTC   = NCIST(ISTROW)
+        IENDC  = NCIEND(IENDROW)
+        CALL SC2RDG(NPROMA,IPCT,NOFCEF,NIOFCE,NDGSA,FCEBUF,&
+         &NLENFCEB,NSTAFCEB(IPCT),1,LIOFCE,&
+         &ISTC,IENDC,NPCKFFCE,NEXPBFCE,ZFCE)
+        DO JLAT=ISTROW,IENDROW
+          ILON = NLOEN(JLAT)
+          IN=IN+ILON
 
 !--- LOOP OVER LONGITUDES  (Shared Memory version)
 
-                IROF = NSTABUF(JLAT)
-                DO JLON=1,ILON
-                  IROF = IROF+1
+          IROF = NSTABUF(JLAT)
+          DO JLON=1,ILON
+            IROF = IROF+1
 
 !--- WEIGHTED SUM OVER LEVELS  (Shared Memory version)
 
-                  FGMWNE(JLON+NSTAGP(JLAT)) = 0.
+            FGMWNE(JLON+NSTAGP(JLAT)) = _ZERO_
 
-                  DO JLEV=1,NFLEVG
-                    IF (LUVPAT) THEN
-                      ZVAR = (ZFCEVO(IROF,JLEV)/FCEMN(JLEV,NFCEMVO))**2
-                    ELSE
-                      ZVAR = (ZFCEHGT(IROF,JLEV)/FCEMN(JLEV,NFCEMZ))**2
-                    ENDIF
+            DO JLEV=1,NFLEVG
+              IF (LUVPAT) THEN
+                ZVAR = (ZFCEVO(IROF,JLEV)/FCEMN(JLEV,NFCEMVO))**2
+              ELSE
+                ZVAR = (ZFCEHGT(IROF,JLEV)/FCEMN(JLEV,NFCEMZ))**2
+              ENDIF
 
-                    FGMWNE(JLON+NSTAGP(JLAT)) =
-     &               FGMWNE(JLON+NSTAGP(JLAT)) + ZVAR
-                  ENDDO
+              FGMWNE(JLON+NSTAGP(JLAT)) =FGMWNE(JLON+NSTAGP(JLAT)) + ZVAR
+            ENDDO
 
-                  ZDA    = GAW(JLON+NSTAGP(JLAT))
-                  ZSUMP  = ZSUMP + ZDA*FGMWNE(JLON+NSTAGP(JLAT))
-                  ZSUMA  = ZSUMA + ZDA
-                ENDDO
-              ENDDO
-            ENDIF
-          ENDDO  SHMEM_LOOP
+            ZDA    = GAW(JLON+NSTAGP(JLAT))
+            ZSUMP  = ZSUMP + ZDA*FGMWNE(JLON+NSTAGP(JLAT))
+            ZSUMA  = ZSUMA + ZDA
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO  SHMEM_LOOP
 
 ! NORMALIZE SO THAT FGMWNE BECOMES A HORIZONTAL INDEX OF FC ERROR (SM)
 
-          DO JLAT=1,NDGL
-            ILON = NLOEN(JLAT)
-            DO JLON=1,ILON
-              FGMWNE(JLON+NSTAGP(JLAT))=
-     &         SQRT(FGMWNE(JLON+NSTAGP(JLAT))*ZSUMA/ZSUMP)
-            ENDDO
-          ENDDO
+    DO JLAT=1,NDGL
+      ILON = NLOEN(JLAT)
+      DO JLON=1,ILON
+        FGMWNE(JLON+NSTAGP(JLAT))=SQRT(FGMWNE(JLON+NSTAGP(JLAT))*ZSUMA/ZSUMP)
+      ENDDO
+    ENDDO
 
 ! INCREASE BACKGROUND ERRORS IN TROPICAL AREAS ACCORDING TO HR
 ! (TONY HOLLINGSWORTH)
@@ -286,32 +296,31 @@
 ! TROPICAL SIGMA-B WITHOUT ZFACHR WERE TOO SMALL /ERIK ANDERSSON
 !       SHARED MEMORY VERSION
 
-          IF (LFACHR) THEN
-            DO JLAT=1,NDGL
-              ZLAT=ABS(RLATI(JLAT))
-              Z10DEG=RPI/18.
-              ILAT=INT(ZLAT/Z10DEG)
-              IX=ILAT+1
-              ZDX=ZLAT/Z10DEG-ILAT
-              ZFACHR=ZXT(6)/( ZXT(IX)+ZDX*(ZXT(IX+1)-ZXT(IX)) )
-              ILON = NLOEN(JLAT)
-              DO JLON=1,ILON
-                FGMWNE(JLON+NSTAGP(JLAT))=
-     &                FGMWNE(JLON+NSTAGP(JLAT))*ZFACHR
-              ENDDO
-            ENDDO
-          ENDIF
-        ENDIF
-
-        DO JLAT=1,NDGL
-          IOFF=NSTAGP(JLAT)
-          FGMWNE(0            +IOFF) = FGMWNE(NLOEN(JLAT)+IOFF)
-          FGMWNE(NLOEN(JLAT)+1+IOFF) = FGMWNE(1          +IOFF)
-          FGMWNE(NLOEN(JLAT)+2+IOFF) = FGMWNE(2          +IOFF)
+    IF (LFACHR) THEN
+      DO JLAT=1,NDGL
+        ZLAT=ABS(RLATI(JLAT))
+        Z10DEG=RPI/18._JPRB
+        ILAT=INT(ZLAT/Z10DEG)
+        IX=ILAT+1
+        ZDX=ZLAT/Z10DEG-ILAT
+        ZFACHR=ZXT(6)/( ZXT(IX)+ZDX*(ZXT(IX+1)-ZXT(IX)) )
+        ILON = NLOEN(JLAT)
+        DO JLON=1,ILON
+          FGMWNE(JLON+NSTAGP(JLAT))=FGMWNE(JLON+NSTAGP(JLAT))*ZFACHR
         ENDDO
-      ENDIF
+      ENDDO
+    ENDIF
+  ENDIF
+
+  DO JLAT=1,NDGL
+    IOFF=NSTAGP(JLAT)
+    FGMWNE(0            +IOFF) = FGMWNE(NLOEN(JLAT)+IOFF)
+    FGMWNE(NLOEN(JLAT)+1+IOFF) = FGMWNE(1          +IOFF)
+    FGMWNE(NLOEN(JLAT)+2+IOFF) = FGMWNE(2          +IOFF)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUMDFCE
+RETURN
+END SUBROUTINE SUMDFCE

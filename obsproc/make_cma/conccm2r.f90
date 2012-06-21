@@ -1,4 +1,4 @@
-      SUBROUTINE CONCCM2R(PREPORT,KREPORT)
+SUBROUTINE CONCCM2R(PREPORT,KREPORT)
 
 !**** SUBROUTINE CONCCM2R - COVERT CHARACTER PART OF CMA REPORT INTO
 !                           REAL
@@ -38,17 +38,25 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMCMHDR , ONLY : NCMFHILN ,NCMFHCLN
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT (NMXCRL  )
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMCMHDR , ONLY : NCMFHILN ,NCMFHCLN
+
+
+IMPLICIT NONE
+REAL_B ::PREPORT (NMXCRL  )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT (NMXCRL  )  ,  IL      (       8)
+INTEGER_M ::KREPORT (NMXCRL  )  ,  IL      (       8)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IC, INOS2REA, IPOSC, IPOSR, JC
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CL
+
 !*
 !-----------------------------------------------------------------------
 
@@ -61,17 +69,17 @@
 
 !*          1.1.1       FIXED PART
 
-      INOS2REA = KREPORT(NCMFHCLN)
-      IPOSC    = KREPORT(NCMFHILN) + 1
+INOS2REA = KREPORT(NCMFHCLN)
+IPOSC    = KREPORT(NCMFHILN) + 1
 
-      DO JC = IPOSC , IPOSC+INOS2REA-1
-        IC     = (JC-IPOSC) + 1
-        IL(IC) = KREPORT(JC)
-      ENDDO
-      CALL INT2CHAR(CL,IL,1,INOS2REA,INOS2REA)
+DO JC = IPOSC , IPOSC+INOS2REA-1
+  IC     = (JC-IPOSC) + 1
+  IL(IC) = KREPORT(JC)
+ENDDO
+CALL INT2CHAR(CL,IL,1,INOS2REA,INOS2REA)
 
-      IPOSR    = KREPORT(NCMFHILN) + 1
-      CALL CTOR(CL,PREPORT(IPOSR),INOS2REA)
+IPOSR    = KREPORT(NCMFHILN) + 1
+CALL CTOR(CL,PREPORT(IPOSR),INOS2REA)
 
 !*          1.1.2       OPTIONAL PART (NO CHARACTERS)
 
@@ -84,5 +92,5 @@
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE CONCCM2R
+RETURN
+END SUBROUTINE CONCCM2R

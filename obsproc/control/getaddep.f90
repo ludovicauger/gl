@@ -1,4 +1,4 @@
-      SUBROUTINE GETADDEP(KARRAY,KDIM1,KDIM2,KNOADEP,KUPDNO,KOFFSET)
+SUBROUTINE GETADDEP(KARRAY,KDIM1,KDIM2,KNOADEP,KUPDNO,KOFFSET)
 
 !**** SUBROUTINE GETADDEP - SET POINTERS FOR CMA ADDITIONAL DEPARTURES
 
@@ -36,25 +36,41 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
-      INTEGER
-     & KARRAY  (KDIM1,KDIM2)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KNOADEP
+INTEGER_M :: KOFFSET
+INTEGER_M :: KUPDNO
+
+INTEGER_M ::KARRAY  (KDIM1,KDIM2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JAD
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.       ADDITIONAL DEPARTURES
 !                 ---------------------
 
-      DO JAD =  1,KNOADEP
-        KARRAY  (JAD,KUPDNO) = KOFFSET + JAD
-      ENDDO
+DO JAD =  1,KNOADEP
+  KARRAY  (JAD,KUPDNO) = KOFFSET + JAD
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE GETADDEP
+RETURN
+END SUBROUTINE GETADDEP
+
 
 

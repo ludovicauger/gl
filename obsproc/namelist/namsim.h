@@ -1,25 +1,26 @@
-C
-C*    NAMELIST NAMSIM - SIM. OBS. PARAMETERS
-C
-C        D. VASILJEVIC   ECMWF     15/9/94
-C
+
+!*    NAMELIST NAMSIM - SIM. OBS. PARAMETERS
+
+!        D. VASILJEVIC   ECMWF     15/9/94
+
 #ifdef DOC
-C
-C     NAME      TYPE                  MEANING
-C     ----      ----                  -------
-C     LSIMULF     L       SIM. OBS. FILE SWITCH
-C     LISIMMER    L       INPUT SIM. OBS. MEMORY RESIDENT
-C
-C     NMXGISML    I       MAX. LEN. OF GLOBAL INTEGER SIM. ARRAY
-C     NMXGRSML    I       MAX. LEN. OF GLOBAL REAL SIM. ARRAY
-C     NMXSRL      I       MAX. LEN. OF SIM. REPORT
-C
-C
+
+!     NAME      TYPE                  MEANING
+!     ----      ----                  -------
+!     LSIMULF     L       SIM. OBS. FILE SWITCH
+!     LISIMMER    L       INPUT SIM. OBS. MEMORY RESIDENT
+
+!     NMXGISML    I       MAX. LEN. OF GLOBAL INTEGER SIM. ARRAY
+!     NMXGRSML    I       MAX. LEN. OF GLOBAL REAL SIM. ARRAY
+!     NMXSRL      I       MAX. LEN. OF SIM. REPORT
+
+
 #endif
-                             NAMELIST/NAMSIM/
-     L LSIMULF ,LISIMMER,
-C
-     1 NMXGISML,NMXGRSML,NMXSRL
-C
-C-----------------------------------------------------------------------
-C
+NAMELIST/NAMSIM/&
+&LSIMULF ,LISIMMER,&
+
+&NMXGISML,NMXGRSML,NMXSRL
+
+!-----------------------------------------------------------------------
+
+

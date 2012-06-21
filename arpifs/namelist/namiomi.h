@@ -1,4 +1,5 @@
 !     ------------------------------------------------------------------
-      NAMELIST/NAMIOMI/LINMEM,LWARM,NMUPD,CFVATRA
-!
+NAMELIST/NAMIOMI/LINMEM,LWARM,NMUPD,CFVATRA
+
 !     ------------------------------------------------------------------
+

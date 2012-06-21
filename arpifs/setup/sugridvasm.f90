@@ -1,17 +1,18 @@
-      SUBROUTINE SUGRIDVASM(KDEB,KFIN,KGP,PFIELD)
+SUBROUTINE SUGRIDVASM(KDEB,KFIN,KGP,PFIELD)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEVG   ,NSMAX
-      USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV
-      USE YOMLUN   , ONLY : NULOUT   ,NULCL1
-      USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
-      USE YOMRIP   , ONLY : NINDAT
-      USE YOMCST   , ONLY : RDAY
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
-     &            VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,VP00
-      USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NFLEVG   ,NSMAX
+USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV
+USE YOMLUN   , ONLY : NULOUT   ,NULCL1
+USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
+USE YOMRIP   , ONLY : NINDAT
+USE YOMCST   , ONLY : RDAY
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,&
+            &VBH      ,NSTTYP   ,NHTYP    ,NBDYSZ   ,RMUCEN   ,&
+            &RLOCEN   ,RSTRET   ,VP00
+USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV
 
 #ifdef DOC
 
@@ -64,16 +65,36 @@
 !            in array PFIELD from now on.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PFIELD(NBDYSZ,KGP)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDEB
+INTEGER_M :: KFIN
+INTEGER_M :: KGP
+
+
+
+REAL_B :: PFIELD(NBDYSZ,KGP)
 !     * Remark: the actual useful dimension for ZREAL is:
 !        NLOENG(1)+NGPTOTG+NLOENG(NDGLG) if ARPEGE file has poles.
 !        NGPTOTG if ARPEGE file has no poles.
 !       NDLON*(NDGL+2) is currently let for consistency with some loops on J.
-      REAL ZREAL(NDLON*(NDGL+2)),ZGEMU(NDGSA:NDGEN)
-      INTEGER IDATEF(11)
-      CHARACTER CLLEC*16, CLCLIM*13
+REAL_B :: ZREAL(NDLON*(NDGL+2)),ZGEMU(NDGSA:NDGEN)
+INTEGER_M :: IDATEF(11)
+CHARACTER CLLEC*16, CLCLIM*13
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFIELD, IINDEX, ILEN, IMOI, INDEX, INMAX,&
+             &IPOS, IREP, IUNIT, J, JGL, JLON, JV
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFICP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZEPS
+
 
 #include "fcttim.h"
 
@@ -83,147 +104,143 @@
 
 !*       1.1   OPEN FILE.
 
-      CLLEC='CADRE LECTURE   '
-      WRITE(NULOUT,*) ' GRIDPOINT DATA TO BE READ FROM CLIM. FILE'
-      IUNIT = NULCL1
-      CLCLIM = 'ICMSH'//CNMEXP(1:4)//'CLIM'
-      CALL FAITOU(IREP,IUNIT,.TRUE.,CLCLIM,'UNKNOWN',.TRUE.,
-     &            .FALSE.,1,INMAX,INMAX,CLLEC)
+CLLEC='CADRE LECTURE   '
+WRITE(NULOUT,*) ' GRIDPOINT DATA TO BE READ FROM CLIM. FILE'
+IUNIT = NULCL1
+CLCLIM = 'ICMSH'//CNMEXP(1:4)//'CLIM'
+CALL FAITOU(IREP,IUNIT,.TRUE.,CLCLIM,'UNKNOWN',.TRUE.,&
+            &.FALSE.,1,INMAX,INMAX,CLLEC)
 
 !*    1.2   READ AND TEST
 
-      ZEPS=1.E-10
-      LLFICP=.FALSE.
-      IF (.NOT.LELAM) THEN
-        CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,
-     &             NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,
-     &             NQUAD,-1,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
-      ELSE
-        CALL CCHIEN (CLLEC,IUNIT,-1)
-      ENDIF
+ZEPS=1.E-10_JPRB
+LLFICP=.FALSE.
+IF (.NOT.LELAM) THEN
+  CALL CHIEN(CLLEC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,&
+   &NLOEN,NMEN,ZGEMU,NHTYP,NFLEVG,VP00,VALH,VBH,&
+   &NQUAD,-1,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+ELSE
+  CALL CCHIEN (CLLEC,IUNIT,-1)
+ENDIF
 
-      CALL FADIES(IREP,IUNIT,IDATEF)
-      IMOI=NMM(NINDAT)
-      WRITE(NULOUT,*) 
-     &     ' YOU READ CLIMAT. FIELDS FOR MONTH : ',IDATEF(2),
-     &     '  MONTH OF MODEL : ',IMOI
-      IF (IDATEF(2).NE.IMOI)
-     &  CALL ABOR1(' MONTH DIFFER BETWEEN CLIM AND MODEL')
+CALL FADIES(IREP,IUNIT,IDATEF)
+IMOI=NMM(NINDAT)
+WRITE(NULOUT,*)&
+     &' YOU READ CLIMAT. FIELDS FOR MONTH : ',IDATEF(2),&
+     &'  MONTH OF MODEL : ',IMOI
+IF (IDATEF(2) /= IMOI)CALL ABOR1(' MONTH DIFFER BETWEEN CLIM AND MODEL')
 
 !*    1.3  POLE POINTS
 
-      IF (LLFICP) THEN
-        WRITE(NULOUT,*) ' FILE CONTAINS POLES'
-      ELSE
-        WRITE(NULOUT,*) ' FILE DOES NOT CONTAIN POLES'
-      ENDIF
-      KDEB=1
-      KFIN=NDGL
-      IF (LLFICP) THEN
-        IINDEX=NLOEN(1)
-      ELSE
-        IINDEX=0
-      ENDIF
+IF (LLFICP) THEN
+  WRITE(NULOUT,*) ' FILE CONTAINS POLES'
+ELSE
+  WRITE(NULOUT,*) ' FILE DOES NOT CONTAIN POLES'
+ENDIF
+KDEB=1
+KFIN=NDGL
+IF (LLFICP) THEN
+  IINDEX=NLOEN(1)
+ELSE
+  IINDEX=0
+ENDIF
 
 !     ------------------------------------------------------------------
 !        2.    READ IN CLIMATOLOGICAL FIELDS.
 !              ------------------------------
 
-      ILEN=0
-      IFIELD= 0
+ILEN=0
+IFIELD= 0
 
 !*       2.1   VARSF
 
-      DO JV=1,NVSF
-        IFIELD = IFIELD+1
-        INDEX = IINDEX
-        IF (CVARSF(JV).NE.'                ') THEN
-          CALL LFINFO(IREP,IUNIT,CVARSF(JV),ILEN,IPOS)
-          IF (ILEN.GT.0) THEN      
-            CALL FACILE(IREP,IUNIT,CVARSF(JV)(1:4),1,CVARSF(JV)(5:),
-     &                  ZREAL,.FALSE.)
-            WRITE(NULOUT,'('' CHAMP LU DANS LE FICHIER CLIM : '',
-     &            ''VARSF('',I2.2,'') - '',A)') JV,CVARSF(JV)
-          ELSE
-            DO J=1,NDLON*(NDGL+2)
-              ZREAL(J)= 0.
-            ENDDO
-            WRITE(NULOUT,'('' CHAMP MANQUANT DANS LE FICHIER CLIM : '',
-     &           ''VARSF('',I2.2,'') MIS A 0. - '',A)') JV,CVARSF(JV)
-          ENDIF
-          DO JGL=KDEB,KFIN
-            DO JLON=1,NLOEN(JGL)
-              PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
-            ENDDO
-            INDEX = INDEX+NLOEN(JGL)
-          ENDDO
-        ENDIF
+DO JV=1,NVSF
+  IFIELD = IFIELD+1
+  INDEX = IINDEX
+  IF (CVARSF(JV) /= '                ') THEN
+    CALL LFINFO(IREP,IUNIT,CVARSF(JV),ILEN,IPOS)
+    IF (ILEN > 0) THEN
+      CALL FACILE(IREP,IUNIT,CVARSF(JV)(1:4),1,CVARSF(JV)(5:),ZREAL,.FALSE.)
+      WRITE(NULOUT,'('' CHAMP LU DANS LE FICHIER CLIM : '',&
+       &''VARSF('',I2.2,'') - '',A)') JV,CVARSF(JV)
+    ELSE
+      DO J=1,NDLON*(NDGL+2)
+        ZREAL(J)= _ZERO_
       ENDDO
+      WRITE(NULOUT,'('' CHAMP MANQUANT DANS LE FICHIER CLIM : '',&
+       &''VARSF('',I2.2,'') MIS A 0. - '',A)') JV,CVARSF(JV)
+    ENDIF
+    DO JGL=KDEB,KFIN
+      DO JLON=1,NLOEN(JGL)
+        PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
+      ENDDO
+      INDEX = INDEX+NLOEN(JGL)
+    ENDDO
+  ENDIF
+ENDDO
 
 !*       2.2   VCLIP
 
-      DO JV=1,NVCLIP
-        IFIELD = IFIELD+1
-        INDEX = IINDEX
-        IF (CVCLIP(JV).NE.'                ') THEN
-          CALL LFINFO(IREP,IUNIT,CVCLIP(JV),ILEN,IPOS)
-          IF (ILEN.GT.0) THEN      
-            CALL FACILE(IREP,IUNIT,CVCLIP(JV)(1:4),1,CVCLIP(JV)(5:),
-     &                  ZREAL,.FALSE.)
-            WRITE(NULOUT,'('' CHAMP LU DANS LE FICHIER CLIM : '',
-     &            ''VCLIP('',I2.2,'') - '',A)') JV,CVCLIP(JV)
-          ELSE
-            DO J=1,NDLON*(NDGL+2)
-              ZREAL(J)= 0.
-            ENDDO
-            WRITE(NULOUT,'('' CHAMP MANQUANT DANS LE FICHIER CLIM : '',
-     &            ''VCLIP('',I2.2,'') MIS A 0. - '',A)') JV,CVCLIP(JV)
-          ENDIF
-          DO JGL=KDEB,KFIN
-            DO JLON=1,NLOEN(JGL)
-              PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
-            ENDDO
-            INDEX = INDEX+NLOEN(JGL)
-          ENDDO
-        ENDIF
+DO JV=1,NVCLIP
+  IFIELD = IFIELD+1
+  INDEX = IINDEX
+  IF (CVCLIP(JV) /= '                ') THEN
+    CALL LFINFO(IREP,IUNIT,CVCLIP(JV),ILEN,IPOS)
+    IF (ILEN > 0) THEN
+      CALL FACILE(IREP,IUNIT,CVCLIP(JV)(1:4),1,CVCLIP(JV)(5:),ZREAL,.FALSE.)
+      WRITE(NULOUT,'('' CHAMP LU DANS LE FICHIER CLIM : '',&
+       &''VCLIP('',I2.2,'') - '',A)') JV,CVCLIP(JV)
+    ELSE
+      DO J=1,NDLON*(NDGL+2)
+        ZREAL(J)= _ZERO_
       ENDDO
+      WRITE(NULOUT,'('' CHAMP MANQUANT DANS LE FICHIER CLIM : '',&
+       &''VCLIP('',I2.2,'') MIS A 0. - '',A)') JV,CVCLIP(JV)
+    ENDIF
+    DO JGL=KDEB,KFIN
+      DO JLON=1,NLOEN(JGL)
+        PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
+      ENDDO
+      INDEX = INDEX+NLOEN(JGL)
+    ENDDO
+  ENDIF
+ENDDO
 
 !*       2.3   VCLIV
 
-      DO JV=1,NVCLIV
-        IFIELD = IFIELD+1
-        INDEX = IINDEX
-        IF (CVCLIV(JV).NE.'                ') THEN
-          CALL LFINFO(IREP,IUNIT,CVCLIV(JV),ILEN,IPOS)
-          IF (ILEN.GT.0) THEN      
-            CALL FACILE(IREP,IUNIT,CVCLIV(JV)(1:4),1,CVCLIV(JV)(5:),
-     &                  ZREAL,.FALSE.)
-            WRITE(NULOUT,'('' CHAMP LU DANS LE FICHIER CLIM : '',
-     &            ''VCLIV('',I2.2,'') - '',A)') JV,CVCLIV(JV)
-          ELSE
-            DO J=1,NDLON*(NDGL+2)
-              ZREAL(J)= 0.
-            ENDDO
-            WRITE(NULOUT,'('' CHAMP MANQUANT DANS LE FICHIER CLIM : '',
-     &            ''VCLIV('',I2.2,'') MIS A 0. - '',A)') JV,CVCLIV(JV)
-          ENDIF
-          DO JGL=KDEB,KFIN
-            DO JLON=1,NLOEN(JGL)
-              PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
-            ENDDO
-            INDEX = INDEX+NLOEN(JGL)
-          ENDDO
-        ENDIF
+DO JV=1,NVCLIV
+  IFIELD = IFIELD+1
+  INDEX = IINDEX
+  IF (CVCLIV(JV) /= '                ') THEN
+    CALL LFINFO(IREP,IUNIT,CVCLIV(JV),ILEN,IPOS)
+    IF (ILEN > 0) THEN
+      CALL FACILE(IREP,IUNIT,CVCLIV(JV)(1:4),1,CVCLIV(JV)(5:),ZREAL,.FALSE.)
+      WRITE(NULOUT,'('' CHAMP LU DANS LE FICHIER CLIM : '',&
+       &''VCLIV('',I2.2,'') - '',A)') JV,CVCLIV(JV)
+    ELSE
+      DO J=1,NDLON*(NDGL+2)
+        ZREAL(J)= _ZERO_
       ENDDO
+      WRITE(NULOUT,'('' CHAMP MANQUANT DANS LE FICHIER CLIM : '',&
+       &''VCLIV('',I2.2,'') MIS A 0. - '',A)') JV,CVCLIV(JV)
+    ENDIF
+    DO JGL=KDEB,KFIN
+      DO JLON=1,NLOEN(JGL)
+        PFIELD(NSTAGP(JGL)+JLON,IFIELD) = ZREAL(INDEX+JLON)
+      ENDDO
+      INDEX = INDEX+NLOEN(JGL)
+    ENDDO
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       3.  CLOSE FILE
 !            ----------
 
-      CALL FAIRME(IREP,IUNIT,'UNKNOWN')
+CALL FAIRME(IREP,IUNIT,'UNKNOWN')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGRIDVASM
+RETURN
+END SUBROUTINE SUGRIDVASM

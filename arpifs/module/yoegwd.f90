@@ -1,24 +1,28 @@
-      MODULE YOEGWD
+MODULE YOEGWD
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOEGWD* - PARAMETERS FOR GRAVITY WAVE DRAG CALCULATIONS
 !     -----------------------------------------------------------------
 
-      INTEGER NKTOPG 
-      REAL GFRCRIT 
-      REAL GRCRIT 
-      REAL GVCRIT 
-      REAL GKDRAG 
-      REAL GKWAKE 
-      REAL GHMAX 
-      REAL GRAHILO 
-      REAL GSIGCR 
-      REAL GSSEC 
-      REAL GTSEC 
-      REAL GVSEC 
+INTEGER_M :: NKTOPG
+REAL_B :: GFRCRIT
+REAL_B :: GRCRIT
+REAL_B :: GVCRIT
+REAL_B :: GKDRAG
+REAL_B :: GKWAKE
+REAL_B :: GHMAX
+REAL_B :: GRAHILO
+REAL_B :: GSIGCR
+REAL_B :: GSSEC
+REAL_B :: GTSEC
+REAL_B :: GVSEC
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -45,4 +49,4 @@
 ! GTSEC  : TO SECURE THE STRESS CALCULATION.
 ! GVSEC  : TO SECURE THE PROJECTION CALCULATION.
 !     -----------------------------------------------------------------
-      END MODULE YOEGWD
+END MODULE YOEGWD

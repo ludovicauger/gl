@@ -1,12 +1,14 @@
-      SUBROUTINE SUHEG
+SUBROUTINE SUHEG
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-      USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSIDG
-      USE YOMDYN   , ONLY : SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,
-     &            TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT
-      USE YOMLAP   , ONLY : NSE0     ,RLAPDI   ,RLAPIN
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSIDG
+USE YOMDYN   , ONLY : SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,&
+            &TDT      ,BETADT   ,SITIME   ,VESL     ,XIDT
+USE YOMLAP   , ONLY : NSE0     ,RLAPDI   ,RLAPIN
+USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 
@@ -59,101 +61,110 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 
 
 !     LOCAL:
-      REAL ZD(NFLEVG,0:NSMAX)
-      REAL ZE(NFLEVG,0:NSMAX)
-      REAL ZF(NFLEVG,0:NSMAX)
-      REAL ZES(NFLEVG,0:NSMAX)
-      REAL ZFS(NFLEVG,0:NSMAX)
+REAL_B :: ZD(NFLEVG,0:NSMAX)
+REAL_B :: ZE(NFLEVG,0:NSMAX)
+REAL_B :: ZF(NFLEVG,0:NSMAX)
+REAL_B :: ZES(NFLEVG,0:NSMAX)
+REAL_B :: ZFS(NFLEVG,0:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILUX, IS0, ISE, JL, JM, JN, JSE
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBETADT
+
 !      ----------------------------------------------------------------
 
-      IF(SITIME.NE.TDT)THEN
+IF(SITIME /= TDT)THEN
 
-        WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'
-     &                  ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'
-     &                  ,' REDUCED DIVERGENCE (LSIDG=.T.).'
-        SITIME=TDT
+  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   &,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   &,' REDUCED DIVERGENCE (LSIDG=.T.).'
+  SITIME=TDT
 
 !*       1.    INITIALIZE HELMHOLTZ EQUATION SOLVER IF CONSTANT DECENTERING.
 !              -------------------------------------------------------------
 
 
-        WRITE(NULOUT,*) '        CONSTANT DECENTERING.'
+  WRITE(NULOUT,*) '        CONSTANT DECENTERING.'
 
-        ILUX=(NSMAX+1)*(NSMAX+2)/2
+  ILUX=(NSMAX+1)*(NSMAX+2)/2
 
-        IF (LSLAG) THEN
-          IF (LTWOTL) THEN
-            ZBETADT=(1.+VESL)*(1.+XIDT)
-          ELSE
-            ZBETADT=(1.+VESL)*BETADT
-          ENDIF
-        ELSE
-          ZBETADT=BETADT
-        ENDIF
+  IF (LSLAG) THEN
+    IF (LTWOTL) THEN
+      ZBETADT=(_ONE_+VESL)*(_ONE_+XIDT)
+    ELSE
+      ZBETADT=(_ONE_+VESL)*BETADT
+    ENDIF
+  ELSE
+    ZBETADT=BETADT
+  ENDIF
 
-        DO JL=1,NFLEVG
-          DO JSE=1,NSMAX+1
-            SIHEG2(JL,JSE,2)=0.
-            SIHEG2(JL,JSE,3)=0.
-          ENDDO
-        ENDDO
+  DO JL=1,NFLEVG
+    DO JSE=1,NSMAX+1
+      SIHEG2(JL,JSE,2)=_ZERO_
+      SIHEG2(JL,JSE,3)=_ZERO_
+    ENDDO
+  ENDDO
 
-        DO JL=1,NFLEVG
-          DO JSE=1,ILUX
-            SIHEG(JL,JSE,1)=0.
-            SIHEG(JL,JSE,2)=0.
-            SIHEG(JL,JSE,3)=0.
-          ENDDO
-        ENDDO
+  DO JL=1,NFLEVG
+    DO JSE=1,ILUX
+      SIHEG(JL,JSE,1)=_ZERO_
+      SIHEG(JL,JSE,2)=_ZERO_
+      SIHEG(JL,JSE,3)=_ZERO_
+    ENDDO
+  ENDDO
 
-        IS0=NSE0(0)
-        DO JL=1,NFLEVG
-          DO JN=0,NSMAX
-            ISE=IS0+JN+1
-            ZD(JL,JN)=1.
-     &       -SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)*(ZBETADT*SITIME*.5)**2
-          ENDDO
-          DO JN=0,NSMAX-1
-            ISE=IS0+JN+1
-            ZE(JL,JN)=-SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)
-     &       *(ZBETADT*SITIME*.5)**2
-            ZES(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)
-     &       *(ZBETADT*SITIME*.5)**2
-          ENDDO
-          DO JN=0,NSMAX-2
-            ISE=IS0+JN+1
-            ZF(JL,JN)=-SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)
-     &       *(ZBETADT*SITIME*.5)**2
-            ZFS(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)
-     &       *(ZBETADT*SITIME*.5)**2
-          ENDDO
-        ENDDO
-        CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0)
-     &           ,ZF(1,0),ZFS(1,0),SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2)
-     &           ,SIHEG(1,IS0+1,3),SIHEG2(1,1,2),SIHEG2(1,1,3))
+  IS0=NSE0(0)
+  DO JL=1,NFLEVG
+    DO JN=0,NSMAX
+      ISE=IS0+JN+1
+      ZD(JL,JN)=_ONE_ &
+       &-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)*(ZBETADT*SITIME*_HALF_)**2
+    ENDDO
+    DO JN=0,NSMAX-1
+      ISE=IS0+JN+1
+      ZE(JL,JN)=-SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)&
+       &*(ZBETADT*SITIME*_HALF_)**2
+      ZES(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)&
+       &*(ZBETADT*SITIME*_HALF_)**2
+    ENDDO
+    DO JN=0,NSMAX-2
+      ISE=IS0+JN+1
+      ZF(JL,JN)=-SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)&
+       &*(ZBETADT*SITIME*_HALF_)**2
+      ZFS(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)&
+       &*(ZBETADT*SITIME*_HALF_)**2
+    ENDDO
+  ENDDO
+  CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0)&
+   &,ZF(1,0),ZFS(1,0),SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2)&
+   &,SIHEG(1,IS0+1,3),SIHEG2(1,1,2),SIHEG2(1,1,3))
 
-        DO JM=1,NSMAX
-          IS0=NSE0(JM)
-          DO JL=1,NFLEVG
-            DO JN=JM,NSMAX
-              ISE=IS0+JN+1-JM
-              ZD(JL,JN)=RLAPIN(JN)
-     &         -SIVP(JL)*SCGMAP(ISE,1)*(ZBETADT*SITIME*.5)**2
-              ZE(JL,JN)=-SIVP(JL)*SCGMAP(ISE,2)*(ZBETADT*SITIME*.5)**2
-              ZF(JL,JN)=-SIVP(JL)*SCGMAP(ISE,3)*(ZBETADT*SITIME*.5)**2
-            ENDDO
-          ENDDO
-          CALL SUHES(NSMAX+1-JM,NFLEVG,NFLEVG,ZD(1,JM),ZE(1,JM),ZF(1,JM)
-     &     ,SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3))
-        ENDDO
+  DO JM=1,NSMAX
+    IS0=NSE0(JM)
+    DO JL=1,NFLEVG
+      DO JN=JM,NSMAX
+        ISE=IS0+JN+1-JM
+        ZD(JL,JN)=RLAPIN(JN)&
+         &-SIVP(JL)*SCGMAP(ISE,1)*(ZBETADT*SITIME*_HALF_)**2
+        ZE(JL,JN)=-SIVP(JL)*SCGMAP(ISE,2)*(ZBETADT*SITIME*_HALF_)**2
+        ZF(JL,JN)=-SIVP(JL)*SCGMAP(ISE,3)*(ZBETADT*SITIME*_HALF_)**2
+      ENDDO
+    ENDDO
+    CALL SUHES(NSMAX+1-JM,NFLEVG,NFLEVG,ZD(1,JM),ZE(1,JM),ZF(1,JM)&
+     &,SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3))
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUHEG
+RETURN
+END SUBROUTINE SUHEG

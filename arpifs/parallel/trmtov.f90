@@ -1,6 +1,6 @@
-      SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,
-     &                  PSPVORG,PSPDIVG,PSPTG,PSPSPG,KBUFLEN,KSIGN,
-     &                  KMODE)
+SUBROUTINE TRMTOV(KCPEC2,KCPEC2V,KPTRCV,PSPVOR,PSPDIV,PSPT,PSPSP,&
+                  &PSPVORG,PSPDIVG,PSPTG,PSPSPG,KBUFLEN,KSIGN,&
+                  &KMODE)
 
 !**** *trmtov * - Transposition of spectral coefficients
 !                 to vertical columns for a subset of the
@@ -59,141 +59,146 @@
 
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
-      USE YOMCT0   , ONLY : NPRTRV
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NLAGB    ,NUMLL    ,
-     &            NPTRLL   ,MYLEVS   ,MYSENDV  ,MYRECVV  ,MYSENDSETV,
-     &            MYRECVSETV,NPSURF   ,NPSP
-      USE YOMTAG   , ONLY : MTAGMV
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMNMIA  , ONLY : NITNMI
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,NLAGB    ,NUMLL    ,&
+            &NPTRLL   ,MYLEVS   ,MYSENDV  ,MYRECVV  ,MYSENDSETV,&
+            &MYRECVSETV,NPSURF   ,NPSP
+USE YOMTAG   , ONLY : MTAGMV
+USE YOMMPI   , ONLY : MREALT
+USE YOMCT3   , ONLY : NSTEP
+USE YOMNMIA  , ONLY : NITNMI
+USE YOMLUN   , ONLY : NULOUT
 
 
-      INTEGER,INTENT(IN) :: KCPEC2,KCPEC2V,KBUFLEN,KSIGN,KMODE
-      INTEGER,INTENT(IN) :: KPTRCV(NPRTRV+1)
+IMPLICIT NONE
+
+
+
+INTEGER_M,INTENT(IN) :: KCPEC2,KCPEC2V,KBUFLEN,KSIGN,KMODE
+INTEGER_M,INTENT(IN) :: KPTRCV(NPRTRV+1)
 ! Fields are INput or OUTput depending on KSIGN
-      REAL,INTENT(INOUT),DIMENSION(NFLEVL,KCPEC2) ::  PSPVOR, PSPDIV,
-     &                                                PSPT
-      REAL,INTENT(INOUT),DIMENSION(KCPEC2) ::         PSPSP
-      REAL,INTENT(INOUT),DIMENSION(NFLEVG,KCPEC2V) :: PSPVORG, PSPDIVG,
-     &                                                PSPTG
-      REAL,INTENT(INOUT),DIMENSION(KCPEC2V) ::        PSPSPG
+REAL_B,INTENT(INOUT),DIMENSION(NFLEVL,KCPEC2) ::  PSPVOR, PSPDIV,PSPT
+REAL_B,INTENT(INOUT),DIMENSION(KCPEC2) ::         PSPSP
+REAL_B,INTENT(INOUT),DIMENSION(NFLEVG,KCPEC2V) :: PSPVORG, PSPDIVG,PSPTG
+REAL_B,INTENT(INOUT),DIMENSION(KCPEC2V) ::        PSPSPG
 
-      REAL ZCOMBUF(KBUFLEN)
+REAL_B :: ZCOMBUF(KBUFLEN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, IL, ILRECV, INSFREC, IOFF, IPOS, IRECV,&
+             &IRECVD, IRECVSET, ISEND, ISENDSET, ITAG, &
+             &ITAGR, JL, JLOC, JROC, JSP
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM TO NORMAL MODE SPACE
 !              ------------------------------
 
-      IF( KSIGN.EQ.-1 )THEN
+IF( KSIGN == -1 )THEN
 
 !  Transpose data treated on local processor
 
-        ITAG=MTAGMV+NITNMI+NSTEP
-        IOFF=KPTRCV(MYSETV)-1
-        DO JSP=1,KCPEC2V
-          DO JLOC=1,NFLEVL
-            IL=MYLEVS(JLOC)
-            PSPVORG(IL,JSP)=PSPVOR(JLOC,JSP+IOFF)
-            PSPDIVG(IL,JSP)=PSPDIV(JLOC,JSP+IOFF)
-            PSPTG(IL,JSP)=PSPT(JLOC,JSP+IOFF)
-          ENDDO
-        ENDDO
-        IF( NPSP.EQ.1.AND.KMODE.NE.1 )THEN
-          DO JSP=1,KCPEC2V
-            PSPSPG(JSP)=PSPSP(JSP+IOFF)
-          ENDDO
-        ENDIF
+  ITAG=MTAGMV+NITNMI+NSTEP
+  IOFF=KPTRCV(MYSETV)-1
+  DO JSP=1,KCPEC2V
+    DO JLOC=1,NFLEVL
+      IL=MYLEVS(JLOC)
+      PSPVORG(IL,JSP)=PSPVOR(JLOC,JSP+IOFF)
+      PSPDIVG(IL,JSP)=PSPDIV(JLOC,JSP+IOFF)
+      PSPTG(IL,JSP)=PSPT(JLOC,JSP+IOFF)
+    ENDDO
+  ENDDO
+  IF( NPSP == 1.AND.KMODE /= 1 )THEN
+    DO JSP=1,KCPEC2V
+      PSPSPG(JSP)=PSPSP(JSP+IOFF)
+    ENDDO
+  ENDIF
 
 !   Communicate with other processors
 
 
-        DO JROC=1,NPRTRV-1+NLAGB
+  DO JROC=1,NPRTRV-1+NLAGB
 
 !    copy data to be sent into communication buffer
 
-          IF( JROC.LT.NPRTRV )THEN
+    IF( JROC < NPRTRV )THEN
 
-            ISEND=MYSENDV(JROC)
-            ISENDSET=MYSENDSETV(JROC)
+      ISEND=MYSENDV(JROC)
+      ISENDSET=MYSENDSETV(JROC)
 
-            IPOS=0
-            DO JSP=KPTRCV(ISENDSET),KPTRCV(ISENDSET+1)-1
-              DO JLOC=1,NFLEVL
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPVOR(JLOC,JSP)
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPDIV(JLOC,JSP)
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPT(JLOC,JSP)
-              ENDDO
-            ENDDO
+      IPOS=0
+      DO JSP=KPTRCV(ISENDSET),KPTRCV(ISENDSET+1)-1
+        DO JLOC=1,NFLEVL
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPVOR(JLOC,JSP)
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPDIV(JLOC,JSP)
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPT(JLOC,JSP)
+        ENDDO
+      ENDDO
 
-            IF( NPSP.EQ.1.AND.KMODE.NE.1 )THEN
-              DO JSP=KPTRCV(ISENDSET),KPTRCV(ISENDSET+1)-1
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPSP(JSP)
-              ENDDO
-            ENDIF
+      IF( NPSP == 1.AND.KMODE /= 1 )THEN
+        DO JSP=KPTRCV(ISENDSET),KPTRCV(ISENDSET+1)-1
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPSP(JSP)
+        ENDDO
+      ENDIF
 
-            IF( IPOS.GT.0 )THEN
-              IF( IPOS.GT.KBUFLEN ) CALL ABOR1(
-     &          'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
-              CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),
-     &                      ITAG,0,0,0,IERR)
-              IF (IERR.LT.0) CALL ABOR1(' TRMTOV : ERROR IN MPE_SEND')
-            ENDIF
-          ENDIF
+      IF( IPOS > 0 )THEN
+        IF( IPOS > KBUFLEN ) CALL ABOR1(&
+         &'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
+        CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
+        IF (IERR < 0) CALL ABOR1(' TRMTOV : ERROR IN MPE_SEND')
+      ENDIF
+    ENDIF
 
-          IF( JROC.GT.NLAGB )THEN
+    IF( JROC > NLAGB )THEN
 
-            IRECV=MYRECVV(JROC-NLAGB)
-            IRECVSET=MYRECVSETV(JROC-NLAGB)
-            IF( KPTRCV(MYSETV).LT.KPTRCV(MYSETV+1) )THEN
+      IRECV=MYRECVV(JROC-NLAGB)
+      IRECVSET=MYRECVSETV(JROC-NLAGB)
+      IF( KPTRCV(MYSETV) < KPTRCV(MYSETV+1) )THEN
 
 !*            receive message (if not empty)
 
-              CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),
-     &                      ITAG,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-              IF( IERR.LT.0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_RECV')
+        CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
+         &ITAG,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
+        IF( IERR < 0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_RECV')
 
 !*             copy data from buffer into global vertical arrays
 
-              IPOS=0
-              DO JSP=1,KCPEC2V
-                DO JL=NPTRLL(IRECVSET),NPTRLL(IRECVSET+1)-1
-                  IPOS=IPOS+1
-                  PSPVORG(JL,JSP)=ZCOMBUF(IPOS)
-                  IPOS=IPOS+1
-                  PSPDIVG(JL,JSP)=ZCOMBUF(IPOS)
-                  IPOS=IPOS+1
-                  PSPTG(JL,JSP)=ZCOMBUF(IPOS)
-                ENDDO
-              ENDDO
-
-              IF( NPSURF(IRECVSET).EQ.1.AND.KMODE.NE.1 )THEN
-                DO JSP=1,KCPEC2V
-                  IPOS=IPOS+1
-                  PSPSPG(JSP)=ZCOMBUF(IPOS)
-                ENDDO
-              ENDIF
-
-              IF( ILRECV.NE.IPOS )THEN
-                WRITE(NULOUT,*) MYSETV,' receiving ',
-     &                          ILRECV,'expected',IPOS
-                CALL ABOR1(
-     &            'TRMTOV: RECEIVED MESSAGE NOT CORRECT LENGTH')
-              ENDIF
-            ENDIF
-
-          ENDIF
-
+        IPOS=0
+        DO JSP=1,KCPEC2V
+          DO JL=NPTRLL(IRECVSET),NPTRLL(IRECVSET+1)-1
+            IPOS=IPOS+1
+            PSPVORG(JL,JSP)=ZCOMBUF(IPOS)
+            IPOS=IPOS+1
+            PSPDIVG(JL,JSP)=ZCOMBUF(IPOS)
+            IPOS=IPOS+1
+            PSPTG(JL,JSP)=ZCOMBUF(IPOS)
+          ENDDO
         ENDDO
+
+        IF( NPSURF(IRECVSET) == 1.AND.KMODE /= 1 )THEN
+          DO JSP=1,KCPEC2V
+            IPOS=IPOS+1
+            PSPSPG(JSP)=ZCOMBUF(IPOS)
+          ENDDO
+        ENDIF
+
+        IF( ILRECV /= IPOS )THEN
+          WRITE(NULOUT,*) MYSETV,' receiving ',ILRECV,'expected',IPOS
+          CALL ABOR1('TRMTOV: RECEIVED MESSAGE NOT CORRECT LENGTH')
+        ENDIF
+      ENDIF
+
+    ENDIF
+
+  ENDDO
 
 
 
@@ -203,117 +208,114 @@
 !             ---------------------------
 
 
-      ELSEIF( KSIGN.EQ.+1 )THEN
+ELSEIF( KSIGN == +1 )THEN
 
 
 !  Transpose data treated on local processor
 
-        ITAG=MTAGMV+100+NITNMI+NSTEP
-        IOFF=KPTRCV(MYSETV)-1
-        DO JSP=1,KCPEC2V
-          DO JLOC=1,NFLEVL
-            IL=MYLEVS(JLOC)
-            PSPVOR(JLOC,JSP+IOFF)=PSPVORG(IL,JSP)
-            PSPDIV(JLOC,JSP+IOFF)=PSPDIVG(IL,JSP)
-            PSPT(JLOC,JSP+IOFF)=PSPTG(IL,JSP)
-          ENDDO
-        ENDDO
-        IF( NPSP.EQ.1.AND.KMODE.NE.1 )THEN
-          DO JSP=1,KCPEC2V
-            PSPSP(JSP+IOFF)=PSPSPG(JSP)
-          ENDDO
-        ENDIF
+  ITAG=MTAGMV+100+NITNMI+NSTEP
+  IOFF=KPTRCV(MYSETV)-1
+  DO JSP=1,KCPEC2V
+    DO JLOC=1,NFLEVL
+      IL=MYLEVS(JLOC)
+      PSPVOR(JLOC,JSP+IOFF)=PSPVORG(IL,JSP)
+      PSPDIV(JLOC,JSP+IOFF)=PSPDIVG(IL,JSP)
+      PSPT(JLOC,JSP+IOFF)=PSPTG(IL,JSP)
+    ENDDO
+  ENDDO
+  IF( NPSP == 1.AND.KMODE /= 1 )THEN
+    DO JSP=1,KCPEC2V
+      PSPSP(JSP+IOFF)=PSPSPG(JSP)
+    ENDDO
+  ENDIF
 
 !   Communicate with other processors
 
 
-        DO JROC=1,NPRTRV-1+NLAGB
+  DO JROC=1,NPRTRV-1+NLAGB
 
 !    copy data to be sent into communication buffer
 
-          IF( JROC.LT.NPRTRV )THEN
+    IF( JROC < NPRTRV )THEN
 
-            ISEND=MYSENDV(JROC)
-            ISENDSET=MYSENDSETV(JROC)
+      ISEND=MYSENDV(JROC)
+      ISENDSET=MYSENDSETV(JROC)
 
-            IPOS=0
-            DO JSP=1,KCPEC2V
-              DO JL=NPTRLL(ISENDSET),NPTRLL(ISENDSET+1)-1
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPVORG(JL,JSP)
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPDIVG(JL,JSP)
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPTG(JL,JSP)
-              ENDDO
-            ENDDO
+      IPOS=0
+      DO JSP=1,KCPEC2V
+        DO JL=NPTRLL(ISENDSET),NPTRLL(ISENDSET+1)-1
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPVORG(JL,JSP)
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPDIVG(JL,JSP)
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPTG(JL,JSP)
+        ENDDO
+      ENDDO
 
-            IF( NPSURF(ISENDSET).EQ.1.AND.KMODE.NE.1 )THEN
-              DO JSP=1,KCPEC2V
-                IPOS=IPOS+1
-                ZCOMBUF(IPOS)=PSPSPG(JSP)
-              ENDDO
-            ENDIF
+      IF( NPSURF(ISENDSET) == 1.AND.KMODE /= 1 )THEN
+        DO JSP=1,KCPEC2V
+          IPOS=IPOS+1
+          ZCOMBUF(IPOS)=PSPSPG(JSP)
+        ENDDO
+      ENDIF
 
-            IF( IPOS.GT.0 )THEN
-              IF( IPOS.GT.KBUFLEN ) CALL ABOR1(
-     &          'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
-              CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),
-     &                      ITAG,0,0,0,IERR)
-              IF( IERR.LT.0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_SEND')
-            ENDIF
-          ENDIF
+      IF( IPOS > 0 )THEN
+        IF( IPOS > KBUFLEN ) CALL ABOR1(&
+         &'TRMTOV: MESSAGE LONGER THAN KBUFLEN')
+        CALL MPE_SEND(ZCOMBUF,IPOS,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
+        IF( IERR < 0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_SEND')
+      ENDIF
+    ENDIF
 
-          IF( JROC.GT.NLAGB )THEN
+    IF( JROC > NLAGB )THEN
 
-            IRECV=MYRECVV(JROC-NLAGB)
-            IRECVSET=MYRECVSETV(JROC-NLAGB)
-            INSFREC=KPTRCV(IRECVSET+1)-KPTRCV(IRECVSET)
-            IF( (NUMLL(MYSETV).GT.0.OR.NPSP.EQ.1).AND.INSFREC.GT.0) THEN
+      IRECV=MYRECVV(JROC-NLAGB)
+      IRECVSET=MYRECVSETV(JROC-NLAGB)
+      INSFREC=KPTRCV(IRECVSET+1)-KPTRCV(IRECVSET)
+      IF( (NUMLL(MYSETV) > 0.OR.NPSP == 1).AND.INSFREC > 0) THEN
 
 !*            receive message (if not empty)
 
-              CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),
-     &                      ITAG,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-              IF( IERR.LT.0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_RECV')
+        CALL MPE_RECV(ZCOMBUF,KBUFLEN,MREALT,NPRCIDS(IRECV),&
+         &ITAG,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
+        IF( IERR < 0 ) CALL ABOR1(' TRMTOV : ERROR IN MPE_RECV')
 
 !*            copy data from buffer into global vertical arrays
 
-              IPOS=0
-              DO JSP=KPTRCV(IRECVSET),KPTRCV(IRECVSET+1)-1
-                DO JL=1,NFLEVL
-                  IPOS=IPOS+1
-                  PSPVOR(JL,JSP)=ZCOMBUF(IPOS)
-                  IPOS=IPOS+1
-                  PSPDIV(JL,JSP)=ZCOMBUF(IPOS)
-                  IPOS=IPOS+1
-                  PSPT(JL,JSP)=ZCOMBUF(IPOS)
-                ENDDO
-              ENDDO
-
-              IF( NPSP.EQ.1.AND.KMODE.NE.1 )THEN
-                DO JSP=KPTRCV(IRECVSET),KPTRCV(IRECVSET+1)-1
-                  IPOS=IPOS+1
-                  PSPSP(JSP)=ZCOMBUF(IPOS)
-                ENDDO
-              ENDIF
-
-              IF( ILRECV.NE.IPOS )THEN
-                WRITE(NULOUT,*) MYSETV,' receiving ',
-     &                          ILRECV,'expected',IPOS
-                CALL ABOR1(
-     &            'TRMTOV: RECEIVED MESSAGE NOT CORRECT LENGTH')
-              ENDIF
-            ENDIF
-
-          ENDIF
-
+        IPOS=0
+        DO JSP=KPTRCV(IRECVSET),KPTRCV(IRECVSET+1)-1
+          DO JL=1,NFLEVL
+            IPOS=IPOS+1
+            PSPVOR(JL,JSP)=ZCOMBUF(IPOS)
+            IPOS=IPOS+1
+            PSPDIV(JL,JSP)=ZCOMBUF(IPOS)
+            IPOS=IPOS+1
+            PSPT(JL,JSP)=ZCOMBUF(IPOS)
+          ENDDO
         ENDDO
+
+        IF( NPSP == 1.AND.KMODE /= 1 )THEN
+          DO JSP=KPTRCV(IRECVSET),KPTRCV(IRECVSET+1)-1
+            IPOS=IPOS+1
+            PSPSP(JSP)=ZCOMBUF(IPOS)
+          ENDDO
+        ENDIF
+
+        IF( ILRECV /= IPOS )THEN
+          WRITE(NULOUT,*) MYSETV,' receiving ',ILRECV,'expected',IPOS
+          CALL ABOR1('TRMTOV: RECEIVED MESSAGE NOT CORRECT LENGTH')
+        ENDIF
+      ENDIF
+
+    ENDIF
+
+  ENDDO
 
 
 !     ------------------------------------------------------------------
 
-      ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE TRMTOV
+RETURN
+END SUBROUTINE TRMTOV

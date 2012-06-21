@@ -1,7 +1,11 @@
-      MODULE YOMTNH
+MODULE YOMTNH
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !   -----------------------------------------------------------------
 
@@ -12,13 +16,13 @@
 !    NSTANH95B(NDGSA:NDGEN)       : start adresses for packets within 
 !                                   buffer
 
-      INTEGER NLENNH95B 
+INTEGER_M :: NLENNH95B
 
-      REAL,ALLOCATABLE:: TRAJNH(:,:) 
-      INTEGER,ALLOCATABLE:: NSTANH95B(:) 
+REAL_B,ALLOCATABLE:: TRAJNH(:,:)
+INTEGER_M,ALLOCATABLE:: NSTANH95B(:)
 
 !     containing pointers
 
 
 !   ----------------------------------------------------------------
-      END MODULE YOMTNH
+END MODULE YOMTNH

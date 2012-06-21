@@ -1,11 +1,13 @@
-      SUBROUTINE LTINVMAD(CDCONF,PLPBUF,KLENB)
+SUBROUTINE LTINVMAD(CDCONF,PLPBUF,KLENB)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NTMAX    ,NLEI1    ,NLEI2    ,
-     &            NLEI3    ,NLEI4    ,NUMP
-      USE YOMMUL   , ONLY : M
-      USE YOMLAP   , ONLY : MYMS
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NTMAX    ,NLEI1    ,NLEI2    ,&
+            &NLEI3    ,NLEI4    ,NUMP
+USE YOMMUL   , ONLY : M
+USE YOMLAP   , ONLY : MYMS
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 
 #ifdef DOC
 
@@ -50,31 +52,47 @@
 !        Modified : 95-10-01 MPP Group - Support for Distributed Memory
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+
+
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
 !*    ZIA etc - workspace for transforms (see documentation)
 
-      REAL ZIA(NLEI1,NLEI2)
-      REAL ZLEPO(0:NLEI3,NLEI4),       ZEPSNM(0:NTMAX+2)
-      REAL ZSOA1(0:NLEI3,NLEI2),       ZAOA1(0:NLEI3,NLEI2)
-      REAL ZBUF(KLENB,NDGL)
+REAL_B :: ZIA(NLEI1,NLEI2)
+REAL_B :: ZLEPO(0:NLEI3,NLEI4),       ZEPSNM(0:NTMAX+2)
+REAL_B :: ZSOA1(0:NLEI3,NLEI2),       ZAOA1(0:NLEI3,NLEI2)
+REAL_B :: ZBUF(KLENB,NDGL)
 
-      CHARACTER*1 CDCONF
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
-      DO
-        ICOUNT = INCINT(M,1)
-        IF (ICOUNT.GT.NUMP) EXIT
-        IM = MYMS(ICOUNT)
-        CALL LTINVAD(CDCONF,IM,ICOUNT,ZIA,ZLEPO,ZEPSNM,ZSOA1,ZAOA1,
-     &               PLPBUF,KLENB,ZBUF)
-      ENDDO
+DO
+  ICOUNT = INCINT(M,1)
+  IF (ICOUNT > NUMP) EXIT
+  IM = MYMS(ICOUNT)
+  CALL LTINVAD(CDCONF,IM,ICOUNT,ZIA,ZLEPO,ZEPSNM,ZSOA1,ZAOA1,&
+   &PLPBUF,KLENB,ZBUF)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LTINVMAD
+RETURN
+END SUBROUTINE LTINVMAD
+
 

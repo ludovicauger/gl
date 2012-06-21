@@ -1,7 +1,11 @@
-      MODULE YOMVFP
+MODULE YOMVFP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -15,12 +19,12 @@
 ! LRFTLFP : .T. = The reference field is postprocessed at low resolution
 ! LANAFP  : .T. = The final (analysis) field is postprocessed
 
-      LOGICAL:: LREFFP=.FALSE. 
-      LOGICAL:: LRFTLFP=.FALSE. 
-      LOGICAL:: LANAFP=.FALSE. 
+LOGICAL:: LREFFP=.FALSE.
+LOGICAL:: LRFTLFP=.FALSE.
+LOGICAL:: LANAFP=.FALSE.
 
-      LOGICAL LARCHFP 
-      LOGICAL LSPINT
+LOGICAL LARCHFP
+LOGICAL LSPINT
 
 !     ------------------------------------------------------------------
-      END MODULE YOMVFP
+END MODULE YOMVFP

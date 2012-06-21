@@ -1,7 +1,11 @@
-      MODULE YEMSPT
+MODULE YEMSPT
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,11 +16,11 @@
 !C
 !C      REAL SPA1T(NFLEV,2,(NSTART-NITNMI):NSTOP,NTSPL)
 !C
-      REAL,ALLOCATABLE:: SPA1T(:,:,:,:) 
+REAL_B,ALLOCATABLE:: SPA1T(:,:,:,:)
 !C
 !C     OF POINTERS
 !C
 
 
 !     ------------------------------------------------------------------
-      END MODULE YEMSPT
+END MODULE YEMSPT

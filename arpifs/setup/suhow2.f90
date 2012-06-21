@@ -1,7 +1,7 @@
-      SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,
-     &                  KBINL,KLEN,KLA,
-     &                  PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
-     &                  PWXX)
+SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
+                  &KBINL,KLEN,KLA,&
+                  &PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
+                  &PWXX)
 
 #ifdef DOC
 !**** *SUHOW2* - Compute the weights of nearest points.
@@ -107,122 +107,138 @@
 
 !--------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !     DUMMY:
-      INTEGER,INTENT(IN) :: KDGSA,KDGEN,KFRSTLOFF,KBINL,KLEN
-      REAL,INTENT(IN) :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
-      INTEGER,INTENT(IN) :: KLA(KLEN)
-      REAL,INTENT(IN) :: PDLAT(KLEN)
-      REAL,INTENT(IN) :: PDLO (KLEN)
-      REAL,INTENT(IN) :: PDLO1(KLEN)
-      REAL,INTENT(IN) :: PDLO2(KLEN)
-      REAL,INTENT(IN) :: PDLO3(KLEN)
-      REAL,INTENT(OUT) :: PWXX(KLEN,1:12)
+INTEGER_M,INTENT(IN) :: KDGSA,KDGEN,KFRSTLOFF,KBINL,KLEN
+REAL_B,INTENT(IN) :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
+INTEGER_M,INTENT(IN) :: KLA(KLEN)
+REAL_B,INTENT(IN) :: PDLAT(KLEN)
+REAL_B,INTENT(IN) :: PDLO (KLEN)
+REAL_B,INTENT(IN) :: PDLO1(KLEN)
+REAL_B,INTENT(IN) :: PDLO2(KLEN)
+REAL_B,INTENT(IN) :: PDLO3(KLEN)
+REAL_B,INTENT(OUT) :: PWXX(KLEN,1:12)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILA1G, ILA2G, ILA3G, ILAG, JLEN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO1,&
+          &ZDLO2, ZDY, ZDY10, ZDY21, ZDY32, ZWXN, ZWXN0, &
+          &ZWXN1, ZWXN2, ZWXN3, ZWXNN, ZWXS, ZWXS0, &
+          &ZWXS1, ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, &
+          &ZWY2, ZWY3
+
 
 !     ---------------------------------------------------------------------
 
 !*       1. WEIGHTS FOR BILINEAR INTERPOLATION.
 !           -----------------------------------
 
-      IF (KBINL.EQ.1) THEN
+IF (KBINL == 1) THEN
 
-        DO JLEN = 1,KLEN
+  DO JLEN = 1,KLEN
 
-          ZWY=PDLAT(JLEN)
-          ZCY=1.-PDLAT(JLEN)
+    ZWY=PDLAT(JLEN)
+    ZCY=_ONE_-PDLAT(JLEN)
 
-          ZWXN=PDLO1(JLEN)
-          ZCXN=1.-PDLO1(JLEN)
+    ZWXN=PDLO1(JLEN)
+    ZCXN=_ONE_-PDLO1(JLEN)
 
-          ZWXS=PDLO2(JLEN)
-          ZCXS=1.-PDLO2(JLEN)
+    ZWXS=PDLO2(JLEN)
+    ZCXS=_ONE_-PDLO2(JLEN)
 
-          PWXX(JLEN,1) = ZCXN*ZCY
-          PWXX(JLEN,2) = ZWXN*ZCY
-          PWXX(JLEN,3) = ZCXS*ZWY
-          PWXX(JLEN,4) = ZWXS*ZWY
+    PWXX(JLEN,1) = ZCXN*ZCY
+    PWXX(JLEN,2) = ZWXN*ZCY
+    PWXX(JLEN,3) = ZCXS*ZWY
+    PWXX(JLEN,4) = ZWXS*ZWY
 
-        ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ---------------------------------------------------------------------
 
 !*       2. WEIGHTS FOR 12 POINTS INTERPOLATION. 
 !           ------------------------------------
 
-      IF (KBINL.EQ.0) THEN
+IF (KBINL == 0) THEN
 
-        DO JLEN = 1,KLEN
+  DO JLEN = 1,KLEN
 
-          ILA1G=KLA(JLEN)+KFRSTLOFF
-          ILAG =ILA1G-1
-          ILA2G=ILA1G+1
-          ILA3G=ILA1G+2
+    ILA1G=KLA(JLEN)+KFRSTLOFF
+    ILAG =ILA1G-1
+    ILA2G=ILA1G+1
+    ILA3G=ILA1G+2
 
-          ZDLAT = PDLAT(JLEN)
-          ZDY   = ZDLAT*(PLATIN(ILA2G)-PLATIN(ILA1G))
-          ZDY10 = PLATIN(ILA1G)-PLATIN(ILAG)
-          ZDY21 = PLATIN(ILA2G)-PLATIN(ILA1G)
-          ZDY32 = PLATIN(ILA3G)-PLATIN(ILA2G)
+    ZDLAT = PDLAT(JLEN)
+    ZDY   = ZDLAT*(PLATIN(ILA2G)-PLATIN(ILA1G))
+    ZDY10 = PLATIN(ILA1G)-PLATIN(ILAG)
+    ZDY21 = PLATIN(ILA2G)-PLATIN(ILA1G)
+    ZDY32 = PLATIN(ILA3G)-PLATIN(ILA2G)
 
 !*         -- L - polynom in x- direction; northern parallel
 
-          ZDLO1 = PDLO1(JLEN)
-          ZWXN3 = ((1.+ZDLO1)*(ZDLO1)*(ZDLO1-1.))/6.
-          ZWXN2 = - ((1.+ZDLO1)*(ZDLO1)*(ZDLO1-2.))/2.
-          ZWXN1 = ((1.+ZDLO1)*(ZDLO1-1.)*(ZDLO1-2.))/2.
-          ZWXN0 = 1.-ZWXN1-ZWXN2-ZWXN3
+    ZDLO1 = PDLO1(JLEN)
+    ZWXN3 = ((_ONE_+ZDLO1)*(ZDLO1)*(ZDLO1-_ONE_))/6._JPRB
+    ZWXN2 = - ((_ONE_+ZDLO1)*(ZDLO1)*(ZDLO1-_TWO_))/_TWO_
+    ZWXN1 = ((_ONE_+ZDLO1)*(ZDLO1-_ONE_)*(ZDLO1-_TWO_))/_TWO_
+    ZWXN0 = _ONE_-ZWXN1-ZWXN2-ZWXN3
 
 !*         -- L - polynom in x- direction; southern parallel
 
-          ZDLO2 = PDLO2(JLEN)
-          ZWXS3 = ((1.+ZDLO2)*(ZDLO2)*(ZDLO2-1.))/6.
-          ZWXS2 = - ((1.+ZDLO2)*(ZDLO2)*(ZDLO2-2.))/2.
-          ZWXS1 = ((1.+ZDLO2)*(ZDLO2-1.)*(ZDLO2-2.))/2.
-          ZWXS0 = 1.-ZWXS1-ZWXS2-ZWXS3
+    ZDLO2 = PDLO2(JLEN)
+    ZWXS3 = ((_ONE_+ZDLO2)*(ZDLO2)*(ZDLO2-_ONE_))/6._JPRB
+    ZWXS2 = - ((_ONE_+ZDLO2)*(ZDLO2)*(ZDLO2-_TWO_))/_TWO_
+    ZWXS1 = ((_ONE_+ZDLO2)*(ZDLO2-_ONE_)*(ZDLO2-_TWO_))/_TWO_
+    ZWXS0 = _ONE_-ZWXS1-ZWXS2-ZWXS3
 
 !*         -- L - polynom in y- direction
 
-          ZWY3 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21))
-     &     /((ZDY10+ZDY21+ZDY32)*(ZDY21+ZDY32)*(ZDY32))
-          ZWY2 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21-ZDY32))
-     &     /((ZDY10+ZDY21)*(ZDY21)*(-ZDY32))
-          ZWY1 = ((ZDY+ZDY10)*(ZDY-ZDY21)*(ZDY-ZDY21-ZDY32))
-     &     /((ZDY10)*(-ZDY21)*(-ZDY21-ZDY32))
-          ZWY0 = 1.-ZWY1-ZWY2-ZWY3
+    ZWY3 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21))&
+     &/((ZDY10+ZDY21+ZDY32)*(ZDY21+ZDY32)*(ZDY32))
+    ZWY2 = ((ZDY+ZDY10)*(ZDY)*(ZDY-ZDY21-ZDY32))&
+     &/((ZDY10+ZDY21)*(ZDY21)*(-ZDY32))
+    ZWY1 = ((ZDY+ZDY10)*(ZDY-ZDY21)*(ZDY-ZDY21-ZDY32))&
+     &/((ZDY10)*(-ZDY21)*(-ZDY21-ZDY32))
+    ZWY0 = _ONE_-ZWY1-ZWY2-ZWY3
 
 !*         -- linear parts for extreme rows
 
-          ZWXNN=PDLO(JLEN)
-          ZCXNN=1.-PDLO(JLEN)
+    ZWXNN=PDLO(JLEN)
+    ZCXNN=_ONE_-PDLO(JLEN)
 
-          ZWXSS=PDLO3(JLEN)
-          ZCXSS=1.-PDLO3(JLEN)
+    ZWXSS=PDLO3(JLEN)
+    ZCXSS=_ONE_-PDLO3(JLEN)
 
 !*         -- Weights for 12 points interpolation.
 
-          PWXX(JLEN,1)  = ZWXN1*ZWY1
-          PWXX(JLEN,2)  = ZWXN2*ZWY1
-          PWXX(JLEN,3)  = ZWXS1*ZWY2
-          PWXX(JLEN,4)  = ZWXS2*ZWY2
-          PWXX(JLEN,5)  = ZCXNN*ZWY0
-          PWXX(JLEN,6)  = ZWXNN*ZWY0
-          PWXX(JLEN,7)  = ZWXN0*ZWY1
-          PWXX(JLEN,8)  = ZWXN3*ZWY1
-          PWXX(JLEN,9)  = ZWXS0*ZWY2
-          PWXX(JLEN,10) = ZWXS3*ZWY2
-          PWXX(JLEN,11) = ZCXSS*ZWY3
-          PWXX(JLEN,12) = ZWXSS*ZWY3
+    PWXX(JLEN,1)  = ZWXN1*ZWY1
+    PWXX(JLEN,2)  = ZWXN2*ZWY1
+    PWXX(JLEN,3)  = ZWXS1*ZWY2
+    PWXX(JLEN,4)  = ZWXS2*ZWY2
+    PWXX(JLEN,5)  = ZCXNN*ZWY0
+    PWXX(JLEN,6)  = ZWXNN*ZWY0
+    PWXX(JLEN,7)  = ZWXN0*ZWY1
+    PWXX(JLEN,8)  = ZWXN3*ZWY1
+    PWXX(JLEN,9)  = ZWXS0*ZWY2
+    PWXX(JLEN,10) = ZWXS3*ZWY2
+    PWXX(JLEN,11) = ZCXSS*ZWY3
+    PWXX(JLEN,12) = ZWXSS*ZWY3
 
-        ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ---------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUHOW2
+RETURN
+END SUBROUTINE SUHOW2
+
 
 

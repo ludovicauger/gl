@@ -1,7 +1,9 @@
-      SUBROUTINE UPDSPTB1AD(KM,POA,PSPEC)
+SUBROUTINE UPDSPTB1AD(KM,POA,PSPEC)
 
-      USE YOMDIM   , ONLY : NLED4
-      USE YOMLAP   , ONLY : NLTN     ,NATM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLED4
+USE YOMLAP   , ONLY : NLTN     ,NATM0
 
 #ifdef DOC
 
@@ -43,29 +45,35 @@
 !        Modified : 95-09-06 D. Giard : reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)  :: KM
-      REAL POA(NLED4,2)
-      REAL PSPEC(:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KM
+REAL_B :: POA(NLED4,2)
+REAL_B :: PSPEC(:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JN
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    UPDATE SPECTRAL FIELDS.
 !              -----------------------
 
-      DO JN=2,NLTN(KM)
-        INM=NATM0(KM)+(NLTN(JN)-KM)*2
-        IR=1
-        II=IR+1
-        POA(JN,IR)= PSPEC(INM  )
-        POA(JN,II)= PSPEC(INM+1)
-        PSPEC(INM  )= 0.
-        PSPEC(INM+1)= 0.
-      ENDDO
-      POA(1,1)= 0.
+DO JN=2,NLTN(KM)
+  INM=NATM0(KM)+(NLTN(JN)-KM)*2
+  IR=1
+  II=IR+1
+  POA(JN,IR)= PSPEC(INM  )
+  POA(JN,II)= PSPEC(INM+1)
+  PSPEC(INM  )= _ZERO_
+  PSPEC(INM+1)= _ZERO_
+ENDDO
+POA(1,1)= _ZERO_
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDSPTB1AD
+RETURN
+END SUBROUTINE UPDSPTB1AD

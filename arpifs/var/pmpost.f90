@@ -1,4 +1,4 @@
-      SUBROUTINE PMPOST
+SUBROUTINE PMPOST
 
 !      *PMPOST*  - Post process operational forecast.
 
@@ -44,80 +44,88 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
-      USE YOMSP    , ONLY : SPA3     ,SPA2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMPM3A  , ONLY : NLON     ,NGL      ,QPRES    ,CCEXP    ,
-     &            NPOINT
-      USE YOMGC    , ONLY : GELAM    ,GELAT
-      USE YOMCST   , ONLY : RPI
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMOP    , ONLY : CFNISH
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-
-
-      REAL ZTF(0:NFLEVL),ZSPEC(NSPEC2),ZREEL(NBDYSZ)
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPM3A  , ONLY : NLON     ,NGL      ,QPRES    ,CCEXP    ,NPOINT
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMCST   , ONLY : RPI
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMOP    , ONLY : CFNISH
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
 
 
+IMPLICIT NONE
 
-      IULOUT=NULOUT
-      NULOUT=0                   
-      WRITE(NULOUT,*) '   '     
-      WRITE(NULOUT,*)
-     &  ' PMPOST ------> Post process operational forecast  '
-      WRITE(NULOUT,*) '   '
 
-      DO JECH=24,72,24
-        NSSSSS=JECH*3600
-        IF (JECH.EQ.24) THEN
-          CFNISH='FICOPE86400'
-        ELSEIF (JECH.EQ.48) THEN
-          CFNISH='FICOPE172800'    
-        ELSEIF (JECH.EQ.72) THEN
-          CFNISH='FICOPE259200'
-        ELSE
-          WRITE(NULOUT,*) ' Pb in PMPOST, JECH : ',JECH
-          STOP
-        ENDIF
 
-        WRITE(NULOUT,*) 'Reading of file : ',CFNISH
-        CALL SUINIF(0)
+REAL_B :: ZTF(0:NFLEVL),ZSPEC(NSPEC2),ZREEL(NBDYSZ)
 
-        DO JTIEN=1,NPOINT
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGL, ILON, IULOUT, JECH, JLEV, JSE, JTIEN
 
-          ILON=NLON(JTIEN)
-          IGL=NGL(JTIEN)
-          ZPRES=QPRES(JTIEN)               
-          DO JLEV=1,NFLEVL
-            DO JSE=1,NSPEC2
-              ZSPEC(JSE)=SPA3(JLEV,JSE,3)
-            ENDDO
-            CALL SPEREESM(1,1,ZSPEC,ZREEL)
-            ZTF(JLEV)=ZREEL(ILON+NSTAGP(IGL))
-          ENDDO
+!     LOCAL REAL SCALARS
+REAL_B :: ZPRES, ZSOL, ZTPP
 
-          DO JSE=1,NSPEC2
-            ZSPEC(JSE)=SPA2(JSE,1)
-          ENDDO
-          CALL SPEREESM(1,1,ZSPEC,ZREEL)
-          ZSOL=EXP(ZREEL(ILON+NSTAGP(IGL)))
 
-          CALL PMOP(ZPRES,ZSOL,ZTPP,ZTF)
 
-          WRITE(25,4000) GELAT(ILON+NSTAGP(IGL))*180./RPI
-     &     ,              GELAM(ILON+NSTAGP(IGL))*180./RPI
-     &     ,ZPRES/100.,CCEXP,NINDAT,REAL(JECH)
-     &     ,ZTPP,99.999 
 
-        ENDDO
+IULOUT=NULOUT
+NULOUT=0
+WRITE(NULOUT,*) '   '
+WRITE(NULOUT,*)' PMPOST ------> Post process operational forecast  '
+WRITE(NULOUT,*) '   '
 
+DO JECH=24,72,24
+  NSSSSS=JECH*3600
+  IF (JECH == 24) THEN
+    CFNISH='FICOPE86400'
+  ELSEIF (JECH == 48) THEN
+    CFNISH='FICOPE172800'
+  ELSEIF (JECH == 72) THEN
+    CFNISH='FICOPE259200'
+  ELSE
+    WRITE(NULOUT,*) ' Pb in PMPOST, JECH : ',JECH
+    STOP
+  ENDIF
+
+  WRITE(NULOUT,*) 'Reading of file : ',CFNISH
+  CALL SUINIF(0)
+
+  DO JTIEN=1,NPOINT
+
+    ILON=NLON(JTIEN)
+    IGL=NGL(JTIEN)
+    ZPRES=QPRES(JTIEN)
+    DO JLEV=1,NFLEVL
+      DO JSE=1,NSPEC2
+        ZSPEC(JSE)=SPA3(JLEV,JSE,3)
       ENDDO
-      STOP
- 4000 FORMAT(F5.2,' ',F6.2,' ',F5.0,' ',A8,' ',I8,' ',F3.0,' ',F6.2
-     &,' ',F6.3)
-      
+      CALL SPEREESM(1,1,ZSPEC,ZREEL)
+      ZTF(JLEV)=ZREEL(ILON+NSTAGP(IGL))
+    ENDDO
 
-      RETURN
-      END SUBROUTINE PMPOST
+    DO JSE=1,NSPEC2
+      ZSPEC(JSE)=SPA2(JSE,1)
+    ENDDO
+    CALL SPEREESM(1,1,ZSPEC,ZREEL)
+    ZSOL=EXP(ZREEL(ILON+NSTAGP(IGL)))
+
+    CALL PMOP(ZPRES,ZSOL,ZTPP,ZTF)
+
+    WRITE(25,4000) GELAT(ILON+NSTAGP(IGL))*180._JPRB/RPI &
+     &,              GELAM(ILON+NSTAGP(IGL))*180._JPRB/RPI &
+     &,ZPRES/100._JPRB,CCEXP,NINDAT,REAL(JECH,JPRB)&
+     &,ZTPP,99.999_JPRB 
+
+  ENDDO
+
+ENDDO
+STOP
+4000 FORMAT(F5.2,' ',F6.2,' ',F5.0,' ',A8,' ',I8,' ',F3.0,' ',F6.2,' ',F6.3)
+
+
+RETURN
+END SUBROUTINE PMPOST

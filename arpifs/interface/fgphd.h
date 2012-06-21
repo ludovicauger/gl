@@ -1,19 +1,20 @@
-      SUBROUTINE FGPHD(KFIELD,KFLD2,KM,PFBUF)
+SUBROUTINE FGPHD(KFIELD,KFLD2,KM,PFBUF)
 
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NFLEVL   ,
-     &            NFTHER   ,NFPASS   ,LVOR     ,LGPQ
-      USE YOMDYN   , ONLY : RCORDIT  ,HDFRVOR  ,HDFRT    ,HDFRQ    ,
-     &            HDFRSV
-      USE YOMGEM   , ONLY : NDGLU
-      USE YOMLEG   , ONLY : RACTHE
-      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-      USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,
-     &            RKSMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,
-     &            RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,
-     &            RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,RSCRQ    ,
-     &            RSCRS    ,RFDAL    ,RFVAL    ,RFTAL    ,
-     &            RFQAL    ,RFSAL
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NFLEVL   ,&
+            &NFTHER   ,NFPASS   ,LVOR     ,LGPQ
+USE YOMDYN   , ONLY : RCORDIT  ,HDFRVOR  ,HDFRT    ,HDFRQ    ,HDFRSV
+USE YOMGEM   , ONLY : NDGLU
+USE YOMLEG   , ONLY : RACTHE
+USE YOMMP    , ONLY : MYSETV   ,NPTRLL
+USE YOMFHD   , ONLY : RKDMN    ,RKVMN    ,RKTMN    ,RKQMN    ,&
+            &RKSMN    ,RPWEN1   ,RPWEN2   ,RPWES1   ,&
+            &RPWES2   ,RFHDVR   ,RFHDDV   ,RFHDT    ,RFHDQ    ,&
+            &RFHDSV   ,RSCR     ,RSCRV    ,RSCRT    ,RSCRQ    ,&
+            &RSCRS    ,RFDAL    ,RFVAL    ,RFTAL    ,&
+            &RFQAL    ,RFSAL
 
 #ifdef DOC
 
@@ -56,9 +57,11 @@
 
 #endif
 
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
-      INTEGER,INTENT(IN)    :: KFIELD, KFLD2, KM
-      REAL,INTENT(INOUT)    :: PFBUF(0:NDGLG+1,2*KFLD2)
-      END SUBROUTINE FGPHD
+
+INTEGER_M,INTENT(IN)    :: KFIELD, KFLD2, KM
+REAL_B,INTENT(INOUT)    :: PFBUF(0:NDGLG+1,2*KFLD2)
+END SUBROUTINE FGPHD

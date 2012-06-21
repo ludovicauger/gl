@@ -1,7 +1,11 @@
-      MODULE YOMLFI
+MODULE YOMLFI
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !**   YOMLFI   **
@@ -25,11 +29,11 @@
 !            Option permettant de n'ouvrir/fermer qu'une fois le fichier
 !            contenant la matrice de rotation
 
-      INTEGER NIMES 
-      INTEGER NFACTD 
-      INTEGER NFACTR 
-      LOGICAL LIMST 
-      LOGICAL LOPDIL 
-      LOGICAL LOPROT 
+INTEGER_M :: NIMES
+INTEGER_M :: NFACTD
+INTEGER_M :: NFACTR
+LOGICAL LIMST
+LOGICAL LOPDIL
+LOGICAL LOPROT
 !     ------------------------------------------------------------------
-      END MODULE YOMLFI
+END MODULE YOMLFI

@@ -1,16 +1,17 @@
-      SUBROUTINE CNTACTND
+SUBROUTINE CNTACTND
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NFLEVG
-      USE YOMDYN   , ONLY : TSTEP    ,TDT
-      USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LSIDG    ,LMESSP   ,
-     &            LSITRIC
-      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMZDI   , ONLY : LZDIFF
-      USE YOMNMIA  , ONLY : NACUMTF  ,RTACUMT
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOEPHY   , ONLY : LEPHYS
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NFLEVG
+USE YOMDYN   , ONLY : TSTEP    ,TDT
+USE YOMCT0   , ONLY : NOPGMR   ,LTWOTL   ,LSIDG    ,LMESSP   ,LSITRIC
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMZDI   , ONLY : LZDIFF
+USE YOMNMIA  , ONLY : NACUMTF  ,RTACUMT
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOEPHY   , ONLY : LEPHYS
 
 #ifdef DOC
 
@@ -116,17 +117,26 @@
 !      Modified by D. Dent      97-10-02: replace SECOND with USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISTART, ISTEP, ISTOP, JSTEP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZT1, ZT2, ZTIME
+
 
 !      ----------------------------------------------------------------
 
-      INTERFACE
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
-      CHARACTER*9 CLCONF
-      CHARACTER*39 CLMARK,CLTIME
-      CHARACTER*10 CLTIMEOD
+CHARACTER*9 CLCONF
+CHARACTER*39 CLMARK,CLTIME
+CHARACTER*10 CLTIMEOD
 !   1 : configuration of WRTRA      write the trajectory
 !   2 : configuration of LTINV      inverse Legendre transform
 !   3 : configuration of FTINV      inverse Fourier transform
@@ -144,15 +154,15 @@
 
 
 !     STORE ORIGINAL SETTINGS OF MODEL CONTROL VARIABLES
-      ISTEP  = NSTEP
-      ISTART = NSTAR2
-      ISTOP  = NSTOP2
-      ZTIME  = TSTEP
+ISTEP  = NSTEP
+ISTART = NSTAR2
+ISTOP  = NSTOP2
+ZTIME  = TSTEP
 
 !     SET TIME STEP AND NUMBER OF TIME STEPS
-      NSTAR2 = 0
-      NSTOP2 = NACUMTF
-      TSTEP  = RTACUMT
+NSTAR2 = 0
+NSTOP2 = NACUMTF
+TSTEP  = RTACUMT
 
 !      -----------------------------------------------------------
 
@@ -160,98 +170,95 @@
 !              ------------------------------------------------------------
 
 !*    2.0   zonal diagnostics
-      IF (LZDIFF) THEN
-        IF (LMESSP) THEN
-          CALL ABOR1('CNTACTND: ZODIF0 NOT IMPLEMENTED FOR LMESSP=.T.')
-        ELSE
-          CALL ZODIF0(NFLEVG,1,NDGL)
-        ENDIF
-      ENDIF
+IF (LZDIFF) THEN
+  IF (LMESSP) THEN
+    CALL ABOR1('CNTACTND: ZODIF0 NOT IMPLEMENTED FOR LMESSP=.T.')
+  ELSE
+    CALL ZODIF0(NFLEVG,1,NDGL)
+  ENDIF
+ENDIF
 
 !*    2.1   prints
-      WRITE(UNIT=NULOUT,FMT='( ''  '' )')
-      WRITE(UNIT=NULOUT,FMT='( ''  '' )')
-      WRITE(UNIT=NULOUT,FMT='(
-     &        '' **********************************************'')')
-      WRITE(UNIT=NULOUT,FMT='(
-     &        ''  START OF ACCUMULATION OF DIABATIC TENDENCIES'')')
-      WRITE(UNIT=NULOUT,FMT='(
-     &        '' ****                                      ****'')')
+WRITE(UNIT=NULOUT,FMT='( ''  '' )')
+WRITE(UNIT=NULOUT,FMT='( ''  '' )')
+WRITE(UNIT=NULOUT,FMT='(&
+        &'' **********************************************'')')
+WRITE(UNIT=NULOUT,FMT='(''  START OF ACCUMULATION OF DIABATIC TENDENCIES'')')
+WRITE(UNIT=NULOUT,FMT='(&
+        &'' ****                                      ****'')')
 
 !*    2.2   Direct integration.
-      DO JSTEP=0,NSTOP2-1
-        CALL USER_CLOCK(PTOTAL_CP=ZT1)
-        IF (JSTEP.EQ.0.OR.LTWOTL) THEN
-          TDT=TSTEP
-        ELSE
-          TDT=2.*TSTEP
-        ENDIF
+DO JSTEP=0,NSTOP2-1
+  CALL USER_CLOCK(PTOTAL_CP=ZT1)
+  IF (JSTEP == 0.OR.LTWOTL) THEN
+    TDT=TSTEP
+  ELSE
+    TDT=_TWO_*TSTEP
+  ENDIF
 
 !     The time of the model is kept at its initial value
 !     in order to ensure constant solar zenith angle etc.
-        CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+  CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
-        IF (LSIDG) THEN
-          CALL SUHEG
-        ENDIF
-        IF (LSITRIC.AND.
-     &   (JSTEP.EQ.0.OR.(JSTEP.EQ.1.AND..NOT.LTWOTL))) THEN
-          CALL SUTRIC
-        ENDIF
-        IF (NOPGMR.EQ.2) CALL SUHDU
+  IF (LSIDG) THEN
+    CALL SUHEG
+  ENDIF
+  IF (LSITRIC.AND.(JSTEP == 0.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
+    CALL SUTRIC
+  ENDIF
+  IF (NOPGMR == 2) CALL SUHDU
 
-        NSTEP=JSTEP
-        NSPLI=1
-        IF (LEPHYS.AND.JSTEP.EQ.0) CALL ECRADFR
+  NSTEP=JSTEP
+  NSPLI=1
+  IF (LEPHYS.AND.JSTEP == 0) CALL ECRADFR
 
-        CLCONF(1:8)='0AAA00AA'
+  CLCONF(1:8)='0AAA00AA'
 
 !     Do not carry out the final spectral computations (diffusion,
 !     semi-implict) at the last time step, as the fields at this time
 !     contain acummulated physical tendencies.
-        IF (JSTEP.EQ.NSTOP2-1) THEN
-          CLCONF(9:9)='0'
-        ELSE
-          CLCONF(9:9)='A'
-        ENDIF
+  IF (JSTEP == NSTOP2-1) THEN
+    CLCONF(9:9)='0'
+  ELSE
+    CLCONF(9:9)='A'
+  ENDIF
 
-        CALL STEPO(CLCONF)
+  CALL STEPO(CLCONF)
 
 !     Timing
-        CALL USER_CLOCK(PTOTAL_CP=ZT2)
-        CALL DATE_AND_TIME(TIME=CLTIMEOD)
-        WRITE (UNIT=CLTIME,FMT=998)
-     &   CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
-        WRITE (UNIT=CLMARK,FMT=999) JSTEP,NSTOP2-1
-        WRITE(NULERR,*) CLTIME
-        WRITE(NULERR,*) CLMARK
+  CALL USER_CLOCK(PTOTAL_CP=ZT2)
+  CALL DATE_AND_TIME(TIME=CLTIMEOD)
+  WRITE (UNIT=CLTIME,FMT=998)&
+   &CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
+  WRITE (UNIT=CLMARK,FMT=999) JSTEP,NSTOP2-1
+  WRITE(NULERR,*) CLTIME
+  WRITE(NULERR,*) CLMARK
 
-      ENDDO
+ENDDO
 
 !*    2.3   prints
-      WRITE(UNIT=NULOUT,FMT='(
-     &        '' ****                                      ****'')')
-      WRITE(UNIT=NULOUT,FMT='(
-     &        ''   END  OF ACCUMULATION OF DIABATIC TENDENCIES'')')
-      WRITE(UNIT=NULOUT,FMT='(
-     &        '' **********************************************'')')
-      WRITE(UNIT=NULOUT,FMT='( ''  '' )')
-      WRITE(UNIT=NULOUT,FMT='( ''  '' )')
+WRITE(UNIT=NULOUT,FMT='(&
+        &'' ****                                      ****'')')
+WRITE(UNIT=NULOUT,FMT='(''   END  OF ACCUMULATION OF DIABATIC TENDENCIES'')')
+WRITE(UNIT=NULOUT,FMT='(&
+        &'' **********************************************'')')
+WRITE(UNIT=NULOUT,FMT='( ''  '' )')
+WRITE(UNIT=NULOUT,FMT='( ''  '' )')
 
 !      -----------------------------------------------------------
 
 !*       3.    RESTORE ORIGINAL MODEL-SWITCH SETTINGS.
 !              ---------------------------------------
 
-      NSTEP  = ISTEP
-      NSTAR2 = ISTART
-      NSTOP2 = ISTOP
-      TSTEP  = ZTIME
+NSTEP  = ISTEP
+NSTAR2 = ISTART
+NSTOP2 = ISTOP
+TSTEP  = ZTIME
 
- 998  FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN STEP')
- 999  FORMAT (' INIT., ACC.DIAB.TEND. : STEP : ',I2,' / ',I2)
+998 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN STEP')
+999 FORMAT (' INIT., ACC.DIAB.TEND. : STEP : ',I2,' / ',I2)
 
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CNTACTND
+RETURN
+END SUBROUTINE CNTACTND

@@ -1,4 +1,4 @@
-      SUBROUTINE WRMLPPL(CDCONF)
+SUBROUTINE WRMLPPL(CDCONF)
 
 !**** *WRMLPPL*  - writes out some model level fields 
 
@@ -48,10 +48,14 @@
 !       writing out in GRIB, one for ARPEGE file output)
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      CHARACTER*1 CDCONF
+USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
+
+
+IMPLICIT NONE
+
+CHARACTER*1 CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -60,20 +64,20 @@
 
 
 !*       1.1   GRIB OUTPUT
-      IF(LGRBOP) THEN
-        IF (LFPOS) THEN
-          CALL WRMLFPL(CDCONF)
-        ELSE
-          CALL WRMLPPLG(CDCONF)
-        ENDIF
-      ENDIF   
+IF(LGRBOP) THEN
+  IF (LFPOS) THEN
+    CALL WRMLFPL(CDCONF)
+  ELSE
+    CALL WRMLPPLG(CDCONF)
+  ENDIF
+ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
-      IF(.NOT.LGRBOP) THEN
-        CALL WRMLPPLA(CDCONF)
-      ENDIF
+IF(.NOT.LGRBOP) THEN
+  CALL WRMLPPLA(CDCONF)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE WRMLPPL
+RETURN
+END SUBROUTINE WRMLPPL

@@ -26,7 +26,7 @@
 !***
 !***-----------------------------------------------------------------
 #endif
-      NAMELIST / NAIMPO /
-     &   LAVISO , LAVOLO , LAVORO , LAVOCQ , LAVOAN ,
-     &   NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , NBPLVO , NBSTVO ,
-     &   NINDVO , NBCLVO
+NAMELIST / NAIMPO /&
+  &LAVISO , LAVOLO , LAVORO , LAVOCQ , LAVOAN ,&
+  &NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , NBPLVO , NBSTVO ,&
+  &NINDVO , NBCLVO

@@ -1,4 +1,4 @@
-      SUBROUTINE SUERRORS
+SUBROUTINE SUERRORS
 
 !**** SUBROUTINE SUERRORS - OBSERVATION AND PERSISTENCE ERRORS
 
@@ -32,49 +32,52 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMERR   , ONLY : LERRTHI  ,LERRPWC  ,LHEAREAD ,LRHERRMO ,
-     &            LPERERCO ,LFINERCO
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMERR   , ONLY : LERRTHI  ,LERRPWC  ,LHEAREAD ,LRHERRMO ,&
+            &LPERERCO ,LFINERCO
+USE YOMIOD   , ONLY : NOUT
+
 !*
 
 !        1.       GET ERRORS NAMELIST
 !                 -------------------
 
-      LERRTHI = .FALSE.
-      LERRPWC = .FALSE.
-      LHEAREAD= .FALSE.
-      LRHERRMO= .TRUE.
-      LPERERCO= .FALSE.
-      LFINERCO= .FALSE.
-      CALL READNL('NAMERR')
+
+IMPLICIT NONE
+LERRTHI = .FALSE.
+LERRPWC = .FALSE.
+LHEAREAD= .FALSE.
+LRHERRMO= .TRUE.
+LPERERCO= .FALSE.
+LFINERCO= .FALSE.
+CALL READNL('NAMERR')
 !*
 !-----------------------------------------------------------------------
 
 !        2.       DEFINE PERSISTENCE ERRORS
 !                 -------------------------
 
-      CALL SUPERERR
+CALL SUPERERR
 !*
 !-----------------------------------------------------------------------
 
 !        3.       DEFINE OBSERVATION ERRORS
 !                 -------------------------
 
-      CALL SUOBSERR
+CALL SUOBSERR
 !*
 !-----------------------------------------------------------------------
 
 !        4.       SETUP DONE
 !                 ----------
 
-      WRITE(NOUT,'(''0OBSERVATION AND PERSISTENCE ERRORS SETUP'')')
+WRITE(NOUT,'(''0OBSERVATION AND PERSISTENCE ERRORS SETUP'')')
 !*
 !-----------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUERRORS
+RETURN
+END SUBROUTINE SUERRORS

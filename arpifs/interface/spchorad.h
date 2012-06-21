@@ -1,20 +1,22 @@
-      SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,
-     &                    PSPQ,PSPSV,PSPSP,PSPAUX,PSPTALLG)
+SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
+                    &PSPQ,PSPSV,PSPSP,PSPAUX,PSPTALLG)
 
 
-      USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,
-     &            NSMAX    ,NUMP     ,LGPQ
-      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
-      USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,
-     &            RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,
-     &            LFREIN
-      USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,
-     &            RLAPDI   ,RLAPIN
-      USE YOMNMIA  , ONLY : LNMIRQ
-      USE YOMVAR   , ONLY : LJC
-      USE YOMJG    , ONLY : LFGNMI
-      USE YOMNUD   , ONLY : LNUDG
+#include "tsmbkind.h"
+
+USE YOMMP    , ONLY : MYSETV   ,NPTRLL
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
+            &NSMAX    ,NUMP     ,LGPQ
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
+            &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
+            &LFREIN
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
+            &RLAPDI   ,RLAPIN
+USE YOMNMIA  , ONLY : LNMIRQ
+USE YOMVAR   , ONLY : LJC
+USE YOMJG    , ONLY : LFGNMI
+USE YOMNUD   , ONLY : LNUDG
 
 #ifdef DOC
 
@@ -68,16 +70,19 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
 
-      CHARACTER*1,INTENT(IN) :: CDCONF
-      INTEGER,INTENT(IN)     :: KM,KSTA,KEND
-      REAL,INTENT(INOUT)     :: PSPVOR(:,:)
-      REAL,INTENT(INOUT)     :: PSPDIV(:,:)
-      REAL,INTENT(INOUT)     :: PSPT  (:,:)
-      REAL,INTENT(INOUT)     :: PSPQ  (:,:)
-      REAL,INTENT(INOUT)     :: PSPSV (:,:,:)
-      REAL,INTENT(INOUT)     :: PSPSP (:)
-      REAL,INTENT(INOUT)     :: PSPAUX(:,:,:)
-      REAL,INTENT(IN)        :: PSPTALLG(:,:)
-      END SUBROUTINE SPCHORAD
+IMPLICIT NONE
+
+
+CHARACTER*1,INTENT(IN) :: CDCONF
+INTEGER_M,INTENT(IN)     :: KM,KSTA,KEND
+REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
+REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
+REAL_B,INTENT(INOUT)     :: PSPT  (:,:)
+REAL_B,INTENT(INOUT)     :: PSPQ  (:,:)
+REAL_B,INTENT(INOUT)     :: PSPSV (:,:,:)
+REAL_B,INTENT(INOUT)     :: PSPSP (:)
+REAL_B,INTENT(INOUT)     :: PSPAUX(:,:,:)
+REAL_B,INTENT(IN)        :: PSPTALLG(:,:)
+
+END SUBROUTINE SPCHORAD

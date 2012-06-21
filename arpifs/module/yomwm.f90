@@ -1,7 +1,11 @@
-      MODULE YOMWM
+MODULE YOMWM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------
 
@@ -10,11 +14,11 @@
 
 ! FTHSOR(NGPTOT)           LONG WAVES RADIATION FLUX AT THE TOP
 
-      REAL,ALLOCATABLE:: FTHSOR(:) 
+REAL_B,ALLOCATABLE:: FTHSOR(:)
 
 
 
 
 !    -----------------------------------------------------------------
 
-      END MODULE YOMWM
+END MODULE YOMWM

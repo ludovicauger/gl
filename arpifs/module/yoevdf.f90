@@ -1,32 +1,36 @@
-      MODULE YOEVDF
+MODULE YOEVDF
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     ------------------------------------------------------------------
 
-      REAL RLAM 
-      REAL RKAP 
-      REAL RCHAR 
-      REAL RVDIFTS 
-      REAL RTFREEZ 
-      REAL RZ0ICE 
-      REAL REPDU2 
-      REAL REPUST 
-      REAL RSEZ0H 
-      REAL RSEZ0Q 
-      REAL RNUM 
-      REAL RNUH 
-      REAL RNUQ 
-      REAL RENTR 
-      REAL RPAR 
-      REAL RPAR1 
-      REAL RPARSRF 
-      REAL RPARZI 
-      REAL RLAMSK 
-      LOGICAL LELWDD 
+REAL_B :: RLAM
+REAL_B :: RKAP
+REAL_B :: RCHAR
+REAL_B :: RVDIFTS
+REAL_B :: RTFREEZ
+REAL_B :: RZ0ICE
+REAL_B :: REPDU2
+REAL_B :: REPUST
+REAL_B :: RSEZ0H
+REAL_B :: RSEZ0Q
+REAL_B :: RNUM
+REAL_B :: RNUH
+REAL_B :: RNUQ
+REAL_B :: RENTR
+REAL_B :: RPAR
+REAL_B :: RPAR1
+REAL_B :: RPARSRF
+REAL_B :: RPARZI
+REAL_B :: RLAMSK
+LOGICAL LELWDD
 
 !*     *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     FOR THE COMPUTATION OF VERTICAL DIFFUSION
@@ -64,4 +68,4 @@
 !     *LELWDD*    LOGICAL  *TRUE WHEN LONGWAVE DOWNWARD DERIVATIVE IS
 !                           FOR SKIN TEMPERATURE  
 !     ------------------------------------------------------------------
-      END MODULE YOEVDF
+END MODULE YOEVDF

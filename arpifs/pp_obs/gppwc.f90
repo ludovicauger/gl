@@ -1,4 +1,4 @@
-      SUBROUTINE GPPWC(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
+SUBROUTINE GPPWC(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
 
 !**** *GPPWC* - Computes half level PWC.
 
@@ -46,31 +46,50 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPPM
-      USE YOMCST   , ONLY : RG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PWCH  (KPROMA,0:KFLEV)
-      REAL PQ    (KPROMA,  KFLEV)
-      REAL PRXP(KPROMA,0:KFLEV,NPPM)
+USE YOMDIM   , ONLY : NPPM
+USE YOMCST   , ONLY : RG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
+REAL_B :: PWCH  (KPROMA,0:KFLEV)
+REAL_B :: PQ    (KPROMA,  KFLEV)
+REAL_B :: PRXP(KPROMA,0:KFLEV,NPPM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDELP, ZRGI
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
 !              -----------------------
 
-      ZRGI=1./RG
-      DO JL=KSTART,KPROF
-        PWCH(JL,0)=0.
-      ENDDO
-      DO JLEV=1,KFLEV
-        DO JL=KSTART,KPROF
-          ZDELP=PRXP(JL,JLEV,1)-PRXP(JL,JLEV-1,1)
-          PWCH(JL,JLEV)=PWCH(JL,JLEV-1)+PQ(JL,JLEV)*ZDELP*ZRGI
-        ENDDO
-      ENDDO
+ZRGI=_ONE_/RG
+DO JL=KSTART,KPROF
+  PWCH(JL,0)=_ZERO_
+ENDDO
+DO JLEV=1,KFLEV
+  DO JL=KSTART,KPROF
+    ZDELP=PRXP(JL,JLEV,1)-PRXP(JL,JLEV-1,1)
+    PWCH(JL,JLEV)=PWCH(JL,JLEV-1)+PQ(JL,JLEV)*ZDELP*ZRGI
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPPWC
+RETURN
+END SUBROUTINE GPPWC

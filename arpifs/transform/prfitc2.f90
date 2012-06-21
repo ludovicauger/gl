@@ -1,10 +1,11 @@
-      SUBROUTINE PRFITC2(LDIO,KM,KSTAB,KLENB,KLENGPB
-     &                  ,PGPB,PBUF,PAIA,PSIA)
+SUBROUTINE PRFITC2(LDIO,KM,KSTAB,KLENB,KLENGPB,PGPB,PBUF,PAIA,PSIA)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
-     &            NGTC     ,NLED1    ,NLEDTC2
-      USE YOMGEM   , ONLY : NDGLU
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,&
+            &NGTC     ,NLED1    ,NLEDTC2
+USE YOMGEM   , ONLY : NDGLU
 
 #ifdef DOC
 
@@ -87,15 +88,31 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KLENGPB
+INTEGER_M :: KM
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIO
+
+
 
 !     INPUT:
-      INTEGER,INTENT(IN) :: KSTAB(NDGSA:NDGEN)
-      REAL,INTENT(IN) :: PGPB(KLENGPB)
-      REAL,INTENT(IN) :: PBUF(KLENB,NDGL)
+INTEGER_M,INTENT(IN) :: KSTAB(NDGSA:NDGEN)
+REAL_B,INTENT(IN) :: PGPB(KLENGPB)
+REAL_B,INTENT(IN) :: PBUF(KLENB,NDGL)
 !     OUTPUT:
-      REAL,INTENT(OUT) :: PAIA(0:NLED1,NLEDTC2)
-      REAL,INTENT(OUT) :: PSIA(0:NLED1,NLEDTC2)
+REAL_B,INTENT(OUT) :: PAIA(0:NLED1,NLEDTC2)
+REAL_B,INTENT(OUT) :: PSIA(0:NLED1,NLEDTC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLDS
+
 !     Interface not yet coded.
 
 !     ------------------------------------------------------------------
@@ -116,12 +133,12 @@
 !*       2.    EXTRACT SYM./ANTISYM. FIELDS FROM TIME T+1.
 !              -------------------------------------------
 
-      IFLDS=NGTC
-      CALL PRFITC2B(KM,LDIO,IFLDS,NDGL,NDGNH,NDGSA,NDGEN
-     &             ,NDGLU(KM),NLED1,NLEDTC2,KSTAB,KLENB,KLENGPB
-     &             ,PGPB,PBUF,PAIA,PSIA)
+IFLDS=NGTC
+CALL PRFITC2B(KM,LDIO,IFLDS,NDGL,NDGNH,NDGSA,NDGEN &
+             &,NDGLU(KM),NLED1,NLEDTC2,KSTAB,KLENB,KLENGPB &
+             &,PGPB,PBUF,PAIA,PSIA)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRFITC2
+RETURN
+END SUBROUTINE PRFITC2

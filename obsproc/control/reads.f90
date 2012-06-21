@@ -1,4 +1,4 @@
-      SUBROUTINE READS(KUNIT,PA,KLEN)
+SUBROUTINE READS(KUNIT,PA,KLEN)
 
 !**** SUBROUTINE READS - READ RECORD FROM SEQUENTIAL FILE
 
@@ -27,25 +27,33 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PA(KLEN)
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEN
+INTEGER_M :: KUNIT
+
+REAL_B ::PA(KLEN)
 
 !-----------------------------------------------------------------------
 
 !*       1.       READ A RECORD
 !                 -------------
 
-      WRITE(NOUT,'(''0ERROR IN SUBROUTINE READS'')')  
-      WRITE(NOUT,'('' BUFFER IN/OUT OPTION IS TAKEN AWAY'')')  
-      CALL ENDRUN
+WRITE(NOUT,'(''0ERROR IN SUBROUTINE READS'')')
+WRITE(NOUT,'('' BUFFER IN/OUT OPTION IS TAKEN AWAY'')')
+CALL ABOR1('SUBROUTINE READS')
 
 !*          1.1   READ IT
 #ifdef CRAY
-      BUFFER IN(KUNIT,1) (PA(1),PA(KLEN))
+BUFFER IN(KUNIT,1) (PA(1),PA(KLEN))
 #endif
 
-      RETURN
-      END SUBROUTINE READS
+RETURN
+END SUBROUTINE READS

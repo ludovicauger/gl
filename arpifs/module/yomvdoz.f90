@@ -1,7 +1,11 @@
-      MODULE YOMVDOZ
+MODULE YOMVDOZ
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 ! --------------------------------------------------------------------
 !            L'OBJET DE CE  EST DE FOURNIR
@@ -47,29 +51,29 @@
 !  CETTE TAILLE A ETE ELARGIE, EN FAIT LA DIMENSION DES TABLEAUX
 !  EST LE NOMBRE DE CLASSES DE VEGETATION.
 
-      REAL VDHJS(99) 
-      REAL VDHJH(99) 
-      REAL VDHNS(99) 
-      REAL VDHNH(99) 
-      REAL VDPJS(99) 
-      REAL VDPJH(99) 
-      REAL VDPNS(99) 
-      REAL VDPNH(99) 
-      REAL VDEJS(99) 
-      REAL VDEJH(99) 
-      REAL VDENS(99) 
-      REAL VDENH(99) 
-      REAL VDAJS(99) 
-      REAL VDAJH(99) 
-      REAL VDANS(99) 
-      REAL VDANH(99) 
-      REAL VDNJS(99) 
-      REAL VDNJH(99) 
-      REAL VDNNS(99) 
-      REAL VDNNH(99) 
-      REAL VOZNJ 
-      REAL VOZHS 
-      LOGICAL LRDIFOZ 
-      LOGICAL LRDEPOZ 
+REAL_B :: VDHJS(99)
+REAL_B :: VDHJH(99)
+REAL_B :: VDHNS(99)
+REAL_B :: VDHNH(99)
+REAL_B :: VDPJS(99)
+REAL_B :: VDPJH(99)
+REAL_B :: VDPNS(99)
+REAL_B :: VDPNH(99)
+REAL_B :: VDEJS(99)
+REAL_B :: VDEJH(99)
+REAL_B :: VDENS(99)
+REAL_B :: VDENH(99)
+REAL_B :: VDAJS(99)
+REAL_B :: VDAJH(99)
+REAL_B :: VDANS(99)
+REAL_B :: VDANH(99)
+REAL_B :: VDNJS(99)
+REAL_B :: VDNJH(99)
+REAL_B :: VDNNS(99)
+REAL_B :: VDNNH(99)
+REAL_B :: VOZNJ
+REAL_B :: VOZHS
+LOGICAL LRDIFOZ
+LOGICAL LRDEPOZ
 !   ---------------------------------------------------------------------
-      END MODULE YOMVDOZ
+END MODULE YOMVDOZ

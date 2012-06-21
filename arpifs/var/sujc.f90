@@ -1,4 +1,4 @@
-      SUBROUTINE SUJC
+SUBROUTINE SUJC
 
 !**** *SUJC*   - Routine to initialize cost function common - YOMCOSJC
 !*               weak constraint
@@ -39,25 +39,29 @@
 !        E. Holm    : 97-12-15  Ozone included
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NF3D     ,NFD2D    ,NUMP
-      USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,
-     &            NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
-      USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NF3D     ,NFD2D    ,NUMP
+USE YOMCOS   , ONLY : NGMCOS   ,NGSJGPNT ,NGSVRPNT ,NGSDVPNT ,&
+            &NGSTTPNT ,NGSQQPNT ,NGSO3PNT ,NGSPSPNT
+USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    RESET COST FUNCTION to 0.
 !              -------------------------
 
-      FJCCOST(:,:)=0.
+FJCCOST(:,:)=_ZERO_
 
 !      -----------------------------------------------------------
 
 !*       2.    CONTROL OF THE COST FUNCTION
 !              ----------------------------
 
-      RINCLJC(:)=0.
+RINCLJC(:)=_ZERO_
 
 !      -----------------------------------------------------------
 
@@ -66,41 +70,41 @@
 
 !*    3.1   VORTICITY
 
-      IF(NGMCOS(NGSJGPNT,NGSVRPNT).EQ.2) THEN
-        RINCLJC(1)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSVRPNT) == 2) THEN
+  RINCLJC(1)=_ONE_
+ENDIF
 
 !*    3.2   DIVERGENCE
 
-      IF(NGMCOS(NGSJGPNT,NGSDVPNT).EQ.2) THEN
-        RINCLJC(2)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSDVPNT) == 2) THEN
+  RINCLJC(2)=_ONE_
+ENDIF
 
 !*    3.3   TEMPERATURE
 
-      IF(NGMCOS(NGSJGPNT,NGSTTPNT).EQ.2) THEN
-        RINCLJC(3)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSTTPNT) == 2) THEN
+  RINCLJC(3)=_ONE_
+ENDIF
 
 !*    3.4   SPECIFIC HUMIDITY
 
-      IF(NGMCOS(NGSJGPNT,NGSQQPNT).EQ.2) THEN
-        RINCLJC(4)=0.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSQQPNT) == 2) THEN
+  RINCLJC(4)=_ZERO_
+ENDIF
 
 !*    3.5   OZONE
 
-      IF(NGMCOS(NGSJGPNT,NGSO3PNT).EQ.2) THEN
-        RINCLJC(5)=0.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSO3PNT) == 2) THEN
+  RINCLJC(5)=_ZERO_
+ENDIF
 
 !*    3.6   SURFACE PRESSURE
 
-      IF(NGMCOS(NGSJGPNT,NGSPSPNT).EQ.2) THEN
-        RINCLJC(NF3D+1)=1.
-      ENDIF
+IF(NGMCOS(NGSJGPNT,NGSPSPNT) == 2) THEN
+  RINCLJC(NF3D+1)=_ONE_
+ENDIF
 
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUJC
+RETURN
+END SUBROUTINE SUJC

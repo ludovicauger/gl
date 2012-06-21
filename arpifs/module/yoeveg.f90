@@ -1,31 +1,35 @@
-      MODULE YOEVEG
+MODULE YOEVEG
 
-      USE PARDIM
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIM
+
+
+IMPLICIT NONE
+
+SAVE
 
 !       ----------------------------------------------------------------
 !**    ** *YOEVEG* CONTAINS CONSTANTS VEGETATION PARAMETERS
 !       ----------------------------------------------------------------
 
-      REAL RCVA 
-      REAL RCVB 
-      REAL RCVC 
-      REAL RCVBC 
-      REAL RVLT 
-      REAL RVXPKLT 
-      REAL RVXMKLT 
-      REAL RVKC 
-      REAL RVABC 
-      REAL RVRAD 
-      REAL RVINTER 
-      REAL RVZ0SN 
-      REAL RCEPSW 
-      REAL REPSR 
-      REAL REPEVAP 
+REAL_B :: RCVA
+REAL_B :: RCVB
+REAL_B :: RCVC
+REAL_B :: RCVBC
+REAL_B :: RVLT
+REAL_B :: RVXPKLT
+REAL_B :: RVXMKLT
+REAL_B :: RVKC
+REAL_B :: RVABC
+REAL_B :: RVRAD
+REAL_B :: RVINTER
+REAL_B :: RVZ0SN
+REAL_B :: RCEPSW
+REAL_B :: REPSR
+REAL_B :: REPEVAP
 
-      REAL RVROOTSA(JPCSS) 
+REAL_B :: RVROOTSA(JPCSS)
 !*     *YOEVEG* CONTAINS VEGETATION PARAMETERS,
 !     USED IN *VDF...* AND *SRF...*.
 
@@ -53,4 +57,4 @@
 !                          THE CANOPY RESISTANCE COMPUTATION
 !     *REPEVAP*   REAL     *MINIMUM ATMOSPHERIC DEMAND
 !     ------------------------------------------------------------------
-      END MODULE YOEVEG
+END MODULE YOEVEG

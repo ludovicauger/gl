@@ -1,14 +1,14 @@
-      SUBROUTINE SC2WRF(LDIO,CDCONF,KGL1,KGL2,KSTAB,KLENB,
-     &                  KFIELDS,PGA,PGPB,KLENGPB)
+SUBROUTINE SC2WRF(LDIO,CDCONF,KGL1,KGL2,KSTAB,KLENB,KFIELDS,PGA,PGPB,KLENGPB)
 
-      USE YOMDIM   , ONLY : NPROMAG  ,NSTALB   ,NSTAUB
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMGEM   , ONLY : NMEN
-      USE YOMIOS   , ONLY : NIOFOU1  ,NUBLDTCA ,NUBLDTCB ,NUBLDTCC ,
-     &            NUBLDTCP
-      USE YOMSC2   , ONLY : NSTABUF
-      USE YOMGT0B  , ONLY : NSTAGT1B ,MSTABF   ,NPNTGTB0
-      USE YOMMP    , ONLY : NPROCM
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NPROMAG  ,NSTALB   ,NSTAUB
+USE YOMCT0   , ONLY : LMESSP
+USE YOMGEM   , ONLY : NMEN
+USE YOMIOS   , ONLY : NIOFOU1  ,NUBLDTCA ,NUBLDTCB ,NUBLDTCC ,NUBLDTCP
+USE YOMSC2   , ONLY : NSTABUF
+USE YOMGT0B  , ONLY : NSTAGT1B ,MSTABF   ,NPNTGTB0
+USE YOMMP    , ONLY : NPROCM
 
 #ifdef DOC
 
@@ -58,18 +58,24 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
-      CHARACTER*1 CDCONF
-      LOGICAL,INTENT(IN)  :: LDIO
-      INTEGER,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KLENGPB
-      INTEGER,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-      REAL   ,INTENT(IN)  :: PGA(NPROMAG,KFIELDS)
-      REAL   ,INTENT(OUT) :: PGPB(:)  
+
+CHARACTER*1 CDCONF
+LOGICAL,INTENT(IN)  :: LDIO
+INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KLENGPB
+INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
+REAL_B   ,INTENT(IN)  :: PGA(NPROMAG,KFIELDS)
+REAL_B   ,INTENT(OUT) :: PGPB(:)
 ! === END OF INTERFACE BLOCK ===
-      REAL ZDFBUF(KLENB)
-      INTEGER LOC
+REAL_B :: ZDFBUF(KLENB)
+INTEGER_M :: LOC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, ILEN, IPROC, IR, IREC, ISTA, ISTRIDE, IZDFBUF, JF, JGL, JM
+
 
 !     ------------------------------------------------------------------
 
@@ -77,7 +83,7 @@
 !*       1.    MAIN LOOP OVER LATITUDES.
 !              -------------------------
 
-      DO JGL=KGL1,KGL2
+DO JGL=KGL1,KGL2
 
 !     ------------------------------------------------------------------
 
@@ -85,73 +91,73 @@
 !*       2.    COPY ALL VARIABLES FROM T+DT ARRAY.
 !              -----------------------------------
 
-        IF(CDCONF.EQ.'A') THEN
-          ISTRIDE=NUBLDTCA
-        ELSEIF(CDCONF.EQ.'B') THEN
-          ISTRIDE=NUBLDTCB
-        ELSEIF(CDCONF.EQ.'C') THEN
-          ISTRIDE=NUBLDTCC
-        ELSEIF(CDCONF.EQ.'P') THEN
-          ISTRIDE=NUBLDTCP
-        ELSE
-          ISTRIDE=-999
-          CALL ABOR1(' SC2WRF - UNKNOWN CONFIGURATION ')
-        ENDIF
+  IF(CDCONF == 'A') THEN
+    ISTRIDE=NUBLDTCA
+  ELSEIF(CDCONF == 'B') THEN
+    ISTRIDE=NUBLDTCB
+  ELSEIF(CDCONF == 'C') THEN
+    ISTRIDE=NUBLDTCC
+  ELSEIF(CDCONF == 'P') THEN
+    ISTRIDE=NUBLDTCP
+  ELSE
+    ISTRIDE=-999
+    CALL ABOR1(' SC2WRF - UNKNOWN CONFIGURATION ')
+  ENDIF
 
-        IF(LDIO) THEN
-          DO JM=0,NMEN(JGL)
-            IR=2*JM+1+NSTABUF(JGL)
-            II=IR+1
+  IF(LDIO) THEN
+    DO JM=0,NMEN(JGL)
+      IR=2*JM+1+NSTABUF(JGL)
+      II=IR+1
 !DIR$     IVDEP
 !OCL NOVREC
 !CDIR VECTOR,NODEP
-            DO JF=1,KFIELDS
-              ZDFBUF(JM*ISTRIDE+2*JF-1) =PGA(IR,JF)
-              ZDFBUF(JM*ISTRIDE+2*JF  ) =PGA(II,JF)
-            ENDDO
-          ENDDO
-        ELSEIF(.NOT.LMESSP) THEN
-          DO JM=0,NMEN(JGL)
-            IR=2*JM+1+NSTABUF(JGL)
-            II=IR+1
+      DO JF=1,KFIELDS
+        ZDFBUF(JM*ISTRIDE+2*JF-1) =PGA(IR,JF)
+        ZDFBUF(JM*ISTRIDE+2*JF  ) =PGA(II,JF)
+      ENDDO
+    ENDDO
+  ELSEIF(.NOT.LMESSP) THEN
+    DO JM=0,NMEN(JGL)
+      IR=2*JM+1+NSTABUF(JGL)
+      II=IR+1
 !DIR$    IVDEP
 !OCL NOVREC
 !CDIR VECTOR,NODEP
-            DO JF=1,KFIELDS
-              PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF-1) =PGA(IR,JF)
-              PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF  ) =PGA(II,JF)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JM=0,NMEN(JGL)
-            IPROC=NPROCM(JM)
-            IR=2*JM+1+NSTABUF(JGL)
-            II=IR+1
+      DO JF=1,KFIELDS
+        PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF-1) =PGA(IR,JF)
+        PGPB(KSTAB(JGL)+JM*ISTRIDE+2*JF  ) =PGA(II,JF)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JM=0,NMEN(JGL)
+      IPROC=NPROCM(JM)
+      IR=2*JM+1+NSTABUF(JGL)
+      II=IR+1
 !DIR$    IVDEP
 !OCL NOVREC
-            ISTA=(NSTAGT1B(MSTABF(IPROC))+NPNTGTB0(JM,JGL))*2*KFIELDS
+      ISTA=(NSTAGT1B(MSTABF(IPROC))+NPNTGTB0(JM,JGL))*2*KFIELDS
 !CDIR VECTOR,NODEP
-            DO JF=1,KFIELDS
-              PGPB(ISTA+2*JF-1) =PGA(IR,JF)
-              PGPB(ISTA+2*JF  ) =PGA(II,JF)
-            ENDDO
-          ENDDO
-        ENDIF
+      DO JF=1,KFIELDS
+        PGPB(ISTA+2*JF-1) =PGA(IR,JF)
+        PGPB(ISTA+2*JF  ) =PGA(II,JF)
+      ENDDO
+    ENDDO
+  ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3.    WRITE OUT BUFFER.
 !              -----------------
-        IF(LDIO) THEN
-          IZDFBUF=LOC(ZDFBUF)
-          ILEN=(NMEN(JGL)+1)*ISTRIDE
-          IREC=JGL
-          CALL MIOWRITE(NIOFOU1,IREC,ILEN,IZDFBUF,'WAIT')
-        ENDIF
+  IF(LDIO) THEN
+    IZDFBUF=LOC(ZDFBUF)
+    ILEN=(NMEN(JGL)+1)*ISTRIDE
+    IREC=JGL
+    CALL MIOWRITE(NIOFOU1,IREC,ILEN,IZDFBUF,'WAIT')
+  ENDIF
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SC2WRF
+RETURN
+END SUBROUTINE SC2WRF

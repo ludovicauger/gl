@@ -1,16 +1,17 @@
-      SUBROUTINE SPC2(CDCONF,KM)
+SUBROUTINE SPC2(CDCONF,KM)
 
 
-      USE YOMDIM   , ONLY : NSMAX
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LSLAG    ,LSIDG    ,
-     &            LTWOTL
-      USE YOMCST   , ONLY : ROMEGA
-      USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHU     ,
-     &            SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,
-     &            BETADT   ,REFGEO   ,VESL     ,LIMPF    ,XIDT
-      USE YOMLAP   , ONLY : NASM0    ,NSE0     ,RLAPDI   ,RLAPIN
-      USE YOMGEM   , ONLY : RSTRET
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LSLAG    ,LSIDG    ,LTWOTL
+USE YOMCST   , ONLY : ROMEGA
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHU     ,&
+            &SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,&
+            &BETADT   ,REFGEO   ,VESL     ,LIMPF    ,XIDT
+USE YOMLAP   , ONLY : NASM0    ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
 
@@ -76,46 +77,63 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
 
-      CHARACTER*1 CDCONF
+IMPLICIT NONE
 
-      REAL ZSPDIV(KM:NSMAX,2)
-      REAL ZSPVOR(KM:NSMAX,2)
-      REAL ZSPDIVG(KM:NSMAX,2)
-      REAL ZSPSP(KM:NSMAX,2)
 
-      REAL ZSDIV(KM:NSMAX,2)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
 
-      REAL ZSPX(3,KM:NSMAX,2)
-      REAL ZSPY(3,KM:NSMAX,2)
 
-      REAL ZALPHA (KM:NSMAX+1)
-      REAL ZDENIM (KM:NSMAX+1)
-      REAL ZEPSI  (KM:NSMAX)
-      REAL ZFPLUS (KM:NSMAX+1)
-      REAL ZFMINUS(KM:NSMAX+1)
 
-      REAL ZY(2,KM:NSMAX)
-      REAL ZX(2,KM:NSMAX)
+CHARACTER*1 CDCONF
+
+REAL_B :: ZSPDIV(KM:NSMAX,2)
+REAL_B :: ZSPVOR(KM:NSMAX,2)
+REAL_B :: ZSPDIVG(KM:NSMAX,2)
+REAL_B :: ZSPSP(KM:NSMAX,2)
+
+REAL_B :: ZSDIV(KM:NSMAX,2)
+
+REAL_B :: ZSPX(3,KM:NSMAX,2)
+REAL_B :: ZSPY(3,KM:NSMAX,2)
+
+REAL_B :: ZALPHA (KM:NSMAX+1)
+REAL_B :: ZDENIM (KM:NSMAX+1)
+REAL_B :: ZEPSI  (KM:NSMAX)
+REAL_B :: ZFPLUS (KM:NSMAX+1)
+REAL_B :: ZFMINUS(KM:NSMAX+1)
+
+REAL_B :: ZY(2,KM:NSMAX)
+REAL_B :: ZX(2,KM:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, IL, ILO, IS0, IS02, ISE, JI, JL, JN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGRW, LLSHW, LLVEQ
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
+
 
 
 !     II=1 if KM=0, II=2 if KM different from 0.
-      II=1+MIN(1,IABS(KM))
-      IS0=NSE0(KM)
-      IS02=0
+II=1+MIN(1,IABS(KM))
+IS0=NSE0(KM)
+IS02=0
 
-      LLSHW=NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.
-     &      NCONF.EQ.421.OR.NCONF.EQ.521.OR.NCONF.EQ.621.OR.
-     &      NCONF.EQ.821
-      LLVEQ=NCONF.EQ.202.OR.NCONF.EQ.122.OR.NCONF.EQ.322.OR.
-     &      NCONF.EQ.422.OR.NCONF.EQ.522.OR.NCONF.EQ.622
-      LLGRW=NCONF.EQ.203.OR.NCONF.EQ.123.OR.NCONF.EQ.323.OR.
-     &      NCONF.EQ.423.OR.NCONF.EQ.523.OR.NCONF.EQ.623
+LLSHW=NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.&
+      &NCONF == 421.OR.NCONF == 521.OR.NCONF == 621.OR.&
+      &NCONF == 821
+LLVEQ=NCONF == 202.OR.NCONF == 122.OR.NCONF == 322.OR.&
+      &NCONF == 422.OR.NCONF == 522.OR.NCONF == 622
+LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
+      &NCONF == 423.OR.NCONF == 523.OR.NCONF == 623
 
-      IF(.NOT.(LLSHW.OR.LLVEQ.OR.LLGRW))THEN
-        CALL ABOR1(' = SPC2 = ERROR NCONF ')
-      ENDIF
+IF(.NOT.(LLSHW.OR.LLVEQ.OR.LLGRW))THEN
+  CALL ABOR1(' = SPC2 = ERROR NCONF ')
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -123,14 +141,14 @@
 !              ------------------------
 
 
-      DO JI=1,II
-        DO JN=KM,NSMAX
-          ISE=NASM0(KM)+(JN-KM)*2+JI-1
-          ZSPDIV(JN,JI)=SPDIV(1,ISE)
-          ZSPVOR(JN,JI)=SPVOR(1,ISE)
-          ZSPSP(JN,JI)=SPSP(ISE)
-        ENDDO
-      ENDDO
+DO JI=1,II
+  DO JN=KM,NSMAX
+    ISE=NASM0(KM)+(JN-KM)*2+JI-1
+    ZSPDIV(JN,JI)=SPDIV(1,ISE)
+    ZSPVOR(JN,JI)=SPVOR(1,ISE)
+    ZSPSP(JN,JI)=SPSP(ISE)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -138,213 +156,206 @@
 !              ------------------------------------------------------------
 
 
-      IF(CDCONF.EQ.'A'.OR.CDCONF.EQ.'I')THEN
-        IF (LLSHW) THEN
+IF(CDCONF == 'A'.OR.CDCONF == 'I')THEN
+  IF (LLSHW) THEN
 
 !*      2.1  Preliminary initialisations.
 
 
-          IF (LSLAG) THEN
-            ZBDT=(1.+VESL)*0.5*TDT*BETADT
-          ELSE
-            ZBDT=0.5*TDT*BETADT
-          ENDIF
-          ZBDT2=(ZBDT*RSTRET)**2
+    IF (LSLAG) THEN
+      ZBDT=(_ONE_+VESL)*_HALF_*TDT*BETADT
+    ELSE
+      ZBDT=_HALF_*TDT*BETADT
+    ENDIF
+    ZBDT2=(ZBDT*RSTRET)**2
 
 !            Set up helper arrays for implicit Coriolis case
 
-          IF (LIMPF) THEN
-            ZEM=REAL(KM)
-            ZAL=2.0*ZBDT*ROMEGA*ZEM
-            ILO=KM
-            IF (KM.EQ.0) THEN
-              ZALPHA(0)=0.0
-              ZDENIM(0)=0.0
-              ZEPSI(0)=0.0
-              ILO=1
-            ENDIF
-            DO JL=ILO,NSMAX
-              ZEN=REAL(JL)
-              ZALPHA(JL)=ZAL/(ZEN*(ZEN+1.0))
-              ZDENIM(JL)=1.0/(1.0+ZALPHA(JL)**2)
-              ZEPSI(JL)=SQRT((ZEN*ZEN-ZEM*ZEM)/(4.0*ZEN*ZEN-1.0))
-            ENDDO
-            ZALPHA(NSMAX+1)=0.0
-            ZDENIM(NSMAX+1)=0.0
+    IF (LIMPF) THEN
+      ZEM=REAL(KM,JPRB)
+      ZAL=_TWO_*ZBDT*ROMEGA*ZEM
+      ILO=KM
+      IF (KM == 0) THEN
+        ZALPHA(0)=_ZERO_
+        ZDENIM(0)=_ZERO_
+        ZEPSI(0)=_ZERO_
+        ILO=1
+      ENDIF
+      DO JL=ILO,NSMAX
+        ZEN=REAL(JL,JPRB)
+        ZALPHA(JL)=ZAL/(ZEN*(ZEN+_ONE_))
+        ZDENIM(JL)=_ONE_/(_ONE_+ZALPHA(JL)**2)
+        ZEPSI(JL)=SQRT((ZEN*ZEN-ZEM*ZEM)/(4.0_JPRB*ZEN*ZEN-_ONE_))
+      ENDDO
+      ZALPHA(NSMAX+1)=_ZERO_
+      ZDENIM(NSMAX+1)=_ZERO_
 
-            IF (KM.EQ.0) THEN
-              ZFPLUS(0)=0.0
-              ZFMINUS(0)=0.0
-            ENDIF
-            ZF=2.0*ZBDT*ROMEGA
-            DO JL=ILO,NSMAX-1
-              ZEN=REAL(JL)
-              ZFPLUS(JL)=ZF*ZEN*ZEPSI(JL+1)/(ZEN+1.0)
-              ZFMINUS(JL)=ZF*(ZEN+1.0)*ZEPSI(JL)/ZEN
-            ENDDO
-            ZEN=REAL(NSMAX)
-            ZFPLUS(NSMAX)=0.0
-            ZFMINUS(NSMAX)=ZF*(ZEN+1.0)*ZEPSI(NSMAX)/ZEN
-            ZFPLUS(NSMAX+1)=0.0
-            ZFMINUS(NSMAX+1)=0.0
-          ENDIF
+      IF (KM == 0) THEN
+        ZFPLUS(0)=_ZERO_
+        ZFMINUS(0)=_ZERO_
+      ENDIF
+      ZF=_TWO_*ZBDT*ROMEGA
+      DO JL=ILO,NSMAX-1
+        ZEN=REAL(JL,JPRB)
+        ZFPLUS(JL)=ZF*ZEN*ZEPSI(JL+1)/(ZEN+_ONE_)
+        ZFMINUS(JL)=ZF*(ZEN+_ONE_)*ZEPSI(JL)/ZEN
+      ENDDO
+      ZEN=REAL(NSMAX,JPRB)
+      ZFPLUS(NSMAX)=_ZERO_
+      ZFMINUS(NSMAX)=ZF*(ZEN+_ONE_)*ZEPSI(NSMAX)/ZEN
+      ZFPLUS(NSMAX+1)=_ZERO_
+      ZFMINUS(NSMAX+1)=_ZERO_
+    ENDIF
 
 !*      2.2  Computes right-hand side of Helmholtz equation.
 
 
-          IF (LSIDG) THEN
-            DO JI=1,II
-              IF (KM.GT.0) THEN
-                DO JN=KM,NSMAX
-                  ZSDIV(JN,JI)=RLAPIN(JN)*ZSPDIV(JN,JI)
-     &             -ZBDT*ZSPSP(JN,JI)
-                ENDDO
-              ELSEIF (KM.EQ.0) THEN
-                DO JN=KM,NSMAX
-                  ZSDIV(JN,JI)=ZSPDIV(JN,JI)
-     &             -ZBDT*RLAPDI(JN)*ZSPSP(JN,JI)
-                ENDDO
-              ENDIF
-            ENDDO
-          ELSE
-            DO JI=1,II
-              DO JN=KM,NSMAX
-                ZSDIV(JN,JI)=ZSPDIV(JN,JI)-ZBDT*RLAPDI(JN)*ZSPSP(JN,JI)
-              ENDDO
-            ENDDO
-          ENDIF
+    IF (LSIDG) THEN
+      DO JI=1,II
+        IF (KM > 0) THEN
+          DO JN=KM,NSMAX
+            ZSDIV(JN,JI)=RLAPIN(JN)*ZSPDIV(JN,JI)-ZBDT*ZSPSP(JN,JI)
+          ENDDO
+        ELSEIF (KM == 0) THEN
+          DO JN=KM,NSMAX
+            ZSDIV(JN,JI)=ZSPDIV(JN,JI)-ZBDT*RLAPDI(JN)*ZSPSP(JN,JI)
+          ENDDO
+        ENDIF
+      ENDDO
+    ELSE
+      DO JI=1,II
+        DO JN=KM,NSMAX
+          ZSDIV(JN,JI)=ZSPDIV(JN,JI)-ZBDT*RLAPDI(JN)*ZSPSP(JN,JI)
+        ENDDO
+      ENDDO
+    ENDIF
 
 !        For implicit Coriolis case, multiply rhs of vorticity equn by INV[J]
 !        Careful : LIMPF assumes all n-values are available !
 
-          IF (LIMPF) THEN
-            IF (KM.GT.0) THEN
-              DO JN=KM,NSMAX
-                ZTEMP=ZDENIM(JN)*(ZSPVOR(JN,2)
-     &                   +ZALPHA(JN)*ZSPVOR(JN,1))
-                ZSPVOR(JN,1)=ZDENIM(JN)*(ZSPVOR(JN,1)
-     &                   -ZALPHA(JN)*ZSPVOR(JN,2))
-                ZSPVOR(JN,2)=ZTEMP
-              ENDDO
-            ENDIF
+    IF (LIMPF) THEN
+      IF (KM > 0) THEN
+        DO JN=KM,NSMAX
+          ZTEMP=ZDENIM(JN)*(ZSPVOR(JN,2)+ZALPHA(JN)*ZSPVOR(JN,1))
+          ZSPVOR(JN,1)=ZDENIM(JN)*(ZSPVOR(JN,1)-ZALPHA(JN)*ZSPVOR(JN,2))
+          ZSPVOR(JN,2)=ZTEMP
+        ENDDO
+      ENDIF
 
 !        Add [F] * result to rhs of Helmholtz equation
 
-            DO JI=1,II
-              DO JN=KM+1,NSMAX
-                ZSDIV(JN,JI)=ZSDIV(JN,JI)+ZFMINUS(JN)*ZSPVOR(JN-1,JI)
-              ENDDO
-              DO JN=KM,NSMAX-1
-                ZSDIV(JN,JI)=ZSDIV(JN,JI)+ZFPLUS(JN)*ZSPVOR(JN+1,JI)
-              ENDDO
-            ENDDO
-          ENDIF
+      DO JI=1,II
+        DO JN=KM+1,NSMAX
+          ZSDIV(JN,JI)=ZSDIV(JN,JI)+ZFMINUS(JN)*ZSPVOR(JN-1,JI)
+        ENDDO
+        DO JN=KM,NSMAX-1
+          ZSDIV(JN,JI)=ZSDIV(JN,JI)+ZFPLUS(JN)*ZSPVOR(JN+1,JI)
+        ENDDO
+      ENDDO
+    ENDIF
 
 !*      2.3  Solve Helmholtz equation
 
 
-          IF (LSIDG) THEN
+    IF (LSIDG) THEN
 !              Inversion of two tridiagonal systems (Helmholtz equation)
 !                 --> (DIVprim(t+dt)).
-            IF (KM.GT.0) THEN
-              CALL MXTURS(NSMAX+1-KM,1,1,II,
-     &         SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3)
-     &                 ,ZSDIV(KM,1),ZSPDIV(KM,1))
-            ELSEIF (KM.EQ.0) THEN
-              CALL MXTURE(NSMAX+1-KM,1,1,II,-2,.TRUE.,
-     &         SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3)
-     &                   ,ZSDIV(KM,1),ZSPDIV(KM,1))
-              CALL MXTURE(NSMAX+1-KM,1,1,II,3,.FALSE.,
-     &         SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),
-     &         SIHEG2(1,IS02+1,3),ZSDIV(KM,1),ZSPDIV(KM,1))
-            ENDIF
-          ELSEIF (LIMPF) THEN
+      IF (KM > 0) THEN
+        CALL MXTURS(NSMAX+1-KM,1,1,II,&
+         &SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3)&
+         &,ZSDIV(KM,1),ZSPDIV(KM,1))
+      ELSEIF (KM == 0) THEN
+        CALL MXTURE(NSMAX+1-KM,1,1,II,-2,.TRUE.,&
+         &SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3)&
+         &,ZSDIV(KM,1),ZSPDIV(KM,1))
+        CALL MXTURE(NSMAX+1-KM,1,1,II,3,.FALSE.,&
+         &SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+         &SIHEG2(1,IS02+1,3),ZSDIV(KM,1),ZSPDIV(KM,1))
+      ENDIF
+    ELSEIF (LIMPF) THEN
 
 !              Solve complex pentadiagonal system
 
 !           (first have to transpose right-hand side)
-            DO JI=1,II
-              DO JN=KM,NSMAX
-                ZY(JI,JN)=ZSDIV(JN,JI)
-              ENDDO
-            ENDDO
-            CALL SIMPLICO(KM,NSMAX,1,1,ZALPHA(KM),ZDENIM(KM),
-     &           ZFPLUS(KM),ZFMINUS(KM),SIVP(1),RLAPDI(0),
-     &           ZBDT2,ZY,ZX)
+      DO JI=1,II
+        DO JN=KM,NSMAX
+          ZY(JI,JN)=ZSDIV(JN,JI)
+        ENDDO
+      ENDDO
+      CALL SIMPLICO(KM,NSMAX,1,1,ZALPHA(KM),ZDENIM(KM),&
+       &ZFPLUS(KM),ZFMINUS(KM),SIVP(1),RLAPDI(0),&
+       &ZBDT2,ZY,ZX)
 !           (now transpose result)
-            DO JI=1,II
-              DO JN=KM,NSMAX
-                ZSPDIV(JN,JI)=ZX(JI,JN)
-              ENDDO
-            ENDDO
-          ELSE
+      DO JI=1,II
+        DO JN=KM,NSMAX
+          ZSPDIV(JN,JI)=ZX(JI,JN)
+        ENDDO
+      ENDDO
+    ELSE
 !              Inversion of a diagonal system (Helmholtz equation)
 !                 --> (DIVprim(t+dt)).
-            DO JI=1,II
-              DO JN=KM,NSMAX
-                ZSPDIV(JN,JI)=ZSDIV(JN,JI)
-     &           /(1.-ZBDT2*SIVP(1)*RLAPDI(JN))
-              ENDDO
-            ENDDO
-          ENDIF
+      DO JI=1,II
+        DO JN=KM,NSMAX
+          ZSPDIV(JN,JI)=ZSDIV(JN,JI)/(_ONE_-ZBDT2*SIVP(1)*RLAPDI(JN))
+        ENDDO
+      ENDDO
+    ENDIF
 
-          IF (LSIDG) THEN
+    IF (LSIDG) THEN
 !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GM**2 * DIVprim(t+dt)) .
-            CALL MXPTMA(NSMAX+1-KM,1,1,II,SCGMAP(IS0+1,1),
-     &         SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),
-     &         SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),
-     &         ZSPDIV(KM,1),ZSPDIVG(KM,1))
-          ELSE
+      CALL MXPTMA(NSMAX+1-KM,1,1,II,SCGMAP(IS0+1,1),&
+       &SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+       &SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+       &ZSPDIV(KM,1),ZSPDIVG(KM,1))
+    ELSE
 !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GMBAR**2 * DIVprim(t+dt)) .
-            DO JI=1,II
-              DO JN=KM,NSMAX
-                ZSPDIVG(JN,JI)=ZSPDIV(JN,JI)*RSTRET*RSTRET
-              ENDDO
-            ENDDO
-          ENDIF
+      DO JI=1,II
+        DO JN=KM,NSMAX
+          ZSPDIVG(JN,JI)=ZSPDIV(JN,JI)*RSTRET*RSTRET
+        ENDDO
+      ENDDO
+    ENDIF
 
 !*      2.4  Increment equivalent height.
 
 
-          DO JI=1,II
-            DO JN=KM,NSMAX
-              ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*SIVP(1)*ZSPDIVG(JN,JI)
-            ENDDO
-          ENDDO
+    DO JI=1,II
+      DO JN=KM,NSMAX
+        ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*SIVP(1)*ZSPDIVG(JN,JI)
+      ENDDO
+    ENDDO
 
 !*       2.5  Increment vorticity
 
-          IF (LIMPF) THEN
-            IF (KM.EQ.0) THEN
-              DO JN=2,NSMAX
-                ZSPVOR(JN,1)=ZSPVOR(JN,1)
-     &             -ZDENIM(JN)*ZFMINUS(JN)*ZSPDIVG(JN-1,1)
-              ENDDO
-              DO JN=1,NSMAX-1
-                ZSPVOR(JN,1)=ZSPVOR(JN,1)
-     &             -ZDENIM(JN)*ZFPLUS(JN)*ZSPDIVG(JN+1,1)
-              ENDDO
-            ELSE
-              DO JN=KM+1,NSMAX
-                ZSPVOR(JN,1)=ZSPVOR(JN,1)
-     &             -ZDENIM(JN)*ZFMINUS(JN)*(ZSPDIVG(JN-1,1)
-     &                 -ZALPHA(JN)*ZSPDIVG(JN-1,2))
-                ZSPVOR(JN,2)=ZSPVOR(JN,2)
-     &             -ZDENIM(JN)*ZFMINUS(JN)*(ZSPDIVG(JN-1,2)
-     &                 +ZALPHA(JN)*ZSPDIVG(JN-1,1))
-              ENDDO 
-              DO JN=KM,NSMAX-1
-                ZSPVOR(JN,1)=ZSPVOR(JN,1)
-     &             -ZDENIM(JN)*ZFPLUS(JN)*(ZSPDIVG(JN+1,1)
-     &                 -ZALPHA(JN)*ZSPDIVG(JN+1,2))
-                ZSPVOR(JN,2)=ZSPVOR(JN,2)
-     &             -ZDENIM(JN)*ZFPLUS(JN)*(ZSPDIVG(JN+1,2)
-     &                 +ZALPHA(JN)*ZSPDIVG(JN+1,1))
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDIF  
+    IF (LIMPF) THEN
+      IF (KM == 0) THEN
+        DO JN=2,NSMAX
+          ZSPVOR(JN,1)=ZSPVOR(JN,1)-ZDENIM(JN)*ZFMINUS(JN)*ZSPDIVG(JN-1,1)
+        ENDDO
+        DO JN=1,NSMAX-1
+          ZSPVOR(JN,1)=ZSPVOR(JN,1)-ZDENIM(JN)*ZFPLUS(JN)*ZSPDIVG(JN+1,1)
+        ENDDO
+      ELSE
+        DO JN=KM+1,NSMAX
+          ZSPVOR(JN,1)=ZSPVOR(JN,1)&
+           &-ZDENIM(JN)*ZFMINUS(JN)*(ZSPDIVG(JN-1,1)&
+           &-ZALPHA(JN)*ZSPDIVG(JN-1,2))
+          ZSPVOR(JN,2)=ZSPVOR(JN,2)&
+           &-ZDENIM(JN)*ZFMINUS(JN)*(ZSPDIVG(JN-1,2)&
+           &+ZALPHA(JN)*ZSPDIVG(JN-1,1))
+        ENDDO
+        DO JN=KM,NSMAX-1
+          ZSPVOR(JN,1)=ZSPVOR(JN,1)&
+           &-ZDENIM(JN)*ZFPLUS(JN)*(ZSPDIVG(JN+1,1)&
+           &-ZALPHA(JN)*ZSPDIVG(JN+1,2))
+          ZSPVOR(JN,2)=ZSPVOR(JN,2)&
+           &-ZDENIM(JN)*ZFPLUS(JN)*(ZSPDIVG(JN+1,2)&
+           &+ZALPHA(JN)*ZSPDIVG(JN+1,1))
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -352,14 +363,14 @@
 !              ----------------------------------------------
 
 
-      IF (LLVEQ) THEN
-        DO JI=1,II
-          DO JN=KM,NSMAX
-            ZSPDIV(JN,JI)=0.
-            ZSPSP (JN,JI)=0.
-          ENDDO
-        ENDDO
-      ENDIF
+IF (LLVEQ) THEN
+  DO JI=1,II
+    DO JN=KM,NSMAX
+      ZSPDIV(JN,JI)=_ZERO_
+      ZSPSP (JN,JI)=_ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -367,13 +378,13 @@
 !              -------------------------------------------
 
 
-      IF (LLGRW) THEN
-        DO JI=1,II
-          DO JN=KM,NSMAX
-            ZSPVOR(JN,JI)=0.
-          ENDDO
-        ENDDO
-      ENDIF
+IF (LLGRW) THEN
+  DO JI=1,II
+    DO JN=KM,NSMAX
+      ZSPVOR(JN,JI)=_ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -381,53 +392,53 @@
 !              ------------------------------------
 
 
-      IF (CDCONF.EQ.'A') THEN
+IF (CDCONF == 'A') THEN
 
-        IF (NOPGMR.EQ.0.OR.NOPGMR.EQ.4) THEN
+  IF (NOPGMR == 0.OR.NOPGMR == 4) THEN
 
 !             5.1  Horizontal diffusion on work sphere.
 
 
-          DO JI=1,II
-            DO JN=KM,NSMAX
-              ZSPVOR(JN,JI)=ZSPVOR(JN,JI)/(1.+TDT*RDIVOR(1,JN))
-              ZSPDIV(JN,JI)=ZSPDIV(JN,JI)/(1.+TDT*RDIDIV(1,JN))
-              ZSPSP(JN,JI)=ZSPSP(JN,JI)/(1.+TDT*RDISP(JN))
-            ENDDO
-          ENDDO
+    DO JI=1,II
+      DO JN=KM,NSMAX
+        ZSPVOR(JN,JI)=ZSPVOR(JN,JI)/(_ONE_+TDT*RDIVOR(1,JN))
+        ZSPDIV(JN,JI)=ZSPDIV(JN,JI)/(_ONE_+TDT*RDIDIV(1,JN))
+        ZSPSP(JN,JI)=ZSPSP(JN,JI)/(_ONE_+TDT*RDISP(JN))
+      ENDDO
+    ENDDO
 
-        ELSEIF (NOPGMR.EQ.2) THEN
+  ELSEIF (NOPGMR == 2) THEN
 
 !             5.2  Unified horizontal diffusion scheme.
 
 
-          DO JI=1,II
-            DO JN=KM,NSMAX
-              ZSPX(1,JN,JI)=ZSPVOR(JN,JI)*RLAPIN(JN)
-              ZSPX(2,JN,JI)=ZSPDIV(JN,JI)*RLAPIN(JN)
-              ZSPX(3,JN,JI)=ZSPSP (JN,JI)
-            ENDDO
-          ENDDO
+    DO JI=1,II
+      DO JN=KM,NSMAX
+        ZSPX(1,JN,JI)=ZSPVOR(JN,JI)*RLAPIN(JN)
+        ZSPX(2,JN,JI)=ZSPDIV(JN,JI)*RLAPIN(JN)
+        ZSPX(3,JN,JI)=ZSPSP (JN,JI)
+      ENDDO
+    ENDDO
 
-          IL=3
-          CALL MXTURE(NSMAX+1-KM,IL,IL,II,-2,.TRUE.,
-     &         RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),
-     &         ZSPX(1,KM,1),ZSPY(1,KM,1))
-          CALL MXTURE(NSMAX+1-KM,IL,IL,II,3,.FALSE.,
-     &         RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),
-     &         ZSPX(1,KM,1),ZSPY(1,KM,1))
+    IL=3
+    CALL MXTURE(NSMAX+1-KM,IL,IL,II,-2,.TRUE.,&
+     &RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
+     &ZSPX(1,KM,1),ZSPY(1,KM,1))
+    CALL MXTURE(NSMAX+1-KM,IL,IL,II,3,.FALSE.,&
+     &RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
+     &ZSPX(1,KM,1),ZSPY(1,KM,1))
 
-          DO JI=1,II
-            DO JN=KM,NSMAX
-              ZSPVOR(JN,JI)=ZSPY(1,JN,JI)*RLAPDI(JN)
-              ZSPDIV(JN,JI)=ZSPY(2,JN,JI)*RLAPDI(JN)
-              ZSPSP (JN,JI)=ZSPY(3,JN,JI)
-            ENDDO
-          ENDDO
+    DO JI=1,II
+      DO JN=KM,NSMAX
+        ZSPVOR(JN,JI)=ZSPY(1,JN,JI)*RLAPDI(JN)
+        ZSPDIV(JN,JI)=ZSPY(2,JN,JI)*RLAPDI(JN)
+        ZSPSP (JN,JI)=ZSPY(3,JN,JI)
+      ENDDO
+    ENDDO
 
-        ENDIF
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -435,20 +446,20 @@
 !              ----------------------
 
 
-      DO JI=1,II
-        DO JN=KM,NSMAX
-          ISE=NASM0(KM)+(JN-KM)*2+JI-1
-          SPDIV(1,ISE)=ZSPDIV(JN,JI)
-          SPVOR(1,ISE)=ZSPVOR(JN,JI)
-          SPSP(ISE)=ZSPSP(JN,JI)
-        ENDDO
-      ENDDO
-      IF(LLVEQ)THEN
-        CALL BALADSM(1.,KM,NSMAX,SPVOR(1,NASM0(KM)),SPSP(NASM0(KM)))
-        IF(KM.EQ.0) SPSP(NASM0(0))=REFGEO
-      ENDIF
+DO JI=1,II
+  DO JN=KM,NSMAX
+    ISE=NASM0(KM)+(JN-KM)*2+JI-1
+    SPDIV(1,ISE)=ZSPDIV(JN,JI)
+    SPVOR(1,ISE)=ZSPVOR(JN,JI)
+    SPSP(ISE)=ZSPSP(JN,JI)
+  ENDDO
+ENDDO
+IF(LLVEQ)THEN
+  CALL BALADSM(_ONE_,KM,NSMAX,SPVOR(1,NASM0(KM)),SPSP(NASM0(KM)))
+  IF(KM == 0) SPSP(NASM0(0))=REFGEO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPC2
+RETURN
+END SUBROUTINE SPC2

@@ -1,20 +1,22 @@
-      SUBROUTINE MOPRJ(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,
-     &                 PCL,PBL,PUPL,PDIAGL,PLOWL,PFQ,PFP,
-     &                 KVMOD,KMO,KVMO,KM,KSPACE)
+SUBROUTINE MOPRJ(PVORI,PDIVI,PHGTI,PVORO,PDIVO,PHGTO,&
+                 &PCL,PBL,PUPL,PDIAGL,PLOWL,PFQ,PFP,&
+                 &KVMOD,KMO,KVMO,KM,KSPACE)
 
 
-      USE YOMDIM   , ONLY : NCMAX    ,NXMAX
-      USE YOMCST   , ONLY : ROMEGA
-      USE YOMCT0   , ONLY : NPRINTLEV
-      USE YOMLUN   , ONLY : NULOUT   ,NTIDE    ,NULERR
-      USE YOMDYN   , ONLY : SIVP
-      USE YOMNMIA  , ONLY : NLEX     ,NTIDLEN  ,NVMODT   ,NTIDL    ,
-     &            NTIDMIN  ,NOPTEME  ,NOPTDIA  ,LNMIDB   ,LEXTIDE  ,
-     &            LTIDEDG  ,LTIDCEP  ,LTIDEME  ,LRPIMP   ,LFLTBAL  ,
-     &            LIFILT
-      USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,LTYPTD   ,FREQ     ,
-     &            FREQ2    ,FILT     ,TIDET    ,TIDE
-      USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NPROCM
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NCMAX    ,NXMAX
+USE YOMCST   , ONLY : ROMEGA
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMLUN   , ONLY : NULOUT   ,NTIDE    ,NULERR
+USE YOMDYN   , ONLY : SIVP
+USE YOMNMIA  , ONLY : NLEX     ,NTIDLEN  ,NVMODT   ,NTIDL    ,&
+            &NTIDMIN  ,NOPTEME  ,NOPTDIA  ,LNMIDB   ,LEXTIDE  ,&
+            &LTIDEDG  ,LTIDCEP  ,LTIDEME  ,LRPIMP   ,LFLTBAL  ,&
+            &LIFILT
+USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,LTYPTD   ,FREQ     ,&
+            &FREQ2    ,FILT     ,TIDET    ,TIDE
+USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NPROCM
 
 #ifdef DOC
 
@@ -141,42 +143,62 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+!     EXTERNAL REAL FUNCTIONS
+REAL_B, EXTERNAL :: FTIDEME
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+INTEGER_M :: KMO
+INTEGER_M :: KSPACE
+INTEGER_M :: KVMO
+INTEGER_M :: KVMOD
+
+
 !***************************************************************
 !**   LARGE IMPLICIT TRUNCATION ON THE REAL GEOGRAPHIC SPHERE **
 !***************************************************************
-      REAL PVORI(2*(NCMAX+1-KM)),PDIVI(2*(NCMAX+1-KM)),
-     &     PHGTI(2*(NCMAX+1-KM))
-      REAL PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),
-     &     PHGTO(2*(NCMAX+1-KM))
-      REAL PCL(2*(NCMAX+1-KM)),PBL(2*(NCMAX+1-KM)),PUPL(2*(NCMAX+1-KM)),
-     &     PDIAGL(2*(NCMAX+1-KM)),PLOWL(2*(NCMAX+1-KM))
-      REAL PFQ(KM:NCMAX),PFP(KM:NCMAX)
+REAL_B :: PVORI(2*(NCMAX+1-KM)),PDIVI(2*(NCMAX+1-KM)),PHGTI(2*(NCMAX+1-KM))
+REAL_B :: PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),PHGTO(2*(NCMAX+1-KM))
+REAL_B :: PCL(2*(NCMAX+1-KM)),PBL(2*(NCMAX+1-KM)),PUPL(2*(NCMAX+1-KM)),&
+     &PDIAGL(2*(NCMAX+1-KM)),PLOWL(2*(NCMAX+1-KM))
+REAL_B :: PFQ(KM:NCMAX),PFP(KM:NCMAX)
 
-      REAL ZVORM(2*(NCMAX+1-KM)),ZDIVM(2*(NCMAX+1-KM)),
-     &     ZHGTM(2*(NCMAX+1-KM))
-      REAL ZVOR (2*(NCMAX+1-KM)),ZDIV (2*(NCMAX+1-KM)),
-     &     ZHGT (2*(NCMAX+1-KM))
-      REAL ZLOW(2*(NCMAX+1-KM)),ZDIAG(2*(NCMAX+1-KM)),
-     &     ZUP(2*(NCMAX+1-KM)),ZW(2*(NCMAX+1-KM))
+REAL_B :: ZVORM(2*(NCMAX+1-KM)),ZDIVM(2*(NCMAX+1-KM)),ZHGTM(2*(NCMAX+1-KM))
+REAL_B :: ZVOR (2*(NCMAX+1-KM)),ZDIV (2*(NCMAX+1-KM)),ZHGT (2*(NCMAX+1-KM))
+REAL_B :: ZLOW(2*(NCMAX+1-KM)),ZDIAG(2*(NCMAX+1-KM)),&
+     &ZUP(2*(NCMAX+1-KM)),ZW(2*(NCMAX+1-KM))
 !***************************************************************
 !**   SMALL EXPLICIT TRUNCATION ON THE REAL GEOGRAPHIC SPHERE **
 !***************************************************************
-      REAL ZVORO(2*(NCMAX+1-KM)),ZDIVO(2*(NCMAX+1-KM)),
-     &     ZHGTO(2*(NCMAX+1-KM))
-      REAL ZF1(6*(NXMAX+1)),ZF2(6*(NXMAX+1))
+REAL_B :: ZVORO(2*(NCMAX+1-KM)),ZDIVO(2*(NCMAX+1-KM)),ZHGTO(2*(NCMAX+1-KM))
+REAL_B :: ZF1(6*(NXMAX+1)),ZF2(6*(NXMAX+1))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICPEC, IJ, ILEN, IMAX, IMAXT, IMOD4, IMPVAL,&
+             &INFO, IREVAL, IS, ISKIP, ITIDE, IXMVAL, IXPEC, &
+             &J, JD, JJ, JN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLPRINT, LLT
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZNORM, ZOME2, ZSC
+
 
 !     ------------------------------------------------------------------
-      INFO=0
-      LLPRINT=KM.EQ.1.OR.
-     &      (MYPROC.EQ.1.AND.KM.EQ.0.AND.NPROCM(1).NE.MYSETA)
+INFO=0
+LLPRINT=KM == 1.OR.(MYPROC == 1.AND.KM == 0.AND.NPROCM(1) /= MYSETA)
 
 !*    1.  EXPLICIT PROJECTIONS.
 !         ---------------------
 
 !*    *** BEGINING OF THE EXPLICIT PART ***
-      IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX.NE.0))
-     &       .AND.KM.LE.NXMAX) THEN
+IF ( ((.NOT.LRPIMP) .OR. (LRPIMP.AND.NLEX /= 0)).AND.KM <= NXMAX) THEN
 
 ! Pointers :
 ! IXMVAL = index in arrays LTYPGR, LTYPDB, FREQ2, FILT
@@ -203,51 +225,51 @@
 !       ITIDE    = 4*          ( NTIDL+1           )      NOPTDIA=2 or 4
 !       IMAXT    = 4*          (           NTIDL+1 )
 
-        IXMVAL=(KM*(NXMAX+1)-KM*(KM-1)/2)*6
-        IXPEC=NXMAX+1-KM
-        IF ((KM.EQ.1.OR.KM.EQ.2).AND.(KVMO.LE.NVMODT).AND.LEXTIDE) THEN
-          IF (KM.EQ.1) THEN
-            ISKIP = 0
-          ELSEIF (KM.EQ.2) THEN
-            ISKIP = 6*NXMAX
-          ENDIF
-          IF (NOPTDIA.EQ.1.OR.NOPTDIA.EQ.3) THEN
-            ITIDE = ISKIP
-            IMAXT = 6*IXPEC
-            LLT   = .FALSE.
-          ELSEIF (NOPTDIA.EQ.2.OR.NOPTDIA.EQ.4) THEN
-            IF (KM.EQ.1) THEN
-              ITIDE = 0
-            ELSEIF (KM.EQ.2) THEN
-              ITIDE = 4*(NTIDL+1)
-            ENDIF
-            IMAXT = 4*(NTIDL+1)
-            LLT   = .TRUE.
-          ENDIF
-        ENDIF
+  IXMVAL=(KM*(NXMAX+1)-KM*(KM-1)/2)*6
+  IXPEC=NXMAX+1-KM
+  IF ((KM == 1.OR.KM == 2).AND.(KVMO <= NVMODT).AND.LEXTIDE) THEN
+    IF (KM == 1) THEN
+      ISKIP = 0
+    ELSEIF (KM == 2) THEN
+      ISKIP = 6*NXMAX
+    ENDIF
+    IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
+      ITIDE = ISKIP
+      IMAXT = 6*IXPEC
+      LLT   = .FALSE.
+    ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
+      IF (KM == 1) THEN
+        ITIDE = 0
+      ELSEIF (KM == 2) THEN
+        ITIDE = 4*(NTIDL+1)
+      ENDIF
+      IMAXT = 4*(NTIDL+1)
+      LLT   = .TRUE.
+    ENDIF
+  ENDIF
 
 
 !*    -- 1.0  TRANSFORM FROM SPECTRAL SPACE TO "HOUGH" SPACE
-        CALL SPEHOU3(PVORI,PDIVI,PHGTI,ZF2,KVMO,KM)
+  CALL SPEHOU3(PVORI,PDIVI,PHGTI,ZF2,KVMO,KM)
 
 
 !*    -- 1.1  FILTER HOUGH PROJECTIONS ACCORDING TO "LTYPDB"
 !*            (see SUMODE3 for set up of LTYPDB)
-        IF (LIFILT) THEN
-          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &     '' FILTERING DIABATIC HOUGH PROJECTIONS ACCORDING TO'',
-     &     '' "LTYPDB" ARRAY, VERTICAL MODE NUMBER'',I4)') KVMO
-          DO J=1,6*IXPEC
-            IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-              ZF2(J) = ZF2(J)
-            ELSE
-              ZF2(J) = 0.
-            ENDIF
-          ENDDO
-          DO J=1,6*IXPEC
-            FILT(IXMVAL+J,KVMO) = ZF2(J)
-          ENDDO
-        ENDIF
+  IF (LIFILT) THEN
+    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' FILTERING DIABATIC HOUGH PROJECTIONS ACCORDING TO'',&
+     &'' "LTYPDB" ARRAY, VERTICAL MODE NUMBER'',I4)') KVMO
+    DO J=1,6*IXPEC
+      IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
+        ZF2(J) = ZF2(J)
+      ELSE
+        ZF2(J) = _ZERO_
+      ENDIF
+    ENDDO
+    DO J=1,6*IXPEC
+      FILT(IXMVAL+J,KVMO) = ZF2(J)
+    ENDDO
+  ENDIF
 
 !*    -- 1.2  TREATMENT OF THE TIDAL INFORMATION.
 
@@ -257,36 +279,33 @@
 !               (see the set up of LTIDEDG in NNMI3)
 
 !     ------------------------------------------------------
-        IF ( LTIDEDG .AND. LTIDCEP .AND.
-     &   (KVMO.LE.NVMODT) .AND. (KM.EQ.1.OR.KM.EQ.2) ) THEN
+  IF ( LTIDEDG .AND. LTIDCEP .AND.&
+   &(KVMO <= NVMODT) .AND. (KM == 1.OR.KM == 2) ) THEN
 !     ------------------------------------------------------
-          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &     '' SET UP OF THE TOTAL TENDENCIES AT THE PRESENT TIME'',
-     &     '' VERTICAL MODE'',I4,'', CYCLE NUMBER'',I4,
-     &     '' IN THE FILE NTIDE'')') KVMO,NTIDLEN
+    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' SET UP OF THE TOTAL TENDENCIES AT THE PRESENT TIME'',&
+     &'' VERTICAL MODE'',I4,'', CYCLE NUMBER'',I4,&
+     &'' IN THE FILE NTIDE'')') KVMO,NTIDLEN
 !       ZF2  : adiabatic tendencies.
 !       FILT : physical filtered tendencies.
 !       TIDE : total tendencies at time "t" (NOPTDIA=1,3)
 !       TIDE : increments induced by total tendencies at time "t" (NOPTDIA=2,4)
 
-          IF (NOPTDIA.EQ.1.OR.NOPTDIA.EQ.3) THEN
-            DO J=1,6*IXPEC
-              TIDE(KVMO,J+ITIDE,NTIDLEN) = ZF2(J) + FILT(J+IXMVAL,KVMO)
-            ENDDO
-          ELSEIF (NOPTDIA.EQ.2.OR.NOPTDIA.EQ.4) THEN
-            IJ=1
-            DO J=1,6*IXPEC,2
-              IF (LTYPTD(J+ISKIP)) THEN
-                ZSC=1.0/(2.0*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,
-     &           KVMO))
-                TIDE(KVMO,IJ+ITIDE,NTIDLEN) =
-     &           -ZSC*(ZF2(J+1)+FILT(J+IXMVAL+1,KVMO))
-                TIDE(KVMO,IJ+ITIDE+1,NTIDLEN)=
-     &           ZSC*( ZF2(J) + FILT(J+IXMVAL,KVMO) )
-                IJ=IJ+2
-              ENDIF
-            ENDDO
-          ENDIF
+    IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
+      DO J=1,6*IXPEC
+        TIDE(KVMO,J+ITIDE,NTIDLEN) = ZF2(J) + FILT(J+IXMVAL,KVMO)
+      ENDDO
+    ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
+      IJ=1
+      DO J=1,6*IXPEC,2
+        IF (LTYPTD(J+ISKIP)) THEN
+          ZSC=_ONE_/(_TWO_*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,KVMO))
+          TIDE(KVMO,IJ+ITIDE,NTIDLEN) =-ZSC*(ZF2(J+1)+FILT(J+IXMVAL+1,KVMO))
+          TIDE(KVMO,IJ+ITIDE+1,NTIDLEN)=ZSC*( ZF2(J) + FILT(J+IXMVAL,KVMO) )
+          IJ=IJ+2
+        ENDIF
+      ENDDO
+    ENDIF
 
 !*    -- 1.2.2  DIAGNOSTIC OF TIDAL SIGNALS (TIDE --> TIDET)
 !               (only for the FIRST iteration of NMI and for KVMO.LE.NVMODT)
@@ -308,9 +327,9 @@
 !       Data from   "mod(NTIDLEN,4) + 1"   to  "NTIDLEN"  are used.
 !       (It is thus a length multiple of 4).
 
-          IMAX   = NTIDLEN
-          IMOD4  = MOD( IMAX , 4 )
-          ILEN   = IMAX - IMOD4
+    IMAX   = NTIDLEN
+    IMOD4  = MOD( IMAX , 4 )
+    ILEN   = IMAX - IMOD4
 
 !         If the time series is not long enough, it is not possible
 !       to compute the Fourier analysis. The minimum value is
@@ -322,525 +341,516 @@
 !       KEEP option, after copying the total tendencies of the present run
 !       (see UPDTIDE...).
 
-          IF (ILEN.GE.NTIDMIN) THEN
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' DIAGNOSTIC OF TIDAL SIGNAL'',
-     &       '', VERTICAL MODE NUMBER'',I4)') KVMO
-          ELSE
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' A DIAGNOSTIC OF THE TIDAL SIGNAL CANNOT BE '',
-     &       ''REALIZED, VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH''
-     &       ,'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
-          ENDIF
+    IF (ILEN >= NTIDMIN) THEN
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' DIAGNOSTIC OF TIDAL SIGNAL'',&
+       &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    ELSE
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' A DIAGNOSTIC OF THE TIDAL SIGNAL CANNOT BE '',&
+       &''REALIZED, VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH''&
+       &,'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
+    ENDIF
 
 
-          IF (ILEN.GE.NTIDMIN) THEN
+    IF (ILEN >= NTIDMIN) THEN
 
-            ZNORM  = 1. / REAL( ILEN )
-            IF (KM.EQ.1) THEN
+      ZNORM  = _ONE_ / REAL( ILEN ,JPRB)
+      IF (KM == 1) THEN
 
 !           DIURNAL TIDE (m=1) :
 
-              DO J=1,IMAXT/2
-                IJ = ITIDE + 2*J-1
-                TIDET(KVMO,IJ  ) = 0.0
-                TIDET(KVMO,IJ+1) = 0.0
-                IF (LLT.OR.LTYPTD(IJ)) THEN
-                  DO JD = 1+IMOD4 , IMAX , 4
+        DO J=1,IMAXT/2
+          IJ = ITIDE + 2*J-1
+          TIDET(KVMO,IJ  ) = _ZERO_
+          TIDET(KVMO,IJ+1) = _ZERO_
+          IF (LLT.OR.LTYPTD(IJ)) THEN
+            DO JD = 1+IMOD4 , IMAX , 4
 !             Real part :
-                    TIDET(KVMO,IJ  ) = TIDET(KVMO,IJ  ) + ZNORM *
-     &               ( +TIDE(KVMO,IJ+1,JD  ) - TIDE(KVMO,IJ  ,JD+1)
-     &               -TIDE(KVMO,IJ+1,JD+2) + TIDE(KVMO,IJ  ,JD+3) )
-                  ENDDO
-                  DO JD = 1+IMOD4 , IMAX , 4
+              TIDET(KVMO,IJ  ) = TIDET(KVMO,IJ  ) + ZNORM *&
+               &( +TIDE(KVMO,IJ+1,JD  ) - TIDE(KVMO,IJ  ,JD+1)&
+               &-TIDE(KVMO,IJ+1,JD+2) + TIDE(KVMO,IJ  ,JD+3) )
+            ENDDO
+            DO JD = 1+IMOD4 , IMAX , 4
 !             Imaginary part :
-                    TIDET(KVMO,IJ+1) = TIDET(KVMO,IJ+1) + ZNORM *
-     &               ( -TIDE(KVMO,IJ  ,JD  ) - TIDE(KVMO,IJ+1,JD+1)
-     &               +TIDE(KVMO,IJ  ,JD+2) + TIDE(KVMO,IJ+1,JD+3) )
-                  ENDDO
-                ENDIF
-              ENDDO
+              TIDET(KVMO,IJ+1) = TIDET(KVMO,IJ+1) + ZNORM *&
+               &( -TIDE(KVMO,IJ  ,JD  ) - TIDE(KVMO,IJ+1,JD+1)&
+               &+TIDE(KVMO,IJ  ,JD+2) + TIDE(KVMO,IJ+1,JD+3) )
+            ENDDO
+          ENDIF
+        ENDDO
 
-            ELSEIF (KM.EQ.2) THEN
+      ELSEIF (KM == 2) THEN
 !           SEMI-DIURNAL TIDE (m=2) :
 
-              DO J=1,IMAXT
-                IJ = ITIDE + J
-                TIDET(KVMO,IJ) = 0.0
-                IF (LLT.OR.LTYPTD(IJ)) THEN
-                  DO JD = 1+IMOD4 , IMAX , 4
-                    TIDET(KVMO,IJ) = TIDET(KVMO,IJ) + ZNORM *
-     &               ( -TIDE(KVMO,IJ,JD  ) + TIDE(KVMO,IJ,JD+1)
-     &               -TIDE(KVMO,IJ,JD+2) + TIDE(KVMO,IJ,JD+3) )
-                  ENDDO
-                ENDIF
-              ENDDO
-            ENDIF
+        DO J=1,IMAXT
+          IJ = ITIDE + J
+          TIDET(KVMO,IJ) = _ZERO_
+          IF (LLT.OR.LTYPTD(IJ)) THEN
+            DO JD = 1+IMOD4 , IMAX , 4
+              TIDET(KVMO,IJ) = TIDET(KVMO,IJ) + ZNORM *&
+               &( -TIDE(KVMO,IJ,JD  ) + TIDE(KVMO,IJ,JD+1)&
+               &-TIDE(KVMO,IJ,JD+2) + TIDE(KVMO,IJ,JD+3) )
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
 
-          ELSE
+    ELSE
 
-            IF (KM.EQ.1) THEN
+      IF (KM == 1) THEN
 
 !           DIURNAL TIDE (m=1) :
-              DO J=1,IMAXT
-                IJ = ITIDE + J
-                TIDET(KVMO,IJ) = 0.0
-              ENDDO
+        DO J=1,IMAXT
+          IJ = ITIDE + J
+          TIDET(KVMO,IJ) = _ZERO_
+        ENDDO
 
-            ELSEIF (KM.EQ.2) THEN
+      ELSEIF (KM == 2) THEN
 !           SEMI-DIURNAL TIDE (m=2) :
-              DO J=1,IMAXT
-                IJ = ITIDE + J
-                TIDET(KVMO,IJ) = 0.0
-              ENDDO
-            ENDIF
+        DO J=1,IMAXT
+          IJ = ITIDE + J
+          TIDET(KVMO,IJ) = _ZERO_
+        ENDDO
+      ENDIF
 
-          ENDIF
+    ENDIF
 !     -----
-        ENDIF
+  ENDIF
 !     -----
 
 !*    -- 1.3   NO PROJECTION.
-        IF(KMO.EQ.0)THEN
-          IF (.NOT.LIFILT) THEN
-            IF(LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &           '' NO PROJECTION REQUESTED (EXPLICIT CASE)'',
-     &           '', VERTICAL MODE NUMBER'',I4)') KVMO
-          ELSE
-            IF(LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' (NO MORE PROJECTION REQUESTED IN MOPRJ, EXPLICIT 
-     &  CASE)'')')
-          ENDIF
-          DO J=1,6*IXPEC
-            ZF1(J)=ZF2(J)
-          ENDDO
+  IF(KMO == 0)THEN
+    IF (.NOT.LIFILT) THEN
+      IF(LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' NO PROJECTION REQUESTED (EXPLICIT CASE)'',&
+       &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    ELSE
+      IF(LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' (NO MORE PROJECTION REQUESTED IN MOPRJ, EXPLICIT &
+       &CASE)'')')
+    ENDIF
+    DO J=1,6*IXPEC
+      ZF1(J)=ZF2(J)
+    ENDDO
 
 
 !*    -- 1.4   PROJECTION ON ROSSBY MODES.
-        ELSEIF(KMO.EQ.1)THEN
-          IF (.NOT.LFLTBAL.AND.LLPRINT) WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJECTION ON ROSSBY MODES (EXPLICIT CASE)'',
-     &     '', VERTICAL MODE NUMBER'',I4)') KVMO
-          DO J=1,6*IXPEC
-            IF ( LTYPGR(IXMVAL+J,KVMO) ) THEN
-              ZF1(J) = 0.
-            ELSE
-              ZF1(J) = ZF2(J)
-            ENDIF
-          ENDDO
+  ELSEIF(KMO == 1)THEN
+    IF (.NOT.LFLTBAL.AND.LLPRINT) WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJECTION ON ROSSBY MODES (EXPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    DO J=1,6*IXPEC
+      IF ( LTYPGR(IXMVAL+J,KVMO) ) THEN
+        ZF1(J) = _ZERO_
+      ELSE
+        ZF1(J) = ZF2(J)
+      ENDIF
+    ENDDO
 
 
 !*    -- 1.5   PROJECTION ON GRAVITY MODES.
 !*             (only ADIABATIC part,  or "ADIAB.+DIAB." if LNMIDB,
 !*              or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
-        ELSEIF(KMO.EQ.2) THEN
+  ELSEIF(KMO == 2) THEN
 
 !*       --> 1.5.1 ADD FILTERED TENDENCIES TO GRAVITY WAVE TERMS (CEP)
 !*       --> 1.5.1 USE TOTAL TENDENCIES AT THE LAST ITERATION
 !*                 AND FILTER THEM IF NOPTEME= 3 (EMERAUDE)
-          IF (LNMIDB.AND.LTIDCEP .AND. .NOT.LFLTBAL) THEN
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' ADD FILTERED PHYSICAL TENDENCIES'',
-     &       '', VERTICAL MODE NUMBER'',I4)') KVMO
-            DO J=1,6*IXPEC
-              IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-                ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
-              ENDIF
-            ENDDO
-          ENDIF
-          IF (LTIDEDG.AND.LTIDEME.AND.(NOPTEME.EQ.3)
-     &     .AND. .NOT.LFLTBAL) THEN
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' FILTER TOTAL TENDENCIES, VERTICAL MODE NUMBER'',I4)') 
-     &  KVMO
-            DO J=1,6*IXPEC
-              IF ( .NOT. LTYPDB(IXMVAL+J,KVMO) ) THEN
-                ZF2(J) = 0.
-              ENDIF
-            ENDDO
-          ENDIF
+    IF (LNMIDB.AND.LTIDCEP .AND. .NOT.LFLTBAL) THEN
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' ADD FILTERED PHYSICAL TENDENCIES'',&
+       &'', VERTICAL MODE NUMBER'',I4)') KVMO
+      DO J=1,6*IXPEC
+        IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
+          ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
+        ENDIF
+      ENDDO
+    ENDIF
+    IF (LTIDEDG.AND.LTIDEME.AND.(NOPTEME == 3).AND. .NOT.LFLTBAL) THEN
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' FILTER TOTAL TENDENCIES, VERTICAL MODE NUMBER'',I4)') &
+       &KVMO
+      DO J=1,6*IXPEC
+        IF ( .NOT. LTYPDB(IXMVAL+J,KVMO) ) THEN
+          ZF2(J) = _ZERO_
+        ENDIF
+      ENDDO
+    ENDIF
 
-          IF (KM.EQ.1.OR.KM.EQ.2) THEN
+    IF (KM == 1.OR.KM == 2) THEN
 
 !*         --> 1.5.2 EXCLUDE THE TIDAL SIGNALS
-            IF (LEXTIDE.AND.LTIDCEP.AND.(KVMO.LE.NVMODT)
-     &       .AND. .NOT.LFLTBAL) THEN
-              IMAX   = NTIDLEN
-              IMOD4  = MOD( IMAX , 4 )
-              ILEN   = IMAX - IMOD4
-              IF (ILEN.GE.NTIDMIN) THEN
-                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &           '' EXCLUDE THE TIDAL SIGNAL'',
-     &           '', VERTICAL MODE NUMBER'',I4)') KVMO
-                IF (NOPTDIA.EQ.1.OR.NOPTDIA.EQ.3) THEN
-                  DO J=1,6*IXPEC
-                    IF ( LTYPTD(J+ISKIP) ) THEN
-                      ZF2(J) = ZF2(J) - TIDET(KVMO,J+ITIDE)
-                    ENDIF
-                  ENDDO
-                ELSEIF (NOPTDIA.EQ.2.OR.NOPTDIA.EQ.4) THEN
-                  IJ=1
-                  DO J=1,6*IXPEC,2
-                    IF ( LTYPTD(J+ISKIP) ) THEN
-                      ZSC=2.0*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,
-     &                 KVMO)
-                      ZF2(J  ) = ZF2(J  ) - ZSC*TIDET(KVMO,IJ+ITIDE+1)
-                      ZF2(J+1) = ZF2(J+1) + ZSC*TIDET(KVMO,IJ+ITIDE  )
-                      IJ = IJ+2
-                    ENDIF
-                  ENDDO
-                ENDIF
-              ELSE
-                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &           '' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',
-     &           '' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',
-     &           '' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
+      IF (LEXTIDE.AND.LTIDCEP.AND.(KVMO <= NVMODT).AND. .NOT.LFLTBAL) THEN
+        IMAX   = NTIDLEN
+        IMOD4  = MOD( IMAX , 4 )
+        ILEN   = IMAX - IMOD4
+        IF (ILEN >= NTIDMIN) THEN
+          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+           &'' EXCLUDE THE TIDAL SIGNAL'',&
+           &'', VERTICAL MODE NUMBER'',I4)') KVMO
+          IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
+            DO J=1,6*IXPEC
+              IF ( LTYPTD(J+ISKIP) ) THEN
+                ZF2(J) = ZF2(J) - TIDET(KVMO,J+ITIDE)
               ENDIF
-            ENDIF
-            IF (LTIDEDG.AND.LEXTIDE.AND.LTIDEME.AND.(KVMO.LE.NVMODT)
-     &       .AND. .NOT.LFLTBAL) THEN
-              IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &         '' CORRECT THE TIDAL SIGNAL, VERTICAL MODE NUMBER'',
-     &         I4)') KVMO
-              DO J=1,6*IXPEC
-                IF ( LTYPTD(J+ISKIP) ) THEN
-                  ZF2(J) = ZF2(J)*FTIDEME(J+IXMVAL,KVMO,KVMOD)
-                ENDIF
-              ENDDO
-            ENDIF
-
+            ENDDO
+          ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
+            IJ=1
+            DO J=1,6*IXPEC,2
+              IF ( LTYPTD(J+ISKIP) ) THEN
+                ZSC=_TWO_*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,KVMO)
+                ZF2(J  ) = ZF2(J  ) - ZSC*TIDET(KVMO,IJ+ITIDE+1)
+                ZF2(J+1) = ZF2(J+1) + ZSC*TIDET(KVMO,IJ+ITIDE  )
+                IJ = IJ+2
+              ENDIF
+            ENDDO
           ENDIF
+        ELSE
+          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+           &'' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',&
+           &'' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',&
+           &'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
+        ENDIF
+      ENDIF
+      IF (LTIDEDG.AND.LEXTIDE.AND.LTIDEME.AND.(KVMO <= NVMODT)&
+       &.AND. .NOT.LFLTBAL) THEN
+        IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+         &'' CORRECT THE TIDAL SIGNAL, VERTICAL MODE NUMBER'',&
+         &I4)') KVMO
+        DO J=1,6*IXPEC
+          IF ( LTYPTD(J+ISKIP) ) THEN
+            ZF2(J) = ZF2(J)*FTIDEME(J+IXMVAL,KVMO,KVMOD)
+          ENDIF
+        ENDDO
+      ENDIF
+
+    ENDIF
 
 !*       --> 1.5.3 PROJECTION ONTO THE GRAVITY MODES SUBSET OF THE TENDENCIES
 !*                 (only ADIAB.,  or "ADIAB.+DIAB." if LNMIDB,
 !*                  or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
-          IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
-     &     WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJECTION ON GRAVITY MODES (EXPLICIT CASE)'',
-     &     '', VERTICAL MODE NUMBER'',I4)') KVMO
-          DO J=1,6*IXPEC
-            IF ( LTYPGR(IXMVAL+J,KVMO) ) THEN
-              ZF1(J) = ZF2(J)
-            ELSE
-              ZF1(J) = 0.
-            ENDIF
-          ENDDO
+    IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV >= 1)&
+     &WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJECTION ON GRAVITY MODES (EXPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    DO J=1,6*IXPEC
+      IF ( LTYPGR(IXMVAL+J,KVMO) ) THEN
+        ZF1(J) = ZF2(J)
+      ELSE
+        ZF1(J) = _ZERO_
+      ENDIF
+    ENDDO
 
 
 !*    -- 1.6 PROJECTION ON GRAVITY MODES, DIVISION BY
 !*           "2*OMEGA*FREQUENCY" AND MULTIPLICATION BY "i".
-        ELSEIF(KMO.EQ.3) THEN
+  ELSEIF(KMO == 3) THEN
 
 !*       --> 1.6.1 ADD FILTERED TENDENCIES TO GRAVITY WAVE TERMS (CEP)
 !*       --> 1.6.1 USE TOTAL TENDENCIES AT THE LAST ITERATION
 !*                 AND FILTER THEM IF NOPTEME= 3 (EMERAUDE)
-          IF (LNMIDB.AND.LTIDCEP) THEN
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' ADD FILTERED PHYSICAL TENDENCIES TO GRAVITY WAVE'',
-     &       '' TERMS, VERTICAL MODE NUMBER'',I4)') KVMO
-            DO J=1,6*IXPEC
-              IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-                ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
-              ENDIF
-            ENDDO
-          ENDIF
-          IF (LTIDEDG.AND.LTIDEME.AND.(NOPTEME.EQ.3)) THEN
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' FILTER TOTAL TENDENCIES, VERTICAL MODE NUMBER'',I4)') 
-     &  KVMO
-            DO J=1,6*IXPEC
-              IF ( .NOT. LTYPDB(IXMVAL+J,KVMO) ) THEN
-                ZF2(J) = 0.
-              ENDIF
-            ENDDO
-          ENDIF
+    IF (LNMIDB.AND.LTIDCEP) THEN
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' ADD FILTERED PHYSICAL TENDENCIES TO GRAVITY WAVE'',&
+       &'' TERMS, VERTICAL MODE NUMBER'',I4)') KVMO
+      DO J=1,6*IXPEC
+        IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
+          ZF2(J) = ZF2(J) + FILT(IXMVAL+J,KVMO)
+        ENDIF
+      ENDDO
+    ENDIF
+    IF (LTIDEDG.AND.LTIDEME.AND.(NOPTEME == 3)) THEN
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' FILTER TOTAL TENDENCIES, VERTICAL MODE NUMBER'',I4)') &
+       &KVMO
+      DO J=1,6*IXPEC
+        IF ( .NOT. LTYPDB(IXMVAL+J,KVMO) ) THEN
+          ZF2(J) = _ZERO_
+        ENDIF
+      ENDDO
+    ENDIF
 
-          IF (KM.EQ.1.OR.KM.EQ.2) THEN
+    IF (KM == 1.OR.KM == 2) THEN
 
 !*         --> 1.6.2 EXCLUDE THE TIDAL SIGNALS FROM INITIALISATION
-            IF (LEXTIDE.AND.LTIDCEP.AND.(KVMO.LE.NVMODT)) THEN
-              IMAX   = NTIDLEN
-              IMOD4  = MOD( IMAX , 4 )
-              ILEN   = IMAX - IMOD4
-              IF (ILEN.GE.NTIDMIN) THEN
-                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &           '' EXCLUDE THE TIDAL SIGNAL'',
-     &           '', VERTICAL MODE NUMBER'',I4)') KVMO
-                IF (NOPTDIA.EQ.1.OR.NOPTDIA.EQ.3) THEN
-                  DO J=1,6*IXPEC
-                    IF ( LTYPTD(J+ISKIP) ) THEN
-                      ZF2(J) = ZF2(J) - TIDET(KVMO,J+ITIDE)
-                    ENDIF
-                  ENDDO
-                ELSEIF (NOPTDIA.EQ.2.OR.NOPTDIA.EQ.4) THEN
-                  IJ=1
-                  DO J=1,6*IXPEC,2
-                    IF ( LTYPTD(J+ISKIP) ) THEN
-                      ZSC=2.0*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,
-     &                 KVMO)
-                      ZF2(J  ) = ZF2(J  ) - ZSC*TIDET(KVMO,IJ+ITIDE+1)
-                      ZF2(J+1) = ZF2(J+1) + ZSC*TIDET(KVMO,IJ+ITIDE  )
-                      IJ=IJ+2
-                    ENDIF
-                  ENDDO
-                ENDIF
-              ELSE
-                IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &           '' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',
-     &           '' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',
-     &           '' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
+      IF (LEXTIDE.AND.LTIDCEP.AND.(KVMO <= NVMODT)) THEN
+        IMAX   = NTIDLEN
+        IMOD4  = MOD( IMAX , 4 )
+        ILEN   = IMAX - IMOD4
+        IF (ILEN >= NTIDMIN) THEN
+          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+           &'' EXCLUDE THE TIDAL SIGNAL'',&
+           &'', VERTICAL MODE NUMBER'',I4)') KVMO
+          IF (NOPTDIA == 1.OR.NOPTDIA == 3) THEN
+            DO J=1,6*IXPEC
+              IF ( LTYPTD(J+ISKIP) ) THEN
+                ZF2(J) = ZF2(J) - TIDET(KVMO,J+ITIDE)
               ENDIF
-            ENDIF
-            IF (LTIDEDG.AND.LEXTIDE.AND.LTIDEME.AND.KVMO.LE.NVMODT) THEN
-              IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &         '' CORRECT THE TIDAL SIGNAL, VERTICAL MODE NUMBER'',
-     &         I4)') KVMO
-              DO J=1,6*IXPEC
-                IF ( LTYPTD(J+ISKIP) ) THEN
-                  ZF2(J) = ZF2(J)*FTIDEME(J+IXMVAL,KVMO,KVMOD)
-                ENDIF
-              ENDDO
-            ENDIF
-
+            ENDDO
+          ELSEIF (NOPTDIA == 2.OR.NOPTDIA == 4) THEN
+            IJ=1
+            DO J=1,6*IXPEC,2
+              IF ( LTYPTD(J+ISKIP) ) THEN
+                ZSC=_TWO_*ROMEGA*SQRT(SIVP(KVMO))*FREQ2(J+IXMVAL,KVMO)
+                ZF2(J  ) = ZF2(J  ) - ZSC*TIDET(KVMO,IJ+ITIDE+1)
+                ZF2(J+1) = ZF2(J+1) + ZSC*TIDET(KVMO,IJ+ITIDE  )
+                IJ=IJ+2
+              ENDIF
+            ENDDO
           ENDIF
+        ELSE
+          IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+           &'' THE TIDAL SIGNAL CANNOT BE EXCLUDED,'',&
+           &'' VERTICAL MODE NUMBER'',I4,/,''  THE LENGTH'',&
+           &'' OF THE TIME SERIES IS NOT LONG ENOUGH.'')') KVMO
+        ENDIF
+      ENDIF
+      IF (LTIDEDG.AND.LEXTIDE.AND.LTIDEME.AND.KVMO <= NVMODT) THEN
+        IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+         &'' CORRECT THE TIDAL SIGNAL, VERTICAL MODE NUMBER'',&
+         &I4)') KVMO
+        DO J=1,6*IXPEC
+          IF ( LTYPTD(J+ISKIP) ) THEN
+            ZF2(J) = ZF2(J)*FTIDEME(J+IXMVAL,KVMO,KVMOD)
+          ENDIF
+        ENDDO
+      ENDIF
+
+    ENDIF
 
 !*       --> 1.6.3 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
 !*                 (Machenhauer step of the NMI sheme)
-          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',
-     &     '' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
+    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',&
+     &'' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
 
-          ZOME2=2.*ROMEGA
+    ZOME2=_TWO_*ROMEGA
 !DIR$ IVDEP
 !OCL NOVREC
-          DO J=1,3*IXPEC
-            IF ( LTYPGR(IXMVAL+2*J,KVMO) ) THEN
-              ZF1(2*(J-1)+1)=- ZF2(2*(J-1)+2)/(ZOME2*FREQ(J+IXMVAL/2,
-     &         KVMO))
-              ZF1(2*(J-1)+2)=  ZF2(2*(J-1)+1)/(ZOME2*FREQ(J+IXMVAL/2,
-     &         KVMO))
-            ELSE
-              ZF1(2*(J-1)+1) = 0.
-              ZF1(2*(J-1)+2) = 0.
-            ENDIF
-          ENDDO
+    DO J=1,3*IXPEC
+      IF ( LTYPGR(IXMVAL+2*J,KVMO) ) THEN
+        ZF1(2*(J-1)+1)=- ZF2(2*(J-1)+2)/(ZOME2*FREQ(J+IXMVAL/2,KVMO))
+        ZF1(2*(J-1)+2)=  ZF2(2*(J-1)+1)/(ZOME2*FREQ(J+IXMVAL/2,KVMO))
+      ELSE
+        ZF1(2*(J-1)+1) = _ZERO_
+        ZF1(2*(J-1)+2) = _ZERO_
+      ENDIF
+    ENDDO
 
 !*    -- 1.7 PROJECTION ON GRAVITY MODES, DIVISION BY
 !*           "2*OMEGA*FREQUENCY" AND MULTIPLICATION BY "i", EXCEPT
 !*           FOR THE LARGEST SCALE MODES (DEFINED BY LTYPDB).
-        ELSEIF(KMO.EQ.4) THEN
+  ELSEIF(KMO == 4) THEN
 
 !*       --> 1.7.1 SET LARGEST SCALE MODES TENDENCIES TO 0.
 
-          IF (LNMIDB) THEN
-            IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &       '' SET LARGEST SCALE TENDENCIES TO 0. '',
-     &       '' VERTICAL NUMBER '',I4)') KVMO
-            DO J=1,6*IXPEC
-              IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
-                ZF2(J) = 0.
-              ENDIF
-            ENDDO
-          ENDIF
+    IF (LNMIDB) THEN
+      IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+       &'' SET LARGEST SCALE TENDENCIES TO 0. '',&
+       &'' VERTICAL NUMBER '',I4)') KVMO
+      DO J=1,6*IXPEC
+        IF ( LTYPDB(IXMVAL+J,KVMO) ) THEN
+          ZF2(J) = _ZERO_
+        ENDIF
+      ENDDO
+    ENDIF
 
 
 !*       --> 1.7.2 RETAIN ONLY GRAVITY MODES AND DIVIDE BY "-i*FREQUENCY"
 !*                 (Machenhauer step of the NMI sheme)
-          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJ. ON NON PHYS. G. MODES, DIV. BY -i*FREQUENCY'',
-     &     '' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
+    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJ. ON NON PHYS. G. MODES, DIV. BY -i*FREQUENCY'',&
+     &'' (EXPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
 
-          ZOME2=2.*ROMEGA
+    ZOME2=_TWO_*ROMEGA
 !DIR$ IVDEP
 !OCL NOVREC
-          DO J=1,3*IXPEC
-            IF ( LTYPGR(IXMVAL+2*J,KVMO) ) THEN
-              ZF1(2*(J-1)+1)=- ZF2(2*(J-1)+2)/(ZOME2*FREQ(J+IXMVAL/2,
-     &         KVMO))
-              ZF1(2*(J-1)+2)=  ZF2(2*(J-1)+1)/(ZOME2*FREQ(J+IXMVAL/2,
-     &         KVMO))
-            ELSE
-              ZF1(2*(J-1)+1) = 0.
-              ZF1(2*(J-1)+2) = 0.
-            ENDIF
-          ENDDO
+    DO J=1,3*IXPEC
+      IF ( LTYPGR(IXMVAL+2*J,KVMO) ) THEN
+        ZF1(2*(J-1)+1)=- ZF2(2*(J-1)+2)/(ZOME2*FREQ(J+IXMVAL/2,KVMO))
+        ZF1(2*(J-1)+2)=  ZF2(2*(J-1)+1)/(ZOME2*FREQ(J+IXMVAL/2,KVMO))
+      ELSE
+        ZF1(2*(J-1)+1) = _ZERO_
+        ZF1(2*(J-1)+2) = _ZERO_
+      ENDIF
+    ENDDO
 
 !*    *** END OF "KMO= 0, 1, 2, 3 or 4" ***
-        ENDIF
+  ENDIF
 
 
 !*    -- 1.8  TRANSFORM FROM "HOUGH" SPACE TO SPECTRAL SPACE.
-        IF (KSPACE.NE.2) THEN
-          CALL HOUSPE3(ZF1,ZVORO,ZDIVO,ZHGTO,KVMO,KM)
-        ENDIF
+  IF (KSPACE /= 2) THEN
+    CALL HOUSPE3(ZF1,ZVORO,ZDIVO,ZHGTO,KVMO,KM)
+  ENDIF
 
 !*    *** END OF EXPLICIT PART ***
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !     2.  IMPLICIT PROJECTIONS.
 !         ---------------------
 
-      IJ=MIN(1,KM)
-      ICPEC=(NCMAX+1-KM)*(IJ+1)
+IJ=MIN(1,KM)
+ICPEC=(NCMAX+1-KM)*(IJ+1)
 
-      IF (KM.EQ.0) THEN
-        IS=2
-      ELSE
-        IS=1
-      ENDIF
+IF (KM == 0) THEN
+  IS=2
+ELSE
+  IS=1
+ENDIF
 
 !*    *** BEGINING OF THE IMPLICIT PART ***
-      IF(LRPIMP.AND.(.NOT.LIFILT)) THEN
+IF(LRPIMP.AND.(.NOT.LIFILT)) THEN
 
 !*    -- 2.0  TRANSFORM FROM SPECTRAL SPACE TO "IMPLICIT NMI" SPACE.
-        CALL SPEIMP(PVORI,PDIVI,PHGTI,ZVORM,ZDIVM,ZHGTM,KVMO,KM,+1)
+  CALL SPEIMP(PVORI,PDIVI,PHGTI,ZVORM,ZDIVM,ZHGTM,KVMO,KM,+1)
 
 !*    -- 2.1   NO PROJECTION.
-        IF (KMO.EQ.0) THEN
-          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &     '' NO PROJECTION REQUESTED (IMPLICIT CASE)'',
-     &     '', VERTICAL MODE NUMBER'',I4)') KVMO
-          DO JJ=1,ICPEC
-            ZVOR(JJ) = ZVORM(JJ)
-            ZDIV(JJ) = ZDIVM(JJ)
-            ZHGT(JJ) = ZHGTM(JJ)
-          ENDDO
-        ELSE
+  IF (KMO == 0) THEN
+    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' NO PROJECTION REQUESTED (IMPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    DO JJ=1,ICPEC
+      ZVOR(JJ) = ZVORM(JJ)
+      ZDIV(JJ) = ZDIVM(JJ)
+      ZHGT(JJ) = ZHGTM(JJ)
+    ENDDO
+  ELSE
 
 !*    -- 2.2   COMPUTE IMPLICIT INCREMENT OF DIVERGENCE "INC.DIV" :
 !*            "(F*F + C*C)(INC.DIV) = - F(TEND.VOR) - C(TEND.HGT) "
 !        (KMO = 1, 2 or 3)
-          DO JJ=IS,ICPEC
-            ZLOW (JJ) = PLOWL (JJ)
-            ZDIAG(JJ) = PDIAGL(JJ)
-            ZUP  (JJ) = PUPL  (JJ)
-          ENDDO
+    DO JJ=IS,ICPEC
+      ZLOW (JJ) = PLOWL (JJ)
+      ZDIAG(JJ) = PDIAGL(JJ)
+      ZUP  (JJ) = PUPL  (JJ)
+    ENDDO
 
-          CALL MULTF(ZVORM,PFP,PFQ,ZDIV,KM)
-          DO JJ=IS,ICPEC
-            ZDIV(JJ) = - ZDIV(JJ) - PCL(JJ)*ZHGTM(JJ)
-          ENDDO
+    CALL MULTF(ZVORM,PFP,PFQ,ZDIV,KM)
+    DO JJ=IS,ICPEC
+      ZDIV(JJ) = - ZDIV(JJ) - PCL(JJ)*ZHGTM(JJ)
+    ENDDO
 
-          INFO=0
-          CALL SGTSL(ICPEC-IS+1,ZLOW(IS),ZDIAG(IS),ZUP(IS),ZDIV(IS),
-     &     INFO)
+    INFO=0
+    CALL SGTSL(ICPEC-IS+1,ZLOW(IS),ZDIAG(IS),ZUP(IS),ZDIV(IS),INFO)
 !        (before SGTSL : ZDIV is the right hand side of tridiag. system)
 !        (after  SGTSL : ZDIV is the array of increments of divergence)
-          IF (INFO.NE.0) THEN
-            WRITE(UNIT=NULERR,FMT='(
-     &      ''ERROR IN SGTSL (TRIDIAG. SYSTEM 1) :  INFO ='',I6)') INFO
-            CALL ABOR1('PBL SOLVE TRIDIAG. SYSTEM 1 (SGTSL)')
-          ENDIF
-        ENDIF
+    IF (INFO /= 0) THEN
+      WRITE(UNIT=NULERR,FMT='(&
+       &''ERROR IN SGTSL (TRIDIAG. SYSTEM 1) :  INFO ='',I6)') INFO
+      CALL ABOR1('PBL SOLVE TRIDIAG. SYSTEM 1 (SGTSL)')
+    ENDIF
+  ENDIF
 
 !*    -- 2.3   COMPUTE IMPLICIT GRAVITY COMPONENTS OF TENDENCIES FOR :
 !*                 VORTICITY     and     GEOPOTENTIAL
 !*             " - F(INC.DIV) "  and   " - C(INC.DIV) "
-        IF (KMO.EQ.1.OR.KMO.EQ.2) THEN
-          CALL MULTF(ZDIV,PFP,PFQ,ZVOR,KM)
-          DO JJ=1,ICPEC
-            ZVOR(JJ) = - ZVOR(JJ)
-            ZHGT(JJ) = - PCL(JJ) * ZDIV(JJ)
-          ENDDO
-        ENDIF
+  IF (KMO == 1.OR.KMO == 2) THEN
+    CALL MULTF(ZDIV,PFP,PFQ,ZVOR,KM)
+    DO JJ=1,ICPEC
+      ZVOR(JJ) = - ZVOR(JJ)
+      ZHGT(JJ) = - PCL(JJ) * ZDIV(JJ)
+    ENDDO
+  ENDIF
 
 !*    -- 2.4   PROJECTION ON ROSSBY MODES
-        IF (KMO.EQ.1) THEN
-          IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
-     &     WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJECTION ON ROSSBY MODES (IMPLICIT CASE)'',
-     &     '', VERTICAL MODE NUMBER'',I4)') KVMO
-          DO JJ=1,ICPEC
-            ZVOR(JJ) = ZVORM(JJ) - ZVOR(JJ)
-            ZDIV(JJ) = 0.
-            ZHGT(JJ) = ZHGTM(JJ) - ZHGT(JJ)
-          ENDDO
+  IF (KMO == 1) THEN
+    IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV >= 1)&
+     &WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJECTION ON ROSSBY MODES (IMPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    DO JJ=1,ICPEC
+      ZVOR(JJ) = ZVORM(JJ) - ZVOR(JJ)
+      ZDIV(JJ) = _ZERO_
+      ZHGT(JJ) = ZHGTM(JJ) - ZHGT(JJ)
+    ENDDO
 
 !*    -- 2.5   PROJECTION ON GRAVITY MODES
-        ELSEIF (KMO.EQ.2) THEN
-          IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
-     &     WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJECTION ON GRAVITY MODES (IMPLICIT CASE)'',
-     &     '', VERTICAL MODE NUMBER'',I4)') KVMO
-          IF (KM.EQ.0) ZDIV(1) = 0.
-          DO JJ=IS,ICPEC
+  ELSEIF (KMO == 2) THEN
+    IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV >= 1)&
+     &WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJECTION ON GRAVITY MODES (IMPLICIT CASE)'',&
+     &'', VERTICAL MODE NUMBER'',I4)') KVMO
+    IF (KM == 0) ZDIV(1) = _ZERO_
+    DO JJ=IS,ICPEC
 !        ZVOR(JJ) : computed in loop 232
-            ZDIV(JJ) = ZDIVM(JJ)
+      ZDIV(JJ) = ZDIVM(JJ)
 !        ZHGT(JJ) : computed in loop 232
-          ENDDO
+    ENDDO
 
 !*    -- 2.6   COMPUTATION OF THE WORK ARRAY " ZW = C-1(INC.HGT) " :
 !*            " (F*F + C*C)(ZW) = - B(INC.DIV) - TEND.DIV "
-        ELSEIF (KMO.GE.3) THEN
-          IF (LLPRINT.AND.NPRINTLEV.GE.1) WRITE(UNIT=NULOUT,FMT='(
-     &     '' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',
-     &     '' (IMPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
-          DO JJ=IS,ICPEC
-            ZLOW (JJ) = PLOWL (JJ)
-            ZDIAG(JJ) = PDIAGL(JJ)
-            ZUP  (JJ) = PUPL  (JJ)
-            ZW(JJ)  = - PBL(JJ)*ZDIV(JJ) - ZDIVM(JJ)
-          ENDDO
-          CALL SGTSL(ICPEC-IS+1,ZLOW(IS),ZDIAG(IS),ZUP(IS),ZW(IS),INFO)
-          IF (KM.EQ.0) ZW(1) = 0.
+  ELSEIF (KMO >= 3) THEN
+    IF (LLPRINT.AND.NPRINTLEV >= 1) WRITE(UNIT=NULOUT,FMT='(&
+     &'' PROJ. ON GRAVITY MODES, DIVISION BY -i*FREQUENCY'',&
+     &'' (IMPLICIT CASE), VERTICAL MODE NUMBER'',I4)') KVMO
+    DO JJ=IS,ICPEC
+      ZLOW (JJ) = PLOWL (JJ)
+      ZDIAG(JJ) = PDIAGL(JJ)
+      ZUP  (JJ) = PUPL  (JJ)
+      ZW(JJ)  = - PBL(JJ)*ZDIV(JJ) - ZDIVM(JJ)
+    ENDDO
+    CALL SGTSL(ICPEC-IS+1,ZLOW(IS),ZDIAG(IS),ZUP(IS),ZW(IS),INFO)
+    IF (KM == 0) ZW(1) = _ZERO_
 !        (before SGTSL : ZW is the right hand side of tridiag. system)
 !        (after  SGTSL : ZW is the worked array " C-1(INC.HGT) ")
-          IF (INFO.NE.0) THEN
-            WRITE(UNIT=NULERR,FMT='(
-     &      ''ERROR IN SGTSL (TRIDIAG. SYSTEM 2) :  INFO ='',I6)') INFO
-            CALL ABOR1('PBL SOLVE TRIDIAG. SYSTEM 2 (SGTSL)')
-          ENDIF
+    IF (INFO /= 0) THEN
+      WRITE(UNIT=NULERR,FMT='(&
+       &''ERROR IN SGTSL (TRIDIAG. SYSTEM 2) :  INFO ='',I6)') INFO
+      CALL ABOR1('PBL SOLVE TRIDIAG. SYSTEM 2 (SGTSL)')
+    ENDIF
 
 !*    -- 2.7   COMPUTATION OF IMPLICIT INCREMENTS :
 !*             " INC.VOR = F(ZW) "  and  " INC.HGT = C(ZW) ".
-          CALL MULTF(ZW,PFP,PFQ,ZVOR,KM)
-          DO JJ=1,ICPEC
+    CALL MULTF(ZW,PFP,PFQ,ZVOR,KM)
+    DO JJ=1,ICPEC
 !        ZDIV(JJ) : computed in loop 224
-            ZHGT(JJ) = PCL(JJ)*ZW(JJ)
-          ENDDO
-        ENDIF
+      ZHGT(JJ) = PCL(JJ)*ZW(JJ)
+    ENDDO
+  ENDIF
 
 !*    -- 2.8  TRANSFORM FROM "IMPLICIT NMI" SPACE TO SPECTRAL SPACE.
-        CALL SPEIMP(PVORO,PDIVO,PHGTO,ZVOR,ZDIV,ZHGT,KVMO,KM,-1)
+  CALL SPEIMP(PVORO,PDIVO,PHGTO,ZVOR,ZDIV,ZHGT,KVMO,KM,-1)
 
 !*       2.9   DIVISION BY "i" AND DIVISION BY "2*OMEGA"
 !*       (except for KM=0 : divided by "+2*OMEGA" for VOR and HGT)
 !*                          divided by "-2*OMEGA" for    DIV     )
 !*       (in this section ZVORM, ZDIVM and ZHGTM are used as worked arrays)
-        IF (KMO.GE.3) THEN
-          IF (KM.EQ.0) THEN
-            DO JN=0,NCMAX
-              IREVAL=JN+1
-              ZVORM(IREVAL) = + PVORO(IREVAL)
-              ZDIVM(IREVAL) = - PDIVO(IREVAL)
-              ZHGTM(IREVAL) = + PHGTO(IREVAL)
-            ENDDO
-          ELSE
-            DO JN=KM,NCMAX
-              IREVAL=JN+1-KM
-              IMPVAL=NCMAX+1-KM+IREVAL
-              ZVORM(IREVAL) = - PVORO(IMPVAL)
-              ZVORM(IMPVAL) = + PVORO(IREVAL)
-              ZDIVM(IREVAL) = - PDIVO(IMPVAL)
-              ZDIVM(IMPVAL) = + PDIVO(IREVAL)
-              ZHGTM(IREVAL) = - PHGTO(IMPVAL)
-              ZHGTM(IMPVAL) = + PHGTO(IREVAL)
-            ENDDO
-          ENDIF
+  IF (KMO >= 3) THEN
+    IF (KM == 0) THEN
+      DO JN=0,NCMAX
+        IREVAL=JN+1
+        ZVORM(IREVAL) = + PVORO(IREVAL)
+        ZDIVM(IREVAL) = - PDIVO(IREVAL)
+        ZHGTM(IREVAL) = + PHGTO(IREVAL)
+      ENDDO
+    ELSE
+      DO JN=KM,NCMAX
+        IREVAL=JN+1-KM
+        IMPVAL=NCMAX+1-KM+IREVAL
+        ZVORM(IREVAL) = - PVORO(IMPVAL)
+        ZVORM(IMPVAL) = + PVORO(IREVAL)
+        ZDIVM(IREVAL) = - PDIVO(IMPVAL)
+        ZDIVM(IMPVAL) = + PDIVO(IREVAL)
+        ZHGTM(IREVAL) = - PHGTO(IMPVAL)
+        ZHGTM(IMPVAL) = + PHGTO(IREVAL)
+      ENDDO
+    ENDIF
 !*       computation of opposite of increments to
 !*       update state variables in NNMI3 :
-          ZOME2 = 1./(2.*ROMEGA)
-          DO JJ=1,ICPEC
-            PVORO(JJ) = - ZVORM(JJ) * ZOME2
-            PDIVO(JJ) = - ZDIVM(JJ) * ZOME2
-            PHGTO(JJ) = - ZHGTM(JJ) * ZOME2
-          ENDDO
-        ENDIF
+    ZOME2 = _ONE_/(_TWO_*ROMEGA)
+    DO JJ=1,ICPEC
+      PVORO(JJ) = - ZVORM(JJ) * ZOME2
+      PDIVO(JJ) = - ZDIVM(JJ) * ZOME2
+      PHGTO(JJ) = - ZHGTM(JJ) * ZOME2
+    ENDDO
+  ENDIF
 
 !*    *** END OF IMPLICIT PART ***
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -852,61 +862,61 @@
 !*   FILTERING OF AVERAGED DIABATIC TENDENCIES (CEP, LIFILT=.TRUE.)
 !*   FILTERING OF TOTAL TENDENCIES AT THE LAST ITERATION (EMERAUDE)
 !*
-      IF (LIFILT.OR.(LTIDEDG.AND.LTIDEME.AND.NOPTEME.GE.2)) THEN
-        DO JJ=1,ICPEC
-          PVORO(JJ) = 0.
-          PDIVO(JJ) = 0.
-          PHGTO(JJ) = 0.
+IF (LIFILT.OR.(LTIDEDG.AND.LTIDEME.AND.NOPTEME >= 2)) THEN
+  DO JJ=1,ICPEC
+    PVORO(JJ) = _ZERO_
+    PDIVO(JJ) = _ZERO_
+    PHGTO(JJ) = _ZERO_
+  ENDDO
+ENDIF
+
+!     --------------------
+IF(KSPACE /= 2) THEN
+!     --------------------
+  IF(LRPIMP) THEN
+    IF(NLEX /= 0) THEN
+!*          PVORO, PDIVO and PHGTO not changed for JJ>ILEFRE (i.e. for N>NLEX),
+!*          but replaced by EXPLICIT increments for N<=NLEX.
+      IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV >= 1)&
+       &WRITE(UNIT=NULOUT,FMT='(&
+       &''  IMPLICIT AND EXPLICIT PARTS ARE MIXED, CUT-OFF='',&
+       &I4,'', VERTICAL MODE NUMBER'',I4)') NLEX,KVMO
+
+      IF (KM == 0) THEN
+        DO JJ=1,NLEX+1
+          PVORO(JJ) = ZVORO(JJ)
+          PDIVO(JJ) = ZDIVO(JJ)
+          PHGTO(JJ) = ZHGTO(JJ)
+        ENDDO
+      ELSE
+!OCL NOVREC
+        DO JJ=1,NLEX+1-KM
+          IJ=JJ+NCMAX+1-KM
+          PVORO(JJ) = ZVORO(JJ)
+          PVORO(IJ) = ZVORO(IJ)
+          PDIVO(JJ) = ZDIVO(JJ)
+          PDIVO(IJ) = ZDIVO(IJ)
+          PHGTO(JJ) = ZHGTO(JJ)
+          PHGTO(IJ) = ZHGTO(IJ)
         ENDDO
       ENDIF
 
-!     --------------------
-      IF(KSPACE.NE.2) THEN
-!     --------------------
-        IF(LRPIMP) THEN
-          IF(NLEX.NE.0) THEN
-!*          PVORO, PDIVO and PHGTO not changed for JJ>ILEFRE (i.e. for N>NLEX),
-!*          but replaced by EXPLICIT increments for N<=NLEX.
-            IF (.NOT.LFLTBAL.AND.LLPRINT.AND.NPRINTLEV.GE.1)
-     &            WRITE(UNIT=NULOUT,FMT='(
-     &            ''  IMPLICIT AND EXPLICIT PARTS ARE MIXED, CUT-OFF='',
-     &            I4,'', VERTICAL MODE NUMBER'',I4)') NLEX,KVMO
-
-            IF (KM.EQ.0) THEN
-              DO JJ=1,NLEX+1
-                PVORO(JJ) = ZVORO(JJ)
-                PDIVO(JJ) = ZDIVO(JJ)
-                PHGTO(JJ) = ZHGTO(JJ)
-              ENDDO
-            ELSE
-!OCL NOVREC
-              DO JJ=1,NLEX+1-KM
-                IJ=JJ+NCMAX+1-KM
-                PVORO(JJ) = ZVORO(JJ)
-                PVORO(IJ) = ZVORO(IJ)
-                PDIVO(JJ) = ZDIVO(JJ)
-                PDIVO(IJ) = ZDIVO(IJ)
-                PHGTO(JJ) = ZHGTO(JJ)
-                PHGTO(IJ) = ZHGTO(IJ)
-              ENDDO
-            ENDIF
-
-          ENDIF
+    ENDIF
 !*       case NLEX=0 : PVORO, PDIVO and PHGTO not changed (pure IMPLICIT scheme)
-        ELSE
+  ELSE
 !*       PVORO, PDIVO and PHGTO replaced by pure EXPLICIT increments.
-          DO JJ=1,ICPEC
-            PVORO(JJ) = ZVORO(JJ)
-            PDIVO(JJ) = ZDIVO(JJ)
-            PHGTO(JJ) = ZHGTO(JJ)
-          ENDDO
-        ENDIF
+    DO JJ=1,ICPEC
+      PVORO(JJ) = ZVORO(JJ)
+      PDIVO(JJ) = ZDIVO(JJ)
+      PHGTO(JJ) = ZHGTO(JJ)
+    ENDDO
+  ENDIF
 
 !     -----
-      ENDIF
+ENDIF
 !     -----
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MOPRJ
+RETURN
+END SUBROUTINE MOPRJ

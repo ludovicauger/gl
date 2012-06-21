@@ -1,8 +1,8 @@
-      SUBROUTINE DATUMFLG(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,
-     &                    PCMAREP,KCMAREP,
-     &                    KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &                    KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &                    LDPSVAR,LDPSPRE,KPPOS)
+SUBROUTINE DATUMFLG(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,&
+                    &PCMAREP,KCMAREP,&
+                    &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+                    &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+                    &LDPSVAR,LDPSPRE,KPPOS)
 
 !**** SUBROUTINE DATUMFLG - CONSTRUCT BUFR FOR 3D/4D VAR ANAL. DATUM Q/C
 !                           FLAGS
@@ -68,25 +68,67 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMFDBAC , ONLY : LFBDFGFL ,LFBDANFL ,LFBDBLFL ,LFBDDEFL ,
-     &            LFBDFIFL
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALO  (KVLEN )
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMFDBAC , ONLY : LFBDFGFL ,LFBDANFL ,LFBDBLFL ,LFBDDEFL ,LFBDFIFL
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
 
-     & ,PCMAREP(NMXCRL)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KAVAR
+INTEGER_M :: KDLEN
+INTEGER_M :: KDPOS
+INTEGER_M :: KPPOS
+INTEGER_M :: KTDLEN
+INTEGER_M :: KTDPOS
+INTEGER_M :: KVLEN
+INTEGER_M :: KVPOS
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDELAY
+LOGICAL LDNWBITM
+LOGICAL LDPSPRE
+LOGICAL LDPSVAR
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAPLFLG
+REAL_B :: PAPLIC
+REAL_B :: PCENTRE
+
+REAL_B ::PVALO  (KVLEN ),PCMAREP(NMXCRL)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)
+INTEGER_M ::&
+ &KTDLSTO(KTDLEN)   ,   KAPOS(KAVAR)   ,   KDATA(KDLEN)&
 
-     & ,KCMAREP(NMXCRL)
+ &,KCMAREP(NMXCRL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -101,70 +143,70 @@
 !        2.             BUFR DESCRIPTORS/VALUES FOR FINAL FLAGS
 !                       ---------------------------------------
 
-      IF(LFBDFIFL)    THEN
-        CALL DATUMFIF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,
-     &   PCMAREP,KCMAREP,
-     &   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &   LDPSVAR,LDPSPRE,KPPOS)
-      ENDIF
+IF(LFBDFIFL)    THEN
+  CALL DATUMFIF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,&
+   &PCMAREP,KCMAREP,&
+   &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+   &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+   &LDPSVAR,LDPSPRE,KPPOS)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             BUFR DESCRIPTORS/VALUES FOR FIRST GUESS FLAG
 !                       --------------------------------------------
 
-      IF(LFBDFGFL)    THEN
-        CALL DATUMFGF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,
-     &   PCMAREP,KCMAREP,
-     &   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &   LDPSVAR,LDPSPRE,KPPOS)
-      ENDIF
+IF(LFBDFGFL)    THEN
+  CALL DATUMFGF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,&
+   &PCMAREP,KCMAREP,&
+   &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+   &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+   &LDPSVAR,LDPSPRE,KPPOS)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        4.             BUFR DESCRIPTORS/VALUES FOR DEPARTURE FLAG
 !                       ------------------------------------------
 
-      IF(LFBDDEFL)    THEN
-        CALL DATUMDCF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,
-     &   PCMAREP,KCMAREP,
-     &   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &   LDPSVAR,LDPSPRE,KPPOS)
-      ENDIF
+IF(LFBDDEFL)    THEN
+  CALL DATUMDCF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,&
+   &PCMAREP,KCMAREP,&
+   &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+   &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+   &LDPSVAR,LDPSPRE,KPPOS)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        5.             BUFR DESCRIPTORS/VALUES FOR ANALYSIS FLAG
 !                       -----------------------------------------
 
-      IF(LFBDANFL)    THEN
-        CALL DATUMANF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,
-     &   PCMAREP,KCMAREP,
-     &   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &   LDPSVAR,LDPSPRE,KPPOS)
-      ENDIF
+IF(LFBDANFL)    THEN
+  CALL DATUMANF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,&
+   &PCMAREP,KCMAREP,&
+   &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+   &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+   &LDPSVAR,LDPSPRE,KPPOS)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        6.             BUFR DESCRIPTORS/VALUES FOR BLACKLIST FLAG
 !                       ------------------------------------------
 
-      IF(LFBDBLFL)    THEN
-        CALL DATUMBLF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,
-     &   PCMAREP,KCMAREP,
-     &   KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,
-     &   KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,
-     &   LDPSVAR,LDPSPRE,KPPOS)
-      ENDIF
+IF(LFBDBLFL)    THEN
+  CALL DATUMBLF(PCENTRE,PAPLIC,PAPLFLG,LDNWBITM,&
+   &PCMAREP,KCMAREP,&
+   &KTDLSTO,KTDLEN,KTDPOS,PVALO,KVLEN,KVPOS,&
+   &KAPOS,KAVAR,LDDELAY,KDATA,KDLEN,KDPOS,&
+   &LDPSVAR,LDPSPRE,KPPOS)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        7.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE DATUMFLG
+RETURN
+END SUBROUTINE DATUMFLG

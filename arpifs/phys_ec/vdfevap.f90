@@ -1,9 +1,9 @@
-      SUBROUTINE VDFEVAP(KIDIA,KFDIA,KLON,KLEV,
-     &                   LDLAND,PTMST ,
-     &                   PTM1  ,PQM1  ,PAPHM1,
-     &                   PTSM1M,PVGRAT,PCVS  ,PCVW ,
-     &                   PQS   ,PCFQ  ,PHUM  ,PWET ,
-     &                   PCPTS ,PCSAT ,PCAIR )
+SUBROUTINE VDFEVAP(KIDIA,KFDIA,KLON,KLEV,&
+                   &LDLAND,PTMST ,&
+                   &PTM1  ,PQM1  ,PAPHM1,&
+                   &PTSM1M,PVGRAT,PCVS  ,PCVW ,&
+                   &PQS   ,PCFQ  ,PHUM  ,PWET ,&
+                   &PCPTS ,PCSAT ,PCAIR )
 !     ------------------------------------------------------------------
 
 !**   *VDFEVAP* - COMPUTE EQUIVALENT EVAPOTRANSPIRATION EFFICIENCY
@@ -69,22 +69,44 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOEVDF   , ONLY : RVDIFTS
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-      USE YOETHF   , ONLY : RVTMP2
+#include "tsmbkind.h"
 
-      LOGICAL   LDLAND(KLON)
-      REAL      PTM1(KLON,KLEV),PQM1(KLON,KLEV),PAPHM1(KLON,KLEV+1)
-      REAL      PTSM1M(KLON)    ,PVGRAT(KLON)    ,PCVS(KLON)         ,
-     &          PCVW(KLON)      ,PQS(KLON)
-      REAL      PCFQ(KLON)
-      REAL      PHUM(KLON)      ,PWET(KLON)      ,PCPTS(KLON)     ,
-     &          PCSAT(KLON)     ,PCAIR(KLON)
+USE YOEVDF   , ONLY : RVDIFTS
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+USE YOETHF   , ONLY : RVTMP2
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTMST
+
+LOGICAL   LDLAND(KLON)
+REAL_B ::      PTM1(KLON,KLEV),PQM1(KLON,KLEV),PAPHM1(KLON,KLEV+1)
+REAL_B ::      PTSM1M(KLON)    ,PVGRAT(KLON)    ,PCVS(KLON)         ,&
+          &PCVW(KLON)      ,PQS(KLON)
+REAL_B ::      PCFQ(KLON)
+REAL_B ::      PHUM(KLON)      ,PWET(KLON)      ,PCPTS(KLON)     ,&
+          &PCSAT(KLON)     ,PCAIR(KLON)
 
 !*    LOCAL STORAGE
 !     ----- -------
 
-      LOGICAL LO
+LOGICAL LO
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONS, ZCONS12, ZFR12, ZFR3, ZFR34, ZFR4, ZZWET
+
 
 
 
@@ -94,7 +116,7 @@
 !               ---------- ----------
 
 
-      ZCONS12=RVDIFTS*PTMST*RG/RD
+ZCONS12=RVDIFTS*PTMST*RG/RD
 
 !     ------------------------------------------------------------------
 
@@ -102,36 +124,36 @@
 !                ------- ---------- ---------- --- -----------
 
 
-      DO JL=KIDIA,KFDIA
-        IF (LDLAND(JL) .AND. PQM1(JL,KLEV) .LE. PQS(JL)) THEN
-          ZCONS=ZCONS12*PAPHM1(JL,KLEV+1)/
-     &     (PTM1(JL,KLEV)*(1.+RETV*PQM1(JL,KLEV)))
-          ZZWET=PWET(JL)/ZCONS
+DO JL=KIDIA,KFDIA
+  IF (LDLAND(JL) .AND. PQM1(JL,KLEV)  <=  PQS(JL)) THEN
+    ZCONS=ZCONS12*PAPHM1(JL,KLEV+1)/&
+     &(PTM1(JL,KLEV)*(_ONE_+RETV*PQM1(JL,KLEV)))
+    ZZWET=PWET(JL)/ZCONS
 
 !             COMPUTE SURFACE FRACTIONS:
 !             ZFR12: SNOW+WET SKIN   ; FLUX PROP. TO (QS-Q1)
 !             ZFR3 : DRY VEGETATION  ; FLUX PROP. TO (QS-Q1)/(1+CQ*U*R)
 !             ZFR4 : BARE SOIL       ; FLUX PROP. TO (H*QS-Q1) (IF POS.)
 
-          ZFR12 = PCVS(JL)+(1.-PCVS(JL))*PCVW(JL)
-          ZFR34 = (1.-PCVS(JL))*(1.-PCVW(JL))
-          ZFR3  = ZFR34*PVGRAT(JL)
-          ZFR4 =  ZFR34*(1.-PVGRAT(JL))
-          IF ( PHUM(JL).LE.PQM1(JL,KLEV)/PQS(JL) ) THEN
-            PCSAT(JL)=ZFR12 + ZFR3/(1.+PCFQ(JL)*ZZWET)
-            PCAIR(JL)=ZFR12 + ZFR3/(1.+PCFQ(JL)*ZZWET)
-          ELSE
-            PCSAT(JL)=ZFR12 + ZFR3/(1.+PCFQ(JL)*ZZWET) + ZFR4*PHUM(JL)
-            PCAIR(JL)=ZFR12 + ZFR3/(1.+PCFQ(JL)*ZZWET) + ZFR4
-          ENDIF
+    ZFR12 = PCVS(JL)+(_ONE_-PCVS(JL))*PCVW(JL)
+    ZFR34 = (_ONE_-PCVS(JL))*(_ONE_-PCVW(JL))
+    ZFR3  = ZFR34*PVGRAT(JL)
+    ZFR4 =  ZFR34*(_ONE_-PVGRAT(JL))
+    IF ( PHUM(JL) <= PQM1(JL,KLEV)/PQS(JL) ) THEN
+      PCSAT(JL)=ZFR12 + ZFR3/(_ONE_+PCFQ(JL)*ZZWET)
+      PCAIR(JL)=ZFR12 + ZFR3/(_ONE_+PCFQ(JL)*ZZWET)
+    ELSE
+      PCSAT(JL)=ZFR12 + ZFR3/(_ONE_+PCFQ(JL)*ZZWET) + ZFR4*PHUM(JL)
+      PCAIR(JL)=ZFR12 + ZFR3/(_ONE_+PCFQ(JL)*ZZWET) + ZFR4
+    ENDIF
 
-        ELSE
-          PCSAT(JL)=1.
-          PCAIR(JL)=1.
-        ENDIF
-        PCPTS(JL)=PTSM1M(JL)*RCPD*(1.+RVTMP2*
-     &   (PCSAT(JL)*PQS(JL)+(1.-PCAIR(JL))*PQM1(JL,KLEV)))
-      ENDDO
+  ELSE
+    PCSAT(JL)=_ONE_
+    PCAIR(JL)=_ONE_
+  ENDIF
+  PCPTS(JL)=PTSM1M(JL)*RCPD*(_ONE_+RVTMP2*&
+   &(PCSAT(JL)*PQS(JL)+(_ONE_-PCAIR(JL))*PQM1(JL,KLEV)))
+ENDDO
 
-      RETURN
-      END SUBROUTINE VDFEVAP
+RETURN
+END SUBROUTINE VDFEVAP

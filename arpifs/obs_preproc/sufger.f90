@@ -1,4 +1,4 @@
-      SUBROUTINE SUFGER
+SUBROUTINE SUFGER
 
 !**** SUBROUTINE SUFGER - SETUP THE FIRST GUESS ERRORS INTO OBSERVATIONS
 
@@ -29,9 +29,13 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 
 !     ------------------------------------------------------------------
@@ -41,17 +45,17 @@
 
 !*          1.1   INFORM
 
-      WRITE(NULOUT,'('' *** SETUP FIRST GUESS ERRORS '')')
-      WRITE(NULOUT,'('' '')')
+WRITE(NULOUT,'('' *** SETUP FIRST GUESS ERRORS '')')
+WRITE(NULOUT,'('' '')')
 
 !*          1.2   READ AND INTERPOLATE THE FIRST GUESS ERRORS
 
-      CALL GEFGER
+CALL GEFGER
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUFGER
+RETURN
+END SUBROUTINE SUFGER

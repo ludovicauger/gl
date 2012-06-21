@@ -1,11 +1,13 @@
-      SUBROUTINE GPGRP  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH
-     &                  ,PRT   ,PRTL  ,PRTM  ,PREL ,PREM
-     &                  ,PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM
-     &                  ,PSGRTL,PSGRTM
-     &                  )
+SUBROUTINE GPGRP  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH &
+                  &,PRT   ,PRTL  ,PRTM  ,PREL ,PREM &
+                  &,PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM &
+                  &,PSGRTL,PSGRTM &
+                  &)
 
 
-      USE YOMDYN   , ONLY : NDLNPR
+#include "tsmbkind.h"
+
+USE YOMDYN   , ONLY : NDLNPR
 
 #ifdef DOC
 !**** *GPGRP* - Computation of the pressure force
@@ -71,98 +73,115 @@
 !                            of the other approximation of d (ln p).
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
-      REAL PVC          (KFLEV), PVBH         (0:KFLEV)
-      REAL PRT   (KPROMA,KFLEV)
-      REAL PRTL  (KPROMA,KFLEV), PRTM  (KPROMA,  KFLEV)
-      REAL PREL  (KPROMA)      , PREM  (KPROMA)
-      REAL PRPRE (KPROMA,KFLEV), PRPP  (KPROMA,  KFLEV)
-      REAL PLNPR (KPROMA,KFLEV), PALPH (KPROMA,  KFLEV)
-      REAL POROGL(KPROMA)      , POROGM(KPROMA)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
 
-      REAL PSGRTL(KPROMA,KFLEV), PSGRTM(KPROMA,  KFLEV)
+
+
+
+REAL_B :: PVC          (KFLEV), PVBH         (0:KFLEV)
+REAL_B :: PRT   (KPROMA,KFLEV)
+REAL_B :: PRTL  (KPROMA,KFLEV), PRTM  (KPROMA,  KFLEV)
+REAL_B :: PREL  (KPROMA)      , PREM  (KPROMA)
+REAL_B :: PRPRE (KPROMA,KFLEV), PRPP  (KPROMA,  KFLEV)
+REAL_B :: PLNPR (KPROMA,KFLEV), PALPH (KPROMA,  KFLEV)
+REAL_B :: POROGL(KPROMA)      , POROGM(KPROMA)
+
+REAL_B :: PSGRTL(KPROMA,KFLEV), PSGRTM(KPROMA,  KFLEV)
 
 !     ------------------------------------------------------------------
 
-      REAL ZGPHL(KPROMA,KFLEV), ZGPHM(KPROMA,KFLEV)
+REAL_B :: ZGPHL(KPROMA,KFLEV), ZGPHM(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZGT, ZRDELP, ZRT
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    SUMMATION OF GRAD(PHI)
 !              ----------------------
 
-      DO JROF=KSTART,KPROF
-        ZGPHL(JROF,KFLEV)=POROGL(JROF)
-        ZGPHM(JROF,KFLEV)=POROGM(JROF)
-      ENDDO
+DO JROF=KSTART,KPROF
+  ZGPHL(JROF,KFLEV)=POROGL(JROF)
+  ZGPHM(JROF,KFLEV)=POROGM(JROF)
+ENDDO
 
-      IF(NDLNPR.EQ.0) THEN
+IF(NDLNPR == 0) THEN
 
-        DO JLEV=KFLEV,2,-1
-          DO JROF=KSTART,KPROF
-            ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
-            ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)
-     &       -ZGT*PREL(JROF)
-            ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)
-     &       -ZGT*PREM(JROF)
-          ENDDO
-        ENDDO
+  DO JLEV=KFLEV,2,-1
+    DO JROF=KSTART,KPROF
+      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
+      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       &-ZGT*PREL(JROF)
+      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       &-ZGT*PREM(JROF)
+    ENDDO
+  ENDDO
 
-      ELSEIF(NDLNPR.EQ.1) THEN
+ELSEIF(NDLNPR == 1) THEN
 
-        DO JLEV=KFLEV,2,-1
-          DO JROF=KSTART,KPROF
-            ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(1.+0.5*
-     &       PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))
-            ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)
-     &       -ZGT*PREL(JROF)
-            ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)
-     &       -ZGT*PREM(JROF)
-          ENDDO
-        ENDDO
+  DO JLEV=KFLEV,2,-1
+    DO JROF=KSTART,KPROF
+      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(_ONE_+_HALF_*&
+       &PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))
+      ZGPHL(JROF,JLEV-1)= ZGPHL(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       &-ZGT*PREL(JROF)
+      ZGPHM(JROF,JLEV-1)= ZGPHM(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       &-ZGT*PREM(JROF)
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    FINAL TERM COMPUTATION
 !              ----------------------
 
-      IF(NDLNPR.EQ.0) THEN
+IF(NDLNPR == 0) THEN
 
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            ZRT=PRT(JROF,JLEV)*PVBH(JLEV)*PRPRE(JROF,JLEV)
-            PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)
-     &       *PRTL(JROF,JLEV)+ZRT*PREL(JROF)
-            PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)
-     &       *PRTM(JROF,JLEV)+ZRT*PREM(JROF)
-          ENDDO
-        ENDDO
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZRT=PRT(JROF,JLEV)*PVBH(JLEV)*PRPRE(JROF,JLEV)
+      PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
+       &*PRTL(JROF,JLEV)+ZRT*PREL(JROF)
+      PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
+       &*PRTM(JROF,JLEV)+ZRT*PREM(JROF)
+    ENDDO
+  ENDDO
 
-      ELSEIF(NDLNPR.EQ.1) THEN
+ELSEIF(NDLNPR == 1) THEN
 
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            ZRDELP = SQRT(PRPP(JROF,JLEV))/PLNPR(JROF,JLEV)
-            ZRT=PRT(JROF,JLEV)*(PVBH(JLEV)+(0.5*PLNPR(JROF,JLEV)-
-     &       PALPH(JROF,JLEV))*PVC(JLEV)*ZRDELP)*PRPRE(JROF,JLEV)
-            PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)
-     &       *PRTL(JROF,JLEV)+ZRT*PREL(JROF)
-            PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)
-     &       *PRTM(JROF,JLEV)+ZRT*PREM(JROF)
-          ENDDO
-        ENDDO
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZRDELP = SQRT(PRPP(JROF,JLEV))/PLNPR(JROF,JLEV)
+      ZRT=PRT(JROF,JLEV)*(PVBH(JLEV)+(_HALF_*PLNPR(JROF,JLEV)-&
+       &PALPH(JROF,JLEV))*PVC(JLEV)*ZRDELP)*PRPRE(JROF,JLEV)
+      PSGRTL(JROF,JLEV)= ZGPHL(JROF,JLEV)+PALPH(JROF,JLEV)&
+       &*PRTL(JROF,JLEV)+ZRT*PREL(JROF)
+      PSGRTM(JROF,JLEV)= ZGPHM(JROF,JLEV)+PALPH(JROF,JLEV)&
+       &*PRTM(JROF,JLEV)+ZRT*PREM(JROF)
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPGRP
+RETURN
+END SUBROUTINE GPGRP

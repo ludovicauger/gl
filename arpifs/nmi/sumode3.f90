@@ -1,10 +1,12 @@
-      SUBROUTINE SUMODE3(KVIMOD)
+SUBROUTINE SUMODE3(KVIMOD)
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NXMAX
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMNMIA  , ONLY : NLEX     ,LRPIMP   ,LCONMO   ,LCOIMP
-      USE YOMGEM   , ONLY : RSTRET
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NXMAX
+USE YOMLUN   , ONLY : NULOUT
+USE YOMNMIA  , ONLY : NLEX     ,LRPIMP   ,LCONMO   ,LCOIMP
+USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
 
@@ -91,53 +93,60 @@
 !        L.Isaksen      : 97-05-05 : Split into sumode3{e,l,i}
 !     ---------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KVIMOD
+
+
 !     ------------------------------------------------------------------
 
 !*       1.    PREAMBLE.
 !              ---------
 
-      WRITE(NULOUT,'('' DETERMINATION OF THE NORMAL MODES'')')
-      WRITE(NULOUT,
-     & '('' TRUNCATION T'',I3.3,'' STRETCHING C ='',F6.2)') NSMAX,RSTRET
-      IF (LRPIMP) THEN
-        WRITE(NULOUT,'('' EXPLICIT NMI TRUNCATION T'',I3.3,
-     &   ''  CUT-OFF TOTAL WAVENUMBER '',I3.3)') NXMAX,NLEX
-      ELSE
-        WRITE(NULOUT,'('' EXPLICIT NMI TRUNCATION T'',I3.3)') NXMAX
-      ENDIF
+WRITE(NULOUT,'('' DETERMINATION OF THE NORMAL MODES'')')
+WRITE(NULOUT,&
+ &'('' TRUNCATION T'',I3.3,'' STRETCHING C ='',F6.2)') NSMAX,RSTRET
+IF (LRPIMP) THEN
+  WRITE(NULOUT,'('' EXPLICIT NMI TRUNCATION T'',I3.3,&
+   &''  CUT-OFF TOTAL WAVENUMBER '',I3.3)') NXMAX,NLEX
+ELSE
+  WRITE(NULOUT,'('' EXPLICIT NMI TRUNCATION T'',I3.3)') NXMAX
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    PERFORM COMPUTATIONS ACCORD TO SELECTED OPTIONS
 !              -----------------------------------------------
 
-      IF (LCONMO) THEN
+IF (LCONMO) THEN
 !*
 !*      MATRICES AND FREQUENCIES MUST BE COMPUTED (EXPLICIT PART)
 
-        CALL SUMODE3E(KVIMOD)
-      ENDIF 
+  CALL SUMODE3E(KVIMOD)
+ENDIF
 
 !*    OPTIONAL READ/WRITE OF FREQUENCIES AND 
 !*    TEST IF LTYPGR OR LTYPDB OR LTYPTD ARE CHANGED
 
-      CALL SUMODE3L(KVIMOD)
+CALL SUMODE3L(KVIMOD)
 
 !     TEST OF PARTIAL IMPLICIT SCHEME
 
-      IF (LCOIMP) THEN
+IF (LCOIMP) THEN
 
 !*      COMPUTE HELP ARRAYS FOR IMPLICIT NMI
 !*      AND STORE THEM IN A FILE OR IN THE RPINBUF ARRAY
 
-        CALL SUMODE3I(KVIMOD)
-      ENDIF
+  CALL SUMODE3I(KVIMOD)
+ENDIF
 
 
-      WRITE(UNIT=NULOUT,FMT='('' ********************************'',/)')
+WRITE(UNIT=NULOUT,FMT='('' ********************************'',/)')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUMODE3
+RETURN
+END SUBROUTINE SUMODE3

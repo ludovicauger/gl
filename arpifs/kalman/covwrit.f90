@@ -1,4 +1,4 @@
-      SUBROUTINE COVWRIT(KLUN)
+SUBROUTINE COVWRIT(KLUN)
 
 !***  *COVWRIT* compacts and writes covariance matrix RCOVK on disk
 
@@ -43,30 +43,43 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,RCOVK
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL ZHALF((NVADIM*(NVADIM+1))/2)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,RCOVK
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLUN
+
+
+REAL_B :: ZHALF((NVADIM*(NVADIM+1))/2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPTR, J1, J2
+
 !     ------------------------------------------------------------------
 
 !*    1. Compact the matrix
 !        -------------------
 
-      WRITE(NULOUT,*) 'COMPACTING RCOVK INTO 1-D ARRAY'
-      IPTR=1
-      DO J1=1,NVADIM
-        DO J2=1,J1
-          ZHALF(IPTR)=(RCOVK(J1,J2)+RCOVK(J2,J1))/2.
-          IPTR=IPTR+1
-        ENDDO
-      ENDDO
+WRITE(NULOUT,*) 'COMPACTING RCOVK INTO 1-D ARRAY'
+IPTR=1
+DO J1=1,NVADIM
+  DO J2=1,J1
+    ZHALF(IPTR)=(RCOVK(J1,J2)+RCOVK(J2,J1))/_TWO_
+    IPTR=IPTR+1
+  ENDDO
+ENDDO
 
 !*    3. Write the compacted matrix
 !        --------------------------
 
-      WRITE(NULOUT,*) 'WRITING THE VECTOR TO UNIT KLUN=',KLUN
-      WRITE(KLUN) ZHALF
+WRITE(NULOUT,*) 'WRITING THE VECTOR TO UNIT KLUN=',KLUN
+WRITE(KLUN) ZHALF
 
-      RETURN
-      END SUBROUTINE COVWRIT
+RETURN
+END SUBROUTINE COVWRIT

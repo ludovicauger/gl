@@ -1,4 +1,4 @@
-      SUBROUTINE COVPROJ
+SUBROUTINE COVPROJ
 
 !**** *COVPROJ*  - Local projection
 
@@ -39,14 +39,18 @@
 !        Original : 93-06-07 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !*    1. Initializations
 
-      WRITE(NULOUT,*) '------------------------------------------'
-      WRITE(NULOUT,*)'COVPROJ: matrix computation'
+WRITE(NULOUT,*) '------------------------------------------'
+WRITE(NULOUT,*)'COVPROJ: matrix computation'
 
-      RETURN
-      END SUBROUTINE COVPROJ
+RETURN
+END SUBROUTINE COVPROJ

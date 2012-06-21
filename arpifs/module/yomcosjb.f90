@@ -1,7 +1,11 @@
-      MODULE YOMCOSJB
+MODULE YOMCOSJB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -16,8 +20,8 @@
 !     REAL RINCLJB(NF3D+NFD2D+NVATOVV) or
 !     REAL RINCLJB(NF3D+NFD2D+NFC2D+NVATOVV) if LOROCTV
 
-      REAL,ALLOCATABLE:: FJBCOST(:,:) 
-      REAL,ALLOCATABLE:: RINCLJB(:) 
+REAL_B,ALLOCATABLE:: FJBCOST(:,:)
+REAL_B,ALLOCATABLE:: RINCLJB(:)
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCOSJB
+END MODULE YOMCOSJB

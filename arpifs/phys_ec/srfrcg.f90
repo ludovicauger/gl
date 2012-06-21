@@ -1,8 +1,8 @@
-      SUBROUTINE SRFRCG(
-     &  KIDIA  , KFDIA  , KLON     , KLEVS ,
-     &  LDLAND , LDSICE ,
-     &  PSNM1M , PTSAM1M, PCVSNOW  , PVGRAT,
-     &  PCTSA)
+SUBROUTINE SRFRCG(&
+  &KIDIA  , KFDIA  , KLON     , KLEVS ,&
+  &LDLAND , LDSICE ,&
+  &PSNM1M , PTSAM1M, PCVSNOW  , PVGRAT,&
+  &PCTSA)
 
 !**** *SRFT* - COMPUTES SOIL VOLUMETRIC HEAT CAPACITY.
 
@@ -66,24 +66,44 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R        ,RLMLT
-      USE YOETHF   , ONLY : RHOH2O
-      USE YOESOIL  , ONLY : RRCSOIL  ,RWCAP    ,RGH2O    ,RTF1     ,
-     &            RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT     ,RDAW
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCST   , ONLY : R        ,RLMLT
+USE YOETHF   , ONLY : RHOH2O
+USE YOESOIL  , ONLY : RRCSOIL  ,RWCAP    ,RGH2O    ,RTF1     ,&
+            &RTF2     ,RTF3     ,RTF4     ,RRCSICE  ,RDAT     ,RDAW
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEVS
+INTEGER_M :: KLON
+
+
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
 
-      LOGICAL LDLAND(KLON),LDSICE(KLON)
-      REAL PSNM1M(KLON)   ,PTSAM1M(KLON,KLEVS)   ,PCVSNOW(KLON)
-      REAL PVGRAT(KLON)
-      REAL PCTSA(KLON,KLEVS)
+LOGICAL LDLAND(KLON),LDSICE(KLON)
+REAL_B :: PSNM1M(KLON)   ,PTSAM1M(KLON,KLEVS)   ,PCVSNOW(KLON)
+REAL_B :: PVGRAT(KLON)
+REAL_B :: PCTSA(KLON,KLEVS)
 
-      REAL ZDFDT(KLON,KLEVS)
+REAL_B :: ZDFDT(KLON,KLEVS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCVS, ZCVSUVG, ZD1, ZD2, ZD3, ZD4, ZGICE,&
+          &ZRCGD, ZRCGS, ZRCSICE, ZSNOWI, ZWA
+
 
 !     ------------------------------------------------------------------
 
@@ -94,13 +114,13 @@
 !*               PHYSICAL CONSTANTS.
 !                -------- ----------
 
-      ZD1=RDAT(1)
-      ZD2=RDAT(2)
-      ZD3=RDAT(3)
-      ZD4=RDAT(4)
-      ZGICE=0.5*RGH2O
-      ZSNOWI=1./ZD1
-      ZRCSICE=RRCSICE
+ZD1=RDAT(1)
+ZD2=RDAT(2)
+ZD3=RDAT(3)
+ZD4=RDAT(4)
+ZGICE=_HALF_*RGH2O
+ZSNOWI=_ONE_/ZD1
+ZRCSICE=RRCSICE
 
 !     ------------------------------------------------------------------
 
@@ -111,65 +131,64 @@
 !          FREEZING/MELTING OF SOIL WATER.
 
 
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          IF (LDLAND(JL)) THEN
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    IF (LDLAND(JL)) THEN
 
 !     NOTE: ZDFDT STANDS FOR D/DT OF THE FUNCTION F(T) IN THE
 !           ROUTINE SRFENE
 
-            IF(PTSAM1M(JL,JK).LT.RTF1.AND.PTSAM1M(JL,JK).GT.RTF2) THEN
-              ZDFDT(JL,JK)=-0.5*RTF4*COS(RTF4*(PTSAM1M(JL,JK)-RTF3))
-            ELSE
-              ZDFDT(JL,JK)=0.
-            ENDIF
-          ENDIF 
-        ENDDO
-      ENDDO
+      IF(PTSAM1M(JL,JK) < RTF1.AND.PTSAM1M(JL,JK) > RTF2) THEN
+        ZDFDT(JL,JK)=-_HALF_*RTF4*COS(RTF4*(PTSAM1M(JL,JK)-RTF3))
+      ELSE
+        ZDFDT(JL,JK)=_ZERO_
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*         3. COMPUTE HEAT CAPACITIES.
 !             ------------------------
 
-      DO JL=KIDIA,KFDIA
+DO JL=KIDIA,KFDIA
 
-        IF (LDLAND(JL)) THEN
+  IF (LDLAND(JL)) THEN
 
 !          SOIL THERMAL COEFFICIENTS MODIFIED WHEN SNOW COVERS
 !          THE GROUND AND IS PARTIALLY MASKED BY THE VEGETATION.
 
-          ZWA=PVGRAT(JL)*RWCAP/RDAW(1)
-          ZCVS=MIN(1.,PSNM1M(JL)*ZSNOWI)
-          ZCVSUVG=ZCVS*PVGRAT(JL)*(1.-PCVSNOW(JL))
-          ZCVS=ZCVS-ZCVSUVG
-          ZRCGS=RRCSOIL
-          ZRCGS=ZRCGS-RLMLT*RHOH2O*ZWA*ZDFDT(JL,1)
-          PCTSA(JL,1)=ZCVS*ZGICE+(1.-ZCVS)*ZRCGS
-          ZRCGD=RRCSOIL
-          ZRCGD=ZRCGD-RLMLT*RHOH2O*ZWA*ZDFDT(JL,2)
-          PCTSA(JL,2)=(ZD1/ZD2)*ZCVSUVG*ZGICE+
-     &               (1.-(ZD1/ZD2)*ZCVSUVG)*ZRCGD
-          PCTSA(JL,3)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,3)
-          PCTSA(JL,4)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,4)
+    ZWA=PVGRAT(JL)*RWCAP/RDAW(1)
+    ZCVS=MIN(_ONE_,PSNM1M(JL)*ZSNOWI)
+    ZCVSUVG=ZCVS*PVGRAT(JL)*(_ONE_-PCVSNOW(JL))
+    ZCVS=ZCVS-ZCVSUVG
+    ZRCGS=RRCSOIL
+    ZRCGS=ZRCGS-RLMLT*RHOH2O*ZWA*ZDFDT(JL,1)
+    PCTSA(JL,1)=ZCVS*ZGICE+(_ONE_-ZCVS)*ZRCGS
+    ZRCGD=RRCSOIL
+    ZRCGD=ZRCGD-RLMLT*RHOH2O*ZWA*ZDFDT(JL,2)
+    PCTSA(JL,2)=(ZD1/ZD2)*ZCVSUVG*ZGICE+(_ONE_-(ZD1/ZD2)*ZCVSUVG)*ZRCGD
+    PCTSA(JL,3)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,3)
+    PCTSA(JL,4)=RRCSOIL-RLMLT*RHOH2O*ZWA*ZDFDT(JL,4)
 
 !          SEA ICE POINTS
 
-        ELSEIF (LDSICE(JL)) THEN
-          PCTSA(JL,1)=ZRCSICE
-          PCTSA(JL,2)=0.
-          PCTSA(JL,3)=0.
-          PCTSA(JL,4)=0.
+  ELSEIF (LDSICE(JL)) THEN
+    PCTSA(JL,1)=ZRCSICE
+    PCTSA(JL,2)=_ZERO_
+    PCTSA(JL,3)=_ZERO_
+    PCTSA(JL,4)=_ZERO_
 
 !          SEA POINTS
 
-        ELSE
-          PCTSA(JL,1)=0.
-          PCTSA(JL,2)=0.
-          PCTSA(JL,3)=0.
-          PCTSA(JL,4)=0.
-        ENDIF
-      ENDDO
+  ELSE
+    PCTSA(JL,1)=_ZERO_
+    PCTSA(JL,2)=_ZERO_
+    PCTSA(JL,3)=_ZERO_
+    PCTSA(JL,4)=_ZERO_
+  ENDIF
+ENDDO
 
-      RETURN
-      END SUBROUTINE SRFRCG
+RETURN
+END SUBROUTINE SRFRCG

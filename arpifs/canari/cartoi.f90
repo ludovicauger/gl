@@ -1,4 +1,4 @@
-      SUBROUTINE CARTOI
+SUBROUTINE CARTOI
 !****----------------------------------------------------------------
 !**** DK CARTOI : Initialisation de QADOCK
 !****    ------
@@ -24,26 +24,37 @@
 !** ----------
 !****----------------------------------------------------------------
 
-      USE PARDIMO  , ONLY : JPNOTP
-      USE YOMLUN   , ONLY : NULOUT
-      USE QAPREX   , ONLY : NAPS     ,NATT     ,NAUV     ,NAHU     ,
-     &            NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
-      USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,
-     &            MINMA
+#include "tsmbkind.h"
+
+USE PARDIMO  , ONLY : JPNOTP
+USE YOMLUN   , ONLY : NULOUT
+USE QAPREX   , ONLY : NAPS     ,NATT     ,NAUV     ,NAHU     ,&
+            &NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
+USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,MINMA
 
 
 
-      PARAMETER (JP10=10)
-      REAL       , DIMENSION(JP10)  :: ZDSTRA=(/
-     &          1000000., 1000000., 1000000., 1000000., 1200000.,
-     &          1200000., 1000000.,       0.,       0.,       0./)
-      REAL       , DIMENSION(JP10)  :: ZDSTVA=(/
-     &          10000., 10000., 10000., 10000., 10000.,
-     &           10000., 10000.,     0.,     0.,     0./)
-      INTEGER    , DIMENSION(JP10)  :: IMXGBA=(/
-     &          950,1000, 800, 800, 800, 800, 800, 0, 0, 0/)
-      INTEGER    , DIMENSION(JP10)  :: IMXGQA=(/
-     &           10,  30,  10,  10,   6,   6,   5, 0, 0, 0/)
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JP10
+
+PARAMETER (JP10=10)
+REAL_B       , DIMENSION(JP10)  :: ZDSTRA=(/&
+          &1000000._JPRB, 1000000._JPRB, 1000000._JPRB, 1000000._JPRB, 1200000._JPRB,&
+          &1200000._JPRB, 1000000._JPRB,       _ZERO_,       _ZERO_,       _ZERO_/)
+REAL_B       , DIMENSION(JP10)  :: ZDSTVA=(/&
+          &10000._JPRB, 10000._JPRB, 10000._JPRB, 10000._JPRB, 10000._JPRB,&
+           &10000._JPRB, 10000._JPRB,     _ZERO_,     _ZERO_,     _ZERO_/)
+INTEGER_M    , DIMENSION(JP10)  :: IMXGBA=(/&
+          &950,1000, 800, 800, 800, 800, 800, 0, 0, 0/)
+INTEGER_M    , DIMENSION(JP10)  :: IMXGQA=(/&
+           &10,  30,  10,  10,   6,   6,   5, 0, 0, 0/)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ
+
 
 ! IMXGBA : nombre max. d'obs. par type pour la selection geographique
 ! IMXGQA : nombre max. d'obs. par type par secteur de recherche
@@ -55,36 +66,36 @@
 !**         --------------------------------------
 !**
 
-      IF ( JPNOTP .NE. JP10 ) THEN
-        WRITE (NULOUT,1001) JPNOTP
-        CALL ABOR1(' CARTOI / jpnotp ')
-      ENDIF
+IF ( JPNOTP  /=  JP10 ) THEN
+  WRITE (NULOUT,1001) JPNOTP
+  CALL ABOR1(' CARTOI / jpnotp ')
+ENDIF
 
 !**---------------------------------------------------------------------
 !**  - 2 -  INITIALISATION DU COMMON QADOCK.
 !**         -------------------------------
 !**
 
-      DO JJ = 1 , JPNOTP
-        NMXGBA(JJ) = IMXGBA(JJ)
-        NMXGQA(JJ) = IMXGQA(JJ)
-        QDSTRA(JJ) = ZDSTRA(JJ)
-        QDSTVA(JJ) = LOG(ZDSTVA(JJ)+1.)
-      ENDDO
+DO JJ = 1 , JPNOTP
+  NMXGBA(JJ) = IMXGBA(JJ)
+  NMXGQA(JJ) = IMXGQA(JJ)
+  QDSTRA(JJ) = ZDSTRA(JJ)
+  QDSTVA(JJ) = LOG(ZDSTVA(JJ)+_ONE_)
+ENDDO
 
-      MINMA(NAPS) = 30
-      MINMA(NATT) =  5
-      MINMA(NAUV) =  5
-      MINMA(NAHU) = 15
-      MINMA(NAT2) = 15
-      MINMA(NAH2) = 15
-      MINMA(NAV1) = 15
-      MINMA(NASN) = 15
-      MINMA(NAST) = 40
+MINMA(NAPS) = 30
+MINMA(NATT) =  5
+MINMA(NAUV) =  5
+MINMA(NAHU) = 15
+MINMA(NAT2) = 15
+MINMA(NAH2) = 15
+MINMA(NAV1) = 15
+MINMA(NASN) = 15
+MINMA(NAST) = 40
 
 !**---------------------------------------------------------------------
- 1001 FORMAT(' *** probleme PARAMETER dans CARTOI *** ',/,
-     & ' on attend JPNOTP  = 10 et JPNOTP  vaut ',I2 )
+1001 FORMAT(' *** probleme PARAMETER dans CARTOI *** ',/,&
+ &' on attend JPNOTP  = 10 et JPNOTP  vaut ',I2 )
 !**---------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CARTOI
+RETURN
+END SUBROUTINE CARTOI

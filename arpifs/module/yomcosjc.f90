@@ -1,7 +1,11 @@
-      MODULE YOMCOSJC
+MODULE YOMCOSJC
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -15,12 +19,12 @@
 !      REAL FJCCOST(NF3D+NFD2D,NUMP)
 !      REAL RINCLJC(NF3D+NFD2D)
 
-      REAL,ALLOCATABLE:: FJCCOST(:,:) 
-      REAL,ALLOCATABLE:: RINCLJC(:) 
+REAL_B,ALLOCATABLE:: FJCCOST(:,:)
+REAL_B,ALLOCATABLE:: RINCLJC(:)
 
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCOSJC
+END MODULE YOMCOSJC

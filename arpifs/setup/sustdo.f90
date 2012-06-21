@@ -1,4 +1,4 @@
-      SUBROUTINE SUSTDO
+SUBROUTINE SUSTDO
 
 !**** SUBROUTINE SUSTDO - MODIFY THE OBSERVATION ERRORS VARIANCES
 
@@ -33,42 +33,46 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGL
-      USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMOBS   , ONLY : NSUSDO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGL
+USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
+USE YOMLUN   , ONLY : NULOUT
+USE YOMOBS   , ONLY : NSUSDO
+
+
+IMPLICIT NONE
+
 
 !        1.       FILL OBS ERROR TABLES
 !                 ---------------------
-      WRITE(NULOUT,'('' *** OBSERVATION ERROR MODIFICATION'')')
-      WRITE(NULOUT,'(''     ------------------------------'')')
+WRITE(NULOUT,'('' *** OBSERVATION ERROR MODIFICATION'')')
+WRITE(NULOUT,'(''     ------------------------------'')')
 
 !*          1.2   READ OBS ERROR OF CANARI
 
-      IF ( NSUSDO .EQ. 1 ) THEN
-        CALL CABIYO
+IF ( NSUSDO  ==  1 ) THEN
+  CALL CABIYO
 
 !*          1.3   READ FREE OBS ERRORS
 
-      ELSEIF ( NSUSDO .EQ. 2 ) THEN
-        CALL SUSTAO
+ELSEIF ( NSUSDO  ==  2 ) THEN
+  CALL SUSTAO
 
 !*          1.4   WRONG VALUE OF NSUSDO
 
-      ELSE
-        WRITE(NULOUT,'('' *** PB : WRONG VALUE OF NSUSDO'')')
-        CALL ABOR1('SUSTDO: ABOR1 CALLED')
-      ENDIF
+ELSE
+  WRITE(NULOUT,'('' *** PB : WRONG VALUE OF NSUSDO'')')
+  CALL ABOR1('SUSTDO: ABOR1 CALLED')
+ENDIF
 
 !*          1.5   RE-SET CERTAIN PARAMETERS/SWITCHES
 
-      CALL CALICO
+CALL CALICO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE SUSTDO
+RETURN
+END SUBROUTINE SUSTDO

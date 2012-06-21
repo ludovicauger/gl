@@ -1,8 +1,10 @@
-      SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 
-      USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2G
-      USE YOMCT0   , ONLY : LELAM
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2G
+USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -14,7 +16,6 @@
 !           Reorder spectral data structure from file ordering to model ordering 
 !           or vice-versa.
 !           SM : model ordering is the global spectrum ordering used in the model.
-:           DM : model ordering is the ordering suitable for distribution.
 
 !**   Interface.
 !     ----------
@@ -53,21 +54,23 @@
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
-      INTEGER, INTENT(IN) :: KFLEV
-      REAL, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
+IMPLICIT NONE
 
-!     ------------------------------------------------------------------
 
-      IF (LELAM) THEN
-        CALL ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
-      ELSE
-        CALL SPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
-      ENDIF
+LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
+INTEGER_M, INTENT(IN) :: KFLEV
+REAL_B, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPREORD
+IF (LELAM) THEN
+  CALL ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+ELSE
+  CALL SPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE SPREORD

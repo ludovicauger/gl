@@ -1,4 +1,4 @@
-      SUBROUTINE DECIS
+SUBROUTINE DECIS
 
 !**** SUBROUTINE DECIS - CONTROLS IFS OBS. SCREENING DECISIONS
 
@@ -41,11 +41,19 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMOBSET , ONLY : NSETOT
-      USE YOMOBS   , ONLY : LMFSCREEN
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMOBSET , ONLY : NSETOT
+USE YOMOBS   , ONLY : LMFSCREEN
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JSET
+
 
 !*
 !     ------------------------------------------------------------------
@@ -53,7 +61,7 @@
 !*       1.       START
 !                 -----
 
-      WRITE(NULOUT,'('' *** SCREEN '',I5,'' SETS'')') NSETOT
+WRITE(NULOUT,'('' *** SCREEN '',I5,'' SETS'')') NSETOT
 !*
 !     ------------------------------------------------------------------
 
@@ -62,35 +70,35 @@
 
 !           2.1   LOOP OVER ALL THE SETS
 
-      DO JSET = 1, NSETOT
+DO JSET = 1, NSETOT
 
 !           2.2   PRELIMINARY CHECKS: RDB FLAGS, REPORTING PRACTICE ETC.
 
-        CALL PRECH(JSET)
+  CALL PRECH(JSET)
 
 !           2.3   BLACKLISTING
 
-        IF ( LMFSCREEN ) THEN
-          CALL BLACKTOVS(JSET)
-        ELSE
-          CALL BLACK(JSET)
-        ENDIF
+  IF ( LMFSCREEN ) THEN
+    CALL BLACKTOVS(JSET)
+  ELSE
+    CALL BLACK(JSET)
+  ENDIF
 
 !           2.4   FIRST GUESS CHECK
 
-        CALL FIRST(JSET)
+  CALL FIRST(JSET)
 
 !           2.5   VERTICAL CONSISTENCY OF MULTILEVEL REPORTS
 
-        CALL VERCO(JSET)
+  CALL VERCO(JSET)
 
 !*          2.6   NEXT AVAILABLE SET
 
-      ENDDO
+ENDDO
 
 !           2.7   REMAINING INDEPENDENT DECISIONS
 
-      CALL MISCE
+CALL MISCE
 !*
 !     ------------------------------------------------------------------
 
@@ -99,21 +107,21 @@
 
 !*          3.1   TRANSFORM THE FLAG INFORMATION INTO REPORT/DATUM STATUS
 
-      CALL FLGTST
+CALL FLGTST
 
 !*          3.2   REMOVE DUPLICATED AIREP REPORTS
 
-      CALL DUPLI
+CALL DUPLI
 
 !*          3.3   MAKE GLOBAL TIME-LOCATION ARRAYS FOR SELECTED PLATFORMS
 !                 - SHIP SYNOP/AIREP/DRIBU/TOVS
 
-      CALL GLOBA
+CALL GLOBA
 
 !*          3.4   DISTRIBUTE A SUBSET OF REPORTS FOR GLOBAL RED.CHECK
 !                 - SYNOP/TEMP/PILOT
 
-      CALL DISTR
+CALL DISTR
 !*
 !     ------------------------------------------------------------------
 
@@ -122,15 +130,15 @@
 
 !           4.1   ALL REDUNDANCY CHECKS, INCLUDING LEVEL SELECTION
 
-      CALL REDUN
+CALL REDUN
 
 !           4.2   GLOBAL QUALITY CHECK OF THE SCATT DATA
 
-      CALL SCAQC
+CALL SCAQC
 
 !           4.3   THINNING OF DATA
 
-      CALL THINN
+CALL THINN
 !*
 !     ------------------------------------------------------------------
 
@@ -142,5 +150,5 @@
 !        6.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE DECIS
+RETURN
+END SUBROUTINE DECIS

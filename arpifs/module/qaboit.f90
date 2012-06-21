@@ -1,11 +1,15 @@
-      MODULE QABOIT
+MODULE QABOIT
 
-      USE PARDIMO
+#include "tsmbkind.h"
 
-      USE QAPABO
+USE PARDIMO
 
-      IMPLICIT NONE
-      SAVE
+USE QAPABO
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****----------------------------------------------------------------
 !****  CD QABOIT : Definition des nombres d'observation par boites et
@@ -21,8 +25,8 @@
 !     MBOX   : numero de la boite traitee (multitache CQ)
 !     MBOX   : move to MBOXK
 !***-----------------------------------------------------------------
-      INTEGER MBOXK 
-      INTEGER MPROBO(JPBNBT,JPNOTP) 
-      INTEGER MNBOBO(JPBNBT,JPNOTP) 
+INTEGER_M :: MBOXK
+INTEGER_M :: MPROBO(JPBNBT,JPNOTP)
+INTEGER_M :: MNBOBO(JPBNBT,JPNOTP)
 
-      END MODULE QABOIT
+END MODULE QABOIT

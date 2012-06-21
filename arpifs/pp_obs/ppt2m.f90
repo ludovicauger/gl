@@ -1,9 +1,9 @@
-      SUBROUTINE PPT2M(
-     &                 KPROMA,KIDIA,KFDIA,KFLEV,
-     &                 PQ,PAPHI,
-     &                 PCPTGZ,PCPTS,
-     &                 PRI,PBN,PBH,
-     &                 PT2M)
+SUBROUTINE PPT2M(&
+                 &KPROMA,KIDIA,KFDIA,KFLEV,&
+                 &PQ,PAPHI,&
+                 &PCPTGZ,PCPTS,&
+                 &PRI,PBN,PBH,&
+                 &PT2M)
 
 !**** *PPT2M* - POST-PROCESSED 2 METRES TEMPERATURE
 
@@ -64,40 +64,59 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD
-      USE YOETHF   , ONLY : RVTMP2
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RG       ,RCPD
+USE YOETHF   , ONLY : RVTMP2
 
 
-      REAL PQ(KPROMA)
-      REAL PAPHI(KPROMA)
-      REAL PCPTGZ(KPROMA)
-      REAL PCPTS(KPROMA)
-      REAL PRI(KPROMA)
-      REAL PBN(KPROMA)
-      REAL PBH(KPROMA)
-      REAL PT2M(KPROMA)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLEV
+INTEGER_M :: KIDIA
+INTEGER_M :: KPROMA
+
+REAL_B :: PQ(KPROMA)
+REAL_B :: PAPHI(KPROMA)
+REAL_B :: PCPTGZ(KPROMA)
+REAL_B :: PCPTS(KPROMA)
+REAL_B :: PRI(KPROMA)
+REAL_B :: PBN(KPROMA)
+REAL_B :: PBH(KPROMA)
+REAL_B :: PT2M(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCBN, ZCBS, ZCBU, ZH2M, ZHTQ, ZRAT, ZRED
+
 
 !     1.     DEFINITION OF THE CONSTANTS
 !            ---------------------------
-      ZHTQ=2.*RG
+ZHTQ=_TWO_*RG
 
 !     2.    POST-PROCESSED TEMPERATURE
 
-      DO JL=KIDIA,KFDIA
-        ZRAT=ZHTQ/PAPHI(JL)
-        ZCBN=LOG(1.+(EXP(PBN(JL))-1.)*ZRAT)
-        ZCBS=-(PBN(JL)-PBH(JL))*ZRAT
-        ZCBU=-LOG(1.+(EXP(PBN(JL)-PBH(JL))-1.)*ZRAT)
-        IF(PRI(JL).GE.0.) THEN
-          ZRED=(ZCBN+ZCBS)/PBH(JL)
-        ELSE
-          ZRED=(ZCBN+ZCBU)/PBH(JL)
-        ENDIF
-        ZH2M=PCPTS(JL)+ZRED*(PCPTGZ(JL)-PCPTS(JL))
-        PT2M(JL)=(ZH2M-ZHTQ)/(RCPD*(1.+RVTMP2*PQ(JL)))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZRAT=ZHTQ/PAPHI(JL)
+  ZCBN=LOG(_ONE_+(EXP(PBN(JL))-_ONE_)*ZRAT)
+  ZCBS=-(PBN(JL)-PBH(JL))*ZRAT
+  ZCBU=-LOG(_ONE_+(EXP(PBN(JL)-PBH(JL))-_ONE_)*ZRAT)
+  IF(PRI(JL) >= _ZERO_) THEN
+    ZRED=(ZCBN+ZCBS)/PBH(JL)
+  ELSE
+    ZRED=(ZCBN+ZCBU)/PBH(JL)
+  ENDIF
+  ZH2M=PCPTS(JL)+ZRED*(PCPTGZ(JL)-PCPTS(JL))
+  PT2M(JL)=(ZH2M-ZHTQ)/(RCPD*(_ONE_+RVTMP2*PQ(JL)))
+ENDDO
 
 !     ----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPT2M
+RETURN
+END SUBROUTINE PPT2M

@@ -1,9 +1,13 @@
-      MODULE QAVARA
+MODULE QAVARA
 
-      USE QAPAVU
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE QAPAVU
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****----------------------------------------------------------------
 !****  CD QAVARA : NVXINV  indique quel modele statistique utiliser
@@ -11,7 +15,7 @@
 !****
 !****  Auteurs : V.Casse 08/94
 !****----------------------------------------------------------------
-      INTEGER NVXINV(JPNINV) 
-      INTEGER NVMXINV(JPNINV) 
+INTEGER_M :: NVXINV(JPNINV)
+INTEGER_M :: NVMXINV(JPNINV)
 !****----------------------------------------------------------------
-      END MODULE QAVARA
+END MODULE QAVARA

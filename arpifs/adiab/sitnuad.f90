@@ -1,4 +1,4 @@
-      SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
+SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**** *SITNUAD*   - Continuity equation for semi-implicit.ADJOINT
 
@@ -51,45 +51,61 @@
 !        E.Andersson 96-07-25 Fujitsu vectorisation
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RKAPPA
-      USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,
-     &            SITR     ,SIRPRN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP(KNLON)
-      REAL ZSDIV(KNLON,0:NFLEVG)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RKAPPA
+USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
+            &SITR     ,SIRPRN
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
+
+
+REAL_B :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP(KNLON)
+REAL_B :: ZSDIV(KNLON,0:NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDT, JLEV, JLON
+
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES SURFACE PRESSURE.
 !              --------------------------
 
-      DO JLON=1,KNLON
-        ZSDIV(JLON,NFLEVG)=SIRPRN*PSP(JLON)
-        PSP(JLON)=0.
-      ENDDO
+DO JLON=1,KNLON
+  ZSDIV(JLON,NFLEVG)=SIRPRN*PSP(JLON)
+  PSP(JLON)=_ZERO_
+ENDDO
 !     ------------------------------------------------------------------
 
 !*       1.    SUM DIVERGENCE.
 !              ---------------
 
-      DO JLEV=NFLEVG,1,-1
+DO JLEV=NFLEVG,1,-1
 !OCL NOVREC
-        DO JLON=1,KNLON
-          IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-          PD(IDT)=PD(IDT)+RKAPPA*SITR*SIALPH(JLEV)*PT(IDT)
-     &                   +SIDELP(JLEV)*ZSDIV(JLON,JLEV)
-          ZSDIV(JLON,JLEV-1)=RKAPPA*SITR*
-     &                       SIRDEL(JLEV)*SILNPR(JLEV)*PT(IDT)
-     &                      +ZSDIV(JLON,JLEV)
-          PT(IDT)=0.
-        ENDDO
-      ENDDO
+  DO JLON=1,KNLON
+    IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+    PD(IDT)=PD(IDT)+RKAPPA*SITR*SIALPH(JLEV)*PT(IDT)&
+     &+SIDELP(JLEV)*ZSDIV(JLON,JLEV)
+    ZSDIV(JLON,JLEV-1)=RKAPPA*SITR*&
+     &SIRDEL(JLEV)*SILNPR(JLEV)*PT(IDT)&
+     &+ZSDIV(JLON,JLEV)
+    PT(IDT)=_ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SITNUAD
+RETURN
+END SUBROUTINE SITNUAD
+
 

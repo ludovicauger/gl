@@ -1,10 +1,10 @@
-      SUBROUTINE DRIBUOUT(LDTAKEN,KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
-     &                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
-     &                    KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
-     &                    KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &                    PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
-     &                    KDIM1,KDIM2,KVLENO,
-     &                    PCMAREP,KCMAREP                         )
+SUBROUTINE DRIBUOUT(LDTAKEN,KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,&
+                    &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,&
+                    &KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,&
+                    &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+                    &PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,&
+                    &KDIM1,KDIM2,KVLENO,&
+                    &PCMAREP,KCMAREP                         )
 
 !**** SUBROUTINE DRIBUOUT - PROCESS OUTPUT CMA DRIBU REPORT
 
@@ -80,59 +80,97 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
-     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
-     &            NPDREP
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,EPSMAC
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMLAT   ,NCMLON
-      USE YOMGLP   , ONLY : L3DVAR
-      USE YOMFDBAC , ONLY : LFBREVST ,LFBREVE1 ,LFBREVE2 ,LFBRSTAT
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDNAMES(NPELEM)
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDUNITS(NPELEM)
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
+            &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,&
+            &NPDREP
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMNUMC  , ONLY : RADIANS  ,RDEGREE  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,EPSMAC
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMLAT   ,NCMLON
+USE YOMGLP   , ONLY : L3DVAR
+USE YOMFDBAC , ONLY : LFBREVST ,LFBREVE1 ,LFBREVE2 ,LFBRSTAT
+USE YOMIOD   , ONLY : NOUT
 
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES(KDIM1      )
 
-     & ,PCMAREP(NMXCRL     )
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KCCDTYP
+INTEGER_M :: KCOBTYP
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KTDEXLI
+INTEGER_M :: KTDEXLO
+INTEGER_M :: KTDLENI
+INTEGER_M :: KTDLENO
+INTEGER_M :: KVLENO
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDTAKEN
+
+CHARACTER*(*)CDNAMES(NPELEM)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)
-     & ,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , 
-     &  KSEC4 (NPSEC4)
-     & ,KEY     (NPKEY        )
+CHARACTER*(*)CDUNITS(NPELEM)
 
-     & ,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )
-     & ,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )
+!-----------------------------------------------------------------------
 
-     & ,KDATA   (NPDREP       )
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
 
-     & ,KCMAREP (NMXCRL       )
 
-     & ,IPOS    (            5)
+!-----------------------------------------------------------------------
+
+REAL_B ::PVALUES(KDIM1      ),PCMAREP(NMXCRL     )
+
+
+!-----------------------------------------------------------------------
+
+INTEGER_M ::&
+ &KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)&
+ &,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , &
+  &KSEC4 (NPSEC4)&
+ &,KEY     (NPKEY        )&
+
+ &,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )&
+ &,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )&
+
+ &,KDATA   (NPDREP       )&
+
+ &,KCMAREP (NMXCRL       )&
+
+ &,IPOS    (            5)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAVAR, IDPOS, IDPR, IPOSLN, IPPOS, IRPLEN, KBP, KVAL, KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDELAY, LLNWBITM, LLPSPRE, LLPSVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLEVST, ZAPLIC, ZCENTRE, ZLAT, ZLON
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -145,28 +183,28 @@
 
 !*          1.1         PRESET LOCAL VARIABLES
 
-      ZLAT     = PCMAREP(NCMLAT)*RDEGREE
-      ZLON     = PCMAREP(NCMLON)*RDEGREE
+ZLAT     = PCMAREP(NCMLAT)*RDEGREE
+ZLON     = PCMAREP(NCMLON)*RDEGREE
 
 !*          1.2         VARIOUS PRESETS
 
 
 !*          1.2.1       NO. OF ANALYSIS VARIABLES
 
-      IAVAR  = 4
+IAVAR  = 4
 
 !*          1.2.2       POS. ARRAY LEN.
 
-      IPOSLN = 5
+IPOSLN = 5
 
 !*          1.2.3       ORIGINATING CENTRE AND APPLICATION
 
-      ZCENTRE= 98.
-      IF(L3DVAR)       THEN
-        ZAPLIC = 61.
-      ELSE
-        ZAPLIC = 65.
-      ENDIF
+ZCENTRE= 98._JPRB
+IF(L3DVAR)       THEN
+  ZAPLIC = 61._JPRB
+ELSE
+  ZAPLIC = 65._JPRB
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -177,7 +215,7 @@
 !*          2.1         DELAYED DESCRIPTOR REPLICATION FACTORS
 !                       FROM THE ORIGINAL EXPANDED BUFR REPORT
 
-      IDPOS = 0
+IDPOS = 0
 !*
 !-----------------------------------------------------------------------
 
@@ -189,67 +227,63 @@
 
 !*          3.1         ANALYSIS REPORT FLAGS, EVENTS AND STATUS
 
-      IF(LFBREVST.AND.
-     &   (LFBREVE1.OR.
-     &    LFBREVE2.OR.
-     &    LFBRSTAT    ))    THEN
+IF(LFBREVST.AND.(LFBREVE1.OR.LFBREVE2.OR.LFBRSTAT    ))    THEN
 
 !*          3.1.1       APPLICATION CODE
 
-        IF(L3DVAR)       THEN
-          ZAPLEVST = 60.
-        ELSE
-          ZAPLEVST = 64.
-        ENDIF
+  IF(L3DVAR)       THEN
+    ZAPLEVST = 60._JPRB
+  ELSE
+    ZAPLEVST = 64._JPRB
+  ENDIF
 
 !*          3.1.2       FEEDBACK
 
-        CALL REPEVST(ZCENTRE,ZAPLIC,ZAPLEVST,
-     &   PCMAREP,KCMAREP,
-     &   KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO)
-        LDTAKEN = .TRUE.
-      ENDIF
+  CALL REPEVST(ZCENTRE,ZAPLIC,ZAPLEVST,&
+   &PCMAREP,KCMAREP,&
+   &KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO)
+  LDTAKEN = .TRUE.
+ENDIF
 
 !*          3.2         ANALYSIS VARIABLES
 
 
 !*          3.2.1       CHECK IF BODY PRESENT (SHORT CMA REPORT)
 
-      IRPLEN = KCMAREP(NCMRLN)
-      IF(IRPLEN.EQ.KCMAREP(NCMHLN))                  THEN
+IRPLEN = KCMAREP(NCMRLN)
+IF(IRPLEN == KCMAREP(NCMHLN))                  THEN
 !        WRITE(NOUT,'(''0SUBROUTINE DRIBUOUT:'')')
 !        WRITE(NOUT,'('' EMPTY (NO BODY) CMA REPORT'')')
 !        WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
 !        WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
-        GO TO 4
-      ENDIF
+  GO TO 4
+ENDIF
 
 !*          3.2.2       FIND VARIABLE POSITIONS IN CMA REPORT
 
-      IDPR    = 0
-      LLPSPRE = .TRUE.
-      CALL FINSINP(PCMAREP,KCMAREP,LLPSPRE,IPPOS,
-     &             IPOS,IPOSLN,IDPR)
+IDPR    = 0
+LLPSPRE = .TRUE.
+CALL FINSINP(PCMAREP,KCMAREP,LLPSPRE,IPPOS,IPOS,IPOSLN,IDPR)
 
 !*          3.2.3       IF THE CMA REPORT DOES NOT CONTAIN ANY
 !                       VARIABLES, SKIP IT
-      IF(IDPR.EQ.0)                                  THEN
+IF(IDPR == 0)                                  THEN
 !        WRITE(NOUT,'(''0SUBROUTINE DRIBUOUT:'')')
 !        WRITE(NOUT,'('' CMA REPORT DOES NOT CONTAIN ANY VARIABLES'')')
 !        WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
 !        WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
-        GO TO 4
-      ENDIF
+  GO TO 4
+ENDIF
 
 !*          3.2.4       ADD IT TO BUFR FEEDBACK REPORT
 
-      CALL ADDAVAR('DRIBU',PCMAREP,KCMAREP,LLPSPRE,
-     &             KTDLSTO,NPELEM,KTDLENO,KTDEXPI,KTDEXLI,
-     &             PVALUES,NPVALS,KVLENO,
-     &             IPOS,IPOSLN,IPPOS,
-     &             IAVAR,
-     &             ZCENTRE,ZAPLIC              )
-      LDTAKEN = .TRUE.
+CALL ADDAVAR('DRIBU',PCMAREP,KCMAREP,LLPSPRE,&
+             &KTDLSTO,NPELEM,KTDLENO,KTDEXPI,KTDEXLI,&
+             &PVALUES,NPVALS,KVLENO,&
+             &IPOS,IPOSLN,IPPOS,&
+             &IAVAR,&
+             &ZCENTRE,ZAPLIC              )
+LDTAKEN = .TRUE.
 
 !*          3.3         DATUM QUALITY CONTROL, EVENTS AND DIFFERENCES
 
@@ -261,22 +295,22 @@
 !                       3. EVENTS
 !                       4. DIFFERENCES
 
-      LLDELAY= .FALSE.
-      IDPOS  = 1
-      LLPSVAR = .TRUE.
-      LLNWBITM= .TRUE.
-      CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,LLNWBITM,
-     &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
-     &             IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS,
-     &             LLPSVAR,LLPSPRE,IPPOS)
-      LDTAKEN = .TRUE.
+LLDELAY= .FALSE.
+IDPOS  = 1
+LLPSVAR = .TRUE.
+LLNWBITM= .TRUE.
+CALL DATESFD(ZCENTRE,ZAPLIC,&
+             &PCMAREP,KCMAREP,LLNWBITM,&
+             &KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,&
+             &IPOS,IAVAR,LLDELAY,KDATA,NPDREP,IDPOS,&
+             &LLPSVAR,LLPSPRE,IPPOS)
+LDTAKEN = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !         4.            RETURN
 !                       ------
 
- 4    CONTINUE
-      RETURN
-      END SUBROUTINE DRIBUOUT
+4 CONTINUE
+RETURN
+END SUBROUTINE DRIBUOUT

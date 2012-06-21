@@ -1,6 +1,10 @@
-      MODULE COMSEC4
+MODULE COMSEC4
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*     COMSEC4 - BUFR SECTION 4
 
@@ -12,9 +16,9 @@
 !      NS4001           I   LEN. OF SECTION 4 IN BYTES
 !      NS4002           I   RESERVED
 
-      INTEGER NS4001 
-      INTEGER NS4002 
+INTEGER_M :: NS4001
+INTEGER_M :: NS4002
 
 !-----------------------------------------------------------------------
 
-      END MODULE COMSEC4
+END MODULE COMSEC4

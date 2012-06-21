@@ -1,9 +1,11 @@
-      SUBROUTINE SC2WRFTC(LDIO,KGL1,KGL2,KFIELDS,KSTRIDE,KLENGPB,KLENB
-     &                   ,KIOFOU,KSTAB,PGA,PGPB)
+SUBROUTINE SC2WRFTC(LDIO,KGL1,KGL2,KFIELDS,KSTRIDE,KLENGPB,KLENB &
+                   &,KIOFOU,KSTAB,PGA,PGPB)
 
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NPROMA
-      USE YOMGEM   , ONLY : NMENTC
-      USE YOMSC2   , ONLY : NSTABUF
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NPROMA
+USE YOMGEM   , ONLY : NMENTC
+USE YOMSC2   , ONLY : NSTABUF
 
 #ifdef DOC
 
@@ -76,61 +78,67 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
 
 
 !     INPUT:
-      LOGICAL,INTENT(IN)  :: LDIO
-      INTEGER,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KSTRIDE
-      INTEGER,INTENT(IN)  :: KLENGPB,KLENB,KIOFOU
-      INTEGER,INTENT(IN)  :: KSTAB(NDGSA:NDGEN)
-      REAL   ,INTENT(IN) :: PGA(NPROMA,KFIELDS)
+LOGICAL,INTENT(IN)  :: LDIO
+INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KSTRIDE
+INTEGER_M,INTENT(IN)  :: KLENGPB,KLENB,KIOFOU
+INTEGER_M,INTENT(IN)  :: KSTAB(NDGSA:NDGEN)
+REAL_B   ,INTENT(IN) :: PGA(NPROMA,KFIELDS)
 !     OUTPUT:
-      REAL   ,INTENT(OUT)  :: PGPB(KLENGPB)
+REAL_B   ,INTENT(OUT)  :: PGPB(KLENGPB)
 !     Interface not yet coded.
 !     LOCAL:
-      REAL ZDFBUF(KLENB)
+REAL_B :: ZDFBUF(KLENB)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, ILEN, IR, IREC, IZDFBUF, JF, JGL, JM
+
 
 !     ------------------------------------------------------------------
 
-      DO JGL=KGL1,KGL2
+DO JGL=KGL1,KGL2
 
 !*       1.    COPY VARIABLES.
 
-        IF(LDIO) THEN
-          DO JM=0,NMENTC(JGL)
-            IR=2*JM+1+NSTABUF(JGL)
-            II=IR+1
+  IF(LDIO) THEN
+    DO JM=0,NMENTC(JGL)
+      IR=2*JM+1+NSTABUF(JGL)
+      II=IR+1
 !DIR$       IVDEP
-            DO JF=1,KFIELDS
-              ZDFBUF(JM*KSTRIDE+2*JF-1)=PGA(IR,JF)
-              ZDFBUF(JM*KSTRIDE+2*JF  )=PGA(II,JF)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JM=0,NMENTC(JGL)
-            IR=2*JM+1+NSTABUF(JGL)
-            II=IR+1
+      DO JF=1,KFIELDS
+        ZDFBUF(JM*KSTRIDE+2*JF-1)=PGA(IR,JF)
+        ZDFBUF(JM*KSTRIDE+2*JF  )=PGA(II,JF)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JM=0,NMENTC(JGL)
+      IR=2*JM+1+NSTABUF(JGL)
+      II=IR+1
 !DIR$       IVDEP
-            DO JF=1,KFIELDS
-              PGPB(KSTAB(JGL)+JM*KSTRIDE+2*JF-1) =PGA(IR,JF)
-              PGPB(KSTAB(JGL)+JM*KSTRIDE+2*JF  ) =PGA(II,JF)
-            ENDDO
-          ENDDO
-        ENDIF
+      DO JF=1,KFIELDS
+        PGPB(KSTAB(JGL)+JM*KSTRIDE+2*JF-1) =PGA(IR,JF)
+        PGPB(KSTAB(JGL)+JM*KSTRIDE+2*JF  ) =PGA(II,JF)
+      ENDDO
+    ENDDO
+  ENDIF
 
 !*       2.    WRITE OUT FOURIER DATA.
 
-        IF(LDIO) THEN
-          IZDFBUF=LOC(ZDFBUF)
-          ILEN=(NMENTC(JGL)+1)*KSTRIDE
-          IREC=JGL
-          CALL MIOWRITE(KIOFOU,IREC,ILEN,IZDFBUF,'WAIT')
-        ENDIF
+  IF(LDIO) THEN
+    IZDFBUF=LOC(ZDFBUF)
+    ILEN=(NMENTC(JGL)+1)*KSTRIDE
+    IREC=JGL
+    CALL MIOWRITE(KIOFOU,IREC,ILEN,IZDFBUF,'WAIT')
+  ENDIF
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SC2WRFTC
+RETURN
+END SUBROUTINE SC2WRFTC

@@ -1,7 +1,11 @@
-      MODULE YOMRIP15
+MODULE YOMRIP15
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMRIP15* - TIME VARIABLES FOR ECMWF RADIATION
@@ -18,11 +22,11 @@
 !     RCOVSRM15: COSINE OF TRUE SOLAR TIME
 !     RSIVSRM15:   SINE OF TRUE SOLAR TIME
 
-      REAL RIP0M15 
-      REAL RCODECM15 
-      REAL RSIDECM15 
-      REAL RCOVSRM15 
-      REAL RSIVSRM15 
+REAL_B :: RIP0M15
+REAL_B :: RCODECM15
+REAL_B :: RSIDECM15
+REAL_B :: RCOVSRM15
+REAL_B :: RSIVSRM15
 !     ------------------------------------------------------------------
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -30,4 +34,4 @@
 !        96-11: Ph. Dandin. Meteo-France
 !     ORIGINAL BY J.-J. MORCRETTE       E.C.M.W.F.
 
-      END MODULE YOMRIP15
+END MODULE YOMRIP15

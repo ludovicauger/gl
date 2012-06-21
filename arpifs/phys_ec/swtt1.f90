@@ -1,8 +1,4 @@
-      SUBROUTINE SWTT1 
-     &  ( KIDIA,KFDIA,KLON,KNU,KABS,KIND
-     &  , PU
-     &  , PTR 
-     &  )
+SUBROUTINE SWTT1 ( KIDIA,KFDIA,KLON,KNU,KABS,KIND, PU, PTR )
 
 !**** *SWTT1* - COMPUTES THE SHORTWAVE TRANSMISSION FUNCTIONS
 
@@ -56,52 +52,69 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOESW    , ONLY : APAD     ,BPAD     ,D
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOESW    , ONLY : APAD     ,BPAD     ,D
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KABS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLON
+INTEGER_M :: KNU
+
+
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      INTEGER KIND(KABS)
-      REAL PU(KLON,KABS)
-      REAL PTR(KLON,KABS)
+INTEGER_M :: KIND(KABS)
+REAL_B :: PU(KLON,KABS)
+REAL_B :: PTR(KLON,KABS)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZR1(KLON), ZR2(KLON), ZU(KLON)
+REAL_B :: ZR1(KLON), ZR2(KLON), ZU(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IA, JA, JL
+
 
 !-----------------------------------------------------------------------
 
 !*         1.      HORNER'S ALGORITHM TO COMPUTE TRANSMISSION FUNCTION
 
 
-      DO JA = 1,KABS
-        IA=KIND(JA)
-        DO JL = KIDIA,KFDIA
-          ZU(JL) = PU(JL,JA)
-          ZR1(JL) = APAD(KNU,IA,1) + ZU(JL) * (APAD(KNU,IA,2) + ZU(JL)
-     &     * ( APAD(KNU,IA,3) + ZU(JL) * (APAD(KNU,IA,4) + ZU(JL)
-     &     * ( APAD(KNU,IA,5) + ZU(JL) * (APAD(KNU,IA,6) + ZU(JL)
-     &     * ( APAD(KNU,IA,7) ))))))
+DO JA = 1,KABS
+  IA=KIND(JA)
+  DO JL = KIDIA,KFDIA
+    ZU(JL) = PU(JL,JA)
+    ZR1(JL) = APAD(KNU,IA,1) + ZU(JL) * (APAD(KNU,IA,2) + ZU(JL)&
+     &* ( APAD(KNU,IA,3) + ZU(JL) * (APAD(KNU,IA,4) + ZU(JL)&
+     &* ( APAD(KNU,IA,5) + ZU(JL) * (APAD(KNU,IA,6) + ZU(JL)&
+     &* ( APAD(KNU,IA,7) ))))))
 
-          ZR2(JL) = BPAD(KNU,IA,1) + ZU(JL) * (BPAD(KNU,IA,2) + ZU(JL)
-     &     * ( BPAD(KNU,IA,3) + ZU(JL) * (BPAD(KNU,IA,4) + ZU(JL)
-     &     * ( BPAD(KNU,IA,5) + ZU(JL) * (BPAD(KNU,IA,6) + ZU(JL)
-     &     * ( BPAD(KNU,IA,7) ))))))
+    ZR2(JL) = BPAD(KNU,IA,1) + ZU(JL) * (BPAD(KNU,IA,2) + ZU(JL)&
+     &* ( BPAD(KNU,IA,3) + ZU(JL) * (BPAD(KNU,IA,4) + ZU(JL)&
+     &* ( BPAD(KNU,IA,5) + ZU(JL) * (BPAD(KNU,IA,6) + ZU(JL)&
+     &* ( BPAD(KNU,IA,7) ))))))
 
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
 
-          PTR(JL,JA) = (ZR1(JL)/ZR2(JL)) * (1.-D(KNU,IA)) + D(KNU,IA) 
-        ENDDO
-      ENDDO
+    PTR(JL,JA) = (ZR1(JL)/ZR2(JL)) * (_ONE_-D(KNU,IA)) + D(KNU,IA)
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE SWTT1
+RETURN
+END SUBROUTINE SWTT1

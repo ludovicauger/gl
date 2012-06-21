@@ -1,12 +1,16 @@
-      SUBROUTINE merge_clusters(
-     $     along_what,
-     $     log_io, key, np, proc_pos,
-     $     obs, break_even, 
-     $     nobs)
-      implicit none
-      character*(*), intent(in) :: along_what
-      integer, intent(in)       :: log_io, key, np, proc_pos
-      integer, intent(inout)    :: obs(:,:)
-      integer, intent(inout)    :: break_even(np)
-      integer, intent(inout)    :: nobs(np)
-      END SUBROUTINE merge_clusters
+SUBROUTINE merge_clusters(&
+    &along_what,&
+    &log_io, key, np, proc_pos,&
+    &obs, break_even, &
+    &nobs)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+character*(*), intent(in) :: along_what
+INTEGER_M, intent(in)       :: log_io, key, np, proc_pos
+INTEGER_M, intent(inout)    :: obs(:,:)
+INTEGER_M, intent(inout)    :: break_even(np)
+INTEGER_M, intent(inout)    :: nobs(np)
+END SUBROUTINE merge_clusters

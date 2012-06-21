@@ -1,6 +1,6 @@
-      SUBROUTINE THIOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,
-     &                   PRES1,PRES2,CDERROR,
-     &                   POBSERR                                   )
+SUBROUTINE THIOERR(KOBTYP,KSQOBTYP,KCDTYP,KSQCDTYP,PLAT,PLON,&
+                   &PRES1,PRES2,CDERROR,&
+                   &POBSERR                                   )
 
 !****  SUBROUTINE THIOERR - THICKNESS OBSERVATION ERROR
 
@@ -48,14 +48,35 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNUMC  , ONLY : RMDI
-      USE YOMOERR  , ONLY : OECLETH  ,OECLOTH  ,OEMICTH
-      USE YOMLVLY  , ONLY : NOTHLAY  ,TTHLAY   ,BTHLAY
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDERROR
+USE YOMNUMC  , ONLY : RMDI
+USE YOMOERR  , ONLY : OECLETH  ,OECLOTH  ,OEMICTH
+USE YOMLVLY  , ONLY : NOTHLAY  ,TTHLAY   ,BTHLAY
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBTYP
+INTEGER_M :: KSQCDTYP
+INTEGER_M :: KSQOBTYP
+
+!     DUMMY REAL SCALARS
+REAL_B :: PLAT
+REAL_B :: PLON
+REAL_B :: POBSERR
+REAL_B :: PRES1
+REAL_B :: PRES2
+
+CHARACTER*(*)CDERROR
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAREA, ILY, JLY
+
 !*
 !-----------------------------------------------------------------------
 
@@ -65,11 +86,11 @@
 
 !*          0.1   MISSING IND. FOR OBS. ERROR
 
-      POBSERR= RMDI
+POBSERR= RMDI
 
 !*          0.2   GEOGRAPHICAL AREA TO AREA 1
 
-      IAREA  =   1
+IAREA  =   1
 !*
 !-----------------------------------------------------------------------
 
@@ -80,51 +101,49 @@
 
 !*          1.1   FIND OUT LAYER
 
-      DO JLY = 1 , NOTHLAY
-        IF(PRES1.EQ.TTHLAY(JLY).AND.
-     &   PRES2.EQ.BTHLAY(JLY)     )      THEN
-          ILY = JLY
-          GO TO 120
-        ENDIF
-      ENDDO
+DO JLY = 1 , NOTHLAY
+  IF(PRES1 == TTHLAY(JLY).AND.PRES2 == BTHLAY(JLY)     )      THEN
+    ILY = JLY
+    GO TO 120
+  ENDIF
+ENDDO
 
 !*          1.1.1 LAYER NOT FOUND
 
-      WRITE(NOUT,'(''0ERROR IN SUBROUTINE THIOERR; WANTED LAYER NOT'',
-     &             '' FOUND'')')
-      CALL ENDRUN
+WRITE(NOUT,'(''0ERROR IN SUBROUTINE THIOERR; WANTED LAYER NOT'','' FOUND'')')
+CALL ABOR1('SUBROUTINE THIOERR')
 
 !*          1.2   ASSIGN ERROR
 
- 120  CONTINUE
+120 CONTINUE
 
 !*          1.2.1 CLEAR ERROR
 
-      IF(CDERROR.EQ.'CLEAR')       THEN
-        POBSERR = OECLETH(ILY,IAREA,KSQCDTYP,KSQOBTYP)
+IF(CDERROR == 'CLEAR')       THEN
+  POBSERR = OECLETH(ILY,IAREA,KSQCDTYP,KSQOBTYP)
 
 !*          1.2.2 CLOUDY ERROR
 
-      ELSEIF(CDERROR.EQ.'CLOUDY') THEN
-        POBSERR = OECLOTH(ILY,IAREA,KSQCDTYP,KSQOBTYP)
+ELSEIF(CDERROR == 'CLOUDY') THEN
+  POBSERR = OECLOTH(ILY,IAREA,KSQCDTYP,KSQOBTYP)
 
 !*          1.2.3 MICROWAVE ERROR
 
-      ELSEIF(CDERROR.EQ.'MICWAV') THEN
-        POBSERR = OEMICTH(ILY,IAREA,KSQCDTYP,KSQOBTYP)
+ELSEIF(CDERROR == 'MICWAV') THEN
+  POBSERR = OEMICTH(ILY,IAREA,KSQCDTYP,KSQOBTYP)
 
 !*          1.2.4 NOT KNOWN TYPE
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE THIOERR'')')
-        WRITE(NOUT,'('' ERROR TYPE NOT KNOWN: '',A)')   CDERROR
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE THIOERR'')')
+  WRITE(NOUT,'('' ERROR TYPE NOT KNOWN: '',A)')   CDERROR
+  CALL ABOR1('SUBROUTINE THIOERR')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE THIOERR
+RETURN
+END SUBROUTINE THIOERR

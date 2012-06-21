@@ -1,4 +1,4 @@
-      SUBROUTINE precv (cdpname, kiter) 
+SUBROUTINE precv (cdpname, kiter)
 !****
 !               *****************************
 !               * OASIS ROUTINE  -  LEVEL C *
@@ -46,18 +46,32 @@
 
 !* ---------------------------- Argument declarations -------------------
 
-      CHARACTER*8 cdpname
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: kiter
+
+CHARACTER*8 cdpname
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: iter
+
 
 ! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 !*    1. Receive message
 !        ---------------
 
-      READ (cdpname,*) iter
+READ (cdpname,*) iter
 
 !*    4. End of routine
 !        --------------
-      RETURN
-      END SUBROUTINE precv
+RETURN
+END SUBROUTINE precv
+
 
 

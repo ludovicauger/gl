@@ -1,7 +1,11 @@
-      MODULE YOMALIM
+MODULE YOMALIM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !      YOMALIM - ANALYSIS NUMERICAL CONSTANTS
@@ -15,8 +19,8 @@
 !     --------   ----                     -------
 !      NFLLIM(0:3) I      FLAG LIMITS (0,1,2,3)
 
-      INTEGER NFLLIM(0:3) 
+INTEGER_M :: NFLLIM(0:3)
 
 !     ------------------------------------------------------------------
 
-      END MODULE YOMALIM
+END MODULE YOMALIM

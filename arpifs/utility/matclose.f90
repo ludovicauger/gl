@@ -1,11 +1,13 @@
-      SUBROUTINE MATCLOSE(KLEV)
+SUBROUTINE MATCLOSE(KLEV)
 
 
-      USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
-      USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
-      USE YOMCT0   , ONLY : NCONF    ,N2DINI
-      USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
-      USE YOMNMIA  , ONLY : LTRANS   ,LNOINI
+#include "tsmbkind.h"
+
+USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
+USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
+USE YOMCT0   , ONLY : NCONF    ,N2DINI
+USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
+USE YOMNMIA  , ONLY : LTRANS   ,LNOINI
 
 #ifdef DOC
 
@@ -50,7 +52,21 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOS, IREP
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLD, LLDIL, LLEX, LLOP, LLR, LLROT
+
 
 !     ------------------------------------------------------------------
 
@@ -59,18 +75,18 @@
 
 
 ! matrice de rotation utilisee
-      LLROT = NSTTYP.NE.1 .AND.
-     &  ( .NOT.(LNOINI.OR.LTRANS) .OR.
-     &((NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.NCONF.EQ.421.OR.
-     &  NCONF.EQ.521.OR.NCONF.EQ.621.OR.NCONF.EQ.821).AND.N2DINI.EQ.1) )
+LLROT = NSTTYP /= 1.AND.&
+  &( .NOT.(LNOINI.OR.LTRANS) .OR.&
+&((NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.NCONF == 421.OR.&
+  &NCONF == 521.OR.NCONF == 621.OR.NCONF == 821).AND.N2DINI == 1) )
 
 ! matrices de contraction / dilatation utilisees
-      LLDIL = ABS(RSTRET-1.).GE.1.E-14 .AND.
-     &  ( .NOT.(LNOINI.OR.LTRANS) .OR.
-     &((NCONF.EQ.201.OR.NCONF.EQ.121.OR.NCONF.EQ.321.OR.NCONF.EQ.421.OR.
-     &  NCONF.EQ.521.OR.NCONF.EQ.621.OR.NCONF.EQ.821).AND.N2DINI.EQ.1) )
+LLDIL = ABS(RSTRET-_ONE_) >= 1.E-14_JPRB .AND.&
+  &( .NOT.(LNOINI.OR.LTRANS) .OR.&
+&((NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.NCONF == 421.OR.&
+  &NCONF == 521.OR.NCONF == 621.OR.NCONF == 821).AND.N2DINI == 1) )
 
-      IF (LLROT .OR. LLDIL) THEN
+IF (LLROT .OR. LLDIL) THEN
 
 !     ------------------------------------------------------------------
 
@@ -79,13 +95,13 @@
 
 
 ! fermeture au niveau 1 en configuration 1, au niveau 2 sinon
-        LLR = NCONF.EQ.1
-        IF ( LLROT .AND. LOPROT .AND.
-     &      ((KLEV.EQ.1.AND.LLR) .OR. (KLEV.EQ.2.AND..NOT.LLR)) ) THEN
-          CALL LFIFER(IREP,NULROTC,'UNKNOWN')
-          WRITE(NULOUT,'(A)')
-     &    ' FERMETURE DE LA MATRICE DE ROTATION / MATROTC CLOSED'
-        ENDIF
+  LLR = NCONF == 1
+  IF ( LLROT .AND. LOPROT .AND.&
+   &((KLEV == 1.AND.LLR) .OR. (KLEV == 2.AND..NOT.LLR)) ) THEN
+    CALL LFIFER(IREP,NULROTC,'UNKNOWN')
+    WRITE(NULOUT,'(A)')&
+     &' FERMETURE DE LA MATRICE DE ROTATION / MATROTC CLOSED'
+  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -94,18 +110,18 @@
 
 
 ! fermeture au niveau 1 en configuration 1, au niveau 2 sinon
-        LLD = NCONF.EQ.1
-        IF ( LLDIL .AND. LOPDIL .AND.
-     &      ((KLEV.EQ.1.AND.LLD) .OR. (KLEV.EQ.2.AND..NOT.LLD)) ) THEN
-          CALL LFIFER(IREP,NULDILA,'UNKNOWN')
-          WRITE(NULOUT,'(A)')
-     &    ' FERMETURE DE LA MATRICE DE DILATATION / MATDILA CLOSED'
-          CALL LFIFER(IREP,NULCONT,'UNKNOWN')
-          WRITE(NULOUT,'(A)')
-     &    ' FERMETURE DE LA MATRICE DE CONTRACTION / MATCONT CLOSED'
-        ENDIF
+  LLD = NCONF == 1
+  IF ( LLDIL .AND. LOPDIL .AND.&
+   &((KLEV == 1.AND.LLD) .OR. (KLEV == 2.AND..NOT.LLD)) ) THEN
+    CALL LFIFER(IREP,NULDILA,'UNKNOWN')
+    WRITE(NULOUT,'(A)')&
+     &' FERMETURE DE LA MATRICE DE DILATATION / MATDILA CLOSED'
+    CALL LFIFER(IREP,NULCONT,'UNKNOWN')
+    WRITE(NULOUT,'(A)')&
+     &' FERMETURE DE LA MATRICE DE CONTRACTION / MATCONT CLOSED'
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -114,32 +130,32 @@
 
 
 ! au dernier niveau, verification de la fermeture effective des fichiers
-      IF (KLEV.EQ.2) THEN
+IF (KLEV == 2) THEN
 
-        INQUIRE(FILE='MATROTC',IOSTAT=IOS,EXIST=LLEX,OPENED=LLOP)
-        IF (IOS.EQ.0.AND.LLEX.AND.LLOP) THEN
-          CALL LFIFER(IREP,NULROTC,'UNKNOWN')
-          WRITE(NULOUT,'(A)')
+  INQUIRE(FILE='MATROTC',IOSTAT=IOS,EXIST=LLEX,OPENED=LLOP)
+  IF (IOS == 0.AND.LLEX.AND.LLOP) THEN
+    CALL LFIFER(IREP,NULROTC,'UNKNOWN')
+    WRITE(NULOUT,'(A)')&
      &'FERMETURE TARDIVE DE LA MATRICE DE ROTATION / CLOSE MATROTC !'
-        ENDIF
+  ENDIF
 
-        INQUIRE(FILE='MATDILA',IOSTAT=IOS,EXIST=LLEX,OPENED=LLOP)
-        IF (IOS.EQ.0.AND.LLEX.AND.LLOP) THEN
-          CALL LFIFER(IREP,NULDILA,'UNKNOWN')
-          WRITE(NULOUT,'(A)')
+  INQUIRE(FILE='MATDILA',IOSTAT=IOS,EXIST=LLEX,OPENED=LLOP)
+  IF (IOS == 0.AND.LLEX.AND.LLOP) THEN
+    CALL LFIFER(IREP,NULDILA,'UNKNOWN')
+    WRITE(NULOUT,'(A)')&
      &'FERMETURE TARDIVE DE LA MATRICE DE DILATATION / CLOSE MATDILA !'
-        ENDIF
+  ENDIF
 
-        INQUIRE(FILE='MATCONT',IOSTAT=IOS,EXIST=LLEX,OPENED=LLOP)
-        IF (IOS.EQ.0.AND.LLEX.AND.LLOP) THEN
-          CALL LFIFER(IREP,NULCONT,'UNKNOWN')
-          WRITE(NULOUT,'(A)')
+  INQUIRE(FILE='MATCONT',IOSTAT=IOS,EXIST=LLEX,OPENED=LLOP)
+  IF (IOS == 0.AND.LLEX.AND.LLOP) THEN
+    CALL LFIFER(IREP,NULCONT,'UNKNOWN')
+    WRITE(NULOUT,'(A)')&
      &'FERMETURE TARDIVE DE LA MATRICE DE CONTRACTION / CLOSE MATCONT !'
-        ENDIF
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MATCLOSE
+RETURN
+END SUBROUTINE MATCLOSE

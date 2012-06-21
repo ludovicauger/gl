@@ -1,4 +1,4 @@
-      SUBROUTINE ADD5TO3Q
+SUBROUTINE ADD5TO3Q
 
 !**** *ADD5TO3Q* - ROUTINE TO ADD SP3 AND SP5 Q SPECTRAL ARRAYS
 
@@ -33,17 +33,21 @@
 !        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
 
 
-      USE YOMSP    , ONLY : SPQ      ,SP5Q
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMSP    , ONLY : SPQ      ,SP5Q
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Q to SPQ.
 !           ----------------
 
-      SPQ(:,:) = SPQ(:,:) + SP5Q(:,:)
+SPQ(:,:) = SPQ(:,:) + SP5Q(:,:)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ADD5TO3Q
+RETURN
+END SUBROUTINE ADD5TO3Q

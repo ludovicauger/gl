@@ -1,7 +1,9 @@
-      SUBROUTINE UPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
+SUBROUTINE UPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
 
-      USE YOMDIM   , ONLY : NSMAX    ,NLED4
-      USE YOMLAP   , ONLY : NLTN     ,NASM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NLED4
+USE YOMLAP   , ONLY : NLTN     ,NASM0
 
 #ifdef DOC
 
@@ -48,8 +50,10 @@
 !        L. Isaksen : 96-02-20 Adapted for Message Passing
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)    :: KM,KFIRST,KLAST
-      REAL   ,INTENT(OUT)   :: POA(NLED4,2*(KLAST-KFIRST+1))
-      REAL   ,INTENT(INOUT) :: PSPEC(:,:)
-      END SUBROUTINE UPDSPBAD
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)    :: KM,KFIRST,KLAST
+REAL_B   ,INTENT(OUT)   :: POA(NLED4,2*(KLAST-KFIRST+1))
+REAL_B   ,INTENT(INOUT) :: PSPEC(:,:)
+END SUBROUTINE UPDSPBAD

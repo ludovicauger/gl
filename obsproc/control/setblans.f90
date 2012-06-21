@@ -1,4 +1,4 @@
-      SUBROUTINE SETBLANS(KOUT)
+SUBROUTINE SETBLANS(KOUT)
 
 !**** SUBROUTINE SETBLANS - DEFINE EXPECTED EXPANDED BUFR FORMAT FOR
 !                           LAND SURFACE OBSERVATION TYPES AS WELL AS A
@@ -40,7 +40,6 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
 !*
 
 !        6.             DEFINE EXPANDED BUFR FORMAT FOR LAND SURFACE
@@ -49,18 +48,28 @@
 
 !*          6.1         LAND SURFACE (NORMAL)
 
-      CALL SETBLSNO(KOUT)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KOUT
+
+CALL SETBLSNO(KOUT)
 
 !*          6.4         LAND SURFACE (HIGH)
 
-      CALL SETBLSHI(KOUT)
+CALL SETBLSHI(KOUT)
 !*
 !-----------------------------------------------------------------------
 
 !        11.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SETBLANS
+RETURN
+END SUBROUTINE SETBLANS
+
 
 

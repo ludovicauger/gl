@@ -1,4 +1,12 @@
-      SUBROUTINE STOBSPLO
+SUBROUTINE STOBSPLO
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLRUN
+
 
 !**** SUBROUTINE STOBSPLO - START-UP OF OBS. PLOTTING
 
@@ -26,21 +34,21 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
 !*
 !-----------------------------------------------------------------------
 
 !        1.             OBSERVATION PLOTTING
 !                       --------------------
 
-      CLRUN = 'OBS. PLO'
+CLRUN = 'OBS. PLO'
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE STOBSPLO
+RETURN
+END SUBROUTINE STOBSPLO
+
 
 

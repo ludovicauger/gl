@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMAHF
+SUBROUTINE SUCMAHF
 
 !**** SUBROUTINE SUCMAHF - CMA HEADER (FIXED PART) FORMAT
 
@@ -32,18 +32,25 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMFHL   ,NCMFIHL  ,NCMFCHL  ,NCMFRHL  ,
-     &            NCMRLN   ,NCMIRLN  ,NCMHLN   ,NCMIHLN  ,NCMHFLN  ,
-     &            NCMFHILN ,NCMFHCLN ,NCMOHILN ,NCMBLN   ,NCMBILN  ,
-     &            NCMBFL   ,NCMBFIL  ,NCMBRL   ,NCMBRIL  ,NCMBTL   ,
-     &            NCMBTIL  ,NCMONM   ,NCMOTP   ,NCMOCH   ,NCMDAT   ,
-     &            NCMETM   ,NCMNLV   ,NCMRFL   ,NCMRST   ,NCMREV1  ,
-     &            NCMRBLE  ,NCMBOX   ,NCMSTD   ,NCMSID   ,NCMSID2  ,
-     &            NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,
-     &            NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,
-     &            NCMTLA   ,NCMTLO
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMHDR , ONLY : NCMFHL   ,NCMFIHL  ,NCMFCHL  ,NCMFRHL  ,&
+            &NCMRLN   ,NCMIRLN  ,NCMHLN   ,NCMIHLN  ,NCMHFLN  ,&
+            &NCMFHILN ,NCMFHCLN ,NCMOHILN ,NCMBLN   ,NCMBILN  ,&
+            &NCMBFL   ,NCMBFIL  ,NCMBRL   ,NCMBRIL  ,NCMBTL   ,&
+            &NCMBTIL  ,NCMONM   ,NCMOTP   ,NCMOCH   ,NCMDAT   ,&
+            &NCMETM   ,NCMNLV   ,NCMRFL   ,NCMRST   ,NCMREV1  ,&
+            &NCMRBLE  ,NCMBOX   ,NCMSTD   ,NCMSID   ,NCMSID2  ,&
+            &NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,&
+            &NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,&
+            &NCMTLA   ,NCMTLO
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: NCMLET
+
+
 !*
 
 !        1.           CMA HEADER (FIXED INTEGER PART) FORMAT
@@ -55,121 +62,121 @@
 
 !*          1.1.1     TOTAL (INTEGERS+REALS)
 
-      NCMRLN  =   1
+NCMRLN  =   1
 
 !*          1.1.2     INTEGER PART
 
-      NCMIRLN =   2
+NCMIRLN =   2
 
 !*          1.2       HEADER LENGTH
 
 
 !*          1.2.1     TOTAL (INTEGERS+REALS)
 
-      NCMHLN  =   3
+NCMHLN  =   3
 
 !*          1.2.2     INTEGER PART (FIXED+OPTIONAL)
 
-      NCMIHLN =   4
+NCMIHLN =   4
 
 !*          1.2.2.1   FIXED PART (INTEGERS+CHARACTERS+REALS)
 
-      NCMHFLN =   5
+NCMHFLN =   5
 
 !*          1.2.2.2   FIXED PART INTEGERS SECTION
 
-      NCMFHILN=   6
+NCMFHILN=   6
 
 !*          1.2.2.3   FIXED PART CHARACTERS SECTION
 
-      NCMFHCLN=   7
+NCMFHCLN=   7
 
 !*          1.2.2.4   OPTIONAL PART INTEGERS SECTION
 
-      NCMOHILN=   8
+NCMOHILN=   8
 
 !*          1.3       BODY ENTRY LENGTH
 
 
 !*          1.3.1     TOTAL (INTEGERS+REALS)
 
-      NCMBLN  =   9
+NCMBLN  =   9
 
 !*          1.3.2     INTEGER PART (FIXED+RUN DEPENDENT+OPTIONAL)
 
-      NCMBILN =  10
+NCMBILN =  10
 
 !*          1.3.2.1   FIXED PART (INTEGERS+REALS)
 
-      NCMBFL  =  11
+NCMBFL  =  11
 
 !*          1.3.2.2   FIXED PART (INTEGERS)
 
-      NCMBFIL =  12
+NCMBFIL =  12
 
 !*          1.3.2.3   RUN DEPENDENT (INTEGERS+REALS)
 
-      NCMBRL  =  13
+NCMBRL  =  13
 
 !*          1.3.2.4   RUN DEPENDENT (INTEGERS)
 
-      NCMBRIL =  14
+NCMBRIL =  14
 
 !*          1.3.2.5   TYPE DEPENDENT PART (INTEGERS+REALS)
 
-      NCMBTL  =  15
+NCMBTL  =  15
 
 !*          1.3.2.6   TYPE DEPENDENT PART (INTEGERS)
 
-      NCMBTIL =  16
+NCMBTIL =  16
 
 !*          1.4       OBSERVATION SEQUENCE
 
-      NCMONM  =  17
+NCMONM  =  17
 
 !*          1.5       OBSERVATION TYPE
 
-      NCMOTP  =  18
+NCMOTP  =  18
 
 !*          1.6       OBSERVATION CHARACTERISTICS
 
-      NCMOCH  =  19
+NCMOCH  =  19
 
 !*          1.7       OBS. DATE
 
-      NCMDAT  =  20
+NCMDAT  =  20
 
 !*          1.8       OBS. EXACT TIME
 
-      NCMETM  =  21
+NCMETM  =  21
 
 !*          1.1       NO. OF BODY ENTRIES
 
-      NCMNLV  =  22
+NCMNLV  =  22
 
 !*          1.10      REPORT'S FLAGS
 
-      NCMRFL  =  23
+NCMRFL  =  23
 
 !*          1.11      REPORT'S STATUS
 
-      NCMRST  =  24
+NCMRST  =  24
 
 !*          1.12      REPORT'S EVENTS (PART 1)
 
-      NCMREV1 =  25
+NCMREV1 =  25
 
 !*          1.13      REPORT'S BLACKLIST EVENTS
 
-      NCMRBLE =  26
+NCMRBLE =  26
 
 !*          1.14      SORTING BOX
 
-      NCMBOX  =  27
+NCMBOX  =  27
 
 !*          1.15      Site dependant
 
-      NCMSTD  =  28
+NCMSTD  =  28
 !*
 !-----------------------------------------------------------------------
 
@@ -179,35 +186,35 @@
 
 !*          2.1       STATION ID (CHARACTER NO. 1)
 
-      NCMSID  =  29
+NCMSID  =  29
 
 !*          2.2       STATION ID (CHARACTER NO. 2)
 
-      NCMSID2 =  30
+NCMSID2 =  30
 
 !*          2.3       STATION ID (CHARACTER NO. 3)
 
-      NCMSID3 =  31
+NCMSID3 =  31
 
 !*          2.4       STATION ID (CHARACTER NO. 4)
 
-      NCMSID4 =  32
+NCMSID4 =  32
 
 !*          2.5       STATION ID (CHARACTER NO. 5)
 
-      NCMSID5 =  33
+NCMSID5 =  33
 
 !*          2.6       STATION ID (CHARACTER NO. 6)
 
-      NCMSID6 =  34
+NCMSID6 =  34
 
 !*          2.7       STATION ID (CHARACTER NO. 7)
 
-      NCMSID7 =  35
+NCMSID7 =  35
 
 !*          2.8       STATION ID (CHARACTER NO. 8)
 
-      NCMSID8 =  36
+NCMSID8 =  36
 !*
 !-----------------------------------------------------------------------
 
@@ -217,27 +224,27 @@
 
 !*          3.1       LATITUDE
 
-      NCMLAT  =  37
+NCMLAT  =  37
 
 !*          3.2       LONGITUDE
 
-      NCMLON  =  38 
+NCMLON  =  38
 
 !*          3.3       ALTITUDE
 
-      NCMALT  =  39
+NCMALT  =  39
 
 !*          3.4       MODEL'S OROGRAPHY
 
-      NCMMOR  =  40
+NCMMOR  =  40
 
 !*          3.5       TRANSFORMED LAT.
 
-      NCMTLA  =  41
+NCMTLA  =  41
 
 !*          3.6       TRANSFORMED LON.
 
-      NCMTLO  =  42
+NCMTLO  =  42
 !*
 !-----------------------------------------------------------------------
 
@@ -250,32 +257,32 @@
 
 !*          4.0.1     TOTAL
 
-      NCMFHL  =  42
-      NCMLET  = NCMFHL
+NCMFHL  =  42
+NCMLET  = NCMFHL
 
 !*          4.0.2     INTEGER PART
 
-      NCMFIHL =  28
+NCMFIHL =  28
 
 !*          4.0.3     CHARACTER PART
 
-      NCMFCHL =   8
+NCMFCHL =   8
 
 !*          4.0.4     REAL PART
 
-      NCMFRHL =  NCMFHL - (NCMFIHL+NCMFCHL)
+NCMFRHL =  NCMFHL - (NCMFIHL+NCMFCHL)
 !*
 !-----------------------------------------------------------------------
 
 !        5.          DEFINE STRUCTURES FOR PACKED WORDS
 !                    ----------------------------------
 
-      CALL SUCMAHFP
+CALL SUCMAHFP
 !*
 !-----------------------------------------------------------------------
 
 !        6.          RETURN
 !                    ------
 
-      RETURN
-      END SUBROUTINE SUCMAHF
+RETURN
+END SUBROUTINE SUCMAHF

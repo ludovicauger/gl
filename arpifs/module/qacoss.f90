@@ -1,9 +1,13 @@
-      MODULE QACOSS
+MODULE QACOSS
 
-      USE QAPASS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE QAPASS
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QACOSS : Parametres servant au calcul des covariances d'erreur de
@@ -22,16 +26,16 @@
 !***  XPOVZ  : PORTEE VERTICALE POUR LE GEOPOTENTIEL
 !***  XPOVH  : PORTEE VERTICALE POUR L'HUMIDITE
 !****-------------------------------------------------------------------
-      REAL XPPRS(JPNVS) 
-      REAL XPLRS(JPNVS) 
-      REAL XPOHZ(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XPOHUR(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XPOHUD(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XPOSST(-JPBLS:JPBLS+1) 
-      REAL XPOHHU(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XRMU(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XRNU(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XPOVZ(-JPBLS:JPBLS+1,JPNVS) 
-      REAL XPOVH(-JPBLS:JPBLS+1,JPNVS) 
+REAL_B :: XPPRS(JPNVS)
+REAL_B :: XPLRS(JPNVS)
+REAL_B :: XPOHZ(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XPOHUR(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XPOHUD(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XPOSST(-JPBLS:JPBLS+1)
+REAL_B :: XPOHHU(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XRMU(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XRNU(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XPOVZ(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XPOVH(-JPBLS:JPBLS+1,JPNVS)
 !****-------------------------------------------------------------------
-      END MODULE QACOSS
+END MODULE QACOSS

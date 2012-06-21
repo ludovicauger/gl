@@ -1,25 +1,27 @@
-      SUBROUTINE MO3DPRJ(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,
-     &                   PDIVDI,PTDI,PSPDI,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP)
+SUBROUTINE MO3DPRJ(KMODE,KSPACE,KVMOD,KVMODPP,KUMVMO,PVORDI,&
+                   &PDIVDI,PTDI,PSPDI,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP)
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NCMAX    ,
-     &            NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,NTPEC2   ,
-     &            NUMP     ,NUMCP    ,NUMTP
-      USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
-      USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
-      USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NTVALUE  ,
-     &            MYMS     ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,
-     &            RTAPIN
-      USE YOMDYN   , ONLY : SIVP
-      USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LTIDEDG  ,
-     &            LTIDCEP  ,LFLTBAL  ,LIFILT   ,LTRANS   ,LRGENE
-      USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
-      USE YOMCT0   , ONLY : NTASKS   ,NPROC    ,NPRTRV   ,NMESSP   ,
-     &            LMLTSK   ,LIOHOU   ,LMESSP
-      USE YOMMUL   , ONLY : NTSKCA   ,N        ,NSTKSZ   ,NSTKINC
-      USE YOMIOS   , ONLY : NIOSPH   ,NIOHOU
-      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NPTRTV   ,
-     &            NVMODIST ,NCPEC2V  ,NTPEC2V
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NCMAX    ,&
+            &NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,NTPEC2   ,&
+            &NUMP     ,NUMCP    ,NUMTP
+USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
+USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
+USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NTVALUE  ,&
+            &MYMS     ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,&
+            &RTAPIN
+USE YOMDYN   , ONLY : SIVP
+USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LTIDEDG  ,&
+            &LTIDCEP  ,LFLTBAL  ,LIFILT   ,LTRANS   ,LRGENE
+USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
+USE YOMCT0   , ONLY : NTASKS   ,NPROC    ,NPRTRV   ,NMESSP   ,&
+            &LMLTSK   ,LIOHOU   ,LMESSP
+USE YOMMUL   , ONLY : NTSKCA   ,N        ,NSTKSZ   ,NSTKINC
+USE YOMIOS   , ONLY : NIOSPH   ,NIOHOU
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NPTRTV   ,&
+            &NVMODIST ,NCPEC2V  ,NTPEC2V
 
 #ifdef DOC
 
@@ -94,34 +96,57 @@
 !        Modified : D. Giard   95-08-30 corrections 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTEGER KUMVMO(NPRTRV)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KMODE
+INTEGER_M :: KSPACE
+INTEGER_M :: KVMOD
+INTEGER_M :: KVMODPP
+
+
+
+INTEGER_M :: KUMVMO(NPRTRV)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-      REAL PVORDI(NFLEVL,NTPEC2),PDIVDI(NFLEVL,NTPEC2)
-      REAL PTDI(NFLEVL,NTPEC2),PSPDI(NTPEC2)
-      REAL ZVDTT(NTPEC2,KVMODPP,3)
-      REAL ZVDTT1(NTPEC2V,KVMOD,3)
-      REAL ZVORDIG(NFLEVG,NCPEC2V*NMESSP),ZDIVDIG(NFLEVG,NCPEC2V*NMESSP)
-      REAL ZTDIG(NFLEVG,NCPEC2V*NMESSP),ZSPDIG(NCPEC2V*NMESSP)
+REAL_B :: PVORDI(NFLEVL,NTPEC2),PDIVDI(NFLEVL,NTPEC2)
+REAL_B :: PTDI(NFLEVL,NTPEC2),PSPDI(NTPEC2)
+REAL_B :: ZVDTT(NTPEC2,KVMODPP,3)
+REAL_B :: ZVDTT1(NTPEC2V,KVMOD,3)
+REAL_B :: ZVORDIG(NFLEVG,NCPEC2V*NMESSP),ZDIVDIG(NFLEVG,NCPEC2V*NMESSP)
+REAL_B :: ZTDIG(NFLEVG,NCPEC2V*NMESSP),ZSPDIG(NCPEC2V*NMESSP)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-      REAL ZVDTR(NCPEC2,KVMODPP,3)
-      REAL ZVDTR1(NCPEC2V*NMESSP,KVMOD,3)
-      REAL PC(NCPEC2,NVMODM),PDIAG(NCPEC2,NVMODM)
-      REAL PFP(NCPEC),PFQ(NCPEC)
-      REAL PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
+REAL_B :: ZVDTR(NCPEC2,KVMODPP,3)
+REAL_B :: ZVDTR1(NCPEC2V*NMESSP,KVMOD,3)
+REAL_B :: PC(NCPEC2,NVMODM),PDIAG(NCPEC2,NVMODM)
+REAL_B :: PFP(NCPEC),PFQ(NCPEC)
+REAL_B :: PB(NCPEC2),PLOW(NCPEC2),PUP(NCPEC2)
 
-      REAL ZENERT(KVMOD), ZENERTL(NUMCP,KVMODPP)
-      REAL ZENERI(KVMOD), ZENERIL(NUMCP,KVMODPP)
-      EXTERNAL MOPRJM
+REAL_B :: ZENERT(KVMOD), ZENERTL(NUMCP,KVMODPP)
+REAL_B :: ZENERI(KVMOD), ZENERIL(NUMCP,KVMODPP)
+EXTERNAL MOPRJM
 
-      IOMASTER=MIN(NPROC,1)
-      LLPRINT=MYPROC.EQ.IOMASTER
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, IBUFLEN, IDIRTR, IFIELD, IFLAG, IFLDSUR,&
+             &IK, IM, IMAXRECS, IMODE, IOMASTER, IREADS, &
+             &ISPORTS, ITYPFLD, IVMOD2, J, JK, JMLOC, JN, &
+             &JROC
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLPRINT, LLTRAGEO
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDUM
+
+
+IOMASTER=MIN(NPROC,1)
+LLPRINT=MYPROC == IOMASTER
 !      -----------------------------------------------------------------
 !           The subroutine TRAGEO is likely to be used if LLTRAGEO=TRUE :
 !                    if RSTRET.NE.1 or if NSTTYP.NE.1
@@ -129,77 +154,77 @@
 
 !   LTRANS : NNMI is required and possible on the transformed sphere
 !   LLTRAGEO : FALSE if already on the geographic sphere
-      LLTRAGEO = (NSMAX.NE.NCMAX) .OR. (NSTTYP.NE.1)
+LLTRAGEO = (NSMAX /= NCMAX) .OR. (NSTTYP /= 1)
 
 !*    1.   PROJECT FIELDS ONTO VERTICAL MODES
 !          ----------------------------------
 
-      IF (LFLTBAL) THEN
-        IMODE = 1
-      ELSE
-        IMODE = 2
-      ENDIF
+IF (LFLTBAL) THEN
+  IMODE = 1
+ELSE
+  IMODE = 2
+ENDIF
 
-      IF (LTRANS.OR.(.NOT.LLTRAGEO)) THEN
-        IF (NPRTRV.GT.1) THEN
+IF (LTRANS.OR.(.NOT.LLTRAGEO)) THEN
+  IF (NPRTRV > 1) THEN
 
 !         transposition to vertical spectral columns   :PxxxDI-->ZxxxDIG
 
-          IBUFLEN=MAX((3*NFLEVL+1)*NCPEC2,(3*NFLEVG+1)*NCPEC2V)
-          CALL TRMTOV(NCPEC2,NCPEC2V,NPTRCV,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
+    IBUFLEN=MAX((3*NFLEVL+1)*NCPEC2,(3*NFLEVG+1)*NCPEC2V)
+    CALL TRMTOV(NCPEC2,NCPEC2V,NPTRCV,PVORDI,PDIVDI,PTDI,PSPDI,&
+     &ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
 
 !         vertical transform (on the current sphere)   :ZxxDIG-->ZVDTR1
 
-          CALL VTRANM(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,
-     &                ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),
-     &                KVMOD,-1,IMODE)
+    CALL VTRANM(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+     &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+     &KVMOD,-1,IMODE)
 
 !         transposition to subset of normal modes      :ZVDTR1-->ZVDTR
 
-          IBUFLEN=MAX(3*NCPEC2*KVMODPP,3*NCPEC2V*KVMOD)
-          CALL TRVTOH(NCPEC2,NCPEC2V,NPTRCV,KVMOD,KVMODPP,KUMVMO,
-     &                ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),
-     &                ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),
-     &                IBUFLEN,-1)
-        ELSE
+    IBUFLEN=MAX(3*NCPEC2*KVMODPP,3*NCPEC2V*KVMOD)
+    CALL TRVTOH(NCPEC2,NCPEC2V,NPTRCV,KVMOD,KVMODPP,KUMVMO,&
+     &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+     &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+     &IBUFLEN,-1)
+  ELSE
 
 !         vertical transform (on the current sphere)   :ZVDTR-->PxxDI
 
-          CALL VTRANM(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),
-     &                KVMOD,-1,IMODE)
-        ENDIF
-      ELSE
-        IF (NPRTRV.GT.1) THEN
+    CALL VTRANM(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+     &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+     &KVMOD,-1,IMODE)
+  ENDIF
+ELSE
+  IF (NPRTRV > 1) THEN
 
 !         transposition to vertical spectral columns   :PxxDI-->ZxxDIG
 
-          IBUFLEN=MAX((3*NFLEVL+1)*NTPEC2,(3*NFLEVG+1)*NTPEC2V)
-          CALL TRMTOV(NTPEC2,NTPEC2V,NPTRTV,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
+    IBUFLEN=MAX((3*NFLEVL+1)*NTPEC2,(3*NFLEVG+1)*NTPEC2V)
+    CALL TRMTOV(NTPEC2,NTPEC2V,NPTRTV,PVORDI,PDIVDI,PTDI,PSPDI,&
+     &ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
 
 !         vertical transform (on the current sphere)   :ZxxDIG-->ZVDTT1
 
-          CALL VTRANM(NTPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,
-     &                ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),
-     &                KVMOD,-1,IMODE)
+    CALL VTRANM(NTPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+     &ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),&
+     &KVMOD,-1,IMODE)
 
 !         transposition to subset of normal modes      :ZVDTT1-->ZVDTT
 
-          IBUFLEN=MAX(3*NTPEC2*KVMODPP,3*NTPEC2V*KVMOD)
-          CALL TRVTOH(NTPEC2,NTPEC2V,NPTRTV,KVMOD,KVMODPP,KUMVMO,
-     &                ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),
-     &                ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),
-     &                IBUFLEN,-1)
-        ELSE
+    IBUFLEN=MAX(3*NTPEC2*KVMODPP,3*NTPEC2V*KVMOD)
+    CALL TRVTOH(NTPEC2,NTPEC2V,NPTRTV,KVMOD,KVMODPP,KUMVMO,&
+     &ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
+     &ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),&
+     &IBUFLEN,-1)
+  ELSE
 
 !         vertical transform (on the current sphere)   :PxxDI-->ZVDTT
 
-          CALL VTRANM(NTPEC2,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),
-     &                KVMOD,-1,IMODE)
-        ENDIF
+    CALL VTRANM(NTPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+     &ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
+     &KVMOD,-1,IMODE)
+  ENDIF
 
 !      -----------------------------------------------------------------
 
@@ -208,171 +233,168 @@
 !*         truncation -NCMAX- used to realize the LNMI or the NLNMI)
 !          ----------------------------------------------------------
 
-        WRITE(NULOUT,'('' GOTO THE REAL GEOGRAPHIC SPHERE :'')')
+  WRITE(NULOUT,'('' GOTO THE REAL GEOGRAPHIC SPHERE :'')')
 
 !*    2.1   Vort. and Div. (transformed sphere) are transformed into
 !*          Stream Fct and Velocity Potential before the call to TRAGEO.
 
-        WRITE(NULOUT,'(''   COMPUTE STREAM FONCTION AND VELOCITY'',
-     &     '' POTENTIAL ON THE TRANSFORMED SPHERE'')')
-        DO JK=1,KVMODPP
-          DO J=1,NTPEC2
-            ZVDTT(J,JK,1)=RTAPIN(NTVALUE(J))*ZVDTT(J,JK,1)
-            ZVDTT(J,JK,2)=RTAPIN(NTVALUE(J))*ZVDTT(J,JK,2)
-          ENDDO
-        ENDDO
+  WRITE(NULOUT,'(''   COMPUTE STREAM FONCTION AND VELOCITY'',&
+   &'' POTENTIAL ON THE TRANSFORMED SPHERE'')')
+  DO JK=1,KVMODPP
+    DO J=1,NTPEC2
+      ZVDTT(J,JK,1)=RTAPIN(NTVALUE(J))*ZVDTT(J,JK,1)
+      ZVDTT(J,JK,2)=RTAPIN(NTVALUE(J))*ZVDTT(J,JK,2)
+    ENDDO
+  ENDDO
 
 !*    2.2   goto the real geographic sphere : ZVDTT --> ZVDTR
 
-        IFIELD  = KVMODPP*3
-        IFLDSUR = 2*INT(IFIELD/2) + 1
-        ISPORTS = NSTTYP-1
-        ITYPFLD = 2
-        IDIRTR  = 1
-        WRITE(NULOUT,'(''   CALL TO TRAGEO, IDIR = +1 '')')
+  IFIELD  = KVMODPP*3
+  IFLDSUR = 2*INT(IFIELD/2) + 1
+  ISPORTS = NSTTYP-1
+  ITYPFLD = 2
+  IDIRTR  = 1
+  WRITE(NULOUT,'(''   CALL TO TRAGEO, IDIR = +1 '')')
 
-        CALL TRAGEO(NULROTC,LOPROT,NULDILA,LOPDIL,NULOUT,LMESSP,IFIELD,
-     &              IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,NACM0,
-     &              NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,RLOCEN,
-     &              0.,ZVDTT,ZVDTR)
+  CALL TRAGEO(NULROTC,LOPROT,NULDILA,LOPDIL,NULOUT,LMESSP,IFIELD,&
+   &IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,NACM0,&
+   &NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,RLOCEN,&
+   &_ZERO_,ZVDTT,ZVDTR)
 
 !*    2.3   Vort. and Div. on the real sphere are obtained using the
 !*          Stream Fct and the Velocity Potential after  TRAGEO.
 
-        WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',
-     &     '' ON THE REAL SPHERE'')')
-        DO JK=1,KVMODPP
-          DO J=1,NCPEC2
-            ZVDTR(J,JK,1)=RCAPDI(NCVALUE(J))*ZVDTR(J,JK,1)
-            ZVDTR(J,JK,2)=RCAPDI(NCVALUE(J))*ZVDTR(J,JK,2)
-          ENDDO
-        ENDDO
+  WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
+   &'' ON THE REAL SPHERE'')')
+  DO JK=1,KVMODPP
+    DO J=1,NCPEC2
+      ZVDTR(J,JK,1)=RCAPDI(NCVALUE(J))*ZVDTR(J,JK,1)
+      ZVDTR(J,JK,2)=RCAPDI(NCVALUE(J))*ZVDTR(J,JK,2)
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*    3.   PROJECT ONTO SELECTED MODES DEFINED BY LTYPDB AND KMODE
 !          -------------------------------------------------------
 
-      IF (LFLTBAL) THEN
-        IVMOD2 = NVMODJB
-      ELSE
-        IVMOD2 = KVMOD
-      ENDIF
+IF (LFLTBAL) THEN
+  IVMOD2 = NVMODJB
+ELSE
+  IVMOD2 = KVMOD
+ENDIF
 
 !*    3.1   diagnostics if LRGENE : energy in gravity mode tendencies.
 !*          (only ADIABATIC part,  or "ADIAB.+DIAB." if LNMIDB,
 !*           or "ADIAB.+DIAB.-TIDES" if LNMIDB and LEXTIDE)
 
-      IF ((KSPACE.EQ.1) .AND. (KMODE.GE.2)
-     &                  .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
+IF ((KSPACE == 1) .AND. (KMODE >= 2).AND. LRGENE .AND. .NOT.LFLTBAL) THEN
 
-        IF (LLPRINT) WRITE(NULOUT,
-     &   '('' ***************************************************'',/,
-     &     '' ****** COMPUTE THE ENERGY IN GRAVITY MODES : ******'',/,
-     &     '' ***************************************************'')')
+  IF (LLPRINT) WRITE(NULOUT,&
+   &'('' ***************************************************'',/,&
+   &'' ****** COMPUTE THE ENERGY IN GRAVITY MODES : ******'',/,&
+   &'' ***************************************************'')')
 
-        IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
-          WRITE(NULOUT,
-     &     '(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL 
-     &  COMPONENTS'')')
-        ENDIF
+  IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
+    WRITE(NULOUT,&
+     &'(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL &
+     &COMPONENTS'')')
+  ENDIF
 
-        ZENERTL(:,:)=0.
+  ZENERTL(:,:)=_ZERO_
 
-        IF (LIOHOU) THEN
-          IMAXRECS=NVMODM*(NXMAX+1)
-          IREADS=0
-          CALL MIOBUFR(NIOSPH,1,ZDUM,ZDUM,1)
-          CALL MIOSREC(NIOSPH,IREADS,0,IMAXRECS,0,0)
-          CALL MIOBUFR(NIOHOU,1,ZDUM,ZDUM,1)
-          CALL MIOSREC(NIOHOU,IREADS,0,IMAXRECS,0,0)
-        ENDIF
+  IF (LIOHOU) THEN
+    IMAXRECS=NVMODM*(NXMAX+1)
+    IREADS=0
+    CALL MIOBUFR(NIOSPH,1,ZDUM,ZDUM,1)
+    CALL MIOSREC(NIOSPH,IREADS,0,IMAXRECS,0,0)
+    CALL MIOBUFR(NIOHOU,1,ZDUM,ZDUM,1)
+    CALL MIOSREC(NIOHOU,IREADS,0,IMAXRECS,0,0)
+  ENDIF
 
-        N=-1
-        IFLAG=1
+  N=-1
+  IFLAG=1
 
-        IF (LMLTSK) THEN
-          DO JROC=1,NTASKS-1
-            NTSKCA(3,JROC)=JROC
-            NTSKCA(5,JROC)=NSTKSZ/2
-            NTSKCA(7,JROC)=NSTKINC
-            CALL TSKSTART(NTSKCA(1,JROC),MOPRJM,
-     &                    ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,
-     &                    KVMOD,KVMODPP,2,KSPACE,IFLAG)
-          ENDDO
+  IF (LMLTSK) THEN
+    DO JROC=1,NTASKS-1
+      NTSKCA(3,JROC)=JROC
+      NTSKCA(5,JROC)=NSTKSZ/2
+      NTSKCA(7,JROC)=NSTKINC
+      CALL TSKSTART(NTSKCA(1,JROC),MOPRJM,&
+       &ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,&
+       &KVMOD,KVMODPP,2,KSPACE,IFLAG)
+    ENDDO
 
-          CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,
-     &                KVMOD,KVMODPP,2,KSPACE,IFLAG)
+    CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,&
+     &KVMOD,KVMODPP,2,KSPACE,IFLAG)
 
-          DO JROC=1,NTASKS-1
-            CALL TSKWAIT(NTSKCA(1,JROC))
-          ENDDO
-        ELSE
-          CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,
-     &                KVMOD,KVMODPP,2,KSPACE,IFLAG)
-        ENDIF
+    DO JROC=1,NTASKS-1
+      CALL TSKWAIT(NTSKCA(1,JROC))
+    ENDDO
+  ELSE
+    CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERTL,&
+     &KVMOD,KVMODPP,2,KSPACE,IFLAG)
+  ENDIF
 
 !   Gather vertical mode energy in a reproducible manner
 
-        CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,
-     &                   KUMVMO,ZENERTL,ZENERT)
+  CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,KUMVMO,ZENERTL,ZENERT)
 
-        IF (LTIDCEP) THEN
-          LTIDEDG = .FALSE.
-        ENDIF
+  IF (LTIDCEP) THEN
+    LTIDEDG = .FALSE.
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !*    3.2   projection
 
-      IF (LNMIRQ .AND. (.NOT.LIFILT).AND.LLPRINT) THEN
-        WRITE(NULOUT,
-     &  '('' ***************************************************'',/,
-     &    '' ******  COMPUTE NMI INCREMENTS (MACHENHAUER ) *****'',/,
-     &    '' ***************************************************'')')
-      ENDIF
+IF (LNMIRQ .AND. (.NOT.LIFILT).AND.LLPRINT) THEN
+  WRITE(NULOUT,&
+   &'('' ***************************************************'',/,&
+   &'' ******  COMPUTE NMI INCREMENTS (MACHENHAUER ) *****'',/,&
+   &'' ***************************************************'')')
+ENDIF
 
-      IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
-        WRITE(NULOUT,
-     &  '(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL COMPONENTS'')')
-      ENDIF
+IF (LTIDEDG.AND.LTIDCEP.AND.LLPRINT) THEN
+  WRITE(NULOUT,'(''  MO3DPRJ ASKS MOPRJ TO DIAGNOSE THE TIDAL COMPONENTS'')')
+ENDIF
 
-      ZENERIL(:,:)=0.
+ZENERIL(:,:)=_ZERO_
 
-      IF (LIOHOU) THEN
-        IMAXRECS=NVMODM*(NXMAX+1)
-        IREADS=0
-        CALL MIOBUFR(NIOSPH,1,ZDUM,ZDUM,1)
-        CALL MIOSREC(NIOSPH,IREADS,0,IMAXRECS,0,0)
-        CALL MIOBUFR(NIOHOU,1,ZDUM,ZDUM,1)
-        CALL MIOSREC(NIOHOU,IREADS,0,IMAXRECS,0,0)
-      ENDIF
+IF (LIOHOU) THEN
+  IMAXRECS=NVMODM*(NXMAX+1)
+  IREADS=0
+  CALL MIOBUFR(NIOSPH,1,ZDUM,ZDUM,1)
+  CALL MIOSREC(NIOSPH,IREADS,0,IMAXRECS,0,0)
+  CALL MIOBUFR(NIOHOU,1,ZDUM,ZDUM,1)
+  CALL MIOSREC(NIOHOU,IREADS,0,IMAXRECS,0,0)
+ENDIF
 
-      N=-1
-      IFLAG=2
+N=-1
+IFLAG=2
 
-      IF (LMLTSK) THEN
-        DO JROC=1,NTASKS-1
-          NTSKCA(3,JROC)=JROC
-          NTSKCA(5,JROC)=NSTKSZ/2
-          NTSKCA(7,JROC)=NSTKINC
-          CALL TSKSTART(NTSKCA(1,JROC),MOPRJM,
-     &                  ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,
-     &                  KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
-        ENDDO
+IF (LMLTSK) THEN
+  DO JROC=1,NTASKS-1
+    NTSKCA(3,JROC)=JROC
+    NTSKCA(5,JROC)=NSTKSZ/2
+    NTSKCA(7,JROC)=NSTKINC
+    CALL TSKSTART(NTSKCA(1,JROC),MOPRJM,&
+     &ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,&
+     &KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
+  ENDDO
 
-        CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,
-     &              KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
+  CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,&
+   &KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
 
-        DO JROC=1,NTASKS-1
-          CALL TSKWAIT(NTSKCA(1,JROC))
-        ENDDO
-      ELSE
-        CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,
-     &              KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
-      ENDIF
+  DO JROC=1,NTASKS-1
+    CALL TSKWAIT(NTSKCA(1,JROC))
+  ENDDO
+ELSE
+  CALL MOPRJM(ZVDTR,PC,PB,PUP,PDIAG,PLOW,PFQ,PFP,ZENERIL,&
+   &KVMOD,KVMODPP,KMODE,KSPACE,IFLAG)
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -382,44 +404,44 @@
 !*         truncation - NCMAX - used to realize a LNMI or a NLNMI)
 !          ---------------------------------------------------------
 
-      IF (KSPACE.NE.2) THEN
-        IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
+IF (KSPACE /= 2) THEN
+  IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
 !         goto the transformed sphere : ZVDTR --> ZVDTT
 
-          WRITE(NULOUT,'('' COME BACK TO THE TRANSFORMED SPHERE :'')')
+    WRITE(NULOUT,'('' COME BACK TO THE TRANSFORMED SPHERE :'')')
 
 !*    4.1   Vort. and Div. on the real sphere are transformed into
 !*          Stream Fct and Velocity Potential before the call to TRAGEO.
 
-          WRITE(NULOUT,'(''  COMPUTE STREAM FONCTION AND VELOCITY'',
-     &           '' POTENTIAL ON THE REAL SPHERE'')')
-          DO JK=1,KVMODPP
-            DO J=1,NCPEC2
-              ZVDTR(J,JK,1)=RCAPIN(NCVALUE(J))*ZVDTR(J,JK,1)
-              ZVDTR(J,JK,2)=RCAPIN(NCVALUE(J))*ZVDTR(J,JK,2)
-            ENDDO
-          ENDDO
+    WRITE(NULOUT,'(''  COMPUTE STREAM FONCTION AND VELOCITY'',&
+     &'' POTENTIAL ON THE REAL SPHERE'')')
+    DO JK=1,KVMODPP
+      DO J=1,NCPEC2
+        ZVDTR(J,JK,1)=RCAPIN(NCVALUE(J))*ZVDTR(J,JK,1)
+        ZVDTR(J,JK,2)=RCAPIN(NCVALUE(J))*ZVDTR(J,JK,2)
+      ENDDO
+    ENDDO
 
 !*    4.2   goto the transformed sphere : ZVDTR --> ZVDTT
 
-          WRITE(NULOUT,'(''  CALL TO TRAGEO, DIR = -1 '')')
-          IDIRTR = -1
-          CALL TRAGEO(NULROTC,LOPROT,NULCONT,LOPDIL,NULOUT,LMESSP,
-     &                IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,
-     &                NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,
-     &                RLOCEN,0.,ZVDTT,ZVDTR)
+    WRITE(NULOUT,'(''  CALL TO TRAGEO, DIR = -1 '')')
+    IDIRTR = -1
+    CALL TRAGEO(NULROTC,LOPROT,NULCONT,LOPDIL,NULOUT,LMESSP,&
+     &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
+     &NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
+     &RLOCEN,_ZERO_,ZVDTT,ZVDTR)
 
 !*    4.3 Vort. and Div. (transformed sphere) are obtained using the
 !*        Stream Fct and the Velocity Potential after TRAGEO.
 
-          WRITE(NULOUT,'(''  COMPUTE VORTICITY AND DIVERGENCE'',
-     &          '' ON THE TRANSFORMED SPHERE'')')
-          DO JK=1,KVMODPP
-            DO J=1,NTPEC2
-              ZVDTT(J,JK,1)=RTAPDI(NTVALUE(J))*ZVDTT(J,JK,1)
-              ZVDTT(J,JK,2)=RTAPDI(NTVALUE(J))*ZVDTT(J,JK,2)
-            ENDDO
-          ENDDO
+    WRITE(NULOUT,'(''  COMPUTE VORTICITY AND DIVERGENCE'',&
+     &'' ON THE TRANSFORMED SPHERE'')')
+    DO JK=1,KVMODPP
+      DO J=1,NTPEC2
+        ZVDTT(J,JK,1)=RTAPDI(NTVALUE(J))*ZVDTT(J,JK,1)
+        ZVDTT(J,JK,2)=RTAPDI(NTVALUE(J))*ZVDTT(J,JK,2)
+      ENDDO
+    ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -429,158 +451,156 @@
 !*    5.1 Case LLTRAGEO.AND..NOT.LTRANS (TRAGEO is used).
 
 !  diagnostics
-          IF ((KSPACE.EQ.1).AND.(KMODE.GE.3)
-     &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
-            DO JK=1,KVMODPP
-              IK=NVMODIST(JK,MYSETV)
-              ZENERIL(:,JK)=0.
-              DO JMLOC=1,NUMP
-                IM=MYMS(JMLOC)
-                IF (IM.EQ.0) THEN
-                  DO JN=0,NSMAX
-                    I=NATM0(0)+JN*2
-                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +
-     &                    .5*ZVDTT(I,JK,3)**2 - .5*SIVP(IK)*RTAPIN(JN)*
-     &                      (ZVDTT(I,JK,1)**2+ZVDTT(I,JK,2)**2)
-                  ENDDO
-                ELSE
-                  DO JN=IM,NSMAX
-                    I=NATM0(IM)+(JN-IM)*2
-                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +
-     &                ZVDTT(I,JK,3)**2+ZVDTT(I+1,JK,3)**2
-     &                - SIVP(IK)*RTAPIN(JN)*
-     &                (ZVDTT(I,JK,1)**2+ZVDTT(I+1,JK,1)**2+
-     &                 ZVDTT(I,JK,2)**2+ZVDTT(I+1,JK,2)**2)
-                  ENDDO
-                ENDIF
-              ENDDO
+    IF ((KSPACE == 1).AND.(KMODE >= 3).AND. LRGENE .AND. .NOT.LFLTBAL) THEN
+      DO JK=1,KVMODPP
+        IK=NVMODIST(JK,MYSETV)
+        ZENERIL(:,JK)=_ZERO_
+        DO JMLOC=1,NUMP
+          IM=MYMS(JMLOC)
+          IF (IM == 0) THEN
+            DO JN=0,NSMAX
+              I=NATM0(0)+JN*2
+              ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +&
+               &_HALF_*ZVDTT(I,JK,3)**2 - _HALF_*SIVP(IK)*RTAPIN(JN)*&
+               &(ZVDTT(I,JK,1)**2+ZVDTT(I,JK,2)**2)
             ENDDO
+          ELSE
+            DO JN=IM,NSMAX
+              I=NATM0(IM)+(JN-IM)*2
+              ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +&
+               &ZVDTT(I,JK,3)**2+ZVDTT(I+1,JK,3)**2 &
+               &- SIVP(IK)*RTAPIN(JN)*&
+               &(ZVDTT(I,JK,1)**2+ZVDTT(I+1,JK,1)**2+&
+               &ZVDTT(I,JK,2)**2+ZVDTT(I+1,JK,2)**2)
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDDO
 
 !   Gather vertical mode energy in a reproducible manner
 
-            CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,
-     &                       KUMVMO,ZENERIL,ZENERI)
-          ENDIF
+      CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,&
+       &KUMVMO,ZENERIL,ZENERI)
+    ENDIF
 
-          IF (NPRTRV.GT.1) THEN
+    IF (NPRTRV > 1) THEN
 
 !           transposition to subset of normal modes         :ZVDTT-->ZVDTT1
 
-            IBUFLEN=MAX(3*NTPEC2*KVMODPP,3*NTPEC2V*KVMOD)
-            CALL TRVTOH(NTPEC2,NTPEC2V,NPTRTV,KVMOD,KVMODPP,KUMVMO,
-     &                  ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),
-     &                  ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),
-     &                  IBUFLEN,-1)
+      IBUFLEN=MAX(3*NTPEC2*KVMODPP,3*NTPEC2V*KVMOD)
+      CALL TRVTOH(NTPEC2,NTPEC2V,NPTRTV,KVMOD,KVMODPP,KUMVMO,&
+       &ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
+       &ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),&
+       &IBUFLEN,-1)
 
 !           vertical transform (on the transformed sphere)  :ZVDTT1-->ZxxDIG
 
-            CALL VTRANM(NTPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,
-     &                  ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),
-     &                  KVMOD,+1,IMODE)
+      CALL VTRANM(NTPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+       &ZVDTT1(1,1,1),ZVDTT1(1,1,2),ZVDTT1(1,1,3),&
+       &KVMOD,+1,IMODE)
 
 !           vertical transform (on the current sphere)      :ZxxDIG-->PxxDI
 
-            IBUFLEN=MAX((3*NFLEVL+1)*NTPEC2,(3*NFLEVG+1)*NTPEC2V)
-            CALL TRMTOV(NTPEC2,NTPEC2V,NPTRTV,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                  ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
-          ELSE
+      IBUFLEN=MAX((3*NFLEVL+1)*NTPEC2,(3*NFLEVG+1)*NTPEC2V)
+      CALL TRMTOV(NTPEC2,NTPEC2V,NPTRTV,PVORDI,PDIVDI,PTDI,PSPDI,&
+       &ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,-1,IMODE)
+    ELSE
 
 !           vertical transform (on the transformed sphere)  :ZVDTT-->PxxDI
 
-            CALL VTRANM(NTPEC2,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                  ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),
-     &                  KVMOD,+1,IMODE)
+      CALL VTRANM(NTPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+       &ZVDTT(1,1,1),ZVDTT(1,1,2),ZVDTT(1,1,3),&
+       &KVMOD,+1,IMODE)
 
-          ENDIF
-        ELSE
+    ENDIF
+  ELSE
 
 !*    5.2  Case LTRANS.OR.NOT.LLTRAGEO (TRAGEO is not used).
 
 !  diagnostics
-          IF ((KSPACE.EQ.1).AND.(KMODE.GE.3)
-     &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
-            DO JK=1,KVMODPP
-              ZENERIL(:,JK)=0.
-              DO JMLOC=1,NUMP
-                IM=MYMS(JMLOC)
-                IK=NVMODIST(JK,MYSETV)
-                IF (IM.EQ.0) THEN
-                  DO JN=IM,NSMAX
-                    I = NACM0(IM)+(JN-IM)*2
-                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) + 
-     &              .5*ZVDTR(I,JK,3)**2 - .5*SIVP(IK)*RLAPIN(JN)*
-     &              (ZVDTR(I,JK,1)**2+ZVDTR(I,JK,2)**2)
-                  ENDDO
-                ELSE
-                  DO JN=IM,NSMAX
-                    I = NACM0(IM)+(JN-IM)*2
-                    ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +
-     &              ZVDTR(I,JK,3)**2+ZVDTR(I+1,JK,3)**2
-     &                              - SIVP(IK)*RLAPIN(JN)*
-     &              (ZVDTR(I,JK,1)**2+ZVDTR(I+1,JK,1)**2+
-     &               ZVDTR(I,JK,2)**2+ZVDTR(I+1,JK,2)**2)
-                  ENDDO
-                ENDIF
-              ENDDO
+    IF ((KSPACE == 1).AND.(KMODE >= 3).AND. LRGENE .AND. .NOT.LFLTBAL) THEN
+      DO JK=1,KVMODPP
+        ZENERIL(:,JK)=_ZERO_
+        DO JMLOC=1,NUMP
+          IM=MYMS(JMLOC)
+          IK=NVMODIST(JK,MYSETV)
+          IF (IM == 0) THEN
+            DO JN=IM,NSMAX
+              I = NACM0(IM)+(JN-IM)*2
+              ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +&
+               &_HALF_*ZVDTR(I,JK,3)**2 - _HALF_*SIVP(IK)*RLAPIN(JN)*&
+               &(ZVDTR(I,JK,1)**2+ZVDTR(I,JK,2)**2)
             ENDDO
+          ELSE
+            DO JN=IM,NSMAX
+              I = NACM0(IM)+(JN-IM)*2
+              ZENERIL(JMLOC,JK)=ZENERIL(JMLOC,JK) +&
+               &ZVDTR(I,JK,3)**2+ZVDTR(I+1,JK,3)**2 &
+               &- SIVP(IK)*RLAPIN(JN)*&
+               &(ZVDTR(I,JK,1)**2+ZVDTR(I+1,JK,1)**2+&
+               &ZVDTR(I,JK,2)**2+ZVDTR(I+1,JK,2)**2)
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDDO
 
 !   Gather vertical mode energy in a reproducible manner
 
-            CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,
-     &                       KUMVMO,ZENERIL,ZENERI)
-          ENDIF
+      CALL VMODEENERGY(IOMASTER,KVMOD,KVMODPP,NCMAX,NUMCP,&
+       &KUMVMO,ZENERIL,ZENERI)
+    ENDIF
 
-          IF (NPRTRV.GT.1) THEN
+    IF (NPRTRV > 1) THEN
 
 !           transposition from subset of normal modes    :ZVDTR-->ZVDTR1
 
-            IBUFLEN=MAX(3*NCPEC2*KVMODPP,3*NCPEC2V*KVMOD)
-            CALL TRVTOH(NCPEC2,NCPEC2V,NPTRCV,KVMOD,KVMODPP,KUMVMO,
-     &                  ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),
-     &                  ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),
-     &                  IBUFLEN,+1)
+      IBUFLEN=MAX(3*NCPEC2*KVMODPP,3*NCPEC2V*KVMOD)
+      CALL TRVTOH(NCPEC2,NCPEC2V,NPTRCV,KVMOD,KVMODPP,KUMVMO,&
+       &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+       &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+       &IBUFLEN,+1)
 
 !           vertical transform (on the current sphere)   :ZVDTR1-->ZVORDIG
 
-            CALL VTRANM(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,
-     &                  ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),
-     &                  KVMOD,+1,IMODE)
+      CALL VTRANM(NCPEC2V,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,&
+       &ZVDTR1(1,1,1),ZVDTR1(1,1,2),ZVDTR1(1,1,3),&
+       &KVMOD,+1,IMODE)
 
 !           transposition from vertical spectral columns  :ZVORDIG-->PxxxDI
 
-            IBUFLEN=MAX((3*NFLEVL+1)*NCPEC2,(3*NFLEVG+1)*NCPEC2V)
-            CALL TRMTOV(NCPEC2,NCPEC2V,NPTRCV,PVORDI,PDIVDI,PTDI,
-     &                  PSPDI,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,
-     &                  +1,IMODE)
-          ELSE
+      IBUFLEN=MAX((3*NFLEVL+1)*NCPEC2,(3*NFLEVG+1)*NCPEC2V)
+      CALL TRMTOV(NCPEC2,NCPEC2V,NPTRCV,PVORDI,PDIVDI,PTDI,&
+       &PSPDI,ZVORDIG,ZDIVDIG,ZTDIG,ZSPDIG,IBUFLEN,&
+       &+1,IMODE)
+    ELSE
 
 !           vertical transform (on the current sphere)    :ZVDTR-->PxxDI
 
-            CALL VTRANM(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,
-     &                  ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),
-     &                  KVMOD,+1,IMODE)
-          ENDIF
-        ENDIF
+      CALL VTRANM(NCPEC2,PVORDI,PDIVDI,PTDI,PSPDI,&
+       &ZVDTR(1,1,1),ZVDTR(1,1,2),ZVDTR(1,1,3),&
+       &KVMOD,+1,IMODE)
+    ENDIF
+  ENDIF
 
-        IF (MYPROC.EQ.IOMASTER .AND. (KSPACE.EQ.1) .AND. (KMODE.EQ.2)
-     &                     .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
-          WRITE(NULOUT,
-     &       '(/,'' ENERGY IN PROJECTED TENDENCIES :''
-     &       ,/,('' VERTICAL MODE'',I3,2X,E25.18))')
-     &              (JK,ZENERT(JK),JK=1,KVMOD)
-          WRITE(NULOUT,'( ''  '')')
-        ENDIF
-        IF (MYPROC.EQ.IOMASTER .AND.
-     &      (KSPACE.EQ.1) .AND. (KMODE.EQ.3.OR.KMODE.EQ.4)
-     &                    .AND. LRGENE .AND. .NOT.LFLTBAL) THEN
-          WRITE(NULOUT,
-     &       '(/,'' ENERGY IN PROJECTED TENDENCIES AND INCREMENTS :''
-     &       ,/,('' VERTICAL MODE'',I3,2X,E25.18,3X,E25.18))')
-     &              (JK,ZENERT(JK),ZENERI(JK),JK=1,KVMOD)
-          WRITE(NULOUT,'( ''  '')')
-        ENDIF
+  IF (MYPROC == IOMASTER .AND. (KSPACE == 1) .AND. (KMODE == 2)&
+   &.AND. LRGENE .AND. .NOT.LFLTBAL) THEN
+    WRITE(NULOUT,&
+     &'(/,'' ENERGY IN PROJECTED TENDENCIES :''&
+     &,/,('' VERTICAL MODE'',I3,2X,E25.18))')&
+     &(JK,ZENERT(JK),JK=1,KVMOD)
+    WRITE(NULOUT,'( ''  '')')
+  ENDIF
+  IF (MYPROC == IOMASTER .AND.&
+   &(KSPACE == 1) .AND. (KMODE == 3.OR.KMODE == 4)&
+   &.AND. LRGENE .AND. .NOT.LFLTBAL) THEN
+    WRITE(NULOUT,&
+     &'(/,'' ENERGY IN PROJECTED TENDENCIES AND INCREMENTS :''&
+     &,/,('' VERTICAL MODE'',I3,2X,E25.18,3X,E25.18))')&
+     &(JK,ZENERT(JK),ZENERI(JK),JK=1,KVMOD)
+    WRITE(NULOUT,'( ''  '')')
+  ENDIF
 
-      ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE MO3DPRJ
+RETURN
+END SUBROUTINE MO3DPRJ

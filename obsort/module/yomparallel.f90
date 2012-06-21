@@ -1,25 +1,29 @@
-      MODULE yomparallel
+MODULE yomparallel
 
-      implicit none
 
-c..   Belongs to OBSORT
-c     (Sami Saarinen 22/9/1997)
+#include "tsmbkind.h"
 
-      logical :: init_parproc = .FALSE.
+IMPLICIT NONE
 
-      integer myproc
-      integer myprocA
-      integer myprocB
-      integer nproc
-      integer communicator
-      integer COLLECT_NODE
-      integer NPROCA
-      integer NPROCB
-      integer MAX_MSGLEN
-      integer MAX_MSGLAG
-      integer ntree
 
-      logical lbarrier
-      logical lmerge
+!..   Belongs to OBSORT
+!     (Sami Saarinen 22/9/1997)
 
-      END MODULE yomparallel
+logical :: init_parproc = .FALSE.
+
+INTEGER_M :: myproc
+INTEGER_M :: myprocA
+INTEGER_M :: myprocB
+INTEGER_M :: nproc
+INTEGER_M :: communicator
+INTEGER_M :: COLLECT_NODE
+INTEGER_M :: NPROCA
+INTEGER_M :: NPROCB
+INTEGER_M :: MAX_MSGLEN
+INTEGER_M :: MAX_MSGLAG
+INTEGER_M :: ntree
+
+logical lbarrier
+logical lmerge
+
+END MODULE yomparallel

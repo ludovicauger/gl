@@ -1,7 +1,9 @@
-      SUBROUTINE UPDSPTB1(KM,POA,PSPEC)
+SUBROUTINE UPDSPTB1(KM,POA,PSPEC)
 
-      USE YOMDIM   , ONLY : NLED4
-      USE YOMLAP   , ONLY : NLTN     ,NATM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLED4
+USE YOMLAP   , ONLY : NLTN     ,NATM0
 
 #ifdef DOC
 
@@ -43,11 +45,17 @@
 !        Modified : 95-08-30 REK+DG : f90 + reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)  :: KM
-      REAL   ,INTENT(IN)  :: POA(NLED4,2)
-      REAL   ,INTENT(OUT) :: PSPEC(:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KM
+REAL_B   ,INTENT(IN)  :: POA(NLED4,2)
+REAL_B   ,INTENT(OUT) :: PSPEC(:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -56,26 +64,26 @@
 
 
 !*       1.1   KM=0
-      IF (KM.EQ.0) THEN
-        DO JN=2,NLTN(KM)
-          INM=NATM0(KM)+NLTN(JN)*2
-          IR=1
-          PSPEC(INM  )= POA(JN,IR)
-          PSPEC(INM+1)= 0.
-        ENDDO
+IF (KM == 0) THEN
+  DO JN=2,NLTN(KM)
+    INM=NATM0(KM)+NLTN(JN)*2
+    IR=1
+    PSPEC(INM  )= POA(JN,IR)
+    PSPEC(INM+1)= _ZERO_
+  ENDDO
 
 !*       1.2   KM!=0
-      ELSE
-        DO JN=2,NLTN(KM)
-          INM=NATM0(KM)+(NLTN(JN)-KM)*2
-          IR=1
-          II=IR+1
-          PSPEC(INM  )= POA(JN,IR)
-          PSPEC(INM+1)= POA(JN,II)
-        ENDDO
-      ENDIF
+ELSE
+  DO JN=2,NLTN(KM)
+    INM=NATM0(KM)+(NLTN(JN)-KM)*2
+    IR=1
+    II=IR+1
+    PSPEC(INM  )= POA(JN,IR)
+    PSPEC(INM+1)= POA(JN,II)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDSPTB1
+RETURN
+END SUBROUTINE UPDSPTB1

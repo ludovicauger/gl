@@ -1,20 +1,20 @@
-      SUBROUTINE SRFMAIN(
-     &   KIDIA, KFDIA, KLON, KLEV, KLEVS, KSTEP
-     & , PTSPHY
-     & , LDLAND  , LDSICE, LDSURF, LDSI, LDNH
-     & , PTSKM1M
-     & , PSNM1M  , PTSAM1M
-     & , PWLM1M, PWSAM1M
-     & , PQHFLV , PQHFLG , PCVS  ,PCVSNOW, PDHFQ , PDHFQS, PDHFQW
-     & , PDHFT   ,  PQHFL
-     & , PRSFC   , PRSFL , PEMIS, PSLRFL
-     & , PSSRFL, PSSFC , PSSFL ,PTHFL
-     & , PVGRAT, PWLMX
+SUBROUTINE SRFMAIN(&
+   &KIDIA, KFDIA, KLON, KLEV, KLEVS, KSTEP &
+ &, PTSPHY &
+ &, LDLAND  , LDSICE, LDSURF, LDSI, LDNH &
+ &, PTSKM1M &
+ &, PSNM1M  , PTSAM1M &
+ &, PWLM1M, PWSAM1M &
+ &, PQHFLV , PQHFLG , PCVS  ,PCVSNOW, PDHFQ , PDHFQS, PDHFQW &
+ &, PDHFT   ,  PQHFL &
+ &, PRSFC   , PRSFL , PEMIS, PSLRFL &
+ &, PSSRFL, PSSFC , PSSFL ,PTHFL &
+ &, PVGRAT, PWLMX &
 !-DIAGNOSTICS OUTPUT
-     & , PTSDFL , PROFD  , PROFS  ,  PWFSD  , PMELT
-     & , PFWEL1, PFWE234 , PFWEV
+ &, PTSDFL , PROFD  , PROFS  ,  PWFSD  , PMELT &
+ &, PFWEL1, PFWE234 , PFWEV &
 !-TENDENCIES OUTPUT
-     & , PSNE1  , PTSAE1  , PWLE1  , PWSAE1)
+ &, PSNE1  , PTSAE1  , PWLE1  , PWSAE1)
 
 !**** *SURF* - UPDATES LAND VALUES OF TEMPERATURE, MOISTURE AND SNOW.
 
@@ -154,42 +154,66 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOETHF   , ONLY : RHOH2O
-      USE YOEVEG   , ONLY : REPEVAP
+#include "tsmbkind.h"
+
+USE YOETHF   , ONLY : RHOH2O
+USE YOEVEG   , ONLY : REPEVAP
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
 
-      REAL PTSKM1M(KLON)
-      REAL PSNM1M(KLON)   ,PTSAM1M(KLON,KLEVS)   ,
-     &     PWLM1M(KLON)   ,PWSAM1M(KLON,KLEVS)
-      REAL PQHFLV(KLON)   ,PQHFLG(KLON)          ,PCVS(KLON)     ,
-     &     PCVSNOW(KLON)  ,
-     &     PDHFQ(KLON)    ,PDHFQS(KLON)          ,PDHFQW(KLON)   ,
-     &     PDHFT(KLON)    ,PQHFL(KLON)           ,PRSFC(KLON)    ,
-     &     PRSFL(KLON)    ,PEMIS(KLON)           ,PSLRFL(KLON)   ,
-     &     PSSRFL(KLON)   ,PSSFC(KLON)           ,PSSFL(KLON)    ,
-     &     PTHFL(KLON)    ,PVGRAT(KLON)          ,PWLMX(KLON)
-      REAL PTSDFL(KLON)   ,PROFD(KLON)           ,PROFS(KLON)    ,
-     &     PMELT(KLON)    ,PWFSD(KLON)           ,PFWEL1(KLON)   ,
-     &     PFWE234(KLON)  ,PFWEV(KLON)
-      REAL PSNE1(KLON)    ,PTSAE1(KLON,KLEVS)    ,
-     &     PWLE1(KLON)    ,PWSAE1(KLON,KLEVS)
 
-      LOGICAL LDSURF,LDSI
-      LOGICAL LDLAND(KLON),LDSICE(KLON)          ,LDNH(KLON)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLEVS
+INTEGER_M :: KLON
+INTEGER_M :: KSTEP
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
+
+REAL_B :: PTSKM1M(KLON)
+REAL_B :: PSNM1M(KLON)   ,PTSAM1M(KLON,KLEVS)   ,&
+     &PWLM1M(KLON)   ,PWSAM1M(KLON,KLEVS)
+REAL_B :: PQHFLV(KLON)   ,PQHFLG(KLON)          ,PCVS(KLON)     ,&
+     &PCVSNOW(KLON)  ,&
+     &PDHFQ(KLON)    ,PDHFQS(KLON)          ,PDHFQW(KLON)   ,&
+     &PDHFT(KLON)    ,PQHFL(KLON)           ,PRSFC(KLON)    ,&
+     &PRSFL(KLON)    ,PEMIS(KLON)           ,PSLRFL(KLON)   ,&
+     &PSSRFL(KLON)   ,PSSFC(KLON)           ,PSSFL(KLON)    ,&
+     &PTHFL(KLON)    ,PVGRAT(KLON)          ,PWLMX(KLON)
+REAL_B :: PTSDFL(KLON)   ,PROFD(KLON)           ,PROFS(KLON)    ,&
+     &PMELT(KLON)    ,PWFSD(KLON)           ,PFWEL1(KLON)   ,&
+     &PFWE234(KLON)  ,PFWEV(KLON)
+REAL_B :: PSNE1(KLON)    ,PTSAE1(KLON,KLEVS)    ,&
+     &PWLE1(KLON)    ,PWSAE1(KLON,KLEVS)
+
+LOGICAL LDSURF,LDSI
+LOGICAL LDLAND(KLON),LDSICE(KLON)          ,LDNH(KLON)
 
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------
 
-      REAL ZSN(KLON)      ,ZTSA(KLON,KLEVS)      ,
-     &     ZWL(KLON)      ,ZWSA(KLON,KLEVS)
-      REAL ZROS(KLON)     ,ZROD(KLON)            ,ZDHDIF(KLON)   ,
-     &     ZCFW(KLON,KLEVS),ZRHSW(KLON,KLEVS), ZWSADIF(KLON,KLEVS),
-     &     ZSAWGFL(KLON,KLEVS),ZCTSA(KLON,KLEVS)
-      REAL ZTSFC(KLON),ZTSFL(KLON),ZCVGHL(KLON)
+REAL_B :: ZSN(KLON)      ,ZTSA(KLON,KLEVS)      ,&
+     &ZWL(KLON)      ,ZWSA(KLON,KLEVS)
+REAL_B :: ZROS(KLON)     ,ZROD(KLON)            ,ZDHDIF(KLON)   ,&
+     &ZCFW(KLON,KLEVS),ZRHSW(KLON,KLEVS), ZWSADIF(KLON,KLEVS),&
+     &ZSAWGFL(KLON,KLEVS),ZCTSA(KLON,KLEVS)
+REAL_B :: ZTSFC(KLON),ZTSFL(KLON),ZCVGHL(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBUD, ZDIAGS, ZDIAGT, ZDIAGW, ZTMST
+
 
 !     ------------------------------------------------------------------
 
@@ -198,26 +222,25 @@
 
 !     COMPUTATIONAL CONSTANTS.
 
-      ZTMST=PTSPHY
-      IF(KSTEP.EQ.0) THEN
-        ZDIAGT=ZTMST
-        ZDIAGS=1.0
-      ELSE
-        ZDIAGT=0.5*ZTMST
-        ZDIAGS=0.5
-      ENDIF
-      ZDIAGW=ZDIAGT/RHOH2O
-      ZBUD=1.
-      DO JL=KIDIA,KFDIA
-        PFWEL1(JL)=0.
-        PFWE234(JL)=0.
-        IF(LDLAND(JL)) THEN
-          ZCVGHL(JL)=ABS(PQHFLV(JL))/
-     &               MAX(REPEVAP,ABS(PQHFLV(JL))+ABS(PQHFLG(JL)))
-        ELSE
-          ZCVGHL(JL)=1.
-        ENDIF
-      ENDDO
+ZTMST=PTSPHY
+IF(KSTEP == 0) THEN
+  ZDIAGT=ZTMST
+  ZDIAGS=_ONE_
+ELSE
+  ZDIAGT=_HALF_*ZTMST
+  ZDIAGS=_HALF_
+ENDIF
+ZDIAGW=ZDIAGT/RHOH2O
+ZBUD=_ONE_
+DO JL=KIDIA,KFDIA
+  PFWEL1(JL)=_ZERO_
+  PFWE234(JL)=_ZERO_
+  IF(LDLAND(JL)) THEN
+    ZCVGHL(JL)=ABS(PQHFLV(JL))/MAX(REPEVAP,ABS(PQHFLV(JL))+ABS(PQHFLG(JL)))
+  ELSE
+    ZCVGHL(JL)=_ONE_
+  ENDIF
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -227,73 +250,63 @@
 
 !*         2.1     COMPUTE SOIL HEAT CAPACITY.
 
-      CALL SRFRCG(
-     &       KIDIA  , KFDIA  , KLON   , KLEVS ,
-     &       LDLAND , LDSICE ,
-     &       PSNM1M , PTSAM1M, PCVSNOW, PVGRAT,
-     &       ZCTSA)
+CALL SRFRCG(&
+       &KIDIA  , KFDIA  , KLON   , KLEVS ,&
+       &LDLAND , LDSICE ,&
+       &PSNM1M , PTSAM1M, PCVSNOW, PVGRAT,&
+       &ZCTSA)
 
 !*         2.2     TEMPERATURE CHANGES.
 
-      CALL SRFT(
-     &       KIDIA  , KFDIA  , KLON   , KLEV ,KLEVS  ,
-     &       ZTMST  ,
-     &       PSNM1M , PTSAM1M, PWSAM1M,
-     &       PTSKM1M, PCVS   , PCVSNOW,
-     &       PEMIS  , PDHFT  , PSLRFL , PSSRFL , PTHFL, PVGRAT, ZCTSA,
-     &       ZTSA,
-     &       PTSDFL ,
-     &       LDLAND , LDSICE , LDSI   ,LDNH)
+CALL SRFT(&
+       &KIDIA  , KFDIA  , KLON   , KLEV ,KLEVS  ,&
+       &ZTMST  ,&
+       &PSNM1M , PTSAM1M, PWSAM1M,&
+       &PTSKM1M, PCVS   , PCVSNOW,&
+       &PEMIS  , PDHFT  , PSLRFL , PSSRFL , PTHFL, PVGRAT, ZCTSA,&
+       &ZTSA,&
+       &PTSDFL ,&
+       &LDLAND , LDSICE , LDSI   ,LDNH)
 
 !*         2.3     SKIN RESERVOIR AND ASSOCIATED RUNOFF CHANGES.
 
-      CALL SRFWL(
-     &      KIDIA,KFDIA,KLON,
-     &      ZTMST,
-     &      PWLM1M,
-     &      PDHFQW,PVGRAT,PWLMX,
-     &      PQHFL,PRSFC,PRSFL,
-     &      ZWL,PFWEL1,ZTSFC,ZTSFL,
-     &      LDLAND)
+CALL SRFWL(&
+      &KIDIA,KFDIA,KLON,&
+      &ZTMST,&
+      &PWLM1M,&
+      &PDHFQW,PVGRAT,PWLMX,&
+      &PQHFL,PRSFC,PRSFL,&
+      &ZWL,PFWEL1,ZTSFC,ZTSFL,&
+      &LDLAND)
 
 !*         2.4  COMPUTATION OF SOIL MOISTURE DIFFUSIVITY AND RIGHT HAND
 !                 SIDES
 
-      CALL SRFWEXC(
-     &       KIDIA,KFDIA,KLON,KLEVS,
-     &       ZTMST,
-     &       PWSAM1M,
-     &       ZCVGHL,PDHFQ,PQHFL,ZTSFC,ZTSFL,
-     &       PROFS,ZCFW,ZRHSW,ZDHDIF,
-     &       ZSAWGFL,PFWEL1,PFWE234,
-     &       LDLAND)
+CALL SRFWEXC(&
+       &KIDIA,KFDIA,KLON,KLEVS,&
+       &ZTMST,&
+       &PWSAM1M,&
+       &ZCVGHL,PDHFQ,PQHFL,ZTSFC,ZTSFL,&
+       &PROFS,ZCFW,ZRHSW,ZDHDIF,&
+       &ZSAWGFL,PFWEL1,PFWE234,&
+       &LDLAND)
 
 !*         2.5  SOLUTION OF TRIDIAGONAL SYSTEM OF EQUATIONS
 
-      CALL SRFWDIF(
-     &    KIDIA,KFDIA,KLON,KLEVS,
-     &    PWSAM1M,ZCFW,ZRHSW,ZDHDIF,
-     &    ZWSADIF,
-     &    LDLAND)
+CALL SRFWDIF(KIDIA,KFDIA,KLON,KLEVS,PWSAM1M,ZCFW,ZRHSW,ZDHDIF,ZWSADIF,LDLAND)
 
 !*         2.6  UPDATE SOIL MOISTURE VALUES
 
-      CALL SRFWINC(
-     &    KIDIA,KFDIA,KLON,KLEVS,
-     &    ZTMST,
-     &    PWSAM1M,ZWSADIF,ZSAWGFL,ZCFW,
-     &    ZWSA,PWFSD,
-     &    LDLAND)
+CALL SRFWINC(&
+    &KIDIA,KFDIA,KLON,KLEVS,&
+    &ZTMST,&
+    &PWSAM1M,ZWSADIF,ZSAWGFL,ZCFW,&
+    &ZWSA,PWFSD,&
+    &LDLAND)
 
 !*         2.7     SNOW DEPTH CHANGES.
 
-      CALL SRFSN(
-     &       KIDIA,KFDIA,KLON,
-     &       ZTMST,
-     &       PSNM1M,
-     &       PCVS,PDHFQS,PSSFC,PSSFL,
-     &       ZSN,
-     &       LDLAND)
+CALL SRFSN(KIDIA,KFDIA,KLON,ZTMST,PSNM1M,PCVS,PDHFQS,PSSFC,PSSFL,ZSN,LDLAND)
 
 !     ------------------------------------------------------------------
 
@@ -302,13 +315,13 @@
 
 !*         3.1    SNOW MELT.
 
-      CALL SRFSML(
-     &       KIDIA,KFDIA,KLON,
-     &       ZTMST,
-     &       PCVSNOW,PVGRAT,PWLMX,
-     &       ZTSA(1,1),ZTSA(1,2),ZSN,ZWL,ZWSA(1,1),
-     &       PROFS,PMELT,
-     &       LDLAND)
+CALL SRFSML(&
+       &KIDIA,KFDIA,KLON,&
+       &ZTMST,&
+       &PCVSNOW,PVGRAT,PWLMX,&
+       &ZTSA(1,1),ZTSA(1,2),ZSN,ZWL,ZWSA(1,1),&
+       &PROFS,PMELT,&
+       &LDLAND)
 
 !     ------------------------------------------------------------------
 
@@ -317,20 +330,20 @@
 
 !*         4.1     WATER CORRECTIONS.
 
-      CALL SRFWNG(
-     &       KIDIA,KFDIA,KLON,KLEVS,
-     &       ZTMST,
-     &       ZWL,ZWSA,
-     &       PROFS,PROFD,PVGRAT,PWFSD,
-     &       LDLAND)
+CALL SRFWNG(&
+       &KIDIA,KFDIA,KLON,KLEVS,&
+       &ZTMST,&
+       &ZWL,ZWSA,&
+       &PROFS,PROFD,PVGRAT,PWFSD,&
+       &LDLAND)
 
 !*         4.2     CONTRIBUTION OF BOTTOM DRAINAGE TO TOTAL RUNOFF.
 
-      DO JL=KIDIA,KFDIA
-        IF(LDLAND(JL)) THEN
-          PROFD(JL)=PROFD(JL)-ZSAWGFL(JL,KLEVS)*ZTMST/RHOH2O
-        ENDIF
-      ENDDO
+DO JL=KIDIA,KFDIA
+  IF(LDLAND(JL)) THEN
+    PROFD(JL)=PROFD(JL)-ZSAWGFL(JL,KLEVS)*ZTMST/RHOH2O
+  ENDIF
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -339,25 +352,25 @@
 !                 ------- ---------- ------------------------------
 
 !*         5.1   TENDENCIES
-      DO JL=KIDIA,KFDIA
-        PWLE1(JL) =PWLE1(JL)+(ZWL(JL)-PWLM1M(JL))/ZTMST
-        PSNE1(JL) =PSNE1(JL)+(ZSN(JL)-PSNM1M(JL))/ZTMST
-      ENDDO
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          PTSAE1(JL,JK)=PTSAE1(JL,JK)+(ZTSA(JL,JK)-PTSAM1M(JL,JK))/ZTMST
-          PWSAE1(JL,JK)=PWSAE1(JL,JK)+(ZWSA(JL,JK)-PWSAM1M(JL,JK))/ZTMST
-        ENDDO
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PWLE1(JL) =PWLE1(JL)+(ZWL(JL)-PWLM1M(JL))/ZTMST
+  PSNE1(JL) =PSNE1(JL)+(ZSN(JL)-PSNM1M(JL))/ZTMST
+ENDDO
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    PTSAE1(JL,JK)=PTSAE1(JL,JK)+(ZTSA(JL,JK)-PTSAM1M(JL,JK))/ZTMST
+    PWSAE1(JL,JK)=PWSAE1(JL,JK)+(ZWSA(JL,JK)-PWSAM1M(JL,JK))/ZTMST
+  ENDDO
+ENDDO
 
 !*         5.2  DIAGNOSTICS
-      DO JL=KIDIA,KFDIA
-        PFWEV(JL)=PFWEL1(JL)+PFWE234(JL)
-        PROFS(JL) =PROFS(JL)/ZTMST
-        PROFD(JL) =PROFD(JL)/ZTMST
-        PTSDFL(JL)=-PTSDFL(JL)
-        PWFSD(JL) =-PWFSD(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PFWEV(JL)=PFWEL1(JL)+PFWE234(JL)
+  PROFS(JL) =PROFS(JL)/ZTMST
+  PROFD(JL) =PROFD(JL)/ZTMST
+  PTSDFL(JL)=-PTSDFL(JL)
+  PWFSD(JL) =-PWFSD(JL)
+ENDDO
 
-      RETURN
-      END SUBROUTINE SRFMAIN
+RETURN
+END SUBROUTINE SRFMAIN

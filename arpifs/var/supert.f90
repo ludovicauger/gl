@@ -1,4 +1,4 @@
-      SUBROUTINE SUPERT(KDIR,PERTUR,PVAL)
+SUBROUTINE SUPERT(KDIR,PERTUR,PVAL)
 
 !**** *SUPERT*  - INITIALIZATION OF A PERTURBATION
 
@@ -46,52 +46,63 @@
 !                             varying number of fields in the control variable
 !     ------------------------------------------------------------------
 
-      USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,NVAFRE ,
-     &            NVA3D    ,NVA2D
-      USE YOMDIM   , ONLY : NFLEVL   ,NS3D     ,NS2D
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      INTEGER J, IOFF, JFIE
-      REAL PERTUR(NVADIM)
-      REAL ZRAND2(NVAFRE), ZRAND3(NVAFRE*NFLEVL)
+USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,NVAFRE ,NVA3D    ,NVA2D
+USE YOMDIM   , ONLY : NFLEVL   ,NS3D     ,NS2D
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIR
+
+!     DUMMY REAL SCALARS
+REAL_B :: PVAL
+
+
+INTEGER_M :: J, IOFF, JFIE
+REAL_B :: PERTUR(NVADIM)
+REAL_B :: ZRAND2(NVAFRE), ZRAND3(NVAFRE*NFLEVL)
 !     ------------------------------------------------------------------
 
 !        1. Initialize 3D-perturbation.
 !        ------------------------------
 
-      CALL RANDOM_NUMBER(ZRAND3)
-      IOFF=0
-      DO JFIE=1,NS3D
-        IF(NVA3D(JFIE).EQ.1)THEN      
-          DO J=1,NVAFRE*NFLEVL
-            IF(SCALP(IOFF+J).LE.0.)THEN
-              PERTUR(IOFF+J)=0.
-            ELSE
-              PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(1.-2.*ZRAND3(J))
-            ENDIF
-          ENDDO
-          IOFF = IOFF+NVAFRE*NFLEVL
-        ENDIF
-      ENDDO
+CALL RANDOM_NUMBER(ZRAND3)
+IOFF=0
+DO JFIE=1,NS3D
+  IF(NVA3D(JFIE) == 1)THEN
+    DO J=1,NVAFRE*NFLEVL
+      IF(SCALP(IOFF+J) <= _ZERO_)THEN
+        PERTUR(IOFF+J)=_ZERO_
+      ELSE
+        PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(_ONE_-_TWO_*ZRAND3(J))
+      ENDIF
+    ENDDO
+    IOFF = IOFF+NVAFRE*NFLEVL
+  ENDIF
+ENDDO
 
 !        2. Initialize 2D-perturbation.
 !        ------------------------------
 
-      CALL RANDOM_NUMBER(ZRAND2)
-      DO JFIE=1,NS2D
-        IF(NVA2D(JFIE).EQ.1)THEN      
-          DO J=1,NVAFRE
-            IF(SCALP(IOFF+J).LE.0.)THEN
-              PERTUR(IOFF+J)=0.
-            ELSE
-              PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(1.-2.*ZRAND2(J))
-            ENDIF
-          ENDDO
-          IOFF = IOFF+NVAFRE
-        ENDIF
-      ENDDO
+CALL RANDOM_NUMBER(ZRAND2)
+DO JFIE=1,NS2D
+  IF(NVA2D(JFIE) == 1)THEN
+    DO J=1,NVAFRE
+      IF(SCALP(IOFF+J) <= _ZERO_)THEN
+        PERTUR(IOFF+J)=_ZERO_
+      ELSE
+        PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(_ONE_-_TWO_*ZRAND2(J))
+      ENDIF
+    ENDDO
+    IOFF = IOFF+NVAFRE
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPERT
+RETURN
+END SUBROUTINE SUPERT

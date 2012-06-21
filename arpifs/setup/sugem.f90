@@ -1,8 +1,10 @@
-      SUBROUTINE SUGEM
+SUBROUTINE SUGEM
 
 
-      USE YOMCT0   , ONLY : NCONF    ,LMESSP
-      USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NCONF    ,LMESSP
+USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 
 #ifdef DOC
 
@@ -51,31 +53,33 @@
 !        Original : 94-02-03
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
-      REAL ZPNM(NLEI3D,NSPOLEGD)
+REAL_B :: ZPNM(NLEI3D,NSPOLEGD)
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize Legendre polynomials
 !              -------------------------------
 
-      IF (NCONF.NE.911.AND.NCONF.NE.912) CALL SULEG(ZPNM)
+IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG(ZPNM)
 
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize geometry parameters - first part - b
 !              -----------------------------------------------
 
-      CALL SUGEM1B
+CALL SUGEM1B
 
 !     ------------------------------------------------------------------
 
 !*       3.    write Legendre polynomials on workfile or LFI file
 !              --------------------------------------------------
 
-      IF (NCONF.NE.911.AND.NCONF.NE.912) CALL SULEG2(ZPNM)
+IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG2(ZPNM)
 
 
 !     ------------------------------------------------------------------
@@ -83,10 +87,10 @@
 !*       3.    Transpose Legendre Polynomials (DM version)
 !              -------------------------------------------
 
-      IF(LMESSP) THEN
-        CALL SUTRLE(ZPNM)
-      ENDIF
+IF(LMESSP) THEN
+  CALL SUTRLE(ZPNM)
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGEM
+RETURN
+END SUBROUTINE SUGEM

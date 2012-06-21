@@ -1,7 +1,11 @@
-      MODULE YOMTPHY
+MODULE YOMTPHY
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !   -----------------------------------------------------------------
 
@@ -16,16 +20,16 @@
 !    NSTAGTS5B(NDGSA:NDGEN)       : start adresses for packets within buffer
 !                                   for surface fields
 
-      INTEGER NLENGT95B 
-      INTEGER NLENGTS5B 
+INTEGER_M :: NLENGT95B
+INTEGER_M :: NLENGTS5B
 
-      REAL,ALLOCATABLE:: TRAJPHYS(:,:) 
-      INTEGER,ALLOCATABLE:: NSTAGT95B(:) 
-      REAL,ALLOCATABLE:: TRAJPHSF(:,:) 
-      INTEGER,ALLOCATABLE:: NSTAGTS5B(:) 
+REAL_B,ALLOCATABLE:: TRAJPHYS(:,:)
+INTEGER_M,ALLOCATABLE:: NSTAGT95B(:)
+REAL_B,ALLOCATABLE:: TRAJPHSF(:,:)
+INTEGER_M,ALLOCATABLE:: NSTAGTS5B(:)
 
 !     containing pointers
 
 
 !   ----------------------------------------------------------------
-      END MODULE YOMTPHY
+END MODULE YOMTPHY

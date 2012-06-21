@@ -1,7 +1,11 @@
-      MODULE YOETLUC
+MODULE YOETLUC
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    *YOETLUC* - Look-up tables for thermodynamic functions
@@ -27,4 +31,4 @@
 !     TLUCUC    REAL     TABLE 1
 
 !     ------------------------------------------------------------------
-      END MODULE YOETLUC
+END MODULE YOETLUC

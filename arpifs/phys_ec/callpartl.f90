@@ -1,48 +1,48 @@
-      SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS
-     & , KLEVXP,KFLDXP,KFLDXP2
-     & , KLEVX,KFLDX,KFLDX2,KVRADF
-     & , KTDIA,KLEV,KSTART,KSTEP
+SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS &
+ &, KLEVXP,KFLDXP,KFLDXP2 &
+ &, KLEVX,KFLDX,KFLDX2,KVRADF &
+ &, KTDIA,KLEV,KSTART,KSTEP &
 !-----------------------------------------------------------------------
 ! - INPUT (TRAJECTORY) .
-     & , PT5    , PQ5
-     & , PU5    , PV5    , PVERVEL5
-     & , PRS15  , PRSF15 
-     & , PAPRS5 , PAPRSF5, PDELP5
-     & , PAPHI5 , PAPHIF5
-     & , PEMTD5 , PTRSO5 , PMU0,   PMU0M
-     & , PSNS5  , PTSA5  , PWL5,   PTL5
-     & , PWSA5  
-     & , PUSTR5 , PVSTR5 , PAHFS5 ,PEVAP5
-     & , PHSTD  , PGAMMA 
-     & , PTHETA , PSIG 
-     & , PLSM   , PALBF  , PEMISF
-     & , PCLON  , PSLON  , PRCORI
-     & , PVEG   , PGZ0MCL
-     & , PASQ5  , PLZ0HCL, PGEMU
-     & , PGZ0M5 , PLZ0H5
+ &, PT5    , PQ5 &
+ &, PU5    , PV5    , PVERVEL5 &
+ &, PRS15  , PRSF15 &
+ &, PAPRS5 , PAPRSF5, PDELP5 &
+ &, PAPHI5 , PAPHIF5 &
+ &, PEMTD5 , PTRSO5 , PMU0,   PMU0M &
+ &, PSNS5  , PTSA5  , PWL5,   PTL5 &
+ &, PWSA5  &
+ &, PUSTR5 , PVSTR5 , PAHFS5 ,PEVAP5 &
+ &, PHSTD  , PGAMMA &
+ &, PTHETA , PSIG &
+ &, PLSM   , PALBF  , PEMISF &
+ &, PCLON  , PSLON  , PRCORI &
+ &, PVEG   , PGZ0MCL &
+ &, PASQ5  , PLZ0HCL, PGEMU &
+ &, PGZ0M5 , PLZ0H5 &
 ! - UPDATED (TRAJECTORY)
-     & , PTENT5 , PTENQ5  
-     & , PTENU5 , PTENV5   
-     & , PNTOP  , PNBAS  , PACPR5
+ &, PTENT5 , PTENQ5  &
+ &, PTENU5 , PTENV5   &
+ &, PNTOP  , PNBAS  , PACPR5 &
 !====================================================================     
 ! - INPUT .
-     & , PT     , PQ    
-     & , PU     , PV     , PVERVEL
-     & , PRS1   , PRSF1
-     & , PAPRS  , PAPRSF , PDELP
-     & , PAPHI  , PAPHIF
-     & , PSNS   , PTSA   , PWL  , PTL
-     & , PWSA
-     & , PUSTR  , PVSTR  , PAHFS ,PEVAP
-     & , PASQ
+ &, PT     , PQ    &
+ &, PU     , PV     , PVERVEL &
+ &, PRS1   , PRSF1 &
+ &, PAPRS  , PAPRSF , PDELP &
+ &, PAPHI  , PAPHIF &
+ &, PSNS   , PTSA   , PWL  , PTL &
+ &, PWSA &
+ &, PUSTR  , PVSTR  , PAHFS ,PEVAP &
+ &, PASQ &
 ! - UPDATED
-     & , PTENT  , PTENQ   
-     & , PTENU  , PTENV 
-     & , PACPR
+ &, PTENT  , PTENQ   &
+ &, PTENU  , PTENV &
+ &, PACPR &
 ! - OUTPUT
-     & , PDIFTQ , PDIFTS , PSTRTU , PSTRTV
-     & , PGZ0M  , PLZ0H
-     & , PTLE1                                )                            
+ &, PDIFTQ , PDIFTS , PSTRTU , PSTRTV &
+ &, PGZ0M  , PLZ0H &
+ &, PTLE1                                )                            
 
 !**** *CALLPARTL * - CALL ECMWF PHYSICS (Tangent linear)
 
@@ -244,191 +244,221 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY2  , ONLY : TSPHY
-      USE YOEPHY   , ONLY : LEZERO
-      USE YOERAD   , ONLY : NSW      ,NTSW     ,NMODE
-      USE YOERDI   , ONLY : RCARDI
-      USE YOESOIL  , ONLY : RQSNCR   ,RWLMAX   ,RDAW
-      USE YOEVDF   , ONLY : RTFREEZ
-      USE YOEVEG   , ONLY : RVLT
-      USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOPHNC   , ONLY : LERADI2  ,LERADS2  ,LEDCLD2  ,LEVDIF2  ,
-     &            LEGWDG2  ,LECUMF2  ,LECUBM2  ,LECOND2  ,LEQNGT2  ,
-     &            LESURF2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY2  , ONLY : TSPHY
+USE YOEPHY   , ONLY : LEZERO
+USE YOERAD   , ONLY : NSW      ,NTSW     ,NMODE
+USE YOERDI   , ONLY : RCARDI
+USE YOESOIL  , ONLY : RQSNCR   ,RWLMAX   ,RDAW
+USE YOEVDF   , ONLY : RTFREEZ
+USE YOEVEG   , ONLY : RVLT
+USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOPHNC   , ONLY : LERADI2  ,LERADS2  ,LEDCLD2  ,LEVDIF2  ,&
+            &LEGWDG2  ,LECUMF2  ,LECUBM2  ,LECOND2  ,LEQNGT2  ,&
+            &LESURF2
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLDX
+INTEGER_M :: KFLDX2
+INTEGER_M :: KFLDXP
+INTEGER_M :: KFLDXP2
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLEVS
+INTEGER_M :: KLEVX
+INTEGER_M :: KLEVXP
+INTEGER_M :: KLON
+INTEGER_M :: KSTART
+INTEGER_M :: KSTEP
+INTEGER_M :: KTDIA
+INTEGER_M :: KVRADF
+
+
 !*
 !     ------------------------------------------------------------------
 
-      REAL PRS15(KLON,0:KLEV),PRSF15(KLON,KLEV),
-     &     PT5(KLON,KLEV), PQ5(KLON,KLEV),
-     &     PU5(KLON,KLEV), PV5(KLON,KLEV)
-      REAL PVERVEL5(KLON,KLEV)
-      REAL PTENT5(KLON,KLEV), PTENQ5(KLON,KLEV)
-      REAL PTENU5(KLON,KLEV), PTENV5(KLON,KLEV)
-      REAL PAPHI5(KLON,0:KLEV),PAPRS5(KLON,0:KLEV)
-      REAL PAPHIF5(KLON,KLEV), PAPRSF5(KLON,KLEV)
-      REAL PDELP5(KLON,KLEV)
-      REAL PVDIS5 (KLON)
-      REAL PVDISG5(KLON), PUSTRG5(KLON),PVSTRG5(KLON)
+REAL_B :: PRS15(KLON,0:KLEV),PRSF15(KLON,KLEV),&
+     &PT5(KLON,KLEV), PQ5(KLON,KLEV),&
+     &PU5(KLON,KLEV), PV5(KLON,KLEV)
+REAL_B :: PVERVEL5(KLON,KLEV)
+REAL_B :: PTENT5(KLON,KLEV), PTENQ5(KLON,KLEV)
+REAL_B :: PTENU5(KLON,KLEV), PTENV5(KLON,KLEV)
+REAL_B :: PAPHI5(KLON,0:KLEV),PAPRS5(KLON,0:KLEV)
+REAL_B :: PAPHIF5(KLON,KLEV), PAPRSF5(KLON,KLEV)
+REAL_B :: PDELP5(KLON,KLEV)
+REAL_B :: PVDIS5 (KLON)
+REAL_B :: PVDISG5(KLON), PUSTRG5(KLON),PVSTRG5(KLON)
 
-      REAL PRS1(KLON,0:KLEV),PRSF1(KLON,KLEV),
-     &     PT(KLON,KLEV), PQ(KLON,KLEV),
-     &     PU(KLON,KLEV), PV(KLON,KLEV)
-      REAL PVERVEL(KLON,KLEV)
-      REAL PTENT(KLON,KLEV), PTENQ(KLON,KLEV)
-      REAL PTENU(KLON,KLEV), PTENV(KLON,KLEV)
-      REAL PAPHI(KLON,0:KLEV),PAPRS(KLON,0:KLEV)
-      REAL PAPHIF(KLON,KLEV), PAPRSF(KLON,KLEV)
-      REAL PDELP(KLON,KLEV)
-      REAL PVDIS (KLON)
-      REAL PVDISG(KLON), PUSTRG(KLON),PVSTRG(KLON)
+REAL_B :: PRS1(KLON,0:KLEV),PRSF1(KLON,KLEV),&
+     &PT(KLON,KLEV), PQ(KLON,KLEV),&
+     &PU(KLON,KLEV), PV(KLON,KLEV)
+REAL_B :: PVERVEL(KLON,KLEV)
+REAL_B :: PTENT(KLON,KLEV), PTENQ(KLON,KLEV)
+REAL_B :: PTENU(KLON,KLEV), PTENV(KLON,KLEV)
+REAL_B :: PAPHI(KLON,0:KLEV),PAPRS(KLON,0:KLEV)
+REAL_B :: PAPHIF(KLON,KLEV), PAPRSF(KLON,KLEV)
+REAL_B :: PDELP(KLON,KLEV)
+REAL_B :: PVDIS (KLON)
+REAL_B :: PVDISG(KLON), PUSTRG(KLON),PVSTRG(KLON)
 
-      REAL PSNS5(KLON),PWL5(KLON),PTL5(KLON)
-      REAL PTSA5(KLON,KLEVS)  ,PWSA5(KLON,KLEVS)
-      REAL PUSTR5(KLON),PVSTR5(KLON),PAHFS5(KLON),PEVAP5(KLON)
-      REAL PASQ5(KLON)
-      REAL PDIFTQ5(KLON,0:KLEV),PDIFTS5(KLON,0:KLEV)
+REAL_B :: PSNS5(KLON),PWL5(KLON),PTL5(KLON)
+REAL_B :: PTSA5(KLON,KLEVS)  ,PWSA5(KLON,KLEVS)
+REAL_B :: PUSTR5(KLON),PVSTR5(KLON),PAHFS5(KLON),PEVAP5(KLON)
+REAL_B :: PASQ5(KLON)
+REAL_B :: PDIFTQ5(KLON,0:KLEV),PDIFTS5(KLON,0:KLEV)
 
-      REAL PSNS(KLON),PWL(KLON),PTL(KLON)
-      REAL PTSA(KLON,KLEVS)  ,PWSA(KLON,KLEVS)
-      REAL PUSTR(KLON),PVSTR(KLON),PAHFS(KLON),PEVAP(KLON)
-      REAL PDIFTQ(KLON,0:KLEV),PDIFTS(KLON,0:KLEV)
-      REAL PALBF(KLON),
-     &     PEMISF(KLON),PLSM(KLON),
-     &     PMU0(KLON), PMU0M(KLON),
-     &     PVEG(KLON), PGZ0MCL(KLON),
-     &     PSIG(KLON), PGAMMA(KLON) , PTHETA(KLON), PHSTD(KLON), 
-     &     PASQ(KLON), PLZ0HCL(KLON), PGEMU(KLON)
+REAL_B :: PSNS(KLON),PWL(KLON),PTL(KLON)
+REAL_B :: PTSA(KLON,KLEVS)  ,PWSA(KLON,KLEVS)
+REAL_B :: PUSTR(KLON),PVSTR(KLON),PAHFS(KLON),PEVAP(KLON)
+REAL_B :: PDIFTQ(KLON,0:KLEV),PDIFTS(KLON,0:KLEV)
+REAL_B :: PALBF(KLON),&
+     &PEMISF(KLON),PLSM(KLON),&
+     &PMU0(KLON), PMU0M(KLON),&
+     &PVEG(KLON), PGZ0MCL(KLON),&
+     &PSIG(KLON), PGAMMA(KLON) , PTHETA(KLON), PHSTD(KLON), &
+     &PASQ(KLON), PLZ0HCL(KLON), PGEMU(KLON)
 
-      REAL PCLON(KLON)   ,PSLON(KLON)
-      REAL PACPR (KLON)  ,PNTOP(KLON)  ,PNBAS (KLON)
-      REAL PACPR5(KLON) 
-      REAL PALB5(KLON),PEMIS5(KLON)
-      REAL PALB (KLON),PEMIS (KLON)
-      REAL PRCORI(KLON)
+REAL_B :: PCLON(KLON)   ,PSLON(KLON)
+REAL_B :: PACPR (KLON)  ,PNTOP(KLON)  ,PNBAS (KLON)
+REAL_B :: PACPR5(KLON)
+REAL_B :: PALB5(KLON),PEMIS5(KLON)
+REAL_B :: PALB (KLON),PEMIS (KLON)
+REAL_B :: PRCORI(KLON)
 
-      REAL PFTG125(KLON),PFTLHEV5(KLON),PFTLHSB5(KLON),
-     &     PFWEV5(KLON) ,
-     &     PFWG125(KLON),PFWMLT5(KLON),PGZ0M5(KLON),PFWSB5(KLON),
-     &     PFWROD5(KLON),PFWRO15(KLON),PLZ0H5(KLON)
+REAL_B :: PFTG125(KLON),PFTLHEV5(KLON),PFTLHSB5(KLON),&
+     &PFWEV5(KLON) ,&
+     &PFWG125(KLON),PFWMLT5(KLON),PGZ0M5(KLON),PFWSB5(KLON),&
+     &PFWROD5(KLON),PFWRO15(KLON),PLZ0H5(KLON)
 
-      REAL PUCFL5(KLON), PVCFL5(KLON), PTCFL5(KLON), PDCFL5(KLON)
+REAL_B :: PUCFL5(KLON), PVCFL5(KLON), PTCFL5(KLON), PDCFL5(KLON)
 
-      REAL PFTG12(KLON),PFTLHEV(KLON),PFTLHSB(KLON),
-     &     PFWEV(KLON) ,
-     &     PFWG12(KLON),PFWMLT(KLON),PGZ0M(KLON),PFWSB(KLON),
-     &     PFWROD(KLON),PFWRO1(KLON),PLZ0H(KLON)
+REAL_B :: PFTG12(KLON),PFTLHEV(KLON),PFTLHSB(KLON),&
+     &PFWEV(KLON) ,&
+     &PFWG12(KLON),PFWMLT(KLON),PGZ0M(KLON),PFWSB(KLON),&
+     &PFWROD(KLON),PFWRO1(KLON),PLZ0H(KLON)
 
-      REAL PUCFL(KLON), PVCFL(KLON), PTCFL(KLON), PDCFL(KLON)
+REAL_B :: PUCFL(KLON), PVCFL(KLON), PTCFL(KLON), PDCFL(KLON)
 
-      REAL PSNSE15(KLON),PWLE15(KLON),PTLE15(KLON)
-      REAL PTSAE15(KLON,KLEVS),PWSAE15(KLON,KLEVS)
+REAL_B :: PSNSE15(KLON),PWLE15(KLON),PTLE15(KLON)
+REAL_B :: PTSAE15(KLON,KLEVS),PWSAE15(KLON,KLEVS)
 
-      REAL PSNSE1(KLON),PWLE1(KLON),PTLE1(KLON)
-      REAL PTSAE1(KLON,KLEVS),PWSAE1(KLON,KLEVS)
+REAL_B :: PSNSE1(KLON),PWLE1(KLON),PTLE1(KLON)
+REAL_B :: PTSAE1(KLON,KLEVS),PWSAE1(KLON,KLEVS)
 
-      REAL PDIFCQ5(KLON,0:KLEV),
-     &     PDIFCS5(KLON,0:KLEV),
-     &     PFCQNG5(KLON,0:KLEV),PFPLCL5(KLON,0:KLEV),
-     &     PFPLCN5(KLON,0:KLEV),
-     &     PFPLSL5(KLON,0:KLEV),PFPLSN5(KLON,0:KLEV),
-     &     PFHPCL5(KLON,0:KLEV),
-     &     PFHPCN5(KLON,0:KLEV),PFHPSL5(KLON,0:KLEV),
-     &     PFHPSN5(KLON,0:KLEV),
-     &     PFRSO5 (KLON,0:KLEV),PFRTH5 (KLON,0:KLEV),
-     &     PFRSOD5(KLON)       ,PFRTHD5(KLON),
-     &     PSTRCU5(KLON,0:KLEV),
-     &     PSTRCV5(KLON,0:KLEV),PSTRDU5(KLON,0:KLEV),
-     &     PSTRDV5(KLON,0:KLEV),
-     &     PSTRTU5(KLON,0:KLEV),PSTRTV5(KLON,0:KLEV)
-      REAL PDIFTQN5(KLON,0:KLEV),PDIFTQL5(KLON,0:KLEV)
-      REAL PFCCQN5(KLON,0:KLEV), PFCCQL5(KLON,0:KLEV)
-      REAL PFCSQN5(KLON,0:KLEV), PFCSQL5(KLON,0:KLEV)
-      REAL PFCQLNG5(KLON,0:KLEV),PFCQNNG5(KLON,0:KLEV)
+REAL_B :: PDIFCQ5(KLON,0:KLEV),&
+     &PDIFCS5(KLON,0:KLEV),&
+     &PFCQNG5(KLON,0:KLEV),PFPLCL5(KLON,0:KLEV),&
+     &PFPLCN5(KLON,0:KLEV),&
+     &PFPLSL5(KLON,0:KLEV),PFPLSN5(KLON,0:KLEV),&
+     &PFHPCL5(KLON,0:KLEV),&
+     &PFHPCN5(KLON,0:KLEV),PFHPSL5(KLON,0:KLEV),&
+     &PFHPSN5(KLON,0:KLEV),&
+     &PFRSO5 (KLON,0:KLEV),PFRTH5 (KLON,0:KLEV),&
+     &PFRSOD5(KLON)       ,PFRTHD5(KLON),&
+     &PSTRCU5(KLON,0:KLEV),&
+     &PSTRCV5(KLON,0:KLEV),PSTRDU5(KLON,0:KLEV),&
+     &PSTRDV5(KLON,0:KLEV),&
+     &PSTRTU5(KLON,0:KLEV),PSTRTV5(KLON,0:KLEV)
+REAL_B :: PDIFTQN5(KLON,0:KLEV),PDIFTQL5(KLON,0:KLEV)
+REAL_B :: PFCCQN5(KLON,0:KLEV), PFCCQL5(KLON,0:KLEV)
+REAL_B :: PFCSQN5(KLON,0:KLEV), PFCSQL5(KLON,0:KLEV)
+REAL_B :: PFCQLNG5(KLON,0:KLEV),PFCQNNG5(KLON,0:KLEV)
 
-      REAL PDIFCQ(KLON,0:KLEV),
-     &     PDIFCS(KLON,0:KLEV),
-     &     PFCQNG(KLON,0:KLEV),PFPLCL(KLON,0:KLEV),PFPLCN(KLON,0:KLEV),
-     &     PFPLSL(KLON,0:KLEV),PFPLSN(KLON,0:KLEV),PFHPCL(KLON,0:KLEV),
-     &     PFHPCN(KLON,0:KLEV),PFHPSL(KLON,0:KLEV),PFHPSN(KLON,0:KLEV),
-     &     PFRSO (KLON,0:KLEV),PFRTH (KLON,0:KLEV),
-     &     PFRSOD(KLON)       ,PFRTHD(KLON),
-     &     PSTRCU(KLON,0:KLEV),
-     &     PSTRCV(KLON,0:KLEV),PSTRDU(KLON,0:KLEV),PSTRDV(KLON,0:KLEV),
-     &     PSTRTU(KLON,0:KLEV),PSTRTV(KLON,0:KLEV)
-      REAL PDIFTQN(KLON,0:KLEV),PDIFTQL(KLON,0:KLEV)
-      REAL PFCCQN(KLON,0:KLEV), PFCCQL(KLON,0:KLEV)
-      REAL PFCSQN(KLON,0:KLEV), PFCSQL(KLON,0:KLEV)
-      REAL PFCQLNG(KLON,0:KLEV),PFCQNNG(KLON,0:KLEV)
+REAL_B :: PDIFCQ(KLON,0:KLEV),&
+     &PDIFCS(KLON,0:KLEV),&
+     &PFCQNG(KLON,0:KLEV),PFPLCL(KLON,0:KLEV),PFPLCN(KLON,0:KLEV),&
+     &PFPLSL(KLON,0:KLEV),PFPLSN(KLON,0:KLEV),PFHPCL(KLON,0:KLEV),&
+     &PFHPCN(KLON,0:KLEV),PFHPSL(KLON,0:KLEV),PFHPSN(KLON,0:KLEV),&
+     &PFRSO (KLON,0:KLEV),PFRTH (KLON,0:KLEV),&
+     &PFRSOD(KLON)       ,PFRTHD(KLON),&
+     &PSTRCU(KLON,0:KLEV),&
+     &PSTRCV(KLON,0:KLEV),PSTRDU(KLON,0:KLEV),PSTRDV(KLON,0:KLEV),&
+     &PSTRTU(KLON,0:KLEV),PSTRTV(KLON,0:KLEV)
+REAL_B :: PDIFTQN(KLON,0:KLEV),PDIFTQL(KLON,0:KLEV)
+REAL_B :: PFCCQN(KLON,0:KLEV), PFCCQL(KLON,0:KLEV)
+REAL_B :: PFCSQN(KLON,0:KLEV), PFCSQL(KLON,0:KLEV)
+REAL_B :: PFCQLNG(KLON,0:KLEV),PFCQNNG(KLON,0:KLEV)
 
-      REAL PNEB5(KLON,KLEV), PQLI5(KLON,KLEV),
-     &     PQSAT5(KLON,KLEV),PQICE5(KLON,KLEV),PTCC5 (KLON)
-      REAL PFRSOC5(KLON,0:1),PFRTHC5(KLON,0:1)
+REAL_B :: PNEB5(KLON,KLEV), PQLI5(KLON,KLEV),&
+     &PQSAT5(KLON,KLEV),PQICE5(KLON,KLEV),PTCC5 (KLON)
+REAL_B :: PFRSOC5(KLON,0:1),PFRTHC5(KLON,0:1)
 
-      REAL PNEB(KLON,KLEV), PQLI(KLON,KLEV),
-     &     PQSAT(KLON,KLEV),PQICE(KLON,KLEV),PTCC  (KLON)
-      REAL PFRSOC(KLON,0:1),PFRTHC(KLON,0:1)
+REAL_B :: PNEB(KLON,KLEV), PQLI(KLON,KLEV),&
+     &PQSAT(KLON,KLEV),PQICE(KLON,KLEV),PTCC  (KLON)
+REAL_B :: PFRSOC(KLON,0:1),PFRTHC(KLON,0:1)
 
-      REAL PEMTD (KLON,0:KLEV),PEMTU (KLON,0:KLEV),PTRSO (KLON,0:KLEV)
-      REAL PEMTD5(KLON,0:KLEV),PEMTU5(KLON,0:KLEV),PTRSO5(KLON,0:KLEV)
+REAL_B :: PEMTD (KLON,0:KLEV),PEMTU (KLON,0:KLEV),PTRSO (KLON,0:KLEV)
+REAL_B :: PEMTD5(KLON,0:KLEV),PEMTU5(KLON,0:KLEV),PTRSO5(KLON,0:KLEV)
 
 !            0.2  LOCAL ARRAYS FOR ECMWF PHYSICS PACKAGE
 !                 --------------------------------------
 
 
-      INTEGER ITOPC(KLON), IBASC(KLON), IDX(KLON) , ITEST(KLON)
-      INTEGER ITYPE(KLON), ICBOT(KLON), ICTOP(KLON), IBOTSC(KLON)
+INTEGER_M :: ITOPC(KLON), IBASC(KLON), IDX(KLON) , ITEST(KLON)
+INTEGER_M :: ITYPE(KLON), ICBOT(KLON), ICTOP(KLON), IBOTSC(KLON)
 
-      LOGICAL LLLAND(KLON),LLSICE(KLON),LLNH(KLON),LLCUM(KLON)
-      LOGICAL LLSC(KLON)
+LOGICAL LLLAND(KLON),LLSICE(KLON),LLNH(KLON),LLCUM(KLON)
+LOGICAL LLSC(KLON)
 
-      REAL ZALBD5(KLON,NTSW), ZALBP5(KLON,NTSW)
-      REAL ZAZ0H5(KLON)  , ZAZ0M5 (KLON) , ZHSTD(KLON)
-      REAL ZCTLWP5(KLON) 
-      REAL ZCVGHL5(KLON ), ZCVS5  (KLON) , ZCVW5   (KLON)
-      REAL ZDHFQ5(KLON)  , ZDHFQS5(KLON) , ZDHFQW5(KLON) , ZDHFT5(KLON)
-      REAL ZQHFL5 (KLON) , ZFWEL15(KLON) , ZFWE2345(KLON)
-      REAL ZSNM1M5(KLON)
-      REAL ZTHFL5(KLON)
-      REAL ZWLM1M5(KLON) , ZWSAM1M5(KLON,KLEVS)
-      REAL ZGEOM15(KLON,KLEV), ZGEOMH5(KLON,0:KLEV)
-      REAL ZLU5(KLON,KLEV)   , ZLUDE5(KLON,KLEV), ZMFU5(KLON,KLEV)
-      REAL ZMFD5(KLON,KLEV)  , ZHRSW5(KLON,KLEV), ZHRLW5(KLON,KLEV)
-      REAL ZDTDIAB5(KLON,KLEV)
-      REAL ZTRSOD5(KLON)     
-      REAL ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
-      REAL ZEMIR5(KLON),       ZEMIW5(KLON) 
-      REAL ZT5(KLON,KLEV)
-      REAL ZQRAIN5(KLON,KLEV), ZRAINT5(KLON,KLEV)
+REAL_B :: ZALBD5(KLON,NTSW), ZALBP5(KLON,NTSW)
+REAL_B :: ZAZ0H5(KLON)  , ZAZ0M5 (KLON) , ZHSTD(KLON)
+REAL_B :: ZCTLWP5(KLON)
+REAL_B :: ZCVGHL5(KLON ), ZCVS5  (KLON) , ZCVW5   (KLON)
+REAL_B :: ZDHFQ5(KLON)  , ZDHFQS5(KLON) , ZDHFQW5(KLON) , ZDHFT5(KLON)
+REAL_B :: ZQHFL5 (KLON) , ZFWEL15(KLON) , ZFWE2345(KLON)
+REAL_B :: ZSNM1M5(KLON)
+REAL_B :: ZTHFL5(KLON)
+REAL_B :: ZWLM1M5(KLON) , ZWSAM1M5(KLON,KLEVS)
+REAL_B :: ZGEOM15(KLON,KLEV), ZGEOMH5(KLON,0:KLEV)
+REAL_B :: ZLU5(KLON,KLEV)   , ZLUDE5(KLON,KLEV), ZMFU5(KLON,KLEV)
+REAL_B :: ZMFD5(KLON,KLEV)  , ZHRSW5(KLON,KLEV), ZHRLW5(KLON,KLEV)
+REAL_B :: ZDTDIAB5(KLON,KLEV)
+REAL_B :: ZTRSOD5(KLON)
+REAL_B :: ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
+REAL_B :: ZEMIR5(KLON),       ZEMIW5(KLON)
+REAL_B :: ZT5(KLON,KLEV)
+REAL_B :: ZQRAIN5(KLON,KLEV), ZRAINT5(KLON,KLEV)
 !---- added for convenience                    
-      REAL ZTHT5(KLON,KLEV+1), ZEMIT5(KLON)
+REAL_B :: ZTHT5(KLON,KLEV+1), ZEMIT5(KLON)
 
-      REAL ZALBD(KLON,NTSW), ZALBP(KLON,NTSW)
-      REAL ZALBDR(KLON,NSW), ZALBPR(KLON,NSW)
-      REAL ZAZ0H(KLON)  , ZAZ0M (KLON) 
-      REAL ZCTLWP(KLON) 
-      REAL ZCVGHL(KLON ), ZCVS  (KLON) ,ZCVW   (KLON)
-      REAL ZDHFQ(KLON)  , ZDHFQS(KLON) , ZDHFQW(KLON) , ZDHFT (KLON)
-      REAL ZQHFL (KLON) , ZFWEL1(KLON) , ZFWE234(KLON)
-      REAL ZSNM1M(KLON)
-      REAL ZTHFL(KLON)
-      REAL ZWLM1M(KLON) , ZWSAM1M(KLON,KLEVS)
-      REAL ZWLMX (KLON)
-      REAL ZGEOM1(KLON,KLEV), ZGEOMH(KLON,0:KLEV)
-      REAL ZLU(KLON,KLEV)   , ZLUDE(KLON,KLEV), ZMFU(KLON,KLEV)
-      REAL ZMFD(KLON,KLEV)  , ZHRSW(KLON,KLEV), ZHRLW(KLON,KLEV)
-      REAL ZDTDIAB(KLON,KLEV)
-      REAL ZTRSOD(KLON)     
-      REAL ZCEMTR(KLON,0:1) , ZCTRSO(KLON,0:1)
-      REAL ZEMIR(KLON),       ZEMIW(KLON) 
-      REAL ZT(KLON,KLEV)
-      REAL ZQRAIN(KLON,KLEV), ZRAINT(KLON,KLEV)
+REAL_B :: ZALBD(KLON,NTSW), ZALBP(KLON,NTSW)
+REAL_B :: ZALBDR(KLON,NSW), ZALBPR(KLON,NSW)
+REAL_B :: ZAZ0H(KLON)  , ZAZ0M (KLON)
+REAL_B :: ZCTLWP(KLON)
+REAL_B :: ZCVGHL(KLON ), ZCVS  (KLON) ,ZCVW   (KLON)
+REAL_B :: ZDHFQ(KLON)  , ZDHFQS(KLON) , ZDHFQW(KLON) , ZDHFT (KLON)
+REAL_B :: ZQHFL (KLON) , ZFWEL1(KLON) , ZFWE234(KLON)
+REAL_B :: ZSNM1M(KLON)
+REAL_B :: ZTHFL(KLON)
+REAL_B :: ZWLM1M(KLON) , ZWSAM1M(KLON,KLEVS)
+REAL_B :: ZWLMX (KLON)
+REAL_B :: ZGEOM1(KLON,KLEV), ZGEOMH(KLON,0:KLEV)
+REAL_B :: ZLU(KLON,KLEV)   , ZLUDE(KLON,KLEV), ZMFU(KLON,KLEV)
+REAL_B :: ZMFD(KLON,KLEV)  , ZHRSW(KLON,KLEV), ZHRLW(KLON,KLEV)
+REAL_B :: ZDTDIAB(KLON,KLEV)
+REAL_B :: ZTRSOD(KLON)
+REAL_B :: ZCEMTR(KLON,0:1) , ZCTRSO(KLON,0:1)
+REAL_B :: ZEMIR(KLON),       ZEMIW(KLON)
+REAL_B :: ZT(KLON,KLEV)
+REAL_B :: ZQRAIN(KLON,KLEV), ZRAINT(KLON,KLEV)
 !---- added for convenience                    
-      REAL ZTHT(KLON,KLEV+1), ZEMIT(KLON)
+REAL_B :: ZTHT(KLON,KLEV+1), ZEMIT(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL, JSW
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCARDI
+
 
 !     ------------------------------------------------------------------
 #include "fcttre.h"
@@ -438,125 +468,125 @@
 !*         1.     INITIAL COMPUTATIONS.
 !                 ---------------------
 
-      ZCARDI        = 0.
-      ZQRAIN  (:,:) = 0.
-      ZQRAIN5 (:,:) = 0.
-      ZRAINT  (:,:) = 0.
-      ZRAINT5 (:,:) = 0.
+ZCARDI        = _ZERO_
+ZQRAIN  (:,:) = _ZERO_
+ZQRAIN5 (:,:) = _ZERO_
+ZRAINT  (:,:) = _ZERO_
+ZRAINT5 (:,:) = _ZERO_
 
 
 
 !*       1.1   FIRST TIME-STEP
-      IF (KSTEP.EQ.KSTART) THEN
-        DO JL=KIDIA,KFDIA
-          PNTOP(JL)=1.
-          PNBAS(JL)=1.
-          PACPR (JL)=0.
-          PACPR5(JL)=0.
+IF (KSTEP == KSTART) THEN
+  DO JL=KIDIA,KFDIA
+    PNTOP(JL)=_ONE_
+    PNBAS(JL)=_ONE_
+    PACPR (JL)=_ZERO_
+    PACPR5(JL)=_ZERO_
 
-          PGZ0M (JL)=0.
-          PGZ0M5(JL)=PGZ0MCL(JL)
-          PLZ0H (JL)=0.
-          PLZ0H5(JL)=PLZ0HCL(JL)
-        ENDDO
-      ENDIF
+    PGZ0M (JL)=_ZERO_
+    PGZ0M5(JL)=PGZ0MCL(JL)
+    PLZ0H (JL)=_ZERO_
+    PLZ0H5(JL)=PLZ0HCL(JL)
+  ENDDO
+ENDIF
 
 !*       1.2   CHANGE UNITS/SCALINGS
-      DO JL=KIDIA,KFDIA
-        ZAZ0M (JL)  = PGZ0M (JL) /RG
-        ZAZ0M5(JL)  = PGZ0M5(JL) /RG
-        ZAZ0H (JL)  = PLZ0H(JL)*EXP(PLZ0H5(JL))
-        ZAZ0H5(JL)  = EXP(PLZ0H5(JL))
-        ZSNM1M (JL) = PSNS (JL)*1.E-3
-        ZSNM1M5(JL) = PSNS5(JL)*1.E-3
-        ZWLM1M (JL) = PWL  (JL)*1.E-3
-        ZWLM1M5(JL) = PWL5 (JL)*1.E-3
-        ZHSTD  (JL) = PHSTD(JL) /RG
-      ENDDO
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          ZWSAM1M (JL,JK)=(RDAW(1)/RDAW(JK))*PWSA (JL,JK)*1.E-3
-          ZWSAM1M5(JL,JK)=(RDAW(1)/RDAW(JK))*PWSA5(JL,JK)*1.E-3
-        ENDDO
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZAZ0M (JL)  = PGZ0M (JL) /RG
+  ZAZ0M5(JL)  = PGZ0M5(JL) /RG
+  ZAZ0H (JL)  = PLZ0H(JL)*EXP(PLZ0H5(JL))
+  ZAZ0H5(JL)  = EXP(PLZ0H5(JL))
+  ZSNM1M (JL) = PSNS (JL)*1.E-3_JPRB
+  ZSNM1M5(JL) = PSNS5(JL)*1.E-3_JPRB
+  ZWLM1M (JL) = PWL  (JL)*1.E-3_JPRB
+  ZWLM1M5(JL) = PWL5 (JL)*1.E-3_JPRB
+  ZHSTD  (JL) = PHSTD(JL) /RG
+ENDDO
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    ZWSAM1M (JL,JK)=(RDAW(1)/RDAW(JK))*PWSA (JL,JK)*1.E-3_JPRB
+    ZWSAM1M5(JL,JK)=(RDAW(1)/RDAW(JK))*PWSA5(JL,JK)*1.E-3_JPRB
+  ENDDO
+ENDDO
 
 !*      1.3   GLOBAL AUXILLIARY VARIABLES
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZGEOM1 (JL,JK)=PAPHIF (JL,JK)
-          ZGEOM15(JL,JK)=PAPHIF5(JL,JK)-PAPHI5(JL,KLEV)
-        ENDDO
-      ENDDO
-      DO JK=0,KLEV
-        DO JL=KIDIA,KFDIA
-          ZGEOMH (JL,JK)=PAPHI (JL,JK)
-          ZGEOMH5(JL,JK)=PAPHI5(JL,JK)-PAPHI5(JL,KLEV)
-        ENDDO
-      ENDDO
-      DO JL=KIDIA,KFDIA
-        LLLAND(JL) = PLSM(JL).GT.0.5
-        LLSICE(JL) = .NOT.LLLAND(JL).AND.PTSA5(JL,1).LE.RTFREEZ
-        LLNH(JL)   = PGEMU(JL).GT.0.
-        ZCVS (JL)   = 0.
-        ZCVS5(JL)   = MIN(1.,ZSNM1M5(JL)*RQSNCR)
-        ZWLMX(JL)   = RWLMAX*((1.-PVEG(JL))+PVEG(JL)*RVLT)
-        ZCVW (JL)   = 0.
-        ZCVW5(JL)   = ZWLM1M5(JL)/ZWLMX(JL)
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZGEOM1 (JL,JK)=PAPHIF (JL,JK)
+    ZGEOM15(JL,JK)=PAPHIF5(JL,JK)-PAPHI5(JL,KLEV)
+  ENDDO
+ENDDO
+DO JK=0,KLEV
+  DO JL=KIDIA,KFDIA
+    ZGEOMH (JL,JK)=PAPHI (JL,JK)
+    ZGEOMH5(JL,JK)=PAPHI5(JL,JK)-PAPHI5(JL,KLEV)
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  LLLAND(JL) = PLSM(JL) > _HALF_
+  LLSICE(JL) = .NOT.LLLAND(JL).AND.PTSA5(JL,1) <= RTFREEZ
+  LLNH(JL)   = PGEMU(JL) > _ZERO_
+  ZCVS (JL)   = _ZERO_
+  ZCVS5(JL)   = MIN(_ONE_,ZSNM1M5(JL)*RQSNCR)
+  ZWLMX(JL)   = RWLMAX*((_ONE_-PVEG(JL))+PVEG(JL)*RVLT)
+  ZCVW (JL)   = _ZERO_
+  ZCVW5(JL)   = ZWLM1M5(JL)/ZWLMX(JL)
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        ITOPC(JL)=INT(PNTOP(JL)+0.01)
-        IBASC(JL)=INT(PNBAS(JL)+0.01)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ITOPC(JL)=INT(PNTOP(JL)+0.01_JPRB)
+  IBASC(JL)=INT(PNBAS(JL)+0.01_JPRB)
+ENDDO
 
 !*       1.4  SET SURFACE TENDENCIES TO ZERO
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          PTSAE1 (JL,JK)=0.0
-          PTSAE15(JL,JK)=0.0
-          PWSAE1 (JL,JK)=0.0
-          PWSAE15(JL,JK)=0.0
-        ENDDO
-      ENDDO
-      DO JL=KIDIA,KFDIA
-        PTLE1 (JL)=0.0
-        PTLE15(JL)=0.0
-        PWLE1 (JL)=0.0
-        PWLE15(JL)=0.0
-        PSNSE1 (JL)=0.0
-        PSNSE15(JL)=0.0
-      ENDDO
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    PTSAE1 (JL,JK)=_ZERO_
+    PTSAE15(JL,JK)=_ZERO_
+    PWSAE1 (JL,JK)=_ZERO_
+    PWSAE15(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  PTLE1 (JL)=_ZERO_
+  PTLE15(JL)=_ZERO_
+  PWLE1 (JL)=_ZERO_
+  PWLE15(JL)=_ZERO_
+  PSNSE1 (JL)=_ZERO_
+  PSNSE15(JL)=_ZERO_
+ENDDO
 
 !*       1.5  SET FLUXES TO ZERO
-      DO JK=0,KLEV
-        DO JL=KIDIA,KFDIA
-          PDIFTQN (JL,JK) = 0.
-          PDIFTQN5(JL,JK) = 0.
-          PDIFTQL (JL,JK) = 0.
-          PDIFTQL5(JL,JK) = 0.
-          PFCQNNG (JL,JK) = 0.
-          PFCQNNG5(JL,JK) = 0.
-          PFCQLNG (JL,JK) = 0.
-          PFCQLNG5(JL,JK) = 0.
-          PFCSQN (JL,JK) = 0.
-          PFCSQN5(JL,JK) = 0.
-          PFCSQL (JL,JK) = 0.
-          PFCSQL5(JL,JK) = 0.
-          PFCCQL (JL,JK) = 0.
-          PFCCQL5(JL,JK) = 0.
-          PFCCQN (JL,JK) = 0.
-          PFCCQN5(JL,JK) = 0.
-        ENDDO
-      ENDDO
+DO JK=0,KLEV
+  DO JL=KIDIA,KFDIA
+    PDIFTQN (JL,JK) = _ZERO_
+    PDIFTQN5(JL,JK) = _ZERO_
+    PDIFTQL (JL,JK) = _ZERO_
+    PDIFTQL5(JL,JK) = _ZERO_
+    PFCQNNG (JL,JK) = _ZERO_
+    PFCQNNG5(JL,JK) = _ZERO_
+    PFCQLNG (JL,JK) = _ZERO_
+    PFCQLNG5(JL,JK) = _ZERO_
+    PFCSQN (JL,JK) = _ZERO_
+    PFCSQN5(JL,JK) = _ZERO_
+    PFCSQL (JL,JK) = _ZERO_
+    PFCSQL5(JL,JK) = _ZERO_
+    PFCCQL (JL,JK) = _ZERO_
+    PFCCQL5(JL,JK) = _ZERO_
+    PFCCQN (JL,JK) = _ZERO_
+    PFCCQN5(JL,JK) = _ZERO_
+  ENDDO
+ENDDO
 
 !*       1.6  SET SURFACE SOLAR TRANSMISSIVITY
-      PEMTU (:,:) = 0.
-      PEMTU5(:,:) = 0.
-      DO JL=KIDIA,KFDIA
-        ZTRSOD (JL) = PEMTU (JL,KLEV)
-        ZTRSOD5(JL) = PEMTU5(JL,KLEV)
-      ENDDO
+PEMTU (:,:) = _ZERO_
+PEMTU5(:,:) = _ZERO_
+DO JL=KIDIA,KFDIA
+  ZTRSOD (JL) = PEMTU (JL,KLEV)
+  ZTRSOD5(JL) = PEMTU5(JL,KLEV)
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -565,142 +595,142 @@
 !                 ------------------
 
 
-      IF ( LERADI2 ) THEN
+IF ( LERADI2 ) THEN
 
 !*         2.1  FULL RADIATION COMPUTATIONS
 
 
 !*         2.2 SURFACE BOUNDARY CONDITIONS
-        IF (LERADS2) THEN
+  IF (LERADS2) THEN
 
-          CALL RADSRF
-     &     ( KIDIA  , KFDIA  , KLON    , KLEVS
-     &     , LLLAND , LLSICE
-     &     , PALBF  , PMU0M  , ZSNM1M5 , PTL5    
-     &     , PVEG   , ZWLM1M5, ZWSAM1M5
-     &     , ZALBDR , ZALBPR , PALB5   , ZEMIR5 , ZEMIW5  , PEMIS5
-     &     )
+    CALL RADSRF &
+     &( KIDIA  , KFDIA  , KLON    , KLEVS &
+     &, LLLAND , LLSICE &
+     &, PALBF  , PMU0M  , ZSNM1M5 , PTL5    &
+     &, PVEG   , ZWLM1M5, ZWSAM1M5 &
+     &, ZALBDR , ZALBPR , PALB5   , ZEMIR5 , ZEMIW5  , PEMIS5 &
+     &)
 
-          DO JSW=1,NSW
-            DO JL=KIDIA,KFDIA
-              ZALBD5(JL,JSW)=ZALBDR(JL,JSW)
-              ZALBP5(JL,JSW)=ZALBPR(JL,JSW)
-            ENDDO
-          ENDDO
+    DO JSW=1,NSW
+      DO JL=KIDIA,KFDIA
+        ZALBD5(JL,JSW)=ZALBDR(JL,JSW)
+        ZALBP5(JL,JSW)=ZALBPR(JL,JSW)
+      ENDDO
+    ENDDO
 
 !*      Set perturbations to zero (no TL version of RADSRF)
 !       --------------------------------------------------
 
-          PALB  (:)  =0. 
-          ZALBD (:,:)=0.
-          ZALBP (:,:)=0.
-          PEMIS (:)  =0.
-          ZEMIR (:)  =0.
-          ZEMIW (:)  =0.
+    PALB  (:)  =_ZERO_
+    ZALBD (:,:)=_ZERO_
+    ZALBP (:,:)=_ZERO_
+    PEMIS (:)  =_ZERO_
+    ZEMIR (:)  =_ZERO_
+    ZEMIW (:)  =_ZERO_
 
-        ELSE
-          DO JSW=1,NTSW
-            DO JL=KIDIA,KFDIA
-              ZALBD5(JL,JSW)=PALBF(JL)
-              ZALBP5(JL,JSW)=PALBF(JL)
-            ENDDO
-          ENDDO
-          DO JL=KIDIA,KFDIA
-            PALB (JL)=0.
-            PALB5(JL)=PALBF(JL)
-            PEMIS (JL)=0.
-            PEMIS5(JL)=PEMISF(JL)
-            ZALBD (JL,:)=0.
-            ZALBD5(JL,:)=PALBF(JL)
-            ZALBP (JL,:)=0.
-            ZALBP5(JL,:)=PALBF(JL)
-            ZEMIR (JL)=0.
-            ZEMIR5(JL)=PEMISF(JL)
-            ZEMIW (JL)=0.
-            ZEMIW5(JL)=PEMISF(JL)
-          ENDDO
-        ENDIF
+  ELSE
+    DO JSW=1,NTSW
+      DO JL=KIDIA,KFDIA
+        ZALBD5(JL,JSW)=PALBF(JL)
+        ZALBP5(JL,JSW)=PALBF(JL)
+      ENDDO
+    ENDDO
+    DO JL=KIDIA,KFDIA
+      PALB (JL)=_ZERO_
+      PALB5(JL)=PALBF(JL)
+      PEMIS (JL)=_ZERO_
+      PEMIS5(JL)=PEMISF(JL)
+      ZALBD (JL,:)=_ZERO_
+      ZALBD5(JL,:)=PALBF(JL)
+      ZALBP (JL,:)=_ZERO_
+      ZALBP5(JL,:)=PALBF(JL)
+      ZEMIR (JL)=_ZERO_
+      ZEMIR5(JL)=PEMISF(JL)
+      ZEMIW (JL)=_ZERO_
+      ZEMIW5(JL)=PEMISF(JL)
+    ENDDO
+  ENDIF
 
-       CALL SATURTL (KIDIA , KFDIA , KLON  , KTDIA , KLEV 
-     &   , PAPRSF5, PT5    , PQSAT5 
-     &   , PAPRSF , PT     , PQSAT  )
-     
+  CALL SATURTL (KIDIA , KFDIA , KLON  , KTDIA , KLEV &
+   &, PAPRSF5, PT5    , PQSAT5 &
+   &, PAPRSF , PT     , PQSAT  )
+
 !*         2.3 CLOUD
-        IF (LEDCLD2) THEN
-          CALL CLOUDTL ( KIDIA    , KFDIA , KLON   , KTDIA  , KLEV
-     &     ,   IBASC    , ITOPC
-     &     ,   PQ5      , PQSAT5, PT5    , PACPR5 
-     &     ,   PVERVEL5
-     &     ,   PNEB5    , PTCC5 , PQICE5 , PQLI5 
-     &     ,   PQ       , PQSAT , PT     , PACPR
-     &     ,   PVERVEL
-     &     ,   PNEB     , PTCC  , PQICE  , PQLI    )
-        ELSE
-          PNEB  (:,:)=0.
-          PNEB5 (:,:)=0.
-          PQLI  (:,:)=0.
-          PQLI5 (:,:)=0.
-          PQICE (:,:)=0.
-          PQICE5(:,:)=0.
-          PTCC  (:)  =0.
-          PTCC5 (:)  =0.
-        ENDIF
+  IF (LEDCLD2) THEN
+    CALL CLOUDTL ( KIDIA    , KFDIA , KLON   , KTDIA  , KLEV &
+     &,   IBASC    , ITOPC &
+     &,   PQ5      , PQSAT5, PT5    , PACPR5 &
+     &,   PVERVEL5 &
+     &,   PNEB5    , PTCC5 , PQICE5 , PQLI5 &
+     &,   PQ       , PQSAT , PT     , PACPR &
+     &,   PVERVEL &
+     &,   PNEB     , PTCC  , PQICE  , PQLI    )
+  ELSE
+    PNEB  (:,:)=_ZERO_
+    PNEB5 (:,:)=_ZERO_
+    PQLI  (:,:)=_ZERO_
+    PQLI5 (:,:)=_ZERO_
+    PQICE (:,:)=_ZERO_
+    PQICE5(:,:)=_ZERO_
+    PTCC  (:)  =_ZERO_
+    PTCC5 (:)  =_ZERO_
+  ENDIF
 
 
 !*         2.5  RADIATIVE FLUXES AT EVERY TIME-STEP
 
-        CALL RADHEATTL
-     &   (  KIDIA   , KFDIA   , KLON    , KTDIA   , KLEV , LEZERO
-     &   ,  PAPRS5  , PAPRSF5
-     &   ,  PEMIS5  , PEMTD5  , PMU0
-     &   ,  PQ5   
-     &   ,  PTENT5  , PT5     , PTRSO5  , ZTRSOD5 , PTL5 
-     &   ,  PFRSO5  , PFRTH5  , PFRSOD5 , PFRTHD5  
-     &   ,  PAPRS   , PAPRSF
-     &   ,  PQ   
-     &   ,  PTENT   , PT      , PTRSO   , ZTRSOD  , PTL 
-     &   ,  PFRSO   , PFRTH   , PFRSOD  , PFRTHD )
+  CALL RADHEATTL &
+   &(  KIDIA   , KFDIA   , KLON    , KTDIA   , KLEV , LEZERO &
+   &,  PAPRS5  , PAPRSF5 &
+   &,  PEMIS5  , PEMTD5  , PMU0 &
+   &,  PQ5   &
+   &,  PTENT5  , PT5     , PTRSO5  , ZTRSOD5 , PTL5 &
+   &,  PFRSO5  , PFRTH5  , PFRSOD5 , PFRTHD5  &
+   &,  PAPRS   , PAPRSF &
+   &,  PQ   &
+   &,  PTENT   , PT      , PTRSO   , ZTRSOD  , PTL &
+   &,  PFRSO   , PFRTH   , PFRSOD  , PFRTHD )
 
-        PFRSO(:,:) = 0.
-        PFRTH(:,:) = 0.
-        PTRSO(:,:) = 0.
-        PFRSOD(:)  = 0.
-        PFRTHD(:)  = 0.
+  PFRSO(:,:) = _ZERO_
+  PFRTH(:,:) = _ZERO_
+  PTRSO(:,:) = _ZERO_
+  PFRSOD(:)  = _ZERO_
+  PFRTHD(:)  = _ZERO_
 
-      ELSE
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            PNEB (JL,JK)=0.
-            PNEB5(JL,JK)=0.
-            PQLI (JL,JK)=0.
-            PQLI5(JL,JK)=0.
-            PQICE (JL,JK)=0.
-            PQICE5(JL,JK)=0.
-          ENDDO
-        ENDDO
-        DO JL=KIDIA,KFDIA
-          PFRSOC (JL,0)=0.
-          PFRSOC5(JL,0)=0.
-          PFRTHC (JL,0)=0.
-          PFRTHC5(JL,0)=0.
-          PFRSOC (JL,1)=0.
-          PFRSOC5(JL,1)=0.
-          PFRTHC (JL,1)=0.
-          PFRTHC5(JL,1)=0.
-          PFRSOD (JL)=0.
-          PFRSOD5(JL)=0.
-          PFRTHD (JL)=0.
-          PFRTHD5(JL)=0.
-        ENDDO
-        DO JK=0,KLEV
-          DO JL=KIDIA,KFDIA
-            PFRSO (JL,JK)=0.
-            PFRSO5(JL,JK)=0.
-            PFRTH (JL,JK)=0.
-            PFRTH5(JL,JK)=0.
-          ENDDO
-        ENDDO
-      ENDIF
+ELSE
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PNEB (JL,JK)=_ZERO_
+      PNEB5(JL,JK)=_ZERO_
+      PQLI (JL,JK)=_ZERO_
+      PQLI5(JL,JK)=_ZERO_
+      PQICE (JL,JK)=_ZERO_
+      PQICE5(JL,JK)=_ZERO_
+    ENDDO
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    PFRSOC (JL,0)=_ZERO_
+    PFRSOC5(JL,0)=_ZERO_
+    PFRTHC (JL,0)=_ZERO_
+    PFRTHC5(JL,0)=_ZERO_
+    PFRSOC (JL,1)=_ZERO_
+    PFRSOC5(JL,1)=_ZERO_
+    PFRTHC (JL,1)=_ZERO_
+    PFRTHC5(JL,1)=_ZERO_
+    PFRSOD (JL)=_ZERO_
+    PFRSOD5(JL)=_ZERO_
+    PFRTHD (JL)=_ZERO_
+    PFRTHD5(JL)=_ZERO_
+  ENDDO
+  DO JK=0,KLEV
+    DO JL=KIDIA,KFDIA
+      PFRSO (JL,JK)=_ZERO_
+      PFRSO5(JL,JK)=_ZERO_
+      PFRTH (JL,JK)=_ZERO_
+      PFRTH5(JL,JK)=_ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -709,122 +739,122 @@
 !                 ------------------------------------------
 
 
-      IF ( LEVDIF2 ) THEN
+IF ( LEVDIF2 ) THEN
 
-        CALL VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP
-     &   ,  LLLAND,LLSICE,LEZERO
-     &   ,  TSPHY
-     &   ,  PU5   ,PV5   ,PT5    ,PQ5    ,PAPRS5  ,ZGEOM15
-     &   ,  PTL5  ,PTSA5(1,1)    ,ZWSAM1M5
-     &   ,  PVEG  ,PFRSO5(1,KLEV),PFRTH5(1,KLEV)  ,PEMIS5 
-     &   ,  ZCVS5 ,ZCVW5 ,ZWLMX
-     &   ,  PUSTR5 ,PVSTR5 ,PAHFS5 ,PEVAP5
+  CALL VDFMAINTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP &
+   &,  LLLAND,LLSICE,LEZERO &
+   &,  TSPHY &
+   &,  PU5   ,PV5   ,PT5    ,PQ5    ,PAPRS5  ,ZGEOM15 &
+   &,  PTL5  ,PTSA5(1,1)    ,ZWSAM1M5 &
+   &,  PVEG  ,PFRSO5(1,KLEV),PFRTH5(1,KLEV)  ,PEMIS5 &
+   &,  ZCVS5 ,ZCVW5 ,ZWLMX &
+   &,  PUSTR5 ,PVSTR5 ,PAHFS5 ,PEVAP5 &
 ! OUTPUT (TRAJECTORY)           
-     &   ,  ZAZ0M5 ,ZAZ0H5 , PASQ5 
+   &,  ZAZ0M5 ,ZAZ0H5 , PASQ5 &
 ! OUTPUT TENDENCIES (TRAJECTORY)           
-     &   ,  PTENT5 ,PTENQ5   ,PTENU5  ,PTENV5 ,PTLE15
+   &,  PTENT5 ,PTENQ5   ,PTENU5  ,PTENV5 ,PTLE15 &
 ! OUTPUT FLUXES (TRAJECTORY)           
-     &   ,  PDIFTS5,PDIFTQ5,PSTRTU5,PSTRTV5
+   &,  PDIFTS5,PDIFTQ5,PSTRTU5,PSTRTV5 &
 ! ========         
-     &   ,  PU     ,PV     ,PT     ,PQ     ,PAPRS    ,ZGEOM1
-     &   ,  PTL    ,PTSA(1,1)      ,ZWSAM1M
-     &   ,  PFRSO (1,KLEV) ,PFRTH (1,KLEV)  
-     &   ,  ZCVS   ,ZCVW   ,PUSTR  ,PVSTR ,PAHFS    ,PEVAP
+   &,  PU     ,PV     ,PT     ,PQ     ,PAPRS    ,ZGEOM1 &
+   &,  PTL    ,PTSA(1,1)      ,ZWSAM1M &
+   &,  PFRSO (1,KLEV) ,PFRTH (1,KLEV)  &
+   &,  ZCVS   ,ZCVW   ,PUSTR  ,PVSTR ,PAHFS    ,PEVAP &
 ! OUTPUT           
-     &   ,  ZAZ0M , ZAZ0H  , PASQ   
+   &,  ZAZ0M , ZAZ0H  , PASQ   &
 ! OUTPUT TENDENIES           
-     &   ,  PTENT  ,PTENQ  ,PTENU   ,PTENV  ,PTLE1
+   &,  PTENT  ,PTENQ  ,PTENU   ,PTENV  ,PTLE1 &
 ! OUTPUT FLUXES
-     &   ,  PDIFTS ,PDIFTQ ,PSTRTU ,PSTRTV
-     &   )
-      ELSE
+   &,  PDIFTS ,PDIFTQ ,PSTRTU ,PSTRTV &
+   &)
+ELSE
 
 !*         3.1     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.          
-        DO JL=KIDIA,KFDIA
-          ZCVGHL (JL)=0.
-          ZCVGHL5(JL)=0.
-          PVDIS (JL)=0.
-          PVDIS5(JL)=0.
-          PFTLHEV (JL)=0.
-          PFTLHEV5(JL)=0.
-          PFTLHSB (JL)=0.
-          PFTLHSB5(JL)=0.
-          ZTHFL (JL)=0.
-          ZTHFL5(JL)=0.
-          ZDHFT (JL)=0.
-          ZDHFT5(JL)=0.
-          ZQHFL (JL)=0.
-          ZQHFL5(JL)=0.
-          ZDHFQ (JL)=0.
-          ZDHFQ5(JL)=0.
-          ZDHFQW (JL)=0.
-          ZDHFQW5(JL)=0.
-          ZDHFQS (JL)=0.
-          ZDHFQS5(JL)=0.
-          PUCFL (JL)=0.
-          PUCFL5(JL)=0.
-          PVCFL (JL)=0.
-          PVCFL5(JL)=0.
-          PTCFL (JL)=0.
-          PTCFL5(JL)=0.
-          PDCFL (JL)=0.
-          PDCFL5(JL)=0.
-          PFWSB (JL)=0.
-          PFWSB5(JL)=0.
-        ENDDO
-        DO JK=0,KLEV
-          DO JL=KIDIA,KFDIA
-            PDIFTQ (JL,JK)=0.
-            PDIFTQ5(JL,JK)=0.
-            PDIFTS (JL,JK)=0.
-            PDIFTS5(JL,JK)=0.
-            PSTRTU (JL,JK)=0.
-            PSTRTU5(JL,JK)=0.
-            PSTRTV (JL,JK)=0.
-            PSTRTV5(JL,JK)=0.
-          ENDDO
-        ENDDO
-      ENDIF
+  DO JL=KIDIA,KFDIA
+    ZCVGHL (JL)=_ZERO_
+    ZCVGHL5(JL)=_ZERO_
+    PVDIS (JL)=_ZERO_
+    PVDIS5(JL)=_ZERO_
+    PFTLHEV (JL)=_ZERO_
+    PFTLHEV5(JL)=_ZERO_
+    PFTLHSB (JL)=_ZERO_
+    PFTLHSB5(JL)=_ZERO_
+    ZTHFL (JL)=_ZERO_
+    ZTHFL5(JL)=_ZERO_
+    ZDHFT (JL)=_ZERO_
+    ZDHFT5(JL)=_ZERO_
+    ZQHFL (JL)=_ZERO_
+    ZQHFL5(JL)=_ZERO_
+    ZDHFQ (JL)=_ZERO_
+    ZDHFQ5(JL)=_ZERO_
+    ZDHFQW (JL)=_ZERO_
+    ZDHFQW5(JL)=_ZERO_
+    ZDHFQS (JL)=_ZERO_
+    ZDHFQS5(JL)=_ZERO_
+    PUCFL (JL)=_ZERO_
+    PUCFL5(JL)=_ZERO_
+    PVCFL (JL)=_ZERO_
+    PVCFL5(JL)=_ZERO_
+    PTCFL (JL)=_ZERO_
+    PTCFL5(JL)=_ZERO_
+    PDCFL (JL)=_ZERO_
+    PDCFL5(JL)=_ZERO_
+    PFWSB (JL)=_ZERO_
+    PFWSB5(JL)=_ZERO_
+  ENDDO
+  DO JK=0,KLEV
+    DO JL=KIDIA,KFDIA
+      PDIFTQ (JL,JK)=_ZERO_
+      PDIFTQ5(JL,JK)=_ZERO_
+      PDIFTS (JL,JK)=_ZERO_
+      PDIFTS5(JL,JK)=_ZERO_
+      PSTRTU (JL,JK)=_ZERO_
+      PSTRTU5(JL,JK)=_ZERO_
+      PSTRTV (JL,JK)=_ZERO_
+      PSTRTV5(JL,JK)=_ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 
 !*         4.     GRAVITY WAVE DRAG PARAMETRIZATION
 !                 ---------------------------------
 
-      IF ( LEGWDG2 ) THEN
+IF ( LEGWDG2 ) THEN
 
 !*         4.1     CALL GWDTL
 
-        CALL GWDRAGTL
-     &   ( KIDIA    , KFDIA  , KLON  ,  KTDIA , KLEV
-     &   , LEZERO
-     &   , TSPHY    , KSTEP   , KSTART
-     &   , PAPRS5   , PAPRSF5 , ZGEOM15, PT5    , PU5
-     &   , PV5      , ZHSTD   , PGAMMA,  PTHETA , PSIG 
-     &   , PAPRS    , PAPRSF  , ZGEOM1 , PT     , PU
-     &   , PV
+  CALL GWDRAGTL &
+   &( KIDIA    , KFDIA  , KLON  ,  KTDIA , KLEV &
+   &, LEZERO &
+   &, TSPHY    , KSTEP   , KSTART &
+   &, PAPRS5   , PAPRSF5 , ZGEOM15, PT5    , PU5 &
+   &, PV5      , ZHSTD   , PGAMMA,  PTHETA , PSIG &
+   &, PAPRS    , PAPRSF  , ZGEOM1 , PT     , PU &
+   &, PV &
 ! OUTPUTS
-     &   , PUSTRG5  , PVSTRG5 , PVDISG5, PTENV5 , PTENU5 , PTENT5
-     &   , PUSTRG   , PVSTRG  , PVDISG , PTENV  , PTENU  , PTENT
+   &, PUSTRG5  , PVSTRG5 , PVDISG5, PTENV5 , PTENU5 , PTENT5 &
+   &, PUSTRG   , PVSTRG  , PVDISG , PTENV  , PTENU  , PTENT &
 ! FLUX OUTPUTS
-     &   , PSTRDU5  , PSTRDV5                                
-     &   , PSTRDU   , PSTRDV                                )
-      ELSE
+   &, PSTRDU5  , PSTRDV5                                &
+   &, PSTRDU   , PSTRDV                                )
+ELSE
 
 !*         4.2     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
 
-        PUSTRG5(:)=0.0
-        PVSTRG5(:)=0.0
-        PVDISG5(:)=0.0
-        PUSTRG (:)=0.0
-        PVSTRG (:)=0.0
-        PVDISG (:)=0.0
+  PUSTRG5(:)=_ZERO_
+  PVSTRG5(:)=_ZERO_
+  PVDISG5(:)=_ZERO_
+  PUSTRG (:)=_ZERO_
+  PVSTRG (:)=_ZERO_
+  PVDISG (:)=_ZERO_
 
-        PSTRDU5(:,:)=0.
-        PSTRDV5(:,:)=0.
-        PSTRDU (:,:)=0.
-        PSTRDV (:,:)=0.
+  PSTRDU5(:,:)=_ZERO_
+  PSTRDV5(:,:)=_ZERO_
+  PSTRDU (:,:)=_ZERO_
+  PSTRDV (:,:)=_ZERO_
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -832,9 +862,9 @@
 !                 --------------------------
 
 
-      IF (LECUMF2) THEN
+IF (LECUMF2) THEN
 
-        IF (LECUBM2) THEN
+  IF (LECUBM2) THEN
 
 !            CALL CUCALLJ
 !     I     (  KIDIA   , KFDIA  , KLON   , KTDIA , KLEV
@@ -851,60 +881,60 @@
 !     R     ,  PTENT   , PTENQ  , PTENU  , PTENV  , PACPR
 !     R     ,  'TLM'                                       )
 
-        ELSE     
+  ELSE
 
-          CALL CUCALLNTL      
-     &     (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV
-     &     ,  KSTEP,    KSTART,   LEZERO,   LLLAND
-     &     ,  TSPHY
-     &     ,  PT5,      PQ5,      PU5,      PV5
-     &     ,  PVERVEL5, PDIFTQ5,  PDIFTS5,  PAPRS5 
-     &     ,  PRSF15,   PRS15,    ZGEOM15,  ZGEOMH5
-     &     ,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PACPR5 
-     &     ,  ITOPC,    IBASC,    ITYPE
-     &     ,  ICBOT,    ICTOP,    IBOTSC,   LLCUM,   LLSC
-     &     ,  ZLU5,     ZLUDE5,   ZMFU5,    ZMFD5
-     &     ,  PDIFCQ5,  PDIFCS5,  PFHPCL5,  PFHPCN5
-     &     ,  PFPLCL5,  PFPLCN5,  PSTRCU5,  PSTRCV5, PFCCQL5,PFCCQN5
-     &     ,  PT,       PQ,       PU,       PV  
-     &     ,  PVERVEL,  PDIFTQ,   PDIFTS,   PAPRS 
-     &     ,  PRSF1,    PRS1,     ZGEOM1,   ZGEOMH
-     &     ,  PTENT,    PTENQ,    PTENU,    PTENV,   PACPR
-     &     ,  ZLU,      ZLUDE,    ZMFU,     ZMFD
-     &     ,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN
-     &     ,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCCQL ,PFCCQN)
+    CALL CUCALLNTL &
+     &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
+     &,  KSTEP,    KSTART,   LEZERO,   LLLAND &
+     &,  TSPHY &
+     &,  PT5,      PQ5,      PU5,      PV5 &
+     &,  PVERVEL5, PDIFTQ5,  PDIFTS5,  PAPRS5 &
+     &,  PRSF15,   PRS15,    ZGEOM15,  ZGEOMH5 &
+     &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PACPR5 &
+     &,  ITOPC,    IBASC,    ITYPE &
+     &,  ICBOT,    ICTOP,    IBOTSC,   LLCUM,   LLSC &
+     &,  ZLU5,     ZLUDE5,   ZMFU5,    ZMFD5 &
+     &,  PDIFCQ5,  PDIFCS5,  PFHPCL5,  PFHPCN5 &
+     &,  PFPLCL5,  PFPLCN5,  PSTRCU5,  PSTRCV5, PFCCQL5,PFCCQN5 &
+     &,  PT,       PQ,       PU,       PV  &
+     &,  PVERVEL,  PDIFTQ,   PDIFTS,   PAPRS &
+     &,  PRSF1,    PRS1,     ZGEOM1,   ZGEOMH &
+     &,  PTENT,    PTENQ,    PTENU,    PTENV,   PACPR &
+     &,  ZLU,      ZLUDE,    ZMFU,     ZMFD &
+     &,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN &
+     &,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCCQL ,PFCCQN)
 
-        ENDIF
+  ENDIF
 
 !*         5.2    SET CONVECTIVE CLOUD PARAMETERS FOR NEXT TIME-STEP
-        DO JL=KIDIA,KFDIA
-          PNTOP(JL)=REAL ( ITOPC(JL))  + 0.01
-          PNBAS(JL)=REAL ( IBASC(JL))  + 0.01
-        ENDDO
-      ELSE
+  DO JL=KIDIA,KFDIA
+    PNTOP(JL)=REAL ( ITOPC(JL),JPRB)  + 0.01_JPRB
+    PNBAS(JL)=REAL ( IBASC(JL),JPRB)  + 0.01_JPRB
+  ENDDO
+ELSE
 
 !*         5.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-        DO JK=0,KLEV
-          DO JL=KIDIA,KFDIA
-            PDIFCS (JL,JK)=0.
-            PDIFCS5(JL,JK)=0.
-            PDIFCQ (JL,JK)=0.
-            PDIFCQ5(JL,JK)=0.
-            PFHPCL (JL,JK)=0.
-            PFHPCL5(JL,JK)=0.
-            PFHPCN (JL,JK)=0.
-            PFHPCN5(JL,JK)=0.
-            PFPLCL (JL,JK)=0.
-            PFPLCL5(JL,JK)=0.
-            PFPLCN (JL,JK)=0.
-            PFPLCN5(JL,JK)=0.
-            PSTRCU (JL,JK)=0.
-            PSTRCU5(JL,JK)=0.
-            PSTRCV (JL,JK)=0.
-            PSTRCV5(JL,JK)=0.
-          ENDDO
-        ENDDO
-      ENDIF
+  DO JK=0,KLEV
+    DO JL=KIDIA,KFDIA
+      PDIFCS (JL,JK)=_ZERO_
+      PDIFCS5(JL,JK)=_ZERO_
+      PDIFCQ (JL,JK)=_ZERO_
+      PDIFCQ5(JL,JK)=_ZERO_
+      PFHPCL (JL,JK)=_ZERO_
+      PFHPCL5(JL,JK)=_ZERO_
+      PFHPCN (JL,JK)=_ZERO_
+      PFHPCN5(JL,JK)=_ZERO_
+      PFPLCL (JL,JK)=_ZERO_
+      PFPLCL5(JL,JK)=_ZERO_
+      PFPLCN (JL,JK)=_ZERO_
+      PFPLCN5(JL,JK)=_ZERO_
+      PSTRCU (JL,JK)=_ZERO_
+      PSTRCU5(JL,JK)=_ZERO_
+      PSTRCV (JL,JK)=_ZERO_
+      PSTRCV5(JL,JK)=_ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -912,37 +942,37 @@
 !                 -------------------------------
 
 
-      IF ( LECOND2 ) THEN
+IF ( LECOND2 ) THEN
 
 !*         6.1    CALL CONDTL
 
-        CALL CONDTL
-     &   ( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LEZERO
-     &   , TSPHY
-     &   , PT5    , PQ5    , PRS15,   PRSF15
-     &   , PTENT5,  PTENQ5
-     &   , PFHPSL5, PFHPSN5, PFPLSL5, PFPLSN5         
-     &   , PT    , PQ    , PRS1,   PRSF1
-     &   , PTENT,  PTENQ
-     &   , PFHPSL, PFHPSN, PFPLSL, PFPLSN          )
+  CALL CONDTL &
+   &( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LEZERO &
+   &, TSPHY &
+   &, PT5    , PQ5    , PRS15,   PRSF15 &
+   &, PTENT5,  PTENQ5 &
+   &, PFHPSL5, PFHPSN5, PFPLSL5, PFPLSN5         &
+   &, PT    , PQ    , PRS1,   PRSF1 &
+   &, PTENT,  PTENQ &
+   &, PFHPSL, PFHPSN, PFPLSL, PFPLSN          )
 
-      ELSE
+ELSE
 
 !*         6.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-        DO JK=0,KLEV
-          DO JL=KIDIA,KFDIA
-            PFHPSL (JL,JK)=0.
-            PFHPSL5(JL,JK)=0.
-            PFHPSN (JL,JK)=0.
-            PFHPSN5(JL,JK)=0.
-            PFPLSL (JL,JK)=0.
-            PFPLSL5(JL,JK)=0.
-            PFPLSN (JL,JK)=0.
-            PFPLSN5(JL,JK)=0.
-          ENDDO
-        ENDDO
+  DO JK=0,KLEV
+    DO JL=KIDIA,KFDIA
+      PFHPSL (JL,JK)=_ZERO_
+      PFHPSL5(JL,JK)=_ZERO_
+      PFHPSN (JL,JK)=_ZERO_
+      PFHPSN5(JL,JK)=_ZERO_
+      PFPLSL (JL,JK)=_ZERO_
+      PFPLSL5(JL,JK)=_ZERO_
+      PFPLSN (JL,JK)=_ZERO_
+      PFPLSN5(JL,JK)=_ZERO_
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -950,48 +980,48 @@
 !                 -------------------------------------------
 
 
-      IF ( LEQNGT2 ) THEN
+IF ( LEQNGT2 ) THEN
 
-        CALL ABOR1 ('TL OF NEGATIVE HUMIDITIES NOT CODED')
+  CALL ABOR1 ('TL OF NEGATIVE HUMIDITIES NOT CODED')
 
-      ELSE
+ELSE
 
 !*         7.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-        DO JK=0,KLEV
-          DO JL=KIDIA,KFDIA
-            PFCQNG (JL,JK)=0.
-            PFCQNG5(JL,JK)=0.
-          ENDDO
-        ENDDO
-      ENDIF
+  DO JK=0,KLEV
+    DO JL=KIDIA,KFDIA
+      PFCQNG (JL,JK)=_ZERO_
+      PFCQNG5(JL,JK)=_ZERO_
+    ENDDO
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 
 !*         8.      COMPUTATION OF NEW SURFACE VALUES
 !                  ---------------------------------
 
 
-      IF ( LESURF2) THEN
+IF ( LESURF2) THEN
 
 !*         8.1   CALL SRFMAIN
 
-        CALL ABOR1 ('TL OF LAND SURFACE SCHEME NOT CODED')
+  CALL ABOR1 ('TL OF LAND SURFACE SCHEME NOT CODED')
 
-      ELSE
-        DO JL=KIDIA,KFDIA
-          PFTG12 (JL)=0.
-          PFTG125(JL)=0.
-          PFWROD (JL)=0.
-          PFWROD5(JL)=0.
-          PFWRO1 (JL)=0.
-          PFWRO15(JL)=0.
-          PFWMLT (JL)=0.
-          PFWMLT5(JL)=0.
-          PFWG12 (JL)=0.
-          PFWG125(JL)=0.
-          PFWEV (JL)=0.
-          PFWEV5(JL)=0.
-        ENDDO
-      ENDIF
+ELSE
+  DO JL=KIDIA,KFDIA
+    PFTG12 (JL)=_ZERO_
+    PFTG125(JL)=_ZERO_
+    PFWROD (JL)=_ZERO_
+    PFWROD5(JL)=_ZERO_
+    PFWRO1 (JL)=_ZERO_
+    PFWRO15(JL)=_ZERO_
+    PFWMLT (JL)=_ZERO_
+    PFWMLT5(JL)=_ZERO_
+    PFWG12 (JL)=_ZERO_
+    PFWG125(JL)=_ZERO_
+    PFWEV (JL)=_ZERO_
+    PFWEV5(JL)=_ZERO_
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -1000,42 +1030,42 @@
 
 
 !*              10.1    UNIT CHANGES/SCALINGS
-      DO JL=KIDIA,KFDIA
-        PGZ0M  (JL)=ZAZ0M (JL)*RG
-        PGZ0M5 (JL)=ZAZ0M5(JL)*RG
-        PLZ0H  (JL)=ZAZ0H(JL)/ZAZ0H5(JL)
-        PLZ0H5 (JL)=LOG(ZAZ0H5(JL))
-        PFWG12 (JL)=PFWG12 (JL)*1.E+03
-        PFWG125(JL)=PFWG125(JL)*1.E+03
-        PFWMLT (JL)=PFWMLT (JL)*1.E+03
-        PFWMLT5(JL)=PFWMLT5(JL)*1.E+03
-        PFWRO1 (JL)=PFWRO1 (JL)*1.E+03
-        PFWRO15(JL)=PFWRO15(JL)*1.E+03
-        PFWROD (JL)=PFWROD (JL)*1.E+03
-        PFWROD5(JL)=PFWROD5(JL)*1.E+03
-        PSNSE1 (JL)=PSNSE1 (JL)*1.E+03
-        PSNSE15(JL)=PSNSE15(JL)*1.E+03
-        PWLE1  (JL)=PWLE1  (JL)*1.E+03
-        PWLE15 (JL)=PWLE15 (JL)*1.E+03
-        PFWEV  (JL)=PFWEV  (JL)*1.E+03
-        PFWEV5 (JL)=PFWEV5 (JL)*1.E+03
-      ENDDO
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          PWSAE1 (JL,JK)=(RDAW(JK)/RDAW(1))*PWSAE1  (JL,JK)*1.E+03
-          PWSAE15(JL,JK)=(RDAW(JK)/RDAW(1))*PWSAE15 (JL,JK)*1.E+03
-        ENDDO
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PGZ0M  (JL)=ZAZ0M (JL)*RG
+  PGZ0M5 (JL)=ZAZ0M5(JL)*RG
+  PLZ0H  (JL)=ZAZ0H(JL)/ZAZ0H5(JL)
+  PLZ0H5 (JL)=LOG(ZAZ0H5(JL))
+  PFWG12 (JL)=PFWG12 (JL)*1.E+03_JPRB
+  PFWG125(JL)=PFWG125(JL)*1.E+03_JPRB
+  PFWMLT (JL)=PFWMLT (JL)*1.E+03_JPRB
+  PFWMLT5(JL)=PFWMLT5(JL)*1.E+03_JPRB
+  PFWRO1 (JL)=PFWRO1 (JL)*1.E+03_JPRB
+  PFWRO15(JL)=PFWRO15(JL)*1.E+03_JPRB
+  PFWROD (JL)=PFWROD (JL)*1.E+03_JPRB
+  PFWROD5(JL)=PFWROD5(JL)*1.E+03_JPRB
+  PSNSE1 (JL)=PSNSE1 (JL)*1.E+03_JPRB
+  PSNSE15(JL)=PSNSE15(JL)*1.E+03_JPRB
+  PWLE1  (JL)=PWLE1  (JL)*1.E+03_JPRB
+  PWLE15 (JL)=PWLE15 (JL)*1.E+03_JPRB
+  PFWEV  (JL)=PFWEV  (JL)*1.E+03_JPRB
+  PFWEV5 (JL)=PFWEV5 (JL)*1.E+03_JPRB
+ENDDO
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    PWSAE1 (JL,JK)=(RDAW(JK)/RDAW(1))*PWSAE1  (JL,JK)*1.E+03_JPRB
+    PWSAE15(JL,JK)=(RDAW(JK)/RDAW(1))*PWSAE15 (JL,JK)*1.E+03_JPRB
+  ENDDO
+ENDDO
 
 !*      10.2  SET TENDENCY OF SKIN TEMP. TO TEND. OF SURF.TEMP. OVER SEA
-      DO JL=KIDIA,KFDIA
-        IF(.NOT.LLLAND(JL)) THEN
-          PTLE1 (JL)=PTSAE1 (JL,1)
-          PTLE15(JL)=PTSAE15(JL,1)
-        ENDIF
-      ENDDO
+DO JL=KIDIA,KFDIA
+  IF(.NOT.LLLAND(JL)) THEN
+    PTLE1 (JL)=PTSAE1 (JL,1)
+    PTLE15(JL)=PTSAE15(JL,1)
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CALLPARTL
+RETURN
+END SUBROUTINE CALLPARTL

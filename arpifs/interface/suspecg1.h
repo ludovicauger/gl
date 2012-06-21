@@ -1,16 +1,18 @@
-      SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,
-     & PSPSP,PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,&
+ &PSPSP,PSPOR,LDINOR,LDSPOR)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NSMAX    ,
-     &            NSPEC2   ,NUMP     ,LSPQ     ,LSPL     ,LSPI
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMLAP   , ONLY : NASM0    ,MYMS
-      USE YOMCST   , ONLY : ROMEGA   ,RA
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMSTA   , ONLY : STTEM
-      USE YOMDYN   , ONLY : NLOSP
-      USE YOMMP    , ONLY : MYLEVS   ,NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NSMAX    ,&
+            &NSPEC2   ,NUMP     ,LSPQ     ,LSPL     ,LSPI
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
+USE YOMLAP   , ONLY : NASM0    ,MYMS
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YOMCT0   , ONLY : LMESSP
+USE YOMSTA   , ONLY : STTEM
+USE YOMDYN   , ONLY : NLOSP
+USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
 #ifdef DOC
 
@@ -51,10 +53,20 @@
 !          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(:,:),PSPDIV(:,:)
-      REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPW  (:,:),PSPS  (:,:)
-      REAL PSPSP (:),PSPOR(:)
-      END SUBROUTINE SUSPECG1
+IMPLICIT NONE
+
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDINOR
+LOGICAL LDSPOR
+
+
+
+REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B :: PSPW  (:,:),PSPS  (:,:)
+REAL_B :: PSPSP (:),PSPOR(:)
+
+
+END SUBROUTINE SUSPECG1

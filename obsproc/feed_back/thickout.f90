@@ -1,11 +1,11 @@
-      SUBROUTINE THICKOUT(LDTAKEN,KTHLAY,
-     &                    KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,
-     &                    KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,
-     &                    KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,
-     &                    KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &                    PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,
-     &                    KDIM1,KDIM2,KVLENO,
-     &                    PCMAREP,KCMAREP                         )
+SUBROUTINE THICKOUT(LDTAKEN,KTHLAY,&
+                    &KBOBTYP,KBCDTYP,KCOBTYP,KCCDTYP,&
+                    &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KEY,&
+                    &KTDLSTI,KTDLENI,KTDEXPI,KTDEXLI,&
+                    &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+                    &PVALUES,CDNAMES,CDUNITS,CDVALS,KDATA,&
+                    &KDIM1,KDIM2,KVLENO,&
+                    &PCMAREP,KCMAREP                         )
 
 !**** SUBROUTINE THICKOUT - PROCESS THICKNESSES
 
@@ -83,62 +83,105 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
-     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
-     &            NPDREP
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RDEGREE  ,RG       ,
-     &            RTT      ,R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,RTWAT    ,RTICE    ,RMDB     ,EPSMAC
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMLAT   ,
-     &            NCMLON
-      USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMPPP   ,NCMPRL   ,
-     &            NCMVAR   ,NCMRBLN  ,NCMDEV2
-      USE YOMGLP   , ONLY : L3DVAR
-      USE YOMNMEV  , ONLY : ND2EVENT
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDNAMES(NPELEM)
+USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
+            &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,&
+            &NPDREP
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNUMC  , ONLY : NMDX     ,RADIANS  ,RDEGREE  ,RG       ,&
+            &RTT      ,R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,RTWAT    ,RTICE    ,RMDB     ,EPSMAC
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMLAT   ,NCMLON
+USE YOMCMBDY , ONLY : NCMFBL   ,NCMVNM   ,NCMPPP   ,NCMPRL   ,&
+            &NCMVAR   ,NCMRBLN  ,NCMDEV2
+USE YOMGLP   , ONLY : L3DVAR
+USE YOMNMEV  , ONLY : ND2EVENT
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KCCDTYP
+INTEGER_M :: KCOBTYP
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KTDEXLI
+INTEGER_M :: KTDEXLO
+INTEGER_M :: KTDLENI
+INTEGER_M :: KTDLENO
+INTEGER_M :: KTHLAY
+INTEGER_M :: KVLENO
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDTAKEN
+
+CHARACTER*(*)CDNAMES(NPELEM)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS(NPELEM)
+CHARACTER*(*)CDUNITS(NPELEM)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
 
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES(NPVALS     )
+REAL_B ::PVALUES(NPVALS     ),PCMAREP(NMXCRL     )
 
-     & ,PCMAREP(NMXCRL     )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)
-     & ,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , 
-     &  KSEC4 (NPSEC4)
-     & ,KEY     (NPKEY        )
+INTEGER_M ::&
+ &KSUP    (NPSUP        ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)&
+ &,KSEC2   (NPSEC2       ) , KSEC3  (NPSEC3       ) , &
+  &KSEC4 (NPSEC4)&
+ &,KEY     (NPKEY        )&
 
-     & ,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )
-     & ,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )
+ &,KTDLSTI (NPELEM       ) , KTDEXPI(NPELEM       )&
+ &,KTDLSTO (NPELEM       ) , KTDEXPO(NPELEM       )&
 
-     & ,KDATA   (NPDREP       )
+ &,KDATA   (NPDREP       )&
 
-     & ,KCMAREP (NMXCRL       )
+ &,KCMAREP (NMXCRL       )&
 
-     & ,IPOS    (           45)
+ &,IPOS    (           45)&
 
-     & ,ITHPOS  (           15)
+ &,ITHPOS  (           15)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUXLAY, ICCDSQNO, ICOBSQNO, ICOUNTT, IDPOS,&
+             &IEVENTNO, IEVENTVL, ILVPOS, IPODEV2, IPPOS, &
+             &IRPLEN, ITCOUNT, J, KBP, KVAL, KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDELAY, LLNWBITM, LLPSPRE, LLPSVAR
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLDESC
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLIC, ZCENTRE, ZLAT, ZLON
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -150,23 +193,23 @@
 
 !*          1.1         PRESET LOCAL VARIABLES
 
-      ZLAT     = PCMAREP(NCMLAT)*RDEGREE
-      ZLON     = PCMAREP(NCMLON)*RDEGREE
+ZLAT     = PCMAREP(NCMLAT)*RDEGREE
+ZLON     = PCMAREP(NCMLON)*RDEGREE
 
-      CALL CMOCTMAP('CODETOSQ',NOUT,KCOBTYP,KCCDTYP,ICOBSQNO,ICCDSQNO)
-      IPODEV2= NCMFBL+NCMRBLN+NCMDEV2(ICCDSQNO,ICOBSQNO)
+CALL CMOCTMAP('CODETOSQ',NOUT,KCOBTYP,KCCDTYP,ICOBSQNO,ICCDSQNO)
+IPODEV2= NCMFBL+NCMRBLN+NCMDEV2(ICCDSQNO,ICOBSQNO)
 
 !*          1.2         VARIOUS PRESETS
 
 
 !*          1.2.1       ORIGINATING CENTRE AND APPLICATION
 
-      ZCENTRE= 98.
-      IF(L3DVAR)       THEN
-        ZAPLIC = 61.
-      ELSE
-        ZAPLIC = 65.
-      ENDIF
+ZCENTRE= 98._JPRB
+IF(L3DVAR)       THEN
+  ZAPLIC = 61._JPRB
+ELSE
+  ZAPLIC = 65._JPRB
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -177,7 +220,7 @@
 !*          2.1         DELAYED DESCRIPTOR REPLICATION FACTORS
 !                       FROM THE ORIGINAL EXPANDED BUFR REPORT
 
-      IDPOS = 0
+IDPOS = 0
 !*
 !-----------------------------------------------------------------------
 
@@ -192,7 +235,7 @@
 
 !*          3.2.1       CHECK IF BODY PRESENT (SHORT CMA REPORT)
 
-      IRPLEN = KCMAREP(NCMRLN)
+IRPLEN = KCMAREP(NCMRLN)
 !     IF(IRPLEN.EQ.KCMAREP(NCMHLN))                  THEN
 !        WRITE(NOUT,'(''0SUBROUTINE THICKOUT'')')
 !        WRITE(NOUT,'('' EMPTY (NO BODY) CMA REPORT'')')
@@ -202,77 +245,77 @@
 
 !*          3.2.2       SEE IF THICKNESS PRESENT
 
-      ICOUNTT  = 0
-      DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
-        IF(KCMAREP(J+NCMVNM).EQ.NVNUMB(  4))      THEN
-          ICOUNTT  = ICOUNTT  + 1
-        ENDIF
-      ENDDO
+ICOUNTT  = 0
+DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
+  IF(KCMAREP(J+NCMVNM) == NVNUMB(  4))      THEN
+    ICOUNTT  = ICOUNTT  + 1
+  ENDIF
+ENDDO
 
 !*          3.2.3       ADD BUFR DESCRIPTORS
 
-      KTDLSTO(KTDLENO+ 1) = 235000
-      KTDLSTO(KTDLENO+ 2) = 001031
-      KTDLSTO(KTDLENO+ 3) = 001032
-      WRITE(CLDESC,'(''103'',I3.3)') KTHLAY
-      READ (CLDESC,'(I6.6)')         IAUXLAY
-      KTDLSTO(KTDLENO+ 4) = IAUXLAY
-      KTDLSTO(KTDLENO+ 5) = 007004
-      KTDLSTO(KTDLENO+ 6) = 007004
-      KTDLSTO(KTDLENO+ 7) = 010195
-      KTDLENO=KTDLENO + 7
+KTDLSTO(KTDLENO+ 1) = 235000
+KTDLSTO(KTDLENO+ 2) = 001031
+KTDLSTO(KTDLENO+ 3) = 001032
+WRITE(CLDESC,'(''103'',I3.3)') KTHLAY
+READ (CLDESC,'(I6.6)')         IAUXLAY
+KTDLSTO(KTDLENO+ 4) = IAUXLAY
+KTDLSTO(KTDLENO+ 5) = 007004
+KTDLSTO(KTDLENO+ 6) = 007004
+KTDLSTO(KTDLENO+ 7) = 010195
+KTDLENO=KTDLENO + 7
 
 !*          3.2.4       CANCEL BACKWARD DATA REFERENCE, GENERATING
 !                       CENTRE AND APPLICATION
-      PVALUES(KVLENO+1) = RMDB
-      PVALUES(KVLENO+2) = ZCENTRE
-      PVALUES(KVLENO+3) = ZAPLIC
-      KVLENO=KVLENO+3
+PVALUES(KVLENO+1) = RMDB
+PVALUES(KVLENO+2) = ZCENTRE
+PVALUES(KVLENO+3) = ZAPLIC
+KVLENO=KVLENO+3
 
 !*          3.2.5       THICKNESS EXTRACTION
 
-      ITCOUNT =  0
+ITCOUNT =  0
 
 !*          3.2.5.1     LOOP OVER REPORT
 
-      DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
-        IF(KCMAREP(J+NCMVNM).EQ.NVNUMB(  4))      THEN
-          IEVENTVL = 0
-          IEVENTNO = ND2EVENT( 1,ICOBSQNO)
-          CALL SRGEVENT('GET E',KCMAREP(J+IPODEV2),IEVENTNO,IEVENTVL)
-          IF(IEVENTVL.EQ.0)        THEN
-            ITCOUNT = ITCOUNT+1
-          ELSE
-            GO TO 32511
-          ENDIF
-          IF(ITCOUNT .GT.KTHLAY)   THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE THICKOUT'')')
-            WRITE(NOUT,'('' TOO MANY THICKNESS LAYERS'')')
-            WRITE(NOUT,'('' KTHLAY   = '',I10)')   KTHLAY
-            WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
-            WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
-            CALL ENDRUN
-          ELSE
-            ITHPOS(ITCOUNT) = J
-          ENDIF
-        ENDIF
-32511   continue
-      ENDDO
+DO J = KCMAREP(NCMHLN),IRPLEN-1,KCMAREP(NCMBLN )
+  IF(KCMAREP(J+NCMVNM) == NVNUMB(  4))      THEN
+    IEVENTVL = 0
+    IEVENTNO = ND2EVENT( 1,ICOBSQNO)
+    CALL SRGEVENT('GET E',KCMAREP(J+IPODEV2),IEVENTNO,IEVENTVL)
+    IF(IEVENTVL == 0)        THEN
+      ITCOUNT = ITCOUNT+1
+    ELSE
+      GO TO 32511
+    ENDIF
+    IF(ITCOUNT  > KTHLAY)   THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE THICKOUT'')')
+      WRITE(NOUT,'('' TOO MANY THICKNESS LAYERS'')')
+      WRITE(NOUT,'('' KTHLAY   = '',I10)')   KTHLAY
+      WRITE(NOUT,'('' LATITUDE = '',F10.2)') ZLAT
+      WRITE(NOUT,'('' LONGITUDE= '',F10.2)') ZLON
+      CALL ABOR1('SUBROUTINE THICKOUT')
+    ELSE
+      ITHPOS(ITCOUNT) = J
+    ENDIF
+  ENDIF
+  32511 continue
+ENDDO
 
 !*          3.2.5.2     STORE (TOP/BOTTOM PRESSURE) THICKNESSES
 
-      DO J=1,KTHLAY
-        IF(J.LE.ITCOUNT) THEN
-          PVALUES(KVLENO+1)=PCMAREP(ITHPOS(J)+NCMPPP)
-          PVALUES(KVLENO+2)=PCMAREP(ITHPOS(J)+NCMPRL)
-          PVALUES(KVLENO+3)=PCMAREP(ITHPOS(J)+NCMVAR) / RG
-        ELSE
-          PVALUES(KVLENO+1)=RMDB
-          PVALUES(KVLENO+2)=RMDB
-          PVALUES(KVLENO+3)=RMDB
-        ENDIF
-        KVLENO=KVLENO + 3
-      ENDDO
+DO J=1,KTHLAY
+  IF(J <= ITCOUNT) THEN
+    PVALUES(KVLENO+1)=PCMAREP(ITHPOS(J)+NCMPPP)
+    PVALUES(KVLENO+2)=PCMAREP(ITHPOS(J)+NCMPRL)
+    PVALUES(KVLENO+3)=PCMAREP(ITHPOS(J)+NCMVAR) / RG
+  ELSE
+    PVALUES(KVLENO+1)=RMDB
+    PVALUES(KVLENO+2)=RMDB
+    PVALUES(KVLENO+3)=RMDB
+  ENDIF
+  KVLENO=KVLENO + 3
+ENDDO
 
 !*          3.3         DATUM ERROR STATISTICS, QUALITY CONTROL,
 !                       EVENTS AND DIFFERENCES
@@ -286,36 +329,36 @@
 !                       DATA INDICATORS. THE RECORDS WILL THEN BE A
 !                       CONSTANT LENGTH, READY FOR BUFR COMPRESSION
 
-      ILVPOS = KTHLAY*3
-      DO J=1,ILVPOS
-        IPOS(J) = 0
-      ENDDO
+ILVPOS = KTHLAY*3
+DO J=1,ILVPOS
+  IPOS(J) = 0
+ENDDO
 
-      DO J=1,ITCOUNT
-        IPOS(3*J) = ITHPOS(J)
-      ENDDO
+DO J=1,ITCOUNT
+  IPOS(3*J) = ITHPOS(J)
+ENDDO
 
-      DO J=ITCOUNT+1,KTHLAY
-        IPOS(3*J)=NMDX
-      ENDDO
+DO J=ITCOUNT+1,KTHLAY
+  IPOS(3*J)=NMDX
+ENDDO
 
-      LLDELAY = .FALSE.
-      IDPOS   = 1
-      LLPSVAR =.FALSE.
-      LLPSPRE =.FALSE.
-      IPPOS   = 0
-      LLNWBITM=.TRUE.
-      CALL DATESFD(ZCENTRE,ZAPLIC,
-     &             PCMAREP,KCMAREP,LLNWBITM,
-     &             KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,
-     &             IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS,
-     &             LLPSVAR,LLPSPRE,IPPOS)
-      LDTAKEN = .TRUE.
+LLDELAY = .FALSE.
+IDPOS   = 1
+LLPSVAR =.FALSE.
+LLPSPRE =.FALSE.
+IPPOS   = 0
+LLNWBITM=.TRUE.
+CALL DATESFD(ZCENTRE,ZAPLIC,&
+             &PCMAREP,KCMAREP,LLNWBITM,&
+             &KTDLSTO,NPELEM,KTDLENO,PVALUES,NPVALS,KVLENO,&
+             &IPOS,ILVPOS,LLDELAY,KDATA,NPDREP,IDPOS,&
+             &LLPSVAR,LLPSPRE,IPPOS)
+LDTAKEN = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !         4.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE THICKOUT
+RETURN
+END SUBROUTINE THICKOUT

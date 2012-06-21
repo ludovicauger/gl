@@ -1,4 +1,4 @@
-      SUBROUTINE SUSIM
+SUBROUTINE SUSIM
 
 !**** SUBROUTINE SUSIM - SETUP SIMULATED DATA
 
@@ -31,9 +31,10 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMIOD   , ONLY : NOUT
+
 !*
 
 !        1.             SIMULATED DATA DEFINITION
@@ -42,16 +43,18 @@
 
 !*          1.1         SIMULATED DATA FORMAT
 
-      CALL SUSIMF
+
+IMPLICIT NONE
+CALL SUSIMF
 
 !*          1.2         SIMULATED DATA DEFINITION DONE
 
-      WRITE(NOUT,'(''0SIMULATED DATA SETUP'')')
+WRITE(NOUT,'(''0SIMULATED DATA SETUP'')')
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SUSIM
+RETURN
+END SUBROUTINE SUSIM

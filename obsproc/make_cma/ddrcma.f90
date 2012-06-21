@@ -1,4 +1,4 @@
-      SUBROUTINE DDRCMA
+SUBROUTINE DDRCMA
 
 !**** SUBROUTINE DDRCMA - PROCESS CMA DDRS
 
@@ -30,49 +30,72 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBFDATE  ,NBFTIME
-      USE PARCMA   , ONLY : JPMXICDL
-      USE YOMCMA   , ONLY : NDEPLIST ,NODEPT   ,NRESUPD  ,NUSDUPD  ,
-     &            NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,
-     &            NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,
-     &            NOMODLV  ,NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,
-     &            LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,
-     &            LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,LTOVSOH  ,
-     &            LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,LTOBICO  ,
-     &            LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,
-     &            LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,
-     &            LATBICO
-      USE YOMOCMA  , ONLY : NOCLESTL ,NOCLOSTL ,NOMICSTL
-      USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LCANARI  ,NANDAT   ,
-     &            NANTIM   ,NANCDY   ,NOBF
-      USE COMRUN   , ONLY : LMPP     ,LSPREAD  ,NPPROCV1 ,NPPROCV2
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
-      USE YOMLVLY  , ONLY : NOTHLAY
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-      USE YOMMPP   , ONLY : MYPROC   ,NPROC
+USE COMBUFR  , ONLY : NBFDATE  ,NBFTIME
+USE PARCMA   , ONLY : JPMXICDL
+USE YOMCMA   , ONLY : NDEPLIST ,NODEPT   ,NRESUPD  ,NUSDUPD  ,&
+            &NOSIMUL  ,NO1DVLV  ,NO1DVVA  ,NO1DVSLV ,NO1DVLVA ,&
+            &NO1DVVAA ,NO1DVSLVA,NO1DVLVS ,NO1DVVAS ,NO1DSLVS ,&
+            &NOMODLV  ,NOMODUV  ,NOMODSV  ,LMODPRF  ,LMPSYNOP ,&
+            &LMPAIREP ,LMPSATOB ,LMPDRIBU ,LMPTEMP  ,LMPPILOT ,&
+            &LMPSATEM ,LMPPAOB  ,LMPSCAT  ,LMPRRAWR ,LTOVSOH  ,&
+            &LTOPASS  ,LTO1DVA  ,LTO1DSL  ,LTO1DUL  ,LTOBICO  ,&
+            &LSSMIOH  ,LSSPASS  ,LSS1DVA  ,LSS1DSL  ,LSS1DUL  ,&
+            &LATOVOH  ,LATPASS  ,LAT1DVA  ,LAT1DSL  ,LAT1DUL  ,&
+            &LATBICO
+USE YOMOCMA  , ONLY : NOCLESTL ,NOCLOSTL ,NOMICSTL
+USE YOMGLP   , ONLY : L3DVAR   ,LINCREM  ,LCANARI  ,NANDAT   ,&
+            &NANTIM   ,NANCDY   ,NOBF
+USE COMRUN   , ONLY : LMPP     ,LSPREAD  ,NPPROCV1 ,NPPROCV2
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+USE YOMLVLY  , ONLY : NOTHLAY
+USE YOMIOD   , ONLY : NOUT
 
-#include "implic.h"
+USE YOMMPP   , ONLY : MYPROC   ,NPROC
 
-      INTERFACE GLOBAL
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGLCMAP, ILENDDR, INOCMAR, INOPROC, IPROCNO,&
+             &ISLOT, J0, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
+
+
+INTERFACE GLOBAL
 #include "real_global.h"
-      END INTERFACE
+END INTERFACE
 
-      REAL
-     & ZCMDDR1(JPMXICDL) , ZCMDDR2(JPMXICDL)
+REAL_B ::&
+ &ZCMDDR1(JPMXICDL) , ZCMDDR2(JPMXICDL)&
 
-     & ,ZREPORT(       1) , ZGLOCMA(       1)
+ &,ZREPORT(       1) , ZGLOCMA(       1)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & ICMDDR1(JPMXICDL) , ICMDDR2(JPMXICDL)
+INTEGER_M ::&
+ &ICMDDR1(JPMXICDL) , ICMDDR2(JPMXICDL)&
 
-     & ,IREPORT(       1) , IGLOCMA(       1)
+ &,IREPORT(       1) , IGLOCMA(       1)&
 
-     & ,IPPROCV(       8)
+ &,IPPROCV(       8)
 
 !-----------------------------------------------------------------------
 
@@ -84,58 +107,54 @@
 
 !-----------------------------------------------------------------------
 
-      real zddrs(size(ZCMDDR1) + size(ZCMDDR2))
+REAL_B :: zddrs(size(ZCMDDR1) + size(ZCMDDR2))
 
 #include "stmfun.h"
 
 !        0.       GET CMA DDRS         
 !                 ------------
 
-      WRITE(NOUT,'(''0CMA DDRS PRELIMINARY INFORMATION EXTRACTION'')')
+WRITE(NOUT,'(''0CMA DDRS PRELIMINARY INFORMATION EXTRACTION'')')
 
-      IPROCNO = 1
-      INOPROC = 1
-      IF(LMPP)    THEN
-         IPROCNO = myproc
-         INOPROC = nproc
-      ENDIF
+IPROCNO = 1
+INOPROC = 1
+IF(LMPP)    THEN
+  IPROCNO = myproc
+  INOPROC = nproc
+ENDIF
 
-      ILENDDR = JPMXICDL
-      ISLOT   = 1
-      IGLCMAP = 0
-      INOCMAR = 0
+ILENDDR = JPMXICDL
+ISLOT   = 1
+IGLCMAP = 0
+INOCMAR = 0
 
-      if (LMPP) then
-         IF(IPROCNO.EQ.1.OR.(.NOT.LSPREAD)) THEN
-            CALL INICMAIO('GET IINF',ISLOT,
-     &           ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,
-     &           ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,
-     &           IGLCMAP,INOCMAR)
-         ELSE
-            DO J0 = 1 , ILENDDR
-               ZCMDDR1(J0)=0.
-               ZCMDDR2(J0)=0.
-            ENDDO
-         ENDIF
-         if (LSPREAD) then
-            zddrs(              1:              size(ZCMDDR1))=
-     &           ZCMDDR1(:)
-            zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))=
-     &           ZCMDDR2(:)
+if (LMPP) then
+  IF(IPROCNO == 1.OR.(.NOT.LSPREAD)) THEN
+    CALL INICMAIO('GET IINF',ISLOT,&
+     &ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,&
+     &ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,&
+     &IGLCMAP,INOCMAR)
+  ELSE
+    DO J0 = 1 , ILENDDR
+      ZCMDDR1(J0)=_ZERO_
+      ZCMDDR2(J0)=_ZERO_
+    ENDDO
+  ENDIF
+  if (LSPREAD) then
+    zddrs(              1:              size(ZCMDDR1))=ZCMDDR1(:)
+    zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))=ZCMDDR2(:)
 
-            call GLOBAL('SUM',NOUT,zddrs,size(zddrs),-1)
+    call GLOBAL('SUM',NOUT,zddrs,size(zddrs),-1)
 
-            ZCMDDR1(:)=
-     &           zddrs(              1:              size(ZCMDDR1))
-            ZCMDDR2(:)=
-     &           zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))
-         endif
-      else
-         CALL INICMAIO('GET IINF',ISLOT,
-     &        ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,
-     &        ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,
-     &        IGLCMAP,INOCMAR)
-      endif
+    ZCMDDR1(:)=zddrs(              1:              size(ZCMDDR1))
+    ZCMDDR2(:)=zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))
+  endif
+else
+  CALL INICMAIO('GET IINF',ISLOT,&
+   &ZCMDDR1,ICMDDR1,ZCMDDR2,ICMDDR2,ILENDDR,&
+   &ZREPORT,IREPORT,ZGLOCMA,IGLOCMA,&
+   &IGLCMAP,INOCMAR)
+endif
 
 !*
 !-----------------------------------------------------------------------
@@ -143,29 +162,29 @@
 !        1.       GET INITIAL INFO. FROM CMA DDRS
 !                 -------------------------------
 
-      CALL GETIINF(NOUT    ,
-     &        ZCMDDR1 ,ICMDDR1 ,ZCMDDR2  ,ICMDDR2,
-     &        NPPROCV1,NPPROCV2,L3DVAR   ,LINCREM ,LCANARI ,
-     &        NANDAT  ,NANTIM  ,NANCDY   ,
-     &        NRESUPD ,NUSDUPD ,NODEPT   ,
-     &        NO1DVLV ,NO1DVVA ,NO1DVSLV ,
-     &        NO1DVLVA,NO1DVVAA,NO1DVSLVA,
-     &        NO1DVLVS,NO1DVVAS,NO1DSLVS ,
-     &        NOMODSV ,NOMODLV ,NOMODUV  ,
-     &        LMODPRF ,LMPSYNOP,LMPAIREP ,LMPSATOB,LMPDRIBU,
-     &                 LMPTEMP ,LMPPILOT ,LMPSATEM,LMPPAOB ,
-     &                 LMPSCAT ,LMPRRAWR ,
-     &        NOSIMUL ,NDEPLIST,
-     &        NOCLESTL,NOCLOSTL,NOMICSTL ,NOTHLAY ,
-     &        NOBF    ,NBFDATE ,NBFTIME  ,
-     &        LTOVSOH ,LTOPASS ,LTO1DVA  ,LTO1DSL ,LTO1DUL ,LTOBICO,
-     &        LSSMIOH ,LSSPASS ,LSS1DVA  ,LSS1DSL ,LSS1DUL ,
-     &        LATOVOH ,LATPASS ,LAT1DVA  ,LAT1DSL ,LAT1DUL ,LATBICO )
+CALL GETIINF(NOUT    ,&
+        &ZCMDDR1 ,ICMDDR1 ,ZCMDDR2  ,ICMDDR2,&
+        &NPPROCV1,NPPROCV2,L3DVAR   ,LINCREM ,LCANARI ,&
+        &NANDAT  ,NANTIM  ,NANCDY   ,&
+        &NRESUPD ,NUSDUPD ,NODEPT   ,&
+        &NO1DVLV ,NO1DVVA ,NO1DVSLV ,&
+        &NO1DVLVA,NO1DVVAA,NO1DVSLVA,&
+        &NO1DVLVS,NO1DVVAS,NO1DSLVS ,&
+        &NOMODSV ,NOMODLV ,NOMODUV  ,&
+        &LMODPRF ,LMPSYNOP,LMPAIREP ,LMPSATOB,LMPDRIBU,&
+                 &LMPTEMP ,LMPPILOT ,LMPSATEM,LMPPAOB ,&
+                 &LMPSCAT ,LMPRRAWR ,&
+        &NOSIMUL ,NDEPLIST,&
+        &NOCLESTL,NOCLOSTL,NOMICSTL ,NOTHLAY ,&
+        &NOBF    ,NBFDATE ,NBFTIME  ,&
+        &LTOVSOH ,LTOPASS ,LTO1DVA  ,LTO1DSL ,LTO1DUL ,LTOBICO,&
+        &LSSMIOH ,LSSPASS ,LSS1DVA  ,LSS1DSL ,LSS1DUL ,&
+        &LATOVOH ,LATPASS ,LAT1DVA  ,LAT1DSL ,LAT1DUL ,LATBICO )
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE DDRCMA
+RETURN
+END SUBROUTINE DDRCMA

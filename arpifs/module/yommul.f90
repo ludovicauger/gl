@@ -1,7 +1,11 @@
-      MODULE YOMMUL
+MODULE YOMMUL
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -14,18 +18,18 @@
 !     MCSET  : OBSERVATION SET NUMBER
 
 
-      INTEGER, PARAMETER :: JPTASKS=16 
-      INTEGER NTSKCA(9,JPTASKS) 
-      INTEGER M 
-      INTEGER MLAT 
-      INTEGER N 
-      INTEGER NVEROU 
-      INTEGER MCSET 
-      INTEGER NCGPC 
-      INTEGER NTSKCAP 
-      INTEGER NSTKSZ 
-      INTEGER NSTKINC 
+INTEGER_M, PARAMETER :: JPTASKS=16
+INTEGER_M :: NTSKCA(9,JPTASKS)
+INTEGER_M :: M
+INTEGER_M :: MLAT
+INTEGER_M :: N
+INTEGER_M :: NVEROU
+INTEGER_M :: MCSET
+INTEGER_M :: NCGPC
+INTEGER_M :: NTSKCAP
+INTEGER_M :: NSTKSZ
+INTEGER_M :: NSTKINC
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMMUL
+END MODULE YOMMUL

@@ -1,5 +1,4 @@
-      SUBROUTINE BALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,
-     &                  KSMAX,KASM0,KSPEC2,PVOR,PZ)
+SUBROUTINE BALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KSMAX,KASM0,KSPEC2,PVOR,PZ)
 
 !**** *BALADS*  - Selfadjoint linear balance equation
 
@@ -71,52 +70,69 @@
 !                   96-04-04 L.Isaksen   Adapted for message passing
 !     ------------------------------------------------------------------
 
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      LOGICAL LDADD
-      REAL PNOR
-      REAL PVOR(KFLSUR,KSPEC2),PZ(KFLSUR,KSPEC2)
-      INTEGER KASM0(0:KSMAX)
-      REAL ZVOR(2,0:KSMAX),ZZ(2,0:KSMAX)
+USE YOMLAP   , ONLY : MYMS
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+INTEGER_M :: KSMAX
+INTEGER_M :: KSPEC2
+INTEGER_M :: KUMP
+
+
+LOGICAL LDADD
+REAL_B :: PNOR
+REAL_B :: PVOR(KFLSUR,KSPEC2),PZ(KFLSUR,KSPEC2)
+INTEGER_M :: KASM0(0:KSMAX)
+REAL_B :: ZVOR(2,0:KSMAX),ZZ(2,0:KSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IM, JF, JI, JMLOC, JN
+
 !     -----------------------------------------------------------------
 
 !*    1. SOLVE LINEAR BALANCE EQUATION.
 !        ------------------------------
 
-      DO JF=1,KFIELD
-        DO JMLOC=1,KUMP 
-          IM=MYMS(JMLOC)
+DO JF=1,KFIELD
+  DO JMLOC=1,KUMP
+    IM=MYMS(JMLOC)
 
 !       Interface to input array
 
-          DO JI=1,2
-            DO JN=IM,KSMAX
-              ZVOR(JI,JN)=PVOR(JF,KASM0(IM)+(JN-IM)*2+JI-1)
-            ENDDO
-          ENDDO
+    DO JI=1,2
+      DO JN=IM,KSMAX
+        ZVOR(JI,JN)=PVOR(JF,KASM0(IM)+(JN-IM)*2+JI-1)
+      ENDDO
+    ENDDO
 
 !         Linear balance equation
 
-          CALL BALADSM(PNOR,IM,KSMAX,ZVOR(1,IM),ZZ(1,IM)) 
+    CALL BALADSM(PNOR,IM,KSMAX,ZVOR(1,IM),ZZ(1,IM))
 
 !         Interface to output array
 
-          IF(LDADD)THEN
-            DO JI=1,2
-              DO JN=IM,KSMAX
-                PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)=
-     &            PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)+ZZ(JI,JN)
-              ENDDO
-            ENDDO
-          ELSE
-            DO JI=1,2
-              DO JN=IM,KSMAX    
-                PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)=ZZ(JI,JN)
-              ENDDO
-            ENDDO
-          ENDIF
-        ENDDO                     
+    IF(LDADD)THEN
+      DO JI=1,2
+        DO JN=IM,KSMAX
+          PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)=&
+           &PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)+ZZ(JI,JN)
+        ENDDO
       ENDDO
-      RETURN
-      END SUBROUTINE BALADS
+    ELSE
+      DO JI=1,2
+        DO JN=IM,KSMAX
+          PZ(JF,KASM0(IM)+(JN-IM)*2+JI-1)=ZZ(JI,JN)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+ENDDO
+RETURN
+END SUBROUTINE BALADS

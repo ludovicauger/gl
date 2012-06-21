@@ -1,7 +1,11 @@
-      MODULE YOMPHY3
+MODULE YOMPHY3
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !     ------------------------------------------------------------------
@@ -84,43 +88,43 @@
 !       VNP(5,6): AU NUMERATEUR DES FONCTIONS DE PADE POUR LES GAZ.
 !               : AT THE UPPER CASE OF PADE FUNCTIONS FOR GASES.
 
-      REAL GCA(6) 
-      REAL GCB(6) 
-      REAL GCC(6) 
-      REAL VDP(5,6) 
-      REAL VNP(5,6) 
-      REAL BSFSA 
-      REAL BSFSI 
-      REAL BSFSN 
-      REAL BSFTA 
-      REAL BSFTI 
-      REAL BSFTN 
-      REAL EARRT 
-      REAL EOASA 
-      REAL EOASI 
-      REAL EOASN 
-      REAL EOATA 
-      REAL EOATI 
-      REAL EOATN 
-      REAL EODSA 
-      REAL EODSI 
-      REAL EODSN 
-      REAL EODTA 
-      REAL EODTI 
-      REAL EODTN 
-      REAL EORAY 
-      REAL GCD4 
-      REAL GCE4 
-      REAL QCO2 
-      REAL QLIMI 
-      REAL QLIP0 
-      REAL QSUSX 
-      REAL RII0 
-      REAL USAA 
-      REAL USAI 
-      REAL USAN 
-      REAL USBA 
-      REAL USBI 
-      REAL USBN 
+REAL_B :: GCA(6)
+REAL_B :: GCB(6)
+REAL_B :: GCC(6)
+REAL_B :: VDP(5,6)
+REAL_B :: VNP(5,6)
+REAL_B :: BSFSA
+REAL_B :: BSFSI
+REAL_B :: BSFSN
+REAL_B :: BSFTA
+REAL_B :: BSFTI
+REAL_B :: BSFTN
+REAL_B :: EARRT
+REAL_B :: EOASA
+REAL_B :: EOASI
+REAL_B :: EOASN
+REAL_B :: EOATA
+REAL_B :: EOATI
+REAL_B :: EOATN
+REAL_B :: EODSA
+REAL_B :: EODSI
+REAL_B :: EODSN
+REAL_B :: EODTA
+REAL_B :: EODTI
+REAL_B :: EODTN
+REAL_B :: EORAY
+REAL_B :: GCD4
+REAL_B :: GCE4
+REAL_B :: QCO2
+REAL_B :: QLIMI
+REAL_B :: QLIP0
+REAL_B :: QSUSX
+REAL_B :: RII0
+REAL_B :: USAA
+REAL_B :: USAI
+REAL_B :: USAN
+REAL_B :: USBA
+REAL_B :: USBI
+REAL_B :: USBN
 !     ------------------------------------------------------------------
-      END MODULE YOMPHY3
+END MODULE YOMPHY3

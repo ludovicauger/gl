@@ -1,7 +1,7 @@
-      SUBROUTINE SUAERV15 ( KLEV  , PETAH
-     &                  , PVDAES,PVDAEL,PVDAEU,PVDAED
-     &                  , PTRBGA,PVOBGA,PSTBGA,PAEOPS,PAEOPL,PAEOPU
-     &                  , PAEOPD,PTRPT,PAEADK,PAEADM,  PAEROS      )
+SUBROUTINE SUAERV15 ( KLEV  , PETAH &
+                  &, PVDAES,PVDAEL,PVDAEU,PVDAED &
+                  &, PTRBGA,PVOBGA,PSTBGA,PAEOPS,PAEOPL,PAEOPU &
+                  &, PAEOPD,PTRPT,PAEADK,PAEADM,  PAEROS      )
 
 
 !**** *SUAERV15* - PARAM. FOR THE VERTICAL DISTRIBUTIONS OF AEROSOLS.
@@ -79,12 +79,40 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL (L)
-!     ------------------------------------------------------------------
-      REAL PETAH(KLEV+1)
 
-      REAL PVDAES(KLEV+1),PVDAEL(KLEV+1),PVDAEU(KLEV+1),PVDAED(KLEV+1)
-      REAL PAEADK(3)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAEADM
+REAL_B :: PAEOPD
+REAL_B :: PAEOPL
+REAL_B :: PAEOPS
+REAL_B :: PAEOPU
+REAL_B :: PAEROS
+REAL_B :: PSTBGA
+REAL_B :: PTRBGA
+REAL_B :: PTRPT
+REAL_B :: PVOBGA
+
+
+!     ------------------------------------------------------------------
+REAL_B :: PETAH(KLEV+1)
+
+REAL_B :: PVDAES(KLEV+1),PVDAEL(KLEV+1),PVDAEU(KLEV+1),PVDAED(KLEV+1)
+REAL_B :: PAEADK(3)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZHSD, ZHSL, ZHSS, ZHSU
+
 
 !     ------------------------------------------------------------------
 
@@ -93,42 +121,42 @@
 !                 -------------
 
 
-      ZHSS=MAX(1.,8434./1000.)
-      ZHSL=MAX(1.,8434./1000.)
-      ZHSU=MAX(1.,8434./1000.)
-      ZHSD=MAX(1.,8434./3000.)
-      PVDAES(1)=0.
-      PVDAEL(1)=0.
-      PVDAEU(1)=0.
-      PVDAED(1)=0.
-      IF(PETAH(1).NE.0.) THEN
-        PVDAES(1)=PETAH(1)**ZHSS
-        PVDAEL(1)=PETAH(1)**ZHSL
-        PVDAEU(1)=PETAH(1)**ZHSU
-        PVDAED(1)=PETAH(1)**ZHSD
-      ENDIF
-      DO JK=2,KLEV+1
-        PVDAES(JK)=PETAH(JK)**ZHSS
-        PVDAEL(JK)=PETAH(JK)**ZHSL
-        PVDAEU(JK)=PETAH(JK)**ZHSU
-        PVDAED(JK)=PETAH(JK)**ZHSD
-      ENDDO
-      PTRBGA=0.03/(101325.-19330.)
-      PVOBGA=0.007/19330.
-      PSTBGA=0.045/19330.
-      PAEOPS=0.05
-      PAEOPL=0.2
-      PAEOPU=0.1
-      PAEOPD=1.9
-      PTRPT=30.
-      PAEADK(1)=+.3876E-03
-      PAEADK(2)=+.6693E-02
-      PAEADK(3)=+.8563E-03
-      PAEADM=2.6E-10
+ZHSS=MAX(_ONE_,8434._JPRB/1000._JPRB)
+ZHSL=MAX(_ONE_,8434._JPRB/1000._JPRB)
+ZHSU=MAX(_ONE_,8434._JPRB/1000._JPRB)
+ZHSD=MAX(_ONE_,8434._JPRB/3000._JPRB)
+PVDAES(1)=_ZERO_
+PVDAEL(1)=_ZERO_
+PVDAEU(1)=_ZERO_
+PVDAED(1)=_ZERO_
+IF(PETAH(1) /= _ZERO_) THEN
+  PVDAES(1)=PETAH(1)**ZHSS
+  PVDAEL(1)=PETAH(1)**ZHSL
+  PVDAEU(1)=PETAH(1)**ZHSU
+  PVDAED(1)=PETAH(1)**ZHSD
+ENDIF
+DO JK=2,KLEV+1
+  PVDAES(JK)=PETAH(JK)**ZHSS
+  PVDAEL(JK)=PETAH(JK)**ZHSL
+  PVDAEU(JK)=PETAH(JK)**ZHSU
+  PVDAED(JK)=PETAH(JK)**ZHSD
+ENDDO
+PTRBGA=0.03_JPRB/(101325._JPRB-19330._JPRB)
+PVOBGA=0.007_JPRB/19330._JPRB
+PSTBGA=0.045_JPRB/19330._JPRB
+PAEOPS=0.05_JPRB
+PAEOPL=0.2_JPRB
+PAEOPU=0.1_JPRB
+PAEOPD=1.9_JPRB
+PTRPT=30._JPRB
+PAEADK(1)=+.3876E-03_JPRB
+PAEADK(2)=+.6693E-02_JPRB
+PAEADK(3)=+.8563E-03_JPRB
+PAEADM=2.6E-10_JPRB
 
-      PAEROS=0.1462E-16
+PAEROS=0.1462E-16_JPRB
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUAERV15
+RETURN
+END SUBROUTINE SUAERV15

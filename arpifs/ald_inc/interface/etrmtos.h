@@ -1,6 +1,6 @@
-      SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,
-     &                   PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,
-     &                   PSPSPDG,PSPSVDG,KBUFLEN)
+SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPSP,PPSPD,PPSVD,&
+                  &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
+                  &PSPSPDG,PSPSVDG,KBUFLEN)
 
 !**** *etrmtos * - transposition from horizontal to vertical spectral
 !                 coefficients
@@ -58,23 +58,33 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
-      USE YOMCT0   , ONLY : NPRTRV   ,LNHDYN
-      USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,
-     &            NPTRLL   ,MYSETV   ,MYSETN   ,
-     &            MYSENDV  ,MYRECVV  ,MYSENDSETV,MYRECVSETV,
-     &            MYSENDN  ,MYRECVN  ,MYSENDSETN,MYRECVSETN,
-     &            NPSURF   ,NPSP     ,NSPEC2V
-      USE YOMTAG   , ONLY : MTAGMS
-      USE YOMMPI   , ONLY : MREALT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVL   ,LGPQ
+USE YOMCT0   , ONLY : NPRTRV   ,LNHDYN
+USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
+           &NPTRLL   ,MYSETV   ,MYSETN   ,&
+           &MYSENDV  ,MYRECVV  ,MYSENDSETV,MYRECVSETV,&
+           &MYSENDN  ,MYRECVN  ,MYSENDSETN,MYRECVSETN,&
+           &NPSURF   ,NPSP     ,NSPEC2V
+USE YOMTAG   , ONLY : MTAGMS
+USE YOMMPI   , ONLY : MREALT
+USE YOMMPAUX , ONLY : TIMCOM
 
-      REAL,INTENT(IN)  :: PPVOR(:,:),PPDIV(:,:)
-      REAL,INTENT(IN)  :: PPT(:,:),PPQ(:,:),PPSP(:)
-      REAL,INTENT(IN)  :: PPSPD(:,:),PPSVD(:,:)
-      REAL,INTENT(OUT) :: PSPVORG(:,:),PSPDIVG (:,:)
-      REAL,INTENT(OUT) :: PSPTG (:,:),PSPQG (:,:)
-      REAL,INTENT(OUT) :: PSPSPG (:)
-      REAL,INTENT(OUT) :: PSPSPDG(:,:),PSPSVDG(:,:)
-      END SUBROUTINE ETRMTOS
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFLEN
+
+
+
+REAL_B,INTENT(IN)  :: PPVOR(:,:),PPDIV(:,:)
+REAL_B,INTENT(IN)  :: PPT(:,:),PPQ(:,:),PPSP(:)
+REAL_B,INTENT(IN)  :: PPSPD(:,:),PPSVD(:,:)
+REAL_B,INTENT(OUT) :: PSPVORG(:,:),PSPDIVG (:,:)
+REAL_B,INTENT(OUT) :: PSPTG (:,:),PSPQG (:,:)
+REAL_B,INTENT(OUT) :: PSPSPG (:)
+REAL_B,INTENT(OUT) :: PSPSPDG(:,:),PSPSVDG(:,:)
+END SUBROUTINE ETRMTOS

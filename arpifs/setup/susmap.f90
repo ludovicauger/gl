@@ -1,4 +1,4 @@
-      SUBROUTINE SUSMAP(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
+SUBROUTINE SUSMAP(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 
 #ifdef DOC
 
@@ -65,36 +65,53 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNSMAX
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PSTRET
+
+
 
 !     INPUT:
-      INTEGER KSE0(0:KNSMAX)
+INTEGER_M :: KSE0(0:KNSMAX)
 !     OUTPUT:
-      REAL PD((KNSMAX+1)*(KNSMAX+2)/2)
-      REAL PE((KNSMAX+1)*(KNSMAX+2)/2)
-      REAL PF((KNSMAX+1)*(KNSMAX+2)/2)
+REAL_B :: PD((KNSMAX+1)*(KNSMAX+2)/2)
+REAL_B :: PE((KNSMAX+1)*(KNSMAX+2)/2)
+REAL_B :: PF((KNSMAX+1)*(KNSMAX+2)/2)
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z2AB, ZA, ZA2, ZB, ZB2
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
 
-      WRITE (KULOUT,*)
-      WRITE (KULOUT,'(A,A)') ' SUSMAP: CALL TO SUGMRE TO ',
-     & 'INITIALIZE COEFFICIENTS FOR SPECTRAL MULT. BY GM**2.'
-      WRITE (KULOUT,'(A)')
-     & '  USED BY SEMI-IMPLICIT SCHEME IF LSIDG=.T.'
+WRITE (KULOUT,*)
+WRITE (KULOUT,'(A,A)') ' SUSMAP: CALL TO SUGMRE TO ',&
+ &'INITIALIZE COEFFICIENTS FOR SPECTRAL MULT. BY GM**2.'
+WRITE (KULOUT,'(A)')'  USED BY SEMI-IMPLICIT SCHEME IF LSIDG=.T.'
 
-      ZA=0.5*(PSTRET+1./PSTRET)
-      ZB=0.5*(PSTRET-1./PSTRET)
-      ZA2=ZA*ZA
-      ZB2=ZB*ZB
-      Z2AB=2.*ZA*ZB
-      CALL SUGMRE(KULOUT,KNSMAX,ZA2,Z2AB,ZB2,KSE0,PD,PE,PF)
+ZA=_HALF_*(PSTRET+_ONE_/PSTRET)
+ZB=_HALF_*(PSTRET-_ONE_/PSTRET)
+ZA2=ZA*ZA
+ZB2=ZB*ZB
+Z2AB=_TWO_*ZA*ZB
+CALL SUGMRE(KULOUT,KNSMAX,ZA2,Z2AB,ZB2,KSE0,PD,PE,PF)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUSMAP
+RETURN
+END SUBROUTINE SUSMAP
+
 
 

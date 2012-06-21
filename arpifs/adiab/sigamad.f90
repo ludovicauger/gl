@@ -1,4 +1,4 @@
-      SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON)
+SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**** *SIGAMAD* - Solve hydrostatic operator in semi-implicit,ADJOINT
 
@@ -50,36 +50,50 @@
 !     E.Andersson 96-07-10 Fujitsu vectorisation
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RD
-      USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP(KNLON)
-      REAL ZSPHI(KNLON,0:NFLEVG)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RD
+USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
+
+
+REAL_B :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP(KNLON)
+REAL_B :: ZSPHI(KNLON,0:NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDT, JLEV, JLON
+
 !      -----------------------------------------------------------
 
 !*       1.    SUM GEOPOTENTIAL, COMPUTES P AND PUT IT IN PD.
 !              ----------------------------------------------
 
-      ZSPHI(:,0)=0.
+ZSPHI(:,0)=_ZERO_
 
-      DO JLEV=1,NFLEVG
+DO JLEV=1,NFLEVG
 !OCL NOVREC
-        DO JLON=1,KNLON
-          IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-          PSP(JLON)=PSP(JLON)+SIRPRG*PD(IDT)
-          PT(IDT)=PT(IDT)+RD*SIALPH(JLEV)*PD(IDT)
-     &                   +RD*SILNPR(JLEV)*ZSPHI(JLON,JLEV-1)
-          ZSPHI(JLON,JLEV)=PD(IDT)
-     &                                   +ZSPHI(JLON,JLEV-1)
-          PD(IDT)=0.
-        ENDDO
-      ENDDO
+  DO JLON=1,KNLON
+    IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+    PSP(JLON)=PSP(JLON)+SIRPRG*PD(IDT)
+    PT(IDT)=PT(IDT)+RD*SIALPH(JLEV)*PD(IDT)&
+     &+RD*SILNPR(JLEV)*ZSPHI(JLON,JLEV-1)
+    ZSPHI(JLON,JLEV)=PD(IDT)+ZSPHI(JLON,JLEV-1)
+    PD(IDT)=_ZERO_
+  ENDDO
+ENDDO
 
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SIGAMAD
+RETURN
+END SUBROUTINE SIGAMAD

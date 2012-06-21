@@ -1,8 +1,10 @@
-      SUBROUTINE SUAFN
+SUBROUTINE SUAFN
 
-      USE YOMCT0   , ONLY : NPRINTLEV
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMAFN
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMLUN   , ONLY : NULNAM
+USE YOMAFN
 
 #ifdef DOC
 
@@ -53,7 +55,9 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 
 #include "namafn.h"
 
@@ -62,28 +66,28 @@
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-      CALL SUAFN1
+CALL SUAFN1
 
 
 !*       2. READ NAMELIST
 !           -------------
 
-      CALL POSNAM(NULNAM,'NAMAFN')
-      READ(NULNAM,NAMAFN)
+CALL POSNAM(NULNAM,'NAMAFN')
+READ(NULNAM,NAMAFN)
 
 
 !*       3. SET EQUIVALENCES
 !           ----------------
 
-      CALL SUAFN2
+CALL SUAFN2
 
 
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
-      IF (NPRINTLEV.GE.1) THEN
-        CALL SUAFN3
-      ENDIF
+IF (NPRINTLEV >= 1) THEN
+  CALL SUAFN3
+ENDIF
 
-      RETURN
-      END SUBROUTINE SUAFN
+RETURN
+END SUBROUTINE SUAFN

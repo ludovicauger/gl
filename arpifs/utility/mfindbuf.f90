@@ -1,6 +1,8 @@
-      FUNCTION MFINDBUF(KPCT,KBUFP,KBUFS)
+FUNCTION MFINDBUF(KPCT,KBUFP,KBUFS)
 
-      USE YOMCT0   , ONLY : LMESSP
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 
@@ -44,44 +46,51 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      INTEGER MFINDBUF
+IMPLICIT NONE
 
-      INTEGER,INTENT(IN) :: KPCT,KBUFS
-      INTEGER,INTENT(IN) :: KBUFP(2,KBUFS)
+
+INTEGER_M :: MFINDBUF
+
+INTEGER_M,INTENT(IN) :: KPCT,KBUFS
+INTEGER_M,INTENT(IN) :: KBUFP(2,KBUFS)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUF, JBUF
+
 
 
 !     ------------------------------------------------------------------
 
-      IF (LMESSP) THEN
-        MFINDBUF=1
-      ELSE
+IF (LMESSP) THEN
+  MFINDBUF=1
+ELSE
 
 !*       1.    SEARCH FOR PACKET
 !              -----------------
 
-        DO JBUF=1,KBUFS
-          IF(KBUFP(1,JBUF).EQ.KPCT) THEN
-            IBUF=JBUF
-            GO TO 200
-          ENDIF
-        ENDDO
-        PRINT *,' MFINDBUF CAN NOT FIND PCT ',KPCT
-        CALL ABOR1('MFINDBUF: ABOR1 CALLED')
+  DO JBUF=1,KBUFS
+    IF(KBUFP(1,JBUF) == KPCT) THEN
+      IBUF=JBUF
+      GO TO 200
+    ENDIF
+  ENDDO
+  PRINT *,' MFINDBUF CAN NOT FIND PCT ',KPCT
+  CALL ABOR1('MFINDBUF: ABOR1 CALLED')
 
 !     ------------------------------------------------------------------
 
 !*       2.    RETURN BUFFER NUMBER.
 !              ---------------------
 
- 200    CONTINUE
-        MFINDBUF=IBUF
-      ENDIF
+  200 CONTINUE
+  MFINDBUF=IBUF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END FUNCTION MFINDBUF
+RETURN
+END FUNCTION MFINDBUF
+
 

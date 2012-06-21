@@ -1,7 +1,11 @@
-      MODULE YEMGEO
+MODULE YEMGEO
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -72,29 +76,29 @@
 
 
 
-      INTEGER NROTEQ 
-      INTEGER NSOTRP 
-      INTEGER NGIV0 
-      REAL ERPK 
-      REAL ELONR 
-      REAL ELATR 
-      REAL ELON1 
-      REAL ELAT1 
-      REAL ELON2 
-      REAL ELAT2 
-      REAL ELON0 
-      REAL ELAT0 
-      REAL EDELX 
-      REAL EDELY 
-      REAL ELX 
-      REAL ELY 
-      REAL EXWN 
-      REAL EYWN 
-      REAL EBETA 
-      LOGICAL LMAP 
-      LOGICAL LBIPX 
-      LOGICAL LBIPY 
+INTEGER_M :: NROTEQ
+INTEGER_M :: NSOTRP
+INTEGER_M :: NGIV0
+REAL_B :: ERPK
+REAL_B :: ELONR
+REAL_B :: ELATR
+REAL_B :: ELON1
+REAL_B :: ELAT1
+REAL_B :: ELON2
+REAL_B :: ELAT2
+REAL_B :: ELON0
+REAL_B :: ELAT0
+REAL_B :: EDELX
+REAL_B :: EDELY
+REAL_B :: ELX
+REAL_B :: ELY
+REAL_B :: EXWN
+REAL_B :: EYWN
+REAL_B :: EBETA
+LOGICAL LMAP
+LOGICAL LBIPX
+LOGICAL LBIPY
 
 
 !     ------------------------------------------------------------------
-      END MODULE YEMGEO
+END MODULE YEMGEO

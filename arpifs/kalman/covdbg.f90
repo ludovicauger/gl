@@ -1,4 +1,4 @@
-      SUBROUTINE COVDBG
+SUBROUTINE COVDBG
 
 !**** *COVDBG*  - Various diagnostics on the Kalman filter
 
@@ -47,79 +47,87 @@
 !         - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VBZG     ,RCOVK
-      USE YOMLAP   , ONLY : NASN0
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
-      USE YOMCAIN  , ONLY : CAIN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL ZPHYS(NBDYSZ),ZCHA(NDLON,NDGL)
-      REAL ZVBZG(NSPEC2)
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NSMAX    ,NSPEC2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,VBZG     ,RCOVK
+USE YOMLAP   , ONLY : NASN0
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+USE YOMCAIN  , ONLY : CAIN
+
+
+IMPLICIT NONE
+
+REAL_B :: ZPHYS(NBDYSZ),ZCHA(NDLON,NDGL)
+REAL_B :: ZVBZG(NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JGL, JJ, JM, JN
+
 
 !*    1. Check Model state
 !        -----------------
 
-      WRITE(NULOUT,*) '-------------------------------'
-      WRITE(NULOUT,*) 'DETAILED DIAGNOSTICS OF THE EKF'
-      WRITE(NULOUT,*) '-------------------------------'
-      WRITE(NULOUT,*) ' '
-      WRITE(NULOUT,*) '  1. MODEL STATE'
+WRITE(NULOUT,*) '-------------------------------'
+WRITE(NULOUT,*) 'DETAILED DIAGNOSTICS OF THE EKF'
+WRITE(NULOUT,*) '-------------------------------'
+WRITE(NULOUT,*) ' '
+WRITE(NULOUT,*) '  1. MODEL STATE'
 
 !      1.1 Spectral components
 
-      WRITE(NULOUT,*) 'SPECTRAL VORTICITY:'
-      WRITE(NULOUT,*) '  N=0 :  ',VBZG(NASN0(0))
-      DO JN=1,NSMAX
-        WRITE(NULOUT,*) '  N=',JN,' :   M<0:'
-        WRITE(NULOUT,112) (VBZG(NASN0(JN)+JM),JM=-JN,-1)
-        WRITE(NULOUT,113) VBZG(NASN0(JN))
-        WRITE(NULOUT,112) (VBZG(NASN0(JN)+JM),JM=1,JN)
-      ENDDO
-112   FORMAT(8(1X,E8.2))
-113   FORMAT(' M=0: ',E8.2,'    M>0:')
+WRITE(NULOUT,*) 'SPECTRAL VORTICITY:'
+WRITE(NULOUT,*) '  N=0 :  ',VBZG(NASN0(0))
+DO JN=1,NSMAX
+  WRITE(NULOUT,*) '  N=',JN,' :   M<0:'
+  WRITE(NULOUT,112) (VBZG(NASN0(JN)+JM),JM=-JN,-1)
+  WRITE(NULOUT,113) VBZG(NASN0(JN))
+  WRITE(NULOUT,112) (VBZG(NASN0(JN)+JM),JM=1,JN)
+ENDDO
+112 FORMAT(8(1X,E8.2))
+113 FORMAT(' M=0: ',E8.2,'    M>0:')
 
 !      1.2 Spectrum
 
-      WRITE(NULOUT,*) 'SPECTRUM :'
-      CALL CAIN (VBZG)
-      CALL SPNORM(0)
+WRITE(NULOUT,*) 'SPECTRUM :'
+CALL CAIN (VBZG)
+CALL SPNORM(0)
 
 !      1.3 Gridpoint field
 
-      WRITE(NULOUT,*) 'GRIDPOINT VALUES :'
-      CALL SPREORD(1,VBZG,ZVBZG,.TRUE.)
-      CALL SPEREESM(1,1,ZVBZG,ZPHYS)
-      DO JGL=1,NDGL
-        WRITE(NULOUT,132) JGL,(ZPHYS(JJ+NSTAGP(JGL)),JJ=1,8)
-132     FORMAT(1X,I3,':',8(1X,E8.2))
-      ENDDO
+WRITE(NULOUT,*) 'GRIDPOINT VALUES :'
+CALL SPREORD(1,VBZG,ZVBZG,.TRUE.)
+CALL SPEREESM(1,1,ZVBZG,ZPHYS)
+DO JGL=1,NDGL
+  WRITE(NULOUT,132) JGL,(ZPHYS(JJ+NSTAGP(JGL)),JJ=1,8)
+  132 FORMAT(1X,I3,':',8(1X,E8.2))
+ENDDO
 
 !*    2. Check Matrix
 !        ------------
 
-      WRITE(NULOUT,*)
-      WRITE(NULOUT,*) ' 2. MATRIX RCOVK :'
-      WRITE(NULOUT,*) ' '
+WRITE(NULOUT,*)
+WRITE(NULOUT,*) ' 2. MATRIX RCOVK :'
+WRITE(NULOUT,*) ' '
 
 !      2.1 Spectral coefficients of the vorticity covariances
 
-      WRITE(NULOUT,*) ' SPECTRAL MATRIX '
-      WRITE(NULOUT,*) ' '
-      CALL COVPRT
+WRITE(NULOUT,*) ' SPECTRAL MATRIX '
+WRITE(NULOUT,*) ' '
+CALL COVPRT
 
 !      2.2 Gridpoint field of the diagonal, in height space
 
-      WRITE(NULOUT,*)'DIAGONAL OF THE MATRIX: HEIGHT STD. ERROR FIELD'
-      WRITE(NULOUT,*)' Starting COVSIGZ...'
-      CALL COVSIGZ(ZCHA)
-      WRITE(NULOUT,*)' ...end of COVSIGZ.'
-      WRITE(NULOUT,*)'PART OF THE HEIGHT STDERR GDPT FIELD:'
-      DO JGL=1,NDGL
-        WRITE(NULOUT,222) JGL,(ZCHA(JJ,JGL),JJ=1,8)
-222     FORMAT(1X,I3,':',(1X,8E8.2))
-      ENDDO
+WRITE(NULOUT,*)'DIAGONAL OF THE MATRIX: HEIGHT STD. ERROR FIELD'
+WRITE(NULOUT,*)' Starting COVSIGZ...'
+CALL COVSIGZ(ZCHA)
+WRITE(NULOUT,*)' ...end of COVSIGZ.'
+WRITE(NULOUT,*)'PART OF THE HEIGHT STDERR GDPT FIELD:'
+DO JGL=1,NDGL
+  WRITE(NULOUT,222) JGL,(ZCHA(JJ,JGL),JJ=1,8)
+  222 FORMAT(1X,I3,':',(1X,8E8.2))
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVDBG
+RETURN
+END SUBROUTINE COVDBG

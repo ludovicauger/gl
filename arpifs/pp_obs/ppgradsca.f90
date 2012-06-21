@@ -1,6 +1,6 @@
-      SUBROUTINE PPGRADSCA(KDIM1,KDIM2,KDIM3
-     &                    ,KV,KOBS,KCOUNT,KU,PGRA,PGRA2
-     &                    ,PDEP,POM1DEP,PSTDEV)
+SUBROUTINE PPGRADSCA(KDIM1,KDIM2,KDIM3 &
+                    &,KV,KOBS,KCOUNT,KU,PGRA,PGRA2 &
+                    &,PDEP,POM1DEP,PSTDEV)
 
 !**** PPGRADSCA - GRADIENT WITH RESPECT TO POST-PROCESSED SCAT
 
@@ -54,52 +54,74 @@
 
 
 
-      IMPLICIT LOGICAL(L)
 
-      REAL PGRA   (KDIM1,KDIM2)
-     &    ,PGRA2  (KDIM1,KDIM2)
-     &    ,PDEP   (KDIM3)
-     &    ,POM1DEP(KDIM3)
-     &    ,PSTDEV (KDIM3)
-      INTEGER KCOUNT(KDIM1)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KDIM3
+INTEGER_M :: KOBS
+INTEGER_M :: KU
+INTEGER_M :: KV
+
+
+
+REAL_B :: PGRA   (KDIM1,KDIM2)&
+    &,PGRA2  (KDIM1,KDIM2)&
+    &,PDEP   (KDIM3)&
+    &,POM1DEP(KDIM3)&
+    &,PSTDEV (KDIM3)
+INTEGER_M :: KCOUNT(KDIM1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDJ1U, ZDJ1V, ZDJ2U, ZDJ2V, ZDPU, ZDPV, ZEU1,&
+          &ZEU2, ZEV1, ZEV2, ZJ, ZJ1, ZJ1P, ZJ2, ZJ2P
+
 !*
 !     ------------------------------------------------------------------
 
 !        1.       GRADIENT WITH RESPECT TO POST-PROCESSED VALUES
 !                 ----------------------------------------------
 
-      IP=4
-      IF(KCOUNT(KOBS).NE.2) RETURN
+IP=4
+IF(KCOUNT(KOBS) /= 2) RETURN
 
-      ZEU1=PDEP(1+KU)
-      ZEU2=PDEP(2+KU)
-      ZEV1=PDEP(1+KV)
-      ZEV2=PDEP(2+KV)
-      ZJ1 = ZEU1*ZEU1 + ZEV1*ZEV1
-      ZJ2 = ZEU2*ZEU2 + ZEV2*ZEV2
-      ZJ1P= ZJ1**IP
-      ZJ2P= ZJ2**IP
-      ZJ=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))
+ZEU1=PDEP(1+KU)
+ZEU2=PDEP(2+KU)
+ZEV1=PDEP(1+KV)
+ZEV2=PDEP(2+KV)
+ZJ1 = ZEU1*ZEU1 + ZEV1*ZEV1
+ZJ2 = ZEU2*ZEU2 + ZEV2*ZEV2
+ZJ1P= ZJ1**IP
+ZJ2P= ZJ2**IP
+ZJ=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))
 
-      ZDJ1U=-2.*ZJ1**(IP-1)*POM1DEP(1+KU)/PSTDEV(1+KU)
-      ZDJ1V=-2.*ZJ1**(IP-1)*POM1DEP(1+KV)/PSTDEV(1+KV)
-      ZDJ2U=-2.*ZJ2**(IP-1)*POM1DEP(2+KU)/PSTDEV(2+KU)
-      ZDJ2V=-2.*ZJ2**(IP-1)*POM1DEP(2+KV)/PSTDEV(2+KV)
+ZDJ1U=-_TWO_*ZJ1**(IP-1)*POM1DEP(1+KU)/PSTDEV(1+KU)
+ZDJ1V=-_TWO_*ZJ1**(IP-1)*POM1DEP(1+KV)/PSTDEV(1+KV)
+ZDJ2U=-_TWO_*ZJ2**(IP-1)*POM1DEP(2+KU)/PSTDEV(2+KU)
+ZDJ2V=-_TWO_*ZJ2**(IP-1)*POM1DEP(2+KV)/PSTDEV(2+KV)
 
-      ZDPU=( (ZDJ1U*ZJ2P+ZJ1P*ZDJ2U)*(ZJ1P+ZJ2P)-
-     &      (ZDJ1U+ZDJ2U)*(ZJ1P*ZJ2P) )/((ZJ1P+ZJ2P)**2)
-      ZDPV=( (ZDJ1V*ZJ2P+ZJ1P*ZDJ2V)*(ZJ1P+ZJ2P)-
-     &      (ZDJ1V+ZDJ2V)*(ZJ1P*ZJ2P) )/((ZJ1P+ZJ2P)**2)
-      PGRA(KOBS,1) = ZJ**((1.-IP)/IP) * ZDPU
-      PGRA2(KOBS,1)= ZJ**((1.-IP)/IP) * ZDPV
+ZDPU=( (ZDJ1U*ZJ2P+ZJ1P*ZDJ2U)*(ZJ1P+ZJ2P)-&
+      &(ZDJ1U+ZDJ2U)*(ZJ1P*ZJ2P) )/((ZJ1P+ZJ2P)**2)
+ZDPV=( (ZDJ1V*ZJ2P+ZJ1P*ZDJ2V)*(ZJ1P+ZJ2P)-&
+      &(ZDJ1V+ZDJ2V)*(ZJ1P*ZJ2P) )/((ZJ1P+ZJ2P)**2)
+PGRA(KOBS,1) = ZJ**((_ONE_-IP)/IP) * ZDPU
+PGRA2(KOBS,1)= ZJ**((_ONE_-IP)/IP) * ZDPV
 ! -- These will not be used
-      PGRA(KOBS,2) = 0.
-      PGRA2(KOBS,2)= 0.
+PGRA(KOBS,2) = _ZERO_
+PGRA2(KOBS,2)= _ZERO_
 !*
 !     ------------------------------------------------------------------
 
 !*       2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PPGRADSCA
+RETURN
+END SUBROUTINE PPGRADSCA

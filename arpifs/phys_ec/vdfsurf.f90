@@ -1,10 +1,10 @@
-      SUBROUTINE VDFSURF(KIDIA,KFDIA,KLON,KLEV,KLEVS,
-     &                   LDLAND,
-     &                   PQM1  ,PAPHM1,
-     &                   PTSM1M,PWSAM1M,
-     &                   PSRFL ,
-     &                   PWLMX ,PQS   ,PWLMXI,PDQS  ,
-     &                   PHUM  ,PQSAM ,PCPTS ,PWET  ,PRS0  )
+SUBROUTINE VDFSURF(KIDIA,KFDIA,KLON,KLEV,KLEVS,&
+                   &LDLAND,&
+                   &PQM1  ,PAPHM1,&
+                   &PTSM1M,PWSAM1M,&
+                   &PSRFL ,&
+                   &PWLMX ,PQS   ,PWLMXI,PDQS  ,&
+                   &PHUM  ,PQSAM ,PCPTS ,PWET  ,PRS0  )
 !     ------------------------------------------------------------------
 
 !**   *VDFSURF* - PREPARES SURFACE BOUNDARY CONDITION FOR T AND Q
@@ -71,28 +71,48 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOEVEG   , ONLY : RCVC     ,RVLT     ,RVRAD    ,RCEPSW   ,
-     &            REPSR    ,RVROOTSA
-      USE YOESOIL  , ONLY : RWPWP    ,RQWEVAP  ,RQWSBCR
-      USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,
-     &            R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+#include "tsmbkind.h"
 
-      LOGICAL   LDLAND(KLON)
-      REAL      PQM1(KLON,KLEV)  ,PAPHM1(KLON,KLEV+1)
-      REAL      PTSM1M(KLON)     ,
-     &          PWSAM1M(KLON,KLEVS),
-     &          PSRFL(KLON)      ,
-     &          PWLMX(KLON)      ,PQS(KLON)        ,
-     &          PWLMXI(KLON)     ,PDQS(KLON)       ,PHUM(KLON)       ,
-     &          PQSAM(KLON)      ,PCPTS(KLON)      ,PWET(KLON)       ,
-     &          PRS0(KLON)
+USE YOEVEG   , ONLY : RCVC     ,RVLT     ,RVRAD    ,RCEPSW   ,&
+            &REPSR    ,RVROOTSA
+USE YOESOIL  , ONLY : RWPWP    ,RQWEVAP  ,RQWSBCR
+USE YOMCST   , ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+            &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLEVS
+INTEGER_M :: KLON
+
+LOGICAL   LDLAND(KLON)
+REAL_B ::      PQM1(KLON,KLEV)  ,PAPHM1(KLON,KLEV+1)
+REAL_B ::      PTSM1M(KLON)     ,&
+          &PWSAM1M(KLON,KLEVS),&
+          &PSRFL(KLON)      ,&
+          &PWLMX(KLON)      ,PQS(KLON)        ,&
+          &PWLMXI(KLON)     ,PDQS(KLON)       ,PHUM(KLON)       ,&
+          &PQSAM(KLON)      ,PCPTS(KLON)      ,PWET(KLON)       ,&
+          &PRS0(KLON)
 
 !*    LOCAL STORAGE
 !     ----- -------
 
-      LOGICAL LO, LO1
+LOGICAL LO, LO1
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: RTICECU, ZA1, ZA2, ZA3, ZCOR, ZRSI, ZSOIL, ZSRFL, ZWROOT
+
 
 
 !     ------------------------------------------------------------------
@@ -105,9 +125,9 @@
 !*       1.     INITIALIZE CONSTANTS
 !               ---------- ----------
 
-      ZA1 = 0.19
-      ZA2 = 1128.
-      ZA3 = 30.8
+ZA1 = 0.19_JPRB
+ZA2 = 1128._JPRB
+ZA3 = 30.8_JPRB
 
 
 !     ------------------------------------------------------------------
@@ -119,46 +139,46 @@
 !          2.1   COMPUTE FRACTIONAL SURFACE COVERAGES
 
 
-      DO JL=KIDIA,KFDIA
+DO JL=KIDIA,KFDIA
 
-        PWLMXI(JL)=1./PWLMX(JL)
-      ENDDO
+  PWLMXI(JL)=_ONE_/PWLMX(JL)
+ENDDO
 
 !*         2.2   SATURATION PARAMETERS,
 !*               RELATIVE HUMIDITY OVER THE BARE LAND PART
 !*               AND VIRTUAL TEMPERATURE AT THE SURFACE.
 
 
-      DO JL=KIDIA,KFDIA
-        PQS(JL)=FOEEW(PTSM1M(JL))/PAPHM1(JL,KLEV+1)
-        ZCOR=1./(1.-RETV  *PQS(JL))
-        PQS(JL)=PQS(JL)*ZCOR
-        PDQS(JL)=PQS(JL)*ZCOR*FOEDESU(PTSM1M(JL))
-        PHUM(JL)=0.5*(1.-COS(PWSAM1M(JL,1)*RQWSBCR))
-        IF (.NOT. LDLAND(JL)) THEN
-          PQSAM(JL)=PQS(JL)
-        ENDIF
-        PCPTS(JL)=PTSM1M(JL)*RCPD*(1.+RVTMP2*PQSAM(JL))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PQS(JL)=FOEEW(PTSM1M(JL))/PAPHM1(JL,KLEV+1)
+  ZCOR=_ONE_/(_ONE_-RETV  *PQS(JL))
+  PQS(JL)=PQS(JL)*ZCOR
+  PDQS(JL)=PQS(JL)*ZCOR*FOEDESU(PTSM1M(JL))
+  PHUM(JL)=_HALF_*(_ONE_-COS(PWSAM1M(JL,1)*RQWSBCR))
+  IF (.NOT. LDLAND(JL)) THEN
+    PQSAM(JL)=PQS(JL)
+  ENDIF
+  PCPTS(JL)=PTSM1M(JL)*RCPD*(_ONE_+RVTMP2*PQSAM(JL))
+ENDDO
 
 !*         2.3   DEFINITION OF THE STOMATAL RESISTANCE
 
 
-      DO JL=KIDIA,KFDIA
-        ZWROOT=PWSAM1M(JL,1)*RVROOTSA(1)+
-     &   PWSAM1M(JL,2)*RVROOTSA(2)+
-     &   PWSAM1M(JL,3)*RVROOTSA(3)+
-     &   PWSAM1M(JL,4)*RVROOTSA(4)
-        ZSOIL=MAX(RCEPSW,MIN(1.,(ZWROOT-RWPWP)*RQWEVAP))
-        ZSRFL=MAX(REPSR,PSRFL(JL)*RVRAD)
-        ZRSI=1.-ZA1*LOG((ZA2+ZSRFL)/(ZA3+ZSRFL))
-        PRS0(JL)=(RCVC/RVLT)*1./ZRSI
-        IF (PQM1(JL,KLEV).GT.PQS(JL)) THEN
-          PWET(JL)=0.
-        ELSE
-          PWET(JL)=PRS0(JL)/ZSOIL
-        ENDIF
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZWROOT=PWSAM1M(JL,1)*RVROOTSA(1)+&
+   &PWSAM1M(JL,2)*RVROOTSA(2)+&
+   &PWSAM1M(JL,3)*RVROOTSA(3)+&
+   &PWSAM1M(JL,4)*RVROOTSA(4)
+  ZSOIL=MAX(RCEPSW,MIN(_ONE_,(ZWROOT-RWPWP)*RQWEVAP))
+  ZSRFL=MAX(REPSR,PSRFL(JL)*RVRAD)
+  ZRSI=_ONE_-ZA1*LOG((ZA2+ZSRFL)/(ZA3+ZSRFL))
+  PRS0(JL)=(RCVC/RVLT)*_ONE_/ZRSI
+  IF (PQM1(JL,KLEV) > PQS(JL)) THEN
+    PWET(JL)=_ZERO_
+  ELSE
+    PWET(JL)=PRS0(JL)/ZSOIL
+  ENDIF
+ENDDO
 
-      RETURN
-      END SUBROUTINE VDFSURF
+RETURN
+END SUBROUTINE VDFSURF

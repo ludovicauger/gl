@@ -1,4 +1,4 @@
-      SUBROUTINE COVANG(K1,K2,K3,K4,PCOSA)
+SUBROUTINE COVANG(K1,K2,K3,K4,PCOSA)
 
 !**** *COVANG* - Computes cosine of central angle on the sphere
 
@@ -44,24 +44,43 @@
 !      Modified 95-03-01 by M.Hamrud (F90 re-write)
 !     ------------------------------------------------------------------
 
-      USE YOMGC    , ONLY : GELAM    ,GELAT
-      USE YOMGEM   , ONLY : NSTAGP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMGEM   , ONLY : NSTAGP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: K1
+INTEGER_M :: K2
+INTEGER_M :: K3
+INTEGER_M :: K4
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCOSA
+
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDLA, ZDLO, ZLA1, ZLA2, ZLO1, ZLO2, ZSLA
+
 !     ------------------------------------------------------------------
 
 !*    1. Computations.
 !        -------------
 
-      ZLO1=GELAM(K1+NSTAGP(1))
-      ZLA1=GELAT( 1+NSTAGP(K2))
-      ZLO2=GELAM(K3+NSTAGP(1))
-      ZLA2=GELAT( 1+NSTAGP(K4))
-      ZSLA=ZLA1+ZLA2
-      ZDLA=ZLA1-ZLA2
-      ZDLO=ZLO1-ZLO2
-      PCOSA=.5*(COS(ZDLA)*(COS(ZDLO)+1)+COS(ZSLA)*(COS(ZDLO)-1))
-      PCOSA=MIN(MAX(-1.,PCOSA),1.)
+ZLO1=GELAM(K1+NSTAGP(1))
+ZLA1=GELAT( 1+NSTAGP(K2))
+ZLO2=GELAM(K3+NSTAGP(1))
+ZLA2=GELAT( 1+NSTAGP(K4))
+ZSLA=ZLA1+ZLA2
+ZDLA=ZLA1-ZLA2
+ZDLO=ZLO1-ZLO2
+PCOSA=_HALF_*(COS(ZDLA)*(COS(ZDLO)+1)+COS(ZSLA)*(COS(ZDLO)-1))
+PCOSA=MIN(MAX(-_ONE_,PCOSA),_ONE_)
 
-      RETURN
-      END SUBROUTINE COVANG
+RETURN
+END SUBROUTINE COVANG

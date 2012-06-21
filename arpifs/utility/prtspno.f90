@@ -1,4 +1,4 @@
-      SUBROUTINE PRTSPNO(KULOUT,KFLEV,KLEV,KNSMAX,CDVAR,PX)
+SUBROUTINE PRTSPNO(KULOUT,KFLEV,KLEV,KNSMAX,CDVAR,PX)
 #ifdef DOC
 
 !**** *PRTSPNO* - Print spectrum
@@ -43,28 +43,45 @@
 !        Original : 92-12-23
 !     ------------------------------------------------------------------
 #endif
-      REAL PX(KFLEV,0:KNSMAX)
-      CHARACTER*4 CDVAR
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KLEV
+INTEGER_M :: KNSMAX
+INTEGER_M :: KULOUT
+
+REAL_B :: PX(KFLEV,0:KNSMAX)
+CHARACTER*4 CDVAR
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I1, I2, J1, JLEV, JN
+
 !     ------------------------------------------------------------------
 
 !*       1.    Prints.
 !              -------
 
-      I1=(KNSMAX+1)/10
-      I2=MOD(KNSMAX+1,10)
-      DO JLEV=1,KLEV
-        DO J1=1,I1
-          WRITE(KULOUT,'(1X,A4,I3,10(2X,E10.4))')
-     &            CDVAR,JLEV,(PX(JLEV,(J1-1)*10+JN-1),JN=1,10)
-        ENDDO
-        WRITE(KULOUT,'(1X,A4,I3,10(2X,E10.4))')
-     &          CDVAR,JLEV,(PX(JLEV,I1*10+JN-1),JN=1,I2)
-      ENDDO
+I1=(KNSMAX+1)/10
+I2=MOD(KNSMAX+1,10)
+DO JLEV=1,KLEV
+  DO J1=1,I1
+    WRITE(KULOUT,'(1X,A4,I3,10(2X,E10.4))')&
+     &CDVAR,JLEV,(PX(JLEV,(J1-1)*10+JN-1),JN=1,10)
+  ENDDO
+  WRITE(KULOUT,'(1X,A4,I3,10(2X,E10.4))')&
+   &CDVAR,JLEV,(PX(JLEV,I1*10+JN-1),JN=1,I2)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRTSPNO
+RETURN
+END SUBROUTINE PRTSPNO
+
 
 
 

@@ -1,8 +1,8 @@
-      SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,KPKTBUF,
-     &                    PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,
-     &                    KBINL,KLEN,KLA,KL0,
-     &                    PDLAT,PDLO,PDLO1,PDLO2,PDLO3,
-     &                    PWXX)
+SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,KPKTBUF,&
+                    &PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,&
+                    &KBINL,KLEN,KLA,KL0,&
+                    &PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
+                    &PWXX)
 
 #ifdef DOC
 !**** *SUHOWLSM* - Compute the weights of nearest points.
@@ -133,424 +133,431 @@
 
 !--------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !     DUMMY:
-      INTEGER,INTENT(IN) :: KDGSA,KDGEN,KFRSTLOFF
-      REAL,INTENT(IN) :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
-      INTEGER,INTENT(IN) :: KAFPB,KPKTBUF
-      REAL,INTENT(IN) :: PTMERGL
-      REAL,INTENT(IN) :: PTSIN(KAFPB*KPKTBUF)
-      REAL,INTENT(IN) :: PLSMIN(KAFPB*KPKTBUF)
-      REAL,INTENT(IN) :: PTSOUT(KLEN)
-      REAL,INTENT(IN) :: PLSMOUT(KLEN)
-      INTEGER,INTENT(IN) :: KLSIM,KBINL,KLEN
-      INTEGER,INTENT(IN) :: KLA(KLEN)
-      INTEGER,INTENT(IN) :: KL0(KLEN,0:3)
-      REAL,INTENT(IN) :: PDLAT(KLEN)
-      REAL,INTENT(IN) :: PDLO (KLEN)
-      REAL,INTENT(IN) :: PDLO1(KLEN)
-      REAL,INTENT(IN) :: PDLO2(KLEN)
-      REAL,INTENT(IN) :: PDLO3(KLEN)
-      REAL,INTENT(OUT) :: PWXX(KLEN,1:12)
+INTEGER_M,INTENT(IN) :: KDGSA,KDGEN,KFRSTLOFF
+REAL_B,INTENT(IN) :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
+INTEGER_M,INTENT(IN) :: KAFPB,KPKTBUF
+REAL_B,INTENT(IN) :: PTMERGL
+REAL_B,INTENT(IN) :: PTSIN(KAFPB*KPKTBUF)
+REAL_B,INTENT(IN) :: PLSMIN(KAFPB*KPKTBUF)
+REAL_B,INTENT(IN) :: PTSOUT(KLEN)
+REAL_B,INTENT(IN) :: PLSMOUT(KLEN)
+INTEGER_M,INTENT(IN) :: KLSIM,KBINL,KLEN
+INTEGER_M,INTENT(IN) :: KLA(KLEN)
+INTEGER_M,INTENT(IN) :: KL0(KLEN,0:3)
+REAL_B,INTENT(IN) :: PDLAT(KLEN)
+REAL_B,INTENT(IN) :: PDLO (KLEN)
+REAL_B,INTENT(IN) :: PDLO1(KLEN)
+REAL_B,INTENT(IN) :: PDLO2(KLEN)
+REAL_B,INTENT(IN) :: PDLO3(KLEN)
+REAL_B,INTENT(OUT) :: PWXX(KLEN,1:12)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILA1G, ILA2G, ILA3G, ILAG, IMKIN1, IMKIN10,&
+             &IMKIN11, IMKIN12, IMKIN2, IMKIN3, IMKIN4, &
+             &IMKIN5, IMKIN6, IMKIN7, IMKIN8, IMKIN9, IMKOUT, &
+             &JLEN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO,&
+          &ZDLO1, ZDLO2, ZDLO3, ZDY, ZDY10, ZDY21, ZDY32, &
+          &ZEPSIL, ZWLSI1, ZWLSI10, ZWLSI11, ZWLSI12, &
+          &ZWLSI13, ZWLSI14, ZWLSI15, ZWLSI16, ZWLSI17, &
+          &ZWLSI2, ZWLSI3, ZWLSI4, ZWLSI5, ZWLSI6, ZWLSI7, &
+          &ZWLSI8, ZWLSI9, ZWXN, ZWXN0, ZWXN1, ZWXN2, &
+          &ZWXN3, ZWXNN, ZWXS, ZWXS0, ZWXS1, ZWXS2, &
+          &ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, ZWY3
+
 
 !     ---------------------------------------------------------------------
 
 !*       0. INITIAL SETTING.
 !           ----------------
 
-      ZEPSIL=1.E-5
+ZEPSIL=1.E-5_JPRB
 
 !     ---------------------------------------------------------------------
 
 !*       1. WEIGHTS FOR BILINEAR INTERPOLATION.
 !           -----------------------------------
 
-      IF (KBINL.EQ.1) THEN
+IF (KBINL == 1) THEN
 
-        DO JLEN = 1,KLEN
+  DO JLEN = 1,KLEN
 
 !          * Preliminary initialisation of ZWLSI1 to ZWLSI4, ZWLSI14, ZWLSI15,
 !            ZWLSI17.
 
-          ZWLSI1=1.
-          ZWLSI2=1.
-          ZWLSI3=1.
-          ZWLSI4=1.
+    ZWLSI1=_ONE_
+    ZWLSI2=_ONE_
+    ZWLSI3=_ONE_
+    ZWLSI4=_ONE_
 
-          ZWLSI14=0.
-          ZWLSI15=0.
-          ZWLSI17=0.
+    ZWLSI14=_ZERO_
+    ZWLSI15=_ZERO_
+    ZWLSI17=_ZERO_
 
 !          * Modification of ZWLSI1 to ZWLSI4, ZWLSI14, ZWLSI15,
 !            ZWLSI17 according to value of the land/sea/ice mask.
 
-          IF ( KLSIM .NE. 0 ) THEN
+    IF ( KLSIM  /=  0 ) THEN
 
-            IMKOUT=NINT(PLSMOUT(JLEN))
-            IF(IMKOUT.EQ.0)THEN
-              IMKOUT=1
-              IF(PTSOUT(JLEN).LE.PTMERGL.AND.KLSIM.EQ.2) IMKOUT=2
-            ELSE
-              IMKOUT=3
-            ENDIF
+      IMKOUT=NINT(PLSMOUT(JLEN))
+      IF(IMKOUT == 0)THEN
+        IMKOUT=1
+        IF(PTSOUT(JLEN) <= PTMERGL.AND.KLSIM == 2) IMKOUT=2
+      ELSE
+        IMKOUT=3
+      ENDIF
 
-            IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
-            IF(IMKIN1.EQ.0)THEN
-              IMKIN1=1
-              IF(PTSIN(KL0(JLEN,1)+1).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN1=2
-            ELSE
-              IMKIN1=3
-            ENDIF
+      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
+      IF(IMKIN1 == 0)THEN
+        IMKIN1=1
+        IF(PTSIN(KL0(JLEN,1)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN1=2
+      ELSE
+        IMKIN1=3
+      ENDIF
 
-            IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
-            IF(IMKIN2.EQ.0)THEN
-              IMKIN2=1
-              IF(PTSIN(KL0(JLEN,1)+2).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN2=2
-            ELSE
-              IMKIN2=3
-            ENDIF
+      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
+      IF(IMKIN2 == 0)THEN
+        IMKIN2=1
+        IF(PTSIN(KL0(JLEN,1)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN2=2
+      ELSE
+        IMKIN2=3
+      ENDIF
 
-            IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
-            IF(IMKIN3.EQ.0)THEN
-              IMKIN3=1
-              IF(PTSIN(KL0(JLEN,2)+1).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN3=2
-            ELSE
-              IMKIN3=3
-            ENDIF
+      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
+      IF(IMKIN3 == 0)THEN
+        IMKIN3=1
+        IF(PTSIN(KL0(JLEN,2)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN3=2
+      ELSE
+        IMKIN3=3
+      ENDIF
 
-            IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
-            IF(IMKIN4.EQ.0)THEN
-              IMKIN4=1
-              IF(PTSIN(KL0(JLEN,2)+2).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN4=2
-            ELSE
-              IMKIN4=3
-            ENDIF
+      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
+      IF(IMKIN4 == 0)THEN
+        IMKIN4=1
+        IF(PTSIN(KL0(JLEN,2)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN4=2
+      ELSE
+        IMKIN4=3
+      ENDIF
 
-            IF(IMKIN1.NE.IMKOUT) ZWLSI1=0.
-            IF(IMKIN2.NE.IMKOUT) ZWLSI2=0.
-            IF(IMKIN3.NE.IMKOUT) ZWLSI3=0.
-            IF(IMKIN4.NE.IMKOUT) ZWLSI4=0.
+      IF(IMKIN1 /= IMKOUT) ZWLSI1=_ZERO_
+      IF(IMKIN2 /= IMKOUT) ZWLSI2=_ZERO_
+      IF(IMKIN3 /= IMKOUT) ZWLSI3=_ZERO_
+      IF(IMKIN4 /= IMKOUT) ZWLSI4=_ZERO_
 
-          ENDIF
+    ENDIF
 
-          ZWLSI14=MIN(ZWLSI1+ZWLSI2,1.)
-          ZWLSI15=MIN(ZWLSI3+ZWLSI4,1.)
-          ZWLSI17=MIN(ZWLSI14+ZWLSI15,1.)
+    ZWLSI14=MIN(ZWLSI1+ZWLSI2,_ONE_)
+    ZWLSI15=MIN(ZWLSI3+ZWLSI4,_ONE_)
+    ZWLSI17=MIN(ZWLSI14+ZWLSI15,_ONE_)
 
 !          * Definite values for ZWLSI1 to ZWLSI4, ZWLSI14 and ZWLSI15.
 
-          ZWLSI1=1.-INT(ZWLSI14+ZEPSIL)*(1.-ZWLSI1)
-          ZWLSI2=1.-INT(ZWLSI14+ZEPSIL)*(1.-ZWLSI2)
-          ZWLSI3=1.-INT(ZWLSI15+ZEPSIL)*(1.-ZWLSI3)
-          ZWLSI4=1.-INT(ZWLSI15+ZEPSIL)*(1.-ZWLSI4)
+    ZWLSI1=_ONE_-INT(ZWLSI14+ZEPSIL)*(_ONE_-ZWLSI1)
+    ZWLSI2=_ONE_-INT(ZWLSI14+ZEPSIL)*(_ONE_-ZWLSI2)
+    ZWLSI3=_ONE_-INT(ZWLSI15+ZEPSIL)*(_ONE_-ZWLSI3)
+    ZWLSI4=_ONE_-INT(ZWLSI15+ZEPSIL)*(_ONE_-ZWLSI4)
 
-          ZWLSI14=1.-INT(ZWLSI17+ZEPSIL)*(1.-ZWLSI14)
-          ZWLSI15=1.-INT(ZWLSI17+ZEPSIL)*(1.-ZWLSI15)
+    ZWLSI14=_ONE_-INT(ZWLSI17+ZEPSIL)*(_ONE_-ZWLSI14)
+    ZWLSI15=_ONE_-INT(ZWLSI17+ZEPSIL)*(_ONE_-ZWLSI15)
 
 !*         * Weights for bilinear interpolation.
 
-          ZWY=ZWLSI15*(1.+ZWLSI14*(PDLAT(JLEN)-1.))
-          ZCY=1.-ZWY
+    ZWY=ZWLSI15*(_ONE_+ZWLSI14*(PDLAT(JLEN)-_ONE_))
+    ZCY=_ONE_-ZWY
 
-          ZWXN=ZWLSI2*(1.+ZWLSI1*(PDLO1(JLEN)-1.))
-          ZCXN=1.-ZWXN
+    ZWXN=ZWLSI2*(_ONE_+ZWLSI1*(PDLO1(JLEN)-_ONE_))
+    ZCXN=_ONE_-ZWXN
 
-          ZWXS=ZWLSI4*(1.+ZWLSI3*(PDLO2(JLEN)-1.))
-          ZCXS=1.-ZWXS
+    ZWXS=ZWLSI4*(_ONE_+ZWLSI3*(PDLO2(JLEN)-_ONE_))
+    ZCXS=_ONE_-ZWXS
 
-          PWXX(JLEN,1)  = ZCXN*ZCY
-          PWXX(JLEN,2)  = ZWXN*ZCY
-          PWXX(JLEN,3)  = ZCXS*ZWY
-          PWXX(JLEN,4)  = ZWXS*ZWY
+    PWXX(JLEN,1)  = ZCXN*ZCY
+    PWXX(JLEN,2)  = ZWXN*ZCY
+    PWXX(JLEN,3)  = ZCXS*ZWY
+    PWXX(JLEN,4)  = ZWXS*ZWY
 
-        ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ---------------------------------------------------------------------
 
 !*       2. WEIGHTS FOR 12 POINTS INTERPOLATION. 
 !           ------------------------------------
 
-      IF (KBINL.EQ.0) THEN
+IF (KBINL == 0) THEN
 
-        DO JLEN = 1,KLEN
+  DO JLEN = 1,KLEN
 
 !          * Preliminary initialisation of ZWLSI1 to ZWLSI17.
 
-          ZWLSI1=1.
-          ZWLSI2=1.
-          ZWLSI3=1.
-          ZWLSI4=1.
-          ZWLSI5=1.
-          ZWLSI6=1.
-          ZWLSI7=1.
-          ZWLSI8=1.
-          ZWLSI9=1.
-          ZWLSI10=1.
-          ZWLSI11=1.
-          ZWLSI12=1.
+    ZWLSI1=_ONE_
+    ZWLSI2=_ONE_
+    ZWLSI3=_ONE_
+    ZWLSI4=_ONE_
+    ZWLSI5=_ONE_
+    ZWLSI6=_ONE_
+    ZWLSI7=_ONE_
+    ZWLSI8=_ONE_
+    ZWLSI9=_ONE_
+    ZWLSI10=_ONE_
+    ZWLSI11=_ONE_
+    ZWLSI12=_ONE_
 
-          ZWLSI13=0.
-          ZWLSI14=0.
-          ZWLSI15=0.
-          ZWLSI16=0.
-          ZWLSI17=0.
+    ZWLSI13=_ZERO_
+    ZWLSI14=_ZERO_
+    ZWLSI15=_ZERO_
+    ZWLSI16=_ZERO_
+    ZWLSI17=_ZERO_
 
 !          * Modification of ZWLSI1 to ZWLSI17
 !            according to value of the land/sea/ice mask.
 
-          IF ( KLSIM .NE. 0 ) THEN
+    IF ( KLSIM  /=  0 ) THEN
 
-            IMKOUT=NINT(PLSMOUT(JLEN))
-            IF(IMKOUT.EQ.0)THEN
-              IMKOUT=1
-              IF(PTSOUT(JLEN).LE.PTMERGL.AND.KLSIM.EQ.2) IMKOUT=2
-            ELSE
-              IMKOUT=3
-            ENDIF
+      IMKOUT=NINT(PLSMOUT(JLEN))
+      IF(IMKOUT == 0)THEN
+        IMKOUT=1
+        IF(PTSOUT(JLEN) <= PTMERGL.AND.KLSIM == 2) IMKOUT=2
+      ELSE
+        IMKOUT=3
+      ENDIF
 
-            IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
-            IF(IMKIN1.EQ.0)THEN
-              IMKIN1=1
-              IF(PTSIN(KL0(JLEN,1)+1).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN1=2
-            ELSE
-              IMKIN1=3
-            ENDIF
+      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
+      IF(IMKIN1 == 0)THEN
+        IMKIN1=1
+        IF(PTSIN(KL0(JLEN,1)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN1=2
+      ELSE
+        IMKIN1=3
+      ENDIF
 
-            IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
-            IF(IMKIN2.EQ.0)THEN
-              IMKIN2=1
-              IF(PTSIN(KL0(JLEN,1)+2).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN2=2
-            ELSE
-              IMKIN2=3
-            ENDIF
+      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
+      IF(IMKIN2 == 0)THEN
+        IMKIN2=1
+        IF(PTSIN(KL0(JLEN,1)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN2=2
+      ELSE
+        IMKIN2=3
+      ENDIF
 
-            IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
-            IF(IMKIN3.EQ.0)THEN
-              IMKIN3=1
-              IF(PTSIN(KL0(JLEN,2)+1).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN3=2
-            ELSE
-              IMKIN3=3
-            ENDIF
+      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
+      IF(IMKIN3 == 0)THEN
+        IMKIN3=1
+        IF(PTSIN(KL0(JLEN,2)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN3=2
+      ELSE
+        IMKIN3=3
+      ENDIF
 
-            IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
-            IF(IMKIN4.EQ.0)THEN
-              IMKIN4=1
-              IF(PTSIN(KL0(JLEN,2)+2).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN4=2
-            ELSE
-              IMKIN4=3
-            ENDIF
+      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
+      IF(IMKIN4 == 0)THEN
+        IMKIN4=1
+        IF(PTSIN(KL0(JLEN,2)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN4=2
+      ELSE
+        IMKIN4=3
+      ENDIF
 
-            IMKIN5=NINT(PLSMIN(KL0(JLEN,0)+1))
-            IF(IMKIN5.EQ.0)THEN
-              IMKIN5=1
-              IF(PTSIN(KL0(JLEN,0)+1).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN5=2
-            ELSE
-              IMKIN5=3
-            ENDIF
+      IMKIN5=NINT(PLSMIN(KL0(JLEN,0)+1))
+      IF(IMKIN5 == 0)THEN
+        IMKIN5=1
+        IF(PTSIN(KL0(JLEN,0)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN5=2
+      ELSE
+        IMKIN5=3
+      ENDIF
 
-            IMKIN6=NINT(PLSMIN(KL0(JLEN,0)+2))
-            IF(IMKIN6.EQ.0)THEN
-              IMKIN6=1
-              IF(PTSIN(KL0(JLEN,0)+2).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN6=2
-            ELSE
-              IMKIN6=3
-            ENDIF
+      IMKIN6=NINT(PLSMIN(KL0(JLEN,0)+2))
+      IF(IMKIN6 == 0)THEN
+        IMKIN6=1
+        IF(PTSIN(KL0(JLEN,0)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN6=2
+      ELSE
+        IMKIN6=3
+      ENDIF
 
-            IMKIN7=NINT(PLSMIN(KL0(JLEN,1)))
-            IF(IMKIN7.EQ.0)THEN
-              IMKIN7=1
-              IF(PTSIN(KL0(JLEN,1)).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN7=2
-            ELSE
-              IMKIN7=3
-            ENDIF
+      IMKIN7=NINT(PLSMIN(KL0(JLEN,1)))
+      IF(IMKIN7 == 0)THEN
+        IMKIN7=1
+        IF(PTSIN(KL0(JLEN,1)) <= PTMERGL.AND.KLSIM == 2)IMKIN7=2
+      ELSE
+        IMKIN7=3
+      ENDIF
 
-            IMKIN8=NINT(PLSMIN(KL0(JLEN,1)+3))
-            IF(IMKIN8.EQ.0)THEN
-              IMKIN8=1
-              IF(PTSIN(KL0(JLEN,1)+3).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN8=2
-            ELSE
-              IMKIN8=3
-            ENDIF
+      IMKIN8=NINT(PLSMIN(KL0(JLEN,1)+3))
+      IF(IMKIN8 == 0)THEN
+        IMKIN8=1
+        IF(PTSIN(KL0(JLEN,1)+3) <= PTMERGL.AND.KLSIM == 2)IMKIN8=2
+      ELSE
+        IMKIN8=3
+      ENDIF
 
-            IMKIN9=NINT(PLSMIN(KL0(JLEN,2)))
-            IF(IMKIN9.EQ.0)THEN
-              IMKIN9=1
-              IF(PTSIN(KL0(JLEN,2)).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN9=2
-            ELSE
-              IMKIN9=3
-            ENDIF
+      IMKIN9=NINT(PLSMIN(KL0(JLEN,2)))
+      IF(IMKIN9 == 0)THEN
+        IMKIN9=1
+        IF(PTSIN(KL0(JLEN,2)) <= PTMERGL.AND.KLSIM == 2)IMKIN9=2
+      ELSE
+        IMKIN9=3
+      ENDIF
 
-            IMKIN10=NINT(PLSMIN(KL0(JLEN,2)+3))
-            IF(IMKIN10.EQ.0)THEN
-              IMKIN10=1
-              IF(PTSIN(KL0(JLEN,2)+3).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN10=2
-            ELSE
-              IMKIN10=3
-            ENDIF
+      IMKIN10=NINT(PLSMIN(KL0(JLEN,2)+3))
+      IF(IMKIN10 == 0)THEN
+        IMKIN10=1
+        IF(PTSIN(KL0(JLEN,2)+3) <= PTMERGL.AND.KLSIM == 2)IMKIN10=2
+      ELSE
+        IMKIN10=3
+      ENDIF
 
-            IMKIN11=NINT(PLSMIN(KL0(JLEN,3)+1))
-            IF(IMKIN11.EQ.0)THEN
-              IMKIN11=1
-              IF(PTSIN(KL0(JLEN,3)+1).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN11=2
-            ELSE
-              IMKIN11=3
-            ENDIF
+      IMKIN11=NINT(PLSMIN(KL0(JLEN,3)+1))
+      IF(IMKIN11 == 0)THEN
+        IMKIN11=1
+        IF(PTSIN(KL0(JLEN,3)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN11=2
+      ELSE
+        IMKIN11=3
+      ENDIF
 
-            IMKIN12=NINT(PLSMIN(KL0(JLEN,3)+2))
-            IF(IMKIN12.EQ.0)THEN
-              IMKIN12=1
-              IF(PTSIN(KL0(JLEN,3)+2).LE.PTMERGL.AND.KLSIM.EQ.2)
-     &         IMKIN12=2
-            ELSE
-              IMKIN12=3
-            ENDIF
+      IMKIN12=NINT(PLSMIN(KL0(JLEN,3)+2))
+      IF(IMKIN12 == 0)THEN
+        IMKIN12=1
+        IF(PTSIN(KL0(JLEN,3)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN12=2
+      ELSE
+        IMKIN12=3
+      ENDIF
 
-            IF(IMKIN1.NE.IMKOUT) ZWLSI1=0.
-            IF(IMKIN2.NE.IMKOUT) ZWLSI2=0.
-            IF(IMKIN3.NE.IMKOUT) ZWLSI3=0.
-            IF(IMKIN4.NE.IMKOUT) ZWLSI4=0.
-            IF(IMKIN5.NE.IMKOUT) ZWLSI5=0.
-            IF(IMKIN6.NE.IMKOUT) ZWLSI6=0.
-            IF(IMKIN7.NE.IMKOUT) ZWLSI7=0.
-            IF(IMKIN8.NE.IMKOUT) ZWLSI8=0.
-            IF(IMKIN9.NE.IMKOUT) ZWLSI9=0.
-            IF(IMKIN10.NE.IMKOUT) ZWLSI10=0.
-            IF(IMKIN11.NE.IMKOUT) ZWLSI11=0.
-            IF(IMKIN12.NE.IMKOUT) ZWLSI12=0.
+      IF(IMKIN1 /= IMKOUT) ZWLSI1=_ZERO_
+      IF(IMKIN2 /= IMKOUT) ZWLSI2=_ZERO_
+      IF(IMKIN3 /= IMKOUT) ZWLSI3=_ZERO_
+      IF(IMKIN4 /= IMKOUT) ZWLSI4=_ZERO_
+      IF(IMKIN5 /= IMKOUT) ZWLSI5=_ZERO_
+      IF(IMKIN6 /= IMKOUT) ZWLSI6=_ZERO_
+      IF(IMKIN7 /= IMKOUT) ZWLSI7=_ZERO_
+      IF(IMKIN8 /= IMKOUT) ZWLSI8=_ZERO_
+      IF(IMKIN9 /= IMKOUT) ZWLSI9=_ZERO_
+      IF(IMKIN10 /= IMKOUT) ZWLSI10=_ZERO_
+      IF(IMKIN11 /= IMKOUT) ZWLSI11=_ZERO_
+      IF(IMKIN12 /= IMKOUT) ZWLSI12=_ZERO_
 
-          ENDIF
+    ENDIF
 
-          ZWLSI13=MIN(ZWLSI5+ZWLSI6,1.)
-          ZWLSI14=MIN(ZWLSI7+ZWLSI1+ZWLSI2+ZWLSI8,1.)
-          ZWLSI15=MIN(ZWLSI9+ZWLSI3+ZWLSI4+ZWLSI10,1.)
-          ZWLSI16=MIN(ZWLSI11+ZWLSI12,1.)
-          ZWLSI17=MIN(ZWLSI13+ZWLSI14+ZWLSI15+ZWLSI16,1.)
+    ZWLSI13=MIN(ZWLSI5+ZWLSI6,_ONE_)
+    ZWLSI14=MIN(ZWLSI7+ZWLSI1+ZWLSI2+ZWLSI8,_ONE_)
+    ZWLSI15=MIN(ZWLSI9+ZWLSI3+ZWLSI4+ZWLSI10,_ONE_)
+    ZWLSI16=MIN(ZWLSI11+ZWLSI12,_ONE_)
+    ZWLSI17=MIN(ZWLSI13+ZWLSI14+ZWLSI15+ZWLSI16,_ONE_)
 
 !          * Definite values for ZWLSI1 to ZWLSI16.
 
-          ZWLSI1=1.-INT(ZWLSI14+ZEPSIL)*(1.-ZWLSI1)
-          ZWLSI2=1.-INT(ZWLSI14+ZEPSIL)*(1.-ZWLSI2)
-          ZWLSI3=1.-INT(ZWLSI15+ZEPSIL)*(1.-ZWLSI3)
-          ZWLSI4=1.-INT(ZWLSI15+ZEPSIL)*(1.-ZWLSI4)
-          ZWLSI5=1.-INT(ZWLSI13+ZEPSIL)*(1.-ZWLSI5)
-          ZWLSI6=1.-INT(ZWLSI13+ZEPSIL)*(1.-ZWLSI6)
-          ZWLSI7=1.-INT(ZWLSI14+ZEPSIL)*(1.-ZWLSI7)
-          ZWLSI8=1.-INT(ZWLSI14+ZEPSIL)*(1.-ZWLSI8)
-          ZWLSI9=1.-INT(ZWLSI15+ZEPSIL)*(1.-ZWLSI9)
-          ZWLSI10=1.-INT(ZWLSI15+ZEPSIL)*(1.-ZWLSI10)
-          ZWLSI11=1.-INT(ZWLSI16+ZEPSIL)*(1.-ZWLSI11)
-          ZWLSI12=1.-INT(ZWLSI16+ZEPSIL)*(1.-ZWLSI12)
+    ZWLSI1=_ONE_-INT(ZWLSI14+ZEPSIL)*(_ONE_-ZWLSI1)
+    ZWLSI2=_ONE_-INT(ZWLSI14+ZEPSIL)*(_ONE_-ZWLSI2)
+    ZWLSI3=_ONE_-INT(ZWLSI15+ZEPSIL)*(_ONE_-ZWLSI3)
+    ZWLSI4=_ONE_-INT(ZWLSI15+ZEPSIL)*(_ONE_-ZWLSI4)
+    ZWLSI5=_ONE_-INT(ZWLSI13+ZEPSIL)*(_ONE_-ZWLSI5)
+    ZWLSI6=_ONE_-INT(ZWLSI13+ZEPSIL)*(_ONE_-ZWLSI6)
+    ZWLSI7=_ONE_-INT(ZWLSI14+ZEPSIL)*(_ONE_-ZWLSI7)
+    ZWLSI8=_ONE_-INT(ZWLSI14+ZEPSIL)*(_ONE_-ZWLSI8)
+    ZWLSI9=_ONE_-INT(ZWLSI15+ZEPSIL)*(_ONE_-ZWLSI9)
+    ZWLSI10=_ONE_-INT(ZWLSI15+ZEPSIL)*(_ONE_-ZWLSI10)
+    ZWLSI11=_ONE_-INT(ZWLSI16+ZEPSIL)*(_ONE_-ZWLSI11)
+    ZWLSI12=_ONE_-INT(ZWLSI16+ZEPSIL)*(_ONE_-ZWLSI12)
 
-          ZWLSI13=1.-INT(ZWLSI17+ZEPSIL)*(1.-ZWLSI13)
-          ZWLSI14=1.-INT(ZWLSI17+ZEPSIL)*(1.-ZWLSI14)
-          ZWLSI15=1.-INT(ZWLSI17+ZEPSIL)*(1.-ZWLSI15)
-          ZWLSI16=1.-INT(ZWLSI17+ZEPSIL)*(1.-ZWLSI16)
+    ZWLSI13=_ONE_-INT(ZWLSI17+ZEPSIL)*(_ONE_-ZWLSI13)
+    ZWLSI14=_ONE_-INT(ZWLSI17+ZEPSIL)*(_ONE_-ZWLSI14)
+    ZWLSI15=_ONE_-INT(ZWLSI17+ZEPSIL)*(_ONE_-ZWLSI15)
+    ZWLSI16=_ONE_-INT(ZWLSI17+ZEPSIL)*(_ONE_-ZWLSI16)
 
 !*         * Weights for 12 points interpolation.
 
-          ILA1G=KLA(JLEN)+KFRSTLOFF
-          ILAG =ILA1G-1
-          ILA2G=ILA1G+1
-          ILA3G=ILA1G+2
+    ILA1G=KLA(JLEN)+KFRSTLOFF
+    ILAG =ILA1G-1
+    ILA2G=ILA1G+1
+    ILA3G=ILA1G+2
 
-          ZDLAT = PDLAT(JLEN)
-          ZDY   = ZDLAT*(PLATIN(ILA2G)-PLATIN(ILA1G))
-          ZDY10 = PLATIN(ILA1G)-PLATIN(ILAG)
-          ZDY21 = PLATIN(ILA2G)-PLATIN(ILA1G)
-          ZDY32 = PLATIN(ILA3G)-PLATIN(ILA2G)
+    ZDLAT = PDLAT(JLEN)
+    ZDY   = ZDLAT*(PLATIN(ILA2G)-PLATIN(ILA1G))
+    ZDY10 = PLATIN(ILA1G)-PLATIN(ILAG)
+    ZDY21 = PLATIN(ILA2G)-PLATIN(ILA1G)
+    ZDY32 = PLATIN(ILA3G)-PLATIN(ILA2G)
 
 !*           -- L - polynom in x- direction; northern parallel
 
-          ZDLO1 = PDLO1(JLEN)
-          ZWXN3 = ZWLSI8*((1.+ZWLSI7*ZDLO1)*(1.+ZWLSI1*(ZDLO1-1.))
-     &     *(1.+ZWLSI2*(ZDLO1-2.)))/((1.+2.*ZWLSI7)*(1.+ZWLSI1))
-          ZWXN2 = ZWLSI2*((1.+ZWLSI7*ZDLO1)*(1.+ZWLSI1*(ZDLO1-1.))
-     &     *(1.+ZWLSI8*(ZDLO1-3.)))/((1.+ZWLSI7)*(1.-2.*ZWLSI8))
-          ZWXN1 = ZWLSI1*((1.+ZWLSI7*ZDLO1)*(1.+ZWLSI2*(ZDLO1-2.))
-     &     *(1.+ZWLSI8*(ZDLO1-3.)))/((1.-2.*ZWLSI2)*(1.-3.*ZWLSI8))
-          ZWXN0 = 1.-ZWXN1-ZWXN2-ZWXN3
+    ZDLO1 = PDLO1(JLEN)
+    ZWXN3 = ZWLSI8*((_ONE_+ZWLSI7*ZDLO1)*(_ONE_+ZWLSI1*(ZDLO1-_ONE_))&
+     &*(_ONE_+ZWLSI2*(ZDLO1-_TWO_)))/((_ONE_+_TWO_*ZWLSI7)*(_ONE_+ZWLSI1))
+    ZWXN2 = ZWLSI2*((_ONE_+ZWLSI7*ZDLO1)*(_ONE_+ZWLSI1*(ZDLO1-_ONE_))&
+     &*(_ONE_+ZWLSI8*(ZDLO1-3._JPRB)))/((_ONE_+ZWLSI7)*(_ONE_-_TWO_*ZWLSI8))
+    ZWXN1 = ZWLSI1*((_ONE_+ZWLSI7*ZDLO1)*(_ONE_+ZWLSI2*(ZDLO1-_TWO_))&
+     &*(_ONE_+ZWLSI8*(ZDLO1-3._JPRB)))/((_ONE_-_TWO_*ZWLSI2)*(_ONE_-3._JPRB* &
+      &ZWLSI8))
+    ZWXN0 = _ONE_-ZWXN1-ZWXN2-ZWXN3
 
 !*           -- L - polynom in x- direction; southern parallel
 
-          ZDLO2 = PDLO2(JLEN)
-          ZWXS3 = ZWLSI10*((1.+ZWLSI9*ZDLO2)*(1.+ZWLSI3*(ZDLO2-1.))
-     &     *(1.+ZWLSI4*(ZDLO2-2.)))/((1.+2.*ZWLSI9)*(1.+ZWLSI3))
-          ZWXS2 = ZWLSI4*((1.+ZWLSI9*ZDLO2)*(1.+ZWLSI3*(ZDLO2-1.))
-     &     *(1.+ZWLSI10*(ZDLO2-3.)))/((1.+ZWLSI9)*(1.-2.*ZWLSI10))
-          ZWXS1 = ZWLSI3*((1.+ZWLSI9*ZDLO2)*(1.+ZWLSI4*(ZDLO2-2.))
-     &     *(1.+ZWLSI10*(ZDLO2-3.)))/((1.-2.*ZWLSI4)*(1.-3.
-     &     *ZWLSI10))
-          ZWXS0 = 1.-ZWXS1-ZWXS2-ZWXS3
+    ZDLO2 = PDLO2(JLEN)
+    ZWXS3 = ZWLSI10*((_ONE_+ZWLSI9*ZDLO2)*(_ONE_+ZWLSI3*(ZDLO2-_ONE_))&
+     &*(_ONE_+ZWLSI4*(ZDLO2-_TWO_)))/((_ONE_+_TWO_*ZWLSI9)*(_ONE_+ZWLSI3))
+    ZWXS2 = ZWLSI4*((_ONE_+ZWLSI9*ZDLO2)*(_ONE_+ZWLSI3*(ZDLO2-_ONE_))&
+     &*(_ONE_+ZWLSI10*(ZDLO2-3._JPRB)))/((_ONE_+ZWLSI9)*(_ONE_-_TWO_*ZWLSI10))
+    ZWXS1 = ZWLSI3*((_ONE_+ZWLSI9*ZDLO2)*(_ONE_+ZWLSI4*(ZDLO2-_TWO_))&
+     &*(_ONE_+ZWLSI10*(ZDLO2-3._JPRB)))/((_ONE_-_TWO_*ZWLSI4)*(_ONE_-3._JPRB &
+     &*ZWLSI10))
+    ZWXS0 = _ONE_-ZWXS1-ZWXS2-ZWXS3
 
 !*           -- L - polynom in y- direction
 
-          ZWY3 = ZWLSI16*((1.+ZWLSI13*(ZDY+ZDY10-1.))*(1.+ZWLSI14*(ZDY
-     &     -1.))*(1.+ZWLSI15*(ZDY-ZDY21-1.)))/((1.+ZWLSI13*(ZDY10
-     &     +ZDY21+ZDY32-1.))*(1.+ZWLSI14*(ZDY21+ZDY32-1.))*(1.
-     &     +ZWLSI15*(ZDY32-1.)))
+    ZWY3 = ZWLSI16*((_ONE_+ZWLSI13*(ZDY+ZDY10-_ONE_))*(_ONE_+ZWLSI14*(ZDY &
+     &-_ONE_))*(_ONE_+ZWLSI15*(ZDY-ZDY21-_ONE_)))/((_ONE_+ZWLSI13*(ZDY10 &
+     &+ZDY21+ZDY32-_ONE_))*(_ONE_+ZWLSI14*(ZDY21+ZDY32-_ONE_))*(_ONE_ &
+     &+ZWLSI15*(ZDY32-_ONE_)))
 
-          ZWY2 = ZWLSI15*((1.+ZWLSI13*(ZDY+ZDY10-1.))*(1.+ZWLSI14*(ZDY
-     &     -1.))*(1.+ZWLSI16*(ZDY-ZDY21-ZDY32-1.)))/((1.+ZWLSI13
-     &     *(ZDY10+ZDY21-1.))*(1.+ZWLSI14*(ZDY21-1.))*(1.+ZWLSI16
-     &     *(-ZDY32-1.)))
+    ZWY2 = ZWLSI15*((_ONE_+ZWLSI13*(ZDY+ZDY10-_ONE_))*(_ONE_+ZWLSI14*(ZDY &
+     &-_ONE_))*(_ONE_+ZWLSI16*(ZDY-ZDY21-ZDY32-_ONE_)))/((_ONE_+ZWLSI13 &
+     &*(ZDY10+ZDY21-_ONE_))*(_ONE_+ZWLSI14*(ZDY21-_ONE_))*(_ONE_+ZWLSI16 &
+     &*(-ZDY32-_ONE_)))
 
-          ZWY1 = ZWLSI14*((1.+ZWLSI13*(ZDY+ZDY10-1.))*(1.+ZWLSI15*(ZDY
-     &     -ZDY21-1.))*(1.+ZWLSI16*(ZDY-ZDY21-ZDY32-1.)))/((1.
-     &     +ZWLSI13*(ZDY10-1.))*(1.+ZWLSI15*(-ZDY21-1.))*(1.
-     &     +ZWLSI16*(-ZDY21-ZDY32-1.)))
+    ZWY1 = ZWLSI14*((_ONE_+ZWLSI13*(ZDY+ZDY10-_ONE_))*(_ONE_+ZWLSI15*(ZDY &
+     &-ZDY21-_ONE_))*(_ONE_+ZWLSI16*(ZDY-ZDY21-ZDY32-_ONE_)))/((_ONE_ &
+     &+ZWLSI13*(ZDY10-_ONE_))*(_ONE_+ZWLSI15*(-ZDY21-_ONE_))*(_ONE_ &
+     &+ZWLSI16*(-ZDY21-ZDY32-_ONE_)))
 
-          ZWY0 = 1.-ZWY1-ZWY2-ZWY3
+    ZWY0 = _ONE_-ZWY1-ZWY2-ZWY3
 
 !*           -- linear parts for extreme rows
 
-          ZDLO = PDLO(JLEN)
-          ZWXNN=ZWLSI6*(1.+ZWLSI5*(ZDLO-1.))
-          ZCXNN=1.-ZWXNN
+    ZDLO = PDLO(JLEN)
+    ZWXNN=ZWLSI6*(_ONE_+ZWLSI5*(ZDLO-_ONE_))
+    ZCXNN=_ONE_-ZWXNN
 
-          ZDLO3=PDLO3(JLEN)
-          ZWXSS=ZWLSI12*(1.+ZWLSI11*(ZDLO3-1.))
-          ZCXSS=1.-ZWXSS
+    ZDLO3=PDLO3(JLEN)
+    ZWXSS=ZWLSI12*(_ONE_+ZWLSI11*(ZDLO3-_ONE_))
+    ZCXSS=_ONE_-ZWXSS
 
 !*           -- Weights for 12 points interpolation.
 
-          PWXX(JLEN,1)  = ZWXN1*ZWY1
-          PWXX(JLEN,2)  = ZWXN2*ZWY1
-          PWXX(JLEN,3)  = ZWXS1*ZWY2
-          PWXX(JLEN,4)  = ZWXS2*ZWY2
-          PWXX(JLEN,5)  = ZCXNN*ZWY0
-          PWXX(JLEN,6)  = ZWXNN*ZWY0
-          PWXX(JLEN,7)  = ZWXN0*ZWY1
-          PWXX(JLEN,8)  = ZWXN3*ZWY1
-          PWXX(JLEN,9)  = ZWXS0*ZWY2
-          PWXX(JLEN,10) = ZWXS3*ZWY2
-          PWXX(JLEN,11) = ZCXSS*ZWY3
-          PWXX(JLEN,12) = ZWXSS*ZWY3
+    PWXX(JLEN,1)  = ZWXN1*ZWY1
+    PWXX(JLEN,2)  = ZWXN2*ZWY1
+    PWXX(JLEN,3)  = ZWXS1*ZWY2
+    PWXX(JLEN,4)  = ZWXS2*ZWY2
+    PWXX(JLEN,5)  = ZCXNN*ZWY0
+    PWXX(JLEN,6)  = ZWXNN*ZWY0
+    PWXX(JLEN,7)  = ZWXN0*ZWY1
+    PWXX(JLEN,8)  = ZWXN3*ZWY1
+    PWXX(JLEN,9)  = ZWXS0*ZWY2
+    PWXX(JLEN,10) = ZWXS3*ZWY2
+    PWXX(JLEN,11) = ZCXSS*ZWY3
+    PWXX(JLEN,12) = ZWXSS*ZWY3
 
-        ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ---------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUHOWLSM
+RETURN
+END SUBROUTINE SUHOWLSM
+
 
 

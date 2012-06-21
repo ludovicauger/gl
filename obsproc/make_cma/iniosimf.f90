@@ -1,7 +1,7 @@
-      SUBROUTINE INIOSIMF(CDRUN,
-     &                    KSLOT,
-     &                    PREPORT,KREPORT,
-     &                    PIGLOSIM,KIGLOSIM,KIGLSIMP,KNOISIMM)
+SUBROUTINE INIOSIMF(CDRUN,&
+                    &KSLOT,&
+                    &PREPORT,KREPORT,&
+                    &PIGLOSIM,KIGLOSIM,KIGLSIMP,KNOISIMM)
 
 !**** SUBROUTINE INIOSIMF - INITIALISE OF OUTPUT SIM. OBS. FILE
 
@@ -44,30 +44,42 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMSIM   , ONLY : NMXGISML ,NMXGRSML ,NMXSRL
-      USE YOMSIMF  , ONLY : NSIDDRL
-      USE YOMGLP   , ONLY : NANDAT   ,NANTIM
-      USE YOMCIOD  , ONLY : CSIMUIO
-      USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE YOMSIM   , ONLY : NMXGISML ,NMXGRSML ,NMXSRL
+USE YOMSIMF  , ONLY : NSIDDRL
+USE YOMGLP   , ONLY : NANDAT   ,NANTIM
+USE YOMCIOD  , ONLY : CSIMUIO
+USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIGLSIMP
+INTEGER_M :: KNOISIMM
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC   (       2)
+REAL_B ::ZREC   (       2),PREPORT(NMXSRL  ) , PIGLOSIM(NMXGRSML)
 
-     & ,PREPORT(NMXSRL  ) , PIGLOSIM(NMXGRSML)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & IREC   (       2)
+INTEGER_M ::IREC   (       2),KREPORT(NMXSRL  ) , KIGLOSIM(NMXGISML)
 
-     & ,KREPORT(NMXSRL  ) , KIGLOSIM(NMXGISML)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 
 !-----------------------------------------------------------------------
 
@@ -80,46 +92,46 @@
 !        1.             OUTPUT SIM. OBS. FILE
 !                       ---------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE INIOSIMF'')')
-      WRITE(NOUT,'('' OUTPUT SIM. OBS. FILE INITIALISATION'')')
+WRITE(NOUT,'(''0SUBROUTINE INIOSIMF'')')
+WRITE(NOUT,'('' OUTPUT SIM. OBS. FILE INITIALISATION'')')
 
 !*          1.1         OPEN OUTPUT SIM. OBS. UNIT
 
-      IAUNIT   = 0
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NSIMUIO(KSLOT)
-      CLUNIT   = CSIMUIO(KSLOT)
-      CLFILEN  = 'ORDINARY'
-      IFILETYP = NFILETYP( 2)
-      IORQTYP  = NIORQTYP( 6)
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IAUNIT)
-      NSIMUIO(KSLOT) = IUNIT
+IAUNIT   = 0
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NSIMUIO(KSLOT)
+CLUNIT   = CSIMUIO(KSLOT)
+CLFILEN  = 'ORDINARY'
+IFILETYP = NFILETYP( 2)
+IORQTYP  = NIORQTYP( 6)
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IAUNIT)
+NSIMUIO(KSLOT) = IUNIT
 
 !*          1.2         STORE DDR
 
-      ZREC(1)  = NANDAT
-      ZREC(2)  = NANTIM
+ZREC(1)  = NANDAT
+ZREC(2)  = NANTIM
 
 !*          1.2.1       WRITE IT
 
-      IUNIT    = NSIMUIO(KSLOT)
-      CLUNIT   = CSIMUIO(KSLOT)
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP(21)
-      CLFILEN  = 'ORDINARY'
-      IFILETYP = NFILETYP( 6)
-      ILENIN   = NSIDDRL
-      ILENOUT  = ILENIN
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,
-     &           ZREC   ,ILENIN  ,ILENOUT,IUNITS        )
+IUNIT    = NSIMUIO(KSLOT)
+CLUNIT   = CSIMUIO(KSLOT)
+IUNITS   = 0
+IORQTYP  = NIORQTYP(21)
+CLFILEN  = 'ORDINARY'
+IFILETYP = NFILETYP( 6)
+ILENIN   = NSIDDRL
+ILENOUT  = ILENIN
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT ,CLUNIT,&
+           &ZREC   ,ILENIN  ,ILENOUT,IUNITS        )
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INIOSIMF
+RETURN
+END SUBROUTINE INIOSIMF
+
 

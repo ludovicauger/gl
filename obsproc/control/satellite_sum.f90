@@ -1,18 +1,4 @@
-      subroutine satellite_sum(log_io, 
-     &     KSATIDS, KNOSATOB, len_v,
-     &     nproc, myproc)
-
-!     USE COMRUN , ONLY : LMPP
-
-!-- 2/10/95
-
-!     implicit none
-!     integer, intent(in)    :: log_io
-!     integer, intent(in)    :: len_v
-!     integer, intent(inout) :: KSATIDS(len_v)
-!     integer, intent(inout) :: KNOSATOB(len_v)
-!     integer, intent(in)    :: nproc, myproc
-! === END OF INTERFACE BLOCK ===
+subroutine satellite_sum(log_io, KSATIDS, KNOSATOB, len_v,nproc, myproc)
 
 !     integer datatype
 !     parameter (datatype = 1)  ! Integer 
@@ -106,7 +92,7 @@
 !             KNOSATOB(ifree) = KNOSATOB(ifree) + NSATS
 !             if (ifree > ilast) ilast = ifree
 !           enddo
-!              
+
 !         endif
 !       enddo
 
@@ -170,7 +156,7 @@
 !    &   1, msgtag + 1,    ! broadcaster=1, tag=msgtag + 1
 !    &   0, 0,   0,        ! comm, sync, block
 !    &   error_code)
-!        
+
 !     else
 
 !       call mpe_send(
@@ -213,8 +199,34 @@
 !     call endrun
 
 !     END
-      write(log_io,*)'*** Error in satellite_sum'
-      write(log_io,*)'    Should have never been called'
-      call endrun
-      return
-      END
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNOSATOB
+INTEGER_M :: KSATIDS
+INTEGER_M :: len_v
+INTEGER_M :: log_io
+INTEGER_M :: myproc
+INTEGER_M :: nproc
+
+
+!     USE COMRUN , ONLY : LMPP
+
+!-- 2/10/95
+
+!     implicit none
+!     integer, intent(in)    :: log_io
+!     integer, intent(in)    :: len_v
+!     integer, intent(inout) :: KSATIDS(len_v)
+!     integer, intent(inout) :: KNOSATOB(len_v)
+!     integer, intent(in)    :: nproc, myproc
+! === END OF INTERFACE BLOCK ===
+write(log_io,*)'*** Error in satellite_sum'
+write(log_io,*)'    Should have never been called'
+call endrun
+return
+END

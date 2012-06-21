@@ -1,9 +1,10 @@
-      SUBROUTINE UPDSPTAD(CDCONF,KM,POA1,POA2)
+SUBROUTINE UPDSPTAD(CDCONF,KM,POA1,POA2)
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NLED2    ,NLED4    ,
-     &            NLED5
-      USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NLED2    ,NLED4    ,NLED5
+USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
 
 #ifdef DOC
 
@@ -50,24 +51,35 @@
 !        L. Isaksen : Adapted for Message Passing
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL POA1(NLED4,NLED2),       POA2(NLED4,NLED5)
-      CHARACTER*1 CDCONF
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+
+
+REAL_B :: POA1(NLED4,NLED2),       POA2(NLED4,NLED5)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV1, IPS1, ITHER1, IVOR1
+
+
+INTERFACE
 #include "updsptbad.h"
 #include "updsptb1ad.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*       0.    PREAMBLE
 !              --------
 
-      IF (CDCONF.NE.'T') CALL ABOR1(' WRONG CONFIGURATION IN UPDSPTAD')
+IF (CDCONF /= 'T') CALL ABOR1(' WRONG CONFIGURATION IN UPDSPTAD')
 
-      POA1(:,:)=0.
-      POA2(:,:)=0.
+POA1(:,:)=_ZERO_
+POA2(:,:)=_ZERO_
 
 
 !*       1.    UPDATE FIELDS FROM YOMSPTT
@@ -76,24 +88,24 @@
 
 !*       1.1      VORTICITY AND DIVERGENCE.
 
-      IVOR1=1
-      CALL UPDSPTBAD(KM,NFLEVL,POA2(1,IVOR1),SPTVOR)
-      IDIV1=2*NFLEVL+1
-      CALL UPDSPTBAD(KM,NFLEVL,POA2(1,IDIV1),SPTDIV)
+IVOR1=1
+CALL UPDSPTBAD(KM,NFLEVL,POA2(1,IVOR1),SPTVOR)
+IDIV1=2*NFLEVL+1
+CALL UPDSPTBAD(KM,NFLEVL,POA2(1,IDIV1),SPTDIV)
 
 !*       1.2   SURFACE PRESSURE.
 
-      IPS1=4*NFLEVL+1
-      CALL UPDSPTB1AD(KM,POA1(1,IPS1),SPTSP)
+IPS1=4*NFLEVL+1
+CALL UPDSPTB1AD(KM,POA1(1,IPS1),SPTSP)
 
 !*       1.3   TEMPERATURE.
 
-      IF (NFTHER.GE.1) THEN
-        ITHER1=2+4*NFLEVL+1
-        CALL UPDSPTBAD(KM,NFLEVL,POA1(1,ITHER1),SPTT)
-      ENDIF
+IF (NFTHER >= 1) THEN
+  ITHER1=2+4*NFLEVL+1
+  CALL UPDSPTBAD(KM,NFLEVL,POA1(1,ITHER1),SPTT)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDSPTAD
+RETURN
+END SUBROUTINE UPDSPTAD

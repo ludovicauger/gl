@@ -1,7 +1,11 @@
-      MODULE YEMCVA
+MODULE YEMCVA
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !      YOMCVA
@@ -16,11 +20,11 @@
 !CC _________________________________________________________________
 
 
-      INTEGER,ALLOCATABLE:: NVA1D(:,:) 
+INTEGER_M,ALLOCATABLE:: NVA1D(:,:)
 
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YEMCVA
+END MODULE YEMCVA

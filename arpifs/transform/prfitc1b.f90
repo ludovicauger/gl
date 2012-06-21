@@ -1,6 +1,6 @@
-      SUBROUTINE PRFITC1B(KM,KNSMAX,KNSPEC2,KNLEI1
-     &                   ,KFIRST,KLAST,KLASTSUR,KNLCM
-     &                   ,KNASM0,PSPEC,PIA)
+SUBROUTINE PRFITC1B(KM,KNSMAX,KNSPEC2,KNLEI1 &
+                   &,KFIRST,KLAST,KLASTSUR,KNLCM &
+                   &,KNASM0,PSPEC,PIA)
 #ifdef DOC
 
 !**** *PRFITC1B* - Prepare spectral fields for inverse Legendre transform
@@ -74,15 +74,23 @@
 !          - rewriting according to F90 norms.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 !     INPUT:
-      INTEGER,INTENT(IN) :: KM,KNSMAX,KNSPEC2,KNLEI1
-      INTEGER,INTENT(IN) :: KFIRST,KLAST,KLASTSUR
-      INTEGER,INTENT(IN) :: KNLCM(0:KNSMAX)
-      INTEGER,INTENT(IN) :: KNASM0(0:KNSMAX)
-      REAL,INTENT(IN) :: PSPEC(KFIRST:KLASTSUR,KNSPEC2)
+INTEGER_M,INTENT(IN) :: KM,KNSMAX,KNSPEC2,KNLEI1
+INTEGER_M,INTENT(IN) :: KFIRST,KLAST,KLASTSUR
+INTEGER_M,INTENT(IN) :: KNLCM(0:KNSMAX)
+INTEGER_M,INTENT(IN) :: KNASM0(0:KNSMAX)
+REAL_B,INTENT(IN) :: PSPEC(KFIRST:KLASTSUR,KNSPEC2)
 !     OUTPUT:
-      REAL,INTENT(OUT) :: PIA(KNLEI1,2*(KLAST-KFIRST+1))
+REAL_B,INTENT(OUT) :: PIA(KNLEI1,2*(KLAST-KFIRST+1))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JFLD, JJ, JK
+
 !     Interface not yet done.
 
 !     ------------------------------------------------------------------
@@ -90,26 +98,27 @@
 !*       1.    EXTRACT FIELDS FROM SPECTRAL ARRAYS.
 !              ------------------------------------
 
-      DO JJ=1,KNLCM(KM)
-        INM=KNASM0(KM)+(KNLCM(KM)-JJ)*2
+DO JJ=1,KNLCM(KM)
+  INM=KNASM0(KM)+(KNLCM(KM)-JJ)*2
 !DIR$ IVDEP
-        DO JFLD=KFIRST,KLAST
-          IR=2*(JFLD-KFIRST)+1
-          II=IR+1
-          PIA(JJ+2,IR)=PSPEC(JFLD,INM  )
-          PIA(JJ+2,II)=PSPEC(JFLD,INM+1)
-        ENDDO
-      ENDDO
+  DO JFLD=KFIRST,KLAST
+    IR=2*(JFLD-KFIRST)+1
+    II=IR+1
+    PIA(JJ+2,IR)=PSPEC(JFLD,INM  )
+    PIA(JJ+2,II)=PSPEC(JFLD,INM+1)
+  ENDDO
+ENDDO
 
-      DO JK=1,2*(KLAST-KFIRST+1)
-        PIA(1,JK)=0.0
-        PIA(2,JK)=0.0
-        PIA(KNLCM(KM)+3,JK)=0.0
-      ENDDO
+DO JK=1,2*(KLAST-KFIRST+1)
+  PIA(1,JK)=_ZERO_
+  PIA(2,JK)=_ZERO_
+  PIA(KNLCM(KM)+3,JK)=_ZERO_
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRFITC1B
+RETURN
+END SUBROUTINE PRFITC1B
+
 
 

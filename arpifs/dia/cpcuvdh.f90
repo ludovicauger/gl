@@ -1,4 +1,4 @@
-      SUBROUTINE CPCUVDH
+SUBROUTINE CPCUVDH
 !****
 !     ------------------------------------------------------------------
 
@@ -40,41 +40,48 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTOP
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMLDDH  , ONLY : LHDLIST
-      USE YOMMDDH  , ONLY : VDHV0    ,VDHV1    ,VDHF0    ,VDHF1    ,
-     &            NVDHCT2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NSTOP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMLDDH  , ONLY : LHDLIST
+USE YOMMDDH  , ONLY : VDHV0    ,VDHV1    ,VDHF0    ,VDHF1    ,NVDHCT2
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
 
 !     ------------------------------------------------------------------
 !*
-      IF ( NSTEP.LT.0 ) RETURN
+IF ( NSTEP < 0 ) RETURN
 !     ------------------------------------------------------------------
 !     1.- RECOPIE VALEUR INITIALE
-      IF ( NSTEP.EQ.0 ) THEN
-        DO JLEV = 1, NFLEVG
-          VDHV0(JLEV) = VDHV1(JLEV)
-        ENDDO
-        IF ( LHDLIST ) THEN
-          WRITE (NULOUT,*) ' CPCUV DDH * VARIABLE 0 SAUVE '
-        ENDIF
-      ENDIF
+IF ( NSTEP == 0 ) THEN
+  DO JLEV = 1, NFLEVG
+    VDHV0(JLEV) = VDHV1(JLEV)
+  ENDDO
+  IF ( LHDLIST ) THEN
+    WRITE (NULOUT,*) ' CPCUV DDH * VARIABLE 0 SAUVE '
+  ENDIF
+ENDIF
 !*
 !     ------------------------------------------------------------------
 !     2.- CUMUL TENDANCE/FLUX
-      IF ( NSTEP.NE.NSTOP ) THEN
-        NVDHCT2 = NVDHCT2 + 1
-        DO JLEV = 0, NFLEVG
-          VDHF0(JLEV) = VDHF0(JLEV) + VDHF1(JLEV)
-        ENDDO
-        IF ( LHDLIST ) THEN
-          WRITE (NULOUT,*) ' CPCUV DDH * CUMUL '
-        ENDIF
-      ENDIF
+IF ( NSTEP /= NSTOP ) THEN
+  NVDHCT2 = NVDHCT2 + 1
+  DO JLEV = 0, NFLEVG
+    VDHF0(JLEV) = VDHF0(JLEV) + VDHF1(JLEV)
+  ENDDO
+  IF ( LHDLIST ) THEN
+    WRITE (NULOUT,*) ' CPCUV DDH * CUMUL '
+  ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE CPCUVDH
+RETURN
+END SUBROUTINE CPCUVDH

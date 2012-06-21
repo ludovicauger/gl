@@ -1,7 +1,7 @@
-      SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,
-     &                    PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,
-     &                    KASELS,KOSELS,PDSELS,KNSELS,
-     &                    PDXMB, KNIN,  KNOUT)
+SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
+                    &PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,&
+                    &KASELS,KOSELS,PDSELS,KNSELS,&
+                    &PDXMB, KNIN,  KNOUT)
 !****----------------------------------------------------------------------
 !**** DK CASELA : Selection statistique
 !****    ------
@@ -59,17 +59,40 @@
 !***--------------------------------------------------------------------
 
 
-      USE QAPABL   , ONLY : JPNPM    ,JPKZMA
-      USE QAPAVU   , ONLY : JPNVX    ,JPNVY
+#include "tsmbkind.h"
+
+USE QAPABL   , ONLY : JPNPM    ,JPKZMA
+USE QAPAVU   , ONLY : JPNVX    ,JPNVY
 
 
-      LOGICAL LDFLAI(0:JPNVX)
-      INTEGER KNM(KNLX)
-      REAL    PRESS(KNBPV), PSIG(JPNVX,KNBPV)
-      INTEGER KASELS(JPNVY,JPKZMA),KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
-      REAL    PDSELS(JPNVY,JPKZMA), PDXMB(JPNPM,KNLX,KNBPV*2)
 
-      REAL    ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIV
+INTEGER_M :: KNBPV
+INTEGER_M :: KNIN
+INTEGER_M :: KNLX
+INTEGER_M :: KNOUT
+INTEGER_M :: KTASK
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCORMIN
+REAL_B :: PLAT
+REAL_B :: PLON
+
+LOGICAL LDFLAI(0:JPNVX)
+INTEGER_M :: KNM(KNLX)
+REAL_B ::    PRESS(KNBPV), PSIG(JPNVX,KNBPV)
+INTEGER_M :: KASELS(JPNVY,JPKZMA),KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
+REAL_B ::    PDSELS(JPNVY,JPKZMA), PDXMB(JPNPM,KNLX,KNBPV*2)
+
+REAL_B ::    ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JV, JX, JY
+
 
 !**---------------------------------------------------------------------
 !**  - 1 - CALCUL DES COVARIANCES/CORRELATIONS ENTRE LES ERREURS DES
@@ -77,17 +100,17 @@
 !**        ---------------------------------------------------------
 !**
 
-      CALL CACOVA( KTASK  , LDFLAI , KNLX   , PLAT   , PLON   , PRESS  ,
-     &             PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,
-     &             KNSELS , KNIN   , ZCOVAR , ZCOREL)
+CALL CACOVA( KTASK  , LDFLAI , KNLX   , PLAT   , PLON   , PRESS  ,&
+             &PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,&
+             &KNSELS , KNIN   , ZCOVAR , ZCOREL)
 
 !**---------------------------------------------------------------------
 !**  - 2 - SELECTION DES "MEILLEURS" PREDICTEURS.
 !**        -------------------------------------
 !**
 
-      CALL CAMERA ( KASELS, KOSELS, PDSELS, KNSELS, ZCOVAR, ZCOREL,
-     &              PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
+CALL CAMERA ( KASELS, KOSELS, PDSELS, KNSELS, ZCOVAR, ZCOREL,&
+              &PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
 
 !**---------------------------------------------------------------------
 !**  - 3 - RECUPERATION DU SECOND MEMBRE DU SYSTEME LINEAIRE
@@ -95,15 +118,15 @@
 !**        -------------------------------------------------
 
 
-      DO JV = 1 , KNBPV
-        DO JX = 1 , KNLX
-          DO JY = 1 , KNOUT
-            PDXMB(JY,JX,JV) = ZCOVAR(JY,JX,JV)
-            PDXMB(JY,JX,JV+KNBPV) = ZCOREL(JY,JX,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JV = 1 , KNBPV
+  DO JX = 1 , KNLX
+    DO JY = 1 , KNOUT
+      PDXMB(JY,JX,JV) = ZCOVAR(JY,JX,JV)
+      PDXMB(JY,JX,JV+KNBPV) = ZCOREL(JY,JX,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !**---------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CASELA
+RETURN
+END SUBROUTINE CASELA

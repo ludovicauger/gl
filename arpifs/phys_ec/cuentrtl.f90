@@ -1,13 +1,13 @@
-      SUBROUTINE CUENTRTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , KK,       KLWMIN,   KTYPE,    KCBOT,    KCTOP0
-     &   , LDCUM,    LDWORK
-     &   , PTENH5,   PQENH5,   PTENQ5,   PAPH5,    PAP5
-     &   , PMFU5,    PENTR5
-     &   , PCBASE5,  PDMFEN5,  PDMFDE5 
-     &   , PTENH,    PQENH,    PTENQ,    PAPH,     PAP
-     &   , PMFU,     PENTR
-     &   , PCBASE,   PDMFEN,   PDMFDE )
+SUBROUTINE CUENTRTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, KK,       KLWMIN,   KTYPE,    KCBOT,    KCTOP0 &
+   &, LDCUM,    LDWORK &
+   &, PTENH5,   PQENH5,   PTENQ5,   PAPH5,    PAP5 &
+   &, PMFU5,    PENTR5 &
+   &, PCBASE5,  PDMFEN5,  PDMFDE5 &
+   &, PTENH,    PQENH,    PTENQ,    PAPH,     PAP &
+   &, PMFU,     PENTR &
+   &, PCBASE,   PDMFEN,   PDMFDE )
 
 !          J.F. MAHFOUF      E.C.M.W.F.     06/12/96
 
@@ -90,34 +90,55 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RD
 
 
-      REAL     PTENH5(KLON,KLEV),      PQENH5(KLON,KLEV),
-     &         PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1),
-     &         PTENQ5(KLON,KLEV),      PMFU5(KLON,KLEV),
-     &         PENTR5(KLON),           PCBASE5(KLON)
+IMPLICIT NONE
 
-      REAL     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),
-     &         PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),
-     &         PTENQ(KLON,KLEV),       PMFU(KLON,KLEV),
-     &         PENTR(KLON),            PCBASE(KLON)
 
-      INTEGER  KLWMIN(KLON),           KTYPE(KLON),
-     &         KCBOT(KLON),            KCTOP0(KLON)
-      LOGICAL  LDCUM(KLON)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KK
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
 
-      REAL     PDMFEN5(KLON),          PDMFDE5(KLON)
 
-      REAL     PDMFEN(KLON),           PDMFDE(KLON)
 
-      REAL     ZRHO5(KLON),            ZPTOP5(KLON)
 
-      REAL     ZRHO(KLON),             ZPTOP(KLON)
+REAL_B ::     PTENH5(KLON,KLEV),      PQENH5(KLON,KLEV),&
+         &PAP5(KLON,KLEV),        PAPH5(KLON,KLEV+1),&
+         &PTENQ5(KLON,KLEV),      PMFU5(KLON,KLEV),&
+         &PENTR5(KLON),           PCBASE5(KLON)
 
-      LOGICAL  LLO1,LLO2,LDWORK
+REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
+         &PAP(KLON,KLEV),         PAPH(KLON,KLEV+1),&
+         &PTENQ(KLON,KLEV),       PMFU(KLON,KLEV),&
+         &PENTR(KLON),            PCBASE(KLON)
+
+INTEGER_M ::  KLWMIN(KLON),           KTYPE(KLON),&
+         &KCBOT(KLON),            KCTOP0(KLON)
+LOGICAL  LDCUM(KLON)
+
+REAL_B ::     PDMFEN5(KLON),          PDMFDE5(KLON)
+
+REAL_B ::     PDMFEN(KLON),           PDMFDE(KLON)
+
+REAL_B ::     ZRHO5(KLON),            ZPTOP5(KLON)
+
+REAL_B ::     ZRHO(KLON),             ZPTOP(KLON)
+
+LOGICAL  LLO1,LLO2,LDWORK
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKLWMIN, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S5, Z2S5, ZDPRHO5, ZENTR5, ZPMID5
+
 
 
 !----------------------------------------------------------------------
@@ -125,15 +146,15 @@
 !*    1.           CALCULATE ENTRAINMENT AND DETRAINMENT RATES
 !                  -------------------------------------------
 
-      IF(LDWORK) THEN
+IF(LDWORK) THEN
 
-        DO JL=KIDIA,KFDIA
-          PDMFEN5(JL)=0.
-          PDMFDE5(JL)=0.
-          ZRHO5(JL)=PAPH5(JL,KK+1)/(RD*PTENH5(JL,KK+1))
-          PCBASE5(JL)=PAPH5(JL,KCBOT(JL))
-          ZPTOP5(JL)=PAPH5(JL,KCTOP0(JL))
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    PDMFEN5(JL)=_ZERO_
+    PDMFDE5(JL)=_ZERO_
+    ZRHO5(JL)=PAPH5(JL,KK+1)/(RD*PTENH5(JL,KK+1))
+    PCBASE5(JL)=PAPH5(JL,KCBOT(JL))
+    ZPTOP5(JL)=PAPH5(JL,KCTOP0(JL))
+  ENDDO
 
 
 !*    1.1          SPECIFY ENTRAINMENT RATES FOR SHALLOW CLOUDS
@@ -144,54 +165,53 @@
 !*    1.2          SPECIFY ENTRAINMENT RATES FOR DEEP CLOUDS
 !                  -----------------------------------------
 
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            ZDPRHO5=(PAPH5(JL,KK+1)-PAPH5(JL,KK))/(RG*ZRHO5(JL))
-            ZENTR5=PENTR5(JL)*PMFU5(JL,KK+1)*ZDPRHO5
-            LLO1=KK.LT.KCBOT(JL)
-            IF(LLO1) PDMFDE5(JL)=ZENTR5
-            ZPMID5=0.5*(PCBASE5(JL)+ZPTOP5(JL))
-            LLO2=LLO1.AND.KTYPE(JL).EQ.2.AND.
-     &       (PCBASE5(JL)-PAPH5(JL,KK).LT.0.2E5.OR.
-     &       PAPH5(JL,KK).GT.ZPMID5)
-            IF(LLO2) PDMFEN5(JL)=ZENTR5
-            IKLWMIN=MAX(KLWMIN(JL),KCTOP0(JL)+2)
-            LLO2=LLO1.AND.(KTYPE(JL).EQ.1.OR.KTYPE(JL).EQ.3).AND.
-     &       (KK.GE.IKLWMIN.OR.PAP5(JL,KK).GT.ZPMID5)
-            IF(LLO2) PDMFEN5(JL)=ZENTR5
-            LLO1=
-     &       PDMFEN5(JL).GT.0..AND.(KTYPE(JL).EQ.1.OR.KTYPE(JL).EQ.2)
-            IF(LLO1) THEN
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      ZDPRHO5=(PAPH5(JL,KK+1)-PAPH5(JL,KK))/(RG*ZRHO5(JL))
+      ZENTR5=PENTR5(JL)*PMFU5(JL,KK+1)*ZDPRHO5
+      LLO1=KK < KCBOT(JL)
+      IF(LLO1) PDMFDE5(JL)=ZENTR5
+      ZPMID5=_HALF_*(PCBASE5(JL)+ZPTOP5(JL))
+      LLO2=LLO1.AND.KTYPE(JL) == 2.AND.&
+       &(PCBASE5(JL)-PAPH5(JL,KK) < 0.2E5_JPRB.OR.&
+       &PAPH5(JL,KK) > ZPMID5)
+      IF(LLO2) PDMFEN5(JL)=ZENTR5
+      IKLWMIN=MAX(KLWMIN(JL),KCTOP0(JL)+2)
+      LLO2=LLO1.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 3).AND.&
+       &(KK >= IKLWMIN.OR.PAP5(JL,KK) > ZPMID5)
+      IF(LLO2) PDMFEN5(JL)=ZENTR5
+      LLO1=PDMFEN5(JL) > _ZERO_.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 2)
+      IF(LLO1) THEN
 !jfm            ZENTR5=ZENTR5*
 !jfm     1        (1.+3.*(1.-MIN(1.,(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)))
 !jfm            PDMFEN5(JL)=PDMFEN5(JL)*
 !jfm     1        (1.+3.*(1.-MIN(1.,(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)))
 !jfm            PDMFDE5(JL)=PDMFDE5(JL)*
 !jfm     1        (1.+3.*(1.-MIN(1.,(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)))
-              IF ((PCBASE5(JL)-PAP5(JL,KK))/1.5E4.LT.1.) THEN
-                Z1S5 = 1.+ 3.*(1.-(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)
-              ELSE
-                Z1S5 = 1.
-              ENDIF
-              ZENTR5=ZENTR5*Z1S5
-              PDMFEN5(JL)=PDMFEN5(JL)*Z1S5 
-              PDMFDE5(JL)=PDMFDE5(JL)*Z1S5
-            ENDIF
-            IF(LLO2.AND.PQENH5(JL,KK+1).GT.1.E-5)THEN
+        IF ((PCBASE5(JL)-PAP5(JL,KK))/1.5E4_JPRB < _ONE_) THEN
+          Z1S5 = _ONE_+ 3._JPRB*(_ONE_-(PCBASE5(JL)-PAP5(JL,KK))/1.5E4_JPRB)
+        ELSE
+          Z1S5 = _ONE_
+        ENDIF
+        ZENTR5=ZENTR5*Z1S5
+        PDMFEN5(JL)=PDMFEN5(JL)*Z1S5
+        PDMFDE5(JL)=PDMFDE5(JL)*Z1S5
+      ENDIF
+      IF(LLO2.AND.PQENH5(JL,KK+1) > 1.E-5_JPRB)THEN
 !jfm         IF(LLO2.AND.PQENH5(JL,KK+1).GT.1.E-5)
 !jfm     1   PDMFEN5(JL)=ZENTR5+MAX(PTENQ5(JL,KK),0.)/PQENH5(JL,KK+1)*
 !jfm     1              ZRHO5(JL)*ZDPRHO5
-              IF (PTENQ5(JL,KK).LT.0.) THEN
-                Z2S5 = 0.
-              ELSE
-                Z2S5 = PTENQ5(JL,KK)   
-              ENDIF   
-              PDMFEN5(JL)=ZENTR5+Z2S5/PQENH5(JL,KK+1)*ZRHO5(JL)*ZDPRHO5
-            ENDIF   
-          ENDIF
-        ENDDO
-
+        IF (PTENQ5(JL,KK) < _ZERO_) THEN
+          Z2S5 = _ZERO_
+        ELSE
+          Z2S5 = PTENQ5(JL,KK)
+        ENDIF
+        PDMFEN5(JL)=ZENTR5+Z2S5/PQENH5(JL,KK+1)*ZRHO5(JL)*ZDPRHO5
       ENDIF
+    ENDIF
+  ENDDO
 
-      RETURN
-      END SUBROUTINE CUENTRTL
+ENDIF
+
+RETURN
+END SUBROUTINE CUENTRTL

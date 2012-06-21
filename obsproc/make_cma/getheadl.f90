@@ -1,5 +1,5 @@
-      SUBROUTINE GETHEADL(KOBTYP ,KCDTYP ,KOTSQNO ,KCDSQNO,
-     &                    KHEADFL,KHEADOL,KHEADERL         )
+SUBROUTINE GETHEADL(KOBTYP ,KCDTYP ,KOTSQNO ,KCDSQNO,&
+                    &KHEADFL,KHEADOL,KHEADERL         )
 
 !**** SUBROUTINE GETHEADL - CMA REPORT HEADER LENGTHS
 
@@ -39,9 +39,10 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMFHL   ,NCMOHL
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMHDR , ONLY : NCMFHL   ,NCMOHL
+
 !*
 
 !        1.             CMA REPORT HEADER LEN.
@@ -50,20 +51,33 @@
 
 !*          1.1         FIXED LENGTH
 
-      KHEADFL = NCMFHL
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KHEADERL
+INTEGER_M :: KHEADFL
+INTEGER_M :: KHEADOL
+INTEGER_M :: KOBTYP
+INTEGER_M :: KOTSQNO
+
+KHEADFL = NCMFHL
 
 !*          1.2         OPTIONAL LENGTH (TAKE IT FROM LOOKUP TABLE)
 
-      KHEADOL = NCMOHL(KCDSQNO,KOTSQNO)
+KHEADOL = NCMOHL(KCDSQNO,KOTSQNO)
 
 !*          1.3         TOTAL LENGTH
 
-      KHEADERL= KHEADFL + KHEADOL
+KHEADERL= KHEADFL + KHEADOL
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETHEADL
+RETURN
+END SUBROUTINE GETHEADL

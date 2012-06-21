@@ -1,4 +1,4 @@
-      SUBROUTINE TRJDIFS
+SUBROUTINE TRJDIFS
 
 !**** *TRJDIFS* - Routine to CALCULATE DIFFERENCE FIELDS IN
 !****             SPECTRAL SPACE
@@ -39,13 +39,17 @@
 !        Modified : 95-06-06 L. Isaksen - Adapted for Message Passing
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 
-      USE YOMDIM   , ONLY : NFD2D
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
-      USE YOMVAR   , ONLY : LTOVSCV
-      USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
-      USE YOMANCS  , ONLY : RMDI
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
+USE YOMDIM   , ONLY : NFD2D
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+USE YOMVAR   , ONLY : LTOVSCV
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
+USE YOMANCS  , ONLY : RMDI
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*    1.    DIFFERENCE THE STARTING POINT OF THE TRAJECTORY (SP3) AND
@@ -53,18 +57,17 @@
 !           ----------------------------------------------------------
 
 !     3-D FIELDS
-      SPA3(:,:,:) = SPA3(:,:,:) - SP7A3(:,:,:)
+SPA3(:,:,:) = SPA3(:,:,:) - SP7A3(:,:,:)
 
 !     2-D FIELDS
-      SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP7A2(:,1:NFD2D)
+SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP7A2(:,1:NFD2D)
 
 !     TOVS CONTROL VARIABLE
-      IF(LTOVSCV) THEN
-        WHERE(TOVSCVBG(:,:).NE.RMDI)
-     &    TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVBG(:,:)
-      ENDIF
+IF(LTOVSCV) THEN
+  WHERE(TOVSCVBG(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)-TOVSCVBG(:,:)
+  ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE TRJDIFS
+  RETURN
+  END SUBROUTINE TRJDIFS

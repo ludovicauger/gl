@@ -1,4 +1,4 @@
-      SUBROUTINE THINN
+SUBROUTINE THINN
 
 !**** SUBROUTINE THINN - CONTROL OF THINNING OF SATELLITE DATA
 
@@ -30,12 +30,20 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMSCC   , ONLY : RMIND_TOV,   RFIND_TOV,
-     &                      RMIND_SSMI,  RFIND_SSMI,
-     &                      RMIND_SATOB, RFIND_SATOB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSCC   , ONLY : RMIND_TOV,   RFIND_TOV,&
+                      &RMIND_SSMI,  RFIND_SSMI,&
+                      &RMIND_SATOB, RFIND_SATOB
+
+
+IMPLICIT NONE
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZZ
+
 
 !*
 !     ------------------------------------------------------------------
@@ -51,17 +59,17 @@
 
 !*          2.0   INFORM
 
-      WRITE(NULOUT,'('' *** THINNING OF TOVS DATA '')')
+WRITE(NULOUT,'('' *** THINNING OF TOVS DATA '')')
 !*
 !           2.1   ENSURE A MINIMUM DISTANCE BETWEEN ANY TOVS (50KM)
 
-      ZZ = RMIND_TOV
-      CALL THITOV(ZZ)
+ZZ = RMIND_TOV
+CALL THITOV(ZZ)
 !*
 !           2.2   GO DOWN TO THE FINAL 250KM RESOLUTION
 
-      ZZ = RFIND_TOV
-      CALL THITOV(ZZ)
+ZZ = RFIND_TOV
+CALL THITOV(ZZ)
 !*
 !     ------------------------------------------------------------------
 
@@ -70,17 +78,17 @@
 
 !*          3.0   INFORM
 
-      WRITE(NULOUT,'('' *** THINNING OF SSMI DATA '')')
+WRITE(NULOUT,'('' *** THINNING OF SSMI DATA '')')
 !*
 !           3.1   ENSURE A MINIMUM DISTANCE BETWEEN ANY SSMI (50KM)
 
-      ZZ = RMIND_SSMI
-      CALL THISSM(ZZ)
+ZZ = RMIND_SSMI
+CALL THISSM(ZZ)
 !*
 !           3.2   GO DOWN TO THE FINAL 250KM RESOLUTION
 
-      ZZ = RFIND_SSMI
-      CALL THISSM(ZZ)
+ZZ = RFIND_SSMI
+CALL THISSM(ZZ)
 
 !*
 !     ------------------------------------------------------------------
@@ -90,21 +98,21 @@
 
 !*          4.0   INFORM
 
-      WRITE(NULOUT,'('' *** THINNING OF SATOB DATA '')')
+WRITE(NULOUT,'('' *** THINNING OF SATOB DATA '')')
 !*
 !           4.1   ENSURE A MINIMUM DISTANCE BETWEEN ANY SATOB (50KM)
 
-      ZZ = RMIND_SATOB
-      CALL THISAT(ZZ)
+ZZ = RMIND_SATOB
+CALL THISAT(ZZ)
 !*
 !           4.2   GO DOWN TO THE FINAL 250KM RESOLUTION
 
-      ZZ = RFIND_SATOB
-      CALL THISAT(ZZ)
+ZZ = RFIND_SATOB
+CALL THISAT(ZZ)
 
 !     ------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE THINN
+RETURN
+END SUBROUTINE THINN

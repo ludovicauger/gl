@@ -1,4 +1,4 @@
-      SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
+SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 #ifdef DOC
 
 !**** *EMPTB  *  - Unpack ot just copy from buffer
@@ -49,12 +49,20 @@
 !        Modification : 95-11-01 D.Dent   (remove fix for bug in EXPAND21)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN)    :: KWRDS,KBLEN,KEXPAND,KEXPB
-      REAL,    INTENT(IN)    :: PBUF(:)
-      REAL,    INTENT(OUT)   :: POUT(KWRDS)
-      INTEGER, INTENT(INOUT) :: KSTA
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KEXPAND,KEXPB
+REAL_B,    INTENT(IN)    :: PBUF(:)
+REAL_B,    INTENT(OUT)   :: POUT(KWRDS)
+INTEGER_M, INTENT(INOUT) :: KSTA
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J
+
 
 !     ------------------------------------------------------------------
 
@@ -64,32 +72,33 @@
 
 
 !*       1.1   NO PACKING
-      IF(KEXPAND.EQ.1) THEN
-        DO J=1,KWRDS
-          POUT(J)=PBUF(KSTA+J-1)
-        ENDDO
-        KSTA=KSTA+KWRDS
+IF(KEXPAND == 1) THEN
+  DO J=1,KWRDS
+    POUT(J)=PBUF(KSTA+J-1)
+  ENDDO
+  KSTA=KSTA+KWRDS
 
 !*       1.2   PACKING 2 TO 1
-      ELSEIF(KEXPAND.EQ.2) THEN
-        CALL EXPAND21(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
+ELSEIF(KEXPAND == 2) THEN
+  CALL EXPAND21(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
 
-        KSTA=KSTA+(KWRDS+1)/2
+  KSTA=KSTA+(KWRDS+1)/2
 
 !*       1.3   PACKING 3 TO 1
-      ELSEIF(KEXPAND.EQ.3) THEN
-        CALL EXPAND31(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
-        KSTA=KSTA+(KWRDS+2)/3
+ELSEIF(KEXPAND == 3) THEN
+  CALL EXPAND31(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
+  KSTA=KSTA+(KWRDS+2)/3
 
 !*       1.4   PACKING 4 TO 1
-      ELSEIF(KEXPAND.EQ.4) THEN
-        CALL EXPAND41(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
-        KSTA=KSTA+(KWRDS+3)/4
-      ENDIF
+ELSEIF(KEXPAND == 4) THEN
+  CALL EXPAND41(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
+  KSTA=KSTA+(KWRDS+3)/4
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EMPTB
+RETURN
+END SUBROUTINE EMPTB
+
 
 

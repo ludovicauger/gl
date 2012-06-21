@@ -1,11 +1,15 @@
-      MODULE YOMMSGLEN
+MODULE YOMMSGLEN
 
-      USE PARMSGLEN
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
+USE PARMSGLEN
 
-      integer i_msg_buffer(jp_max_int_msglen) 
-      real r_msg_buffer(jp_max_real_msglen) 
-      equivalence (i_msg_buffer,r_msg_buffer) 
 
-      END MODULE YOMMSGLEN
+IMPLICIT NONE
+
+
+INTEGER_M :: i_msg_buffer(jp_max_int_msglen)
+REAL_B :: r_msg_buffer(jp_max_real_msglen)
+equivalence (i_msg_buffer,r_msg_buffer)
+
+END MODULE YOMMSGLEN

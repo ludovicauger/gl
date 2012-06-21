@@ -1,4 +1,4 @@
-      SUBROUTINE LEDIR(KM,KFC,PAIA,PSIA,POA1,PLEPO)
+SUBROUTINE LEDIR(KM,KFC,PAIA,PSIA,POA1,PLEPO)
 
 !**** *LEDIR* - Direct Legendre transform.
 
@@ -45,14 +45,27 @@
 !        Modified : 93-03-19 D. Giard - NTMAX instead of NSMAX
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGNH    ,NTMAX    ,NLED1    ,NLED3    ,
-     &            NLED4
-      USE YOMGEM   , ONLY : NDGLU
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PSIA(0:NLED1,KFC),   PAIA(0:NLED1,KFC)
-      REAL PLEPO(NLED3,0:NLED1)
-      REAL POA1(NLED4,KFC)
+USE YOMDIM   , ONLY : NDGNH    ,NTMAX    ,NLED1    ,NLED3    ,NLED4
+USE YOMGEM   , ONLY : NDGLU
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFC
+INTEGER_M :: KM
+
+
+REAL_B :: PSIA(0:NLED1,KFC),   PAIA(0:NLED1,KFC)
+REAL_B :: PLEPO(NLED3,0:NLED1)
+REAL_B :: POA1(NLED4,KFC)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IA, IDGLU, IFC, ILA, ILED1P1, ILS, IS, ISKIP, ISL
+
 
 !     ------------------------------------------------------------------
 
@@ -60,34 +73,34 @@
 !                 --------------------------
 
 !*       1.1      PREPARATIONS.
-      IA=1+MOD(NTMAX-KM+2,2)
-      IS=1+MOD(NTMAX-KM+1,2)
-      ILA=(NTMAX-KM+2)/2
-      ILS=(NTMAX-KM+3)/2
-      ISL=MAX(NDGNH-NDGLU(KM)+1,1)
-      ILED1P1=NLED1+1
+IA=1+MOD(NTMAX-KM+2,2)
+IS=1+MOD(NTMAX-KM+1,2)
+ILA=(NTMAX-KM+2)/2
+ILS=(NTMAX-KM+3)/2
+ISL=MAX(NDGNH-NDGLU(KM)+1,1)
+ILED1P1=NLED1+1
 
-      IF(KM.EQ.0)THEN
-        ISKIP=2
-        IFC=KFC/2
-      ELSE
-        ISKIP=1
-        IFC=KFC
-      ENDIF
+IF(KM == 0)THEN
+  ISKIP=2
+  IFC=KFC/2
+ELSE
+  ISKIP=1
+  IFC=KFC
+ENDIF
 
 
 !*       1.2      ANTISYMMETRIC PART.
 
-      IDGLU=MIN(NDGNH,NDGLU(KM))
-      CALL MXMAOP(PLEPO(IA,ISL),2,NLED3,PAIA(ISL,1),1,ILED1P1*ISKIP
-     &    ,POA1(IA,1),2,NLED4*ISKIP,ILA,IDGLU,IFC)
+IDGLU=MIN(NDGNH,NDGLU(KM))
+CALL MXMAOP(PLEPO(IA,ISL),2,NLED3,PAIA(ISL,1),1,ILED1P1*ISKIP &
+    &,POA1(IA,1),2,NLED4*ISKIP,ILA,IDGLU,IFC)
 
 !*       1.3      SYMMETRIC PART.
 
-      CALL MXMAOP(PLEPO(IS,ISL),2,NLED3,PSIA(ISL,1),1,ILED1P1*ISKIP
-     &    ,POA1(IS,1),2,NLED4*ISKIP,ILS,IDGLU,IFC)
+CALL MXMAOP(PLEPO(IS,ISL),2,NLED3,PSIA(ISL,1),1,ILED1P1*ISKIP &
+    &,POA1(IS,1),2,NLED4*ISKIP,ILS,IDGLU,IFC)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LEDIR
+RETURN
+END SUBROUTINE LEDIR

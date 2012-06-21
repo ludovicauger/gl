@@ -1,4 +1,4 @@
-      SUBROUTINE SU1YOM
+SUBROUTINE SU1YOM
 
 !**** *SU1YOM*  - Initialize level 1 commons and some higher
 
@@ -54,60 +54,70 @@
 !        M.Hamrud   :  98-03-08 - Remove call to SUCNTVVA
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB   ,LMESSP
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCT1   , ONLY : NTRAJE   ,N1POS    ,N1HIS    ,N1GDI    ,
-     &            N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,
-     &            N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,
-     &            LRFILAF  ,LTRAJGP
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
-     &            SPSV     ,SPSP     ,SPOR
-      USE YEMSP    , ONLY : SPUB     ,SPVB
-      USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,
-     &            LHDEFD
-      USE YOMVRTL  , ONLY : L801TL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCT0   , ONLY : NCONF    ,LCRAYPVP ,LSIMOB   ,LMESSP
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT1   , ONLY : NTRAJE   ,N1POS    ,N1HIS    ,N1GDI    ,&
+            &N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
+            &N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
+            &LRFILAF  ,LTRAJGP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
+            &SPSV     ,SPSP     ,SPOR
+USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
+USE YOMVRTL  , ONLY : L801TL
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICONF
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST, LLINOR, LLSPOR
+
 #include "namct1.h"
 
-      INTERFACE
+INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
-      END INTERFACE
+END INTERFACE
 
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize control variable (first step of the descent)
 !              -------------------------------------------------------
 
-      ICONF=NCONF/100
-      IF(ANY(SPREAD(ICONF,1,6).EQ.(/1,3,4,5,6,8/))) THEN
+ICONF=NCONF/100
+IF(ANY(SPREAD(ICONF,1,6) == (/1,3,4,5,6,8/))) THEN
 
-        IF(.NOT.LSIMOB)    THEN  ! REAL observations
+  IF(.NOT.LSIMOB)    THEN  ! REAL observations
 
-          IF(NCONF.NE.131) THEN
-            CALL SUINIF(0)
-          ENDIF
-          CALL SUVAZX(NULOUT)
+    IF(NCONF /= 131) THEN
+      CALL SUINIF(0)
+    ENDIF
+    CALL SUVAZX(NULOUT)
 
-        ELSE
-          CALL SUVAZX(NULOUT)
-          LLINOR=.TRUE.
-          IF (.NOT.L801TL) THEN
-            LLFIRST=.TRUE.
-            CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
-     &                  SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,
-     &                  LLSPOR)
-            LLINOR=.FALSE.
-            IF(.NOT.LLSPOR) THEN
-              CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
-            ENDIF
-          ENDIF
-        ENDIF
+  ELSE
+    CALL SUVAZX(NULOUT)
+    LLINOR=.TRUE.
+    IF (.NOT.L801TL) THEN
+      LLFIRST=.TRUE.
+      CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
+       &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+       &LLSPOR)
+      LLINOR=.FALSE.
+      IF(.NOT.LLSPOR) THEN
+        CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
       ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize YOMCT1.
@@ -116,89 +126,89 @@
 
 !        2.1 Set implicit default values
 
-      IF(LCRAYPVP) THEN
-        NTRAJE=1
-      ELSE
-        NTRAJE=0
-      ENDIF
-      N1POS=1
-      N1HIS=1
-      N1GDI=1
-      N1SDI=1
-      N1DHP=0
-      N1DHFG=0
-      N1DHFZ=0
-      N1DHFD=0
-      N1CFU=1
-      N1XFU=1
-      N1ISP=0
-      N1MASS=1
-      N1RES=1
-      LRFILAF=.TRUE.
-      LTRAJGP=.FALSE.
-      
+IF(LCRAYPVP) THEN
+  NTRAJE=1
+ELSE
+  NTRAJE=0
+ENDIF
+N1POS=1
+N1HIS=1
+N1GDI=1
+N1SDI=1
+N1DHP=0
+N1DHFG=0
+N1DHFZ=0
+N1DHFD=0
+N1CFU=1
+N1XFU=1
+N1ISP=0
+N1MASS=1
+N1RES=1
+LRFILAF=.TRUE.
+LTRAJGP=.FALSE.
+
 
 !        2.2 Modify default values according to LECMWF
 
 
-      IF (LECMWF) THEN
-        LRFILAF=.FALSE.
-        N1ISP=0
-        IF(LMESSP) THEN
-          LTRAJGP=.TRUE.
-        ENDIF
-      ELSE
-        N1ISP=1
-        IF (NCONF.EQ.701) NTRAJE=0
-      ENDIF
+IF (LECMWF) THEN
+  LRFILAF=.FALSE.
+  N1ISP=0
+  IF(LMESSP) THEN
+    LTRAJGP=.TRUE.
+  ENDIF
+ELSE
+  N1ISP=1
+  IF (NCONF == 701) NTRAJE=0
+ENDIF
 
 !*       2.3   READ NAMELIST.
 
-      CALL POSNAM(NULNAM,'NAMCT1')
-      READ(NULNAM,NAMCT1)
+CALL POSNAM(NULNAM,'NAMCT1')
+READ(NULNAM,NAMCT1)
 
 !*       2.4    CONTROLE SORTIES DDH
 
-      IF ( LSDDH ) THEN
-        IF ( LHDPR ) N1DHP = 1
-        IF (LHDEFG) N1DHFG=1
-        IF (LHDEFZ) N1DHFZ=1
-        IF (LHDEFD) N1DHFD=1
-      ELSE
-        N1DHP = 0
-        N1DHFG=0
-        N1DHFZ=0
-        N1DHFD=0
-      ENDIF
+IF ( LSDDH ) THEN
+  IF ( LHDPR ) N1DHP = 1
+  IF (LHDEFG) N1DHFG=1
+  IF (LHDEFZ) N1DHFZ=1
+  IF (LHDEFD) N1DHFD=1
+ELSE
+  N1DHP = 0
+  N1DHFG=0
+  N1DHFZ=0
+  N1DHFD=0
+ENDIF
 
 !*       2.5   PRINT VALUES
 
-      IF(NTRAJE.EQ.0)THEN
-        WRITE(UNIT=NULOUT,FMT='('' TRAJECTORY IN MEMORY '')')
-      ELSEIF(NTRAJE.EQ.1)THEN
-        WRITE(UNIT=NULOUT,FMT='('' TRAJECTORY ON DISK '')')
-      ELSE
-        CALL ABOR1('SU1YOM')
-      ENDIF
-      WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,
-     &       '' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,
-     &       '' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,
-     &       '' N1CFU = '',I1,'' N1XFU = '',I1,'' N1ISP = '',I1,
-     &       '' N1MASS= '',I1,'' N1RES = '',I1)') 
-     &  N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,
-     &  N1ISP,N1MASS,N1RES
-      WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2)') LRFILAF
+IF(NTRAJE == 0)THEN
+  WRITE(UNIT=NULOUT,FMT='('' TRAJECTORY IN MEMORY '')')
+ELSEIF(NTRAJE == 1)THEN
+  WRITE(UNIT=NULOUT,FMT='('' TRAJECTORY ON DISK '')')
+ELSE
+  CALL ABOR1('SU1YOM')
+ENDIF
+WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
+       &'' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
+       &'' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
+       &'' N1CFU = '',I1,'' N1XFU = '',I1,'' N1ISP = '',I1,&
+       &'' N1MASS= '',I1,'' N1RES = '',I1)') &
+  &N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
+  &N1ISP,N1MASS,N1RES
+WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2)') LRFILAF
 
 !     ------------------------------------------------------------------
 
 !*       3.    Initialize cost-function.
 !              -------------------------
 
-      IF(NCONF/100.EQ.1.OR.NCONF/100.EQ.7.OR.NCONF/100.EQ.8)THEN
-        CALL SUCOS
-      ENDIF
+IF(NCONF/100 == 1.OR.NCONF/100 == 7.OR.NCONF/100 == 8)THEN
+  CALL SUCOS
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SU1YOM
+RETURN
+END SUBROUTINE SU1YOM

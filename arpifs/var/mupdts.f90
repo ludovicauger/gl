@@ -1,4 +1,4 @@
-      SUBROUTINE MUPDTS (LDSCALE,LDMEMO,KDPROB,KMUPD,KMTRA)
+SUBROUTINE MUPDTS (LDSCALE,LDMEMO,KDPROB,KMUPD,KMTRA)
 
 !***  *MUPDTS* initialize the hessian management.
 
@@ -44,30 +44,34 @@
 !        95-12-22 F. Bouttier : remove Hessian MIO reading (done before M1QN3)
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMIOMI  , ONLY : NMUPD    ,LINMEM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      LOGICAL, INTENT(IN)  :: LDSCALE
-      LOGICAL, INTENT(OUT) :: LDMEMO
-      INTEGER, INTENT(IN)  :: KDPROB,KMTRA
-      INTEGER, INTENT(OUT) :: KMUPD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMIOMI  , ONLY : NMUPD    ,LINMEM
+
+
+IMPLICIT NONE
+
+LOGICAL, INTENT(IN)  :: LDSCALE
+LOGICAL, INTENT(OUT) :: LDMEMO
+INTEGER_M, INTENT(IN)  :: KDPROB,KMTRA
+INTEGER_M, INTENT(OUT) :: KMUPD
 
 !*    1.  DEFINE NUMBER OF UPDATES AND INITIALIZE LDMEMO.
 !     ---------------------------------------------------
 
-      LDMEMO=LINMEM
-      IF(LDMEMO) THEN
-        IF(LDSCALE) THEN
-          KMUPD=(KMTRA-3*KDPROB)/(2*KDPROB+1)
-        ELSE
-          KMUPD=(KMTRA-4*KDPROB)/(2*KDPROB+1)
-        ENDIF
-        IF(KMUPD.NE.NMUPD)
-     &    WRITE(NULOUT,*) 'MUPDTS WARNING: Update number inconsistency'
-      ELSE
-        KMUPD=NMUPD
-      ENDIF
+LDMEMO=LINMEM
+IF(LDMEMO) THEN
+  IF(LDSCALE) THEN
+    KMUPD=(KMTRA-3*KDPROB)/(2*KDPROB+1)
+  ELSE
+    KMUPD=(KMTRA-4*KDPROB)/(2*KDPROB+1)
+  ENDIF
+  IF(KMUPD /= NMUPD)&
+   &WRITE(NULOUT,*) 'MUPDTS WARNING: Update number inconsistency'
+ELSE
+  KMUPD=NMUPD
+ENDIF
 
-      RETURN
-      END SUBROUTINE MUPDTS
+RETURN
+END SUBROUTINE MUPDTS

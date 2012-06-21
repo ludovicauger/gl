@@ -1,4 +1,4 @@
-      SUBROUTINE COVERMO
+SUBROUTINE COVERMO
 
 !**** *COVERMO*  - Add the model error statistics to the cov matrix
 
@@ -54,47 +54,58 @@
 !        Original : 92-09-10 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NSMAX
-      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,VBZG     ,RCOVK
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMKAL   , ONLY : ERRMOD   ,ERRSMAL  ,NCUTERR
-      USE YOMCST   , ONLY : RDAY
-      USE YOMLAP   , ONLY : NASN0
-      USE YOMCAIN  , ONLY : CAIN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NSMAX
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,VBZG     ,RCOVK
+USE YOMDYN   , ONLY : TSTEP
+USE YOMKAL   , ONLY : ERRMOD   ,ERRSMAL  ,NCUTERR
+USE YOMCST   , ONLY : RDAY
+USE YOMLAP   , ONLY : NASN0
+USE YOMCAIN  , ONLY : CAIN
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, JM, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZAMPERR, ZGRORAT, ZTIM
+
 
 !*    1. Compute the error over the prediction cycle.
 !        --------------------------------------------
 
-      ZTIM=TSTEP*(NSTOP2-NSTAR2)
-      DO JN=0,NSMAX
-        IF (JN.LE.NCUTERR) THEN
-          ZGRORAT=ERRSMAL
-        ELSE
-          ZGRORAT=ERRSMAL*EXP(ERRSMAL*LOG(REAL(JN-NCUTERR)))
-        ENDIF
-        ZAMPERR=EXP(ZTIM*ZGRORAT*RDAY)
-        DO JM=-JN,JN
-          VBZX(NASN0(JN)+JM)=VBZG(NASN0(JN)+JM)*ERRMOD*ZAMPERR
-        ENDDO
-      ENDDO
+ZTIM=TSTEP*(NSTOP2-NSTAR2)
+DO JN=0,NSMAX
+  IF (JN <= NCUTERR) THEN
+    ZGRORAT=ERRSMAL
+  ELSE
+    ZGRORAT=ERRSMAL*EXP(ERRSMAL*LOG(REAL(JN-NCUTERR,JPRB)))
+  ENDIF
+  ZAMPERR=EXP(ZTIM*ZGRORAT*RDAY)
+  DO JM=-JN,JN
+    VBZX(NASN0(JN)+JM)=VBZG(NASN0(JN)+JM)*ERRMOD*ZAMPERR
+  ENDDO
+ENDDO
 
 !*    2. Check its spectrum
 !        ------------------
 
-      WRITE(NULOUT,*) 'SPECTRUM OF THE ADDED STANDARD ERROR:'
-      CALL CAIN (VBZX)
-      CALL SPNORM(0)
+WRITE(NULOUT,*) 'SPECTRUM OF THE ADDED STANDARD ERROR:'
+CALL CAIN (VBZX)
+CALL SPNORM(0)
 
 !*    3. Add the error matrix
 !        --------------------
 
-      DO J1=1,NVADIM
-        RCOVK(J1,J1)=RCOVK(J1,J1)+VBZX(J1)*VBZX(J1)
-      ENDDO
+DO J1=1,NVADIM
+  RCOVK(J1,J1)=RCOVK(J1,J1)+VBZX(J1)*VBZX(J1)
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVERMO
+RETURN
+END SUBROUTINE COVERMO

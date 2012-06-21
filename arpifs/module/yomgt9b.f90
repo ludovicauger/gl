@@ -1,7 +1,11 @@
-      MODULE YOMGT9B
+MODULE YOMGT9B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! GT9BUF(NLENGT9B)      : buffer
 ! NSTAGT9B(NDGSA:NDGEN) : start adresses for packets within buffer
 
-      INTEGER NLENGT9B 
+INTEGER_M :: NLENGT9B
 
-      REAL,ALLOCATABLE:: GT9BUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGT9B(:) 
+REAL_B,ALLOCATABLE:: GT9BUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGT9B(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGT9B
+END MODULE YOMGT9B

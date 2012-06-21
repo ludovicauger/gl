@@ -1,4 +1,4 @@
-      SUBROUTINE SURINC
+SUBROUTINE SURINC
 
 !**** *SURINC*   - Routine to initialize incremental variational jobsn
 
@@ -45,17 +45,25 @@
 !        A. Horanyi:   92-11-03 3DVAR ALADIN
 !     --------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX   ,NSEFRE
-      USE YOMDPHY  , ONLY : NGPP     ,NVPD
-      USE YOMLAP   , ONLY : NATLM0
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMSC2   , ONLY : NSLBR
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMRINC  , ONLY : NTLMAX   ,NTLEFRE  ,NTLPEC2G  ,NTLPLEN  ,
-     &            LNEGHYP  ,LIORINC  ,QNLMINQ  ,QNLCURV
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NSMAX   ,NSEFRE
+USE YOMDPHY  , ONLY : NGPP     ,NVPD
+USE YOMLAP   , ONLY : NATLM0
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMSC2   , ONLY : NSLBR
+USE YOMCT0   , ONLY : LELAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMRINC  , ONLY : NTLMAX   ,NTLEFRE  ,NTLPEC2G  ,NTLPLEN  ,&
+            &LNEGHYP  ,LIORINC  ,QNLMINQ  ,QNLCURV
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INSM, JM
+
 #include "namrinc.h"
 !      ----------------------------------------------------------------
 
@@ -65,42 +73,42 @@
 
 !        1.1 Set implicit default values
 
-      NTLMAX=NSMAX
-      LNEGHYP=.FALSE.
-      QNLMINQ=1.0E-7
-      QNLCURV=2.0E+6
-      LIORINC=.FALSE.
+NTLMAX=NSMAX
+LNEGHYP=.FALSE.
+QNLMINQ=1.0E-7_JPRB
+QNLCURV=2.0E+6_JPRB
+LIORINC=.FALSE.
 
 !     AT THE MOMENT DEFINE MAX LENGTH FOR SURFACE FIELDS
 
-      NTLPLEN = (NSLBR-NDGSA+1)*NPROMA*(NGPP+NVPD)
+NTLPLEN = (NSLBR-NDGSA+1)*NPROMA*(NGPP+NVPD)
 
 !        1.2 Modify default values according to LECMWF
 
-      IF (LECMWF) THEN
-      ELSE
-      ENDIF
+IF (LECMWF) THEN
+ELSE
+ENDIF
 
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
 !              ------------------------
 
-      CALL POSNAM(NULNAM,'NAMRINC')
-      READ(NULNAM,NAMRINC)
-      IF (.NOT. LELAM) THEN
-       NTLEFRE=(NTLMAX+1)*(NTLMAX+1)
-       NTLPEC2G=(NTLMAX+1)*(NTLMAX+2)
-      ELSE
-       NTLEFRE=NSEFRE
-       NTLPEC2G=NSEFRE
-      ENDIF
+CALL POSNAM(NULNAM,'NAMRINC')
+READ(NULNAM,NAMRINC)
+IF (.NOT. LELAM) THEN
+  NTLEFRE=(NTLMAX+1)*(NTLMAX+1)
+  NTLPEC2G=(NTLMAX+1)*(NTLMAX+2)
+ELSE
+  NTLEFRE=NSEFRE
+  NTLPEC2G=NSEFRE
+ENDIF
 
-      INSM=1
-      DO JM=0,NTLMAX
-        NATLM0(JM)=INSM
-        INSM=INSM+(NTLMAX+1-JM)*2
-      ENDDO
+INSM=1
+DO JM=0,NTLMAX
+  NATLM0(JM)=INSM
+  INSM=INSM+(NTLMAX+1-JM)*2
+ENDDO
 
 
 !      -----------------------------------------------------------
@@ -108,8 +116,8 @@
 !*       3.    Print final values.
 !              -------------------
 
-      WRITE(NULOUT,'('' NAMELIST NAMRINC '')')
-      WRITE(NULOUT,NAMRINC)
+WRITE(NULOUT,'('' NAMELIST NAMRINC '')')
+WRITE(NULOUT,NAMRINC)
 
-      RETURN
-      END SUBROUTINE SURINC
+RETURN
+END SUBROUTINE SURINC

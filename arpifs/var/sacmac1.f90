@@ -1,4 +1,4 @@
-      SUBROUTINE SACMAC1
+SUBROUTINE SACMAC1
 
 !**** *SACMAC1*  - Save CMA files in configuration NCONF=1.
 
@@ -39,42 +39,50 @@
 !        M.Hamrud : 95-09-25 New CMA format
 !     ------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NOBFNUM
-      USE YOMCT0   , ONLY : LOBS     ,LOBSIO
-      USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-      USE YOMCUN   , ONLY : CMAFILES
-      USE YOMECTAB , ONLY : NTSLPT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIMO  , ONLY : NOBFNUM
+USE YOMCT0   , ONLY : LOBS     ,LOBSIO
+USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+USE YOMCUN   , ONLY : CMAFILES
+USE YOMECTAB , ONLY : NTSLPT
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADDRC, JCMNUM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZF
+
 
 !     ------------------------------------------------------------------
 
 !*     1.  SAVE CMA FILES.
 !          ---------------
 
-      IF(LOBS)           THEN
-        IF(.NOT.LOBSIO)    THEN
-          DO JCMNUM=1,NOBFNUM
-            WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
-            WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)')
-     &            NCMAFL  (JCMNUM)
-            WRITE(NULOUT,'(''    FILE NAME    : '',A)')
-     &            CMAFILES(JCMNUM)
-            IADDRC=NTSLPT(JCMNUM)+1
-            CALL WRITEOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),
-     &                    JCMNUM,IADDRC)
-          ENDDO
-        ENDIF
-      ENDIF
+IF(LOBS)           THEN
+  IF(.NOT.LOBSIO)    THEN
+    DO JCMNUM=1,NOBFNUM
+      WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
+      WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)')NCMAFL  (JCMNUM)
+      WRITE(NULOUT,'(''    FILE NAME    : '',A)')CMAFILES(JCMNUM)
+      IADDRC=NTSLPT(JCMNUM)+1
+      CALL WRITEOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
+    ENDDO
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*     2.  EVALUATE COST-FUNCTION.
 !          -----------------------
 
-      CALL EVCOST(ZF)
+CALL EVCOST(ZF)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SACMAC1
+RETURN
+END SUBROUTINE SACMAC1

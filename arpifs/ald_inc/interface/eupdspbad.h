@@ -1,4 +1,4 @@
-      SUBROUTINE EUPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
+SUBROUTINE EUPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
 !ifdef DOC
 !
 !**** *EUPDSPBAD* - Update spectral arrays after direct meridional FFT--adjoint
@@ -42,11 +42,15 @@
 !     ------------------------------------------------------------------
 !endif
 !
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
 !
-      INTEGER,INTENT(IN)   :: KM,KFIRST,KLAST
-      REAL   ,INTENT(IN)   :: PSPEC(:,:)
-      REAL   ,INTENT(OUT)  :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN)   :: KM,KFIRST,KLAST
+REAL_B   ,INTENT(IN)   :: PSPEC(:,:)
+REAL_B   ,INTENT(OUT)  :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
 !
 ! === END OF INTERFACE BLOCK ===
-      END SUBROUTINE EUPDSPBAD
+END SUBROUTINE EUPDSPBAD

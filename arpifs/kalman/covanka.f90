@@ -1,4 +1,4 @@
-      SUBROUTINE COVANKA
+SUBROUTINE COVANKA
 
 !**** *COVANKA*  - Kalman analysis master routine
 
@@ -45,16 +45,23 @@
 !        Original : 92-11-25 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NDLSM
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM
-      USE YOMKAL   , ONLY : LVERBAN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      INTEGER INPAC,INOBS
-      LOGICAL LLPRT
-      REAL ZTRA(0:NDLSM,1,NDGSA:NDGEN),ZGDPT(NDLON,NDGL),ZPHI(NVADIM)
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NDLSM
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM
+USE YOMKAL   , ONLY : LVERBAN
+
+
+IMPLICIT NONE
+
+INTEGER_M :: INPAC,INOBS
+LOGICAL LLPRT
+REAL_B :: ZTRA(0:NDLSM,1,NDGSA:NDGEN),ZGDPT(NDLON,NDGL),ZPHI(NVADIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INDLOC, INDWAG, IOBTODO, JJPAC
+
 !      INPAC=number of packets to process
 !      NOBPAC in YOMCVA=max number of observations per paquet
 !      VKAZ(NOBPAC)=innovation=increments obs-model
@@ -64,10 +71,10 @@
 !*    1. Initializations
 !        ---------------
 
-      WRITE(NULOUT,*) '   ANALYSIS OF MODEL STATE AND COVARIANCES :'
-      WRITE(NULOUT,*) '     PREPARATION OF THE OBSERVATIONS'
-      CALL COVPROB(INPAC)
-      IF(LVERBAN) CALL FLUSH(NULOUT)
+WRITE(NULOUT,*) '   ANALYSIS OF MODEL STATE AND COVARIANCES :'
+WRITE(NULOUT,*) '     PREPARATION OF THE OBSERVATIONS'
+CALL COVPROB(INPAC)
+IF(LVERBAN) CALL FLUSH(NULOUT)
 
 !*    2. Loop on observations grouped into uncorrelated packets
 !        ------------------------------------------------------
@@ -76,57 +83,56 @@
 !          Loop on all packets. COVOPOB increments INDLOC,INDWAG
 !          (indices within ROBSAR(YOMOBA))
 
-      INDLOC=1
-      INDWAG=1
-      IF(INPAC.NE.0) THEN
-        WRITE(NULOUT,*) '     PROCESSING OF THE ',INPAC,' OBS PACKETS'
-        DO JJPAC=1,INPAC
-          IF (JJPAC.EQ.INPAC) WRITE(NULOUT,*)' This the last obs 
-     &     packet.'
-          IF ((INPAC.LT.20).OR.(MOD(JJPAC,10).EQ.0))
-     &     WRITE(NULOUT,*)  ' COVANKA : Packet no.',JJPAC,
-     &     '  INDLOC=',INDLOC,'  INDWAG=',INDWAG
+INDLOC=1
+INDWAG=1
+IF(INPAC /= 0) THEN
+  WRITE(NULOUT,*) '     PROCESSING OF THE ',INPAC,' OBS PACKETS'
+  DO JJPAC=1,INPAC
+    IF (JJPAC == INPAC) WRITE(NULOUT,*)' This the last obs packet.'
+    IF ((INPAC < 20).OR.(MOD(JJPAC,10) == 0))&
+     &WRITE(NULOUT,*)  ' COVANKA : Packet no.',JJPAC,&
+     &'  INDLOC=',INDLOC,'  INDWAG=',INDWAG
 
 !*    3. Build observation operator H (+R,z-Hx) with NOBS obs at once
 !        ------------------------------------------------------------
 
-          IF (LVERBAN) WRITE(NULOUT,*) 'Building the obs 
-     &     operator:INDLOC=',
-     &     INDLOC,' INDWAG=',INDWAG,' IOBTODO=',IOBTODO
-          CALL COVOPOB(JJPAC,INDLOC,INDWAG,IOBTODO)
-          IF(LVERBAN) CALL FLUSH(NULOUT)
+    IF (LVERBAN) WRITE(NULOUT,*) 'Building the obs &
+     &operator:INDLOC=',&
+     &INDLOC,' INDWAG=',INDWAG,' IOBTODO=',IOBTODO
+    CALL COVOPOB(JJPAC,INDLOC,INDWAG,IOBTODO)
+    IF(LVERBAN) CALL FLUSH(NULOUT)
 
-          IF(IOBTODO.EQ.0) THEN
-            WRITE(NULOUT,*) 'ERROR IN COVANKA : THIS PACKET IS EMPTY'
-          ELSE
+    IF(IOBTODO == 0) THEN
+      WRITE(NULOUT,*) 'ERROR IN COVANKA : THIS PACKET IS EMPTY'
+    ELSE
 
 !*    4. Compute gain matrix K=PHt(R+HPHt)-1
 !        -----------------------------------
 
-            IF(LVERBAN) WRITE(NULOUT,*) 'Computing the weight matrix...'
-            CALL COVGAIN(IOBTODO)
-            IF(LVERBAN) CALL FLUSH(NULOUT)
+      IF(LVERBAN) WRITE(NULOUT,*) 'Computing the weight matrix...'
+      CALL COVGAIN(IOBTODO)
+      IF(LVERBAN) CALL FLUSH(NULOUT)
 
 !*    5. Analysis of the covariance matrix P=(I-KH)P
 !        -------------------------------------------
 
-            IF(LVERBAN) WRITE(NULOUT,*) 'Updating the covariances...'
-            CALL COVANCO(IOBTODO)
+      IF(LVERBAN) WRITE(NULOUT,*) 'Updating the covariances...'
+      CALL COVANCO(IOBTODO)
 
 !*    6. Analysis of the model state X=X+K(Z-HX)
 !        ---------------------------------------
 
-            IF(LVERBAN) WRITE(NULOUT,*) 'Updating the model state...'
-            CALL COVANMO(IOBTODO)
+      IF(LVERBAN) WRITE(NULOUT,*) 'Updating the model state...'
+      CALL COVANMO(IOBTODO)
 
 !*    7. Loop on paquets and end
 !        -----------------------
 
-          ENDIF
-        ENDDO
-      ELSE
-        WRITE(NULOUT,*) ' Sorry, there is no obs for the EKF analysis.'
-      ENDIF
+    ENDIF
+  ENDDO
+ELSE
+  WRITE(NULOUT,*) ' Sorry, there is no obs for the EKF analysis.'
+ENDIF
 
-      RETURN
-      END SUBROUTINE COVANKA
+RETURN
+END SUBROUTINE COVANKA

@@ -1,18 +1,18 @@
-      SUBROUTINE CUDTDQNTL
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &  ,  KTOPM2,   KTYPE,    KCBOT    
-     &  ,  LDLAND,   LDCUM,    PTSPHY    
-     &  ,  PAPH5,    PTEN5,    PLGLAC5,  PLUDE5
-     &  ,  PMFUS5,   PMFDS5,   PMFUQ5,   PMFDQ5
-     &  ,  PMFUL5,   PDMFUP5,  PDMFDP5,  PDPMEL5
-     &  ,  PTENT5,   PTENQ5,   PENTH5 
-     &  ,  PMFU5,    PMFD5
-     &  ,  PDMFEN5,  PDMFDE5
-     &  ,  PTENH,    PQENH,    PQEN,     PGEOH,    PGEO
-     &  ,  PAPH,     PTEN,     PLGLAC,   PLUDE
-     &  ,  PMFUS,    PMFDS,    PMFUQ,    PMFDQ
-     &  ,  PMFUL,    PDMFUP,   PDMFDP,   PDPMEL
-     &  ,  PTENT,    PTENQ,    PENTH           )
+SUBROUTINE CUDTDQNTL &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+  &,  KTOPM2,   KTYPE,    KCBOT    &
+  &,  LDLAND,   LDCUM,    PTSPHY    &
+  &,  PAPH5,    PTEN5,    PLGLAC5,  PLUDE5 &
+  &,  PMFUS5,   PMFDS5,   PMFUQ5,   PMFDQ5 &
+  &,  PMFUL5,   PDMFUP5,  PDMFDP5,  PDPMEL5 &
+  &,  PTENT5,   PTENQ5,   PENTH5 &
+  &,  PMFU5,    PMFD5 &
+  &,  PDMFEN5,  PDMFDE5 &
+  &,  PTENH,    PQENH,    PQEN,     PGEOH,    PGEO &
+  &,  PAPH,     PTEN,     PLGLAC,   PLUDE &
+  &,  PMFUS,    PMFDS,    PMFUQ,    PMFDQ &
+  &,  PMFUL,    PDMFUP,   PDMFDP,   PDPMEL &
+  &,  PTENT,    PTENQ,    PENTH           )
 
 
 !**** *CUDTDQNTL* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
@@ -98,51 +98,74 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD     ,RLVTT    ,RLSTT    ,
-     &            RLMLT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOEPHY   , ONLY : LEPCLD
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RCPD     ,RLVTT    ,RLSTT    ,RLMLT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
 
-      LOGICAL  LLO1,LLO2,LLO3
+IMPLICIT NONE
 
-      REAL     PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),
-     &         PTEN5(KLON,KLEV),       PLGLAC5(KLON,KLEV), 
-     &         PAPH5(KLON,KLEV+1)
-      REAL     PMFUS5(KLON,KLEV),      PMFDS5(KLON,KLEV),
-     &         PMFUQ5(KLON,KLEV),      PMFDQ5(KLON,KLEV),
-     &         PMFUL5(KLON,KLEV),      PLUDE5(KLON,KLEV),
-     &         PENTH5(KLON,KLEV),
-     &         PDMFUP5(KLON,KLEV),     PDMFDP5(KLON,KLEV),
-     &         PDPMEL5(KLON,KLEV)  
 
-      REAL     PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV),
-     &         PDMFEN5(KLON,KLEV),     PDMFDE5(KLON,KLEV)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+INTEGER_M :: KTOPM2
 
-      REAL     PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),
-     &         PTEN(KLON,KLEV),        PLGLAC(KLON,KLEV), 
-     &         PAPH(KLON,KLEV+1)
-      REAL     PMFUS(KLON,KLEV),       PMFDS(KLON,KLEV),
-     &         PMFUQ(KLON,KLEV),       PMFDQ(KLON,KLEV),
-     &         PMFUL(KLON,KLEV),       PLUDE(KLON,KLEV),
-     &         PENTH(KLON,KLEV),
-     &         PDMFUP(KLON,KLEV),      PDMFDP(KLON,KLEV),
-     &         PDPMEL(KLON,KLEV)        
-      LOGICAL  LDLAND(KLON),           LDCUM(KLON)
-      INTEGER  KTYPE(KLON),            KCBOT(KLON)
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
 
-      REAL     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),  
-     &         PGEOH(KLON,KLEV+1),     PQEN(KLON,KLEV),
-     &         PGEO(KLON,KLEV)
 
-      REAL     ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),
-     &         ZMFUQ(KLON,KLEV),       ZMFDQ(KLON,KLEV),
-     &         ZDTDT(KLON,KLEV),       ZDQDT(KLON,KLEV)
+
+
+LOGICAL  LLO1,LLO2,LLO3
+
+REAL_B ::     PTENT5(KLON,KLEV),      PTENQ5(KLON,KLEV),&
+         &PTEN5(KLON,KLEV),       PLGLAC5(KLON,KLEV), &
+         &PAPH5(KLON,KLEV+1)
+REAL_B ::     PMFUS5(KLON,KLEV),      PMFDS5(KLON,KLEV),&
+         &PMFUQ5(KLON,KLEV),      PMFDQ5(KLON,KLEV),&
+         &PMFUL5(KLON,KLEV),      PLUDE5(KLON,KLEV),&
+         &PENTH5(KLON,KLEV),&
+         &PDMFUP5(KLON,KLEV),     PDMFDP5(KLON,KLEV),&
+         &PDPMEL5(KLON,KLEV)  
+
+REAL_B ::     PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV),&
+         &PDMFEN5(KLON,KLEV),     PDMFDE5(KLON,KLEV)
+
+REAL_B ::     PTENT(KLON,KLEV),       PTENQ(KLON,KLEV),&
+         &PTEN(KLON,KLEV),        PLGLAC(KLON,KLEV), &
+         &PAPH(KLON,KLEV+1)
+REAL_B ::     PMFUS(KLON,KLEV),       PMFDS(KLON,KLEV),&
+         &PMFUQ(KLON,KLEV),       PMFDQ(KLON,KLEV),&
+         &PMFUL(KLON,KLEV),       PLUDE(KLON,KLEV),&
+         &PENTH(KLON,KLEV),&
+         &PDMFUP(KLON,KLEV),      PDMFDP(KLON,KLEV),&
+         &PDPMEL(KLON,KLEV)        
+LOGICAL  LDLAND(KLON),           LDCUM(KLON)
+INTEGER_M ::  KTYPE(KLON),            KCBOT(KLON)
+
+REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
+         &PGEOH(KLON,KLEV+1),     PQEN(KLON,KLEV),&
+         &PGEO(KLON,KLEV)
+
+REAL_B ::     ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),&
+         &ZMFUQ(KLON,KLEV),       ZMFDQ(KLON,KLEV),&
+         &ZDTDT(KLON,KLEV),       ZDQDT(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKB, JK, jl
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZALV5, ZDQDT5, ZDTDT5, ZOEALFA5, ZTARG5, ZZP5
+
 
 #include "fcttre.h"
 
@@ -151,20 +174,20 @@
 !         MASS-FLUX APPROACH SWITCHED ON FOR DEEP CONVECTION ONLY
 !         -------------------------------------------------------
 
-      do jl=kidia,kfdia
-        if (ktype(jl).ne.1) ldcum(jl)=.false.
-      enddo
+do jl=kidia,kfdia
+  if (ktype(jl) /= 1) ldcum(jl)=.false.
+enddo
 
 
 !*    1.0          INCREMENTATION OF T AND Q TENDENCIES
 !                  ------------------------------------
 
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PENTH5(JL,JK)=0.
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PENTH5(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
 
 ! zero detrained liquid water if diagnostic cloud scheme to be used
 
@@ -172,139 +195,137 @@
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-      if (.not.lepcld.or.lphylin) then
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            plude5(jl,jk)=0.0
-          ENDDO
-        ENDDO
-      end if
+if (.not.lepcld.or.lphylin) then
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      plude5(jl,jk)=_ZERO_
+    ENDDO
+  ENDDO
+end if
 
-      DO JK=KTOPM2,KLEV
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            ZMFUS (JL,JK)=-PMFU5(JL,JK)*(RCPD*PTENH(JL,JK)+PGEOH(JL,
-     &       JK))     
-            ZMFUQ (JL,JK)=-PMFU5(JL,JK)* PQENH(JL,JK)
-            ZMFDS (JL,JK)=-PMFD5(JL,JK)*(RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
-            ZMFDQ (JL,JK)=-PMFD5(JL,JK)* PQENH(JL,JK)
-          ENDIF
-        ENDDO
-      ENDDO
+DO JK=KTOPM2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      ZMFUS (JL,JK)=-PMFU5(JL,JK)*(RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
+      ZMFUQ (JL,JK)=-PMFU5(JL,JK)* PQENH(JL,JK)
+      ZMFDS (JL,JK)=-PMFD5(JL,JK)*(RCPD*PTENH(JL,JK)+PGEOH(JL,JK))
+      ZMFDQ (JL,JK)=-PMFD5(JL,JK)* PQENH(JL,JK)
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL).AND.JK.GT.KCBOT(JL)) THEN
-            IKB=KCBOT(JL)
-            ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/
-     &       (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
-            IF(KTYPE(JL).EQ.3) THEN
-              ZZP5=ZZP5**2
-            ENDIF
-            ZMFUS (JL,JK)=ZMFUS (JL,IKB)*ZZP5
-            ZMFUQ (JL,JK)=ZMFUQ (JL,IKB)*ZZP5
-            ZMFDS (JL,JK)=ZMFDS (JL,IKB)*ZZP5
-            ZMFDQ (JL,JK)=ZMFDQ (JL,IKB)*ZZP5
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL).AND.JK > KCBOT(JL)) THEN
+      IKB=KCBOT(JL)
+      ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
+      IF(KTYPE(JL) == 3) THEN
+        ZZP5=ZZP5**2
+      ENDIF
+      ZMFUS (JL,JK)=ZMFUS (JL,IKB)*ZZP5
+      ZMFUQ (JL,JK)=ZMFUQ (JL,IKB)*ZZP5
+      ZMFDS (JL,JK)=ZMFDS (JL,IKB)*ZZP5
+      ZMFDQ (JL,JK)=ZMFDQ (JL,IKB)*ZZP5
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
 
-        IF(JK.LT.KLEV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              IF (LPHYLIN) THEN
-                ZTARG5=PTEN5(JL,JK)
-                ZOEALFA5=0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
-                ZALV5=ZOEALFA5*RLVTT+(1.-ZOEALFA5)*RLSTT
-              ELSE
-                ZALV5=FOELHM(PTEN5(JL,JK))
-              ENDIF
-              ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*
-     &         (PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+
-     &         PMFDS5(JL,JK+1)-PMFDS5(JL,JK)
-     &         +RLMLT*PLGLAC5(JL,JK)
-     &         -RLMLT*PDPMEL5(JL,JK)
-     &         -ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-
-     &         PLUDE5(JL,JK)-
-     &         (PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))
-
-! increment of dry static energy
-              PENTH5(JL,JK)= ZDTDT5*RCPD
-
-              PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-              ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+
-     &         PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+
-     &         PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-
-     &         PLUDE5(JL,JK)-
-     &         (PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
-              PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-            ENDIF
-          ENDDO
-
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
+          ZTARG5=PTEN5(JL,JK)
+          ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
+          ZALV5=ZOEALFA5*RLVTT+(_ONE_-ZOEALFA5)*RLSTT
         ELSE
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              IF (LPHYLIN) THEN
-                ZTARG5=PTEN5(JL,JK)
-                ZOEALFA5=0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
-                ZALV5=ZOEALFA5*RLVTT+(1.-ZOEALFA5)*RLSTT
-              ELSE
-                ZALV5=FOELHM(PTEN5(JL,JK))
-              ENDIF
-              ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*
-     &         (PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-
-     &         ZALV5*
-     &         (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
-              PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
+          ZALV5=FOELHM(PTEN5(JL,JK))
+        ENDIF
+        ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         &(PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
+         &PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
+         &+RLMLT*PLGLAC5(JL,JK)&
+         &-RLMLT*PDPMEL5(JL,JK)&
+         &-ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
+         &PLUDE5(JL,JK)-&
+         &(PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))
 
 ! increment of dry static energy
-              PENTH5(JL,JK)= ZDTDT5*RCPD
+        PENTH5(JL,JK)= ZDTDT5*RCPD
 
-              ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+
-     &         (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
-              PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
-            ENDIF
-          ENDDO
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
+        ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+&
+         &PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+&
+         &PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
+         &PLUDE5(JL,JK)-&
+         &(PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+      ENDIF
+    ENDDO
+
+  ELSE
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        IF (LPHYLIN) THEN
+          ZTARG5=PTEN5(JL,JK)
+          ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
+          ZALV5=ZOEALFA5*RLVTT+(_ONE_-ZOEALFA5)*RLSTT
+        ELSE
+          ZALV5=FOELHM(PTEN5(JL,JK))
         ENDIF
+        ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         &(PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
+         &ZALV5*&
+         &(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
+        PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
 
-      ENDDO
+! increment of dry static energy
+        PENTH5(JL,JK)= ZDTDT5*RCPD
+
+        ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
+         &(PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))
+        PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
+      ENDIF
+    ENDDO
+  ENDIF
+
+ENDDO
 
 !      computation of the perturbed tendencies
 !      ---------------------------------------
 
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
 
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            IKB=KCBOT(JL)-1
-            IF(JK.LE.IKB) THEN
-              ZDTDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*
-     &         (ZMFUS (JL,JK+1)-ZMFUS (JL,JK)+
-     &         ZMFDS (JL,JK+1)-ZMFDS (JL,JK)-
-     &         (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*
-     &         (RCPD*PTEN(JL,JK)+PGEO(JL,JK)))  
-              PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT(JL,JK)
-              ZDQDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUQ (JL,JK+1)-ZMFUQ (JL,JK)+
-     &         ZMFDQ (JL,JK+1)-ZMFDQ (JL,JK)-
-     &         (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*PQEN(JL,JK))
-              PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT(JL,JK)
-            ELSE
-              ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/
-     &         (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
-              PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT(JL,IKB)*ZZP5
-              PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT(JL,IKB)*ZZP5
-            ENDIF
-          ENDIF
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      IKB=KCBOT(JL)-1
+      IF(JK <= IKB) THEN
+        ZDTDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+         &(ZMFUS (JL,JK+1)-ZMFUS (JL,JK)+&
+         &ZMFDS (JL,JK+1)-ZMFDS (JL,JK)-&
+         &(PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
+         &(RCPD*PTEN(JL,JK)+PGEO(JL,JK)))  
+        PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT(JL,JK)
+        ZDQDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUQ (JL,JK+1)-ZMFUQ (JL,JK)+&
+         &ZMFDQ (JL,JK+1)-ZMFDQ (JL,JK)-&
+         &(PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*PQEN(JL,JK))
+        PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT(JL,JK)
+      ELSE
+        ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/&
+         &(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
+        PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT(JL,IKB)*ZZP5
+        PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT(JL,IKB)*ZZP5
+      ENDIF
+    ENDIF
+  ENDDO
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUDTDQNTL
+RETURN
+END SUBROUTINE CUDTDQNTL

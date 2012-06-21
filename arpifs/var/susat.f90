@@ -1,4 +1,4 @@
-      SUBROUTINE SUSAT
+SUBROUTINE SUSAT
 
 
 !**** *SUSAT*   - INITIALIZE COMMON YOESAT
@@ -42,13 +42,24 @@
 !        ORIGINAL : 88-12-15
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCST   , ONLY : RPI
-      USE YOESAT   , ONLY : NGEO     ,RGALT    ,RGNAD    ,RGNOR    ,
-     &            RGSOU    ,RGWST    ,RGEAS    ,LGEOSE   ,LGEOSW   ,
-     &            LGMS     ,LINDSA   ,LMTO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RPI
+USE YOESAT   , ONLY : NGEO     ,RGALT    ,RGNAD    ,RGNOR    ,&
+            &RGSOU    ,RGWST    ,RGEAS    ,LGEOSE   ,LGEOSW   ,&
+            &LGMS     ,LINDSA   ,LMTO
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISATEL, JSATEL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDEGRAD
+
 
 !*CALL COMDOC
 !----------------------------------------------------------------------
@@ -57,17 +68,17 @@
 !              -------------------
 
 
-      ISATEL=5
-      DO JSATEL = 1 , ISATEL
-        RGALT(JSATEL) = 0.
-        RGNAD(JSATEL) = 0.
-        RGNOR(JSATEL) = 0.
-        RGSOU(JSATEL) = 0.
-        RGWST(JSATEL) = 0.
-        RGEAS(JSATEL) = 0.
-      ENDDO
+ISATEL=5
+DO JSATEL = 1 , ISATEL
+  RGALT(JSATEL) = _ZERO_
+  RGNAD(JSATEL) = _ZERO_
+  RGNOR(JSATEL) = _ZERO_
+  RGSOU(JSATEL) = _ZERO_
+  RGWST(JSATEL) = _ZERO_
+  RGEAS(JSATEL) = _ZERO_
+ENDDO
 
-      IF (NGEO.NE.0) THEN
+IF (NGEO /= 0) THEN
 
 !      ----------------------------------------------------------------
 
@@ -75,37 +86,37 @@
 !              ----------------------------------------------------
 
 
-        ISATEL = 0
-        ZDEGRAD = RPI / 180.
+  ISATEL = 0
+  ZDEGRAD = RPI / 180._JPRB
 
-        WRITE(UNIT=NULOUT,FMT='('' COMMON YOESAT '')')
-        WRITE(UNIT=NULOUT,FMT='('' NGEO  = '',I1 )') NGEO
+  WRITE(UNIT=NULOUT,FMT='('' COMMON YOESAT '')')
+  WRITE(UNIT=NULOUT,FMT='('' NGEO  = '',I1 )') NGEO
 !      ----------------------------------------------------------------
 
 !*       2.1   GOES EAST SATELLITE
 !              -------------------
 
 
-        IF (LGEOSE) THEN
-          ISATEL = ISATEL + 1
-          RGALT(ISATEL) = 0.
-          RGALT(ISATEL) = 35793000.
-          RGNAD(ISATEL) = 285. * ZDEGRAD
-          RGNOR(ISATEL) = +70. * ZDEGRAD
-          RGSOU(ISATEL) = -70. * ZDEGRAD
-          RGWST(ISATEL) = RGNAD(ISATEL) -70. * ZDEGRAD
-          RGEAS(ISATEL) = RGNAD(ISATEL) +70. * ZDEGRAD
-          WRITE(UNIT=NULOUT,FMT='('' LGOESE = '',L5
-     &     ,'' ALTITUDE  ='',F10.0
-     &     ,'' LONG.NADIR='',F9.6
-     &     ,'' LIMFOV N. ='',F9.6
-     &     ,'' S. ='',F9.6
-     &     ,'' W. ='',F9.6
-     &     ,'' E. ='',F9.6
-     &     )')
-     &     LGEOSE,RGALT(ISATEL),RGNAD(ISATEL)
-     &     ,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
-        ENDIF
+  IF (LGEOSE) THEN
+    ISATEL = ISATEL + 1
+    RGALT(ISATEL) = _ZERO_
+    RGALT(ISATEL) = 35793000._JPRB
+    RGNAD(ISATEL) = 285._JPRB * ZDEGRAD
+    RGNOR(ISATEL) = +70._JPRB * ZDEGRAD
+    RGSOU(ISATEL) = -70._JPRB * ZDEGRAD
+    RGWST(ISATEL) = RGNAD(ISATEL) -70._JPRB * ZDEGRAD
+    RGEAS(ISATEL) = RGNAD(ISATEL) +70._JPRB * ZDEGRAD
+    WRITE(UNIT=NULOUT,FMT='('' LGOESE = '',L5 &
+     &,'' ALTITUDE  ='',F10.0 &
+     &,'' LONG.NADIR='',F9.6 &
+     &,'' LIMFOV N. ='',F9.6 &
+     &,'' S. ='',F9.6 &
+     &,'' W. ='',F9.6 &
+     &,'' E. ='',F9.6 &
+     &)')&
+     &LGEOSE,RGALT(ISATEL),RGNAD(ISATEL)&
+     &,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
+  ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -113,26 +124,26 @@
 !              -------------------
 
 
-        IF (LGEOSW) THEN
-          ISATEL = ISATEL + 1
-          RGALT(ISATEL) = 0.
-          RGALT(ISATEL) = 35793000.
-          RGNAD(ISATEL) = 225. * ZDEGRAD
-          RGNOR(ISATEL) = +70. * ZDEGRAD
-          RGSOU(ISATEL) = -70. * ZDEGRAD
-          RGWST(ISATEL) = RGNAD(ISATEL) -70. * ZDEGRAD
-          RGEAS(ISATEL) = RGNAD(ISATEL) +70. * ZDEGRAD
-          WRITE(UNIT=NULOUT,FMT='('' LGEOSW = '',L5
-     &     ,'' ALTITUDE  ='',F10.0
-     &     ,'' LONG.NADIR='',F9.6
-     &     ,'' LIMFOV N. ='',F9.6
-     &     ,'' S. ='',F9.6
-     &     ,'' W. ='',F9.6
-     &     ,'' E. ='',F9.6
-     &     )')
-     &     LGEOSW,RGALT(ISATEL),RGNAD(ISATEL)
-     &     ,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
-        ENDIF
+  IF (LGEOSW) THEN
+    ISATEL = ISATEL + 1
+    RGALT(ISATEL) = _ZERO_
+    RGALT(ISATEL) = 35793000._JPRB
+    RGNAD(ISATEL) = 225._JPRB * ZDEGRAD
+    RGNOR(ISATEL) = +70._JPRB * ZDEGRAD
+    RGSOU(ISATEL) = -70._JPRB * ZDEGRAD
+    RGWST(ISATEL) = RGNAD(ISATEL) -70._JPRB * ZDEGRAD
+    RGEAS(ISATEL) = RGNAD(ISATEL) +70._JPRB * ZDEGRAD
+    WRITE(UNIT=NULOUT,FMT='('' LGEOSW = '',L5 &
+     &,'' ALTITUDE  ='',F10.0 &
+     &,'' LONG.NADIR='',F9.6 &
+     &,'' LIMFOV N. ='',F9.6 &
+     &,'' S. ='',F9.6 &
+     &,'' W. ='',F9.6 &
+     &,'' E. ='',F9.6 &
+     &)')&
+     &LGEOSW,RGALT(ISATEL),RGNAD(ISATEL)&
+     &,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
+  ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -140,26 +151,26 @@
 !              ----------------
 
 
-        IF (LGMS) THEN
-          ISATEL = ISATEL + 1
-          RGALT(ISATEL) = 0.
-          RGALT(ISATEL) = 35793000.
-          RGNAD(ISATEL) = 140. * ZDEGRAD
-          RGNOR(ISATEL) = +70. * ZDEGRAD
-          RGSOU(ISATEL) = -70. * ZDEGRAD
-          RGWST(ISATEL) = RGNAD(ISATEL) -70. * ZDEGRAD
-          RGEAS(ISATEL) = RGNAD(ISATEL) +70. * ZDEGRAD
-          WRITE(UNIT=NULOUT,FMT='('' LGMS   = '',L5
-     &     ,'' ALTITUDE  ='',F10.0
-     &     ,'' LONG.NADIR='',F9.6
-     &     ,'' LIMFOV N. ='',F9.6
-     &     ,'' S. ='',F9.6
-     &     ,'' W. ='',F9.6
-     &     ,'' E. ='',F9.6
-     &     )')
-     &     LGMS,RGALT(ISATEL),RGNAD(ISATEL)
-     &     ,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
-        ENDIF
+  IF (LGMS) THEN
+    ISATEL = ISATEL + 1
+    RGALT(ISATEL) = _ZERO_
+    RGALT(ISATEL) = 35793000._JPRB
+    RGNAD(ISATEL) = 140._JPRB * ZDEGRAD
+    RGNOR(ISATEL) = +70._JPRB * ZDEGRAD
+    RGSOU(ISATEL) = -70._JPRB * ZDEGRAD
+    RGWST(ISATEL) = RGNAD(ISATEL) -70._JPRB * ZDEGRAD
+    RGEAS(ISATEL) = RGNAD(ISATEL) +70._JPRB * ZDEGRAD
+    WRITE(UNIT=NULOUT,FMT='('' LGMS   = '',L5 &
+     &,'' ALTITUDE  ='',F10.0 &
+     &,'' LONG.NADIR='',F9.6 &
+     &,'' LIMFOV N. ='',F9.6 &
+     &,'' S. ='',F9.6 &
+     &,'' W. ='',F9.6 &
+     &,'' E. ='',F9.6 &
+     &)')&
+     &LGMS,RGALT(ISATEL),RGNAD(ISATEL)&
+     &,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
+  ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -167,27 +178,27 @@
 !              ----------------
 
 
-        IF (LINDSA) THEN
-          ISATEL = ISATEL + 1
-          RGALT(ISATEL) = 0.
-          RGALT(ISATEL) = 35793000.
+  IF (LINDSA) THEN
+    ISATEL = ISATEL + 1
+    RGALT(ISATEL) = _ZERO_
+    RGALT(ISATEL) = 35793000._JPRB
 ! ????      RGNAD(ISATEL) = 70. * ZDEGRAD
-          RGNAD(ISATEL) = 0.
-          RGNOR(ISATEL) = +70. * ZDEGRAD
-          RGSOU(ISATEL) = -70. * ZDEGRAD
-          RGWST(ISATEL) = 0.
-          RGEAS(ISATEL) = 0.
-          WRITE(UNIT=NULOUT,FMT='('' LINDSA = '',L5
-     &     ,'' ALTITUDE  ='',F10.0
-     &     ,'' LONG.NADIR='',F9.6
-     &     ,'' LIMFOV N. ='',F9.6
-     &     ,'' S. ='',F9.6
-     &     ,'' W. ='',F9.6
-     &     ,'' E. ='',F9.6
-     &     )')
-     &     LINDSA,RGALT(ISATEL),RGNAD(ISATEL)
-     &     ,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
-        ENDIF
+    RGNAD(ISATEL) = _ZERO_
+    RGNOR(ISATEL) = +70._JPRB * ZDEGRAD
+    RGSOU(ISATEL) = -70._JPRB * ZDEGRAD
+    RGWST(ISATEL) = _ZERO_
+    RGEAS(ISATEL) = _ZERO_
+    WRITE(UNIT=NULOUT,FMT='('' LINDSA = '',L5 &
+     &,'' ALTITUDE  ='',F10.0 &
+     &,'' LONG.NADIR='',F9.6 &
+     &,'' LIMFOV N. ='',F9.6 &
+     &,'' S. ='',F9.6 &
+     &,'' W. ='',F9.6 &
+     &,'' E. ='',F9.6 &
+     &)')&
+     &LINDSA,RGALT(ISATEL),RGNAD(ISATEL)&
+     &,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
+  ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -195,29 +206,29 @@
 !              ------------------
 
 
-        IF (LMTO) THEN
-          ISATEL = ISATEL + 1
-          RGALT(ISATEL) = 35793000.
-          RGNAD(ISATEL) = 0. * ZDEGRAD
-          RGNOR(ISATEL) = +70. * ZDEGRAD
-          RGSOU(ISATEL) = -70. * ZDEGRAD
-          RGWST(ISATEL) = 2. * RPI - 70. * ZDEGRAD
-          RGEAS(ISATEL) = +70. * ZDEGRAD
-          WRITE(UNIT=NULOUT,FMT='('' LMTO   = '',L5
-     &     ,'' ALTITUDE  ='',F10.0
-     &     ,'' LONG.NADIR='',F9.6
-     &     ,'' LIMFOV N. ='',F9.6
-     &     ,'' S. ='',F9.6
-     &     ,'' W. ='',F9.6
-     &     ,'' E. ='',F9.6
-     &     )')
-     &     LMTO,RGALT(ISATEL),RGNAD(ISATEL)
-     &     ,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
-        ENDIF
+  IF (LMTO) THEN
+    ISATEL = ISATEL + 1
+    RGALT(ISATEL) = 35793000._JPRB
+    RGNAD(ISATEL) = _ZERO_ * ZDEGRAD
+    RGNOR(ISATEL) = +70._JPRB * ZDEGRAD
+    RGSOU(ISATEL) = -70._JPRB * ZDEGRAD
+    RGWST(ISATEL) = _TWO_ * RPI - 70._JPRB * ZDEGRAD
+    RGEAS(ISATEL) = +70._JPRB * ZDEGRAD
+    WRITE(UNIT=NULOUT,FMT='('' LMTO   = '',L5 &
+     &,'' ALTITUDE  ='',F10.0 &
+     &,'' LONG.NADIR='',F9.6 &
+     &,'' LIMFOV N. ='',F9.6 &
+     &,'' S. ='',F9.6 &
+     &,'' W. ='',F9.6 &
+     &,'' E. ='',F9.6 &
+     &)')&
+     &LMTO,RGALT(ISATEL),RGNAD(ISATEL)&
+     &,RGNOR(ISATEL),RGSOU(ISATEL),RGWST(ISATEL),RGEAS(ISATEL)
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUSAT
+RETURN
+END SUBROUTINE SUSAT

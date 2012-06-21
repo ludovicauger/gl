@@ -1,4 +1,4 @@
-      SUBROUTINE INIOOCMF(CDRUN,KSLOT)
+SUBROUTINE INIOOCMF(CDRUN,KSLOT)
 
 !**** SUBROUTINE INIOOCMF - INITIALISE OUTPUT OLD CMA FILE
 
@@ -32,32 +32,42 @@
 !-----------------------------------------------------------------------
 
 
-      USE PAROCMA  , ONLY : JPXOCMDL
-      USE YOMCIOD  , ONLY : COCMAIO
-      USE YOMIOD   , ONLY : NOUT     ,NOCMAIO  ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE PAROCMA  , ONLY : JPXOCMDL
+USE YOMCIOD  , ONLY : COCMAIO
+USE YOMIOD   , ONLY : NOUT     ,NOCMAIO  ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZOCMADDR(JPXOCMDL)
+REAL_B ::ZOCMADDR(JPXOCMDL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & IOCMADDR(JPXOCMDL)
+INTEGER_M ::IOCMADDR(JPXOCMDL),IDUMMY  (       1)
 
-     & ,IDUMMY  (       1) 
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 
 !-----------------------------------------------------------------------
 
 #ifdef OCMA
-      EQUIVALENCE
-     & (ZOCMADDR(1),IOCMADDR(1))
+EQUIVALENCE(ZOCMADDR(1),IOCMADDR(1))
 #endif
 
 !-----------------------------------------------------------------------
@@ -66,28 +76,29 @@
 !        1.             OUTPUT OLD CMA FILE
 !                       -------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE INIOOCMF'')')
-      WRITE(NOUT,'('' OUTPUT OLD CMA OBS. FILE INITIALISATION'')')
+WRITE(NOUT,'(''0SUBROUTINE INIOOCMF'')')
+WRITE(NOUT,'('' OUTPUT OLD CMA OBS. FILE INITIALISATION'')')
 
 !*          1.1         OPEN OUTPUT OLD CMA OBS. UNIT
 
-      IAUNIT   = 0
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NOCMAIO(KSLOT)
-      CLUNIT   = COCMAIO(KSLOT)
-      CLFILEN  = 'ORDINARY'
-      IFILETYP = NFILETYP( 2)
-      IORQTYP  = NIORQTYP( 4)
-      CALL IOREQ(IORQTYP ,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZOCMADDR,ILENIN,ILENOUT,IAUNIT         )
-      NOCMAIO(KSLOT) = IUNIT
+IAUNIT   = 0
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NOCMAIO(KSLOT)
+CLUNIT   = COCMAIO(KSLOT)
+CLFILEN  = 'ORDINARY'
+IFILETYP = NFILETYP( 2)
+IORQTYP  = NIORQTYP( 4)
+CALL IOREQ(IORQTYP ,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+           &ZOCMADDR,ILENIN,ILENOUT,IAUNIT         )
+NOCMAIO(KSLOT) = IUNIT
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INIOOCMF
+RETURN
+END SUBROUTINE INIOOCMF
+
 

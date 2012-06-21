@@ -1,18 +1,20 @@
-      SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,
-     & PSPW,PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,PSPUB,PSPVB,LDINOR,
-     & LDSPOR)
+SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,&
+ &PSPW,PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,PSPUB,PSPVB,LDINOR,&
+ &LDSPOR)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,LMESSP   ,
-     &            LNHDYN,   N3DINI
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
-     &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
-     &            SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,
-     &            SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,
-     &            LSPO3    ,LSPL     ,LSPI     
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,LMESSP   ,&
+            &LNHDYN,   N3DINI
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
+            &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
+            &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
+            &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
+USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
+            &LSPO3    ,LSPL     ,LSPI     
 
 #ifdef DOC
 
@@ -98,15 +100,27 @@
 !        Modified 97-11-28 by E. Holm (Ozone included)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(:,:),PSPDIV(:,:)
-      REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPO3 (:,:),PSPW  (:,:)
-      REAL PSPS  (:,:),PSPSPD(:,:)
-      REAL PSPSVD(:,:)
-      REAL PSPSV (:,:,:)
-      REAL PSPSP (:),PSPOR(:)
-      REAL PSPUB (:),PSPVB(:)
+IMPLICIT NONE
 
-      END SUBROUTINE SUSPEC
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIRST
+LOGICAL LDINOR
+LOGICAL LDSPOR
+
+
+
+REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B :: PSPO3 (:,:),PSPW  (:,:)
+REAL_B :: PSPS  (:,:),PSPSPD(:,:)
+REAL_B :: PSPSVD(:,:)
+REAL_B :: PSPSV (:,:,:)
+REAL_B :: PSPSP (:),PSPOR(:)
+REAL_B :: PSPUB (:),PSPVB(:)
+
+END SUBROUTINE SUSPEC

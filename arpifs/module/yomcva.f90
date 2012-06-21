@@ -1,9 +1,13 @@
-      MODULE YOMCVA
+MODULE YOMCVA
 
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE YOM_DISTRIBUTED_VECTORS
+
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !      YOMCVA
@@ -18,51 +22,51 @@
 ! NVAFIE             : SUM(NVA3D)*NFLEVG+NVA2D
 ! NVAFRE             : NUMBER OF DEGREES OF FREEDOM FOR 1 2-D FIELD
 ! NVADIM             : DIMENSION OF THE CONTROL VARIABLE
-!
+
 ! NVATOV             : DIMENSION OF TOVS CONTOL VARIABLE (part of NVADIM)
 ! NVATOVV            : NUMBER OF TOVS CONTOL VARIABLES 
 
-!
+
 ! -----------------------------------
 !*    Arrays and parameters needed for the Kalman filter
 ! -----------------------------------
 !     NOBPAC: max size of one observation pack
-!
+
 !     VKAH  : Observation operator matrix H for one pack
 !     VKAR  : Obs error covariance matrix R within one pack
 !     VKAZ  : Pack of observation values
 !     VKWEI : Gain matrix=Innovation matrix=Weight matrix for analysis
 ! _________________________________________________________________
 
-      INTEGER NVATRU 
-      INTEGER NVAFIE 
-      INTEGER NVAFRE 
-      INTEGER NVADIM 
-      INTEGER NOBPAC 
-      INTEGER NVATOV
-      INTEGER NVATOVV 
+INTEGER_M :: NVATRU
+INTEGER_M :: NVAFIE
+INTEGER_M :: NVAFRE
+INTEGER_M :: NVADIM
+INTEGER_M :: NOBPAC
+INTEGER_M :: NVATOV
+INTEGER_M :: NVATOVV
 
-      INTEGER,ALLOCATABLE:: NVA3D(:) 
-      INTEGER,ALLOCATABLE:: NVA2D(:) 
+INTEGER_M,ALLOCATABLE:: NVA3D(:)
+INTEGER_M,ALLOCATABLE:: NVA2D(:)
 
-      TYPE (DISTRIBUTED_VECTOR) :: VAZX
-      TYPE (DISTRIBUTED_VECTOR) :: VAZG
-      REAL,ALLOCATABLE :: VBZX(:)
-      REAL,ALLOCATABLE :: VBZG(:)
+TYPE (DISTRIBUTED_VECTOR) :: VAZX
+TYPE (DISTRIBUTED_VECTOR) :: VAZG
+REAL_B,ALLOCATABLE :: VBZX(:)
+REAL_B,ALLOCATABLE :: VBZG(:)
 
-      REAL,ALLOCATABLE:: RCOVK(:,:) 
+REAL_B,ALLOCATABLE:: RCOVK(:,:)
 
-      REAL,ALLOCATABLE:: VKAH(:,:) 
-      REAL,ALLOCATABLE:: VKAR(:,:) 
-      REAL,ALLOCATABLE:: VKAZ(:) 
-      REAL,ALLOCATABLE:: VKWEI(:,:) 
+REAL_B,ALLOCATABLE:: VKAH(:,:)
+REAL_B,ALLOCATABLE:: VKAR(:,:)
+REAL_B,ALLOCATABLE:: VKAZ(:)
+REAL_B,ALLOCATABLE:: VKWEI(:,:)
 
-      TYPE (DISTRIBUTED_VECTOR) :: SCALP_DV
-      TYPE (DISTRIBUTED_VECTOR) :: SCALPSQRT_DV
-      REAL,ALLOCATABLE :: SCALP(:)
-      REAL,ALLOCATABLE :: SCALPSQRT(:)
+TYPE (DISTRIBUTED_VECTOR) :: SCALP_DV
+TYPE (DISTRIBUTED_VECTOR) :: SCALPSQRT_DV
+REAL_B,ALLOCATABLE :: SCALP(:)
+REAL_B,ALLOCATABLE :: SCALPSQRT(:)
 
-      TYPE (DISTRIBUTED_VECTOR) :: WORK_CVS
+TYPE (DISTRIBUTED_VECTOR) :: WORK_CVS
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCVA
+END MODULE YOMCVA

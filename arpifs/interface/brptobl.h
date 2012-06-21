@@ -1,4 +1,4 @@
-      SUBROUTINE BRPTOBL(KLEN,PPSP)
+SUBROUTINE BRPTOBL(KLEN,PPSP)
 
 !***** *brptob*  ****  BRoadcast Pressure TO Bset of processors, 
 !                    after Legendre transforms for Fourier space
@@ -50,14 +50,23 @@
 
 
 
-      USE YOMCT0   , ONLY : NPRTRV
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
-      USE YOMTAG   , ONLY : MTAGLM
-      USE YOMMPI   , ONLY : MREALT
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
+USE YOMTAG   , ONLY : MTAGLM
+USE YOMMPI   , ONLY : MREALT
 
 
-      IMPLICIT LOGICAL (L)
 
-      REAL,INTENT(INOUT) :: PPSP (:)
+IMPLICIT NONE
 
-      END SUBROUTINE BRPTOBL
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEN
+
+
+
+REAL_B,INTENT(INOUT) :: PPSP (:)
+
+END SUBROUTINE BRPTOBL

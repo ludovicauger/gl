@@ -1,8 +1,10 @@
-      SUBROUTINE SPCONVERT(LDMODEL_TO_FILE)
+SUBROUTINE SPCONVERT(LDMODEL_TO_FILE)
 
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV
-      USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
-      USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
+#include "tsmbkind.h"
+
+USE YOMSP    , ONLY : SPVOR    ,SPDIV
+USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 
 #ifdef DOC
 
@@ -12,7 +14,7 @@
 !     --------
 !        To convert model spectral fields into the fields actually written on file, 
 !        NH variables are scaled.
-!
+
 !**   Interface.
 !     ----------
 !        *CALL* *SPCONVERT(LDMODEL_TO_FILE)
@@ -25,7 +27,7 @@
 
 !        Implicit arguments :
 !        --------------------
-!        
+
 
 !     Method.
 !     -------
@@ -48,38 +50,44 @@
 !     ------------------------------------------------------------------
 #endif
 
-      LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+
+IMPLICIT NONE
+LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ, JLEV
+
 
 !      -----------------------------------------------------------
 
 
-      IF (LDMODEL_TO_FILE) THEN
- 
+IF (LDMODEL_TO_FILE) THEN
+
 !*       1.    FROM MODEL FIELDS TO FILE
 !              -------------------------
 
-        DO JLEV=1,NFLEVL
-          DO JJ=1,NSPEC2
-            SPVOR(JLEV,JJ)=SPVOR(JLEV,JJ)*RLAPIN(NVALUE(JJ)) ! VOR,DIV overwritten
-            SPDIV(JLEV,JJ)=SPDIV(JLEV,JJ)*RLAPIN(NVALUE(JJ)) ! by PSI,KHY
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JJ=1,NSPEC2
+      SPVOR(JLEV,JJ)=SPVOR(JLEV,JJ)*RLAPIN(NVALUE(JJ)) ! VOR,DIV overwritten
+      SPDIV(JLEV,JJ)=SPDIV(JLEV,JJ)*RLAPIN(NVALUE(JJ)) ! by PSI,KHY
+    ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
 !*       2.    FROM FILE FIELDS TO MODEL
 !              -------------------------
 
-        DO JLEV=1,NFLEVL
-          DO JJ=1,NSPEC2
-            SPVOR(JLEV,JJ)=SPVOR(JLEV,JJ)*RLAPDI(NVALUE(JJ))
-            SPDIV(JLEV,JJ)=SPDIV(JLEV,JJ)*RLAPDI(NVALUE(JJ))
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JJ=1,NSPEC2
+      SPVOR(JLEV,JJ)=SPVOR(JLEV,JJ)*RLAPDI(NVALUE(JJ))
+      SPDIV(JLEV,JJ)=SPDIV(JLEV,JJ)*RLAPDI(NVALUE(JJ))
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPCONVERT
+RETURN
+END SUBROUTINE SPCONVERT

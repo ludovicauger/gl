@@ -1,7 +1,11 @@
-      MODULE YOMCOSJR
+MODULE YOMCOSJR
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -22,15 +26,15 @@
 !     REAL FSPALT(NFLEVL,NF3D,NUMP)
 !     REAL FSPSUR(NFD2D,NUMP)
 
-      REAL,ALLOCATABLE:: FALTSEL(:,:) 
-      REAL,ALLOCATABLE:: FSURSEL(:) 
+REAL_B,ALLOCATABLE:: FALTSEL(:,:)
+REAL_B,ALLOCATABLE:: FSURSEL(:)
 
-      REAL,ALLOCATABLE:: FSPALT(:,:,:) 
-      REAL,ALLOCATABLE:: FSPSUR(:,:) 
+REAL_B,ALLOCATABLE:: FSPALT(:,:,:)
+REAL_B,ALLOCATABLE:: FSPSUR(:,:)
 
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCOSJR
+END MODULE YOMCOSJR

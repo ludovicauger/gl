@@ -1,4 +1,4 @@
-      SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
+SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
 
 #ifdef DOC
 
@@ -65,102 +65,115 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIX
+INTEGER_M :: KLX
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+
 
 !     INPUT:
-      REAL PA(KLX)
-      REAL PBI(KLX)
-      REAL PBS(KLX)
-      REAL PX(KVXS,KLX,KIX)
+REAL_B :: PA(KLX)
+REAL_B :: PBI(KLX)
+REAL_B :: PBS(KLX)
+REAL_B :: PX(KVXS,KLX,KIX)
 !     OUTPUT:
-      REAL PY(KVXS,KLX,KIX)
+REAL_B :: PY(KVXS,KLX,KIX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JI, JL, JV
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PY.
 !              ------------------
 
 
-      IF (KVX.GE.KIX) THEN
+IF (KVX >= KIX) THEN
 
-        IF (KLX.GE.2) THEN
+  IF (KLX >= 2) THEN
 
-          DO JI=1,KIX
-            DO JV=1,KVX
-              PY(JV,1,JI) = PA (1)*PX(JV,1,JI)
-     &         +PBS(1)*PX(JV,2,JI)
-            ENDDO
-          ENDDO
+    DO JI=1,KIX
+      DO JV=1,KVX
+        PY(JV,1,JI) = PA (1)*PX(JV,1,JI)+PBS(1)*PX(JV,2,JI)
+      ENDDO
+    ENDDO
 
-          DO JI=1,KIX
-            DO JV=1,KVX
-              DO JL=2,KLX-1
-                PY(JV,JL,JI) = PBI(JL-1)*PX(JV,JL-1,JI)
-     &           +PA (JL  )*PX(JV,JL  ,JI)
-     &           +PBS(JL  )*PX(JV,JL+1,JI)
-              ENDDO
-            ENDDO
-          ENDDO
+    DO JI=1,KIX
+      DO JV=1,KVX
+        DO JL=2,KLX-1
+          PY(JV,JL,JI) = PBI(JL-1)*PX(JV,JL-1,JI)&
+           &+PA (JL  )*PX(JV,JL  ,JI)&
+           &+PBS(JL  )*PX(JV,JL+1,JI)
+        ENDDO
+      ENDDO
+    ENDDO
 
-          DO JI=1,KIX
-            DO JV=1,KVX
-              PY(JV,KLX,JI) = PBI(KLX-1)*PX(JV,KLX-1,JI)
-     &         +PA (KLX  )*PX(JV,KLX  ,JI)
-            ENDDO
-          ENDDO
+    DO JI=1,KIX
+      DO JV=1,KVX
+        PY(JV,KLX,JI) = PBI(KLX-1)*PX(JV,KLX-1,JI)+PA (KLX  )*PX(JV,KLX  ,JI)
+      ENDDO
+    ENDDO
 
-        ELSEIF (KLX.EQ.1) THEN
+  ELSEIF (KLX == 1) THEN
 
-          DO JI=1,KIX
-            DO JV=1,KVX
-              PY(JV,1,JI) = PA (1)*PX(JV,1,JI)
-            ENDDO
-          ENDDO
+    DO JI=1,KIX
+      DO JV=1,KVX
+        PY(JV,1,JI) = PA (1)*PX(JV,1,JI)
+      ENDDO
+    ENDDO
 
-        ENDIF
+  ENDIF
 
-      ELSE
+ELSE
 
-        IF (KLX.GE.2) THEN
+  IF (KLX >= 2) THEN
 
-          DO JV=1,KVX
-            DO JI=1,KIX
-              PY(JV,1,JI) = PA (1)*PX(JV,1,JI)
-     &         +PBS(1)*PX(JV,2,JI)
-            ENDDO
-          ENDDO
+    DO JV=1,KVX
+      DO JI=1,KIX
+        PY(JV,1,JI) = PA (1)*PX(JV,1,JI)+PBS(1)*PX(JV,2,JI)
+      ENDDO
+    ENDDO
 
-          DO JI=1,KIX
-            DO JV=1,KVX
-              DO JL=2,KLX-1
-                PY(JV,JL,JI) = PBI(JL-1)*PX(JV,JL-1,JI)
-     &           +PA (JL  )*PX(JV,JL  ,JI)
-     &           +PBS(JL  )*PX(JV,JL+1,JI)
-              ENDDO
-            ENDDO
-          ENDDO
+    DO JI=1,KIX
+      DO JV=1,KVX
+        DO JL=2,KLX-1
+          PY(JV,JL,JI) = PBI(JL-1)*PX(JV,JL-1,JI)&
+           &+PA (JL  )*PX(JV,JL  ,JI)&
+           &+PBS(JL  )*PX(JV,JL+1,JI)
+        ENDDO
+      ENDDO
+    ENDDO
 
-          DO JV=1,KVX
-            DO JI=1,KIX
-              PY(JV,KLX,JI) = PBI(KLX-1)*PX(JV,KLX-1,JI)
-     &         +PA (KLX  )*PX(JV,KLX  ,JI)
-            ENDDO
-          ENDDO
+    DO JV=1,KVX
+      DO JI=1,KIX
+        PY(JV,KLX,JI) = PBI(KLX-1)*PX(JV,KLX-1,JI)+PA (KLX  )*PX(JV,KLX  ,JI)
+      ENDDO
+    ENDDO
 
-        ELSEIF (KLX.EQ.1) THEN
+  ELSEIF (KLX == 1) THEN
 
-          DO JV=1,KVX
-            DO JI=1,KIX
-              PY(JV,1,JI) = PA (1)*PX(JV,1,JI)
-            ENDDO
-          ENDDO
+    DO JV=1,KVX
+      DO JI=1,KIX
+        PY(JV,1,JI) = PA (1)*PX(JV,1,JI)
+      ENDDO
+    ENDDO
 
-        ENDIF
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MXTRMA
+RETURN
+END SUBROUTINE MXTRMA
+
 
 

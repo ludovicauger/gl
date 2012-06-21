@@ -1,4 +1,4 @@
-      SUBROUTINE STBLLIS
+SUBROUTINE STBLLIS
 
 !**** SUBROUTINE STBLLIS - START-UP OF MAKE CMA
 
@@ -27,7 +27,6 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
 !*
 !-----------------------------------------------------------------------
 
@@ -40,7 +39,12 @@
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE STBLLIS
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+RETURN
+END SUBROUTINE STBLLIS
+
 
 

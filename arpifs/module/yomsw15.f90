@@ -1,28 +1,32 @@
-      MODULE YOMSW15
+MODULE YOMSW15
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMSW15* - COEFFICIENTS FOR SHORTWAVE RADIATION TRANSFER
 !*                         FROZEN VERSION (CYCLE 15) OF YOESW
 !     ------------------------------------------------------------------
 
-      REAL APAD15(2,3,7) 
-      REAL BPAD15(2,3,7) 
-      REAL RRAY15(2,6) 
-      REAL RSUN15(2) 
-      REAL RPDH115 
-      REAL RPDU115 
-      REAL RPNH15 
-      REAL RPNU15 
-      REAL RSWCE15 
-      REAL RSWCP15 
-      REAL RTDH2O15 
-      REAL RTDUMG15 
-      REAL RTH2O15 
-      REAL RTUMG15 
-      REAL D15(2,3) 
+REAL_B :: APAD15(2,3,7)
+REAL_B :: BPAD15(2,3,7)
+REAL_B :: RRAY15(2,6)
+REAL_B :: RSUN15(2)
+REAL_B :: RPDH115
+REAL_B :: RPDU115
+REAL_B :: RPNH15
+REAL_B :: RPNU15
+REAL_B :: RSWCE15
+REAL_B :: RSWCP15
+REAL_B :: RTDH2O15
+REAL_B :: RTDUMG15
+REAL_B :: RTH2O15
+REAL_B :: RTUMG15
+REAL_B :: D15(2,3)
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -48,4 +52,4 @@
 !  RTH2O15 :  REFERENCE TEMPERATURE H2O
 !  RTUMG15 :  REFERENCE TEMPERATURE UNIFORMLY MIXED GASES
 !     -----------------------------------------------------------------
-      END MODULE YOMSW15
+END MODULE YOMSW15

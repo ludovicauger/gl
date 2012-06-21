@@ -1,27 +1,31 @@
-      MODULE YOMRDU15
+MODULE YOMRDU15
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOMRDU15* - CONTROL, PARAM. AND SECURITY IN RADIATION
 !*                          FROZEN VERSION (CYCLE 15) OF YOERDU
 !     ------------------------------------------------------------------
 
-      INTEGER NUAER15 
-      INTEGER NTRAER15 
-      INTEGER NIMP15 
-      INTEGER NOUT15 
-      REAL RCDAY15 
-      REAL R10E15 
-      REAL REELOG15 
-      REAL REPSC15 
-      REAL REPSCO15 
-      REAL REPSCQ15 
-      REAL REPSCT15 
-      REAL REPSCW15 
-      REAL REPSEC15 
-      REAL DIFF15 
+INTEGER_M :: NUAER15
+INTEGER_M :: NTRAER15
+INTEGER_M :: NIMP15
+INTEGER_M :: NOUT15
+REAL_B :: RCDAY15
+REAL_B :: R10E15
+REAL_B :: REELOG15
+REAL_B :: REPSC15
+REAL_B :: REPSCO15
+REAL_B :: REPSCQ15
+REAL_B :: REPSCT15
+REAL_B :: REPSCW15
+REAL_B :: REPSEC15
+REAL_B :: DIFF15
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -49,4 +53,4 @@
 ! REPSCT15  : REAL      SEC. EPSILON FOR SHORTWAVE OPTICAL THICKNESS
 ! REPSCW15  : REAL      SEC. EPSILON FOR CLOUD LIQUID WATER PATH
 !     -----------------------------------------------------------------
-      END MODULE YOMRDU15
+END MODULE YOMRDU15

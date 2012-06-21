@@ -1,10 +1,10 @@
 !     ------------------------------------------------------------------
 !*    NAMELIST NAMRES
-!
-!
+
+
 #ifdef DOC
-!
-!
+
+
 ! NFRRES = RESTART FILE INTERVAL
 ! NUMRFS = NUMBER OF CONCURRENT RESTART FILES BEFORE DELETION
 ! NRESTS = LIST OF RESTART TIMES
@@ -14,11 +14,12 @@
 !          THEN NRESTS(2..)*NR  DEFINES hours      for RESTART FILE CREATION
 ! LSDHM = .TRUE. if time stamp is written as 'ddddhhmm' ; else time stamp
 !         is controlled by LINC
-!
+
 #endif
-!
+
 !     ------------------------------------------------------------------
-      NAMELIST/NAMRES/NFRRES,NUMRFS,NRESTS,LSDHM
-!
+NAMELIST/NAMRES/NFRRES,NUMRFS,NRESTS,LSDHM
+
 !     ------------------------------------------------------------------
+
 

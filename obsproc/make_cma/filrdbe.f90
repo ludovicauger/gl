@@ -1,4 +1,4 @@
-      SUBROUTINE FILRDBE
+SUBROUTINE FILRDBE
 
 !**** SUBROUTINE FILRDBE - FILL UP CMA REPORT RUN DEPENDENT BODY ENTRY
 
@@ -35,12 +35,15 @@
 
 
 
-#include "implic.h"
 !*
 !-----------------------------------------------------------------------
 
 !        1.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE FILRDBE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+RETURN
+END SUBROUTINE FILRDBE

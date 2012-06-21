@@ -1,8 +1,10 @@
-      SUBROUTINE LEGDIR(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF)
+SUBROUTINE LEGDIR(KM,KFLSUR,KFIELD,PSPEC,PREEL,PLPBUF)
 
-      USE YOMDIM   , ONLY : NSPEC2   ,NLED1    ,NLED3    ,NLED4
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YOMGEM   , ONLY : NBDYSZ
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSPEC2   ,NLED1    ,NLED3    ,NLED4
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YOMGEM   , ONLY : NBDYSZ
 
 #ifdef DOC
 
@@ -54,44 +56,57 @@
 !        Modified : 95-12-22 M.Hamrud    Change of PREEL layout
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZLEPO(NLED3,0:NLED1)
-      REAL ZSIA(0:NLED1,2*KFIELD),ZAIA(0:NLED1,2*KFIELD)
-      REAL ZOA(NLED4,2*KFIELD)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+INTEGER_M :: KM
+
+
+REAL_B :: PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZLEPO(NLED3,0:NLED1)
+REAL_B :: ZSIA(0:NLED1,2*KFIELD),ZAIA(0:NLED1,2*KFIELD)
+REAL_B :: ZOA(NLED4,2*KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFC
+
+
+INTERFACE
 #include "updspb.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*        1.    PREPERE LEGENDRE POLYNOMIALS.
 !               -----------------------------
 
-      CALL PRLE2(KM,ZLEPO,PLPBUF)
+CALL PRLE2(KM,ZLEPO,PLPBUF)
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE THE FIELDS.
 !              -------------------
 
-      CALL PRFI2BO(KFIELD,KM,ZAIA,ZSIA,PREEL)
+CALL PRFI2BO(KFIELD,KM,ZAIA,ZSIA,PREEL)
 !     ------------------------------------------------------------------
 
 !*       3.    LEGENDRE TRANSFORM.
 !              -------------------
 
-      IFC=2*KFIELD
-      CALL LEDIR(KM,IFC,ZAIA,ZSIA,ZOA,ZLEPO)
+IFC=2*KFIELD
+CALL LEDIR(KM,IFC,ZAIA,ZSIA,ZOA,ZLEPO)
 !     ------------------------------------------------------------------
 
 !*       4.    UPDATE SPECTRAL ARRAY.
 !              ----------------------
 
-      CALL UPDSPB(KM,1,KFIELD,ZOA,PSPEC)
+CALL UPDSPB(KM,1,KFIELD,ZOA,PSPEC)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LEGDIR
+RETURN
+END SUBROUTINE LEGDIR

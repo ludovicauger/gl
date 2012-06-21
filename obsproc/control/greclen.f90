@@ -1,4 +1,4 @@
-      SUBROUTINE GRECLEN(KUNIT,KRECLEN)
+SUBROUTINE GRECLEN(KUNIT,KRECLEN)
 
 !**** SUBROUTINE GRECLEN - GET REC. LEN.
 
@@ -40,7 +40,17 @@
 !                 -------------
 
 #ifdef CRAY
-      KRECLEN = LENGTH(KUNIT)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KRECLEN
+INTEGER_M :: KUNIT
+
+KRECLEN = LENGTH(KUNIT)
 #endif
 !*
 !-----------------------------------------------------------------------
@@ -48,7 +58,8 @@
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE GRECLEN
+RETURN
+END SUBROUTINE GRECLEN
+
 
 

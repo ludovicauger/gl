@@ -1,6 +1,6 @@
-      SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,
-     &                   PRESS  , KH,      KTASK,
-     &                   KASELS , KOSELS , PDSELS , KNSELS , KNOUT  )
+SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
+                   &PRESS  , KH,      KTASK,&
+                   &KASELS , KOSELS , PDSELS , KNSELS , KNOUT  )
 !-----------------------------------------------------------------------
 !  DK CASPIA : Selection de  predicteurs  interessants  dans  une
 !  ---------   couche de  pression, parmi un  ensemble d'observa-
@@ -10,18 +10,19 @@
 !                  Ph.Caille 04/96  passage du CMAFOC au CMAFOC
 !--------------------------------------------------------------------
 
-      USE QAPABL   , ONLY : JPKZMA
-      USE QAPAVU   , ONLY : JPNVY    ,JPNINV   ,JPPXHU   ,JPPXSN
-      USE PARDIMO  , ONLY : JPNOTP
-      USE QAVARA   , ONLY : NVXINV
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,
-     &            NCMNLV
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPRL   ,NCMRBPIO
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMLUN   , ONLY : NULOUT
-      USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
+#include "tsmbkind.h"
+
+USE QAPABL   , ONLY : JPKZMA
+USE QAPAVU   , ONLY : JPNVY    ,JPNINV   ,JPPXHU   ,JPPXSN
+USE PARDIMO  , ONLY : JPNOTP
+USE QAVARA   , ONLY : NVXINV
+USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,NCMNLV
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPRL   ,NCMRBPIO
+USE YOMVNMB  , ONLY : NVNUMB
+USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
+USE YOMOBA   , ONLY : ROBSAR
+USE YOMLUN   , ONLY : NULOUT
+USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 
 #ifdef DOC
 !  But : ut supra
@@ -96,18 +97,46 @@
 #endif
 
 
-      LOGICAL LDFLAJ(0:JPNINV), LDVERT
-      REAL    PDELTA(JPNOTP), PDSELS(JPNVY,JPKZMA)
-      INTEGER KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KANTY
+INTEGER_M :: KH
+INTEGER_M :: KNOUT
+INTEGER_M :: KTASK
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDELPI
+REAL_B :: PRESS
+
+LOGICAL LDFLAJ(0:JPNINV), LDVERT
+REAL_B ::    PDELTA(JPNOTP), PDSELS(JPNVY,JPKZMA)
+INTEGER_M :: KASELS(JPNVY,JPKZMA), KOSELS(JPNVY,JPKZMA), KNSELS(JPNVY)
 
 !  PARAMETER local utilise pour gagner du temps
-      PARAMETER ( JPMXWG = 5000 )
 
-      INTEGER   IAWAG(JPNVY,JPMXWG),IAGARD(JPMXWG)
-      INTEGER   INEXT(JPNVY),IPROCH(JPNVY)
-      INTEGER   IAWAG1(JPMXWG),IAWAG2(JPMXWG),INUM1(JPMXWG)
-      REAL      ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
-      REAL      ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JPMXWG
+
+PARAMETER ( JPMXWG = 5000 )
+
+INTEGER_M ::   IAWAG(JPNVY,JPMXWG),IAGARD(JPMXWG)
+INTEGER_M ::   INEXT(JPNVY),IPROCH(JPNVY)
+INTEGER_M ::   IAWAG1(JPMXWG),IAWAG2(JPMXWG),INUM1(JPMXWG)
+REAL_B ::      ZPRES1(JPMXWG),ZPRES2(JPMXWG),ZINPR1(JPMXWG)
+REAL_B ::      ZPRESS(JPNVY,JPMXWG),ZABDEL(JPNVY)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADO, IADW, ICMBLN, ICMHLN, ICODY, IFLG,&
+             &II, ILFW, ILNUM1, ILRIW, INBWAG, INGARD, &
+             &INSEL, INWAG, IVNM, JDEC, JEXT, JGARD, JOB, &
+             &JTYP, JVAR, JWAG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
+
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -117,8 +146,8 @@
 !         ---------
 
 
-      KNSELS(:) = 0
-      KNOUT     = 0
+KNSELS(:) = 0
+KNOUT     = 0
 
 !--------------------------------------------------------------------
 !  - 2 -  Recherche des predicteurs retenus dans le tableau ldflaj
@@ -135,95 +164,95 @@
 
 
 !  boucle sur les types d'observations
-      JDEC = 0
-      DO JTYP = 1 , JPNOTP
-        IF (PDELTA(JTYP).LE.0.) GOTO 254
+JDEC = 0
+DO JTYP = 1 , JPNOTP
+  IF (PDELTA(JTYP) <= _ZERO_) GOTO 254
 
-        IF ( LDVERT ) THEN
-          ZPHAUT = 0.
-          ZPBAS  = PRESS + PDELTA(JTYP)
-        ELSE
-          ZPHAUT = PRESS - PDELTA(JTYP)
-          ZPBAS  = PRESS + PDELTA(JTYP)
-        ENDIF
+  IF ( LDVERT ) THEN
+    ZPHAUT = _ZERO_
+    ZPBAS  = PRESS + PDELTA(JTYP)
+  ELSE
+    ZPHAUT = PRESS - PDELTA(JTYP)
+    ZPBAS  = PRESS + PDELTA(JTYP)
+  ENDIF
 
 !  boucle sur les observations selectionnees
 
-        DO JOB = 1 , NINSELG(JTYP,KH,KTASK)
+  DO JOB = 1 , NINSELG(JTYP,KH,KTASK)
 
 !   - 2.1 -  Positionnement des predicteurs retenus par rapport
 !            a la couche (zphaut,zpbas)
 
-          IADO   = NIASELG(JDEC+JOB,KH,KTASK)
-          INWAG  = INTREA(ROBSAR(IADO+NCMNLV))
-          ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
-          ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
-          ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
-          ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
-          INBWAG = 0
-          IADW   = IADO + ICMHLN
+    IADO   = NIASELG(JDEC+JOB,KH,KTASK)
+    INWAG  = INTREA(ROBSAR(IADO+NCMNLV))
+    ICMHLN = INTREA(ROBSAR(IADO+NCMHLN))
+    ICMBLN = INTREA(ROBSAR(IADO+NCMBLN))
+    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
+    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    INBWAG = 0
+    IADW   = IADO + ICMHLN
 
-          DO JWAG = 1 , INWAG
-            ICODY = INTREA(ROBSAR(IADW+NCMVNM))
+    DO JWAG = 1 , INWAG
+      ICODY = INTREA(ROBSAR(IADW+NCMVNM))
 
-            IF ( LDFLAJ(ICODY) ) THEN
-              INBWAG = INBWAG + 1
-              IAWAG1(INBWAG) = IADW
+      IF ( LDFLAJ(ICODY) ) THEN
+        INBWAG = INBWAG + 1
+        IAWAG1(INBWAG) = IADW
 
-              IF ( ICODY.EQ.NVNUMB(4) ) THEN
+        IF ( ICODY == NVNUMB(4) ) THEN
 ! cas des epaisseurs
-                ZPRES1(INBWAG) = ( ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
-     &           + ROBSAR(IADW+NCMPRL) ) * 0.5
-              ELSE
-                ZPRES1(INBWAG) = ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
-              ENDIF
+          ZPRES1(INBWAG) = ( ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)&
+           &+ ROBSAR(IADW+NCMPRL) ) * _HALF_
+        ELSE
+          ZPRES1(INBWAG) = ROBSAR(IADW+ILFW+ILRIW+NCMRBPIO)
+        ENDIF
 
-              ZINPR1(INBWAG) = ( ZPRES1(INBWAG) - ZPBAS ) *
-     &         ( ZPRES1(INBWAG) - ZPHAUT )
-            ENDIF
+        ZINPR1(INBWAG) = ( ZPRES1(INBWAG) - ZPBAS ) *&
+         &( ZPRES1(INBWAG) - ZPHAUT )
+      ENDIF
 
-            IADW = IADW + ICMBLN
-          ENDDO
+      IADW = IADW + ICMBLN
+    ENDDO
 
 !  - 2.2 -  Selection des predicteurs situes dans la couche
 
-          INEXT  = 0
-          IPROCH = 0
+    INEXT  = 0
+    IPROCH = 0
 
-          DO JVAR = 1 , JPNVY
-            ZABDEL(JVAR) = PDELTA(JTYP)
-          ENDDO
+    DO JVAR = 1 , JPNVY
+      ZABDEL(JVAR) = PDELTA(JTYP)
+    ENDDO
 
-          ILNUM1 = 0
-          CALL WHENFLT(INBWAG,ZINPR1,1,0.,INUM1,ILNUM1)
+    ILNUM1 = 0
+    CALL WHENFLT(INBWAG,ZINPR1,1,_ZERO_,INUM1,ILNUM1)
 
 !  - 2.3 -  Selection des predicteurs au code final adequat pour
 !           l'analyse souhaitee (fonction de l'analyse demandee)
 
-          INBWAG = 0
-          DO JWAG = 1 , ILNUM1
-            IFLG         = INTREA(ROBSAR(IAWAG1(INUM1(JWAG))+NCMFLG))
-            IF (( KANTY.LE.10 .AND. KBITLU(IFLG,NCQFCO,1).EQ.1 ) .OR.
-     &          ( KANTY.GT.10 .AND. KBITLU(IFLG,NCQFIN,1).NE.1 )) THEN
-              INBWAG = INBWAG+1
-              IAWAG2(INBWAG) = IAWAG1 ( INUM1(JWAG) )
-              ZPRES2(INBWAG) = ZPRES1 ( INUM1(JWAG) )
-            ENDIF
-          ENDDO
+    INBWAG = 0
+    DO JWAG = 1 , ILNUM1
+      IFLG         = INTREA(ROBSAR(IAWAG1(INUM1(JWAG))+NCMFLG))
+      IF (( KANTY <= 10.AND. KBITLU(IFLG,NCQFCO,1) == 1 ) .OR.&
+       &( KANTY > 10.AND. KBITLU(IFLG,NCQFIN,1) /= 1 )) THEN
+        INBWAG = INBWAG+1
+        IAWAG2(INBWAG) = IAWAG1 ( INUM1(JWAG) )
+        ZPRES2(INBWAG) = ZPRES1 ( INUM1(JWAG) )
+      ENDIF
+    ENDDO
 
-          DO JWAG = 1 , INBWAG
-            IVNM  = INTREA(ROBSAR(IAWAG2(JWAG)+NCMVNM))
-            ICODY = NVXINV(IVNM)
-            IF (ICODY.EQ.JPPXSN) ICODY=JPPXHU
-            INEXT(ICODY)               = INEXT(ICODY) + 1
-            IAWAG(ICODY,INEXT(ICODY))  = IAWAG2(JWAG)
-            ZPRESS(ICODY,INEXT(ICODY)) = ZPRES2(JWAG)
-            ZDEL = ABS ( ZPRES2(JWAG) - PRESS )
-            IF ( ZDEL.LT.ZABDEL(ICODY) ) THEN
-              ZABDEL(ICODY) = ZDEL
-              IPROCH(ICODY) = INEXT(ICODY)
-            ENDIF
-          ENDDO
+    DO JWAG = 1 , INBWAG
+      IVNM  = INTREA(ROBSAR(IAWAG2(JWAG)+NCMVNM))
+      ICODY = NVXINV(IVNM)
+      IF (ICODY == JPPXSN) ICODY=JPPXHU
+      INEXT(ICODY)               = INEXT(ICODY) + 1
+      IAWAG(ICODY,INEXT(ICODY))  = IAWAG2(JWAG)
+      ZPRESS(ICODY,INEXT(ICODY)) = ZPRES2(JWAG)
+      ZDEL = ABS ( ZPRES2(JWAG) - PRESS )
+      IF ( ZDEL < ZABDEL(ICODY) ) THEN
+        ZABDEL(ICODY) = ZDEL
+        IPROCH(ICODY) = INEXT(ICODY)
+      ENDIF
+    ENDDO
 
 !  - 2.4 -  application des contraintes d'interdistances en donnant la 
 !           preference aux observations les plus proches du niveau a analyser
@@ -231,70 +260,70 @@
 !  ATTENTION : la demarche utilisee repose sur le fait que dans un message les 
 !  ---------   differents parametres sont ranges par ordre de pression decroissante
 
-          DO JVAR = 1 , JPNVY
+    DO JVAR = 1 , JPNVY
 
-            IF ( INEXT(JVAR).GE.1 ) THEN
-              INGARD = 1
-              IAGARD(INGARD) = IAWAG(JVAR,IPROCH(JVAR))
-              II     = IPROCH(JVAR)
+      IF ( INEXT(JVAR) >= 1 ) THEN
+        INGARD = 1
+        IAGARD(INGARD) = IAWAG(JVAR,IPROCH(JVAR))
+        II     = IPROCH(JVAR)
 
-              DO JEXT = IPROCH(JVAR)-1 , 1 , -1
-                ZDIF = ZPRESS(JVAR,JEXT) - ZPRESS(JVAR,II)
-                IF ( JVAR.EQ.1 ) THEN
-                  ZDTO = PDELPI / EXP(ZPRESS(JVAR,II))
-                ELSE
-                  ZDTO = PDELPI * 1.E-5
-                ENDIF
-                IF ( ZDIF.GE.ZDTO ) THEN
-                  INGARD         = INGARD + 1
-                  IAGARD(INGARD) = IAWAG(JVAR,JEXT)
-                  II             = JEXT
-                ENDIF
-              ENDDO
+        DO JEXT = IPROCH(JVAR)-1 , 1 , -1
+          ZDIF = ZPRESS(JVAR,JEXT) - ZPRESS(JVAR,II)
+          IF ( JVAR == 1 ) THEN
+            ZDTO = PDELPI / EXP(ZPRESS(JVAR,II))
+          ELSE
+            ZDTO = PDELPI * 1.E-5_JPRB
+          ENDIF
+          IF ( ZDIF >= ZDTO ) THEN
+            INGARD         = INGARD + 1
+            IAGARD(INGARD) = IAWAG(JVAR,JEXT)
+            II             = JEXT
+          ENDIF
+        ENDDO
 
-              II = IPROCH(JVAR)
+        II = IPROCH(JVAR)
 
-              DO JEXT = IPROCH(JVAR)+1 , INEXT(JVAR)
-                ZDIF = ZPRESS(JVAR,II) - ZPRESS(JVAR,JEXT)
-                IF ( JVAR.EQ.1 ) THEN
-                  ZDTO = PDELPI / EXP(ZPRESS(JVAR,II))
-                ELSE
-                  ZDTO = PDELPI * 1.E-5
-                ENDIF
-                IF ( ZDIF.GE.ZDTO ) THEN
-                  INGARD         = INGARD + 1
-                  IAGARD(INGARD) = IAWAG(JVAR,JEXT)
-                  II             = JEXT
-                ENDIF
-              ENDDO
+        DO JEXT = IPROCH(JVAR)+1 , INEXT(JVAR)
+          ZDIF = ZPRESS(JVAR,II) - ZPRESS(JVAR,JEXT)
+          IF ( JVAR == 1 ) THEN
+            ZDTO = PDELPI / EXP(ZPRESS(JVAR,II))
+          ELSE
+            ZDTO = PDELPI * 1.E-5_JPRB
+          ENDIF
+          IF ( ZDIF >= ZDTO ) THEN
+            INGARD         = INGARD + 1
+            IAGARD(INGARD) = IAWAG(JVAR,JEXT)
+            II             = JEXT
+          ENDIF
+        ENDDO
 
 !  - 2.5 -  stockage des adresses et autres renseignements
 
-              DO JGARD = 1 , INGARD
-                KNSELS(JVAR)       = KNSELS(JVAR) + 1
-                KNOUT              = KNOUT + 1
-                INSEL              = KNSELS(JVAR)
-                KASELS(JVAR,INSEL) = IAGARD(JGARD)
-                KOSELS(JVAR,INSEL) = IADO
-                PDSELS(JVAR,INSEL) = RZDSELG(JDEC+JOB,KH,KTASK)
-                IF ( INSEL.EQ.JPKZMA ) THEN
-                  WRITE (NULOUT,261) JPKZMA,JVAR,PRESS
-                  GOTO 300
-                ENDIF
-              ENDDO
-
-            ENDIF
-          ENDDO
+        DO JGARD = 1 , INGARD
+          KNSELS(JVAR)       = KNSELS(JVAR) + 1
+          KNOUT              = KNOUT + 1
+          INSEL              = KNSELS(JVAR)
+          KASELS(JVAR,INSEL) = IAGARD(JGARD)
+          KOSELS(JVAR,INSEL) = IADO
+          PDSELS(JVAR,INSEL) = RZDSELG(JDEC+JOB,KH,KTASK)
+          IF ( INSEL == JPKZMA ) THEN
+            WRITE (NULOUT,261) JPKZMA,JVAR,PRESS
+            GOTO 300
+          ENDIF
         ENDDO
- 254    CONTINUE
-        JDEC = JDEC + NINSELG(JTYP,KH,KTASK)
-      ENDDO
+
+      ENDIF
+    ENDDO
+  ENDDO
+  254 CONTINUE
+  JDEC = JDEC + NINSELG(JTYP,KH,KTASK)
+ENDDO
 
 !  - 2.6 -  formats
 
- 261  FORMAT(' Debordement dans CASPIA: maximum atteint (',I3,
-     &       ') pour JVAR=',I3,' en un point pres.:',F8.1)
+261 FORMAT(' Debordement dans CASPIA: maximum atteint (',I3,&
+       &') pour JVAR=',I3,' en un point pres.:',F8.1)
 
 !--------------------------------------------------------------------
- 300  RETURN
-      END SUBROUTINE CASPIA
+300 RETURN
+END SUBROUTINE CASPIA

@@ -1,9 +1,13 @@
-      MODULE YOMDGC5
+MODULE YOMDGC5
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------
-      INTEGER NG52C 
+INTEGER_M :: NG52C
 !     -----------------------------------------------------
-      END MODULE YOMDGC5
+END MODULE YOMDGC5

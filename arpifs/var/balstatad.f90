@@ -1,6 +1,4 @@
-      SUBROUTINE BALSTATAD(KFLEV,KSMAX,KASM0,KSPEC2,
-     &                     PVOR,PDIV,PZZP,
-     &                     PFACT1,PFACT2)
+SUBROUTINE BALSTATAD(KFLEV,KSMAX,KASM0,KSPEC2,PVOR,PDIV,PZZP,PFACT1,PFACT2)
 
 !**** *BALSTATAD*  - statistical tridiagonal linear balance equation,adjoint
 
@@ -39,14 +37,14 @@
 !         To model space :
 !            (total Vor, total Div, total T/ps, total O3)
 !         In 2 steps :
- 
+
 !       (1)     [P]tot = [A].[Vor]tot  (A=tridiag matrix for each m)
 !                                      (Pt=total mass)
- 
+
 !       (2)  [T,ps]tot = [T,ps]unbal + [B].[P]tot + [C].[Div]unbal
 !            [Div]tot  = [Div]unbal  + [D].[P]tot
 !            [O3]tot   = [O3]unbal   + [E].[P]tot
- 
+
 !               (B,C,D,E=full vertical matrices for each n)
 
 !          Adjoint of Step 1.  Step 2 is adjointed in BALVERT2
@@ -61,55 +59,63 @@
 !        Modified   96-07-18 J.Derber     : multitask and split off balvertad
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLSUR   ,NUMP
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLSUR   ,NUMP
+USE YOMLAP   , ONLY : MYMS
 
-      INTEGER,INTENT(IN) :: KFLEV,KSMAX,KASM0(0:KSMAX),KSPEC2
-      REAL,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
-      REAL,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
-      REAL,INTENT(IN) :: PFACT1(KSPEC2),PFACT2(KSPEC2)
-      REAL,INTENT(IN) :: PZZP(NFLSUR,KSPEC2)
+
+IMPLICIT NONE
+
+
+INTEGER_M,INTENT(IN) :: KFLEV,KSMAX,KASM0(0:KSMAX),KSPEC2
+REAL_B,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
+REAL_B,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
+REAL_B,INTENT(IN) :: PFACT1(KSPEC2),PFACT2(KSPEC2)
+REAL_B,INTENT(IN) :: PZZP(NFLSUR,KSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INM, INM1, INM2, ISPA, JF, JM, JMLOC, JN, JRI
+
 
 !     ------------------------------------------------------------------
 
 !      1. Solve balance equation.
 
 
-      M1_LOOP : DO JMLOC=1,NUMP
-        JM=MYMS(JMLOC)
-        RI1_LOOP : DO JRI=0,MIN(1,JM)
-          ISPA=KASM0(JM)-JM*2+JRI
+M1_LOOP : DO JMLOC=1,NUMP
+  JM=MYMS(JMLOC)
+  RI1_LOOP : DO JRI=0,MIN(1,JM)
+    ISPA=KASM0(JM)-JM*2+JRI
 !                                  first and last lines of matrix
-          INM1=ISPA+JM*2
-          INM2=ISPA+KSMAX*2
-          IF (JM<KSMAX) THEN
-            PVOR(1:KFLEV,INM1+2)=PVOR(1:KFLEV,INM1+2)
-     &                           +PFACT1(INM1)*PZZP(1:KFLEV,INM1)
+    INM1=ISPA+JM*2
+    INM2=ISPA+KSMAX*2
+    IF (JM<KSMAX) THEN
+      PVOR(1:KFLEV,INM1+2)=PVOR(1:KFLEV,INM1+2)&
+       &+PFACT1(INM1)*PZZP(1:KFLEV,INM1)
 !           PVOR(1:KFLEV,INM2-2)=PVOR(1:KFLEV,INM2-2)
 !    &                           +PFACT2(INM2)*PZZP(1:KFLEV,INM2)
-          ENDIF
+    ENDIF
 !                                  central lines of tridiagonal matrix
-          IF (JM+1<=KSMAX-1) THEN
-            DO JN=JM+1,KSMAX-1
-              INM=ISPA+JN*2
-              DO JF=1,KFLEV
-                PVOR(JF,INM-2)=PVOR(JF,INM-2)+PFACT2(INM)*PZZP(JF,INM)
-                PVOR(JF,INM+2)=PVOR(JF,INM+2)+PFACT1(INM)*PZZP(JF,INM)
-              ENDDO
-            ENDDO
-          ENDIF
+    IF (JM+1<=KSMAX-1) THEN
+      DO JN=JM+1,KSMAX-1
+        INM=ISPA+JN*2
+        DO JF=1,KFLEV
+          PVOR(JF,INM-2)=PVOR(JF,INM-2)+PFACT2(INM)*PZZP(JF,INM)
+          PVOR(JF,INM+2)=PVOR(JF,INM+2)+PFACT1(INM)*PZZP(JF,INM)
+        ENDDO
+      ENDDO
+    ENDIF
 
-        ENDDO RI1_LOOP
-        IF(JM .EQ. 0)THEN
-          PVOR(1:KFLEV,KASM0(0))=0.
-          PDIV(1:KFLEV,KASM0(0))=0.
-        ENDIF
-      ENDDO M1_LOOP
+  ENDDO RI1_LOOP
+  IF(JM  ==  0)THEN
+    PVOR(1:KFLEV,KASM0(0))=_ZERO_
+    PDIV(1:KFLEV,KASM0(0))=_ZERO_
+  ENDIF
+ENDDO M1_LOOP
 
 
 
 !     ----------------------------
-      RETURN
-      END SUBROUTINE BALSTATAD
+RETURN
+END SUBROUTINE BALSTATAD

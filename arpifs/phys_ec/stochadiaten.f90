@@ -1,8 +1,8 @@
-      SUBROUTINE STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,  ptsphy,
-     &                         PT,     PQ,     PAP,
-     &                         PTENUIN,PTENVIN,PTENTIN,PTENQIN,
-     &                         PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ,
-     &                         PTENU  ,PTENV  ,PTENT  ,PTENQ  )
+SUBROUTINE STOCHADIATEN (KIDIA,KFDIA,KLON,KLEV,  ptsphy,&
+                         &PT,     PQ,     PAP,&
+                         &PTENUIN,PTENVIN,PTENTIN,PTENQIN,&
+                         &PSTOPHU,PSTOPHV,PSTOPHT,PSTOPHQ,&
+                         &PTENU  ,PTENV  ,PTENT  ,PTENQ  )
 
 !**** *STOCHADIATEN * - Add stochastic diabatic perturbation
 
@@ -47,22 +47,41 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMSTOPH   , ONLY : AMAGSTOPH
-      USE YOMCST   , ONLY : RETV     ,RTT   
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,
-     &            RTICE    ,RTICECU
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMSTOPH   , ONLY : AMAGSTOPH
+USE YOMCST   , ONLY : RETV     ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
+            &RTICE    ,RTICECU
 
-      REAL,INTENT(IN),DIMENSION(KLON,KLEV) :: PT, PQ, PAP
-      REAL,INTENT(IN),DIMENSION(KLON,KLEV) :: PTENUIN, PTENVIN, PTENTIN,
-     &      PTENQIN
-      REAL,INTENT(INOUT),DIMENSION(KLON,KLEV) :: PTENU, PTENV, PTENT,
-     &      PTENQ
-      REAL,INTENT(IN),DIMENSION(KLON) :: PSTOPHU, PSTOPHV, PSTOPHT, 
-     &      PSTOPHQ
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: ptsphy
+
+
+
+REAL_B,INTENT(IN),DIMENSION(KLON,KLEV) :: PT, PQ, PAP
+REAL_B,INTENT(IN),DIMENSION(KLON,KLEV) :: PTENUIN, PTENVIN, PTENTIN,PTENQIN
+REAL_B,INTENT(INOUT),DIMENSION(KLON,KLEV) :: PTENU, PTENV, PTENT,PTENQ
+REAL_B,INTENT(IN),DIMENSION(KLON) :: PSTOPHU, PSTOPHV, PSTOPHT, PSTOPHQ
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: RLSTT, RLVTT, ZDZPQ, ZDZPT, ZDZPU, ZDZPV, ZQP1, ZQS, ZTP1
+
 
 #include "fcttre.h"
 
@@ -83,40 +102,40 @@
 !     between 0 and 1, the relative size of the diabatic tendency 
 !     perturbation can be:   (1-a) < dp/p < (1+a)
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZDZPU=PTENU(JL,JK)-PTENUIN(JL,JK)
-          ZDZPV=PTENV(JL,JK)-PTENVIN(JL,JK)
-          ZDZPT=PTENT(JL,JK)-PTENTIN(JL,JK)
-          ZDZPQ=PTENQ(JL,JK)-PTENQIN(JL,JK)
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZDZPU=PTENU(JL,JK)-PTENUIN(JL,JK)
+    ZDZPV=PTENV(JL,JK)-PTENVIN(JL,JK)
+    ZDZPT=PTENT(JL,JK)-PTENTIN(JL,JK)
+    ZDZPQ=PTENQ(JL,JK)-PTENQIN(JL,JK)
 
-          PTENU(JL,JK)=PTENUIN(JL,JK)+
-     &                (1.+AMAGSTOPH-2.*AMAGSTOPH*PSTOPHU(JL))*ZDZPU
-          PTENV(JL,JK)=PTENVIN(JL,JK)+
-     &                (1.+AMAGSTOPH-2.*AMAGSTOPH*PSTOPHV(JL))*ZDZPV
-          PTENT(JL,JK)=PTENTIN(JL,JK)+
-     &                (1.+AMAGSTOPH-2.*AMAGSTOPH*PSTOPHT(JL))*ZDZPT
-          PTENQ(JL,JK)=PTENQIN(JL,JK)+
-     &                (1.+AMAGSTOPH-2.*AMAGSTOPH*PSTOPHQ(JL))*ZDZPQ
+    PTENU(JL,JK)=PTENUIN(JL,JK)+&
+     &(_ONE_+AMAGSTOPH-_TWO_*AMAGSTOPH*PSTOPHU(JL))*ZDZPU
+    PTENV(JL,JK)=PTENVIN(JL,JK)+&
+     &(_ONE_+AMAGSTOPH-_TWO_*AMAGSTOPH*PSTOPHV(JL))*ZDZPV
+    PTENT(JL,JK)=PTENTIN(JL,JK)+&
+     &(_ONE_+AMAGSTOPH-_TWO_*AMAGSTOPH*PSTOPHT(JL))*ZDZPT
+    PTENQ(JL,JK)=PTENQIN(JL,JK)+&
+     &(_ONE_+AMAGSTOPH-_TWO_*AMAGSTOPH*PSTOPHQ(JL))*ZDZPQ
 
 !     Supersaturation check
 
-          ZTP1=PT(JL,JK)+PTENT(JL,JK)*PTSPHY
-          ZQP1=PQ(JL,JK)+PTENQ(JL,JK)*PTSPHY
+    ZTP1=PT(JL,JK)+PTENT(JL,JK)*PTSPHY
+    ZQP1=PQ(JL,JK)+PTENQ(JL,JK)*PTSPHY
 
-          ZQS=FOEEWM(ZTP1)/PAP(JL,JK)
-          ZQS=MIN(0.5,ZQS)
-          ZQS=ZQS/(1.-RETV*ZQS)
+    ZQS=FOEEWM(ZTP1)/PAP(JL,JK)
+    ZQS=MIN(_HALF_,ZQS)
+    ZQS=ZQS/(_ONE_-RETV*ZQS)
 
-          IF (ZQP1.GT.ZQS) THEN
-            PTENQ(JL,JK)=PTENQIN(JL,JK)+ZDZPQ
-            PTENT(JL,JK)=PTENTIN(JL,JK)+ZDZPT
-          ENDIF
-          
-        ENDDO
-      ENDDO
+    IF (ZQP1 > ZQS) THEN
+      PTENQ(JL,JK)=PTENQIN(JL,JK)+ZDZPQ
+      PTENT(JL,JK)=PTENTIN(JL,JK)+ZDZPT
+    ENDIF
+
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END
+RETURN
+END SUBROUTINE STOCHADIATEN

@@ -1,4 +1,4 @@
-      SUBROUTINE COVOIER
+SUBROUTINE COVOIER
 
 !**** *COVOIER*  - Update error covariances using suboptimal gain
 
@@ -53,70 +53,81 @@
 !        Modified : 97-10-03 D Dent (replace SECOND with USER_CLOCK)
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON
-      USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
-      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
-      USE YOMKAL   , ONLY : LOIER
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGL     ,NDLON
+USE YOMLUN   , ONLY : NULOUT   ,NULUSR2  ,NULUSR5
+USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,RCOVK
+USE YOMKAL   , ONLY : LOIER
 
-      INTERFACE
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JCOL, JLIN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZINIT, ZTIM
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
-      REAL ZOI(NDLON*NDGL)
+REAL_B :: ZOI(NDLON*NDGL)
 
 !*    1. Convert KH into control variable space
 
-      CALL USER_CLOCK(PTOTAL_CP=ZINIT)
-      WRITE(NULOUT,*) 'Update of the analysis error matrix'
-      WRITE(NULOUT,*) '1. Preparing KH'
+CALL USER_CLOCK(PTOTAL_CP=ZINIT)
+WRITE(NULOUT,*) 'Update of the analysis error matrix'
+WRITE(NULOUT,*) '1. Preparing KH'
 
 !        1.1 Transposition
 
-      WRITE(NULOUT,*) '  Transposition of KH matrix'
-      CALL FLUSH(NULOUT)
-      OPEN(NULUSR2,FILE='LINKH',FORM='UNFORMATTED')
-      OPEN(NULUSR5,FILE='COLKHOI',FORM='UNFORMATTED')
-      CALL COVOITR(NULUSR2,NULUSR5,NDLON*NDGL,NVADIM,40)
-      CLOSE(NULUSR2)
-      CLOSE(NULUSR5)
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
-      ZINIT=ZTIM
+WRITE(NULOUT,*) '  Transposition of KH matrix'
+CALL FLUSH(NULOUT)
+OPEN(NULUSR2,FILE='LINKH',FORM='UNFORMATTED')
+OPEN(NULUSR5,FILE='COLKHOI',FORM='UNFORMATTED')
+CALL COVOITR(NULUSR2,NULUSR5,NDLON*NDGL,NVADIM,40)
+CLOSE(NULUSR2)
+CLOSE(NULUSR5)
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
+ZINIT=ZTIM
 
 !        1.2 Conversion
 
-      WRITE(NULOUT,*) '  Spectral transform of KH columns'
-      OPEN(NULUSR2,FILE='COLKHOI',FORM='UNFORMATTED')
-      OPEN(NULUSR5,FILE='COLKHCV',FORM='UNFORMATTED')
-      DO JCOL=1,NVADIM
-        IF(LOIER.AND.(MOD(JCOL,20).EQ.0))THEN
-          WRITE(NULOUT,*)'  col ',JCOL
-          CALL FLUSH(NULOUT)
-        ENDIF
-        READ(NULUSR2) ZOI
-        CALL COVOICV(ZOI,VBZX,.TRUE.)
-        WRITE(NULUSR5) VBZX
-      ENDDO
-      CLOSE(NULUSR2)
-      CLOSE(NULUSR5)
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
-      ZINIT=ZTIM
+WRITE(NULOUT,*) '  Spectral transform of KH columns'
+OPEN(NULUSR2,FILE='COLKHOI',FORM='UNFORMATTED')
+OPEN(NULUSR5,FILE='COLKHCV',FORM='UNFORMATTED')
+DO JCOL=1,NVADIM
+  IF(LOIER.AND.(MOD(JCOL,20) == 0))THEN
+    WRITE(NULOUT,*)'  col ',JCOL
+    CALL FLUSH(NULOUT)
+  ENDIF
+  READ(NULUSR2) ZOI
+  CALL COVOICV(ZOI,VBZX,.TRUE.)
+  WRITE(NULUSR5) VBZX
+ENDDO
+CLOSE(NULUSR2)
+CLOSE(NULUSR5)
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
+ZINIT=ZTIM
 
 !         1.3 Transposition
 
-      WRITE(NULOUT,*) '  Transposition of KH matrix'
-      CALL FLUSH(NULOUT)
-      OPEN(NULUSR2,FILE='COLKHCV',FORM='UNFORMATTED')
-      OPEN(NULUSR5,FILE='LINKH',FORM='UNFORMATTED')
-      CALL COVOITR(NULUSR2,NULUSR5,NVADIM,NVADIM,40)
-      CLOSE(NULUSR2)
-      CLOSE(NULUSR5)
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
-      ZINIT=ZTIM
+WRITE(NULOUT,*) '  Transposition of KH matrix'
+CALL FLUSH(NULOUT)
+OPEN(NULUSR2,FILE='COLKHCV',FORM='UNFORMATTED')
+OPEN(NULUSR5,FILE='LINKH',FORM='UNFORMATTED')
+CALL COVOITR(NULUSR2,NULUSR5,NVADIM,NVADIM,40)
+CLOSE(NULUSR2)
+CLOSE(NULUSR5)
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
+ZINIT=ZTIM
 !cccccccccc debugger's advice ccccccccccccccccccccccccccccccccc
 !cc     To check H operator in z500 space :
 !cc    1 gdpt basis vector -> covoicv -> mult by one LINH line
@@ -134,8 +145,8 @@
 !*    2. Compute (I-KH)P(I-KH)t inside RCOVK
 !        -----------------------------------
 
-      WRITE(NULOUT,*) '2. Computing (I-KH)P(I-KH)t'
-      CALL COVKPKT(LOIER)
+WRITE(NULOUT,*) '2. Computing (I-KH)P(I-KH)t'
+CALL COVKPKT(LOIER)
 !cccccccccc debugger's advice ccccccccccccccccccccccccccccccccc
 !cc     To see KHPHKt or (I-KH)P(I-KH)t lins, cols & diag :
 !cc   multiply lines & cols by rlapin -> covspre
@@ -146,28 +157,28 @@
 !*    3. Compute KRKt on disk
 !        --------------------
 
-      WRITE(NULOUT,*) '3. Computing KRKt'
-      CALL COVKRKT(LOIER)
+WRITE(NULOUT,*) '3. Computing KRKt'
+CALL COVKRKT(LOIER)
 
 !*    4. Compute (I-KH)P(I-KH)t+KRKt
 !        ---------------------------
 
-      WRITE(NULOUT,*) '4. Computing (I-KH)P(I-KH)t+KRKt'
-      OPEN(NULUSR2,FILE='LINKRK',FORM='UNFORMATTED')
-      DO JLIN=1,NVADIM
-        IF(LOIER.AND.(MOD(JLIN,20).EQ.0))THEN
-          WRITE(NULOUT,*)'  lin ',JLIN
-          CALL FLUSH(NULOUT)
-        ENDIF
-        READ(NULUSR2) VBZX
-        DO JCOL=1,NVADIM
-          RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VBZX(JCOL)
-        ENDDO
-      ENDDO
-      CLOSE(NULUSR2)
-      CALL USER_CLOCK(PTOTAL_CP=ZTIM)
-      WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
-      ZINIT=ZTIM
+WRITE(NULOUT,*) '4. Computing (I-KH)P(I-KH)t+KRKt'
+OPEN(NULUSR2,FILE='LINKRK',FORM='UNFORMATTED')
+DO JLIN=1,NVADIM
+  IF(LOIER.AND.(MOD(JLIN,20) == 0))THEN
+    WRITE(NULOUT,*)'  lin ',JLIN
+    CALL FLUSH(NULOUT)
+  ENDIF
+  READ(NULUSR2) VBZX
+  DO JCOL=1,NVADIM
+    RCOVK(JLIN,JCOL)=RCOVK(JLIN,JCOL)+VBZX(JCOL)
+  ENDDO
+ENDDO
+CLOSE(NULUSR2)
+CALL USER_CLOCK(PTOTAL_CP=ZTIM)
+WRITE(NULOUT,*) '     time=',ZTIM-ZINIT
+ZINIT=ZTIM
 
-      RETURN
-      END SUBROUTINE COVOIER
+RETURN
+END SUBROUTINE COVOIER

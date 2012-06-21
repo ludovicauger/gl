@@ -1,4 +1,4 @@
-      SUBROUTINE SUSPE0
+SUBROUTINE SUSPE0
 
 !**** *SUSPE0*  - Initialize the spectral fields to 0.
 
@@ -43,47 +43,51 @@
 !                                          for simplified radiation scheme
 !      -------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFD2D    ,NS2D
-      USE YOMSP    , ONLY : SPA3     ,SPA2
-      USE YOMSENS  , ONLY : LOROCTV
-      USE YOMMP    , ONLY : NPSP
-      USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
-     &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
-     &            SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,
-     &            SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
-      USE YOMCT0   , ONLY : LRETC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFD2D    ,NS2D
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMSENS  , ONLY : LOROCTV
+USE YOMMP    , ONLY : NPSP
+USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
+            &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
+            &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
+            &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
+USE YOMCT0   , ONLY : LRETC
+
+
+IMPLICIT NONE
+
 
 !      -----------------------------------------------------------------
 
 !*       1.    Initialize spectral fields
 !              ---------------------------
 
-      SPA3(:,:,:)=0.
+SPA3(:,:,:)=_ZERO_
 
-      IF(NPSP.EQ.1)THEN
-        IF(LOROCTV)THEN
-          SPA2(:,1:NS2D)=0.
-        ELSE
-          SPA2(:,1:NFD2D)=0.
-        ENDIF
-      ENDIF
+IF(NPSP == 1)THEN
+  IF(LOROCTV)THEN
+    SPA2(:,1:NS2D)=_ZERO_
+  ELSE
+    SPA2(:,1:NFD2D)=_ZERO_
+  ENDIF
+ENDIF
 
 
 !*       2.  Initialize transmission coefficients for simlpified
 !            radiation scheme
 
-      IF (LRETC) THEN
-        CALL SUSPECTC(SPRAB3C,SPRAB4C,SPRAB6C,
-     &   SPRAB3N,SPRAB4N,SPRAB6N,
-     &   SPRAT1C,SPRAT2C,SPRAT3C,SPRAT4C,SPRAT5C,
-     &   SPRAT1N,SPRAT2N,SPRAT3N,SPRAT4N,SPRAT5N,
-     &   SPCOR,SPAC)
-      ENDIF
+IF (LRETC) THEN
+  CALL SUSPECTC(SPRAB3C,SPRAB4C,SPRAB6C,&
+   &SPRAB3N,SPRAB4N,SPRAB6N,&
+   &SPRAT1C,SPRAT2C,SPRAT3C,SPRAT4C,SPRAT5C,&
+   &SPRAT1N,SPRAT2N,SPRAT3N,SPRAT4N,SPRAT5N,&
+   &SPCOR,SPAC)
+ENDIF
 
 
 !      -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUSPE0
+RETURN
+END SUBROUTINE SUSPE0

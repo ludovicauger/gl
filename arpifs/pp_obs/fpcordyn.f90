@@ -1,8 +1,9 @@
-      SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,
-     &                    LD3D,CD3,CD2)
+SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,CD3,CD2)
 
 
-      USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3
+#include "tsmbkind.h"
+
+USE YOMAFN   , ONLY : CNR      ,CNSP     ,CNSU3
 
 #ifdef DOC
 
@@ -60,55 +61,61 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      INTEGER, INTENT(IN)   :: KFIELDS, KGPST, KGPEND
-      INTEGER, INTENT(IN)   :: KFLDROW, KFPROMA
-      LOGICAL, INTENT(IN)   :: LD3D(KFIELDS)
-      CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CD3(KFIELDS)*12
+IMPLICIT NONE
 
-      REAL,    INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
 
-      REAL ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
+INTEGER_M, INTENT(IN)   :: KFIELDS, KGPST, KGPEND
+INTEGER_M, INTENT(IN)   :: KFLDROW, KFPROMA
+LOGICAL, INTENT(IN)   :: LD3D(KFIELDS)
+CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CD3(KFIELDS)*12
+
+REAL_B,    INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
+
+REAL_B :: ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOR, JFLD, JI
+
 
 !     ------------------------------------------------------------------
 
-      DO JFLD=1,KFIELDS
+DO JFLD=1,KFIELDS
 
-        IF (LD3D(JFLD)) THEN
-          IF (CD3(JFLD).EQ.CNR) THEN
+  IF (LD3D(JFLD)) THEN
+    IF (CD3(JFLD) == CNR) THEN
 !           0. < Relative moisture < 1.
-            ZMIN(KGPST:KGPEND)=0.
-            ZMAX(KGPST:KGPEND)=1.
-            ICOR=6
-          ELSE
-            ICOR=0
-          ENDIF
-        ELSE
-          IF (CD2(JFLD).EQ.CNSP) THEN
+      ZMIN(KGPST:KGPEND)=_ZERO_
+      ZMAX(KGPST:KGPEND)=_ONE_
+      ICOR=6
+    ELSE
+      ICOR=0
+    ENDIF
+  ELSE
+    IF (CD2(JFLD) == CNSP) THEN
 !           Interpolation of log(Ps) for better consistency with PHIs
 !           => Recover Ps
-            DO JI=KGPST,KGPEND
-              PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
-            ENDDO
-            ICOR=0
-          ELSEIF(CD2(JFLD).EQ.CNSU3) THEN
-!           Jet pressure > 0.
-            ZMIN(KGPST:KGPEND)=0.
-            ICOR=4
-          ELSE
-            ICOR=0
-          ENDIF
-        ENDIF
-
-        IF (ICOR.NE.0) THEN
-          CALL FPHOR12(JFLD,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,ICOR,ZDUM,
-     &     ZDUM,ZMIN,ZMAX,ZDUM,ZDUM)
-        ENDIF
-
+      DO JI=KGPST,KGPEND
+        PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
       ENDDO
+      ICOR=0
+    ELSEIF(CD2(JFLD) == CNSU3) THEN
+!           Jet pressure > 0.
+      ZMIN(KGPST:KGPEND)=_ZERO_
+      ICOR=4
+    ELSE
+      ICOR=0
+    ENDIF
+  ENDIF
+
+  IF (ICOR /= 0) THEN
+    CALL FPHOR12(JFLD,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,ICOR,ZDUM,&
+     &ZDUM,ZMIN,ZMAX,ZDUM,ZDUM)
+  ENDIF
+
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FPCORDYN
+RETURN
+END SUBROUTINE FPCORDYN

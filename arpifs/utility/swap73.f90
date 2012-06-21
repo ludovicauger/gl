@@ -1,4 +1,4 @@
-      SUBROUTINE SWAP73
+SUBROUTINE SWAP73
 
 !**** *SWAP73* - ROUTINE TO SWAP SP3 AND SP7 SPECTRAL ARRAYS
 
@@ -35,49 +35,58 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NSPEC2   ,NS3D
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
-      USE YEMSP    , ONLY : SPA1     ,SP7A1
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL Z(NSPEC2)
-      REAL Z1(NFLEVL,2)
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NSPEC2   ,NS3D
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+USE YEMSP    , ONLY : SPA1     ,SP7A1
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP    , ONLY : NPSP
+
+
+IMPLICIT NONE
+
+REAL_B :: Z(NSPEC2)
+REAL_B :: Z1(NFLEVL,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J, JLEV, JVAR
+
 
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPAx INTO SP7Ax.
 !           ---------------------
 
-      DO JVAR=1,NS3D
-        DO JLEV=1,NFLEVL
-          Z(:)              =SPA3 (JLEV,:,JVAR)
-          SPA3 (JLEV,:,JVAR)=SP7A3(JLEV,:,JVAR)
-          SP7A3(JLEV,:,JVAR)=Z(:)
-        ENDDO
-      ENDDO
+DO JVAR=1,NS3D
+  DO JLEV=1,NFLEVL
+    Z(:)              =SPA3 (JLEV,:,JVAR)
+    SPA3 (JLEV,:,JVAR)=SP7A3(JLEV,:,JVAR)
+    SP7A3(JLEV,:,JVAR)=Z(:)
+  ENDDO
+ENDDO
 
-      IF (NPSP.EQ.1) THEN
-        DO JVAR=1,NFD2D
-          Z(:)         =SPA2 (:,JVAR)
-          SPA2 (:,JVAR)=SP7A2(:,JVAR)
-          SP7A2(:,JVAR)=Z(:)
-        ENDDO
-      ENDIF
+IF (NPSP == 1) THEN
+  DO JVAR=1,NFD2D
+    Z(:)         =SPA2 (:,JVAR)
+    SPA2 (:,JVAR)=SP7A2(:,JVAR)
+    SP7A2(:,JVAR)=Z(:)
+  ENDDO
+ENDIF
 
-      IF (LELAM) THEN
-        DO J=1,2
-          DO JLEV=1,NFLEVL 
-            Z1(JLEV,J)   = SPA1(JLEV,J)
-            SPA1(JLEV,J) = SP7A1(JLEV,J)
-            SP7A1(JLEV,J)= Z1(JLEV,J)
-          ENDDO
-        ENDDO
-      ENDIF
+IF (LELAM) THEN
+  DO J=1,2
+    DO JLEV=1,NFLEVL
+      Z1(JLEV,J)   = SPA1(JLEV,J)
+      SPA1(JLEV,J) = SP7A1(JLEV,J)
+      SP7A1(JLEV,J)= Z1(JLEV,J)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SWAP73
+RETURN
+END SUBROUTINE SWAP73
+
 

@@ -1,4 +1,4 @@
-      SUBROUTINE SUVEG
+SUBROUTINE SUVEG
 
 !     ------------------------------------------------------------------
 
@@ -34,48 +34,56 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOEVEG   , ONLY : RCVA     ,RCVB     ,RCVC     ,RCVBC    ,
-     &            RVLT     ,RVXPKLT  ,RVXMKLT  ,RVKC     ,RVABC    ,
-     &            RVRAD    ,RVINTER  ,RVZ0SN   ,RCEPSW   ,REPSR    ,
-     &            REPEVAP  ,RVROOTSA
+#include "tsmbkind.h"
+
+USE YOEVEG   , ONLY : RCVA     ,RCVB     ,RCVC     ,RCVBC    ,&
+            &RVLT     ,RVXPKLT  ,RVXMKLT  ,RVKC     ,RVABC    ,&
+            &RVRAD    ,RVINTER  ,RVZ0SN   ,RCEPSW   ,REPSR    ,&
+            &REPEVAP  ,RVROOTSA
+
+IMPLICIT NONE
+
+!     LOCAL REAL SCALARS
+REAL_B :: RCVKLT, ZVK
+
 
 !     ------------------------------------------------------------------
 
 !*         1.     SET FIRST SET OF CONSTANTS
 !                 --------------------------
 
-      RVROOTSA(1)=0.33
-      RVROOTSA(2)=0.33
-      RVROOTSA(3)=0.33
-      RVROOTSA(4)=0.
+RVROOTSA(1)=0.33_JPRB
+RVROOTSA(2)=0.33_JPRB
+RVROOTSA(3)=0.33_JPRB
+RVROOTSA(4)=_ZERO_
 
-      RVRAD  =0.5
-      RVINTER=0.5
+RVRAD  =_HALF_
+RVINTER=_HALF_
 
-      RCVA    =5000.
-      RCVB    =10.
-      RCVC    =240.
-      ZVK    =0.9
-      RVLT   =4.
+RCVA    =5000._JPRB
+RCVB    =10._JPRB
+RCVC    =240._JPRB
+ZVK    =0.9_JPRB
+RVLT   =4._JPRB
 
-      RCVBC   =RCVB*RCVC
-      RCVKLT  =ZVK*RVLT
-      RVXPKLT=EXP(RCVKLT)
-      RVXMKLT=EXP(-RCVKLT)
-      RVKC   =ZVK*RCVC
-      RVABC  =(RCVA+RCVBC)/RCVC
+RCVBC   =RCVB*RCVC
+RCVKLT  =ZVK*RVLT
+RVXPKLT=EXP(RCVKLT)
+RVXMKLT=EXP(-RCVKLT)
+RVKC   =ZVK*RCVC
+RVABC  =(RCVA+RCVBC)/RCVC
 
-      RVZ0SN = 1.
+RVZ0SN = _ONE_
 !     ------------------------------------------------------------------
 
 !*         2.     SET OTHER CONSTANTS
 !                 -------------------
 
-      RCEPSW  =1.E-3
-      REPSR  =1.E-10
-      REPEVAP=1.E-10
+RCEPSW  =1.E-3_JPRB
+REPSR  =1.E-10_JPRB
+REPEVAP=1.E-10_JPRB
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUVEG
+RETURN
+END SUBROUTINE SUVEG

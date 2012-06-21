@@ -1,4 +1,4 @@
-      SUBROUTINE ENDRUN
+SUBROUTINE ENDRUN
 
 !**** SUBROUTINE ENDRUN - ERROR EXIT ROUTINE
 
@@ -16,45 +16,51 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMIOD   , ONLY : NSTDERR,NOUT,
-     &                      lnewcmaio, lnewbufrio
-      USE YOMMPP   , ONLY : nonparallel
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMIOD   , ONLY : NSTDERR,NOUT,lnewcmaio, lnewbufrio
+USE YOMMPP   , ONLY : nonparallel
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: iret
+
+
 
 !*       1.       TERMINATE EXECUTION
 !                 -------------------
 
-      WRITE(NSTDERR,'('' ** ENDRUN **'')')
+WRITE(NSTDERR,'('' ** ENDRUN **'')')
 
 !--   Close all possible still open CMA-files
-      if (lnewcmaio) then
-         call cma_wrapup(iret)
-      endif
+if (lnewcmaio) then
+  call cma_wrapup(iret)
+endif
 !--   Close all possible still open BUFR-files 
 !     (library not available yet, thus commented out)
 !      if (lnewbufrio) then
 !         call bufr_wrapup(iret)
 !      endif
 
-      if (nonparallel == 0) then
+if (nonparallel == 0) then
 
 !*       1.0  Stop parallel processing via aborting
 
 #ifdef CRAY
-         call tracebk
+  call tracebk
 #endif
 
 #ifdef FUJITSU
-         call errtra
+  call errtra
 #endif
 
-         call flush(NOUT)
-         call mpei_abort('** ENDRUN **')
+  call flush(NOUT)
+  call mpei_abort('** ENDRUN **')
 
-      else
-         call abort
-      endif
-      
-      STOP      
-      END                                                                       
+else
+  call abort
+endif
+
+STOP
+END SUBROUTINE ENDRUN

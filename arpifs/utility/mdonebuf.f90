@@ -1,4 +1,4 @@
-      FUNCTION MDONEBUF(KPCT,KBUFP,KBUFS,KLOCK,KEVENT,LDMLTSK)
+FUNCTION MDONEBUF(KPCT,KBUFP,KBUFS,KLOCK,KEVENT,LDMLTSK)
 #ifdef DOC
 
 !**** *MDONEBUF* - Indicate that the buffer containing KPCT has been used
@@ -48,15 +48,23 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTEGER MDONEBUF
+#include "tsmbkind.h"
 
-      INTEGER,INTENT (IN)    :: KPCT,KBUFS
-      INTEGER,INTENT (INOUT) :: KLOCK,KEVENT
-      INTEGER,INTENT (INOUT) :: KBUFP(2,KBUFS)
-      LOGICAL,INTENT (IN)    :: LDMLTSK
+IMPLICIT NONE
+
+
+INTEGER_M :: MDONEBUF
+
+INTEGER_M,INTENT (IN)    :: KPCT,KBUFS
+INTEGER_M,INTENT (INOUT) :: KLOCK,KEVENT
+INTEGER_M,INTENT (INOUT) :: KBUFP(2,KBUFS)
+LOGICAL,INTENT (IN)    :: LDMLTSK
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDONE, JBUF
+
 
 !     ------------------------------------------------------------------
 
@@ -64,33 +72,34 @@
 !*       1.    DECREMENT USAGE COUNTER.
 !              ------------------------
 
-      DO JBUF=1,KBUFS
-        IF(KBUFP(1,JBUF).EQ.KPCT) THEN
-          IF(LDMLTSK) THEN
-            CALL LOCKON(KLOCK)
-            IDONE=KBUFP(2,JBUF)
-            IDONE=IDONE-1
-            KBUFP(2,JBUF)=IDONE
-            IF(IDONE.EQ.0) THEN
-              CALL EVPOST(KEVENT)
-            ENDIF
-            CALL LOCKOFF(KLOCK)
-          ELSE
-            IDONE=KBUFP(2,JBUF)
-            IDONE=IDONE-1
-            KBUFP(2,JBUF)=IDONE
-          ENDIF
-          GO TO 104
-        ENDIF
-      ENDDO
-      IDONE=-999
- 104  CONTINUE
-      MDONEBUF=IDONE
+DO JBUF=1,KBUFS
+  IF(KBUFP(1,JBUF) == KPCT) THEN
+    IF(LDMLTSK) THEN
+      CALL LOCKON(KLOCK)
+      IDONE=KBUFP(2,JBUF)
+      IDONE=IDONE-1
+      KBUFP(2,JBUF)=IDONE
+      IF(IDONE == 0) THEN
+        CALL EVPOST(KEVENT)
+      ENDIF
+      CALL LOCKOFF(KLOCK)
+    ELSE
+      IDONE=KBUFP(2,JBUF)
+      IDONE=IDONE-1
+      KBUFP(2,JBUF)=IDONE
+    ENDIF
+    GO TO 104
+  ENDIF
+ENDDO
+IDONE=-999
+104 CONTINUE
+MDONEBUF=IDONE
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END FUNCTION MDONEBUF
+RETURN
+END FUNCTION MDONEBUF
+
 
 
 

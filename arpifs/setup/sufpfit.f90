@@ -1,8 +1,9 @@
-      SUBROUTINE SUFPFIT(CDCONF,LDFIT2,LDFIT3)
+SUBROUTINE SUFPFIT(CDCONF,LDFIT2,LDFIT3)
 
 
-      USE YOMFPC   , ONLY : LFIT2D   ,LFITP    ,LFITH    ,
-     &            LFITT    ,LFITV    ,LFITS
+#include "tsmbkind.h"
+
+USE YOMFPC   , ONLY : LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS
 
 #ifdef DOC
 
@@ -49,46 +50,54 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      CHARACTER*1 CDCONF
+IMPLICIT NONE
+
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIT2
+LOGICAL LDFIT3
+
+
+
+CHARACTER*1 CDCONF
 !     ------------------------------------------------------------------
 
 !*       1.    SCAN FOR EACH LEVEL TYPE
 !              ------------------------
 
-      IF     (CDCONF.EQ.'B') THEN
+IF     (CDCONF == 'B') THEN
 !        Post-processing on P levels :
-        LDFIT3=LFITP
-        LDFIT2=LFIT2D
-      ELSEIF (CDCONF.EQ.'H') THEN
+  LDFIT3=LFITP
+  LDFIT2=LFIT2D
+ELSEIF (CDCONF == 'H') THEN
 !        Vertical post-processing only on height levels :
-        LDFIT3=LFITH
-        LDFIT2=LFIT2D
-      ELSEIF (CDCONF.EQ.'V') THEN
+  LDFIT3=LFITH
+  LDFIT2=LFIT2D
+ELSEIF (CDCONF == 'V') THEN
 !        Post-processing on PV levels :
-        LDFIT3=LFITV
-        LDFIT2=LFIT2D
-      ELSEIF (CDCONF.EQ.'T') THEN
+  LDFIT3=LFITV
+  LDFIT2=LFIT2D
+ELSEIF (CDCONF == 'T') THEN
 !        Post-processing on TH levels :
-        LDFIT3=LFITT
-        LDFIT2=LFIT2D
-      ELSEIF (CDCONF.EQ.'M') THEN
+  LDFIT3=LFITT
+  LDFIT2=LFIT2D
+ELSEIF (CDCONF == 'M') THEN
 !        Internal configuration 
-        LDFIT3=.FALSE.
-        LDFIT2=.FALSE.
-      ELSEIF (CDCONF.EQ.'S') THEN
+  LDFIT3=.FALSE.
+  LDFIT2=.FALSE.
+ELSEIF (CDCONF == 'S') THEN
 !        Vertical post-processing only on eta levels :
-        LDFIT3=LFITS
-        LDFIT2=LFIT2D
-      ELSEIF (CDCONF.EQ.'L'.OR.CDCONF.EQ.'Y') THEN
+  LDFIT3=LFITS
+  LDFIT2=LFIT2D
+ELSEIF (CDCONF == 'L'.OR.CDCONF == 'Y') THEN
 !        Horizontal post-processing first on h or eta levels
-        LDFIT3=.FALSE.
-        LDFIT2=.FALSE.
-      ELSE
-        CALL ABOR1 ('SUFPFIT INTERNAL ERROR')
-      ENDIF
+  LDFIT3=.FALSE.
+  LDFIT2=.FALSE.
+ELSE
+  CALL ABOR1 ('SUFPFIT INTERNAL ERROR')
+ENDIF
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUFPFIT
+RETURN
+END SUBROUTINE SUFPFIT

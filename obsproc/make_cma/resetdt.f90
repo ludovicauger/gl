@@ -1,4 +1,4 @@
-      SUBROUTINE RESETDT(KDATE,KTIME)
+SUBROUTINE RESETDT(KDATE,KTIME)
 
 !**** SUBROUTINE RESETDT - RESET DATE AND TIME
 
@@ -31,10 +31,23 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMGLP   , ONLY : NANDAT   ,NANTIM
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMGLP   , ONLY : NANDAT   ,NANTIM
+USE YOMIOD   , ONLY : NOUT
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDATE
+INTEGER_M :: KTIME
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUX1, IAUX2
+
+
 
 !-----------------------------------------------------------------------
 
@@ -42,22 +55,22 @@
 !                       -------------------
 
 
-      IAUX1  = (NANDAT/1000000)*1000000
-      IAUX2  = KDATE+IAUX1
-      IF(KTIME.NE.NANTIM.OR.IAUX2.NE.NANDAT) THEN
-        WRITE(NOUT,'(''0SUBROUTINE RESETDT: ANALYSIS DATE/TIME'',
-     &   '' TO BE MODIFIED (NOT WORKING YET)'')')
-        WRITE(NOUT,'('' OLD (NON-MODIFIED) DATE   = '',I10)') NANDAT
-        WRITE(NOUT,'('' OLD (NON-MODIFIED) TIME   = '',I10)') NANTIM
+IAUX1  = (NANDAT/1000000)*1000000
+IAUX2  = KDATE+IAUX1
+IF(KTIME /= NANTIM.OR.IAUX2 /= NANDAT) THEN
+  WRITE(NOUT,'(''0SUBROUTINE RESETDT: ANALYSIS DATE/TIME'',&
+   &'' TO BE MODIFIED (NOT WORKING YET)'')')
+  WRITE(NOUT,'('' OLD (NON-MODIFIED) DATE   = '',I10)') NANDAT
+  WRITE(NOUT,'('' OLD (NON-MODIFIED) TIME   = '',I10)') NANTIM
 !        IF(KTIME.NE.NANTIM)                    THEN
 !           NANANA = KTIME
 !        ENDIF
 !        IF(IAUX2.NE.NANDAT)                    THEN
 !           NANDAT = IAUX2
 !        ENDIF
-        WRITE(NOUT,'('' NEW (MODIFIED) DATE   = '',I10)') IAUX2
-        WRITE(NOUT,'('' NEW (MODIFIED) TIME   = '',I10)') KTIME
-      ENDIF
+  WRITE(NOUT,'('' NEW (MODIFIED) DATE   = '',I10)') IAUX2
+  WRITE(NOUT,'('' NEW (MODIFIED) TIME   = '',I10)') KTIME
+ENDIF
 
-      RETURN
-      END SUBROUTINE RESETDT
+RETURN
+END SUBROUTINE RESETDT

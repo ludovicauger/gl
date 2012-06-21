@@ -1,4 +1,4 @@
-      SUBROUTINE SUOBAREA(KOBTOT,KOFFTOT)
+SUBROUTINE SUOBAREA(KOBTOT,KOFFTOT)
 
 !**** *SUOBAREA* - Set up AREA in CMA-file
 
@@ -36,146 +36,166 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCST   , ONLY : RTT
-      USE YOMANCS  , ONLY : RDEGREES ,RMDI
-      USE YOMCT0   , ONLY : NCONF    ,LSIMUL   ,LSCREEN  ,LELAM    ,
-     &            LCANARI
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,NSTMCD   ,NGTHR1   ,
-     &                      NGTHR2   ,NGTHRB   ,NSSMI
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
-      USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMSID   ,NCMLAT   ,
-     &            NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,NRETTBP  ,
-     &            NRETTOC  ,NARETBP  ,NARETOC  ,NCMTLA
-      USE YOMCTOBS , ONLY : ECLSMA
-      USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS  ,
-     &                      MNSERIES  ,MNSATID   ,MNSUBTYPE ,
-     &                      MKSERIES  ,MKSATID   ,MKSUBTYPE ,
-     &                      MBSATID   ,MBSUBTYPE
-      USE YOMMVO   , ONLY : GSSTS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMCST   , ONLY : RTT
+USE YOMANCS  , ONLY : RDEGREES ,RMDI
+USE YOMCT0   , ONLY : NCONF    ,LSIMUL   ,LSCREEN  ,LELAM    ,LCANARI
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCOCTP , ONLY : NSATOB   ,NSATEM   ,NSTMCD   ,NGTHR1   ,&
+                      &NGTHR2   ,NGTHRB   ,NSSMI
+USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MAPOMM
+USE YOMCMHDR , ONLY : NCMOTP   ,NCMOCH   ,NCMSID   ,NCMLAT   ,&
+            &NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,NRETTBP  ,&
+            &NRETTOC  ,NARETBP  ,NARETOC  ,NCMTLA
+USE YOMCTOBS , ONLY : ECLSMA
+USE YOMTVRAD , ONLY : CIDSAT   ,CIDSATS  ,&
+                      &MNSERIES  ,MNSATID   ,MNSUBTYPE ,&
+                      &MKSERIES  ,MKSATID   ,MKSUBTYPE ,&
+                      &MBSATID   ,MBSUBTYPE
+USE YOMMVO   , ONLY : GSSTS
 
-      CHARACTER(LEN=8) CLSATNB
-      LOGICAL LLAND
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KOBTOT
+INTEGER_M :: KOFFTOT
+
+
+
+CHARACTER(LEN=8) CLSATNB
+LOGICAL LLAND
 
 ! Add counter variables and functions to accomodate transition
 ! from multiple satellite series, id's and subtypes to ISAT.
 ! Current limit on ISAT is NMXAREA = 10
 
-      INTEGER :: IDESCRIPTOR(3)
-      INTEGER :: JISERIES, JISATID, JISUBTYPE
-      INTEGER :: ISERIES_INDEX, ISATID_INDEX, ISUBTYPE_INDEX
-      INTEGER :: ICMA_ID, ISAT, ICOEF
+INTEGER_M :: IDESCRIPTOR(3)
+INTEGER_M :: JISERIES, JISATID, JISUBTYPE
+INTEGER_M :: ISERIES_INDEX, ISATID_INDEX, ISUBTYPE_INDEX
+INTEGER_M :: ICMA_ID, ISAT, ICOEF
 
-      LOGICAL :: LLFOUND
+LOGICAL :: LLFOUND
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I20DEG, IABNO, IAREA, IAREAAUX, IAREAD, ICDTYPE,&
+             &ICMOCH, ICURPO, II4, IIC, ILATOB, IOBTOT, &
+             &IOFFTOT, IPOSM, ITYPE, J1, J2, JOBS, NTSLOTNO
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLTOVS
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZLATOB, ZSEAICE
+
 
 #include "fcobs.h"
 
 !     -------------------------------------------------------------
 !*       1. INITIALIZE
 !*          ----------
-       IF ( LCANARI) NTSLOTNO=1
+IF ( LCANARI) NTSLOTNO=1
 !*       1.1   30 degrees in radiance. Melting of sea-ice.
-      I20DEG=2000
-      ZSEAICE=RTT-1.7
+I20DEG=2000
+ZSEAICE=RTT-1.7_JPRB
 !*       1.2   INDEX TO SAY THAT SOME OBSERVATION HAS NOT BEEN
 !*             ALLOCATED AN 'AREA'
-      IAREAD=0
+IAREAD=0
 !     -------------------------------------------------------------
 !*       2. Loop CMA observation array
 !           --------------------------
 !*          2.1   Start loop over CMA
-      IOBTOT = KOBTOT
-      IOFFTOT = KOFFTOT
-      OBS_LOOP: DO JOBS = IOFFTOT+1,IOFFTOT+IOBTOT
-        ICURPO = MOBPNT(JOBS)
-        IF (.NOT.LELAM.OR.ROBSAR(ICURPO+NCMTLA).NE.RMDI) THEN
+IOBTOT = KOBTOT
+IOFFTOT = KOFFTOT
+OBS_LOOP: DO JOBS = IOFFTOT+1,IOFFTOT+IOBTOT
+  ICURPO = MOBPNT(JOBS)
+  IF (.NOT.LELAM.OR.ROBSAR(ICURPO+NCMTLA) /= RMDI) THEN
 !*          2.1.1 CHECK IF AREA ALREADY DEFINED (FOR REUSED OBS. FLES)
 !*                                    redundend, iarea is overwritten in
 !            preob-verification-mode (postprocessor of cmafiles). Therefore
 !                                     reestablish the satellite identifiers.
-          ICMOCH   = INTREA(ROBSAR(ICURPO+NCMOCH))
-          IAREAAUX = IBITS(ICMOCH, NARETBP, NARETOC )
-          ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
-          ITYPE    = INTREA(ROBSAR(ICURPO+NCMOTP))
-          LLTOVS   = ITYPE.EQ.NSATEM .AND. ICDTYPE.NE.NSSMI
-          IF(IAREAAUX.NE.0 .AND. .NOT. LSIMUL) THEN
-            IF ( LECMWF ) THEN
-              IAREAD = IAREAD + 1
-              IF(.NOT.LLTOVS) CYCLE OBS_LOOP
-            ENDIF
-          ENDIF
-          CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+    ICMOCH   = INTREA(ROBSAR(ICURPO+NCMOCH))
+    IAREAAUX = IBITS(ICMOCH, NARETBP, NARETOC )
+    ICDTYPE  = IBITS(ICMOCH, NCDTBP , NCDTOC )
+    ITYPE    = INTREA(ROBSAR(ICURPO+NCMOTP))
+    LLTOVS   = ITYPE == NSATEM .AND. ICDTYPE /= NSSMI
+    IF(IAREAAUX /= 0.AND. .NOT. LSIMUL) THEN
+      IF ( LECMWF ) THEN
+        IAREAD = IAREAD + 1
+        IF(.NOT.LLTOVS) CYCLE OBS_LOOP
+      ENDIF
+    ENDIF
+    CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
 !*   SATOB
 !    IAREA=1 : METEOSAT
 !    IAREA=2 : INSAT
 !    IAREA=3 : HIMAWARI
 !    IAREA=4 : GOES
 !    IAREA=5 : un-identified  !!!
-        IF(ITYPE.EQ.NSATOB) THEN
-          IF(CLSATNB(6:6).EQ.'0') THEN
-            IAREA=1
-          ELSEIF(CLSATNB(6:6).EQ.'4') THEN
-            IAREA=2
-          ELSEIF(CLSATNB(6:6).EQ.'1') THEN
-            IAREA=3
-          ELSEIF(CLSATNB(6:6).EQ.'2') THEN
-            IAREA=4
-          ELSE
-            IAREA=5
-          ENDIF
+    IF(ITYPE == NSATOB) THEN
+      IF(CLSATNB(6:6) == '0') THEN
+        IAREA=1
+      ELSEIF(CLSATNB(6:6) == '4') THEN
+        IAREA=2
+      ELSEIF(CLSATNB(6:6) == '1') THEN
+        IAREA=3
+      ELSEIF(CLSATNB(6:6) == '2') THEN
+        IAREA=4
+      ELSE
+        IAREA=5
+      ENDIF
 !*   SATEM - TOVS RADIANCES, AND THICKNESSES AND PWC AND ALSO SSMI
-        ELSEIF(ITYPE.EQ.NSATEM .AND.
-     &   (ICDTYPE.EQ.NGTHR1 .OR. ICDTYPE.EQ.NGTHR2 .OR.
-     &    ICDTYPE.EQ.NGTHRB .OR. ICDTYPE.EQ.NSSMI) ) THEN
+    ELSEIF(ITYPE == NSATEM .AND.&
+     &(ICDTYPE == NGTHR1.OR. ICDTYPE == NGTHR2.OR.&
+     &ICDTYPE == NGTHRB .OR. ICDTYPE == NSSMI) ) THEN
 
-          READ(CLSATNB,*)ICMA_ID
+      READ(CLSATNB,*)ICMA_ID
 
-          LLFOUND = .FALSE.
-          SERIES_LOOP: DO JISERIES = 1, MNSERIES
-            SATID_LOOP: DO JISATID = 1, MNSATID(JISERIES)
+      LLFOUND = .FALSE.
+      SERIES_LOOP: DO JISERIES = 1, MNSERIES
+        SATID_LOOP: DO JISATID = 1, MNSATID(JISERIES)
 
-              IF ((ICMA_ID == MKSATID(JISERIES,JISATID)) .OR.
-     &            (ICMA_ID == MBSATID(JISERIES,JISATID))) THEN
+          IF ((ICMA_ID == MKSATID(JISERIES,JISATID)) .OR.&
+           &(ICMA_ID == MBSATID(JISERIES,JISATID))) THEN
 
-                IDESCRIPTOR(1) = MKSERIES(JISERIES)
-                IDESCRIPTOR(2) = MKSATID(JISERIES,JISATID)
-                ISERIES_INDEX  = JISERIES
-                ISATID_INDEX   = JISATID
+            IDESCRIPTOR(1) = MKSERIES(JISERIES)
+            IDESCRIPTOR(2) = MKSATID(JISERIES,JISATID)
+            ISERIES_INDEX  = JISERIES
+            ISATID_INDEX   = JISATID
 
-                SUBTYPE_LOOP: DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
+            SUBTYPE_LOOP: DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
 
-                  IF ((ICDTYPE == MKSUBTYPE(JISERIES,JISUBTYPE)) .OR.
-     &                (ICDTYPE == MBSUBTYPE(JISERIES,JISUBTYPE))) THEN
+              IF ((ICDTYPE == MKSUBTYPE(JISERIES,JISUBTYPE)) .OR.&
+               &(ICDTYPE == MBSUBTYPE(JISERIES,JISUBTYPE))) THEN
 
-                    LLFOUND = .TRUE.
-                    IDESCRIPTOR(3) = MKSUBTYPE(JISERIES,JISUBTYPE)
-                    ISUBTYPE_INDEX = JISUBTYPE
+                LLFOUND = .TRUE.
+                IDESCRIPTOR(3) = MKSUBTYPE(JISERIES,JISUBTYPE)
+                ISUBTYPE_INDEX = JISUBTYPE
 
-                  ENDIF
+              ENDIF
 
-                END DO SUBTYPE_LOOP
+            ENDDO SUBTYPE_LOOP
 
-                CALL TRANSLATE_ID(MNSERIES,MNSERIES,MNSATID,MNSUBTYPE,
-     &          MKSERIES,ISERIES_INDEX,ISATID_INDEX,ISUBTYPE_INDEX,
-     &          ISAT,ICOEF)
+            CALL TRANSLATE_ID(MNSERIES,MNSERIES,MNSATID,MNSUBTYPE,&
+             &MKSERIES,ISERIES_INDEX,ISATID_INDEX,ISUBTYPE_INDEX,&
+             &ISAT,ICOEF)
 
-              END IF
-              IF (LLFOUND) EXIT SERIES_LOOP
+          ENDIF
+          IF (LLFOUND) EXIT SERIES_LOOP
 
-            END DO SATID_LOOP
-          END DO SERIES_LOOP
+        ENDDO SATID_LOOP
+      ENDDO SERIES_LOOP
 
-          IF (.NOT.(LLFOUND)) THEN
-            WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (1): ',
-     &      CLSATNB
-            CALL FLUSH(NULOUT)
-            CALL ABOR1('SUOBAREA: WRONG SAT ID (1) ')
-          ELSE IF (LLFOUND) THEN
-            IAREA = ISAT
-          END IF
+      IF (.NOT.(LLFOUND)) THEN
+        WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (1): ',CLSATNB
+        CALL FLUSH(NULOUT)
+        CALL ABOR1('SUOBAREA: WRONG SAT ID (1) ')
+      ELSEIF (LLFOUND) THEN
+        IAREA = ISAT
+      ENDIF
 !*   SATEM - SSMI PWC
 !*      ELSEIF(ITYPE.EQ.NSATEM .AND. ICDTYPE.EQ.NSSMI) THEN
 !*        IPOSM = MAPOMM(JOBS)
@@ -191,100 +211,100 @@
 
 !*   SATEM - THICKNESSES AND PWC .... only for TOVS
 
-        ELSEIF(ITYPE.EQ.NSATEM) THEN
-!
-          IF(LECMWF)THEN
-            IABNO = JOBS
-            LLAND=ECLSMA(IABNO).GE.0.2
-            IF(CLSATNB.EQ.CIDSAT(1,1) .OR. CLSATNB.EQ.CIDSAT(1,2)
-     &       .OR. CLSATNB.EQ.CIDSATS(1)) THEN
-              ISAT=1
-            ELSEIF(CLSATNB.EQ.CIDSAT(2,1) .OR. CLSATNB.EQ.CIDSAT(2,2)
-     &       .OR. CLSATNB.EQ.CIDSATS(2)) THEN
-              ISAT=2
-            ELSEIF( LSCREEN .OR. CLSATNB.EQ.CIDSATS(3) ) THEN
-              ISAT=3
-            ELSE
-              WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (2): ',CLSATNB
-     &         ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
-     &         ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
-              CALL FLUSH(NULOUT)
-              CALL ABOR1('SUOBAREA: WRONG SAT ID (2)')
-            ENDIF
-            IAREA=ISAT
-!
-          ELSEIF(.NOT.LCANARI)THEN
-!
-            IPOSM = MAPOMM(JOBS)
-            IABNO = JOBS
-            LLAND=ECLSMA(IABNO).GE.0.2
-            CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+    ELSEIF(ITYPE == NSATEM) THEN
 
-            IF(CLSATNB.EQ.CIDSAT(1,1) .OR. CLSATNB.EQ.CIDSAT(1,2)
-     &                                .OR. CLSATNB.EQ.CIDSATS(1)) THEN
-              ISAT=1
-            ELSEIF(CLSATNB.EQ.CIDSAT(2,1) .OR. CLSATNB.EQ.CIDSAT(2,2)
-     &       .OR. CLSATNB.EQ.CIDSATS(2)) THEN
-              ISAT=2
-            ELSEIF(CLSATNB.EQ.CIDSAT(3,1) .OR. CLSATNB.EQ.CIDSAT(3,2)
-     &                                  .OR. CLSATNB.EQ.CIDSATS(3)) THEN
-              ISAT=3
-            ELSEIF(CLSATNB.EQ.CIDSAT(4,1) .OR. CLSATNB.EQ.CIDSAT(4,2)
-     &                                  .OR. CLSATNB.EQ.CIDSATS(4)) THEN
-              ISAT=4
-            ELSEIF( LSCREEN .OR. CLSATNB.EQ.CIDSATS(5) ) THEN
-              ISAT=5
-            ELSE
-              WRITE(NULOUT,*) ' SATEM - thicknesses and pwc '
-              WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (3): ',CLSATNB
-     &                        ,((CIDSAT(J1,J2),J1=1,2),J2=1,2)
-     &                        ,CIDSATS(1),CIDSATS(2),CIDSATS(3)
-              CALL FLUSH(NULOUT)
-              CALL ABOR1('SUOBAREA: WRONG SAT ID (3)')
-            ENDIF
-            IAREA=(ISAT-1)*2+1
-            IF(LLAND .AND. ISAT.LE.4) IAREA=IAREA+1
-!
-          ELSE
-!
-            IAREA=IAREAAUX
-!
-          ENDIF
-!*   I20DEG=20 degrees. Defines N.HEM/TROPICS/S.HEM
+      IF(LECMWF)THEN
+        IABNO = JOBS
+        LLAND=ECLSMA(IABNO) >= 0.2_JPRB
+        IF(CLSATNB == CIDSAT(1,1) .OR. CLSATNB == CIDSAT(1,2)&
+         &.OR. CLSATNB == CIDSATS(1)) THEN
+          ISAT=1
+        ELSEIF(CLSATNB == CIDSAT(2,1) .OR. CLSATNB == CIDSAT(2,2)&
+         &.OR. CLSATNB == CIDSATS(2)) THEN
+          ISAT=2
+        ELSEIF( LSCREEN .OR. CLSATNB == CIDSATS(3) ) THEN
+          ISAT=3
         ELSE
-          ZLATOB=ROBSAR(ICURPO+NCMLAT)
-          ILATOB=NINT(ZLATOB*RDEGREES*100.)
-          IF(ILATOB.GE.I20DEG) THEN
-            IAREA=1
-          ELSEIF(ILATOB.GT.-I20DEG) THEN
-            IAREA=2
-          ELSE
-            IAREA=3
-          ENDIF
+          WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (2): ',CLSATNB &
+           &,((CIDSAT(J1,J2),J1=1,2),J2=1,2)&
+           &,CIDSATS(1),CIDSATS(2),CIDSATS(3)
+          CALL FLUSH(NULOUT)
+          CALL ABOR1('SUOBAREA: WRONG SAT ID (2)')
         ENDIF
+        IAREA=ISAT
+
+      ELSEIF(.NOT.LCANARI)THEN
+
+        IPOSM = MAPOMM(JOBS)
+        IABNO = JOBS
+        LLAND=ECLSMA(IABNO) >= 0.2_JPRB
+        CALL RTOC(ROBSAR(ICURPO+NCMSID),CLSATNB,8)
+
+        IF(CLSATNB == CIDSAT(1,1) .OR. CLSATNB == CIDSAT(1,2)&
+         &.OR. CLSATNB == CIDSATS(1)) THEN
+          ISAT=1
+        ELSEIF(CLSATNB == CIDSAT(2,1) .OR. CLSATNB == CIDSAT(2,2)&
+         &.OR. CLSATNB == CIDSATS(2)) THEN
+          ISAT=2
+        ELSEIF(CLSATNB == CIDSAT(3,1) .OR. CLSATNB == CIDSAT(3,2)&
+         &.OR. CLSATNB == CIDSATS(3)) THEN
+          ISAT=3
+        ELSEIF(CLSATNB == CIDSAT(4,1) .OR. CLSATNB == CIDSAT(4,2)&
+         &.OR. CLSATNB == CIDSATS(4)) THEN
+          ISAT=4
+        ELSEIF( LSCREEN .OR. CLSATNB == CIDSATS(5) ) THEN
+          ISAT=5
+        ELSE
+          WRITE(NULOUT,*) ' SATEM - thicknesses and pwc '
+          WRITE(NULOUT,*) ' WRONG SAT ID IN SUOBAREA (3): ',CLSATNB &
+           &,((CIDSAT(J1,J2),J1=1,2),J2=1,2)&
+           &,CIDSATS(1),CIDSATS(2),CIDSATS(3)
+          CALL FLUSH(NULOUT)
+          CALL ABOR1('SUOBAREA: WRONG SAT ID (3)')
+        ENDIF
+        IAREA=(ISAT-1)*2+1
+        IF(LLAND .AND. ISAT <= 4) IAREA=IAREA+1
+
+      ELSE
+
+        IAREA=IAREAAUX
+
+      ENDIF
+!*   I20DEG=20 degrees. Defines N.HEM/TROPICS/S.HEM
+    ELSE
+      ZLATOB=ROBSAR(ICURPO+NCMLAT)
+      ILATOB=NINT(ZLATOB*RDEGREES*100._JPRB)
+      IF(ILATOB >= I20DEG) THEN
+        IAREA=1
+      ELSEIF(ILATOB > -I20DEG) THEN
+        IAREA=2
+      ELSE
+        IAREA=3
+      ENDIF
+    ENDIF
 !*          2.4   Put AREA in CMA
-        II4    = IBITS(ICMOCH, NRETTBP, NRETTOC)
-        IIC    = IBITS(ICMOCH, NINSTBP, NINSTOC)
-        ICMOCH = 0
-        ICMOCH = INSERT(ICMOCH ,IAREA   ,NARETBP)
-        ICMOCH = INSERT(ICMOCH ,II4     ,NRETTBP)
-        ICMOCH = INSERT(ICMOCH ,IIC     ,NINSTBP)
-        ICMOCH = INSERT(ICMOCH ,ICDTYPE ,NCDTBP )
-        ROBSAR(ICURPO+NCMOCH) = REAINT(ICMOCH)
+    II4    = IBITS(ICMOCH, NRETTBP, NRETTOC)
+    IIC    = IBITS(ICMOCH, NINSTBP, NINSTOC)
+    ICMOCH = 0
+    ICMOCH = INSERT(ICMOCH ,IAREA   ,NARETBP)
+    ICMOCH = INSERT(ICMOCH ,II4     ,NRETTBP)
+    ICMOCH = INSERT(ICMOCH ,IIC     ,NINSTBP)
+    ICMOCH = INSERT(ICMOCH ,ICDTYPE ,NCDTBP )
+    ROBSAR(ICURPO+NCMOCH) = REAINT(ICMOCH)
 !*          2.5   NEXT REPORT
-        ENDIF
-      ENDDO OBS_LOOP
+  ENDIF
+ENDDO OBS_LOOP
 !     -------------------------------------------------------------
 !*       3. CHECK FOR SUCCESSFULNESS
 !           ------------------------
-      IF(IAREAD.NE.0) THEN
-        WRITE(NULOUT,'('' AREA HAS ALREADY BEEN DEFINED'')')
-        IF(IAREAD.NE.IOBTOT) THEN
-          WRITE(NULOUT,'('' BUT IT WAS DEFINED FOR: '',I10,
-     &     '' REPORTS, OUT OF: '',I10)')
-     &     IAREAD,IOBTOT
-        ENDIF
-      ENDIF
+IF(IAREAD /= 0) THEN
+  WRITE(NULOUT,'('' AREA HAS ALREADY BEEN DEFINED'')')
+  IF(IAREAD /= IOBTOT) THEN
+    WRITE(NULOUT,'('' BUT IT WAS DEFINED FOR: '',I10,&
+     &'' REPORTS, OUT OF: '',I10)')&
+     &IAREAD,IOBTOT
+  ENDIF
+ENDIF
 !     -------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUOBAREA
+RETURN
+END SUBROUTINE SUOBAREA

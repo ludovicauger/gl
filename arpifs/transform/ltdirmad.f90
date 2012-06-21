@@ -1,11 +1,13 @@
-      SUBROUTINE LTDIRMAD(CDCONF,PLPBUF,KLENB)
+SUBROUTINE LTDIRMAD(CDCONF,PLPBUF,KLENB)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NTMAX    ,NLED1    ,NLED2    ,
-     &            NLED3    ,NLED4    ,NLED5    ,NUMP
-      USE YOMMUL   , ONLY : M
-      USE YOMLAP   , ONLY : MYMS
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NTMAX    ,NLED1    ,NLED2    ,&
+            &NLED3    ,NLED4    ,NLED5    ,NUMP
+USE YOMMUL   , ONLY : M
+USE YOMLAP   , ONLY : MYMS
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 
 #ifdef DOC
 
@@ -49,31 +51,46 @@
 !        Modified : 95-06-06 L.Isaksen - Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+
+
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
 
 !*    ZSIA etc. - work space for tranforms (see documentation)
 
-      REAL ZSIA(0:NLED1,NLED2),       ZAIA(0:NLED1,NLED2)
-      REAL ZLEPO(NLED3,0:NLED1),      ZEPSNM(0:NTMAX+2)
-      REAL ZOA1(NLED4,NLED2),         ZOA2(NLED4,NLED5)
-      REAL ZBUF(KLENB,NDGL)
-      CHARACTER*1 CDCONF
+REAL_B :: ZSIA(0:NLED1,NLED2),       ZAIA(0:NLED1,NLED2)
+REAL_B :: ZLEPO(NLED3,0:NLED1),      ZEPSNM(0:NTMAX+2)
+REAL_B :: ZOA1(NLED4,NLED2),         ZOA2(NLED4,NLED5)
+REAL_B :: ZBUF(KLENB,NDGL)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
-        IM=MYMS(ICOUNT)
-        CALL LTDIRAD(CDCONF,IM,ICOUNT,ZSIA,ZAIA,ZLEPO,ZEPSNM,ZOA1,
-     &              ZOA2,PLPBUF,KLENB,ZBUF)
-        GO TO 100
-      ENDIF
+100 CONTINUE
+ICOUNT=INCINT(M,1)
+IF(ICOUNT <= NUMP) THEN
+  IM=MYMS(ICOUNT)
+  CALL LTDIRAD(CDCONF,IM,ICOUNT,ZSIA,ZAIA,ZLEPO,ZEPSNM,ZOA1,&
+   &ZOA2,PLPBUF,KLENB,ZBUF)
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LTDIRMAD
+RETURN
+END SUBROUTINE LTDIRMAD

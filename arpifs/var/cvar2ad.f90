@@ -1,4 +1,4 @@
-      SUBROUTINE CVAR2AD
+SUBROUTINE CVAR2AD
 
 !     CVAR2AD : Transformation of model fields, adjoint
 
@@ -31,127 +31,139 @@
 !        M. Siroka     98-06-16   LSTABAL & LELAM option
 !     ------------------------------------------------------------------
 
-      USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,LJBENER  ,
-     &                      RAMENER  ,BFACT1   ,BFACT2   ,BFACT
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
-      USE YOMCT0   , ONLY : LELAM
-      USE YEMLAP   , ONLY : NESM0
-      USE YOMLAP   , ONLY : NASM0
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2
-      USE YOMCVA   , ONLY : NVADIM
-      USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
-      USE YOMCAIN  , ONLY : CAIN     ,CAININ
-      USE YOM_DISTRIBUTED_VECTORS
-      USE YOM_LCZTOIFS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL ZZP(NFLSUR,NSPEC2)
-      TYPE (distributed_vector) :: ZVAZX, ZCHI
-      REAL, ALLOCATABLE :: ZWORK1(:),ZWORK2(:)
+USE YOMJG    , ONLY : LSUBFG   ,LMVCHV   ,LSTABAL  ,LJBENER  ,&
+                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
+USE YOMCT0   , ONLY : LELAM
+USE YEMLAP   , ONLY : NESM0
+USE YOMLAP   , ONLY : NASM0
+USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2
+USE YOMCVA   , ONLY : NVADIM
+USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT
+USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YOM_DISTRIBUTED_VECTORS
+USE YOM_LCZTOIFS
+
+
+IMPLICIT NONE
+
+REAL_B :: ZZP(NFLSUR,NSPEC2)
+TYPE (distributed_vector) :: ZVAZX, ZCHI
+REAL_B, ALLOCATABLE :: ZWORK1(:),ZWORK2(:)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEND, ISTART, JI, JJ
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLTOUCHQ
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZPS, ZZ
+
 !     ------------------------------------------------------------------
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
-      IF (LSKF) THEN
-        CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
-        CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
-        ALLOCATE(ZWORK1(NSKFVECS))
-        ALLOCATE(ZWORK2(NSKFVECS))
+IF (LSKF) THEN
+  CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
+  CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
+  ALLOCATE(ZWORK1(NSKFVECS))
+  ALLOCATE(ZWORK2(NSKFVECS))
 
-        CALL CAININ (ZVAZX)
-        CALL LCZTOIFS (2,ZVAZX,ZCHI)
+  CALL CAININ (ZVAZX)
+  CALL LCZTOIFS (2,ZVAZX,ZCHI)
 
 !*     Apply the inverse transpose of the rotation matrix
 
-        DO JJ=1,NSKFVECS
-          ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
-          ISTART = MAX(JJ, ZCHI%local_start)
-          IEND   = ZCHI%local_end
-          ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)
-     &                             -ZPS*SKFROT(JJ)%local(ISTART:IEND)
-        ENDDO
+  DO JJ=1,NSKFVECS
+    ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
+    ISTART = MAX(JJ, ZCHI%local_start)
+    IEND   = ZCHI%local_end
+    ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)&
+     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+  ENDDO
 
 !*     Apply the square root inverse covariance matrix
 
-        ISTART = MAX(NSKFVECS+1, ZVAZX%local_start)
-        IEND   = ZVAZX%local_end
-        ZVAZX%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)
+  ISTART = MAX(NSKFVECS+1, ZVAZX%local_start)
+  IEND   = ZVAZX%local_end
+  ZVAZX%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)
 
-        ZWORK1(:) = DVSECTION (ZCHI,1,NSKFVECS)
-        DO JJ=1,NSKFVECS
-          ZWORK2(:) = DVSECTION (SKFMAT(JJ),1,NSKFVECS)
-          ZZ = DOT_PRODUCT (SKFMAT(JJ),ZCHI)
-     &        -DOT_PRODUCT (ZWORK2(1:NSKFVECS),ZWORK1(1:NSKFVECS))
-          IF (JJ.GE.ZVAZX%local_start .AND. JJ.LE.ZVAZX%local_end)
-     &      ZVAZX%local(JJ) = ZZ
-        ENDDO
+  ZWORK1(:) = DVSECTION (ZCHI,1,NSKFVECS)
+  DO JJ=1,NSKFVECS
+    ZWORK2(:) = DVSECTION (SKFMAT(JJ),1,NSKFVECS)
+    ZZ = DOT_PRODUCT (SKFMAT(JJ),ZCHI)&
+     &-DOT_PRODUCT (ZWORK2(1:NSKFVECS),ZWORK1(1:NSKFVECS))
+    IF (JJ >= ZVAZX%local_start .AND. JJ <= ZVAZX%local_end)&
+     &ZVAZX%local(JJ) = ZZ
+  ENDDO
 
-        ZWORK1(1:NSKFVECS) = DVSECTION (ZCHI,1,NSKFVECS)
-        DO JI=1,NSKFVECS
-          DO JJ=JI,NSKFVECS
-            ZWORK2(JI:JI) = DVSECTION (SKFMAT(JJ),JI,JI)
-            IF (JJ.GE.ZVAZX%local_start .AND. JJ.LE.ZVAZX%local_end)
-     &        ZVAZX%local(JJ) = ZVAZX%local(JJ) + ZWORK2(JI)*ZWORK1(JI)
-          ENDDO
-        ENDDO
+  ZWORK1(1:NSKFVECS) = DVSECTION (ZCHI,1,NSKFVECS)
+  DO JI=1,NSKFVECS
+    DO JJ=JI,NSKFVECS
+      ZWORK2(JI:JI) = DVSECTION (SKFMAT(JJ),JI,JI)
+      IF (JJ >= ZVAZX%local_start .AND. JJ <= ZVAZX%local_end)&
+       &ZVAZX%local(JJ) = ZVAZX%local(JJ) + ZWORK2(JI)*ZWORK1(JI)
+    ENDDO
+  ENDDO
 
 !*     Apply the transpose of the rotation matrix
 
-        DO JJ=NSKFVECS,1,-1
-          ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
-          ISTART = MAX(JJ, ZVAZX%local_start)
-          IEND   = ZVAZX%local_end
-          ZVAZX%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)
-     &                              -ZPS*SKFROT(JJ)%local(ISTART:IEND)
-        ENDDO
+  DO JJ=NSKFVECS,1,-1
+    ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
+    ISTART = MAX(JJ, ZVAZX%local_start)
+    IEND   = ZVAZX%local_end
+    ZVAZX%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)&
+     &-ZPS*SKFROT(JJ)%local(ISTART:IEND)
+  ENDDO
 
-        CALL LCZTOIFS (1,ZVAZX,ZCHI)
-        CALL CAIN (ZCHI)
+  CALL LCZTOIFS (1,ZVAZX,ZCHI)
+  CALL CAIN (ZCHI)
 
-        CALL DEALLOCATE_VECTOR (ZVAZX)
-        CALL DEALLOCATE_VECTOR (ZCHI)
-        DEALLOCATE(ZWORK1)
-        DEALLOCATE(ZWORK2)
-      ENDIF
+  CALL DEALLOCATE_VECTOR (ZVAZX)
+  CALL DEALLOCATE_VECTOR (ZCHI)
+  DEALLOCATE(ZWORK1)
+  DEALLOCATE(ZWORK2)
+ENDIF
 
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-      LLTOUCHQ=.TRUE.
-      CALL CVARU3AD(LLTOUCHQ)
+LLTOUCHQ=.TRUE.
+CALL CVARU3AD(LLTOUCHQ)
 
 !     2.    (T,ps) to P and balance transforms
 !           ----------------------------------
 
-      IF (.NOT.(LJBENER.OR.(RAMENER.GE.0))) THEN
-        IF (.NOT.LSTABAL) THEN
+IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
+  IF (.NOT.LSTABAL) THEN
 !         P to (T,ps) transform
-          CALL CVARU2AD
+    CALL CVARU2AD
 
 !         Weigh Gravity/Rossby components by EPSBAL in (T,ps) space
-          IF (LMVCHV) CALL MLTEPSAD
+    IF (LMVCHV) CALL MLTEPSAD
 
-        ELSE
+  ELSE
 
 !         Integrated inverse statistical balance option :
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
-          IF (LELAM) THEN
-            CALL EBALVERTIAD(ZZP)
-            CALL EBALSTATAD(NFLEVL,NSMAX,NESM0,NSPEC2,SPVOR,SPDIV,SPQ,
-     &                      ZZP,BFACT)
-          ELSE
-            CALL BALVERTIAD(ZZP)
-            CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,
-     &                 BFACT1,BFACT2)
-          ENDIF
-        ENDIF
-      ENDIF
+    IF (LELAM) THEN
+      CALL EBALVERTIAD(ZZP)
+      CALL EBALSTATAD(NFLEVL,NSMAX,NESM0,NSPEC2,SPVOR,SPDIV,SPQ,ZZP,BFACT)
+    ELSE
+      CALL BALVERTIAD(ZZP)
+      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+    ENDIF
+  ENDIF
+ENDIF
 
 !     1.    Convert X into X-Xb : subtract first-guess
 !           ------------------------------------------
 
-      IF (LSUBFG) CALL TRJDIFSA
+IF (LSUBFG) CALL TRJDIFSA
 
-      RETURN
-      END SUBROUTINE CVAR2AD
+RETURN
+END SUBROUTINE CVAR2AD

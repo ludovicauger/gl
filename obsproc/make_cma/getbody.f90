@@ -1,6 +1,6 @@
-      SUBROUTINE GETBODY(KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO,
-     &                   KBODYE ,PBODYE ,
-     &                   KBODYFL,KBODYRL,KBODYTL,KBODYEL )  
+SUBROUTINE GETBODY(KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO,&
+                   &KBODYE ,PBODYE ,&
+                   &KBODYFL,KBODYRL,KBODYTL,KBODYEL )  
 
 !**** SUBROUTINE GETBODY - FILL UP CMA REPORT BODY ENTRY WITH DEFAULTS
 
@@ -47,35 +47,67 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXBEL   ,NODEPT   ,NRESUPD
-      USE YOMGLP   , ONLY : LINCREM  ,LCANARI
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDI     ,EPSMAC
-      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
-     &            NTEMP    ,NPILOT   ,NSATEM   ,NGTHRB   ,NGTHR1   ,
-     &            NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMRDFL  ,NCMFLG   ,
-     &            NCMDSTA  ,NCMDEV1  ,NCMDBLE  ,NCMESQN  ,NCMPPP   ,
-     &            NCMPRL   ,NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,
-     &            NCMOER   ,NCMRER   ,NCMPER   ,NCMFGE   ,NCMFGC1  ,
-     &            NCMFGC2  ,NCMIOM0  ,NCMIFC1  ,NCMIFC2  ,NCMIOMN  ,
-     &            NCMIOMSN ,NCMRBVC  ,NCMRBPIO ,NCMRBOE  ,NCMDEV2  ,
-     &            NCMSYPC  ,NCMTELID ,NCMTETII ,NCMTELTI ,NCMTELNI ,
-     &            NCMPILID ,NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,
-     &            NCM1DVC  ,NCMTORDE ,NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,
-     &            NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,NCMSCIRF ,NCMSCIRS ,
-     &            NCMSCDIS ,NCMSSCCF ,NCMSSCBW ,NCMSSANP
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PBODYE(NMXBEL)
+USE YOMCMA   , ONLY : NMXBEL   ,NODEPT   ,NRESUPD
+USE YOMGLP   , ONLY : LINCREM  ,LCANARI
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDI     ,EPSMAC
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
+            &NTEMP    ,NPILOT   ,NSATEM   ,NGTHRB   ,NGTHR1   ,&
+            &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NRARAD
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMVCO   ,NCMRDFL  ,NCMFLG   ,&
+            &NCMDSTA  ,NCMDEV1  ,NCMDBLE  ,NCMESQN  ,NCMPPP   ,&
+            &NCMPRL   ,NCMVAR   ,NCMOMN   ,NCMOMF   ,NCMFOE   ,&
+            &NCMOER   ,NCMRER   ,NCMPER   ,NCMFGE   ,NCMFGC1  ,&
+            &NCMFGC2  ,NCMIOM0  ,NCMIFC1  ,NCMIFC2  ,NCMIOMN  ,&
+            &NCMIOMSN ,NCMRBVC  ,NCMRBPIO ,NCMRBOE  ,NCMDEV2  ,&
+            &NCMSYPC  ,NCMTELID ,NCMTETII ,NCMTELTI ,NCMTELNI ,&
+            &NCMPILID ,NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,&
+            &NCM1DVC  ,NCMTORDE ,NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,&
+            &NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,NCMSCIRF ,NCMSCIRS ,&
+            &NCMSCDIS ,NCMSSCCF ,NCMSSCBW ,NCMSSANP
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEL
+INTEGER_M :: KBODYFL
+INTEGER_M :: KBODYRL
+INTEGER_M :: KBODYTL
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBTYP
+INTEGER_M :: KOTSQNO
+
+REAL_B ::PBODYE(NMXBEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KBODYE(NMXBEL)
+INTEGER_M ::KBODYE(NMXBEL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDEV2WR, IOFFSET, JAD, JUADD, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -84,13 +116,13 @@
 !        1.             PRESET
 !                       ------
 
-      IF(KBODYEL.GT.NMXBEL)      THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROTINE GETBODY'')')
-        WRITE(NOUT,'('' BODY ENTRY LONGER THAN EXPECTED'')')
-        WRITE(NOUT,'('' EXPECTED BODY ENTRY LEN.:'',I10)') NMXBEL
-        WRITE(NOUT,'('' ACTUAL BODY ENTRY LEN.  :'',I10)') KBODYEL
-        CALL ENDRUN
-      ENDIF
+IF(KBODYEL > NMXBEL)      THEN
+  WRITE(NOUT,'(''0ERROR IN SUBROTINE GETBODY'')')
+  WRITE(NOUT,'('' BODY ENTRY LONGER THAN EXPECTED'')')
+  WRITE(NOUT,'('' EXPECTED BODY ENTRY LEN.:'',I10)') NMXBEL
+  WRITE(NOUT,'('' ACTUAL BODY ENTRY LEN.  :'',I10)') KBODYEL
+  CALL ABOR1('SUBROUTINE GETBODY')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -100,83 +132,83 @@
 
 !*          2.1         VARIBLE NUBMER
 
-      KBODYE(NCMVNM ) = NMDI
+KBODYE(NCMVNM ) = NMDI
 
 !*          2.2         TYPE OF VERTICAL COORDINATE
 
-      KBODYE(NCMVCO ) = NMDI
+KBODYE(NCMVCO ) = NMDI
 
 !*          2.3         VERTICAL COORDINATE REFERENCE 1
 
-      PBODYE(NCMPPP ) = RMDI
+PBODYE(NCMPPP ) = RMDI
 
 !*          2.4         VERTICAL COORDINATE REFERENCE 2
 
-      PBODYE(NCMPRL ) = RMDI
+PBODYE(NCMPRL ) = RMDI
 
 !*          2.5         OBSERVED VARIABLE
 
-      PBODYE(NCMVAR ) = RMDI
+PBODYE(NCMVAR ) = RMDI
 
 !*          2.6         OBSERVED VALUE MINUS ANALYSED
 
-      PBODYE(NCMOMN ) = RMDI
+PBODYE(NCMOMN ) = RMDI
 
 !*          2.7         OBSERVED VALUE MINUS FIRST GUESS
 
-      PBODYE(NCMOMF ) = RMDI
+PBODYE(NCMOMF ) = RMDI
 
 !*          2.8         FINAL OBSERVATION ERROR
 
-      PBODYE(NCMFOE ) = RMDI
+PBODYE(NCMFOE ) = RMDI
 
 !*          2.9         OBSERVATION ERROR
 
-      PBODYE(NCMOER ) = RMDI
+PBODYE(NCMOER ) = RMDI
 
 !*          2.10        REPRESENTATIVNESS ERROR
 
-      PBODYE(NCMRER ) = RMDI
+PBODYE(NCMRER ) = RMDI
 
 !*          2.11        PRESISTENCE ERROR
 
-      PBODYE(NCMPER ) = RMDI
+PBODYE(NCMPER ) = RMDI
 
 !*          2.12        FIRST GUESS ERROR
 
-      PBODYE(NCMFGE ) = RMDI
+PBODYE(NCMFGE ) = RMDI
 
 !*          2.13        OBSERVATION (RDB) FLAGS
 
-      KBODYE(NCMRDFL) = 0
+KBODYE(NCMRDFL) = 0
 
 !*          2.14        OBSERVATION (NON-RDB) FLAGS
 
-      KBODYE(NCMFLG ) = 0
+KBODYE(NCMFLG ) = 0
 
 !*          2.15        OBSERVATION STATUS
 
-      KBODYE(NCMDSTA) = 0
+KBODYE(NCMDSTA) = 0
 
 !*          2.16        OBSERVATION EVENTS (PART 1)
 
-      KBODYE(NCMDEV1) = 0
+KBODYE(NCMDEV1) = 0
 
 !*          2.17        OBSERVATION BLACKLIST EVENTS
 
-      KBODYE(NCMDBLE) = 0
+KBODYE(NCMDBLE) = 0
 
 !*          2.18        FIRST GUESS CHECK CONSTANT 1
 
-      PBODYE(NCMFGC1) = RMDI
+PBODYE(NCMFGC1) = RMDI
 
 !*          2.19        FIRST GUESS CHECK CONSTANT 2
 
-      PBODYE(NCMFGC2) = RMDI
+PBODYE(NCMFGC2) = RMDI
 
 !*          2.20  BODY ENTRY SEQUENCE NO.
 
-      KBODYE(NCMESQN) = NMDI
+KBODYE(NCMESQN) = NMDI
 !*
 !-----------------------------------------------------------------------
 
@@ -184,64 +216,64 @@
 !        3.             CMA REPORT BODY ENTRY (RUN DEPENDENT PART)
 !                       ------------------------------------------
 
-      IOFFSET = KBODYFL
+IOFFSET = KBODYFL
 
 !*          3.1         INCREMENTAL RUN
 
-      IF(LINCREM)        THEN
-        DO JUADD =  1,NRESUPD
+IF(LINCREM)        THEN
+  DO JUADD =  1,NRESUPD
 
 !*          3.1.1       OBSERVED MINUS UPDATE U INITIAL VALUE
 
-          PBODYE(IOFFSET+NCMIOM0(JUADD)) = RMDI
+    PBODYE(IOFFSET+NCMIOM0(JUADD)) = RMDI
 
 !*          3.1.2       OBSERVED MINUS UPDATE U HIGHER RES. VALUE
 
-          PBODYE(IOFFSET+NCMIFC1(JUADD)) = RMDI
+    PBODYE(IOFFSET+NCMIFC1(JUADD)) = RMDI
 
 !*          3.1.3       OBSERVED MINUS UPDATE U LOWER RES. VALUE
 
-          PBODYE(IOFFSET+NCMIFC2(JUADD)) = RMDI
+    PBODYE(IOFFSET+NCMIFC2(JUADD)) = RMDI
 
 !*          3.1.4       OBSERVED MINUS UPDATE U FINAL VALUE
 
-          PBODYE(IOFFSET+NCMIOMN(JUADD)) = RMDI
+    PBODYE(IOFFSET+NCMIOMN(JUADD)) = RMDI
 
 !*          3.1.5       ADDITIONAL DEPARTURES
 
-          DO JAD =  1,NODEPT
-            PBODYE(IOFFSET+NCMIOMSN(JAD,JUADD)) = RMDI
-          ENDDO
-        ENDDO
+    DO JAD =  1,NODEPT
+      PBODYE(IOFFSET+NCMIOMSN(JAD,JUADD)) = RMDI
+    ENDDO
+  ENDDO
 
 !*          3.1.6       CANARI (FRANCH OI) CASE
 
-        IF(LCANARI)             THEN
-          KBODYE(IOFFSET+NCMRBVC            ) = NMDI
+  IF(LCANARI)             THEN
+    KBODYE(IOFFSET+NCMRBVC            ) = NMDI
 
-          PBODYE(IOFFSET+NCMRBPIO           ) = RMDI
-          PBODYE(IOFFSET+NCMRBOE            ) = RMDI
-        ENDIF
+    PBODYE(IOFFSET+NCMRBPIO           ) = RMDI
+    PBODYE(IOFFSET+NCMRBOE            ) = RMDI
+  ENDIF
 
 !*          3.2         NON-INCREMENTAL RUN
 
-      ELSE
+ELSE
 
 !*          3.2.1       ADDITIONAL DEPARTURES
 
-        DO JAD =  1,NODEPT
-          PBODYE(IOFFSET+NCMIOMSN(JAD,    1)) = RMDI
-        ENDDO
+  DO JAD =  1,NODEPT
+    PBODYE(IOFFSET+NCMIOMSN(JAD,    1)) = RMDI
+  ENDDO
 
 !*          3.2.2       CANARI (FRANCH OI) CASE
 
-        IF(LCANARI)             THEN
-          KBODYE(IOFFSET+NCMRBVC            ) = NMDI
+  IF(LCANARI)             THEN
+    KBODYE(IOFFSET+NCMRBVC            ) = NMDI
 
-          PBODYE(IOFFSET+NCMRBPIO           ) = RMDI
-          PBODYE(IOFFSET+NCMRBOE            ) = RMDI
-        ENDIF
-      ENDIF
+    PBODYE(IOFFSET+NCMRBPIO           ) = RMDI
+    PBODYE(IOFFSET+NCMRBOE            ) = RMDI
+  ENDIF
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -251,193 +283,192 @@
 !                       DEPENDENT PART)
 !                       ---------------
 
-      IOFFSET = KBODYFL + KBODYRL
+IOFFSET = KBODYFL + KBODYRL
 
 !*          4.0         COMMON PART
 
-      IDEV2WR = NCMDEV2(KCDSQNO,KOTSQNO)
-      KBODYE(IOFFSET+IDEV2WR) = 0
+IDEV2WR = NCMDEV2(KCDSQNO,KOTSQNO)
+KBODYE(IOFFSET+IDEV2WR) = 0
 
 !*          4.1         SYNOP
 
-      IF(KOBTYP.EQ.NSYNOP)            THEN
+IF(KOBTYP == NSYNOP)            THEN
 
 !*          4.1.1       PRESSURE CODE
 
-        KBODYE(IOFFSET+NCMSYPC) = NMDI
+  KBODYE(IOFFSET+NCMSYPC) = NMDI
 
 !*          4.2         AIREP
 
-      ELSEIF(KOBTYP.EQ.NAIREP)       THEN
+ELSEIF(KOBTYP == NAIREP)       THEN
 
 !*          4.3         SATOB
 
-      ELSEIF(KOBTYP.EQ.NSATOB)       THEN
+ELSEIF(KOBTYP == NSATOB)       THEN
 
 !*          4.4         DRIBU
 
-      ELSEIF(KOBTYP.EQ.NDRIBU)       THEN
+ELSEIF(KOBTYP == NDRIBU)       THEN
 
 !*          4.5         TEMP
 
-      ELSEIF(KOBTYP.EQ.NTEMP )       THEN
+ELSEIF(KOBTYP == NTEMP )       THEN
 
 !*          4.5.2       LEVEL ID
 
-        KBODYE(IOFFSET+NCMTELID) = 0
+  KBODYE(IOFFSET+NCMTELID) = 0
 
 !*          4.5.3       TIME INCREMENT
 
-        PBODYE(IOFFSET+NCMTETII) = RMDI
+  PBODYE(IOFFSET+NCMTETII) = RMDI
 
 !*          4.5.4       LAT. INCREMENT
 
-        PBODYE(IOFFSET+NCMTELTI) = RMDI
+  PBODYE(IOFFSET+NCMTELTI) = RMDI
 
 !*          4.5.5       LON. INCREMENT
 
-        PBODYE(IOFFSET+NCMTELNI) = RMDI
+  PBODYE(IOFFSET+NCMTELNI) = RMDI
 
 !*          4.6         PILOT
 
-      ELSEIF(KOBTYP.EQ.NPILOT)       THEN
+ELSEIF(KOBTYP == NPILOT)       THEN
 
 !*          4.6.2       LEVEL ID
 
-        KBODYE(IOFFSET+NCMPILID) = 0
+  KBODYE(IOFFSET+NCMPILID) = 0
 
 !*          4.6.3       TIME INCREMENT
 
-        PBODYE(IOFFSET+NCMPITII) = RMDI
+  PBODYE(IOFFSET+NCMPITII) = RMDI
 
 !*          4.6.4       LAT. INCREMENT
 
-        PBODYE(IOFFSET+NCMPILTI) = RMDI
+  PBODYE(IOFFSET+NCMPILTI) = RMDI
 
 !*          4.6.5       LON. INCREMENT
 
-        PBODYE(IOFFSET+NCMPILNI) = RMDI
+  PBODYE(IOFFSET+NCMPILNI) = RMDI
 
 !*          4.7         SATEM (RADIANCE/SSMI/TRMM)
 
-      ELSEIF(KOBTYP.EQ.NSATEM)      THEN
+ELSEIF(KOBTYP == NSATEM)      THEN
 
 !*          4.7.1       SATEM (TOVS RADIANCE)
 
-        IF(KCDTYP.EQ.NGTHR2.OR.
-     &   KCDTYP.EQ.NGTHR1    )       THEN
+  IF(KCDTYP == NGTHR2.OR.KCDTYP == NGTHR1    )       THEN
 
 !*          4.7.1.1     RADIANCE BIAS
 
-          PBODYE(IOFFSET+NCMTORB ) = RMDI
+    PBODYE(IOFFSET+NCMTORB ) = RMDI
 
 !*          4.7.1.2     1D VAR RADIANCE COST
 
-          PBODYE(IOFFSET+NCM1DVC ) = RMDI
+    PBODYE(IOFFSET+NCM1DVC ) = RMDI
 
 !*          4.7.1.3     RADIANCE DEPARTURE
 
-          PBODYE(IOFFSET+NCMTORDE) = RMDI
+    PBODYE(IOFFSET+NCMTORDE) = RMDI
 
 !*          4.7.2       SATEM (LEVE-1C RADIANCE)
 
-        ELSEIF(KCDTYP.EQ.NGTHRB)       THEN
+  ELSEIF(KCDTYP == NGTHRB)       THEN
 
 !*          4.7.2.1     RADIANCE BIAS
 
-          PBODYE(IOFFSET+NCMTORB ) = RMDI
+    PBODYE(IOFFSET+NCMTORB ) = RMDI
 
 !*          4.7.2.2     1D VAR RADIANCE COST
 
-          PBODYE(IOFFSET+NCM1DVC ) = RMDI
+    PBODYE(IOFFSET+NCM1DVC ) = RMDI
 
 !*          4.7.2.3     RADIANCE DEPARTURE
 
-          PBODYE(IOFFSET+NCMTORDE) = RMDI
+    PBODYE(IOFFSET+NCMTORDE) = RMDI
 
 !*          4.7.3       SATEM (SSMI/TRMM)
 
-        ELSEIF(KCDTYP.EQ.NSSMI   )   THEN
+  ELSEIF(KCDTYP == NSSMI   )   THEN
 
 !*          4.7.3.1     RADIANCE BIAS
 
-          PBODYE(IOFFSET+NCMSSRB ) = RMDI
+    PBODYE(IOFFSET+NCMSSRB ) = RMDI
 
 !*          4.7.3.2     1D VAR RADIANCE COST
 
-          PBODYE(IOFFSET+NCMS1DVC) = RMDI
+    PBODYE(IOFFSET+NCMS1DVC) = RMDI
 
 !*          4.7.3.3     RADIANCE DEPARTURE
 
-          PBODYE(IOFFSET+NCMSSRDE) = RMDI
+    PBODYE(IOFFSET+NCMSSRDE) = RMDI
 
 !*          4.7.3.4     CHANNEL CENTRE FREQUENCY
 
-          PBODYE(IOFFSET+NCMSSCCF) = RMDI
+    PBODYE(IOFFSET+NCMSSCCF) = RMDI
 
 !*          4.7.3.5     CHANNEL BAND WIDTH
 
-          PBODYE(IOFFSET+NCMSSCBW) = RMDI
+    PBODYE(IOFFSET+NCMSSCBW) = RMDI
 
 !*          4.7.3.6     ANTENNA POLARISATION
 
-          PBODYE(IOFFSET+NCMSSANP) = RMDI
-        ENDIF
+    PBODYE(IOFFSET+NCMSSANP) = RMDI
+  ENDIF
 
 !*          4.8         PAOB
 
-      ELSEIF(KOBTYP.EQ.NPAOB )       THEN
+ELSEIF(KOBTYP == NPAOB )       THEN
 
 !*          4.8.2       NOTHING YET
 
 
 !*          4.9         SCATTEROMETR
 
-      ELSEIF(KOBTYP.EQ.NSCATT)       THEN
+ELSEIF(KOBTYP == NSCATT)       THEN
 
 !*          4.9.2       BEAM AZIMUTH ANGLE
 
-        PBODYE(IOFFSET+NCMSCBAA) = RMDI
+  PBODYE(IOFFSET+NCMSCBAA) = RMDI
 
 !*          4.9.3       BEAM INCIDENCE ANGLE
 
-        PBODYE(IOFFSET+NCMSCBIA) = RMDI
+  PBODYE(IOFFSET+NCMSCBIA) = RMDI
 
 !*          4.9.4       Kp (INSTRUMENT NOISE)
 
-        PBODYE(IOFFSET+NCMSCKP ) = RMDI
+  PBODYE(IOFFSET+NCMSCKP ) = RMDI
 
 !*          4.9.5       INVERSION RESIDUAL OF FIRST SOLUTION
 
-        PBODYE(IOFFSET+NCMSCIRF) = RMDI
+  PBODYE(IOFFSET+NCMSCIRF) = RMDI
 
 !*          4.9.6       INVERSION RESIDUAL OF SECOND SOLUTION
 
-        PBODYE(IOFFSET+NCMSCIRS) = RMDI
+  PBODYE(IOFFSET+NCMSCIRS) = RMDI
 
 !*          4.9.7       DIRECTIONAL SKILL
 
-        PBODYE(IOFFSET+NCMSCDIS) = RMDI
+  PBODYE(IOFFSET+NCMSCDIS) = RMDI
 
 !*          4.10        RAW RADIANCE
 
-      ELSEIF(KOBTYP.EQ.NRARAD)       THEN
+ELSEIF(KOBTYP == NRARAD)       THEN
 
 !*          4.10.2       NOTHING YET
 
 
 !*          4.11        UNKNOWN OBS. TYPE
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETBODY'')')
-        WRITE(NOUT,'('' OBS. TYPE NOT KNOWN:'',I10)') KOBTYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETBODY'')')
+  WRITE(NOUT,'('' OBS. TYPE NOT KNOWN:'',I10)') KOBTYP
+  CALL ABOR1('SUBROUTINE GETBODY')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        5.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETBODY
+RETURN
+END SUBROUTINE GETBODY

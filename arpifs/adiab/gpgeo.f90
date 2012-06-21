@@ -1,5 +1,4 @@
-      SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,
-     &                 PT,PR,PLNPR,PALPH)
+SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 !**** *GPGEO* - Computes half and full level geopotential.
 
@@ -46,9 +45,25 @@
 !     --------------
 !        Original : 88-02-04
 !     ------------------------------------------------------------------
-      REAL PHI  (KPROMA,0:KFLEV),PHIF (KPROMA,KFLEV)
-      REAL PT   (KPROMA,  KFLEV),PR   (KPROMA,KFLEV)
-      REAL PLNPR(KPROMA,  KFLEV),PALPH(KPROMA,KFLEV)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+REAL_B :: PHI  (KPROMA,0:KFLEV),PHIF (KPROMA,KFLEV)
+REAL_B :: PT   (KPROMA,  KFLEV),PR   (KPROMA,KFLEV)
+REAL_B :: PLNPR(KPROMA,  KFLEV),PALPH(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
 
 !     ------------------------------------------------------------------
 
@@ -56,19 +71,20 @@
 !              ------------------------------------------
 
 
-      DO JLEV=KFLEV,1,-1
-        DO JLON=KSTART,KPROF
-          PHI(JLON,JLEV-1)=PHI(JLON,JLEV)
-     &     +PR(JLON,JLEV)*PT(JLON,JLEV)*PLNPR(JLON,JLEV)
+DO JLEV=KFLEV,1,-1
+  DO JLON=KSTART,KPROF
+    PHI(JLON,JLEV-1)=PHI(JLON,JLEV)&
+     &+PR(JLON,JLEV)*PT(JLON,JLEV)*PLNPR(JLON,JLEV)
 
-          PHIF(JLON,JLEV) =PHI(JLON,JLEV)
-     &     +PALPH(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)
-        ENDDO
-      ENDDO
+    PHIF(JLON,JLEV) =PHI(JLON,JLEV)&
+     &+PALPH(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPGEO
+RETURN
+END SUBROUTINE GPGEO
+
 
 

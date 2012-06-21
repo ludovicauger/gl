@@ -1,4 +1,4 @@
-      SUBROUTINE COVSTAT
+SUBROUTINE COVSTAT
 
 !**** *COVSTAT*  - Emulate operational method for first-guess error
 
@@ -42,29 +42,40 @@
 !        Original : 92-09-10 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,RCOVK
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMKAL   , ONLY : ERRDYN
-      USE YOMCST   , ONLY : RDAY
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,RCOVK
+USE YOMDYN   , ONLY : TSTEP
+USE YOMKAL   , ONLY : ERRDYN
+USE YOMCST   , ONLY : RDAY
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZGRON, ZTIM
+
 
 !*    1. Computations.
 !        -------------
 
-      WRITE(NULOUT,*) 'The spectral std errors grow according to '
-      WRITE(NULOUT,*) 'error param ERRDYN (YOMKAL)'
-      WRITE(NULOUT,*) 'The correlations are not changed.'
+WRITE(NULOUT,*) 'The spectral std errors grow according to '
+WRITE(NULOUT,*) 'error param ERRDYN (YOMKAL)'
+WRITE(NULOUT,*) 'The correlations are not changed.'
 
-      ZTIM=TSTEP*(NSTOP2-NSTAR2)
-      ZGRON=EXP(2.*ZTIM*ERRDYN*RDAY)
-      DO J1=1,NVADIM
-        DO J2=1,NVADIM
-          RCOVK(J1,J2)=RCOVK(J1,J2)*ZGRON
-        ENDDO
-      ENDDO
+ZTIM=TSTEP*(NSTOP2-NSTAR2)
+ZGRON=EXP(_TWO_*ZTIM*ERRDYN*RDAY)
+DO J1=1,NVADIM
+  DO J2=1,NVADIM
+    RCOVK(J1,J2)=RCOVK(J1,J2)*ZGRON
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE COVSTAT
+RETURN
+END SUBROUTINE COVSTAT

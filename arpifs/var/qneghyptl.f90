@@ -1,5 +1,4 @@
-      SUBROUTINE QNEGHYPTL(KGL1,KGL2,KSTART,KPROF,
-     & PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
+SUBROUTINE QNEGHYPTL(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 !****-------------------------------------------------------------------
 !**** *QNEGHYPTL* - takes care of negative and hypersaturated humidities.TL
 !****----------------------------------------------------------------------
@@ -30,34 +29,46 @@
 !        L. Isaksen   96-02-20  Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NPROMA
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-      USE YOMSC2   , ONLY : NDIST    ,NDIEND
-      USE YOMDYN   , ONLY : NLOSP
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NPROMA
+USE YOMCT0   , ONLY : LMESSP
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+USE YOMSC2   , ONLY : NDIST    ,NDIEND
+USE YOMDYN   , ONLY : NLOSP
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KGL1
+INTEGER_M :: KGL2
+INTEGER_M :: KPROF
+INTEGER_M :: KSTART
+
+
 
 !     ------------------------------------------------------------------
 !     arrays.
 !     -------
-      REAL PQT  (NPROMA,NFLEVG),PTT  (NPROMA,NFLEVG),PSPT (NPROMA)
-      REAL PQT5 (NPROMA,NFLEVG),PTT5 (NPROMA,NFLEVG),PSPT5(NPROMA)
+REAL_B :: PQT  (NPROMA,NFLEVG),PTT  (NPROMA,NFLEVG),PSPT (NPROMA)
+REAL_B :: PQT5 (NPROMA,NFLEVG),PTT5 (NPROMA,NFLEVG),PSPT5(NPROMA)
 
 !     === COMPUTED BY GPPRE ===
 ! ZPRE0  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
 ! ZPRE0F : (NPROMA,  NFLEVG)     ; FULL LEVEL PRESSURE
 
-      REAL ZPRE0(NPROMA,0:NFLEVG),ZPRE0F(NPROMA,NFLEVG)
+REAL_B :: ZPRE0(NPROMA,0:NFLEVG),ZPRE0F(NPROMA,NFLEVG)
 
 ! ZPRE5  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
 ! ZPRE5F : (NPROMA,  NFLEVG)     ; FULL LEVEL PRESSURE
 
-      REAL ZPRE5(NPROMA,0:NFLEVG),ZPRE5F(NPROMA,NFLEVG)
+REAL_B :: ZPRE5(NPROMA,0:NFLEVG),ZPRE5F(NPROMA,NFLEVG)
 
 !     ==== COMPUTED BY GPXYB ===
 ! ZDELP0 : (NPROMA,0:NFLEVG+1)   ; PRESSURE DIFFERENCE ACROSS LAYERS
@@ -68,10 +79,10 @@
 ! ZRPRE0 : (NPROMA,  NFLEVG  )   ; INVERSE OF PRESSURE
 ! ZRPP0  : (NPROMA,  NFLEVG  )   ; INVERSE OF PRESSURE(J)*PRESSURE(J-1)
 
-      REAL ZDELP0(NPROMA,0:NFLEVG+1),ZRDELP0(NPROMA,NFLEVG)
-      REAL ZLNPR0(NPROMA,  NFLEVG  ),ZALPH0 (NPROMA,NFLEVG)
-      REAL ZRTGR0(NPROMA,  NFLEVG  )
-      REAL ZRPRE0(NPROMA,  NFLEVG  ),ZRPP0(NPROMA,NFLEVG)
+REAL_B :: ZDELP0(NPROMA,0:NFLEVG+1),ZRDELP0(NPROMA,NFLEVG)
+REAL_B :: ZLNPR0(NPROMA,  NFLEVG  ),ZALPH0 (NPROMA,NFLEVG)
+REAL_B :: ZRTGR0(NPROMA,  NFLEVG  )
+REAL_B :: ZRPRE0(NPROMA,  NFLEVG  ),ZRPP0(NPROMA,NFLEVG)
 
 ! ZDELP5 : (NPROMA,0:NFLEVG+1)   ; PRESSURE DIFFERENCE ACROSS LAYERS
 ! ZRDELP5: (NPROMA,  NFLEVG  )   ; THEIR INVERSE
@@ -81,12 +92,23 @@
 ! ZRPRE5 : (NPROMA,  NFLEVG  )   ; INVERSE OF SURFACE PRESSURE
 ! ZRPP5  : (NPROMA,  NFLEVG  )   ; INVERSE OF P(j)*P(j-1)
 
-      REAL ZDELP5(NPROMA,0:NFLEVG+1),ZRDELP5(NPROMA,NFLEVG)
-      REAL ZLNPR5(NPROMA,  NFLEVG  ),ZALPH5 (NPROMA,NFLEVG)
-      REAL ZRTGR5(NPROMA,  NFLEVG  )
-      REAL ZRPRE5(NPROMA,  NFLEVG  ),ZRPP5  (NPROMA,NFLEVG)
+REAL_B :: ZDELP5(NPROMA,0:NFLEVG+1),ZRDELP5(NPROMA,NFLEVG)
+REAL_B :: ZLNPR5(NPROMA,  NFLEVG  ),ZALPH5 (NPROMA,NFLEVG)
+REAL_B :: ZRTGR5(NPROMA,  NFLEVG  )
+REAL_B :: ZRPRE5(NPROMA,  NFLEVG  ),ZRPP5  (NPROMA,NFLEVG)
 
-      REAL ZQT5(NPROMA,NFLEVG)
+REAL_B :: ZQT5(NPROMA,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEND, IST, JLEV, JROF
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLNEIGE
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, Z5, ZA1, ZB1, ZC1, ZC2, ZC3, ZDELTA, ZEW,&
+          &ZEW5, ZEWSP, ZEWSP5, ZQSAT, ZQSAT5
+
 
 
 !     ----------------------------------------------------------------------
@@ -96,43 +118,43 @@
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 
-      IF (LMESSP) THEN
-        IST   = KSTART
-        IEND  = KPROF
-      ELSE
-        IST   = NDIST(KGL1)
-        IEND  = NDIEND(KGL2)
-      ENDIF
+IF (LMESSP) THEN
+  IST   = KSTART
+  IEND  = KPROF
+ELSE
+  IST   = NDIST(KGL1)
+  IEND  = NDIEND(KGL2)
+ENDIF
 
 !*    0.1   Compute suface pressure
 
-      DO JROF=IST,IEND
-        IF(NLOSP.EQ.0) THEN
-          ZPRE5 (JROF,NFLEVG)=EXP(PSPT5(JROF))
-          ZPRE0 (JROF,NFLEVG)=PSPT(JROF) *ZPRE5(JROF,NFLEVG)
-        ELSE
-          ZPRE0 (JROF,NFLEVG)=PSPT(JROF)
-        ENDIF
-      ENDDO
+DO JROF=IST,IEND
+  IF(NLOSP == 0) THEN
+    ZPRE5 (JROF,NFLEVG)=EXP(PSPT5(JROF))
+    ZPRE0 (JROF,NFLEVG)=PSPT(JROF) *ZPRE5(JROF,NFLEVG)
+  ELSE
+    ZPRE0 (JROF,NFLEVG)=PSPT(JROF)
+  ENDIF
+ENDDO
 
 !*    0.2   Compute pressure
 
-      CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
-      CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE0)
+CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
+CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE0)
 
 !*    0.3   Compute auxiliary arrays related to the vertical
 
-      CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC
-     &          ,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5
-     &          ,ZRPRE5,ZRPP5)
-      CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC
-     &          ,ZPRE0,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0
-     &          ,ZRPRE0,ZRPP0
-     &          ,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZRPRE5,ZRPP5)
+CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+          &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5 &
+          &,ZRPRE5,ZRPP5)
+CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+          &,ZPRE0,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0 &
+          &,ZRPRE0,ZRPP0 &
+          &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZRPRE5,ZRPP5)
 
-      CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH5,ZPRE5,ZPRE5F)
-      CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH0,ZPRE0,ZPRE0F
-     &                                            ,ZALPH5,ZPRE5,ZPRE5F)
+CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH5,ZPRE5,ZPRE5F)
+CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH0,ZPRE0,ZPRE0F &
+                                            &,ZALPH5,ZPRE5,ZPRE5F)
 
 !     ------------------------------------------------------------------
 
@@ -142,9 +164,9 @@
 !              ------------------------------------------------
 
 
-      ZQT5(:,:) = PQT5(:,:)
-      CALL QNEGLIM   (ZQT5,1,NPROMA,1,NFLEV,IST,IEND,1,NFLEV)
-      CALL QNEGLIMTL (PQT,PQT5,1,NPROMA,1,NFLEV,IST,IEND,1,NFLEV)
+ZQT5(:,:) = PQT5(:,:)
+CALL QNEGLIM   (ZQT5,1,NPROMA,1,NFLEV,IST,IEND,1,NFLEV)
+CALL QNEGLIMTL (PQT,PQT5,1,NPROMA,1,NFLEV,IST,IEND,1,NFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -156,58 +178,57 @@
 !              RQ: the coefficients have been precomputed and have
 !              to be recomputed if we change the thresholds.
 !              ------------------------------------------------
-      ZA1=1.2
-      ZB1=1.
-      ZC1=-2.5
-      ZC2=6.
-      ZC3=-2.5
+ZA1=1.2_JPRB
+ZB1=_ONE_
+ZC1=-2.5_JPRB
+ZC2=6._JPRB
+ZC3=-2.5_JPRB
 
 !*    local (to the loop) variables initialisation.
 
-      DO JLEV = 1 , NFLEVG
-        DO JROF = IST,IEND
+DO JLEV = 1 , NFLEVG
+  DO JROF = IST,IEND
 
 !         at the moment we ignore the snow effect.
 
-          LLNEIGE=.FALSE.
-          IF(LLNEIGE) THEN
-            ZDELTA=MAX(0.,SIGN(1.,RTT-PTT5(JROF,JLEV)))
-          ELSE
-            ZDELTA=0.
-          ENDIF
+    LLNEIGE=.FALSE.
+    IF(LLNEIGE) THEN
+      ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PTT5(JROF,JLEV)))
+    ELSE
+      ZDELTA=_ZERO_
+    ENDIF
 
 !*        trajectory computations
 
-          ZEW5=FOEW(PTT5(JROF,JLEV),ZDELTA)
-          ZEWSP5=ZEW5/ZPRE5F(JROF,JLEV)
-          ZQSAT5=FOQS(ZEWSP5)
-          Z5=ZQT5(JROF,JLEV)/ZQSAT5
+    ZEW5=FOEW(PTT5(JROF,JLEV),ZDELTA)
+    ZEWSP5=ZEW5/ZPRE5F(JROF,JLEV)
+    ZQSAT5=FOQS(ZEWSP5)
+    Z5=ZQT5(JROF,JLEV)/ZQSAT5
 
-          ZEW=FOEWTL(PTT(JROF,JLEV),PTT5(JROF,JLEV),ZDELTA)
-          ZEWSP=ZEW/ZPRE5F(JROF,JLEV)
-     &       -(ZEW5/ZPRE5F(JROF,JLEV)**2)*ZPRE0F(JROF,JLEV)
-          ZQSAT=FOQSTL(ZEWSP,ZEWSP5)
-          Z=PQT(JROF,JLEV)/ZQSAT5 - (ZQT5(JROF,JLEV)/ZQSAT5**2)*ZQSAT
+    ZEW=FOEWTL(PTT(JROF,JLEV),PTT5(JROF,JLEV),ZDELTA)
+    ZEWSP=ZEW/ZPRE5F(JROF,JLEV)-(ZEW5/ZPRE5F(JROF,JLEV)**2)*ZPRE0F(JROF,JLEV)
+    ZQSAT=FOQSTL(ZEWSP,ZEWSP5)
+    Z=PQT(JROF,JLEV)/ZQSAT5 - (ZQT5(JROF,JLEV)/ZQSAT5**2)*ZQSAT
 
 !*        tl computations
 
-          IF(Z5.GT.ZB1)     THEN
-            IF(Z5.LE.ZA1) THEN
-              PQT(JROF,JLEV)= ZQSAT * (ZC1*Z5**2 + ZC2*Z5 + ZC3)
-     &                      + Z*(2.*ZC1*Z5 + ZC2) * ZQSAT5
-            ELSE
-              PQT(JROF,JLEV)=ZQSAT*ZA1
-            ENDIF
-          ELSE
-            PQT(JROF,JLEV)=PQT(JROF,JLEV)
-          ENDIF
-          PTT(JROF,JLEV)=PTT(JROF,JLEV)
+    IF(Z5 > ZB1)     THEN
+      IF(Z5 <= ZA1) THEN
+        PQT(JROF,JLEV)= ZQSAT * (ZC1*Z5**2 + ZC2*Z5 + ZC3)&
+         &+ Z*(_TWO_*ZC1*Z5 + ZC2) * ZQSAT5
+      ELSE
+        PQT(JROF,JLEV)=ZQSAT*ZA1
+      ENDIF
+    ELSE
+      PQT(JROF,JLEV)=PQT(JROF,JLEV)
+    ENDIF
+    PTT(JROF,JLEV)=PTT(JROF,JLEV)
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE QNEGHYPTL
+RETURN
+END SUBROUTINE QNEGHYPTL

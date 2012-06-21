@@ -1,5 +1,5 @@
-      SUBROUTINE GATHFLNM(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD,
-     &           CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+SUBROUTINE GATHFLNM(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD,&
+           &CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
 
 
 !**** *GATHFLNM*  Communicate arrays of compressed fields to the first processor
@@ -15,14 +15,14 @@
 
 !        Explicit arguments :
 !        --------------------
-!   		CNOMA : character*16
-!		KNOMA : effective length of CNOMA
-!		PVALCO : compressed field
-!		KLONGD : effective length (in REAL 64 bits) of PVALCO
-!		KDIM : Declared dimension of PVALCO in calling routine
-!		KTAG : loop index in calling routine
-!		KFIELD : loop index in calling routine
-!
+!               CNOMA : character*16
+!               KNOMA : effective length of CNOMA
+!               PVALCO : compressed field
+!               KLONGD : effective length (in REAL 64 bits) of PVALCO
+!               KDIM : Declared dimension of PVALCO in calling routine
+!               KTAG : loop index in calling routine
+!               KFIELD : loop index in calling routine
+
 !               CDTYPE  : type of field
 !               KFPLEV  : "level" of field
 !               PMEANLOC: mean of field
@@ -35,7 +35,7 @@
 !     Method.
 !     -------
 !        See documentation
-!	the dimension of local array MESS MUST be equal to local value of MAXMESS
+!       the dimension of local array MESS MUST be equal to local value of MAXMESS
 !       (if declaration of CNOMA changes, then MAXMESS must be changed accordingly)
 
 !     Externals.
@@ -59,64 +59,79 @@
 !                             Add norms parameters to message (8 integers)
 !     ---------------------------------------------------------------------
 
-      USE PARFPOS  , ONLY : JPOSDOM
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC
-      USE YOMMP    , ONLY : MYPROC
-      USE YOMTAG   , ONLY : MTAGPART
-      USE YOMMPI   , ONLY : MREALT   ,MINTET
-      USE YOMOP    , ONLY : MAXFIELD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE PARFPOS  , ONLY : JPOSDOM
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC
+USE YOMMP    , ONLY : MYPROC
+USE YOMTAG   , ONLY : MTAGPART
+USE YOMMPI   , ONLY : MREALT   ,MINTET
+USE YOMOP    , ONLY : MAXFIELD
 
-      CHARACTER*(16) CNOMA
-      REAL PVALCO(KDIM)
-      INTEGER KNOMA,KLONGD
-      INTEGER MCHAR
-      INTEGER MESS(2*KDIM+27)
 
-      CHARACTER*1 CDTYPE
-      INTEGER KFPLEV 
-      REAL PMEANLOC, PMINLOC, PMAXLOC
+IMPLICIT NONE
 
-!     ------------------------------------------------------------------
 
-      MAXMESS = 2*KDIM+16+3+8
-      MESS=0
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM
+INTEGER_M :: KFIELD
+INTEGER_M :: KTAG
 
-      IF ( NPROC.GT.1 ) THEN
 
-        ITAGR=MTAGPART+KFIELD*MAXFIELD*NPROC+KFIELD*JPOSDOM+KTAG
 
-        IF (MYPROC.EQ.1) THEN
+CHARACTER*(16) CNOMA
+REAL_B :: PVALCO(KDIM)
+INTEGER_M :: KNOMA,KLONGD
+INTEGER_M :: MCHAR
+INTEGER_M :: MESS(2*KDIM+27)
 
-          CALL MPE_RECV(MESS,MAXMESS,MINTET,-1,ITAGR,0,0,0,JMSGLEN,
-     &                  JSENDR,JTAGR,IERR)
-          IF (JMSGLEN.NE.MESS(3)) CALL ABOR1('GATHFLNM: RECEIVED'//
-     &                           ' MESSAGE LENGTH OF WRONG SIZE')
-!
-          PVALCO = 0.0
-          KNOMA=0
-          CNOMA = ' '
-          CDTYPE= ' '
-          KFPLEV=0
-          PMEANLOC=0.0
-          PMINLOC=0.0
-          PMAXLOC=0.0
-          CALL SCATMSG(CNOMA,KNOMA,PVALCO,KLONGD,MESS,MAXMESS,
-     &                 CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+CHARACTER*1 CDTYPE
+INTEGER_M :: KFPLEV
+REAL_B :: PMEANLOC, PMINLOC, PMAXLOC
 
-        ELSE
-          
-          MSGLON = 2*KLONGD + KNOMA + 3 + 8
-          CALL GATHMSG(CNOMA,KNOMA,PVALCO,KLONGD,MESS,MSGLON,
-     &                 CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
-!
-          CALL MPE_SEND(MESS,MSGLON,MINTET,1,ITAGR,0,0,0,IERR)
-          IF (IERR.LT.0) CALL ABOR1(' GATHFLNM : ERROR IN MPE_SEND')
-        ENDIF
-      ENDIF
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, ITAGR, JMSGLEN, JSENDR, JTAGR, MAXMESS, MSGLON
+
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE GATHFLNM
+
+MAXMESS = 2*KDIM+16+3+8
+MESS=0
+
+IF ( NPROC > 1 ) THEN
+
+  ITAGR=MTAGPART+KFIELD*MAXFIELD*NPROC+KFIELD*JPOSDOM+KTAG
+
+  IF (MYPROC == 1) THEN
+
+    CALL MPE_RECV(MESS,MAXMESS,MINTET,-1,ITAGR,0,0,0,JMSGLEN,&
+     &JSENDR,JTAGR,IERR)
+    IF (JMSGLEN /= MESS(3)) CALL ABOR1('GATHFLNM: RECEIVED'//&
+     &' MESSAGE LENGTH OF WRONG SIZE')
+
+    PVALCO = _ZERO_
+    KNOMA=0
+    CNOMA = ' '
+    CDTYPE= ' '
+    KFPLEV=0
+    PMEANLOC=_ZERO_
+    PMINLOC=_ZERO_
+    PMAXLOC=_ZERO_
+    CALL SCATMSG(CNOMA,KNOMA,PVALCO,KLONGD,MESS,MAXMESS,&
+     &CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+
+  ELSE
+
+    MSGLON = 2*KLONGD + KNOMA + 3 + 8
+    CALL GATHMSG(CNOMA,KNOMA,PVALCO,KLONGD,MESS,MSGLON,&
+     &CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+
+    CALL MPE_SEND(MESS,MSGLON,MINTET,1,ITAGR,0,0,0,IERR)
+    IF (IERR < 0) CALL ABOR1(' GATHFLNM : ERROR IN MPE_SEND')
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+RETURN
+END SUBROUTINE GATHFLNM

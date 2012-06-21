@@ -1,7 +1,9 @@
-      SUBROUTINE FITSPEC(PSPEC,KSTRUNK,PBETA0,PBETA1)
+SUBROUTINE FITSPEC(PSPEC,KSTRUNK,PBETA0,PBETA1)
 
-      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2G
-      USE YOMLAP   , ONLY : NASM0G
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2G
+USE YOMLAP   , ONLY : NASM0G
 
 #ifdef DOC
 
@@ -62,9 +64,27 @@
 !       Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PSPEC(NSPEC2G)
-      REAL ZW(0:NSMAX),ZNORM(0:NSMAX)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSTRUNK
+
+!     DUMMY REAL SCALARS
+REAL_B :: PBETA0
+REAL_B :: PBETA1
+
+
+REAL_B :: PSPEC(NSPEC2G)
+REAL_B :: ZW(0:NSMAX),ZNORM(0:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INM, ISMAX, ISMIN, JIR, JM, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, ZEPS, ZSUM1, ZSUM2, ZWSUM, ZX, ZXMW, ZY, ZYMW, ZZ
+
 
 !     ------------------------------------------------------------------
 
@@ -75,64 +95,64 @@
 !*       1.1   INITIAL COMPUTATIONS
 
 
-      ISMIN = KSTRUNK+1
-      ISMAX = NSMAX
-      ZEPS  = EPSILON(Z)
+ISMIN = KSTRUNK+1
+ISMAX = NSMAX
+ZEPS  = EPSILON(Z)
 
 !*       1.2   SET UP WEIGHTS
 
-      ZZ=REAL(ISMAX-ISMIN+1)
-      DO JN=ISMIN,ISMAX      
-        ZW(JN) = ZZ/REAL(JN-ISMIN+1)
-      ENDDO
+ZZ=REAL(ISMAX-ISMIN+1,JPRB)
+DO JN=ISMIN,ISMAX
+  ZW(JN) = ZZ/REAL(JN-ISMIN+1,JPRB)
+ENDDO
 
 !*       1.3   COMPUTE NORMS
 
-      DO JN=ISMIN,ISMAX
-        ZNORM(JN) = 0.0
-      ENDDO
-      DO JM=0,NSMAX
-        DO JIR=0,MIN(1,JM)
-          DO JN=MAX(ISMIN,JM),ISMAX
-            INM=NASM0G(JM)+(JN-JM)*2+JIR
-            ZNORM(JN) = MAX(ZNORM(JN),ABS(PSPEC(INM)))
-          ENDDO  
-        ENDDO
-      ENDDO
-      DO JN=ISMIN,ISMAX
-        ZNORM(JN)=MAX(ZNORM(JN),ZEPS)
-        IF(ZNORM(JN).EQ.ZEPS) THEN
-          ZW(JN) = 100.*ZEPS
-        ENDIF   
-      ENDDO
+DO JN=ISMIN,ISMAX
+  ZNORM(JN) = _ZERO_
+ENDDO
+DO JM=0,NSMAX
+  DO JIR=0,MIN(1,JM)
+    DO JN=MAX(ISMIN,JM),ISMAX
+      INM=NASM0G(JM)+(JN-JM)*2+JIR
+      ZNORM(JN) = MAX(ZNORM(JN),ABS(PSPEC(INM)))
+    ENDDO
+  ENDDO
+ENDDO
+DO JN=ISMIN,ISMAX
+  ZNORM(JN)=MAX(ZNORM(JN),ZEPS)
+  IF(ZNORM(JN) == ZEPS) THEN
+    ZW(JN) = 100._JPRB*ZEPS
+  ENDIF
+ENDDO
 
 !*       1.4   LINEAR FIT
 
-      ZXMW  = 0.0
-      ZYMW  = 0.0
-      ZWSUM = 0.0
-      DO JN=ISMIN,ISMAX
-        ZX    = LOG(REAL(JN*(JN+1)))
-        ZY    = LOG(ZNORM(JN))
-        ZXMW  = ZXMW+ZX*ZW(JN)
-        ZYMW  = ZYMW+ZY*ZW(JN)
-        ZWSUM = ZWSUM+ZW(JN)
-      ENDDO
-      ZXMW  = ZXMW/ZWSUM
-      ZYMW  = ZYMW/ZWSUM
-      ZSUM1 = 0.0
-      ZSUM2 = 0.0
-      DO JN=ISMIN,ISMAX
-        ZX    = LOG(REAL(JN*(JN+1)))
-        ZY    = LOG(ZNORM(JN))
-        ZSUM1 = ZSUM1+ZW(JN)*(ZY-ZYMW)*(ZX-ZXMW)
-        ZSUM2 = ZSUM2+ZW(JN)*(ZX-ZXMW)**2
-      ENDDO
+ZXMW  = _ZERO_
+ZYMW  = _ZERO_
+ZWSUM = _ZERO_
+DO JN=ISMIN,ISMAX
+  ZX    = LOG(REAL(JN*(JN+1),JPRB))
+  ZY    = LOG(ZNORM(JN))
+  ZXMW  = ZXMW+ZX*ZW(JN)
+  ZYMW  = ZYMW+ZY*ZW(JN)
+  ZWSUM = ZWSUM+ZW(JN)
+ENDDO
+ZXMW  = ZXMW/ZWSUM
+ZYMW  = ZYMW/ZWSUM
+ZSUM1 = _ZERO_
+ZSUM2 = _ZERO_
+DO JN=ISMIN,ISMAX
+  ZX    = LOG(REAL(JN*(JN+1),JPRB))
+  ZY    = LOG(ZNORM(JN))
+  ZSUM1 = ZSUM1+ZW(JN)*(ZY-ZYMW)*(ZX-ZXMW)
+  ZSUM2 = ZSUM2+ZW(JN)*(ZX-ZXMW)**2
+ENDDO
 
-      PBETA1 = ZSUM1/ZSUM2     
-      PBETA0 = ZYMW-PBETA1*ZXMW
+PBETA1 = ZSUM1/ZSUM2
+PBETA0 = ZYMW-PBETA1*ZXMW
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FITSPEC
+RETURN
+END SUBROUTINE FITSPEC

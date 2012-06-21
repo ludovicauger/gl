@@ -1,4 +1,4 @@
-      SUBROUTINE BUFRDDR(CDRUN,PBUF,KBUF,KLEN,LDDR,KDATE,KTIME)
+SUBROUTINE BUFRDDR(CDRUN,PBUF,KBUF,KLEN,LDDR,KDATE,KTIME)
 
 !**** SUBROUTINE BUFRDDR - DOES BUFR FILE HAVE A DDR?
 
@@ -50,24 +50,38 @@
 !-----------------------------------------------------------------------
 
 
-      USE PARBUFR  , ONLY : JPBUEDL
-      USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,
-     &            NBUDMON  ,NBUDDAY  ,NBUDHOU  ,NBUDMIN
-      USE YOMNUMC  , ONLY : NOBYTES
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDRUN
+USE PARBUFR  , ONLY : JPBUEDL
+USE COMBUFR  , ONLY : NBUCDL   ,NBUEDL   ,NBUDLEN  ,NBUDYEA  ,&
+            &NBUDMON  ,NBUDDAY  ,NBUDHOU  ,NBUDMIN
+USE YOMNUMC  , ONLY : NOBYTES
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDATE
+INTEGER_M :: KLEN
+INTEGER_M :: KTIME
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDR
+
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & IDDR   (JPBUEDL)   ,   KBUF   (KLEN   )
+INTEGER_M ::IDDR   (JPBUEDL)   ,   KBUF   (KLEN   )
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PBUF   (KLEN   )
+REAL_B ::PBUF   (KLEN   )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEN
+
 
 !-----------------------------------------------------------------------
 
@@ -75,24 +89,24 @@
 !        1.             DOES THE BUFR FILE HAVE A DDR?
 !                       ------------------------------
 
-      LDDR = .FALSE.
-      ILEN = KLEN
+LDDR = .FALSE.
+ILEN = KLEN
 
 !*          1.1         IF THERE IS A DDR, THE RECORD LENGTH WILL
 !                       BE 2, AND THE FIRST 8 BITS WILL CONTAIN THE
 !                       VALUE 16
 
-      IF(ILEN.EQ.NBUCDL) THEN
-        CALL GBYTES(KBUF,IDDR,0,NOBYTES,0,NBUEDL)
-        IF(IDDR(NBUDLEN).EQ.NBUEDL)     THEN
-          LDDR=.TRUE.
+IF(ILEN == NBUCDL) THEN
+  CALL GBYTES(KBUF,IDDR,0,NOBYTES,0,NBUEDL)
+  IF(IDDR(NBUDLEN) == NBUEDL)     THEN
+    LDDR=.TRUE.
 
 !*          1.1.1       DATE AND TIME IN THE DDR
 
-          KDATE  =IDDR(NBUDDAY)+IDDR(NBUDMON)*100+IDDR(NBUDYEA)*10000
-          KTIME  =IDDR(NBUDMIN)+IDDR(NBUDHOU)*100
-        ENDIF
-      ENDIF
+    KDATE  =IDDR(NBUDDAY)+IDDR(NBUDMON)*100+IDDR(NBUDYEA)*10000
+    KTIME  =IDDR(NBUDMIN)+IDDR(NBUDHOU)*100
+  ENDIF
+ENDIF
 
 !*          1.2         EXIT
 
@@ -103,5 +117,5 @@
 !           2.          RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE BUFRDDR
+RETURN
+END SUBROUTINE BUFRDDR

@@ -1,4 +1,4 @@
-      SUBROUTINE PRSPL2(KN,PA,PB,PS)
+SUBROUTINE PRSPL2(KN,PA,PB,PS)
 
 !**** *PRSPL2*
 
@@ -36,35 +36,48 @@
 !         Modified by P. Le Moigne: 98-09-29, minimization parallelized.
 
 
-      USE YOMDIM   , ONLY : NSMAX
-      USE YOMCT0   , ONLY : LELAM
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NSMAX
+USE YOMCT0   , ONLY : LELAM
+USE YOM_DISTRIBUTED_VECTORS
 
-      TYPE (DISTRIBUTED_VECTOR),    INTENT(IN)  :: PA,PB
-      REAL,INTENT(OUT) :: PS
-      REAL ZPA(KN),ZPB(KN)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KN
+
+
+
+TYPE (DISTRIBUTED_VECTOR),    INTENT(IN)  :: PA,PB
+REAL_B,INTENT(OUT) :: PS
+REAL_B :: ZPA(KN),ZPB(KN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJI, JI
+
 
 !     ------------------------------------------------------------------
 
 !*    1. PROCESSING.
 !        -----------
 
-      IF (.NOT.LELAM) THEN
-        PS = 0.
-        ZPA(:)=PA
-        ZPB(:)=PB
-        DO JI=1,KN
-          PS = PS + 2.*ZPA(JI)*ZPB(JI)
-        ENDDO
-        DO JI=0,NSMAX
-          IJI=1+JI*(JI+1)
-          PS=PS-ZPA(IJI)*ZPB(IJI)
-        ENDDO
-      ELSE
-        PS=DOT_PRODUCT(PA,PB)
-      ENDIF
+IF (.NOT.LELAM) THEN
+  PS = _ZERO_
+  ZPA(:)=PA
+  ZPB(:)=PB
+  DO JI=1,KN
+    PS = PS + _TWO_*ZPA(JI)*ZPB(JI)
+  ENDDO
+  DO JI=0,NSMAX
+    IJI=1+JI*(JI+1)
+    PS=PS-ZPA(IJI)*ZPB(IJI)
+  ENDDO
+ELSE
+  PS=DOT_PRODUCT(PA,PB)
+ENDIF
 
-      RETURN
-      END SUBROUTINE PRSPL2
+RETURN
+END SUBROUTINE PRSPL2

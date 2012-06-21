@@ -1,33 +1,34 @@
-      SUBROUTINE SUSPECB(KFILE,PSPVOR,PSPDIV,PSPSP,PSPOR)
+SUBROUTINE SUSPECB(KFILE,PSPVOR,PSPDIV,PSPSP,PSPOR)
 
 
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NULCONT  ,NULROTC  ,NBIAS
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEVG   ,NFD2D    ,NFLSUR   ,NSMAX    ,NSPECG   ,
-     &            NSPEC2G  ,NSPEC2   ,NS3D     ,NCMAX    ,NCPEC2   ,
-     &            NTMAX    ,NTPEC2   ,NUMP     ,NUMCP    ,NUMTP
-      USE YOMCST   , ONLY : RDAY     ,RG       ,R
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
-     &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
-      USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NVALUE   ,
-     &            NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,
-     &            RTAPDI
-      USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,
-     &            NPRTRW   ,LARPEGEF ,LMESSP
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMCT1   , ONLY : LRFILAF
-      USE YOMRIP   , ONLY : NINDAT
-      USE YOMOP    , ONLY : CFNISH   ,CNMCA    ,CFNRF    ,CFNGSH   ,
-     &            CFNBS    ,LINC
-      USE YOMGRB   , ONLY : NGRBS3   ,NGRBS2
-      USE YOMDYN   , ONLY : TSTEP    ,REFGEO
-      USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
-      USE YOMTAG   , ONLY : MTAGDISTSP
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM
-      USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+#include "tsmbkind.h"
+
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,&
+            &NULCONT  ,NULROTC  ,NBIAS
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
+            &NFLEVG   ,NFD2D    ,NFLSUR   ,NSMAX    ,NSPECG   ,&
+            &NSPEC2G  ,NSPEC2   ,NS3D     ,NCMAX    ,NCPEC2   ,&
+            &NTMAX    ,NTPEC2   ,NUMP     ,NUMCP    ,NUMTP
+USE YOMCST   , ONLY : RDAY     ,RG       ,R
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
+            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NVALUE   ,&
+            &NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,&
+            &RTAPDI
+USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,&
+            &NPRTRW   ,LARPEGEF ,LMESSP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMRIP   , ONLY : NINDAT
+USE YOMOP    , ONLY : CFNISH   ,CNMCA    ,CFNRF    ,CFNGSH   ,CFNBS    ,LINC
+USE YOMGRB   , ONLY : NGRBS3   ,NGRBS2
+USE YOMDYN   , ONLY : TSTEP    ,REFGEO
+USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
+USE YOMTAG   , ONLY : MTAGDISTSP
+USE YOMMPI   , ONLY : MREALT
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM
+USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 
 #ifdef DOC
 
@@ -97,11 +98,21 @@
 !          - removal of LRPOLE in 'CALL CHIEN'.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(:,:)
-      REAL PSPDIV(:,:)
-      REAL PSPSP (:)
-      REAL PSPOR (:)
+IMPLICIT NONE
 
-      END SUBROUTINE SUSPECB
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+
+
+REAL_B :: PSPVOR(:,:)
+REAL_B :: PSPDIV(:,:)
+REAL_B :: PSPSP (:)
+REAL_B :: PSPOR (:)
+
+
+
+
+END SUBROUTINE SUSPECB

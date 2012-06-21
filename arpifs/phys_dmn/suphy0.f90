@@ -1,4 +1,4 @@
-      SUBROUTINE SUPHY0(KULOUT)
+SUBROUTINE SUPHY0(KULOUT)
 
 !**** *SUPHY0*   - Initialize common YOMPHY0 physics atmospheric
 !                  constants
@@ -63,31 +63,40 @@
 !        Modified by J.M. Piriou: 99-01-04 (introduce GCVADS, GCVBETA)
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,
-     &            AERCS1   ,AERCS3   ,AERCS5   ,ALMAV    ,BEDIFV   ,
-     &            EADPHC   ,ECMNP    ,EDB      ,EDC      ,EDD      ,
-     &            EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,
-     &            GCVADS   ,GCVBETA  ,
-     &            GDDEVA   ,GDDSDE   ,GRCVPP   ,GWDAMP   ,
-     &            GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,AHCLPV   ,
-     &            GWDSE    ,HOBST    ,
-     &            HUCOE    ,HUCOE2   ,HUTIL    ,QSMIN    ,QSNEBC   ,
-     &            QSNEBS   ,QSSUSC   ,QSSUSS   ,QXRAL    ,QXRDEL   ,
-     &            QXRR     ,REVGSL   ,RTCAPE   ,SCDW     ,SCFF     ,
-     &            SCO      ,
-     &            SECHC    ,SENSL    ,SEXPC    ,SGAMMA   ,SKDET    ,
-     &            SMC0     ,SNNBCO   ,SPNBCO   ,SPNCPP   ,SSCTOP   ,
-     &            SSEVV    ,SXNBCO   ,TCA      ,TCT      ,TCW      ,
-     &            TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,
-     &            TVF      ,
-     &            UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,VCHRNK   ,
-     &            VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,
-     &            GWDLT    ,AHCLPV   ,RICRLM   ,XBLM     ,XMINLM   ,
-     &            XMAXLM   ,XWSALM   ,XWSBLM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
+            &AERCS1   ,AERCS3   ,AERCS5   ,ALMAV    ,BEDIFV   ,&
+            &EADPHC   ,ECMNP    ,EDB      ,EDC      ,EDD      ,&
+            &EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
+            &GCVADS   ,GCVBETA  ,&
+            &GDDEVA   ,GDDSDE   ,GRCVPP   ,GWDAMP   ,&
+            &GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,AHCLPV   ,&
+            &GWDSE    ,HOBST    ,&
+            &HUCOE    ,HUCOE2   ,HUTIL    ,QSMIN    ,QSNEBC   ,&
+            &QSNEBS   ,QSSUSC   ,QSSUSS   ,QXRAL    ,QXRDEL   ,&
+            &QXRR     ,REVGSL   ,RTCAPE   ,SCDW     ,SCFF     ,&
+            &SCO      ,&
+            &SECHC    ,SENSL    ,SEXPC    ,SGAMMA   ,SKDET    ,&
+            &SMC0     ,SNNBCO   ,SPNBCO   ,SPNCPP   ,SSCTOP   ,&
+            &SSEVV    ,SXNBCO   ,TCA      ,TCT      ,TCW      ,&
+            &TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
+            &TVF      ,&
+            &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,VCHRNK   ,&
+            &VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,&
+            &GWDLT    ,AHCLPV   ,RICRLM   ,XBLM     ,XMINLM   ,&
+            &XMAXLM   ,XWSALM   ,XWSBLM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+
 #include "namphy0.h"
 !     ------------------------------------------------------------------
 
@@ -97,173 +106,173 @@
 
 !        1.1 Set implicit default values
 
-      AERCS1=0.2726
-      AERCS3=-0.4239
-      AERCS5=0.3595
-      ALMAV=75.
-      BEDIFV=0.4
-      EADPHC=.7
-      ECMNP=10000.
-      EDB=5.
-      EDC=5.
-      EDD=5.
-      EVAP=4.8E+06
-      FONT=2.4E+04
-      GALP=0.53
-      GCCSV=0.
-      GCOMOD=1.
-      GCVADS=0.
-      GCVBETA=0.
-      GDDEVA=0.5
-      GDDSDE=0.5
-      GRCVPP=1.
-      GWDAMP=0.6
-      GWDBC=2.
-      GWDCCO=1.
-      GWDCD=8.5
-      GWDLT=0.
-      GWDSE=3.5E-03
-      HOBST=3.
-      HUCOE=2.3
-      HUCOE2=0.4
-      HUTIL=0.9
-      LSUDW=.FALSE.
-      LSUPR=.FALSE.
-      NPCLO1=1
-      NPCLO2=1
-      QSMIN=1.E-4
-      QSNEBC=26000.
-      QSNEBS=0.7
-      QSSUSC=1.
-      QSSUSS=0.25
-      QXRAL=100.
-      QXRDEL=0.49
-      QXRR=0.25
-      REVGSL=80.
-      RTCAPE=10800.
-      SCDW=.4
-      SCFF=100.
-      SCO=0.
-      SECHC=250000.
-      SENSL=1.
-      SEXPC=3.
-      SGAMMA=.25
-      SKDET=8.E-06
-      SMC0=.065
-      SNNBCO=0.
-      SPNBCO=3000.
-      SPNCPP=2.
-      SSCTOP=.8
-      SSEVV=-5.
-      SXNBCO=0.5
-      TCA=1.
-      TCT=1.E-4
-      TCW=8.E-4
-      TENTR=5.E-06
-      TENTRX=4.E-05
-      TDDGP=0.
-      TUDGP=0.
-      TURB=1.
-      TVF=1.
-      TYM(1)=0.92
-      TYM(2)=0.74
-      TYM(3)=16.6
-      TYM(4)=10.1
-      TYM(5)=0.08
-      UHDIFV=2.5E-04
-      USDMLT=1.25E+04
-      USUPRC=0.
-      USURIC=0.5
-      VCHRNK=0.021
-      VKARMN=0.4
-      VZ0CM=0.5E-04
-      XNBMAX=1.
-      AHCLPV=1000.
-      RICRLM=0.5
-      XBLM=6.5
-      XMAXLM=3000.
-      XMINLM=500.
-      XWSALM=0.1
-      XWSBLM=7.0
+AERCS1=0.2726_JPRB
+AERCS3=-0.4239_JPRB
+AERCS5=0.3595_JPRB
+ALMAV=75._JPRB
+BEDIFV=0.4_JPRB
+EADPHC=.7_JPRB
+ECMNP=10000._JPRB
+EDB=5._JPRB
+EDC=5._JPRB
+EDD=5._JPRB
+EVAP=4.8E+06_JPRB
+FONT=2.4E+04_JPRB
+GALP=0.53_JPRB
+GCCSV=_ZERO_
+GCOMOD=_ONE_
+GCVADS=_ZERO_
+GCVBETA=_ZERO_
+GDDEVA=_HALF_
+GDDSDE=_HALF_
+GRCVPP=_ONE_
+GWDAMP=0.6_JPRB
+GWDBC=_TWO_
+GWDCCO=_ONE_
+GWDCD=8.5_JPRB
+GWDLT=_ZERO_
+GWDSE=3.5E-03_JPRB
+HOBST=3._JPRB
+HUCOE=2.3_JPRB
+HUCOE2=0.4_JPRB
+HUTIL=0.9_JPRB
+LSUDW=.FALSE.
+LSUPR=.FALSE.
+NPCLO1=1
+NPCLO2=1
+QSMIN=1.E-4_JPRB
+QSNEBC=26000._JPRB
+QSNEBS=0.7_JPRB
+QSSUSC=_ONE_
+QSSUSS=0.25_JPRB
+QXRAL=100._JPRB
+QXRDEL=0.49_JPRB
+QXRR=0.25_JPRB
+REVGSL=80._JPRB
+RTCAPE=10800._JPRB
+SCDW=.4_JPRB
+SCFF=100._JPRB
+SCO=_ZERO_
+SECHC=250000._JPRB
+SENSL=_ONE_
+SEXPC=3._JPRB
+SGAMMA=.25_JPRB
+SKDET=8.E-06_JPRB
+SMC0=.065_JPRB
+SNNBCO=_ZERO_
+SPNBCO=3000._JPRB
+SPNCPP=_TWO_
+SSCTOP=.8_JPRB
+SSEVV=-5._JPRB
+SXNBCO=_HALF_
+TCA=_ONE_
+TCT=1.E-4_JPRB
+TCW=8.E-4_JPRB
+TENTR=5.E-06_JPRB
+TENTRX=4.E-05_JPRB
+TDDGP=_ZERO_
+TUDGP=_ZERO_
+TURB=_ONE_
+TVF=_ONE_
+TYM(1)=0.92_JPRB
+TYM(2)=0.74_JPRB
+TYM(3)=16.6_JPRB
+TYM(4)=10.1_JPRB
+TYM(5)=0.08_JPRB
+UHDIFV=2.5E-04_JPRB
+USDMLT=1.25E+04_JPRB
+USUPRC=_ZERO_
+USURIC=_HALF_
+VCHRNK=0.021_JPRB
+VKARMN=0.4_JPRB
+VZ0CM=0.5E-04_JPRB
+XNBMAX=_ONE_
+AHCLPV=1000._JPRB
+RICRLM=_HALF_
+XBLM=6.5_JPRB
+XMAXLM=3000._JPRB
+XMINLM=500._JPRB
+XWSALM=0.1_JPRB
+XWSBLM=7.0_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
 
-      IF (LECMWF) THEN
-      ELSE
-      ENDIF
+IF (LECMWF) THEN
+ELSE
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    Modify default values.
 !              ----------------------
 
-      CALL POSNAM(NULNAM,'NAMPHY0')
-      READ(NULNAM,NAMPHY0)
+CALL POSNAM(NULNAM,'NAMPHY0')
+READ(NULNAM,NAMPHY0)
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
 !              -------------------
 
-      WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY0 '')')
-      WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4
-     & ,'' AERCS5 = '',E10.4,'' ALMAV = '',E10.4,'' ECMNP = '',E10.4
-     & ,'' EDB = '',E10.4,/,'' EDC = '',E10.4,'' EDD = '',E10.4
-     & ,'' EVAP = '',E10.4,'' FONT = '',E10.4,'' GWDAMP = '',E10.4
-     & ,'' GWDSE = '',E10.4,'' GWDBC = '',E10.4,/
-     & ,'' GWDCD = '',E10.4,/
-     & ,'' HUCOE = '',E10.4,'' HUTIL = '',E10.4
-     & ,'' VCHRNK = '',E10.4,'' VKARMN = '',E10.4
-     & ,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4
-     & ,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4
-     & ,'' NPCLO2 = '',I4,'' REVGSL = '',E10.4,/
-     & ,'' RTCAPE= '',E10.4,'' GCOMOD= '',E10.4,/
-     & ,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4
-     & ,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4
-     & ,'' TCA = '',E10.4,/,'' TCT = '',E10.4,'' TCW = '',E10.4
-     & ,'' TURB = '',E10.4,'' TVF = '',E10.4,/
-     & ,'' TYM = '',5E11.4,'' QSMIN = '',E10.4,/
-     & ,'' BEDIFV = '',E10.4,'' SCO = '',E10.4
-     & ,'' USDMLT = '',E10.4,'' SCDW = '',E10.4
-     & ,'' SCFF = '',E10.4,'' SECHC = '',E10.4,/
-     & ,'' SEXPC = '',E10.4,'' SGAMMA = '',E10.4
-     & ,'' SKDET = '',E10.4,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/
-     & ,'' SMC0 = '',E10.4,'' SSEVV = '',E10.4
-     & ,'' LSUDW = '',L5,'' LSUPR = '',L5,/
-     & ,'' GWDCCO = '',E10.4,'' EADPHC = '',E10.4
-     & ,'' HUCOE2 = '',E10.4,'' SPNCPP = '',E10.4,/
-     & ,'' SSCTOP = '',E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4
-     & ,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4
-     & ,'' GRCVPP = '',E10.4
-     & )')
-     & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EVAP,FONT,GWDAMP,
-     & GWDSE,GWDBC,GWDCD,
-     & HUCOE,HUTIL,VCHRNK,VKARMN,SNNBCO,SPNBCO,SXNBCO,HOBST,
-     & NPCLO1,NPCLO2,REVGSL,RTCAPE,GCOMOD,
-     & UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,
-     & TURB,TVF,TYM,QSMIN,BEDIFV,SCO,USDMLT,
-     & SCDW,SCFF,SECHC,SEXPC,SGAMMA,
-     & SKDET,GDDEVA,GDDSDE,SMC0,SSEVV,LSUDW,LSUPR,GWDCCO,EADPHC,
-     & HUCOE2,SPNCPP,SSCTOP,
-     & TENTR,TENTRX,TUDGP,TDDGP,GRCVPP
-      WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4
-     & ,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4
-     & ,'' QSSUSC = '',E10.4,'' QSSUSS = '',E10.4
-     & ,'' GCCSV  = '',E10.4,/
-     & ,'' QXRAL  = '',E10.4
-     & ,'' QXRDEL = '',E10.4,'' QXRR   = '',E10.4,/
-     & ,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4,/
-     & ,'' GCVADS = '',E10.4,'' GCVBETA= '',E10.4
-     & ,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4
-     & ,'' XMINLM = '',E10.4,'' XMAXLM = '',E10.4
-     &     )')
-     & USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,GCCSV,QXRAL,QXRDEL,QXRR
-     & ,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM
-      WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4
-     &     )')
-     & XWSALM,XWSBLM
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY0 '')')
+WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
+ &,'' AERCS5 = '',E10.4,'' ALMAV = '',E10.4,'' ECMNP = '',E10.4 &
+ &,'' EDB = '',E10.4,/,'' EDC = '',E10.4,'' EDD = '',E10.4 &
+ &,'' EVAP = '',E10.4,'' FONT = '',E10.4,'' GWDAMP = '',E10.4 &
+ &,'' GWDSE = '',E10.4,'' GWDBC = '',E10.4,/&
+ &,'' GWDCD = '',E10.4,/&
+ &,'' HUCOE = '',E10.4,'' HUTIL = '',E10.4 &
+ &,'' VCHRNK = '',E10.4,'' VKARMN = '',E10.4 &
+ &,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4 &
+ &,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4 &
+ &,'' NPCLO2 = '',I4,'' REVGSL = '',E10.4,/&
+ &,'' RTCAPE= '',E10.4,'' GCOMOD= '',E10.4,/&
+ &,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4 &
+ &,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4 &
+ &,'' TCA = '',E10.4,/,'' TCT = '',E10.4,'' TCW = '',E10.4 &
+ &,'' TURB = '',E10.4,'' TVF = '',E10.4,/&
+ &,'' TYM = '',5E11.4,'' QSMIN = '',E10.4,/&
+ &,'' BEDIFV = '',E10.4,'' SCO = '',E10.4 &
+ &,'' USDMLT = '',E10.4,'' SCDW = '',E10.4 &
+ &,'' SCFF = '',E10.4,'' SECHC = '',E10.4,/&
+ &,'' SEXPC = '',E10.4,'' SGAMMA = '',E10.4 &
+ &,'' SKDET = '',E10.4,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
+ &,'' SMC0 = '',E10.4,'' SSEVV = '',E10.4 &
+ &,'' LSUDW = '',L5,'' LSUPR = '',L5,/&
+ &,'' GWDCCO = '',E10.4,'' EADPHC = '',E10.4 &
+ &,'' HUCOE2 = '',E10.4,'' SPNCPP = '',E10.4,/&
+ &,'' SSCTOP = '',E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
+ &,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4 &
+ &,'' GRCVPP = '',E10.4 &
+ &)')&
+ &AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EVAP,FONT,GWDAMP,&
+ &GWDSE,GWDBC,GWDCD,&
+ &HUCOE,HUTIL,VCHRNK,VKARMN,SNNBCO,SPNBCO,SXNBCO,HOBST,&
+ &NPCLO1,NPCLO2,REVGSL,RTCAPE,GCOMOD,&
+ &UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,&
+ &TURB,TVF,TYM,QSMIN,BEDIFV,SCO,USDMLT,&
+ &SCDW,SCFF,SECHC,SEXPC,SGAMMA,&
+ &SKDET,GDDEVA,GDDSDE,SMC0,SSEVV,LSUDW,LSUPR,GWDCCO,EADPHC,&
+ &HUCOE2,SPNCPP,SSCTOP,&
+ &TENTR,TENTRX,TUDGP,TDDGP,GRCVPP
+WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
+ &,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4 &
+ &,'' QSSUSC = '',E10.4,'' QSSUSS = '',E10.4 &
+ &,'' GCCSV  = '',E10.4,/&
+ &,'' QXRAL  = '',E10.4 &
+ &,'' QXRDEL = '',E10.4,'' QXRR   = '',E10.4,/&
+ &,'' GWDLT  = '',E10.4,'' AHCLPV = '',E10.4,/&
+ &,'' GCVADS = '',E10.4,'' GCVBETA= '',E10.4 &
+ &,'' RICRLM = '',E10.4,'' XBLM   = '',E10.4 &
+ &,'' XMINLM = '',E10.4,'' XMAXLM = '',E10.4 &
+     &)')&
+ &USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,GCCSV,QXRAL,QXRDEL,QXRR &
+ &,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM
+WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
+     &)')&
+ &XWSALM,XWSBLM
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPHY0
+RETURN
+END SUBROUTINE SUPHY0

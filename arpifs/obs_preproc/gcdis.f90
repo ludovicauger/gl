@@ -1,4 +1,4 @@
-      SUBROUTINE GCDIS(PLA1,PLO1,PLA2,PLO2,PDIS)
+SUBROUTINE GCDIS(PLA1,PLO1,PLA2,PLO2,PDIS)
 
 !**** SUBROUTINE GCDIS - FIND GREAT CIRCLE DISTANCE BETWEEN TWO POINTS
 
@@ -33,7 +33,24 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RA
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RA
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDIS
+REAL_B :: PLA1
+REAL_B :: PLA2
+REAL_B :: PLO1
+REAL_B :: PLO2
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZX
+
 
 !*
 !     ------------------------------------------------------------------
@@ -41,19 +58,20 @@
 !        1.       CALCULATE THE DISTANCE
 !                 ----------------------
 
-      IF(PLA1.EQ.PLA2 .AND. PLO1.EQ.PLO2) THEN
-        PDIS = 0.
-      ELSE
-        ZX=COS(PLA1)*COS(PLA2)*COS(PLO1-PLO2)+SIN(PLA1)*SIN(PLA2)
-        ZX=MAX(ZX,-1.)
-        ZX=MIN(ZX,1.)
-        PDIS = ACOS(ZX)*RA
-      ENDIF
+IF(PLA1 == PLA2.AND. PLO1 == PLO2) THEN
+  PDIS = _ZERO_
+ELSE
+  ZX=COS(PLA1)*COS(PLA2)*COS(PLO1-PLO2)+SIN(PLA1)*SIN(PLA2)
+  ZX=MAX(ZX,-_ONE_)
+  ZX=MIN(ZX,_ONE_)
+  PDIS = ACOS(ZX)*RA
+ENDIF
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE GCDIS
+RETURN
+END SUBROUTINE GCDIS
+
 

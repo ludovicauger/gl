@@ -1,7 +1,11 @@
-      MODULE YEMGNHB
+MODULE YEMGNHB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! GPNHBUF  : buffer
 ! NSTAGNB  : start adresses for packets within buffer
 
-      INTEGER NLENGNB 
+INTEGER_M :: NLENGNB
 
-      REAL,ALLOCATABLE:: GPNHBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGNB(:) 
+REAL_B,ALLOCATABLE:: GPNHBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGNB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YEMGNHB
+END MODULE YEMGNHB

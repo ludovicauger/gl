@@ -1,4 +1,4 @@
-      SUBROUTINE SU3YOM
+SUBROUTINE SU3YOM
 
 !**** *SU3YOM*  - INITIALIZE LEVEL 3 COMMON
 
@@ -38,23 +38,27 @@
 !        Original : 87-10-15
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LFPART2
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI    ,LGPQINSP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : LFPART2
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI    ,LGPQINSP
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
 
-      IF (.NOT.LFPART2) THEN
-        NSTEP=-999
-      ENDIF
-      NSPLI=-999
-      LGPQINSP=.FALSE.
+IF (.NOT.LFPART2) THEN
+  NSTEP=-999
+ENDIF
+NSPLI=-999
+LGPQINSP=.FALSE.
 
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SU3YOM
+RETURN
+END SUBROUTINE SU3YOM

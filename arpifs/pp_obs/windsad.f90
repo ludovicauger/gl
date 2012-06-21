@@ -1,7 +1,7 @@
 
 !     ******************************************************************
 
-      subroutine WINDSad
+subroutine WINDSad(kN, pVelmin,pU, pV,pU5, pV5,pVEL5, pDIR5,pVEL, pDIR)
 
 !**** WINDS converts (u,v) to wind speed and direction
 
@@ -14,15 +14,18 @@
 
 !**   INTERFACE
 
-     &     (kN, pVelmin,
-     &     pU, pV,
-     &     pU5, pV5,
-     &     pVEL5, pDIR5,
-     &     pVEL, pDIR)
 
-      integer kN
-      real pVelmin, pU(kN), pV(kN), pVEL(kN), pDIR(kN)
-      real pU5(kN), pV5(kN), pVEL5(kN), pDIR5(kN)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+INTEGER_M :: kN
+REAL_B :: pVelmin, pU(kN), pV(kN), pVEL(kN), pDIR(kN)
+REAL_B :: pU5(kN), pV5(kN), pVEL5(kN), pDIR5(kN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: j
+
 
 !     kN        Number of data locations              (Input-Constant)
 !     pVelmin   Minimum non-zero velocity magnitude   (Input-Constant)
@@ -51,18 +54,19 @@
 
 !**   1. Convert to speed and direction.
 
-      do j = kN, 1,-1
-        if (pVEL5(j) .ge. pVelmin) then
-          pV(j) = pV(j) -(pU5(j)/pVEL5(j))*(pDIR(j)/pVEL5(j))
-          pU(j) = pU(j) +(pV5(j)/pVEL5(j))*(pDIR(j)/pVEL5(j))
-          pV(j) = pV(j) +(pV5(j)/pVEL5(j))*pVEL(j)
-          pU(j) = pU(j) +(pU5(j)/pVEL5(j))*pVEL(j)
-        else
-          pVEL(j) = 0
-          pDIR(j) = 0
-        endif
-      ENDDO
-      return
-      end
+do j = kN, 1,-1
+  if (pVEL5(j)  >=  pVelmin) then
+    pV(j) = pV(j) -(pU5(j)/pVEL5(j))*(pDIR(j)/pVEL5(j))
+    pU(j) = pU(j) +(pV5(j)/pVEL5(j))*(pDIR(j)/pVEL5(j))
+    pV(j) = pV(j) +(pV5(j)/pVEL5(j))*pVEL(j)
+    pU(j) = pU(j) +(pU5(j)/pVEL5(j))*pVEL(j)
+  else
+    pVEL(j) = 0
+    pDIR(j) = 0
+  endif
+ENDDO
+return
+end
+
 
 

@@ -1,6 +1,6 @@
-      SUBROUTINE CMA2CMO(PREPORT ,KREPORT ,
-     &                   KSLOT   ,
-     &                   PGLOBCMA,KGLOBCMA,KCMAARL,KNOCMAR)
+SUBROUTINE CMA2CMO(PREPORT ,KREPORT ,&
+                   &KSLOT   ,&
+                   &PGLOBCMA,KGLOBCMA,KCMAARL,KNOCMAR)
 
 !**** SUBROUTINE CMA2CMO - CREATE FINAL OUTPUT CMA FILE
 
@@ -47,25 +47,42 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LOCMAMER
-      USE YOMCMHDR , ONLY : NCMRLN
-      USE YOMCIOD  , ONLY : CCMAIO   ,CACMAO
-      USE YOMIOD   , ONLY : LBUFERIO ,LOCMASIN ,NOUT     ,NCMAIO   ,
-     &            NACMAO   ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      REAL
-     & PREPORT (NMXCRL  )
+USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXCRL   ,LOCMAMER
+USE YOMCMHDR , ONLY : NCMRLN
+USE YOMCIOD  , ONLY : CCMAIO   ,CACMAO
+USE YOMIOD   , ONLY : LBUFERIO ,LOCMASIN ,NOUT     ,NCMAIO   ,&
+            &NACMAO   ,NIORQTYP ,NFILETYP
 
-     & ,PGLOBCMA(NMXGRCML)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCMAARL
+INTEGER_M :: KNOCMAR
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+REAL_B ::PREPORT (NMXCRL  ),PGLOBCMA(NMXGRCML)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT (NMXCRL  )
+INTEGER_M ::KREPORT (NMXCRL  ),KGLOBCMA(NMXGICML)
 
-     & ,KGLOBCMA(NMXGICML)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICMAUXU, ICMOU, IFILETYP, IGLCMAP, ILENIN,&
+             &ILENOUT, INEXTCR, IORQTYP, IREPLEN, IUNIT
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLEND
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 
 !-----------------------------------------------------------------------
 
@@ -73,7 +90,7 @@
 !        1.             BRANCH OFF DEPENDING IF CMA MEMORY/FILE RESIDENT
 !                       ------------------------------------------------
 
-      IF(LOCMAMER)                                    GO TO 3
+IF(LOCMAMER)                                    GO TO 3
 !*
 !-----------------------------------------------------------------------
 
@@ -82,254 +99,251 @@
 !                       AND COPY IT TO OUTPUT CMA FILE
 !                       ------------------------------
 
-      IF(.NOT.LBUFERIO)                               GO TO 250
+IF(.NOT.LBUFERIO)                               GO TO 250
 
 !*          2.0         PRESET
 
-      CLFILEN  = 'CMA'
+CLFILEN  = 'CMA'
 
 !*          2.1         REWIND AND CLOSE/REOPEN AUX. CMA FILE
 
-      ILENIN   = NMXCRL
-      ILENOUT  = ILENIN
-      IUNIT    = NACMAO(KSLOT)
-      CLUNIT   = CACMAO(KSLOT)
-      IORQTYP  = NIORQTYP(41)
-      IFILETYP = NFILETYP( 4)
-      ICMAUXU= 0
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           PREPORT,ILENIN,ILENOUT,ICMAUXU)
-      CALL FINCMAA('MAKE CMA',KSLOT)
-      CALL INICMAA('MAKE CMA','READ',KSLOT)
+ILENIN   = NMXCRL
+ILENOUT  = ILENIN
+IUNIT    = NACMAO(KSLOT)
+CLUNIT   = CACMAO(KSLOT)
+IORQTYP  = NIORQTYP(41)
+IFILETYP = NFILETYP( 4)
+ICMAUXU= 0
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+           &PREPORT,ILENIN,ILENOUT,ICMAUXU)
+CALL FINCMAA('MAKE CMA',KSLOT)
+CALL INICMAA('MAKE CMA','READ',KSLOT)
 
 !*          2.2         READ IN AUX. CMA FILE
 
- 220  CONTINUE
-      IF(.NOT.LBUFERIO)      THEN
-        ILENIN = 1
-      ELSE
-        ILENIN = NMXCRL
-      ENDIF
-      ILENOUT   = ILENIN
-      IUNIT     = NACMAO(KSLOT)
-      CLUNIT    = CACMAO(KSLOT)
-      IORQTYP   = NIORQTYP(11)
-      IFILETYP  = NFILETYP( 4)
-      ICMAUXU   = 0
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           PREPORT(NCMRLN  ),ILENIN,ILENOUT,ICMAUXU)
-      IF(ICMAUXU.NE.-1)                THEN
-        IF(ICMAUXU.NE.0)                 THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO; IO ERROR'')')
-          WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMAUXU
-          WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
-          WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
-          CALL ENDRUN
-        ELSE
-          GO TO 250
-        ENDIF
-      ENDIF
+220 CONTINUE
+IF(.NOT.LBUFERIO)      THEN
+  ILENIN = 1
+ELSE
+  ILENIN = NMXCRL
+ENDIF
+ILENOUT   = ILENIN
+IUNIT     = NACMAO(KSLOT)
+CLUNIT    = CACMAO(KSLOT)
+IORQTYP   = NIORQTYP(11)
+IFILETYP  = NFILETYP( 4)
+ICMAUXU   = 0
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+           &PREPORT(NCMRLN  ),ILENIN,ILENOUT,ICMAUXU)
+IF(ICMAUXU /= -1)                THEN
+  IF(ICMAUXU /= 0)                 THEN
+    WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO; IO ERROR'')')
+    WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMAUXU
+    WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+    WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+    CALL ABOR1('SUBROUTINE CMA2CMO')
+  ELSE
+    GO TO 250
+  ENDIF
+ENDIF
 
 !*          2.2.1       CONVERT FRST REAL WORD INTO INTEGER
 
-      CALL RTOI(PREPORT(NCMRLN),KREPORT(NCMRLN),1)
+CALL RTOI(PREPORT(NCMRLN),KREPORT(NCMRLN),1)
 
 !*          2.2.2       IF PB.. FURTHER READ
 
-      IF(.NOT.LBUFERIO)                THEN
-        ILENIN   = KREPORT(NCMRLN) - 1
-        ILENOUT  = ILENIN
-        IUNIT    = NACMAO(KSLOT)
-        CLUNIT   = CACMAO(KSLOT)
-        IORQTYP  = NIORQTYP(11)
-        IFILETYP = NFILETYP( 4)
-        ICMAUXU  = 0
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PREPORT(NCMRLN+1),ILENIN,ILENOUT,ICMAUXU)
-        IF(ICMAUXU.NE.-1)                THEN
-          IF(ICMAUXU.NE.0)                 THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO;'',
-     &       '' IO ERROR'')')
-            WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMAUXU
-            WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
-            WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
-            CALL ENDRUN
-          ELSE
-            GO TO 250
-          ENDIF
-        ENDIF
-      ENDIF
+IF(.NOT.LBUFERIO)                THEN
+  ILENIN   = KREPORT(NCMRLN) - 1
+  ILENOUT  = ILENIN
+  IUNIT    = NACMAO(KSLOT)
+  CLUNIT   = CACMAO(KSLOT)
+  IORQTYP  = NIORQTYP(11)
+  IFILETYP = NFILETYP( 4)
+  ICMAUXU  = 0
+  CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+   &PREPORT(NCMRLN+1),ILENIN,ILENOUT,ICMAUXU)
+  IF(ICMAUXU /= -1)                THEN
+    IF(ICMAUXU /= 0)                 THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO;'','' IO ERROR'')')
+      WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMAUXU
+      WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+      WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+      CALL ABOR1('SUBROUTINE CMA2CMO')
+    ELSE
+      GO TO 250
+    ENDIF
+  ENDIF
+ENDIF
 
 !*          2.3         WRITE OUT OUTPUT CMA FILE
 
-      ILENIN   = KREPORT(NCMRLN)
-      ILENOUT  = ILENIN
-      IUNIT    = NCMAIO(KSLOT)
-      CLUNIT   = CCMAIO(KSLOT)
-      IORQTYP  = NIORQTYP(21)
-      IFILETYP = NFILETYP( 4)
-      ICMOU    = 0
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           PREPORT,ILENIN,ILENOUT,ICMOU)
-      IF(ICMOU.NE.-1)                THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
-        WRITE(NOUT,'('' IO PROBLEM ON WRITING OUTPUT CMA FILE'')')
-        WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
-        WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
-        WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
-        CALL ENDRUN
-      ENDIF
+ILENIN   = KREPORT(NCMRLN)
+ILENOUT  = ILENIN
+IUNIT    = NCMAIO(KSLOT)
+CLUNIT   = CCMAIO(KSLOT)
+IORQTYP  = NIORQTYP(21)
+IFILETYP = NFILETYP( 4)
+ICMOU    = 0
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+           &PREPORT,ILENIN,ILENOUT,ICMOU)
+IF(ICMOU /= -1)                THEN
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
+  WRITE(NOUT,'('' IO PROBLEM ON WRITING OUTPUT CMA FILE'')')
+  WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
+  WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+  WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+  CALL ABOR1('SUBROUTINE CMA2CMO')
+ENDIF
 
 !*          2.4         GO FOR NEXT RECORD
 
-      GO TO 220
+GO TO 220
 
 !*          2.5         EXIT
 
- 250  CONTINUE
-      GO TO 4
+250 CONTINUE
+GO TO 4
 !*
 !-----------------------------------------------------------------------
 
 !        3.             MEMORY RESIDENT CMA
 !                       -------------------
 
- 3    CONTINUE
+3 CONTINUE
 
 !*          3.0         PRESET
 
-      IUNIT  = NCMAIO(KSLOT)
-      CLUNIT = CCMAIO(KSLOT)
-      CLFILEN= 'CMA'
+IUNIT  = NCMAIO(KSLOT)
+CLUNIT = CCMAIO(KSLOT)
+CLFILEN= 'CMA'
 
 !*          3.1         NON-BUFFER IN/OUT CASE
 
-      IF(.NOT.LBUFERIO)      THEN
+IF(.NOT.LBUFERIO)      THEN
 
 !*          3.1.1       WRITE OUT A LONG ARRAY
 
-        IF(.NOT.LOCMASIN)            THEN
-          ILENIN   = KCMAARL
-          ILENOUT  = ILENIN
-          IORQTYP  = NIORQTYP(21)
-          IFILETYP = NFILETYP( 4)
-          ICMOU    = 0
-          CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &     PGLOBCMA,ILENIN,ILENOUT,ICMOU)
-          IF(ICMOU.NE.-1)                THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
-            WRITE(NOUT,'('' IO PROBLEM WHEN WRITING OUTPUT'',
-     &       '' CMA FILE'')')
-            WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
-            WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
-            WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
-            CALL ENDRUN
-          ENDIF
+  IF(.NOT.LOCMASIN)            THEN
+    ILENIN   = KCMAARL
+    ILENOUT  = ILENIN
+    IORQTYP  = NIORQTYP(21)
+    IFILETYP = NFILETYP( 4)
+    ICMOU    = 0
+    CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+     &PGLOBCMA,ILENIN,ILENOUT,ICMOU)
+    IF(ICMOU /= -1)                THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
+      WRITE(NOUT,'('' IO PROBLEM WHEN WRITING OUTPUT'','' CMA FILE'')')
+      WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
+      WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+      WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+      CALL ABOR1('SUBROUTINE CMA2CMO')
+    ENDIF
 
 !*          3.1.2       WRITE OUT SINGLE REPORTS
 
-        ELSE
+  ELSE
 
 !*          3.1.2.1     PRESET
 
-          LLEND    = .FALSE.
-          INEXTCR  = 0
-          IGLCMAP  = 0
+    LLEND    = .FALSE.
+    INEXTCR  = 0
+    IGLCMAP  = 0
 
 !*          3.1.2.2     GET CMA REPORT
 
- 3122     CONTINUE
-          IREPLEN = NMXCRL
-          INEXTCR = INEXTCR + 1
-          CALL GETOCMAR(KSLOT   ,
-     &     PREPORT ,KREPORT ,IREPLEN,INEXTCR,
-     &     PGLOBCMA,KGLOBCMA,KCMAARL,IGLCMAP,KNOCMAR,
-     &     LLEND                                     )
+    3122 CONTINUE
+    IREPLEN = NMXCRL
+    INEXTCR = INEXTCR + 1
+    CALL GETOCMAR(KSLOT   ,&
+     &PREPORT ,KREPORT ,IREPLEN,INEXTCR,&
+     &PGLOBCMA,KGLOBCMA,KCMAARL,IGLCMAP,KNOCMAR,&
+     &LLEND                                     )
 
 !*          3.1.2.3     SEE IF END
 
-          IF(LLEND)                 THEN
-            GO TO 4
-          ENDIF
+    IF(LLEND)                 THEN
+      GO TO 4
+    ENDIF
 
 !*          3.1.2.4     WRITE IT OUT
 
-          ILENIN   = KREPORT(NCMRLN)
-          ILENOUT  = ILENIN
-          IORQTYP  = NIORQTYP(21)
-          IFILETYP = NFILETYP( 4)
-          ICMOU    = 0
-          CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &     PREPORT,ILENIN,ILENOUT,ICMOU)
-          IF(ICMOU.NE.-1)                THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
-            WRITE(NOUT,'('' IO PROBLEM ON WRITING OUTPUT'',
-     &       '' CMA FILE'')')
-            WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
-            WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
-            WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
-            CALL ENDRUN
-          ENDIF
+    ILENIN   = KREPORT(NCMRLN)
+    ILENOUT  = ILENIN
+    IORQTYP  = NIORQTYP(21)
+    IFILETYP = NFILETYP( 4)
+    ICMOU    = 0
+    CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+     &PREPORT,ILENIN,ILENOUT,ICMOU)
+    IF(ICMOU /= -1)                THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
+      WRITE(NOUT,'('' IO PROBLEM ON WRITING OUTPUT'','' CMA FILE'')')
+      WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
+      WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+      WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+      CALL ABOR1('SUBROUTINE CMA2CMO')
+    ENDIF
 
 !*          3.1.2.5     GO FOR NEXT REPORT
 
-          GO TO 3122
-        ENDIF
+    GO TO 3122
+  ENDIF
 
 !*          3.2         BUFFER IN/OUT CASE
 
-      ELSE
+ELSE
 
 !*          3.2.1       PRESET
 
-        LLEND    = .FALSE.
-        INEXTCR  = 0
-        IGLCMAP  = 0
+  LLEND    = .FALSE.
+  INEXTCR  = 0
+  IGLCMAP  = 0
 
 !*          3.2.2       GET CMA REPORT
 
- 322    CONTINUE
-        IREPLEN = NMXCRL
-        INEXTCR = INEXTCR + 1
-        CALL GETOCMAR(KSLOT   ,
-     &   PREPORT ,KREPORT ,IREPLEN,INEXTCR,
-     &   PGLOBCMA,KGLOBCMA,KCMAARL,IGLCMAP,KNOCMAR,
-     &   LLEND                             )
+  322 CONTINUE
+  IREPLEN = NMXCRL
+  INEXTCR = INEXTCR + 1
+  CALL GETOCMAR(KSLOT   ,&
+   &PREPORT ,KREPORT ,IREPLEN,INEXTCR,&
+   &PGLOBCMA,KGLOBCMA,KCMAARL,IGLCMAP,KNOCMAR,&
+   &LLEND                             )
 
 !*          3.2.3       SEE IF END
 
-        IF(LLEND)                 THEN
-          GO TO 4
-        ENDIF
+  IF(LLEND)                 THEN
+    GO TO 4
+  ENDIF
 
 !*          3.2.4       WRITE IT OUT
 
-        ILENIN   = KREPORT(NCMRLN)
-        ILENOUT  = ILENIN
-        IORQTYP  = NIORQTYP(21)
-        IFILETYP = NFILETYP( 4)
-        ICMOU    = 0
-        CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   PREPORT,ILENIN,ILENOUT,ICMOU)
-        IF(ICMOU.NE.-1)                THEN
-          WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
-          WRITE(NOUT,'('' IO PROBLEM ON WRITING OUTPUT CMA FILE'')')
-          WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
-          WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
-          WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
-          CALL ENDRUN
-        ENDIF
+  ILENIN   = KREPORT(NCMRLN)
+  ILENOUT  = ILENIN
+  IORQTYP  = NIORQTYP(21)
+  IFILETYP = NFILETYP( 4)
+  ICMOU    = 0
+  CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+   &PREPORT,ILENIN,ILENOUT,ICMOU)
+  IF(ICMOU /= -1)                THEN
+    WRITE(NOUT,'(''0ERROR IN SUBROUTINE CMA2CMO'')')
+    WRITE(NOUT,'('' IO PROBLEM ON WRITING OUTPUT CMA FILE'')')
+    WRITE(NOUT,'('' UNIT STATUS='',I10)') ICMOU
+    WRITE(NOUT,'('' UNIT NO.   ='',I10)') IUNIT
+    WRITE(NOUT,'('' UNIT NAME  ='',A)')   CLUNIT
+    CALL ABOR1('SUBROUTINE CMA2CMO')
+  ENDIF
 
 !*          3.2.5       GO FOR NEXT REPORT
 
-        GO TO 322
-      ENDIF
+  GO TO 322
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        4.             RETURN
 !                       ------
 
- 4    CONTINUE
-      RETURN
-      END SUBROUTINE CMA2CMO
+4 CONTINUE
+RETURN
+END SUBROUTINE CMA2CMO

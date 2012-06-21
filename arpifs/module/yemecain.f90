@@ -1,4 +1,4 @@
-      MODULE YEMECAIN
+MODULE YEMECAIN
 
 #ifdef DOC
 !**** *ECAIN*      - CANONICAL INJECTION FOR ALADIN
@@ -48,562 +48,560 @@
 !                    98-12-11 C.Fischer: for AL10, some convergence to yomcain
 !     ------------------------------------------------------------------
 #endif
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2G  ,NSPEC2   ,
-     &                      NSMAX    ,NS3D     ,NS2D     ,NMSMAX
-      USE YOMCT0   , ONLY : NCONF    ,NPROC
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D    ,
-     &                      NVATRU   ,SCALP    ,SCALP_DV
-      USE YEMCVA   , ONLY : NVA1D
-      USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX
-      USE YEMLAP   , ONLY : NESPZERO ,NESM0    ,NCPL4N
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR  ,SPDIV
-      USE YEMSP    , ONLY : SPA1
-      USE YOMMP    , ONLY : MYLEVS   ,NPSP     ,MYSETW   ,NPROCM   ,
-     &                      MYPROC
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2G  ,NSPEC2   ,&
+                      &NSMAX    ,NS3D     ,NS2D     ,NMSMAX
+USE YOMCT0   , ONLY : NCONF    ,NPROC
+USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D    ,&
+                      &NVATRU   ,SCALP    ,SCALP_DV
+USE YEMCVA   , ONLY : NVA1D
+USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX
+USE YEMLAP   , ONLY : NESPZERO ,NESM0    ,NCPL4N
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR  ,SPDIV
+USE YEMSP    , ONLY : SPA1
+USE YOMMP    , ONLY : MYLEVS   ,NPSP     ,MYSETW   ,NPROCM   ,MYPROC
+USE YOM_DISTRIBUTED_VECTORS
 
-      PRIVATE
-      PUBLIC ECAIN, ECAININ, ECAINAD, ECAININAD
 
-      INTERFACE ECAIN
-        MODULE PROCEDURE ECAIN_ARRAY, ECAIN_DISTVEC
-      END INTERFACE
+IMPLICIT NONE
 
-      INTERFACE ECAININ
-        MODULE PROCEDURE ECAININ_ARRAY, ECAININ_DISTVEC
-      END INTERFACE
 
-      INTERFACE ECAINAD
-        MODULE PROCEDURE ECAINAD_ARRAY, ECAINAD_DISTVEC
-      END INTERFACE
+PRIVATE
+PUBLIC ECAIN, ECAININ, ECAINAD, ECAININAD
 
-      INTERFACE ECAININAD
-        MODULE PROCEDURE ECAININAD_ARRAY, ECAININAD_DISTVEC
-      END INTERFACE
+INTERFACE ECAIN
+MODULE PROCEDURE ECAIN_ARRAY, ECAIN_DISTVEC
+END INTERFACE
 
-      CONTAINS
+INTERFACE ECAININ
+MODULE PROCEDURE ECAININ_ARRAY, ECAININ_DISTVEC
+END INTERFACE
 
-        SUBROUTINE ECAIN_DISTVEC(PVAZX)
-          TYPE (distributed_vector), INTENT(INOUT) :: PVAZX
-          REAL ZVAZX(NVADIM)
+INTERFACE ECAINAD
+MODULE PROCEDURE ECAINAD_ARRAY, ECAINAD_DISTVEC
+END INTERFACE
 
-!     2.1   ADJOINT OF CAINAD IF SCALP=0.
-!           -----------------------------
+INTERFACE ECAININAD
+MODULE PROCEDURE ECAININAD_ARRAY, ECAININAD_DISTVEC
+END INTERFACE
 
-          IF (NCONF/100.NE.1.AND.NCONF.NE.801) THEN
-            WHERE(SCALP_DV%LOCAL(:).EQ.0.) PVAZX%LOCAL(:)=0
-          ENDIF
+CONTAINS
 
-          ZVAZX(:) = PVAZX
-          CALL ECAIN_HELPER (ZVAZX)
-
-          RETURN
-        END SUBROUTINE ECAIN_DISTVEC
-
-        SUBROUTINE ECAIN_ARRAY (PVAZX)
-          REAL, INTENT(INOUT) :: PVAZX(NVADIM)
-          INTEGER J
+SUBROUTINE ECAIN_DISTVEC(PVAZX)
+TYPE (distributed_vector), INTENT(INOUT) :: PVAZX
+REAL_B :: ZVAZX(NVADIM)
 
 !     2.1   ADJOINT OF CAINAD IF SCALP=0.
 !           -----------------------------
 
-          IF (NCONF/100.NE.1.AND.NCONF.NE.801) THEN
-            DO J=1,NVADIM
-              IF(SCALP(J).EQ.0.) THEN
-                PVAZX(J)=0.
-              ENDIF
-            ENDDO
-          ENDIF
+IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
+  WHERE(SCALP_DV%LOCAL(:) == _ZERO_) PVAZX%LOCAL(:)=0
+  ENDIF
 
-          CALL ECAIN_HELPER (PVAZX)
+  ZVAZX(:) = PVAZX
+  CALL ECAIN_HELPER (ZVAZX)
 
-          RETURN
-        END SUBROUTINE ECAIN_ARRAY
+  RETURN
+  END SUBROUTINE ECAIN_DISTVEC
 
-        SUBROUTINE ECAIN_HELPER (PVAZX)
-          REAL, INTENT(IN) :: PVAZX(NVADIM)
-          REAL ZSPA3(NFLEVG,NSPEC2G,NS3D)
-          REAL ZSPA2(NSPEC2G,NS2D)
-          REAL ZSPA1(NFLEVG,2)
-          INTEGER JFIE, JLEV, JNM, I, JLLOC, ILEV, JSP, IOFF, IST, JN
-          LOGICAL LL2DIMO
+  SUBROUTINE ECAIN_ARRAY (PVAZX)
+  REAL_B, INTENT(INOUT) :: PVAZX(NVADIM)
+  INTEGER_M :: J
+
+!     2.1   ADJOINT OF CAINAD IF SCALP=0.
+!           -----------------------------
+
+  IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
+    DO J=1,NVADIM
+      IF(SCALP(J) == _ZERO_) THEN
+        PVAZX(J)=_ZERO_
+      ENDIF
+    ENDDO
+  ENDIF
+
+  CALL ECAIN_HELPER (PVAZX)
+
+  RETURN
+  END SUBROUTINE ECAIN_ARRAY
+
+  SUBROUTINE ECAIN_HELPER (PVAZX)
+  REAL_B, INTENT(IN) :: PVAZX(NVADIM)
+  REAL_B :: ZSPA3(NFLEVG,NSPEC2G,NS3D)
+  REAL_B :: ZSPA2(NSPEC2G,NS2D)
+  REAL_B :: ZSPA1(NFLEVG,2)
+  INTEGER_M :: JFIE, JLEV, JNM, I, JLLOC, ILEV, JSP, IOFF, IST, JN
+  LOGICAL LL2DIMO
 !     ------------------------------------------------------------------
 
 
 !     2.2   PARTICULAR CASE FOR 2D MODELS
 !           -----------------------------
-          IF (NCONF/100.EQ.2.OR.NCONF/10.EQ.12.OR.
-     &       NCONF/10.EQ.32.OR.NCONF/10.EQ.42.OR.NCONF/10.EQ.52
-     &       .OR.NCONF/10.EQ.62.OR.NCONF/10.EQ.82) THEN
-            LL2DIMO=.TRUE.
-          ELSE
-            LL2DIMO=.FALSE.
-          ENDIF
+  IF (NCONF/100 == 2.OR.NCONF/10 == 12.OR.&
+   &NCONF/10 == 32.OR.NCONF/10 == 42.OR.NCONF/10 == 52 &
+   &.OR.NCONF/10 == 62.OR.NCONF/10 == 82) THEN
+    LL2DIMO=.TRUE.
+  ELSE
+    LL2DIMO=.FALSE.
+  ENDIF
 !     ------------------------------------------------------------------
 
 !     3.    3-D FIELDS.
 !           -----------
-          IOFF=0
-          DO JFIE=1,NS3D
-            IF(NVA3D(JFIE).EQ.1)THEN
-              IST   = IOFF
-              IOFF  = IOFF+NFLEVG*NVAFRE
-              DO JLEV=1,NFLEVG
-                IST = IST+1
-                DO JNM=1,NVAFRE
-                  ZSPA3(JLEV,NSPINDXG(JNM),JFIE)=
-     &               PVAZX(IST+(JNM-1)*NFLEVG)
-                ENDDO
-              ENDDO
-            ELSEIF (LL2DIMO) THEN
-              DO JNM=1,NVAFRE
-                ZSPA3(1,NSPINDXG(JNM),JFIE)=0.
-              ENDDO
-            ENDIF
-          ENDDO
+  IOFF=0
+  DO JFIE=1,NS3D
+    IF(NVA3D(JFIE) == 1)THEN
+      IST   = IOFF
+      IOFF  = IOFF+NFLEVG*NVAFRE
+      DO JLEV=1,NFLEVG
+        IST = IST+1
+        DO JNM=1,NVAFRE
+          ZSPA3(JLEV,NSPINDXG(JNM),JFIE)=PVAZX(IST+(JNM-1)*NFLEVG)
+        ENDDO
+      ENDDO
+    ELSEIF (LL2DIMO) THEN
+      DO JNM=1,NVAFRE
+        ZSPA3(1,NSPINDXG(JNM),JFIE)=_ZERO_
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !     4.    2-D FIELDS.
 !           -----------
-          I=IOFF
-          DO JFIE=1,NS2D
-            IF (NVA2D(JFIE).EQ.1) THEN
-              DO JNM=1,NVAFRE
-                I=I+1
-                ZSPA2(NSPINDXG(JNM),JFIE)=PVAZX(I)
-              ENDDO
-            ELSE
-              IF (LL2DIMO) THEN
-                DO JNM=1,NVAFRE
-                  ZSPA2(NSPINDXG(JNM),JFIE)=0.
-                ENDDO
-              ENDIF
-            ENDIF
-          ENDDO
+  I=IOFF
+  DO JFIE=1,NS2D
+    IF (NVA2D(JFIE) == 1) THEN
+      DO JNM=1,NVAFRE
+        I=I+1
+        ZSPA2(NSPINDXG(JNM),JFIE)=PVAZX(I)
+      ENDDO
+    ELSE
+      IF (LL2DIMO) THEN
+        DO JNM=1,NVAFRE
+          ZSPA2(NSPINDXG(JNM),JFIE)=_ZERO_
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 !     5.1   OTHER FIELDS (MEAN).
 !           --------------------
-!
-          DO JFIE=1,2
-            DO JLEV=1,NFLEVG
-              IF(NVA1D(JFIE,JLEV).EQ.1) THEN
-                I=I+1
-                ZSPA1(JLEV,JFIE)=PVAZX(I)
-              ELSE
-                IF (LL2DIMO) THEN
-                  ZSPA1(JLEV,JFIE)=0.
-                ENDIF
-              ENDIF
-            ENDDO
-          ENDDO
+
+  DO JFIE=1,2
+    DO JLEV=1,NFLEVG
+      IF(NVA1D(JFIE,JLEV) == 1) THEN
+        I=I+1
+        ZSPA1(JLEV,JFIE)=PVAZX(I)
+      ELSE
+        IF (LL2DIMO) THEN
+          ZSPA1(JLEV,JFIE)=_ZERO_
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
 
 !     5.2   CHECK NVADIM
 
-          IF(I.NE.NVADIM)THEN
-            WRITE(NULOUT,FMT='('' ERROR ECAIN '',2I6)')I,NVADIM
-            CALL ABOR1
-          ENDIF
+  IF(I /= NVADIM)THEN
+    WRITE(NULOUT,FMT='('' ERROR ECAIN '',2I6)')I,NVADIM
+    CALL ABOR1
+  ENDIF
 !     ------------------------------------------------------------------
 
 !     6.    EXTRACT AND SAVE LOCAL SPA ARRAYS FOR THIS PE (MESSAGE P).
 !           ----------------------------------------------------------
 
-          IF (NPROC.GT.0) THEN
-            DO JFIE=1,NS3D
-              IF(NVA3D(JFIE).EQ.1)THEN
-                DO JLLOC=1,NFLEVL
-                  ILEV=MYLEVS(JLLOC)
-                  DO JSP=1,NSPEC2
-                    SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
-                  ENDDO
-                ENDDO
-              ELSEIF (LL2DIMO) THEN
-                DO JLLOC=1,NFLEVL
-                  DO JSP=1,NSPEC2
-                    SPA3(JLLOC,JSP,JFIE)=0.0
-                  ENDDO
-                ENDDO
-              ENDIF
-            ENDDO
+  IF (NPROC > 0) THEN
+    DO JFIE=1,NS3D
+      IF(NVA3D(JFIE) == 1)THEN
+        DO JLLOC=1,NFLEVL
+          ILEV=MYLEVS(JLLOC)
+          DO JSP=1,NSPEC2
+            SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
+          ENDDO
+        ENDDO
+      ELSEIF (LL2DIMO) THEN
+        DO JLLOC=1,NFLEVL
+          DO JSP=1,NSPEC2
+            SPA3(JLLOC,JSP,JFIE)=_ZERO_
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
 
-            IF (NPSP.EQ.1) THEN
-              DO JFIE=1,NS2D
-                IF (NVA2D(JFIE).EQ.1) THEN
-                  DO JSP=1,NSPEC2
-                    SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
-                  ENDDO
-                ENDIF
-              ENDDO
-            ENDIF
+    IF (NPSP == 1) THEN
+      DO JFIE=1,NS2D
+        IF (NVA2D(JFIE) == 1) THEN
+          DO JSP=1,NSPEC2
+            SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF
 
-            DO JFIE=1,2
-              DO JLLOC=1,NFLEVL
-                ILEV=MYLEVS(JLLOC)
-                IF(NVA1D(JFIE,ILEV).EQ.1)THEN
-                  SPA1(JLLOC,JFIE)=ZSPA1(ILEV,JFIE)
-                ELSEIF (LL2DIMO) THEN
-                  SPA1(JLLOC,JFIE)=0.0
-                ENDIF
-              ENDDO
-            ENDDO
-          ENDIF
+    DO JFIE=1,2
+      DO JLLOC=1,NFLEVL
+        ILEV=MYLEVS(JLLOC)
+        IF(NVA1D(JFIE,ILEV) == 1)THEN
+          SPA1(JLLOC,JFIE)=ZSPA1(ILEV,JFIE)
+        ELSEIF (LL2DIMO) THEN
+          SPA1(JLLOC,JFIE)=_ZERO_
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
 
 !     Security
-          IF (MYSETW.EQ.NPROCM(0)) THEN
-            SPVOR(1:NFLEVL,NESM0(0))=0.
-            SPDIV(1:NFLEVL,NESM0(0))=0.
-          ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(1:NFLEVL,NESM0(0))=_ZERO_
+    SPDIV(1:NFLEVL,NESM0(0))=_ZERO_
+  ENDIF
 
-          RETURN
-        END SUBROUTINE ECAIN_HELPER
+  RETURN
+  END SUBROUTINE ECAIN_HELPER
 
 
-        SUBROUTINE ECAININ_DISTVEC (PVAZX)
-          TYPE (distributed_vector), INTENT(OUT) :: PVAZX
-          CALL ECAININ_HELPER (PVAZX%local,PVAZX%local_start,
-     &                        PVAZX%local_end)
-          RETURN
-        END SUBROUTINE ECAININ_DISTVEC
+  SUBROUTINE ECAININ_DISTVEC (PVAZX)
+  TYPE (distributed_vector), INTENT(OUT) :: PVAZX
+  CALL ECAININ_HELPER (PVAZX%local,PVAZX%local_start,PVAZX%local_end)
+  RETURN
+  END SUBROUTINE ECAININ_DISTVEC
 
-        SUBROUTINE ECAININ_ARRAY (PVAZX)
-          REAL,    INTENT(OUT) :: PVAZX(NVADIM)
-          CALL ECAININ_HELPER (PVAZX,1,NVADIM)
-          RETURN
-        END SUBROUTINE ECAININ_ARRAY
+  SUBROUTINE ECAININ_ARRAY (PVAZX)
+  REAL_B,    INTENT(OUT) :: PVAZX(NVADIM)
+  CALL ECAININ_HELPER (PVAZX,1,NVADIM)
+  RETURN
+  END SUBROUTINE ECAININ_ARRAY
 
-        SUBROUTINE ECAININ_HELPER (PVAZX,KSTART,KEND)
+  SUBROUTINE ECAININ_HELPER (PVAZX,KSTART,KEND)
 
-          REAL,    INTENT(OUT) :: PVAZX(KSTART:KEND)
-          INTEGER, INTENT(IN)  :: KSTART,KEND
-          REAL ZSPA3(NFLEVG,NSPEC2G,NS3D)
-          REAL ZSPA2(NSPEC2G,NS2D)
-          REAL ZSPA1(NFLEVG,2)
-          INTEGER JFIE, JLEV, JNM, I, IOFF, IST
+  REAL_B,    INTENT(OUT) :: PVAZX(KSTART:KEND)
+  INTEGER_M, INTENT(IN)  :: KSTART,KEND
+  REAL_B :: ZSPA3(NFLEVG,NSPEC2G,NS3D)
+  REAL_B :: ZSPA2(NSPEC2G,NS2D)
+  REAL_B :: ZSPA1(NFLEVG,2)
+  INTEGER_M :: JFIE, JLEV, JNM, I, IOFF, IST
 !     ------------------------------------------------------------------
 
 !     1.    GATHER GLOBAL SPECTRAL FIELDS ON EACH PE
 !           ----------------------------------------
-          IF (NPROC.GT.1) THEN
-             CALL ABOR1 ('ECAININ: NOT PREPARED FOR NPROC.GT.1')
+  IF (NPROC > 1) THEN
+    CALL ABOR1 ('ECAININ: NOT PREPARED FOR NPROC > 1')
 !            CALL GATHERSPA(ZSPA3,ZSPA2,ZSPA1)
-          ELSE
-            ZSPA3(:,:,:)=SPA3(:,:,:)
-            ZSPA2(:,:)=SPA2(:,:)
-            ZSPA1(:,:)=SPA1(:,:)
-          ENDIF
+  ELSE
+    ZSPA3(:,:,:)=SPA3(:,:,:)
+    ZSPA2(:,:)=SPA2(:,:)
+    ZSPA1(:,:)=SPA1(:,:)
+  ENDIF
 !     ------------------------------------------------------------------
 
 !     2.    3-D FIELDS.
 !           -----------
 
-          IOFF=0
-          DO JFIE=1,NS3D
-            IF(NVA3D(JFIE).EQ.1)THEN
-              IST   = IOFF
-              IOFF  = IOFF+NFLEVG*NVAFRE
-              IF(KSTART<=IOFF.OR.KEND>=IST+1) THEN
-                DO JLEV=1,NFLEVG
-                  IST = IST+1
-                  DO JNM=1,NVAFRE
-                    I = IST+(JNM-1)*NFLEVG
-                    IF (I.GE.KSTART .AND. I.LE.KEND)
-     &               PVAZX(I) = ZSPA3(JLEV,NSPINDXG(JNM),JFIE)
-                  ENDDO
-                ENDDO
-              ENDIF
-            ENDIF
+  IOFF=0
+  DO JFIE=1,NS3D
+    IF(NVA3D(JFIE) == 1)THEN
+      IST   = IOFF
+      IOFF  = IOFF+NFLEVG*NVAFRE
+      IF(KSTART<=IOFF.OR.KEND>=IST+1) THEN
+        DO JLEV=1,NFLEVG
+          IST = IST+1
+          DO JNM=1,NVAFRE
+            I = IST+(JNM-1)*NFLEVG
+            IF (I >= KSTART .AND. I <= KEND)&
+             &PVAZX(I) = ZSPA3(JLEV,NSPINDXG(JNM),JFIE)
           ENDDO
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
 !     ------------------------------------------------------------------
 
 !     3.    2-D FIELDS.
 !           -----------
-          I = IOFF
-          DO JFIE=1,NS2D
-            IF(NVA2D(JFIE).EQ.1)THEN
-              DO JNM=1,NVAFRE
-                I=I+1
-                IF (I.GE.KSTART .AND. I.LE.KEND)
-     &            PVAZX(I)=ZSPA2(NSPINDXG(JNM),JFIE)
-              ENDDO
-            ENDIF
-          ENDDO
+  I = IOFF
+  DO JFIE=1,NS2D
+    IF(NVA2D(JFIE) == 1)THEN
+      DO JNM=1,NVAFRE
+        I=I+1
+        IF (I >= KSTART .AND. I <= KEND)PVAZX(I)=ZSPA2(NSPINDXG(JNM),JFIE)
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !     4.1   OTHER FIELDS (MEAN WIND)
 !           -------------------------
-          DO JFIE=1,2
-            DO JLEV=1,NFLEVG
-              IF(NVA1D(JFIE,JLEV).EQ.1)THEN
-                I=I+1
-                IF (I.GE.KSTART .AND. I.LE.KEND)
-     &            PVAZX(I)=ZSPA1(JLEV,JFIE)
-              ENDIF
-            ENDDO
-          ENDDO
+  DO JFIE=1,2
+    DO JLEV=1,NFLEVG
+      IF(NVA1D(JFIE,JLEV) == 1)THEN
+        I=I+1
+        IF (I >= KSTART .AND. I <= KEND)PVAZX(I)=ZSPA1(JLEV,JFIE)
+      ENDIF
+    ENDDO
+  ENDDO
 
 !     4.2   CHECK NVADIM
 
-          IF(I.NE.NVADIM)THEN
-            WRITE(NULOUT,FMT='('' ERROR ECAININ '',2I6)')I,NVADIM
-            CALL ABOR1
-          ENDIF
+  IF(I /= NVADIM)THEN
+    WRITE(NULOUT,FMT='('' ERROR ECAININ '',2I6)')I,NVADIM
+    CALL ABOR1
+  ENDIF
 
-          RETURN
-        END SUBROUTINE ECAININ_HELPER
+  RETURN
+  END SUBROUTINE ECAININ_HELPER
 
-        SUBROUTINE ECAINAD_DISTVEC (PVAZG)
-          TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
-          CALL ECAINAD_HELPER (PVAZG%local,PVAZG%local_start,
-     &                        PVAZG%local_end)
-          RETURN
-        END SUBROUTINE ECAINAD_DISTVEC
+  SUBROUTINE ECAINAD_DISTVEC (PVAZG)
+  TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
+  CALL ECAINAD_HELPER (PVAZG%local,PVAZG%local_start,PVAZG%local_end)
+  RETURN
+  END SUBROUTINE ECAINAD_DISTVEC
 
-        SUBROUTINE ECAINAD_ARRAY (PVAZG)
-          REAL,    INTENT(INOUT) :: PVAZG(NVADIM)
-          CALL ECAINAD_HELPER (PVAZG,1,NVADIM)
-          RETURN
-        END SUBROUTINE ECAINAD_ARRAY
+  SUBROUTINE ECAINAD_ARRAY (PVAZG)
+  REAL_B,    INTENT(INOUT) :: PVAZG(NVADIM)
+  CALL ECAINAD_HELPER (PVAZG,1,NVADIM)
+  RETURN
+  END SUBROUTINE ECAINAD_ARRAY
 
-        SUBROUTINE ECAINAD_HELPER (PVAZG,KSTART,KEND)
+  SUBROUTINE ECAINAD_HELPER (PVAZG,KSTART,KEND)
 
-          INTEGER, INTENT(IN)   :: KSTART,KEND
-          REAL,   INTENT(INOUT) :: PVAZG(KSTART:KEND)
+  INTEGER_M, INTENT(IN)   :: KSTART,KEND
+  REAL_B,   INTENT(INOUT) :: PVAZG(KSTART:KEND)
 
-          REAL ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
-          REAL ZSPA1(NFLEVG,2)
-          REAL ZVAZG(KSTART:KEND)
-          INTEGER I, IOFF, JFIE, JLEV, JNM, JN, JM, IST, J
+  REAL_B :: ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
+  REAL_B :: ZSPA1(NFLEVG,2)
+  REAL_B :: ZVAZG(KSTART:KEND)
+  INTEGER_M :: I, IOFF, JFIE, JLEV, JNM, JN, JM, IST, J
 
 !     ------------------------------------------------------------------
 
 !     1.    GATHER GLOBAL SPECTRAL FIELDS ON EACH PE
 !           ----------------------------------------
-          IF (NPROC.GT.1) THEN
-            CALL ABOR1 ('ECAINAD: NOT PREPARED FOR NPROC.GT.1')
+  IF (NPROC > 1) THEN
+    CALL ABOR1 ('ECAINAD: NOT PREPARED FOR NPROC > 1')
 !             CALL GATHERSPA(ZSPA3,ZSPA2,ZSPA1)
-          ELSE
-            ZSPA3(:,:,:)=SPA3(:,:,:)
-            ZSPA2(:,:)=SPA2(:,:)
-            ZSPA1(:,:)=SPA1(:,:)
-          ENDIF
+  ELSE
+    ZSPA3(:,:,:)=SPA3(:,:,:)
+    ZSPA2(:,:)=SPA2(:,:)
+    ZSPA1(:,:)=SPA1(:,:)
+  ENDIF
 !     ------------------------------------------------------------------
 
 !     2.    3-D FIELDS.
 !           -----------
 
-          IOFF=0
-          DO JFIE=1,NS3D
-            IF(NVA3D(JFIE).EQ.1)THEN
-              IST   = IOFF
-              IOFF  = IOFF+NFLEVG*NVAFRE
-              DO JLEV=1,NFLEVG
-                IST = IST+1
-                DO JNM=1,NVAFRE
-                  I=IST+(JNM-1)*NFLEVG
-                  IF (I.GE.KSTART .AND. I.LE.KEND) THEN
-                    ZVAZG(I)=ZSPA3(JLEV,NSPINDXG(JNM),JFIE)
-                  ENDIF
-                ENDDO
-              ENDDO
-            ENDIF
-          ENDDO
+  IOFF=0
+  DO JFIE=1,NS3D
+    IF(NVA3D(JFIE) == 1)THEN
+      IST   = IOFF
+      IOFF  = IOFF+NFLEVG*NVAFRE
+      DO JLEV=1,NFLEVG
+        IST = IST+1
+        DO JNM=1,NVAFRE
+          I=IST+(JNM-1)*NFLEVG
+          IF (I >= KSTART .AND. I <= KEND) THEN
+            ZVAZG(I)=ZSPA3(JLEV,NSPINDXG(JNM),JFIE)
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !     3.    2-D FIELDS.
 !           -----------
 
-          I=IOFF
-          DO JFIE=1,NS2D
-            IF(NVA2D(JFIE).EQ.1)THEN
-              DO JNM=1,NVAFRE
-                I=I+1
-                IF (I.GE.KSTART .AND. I.LE.KEND) THEN
-                  ZVAZG(I)= ZSPA2(NSPINDXG(JNM),JFIE)
-                ENDIF
-              ENDDO
-            ENDIF
-          ENDDO
+  I=IOFF
+  DO JFIE=1,NS2D
+    IF(NVA2D(JFIE) == 1)THEN
+      DO JNM=1,NVAFRE
+        I=I+1
+        IF (I >= KSTART .AND. I <= KEND) THEN
+          ZVAZG(I)= ZSPA2(NSPINDXG(JNM),JFIE)
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !     4.1   MEAN FIELDS.
 !           -----------
-          DO JFIE=1,2
-            DO JLEV=1,NFLEVG
-              IF(NVA1D(JFIE,JLEV).EQ.1)THEN
-                I=I+1
-                IF (I.GE.KSTART .AND. I.LE.KEND) THEN
-                  ZVAZG(I)=ZSPA1(JLEV,JFIE)
-                ENDIF
-              ENDIF
-            ENDDO
-          ENDDO
+  DO JFIE=1,2
+    DO JLEV=1,NFLEVG
+      IF(NVA1D(JFIE,JLEV) == 1)THEN
+        I=I+1
+        IF (I >= KSTART .AND. I <= KEND) THEN
+          ZVAZG(I)=ZSPA1(JLEV,JFIE)
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
 
 !     4.2   CHECK NVADIM
 
-          IF(I.NE.NVADIM)THEN
-            WRITE(NULOUT,FMT='('' ERROR ECAINAD '',2I6)')I,NVADIM
-            CALL ABOR1
-          ENDIF
+  IF(I /= NVADIM)THEN
+    WRITE(NULOUT,FMT='('' ERROR ECAINAD '',2I6)')I,NVADIM
+    CALL ABOR1
+  ENDIF
 
 !     5.    APPLY CONTROL VARIABLE SPACE INNER PRODUCT
 !           ------------------------------------------
 
-          DO J=KSTART,KEND
-            IF(SCALP(J).NE.0.0) THEN
-              PVAZG(J)=PVAZG(J)+ZVAZG(J)/SCALP(J)
-            ENDIF
-          ENDDO
+  DO J=KSTART,KEND
+    IF(SCALP(J) /= _ZERO_) THEN
+      PVAZG(J)=PVAZG(J)+ZVAZG(J)/SCALP(J)
+    ENDIF
+  ENDDO
 
-          RETURN
-        END SUBROUTINE ECAINAD_HELPER
+  RETURN
+  END SUBROUTINE ECAINAD_HELPER
 
-        SUBROUTINE ECAININAD_DISTVEC (PVAZG)
-          TYPE (distributed_vector), INTENT(IN) :: PVAZG
-          REAL ZVAZG(NVADIM)
+  SUBROUTINE ECAININAD_DISTVEC (PVAZG)
+  TYPE (distributed_vector), INTENT(IN) :: PVAZG
+  REAL_B :: ZVAZG(NVADIM)
 
-          ZVAZG(:) = PVAZG
-          CALL ECAININAD_ARRAY (ZVAZG)
-          RETURN
-        END SUBROUTINE ECAININAD_DISTVEC
+  ZVAZG(:) = PVAZG
+  CALL ECAININAD_ARRAY (ZVAZG)
+  RETURN
+  END SUBROUTINE ECAININAD_DISTVEC
 
-        SUBROUTINE ECAININAD_ARRAY (PVAZG)
+  SUBROUTINE ECAININAD_ARRAY (PVAZG)
 
-          REAL,    INTENT(IN) :: PVAZG(NVADIM)
+  REAL_B,    INTENT(IN) :: PVAZG(NVADIM)
 
-          REAL ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
-          REAL ZSPA1(NFLEVG,2)
-          LOGICAL LL2DIMO
-          INTEGER I, JN, JM, JFIE, JNM, JLEV, JLLOC, ILEV, JSP, IM
-          REAL Z
+  REAL_B :: ZSPA3(NFLEVG,NSPEC2G,NS3D), ZSPA2(NSPEC2G,NS2D)
+  REAL_B :: ZSPA1(NFLEVG,2)
+  LOGICAL LL2DIMO
+  INTEGER_M :: I, JN, JM, JFIE, JNM, JLEV, JLLOC, ILEV, JSP, IM
+  REAL_B :: Z
 !     ------------------------------------------------------------------
 
 !     0.2   PARTICULAR CASE FOR 2D MODELS
 !           -----------------------------
-          IF(NCONF/100.EQ.2.OR.NCONF/10.EQ.12.OR.
-     &       NCONF/10.EQ.32.OR.NCONF/10.EQ.42.OR.NCONF/10.EQ.52
-     &       .OR.NCONF/10.EQ.62)THEN
-            LL2DIMO=.TRUE.
-          ELSE
-            LL2DIMO=.FALSE.
-          ENDIF
+  IF(NCONF/100 == 2.OR.NCONF/10 == 12.OR.&
+   &NCONF/10 == 32.OR.NCONF/10 == 42.OR.NCONF/10 == 52 &
+   &.OR.NCONF/10 == 62)THEN
+    LL2DIMO=.TRUE.
+  ELSE
+    LL2DIMO=.FALSE.
+  ENDIF
 !     ------------------------------------------------------------------
 
 !     1.    3-D FIELDS.
 !           -----------
 
-          I=0
-          DO JFIE=1,NS3D
-            IF(NVA3D(JFIE).EQ.1)THEN
-              DO JNM=1,NVAFRE
-                DO JLEV=1,NFLEVG
-                  I=I+1
-                  Z = SCALP(I)
-                  ZSPA3(JLEV,NSPINDXG(JNM),JFIE)=PVAZG(I)*Z
-                ENDDO
-              ENDDO
-            ELSEIF(LL2DIMO) THEN
-              DO JNM=1,NVAFRE
-                ZSPA3(1,NSPINDXG(JNM),JFIE)=0.
-              ENDDO
-            ENDIF
-          ENDDO
+  I=0
+  DO JFIE=1,NS3D
+    IF(NVA3D(JFIE) == 1)THEN
+      DO JNM=1,NVAFRE
+        DO JLEV=1,NFLEVG
+          I=I+1
+          Z = SCALP(I)
+          ZSPA3(JLEV,NSPINDXG(JNM),JFIE)=PVAZG(I)*Z
+        ENDDO
+      ENDDO
+    ELSEIF(LL2DIMO) THEN
+      DO JNM=1,NVAFRE
+        ZSPA3(1,NSPINDXG(JNM),JFIE)=_ZERO_
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !     2.    2-D FIELDS.
 !           -----------
-          DO JFIE=1,NS2D
-            IF(NVA2D(JFIE).EQ.1)THEN
-              DO JNM=1,NVAFRE
-                I=I+1
-                Z = SCALP(I)
-                ZSPA2(NSPINDXG(JNM),JFIE)=PVAZG(I)*Z
-              ENDDO
-            ELSE
-              IF (LL2DIMO) THEN
-                DO JNM=1,NVAFRE
-                  ZSPA2(NSPINDXG(JNM),JFIE)=0.
-                ENDDO
-              ENDIF
-            ENDIF
-          ENDDO
+  DO JFIE=1,NS2D
+    IF(NVA2D(JFIE) == 1)THEN
+      DO JNM=1,NVAFRE
+        I=I+1
+        Z = SCALP(I)
+        ZSPA2(NSPINDXG(JNM),JFIE)=PVAZG(I)*Z
+      ENDDO
+    ELSE
+      IF (LL2DIMO) THEN
+        DO JNM=1,NVAFRE
+          ZSPA2(NSPINDXG(JNM),JFIE)=_ZERO_
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !     3.1   MEAN FIELDS.
 !           -----------
-          DO JFIE=1,2
-            DO JLEV=1,NFLEVG
-              IF(NVA1D(JFIE,JLEV).EQ.1)THEN
-                I=I+1
-                Z = SCALP(I)
-                ZSPA1(JLEV,JFIE)=PVAZG(I)*Z
-              ELSE
-                IF (LL2DIMO) THEN
-                  ZSPA1(JLEV,JFIE)=0.
-                ENDIF
-              ENDIF
-            ENDDO
-          ENDDO
+  DO JFIE=1,2
+    DO JLEV=1,NFLEVG
+      IF(NVA1D(JFIE,JLEV) == 1)THEN
+        I=I+1
+        Z = SCALP(I)
+        ZSPA1(JLEV,JFIE)=PVAZG(I)*Z
+      ELSE
+        IF (LL2DIMO) THEN
+          ZSPA1(JLEV,JFIE)=_ZERO_
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
 
 !     3.2   CHECK NVADIM
 
-          IF(I.NE.NVADIM)THEN
-            WRITE(NULOUT,FMT='('' ERROR ECAININAD '',2I6)')I,NVADIM
-            CALL ABOR1
-          ENDIF
+  IF(I /= NVADIM)THEN
+    WRITE(NULOUT,FMT='('' ERROR ECAININAD '',2I6)')I,NVADIM
+    CALL ABOR1
+  ENDIF
 !     ------------------------------------------------------------------
 
 !     4.    EXTRACT AND SAVE LOCAL SPA ARRAYS FOR THIS PE (MESSAGE P).
 !           ----------------------------------------------------------
-          IF (NPROC.GT.0) THEN
-            DO JFIE=1,NS3D
-              IF(NVA3D(JFIE).EQ.1)THEN
-                DO JLLOC=1,NFLEVL
-                  ILEV=MYLEVS(JLLOC)
-                  DO JSP=1,NSPEC2
-                    SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
-                  ENDDO
-                ENDDO
-              ENDIF
-            ENDDO
+  IF (NPROC > 0) THEN
+    DO JFIE=1,NS3D
+      IF(NVA3D(JFIE) == 1)THEN
+        DO JLLOC=1,NFLEVL
+          ILEV=MYLEVS(JLLOC)
+          DO JSP=1,NSPEC2
+            SPA3(JLLOC,JSP,JFIE)=ZSPA3(ILEV,NVAINDX(JSP),JFIE)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
 
-            IF (NPSP.EQ.1) THEN
-              DO JFIE=1,NS2D
-                IF(NVA2D(JFIE).EQ.1)THEN
-                  DO JSP=1,NSPEC2
-                    SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
-                  ENDDO
-                ENDIF
-              ENDDO
-            ENDIF
+    IF (NPSP == 1) THEN
+      DO JFIE=1,NS2D
+        IF(NVA2D(JFIE) == 1)THEN
+          DO JSP=1,NSPEC2
+            SPA2(JSP,JFIE)=ZSPA2(NVAINDX(JSP),JFIE)
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF
 
-            DO JFIE=1,2
-              DO JLLOC=1,NFLEVL
-                ILEV=MYLEVS(JLLOC)
-                IF(NVA1D(JFIE,ILEV).EQ.1)THEN
-                  SPA1(JLLOC,JFIE)=ZSPA1(ILEV,JFIE)
-                ELSEIF (LL2DIMO) THEN
-                  SPA1(JLLOC,JFIE)=0.0
-                ENDIF
-              ENDDO
-            ENDDO
-          ENDIF
+    DO JFIE=1,2
+      DO JLLOC=1,NFLEVL
+        ILEV=MYLEVS(JLLOC)
+        IF(NVA1D(JFIE,ILEV) == 1)THEN
+          SPA1(JLLOC,JFIE)=ZSPA1(ILEV,JFIE)
+        ELSEIF (LL2DIMO) THEN
+          SPA1(JLLOC,JFIE)=_ZERO_
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
 
 !     Security
-          IF (MYSETW.EQ.NPROCM(0)) THEN
-            SPVOR(1:NFLEVL,NESM0(0))=0.
-            SPDIV(1:NFLEVL,NESM0(0))=0.
-          ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(1:NFLEVL,NESM0(0))=_ZERO_
+    SPDIV(1:NFLEVL,NESM0(0))=_ZERO_
+  ENDIF
 
-          RETURN
-        END SUBROUTINE ECAININAD_ARRAY
-      END MODULE YEMECAIN
+  RETURN
+  END SUBROUTINE ECAININAD_ARRAY
+  END MODULE YEMECAIN

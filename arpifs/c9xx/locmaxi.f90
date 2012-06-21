@@ -1,6 +1,8 @@
-      SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
+SUBROUTINE LOCMAXI(KLAT,KLON,PREL)
 
-      USE YOMCLI   , ONLY : LGLOBE
+#include "tsmbkind.h"
+
+USE YOMCLI   , ONLY : LGLOBE
 #ifdef DOC
 !     PURPOSE.
 !     --------
@@ -34,8 +36,23 @@
 !     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu locmaxila)
 
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PREL(KLON,KLAT),ZMAX(KLON,3)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLAT
+INTEGER_M :: KLON
+
+
+REAL_B :: PREL(KLON,KLAT),ZMAX(KLON,3)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IC, IIC, IIM, IIP, IJI1, IJI2, IJJ1, IJJ2, IM, IP, J, JJ
+
+!     LOCAL REAL SCALARS
+REAL_B :: UMZEPS, ZEPS
+
 
 ! ZEPS controls a very slight recursive smoothing which is applied to get
 ! a number of peaks different from zero when the orography is duplicated.
@@ -45,74 +62,75 @@
 ! The degradation of the data is negligible as long as ZEPS is less than
 ! 1.E-3 (a few meters of error on the mountain elevation)
 
-      ZEPS=1.E-3
-      UMZEPS=1.-4.*ZEPS
+ZEPS=1.E-3_JPRB
+UMZEPS=_ONE_-4._JPRB*ZEPS
 
-      DO JJ=1,3
-        DO J=1,KLON
-          ZMAX(J,JJ)=0.
-        ENDDO
-      ENDDO
-      IF(LGLOBE) THEN
-        IJJ1=1
-        IJJ2=KLAT
-        IJI1=1
-        IJI2=KLON
-      ELSE
-        IJJ1=2
-        IJJ2=KLAT-1
-        IJI1=2
-        IJI2=KLON-1
-      ENDIF
+DO JJ=1,3
+  DO J=1,KLON
+    ZMAX(J,JJ)=_ZERO_
+  ENDDO
+ENDDO
+IF(LGLOBE) THEN
+  IJJ1=1
+  IJJ2=KLAT
+  IJI1=1
+  IJI2=KLON
+ELSE
+  IJJ1=2
+  IJJ2=KLAT-1
+  IJI1=2
+  IJI2=KLON-1
+ENDIF
 
-      DO JJ=IJJ1,IJJ2
+DO JJ=IJJ1,IJJ2
 
-        IP=MIN(JJ+1,KLAT)
-        IC=    JJ
-        IM=MAX(JJ-1,   1)
+  IP=MIN(JJ+1,KLAT)
+  IC=    JJ
+  IM=MAX(JJ-1,   1)
 !DIR$ IVDEP
 !OCL NOVREC
-        DO J=IJI1,IJI2
-          IIP=1+MOD(J       ,KLON)
-          IIC=J
-          IIM=1+MOD(J-2+KLON,KLON)
-          PREL(IIC,IC)= PREL(IIC,IC)*UMZEPS
-     &     + (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS
-        ENDDO
+  DO J=IJI1,IJI2
+    IIP=1+MOD(J       ,KLON)
+    IIC=J
+    IIM=1+MOD(J-2+KLON,KLON)
+    PREL(IIC,IC)= PREL(IIC,IC)*UMZEPS &
+     &+ (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS
+  ENDDO
 
-        DO J=IJI1,IJI2
-          IIP=1+MOD(J       ,KLON)
-          IIC=J
-          IIM=1+MOD(J-2+KLON,KLON)
-          IF (MAX(PREL(IIM,IM),PREL(IIC,IM),PREL(IIP,IM),
-     &     PREL(IIM,IC),             PREL(IIP,IC),
-     &     PREL(IIM,IP),PREL(IIC,IP),PREL(IIP,IP))
-     &     .LT.             PREL(IIC,IC)) THEN
-            ZMAX(J,3)=1.
-          ELSE
-            ZMAX(J,3)=0.
-          ENDIF
-        ENDDO
+  DO J=IJI1,IJI2
+    IIP=1+MOD(J       ,KLON)
+    IIC=J
+    IIM=1+MOD(J-2+KLON,KLON)
+    IF (MAX(PREL(IIM,IM),PREL(IIC,IM),PREL(IIP,IM),&
+     &PREL(IIM,IC),             PREL(IIP,IC),&
+     &PREL(IIM,IP),PREL(IIC,IP),PREL(IIP,IP))&
+     &<              PREL(IIC,IC)) THEN
+      ZMAX(J,3)=_ONE_
+    ELSE
+      ZMAX(J,3)=_ZERO_
+    ENDIF
+  ENDDO
 
-        IF (JJ.GT.2) THEN
-          DO J=1,KLON
-            PREL(J,JJ-2)=ZMAX(J,1)
-          ENDDO
-        ENDIF
+  IF (JJ > 2) THEN
+    DO J=1,KLON
+      PREL(J,JJ-2)=ZMAX(J,1)
+    ENDDO
+  ENDIF
 
-        DO J=1,KLON
-          ZMAX(J,1)=ZMAX(J,2)
-          ZMAX(J,2)=ZMAX(J,3)
-        ENDDO
+  DO J=1,KLON
+    ZMAX(J,1)=ZMAX(J,2)
+    ZMAX(J,2)=ZMAX(J,3)
+  ENDDO
 
-      ENDDO
+ENDDO
 
-      DO J=1,KLON
-        PREL(J,KLAT-1)=ZMAX(J,1)
-        PREL(J,KLAT  )=ZMAX(J,2)
-      ENDDO
+DO J=1,KLON
+  PREL(J,KLAT-1)=ZMAX(J,1)
+  PREL(J,KLAT  )=ZMAX(J,2)
+ENDDO
 
-      RETURN
-      END SUBROUTINE LOCMAXI
+RETURN
+END SUBROUTINE LOCMAXI
+
 
 

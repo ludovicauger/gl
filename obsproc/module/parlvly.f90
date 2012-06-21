@@ -1,6 +1,10 @@
-      MODULE PARLVLY
+MODULE PARLVLY
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 
 !*    PARLVLY - OBS. ERRORS VARIOUS PARAMETERS
@@ -12,9 +16,9 @@
 !     ----                    -------
 !     JPMXSTLV    MAX. NO. OF STANDARD PRES. LEVELS
 
-      INTEGER, PARAMETER :: JPMXSTLV=15 
-      INTEGER, PARAMETER :: JPMXLAYE=14 
+INTEGER_M, PARAMETER :: JPMXSTLV=15
+INTEGER_M, PARAMETER :: JPMXLAYE=14
 
 !-----------------------------------------------------------------------
 
-      END MODULE PARLVLY
+END MODULE PARLVLY

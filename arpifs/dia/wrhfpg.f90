@@ -1,53 +1,55 @@
-      SUBROUTINE WRHFPG(CDCONF)
+SUBROUTINE WRHFPG(CDCONF)
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NULFP01
-      USE YOMCT0   , ONLY : LFPART2  ,LCRAYPVP ,LAGHIS   ,LMESSP
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMDIM   , ONLY : NFLEVG   ,LGPQ     ,LGPL     ,LGPI     ,
-     &            LGPA     ,NFPPHYB  ,NFPDYNB
-      USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSDIR
-      USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
-     &            CNAMXDS  ,CNZ      ,CNT      ,CNU      ,CNV      ,
-     &            CNQ      ,CNVOR    ,CNDIV    ,CNW      ,CNS      ,
-     &            CNCLF    ,CNSP     ,CNFIS    ,CNLSM    ,CNSD     ,
-     &            CNSR     ,CNAL     ,CNVEG    ,CNSTL1   ,CNSTL2   ,
-     &            CNSTL3   ,CNSTL4   ,CNSWL1   ,CNSWL2   ,CNSWL3   ,
-     &            CNSWL4   ,CNTSN    ,CNISOR   ,CNANOR   ,CNSLOR   ,
-     &            CNLSRH   ,CNSRC    ,CNASQ    ,CNSKT    ,CNCSSH   ,
-     &            CNCSLH   ,CNXHCC   ,CNXMCC   ,CNXLCC   ,MNAMPDS
-      USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NFPPHY   ,
-     &            NFPCFU   ,NFPXFU   ,NDOMFP   ,LFPSPEC  ,LFPNORM  ,
-     &            LTRACEFP
-      USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
-      USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPRGPG  ,NFPRGPL
-      USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,
-     &            NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,
-     &            NEXPBFPP ,NFPXFLD  ,LIOFPD   ,LIOFPP
-      USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
-      USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
-      USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-      USE YOMFP4L  , ONLY : NFLDFPL  ,NBITFPL  ,NDOMFPL  ,NINDFPL  ,
-     &            RLEVFPL  ,NDYNFPL  ,NAUXFPL  ,NAUX3FPL ,NGT0FPL  ,
-     &            NGT03FPL ,NSPAFPL  ,NSPDFPL
-      USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,NINDFPP
-      USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPM ,MSEC3    ,
-     &            MSEC4    ,SSEC3    ,MSEC2GG  ,SSEC2    ,NGRBZ    ,
-     &            NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,NGRBSP   ,
-     &            NGRBVO   ,NGRBSTL1 ,NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,
-     &            NGRBCP   ,NGRBSF   ,NGRBSSHF ,NGRBSLHF ,NGRBLNSP ,
-     &            NGRBD    ,NGRBSDOR ,NGRBISOR ,NGRBANOR ,NGRBSLOR ,
-     &            NGRBSTL2 ,NGRBSWL2 ,NGRBLSM  ,NGRBSR   ,NGRBAL   ,
-     &            NGRBE    ,NGRBSTL3 ,NGRBSWL3 ,NGRBLCC  ,NGRBMCC  ,
-     &            NGRBHCC  ,NGRBSRC  ,NGRBVEG  ,NGRBRO   ,NGRBASQ  ,
-     &            NGRBLSRH ,NGRBSKT  ,NGRBSTL4 ,NGRBSWL4 ,NGRBTSN  ,
-     &            NGRBCSF  ,NGRBLSF  ,NGRBFSR  ,NGRBCLWC ,NGRBCIWC ,
-     &            NGRBCC
-      USE YOMDYN   , ONLY : NLOSP    ,TSTEP
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMOP    , ONLY : CFNPL    ,LINC
-      USE YOMFPOP  , ONLY : CFPFN
-      USE YOMCST   , ONLY : RG
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NULFP01
+USE YOMCT0   , ONLY : LFPART2  ,LCRAYPVP ,LAGHIS   ,LMESSP
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMDIM   , ONLY : NFLEVG   ,LGPQ     ,LGPL     ,LGPI     ,&
+            &LGPA     ,NFPPHYB  ,NFPDYNB
+USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSDIR
+USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,&
+            &CNAMXDS  ,CNZ      ,CNT      ,CNU      ,CNV      ,&
+            &CNQ      ,CNVOR    ,CNDIV    ,CNW      ,CNS      ,&
+            &CNCLF    ,CNSP     ,CNFIS    ,CNLSM    ,CNSD     ,&
+            &CNSR     ,CNAL     ,CNVEG    ,CNSTL1   ,CNSTL2   ,&
+            &CNSTL3   ,CNSTL4   ,CNSWL1   ,CNSWL2   ,CNSWL3   ,&
+            &CNSWL4   ,CNTSN    ,CNISOR   ,CNANOR   ,CNSLOR   ,&
+            &CNLSRH   ,CNSRC    ,CNASQ    ,CNSKT    ,CNCSSH   ,&
+            &CNCSLH   ,CNXHCC   ,CNXMCC   ,CNXLCC   ,MNAMPDS
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NFPPHY   ,&
+            &NFPCFU   ,NFPXFU   ,NDOMFP   ,LFPSPEC  ,LFPNORM  ,&
+            &LTRACEFP
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
+USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPRGPG  ,NFPRGPL
+USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,&
+            &NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,&
+            &NEXPBFPP ,NFPXFLD  ,LIOFPD   ,LIOFPP
+USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
+USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
+USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
+USE YOMFP4L  , ONLY : NFLDFPL  ,NBITFPL  ,NDOMFPL  ,NINDFPL  ,&
+            &RLEVFPL  ,NDYNFPL  ,NAUXFPL  ,NAUX3FPL ,NGT0FPL  ,&
+            &NGT03FPL ,NSPAFPL  ,NSPDFPL
+USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,NINDFPP
+USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPM ,MSEC3    ,&
+            &MSEC4    ,SSEC3    ,MSEC2GG  ,SSEC2    ,NGRBZ    ,&
+            &NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,NGRBSP   ,&
+            &NGRBVO   ,NGRBSTL1 ,NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,&
+            &NGRBCP   ,NGRBSF   ,NGRBSSHF ,NGRBSLHF ,NGRBLNSP ,&
+            &NGRBD    ,NGRBSDOR ,NGRBISOR ,NGRBANOR ,NGRBSLOR ,&
+            &NGRBSTL2 ,NGRBSWL2 ,NGRBLSM  ,NGRBSR   ,NGRBAL   ,&
+            &NGRBE    ,NGRBSTL3 ,NGRBSWL3 ,NGRBLCC  ,NGRBMCC  ,&
+            &NGRBHCC  ,NGRBSRC  ,NGRBVEG  ,NGRBRO   ,NGRBASQ  ,&
+            &NGRBLSRH ,NGRBSKT  ,NGRBSTL4 ,NGRBSWL4 ,NGRBTSN  ,&
+            &NGRBCSF  ,NGRBLSF  ,NGRBFSR  ,NGRBCLWC ,NGRBCIWC ,&
+            &NGRBCC
+USE YOMDYN   , ONLY : NLOSP    ,TSTEP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMOP    , ONLY : CFNPL    ,LINC
+USE YOMFPOP  , ONLY : CFPFN
+USE YOMCST   , ONLY : RG
 
 #ifdef DOC
 
@@ -103,25 +105,52 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+!     EXTERNAL REAL FUNCTIONS
+REAL_B, EXTERNAL :: SSUM
 
 
-      PARAMETER(JPMAXIND=400)
 
-      CHARACTER*1 CDCONF, CLP*1, CLPREF*8
-      CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN1, CLFPFN2, CLFPFN3, CLINC*4
-      CHARACTER CLFNISH*13, CLLEC*16, CLGG*16
-      REAL ZREAL (NFPD1,NFPXFLD),ZFPDAT((NFPMAX(1)+1)*(NFPMAX(1)+2))
-      REAL,ALLOCATABLE :: ZREALL(:,:)
-      INTEGER IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
-      INTEGER IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
-      INTEGER ILENF(JPOSDOM),ILENG(JPOSDOM),INUM
-      INTEGER INDARR(JPMAXIND)
-      INTEGER IGRIB((NFPMAX(1)+1)*(NFPMAX(1)+2))
-      INTEGER IGRIG(NLON(1)*NLAT(1))
-      INTEGER IWORD(2)
-      INTEGER INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM),
-     &     ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
+
+
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JPMAXIND
+
+PARAMETER(JPMAXIND=400)
+
+CHARACTER*1 CDCONF, CLP*1, CLPREF*8
+CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN1, CLFPFN2, CLFPFN3, CLINC*4
+CHARACTER CLFNISH*13, CLLEC*16, CLGG*16
+REAL_B :: ZREAL (NFPD1,NFPXFLD),ZFPDAT((NFPMAX(1)+1)*(NFPMAX(1)+2))
+REAL_B,ALLOCATABLE :: ZREALL(:,:)
+INTEGER_M :: IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
+INTEGER_M :: IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
+INTEGER_M :: ILENF(JPOSDOM),ILENG(JPOSDOM),INUM
+INTEGER_M :: INDARR(JPMAXIND)
+INTEGER_M :: IGRIB((NFPMAX(1)+1)*(NFPMAX(1)+2))
+INTEGER_M :: IGRIG(NLON(1)*NLAT(1))
+INTEGER_M :: IWORD(2)
+INTEGER_M :: INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM),&
+     &ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUX2, IAUX3, IBF, ICHUNKS, ID, IEF, IERR,&
+             &IFIELDST, IFIELM, IFLD, IFLDSCH, IFPD1L, &
+             &IGRIBCD, IINC, ILEN, ILEV, ILVMX, INBARI, &
+             &INBARP, INBIT, INF, INIMES, INP, IOFFSET, &
+             &IP, IREP, IRET, IRNO, IRNOLEN, ISPA2, ISPA3, &
+             &IST, ISTEP, IULFP1, IULFP2, IULFP3, IUNITGG, &
+             &JCH, JD, JF, JFLD, JI
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCFU, LLDYN, LLEXIST, LLMS, LLPAR, LLPHY,&
+           &LLSHGRIB, LLSURF, LLUA, LLUPPER, LLXFU
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZD1, ZD2, ZD3, ZD4, ZMEAN, ZSCALE
+
 
 
 !     IFIELDST : total number of fields to be extracted
@@ -145,214 +174,206 @@
 
 !     *       1.1 COMPUTE START POINTER FOR EACH SUBDOMAIN
 
-      IPTR(1)=1
-      DO JD=2,NFPDOM
-        IPTR(JD)=IPTR(JD-1)+NFPSIZEG(JD-1)
-      ENDDO
-      
+IPTR(1)=1
+DO JD=2,NFPDOM
+  IPTR(JD)=IPTR(JD-1)+NFPSIZEG(JD-1)
+ENDDO
+
 !     settings for each sub domain       
 
-      DO JD=1,NFPDOM
-        ILENF(JD) = (NFPMAX(JD)+1)*(NFPMAX(JD)+2)
-        ILENG(JD) = NLON(JD)*NLAT(JD)       
-      ENDDO
+DO JD=1,NFPDOM
+  ILENF(JD) = (NFPMAX(JD)+1)*(NFPMAX(JD)+2)
+  ILENG(JD) = NLON(JD)*NLAT(JD)
+ENDDO
 
 
 !     *       1.2 COMPUTE FIELD POINTERS
 
-      LLDYN=CDCONF.EQ.'E'.OR.CDCONF.EQ.'U'.OR.CDCONF.EQ.'Y'.OR.
-     &     CDCONF.EQ.'M'.OR.CDCONF.EQ.'Z'
-      LLPHY=CDCONF.EQ.'I'
+LLDYN=CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
+     &CDCONF == 'M'.OR.CDCONF == 'Z'
+LLPHY=CDCONF == 'I'
 
 
-      IF    (LLDYN) THEN
-        IFIELDST=NDYNFPL
-        DO JF=1,IFIELDST
-          IDFLDPTR(JF)=JF
-        ENDDO
-      ELSEIF(LLPHY) THEN
-        IFIELDST=NPHYFPB+NCFUFPB+NXFUFPB
-        DO JF=1,IFIELDST
-          IPFLDPTR(JF)=JF
-        ENDDO
-      ELSE
-        IFIELDST=0
-        WRITE(NULOUT,*) ' UNKNOWN CONFIGURATION'
-        CALL ABOR1('WRHFPG')
-      ENDIF
+IF    (LLDYN) THEN
+  IFIELDST=NDYNFPL
+  DO JF=1,IFIELDST
+    IDFLDPTR(JF)=JF
+  ENDDO
+ELSEIF(LLPHY) THEN
+  IFIELDST=NPHYFPB+NCFUFPB+NXFUFPB
+  DO JF=1,IFIELDST
+    IPFLDPTR(JF)=JF
+  ENDDO
+ELSE
+  IFIELDST=0
+  WRITE(NULOUT,*) ' UNKNOWN CONFIGURATION'
+  CALL ABOR1('WRHFPG')
+ENDIF
 
 !     * 1.3 COMPUTE NUMBER OF FIELDS TO BE WRITTEN OUT ON EACH FILE
 
-      DO JD=1,NFPDOM
-        IREC(JD)=0
-      ENDDO
+DO JD=1,NFPDOM
+  IREC(JD)=0
+ENDDO
 
-      DO JFLD=1, IFIELDST
-        IF (LLDYN) THEN
-          DO JD=1,NDOMFPL(JFLD)
-            IREC(NINDFPL(JD,JFLD))=IREC(NINDFPL(JD,JFLD))+1
-          ENDDO
-        ELSEIF(LLPHY) THEN
-          DO JD=1,NDOMFPP(JFLD)
-            IREC(NINDFPP(JD,JFLD))=IREC(NINDFPP(JD,JFLD))+1
-          ENDDO
-        ENDIF
-      ENDDO
+DO JFLD=1, IFIELDST
+  IF (LLDYN) THEN
+    DO JD=1,NDOMFPL(JFLD)
+      IREC(NINDFPL(JD,JFLD))=IREC(NINDFPL(JD,JFLD))+1
+    ENDDO
+  ELSEIF(LLPHY) THEN
+    DO JD=1,NDOMFPP(JFLD)
+      IREC(NINDFPP(JD,JFLD))=IREC(NINDFPP(JD,JFLD))+1
+    ENDDO
+  ENDIF
+ENDDO
 
 !     *       1.4 COMPUTE PREFIX FIELD NAME FOR UPPER AIR VARIABLES
 
-      ILVMX=0
-      IF (CDCONF.EQ.'E') THEN
-        CLP='P'
-        ILVMX=100000
-      ELSEIF (CDCONF.EQ.'U') THEN
-        CLP='H'
-        ILVMX=100000
-      ELSEIF (CDCONF.EQ.'Y') THEN
-        CLP='V'
-        ILVMX=1000
-      ELSEIF (CDCONF.EQ.'M') THEN
-        CLP='T'
-        ILVMX=1000
-      ELSEIF (CDCONF.EQ.'Z') THEN
-        CLP='S'
-        ILVMX=1000
-      ENDIF
+ILVMX=0
+IF (CDCONF == 'E') THEN
+  CLP='P'
+  ILVMX=100000
+ELSEIF (CDCONF == 'U') THEN
+  CLP='H'
+  ILVMX=100000
+ELSEIF (CDCONF == 'Y') THEN
+  CLP='V'
+  ILVMX=1000
+ELSEIF (CDCONF == 'M') THEN
+  CLP='T'
+  ILVMX=1000
+ELSEIF (CDCONF == 'Z') THEN
+  CLP='S'
+  ILVMX=1000
+ENDIF
 
 
 !     *       2. OPEN OUTPUT FILES
 !             --------------------
 
-      IREP=0
+IREP=0
 
-      IF (LAGHIS.AND.LLPHY.AND.(NPHYFPB+NXFUFPB).GT.0) THEN
-        ISTEP=NSTEP-1
-      ELSE
-        ISTEP=NSTEP
-      ENDIF
+IF (LAGHIS.AND.LLPHY.AND.(NPHYFPB+NXFUFPB) > 0) THEN
+  ISTEP=NSTEP-1
+ELSE
+  ISTEP=NSTEP
+ENDIF
 
-      IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
-        IERR=0
-        CLGG='PIxxxx000+0000'
-        IUNITGG=NULFP01
-        IF(LCRAYPVP) THEN
-          CALL ASNUNIT(IUNITGG,'-a PIxxxx000+0000 -Fmr:401:500:10',IERR)
-          IF (IERR.NE.0) THEN
-            WRITE(NULOUT,'(''ERROR ASSIGNING FILE'',A16)')CLGG
-            CALL ABOR1('WRHFPG')
-          ENDIF
-        ELSE
-          CALL INITMS(IUNITGG,'PIxxxx000+0000',0,0,IERR)
-          IF (IERR.LT.0) THEN
-            WRITE(NULOUT,'(''ERROR IN INITMS'',A16,1X,I3)')CLGG,IERR
-            CALL ABOR1('WRHFPG')
-          ENDIF
-        ENDIF
-        CALL OPENMS(IUNITGG,INDARR,JPMAXIND,0,IERR)  
-        IF (IERR.NE.0) THEN
-          WRITE(NULOUT,'(''ERROR OPENING FILE'',A16)')CLGG  
-          CALL ABOR1('WRHFPG')
-        ENDIF
+IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
+  IERR=0
+  CLGG='PIxxxx000+0000'
+  IUNITGG=NULFP01
+  IF(LCRAYPVP) THEN
+    CALL ASNUNIT(IUNITGG,'-a PIxxxx000+0000 -Fmr:401:500:10',IERR)
+    IF (IERR /= 0) THEN
+      WRITE(NULOUT,'(''ERROR ASSIGNING FILE'',A16)')CLGG
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ELSE
+    CALL INITMS(IUNITGG,'PIxxxx000+0000',0,0,IERR)
+    IF (IERR < 0) THEN
+      WRITE(NULOUT,'(''ERROR IN INITMS'',A16,1X,I3)')CLGG,IERR
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ENDIF
+  CALL OPENMS(IUNITGG,INDARR,JPMAXIND,0,IERR)
+  IF (IERR /= 0) THEN
+    WRITE(NULOUT,'(''ERROR OPENING FILE'',A16)')CLGG
+    CALL ABOR1('WRHFPG')
+  ENDIF
 
-        IF (LLPHY) THEN
-          ILEN=INDEX(CFNPL,' ')-1
-          CLFPFN3='PH'//CFNPL(3:ILEN)
-          INQUIRE(FILE=CLFPFN3,EXIST=LLEXIST)
-          IF( LLEXIST ) THEN
-            CALL PBOPEN(IULFP3,CLFPFN3,'a',IRET)
-          ELSE 
-            CALL PBOPEN(IULFP3,CLFPFN3,'w',IRET)
-          ENDIF           
-          IF (IRET.LT.0) THEN
-            WRITE(NULOUT,'(''ERROR OPENING FILE'',A16,I4)') 
-     &           CLFPFN3,IRET 
-            CALL ABOR1('WRHFPG')
-          ENDIF
-        ELSE
-          ILEN=INDEX(CFNPL,' ')-1
-          CLFPFN1=CLP(1:1)//'DY'//CFNPL(3:ILEN)
-          INQUIRE(FILE=CLFPFN1,EXIST=LLEXIST)
-          IF( LLEXIST ) THEN
-            CALL PBOPEN(IULFP1,CLFPFN1,'a',IRET)
-          ELSE 
-            CALL PBOPEN(IULFP1,CLFPFN1,'w',IRET)
-          ENDIF 
-          IF (IRET.LT.0) THEN
-            WRITE(NULOUT,'(''ERROR OPENING FILE '',A16,I4)')
-     &           CLFPFN1,IRET 
-            CALL ABOR1('WRHFPG')
-          ENDIF
+  IF (LLPHY) THEN
+    ILEN=INDEX(CFNPL,' ')-1
+    CLFPFN3='PH'//CFNPL(3:ILEN)
+    INQUIRE(FILE=CLFPFN3,EXIST=LLEXIST)
+    IF( LLEXIST ) THEN
+      CALL PBOPEN(IULFP3,CLFPFN3,'a',IRET)
+    ELSE
+      CALL PBOPEN(IULFP3,CLFPFN3,'w',IRET)
+    ENDIF
+    IF (IRET < 0) THEN
+      WRITE(NULOUT,'(''ERROR OPENING FILE'',A16,I4)') CLFPFN3,IRET
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ELSE
+    ILEN=INDEX(CFNPL,' ')-1
+    CLFPFN1=CLP(1:1)//'DY'//CFNPL(3:ILEN)
+    INQUIRE(FILE=CLFPFN1,EXIST=LLEXIST)
+    IF( LLEXIST ) THEN
+      CALL PBOPEN(IULFP1,CLFPFN1,'a',IRET)
+    ELSE
+      CALL PBOPEN(IULFP1,CLFPFN1,'w',IRET)
+    ENDIF
+    IF (IRET < 0) THEN
+      WRITE(NULOUT,'(''ERROR OPENING FILE '',A16,I4)')CLFPFN1,IRET
+      CALL ABOR1('WRHFPG')
+    ENDIF
 
-          WRITE(NULOUT,
-     &     '(''WRHFPG: WRITE HOR. INTERP. FIELDS ON FILE '',A16)')
-     &     CLFPFN1
+    WRITE(NULOUT,&
+     &'(''WRHFPG: WRITE HOR. INTERP. FIELDS ON FILE '',A16)')&
+     &CLFPFN1
 
 !     write spectral gribheader in output-resolution 
 !     in preparation of LFPART2
-          CLFPFN2='SH'//CFNPL(3:ILEN)
-          INQUIRE(FILE=CLFPFN2,EXIST=LLEXIST)
-          IF( LLEXIST ) THEN
-            CALL PBOPEN(IULFP2,CLFPFN2,'a',IRET)
-          ELSE
-            CALL PBOPEN(IULFP2,CLFPFN2,'w',IRET)
-          ENDIF
-          IF (IRET.LT.0) THEN
-            WRITE(NULOUT,'(''ERROR OPENING FILE'',A16)')
-     &           CLFPFN2,IRET  
-            CALL ABOR1('WRHFPG')
-          ENDIF
-        ENDIF
+    CLFPFN2='SH'//CFNPL(3:ILEN)
+    INQUIRE(FILE=CLFPFN2,EXIST=LLEXIST)
+    IF( LLEXIST ) THEN
+      CALL PBOPEN(IULFP2,CLFPFN2,'a',IRET)
+    ELSE
+      CALL PBOPEN(IULFP2,CLFPFN2,'w',IRET)
+    ENDIF
+    IF (IRET < 0) THEN
+      WRITE(NULOUT,'(''ERROR OPENING FILE'',A16)')CLFPFN2,IRET
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ENDIF
 
-      ELSE
-        ISTEP=NSTEP
-        IF (LINC) THEN
-          IINC=NINT(REAL(ISTEP)*TSTEP/3600.)
-        ELSE
-          IINC=ISTEP
-        ENDIF
-        WRITE(CLINC,'(I4.4)') IINC
-        ILEN=INDEX(CFPFN(1),' ')-1
-        IF(LFPART2) THEN
-          CLFPFN3='GG'//CFPFN(1)(1:ILEN)//'+'//CLINC
-        ELSE
-          CLFPFN3=CLP(1:1)//'GG'//CFPFN(1)(1:ILEN)//'+'//CLINC
-        ENDIF
-        INQUIRE(FILE=CLFPFN3,EXIST=LLEXIST)
-        IF( LLEXIST ) THEN
-          CALL PBOPEN(IULFP3,CLFPFN3,'a',IRET)
-        ELSE 
-          CALL PBOPEN(IULFP3,CLFPFN3,'w',IRET)
-        ENDIF
-        IF (IRET.LT.0) THEN
-          WRITE(NULOUT,'(''ERROR OPENING FILE'',A16,I4)') 
-     &         CLFPFN3,IRET
-          CALL ABOR1('WRHFPG')
-        ENDIF
-        WRITE(NULOUT,
-     &   '(''WRHFPG: WRITE SURFACE GG FIELDS ON FILE '',A16)')
-     &   CLFPFN3
+ELSE
+  ISTEP=NSTEP
+  IF (LINC) THEN
+    IINC=NINT(REAL(ISTEP,JPRB)*TSTEP/3600._JPRB)
+  ELSE
+    IINC=ISTEP
+  ENDIF
+  WRITE(CLINC,'(I4.4)') IINC
+  ILEN=INDEX(CFPFN(1),' ')-1
+  IF(LFPART2) THEN
+    CLFPFN3='GG'//CFPFN(1)(1:ILEN)//'+'//CLINC
+  ELSE
+    CLFPFN3=CLP(1:1)//'GG'//CFPFN(1)(1:ILEN)//'+'//CLINC
+  ENDIF
+  INQUIRE(FILE=CLFPFN3,EXIST=LLEXIST)
+  IF( LLEXIST ) THEN
+    CALL PBOPEN(IULFP3,CLFPFN3,'a',IRET)
+  ELSE
+    CALL PBOPEN(IULFP3,CLFPFN3,'w',IRET)
+  ENDIF
+  IF (IRET < 0) THEN
+    WRITE(NULOUT,'(''ERROR OPENING FILE'',A16,I4)') CLFPFN3,IRET
+    CALL ABOR1('WRHFPG')
+  ENDIF
+  WRITE(NULOUT,'(''WRHFPG: WRITE SURFACE GG FIELDS ON FILE '',A16)')CLFPFN3
 
-        IF(.NOT.LFPART2) THEN
-          CLFPFN1=CLP(1:1)//'UA'//CFPFN(1)(1:ILEN)//'+'//CLINC
-          INQUIRE(FILE=CLFPFN1,EXIST=LLEXIST)
-          IF( LLEXIST ) THEN
-            CALL PBOPEN(IULFP1,CLFPFN1,'a',IRET)
-          ELSE 
-            CALL PBOPEN(IULFP1,CLFPFN1,'w',IRET)
-          ENDIF
-          IF (IRET.LT.0) THEN
-            WRITE(NULOUT,'(''ERROR OPENING FILE'',A16,I4)') 
-     &       CLFPFN1,IRET
-            CALL ABOR1('WRHFPG')
-          ENDIF
-          WRITE(NULOUT,
-     &     '(''WRHFPG: WRITE UPPER GG FIELDS ON FILE '',A16)') CLFPFN2
-        ENDIF
-      ENDIF
+  IF(.NOT.LFPART2) THEN
+    CLFPFN1=CLP(1:1)//'UA'//CFPFN(1)(1:ILEN)//'+'//CLINC
+    INQUIRE(FILE=CLFPFN1,EXIST=LLEXIST)
+    IF( LLEXIST ) THEN
+      CALL PBOPEN(IULFP1,CLFPFN1,'a',IRET)
+    ELSE
+      CALL PBOPEN(IULFP1,CLFPFN1,'w',IRET)
+    ENDIF
+    IF (IRET < 0) THEN
+      WRITE(NULOUT,'(''ERROR OPENING FILE'',A16,I4)') CLFPFN1,IRET
+      CALL ABOR1('WRHFPG')
+    ENDIF
+    WRITE(NULOUT,'(''WRHFPG: WRITE UPPER GG FIELDS ON FILE '',A16)') CLFPFN2
+  ENDIF
+ENDIF
 
-      INBARP = NFPDYNB+NFPPHY+NFPCFU+NFPXFU
-      INIMES = 0
-      INBARI = 0
+INBARP = NFPDYNB+NFPPHY+NFPCFU+NFPXFU
+INIMES = 0
+INBARI = 0
 
 
 !     *       3. UPDATE
@@ -364,19 +385,19 @@
 !     *       4. EXTRACT AND COPY FIELDS
 !     -----------------------
 
-      IF (LFPNORM) THEN
-        WRITE(NULOUT,FMT='('' FULL-POS NORMS'')')
-      ENDIF
+IF (LFPNORM) THEN
+  WRITE(NULOUT,FMT='('' FULL-POS NORMS'')')
+ENDIF
 
 
 !     *       4.2 LOOP ON PACKETS OF FIELDS
 
-      IFLDSCH=NFPXFLD
-      ICHUNKS=(IFIELDST-1)/IFLDSCH+1
-      CHUNK_LOOP:DO JCH=1,ICHUNKS
-        IBF=(JCH-1)*IFLDSCH+1
-        IEF=MIN(JCH*IFLDSCH,IFIELDST)
-        INF=IEF-IBF+1
+IFLDSCH=NFPXFLD
+ICHUNKS=(IFIELDST-1)/IFLDSCH+1
+CHUNK_LOOP:DO JCH=1,ICHUNKS
+  IBF=(JCH-1)*IFLDSCH+1
+  IEF=MIN(JCH*IFLDSCH,IFIELDST)
+  INF=IEF-IBF+1
 
 !     -??? all previous code is DM-global and made on (iproca=1,iprocb=1) only.
 !          -> distribute quantities on all processors.
@@ -384,600 +405,574 @@
 
 !     4.2.1 Extract fields
 
-        IST=0
-        IF (LMESSP) THEN
-          IFPD1L=NFPRGPL
-          IF (LLDYN.OR.LLPHY) THEN
-            ALLOCATE(ZREALL(IFPD1L,NFPXFLD))
-          ENDIF
-          IF    (LLDYN) THEN
-            CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
-     &               GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,
-     &               NPCKFFPD,NEXPBFPD,ZREALL,IFPD1L,1,.TRUE.)
-          ELSEIF(LLPHY) THEN
-            CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
-     &               GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,
-     &               NPCKFFPP,NEXPBFPP,ZREALL,IFPD1L,1,.TRUE.)
-          ENDIF
-        ELSE
-          IF    (LLDYN) THEN
-            CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
-     &               GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,
-     &               NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,1,.TRUE.)
-          ELSEIF(LLPHY) THEN
-            CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
-     &               GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,
-     &               NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,1,.TRUE.)
-          ENDIF
-        ENDIF
+  IST=0
+  IF (LMESSP) THEN
+    IFPD1L=NFPRGPL
+    IF (LLDYN.OR.LLPHY) THEN
+      ALLOCATE(ZREALL(IFPD1L,NFPXFLD))
+    ENDIF
+    IF    (LLDYN) THEN
+      CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,&
+       &GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,&
+       &NPCKFFPD,NEXPBFPD,ZREALL,IFPD1L,1,.TRUE.)
+    ELSEIF(LLPHY) THEN
+      CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,&
+       &GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,&
+       &NPCKFFPP,NEXPBFPP,ZREALL,IFPD1L,1,.TRUE.)
+    ENDIF
+  ELSE
+    IF    (LLDYN) THEN
+      CALL EXTFPF(INF,INF,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,&
+       &GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,&
+       &NPCKFFPD,NEXPBFPD,ZREAL,NFPD1,1,.TRUE.)
+    ELSEIF(LLPHY) THEN
+      CALL EXTFPF(INF,INF,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,&
+       &GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,&
+       &NPCKFFPP,NEXPBFPP,ZREAL,NFPD1,1,.TRUE.)
+    ENDIF
+  ENDIF
 !     -??? now communicate all local ZREALL to processor (iproca=1,iprocb=1),
 !          collect data in ZREAL (shift of IST in ZREAL), then deallocate
 !          ZREALL.
-        IF (LMESSP) DEALLOCATE(ZREALL)
+  IF (LMESSP) DEALLOCATE(ZREALL)
 
-        IF( LTRACEFP.AND.LLDYN ) THEN
-          WRITE(NULOUT,*) 
-     &     'NFPDYNB= ',NFPDYNB,' IBF= ',IBF,' IST= ',IST
-        ENDIF
+  IF( LTRACEFP.AND.LLDYN ) THEN
+    WRITE(NULOUT,*) 'NFPDYNB= ',NFPDYNB,' IBF= ',IBF,' IST= ',IST
+  ENDIF
 
 !     4.2.4 Loop on fields in a packet to write out on output files
 
-        IF (LLDYN) THEN
+  IF (LLDYN) THEN
 
-          ISPA2=NGT0FPL-NGT03FPL
-          ISPA3=NSPAFPL-ISPA2
-          IAUX2=NAUXFPL-NAUX3FPL
-          IAUX3=NAUX3FPL
+    ISPA2=NGT0FPL-NGT03FPL
+    ISPA3=NSPAFPL-ISPA2
+    IAUX2=NAUXFPL-NAUX3FPL
+    IAUX3=NAUX3FPL
 
-          DYNFLD_LOOP:DO JFLD=IBF,IEF
-            IFIELM=JFLD-IBF+1
-            IFLD=NFLDFPL(JFLD)
-            INBIT=NBITFPL(JFLD)
-            LLUPPER=LLDYN.AND.
-     &       ( (JFLD.LE.ISPA3+NSPDFPL).OR.
-     &       (JFLD.GT.ISPA3+NSPDFPL+ISPA2.AND.
-     &       JFLD.LE.ISPA3+NSPDFPL+ISPA2+IAUX3) )
-            LLSURF=LLDYN.AND..NOT.LLUPPER
-            IF (LLUPPER) THEN
-              IF (CLP.EQ.'V') THEN
+    DYNFLD_LOOP:DO JFLD=IBF,IEF
+      IFIELM=JFLD-IBF+1
+      IFLD=NFLDFPL(JFLD)
+      INBIT=NBITFPL(JFLD)
+      LLUPPER=LLDYN.AND.&
+       &( (JFLD <= ISPA3+NSPDFPL).OR.&
+       &(JFLD > ISPA3+NSPDFPL+ISPA2.AND.&
+       &JFLD <= ISPA3+NSPDFPL+ISPA2+IAUX3) )
+      LLSURF=LLDYN.AND..NOT.LLUPPER
+      IF (LLUPPER) THEN
+        IF (CLP == 'V') THEN
 !     Potential vorticity levels are written in deci-PVU :
-                ILEV=NINT(RLEVFPL(JFLD)*10000000.)
-              ELSE
-                ILEV=NINT(RLEVFPL(JFLD))
-              ENDIF
-            ELSE
-              ILEV=1
-            ENDIF
+          ILEV=NINT(RLEVFPL(JFLD)*10000000._JPRB)
+        ELSE
+          ILEV=NINT(RLEVFPL(JFLD))
+        ENDIF
+      ELSE
+        ILEV=1
+      ENDIF
 
-            SUBDO1_LOOP:DO JD=1,NDOMFPL(JFLD)
-              ID=NINDFPL(JD,JFLD)
-              IP=IPTR(NINDFPL(JD,JFLD))
-        
+      SUBDO1_LOOP:DO JD=1,NDOMFPL(JFLD)
+        ID=NINDFPL(JD,JFLD)
+        IP=IPTR(NINDFPL(JD,JFLD))
+
 !     WRITE OUT upper air fields or surface fields on model level 1
 !     NORMS 
 
-              IF (LFPNORM) THEN
-                IF (CFPFMT.EQ.'GAUSS'.OR.
-     &           (CFPFMT.EQ.'MODEL')) THEN
-                  INP=NFPRGPG
-                ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0).OR.
-     &           (CFPFMT.EQ.'MODEL')) THEN   
-                  INP=NLAT(1)*NLON(1)
-                ELSE
-                  INP=NFPSIZEG(ID)
-                ENDIF
-                ZMEAN=SSUM(INP,ZREAL(IP,IFIELM),1)/REAL(INP) 
+        IF (LFPNORM) THEN
+          IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL')) THEN
+            INP=NFPRGPG
+          ELSEIF ((CFPFMT == 'LELAM'.AND.NDOMFP /= 0).OR.&
+           &(CFPFMT == 'MODEL')) THEN   
+            INP=NLAT(1)*NLON(1)
+          ELSE
+            INP=NFPSIZEG(ID)
+          ENDIF
+          ZMEAN=SSUM(INP,ZREAL(IP,IFIELM),1)/REAL(INP,JPRB)
 
-                IF ((CLP.EQ.'P'.OR.CLP.EQ.'H').AND.LLUPPER) THEN
-                  WRITE(NULOUT,
-     &             FMT='(1X, A1,I5.5,A12,''/'',A7,'' : '',
-     &             E21.15)')
-     &             CLP,MOD(ILEV,ILVMX),CNAM3DS(IFLD),
-     &             CFPDOM(ID),ZMEAN
-                ELSEIF (LLUPPER) THEN
-                  WRITE(NULOUT,
-     &             FMT='(1X,A6,A1,I3.3,A12,''/'',A7,'' : '',
-     &             E21.15)') 'UPPER ',CLP,MOD(ILEV,ILVMX),
-     &             CNAM3DS(IFLD),CFPDOM(ID),ZMEAN
-                ELSEIF(LLSURF) THEN
-                  WRITE(NULOUT,
-     &             FMT='(1X,A5,A16,''/'',A7,'' : '',
-     &             E21.15)') 'SURF ',CNAM2DS(IFLD),
-     &             CFPDOM(ID),ZMEAN
-                ENDIF
-              ENDIF
+          IF ((CLP == 'P'.OR.CLP == 'H').AND.LLUPPER) THEN
+            WRITE(NULOUT,&
+             &FMT='(1X, A1,I5.5,A12,''/'',A7,'' : '',&
+             &E21.15)')&
+             &CLP,MOD(ILEV,ILVMX),CNAM3DS(IFLD),&
+             &CFPDOM(ID),ZMEAN
+          ELSEIF (LLUPPER) THEN
+            WRITE(NULOUT,&
+             &FMT='(1X,A6,A1,I3.3,A12,''/'',A7,'' : '',&
+             &E21.15)') 'UPPER ',CLP,MOD(ILEV,ILVMX),&
+             &CNAM3DS(IFLD),CFPDOM(ID),ZMEAN
+          ELSEIF(LLSURF) THEN
+            WRITE(NULOUT,&
+             &FMT='(1X,A5,A16,''/'',A7,'' : '',&
+             &E21.15)') 'SURF ',CNAM2DS(IFLD),&
+             &CFPDOM(ID),ZMEAN
+          ENDIF
+        ENDIF
 
-              LLUA=.FALSE.
-              LLMS=.FALSE.
-              LLSHGRIB=.FALSE.
-              IOFFSET=17
-              IF (LLUPPER) THEN
+        LLUA=.FALSE.
+        LLMS=.FALSE.
+        LLSHGRIB=.FALSE.
+        IOFFSET=17
+        IF (LLUPPER) THEN
 !     CNAM3DS(IFLD) = character of 3D field  
-                IF (CNAM3DS(IFLD).EQ.CNZ) THEN 
-                  IGRIBCD = NGRBZ
-                ELSEIF(CNAM3DS(IFLD).EQ.CNT) THEN
-                  IGRIBCD = NGRBT 
-                  LLSHGRIB=.TRUE.
-                ELSEIF(CNAM3DS(IFLD).EQ.CNU) THEN
-                  IGRIBCD = NGRBU
-                ELSEIF(CNAM3DS(IFLD).EQ.CNV) THEN
-                  IGRIBCD = NGRBV
-                ELSEIF(CNAM3DS(IFLD).EQ.CNQ) THEN
-                  IGRIBCD = NGRBQ
-                  IF (LGPQ) THEN
-                    LLUA=.TRUE.
-                    IRNOLEN=IOFFSET
-                    IRNO=IRNOLEN+ILEV
-                  ENDIF  
-                ELSEIF(CNAM3DS(IFLD).EQ.CNW) THEN
-                  IGRIBCD = NGRBCLWC
-                  IF (LGPL) THEN
-                    LLUA=.TRUE.
-                    IRNOLEN=IOFFSET+NFLEVG+1
-                    IRNO=IRNOLEN+ILEV
-                  ENDIF 
-                ELSEIF(CNAM3DS(IFLD).EQ.CNS) THEN
-                  IGRIBCD = NGRBCIWC
-                  IF (LGPI) THEN
-                    LLUA=.TRUE.
-                    IRNOLEN=IOFFSET+2*(NFLEVG+1)
-                    IRNO=IRNOLEN+ILEV
-                  ENDIF
-                ELSEIF(CNAM3DS(IFLD).EQ.CNCLF) THEN
-                  IGRIBCD = NGRBCC
-                  IF (LGPA) THEN
-                    LLUA=.TRUE.
-                    IRNOLEN=IOFFSET+3*(NFLEVG+1)
-                    IRNO=IRNOLEN+ILEV
-                  ENDIF
-                ELSEIF(CNAM3DS(IFLD).EQ.CNVOR) THEN
-                  IGRIBCD = NGRBVO
-                ELSEIF(CNAM3DS(IFLD).EQ.CNDIV) THEN
-                  IGRIBCD = NGRBD
-                ELSE
-                  WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
-                  IF(IFLD.EQ.12.OR.IFLD.EQ.13) THEN
-                    CYCLE DYNFLD_LOOP
-                  ENDIF              
-                ENDIF
-                IF (CDCONF.EQ.'E') THEN
-                  CALL MODMSEC(IGRIBCD,ILEV/100,'GG','PL',ZFPDAT)
-                ELSEIF(CDCONF.EQ.'Z') THEN
-                  CALL MODMSEC(IGRIBCD,ILEV,'GG','ML',ZFPDAT)
-                ELSE
-                  WRITE(NULOUT,'(A)') 'GRIB HEADER NOT CORRECT 
-     &             IMPLEMENTED'
-                ENDIF
+          IF (CNAM3DS(IFLD) == CNZ) THEN
+            IGRIBCD = NGRBZ
+          ELSEIF(CNAM3DS(IFLD) == CNT) THEN
+            IGRIBCD = NGRBT
+            LLSHGRIB=.TRUE.
+          ELSEIF(CNAM3DS(IFLD) == CNU) THEN
+            IGRIBCD = NGRBU
+          ELSEIF(CNAM3DS(IFLD) == CNV) THEN
+            IGRIBCD = NGRBV
+          ELSEIF(CNAM3DS(IFLD) == CNQ) THEN
+            IGRIBCD = NGRBQ
+            IF (LGPQ) THEN
+              LLUA=.TRUE.
+              IRNOLEN=IOFFSET
+              IRNO=IRNOLEN+ILEV
+            ENDIF
+          ELSEIF(CNAM3DS(IFLD) == CNW) THEN
+            IGRIBCD = NGRBCLWC
+            IF (LGPL) THEN
+              LLUA=.TRUE.
+              IRNOLEN=IOFFSET+NFLEVG+1
+              IRNO=IRNOLEN+ILEV
+            ENDIF
+          ELSEIF(CNAM3DS(IFLD) == CNS) THEN
+            IGRIBCD = NGRBCIWC
+            IF (LGPI) THEN
+              LLUA=.TRUE.
+              IRNOLEN=IOFFSET+2*(NFLEVG+1)
+              IRNO=IRNOLEN+ILEV
+            ENDIF
+          ELSEIF(CNAM3DS(IFLD) == CNCLF) THEN
+            IGRIBCD = NGRBCC
+            IF (LGPA) THEN
+              LLUA=.TRUE.
+              IRNOLEN=IOFFSET+3*(NFLEVG+1)
+              IRNO=IRNOLEN+ILEV
+            ENDIF
+          ELSEIF(CNAM3DS(IFLD) == CNVOR) THEN
+            IGRIBCD = NGRBVO
+          ELSEIF(CNAM3DS(IFLD) == CNDIV) THEN
+            IGRIBCD = NGRBD
+          ELSE
+            WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
+            IF(IFLD == 12.OR.IFLD == 13) THEN
+              CYCLE DYNFLD_LOOP
+            ENDIF
+          ENDIF
+          IF (CDCONF == 'E') THEN
+            CALL MODMSEC(IGRIBCD,ILEV/100,'GG','PL',ZFPDAT)
+          ELSEIF(CDCONF == 'Z') THEN
+            CALL MODMSEC(IGRIBCD,ILEV,'GG','ML',ZFPDAT)
+          ELSE
+            WRITE(NULOUT,'(A)') 'GRIB HEADER NOT CORRECT IMPLEMENTED'
+          ENDIF
 !     CALL GRSDBG(1)
-                CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,
-     &           MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),
-     &           IWORD(1),'C',IERR)
-                IF (IERR.GT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR GRIBEX ',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-                WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD  
+          CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,&
+           &MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),&
+           &IWORD(1),'C',IERR)
+          IF (IERR > 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+          WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
 
-                IF( (CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.
-     &           LFPSPEC.AND.LLUA ) THEN
-                  CALL WRITMS(IUNITGG,IWORD(1),1,IRNOLEN,0,0,IERR)
-                  CALL WRITMS(IUNITGG,IGRIG,IWORD(1),IRNO,0,0,IERR)
-                ELSE
-                  CALL PBWRITE(IULFP1,IGRIG,IWORD(1)*NINTLEN,IERR)
-                ENDIF
-                IF (IERR.LT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR PBWRITE/WRITMS ',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF 
+          IF( (CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.&
+           &LFPSPEC.AND.LLUA ) THEN
+            CALL WRITMS(IUNITGG,IWORD(1),1,IRNOLEN,0,0,IERR)
+            CALL WRITMS(IUNITGG,IGRIG,IWORD(1),IRNO,0,0,IERR)
+          ELSE
+            CALL PBWRITE(IULFP1,IGRIG,IWORD(1)*NINTLEN,IERR)
+          ENDIF
+          IF (IERR < 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBWRITE/WRITMS ',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
 
 !     WRITE ONE ARBITRARY FIELD AS SPECTRAL OUTPUT 
 !     (GRIBHEADER USED IN LFPART2) 
 
-                IF ( LLSHGRIB.AND.ILEV.EQ.1.AND.LFPSPEC ) THEN
-            
-                  DO JI=1,ILENF(1)
-                    ZFPDAT(JI) = 1.0
-                  ENDDO
-                  CALL MODMSEC(NGRBT,1,'SH','ML',ZFPDAT)
-                  CALL GRIBEX(MSEC0,MSEC1,MSEC2SPM,SSEC2,MSEC3,SSEC3,
-     &             MSEC4,ZFPDAT,ILENF(JD),IGRIB,ILENF(JD),
-     &             IWORD(1),'C',IERR)
-                  IF (IERR.GT.0) THEN
-                    WRITE(NULOUT,'(A,I3)')
-     &               ' RETURN CODE FOR GRIBEX ',IERR
-                    CALL ABOR1('WRHFPG')
-                  ENDIF
-                  CALL PBWRITE(IULFP2,IGRIB,IWORD(1)*NINTLEN,IERR)
-                  IF (IERR.LT.0) THEN
-                    WRITE(NULOUT,'(A,I3)')
-     &               ' RETURN CODE FOR PBWRITE',IERR
-                    CALL ABOR1('WRHFPG')
-                  ENDIF
-                  WRITE(NULOUT,*) ' SH GRIBHEADER WRITTEN '      
-                ENDIF
+          IF ( LLSHGRIB.AND.ILEV == 1.AND.LFPSPEC ) THEN
+
+            DO JI=1,ILENF(1)
+              ZFPDAT(JI) = _ONE_
+            ENDDO
+            CALL MODMSEC(NGRBT,1,'SH','ML',ZFPDAT)
+            CALL GRIBEX(MSEC0,MSEC1,MSEC2SPM,SSEC2,MSEC3,SSEC3,&
+             &MSEC4,ZFPDAT,ILENF(JD),IGRIB,ILENF(JD),&
+             &IWORD(1),'C',IERR)
+            IF (IERR > 0) THEN
+              WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+              CALL ABOR1('WRHFPG')
+            ENDIF
+            CALL PBWRITE(IULFP2,IGRIB,IWORD(1)*NINTLEN,IERR)
+            IF (IERR < 0) THEN
+              WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBWRITE',IERR
+              CALL ABOR1('WRHFPG')
+            ENDIF
+            WRITE(NULOUT,*) ' SH GRIBHEADER WRITTEN '
+          ENDIF
 
 
-              ELSEIF(LLSURF) THEN
+        ELSEIF(LLSURF) THEN
 !     CNAM2DS(IFLD) = character of 2D field 
-                IF (CNAM2DS(IFLD).EQ.CNSP) THEN
-                  IF( NLOSP.EQ.1 ) THEN 
-                    IGRIBCD = NGRBLNSP
-                  ELSE 
-                    IGRIBCD = NGRBSP
-                  ENDIF
-                ELSEIF(CNAM2DS(IFLD).EQ.CNFIS) THEN
+          IF (CNAM2DS(IFLD) == CNSP) THEN
+            IF( NLOSP == 1 ) THEN
+              IGRIBCD = NGRBLNSP
+            ELSE
+              IGRIBCD = NGRBSP
+            ENDIF
+          ELSEIF(CNAM2DS(IFLD) == CNFIS) THEN
 !     interpolated(from input resolution) surface geop.
-                  IGRIBCD = NGRBZ
-                  LLMS=.TRUE.
-                  IRNO=3
-                ELSE
-                  WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
-                ENDIF
-                CALL MODMSEC(IGRIBCD,0,'GG','SFC',ZFPDAT)
-                CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,
-     &           MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),
-     &           IWORD(1),'C',IERR)
-                IF (IERR.GT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR GRIBEX ',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-                WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
+            IGRIBCD = NGRBZ
+            LLMS=.TRUE.
+            IRNO=3
+          ELSE
+            WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
+          ENDIF
+          CALL MODMSEC(IGRIBCD,0,'GG','SFC',ZFPDAT)
+          CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,&
+           &MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),&
+           &IWORD(1),'C',IERR)
+          IF (IERR > 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+          WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
 
-                IF( (CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.
-     &           LFPSPEC.AND.LLMS ) THEN
-                  CALL WRITMS(IUNITGG,IWORD(1),1,IRNO,0,0,IERR)
-                  CALL WRITMS(IUNITGG,IGRIG,IWORD(1),IRNO+1,0,0,IERR)
-                ELSE
-                  CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
-                ENDIF        
-                IF (IERR.LT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR PBWRITE/WRITMS',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF 
-              ENDIF
-            ENDDO SUBDO1_LOOP
-          ENDDO DYNFLD_LOOP
+          IF( (CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.&
+           &LFPSPEC.AND.LLMS ) THEN
+            CALL WRITMS(IUNITGG,IWORD(1),1,IRNO,0,0,IERR)
+            CALL WRITMS(IUNITGG,IGRIG,IWORD(1),IRNO+1,0,0,IERR)
+          ELSE
+            CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
+          ENDIF
+          IF (IERR < 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBWRITE/WRITMS',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+        ENDIF
+      ENDDO SUBDO1_LOOP
+    ENDDO DYNFLD_LOOP
 
-        ELSEIF (LLPHY) THEN
+  ELSEIF (LLPHY) THEN
 
-          PHYFLD_LOOP:DO JFLD=IBF,IEF
-            IFIELM=JFLD-IBF+1
-            IFLD=NFLDFPP(JFLD)
-            INBIT=NBITFPP(JFLD)
-            SUBDO2_LOOP:DO JD=1,NDOMFPP(JFLD)
-              ID=NINDFPP(JD,JFLD)
-              IP=IPTR(NINDFPP(JD,JFLD))
+    PHYFLD_LOOP:DO JFLD=IBF,IEF
+      IFIELM=JFLD-IBF+1
+      IFLD=NFLDFPP(JFLD)
+      INBIT=NBITFPP(JFLD)
+      SUBDO2_LOOP:DO JD=1,NDOMFPP(JFLD)
+        ID=NINDFPP(JD,JFLD)
+        IP=IPTR(NINDFPP(JD,JFLD))
 
-              LLPAR=NPHYFPB.GT.0.AND.JFLD.GT.0.AND.JFLD.LE.NPHYFPB
-              LLCFU=NCFUFPB.GT.0.AND.
-     &         JFLD.GT.NPHYFPB.AND.JFLD.LE.NPHYFPB+NCFUFPB
-              LLXFU=NXFUFPB.GT.0.AND.
-     &         JFLD.GT.NPHYFPB+NCFUFPB.AND.
-     &         JFLD.LE.NPHYFPB+NCFUFPB+NXFUFPB
+        LLPAR=NPHYFPB > 0.AND.JFLD > 0.AND.JFLD <= NPHYFPB
+        LLCFU=NCFUFPB > 0.AND.JFLD > NPHYFPB.AND.JFLD <= NPHYFPB+NCFUFPB
+        LLXFU=NXFUFPB > 0.AND.&
+         &JFLD > NPHYFPB+NCFUFPB.AND.&
+         &JFLD <= NPHYFPB+NCFUFPB+NXFUFPB
 
 
 !     *       4.2.3   SCALINGS FOR ECMWF PHYSICS FIELDS
 
-              ZD1 = 0.07
-              ZD2 = 0.21
-              ZD3 = 0.72
-              ZD4 = 1.89
-              IF    (MNAMPDS(IFLD).EQ.NGRBSWL1 ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSD  ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBLSP ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBCP  ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSF  ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSWL2) THEN
-                ZSCALE = 1.0E-3*ZD1/ZD2
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSR  ) THEN
-                ZSCALE = 1./RG
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBE   ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSWL3) THEN
-                ZSCALE = 1.0E-3*ZD1/ZD3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSRC ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBRO  ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSWL4) THEN
-                ZSCALE = 1.0E-3*ZD1/ZD4
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBCSF ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBLSF ) THEN
-                ZSCALE = 1.0E-3
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBFSR ) THEN
-                ZSCALE = 1./RG
-              ELSEIF(MNAMPDS(IFLD).EQ.NGRBSDOR) THEN
-                ZSCALE = 1./RG
-              ELSE
-                ZSCALE = 1.0
-              ENDIF
-              IF(ZSCALE.NE.1.0) THEN
-                DO JF=IP,IP+NFPRGPG
-                  ZREAL(JF,IFIELM) = ZREAL(JF,IFIELM)*ZSCALE
-                ENDDO
-              ENDIF
+        ZD1 = 0.07_JPRB
+        ZD2 = 0.21_JPRB
+        ZD3 = 0.72_JPRB
+        ZD4 = 1.89_JPRB
+        IF    (MNAMPDS(IFLD) == NGRBSWL1 ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBSD  ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBLSP ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBCP  ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBSF  ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBSWL2) THEN
+          ZSCALE = 1.0E-3_JPRB*ZD1/ZD2
+        ELSEIF(MNAMPDS(IFLD) == NGRBSR  ) THEN
+          ZSCALE = _ONE_/RG
+        ELSEIF(MNAMPDS(IFLD) == NGRBE   ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBSWL3) THEN
+          ZSCALE = 1.0E-3_JPRB*ZD1/ZD3
+        ELSEIF(MNAMPDS(IFLD) == NGRBSRC ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBRO  ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBSWL4) THEN
+          ZSCALE = 1.0E-3_JPRB*ZD1/ZD4
+        ELSEIF(MNAMPDS(IFLD) == NGRBCSF ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBLSF ) THEN
+          ZSCALE = 1.0E-3_JPRB
+        ELSEIF(MNAMPDS(IFLD) == NGRBFSR ) THEN
+          ZSCALE = _ONE_/RG
+        ELSEIF(MNAMPDS(IFLD) == NGRBSDOR) THEN
+          ZSCALE = _ONE_/RG
+        ELSE
+          ZSCALE = _ONE_
+        ENDIF
+        IF(ZSCALE /= _ONE_) THEN
+          DO JF=IP,IP+NFPRGPG
+            ZREAL(JF,IFIELM) = ZREAL(JF,IFIELM)*ZSCALE
+          ENDDO
+        ENDIF
 !     Norms output 
-              IF (LFPNORM) THEN
-                IF (CFPFMT.EQ.'GAUSS'.OR.
-     &           ( CFPFMT.EQ.'MODEL')) THEN
-                  INP=NFPRGPG
-                ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0)) THEN
-                  INP=NLAT(1)*NLON(1)
-                ELSE
-                  INP=NFPSIZEG(ID)
-                ENDIF
-                ZMEAN=SSUM(INP,ZREAL(IP,IFIELM),1)/REAL(INP)
-                IF (LLPAR) THEN
-                  WRITE(NULOUT,FMT='(1X, A6,A4, A12,''/'',A7,'' : '',
-     &             E21.15)') 'LLPAR ',CNAMPDS(IFLD)(1:4),
-     &             CNAMPDS(IFLD)(5:),CFPDOM(ID),ZMEAN
-                ELSEIF (LLCFU) THEN
-                  WRITE(NULOUT,FMT='(1X,A6,A4, A12,''/'',A7,'' : '',
-     &             E21.15)') 'LLCFU ',CNAMCDS(IFLD)(1:4),
-     &             CNAMCDS(IFLD)(5:),CFPDOM(ID),ZMEAN
-                ELSEIF (LLXFU) THEN
-                  WRITE(NULOUT,FMT='(1X,A6,A4, A12,''/'',A7,'' : '',
-     &             E21.15)') 'LLXFU ',CNAMXDS(IFLD)(1:4),
-     &             CNAMXDS(IFLD)(5:),CFPDOM(ID),ZMEAN
-                ELSE
-                  WRITE(NULOUT,*) 
-     &             'INTERNAL ERROR IN WRHFP-NORMS PHYSICS'
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-              ENDIF
+        IF (LFPNORM) THEN
+          IF (CFPFMT == 'GAUSS'.OR.( CFPFMT == 'MODEL')) THEN
+            INP=NFPRGPG
+          ELSEIF ((CFPFMT == 'LELAM'.AND.NDOMFP /= 0)) THEN
+            INP=NLAT(1)*NLON(1)
+          ELSE
+            INP=NFPSIZEG(ID)
+          ENDIF
+          ZMEAN=SSUM(INP,ZREAL(IP,IFIELM),1)/REAL(INP,JPRB)
+          IF (LLPAR) THEN
+            WRITE(NULOUT,FMT='(1X, A6,A4, A12,''/'',A7,'' : '',&
+             &E21.15)') 'LLPAR ',CNAMPDS(IFLD)(1:4),&
+             &CNAMPDS(IFLD)(5:),CFPDOM(ID),ZMEAN
+          ELSEIF (LLCFU) THEN
+            WRITE(NULOUT,FMT='(1X,A6,A4, A12,''/'',A7,'' : '',&
+             &E21.15)') 'LLCFU ',CNAMCDS(IFLD)(1:4),&
+             &CNAMCDS(IFLD)(5:),CFPDOM(ID),ZMEAN
+          ELSEIF (LLXFU) THEN
+            WRITE(NULOUT,FMT='(1X,A6,A4, A12,''/'',A7,'' : '',&
+             &E21.15)') 'LLXFU ',CNAMXDS(IFLD)(1:4),&
+             &CNAMXDS(IFLD)(5:),CFPDOM(ID),ZMEAN
+          ELSE
+            WRITE(NULOUT,*) 'INTERNAL ERROR IN WRHFP-NORMS PHYSICS'
+            CALL ABOR1('WRHFPG')
+          ENDIF
+        ENDIF
 
-              LLMS=.FALSE.    
-              IF (LLPAR) THEN
+        LLMS=.FALSE.
+        IF (LLPAR) THEN
 !     CNAMPDS(IFLD)             
-                IF (CNAMPDS(IFLD).EQ.CNLSM) THEN 
-                  IGRIBCD = NGRBLSM 
-                ELSEIF (IFLD.EQ.2) THEN 
+          IF (CNAMPDS(IFLD) == CNLSM) THEN
+            IGRIBCD = NGRBLSM
+          ELSEIF (IFLD == 2) THEN
 !     surface geopotential in output resolution
 !     not used anymore, writing skipped
-                  IGRIBCD = NGRBZ
-                  LLMS=.TRUE.
-                  IRNO=1
-                  CYCLE SUBDO2_LOOP
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSD) THEN
-                  IGRIBCD = NGRBSD
+            IGRIBCD = NGRBZ
+            LLMS=.TRUE.
+            IRNO=1
+            CYCLE SUBDO2_LOOP
+          ELSEIF(CNAMPDS(IFLD) == CNSD) THEN
+            IGRIBCD = NGRBSD
 !     ELSEIF(IFLD.EQ.3) THEN
 !     surface temp. lev1 written to PH-file ( same as IFLD=5 )
 !     as we do not start from climate sfc temperature 
 !     IGRIBCD = NGRBSTL1
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSTL1) THEN
+          ELSEIF(CNAMPDS(IFLD) == CNSTL1) THEN
 !     interpolated(from input resolution) surface temp.lev1
-                  IGRIBCD = NGRBSTL1
-                  LLMS=.TRUE.
-                  IRNO=5
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSTL2) THEN
+            IGRIBCD = NGRBSTL1
+            LLMS=.TRUE.
+            IRNO=5
+          ELSEIF(CNAMPDS(IFLD) == CNSTL2) THEN
 !     interpolated(from input resolution) surface temp.lev2
-                  IGRIBCD = NGRBSTL2
-                  LLMS=.TRUE.
-                  IRNO=7
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSTL3) THEN
+            IGRIBCD = NGRBSTL2
+            LLMS=.TRUE.
+            IRNO=7
+          ELSEIF(CNAMPDS(IFLD) == CNSTL3) THEN
 !     interpolated(from input resolution) surface temp.lev3
-                  IGRIBCD = NGRBSTL3
-                  LLMS=.TRUE.
-                  IRNO=9
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSTL4) THEN
+            IGRIBCD = NGRBSTL3
+            LLMS=.TRUE.
+            IRNO=9
+          ELSEIF(CNAMPDS(IFLD) == CNSTL4) THEN
 !     interpolated(from input resolution) surface temp.lev4
-                  IGRIBCD = NGRBSTL4
-                  LLMS=.TRUE.
-                  IRNO=11
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSWL1) THEN
-                  IGRIBCD = NGRBSWL1
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSWL2) THEN
-                  IGRIBCD = NGRBSWL2
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSWL3) THEN
-                  IGRIBCD = NGRBSWL3
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSWL4) THEN
-                  IGRIBCD = NGRBSWL4
-                ELSEIF(CNAMPDS(IFLD).EQ.CNTSN) THEN
-                  IGRIBCD = NGRBTSN
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSKT) THEN
+            IGRIBCD = NGRBSTL4
+            LLMS=.TRUE.
+            IRNO=11
+          ELSEIF(CNAMPDS(IFLD) == CNSWL1) THEN
+            IGRIBCD = NGRBSWL1
+          ELSEIF(CNAMPDS(IFLD) == CNSWL2) THEN
+            IGRIBCD = NGRBSWL2
+          ELSEIF(CNAMPDS(IFLD) == CNSWL3) THEN
+            IGRIBCD = NGRBSWL3
+          ELSEIF(CNAMPDS(IFLD) == CNSWL4) THEN
+            IGRIBCD = NGRBSWL4
+          ELSEIF(CNAMPDS(IFLD) == CNTSN) THEN
+            IGRIBCD = NGRBTSN
+          ELSEIF(CNAMPDS(IFLD) == CNSKT) THEN
 !     interpolated(from input resolution) skin temperature
-                  IGRIBCD = NGRBSKT
-                  LLMS=.TRUE.
-                  IRNO=13
-                ELSEIF(CNAMPDS(IFLD).EQ.CNASQ) THEN
-                  IGRIBCD = NGRBASQ
-                  LLMS=.TRUE.
-                  IRNO=15
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSRC) THEN
-                  IGRIBCD = NGRBSRC
+            IGRIBCD = NGRBSKT
+            LLMS=.TRUE.
+            IRNO=13
+          ELSEIF(CNAMPDS(IFLD) == CNASQ) THEN
+            IGRIBCD = NGRBASQ
+            LLMS=.TRUE.
+            IRNO=15
+          ELSEIF(CNAMPDS(IFLD) == CNSRC) THEN
+            IGRIBCD = NGRBSRC
 !     fields that are not interpolated ( just copied from climates )
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSR) THEN
-                  IGRIBCD = NGRBSR
-                ELSEIF(CNAMPDS(IFLD).EQ.CNAL) THEN
-                  IGRIBCD = NGRBAL
-                ELSEIF(CNAMPDS(IFLD).EQ.CNVEG) THEN
-                  IGRIBCD = NGRBVEG         
-                ELSEIF(CNAMPDS(IFLD).EQ.CNISOR) THEN
-                  IGRIBCD = NGRBISOR
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSD) THEN
-                  IGRIBCD = NGRBSDOR 
-                ELSEIF(CNAMPDS(IFLD).EQ.CNANOR) THEN
-                  IGRIBCD = NGRBANOR 
-                ELSEIF(CNAMPDS(IFLD).EQ.CNSLOR) THEN
-                  IGRIBCD = NGRBSLOR
-                ELSEIF(CNAMPDS(IFLD).EQ.CNLSRH) THEN
-                  IGRIBCD = NGRBLSRH        
-                ELSE
-                  WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
-                ENDIF
+          ELSEIF(CNAMPDS(IFLD) == CNSR) THEN
+            IGRIBCD = NGRBSR
+          ELSEIF(CNAMPDS(IFLD) == CNAL) THEN
+            IGRIBCD = NGRBAL
+          ELSEIF(CNAMPDS(IFLD) == CNVEG) THEN
+            IGRIBCD = NGRBVEG
+          ELSEIF(CNAMPDS(IFLD) == CNISOR) THEN
+            IGRIBCD = NGRBISOR
+          ELSEIF(CNAMPDS(IFLD) == CNSD) THEN
+            IGRIBCD = NGRBSDOR
+          ELSEIF(CNAMPDS(IFLD) == CNANOR) THEN
+            IGRIBCD = NGRBANOR
+          ELSEIF(CNAMPDS(IFLD) == CNSLOR) THEN
+            IGRIBCD = NGRBSLOR
+          ELSEIF(CNAMPDS(IFLD) == CNLSRH) THEN
+            IGRIBCD = NGRBLSRH
+          ELSE
+            WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
+          ENDIF
 
 !     TO AVOID DRIFTING OROGRAPHY THE OROGRAPHY IN OUTPUT RESOL.
 !     WRITTEN HERE IS NOT USED, READING EXTERNAL SPOROG INSTEAD
 
-                CALL MODMSEC(IGRIBCD,0,'GG','SFC',ZFPDAT)
-                CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,
-     &           MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),
-     &           IWORD(1),'C',IERR)
-                IF (IERR.GT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR GRIBEX ',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-                WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
-                IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.
-     &           LFPSPEC.AND.LLMS) THEN
-                  CALL WRITMS(IUNITGG,IWORD(1),1,IRNO,0,0,IERR)
-                  CALL WRITMS(IUNITGG,IGRIG,IWORD(1),IRNO+1,0,0,IERR)
-                ELSE
-                  CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
-                ENDIF
-                IF (IERR.LT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR WRITMS/PBWRITE',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-              ELSEIF (LLCFU) THEN
+          CALL MODMSEC(IGRIBCD,0,'GG','SFC',ZFPDAT)
+          CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,&
+           &MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),&
+           &IWORD(1),'C',IERR)
+          IF (IERR > 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+          WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
+          IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.&
+           &LFPSPEC.AND.LLMS) THEN
+            CALL WRITMS(IUNITGG,IWORD(1),1,IRNO,0,0,IERR)
+            CALL WRITMS(IUNITGG,IGRIG,IWORD(1),IRNO+1,0,0,IERR)
+          ELSE
+            CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
+          ENDIF
+          IF (IERR < 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR WRITMS/PBWRITE',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+        ELSEIF (LLCFU) THEN
 !     CNAMCDS(IFLD)
-                IF (CNAMCDS(IFLD).EQ.CNCSSH) THEN 
-                  IGRIBCD = NGRBSSHF
-                ELSEIF(CNAMCDS(IFLD).EQ.CNCSLH) THEN
-                  IGRIBCD = NGRBSLHF
-                ELSE
-                  WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
-                ENDIF
-                CALL MODMSEC(IGRIBCD,0,'GG','SFC',ZFPDAT)
+          IF (CNAMCDS(IFLD) == CNCSSH) THEN
+            IGRIBCD = NGRBSSHF
+          ELSEIF(CNAMCDS(IFLD) == CNCSLH) THEN
+            IGRIBCD = NGRBSLHF
+          ELSE
+            WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
+          ENDIF
+          CALL MODMSEC(IGRIBCD,0,'GG','SFC',ZFPDAT)
 !     CALL GRSDBG(1)
-                CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,
-     &           MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),
-     &           IWORD(1),'C',IERR)
-                IF (IERR.GT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR GRIBEX ',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-                WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
-          
-                CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
-                IF (IERR.LT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR PBWRITE',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
+          CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,&
+           &MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),&
+           &IWORD(1),'C',IERR)
+          IF (IERR > 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+          WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
 
-              ELSEIF (LLXFU) THEN
+          CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
+          IF (IERR < 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBWRITE',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+
+        ELSEIF (LLXFU) THEN
 !     CNAMXDS(IFLD)
-                IF (CNAMXDS(IFLD).EQ.CNXHCC) THEN 
-                  IGRIBCD = NGRBHCC 
-                ELSEIF(CNAMXDS(IFLD).EQ.CNXMCC) THEN
-                  IGRIBCD = NGRBMCC
-                ELSEIF(CNAMXDS(IFLD).EQ.CNXLCC) THEN
-                  IGRIBCD = NGRBLCC
-                ELSE
-                  WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
-                ENDIF
-          
-                CALL MODMSEC(IGRIBCD,ILEV,'GG','SFC',ZFPDAT)
-                CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,
-     &           MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),
-     &           IWORD(1),'C',IERR)
+          IF (CNAMXDS(IFLD) == CNXHCC) THEN
+            IGRIBCD = NGRBHCC
+          ELSEIF(CNAMXDS(IFLD) == CNXMCC) THEN
+            IGRIBCD = NGRBMCC
+          ELSEIF(CNAMXDS(IFLD) == CNXLCC) THEN
+            IGRIBCD = NGRBLCC
+          ELSE
+            WRITE(NULOUT,*) 'GRIBCODE NOT FOUND, IFLD= ',IFLD
+          ENDIF
 
-                IF (IERR.GT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR GRIBEX ',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
-                WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
-          
-                CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
-                IF (IERR.LT.0) THEN
-                  WRITE(NULOUT,'(A,I3)')
-     &             ' RETURN CODE FOR PBWRITE',IERR
-                  CALL ABOR1('WRHFPG')
-                ENDIF
+          CALL MODMSEC(IGRIBCD,ILEV,'GG','SFC',ZFPDAT)
+          CALL GRIBEX(MSEC0,MSEC1,MSEC2GG,SSEC2,MSEC3,SSEC3,&
+           &MSEC4,ZREAL(IP,IFIELM),ILENG(JD),IGRIG,ILENG(JD),&
+           &IWORD(1),'C',IERR)
 
-              ELSE
-                WRITE(NULOUT,*) 
-     &           'INTERNAL ERROR IN WRHFP-WRITE PHYSICS'
-                CALL ABOR1('WRHFPG')
-              ENDIF
-        
+          IF (IERR > 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR GRIBEX ',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
+          WRITE(NULOUT,'(A,I3)') 'GRIBCODE WRITTEN ',IGRIBCD
 
-            ENDDO SUBDO2_LOOP
-          ENDDO PHYFLD_LOOP
+          CALL PBWRITE(IULFP3,IGRIG,IWORD(1)*NINTLEN,IERR)
+          IF (IERR < 0) THEN
+            WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBWRITE',IERR
+            CALL ABOR1('WRHFPG')
+          ENDIF
 
+        ELSE
+          WRITE(NULOUT,*) 'INTERNAL ERROR IN WRHFP-WRITE PHYSICS'
+          CALL ABOR1('WRHFPG')
         ENDIF
 
-      ENDDO CHUNK_LOOP 
+
+      ENDDO SUBDO2_LOOP
+    ENDDO PHYFLD_LOOP
+
+  ENDIF
+
+ENDDO CHUNK_LOOP
 
 
 !     *       5. CLOSE OUTPUT FILES
 !     ------------------
 
-      IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
-        CALL CLOSMS(IUNITGG,IERR)
-        IF (IERR.LT.0) THEN
-          WRITE(NULOUT,'(A,I3)')
-     &         ' RETURN CODE FOR CLOSMS',IERR
+IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
+  CALL CLOSMS(IUNITGG,IERR)
+  IF (IERR < 0) THEN
+    WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR CLOSMS',IERR
+    CALL ABOR1('WRHFPG')
+  ENDIF
+  IF( NFPDOM == 1.AND.LLDYN ) THEN
+    IF( .NOT.LFPART2 ) THEN
+      CALL PBCLOSE(IULFP1,IERR)
+      IF (IERR < 0) THEN
+        WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBCLOSE',IERR
+        CALL ABOR1('WRHFPG')
+      ENDIF
+    ENDIF
+    CALL PBCLOSE(IULFP2,IERR)
+    IF (IERR < 0) THEN
+      WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBCLOSE',IERR
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ENDIF
+  IF( NFPDOM == 1.AND.LLPHY ) THEN
+    CALL PBCLOSE(IULFP3,IERR)
+    IF (IERR < 0) THEN
+      WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBCLOSE',IERR
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ENDIF
+ELSE
+  IF( NFPDOM == 1 ) THEN
+    IF( .NOT.LFPART2 ) THEN
+      CALL PBCLOSE(IULFP1,IERR)
+      IF (IERR < 0) THEN
+        WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBCLOSE',IERR
+        CALL ABOR1('WRHFPG')
+      ENDIF
+    ENDIF
+    CALL PBCLOSE(IULFP3,IERR)
+    IF (IERR < 0) THEN
+      WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBCLOSE',IERR
+      CALL ABOR1('WRHFPG')
+    ENDIF
+  ELSE
+    DO JD=1,NFPDOM
+      IF (IREC(JD) > 0) THEN
+        CALL PBCLOSE(IULFP(JD),IERR)
+        IF (IERR < 0) THEN
+          WRITE(NULOUT,'(A,I3)')' RETURN CODE FOR PBCLOSE',IERR
           CALL ABOR1('WRHFPG')
         ENDIF
-        IF( NFPDOM.EQ.1.AND.LLDYN ) THEN
-          IF( .NOT.LFPART2 ) THEN
-            CALL PBCLOSE(IULFP1,IERR)
-            IF (IERR.LT.0) THEN
-              WRITE(NULOUT,'(A,I3)')
-     &         ' RETURN CODE FOR PBCLOSE',IERR
-              CALL ABOR1('WRHFPG')
-            ENDIF
-          ENDIF
-          CALL PBCLOSE(IULFP2,IERR)
-          IF (IERR.LT.0) THEN
-            WRITE(NULOUT,'(A,I3)')
-     &       ' RETURN CODE FOR PBCLOSE',IERR
-            CALL ABOR1('WRHFPG')
-          ENDIF
-        ENDIF
-        IF( NFPDOM.EQ.1.AND.LLPHY ) THEN    
-          CALL PBCLOSE(IULFP3,IERR)
-          IF (IERR.LT.0) THEN
-            WRITE(NULOUT,'(A,I3)')
-     &       ' RETURN CODE FOR PBCLOSE',IERR
-            CALL ABOR1('WRHFPG')
-          ENDIF
-        ENDIF 
-      ELSE
-        IF( NFPDOM.EQ.1 ) THEN
-          IF( .NOT.LFPART2 ) THEN
-            CALL PBCLOSE(IULFP1,IERR)
-            IF (IERR.LT.0) THEN
-              WRITE(NULOUT,'(A,I3)')
-     &         ' RETURN CODE FOR PBCLOSE',IERR
-              CALL ABOR1('WRHFPG')
-            ENDIF 
-          ENDIF
-          CALL PBCLOSE(IULFP3,IERR)
-          IF (IERR.LT.0) THEN
-            WRITE(NULOUT,'(A,I3)')
-     &       ' RETURN CODE FOR PBCLOSE',IERR
-            CALL ABOR1('WRHFPG')
-          ENDIF            
-        ELSE  
-          DO JD=1,NFPDOM
-            IF (IREC(JD).GT.0) THEN
-              CALL PBCLOSE(IULFP(JD),IERR)
-              IF (IERR.LT.0) THEN
-                WRITE(NULOUT,'(A,I3)')
-     &           ' RETURN CODE FOR PBCLOSE',IERR
-                CALL ABOR1('WRHFPG')
-              ENDIF
-            ENDIF
-          ENDDO
-        ENDIF     
       ENDIF
+    ENDDO
+  ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE WRHFPG
+RETURN
+END SUBROUTINE WRHFPG

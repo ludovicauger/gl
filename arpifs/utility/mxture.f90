@@ -1,4 +1,4 @@
-      SUBROUTINE MXTURE(KLX,KVX,KVXS,KIX,KT,LDMT,PA,PB,PC,PY,PX)
+SUBROUTINE MXTURE(KLX,KVX,KVXS,KIX,KT,LDMT,PA,PB,PC,PY,PX)
 
 #ifdef DOC
 
@@ -101,24 +101,47 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIX
+INTEGER_M :: KLX
+INTEGER_M :: KT
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMT
+
+
 
 !     INPUT:
-      REAL PA(KVX,KLX)
-      REAL PB(KVX,KLX)
-      REAL PC(KVX,KLX)
-      REAL PY(KVXS,KLX,KIX)
+REAL_B :: PA(KVX,KLX)
+REAL_B :: PB(KVX,KLX)
+REAL_B :: PC(KVX,KLX)
+REAL_B :: PY(KVXS,KLX,KIX)
 !     OUTPUT:
-      REAL PX(KVXS,KLX,KIX)
+REAL_B :: PX(KVXS,KLX,KIX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IIX, IT, JI, JL, JV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBB, ZCC
+
 !      ----------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
 
-      IIX=KIX-MOD(KIX,2)
-      IT=MIN(3,MAX(-3,KT))
-      IF (KT.EQ.0.OR.KT.EQ.-1) IT=-2
+IIX=KIX-MOD(KIX,2)
+IT=MIN(3,MAX(-3,KT))
+IF (KT == 0.OR.KT == -1) IT=-2
 
 !      ----------------------------------------------------------------
 
@@ -126,296 +149,290 @@
 !              ------------------
 
 
-      IF (IT.EQ.-3) THEN
+IF (IT == -3) THEN
 
-        DO JI=1,IIX,2
-          DO JV=1,KVX
-            PX(JV,1,JI)=PY(JV,1,JI)
-            PX(JV,1,JI+1)=PY(JV,1,JI+1)
-          ENDDO
+  DO JI=1,IIX,2
+    DO JV=1,KVX
+      PX(JV,1,JI)=PY(JV,1,JI)
+      PX(JV,1,JI+1)=PY(JV,1,JI+1)
+    ENDDO
+  ENDDO
+  DO JI=IIX+1,KIX
+    DO JV=1,KVX
+      PX(JV,1,JI)=PY(JV,1,JI)
+    ENDDO
+  ENDDO
+
+  IF (KLX >= 2) THEN
+    DO JI=1,IIX,2
+      DO JV=1,KVX
+        ZBB=PB(JV,1)
+        PX(JV,2,JI)=PY(JV,2,JI)-ZBB*PX(JV,1,JI)
+        PX(JV,2,JI+1)=PY(JV,2,JI+1)-ZBB*PX(JV,1,JI+1)
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JV=1,KVX
+        ZBB=PB(JV,1)
+        PX(JV,2,JI)=PY(JV,2,JI)-ZBB*PX(JV,1,JI)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  IF (KLX >= 3) THEN
+    DO JI=1,IIX,2
+      DO JL=3,KLX
+        DO JV=1,KVX
+          ZBB=PB(JV,JL-1)
+          ZCC=PC(JV,JL-2)
+          PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL-1,JI)-ZCC*PX(JV,JL-2,JI)
+          PX(JV,JL,JI+1)=PY(JV,JL,JI+1)&
+           &-ZBB*PX(JV,JL-1,JI+1)-ZCC*PX(JV,JL-2,JI+1)
         ENDDO
-        DO JI=IIX+1,KIX
-          DO JV=1,KVX
-            PX(JV,1,JI)=PY(JV,1,JI)
-          ENDDO
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JL=3,KLX
+        DO JV=1,KVX
+          ZBB=PB(JV,JL-1)
+          ZCC=PC(JV,JL-2)
+          PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL-1,JI)-ZCC*PX(JV,JL-2,JI)
         ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.2) THEN
-          DO JI=1,IIX,2
-            DO JV=1,KVX
-              ZBB=PB(JV,1)
-              PX(JV,2,JI)=PY(JV,2,JI)-ZBB*PX(JV,1,JI)
-              PX(JV,2,JI+1)=PY(JV,2,JI+1)-ZBB*PX(JV,1,JI+1)
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JV=1,KVX
-              ZBB=PB(JV,1)
-              PX(JV,2,JI)=PY(JV,2,JI)-ZBB*PX(JV,1,JI)
-            ENDDO
-          ENDDO
-        ENDIF
+ELSEIF (IT == -2) THEN
 
-        IF (KLX.GE.3) THEN
-          DO JI=1,IIX,2
-            DO JL=3,KLX
-              DO JV=1,KVX
-                ZBB=PB(JV,JL-1)
-                ZCC=PC(JV,JL-2)
-                PX(JV,JL,JI)=PY(JV,JL,JI)
-     &           -ZBB*PX(JV,JL-1,JI)-ZCC*PX(JV,JL-2,JI)
-                PX(JV,JL,JI+1)=PY(JV,JL,JI+1)
-     &           -ZBB*PX(JV,JL-1,JI+1)-ZCC*PX(JV,JL-2,JI+1)
-              ENDDO
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JL=3,KLX
-              DO JV=1,KVX
-                ZBB=PB(JV,JL-1)
-                ZCC=PC(JV,JL-2)
-                PX(JV,JL,JI)=PY(JV,JL,JI)
-     &           -ZBB*PX(JV,JL-1,JI)-ZCC*PX(JV,JL-2,JI)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
+  DO JI=1,IIX,2
+    DO JV=1,KVX
+      PX(JV,1,JI)=PY(JV,1,JI)/PA(JV,1)
+      PX(JV,1,JI+1)=PY(JV,1,JI+1)/PA(JV,1)
+    ENDDO
+  ENDDO
+  DO JI=IIX+1,KIX
+    DO JV=1,KVX
+      PX(JV,1,JI)=PY(JV,1,JI)/PA(JV,1)
+    ENDDO
+  ENDDO
 
-      ELSEIF (IT.EQ.-2) THEN
+  IF (KLX >= 2) THEN
+    DO JI=1,IIX,2
+      DO JV=1,KVX
+        PX(JV,2,JI)=(PY(JV,2,JI)-PB(JV,1)*PX(JV,1,JI))/PA(JV,2)
+        PX(JV,2,JI+1)=(PY(JV,2,JI+1)-PB(JV,1)*PX(JV,1,JI+1))/PA(JV,2)
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JV=1,KVX
+        PX(JV,2,JI)=(PY(JV,2,JI)-PB(JV,1)*PX(JV,1,JI))/PA(JV,2)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        DO JI=1,IIX,2
-          DO JV=1,KVX
-            PX(JV,1,JI)=PY(JV,1,JI)/PA(JV,1)
-            PX(JV,1,JI+1)=PY(JV,1,JI+1)/PA(JV,1)
-          ENDDO
+  IF (KLX >= 3) THEN
+    DO JI=1,IIX,2
+      DO JL=3,KLX
+        DO JV=1,KVX
+          PX(JV,JL,JI)=(PY(JV,JL,JI)-PC(JV,JL-2)*PX(JV,JL-2,JI)&
+           &-PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)
+          PX(JV,JL,JI+1)=(PY(JV,JL,JI+1)-PC(JV,JL-2)*PX(JV,JL-2,&
+           &JI+1)&
+           &-PB(JV,JL-1)*PX(JV,JL-1,JI+1))/PA(JV,JL)
         ENDDO
-        DO JI=IIX+1,KIX
-          DO JV=1,KVX
-            PX(JV,1,JI)=PY(JV,1,JI)/PA(JV,1)
-          ENDDO
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JL=3,KLX
+        DO JV=1,KVX
+          PX(JV,JL,JI)=(PY(JV,JL,JI)-PC(JV,JL-2)*PX(JV,JL-2,JI)&
+           &-PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)
         ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.2) THEN
-          DO JI=1,IIX,2
-            DO JV=1,KVX
-              PX(JV,2,JI)=(PY(JV,2,JI)-PB(JV,1)*PX(JV,1,JI))/PA(JV,2)
-              PX(JV,2,JI+1)=(PY(JV,2,JI+1)-PB(JV,1)*PX(JV,1,JI+1))/
-     &         PA(JV,2)
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JV=1,KVX
-              PX(JV,2,JI)=(PY(JV,2,JI)-PB(JV,1)*PX(JV,1,JI))/PA(JV,2)
-            ENDDO
-          ENDDO
-        ENDIF
+ELSEIF (IT == 1) THEN
 
-        IF (KLX.GE.3) THEN
-          DO JI=1,IIX,2
-            DO JL=3,KLX
-              DO JV=1,KVX
-                PX(JV,JL,JI)=(PY(JV,JL,JI)-PC(JV,JL-2)*PX(JV,JL-2,JI)
-     &           -PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)
-                PX(JV,JL,JI+1)=(PY(JV,JL,JI+1)-PC(JV,JL-2)*PX(JV,JL-2,
-     &           JI+1)
-     &           -PB(JV,JL-1)*PX(JV,JL-1,JI+1))/PA(JV,JL)
-              ENDDO
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JL=3,KLX
-              DO JV=1,KVX
-                PX(JV,JL,JI)=(PY(JV,JL,JI)-PC(JV,JL-2)*PX(JV,JL-2,JI)
-     &           -PB(JV,JL-1)*PX(JV,JL-1,JI))/PA(JV,JL)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
+  DO JI=1,IIX,2
+    DO JV=1,KVX
+      PX(JV,KLX,JI)=PY(JV,KLX,JI)
+      PX(JV,KLX,JI+1)=PY(JV,KLX,JI+1)
+    ENDDO
+  ENDDO
+  DO JI=IIX+1,KIX
+    DO JV=1,KVX
+      PX(JV,KLX,JI)=PY(JV,KLX,JI)
+    ENDDO
+  ENDDO
 
-      ELSEIF (IT.EQ.1) THEN
+  IF (KLX >= 2) THEN
+    DO JI=1,IIX,2
+      DO JV=1,KVX
+        ZBB=PB(JV,KLX-1)/PA(JV,KLX-1)
+        PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
+        PX(JV,KLX-1,JI+1)=PY(JV,KLX-1,JI+1)-ZBB*PX(JV,KLX,JI+1)
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JV=1,KVX
+        ZBB=PB(JV,KLX-1)/PA(JV,KLX-1)
+        PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        DO JI=1,IIX,2
-          DO JV=1,KVX
-            PX(JV,KLX,JI)=PY(JV,KLX,JI)
-            PX(JV,KLX,JI+1)=PY(JV,KLX,JI+1)
-          ENDDO
+  IF (KLX >= 3) THEN
+    DO JI=1,IIX,2
+      DO JL=KLX-2,1,-1
+        DO JV=1,KVX
+          ZBB=PB(JV,JL)/PA(JV,JL)
+          ZCC=PC(JV,JL)/PA(JV,JL)
+          PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
+          PX(JV,JL,JI+1)=PY(JV,JL,JI+1)&
+           &-ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)
         ENDDO
-        DO JI=IIX+1,KIX
-          DO JV=1,KVX
-            PX(JV,KLX,JI)=PY(JV,KLX,JI)
-          ENDDO
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JL=KLX-2,1,-1
+        DO JV=1,KVX
+          ZBB=PB(JV,JL)/PA(JV,JL)
+          ZCC=PC(JV,JL)/PA(JV,JL)
+          PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
         ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.2) THEN
-          DO JI=1,IIX,2
-            DO JV=1,KVX
-              ZBB=PB(JV,KLX-1)/PA(JV,KLX-1)
-              PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
-              PX(JV,KLX-1,JI+1)=PY(JV,KLX-1,JI+1)-ZBB*PX(JV,KLX,JI+1)
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JV=1,KVX
-              ZBB=PB(JV,KLX-1)/PA(JV,KLX-1)
-              PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
-            ENDDO
-          ENDDO
-        ENDIF
+ELSEIF (IT == 2) THEN
 
-        IF (KLX.GE.3) THEN
-          DO JI=1,IIX,2
-            DO JL=KLX-2,1,-1
-              DO JV=1,KVX
-                ZBB=PB(JV,JL)/PA(JV,JL)
-                ZCC=PC(JV,JL)/PA(JV,JL)
-                PX(JV,JL,JI)=PY(JV,JL,JI)
-     &           -ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
-                PX(JV,JL,JI+1)=PY(JV,JL,JI+1)
-     &           -ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)
-              ENDDO
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JL=KLX-2,1,-1
-              DO JV=1,KVX
-                ZBB=PB(JV,JL)/PA(JV,JL)
-                ZCC=PC(JV,JL)/PA(JV,JL)
-                PX(JV,JL,JI)=PY(JV,JL,JI)
-     &           -ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
+  DO JI=1,IIX,2
+    DO JV=1,KVX
+      PX(JV,KLX,JI)=PY(JV,KLX,JI)/PA(JV,KLX)
+      PX(JV,KLX,JI+1)=PY(JV,KLX,JI+1)/PA(JV,KLX)
+    ENDDO
+  ENDDO
+  DO JI=IIX+1,KIX
+    DO JV=1,KVX
+      PX(JV,KLX,JI)=PY(JV,KLX,JI)/PA(JV,KLX)
+    ENDDO
+  ENDDO
 
-      ELSEIF (IT.EQ.2) THEN
+  IF (KLX >= 2) THEN
+    DO JI=1,IIX,2
+      DO JV=1,KVX
+        PX(JV,KLX-1,JI)=&
+         &(PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)
+        PX(JV,KLX-1,JI+1)=&
+         &(PY(JV,KLX-1,JI+1)-PB(JV,KLX-1)*PX(JV,KLX,JI+1))/PA(JV,&
+         &KLX-1)
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JV=1,KVX
+        PX(JV,KLX-1,JI)=&
+         &(PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        DO JI=1,IIX,2
-          DO JV=1,KVX
-            PX(JV,KLX,JI)=PY(JV,KLX,JI)/PA(JV,KLX)
-            PX(JV,KLX,JI+1)=PY(JV,KLX,JI+1)/PA(JV,KLX)
-          ENDDO
+  IF (KLX >= 3) THEN
+    DO JI=1,IIX,2
+      DO JL=KLX-2,1,-1
+        DO JV=1,KVX
+          PX(JV,JL,JI)=(PY(JV,JL,JI)-PB(JV,JL)*PX(JV,JL+1,JI)&
+           &-PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)
+          PX(JV,JL,JI+1)=(PY(JV,JL,JI+1)-PB(JV,JL)*PX(JV,JL+1,JI+&
+           &1)&
+           &-PC(JV,JL)*PX(JV,JL+2,JI+1))/PA(JV,JL)
         ENDDO
-        DO JI=IIX+1,KIX
-          DO JV=1,KVX
-            PX(JV,KLX,JI)=PY(JV,KLX,JI)/PA(JV,KLX)
-          ENDDO
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JL=KLX-2,1,-1
+        DO JV=1,KVX
+          PX(JV,JL,JI)=(PY(JV,JL,JI)-PB(JV,JL)*PX(JV,JL+1,JI)&
+           &-PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)
         ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.2) THEN
-          DO JI=1,IIX,2
-            DO JV=1,KVX
-              PX(JV,KLX-1,JI)=
-     &         (PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)
-              PX(JV,KLX-1,JI+1)=
-     &         (PY(JV,KLX-1,JI+1)-PB(JV,KLX-1)*PX(JV,KLX,JI+1))/PA(JV,
-     &  KLX-1)
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JV=1,KVX
-              PX(JV,KLX-1,JI)=
-     &         (PY(JV,KLX-1,JI)-PB(JV,KLX-1)*PX(JV,KLX,JI))/PA(JV,KLX-1)
-            ENDDO
-          ENDDO
-        ENDIF
+ELSEIF (IT == 3) THEN
 
-        IF (KLX.GE.3) THEN
-          DO JI=1,IIX,2
-            DO JL=KLX-2,1,-1
-              DO JV=1,KVX
-                PX(JV,JL,JI)=(PY(JV,JL,JI)-PB(JV,JL)*PX(JV,JL+1,JI)
-     &           -PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)
-                PX(JV,JL,JI+1)=(PY(JV,JL,JI+1)-PB(JV,JL)*PX(JV,JL+1,JI+
-     &           1)
-     &           -PC(JV,JL)*PX(JV,JL+2,JI+1))/PA(JV,JL)
-              ENDDO
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JL=KLX-2,1,-1
-              DO JV=1,KVX
-                PX(JV,JL,JI)=(PY(JV,JL,JI)-PB(JV,JL)*PX(JV,JL+1,JI)
-     &           -PC(JV,JL)*PX(JV,JL+2,JI))/PA(JV,JL)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
+  DO JI=1,IIX,2
+    DO JV=1,KVX
+      PX(JV,KLX,JI)=PY(JV,KLX,JI)
+      PX(JV,KLX,JI+1)=PY(JV,KLX,JI+1)
+    ENDDO
+  ENDDO
+  DO JI=IIX+1,KIX
+    DO JV=1,KVX
+      PX(JV,KLX,JI)=PY(JV,KLX,JI)
+    ENDDO
+  ENDDO
 
-      ELSEIF (IT.EQ.3) THEN
+  IF (KLX >= 2) THEN
+    DO JI=1,IIX,2
+      DO JV=1,KVX
+        ZBB=PB(JV,KLX-1)
+        PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
+        PX(JV,KLX-1,JI+1)=PY(JV,KLX-1,JI+1)-ZBB*PX(JV,KLX,JI+1)
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JV=1,KVX
+        ZBB=PB(JV,KLX-1)
+        PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        DO JI=1,IIX,2
-          DO JV=1,KVX
-            PX(JV,KLX,JI)=PY(JV,KLX,JI)
-            PX(JV,KLX,JI+1)=PY(JV,KLX,JI+1)
-          ENDDO
+  IF (KLX >= 3) THEN
+    DO JI=1,IIX,2
+      DO JL=KLX-2,1,-1
+        DO JV=1,KVX
+          ZBB=PB(JV,JL)
+          ZCC=PC(JV,JL)
+          PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
+          PX(JV,JL,JI+1)=PY(JV,JL,JI+1)&
+           &-ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)
         ENDDO
-        DO JI=IIX+1,KIX
-          DO JV=1,KVX
-            PX(JV,KLX,JI)=PY(JV,KLX,JI)
-          ENDDO
+      ENDDO
+    ENDDO
+    DO JI=IIX+1,KIX
+      DO JL=KLX-2,1,-1
+        DO JV=1,KVX
+          ZBB=PB(JV,JL)
+          ZCC=PC(JV,JL)
+          PX(JV,JL,JI)=PY(JV,JL,JI)-ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
         ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (KLX.GE.2) THEN
-          DO JI=1,IIX,2
-            DO JV=1,KVX
-              ZBB=PB(JV,KLX-1)
-              PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
-              PX(JV,KLX-1,JI+1)=PY(JV,KLX-1,JI+1)-ZBB*PX(JV,KLX,JI+1)
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JV=1,KVX
-              ZBB=PB(JV,KLX-1)
-              PX(JV,KLX-1,JI)=PY(JV,KLX-1,JI)-ZBB*PX(JV,KLX,JI)
-            ENDDO
-          ENDDO
-        ENDIF
-
-        IF (KLX.GE.3) THEN
-          DO JI=1,IIX,2
-            DO JL=KLX-2,1,-1
-              DO JV=1,KVX
-                ZBB=PB(JV,JL)
-                ZCC=PC(JV,JL)
-                PX(JV,JL,JI)=PY(JV,JL,JI)
-     &           -ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
-                PX(JV,JL,JI+1)=PY(JV,JL,JI+1)
-     &           -ZBB*PX(JV,JL+1,JI+1)-ZCC*PX(JV,JL+2,JI+1)
-              ENDDO
-            ENDDO
-          ENDDO
-          DO JI=IIX+1,KIX
-            DO JL=KLX-2,1,-1
-              DO JV=1,KVX
-                ZBB=PB(JV,JL)
-                ZCC=PC(JV,JL)
-                PX(JV,JL,JI)=PY(JV,JL,JI)
-     &           -ZBB*PX(JV,JL+1,JI)-ZCC*PX(JV,JL+2,JI)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
-
-      ENDIF
+ENDIF
 !      ----------------------------------------------------------------
 
 !*       3.    FINAL MEMORY TRANSFER.
 !              ----------------------
 
 
-      IF (LDMT) THEN
-        DO JI=1,KIX
-          DO JL=1,KLX
-            DO JV=1,KVX
-              PY(JV,JL,JI)=PX(JV,JL,JI)
-            ENDDO
-          ENDDO
-        ENDDO
-      ENDIF
+IF (LDMT) THEN
+  DO JI=1,KIX
+    DO JL=1,KLX
+      DO JV=1,KVX
+        PY(JV,JL,JI)=PX(JV,JL,JI)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MXTURE
+RETURN
+END SUBROUTINE MXTURE
+
 
 

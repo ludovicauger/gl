@@ -1,4 +1,4 @@
-      SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
+SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 
 #ifdef DOC
 
@@ -56,40 +56,44 @@
 !     ------------------------------------------------------------------
 #endif
 
-      USE YOMCT0  , ONLY : NPRGPNS ,NPRGPEW ,NPRTRW  ,NPRTRV  ,NPROC
+#include "tsmbkind.h"
 
-      INTEGER,INTENT(IN) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
-      INTEGER,INTENT(OUT)  :: KPE
+USE YOMCT0  , ONLY : NPRGPNS ,NPRGPEW ,NPRTRW  ,NPRTRV  ,NPROC
+
+
+IMPLICIT NONE
+INTEGER_M,INTENT(IN) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
+INTEGER_M,INTENT(OUT)  :: KPE
 
 !     ------------------------------------------------------------------
 
 !*       1.    Choose from input parameters
 !              ----------------------------
 
-      IF(KPRGPNS.GT.0.AND.KPRGPEW.GT.0) THEN
-        IF(KPRGPNS.LE.NPRGPNS.AND.KPRGPEW.LE.NPRGPEW) THEN
- 
+IF(KPRGPNS > 0.AND.KPRGPEW > 0) THEN
+  IF(KPRGPNS <= NPRGPNS.AND.KPRGPEW <= NPRGPEW) THEN
+
 !*       2.    Grid-space set values supplied
 !              ------------------------------
 
-         KPE=(KPRGPNS-1)*NPRGPEW + KPRGPEW
-        ELSE
-         WRITE(*,'(A,2I8)') ' SET2PE INVALID ARGUMENT ',KPRGPNS,KPRGPEW
-         CALL ABOR1(' SET2PE INVALID ARGUMENT ')
-        ENDIF
-      ELSE
+    KPE=(KPRGPNS-1)*NPRGPEW + KPRGPEW
+  ELSE
+    WRITE(*,'(A,2I8)') ' SET2PE INVALID ARGUMENT ',KPRGPNS,KPRGPEW
+    CALL ABOR1(' SET2PE INVALID ARGUMENT ')
+  ENDIF
+ELSE
 
 !*       3.    Spectral space set values supplied
 !              ----------------------------------
 
-        IF(KPRTRW.LE.NPRTRW.AND.KPRTRV.LE.NPRTRV) THEN
-         KPE=(KPRTRW-1)*NPRTRV + KPRTRV
-        ELSE
-         WRITE(*,'(A,2I8)') ' SET2PE INVALID ARGUMENT ',KPRTRW,KPRTRV
-         CALL ABOR1(' SET2PE INVALID ARGUMENT ')
-        ENDIF
+  IF(KPRTRW <= NPRTRW.AND.KPRTRV <= NPRTRV) THEN
+    KPE=(KPRTRW-1)*NPRTRV + KPRTRV
+  ELSE
+    WRITE(*,'(A,2I8)') ' SET2PE INVALID ARGUMENT ',KPRTRW,KPRTRV
+    CALL ABOR1(' SET2PE INVALID ARGUMENT ')
+  ENDIF
 
-      ENDIF
+ENDIF
 
-      RETURN
-      END
+RETURN
+END SUBROUTINE SET2PE

@@ -1,35 +1,37 @@
-      SUBROUTINE SUSPECADM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
-     &  PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
+SUBROUTINE SUSPECADM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,&
+  &PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH   ,NULASE   ,NULASS   ,NBIAS
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
-     &            NFLEV    ,NFLEVL   ,NFLEVG   ,NFPASS   ,NPROMA   ,
-     &            NFLSUR   ,NMSMAX   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,
-     &            NGPBLKS  ,LSPL     ,LSPI     ,NSEFRE
-      USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,
-     &            NSTTYP   ,NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,
-     &            RSTRET   ,VP00
-      USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
-      USE YOMCST   , ONLY : RDAY
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
-     &            NPROC    ,LNHDYN   ,LELAM    ,LBLEND
-      USE YOMCT1   , ONLY : LRFILAF
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFNBS    ,CFNFGI   ,CFNANI   ,NASPIO
-      USE YEMOP    , ONLY : CEFNLSH
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
-      USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,
-     &            NBSETLEV ,NBSETSP
-      USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
-      USE YEMSP    , ONLY : SPUB     ,SPVB
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMINI   , ONLY : LBIAS
-      USE YEMDYN   , ONLY : TEFRCL
-      USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,&
+            &NPPPSH   ,NULASE   ,NULASS   ,NBIAS
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
+            &NFLEV    ,NFLEVL   ,NFLEVG   ,NFPASS   ,NPROMA   ,&
+            &NFLSUR   ,NMSMAX   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
+            &NGPBLKS  ,LSPL     ,LSPI     ,NSEFRE
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+            &NSTTYP   ,NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,&
+            &RSTRET   ,VP00
+USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
+USE YOMCST   , ONLY : RDAY
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,&
+            &NPROC    ,LNHDYN   ,LELAM    ,LBLEND
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
+            &CFNBS    ,CFNFGI   ,CFNANI   ,NASPIO
+USE YEMOP    , ONLY : CEFNLSH
+USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
+USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,&
+            &NBSETLEV ,NBSETSP
+USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMCT3   , ONLY : NSTEP
+USE YOMINI   , ONLY : LBIAS
+USE YEMDYN   , ONLY : TEFRCL
+USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
 
 #ifdef DOC
 
@@ -134,14 +136,27 @@
 !          - removal of argument .FALSE. in 'CALL SPEREEDM'.
 !     ----------------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(:,:),PSPDIV(:,:)
-      REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPSPD(:,:),PSPSVD(:,:)
-      REAL PSPW  (:,:),PSPS  (:,:)
-      REAL PSPSV (:,:,:)
-      REAL PSPSP (:),PSPOR(:)
-      REAL PSPUB (:),PSPVB(:)
+IMPLICIT NONE
 
-      END SUBROUTINE SUSPECADM
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIRST
+LOGICAL LDINOR
+
+
+
+REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B :: PSPSPD(:,:),PSPSVD(:,:)
+REAL_B :: PSPW  (:,:),PSPS  (:,:)
+REAL_B :: PSPSV (:,:,:)
+REAL_B :: PSPSP (:),PSPOR(:)
+REAL_B :: PSPUB (:),PSPVB(:)
+
+
+
+END SUBROUTINE SUSPECADM

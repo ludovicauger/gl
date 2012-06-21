@@ -1,5 +1,4 @@
-      SUBROUTINE JOPDF(KCONT,PDEP,PCORM,KCORDIM,PAQC,PLQC
-     &                ,PPDF,PAMP,PQCW,POM1DEPQC)
+SUBROUTINE JOPDF(KCONT,PDEP,PCORM,KCORDIM,PAQC,PLQC,PPDF,PAMP,PQCW,POM1DEPQC)
 
 !**** JOPPF - COMPUTE PDF (PROBABILITY DENSITY FUNCTION)
 
@@ -52,36 +51,57 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXNVO
-      USE YOMANCS  , ONLY : RSQRT2PI
-      USE YOMCOSJO , ONLY : NODRQC1  ,NODRQC2
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
+#include "hugekind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL
-     & PCORM   (KCORDIM,KCORDIM)
-     &,PQCW    (NMXNVO)        ,PDEP(NMXNVO)        
-     &,PAQC    (NMXNVO)        ,PLQC(NMXNVO)        
-     &,POM1DEPQC(NMXNVO)
-      REAL
-     & ZOM1DEP (NMXNVO)        ,ZDEP(NMXNVO)
-     &,ZCORM   (NMXNVO,NMXNVO) ,ZDIAGSQ(NMXNVO)
+USE YOMCMA   , ONLY : NMXNVO
+USE YOMANCS  , ONLY : RSQRT2PI
+USE YOMCOSJO , ONLY : NODRQC1  ,NODRQC2
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCONT
+INTEGER_M :: KCORDIM
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAMP
+REAL_B :: PPDF
+
+
+REAL_B ::&
+ &PCORM   (KCORDIM,KCORDIM)&
+&,PQCW    (NMXNVO)        ,PDEP(NMXNVO)        &
+&,PAQC    (NMXNVO)        ,PLQC(NMXNVO)        &
+&,POM1DEPQC(NMXNVO)
+REAL_B ::&
+ &ZOM1DEP (NMXNVO)        ,ZDEP(NMXNVO)&
+&,ZCORM   (NMXNVO,NMXNVO) ,ZDIAGSQ(NMXNVO)
 !EA  3,ZSCRAT  (3*NMXNVO)
-      INTEGER
-     & IREJX(NMXNVO),IX(NMXNVO),ITERMSO(0:NMXNVO),IPEG(0:NMXNVO)
-      DOUBLE PRECISION
-     & ZPROB                     ,ZPROBE
-     &,ZKSQRT2PI(0:NMXNVO)
-      LOGICAL LLFIRST
+INTEGER_M ::IREJX(NMXNVO),IX(NMXNVO),ITERMSO(0:NMXNVO),IPEG(0:NMXNVO)
+REAL_H ::ZPROB                     ,ZPROBE,ZKSQRT2PI(0:NMXNVO)
+LOGICAL LLFIRST
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IK, IN, INFO, INKEEP, INREJ, IODRQC, IPC,&
+             &ITERM, ITERMSS, J, JJP, JK, JK1, JK2, JN, &
+             &JODR
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z2L, ZAMP, ZDETO, ZEPS, ZG, ZPDF, ZPGE, ZPNGE, ZQCSUM
+
 !*
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
 !                 ----------
 
-      LLFIRST=.TRUE.
-      ZEPS    =1.E-14
-      ZEPS    =ZEPS*NMXNVO*NMXNVO
+LLFIRST=.TRUE.
+ZEPS    =1.E-14_JPRB
+ZEPS    =ZEPS*NMXNVO*NMXNVO
 
 !*          1.1   PRECOMPUTE
 !*                IN     - NUMBER OF DATA
@@ -89,38 +109,37 @@
 !*           These are double precision because PAQC**JN is a
 !*           very small number
 
-      IN=KCONT
-      IODRQC=MIN(NODRQC1,IN)
+IN=KCONT
+IODRQC=MIN(NODRQC1,IN)
 
-      ZKSQRT2PI(0)=1.
-      DO JN=1,IN
-        ZKSQRT2PI(JN)=ZKSQRT2PI(JN-1)*RSQRT2PI
-      ENDDO
+ZKSQRT2PI(0)=_ONE_
+DO JN=1,IN
+  ZKSQRT2PI(JN)=ZKSQRT2PI(JN-1)*RSQRT2PI
+ENDDO
 
 !* Jump here in the case we need to do a second calc. with more terms
- 111  CONTINUE
-      PAMP=0.
-      PPDF=0.
-      DO JN=1,IN
-        PQCW(JN)=0.
-        POM1DEPQC(JN)=0.
-      ENDDO
+111 CONTINUE
+PAMP=_ZERO_
+PPDF=_ZERO_
+DO JN=1,IN
+  PQCW(JN)=_ZERO_
+  POM1DEPQC(JN)=_ZERO_
+ENDDO
 
 !*          1.2   NUMBER OF TERMS (COMBINATIONS) OF REJECTING
 !*                J DATA (UP TO IODRQC)
 
-      ITERMSO(0)=1
-      ITERMSS=ITERMSO(0)
-      DO J=1,IODRQC
-        ITERMSO(J)=ITERMSO(J-1)*(IN+1-J)/J
-        ITERMSS=ITERMSS+ITERMSO(J)
-      ENDDO
-      IF(IODRQC.NE.IN) THEN
-        ITERMSO(IODRQC+1)=1
-        ITERMSS=ITERMSS+ITERMSO(IODRQC+1)
-      ENDIF
-      IF(.NOT.LLFIRST)
-     &    WRITE(NULOUT,*) ' No of terms: ',ITERMSS
+ITERMSO(0)=1
+ITERMSS=ITERMSO(0)
+DO J=1,IODRQC
+  ITERMSO(J)=ITERMSO(J-1)*(IN+1-J)/J
+  ITERMSS=ITERMSS+ITERMSO(J)
+ENDDO
+IF(IODRQC /= IN) THEN
+  ITERMSO(IODRQC+1)=1
+  ITERMSS=ITERMSS+ITERMSO(IODRQC+1)
+ENDIF
+IF(.NOT.LLFIRST)WRITE(NULOUT,*) ' No of terms: ',ITERMSS
 !*
 !     ------------------------------------------------------------------
 
@@ -132,123 +151,123 @@
 !*                ITERM  - COUNTER FOR THE TERMS TO BE TREATED ACCURATELY
 !*                ZPROB  - DIAGNOSTIC. SUM OF PROB OF ALL CASES=1.
 
-      ITERM=0
-      ZPROB=0.
+ITERM=0
+ZPROB=_ZERO_
 
-      DO JODR=0,MIN(IODRQC+1,IN)
-        INREJ=JODR
-        IF(JODR.EQ.IODRQC+1) INREJ=IN
+DO JODR=0,MIN(IODRQC+1,IN)
+  INREJ=JODR
+  IF(JODR == IODRQC+1) INREJ=IN
 
-        DO JJP=1,INREJ
-          IPEG(JJP)=MIN(JJP,INREJ-1)
-        ENDDO
+  DO JJP=1,INREJ
+    IPEG(JJP)=MIN(JJP,INREJ-1)
+  ENDDO
 
-        DO J=1,ITERMSO(JODR)
-          DO JN=1,IN
-            IREJX(JN)=0
-          ENDDO
+  DO J=1,ITERMSO(JODR)
+    DO JN=1,IN
+      IREJX(JN)=0
+    ENDDO
 
 !*          2.1   IREJX INDICATES WHICH INREJ DATA ARE REJECTED
 !*                FOR THIS EVENT
 !*                IT LOOKS COMPLICATED BUT IT WORKS FOR ALL
 !*                VALUES OF NODRQC AND IN (and it is cheap!)
 
-          IF(JODR.EQ.1) THEN
-            IREJX(J)=1
-          ELSEIF(JODR.NE.0) THEN
-            IPC=INREJ
-            PEG_LOOP: DO JJP=INREJ,1,-1
-              IF(IPEG(JJP)+1.LE.IN-(INREJ-JJP)) THEN
-                IPC=JJP
-                EXIT PEG_LOOP
-              ENDIF
-            ENDDO PEG_LOOP
-            IPEG(IPC)=IPEG(IPC)+1
-            DO JJP=IPC+1,INREJ
-              IPEG(JJP)=IPEG(JJP-1)+1
-            ENDDO
-            DO JJP=1,INREJ
-              IREJX(IPEG(JJP))=1
-            ENDDO
-          ENDIF
+    IF(JODR == 1) THEN
+      IREJX(J)=1
+    ELSEIF(JODR /= 0) THEN
+      IPC=INREJ
+      PEG_LOOP: DO JJP=INREJ,1,-1
+        IF(IPEG(JJP)+1 <= IN-(INREJ-JJP)) THEN
+          IPC=JJP
+          EXIT PEG_LOOP
+        ENDIF
+      ENDDO PEG_LOOP
+      IPEG(IPC)=IPEG(IPC)+1
+      DO JJP=IPC+1,INREJ
+        IPEG(JJP)=IPEG(JJP-1)+1
+      ENDDO
+      DO JJP=1,INREJ
+        IREJX(IPEG(JJP))=1
+      ENDDO
+    ENDIF
 
 !*          2.2   IX     - IS AN INDEX TO DATA KEPT
 !*                ZPGE   - PROB OF GROSS ERROR
 !*                ZPNGE  - PROB OF NOT HAVING A GROSS ERROR
 
-          IK=0
-          ZPNGE=1.
-          ZPGE=1.
-          Z2L=1.
-          DO JN=1,IN
-            IF(IREJX(JN).EQ.0) THEN
-              IK=IK+1
-              IX(IK)=JN
-              ZPNGE=ZPNGE*(1.-PAQC(JN))
-            ELSE
-              ZPGE=ZPGE*PAQC(JN)
-              Z2L=Z2L*(2.*PLQC(JN))
-            ENDIF
-          ENDDO
+    IK=0
+    ZPNGE=_ONE_
+    ZPGE=_ONE_
+    Z2L=_ONE_
+    DO JN=1,IN
+      IF(IREJX(JN) == 0) THEN
+        IK=IK+1
+        IX(IK)=JN
+        ZPNGE=ZPNGE*(_ONE_-PAQC(JN))
+      ELSE
+        ZPGE=ZPGE*PAQC(JN)
+        Z2L=Z2L*(_TWO_*PLQC(JN))
+      ENDIF
+    ENDDO
 
-          INKEEP=IN-INREJ
-          ITERM=ITERM+1
+    INKEEP=IN-INREJ
+    ITERM=ITERM+1
 
 !*          2.3   PROBABILITY OF THIS EVENT
 !*                THE LAST TERM IS ASSIGNED THE SUM OF PROBABILITIES
 !*                OF ALL THE NEGLECTED TERMS
 
-          IF(ITERM.EQ.ITERMSS) THEN
-            ZPROBE=1.-ZPROB
-          ELSE
-            ZPROBE=ZPNGE*ZPGE
-          ENDIF
-          ZPROB=ZPROB+ZPROBE
+    IF(ITERM == ITERMSS) THEN
+      ZPROBE=_ONE_-ZPROB
+    ELSE
+      ZPROBE=ZPNGE*ZPGE
+    ENDIF
+    ZPROB=ZPROB+ZPROBE
 
 !*          2.5   CONTRACT THE O-MATRIX TO CONTAIN THE NON-REJECTED
 !*                DATA ONLY.
 !*                THEN INVERT IT AND FIND DETERMINANT
 !*                THEN COMPUTE MULTI-DIMENSIONAL GAUSSIAN
 
-          IF(INKEEP.EQ.0) THEN
-            ZG=0.
-            ZDETO=1.
-          ELSEIF(INKEEP.EQ.1) THEN
-            JK=1
-            ZDEP(JK)=PDEP(IX(JK))
-            ZOM1DEP(JK)=ZDEP(JK)
-            ZG=ZDEP(JK)*ZOM1DEP(JK)
-            ZDETO=1.
-          ELSE
-            DO JK2=1,INKEEP
-              DO JK1=1,INKEEP
-                ZCORM(JK1,JK2)=PCORM(IX(JK1),IX(JK2))
-              ENDDO
-              ZDEP(JK2)=PDEP(IX(JK2))
-              ZOM1DEP(JK2)=ZDEP(JK2)
-            ENDDO
+    IF(INKEEP == 0) THEN
+      ZG=_ZERO_
+      ZDETO=_ONE_
+    ELSEIF(INKEEP == 1) THEN
+      JK=1
+      ZDEP(JK)=PDEP(IX(JK))
+      ZOM1DEP(JK)=ZDEP(JK)
+      ZG=ZDEP(JK)*ZOM1DEP(JK)
+      ZDETO=_ONE_
+    ELSE
+      DO JK2=1,INKEEP
+        DO JK1=1,INKEEP
+          ZCORM(JK1,JK2)=PCORM(IX(JK1),IX(JK2))
+        ENDDO
+        ZDEP(JK2)=PDEP(IX(JK2))
+        ZOM1DEP(JK2)=ZDEP(JK2)
+      ENDDO
 !EA         CALL MINV(ZCORM,INKEEP,NMXNVO,ZSCRAT,ZDETO,ZEPS,0,1)
 !EA         CALL MXVA(ZCORM,NMXNVO,1,ZDEP,1,ZOM1DEP,1,INKEEP,INKEEP)
-            INFO=0
-            CALL F07FDF('L',INKEEP,ZCORM,NMXNVO,INFO)
-            IF(INFO.NE.0) CALL ABOR1('JOPDF: CHOLESKI ERROR')
-            CALL F07FEF('L',INKEEP,1,ZCORM,NMXNVO,ZOM1DEP,NMXNVO,INFO)
-            IF(INFO.NE.0) CALL ABOR1('JOPDF: INVERSION ERROR')
-            DO JK=1,INKEEP
-              ZDIAGSQ(JK)=ZCORM(JK,JK)*ZCORM(JK,JK)
-            ENDDO
-            ZDETO=PRODUCT(ZDIAGSQ(1:INKEEP))
-            ZG=SUM(ZDEP(1:INKEEP)*ZOM1DEP(1:INKEEP))
-          ENDIF
-          ZG=EXP(-0.5*ZG)
+      INFO=0
+      CALL F07FDF('L',INKEEP,ZCORM,NMXNVO,INFO)
+      IF(INFO /= 0) CALL ABOR1('JOPDF: CHOLESKI ERROR')
+      CALL F07FEF('L',INKEEP,1,ZCORM,NMXNVO,ZOM1DEP,NMXNVO,INFO)
+      IF(INFO /= 0) CALL ABOR1('JOPDF: INVERSION ERROR')
+      DO JK=1,INKEEP
+        ZDIAGSQ(JK)=ZCORM(JK,JK)*ZCORM(JK,JK)
+      ENDDO
+      ZDETO=PRODUCT(ZDIAGSQ(1:INKEEP))
+      ZG=SUM(ZDEP(1:INKEEP)*ZOM1DEP(1:INKEEP))
+    ENDIF
+    ZG=EXP(-_HALF_*ZG)
 
 !*          2.6   READY TO COMPUTE PDF AND ITS AMPLITUDE.
 !*                CONTRIBUTION FROM THIS TERM
 
-          ZAMP=ZPROBE/(Z2L*ZKSQRT2PI(INKEEP)*SQRT(ZDETO))
-          ZPDF=ZAMP*ZG
-          PAMP=PAMP+ZAMP
-          PPDF=PPDF+ZPDF
+    ZAMP=ZPROBE/(Z2L*ZKSQRT2PI(INKEEP)*SQRT(ZDETO))
+    ZPDF=ZAMP*ZG
+    PAMP=PAMP+ZAMP
+    PPDF=PPDF+ZPDF
 
 !EA   WRITE(NULOUT,'(I6,2F14.11,3E12.5,2I3,2X,20I2)')
 !EA  1             J,ZPROBE,ZPROB,ZG,ZDETO,ZPDF,INKEEP,INREJ
@@ -258,19 +277,19 @@
 !*                THIS IS DONE WITHIN THE SAME ROUTINE BECAUSE IT COMES 
 !*                ALMOST FOR FREE
 
-          IK=0
-          DO JN=1,IN
-            IF(IREJX(JN).EQ.0) THEN
-              IK=IK+1
-              PQCW(JN)=PQCW(JN)+ZPDF
-              POM1DEPQC(JN)=POM1DEPQC(JN)+ZPDF*ZOM1DEP(IK)
-            ENDIF
-          ENDDO
+    IK=0
+    DO JN=1,IN
+      IF(IREJX(JN) == 0) THEN
+        IK=IK+1
+        PQCW(JN)=PQCW(JN)+ZPDF
+        POM1DEPQC(JN)=POM1DEPQC(JN)+ZPDF*ZOM1DEP(IK)
+      ENDIF
+    ENDDO
 
 !*          2.8   END OF LOOPS OVER CASES
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 !EA   WRITE(NULOUT,'(1x,A,I5,4E15.5)') ' ITERM: ',ITERM,PPDF,PAMP
 !EA  1                         ,PPDF/PAMP,-2.*LOG(PPDF/PAMP)
 
@@ -280,12 +299,12 @@
 !        3.       THE QC-WEIGHT IS DIVIDED BY PDF
 !                 -------------------------------
 
-      ZQCSUM=0.
-      DO JN=1,IN
-        PQCW(JN)=PQCW(JN)/PPDF
-        POM1DEPQC(JN)=POM1DEPQC(JN)/PPDF
-        ZQCSUM=ZQCSUM+(1.-PQCW(JN))
-      ENDDO
+ZQCSUM=_ZERO_
+DO JN=1,IN
+  PQCW(JN)=PQCW(JN)/PPDF
+  POM1DEPQC(JN)=POM1DEPQC(JN)/PPDF
+  ZQCSUM=ZQCSUM+(_ONE_-PQCW(JN))
+ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -294,12 +313,12 @@
 !                 IODRQC IF SOME REJ FOUND
 !                 ---------------------------------------
 
-      IF(ZQCSUM.GT.0.5 .AND. LLFIRST
-     &   .AND. IODRQC.LT.NODRQC2 .AND. IN.GT.IODRQC) THEN
-        LLFIRST=.FALSE.
-        IODRQC=MIN(NODRQC2,IN)
-        GOTO 111
-      ENDIF
+IF(ZQCSUM > _HALF_ .AND. LLFIRST &
+   &.AND. IODRQC < NODRQC2.AND. IN > IODRQC) THEN
+  LLFIRST=.FALSE.
+  IODRQC=MIN(NODRQC2,IN)
+  GOTO 111
+ENDIF
 
 !*
 !     ------------------------------------------------------------------
@@ -307,5 +326,5 @@
 !        9.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE JOPDF
+RETURN
+END SUBROUTINE JOPDF

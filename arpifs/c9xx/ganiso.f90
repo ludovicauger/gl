@@ -1,5 +1,5 @@
 
-      SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
+SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !     PURPOSE
 !     -------
@@ -41,56 +41,72 @@
 !     E. Cordoneanu and M. Deque 92-02-15
 
 
-      USE YOMCST   , ONLY : RPI
-      USE YOMDIM   , ONLY : NDGL
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NSTTYP
-      USE YOMGC    , ONLY : GNORDL   ,GNORDM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCST   , ONLY : RPI
+USE YOMDIM   , ONLY : NDGL
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NSTTYP
+USE YOMGC    , ONLY : GNORDL   ,GNORDM
 
-      REAL P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPDG
+
+
+
+REAL_B :: P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPT, J, JI, JJ
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, ZGAMA, ZPHI, ZZ
+
 
 
 !     PROCESSING
 !     ---------
 
 
-      DO J=1,KPDG
-        Z=P1(J)-P2(J)
-        ZZ=SQRT(Z**2+4*P3(J)**2)
-        IF (P3(J).EQ.0.) THEN
-          IF (Z.GE.0.) THEN
-            PTHETA(J)=0.
-          ELSE
-            PTHETA(J)=RPI*0.5
-          ENDIF
-        ELSE
-          PTHETA(J)=ATAN((-Z+ZZ)/P3(J)*0.5)
-        ENDIF
+DO J=1,KPDG
+  Z=P1(J)-P2(J)
+  ZZ=SQRT(Z**2+4*P3(J)**2)
+  IF (P3(J) == _ZERO_) THEN
+    IF (Z >= _ZERO_) THEN
+      PTHETA(J)=_ZERO_
+    ELSE
+      PTHETA(J)=RPI*_HALF_
+    ENDIF
+  ELSE
+    PTHETA(J)=ATAN((-Z+ZZ)/P3(J)*_HALF_)
+  ENDIF
 
-        ZGAMA=P1(J)+P2(J)+ZZ
-        IF (ZGAMA.EQ.0.) THEN
-          PGAMA(J)=1.
-        ELSE
-          PGAMA(J)=MIN(1.,MAX(0.,(P1(J)+P2(J)-ZZ)/ZGAMA))
-        ENDIF
-      ENDDO
-      IF(NSTTYP.EQ.2) THEN
+  ZGAMA=P1(J)+P2(J)+ZZ
+  IF (ZGAMA == _ZERO_) THEN
+    PGAMA(J)=_ONE_
+  ELSE
+    PGAMA(J)=MIN(_ONE_,MAX(_ZERO_,(P1(J)+P2(J)-ZZ)/ZGAMA))
+  ENDIF
+ENDDO
+IF(NSTTYP == 2) THEN
 
 !     Orientation with respect to the model grid
 
-        IPT=0
-        DO JJ=1,NDGL
-          DO JI=1,NLOEN(JJ)
-            IPT=IPT+1
-            IF(GNORDM(JI+NSTAGP(JJ)).EQ.0)THEN
-              ZPHI=RPI*.5
-            ELSE
-              ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ))/GNORDM(JI+NSTAGP(JJ)))
-            ENDIF
-            PTHETA(IPT)=PTHETA(IPT)+ZPHI
-          ENDDO
-        ENDDO
+  IPT=0
+  DO JJ=1,NDGL
+    DO JI=1,NLOEN(JJ)
+      IPT=IPT+1
+      IF(GNORDM(JI+NSTAGP(JJ)) == 0)THEN
+        ZPHI=RPI*_HALF_
+      ELSE
+        ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ))/GNORDM(JI+NSTAGP(JJ)))
       ENDIF
-      RETURN
-      END SUBROUTINE GANISO
+      PTHETA(IPT)=PTHETA(IPT)+ZPHI
+    ENDDO
+  ENDDO
+ENDIF
+RETURN
+END SUBROUTINE GANISO

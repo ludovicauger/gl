@@ -1,5 +1,6 @@
 !     ----------------------------------------------------------------
-      NAMELIST /NAMSTOPH/ LSTOPH,
-     &                    NFRSTOPH,
-     &                    AMAGSTOPH, ADLATSTOPH, ADLONSTOPH
+NAMELIST /NAMSTOPH/ LSTOPH,&
+                   &NFRSTOPH,&
+                   &AMAGSTOPH, ADLATSTOPH, ADLONSTOPH
 !     ----------------------------------------------------------------
+

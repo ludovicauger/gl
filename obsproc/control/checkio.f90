@@ -1,4 +1,4 @@
-      SUBROUTINE CHECKIO(KUNIT,KUNITS)
+SUBROUTINE CHECKIO(KUNIT,KUNITS)
 
 !**** SUBROUTINE CHECKIO - I/O STATUS
 
@@ -33,7 +33,6 @@
 
 
 
-#include "implic.h"
 
 !*       1.       TEST FOR I/O COMPLETION
 !                 -----------------------
@@ -42,7 +41,17 @@
 
 !*          1.1   UNIT STATUS
 
-      KUNITS = UNIT(KUNIT)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KUNIT
+INTEGER_M :: KUNITS
+
+KUNITS = UNIT(KUNIT)
 !     IU     = UNIT(KUNIT)
 !     IF(IU.LT.0)                                   GO TO 2
 
@@ -62,7 +71,7 @@
 !        2.       RETURN
 !                 ------
 
- 2    CONTINUE
-      RETURN
- 9901 FORMAT('1**********************')
-      END SUBROUTINE CHECKIO
+2 CONTINUE
+RETURN
+9901 FORMAT('1**********************')
+END SUBROUTINE CHECKIO

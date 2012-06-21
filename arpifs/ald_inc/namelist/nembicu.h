@@ -1,13 +1,14 @@
-C  -----------------------------------------------------------
-C   *NAMELIST NEMBICU
-C
-C     IEAL  :  NEAL : mean alpha used in the exponent of FEZE
-C     INAL  :  NNAL : N used in the exponent of FEZE
-C     IMAL  :  NMAL : M used in the exponent of FEZE
-C     ZEPA  :  REPA : exponent used in FEZBP or FEZBM
-C
-C !!! Attention: "local" variables are changed to "global" ones
-C     at the set-up routine SUEBIG.
-C
-      NAMELIST/NEMBICU/IEAL,INAL,IMAL,ZEPA
-C  ------------------------------------------------------------
+!  -----------------------------------------------------------
+!   *NAMELIST NEMBICU
+!
+!     IEAL  :  NEAL : mean alpha used in the exponent of FEZE
+!     INAL  :  NNAL : N used in the exponent of FEZE
+!     IMAL  :  NMAL : M used in the exponent of FEZE
+!     ZEPA  :  REPA : exponent used in FEZBP or FEZBM
+!
+! !!! Attention: "local" variables are changed to "global" ones
+!     at the set-up routine SUEBIG.
+!
+NAMELIST/NEMBICU/IEAL,INAL,IMAL,ZEPA
+!  ------------------------------------------------------------
+

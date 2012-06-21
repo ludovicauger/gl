@@ -1,16 +1,16 @@
-      SUBROUTINE CUBASMCNTL
-     &    (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
-     &     KK,
-     &     PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,
-     &     PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,
-     &     KCBOT,    PMFU5,    PMFUB5,   PENTR5,   PLRAIN5,
-     &     PTU5,     PQU5,     PLU5,     PUU5,     PVU5,
-     &     PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,  PMFUU5,   PMFUV5,
-     &     PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,
-     &     PVERVEL,  PGEO,     PGEOH,  
-     &     PMFU,     PMFUB,    PENTR,    PLRAIN,
-     &     PTU,      PQU,      PLU,      PUU,      PVU,
-     &     PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   PMFUU,    PMFUV)
+SUBROUTINE CUBASMCNTL &
+    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     &KK,&
+     &PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
+     &PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,&
+     &KCBOT,    PMFU5,    PMFUB5,   PENTR5,   PLRAIN5,&
+     &PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
+     &PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,  PMFUU5,   PMFUV5,&
+     &PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
+     &PVERVEL,  PGEO,     PGEOH,  &
+     &PMFU,     PMFUB,    PENTR,    PLRAIN,&
+     &PTU,      PQU,      PLU,      PUU,      PVU,&
+     &PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   PMFUU,    PMFUV)
 
 !          J.F. MAHFOUF      E.C.M.W.F.    05/12/96
 
@@ -122,45 +122,64 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD
-      USE YOECUMF  , ONLY : ENTRMID  ,RMFCMAX  ,RMFCMIN  ,LMFMID   ,
-     &            LMFDUDV
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RCPD
+USE YOECUMF  , ONLY : ENTRMID  ,RMFCMAX  ,RMFCMIN  ,LMFMID   ,LMFDUDV
 
 
-      REAL     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),
-     &         PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),
-     &         PQSEN5(KLON,KLEV),      PVERVEL5(KLON,KLEV),
-     &         PGEO5(KLON,KLEV),       PGEOH5(KLON,KLEV+1)
+IMPLICIT NONE
 
-      REAL     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),
-     &         PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),
-     &         PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1)
 
-      REAL     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),
-     &         PUU5(KLON,KLEV),        PVU5(KLON,KLEV),
-     &         PLU5(KLON,KLEV),        PMFU5(KLON,KLEV),
-     &         PMFUB5(KLON),           PENTR5(KLON),
-     &         PMFUS5(KLON,KLEV),      PMFUQ5(KLON,KLEV),
-     &         PMFUL5(KLON,KLEV),      PDMFUP5(KLON,KLEV),
-     &         PLRAIN5(KLON,KLEV),
-     &         PMFUU5(KLON),           PMFUV5(KLON)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KK
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
 
-      REAL     PTU(KLON,KLEV),         PQU(KLON,KLEV),
-     &         PUU(KLON,KLEV),         PVU(KLON,KLEV),
-     &         PLU(KLON,KLEV),         PMFU(KLON,KLEV),
-     &         PMFUB(KLON),            PENTR(KLON),
-     &         PMFUS(KLON,KLEV),       PMFUQ(KLON,KLEV),
-     &         PMFUL(KLON,KLEV),       PDMFUP(KLON,KLEV),
-     &         PLRAIN(KLON,KLEV),
-     &         PMFUU(KLON),            PMFUV(KLON)
-      INTEGER  KTYPE(KLON),            KCBOT(KLON),
-     &         KLAB(KLON,KLEV)
-      LOGICAL  LDCUM(KLON)
 
-      LOGICAL  LLO2
+
+
+REAL_B ::     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),&
+         &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
+         &PQSEN5(KLON,KLEV),      PVERVEL5(KLON,KLEV),&
+         &PGEO5(KLON,KLEV),       PGEOH5(KLON,KLEV+1)
+
+REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
+         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),&
+         &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1)
+
+REAL_B ::     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),&
+         &PUU5(KLON,KLEV),        PVU5(KLON,KLEV),&
+         &PLU5(KLON,KLEV),        PMFU5(KLON,KLEV),&
+         &PMFUB5(KLON),           PENTR5(KLON),&
+         &PMFUS5(KLON,KLEV),      PMFUQ5(KLON,KLEV),&
+         &PMFUL5(KLON,KLEV),      PDMFUP5(KLON,KLEV),&
+         &PLRAIN5(KLON,KLEV),&
+         &PMFUU5(KLON),           PMFUV5(KLON)
+
+REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
+         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
+         &PLU(KLON,KLEV),         PMFU(KLON,KLEV),&
+         &PMFUB(KLON),            PENTR(KLON),&
+         &PMFUS(KLON,KLEV),       PMFUQ(KLON,KLEV),&
+         &PMFUL(KLON,KLEV),       PDMFUP(KLON,KLEV),&
+         &PLRAIN(KLON,KLEV),&
+         &PMFUU(KLON),            PMFUV(KLON)
+INTEGER_M ::  KTYPE(KLON),            KCBOT(KLON),KLAB(KLON,KLEV)
+LOGICAL  LDCUM(KLON)
+
+LOGICAL  LLO2
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZZZMB5
+
 
 
 !----------------------------------------------------------------------
@@ -170,45 +189,43 @@
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IF(LMFMID.AND.PGEO5(JL,KK).GT.5000..AND.KK.GT.KLEV/2) THEN
-          IF(.NOT.LDCUM(JL).AND.KLAB(JL,KK+1).EQ.0.
-     &     .AND.PQEN5(JL,KK).GT.0.80*PQSEN5(JL,KK)) THEN
-            PTU5(JL,KK+1)=(RCPD*PTEN5(JL,KK)+PGEO5(JL,KK)-
-     &                     PGEOH5(JL,KK+1))/RCPD
-            PQU5(JL,KK+1)=PQEN5(JL,KK)
-            PLU5(JL,KK+1)=0.
+DO JL=KIDIA,KFDIA
+  IF(LMFMID.AND.PGEO5(JL,KK) > 5000._JPRB.AND.KK > KLEV/2) THEN
+    IF(.NOT.LDCUM(JL).AND.KLAB(JL,KK+1) == _ZERO_ &
+     &.AND.PQEN5(JL,KK) > 0.80_JPRB*PQSEN5(JL,KK)) THEN
+      PTU5(JL,KK+1)=(RCPD*PTEN5(JL,KK)+PGEO5(JL,KK)-PGEOH5(JL,KK+1))/RCPD
+      PQU5(JL,KK+1)=PQEN5(JL,KK)
+      PLU5(JL,KK+1)=_ZERO_
 !jfm            ZZZMB5=MAX(RMFCMIN,-PVERVEL5(JL,KK)/RG)
 !jfm            ZZZMB5=MIN(ZZZMB5,RMFCMAX)
-            IF (RMFCMIN.GT.(-PVERVEL5(JL,KK)/RG)) THEN
-              ZZZMB5=RMFCMIN
-            ELSE
-              ZZZMB5=-PVERVEL5(JL,KK)/RG
-            ENDIF
-            IF (ZZZMB5.GT.RMFCMAX) THEN
-              ZZZMB5=RMFCMAX
-            ENDIF    
-            PMFUB5(JL)=ZZZMB5
-            PMFU5(JL,KK+1)=PMFUB5(JL)
-            PMFUS5(JL,KK+1)=PMFUB5(JL)*
-     &                     (RCPD*PTU5(JL,KK+1)+PGEOH5(JL,KK+1))
-            PMFUQ5(JL,KK+1)=PMFUB5(JL)*PQU5(JL,KK+1)
-            PMFUL5(JL,KK+1)=0.
-            PDMFUP5(JL,KK+1)=0.
-            PLRAIN5(JL,KK+1)=0.
-            KCBOT(JL)=KK
-            KLAB(JL,KK+1)=1
-            KTYPE(JL)=3
-            PENTR5(JL)=ENTRMID
-            IF(LMFDUDV) THEN
-              PUU5(JL,KK+1)=PUEN5(JL,KK)
-              PVU5(JL,KK+1)=PVEN5(JL,KK)
-              PMFUU5(JL)=PMFUB5(JL)*PUU5(JL,KK+1)
-              PMFUV5(JL)=PMFUB5(JL)*PVU5(JL,KK+1)
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
+      IF (RMFCMIN > (-PVERVEL5(JL,KK)/RG)) THEN
+        ZZZMB5=RMFCMIN
+      ELSE
+        ZZZMB5=-PVERVEL5(JL,KK)/RG
+      ENDIF
+      IF (ZZZMB5 > RMFCMAX) THEN
+        ZZZMB5=RMFCMAX
+      ENDIF
+      PMFUB5(JL)=ZZZMB5
+      PMFU5(JL,KK+1)=PMFUB5(JL)
+      PMFUS5(JL,KK+1)=PMFUB5(JL)*(RCPD*PTU5(JL,KK+1)+PGEOH5(JL,KK+1))
+      PMFUQ5(JL,KK+1)=PMFUB5(JL)*PQU5(JL,KK+1)
+      PMFUL5(JL,KK+1)=_ZERO_
+      PDMFUP5(JL,KK+1)=_ZERO_
+      PLRAIN5(JL,KK+1)=_ZERO_
+      KCBOT(JL)=KK
+      KLAB(JL,KK+1)=1
+      KTYPE(JL)=3
+      PENTR5(JL)=ENTRMID
+      IF(LMFDUDV) THEN
+        PUU5(JL,KK+1)=PUEN5(JL,KK)
+        PVU5(JL,KK+1)=PVEN5(JL,KK)
+        PMFUU5(JL)=PMFUB5(JL)*PUU5(JL,KK+1)
+        PMFUV5(JL)=PMFUB5(JL)*PVU5(JL,KK+1)
+      ENDIF
+    ENDIF
+  ENDIF
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUBASMCNTL
+RETURN
+END SUBROUTINE CUBASMCNTL

@@ -1,13 +1,13 @@
-      SUBROUTINE PWCTSIN(KN,
-     &                   KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                   KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,
-     &                   KFLPOS,KSBPOS,KLIM,
-     &                   PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,
-     &                   LDMESAGE,LDTAKEN,
-     &                   PREPORT,KREPORT,KREPLEN,KREPSQN,
-     &                   PHEADER,KHEADER,KHEADERL,KHEADFL ,KHEADOL ,
-     &                   PBODYE ,KBODYE ,KBODYEL ,KBODYEFL,KBODYERL,
-     &                                                     KBODYETL )
+SUBROUTINE PWCTSIN(KN,&
+                   &KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                   &KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,&
+                   &KFLPOS,KSBPOS,KLIM,&
+                   &PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2,&
+                   &LDMESAGE,LDTAKEN,&
+                   &PREPORT,KREPORT,KREPLEN,KREPSQN,&
+                   &PHEADER,KHEADER,KHEADERL,KHEADFL ,KHEADOL ,&
+                   &PBODYE ,KBODYE ,KBODYEL ,KBODYEFL,KBODYERL,&
+                                                     &KBODYETL )
 
 !**** SUBROUTINE PWCTSIN - PROCESS INPUT SATEM/TOVS PWCs
 
@@ -102,65 +102,131 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NPELEM   ,NBDPTPOS ,NBINSPOS ,NBTOPWSP ,
-     &            NBTONOWS ,NBTOPWSL ,NBTPWPOS ,NBRPWPOS ,NBPWPOS
-      USE YOMCMA   , ONLY : NMXBEL   ,NMXHEL   ,NMXCRL
-      USE YOMCOCTP , ONLY : NSTMCD   ,NSTOVS   ,NSSMI
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNUMC  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,
-     &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
-     &            RTWAT    ,RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,
-     &            EPSMAC   ,RNLATLIM ,RSLATLIM ,RWLONLIM ,RELONLIM
-      USE YOMNMCOD , ONLY : NPRESVC
-      USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMIRLN  ,NCMHLN   ,
-     &            NCMIHLN  ,NCMHFLN  ,NCMFHILN ,NCMFHCLN ,NCMOHILN ,
-     &            NCMBLN   ,NCMBILN  ,NCMBFL   ,NCMBFIL  ,NCMBRL   ,
-     &            NCMBRIL  ,NCMBTL   ,NCMBTIL  ,NCMONM   ,NCMOTP   ,
-     &            NCMOCH   ,NCMDAT   ,NCMETM   ,NCMNLV   ,NCMRFL   ,
-     &            NCMRST   ,NCMREV1  ,NCMBOX   ,NCMSID   ,NCMSID2  ,
-     &            NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,
-     &            NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,
-     &            NCMTLA   ,NCMTLO   ,NCMREV2  ,NSMI4BP  ,NSMI4OC  ,
-     &            NTOAABP  ,NTOAAOC  ,NTOBBBP  ,NTOBBOC
-      USE YOMMKCMA , ONLY : NMKCMVSE ,NBUFRVSE
-      USE YOMGLP   , ONLY : NTBMAR   ,NTFMAR
-      USE YOMLVLY  , ONLY : LOBPWLAY ,NOPWLAY  ,TPWLAY   ,BPWLAY
-      USE YOMSTRE  , ONLY : NCLEAR   ,NPCLOU   ,NCLOUD
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDNAMES(NPELEM     )
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDUNITS(NPELEM     )
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+USE COMBUFR  , ONLY : NPELEM   ,NBDPTPOS ,NBINSPOS ,NBTOPWSP ,&
+            &NBTONOWS ,NBTOPWSL ,NBTPWPOS ,NBRPWPOS ,NBPWPOS
+USE YOMCMA   , ONLY : NMXBEL   ,NMXHEL   ,NMXCRL
+USE YOMCOCTP , ONLY : NSTMCD   ,NSTOVS   ,NSSMI
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNUMC  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
+            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+            &RTWAT    ,RTICE    ,RMDI     ,RUPMLIM  ,RDWMLIM  ,&
+            &EPSMAC   ,RNLATLIM ,RSLATLIM ,RWLONLIM ,RELONLIM
+USE YOMNMCOD , ONLY : NPRESVC
+USE YOMCMHDR , ONLY : NCMFHL   ,NCMRLN   ,NCMIRLN  ,NCMHLN   ,&
+            &NCMIHLN  ,NCMHFLN  ,NCMFHILN ,NCMFHCLN ,NCMOHILN ,&
+            &NCMBLN   ,NCMBILN  ,NCMBFL   ,NCMBFIL  ,NCMBRL   ,&
+            &NCMBRIL  ,NCMBTL   ,NCMBTIL  ,NCMONM   ,NCMOTP   ,&
+            &NCMOCH   ,NCMDAT   ,NCMETM   ,NCMNLV   ,NCMRFL   ,&
+            &NCMRST   ,NCMREV1  ,NCMBOX   ,NCMSID   ,NCMSID2  ,&
+            &NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,NCMSID7  ,&
+            &NCMSID8  ,NCMLAT   ,NCMLON   ,NCMALT   ,NCMMOR   ,&
+            &NCMTLA   ,NCMTLO   ,NCMREV2  ,NSMI4BP  ,NSMI4OC  ,&
+            &NTOAABP  ,NTOAAOC  ,NTOBBBP  ,NTOBBOC
+USE YOMMKCMA , ONLY : NMKCMVSE ,NBUFRVSE
+USE YOMGLP   , ONLY : NTBMAR   ,NTFMAR
+USE YOMLVLY  , ONLY : LOBPWLAY ,NOPWLAY  ,TPWLAY   ,BPWLAY
+USE YOMSTRE  , ONLY : NCLEAR   ,NPCLOU   ,NCLOUD
+USE YOMIOD   , ONLY : NOUT
 
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES(KDIM1,KDIM2)
 
-     & ,PREPORT(NMXCRL     ) , PHEADER(NMXHEL     ) , PBODYE(NMXBEL)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBODYEFL
+INTEGER_M :: KBODYEL
+INTEGER_M :: KBODYERL
+INTEGER_M :: KBODYETL
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KCCDSQNO
+INTEGER_M :: KCCDTYP
+INTEGER_M :: KCOBSQNO
+INTEGER_M :: KCOBTYP
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KHEADERL
+INTEGER_M :: KHEADFL
+INTEGER_M :: KHEADOL
+INTEGER_M :: KLIM
+INTEGER_M :: KN
+INTEGER_M :: KREPLEN
+INTEGER_M :: KREPSQN
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMESAGE
+LOGICAL LDTAKEN
+
+CHARACTER*(*)CDNAMES(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL     ) , KHEADER(NMXHEL     ) , KBODYE(NMXBEL)
+CHARACTER*(*)CDUNITS(NPELEM     )
 
-     & ,KFLPOS (KDIM1,KDIM2) , KSBPOS (KDIM1,KDIM2)
+!-----------------------------------------------------------------------
 
-     & ,ISTIDST(          8)
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
+
+
+!-----------------------------------------------------------------------
+
+REAL_B ::&
+ &PVALUES(KDIM1,KDIM2)&
+
+ &,PREPORT(NMXCRL     ) , PHEADER(NMXHEL     ) , PBODYE(NMXBEL)
+
+!-----------------------------------------------------------------------
+
+INTEGER_M ::&
+ &KREPORT(NMXCRL     ) , KHEADER(NMXHEL     ) , KBODYE(NMXBEL)&
+
+ &,KFLPOS (KDIM1,KDIM2) , KSBPOS (KDIM1,KDIM2)&
+
+ &,ISTIDST(          8)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IABO, IABP, IAIRFP, IALFLG, IAPARM, IBBO,&
+             &IBBP, IBPARM, IBTOPWSP, IDATEV2, IDAY, IDTFLG, &
+             &IEV2WR, IHOUR, II4, II4BO, II4BP, ILNFLG, &
+             &ILTFLG, IMIN, IMONTH, INOBDYE, INOLEVS, INSSPEC, &
+             &INSTYP, IOBCHAR, IOBDATE, IOBSFL, IOBTIME, &
+             &IOFFSET, IPFLG, IPRESCD, IPWCFLG, IREPILE, &
+             &IREPLEN, IRETYP, IRPFLG, ISCHAN, ISDPT, ISEC, &
+             &ISINS, ISTID, ITLEN, ITMFLG, ITMO100, ITPFLG, &
+             &IVFLG, IVNM, IVNO, IYEAR, JPWCS, KBP, KVAL, &
+             &KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLBIAS, LLBIASCPT, LLBIASCPWCT, LLQC, LLREMOVE
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLSTID
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZDUMMY, ZLAT,&
+          &ZLATCM, ZLEFTTM, ZLON, ZLONCM, ZPWC, ZPWCFERR, &
+          &ZPWCOERR, ZPWCPERR, ZRIGHTM, ZRPRES, ZTIMDIF, &
+          &ZTPRES, ZWEIGHT
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -170,7 +236,7 @@
 !        0.             PRESET
 !                       ------
 
-      INOLEVS = 0
+INOLEVS = 0
 !*
 !-----------------------------------------------------------------------
 
@@ -182,169 +248,164 @@
 
 !*          1.1         GET OBS. PARAMETERS FROM BUFR "HEADER"
 
-      ZLAT   = RMDI
-      ZLON   = RMDI
-      IYEAR  = NMDI
-      IMONTH = NMDI
-      IDAY   = NMDI
-      IHOUR  = NMDI
-      IMIN   = NMDI
-      ISEC   = NMDI
-      CLSTID = '        '
-      ISTID  = 0
-      CALL GETREPP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &             KN,
-     &             PVALUES,CDVALS,KDIM1,KDIM2,
-     &             IYEAR,IMONTH,IDAY,IHOUR,IMIN,ISEC,CLSTID,ISTID,
-     &             ZLAT,ZLON,ZALT)
+ZLAT   = RMDI
+ZLON   = RMDI
+IYEAR  = NMDI
+IMONTH = NMDI
+IDAY   = NMDI
+IHOUR  = NMDI
+IMIN   = NMDI
+ISEC   = NMDI
+CLSTID = '        '
+ISTID  = 0
+CALL GETREPP(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+             &KN,&
+             &PVALUES,CDVALS,KDIM1,KDIM2,&
+             &IYEAR,IMONTH,IDAY,IHOUR,IMIN,ISEC,CLSTID,ISTID,&
+             &ZLAT,ZLON,ZALT)
 
 !*          1.1.1       CHECK IF POSITION PRESENT/WITHIN LIMITS
 
-      IF(ZLAT  .EQ.RMDI.OR.
-     &   ZLON  .EQ.RMDI    )                 THEN
-        WRITE(NOUT,'(''0PWCTSIN; LAT. OR LON. MISSING,'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+IF(ZLAT   == RMDI.OR.ZLON   == RMDI    )                 THEN
+  WRITE(NOUT,'(''0PWCTSIN; LAT. OR LON. MISSING,'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
-      IF(ZLAT.GT.RNLATLIM.OR.
-     &   ZLAT.LT.RSLATLIM    )               THEN
-        WRITE(NOUT,'(''0PWCTSIN; LAT. VALUE OUT OF RANGE;'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        WRITE(NOUT,'('' N. LAT. LIM.: '',F10.2)') RNLATLIM
-        WRITE(NOUT,'('' S. LAT. LIM.: '',F10.2)') RSLATLIM
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+IF(ZLAT > RNLATLIM.OR.ZLAT < RSLATLIM    )               THEN
+  WRITE(NOUT,'(''0PWCTSIN; LAT. VALUE OUT OF RANGE;'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  WRITE(NOUT,'('' N. LAT. LIM.: '',F10.2)') RNLATLIM
+  WRITE(NOUT,'('' S. LAT. LIM.: '',F10.2)') RSLATLIM
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
-      IF(ZLON.LT.RWLONLIM.OR.
-     &   ZLON.GT.RELONLIM    )               THEN
-        WRITE(NOUT,'(''0PWCTSIN; LON. VALUE OUT OF RANGE:'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        WRITE(NOUT,'('' W. LON. LIM.: '',F10.2)') RWLONLIM
-        WRITE(NOUT,'('' E. LON. LIM.: '',F10.2)') RELONLIM
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+IF(ZLON < RWLONLIM.OR.ZLON > RELONLIM    )               THEN
+  WRITE(NOUT,'(''0PWCTSIN; LON. VALUE OUT OF RANGE:'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  WRITE(NOUT,'('' W. LON. LIM.: '',F10.2)') RWLONLIM
+  WRITE(NOUT,'('' E. LON. LIM.: '',F10.2)') RELONLIM
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
 !*          1.1.2       CHECK IF DATE/TIME PRESENT AND WITHIN LIMITS
 
-      IF(IYEAR .EQ.NMDI.OR.
-     &   IMONTH.EQ.NMDI.OR.
-     &   IDAY  .EQ.NMDI.OR.
-     &   IHOUR .EQ.NMDI.OR.
-     &   IMIN  .EQ.NMDI    )                 THEN
-        WRITE(NOUT,'(''0PWCTSIN; DATE OR TIME MISSING,'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        WRITE(NOUT,'('' BUFR YEAR   : '',I10)')   IYEAR
-        WRITE(NOUT,'('' BUFR MONTH  : '',I10)')   IMONTH
-        WRITE(NOUT,'('' BUFR DAY    : '',I10)')   IDAY
-        WRITE(NOUT,'('' BUFR HOUR   : '',I10)')   IHOUR
-        WRITE(NOUT,'('' BUFR MINUTE : '',I10)')   IMIN
-        WRITE(NOUT,'('' BUFR SECONDE: '',I10)')   ISEC
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+IF(IYEAR  == NMDI.OR.&
+   &IMONTH == NMDI.OR.&
+   &IDAY   == NMDI.OR.&
+   &IHOUR  == NMDI.OR.&
+   &IMIN   == NMDI    )                 THEN
+  WRITE(NOUT,'(''0PWCTSIN; DATE OR TIME MISSING,'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  WRITE(NOUT,'('' BUFR YEAR   : '',I10)')   IYEAR
+  WRITE(NOUT,'('' BUFR MONTH  : '',I10)')   IMONTH
+  WRITE(NOUT,'('' BUFR DAY    : '',I10)')   IDAY
+  WRITE(NOUT,'('' BUFR HOUR   : '',I10)')   IHOUR
+  WRITE(NOUT,'('' BUFR MINUTE : '',I10)')   IMIN
+  WRITE(NOUT,'('' BUFR SECONDE: '',I10)')   ISEC
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
 !*          1.1.3       SYNOPTIC DATE/TIME AND EXACT TIME
 
-      IOBDATE = 0
-      IOBTIME = 0
-      CALL OBSDTTM(IYEAR,IMONTH,IDAY,IHOUR,IMIN,ISEC,
-     &             IOBDATE,IOBTIME)
+IOBDATE = 0
+IOBTIME = 0
+CALL OBSDTTM(IYEAR,IMONTH,IDAY,IHOUR,IMIN,ISEC,IOBDATE,IOBTIME)
 
 !*          1.1.4       TIME DIFFERENCE; IF 3D VAR CHECK IF TIME
 !                       DIFFERENCE WITHIN DATA TIME WINDOW
 
-      ITMO100 = IOBTIME / 100
-      ZTIMDIF = 0.
-      CALL TIMDIF(IOBDATE,ITMO100,ZTIMDIF)
+ITMO100 = IOBTIME / 100
+ZTIMDIF = _ZERO_
+CALL TIMDIF(IOBDATE,ITMO100,ZTIMDIF)
 
-      ZLEFTTM = REAL(NTBMAR)
-      ZRIGHTM = REAL(NTFMAR)
-      IF(ZTIMDIF.LT.ZLEFTTM.OR.
-     &   ZTIMDIF.GT.ZRIGHTM    )      THEN
-        WRITE(NOUT,'(''0PWCTSIN; TIME OUT OF RANGE;'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        WRITE(NOUT,'('' TIME DIFF.  : '',F10.2)') ZTIMDIF
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+ZLEFTTM = REAL(NTBMAR,JPRB)
+ZRIGHTM = REAL(NTFMAR,JPRB)
+IF(ZTIMDIF < ZLEFTTM.OR.ZTIMDIF > ZRIGHTM    )      THEN
+  WRITE(NOUT,'(''0PWCTSIN; TIME OUT OF RANGE;'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  WRITE(NOUT,'('' TIME DIFF.  : '',F10.2)') ZTIMDIF
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
 !*          1.1.5       CHECK IF OBS. WANTED
 
-      LLREMOVE = .FALSE.
-      CALL REPSEL(LLREMOVE,KCOBTYP,KCCDTYP,ZLAT,ZLON)
-      IF(LLREMOVE)                                     GO TO 6
+LLREMOVE = .FALSE.
+CALL REPSEL(LLREMOVE,KCOBTYP,KCCDTYP,ZLAT,ZLON)
+IF(LLREMOVE)                                     GO TO 6
 
 !*          1.1.6       CONVERT STATION ID.
 
-      CALL CHAR2INT(CLSTID,ISTIDST,1,8,8)
+CALL CHAR2INT(CLSTID,ISTIDST,1,8,8)
 
 !*          1.1.7       SATELLTE INSTRUMENT
 
-      ISINS = NMDI
-      IF(NBINSPOS(KBCDSQNO).EQ.NMDI    )      THEN
-        WRITE(NOUT,'(''0PWCTSIN; SATELLITE INS. POS. NOT DEFINED'')')
-        CALL ENDRUN
-      ELSE
-        IF(.NOT.(PVALUES(NBINSPOS(KBCDSQNO),KN).GE.RDWMLIM.AND.
-     &   PVALUES(NBINSPOS(KBCDSQNO),KN).LE.RUPMLIM     )) THEN
-          ISINS  = NINT(PVALUES(NBINSPOS(KBCDSQNO),KN))
-        ENDIF
-      ENDIF
+ISINS = NMDI
+IF(NBINSPOS(KBCDSQNO) == NMDI    )      THEN
+  WRITE(NOUT,'(''0PWCTSIN; SATELLITE INS. POS. NOT DEFINED'')')
+  CALL ABOR1('SUBROUTINE PWCTSIN')
+ELSE
+  IF(.NOT.(PVALUES(NBINSPOS(KBCDSQNO),KN) >= RDWMLIM.AND.&
+   &PVALUES(NBINSPOS(KBCDSQNO),KN) <= RUPMLIM     )) THEN
+    ISINS  = NINT(PVALUES(NBINSPOS(KBCDSQNO),KN))
+  ENDIF
+ENDIF
 
 !*          1.1.8       GET DATA PROCESSING TEHNIQUE
 
-      ISDPT  = NMDI
-      IF(NBDPTPOS(KBCDSQNO).EQ.NMDI    )      THEN
-        WRITE(NOUT,'(''0PWCTSIN; DATA PROC. TECH. POS NOT DEF.'')')
-        CALL ENDRUN
-      ELSE
-        IF(.NOT.(PVALUES(NBDPTPOS(KBCDSQNO),KN).GE.RDWMLIM.AND.
-     &   PVALUES(NBDPTPOS(KBCDSQNO),KN).LE.RUPMLIM     )) THEN
-          ISDPT  = NINT(PVALUES(NBDPTPOS(KBCDSQNO),KN))
-        ENDIF
-      ENDIF
+ISDPT  = NMDI
+IF(NBDPTPOS(KBCDSQNO) == NMDI    )      THEN
+  WRITE(NOUT,'(''0PWCTSIN; DATA PROC. TECH. POS NOT DEF.'')')
+  CALL ABOR1('SUBROUTINE PWCTSIN')
+ELSE
+  IF(.NOT.(PVALUES(NBDPTPOS(KBCDSQNO),KN) >= RDWMLIM.AND.&
+   &PVALUES(NBDPTPOS(KBCDSQNO),KN) <= RUPMLIM     )) THEN
+    ISDPT  = NINT(PVALUES(NBDPTPOS(KBCDSQNO),KN))
+  ENDIF
+ENDIF
 
 !*          1.2         SEE IF QC AND MAP FLAG POSITIONS
 
-      LLQC   = .TRUE.
-      LLBIAS = .FALSE.
-      CALL QCCAMAP(LLQC,LLBIAS,KFLPOS,KSBPOS,
-     &             KBOBTYP,KBOTSQNO,KBCDTYP,KBCDSQNO,
-     &             KN,KLIM,PVALUES,CDNAMES,KDIM1,KDIM2)
+LLQC   = .TRUE.
+LLBIAS = .FALSE.
+CALL QCCAMAP(LLQC,LLBIAS,KFLPOS,KSBPOS,&
+             &KBOBTYP,KBOTSQNO,KBCDTYP,KBCDSQNO,&
+             &KN,KLIM,PVALUES,CDNAMES,KDIM1,KDIM2)
 
 !*          1.2.1       QC IS EXPECTED FOR PWC SATEMS
 
-      IF(.NOT.LLQC)        THEN
-        WRITE(NOUT,'(''0PWCTSIN; QC NOT PRESENT, BUT EXPECTED;'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+IF(.NOT.LLQC)        THEN
+  WRITE(NOUT,'(''0PWCTSIN; QC NOT PRESENT, BUT EXPECTED;'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
 !*          1.2.2       BIAS CORRECTION (SUB. VALUES) MAY BE PRESENT
 
-      IF(LLBIAS)           THEN
-        WRITE(NOUT,'(''0PWCTSIN; BIAS CORR. (SUB. VAL.) PRESENT,'',
-     &   '' BUT NOT EXPECTED;'',
-     &   '' HENCE REPORT NOT CREATED'')')
-        LDMESAGE = .TRUE.
-        GO TO 6
-      ENDIF
+IF(LLBIAS)           THEN
+  WRITE(NOUT,'(''0PWCTSIN; BIAS CORR. (SUB. VAL.) PRESENT,'',&
+   &'' BUT NOT EXPECTED;'',&
+   &'' HENCE REPORT NOT CREATED'')')
+  LDMESAGE = .TRUE.
+  GO TO 6
+ENDIF
 
 !*          1.3         REPORT FLAGS (ON LAT/LONG/DATE/TIME/ALT)
 
-      IDTFLG = 0
-      ITMFLG = 0
-      ILTFLG = 0
-      ILNFLG = 0
-      IALFLG = 0
-      CALL RDBRFLG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
-     &             KN,PVALUES,KDIM1,KDIM2,
-     &             LLQC,LLBIAS,IDTFLG,ITMFLG,ILTFLG,ILNFLG,IALFLG  )
+IDTFLG = 0
+ITMFLG = 0
+ILTFLG = 0
+ILNFLG = 0
+IALFLG = 0
+CALL RDBRFLG(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
+             &KN,PVALUES,KDIM1,KDIM2,&
+             &LLQC,LLBIAS,IDTFLG,ITMFLG,ILTFLG,ILNFLG,IALFLG  )
 !*
 !-----------------------------------------------------------------------
 
@@ -358,8 +419,8 @@
 
 !*          2.1         GET THE REPORT'S HEADER WITH DEFAULT VALUES
 
-      CALL GETHEAD(KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,
-     &             KHEADER,PHEADER,KHEADFL ,KHEADOL ,KHEADERL)
+CALL GETHEAD(KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,&
+             &KHEADER,PHEADER,KHEADFL ,KHEADOL ,KHEADERL)
 
 !*          2.2         DEFINE FIXED HEADER PART PARAMETERS
 !                       (AS FAR AS POSSIBLE)
@@ -368,10 +429,8 @@
 !*          2.2.1       SET OBSERVATION CHARACTERISTICS
 !                       (OBSERVATION CODE TYPE)
 
-      IOBCHAR = 0
-      CALL OBSCHAR('CODE TYP',
-     &             KCOBTYP,KCCDTYP,ZLAT,ZLON,
-     &             IOBCHAR,KCCDTYP)
+IOBCHAR = 0
+CALL OBSCHAR('CODE TYP',KCOBTYP,KCCDTYP,ZLAT,ZLON,IOBCHAR,KCCDTYP)
 
 !*          2.2.2       SET OBSERVATION CHARACTERISTICS
 !                       (INSTRUMENT TYPE)
@@ -380,35 +439,32 @@
 !*          2.2.2.1     SET INSTRUMENT SPECIFICATION AND FIND OUT
 !                       INSTRUMENT TYPE
 
-      INSSPEC = 0
-      INSTYP  = 0
-      IAIRFP  = NMDI
-      ISCHAN  = NMDI
-      CALL OBINSSP(ZLAT,ZLON,
-     &             KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,
-     &             KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &             ISTID,IAIRFP,ISCHAN,ISINS,ISDPT,
-     &             INSSPEC,INSTYP)
+INSSPEC = 0
+INSTYP  = 0
+IAIRFP  = NMDI
+ISCHAN  = NMDI
+CALL OBINSSP(ZLAT,ZLON,&
+             &KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,&
+             &KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+             &ISTID,IAIRFP,ISCHAN,ISINS,ISDPT,&
+             &INSSPEC,INSTYP)
 
 !*          2.2.2.2     SET INSTRUMENT TYPE IN OBSERVATION
 !                       CHARACTERISTICS 
 
-      CALL OBSCHAR('INST TYP',
-     &             KCOBTYP,KCCDTYP,ZLAT,ZLON,
-     &             IOBCHAR,INSTYP)
+CALL OBSCHAR('INST TYP',KCOBTYP,KCCDTYP,ZLAT,ZLON,IOBCHAR,INSTYP)
 
 !*          2.2.2.3     FIND/SET RETRIVEL TYPE
 
-      IRETYP = NMDI
-      IF(KCCDTYP.EQ.NSTMCD)                  THEN
-        IF(INSTYP.EQ.84.OR.INSTYP.EQ.85.OR.
-     &   INSTYP.EQ.88.OR.INSTYP.EQ.89    )   THEN
-          II4BP = NSMI4BP(KCCDSQNO)
-          II4BO = NSMI4OC(KCCDSQNO)
-          II4   = IBITS (INSSPEC,II4BP,II4BO)
-          IF(II4.NE.NBITS (II4BO))               THEN  
-            IRETYP = NCLEAR
-          ENDIF
+IRETYP = NMDI
+IF(KCCDTYP == NSTMCD)                  THEN
+  IF(INSTYP == 84.OR.INSTYP == 85.OR.INSTYP == 88.OR.INSTYP == 89    )   THEN
+    II4BP = NSMI4BP(KCCDSQNO)
+    II4BO = NSMI4OC(KCCDSQNO)
+    II4   = IBITS (INSSPEC,II4BP,II4BO)
+    IF(II4 /= NBITS (II4BO))               THEN
+      IRETYP = NCLEAR
+    ENDIF
 !           IF(II4.EQ.NI4CON(1).OR.II4.EQ.NI4CON(3))      THEN
 !              IRETYP = NCLEAR
 !           ELSE IF(II4.EQ.NI4CON(2).OR.II4.EQ.NI4CON(4)) THEN
@@ -416,69 +472,67 @@
 !           ELSE
 !              IRETYP = NCLOUD
 !           ENDIF
-        ENDIF
-      ELSEIF(KCCDTYP.EQ.NSTOVS) THEN
-        IABP   = NTOAABP(KCCDSQNO)
-        IABO   = NTOAAOC(KCCDSQNO)
-        IAPARM = IBITS (INSSPEC,IABP ,IABO )
-        IBBP   = NTOBBBP(KCCDSQNO)
-        IBBO   = NTOBBOC(KCCDSQNO)
-        IBPARM = IBITS (INSSPEC,IBBP ,IBBO )
-        IF(IAPARM.EQ.1) THEN
-          IRETYP = NCLEAR
-        ELSEIF(IAPARM.EQ.2.AND.IBPARM.EQ.1)  THEN
-          IRETYP = NPCLOU
-        ELSE
-          IRETYP = NCLOUD
-        ENDIF
-      ELSEIF(KCCDTYP.EQ.NSSMI )              THEN
-        II4BP = NSMI4BP(KCCDSQNO)
-        II4BO = NSMI4OC(KCCDSQNO)
-        II4   = IBITS (INSSPEC,II4BP,II4BO)
-        IF(II4.NE.NBITS (II4BO))               THEN  
-          IRETYP = NCLEAR
-        ENDIF
+  ENDIF
+ELSEIF(KCCDTYP == NSTOVS) THEN
+  IABP   = NTOAABP(KCCDSQNO)
+  IABO   = NTOAAOC(KCCDSQNO)
+  IAPARM = IBITS (INSSPEC,IABP ,IABO )
+  IBBP   = NTOBBBP(KCCDSQNO)
+  IBBO   = NTOBBOC(KCCDSQNO)
+  IBPARM = IBITS (INSSPEC,IBBP ,IBBO )
+  IF(IAPARM == 1) THEN
+    IRETYP = NCLEAR
+  ELSEIF(IAPARM == 2.AND.IBPARM == 1)  THEN
+    IRETYP = NPCLOU
+  ELSE
+    IRETYP = NCLOUD
+  ENDIF
+ELSEIF(KCCDTYP == NSSMI )              THEN
+  II4BP = NSMI4BP(KCCDSQNO)
+  II4BO = NSMI4OC(KCCDSQNO)
+  II4   = IBITS (INSSPEC,II4BP,II4BO)
+  IF(II4 /= NBITS (II4BO))               THEN
+    IRETYP = NCLEAR
+  ENDIF
 !        IRETYP= IBITS (INSSPEC,II4BP,II4BO)
-      ENDIF
+ENDIF
 
-      CALL OBSCHAR('RETR TYP',
-     &             KCOBTYP,KCCDTYP,ZLAT,ZLON,
-     &             IOBCHAR,IRETYP)
+CALL OBSCHAR('RETR TYP',KCOBTYP,KCCDTYP,ZLAT,ZLON,IOBCHAR,IRETYP)
 
 !*          2.2.3       SET REPORT'S (RDB) FLAGS
 
-      IOBSFL = 0
-      CALL OBSFLG(ILTFLG,ILNFLG,IDTFLG,ITMFLG,IALFLG,
-     &            IOBSFL                             )
+IOBSFL = 0
+CALL OBSFLG(ILTFLG,ILNFLG,IDTFLG,ITMFLG,IALFLG,&
+            &IOBSFL                             )
 
 !*          2.2.4       LAT/LON CONVERTION TO RADIANCE
 
-      ZLATCM = ZLAT * RADIANS
-      ZLONCM = ZLON * RADIANS
+ZLATCM = ZLAT * RADIANS
+ZLONCM = ZLON * RADIANS
 
 !*          2.3         FILL UP FIXED HEADER PART WITH AVAILABLE
 !                       INFORMATIONS
 
-      CALL FILFHDR(KHEADER          ,PHEADER          ,KHEADERL        ,
-     &             KHEADER(NCMRLN  ),KHEADER(NCMIRLN ),
-     &             KHEADER(NCMHLN  ),KHEADER(NCMIHLN ),
-     &             KHEADER(NCMHFLN ),KHEADER(NCMFHILN),
-     &             KHEADER(NCMFHCLN),KHEADER(NCMOHILN),
-     &             KHEADER(NCMBLN  ),KHEADER(NCMBILN ),
-     &             KHEADER(NCMBFL  ),KHEADER(NCMBFIL ),
-     &             KHEADER(NCMBRL  ),KHEADER(NCMBRIL ),
-     &             KHEADER(NCMBTL  ),KHEADER(NCMBTIL ),
-     &             KREPSQN          ,KCOBTYP          ,IOBCHAR         ,
-     &             ZLATCM           ,ZLONCM           ,ZALT            ,
-     &             IOBDATE          ,IOBTIME          ,
-     &             ISTIDST(       1),ISTIDST(       2),ISTIDST(      3),
-     &             ISTIDST(       4),ISTIDST(       5),ISTIDST(      6),
-     &             ISTIDST(       7),ISTIDST(       8),
-     &             KHEADER(NCMNLV  ),
-     &             IOBSFL           ,KHEADER(NCMRST  ),KHEADER(NCMREV1),
-     &             PHEADER(NCMMOR  ),
-     &             KHEADER(NCMBOX  ),
-     &             PHEADER(NCMTLA  ),PHEADER(NCMTLO  )                 )
+CALL FILFHDR(KHEADER          ,PHEADER          ,KHEADERL        ,&
+             &KHEADER(NCMRLN  ),KHEADER(NCMIRLN ),&
+             &KHEADER(NCMHLN  ),KHEADER(NCMIHLN ),&
+             &KHEADER(NCMHFLN ),KHEADER(NCMFHILN),&
+             &KHEADER(NCMFHCLN),KHEADER(NCMOHILN),&
+             &KHEADER(NCMBLN  ),KHEADER(NCMBILN ),&
+             &KHEADER(NCMBFL  ),KHEADER(NCMBFIL ),&
+             &KHEADER(NCMBRL  ),KHEADER(NCMBRIL ),&
+             &KHEADER(NCMBTL  ),KHEADER(NCMBTIL ),&
+             &KREPSQN          ,KCOBTYP          ,IOBCHAR         ,&
+             &ZLATCM           ,ZLONCM           ,ZALT            ,&
+             &IOBDATE          ,IOBTIME          ,&
+             &ISTIDST(       1),ISTIDST(       2),ISTIDST(      3),&
+             &ISTIDST(       4),ISTIDST(       5),ISTIDST(      6),&
+             &ISTIDST(       7),ISTIDST(       8),&
+             &KHEADER(NCMNLV  ),&
+             &IOBSFL           ,KHEADER(NCMRST  ),KHEADER(NCMREV1),&
+             &PHEADER(NCMMOR  ),&
+             &KHEADER(NCMBOX  ),&
+             &PHEADER(NCMTLA  ),PHEADER(NCMTLO  )                 )
 
 !*          2.4         DEFINE OPTIONAL PART HEADER PARAMETERS
 !                       (AS FAR AS POSSIBLE)
@@ -490,20 +544,20 @@
 
 !*          2.5         FILL UP OPTIONAL HEADER PART
 
-      ZDUMMY = RMDI
-      IEV2WR = NCMFHL + NCMREV2(KCCDSQNO,KCOBSQNO)
-      CALL TOSAOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,
-     &             KHEADER ,PHEADER         ,KHEADERL,
-     &             INSSPEC ,KHEADER(IEV2WR )                   )
+ZDUMMY = RMDI
+IEV2WR = NCMFHL + NCMREV2(KCCDSQNO,KCOBSQNO)
+CALL TOSAOHD(KCOBTYP ,KCCDTYP         ,KCOBSQNO,KCCDSQNO,&
+             &KHEADER ,PHEADER         ,KHEADERL,&
+             &INSSPEC ,KHEADER(IEV2WR )                   )
 
 !*          2.6         STORE HEADER INTO THE REPORT'S ARRAY
 
-      IREPLEN = KHEADERL
-      CALL ADDHEAD(PREPORT,KREPORT,IREPLEN,PHEADER,KHEADER,KHEADERL)
+IREPLEN = KHEADERL
+CALL ADDHEAD(PREPORT,KREPORT,IREPLEN,PHEADER,KHEADER,KHEADERL)
 
 !*          2.7         PRE SET BODY PARAMETERS
 
-      INOBDYE = 0
+INOBDYE = 0
 !*
 !-----------------------------------------------------------------------
 
@@ -512,65 +566,65 @@
 !                       REPORT AND CMA BODY CREATION
 !                       ----------------------------
 
-      ZWEIGHT = 1.
+ZWEIGHT = _ONE_
 
 !*          3.0         CHECK IF BUFR PWCs SECTION DEFINED
 
-      IF(NBTOPWSP(KBCDSQNO).EQ.NMDI.OR.
-     &   NBTONOWS(KBCDSQNO).EQ.NMDI.OR.
-     &   NBTOPWSL(KBCDSQNO).EQ.NMDI.OR.
-     &   NBTPWPOS(KBCDSQNO).EQ.NMDI.OR.
-     &   NBRPWPOS(KBCDSQNO).EQ.NMDI.OR.
-     &   NBPWPOS (KBCDSQNO).EQ.NMDI    )      THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE PWCTSIN'')')
-        WRITE(NOUT,'('' PWCs SECTION NOT DEFINED:'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)')   KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)')   KBCDTYP
-        WRITE(NOUT,'('' NBTOPWSP      :'',I10)')   NBTOPWSP(KBCDSQNO)
-        WRITE(NOUT,'('' NBTONOWS      :'',I10)')   NBTONOWS(KBCDSQNO)
-        WRITE(NOUT,'('' NBTOPWSL      :'',I10)')   NBTOPWSL(KBCDSQNO)
-        WRITE(NOUT,'('' NBTPWPOS      :'',I10)')   NBTPWPOS(KBCDSQNO)
-        WRITE(NOUT,'('' NBRPWPOS      :'',I10)')   NBRPWPOS(KBCDSQNO)
-        WRITE(NOUT,'('' NBPWPOS       :'',I10)')   NBPWPOS (KBCDSQNO)
-        CALL ENDRUN
-      ENDIF
+IF(NBTOPWSP(KBCDSQNO) == NMDI.OR.&
+   &NBTONOWS(KBCDSQNO) == NMDI.OR.&
+   &NBTOPWSL(KBCDSQNO) == NMDI.OR.&
+   &NBTPWPOS(KBCDSQNO) == NMDI.OR.&
+   &NBRPWPOS(KBCDSQNO) == NMDI.OR.&
+   &NBPWPOS (KBCDSQNO) == NMDI    )      THEN
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE PWCTSIN'')')
+  WRITE(NOUT,'('' PWCs SECTION NOT DEFINED:'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)')   KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)')   KBCDTYP
+  WRITE(NOUT,'('' NBTOPWSP      :'',I10)')   NBTOPWSP(KBCDSQNO)
+  WRITE(NOUT,'('' NBTONOWS      :'',I10)')   NBTONOWS(KBCDSQNO)
+  WRITE(NOUT,'('' NBTOPWSL      :'',I10)')   NBTOPWSL(KBCDSQNO)
+  WRITE(NOUT,'('' NBTPWPOS      :'',I10)')   NBTPWPOS(KBCDSQNO)
+  WRITE(NOUT,'('' NBRPWPOS      :'',I10)')   NBRPWPOS(KBCDSQNO)
+  WRITE(NOUT,'('' NBPWPOS       :'',I10)')   NBPWPOS (KBCDSQNO)
+  CALL ABOR1('SUBROUTINE PWCTSIN')
+ENDIF
 
 !*          3.1         LOOP OVER PWCs
 
-      IBTOPWSP = NBTOPWSP(KBCDSQNO) - 1
-      DO JPWCS = 1 , NBTONOWS(KBCDSQNO)
+IBTOPWSP = NBTOPWSP(KBCDSQNO) - 1
+DO JPWCS = 1 , NBTONOWS(KBCDSQNO)
 
 !*          3.2         BUFR EXTRACTION
 
 
 !*          3.2.1       POSITION AT THE NEXT PWC
 
-        IOFFSET = (JPWCS-1)*NBTOPWSL(KBCDSQNO)
+  IOFFSET = (JPWCS-1)*NBTOPWSL(KBCDSQNO)
 
 !*          3.2.2       GET TOP/REFERENCE LEVEL PRESSURE/FLAG
 
-        ZTPRES    = RMDI
-        ITPFLG    = 0
-        IPRESCD   = NMDI
-        ZRPRES    = RMDI
-        IRPFLG    = 0
-        IPFLG     = 0
-        LLBIASCPT = .FALSE.
-        CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,
-     &   ZTPRES,ITPFLG,IPRESCD,ZRPRES,IRPFLG,LLBIASCPT)
-        IPFLG   = MAX(IPFLG,ITPFLG,IRPFLG)
+  ZTPRES    = RMDI
+  ITPFLG    = 0
+  IPRESCD   = NMDI
+  ZRPRES    = RMDI
+  IRPFLG    = 0
+  IPFLG     = 0
+  LLBIASCPT = .FALSE.
+  CALL GETPRES(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LLQC,LLBIAS,IOFFSET,&
+   &ZTPRES,ITPFLG,IPRESCD,ZRPRES,IRPFLG,LLBIASCPT)
+  IPFLG   = MAX(IPFLG,ITPFLG,IRPFLG)
 
 !*          3.2.3       GET PWC
 
-        ZPWC        = RMDI
-        IPWCFLG     = 0
-        LLBIASCPWCT = .FALSE.
-        IF(NBUFRVSE(  6,KBCDSQNO,KBOTSQNO).EQ.0)             GO TO 340
-        CALL GETPWC(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LLQC,LLBIAS,IOFFSET,ZPWC,IPWCFLG,LLBIASCPWCT)
+  ZPWC        = RMDI
+  IPWCFLG     = 0
+  LLBIASCPWCT = .FALSE.
+  IF(NBUFRVSE(  6,KBCDSQNO,KBOTSQNO) == 0)             GO TO 340
+  CALL GETPWC(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LLQC,LLBIAS,IOFFSET,ZPWC,IPWCFLG,LLBIASCPWCT)
 
 !*          3.3         PWC CMA BODY CREATION
 
@@ -578,15 +632,14 @@
 !*          3.3.1       CHECK IF PRESSURE/REFERENCE LEVEL PRESSURE
 !                       PRESENT
 
-        IF(ZTPRES .EQ.RMDI.OR.
-     &   ZRPRES .EQ.RMDI    )               THEN
+  IF(ZTPRES  == RMDI.OR.ZRPRES  == RMDI    )               THEN
 !        WRITE(NOUT,'(''0PWCTSIN; PRESSURE/REFERENCE LEVEL'',
 !    1                '' PRESSURE NOT PRESENT:'',
 !    2                '' HENCE PWC BODY ENTRY NOT CREATED'')')
 !        WRITE(NOUT,'('' BUFR LATIT.:'',F10.2)') ZLAT
 !        WRITE(NOUT,'('' BUFR LONGI.:'',F10.2)') ZLON
-          GO TO 340
-        ENDIF  
+    GO TO 340
+  ENDIF
 
 !     IF(.NOT.LOBPWLAY)                             THEN
 !        DO 3311 JCLY = 1 , NOPWLAY
@@ -598,13 +651,13 @@
 
 !*          3.3.2       PWC
 
- 332    CONTINUE
-        ZPWCPERR = RMDI
-        ZPWCOERR = RMDI
-        ZPWCFERR = RMDI
-        IF(ZPWC  .NE.RMDI)           THEN
-          IVFLG  = IPWCFLG
-          IVNM   = NVNUMB(  6)
+  332 CONTINUE
+  ZPWCPERR = RMDI
+  ZPWCOERR = RMDI
+  ZPWCFERR = RMDI
+  IF(ZPWC   /= RMDI)           THEN
+    IVFLG  = IPWCFLG
+    IVNM   = NVNUMB(  6)
 
 !*          3.3.2.1     PERSISTENCE ERROR
 
@@ -648,21 +701,21 @@
 
 !*          3.3.2.4     CREATE BODY ENTRY
 
-          IF(NMKCMVSE(  6,KCCDSQNO,KCOBSQNO).EQ.0)        GO TO 340
-          IDATEV2 = 0
-          CALL TOSABE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,
-     &     PREPORT ,KREPORT ,IREPLEN ,KHEADERL,
-     &     PBODYE  ,KBODYE  ,KBODYEL ,
-     &     KBODYEFL,KBODYERL,KBODYETL,
-     &     IVNM    ,NPRESVC ,ZTPRES  ,ZRPRES  ,ZPWC    ,
-     &     ZPWCOERR,ZPWCPERR,ZPWCFERR,IPFLG   ,IVFLG   ,
-     &     IDATEV2                                      )
-        ENDIF
+    IF(NMKCMVSE(  6,KCCDSQNO,KCOBSQNO) == 0)        GO TO 340
+    IDATEV2 = 0
+    CALL TOSABE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
+     &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+     &PBODYE  ,KBODYE  ,KBODYEL ,&
+     &KBODYEFL,KBODYERL,KBODYETL,&
+     &IVNM    ,NPRESVC ,ZTPRES  ,ZRPRES  ,ZPWC    ,&
+     &ZPWCOERR,ZPWCPERR,ZPWCFERR,IPFLG   ,IVFLG   ,&
+     &IDATEV2                                      )
+  ENDIF
 
 !*          3.4         CLOSE THE LOOP
 
-  340   continue
-      ENDDO
+  340 continue
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
@@ -675,34 +728,34 @@
 
 !*          4.1.1       LEN. OF REPRT'S INTEGER PART
 
-      IREPILE = KHEADER(NCMIRLN ) + INOBDYE*KHEADER(NCMBILN)
+IREPILE = KHEADER(NCMIRLN ) + INOBDYE*KHEADER(NCMBILN)
 
 !*          4.1.2       REDO HEADER (FIXED PART)
 
-      CALL FILFHDR(KHEADER          ,PHEADER          ,KHEADERL        ,
-     &             IREPLEN          ,IREPILE          ,
-     &             KHEADER(NCMHLN  ),KHEADER(NCMIHLN ),
-     &             KHEADER(NCMHFLN ),KHEADER(NCMFHILN),
-     &             KHEADER(NCMFHCLN),KHEADER(NCMOHILN),
-     &             KHEADER(NCMBLN  ),KHEADER(NCMBILN ),
-     &             KHEADER(NCMBFL  ),KHEADER(NCMBFIL ),
-     &             KHEADER(NCMBRL  ),KHEADER(NCMBRIL ),
-     &             KHEADER(NCMBTL  ),KHEADER(NCMBTIL ),
-     &             KHEADER(NCMONM  ),KHEADER(NCMOTP  ),KHEADER(NCMOCH ),
-     &             PHEADER(NCMLAT  ),PHEADER(NCMLON  ),PHEADER(NCMALT ),
-     &             KHEADER(NCMDAT  ),KHEADER(NCMETM  ),
-     &             KHEADER(NCMSID  ),KHEADER(NCMSID2 ),KHEADER(NCMSID3),
-     &             KHEADER(NCMSID4 ),KHEADER(NCMSID5 ),KHEADER(NCMSID6),
-     &             KHEADER(NCMSID7 ),KHEADER(NCMSID8 ),
-     &             INOBDYE          ,
-     &             KHEADER(NCMRFL  ),KHEADER(NCMRST  ),KHEADER(NCMREV1),
-     &             PHEADER(NCMMOR  ),
-     &             KHEADER(NCMBOX  ),
-     &             PHEADER(NCMTLA  ),PHEADER(NCMTLO  )                 )
+CALL FILFHDR(KHEADER          ,PHEADER          ,KHEADERL        ,&
+             &IREPLEN          ,IREPILE          ,&
+             &KHEADER(NCMHLN  ),KHEADER(NCMIHLN ),&
+             &KHEADER(NCMHFLN ),KHEADER(NCMFHILN),&
+             &KHEADER(NCMFHCLN),KHEADER(NCMOHILN),&
+             &KHEADER(NCMBLN  ),KHEADER(NCMBILN ),&
+             &KHEADER(NCMBFL  ),KHEADER(NCMBFIL ),&
+             &KHEADER(NCMBRL  ),KHEADER(NCMBRIL ),&
+             &KHEADER(NCMBTL  ),KHEADER(NCMBTIL ),&
+             &KHEADER(NCMONM  ),KHEADER(NCMOTP  ),KHEADER(NCMOCH ),&
+             &PHEADER(NCMLAT  ),PHEADER(NCMLON  ),PHEADER(NCMALT ),&
+             &KHEADER(NCMDAT  ),KHEADER(NCMETM  ),&
+             &KHEADER(NCMSID  ),KHEADER(NCMSID2 ),KHEADER(NCMSID3),&
+             &KHEADER(NCMSID4 ),KHEADER(NCMSID5 ),KHEADER(NCMSID6),&
+             &KHEADER(NCMSID7 ),KHEADER(NCMSID8 ),&
+             &INOBDYE          ,&
+             &KHEADER(NCMRFL  ),KHEADER(NCMRST  ),KHEADER(NCMREV1),&
+             &PHEADER(NCMMOR  ),&
+             &KHEADER(NCMBOX  ),&
+             &PHEADER(NCMTLA  ),PHEADER(NCMTLO  )                 )
 
 !*          4.2         RE-STORE HEADER INTO THE REPORT'S ARRAY
 
-      CALL ADDHEAD(PREPORT,KREPORT,IREPLEN,PHEADER,KHEADER,KHEADERL)
+CALL ADDHEAD(PREPORT,KREPORT,IREPLEN,PHEADER,KHEADER,KHEADERL)
 !*
 !-----------------------------------------------------------------------
 
@@ -712,39 +765,38 @@
 
 !*          5.1         ANALYSIS PWC LAYERS
 
-      IF(.NOT.LOBPWLAY)             THEN
+IF(.NOT.LOBPWLAY)             THEN
 
 !*          5.1.2       PWC LAYERS
 
-        IVNO    = NVNUMB(  6)
-        ITLEN   = NOPWLAY
-        CALL THICPWC(PREPORT,KREPORT,IREPLEN,
-     &   IVNO   ,ITLEN  ,TPWLAY ,BPWLAY)
-      ENDIF
+  IVNO    = NVNUMB(  6)
+  ITLEN   = NOPWLAY
+  CALL THICPWC(PREPORT,KREPORT,IREPLEN,IVNO   ,ITLEN  ,TPWLAY ,BPWLAY)
+ENDIF
 
 !*          5.2         OUTPUT CMA REPORT LENGTH
 
-      KREPLEN = IREPLEN
+KREPLEN = IREPLEN
 
 !*          5.3         CMA REPORT CREATED SWITCH
 
-      LDTAKEN = .TRUE.
+LDTAKEN = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !        6.             IF OUTPUT MESSAGE; PRINT LAT/LON
 !                       --------------------------------
 
- 6    CONTINUE
-      IF(LDMESAGE)           THEN
-        WRITE(NOUT,'('' BUFR LAT.     :'',F10.2)') ZLAT
-        WRITE(NOUT,'('' BUFR LON.     :'',F10.2)') ZLON
-      ENDIF
+6 CONTINUE
+IF(LDMESAGE)           THEN
+  WRITE(NOUT,'('' BUFR LAT.     :'',F10.2)') ZLAT
+  WRITE(NOUT,'('' BUFR LON.     :'',F10.2)') ZLON
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        7.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE PWCTSIN
+RETURN
+END SUBROUTINE PWCTSIN

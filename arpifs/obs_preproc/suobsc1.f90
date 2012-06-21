@@ -1,4 +1,4 @@
-      SUBROUTINE SUOBSC1
+SUBROUTINE SUOBSC1
 
 !**** *SUOBSC1*  - Sets up observations in configuration NCONF=1.
 
@@ -38,20 +38,24 @@
 !        Original : 92-11-26
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LOBS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : LOBS
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
 !*          1.   INITIALISE THE PROCESSING FOR THE OBSERVATIONS
 
-      IF(LOBS)    THEN
-        CALL SUOBS
-        CALL SUJO
-      ENDIF
+IF(LOBS)    THEN
+  CALL SUOBS
+  CALL SUJO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUOBSC1
+RETURN
+END SUBROUTINE SUOBSC1

@@ -1,10 +1,12 @@
-      SUBROUTINE HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
+SUBROUTINE HOUSPE3(PFI,PVORO,PDIVO,PHGTO,KVMO,KM)
 
 
-      USE YOMCT0   , ONLY : LIOHOU
-      USE YOMDIM   , ONLY : NCMAX    ,NXMAX
-      USE YOMIOS   , ONLY : NIOHOU
-      USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LIOHOU
+USE YOMDIM   , ONLY : NCMAX    ,NXMAX
+USE YOMIOS   , ONLY : NIOHOU
+USE YOMHOUB  , ONLY : HOUBUF   ,NSTAHOUB
 
 #ifdef DOC
 
@@ -55,12 +57,23 @@
 !        LARS  ISAKSEN   : 94-08-17 : MULTITASKING MOVED TO HIGHER LEVEL
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),
-     &     PHGTO(2*(NCMAX+1-KM))
-      REAL PFI(6*(NXMAX+1-KM)),ZFI(6*(NXMAX+1-KM))
-      REAL ZVHOU(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512)
-      INTEGER LOC
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+INTEGER_M :: KVMO
+
+
+REAL_B :: PVORO(2*(NCMAX+1-KM)),PDIVO(2*(NCMAX+1-KM)),PHGTO(2*(NCMAX+1-KM))
+REAL_B :: PFI(6*(NXMAX+1-KM)),ZFI(6*(NXMAX+1-KM))
+REAL_B :: ZVHOU(((3*(NXMAX+1)*3*(NXMAX+1)-1)/512+1)*512)
+INTEGER_M :: LOC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUF, IORDR, IREC, IRLEN
+
 
 !     ------------------------------------------------------------------
 
@@ -68,17 +81,16 @@
 !              --------------------------
 
 
-      IREC=(KVMO-1)*(NXMAX+1)+KM+1
-      IORDR=3*(NXMAX-KM+1)
-      IF(LIOHOU) THEN
-        IBUF=LOC(ZVHOU)
-        IRLEN=((IORDR*IORDR-1)/512+1)*512
-        CALL MIOREAD(NIOHOU,IREC,IRLEN,IBUF,'WAIT')
-        CALL MXMAOP(ZVHOU,1,IORDR,PFI,2,1,ZFI,2,1,IORDR,IORDR,2)
-      ELSE
-        CALL MXMAOP(HOUBUF(NSTAHOUB(IREC)+1),1,IORDR,PFI,2,1,ZFI,2,1,
-     &   IORDR,IORDR,2)
-      ENDIF
+IREC=(KVMO-1)*(NXMAX+1)+KM+1
+IORDR=3*(NXMAX-KM+1)
+IF(LIOHOU) THEN
+  IBUF=LOC(ZVHOU)
+  IRLEN=((IORDR*IORDR-1)/512+1)*512
+  CALL MIOREAD(NIOHOU,IREC,IRLEN,IBUF,'WAIT')
+  CALL MXMAOP(ZVHOU,1,IORDR,PFI,2,1,ZFI,2,1,IORDR,IORDR,2)
+ELSE
+  CALL MXMAOP(HOUBUF(NSTAHOUB(IREC)+1),1,IORDR,PFI,2,1,ZFI,2,1,IORDR,IORDR,2)
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -86,10 +98,11 @@
 !              ------------------------
 
 
-      CALL REORDO3(ZFI,PVORO,PDIVO,PHGTO,KVMO,KM,-1)
+CALL REORDO3(ZFI,PVORO,PDIVO,PHGTO,KVMO,KM,-1)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE HOUSPE3
+RETURN
+END SUBROUTINE HOUSPE3
+
 

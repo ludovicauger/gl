@@ -1,4 +1,4 @@
-      SUBROUTINE SUOBA
+SUBROUTINE SUOBA
 
 !**** SUBROUTINE SUOBA - READ OBS. (CMA) ARRAY FILE(S) AND CREATE OBS.
 !                        CMA ARRAY
@@ -27,36 +27,44 @@
 !        Patrick Moll  96/08/28 - new cleaning of obs
 !     ------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NOBFNUM
-      USE YOMCT0   , ONLY : LOBSIO   ,LMESSP   ,LSCREEN  ,LCANARI
-      USE YOMECTAB , ONLY : NTSLPT
-      USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-      USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
-      USE YOMSCC   , ONLY : LSRERUN
-      USE YOMCMA   , ONLY : LECFIO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIMO  , ONLY : NOBFNUM
+USE YOMCT0   , ONLY : LOBSIO   ,LMESSP   ,LSCREEN  ,LCANARI
+USE YOMECTAB , ONLY : NTSLPT
+USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+USE YOMCUN   , ONLY : CMAFILES ,NCMA_IO
+USE YOMSCC   , ONLY : LSRERUN
+USE YOMCMA   , ONLY : LECFIO
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADDRC, IADDRP, JCMNUM
+
 
 !     ------------------------------------------------------------------
 !        1.       CREATE OBS. (CMA) ARRAY
 !                 -----------------------
 
-      WRITE(NULOUT,'('' *** OBSERVATION SET-UP'')')
-      WRITE(NULOUT,'(''     ------------------'')')
+WRITE(NULOUT,'('' *** OBSERVATION SET-UP'')')
+WRITE(NULOUT,'(''     ------------------'')')
 
 !*          1.1   READ OBS. (CMA) ARRAY FILE
 
-      IADDRP= 1
-      IADDRC= IADDRP
-      DO JCMNUM=1,NOBFNUM
-        IF(NCMA_IO == 1) THEN
-          WRITE(NULOUT,'('' ** READ INPUT OBS. (CMA) '')')
-          WRITE(NULOUT,'(''    FILE NAME    : '',A)')  CMAFILES(JCMNUM)
-          IF(.NOT.LMESSP) THEN
-            NTSLPT(JCMNUM) = IADDRC - 1
-          ENDIF
-          CALL READOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
-        ENDIF
+IADDRP= 1
+IADDRC= IADDRP
+DO JCMNUM=1,NOBFNUM
+  IF(NCMA_IO == 1) THEN
+    WRITE(NULOUT,'('' ** READ INPUT OBS. (CMA) '')')
+    WRITE(NULOUT,'(''    FILE NAME    : '',A)')  CMAFILES(JCMNUM)
+    IF(.NOT.LMESSP) THEN
+      NTSLPT(JCMNUM) = IADDRC - 1
+    ENDIF
+    CALL READOBA(NCMAFL(JCMNUM),CMAFILES(JCMNUM),JCMNUM,IADDRC)
+  ENDIF
 
 !*          1.1.7 IF OBS. I/O SCHEME WRITE FILE OUT
 
@@ -74,25 +82,25 @@
 
 !*          1.1.8 SAVE ADDRESS
 
-        IADDRP=IADDRC
+  IADDRP=IADDRC
 
 !*          1.1.9 RESET ADDRESSES
 
-        IF(LOBSIO)          THEN
-          IADDRP= 1
-          IADDRC= IADDRP
-        ENDIF
+  IF(LOBSIO)          THEN
+    IADDRP= 1
+    IADDRC= IADDRP
+  ENDIF
 
 !*          1.2   CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 
 !*          1.3   RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
 
-      IF(LSCREEN .AND. LSRERUN) THEN
-        CALL REINI
-      END IF
+IF(LSCREEN .AND. LSRERUN) THEN
+  CALL REINI
+ENDIF
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUOBA
+RETURN
+END SUBROUTINE SUOBA

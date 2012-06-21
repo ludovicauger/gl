@@ -1,11 +1,15 @@
-      MODULE yomobsmap
-      implicit none
+MODULE yomobsmap
 
-      character(len=4), parameter :: magic_omap = 'OMAP'
+#include "tsmbkind.h"
 
-      integer, parameter :: hdrlen = 10
-      integer header(hdrlen)
+IMPLICIT NONE
 
-      logical bypass_vproc_checking
 
-      END MODULE yomobsmap
+character(len=4), parameter :: magic_omap = 'OMAP'
+
+INTEGER_M, parameter :: hdrlen = 10
+INTEGER_M :: header(hdrlen)
+
+logical bypass_vproc_checking
+
+END MODULE yomobsmap

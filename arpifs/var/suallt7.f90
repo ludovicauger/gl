@@ -1,4 +1,4 @@
-      SUBROUTINE SUALLT7
+SUBROUTINE SUALLT7
 
 !**** *SUALLT7* - Allocate additional space for reference.
 
@@ -44,30 +44,34 @@
 !        Modifications:
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NSTART   ,NSTOP
-      USE YOMCT1   , ONLY : NTRAJE
-      USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMNMIA  , ONLY : NITNMI
-      USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMCT1   , ONLY : NTRAJE
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMLUN   , ONLY : NULOUT
+USE YOMNMIA  , ONLY : NITNMI
+USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-      WRITE(NULOUT,'('' SUALLT7 PRINTOUTS '')')
-      IF(NTRAJE.EQ.0)THEN
-        ALLOCATE(SPA3T7(NFLSUR,NSPEC2,NS3D,(NSTART-NITNMI):NSTOP))
-        ALLOCATE(SPA2T7(NSPEC2,NS2D,(NSTART-NITNMI):NSTOP))
-        WRITE(NULOUT,9990) 'SPA3T7   ',SIZE(SPA3T7   ),SHAPE(SPA3T7   )
-        WRITE(NULOUT,9990) 'SPA2T7   ',SIZE(SPA2T7   ),SHAPE(SPA2T7   )
-      ENDIF
+WRITE(NULOUT,'('' SUALLT7 PRINTOUTS '')')
+IF(NTRAJE == 0)THEN
+  ALLOCATE(SPA3T7(NFLSUR,NSPEC2,NS3D,(NSTART-NITNMI):NSTOP))
+  ALLOCATE(SPA2T7(NSPEC2,NS2D,(NSTART-NITNMI):NSTOP))
+  WRITE(NULOUT,9990) 'SPA3T7   ',SIZE(SPA3T7   ),SHAPE(SPA3T7   )
+  WRITE(NULOUT,9990) 'SPA2T7   ',SIZE(SPA2T7   ),SHAPE(SPA2T7   )
+ENDIF
 
 !     ------------------------------------------------------------------
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-      RETURN
-      END SUBROUTINE SUALLT7
+RETURN
+END SUBROUTINE SUALLT7

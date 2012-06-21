@@ -1,4 +1,4 @@
-      SUBROUTINE CHRSTA(PREPORT,KRLN,CDRSTA)
+SUBROUTINE CHRSTA(PREPORT,KRLN,CDRSTA)
 
 !**** SUBROUTINE CHRSTA - CHANGE REPORT STATUS
 
@@ -31,15 +31,27 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMRST   ,NCMRACBP ,NCMRPABP ,NCMRREBP ,
-     &            NCMRBLBP
-      USE YOMLUN   , ONLY : NULERR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCMHDR , ONLY : NCMRST   ,NCMRACBP ,NCMRPABP ,NCMRREBP ,NCMRBLBP
+USE YOMLUN   , ONLY : NULERR
 
 
-      REAL PREPORT(KRLN)
-      CHARACTER*8 CDRSTA
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KRLN
+
+
+
+
+REAL_B :: PREPORT(KRLN)
+CHARACTER*8 CDRSTA
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICMRST
+
 
 #include "fcobs.h"
 !*
@@ -48,8 +60,8 @@
 !        1.       INITIALIZE
 !                 ----------
 
-      ICMRST = INTREA(PREPORT(NCMRST))
-      INVAL = 1
+ICMRST = INTREA(PREPORT(NCMRST))
+INVAL = 1
 !*
 !     ------------------------------------------------------------------
 
@@ -58,42 +70,42 @@
 
 !           2.1   ACTIVE
 
-      IF(CDRSTA.EQ.'  ACTIVE') THEN
-        ICMRST = INSERT(ICMRST, INVAL, NCMRACBP)
+IF(CDRSTA == '  ACTIVE') THEN
+  ICMRST = INSERT(ICMRST, INVAL, NCMRACBP)
 
 !           2.2   PASSIVE
 
-      ELSEIF(CDRSTA.EQ.' PASSIVE') THEN
-        ICMRST = INSERT(ICMRST, INVAL, NCMRPABP)
+ELSEIF(CDRSTA == ' PASSIVE') THEN
+  ICMRST = INSERT(ICMRST, INVAL, NCMRPABP)
 
 !           2.3   REJECT
 
-      ELSEIF(CDRSTA.EQ.'  REJECT') THEN
-        ICMRST = INSERT(ICMRST, INVAL, NCMRREBP)
+ELSEIF(CDRSTA == '  REJECT') THEN
+  ICMRST = INSERT(ICMRST, INVAL, NCMRREBP)
 
 !           2.4   BLACKLISTED
 
-      ELSEIF(CDRSTA.EQ.'BLACKLST') THEN
-        ICMRST = INSERT(ICMRST, INVAL, NCMRBLBP)
+ELSEIF(CDRSTA == 'BLACKLST') THEN
+  ICMRST = INSERT(ICMRST, INVAL, NCMRBLBP)
 
 !           2.5   SOMETHING ELSE ?
 
-      ELSE
-        WRITE(NULERR,'('' *** UNKNOWN KEYWORD : '',A)') CDRSTA
-        WRITE(NULERR,'(''     - TRY "  ACTIVE" '')')
-        WRITE(NULERR,'(''           " PASSIVE" '')')
-        WRITE(NULERR,'(''           "  REJECT" '')')
-        WRITE(NULERR,'(''           "BLACKLST" '')')
-        CALL ABOR1(' CHRSTA:UNKNOWN KEYWORD ')
-      ENDIF
+ELSE
+  WRITE(NULERR,'('' *** UNKNOWN KEYWORD : '',A)') CDRSTA
+  WRITE(NULERR,'(''     - TRY "  ACTIVE" '')')
+  WRITE(NULERR,'(''           " PASSIVE" '')')
+  WRITE(NULERR,'(''           "  REJECT" '')')
+  WRITE(NULERR,'(''           "BLACKLST" '')')
+  CALL ABOR1(' CHRSTA:UNKNOWN KEYWORD ')
+ENDIF
 
 !           2.6   UPDATE STATUS WORD
 
-      PREPORT(NCMRST)= REAINT(ICMRST)
+PREPORT(NCMRST)= REAINT(ICMRST)
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE CHRSTA
+RETURN
+END SUBROUTINE CHRSTA

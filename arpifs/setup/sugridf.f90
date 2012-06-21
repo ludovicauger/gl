@@ -1,30 +1,29 @@
-      SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NPROMA   ,NG3D5
-      USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,
-     &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,
-     &            NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,
-     &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
-     &            NVCLIV   ,NVCLIX   ,NVCAN
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,
-     &            LTRAJGG  ,LMESSP   ,LCANARI
-      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-      USE YOMPHY   , ONLY : LSOLV
-      USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
-     &            NLATPBF  ,NSLBR
-      USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
-     &            NEXPBGP
-      USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,
-     &            SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,
-     &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,
-     &            NFLDPTP
-      USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,
-     &            MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,
-     &            MVVHV    ,MVVZ0H
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NPROMA   ,NG3D5
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
+            &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
+            &NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
+            &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
+            &NVCLIV   ,NVCLIX   ,NVCAN
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
+USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,&
+            &LTRAJGG  ,LMESSP   ,LCANARI
+USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+USE YOMPHY   , ONLY : LSOLV
+USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
+USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
+USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
+            &SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
+            &VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
+            &NFLDPTP
+USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
+            &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
+            &MVVHV    ,MVVZ0H
 
 #ifdef DOC
 
@@ -97,137 +96,159 @@
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !     ----------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPOR(:)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIRST
+LOGICAL LDINOR
+LOGICAL LDSPOR
+
+
+
+REAL_B :: PSPOR(:)
+
 ! === END OF INTERFACE BLOCK ===
+REAL_B :: ZFIELD(NBDYSZ,NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX)
+REAL_B :: ZGPP(NPROMA,NGP)
 
-      REAL ZFIELD(NBDYSZ,NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX)
-      REAL ZGPP(NPROMA,NGP)
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDEB, IEND, IFIELD, IFIELDS, IFIN, IFIRST,&
+             &IGL1, IGL2, IGLEN, IGLN, IGLS, IGLST, IMAXRECS, &
+             &IPCT, IREADS, IROF, IST, JC, JF, JFLD, JGL, &
+             &JGP, JJPCT, JL, JLON, JROF, JSTGLO, JV
 
-      INTERFACE
+!     LOCAL REAL SCALARS
+REAL_B :: ZDUM
+
+
+INTERFACE
 #include "sc2wrg.h"
 #include "sugridg.h"
 #include "sc2rdg.h"
 #include "gpnorm2.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 !*       1.    SET DEFAULT VALUES FOR PROGNOSTIC FIELDS.
 !              ----------------------------------------
 
-      IFIELDS=NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX
-      DO JFLD=1,IFIELDS
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,JFLD)=0.
-        ENDDO
-      ENDDO
+IFIELDS=NGPP+NVSF+NVCLIP+NVCLIV+NVCLIX
+DO JFLD=1,IFIELDS
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,JFLD)=_ZERO_
+  ENDDO
+ENDDO
 
-      IGLN=1
-      IGLS=NDGL
+IGLN=1
+IGLS=NDGL
 
 !*       1.1   OCEAN
 
-      IFIELD=0
-      DO JC=1,NCOC
-        DO JV=1,NVOC
-          IFIELD=IFIELD+1
-          DO JROF=1,NBDYSZ
-            ZFIELD(JROF,IFIELD) = OCEANDF(JC,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+IFIELD=0
+DO JC=1,NCOC
+  DO JV=1,NVOC
+    IFIELD=IFIELD+1
+    DO JROF=1,NBDYSZ
+      ZFIELD(JROF,IFIELD) = OCEANDF(JC,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       1.2   SOILB
 
-      DO JC=1,NCSS
-        DO JV=1,NVSO
-          IFIELD=IFIELD+1
-          DO JROF=1,NBDYSZ
-            ZFIELD(JROF,IFIELD) = SOILBDF(JC,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JC=1,NCSS
+  DO JV=1,NVSO
+    IFIELD=IFIELD+1
+    DO JROF=1,NBDYSZ
+      ZFIELD(JROF,IFIELD) = SOILBDF(JC,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       1.3   VEGET
 
-      DO JC=1,NCSV
-        DO JV=1,NVEG
-          IFIELD=IFIELD+1
-          DO JROF=1,NBDYSZ
-            ZFIELD(JROF,IFIELD) = VEGETDF(JC,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JC=1,NCSV
+  DO JV=1,NVEG
+    IFIELD=IFIELD+1
+    DO JROF=1,NBDYSZ
+      ZFIELD(JROF,IFIELD) = VEGETDF(JC,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       1.4   SNOWC
 
-      DO JC=1,NCSN
-        DO JV=1,NVSC
-          IFIELD=IFIELD+1
-          DO JROF=1,NBDYSZ
-            ZFIELD(JROF,IFIELD) = SNOWCDF(JC,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JC=1,NCSN
+  DO JV=1,NVSC
+    IFIELD=IFIELD+1
+    DO JROF=1,NBDYSZ
+      ZFIELD(JROF,IFIELD) = SNOWCDF(JC,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       1.5   SNOWG
 
-      DO JV=1,NVSG
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = SNOWGDF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVSG
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = SNOWGDF(JV)
+  ENDDO
+ENDDO
 
 !*       1.6   RESVR
 
-      DO JV=1,NVRS
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = RESVRDF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVRS
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = RESVRDF(JV)
+  ENDDO
+ENDDO
 
 !*       1.7   WAVES
 
-      DO JC=1,NCWV
-        DO JV=1,NVWV
-          IFIELD=IFIELD+1
-          DO JROF=1,NBDYSZ
-            ZFIELD(JROF,IFIELD) = WAVESDF(JC,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JC=1,NCWV
+  DO JV=1,NVWV
+    IFIELD=IFIELD+1
+    DO JROF=1,NBDYSZ
+      ZFIELD(JROF,IFIELD) = WAVESDF(JC,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       1.8   EXTRP
 
-      DO JC=1,NCXP
-        DO JV=1,NVXP
-          IFIELD=IFIELD+1
-          DO JROF=1,NBDYSZ
-            ZFIELD(JROF,IFIELD) = EXTRPDF(JC,JV)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JC=1,NCXP
+  DO JV=1,NVXP
+    IFIELD=IFIELD+1
+    DO JROF=1,NBDYSZ
+      ZFIELD(JROF,IFIELD) = EXTRPDF(JC,JV)
+    ENDDO
+  ENDDO
+ENDDO
 
 !*       1.9   XTRP2
 
-      DO JV=1,NVXP2
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = XTRP2DF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVXP2
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = XTRP2DF(JV)
+  ENDDO
+ENDDO
 
 !*       1.10  CANRI
 
-      DO JC=1,NVCAN
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = FCANRIDF(JC)
-        ENDDO
-      ENDDO
+DO JC=1,NVCAN
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = FCANRIDF(JC)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 !*       2.    SET DEFAULT VALUES FOR CLIMATOLOGICAL FIELDS.
@@ -235,93 +256,92 @@
 
 !*       2.1   VARSF
 
-      DO JV=1,NVSF
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = VARSFDF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVSF
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = VARSFDF(JV)
+  ENDDO
+ENDDO
 
 !*       2.2   VCLIP
 
-      DO JV=1,NVCLIP
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = VCLIPDF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVCLIP
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = VCLIPDF(JV)
+  ENDDO
+ENDDO
 
 !*       2.3   VCLIV
 
-      DO JV=1,NVCLIV
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = VCLIVDF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVCLIV
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = VCLIVDF(JV)
+  ENDDO
+ENDDO
 
 !*       2.4   VCLIX
 
-      DO JV=1,NVCLIX
-        IFIELD=IFIELD+1
-        DO JROF=1,NBDYSZ
-          ZFIELD(JROF,IFIELD) = VCLIXDF(JV)
-        ENDDO
-      ENDDO
+DO JV=1,NVCLIX
+  IFIELD=IFIELD+1
+  DO JROF=1,NBDYSZ
+    ZFIELD(JROF,IFIELD) = VCLIXDF(JV)
+  ENDDO
+ENDDO
 
-      IF (KFILE.EQ.6) IFIELD=NVSF+NVCLIP+NVCLIV
+IF (KFILE == 6) IFIELD=NVSF+NVCLIP+NVCLIV
 
 !     ------------------------------------------------------------------
 !*       3.    READ IN FIELDS FROM ARPEGE FILE.
 !              -------------------------------
 
-      IDEB=IGLN
-      IFIN=IGLS
-      IF (LARPEGEF) THEN
-        IF (KFILE.NE.6) THEN
-          IF (LMESSP) THEN
-            CALL SUGRIDADM(LDFIRST,KFILE,IDEB,IFIN,IFIELDS,ZFIELD)
-          ELSE
-            CALL SUGRIDASM(LDFIRST,KFILE,IDEB,IFIN,IFIELDS,ZFIELD)
-          ENDIF
-          IF (NVCLIX.GT.0) THEN
-            IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
-            IF (LCANARI) THEN
-              IF (LMESSP) THEN
-                CALL SUCACLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-              ELSE
-                CALL SUCACLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-              ENDIF
-            ELSE
-              IF (LMESSP) THEN
-                CALL SUGRCLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-              ELSE
-                CALL SUGRCLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-              ENDIF
-            ENDIF
-          ENDIF
+IDEB=IGLN
+IFIN=IGLS
+IF (LARPEGEF) THEN
+  IF (KFILE /= 6) THEN
+    IF (LMESSP) THEN
+      CALL SUGRIDADM(LDFIRST,KFILE,IDEB,IFIN,IFIELDS,ZFIELD)
+    ELSE
+      CALL SUGRIDASM(LDFIRST,KFILE,IDEB,IFIN,IFIELDS,ZFIELD)
+    ENDIF
+    IF (NVCLIX > 0) THEN
+      IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
+      IF (LCANARI) THEN
+        IF (LMESSP) THEN
+          CALL SUCACLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
         ELSE
-          IF (LMESSP) THEN
-            IFIRST=NGPP+1
-            CALL SUGRIDVADM(IDEB,IFIN,IFIELD,IFIRST,ZFIELD)
-          ELSE
-            CALL SUGRIDVASM(IDEB,IFIN,IFIELD,ZFIELD)
-          ENDIF
+          CALL SUCACLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+        ENDIF
+      ELSE
+        IF (LMESSP) THEN
+          CALL SUGRCLIADM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+        ELSE
+          CALL SUGRCLIASM(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
         ENDIF
       ENDIF
+    ENDIF
+  ELSE
+    IF (LMESSP) THEN
+      IFIRST=NGPP+1
+      CALL SUGRIDVADM(IDEB,IFIN,IFIELD,IFIRST,ZFIELD)
+    ELSE
+      CALL SUGRIDVASM(IDEB,IFIN,IFIELD,ZFIELD)
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 !*       4.    READ IN FIELDS FROM GRIB FILE.
 !              -----------------------------
 
-      IF (.NOT.LARPEGEF.AND.N3DINI.EQ.0) THEN
-        CALL SUGRIDG(KFILE,IDEB,IFIN,IFIELDS,ZFIELD,
-     &               PSPOR,LDINOR,LDSPOR)   
-        IF (NVCLIX.GT.0) THEN
-          IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
-          CALL SUGRCLIG(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
-        ENDIF
-      ENDIF
+IF (.NOT.LARPEGEF.AND.N3DINI == 0) THEN
+  CALL SUGRIDG(KFILE,IDEB,IFIN,IFIELDS,ZFIELD,PSPOR,LDINOR,LDSPOR)
+  IF (NVCLIX > 0) THEN
+    IFIRST=NGPP+NVSF+NVCLIP+NVCLIV+1
+    CALL SUGRCLIG(IDEB,IFIN,IFIELDS,IFIRST,ZFIELD)
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 !*       5.    EXTENSIONS.
@@ -329,187 +349,181 @@
 
 !*       5.1   MERIDIONAL EXTENSION
 
-      IF (.NOT.LMESSP) THEN
-        DO JF=1,IFIELD
-          DO JGL=IDEB,IFIN
-            ZFIELD(NSTAGP(JGL)+0,JF)=ZFIELD(NSTAGP(JGL)+NLOEN(JGL),JF)
-            ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+1,JF)=ZFIELD(NSTAGP(JGL)+1,JF)
-            ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+2,JF)=ZFIELD(NSTAGP(JGL)+2,JF)
-          ENDDO
-        ENDDO
-      ENDIF
+IF (.NOT.LMESSP) THEN
+  DO JF=1,IFIELD
+    DO JGL=IDEB,IFIN
+      ZFIELD(NSTAGP(JGL)+0,JF)=ZFIELD(NSTAGP(JGL)+NLOEN(JGL),JF)
+      ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+1,JF)=ZFIELD(NSTAGP(JGL)+1,JF)
+      ZFIELD(NSTAGP(JGL)+NLOEN(JGL)+2,JF)=ZFIELD(NSTAGP(JGL)+2,JF)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 !*       6.    WRITE WORKFILE.
 !              --------------
 
-      IF (LIOGPP) THEN
-        IMAXRECS=NDGEN-NDGSA+1
-        IREADS=0
-        CALL MIOBUFR(NIOGPP,NIOBFGP,ZDUM,ZDUM,NBLIOGP)
-        CALL MIOSREC(NIOGPP,IREADS,0,IMAXRECS,0,0)
-      ENDIF
+IF (LIOGPP) THEN
+  IMAXRECS=NDGEN-NDGSA+1
+  IREADS=0
+  CALL MIOBUFR(NIOGPP,NIOBFGP,ZDUM,ZDUM,NBLIOGP)
+  CALL MIOSREC(NIOGPP,IREADS,0,IMAXRECS,0,0)
+ENDIF
 
-      IF (.NOT.LMESSP) THEN
-        DO JJPCT=NDGSA,NSLBR
-          IF (NSLBCT(3,JJPCT).EQ.1) THEN
-            IPCT=JJPCT
-            IGL1=NSLBCT(1,IPCT)
-            IGL2=NSLBCT(2,IPCT)
-            IGLST=MAX(1,IGL1)
-            IGLEN=MIN(NDGL,IGL2)
-            IST=NCIST(IGLST)
-            IEND=NCIEND(IGLEN)
+IF (.NOT.LMESSP) THEN
+  DO JJPCT=NDGSA,NSLBR
+    IF (NSLBCT(3,JJPCT) == 1) THEN
+      IPCT=JJPCT
+      IGL1=NSLBCT(1,IPCT)
+      IGL2=NSLBCT(2,IPCT)
+      IGLST=MAX(1,IGL1)
+      IGLEN=MIN(NDGL,IGL2)
+      IST=NCIST(IGLST)
+      IEND=NCIEND(IGLEN)
 
 !*       6.1   FILL BUFFER - USUAL CASE
 
-            IF (KFILE.NE.6) THEN
-              DO JROF=1,NPROMA
-                DO JGP= 1,NGP
-                  ZGPP(JROF,JGP)=0.
-                ENDDO
-              ENDDO
-              IF (LSOLV) THEN
-                DO JROF=1,NPROMA
-                  ZGPP(JROF,MVVHV)=1.
-                ENDDO
-              ENDIF
-              DO JF=1,IFIELD
-                IROF=NSTABUF(IGLST)-1
-                DO JGL =IGLST,IGLEN
-                  DO JLON=0,NLOEN(JGL)+2
-                    IROF=IROF+1
-                    ZGPP(IROF,NFLDPTP(JF))=ZFIELD(NSTAGP(JGL)+JLON,JF)
-                  ENDDO
-                ENDDO
-              ENDDO
+      IF (KFILE /= 6) THEN
+        DO JROF=1,NPROMA
+          DO JGP= 1,NGP
+            ZGPP(JROF,JGP)=_ZERO_
+          ENDDO
+        ENDDO
+        IF (LSOLV) THEN
+          DO JROF=1,NPROMA
+            ZGPP(JROF,MVVHV)=_ONE_
+          ENDDO
+        ENDIF
+        DO JF=1,IFIELD
+          IROF=NSTABUF(IGLST)-1
+          DO JGL =IGLST,IGLEN
+            DO JLON=0,NLOEN(JGL)+2
+              IROF=IROF+1
+              ZGPP(IROF,NFLDPTP(JF))=ZFIELD(NSTAGP(JGL)+JLON,JF)
+            ENDDO
+          ENDDO
+        ENDDO
 
 !*       6.2   READ AND MODIFY BUFFER - KFILE=6
 
-            ELSE
-              CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &                    GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
-     &                    IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-              IROF=NSTABUF(IGLST)-1
-              DO JGL=IGLST,IGLEN
-                DO JLON=0,NLOEN(JGL)+2
-                  IROF=IROF+1
+      ELSE
+        CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
+         &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,&
+         &IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+        IROF=NSTABUF(IGLST)-1
+        DO JGL=IGLST,IGLEN
+          DO JLON=0,NLOEN(JGL)+2
+            IROF=IROF+1
 ! VARSF : VFZ0F   g*surface roughness length
-                  ZGPP(IROF,MVFZ0F  )=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFZ0F  -MVARSF+1)
+            ZGPP(IROF,MVFZ0F  )=ZFIELD(NSTAGP(JGL)+JLON,MVFZ0F  -MVARSF+1)
 ! VARSF : VFALBF  albedo
-                  ZGPP(IROF,MVFALBF )=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFALBF -MVARSF+1)
+            ZGPP(IROF,MVFALBF )=ZFIELD(NSTAGP(JGL)+JLON,MVFALBF -MVARSF+1)
 ! VARSF : VFEMISF emissivity
-                  ZGPP(IROF,MVFEMISF)=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFEMISF-MVARSF+1)
+            ZGPP(IROF,MVFEMISF)=ZFIELD(NSTAGP(JGL)+JLON,MVFEMISF-MVARSF+1)
 ! VARSF : VFVEG   fraction of vegetation
-                  ZGPP(IROF,MVFVEG  )=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVFVEG  -MVARSF+1)
+            ZGPP(IROF,MVFVEG  )=ZFIELD(NSTAGP(JGL)+JLON,MVFVEG  -MVARSF+1)
 ! VCLIV : VVRSMIN minimum surface resistance
-                  ZGPP(IROF,MVVRSMIN)=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVVRSMIN-MVARSF+1)
+            ZGPP(IROF,MVVRSMIN)=ZFIELD(NSTAGP(JGL)+JLON,MVVRSMIN-MVARSF+1)
 ! VCLIV : VVLAI   leaf area index
-                  ZGPP(IROF,MVVLAI  )=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVVLAI  -MVARSF+1)
+            ZGPP(IROF,MVVLAI  )=ZFIELD(NSTAGP(JGL)+JLON,MVVLAI  -MVARSF+1)
 ! VCLIV : VVZ0H   g*thermal roughness length
-                  IF (NVCLIV.GE.8) ZGPP(IROF,MVVZ0H  )=
-     &                       ZFIELD(NSTAGP(JGL)+JLON,MVVZ0H  -MVARSF+1)
-                ENDDO
-              ENDDO
-            ENDIF
+            IF (NVCLIV >= 8) ZGPP(IROF,MVVZ0H  )=&
+             &ZFIELD(NSTAGP(JGL)+JLON,MVVZ0H  -MVARSF+1)
+          ENDDO
+        ENDDO
+      ENDIF
 
 !*       6.3   WRITE RECORD
 
-            CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &                  GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,
-     &                  IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+      CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
+       &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),1,LIOGPP,&
+       &IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
 
-          ENDIF
-        ENDDO
-      ELSE
-        DO JSTGLO=1,NGPTOT,NPROMA
-          IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          IST=1
-          IPCT=NLATPBF(1)
+    ENDIF
+  ENDDO
+ELSE
+  DO JSTGLO=1,NGPTOT,NPROMA
+    IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+    IST=1
+    IPCT=NLATPBF(1)
 
 !*       6.4   FILL BUFFER - USUAL CASE
 
-          IF (KFILE.NE.6) THEN
-            DO JROF=1,NPROMA
-              DO JGP= 1,NGP
-                ZGPP(JROF,JGP)=0.
-              ENDDO
-            ENDDO
-            IF (LSOLV) THEN
-              DO JROF=1,NPROMA
-                ZGPP(JROF,MVVHV)=1.
-              ENDDO
-            ENDIF
-            DO JF=1,IFIELD
-              DO JL=1,IEND
-                ZGPP(JL,NFLDPTP(JF))=ZFIELD(JSTGLO+JL-1,JF)
-              ENDDO
-            ENDDO
+    IF (KFILE /= 6) THEN
+      DO JROF=1,NPROMA
+        DO JGP= 1,NGP
+          ZGPP(JROF,JGP)=_ZERO_
+        ENDDO
+      ENDDO
+      IF (LSOLV) THEN
+        DO JROF=1,NPROMA
+          ZGPP(JROF,MVVHV)=_ONE_
+        ENDDO
+      ENDIF
+      DO JF=1,IFIELD
+        DO JL=1,IEND
+          ZGPP(JL,NFLDPTP(JF))=ZFIELD(JSTGLO+JL-1,JF)
+        ENDDO
+      ENDDO
 
 !*       6.5   READ AND MODIFY BUFFER - KFILE=6
 
-          ELSE
-            CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &        GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
-     &        IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-            DO JL=1,IEND
+    ELSE
+      CALL SC2RDG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
+       &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,&
+       &IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+      DO JL=1,IEND
 ! VARSF : VFZ0F   g*surface roughness length
-              ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MVARSF+1)
+        ZGPP(JL,MVFZ0F  ) = ZFIELD(JSTGLO+JL-1,MVFZ0F  -MVARSF+1)
 ! VARSF : VFALBF  albedo
-              ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MVARSF+1) 
+        ZGPP(JL,MVFALBF ) = ZFIELD(JSTGLO+JL-1,MVFALBF -MVARSF+1)
 ! VARSF : VFEMISF emissivity
-              ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MVARSF+1) 
+        ZGPP(JL,MVFEMISF) = ZFIELD(JSTGLO+JL-1,MVFEMISF-MVARSF+1)
 ! VARSF : VFVEG   fraction of vegetation
-              ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MVARSF+1)
+        ZGPP(JL,MVFVEG  ) = ZFIELD(JSTGLO+JL-1,MVFVEG  -MVARSF+1)
 ! VCLIV : VVRSMIN minimum surface resistance
-              ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MVARSF+1) 
+        ZGPP(JL,MVVRSMIN) = ZFIELD(JSTGLO+JL-1,MVVRSMIN-MVARSF+1)
 ! VCLIV : VVLAI   leaf area index
-              ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MVARSF+1) 
+        ZGPP(JL,MVVLAI  ) = ZFIELD(JSTGLO+JL-1,MVVLAI  -MVARSF+1)
 ! VCLIV : VVZ0H   g*thermal roughness length
-              IF (NVCLIV.GE.8)
-     &          ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1) 
-            ENDDO
-          ENDIF
+        IF (NVCLIV >= 8)&
+         &ZGPP(JL,MVVZ0H) = ZFIELD(JSTGLO+JL-1,MVVZ0H  -MVARSF+1) 
+      ENDDO
+    ENDIF
 
 !*       6.6   WRITE RECORD
 
-          CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,
-     &      GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,
-     &      IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
-        ENDDO
-      ENDIF
+    CALL SC2WRG(NPROMA,IPCT,NGP,NIOGPP,NDGSA,&
+     &GPPBUF,NLENGPPB,NSTAGPPB(IPCT),JSTGLO,LIOGPP,&
+     &IST,IEND,NPCKFGP,NEXPBGP,ZGPP)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 !*       7.    WRITE GRID-POINT FIELDS ON TRAJECTORY NIOGP5.
 !              --------------------------------------------
 
-      WRITE(NULOUT,'(A)') ' SUGRIDF: STATISTICS FOR ALL GPPBUF FIELDS'
-      IF (NGPP.GT.0) THEN
-        WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
-        CALL GPNORM2(NGPP,1,NGP,NIOGPP,GPPBUF,NLENGPPB,
-     &             NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
-      ENDIF
-      IF (NVSF.GT.0) THEN
-        WRITE(NULOUT,'(A)') ' VARSF'
-        CALL GPNORM2(NVSF,MVARSF,NGP,NIOGPP,GPPBUF,NLENGPPB,
-     &             NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
-      ENDIF
-      IF (LSOLV) THEN
-        WRITE(NULOUT,'(A)') ' VCLIV'
-        CALL GPNORM2(NVCLIV,MVCLIV,NGP,NIOGPP,GPPBUF,NLENGPPB,
-     &               NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
-      ENDIF
+WRITE(NULOUT,'(A)') ' SUGRIDF: STATISTICS FOR ALL GPPBUF FIELDS'
+IF (NGPP > 0) THEN
+  WRITE(NULOUT,'(A)') ' PROGNOSTIC VARIABLES'
+  CALL GPNORM2(NGPP,1,NGP,NIOGPP,GPPBUF,NLENGPPB,&
+   &NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+ENDIF
+IF (NVSF > 0) THEN
+  WRITE(NULOUT,'(A)') ' VARSF'
+  CALL GPNORM2(NVSF,MVARSF,NGP,NIOGPP,GPPBUF,NLENGPPB,&
+   &NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+ENDIF
+IF (LSOLV) THEN
+  WRITE(NULOUT,'(A)') ' VCLIV'
+  CALL GPNORM2(NVCLIV,MVCLIV,NGP,NIOGPP,GPPBUF,NLENGPPB,&
+   &NSTAGPPB,LIOGPP,NPCKFGP,NEXPBGP)
+ENDIF
 
-      IF(LTRAJGG.AND.NG3D5.NE.0) THEN
-        CALL RDWRGPP
-      ENDIF
+IF(LTRAJGG.AND.NG3D5 /= 0) THEN
+  CALL RDWRGPP
+ENDIF
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUGRIDF
+RETURN
+END SUBROUTINE SUGRIDF

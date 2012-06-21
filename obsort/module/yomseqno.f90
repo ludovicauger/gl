@@ -1,16 +1,20 @@
-      MODULE yomseqno
+MODULE yomseqno
 
-      implicit none
 
-c..   Belongs to OBSORT
-c     (Sami Saarinen 22/9/1997)
+#include "tsmbkind.h"
 
-      integer, parameter :: dim2_CMP_SEQNO_LIST = 4
+IMPLICIT NONE
 
-      logical L_CMP_SEQNO_LIST
-      integer NUM_CMP_SEQNO_LIST
-      integer, allocatable :: CMP_SEQNO_LIST(:,:)
 
-      integer, allocatable :: NSEQNO_OBSORT(:)
+!..   Belongs to OBSORT
+!     (Sami Saarinen 22/9/1997)
 
-      END MODULE yomseqno
+INTEGER_M, parameter :: dim2_CMP_SEQNO_LIST = 4
+
+logical L_CMP_SEQNO_LIST
+INTEGER_M :: NUM_CMP_SEQNO_LIST
+INTEGER_M, allocatable :: CMP_SEQNO_LIST(:,:)
+
+INTEGER_M, allocatable :: NSEQNO_OBSORT(:)
+
+END MODULE yomseqno

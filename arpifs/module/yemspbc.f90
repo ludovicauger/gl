@@ -1,7 +1,11 @@
-      MODULE YEMSPBC
+MODULE YEMSPBC
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !     *** used for spectral space data storage when LBC treated ***
@@ -9,8 +13,8 @@
 
 ! -   STATE VARIABLES OF THE MODEL
 
-      REAL,ALLOCATABLE:: SPA3BC(:,:,:) 
-      REAL,ALLOCATABLE:: SPA2BC(:,:) 
+REAL_B,ALLOCATABLE:: SPA3BC(:,:,:)
+REAL_B,ALLOCATABLE:: SPA2BC(:,:)
 !     ------------------------------------------------------------------
 
 ! -   
@@ -19,19 +23,19 @@
 
 ! -   MEAN VALUES OF THE WIND COMPONENTS
 
-      REAL,ALLOCATABLE:: SPA1BC(:,:) 
+REAL_B,ALLOCATABLE:: SPA1BC(:,:)
 
 ! -   
 
-      REAL SPUBBC 
-      REAL SPVBBC 
+REAL_B :: SPUBBC
+REAL_B :: SPVBBC
 
 
 !     ------------------------------------------------------------------
 !     Spectral arrays for radiative upper boundary condition        
 
-      REAL,ALLOCATABLE:: SPEVELT0(:) 
-      REAL,ALLOCATABLE:: SPEVELT9(:) 
+REAL_B,ALLOCATABLE:: SPEVELT0(:)
+REAL_B,ALLOCATABLE:: SPEVELT9(:)
 
 !     ------------------------------------------------------------------
-      END MODULE YEMSPBC
+END MODULE YEMSPBC

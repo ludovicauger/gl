@@ -1,4 +1,4 @@
-      SUBROUTINE COVOICO(KLON,KGL,KNOBS,POBLON,POBLAT,KOBVNM,POBOB,PXOB)
+SUBROUTINE COVOICO(KLON,KGL,KNOBS,POBLON,POBLAT,KOBVNM,POBOB,PXOB)
 
 !**** *COVOICO*  - Parameterization of guess covariances for OI analysis
 
@@ -48,58 +48,69 @@
 !        Original : 92-01-12 Francois Bouttier
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMGC    , ONLY : GELAM    ,GELAT
-      USE YOMCVA   , ONLY : NOBPAC
-      USE YOMKAL   , ONLY : ERRZNOR  ,ERRZSOU  ,ERRTROP  ,ERREQUA  ,
-     &            LOICO
-      USE YOMGEM   , ONLY : NSTAGP
-      USE YOMANCS  , ONLY : RDEGREES
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      INTEGER KLON,KGL,KNOBS,KOBVNM(NOBPAC)
-      REAL POBLON(NOBPAC),POBLAT(NOBPAC)
-      REAL POBOB(NOBPAC,NOBPAC),PXOB(NOBPAC)
-      REAL ZGUES(0:18)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMCVA   , ONLY : NOBPAC
+USE YOMKAL   , ONLY : ERRZNOR  ,ERRZSOU  ,ERRTROP  ,ERREQUA  ,LOICO
+USE YOMGEM   , ONLY : NSTAGP
+USE YOMANCS  , ONLY : RDEGREES
+
+
+IMPLICIT NONE
+
+INTEGER_M :: KLON,KGL,KNOBS,KOBVNM(NOBPAC)
+REAL_B :: POBLON(NOBPAC),POBLAT(NOBPAC)
+REAL_B :: POBOB(NOBPAC,NOBPAC),PXOB(NOBPAC)
+REAL_B :: ZGUES(0:18)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INDLAT, ITY1, ITY2, ITYX, J1, JJ, JK
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZAMPLI, ZCOEF, ZCOV, ZLA, ZLA1, ZLA2, ZLAX,&
+          &ZLO1, ZLO2, ZLOX, ZSTDOB, ZSTDX
+
 
 !*    1. Initializations
 !        ---------------
 
 !      coordinates of the analysis point
-      ZLOX=GELAM(KLON+NSTAGP(KGL))
-      ZLAX=GELAT(KLON+NSTAGP(KGL))
+ZLOX=GELAM(KLON+NSTAGP(KGL))
+ZLAX=GELAT(KLON+NSTAGP(KGL))
 !      parameters for the correlation model :
 !      RADINIT in NAMKAL = influence radius of streamfunction
 
 !      parameters for the stddev model :
 !      'former analysis' zonal z500 field analytic like SUCOVZO
 !      built each 10 degrees
-      DO J1=0,18
-        ZLA=10.*REAL(J1)-90.
+DO J1=0,18
+  ZLA=10._JPRB*REAL(J1,JPRB)-90._JPRB
 !       constant sigz500 outside tropics
-        IF (ZLA.LE.-ERRTROP) ZGUES(J1)=ERRZSOU
-        IF (ZLA.GE.ERRTROP) ZGUES(J1)=ERRZNOR
+  IF (ZLA <= -ERRTROP) ZGUES(J1)=ERRZSOU
+  IF (ZLA >= ERRTROP) ZGUES(J1)=ERRZNOR
 !       smooth link between hemispheres
-        IF (ABS(ZLA).LT.ERRTROP) THEN
-          ZGUES(J1)=ERRZSOU+(ZLA+ERRTROP)/(2.*ERRTROP)*(ERRZNOR-ERRZSOU)
-        ENDIF
+  IF (ABS(ZLA) < ERRTROP) THEN
+    ZGUES(J1)=ERRZSOU+(ZLA+ERRTROP)/(_TWO_*ERRTROP)*(ERRZNOR-ERRZSOU)
+  ENDIF
 !       reduction to 0 near the equator (unlike SUCOVZO)
-        IF (ABS(ZLA).LT.ERRTROP) ZGUES(J1)=
-     &   ZGUES(J1)*MAX(0.,(ABS(ZLA)-ERREQUA)/(ERRTROP-ERREQUA))
-      ENDDO
+  IF (ABS(ZLA) < ERRTROP) ZGUES(J1)=&
+   &ZGUES(J1)*MAX(_ZERO_,(ABS(ZLA)-ERREQUA)/(ERRTROP-ERREQUA))
+ENDDO
 
 !       amplification factor of analysis error for 12h prediction
-      ZAMPLI=1.5
+ZAMPLI=1.5_JPRB
 !      Compute guess-field z500 stdev
-      DO J1=0,18
-        ZGUES(J1)=ZGUES(J1)*ZAMPLI
-      ENDDO
+DO J1=0,18
+  ZGUES(J1)=ZGUES(J1)*ZAMPLI
+ENDDO
 
-      IF(LOICO)THEN
-        WRITE(NULOUT,*) 'analytic z-profile for guess each 10 deg lat :'
-        WRITE(NULOUT,113) (ZGUES(JJ),JJ=0,18)
-113     FORMAT(7(1X,G9.3))
-      ENDIF
+IF(LOICO)THEN
+  WRITE(NULOUT,*) 'analytic z-profile for guess each 10 deg lat :'
+  WRITE(NULOUT,113) (ZGUES(JJ),JJ=0,18)
+  113 FORMAT(7(1X,G9.3))
+ENDIF
 
 !*    2. Compute useful correlations
 !        ---------------------------
@@ -107,81 +118,81 @@
 
 !        2.1 Inits for cleanliness
 
-      DO JJ=1,NOBPAC
-        DO JK=1,NOBPAC
-          POBOB(JJ,JK)=0.
-        ENDDO
-        PXOB(JJ)=0.
-      ENDDO
+DO JJ=1,NOBPAC
+  DO JK=1,NOBPAC
+    POBOB(JJ,JK)=_ZERO_
+  ENDDO
+  PXOB(JJ)=_ZERO_
+ENDDO
 
 !        2.2 Correlations (obs,obs)
 
-      IF(LOICO)THEN
-        write(nulout,*) ' '
-        write(nulout,*) ' cov (obs,obs) :'
-      ENDIF
-      DO JJ=1,KNOBS
-        DO JK=JJ,KNOBS
-          ZLO1=POBLON(JJ)
-          ZLA1=POBLAT(JJ)
-          ITY1=KOBVNM(JJ)
-          ZLO2=POBLON(JK)
-          ZLA2=POBLAT(JK)
-          ITY2=KOBVNM(JK)
-          IF(LOICO)WRITE(NULOUT,*) 'cov between obs nos ',JJ,' and ',JK
+IF(LOICO)THEN
+  write(nulout,*) ' '
+  write(nulout,*) ' cov (obs,obs) :'
+ENDIF
+DO JJ=1,KNOBS
+  DO JK=JJ,KNOBS
+    ZLO1=POBLON(JJ)
+    ZLA1=POBLAT(JJ)
+    ITY1=KOBVNM(JJ)
+    ZLO2=POBLON(JK)
+    ZLA2=POBLAT(JK)
+    ITY2=KOBVNM(JK)
+    IF(LOICO)WRITE(NULOUT,*) 'cov between obs nos ',JJ,' and ',JK
 !       compute covariance between obs no.JJ and JK except sigma-z
-          CALL COVOICR(ZLO1,ZLA1,ITY1,ZLO2,ZLA2,ITY2,ZCOV)
-          POBOB(JK,JJ)=ZCOV
-          POBOB(JJ,JK)=ZCOV
+    CALL COVOICR(ZLO1,ZLA1,ITY1,ZLO2,ZLA2,ITY2,ZCOV)
+    POBOB(JK,JJ)=ZCOV
+    POBOB(JJ,JK)=ZCOV
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
 !        2.3 Correlations (X,obs)
 
-      IF(LOICO) THEN
-        WRITE(NULOUT,*) ' '
-        WRITE(NULOUT,*) ' cov (X,obs):'
-      ENDIF
-      DO JJ=1,KNOBS
+IF(LOICO) THEN
+  WRITE(NULOUT,*) ' '
+  WRITE(NULOUT,*) ' cov (X,obs):'
+ENDIF
+DO JJ=1,KNOBS
 !       We are analyzing the z field only
-        ITYX=1
-        ZLO2=POBLON(JJ)
-        ZLA2=POBLAT(JJ)
-        ITY2=KOBVNM(JJ)
-        IF(LOICO)WRITE(NULOUT,*) 'covariances between X and obs no.',jj
+  ITYX=1
+  ZLO2=POBLON(JJ)
+  ZLA2=POBLAT(JJ)
+  ITY2=KOBVNM(JJ)
+  IF(LOICO)WRITE(NULOUT,*) 'covariances between X and obs no.',jj
 !       compute covariance between X and obs no.JJ except sigma-z
-        CALL COVOICR(ZLOX,ZLAX,ITYX,ZLO2,ZLA2,ITY2,ZCOV)
-        PXOB(JJ)=ZCOV
-      ENDDO
+  CALL COVOICR(ZLOX,ZLAX,ITYX,ZLO2,ZLA2,ITY2,ZCOV)
+  PXOB(JJ)=ZCOV
+ENDDO
 
 !*    3. Compute useful stddevs
 
 !      z500 stddev model at obs locations
-      DO JJ=1,KNOBS
-        ZLA=POBLAT(JJ)
-        INDLAT=INT(ZLA*RDEGREES/10.+9.)
-        ZCOEF=ZLA*RDEGREES/10.+9.-REAL(INDLAT)
-        ZSTDOB=ZGUES(INDLAT)+(ZGUES(INDLAT+1)-ZGUES(INDLAT))*ZCOEF
-        IF(LOICO)WRITE(NULOUT,*) 'stdev obs no.',JJ,' zla=',RDEGREES*
-     &   ZLA,
-     &   ' indlat=',INDLAT,' coef=',ZCOEF,' zstdob=',ZSTDOB
-        DO JK=1,KNOBS
-          POBOB(JJ,JK)=POBOB(JJ,JK)*ZSTDOB
-          POBOB(JK,JJ)=POBOB(JK,JJ)*ZSTDOB
-        ENDDO
-        PXOB(JJ)=PXOB(JJ)*ZSTDOB
-      ENDDO
+DO JJ=1,KNOBS
+  ZLA=POBLAT(JJ)
+  INDLAT=INT(ZLA*RDEGREES/10._JPRB+9._JPRB)
+  ZCOEF=ZLA*RDEGREES/10._JPRB+9._JPRB-REAL(INDLAT,JPRB)
+  ZSTDOB=ZGUES(INDLAT)+(ZGUES(INDLAT+1)-ZGUES(INDLAT))*ZCOEF
+  IF(LOICO)WRITE(NULOUT,*) 'stdev obs no.',JJ,' zla=',RDEGREES*&
+   &ZLA,&
+   &' indlat=',INDLAT,' coef=',ZCOEF,' zstdob=',ZSTDOB
+  DO JK=1,KNOBS
+    POBOB(JJ,JK)=POBOB(JJ,JK)*ZSTDOB
+    POBOB(JK,JJ)=POBOB(JK,JJ)*ZSTDOB
+  ENDDO
+  PXOB(JJ)=PXOB(JJ)*ZSTDOB
+ENDDO
 !      stdev at X location
-      INDLAT=INT(ZLAX*RDEGREES/10.+9.)
-      ZCOEF=ZLAX*RDEGREES/10.+9.-REAL(INDLAT)
-      ZSTDX=ZGUES(INDLAT)+(ZGUES(INDLAT+1)-ZGUES(INDLAT))*ZCOEF
-      IF(LOICO)WRITE(NULOUT,*) 'stdev X : lat=',RDEGREES*ZLAX,
-     & ' indlat=',INDLAT,' coef=',ZCOEF,' zstx=',ZSTDX
-      DO JJ=1,KNOBS
-        PXOB(JJ)=PXOB(JJ)*ZSTDX
-      ENDDO
+INDLAT=INT(ZLAX*RDEGREES/10._JPRB+9._JPRB)
+ZCOEF=ZLAX*RDEGREES/10._JPRB+9._JPRB-REAL(INDLAT,JPRB)
+ZSTDX=ZGUES(INDLAT)+(ZGUES(INDLAT+1)-ZGUES(INDLAT))*ZCOEF
+IF(LOICO)WRITE(NULOUT,*) 'stdev X : lat=',RDEGREES*ZLAX,&
+ &' indlat=',INDLAT,' coef=',ZCOEF,' zstx=',ZSTDX
+DO JJ=1,KNOBS
+  PXOB(JJ)=PXOB(JJ)*ZSTDX
+ENDDO
 
-      IF(LOICO)WRITE(NULOUT,*) ' '
-      RETURN
-      END SUBROUTINE COVOICO
+IF(LOICO)WRITE(NULOUT,*) ' '
+RETURN
+END SUBROUTINE COVOICO

@@ -1,4 +1,4 @@
-      SUBROUTINE SUPHY2(KULOUT)
+SUBROUTINE SUPHY2(KULOUT)
 
 !**** *SUPHY2*   - Initialize common YOMPHY2 physics controlling
 !                  constants
@@ -46,15 +46,31 @@
 !        Modified by E. Bazile    : 98-03-10 Introduce XMUCVPP.
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMGEM   , ONLY : VALH     ,VBH
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,
-     &                      XMULAF   ,HCLP     ,HTCLS    ,
-     &                      HVCLS    ,HTSHM    ,HTSML
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMGEM   , ONLY : VALH     ,VBH
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,&
+                      &XMULAF   ,HCLP     ,HTCLS    ,&
+                      &HVCLS    ,HTSHM    ,HTSML
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZVETAF
+
 #include "namphy2.h"
 !     ------------------------------------------------------------------
 
@@ -65,20 +81,20 @@
 !        1.1 Set implicit default values
 
 
-      XMULAF=-1.75
-      XMUCVPP=0.
-      HCLP=1500.
-      HTCLS=2.
-      HVCLS=10.
-      HTSHM=0.450
-      HTSML=0.785
+XMULAF=-1.75_JPRB
+XMUCVPP=_ZERO_
+HCLP=1500._JPRB
+HTCLS=_TWO_
+HVCLS=10._JPRB
+HTSHM=0.450_JPRB
+HTSML=0.785_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
 
-      IF (LECMWF) THEN
-      ELSE
-      ENDIF
+IF (LECMWF) THEN
+ELSE
+ENDIF
 
 
 !     Remark : values for TSPHY, NTSHM/ML are calculated and not set up.
@@ -88,43 +104,43 @@
 !*       2.    Modify default values.
 !              ----------------------
 
-      CALL POSNAM(NULNAM,'NAMPHY2')
-      READ(NULNAM,NAMPHY2)
+CALL POSNAM(NULNAM,'NAMPHY2')
+READ(NULNAM,NAMPHY2)
 !     ------------------------------------------------------------------
 
 !*       3.    Compute cloud transition indexes.
 !              ---------------------------------
 
 
-      NTSHM=0
-      NTSML=0
-      DO JLEV=1,NFLEVG
-        ZVETAF=(VALH(JLEV)+VBH(JLEV)+VALH(JLEV-1)+VBH(JLEV-1))*0.5
-        IF (ZVETAF.LE.HTSHM) THEN
-          NTSHM=JLEV
-        ENDIF
-        IF (ZVETAF.LE.HTSML) THEN
-          NTSML=JLEV
-        ENDIF
-      ENDDO
+NTSHM=0
+NTSML=0
+DO JLEV=1,NFLEVG
+  ZVETAF=(VALH(JLEV)+VBH(JLEV)+VALH(JLEV-1)+VBH(JLEV-1))*_HALF_
+  IF (ZVETAF <= HTSHM) THEN
+    NTSHM=JLEV
+  ENDIF
+  IF (ZVETAF <= HTSML) THEN
+    NTSML=JLEV
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       4.    Print final values.
 !              -------------------
 
-      WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
-      WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4
-     &     ,/,'' HTCLS = '',E10.4
-     &     ,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/
-     &     ,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4
-     &     ,'' NTSML = '',I3
-     &     )')
-     & XMUCVPP,XMULAF,
-     & HTCLS,HVCLS,HCLP,
-     & HTSHM,NTSHM,HTSML,NTSML
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
+WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
+     &,/,'' HTCLS = '',E10.4 &
+     &,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
+     &,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
+     &,'' NTSML = '',I3 &
+     &)')&
+ &XMUCVPP,XMULAF,&
+ &HTCLS,HVCLS,HCLP,&
+ &HTSHM,NTSHM,HTSML,NTSML
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPHY2
+RETURN
+END SUBROUTINE SUPHY2

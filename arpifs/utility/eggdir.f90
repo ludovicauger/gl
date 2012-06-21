@@ -1,5 +1,5 @@
-      SUBROUTINE EGGDIR (PRPI, PRA, PDELX, PDELY, KPROF,
-     & KBEG, KEND, KULOUT, PGX, PGY)
+SUBROUTINE EGGDIR (PRPI, PRA, PDELX, PDELY, KPROF,&
+ &KBEG, KEND, KULOUT, PGX, PGY)
 !****
 !---------------------------------------------------------------------
 
@@ -60,140 +60,171 @@
 !-------------------------------------------------------------------
 
 
-      USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,
-     &            XLONR    ,XGGPK    ,XLAT0R   ,XLON0U   ,XIPORE   ,
-     &            XJPORE   ,XLON1R   ,XLON1U   ,XLAT1R   ,XLON2R   ,
-     &            HSUD     ,XBETA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-
-      REAL PGX(KPROF)
-      REAL PGY(KPROF)
+USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,&
+            &XLONR    ,XGGPK    ,XLAT0R   ,XLON0U   ,XIPORE   ,&
+            &XJPORE   ,XLON1R   ,XLON1U   ,XLAT1R   ,XLON2R   ,&
+            &HSUD     ,XBETA
 
 
-      ZRC=0.
+IMPLICIT NONE
 
-      IF ( NYMGGI.NE.10 ) THEN
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBEG
+INTEGER_M :: KEND
+INTEGER_M :: KPROF
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDELX
+REAL_B :: PDELY
+REAL_B :: PRA
+REAL_B :: PRPI
+
+
+
+REAL_B :: PGX(KPROF)
+REAL_B :: PGY(KPROF)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGWH
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z2PI, Z2PIPK, ZCOBETA, ZCOS, ZCOSO, ZGAM,&
+          &ZLAT, ZLIMIT, ZLON, ZPIS2, ZPIS4, ZRC, ZRR, &
+          &ZSECAN, ZSECUR, ZSIBETA, ZSIN, ZSINO, ZXE, &
+          &ZXP, ZYE, ZYP
+
+
+
+ZRC=_ZERO_
+
+IF ( NYMGGI /= 10 ) THEN
 !        METTRE UN CALL ABOR1
-        WRITE (KULOUT,*) '*** EGGDIR *** COMMON NON INITIALISE '
-        STOP
-      ENDIF
+  WRITE (KULOUT,*) '*** EGGDIR *** COMMON NON INITIALISE '
+  STOP
+ENDIF
 
-      IF ( HSUD.LT.0. ) THEN
-        DO JJ = KBEG, KEND
-          PGY(JJ) = ABS( PGY(JJ) )
-        ENDDO
-      ENDIF
+IF ( HSUD < _ZERO_ ) THEN
+  DO JJ = KBEG, KEND
+    PGY(JJ) = ABS( PGY(JJ) )
+  ENDDO
+ENDIF
 
 !     INITIALISE ROTATION ANGLE AND OTHER CONSTANTS
 !     ---------------------------------------------
-      ZPIS2 = PRPI*0.5
-      ZPIS4 = PRPI*0.25
-      ZSECUR = 1.E-12
-      ZSECAN = 1.E-05
-      LLGWH = .FALSE.
-      IF ( NYMGGWH.EQ.1 ) LLGWH = .TRUE.
+ZPIS2 = PRPI*_HALF_
+ZPIS4 = PRPI*0.25_JPRB
+ZSECUR = 1.E-12_JPRB
+ZSECAN = 1.E-05_JPRB
+LLGWH = .FALSE.
+IF ( NYMGGWH == 1 ) LLGWH = .TRUE.
 !     CHECK LONGITUDES
-      DO JJ = KBEG, KEND
-        IF ( PGX(JJ).LT.0. ) THEN
-          PGX(JJ) = PGX(JJ) + 2.*PRPI
-        ENDIF
-      ENDDO
+DO JJ = KBEG, KEND
+  IF ( PGX(JJ) < _ZERO_ ) THEN
+    PGX(JJ) = PGX(JJ) + _TWO_*PRPI
+  ENDIF
+ENDDO
 
 !*
 !----------------------------------------------------------------------
 !     1.- DIRECT ROTATION
 !     --------------------
-      IF ( NYMGGR.NE.0 ) THEN
-        DO JJ = KBEG, KEND
-          ZSIN = COS( XLATR )*SIN( PGY(JJ) ) -
-     &     SIN( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR )
-          ZLAT = ASIN( ZSIN )
-          IF ( ABS(ZLAT).GE.ZPIS2 ) THEN
-            ZLON = 0.
-          ELSE
-            ZCOS = COS( ZLAT )
-            ZCOSO = ( SIN( XLATR )*SIN( PGY(JJ) ) +
-     &       COS( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR ) )/ZCOS
-            ZCOSO = MIN(1.,MAX(-1.,ZCOSO))
-            ZSINO = ( COS( PGY(JJ) )*SIN( PGX(JJ)-XLONR ) )/ZCOS
-            ZSINO = MIN(1.,MAX(-1.,ZSINO))
-            ZLON = ACOS( ZCOSO )
-            IF ( ASIN( ZSINO ).LT.0. ) ZLON = 2.*PRPI - ZLON
-          ENDIF
-          PGX(JJ) = ZLON
-          PGY(JJ) = ZLAT
-        ENDDO
-      ENDIF
+IF ( NYMGGR /= 0 ) THEN
+  DO JJ = KBEG, KEND
+    ZSIN = COS( XLATR )*SIN( PGY(JJ) ) -&
+     &SIN( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR )
+    ZLAT = ASIN( ZSIN )
+    IF ( ABS(ZLAT) >= ZPIS2 ) THEN
+      ZLON = _ZERO_
+    ELSE
+      ZCOS = COS( ZLAT )
+      ZCOSO = ( SIN( XLATR )*SIN( PGY(JJ) ) +&
+       &COS( XLATR )*COS( PGY(JJ) )*COS( PGX(JJ)-XLONR ) )/ZCOS
+      ZCOSO = MIN(_ONE_,MAX(-_ONE_,ZCOSO))
+      ZSINO = ( COS( PGY(JJ) )*SIN( PGX(JJ)-XLONR ) )/ZCOS
+      ZSINO = MIN(_ONE_,MAX(-_ONE_,ZSINO))
+      ZLON = ACOS( ZCOSO )
+      IF ( ASIN( ZSINO ) < _ZERO_ ) ZLON = _TWO_*PRPI - ZLON
+    ENDIF
+    PGX(JJ) = ZLON
+    PGY(JJ) = ZLAT
+  ENDDO
+ENDIF
 
 !     CORRECTION OF POSITION IF DOMAIN ASTRIDE GREENWICH
 !     --------------------------------------------------
-      IF ( LLGWH ) THEN
-        DO JJ = KBEG, KEND
-          ZLIMIT=0.5*(XLON2R+XLON1R-ZPIS2)
-          IF ( PGX(JJ).LT.XLON1R .AND. PGX(JJ).LT.ZLIMIT )
-     &     PGX(JJ) = PGX(JJ) + 2.*PRPI
-        ENDDO
-      ENDIF
+IF ( LLGWH ) THEN
+  DO JJ = KBEG, KEND
+    ZLIMIT=_HALF_*(XLON2R+XLON1R-ZPIS2)
+    IF ( PGX(JJ) < XLON1R .AND. PGX(JJ) < ZLIMIT )&
+     &PGX(JJ) = PGX(JJ) + _TWO_*PRPI
+  ENDDO
+ENDIF
 
 !     FINAL RESULT IN THE ABSENCE OF PROJECTION
 !     -----------------------------------------
-      IF ( XGGPK.LT.0. ) THEN
-        DO JJ = KBEG, KEND
-          PGX(JJ) = PGX(JJ) - XLON1U
-          PGY(JJ) = PGY(JJ) - XLAT1R
-        ENDDO
-      ENDIF
+IF ( XGGPK < _ZERO_ ) THEN
+  DO JJ = KBEG, KEND
+    PGX(JJ) = PGX(JJ) - XLON1U
+    PGY(JJ) = PGY(JJ) - XLAT1R
+  ENDDO
+ENDIF
 
 !*
 !------------------------------------------------------------------
 !     2.- DIRECT STEREO-LAMBERT PROJECTION
 !     ------------------------------------
-      IF ( XGGPK.GT.0. ) THEN
-        IF ( XGGPK.LT.1. ) THEN
-          ZRC = PRA*( COS( XLAT0R )**(1.-XGGPK) )*
-     &     ( (1.+SIN( XLAT0R ))**XGGPK )/XGGPK
-          Z2PI = 2.*PRPI
-          Z2PIPK = 2.*PRPI*XGGPK
-          DO JJ = KBEG, KEND
-            IF ( (PGX(JJ)-XLON0U) .GT. Z2PIPK ) THEN
-              PGX(JJ) = PGX(JJ) - Z2PI
-            ENDIF
-          ENDDO
-        ELSEIF ( XGGPK.EQ.1. ) THEN
-          ZRC = PRA*( 1. + SIN( XLAT0R ) )
-        ELSE
-          WRITE (KULOUT,*) ' *** EGGDIR *** UNKNOWN PROJECTION '
-        ENDIF
-        ZXP = XIPORE*PDELX
-        ZYP = XJPORE*PDELY
-
-        DO JJ = KBEG, KEND
-          ZRR = ZRC*( COS(PGY(JJ)) / 
-     &     ( 1.+ SQRT(1.-COS(PGY(JJ))**2 ))  )**XGGPK    
-          ZGAM = XGGPK*( PGX(JJ)-XLON0U ) - XBETA
-          PGX(JJ) = ZXP + ZRR*SIN( ZGAM )
-          PGY(JJ) = ZYP - HSUD*ZRR*COS( ZGAM )
-        ENDDO
+IF ( XGGPK > _ZERO_ ) THEN
+  IF ( XGGPK < _ONE_ ) THEN
+    ZRC = PRA*( COS( XLAT0R )**(_ONE_-XGGPK) )*&
+     &( (_ONE_+SIN( XLAT0R ))**XGGPK )/XGGPK
+    Z2PI = _TWO_*PRPI
+    Z2PIPK = _TWO_*PRPI*XGGPK
+    DO JJ = KBEG, KEND
+      IF ( (PGX(JJ)-XLON0U)  >  Z2PIPK ) THEN
+        PGX(JJ) = PGX(JJ) - Z2PI
       ENDIF
+    ENDDO
+  ELSEIF ( XGGPK == _ONE_ ) THEN
+    ZRC = PRA*( _ONE_ + SIN( XLAT0R ) )
+  ELSE
+    WRITE (KULOUT,*) ' *** EGGDIR *** UNKNOWN PROJECTION '
+  ENDIF
+  ZXP = XIPORE*PDELX
+  ZYP = XJPORE*PDELY
+
+  DO JJ = KBEG, KEND
+    ZRR = ZRC*( COS(PGY(JJ)) /&
+     &( _ONE_+ SQRT(_ONE_-COS(PGY(JJ))**2 ))  )**XGGPK    
+    ZGAM = XGGPK*( PGX(JJ)-XLON0U ) - XBETA
+    PGX(JJ) = ZXP + ZRR*SIN( ZGAM )
+    PGY(JJ) = ZYP - HSUD*ZRR*COS( ZGAM )
+  ENDDO
+ENDIF
 
 !*
 !----------------------------------------------------------------------
 !     3.- DIRECT MERCATOR PROJECTION
 !     ------------------------------
-      IF ( XGGPK.EQ.0. ) THEN
-        ZRC = PRA*COS( XLAT0R )
-        ZXE = XIPORE*PDELX
-        ZYE = XJPORE*PDELY
-        ZSIBETA = SIN( XBETA )
-        ZCOBETA = COS( XBETA )
-        DO JJ = KBEG, KEND
-          ZXP = ZXE + ZRC*( PGX(JJ)-XLON0U )
-          ZYP = ZYE - ZRC*LOG( TAN(ZPIS4 - 0.5*PGY(JJ)) )
-          PGX(JJ) = ZXP*ZCOBETA + ZYP*ZSIBETA
-          PGY(JJ) = -ZXP*ZSIBETA + ZYP*ZCOBETA
-        ENDDO
-      ENDIF
+IF ( XGGPK == _ZERO_ ) THEN
+  ZRC = PRA*COS( XLAT0R )
+  ZXE = XIPORE*PDELX
+  ZYE = XJPORE*PDELY
+  ZSIBETA = SIN( XBETA )
+  ZCOBETA = COS( XBETA )
+  DO JJ = KBEG, KEND
+    ZXP = ZXE + ZRC*( PGX(JJ)-XLON0U )
+    ZYP = ZYE - ZRC*LOG( TAN(ZPIS4 - _HALF_*PGY(JJ)) )
+    PGX(JJ) = ZXP*ZCOBETA + ZYP*ZSIBETA
+    PGY(JJ) = -ZXP*ZSIBETA + ZYP*ZCOBETA
+  ENDDO
+ENDIF
 
-      RETURN
-      END SUBROUTINE EGGDIR
+RETURN
+END SUBROUTINE EGGDIR

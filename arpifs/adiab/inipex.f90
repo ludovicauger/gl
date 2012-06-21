@@ -1,4 +1,4 @@
-      SUBROUTINE INIPEX(KGL,KDGL,KDGSUR,KX,KY)
+SUBROUTINE INIPEX(KGL,KDGL,KDGSUR,KX,KY)
 #ifdef DOC
 
 !      Purpose.
@@ -52,22 +52,36 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      KX=-999
-      KY=-999
+#include "tsmbkind.h"
 
-      IF (KGL.GE.1.AND.KGL.LE.KDGSUR) THEN
-        KX=KGL
-        KY=1-KGL
-      ELSEIF (KGL.GE.(KDGL+1-KDGSUR).AND.KGL.LE.KDGL) THEN
-        KX=KGL
-        KY=2*KDGL+1-KGL
-      ENDIF
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGL
+INTEGER_M :: KDGSUR
+INTEGER_M :: KGL
+INTEGER_M :: KX
+INTEGER_M :: KY
+
+
+
+KX=-999
+KY=-999
+
+IF (KGL >= 1.AND.KGL <= KDGSUR) THEN
+  KX=KGL
+  KY=1-KGL
+ELSEIF (KGL >= (KDGL+1-KDGSUR).AND.KGL <= KDGL) THEN
+  KX=KGL
+  KY=2*KDGL+1-KGL
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE INIPEX
+RETURN
+END SUBROUTINE INIPEX
+
 
 

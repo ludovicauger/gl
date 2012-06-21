@@ -1,4 +1,4 @@
-      SUBROUTINE JGCORIAD(LDTOUQ,KSPSTA,KSPEND)
+SUBROUTINE JGCORIAD(LDTOUQ,KSPSTA,KSPEND)
 
 !**** *JGCORIAD*    - INTERFACE TO MULTIPLICATION/DIVISION
 !*                    BY SQRT OF INVERSE CORRELATION MATRIX
@@ -53,122 +53,132 @@
 !        M. Siroka    98-05-04 phasing new Jb + ALADIN
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,
-     &            NSPEC2   ,NUMP     ,LSPO3
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPO3     ,SPSP
-      USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
-      USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
-      USE YOMCT0   , ONLY : NPRTRV   ,LELAM
-      USE YOMMUL   , ONLY : M
-      USE YOMMP    , ONLY : NSPEC2V
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,&
+            &NSPEC2   ,NUMP     ,LSPO3
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
+USE YOMJG    , ONLY : LNOQ     ,NGEOCOR
+USE YOMCT0   , ONLY : NPRTRV   ,LELAM
+USE YOMMUL   , ONLY : M
+USE YOMMP    , ONLY : NSPEC2V
 
-      LOGICAL LDTOUQ
 
-      INTERFACE
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSPEND
+INTEGER_M :: KSPSTA
+
+
+
+LOGICAL LDTOUQ
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLEN, ICOUNT, IDIM, IM, ISP2END, ISP2STA, ISURDIM
+
+
+INTERFACE
 #include "jghcori.h"
 #include "jgvcoriad.h"
 #include "ejghcori.h"
 #include "ejgvcoriad.h"
 #include "trmtos.h"
 #include "trstom.h"
-      END INTERFACE
+END INTERFACE
 
-      REAL ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
-      REAL ZSPTG(NFLEVG,NSPEC2V),   ZSPQG(NFLEVG,NSPEC2V)
-      REAL ZSPO3G(NFLEVG,NSPEC2V),  ZSPSP(NSPEC2V)
+REAL_B :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
+REAL_B :: ZSPTG(NFLEVG,NSPEC2V),   ZSPQG(NFLEVG,NSPEC2V)
+REAL_B :: ZSPO3G(NFLEVG,NSPEC2V),  ZSPSP(NSPEC2V)
 
 !     ------------------------------------------------------------------
 
 !*    1.    HOMOGENEOUS ISOTROPIC CORRELATIONS ON WORK SPHERE
 !           -------------------------------------------------
 
-      IF(NGEOCOR.EQ.1)THEN
+IF(NGEOCOR == 1)THEN
 
 !       1.4  Multiply by horizontal horizontal correlations
 !            JGHCORI is self-adjoint
 
-        IF (LELAM) THEN
-          CALL EJGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,
-     &                 NVALUE)
-        ELSE
-          CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
-     &               KSPSTA,KSPEND,NVALUE)
-        ENDIF
+  IF (LELAM) THEN
+    CALL EJGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND,NVALUE)
+  ELSE
+    CALL JGHCORI(LDTOUQ,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND,NVALUE)
+  ENDIF
 
-        IF (NPRTRV.GT.1) THEN
+  IF (NPRTRV > 1) THEN
 
 !         1.1  Transpose spectral data to vertical columns
 
-          IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
+    IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
 
-          CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
-     &                ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
-     &                IBUFLEN,1,.FALSE.)
+    CALL TRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,&
+     &ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,&
+     &IBUFLEN,1,.FALSE.)
 
 !         1.2  Multiply by vertical correlations
 
-          IF (LELAM) THEN
-            CALL EJGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,
-     &                     1,NSPEC2V)
-          ELSE      
-            CALL JGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
-     &                     1,NSPEC2V)
-          ENDIF
+    IF (LELAM) THEN
+      CALL EJGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPSP,1,NSPEC2V)
+    ELSE
+      CALL JGVCORIAD(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,1,NSPEC2V)
+    ENDIF
 
 !         1.3  Transpose spectral data back to level structure
 
-          CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,
-     &                SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
-     &                IBUFLEN,1,.FALSE.,.FALSE.)
-        ELSE
-          IF (LELAM) THEN
-            CALL EJGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,
-     &                   KSPSTA,KSPEND)
-          ELSE           
-            CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
-     &                   KSPSTA,KSPEND)
-          ENDIF
-        ENDIF
+    CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSP,&
+     &SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,&
+     &IBUFLEN,1,.FALSE.,.FALSE.)
+  ELSE
+    IF (LELAM) THEN
+      CALL EJGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPSP,KSPSTA,KSPEND)
+    ELSE
+      CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,KSPSTA,KSPEND)
+    ENDIF
+  ENDIF
 
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE
 !           ---------------------------------------------------
 
-      ELSEIF(NGEOCOR.EQ.2)THEN
+ELSEIF(NGEOCOR == 2)THEN
 
 !       2.1 Work array dimensioning and overdimensioning
 
-        IDIM=3*NFLEVL
-        IF(LDTOUQ .AND. .NOT.LNOQ) IDIM=IDIM+NFLEVL
-        IF(LSPO3) IDIM=IDIM+NFLEVL
-        ISURDIM=1-MOD(IDIM,2)
-        IDIM=IDIM+ISURDIM
+  IDIM=3*NFLEVL
+  IF(LDTOUQ .AND. .NOT.LNOQ) IDIM=IDIM+NFLEVL
+  IF(LSPO3) IDIM=IDIM+NFLEVL
+  ISURDIM=1-MOD(IDIM,2)
+  IDIM=IDIM+ISURDIM
 
 !        2.2  Multitasking loop on M
 
-        DO
-          ICOUNT=INCINT(M,1)
-          IF(ICOUNT.GT.NUMP) EXIT
-          IM=MYMS(ICOUNT)
-          ISP2STA=NASM0(IM)
-          ISP2END=NASM0(IM)+2*(NSMAX+1-IM)-1
+  DO
+    ICOUNT=INCINT(M,1)
+    IF(ICOUNT > NUMP) EXIT
+    IM=MYMS(ICOUNT)
+    ISP2STA=NASM0(IM)
+    ISP2END=NASM0(IM)+2*(NSMAX+1-IM)-1
 
 !         2.4  Horizontal correls on destretched sphere
 
-          CALL JGHCOSIAD(LDTOUQ,IDIM,IM,ISP2STA,ISP2END)
+    CALL JGHCOSIAD(LDTOUQ,IDIM,IM,ISP2STA,ISP2END)
 
 !         2.3  Vertical correls on work sphere (not for nonsep case)
 
-          CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,
-     &                   ISP2STA,ISP2END)
+    CALL JGVCORIAD(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,ISP2STA,ISP2END)
 
-        ENDDO
+  ENDDO
 
-      ELSE
-        CALL ABOR1('UNAUTHORIZED NGEOCOR IN JGCOR')
-      ENDIF
+ELSE
+  CALL ABOR1('UNAUTHORIZED NGEOCOR IN JGCOR')
+ENDIF
 
-      RETURN
-      END SUBROUTINE JGCORIAD
+RETURN
+END SUBROUTINE JGCORIAD

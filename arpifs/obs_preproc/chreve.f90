@@ -1,4 +1,4 @@
-      SUBROUTINE CHREVE(PREPORT,KRLN,KEVENT)
+SUBROUTINE CHREVE(PREPORT,KRLN,KEVENT)
 
 !**** SUBROUTINE CHREVE - CHANGE (ADD) REPORT EVENT
 
@@ -31,13 +31,27 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMREV1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCMHDR , ONLY : NCMREV1
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KEVENT
+INTEGER_M :: KRLN
+
+
 
 #include "fcobs.h"
 
-      REAL PREPORT(KRLN)
+REAL_B :: PREPORT(KRLN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICMREV1
+
 !*
 !     ------------------------------------------------------------------
 
@@ -49,15 +63,16 @@
 !        2.       CHANGE REPORT EVENT
 !                 -------------------
 
-      ICMREV1 = INTREA(PREPORT(NCMREV1))
-      INVAL   = 1
-      ICMREV1 = INSERT(ICMREV1, INVAL, KEVENT-1)
-      PREPORT(NCMREV1) = REAINT(ICMREV1)
+ICMREV1 = INTREA(PREPORT(NCMREV1))
+INVAL   = 1
+ICMREV1 = INSERT(ICMREV1, INVAL, KEVENT-1)
+PREPORT(NCMREV1) = REAINT(ICMREV1)
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE CHREVE
+RETURN
+END SUBROUTINE CHREVE
+
 

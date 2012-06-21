@@ -1,4 +1,4 @@
-      SUBROUTINE INIDEBEN(CDRUN,CDFOTYP)
+SUBROUTINE INIDEBEN(CDRUN,CDFOTYP)
 
 !**** SUBROUTINE INIDEBEN - INITIALISE BUFR ENCODING DEBUG FILE
 
@@ -32,51 +32,59 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CBUGEN
-      USE YOMIOD   , ONLY : NOUT     ,NBUGEN   ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN,CDFOTYP
+USE YOMCIOD  , ONLY : CBUGEN
+USE YOMIOD   , ONLY : NOUT     ,NBUGEN   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN,CDFOTYP
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             A SIMPLE (ORDINARY) FILE
 !                       ------------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE INIDEBEN'')')
-      WRITE(NOUT,'('' BUFR ENCODING DEBUG FILE INITIALISIATION'')')
+WRITE(NOUT,'(''0SUBROUTINE INIDEBEN'')')
+WRITE(NOUT,'('' BUFR ENCODING DEBUG FILE INITIALISIATION'')')
 
 !*          1.1         OPEN UP FILE
 
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NBUGEN
-      CLUNIT   = CBUGEN
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP( 5)
-      CLFILEN  = 'ORDINARY'
-      IFILETYP = NFILETYP( 2)
-      IF(CDFOTYP.EQ.'READ')                    THEN
-        IORQTYP = NIORQTYP( 3)
-      ELSE
-        IORQTYP = NIORQTYP( 4)
-      ENDIF
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
-      NBUGEN = IUNIT
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NBUGEN
+CLUNIT   = CBUGEN
+IUNITS   = 0
+IORQTYP  = NIORQTYP( 5)
+CLFILEN  = 'ORDINARY'
+IFILETYP = NFILETYP( 2)
+IF(CDFOTYP == 'READ')                    THEN
+  IORQTYP = NIORQTYP( 3)
+ELSE
+  IORQTYP = NIORQTYP( 4)
+ENDIF
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
+NBUGEN = IUNIT
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INIDEBEN
+RETURN
+END SUBROUTINE INIDEBEN
+
 

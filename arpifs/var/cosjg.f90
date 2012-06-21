@@ -1,4 +1,4 @@
-      SUBROUTINE COSJG
+SUBROUTINE COSJG
 
 !**** *COSJG*    - Controls JG term computation.
 
@@ -42,67 +42,75 @@
 !        Modified 97-05    by G. Gregoric and S. Issara: ALADIN 3DVAR
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMCVA   , ONLY : NVADIM
-      USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
-      USE YOMJG    , ONLY : LJGBAL   ,LNOQ
-      USE YOMSP    , ONLY : SPQPRIME ,SPQ
-      USE YOMVAR   , ONLY : LJC
-      USE YOMVRTL  , ONLY : L131TL
-      USE YOMCAIN  , ONLY : CAIN     ,CAININ
-      USE YEMECAIN , ONLY : ECAIN    ,ECAININ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL ZRVOR(NFLEVL,NSPEC2),ZRDIV(NFLEVL,NSPEC2)
-      REAL ZRT(NFLEVL,NSPEC2)
-      REAL ZGVOR(NFLEVL,NSPEC2),ZGDIV(NFLEVL,NSPEC2)
-      REAL ZGT(NFLEVL,NSPEC2)
-      REAL ZVAZX(NVADIM)
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NSTART   ,NCNTVAR  ,LELAM
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCVA   , ONLY : NVADIM
+USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
+USE YOMJG    , ONLY : LJGBAL   ,LNOQ
+USE YOMSP    , ONLY : SPQPRIME ,SPQ
+USE YOMVAR   , ONLY : LJC
+USE YOMVRTL  , ONLY : L131TL
+USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YEMECAIN , ONLY : ECAIN    ,ECAININ
+
+
+IMPLICIT NONE
+
+REAL_B :: ZRVOR(NFLEVL,NSPEC2),ZRDIV(NFLEVL,NSPEC2)
+REAL_B :: ZRT(NFLEVL,NSPEC2)
+REAL_B :: ZGVOR(NFLEVL,NSPEC2),ZGDIV(NFLEVL,NSPEC2)
+REAL_B :: ZGT(NFLEVL,NSPEC2)
+REAL_B :: ZVAZX(NVADIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISPLI, ISTEP, JLEV, JNM
+
 
 !     ------------------------------------------------------------------
 
 !*    1.    PRINT.
 !           ------
 
-      WRITE(UNIT=NULOUT,FMT='('' START JG COMPUTATIONS '')')
+WRITE(UNIT=NULOUT,FMT='('' START JG COMPUTATIONS '')')
 !     ------------------------------------------------------------------
 
 !*    2.    Read trajectory.
 !           ----------------
 
-      ISTEP = NSTEP
-      ISPLI = NSPLI
-      IF (NCNTVAR.EQ.2 .AND. .NOT.(LNMIRQ .OR. LNPROJ .OR. LJGBAL)) THEN
-        NSTEP = NSTART - NITNMI
-        NSPLI = 1
-      ENDIF
-      CALL STEPO('B00000000')
-      NSTEP = ISTEP
-      NSPLI = ISPLI
-      IF(L131TL) THEN
+ISTEP = NSTEP
+ISPLI = NSPLI
+IF (NCNTVAR == 2.AND. .NOT.(LNMIRQ .OR. LNPROJ .OR. LJGBAL)) THEN
+  NSTEP = NSTART - NITNMI
+  NSPLI = 1
+ENDIF
+CALL STEPO('B00000000')
+NSTEP = ISTEP
+NSPLI = ISPLI
+IF(L131TL) THEN
 
 !*    building of Xb + dX in SP5 before swaping.
 
 !     save gradient of Jo locally.
-        IF (LELAM) THEN
-          CALL ECAININ(ZVAZX)
-        ELSE 
-          CALL CAININ(ZVAZX)
-        ENDIF
+  IF (LELAM) THEN
+    CALL ECAININ(ZVAZX)
+  ELSE
+    CALL CAININ(ZVAZX)
+  ENDIF
 !     read dX in SP3
-        CALL STEPO('J00000000')
+  CALL STEPO('J00000000')
 !     add Xb + dX in SP5
-        CALL ADD3TO5         
+  CALL ADD3TO5
 !     restore grad Jo in SP3
-        IF (LELAM) THEN
-          CALL ECAIN(ZVAZX)
-        ELSE 
-          CALL CAIN(ZVAZX)
-        ENDIF
-      ENDIF
+  IF (LELAM) THEN
+    CALL ECAIN(ZVAZX)
+  ELSE
+    CALL CAIN(ZVAZX)
+  ENDIF
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -110,110 +118,110 @@
 !*    3.    Store Jo gradient in SP5 and read X or X' into SP3
 !           --------------------------------------------------
 
-      CALL SWAP53
+CALL SWAP53
 
 !     ------------------------------------------------------------------
 
 !*    4.    Computes (X-Xg)/SIGMAg.
 !           -----------------------
 
-      IF (NCNTVAR.EQ.2) THEN
-        LNOQ=.TRUE.
-      ENDIF
+IF (NCNTVAR == 2) THEN
+  LNOQ=.TRUE.
+ENDIF
 
-      IF (LJGBAL) THEN
-        CALL CVARBL(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
-      ELSEIF (NCNTVAR.NE.2 .OR. LNMIRQ .OR. LNPROJ) THEN
-        CALL CVAR2
-      ELSE
+IF (LJGBAL) THEN
+  CALL CVARBL(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+ELSEIF (NCNTVAR /= 2.OR. LNMIRQ .OR. LNPROJ) THEN
+  CALL CVAR2
+ELSE
 !        DO NOTHING - SP3 contains (X-Xg)/sigma
-      ENDIF
+ENDIF
 
-      LNOQ=.FALSE.
+LNOQ=.FALSE.
 
-      IF (NCNTVAR.EQ.2 .AND. (LNMIRQ .OR. LNPROJ .OR. LJGBAL)) THEN
-        DO JLEV=1,NFLEVL
-          DO JNM=1,NSPEC2
-            SPQ(JLEV,JNM)=SPQPRIME(JLEV,JNM)
-          ENDDO
-        ENDDO    
-      ENDIF
+IF (NCNTVAR == 2.AND. (LNMIRQ .OR. LNPROJ .OR. LJGBAL)) THEN
+  DO JLEV=1,NFLEVL
+    DO JNM=1,NSPEC2
+      SPQ(JLEV,JNM)=SPQPRIME(JLEV,JNM)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*    5.    Evaluate Jg and its gradient.
 !           -----------------------------
 
-      IF (LELAM) THEN
-        CALL ECOSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
-      ELSE
-        CALL COSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
-      ENDIF
+IF (LELAM) THEN
+  CALL ECOSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+ELSE
+  CALL COSTRAJG(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*    6.    Adjoint of CVAR2.
 !           ----------------
 
-      IF (NCNTVAR.EQ.2) THEN
-        LNOQ=.TRUE.
-      ENDIF  
+IF (NCNTVAR == 2) THEN
+  LNOQ=.TRUE.
+ENDIF
 
-      IF (LJGBAL) THEN
-        CALL CVARBLAD(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
-      ELSEIF (NCNTVAR.NE.2 .OR. LNMIRQ .OR. LNPROJ) THEN
-        CALL CVAR2AD
-      ELSE
+IF (LJGBAL) THEN
+  CALL CVARBLAD(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT)
+ELSEIF (NCNTVAR /= 2.OR. LNMIRQ .OR. LNPROJ) THEN
+  CALL CVAR2AD
+ELSE
 !        DO NOTHING - SP3 contains required gradient
-      ENDIF
+ENDIF
 
-      LNOQ=.FALSE.
+LNOQ=.FALSE.
 
 !     ------------------------------------------------------------------
 
 !*    7.    Combines the gradients.
 !           -----------------------
 
-      IF (NCNTVAR.EQ.2) THEN
-        IF (.NOT.(LNMIRQ.OR.LNPROJ.OR.LJGBAL)) THEN
+IF (NCNTVAR == 2) THEN
+  IF (.NOT.(LNMIRQ.OR.LNPROJ.OR.LJGBAL)) THEN
 !        Save Jg gradient and read gradient of Jo from SP5 into SP3
-          IF (LJC) THEN
-            ISTEP = NSTEP
-            ISPLI = NSPLI
-            NSTEP = NSTART - NITNMI
-            NSPLI = 1
-            CALL STEPO('T00000000')
-            NSPLI = ISPLI
-            NSTEP = ISTEP
-          ENDIF
-          CALL SWAP53
-        ELSE
+    IF (LJC) THEN
+      ISTEP = NSTEP
+      ISPLI = NSPLI
+      NSTEP = NSTART - NITNMI
+      NSPLI = 1
+      CALL STEPO('T00000000')
+      NSPLI = ISPLI
+      NSTEP = ISTEP
+    ENDIF
+    CALL SWAP53
+  ELSE
 !        Swop Jg q gradient with Jo q gradient (SP5 and SP3)
 !        Add Jo gradient from SP5 to Jg gradient in SP3, mass/wind only
-          IF (LNMIRQ .OR. LJC) THEN
-            DO JLEV=1,NFLEVL
-              DO JNM=1,NSPEC2
-                SPQPRIME(JLEV,JNM)=SPQ(JLEV,JNM)
-              ENDDO
-            ENDDO    
-          ENDIF
-          CALL SWAP53Q
-          LNOQ = .TRUE.
-          CALL ADD5TO3
-          LNOQ = .FALSE.
-        ENDIF
-      ELSE
+    IF (LNMIRQ .OR. LJC) THEN
+      DO JLEV=1,NFLEVL
+        DO JNM=1,NSPEC2
+          SPQPRIME(JLEV,JNM)=SPQ(JLEV,JNM)
+        ENDDO
+      ENDDO
+    ENDIF
+    CALL SWAP53Q
+    LNOQ = .TRUE.
+    CALL ADD5TO3
+    LNOQ = .FALSE.
+  ENDIF
+ELSE
 !       Add Jo gradient from SP5 to Jg gradient in SP3
-        CALL ADD5TO3
-      ENDIF
+  CALL ADD5TO3
+ENDIF
 !     ------------------------------------------------------------------
 
 !*    8.    PRINT.
 !           ------
 
-      WRITE(UNIT=NULOUT,FMT='('' END JG COMPUTATIONS '')')
+WRITE(UNIT=NULOUT,FMT='('' END JG COMPUTATIONS '')')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE COSJG
+RETURN
+END SUBROUTINE COSJG

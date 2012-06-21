@@ -1,4 +1,4 @@
-      MODULE SUB_SCAAS
+MODULE SUB_SCAAS
 
 !**** *SCAAS*  - SCALAR PRODUCT
 
@@ -41,52 +41,57 @@
 !        Original : 87-10-15
 !        97-11-20 Mike Fisher : Distribute the work
 
-      USE YOMCVA   , ONLY : SCALP,   SCALP_DV, WORK_CVS
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      PRIVATE
-      PUBLIC SCAAS,SCAAS_DV_DV
+USE YOMCVA   , ONLY : SCALP,   SCALP_DV, WORK_CVS
+USE YOM_DISTRIBUTED_VECTORS
 
-      INTERFACE SCAAS
-        MODULE PROCEDURE SCAAS_AR_AR,SCAAS_DV_DV
-      END INTERFACE
 
-      CONTAINS
+IMPLICIT NONE
 
-      SUBROUTINE SCAAS_DV_DV(KDPROB,PX,PY,PSC)
-      INTEGER, INTENT(IN)  :: KDPROB
-      TYPE (DISTRIBUTED_VECTOR),    INTENT(IN)  :: PX,PY
-      REAL,INTENT(OUT) :: PSC
+PRIVATE
+PUBLIC SCAAS,SCAAS_DV_DV
+
+INTERFACE SCAAS
+MODULE PROCEDURE SCAAS_AR_AR,SCAAS_DV_DV
+END INTERFACE
+
+CONTAINS
+
+SUBROUTINE SCAAS_DV_DV(KDPROB,PX,PY,PSC)
+INTEGER_M, INTENT(IN)  :: KDPROB
+TYPE (DISTRIBUTED_VECTOR),    INTENT(IN)  :: PX,PY
+REAL_B,INTENT(OUT) :: PSC
 !      -----------------------------------------------------------------
 
 !*       1.    COMPUTES SCALAR PRODUCT.
 !              ------------------------
 
-      WORK_CVS%local(:) = PY%local(:)*SCALP_DV%local(:)
+WORK_CVS%local(:) = PY%local(:)*SCALP_DV%local(:)
 
-      PSC = DOT_PRODUCT (PX,WORK_CVS)
+PSC = DOT_PRODUCT (PX,WORK_CVS)
 
 !      -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SCAAS_DV_DV
+RETURN
+END SUBROUTINE SCAAS_DV_DV
 
-      SUBROUTINE SCAAS_AR_AR(KDPROB,PX,PY,PSC)
-      INTEGER, INTENT(IN)  :: KDPROB
-      REAL,    INTENT(IN)  :: PX(KDPROB),PY(KDPROB)
-      REAL,    INTENT(OUT) :: PSC
+SUBROUTINE SCAAS_AR_AR(KDPROB,PX,PY,PSC)
+INTEGER_M, INTENT(IN)  :: KDPROB
+REAL_B,    INTENT(IN)  :: PX(KDPROB),PY(KDPROB)
+REAL_B,    INTENT(OUT) :: PSC
 !      -----------------------------------------------------------------
 
 !*       1.    COMPUTES SCALAR PRODUCT.
 !              ------------------------
-      WORK_CVS%local(:) = PY(WORK_CVS%local_start:WORK_CVS%local_end)
-     &              *SCALP_DV%local(:)
+WORK_CVS%local(:) = PY(WORK_CVS%local_start:WORK_CVS%local_end)&
+              &*SCALP_DV%local(:)
 
-      PSC = DOT_PRODUCT (PX,WORK_CVS)
+PSC = DOT_PRODUCT (PX,WORK_CVS)
 
-      RETURN
-      END SUBROUTINE SCAAS_AR_AR
+RETURN
+END SUBROUTINE SCAAS_AR_AR
 
-      END MODULE SUB_SCAAS
+END MODULE SUB_SCAAS
+
 

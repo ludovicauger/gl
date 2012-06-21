@@ -1,4 +1,12 @@
-      SUBROUTINE ENDRUN
+SUBROUTINE ENDRUN
+
+!*       1.       TERMINATE EXECUTION
+!                 -------------------
+
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
 
 !**** SUBROUTINE ENDRUN - ERROR EXIT ROUTINE
 
@@ -17,12 +25,9 @@
 !     ------------------------------------------------------------------
 
 ! === END OF INTERFACE BLOCK ===
+CALL ABOR1('ENDRUN')
+STOP
+END SUBROUTINE ENDRUN
 
-!*       1.       TERMINATE EXECUTION
-!                 -------------------
-
-      CALL ABOR1('ENDRUN')
-      STOP
-      END SUBROUTINE ENDRUN
 
 

@@ -1,29 +1,30 @@
-      SUBROUTINE SUGRIDG(KFILE,KDEB2,KFIN,KGP,PFIELD,
-     &                   PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUGRIDG(KFILE,KDEB2,KFIN,KGP,PFIELD,PSPOR,LDINOR,LDSPOR)
 
 
-      USE YOEWCOU  , ONLY : LWCOU    ,LWCOU2W
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
-     &            NDLON    ,NFLEVG   ,NSPEC2
-      USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,
-     &            NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,
-     &            NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,
-     &            NCWV     ,NCXP     ,NVSF     ,NVCLIP
-      USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW  ,
-     &            LMESSP   ,LGPOROG
-      USE YOMLUN   , ONLY : NULOUT   ,NINIGG
-      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,
-     &            NGPTOTG  ,NGPTOTMX ,NBDYSZ
-      USE YOMPHYDS , ONLY : NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,
-     &            NSNOWGGB ,NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,
-     &            NVARSFGB ,NVCLIPGB ,NFLDPTP
-      USE YOMGRB   , ONLY : NGRBZ    ,NGRBSTL1
-      USE YOMOP    , ONLY : CFNIGG   ,CFNPL    ,CFNGGG
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTRIN   ,NFLDIN   ,
-     &            NINTYPE  ,NCOMBFLEN
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMMPI   , ONLY : MINTET
+#include "tsmbkind.h"
+
+USE YOEWCOU  , ONLY : LWCOU    ,LWCOU2W
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,&
+            &NDLON    ,NFLEVG   ,NSPEC2
+USE YOMDPHY  , ONLY : NGPP     ,NVOC     ,NVSO     ,NVEG     ,&
+            &NVSC     ,NVSG     ,NVRS     ,NVWV     ,NVXP     ,&
+            &NVXP2    ,NCOC     ,NCSS     ,NCSV     ,NCSN     ,&
+            &NCWV     ,NCXP     ,NVSF     ,NVCLIP
+USE YOMCT0   , ONLY : LFPART2  ,NPROC    ,NPRGPNS  ,NPRGPEW  ,&
+            &LMESSP   ,LGPOROG
+USE YOMLUN   , ONLY : NULOUT   ,NINIGG
+USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NSTAGP   ,NHTYP    ,&
+            &NGPTOTG  ,NGPTOTMX ,NBDYSZ
+USE YOMPHYDS , ONLY : NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,&
+            &NSNOWGGB ,NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,&
+            &NVARSFGB ,NVCLIPGB ,NFLDPTP
+USE YOMGRB   , ONLY : NGRBZ    ,NGRBSTL1
+USE YOMOP    , ONLY : CFNIGG   ,CFNPL    ,CFNGGG
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTRIN   ,NFLDIN   ,&
+            &NINTYPE  ,NCOMBFLEN
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MINTET
 
 #ifdef DOC
 
@@ -81,8 +82,27 @@
 !         - removal of obsolete arguments in 'CALL MODGRIN'.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PFIELD(:,:)
-      REAL PSPOR(:)
-      END SUBROUTINE SUGRIDG
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISRCHEQ
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDEB2
+INTEGER_M :: KFILE
+INTEGER_M :: KFIN
+INTEGER_M :: KGP
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDINOR
+LOGICAL LDSPOR
+
+
+
+REAL_B :: PFIELD(:,:)
+REAL_B :: PSPOR(:)
+
+END SUBROUTINE SUGRIDG

@@ -1,28 +1,32 @@
-      MODULE YOECUMF
+MODULE YOECUMF
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ----------------------------------------------------------------
 !*    ** *YOECUMF* - PARAMETERS FOR CUMULUS MASSFLUX SCHEME
 !     ----------------------------------------------------------------
 
-      REAL ENTRPEN 
-      REAL ENTRSCV 
-      REAL ENTRMID 
-      REAL ENTRDD 
-      REAL RMFCTOP 
-      REAL RMFCMAX 
-      REAL RMFCMIN 
-      REAL RMFDEPS 
-      REAL RHCDD 
-      REAL RPRCON 
+REAL_B :: ENTRPEN
+REAL_B :: ENTRSCV
+REAL_B :: ENTRMID
+REAL_B :: ENTRDD
+REAL_B :: RMFCTOP
+REAL_B :: RMFCMAX
+REAL_B :: RMFCMIN
+REAL_B :: RMFDEPS
+REAL_B :: RHCDD
+REAL_B :: RPRCON
 
-      LOGICAL LMFPEN 
-      LOGICAL LMFSCV 
-      LOGICAL LMFMID 
-      LOGICAL LMFDD 
-      LOGICAL LMFDUDV 
+LOGICAL LMFPEN
+LOGICAL LMFSCV
+LOGICAL LMFMID
+LOGICAL LMFDD
+LOGICAL LMFDUDV
 
 !*    ** *YOECUMF* - PARAMETERS FOR CUMULUS MASSFLUX SCHEME
 
@@ -48,4 +52,4 @@
 !     RPRCON    REAL     COEFFICIENTS FOR DETERMINING CONVERSION
 !                        FROM CLOUD WATER TO RAIN
 !     ----------------------------------------------------------------
-      END MODULE YOECUMF
+END MODULE YOECUMF

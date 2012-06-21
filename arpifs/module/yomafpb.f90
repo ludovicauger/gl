@@ -1,7 +1,11 @@
-      MODULE YOMAFPB
+MODULE YOMAFPB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,13 +16,13 @@
 ! NSTAAFPB              : start adresses for post-processed packets of 
 !                         points within buffer. (DM-LOCAL)
 
-      INTEGER NLENAFPBL 
+INTEGER_M :: NLENAFPBL
 
-      REAL,ALLOCATABLE:: AFPBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAAFPB(:) 
+REAL_B,ALLOCATABLE:: AFPBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAAFPB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMAFPB
+END MODULE YOMAFPB

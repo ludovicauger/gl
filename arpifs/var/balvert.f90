@@ -1,4 +1,4 @@
-      SUBROUTINE BALVERT(PSPZZP)
+SUBROUTINE BALVERT(PSPZZP)
 
 !      BALVERT - Recombine balanced and unbalanced fields
 
@@ -45,94 +45,102 @@
 !        E. Holm       97-09-29 include ozone balance
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,LSPO3
-      USE YOMLAP   , ONLY : NVALUE
-      USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPO3    ,SPSP
-      USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
-      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,LSPO3
+USE YOMLAP   , ONLY : NVALUE
+USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPO3    ,SPSP
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
+USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
-      INTERFACE
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLEN, IN, JSP
+
+
+INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
-      END INTERFACE
+END INTERFACE
 
-      REAL,INTENT(IN) :: PSPZZP(NFLSUR,NSPEC2)
-      REAL ZIN(2*NFLEVG)
-      REAL ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
-      REAL ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
-      REAL ZSPTG(NFLEVG,NSPEC2V), ZSO3G(NFLEVG,NSPEC2V)
-      REAL ZSPSPG(NSPEC2V)
-      REAL ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B,INTENT(IN) :: PSPZZP(NFLSUR,NSPEC2)
+REAL_B :: ZIN(2*NFLEVG)
+REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZO3(NFLEVG)
+REAL_B :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
+REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSO3G(NFLEVG,NSPEC2V)
+REAL_B :: ZSPSPG(NSPEC2V)
+REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-      IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
-      ZDUML=0.
-      IF (LSPO3) THEN
-        CALL TRMTOS(PSPZZP,SPDIV, SPT,  ZDUML,SPO3, SPSP,
-     &              ZSZPG, ZSDIVG,ZSPTG,ZDUMG,ZSO3G,ZSPSPG,
-     &              IBUFLEN,1,.FALSE.)
-      ELSE
-        CALL TRMTOS(PSPZZP,SPDIV, SPT,  ZDUML,ZDUML,SPSP,
-     &              ZSZPG, ZSDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
-     &              IBUFLEN,1,.FALSE.)
-      ENDIF
+IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
+ZDUML=_ZERO_
+IF (LSPO3) THEN
+  CALL TRMTOS(PSPZZP,SPDIV, SPT,  ZDUML,SPO3, SPSP,&
+   &ZSZPG, ZSDIVG,ZSPTG,ZDUMG,ZSO3G,ZSPSPG,&
+   &IBUFLEN,1,.FALSE.)
+ELSE
+  CALL TRMTOS(PSPZZP,SPDIV, SPT,  ZDUML,ZDUML,SPSP,&
+   &ZSZPG, ZSDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+   &IBUFLEN,1,.FALSE.)
+ENDIF
 
- 
+
 !     2.    Convert from P and unbalanced fields to full fields
 !           ---------------------------------------------------
- 
-      DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
- 
+
+DO JSP=1,NSPEC2V
+  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+
 !           2.1 (T,ps)
- 
-        ZIN(1:NFLEVG)          = ZSZPG(1:NFLEVG,JSP)
-        ZIN(NFLEVG+1:2*NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
-        CALL MXMAOP(STPS(1,1,IN),1,NFLEVG+1,
-     &              ZIN,1,2*NFLEVG,ZTPS,1,NFLEVG+1,
-     &              NFLEVG+1,2*NFLEVG,1)
-        ZSPTG(1:NFLEVG,JSP) = ZSPTG(1:NFLEVG,JSP)+ZTPS(1:NFLEVG)
-        ZSPSPG(JSP)         = ZSPSPG(JSP)+ZTPS(NFLEVG+1)
- 
+
+  ZIN(1:NFLEVG)          = ZSZPG(1:NFLEVG,JSP)
+  ZIN(NFLEVG+1:2*NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
+  CALL MXMAOP(STPS(1,1,IN),1,NFLEVG+1,&
+   &ZIN,1,2*NFLEVG,ZTPS,1,NFLEVG+1,&
+   &NFLEVG+1,2*NFLEVG,1)
+  ZSPTG(1:NFLEVG,JSP) = ZSPTG(1:NFLEVG,JSP)+ZTPS(1:NFLEVG)
+  ZSPSPG(JSP)         = ZSPSPG(JSP)+ZTPS(NFLEVG+1)
+
 !           2.2 Divergence
- 
-        CALL MXMAOP(SDIV(1,1,IN),1,NFLEVG,
-     &              ZSZPG(1,JSP),1,NFLEVG,ZDIV,1,NFLEVG,
-     &              NFLEVG,NFLEVG,1)
-        ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
-      ENDDO
- 
+
+  CALL MXMAOP(SDIV(1,1,IN),1,NFLEVG,&
+   &ZSZPG(1,JSP),1,NFLEVG,ZDIV,1,NFLEVG,&
+   &NFLEVG,NFLEVG,1)
+  ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
+ENDDO
+
 !           2.3 Ozone
- 
-      IF (LSPO3) THEN
-        DO JSP=1,NSPEC2V
-          IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
-          CALL MXMAOP(SO3(1,1,IN),1,NFLEVG,
-     &                ZSZPG(1,JSP),1,NFLEVG,ZO3,1,NFLEVG,
-     &                NFLEVG,NFLEVG,1)
-          ZSO3G(1:NFLEVG,JSP) = ZSO3G(1:NFLEVG,JSP)+ZO3(1:NFLEVG)
-        ENDDO
-      ENDIF
- 
+
+IF (LSPO3) THEN
+  DO JSP=1,NSPEC2V
+    IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+    CALL MXMAOP(SO3(1,1,IN),1,NFLEVG,&
+     &ZSZPG(1,JSP),1,NFLEVG,ZO3,1,NFLEVG,&
+     &NFLEVG,NFLEVG,1)
+    ZSO3G(1:NFLEVG,JSP) = ZSO3G(1:NFLEVG,JSP)+ZO3(1:NFLEVG)
+  ENDDO
+ENDIF
+
 !     3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
- 
-      IF (LSPO3) THEN
-        CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZDUMG,ZSO3G,ZSPSPG,
-     &              ZDUML,SPDIV, SPT,  ZDUML,SPO3, SPSP,
-     &              IBUFLEN,1,.FALSE.,.FALSE.)
-      ELSE
-        CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
-     &              ZDUML,SPDIV, SPT,  ZDUML,ZDUML,SPSP,
-     &              IBUFLEN,1,.FALSE.,.FALSE.)
-      ENDIF
+
+IF (LSPO3) THEN
+  CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZDUMG,ZSO3G,ZSPSPG,&
+   &ZDUML,SPDIV, SPT,  ZDUML,SPO3, SPSP,&
+   &IBUFLEN,1,.FALSE.,.FALSE.)
+ELSE
+  CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+   &ZDUML,SPDIV, SPT,  ZDUML,ZDUML,SPSP,&
+   &IBUFLEN,1,.FALSE.,.FALSE.)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE BALVERT
+RETURN
+END SUBROUTINE BALVERT

@@ -1,7 +1,11 @@
-      MODULE YOMVX
+MODULE YOMVX
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,14 +16,14 @@
 !                           FOR EACH LEVEL AND EACH TASK
 !     VCFL(NFLEV)         : MAXIMUM CFL NUMBER IN THE VERTICAL
 
-      INTEGER NVXTSK 
+INTEGER_M :: NVXTSK
 
-      REAL,ALLOCATABLE:: VMAX(:) 
-      REAL,ALLOCATABLE:: VCFL(:) 
-      REAL,ALLOCATABLE:: VMOXM(:,:) 
+REAL_B,ALLOCATABLE:: VMAX(:)
+REAL_B,ALLOCATABLE:: VCFL(:)
+REAL_B,ALLOCATABLE:: VMOXM(:,:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMVX
+END MODULE YOMVX

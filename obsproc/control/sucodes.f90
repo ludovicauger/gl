@@ -1,4 +1,4 @@
-      SUBROUTINE SUCODES
+SUBROUTINE SUCODES
 
 !**** SUBROUTINE SUCODES -  VARIOUS CODES
 
@@ -29,17 +29,18 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNMCOD , ONLY : NPRESCD  ,NPRESVC  ,NHEIGVC  ,NTOVCVC  ,
-     &            NSCACVC  ,NMXSBI1  ,NSBI1    ,NMXSBI2  ,NSBI2I2  ,
-     &            NMXSMI2  ,NSMI2I2  ,NMXSMVV  ,NSMVV    ,NMXSMWW  ,
-     &            NSMWW    ,NMXSMXX  ,NSMXX    ,NMXSMYY  ,NSMYY    ,
-     &            NMXSMAA  ,NSMAA    ,NMXSMBB  ,NSMBB    ,NMXSMCC  ,
-     &            NSMCC    ,NINTESC  ,NREALSC  ,NCHARSC
-      USE YOMCHCOD , ONLY : CIDLEV   ,CPRESCD
-      USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,
-     &            NSTBITME ,NSTBITIN ,NSTBITJA
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMNMCOD , ONLY : NPRESCD  ,NPRESVC  ,NHEIGVC  ,NTOVCVC  ,&
+            &NSCACVC  ,NMXSBI1  ,NSBI1    ,NMXSBI2  ,NSBI2I2  ,&
+            &NMXSMI2  ,NSMI2I2  ,NMXSMVV  ,NSMVV    ,NMXSMWW  ,&
+            &NSMWW    ,NMXSMXX  ,NSMXX    ,NMXSMYY  ,NSMYY    ,&
+            &NMXSMAA  ,NSMAA    ,NMXSMBB  ,NSMBB    ,NMXSMCC  ,&
+            &NSMCC    ,NINTESC  ,NREALSC  ,NCHARSC
+USE YOMCHCOD , ONLY : CIDLEV   ,CPRESCD
+USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
+            &NSTBITME ,NSTBITIN ,NSTBITJA
+
 
 !*       1.         UPPER AIR (TEMP AND PILOT) LEVEL IDENTIFIER
 !                   -------------------------------------------
@@ -47,15 +48,17 @@
 
 !*          1.1     TEXT EXPLANATION OF LEVEL IDENTIFIER
 
-      CIDLEV  ( 1) =   'MAX WIND LEVEL'
-      CIDLEV  ( 2) =   'TROPOPAUSE'
-      CIDLEV  ( 3) =   'D PART'
-      CIDLEV  ( 4) =   'C PART'
-      CIDLEV  ( 5) =   'B PART'
-      CIDLEV  ( 6) =   'A PART'
-      CIDLEV  ( 7) =   'SURFACE LEVEL'
-      CIDLEV  ( 8) =   'SIGNIFICANT WIND LEVEL'
-      CIDLEV  ( 9) =   'SIGNIFICANT TEMPERATURE LEVEL'
+
+IMPLICIT NONE
+CIDLEV  ( 1) =   'MAX WIND LEVEL'
+CIDLEV  ( 2) =   'TROPOPAUSE'
+CIDLEV  ( 3) =   'D PART'
+CIDLEV  ( 4) =   'C PART'
+CIDLEV  ( 5) =   'B PART'
+CIDLEV  ( 6) =   'A PART'
+CIDLEV  ( 7) =   'SURFACE LEVEL'
+CIDLEV  ( 8) =   'SIGNIFICANT WIND LEVEL'
+CIDLEV  ( 9) =   'SIGNIFICANT TEMPERATURE LEVEL'
 !*
 !-----------------------------------------------------------------------
 
@@ -66,35 +69,35 @@
 
 !*          2.1     CODES
 
-      NPRESCD ( 1) =   0
-      NPRESCD ( 2) =   1
-      NPRESCD ( 3) =   2
-      NPRESCD ( 4) =   3
-      NPRESCD ( 5) =   4
-      NPRESCD ( 6) =   5
-      NPRESCD ( 7) =   6
-      NPRESCD ( 8) =   7
-      NPRESCD ( 9) =   8
-      NPRESCD (10) =   9
-      NPRESCD (11) =  10
-      NPRESCD (12) =  11
-      NPRESCD (13) =  12
+NPRESCD ( 1) =   0
+NPRESCD ( 2) =   1
+NPRESCD ( 3) =   2
+NPRESCD ( 4) =   3
+NPRESCD ( 5) =   4
+NPRESCD ( 6) =   5
+NPRESCD ( 7) =   6
+NPRESCD ( 8) =   7
+NPRESCD ( 9) =   8
+NPRESCD (10) =   9
+NPRESCD (11) =  10
+NPRESCD (12) =  11
+NPRESCD (13) =  12
 
 !*          2.2     TEXT VERSION OF CODES
 
-      CPRESCD ( 1) = ' 0 - SEA LEVEL'
-      CPRESCD ( 2) = ' 1 - STATION LEVEL PRESSURE'
-      CPRESCD ( 3) = ' 2 - 850MB GEOPOTENTIAL'
-      CPRESCD ( 4) = ' 3 - 700MB GEOPOTENTIAL'
-      CPRESCD ( 5) = ' 4 - 500GPM PRESSURE'
-      CPRESCD ( 6) = ' 5 - 1000GPM PRESSURE'
-      CPRESCD ( 7) = ' 6 - 2000GPM PRESSURE'
-      CPRESCD ( 8) = ' 7 - 3000GPM PRESSURE'
-      CPRESCD ( 9) = ' 8 - 4000GPM PRESSURE'
-      CPRESCD (10) = ' 9 - 900MB GEOPOTENTIAL'
-      CPRESCD (11) = '10 - 1000MB GEOPOTENTIAL'
-      CPRESCD (12) = '11 - 500MB GEOPOTENTIAL'
-      CPRESCD (13) = '12 - 925MB GEOPOTENTIAL'
+CPRESCD ( 1) = ' 0 - SEA LEVEL'
+CPRESCD ( 2) = ' 1 - STATION LEVEL PRESSURE'
+CPRESCD ( 3) = ' 2 - 850MB GEOPOTENTIAL'
+CPRESCD ( 4) = ' 3 - 700MB GEOPOTENTIAL'
+CPRESCD ( 5) = ' 4 - 500GPM PRESSURE'
+CPRESCD ( 6) = ' 5 - 1000GPM PRESSURE'
+CPRESCD ( 7) = ' 6 - 2000GPM PRESSURE'
+CPRESCD ( 8) = ' 7 - 3000GPM PRESSURE'
+CPRESCD ( 9) = ' 8 - 4000GPM PRESSURE'
+CPRESCD (10) = ' 9 - 900MB GEOPOTENTIAL'
+CPRESCD (11) = '10 - 1000MB GEOPOTENTIAL'
+CPRESCD (12) = '11 - 500MB GEOPOTENTIAL'
+CPRESCD (13) = '12 - 925MB GEOPOTENTIAL'
 !*
 !-----------------------------------------------------------------------
 
@@ -105,19 +108,19 @@
 
 !*          3.1     PRESSURE VERTICAL COORDINATE
 
-      NPRESVC = 1
+NPRESVC = 1
 
 !*          3.2     HEIGHT VERTICAL COORDINATE
 
-      NHEIGVC = 2
+NHEIGVC = 2
 
 !*          3.3     TOVS CHANNEL
 
-      NTOVCVC = 3
+NTOVCVC = 3
 
 !*          3.4     SCATT. CHANNEL
 
-      NSCACVC = 4
+NSCACVC = 4
 !*
 !-----------------------------------------------------------------------
 
@@ -145,51 +148,51 @@
 
 !*          4.1     I1
 
-      NMXSBI1 = 5
+NMXSBI1 = 5
 
 !*          4.1.1   EUROPE
 
-      NSBI1  ( 1) =   0
+NSBI1  ( 1) =   0
 
 !*          4.1.2   JAPAN
 
-      NSBI1  ( 2) = 1
+NSBI1  ( 2) = 1
 
 !*          4.1.3   USA
 
-      NSBI1  ( 3) =   2
+NSBI1  ( 3) =   2
 
 !*          4.1.4   USSR
 
-      NSBI1  ( 4) =   3
+NSBI1  ( 4) =   3
 
 !*          4.1.5   INDIA
 
-      NSBI1  ( 5) =   4
+NSBI1  ( 5) =   4
 
 !*          4.2     I2I2
 
-      NMXSBI2 = 5
+NMXSBI2 = 5
 
 !*          4.2.1   METEOSAT
 
-      NSBI2I2( 1) =   4
+NSBI2I2( 1) =   4
 
 !*          4.2.2   PRETORIA
 
-      NSBI2I2( 2) = 177
+NSBI2I2( 2) = 177
 
 !*          4.2.3   GOES
 
-      NSBI2I2( 3) =   0
+NSBI2I2( 3) =   0
 
 !*          4.2.4   JAPAN
 
-      NSBI2I2( 4) =   3
+NSBI2I2( 4) =   3
 
 !*          4.2.5   INDIA
 
-      NSBI2I2( 5) =  20
+NSBI2I2( 5) =  20
 !*
 !-----------------------------------------------------------------------
 
@@ -213,23 +216,23 @@
 
 !*          6.2     I2I2
 
-      NMXSMI2 = 4
+NMXSMI2 = 4
 
 !*          6.2.1   NOAA- 9
 
-      NSMI2I2( 1) =  34
+NSMI2I2( 1) =  34
 
 !*          6.2.2   NOAA-10
 
-      NSMI2I2( 2) =  35
+NSMI2I2( 2) =  35
 
 !*          6.2.3   NOAA-11
 
-      NSMI2I2( 3) =  36
+NSMI2I2( 3) =  36
 
 !*          6.2.4   NOAA-12
 
-      NSMI2I2( 4) =  37
+NSMI2I2( 4) =  37
 
 !*          6.3     I4
 
@@ -246,142 +249,142 @@
 
 !*          7.1     V
 
-      NMXSMVV = 3
+NMXSMVV = 3
 
 !*          7.1.1   NO RETRIEVAL
 
-      NSMVV  ( 1) =   0
+NSMVV  ( 1) =   0
 
 !*          7.1.2   HIRS+MSU
 
-      NSMVV  ( 2) =   1
+NSMVV  ( 2) =   1
 
 !*          7.1.3   HIRS
 
-      NSMVV  ( 3) =   2
+NSMVV  ( 3) =   2
 
 !*          7.2     W
 
-      NMXSMWW = 3
+NMXSMWW = 3
 
 !*          7.2.1   NO RETRIEVAL
 
-      NSMWW  ( 1) =   0
+NSMWW  ( 1) =   0
 
 !*          7.2.2   HIRS+MSU
 
-      NSMWW  ( 2) =   1
+NSMWW  ( 2) =   1
 
 !*          7.2.3   HIRS
 
-      NSMWW  ( 3) =   2
+NSMWW  ( 3) =   2
 
 !*          7.3     X
 
-      NMXSMXX = 5
+NMXSMXX = 5
 
 !*          7.3.1   NO RETRIEVAL
 
-      NSMXX  ( 1) =   0
+NSMXX  ( 1) =   0
 
 !*          7.3.2   HIRS(1,2,3,8,9,16,17) + MSU(4)
 
-      NSMXX  ( 2) =   1
+NSMXX  ( 2) =   1
 
 !*          7.3.3   HIRS(1,2,3,8,9,16,17)
 
-      NSMXX  ( 3) =   2
+NSMXX  ( 3) =   2
 
 !*          7.3.4   HIRS(1,2,3,9,17) + MSU(4)
 
-      NSMXX  ( 4) =   3
+NSMXX  ( 4) =   3
 
 !*          7.3.5   HIRS(1,2,3,9,17)
 
-      NSMXX  ( 5) =   4
+NSMXX  ( 5) =   4
 
 !*          7.4     Y
 
-      NMXSMYY = 7
+NMXSMYY = 7
 
 !*          7.4.1   NO RETRIEVAL
 
-      NSMYY  ( 1) =   0
+NSMYY  ( 1) =   0
 
 !*          7.4.2   HIRS+SSU+MSU(3,4)
 
-      NSMYY  ( 2) =   1
+NSMYY  ( 2) =   1
 
 !*          7.4.3   HIRS+MSU(3,4)
 
-      NSMYY  ( 3) =   2
+NSMYY  ( 3) =   2
 
 !*          7.4.4   SSU+MSU(3,4)
 
-      NSMYY  ( 4) =   3
+NSMYY  ( 4) =   3
 
 !*          7.4.5   HIRS+SSU
 
-      NSMYY  ( 5) =   4
+NSMYY  ( 5) =   4
 
 !*          7.4.6   HIRS
 
-      NSMYY  ( 6) =   5
+NSMYY  ( 6) =   5
 
 !*          7.4.7   MSU(3,4)
 
-      NSMYY  ( 7) =   6
+NSMYY  ( 7) =   6
 
 !*          7.5     A
 
-      NMXSMAA = 3
+NMXSMAA = 3
 
 !*          7.5.1   NO HIRS/2 DATA
 
-      NSMAA  ( 1) =   0
+NSMAA  ( 1) =   0
 
 !*          7.5.2   CLEAR RAD. DERIVED FROM CLEAR SPOTS
 
-      NSMAA  ( 2) =   1
+NSMAA  ( 2) =   1
 
 !*          7.5.3   CLEAR RAD. DERIVED FROM N* METHOD
 
-      NSMAA  ( 3) =   2
+NSMAA  ( 3) =   2
 
 !*          7.6     B
 
-      NMXSMBB = 3
+NMXSMBB = 3
 
 !*          7.6.1   NO HIRS/2 DATA
 
-      NSMBB  ( 1) =   0
+NSMBB  ( 1) =   0
 
 !*          7.6.2   ALL HIRS/2 CHANNEL ARE USED
 
-      NSMBB  ( 2) =   1
+NSMBB  ( 2) =   1
 
 !*          7.6.3   TROPOSPHERIC HIRS/2 CHANNELS WERE UNUSABLE DUE
 !                   TO CLOUDS AND ONLY STRATOSPHERIC CHANNEL WERE
 !                   USED
 
-      NSMBB  ( 3) =   2
+NSMBB  ( 3) =   2
 
 !*          7.7     C
 
-      NMXSMCC = 3
+NMXSMCC = 3
 
 !*          7.7.1   STATISTICAL RETRIEVAL
 
-      NSMCC  ( 1) =   0
+NSMCC  ( 1) =   0
 
 !*          7.7.2   MINIMUM INFORMATION RETRIEVAL
 
-      NSMCC  ( 2) =   1
+NSMCC  ( 2) =   1
 
 !*          7.7.3   MINIMUM INFORMATION RETRIEVAL ATTEMPTED BUT
 !                   STATISTICAL RETRIEVAL USED
 
-      NSMCC  ( 3) =   2
+NSMCC  ( 3) =   2
 !*
 !-----------------------------------------------------------------------
 
@@ -406,12 +409,12 @@
 
 !*          11.1    SYNOP
 
-      NSYNINTP = 32
-      NSHPINTP = 32
+NSYNINTP = 32
+NSHPINTP = 32
 
 !*          11.2    AIREP
 
-      NACFINTP = 23
+NACFINTP = 23
 
 !*          11.3    SATOB
 !                   INSTRUMENT SPECIFICATION CODES:
@@ -425,10 +428,10 @@
 !                   - STID<300 --> INDIAN SATOB
 !                   - STID<500 --> JAPAN
 
-      NSTBITGO = 60
-      NSTBITME = 62
-      NSTBITIN = 63
-      NSTBITJA = 68
+NSTBITGO = 60
+NSTBITME = 62
+NSTBITIN = 63
+NSTBITJA = 68
 !*
 !-----------------------------------------------------------------------
 
@@ -436,9 +439,9 @@
 !        12.        CMA DDR INTEGER/REAL/CHARACTER SECTIONS CODES
 !                   ---------------------------------------------
 
-      NINTESC = 1
-      NREALSC = 2
-      NCHARSC = 3
+NINTESC = 1
+NREALSC = 2
+NCHARSC = 3
 !*
 !-----------------------------------------------------------------------
 
@@ -454,5 +457,5 @@
 !        14.        RETURN
 !                   ------
 
-      RETURN
-      END SUBROUTINE SUCODES
+RETURN
+END SUBROUTINE SUCODES

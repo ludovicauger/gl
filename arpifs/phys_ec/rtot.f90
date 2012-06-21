@@ -1,4 +1,4 @@
-      FUNCTION RTOT(THETA)
+FUNCTION RTOT(THETA)
 
 !***  DETERMINE FRESNEL REFLECTION COEFFICIENTS
 
@@ -10,23 +10,36 @@
 
 !----------------------------------------------------------------------
 
-      REAL RTOT
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: THETA
+
+REAL_B :: RTOT
+
+!     LOCAL REAL SCALARS
+REAL_B :: C, R, R2, RPARR, RPERP, S, SQ
+
 
 !*    1.0  DETERMINE FRESNEL REFLECTION COEFFICIENTS
 !          -----------------------------------------
 
-      R  = 1.334
-      R2 = R**2
+R  = 1.334_JPRB
+R2 = R**2
 
-      S = SIN(THETA)
-      C = COS(THETA)
+S = SIN(THETA)
+C = COS(THETA)
 
-      SQ = SQRT(R2-S**2)
+SQ = SQRT(R2-S**2)
 
-      RPERP = ( (SQ-R2*C)/(SQ+R2*C) )**2
-      RPARR = ( (SQ-C)/(SQ+C) )**2
+RPERP = ( (SQ-R2*C)/(SQ+R2*C) )**2
+RPARR = ( (SQ-C)/(SQ+C) )**2
 
-      RTOT = 0.5*(RPERP+RPARR)
+RTOT = _HALF_*(RPERP+RPARR)
 
-      RETURN
-      END FUNCTION RTOT
+RETURN
+END FUNCTION RTOT

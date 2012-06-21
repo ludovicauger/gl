@@ -1,7 +1,11 @@
-      MODULE YOMCT3
+MODULE YOMCT3
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,9 +15,9 @@
 ! NSPLI   : current level of splitting
 ! LGPQINSP: .TRUE. if grid-point Q initialized from spectral field
 
-      INTEGER NSTEP 
-      INTEGER NSPLI 
-      LOGICAL LGPQINSP 
+INTEGER_M :: NSTEP
+INTEGER_M :: NSPLI
+LOGICAL LGPQINSP
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCT3
+END MODULE YOMCT3

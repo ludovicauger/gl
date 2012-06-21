@@ -1,10 +1,10 @@
-      SUBROUTINE LWBV 
-     &  ( KIDIA, KFDIA, KLON , KLEV  , KMODE
-     &  , PDT0 , PEMIS, PEMIW
-     &  , PTL  , PTAVE
-     &  , PEMIT, PFLUC
-     &  , PABCU, PBINT, PBSUI, PCNTRB
-     &  )
+SUBROUTINE LWBV &
+  &( KIDIA, KFDIA, KLON , KLEV  , KMODE &
+  &, PDT0 , PEMIS, PEMIW &
+  &, PTL  , PTAVE &
+  &, PEMIT, PFLUC &
+  &, PABCU, PBINT, PBSUI, PCNTRB &
+  &)
 
 !**** *LWBV*   - COMPUTE PLANCK FUNC., PERF. VERT. INTEGRATION
 
@@ -70,82 +70,99 @@
 !                                          MEMORY)
 !-----------------------------------------------------------------------
 
-      USE YOELW    , ONLY : NINT     ,NIPD     ,NUA
-      USE YOERDU   , ONLY : NUAER    ,NTRAER
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOELW    , ONLY : NINT     ,NIPD     ,NUA
+USE YOERDU   , ONLY : NUAER    ,NTRAER
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KMODE
+
+
 
 !-----------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
-      REAL PDT0(KLON)        
-     &  ,  PEMIS(KLON)               , PEMIW(KLON)
-     &  ,  PTL(KLON,KLEV+1)          , PTAVE(KLON,KLEV)
+REAL_B :: PDT0(KLON)&
+  &,  PEMIS(KLON)               , PEMIW(KLON)&
+  &,  PTL(KLON,KLEV+1)          , PTAVE(KLON,KLEV)
 
-      REAL PABCU(KLON,NUA,3*KLEV+1)
-     &  ,  PBINT(KLON,KLEV+1)        , PBSUI(KLON)
-     &  ,  PCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  PEMIT(KLON)
-     &  ,  PFLUC(KLON,2,KLEV+1)
+REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
+  &,  PBINT(KLON,KLEV+1)        , PBSUI(KLON)&
+  &,  PCNTRB(KLON,KLEV+1,KLEV+1)&
+  &,  PEMIT(KLON)&
+  &,  PFLUC(KLON,2,KLEV+1)
 
 !-------------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
-      REAL 
-     &     ZB(KLON,NINT,KLEV+1), ZBSUR(KLON,NINT)   , ZBTOP(KLON,NINT)
-     &  ,  ZDBSL(KLON,NINT,KLEV*2)
-     &  ,  ZGA(KLON,NIPD,2,KLEV)  , ZGB(KLON,NIPD,2,KLEV)
-     &  ,  ZGASUR(KLON,NIPD,2)    , ZGBSUR(KLON,NIPD,2)
-     &  ,  ZGATOP(KLON,NIPD,2)    , ZGBTOP(KLON,NIPD,2)
+REAL_B ::&
+     &ZB(KLON,NINT,KLEV+1), ZBSUR(KLON,NINT)   , ZBTOP(KLON,NINT)&
+  &,  ZDBSL(KLON,NINT,KLEV*2)&
+  &,  ZGA(KLON,NIPD,2,KLEV)  , ZGB(KLON,NIPD,2,KLEV)&
+  &,  ZGASUR(KLON,NIPD,2)    , ZGBSUR(KLON,NIPD,2)&
+  &,  ZGATOP(KLON,NIPD,2)    , ZGBTOP(KLON,NIPD,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLW
+
 
 !     ------------------------------------------------------------------
 
 !*         2.    COMPUTES PLANCK FUNCTIONS
 !                -------------------------
 
-      CALL LWB 
-     & ( KIDIA, KFDIA, KLON  , KLEV  , KMODE
-     & , PDT0 , PTAVE, PTL
-     & , ZB   , PBINT, ZBSUR , ZBTOP , ZDBSL
-     & , ZGA  , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP    
-     & )
+CALL LWB &
+ &( KIDIA, KFDIA, KLON  , KLEV  , KMODE &
+ &, PDT0 , PTAVE, PTL &
+ &, ZB   , PBINT, ZBSUR , ZBTOP , ZDBSL &
+ &, ZGA  , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP    &
+ &)
 
 !     ------------------------------------------------------------------
 
 !*         3.    PERFORMS THE VERTICAL INTEGRATION
 !                ---------------------------------
 
-      CALL LWV 
-     & ( KIDIA , KFDIA, KLON  , KLEV
-     & , NUAER , NTRAER
-     & , PABCU , ZB   , PBINT , ZBSUR , ZBTOP , ZDBSL
-     & , PEMIS , PEMIW
-     & , ZGA   , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP
-     & , PCNTRB, PFLUC
-     & )
+CALL LWV &
+ &( KIDIA , KFDIA, KLON  , KLEV &
+ &, NUAER , NTRAER &
+ &, PABCU , ZB   , PBINT , ZBSUR , ZBTOP , ZDBSL &
+ &, PEMIS , PEMIW &
+ &, ZGA   , ZGB  , ZGASUR, ZGBSUR, ZGATOP, ZGBTOP &
+ &, PCNTRB, PFLUC &
+ &)
 
-      DO JL=KIDIA,KFDIA
-        PEMIT(JL)=0.
-        PBSUI(JL)=0.
-      ENDDO
-      DO JLW=1,NINT
-        DO JL=KIDIA,KFDIA
-          PBSUI(JL)=PBSUI(JL)+ZBSUR(JL,JLW)
-          IF (JLW.GE.3 .AND. JLW.LE.4) THEN
-            PEMIT(JL)=PEMIT(JL)+ZBSUR(JL,JLW)*PEMIW(JL)
-          ELSE
-            PEMIT(JL)=PEMIT(JL)+ZBSUR(JL,JLW)*PEMIS(JL)
-          ENDIF
-        ENDDO
-      ENDDO
-      DO JL=KIDIA,KFDIA
-        PEMIT(JL)=PEMIT(JL)/PBSUI(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PEMIT(JL)=_ZERO_
+  PBSUI(JL)=_ZERO_
+ENDDO
+DO JLW=1,NINT
+  DO JL=KIDIA,KFDIA
+    PBSUI(JL)=PBSUI(JL)+ZBSUR(JL,JLW)
+    IF (JLW >= 3.AND. JLW <= 4) THEN
+      PEMIT(JL)=PEMIT(JL)+ZBSUR(JL,JLW)*PEMIW(JL)
+    ELSE
+      PEMIT(JL)=PEMIT(JL)+ZBSUR(JL,JLW)*PEMIS(JL)
+    ENDIF
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  PEMIT(JL)=PEMIT(JL)/PBSUI(JL)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LWBV
+RETURN
+END SUBROUTINE LWBV

@@ -1,7 +1,11 @@
-      MODULE YOMCOS
+MODULE YOMCOS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -29,20 +33,20 @@
 !         "     NGSUUPNT        I     U FIELD POINTER
 !         "     NGSVVPNT        I     V FIELD POINTER
 
-      INTEGER NGMCOS(3,8) 
-      INTEGER NJSPACE(4) 
+INTEGER_M :: NGMCOS(3,8)
+INTEGER_M :: NJSPACE(4)
 
-      INTEGER NGSJCPNT 
-      INTEGER NGSJGPNT 
-      INTEGER NGSJOPNT 
-      INTEGER NGSVRPNT 
-      INTEGER NGSDVPNT 
-      INTEGER NGSTTPNT 
-      INTEGER NGSQQPNT 
-      INTEGER NGSO3PNT 
-      INTEGER NGSPSPNT 
-      INTEGER NGSUUPNT 
-      INTEGER NGSVVPNT 
+INTEGER_M :: NGSJCPNT
+INTEGER_M :: NGSJGPNT
+INTEGER_M :: NGSJOPNT
+INTEGER_M :: NGSVRPNT
+INTEGER_M :: NGSDVPNT
+INTEGER_M :: NGSTTPNT
+INTEGER_M :: NGSQQPNT
+INTEGER_M :: NGSO3PNT
+INTEGER_M :: NGSPSPNT
+INTEGER_M :: NGSUUPNT
+INTEGER_M :: NGSVVPNT
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCOS
+END MODULE YOMCOS

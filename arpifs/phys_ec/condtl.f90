@@ -1,12 +1,12 @@
-      SUBROUTINE CONDTL
-     &          ( KIDIA , KFDIA , KLON,  KTDIA, KLEV,  LDZERO
-     &          , PTSPHY
-     &          , PTM15  , PQM15,   PAPHP15, PAPP15 
-     &          , PTENT5,  PTENQ5
-     &          , PFHPSL5, PFHPSN5, PFPLSL5, PFPLSN5
-     &          , PTM1  , PQM1,   PAPHP1, PAPP1 
-     &          , PTENT,  PTENQ
-     &          , PFHPSL, PFHPSN, PFPLSL, PFPLSN                      )
+SUBROUTINE CONDTL &
+          &( KIDIA , KFDIA , KLON,  KTDIA, KLEV,  LDZERO &
+          &, PTSPHY &
+          &, PTM15  , PQM15,   PAPHP15, PAPP15 &
+          &, PTENT5,  PTENQ5 &
+          &, PFHPSL5, PFHPSN5, PFPLSL5, PFPLSN5 &
+          &, PTM1  , PQM1,   PAPHP1, PAPP1 &
+          &, PTENT,  PTENQ &
+          &, PFHPSL, PFHPSN, PFPLSL, PFPLSN                      )
 
 !**** *CONDTL* - COMPUTES LARGE-SCALE WATER PHASE CHANGES.
 !                (Tangent linear)   
@@ -122,55 +122,84 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,R        ,RCPD     ,RCPV     ,
-     &            RLVTT    ,RLSTT    ,RLMLT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-      USE YOECND   , ONLY : REPFLM
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPEVAP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,R        ,RCPD     ,RCPV     ,&
+            &RLVTT    ,RLSTT    ,RLMLT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+USE YOECND   , ONLY : REPFLM
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPEVAP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDZERO
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
 
 
 
-      LOGICAL LL, LLFLAG(KLON)
 
-      REAL PTM15(KLON,KLEV),           PQM15(KLON,KLEV)
-     &  ,  PTENT5(KLON,KLEV),          PTENQ5(KLON,KLEV)
-     &  ,  PAPHP15(KLON,KLEV+1),       PAPP15(KLON,KLEV)
 
-      REAL PFHPSL5(KLON,KLEV+1),       PFHPSN5(KLON,KLEV+1)
-      REAL PFPLSL5(KLON,KLEV+1),       PFPLSN5(KLON,KLEV+1)
+LOGICAL LL, LLFLAG(KLON)
 
-      REAL ZRFL5(KLON),                ZSFL5(KLON),
-     &     ZTP15(KLON),                ZQP15(KLON),
-     &     ZLVDCP5(KLON),              ZLSDCP5(KLON),
-     &     ZDP5(KLON),                 ZDR5(KLON),
-     &     ZQS5(KLON),                 ZLFDCP5(KLON),
-     &     ZRFLN5(KLON),               ZSFLN5(KLON),
-     &     ZFLN5(KLON),                 
-     &     ZDTDT5(KLON),               ZDQDT5(KLON)
-      REAL ZPP5(KLON)     , ZQOLD5(KLON)
-      REAL ZTT5(KLON,KLEV), ZQQ5(KLON,KLEV)
+REAL_B :: PTM15(KLON,KLEV),           PQM15(KLON,KLEV)&
+  &,  PTENT5(KLON,KLEV),          PTENQ5(KLON,KLEV)&
+  &,  PAPHP15(KLON,KLEV+1),       PAPP15(KLON,KLEV)
 
-      REAL PTM1(KLON,KLEV),            PQM1(KLON,KLEV)
-     &  ,  PTENT(KLON,KLEV),           PTENQ(KLON,KLEV)
-     &  ,  PAPHP1(KLON,KLEV+1),        PAPP1(KLON,KLEV)
+REAL_B :: PFHPSL5(KLON,KLEV+1),       PFHPSN5(KLON,KLEV+1)
+REAL_B :: PFPLSL5(KLON,KLEV+1),       PFPLSN5(KLON,KLEV+1)
 
-      REAL PFHPSL(KLON,KLEV+1),        PFHPSN(KLON,KLEV+1)
-      REAL PFPLSL(KLON,KLEV+1),        PFPLSN(KLON,KLEV+1)
+REAL_B :: ZRFL5(KLON),                ZSFL5(KLON),&
+     &ZTP15(KLON),                ZQP15(KLON),&
+     &ZLVDCP5(KLON),              ZLSDCP5(KLON),&
+     &ZDP5(KLON),                 ZDR5(KLON),&
+     &ZQS5(KLON),                 ZLFDCP5(KLON),&
+     &ZRFLN5(KLON),               ZSFLN5(KLON),&
+     &ZFLN5(KLON),                 &
+     &ZDTDT5(KLON),               ZDQDT5(KLON)
+REAL_B :: ZPP5(KLON)     , ZQOLD5(KLON)
+REAL_B :: ZTT5(KLON,KLEV), ZQQ5(KLON,KLEV)
 
-      REAL ZRFL(KLON),                 ZSFL(KLON),
-     &     ZTP1(KLON),                 ZQP1(KLON),
-     &     ZLVDCP(KLON),               ZLSDCP(KLON),
-     &     ZDP(KLON),                  ZDR(KLON),
-     &     ZQS(KLON),                  ZLFDCP(KLON),
-     &     ZRFLN(KLON),                ZSFLN(KLON),
-     &     ZFLN(KLON),                 
-     &     ZDTDT(KLON),                ZDQDT(KLON)
-      REAL ZPP(KLON)     , ZQOLD(KLON)
-      REAL ZTT(KLON,KLEV), ZQQ(KLON,KLEV)
+REAL_B :: PTM1(KLON,KLEV),            PQM1(KLON,KLEV)&
+  &,  PTENT(KLON,KLEV),           PTENQ(KLON,KLEV)&
+  &,  PAPHP1(KLON,KLEV+1),        PAPP1(KLON,KLEV)
+
+REAL_B :: PFHPSL(KLON,KLEV+1),        PFHPSN(KLON,KLEV+1)
+REAL_B :: PFPLSL(KLON,KLEV+1),        PFPLSN(KLON,KLEV+1)
+
+REAL_B :: ZRFL(KLON),                 ZSFL(KLON),&
+     &ZTP1(KLON),                 ZQP1(KLON),&
+     &ZLVDCP(KLON),               ZLSDCP(KLON),&
+     &ZDP(KLON),                  ZDR(KLON),&
+     &ZQS(KLON),                  ZLFDCP(KLON),&
+     &ZRFLN(KLON),                ZSFLN(KLON),&
+     &ZFLN(KLON),                 &
+     &ZDTDT(KLON),                ZDQDT(KLON)
+REAL_B :: ZPP(KLON)     , ZQOLD(KLON)
+REAL_B :: ZTT(KLON,KLEV), ZQQ(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICALL, IK, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: RTICECU, Z2S, Z2S5, Z3S, Z3S5, Z4S, Z4S5,&
+          &ZALFAW, ZALFAW5, ZCEVAP, ZCONS, ZCONS1, ZCONS2, &
+          &ZCONS5, ZMELTP2, ZRN, ZRN5, ZSN, ZSN5, ZSNMLT, &
+          &ZSNMLT5, ZTMST, ZZ2S, ZZ2S5, ZZZ, ZZZ5
+
 
 #include "fcttre.h"
 !     ------------------------------------------------------------------
@@ -178,19 +207,19 @@
 !*    Computational constants
 !     -----------------------
 
-      ZTMST=PTSPHY
-      ZCONS1 =RCPV-RCPD
-      ZCONS2 =1./(ZTMST*RG)
-      ZMELTP2=RTT+2.
+ZTMST=PTSPHY
+ZCONS1 =RCPV-RCPD
+ZCONS2 =_ONE_/(ZTMST*RG)
+ZMELTP2=RTT+_TWO_
 
 !     Fraction of rainfall evaporation in subsaturated layers
 !     -------------------------------------------------------
 
-      IF (LPHYLIN) THEN
-        ZCEVAP=RLPEVAP
-      ELSE
-        ZCEVAP=0.95
-      ENDIF      
+IF (LPHYLIN) THEN
+  ZCEVAP=RLPEVAP
+ELSE
+  ZCEVAP=0.95_JPRB
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -200,21 +229,21 @@
 
 !*         2.1     SET TO ZERO PRECIPITATION FLUXES AT THE TOP.
 
-      DO JL=KIDIA,KFDIA
-        ZRFL   (JL)  =0.
-        ZSFL   (JL)  =0.
-        PFPLSL (JL,1)=0.
-        PFPLSN (JL,1)=0.
-        ZRFL5  (JL)  =0.
-        ZSFL5  (JL)  =0.
-        PFPLSL5(JL,1)=0.
-        PFPLSN5(JL,1)=0.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZRFL   (JL)  =_ZERO_
+  ZSFL   (JL)  =_ZERO_
+  PFPLSL (JL,1)=_ZERO_
+  PFPLSN (JL,1)=_ZERO_
+  ZRFL5  (JL)  =_ZERO_
+  ZSFL5  (JL)  =_ZERO_
+  PFPLSL5(JL,1)=_ZERO_
+  PFPLSN5(JL,1)=_ZERO_
+ENDDO
 
 !*         2.2     VERTICAL LOOP.
 
 
-      DO JK=1,KLEV
+DO JK=1,KLEV
 
 !     ------------------------------------------------------------------
 
@@ -225,112 +254,112 @@
 !*         3.1     T AND Q PROVISIONAL VALUES AT T+1 AND EFFECTIVES L/CP
 !*                 FOR VAPORIZATION AND SUBLIMATION.
 
-        DO JL=KIDIA,KFDIA
-          ZDP (JL)=PAPHP1 (JL,JK+1)-PAPHP1 (JL,JK)
-          ZDP5(JL)=PAPHP15(JL,JK+1)-PAPHP15(JL,JK)
-          ZTP1 (JL)=PTM1 (JL,JK)+ZTMST*PTENT (JL,JK)
-          ZTP15(JL)=PTM15(JL,JK)+ZTMST*PTENT5(JL,JK)
-          ZQP1 (JL)=PQM1 (JL,JK)+ZTMST*PTENQ (JL,JK)
-          ZQP15(JL)=PQM15(JL,JK)+ZTMST*PTENQ5(JL,JK)
-          ZZZ = -ZCONS1*ZQP1(JL)/(RCPD+ZCONS1*ZQP15(JL))**2
-          ZZZ5=1./(RCPD+ZCONS1*ZQP15(JL))
-          ZLFDCP (JL)=RLMLT*ZZZ
-          ZLFDCP5(JL)=RLMLT*ZZZ5
-          ZLVDCP (JL)=RLVTT*ZZZ
-          ZLVDCP5(JL)=RLVTT*ZZZ5
-          ZLSDCP (JL)=RLSTT*ZZZ
-          ZLSDCP5(JL)=RLSTT*ZZZ5
-          ZPP (JL)=PAPP1 (JL,JK)
-          ZPP5(JL)=PAPP15(JL,JK)
-          ZTT (JL,JK)=ZTP1 (JL)
-          ZTT5(JL,JK)=ZTP15(JL)
-          ZQQ (JL,JK)=ZQP1 (JL)
-          ZQQ5(JL,JK)=ZQP15(JL)
-          ZQOLD (JL)=ZQP1 (JL)
-          ZQOLD5(JL)=ZQP15(JL)
-          LLFLAG(JL)=.TRUE.
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    ZDP (JL)=PAPHP1 (JL,JK+1)-PAPHP1 (JL,JK)
+    ZDP5(JL)=PAPHP15(JL,JK+1)-PAPHP15(JL,JK)
+    ZTP1 (JL)=PTM1 (JL,JK)+ZTMST*PTENT (JL,JK)
+    ZTP15(JL)=PTM15(JL,JK)+ZTMST*PTENT5(JL,JK)
+    ZQP1 (JL)=PQM1 (JL,JK)+ZTMST*PTENQ (JL,JK)
+    ZQP15(JL)=PQM15(JL,JK)+ZTMST*PTENQ5(JL,JK)
+    ZZZ = -ZCONS1*ZQP1(JL)/(RCPD+ZCONS1*ZQP15(JL))**2
+    ZZZ5=_ONE_/(RCPD+ZCONS1*ZQP15(JL))
+    ZLFDCP (JL)=RLMLT*ZZZ
+    ZLFDCP5(JL)=RLMLT*ZZZ5
+    ZLVDCP (JL)=RLVTT*ZZZ
+    ZLVDCP5(JL)=RLVTT*ZZZ5
+    ZLSDCP (JL)=RLSTT*ZZZ
+    ZLSDCP5(JL)=RLSTT*ZZZ5
+    ZPP (JL)=PAPP1 (JL,JK)
+    ZPP5(JL)=PAPP15(JL,JK)
+    ZTT (JL,JK)=ZTP1 (JL)
+    ZTT5(JL,JK)=ZTP15(JL)
+    ZQQ (JL,JK)=ZQP1 (JL)
+    ZQQ5(JL,JK)=ZQP15(JL)
+    ZQOLD (JL)=ZQP1 (JL)
+    ZQOLD5(JL)=ZQP15(JL)
+    LLFLAG(JL)=.TRUE.
+  ENDDO
 
 !*         3.2    MELTING OF INCOMING SNOW
 
 
-        DO JL=KIDIA,KFDIA
-      
-          IF (ZSFL5(JL).NE.0.) THEN
-            ZCONS =ZCONS2*(ZDP(JL)*ZLFDCP5(JL)-
-     &       ZDP5(JL)*ZLFDCP(JL))/ZLFDCP5(JL)**2  
-            ZCONS5=ZCONS2*ZDP5(JL)/ZLFDCP5(JL)
-            IF ((ZTP15(JL)-ZMELTP2).GT.0.) THEN
-              ZZ2S =ZCONS5*ZTP1 (JL)+ZCONS*(ZTP15(JL)-ZMELTP2)
-              ZZ2S5=ZCONS5*(ZTP15(JL)-ZMELTP2)
-            ELSE
-              ZZ2S =0.
-              ZZ2S5=0.
-            ENDIF
-            IF (ZSFL5(JL).LE.ZZ2S5) THEN
-              ZSNMLT =ZSFL (JL)
-              ZSNMLT5=ZSFL5(JL)
-            ELSE
-              ZSNMLT =ZZ2S
-              ZSNMLT5=ZZ2S5
-            ENDIF
-            ZRFLN (JL)=ZRFL (JL)+ZSNMLT
-            ZRFLN5(JL)=ZRFL5(JL)+ZSNMLT5
-            ZSFLN (JL)=ZSFL (JL)-ZSNMLT
-            ZSFLN5(JL)=ZSFL5(JL)-ZSNMLT5
-            ZTP1 (JL)=ZTP1 (JL)-(ZSNMLT*ZCONS5-ZCONS*ZSNMLT5)/ZCONS5**2
-            ZTP15(JL)=ZTP15(JL)- ZSNMLT5/ZCONS5
-          ELSE
-            ZRFLN (JL)=ZRFL (JL)
-            ZRFLN5(JL)=ZRFL5(JL)
-            ZSFLN (JL)=ZSFL (JL)
-            ZSFLN5(JL)=ZSFL5(JL)
-          ENDIF
+  DO JL=KIDIA,KFDIA
 
-        ENDDO
+    IF (ZSFL5(JL) /= _ZERO_) THEN
+      ZCONS =ZCONS2*(ZDP(JL)*ZLFDCP5(JL)-&
+       &ZDP5(JL)*ZLFDCP(JL))/ZLFDCP5(JL)**2  
+      ZCONS5=ZCONS2*ZDP5(JL)/ZLFDCP5(JL)
+      IF ((ZTP15(JL)-ZMELTP2) > _ZERO_) THEN
+        ZZ2S =ZCONS5*ZTP1 (JL)+ZCONS*(ZTP15(JL)-ZMELTP2)
+        ZZ2S5=ZCONS5*(ZTP15(JL)-ZMELTP2)
+      ELSE
+        ZZ2S =_ZERO_
+        ZZ2S5=_ZERO_
+      ENDIF
+      IF (ZSFL5(JL) <= ZZ2S5) THEN
+        ZSNMLT =ZSFL (JL)
+        ZSNMLT5=ZSFL5(JL)
+      ELSE
+        ZSNMLT =ZZ2S
+        ZSNMLT5=ZZ2S5
+      ENDIF
+      ZRFLN (JL)=ZRFL (JL)+ZSNMLT
+      ZRFLN5(JL)=ZRFL5(JL)+ZSNMLT5
+      ZSFLN (JL)=ZSFL (JL)-ZSNMLT
+      ZSFLN5(JL)=ZSFL5(JL)-ZSNMLT5
+      ZTP1 (JL)=ZTP1 (JL)-(ZSNMLT*ZCONS5-ZCONS*ZSNMLT5)/ZCONS5**2
+      ZTP15(JL)=ZTP15(JL)- ZSNMLT5/ZCONS5
+    ELSE
+      ZRFLN (JL)=ZRFL (JL)
+      ZRFLN5(JL)=ZRFL5(JL)
+      ZSFLN (JL)=ZSFL (JL)
+      ZSFLN5(JL)=ZSFL5(JL)
+    ENDIF
+
+  ENDDO
 
 !*              3.3    NEW PRECIPITATION FLUXES AFTER CONDENSATION
 !*                     AND TOTAL FLUXES
 
 
-        IK=JK
-        ICALL=0
-        CALL CUADJTQSTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK
-     &   ,   ZPP5 , ZTT5 , ZQQ5 
-     &   ,   ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
+  IK=JK
+  ICALL=0
+  CALL CUADJTQSTL ( KIDIA, KFDIA, KLON, KTDIA, KLEV, IK &
+   &,   ZPP5 , ZTT5 , ZQQ5 &
+   &,   ZPP  , ZTT  , ZQQ , LLFLAG, ICALL  )
 
 
-        DO JL=KIDIA,KFDIA
-          ZDR (JL)=ZCONS2*(ZDP(JL)*(ZQOLD5(JL)-ZQQ5(JL,JK))+
-     &     ZDP5(JL)*(ZQOLD(JL)-ZQQ(JL,JK)))
-          ZDR5(JL)=ZCONS2*ZDP5(JL)*(ZQOLD5(JL)-ZQQ5(JL,JK))
-          ZALFAW =0.5*RLPAL1*ZTP1(JL)/COSH(RLPAL1*(ZTP15(JL)-RLPTRC))**2
-          ZALFAW5=0.5*(1.+TANH(RLPAL1*(ZTP15(JL)-RLPTRC)))
-          IF (ZDR5(JL).GT.0.) THEN
-            Z2S =ZDR (JL)
-            Z2S5=ZDR5(JL)
-          ELSE
-            Z2S =0.
-            Z2S5=0.
-          ENDIF
-          ZRN =    ZALFAW   * Z2S5 +     ZALFAW5  * Z2S
-          ZRN5=    ZALFAW5  * Z2S5
-          ZSN =  - ZALFAW   * Z2S5 + (1.-ZALFAW5) * Z2S
-          ZSN5=(1.-ZALFAW5) * Z2S5
+  DO JL=KIDIA,KFDIA
+    ZDR (JL)=ZCONS2*(ZDP(JL)*(ZQOLD5(JL)-ZQQ5(JL,JK))+&
+     &ZDP5(JL)*(ZQOLD(JL)-ZQQ(JL,JK)))
+    ZDR5(JL)=ZCONS2*ZDP5(JL)*(ZQOLD5(JL)-ZQQ5(JL,JK))
+    ZALFAW =_HALF_*RLPAL1*ZTP1(JL)/COSH(RLPAL1*(ZTP15(JL)-RLPTRC))**2
+    ZALFAW5=_HALF_*(_ONE_+TANH(RLPAL1*(ZTP15(JL)-RLPTRC)))
+    IF (ZDR5(JL) > _ZERO_) THEN
+      Z2S =ZDR (JL)
+      Z2S5=ZDR5(JL)
+    ELSE
+      Z2S =_ZERO_
+      Z2S5=_ZERO_
+    ENDIF
+    ZRN =    ZALFAW   * Z2S5 +     ZALFAW5  * Z2S
+    ZRN5=    ZALFAW5  * Z2S5
+    ZSN =  - ZALFAW   * Z2S5 + (_ONE_-ZALFAW5) * Z2S
+    ZSN5=(_ONE_-ZALFAW5) * Z2S5
 
 !          NEW PRECIPITATION FLUXES
 
-          ZRFLN (JL)=ZRFLN (JL)+ZRN
-          ZRFLN5(JL)=ZRFLN5(JL)+ZRN5
-          ZSFLN (JL)=ZSFLN (JL)+ZSN
-          ZSFLN5(JL)=ZSFLN5(JL)+ZSN5
+    ZRFLN (JL)=ZRFLN (JL)+ZRN
+    ZRFLN5(JL)=ZRFLN5(JL)+ZRN5
+    ZSFLN (JL)=ZSFLN (JL)+ZSN
+    ZSFLN5(JL)=ZSFLN5(JL)+ZSN5
 
 !          TOTAL FLUXES
 
-          ZFLN (JL)=ZRFLN (JL)+ZSFLN (JL)
-          ZFLN5(JL)=ZRFLN5(JL)+ZSFLN5(JL)
+    ZFLN (JL)=ZRFLN (JL)+ZSFLN (JL)
+    ZFLN5(JL)=ZRFLN5(JL)+ZSFLN5(JL)
 
-        ENDDO
+  ENDDO
 
 !*         3.4     AT TOP LAYER OR IF THERE ARE NO PRECIPITATION AVOID
 !*                 EVAPORATION COMPUTATION
@@ -342,37 +371,37 @@
 !*                ----------- -- -----------
 
 
-        DO JL=KIDIA,KFDIA
-          IF (ZFLN5(JL).NE.0..AND.JK.GT.1) THEN
-            IF ((ZDR5(JL)*ZCEVAP).LE.0.) THEN
-              Z3S =ZDR (JL)*ZCEVAP
-              Z3S5=ZDR5(JL)*ZCEVAP
-            ELSE
-              Z3S =0.
-              Z3S5=0.
-            ENDIF
-            IF ((ZFLN5(JL)+Z3S5).GT.0.) THEN
-              ZFLN (JL)=ZFLN (JL)+Z3S
-              ZFLN5(JL)=ZFLN5(JL)+Z3S5
-            ELSE
-              ZFLN (JL)=0.
-              ZFLN5(JL)=0.
-            ENDIF
-            IF ((ZRFLN5(JL)+ZSFLN5(JL)).GT.REPFLM) THEN
-              Z4S =ZRFLN (JL)+ZSFLN (JL)
-              Z4S5=ZRFLN5(JL)+ZSFLN5(JL)
-            ELSE
-              Z4S =0.
-              Z4S5=REPFLM
-            ENDIF
-            ZRFLN (JL)=((ZRFLN5(JL)*ZFLN(JL)+ZRFLN(JL)*ZFLN5(JL))*Z4S5-
-     &       Z4S*ZRFLN5(JL)*ZFLN5(JL))/Z4S5**2
-            ZRFLN5(JL)=ZRFLN5(JL)*ZFLN5(JL)/Z4S5
-            ZSFLN (JL)=((ZSFLN5(JL)*ZFLN(JL)+ZSFLN(JL)*ZFLN5(JL))*Z4S5-
-     &       Z4S*ZSFLN5(JL)*ZFLN5(JL))/Z4S5**2
-            ZSFLN5(JL)=ZSFLN5(JL)*ZFLN5(JL)/Z4S5
-          ENDIF
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF (ZFLN5(JL) /= _ZERO_.AND.JK > 1) THEN
+      IF ((ZDR5(JL)*ZCEVAP) <= _ZERO_) THEN
+        Z3S =ZDR (JL)*ZCEVAP
+        Z3S5=ZDR5(JL)*ZCEVAP
+      ELSE
+        Z3S =_ZERO_
+        Z3S5=_ZERO_
+      ENDIF
+      IF ((ZFLN5(JL)+Z3S5) > _ZERO_) THEN
+        ZFLN (JL)=ZFLN (JL)+Z3S
+        ZFLN5(JL)=ZFLN5(JL)+Z3S5
+      ELSE
+        ZFLN (JL)=_ZERO_
+        ZFLN5(JL)=_ZERO_
+      ENDIF
+      IF ((ZRFLN5(JL)+ZSFLN5(JL)) > REPFLM) THEN
+        Z4S =ZRFLN (JL)+ZSFLN (JL)
+        Z4S5=ZRFLN5(JL)+ZSFLN5(JL)
+      ELSE
+        Z4S =_ZERO_
+        Z4S5=REPFLM
+      ENDIF
+      ZRFLN (JL)=((ZRFLN5(JL)*ZFLN(JL)+ZRFLN(JL)*ZFLN5(JL))*Z4S5-&
+       &Z4S*ZRFLN5(JL)*ZFLN5(JL))/Z4S5**2
+      ZRFLN5(JL)=ZRFLN5(JL)*ZFLN5(JL)/Z4S5
+      ZSFLN (JL)=((ZSFLN5(JL)*ZFLN(JL)+ZSFLN(JL)*ZFLN5(JL))*Z4S5-&
+       &Z4S*ZSFLN5(JL)*ZFLN5(JL))/Z4S5**2
+      ZSFLN5(JL)=ZSFLN5(JL)*ZFLN5(JL)/Z4S5
+    ENDIF
+  ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -385,42 +414,42 @@
 
 !*         6.2     MODIFICATION OF THE T AND Q TENDENCIES.
 
-        DO JL=KIDIA,KFDIA
-          IF(.NOT.LDZERO) THEN
-            ZDQDT (JL)=-RG*(((ZRFLN(JL)-ZRFL(JL))+(ZSFLN(JL)-ZSFL(JL)))
-     &       *ZDP5(JL)-ZDP(JL)*((ZRFLN5(JL)-ZRFL5(JL))+
-     &       (ZSFLN5(JL)-ZSFL5(JL))))/ZDP5(JL)**2
-            ZDQDT5(JL)=-((ZRFLN5(JL)-ZRFL5(JL))+(ZSFLN5(JL)-ZSFL5(JL)))
-     &       *(RG/ZDP5(JL))
-            PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT (JL)
-            PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5(JL)
-            ZDTDT (JL)=((ZLVDCP5(JL)*(ZRFLN(JL)-ZRFL(JL))+ZLSDCP5(JL)
-     &       *(ZSFLN(JL)-ZSFL(JL))+
-     &       ZLVDCP(JL)*(ZRFLN5(JL)-ZRFL5(JL))+ZLSDCP(JL)
-     &       *(ZSFLN5(JL)-ZSFL5(JL)))*ZDP5(JL)-ZDP(JL)*
-     &       (ZLVDCP5(JL)*(ZRFLN5(JL)-ZRFL5(JL))+ZLSDCP5(JL)
-     &       *(ZSFLN5(JL)-ZSFL5(JL))))*RG/ZDP5(JL)**2       
-            ZDTDT5(JL)=(ZLVDCP5(JL)*(ZRFLN5(JL)-ZRFL5(JL))+ZLSDCP5(JL)
-     &       *(ZSFLN5(JL)-ZSFL5(JL)))*(RG/ZDP5(JL))
-            PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT (JL)
-            PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5(JL)
-          ENDIF   
-          PFPLSL (JL,JK+1)=ZRFLN (JL)
-          PFPLSL5(JL,JK+1)=ZRFLN5(JL)
-          PFPLSN (JL,JK+1)=ZSFLN (JL)
-          PFPLSN5(JL,JK+1)=ZSFLN5(JL)
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(.NOT.LDZERO) THEN
+      ZDQDT (JL)=-RG*(((ZRFLN(JL)-ZRFL(JL))+(ZSFLN(JL)-ZSFL(JL)))&
+       &*ZDP5(JL)-ZDP(JL)*((ZRFLN5(JL)-ZRFL5(JL))+&
+       &(ZSFLN5(JL)-ZSFL5(JL))))/ZDP5(JL)**2
+      ZDQDT5(JL)=-((ZRFLN5(JL)-ZRFL5(JL))+(ZSFLN5(JL)-ZSFL5(JL)))&
+       &*(RG/ZDP5(JL))
+      PTENQ (JL,JK)=PTENQ (JL,JK)+ZDQDT (JL)
+      PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5(JL)
+      ZDTDT (JL)=((ZLVDCP5(JL)*(ZRFLN(JL)-ZRFL(JL))+ZLSDCP5(JL)&
+       &*(ZSFLN(JL)-ZSFL(JL))+&
+       &ZLVDCP(JL)*(ZRFLN5(JL)-ZRFL5(JL))+ZLSDCP(JL)&
+       &*(ZSFLN5(JL)-ZSFL5(JL)))*ZDP5(JL)-ZDP(JL)*&
+       &(ZLVDCP5(JL)*(ZRFLN5(JL)-ZRFL5(JL))+ZLSDCP5(JL)&
+       &*(ZSFLN5(JL)-ZSFL5(JL))))*RG/ZDP5(JL)**2       
+      ZDTDT5(JL)=(ZLVDCP5(JL)*(ZRFLN5(JL)-ZRFL5(JL))+ZLSDCP5(JL)&
+       &*(ZSFLN5(JL)-ZSFL5(JL)))*(RG/ZDP5(JL))
+      PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT (JL)
+      PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5(JL)
+    ENDIF
+    PFPLSL (JL,JK+1)=ZRFLN (JL)
+    PFPLSL5(JL,JK+1)=ZRFLN5(JL)
+    PFPLSN (JL,JK+1)=ZSFLN (JL)
+    PFPLSN5(JL,JK+1)=ZSFLN5(JL)
+  ENDDO
 
 !*         6.4     SWAP OF THE FLUXES AND END OF THE VERTICAL LOOP.
 
-        DO JL=KIDIA,KFDIA
-          ZRFL (JL)=ZRFLN (JL)
-          ZRFL5(JL)=ZRFLN5(JL)
-          ZSFL (JL)=ZSFLN (JL)
-          ZSFL5(JL)=ZSFLN5(JL)
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    ZRFL (JL)=ZRFLN (JL)
+    ZRFL5(JL)=ZRFLN5(JL)
+    ZSFL (JL)=ZSFLN (JL)
+    ZSFL5(JL)=ZSFLN5(JL)
+  ENDDO
 
-      ENDDO
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -429,18 +458,18 @@
 !                 ------------------------------------
 
 
-      DO JK=1,KLEV+1
-        DO JL=KIDIA,KFDIA
-          PFHPSL (JL,JK)=-PFPLSL (JL,JK)*RLVTT
-          PFHPSL5(JL,JK)=-PFPLSL5(JL,JK)*RLVTT
-          PFHPSN (JL,JK)=-PFPLSN (JL,JK)*RLSTT
-          PFHPSN5(JL,JK)=-PFPLSN5(JL,JK)*RLSTT
-        ENDDO
-      ENDDO
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    PFHPSL (JL,JK)=-PFPLSL (JL,JK)*RLVTT
+    PFHPSL5(JL,JK)=-PFPLSL5(JL,JK)*RLVTT
+    PFHPSN (JL,JK)=-PFPLSN (JL,JK)*RLSTT
+    PFHPSN5(JL,JK)=-PFPLSN5(JL,JK)*RLSTT
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 
 
-      RETURN
-      END SUBROUTINE CONDTL
+RETURN
+END SUBROUTINE CONDTL

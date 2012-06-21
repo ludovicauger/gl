@@ -1,4 +1,4 @@
-      SUBROUTINE CTL1
+SUBROUTINE CTL1
 
 !**** *CTL1*  - Controls the job to test tangent linear at linear 1.
 
@@ -38,9 +38,13 @@
 !     --------------
 !        ORIGINAL : 89-04-15
 
-      USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -48,18 +52,18 @@
 !*       1.    INITIALIZE YOMCT1.
 !              ------------------
 
-      CALL SU1YOM
-      N1POS=0
-      N1GDI=0
-      N1SDI=1
+CALL SU1YOM
+N1POS=0
+N1GDI=0
+N1SDI=1
 !      ------------------------------------------------------------------
 
 !*       2.    CALL LEVEL 2 CONTROL ROUTINE.
 !              -----------------------------
 
-      CALL TESTLI
+CALL TESTLI
 
 !      ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CTL1
+RETURN
+END SUBROUTINE CTL1

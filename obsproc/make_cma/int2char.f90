@@ -1,4 +1,4 @@
-      SUBROUTINE INT2CHAR(CDSTRING,KSTRING,KSTART,KEND,KNO)
+SUBROUTINE INT2CHAR(CDSTRING,KSTRING,KSTART,KEND,KNO)
 
 !**** SUBROUTINE INT2CHAR - STORE INTEGER INTO CHARACTER
 
@@ -38,14 +38,26 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDSTRING
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KEND
+INTEGER_M :: KNO
+INTEGER_M :: KSTART
+
+CHARACTER*(*)CDSTRING
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KSTRING(      KNO)
+INTEGER_M ::KSTRING(      KNO)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISTO, JSTO
+
 !*
 !-----------------------------------------------------------------------
 
@@ -62,17 +74,18 @@
 
 !*          1.1         STORE IT (INTERNAL READ)
 
-      DO JSTO = KSTART,KEND
-        ISTO = (JSTO - KSTART) + 1
-        WRITE(CDSTRING(JSTO:JSTO),'(A1)') KSTRING(ISTO)
-      ENDDO
+DO JSTO = KSTART,KEND
+  ISTO = (JSTO - KSTART) + 1
+  WRITE(CDSTRING(JSTO:JSTO),'(A1)') KSTRING(ISTO)
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INT2CHAR
+RETURN
+END SUBROUTINE INT2CHAR
+
 
 

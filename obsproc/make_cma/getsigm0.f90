@@ -1,13 +1,13 @@
-      SUBROUTINE GETSIGM0(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                    KFLPOS,KSBPOS,
-     &                    KN,PVALUES,KDIM1,KDIM2,
-     &                    LDQC,LDBIAS,KOFFSET,
-     &                    PSIGMA0,KSG0FLG,
-     &                    PRIA,KRIAFLG,
-     &                    PRBA,KRBAFLG,
-     &                    PNF,KNFFLG,
-     &                    PMPC,KMPCFLG,
-     &                    LDBIASCVT)
+SUBROUTINE GETSIGM0(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                    &KFLPOS,KSBPOS,&
+                    &KN,PVALUES,KDIM1,KDIM2,&
+                    &LDQC,LDBIAS,KOFFSET,&
+                    &PSIGMA0,KSG0FLG,&
+                    &PRIA,KRIAFLG,&
+                    &PRBA,KRBAFLG,&
+                    &PNF,KNFFLG,&
+                    &PMPC,KMPCFLG,&
+                    &LDBIASCVT)
 
 !**** SUBROUTINE GETSIGM0 - GET SIGMA 0, ITS RELATED PARAMETERS AND
 !                           FLAG
@@ -80,23 +80,73 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBSG0POS ,NBRIAPOS ,NBRBAPOS ,NBNFPOS  ,
-     &            NBMPCPOS
-      USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,
-     &            NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDI     ,EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALUES(KDIM1,KDIM2) 
+USE COMBUFR  , ONLY : NBSG0POS ,NBRIAPOS ,NBRBAPOS ,NBNFPOS  ,NBMPCPOS
+USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,&
+            &NBOTAIRE ,NBOTSATO ,NBOTERS1 ,NBOTPAOB
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDI     ,EPSMAC
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KMPCFLG
+INTEGER_M :: KN
+INTEGER_M :: KNFFLG
+INTEGER_M :: KOFFSET
+INTEGER_M :: KRBAFLG
+INTEGER_M :: KRIAFLG
+INTEGER_M :: KSG0FLG
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDBIAS
+LOGICAL LDBIASCVT
+LOGICAL LDQC
+
+!     DUMMY REAL SCALARS
+REAL_B :: PMPC
+REAL_B :: PNF
+REAL_B :: PRBA
+REAL_B :: PRIA
+REAL_B :: PSIGMA0
+
+REAL_B ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KFLPOS (KDIM1,KDIM2)     ,     KSBPOS (KDIM1,KDIM2)
+INTEGER_M ::KFLPOS (KDIM1,KDIM2)     ,     KSBPOS (KDIM1,KDIM2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IMPC, IMPCFLG, INF, INFFLG, IRBA, IRBAFLG,&
+             &IRIA, IRIAFLG, ISG0FLG, ISIGM0, KBP, KVAL, &
+             &KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZMPC, ZNF, ZRBA, ZRIA, ZSIGMA0
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -106,172 +156,171 @@
 !        0.             PRESET
 !                       ------
 
-      ISIGM0 =  NBSG0POS(KBCDSQNO,KBOTSQNO)
-      IRIA   =  NBRIAPOS(KBCDSQNO,KBOTSQNO)
-      IRBA   =  NBRBAPOS(KBCDSQNO,KBOTSQNO)
-      INF    =  NBNFPOS (KBCDSQNO,KBOTSQNO)
-      IMPC   =  NBMPCPOS(KBCDSQNO,KBOTSQNO)
-      IF(ISIGM0.EQ.NMDI.OR.
-     &   IRIA  .EQ.NMDI.OR.
-     &   IRBA  .EQ.NMDI.OR.
-     &   INF   .EQ.NMDI.OR.
-     &   IMPC  .EQ.NMDI    )        THEN
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSIGM0'')')
-        WRITE(NOUT,'('' SIGMA 0 (ITS. RELATED PARAMETERS POS.'',
-     &   '' NOT DEFINED'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
-        WRITE(NOUT,'('' ISIGM0        :'',I10)') ISIGM0
-        WRITE(NOUT,'('' IRIA          :'',I10)') IRIA
-        WRITE(NOUT,'('' IRBA          :'',I10)') IRBA
-        WRITE(NOUT,'('' INF           :'',I10)') INF
-        WRITE(NOUT,'('' IMPC          :'',I10)') IMPC
-        CALL ENDRUN  
-      ELSE  
-        ISIGM0 = ISIGM0 + KOFFSET
-        IRIA   = IRIA   + KOFFSET
-        IRBA   = IRBA   + KOFFSET
-        INF    = INF    + KOFFSET
-        IMPC   = IMPC   + KOFFSET
-      ENDIF
+ISIGM0 =  NBSG0POS(KBCDSQNO,KBOTSQNO)
+IRIA   =  NBRIAPOS(KBCDSQNO,KBOTSQNO)
+IRBA   =  NBRBAPOS(KBCDSQNO,KBOTSQNO)
+INF    =  NBNFPOS (KBCDSQNO,KBOTSQNO)
+IMPC   =  NBMPCPOS(KBCDSQNO,KBOTSQNO)
+IF(ISIGM0 == NMDI.OR.&
+   &IRIA   == NMDI.OR.&
+   &IRBA   == NMDI.OR.&
+   &INF    == NMDI.OR.&
+   &IMPC   == NMDI    )        THEN
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSIGM0'')')
+  WRITE(NOUT,'('' SIGMA 0 (ITS. RELATED PARAMETERS POS.'','' NOT DEFINED'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
+  WRITE(NOUT,'('' ISIGM0        :'',I10)') ISIGM0
+  WRITE(NOUT,'('' IRIA          :'',I10)') IRIA
+  WRITE(NOUT,'('' IRBA          :'',I10)') IRBA
+  WRITE(NOUT,'('' INF           :'',I10)') INF
+  WRITE(NOUT,'('' IMPC          :'',I10)') IMPC
+  CALL ABOR1('SUBROUTINE GETSIGM0')
+ELSE
+  ISIGM0 = ISIGM0 + KOFFSET
+  IRIA   = IRIA   + KOFFSET
+  IRBA   = IRBA   + KOFFSET
+  INF    = INF    + KOFFSET
+  IMPC   = IMPC   + KOFFSET
+ENDIF
 
-      ZSIGMA0= RMDI
-      ISG0FLG=   0
+ZSIGMA0= RMDI
+ISG0FLG=   0
 
-      ZRIA   = RMDI
-      IRIAFLG=   0  
+ZRIA   = RMDI
+IRIAFLG=   0
 
-      ZRBA   = RMDI
-      IRBAFLG=   0
+ZRBA   = RMDI
+IRBAFLG=   0
 
-      ZNF    = RMDI
-      INFFLG =   0
+ZNF    = RMDI
+INFFLG =   0
 
-      ZMPC   = RMDI
-      IMPCFLG=   0
+ZMPC   = RMDI
+IMPCFLG=   0
 !*
 !-----------------------------------------------------------------------
 
 !        1.             LAND SURFACE
 !                       ------------
 
-      IF(KBOBTYP.EQ.NBOTLSUR)                THEN
+IF(KBOBTYP == NBOTLSUR)                THEN
 !*
 !-----------------------------------------------------------------------
 
 !        2.             AIREPS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTAIRE)           THEN
+ELSEIF(KBOBTYP == NBOTAIRE)           THEN
 !*
 !-----------------------------------------------------------------------
 
 !        3.             SATOBS
 !                       ------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATO)               THEN
+ELSEIF(KBOBTYP == NBOTSATO)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        4.             UPPERAIR SOUND.
 !                       ---------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTUPAS)               THEN
+ELSEIF(KBOBTYP == NBOTUPAS)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        5.             SATELLITE SOUND.
 !                       ----------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSATS)               THEN
+ELSEIF(KBOBTYP == NBOTSATS)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        6.             SEA SURFACE
 !                       -----------
 
-      ELSEIF(KBOBTYP.EQ.NBOTSSUR)               THEN
+ELSEIF(KBOBTYP == NBOTSSUR)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        7.             PAOB
 !                       ----
 
-      ELSEIF(KBOBTYP.EQ.NBOTPAOB)               THEN
+ELSEIF(KBOBTYP == NBOTPAOB)               THEN
 !*
 !-----------------------------------------------------------------------
 
 !        8.             SCATTEROMETAR
 !                       -------------
 
-      ELSEIF(KBOBTYP.EQ.NBOTERS1)               THEN
+ELSEIF(KBOBTYP == NBOTERS1)               THEN
 
 !*          8.1         SIGMA 0
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   ISIGM0,
-     &   ZSIGMA0,ISG0FLG,LDBIASCVT)
-        
-        PSIGMA0 = ZSIGMA0
-        KSG0FLG = ISG0FLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &ISIGM0,&
+   &ZSIGMA0,ISG0FLG,LDBIASCVT)
+
+  PSIGMA0 = ZSIGMA0
+  KSG0FLG = ISG0FLG
 
 !*          8.2         RADAR INCIDENCE ANGLE
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IRIA  ,
-     &   ZRIA   ,IRIAFLG,LDBIASCVT)
-        PRIA    = ZRIA
-        KRIAFLG = IRIAFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IRIA  ,&
+   &ZRIA   ,IRIAFLG,LDBIASCVT)
+  PRIA    = ZRIA
+  KRIAFLG = IRIAFLG
 
 !*          8.3         RADAR BEAM AZIMUTH
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IRBA  ,
-     &   ZRBA   ,IRBAFLG,LDBIASCVT)
-        PRBA    = ZRBA
-        KRBAFLG = IRBAFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IRBA  ,&
+   &ZRBA   ,IRBAFLG,LDBIASCVT)
+  PRBA    = ZRBA
+  KRBAFLG = IRBAFLG
 
 !*          8.4         NOISE FIGURE
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   INF   ,
-     &   ZNF    ,INFFLG ,LDBIASCVT)
-        PNF     = ZNF
-        KNFFLG  = INFFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &INF   ,&
+   &ZNF    ,INFFLG ,LDBIASCVT)
+  PNF     = ZNF
+  KNFFLG  = INFFLG
 
 !*          8.5         MISSING PACKET COUNTER
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   IMPC  ,
-     &   ZMPC   ,IMPCFLG,LDBIASCVT)
-        PMPC    = ZMPC
-        KMPCFLG = IMPCFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &IMPC  ,&
+   &ZMPC   ,IMPCFLG,LDBIASCVT)
+  PMPC    = ZMPC
+  KMPCFLG = IMPCFLG
 !*
 !-----------------------------------------------------------------------
 
 !        9.             UNKNOWN BUFR OBS. TYPE
 !                       ----------------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSIGM0'')')
-        WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
-        CALL ENDRUN  
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSIGM0'')')
+  WRITE(NOUT,'('' UNKNOWN BUFR OBS. TYPE:'',I10)') KBOBTYP
+  CALL ABOR1('SUBROUTINE GETSIGM0')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        10.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETSIGM0
+RETURN
+END SUBROUTINE GETSIGM0

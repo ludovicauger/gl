@@ -1,9 +1,13 @@
-      MODULE YOMDIMG
+MODULE YOMDIMG
 
-      USE PARDIMG
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIMG
+
+
+IMPLICIT NONE
+
+SAVE
 
 !**----------------------------------------------------------------
 !**  /YOMDIMG/  W. HECKLEY                 90/07/04
@@ -25,14 +29,14 @@
 ! === POSITIONING IN THE GRID POINT ARRAY ===
 
 
-      INTEGER NGERGB(0:JPGE3D) 
-      INTEGER NGERGE(0:JPGE3D) 
-      INTEGER NEMMOB(0:JPNEMO) 
-      INTEGER NEMMOE(0:JPNEMO) 
-      INTEGER NGERSB(0:JPGE2D) 
-      INTEGER NGERSE(0:JPGE2D) 
-      INTEGER NEMSOB(0:JPNESO) 
-      INTEGER NEMSOE(0:JPNESO) 
+INTEGER_M :: NGERGB(0:JPGE3D)
+INTEGER_M :: NGERGE(0:JPGE3D)
+INTEGER_M :: NEMMOB(0:JPNEMO)
+INTEGER_M :: NEMMOE(0:JPNEMO)
+INTEGER_M :: NGERSB(0:JPGE2D)
+INTEGER_M :: NGERSE(0:JPGE2D)
+INTEGER_M :: NEMSOB(0:JPNESO)
+INTEGER_M :: NEMSOE(0:JPNESO)
 
 
 !  Position    Pointee         Description
@@ -54,12 +58,12 @@
 !     1        EMMST           sea surface temperature
 
 
-      INTEGER NDUMG 
+INTEGER_M :: NDUMG
 
-      INTEGER NGE3D 
-      INTEGER NEMMO 
-      INTEGER NGE2D 
-      INTEGER NEMSO 
+INTEGER_M :: NGE3D
+INTEGER_M :: NEMMO
+INTEGER_M :: NGE2D
+INTEGER_M :: NEMSO
 
 !     ------------------------------------------------------------------
-      END MODULE YOMDIMG
+END MODULE YOMDIMG

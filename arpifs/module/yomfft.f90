@@ -1,24 +1,28 @@
-      MODULE YOMFFT
+MODULE YOMFFT
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
 !*    Constant arrays needed by FFT
 
-      REAL,ALLOCATABLE:: TRIGS(:,:) 
-      INTEGER,ALLOCATABLE:: NFAX(:,:) 
+REAL_B,ALLOCATABLE:: TRIGS(:,:)
+INTEGER_M,ALLOCATABLE:: NFAX(:,:)
 
 !  NFFTW : used for performing the fft's on lots of size NFFTW
 ! if NFFTCR=2
 
-      INTEGER NFFTW 
-      INTEGER NMAIMU 
-      INTEGER NMADMU 
+INTEGER_M :: NFFTW
+INTEGER_M :: NMAIMU
+INTEGER_M :: NMADMU
 
 
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMFFT
+END MODULE YOMFFT

@@ -1,7 +1,11 @@
-      MODULE QAPABL
+MODULE QAPABL
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !****   QAPABL : Definition des parametres de dimensionnement maximal
@@ -15,11 +19,11 @@
 !***  JP3KSE : nombre maximum d'obs. pour la selection geographique
 !***  JPKZMA : nombre maximum de predicteurs pour la selection statistique
 !****-------------------------------------------------------------------
-      INTEGER, PARAMETER :: JPTASM=8 
-      INTEGER, PARAMETER :: JPNPM=1100 
-      INTEGER, PARAMETER :: JP3KSE=1000 
-      INTEGER, PARAMETER :: JPKZMA=950 
-      INTEGER, PARAMETER :: JPNPM2=50 
-      INTEGER, PARAMETER :: JPNIV=150 
+INTEGER_M, PARAMETER :: JPTASM=8
+INTEGER_M, PARAMETER :: JPNPM=1100
+INTEGER_M, PARAMETER :: JP3KSE=1000
+INTEGER_M, PARAMETER :: JPKZMA=950
+INTEGER_M, PARAMETER :: JPNPM2=50
+INTEGER_M, PARAMETER :: JPNIV=150
 !****-------------------------------------------------------------------
-      END MODULE QAPABL
+END MODULE QAPABL

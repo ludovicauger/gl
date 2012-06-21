@@ -1,9 +1,11 @@
-      SUBROUTINE SULFI(KULNAM,KULOUT,LDIMST,KNIMES,KFACTD,KFACTR)
+SUBROUTINE SULFI(KULNAM,KULOUT,LDIMST,KNIMES,KFACTD,KFACTR)
 
 
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,
-     &            LOPDIL   ,LOPROT
+#include "tsmbkind.h"
+
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
+            &LOPDIL   ,LOPROT
 
 #ifdef DOC
 
@@ -69,7 +71,21 @@
 !                                one or several OPEN/CLOSE of matrix files
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFACTD
+INTEGER_M :: KFACTR
+INTEGER_M :: KNIMES
+INTEGER_M :: KULNAM
+INTEGER_M :: KULOUT
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIMST
+
+
 #include "namlfi.h"
 
 !     ------------------------------------------------------------------
@@ -82,32 +98,32 @@
 
 
 ! Impressions de statiststiques a la fermeture
-      LIMST = .FALSE.
+LIMST = .FALSE.
 ! Impressions de quelques lignes a l'ouverture et a la fermeture
 ! (0 : erreurs fatales  ; 2 : bavardages)
-      NIMES = 1
+NIMES = 1
 ! Pas de factorisation
 ! (1 a 20)
-      NFACTD = 1
-      NFACTR = 1
+NFACTD = 1
+NFACTR = 1
 ! Ouvertures et fermetures non regroupees
-      LOPDIL = .FALSE.
-      LOPROT = .FALSE.
+LOPDIL = .FALSE.
+LOPROT = .FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
 
-      IF (LECMWF) THEN
-      ELSE
-      ENDIF
+IF (LECMWF) THEN
+ELSE
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.  Read NAMLFI / Lecture de NAMLFI
 !        -----------------------------------
 
-      CALL POSNAM(KULNAM,'NAMLFI')
-      READ(KULNAM,NAMLFI)
+CALL POSNAM(KULNAM,'NAMLFI')
+READ(KULNAM,NAMLFI)
 
 !     ------------------------------------------------------------------
 
@@ -115,26 +131,23 @@
 !        -----------------
 
 
-      WRITE(UNIT=KULOUT,FMT='(/,'' NAMELIST NAMLFI'')')
-      IF (NIMES.LT.0.OR.NIMES.GT.2) THEN
-        WRITE(KULOUT,'(A)')
-     &        ' !! NIMES = 0, 1 OR 2 ; RESET TO 1 !!'
-        NIMES = 1
-      ENDIF
-      IF (NFACTD.LT.1.OR.NFACTD.GT.20) THEN
-        WRITE(KULOUT,'(A)')
-     &        ' !! NFACTD IN THE RANGE 1-20 ; RESET TO 1 !!'
-        NFACTD = 1
-      ENDIF
-      IF (NFACTR.LT.1.OR.NFACTR.GT.20) THEN
-        WRITE(KULOUT,'(A)')
-     &        ' !! NFACTR IN THE RANGE 1-20 ; RESET TO 1 !!'
-        NFACTR = 1
-      ENDIF
-      WRITE(UNIT=KULOUT,FMT=
-     &     '(''   NFACTD ='',I3,''   NFACTR ='',I3,''   LOPDIL ='',L2,
-     &       ''   LOPROT ='',L2,''   LIMST ='',L2,''   NIMES ='',I3,/)')
-     &      NFACTD,NFACTR,LOPDIL,LOPROT,LIMST,NIMES
+WRITE(UNIT=KULOUT,FMT='(/,'' NAMELIST NAMLFI'')')
+IF (NIMES < 0.OR.NIMES > 2) THEN
+  WRITE(KULOUT,'(A)')' !! NIMES = 0, 1 OR 2 ; RESET TO 1 !!'
+  NIMES = 1
+ENDIF
+IF (NFACTD < 1.OR.NFACTD > 20) THEN
+  WRITE(KULOUT,'(A)')' !! NFACTD IN THE RANGE 1-20 ; RESET TO 1 !!'
+  NFACTD = 1
+ENDIF
+IF (NFACTR < 1.OR.NFACTR > 20) THEN
+  WRITE(KULOUT,'(A)')' !! NFACTR IN THE RANGE 1-20 ; RESET TO 1 !!'
+  NFACTR = 1
+ENDIF
+WRITE(UNIT=KULOUT,FMT=&
+     &'(''   NFACTD ='',I3,''   NFACTR ='',I3,''   LOPDIL ='',L2,&
+       &''   LOPROT ='',L2,''   LIMST ='',L2,''   NIMES ='',I3,/)')&
+      &NFACTD,NFACTR,LOPDIL,LOPROT,LIMST,NIMES
 
 !     ------------------------------------------------------------------
 
@@ -142,10 +155,10 @@
 !        -------------
 
 
-      LDIMST = LIMST
-      KNIMES = NIMES
-      KFACTD = NFACTD
-      KFACTR = NFACTR
+LDIMST = LIMST
+KNIMES = NIMES
+KFACTD = NFACTD
+KFACTR = NFACTR
 
-      RETURN
-      END SUBROUTINE SULFI
+RETURN
+END SUBROUTINE SULFI

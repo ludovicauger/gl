@@ -2,15 +2,15 @@ include ../build/config.$(ARCH)
 include ../build/options.$(ARCH)
 
 SOURCE	=\
-distio.F ecsort.F strhandler.F yom_distributed_vectors.F
+parkind1.F90 parkind2.F90 distio.F90 ecsort.F90 strhandler.F90 yom_distributed_vectors.F90
 
-OBJECTS	=	$(SOURCE:.F=.o)
+OBJECTS	=	$(SOURCE:.F90=.o)
 
 .SUFFIXES:
-.SUFFIXES:	.o .F
+.SUFFIXES:	.o .F90
 
-.F.o :
-	$(FC) $(CP_OPT) $(FFLAGS) $*.F
+.F90.o :
+	$(FC) $(CP_OPT) $(FFLAGS) -I../include $*.F90
 
 OBJLIB	=	libmodule.a
 

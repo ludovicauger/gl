@@ -1,12 +1,13 @@
-      SUBROUTINE PRLE1AD(KM,PLEPO,PLPBUF)
+SUBROUTINE PRLE1AD(KM,PLEPO,PLPBUF)
 
 
-      USE YOMDIM   , ONLY : NDGNH    ,NSMAX    ,NTMAX    ,NLEI3    ,
-     &            NLEI4
-      USE YOMCT0   , ONLY : LIOLPOL
-      USE YOMLEG   , ONLY : RPNM     ,NPMS
-      USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
-      USE YOMGEM   , ONLY : NDGLU
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGNH    ,NSMAX    ,NTMAX    ,NLEI3    ,NLEI4
+USE YOMCT0   , ONLY : LIOLPOL
+USE YOMLEG   , ONLY : RPNM     ,NPMS
+USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+USE YOMGEM   , ONLY : NDGLU
 
 #ifdef DOC
 
@@ -52,50 +53,66 @@
 !        Modified : 93-05-05 D. Giard - NPM --> NPMS
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PLEPO(0:NLEI3,NLEI4)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: MIODONE
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+
+
+REAL_B :: PLEPO(0:NLEI3,NLEI4)
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUF, IC, ICOUNT, ILEN, IREC, ISL, JGL, JN
+
 
 !     ------------------------------------------------------------------
 
 !*       1.       COPY LEGENDRE POLONOMIALS.
 !                 --------------------------
 
-      ISL=NDGNH-NDGLU(KM)+1
-      ISL=MAX(ISL,1)
-      IF(.NOT.LIOLPOL) THEN
+ISL=NDGNH-NDGLU(KM)+1
+ISL=MAX(ISL,1)
+IF(.NOT.LIOLPOL) THEN
 
-        DO JN=1,NSMAX-KM+2
-          DO JGL=ISL,NDGNH
-            PLEPO(JGL,JN)=RPNM(JGL,NPMS(KM)+JN)
-          ENDDO
-        ENDDO
+  DO JN=1,NSMAX-KM+2
+    DO JGL=ISL,NDGNH
+      PLEPO(JGL,JN)=RPNM(JGL,NPMS(KM)+JN)
+    ENDDO
+  ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       2.       READ LEGENDRE POLONOMIALS.
 !                 --------------------------
 
-      ELSE
-        ILEN=0
-        IBUF=0
-        IREC=KM+1
-        CALL MIOREAD(NIOLPOL,IREC,ILEN,IBUF,'WAIT')
+ELSE
+  ILEN=0
+  IBUF=0
+  IREC=KM+1
+  CALL MIOREAD(NIOLPOL,IREC,ILEN,IBUF,'WAIT')
 
 !*       2.1      COPY INTO WORK SPACE.
 
-        IC=(NTMAX-NSMAX)*(NDGNH-ISL+1)
-        DO JN=1,NSMAX-KM+2
-          DO JGL=ISL,NDGNH
-            IC=IC+1
-            PLEPO(JGL,JN)=PLPBUF(IC,IBUF)
-          ENDDO
-        ENDDO
-        ICOUNT = MIODONE(NIOLPOL,IREC)
-      ENDIF
+  IC=(NTMAX-NSMAX)*(NDGNH-ISL+1)
+  DO JN=1,NSMAX-KM+2
+    DO JGL=ISL,NDGNH
+      IC=IC+1
+      PLEPO(JGL,JN)=PLPBUF(IC,IBUF)
+    ENDDO
+  ENDDO
+  ICOUNT = MIODONE(NIOLPOL,IREC)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRLE1AD
+RETURN
+END SUBROUTINE PRLE1AD
+
 

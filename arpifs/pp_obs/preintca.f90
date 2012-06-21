@@ -1,4 +1,4 @@
-      SUBROUTINE PREINTCA(KDLEN,KSET,PCLWF,PCIWF,PCCF)
+SUBROUTINE PREINTCA(KDLEN,KSET,PCLWF,PCIWF,PCCF)
 
 !****  PREINTCA  - ADJOINT OF PREPARATION OF THE VERTICAL INTERPOLATION
 
@@ -39,23 +39,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMMVO   , ONLY :
-     &            GOMCLW   ,GOMCIW   ,GOMCC    ,
-     &            GSMCLW   ,GSMCIW   ,GSMCC    ,
-     &            LGOMCLW  ,LGOMCIW  ,LGOMCC   ,
-     &            LGSMCLW  ,LGSMCIW  ,LGSMCC
-      USE YOMOBA   , ONLY : MAPOMM
-      USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
-      USE YOMCOCTP , ONLY : NSATEM
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      INTEGER, INTENT(IN) :: KSET,KDLEN
-      REAL PCLWF   (KDLEN,  NFLEVG  )
-     &    ,PCIWF   (KDLEN,  NFLEVG  )
-     &    ,PCCF    (KDLEN,  NFLEVG  )
-      INTEGER IOBSTYPE,IABNOB,IPOSM
-     &       ,JOBS,JLEV
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMMVO   , ONLY :&
+            &GOMCLW   ,GOMCIW   ,GOMCC    ,&
+            &GSMCLW   ,GSMCIW   ,GSMCC    ,&
+            &LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+            &LGSMCLW  ,LGSMCIW  ,LGSMCC
+USE YOMOBA   , ONLY : MAPOMM
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+USE YOMCOCTP , ONLY : NSATEM
+
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN) :: KSET,KDLEN
+REAL_B :: PCLWF   (KDLEN,  NFLEVG  )&
+    &,PCIWF   (KDLEN,  NFLEVG  )&
+    &,PCCF    (KDLEN,  NFLEVG  )
+INTEGER_M :: IOBSTYPE,IABNOB,IPOSM,JOBS,JLEV
 
 !     ------------------------------------------------------------------
 !*
@@ -63,42 +66,36 @@
 !        1.       ADJOINT OF INTERPOLATION PREPARATION
 !                 ------------------------------------
 
-      IOBSTYPE = MOD(MTYPOB(KSET),100)
+IOBSTYPE = MOD(MTYPOB(KSET),100)
 
 !*          1.1   STORE THE GRADIENT IN GOM. TABLES BY OVERWRITING THEM
 
-      DO JOBS = 1,MLNSET(KSET)
-        IABNOB = MABNOB(JOBS,KSET)
-        IPOSM = MAPOMM(IABNOB)
+DO JOBS = 1,MLNSET(KSET)
+  IABNOB = MABNOB(JOBS,KSET)
+  IPOSM = MAPOMM(IABNOB)
 
 !*          1.1.1 FILL OUT THE GRAD, TABLES
 
-        IF(IOBSTYPE.NE.NSATEM) THEN
-          DO JLEV = 1,NFLEVG
-            IF(LGOMCLW) GOMCLW(JLEV,IPOSM) =
-     &                  GOMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
-            IF(LGOMCIW) GOMCIW(JLEV,IPOSM) =
-     &                  GOMCIW(JLEV,IPOSM)+PCIWF(JOBS,JLEV)
-            IF(LGOMCC)  GOMCC (JLEV,IPOSM) =
-     &                  GOMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
-          ENDDO
-        ELSE
-          DO JLEV = 1,NFLEVG
-            IF(LGSMCLW) GSMCLW(JLEV,IPOSM) =
-     &                  GSMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
-            IF(LGSMCIW) GSMCIW(JLEV,IPOSM) =
-     &                  GSMCIW(JLEV,IPOSM)+PCIWF(JOBS,JLEV)
-            IF(LGSMCC)  GSMCC (JLEV,IPOSM) =
-     &                  GSMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
-          ENDDO
-        ENDIF
+  IF(IOBSTYPE /= NSATEM) THEN
+    DO JLEV = 1,NFLEVG
+      IF(LGOMCLW) GOMCLW(JLEV,IPOSM) =GOMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
+      IF(LGOMCIW) GOMCIW(JLEV,IPOSM) =GOMCIW(JLEV,IPOSM)+PCIWF(JOBS,JLEV)
+      IF(LGOMCC)  GOMCC (JLEV,IPOSM) =GOMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
+    ENDDO
+  ELSE
+    DO JLEV = 1,NFLEVG
+      IF(LGSMCLW) GSMCLW(JLEV,IPOSM) =GSMCLW(JLEV,IPOSM)+PCLWF(JOBS,JLEV)
+      IF(LGSMCIW) GSMCIW(JLEV,IPOSM) =GSMCIW(JLEV,IPOSM)+PCIWF(JOBS,JLEV)
+      IF(LGSMCC)  GSMCC (JLEV,IPOSM) =GSMCC (JLEV,IPOSM)+PCCF (JOBS,JLEV)
+    ENDDO
+  ENDIF
 
-      ENDDO
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PREINTCA
+RETURN
+END SUBROUTINE PREINTCA

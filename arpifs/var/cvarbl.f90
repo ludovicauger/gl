@@ -1,4 +1,4 @@
-      SUBROUTINE CVARBL(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT)
+SUBROUTINE CVARBL(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT)
 
 !**** *CVARBL*    - TRANSFORMATION OF MODEL FIELDS AND SPLIT INTO
 !                  HOUGH MODES
@@ -58,30 +58,39 @@
 !        L. Isaksen    96-04-04   Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
-      USE YOMJG    , ONLY : LINBAL   ,LNOQ     ,LSUBFG   ,LJGUTRP  ,
-     &            LJGG     ,LJGR     ,LJGU
-      USE YOMNMIA  , ONLY : NVMODF1  ,NVMODJB  ,NVMODJBPP,LTIDEDG  ,
-     &            LINITER  ,LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,
-     &            LIFILT
-      USE YOMMP    , ONLY : NUMVMOJB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
+USE YOMJG    , ONLY : LINBAL   ,LNOQ     ,LSUBFG   ,LJGUTRP  ,&
+            &LJGG     ,LJGR     ,LJGU
+USE YOMNMIA  , ONLY : NVMODF1  ,NVMODJB  ,NVMODJBPP,LTIDEDG  ,&
+            &LINITER  ,LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,&
+            &LIFILT
+USE YOMMP    , ONLY : NUMVMOJB
 
 
-      REAL PRVOR(NFLEVL,NSPEC2),PRDIV(NFLEVL,NSPEC2)
-      REAL PRT(NFLEVL,NSPEC2)
-      REAL PGVOR(NFLEVL,NSPEC2),PGDIV(NFLEVL,NSPEC2)
-      REAL PGT(NFLEVL,NSPEC2)
+IMPLICIT NONE
 
-      INTERFACE
+
+
+REAL_B :: PRVOR(NFLEVL,NSPEC2),PRDIV(NFLEVL,NSPEC2)
+REAL_B :: PRT(NFLEVL,NSPEC2)
+REAL_B :: PGVOR(NFLEVL,NSPEC2),PGDIV(NFLEVL,NSPEC2)
+REAL_B :: PGT(NFLEVL,NSPEC2)
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFILT, LLGPROJ, LLNITER, LLNOQ, LLNPROJ,&
+           &LLRPROJ, LLTDEDG, LLTOUCHQ
+
+
+INTERFACE
 #include "swapvdt.h"
-      END INTERFACE
+END INTERFACE
 
-      LJGG=.FALSE.
-      LJGR=.FALSE.
-      LJGU=.FALSE.
+LJGG=.FALSE.
+LJGR=.FALSE.
+LJGU=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -95,14 +104,14 @@
 !*          COMPUTE THE DIFFERENCE BETWEEN THE FIRST GUESS (SP7)
 !*          AND CONTROL VARIABLE (SP3), RESULT IN SP3.
 
-      IF (LSUBFG) CALL TRJDIFS
+IF (LSUBFG) CALL TRJDIFS
 
 !     ------------------------------------------------------------------
 
 !*    2.    CONVERT FROM TEMPERATURE AND ln(Ps) TO P
 !           ----------------------------------------
 
-      CALL CVARU2
+CALL CVARU2
 
 !     ------------------------------------------------------------------
 
@@ -113,59 +122,58 @@
 !*    3.1   Save original NMI settings
 !           --------------------------
 
-      LLNITER = LINITER
-      LLNPROJ = LNPROJ
-      LLRPROJ = LRPROJ
-      LLGPROJ = LGPROJ
-      LLTDEDG = LTIDEDG
-      LLFILT  = LIFILT
+LLNITER = LINITER
+LLNPROJ = LNPROJ
+LLRPROJ = LRPROJ
+LLGPROJ = LGPROJ
+LLTDEDG = LTIDEDG
+LLFILT  = LIFILT
 
 !*    3.2   SET SWITCHES FOR PROJECTION
 !           ---------------------------
 
-      LFLTBAL = .TRUE.
-      LINITER = .FALSE.
-      LNPROJ  = .TRUE.
-      LTIDEDG = .FALSE.
-      LIFILT  = .FALSE.
+LFLTBAL = .TRUE.
+LINITER = .FALSE.
+LNPROJ  = .TRUE.
+LTIDEDG = .FALSE.
+LIFILT  = .FALSE.
 
 !*    3.3   Split fields
 !           ------------
 
 
-      CALL SPX2RG(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT,NVMODJB,NVMODJBPP,
-     &            NUMVMOJB)
+CALL SPX2RG(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT,NVMODJB,NVMODJBPP,NUMVMOJB)
 
 !*    3.4   Restore original NMI settings
 !           -----------------------------
 
-      LFLTBAL = .FALSE.
-      LINITER = LLNITER
-      LNPROJ  = LLNPROJ
-      LRPROJ  = LLRPROJ
-      LGPROJ  = LLGPROJ
-      LTIDEDG = LLTDEDG
-      LIFILT  = LLFILT
+LFLTBAL = .FALSE.
+LINITER = LLNITER
+LNPROJ  = LLNPROJ
+LRPROJ  = LLRPROJ
+LGPROJ  = LLGPROJ
+LTIDEDG = LLTDEDG
+LIFILT  = LLFILT
 
-      IF (LJGUTRP) THEN
-        SPVOR(:,:) = SPVOR(:,:) + PRVOR(:,:) + PGVOR(:,:)
-        SPDIV(:,:) = SPDIV(:,:) + PRDIV(:,:) + PGDIV(:,:)
-        SPT(:,:)   = SPT(:,:)   + PRT(:,:)   + PGT(:,:)
-      ENDIF
+IF (LJGUTRP) THEN
+  SPVOR(:,:) = SPVOR(:,:) + PRVOR(:,:) + PGVOR(:,:)
+  SPDIV(:,:) = SPDIV(:,:) + PRDIV(:,:) + PGDIV(:,:)
+  SPT(:,:)   = SPT(:,:)   + PRT(:,:)   + PGT(:,:)
+ENDIF
 
 !    -------------------------------------------------------------
 
 !*    4.    UNIVARIATE PART (if there is one)
 !           ---------------------------------
 
-      LJGU=.TRUE.
-      LLNOQ = LNOQ
-      IF (.NOT. (LINBAL .OR. NVMODF1.EQ.NFLEVG)
-     &    .OR. .NOT.LNOQ .OR.LJGUTRP          ) THEN
-        LLTOUCHQ=.FALSE.
-        CALL CVARU3(LLTOUCHQ)
-      ENDIF
-      LJGU=.FALSE.
+LJGU=.TRUE.
+LLNOQ = LNOQ
+IF (.NOT. (LINBAL .OR. NVMODF1 == NFLEVG)&
+    &.OR. .NOT.LNOQ .OR.LJGUTRP          ) THEN
+  LLTOUCHQ=.FALSE.
+  CALL CVARU3(LLTOUCHQ)
+ENDIF
+LJGU=.FALSE.
 
 !    -------------------------------------------------------------
 
@@ -175,21 +183,21 @@
 !*    5.1 SWAP SP3 AND ROSSBY ARRAYS
 !         ---------------------------
 
-      CALL SWAPVDT(SPVOR,SPDIV,SPT,PRVOR,PRDIV,PRT)
+CALL SWAPVDT(SPVOR,SPDIV,SPT,PRVOR,PRDIV,PRT)
 
 !*    5.2 TRANSFORM FROM X TO X'
 !         ----------------------
 
-      LJGR=.TRUE.
-      LLTOUCHQ=.FALSE.
-      LNOQ = .TRUE.
-      CALL CVARU3(LLTOUCHQ)
-      LJGR=.FALSE.
+LJGR=.TRUE.
+LLTOUCHQ=.FALSE.
+LNOQ = .TRUE.
+CALL CVARU3(LLTOUCHQ)
+LJGR=.FALSE.
 
 !*    5.3 SWAP BACK SP3 AND ROSSBY ARRAYS
 !         -------------------------------
 
-      CALL SWAPVDT(SPVOR,SPDIV,SPT,PRVOR,PRDIV,PRT)
+CALL SWAPVDT(SPVOR,SPDIV,SPT,PRVOR,PRDIV,PRT)
 
 !    -------------------------------------------------------------
 
@@ -199,24 +207,24 @@
 !*    6.1 SWAP SP3 AND GRAVITY ARRAYS
 !         ---------------------------
 
-      CALL SWAPVDT(SPVOR,SPDIV,SPT,PGVOR,PGDIV,PGT)
+CALL SWAPVDT(SPVOR,SPDIV,SPT,PGVOR,PGDIV,PGT)
 
 !*    6.2 TRANSFORM FROM X TO X'
 !         ----------------------
 
-      LJGG=.TRUE.
-      LLTOUCHQ=.FALSE.
-      LNOQ = .TRUE.
-      CALL CVARU3(LLTOUCHQ)
-      LNOQ = LLNOQ
-      LJGG=.FALSE.
+LJGG=.TRUE.
+LLTOUCHQ=.FALSE.
+LNOQ = .TRUE.
+CALL CVARU3(LLTOUCHQ)
+LNOQ = LLNOQ
+LJGG=.FALSE.
 
 !*    6.5 SWAP BACK SP3 AND GRAVITY ARRAYS
 !         --------------------------------
 
-      CALL SWAPVDT(SPVOR,SPDIV,SPT,PGVOR,PGDIV,PGT)
+CALL SWAPVDT(SPVOR,SPDIV,SPT,PGVOR,PGDIV,PGT)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CVARBL
+RETURN
+END SUBROUTINE CVARBL

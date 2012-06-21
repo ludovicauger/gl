@@ -1,4 +1,4 @@
-      SUBROUTINE ADDFGS
+SUBROUTINE ADDFGS
 
 !**** *ADDFGS* - Routine to ADD FIRST GUESS IN SPECTRAL SPACE TO
 !****             SP3 ARRAYS
@@ -37,13 +37,17 @@
 !        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
 !        Modified 98-07-06 E.Andersson  : TOVS control variable
 
-      USE YOMDIM   , ONLY : NFD2D
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
-      USE YOMVAR   , ONLY : LTOVSCV
-      USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
-      USE YOMANCS  , ONLY : RMDI
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
+USE YOMDIM   , ONLY : NFD2D
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+USE YOMVAR   , ONLY : LTOVSCV
+USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
+USE YOMANCS  , ONLY : RMDI
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -51,18 +55,17 @@
 !           --------------------------------------
 
 !     3-D FIELDS
-      SPA3(:,:,:) = SPA3(:,:,:) + SP7A3(:,:,:)
+SPA3(:,:,:) = SPA3(:,:,:) + SP7A3(:,:,:)
 
 !     2-D FIELDS
-      SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP7A2(:,1:NFD2D)
+SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP7A2(:,1:NFD2D)
 
 !     TOVS CONTROL VARIABLE
-      IF(LTOVSCV) THEN
-        WHERE(TOVSCVBG(:,:).NE.RMDI)
-     &      TOVSCVX(:,:)=TOVSCVX(:,:)+TOVSCVBG(:,:)
-      ENDIF
+IF(LTOVSCV) THEN
+  WHERE(TOVSCVBG(:,:) /= RMDI)TOVSCVX(:,:)=TOVSCVX(:,:)+TOVSCVBG(:,:)
+  ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ADDFGS
+  RETURN
+  END SUBROUTINE ADDFGS

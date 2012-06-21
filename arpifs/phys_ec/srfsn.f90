@@ -1,10 +1,10 @@
-      SUBROUTINE SRFSN(
-     &  KIDIA,KFDIA,KLON,
-     &  PTMST,
-     &  PSNM1M,
-     &  PCVS,PDHFQS,PSSFC,PSSFL,
-     &  PSN,
-     &  LDLAND)
+SUBROUTINE SRFSN(&
+  &KIDIA,KFDIA,KLON,&
+  &PTMST,&
+  &PSNM1M,&
+  &PCVS,PDHFQS,PSSFC,PSSFL,&
+  &PSN,&
+  &LDLAND)
 
 !**** *SRFSN* -  COMPUTES CHANGES IN THE SNOW DEPTH.
 
@@ -74,25 +74,45 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R
-      USE YOETHF   , ONLY : RHOH2O
-      USE YOESOIL  , ONLY : RQSNCR
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : R
+USE YOETHF   , ONLY : RHOH2O
+USE YOESOIL  , ONLY : RQSNCR
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
 
-      REAL PSNM1M(KLON)
-      REAL PCVS(KLON)     ,PDHFQS(KLON)    ,PSSFC(KLON)    ,
-     &     PSSFL(KLON)
-      REAL PSN(KLON)
-      LOGICAL LDLAND(KLON)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTMST
+
+REAL_B :: PSNM1M(KLON)
+REAL_B :: PCVS(KLON)     ,PDHFQS(KLON)    ,PSSFC(KLON)    ,PSSFL(KLON)
+REAL_B :: PSN(KLON)
+LOGICAL LDLAND(KLON)
 
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------
 
-      REAL ZPSFL(KLON)
+REAL_B :: ZPSFL(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONS1, ZDPSFL, ZQSNCR, ZTMST
+
 
 !     ------------------------------------------------------------------
 
@@ -102,14 +122,14 @@
 !*               PHYSICAL CONSTANTS.
 !                -------- ----------
 
-      ZQSNCR=RQSNCR
+ZQSNCR=RQSNCR
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
 
-      ZTMST=PTMST
+ZTMST=PTMST
 
-      ZCONS1=ZTMST/RHOH2O
+ZCONS1=ZTMST/RHOH2O
 
 !     ------------------------------------------------------------------
 
@@ -117,26 +137,26 @@
 !              ---- --------
 
 
-      DO JL=KIDIA,KFDIA
+DO JL=KIDIA,KFDIA
 
-        IF (LDLAND(JL)) THEN
+  IF (LDLAND(JL)) THEN
 
-          ZDPSFL=0.
-          IF (PSNM1M(JL)*ZQSNCR.LT.1.) THEN
-            ZDPSFL=ZCONS1*PDHFQS(JL)*ZQSNCR
-          ENDIF
-          ZPSFL(JL)=PSSFL(JL)+PSSFC(JL)+PCVS(JL)*PDHFQS(JL)
-          PSN(JL)=PSNM1M(JL)+ZCONS1*ZPSFL(JL)/(1.-.5*ZDPSFL)
+    ZDPSFL=_ZERO_
+    IF (PSNM1M(JL)*ZQSNCR < _ONE_) THEN
+      ZDPSFL=ZCONS1*PDHFQS(JL)*ZQSNCR
+    ENDIF
+    ZPSFL(JL)=PSSFL(JL)+PSSFC(JL)+PCVS(JL)*PDHFQS(JL)
+    PSN(JL)=PSNM1M(JL)+ZCONS1*ZPSFL(JL)/(_ONE_-_HALF_*ZDPSFL)
 
-        ELSE
+  ELSE
 
 !          SEA POINTS.
 
-          PSN(JL)=PSNM1M(JL)
-          ZPSFL(JL)=0.
-        ENDIF
+    PSN(JL)=PSNM1M(JL)
+    ZPSFL(JL)=_ZERO_
+  ENDIF
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE SRFSN
+RETURN
+END SUBROUTINE SRFSN

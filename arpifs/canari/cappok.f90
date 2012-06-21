@@ -1,4 +1,4 @@
-      SUBROUTINE CAPPOK
+SUBROUTINE CAPPOK
 !--------------------------------------------------------------------
 !  DK CAPPOK : Interface avec CARNAK gerant le balayage des boites
 !  ---------
@@ -19,18 +19,30 @@
 !                         YOMCMHDR
 !--------------------------------------------------------------------
 
-      USE PARDIMO  , ONLY : JPNOTP
-      USE YOMCT0   , ONLY : LMESSP   ,NPROC
-      USE QAPABO   , ONLY : JPBNBT
-      USE YOMCOCTP , ONLY : NSATEM
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-      USE QABOIT   , ONLY : MBOXK    ,MPROBO   ,MNBOBO
-      USE YOMCMHDR , ONLY : NCMNLV   ,NCMTLA   ,NCMSTD
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMANCS  , ONLY : RMDI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE PARDIMO  , ONLY : JPNOTP
+USE YOMCT0   , ONLY : LMESSP   ,NPROC
+USE QAPABO   , ONLY : JPBNBT
+USE YOMCOCTP , ONLY : NSATEM
+USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+USE QABOIT   , ONLY : MBOXK    ,MPROBO   ,MNBOBO
+USE YOMCMHDR , ONLY : NCMNLV   ,NCMTLA   ,NCMSTD
+USE YOMCT0   , ONLY : LELAM
+USE YOMLUN   , ONLY : NULOUT
+USE YOMANCS  , ONLY : RMDI
+
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAD, IBOX, IHALO, INBWAG, ISTD, JOBS, JTYP
+
 
 #include "fcobs.h"
 #include "qabitu.h"
@@ -39,41 +51,41 @@
 !  - 1 -  Boucle implicite sur les observations par boite et type
 !         -------------------------------------------------------
 
- 101  CONTINUE
+101 CONTINUE
 
-      IBOX = INCINT(MBOXK,1)
+IBOX = INCINT(MBOXK,1)
 
-      IF ( IBOX.LE.JPBNBT ) THEN
+IF ( IBOX <= JPBNBT ) THEN
 
-        DO JTYP = 1 , JPNOTP
+  DO JTYP = 1 , JPNOTP
 
-          DO JOBS = 1 , MNBOBO(IBOX,JTYP)
-            IAD    = MOBPNT(MPROBO(IBOX,JTYP)-1+JOBS)
-            INBWAG = INTREA(ROBSAR(IAD+NCMNLV))
+    DO JOBS = 1 , MNBOBO(IBOX,JTYP)
+      IAD    = MOBPNT(MPROBO(IBOX,JTYP)-1+JOBS)
+      INBWAG = INTREA(ROBSAR(IAD+NCMNLV))
 
 ! Dans le cas du distribue avec plus de 1 proc, on fait attention
 ! a ne pas prendre en compte les obs du halo:
-            IF (LMESSP.AND.(NPROC.GT.1)) THEN
-              ISTD = INTREA(ROBSAR(IAD+NCMSTD))
-              IHALO = KBITLU(ISTD,9,1)
-              IF (IHALO.EQ.1) CYCLE
-            ENDIF
-
-            IF (INBWAG.LT.1) THEN
-              WRITE(NULOUT,*) 'et oui ca existe!!!'
-            ELSE
-              IF (JTYP.EQ.NSATEM) INBWAG = INBWAG * 2
-              IF (LELAM.AND.ROBSAR(IAD+NCMTLA).EQ.RMDI) CYCLE
-              CALL CARNAK(ROBSAR(IAD+1),JTYP,INBWAG)
-            ENDIF
-
-          ENDDO
-
-        ENDDO
-
-        GOTO 101
+      IF (LMESSP.AND.(NPROC > 1)) THEN
+        ISTD = INTREA(ROBSAR(IAD+NCMSTD))
+        IHALO = KBITLU(ISTD,9,1)
+        IF (IHALO == 1) CYCLE
       ENDIF
 
+      IF (INBWAG < 1) THEN
+        WRITE(NULOUT,*) 'et oui ca existe!!!'
+      ELSE
+        IF (JTYP == NSATEM) INBWAG = INBWAG * 2
+        IF (LELAM.AND.ROBSAR(IAD+NCMTLA) == RMDI) CYCLE
+        CALL CARNAK(ROBSAR(IAD+1),JTYP,INBWAG)
+      ENDIF
+
+    ENDDO
+
+  ENDDO
+
+  GOTO 101
+ENDIF
+
 !-----------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CAPPOK
+RETURN
+END SUBROUTINE CAPPOK

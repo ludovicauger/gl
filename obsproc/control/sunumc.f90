@@ -1,4 +1,4 @@
-      SUBROUTINE SUNUMC(KOUT,LDRNAML)
+SUBROUTINE SUNUMC(KOUT,LDRNAML)
 
 !**** SUBROUTINE SUNUMC - SET NUMERICAL CONSTANTS
 
@@ -31,23 +31,37 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNUMC  , ONLY : NOBITS   ,NOBYTES  ,NCMBYTES ,NTMPLC   ,
-     &            NSATMC   ,NMDX     ,NMDI     ,NMDISIM  ,MBLOLN   ,
-     &            NBITS    ,NI4CON   ,NCURCEN  ,NNEXCEN  ,NHOUPDAY ,
-     &            NMINPHOU ,NSECPMIN ,NDAYFINH ,RPI      ,RADIANS  ,
-     &            RDEGREE  ,REARTH   ,OMEGA    ,RG       ,RPAPM    ,
-     &            RKELVN   ,RT0      ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            RRD      ,RRV      ,RMDB     ,RMDI     ,RMDISIM  ,
-     &            RUPMLIM  ,RDWMLIM  ,EPSMAC   ,EPSBUFR  ,RDAYPYEA ,
-     &            RHOUPDAY ,RMINPHOU ,RSECPMIN ,RDAYFINH ,RREDPERR ,
-     &            RREDPEW1 ,RREDPEW2 ,RGWOSW   ,RAIRDEN  ,RSHPCO   ,
-     &            RSINAG   ,RCOSAG   ,RNLATLIM ,RSLATLIM ,RWLONLIM ,
-     &            RELONLIM ,RTIMDIFL ,RALPHA   ,RBETA    ,RGAMA
-      USE YOMSORT  , ONLY : NMODE    ,NWORKL   ,NRECLN   ,NKEYLN   ,
-     &            NRADIX
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMNUMC  , ONLY : NOBITS   ,NOBYTES  ,NCMBYTES ,NTMPLC   ,&
+            &NSATMC   ,NMDX     ,NMDI     ,NMDISIM  ,MBLOLN   ,&
+            &NBITS    ,NI4CON   ,NCURCEN  ,NNEXCEN  ,NHOUPDAY ,&
+            &NMINPHOU ,NSECPMIN ,NDAYFINH ,RPI      ,RADIANS  ,&
+            &RDEGREE  ,REARTH   ,OMEGA    ,RG       ,RPAPM    ,&
+            &RKELVN   ,RT0      ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &RRD      ,RRV      ,RMDB     ,RMDI     ,RMDISIM  ,&
+            &RUPMLIM  ,RDWMLIM  ,EPSMAC   ,EPSBUFR  ,RDAYPYEA ,&
+            &RHOUPDAY ,RMINPHOU ,RSECPMIN ,RDAYFINH ,RREDPERR ,&
+            &RREDPEW1 ,RREDPEW2 ,RGWOSW   ,RAIRDEN  ,RSHPCO   ,&
+            &RSINAG   ,RCOSAG   ,RNLATLIM ,RSLATLIM ,RWLONLIM ,&
+            &RELONLIM ,RTIMDIFL ,RALPHA   ,RBETA    ,RGAMA
+USE YOMSORT  , ONLY : NMODE    ,NWORKL   ,NRECLN   ,NKEYLN   ,NRADIX
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KOUT
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDRNAML
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOFF, JS0, JS1, JS2
+
+
 
 !*       1.       NUMERICAL CONSTANTS (FIRST ORDER)
 !                 ---------------------------------
@@ -59,9 +73,9 @@
 !*          1.1.1 NO. OF BITS/BYTES IN A COMPUTER WORD
 !                 AND MASKING CONSTANTS
 
-      NOBITS      =  32
-      NOBYTES     =   8
-      NCMBYTES    =   8
+NOBITS      =  32
+NOBYTES     =   8
+NCMBYTES    =   8
 
 !*          1.1.2 OVERWRITE VALUES
 
@@ -69,138 +83,138 @@
 
 !*          1.1.3 MASKING CONSTANTS
 
-      DO JS0 = 1    , NOBITS
-        NBITS  (JS0   ) = 0
-      ENDDO
+DO JS0 = 1    , NOBITS
+  NBITS  (JS0   ) = 0
+ENDDO
 
-      DO JS1 = 0    , NOBITS-1
-        IOFF = JS1
-        DO JS2 = IOFF , NOBITS-1
-          NBITS  (JS2+1) = IBSET(NBITS  (JS2+1),JS1)
-        ENDDO
-      ENDDO
+DO JS1 = 0    , NOBITS-1
+  IOFF = JS1
+  DO JS2 = IOFF , NOBITS-1
+    NBITS  (JS2+1) = IBSET(NBITS  (JS2+1),JS1)
+  ENDDO
+ENDDO
 
 !*          1.2   MATHEMATICAL/PHYSICAL CONSTANTS
 
-      RPI    =2.*ASIN(1.)
-      RADIANS=RPI/180.
-      RDEGREE=180./RPI
-      RG     =  9.80665
-      REARTH =  6.371E6
-      OMEGA  =   .7292E-4
-      RPAPM  =  1.225
+RPI    =_TWO_*ASIN(_ONE_)
+RADIANS=RPI/180._JPRB
+RDEGREE=180._JPRB/RPI
+RG     =  9.80665_JPRB
+REARTH =  6.371E6_JPRB
+OMEGA  =   .7292E-4_JPRB
+RPAPM  =  1.225_JPRB
 
-      RKELVN =273.16
-      RT0    =273.16
-      RRD    =287.0597
-      RRV    =461.5250
-      RTT=RT0
-      R2ES=611.21*RRD/RRV
-      R3LES=17.502
-      R3IES=22.587
-      R4LES=32.19
-      R4IES=-0.7
-      RTWAT=RTT
-      RTICE=RTT-23.
+RKELVN =273.16_JPRB
+RT0    =273.16_JPRB
+RRD    =287.0597_JPRB
+RRV    =461.5250_JPRB
+RTT=RT0
+R2ES=611.21_JPRB*RRD/RRV
+R3LES=17.502_JPRB
+R3IES=22.587_JPRB
+R4LES=32.19_JPRB
+R4IES=-0.7_JPRB
+RTWAT=RTT
+RTICE=RTT-23._JPRB
 
 !*          1.3   MISSING INDICATORS
 
-      RMDB   =1.7E38
-      NMDX   =9999999
+RMDB   =1.7E38_JPRB
+NMDX   =9999999
 !     NMDI   =2**31-1
-      NMDI   =2147483647
-      RMDI   =-NMDI
-      RMDISIM=-99999.
-      NMDISIM=-99999
+NMDI   =2147483647
+RMDI   =-NMDI
+RMDISIM=-99999._JPRB
+NMDISIM=-99999
 #ifdef CRAY
-      RMDIOCM=-1.E321
-      NMDIOCM=37777777777777777777B
+RMDIOCM=-1.E321_JPRB
+NMDIOCM=37777777777777777777B
 #endif
 
 !*          1.4   MBLOLN - UNBLOCKED I/O BLOCK LENGTH
 
-      MBLOLN =512
+MBLOLN =512
 
 !*          1.5   EPSMAC - MACHINE PRECISION
 
-      EPSMAC =1.E-14
+EPSMAC =1.E-14_JPRB
 
 !*          1.6   EPSBUFR- BUFR EPS
 
-      EPSBUFR=1.E-10
-      RUPMLIM = RMDB+EPSBUFR
-      RDWMLIM = RMDB-EPSBUFR
+EPSBUFR=1.E-10_JPRB
+RUPMLIM = RMDB+EPSBUFR
+RDWMLIM = RMDB-EPSBUFR
 
 !*          1.7   CORRELATION TYPE NUMBERS
 
-      NTMPLC=      1 
-      NSATMC=      2 
+NTMPLC=      1
+NSATMC=      2
 
 !*          1.8   DEFINE NI4CON
 
-      NI4CON( 1) = 1
-      NI4CON( 2) = 2
-      NI4CON( 3) = 4
-      NI4CON( 4) = 5
+NI4CON( 1) = 1
+NI4CON( 2) = 2
+NI4CON( 3) = 4
+NI4CON( 4) = 5
 
 !*          1.9   SORTING PARAMETERS
 
-      NMODE =      0
-      NWORKL=  65537
-      NRECLN=      2
-      NKEYLN=      8
-      NRADIX=      2
+NMODE =      0
+NWORKL=  65537
+NRECLN=      2
+NKEYLN=      8
+NRADIX=      2
 
 !*          1.10  TIME CONSTANTS
 
-      NCURCEN = 1900
-      NNEXCEN = 2000
-      RDAYPYEA=  365.2425
-      RHOUPDAY=   24.
-      NHOUPDAY=   24
-      RMINPHOU=   60.
-      NMINPHOU=   60
-      RSECPMIN=   60.
-      NSECPMIN=   60
-      RDAYFINH=    6.
-      NDAYFINH=    6
+NCURCEN = 1900
+NNEXCEN = 2000
+RDAYPYEA=  365.2425_JPRB
+RHOUPDAY=   24._JPRB
+NHOUPDAY=   24
+RMINPHOU=   60._JPRB
+NMINPHOU=   60
+RSECPMIN=   60._JPRB
+NSECPMIN=   60
+RDAYFINH=    6._JPRB
+NDAYFINH=    6
 
 !*          1.11  PERSISTENCE ERROR REDUCTION FACTOR AND WEIGHTS
 
-      RREDPERR=    6.
-      RREDPEW1=    4.
-      RREDPEW2=    2.
+RREDPERR=    6._JPRB
+RREDPEW1=    4._JPRB
+RREDPEW2=    _TWO_
 
 !*          1.12  RATIO OF GEOSTROPHIC TO SURFACE WIND OVER SEA,
 !                 DENSITY OF AIR AND CONSTANT FOR SHIP TENDENCY
 !                 CORECTION
 
-      RGWOSW  =    1.25
-      RAIRDEN =    0.11 
-      RSHPCO  =    2.*RGWOSW*RAIRDEN*OMEGA
+RGWOSW  =    1.25_JPRB
+RAIRDEN =    0.11_JPRB
+RSHPCO  =    _TWO_*RGWOSW*RAIRDEN*OMEGA
 
 !*          1.13  SIN AND COS OF ANGLE BETWEEN ACTUAL AND GEOSTROPHIC
 !                 WINDS
 
-      RSINAG  =    0.34
-      RCOSAG  =    0.94
+RSINAG  =    0.34_JPRB
+RCOSAG  =    0.94_JPRB
 
 !*          1.14  LAT./LON LIMITS
 
-      RNLATLIM=   90.00+EPSMAC
-      RSLATLIM=  -90.00-EPSMAC
-      RWLONLIM= -180.00-EPSMAC
-      RELONLIM=  180.00+EPSMAC
+RNLATLIM=   90.00_JPRB+EPSMAC
+RSLATLIM=  -90.00_JPRB-EPSMAC
+RWLONLIM= -180.00_JPRB-EPSMAC
+RELONLIM=  180.00_JPRB+EPSMAC
 
 !*          1.15  TIME LIMITS
 
-      RTIMDIFL=  180.+EPSMAC
+RTIMDIFL=  180._JPRB+EPSMAC
 
 !*          1.16  CONVERGENCE TEST COOEFICIENTS
 
-      RALPHA   = 0.1
-      RBETA    = 1.0
-      RGAMA    = 0.0
+RALPHA   = 0.1_JPRB
+RBETA    = _ONE_
+RGAMA    = _ZERO_
 
 !*
 !-----------------------------------------------------------------------
@@ -208,21 +222,21 @@
 !        2.       OVERWRITE SOME VALUES
 !                 ---------------------
 
-      IF(LDRNAML)   THEN
-        CALL READNL('NAMNUMC')
-      ENDIF
+IF(LDRNAML)   THEN
+  CALL READNL('NAMNUMC')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.       SETUP DONE
 !                 ----------
 
-      WRITE(KOUT,'(''0NUMERICAL CONSTANTS SETUP'')')
+WRITE(KOUT,'(''0NUMERICAL CONSTANTS SETUP'')')
 !*
 !-----------------------------------------------------------------------
 
 !        4.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUNUMC
+RETURN
+END SUBROUTINE SUNUMC

@@ -1,5 +1,5 @@
 #if defined(INT_VERSION)
-#define GENERIC_TYPE     INTEGER
+#define GENERIC_TYPE     INTEGER(KIND=JPIM)
 #define GENERIC_DTYPE    1
 #define GENERIC_SUBNAME  int_collect
 #define GENERIC_SUBNAME2 int_collect2
@@ -7,7 +7,7 @@
 #endif
 
 #if defined(REAL_VERSION)
-#define GENERIC_TYPE     REAL
+#define GENERIC_TYPE     REAL(KIND=JPIB)
 #define GENERIC_DTYPE    2
 #define GENERIC_SUBNAME  real_collect
 #define GENERIC_SUBNAME2 real_collect2
@@ -15,253 +15,260 @@
 #endif
 
 #if defined(DP_VERSION)
-#define GENERIC_TYPE    DOUBLE PRECISION
+#define GENERIC_TYPE     REAL(KIND=JPIH)
 #define GENERIC_DTYPE   3
 #define GENERIC_SUBNAME  dp_collect
 #define GENERIC_SUBNAME2 dp_collect2
 #define GENERIC_SIZE    sizeof_dp
 #endif
 
-      SUBROUTINE GENERIC_SUBNAME(log_io,
-     $     v, dim1_v, len_v, 
-     $     k_vstart, local_len_v,
-     $     pseudo_root)
+SUBROUTINE GENERIC_SUBNAME(log_io,&
+    &v, dim1_v, len_v, &
+    &k_vstart, local_len_v,&
+    &pseudo_root)
 
-      implicit none
-      integer, intent(in)    :: log_io, pseudo_root
-      integer, intent(in)    :: dim1_v, len_v, k_vstart
-      integer, intent(inout) :: local_len_v
-      GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, intent(in)    :: log_io, pseudo_root
+INTEGER_M, intent(in)    :: dim1_v, len_v, k_vstart
+INTEGER_M, intent(inout) :: local_len_v
+GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
+
 ! === END OF INTERFACE BLOCK ===
+INTERFACE
+SUBROUTINE GENERIC_SUBNAME2(log_io,&
+       &v, dim1_v, len_v, &
+       &k_vstart, local_len_v,&
+       &pseudo_root)
 
-      INTERFACE
-         SUBROUTINE GENERIC_SUBNAME2(log_io,
-     $        v, dim1_v, len_v, 
-     $        k_vstart, local_len_v,
-     $        pseudo_root)
-         
-         integer, intent(in)    :: log_io, pseudo_root
-         integer, intent(in)    :: dim1_v, len_v, k_vstart
-         integer, intent(inout) :: local_len_v
-         GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
-         END SUBROUTINE GENERIC_SUBNAME2
+#include "tsmbkind.h"
+
+INTEGER_M, intent(in)    :: log_io, pseudo_root
+INTEGER_M, intent(in)    :: dim1_v, len_v, k_vstart
+INTEGER_M, intent(inout) :: local_len_v
+GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
+END SUBROUTINE GENERIC_SUBNAME2
 #include "init_common.h"
-      END INTERFACE
+END INTERFACE
 
-      integer error_code
+INTEGER_M :: error_code
 
-c--   Initialize important parts of OBSORT's  "yomparallel"
-c     if SETUP_OBSORT() haven't been (accidentally?) taken place
-c     However, MPE_INIT() will not be repeated there!
-      call INIT_COMMON(-1,'PARPROC')
+!--   Initialize important parts of OBSORT's  "yomparallel"
+!     if SETUP_OBSORT() haven't been (accidentally?) taken place
+!     However, MPE_INIT() will not be repeated there!
+call INIT_COMMON(-1,'PARPROC')
 
-c--   To get more accurate timings from the actual worker routine
-c     call barrier first. 
-c     It will eliminate all spin wait times that would otherwise
-c     become part of the worker routine time.
+!--   To get more accurate timings from the actual worker routine
+!     call barrier first. 
+!     It will eliminate all spin wait times that would otherwise
+!     become part of the worker routine time.
 
-      call MPE_BARRIER(error_code)
+call MPE_BARRIER(error_code)
 
-      call GENERIC_SUBNAME2(log_io,
-     $        v, dim1_v, len_v, 
-     $        k_vstart, local_len_v,
-     $        pseudo_root)
+call GENERIC_SUBNAME2(log_io,&
+       &v, dim1_v, len_v, &
+       &k_vstart, local_len_v,&
+       &pseudo_root)
 
-      END SUBROUTINE GENERIC_SUBNAME
+END SUBROUTINE GENERIC_SUBNAME
 
-c--   Worker routine
+!--   Worker routine
 
-      SUBROUTINE GENERIC_SUBNAME2(log_io,
-     $     v, dim1_v, len_v, 
-     $     k_vstart, local_len_v,
-     $     pseudo_root)
+SUBROUTINE GENERIC_SUBNAME2(log_io,&
+    &v, dim1_v, len_v, &
+    &k_vstart, local_len_v,&
+    &pseudo_root)
 
-      USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLEN
-      USE yomsizeof, ONLY   : GENERIC_SIZE
+#include "tsmbkind.h"
+USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,MAX_MSGLEN
+USE yomsizeof, ONLY   : GENERIC_SIZE
 
-      implicit none
-      integer, intent(in)    :: log_io, pseudo_root
-      integer, intent(in)    :: dim1_v, len_v, k_vstart
-      integer, intent(inout) :: local_len_v
-      GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
+
+INTEGER_M, intent(in)    :: log_io, pseudo_root
+INTEGER_M, intent(in)    :: dim1_v, len_v, k_vstart
+INTEGER_M, intent(inout) :: local_len_v
+GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
+
 ! === END OF INTERFACE BLOCK ===
-
-      INTERFACE
+INTERFACE
 #include "optimal_msglen.h"
-      END INTERFACE
+END INTERFACE
 
-      integer datatype
-      parameter (datatype = GENERIC_DTYPE)
+INTEGER_M :: datatype
+parameter (datatype = GENERIC_DTYPE)
 
-      integer nsend_blocks, nrecv_blocks
-      integer nsend_len, nrecv_len
-      integer recv_count, recv_from, recv_tag, error_code
-      integer sb, rb, i, k
-      integer rootproc
-      integer, save :: msgtag = -2
-      integer msglen, kmax_msglen
-      logical LLdist
-      integer proposed_len, old_len
+INTEGER_M :: nsend_blocks, nrecv_blocks
+INTEGER_M :: nsend_len, nrecv_len
+INTEGER_M :: recv_count, recv_from, recv_tag, error_code
+INTEGER_M :: sb, rb, i, k
+INTEGER_M :: rootproc
+INTEGER_M, save :: msgtag = -2
+INTEGER_M :: msglen, kmax_msglen
+logical LLdist
+INTEGER_M :: proposed_len, old_len
 
-c
-c-----------------------------------------------------------------------
-c23456789012345678901234567890123456789012345678901234567890123456789012
-c        1         2         3         4         5         6         7
-c-----------------------------------------------------------------------
-c
 
-      if (nproc <= 1) return
+!-----------------------------------------------------------------------
+!23456789012345678901234567890123456789012345678901234567890123456789012
+!        1         2         3         4         5         6         7
+!-----------------------------------------------------------------------
 
-      LLdist = (pseudo_root == -1)
 
-      msgtag = GENERIC_DTYPE * 1500 + mod(msgtag + 2,1000)
+if (nproc <= 1) return
 
-      if (LLdist) then
-         rootproc = 1
-      else
-         rootproc = max(1,min(pseudo_root,nproc))
-      endif
+LLdist = (pseudo_root == -1)
 
-      proposed_len = size(v) * GENERIC_SIZE
+msgtag = GENERIC_DTYPE * 1500 + mod(msgtag + 2,1000)
 
-      CALL optimal_msglen(log_io, 
-     $     MAX_MSGLEN, proposed_len,
-     $     old_len)
+if (LLdist) then
+rootproc = 1
+else
+rootproc = max(1,min(pseudo_root,nproc))
+endif
 
-      write(log_io,*)'GLOBAL_COLLECT: MAX_MSGLEN=',
-     $     MAX_MSGLEN,' bytes'
+proposed_len = size(v) * GENERIC_SIZE
 
-      kmax_msglen = MAX_MSGLEN/GENERIC_SIZE
-      kmax_msglen = (kmax_msglen/dim1_v) * dim1_v
+CALL optimal_msglen(log_io, &
+    &MAX_MSGLEN, proposed_len,&
+    &old_len)
 
-      if (kmax_msglen < dim1_v) then
-         write(log_io,'(1x,a,i12,a)')
-     $        '*** Error in GLOBAL_COLLECT: '//
-     $        'Message buffer space too small (',
-     $        kmax_msglen,' words )'
-         write(log_io,*)'    Increase it to >= ',dim1_v,' words'
-         call endrun
-      endif
+write(log_io,*)'GLOBAL_COLLECT: MAX_MSGLEN=',&
+    &MAX_MSGLEN,' bytes'
 
-c-----------------------------------------------------------------------
+kmax_msglen = MAX_MSGLEN/GENERIC_SIZE
+kmax_msglen = (kmax_msglen/dim1_v) * dim1_v
 
-      if (myproc == rootproc) then
+if (kmax_msglen < dim1_v) then
+write(log_io,'(1x,a,i12,a)')&
+       &'*** Error in GLOBAL_COLLECT: '//&
+       &'Message buffer space too small (',&
+       &kmax_msglen,' words )'
+write(log_io,*)'    Increase it to >= ',dim1_v,' words'
+call endrun
+endif
 
-         nrecv_len    = (len_v - local_len_v) * dim1_v
-         write(log_io,*)'&&&    Receiving ',nrecv_len,' words'
+!-----------------------------------------------------------------------
 
-         do while ( local_len_v < len_v )
+if (myproc == rootproc) then
 
-            k = local_len_v + 1
+nrecv_len    = (len_v - local_len_v) * dim1_v
+write(log_io,*)'&&&    Receiving ',nrecv_len,' words'
 
-            CALL mpe_recv(
-     $           v(1,k), (len_v - local_len_v)*dim1_v,
-     $           datatype,
-     $           -1, msgtag,
-     $           0, 0, 0,
-     $           recv_count, recv_from, recv_tag,
-     $           error_code)
+do while ( local_len_v < len_v )
 
-            msglen = recv_count
-            nrecv_len = nrecv_len - msglen
-            local_len_v = local_len_v + msglen/dim1_v
+k = local_len_v + 1
 
-         enddo
+CALL mpe_recv(&
+          &v(1,k), (len_v - local_len_v)*dim1_v,&
+          &datatype,&
+          &-1, msgtag,&
+          &0, 0, 0,&
+          &recv_count, recv_from, recv_tag,&
+          &error_code)
 
-         if (local_len_v /= len_v) goto 9999
+msglen = recv_count
+nrecv_len = nrecv_len - msglen
+local_len_v = local_len_v + msglen/dim1_v
 
-         if (.not. LLdist) goto 100
+enddo
 
-         nsend_len    = len_v * dim1_v
-         nsend_blocks = (nsend_len + kmax_msglen - 1) / kmax_msglen
+if (local_len_v /= len_v) goto 9999
 
-         write(log_io,*)'&&& Broadcasting ',nsend_len,' words in ',
-     $        nsend_blocks,' blocks' 
+if (.not. LLdist) goto 100
 
-         k = 1
+nsend_len    = len_v * dim1_v
+nsend_blocks = (nsend_len + kmax_msglen - 1) / kmax_msglen
 
-         do sb=1,nsend_blocks
-            msglen = min(kmax_msglen, nsend_len)
+write(log_io,*)'&&& Broadcasting ',nsend_len,' words in ',&
+       &nsend_blocks,' blocks' 
 
-            CALL mpe_broadcast(
-     $           v(1,k), msglen,
-     $           datatype,
-     $           rootproc, msgtag + sb,
-     $           0, 0, 0,
-     $           error_code)
+k = 1
 
-            nsend_len = nsend_len - msglen
-            k = k + msglen/dim1_v
-         enddo
+do sb=1,nsend_blocks
+msglen = min(kmax_msglen, nsend_len)
 
-c-----------------------------------------------------------------------
-      else                      ! Not the rootproc
-c-----------------------------------------------------------------------
-         
-         nsend_len    =  local_len_v * dim1_v
-         nsend_blocks = (nsend_len + kmax_msglen - 1) / kmax_msglen
+CALL mpe_broadcast(&
+          &v(1,k), msglen,&
+          &datatype,&
+          &rootproc, msgtag + sb,&
+          &0, 0, 0,&
+          &error_code)
 
-         write(log_io,*)'&&&      Sending ',nsend_len,' words in ',
-     $        nsend_blocks,' blocks' 
+nsend_len = nsend_len - msglen
+k = k + msglen/dim1_v
+enddo
 
-         k = k_vstart + 1
-         do sb=1,nsend_blocks
-            msglen = min(kmax_msglen, nsend_len)
+!-----------------------------------------------------------------------
+else                      ! Not the rootproc
+!-----------------------------------------------------------------------
 
-            CALL mpe_send(
-     $           v(1,k), msglen,
-     $           datatype,
-     $           rootproc, msgtag,
-     $           0, 0, 0,
-     $           error_code)
+nsend_len    =  local_len_v * dim1_v
+nsend_blocks = (nsend_len + kmax_msglen - 1) / kmax_msglen
 
-            nsend_len = nsend_len - msglen
-            k = k + msglen/dim1_v
-         enddo
+write(log_io,*)'&&&      Sending ',nsend_len,' words in ',&
+       &nsend_blocks,' blocks' 
 
-         if (.not. LLdist) goto 100
+k = k_vstart + 1
+do sb=1,nsend_blocks
+msglen = min(kmax_msglen, nsend_len)
 
-         nrecv_len    = len_v * dim1_v
-         nrecv_blocks = (nrecv_len + kmax_msglen - 1) / kmax_msglen
+CALL mpe_send(&
+          &v(1,k), msglen,&
+          &datatype,&
+          &rootproc, msgtag,&
+          &0, 0, 0,&
+          &error_code)
 
-         write(log_io,*)'&&&    Receiving ',nrecv_len,' words in ',
-     $        nrecv_blocks,' blocks' 
+nsend_len = nsend_len - msglen
+k = k + msglen/dim1_v
+enddo
 
-         local_len_v = 0
-         do rb=1,nrecv_blocks
+if (.not. LLdist) goto 100
 
-            k = local_len_v + 1
+nrecv_len    = len_v * dim1_v
+nrecv_blocks = (nrecv_len + kmax_msglen - 1) / kmax_msglen
 
-            CALL mpe_recv(
-     $           v(1,k), (len_v - local_len_v)*dim1_v,
-     $           datatype,
-     $           rootproc, msgtag + rb,
-     $           0, 0, 0,
-     $           recv_count, recv_from, recv_tag,
-     $           error_code)
+write(log_io,*)'&&&    Receiving ',nrecv_len,' words in ',&
+       &nrecv_blocks,' blocks' 
 
-            msglen = recv_count
-            nrecv_len = nrecv_len - msglen
-            local_len_v = local_len_v + msglen/dim1_v
+local_len_v = 0
+do rb=1,nrecv_blocks
 
-         enddo
+k = local_len_v + 1
 
-         if (local_len_v /= len_v) goto 9999
+CALL mpe_recv(&
+          &v(1,k), (len_v - local_len_v)*dim1_v,&
+          &datatype,&
+          &rootproc, msgtag + rb,&
+          &0, 0, 0,&
+          &recv_count, recv_from, recv_tag,&
+          &error_code)
 
-      endif
+msglen = recv_count
+nrecv_len = nrecv_len - msglen
+local_len_v = local_len_v + msglen/dim1_v
 
- 100  continue
+enddo
 
-      MAX_MSGLEN = old_len
+if (local_len_v /= len_v) goto 9999
 
-      return
+endif
 
- 9999 continue
-      
-      write(log_io,*)'*** Error in GLOBAL_COLLECT: '//
-     $     'Wrong length of vector 2nd dim.=',
-     $     local_len_v,'; Expected=',
-     $     len_v
-      call endrun
+100  continue
 
-      END SUBROUTINE GENERIC_SUBNAME2
+MAX_MSGLEN = old_len
+
+return
+
+9999 continue
+
+write(log_io,*)'*** Error in GLOBAL_COLLECT: '//&
+    &'Wrong length of vector 2nd dim.=',&
+    &local_len_v,'; Expected=',&
+    &len_v
+call endrun
+
+END SUBROUTINE GENERIC_SUBNAME2

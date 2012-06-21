@@ -1,4 +1,4 @@
-      SUBROUTINE GAWLM(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
+SUBROUTINE GAWLM(PL,DDL,PW,PEPS,KN,KQUAD,KITER,PMOD)
 
 !**** *GAWLM* - Multi tasking interface to GAWL
 
@@ -45,27 +45,48 @@
 !        Ryad El Khatib    : 94-04-20 Remove unused comdecks pardim and yomdim
 !     ------------------------------------------------------------------
 
-      USE YOMMUL   , ONLY : M
+#include "tsmbkind.h"
+#include "hugekind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PL(KN),PW(KN),PMOD(KN)
-      INTEGER KITER(KN)
-      DOUBLEPRECISION DDL(KN)
+USE YOMMUL   , ONLY : M
+
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KN
+INTEGER_M :: KQUAD
+
+!     DUMMY REAL SCALARS
+REAL_B :: PEPS
+
+
+REAL_B :: PL(KN),PW(KN),PMOD(KN)
+INTEGER_M :: KITER(KN)
+REAL_H :: DDL(KN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGL, INS2
+
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER rows of latitude.
 !              ---------------------------
 
-      INS2=KN/2+MOD(KN,2)
- 100  CONTINUE
-      IGL=INCINT(M,1)
-      IF(IGL.LE.INS2) THEN
-        CALL GAWL(PL(IGL),DDL(IGL),PW(IGL)
-     &   ,PEPS,KN,KQUAD,KITER(IGL),PMOD(IGL))
-        GO TO 100
-      ENDIF
+INS2=KN/2+MOD(KN,2)
+100 CONTINUE
+IGL=INCINT(M,1)
+IF(IGL <= INS2) THEN
+  CALL GAWL(PL(IGL),DDL(IGL),PW(IGL),PEPS,KN,KQUAD,KITER(IGL),PMOD(IGL))
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GAWLM
+RETURN
+END SUBROUTINE GAWLM

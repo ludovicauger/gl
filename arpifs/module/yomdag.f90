@@ -1,7 +1,11 @@
-      MODULE YOMDAG
+MODULE YOMDAG
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -32,10 +36,10 @@
 
 !     ------------------------------------------------------------------
 
-      INTEGER NDATGU 
-      INTEGER NRESGU 
-      INTEGER NECHGU 
-      INTEGER NTYPGU 
+INTEGER_M :: NDATGU
+INTEGER_M :: NRESGU
+INTEGER_M :: NECHGU
+INTEGER_M :: NTYPGU
 
 !     ------------------------------------------------------------------
-      END MODULE YOMDAG
+END MODULE YOMDAG

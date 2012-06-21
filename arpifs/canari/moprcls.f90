@@ -1,4 +1,4 @@
-      SUBROUTINE MOPRCLS(KOBS,KBFL,KBRIL,PRPRO,KPOS,KCOUNT,KNJEC,PFPP)
+SUBROUTINE MOPRCLS(KOBS,KBFL,KBRIL,PRPRO,KPOS,KCOUNT,KNJEC,PFPP)
 !-----------------------------------------------------------------------
 !  DK MOPRCLS : Modification of the Observed Pressures and Calculation
 !  ----------   of the departures
@@ -17,30 +17,41 @@
 !              PFPP   : POST-PROCESSED VALUES
 !-----------------------------------------------------------------------
 
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMCMA   , ONLY : NMXNVO
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMCMBDY , ONLY : NCMRBPIO
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMDIMO  , ONLY : NMXLEN
+USE YOMCMA   , ONLY : NMXNVO
+USE YOMOBA   , ONLY : ROBSAR
+USE YOMCMBDY , ONLY : NCMRBPIO
 
-      REAL    PRPRO(NMXLEN,NMXNVO), PFPP(NMXLEN,NMXNVO), ZFPP(NMXNVO)
-      INTEGER KPOS(NMXLEN,NMXNVO), KCOUNT(NMXLEN), KNJEC(NMXLEN,NMXNVO)
 
-      INTEGER JNOB, IPOS, INOB
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBFL
+INTEGER_M :: KBRIL
+INTEGER_M :: KOBS
+
+
+
+REAL_B ::    PRPRO(NMXLEN,NMXNVO), PFPP(NMXLEN,NMXNVO), ZFPP(NMXNVO)
+INTEGER_M :: KPOS(NMXLEN,NMXNVO), KCOUNT(NMXLEN), KNJEC(NMXLEN,NMXNVO)
+
+INTEGER_M :: JNOB, IPOS, INOB
 !-----------------------------------------------------------------------
-      DO JNOB = 1, KCOUNT(KOBS)
-        IPOS = KPOS(KOBS,JNOB)
-        INOB = KNJEC(KOBS,JNOB)
-        ZFPP(JNOB) = PFPP(KOBS,INOB)
-        IF (.NOT. LECMWF)
-     &     ROBSAR(IPOS+KBFL+KBRIL+NCMRBPIO) = LOG(PRPRO(KOBS,INOB))
-      ENDDO
-      DO JNOB = 1, KCOUNT(KOBS)
-        PFPP(KOBS,JNOB) = ZFPP(JNOB)
-      ENDDO
+DO JNOB = 1, KCOUNT(KOBS)
+  IPOS = KPOS(KOBS,JNOB)
+  INOB = KNJEC(KOBS,JNOB)
+  ZFPP(JNOB) = PFPP(KOBS,INOB)
+  IF (.NOT. LECMWF)ROBSAR(IPOS+KBFL+KBRIL+NCMRBPIO) = LOG(PRPRO(KOBS,INOB))
+ENDDO
+DO JNOB = 1, KCOUNT(KOBS)
+  PFPP(KOBS,JNOB) = ZFPP(JNOB)
+ENDDO
 !-----------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE MOPRCLS
+RETURN
+END SUBROUTINE MOPRCLS
+
 

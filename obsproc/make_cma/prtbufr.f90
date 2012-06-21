@@ -1,7 +1,7 @@
-      SUBROUTINE PRTBUFR(KFIRST,KLAST,
-     &                   KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, 
-     &                   KTDLST,KTDLEN,KTDEXP,KTDEXL,
-     &                   PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
+SUBROUTINE PRTBUFR(KFIRST,KLAST,&
+                   &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, &
+                   &KTDLST,KTDLEN,KTDEXP,KTDEXL,&
+                   &PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
 
 !**** SUBROUTINE PRTBUFR - BUFR REPORT PRINT
 
@@ -60,42 +60,70 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
-     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,
-     &            NPCVALS
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDNAMES (NPELEM )
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDUNITS (NPELEM )
-
-!-----------------------------------------------------------------------
-
-      CHARACTER*(*)
-     & CDVALS  (NPCVALS)
+USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
+            &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,NPVALS   ,&
+            &NPCVALS
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+USE YOMIOD   , ONLY : NOUT
 
 
-!-----------------------------------------------------------------------
+IMPLICIT NONE
 
-      REAL
-     & PVALUES (NPVALS )
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KFIRST
+INTEGER_M :: KLAST
+INTEGER_M :: KTDEXL
+INTEGER_M :: KTDLEN
+
+CHARACTER*(*)CDNAMES (NPELEM )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KSUP   (NPSUP )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)
-     & ,KSEC2  (NPSEC2)   ,   KSEC3  (NPSEC3)    ,    KSEC4 (NPSEC4)
-     & ,KKEY   (NPKEY )
+CHARACTER*(*)CDUNITS (NPELEM )
 
-     & ,KTDLST (NPELEM)   ,   KTDEXP (NPELEM)
+!-----------------------------------------------------------------------
+
+CHARACTER*(*)CDVALS  (NPCVALS)
+
+
+!-----------------------------------------------------------------------
+
+REAL_B ::PVALUES (NPVALS )
+
+!-----------------------------------------------------------------------
+
+INTEGER_M ::&
+ &KSUP   (NPSUP )   ,   KSEC0  (NPSEC0)    ,    KSEC1 (NPSEC1)&
+ &,KSEC2  (NPSEC2)   ,   KSEC3  (NPSEC3)    ,    KSEC4 (NPSEC4)&
+ &,KKEY   (NPKEY )&
+
+ &,KTDLST (NPELEM)   ,   KTDEXP (NPELEM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -115,34 +143,34 @@
 
 !*          2.1    SECTION 0
 
-      CALL BUPRS0(KSEC0)
+CALL BUPRS0(KSEC0)
 
 !*          2.2    SECTION 1
 
-      CALL BUPRS1(KSEC1)
+CALL BUPRS1(KSEC1)
 
 !*          2.3    EXPAND AND PRINT REPORTS DATA BASE (RDB) KEY
 
-      CALL BUPRS2(KSUP,KKEY)
+CALL BUPRS2(KSUP,KKEY)
 
 !*          2.4    PRINT BUFR DESCRIPTORS
 
-      CALL BUPRS3(KSEC3,KTDLEN,KTDLST,KTDEXL,KTDEXP,NPELEM,CDNAMES)
+CALL BUPRS3(KSEC3,KTDLEN,KTDLST,KTDEXL,KTDEXP,NPELEM,CDNAMES)
 
 !*          2.5    PRINT BUFR DATA
-      IERR  =0
-      CALL BUPRT(0,KFIRST,KLAST,KDIM1,CDNAMES,CDUNITS,CDVALS,NPVALS,
-     &           PVALUES,KSUP,KSEC1,IERR)
-      IF(IERR.NE.0) THEN
-        WRITE(NOUT,'('' ERROR PRINTING VALUES'')')
-        WRITE(NOUT,'('' IERR = '',I10)') IERR
-        CALL ENDRUN
-      ENDIF
+IERR  =0
+CALL BUPRT(0,KFIRST,KLAST,KDIM1,CDNAMES,CDUNITS,CDVALS,NPVALS,&
+           &PVALUES,KSUP,KSEC1,IERR)
+IF(IERR /= 0) THEN
+  WRITE(NOUT,'('' ERROR PRINTING VALUES'')')
+  WRITE(NOUT,'('' IERR = '',I10)') IERR
+  CALL ABOR1('SUBROUTINE PRTBUFR')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PRTBUFR
+RETURN
+END SUBROUTINE PRTBUFR

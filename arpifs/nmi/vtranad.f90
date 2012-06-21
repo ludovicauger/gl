@@ -1,9 +1,11 @@
-      SUBROUTINE VTRANAD(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,
-     &                   PT,KVMOD,KSIGN,KMODE)
+SUBROUTINE VTRANAD(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,&
+                   &PT,KVMOD,KSIGN,KMODE)
 
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
 
 #ifdef DOC
 !**** *VTRANAD* - VERTICAL TRANSFORMS FOR NMI.ADJOINT
@@ -70,48 +72,59 @@
 !     ------------------------------------------------------------------
 
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KMODE
+INTEGER_M :: KSE
+INTEGER_M :: KSIGN
+INTEGER_M :: KSPEC2
+INTEGER_M :: KVMOD
+
+
 
 !     ------------------------------------------------------------------
 
-      REAL PVORDI(NFLEVG,KSPEC2), PDIVDI(NFLEVG,KSPEC2)
-      REAL PTDI(NFLEVG,KSPEC2), PSPDI(KSPEC2)
-      REAL PVOR(KSPEC2,NFLEVG), PDIV(KSPEC2,NFLEVG), PT(KSPEC2,NFLEVG)
+REAL_B :: PVORDI(NFLEVG,KSPEC2), PDIVDI(NFLEVG,KSPEC2)
+REAL_B :: PTDI(NFLEVG,KSPEC2), PSPDI(KSPEC2)
+REAL_B :: PVOR(KSPEC2,NFLEVG), PDIV(KSPEC2,NFLEVG), PT(KSPEC2,NFLEVG)
 
-      REAL ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
+REAL_B :: ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JM
+
 
 !     ------------------------------------------------------------------
 
 !*       0.    INITIALIZE LOCAL ARRAYS TO ZERO.
 !              --------------------------------
 
-      ZP(:,:)=0.
-      ZT(:,:)=0.
+ZP(:,:)=_ZERO_
+ZT(:,:)=_ZERO_
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM TO NORMAL MODE SPACE
 !              ------------------------------
 
 
-      IF (KSIGN.EQ.-1) THEN
+IF (KSIGN == -1) THEN
 
 !*       1.2   COMPUTE AND TRANSFORM 'P'
 
-        IF (KMODE.EQ.1) THEN
-          CALL MXMAOP(SIMI,NFLEVG,1,PT,KSPEC2,1,PTDI,1,NFLEVG,NFLEVG,
-     &                KVMOD,KSE)
-        ELSE
-          CALL MXMAOP(SIMI,NFLEVG,1,PT,KSPEC2,1,ZP,1,NFLEVG,NFLEVG,
-     &                KVMOD,KSE)
-          CALL SIGAMAD(1,NFLEVG,ZP,PTDI,PSPDI,KSE)
-        ENDIF
+  IF (KMODE == 1) THEN
+    CALL MXMAOP(SIMI,NFLEVG,1,PT,KSPEC2,1,PTDI,1,NFLEVG,NFLEVG,KVMOD,KSE)
+  ELSE
+    CALL MXMAOP(SIMI,NFLEVG,1,PT,KSPEC2,1,ZP,1,NFLEVG,NFLEVG,KVMOD,KSE)
+    CALL SIGAMAD(1,NFLEVG,ZP,PTDI,PSPDI,KSE)
+  ENDIF
 
 !*       1.1   VORTICITY AND DIVERGENCE
 
-        CALL MXMAOP(SIMI,NFLEVG,1,PDIV,KSPEC2,1,PDIVDI,1,NFLEVG,
-     &         NFLEVG,KVMOD,KSE)
-        CALL MXMAOP(SIMI,NFLEVG,1,PVOR,KSPEC2,1,PVORDI,1,NFLEVG,
-     &         NFLEVG,KVMOD,KSE)
+  CALL MXMAOP(SIMI,NFLEVG,1,PDIV,KSPEC2,1,PDIVDI,1,NFLEVG,NFLEVG,KVMOD,KSE)
+  CALL MXMAOP(SIMI,NFLEVG,1,PVOR,KSPEC2,1,PVORDI,1,NFLEVG,NFLEVG,KVMOD,KSE)
 
 
 !     ------------------------------------------------------------------
@@ -120,44 +133,41 @@
 !*       2.   TRANSFORM TO PHYSICAL SPACE
 !             ---------------------------
 
-      ELSEIF (KSIGN.EQ.+1) THEN
+ELSEIF (KSIGN == +1) THEN
 
 !*       2.2   COMPUTE T, PS
 
-        IF (KMODE.EQ.1) THEN
-          CALL MXMAOP(SIMO,NFLEVG,1,PTDI,1,NFLEVG,PT,KSPEC2,1,
-     &     KVMOD,NFLEVG,KSE)
-        ELSE
+  IF (KMODE == 1) THEN
+    CALL MXMAOP(SIMO,NFLEVG,1,PTDI,1,NFLEVG,PT,KSPEC2,1,KVMOD,NFLEVG,KSE)
+  ELSE
 
 !*        COMPUTE PS and T
 
-          CALL SITNUAD(1,NFLEVG,ZP,PTDI,PSPDI,KSE)
+    CALL SITNUAD(1,NFLEVG,ZP,PTDI,PSPDI,KSE)
 
 !*        COMPUTE (B)-1 P
 
-          CALL MXMAOP(SIMO,NFLEVG,1,ZP,1,NFLEVG,ZT,KSE,1,
-     &                KVMOD,NFLEVG,KSE)
+    CALL MXMAOP(SIMO,NFLEVG,1,ZP,1,NFLEVG,ZT,KSE,1,KVMOD,NFLEVG,KSE)
 
-          DO JM=1,KVMOD
-            DO JL=1,KSE
-              PT(JL,JM)=PT(JL,JM)+ZT(JL,JM)/SIVP(JM)
-              ZT(JL,JM)=0.
-            ENDDO
-          ENDDO
-        ENDIF
+    DO JM=1,KVMOD
+      DO JL=1,KSE
+        PT(JL,JM)=PT(JL,JM)+ZT(JL,JM)/SIVP(JM)
+        ZT(JL,JM)=_ZERO_
+      ENDDO
+    ENDDO
+  ENDIF
 
 !*       2.1   VORTICITY AND DIVERGENCE
 
-        CALL MXMAOP(SIMO,NFLEVG,1,PDIVDI,1,NFLEVG,PDIV,KSPEC2,1,
-     &         KVMOD,NFLEVG,KSE)
-        CALL MXMAOP(SIMO,NFLEVG,1,PVORDI,1,NFLEVG,PVOR,KSPEC2,1,
-     &         KVMOD,NFLEVG,KSE)
+  CALL MXMAOP(SIMO,NFLEVG,1,PDIVDI,1,NFLEVG,PDIV,KSPEC2,1,KVMOD,NFLEVG,KSE)
+  CALL MXMAOP(SIMO,NFLEVG,1,PVORDI,1,NFLEVG,PVOR,KSPEC2,1,KVMOD,NFLEVG,KSE)
 
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE VTRANAD
+RETURN
+END SUBROUTINE VTRANAD
+
 

@@ -1,81 +1,85 @@
-      MODULE YOESW
+MODULE YOESW
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOESW* - COEFFICIENTS FOR SHORTWAVE RADIATION TRANSFER
 !     ------------------------------------------------------------------
 
-      REAL APAD(4,3,7) 
-      REAL BPAD(4,3,7) 
-      REAL RRAY(4,6) 
-      REAL RSUN(4) 
-      REAL RPDH1 
-      REAL RPDU1 
-      REAL RPNH 
-      REAL RPNU 
-      REAL RSWCE(4) 
-      REAL RSWCP(4) 
-      REAL RTDH2O 
-      REAL RTDUMG 
-      REAL RTH2O 
-      REAL RTUMG 
-      REAL D(4,3) 
-      REAL RYFWCA(4) 
-      REAL RYFWCB(4) 
-      REAL RYFWCC(4) 
-      REAL RYFWCD(4) 
-      REAL RYFWCE(4) 
-      REAL RYFWCF(4) 
-      REAL REBCUA(4) 
-      REAL REBCUB(4) 
-      REAL REBCUC(4) 
-      REAL REBCUD(4) 
-      REAL REBCUE(4) 
-      REAL REBCUF(4) 
-      REAL REBCUG 
-      REAL REBCUH 
-      REAL REBCUI(6) 
-      REAL REBCUJ(6) 
-      REAL RASWCA(4) 
-      REAL RASWCB(4) 
-      REAL RASWCC(4) 
-      REAL RASWCD(4) 
-      REAL RASWCE(4) 
-      REAL RASWCF(4) 
-      REAL RSUSHE(4) 
-      REAL RSUSHF(4) 
-      REAL RSUSHH(4) 
-      REAL RSUSHK(4) 
-      REAL RSUSHA(4) 
-      REAL RSUSHG(4) 
-      REAL RSUSHFA(4) 
-      REAL RSUSHC 
-      REAL RSUSHD 
-      REAL REFFIA 
-      REAL REFFIB 
-      REAL RTIW 
-      REAL RRIW 
-      REAL RROMA(4) 
-      REAL RROMB(4) 
-      REAL RRASY(4) 
-      REAL RHSRA(4) 
-      REAL RHSRB(4) 
-      REAL RHSRC(4) 
-      REAL RHSRD(4) 
-      REAL RHSRE(4) 
-      REAL RHSRF(4) 
-      REAL RHSRTA 
-      REAL RHSRTB 
-      REAL RTAUA(4,5) 
-      REAL RPIZA(4,5) 
-      REAL RCGA(4,5) 
-      REAL RAER(5,5) 
-      REAL RSNOALB(4) 
-      REAL RSNOMEL(4) 
-      REAL RWEIGS(4) 
-      REAL RWEIGV(4) 
+REAL_B :: APAD(4,3,7)
+REAL_B :: BPAD(4,3,7)
+REAL_B :: RRAY(4,6)
+REAL_B :: RSUN(4)
+REAL_B :: RPDH1
+REAL_B :: RPDU1
+REAL_B :: RPNH
+REAL_B :: RPNU
+REAL_B :: RSWCE(4)
+REAL_B :: RSWCP(4)
+REAL_B :: RTDH2O
+REAL_B :: RTDUMG
+REAL_B :: RTH2O
+REAL_B :: RTUMG
+REAL_B :: D(4,3)
+REAL_B :: RYFWCA(4)
+REAL_B :: RYFWCB(4)
+REAL_B :: RYFWCC(4)
+REAL_B :: RYFWCD(4)
+REAL_B :: RYFWCE(4)
+REAL_B :: RYFWCF(4)
+REAL_B :: REBCUA(4)
+REAL_B :: REBCUB(4)
+REAL_B :: REBCUC(4)
+REAL_B :: REBCUD(4)
+REAL_B :: REBCUE(4)
+REAL_B :: REBCUF(4)
+REAL_B :: REBCUG
+REAL_B :: REBCUH
+REAL_B :: REBCUI(6)
+REAL_B :: REBCUJ(6)
+REAL_B :: RASWCA(4)
+REAL_B :: RASWCB(4)
+REAL_B :: RASWCC(4)
+REAL_B :: RASWCD(4)
+REAL_B :: RASWCE(4)
+REAL_B :: RASWCF(4)
+REAL_B :: RSUSHE(4)
+REAL_B :: RSUSHF(4)
+REAL_B :: RSUSHH(4)
+REAL_B :: RSUSHK(4)
+REAL_B :: RSUSHA(4)
+REAL_B :: RSUSHG(4)
+REAL_B :: RSUSHFA(4)
+REAL_B :: RSUSHC
+REAL_B :: RSUSHD
+REAL_B :: REFFIA
+REAL_B :: REFFIB
+REAL_B :: RTIW
+REAL_B :: RRIW
+REAL_B :: RROMA(4)
+REAL_B :: RROMB(4)
+REAL_B :: RRASY(4)
+REAL_B :: RHSRA(4)
+REAL_B :: RHSRB(4)
+REAL_B :: RHSRC(4)
+REAL_B :: RHSRD(4)
+REAL_B :: RHSRE(4)
+REAL_B :: RHSRF(4)
+REAL_B :: RHSRTA
+REAL_B :: RHSRTB
+REAL_B :: RTAUA(4,5)
+REAL_B :: RPIZA(4,5)
+REAL_B :: RCGA(4,5)
+REAL_B :: RAER(5,5)
+REAL_B :: RSNOALB(4)
+REAL_B :: RSNOMEL(4)
+REAL_B :: RWEIGS(4)
+REAL_B :: RWEIGV(4)
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -195,4 +199,4 @@
 ! RWEIGS :  REAL     S.W. SPECTR WEIGHT for soil (Briegleb, Ramanathan)
 ! RWEIGV :  REAL     S.W. SPECTR WEIGHT for vegetation (BR86)
 !     -----------------------------------------------------------------
-      END MODULE YOESW
+END MODULE YOESW

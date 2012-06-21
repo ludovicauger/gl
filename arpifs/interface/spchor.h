@@ -1,28 +1,29 @@
-      SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,
-     &                  PSPQ,PSPSV,PSPSP,PSPAUX)
+SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
+                  &PSPQ,PSPSV,PSPSP,PSPAUX)
 
 
-      USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,
-     &            NUMP     ,LGPQ
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP
-      USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,
-     &            RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,
-     &            FLCCRI   ,RFREIN   ,LFREIN
-      USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,
-     &            RLAPDI   ,RLAPIN   ,RLGRIDFAC
-      USE YOMNMIA  , ONLY : LNMIRQ
-      USE YOMVAR   , ONLY : LJC
-      USE YOMJG    , ONLY : LFGNMI
-      USE YOMVX    , ONLY : VMAX
-      USE YOMPPW   , ONLY : NFPP3E
-      USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,
-     &            LNUDLP   ,LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,
-     &            XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDSV   ,XNUDTE   ,
-     &            XNUDVO
-      USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,
-     &            TNUDVO   ,TNUDSV   ,TNUDLP
+#include "tsmbkind.h"
+
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,NUMP     ,LGPQ
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
+            &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
+            &FLCCRI   ,RFREIN   ,LFREIN
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
+            &RLAPDI   ,RLAPIN   ,RLGRIDFAC
+USE YOMNMIA  , ONLY : LNMIRQ
+USE YOMVAR   , ONLY : LJC
+USE YOMJG    , ONLY : LFGNMI
+USE YOMVX    , ONLY : VMAX
+USE YOMPPW   , ONLY : NFPP3E
+USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,&
+            &LNUDLP   ,LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,&
+            &XNUDDI   ,XNUDLP   ,XNUDSH   ,XNUDSV   ,XNUDTE   ,&
+            &XNUDVO
+USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
+            &TNUDVO   ,TNUDSV   ,TNUDLP
 
 #ifdef DOC
 
@@ -91,15 +92,18 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
 
-      CHARACTER*1,INTENT(IN) ::  CDCONF
-      INTEGER,INTENT(IN)    :: KM,KSTA,KEND
-      REAL,INTENT(INOUT)    :: PSPVOR(:,:)
-      REAL,INTENT(INOUT)    :: PSPDIV(:,:)
-      REAL,INTENT(INOUT)    :: PSPT  (:,:)
-      REAL,INTENT(INOUT)    :: PSPQ  (:,:)
-      REAL,INTENT(INOUT)    :: PSPSV (:,:,:)
-      REAL,INTENT(INOUT)    :: PSPSP (:)
-      REAL,INTENT(INOUT)    :: PSPAUX(:,:,:)
-      END SUBROUTINE SPCHOR
+IMPLICIT NONE
+
+
+CHARACTER*1,INTENT(IN) ::  CDCONF
+INTEGER_M,INTENT(IN)    :: KM,KSTA,KEND
+REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
+REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
+REAL_B,INTENT(INOUT)    :: PSPT  (:,:)
+REAL_B,INTENT(INOUT)    :: PSPQ  (:,:)
+REAL_B,INTENT(INOUT)    :: PSPSV (:,:,:)
+REAL_B,INTENT(INOUT)    :: PSPSP (:)
+REAL_B,INTENT(INOUT)    :: PSPAUX(:,:,:)
+
+END SUBROUTINE SPCHOR

@@ -27,7 +27,7 @@
       INTEGER NBCANO, NBRESM, NBPRED
 ! references modeles
       INTEGER NBNIMOD, NBNIHU
-      REAL QTPNIV(40), QTDLOGP(39), QTDP(39)
+      REAL QTPNIV(43), QTDLOGP(39), QTDP(39)
 ! references fichier CMA
       INTEGER NBMOBS, NBMOCMA
 

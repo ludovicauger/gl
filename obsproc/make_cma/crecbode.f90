@@ -1,9 +1,9 @@
-      SUBROUTINE CRECBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE,
-     &                    PREPORT ,KREPORT ,KREPLEN ,KHEADERL,
-     &                    PBODYE  ,KBODYE  ,KBODYEL ,
-     &                    KBODYEFL,KBODYERL,KBODYETL,
-     &                    KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL   ,
-     &                    PVOERR  ,PVPERR  ,PVFERR  ,KPFLG   ,KVFLG   )
+SUBROUTINE CRECBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE,&
+                    &PREPORT ,KREPORT ,KREPLEN ,KHEADERL,&
+                    &PBODYE  ,KBODYE  ,KBODYEL ,&
+                    &KBODYEFL,KBODYERL,KBODYETL,&
+                    &KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL   ,&
+                    &PVOERR  ,PVPERR  ,PVFERR  ,KPFLG   ,KVFLG   )
 
 !**** SUBROUTINE CRECBODE - BODY ENTRY CREATION FOR A GIVEN LEVEL/PARAM.
 
@@ -70,18 +70,50 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
-      USE YOMCMBDY , ONLY : NCMFLG   ,NCMDSTA  ,NCMDEV1  ,NCMOMN   ,
-     &            NCMOMF   ,NCMRER   ,NCMFGE   ,NCMFGC1  ,NCMFGC2
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
+USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
+USE YOMCMBDY , ONLY : NCMFLG   ,NCMDSTA  ,NCMDEV1  ,NCMOMN   ,&
+            &NCMOMF   ,NCMRER   ,NCMFGE   ,NCMFGC1  ,NCMFGC2
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEFL
+INTEGER_M :: KBODYEL
+INTEGER_M :: KBODYERL
+INTEGER_M :: KBODYETL
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KHEADERL
+INTEGER_M :: KNOBDYE
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KPFLG
+INTEGER_M :: KREPLEN
+INTEGER_M :: KVERC
+INTEGER_M :: KVFLG
+INTEGER_M :: KVNM
+
+!     DUMMY REAL SCALARS
+REAL_B :: PREFV1
+REAL_B :: PREFV2
+REAL_B :: PVAL
+REAL_B :: PVFERR
+REAL_B :: PVOERR
+REAL_B :: PVPERR
+
+REAL_B ::PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+INTEGER_M ::KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INOBDYE, IPOS, IPPVAFL
+
 
 !-----------------------------------------------------------------------
 
@@ -94,30 +126,30 @@
 !*          1.1         SET PRESSURE (VERTICAL COORDINATE)/VARIABLE
 !                       RDB FLAGS
 
-      IPPVAFL = 0
-      CALL PPVAFL(KPFLG,KVFLG,IPPVAFL)
+IPPVAFL = 0
+CALL PPVAFL(KPFLG,KVFLG,IPPVAFL)
 
 !*          1.2         FILL UP FIXED BODY ENTRY PART
 
-      INOBDYE = KNOBDYE + 1
-      CALL FILFBDE(KBODYE,PBODYE,
-     &             KVNM           ,
-     &             KVERC          ,PREFV1         ,PREFV2,
-     &             PVAL,
-     &             PBODYE(NCMOMN ),PBODYE(NCMOMF ),
-     &             PVFERR         ,PVOERR         ,PBODYE(NCMRER ),
-     &             PVPERR         ,PBODYE(NCMFGE ),
-     &             IPPVAFL        ,KBODYE(NCMFLG ),
-     &             KBODYE(NCMDSTA),KBODYE(NCMDEV1),
-     &             PBODYE(NCMFGC1),PBODYE(NCMFGC2),
-     &             INOBDYE                                         )
+INOBDYE = KNOBDYE + 1
+CALL FILFBDE(KBODYE,PBODYE,&
+             &KVNM           ,&
+             &KVERC          ,PREFV1         ,PREFV2,&
+             &PVAL,&
+             &PBODYE(NCMOMN ),PBODYE(NCMOMF ),&
+             &PVFERR         ,PVOERR         ,PBODYE(NCMRER ),&
+             &PVPERR         ,PBODYE(NCMFGE ),&
+             &IPPVAFL        ,KBODYE(NCMFLG ),&
+             &KBODYE(NCMDSTA),KBODYE(NCMDEV1),&
+             &PBODYE(NCMFGC1),PBODYE(NCMFGC2),&
+             &INOBDYE                                         )
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RUN TYPE DEPENDENT BODY ENTRY PART
 !                       ----------------------------------
 
-      IPOS = KBODYEFL
+IPOS = KBODYEFL
 
 !*          2.1         NOTHING TO DO
 
@@ -127,5 +159,5 @@
 !        3.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE CRECBODE
+RETURN
+END SUBROUTINE CRECBODE

@@ -1,4 +1,4 @@
-      SUBROUTINE GPPREHAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
+SUBROUTINE GPPREHAD(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 
 !**** *GPPREHAD* - Computes half level pressure, adjoint
 
@@ -46,10 +46,26 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL (L)
 
-      REAL PRESH(KPROMA,0:KFLEV)
-      REAL PVAH(0:KFLEV),PVBH(0:KFLEV)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
+
+REAL_B :: PRESH(KPROMA,0:KFLEV)
+REAL_B :: PVAH(0:KFLEV),PVBH(0:KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
 
 !     ------------------------------------------------------------------
 
@@ -57,15 +73,15 @@
 !              ------------------------------
 
 
-      DO JLEV=0,KFLEV-1
-        DO JLON=KSTART,KPROF
-          PRESH(JLON,KFLEV)=PRESH(JLON,KFLEV)+PVBH(JLEV)*PRESH(JLON,
-     &     JLEV)
-          PRESH(JLON,JLEV)=0.
-        ENDDO
-      ENDDO
+DO JLEV=0,KFLEV-1
+  DO JLON=KSTART,KPROF
+    PRESH(JLON,KFLEV)=PRESH(JLON,KFLEV)+PVBH(JLEV)*PRESH(JLON,JLEV)
+    PRESH(JLON,JLEV)=_ZERO_
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPPREHAD
+RETURN
+END SUBROUTINE GPPREHAD
+
 

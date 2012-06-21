@@ -1,7 +1,11 @@
-      MODULE QAPASS
+MODULE QAPASS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !**** ------------------------------------------------------------------
 !**** CD QAPASS : DEFINITION DES DIMENSIONS DES TABLEAUX STATISTIQUES
@@ -11,8 +15,8 @@
 ! JPNVS : NOMBRE DE NIVEAUX PRESSION OU SONT DEFINIS LES PARAMETRES STATISTIQUES
 ! JPNBGU : NOMBRE DE GUESS POSSIBLES
 !-----------------------------------------------------------------------
-      INTEGER, PARAMETER :: JPNVS=19 
-      INTEGER, PARAMETER :: JPBLS=8 
-      INTEGER, PARAMETER :: JPNBGU=6 
+INTEGER_M, PARAMETER :: JPNVS=19
+INTEGER_M, PARAMETER :: JPBLS=8
+INTEGER_M, PARAMETER :: JPNBGU=6
 !***  --------------------------------------qapass----------------------
-      END MODULE QAPASS
+END MODULE QAPASS

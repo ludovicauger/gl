@@ -1,7 +1,11 @@
-      MODULE QAPREX
+MODULE QAPREX
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-----------------------------------------------------------------------
 !**** CD QAPREX : CONTIENT LES PREDICTEURS POUR CHAQUE ANALYSE
@@ -17,29 +21,29 @@
 !** NPREA donne les predicteurs utilisables pour les JPANAL analyses
 !** NBPREA nombre de ces predicteurs
 !****-----------------------------------------------------------------------
-      INTEGER, PARAMETER :: JPNPRE=15 
-      INTEGER, PARAMETER :: JPCHEK=6 
-      INTEGER, PARAMETER :: JPANAL=9 
+INTEGER_M, PARAMETER :: JPNPRE=15
+INTEGER_M, PARAMETER :: JPCHEK=6
+INTEGER_M, PARAMETER :: JPANAL=9
 
-      INTEGER NJPP(JPCHEK) 
-      INTEGER NPREK(JPNPRE,JPCHEK) 
-      INTEGER NBPREK(JPCHEK) 
-      INTEGER NPREA(JPNPRE,JPANAL) 
-      INTEGER NBPREA(JPANAL) 
-      INTEGER NKZV 
-      INTEGER NKTT 
-      INTEGER NKHU 
-      INTEGER NKDZ 
-      INTEGER NKST 
-      INTEGER NKSN 
-      INTEGER NAPS 
-      INTEGER NATT 
-      INTEGER NAUV 
-      INTEGER NAHU 
-      INTEGER NAT2 
-      INTEGER NAH2 
-      INTEGER NAV1 
-      INTEGER NASN 
-      INTEGER NAST 
+INTEGER_M :: NJPP(JPCHEK)
+INTEGER_M :: NPREK(JPNPRE,JPCHEK)
+INTEGER_M :: NBPREK(JPCHEK)
+INTEGER_M :: NPREA(JPNPRE,JPANAL)
+INTEGER_M :: NBPREA(JPANAL)
+INTEGER_M :: NKZV
+INTEGER_M :: NKTT
+INTEGER_M :: NKHU
+INTEGER_M :: NKDZ
+INTEGER_M :: NKST
+INTEGER_M :: NKSN
+INTEGER_M :: NAPS
+INTEGER_M :: NATT
+INTEGER_M :: NAUV
+INTEGER_M :: NAHU
+INTEGER_M :: NAT2
+INTEGER_M :: NAH2
+INTEGER_M :: NAV1
+INTEGER_M :: NASN
+INTEGER_M :: NAST
 !****-----------------------------------------------------------------------
-      END MODULE QAPREX
+END MODULE QAPREX

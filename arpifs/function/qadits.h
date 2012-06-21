@@ -15,25 +15,25 @@
 !    ==============================================
 ! 1.1 COSINUS ET ABS(SINUS) DE L'ANGLE AU CENTRE ENTRE P1 ET P2
 !     ------------------------------------------------------------------
-      REAL CACOSJ,CACOSI,CASINV,CASINU
-      REAL PLAX,PLAY,PCOLO,PLOX,PLOY,PCOSI
-      CACOSJ(PLAX,PLAY,PCOLO) = MIN ( MAX ( -1. ,
-     &                          0.5 * ( COS(PLAY-PLAX) * (PCOLO+1.)
-     &                                + COS(PLAY+PLAX) * (PCOLO-1.) )
-     &                          ) , 1. )
-      CACOSI(PLAX,PLOX,PLAY,PLOY) = CACOSJ(PLAX,PLAY,COS(PLOY-PLOX))
+REAL_B :: CACOSJ,CACOSI,CASINV,CASINU
+REAL_B :: PLAX,PLAY,PCOLO,PLOX,PLOY,PCOSI
+CACOSJ(PLAX,PLAY,PCOLO) = MIN ( MAX ( -_ONE_ ,&
+                         &_HALF_ * ( COS(PLAY-PLAX) * (PCOLO+_ONE_)&
+                               &+ COS(PLAY+PLAX) * (PCOLO-_ONE_) )&
+                         &) , _ONE_ )
+CACOSI(PLAX,PLOX,PLAY,PLOY) = CACOSJ(PLAX,PLAY,COS(PLOY-PLOX))
 
-      CASINV(PCOSI) = MAX ( SQRT (1. - PCOSI*PCOSI) , 1.E-11 )
-      CASINU(PLAX,PLOX,PLAY,PLOY) =
-     &                   CASINV ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
+CASINV(PCOSI) = MAX ( SQRT (_ONE_ - PCOSI*PCOSI) , 1.E-11_JPRB )
+CASINU(PLAX,PLOX,PLAY,PLOY) =&
+                  &CASINV ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
 
 ! 1.2 DISTANCE ENTRE 2 PTS (LONGUEUR ARC GD CERCLE)
 !     ------------------------------------------------------------------
 !c    CADITS(PLAX,PLOX,PLAY,PLOY) =
 !c   s               RA * ACOS ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )
-      REAL CADIT2
-      CADIT2(PLAX,PLOX,PLAY,PLOY) =
-     &      RA**2 * ( 1. - ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )**2 )
+REAL_B :: CADIT2
+CADIT2(PLAX,PLOX,PLAY,PLOY) =&
+     &RA**2 * ( _ONE_ - ( CACOSJ (PLAX,PLAY,COS(PLOY-PLOX)) )**2 )
 
 ! 1.3 DISTANCE ENTRE 2 PTS (RUSTIQUE: UTILISABLE POUR DLA ET DLO PETITS)
 !     ------------------------------------------------------------------
@@ -44,10 +44,10 @@
 !    ======================
 ! 2.1 COSINUS ET SINUS DE L'ANGLE BETA1
 !     ---------------------------------
-      REAL CACON,CASI1N,PLA,PSILO
-      CACON(PLA,PSILO) = COS(PLA) * PSILO
-      CASI1N(PLAX,PLAY,PCOLO) = 0.5 * (SIN(PLAY-PLAX)*(1.+PCOLO)
-     &                               + SIN(PLAY+PLAX)*(1.-PCOLO))
+REAL_B :: CACON,CASI1N,PLA,PSILO
+CACON(PLA,PSILO) = COS(PLA) * PSILO
+CASI1N(PLAX,PLAY,PCOLO) = _HALF_ * (SIN(PLAY-PLAX)*(_ONE_+PCOLO)&
+                              &+ SIN(PLAY+PLAX)*(_ONE_-PCOLO))
 ! fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
 ! integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
 !     CACO1T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
@@ -63,9 +63,9 @@
 
 ! COSINUS ET SINUS DE L'ANGLE BETA2
 ! ---------------------------------
-      REAL CASI2N 
-      CASI2N(PLAX,PLAY,PCOLO) = 0.5 * (SIN(PLAY-PLAX)*(PCOLO+1.)
-     &                               + SIN(PLAY+PLAX)*(PCOLO-1.))
+REAL_B :: CASI2N 
+CASI2N(PLAX,PLAY,PCOLO) = _HALF_ * (SIN(PLAY-PLAX)*(PCOLO+_ONE_)&
+                              &+ SIN(PLAY+PLAX)*(PCOLO-_ONE_))
 ! fonctions mises en FUNCTION (f90 - cy13r6 - 06/95), puis (cy14 - 08/95)
 ! integrees dans le code (CATRMA et CACOVA) pour en diminuer le cout :
 !     CACO2T(PLAX,PLOX,PLAY,PLOY,PSINUS) = MERGE
@@ -81,3 +81,4 @@
 !                                                      *****************
 !                                                      * FIN DE QADITS *
 !****--------------------------------------------------*****************
+

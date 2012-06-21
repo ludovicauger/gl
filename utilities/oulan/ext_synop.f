@@ -177,7 +177,7 @@
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
       PRINT *,' '
-&
+
       IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
      &     I_CODE_RETOUR_EXT.NE.1       ) THEN
         PRINT 101,CDTYPM,I_CODE_RETOUR_EXT

@@ -1,4 +1,4 @@
-      SUBROUTINE SUCOS
+SUBROUTINE SUCOS
 
 !**** *SUCOS*   - Routine to initialize cost functions
 
@@ -32,30 +32,34 @@
 !        Modified by L. Isaksen    : 96-04-04 - SUCOSJG --> SUCOSJB
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF    ,LSIMOB
-      USE YOMJG    , ONLY : LBEQLTL
-      USE YOMVRTL  , ONLY : LTLINT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : NCONF    ,LSIMOB
+USE YOMJG    , ONLY : LBEQLTL
+USE YOMVRTL  , ONLY : LTLINT
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 
 !*       1.    SETUP OF JC
-      IF(NCONF/100.EQ.1) CALL SUJC
+IF(NCONF/100 == 1) CALL SUJC
 !*       2.    SETUP OF JB
-      IF(NCONF/100.NE.7 .AND.
-     &   .NOT.LSIMOB .AND. .NOT.(LBEQLTL.AND.LTLINT)) CALL SUCOSJB
+IF(NCONF/100 /= 7.AND.&
+   &.NOT.LSIMOB .AND. .NOT.(LBEQLTL.AND.LTLINT)) CALL SUCOSJB
 !*       3.    SETUP OF JO
-      IF(.NOT.LSIMOB)    CALL SUJO
+IF(.NOT.LSIMOB)    CALL SUJO
 !*       4.    SETUP OF SPECTRAL OBS J
-      IF(LSIMOB)THEN
-        IF(NCONF.EQ.821)THEN
-          CALL SUJR2
-        ELSE
-          CALL SUJR
-        ENDIF
-      ENDIF
+IF(LSIMOB)THEN
+  IF(NCONF == 821)THEN
+    CALL SUJR2
+  ELSE
+    CALL SUJR
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUCOS
+RETURN
+END SUBROUTINE SUCOS

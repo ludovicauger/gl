@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
+SUBROUTINE SUCMA(LDINCREM,LDCANARI,KMDI)
 
 !**** SUBROUTINE SUCMA - SETUP CMA FORMAT
 
@@ -36,7 +36,6 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
 !*
 
 !        1.             CMA DEFINITION
@@ -45,14 +44,28 @@
 
 !*          1.1         NEW CMA FORMAT
 
-      CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KMDI
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDCANARI
+LOGICAL LDINCREM
+
+CALL SUCMAF(LDINCREM,LDCANARI,KMDI)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SUCMA
+RETURN
+END SUBROUTINE SUCMA
+
 
 

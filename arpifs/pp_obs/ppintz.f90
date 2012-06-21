@@ -1,7 +1,7 @@
-      SUBROUTINE PPINTZ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-     &                  KLEVB,KSLCT,KSTL,LDBE,LDBL,PZO,
-     &                  PRXZ,PRXZD,PFLDI,
-     &                  PFLDO)
+SUBROUTINE PPINTZ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
+                  &KLEVB,KSLCT,KSTL,LDBE,LDBL,PZO,&
+                  &PRXZ,PRXZD,PFLDI,&
+                  &PFLDO)
 
 !**** *PPINTZ* - LINEARLY INTERPOLATE FIELDS TO GIVEN LEVEL
 
@@ -74,21 +74,38 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPPM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NPPM
 
-      INTEGER
-     & KLEVB (KPROMA,  KLEVP,NPPM)
-      LOGICAL
-     & LDBE  (KPROMA,  KLEVP     )
-     & ,LDBL  (KLEVP              )
-      REAL
-     & PZO   (KPROMA,     KLEVP     )
-     & ,PRXZ  (KPROMA,0   :KFLEV,NPPM)
-     & ,PRXZD (KPROMA,0   :KFLEV,NPPM)
-     & ,PFLDI (KPROMA,KSTL:KFLEV     )
-     & ,PFLDO (KPROMA,     KLEVP     )
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KLEVP
+INTEGER_M :: KLOLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSLCT
+INTEGER_M :: KSTART
+INTEGER_M :: KSTL
+
+
+
+INTEGER_M ::KLEVB (KPROMA,  KLEVP,NPPM)
+LOGICAL LDBE  (KPROMA,  KLEVP     ),LDBL  (KLEVP              )
+REAL_B ::&
+ &PZO   (KPROMA,     KLEVP     )&
+ &,PRXZ  (KPROMA,0   :KFLEV,NPPM)&
+ &,PRXZD (KPROMA,0   :KFLEV,NPPM)&
+ &,PFLDI (KPROMA,KSTL:KFLEV     )&
+ &,PFLDO (KPROMA,     KLEVP     )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAB, IBL, JL, JLEVP
+
 !     ------------------------------------------------------------------
 
 !*       1.    LINEAR INTERPOLATION AND UPWARD EXTRAPOLATION.
@@ -97,30 +114,31 @@
 
 !*       1.1   INTERPOLATE
 
-      DO JLEVP=KLOLEV,KLEVP
-        IF(.NOT.LDBL  (JLEVP)) THEN
-          DO JL=KSTART,KPROF
-            IBL=KLEVB(JL,JLEVP,KSLCT)
-            IAB=IBL-1
-            PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IAB)-PFLDI(JL,IBL))*
-     &       (PZO    (JL,JLEVP)-PRXZ(JL,IBL,KSLCT))*PRXZD(JL,IAB,KSLCT)
-          ENDDO
-        ELSE
-          DO JL=KSTART,KPROF
-            IF(.NOT.LDBE  (JL,JLEVP)) THEN
-              IBL=KLEVB(JL,JLEVP,KSLCT)
-              IAB=IBL-1
-              PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IAB)-PFLDI(JL,
-     &         IBL))*
-     &         (PZO    (JL,JLEVP)-PRXZ(JL,IBL,KSLCT))*PRXZD(JL,IAB,
-     &  KSLCT)
-            ENDIF
-          ENDDO
-        ENDIF
-      ENDDO
+DO JLEVP=KLOLEV,KLEVP
+  IF(.NOT.LDBL  (JLEVP)) THEN
+    DO JL=KSTART,KPROF
+      IBL=KLEVB(JL,JLEVP,KSLCT)
+      IAB=IBL-1
+      PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IAB)-PFLDI(JL,IBL))*&
+       &(PZO    (JL,JLEVP)-PRXZ(JL,IBL,KSLCT))*PRXZD(JL,IAB,KSLCT)
+    ENDDO
+  ELSE
+    DO JL=KSTART,KPROF
+      IF(.NOT.LDBE  (JL,JLEVP)) THEN
+        IBL=KLEVB(JL,JLEVP,KSLCT)
+        IAB=IBL-1
+        PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IAB)-PFLDI(JL,&
+         &IBL))*&
+         &(PZO    (JL,JLEVP)-PRXZ(JL,IBL,KSLCT))*PRXZD(JL,IAB,&
+         &KSLCT)
+      ENDIF
+    ENDDO
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPINTZ
+RETURN
+END SUBROUTINE PPINTZ
+
 

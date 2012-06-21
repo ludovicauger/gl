@@ -1,7 +1,9 @@
-      SUBROUTINE CVLANISO(KST,KEND,KPROMA,LDCONV,LDGAMA,LDALFA,PGAMA,
-     &                    PALFA,PU,PV,PSDO)
+SUBROUTINE CVLANISO(KST,KEND,KPROMA,LDCONV,LDGAMA,LDALFA,PGAMA,&
+                    &PALFA,PU,PV,PSDO)
 
-      USE YOMCST, ONLY : RPI
+#include "tsmbkind.h"
+
+USE YOMCST, ONLY : RPI
 
 #ifdef DOC
 
@@ -69,103 +71,115 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      INTEGER, INTENT(IN) :: KST, KEND, KPROMA
-      LOGICAL, INTENT(IN) :: LDCONV, LDGAMA, LDALFA
-      REAL,    INTENT(IN) :: PSDO(KPROMA)
+IMPLICIT NONE
 
-      REAL,    INTENT(INOUT) :: PGAMA(KPROMA), PALFA(KPROMA)
-      REAL,    INTENT(INOUT) :: PU(KPROMA), PV(KPROMA)
+
+INTEGER_M, INTENT(IN) :: KST, KEND, KPROMA
+LOGICAL, INTENT(IN) :: LDCONV, LDGAMA, LDALFA
+REAL_B,    INTENT(IN) :: PSDO(KPROMA)
+
+REAL_B,    INTENT(INOUT) :: PGAMA(KPROMA), PALFA(KPROMA)
+REAL_B,    INTENT(INOUT) :: PU(KPROMA), PV(KPROMA)
 
 !     ZMOD : (sigma**2)*(1-gamma)/(1+gamma)
 !     ZSDO2: PSDO**2
 
-      REAL ZMOD(KPROMA), ZSDO2(KPROMA)
+REAL_B :: ZMOD(KPROMA), ZSDO2(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JI
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLU, LLV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZEPS
+
 !     ------------------------------------------------------------------
 
-      IF (LDCONV) THEN
+IF (LDCONV) THEN
 
 !*       1. CONVOLUTION
 !           -----------
 
-        DO JI=KST,KEND
-          ZSDO2(JI)=PSDO(JI)**2
-        ENDDO
-        LLU=LDGAMA
-        LLV=LDALFA
+  DO JI=KST,KEND
+    ZSDO2(JI)=PSDO(JI)**2
+  ENDDO
+  LLU=LDGAMA
+  LLV=LDALFA
 
 !       first component of vector 
-        IF (LLU) THEN
-          DO JI=KST,KEND
-            PU(JI)=ZSDO2(JI)*((1.-PGAMA(JI))/(1.+PGAMA(JI)))*
-     &       ( COS(PALFA(JI))**2 - SIN(PALFA(JI))**2 )
-          ENDDO
-        ENDIF
-        
-!       Second component of vector 
-        IF (LLV) THEN
-          DO JI=KST,KEND
-            PV(JI)=ZSDO2(JI)*((1.-PGAMA(JI))/(1.+PGAMA(JI)))*
-     &       ( 2.*SIN(PALFA(JI))*COS(PALFA(JI)) )
-          ENDDO
-        ENDIF
+  IF (LLU) THEN
+    DO JI=KST,KEND
+      PU(JI)=ZSDO2(JI)*((_ONE_-PGAMA(JI))/(_ONE_+PGAMA(JI)))*&
+       &( COS(PALFA(JI))**2 - SIN(PALFA(JI))**2 )
+    ENDDO
+  ENDIF
 
-      ELSE
+!       Second component of vector 
+  IF (LLV) THEN
+    DO JI=KST,KEND
+      PV(JI)=ZSDO2(JI)*((_ONE_-PGAMA(JI))/(_ONE_+PGAMA(JI)))*&
+       &( _TWO_*SIN(PALFA(JI))*COS(PALFA(JI)) )
+    ENDDO
+  ENDIF
+
+ELSE
 
 !*       2. DECONVOLUTION
 !           -------------
 
-        ZEPS=EPSILON(1.)*10000.
-        DO JI=KST,KEND
-          ZMOD(JI)=SQRT( PU(JI)**2 + PV(JI)**2 )
-        ENDDO
+  ZEPS=EPSILON(_ONE_)*10000._JPRB
+  DO JI=KST,KEND
+    ZMOD(JI)=SQRT( PU(JI)**2 + PV(JI)**2 )
+  ENDDO
 
 !       Anisotropy of orography :
-        IF (LDGAMA) THEN
+  IF (LDGAMA) THEN
 !         When the tensor is isotropic, the anisotropy is 1.
-          PGAMA(KST:KEND)=1.
-          ZSDO2(KST:KEND)=PSDO(KST:KEND)*PSDO(KST:KEND)
-          DO JI=KST,KEND
-            IF (ZMOD(JI).GE.ZEPS) THEN
-              PGAMA(JI)=MAX(0., (ZSDO2(JI)-ZMOD(JI))
-     &                 /MAX(ZEPS,ZSDO2(JI)+ZMOD(JI)))
-            ENDIF
-          ENDDO
-        ENDIF
+    PGAMA(KST:KEND)=_ONE_
+    ZSDO2(KST:KEND)=PSDO(KST:KEND)*PSDO(KST:KEND)
+    DO JI=KST,KEND
+      IF (ZMOD(JI) >= ZEPS) THEN
+        PGAMA(JI)=MAX(_ZERO_, (ZSDO2(JI)-ZMOD(JI))&
+         &/MAX(ZEPS,ZSDO2(JI)+ZMOD(JI)))
+      ENDIF
+    ENDDO
+  ENDIF
 
 !       Direction of orography :
-        IF (LDALFA) THEN
+  IF (LDALFA) THEN
 !         When the tensor is isotropic, the direction is 0.
-          PALFA(KST:KEND)=0.
-          DO JI=KST,KEND
-            IF (ZMOD(JI).GE.ZEPS) THEN
-              IF (ABS(PU(JI)).LE.ZEPS) THEN
-                IF (PV(JI).GT.0) THEN
-                   PALFA(JI)=RPI*0.25
-                ELSE
-                   PALFA(JI)=-RPI*0.25
-                ENDIF
-              ELSE
-                IF (PU(JI).GT.0) THEN
-                  PALFA(JI)=0.5*ATAN(PV(JI)/PU(JI))
-                ELSEIF (PV(JI).GT.0) THEN
-                  PALFA(JI)=0.5*(RPI+ATAN(PV(JI)/PU(JI)))
-                ELSE
-                  PALFA(JI)=0.5*(ATAN(PV(JI)/PU(JI))-RPI) 
-                ENDIF
-              ENDIF
-            ENDIF
-          ENDDO
-!         Set final direction between -pi/2 and pi/2 :
-          DO JI=KST,KEND
-            PALFA(JI)=ATAN(TAN(PALFA(JI)))
-          ENDDO
+    PALFA(KST:KEND)=_ZERO_
+    DO JI=KST,KEND
+      IF (ZMOD(JI) >= ZEPS) THEN
+        IF (ABS(PU(JI)) <= ZEPS) THEN
+          IF (PV(JI) > 0) THEN
+            PALFA(JI)=RPI*0.25_JPRB
+          ELSE
+            PALFA(JI)=-RPI*0.25_JPRB
+          ENDIF
+        ELSE
+          IF (PU(JI) > 0) THEN
+            PALFA(JI)=_HALF_*ATAN(PV(JI)/PU(JI))
+          ELSEIF (PV(JI) > 0) THEN
+            PALFA(JI)=_HALF_*(RPI+ATAN(PV(JI)/PU(JI)))
+          ELSE
+            PALFA(JI)=_HALF_*(ATAN(PV(JI)/PU(JI))-RPI)
+          ENDIF
         ENDIF
-
       ENDIF
+    ENDDO
+!         Set final direction between -pi/2 and pi/2 :
+    DO JI=KST,KEND
+      PALFA(JI)=ATAN(TAN(PALFA(JI)))
+    ENDDO
+  ENDIF
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CVLANISO
+RETURN
+END SUBROUTINE CVLANISO

@@ -1,7 +1,11 @@
-      MODULE YOERIP
+MODULE YOERIP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -15,10 +19,10 @@
 !     RCOVSRM: COSINE OF TRUE SOLAR TIME
 !     RSIVSRM:   SINE OF TRUE SOLAR TIME
 
-      REAL RIP0M 
-      REAL RCODECM 
-      REAL RSIDECM 
-      REAL RCOVSRM 
-      REAL RSIVSRM 
+REAL_B :: RIP0M
+REAL_B :: RCODECM
+REAL_B :: RSIDECM
+REAL_B :: RCOVSRM
+REAL_B :: RSIVSRM
 !     ------------------------------------------------------------------
-      END MODULE YOERIP
+END MODULE YOERIP

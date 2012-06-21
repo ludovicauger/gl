@@ -1,9 +1,11 @@
-      SUBROUTINE SUALLTT
+SUBROUTINE SUALLTT
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NTPEC2
-      USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NTPEC2
+USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 
@@ -47,42 +49,44 @@
 !        L. Isaksen : 96-02-20  Adapted for Message Passing
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*       1.    PREAMBLE.
 !              ---------
 
-      WRITE(NULOUT,FMT='(''  ALLOCATE SPACE FOR SPECTRAL TENDENCIES'')')
+WRITE(NULOUT,FMT='(''  ALLOCATE SPACE FOR SPECTRAL TENDENCIES'')')
 
 !*       2.    ALLOCATION.
 !              -----------
 
 !** VORTICITY
-      ALLOCATE(SPTVOR(NFLEVL,NTPEC2))
-      WRITE(NULOUT,999) 'SPTVOR   ', SIZE(SPTVOR), SHAPE(SPTVOR)
+ALLOCATE(SPTVOR(NFLEVL,NTPEC2))
+WRITE(NULOUT,999) 'SPTVOR   ', SIZE(SPTVOR), SHAPE(SPTVOR)
 !** DIVERGENCE
-      ALLOCATE(SPTDIV(NFLEVL,NTPEC2))
-      WRITE(NULOUT,999) 'SPTDIV   ', SIZE(SPTDIV), SHAPE(SPTDIV)
+ALLOCATE(SPTDIV(NFLEVL,NTPEC2))
+WRITE(NULOUT,999) 'SPTDIV   ', SIZE(SPTDIV), SHAPE(SPTDIV)
 !** TEMPERATURE
-      ALLOCATE(SPTT(NFLEVL,NTPEC2))
-      WRITE(NULOUT,999) 'SPTT     ', SIZE(SPTT  ), SHAPE(SPTT  )
+ALLOCATE(SPTT(NFLEVL,NTPEC2))
+WRITE(NULOUT,999) 'SPTT     ', SIZE(SPTT  ), SHAPE(SPTT  )
 !** SURFACE PRESSURE
-      ALLOCATE(SPTSP(NTPEC2))
-      WRITE(NULOUT,999) 'SPTSP    ', SIZE(SPTSP ), SHAPE(SPTSP )
+ALLOCATE(SPTSP(NTPEC2))
+WRITE(NULOUT,999) 'SPTSP    ', SIZE(SPTSP ), SHAPE(SPTSP )
 
- 999  FORMAT(' ARRAY ',A10,' ALLOCATED ',8I8)     
+999 FORMAT(' ARRAY ',A10,' ALLOCATED ',8I8)
 
 !*       3.    EVERYTHING SET TO 0.
 !              --------------------
 
-      SPTVOR(:,:)= 0.
-      SPTDIV(:,:)= 0.
-      IF (NFTHER.GE.1) SPTT(:,:)= 0.
+SPTVOR(:,:)= _ZERO_
+SPTDIV(:,:)= _ZERO_
+IF (NFTHER >= 1) SPTT(:,:)= _ZERO_
 
-      SPTSP(:)= 0.
+SPTSP(:)= _ZERO_
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUALLTT
+RETURN
+END SUBROUTINE SUALLTT

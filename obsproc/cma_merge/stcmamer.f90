@@ -1,4 +1,12 @@
-      SUBROUTINE STCMAMER
+SUBROUTINE STCMAMER
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLRUN
+
 
 !**** SUBROUTINE STCMAMER - START-UP CMA MERGE
 
@@ -27,21 +35,21 @@
 
 !-----------------------------------------------------------------------
 
-#include "implic.h"
 !*
 !-----------------------------------------------------------------------
 
 !        1.             CMA MERGE
 !                       ---------
 
-      CLRUN = 'CMA MERG'
+CLRUN = 'CMA MERG'
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE STCMAMER
+RETURN
+END SUBROUTINE STCMAMER
+
 
 

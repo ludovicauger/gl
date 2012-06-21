@@ -1,7 +1,9 @@
-      SUBROUTINE UPDSPB1(KM,POA,PSPEC)
+SUBROUTINE UPDSPB1(KM,POA,PSPEC)
 
-      USE YOMDIM   , ONLY : NSMAX    ,NLED4
-      USE YOMLAP   , ONLY : NLTN     ,NASM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NLED4
+USE YOMLAP   , ONLY : NLTN     ,NASM0
 
 #ifdef DOC
 
@@ -47,8 +49,10 @@
 !        L. Isaksen : 95-06-06 Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)    :: KM
-      REAL   ,INTENT(IN)    :: POA(NLED4,2)
-      REAL   ,INTENT(OUT)   :: PSPEC(:)
-      END SUBROUTINE UPDSPB1
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)    :: KM
+REAL_B   ,INTENT(IN)    :: POA(NLED4,2)
+REAL_B   ,INTENT(OUT)   :: PSPEC(:)
+END SUBROUTINE UPDSPB1

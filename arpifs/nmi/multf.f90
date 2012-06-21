@@ -1,4 +1,4 @@
-      SUBROUTINE MULTF(PVEC,PFP,PFQ,PROD,KM)
+SUBROUTINE MULTF(PVEC,PFP,PFQ,PROD,KM)
 
 !**** *MULTF* - MULTIPLY "PVEC" BY IMPLICIT OPERATOR "F"
 
@@ -41,12 +41,25 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NCMAX
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PVEC(2*(NCMAX+1-KM)),PFP(KM:NCMAX),PFQ(KM:NCMAX), 
-     &     PROD(2*(NCMAX+1-KM))
-      REAL  ZW1(2*(NCMAX+1-KM)),ZW2(2*(NCMAX+1-KM))
+USE YOMDIM   , ONLY : NCMAX
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+
+
+REAL_B :: PVEC(2*(NCMAX+1-KM)),PFP(KM:NCMAX),PFQ(KM:NCMAX),&
+     &PROD(2*(NCMAX+1-KM))
+REAL_B ::  ZW1(2*(NCMAX+1-KM)),ZW2(2*(NCMAX+1-KM))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJ, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -54,47 +67,47 @@
 !              ---------------------------------------
 
 
-      IJ= 0
+IJ= 0
 
 !*    1.1  STORING IN THE REAL PART OF ZW1 : SAME PARITY (loop 112)
 !*         AND THEN OPPOSITE PARITY (loop 114, if KM is not NCMAX)
-      IF(KM.NE.0) THEN
-        DO JN=KM,NCMAX,2
-          IJ=IJ+1
-          ZW1(JN+1-KM) = PVEC(IJ)
-        ENDDO
-        IF(KM.NE.NCMAX) THEN
-          DO JN=KM+1,NCMAX,2
-            IJ=IJ+1
-            ZW1(JN+1-KM) = PVEC(IJ)
-          ENDDO
-        ENDIF
+IF(KM /= 0) THEN
+  DO JN=KM,NCMAX,2
+    IJ=IJ+1
+    ZW1(JN+1-KM) = PVEC(IJ)
+  ENDDO
+  IF(KM /= NCMAX) THEN
+    DO JN=KM+1,NCMAX,2
+      IJ=IJ+1
+      ZW1(JN+1-KM) = PVEC(IJ)
+    ENDDO
+  ENDIF
 
 !*    1.2  STORING IN IMAGINARY PART OF ZW1 : SAME PARITY (loop 122)
 !*         AND THEN OPPOSITE PARITY (loop 124 if KM is not NCMAX)
-        DO JN=KM,NCMAX,2
-          IJ=IJ+1
-          ZW1(NCMAX+1-KM+JN+1-KM) = PVEC(IJ)
-        ENDDO
-        IF(KM.NE.NCMAX) THEN
-          DO JN=KM+1,NCMAX,2
-            IJ=IJ+1
-            ZW1(NCMAX+1-KM+JN+1-KM) = PVEC(IJ)
-          ENDDO
-        ENDIF
-      ELSE
+  DO JN=KM,NCMAX,2
+    IJ=IJ+1
+    ZW1(NCMAX+1-KM+JN+1-KM) = PVEC(IJ)
+  ENDDO
+  IF(KM /= NCMAX) THEN
+    DO JN=KM+1,NCMAX,2
+      IJ=IJ+1
+      ZW1(NCMAX+1-KM+JN+1-KM) = PVEC(IJ)
+    ENDDO
+  ENDIF
+ELSE
 
 !*    1.3  SPECIAL CASE " KM=0 " : EVEN PARITY (loop 132)
 !*         AND THEN ODD PARITY (loop 134)
-        DO JN=0,NCMAX,2
-          IJ=IJ+1
-          ZW1(JN+1-KM) = PVEC(IJ)
-        ENDDO
-        DO JN=1,NCMAX,2
-          IJ=IJ+1
-          ZW1(JN+1-KM) = PVEC(IJ)
-        ENDDO
-      ENDIF
+  DO JN=0,NCMAX,2
+    IJ=IJ+1
+    ZW1(JN+1-KM) = PVEC(IJ)
+  ENDDO
+  DO JN=1,NCMAX,2
+    IJ=IJ+1
+    ZW1(JN+1-KM) = PVEC(IJ)
+  ENDDO
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -104,45 +117,40 @@
 
 
 !*    2.1  SPECIAL CASES "JN=0" AND "ABS(JN)=KM=NCMAX" :
-      IF (KM.EQ.0) ZW2(1) = 0.
-      IF (KM.EQ.NCMAX) THEN
-        ZW2(1) = 0.
-        ZW2(2) = 0.
-      ENDIF
+IF (KM == 0) ZW2(1) = _ZERO_
+IF (KM == NCMAX) THEN
+  ZW2(1) = _ZERO_
+  ZW2(2) = _ZERO_
+ENDIF
 
 !*    2.2  OTHER CASES "JN=NCMAX" :
-      IF (KM.EQ.0) THEN
-        ZW2(NCMAX+1) = PFP(NCMAX) * ZW1(NCMAX)
-      ELSEIF (KM.GE.1.AND.KM.LE.NCMAX-1) THEN
-        ZW2(NCMAX+1-KM) = PFP(NCMAX) * ZW1(NCMAX-KM)
-        ZW2(2*(NCMAX+1-KM)) =
-     &         PFP(NCMAX) * ZW1(2*(NCMAX+1-KM)-1)
-      ENDIF
+IF (KM == 0) THEN
+  ZW2(NCMAX+1) = PFP(NCMAX) * ZW1(NCMAX)
+ELSEIF (KM >= 1.AND.KM <= NCMAX-1) THEN
+  ZW2(NCMAX+1-KM) = PFP(NCMAX) * ZW1(NCMAX-KM)
+  ZW2(2*(NCMAX+1-KM)) =PFP(NCMAX) * ZW1(2*(NCMAX+1-KM)-1)
+ENDIF
 
 
 !*    2.3  CASES "KM=JN" OR "KM=-JN" :
-      IF (KM.GE.1.AND.KM.LE.NCMAX-1) THEN
-        ZW2(1) = PFQ(KM) * ZW1(2)
-        ZW2(NCMAX-KM+2) = PFQ(KM) * ZW1(NCMAX+1-KM+2)
-      ENDIF
+IF (KM >= 1.AND.KM <= NCMAX-1) THEN
+  ZW2(1) = PFQ(KM) * ZW1(2)
+  ZW2(NCMAX-KM+2) = PFQ(KM) * ZW1(NCMAX+1-KM+2)
+ENDIF
 
 !*    2.4  GENERAL CASE :
-      IF (KM.EQ.0) THEN
-        DO JN=1,NCMAX-1
-          ZW2(JN+1) =
-     &     PFP(JN) * ZW1(JN)
-     &     + PFQ(JN) * ZW1(JN+2)
-        ENDDO
-      ELSE
-        DO JN=KM+1,NCMAX-1
-          ZW2(JN+1-KM) =
-     &     PFP(JN) * ZW1(JN-KM)
-     &     + PFQ(JN) * ZW1(JN+2-KM)
-          ZW2(NCMAX+1-KM+JN+1-KM) =
-     &     PFP(JN) * ZW1(NCMAX+1-KM+JN+1-KM-1)
-     &     + PFQ(JN) * ZW1(NCMAX+1-KM+JN+1-KM+1)
-        ENDDO
-      ENDIF
+IF (KM == 0) THEN
+  DO JN=1,NCMAX-1
+    ZW2(JN+1) =PFP(JN) * ZW1(JN)+ PFQ(JN) * ZW1(JN+2)
+  ENDDO
+ELSE
+  DO JN=KM+1,NCMAX-1
+    ZW2(JN+1-KM) =PFP(JN) * ZW1(JN-KM)+ PFQ(JN) * ZW1(JN+2-KM)
+    ZW2(NCMAX+1-KM+JN+1-KM) =&
+     &PFP(JN) * ZW1(NCMAX+1-KM+JN+1-KM-1)&
+     &+ PFQ(JN) * ZW1(NCMAX+1-KM+JN+1-KM+1)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -150,49 +158,49 @@
 !              ---------------------------------------
 
 
-      IJ= 0
+IJ= 0
 
 !*    3.1  SAME PARITY (loop 312) AND
 !*         THEN OPPOSITE PARITY (loop 314, if KM is not NCMAX)
-      IF(KM.NE.0) THEN
-        DO JN=KM,NCMAX,2
-          IJ=IJ+1
-          PROD(IJ) = ZW2(JN+1-KM)
-        ENDDO
-        IF(KM.NE.NCMAX) THEN
-          DO JN=KM+1,NCMAX,2
-            IJ=IJ+1
-            PROD(IJ) = ZW2(JN+1-KM)
-          ENDDO
-        ENDIF
+IF(KM /= 0) THEN
+  DO JN=KM,NCMAX,2
+    IJ=IJ+1
+    PROD(IJ) = ZW2(JN+1-KM)
+  ENDDO
+  IF(KM /= NCMAX) THEN
+    DO JN=KM+1,NCMAX,2
+      IJ=IJ+1
+      PROD(IJ) = ZW2(JN+1-KM)
+    ENDDO
+  ENDIF
 
 !*    3.2  SAME PARITY (loop 322)
 !*           AND THEN OPPOSITE PARITY (loop 324 if KM is not NCMAX)
-        DO JN=KM,NCMAX,2
-          IJ=IJ+1
-          PROD(IJ) = ZW2(NCMAX+1-KM+JN+1-KM)
-        ENDDO
-        IF(KM.NE.NCMAX) THEN
-          DO JN=KM+1,NCMAX,2
-            IJ=IJ+1
-            PROD(IJ) = ZW2(NCMAX+1-KM+JN+1-KM)
-          ENDDO
-        ENDIF
-      ELSE
+  DO JN=KM,NCMAX,2
+    IJ=IJ+1
+    PROD(IJ) = ZW2(NCMAX+1-KM+JN+1-KM)
+  ENDDO
+  IF(KM /= NCMAX) THEN
+    DO JN=KM+1,NCMAX,2
+      IJ=IJ+1
+      PROD(IJ) = ZW2(NCMAX+1-KM+JN+1-KM)
+    ENDDO
+  ENDIF
+ELSE
 
 !*    3.3  SPECIAL CASE " KM=0 " : EVEN PARITY (loop 332)
 !          AND THEN ODD PARITY (loop 334)
-        DO JN=0,NCMAX,2
-          IJ=IJ+1
-          PROD(IJ) = ZW2(JN+1)
-        ENDDO
-        DO JN=1,NCMAX,2
-          IJ=IJ+1
-          PROD(IJ) = ZW2(JN+1)
-        ENDDO
-      ENDIF
+  DO JN=0,NCMAX,2
+    IJ=IJ+1
+    PROD(IJ) = ZW2(JN+1)
+  ENDDO
+  DO JN=1,NCMAX,2
+    IJ=IJ+1
+    PROD(IJ) = ZW2(JN+1)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE MULTF
+RETURN
+END SUBROUTINE MULTF

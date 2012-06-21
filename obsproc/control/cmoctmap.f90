@@ -1,6 +1,4 @@
-      SUBROUTINE CMOCTMAP(CDMAP  ,KOUT   ,
-     &                    KOBTYP ,KCDTYP ,
-     &                    KOTSQNO,KCDSQNO )
+SUBROUTINE CMOCTMAP(CDMAP  ,KOUT   ,KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO )
 
 !**** SUBROUTINE CMOCTMAP - MAP CMA OBSERVATION AND CODE TYPES
 
@@ -45,863 +43,864 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,
-     &            NATSCD   ,NATSCDSQ ,NSHSCD   ,NSHSCDSQ ,NABSCD   ,
-     &            NABSCDSQ ,NSHRED   ,NSHREDSQ ,NATSHS   ,NATSHSSQ ,
-     &            NAIREP   ,NAIREPSQ ,NAIRCD   ,NAIRCDSQ ,NCODAR   ,
-     &            NCODARSQ ,NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,
-     &            NACARS   ,NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,
-     &            NSATOBSQ ,NSTBCD   ,NSTBCDSQ ,NSTB86   ,NSTB86SQ ,
-     &            NSTB87   ,NSTB87SQ ,
-     &            NSST     ,NSSTSQ   ,NDRIBU   ,NDRIBUSQ ,NDRBCD   ,
-     &            NDRBCDSQ ,NBATHY   ,NBATHYSQ ,NTESAC   ,NTESACSQ ,
-     &            NDERS1   ,NDERS1SQ ,NTEMP    ,NTEMPSQ  ,NLDTCD   ,
-     &            NLDTCDSQ ,NSHTCD   ,NSHTCDSQ ,NTDROP   ,NTDROPSQ ,
-     &            NROCOB   ,NROCOBSQ ,NROCSH   ,NROCSHSQ ,NMBTMP   ,
-     &            NMBTMPSQ ,NSIMTE   ,NSIMTESQ ,NPILOT   ,NPILOTSQ ,
-     &            NLDPCD   ,NLDPCDSQ ,NSHPCD   ,NSHPCDSQ ,NWPPCD   ,
-     &            NWPPCDSQ ,NSATEM   ,NSATEMSQ ,NSTMCD   ,NSTMCDSQ ,
-     &            NSTOVS   ,NSTOVSSQ ,NSTDWL   ,NSTDWLSQ ,NSTTOV   ,
-     &            NSTTOVSQ ,NGTSTB   ,NGTSTBSQ ,NGTST1   ,NGTST1SQ ,
-     &            NGTST2   ,NGTST2SQ ,NGTHRB   ,NGTHRBSQ ,NGTHR1   ,
-     &            NGTHR1SQ ,NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ
-      USE YOMCOCTP , ONLY :
-     &            NPAOB    ,NPAOBSQ  ,NPABCD   ,NPABCDSQ ,NSCATT   ,
-     &            NSCATTSQ ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,NSCAT2SQ ,
-     &            NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,NRARA1   ,
-     &            NRARA1SQ ,NSYRCD   ,NSYRCDSQ
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDMAP
+USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
+            &NATSCD   ,NATSCDSQ ,NSHSCD   ,NSHSCDSQ ,NABSCD   ,&
+            &NABSCDSQ ,NSHRED   ,NSHREDSQ ,NATSHS   ,NATSHSSQ ,&
+            &NAIREP   ,NAIREPSQ ,NAIRCD   ,NAIRCDSQ ,NCODAR   ,&
+            &NCODARSQ ,NCOLBA   ,NCOLBASQ ,NAMDAR   ,NAMDARSQ ,&
+            &NACARS   ,NACARSSQ ,NSIMAI   ,NSIMAISQ ,NSATOB   ,&
+            &NSATOBSQ ,NSTBCD   ,NSTBCDSQ ,NSTB86   ,NSTB86SQ ,&
+            &NSTB87   ,NSTB87SQ ,&
+            &NSST     ,NSSTSQ   ,NDRIBU   ,NDRIBUSQ ,NDRBCD   ,&
+            &NDRBCDSQ ,NBATHY   ,NBATHYSQ ,NTESAC   ,NTESACSQ ,&
+            &NDERS1   ,NDERS1SQ ,NTEMP    ,NTEMPSQ  ,NLDTCD   ,&
+            &NLDTCDSQ ,NSHTCD   ,NSHTCDSQ ,NTDROP   ,NTDROPSQ ,&
+            &NROCOB   ,NROCOBSQ ,NROCSH   ,NROCSHSQ ,NMBTMP   ,&
+            &NMBTMPSQ ,NSIMTE   ,NSIMTESQ ,NPILOT   ,NPILOTSQ ,&
+            &NLDPCD   ,NLDPCDSQ ,NSHPCD   ,NSHPCDSQ ,NWPPCD   ,&
+            &NWPPCDSQ ,NSATEM   ,NSATEMSQ ,NSTMCD   ,NSTMCDSQ ,&
+            &NSTOVS   ,NSTOVSSQ ,NSTDWL   ,NSTDWLSQ ,NSTTOV   ,&
+            &NSTTOVSQ ,NGTSTB   ,NGTSTBSQ ,NGTST1   ,NGTST1SQ ,&
+            &NGTST2   ,NGTST2SQ ,NGTHRB   ,NGTHRBSQ ,NGTHR1   ,&
+            &NGTHR1SQ ,NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ
+USE YOMCOCTP , ONLY :&
+            &NPAOB    ,NPAOBSQ  ,NPABCD   ,NPABCDSQ ,NSCATT   ,&
+            &NSCATTSQ ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,NSCAT2SQ ,&
+            &NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,NRARA1   ,&
+            &NRARA1SQ ,NSYRCD   ,NSYRCDSQ
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBTYP
+INTEGER_M :: KOTSQNO
+INTEGER_M :: KOUT
+
+CHARACTER*(*)CDMAP
 !*
 !-----------------------------------------------------------------------
 
 !        1.        MAP CMA OBS. AND CODE TYPE INTO SEQUENCE NO.
 !                  --------------------------------------------
 
-      IF(CDMAP.EQ.'CODETOSQ' )       THEN
+IF(CDMAP == 'CODETOSQ' )       THEN
 
 !*          1.1    SYNOP
 
-        IF(KOBTYP.EQ.NSYNOP)           THEN
-          KOTSQNO = NSYNOPSQ
+  IF(KOBTYP == NSYNOP)           THEN
+    KOTSQNO = NSYNOPSQ
 
 !*          1.1.1  SYNOP LAND REPORT
 
-          IF(KCDTYP.EQ.NSRSCD)           THEN
-            KCDSQNO = NSRSCDSQ
+    IF(KCDTYP == NSRSCD)           THEN
+      KCDSQNO = NSRSCDSQ
 
 !*          1.1.2  SYNOP LAND AUTOMATIC REPORT
 
-          ELSEIF(KCDTYP.EQ.NATSCD)      THEN
-            KCDSQNO = NATSCDSQ
+    ELSEIF(KCDTYP == NATSCD)      THEN
+      KCDSQNO = NATSCDSQ
 
 !*          1.1.3  SYNOP-SHIP REPORT
 
-          ELSEIF(KCDTYP.EQ.NSHSCD)      THEN
-            KCDSQNO = NSHSCDSQ
+    ELSEIF(KCDTYP == NSHSCD)      THEN
+      KCDSQNO = NSHSCDSQ
 
 !*          1.1.4  SYNOP-SHIP ABBREVIATED REPORT
 
-          ELSEIF(KCDTYP.EQ.NABSCD)      THEN
-            KCDSQNO = NABSCDSQ
+    ELSEIF(KCDTYP == NABSCD)      THEN
+      KCDSQNO = NABSCDSQ
 
 !*          1.1.5  SYNOP SHRED REPORT
 
-          ELSEIF(KCDTYP.EQ.NSHRED)      THEN
-            KCDSQNO = NSHREDSQ
+    ELSEIF(KCDTYP == NSHRED)      THEN
+      KCDSQNO = NSHREDSQ
 
 !*          1.1.6  SYNOP AUTOMATIC SHIP REPORT
 
-          ELSEIF(KCDTYP.EQ.NATSHS)      THEN
-            KCDSQNO = NATSHSSQ
+    ELSEIF(KCDTYP == NATSHS)      THEN
+      KCDSQNO = NATSHSSQ
 
 !*          1.1.7  FRENCH SYNOP AUTOMATIC LAND REPORT
 
-          ELSEIF(KCDTYP.EQ.NSYRCD)      THEN
-            KCDSQNO = NSYRCDSQ
+    ELSEIF(KCDTYP == NSYRCD)      THEN
+      KCDSQNO = NSYRCDSQ
 
 !*          1.1.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.2    AIREP
 
-        ELSEIF(KOBTYP.EQ.NAIREP)      THEN
-          KOTSQNO = NAIREPSQ
+  ELSEIF(KOBTYP == NAIREP)      THEN
+    KOTSQNO = NAIREPSQ
 
 !*          1.2.1  AIRCRAFT REPORT
 
-          IF(KCDTYP.EQ.NAIRCD)           THEN
-            KCDSQNO = NAIRCDSQ
+    IF(KCDTYP == NAIRCD)           THEN
+      KCDSQNO = NAIRCDSQ
 
 !*          1.2.2  CODAR REPORT
 
-          ELSEIF(KCDTYP.EQ.NCODAR)       THEN
-            KCDSQNO = NCODARSQ
+    ELSEIF(KCDTYP == NCODAR)       THEN
+      KCDSQNO = NCODARSQ
 
 !*          1.2.3  COLBA REPORT
 
-          ELSEIF(KCDTYP.EQ.NCOLBA)       THEN
-            KCDSQNO = NCOLBASQ
+    ELSEIF(KCDTYP == NCOLBA)       THEN
+      KCDSQNO = NCOLBASQ
 
 !*          1.2.4  AMDAR AIRCRAFT REPORT
 
-          ELSEIF(KCDTYP.EQ.NAMDAR)       THEN
-            KCDSQNO = NAMDARSQ
+    ELSEIF(KCDTYP == NAMDAR)       THEN
+      KCDSQNO = NAMDARSQ
 
 !*          1.2.5  ACARS AIRCRAFT REPORT
 
-          ELSEIF(KCDTYP.EQ.NACARS)       THEN
-            KCDSQNO = NACARSSQ
+    ELSEIF(KCDTYP == NACARS)       THEN
+      KCDSQNO = NACARSSQ
 
 !*          1.2.6  SIMULATED AIREP REPORT
 
-          ELSEIF(KCDTYP.EQ.NSIMAI)       THEN
-            KCDSQNO = NSIMAISQ
+    ELSEIF(KCDTYP == NSIMAI)       THEN
+      KCDSQNO = NSIMAISQ
 
 !*          1.2.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.3    SATOB
 
-        ELSEIF(KOBTYP.EQ.NSATOB)       THEN
-          KOTSQNO = NSATOBSQ
+  ELSEIF(KOBTYP == NSATOB)       THEN
+    KOTSQNO = NSATOBSQ
 
 !*          1.3.1  SATOB REPORT
 
-          IF(KCDTYP.EQ.NSTBCD)            THEN
-            KCDSQNO = NSTBCDSQ
+    IF(KCDTYP == NSTBCD)            THEN
+      KCDSQNO = NSTBCDSQ
 
 !*          1.3.2  HIGH RES. VIS WIND SATOB REPORT
 
-          ELSEIF(KCDTYP.EQ.NSTB86)            THEN
-            KCDSQNO = NSTB86SQ
+    ELSEIF(KCDTYP == NSTB86)            THEN
+      KCDSQNO = NSTB86SQ
 
 !*          1.3.3  SST REPORT
 
-          ELSEIF(KCDTYP.EQ.NSST  )       THEN
-            KCDSQNO = NSSTSQ
+    ELSEIF(KCDTYP == NSST  )       THEN
+      KCDSQNO = NSSTSQ
 
 !*          1.3.4  AMV SATOB REPORT
 
-          ELSEIF(KCDTYP.EQ.NSTB87)            THEN
-            KCDSQNO = NSTB87SQ
+    ELSEIF(KCDTYP == NSTB87)            THEN
+      KCDSQNO = NSTB87SQ
 
 !*          1.3.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.4    DRIBU
 
-        ELSEIF(KOBTYP.EQ.NDRIBU)       THEN
-          KOTSQNO = NDRIBUSQ
+  ELSEIF(KOBTYP == NDRIBU)       THEN
+    KOTSQNO = NDRIBUSQ
 
 !*          1.4.1  DRIBU REPORT
 
-          IF(KCDTYP.EQ.NDRBCD)            THEN
-            KCDSQNO = NDRBCDSQ
+    IF(KCDTYP == NDRBCD)            THEN
+      KCDSQNO = NDRBCDSQ
 
 !*          1.4.2  BATHY REPORT
 
-          ELSEIF(KCDTYP.EQ.NBATHY)       THEN
-            KCDSQNO = NBATHYSQ
+    ELSEIF(KCDTYP == NBATHY)       THEN
+      KCDSQNO = NBATHYSQ
 
 !*          1.4.3  TESAC REPORT
 
-          ELSEIF(KCDTYP.EQ.NTESAC)       THEN
-            KCDSQNO = NTESACSQ
+    ELSEIF(KCDTYP == NTESAC)       THEN
+      KCDSQNO = NTESACSQ
 
 !*          1.4.4  ERS1 AS DRIBU
 
-          ELSEIF(KCDTYP.EQ.NDERS1)       THEN
-            KCDSQNO = NDERS1SQ
+    ELSEIF(KCDTYP == NDERS1)       THEN
+      KCDSQNO = NDERS1SQ
 
 !*          1.4.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE:'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE:'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.5    TEMP
 
-        ELSEIF(KOBTYP.EQ.NTEMP )       THEN
-          KOTSQNO = NTEMPSQ
+  ELSEIF(KOBTYP == NTEMP )       THEN
+    KOTSQNO = NTEMPSQ
 
 !*          1.5.1  LAND TEMP REPORT
 
-          IF(KCDTYP.EQ.NLDTCD)            THEN
-            KCDSQNO = NLDTCDSQ
+    IF(KCDTYP == NLDTCD)            THEN
+      KCDSQNO = NLDTCDSQ
 
 !*          1.5.2  TEMP SHIP REPORT
 
-          ELSEIF(KCDTYP.EQ.NSHTCD)       THEN
-            KCDSQNO = NSHTCDSQ
+    ELSEIF(KCDTYP == NSHTCD)       THEN
+      KCDSQNO = NSHTCDSQ
 
 !*          1.5.3  TEMP-DROP REPORT
 
-          ELSEIF(KCDTYP.EQ.NTDROP)       THEN
-            KCDSQNO = NTDROPSQ
+    ELSEIF(KCDTYP == NTDROP)       THEN
+      KCDSQNO = NTDROPSQ
 
 !*          1.5.4  ROCOB REPORT
 
-          ELSEIF(KCDTYP.EQ.NROCOB)       THEN
-            KCDSQNO = NROCOBSQ
+    ELSEIF(KCDTYP == NROCOB)       THEN
+      KCDSQNO = NROCOBSQ
 
 !*          1.5.5  ROCOB SHIP REPORT
 
-          ELSEIF(KCDTYP.EQ.NROCSH)       THEN
-            KCDSQNO = NROCSHSQ
+    ELSEIF(KCDTYP == NROCSH)       THEN
+      KCDSQNO = NROCSHSQ
 
 !*          1.5.6  MOBILE TEMP REPORT
 
-          ELSEIF(KCDTYP.EQ.NMBTMP)       THEN
-            KCDSQNO = NMBTMPSQ
+    ELSEIF(KCDTYP == NMBTMP)       THEN
+      KCDSQNO = NMBTMPSQ
 
 !*          1.5.7  SIMULATED TEMP STATION CODE TYPE
 
-          ELSEIF(KCDTYP.EQ.NSIMTE)       THEN
-            KCDSQNO = NSIMTESQ
+    ELSEIF(KCDTYP == NSIMTE)       THEN
+      KCDSQNO = NSIMTESQ
 
 !*          1.5.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE:'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE:'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.6    PILOT
 
-        ELSEIF(KOBTYP.EQ.NPILOT)       THEN
-          KOTSQNO = NPILOTSQ
+  ELSEIF(KOBTYP == NPILOT)       THEN
+    KOTSQNO = NPILOTSQ
 
 !*          1.6.1  LAND PILOT REPORT
 
-          IF(KCDTYP.EQ.NLDPCD)            THEN
-            KCDSQNO = NLDPCDSQ
+    IF(KCDTYP == NLDPCD)            THEN
+      KCDSQNO = NLDPCDSQ
 
 !*          1.6.2  SHIP PILOT REPORT
 
-          ELSEIF(KCDTYP.EQ.NSHPCD)       THEN
-            KCDSQNO = NSHPCDSQ
+    ELSEIF(KCDTYP == NSHPCD)       THEN
+      KCDSQNO = NSHPCDSQ
 
 !*          1.6.3  WIND PROFILERS
 
-          ELSEIF(KCDTYP.EQ.NWPPCD)       THEN
-            KCDSQNO = NWPPCDSQ
+    ELSEIF(KCDTYP == NWPPCD)       THEN
+      KCDSQNO = NWPPCDSQ
 
 !*          1.6.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF  
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.7    SATEM
 
-        ELSEIF(KOBTYP.EQ.NSATEM)       THEN
-          KOTSQNO = NSATEMSQ
+  ELSEIF(KOBTYP == NSATEM)       THEN
+    KOTSQNO = NSATEMSQ
 
 !*          1.7.1  SATEM REPORT
 
-          IF(KCDTYP.EQ.NSTMCD)            THEN
-            KCDSQNO = NSTMCDSQ
+    IF(KCDTYP == NSTMCD)            THEN
+      KCDSQNO = NSTMCDSQ
 
 !*          1.7.2  HIGH RESOLUTION SATTELITE REPORT
 
-          ELSEIF(KCDTYP.EQ.NSTOVS)       THEN
-            KCDSQNO = NSTOVSSQ
+    ELSEIF(KCDTYP == NSTOVS)       THEN
+      KCDSQNO = NSTOVSSQ
 
 !*          1.7.3  HIGH RESOLUTION SIMULATED DWL SATELLITE REPORT
 
-          ELSEIF(KCDTYP.EQ.NSTDWL)       THEN
-            KCDSQNO = NSTDWLSQ
+    ELSEIF(KCDTYP == NSTDWL)       THEN
+      KCDSQNO = NSTDWLSQ
 
 !*          1.7.4  HIGH RESOLUTION SIMULATED TOVS SATELLITE REPORT
 
-          ELSEIF(KCDTYP.EQ.NSTTOV)       THEN
-            KCDSQNO = NSTTOVSQ
+    ELSEIF(KCDTYP == NSTTOV)       THEN
+      KCDSQNO = NSTTOVSQ
 
 !*          1.7.5  GTS BUFR SATEM REPORT
 !                  (250 KM TEMP AND HUM PROFILES)
 
-          ELSEIF(KCDTYP.EQ.NGTSTB)       THEN
-            KCDSQNO = NGTSTBSQ
+    ELSEIF(KCDTYP == NGTSTB)       THEN
+      KCDSQNO = NGTSTBSQ
 
 !*          1.7.6  GTS BUFR SATEM CLEAR RADIANCE REPORT
 
-          ELSEIF(KCDTYP.EQ.NGTST1)       THEN
-            KCDSQNO = NGTST1SQ
+    ELSEIF(KCDTYP == NGTST1)       THEN
+      KCDSQNO = NGTST1SQ
 
 !*          1.7.7  GTS BUFR SATEM RETR PROFILES AND
 !                  CLEAR RADIANCES REPORT
 
-          ELSEIF(KCDTYP.EQ.NGTST2)       THEN
-            KCDSQNO = NGTST2SQ
+    ELSEIF(KCDTYP == NGTST2)       THEN
+      KCDSQNO = NGTST2SQ
 
 !*          1.7.8  HIGH RES 80 KM BUFR NON GTS SATEM RETR PROFILES
 
-          ELSEIF(KCDTYP.EQ.NGTHRB)       THEN
-            KCDSQNO = NGTHRBSQ
+    ELSEIF(KCDTYP == NGTHRB)       THEN
+      KCDSQNO = NGTHRBSQ
 
 !*          1.7.9  HIGH RES 80 KM BUFR NON GTS SATEM CLEAR
 !                  RADIANCE REPORT
 
-          ELSEIF(KCDTYP.EQ.NGTHR1)       THEN
-            KCDSQNO = NGTHR1SQ
+    ELSEIF(KCDTYP == NGTHR1)       THEN
+      KCDSQNO = NGTHR1SQ
 
 !*          1.7.10 HIGH RES 80 KM BUFR NON GTS SATEM PROFILES AND
 !                  CLEAR RADIANCE REPORT
 
-          ELSEIF(KCDTYP.EQ.NGTHR2)       THEN
-            KCDSQNO = NGTHR2SQ
+    ELSEIF(KCDTYP == NGTHR2)       THEN
+      KCDSQNO = NGTHR2SQ
 
 !*          1.7.11 SSMI/TRMM REPORT
 
-          ELSEIF(KCDTYP.EQ.NSSMI )       THEN
-            KCDSQNO = NSSMISQ
+    ELSEIF(KCDTYP == NSSMI )       THEN
+      KCDSQNO = NSSMISQ
 
 !*          1.6.12 UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF  
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.8    PAOB
 
-        ELSEIF(KOBTYP.EQ.NPAOB )       THEN
-          KOTSQNO = NPAOBSQ
+  ELSEIF(KOBTYP == NPAOB )       THEN
+    KOTSQNO = NPAOBSQ
 
 !*          1.8.1  PAOB REPORT
 
-          IF(KCDTYP.EQ.NPABCD)            THEN
-            KCDSQNO = NPABCDSQ
+    IF(KCDTYP == NPABCD)            THEN
+      KCDSQNO = NPABCDSQ
 
 !*          1.8.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.9    SCATTEROMETER
 
-        ELSEIF(KOBTYP.EQ.NSCATT)       THEN
-          KOTSQNO = NSCATTSQ
+  ELSEIF(KOBTYP == NSCATT)       THEN
+    KOTSQNO = NSCATTSQ
 
 !*          1.9.1  SCATTEROMETER CODE 1
 
-          IF(KCDTYP.EQ.NSCAT1)            THEN
-            KCDSQNO = NSCAT1SQ
+    IF(KCDTYP == NSCAT1)            THEN
+      KCDSQNO = NSCAT1SQ
 
 !*          1.9.2  SCATTEROMETER CODE 2
 
-          ELSEIF(KCDTYP.EQ.NSCAT2)            THEN
-            KCDSQNO = NSCAT2SQ
+    ELSEIF(KCDTYP == NSCAT2)            THEN
+      KCDSQNO = NSCAT2SQ
 
 !*          1.9.3  SCATTEROMETER CODE 3
 
-          ELSEIF(KCDTYP.EQ.NSCAT3)            THEN
-            KCDSQNO = NSCAT3SQ
+    ELSEIF(KCDTYP == NSCAT3)            THEN
+      KCDSQNO = NSCAT3SQ
 
 !*          1.9.9  UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.10   RAW RADIANCES
 
-        ELSEIF(KOBTYP.EQ.NRARAD)       THEN
-          KOTSQNO = NRARADSQ
+  ELSEIF(KOBTYP == NRARAD)       THEN
+    KOTSQNO = NRARADSQ
 
 !*          1.10.1 RAW RADIANCES CODE 1
 
-          IF(KCDTYP.EQ.NRARA1)            THEN
-            KCDSQNO = NRARA1SQ
+    IF(KCDTYP == NRARA1)            THEN
+      KCDSQNO = NRARA1SQ
 
 !*          1.10.9 UNKNOWN CMA CODE TYPE
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
-            WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-            WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN CMA CODE TYPE'')')
+      WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+      WRITE(KOUT,'('' CMA CODE TYPE:'',I10)') KCDTYP
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          1.11   UNKNOWN CMA TYPE
 
-        ELSE
-          WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-          WRITE(KOUT,'('' UNKNOWN CMA OBS. TYPE'')')
-          WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
-          CALL ENDRUN
-        ENDIF
+  ELSE
+    WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+    WRITE(KOUT,'('' UNKNOWN CMA OBS. TYPE'')')
+    WRITE(KOUT,'('' CMA OBS. TYPE:'',I10)') KOBTYP
+    CALL ABOR1('SUBROUTINE CMOCTMAP')
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.        MAP CMA SEQUENCE NO. INTO OBS. AND CODE TYPE
 !                  --------------------------------------------
 
-      ELSEIF(CDMAP.EQ.'SQTOCODE' )     THEN
+ELSEIF(CDMAP == 'SQTOCODE' )     THEN
 
 !*          3.1    SYNOP
 
-        IF(KOTSQNO.EQ.NSYNOPSQ)           THEN
-          KOBTYP  = NSYNOP
+  IF(KOTSQNO == NSYNOPSQ)           THEN
+    KOBTYP  = NSYNOP
 
 !*          3.1.1  SYNOP LAND REPORT
 
-          IF(KCDSQNO.EQ.NSRSCDSQ)           THEN
-            KCDTYP  = NSRSCD
+    IF(KCDSQNO == NSRSCDSQ)           THEN
+      KCDTYP  = NSRSCD
 
 !*          3.1.2  SYNOP LAND AUTOMATIC REPORT
 
-          ELSEIF(KCDSQNO.EQ.NATSCDSQ)      THEN
-            KCDTYP  = NATSCD
+    ELSEIF(KCDSQNO == NATSCDSQ)      THEN
+      KCDTYP  = NATSCD
 
 !*          3.1.3  SYNOP-SHIP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSHSCDSQ)      THEN
-            KCDTYP  = NSHSCD
+    ELSEIF(KCDSQNO == NSHSCDSQ)      THEN
+      KCDTYP  = NSHSCD
 
 !*          3.1.4  SYNOP-SHIP ABBREVIATED REPORT
 
-          ELSEIF(KCDSQNO.EQ.NABSCDSQ)      THEN
-            KCDTYP  = NABSCD
+    ELSEIF(KCDSQNO == NABSCDSQ)      THEN
+      KCDTYP  = NABSCD
 
 !*          3.1.5  SYNOP SHRED REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSHREDSQ)      THEN
-            KCDTYP  = NSHRED
+    ELSEIF(KCDSQNO == NSHREDSQ)      THEN
+      KCDTYP  = NSHRED
 
 !*          3.1.6  SYNOP AUTOMATIC SHIP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NATSHSSQ)      THEN
-            KCDTYP  = NATSHS
+    ELSEIF(KCDSQNO == NATSHSSQ)      THEN
+      KCDTYP  = NATSHS
 
 !*          3.1.7  FRENCH SYNOP AUTOMATIC LAND REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSYRCDSQ)      THEN
-            KCDTYP  = NSYRCD
+    ELSEIF(KCDSQNO == NSYRCDSQ)      THEN
+      KCDTYP  = NSYRCD
 
 !*          3.1.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN SYNOP CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN SYNOP CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.2    AIREP
 
-        ELSEIF(KOTSQNO.EQ.NAIREPSQ)      THEN
-          KOBTYP  = NAIREP
+  ELSEIF(KOTSQNO == NAIREPSQ)      THEN
+    KOBTYP  = NAIREP
 
 !*          3.2.1  AIRCRAFT REPORT
 
-          IF(KCDSQNO.EQ.NAIRCDSQ)           THEN
-            KCDTYP  = NAIRCD
+    IF(KCDSQNO == NAIRCDSQ)           THEN
+      KCDTYP  = NAIRCD
 
 !*          3.2.2  CODAR REPORT
 
-          ELSEIF(KCDSQNO.EQ.NCODARSQ)       THEN
-            KCDTYP  = NCODAR
+    ELSEIF(KCDSQNO == NCODARSQ)       THEN
+      KCDTYP  = NCODAR
 
 !*          3.2.3  COLBA REPORT
 
-          ELSEIF(KCDSQNO.EQ.NCOLBASQ)       THEN
-            KCDTYP  = NCOLBA
+    ELSEIF(KCDSQNO == NCOLBASQ)       THEN
+      KCDTYP  = NCOLBA
 
 !*          3.2.4  AMDAR AIRCRAFT REPORT
 
-          ELSEIF(KCDSQNO.EQ.NAMDARSQ)       THEN
-            KCDTYP  = NAMDAR
+    ELSEIF(KCDSQNO == NAMDARSQ)       THEN
+      KCDTYP  = NAMDAR
 
 !*          3.2.5  ACARS AIRCRAFT REPORT
 
-          ELSEIF(KCDSQNO.EQ.NACARSSQ)       THEN
-            KCDTYP  = NACARS
+    ELSEIF(KCDSQNO == NACARSSQ)       THEN
+      KCDTYP  = NACARS
 
 !*          3.2.6  SIMULATED AIREP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSIMAISQ)       THEN
-            KCDTYP  = NSIMAI
+    ELSEIF(KCDSQNO == NSIMAISQ)       THEN
+      KCDTYP  = NSIMAI
 
 !*          3.2.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN AIREP CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN AIREP CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.3    SATOB
 
-        ELSEIF(KOTSQNO.EQ.NSATOBSQ)       THEN
-          KOBTYP  = NSATOB
+  ELSEIF(KOTSQNO == NSATOBSQ)       THEN
+    KOBTYP  = NSATOB
 
 !*          3.3.1  SATOB REPORT
 
-          IF(KCDSQNO.EQ.NSTBCDSQ)            THEN
-            KCDTYP  = NSTBCD
+    IF(KCDSQNO == NSTBCDSQ)            THEN
+      KCDTYP  = NSTBCD
 
 !*          3.3.2  HIGH RES. VIS WIND SATOB REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSTB86SQ)            THEN
-            KCDTYP  = NSTB86
+    ELSEIF(KCDSQNO == NSTB86SQ)            THEN
+      KCDTYP  = NSTB86
 
 !*          3.3.3  SST REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSSTSQ  )       THEN
-            KCDTYP  = NSST
+    ELSEIF(KCDSQNO == NSSTSQ  )       THEN
+      KCDTYP  = NSST
 
 !*          3.3.4  AMV SATOB REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSTB87SQ)            THEN
-            KCDTYP  = NSTB87
+    ELSEIF(KCDSQNO == NSTB87SQ)            THEN
+      KCDTYP  = NSTB87
 
 !*          3.3.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN SATOB CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN SATOB CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.4    DRIBU
 
-        ELSEIF(KOTSQNO.EQ.NDRIBUSQ)       THEN
-          KOBTYP  = NDRIBU
+  ELSEIF(KOTSQNO == NDRIBUSQ)       THEN
+    KOBTYP  = NDRIBU
 
 !*          3.4.1  DRIBU REPORT
 
-          IF(KCDSQNO.EQ.NDRBCDSQ)            THEN
-            KCDTYP  = NDRBCD
+    IF(KCDSQNO == NDRBCDSQ)            THEN
+      KCDTYP  = NDRBCD
 
 !*          3.4.2  BATHY REPORT
 
-          ELSEIF(KCDSQNO.EQ.NBATHYSQ)       THEN
-            KCDTYP  = NBATHY
+    ELSEIF(KCDSQNO == NBATHYSQ)       THEN
+      KCDTYP  = NBATHY
 
 !*          3.4.3  TESAC REPORT
 
-          ELSEIF(KCDSQNO.EQ.NTESACSQ)       THEN
-            KCDTYP  = NTESAC
+    ELSEIF(KCDSQNO == NTESACSQ)       THEN
+      KCDTYP  = NTESAC
 
 !*          3.4.4  ERS1 AS DRIBU
 
-          ELSEIF(KCDSQNO.EQ.NDERS1SQ)       THEN
-            KCDTYP  = NDERS1
+    ELSEIF(KCDSQNO == NDERS1SQ)       THEN
+      KCDTYP  = NDERS1
 
 !*          3.4.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN DRIBU CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN DRIBU CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.5    TEMP
 
-        ELSEIF(KOTSQNO.EQ.NTEMPSQ )       THEN
-          KOBTYP  = NTEMP
+  ELSEIF(KOTSQNO == NTEMPSQ )       THEN
+    KOBTYP  = NTEMP
 
 !*          3.5.1  LAND TEMP REPORT
 
-          IF(KCDSQNO.EQ.NLDTCDSQ)            THEN
-            KCDTYP  = NLDTCD
+    IF(KCDSQNO == NLDTCDSQ)            THEN
+      KCDTYP  = NLDTCD
 
 !*          3.5.2  TEMP SHIP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSHTCDSQ)       THEN
-            KCDTYP  = NSHTCD
+    ELSEIF(KCDSQNO == NSHTCDSQ)       THEN
+      KCDTYP  = NSHTCD
 
 !*          3.5.3  TEMP-DROP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NTDROPSQ)       THEN
-            KCDTYP  = NTDROP
+    ELSEIF(KCDSQNO == NTDROPSQ)       THEN
+      KCDTYP  = NTDROP
 
 !*          3.5.4  ROCOB REPORT
 
-          ELSEIF(KCDSQNO.EQ.NROCOBSQ)       THEN
-            KCDTYP  = NROCOB
+    ELSEIF(KCDSQNO == NROCOBSQ)       THEN
+      KCDTYP  = NROCOB
 
 !*          3.5.5  ROCOB SHIP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NROCSHSQ)       THEN
-            KCDTYP  = NROCSH
+    ELSEIF(KCDSQNO == NROCSHSQ)       THEN
+      KCDTYP  = NROCSH
 
 !*          3.5.6  MOBILE TEMP REPORT
 
-          ELSEIF(KCDSQNO.EQ.NMBTMPSQ)       THEN
-            KCDTYP  = NMBTMP
+    ELSEIF(KCDSQNO == NMBTMPSQ)       THEN
+      KCDTYP  = NMBTMP
 
 !*          3.5.7  SIMULATED TEMP STATION CODE TYPE
 
-          ELSEIF(KCDSQNO.EQ.NSIMTESQ)       THEN
-            KCDTYP  = NSIMTE
+    ELSEIF(KCDSQNO == NSIMTESQ)       THEN
+      KCDTYP  = NSIMTE
 
 !*          3.5.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN TEMP CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN TEMP CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.6    PILOT
 
-        ELSEIF(KOTSQNO.EQ.NPILOTSQ)       THEN
-          KOBTYP  = NPILOT
+  ELSEIF(KOTSQNO == NPILOTSQ)       THEN
+    KOBTYP  = NPILOT
 
 !*          3.6.1  LAND PILOT REPORT
 
-          IF(KCDSQNO.EQ.NLDPCDSQ)            THEN
-            KCDTYP  = NLDPCD
+    IF(KCDSQNO == NLDPCDSQ)            THEN
+      KCDTYP  = NLDPCD
 
 !*          3.6.2  SHIP PILOT REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSHPCDSQ)       THEN
-            KCDTYP  = NSHPCD
+    ELSEIF(KCDSQNO == NSHPCDSQ)       THEN
+      KCDTYP  = NSHPCD
 
 !*          3.6.3  WIND PROFILERS
 
-          ELSEIF(KCDSQNO.EQ.NWPPCDSQ)       THEN
-            KCDTYP  = NWPPCD
+    ELSEIF(KCDSQNO == NWPPCDSQ)       THEN
+      KCDTYP  = NWPPCD
 
 !*          3.6.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN PILOT CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF  
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN PILOT CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.7    SATEM
 
-        ELSEIF(KOTSQNO.EQ.NSATEMSQ)       THEN
-          KOBTYP  = NSATEM
+  ELSEIF(KOTSQNO == NSATEMSQ)       THEN
+    KOBTYP  = NSATEM
 
 !*          3.7.1  SATEM REPORT
 
-          IF(KCDSQNO.EQ.NSTMCDSQ)            THEN
-            KCDTYP  = NSTMCD
+    IF(KCDSQNO == NSTMCDSQ)            THEN
+      KCDTYP  = NSTMCD
 
 !*          3.7.2  HIGH RESOLUTION SATTELITE REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSTOVSSQ)       THEN
-            KCDTYP  = NSTOVS
+    ELSEIF(KCDSQNO == NSTOVSSQ)       THEN
+      KCDTYP  = NSTOVS
 
 !*          3.7.3  HIGH RESOLUTION SIMULATED DWL SATELLITE REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSTDWLSQ)       THEN
-            KCDTYP  = NSTDWL
+    ELSEIF(KCDSQNO == NSTDWLSQ)       THEN
+      KCDTYP  = NSTDWL
 
 !*          3.7.4  HIGH RESOLUTION SIMULATED TOVS SATELLITE REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSTTOVSQ)       THEN
-            KCDTYP  = NSTTOV
+    ELSEIF(KCDSQNO == NSTTOVSQ)       THEN
+      KCDTYP  = NSTTOV
 
 !*          3.7.5  GTS BUFR SATEM REPORT
 !                  (250 KM TEMP AND HUM PROFILES)
 
-          ELSEIF(KCDSQNO.EQ.NGTSTBSQ)       THEN
-            KCDTYP  = NGTSTB
+    ELSEIF(KCDSQNO == NGTSTBSQ)       THEN
+      KCDTYP  = NGTSTB
 
 !*          3.7.6  GTS BUFR SATEM CLEAR RADIANCE REPORT
 
-          ELSEIF(KCDSQNO.EQ.NGTST1SQ)       THEN
-            KCDTYP  = NGTST1
+    ELSEIF(KCDSQNO == NGTST1SQ)       THEN
+      KCDTYP  = NGTST1
 
 !*          3.7.7  GTS BUFR SATEM RETR PROFILES AND
 !                  CLEAR RADIANCES REPORT
 
-          ELSEIF(KCDSQNO.EQ.NGTST2SQ)       THEN
-            KCDTYP  = NGTST2
+    ELSEIF(KCDSQNO == NGTST2SQ)       THEN
+      KCDTYP  = NGTST2
 
 !*          3.7.8  HIGH RES 80 KM BUFR NON GTS SATEM RETR PROFILES
 
-          ELSEIF(KCDSQNO.EQ.NGTHRBSQ)       THEN
-            KCDTYP  = NGTHRB
+    ELSEIF(KCDSQNO == NGTHRBSQ)       THEN
+      KCDTYP  = NGTHRB
 
 !*          3.7.9  HIGH RES 80 KM BUFR NON GTS SATEM CLEAR
 !                  RADIANCE REPORT
 
-          ELSEIF(KCDSQNO.EQ.NGTHR1SQ)       THEN
-            KCDTYP  = NGTHR1
+    ELSEIF(KCDSQNO == NGTHR1SQ)       THEN
+      KCDTYP  = NGTHR1
 
 !*          3.7.10 HIGH RES 80 KM BUFR NON GTS SATEM PROFILES AND
 !                  CLEAR RADIANCE REPORT
 
-          ELSEIF(KCDSQNO.EQ.NGTHR2SQ)       THEN
-            KCDTYP  = NGTHR2
+    ELSEIF(KCDSQNO == NGTHR2SQ)       THEN
+      KCDTYP  = NGTHR2
 
 !*          3.7.11 SSMI/TRMM REPORT
 
-          ELSEIF(KCDSQNO.EQ.NSSMISQ )       THEN
-            KCDTYP  = NSSMI
+    ELSEIF(KCDSQNO == NSSMISQ )       THEN
+      KCDTYP  = NSSMI
 
 !*          3.6.12 UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN SATEM CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF  
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN SATEM CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.8    PAOB
 
-        ELSEIF(KOTSQNO.EQ.NPAOBSQ )       THEN
-          KOBTYP  = NPAOB
+  ELSEIF(KOTSQNO == NPAOBSQ )       THEN
+    KOBTYP  = NPAOB
 
 !*          3.8.1  PAOB REPORT
 
-          IF(KCDSQNO.EQ.NPABCDSQ)            THEN
-            KCDTYP  = NPABCD
+    IF(KCDSQNO == NPABCDSQ)            THEN
+      KCDTYP  = NPABCD
 
 !*          3.8.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN PAOB CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN PAOB CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.9    SCATTEROMETER
 
-        ELSEIF(KOTSQNO.EQ.NSCATTSQ)       THEN
-          KOBTYP  = NSCATT
+  ELSEIF(KOTSQNO == NSCATTSQ)       THEN
+    KOBTYP  = NSCATT
 
 !*          3.9.1  SCATT. CODE TYPE 1
 
-          IF(KCDSQNO.EQ.NSCAT1SQ)            THEN
-            KCDTYP  = NSCAT1
+    IF(KCDSQNO == NSCAT1SQ)            THEN
+      KCDTYP  = NSCAT1
 
 !*          3.9.2  SCATT. CODE TYPE 2
 
-          ELSEIF(KCDSQNO.EQ.NSCAT2SQ)            THEN
-            KCDTYP  = NSCAT2
+    ELSEIF(KCDSQNO == NSCAT2SQ)            THEN
+      KCDTYP  = NSCAT2
 
 !*          3.9.3  SCATT. CODE TYPE 3
 
-          ELSEIF(KCDSQNO.EQ.NSCAT3SQ)            THEN
-            KCDTYP  = NSCAT3
+    ELSEIF(KCDSQNO == NSCAT3SQ)            THEN
+      KCDTYP  = NSCAT3
 
 !*          3.9.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN SCATT. CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN SCATT. CMA CODE TYPE'','' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.10   RAW RADIANCES
 
-        ELSEIF(KOTSQNO.EQ.NRARADSQ)       THEN
-          KOBTYP  = NRARAD
+  ELSEIF(KOTSQNO == NRARADSQ)       THEN
+    KOBTYP  = NRARAD
 
 !*          3.10.1 RAW RADIANCES CODE 1
 
-          IF(KCDSQNO.EQ.NRARA1SQ)            THEN
-            KCDTYP  = NRARA1
+    IF(KCDSQNO == NRARA1SQ)            THEN
+      KCDTYP  = NRARA1
 
 !*          3.10.9 UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
-          ELSE
-            WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-            WRITE(KOUT,'('' UNKNOWN RAW RAD. CMA CODE TYPE'',
-     &       '' SEQUENCE NUMBER'')')
-            WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
-            CALL ENDRUN
-          ENDIF
+    ELSE
+      WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+      WRITE(KOUT,'('' UNKNOWN RAW RAD. CMA CODE TYPE'',&
+       &'' SEQUENCE NUMBER'')')
+      WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+      CALL ABOR1('SUBROUTINE CMOCTMAP')
+    ENDIF
 
 !*          3.11   UNKNOWN CMA OBS. TYPE SEQUENCE NO.
 
-        ELSE
-          WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-          WRITE(KOUT,'('' UNKNOWN CMA OBS. TYPE'',
-     &     '' SEQUENCE NUMBER'')')
-          WRITE(KOUT,'('' CMA OBS. TYPE SEQ. NO.:'',I10)') KOTSQNO
-          CALL ENDRUN
-        ENDIF
+  ELSE
+    WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+    WRITE(KOUT,'('' UNKNOWN CMA OBS. TYPE'','' SEQUENCE NUMBER'')')
+    WRITE(KOUT,'('' CMA OBS. TYPE SEQ. NO.:'',I10)') KOTSQNO
+    CALL ABOR1('SUBROUTINE CMOCTMAP')
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        5.       UNKNOWN MAPPING TYPE
 !                 --------------------
 
-      ELSE
-        WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
-        WRITE(KOUT,'('' UNKNOWN MAPPING TYPE'')')
-        WRITE(KOUT,'('' MAPPING TYPE:'',A)') CDMAP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+  WRITE(KOUT,'('' UNKNOWN MAPPING TYPE'')')
+  WRITE(KOUT,'('' MAPPING TYPE:'',A)') CDMAP
+  CALL ABOR1('SUBROUTINE CMOCTMAP')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        6.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE CMOCTMAP
+RETURN
+END SUBROUTINE CMOCTMAP

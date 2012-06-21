@@ -1,7 +1,11 @@
-      MODULE QASSET
+MODULE QASSET
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !      QASSET : TABLEAU D'ECART-TYPES DE PHI, HU ET SST.
@@ -17,7 +21,7 @@
 !                        :  FT  LE 20/06/94   03/11/97
 !****-------------------------------------------------------------------
 
-      REAL,ALLOCATABLE:: ESIG(:,:) 
+REAL_B,ALLOCATABLE:: ESIG(:,:)
 
 !****--------------------------------------------------------------
-      END MODULE QASSET
+END MODULE QASSET

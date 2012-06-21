@@ -1,7 +1,11 @@
-      MODULE YOMSIMPHL
+MODULE YOMSIMPHL
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !   -----------------------------------------------------------------
 
@@ -29,17 +33,17 @@
 !    LCLOUDS  : key for cloud parametrization
 
 
-      LOGICAL LSIMPH 
-      LOGICAL LTRAJPS 
-      LOGICAL LIOTRPS 
-      LOGICAL LSMOOTHD 
-      LOGICAL LSMOOTHA 
-      LOGICAL LCVRASP 
-      LOGICAL LGWDSP 
-      LOGICAL LRAYSP 
-      LOGICAL LSTRASP 
-      LOGICAL LVDIFSP 
-      LOGICAL LCLOUDS 
+LOGICAL LSIMPH
+LOGICAL LTRAJPS
+LOGICAL LIOTRPS
+LOGICAL LSMOOTHD
+LOGICAL LSMOOTHA
+LOGICAL LCVRASP
+LOGICAL LGWDSP
+LOGICAL LRAYSP
+LOGICAL LSTRASP
+LOGICAL LVDIFSP
+LOGICAL LCLOUDS
 
 !   ----------------------------------------------------------------
-      END MODULE YOMSIMPHL
+END MODULE YOMSIMPHL

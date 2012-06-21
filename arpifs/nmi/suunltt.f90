@@ -1,4 +1,4 @@
-      SUBROUTINE SUUNLTT
+SUBROUTINE SUUNLTT
 
 !**** *SUUNLTT * - Release additional space for spectral tendencies.
 
@@ -37,10 +37,14 @@
 !        Original : 93-03-19
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -48,26 +52,25 @@
 !              ---------
 
 
-      WRITE(UNIT=NULOUT,FMT='(
-     & ''  RELEASE SPACE FOR SPECTRAL TENDENCIES'')')
+WRITE(UNIT=NULOUT,FMT='(''  RELEASE SPACE FOR SPECTRAL TENDENCIES'')')
 
 !*       2.    DESALLOCATION.
 !              --------------
 
 
 !** VORTICITY
-      DEALLOCATE(SPTVOR)
+DEALLOCATE(SPTVOR)
 
 !** DIVERGENCE
-      DEALLOCATE(SPTDIV)
+DEALLOCATE(SPTDIV)
 
 !** TEMPERATURE
-      DEALLOCATE(SPTT)
+DEALLOCATE(SPTT)
 
 !** SURFACE PRESSURE
-      DEALLOCATE(SPTSP)
+DEALLOCATE(SPTSP)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUUNLTT
+RETURN
+END SUBROUTINE SUUNLTT

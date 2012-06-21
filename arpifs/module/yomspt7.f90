@@ -1,7 +1,11 @@
-      MODULE YOMSPT7
+MODULE YOMSPT7
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,12 +15,12 @@
 !      REAL SPA3T7(NFLSUR,NSEFRE,NS3D,(NSTART-NITNMI):NSTOP)
 !      REAL SPA2T7(NSEFRE,NS2D,(NSTART-NITNMI):NSTOP)
 
-      REAL,ALLOCATABLE:: SPA3T7(:,:,:,:) 
-      REAL,ALLOCATABLE:: SPA2T7(:,:,:) 
+REAL_B,ALLOCATABLE:: SPA3T7(:,:,:,:)
+REAL_B,ALLOCATABLE:: SPA2T7(:,:,:)
 
 
 ! -    OF THE POINTERS
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMSPT7
+END MODULE YOMSPT7

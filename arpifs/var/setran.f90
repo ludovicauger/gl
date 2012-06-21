@@ -1,4 +1,4 @@
-      subroutine setran
+subroutine setran
 
 !*** *SETRAN* - Sets the seed for the random number generator
 
@@ -43,67 +43,78 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      implicit logical (l)
-      INTEGER, DIMENSION(:), ALLOCATABLE :: iseed
-      REAL,    DIMENSION(100) :: zran
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+INTEGER_M, DIMENSION(:), ALLOCATABLE :: iseed
+REAL_B,    DIMENSION(100) :: zran
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: idigits, iradix, is, isize, j, jdigit
+
+!     LOCAL REAL SCALARS
+REAL_B :: RDAY, zirr1, zirr2, zs, zt, ztim
+
 #include "fcttim.h"
 
-      iradix  = RADIX(ztim)
-      idigits = DIGITS(ztim)
-      zirr1 = .5*(sqrt(5.)-1.)
-      zirr2 = 1./(8.*atan(1.))
+iradix  = RADIX(ztim)
+idigits = DIGITS(ztim)
+zirr1 = _HALF_*(sqrt(5._JPRB)-_ONE_)
+zirr2 = _ONE_/(8._JPRB*atan(_ONE_))
 
 !--- determine how many integers are required for the seed
 
-      call RANDOM_SEED (SIZE = isize)
-      ALLOCATE (iseed(isize))
+call RANDOM_SEED (SIZE = isize)
+ALLOCATE (iseed(isize))
 
 !--- generate a unique number from the date
 
-      ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))
-     &      -1720994.5 + real(NSSSSS)/86400.
+ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
+      &-1720994.5_JPRB + real(NSSSSS,JPRB)/86400._JPRB
 
 !--- multiply by an irrational number to randmoise the bits and scale
 !--- to between 0 and 1.
 
-      ztim = FRACTION(zirr1*ztim)
+ztim = FRACTION(zirr1*ztim)
 
 !--- loop over the number of seeds
 
-      do j=1,isize
+do j=1,isize
 
 !--- reverse the bits and scale to between 0 and HUGE
 
-        zs = 0.
-        zt = ztim
-        do jdigit=1,idigits
-          zt = zt*iradix
-          is = int(zt)
-          zt = zt-is
-          zs = (zs+is)/iradix
-        enddo
+  zs = _ZERO_
+  zt = ztim
+  do jdigit=1,idigits
+    zt = zt*iradix
+    is = int(zt)
+    zt = zt-is
+    zs = (zs+is)/iradix
+  enddo
 
-        iseed(j) = 1 + 2*int( (HUGE(iseed(1))/2)*zs )
+  iseed(j) = 1 + 2*int( (HUGE(iseed(1))/2)*zs )
 
 !--- multiply by a different irrational number to avoid simply rotating
 !--- the seeds
 
-        ztim = FRACTION (zirr2*ztim)
-      enddo
+  ztim = FRACTION (zirr2*ztim)
+enddo
 
 !--- set the seeds
 
-      call RANDOM_SEED (PUT = iseed)
+call RANDOM_SEED (PUT = iseed)
 
-      write (NULOUT,*) 'Random number seed(s) set to ',iseed
-      DEALLOCATE (iseed)
+write (NULOUT,*) 'Random number seed(s) set to ',iseed
+DEALLOCATE (iseed)
 
 !--- exercise the generator to remove any trace of correlation
 
-      call RANDOM_NUMBER (zran)
+call RANDOM_NUMBER (zran)
 
-      return
-      end
+return
+end

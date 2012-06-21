@@ -1,9 +1,9 @@
-      SUBROUTINE PEREREV(KPAR,PLEV1,PLEV2,
-     &                   KOBTYP,KCDTYP,PLAT,PLON,POBTIM,
-     &                   PWEIGHT,
-     &                   KOUT,KVNUMB,KVNUMBL,PLAT20,PP700,PP250,
-     &                   PREDPERR,PMINPHOU,PADIANS,PMDI,
-     &                   PERERR)
+SUBROUTINE PEREREV(KPAR,PLEV1,PLEV2,&
+                   &KOBTYP,KCDTYP,PLAT,PLON,POBTIM,&
+                   &PWEIGHT,&
+                   &KOUT,KVNUMB,KVNUMBL,PLAT20,PP700,PP250,&
+                   &PREDPERR,PMINPHOU,PADIANS,PMDI,&
+                   &PERERR)
 
 !**** SUBROUTINE PEREREV - PERSISTENCE ERROR EVALUATION (TERM 2,
 !                          AND FINAL)
@@ -77,21 +77,51 @@
 
 
 
-      USE YOMPERR  , ONLY : UP110070 ,UP169925 ,UP124900 ,VP110070 ,
-     &            VP169925 ,VP124900 ,GP110070 ,GP169925 ,GP124900 ,
-     &            TP110070 ,TP169925 ,TP124900 ,RPERER1
+#include "tsmbkind.h"
 
-#include "implic.h"
-      INTEGER
-     & KVNUMB(KVNUMBL)
+USE YOMPERR  , ONLY : UP110070 ,UP169925 ,UP124900 ,VP110070 ,&
+            &VP169925 ,VP124900 ,GP110070 ,GP169925 ,GP124900 ,&
+            &TP110070 ,TP169925 ,TP124900 ,RPERER1
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBTYP
+INTEGER_M :: KOUT
+INTEGER_M :: KPAR
+INTEGER_M :: KVNUMBL
+
+!     DUMMY REAL SCALARS
+REAL_B :: PADIANS
+REAL_B :: PERERR
+REAL_B :: PLAT
+REAL_B :: PLAT20
+REAL_B :: PLEV1
+REAL_B :: PLEV2
+REAL_B :: PLON
+REAL_B :: PMDI
+REAL_B :: PMINPHOU
+REAL_B :: POBTIM
+REAL_B :: PP250
+REAL_B :: PP700
+REAL_B :: PREDPERR
+REAL_B :: PWEIGHT
+
+INTEGER_M ::KVNUMB(KVNUMBL)
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1OMIPHO, ZMX01ERR, ZPERER2
+
 
 !-----------------------------------------------------------------------
 
 !        1.       PERSISTENCE ERROR (TERM 2)
 !                 --------------------------
 
-      ZPERER2 = 1.5 + 
-     &          (0.5*MIN(MAX(PLAT,-PLAT20),PLAT20)/PLAT20)*RPERER1
+ZPERER2 = 1.5_JPRB + (_HALF_*MIN(MAX(PLAT,-PLAT20),PLAT20)/PLAT20)*RPERER1
 
 
 !-----------------------------------------------------------------------
@@ -108,121 +138,118 @@
 !        3.       FIND OUT PARAMETER/LAYER
 !                 ------------------------
 
-      ZMX01ERR = PMDI
+ZMX01ERR = PMDI
 
 !*          3.1   U COMPONENT
 
-      IF(KPAR.EQ.KVNUMB( 1).OR.
-     &   KPAR.EQ.KVNUMB(56)    )             THEN
+IF(KPAR == KVNUMB( 1).OR.KPAR == KVNUMB(56)    )             THEN
 
 !*          3.1.1 BELOW 700hPa
 
-        IF(PLEV1.GE. PP700)                    THEN
-          ZMX01ERR = UP110070
+  IF(PLEV1 >=  PP700)                    THEN
+    ZMX01ERR = UP110070
 
 !*          3.1.2 BELOW 250hPa
 
-        ELSEIF(PLEV1.GE. PP250)               THEN
-          ZMX01ERR = UP169925
+  ELSEIF(PLEV1 >=  PP250)               THEN
+    ZMX01ERR = UP169925
 
 !*          3.1.3 ABOVE 250hPa
 
-        ELSE
-          ZMX01ERR = UP124900
-        ENDIF
+  ELSE
+    ZMX01ERR = UP124900
+  ENDIF
 
 !*          3.2   V COMPONENT
 
-      ELSEIF(KPAR.EQ.KVNUMB( 2).OR.
-     &        KPAR.EQ.KVNUMB(57)    )        THEN
+ELSEIF(KPAR == KVNUMB( 2).OR.KPAR == KVNUMB(57)    )        THEN
 
 !*          3.2.1 BELOW 700hPa
 
-        IF(PLEV1.GE. PP700)                    THEN
-          ZMX01ERR = VP110070
+  IF(PLEV1 >=  PP700)                    THEN
+    ZMX01ERR = VP110070
 
 !*          3.2.2 BELOW 250hPa
 
-        ELSEIF(PLEV1.GE. PP250)               THEN
-          ZMX01ERR = VP169925
+  ELSEIF(PLEV1 >=  PP250)               THEN
+    ZMX01ERR = VP169925
 
 !*          3.2.3 ABOVE 250hPa
 
-        ELSE
-          ZMX01ERR = VP124900
-        ENDIF
+  ELSE
+    ZMX01ERR = VP124900
+  ENDIF
 
 !*          3.3   TEMPERATURE
 
-      ELSEIF(KPAR.EQ.KVNUMB( 8).OR.
-     &        KPAR.EQ.KVNUMB(10)    )        THEN
+ELSEIF(KPAR == KVNUMB( 8).OR.KPAR == KVNUMB(10)    )        THEN
 
 !*          3.3.1 BELOW 700hPa
 
-        IF(PLEV1.GE. PP700)                    THEN
-          ZMX01ERR = TP110070
+  IF(PLEV1 >=  PP700)                    THEN
+    ZMX01ERR = TP110070
 
 !*          3.3.2 BELOW 250hPa
 
-        ELSEIF(PLEV1.GE. PP250)               THEN
-          ZMX01ERR = TP169925
+  ELSEIF(PLEV1 >=  PP250)               THEN
+    ZMX01ERR = TP169925
 
 !*          3.3.3 ABOVE 250hPa
 
-        ELSE
-          ZMX01ERR = TP124900
-        ENDIF
+  ELSE
+    ZMX01ERR = TP124900
+  ENDIF
 
 !*          3.4   GEOPOTENTIAL
 
-      ELSEIF(KPAR.EQ.KVNUMB( 3))        THEN
+ELSEIF(KPAR == KVNUMB( 3))        THEN
 
 !*          3.4.1 BELOW 700hPa
 
-        IF(PLEV1.GE. PP700)                THEN
-          ZMX01ERR = GP110070
+  IF(PLEV1 >=  PP700)                THEN
+    ZMX01ERR = GP110070
 
 !*          3.4.2 BELOW 250hPa
 
-        ELSEIF(PLEV1.GE. PP250)           THEN
-          ZMX01ERR = GP169925
+  ELSEIF(PLEV1 >=  PP250)           THEN
+    ZMX01ERR = GP169925
 
 !*          3.4.3 ABOVE 250hPa
 
-        ELSE
-          ZMX01ERR = GP124900
-        ENDIF
+  ELSE
+    ZMX01ERR = GP124900
+  ENDIF
 
 !*          3.5   NOT KNOWN PARAMETER
 
-      ELSE
-        WRITE(KOUT,'(''0ERROR IN SUBROUTINE PEREREV'')')
-        WRITE(KOUT,'('' NOT KNOWN OBS. VARIABLE'',I10)') KPAR
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(KOUT,'(''0ERROR IN SUBROUTINE PEREREV'')')
+  WRITE(KOUT,'('' NOT KNOWN OBS. VARIABLE'',I10)') KPAR
+  CALL ABOR1('SUBROUTINE PEREREV')
+ENDIF
 
 !*          3.6   REDUCE MAX. HOURLY PER. ERROR BY 6
 !                 (IT IS LIKE THAT IN THE OI)
 
-      ZMX01ERR = ZMX01ERR / PREDPERR
+ZMX01ERR = ZMX01ERR / PREDPERR
 !*
 !-----------------------------------------------------------------------
 
 !        4.       FINAL PERSISTENCE ERROR
 !                 -----------------------
 
-      Z1OMIPHO=  1. / PMINPHOU
-      PERERR  =  ZMX01ERR *
-     &           (1.+2.*SIN(2.*ABS(PLAT)*PADIANS)) *
-     &           ZPERER2 *
-     &           ABS(POBTIM) *
-     &           PWEIGHT *
-     &           Z1OMIPHO
+Z1OMIPHO=  _ONE_ / PMINPHOU
+PERERR  =  ZMX01ERR *&
+           &(_ONE_+_TWO_*SIN(_TWO_*ABS(PLAT)*PADIANS)) *&
+           &ZPERER2 *&
+           &ABS(POBTIM) *&
+           &PWEIGHT *&
+           &Z1OMIPHO
 !*
 !-----------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PEREREV
+RETURN
+END SUBROUTINE PEREREV

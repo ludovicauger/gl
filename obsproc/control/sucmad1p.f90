@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMAD1P
+SUBROUTINE SUCMAD1P
 
 !**** SUBROUTINE SUCMAD1P - CMA FIRST DDR PACKED INFO. FORMAT
 
@@ -32,10 +32,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,
-     &            NCMD1MOO ,NCMD1DO
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMDDR , ONLY : NCMD1HO  ,NCMD1MIO ,NCMD1SO  ,NCMD1YO  ,&
+            &NCMD1MOO ,NCMD1DO
+
 !*
 
 
@@ -51,15 +52,17 @@
 
 !*          1.1   HOUR OFFSET
 
-      NCMD1HO =  10**4
+
+IMPLICIT NONE
+NCMD1HO =  10**4
 
 !*          1.2   MINUTE OFFSET
 
-      NCMD1MIO=  10**2
+NCMD1MIO=  10**2
 
 !*          1.3   SECONDE OFFSET
 
-      NCMD1SO =  10**0
+NCMD1SO =  10**0
 !*
 !-----------------------------------------------------------------------
 
@@ -73,20 +76,20 @@
 
 !*          2.1   YEAR OFFSET
 
-      NCMD1YO = 10**4
+NCMD1YO = 10**4
 
 !*          2.2   MONTH OFFSET
 
-      NCMD1MOO= 10**2
+NCMD1MOO= 10**2
 
 !*          2.3   DAY OFFSET
 
-      NCMD1DO = 10**0
+NCMD1DO = 10**0
 !*
 !-----------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMAD1P
+RETURN
+END SUBROUTINE SUCMAD1P

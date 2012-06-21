@@ -1,4 +1,4 @@
-      subroutine su0dminit
+subroutine su0dminit
 
 !**** *su0dminit* - Sets up distributed memory environment by calling
 !                   appropriate message passing interface routines.
@@ -42,40 +42,51 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,LMESSP
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB
-     &             ,LPARALLEL,MYSETV   ,MYSETW ,MYSETM   ,MYSETN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,LMESSP
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETA   ,MYSETB &
+             &,LPARALLEL,MYSETV   ,MYSETW ,MYSETM   ,MYSETN
 
 
-      if (lmessp) then
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: mpe_myrank
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ierror, jj
+
+
+
+if (lmessp) then
 
 !***    MPI version 
 !       -----------
 
-        if(.not.lparallel) then
-          call mpe_init(.false.,ierror)
-          lparallel=.true.
-        endif
+  if(.not.lparallel) then
+    call mpe_init(.false.,ierror)
+    lparallel=.true.
+  endif
 
-        myproc=mpe_myrank()
-        if (myproc.gt.nproc) then
-          call abor1(
-     &        ' *** INCONSISTENCY IN NUMBER OF PROCESSORS USED ***')
-        endif
-      else
-        myproc=1
-      endif
-      do jj=1,nproc
-        nprcids(jj)=jj
-      enddo
+  myproc=mpe_myrank()
+  if (myproc > nproc) then
+    call abor1(' *** INCONSISTENCY IN NUMBER OF PROCESSORS USED ***')
+  endif
+else
+  myproc=1
+endif
+do jj=1,nproc
+  nprcids(jj)=jj
+enddo
 
 !     a-set and b-set for the actual PE is determined
 
-      call pe2set(myproc,myseta,mysetb,mysetw,mysetv)
-      mysetm=mysetw
-      mysetn=mysetv
+call pe2set(myproc,myseta,mysetb,mysetw,mysetv)
+mysetm=mysetw
+mysetn=mysetv
 
-      return
-      end
+return
+end

@@ -1,7 +1,7 @@
-      SUBROUTINE RADAER ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV
-     &                  , PAPRS , PAPRSF, PT    , PTS
-     &                  , PAESEA, PAELAN, PAEURB, PAEDES
-     &                  , PAER                                  )
+SUBROUTINE RADAER ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV &
+                  &, PAPRS , PAPRSF, PT    , PTS &
+                  &, PAESEA, PAELAN, PAEURB, PAEDES &
+                  &, PAER                                  )
 
 ! ======================================================================
 
@@ -87,36 +87,56 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED   ,
-     &            RCAEOPS  ,RCAEOPL  ,RCAEOPU  ,RCAEOPD  ,RCTRBGA  ,
-     &            RCVOBGA  ,RCSTBGA  ,RCTRPT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED   ,&
+            &RCAEOPS  ,RCAEOPL  ,RCAEOPU  ,RCAEOPD  ,RCTRBGA  ,&
+            &RCVOBGA  ,RCSTBGA  ,RCTRPT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KPROMA
+INTEGER_M :: KTDIA
+
+
 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
 
-      REAL PAPRS(KPROMA,KLEV+1),PAPRSF(KPROMA,KLEV)
-      REAL PT(KPROMA,KLEV),PTS(KPROMA)
+REAL_B :: PAPRS(KPROMA,KLEV+1),PAPRSF(KPROMA,KLEV)
+REAL_B :: PT(KPROMA,KLEV),PTS(KPROMA)
 
-      REAL PAESEA(KPROMA),PAELAN(KPROMA),PAEURB(KPROMA),PAEDES(KPROMA)
+REAL_B :: PAESEA(KPROMA),PAELAN(KPROMA),PAEURB(KPROMA),PAEDES(KPROMA)
 
-      REAL PAER(KPROMA,KLEV,5)
+REAL_B :: PAER(KPROMA,KLEV,5)
 !     -----------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-      REAL ZTH(KPROMA,KLEV+1)
+REAL_B :: ZTH(KPROMA,KLEV+1)
 
-      REAL ZDPN  (KPROMA),ZDPO  (KPROMA)
-      REAL ZAEQSN(KPROMA),ZAEQSO(KPROMA)
-      REAL ZAEQLN(KPROMA),ZAEQLO(KPROMA)
-      REAL ZAEQUN(KPROMA),ZAEQUO(KPROMA)
-      REAL ZAEQDN(KPROMA),ZAEQDO(KPROMA)
-      REAL ZAETRN(KPROMA),ZAETRO(KPROMA)
+REAL_B :: ZDPN  (KPROMA),ZDPO  (KPROMA)
+REAL_B :: ZAEQSN(KPROMA),ZAEQSO(KPROMA)
+REAL_B :: ZAEQLN(KPROMA),ZAEQLO(KPROMA)
+REAL_B :: ZAEQUN(KPROMA),ZAEQUO(KPROMA)
+REAL_B :: ZAEQDN(KPROMA),ZAEQDO(KPROMA)
+REAL_B :: ZAETRN(KPROMA),ZAETRO(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZAETR, ZDPNMO, ZGRTH
+
 
 !     ------------------------------------------------------------------
 
@@ -139,67 +159,67 @@
 
 
 
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
-          ZTH(JL,JK)=(PT(JL,JK-1)*PAPRSF(JL,JK-1)
-     &     *(PAPRSF(JL,JK)-PAPRS(JL,JK))
-     &     +PT(JL,JK)*PAPRSF(JL,JK)*(PAPRS(JL,JK)-PAPRSF(JL,JK-1)))
-     &     *(1./(PAPRS(JL,JK)*(PAPRSF(JL,JK)-PAPRSF(JL,JK-1))))
-        ENDDO
-      ENDDO
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    ZTH(JL,JK)=(PT(JL,JK-1)*PAPRSF(JL,JK-1)&
+     &*(PAPRSF(JL,JK)-PAPRS(JL,JK))&
+     &+PT(JL,JK)*PAPRSF(JL,JK)*(PAPRS(JL,JK)-PAPRSF(JL,JK-1)))&
+     &*(_ONE_/(PAPRS(JL,JK)*(PAPRSF(JL,JK)-PAPRSF(JL,JK-1))))
+  ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        ZTH(JL,KLEV+1)=PTS(JL)
-        ZTH(JL,1)=PT(JL,1)-PAPRSF(JL,1)*(PT(JL,1)-ZTH(JL,2))
-     &   /(PAPRSF(JL,1)-PAPRS(JL,2))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZTH(JL,KLEV+1)=PTS(JL)
+  ZTH(JL,1)=PT(JL,1)-PAPRSF(JL,1)*(PT(JL,1)-ZTH(JL,2))&
+   &/(PAPRSF(JL,1)-PAPRS(JL,2))
+ENDDO
 
 !*         2.2    VERTICAL DISTRIBUTIONS
 
-      DO JL=KIDIA,KFDIA
-        ZDPO(JL)=PAPRS (JL,1)
-        ZAEQSO(JL)=RCAEOPS*PAESEA(JL)*CVDAES(1)
-        ZAEQLO(JL)=RCAEOPL*PAELAN(JL)*CVDAEL(1)
-        ZAEQUO(JL)=RCAEOPU*PAEURB(JL)*CVDAEU(1)
-        ZAEQDO(JL)=RCAEOPD*PAEDES(JL)*CVDAED(1)
-        ZAETRO(JL)=1.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZDPO(JL)=PAPRS (JL,1)
+  ZAEQSO(JL)=RCAEOPS*PAESEA(JL)*CVDAES(1)
+  ZAEQLO(JL)=RCAEOPL*PAELAN(JL)*CVDAEL(1)
+  ZAEQUO(JL)=RCAEOPU*PAEURB(JL)*CVDAEU(1)
+  ZAEQDO(JL)=RCAEOPD*PAEDES(JL)*CVDAED(1)
+  ZAETRO(JL)=_ONE_
+ENDDO
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZGRTH= ZTH(JL,JK)/ZTH(JL,JK+1)
-          ZDPN(JL)=PAPRS (JL,JK+1)
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZGRTH= ZTH(JL,JK)/ZTH(JL,JK+1)
+    ZDPN(JL)=PAPRS (JL,JK+1)
 
-          ZAEQSN(JL)=RCAEOPS*PAESEA(JL)*CVDAES(JK+1)
-          ZAEQLN(JL)=RCAEOPL*PAELAN(JL)*CVDAEL(JK+1)
-          ZAEQUN(JL)=RCAEOPU*PAEURB(JL)*CVDAEU(JK+1)
-          ZAEQDN(JL)=RCAEOPD*PAEDES(JL)*CVDAED(JK+1)
+    ZAEQSN(JL)=RCAEOPS*PAESEA(JL)*CVDAES(JK+1)
+    ZAEQLN(JL)=RCAEOPL*PAELAN(JL)*CVDAEL(JK+1)
+    ZAEQUN(JL)=RCAEOPU*PAEURB(JL)*CVDAEU(JK+1)
+    ZAEQDN(JL)=RCAEOPD*PAEDES(JL)*CVDAED(JK+1)
 !     ZAETRN(JL)=ZAETRO(JL)*(MIN(1.,ZTH(JL,JK)/ZTH(JL,JK+1)))**RCTRPT
-          ZAETRN(JL)=ZAETRO(JL)*(MIN(1.,     ZGRTH       ))**RCTRPT
-          ZAETR=SQRT  (ZAETRN(JL)*ZAETRO(JL))
-          ZDPNMO    =ZDPN(JL)-ZDPO(JL)
-          PAER(JL,JK,1)=(1.-ZAETR)*(RCTRBGA*ZDPNMO
-     &     + ZAEQLN(JL)-ZAEQLO(JL) + ZAEQDN(JL)-ZAEQDO(JL))
-          PAER(JL,JK,2)=(1.-ZAETR)*(ZAEQSN(JL)-ZAEQSO(JL))
-          PAER(JL,JK,3)=(1.-ZAETR)*(ZAEQUN(JL)-ZAEQUO(JL))
-          PAER(JL,JK,4)= ZAETR * RCVOBGA*ZDPNMO
-          PAER(JL,JK,5)= ZAETR * RCSTBGA*ZDPNMO
+    ZAETRN(JL)=ZAETRO(JL)*(MIN(_ONE_,     ZGRTH       ))**RCTRPT
+    ZAETR=SQRT  (ZAETRN(JL)*ZAETRO(JL))
+    ZDPNMO    =ZDPN(JL)-ZDPO(JL)
+    PAER(JL,JK,1)=(_ONE_-ZAETR)*(RCTRBGA*ZDPNMO &
+     &+ ZAEQLN(JL)-ZAEQLO(JL) + ZAEQDN(JL)-ZAEQDO(JL))
+    PAER(JL,JK,2)=(_ONE_-ZAETR)*(ZAEQSN(JL)-ZAEQSO(JL))
+    PAER(JL,JK,3)=(_ONE_-ZAETR)*(ZAEQUN(JL)-ZAEQUO(JL))
+    PAER(JL,JK,4)= ZAETR * RCVOBGA*ZDPNMO
+    PAER(JL,JK,5)= ZAETR * RCSTBGA*ZDPNMO
 !           AADS(JL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAER(JL,JK,1)
 !          + RCAEADK(2)*PAER(JL,JK,2)+RCAEADK(3)*PAER(JL,JK,3))/ZDPNMO)
 !**** **************************************************
 !**** **************************************************
-        ENDDO
-        DO JL=KIDIA,KFDIA
-          ZDPO(JL)=ZDPN(JL)
-          ZAEQSO(JL)=ZAEQSN(JL)
-          ZAEQLO(JL)=ZAEQLN(JL)
-          ZAEQUO(JL)=ZAEQUN(JL)
-          ZAEQDO(JL)=ZAEQDN(JL)
-          ZAETRO(JL)=ZAETRN(JL)
-        ENDDO
-      ENDDO
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    ZDPO(JL)=ZDPN(JL)
+    ZAEQSO(JL)=ZAEQSN(JL)
+    ZAEQLO(JL)=ZAEQLN(JL)
+    ZAEQUO(JL)=ZAEQUN(JL)
+    ZAEQDO(JL)=ZAEQDN(JL)
+    ZAETRO(JL)=ZAETRN(JL)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RADAER
+RETURN
+END SUBROUTINE RADAER

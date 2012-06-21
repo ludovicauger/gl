@@ -1,5 +1,4 @@
-      SUBROUTINE QNEGTL(KPROMA,KIDIA,KFDIA,KFLEV,
-     &                  PQ5,PQ,PQN)
+SUBROUTINE QNEGTL(KPROMA,KIDIA,KFDIA,KFLEV,PQ5,PQ,PQN)
 
 !**** *QNEGTL* - TANGENT LINEAR OF QNEG
 
@@ -28,21 +27,38 @@
 !        ORIGINAL : 92-05-27
 !     ------------------------------------------------------------------
 
-      REAL PQ5(KPROMA)
-      REAL PQ(KPROMA)
-      REAL PQN(KPROMA)
-      DO JL=KIDIA,KFDIA
-        IF(PQ5(JL).GT.0.) THEN
-          PQN(JL)=PQ(JL)
-        ELSE
-          PQN(JL)=0.
-        ENDIF
-      ENDDO
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLEV
+INTEGER_M :: KIDIA
+INTEGER_M :: KPROMA
+
+REAL_B :: PQ5(KPROMA)
+REAL_B :: PQ(KPROMA)
+REAL_B :: PQN(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+DO JL=KIDIA,KFDIA
+  IF(PQ5(JL) > _ZERO_) THEN
+    PQN(JL)=PQ(JL)
+  ELSE
+    PQN(JL)=_ZERO_
+  ENDIF
+ENDDO
 
 ! ---------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE QNEGTL
+RETURN
+END SUBROUTINE QNEGTL
+
 
 
 

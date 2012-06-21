@@ -1,4 +1,4 @@
-      SUBROUTINE ZERODDH
+SUBROUTINE ZERODDH
 !****
 !     ------------------------------------------------------------------
 
@@ -51,12 +51,20 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMMDDH  , ONLY : NDHIDH   ,NDHTSK   ,NDHCS    ,NDHCV    ,
-     &            NDHVV    ,NDHVS    ,NDHVFS
-      USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMMDDH  , ONLY : NDHIDH   ,NDHTSK   ,NDHCS    ,NDHCV    ,&
+            &NDHVV    ,NDHVS    ,NDHVFS
+USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPLFIL, IPLVAR, JCV, JDHI, JROC
+
 
 !     ------------------------------------------------------------------
 
@@ -65,47 +73,47 @@
 !     ------------------------------------------------------------------
 !     0.- POINTEURS DE SEPARATION VARIABLES/TENDANCES-FLUX
 !       DERNIER MOT CONTENANT UNE VARIABLE VERTICALE
-      IPLVAR = NDHVV*(NFLEVG+1)
+IPLVAR = NDHVV*(NFLEVG+1)
 !       DERNIER MOT CONTENANT UN CHAMP
-      IPLFIL = NDHCV*(NFLEVG+1)
+IPLFIL = NDHCV*(NFLEVG+1)
 
 !*
 !     ------------------------------------------------------------------
 !     2.- ZEROING OUT THE INSTANTANEOUS VALUES
 
-      DO JROC = 1,NDHTSK
-        DO JDHI = 1, NDHIDH
-          DO JCV = 1, IPLVAR
-            HDCVB1(JCV,JDHI,JROC) = 0.
-          ENDDO
-        ENDDO
-      ENDDO
+DO JROC = 1,NDHTSK
+  DO JDHI = 1, NDHIDH
+    DO JCV = 1, IPLVAR
+      HDCVB1(JCV,JDHI,JROC) = _ZERO_
+    ENDDO
+  ENDDO
+ENDDO
 
-      DO JROC = 1,NDHTSK
-        DO JDHI = 1, NDHIDH
-          DO JCV = 1, NDHVS+NDHVFS
-            HDCS1(JCV,JDHI,JROC) = 0.
-          ENDDO
-        ENDDO
-      ENDDO
+DO JROC = 1,NDHTSK
+  DO JDHI = 1, NDHIDH
+    DO JCV = 1, NDHVS+NDHVFS
+      HDCS1(JCV,JDHI,JROC) = _ZERO_
+    ENDDO
+  ENDDO
+ENDDO
 !*
 !     ------------------------------------------------------------------
 !     3.- COPYING THE ACCUMULATED FLUXES/TENDENCIES
-      DO JROC = 1,NDHTSK
-        DO JDHI = 1, NDHIDH
-          DO JCV = IPLVAR+1, IPLFIL
-            HDCVB0(JCV,JDHI,JROC) = HDCVB1(JCV,JDHI,JROC)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JROC = 1,NDHTSK
+  DO JDHI = 1, NDHIDH
+    DO JCV = IPLVAR+1, IPLFIL
+      HDCVB0(JCV,JDHI,JROC) = HDCVB1(JCV,JDHI,JROC)
+    ENDDO
+  ENDDO
+ENDDO
 
-      DO JROC = 1, NDHTSK
-        DO JDHI = 1, NDHIDH
-          DO JCV = NDHVS+NDHVFS+1, NDHCS
-            HDCS0(JCV,JDHI,JROC) = HDCS1(JCV,JDHI,JROC)
-          ENDDO
-        ENDDO
-      ENDDO
+DO JROC = 1, NDHTSK
+  DO JDHI = 1, NDHIDH
+    DO JCV = NDHVS+NDHVFS+1, NDHCS
+      HDCS0(JCV,JDHI,JROC) = HDCS1(JCV,JDHI,JROC)
+    ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE ZERODDH
+RETURN
+END SUBROUTINE ZERODDH

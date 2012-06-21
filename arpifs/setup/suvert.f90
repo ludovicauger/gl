@@ -1,17 +1,19 @@
-      SUBROUTINE SUVERT
+SUBROUTINE SUVERT
 
 
-      USE PARDIM   , ONLY : JPMXLE
-      USE YOMARG   , ONLY : NARGS    ,UVALH    ,UVBH
-      USE YOMDIM   , ONLY : NFLEVG   ,NRLEVX
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LSLAG    ,LVENIN   ,
-     &            LREGETA  ,LOUTPUT
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMGEM   , ONLY : VALH     ,VBH      ,VETAH    ,VAH      ,
-     &            VC       ,VDELB    ,VETAF    ,VCUICO   ,NVAUTF   ,
-     &            NVAUTN   ,VP00     ,VRLEVX
-      USE YOMVV1   , ONLY : VVP00    ,DVALH    ,DVBH
+#include "tsmbkind.h"
+
+USE PARDIM   , ONLY : JPMXLE
+USE YOMARG   , ONLY : NARGS    ,UVALH    ,UVBH
+USE YOMDIM   , ONLY : NFLEVG   ,NRLEVX
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LSLAG    ,LVENIN   ,&
+            &LREGETA  ,LOUTPUT
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMGEM   , ONLY : VALH     ,VBH      ,VETAH    ,VAH      ,&
+            &VC       ,VDELB    ,VETAF    ,VCUICO   ,NVAUTF   ,&
+            &NVAUTN   ,VP00     ,VRLEVX
+USE YOMVV1   , ONLY : VVP00    ,DVALH    ,DVBH
 
 #ifdef DOC
 
@@ -72,11 +74,21 @@
 !        Modified : 95-11-16 R. El Khatib (Fullpos LFPART2 without arguments)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
 
 #include "namvv1.h"
-      REAL ZVALH(0:NFLEVG), ZVBH(0:NFLEVG)
-      INTEGER, PARAMETER :: JPKS=KIND(ZVALH)
+REAL_B :: ZVALH(0:NFLEVG), ZVBH(0:NFLEVG)
+INTEGER_M, PARAMETER :: JPKS=KIND(ZVALH)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, IREF, IRLEVXMIN, JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1, Z2, ZABOT, ZATOP, ZBBOT, ZBTOP, ZD1,&
+          &ZD2, ZD3, ZD4, ZD5, ZD6, ZDVETAH, ZEPS, ZFAC
+
 
 !     ------------------------------------------------------------------
 !*         1. READ NAMELISTS.
@@ -85,79 +97,79 @@
 
 !        1.1 Set default values and read namelist
 
-      ZVALH=0.
-      ZVBH=0.
+ZVALH=_ZERO_
+ZVBH=_ZERO_
 
-      IF(NFLEVG.GT.JPMXLE) THEN
-        WRITE(NULOUT,*) '*** SUVERT: NFLEVG BIGGER THAN EXPECTED LIMIT'
-        WRITE(NULOUT,*) '200 LEVELS. IF YOUR NFLEVG IS O.K., INCREASE'
-        WRITE(NULOUT,*) 'PARAMETER JPMXLE IN YOMVV1'
-        CALL ABOR1('SUVERT')
-      ENDIF
-      CALL DFLTVV1(LECMWF,NFLEVG,ZVALH,ZVBH,VVP00)
-      DO JLEV=0,NFLEVG
-        DVALH(JLEV)=ZVALH(JLEV)
-        DVBH(JLEV)=ZVBH(JLEV)
-      ENDDO
-      VP00 = VVP00
-      IF (NARGS.NE.0.OR.LFPART2) THEN
-        DO JLEV=0,NFLEVG
-          DVALH(JLEV)=UVALH(JLEV)
-          DVBH(JLEV)=UVBH(JLEV)
-        ENDDO
-      ELSE
-        IF (NFLEVG.GT.1) THEN
-          CALL POSNAM(NULNAM,'NAMVV1')
-          READ(NULNAM,NAMVV1)
-        ENDIF
-      ENDIF
+IF(NFLEVG > JPMXLE) THEN
+  WRITE(NULOUT,*) '*** SUVERT: NFLEVG BIGGER THAN EXPECTED LIMIT'
+  WRITE(NULOUT,*) '200 LEVELS. IF YOUR NFLEVG IS O.K., INCREASE'
+  WRITE(NULOUT,*) 'PARAMETER JPMXLE IN YOMVV1'
+  CALL ABOR1('SUVERT')
+ENDIF
+CALL DFLTVV1(LECMWF,NFLEVG,ZVALH,ZVBH,VVP00)
+DO JLEV=0,NFLEVG
+  DVALH(JLEV)=ZVALH(JLEV)
+  DVBH(JLEV)=ZVBH(JLEV)
+ENDDO
+VP00 = VVP00
+IF (NARGS /= 0.OR.LFPART2) THEN
+  DO JLEV=0,NFLEVG
+    DVALH(JLEV)=UVALH(JLEV)
+    DVBH(JLEV)=UVBH(JLEV)
+  ENDDO
+ELSE
+  IF (NFLEVG > 1) THEN
+    CALL POSNAM(NULNAM,'NAMVV1')
+    READ(NULNAM,NAMVV1)
+  ENDIF
+ENDIF
 
 !        1.2 Controls 
 
-      ZEPS=EPSILON(1.)*100.
-      IF(NFLEVG.GT.1) THEN
-        IF (NARGS.NE.0.OR.LFPART2) THEN
-          I=0
-          DO JLEV=0,NFLEVG
-            IF (ABS(REAL(DVALH(JLEV),JPKS)-UVALH(JLEV)).GT.ZEPS) THEN
-              I=1
-              DVALH(JLEV)=UVALH(JLEV)
-            ENDIF
-          ENDDO
-          IF(I.EQ.1)WRITE(NULERR,*) 'DVALH OVERWRITTEN BY COMAND LINE'
-          I=0
-          DO JLEV=0,NFLEVG
-            IF (ABS(REAL(DVBH(JLEV),JPKS)-UVBH(JLEV)).GT.ZEPS) THEN
-              I=1
-              DVBH(JLEV)=UVBH(JLEV)
-            ENDIF
-          ENDDO
-          IF(I.EQ.1)WRITE(NULERR,*) ' DVBH OVERWRITTEN BY COMAND LINE'
-        ENDIF
-
-        ZATOP=REAL(DVALH(0),JPKS) 
-        ZABOT=REAL(DVALH(NFLEVG),JPKS) 
-        ZBTOP=REAL(DVBH(0),JPKS) 
-        ZBBOT=REAL(DVBH(NFLEVG),JPKS) 
-        IF ((ABS(ZABOT).GT.ZEPS).OR.
-     &   (ABS(ZBTOP).GT.ZEPS).OR.(ABS(ZBBOT-1.).GT.ZEPS)) THEN
-          WRITE(NULOUT,*) '*** SUVERT: LIMIT VALUES FOR VERTICAL'
-          WRITE(NULOUT,*) 'FUNCTIONS A OR B ARE WRONG. PLEASE CHECK'
-          WRITE(NULOUT,*) 'THEM. MAYBE THEN NUMBER OF LEVELS'
-          WRITE(NULOUT,*) 'NFLEVG DOES NOT MATCH WITH THE VALUES OF'
-          WRITE(NULOUT,*) 'THE FUNCTION A AND B IN NAMELIST'
-          CALL ABOR1('SUVERT')
-        ENDIF
-
-        WRITE(UNIT=NULOUT,FMT='(1X,''VP00 = '',E13.7)') VP00
-!* The division by VP00 is here just for continuity with ECMWF archives
-        DO JLEV=0,NFLEVG
-          VAH(JLEV)=REAL(DVALH(JLEV),JPKS)
-          VALH(JLEV)=REAL(DVALH(JLEV),JPKS)/VP00
-          VBH(JLEV)=REAL(DVBH(JLEV),JPKS)
-        ENDDO
-
+ZEPS=EPSILON(_ONE_)*100._JPRB
+IF(NFLEVG > 1) THEN
+  IF (NARGS /= 0.OR.LFPART2) THEN
+    I=0
+    DO JLEV=0,NFLEVG
+      IF (ABS(REAL(DVALH(JLEV),JPKS)-UVALH(JLEV)) > ZEPS) THEN
+        I=1
+        DVALH(JLEV)=UVALH(JLEV)
       ENDIF
+    ENDDO
+    IF(I == 1)WRITE(NULERR,*) 'DVALH OVERWRITTEN BY COMAND LINE'
+    I=0
+    DO JLEV=0,NFLEVG
+      IF (ABS(REAL(DVBH(JLEV),JPKS)-UVBH(JLEV)) > ZEPS) THEN
+        I=1
+        DVBH(JLEV)=UVBH(JLEV)
+      ENDIF
+    ENDDO
+    IF(I == 1)WRITE(NULERR,*) ' DVBH OVERWRITTEN BY COMAND LINE'
+  ENDIF
+
+  ZATOP=REAL(DVALH(0),JPKS)
+  ZABOT=REAL(DVALH(NFLEVG),JPKS)
+  ZBTOP=REAL(DVBH(0),JPKS)
+  ZBBOT=REAL(DVBH(NFLEVG),JPKS)
+  IF ((ABS(ZABOT) > ZEPS).OR.&
+   &(ABS(ZBTOP) > ZEPS).OR.(ABS(ZBBOT-_ONE_) > ZEPS)) THEN
+    WRITE(NULOUT,*) '*** SUVERT: LIMIT VALUES FOR VERTICAL'
+    WRITE(NULOUT,*) 'FUNCTIONS A OR B ARE WRONG. PLEASE CHECK'
+    WRITE(NULOUT,*) 'THEM. MAYBE THEN NUMBER OF LEVELS'
+    WRITE(NULOUT,*) 'NFLEVG DOES NOT MATCH WITH THE VALUES OF'
+    WRITE(NULOUT,*) 'THE FUNCTION A AND B IN NAMELIST'
+    CALL ABOR1('SUVERT')
+  ENDIF
+
+  WRITE(UNIT=NULOUT,FMT='(1X,''VP00 = '',E13.7)') VP00
+!* The division by VP00 is here just for continuity with ECMWF archives
+  DO JLEV=0,NFLEVG
+    VAH(JLEV)=REAL(DVALH(JLEV),JPKS)
+    VALH(JLEV)=REAL(DVALH(JLEV),JPKS)/VP00
+    VBH(JLEV)=REAL(DVBH(JLEV),JPKS)
+  ENDDO
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -169,122 +181,117 @@
 !              IF 3D SEMI-LAGRANGIAN SCHEME.
 
 
-      IF (NFLEVG.GT.1) THEN
+IF (NFLEVG > 1) THEN
 
-        DO JLEV=0,NFLEVG
-          IF (LREGETA) THEN
-            VETAH(JLEV)=REAL(JLEV)/REAL(NFLEVG)
-          ELSE
-            VETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
-          ENDIF
-          IF(JLEV.GT.0) VETAF(JLEV)=(VETAH(JLEV)+VETAH(JLEV-1))*0.5
-        ENDDO
-        VETAF(0)=0.
-        VETAF(NFLEVG+1)=1.
+  DO JLEV=0,NFLEVG
+    IF (LREGETA) THEN
+      VETAH(JLEV)=REAL(JLEV,JPRB)/REAL(NFLEVG,JPRB)
+    ELSE
+      VETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
+    ENDIF
+    IF(JLEV > 0) VETAF(JLEV)=(VETAH(JLEV)+VETAH(JLEV-1))*_HALF_
+  ENDDO
+  VETAF(0)=_ZERO_
+  VETAF(NFLEVG+1)=_ONE_
 
-        IF (LSLAG) THEN
+  IF (LSLAG) THEN
 
-          DO JLEV=1,NFLEVG-3
-            ZD1=VETAF(JLEV  )-VETAF(JLEV+1)
-            ZD2=VETAF(JLEV  )-VETAF(JLEV+2)
-            ZD3=VETAF(JLEV  )-VETAF(JLEV+3)
-            ZD4=VETAF(JLEV+1)-VETAF(JLEV+2)
-            ZD5=VETAF(JLEV+1)-VETAF(JLEV+3)
-            ZD6=VETAF(JLEV+2)-VETAF(JLEV+3)
-            VCUICO(1,JLEV)= 1./(ZD1*ZD2*ZD3)
-            VCUICO(2,JLEV)=-1./(ZD1*ZD4*ZD5)
-            VCUICO(3,JLEV)= 1./(ZD2*ZD4*ZD6)
-            VCUICO(4,JLEV)=-1./(ZD3*ZD5*ZD6)
-          ENDDO
+    DO JLEV=1,NFLEVG-3
+      ZD1=VETAF(JLEV  )-VETAF(JLEV+1)
+      ZD2=VETAF(JLEV  )-VETAF(JLEV+2)
+      ZD3=VETAF(JLEV  )-VETAF(JLEV+3)
+      ZD4=VETAF(JLEV+1)-VETAF(JLEV+2)
+      ZD5=VETAF(JLEV+1)-VETAF(JLEV+3)
+      ZD6=VETAF(JLEV+2)-VETAF(JLEV+3)
+      VCUICO(1,JLEV)= _ONE_/(ZD1*ZD2*ZD3)
+      VCUICO(2,JLEV)=-_ONE_/(ZD1*ZD4*ZD5)
+      VCUICO(3,JLEV)= _ONE_/(ZD2*ZD4*ZD6)
+      VCUICO(4,JLEV)=-_ONE_/(ZD3*ZD5*ZD6)
+    ENDDO
 
 !           Test if correct value of NRLEVX.
 
-          ZDVETAH=1.
-          DO JLEV=1,NFLEVG
-            ZDVETAH=MIN(ZDVETAH,VETAH(JLEV)-VETAH(JLEV-1))
-          ENDDO
+    ZDVETAH=_ONE_
+    DO JLEV=1,NFLEVG
+      ZDVETAH=MIN(ZDVETAH,VETAH(JLEV)-VETAH(JLEV-1))
+    ENDDO
 
-          IRLEVXMIN=NINT(2./ZDVETAH)
-          IF (NRLEVX.LT.IRLEVXMIN) THEN
-            WRITE (NULOUT,*)
-            WRITE (NULOUT,*)
-     &       ' NRLEVX (in NAMDIM): INSUFFICIENT VALUE!'
-            WRITE (NULOUT,'(A,I10)')
-     &       ' TAKE A VALUE AT LEAST EQUAL TO:',IRLEVXMIN
-            WRITE (NULOUT,*)
-            CALL ABOR1('SUVERT: ABOR1 CALLED')
-          ENDIF
+    IRLEVXMIN=NINT(_TWO_/ZDVETAH)
+    IF (NRLEVX < IRLEVXMIN) THEN
+      WRITE (NULOUT,*)
+      WRITE (NULOUT,*)' NRLEVX (in NAMDIM): INSUFFICIENT VALUE!'
+      WRITE (NULOUT,'(A,I10)')' TAKE A VALUE AT LEAST EQUAL TO:',IRLEVXMIN
+      WRITE (NULOUT,*)
+      CALL ABOR1('SUVERT: ABOR1 CALLED')
+    ENDIF
 
 !           Computation of NVAUTF, NVAUTN.
 
-          VRLEVX=REAL(NRLEVX)
-          IREF=1
-          ZFAC=(VETAF(NFLEVG+1)-VETAF(0))/VRLEVX
-          DO JL=0,NRLEVX
-            IF(JL*ZFAC.GE.VETAF(IREF+1).AND.
-     &          IREF.LT.NFLEVG-1) IREF=IREF+1
-            NVAUTF(JL)=IREF
-          ENDDO
+    VRLEVX=REAL(NRLEVX,JPRB)
+    IREF=1
+    ZFAC=(VETAF(NFLEVG+1)-VETAF(0))/VRLEVX
+    DO JL=0,NRLEVX
+      IF(JL*ZFAC >= VETAF(IREF+1).AND.IREF < NFLEVG-1) IREF=IREF+1
+      NVAUTF(JL)=IREF
+    ENDDO
 
-          IF (LVENIN) THEN
-            DO JL=0,NRLEVX
-              NVAUTN(JL)=NVAUTF(JL)
-              Z1=ABS(REAL(JL)*ZFAC-VETAF(NVAUTN(JL)))
-              Z2=ABS(REAL(JL)*ZFAC-VETAF(NVAUTN(JL)+1))
-              IF (Z2.LT.Z1) NVAUTN(JL)=MIN(NFLEVG,NVAUTN(JL)+1)
-            ENDDO
-          ENDIF
+    IF (LVENIN) THEN
+      DO JL=0,NRLEVX
+        NVAUTN(JL)=NVAUTF(JL)
+        Z1=ABS(REAL(JL,JPRB)*ZFAC-VETAF(NVAUTN(JL)))
+        Z2=ABS(REAL(JL,JPRB)*ZFAC-VETAF(NVAUTN(JL)+1))
+        IF (Z2 < Z1) NVAUTN(JL)=MIN(NFLEVG,NVAUTN(JL)+1)
+      ENDDO
+    ENDIF
 
-        ENDIF
+  ENDIF
 
-        IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
-          WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,
-     &     5X,''     ETA            '')')
-          DO JLEV=0,NFLEVG
-            WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')
-     &       JLEV,VETAH(JLEV)
-          ENDDO
-        ENDIF
+  IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+    WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     ETA            '')')
+    DO JLEV=0,NFLEVG
+      WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VETAH(JLEV)
+    ENDDO
+  ENDIF
 
-      ELSE
+ELSE
 !*  Set-up vertical system for 2D models (coherence with SUOPH)
-        VAH(0)=0.
-        VAH(1)=0.
-        VALH(0)=0.
-        VALH(1)=0.
-        VBH (0)=0.
-        VBH (1)=1.
-        VETAF(0)=0.
-        VETAF(1)=0.5
-        VETAF(NFLEVG+1)=1.
-        DO JLEV=0,NFLEVG
-          VETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
-        ENDDO  
-      ENDIF
+  VAH(0)=_ZERO_
+  VAH(1)=_ZERO_
+  VALH(0)=_ZERO_
+  VALH(1)=_ZERO_
+  VBH (0)=_ZERO_
+  VBH (1)=_ONE_
+  VETAF(0)=_ZERO_
+  VETAF(1)=_HALF_
+  VETAF(NFLEVG+1)=_ONE_
+  DO JLEV=0,NFLEVG
+    VETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
+  ENDDO
+ENDIF
 
 !*       2.2   COMPUTE VALUES RELATED A AND B.
 
 
 
-      DO JLEV=1,NFLEVG
-        VC(JLEV)=VAH(JLEV)*VBH(JLEV-1)-VAH(JLEV-1)*VBH(JLEV)
-        VDELB(JLEV)=VBH(JLEV)-VBH(JLEV-1)
-      ENDDO
+DO JLEV=1,NFLEVG
+  VC(JLEV)=VAH(JLEV)*VBH(JLEV-1)-VAH(JLEV-1)*VBH(JLEV)
+  VDELB(JLEV)=VBH(JLEV)-VBH(JLEV-1)
+ENDDO
 
-      IF (LOUTPUT.AND.NPRINTLEV.GE.1) THEN
-        WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,
-     &   5X,''     ALPHA          '',
-     &   5X,''     B              '',
-     &   5X,''     A              '')')
+IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+  WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,&
+   &5X,''     ALPHA          '',&
+   &5X,''     B              '',&
+   &5X,''     A              '')')
 
-        DO JLEV=0,NFLEVG
-          WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))')
-     &     JLEV,VALH(JLEV),VBH(JLEV),VAH(JLEV)
-        ENDDO
-      ENDIF
+  DO JLEV=0,NFLEVG
+    WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,3(5X,F20.10))')&
+     &JLEV,VALH(JLEV),VBH(JLEV),VAH(JLEV)
+  ENDDO
+ENDIF
 
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUVERT
+RETURN
+END SUBROUTINE SUVERT

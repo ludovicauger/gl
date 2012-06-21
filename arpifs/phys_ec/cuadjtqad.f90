@@ -1,8 +1,8 @@
-      SUBROUTINE CUADJTQAD
-     &    (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,
-     &     KK,
-     &     PSP5,    PT5,     PQ5,
-     &     PSP ,    PT,       PQ,       LDFLAG,   KCALL)
+SUBROUTINE CUADJTQAD &
+    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     &KK,&
+     &PSP5,    PT5,     PQ5,&
+     &PSP ,    PT,       PQ,       LDFLAG,   KCALL)
 
 
 !          J.F. MAHFOUF         E.C.M.W.F.     24/11/95
@@ -62,23 +62,50 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-      USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1   ,RLPAL2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1   ,RLPAL2
 
 
-      REAL     PT5 (KLON,KLEV),          PQ5(KLON,KLEV),
-     &         PSP5(KLON)
-      REAL     PT(KLON,KLEV),            PQ(KLON,KLEV),
-     &         PSP(KLON)
-      LOGICAL  LDFLAG(KLON) , LLTEST1(KLON) , LLTEST2(KLON)
+IMPLICIT NONE
 
-      REAL     ZQP5(KLON),            ZQP(KLON)
-      REAL     ZCOND5(KLON),          ZCOND(KLON)
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCALL
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KK
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B ::     PT5 (KLON,KLEV),          PQ5(KLON,KLEV),PSP5(KLON)
+REAL_B ::     PT(KLON,KLEV),            PQ(KLON,KLEV),PSP(KLON)
+LOGICAL  LDFLAG(KLON) , LLTEST1(KLON) , LLTEST2(KLON)
+
+REAL_B ::     ZQP5(KLON),            ZQP(KLON)
+REAL_B ::     ZCOND5(KLON),          ZCOND(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: RTICECU, Z1S, Z1S15, Z1S5, Z2S, Z2S15, Z2S5,&
+          &ZCOND1, ZCOND115, ZCOND15, ZCOR, ZCOR15, &
+          &ZCOR5, ZFOEEWI, ZFOEEWI15, ZFOEEWI5, ZFOEEWL, &
+          &ZFOEEWL15, ZFOEEWL5, ZOEALFA, ZOEALFA15, &
+          &ZOEALFA5, ZPQ115, ZPQ15, ZQMAX, ZQSAT1A5, &
+          &ZQSAT1B5, ZQSAT1C5, ZQSATA, ZQSATA5, ZQSATB, &
+          &ZQSATB5, ZQSATC, ZQSATC5, ZTARG, ZTARG15, &
+          &ZTARG5
+
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -88,7 +115,7 @@
 !                  ----------------
 
 
-      ZQMAX=0.5
+ZQMAX=_HALF_
 
 !----------------------------------------------------------------------
 
@@ -96,75 +123,72 @@
 
 !----------------------------------------------------------------------
 
-      IF(KCALL.EQ.1) THEN
+IF(KCALL == 1) THEN
 
 !DIR$    IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
+  DO JL=KIDIA,KFDIA
 
-          IF (LDFLAG(JL)) THEN
+    IF (LDFLAG(JL)) THEN
 
-            ZQP5(JL)=1./PSP5(JL)
+      ZQP5(JL)=_ONE_/PSP5(JL)
 
-            ZTARG15  = PT5(JL,KK)
-            ZOEALFA15=0.5*(TANH(RLPAL1*(ZTARG15-RLPTRC))+1.)
+      ZTARG15  = PT5(JL,KK)
+      ZOEALFA15=_HALF_*(TANH(RLPAL1*(ZTARG15-RLPTRC))+_ONE_)
 
-            ZFOEEWL15=R2ES*EXP(R3LES*(ZTARG15-RTT)/(ZTARG15-R4LES))
-            ZFOEEWI15=R2ES*EXP(R3IES*(ZTARG15-RTT)/(ZTARG15-R4IES)) 
-            ZQSAT1A5 =ZQP5(JL)*
-     &       (ZOEALFA15*ZFOEEWL15+(1.-ZOEALFA15)*ZFOEEWI15)
+      ZFOEEWL15=R2ES*EXP(R3LES*(ZTARG15-RTT)/(ZTARG15-R4LES))
+      ZFOEEWI15=R2ES*EXP(R3IES*(ZTARG15-RTT)/(ZTARG15-R4IES))
+      ZQSAT1A5 =ZQP5(JL)*(ZOEALFA15*ZFOEEWL15+(_ONE_-ZOEALFA15)*ZFOEEWI15)
 
-            Z1S15    = TANH(RLPAL2*(ZQSAT1A5-ZQMAX))
-            ZQSAT1B5 = 0.5*((1.-Z1S15)*ZQSAT1A5+(1.+Z1S15)*ZQMAX) 
-            ZCOR15   = 1./(1.-RETV  *ZQSAT1B5)
-            ZQSAT1C5 = ZQSAT1B5*ZCOR15
-            Z2S15    =     ZOEALFA15 *R5ALVCP*(1./(ZTARG15-R4LES)**2)+
-     &       (1.-ZOEALFA15)*R5ALSCP*(1./(ZTARG15-R4IES)**2)
-            ZCOND5 (JL) = (PQ5(JL,KK)-ZQSAT1C5)/(1.+ZQSAT1C5*ZCOR15*
-     &       Z2S15)
-            LLTEST1 (JL) = ZCOND5 (JL).LT.0.
-            IF (ZCOND5 (JL).LT.0.) THEN
-              ZCOND5 (JL) = 0.
-            ENDIF   
-            ZPQ115   = PQ5(JL,KK)
+      Z1S15    = TANH(RLPAL2*(ZQSAT1A5-ZQMAX))
+      ZQSAT1B5 = _HALF_*((_ONE_-Z1S15)*ZQSAT1A5+(_ONE_+Z1S15)*ZQMAX)
+      ZCOR15   = _ONE_/(_ONE_-RETV  *ZQSAT1B5)
+      ZQSAT1C5 = ZQSAT1B5*ZCOR15
+      Z2S15    =     ZOEALFA15 *R5ALVCP*(_ONE_/(ZTARG15-R4LES)**2)+&
+       &(_ONE_-ZOEALFA15)*R5ALSCP*(_ONE_/(ZTARG15-R4IES)**2)
+      ZCOND5 (JL) = (PQ5(JL,KK)-ZQSAT1C5)/(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)
+      LLTEST1 (JL) = ZCOND5 (JL) < _ZERO_
+      IF (ZCOND5 (JL) < _ZERO_) THEN
+        ZCOND5 (JL) = _ZERO_
+      ENDIF
+      ZPQ115   = PQ5(JL,KK)
 
-            PT5(JL,KK)=PT5(JL,KK)+
-     &       (ZOEALFA15*RALVDCP+(1.-ZOEALFA15)*RALSDCP)*
-     &       ZCOND5 (JL)
-            PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5 (JL)
+      PT5(JL,KK)=PT5(JL,KK)+&
+       &(ZOEALFA15*RALVDCP+(_ONE_-ZOEALFA15)*RALSDCP)*&
+       &ZCOND5 (JL)
+      PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5 (JL)
 
-          ELSE
+    ELSE
 
-            ZCOND5 (JL) = 0.
-         
-          ENDIF                                                     
+      ZCOND5 (JL) = _ZERO_
 
-          LLTEST2(JL)=LDFLAG(JL).AND.ZCOND5(JL).NE.0.
+    ENDIF
 
-          IF (LDFLAG(JL).AND.ZCOND5(JL).NE.0.) THEN
+    LLTEST2(JL)=LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_
 
-            ZTARG5  = PT5(JL,KK)
-            ZOEALFA5=0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
+    IF (LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_) THEN
 
-            ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
-            ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES)) 
-            ZQSATA5 =ZQP5(JL)*
-     &       (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)
+      ZTARG5  = PT5(JL,KK)
+      ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
 
-            Z1S5    = TANH(RLPAL2*(ZQSATA5-ZQMAX))
-            ZQSATB5 = 0.5*((1.-Z1S5)*ZQSATA5+(1.+Z1S5)*ZQMAX) 
-            ZCOR5   = 1./(1.-RETV  *ZQSATB5)
-            ZQSATC5 = ZQSATB5*ZCOR5
-            Z2S5    =     ZOEALFA5 *R5ALVCP*(1./(ZTARG5-R4LES)**2)+
-     &       (1.-ZOEALFA5)*R5ALSCP*(1./(ZTARG5-R4IES)**2)
-            ZCOND15 = (PQ5(JL,KK)-ZQSATC5)/(1.+ZQSATC5*ZCOR5*Z2S5)
-            ZPQ15   = PQ5(JL,KK)
+      ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
+      ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES))
+      ZQSATA5 =ZQP5(JL)*(ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5)
 
-            PT5(JL,KK)=PT5(JL,KK)+
-     &       (ZOEALFA5*RALVDCP+(1.-ZOEALFA5)*RALSDCP)*ZCOND15
-            PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15 
+      Z1S5    = TANH(RLPAL2*(ZQSATA5-ZQMAX))
+      ZQSATB5 = _HALF_*((_ONE_-Z1S5)*ZQSATA5+(_ONE_+Z1S5)*ZQMAX)
+      ZCOR5   = _ONE_/(_ONE_-RETV  *ZQSATB5)
+      ZQSATC5 = ZQSATB5*ZCOR5
+      Z2S5    =     ZOEALFA5 *R5ALVCP*(_ONE_/(ZTARG5-R4LES)**2)+&
+       &(_ONE_-ZOEALFA5)*R5ALSCP*(_ONE_/(ZTARG5-R4IES)**2)
+      ZCOND15 = (PQ5(JL,KK)-ZQSATC5)/(_ONE_+ZQSATC5*ZCOR5*Z2S5)
+      ZPQ15   = PQ5(JL,KK)
 
-          ENDIF
+      PT5(JL,KK)=PT5(JL,KK)+&
+       &(ZOEALFA5*RALVDCP+(_ONE_-ZOEALFA5)*RALSDCP)*ZCOND15
+      PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15
+
+    ENDIF
 
 !----------------------------------------------------------------------
 
@@ -175,159 +199,156 @@
 !    3.       INITIALIZATION
 !             --------------
 
-          ZCOND(JL) =0.
-          ZCOND1    =0.
-          ZOEALFA   =0.
-          Z2S       =0.
-          ZCOR      =0.
-          ZTARG     =0.
-          ZQSATA    =0.
-          ZQSATB    =0.
-          ZQSATC    =0.
-          Z1S       =0.
-          ZQP(JL)   =0.
-          ZFOEEWI   =0.
-          ZFOEEWL   =0.
+    ZCOND(JL) =_ZERO_
+    ZCOND1    =_ZERO_
+    ZOEALFA   =_ZERO_
+    Z2S       =_ZERO_
+    ZCOR      =_ZERO_
+    ZTARG     =_ZERO_
+    ZQSATA    =_ZERO_
+    ZQSATB    =_ZERO_
+    ZQSATC    =_ZERO_
+    Z1S       =_ZERO_
+    ZQP(JL)   =_ZERO_
+    ZFOEEWI   =_ZERO_
+    ZFOEEWL   =_ZERO_
 
 
 !    4.1     FIRST  STEP
 !            -----------
 
-          IF (LLTEST2(JL)) THEN
+    IF (LLTEST2(JL)) THEN
 
-            ZCOND1 = ZCOND1-PQ(JL,KK)
+      ZCOND1 = ZCOND1-PQ(JL,KK)
 
-            ZCOND1 = ZCOND1 +
-     &       (ZOEALFA5*RALVDCP+(1.-ZOEALFA5)*RALSDCP)*PT(JL,KK)
-            ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND15*PT(JL,KK)
+      ZCOND1 = ZCOND1 +(ZOEALFA5*RALVDCP+(_ONE_-ZOEALFA5)*RALSDCP)*PT(JL,KK)
+      ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND15*PT(JL,KK)
 
-            PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(1.+ZQSATC5*ZCOR5*Z2S5)
-            ZQSATC   = ZQSATC-ZCOND1*
-     &       ((1.+ZQSATC5*ZCOR5*Z2S5)+
-     &       (ZPQ15-ZQSATC5)*ZCOR5*Z2S5)/
-     &       (1.+ZQSATC5*ZCOR5*Z2S5)**2
-            Z2S      = Z2S-ZCOND1*ZQSATC5*ZCOR5*(ZPQ15-ZQSATC5)/
-     &       (1.+ZQSATC5*ZCOR5*Z2S5)**2
-            ZCOR     = ZCOR-ZCOND1*ZQSATC5*Z2S5*(ZPQ15-ZQSATC5)/
-     &       (1.+ZQSATC5*ZCOR5*Z2S5)**2
-            ZCOND1   = 0.
+      PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(_ONE_+ZQSATC5*ZCOR5*Z2S5)
+      ZQSATC   = ZQSATC-ZCOND1*&
+       &((_ONE_+ZQSATC5*ZCOR5*Z2S5)+&
+       &(ZPQ15-ZQSATC5)*ZCOR5*Z2S5)/&
+       &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+      Z2S      = Z2S-ZCOND1*ZQSATC5*ZCOR5*(ZPQ15-ZQSATC5)/&
+       &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+      ZCOR     = ZCOR-ZCOND1*ZQSATC5*Z2S5*(ZPQ15-ZQSATC5)/&
+       &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+      ZCOND1   = _ZERO_
 
-            ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(1./(ZTARG5-R4LES)**2)-
-     &       R5ALSCP*(1./(ZTARG5-R4IES)**2))
-            ZTARG    = ZTARG  -Z2S*
-     &       2.*(ZOEALFA5 *R5ALVCP*(1./(ZTARG5-R4LES)**3)+
-     &       (1.-ZOEALFA5)*R5ALSCP*(1./(ZTARG5-R4IES)**3))
-            Z2S    = 0.
+      ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(_ONE_/(ZTARG5-R4LES)**2)-&
+       &R5ALSCP*(_ONE_/(ZTARG5-R4IES)**2))
+      ZTARG    = ZTARG  -Z2S*&
+       &_TWO_*(ZOEALFA5 *R5ALVCP*(_ONE_/(ZTARG5-R4LES)**3)+&
+       &(_ONE_-ZOEALFA5)*R5ALSCP*(_ONE_/(ZTARG5-R4IES)**3))
+      Z2S    = _ZERO_
 
-            ZCOR   = ZCOR   + ZQSATC*ZQSATB5
-            ZQSATB = ZQSATB + ZQSATC*ZCOR5
-            ZQSATC = 0.
-            ZQSATB = ZQSATB + ZCOR*RETV/(1.-RETV*ZQSATB5)**2
-            ZCOR   = 0.
+      ZCOR   = ZCOR   + ZQSATC*ZQSATB5
+      ZQSATB = ZQSATB + ZQSATC*ZCOR5
+      ZQSATC = _ZERO_
+      ZQSATB = ZQSATB + ZCOR*RETV/(_ONE_-RETV*ZQSATB5)**2
+      ZCOR   = _ZERO_
 !        ZQSATA = ZQSATA + ZQSATB*0.5*(1.-Z1S5)
 !        Z1S    = Z1S    - ZQSATB*(ZQSATA5-ZQMAX)
 !        ZQSATA = ZQSATA+Z1S*RLPAL2/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2
-            ZQSATA = ZQSATA + ZQSATB*(((1.-TANH(RLPAL2*(ZQSATA5-0.5)))-
-     &       ((1./COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*
-     &       ZQSATA5)*0.5+
-     &       ((1./COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*
-     &       ZQMAX*0.5)
-            ZQSATB = 0.    
-            ZQP(JL)= ZQP(JL) + ZQSATA*
-     &       (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)
-            ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL5-ZFOEEWI5)
-            ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA5       
-            ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(1.-ZOEALFA5)
-            ZQSATA = 0.
-            ZTARG  = ZTARG   + ZFOEEWL*
-     &       R3LES*(RTT-R4LES)*ZFOEEWL5/(ZTARG5-R4LES)**2 
-            ZFOEEWL= 0.      
-            ZTARG  = ZTARG   + ZFOEEWI*
-     &       R3IES*(RTT-R4IES)*ZFOEEWI5/(ZTARG5-R4IES)**2
-            ZFOEEWI= 0
-            ZTARG  = ZTARG   + ZOEALFA*
-     &       0.5*RLPAL1/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
-            ZOEALFA = 0.
-            PT(JL,KK)=PT(JL,KK)+ZTARG
-            ZTARG = 0.
+      ZQSATA = ZQSATA + ZQSATB*(((_ONE_-TANH(RLPAL2*(ZQSATA5-_HALF_)))-&
+       &((_ONE_/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*&
+       &ZQSATA5)*_HALF_+&
+       &((_ONE_/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*&
+       &ZQMAX*_HALF_)
+      ZQSATB = _ZERO_
+      ZQP(JL)= ZQP(JL) + ZQSATA*(ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5)
+      ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL5-ZFOEEWI5)
+      ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA5
+      ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(_ONE_-ZOEALFA5)
+      ZQSATA = _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWL*&
+       &R3LES*(RTT-R4LES)*ZFOEEWL5/(ZTARG5-R4LES)**2 
+      ZFOEEWL= _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWI*R3IES*(RTT-R4IES)*ZFOEEWI5/(ZTARG5-R4IES)**2
+      ZFOEEWI= 0
+      ZTARG  = ZTARG   + ZOEALFA*&
+       &_HALF_*RLPAL1/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
+      ZOEALFA = _ZERO_
+      PT(JL,KK)=PT(JL,KK)+ZTARG
+      ZTARG = _ZERO_
 
-          ENDIF         
+    ENDIF
 
 !    4.2     SECOND STEP
 !            -----------
 
-          IF (LDFLAG(JL)) THEN
+    IF (LDFLAG(JL)) THEN
 
-            ZCOND(JL)=ZCOND(JL)-PQ(JL,KK)
+      ZCOND(JL)=ZCOND(JL)-PQ(JL,KK)
 
-            ZCOND(JL) =ZCOND(JL)+
-     &       (ZOEALFA15*RALVDCP+(1.-ZOEALFA15)*RALSDCP)*PT(JL,KK)
-            ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND5(JL)*PT(JL,KK)
+      ZCOND(JL) =ZCOND(JL)+&
+       &(ZOEALFA15*RALVDCP+(_ONE_-ZOEALFA15)*RALSDCP)*PT(JL,KK)
+      ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND5(JL)*PT(JL,KK)
 
-            IF (LLTEST1(JL)) THEN
-              ZCOND (JL) = 0.
-            ENDIF            
+      IF (LLTEST1(JL)) THEN
+        ZCOND (JL) = _ZERO_
+      ENDIF
 
-            PQ(JL,KK)= PQ(JL,KK)+ZCOND(JL)/(1.+ZQSAT1C5*ZCOR15*Z2S15)
-            ZQSATC   = ZQSATC-ZCOND(JL)*
-     &       ((1.+ZQSAT1C5*ZCOR15*Z2S15)+
-     &       (ZPQ115-ZQSAT1C5)*ZCOR15*Z2S15)/
-     &       (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-            Z2S      = Z2S-ZCOND(JL)*ZQSAT1C5*ZCOR15*(ZPQ115-ZQSAT1C5)/
-     &       (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-            ZCOR     = ZCOR-ZCOND(JL)*ZQSAT1C5*Z2S15*(ZPQ115-ZQSAT1C5)/
-     &       (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-            ZCOND(JL)   = 0.
+      PQ(JL,KK)= PQ(JL,KK)+ZCOND(JL)/(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)
+      ZQSATC   = ZQSATC-ZCOND(JL)*&
+       &((_ONE_+ZQSAT1C5*ZCOR15*Z2S15)+&
+       &(ZPQ115-ZQSAT1C5)*ZCOR15*Z2S15)/&
+       &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+      Z2S      = Z2S-ZCOND(JL)*ZQSAT1C5*ZCOR15*(ZPQ115-ZQSAT1C5)/&
+       &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+      ZCOR     = ZCOR-ZCOND(JL)*ZQSAT1C5*Z2S15*(ZPQ115-ZQSAT1C5)/&
+       &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+      ZCOND(JL)   = _ZERO_
 
-            ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(1./(ZTARG15-R4LES)**2)-
-     &       R5ALSCP*(1./(ZTARG15-R4IES)**2))
-            ZTARG    = ZTARG  -Z2S*
-     &       2.*(ZOEALFA15 *R5ALVCP*(1./(ZTARG15-R4LES)**3)+
-     &       (1.-ZOEALFA15)*R5ALSCP*(1./(ZTARG15-R4IES)**3))
-            Z2S    = 0.
+      ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(_ONE_/(ZTARG15-R4LES)**2)-&
+       &R5ALSCP*(_ONE_/(ZTARG15-R4IES)**2))
+      ZTARG    = ZTARG  -Z2S*&
+       &_TWO_*(ZOEALFA15 *R5ALVCP*(_ONE_/(ZTARG15-R4LES)**3)+&
+       &(_ONE_-ZOEALFA15)*R5ALSCP*(_ONE_/(ZTARG15-R4IES)**3))
+      Z2S    = _ZERO_
 
-            ZCOR   = ZCOR   + ZQSATC*ZQSAT1B5
-            ZQSATB = ZQSATB + ZQSATC*ZCOR15
-            ZQSATC = 0.
-            ZQSATB = ZQSATB + ZCOR*RETV/(1.-RETV*ZQSAT1B5)**2
-            ZCOR   = 0.
+      ZCOR   = ZCOR   + ZQSATC*ZQSAT1B5
+      ZQSATB = ZQSATB + ZQSATC*ZCOR15
+      ZQSATC = _ZERO_
+      ZQSATB = ZQSATB + ZCOR*RETV/(_ONE_-RETV*ZQSAT1B5)**2
+      ZCOR   = _ZERO_
 !        ZQSATA = ZQSATA + ZQSATB*0.5*(1.-Z1S15)
 !        Z1S    = Z1S    - ZQSATB*(ZQSAT1A5-ZQMAX)
 !        ZQSATA = ZQSATA+Z1S*RLPAL2/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2
-            ZQSATA = ZQSATA + ZQSATB*(((1.-TANH(RLPAL2*(ZQSAT1A5-0.5)))-
-     &       ((1./COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*
-     &       ZQSAT1A5) *0.5+
-     &       ((1./COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*
-     &       ZQMAX*0.5)
-            ZQSATB = 0.
-            ZQP(JL)= ZQP(JL) + ZQSATA*
-     &       (ZOEALFA15*ZFOEEWL15+(1.-ZOEALFA15)*ZFOEEWI15)
-            ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL15-ZFOEEWI15)
-            ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA15       
-            ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(1.-ZOEALFA15)
-            ZQSATA = 0.
-            ZTARG  = ZTARG   + ZFOEEWL*
-     &       R3LES*(RTT-R4LES)*ZFOEEWL15/(ZTARG15-R4LES)**2       
-            ZFOEEWL= 0.
-            ZTARG  = ZTARG   + ZFOEEWI*
-     &       R3IES*(RTT-R4IES)*ZFOEEWI15/(ZTARG15-R4IES)**2
-            ZFOEEWI= 0. 
-            ZTARG  = ZTARG   + ZOEALFA*
-     &       0.5*RLPAL1/COSH(RLPAL1*(ZTARG15-RLPTRC))**2
-            ZOEALFA=0.
-            PT(JL,KK)=PT(JL,KK)+ZTARG
-            ZTARG = 0.
+      ZQSATA = ZQSATA + ZQSATB*(((_ONE_-TANH(RLPAL2*(ZQSAT1A5-_HALF_)))-&
+       &((_ONE_/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*&
+       &ZQSAT1A5) *_HALF_+&
+       &((_ONE_/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*&
+       &ZQMAX*_HALF_)
+      ZQSATB = _ZERO_
+      ZQP(JL)= ZQP(JL) + ZQSATA*&
+       &(ZOEALFA15*ZFOEEWL15+(_ONE_-ZOEALFA15)*ZFOEEWI15)
+      ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL15-ZFOEEWI15)
+      ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA15
+      ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(_ONE_-ZOEALFA15)
+      ZQSATA = _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWL*&
+       &R3LES*(RTT-R4LES)*ZFOEEWL15/(ZTARG15-R4LES)**2       
+      ZFOEEWL= _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWI*&
+       &R3IES*(RTT-R4IES)*ZFOEEWI15/(ZTARG15-R4IES)**2
+      ZFOEEWI= _ZERO_
+      ZTARG  = ZTARG   + ZOEALFA*&
+       &_HALF_*RLPAL1/COSH(RLPAL1*(ZTARG15-RLPTRC))**2
+      ZOEALFA=_ZERO_
+      PT(JL,KK)=PT(JL,KK)+ZTARG
+      ZTARG = _ZERO_
 
-            PSP(JL) = PSP(JL)-ZQP(JL)/PSP5(JL)**2
-            ZQP(JL) = 0.
+      PSP(JL) = PSP(JL)-ZQP(JL)/PSP5(JL)**2
+      ZQP(JL) = _ZERO_
 
-          ELSE
+    ELSE
 
-            ZCOND(JL) =0.
+      ZCOND(JL) =_ZERO_
 
-          ENDIF                        
-        ENDDO
-      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
 
 !----------------------------------------------------------------------
 
@@ -336,56 +357,53 @@
 !----------------------------------------------------------------------
 
 
-      IF(KCALL.EQ.0.OR.KCALL.EQ.4) THEN
+IF(KCALL == 0.OR.KCALL == 4) THEN
 
 !DIR$    IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
+  DO JL=KIDIA,KFDIA
 
-          ZQP5(JL)=1./PSP5(JL)
+    ZQP5(JL)=_ONE_/PSP5(JL)
 
-          ZTARG15  = PT5(JL,KK)
-          ZOEALFA15=0.5*(TANH(RLPAL1*(ZTARG15-RLPTRC))+1.)
+    ZTARG15  = PT5(JL,KK)
+    ZOEALFA15=_HALF_*(TANH(RLPAL1*(ZTARG15-RLPTRC))+_ONE_)
 
-          ZFOEEWL15=R2ES*EXP(R3LES*(ZTARG15-RTT)/(ZTARG15-R4LES))
-          ZFOEEWI15=R2ES*EXP(R3IES*(ZTARG15-RTT)/(ZTARG15-R4IES)) 
-          ZQSAT1A5 =ZQP5(JL)*
-     &     (ZOEALFA15*ZFOEEWL15+(1.-ZOEALFA15)*ZFOEEWI15)
+    ZFOEEWL15=R2ES*EXP(R3LES*(ZTARG15-RTT)/(ZTARG15-R4LES))
+    ZFOEEWI15=R2ES*EXP(R3IES*(ZTARG15-RTT)/(ZTARG15-R4IES))
+    ZQSAT1A5 =ZQP5(JL)*(ZOEALFA15*ZFOEEWL15+(_ONE_-ZOEALFA15)*ZFOEEWI15)
 
-          Z1S15    = TANH(RLPAL2*(ZQSAT1A5-ZQMAX))
-          ZQSAT1B5 = 0.5*((1.-Z1S15)*ZQSAT1A5+(1.+Z1S15)*ZQMAX) 
-          ZCOR15   = 1./(1.-RETV  *ZQSAT1B5)
-          ZQSAT1C5 = ZQSAT1B5*ZCOR15
-          Z2S15    =     ZOEALFA15 *R5ALVCP*(1./(ZTARG15-R4LES)**2)+
-     &     (1.-ZOEALFA15)*R5ALSCP*(1./(ZTARG15-R4IES)**2)
-          ZCOND115 = (PQ5(JL,KK)-ZQSAT1C5)/(1.+ZQSAT1C5*ZCOR15*Z2S15)
-          ZPQ115   = PQ5(JL,KK)
+    Z1S15    = TANH(RLPAL2*(ZQSAT1A5-ZQMAX))
+    ZQSAT1B5 = _HALF_*((_ONE_-Z1S15)*ZQSAT1A5+(_ONE_+Z1S15)*ZQMAX)
+    ZCOR15   = _ONE_/(_ONE_-RETV  *ZQSAT1B5)
+    ZQSAT1C5 = ZQSAT1B5*ZCOR15
+    Z2S15    =     ZOEALFA15 *R5ALVCP*(_ONE_/(ZTARG15-R4LES)**2)+&
+     &(_ONE_-ZOEALFA15)*R5ALSCP*(_ONE_/(ZTARG15-R4IES)**2)
+    ZCOND115 = (PQ5(JL,KK)-ZQSAT1C5)/(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)
+    ZPQ115   = PQ5(JL,KK)
 
-          PT5(JL,KK)=PT5(JL,KK)+
-     &     (ZOEALFA15*RALVDCP+(1.-ZOEALFA15)*RALSDCP)*
-     &     ZCOND115
-          PQ5(JL,KK)=PQ5(JL,KK)-ZCOND115
+    PT5(JL,KK)=PT5(JL,KK)+&
+     &(ZOEALFA15*RALVDCP+(_ONE_-ZOEALFA15)*RALSDCP)*&
+     &ZCOND115
+    PQ5(JL,KK)=PQ5(JL,KK)-ZCOND115
 
-          ZTARG5  = PT5(JL,KK)
-          ZOEALFA5=0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
+    ZTARG5  = PT5(JL,KK)
+    ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
 
-          ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
-          ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES)) 
-          ZQSATA5 =ZQP5(JL)*
-     &     (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)
+    ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
+    ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES))
+    ZQSATA5 =ZQP5(JL)*(ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5)
 
-          Z1S5    = TANH(RLPAL2*(ZQSATA5-ZQMAX))
-          ZQSATB5 = 0.5*((1.-Z1S5)*ZQSATA5+(1.+Z1S5)*ZQMAX) 
-          ZCOR5   = 1./(1.-RETV  *ZQSATB5)
-          ZQSATC5 = ZQSATB5*ZCOR5
-          Z2S5    =     ZOEALFA5 *R5ALVCP*(1./(ZTARG5-R4LES)**2)+
-     &     (1.-ZOEALFA5)*R5ALSCP*(1./(ZTARG5-R4IES)**2)
-          ZCOND15 = (PQ5(JL,KK)-ZQSATC5)/(1.+ZQSATC5*ZCOR5*Z2S5)
-          ZPQ15   = PQ5(JL,KK)
+    Z1S5    = TANH(RLPAL2*(ZQSATA5-ZQMAX))
+    ZQSATB5 = _HALF_*((_ONE_-Z1S5)*ZQSATA5+(_ONE_+Z1S5)*ZQMAX)
+    ZCOR5   = _ONE_/(_ONE_-RETV  *ZQSATB5)
+    ZQSATC5 = ZQSATB5*ZCOR5
+    Z2S5    =     ZOEALFA5 *R5ALVCP*(_ONE_/(ZTARG5-R4LES)**2)+&
+     &(_ONE_-ZOEALFA5)*R5ALSCP*(_ONE_/(ZTARG5-R4IES)**2)
+    ZCOND15 = (PQ5(JL,KK)-ZQSATC5)/(_ONE_+ZQSATC5*ZCOR5*Z2S5)
+    ZPQ15   = PQ5(JL,KK)
 
-          PT5(JL,KK)=PT5(JL,KK)+
-     &     (ZOEALFA5*RALVDCP+(1.-ZOEALFA5)*RALSDCP)*ZCOND15
-          PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15
+    PT5(JL,KK)=PT5(JL,KK)+(ZOEALFA5*RALVDCP+(_ONE_-ZOEALFA5)*RALSDCP)*ZCOND15
+    PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15
 
 !----------------------------------------------------------------------
 
@@ -396,217 +414,206 @@
 !    3.       INITIALIZATION
 !             --------------
 
-          ZCOND1 =0.
-          ZOEALFA=0.
-          Z2S    =0.
-          ZCOR   =0.
-          ZTARG  =0.
-          ZQSATA =0.
-          ZQSATB =0.
-          ZQSATC =0.
-          Z1S    =0.
-          ZQP(JL)=0.
-          ZFOEEWI=0.
-          ZFOEEWL=0.
+    ZCOND1 =_ZERO_
+    ZOEALFA=_ZERO_
+    Z2S    =_ZERO_
+    ZCOR   =_ZERO_
+    ZTARG  =_ZERO_
+    ZQSATA =_ZERO_
+    ZQSATB =_ZERO_
+    ZQSATC =_ZERO_
+    Z1S    =_ZERO_
+    ZQP(JL)=_ZERO_
+    ZFOEEWI=_ZERO_
+    ZFOEEWL=_ZERO_
 
 
 !    4.1     FIRST  STEP
 !            -----------
 
-          ZCOND1=ZCOND1-PQ(JL,KK)
+    ZCOND1=ZCOND1-PQ(JL,KK)
 
-          ZCOND1 =ZCOND1+
-     &     (ZOEALFA5*RALVDCP+(1.-ZOEALFA5)*RALSDCP)*PT(JL,KK)
-          ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND15*PT(JL,KK)
+    ZCOND1 =ZCOND1+(ZOEALFA5*RALVDCP+(_ONE_-ZOEALFA5)*RALSDCP)*PT(JL,KK)
+    ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND15*PT(JL,KK)
 
-          PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(1.+ZQSATC5*ZCOR5*Z2S5)
-          ZQSATC   = ZQSATC-ZCOND1*
-     &     ((1.+ZQSATC5*ZCOR5*Z2S5)+
-     &     (ZPQ15-ZQSATC5)*ZCOR5*Z2S5)/
-     &     (1.+ZQSATC5*ZCOR5*Z2S5)**2
-          Z2S      = Z2S-ZCOND1*ZQSATC5*ZCOR5*(ZPQ15-ZQSATC5)/
-     &     (1.+ZQSATC5*ZCOR5*Z2S5)**2
-          ZCOR     = ZCOR-ZCOND1*ZQSATC5*Z2S5*(ZPQ15-ZQSATC5)/
-     &     (1.+ZQSATC5*ZCOR5*Z2S5)**2
-          ZCOND1   = 0.
+    PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(_ONE_+ZQSATC5*ZCOR5*Z2S5)
+    ZQSATC   = ZQSATC-ZCOND1*&
+     &((_ONE_+ZQSATC5*ZCOR5*Z2S5)+&
+     &(ZPQ15-ZQSATC5)*ZCOR5*Z2S5)/&
+     &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+    Z2S      = Z2S-ZCOND1*ZQSATC5*ZCOR5*(ZPQ15-ZQSATC5)/&
+     &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+    ZCOR     = ZCOR-ZCOND1*ZQSATC5*Z2S5*(ZPQ15-ZQSATC5)/&
+     &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+    ZCOND1   = _ZERO_
 
-          ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(1./(ZTARG5-R4LES)**2)-
-     &     R5ALSCP*(1./(ZTARG5-R4IES)**2))
-          ZTARG    = ZTARG  -Z2S*
-     &     2.*(ZOEALFA5 *R5ALVCP*(1./(ZTARG5-R4LES)**3)+
-     &     (1.-ZOEALFA5)*R5ALSCP*(1./(ZTARG5-R4IES)**3))
-          Z2S    = 0.
+    ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(_ONE_/(ZTARG5-R4LES)**2)-&
+     &R5ALSCP*(_ONE_/(ZTARG5-R4IES)**2))
+    ZTARG    = ZTARG  -Z2S*&
+     &_TWO_*(ZOEALFA5 *R5ALVCP*(_ONE_/(ZTARG5-R4LES)**3)+&
+     &(_ONE_-ZOEALFA5)*R5ALSCP*(_ONE_/(ZTARG5-R4IES)**3))
+    Z2S    = _ZERO_
 
-          ZCOR   = ZCOR   + ZQSATC*ZQSATB5
-          ZQSATB = ZQSATB + ZQSATC*ZCOR5
-          ZQSATC = 0.
-          ZQSATB = ZQSATB + ZCOR*RETV/(1.-RETV*ZQSATB5)**2
-          ZCOR   = 0.
+    ZCOR   = ZCOR   + ZQSATC*ZQSATB5
+    ZQSATB = ZQSATB + ZQSATC*ZCOR5
+    ZQSATC = _ZERO_
+    ZQSATB = ZQSATB + ZCOR*RETV/(_ONE_-RETV*ZQSATB5)**2
+    ZCOR   = _ZERO_
 !        ZQSATA = ZQSATA + ZQSATB*0.5*(1.-Z1S5)
 !        Z1S    = Z1S    - ZQSATB*(ZQSATA5-ZQMAX)
 !        ZQSATA = ZQSATA+Z1S*RLPAL2/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2
-          ZQSATA = ZQSATA + ZQSATB*(((1.-TANH(RLPAL2*(ZQSATA5-0.5)))-
-     &     ((1./COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*
-     &     ZQSATA5)*0.5+
-     &     ((1./COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*
-     &     ZQMAX*0.5)
-          ZQSATB = 0.    
-          ZQP(JL)= ZQP(JL) + ZQSATA*
-     &     (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)
-          ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL5-ZFOEEWI5)
-          ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA5       
-          ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(1.-ZOEALFA5)
-          ZQSATA = 0.
-          ZTARG  = ZTARG   + ZFOEEWL*
-     &     R3LES*(RTT-R4LES)*ZFOEEWL5/(ZTARG5-R4LES)**2 
-          ZFOEEWL= 0.      
-          ZTARG  = ZTARG   + ZFOEEWI*
-     &     R3IES*(RTT-R4IES)*ZFOEEWI5/(ZTARG5-R4IES)**2
-          ZFOEEWI= 0
-          ZTARG  = ZTARG   + ZOEALFA*
-     &     0.5*RLPAL1/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
-          ZOEALFA = 0.
-          PT(JL,KK)=PT(JL,KK)+ZTARG
-          ZTARG = 0.
+    ZQSATA = ZQSATA + ZQSATB*(((_ONE_-TANH(RLPAL2*(ZQSATA5-_HALF_)))-&
+     &((_ONE_/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*&
+     &ZQSATA5)*_HALF_+&
+     &((_ONE_/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*&
+     &ZQMAX*_HALF_)
+    ZQSATB = _ZERO_
+    ZQP(JL)= ZQP(JL) + ZQSATA*(ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5)
+    ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL5-ZFOEEWI5)
+    ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA5
+    ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(_ONE_-ZOEALFA5)
+    ZQSATA = _ZERO_
+    ZTARG  = ZTARG   + ZFOEEWL*R3LES*(RTT-R4LES)*ZFOEEWL5/(ZTARG5-R4LES)**2
+    ZFOEEWL= _ZERO_
+    ZTARG  = ZTARG   + ZFOEEWI*R3IES*(RTT-R4IES)*ZFOEEWI5/(ZTARG5-R4IES)**2
+    ZFOEEWI= 0
+    ZTARG  = ZTARG   + ZOEALFA*_HALF_*RLPAL1/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
+    ZOEALFA = _ZERO_
+    PT(JL,KK)=PT(JL,KK)+ZTARG
+    ZTARG = _ZERO_
 
 !    4.2     SECOND STEP
 !            -----------
 
-          ZCOND1=ZCOND1-PQ(JL,KK)
+    ZCOND1=ZCOND1-PQ(JL,KK)
 
-          ZCOND1 =ZCOND1+
-     &     (ZOEALFA15*RALVDCP+(1.-ZOEALFA15)*RALSDCP)*PT(JL,KK)
-          ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND115*PT(JL,KK)
+    ZCOND1 =ZCOND1+(ZOEALFA15*RALVDCP+(_ONE_-ZOEALFA15)*RALSDCP)*PT(JL,KK)
+    ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND115*PT(JL,KK)
 
-          PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(1.+ZQSAT1C5*ZCOR15*Z2S15)
-          ZQSATC   = ZQSATC-ZCOND1*
-     &     ((1.+ZQSAT1C5*ZCOR15*Z2S15)+
-     &     (ZPQ115-ZQSAT1C5)*ZCOR15*Z2S15)/
-     &     (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-          Z2S      = Z2S-ZCOND1*ZQSAT1C5*ZCOR15*(ZPQ115-ZQSAT1C5)/
-     &     (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-          ZCOR     = ZCOR-ZCOND1*ZQSAT1C5*Z2S15*(ZPQ115-ZQSAT1C5)/
-     &     (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-          ZCOND1   = 0.
+    PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)
+    ZQSATC   = ZQSATC-ZCOND1*&
+     &((_ONE_+ZQSAT1C5*ZCOR15*Z2S15)+&
+     &(ZPQ115-ZQSAT1C5)*ZCOR15*Z2S15)/&
+     &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+    Z2S      = Z2S-ZCOND1*ZQSAT1C5*ZCOR15*(ZPQ115-ZQSAT1C5)/&
+     &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+    ZCOR     = ZCOR-ZCOND1*ZQSAT1C5*Z2S15*(ZPQ115-ZQSAT1C5)/&
+     &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+    ZCOND1   = _ZERO_
 
-          ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(1./(ZTARG15-R4LES)**2)-
-     &     R5ALSCP*(1./(ZTARG15-R4IES)**2))
-          ZTARG    = ZTARG  -Z2S*
-     &     2.*(ZOEALFA15 *R5ALVCP*(1./(ZTARG15-R4LES)**3)+
-     &     (1.-ZOEALFA15)*R5ALSCP*(1./(ZTARG15-R4IES)**3))
-          Z2S    = 0.
+    ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(_ONE_/(ZTARG15-R4LES)**2)-&
+     &R5ALSCP*(_ONE_/(ZTARG15-R4IES)**2))
+    ZTARG    = ZTARG  -Z2S*&
+     &_TWO_*(ZOEALFA15 *R5ALVCP*(_ONE_/(ZTARG15-R4LES)**3)+&
+     &(_ONE_-ZOEALFA15)*R5ALSCP*(_ONE_/(ZTARG15-R4IES)**3))
+    Z2S    = _ZERO_
 
-          ZCOR   = ZCOR   + ZQSATC*ZQSAT1B5
-          ZQSATB = ZQSATB + ZQSATC*ZCOR15
-          ZQSATC = 0.
-          ZQSATB = ZQSATB + ZCOR*RETV/(1.-RETV*ZQSAT1B5)**2
-          ZCOR   = 0.
+    ZCOR   = ZCOR   + ZQSATC*ZQSAT1B5
+    ZQSATB = ZQSATB + ZQSATC*ZCOR15
+    ZQSATC = _ZERO_
+    ZQSATB = ZQSATB + ZCOR*RETV/(_ONE_-RETV*ZQSAT1B5)**2
+    ZCOR   = _ZERO_
 !        ZQSATA = ZQSATA + ZQSATB*0.5*(1.-Z1S15)
 !        Z1S    = Z1S    - ZQSATB*(ZQSAT1A5-ZQMAX)
 !        ZQSATA = ZQSATA+Z1S*RLPAL2/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2
-          ZQSATA = ZQSATA + ZQSATB*(((1.-TANH(RLPAL2*(ZQSAT1A5-0.5)))-
-     &     ((1./COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*
-     &     ZQSAT1A5) *0.5+
-     &     ((1./COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*
-     &     ZQMAX*0.5)
-          ZQSATB = 0.
-          ZQP(JL)= ZQP(JL) + ZQSATA*
-     &     (ZOEALFA15*ZFOEEWL15+(1.-ZOEALFA15)*ZFOEEWI15)
-          ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL15-ZFOEEWI15)
-          ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA15       
-          ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(1.-ZOEALFA15)
-          ZQSATA = 0.
-          ZTARG  = ZTARG   + ZFOEEWL*
-     &     R3LES*(RTT-R4LES)*ZFOEEWL15/(ZTARG15-R4LES)**2       
-          ZFOEEWL= 0.
-          ZTARG  = ZTARG   + ZFOEEWI*
-     &     R3IES*(RTT-R4IES)*ZFOEEWI15/(ZTARG15-R4IES)**2
-          ZFOEEWI= 0. 
-          ZTARG  = ZTARG   + ZOEALFA*
-     &     0.5*RLPAL1/COSH(RLPAL1*(ZTARG15-RLPTRC))**2
-          ZOEALFA=0.
-          PT(JL,KK)=PT(JL,KK)+ZTARG
-          ZTARG = 0.
+    ZQSATA = ZQSATA + ZQSATB*(((_ONE_-TANH(RLPAL2*(ZQSAT1A5-_HALF_)))-&
+     &((_ONE_/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*&
+     &ZQSAT1A5) *_HALF_+&
+     &((_ONE_/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*&
+     &ZQMAX*_HALF_)
+    ZQSATB = _ZERO_
+    ZQP(JL)= ZQP(JL) + ZQSATA*&
+     &(ZOEALFA15*ZFOEEWL15+(_ONE_-ZOEALFA15)*ZFOEEWI15)
+    ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL15-ZFOEEWI15)
+    ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA15
+    ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(_ONE_-ZOEALFA15)
+    ZQSATA = _ZERO_
+    ZTARG  = ZTARG   + ZFOEEWL*&
+     &R3LES*(RTT-R4LES)*ZFOEEWL15/(ZTARG15-R4LES)**2       
+    ZFOEEWL= _ZERO_
+    ZTARG  = ZTARG   + ZFOEEWI*R3IES*(RTT-R4IES)*ZFOEEWI15/(ZTARG15-R4IES)**2
+    ZFOEEWI= _ZERO_
+    ZTARG  = ZTARG   + ZOEALFA*_HALF_*RLPAL1/COSH(RLPAL1*(ZTARG15-RLPTRC))**2
+    ZOEALFA=_ZERO_
+    PT(JL,KK)=PT(JL,KK)+ZTARG
+    ZTARG = _ZERO_
 
-          PSP(JL) = PSP(JL)-ZQP(JL)/PSP5(JL)**2
-          ZQP(JL) = 0.
-        ENDDO
-      ENDIF
+    PSP(JL) = PSP(JL)-ZQP(JL)/PSP5(JL)**2
+    ZQP(JL) = _ZERO_
+  ENDDO
+ENDIF
 !----------------------------------------------------------------------
 
 !*              ------  TRAJECTORY COMPUTATIONS  ------
 
 !----------------------------------------------------------------------
 
-      IF(KCALL.EQ.2) THEN
+IF(KCALL == 2) THEN
 
 !DIR$    IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
+  DO JL=KIDIA,KFDIA
 
-          IF (LDFLAG(JL)) THEN
+    IF (LDFLAG(JL)) THEN
 
-            ZQP5(JL)=1./PSP5(JL)
+      ZQP5(JL)=_ONE_/PSP5(JL)
 
-            ZTARG15  = PT5(JL,KK)
-            ZOEALFA15=0.5*(TANH(RLPAL1*(ZTARG15-RLPTRC))+1.)
+      ZTARG15  = PT5(JL,KK)
+      ZOEALFA15=_HALF_*(TANH(RLPAL1*(ZTARG15-RLPTRC))+_ONE_)
 
-            ZFOEEWL15=R2ES*EXP(R3LES*(ZTARG15-RTT)/(ZTARG15-R4LES))
-            ZFOEEWI15=R2ES*EXP(R3IES*(ZTARG15-RTT)/(ZTARG15-R4IES)) 
-            ZQSAT1A5 =ZQP5(JL)*
-     &       (ZOEALFA15*ZFOEEWL15+(1.-ZOEALFA15)*ZFOEEWI15)
+      ZFOEEWL15=R2ES*EXP(R3LES*(ZTARG15-RTT)/(ZTARG15-R4LES))
+      ZFOEEWI15=R2ES*EXP(R3IES*(ZTARG15-RTT)/(ZTARG15-R4IES))
+      ZQSAT1A5 =ZQP5(JL)*(ZOEALFA15*ZFOEEWL15+(_ONE_-ZOEALFA15)*ZFOEEWI15)
 
-            Z1S15    = TANH(RLPAL2*(ZQSAT1A5-ZQMAX))
-            ZQSAT1B5 = 0.5*((1.-Z1S15)*ZQSAT1A5+(1.+Z1S15)*ZQMAX) 
-            ZCOR15   = 1./(1.-RETV  *ZQSAT1B5)
-            ZQSAT1C5 = ZQSAT1B5*ZCOR15
-            Z2S15    =     ZOEALFA15 *R5ALVCP*(1./(ZTARG15-R4LES)**2)+
-     &       (1.-ZOEALFA15)*R5ALSCP*(1./(ZTARG15-R4IES)**2)
-            ZCOND5 (JL) = (PQ5(JL,KK)-ZQSAT1C5)/(1.+ZQSAT1C5*ZCOR15*
-     &       Z2S15)
-            LLTEST1 (JL) = ZCOND5 (JL).GT.0.
-            IF (ZCOND5 (JL).GT.0.) THEN
-              ZCOND5 (JL) = 0.
-            ENDIF   
-            ZPQ115   = PQ5(JL,KK)
+      Z1S15    = TANH(RLPAL2*(ZQSAT1A5-ZQMAX))
+      ZQSAT1B5 = _HALF_*((_ONE_-Z1S15)*ZQSAT1A5+(_ONE_+Z1S15)*ZQMAX)
+      ZCOR15   = _ONE_/(_ONE_-RETV  *ZQSAT1B5)
+      ZQSAT1C5 = ZQSAT1B5*ZCOR15
+      Z2S15    =     ZOEALFA15 *R5ALVCP*(_ONE_/(ZTARG15-R4LES)**2)+&
+       &(_ONE_-ZOEALFA15)*R5ALSCP*(_ONE_/(ZTARG15-R4IES)**2)
+      ZCOND5 (JL) = (PQ5(JL,KK)-ZQSAT1C5)/(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)
+      LLTEST1 (JL) = ZCOND5 (JL) > _ZERO_
+      IF (ZCOND5 (JL) > _ZERO_) THEN
+        ZCOND5 (JL) = _ZERO_
+      ENDIF
+      ZPQ115   = PQ5(JL,KK)
 
-            PT5(JL,KK)=PT5(JL,KK)+
-     &       (ZOEALFA15*RALVDCP+(1.-ZOEALFA15)*RALSDCP)*
-     &       ZCOND5 (JL)
-            PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5 (JL)
+      PT5(JL,KK)=PT5(JL,KK)+&
+       &(ZOEALFA15*RALVDCP+(_ONE_-ZOEALFA15)*RALSDCP)*&
+       &ZCOND5 (JL)
+      PQ5(JL,KK)=PQ5(JL,KK)-ZCOND5 (JL)
 
-          ELSE
+    ELSE
 
-            ZCOND5 (JL) = 0.
-         
-          ENDIF                                                     
+      ZCOND5 (JL) = _ZERO_
 
-          LLTEST2(JL)=LDFLAG(JL).AND.ZCOND5(JL).NE.0.
+    ENDIF
 
-          IF (LDFLAG(JL).AND.ZCOND5(JL).NE.0.) THEN
+    LLTEST2(JL)=LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_
 
-            ZTARG5  = PT5(JL,KK)
-            ZOEALFA5=0.5*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.)
+    IF (LDFLAG(JL).AND.ZCOND5(JL) /= _ZERO_) THEN
 
-            ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
-            ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES)) 
-            ZQSATA5 =ZQP5(JL)*
-     &       (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)
+      ZTARG5  = PT5(JL,KK)
+      ZOEALFA5=_HALF_*(TANH(RLPAL1*(ZTARG5-RLPTRC))+_ONE_)
 
-            Z1S5    = TANH(RLPAL2*(ZQSATA5-ZQMAX))
-            ZQSATB5 = 0.5*((1.-Z1S5)*ZQSATA5+(1.+Z1S5)*ZQMAX) 
-            ZCOR5   = 1./(1.-RETV  *ZQSATB5)
-            ZQSATC5 = ZQSATB5*ZCOR5
-            Z2S5    =     ZOEALFA5 *R5ALVCP*(1./(ZTARG5-R4LES)**2)+
-     &       (1.-ZOEALFA5)*R5ALSCP*(1./(ZTARG5-R4IES)**2)
-            ZCOND15 = (PQ5(JL,KK)-ZQSATC5)/(1.+ZQSATC5*ZCOR5*Z2S5)
-            ZPQ15   = PQ5(JL,KK)
+      ZFOEEWL5=R2ES*EXP(R3LES*(ZTARG5-RTT)/(ZTARG5-R4LES))
+      ZFOEEWI5=R2ES*EXP(R3IES*(ZTARG5-RTT)/(ZTARG5-R4IES))
+      ZQSATA5 =ZQP5(JL)*(ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5)
 
-            PT5(JL,KK)=PT5(JL,KK)+
-     &       (ZOEALFA5*RALVDCP+(1.-ZOEALFA5)*RALSDCP)*ZCOND15
-            PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15 
+      Z1S5    = TANH(RLPAL2*(ZQSATA5-ZQMAX))
+      ZQSATB5 = _HALF_*((_ONE_-Z1S5)*ZQSATA5+(_ONE_+Z1S5)*ZQMAX)
+      ZCOR5   = _ONE_/(_ONE_-RETV  *ZQSATB5)
+      ZQSATC5 = ZQSATB5*ZCOR5
+      Z2S5    =     ZOEALFA5 *R5ALVCP*(_ONE_/(ZTARG5-R4LES)**2)+&
+       &(_ONE_-ZOEALFA5)*R5ALSCP*(_ONE_/(ZTARG5-R4IES)**2)
+      ZCOND15 = (PQ5(JL,KK)-ZQSATC5)/(_ONE_+ZQSATC5*ZCOR5*Z2S5)
+      ZPQ15   = PQ5(JL,KK)
 
-          ENDIF
+      PT5(JL,KK)=PT5(JL,KK)+&
+       &(ZOEALFA5*RALVDCP+(_ONE_-ZOEALFA5)*RALSDCP)*ZCOND15
+      PQ5(JL,KK)=PQ5(JL,KK)-ZCOND15
+
+    ENDIF
 
 !----------------------------------------------------------------------
 
@@ -617,159 +624,156 @@
 !    3.       INITIALIZATION
 !             --------------
 
-          ZCOND(JL) =0.
-          ZCOND1    =0.
-          ZOEALFA   =0.
-          Z2S       =0.
-          ZCOR      =0.
-          ZTARG     =0.
-          ZQSATA    =0.
-          ZQSATB    =0.
-          ZQSATC    =0.
-          Z1S       =0.
-          ZQP(JL)   =0.
-          ZFOEEWI   =0.
-          ZFOEEWL   =0.
+    ZCOND(JL) =_ZERO_
+    ZCOND1    =_ZERO_
+    ZOEALFA   =_ZERO_
+    Z2S       =_ZERO_
+    ZCOR      =_ZERO_
+    ZTARG     =_ZERO_
+    ZQSATA    =_ZERO_
+    ZQSATB    =_ZERO_
+    ZQSATC    =_ZERO_
+    Z1S       =_ZERO_
+    ZQP(JL)   =_ZERO_
+    ZFOEEWI   =_ZERO_
+    ZFOEEWL   =_ZERO_
 
 
 !    4.1     FIRST  STEP
 !            -----------
 
-          IF (LLTEST2(JL)) THEN
+    IF (LLTEST2(JL)) THEN
 
-            ZCOND1 = ZCOND1-PQ(JL,KK)
+      ZCOND1 = ZCOND1-PQ(JL,KK)
 
-            ZCOND1 = ZCOND1 +
-     &       (ZOEALFA5*RALVDCP+(1.-ZOEALFA5)*RALSDCP)*PT(JL,KK)
-            ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND15*PT(JL,KK)
+      ZCOND1 = ZCOND1 +(ZOEALFA5*RALVDCP+(_ONE_-ZOEALFA5)*RALSDCP)*PT(JL,KK)
+      ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND15*PT(JL,KK)
 
-            PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(1.+ZQSATC5*ZCOR5*Z2S5)
-            ZQSATC   = ZQSATC-ZCOND1*
-     &       ((1.+ZQSATC5*ZCOR5*Z2S5)+
-     &       (ZPQ15-ZQSATC5)*ZCOR5*Z2S5)/
-     &       (1.+ZQSATC5*ZCOR5*Z2S5)**2
-            Z2S      = Z2S-ZCOND1*ZQSATC5*ZCOR5*(ZPQ15-ZQSATC5)/
-     &       (1.+ZQSATC5*ZCOR5*Z2S5)**2
-            ZCOR     = ZCOR-ZCOND1*ZQSATC5*Z2S5*(ZPQ15-ZQSATC5)/
-     &       (1.+ZQSATC5*ZCOR5*Z2S5)**2
-            ZCOND1   = 0.
+      PQ(JL,KK)= PQ(JL,KK)+ZCOND1/(_ONE_+ZQSATC5*ZCOR5*Z2S5)
+      ZQSATC   = ZQSATC-ZCOND1*&
+       &((_ONE_+ZQSATC5*ZCOR5*Z2S5)+&
+       &(ZPQ15-ZQSATC5)*ZCOR5*Z2S5)/&
+       &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+      Z2S      = Z2S-ZCOND1*ZQSATC5*ZCOR5*(ZPQ15-ZQSATC5)/&
+       &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+      ZCOR     = ZCOR-ZCOND1*ZQSATC5*Z2S5*(ZPQ15-ZQSATC5)/&
+       &(_ONE_+ZQSATC5*ZCOR5*Z2S5)**2
+      ZCOND1   = _ZERO_
 
-            ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(1./(ZTARG5-R4LES)**2)-
-     &       R5ALSCP*(1./(ZTARG5-R4IES)**2))
-            ZTARG    = ZTARG  -Z2S*
-     &       2.*(ZOEALFA5 *R5ALVCP*(1./(ZTARG5-R4LES)**3)+
-     &       (1.-ZOEALFA5)*R5ALSCP*(1./(ZTARG5-R4IES)**3))
-            Z2S    = 0.
+      ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(_ONE_/(ZTARG5-R4LES)**2)-&
+       &R5ALSCP*(_ONE_/(ZTARG5-R4IES)**2))
+      ZTARG    = ZTARG  -Z2S*&
+       &_TWO_*(ZOEALFA5 *R5ALVCP*(_ONE_/(ZTARG5-R4LES)**3)+&
+       &(_ONE_-ZOEALFA5)*R5ALSCP*(_ONE_/(ZTARG5-R4IES)**3))
+      Z2S    = _ZERO_
 
-            ZCOR   = ZCOR   + ZQSATC*ZQSATB5
-            ZQSATB = ZQSATB + ZQSATC*ZCOR5
-            ZQSATC = 0.
-            ZQSATB = ZQSATB + ZCOR*RETV/(1.-RETV*ZQSATB5)**2
-            ZCOR   = 0.
+      ZCOR   = ZCOR   + ZQSATC*ZQSATB5
+      ZQSATB = ZQSATB + ZQSATC*ZCOR5
+      ZQSATC = _ZERO_
+      ZQSATB = ZQSATB + ZCOR*RETV/(_ONE_-RETV*ZQSATB5)**2
+      ZCOR   = _ZERO_
 !        ZQSATA = ZQSATA + ZQSATB*0.5*(1.-Z1S5)
 !        Z1S    = Z1S    - ZQSATB*(ZQSATA5-ZQMAX)
 !        ZQSATA = ZQSATA+Z1S*RLPAL2/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2
-            ZQSATA = ZQSATA + ZQSATB*(((1.-TANH(RLPAL2*(ZQSATA5-0.5)))-
-     &       ((1./COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*
-     &       ZQSATA5)*0.5+
-     &       ((1./COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*
-     &       ZQMAX*0.5)
-            ZQSATB = 0.    
-            ZQP(JL)= ZQP(JL) + ZQSATA*
-     &       (ZOEALFA5*ZFOEEWL5+(1.-ZOEALFA5)*ZFOEEWI5)
-            ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL5-ZFOEEWI5)
-            ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA5       
-            ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(1.-ZOEALFA5)
-            ZQSATA = 0.
-            ZTARG  = ZTARG   + ZFOEEWL*
-     &       R3LES*(RTT-R4LES)*ZFOEEWL5/(ZTARG5-R4LES)**2 
-            ZFOEEWL= 0.      
-            ZTARG  = ZTARG   + ZFOEEWI*
-     &       R3IES*(RTT-R4IES)*ZFOEEWI5/(ZTARG5-R4IES)**2
-            ZFOEEWI= 0
-            ZTARG  = ZTARG   + ZOEALFA*
-     &       0.5*RLPAL1/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
-            ZOEALFA = 0.
-            PT(JL,KK)=PT(JL,KK)+ZTARG
-            ZTARG = 0.
+      ZQSATA = ZQSATA + ZQSATB*(((_ONE_-TANH(RLPAL2*(ZQSATA5-_HALF_)))-&
+       &((_ONE_/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*&
+       &ZQSATA5)*_HALF_+&
+       &((_ONE_/COSH(RLPAL2*(ZQSATA5-ZQMAX))**2)*RLPAL2)*&
+       &ZQMAX*_HALF_)
+      ZQSATB = _ZERO_
+      ZQP(JL)= ZQP(JL) + ZQSATA*(ZOEALFA5*ZFOEEWL5+(_ONE_-ZOEALFA5)*ZFOEEWI5)
+      ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL5-ZFOEEWI5)
+      ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA5
+      ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(_ONE_-ZOEALFA5)
+      ZQSATA = _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWL*&
+       &R3LES*(RTT-R4LES)*ZFOEEWL5/(ZTARG5-R4LES)**2 
+      ZFOEEWL= _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWI*R3IES*(RTT-R4IES)*ZFOEEWI5/(ZTARG5-R4IES)**2
+      ZFOEEWI= 0
+      ZTARG  = ZTARG   + ZOEALFA*&
+       &_HALF_*RLPAL1/COSH(RLPAL1*(ZTARG5-RLPTRC))**2
+      ZOEALFA = _ZERO_
+      PT(JL,KK)=PT(JL,KK)+ZTARG
+      ZTARG = _ZERO_
 
-          ENDIF         
+    ENDIF
 
 !    4.2     SECOND STEP
 !            -----------
 
-          IF (LDFLAG(JL)) THEN
+    IF (LDFLAG(JL)) THEN
 
-            ZCOND(JL)=ZCOND(JL)-PQ(JL,KK)
+      ZCOND(JL)=ZCOND(JL)-PQ(JL,KK)
 
-            ZCOND(JL) =ZCOND(JL)+
-     &       (ZOEALFA15*RALVDCP+(1.-ZOEALFA15)*RALSDCP)*PT(JL,KK)
-            ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND5(JL)*PT(JL,KK)
+      ZCOND(JL) =ZCOND(JL)+&
+       &(ZOEALFA15*RALVDCP+(_ONE_-ZOEALFA15)*RALSDCP)*PT(JL,KK)
+      ZOEALFA=ZOEALFA + (RALVDCP-RALSDCP)*ZCOND5(JL)*PT(JL,KK)
 
-            IF (LLTEST1(JL)) THEN
-              ZCOND (JL) = 0.
-            ENDIF            
+      IF (LLTEST1(JL)) THEN
+        ZCOND (JL) = _ZERO_
+      ENDIF
 
-            PQ(JL,KK)= PQ(JL,KK)+ZCOND(JL)/(1.+ZQSAT1C5*ZCOR15*Z2S15)
-            ZQSATC   = ZQSATC-ZCOND(JL)*
-     &       ((1.+ZQSAT1C5*ZCOR15*Z2S15)+
-     &       (ZPQ115-ZQSAT1C5)*ZCOR15*Z2S15)/
-     &       (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-            Z2S      = Z2S-ZCOND(JL)*ZQSAT1C5*ZCOR15*(ZPQ115-ZQSAT1C5)/
-     &       (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-            ZCOR     = ZCOR-ZCOND(JL)*ZQSAT1C5*Z2S15*(ZPQ115-ZQSAT1C5)/
-     &       (1.+ZQSAT1C5*ZCOR15*Z2S15)**2
-            ZCOND(JL)   = 0.
+      PQ(JL,KK)= PQ(JL,KK)+ZCOND(JL)/(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)
+      ZQSATC   = ZQSATC-ZCOND(JL)*&
+       &((_ONE_+ZQSAT1C5*ZCOR15*Z2S15)+&
+       &(ZPQ115-ZQSAT1C5)*ZCOR15*Z2S15)/&
+       &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+      Z2S      = Z2S-ZCOND(JL)*ZQSAT1C5*ZCOR15*(ZPQ115-ZQSAT1C5)/&
+       &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+      ZCOR     = ZCOR-ZCOND(JL)*ZQSAT1C5*Z2S15*(ZPQ115-ZQSAT1C5)/&
+       &(_ONE_+ZQSAT1C5*ZCOR15*Z2S15)**2
+      ZCOND(JL)   = _ZERO_
 
-            ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(1./(ZTARG15-R4LES)**2)-
-     &       R5ALSCP*(1./(ZTARG15-R4IES)**2))
-            ZTARG    = ZTARG  -Z2S*
-     &       2.*(ZOEALFA15 *R5ALVCP*(1./(ZTARG15-R4LES)**3)+
-     &       (1.-ZOEALFA15)*R5ALSCP*(1./(ZTARG15-R4IES)**3))
-            Z2S    = 0.
+      ZOEALFA  = ZOEALFA+Z2S*(R5ALVCP*(_ONE_/(ZTARG15-R4LES)**2)-&
+       &R5ALSCP*(_ONE_/(ZTARG15-R4IES)**2))
+      ZTARG    = ZTARG  -Z2S*&
+       &_TWO_*(ZOEALFA15 *R5ALVCP*(_ONE_/(ZTARG15-R4LES)**3)+&
+       &(_ONE_-ZOEALFA15)*R5ALSCP*(_ONE_/(ZTARG15-R4IES)**3))
+      Z2S    = _ZERO_
 
-            ZCOR   = ZCOR   + ZQSATC*ZQSAT1B5
-            ZQSATB = ZQSATB + ZQSATC*ZCOR15
-            ZQSATC = 0.
-            ZQSATB = ZQSATB + ZCOR*RETV/(1.-RETV*ZQSAT1B5)**2
-            ZCOR   = 0.
+      ZCOR   = ZCOR   + ZQSATC*ZQSAT1B5
+      ZQSATB = ZQSATB + ZQSATC*ZCOR15
+      ZQSATC = _ZERO_
+      ZQSATB = ZQSATB + ZCOR*RETV/(_ONE_-RETV*ZQSAT1B5)**2
+      ZCOR   = _ZERO_
 !        ZQSATA = ZQSATA + ZQSATB*0.5*(1.-Z1S15)
 !        Z1S    = Z1S    - ZQSATB*(ZQSAT1A5-ZQMAX)
 !        ZQSATA = ZQSATA+Z1S*RLPAL2/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2
-            ZQSATA = ZQSATA + ZQSATB*(((1.-TANH(RLPAL2*(ZQSAT1A5-0.5)))-
-     &       ((1./COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*
-     &       ZQSAT1A5) *0.5+
-     &       ((1./COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*
-     &       ZQMAX*0.5)
-            ZQSATB = 0.
-            ZQP(JL)= ZQP(JL) + ZQSATA*
-     &       (ZOEALFA15*ZFOEEWL15+(1.-ZOEALFA15)*ZFOEEWI15)
-            ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL15-ZFOEEWI15)
-            ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA15       
-            ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(1.-ZOEALFA15)
-            ZQSATA = 0.
-            ZTARG  = ZTARG   + ZFOEEWL*
-     &       R3LES*(RTT-R4LES)*ZFOEEWL15/(ZTARG15-R4LES)**2       
-            ZFOEEWL= 0.
-            ZTARG  = ZTARG   + ZFOEEWI*
-     &       R3IES*(RTT-R4IES)*ZFOEEWI15/(ZTARG15-R4IES)**2
-            ZFOEEWI= 0. 
-            ZTARG  = ZTARG   + ZOEALFA*
-     &       0.5*RLPAL1/COSH(RLPAL1*(ZTARG15-RLPTRC))**2
-            ZOEALFA=0.
-            PT(JL,KK)=PT(JL,KK)+ZTARG
-            ZTARG = 0.
+      ZQSATA = ZQSATA + ZQSATB*(((_ONE_-TANH(RLPAL2*(ZQSAT1A5-_HALF_)))-&
+       &((_ONE_/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*&
+       &ZQSAT1A5) *_HALF_+&
+       &((_ONE_/COSH(RLPAL2*(ZQSAT1A5-ZQMAX))**2)*RLPAL2)*&
+       &ZQMAX*_HALF_)
+      ZQSATB = _ZERO_
+      ZQP(JL)= ZQP(JL) + ZQSATA*&
+       &(ZOEALFA15*ZFOEEWL15+(_ONE_-ZOEALFA15)*ZFOEEWI15)
+      ZOEALFA= ZOEALFA + ZQSATA*ZQP5(JL)*(ZFOEEWL15-ZFOEEWI15)
+      ZFOEEWL= ZFOEEWL + ZQSATA*ZQP5(JL)*    ZOEALFA15
+      ZFOEEWI= ZFOEEWI + ZQSATA*ZQP5(JL)*(_ONE_-ZOEALFA15)
+      ZQSATA = _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWL*&
+       &R3LES*(RTT-R4LES)*ZFOEEWL15/(ZTARG15-R4LES)**2       
+      ZFOEEWL= _ZERO_
+      ZTARG  = ZTARG   + ZFOEEWI*&
+       &R3IES*(RTT-R4IES)*ZFOEEWI15/(ZTARG15-R4IES)**2
+      ZFOEEWI= _ZERO_
+      ZTARG  = ZTARG   + ZOEALFA*&
+       &_HALF_*RLPAL1/COSH(RLPAL1*(ZTARG15-RLPTRC))**2
+      ZOEALFA=_ZERO_
+      PT(JL,KK)=PT(JL,KK)+ZTARG
+      ZTARG = _ZERO_
 
-            PSP(JL) = PSP(JL)-ZQP(JL)/PSP5(JL)**2
-            ZQP(JL) = 0.
+      PSP(JL) = PSP(JL)-ZQP(JL)/PSP5(JL)**2
+      ZQP(JL) = _ZERO_
 
-          ELSE
+    ELSE
 
-            ZCOND(JL) =0.
+      ZCOND(JL) =_ZERO_
 
-          ENDIF                        
-        ENDDO
-      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
 
-      RETURN
-      END SUBROUTINE CUADJTQAD
+RETURN
+END SUBROUTINE CUADJTQAD

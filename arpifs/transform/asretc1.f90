@@ -1,9 +1,10 @@
-      SUBROUTINE ASRETC1(LDIO,KM,KSTAB,KLENB,KLENGPB
-     &                  ,PAOA1,PSOA1,PGPB,PBUF)
+SUBROUTINE ASRETC1(LDIO,KM,KSTAB,KLENB,KLENGPB,PAOA1,PSOA1,PGPB,PBUF)
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,
-     &            NGTC     ,NLEI3    ,NLEITC2
-      USE YOMGEM   , ONLY : NDGLU
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDGSA    ,NDGEN    ,&
+            &NGTC     ,NLEI3    ,NLEITC2
+USE YOMGEM   , ONLY : NDGLU
 
 #ifdef DOC
 
@@ -88,16 +89,32 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KLENGPB
+INTEGER_M :: KM
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIO
+
+
 
 
 !     INPUT:
-      INTEGER,INTENT(IN) :: KSTAB(NDGSA:NDGEN)
-      REAL,INTENT(IN) :: PAOA1(0:NLEI3,NLEITC2)
-      REAL,INTENT(IN) :: PSOA1(0:NLEI3,NLEITC2)
+INTEGER_M,INTENT(IN) :: KSTAB(NDGSA:NDGEN)
+REAL_B,INTENT(IN) :: PAOA1(0:NLEI3,NLEITC2)
+REAL_B,INTENT(IN) :: PSOA1(0:NLEI3,NLEITC2)
 !     OUTPUT:
-      REAL,INTENT(OUT) :: PGPB(KLENGPB)
-      REAL,INTENT(OUT) :: PBUF(KLENB,NDGL)
+REAL_B,INTENT(OUT) :: PGPB(KLENGPB)
+REAL_B,INTENT(OUT) :: PBUF(KLENB,NDGL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLDS
+
 !     Interface not yet coded.
 
 !     ------------------------------------------------------------------
@@ -105,10 +122,10 @@
 !*       1.    ALL TRANSMISSION COEFFICIENTS.
 !              ------------------------------
 
-      IFLDS=NGTC
-      CALL ASRETC1B(KM,LDIO,IFLDS,NDGL,NDGNH,NDGSA,NDGEN
-     &             ,NDGLU(KM),NLEI3,KSTAB,KLENB,KLENGPB
-     &             ,PAOA1(0,1),PSOA1(0,1),PGPB,PBUF)
+IFLDS=NGTC
+CALL ASRETC1B(KM,LDIO,IFLDS,NDGL,NDGNH,NDGSA,NDGEN &
+             &,NDGLU(KM),NLEI3,KSTAB,KLENB,KLENGPB &
+             &,PAOA1(0,1),PSOA1(0,1),PGPB,PBUF)
 
 !     ------------------------------------------------------------------
 
@@ -124,5 +141,5 @@
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ASRETC1
+RETURN
+END SUBROUTINE ASRETC1

@@ -1,5 +1,4 @@
-      SUBROUTINE LCUBINT(KPROMA,KMAX,KLONS,KF,KRINT,KRFO,K0,
-     & PIN,POUT)
+SUBROUTINE LCUBINT(KPROMA,KMAX,KLONS,KF,KRINT,KRFO,K0,PIN,POUT)
 
 !**** *LCUBINT * - PERFORM LAGRANGIAN CUBIC INTERPOLATION
 
@@ -54,20 +53,48 @@
 !     ------------------------------------------------------------------
 
 
-      USE PARRINT  , ONLY : JPRADCW  ,JPRADCE
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE PARRINT  , ONLY : JPRADCW  ,JPRADCE
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KF
+INTEGER_M :: KLONS
+INTEGER_M :: KMAX
+INTEGER_M :: KPROMA
+INTEGER_M :: KRFO
+INTEGER_M :: KRINT
+
+
 
 !     INPUT:
-      REAL PIN(KMAX,KF)
-      INTEGER K0(-JPRADCW:JPRADCE,0:KMAX)
+REAL_B :: PIN(KMAX,KF)
+INTEGER_M :: K0(-JPRADCW:JPRADCE,0:KMAX)
 !     OUTPUT:
-      REAL POUT(KPROMA,KF)
+REAL_B :: POUT(KPROMA,KF)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IRFO, IST1, IST2, IST3, IST4, JK, JL, JLC
+
+!     LOCAL REAL SCALARS
+REAL_B :: PD
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FCLO1
+REAL_B :: FCLO2
+REAL_B :: FCLO3
+REAL_B :: FCLO4
+
+
 !     FUNCTIONS:
-      FCLO1(PD)=-PD*(PD-1.0)*(PD-2.0)/6.0
-      FCLO2(PD)= 0.50*(PD+1.0)*(PD-2.0)*(PD-1.0)
-      FCLO3(PD)=-0.50*(PD+1.0)*(PD-2.0)* PD
-      FCLO4(PD)=PD*(PD-1.0)*(PD+1.0)/6.0
+FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6.0_JPRB
+FCLO2(PD)= 0.50_JPRB*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
+FCLO3(PD)=-0.50_JPRB*(PD+_ONE_)*(PD-_TWO_)* PD
+FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)/6.0_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -75,113 +102,113 @@
 !              ---------------
 
 
-      IF( KRINT.EQ.2 )THEN
+IF( KRINT == 2 )THEN
 
-        IF( KRFO.LT.0 .OR. KRFO.GT.1 )THEN
-          CALL ABOR1(' LCUBINT : INVALID OFFSET - INTERNAL ERROR 2')
-        ENDIF
-        IST1=MOD(KRFO+0,2)+1
-        IST2=MOD(KRFO+1,2)+1
-        IRFO=MOD(KRFO+1,2)+1
-        DO JK=1,KF
-          DO JL=IST1,KLONS,2
-            JLC=(JL-IRFO+1)/2+1
-            POUT(JL,JK) = PIN(K0( 0,JLC),JK)
-          ENDDO
-        ENDDO
-        DO JK=1,KF
-          DO JL=IST2,KLONS,2
-            JLC=(JL-IRFO+1)/2+1
-            POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.50)+
-     &       PIN(K0( 0,JLC),JK)*FCLO2(0.50)+
-     &       PIN(K0( 1,JLC),JK)*FCLO3(0.50)+
-     &       PIN(K0( 2,JLC),JK)*FCLO4(0.50)
-          ENDDO
-        ENDDO
+  IF( KRFO < 0.OR. KRFO > 1 )THEN
+    CALL ABOR1(' LCUBINT : INVALID OFFSET - INTERNAL ERROR 2')
+  ENDIF
+  IST1=MOD(KRFO+0,2)+1
+  IST2=MOD(KRFO+1,2)+1
+  IRFO=MOD(KRFO+1,2)+1
+  DO JK=1,KF
+    DO JL=IST1,KLONS,2
+      JLC=(JL-IRFO+1)/2+1
+      POUT(JL,JK) = PIN(K0( 0,JLC),JK)
+    ENDDO
+  ENDDO
+  DO JK=1,KF
+    DO JL=IST2,KLONS,2
+      JLC=(JL-IRFO+1)/2+1
+      POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.50_JPRB)+&
+       &PIN(K0( 0,JLC),JK)*FCLO2(0.50_JPRB)+&
+       &PIN(K0( 1,JLC),JK)*FCLO3(0.50_JPRB)+&
+       &PIN(K0( 2,JLC),JK)*FCLO4(0.50_JPRB)
+    ENDDO
+  ENDDO
 
-      ELSEIF( KRINT.EQ.3 )THEN
+ELSEIF( KRINT == 3 )THEN
 
-        IF( KRFO.LT.0 .OR. KRFO.GT.2 )THEN
-          CALL ABOR1(' LCUBINT : INVALID OFFSET - INTERNAL ERROR 3')
-        ENDIF
-        IST1=MOD(KRFO+0,3)+1
-        IST2=MOD(KRFO+1,3)+1
-        IST3=MOD(KRFO+2,3)+1
-        IRFO=MOD(KRFO+2,3)+1
-        DO JK=1,KF
-          DO JL=IST1,KLONS,3
-            JLC=(JL-IRFO+2)/3+1
-            POUT(JL,JK) = PIN(K0( 0,JLC),JK)
-          ENDDO
-        ENDDO
-        DO JK=1,KF
-          DO JL=IST2,KLONS,3
-            JLC=(JL-IRFO+2)/3+1
-            POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(1.0/3.0)+
-     &       PIN(K0( 0,JLC),JK)*FCLO2(1.0/3.0)+
-     &       PIN(K0( 1,JLC),JK)*FCLO3(1.0/3.0)+
-     &       PIN(K0( 2,JLC),JK)*FCLO4(1.0/3.0)
-          ENDDO
-        ENDDO
-        DO JK=1,KF
-          DO JL=IST3,KLONS,3
-            JLC=(JL-IRFO+2)/3+1
-            POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(2.0/3.0)+
-     &       PIN(K0( 0,JLC),JK)*FCLO2(2.0/3.0)+
-     &       PIN(K0( 1,JLC),JK)*FCLO3(2.0/3.0)+
-     &       PIN(K0( 2,JLC),JK)*FCLO4(2.0/3.0)
-          ENDDO
-        ENDDO
+  IF( KRFO < 0.OR. KRFO > 2 )THEN
+    CALL ABOR1(' LCUBINT : INVALID OFFSET - INTERNAL ERROR 3')
+  ENDIF
+  IST1=MOD(KRFO+0,3)+1
+  IST2=MOD(KRFO+1,3)+1
+  IST3=MOD(KRFO+2,3)+1
+  IRFO=MOD(KRFO+2,3)+1
+  DO JK=1,KF
+    DO JL=IST1,KLONS,3
+      JLC=(JL-IRFO+2)/3+1
+      POUT(JL,JK) = PIN(K0( 0,JLC),JK)
+    ENDDO
+  ENDDO
+  DO JK=1,KF
+    DO JL=IST2,KLONS,3
+      JLC=(JL-IRFO+2)/3+1
+      POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(_ONE_/3.0_JPRB)+&
+       &PIN(K0( 0,JLC),JK)*FCLO2(_ONE_/3.0_JPRB)+&
+       &PIN(K0( 1,JLC),JK)*FCLO3(_ONE_/3.0_JPRB)+&
+       &PIN(K0( 2,JLC),JK)*FCLO4(_ONE_/3.0_JPRB)
+    ENDDO
+  ENDDO
+  DO JK=1,KF
+    DO JL=IST3,KLONS,3
+      JLC=(JL-IRFO+2)/3+1
+      POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(_TWO_/3.0_JPRB)+&
+       &PIN(K0( 0,JLC),JK)*FCLO2(_TWO_/3.0_JPRB)+&
+       &PIN(K0( 1,JLC),JK)*FCLO3(_TWO_/3.0_JPRB)+&
+       &PIN(K0( 2,JLC),JK)*FCLO4(_TWO_/3.0_JPRB)
+    ENDDO
+  ENDDO
 
-      ELSEIF( KRINT.EQ.4 )THEN
+ELSEIF( KRINT == 4 )THEN
 
-        IF( KRFO.LT.0 .OR. KRFO.GT.3 )THEN
-          CALL ABOR1(' LCUBINT : INVALID OFFSET - INTERNAL ERROR 4')
-        ENDIF
-        IST1=MOD(KRFO+0,4)+1
-        IST2=MOD(KRFO+1,4)+1
-        IST3=MOD(KRFO+2,4)+1
-        IST4=MOD(KRFO+3,4)+1
-        IRFO=MOD(KRFO+3,4)+1
-        DO JK=1,KF
-          DO JL=IST1,KLONS,4
-            JLC=(JL-IRFO+3)/4+1
-            POUT(JL,JK) = PIN(K0( 0,JLC),JK)
-          ENDDO
-        ENDDO
-        DO JK=1,KF
-          DO JL=IST2,KLONS,4
-            JLC=(JL-IRFO+3)/4+1
-            POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.25)+
-     &       PIN(K0( 0,JLC),JK)*FCLO2(0.25)+
-     &       PIN(K0( 1,JLC),JK)*FCLO3(0.25)+
-     &       PIN(K0( 2,JLC),JK)*FCLO4(0.25)
-          ENDDO
-        ENDDO
-        DO JK=1,KF
-          DO JL=IST3,KLONS,4
-            JLC=(JL-IRFO+3)/4+1
-            POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.50)+
-     &       PIN(K0( 0,JLC),JK)*FCLO2(0.50)+
-     &       PIN(K0( 1,JLC),JK)*FCLO3(0.50)+
-     &       PIN(K0( 2,JLC),JK)*FCLO4(0.50)
-          ENDDO
-        ENDDO
-        DO JK=1,KF
-          DO JL=IST4,KLONS,4
-            JLC=(JL-IRFO+3)/4+1
-            POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.75)+
-     &       PIN(K0( 0,JLC),JK)*FCLO2(0.75)+
-     &       PIN(K0( 1,JLC),JK)*FCLO3(0.75)+
-     &       PIN(K0( 2,JLC),JK)*FCLO4(0.75)
-          ENDDO
-        ENDDO
+  IF( KRFO < 0.OR. KRFO > 3 )THEN
+    CALL ABOR1(' LCUBINT : INVALID OFFSET - INTERNAL ERROR 4')
+  ENDIF
+  IST1=MOD(KRFO+0,4)+1
+  IST2=MOD(KRFO+1,4)+1
+  IST3=MOD(KRFO+2,4)+1
+  IST4=MOD(KRFO+3,4)+1
+  IRFO=MOD(KRFO+3,4)+1
+  DO JK=1,KF
+    DO JL=IST1,KLONS,4
+      JLC=(JL-IRFO+3)/4+1
+      POUT(JL,JK) = PIN(K0( 0,JLC),JK)
+    ENDDO
+  ENDDO
+  DO JK=1,KF
+    DO JL=IST2,KLONS,4
+      JLC=(JL-IRFO+3)/4+1
+      POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.25_JPRB)+&
+       &PIN(K0( 0,JLC),JK)*FCLO2(0.25_JPRB)+&
+       &PIN(K0( 1,JLC),JK)*FCLO3(0.25_JPRB)+&
+       &PIN(K0( 2,JLC),JK)*FCLO4(0.25_JPRB)
+    ENDDO
+  ENDDO
+  DO JK=1,KF
+    DO JL=IST3,KLONS,4
+      JLC=(JL-IRFO+3)/4+1
+      POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.50_JPRB)+&
+       &PIN(K0( 0,JLC),JK)*FCLO2(0.50_JPRB)+&
+       &PIN(K0( 1,JLC),JK)*FCLO3(0.50_JPRB)+&
+       &PIN(K0( 2,JLC),JK)*FCLO4(0.50_JPRB)
+    ENDDO
+  ENDDO
+  DO JK=1,KF
+    DO JL=IST4,KLONS,4
+      JLC=(JL-IRFO+3)/4+1
+      POUT(JL,JK) = PIN(K0(-1,JLC),JK)*FCLO1(0.75_JPRB)+&
+       &PIN(K0( 0,JLC),JK)*FCLO2(0.75_JPRB)+&
+       &PIN(K0( 1,JLC),JK)*FCLO3(0.75_JPRB)+&
+       &PIN(K0( 2,JLC),JK)*FCLO4(0.75_JPRB)
+    ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
-        CALL ABOR1(' LCUBINT : INVALID INTERPOLATION VALUE')
+  CALL ABOR1(' LCUBINT : INVALID INTERPOLATION VALUE')
 
-      ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE LCUBINT
+RETURN
+END SUBROUTINE LCUBINT

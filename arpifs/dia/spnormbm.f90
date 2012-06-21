@@ -1,7 +1,9 @@
-      SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
 
-      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NUMP
-      USE YOMMUL   , ONLY : M
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NUMP
+USE YOMMUL   , ONLY : M
 
 #ifdef DOC
 
@@ -51,28 +53,45 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PX(KFLSUR,NSPEC2)
-      REAL PSN(KFLEV,NUMP)
-      REAL PSM(KFLEV,NUMP)
-      REAL PMET(0:NSMAX)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+INTEGER_M :: KLEV
+
+
+REAL_B :: PX(KFLSUR,NSPEC2)
+REAL_B :: PSN(KFLEV,NUMP)
+REAL_B :: PSM(KFLEV,NUMP)
+REAL_B :: PMET(0:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IL, ILEVLOC, IMAX, INMLOC
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPNORMB.
 !              -------------
 
-      IMAX=KLEV*NUMP
+IMAX=KLEV*NUMP
 
-      DO
-        IL=INCINT(M,1)
-        IF (IL.GT.IMAX) EXIT
-        ILEVLOC=1+(IL-1)/NUMP
-        INMLOC=MOD(IL-1,NUMP)+1
-        CALL SPNORMB(PX,ILEVLOC,INMLOC,PSN,PSM,PMET,KFLEV,KFLSUR)
-      ENDDO
+DO
+  IL=INCINT(M,1)
+  IF (IL > IMAX) EXIT
+  ILEVLOC=1+(IL-1)/NUMP
+  INMLOC=MOD(IL-1,NUMP)+1
+  CALL SPNORMB(PX,ILEVLOC,INMLOC,PSN,PSM,PMET,KFLEV,KFLSUR)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPNORMBM
+RETURN
+END SUBROUTINE SPNORMBM

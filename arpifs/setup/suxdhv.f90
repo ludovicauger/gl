@@ -1,4 +1,4 @@
-      SUBROUTINE SUXDHV(PNEXPDH,PFRANDH,KULOUT,PNEXPDHV)
+SUBROUTINE SUXDHV(PNEXPDH,PFRANDH,KULOUT,PNEXPDHV)
 
 #ifdef DOC
 
@@ -64,7 +64,21 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PFRANDH
+REAL_B :: PNEXPDH
+REAL_B :: PNEXPDHV
+
+
 
 !      ----------------------------------------------------------------
 
@@ -72,15 +86,16 @@
 !              --------------------------------------------------
 
 
-      PNEXPDHV=PNEXPDH/(1.-PFRANDH)+0.8*PFRANDH/(1.-PFRANDH)
+PNEXPDHV=PNEXPDH/(_ONE_-PFRANDH)+0.8_JPRB*PFRANDH/(_ONE_-PFRANDH)
 
-      WRITE(KULOUT,'(A,F10.5)')
-     & ' ROUTINE SUXDHV: VIRTUAL HORIZONTAL DIFFUSION ORDER RNEXPDHV='
-     & ,PNEXPDHV
+WRITE(KULOUT,'(A,F10.5)')&
+ &' ROUTINE SUXDHV: VIRTUAL HORIZONTAL DIFFUSION ORDER RNEXPDHV='&
+ &,PNEXPDHV
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUXDHV
+RETURN
+END SUBROUTINE SUXDHV
+
 
 

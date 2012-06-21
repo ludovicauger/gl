@@ -1,6 +1,6 @@
-      SUBROUTINE UPDSPTCB(KM,KNTMAX,KNXMAX,KNXPEC2,KNLED4
-     &                   ,KFIRST,KLAST,KLASTSUR,KNLTN
-     &                   ,KNAXM0,POA,PSPEC)
+SUBROUTINE UPDSPTCB(KM,KNTMAX,KNXMAX,KNXPEC2,KNLED4 &
+                   &,KFIRST,KLAST,KLASTSUR,KNLTN &
+                   &,KNAXM0,POA,PSPEC)
 
 #ifdef DOC
 
@@ -78,54 +78,63 @@
 !          - rewriting according to F90 norms.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 !     INPUT:
-      INTEGER,INTENT(IN) :: KM,KNTMAX,KNXMAX,KNXPEC2,KNLED4
-      INTEGER,INTENT(IN) :: KFIRST,KLAST,KLASTSUR
-      INTEGER,INTENT(IN) :: KNLTN(-1:KNTMAX+2)
-      INTEGER,INTENT(IN) :: KNAXM0(0:KNXMAX)
-      REAL,INTENT(IN) :: POA(KNLED4,2*(KLAST-KFIRST+1))
+INTEGER_M,INTENT(IN) :: KM,KNTMAX,KNXMAX,KNXPEC2,KNLED4
+INTEGER_M,INTENT(IN) :: KFIRST,KLAST,KLASTSUR
+INTEGER_M,INTENT(IN) :: KNLTN(-1:KNTMAX+2)
+INTEGER_M,INTENT(IN) :: KNAXM0(0:KNXMAX)
+REAL_B,INTENT(IN) :: POA(KNLED4,2*(KLAST-KFIRST+1))
 !     OUTPUT:
-      REAL,INTENT(OUT) :: PSPEC(KFIRST:KLASTSUR,KNXPEC2)
+REAL_B,INTENT(OUT) :: PSPEC(KFIRST:KLASTSUR,KNXPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JFLD, JN
+
 !     Interface not yet done.
 
 !*       1.    UPDATE SPECTRAL FIELDS.
 !              -----------------------
 
-      IF(KM.EQ.0) THEN
+IF(KM == 0) THEN
 
 !*       1.1   KM=0
 
-        DO JN=KNLTN(KNXMAX),KNLTN(KM)
-          INM=KNAXM0(KM)+KNLTN(JN)*2
+  DO JN=KNLTN(KNXMAX),KNLTN(KM)
+    INM=KNAXM0(KM)+KNLTN(JN)*2
 !DIR$ IVDEP
-          DO JFLD=KFIRST,KLAST
-            IR=2*(JFLD-KFIRST)+1
-            PSPEC(JFLD,INM)  =POA(JN,IR)
-            PSPEC(JFLD,INM+1)=0.0
-          ENDDO
-        ENDDO
+    DO JFLD=KFIRST,KLAST
+      IR=2*(JFLD-KFIRST)+1
+      PSPEC(JFLD,INM)  =POA(JN,IR)
+      PSPEC(JFLD,INM+1)=_ZERO_
+    ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
 !*       1.2   KM>0
 
-        DO JN=KNLTN(KNXMAX),KNLTN(KM)
-          INM=KNAXM0(KM)+(KNLTN(JN)-KM)*2
+  DO JN=KNLTN(KNXMAX),KNLTN(KM)
+    INM=KNAXM0(KM)+(KNLTN(JN)-KM)*2
 !DIR$ IVDEP
-          DO JFLD=KFIRST,KLAST
-            IR=2*(JFLD-KFIRST)+1
-            II=IR+1
-            PSPEC(JFLD,INM)  =POA(JN,IR)
-            PSPEC(JFLD,INM+1)=POA(JN,II)
-          ENDDO
-        ENDDO
+    DO JFLD=KFIRST,KLAST
+      IR=2*(JFLD-KFIRST)+1
+      II=IR+1
+      PSPEC(JFLD,INM)  =POA(JN,IR)
+      PSPEC(JFLD,INM+1)=POA(JN,II)
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDSPTCB
+RETURN
+END SUBROUTINE UPDSPTCB
+
 
 

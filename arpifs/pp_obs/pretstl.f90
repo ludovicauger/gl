@@ -1,4 +1,4 @@
-      SUBROUTINE PRETSTL(KSET,PTS)
+SUBROUTINE PRETSTL(KSET,PTS)
 
 !**** PRETS  - PREPARATION FOR THE Ts
 
@@ -35,14 +35,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMMVO   , ONLY : GOSTS
-      USE YOMOBA   , ONLY : MAPOMM
-      USE YOMOBSET , ONLY : MLNSET   ,MABNOB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL
-     & PTS    (NMXLEN          )
+USE YOMDIMO  , ONLY : NMXLEN
+USE YOMMVO   , ONLY : GOSTS
+USE YOMOBA   , ONLY : MAPOMM
+USE YOMOBSET , ONLY : MLNSET   ,MABNOB
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSET
+
+
+REAL_B ::PTS    (NMXLEN          )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IABNOB, IPOSM, JOBS
+
 !*
 !-----------------------------------------------------------------------
 
@@ -52,24 +64,25 @@
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 
-      DO JOBS = 1,MLNSET(KSET)
-        IABNOB = MABNOB(JOBS,KSET)
-        IPOSM  = MAPOMM(IABNOB)
+DO JOBS = 1,MLNSET(KSET)
+  IABNOB = MABNOB(JOBS,KSET)
+  IPOSM  = MAPOMM(IABNOB)
 
 !*          1.1.1 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR
 !                 T AT THE SURFACE..............
 
-        PTS (JOBS)=GOSTS (IPOSM)
+  PTS (JOBS)=GOSTS (IPOSM)
 
 !*          1.2   CLOSE THE LOOP FOR EACH OBSERVATION
 
-      ENDDO
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PRETSTL
+RETURN
+END SUBROUTINE PRETSTL
+
 

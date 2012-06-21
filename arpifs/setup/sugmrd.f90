@@ -1,5 +1,5 @@
-      SUBROUTINE SUGMRD(PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU
-     &                 ,KULOUT,PGMRA0,PGMRA1,PGMRA2)
+SUBROUTINE SUGMRD(PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU &
+                 &,KULOUT,PGMRA0,PGMRA1,PGMRA2)
 
 #ifdef DOC
 
@@ -74,10 +74,37 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGL
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDGMRPC
+REAL_B :: PGMRA0
+REAL_B :: PGMRA1
+REAL_B :: PGMRA2
+REAL_B :: PNEXPDH
+REAL_B :: PSTRET
+REAL_B :: PSTRETE
+
+
 
 !     INPUT:
-      REAL PMU(KDGL)
+REAL_B :: PMU(KDGL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JGL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA, ZA0C, ZA0D, ZA0U, ZA1C, ZA1U, ZA2C, ZA2D,&
+          &ZA2U, ZB, ZGM, ZGMAP, ZGMR, ZGMRAP, ZMU
+
 
 !      ----------------------------------------------------------------
 
@@ -85,24 +112,24 @@
 !              ------------------------------------------------
 
 
-      ZA0C=0.25*PSTRETE**PNEXPDH
-      ZA0U=0.75*(1./PSTRET)**PNEXPDH
-      ZA0D=0.5*PDGMRPC
-      ZA1C=0.5*PSTRETE**PNEXPDH
-      ZA1U=-0.5*(1./PSTRET)**PNEXPDH
-      ZA2C=0.25*PSTRETE**PNEXPDH
-      ZA2U=-0.25*(1./PSTRET)**PNEXPDH
-      ZA2D=-0.5*PDGMRPC
+ZA0C=0.25_JPRB*PSTRETE**PNEXPDH
+ZA0U=0.75_JPRB*(_ONE_/PSTRET)**PNEXPDH
+ZA0D=_HALF_*PDGMRPC
+ZA1C=_HALF_*PSTRETE**PNEXPDH
+ZA1U=-_HALF_*(_ONE_/PSTRET)**PNEXPDH
+ZA2C=0.25_JPRB*PSTRETE**PNEXPDH
+ZA2U=-0.25_JPRB*(_ONE_/PSTRET)**PNEXPDH
+ZA2D=-_HALF_*PDGMRPC
 
-      PGMRA0=ZA0C+ZA0U+ZA0D
-      PGMRA1=ZA1C+ZA1U
-      PGMRA2=ZA2C+ZA2U+ZA2D
+PGMRA0=ZA0C+ZA0U+ZA0D
+PGMRA1=ZA1C+ZA1U
+PGMRA2=ZA2C+ZA2U+ZA2D
 
-      WRITE (KULOUT,*)
-      WRITE (KULOUT,'(A)') ' SUBROUTINE SUGMRD:'
-      WRITE (KULOUT,'(A,E20.14)') '  GMRA0=',PGMRA0
-      WRITE (KULOUT,'(A,E20.14)') '  GMRA1=',PGMRA1
-      WRITE (KULOUT,'(A,E20.14)') '  GMRA2=',PGMRA2
+WRITE (KULOUT,*)
+WRITE (KULOUT,'(A)') ' SUBROUTINE SUGMRD:'
+WRITE (KULOUT,'(A,E20.14)') '  GMRA0=',PGMRA0
+WRITE (KULOUT,'(A,E20.14)') '  GMRA1=',PGMRA1
+WRITE (KULOUT,'(A,E20.14)') '  GMRA2=',PGMRA2
 
 !      ----------------------------------------------------------------
 
@@ -111,29 +138,30 @@
 !              ------------------------------------------------------
 
 
-      WRITE (KULOUT,*)
-      ZA=0.5*(PSTRET+1./PSTRET)
-      ZB=0.5*(PSTRET-1./PSTRET)
-      DO JGL=1,KDGL
-        ZMU=PMU(JGL)
-        ZGM    =ZA+ZB*ZMU
-        ZGMR   =ZGM**PNEXPDH
-        ZGMRAP =(ZA2C*ZMU*ZMU+ZA1C*ZMU+ZA0C)
-     &   +(ZA2U*ZMU*ZMU+ZA1U*ZMU+ZA0U)
-     &   +(ZA2D*ZMU*ZMU         +ZA0D)
-        ZGMAP  =ZGMRAP**(1./PNEXPDH)
-        WRITE (KULOUT,'(A,I3,A,F8.5,A,F5.2,A,F8.4,A,F8.4,A,F5.2,A,
-     &   F12.6)')
-     &   '  JGL=',JGL,'; mu=',ZMU,
-     &   '; (a2 mu**2 + a1 mu + a0)**(1/',PNEXPDH,')=',ZGMAP,
-     &   '; GM=',ZGM,
-     &   '; RATIO**',PNEXPDH,' =',ZGMRAP/ZGMR
-      ENDDO
-      WRITE (KULOUT,*)
+WRITE (KULOUT,*)
+ZA=_HALF_*(PSTRET+_ONE_/PSTRET)
+ZB=_HALF_*(PSTRET-_ONE_/PSTRET)
+DO JGL=1,KDGL
+  ZMU=PMU(JGL)
+  ZGM    =ZA+ZB*ZMU
+  ZGMR   =ZGM**PNEXPDH
+  ZGMRAP =(ZA2C*ZMU*ZMU+ZA1C*ZMU+ZA0C)&
+   &+(ZA2U*ZMU*ZMU+ZA1U*ZMU+ZA0U)&
+   &+(ZA2D*ZMU*ZMU         +ZA0D)
+  ZGMAP  =ZGMRAP**(_ONE_/PNEXPDH)
+  WRITE (KULOUT,'(A,I3,A,F8.5,A,F5.2,A,F8.4,A,F8.4,A,F5.2,A,&
+   &F12.6)')&
+   &'  JGL=',JGL,'; mu=',ZMU,&
+   &'; (a2 mu**2 + a1 mu + a0)**(1/',PNEXPDH,')=',ZGMAP,&
+   &'; GM=',ZGM,&
+   &'; RATIO**',PNEXPDH,' =',ZGMRAP/ZGMR
+ENDDO
+WRITE (KULOUT,*)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGMRD
+RETURN
+END SUBROUTINE SUGMRD
+
 
 

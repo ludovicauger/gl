@@ -1,4 +1,4 @@
-      SUBROUTINE SPEUVAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
+SUBROUTINE SPEUVAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 
 
 !**** *SPEUVAD - Transform from spectral fields to winds in physical space
@@ -57,72 +57,86 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLSUR   ,NSMAX    ,
-     &            NSPEC2
-      USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NFFTCR   ,LIOLPOL  ,LMESSP
-      USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,NBDYSZ
-      USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLSUR   ,NSMAX    ,NSPEC2
+USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NFFTCR   ,LIOLPOL  ,LMESSP
+USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,NBDYSZ
+USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+INTEGER_M :: KINP
+
+
 
 
 !     ------------------------------------------------------------------
 
-      REAL PETPSI(KFLSUR,NSPEC2)         , PDIKHI(KFLSUR,NSPEC2)
-      REAL PU(NBDYSZ,KFIELD)
-      REAL PV(NBDYSZ,KFIELD)
+REAL_B :: PETPSI(KFLSUR,NSPEC2)         , PDIKHI(KFLSUR,NSPEC2)
+REAL_B :: PU(NBDYSZ,KFIELD)
+REAL_B :: PV(NBDYSZ,KFIELD)
 
-      REAL ZETPSI(KFLSUR,NSPEC2)         , ZDIKHI(KFLSUR,NSPEC2)
-      REAL ZWORK(NDLSUR*NFFTW*NFFTCR)
-      REAL ZLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZETPSI(KFLSUR,NSPEC2)         , ZDIKHI(KFLSUR,NSPEC2)
+REAL_B :: ZWORK(NDLSUR*NFFTW*NFFTCR)
+REAL_B :: ZLPBUF(NBLIOLP,NIOBFLP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEL, IMAXRECS, ISL, JFLD, JGL, JLEV, JM, JNM
+
 
 
 !     ------------------------------------------------------------------
 
 !*       0.    Temporary special treatment for DM version
 
-      IF (LMESSP) THEN
+IF (LMESSP) THEN
 !DWD    CALL SPEUVDMAD(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
-        CALL ABOR1('SPEUVAD not supported with LMESSP=true')
-        RETURN
-      ENDIF
+  CALL ABOR1('SPEUVAD not supported with LMESSP=true')
+  RETURN
+ENDIF
 !      ---------------------------------------------------
 
 !        0.1    Initialization
 
-      ZETPSI(:,:)=0.
-      ZDIKHI(:,:)=0.
+ZETPSI(:,:)=_ZERO_
+ZDIKHI(:,:)=_ZERO_
 
 !*       4.    INVERSE FOURIER TRANSFORMS
 !              --------------------------
 
-      ISL=1
-      IEL=NDGL
-      DO JFLD=1,KFIELD
-        DO JGL=ISL,IEL
-          CALL FFT99AD(PU(1+NSTAGP(JGL),JFLD),ZWORK,TRIGS(1,JGL),
-     &    NFAX(1,JGL),1,NDLSUR,NLOEN(JGL),1,1)
-          CALL FFT99AD(PV(1+NSTAGP(JGL),JFLD),ZWORK,TRIGS(1,JGL),
-     &    NFAX(1,JGL),1,NDLSUR,NLOEN(JGL),1,1)
-        ENDDO
-      ENDDO
+ISL=1
+IEL=NDGL
+DO JFLD=1,KFIELD
+  DO JGL=ISL,IEL
+    CALL FFT99AD(PU(1+NSTAGP(JGL),JFLD),ZWORK,TRIGS(1,JGL),&
+     &NFAX(1,JGL),1,NDLSUR,NLOEN(JGL),1,1)
+    CALL FFT99AD(PV(1+NSTAGP(JGL),JFLD),ZWORK,TRIGS(1,JGL),&
+     &NFAX(1,JGL),1,NDLSUR,NLOEN(JGL),1,1)
+  ENDDO
+ENDDO
 
 !      --------------------------------------------------
 
 !*        3.   RESET TO 0 OUTSIDE TRUNCATION
 !              -----------------------------
 
-      DO JGL=ISL,IEL
-        DO JLEV=1,KFIELD
-          DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2
-            PU(JM+NSTAGP(JGL),JLEV) = 0.
-            PV(JM+NSTAGP(JGL),JLEV) = 0.
-          ENDDO
-        ENDDO
-      ENDDO
+DO JGL=ISL,IEL
+  DO JLEV=1,KFIELD
+    DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2
+      PU(JM+NSTAGP(JGL),JLEV) = _ZERO_
+      PV(JM+NSTAGP(JGL),JLEV) = _ZERO_
+    ENDDO
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -131,48 +145,48 @@
 
 !*       2.1   INITIALIZE IO-SCHEME.
 
-      IF(LIOLPOL) THEN
-        IMAXRECS=NSMAX+1
-        CALL MIOBUFR(NIOLPOL,NIOBFLP,ZLPBUF,ZLPBUF,NBLIOLP)
-        CALL MIOSREC(NIOLPOL,-1,0,IMAXRECS,0,0)
-      ENDIF
+IF(LIOLPOL) THEN
+  IMAXRECS=NSMAX+1
+  CALL MIOBUFR(NIOLPOL,NIOBFLP,ZLPBUF,ZLPBUF,NBLIOLP)
+  CALL MIOSREC(NIOLPOL,-1,0,IMAXRECS,0,0)
+ENDIF
 !*       2.2   TRANSFORM.
 
-      DO JM=0,NSMAX
-        CALL LEGVINAD(JM,JM+1,KFLSUR,KFIELD,ZETPSI,ZDIKHI,PU,PV,ZLPBUF)
-      ENDDO
+DO JM=0,NSMAX
+  CALL LEGVINAD(JM,JM+1,KFLSUR,KFIELD,ZETPSI,ZDIKHI,PU,PV,ZLPBUF)
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*      1.   PREPARE THE FIELDS AND RESOLVE EQ OF POISSON
 !            --------------------------------------------
 
-      IF (KINP.EQ.1) THEN
+IF (KINP == 1) THEN
 
 !    INPUT VORTICITY/DIVERGENCE.
 
-        DO JLEV=1,KFIELD
-          DO JNM=1,NSPEC2
-            PETPSI(JLEV,JNM) = ZETPSI(JLEV,JNM)
-            PDIKHI(JLEV,JNM) = ZDIKHI(JLEV,JNM)
-          ENDDO
-        ENDDO
-      ELSEIF(KINP.EQ.2) THEN
+  DO JLEV=1,KFIELD
+    DO JNM=1,NSPEC2
+      PETPSI(JLEV,JNM) = ZETPSI(JLEV,JNM)
+      PDIKHI(JLEV,JNM) = ZDIKHI(JLEV,JNM)
+    ENDDO
+  ENDDO
+ELSEIF(KINP == 2) THEN
 
 !    INPUT STREAMFUNCTION/VELOCITY POTENTIAL.
 
-        DO JLEV=1,KFIELD
-          DO JNM=1,NSPEC2
-            PETPSI(JLEV,JNM) = ZETPSI(JLEV,JNM)*RLAPDI(NVALUE(JNM))
-            PDIKHI(JLEV,JNM) = ZDIKHI(JLEV,JNM)*RLAPDI(NVALUE(JNM))
-          ENDDO
-        ENDDO
+  DO JLEV=1,KFIELD
+    DO JNM=1,NSPEC2
+      PETPSI(JLEV,JNM) = ZETPSI(JLEV,JNM)*RLAPDI(NVALUE(JNM))
+      PDIKHI(JLEV,JNM) = ZDIKHI(JLEV,JNM)*RLAPDI(NVALUE(JNM))
+    ENDDO
+  ENDDO
 
-      ELSE
-        WRITE(NULOUT,*) ' PB KINP IN SPEUVAD ',KINP
-        CALL ABOR1('SPEUVAD: ABOR1 CALLED')
-      ENDIF
+ELSE
+  WRITE(NULOUT,*) ' PB KINP IN SPEUVAD ',KINP
+  CALL ABOR1('SPEUVAD: ABOR1 CALLED')
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPEUVAD
+RETURN
+END SUBROUTINE SPEUVAD

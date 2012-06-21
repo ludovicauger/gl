@@ -1,5 +1,5 @@
-      SUBROUTINE EPRFIB(LDIO,KFIELD,KSTAB,KLENB,KM,KMLOC,PFFT
-     S                  ,PGPB,PBUF)
+SUBROUTINE EPRFIB(LDIO,KFIELD,KSTAB,KLENB,KM,KMLOC,PFFT &
+                 &,PGPB,PBUF)
 !
 !**** *EPRFIB* - Interface between the Fourier buffers and the temporary
 !                         working array of FFT
@@ -41,13 +41,17 @@
 !        Original : 92-04-29
 !     ------------------------------------------------------------------
 !
-      USE YOMDIM   , ONLY : NSTALB   ,NSTAUB
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSTALB   ,NSTAUB
 !
-      LOGICAL,INTENT(IN)  :: LDIO
-      INTEGER,INTENT(IN)  :: KFIELD,KLENB,KM,KMLOC
-      INTEGER,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-      REAL   ,INTENT(OUT) :: PFFT(:,:)
-      REAL   ,INTENT(IN) ::  PBUF(:,:)
-      REAL   ,INTENT(IN) ::  PGPB(:)
+
+IMPLICIT NONE
+LOGICAL,INTENT(IN)  :: LDIO
+INTEGER_M,INTENT(IN)  :: KFIELD,KLENB,KM,KMLOC
+INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
+REAL_B   ,INTENT(OUT) :: PFFT(:,:)
+REAL_B   ,INTENT(IN) ::  PBUF(:,:)
+REAL_B   ,INTENT(IN) ::  PGPB(:)
 !
-      END  SUBROUTINE EPRFIB
+END  SUBROUTINE EPRFIB

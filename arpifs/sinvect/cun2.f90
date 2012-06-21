@@ -1,17 +1,18 @@
-      SUBROUTINE CUN2
+SUBROUTINE CUN2
 
 
-      USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LTRAJ    ,LELAM
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
-      USE YOMCVA   , ONLY : NVADIM
-      USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
-      USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,
-     &            LEVOLC
-      USE YOMGRB   , ONLY : NSEC1
-      USE YOMMP    , ONLY : MYPROC
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LTRAJ    ,LELAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
+USE YOMCVA   , ONLY : NVADIM
+USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
+USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC
+USE YOMGRB   , ONLY : NSEC1
+USE YOMMP    , ONLY : MYPROC
 
 #ifdef DOC
 
@@ -57,7 +58,7 @@
 !                  WRTLLCZ- write perturbation in grib format
 !                  ERDTLLCZ- read perturbation in grib format (Ald)
 !                  EWRTLLCZ- write perturbation in grib format (Ald)
-!
+
 !     Reference.
 !     ----------
 !        ECMWF research department documentation of the
@@ -80,14 +81,24 @@
 !                                         + traj in cun1
 !     ------------------------------------------------------------------
 #endif
-      USE YOMCAIN , ONLY : CAIN,  CAININ
-      USE YEMECAIN, ONLY : ECAIN, ECAININ
-      USE SUB_SCAAS
-      IMPLICIT LOGICAL(L)
+USE YOMCAIN , ONLY : CAIN,  CAININ
+USE YEMECAIN, ONLY : ECAIN, ECAININ
+USE SUB_SCAAS
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
-      REAL ZVEIG(NVADIM)
-      REAL,ALLOCATABLE :: ZVATRA(:)
-      REAL ZVAZX(NVADIM),ZVAZG(NVADIM)
+REAL_B :: ZVEIG(NVADIM)
+REAL_B,ALLOCATABLE :: ZVATRA(:)
+REAL_B :: ZVAZX(NVADIM),ZVAZG(NVADIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIM, IINSV, IITER, IMPX, IMTRA, IOMASTER,&
+             &IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZKAPA, ZPS01, ZPS03, ZRITZ, ZVALU
+
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
@@ -95,42 +106,42 @@
 
 !     1.1 Initialize YOMCT2
 
-      CALL SU2YOM
+CALL SU2YOM
 
 !     1.2  Allocate extra space for trajectory
 
-      IF (LECMWF) THEN
-        CALL SUALLT
-        IF (LELAM) CALL SUELLT
-      ENDIF
+IF (LECMWF) THEN
+  CALL SUALLT
+  IF (LELAM) CALL SUELLT
+ENDIF
 
 !     1.3 Initialization of the perturbation
 
-      ZVALU=.000001
-      CALL SUPERT(0,ZVAZX,ZVALU)
+ZVALU=.000001_JPRB
+CALL SUPERT(0,ZVAZX,ZVALU)
 
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
-      IF(LECMWF) THEN
-        IF (LELAM) THEN
-          CALL ESPNORMSM(0)
-        ELSE
-          CALL SPNORM(0)
-        ENDIF
-        N1HIS=1
+IF(LECMWF) THEN
+  IF (LELAM) THEN
+    CALL ESPNORMSM(0)
+  ELSE
+    CALL SPNORM(0)
+  ENDIF
+  N1HIS=1
 
 !     Trajectory computation
 !     (trajectory is computed only if LTRAJ=.F., otherwise it is read
 !      from the file miotra, where it has been writted before, e.g.
 !      because computed at higher resolution)
 
-        IF(.NOT.LTRAJ) THEN     
-          WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
-          CALL CNT3
-        ELSE
-          WRITE(NULOUT,'('' >> Sub CUN2 : TRAJECTORY READ'')')
-        ENDIF
-      ENDIF
+  IF(.NOT.LTRAJ) THEN
+    WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
+    CALL CNT3
+  ELSE
+    WRITE(NULOUT,'('' >> Sub CUN2 : TRAJECTORY READ'')')
+  ENDIF
+ENDIF
 !     -----------------------------------------------------------------
 
 !*    2. Calculation of the modes that maximize the norm defined by SUSCAL
@@ -138,37 +149,37 @@
 
 !*    2.1 Define parameters
 
-      IMPX=NVADIM+1
-      NSIM4D=0
-      N1SDI=0
-      N1GDI=0
-      N1POS=0
+IMPX=NVADIM+1
+NSIM4D=0
+N1SDI=0
+N1GDI=0
+N1POS=0
 
 !     Re-set some variable used in the prognostic cloud scheme to
 !     run TL and AD
 
-      WRITE(NULOUT,'('' >> Sub CUN2 '')')
-      WRITE(NULOUT,'('' Progn cloud scheme: traj computed with:'')')
-      WRITE(NULOUT,'('' LGPL='',L1)') LGPL
-      WRITE(NULOUT,'('' LGPI='',L1)') LGPI
-      WRITE(NULOUT,'('' LGPA='',L1)') LGPA
-      WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
-      WRITE(NULOUT,'('' Re-set these variables to run TL-AD'')')
+WRITE(NULOUT,'('' >> Sub CUN2 '')')
+WRITE(NULOUT,'('' Progn cloud scheme: traj computed with:'')')
+WRITE(NULOUT,'('' LGPL='',L1)') LGPL
+WRITE(NULOUT,'('' LGPI='',L1)') LGPI
+WRITE(NULOUT,'('' LGPA='',L1)') LGPA
+WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
+WRITE(NULOUT,'('' Re-set these variables to run TL-AD'')')
 
-      LGPL=.FALSE.
-      LGPI=.FALSE.
-      LGPA=.FALSE.
-      NFGPUA=0
+LGPL=.FALSE.
+LGPI=.FALSE.
+LGPA=.FALSE.
+NFGPUA=0
 
-      WRITE(NULOUT,'('' Progn cloud scheme: TL/AD computed with:'')')
-      WRITE(NULOUT,'('' LGPL='',L1)') LGPL
-      WRITE(NULOUT,'('' LGPI='',L1)') LGPI
-      WRITE(NULOUT,'('' LGPA='',L1)') LGPA
-      WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
+WRITE(NULOUT,'('' Progn cloud scheme: TL/AD computed with:'')')
+WRITE(NULOUT,'('' LGPL='',L1)') LGPL
+WRITE(NULOUT,'('' LGPI='',L1)') LGPI
+WRITE(NULOUT,'('' LGPA='',L1)') LGPA
+WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
 
 !*    2.2 Define the initial vector for Lanczos
 
-      IF(LANCZOS) THEN
+IF(LANCZOS) THEN
 
 !*    2.3 Lanczos computation of the eigensystem:
 !         - define the Lanczos parameters
@@ -180,8 +191,8 @@
 !             (see LANNAG documentation for further details)
 !         - call routine at level 1 NALAN1
 
-        IDIM=NVADIM
-        IITER=NITERL
+  IDIM=NVADIM
+  IITER=NITERL
 
 !     To avoid the possibility of memory overwriting the maximum 
 !     number of wanted eigenvalues has been set equal to the maximum 
@@ -189,63 +200,63 @@
 
 !       IWEIG=NWEIGL
 
-        IWEIG=NITERL
+  IWEIG=NITERL
 
-        IWRKDIM=6*IDIM+10+4*IITER+IITER*IITER
-        ZKAPA=XKAPA
+  IWRKDIM=6*IDIM+10+4*IITER+IITER*IITER
+  ZKAPA=XKAPA
 
-        IMTRA=IWRKDIM+2*NITERL+1
-        WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
-        ALLOCATE(ZVATRA(IMTRA))
-        ZVATRA(1:NVADIM)=ZVAZX(1:NVADIM)
+  IMTRA=IWRKDIM+2*NITERL+1
+  WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
+  ALLOCATE(ZVATRA(IMTRA))
+  ZVATRA(1:NVADIM)=ZVAZX(1:NVADIM)
 
-        CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
-      ENDIF
+  CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
+ENDIF
 !     ------------------------------------------------------------------
 
 !*    3. Test the growth rate of some modes
 !     -------------------------------------
 
-      IF(LEVOLC .AND. LECMWF) THEN
+IF(LEVOLC .AND. LECMWF) THEN
 
 !     Open files: input svifs where SVs(t=0) have been written by NALAN1
 !                 output svevo where to write SVs(t=tend)
 
-        IOMASTER=1
-        IF(MYPROC.EQ.IOMASTER) THEN
-          IRET=0
-          CALL PBOPEN(IINSV,'svifs','R',IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULOUT,'('' >> Sub CUN2: PBOPEN FAILED on svifs'')')
-            WRITE(NULOUT,'(''              IRET='',I10)') IRET
-            CALL ABOR1('CUN2: PBOPEN FAILED')
-          ENDIF
+  IOMASTER=1
+  IF(MYPROC == IOMASTER) THEN
+    IRET=0
+    CALL PBOPEN(IINSV,'svifs','R',IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULOUT,'('' >> Sub CUN2: PBOPEN FAILED on svifs'')')
+      WRITE(NULOUT,'(''              IRET='',I10)') IRET
+      CALL ABOR1('CUN2: PBOPEN FAILED')
+    ENDIF
 
-          IRET=0
-          CALL PBOPEN(IOUSV,'svevo','W',IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULOUT,'('' >> Sub CUN2: PBOPEN FAILED on svevo'')')
-            WRITE(NULOUT,'(''              IRET='',I10)') IRET
-            CALL ABOR1('CUN2: PBOPEN FAILED')
-          ENDIF
-        ENDIF
+    IRET=0
+    CALL PBOPEN(IOUSV,'svevo','W',IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULOUT,'('' >> Sub CUN2: PBOPEN FAILED on svevo'')')
+      WRITE(NULOUT,'(''              IRET='',I10)') IRET
+      CALL ABOR1('CUN2: PBOPEN FAILED')
+    ENDIF
+  ENDIF
 
 !       Set IRITZREAD equal to the number of computed singular vectors
 !       (local sector NSEC1(44)
 
-        IRITZREAD=1
+  IRITZREAD=1
 !       ---------------------------------------------------------------
-        DO JEIG=1,NEIGEVO
+  DO JEIG=1,NEIGEVO
 !       ---------------------------------------------------------------
-          IF(JEIG.LE.IRITZREAD) THEN
+    IF(JEIG <= IRITZREAD) THEN
 
 !     3.2 Read a perturbation
 
-            IF (LELAM) THEN
-              CALL ERDTLLCZ(IINSV,ZVEIG)
-            ELSE
-              CALL RDTLLCZ(IINSV,ZVEIG)
-            ENDIF
+      IF (LELAM) THEN
+        CALL ERDTLLCZ(IINSV,ZVEIG)
+      ELSE
+        CALL RDTLLCZ(IINSV,ZVEIG)
+      ENDIF
 
 !     - control
 
@@ -256,31 +267,30 @@
 !                    NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                    Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-            WRITE(NULOUT,'('' >> CUN2: JEIG='',I5)') JEIG
-            WRITE(NULOUT,'('' SV number -  NSEC1(42)='',I5)')
-     &        NSEC1(42)
-            WRITE(NULOUT,'('' NSEC1(54)='',I10)') NSEC1(54)
-            WRITE(NULOUT,'('' NSEC1(55)='',I10)') NSEC1(55)
-            ZRITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
-            WRITE(NULOUT,'('' RITZ     ='',E12.5)') ZRITZ
+      WRITE(NULOUT,'('' >> CUN2: JEIG='',I5)') JEIG
+      WRITE(NULOUT,'('' SV number -  NSEC1(42)='',I5)')NSEC1(42)
+      WRITE(NULOUT,'('' NSEC1(54)='',I10)') NSEC1(54)
+      WRITE(NULOUT,'('' NSEC1(55)='',I10)') NSEC1(55)
+      ZRITZ=NSEC1(55)*EXP( LOG(10._JPRB)*NSEC1(54) )
+      WRITE(NULOUT,'('' RITZ     ='',E12.5)') ZRITZ
 
-            IRITZREAD=NSEC1(44)
+      IRITZREAD=NSEC1(44)
 
 !     3.3 Linear model integration
 
-            CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
-            IF (LELAM) THEN
-              CALL ECAIN(ZVEIG)
-            ELSE
-              CALL CAIN(ZVEIG)
-            ENDIF
-            NSIM4D=NSIM4DL
+      CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
+      IF (LELAM) THEN
+        CALL ECAIN(ZVEIG)
+      ELSE
+        CALL CAIN(ZVEIG)
+      ENDIF
+      NSIM4D=NSIM4DL
 
 !     3.3.1 TL integration
 
-            N1HIS=0
-            CALL CNT3TL
-            N1HIS=1
+      N1HIS=0
+      CALL CNT3TL
+      N1HIS=1
 
 !     3.3.2 Local projection operator
 
@@ -290,49 +300,50 @@
 
 !     3.3.3 Ouput the finale state in unit IEV98
 
-            IF (LELAM) THEN
-              CALL ECAININ(ZVAZG)
-            ELSE
-              CALL CAININ(ZVAZG)
-            ENDIF
-            IF (LELAM) THEN
-              CALL EWRTLLCZ(IOUSV,ZVAZG)
-            ELSE
-              CALL WRTLLCZ (IOUSV,ZVAZG)
-            ENDIF
+      IF (LELAM) THEN
+        CALL ECAININ(ZVAZG)
+      ELSE
+        CALL CAININ(ZVAZG)
+      ENDIF
+      IF (LELAM) THEN
+        CALL EWRTLLCZ(IOUSV,ZVAZG)
+      ELSE
+        CALL WRTLLCZ (IOUSV,ZVAZG)
+      ENDIF
 
-            CALL SCAAS(NVADIM,ZVAZG,ZVAZG,ZPS03)
-            WRITE(NULOUT,'('' Growth rate test '')')
-            WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
-            WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
-          ENDIF
+      CALL SCAAS(NVADIM,ZVAZG,ZVAZG,ZPS03)
+      WRITE(NULOUT,'('' Growth rate test '')')
+      WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
+      WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
+    ENDIF
 !       --------------------------------------------------------------
-        ENDDO
+  ENDDO
 !     -----------------------------------------------------------------
 
 !     Close files svifs and svevo
 
-        IOMASTER=1
-        IF(MYPROC.EQ.IOMASTER) THEN
-          IRET=0
-          CALL PBCLOSE(IINSV,IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULOUT,'('' >> Sub CUN2: PBCLOSE FAILED on svifs'')')
-            WRITE(NULOUT,'(''              IRET='',I10)') IRET
-            CALL ABOR1('CUN2: PBCLOSE FAILED')
-          ENDIF
+  IOMASTER=1
+  IF(MYPROC == IOMASTER) THEN
+    IRET=0
+    CALL PBCLOSE(IINSV,IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULOUT,'('' >> Sub CUN2: PBCLOSE FAILED on svifs'')')
+      WRITE(NULOUT,'(''              IRET='',I10)') IRET
+      CALL ABOR1('CUN2: PBCLOSE FAILED')
+    ENDIF
 
-          IRET=0
-          CALL PBCLOSE(IOUSV,IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULOUT,'('' >> Sub CUN2: PBCLOSE FAILED on svevo'')')
-            WRITE(NULOUT,'(''              IRET='',I10)') IRET
-            CALL ABOR1('CUN2: PBCLOSE FAILED')
-          ENDIF
-        ENDIF
+    IRET=0
+    CALL PBCLOSE(IOUSV,IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULOUT,'('' >> Sub CUN2: PBCLOSE FAILED on svevo'')')
+      WRITE(NULOUT,'(''              IRET='',I10)') IRET
+      CALL ABOR1('CUN2: PBCLOSE FAILED')
+    ENDIF
+  ENDIF
 !       --------------------------------------------------------------
-      ENDIF
+ENDIF
 !     -----------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CUN2
+RETURN
+END SUBROUTINE CUN2
 !     -----------------------------------------------------------------
+

@@ -1,7 +1,11 @@
-      MODULE YEMLAP
+MODULE YEMLAP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    Constants related to the Laplace space
@@ -12,26 +16,26 @@
 !  NCPL4MG:  number of real    Laplace coefficient for m given (global)
 !  NCPLM  :  number of complex real/imag. Laplace coefficient for m given
 !            (half of NCPL2M)
-      INTEGER,ALLOCATABLE:: NCPL2M(:) 
-      INTEGER,ALLOCATABLE:: NCPL4M(:) 
-      INTEGER,ALLOCATABLE:: NCPL2MG(:) 
-      INTEGER,ALLOCATABLE:: NCPL4MG(:) 
-      INTEGER,ALLOCATABLE:: NCPLM(:) 
+INTEGER_M,ALLOCATABLE:: NCPL2M(:)
+INTEGER_M,ALLOCATABLE:: NCPL4M(:)
+INTEGER_M,ALLOCATABLE:: NCPL2MG(:)
+INTEGER_M,ALLOCATABLE:: NCPL4MG(:)
+INTEGER_M,ALLOCATABLE:: NCPLM(:)
 !  NCPL2N :  number of complex Laplace coefficient for n given
 !  NCPL4N :  number of real    Laplace coefficient for n given
 !  NCPLN  :  number of complex real/imag. coefficient for n given
 !            (half of NCPL2N)
-      INTEGER,ALLOCATABLE:: NCPL2N(:) 
-      INTEGER,ALLOCATABLE:: NCPL4N(:) 
-      INTEGER,ALLOCATABLE:: NCPLN(:) 
+INTEGER_M,ALLOCATABLE:: NCPL2N(:)
+INTEGER_M,ALLOCATABLE:: NCPL4N(:)
+INTEGER_M,ALLOCATABLE:: NCPLN(:)
 !  RLEPDIN:  eigen-values of the Laplace operator
 !  RLEPINN:  eigen-values of its inverse
-      REAL,ALLOCATABLE:: RLEPDIN(:) 
-      REAL,ALLOCATABLE:: RLEPINN(:) 
+REAL_B,ALLOCATABLE:: RLEPDIN(:)
+REAL_B,ALLOCATABLE:: RLEPINN(:)
 !  RLEPDIM:  eigen-values of the Laplace operator
 !  RLEPINM:  eigen-values of its inverse
-      REAL,ALLOCATABLE:: RLEPDIM(:) 
-      REAL,ALLOCATABLE:: RLEPINM(:) 
+REAL_B,ALLOCATABLE:: RLEPDIM(:)
+REAL_B,ALLOCATABLE:: RLEPINM(:)
 !  NESM0 : address (local) in a spectral array of (n, m=0)
 !  NESM0G: address (global) in a spectral array of (n, m=0)
 !  NESRN : number of real (and imaginary) Laplace coefficients
@@ -40,17 +44,17 @@
 !            of those coefficients which are always zero, id est:
 !            m = 0 - coefficients 3 and 4 for every quadruplet (1,2,3,4)
 !            n = 0 - coefficients 2 and 4 for every quadruplet (1,2,3,4)
-      INTEGER,ALLOCATABLE:: NESM0(:) 
-      INTEGER,ALLOCATABLE:: NESRN(:) 
-      INTEGER,ALLOCATABLE:: NESPZERO(:)
-      INTEGER,ALLOCATABLE:: NESM0G(:) 
+INTEGER_M,ALLOCATABLE:: NESM0(:)
+INTEGER_M,ALLOCATABLE:: NESRN(:)
+INTEGER_M,ALLOCATABLE:: NESPZERO(:)
+INTEGER_M,ALLOCATABLE:: NESM0G(:)
 
 !  NPME  : address for the Laplace operator and its inverse
-      INTEGER,ALLOCATABLE:: NPME(:) 
+INTEGER_M,ALLOCATABLE:: NPME(:)
 !  NPNE  : address for the Laplace operator and its inverse
-      INTEGER,ALLOCATABLE:: NPNE(:) 
+INTEGER_M,ALLOCATABLE:: NPNE(:)
 !  MVALUE: wavenumber M for the given spectral coefficient
-      INTEGER,ALLOCATABLE:: MVALUE(:) 
+INTEGER_M,ALLOCATABLE:: MVALUE(:)
 
 
 
@@ -64,4 +68,4 @@
 !AB   POINTER (MNPME,NPME)     ,(MNPNE,NPNE)
 
 !     ------------------------------------------------------------------
-      END MODULE YEMLAP
+END MODULE YEMLAP

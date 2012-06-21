@@ -1,9 +1,9 @@
-      SUBROUTINE PPPSTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-     &                KSLCT,LDEXTLI,PZO,LDBELO,LDBELS,LDBLOW,LDBLES,
-     &                LDEXTR,POROG,
-     &                PGEOPH,PGEOPF,PRXZ,PRXZD,PRESH,PRESF,PT,
-     &                PPPP,
-     &                PGEOPH5,PGEOPF5,PRXZ5,PRXZD5,PRESH5,PRESF5,PT5)
+SUBROUTINE PPPSTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
+                &KSLCT,LDEXTLI,PZO,LDBELO,LDBELS,LDBLOW,LDBLES,&
+                &LDEXTR,POROG,&
+                &PGEOPH,PGEOPF,PRXZ,PRXZD,PRESH,PRESF,PT,&
+                &PPPP,&
+                &PGEOPH5,PGEOPF5,PRXZ5,PRXZD5,PRESH5,PRESF5,PT5)
 
 !**** *PPPS* - POST-PROCESS Ps
 
@@ -84,153 +84,176 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-      USE YOMCST   , ONLY : R
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      INTEGER
-     & KLEVB (KPROMA,  KLEVP,NPPM)
-      REAL
-     & PZO   (KPROMA,  KLEVP     )
-     & ,PGEOPH(KPROMA,0:KFLEV     ),PGEOPF(KPROMA,  KFLEV     )
-     & ,PRXZ  (KPROMA,0:KFLEV,NPPM),PRXZD (KPROMA,0:KFLEV,NPPM)
-     & ,PRESH (KPROMA,0:KFLEV     ),PRESF (KPROMA,  KFLEV     )
-     & ,POROG (KPROMA             )
-     & ,PPPP  (KPROMA,  KLEVP     )
-     & ,PT    (KPROMA             )
-      REAL
-     & PGEOPH5(KPROMA,0:KFLEV     ),PGEOPF5(KPROMA,  KFLEV     )
-     & ,PRXZ5  (KPROMA,0:KFLEV,NPPM),PRXZD5 (KPROMA,0:KFLEV,NPPM)
-     & ,PRESH5 (KPROMA,0:KFLEV     ),PRESF5 (KPROMA,  KFLEV     )
-     & ,PT5    (KPROMA             )
-      LOGICAL
-     & LDBELS(KPROMA,  KLEVP     ),LDBELO(KPROMA,  KLEVP     )
-     & ,LDBLES(         KLEVP     ),LDBLOW(         KLEVP     )
+USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+USE YOMCST   , ONLY : R
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KLEVP
+INTEGER_M :: KLOLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSLCT
+INTEGER_M :: KSTART
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDEXTLI
+LOGICAL LDEXTR
+
+
+INTEGER_M ::KLEVB (KPROMA,  KLEVP,NPPM)
+REAL_B ::&
+ &PZO   (KPROMA,  KLEVP     )&
+ &,PGEOPH(KPROMA,0:KFLEV     ),PGEOPF(KPROMA,  KFLEV     )&
+ &,PRXZ  (KPROMA,0:KFLEV,NPPM),PRXZD (KPROMA,0:KFLEV,NPPM)&
+ &,PRESH (KPROMA,0:KFLEV     ),PRESF (KPROMA,  KFLEV     )&
+ &,POROG (KPROMA             )&
+ &,PPPP  (KPROMA,  KLEVP     )&
+ &,PT    (KPROMA             )
+REAL_B ::&
+ &PGEOPH5(KPROMA,0:KFLEV     ),PGEOPF5(KPROMA,  KFLEV     )&
+ &,PRXZ5  (KPROMA,0:KFLEV,NPPM),PRXZD5 (KPROMA,0:KFLEV,NPPM)&
+ &,PRESH5 (KPROMA,0:KFLEV     ),PRESF5 (KPROMA,  KFLEV     )&
+ &,PT5    (KPROMA             )
+LOGICAL &
+ &LDBELS(KPROMA,  KLEVP     ),LDBELO(KPROMA,  KLEVP     )&
+ &,LDBLES(         KLEVP     ),LDBLOW(         KLEVP     )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISTL, JL, JLEVP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDL, ZDL5
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    POST-PROCESS PRESSURE
 !              ---------------------
 
-      IF(KSLCT.EQ.1)       THEN
+IF(KSLCT == 1)       THEN
 
 !*       1.1   HALF LEVEL PRESSURE INTERPOLATION
 
-        ISTL = 0
-        CALL PPINTZTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-     &   KSLCT,ISTL,LDBELS,LDBLES,
-     &   PZO,PRXZ,PRXZD,PRESH,
-     &   PPPP,
-     &   PRXZ5,PRXZD5,PRESH5)
+  ISTL = 0
+  CALL PPINTZTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
+   &KSLCT,ISTL,LDBELS,LDBLES,&
+   &PZO,PRXZ,PRXZD,PRESH,&
+   &PPPP,&
+   &PRXZ5,PRXZD5,PRESH5)
 
 !*       1.2   FULL LEVEL PRESSURE:
 !              1. INTERPOLATION
 !              2. EXTRAPOLATION BETWEEN LOWEST LEVEL AND SURFACE
 
-      ELSEIF(KSLCT.EQ.2)       THEN
+ELSEIF(KSLCT == 2)       THEN
 
 !*       1.2.1 INTERPOLATION
 
-        ISTL = 1
-        CALL PPINTZTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-     &   KSLCT,ISTL,LDBELO,LDBLOW,PZO,
-     &   PRXZ,PRXZD,PRESF,
-     &   PPPP,
-     &   PRXZ5,PRXZD5,PRESF5)
+  ISTL = 1
+  CALL PPINTZTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
+   &KSLCT,ISTL,LDBELO,LDBLOW,PZO,&
+   &PRXZ,PRXZD,PRESF,&
+   &PPPP,&
+   &PRXZ5,PRXZD5,PRESF5)
 
 !*       1.2.2 INTERPOLATION (L.L-SURFACE)
 
-        DO JLEVP=KLOLEV,KLEVP
-          IF(LDBLOW(JLEVP)) THEN
-            DO JL=KSTART,KPROF
-              IF(LDBELO(JL,JLEVP).AND..NOT.LDBELS(JL,JLEVP)) THEN
-                ZDL5          =1./(PGEOPF5(JL,NFLEVG)-PGEOPH5(JL,
-     &           NFLEVG))
-                ZDL           = (PGEOPH(JL,NFLEVG)-PGEOPF(JL,NFLEVG))
-     &           *ZDL5*ZDL5
+  DO JLEVP=KLOLEV,KLEVP
+    IF(LDBLOW(JLEVP)) THEN
+      DO JL=KSTART,KPROF
+        IF(LDBELO(JL,JLEVP).AND..NOT.LDBELS(JL,JLEVP)) THEN
+          ZDL5          =_ONE_/(PGEOPF5(JL,NFLEVG)-PGEOPH5(JL,NFLEVG))
+          ZDL           = (PGEOPH(JL,NFLEVG)-PGEOPF(JL,NFLEVG))*ZDL5*ZDL5
 
-                PPPP(JL,JLEVP)=  PRESH(JL,NFLEVG)
-     &           + (PRESF(JL,NFLEVG)-PRESH(JL,NFLEVG))
-     &           *(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT-1))
-     &           *ZDL5
-     &           - (PRESF5(JL,NFLEVG)-PRESH5(JL,NFLEVG))
-     &           *PRXZ(JL,NFLEVG,KSLCT-1)
-     &           *ZDL5
-     &           + (PRESF5(JL,NFLEVG)-PRESH5(JL,NFLEVG))
-     &           *(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT-1))
-     &           *ZDL
-              ENDIF
-            ENDDO
-          ENDIF
-        ENDDO
+          PPPP(JL,JLEVP)=  PRESH(JL,NFLEVG)&
+           &+ (PRESF(JL,NFLEVG)-PRESH(JL,NFLEVG))&
+           &*(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT-1))&
+           &*ZDL5 &
+           &- (PRESF5(JL,NFLEVG)-PRESH5(JL,NFLEVG))&
+           &*PRXZ(JL,NFLEVG,KSLCT-1)&
+           &*ZDL5 &
+           &+ (PRESF5(JL,NFLEVG)-PRESH5(JL,NFLEVG))&
+           &*(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT-1))&
+           &*ZDL
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
 
 !*       1.3   UNKNOWN OPTION
 
-      ELSE
-        WRITE(NULOUT,'('' *** ERROR IN PPPS'')')
-        WRITE(NULOUT,'('' *** SELECTED OPTION='',I2)') KSLCT
-      ENDIF
+ELSE
+  WRITE(NULOUT,'('' *** ERROR IN PPPS'')')
+  WRITE(NULOUT,'('' *** SELECTED OPTION='',I2)') KSLCT
+ENDIF
 
 !*       1.4   EXTRAPOLATE BELOW MODEL'S SURFACE
 
-      IF(LDEXTR)                          THEN
-        IF(KSLCT.EQ.1)                      THEN
+IF(LDEXTR)                          THEN
+  IF(KSLCT == 1)                      THEN
 
 !*       1.4.1 HALF LEVELS ARE IN USE
 
-          IF(LDEXTLI)                            THEN
+    IF(LDEXTLI)                            THEN
 
 !*       1.4.1.1   LINEAR EXTRAPOLATION
 
-            DO JLEVP=KLOLEV,KLEVP
-              IF(LDBLES(JLEVP))                   THEN
-                DO JL=KSTART,KPROF
-                  IF(LDBELS(JL,JLEVP))                THEN
-                    PPPP(JL,JLEVP) =
-     &               PRESH(JL,NFLEVG)
-     &               + (PRESH(JL,NFLEVG-1)-PRESH(JL,NFLEVG))
-     &               *(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT))
-     &               *PRXZD5(JL,NFLEVG-1,KSLCT)
-     &               - (PRESH5(JL,NFLEVG-1)-PRESH5(JL,NFLEVG))
-     &               *PRXZ(JL,NFLEVG,KSLCT)
-     &               *PRXZD5(JL,NFLEVG-1,KSLCT)
-     &               + (PRESH5(JL,NFLEVG-1)-PRESH5(JL,NFLEVG))
-     &               *(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT))
-     &               *PRXZD(JL,NFLEVG-1,KSLCT)
-                  ENDIF
-                ENDDO
-              ENDIF
-            ENDDO
-          ELSE
+      DO JLEVP=KLOLEV,KLEVP
+        IF(LDBLES(JLEVP))                   THEN
+          DO JL=KSTART,KPROF
+            IF(LDBELS(JL,JLEVP))                THEN
+              PPPP(JL,JLEVP) =&
+               &PRESH(JL,NFLEVG)&
+               &+ (PRESH(JL,NFLEVG-1)-PRESH(JL,NFLEVG))&
+               &*(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT))&
+               &*PRXZD5(JL,NFLEVG-1,KSLCT)&
+               &- (PRESH5(JL,NFLEVG-1)-PRESH5(JL,NFLEVG))&
+               &*PRXZ(JL,NFLEVG,KSLCT)&
+               &*PRXZD5(JL,NFLEVG-1,KSLCT)&
+               &+ (PRESH5(JL,NFLEVG-1)-PRESH5(JL,NFLEVG))&
+               &*(PZO(JL,JLEVP)-PRXZ5(JL,NFLEVG,KSLCT))&
+               &*PRXZD(JL,NFLEVG-1,KSLCT)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDDO
+    ELSE
 
 !*       1.4.1.2   PHYSICAL EXTRAPOLATION
 
-            CALL EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-     &       PZO,LDBELS,LDBLES,POROG,
-     &       PRESH,PT,
-     &       PPPP,
-     &       PRESH5,PT5)
-          ENDIF
-        ELSEIF(KSLCT.EQ.2)                      THEN
+      CALL EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
+       &PZO,LDBELS,LDBLES,POROG,&
+       &PRESH,PT,&
+       &PPPP,&
+       &PRESH5,PT5)
+    ENDIF
+  ELSEIF(KSLCT == 2)                      THEN
 
 !*       1.4.2 FULL LEVELS ARE IN USE
 
-          CALL EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,
-     &     PZO,LDBELS,LDBLES,POROG,
-     &     PRESH,PT,
-     &     PPPP,
-     &     PRESH5,PT5)
+    CALL EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
+     &PZO,LDBELS,LDBLES,POROG,&
+     &PRESH,PT,&
+     &PPPP,&
+     &PRESH5,PT5)
 
 !*       1.4.3 NOT KNOWN
 
-        ELSE
-          WRITE(NULOUT,'('' *** ERROR IN PPPS'')')
-          WRITE(NULOUT,'('' *** SELECTED OPTION='',I2)') KSLCT
-        ENDIF
-      ENDIF
+  ELSE
+    WRITE(NULOUT,'('' *** ERROR IN PPPS'')')
+    WRITE(NULOUT,'('' *** SELECTED OPTION='',I2)') KSLCT
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPPSTL
+RETURN
+END SUBROUTINE PPPSTL

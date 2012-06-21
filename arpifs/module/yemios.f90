@@ -1,7 +1,11 @@
-      MODULE YEMIOS
+MODULE YEMIOS
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 ! -----------------------------------------------------------------
 !      CEIOLS : Path name for lateral boundary  I/O work file.
@@ -23,21 +27,21 @@
 ! NEXPBGN  : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
 
 
-      CHARACTER*120 CEIOLS 
-      CHARACTER*120 CIOGPNH 
+CHARACTER*120 CEIOLS
+CHARACTER*120 CIOGPNH
 
 
-      INTEGER NEIOLS 
-      INTEGER NEBLIO3 
-      INTEGER NEIOBF3 
-      INTEGER NIOGPNH 
-      INTEGER NPCKFGN 
-      INTEGER NEXPBGN 
+INTEGER_M :: NEIOLS
+INTEGER_M :: NEBLIO3
+INTEGER_M :: NEIOBF3
+INTEGER_M :: NIOGPNH
+INTEGER_M :: NPCKFGN
+INTEGER_M :: NEXPBGN
 
-      REAL,ALLOCATABLE:: GEIOLS(:,:) 
+REAL_B,ALLOCATABLE:: GEIOLS(:,:)
 
 ! - Common containing pointers
 
 
 ! -------------------------------------------------------------------------
-      END MODULE YEMIOS
+END MODULE YEMIOS

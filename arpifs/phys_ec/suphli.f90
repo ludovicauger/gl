@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE SUPHLI
+SUBROUTINE SUPHLI
 
 !     ------------------------------------------------------------------
 
@@ -39,12 +39,16 @@
 !----------------------------------------------------------------------
 
 
-      USE YOETHF   , ONLY : RTWAT    ,RTICE
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2   ,
-     &            RLPBB    ,RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,
-     &            RLPDRAG  ,RLPEVAP  ,RLPP00
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOETHF   , ONLY : RTWAT    ,RTICE
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2   ,&
+            &RLPBB    ,RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
+            &RLPDRAG  ,RLPEVAP  ,RLPP00
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -52,15 +56,15 @@
 !                 ------------------------------------------
 
 
-      LPHYLIN = .FALSE.
+LPHYLIN = .FALSE.
 
 !*         2.     SET CONSTANTS RELATED TO WATER MIXED PHASE
 !                 ------------------------------------------
 
 
-      RLPTRC=RTICE+(RTWAT-RTICE)/SQRT(2.)
-      RLPAL1=0.15
-      RLPAL2=20.
+RLPTRC=RTICE+(RTWAT-RTICE)/SQRT(_TWO_)
+RLPAL1=0.15_JPRB
+RLPAL2=20._JPRB
 
 
 !*         3.     SET CONSTANTS RELATED TO VERTICAL DIFFUSION
@@ -69,29 +73,29 @@
 
 !     CONSTANTS OF THE LOUIS FORMULATION 
 
-      RLPBB=5.
-      RLPCC=5.
-      RLPDD=5.
+RLPBB=5._JPRB
+RLPCC=5._JPRB
+RLPDD=5._JPRB
 
 !     PSEUDO DEPTH OF THE BOUNDARY LAYER
 
-      RLPMIXL=4000.
+RLPMIXL=4000._JPRB
 
 !     REDUCTION FACTOR OF THE ASYMPTOTIC MIXING LENGTH
 
-      RLPBETA=0.2
+RLPBETA=0.2_JPRB
 
 
 !*         4.     SET CONSTANTS RELATED TO GRAVITY WAVE DRAG
 !                 ------------------------------------------
 
-      RLPDRAG=0.0
+RLPDRAG=_ZERO_
 
 
 !*         5.     SET CONSTANTS RELATED TO RAINFALL EVAPORATION 
 !                 ---------------------------------------------
 
-      RLPEVAP=0.05
+RLPEVAP=0.05_JPRB
 
 
 !*         6.     SET CONSTANTS RELATED TO RADIATION
@@ -99,9 +103,9 @@
 
 !     Pressure level above which long-wave cooling is not applied
 
-      RLPP00=30000.
+RLPP00=30000._JPRB
 
 !     -------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPHLI
+RETURN
+END SUBROUTINE SUPHLI

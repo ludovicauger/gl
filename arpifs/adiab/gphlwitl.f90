@@ -1,6 +1,6 @@
-      SUBROUTINE GPHLWITL(KPROMA,KSTART,KPROF
-     &                 ,PLNPR5,PALPH5,PWW5,PLNPR0,PALPH0,PWW0
-     &                 )
+SUBROUTINE GPHLWITL(KPROMA,KSTART,KPROF &
+                 &,PLNPR5,PALPH5,PWW5,PLNPR0,PALPH0,PWW0 &
+                 &)
 
 !**** *GPHLWITL* - to half-levels interpolation weights for
 !                  tangent linear model
@@ -42,45 +42,60 @@
 !     --------------
 !        Original : September 1998
 !     ------------------------------------------------------------------
-      USE YOMDIM   , ONLY : NFLEVG
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG
 
 
 !*       0.    ARGUMENTS.
 !              ----------
-      REAL PLNPR0 (KPROMA,NFLEVG), PALPH0 (KPROMA,NFLEVG)
-      REAL PLNPR5 (KPROMA,NFLEVG), PALPH5 (KPROMA,NFLEVG)
-      REAL PWW0   (KPROMA,NFLEVG)
-      REAL PWW5   (KPROMA,NFLEVG)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+REAL_B :: PLNPR0 (KPROMA,NFLEVG), PALPH0 (KPROMA,NFLEVG)
+REAL_B :: PLNPR5 (KPROMA,NFLEVG), PALPH5 (KPROMA,NFLEVG)
+REAL_B :: PWW0   (KPROMA,NFLEVG)
+REAL_B :: PWW5   (KPROMA,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
 
 !     ------------------------------------------------------------------
 
-      DO JROF=KSTART,KPROF
-        DO JLEV=1, NFLEVG - 1
+DO JROF=KSTART,KPROF
+  DO JLEV=1, NFLEVG - 1
 
-          PWW5(JROF,JLEV)=(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1))
-     &         /(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1)+
-     &           PALPH5(JROF,JLEV))
-          PWW0(JROF,JLEV)= 1./(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1)
-     &         +PALPH5(JROF,JLEV))**2 * ((PLNPR0(JROF,JLEV+1)-PALPH0
-     &         (JROF,JLEV+1)) *  (PLNPR5(JROF,JLEV+1)-PALPH5(JROF,
-     &         JLEV+1)+PALPH5(JROF,JLEV) ) - (PLNPR5(JROF,JLEV+1)-
-     &         PALPH5(JROF,JLEV+1)) *  (PLNPR0(JROF,JLEV+1)-PALPH0
-     &         (JROF,JLEV+1)+PALPH0(JROF,JLEV)) )
-        ENDDO
-      ENDDO
+    PWW5(JROF,JLEV)=(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1))&
+     &/(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1)+&
+     &PALPH5(JROF,JLEV))
+    PWW0(JROF,JLEV)= _ONE_/(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1)&
+     &+PALPH5(JROF,JLEV))**2 * ((PLNPR0(JROF,JLEV+1)-PALPH0 &
+     &(JROF,JLEV+1)) *  (PLNPR5(JROF,JLEV+1)-PALPH5(JROF,&
+     &JLEV+1)+PALPH5(JROF,JLEV) ) - (PLNPR5(JROF,JLEV+1)-&
+     &PALPH5(JROF,JLEV+1)) *  (PLNPR0(JROF,JLEV+1)-PALPH0 &
+     &(JROF,JLEV+1)+PALPH0(JROF,JLEV)) )
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 
-      DO JROF=KSTART,KPROF
+DO JROF=KSTART,KPROF
 
 !* Bottom half level: 
 
-        PWW5(JROF,NFLEVG) = 0.
+  PWW5(JROF,NFLEVG) = _ZERO_
 
-        PWW0(JROF,NFLEVG) = 0.
+  PWW0(JROF,NFLEVG) = _ZERO_
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE GPHLWITL
+RETURN
+END SUBROUTINE GPHLWITL

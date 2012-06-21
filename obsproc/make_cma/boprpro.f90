@@ -1,16 +1,16 @@
-      SUBROUTINE BOPRPRO(KBUFREP,PBUFREP,KBUFLEN,
-     &                   KBOBTYP,KBCDTYP,KREPUQN,
-     &                   KPLAT,KPLON,
-     &                   KPYEAR,KPMON,KPDAY,KPHOUR,KPMIN,KPSEC,
-     &                   KPSTID,KPSTID2,KSTY,
-     &                   KSUP ,KSEC0 ,KSEC1 ,KSEC2 ,KSEC3 ,KSEC4 ,KKEY ,
-     &                   KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO ,
-     &                   PSUPO,PSEC0O,PSEC1O,PSEC2O,PSEC3O,PSEC4O,PKEYO,
-     &                   KTDLST ,KTDLEN ,KTDEXP ,KTDEXL ,
-     &                   KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &                   PTDLSTO,        PTDEXPO,
-     &                   KDATA,PDATA,
-     &                   PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2    )
+SUBROUTINE BOPRPRO(KBUFREP,PBUFREP,KBUFLEN,&
+                   &KBOBTYP,KBCDTYP,KREPUQN,&
+                   &KPLAT,KPLON,&
+                   &KPYEAR,KPMON,KPDAY,KPHOUR,KPMIN,KPSEC,&
+                   &KPSTID,KPSTID2,KSTY,&
+                   &KSUP ,KSEC0 ,KSEC1 ,KSEC2 ,KSEC3 ,KSEC4 ,KKEY ,&
+                   &KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO ,&
+                   &PSUPO,PSEC0O,PSEC1O,PSEC2O,PSEC3O,PSEC4O,PKEYO,&
+                   &KTDLST ,KTDLEN ,KTDEXP ,KTDEXL ,&
+                   &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+                   &PTDLSTO,        PTDEXPO,&
+                   &KDATA,PDATA,&
+                   &PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2    )
 
 !**** SUBROUTINE BOPRPRO - PROCESS INPUT BUFR DATA
 
@@ -107,61 +107,108 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,
-     &            NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,LBUFRFC  ,
-     &            LBFCFAIL
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDNAMES(NPELEM     )
+USE COMBUFR  , ONLY : NPSUP    ,NPSEC0   ,NPSEC1   ,NPSEC2   ,&
+            &NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,LBUFRFC  ,&
+            &LBFCFAIL
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBUFLEN
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KPDAY
+INTEGER_M :: KPHOUR
+INTEGER_M :: KPLAT
+INTEGER_M :: KPLON
+INTEGER_M :: KPMIN
+INTEGER_M :: KPMON
+INTEGER_M :: KPSEC
+INTEGER_M :: KPSTID
+INTEGER_M :: KPSTID2
+INTEGER_M :: KPYEAR
+INTEGER_M :: KREPUQN
+INTEGER_M :: KSTY
+INTEGER_M :: KTDEXL
+INTEGER_M :: KTDEXLO
+INTEGER_M :: KTDLEN
+INTEGER_M :: KTDLENO
+
+CHARACTER*(*)CDNAMES(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS(NPELEM     )
+CHARACTER*(*)CDUNITS(NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS (KDIM1,KDIM2)
+CHARACTER*(*)CDVALS (KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PBUFREP (KBUFLEN    )
+REAL_B ::&
+ &PBUFREP (KBUFLEN    )&
 
-     & ,PVALUES (KDIM1,KDIM2)
+ &,PVALUES (KDIM1,KDIM2)&
 
-     & ,PSUPO   (NPSUP      )  , PSEC0O (NPSEC0) , PSEC1O(NPSEC1)
-     & ,PSEC2O  (NPSEC2     )  , PSEC3O (NPSEC3) , PSEC4O(NPSEC4)
-     & ,PKEYO   (NPKEY      )
+ &,PSUPO   (NPSUP      )  , PSEC0O (NPSEC0) , PSEC1O(NPSEC1)&
+ &,PSEC2O  (NPSEC2     )  , PSEC3O (NPSEC3) , PSEC4O(NPSEC4)&
+ &,PKEYO   (NPKEY      )&
 
-     & ,PTDLSTO (NPELEM     )  , PTDEXPO(NPELEM)
+ &,PTDLSTO (NPELEM     )  , PTDEXPO(NPELEM)&
 
-     & ,PDATA   (NPELEM     )
+ &,PDATA   (NPELEM     )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KBUFREP (KBUFLEN    )
+INTEGER_M ::&
+ &KBUFREP (KBUFLEN    )&
 
-     & ,KSUP    (NPSUP      ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)
-     & ,KSEC2   (NPSEC2     ) , KSEC3  (NPSEC3       ) , KSEC4 (NPSEC4)
-     & ,KKEY    (NPKEY      )
+ &,KSUP    (NPSUP      ) , KSEC0  (NPSEC0       ) , KSEC1 (NPSEC1)&
+ &,KSEC2   (NPSEC2     ) , KSEC3  (NPSEC3       ) , KSEC4 (NPSEC4)&
+ &,KKEY    (NPKEY      )&
 
-     & ,KSUPO   (NPSUP      ) , KSEC0O (NPSEC0       ) , KSEC1O(NPSEC1)
-     & ,KSEC2O  (NPSEC2     ) , KSEC3O (NPSEC3       ) , KSEC4O(NPSEC4)
-     & ,KEYO    (NPKEY      )
+ &,KSUPO   (NPSUP      ) , KSEC0O (NPSEC0       ) , KSEC1O(NPSEC1)&
+ &,KSEC2O  (NPSEC2     ) , KSEC3O (NPSEC3       ) , KSEC4O(NPSEC4)&
+ &,KEYO    (NPKEY      )&
 
-     & ,KTDLST  (NPELEM     ) , KTDEXP (NPELEM       )
+ &,KTDLST  (NPELEM     ) , KTDEXP (NPELEM       )&
 
-     & ,KTDLSTO (NPELEM     ) , KTDEXPO(NPELEM       )
+ &,KTDLSTO (NPELEM     ) , KTDEXPO(NPELEM       )&
 
-     & ,KDATA   (NPELEM     )
+ &,KDATA   (NPELEM     )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBCDSQNO, IBCDTYP, IBOBTYP, IBOTSQNO, KBP, KVAL, KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFAIL, LLPRINT, LLWDEBUG
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -173,54 +220,53 @@
 
 !*          1.0         GET OBS./CODE TYPE INFO.
 
-      IBOBTYP = KBOBTYP
-      IBCDTYP = KBCDTYP
+IBOBTYP = KBOBTYP
+IBCDTYP = KBCDTYP
 
 !*          1.0.1       MAP BUFR OBS./CODE TYPES IN SQ. NOS.
 
-      CALL BUOCTMAP(NOUT,
-     &              'CODETOSQ',IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO)
+CALL BUOCTMAP(NOUT,'CODETOSQ',IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO)
 
 !*          1.2         EXPAND BUFR
 
-      LLWDEBUG = .TRUE.
-      CALL EXPBUFR(KBUFREP,PBUFREP,KBUFLEN,LLWDEBUG,KREPUQN,
-     &             KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
-     &             KTDLST,KTDLEN,KTDEXP,KTDEXL,
-     &             PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
+LLWDEBUG = .TRUE.
+CALL EXPBUFR(KBUFREP,PBUFREP,KBUFLEN,LLWDEBUG,KREPUQN,&
+             &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,&
+             &KTDLST,KTDLEN,KTDEXP,KTDEXL,&
+             &PVALUES,CDNAMES,CDUNITS,CDVALS,KDIM1,KDIM2)
 
 !*          1.3         TEST FOR EXPECTED FORMAT
 
-      IF(.NOT.LBUFRFC)                                 GO TO 140
-      LLPRINT = .TRUE.
-      LLFAIL  = .FALSE.
-      CALL BUFRFOT(IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO,
-     &             KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
-     &             KDIM1,KDIM2,
-     &             KTDLST,KTDLEN,KTDEXP,KTDEXL,
-     &             CDNAMES,CDUNITS,CDVALS,PVALUES,
-     &             LLFAIL,LLPRINT                              )
-      IF(LLFAIL.AND.LBFCFAIL)     THEN
-        CALL ENDRUN
-      ENDIF
+IF(.NOT.LBUFRFC)                                 GO TO 140
+LLPRINT = .TRUE.
+LLFAIL  = .FALSE.
+CALL BUFRFOT(IBOBTYP,IBCDTYP,IBOTSQNO,IBCDSQNO,&
+             &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,&
+             &KDIM1,KDIM2,&
+             &KTDLST,KTDLEN,KTDEXP,KTDEXL,&
+             &CDNAMES,CDUNITS,CDVALS,PVALUES,&
+             &LLFAIL,LLPRINT                              )
+IF(LLFAIL.AND.LBFCFAIL)     THEN
+  CALL ABOR1('SUBROUTINE BOPRPRO')
+ENDIF
 
 !*          1.4         SAVE/FIND SOME PARAMETERS
 
- 140  CONTINUE
-      CALL PRESPLIT(KREPUQN,KDATA,
-     &              KPLAT,KPLON,
-     &              KPYEAR,KPMON,KPDAY,KPHOUR,KPMIN,KPSEC,
-     &              KPSTID,KPSTID2,KSTY,
-     &              KSUP ,KSEC0 ,KSEC1 ,KSEC2 ,KSEC3 ,KSEC4 ,KKEY,
-     &              KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO,
-     &              KTDLST ,KTDLEN ,KTDEXP ,KTDEXL ,
-     &              KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,
-     &              CDNAMES,KDIM1,KDIM2                          )
+140 CONTINUE
+CALL PRESPLIT(KREPUQN,KDATA,&
+              &KPLAT,KPLON,&
+              &KPYEAR,KPMON,KPDAY,KPHOUR,KPMIN,KPSEC,&
+              &KPSTID,KPSTID2,KSTY,&
+              &KSUP ,KSEC0 ,KSEC1 ,KSEC2 ,KSEC3 ,KSEC4 ,KKEY,&
+              &KSUPO,KSEC0O,KSEC1O,KSEC2O,KSEC3O,KSEC4O,KEYO,&
+              &KTDLST ,KTDLEN ,KTDEXP ,KTDEXL ,&
+              &KTDLSTO,KTDLENO,KTDEXPO,KTDEXLO,&
+              &CDNAMES,KDIM1,KDIM2                          )
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE BOPRPRO
+RETURN
+END SUBROUTINE BOPRPRO

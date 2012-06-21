@@ -1,7 +1,11 @@
-      MODULE YOMDMOBA
+MODULE YOMDMOBA
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !      YOMDMOBA (lat,lon) CORNERS OF OBS AREA
@@ -17,8 +21,8 @@
 !    ROBLONSE     REAL     South-East longitude
 ! all these arrays will be dimensionned at (NPROC).
 
-      REAL    , ALLOCATABLE :: ROBLATNW(:), ROBLONNW(:)
-      REAL    , ALLOCATABLE :: ROBLATSE(:), ROBLONSE(:)
+REAL_B    , ALLOCATABLE :: ROBLATNW(:), ROBLONNW(:)
+REAL_B    , ALLOCATABLE :: ROBLATSE(:), ROBLONSE(:)
 
 !     ------------------------------------------------------------------
-      END MODULE YOMDMOBA
+END MODULE YOMDMOBA

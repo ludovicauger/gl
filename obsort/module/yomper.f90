@@ -1,24 +1,28 @@
-      MODULE yomper
+MODULE yomper
 
-      USE parconst
+#include "tsmbkind.h"
 
-      implicit none
+USE parconst
 
-c..   Belongs to OBSORT
-c     (Sami Saarinen 22/9/1997)
 
-      INTEGER, allocatable :: PER_PROC(:,:)          ! 2 x NPROC
+IMPLICIT NONE
 
-      INTEGER, allocatable :: PER_TSLOT(:,:)         ! 2 x NUM_TIME_TSLOTS
-      INTEGER, allocatable :: PER_TSLOT_OBSTYPE(:,:) ! max_obstype x NUM_TIME_TSLOTS
-      INTEGER, allocatable :: PER_TSLOT_OBSTYPE_LOCAL(:,:) ! max_obstype x NUM_TIME_TSLOTS
 
-      INTEGER, allocatable :: TIME_SLOT_DATALEN(:,:) ! VNPROC x NUM_TIME_TSLOTS
-      INTEGER, allocatable :: TIME_SLOT_NOBS(:,:)    ! VNPROC x NUM_TIME_TSLOTS
+!..   Belongs to OBSORT
+!     (Sami Saarinen 22/9/1997)
 
-      INTEGER TIME_SLOT_YYYYMMDD(MAXTIME_SLOTS)
-      INTEGER TIME_SLOT_HHMMSS(MAXTIME_SLOTS)
-      INTEGER TIME_SLOT_WEIGHT(MAXTIME_SLOTS)
-      INTEGER TIME_SLOT_PART_CORNERS(4,MAXTIME_SLOTS)
-      
-      END MODULE yomper
+INTEGER_M, allocatable :: PER_PROC(:,:)          ! 2 x NPROC
+
+INTEGER_M, allocatable :: PER_TSLOT(:,:)         ! 2 x NUM_TIME_TSLOTS
+INTEGER_M, allocatable :: PER_TSLOT_OBSTYPE(:,:) ! max_obstype x NUM_TIME_TSLOTS
+INTEGER_M, allocatable :: PER_TSLOT_OBSTYPE_LOCAL(:,:) ! max_obstype x NUM_TIME_TSLOTS
+
+INTEGER_M, allocatable :: TIME_SLOT_DATALEN(:,:) ! VNPROC x NUM_TIME_TSLOTS
+INTEGER_M, allocatable :: TIME_SLOT_NOBS(:,:)    ! VNPROC x NUM_TIME_TSLOTS
+
+INTEGER_M :: TIME_SLOT_YYYYMMDD(MAXTIME_SLOTS)
+INTEGER_M :: TIME_SLOT_HHMMSS(MAXTIME_SLOTS)
+INTEGER_M :: TIME_SLOT_WEIGHT(MAXTIME_SLOTS)
+INTEGER_M :: TIME_SLOT_PART_CORNERS(4,MAXTIME_SLOTS)
+
+END MODULE yomper

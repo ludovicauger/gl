@@ -1,4 +1,4 @@
-      SUBROUTINE PRETS(KSET,PTS5)
+SUBROUTINE PRETS(KSET,PTS5)
 
 !**** PRETS  - PREPARATION FOR THE Ts
 
@@ -36,15 +36,27 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIMO  , ONLY : NMXLEN
-      USE YOMMVO   , ONLY : GOSTS    ,GOSTS5
-      USE YOMOBA   , ONLY : MAPOMM
-      USE YOMOBSET , ONLY : MLNSET   ,MABNOB
-      USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL
-     & PTS5    (NMXLEN          )
+USE YOMDIMO  , ONLY : NMXLEN
+USE YOMMVO   , ONLY : GOSTS    ,GOSTS5
+USE YOMOBA   , ONLY : MAPOMM
+USE YOMOBSET , ONLY : MLNSET   ,MABNOB
+USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSET
+
+
+REAL_B ::PTS5    (NMXLEN          )
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IABNOB, IPOSM, JOBS
+
 !*
 !-----------------------------------------------------------------------
 
@@ -54,28 +66,29 @@
 
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 
-      DO JOBS = 1,MLNSET(KSET)
-        IABNOB = MABNOB(JOBS,KSET)
-        IPOSM  = MAPOMM(IABNOB)
+DO JOBS = 1,MLNSET(KSET)
+  IABNOB = MABNOB(JOBS,KSET)
+  IPOSM  = MAPOMM(IABNOB)
 
 !*          1.1.1 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR
 !                 T AT THE SURFACE..............
 
-        IF (LTLINT .AND. LOBSTL) THEN
-          PTS5 (JOBS)=GOSTS5(IPOSM)
-        ELSE
-          PTS5 (JOBS)=GOSTS (IPOSM)
-        ENDIF
+  IF (LTLINT .AND. LOBSTL) THEN
+    PTS5 (JOBS)=GOSTS5(IPOSM)
+  ELSE
+    PTS5 (JOBS)=GOSTS (IPOSM)
+  ENDIF
 
 !*          1.2   CLOSE THE LOOP FOR EACH OBSERVATION
 
-      ENDDO
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE PRETS
+RETURN
+END SUBROUTINE PRETS
+
 

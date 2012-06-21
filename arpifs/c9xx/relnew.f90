@@ -1,18 +1,20 @@
-      SUBROUTINE RELNEW(LDITM,LDFIT,KPDG,PZR,PZM)
+SUBROUTINE RELNEW(LDITM,LDFIT,KPDG,PZR,PZM)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NFLEV    ,
-     &            NSMAX    ,NSEFRE   ,NSPEC2
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NQUAD    ,LELAM
-      USE YOMCST   , ONLY : RG
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
-     &            VBH      ,NBDYSZ   ,NSTTYP   ,NHTYP    ,RMUCEN   ,
-     &            RLOCEN   ,RSTRET   ,VP00     ,NGPTOTG
-      USE YOMLEG   , ONLY : RMU
-      USE YOMLAP   , ONLY : NSPINDX
-      USE PTRSPOR  , ONLY : XRNM     ,XREV
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
+            &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NFLEV    ,&
+            &NSMAX    ,NSEFRE   ,NSPEC2
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NQUAD    ,LELAM
+USE YOMCST   , ONLY : RG
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,&
+            &VBH      ,NBDYSZ   ,NSTTYP   ,NHTYP    ,RMUCEN   ,&
+            &RLOCEN   ,RSTRET   ,VP00     ,NGPTOTG
+USE YOMLEG   , ONLY : RMU
+USE YOMLAP   , ONLY : NSPINDX
+USE PTRSPOR  , ONLY : XRNM     ,XREV
 
 #ifdef DOC
 !**** *RELNEW*
@@ -69,187 +71,208 @@
 !        1 to NGPTOTG.
 
 #endif
-      IMPLICIT LOGICAL(L)
 
-      REAL PZR(KPDG),PZM(KPDG)
-      REAL ZXSNM(NSPEC2),ZW(NBDYSZ)
-      REAL ZSPEC(NSPEC2)
-      CHARACTER*16 CLNOMC
+IMPLICIT NONE
 
-      IREP=0
-      IARI=0
-      INUM=7
-      IMES=1
-      IARP=2
-      CLNOMC='Cadre.orog      '
-      ZEPS=1.E-6
 
-      LLFICP=.FALSE.
-      IXF= 1
-      INC= 1
-      ISH= 1
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPDG
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIT
+LOGICAL LDITM
+
+
+
+REAL_B :: PZR(KPDG),PZM(KPDG)
+REAL_B :: ZXSNM(NSPEC2),ZW(NBDYSZ)
+REAL_B :: ZSPEC(NSPEC2)
+CHARACTER*16 CLNOMC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IARI, IARP, IINF, ILONG, ILONGS, IMES, INC,&
+             &INDEX1, INDEX2, INDIK, INUM, IPOSEX, IPOSEXS, &
+             &IREP, IREPS, ISH, IXF, J, JJ, JS, JX, JY
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFICP, LLNOTF, LLNOTFS
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZEPS
+
+
+IREP=0
+IARI=0
+INUM=7
+IMES=1
+IARP=2
+CLNOMC='Cadre.orog      '
+ZEPS=1.E-6_JPRB
+
+LLFICP=.FALSE.
+IXF= 1
+INC= 1
+ISH= 1
 
 !     1. OPEN THE FILE AND CHECKS GEOMETRY.
 !        ----------------------------------
 
-      CALL FAITOU(IREP,INUM,.TRUE.,'Neworog','OLD',.TRUE.,.TRUE.,IMES,
-     &            IARP,IARI,CLNOMC)
+CALL FAITOU(IREP,INUM,.TRUE.,'Neworog','OLD',.TRUE.,.TRUE.,IMES,&
+            &IARP,IARI,CLNOMC)
 
-      IF (LELAM) THEN
+IF (LELAM) THEN
 ! ALADIN
-        IINF=-2
-        CALL CCHIEN(CLNOMC,INUM,IINF)
+  IINF=-2
+  CALL CCHIEN(CLNOMC,INUM,IINF)
 
-        IXF = NDLUX-NDLUN+1
-        INC = NDLON
-        ISH = NDLUN-1
-        IF (IINF.EQ.-3) THEN
-          INC = IXF
-          ISH = 0
-        ENDIF
-      ELSE
+  IXF = NDLUX-NDLUN+1
+  INC = NDLON
+  ISH = NDLUN-1
+  IF (IINF == -3) THEN
+    INC = IXF
+    ISH = 0
+  ENDIF
+ELSE
 ! ARPEGE
-        IINF=-1
-        CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,
-     &             NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &             NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
-      ENDIF
+  IINF=-1
+  CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGL,NDLON,&
+   &NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
+   &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLFICP,NULOUT)
+ENDIF
 
 !     2. READS AND TRANSFORMS OROGRAPHY.
 !        -------------------------------
 
-      IF (LELAM) THEN
+IF (LELAM) THEN
 ! ALADIN
-        CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
-        LLNOTF=IREP.EQ.0.AND.ILONG.EQ.0.AND.IPOSEX.EQ.0
-        IF (LLNOTF) THEN
-          CALL LFINFO(IREPS,INUM,'SPECSURFGEOPOTEN',ILONGS,IPOSEXS)
-          LLNOTFS=IREPS.EQ.0.AND.ILONGS.EQ.0.AND.IPOSEXS.EQ.0
-          IF (LLNOTFS) THEN
-            CALL ABOR1('RELNEW: NO OROGRAPHY AVAILABLE ')
-          ELSE
-            LDFIT=.FALSE.
-            CALL FACILE(IREP,INUM,'SPECSURF',1,'GEOPOTENTIEL',
-     &                  ZSPEC,.TRUE.)
-            DO J=1,NSEFRE
-              ZXSNM(NSPINDX(J))=ZSPEC(J)
-              XRNM(J)=ZXSNM(NSPINDX(J))/RG
-            ENDDO
-            CALL ESPEREESM(1,1,ZXSNM,ZW)
-            INDEX1 = 0
-            INDEX2 = 0
-            DO JY=NDGUN,NDGUX
-              DO JX=1,IXF
-                PZR(JX+INDEX1) = ZW(JX+1+ISH+INDEX2)/RG
-              ENDDO
-              INDEX1 = INDEX1 + IXF
-              INDEX2 = INDEX2 + INC + 3
-            ENDDO
-            DO JY=1,NDGL
-              DO JX=1,NDLON
-                XREV(JX+NSTAGP(JY))=ZW(JX+NSTAGP(JY))/RG
-              ENDDO
-            ENDDO
-          ENDIF
-        ELSE
-          CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
+  CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
+  LLNOTF=IREP == 0.AND.ILONG == 0.AND.IPOSEX == 0
+  IF (LLNOTF) THEN
+    CALL LFINFO(IREPS,INUM,'SPECSURFGEOPOTEN',ILONGS,IPOSEXS)
+    LLNOTFS=IREPS == 0.AND.ILONGS == 0.AND.IPOSEXS == 0
+    IF (LLNOTFS) THEN
+      CALL ABOR1('RELNEW: NO OROGRAPHY AVAILABLE ')
+    ELSE
+      LDFIT=.FALSE.
+      CALL FACILE(IREP,INUM,'SPECSURF',1,'GEOPOTENTIEL',ZSPEC,.TRUE.)
+      DO J=1,NSEFRE
+        ZXSNM(NSPINDX(J))=ZSPEC(J)
+        XRNM(J)=ZXSNM(NSPINDX(J))/RG
+      ENDDO
+      CALL ESPEREESM(1,1,ZXSNM,ZW)
+      INDEX1 = 0
+      INDEX2 = 0
+      DO JY=NDGUN,NDGUX
+        DO JX=1,IXF
+          PZR(JX+INDEX1) = ZW(JX+1+ISH+INDEX2)/RG
+        ENDDO
+        INDEX1 = INDEX1 + IXF
+        INDEX2 = INDEX2 + INC + 3
+      ENDDO
+      DO JY=1,NDGL
+        DO JX=1,NDLON
+          XREV(JX+NSTAGP(JY))=ZW(JX+NSTAGP(JY))/RG
+        ENDDO
+      ENDDO
+    ENDIF
+  ELSE
+    CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',ZW,.FALSE.)
 
-          INDEX1 = 0
-          INDEX2 = 0
-          DO JY=NDGUN,NDGUX
-            DO JX=1,IXF
-              PZR(JX+INDEX1) = ZW(JX+ISH+INDEX2)/RG
-            ENDDO
-            INDEX1 = INDEX1 + IXF
-            INDEX2 = INDEX2 + INC
-          ENDDO
-        ENDIF 
-      ELSE
+    INDEX1 = 0
+    INDEX2 = 0
+    DO JY=NDGUN,NDGUX
+      DO JX=1,IXF
+        PZR(JX+INDEX1) = ZW(JX+ISH+INDEX2)/RG
+      ENDDO
+      INDEX1 = INDEX1 + IXF
+      INDEX2 = INDEX2 + INC
+    ENDDO
+  ENDIF
+ELSE
 ! ARPEGE
-        CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
-        LLNOTF=IREP.EQ.0.AND.ILONG.EQ.0.AND.IPOSEX.EQ.0
-        IF (LLNOTF) THEN
-          CALL LFINFO(IREPS,INUM,'SPECSURFGEOPOTEN',ILONGS,IPOSEXS)
-          LLNOTFS=IREPS.EQ.0.AND.ILONGS.EQ.0.AND.IPOSEXS.EQ.0
-          IF (LLNOTFS) THEN
-            CALL ABOR1('RELNEW: NO OROGRAPHY AVAILABLE ')
-          ELSE
-            CALL FACILE(IREP,INUM,'SPECSURF',1,'GEOPOTENTIEL',
-     &                  ZSPEC,.TRUE.)
-            CALL SPREORD(1,ZSPEC,ZXSNM,.TRUE.)
-            DO JS=1,NSEFRE
-              ZXSNM(NSPINDX(JS))=ZXSNM(NSPINDX(JS))/RG
-              XRNM(JS)=ZXSNM(NSPINDX(JS))
-            ENDDO
-            CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
+  CALL LFINFO(IREP,INUM,'SURFGEOPOTENTIEL',ILONG,IPOSEX)
+  LLNOTF=IREP == 0.AND.ILONG == 0.AND.IPOSEX == 0
+  IF (LLNOTF) THEN
+    CALL LFINFO(IREPS,INUM,'SPECSURFGEOPOTEN',ILONGS,IPOSEXS)
+    LLNOTFS=IREPS == 0.AND.ILONGS == 0.AND.IPOSEXS == 0
+    IF (LLNOTFS) THEN
+      CALL ABOR1('RELNEW: NO OROGRAPHY AVAILABLE ')
+    ELSE
+      CALL FACILE(IREP,INUM,'SPECSURF',1,'GEOPOTENTIEL',ZSPEC,.TRUE.)
+      CALL SPREORD(1,ZSPEC,ZXSNM,.TRUE.)
+      DO JS=1,NSEFRE
+        ZXSNM(NSPINDX(JS))=ZXSNM(NSPINDX(JS))/RG
+        XRNM(JS)=ZXSNM(NSPINDX(JS))
+      ENDDO
+      CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
 
-            INDIK=0
-            DO JJ=1,NDGL
-              DO J=1,NLOEN(JJ)
-                INDIK=INDIK+1
-                PZR(INDIK)=XREV(J+NSTAGP(JJ))
-              ENDDO
-            ENDDO
-          ENDIF
-        ELSE
-          CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',PZR,.FALSE.)
+      INDIK=0
+      DO JJ=1,NDGL
+        DO J=1,NLOEN(JJ)
+          INDIK=INDIK+1
+          PZR(INDIK)=XREV(J+NSTAGP(JJ))
+        ENDDO
+      ENDDO
+    ENDIF
+  ELSE
+    CALL FACILE(IREP,INUM,'SURF',1,'GEOPOTENTIEL',PZR,.FALSE.)
 
-          INDIK=0
-          IF(LLFICP) INDIK=NLOEN(1)
-          DO JJ=1,NDGL
-            DO J=1,NLOEN(JJ)
-              INDIK=INDIK+1
-              XREV(J+NSTAGP(JJ))=PZR(INDIK)/RG
-            ENDDO
-          ENDDO
-          CALL REESPESM(1,1,ZXSNM,XREV)
-          DO JS=1,NSEFRE
-            XRNM(JS)=ZXSNM(NSPINDX(JS))
-          ENDDO
-          CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
-          INDIK=0
-          DO JJ=1,NDGL
-            DO J=1,NLOEN(JJ)
-              INDIK=INDIK+1
-              PZR(INDIK)=XREV(J+NSTAGP(JJ))
-            ENDDO
-          ENDDO
-        ENDIF
-      ENDIF
+    INDIK=0
+    IF(LLFICP) INDIK=NLOEN(1)
+    DO JJ=1,NDGL
+      DO J=1,NLOEN(JJ)
+        INDIK=INDIK+1
+        XREV(J+NSTAGP(JJ))=PZR(INDIK)/RG
+      ENDDO
+    ENDDO
+    CALL REESPESM(1,1,ZXSNM,XREV)
+    DO JS=1,NSEFRE
+      XRNM(JS)=ZXSNM(NSPINDX(JS))
+    ENDDO
+    CALL SPEREESM(1,1,ZXSNM,XREV,.FALSE.)
+    INDIK=0
+    DO JJ=1,NDGL
+      DO J=1,NLOEN(JJ)
+        INDIK=INDIK+1
+        PZR(INDIK)=XREV(J+NSTAGP(JJ))
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
 
 !     3. READS LAND-SEA MASK.
 !        --------------------
 
-      IF (LDITM) THEN
+IF (LDITM) THEN
 
-        IF (LELAM) THEN
+  IF (LELAM) THEN
 ! ALADIN
-          CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',ZW,.FALSE.)
+    CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',ZW,.FALSE.)
 
-          INDEX1 = 0
-          INDEX2 = 0
-          DO JY=NDGUN,NDGUX
-            DO JX=1,IXF
-              PZM(JX+INDEX1) = ZW(JX+ISH+INDEX2)
-            ENDDO
-            INDEX1 = INDEX1 + IXF
-            INDEX2 = INDEX2 + INC
-          ENDDO
-        ELSE
+    INDEX1 = 0
+    INDEX2 = 0
+    DO JY=NDGUN,NDGUX
+      DO JX=1,IXF
+        PZM(JX+INDEX1) = ZW(JX+ISH+INDEX2)
+      ENDDO
+      INDEX1 = INDEX1 + IXF
+      INDEX2 = INDEX2 + INC
+    ENDDO
+  ELSE
 ! ARPEGE
-          CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',PZM,.FALSE.)
-          IF (LLFICP) THEN
+    CALL FACILE(IREP,INUM,'SURF',1,'IND.TERREMER',PZM,.FALSE.)
+    IF (LLFICP) THEN
 !           * use of ZW as work array to write a vectorisable memory transfer.
 !             The number of transferred values is NGPTOTG, so ZW is correctly
 !             (over)dimensioned. Polar values have to be removed from PZM,
 !             and non polar values written from the first element of PZM.
-            ZW(1:NGPTOTG)=PZM(NLOEN(1)+1:NLOEN(1)+NGPTOTG)
-            PZM(1:NGPTOTG)=ZW(1:NGPTOTG)
-          ENDIF
-        ENDIF
+      ZW(1:NGPTOTG)=PZM(NLOEN(1)+1:NLOEN(1)+NGPTOTG)
+      PZM(1:NGPTOTG)=ZW(1:NGPTOTG)
+    ENDIF
+  ENDIF
 
-      ENDIF
+ENDIF
 
-      CALL FAIRME(IREP,INUM,'KEEP')
-      RETURN
-      END SUBROUTINE RELNEW
+CALL FAIRME(IREP,INUM,'KEEP')
+RETURN
+END SUBROUTINE RELNEW

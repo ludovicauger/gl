@@ -1,7 +1,7 @@
-      SUBROUTINE LAIDDI(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-     &                 ,KFLDN,KFLDX,KBUF
-     &                 ,PDLAT,PCLA,PDLO,KL0,LDTDLX,KDLX
-     &                 ,PXSL,PXF)
+SUBROUTINE LAIDDI(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
+                 &,KFLDN,KFLDX,KBUF &
+                 &,PDLAT,PCLA,PDLO,KL0,LDTDLX,KDLX &
+                 &,PXSL,PXF)
 
 #ifdef DOC
 !**** *LAIDDI  -  semi-LAgrangian scheme:
@@ -79,22 +79,57 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUF
+INTEGER_M :: KFLDN
+INTEGER_M :: KFLDX
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KPROMB
+INTEGER_M :: KSTART
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDTDLX
+
+
 
 !     INPUT:
-      REAL PDLAT (KPROMB,KFLEV)
-      REAL PCLA (KPROMB,KFLEV,2:4)
-      REAL PDLO (KPROMB,KFLEV,0:3)
-      INTEGER KL0(KPROMB,KFLEV,0:3)
-      INTEGER KDLX(KFLEV)
-      REAL PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+REAL_B :: PDLAT (KPROMB,KFLEV)
+REAL_B :: PCLA (KPROMB,KFLEV,2:4)
+REAL_B :: PDLO (KPROMB,KFLEV,0:3)
+INTEGER_M :: KL0(KPROMB,KFLEV,0:3)
+INTEGER_M :: KDLX(KFLEV)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 !     OUTPUT:
-      REAL PXF (KPROMB,KFLEV)
+REAL_B :: PXF (KPROMB,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: PD, Z11, Z12, Z21, Z22, ZCLA2, ZCLA3, ZCLA4,&
+          &ZDLAT, ZDLO, ZDLO1, ZDLO2, ZDLO3, ZVALLO, &
+          &ZVALLO1, ZVALLO2, ZVALLO3
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FCLO1
+REAL_B :: FCLO2
+REAL_B :: FCLO3
+REAL_B :: FCLO4
+
+
 !     FUNCTIONS:
-      FCLO1(PD)=-PD*(PD-1.)*(PD-2.)/6.
-      FCLO2(PD)= 0.5*(PD+1.)*(PD-2.)*(PD-1.)
-      FCLO3(PD)=-0.5*(PD+1.)*(PD-2.)* PD
-      FCLO4(PD)=PD*(PD-1.)*(PD+1.)/6.
+FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6._JPRB
+FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
+FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD
+FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)/6._JPRB
 
 !     ------------------------------------------------------------------
 
@@ -102,66 +137,67 @@
 !              ---------------
 
 
-      DO JLEV=1,KFLEV
+DO JLEV=1,KFLEV
 
-        IF (LDTDLX.AND.KDLX(JLEV).EQ.0) THEN
+  IF (LDTDLX.AND.KDLX(JLEV) == 0) THEN
 
 !        Useless interpolation (quantity later multiplied by 0).
-          DO JROF=KSTART,KPROF
-            PXF(JROF,JLEV)=0.
-          ENDDO
+    DO JROF=KSTART,KPROF
+      PXF(JROF,JLEV)=_ZERO_
+    ENDDO
 
-        ELSE
+  ELSE
 
-          DO JROF=KSTART,KPROF
+    DO JROF=KSTART,KPROF
 
-            ZDLAT =PDLAT(JROF,JLEV)
-            ZCLA2 =PCLA(JROF,JLEV,2)
-            ZCLA3 =PCLA(JROF,JLEV,3)
-            ZCLA4 =PCLA(JROF,JLEV,4)
+      ZDLAT =PDLAT(JROF,JLEV)
+      ZCLA2 =PCLA(JROF,JLEV,2)
+      ZCLA3 =PCLA(JROF,JLEV,3)
+      ZCLA4 =PCLA(JROF,JLEV,4)
 
-            ZDLO  =PDLO(JROF,JLEV,0)
-            ZDLO1 =PDLO(JROF,JLEV,1)
-            ZDLO2 =PDLO(JROF,JLEV,2)
-            ZDLO3 =PDLO(JROF,JLEV,3)
+      ZDLO  =PDLO(JROF,JLEV,0)
+      ZDLO1 =PDLO(JROF,JLEV,1)
+      ZDLO2 =PDLO(JROF,JLEV,2)
+      ZDLO3 =PDLO(JROF,JLEV,3)
 
-            Z11=PXSL(KL0(JROF,JLEV,1)+1) 
-            Z21=PXSL(KL0(JROF,JLEV,1)+2)
-            Z12=PXSL(KL0(JROF,JLEV,2)+1)
-            Z22=PXSL(KL0(JROF,JLEV,2)+2)        
+      Z11=PXSL(KL0(JROF,JLEV,1)+1)
+      Z21=PXSL(KL0(JROF,JLEV,1)+2)
+      Z12=PXSL(KL0(JROF,JLEV,2)+1)
+      Z22=PXSL(KL0(JROF,JLEV,2)+2)
 
 !        interpolation.
 
-            ZVALLO =PXSL(KL0(JROF,JLEV,0)+1) + ZDLO *
-     &       ( PXSL(KL0(JROF,JLEV,0)+2)-PXSL(KL0(JROF,JLEV,0)+1) )
-            ZVALLO1=PXSL(KL0(JROF,JLEV,1)  )
-     &       +FCLO2(ZDLO1)*
-     &       ( Z11-PXSL(KL0(JROF,JLEV,1)  ) )
-     &       +FCLO3(ZDLO1)*
-     &       ( Z21-PXSL(KL0(JROF,JLEV,1)  ) )
-     &       +FCLO4(ZDLO1)*
-     &       ( PXSL(KL0(JROF,JLEV,1)+3)-PXSL(KL0(JROF,JLEV,1)  ) )
-            ZVALLO2=PXSL(KL0(JROF,JLEV,2)  )
-     &       +FCLO2(ZDLO2)*
-     &       ( Z12-PXSL(KL0(JROF,JLEV,2)  ) )
-     &       +FCLO3(ZDLO2)*
-     &       ( Z22-PXSL(KL0(JROF,JLEV,2)  ) )
-     &       +FCLO4(ZDLO2)*
-     &       ( PXSL(KL0(JROF,JLEV,2)+3)-PXSL(KL0(JROF,JLEV,2)  ) )
-            ZVALLO3=PXSL(KL0(JROF,JLEV,3)+1) + ZDLO3*
-     &       ( PXSL(KL0(JROF,JLEV,3)+2)-PXSL(KL0(JROF,JLEV,3)+1) )
+      ZVALLO =PXSL(KL0(JROF,JLEV,0)+1) + ZDLO *&
+       &( PXSL(KL0(JROF,JLEV,0)+2)-PXSL(KL0(JROF,JLEV,0)+1) )
+      ZVALLO1=PXSL(KL0(JROF,JLEV,1)  )&
+       &+FCLO2(ZDLO1)*&
+       &( Z11-PXSL(KL0(JROF,JLEV,1)  ) )&
+       &+FCLO3(ZDLO1)*&
+       &( Z21-PXSL(KL0(JROF,JLEV,1)  ) )&
+       &+FCLO4(ZDLO1)*&
+       &( PXSL(KL0(JROF,JLEV,1)+3)-PXSL(KL0(JROF,JLEV,1)  ) )
+      ZVALLO2=PXSL(KL0(JROF,JLEV,2)  )&
+       &+FCLO2(ZDLO2)*&
+       &( Z12-PXSL(KL0(JROF,JLEV,2)  ) )&
+       &+FCLO3(ZDLO2)*&
+       &( Z22-PXSL(KL0(JROF,JLEV,2)  ) )&
+       &+FCLO4(ZDLO2)*&
+       &( PXSL(KL0(JROF,JLEV,2)+3)-PXSL(KL0(JROF,JLEV,2)  ) )
+      ZVALLO3=PXSL(KL0(JROF,JLEV,3)+1) + ZDLO3*&
+       &( PXSL(KL0(JROF,JLEV,3)+2)-PXSL(KL0(JROF,JLEV,3)+1) )
 
-            PXF(JROF,JLEV)= ZVALLO  + ZCLA2 * (ZVALLO1-ZVALLO )
-     &       + ZCLA3 * (ZVALLO2-ZVALLO )
-     &       + ZCLA4 * (ZVALLO3-ZVALLO )
+      PXF(JROF,JLEV)= ZVALLO  + ZCLA2 * (ZVALLO1-ZVALLO )&
+       &+ ZCLA3 * (ZVALLO2-ZVALLO )&
+       &+ ZCLA4 * (ZVALLO3-ZVALLO )
 
-          ENDDO
+    ENDDO
 
-        ENDIF
+  ENDIF
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE LAIDDI
+RETURN
+END SUBROUTINE LAIDDI
+
 
 

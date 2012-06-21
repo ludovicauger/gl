@@ -1,17 +1,19 @@
-      SUBROUTINE RDTLLCZ (KUNIT,PVEIG)
+SUBROUTINE RDTLLCZ (KUNIT,PVEIG)
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NSEFRE   ,NSPEC2G  ,NS3D     ,NS2D
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC
-      USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
-      USE YOMLAP   , ONLY : NSPINDXG
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
-      USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,
-     &            NSEC4    ,RSEC3    ,RSEC2
-      USE YOMMSC   , ONLY : NINTLEN
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMTAG   , ONLY : MTAGLCZ
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSEFRE   ,NSPEC2G  ,NS3D     ,NS2D
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC
+USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
+USE YOMLAP   , ONLY : NSPINDXG
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
+            &NSEC4    ,RSEC3    ,RSEC2
+USE YOMMSC   , ONLY : NINTLEN
+USE YOMMPI   , ONLY : MREALT
+USE YOMTAG   , ONLY : MTAGLCZ
 
 #ifdef DOC
 
@@ -57,122 +59,134 @@
 !        R Buizza : 96-06-05 Read file in GRIB format   
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KUNIT
+
+
 !     ------------------------------------------------------------------
-      INTEGER IGRIB(NSPEC2G)
-      REAL PVEIG(NVADIM)
+INTEGER_M :: IGRIB(NSPEC2G)
+REAL_B :: PVEIG(NVADIM)
 
-      REAL ZSPA3D(NFLEVG,NSEFRE,NS3D), ZSPA2D(NSEFRE,NS2D)
-      REAL ZSPVORG(NSPEC2G,NFLEVG)
-     &    ,ZSPDIVG(NSPEC2G,NFLEVG)
-     &    ,ZSPTG(NSPEC2G,NFLEVG)
-     &    ,ZSPQG(NSPEC2G,NFLEVG)
-     &    ,ZSPP0G(NSPEC2G)
-     &    ,ZFPDAT(NSPEC2G)
+REAL_B :: ZSPA3D(NFLEVG,NSEFRE,NS3D), ZSPA2D(NSEFRE,NS2D)
+REAL_B :: ZSPVORG(NSPEC2G,NFLEVG)&
+    &,ZSPDIVG(NSPEC2G,NFLEVG)&
+    &,ZSPTG(NSPEC2G,NFLEVG)&
+    &,ZSPQG(NSPEC2G,NFLEVG)&
+    &,ZSPP0G(NSPEC2G)&
+    &,ZFPDAT(NSPEC2G)
 
-      LOGICAL       :: LLFIRST=.TRUE.
+LOGICAL       :: LLFIRST=.TRUE.
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIME, IERR, IOMASTER, IRET, ISIZE, ITAG,&
+             &ITAG1, IWORD, JFIE, JLEV, JNM, JSP
+
 !     ------------------------------------------------------------------
 
 !     1. Read from file KUNIT written by NALAN1
 !     -------------------------------------------
 
-      IOMASTER=1
+IOMASTER=1
 
 !     1.1 Read record with informations
 
-      WRITE(NULOUT,'('' >> Sub RDTLLCZ <<'')')
-      WRITE(NULOUT,'('' - read from unit = '',I10)') KUNIT
+WRITE(NULOUT,'('' >> Sub RDTLLCZ <<'')')
+WRITE(NULOUT,'('' - read from unit = '',I10)') KUNIT
 
 !     1.2 Read a singular vector
 
 !     - vorticity
 
-      IF (MYPROC.EQ.IOMASTER) THEN
-        DO JLEV=1,NFLEVG
-          CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-          IF(IRET.EQ.0) THEN
+IF (MYPROC == IOMASTER) THEN
+  DO JLEV=1,NFLEVG
+    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
+    IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
-            CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,
-     &                  ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
-            DO JSP=1,NSPEC2G
-              ZSPVORG(JSP,JLEV)=ZFPDAT(JSP)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - VOR'')')
-            WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-            CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
-          ENDIF
-        ENDDO
+      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
+       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+      DO JSP=1,NSPEC2G
+        ZSPVORG(JSP,JLEV)=ZFPDAT(JSP)
+      ENDDO
+    ELSE
+      WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - VOR'')')
+      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
+      CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
+    ENDIF
+  ENDDO
 
 !     - divergence
 
-        DO JLEV=1,NFLEVG
-          CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-          IF(IRET.EQ.0) THEN
+  DO JLEV=1,NFLEVG
+    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
+    IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
-            CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,
-     &                  ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
-            DO JSP=1,NSPEC2G
-              ZSPDIVG(JSP,JLEV)=ZFPDAT(JSP)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - DIV'')')
-            WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-            CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
-          ENDIF
-        ENDDO
+      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
+       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+      DO JSP=1,NSPEC2G
+        ZSPDIVG(JSP,JLEV)=ZFPDAT(JSP)
+      ENDDO
+    ELSE
+      WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - DIV'')')
+      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
+      CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
+    ENDIF
+  ENDDO
 
 !     - temperature
 
-        DO JLEV=1,NFLEVG
-          CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-          IF(IRET.EQ.0) THEN
+  DO JLEV=1,NFLEVG
+    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
+    IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
-            CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,
-     &                  ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
-            DO JSP=1,NSPEC2G
-              ZSPTG(JSP,JLEV)=ZFPDAT(JSP)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - T'')')
-            WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-            CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
-          ENDIF
-        ENDDO
+      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
+       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+      DO JSP=1,NSPEC2G
+        ZSPTG(JSP,JLEV)=ZFPDAT(JSP)
+      ENDDO
+    ELSE
+      WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - T'')')
+      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
+      CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
+    ENDIF
+  ENDDO
 
 !     - ln(surface pressure)
 
-        CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-        IF(IRET.EQ.0) THEN
+  CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
+  IF(IRET == 0) THEN
 !         CALL GRSVCK(0)
-          CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,
-     &                ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
-          DO JSP=1,NSPEC2G
-            ZSPP0G(JSP)=ZFPDAT(JSP)
-          ENDDO
-        ELSE
-          WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - ln(sp)'')')
-          WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-          CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
-        ENDIF
+    CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
+     &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+    DO JSP=1,NSPEC2G
+      ZSPP0G(JSP)=ZFPDAT(JSP)
+    ENDDO
+  ELSE
+    WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - ln(sp)'')')
+    WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
+    CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
+  ENDIF
 
 !     - specific humidity
 
-        DO JLEV=1,NFLEVG
-          CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-          IF(IRET.EQ.0) THEN
+  DO JLEV=1,NFLEVG
+    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
+    IF(IRET == 0) THEN
 !           CALL GRSVCK(0)
-            CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,
-     &                  ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
-            DO JSP=1,NSPEC2G
-              ZSPQG(JSP,JLEV)=ZFPDAT(JSP)
-            ENDDO
-          ELSE
-            WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - Q'')')
-            WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-            CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
-          ENDIF
-        ENDDO
+      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
+       &ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)
+      DO JSP=1,NSPEC2G
+        ZSPQG(JSP,JLEV)=ZFPDAT(JSP)
+      ENDDO
+    ELSE
+      WRITE(NULOUT,'('' >> RDTLLCZ: PBGRIB ERROR - Q'')')
+      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
+      CALL ABOR1('RDTLLCZ: PBGRIB ERROR')
+    ENDIF
+  ENDDO
 
 !     Control
 
@@ -184,69 +198,69 @@
 
 !     2. From Ensemble format to Lanczos ifs format
 
-        DO JLEV=1,NFLEVG
-          DO JSP=1,NSEFRE
-            ZSPA3D(JLEV,JSP,1)=ZSPVORG(NSPINDXG(JSP),JLEV)
-            ZSPA3D(JLEV,JSP,2)=ZSPDIVG(NSPINDXG(JSP),JLEV)
-            ZSPA3D(JLEV,JSP,3)=ZSPTG  (NSPINDXG(JSP),JLEV)
-            ZSPA3D(JLEV,JSP,4)=ZSPQG  (NSPINDXG(JSP),JLEV)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVG
+    DO JSP=1,NSEFRE
+      ZSPA3D(JLEV,JSP,1)=ZSPVORG(NSPINDXG(JSP),JLEV)
+      ZSPA3D(JLEV,JSP,2)=ZSPDIVG(NSPINDXG(JSP),JLEV)
+      ZSPA3D(JLEV,JSP,3)=ZSPTG  (NSPINDXG(JSP),JLEV)
+      ZSPA3D(JLEV,JSP,4)=ZSPQG  (NSPINDXG(JSP),JLEV)
+    ENDDO
+  ENDDO
 
-        DO JSP=1,NSEFRE
-          ZSPA2D(JSP,1)=ZSPP0G(NSPINDXG(JSP))
-        ENDDO
+  DO JSP=1,NSEFRE
+    ZSPA2D(JSP,1)=ZSPP0G(NSPINDXG(JSP))
+  ENDDO
 !     -----------------------------------------------------------------
 
 !     3. Inverse of the decomposition of the state vector PVEIG into 
 !        3D fields (ZSPA3D) and 2D field (ZSPA2D)
 
-        IDIME=0
-        DO JFIE=1,NS3D
-          IF(NVA3D(JFIE).EQ.1) THEN
-            DO JNM=1,NSEFRE
-              DO JLEV=1,NFLEVG
-                IDIME=IDIME+1
-                PVEIG(IDIME)=ZSPA3D(JLEV,JNM,JFIE)
-              ENDDO
-            ENDDO
-          ENDIF
+  IDIME=0
+  DO JFIE=1,NS3D
+    IF(NVA3D(JFIE) == 1) THEN
+      DO JNM=1,NSEFRE
+        DO JLEV=1,NFLEVG
+          IDIME=IDIME+1
+          PVEIG(IDIME)=ZSPA3D(JLEV,JNM,JFIE)
         ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
 
-        DO JFIE=1,NS2D
-          IF(NVA2D(JFIE).EQ.1) THEN
-            DO JNM=1,NSEFRE
-              IDIME=IDIME+1
-              PVEIG(IDIME)=ZSPA2D(JNM,JFIE)
-            ENDDO
-          ENDIF
-        ENDDO
+  DO JFIE=1,NS2D
+    IF(NVA2D(JFIE) == 1) THEN
+      DO JNM=1,NSEFRE
+        IDIME=IDIME+1
+        PVEIG(IDIME)=ZSPA2D(JNM,JFIE)
+      ENDDO
+    ENDIF
+  ENDDO
 
-        IF(IDIME.NE.NVADIM) THEN
-          WRITE(NULOUT,'('' >> ERROR RDTLLCZ IDIME.NE.NVADIM'')')
-          CALL ABOR1('RDTLLCZ: ABOR1 CALLED')
-        ENDIF
-      ENDIF
+  IF(IDIME /= NVADIM) THEN
+    WRITE(NULOUT,'('' >> ERROR RDTLLCZ IDIME /= NVADIM'')')
+    CALL ABOR1('RDTLLCZ: ABOR1 CALLED')
+  ENDIF
+ENDIF
 
 !     Communicate NSEC1 to other PE's. AT the moment only NSEC1 is
 !     used, and it has the hard coded dimension of 100 !!!
 
-      IF (LLFIRST) THEN
-        ITAG=MTAGLCZ
-        CALL COMMINT(NSEC1,100,IOMASTER,ITAG)
-        LLFIRST=.FALSE.
-      ENDIF
+IF (LLFIRST) THEN
+  ITAG=MTAGLCZ
+  CALL COMMINT(NSEC1,100,IOMASTER,ITAG)
+  LLFIRST=.FALSE.
+ENDIF
 
 !     -----------------------------------------------------------------
 
 !*    4.    Message pass PVEIG
 
-      IF (NPROC.GT.1) THEN
-        ITAG1=MTAGLCZ+1
-        CALL COMMREAL(PVEIG,NVADIM,IOMASTER,ITAG1)
-      ENDIF
+IF (NPROC > 1) THEN
+  ITAG1=MTAGLCZ+1
+  CALL COMMREAL(PVEIG,NVADIM,IOMASTER,ITAG1)
+ENDIF
 
 
 !     -----------------------------------------------------------------
-      RETURN
-      END SUBROUTINE RDTLLCZ
+RETURN
+END SUBROUTINE RDTLLCZ

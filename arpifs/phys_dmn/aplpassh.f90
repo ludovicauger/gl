@@ -1,11 +1,11 @@
 ! -------------------------------------------------------------
-      SUBROUTINE APLPASSH (KIDIA,KFDIA,KLON,KLEV,
+SUBROUTINE APLPASSH (KIDIA,KFDIA,KLON,KLEV,&
 ! -------------------------------------------------------------
 ! - INPUT 
-     &                     PAPRS, PQ,
-     &                     PSNS, PTS, PWS, PITM, PVEG, 
+                     &PAPRS, PQ,&
+                     &PSNS, PTS, PWS, PITM, PVEG, &
 ! - OUTPUT
-     &                     PQS)
+                     &PQS)
 
 !**** *APLPASSH* - COMPUTATION OF SURFACE SPECIFIC HUMIDITY
 
@@ -94,14 +94,26 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMPHY   , ONLY : LNEIGE
-      USE YOMCST   , ONLY : RPI      ,RV       ,RCPV     ,RETV     ,
-     &            RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,
-     &            RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,
-     &            RGAMS    ,RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY1  , ONLY : WCRIN    ,WSMX
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY   , ONLY : LNEIGE
+USE YOMCST   , ONLY : RPI      ,RV       ,RCPV     ,RETV     ,&
+            &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
+            &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+            &RGAMS    ,RALPD    ,RBETD    ,RGAMD
+USE YOMPHY1  , ONLY : WCRIN    ,WSMX
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+
 !     ------------------------------------------------------------------
 
 
@@ -109,11 +121,11 @@
 !     ------------------------------------------------------------------
 !     DECLARATION OF THE ARGUMENTS
 
-      REAL PAPRS(KLON,0:KLEV)
-      REAL PQ (KLON,KLEV)
+REAL_B :: PAPRS(KLON,0:KLEV)
+REAL_B :: PQ (KLON,KLEV)
 
-      REAL PTS(KLON) ,PSNS(KLON)  ,PQS(KLON),
-     &     PWS(KLON) ,PITM(KLON)  ,PVEG(KLON)
+REAL_B :: PTS(KLON) ,PSNS(KLON)  ,PQS(KLON),&
+     &PWS(KLON) ,PITM(KLON)  ,PVEG(KLON)
 
 ! - TEMPORARY 1D FIELD
 
@@ -122,8 +134,15 @@
 ! ZQSATS    : SPECIFIC HUMIDITY OF SATURATION AT THE SURFACE.
 ! ZWSMX     : MAXIMUM CONTENT OF THE SURFACE RESERVOIR.
 
-      REAL ZNEIJ(KLON), ZDELT(KLON), ZESP(KLON), ZQSATS(KLON),
-     &     ZHU(KLON) , ZHQ(KLON)  , ZWSMX(KLON)
+REAL_B :: ZNEIJ(KLON), ZDELT(KLON), ZESP(KLON), ZQSATS(KLON),&
+     &ZHU(KLON) , ZHQ(KLON)  , ZWSMX(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDEW, ZEW
+
 
 !     ------------------------------------------------------------------
 #include "fcttrm.h"
@@ -132,50 +151,51 @@
 !     -------------------------------------------------------------------
 !      - COMPUTATION OF SURFACE SPECIFIC HUMIDITY
 !     -------------------------------------------------------------------
-      DO JLON=KIDIA,KFDIA
+DO JLON=KIDIA,KFDIA
 
 !     SETTING TO A CONSTANT VALUE THE MAXIMUM CONTENT OF THE
 !     SURFACE WATER RESERVOIR (HYPER-SIMPLIFIED SOIL PHYSICS).
 
-        ZWSMX(JLON)=WSMX
+  ZWSMX(JLON)=WSMX
 
 !     COMPUTATIONS CONCERNING THE PRESENCE OR ABSENCE OF SNOW ON GROUND.
 
 
-        IF (LNEIGE) THEN
-          ZDELT(JLON)=MAX(0.,SIGN(1.,RTT-PTS(JLON)))
-          ZNEIJ(JLON)=PITM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
-        ELSE
-          ZDELT(JLON)=0.
-          ZNEIJ(JLON)=0.
-        ENDIF
+  IF (LNEIGE) THEN
+    ZDELT(JLON)=MAX(_ZERO_,SIGN(_ONE_,RTT-PTS(JLON)))
+    ZNEIJ(JLON)=PITM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
+  ELSE
+    ZDELT(JLON)=_ZERO_
+    ZNEIJ(JLON)=_ZERO_
+  ENDIF
 
 
 !     SATURATION CALCULATION WITH CALL TO DEFINED FUNCTIONS.
 
-        ZEW= FOEW (PTS(JLON),ZDELT(JLON))
-        ZESP(JLON)=ZEW/PAPRS(JLON,KLEV)
+  ZEW= FOEW (PTS(JLON),ZDELT(JLON))
+  ZESP(JLON)=ZEW/PAPRS(JLON,KLEV)
 
-        ZQSATS(JLON)= FOQS (ZESP(JLON))
+  ZQSATS(JLON)= FOQS (ZESP(JLON))
 
 
 !     COMPUTATIONS CONCERNING SURFACE HUMIDITY.
 
-        ZHU(JLON)=1.+PITM(JLON)*(1.-ZNEIJ(JLON))*(0.5*(1.-COS(RPI
-     &   *PWS(JLON)/ZWSMX(JLON)))-1.)
-        ZHQ(JLON)=(1.-ZHU(JLON))*PVEG(JLON)
+  ZHU(JLON)=_ONE_+PITM(JLON)*(_ONE_-ZNEIJ(JLON))*(_HALF_*(_ONE_-COS(RPI &
+   &*PWS(JLON)/ZWSMX(JLON)))-_ONE_)
+  ZHQ(JLON)=(_ONE_-ZHU(JLON))*PVEG(JLON)
 
-        ZDEW=MAX(0.,SIGN(1.,PQ(JLON,KLEV)-ZQSATS(JLON)))
+  ZDEW=MAX(_ZERO_,SIGN(_ONE_,PQ(JLON,KLEV)-ZQSATS(JLON)))
 
-        ZHU(JLON)=ZHU(JLON)+ZDEW*ZHQ(JLON)
-        ZHQ(JLON)=ZHQ(JLON)-ZDEW*ZHQ(JLON)
-        PQS(JLON)=ZHU(JLON)*ZQSATS(JLON)+ZHQ(JLON)*PQ(JLON,KLEV)
+  ZHU(JLON)=ZHU(JLON)+ZDEW*ZHQ(JLON)
+  ZHQ(JLON)=ZHQ(JLON)-ZDEW*ZHQ(JLON)
+  PQS(JLON)=ZHU(JLON)*ZQSATS(JLON)+ZHQ(JLON)*PQ(JLON,KLEV)
 
-      ENDDO
+ENDDO
 
 !*
-      RETURN
-      END SUBROUTINE APLPASSH
-      
-      
+RETURN
+END SUBROUTINE APLPASSH
+
+
+
 

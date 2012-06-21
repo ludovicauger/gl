@@ -1,8 +1,10 @@
-      SUBROUTINE SUBFPOS
+SUBROUTINE SUBFPOS
 
 
-      USE YOMDYN   , ONLY : NDLNPR
-      USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
+#include "tsmbkind.h"
+
+USE YOMDYN   , ONLY : NDLNPR
+USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
 
 #ifdef DOC
 
@@ -63,35 +65,37 @@
 !*       1. INITIALIZE MODULE YOMFPF
 !           ------------------------
 
-      CALL SUFPF
+
+IMPLICIT NONE
+CALL SUFPF
 
 !*       2. INITIALIZE MODULE YOMFPOP
 !           -------------------------
 
-      CALL SUFPOPH
+CALL SUFPOPH
 
 !*       3. INITIALIZE MODULE YOMFPSC2
 !           --------------------------
 
-      CALL SUFPSC2
+CALL SUFPSC2
 
 !*       4. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMAFPDS, YOMFPTR2
 !           --------------------------------------------------------
 
-      CALL SURFPDS
-      CALL SUWFPDS
-      CALL SUAFPDS
-      CALL SUFPTR2
+CALL SURFPDS
+CALL SUWFPDS
+CALL SUAFPDS
+CALL SUFPTR2
 
 !*       5. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS
 !           --------------------------------------------------
 
-      CALL SUFPIOS
+CALL SUFPIOS
 
 !     Temporarily : 
-      IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR.NE.1)) THEN
-        CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !!')
-      ENDIF
+IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR /= 1)) THEN
+  CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !!')
+ENDIF
 
-      RETURN
-      END SUBROUTINE SUBFPOS
+RETURN
+END SUBROUTINE SUBFPOS

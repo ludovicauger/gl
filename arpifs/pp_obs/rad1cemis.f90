@@ -1,6 +1,6 @@
-      SUBROUTINE RAD1CEMIS( KCURPO,ISSIOB,PANGL,ZANGL,
-     &            ZUF5,ZVF5,ZLS5,ZTS5,ZSN5,ZWS5)
- 
+SUBROUTINE RAD1CEMIS( KCURPO,ISSIOB,PANGL,ZANGL,&
+            &ZUF5,ZVF5,ZLS5,ZTS5,ZSN5,ZWS5)
+
 
 ! ROUTINE.
 ! --------
@@ -37,94 +37,116 @@
 ! -------
 ! Tony McNally (aug 98) 
 
-      USE YOMOBA   , ONLY : ROBSAR
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
-      USE YOMCMBDY , ONLY : NCMFBL   ,NCMPPP   ,NCMTORB ,
-     &            NCMFOE   ,NCMPER   ,NCMRBLN  ,NCMTORB
-      USE YOMDIMO  , ONLY : NMXTCH
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      REAL ZEMIS(NMXTCH)
+#include "tsmbkind.h"
+
+USE YOMOBA   , ONLY : ROBSAR
+USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
+USE YOMCMBDY , ONLY : NCMFBL   ,NCMPPP   ,NCMTORB ,&
+            &NCMFOE   ,NCMPER   ,NCMRBLN  ,NCMTORB
+USE YOMDIMO  , ONLY : NMXTCH
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: ISSIOB
+INTEGER_M :: KCURPO
+
+!     DUMMY REAL SCALARS
+REAL_B :: PANGL
+REAL_B :: ZANGL
+REAL_B :: ZLS5
+REAL_B :: ZSN5
+REAL_B :: ZTS5
+REAL_B :: ZUF5
+REAL_B :: ZVF5
+REAL_B :: ZWS5
+
+REAL_B :: ZEMIS(NMXTCH)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBLN, ILEV, IND, INLV, INN, IPOS, JNLV
+
 
 #include "fcobs.h"
 
-             IF (ISSIOB.EQ.1.OR.
-     &           ISSIOB.EQ.3.OR.
-     &           ISSIOB.EQ.4) THEN
+IF (ISSIOB == 1.OR.ISSIOB == 3.OR.ISSIOB == 4) THEN
 
-               CALL EMIS_MW(ISSIOB,
-     &                       PANGL,
-     &                       ZANGL,
-     &                        ZUF5,
-     &                        ZVF5,
-     &                        ZLS5,
-     &                        ZTS5,
-     &                        ZSN5,
-     &                        ZWS5,
-     &                        ZEMIS    )
+  CALL EMIS_MW(ISSIOB,&
+   &PANGL,&
+   &ZANGL,&
+   &ZUF5,&
+   &ZVF5,&
+   &ZLS5,&
+   &ZTS5,&
+   &ZSN5,&
+   &ZWS5,&
+   &ZEMIS    )
 
-             ELSE IF (ISSIOB.EQ.0) THEN
+ELSEIF (ISSIOB == 0) THEN
 
-               CALL EMIS_IR(ISSIOB,
-     &                       PANGL,
-     &                       ZANGL,
-     &                        ZUF5,
-     &                        ZVF5,
-     &                        ZLS5,
-     &                        ZTS5,
-     &                        ZSN5,
-     &                        ZWS5,
-     &                        ZEMIS    )
+  CALL EMIS_IR(ISSIOB,&
+   &PANGL,&
+   &ZANGL,&
+   &ZUF5,&
+   &ZVF5,&
+   &ZLS5,&
+   &ZTS5,&
+   &ZSN5,&
+   &ZWS5,&
+   &ZEMIS    )
 
-             ELSE
+ELSE
 
-               CALL ABOR1('UNRECOGNIZED SENSOR INDICATOR')
+  CALL ABOR1('UNRECOGNIZED SENSOR INDICATOR')
 
-             ENDIF
+ENDIF
 
-      INLV = INTREA(ROBSAR(KCURPO+NCMNLV))
-      IPOS = KCURPO + INTREA(ROBSAR(KCURPO+NCMHLN))
-      IBLN = INTREA(ROBSAR(KCURPO+NCMBLN))
+INLV = INTREA(ROBSAR(KCURPO+NCMNLV))
+IPOS = KCURPO + INTREA(ROBSAR(KCURPO+NCMHLN))
+IBLN = INTREA(ROBSAR(KCURPO+NCMBLN))
 
-      DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
-        ILEV = IPOS+(JNLV-1)*IBLN       !start position for body
-        IND = AINT(ROBSAR(ILEV+NCMPPP)) !chan # from body
+DO JNLV = 1,INLV                  !loop over all body entries (20ir/4mw)
+  ILEV = IPOS+(JNLV-1)*IBLN       !start position for body
+  IND = AINT(ROBSAR(ILEV+NCMPPP)) !chan # from body
 
-        IF(ISSIOB.EQ.0)THEN !HIRS
+  IF(ISSIOB == 0)THEN !HIRS
 
-          DO INN = 1,20 
-            IF(INN.EQ.IND) THEN !chan # eq chan # from body
-              ROBSAR(ILEV+NCMPER) = ZEMIS(INN)
-            ENDIF
-          ENDDO
+    DO INN = 1,20
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMPER) = ZEMIS(INN)
+      ENDIF
+    ENDDO
 
-        ELSE IF(ISSIOB.EQ.1)THEN !MSU
+  ELSEIF(ISSIOB == 1)THEN !MSU
 
-          DO INN = 1,4  
-            IF(INN.EQ.IND) THEN !chan # eq chan # from body
-              ROBSAR(ILEV+NCMPER) = ZEMIS(INN+20)
-            ENDIF
-          ENDDO
+    DO INN = 1,4
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMPER) = ZEMIS(INN+20)
+      ENDIF
+    ENDDO
 
-        ELSE IF(ISSIOB.EQ.3)THEN !AMSU-A
+  ELSEIF(ISSIOB == 3)THEN !AMSU-A
 
-          DO INN = 1,15
-            IF(INN.EQ.IND) THEN !chan # eq chan # from body
-              ROBSAR(ILEV+NCMPER) = ZEMIS(INN+27)
-            ENDIF
-          ENDDO
+    DO INN = 1,15
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMPER) = ZEMIS(INN+27)
+      ENDIF
+    ENDDO
 
-        ELSE IF(ISSIOB.EQ.4)THEN !AMSU-B
+  ELSEIF(ISSIOB == 4)THEN !AMSU-B
 
-          DO INN = 1,5
-            IF(INN.EQ.IND) THEN !chan # eq chan # from body
-              ROBSAR(ILEV+NCMPER) = ZEMIS(INN+42)
-            ENDIF
-          ENDDO
+    DO INN = 1,5
+      IF(INN == IND) THEN !chan # eq chan # from body
+        ROBSAR(ILEV+NCMPER) = ZEMIS(INN+42)
+      ENDIF
+    ENDDO
 
 
-        ENDIF
+  ENDIF
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END
+RETURN
+END SUBROUTINE RAD1CEMIS

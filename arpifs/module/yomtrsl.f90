@@ -1,7 +1,11 @@
-      MODULE YOMTRSL
+MODULE YOMTRSL
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !   -----------------------------------------------------------------
 
@@ -17,11 +21,11 @@
 !    NSTAGTSLB(NDGSA:NDGEN)       : start adresses for packets within buffer
 !                                   for 3D fields
 
-      INTEGER NLENGTSLB 
-      INTEGER NTRSLTYPE 
+INTEGER_M :: NLENGTSLB
+INTEGER_M :: NTRSLTYPE
 
-      REAL,ALLOCATABLE:: TRAJSL(:,:) 
-      INTEGER,ALLOCATABLE:: NSTAGTSLB(:) 
+REAL_B,ALLOCATABLE:: TRAJSL(:,:)
+INTEGER_M,ALLOCATABLE:: NSTAGTSLB(:)
 
 !   ----------------------------------------------------------------
-      END MODULE YOMTRSL
+END MODULE YOMTRSL

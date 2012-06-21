@@ -1,38 +1,43 @@
-      SUBROUTINE include_file(log_io,io,filename)
-      implicit none
-      integer, intent(in)       :: log_io,io
-      character*(*), intent(in) :: filename
+SUBROUTINE include_file(log_io,io,filename)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, intent(in)       :: log_io,io
+character*(*), intent(in) :: filename
 ! === END OF INTERFACE BLOCK ===
-      integer unitno
-      logical file_exist
-      character*80 textline
+INTEGER_M :: unitno
+logical file_exist
+character*80 textline
 
-      inquire(file=filename,exist=file_exist)
+inquire(file=filename,exist=file_exist)
 
-      if (file_exist) then
+if (file_exist) then
 
-         unitno = io + 1
-         write(log_io,*)"Including file "//trim(adjustl(filename))
-         open(unitno,file=filename,status='old')
-         do
-            read(unitno,'(a)',end=99) textline
-            write(io,'(a)') trim(textline)
-         enddo
- 99      continue
-         close(unitno)
+  unitno = io + 1
+  write(log_io,*)"Including file "//trim(adjustl(filename))
+  open(unitno,file=filename,status='old')
+  do
+    read(unitno,'(a)',end=99) textline
+    write(io,'(a)') trim(textline)
+  enddo
+  99 continue
+  close(unitno)
 
-      else
+else
 
-         write(log_io,*)
-     $        '*** Include file "'//trim(adjustl(filename))//
-     $        '" does not exist'
-         write(io,'(a)')
-     $        '% Include file "'//trim(adjustl(filename))//
-     $        '" does not exist'
-      endif
+  write(log_io,*)&
+   &'*** Include file "'//trim(adjustl(filename))//&
+   &'" does not exist'
+  write(io,'(a)')&
+   &'% Include file "'//trim(adjustl(filename))//&
+   &'" does not exist'
+endif
 
-      END SUBROUTINE include_file
-      
+END SUBROUTINE include_file
+
+
 
 
 

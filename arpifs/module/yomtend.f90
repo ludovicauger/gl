@@ -1,7 +1,11 @@
-      MODULE YOMTEND
+MODULE YOMTEND
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ----------------------------------------------------------------
 
@@ -14,10 +18,10 @@
 !    NTNDPNT    : Pointer to start of the NPROMA grid points being
 !                 updated among the NGPTOT grid points on the processor.
 
-      REAL,ALLOCATABLE:: GTENDU(:,:) 
-      REAL,ALLOCATABLE:: GTENDV(:,:) 
-      REAL,ALLOCATABLE:: GTENDT(:,:) 
-      REAL,ALLOCATABLE:: GTNDPS(:) 
+REAL_B,ALLOCATABLE:: GTENDU(:,:)
+REAL_B,ALLOCATABLE:: GTENDV(:,:)
+REAL_B,ALLOCATABLE:: GTENDT(:,:)
+REAL_B,ALLOCATABLE:: GTNDPS(:)
 
-      INTEGER NTNDPNT 
-      END MODULE YOMTEND
+INTEGER_M :: NTNDPNT
+END MODULE YOMTEND

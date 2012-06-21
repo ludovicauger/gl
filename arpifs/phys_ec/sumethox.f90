@@ -1,4 +1,4 @@
-      SUBROUTINE SUMETHOX
+SUBROUTINE SUMETHOX
 
 
 !**** *SUCLDP*   - INITIALIZE MODULE YOEMETH CONTROLLING *METHOX*
@@ -42,24 +42,28 @@
 !        ORIGINAL : 98-04-07
 !     ------------------------------------------------------------------
 
-      USE YOEMETH   , ONLY : RALPHA1 ,RALPHA2  ,RQLIM   ,
-     &             RPBOTOX,  RPBOTPH ,RPTOPOX  ,RPTOPPH ,
-     &             RALPHA3,  RLOGPPH
+#include "tsmbkind.h"
+
+USE YOEMETH   , ONLY : RALPHA1 ,RALPHA2  ,RQLIM   ,&
+             &RPBOTOX,  RPBOTPH ,RPTOPOX  ,RPTOPPH ,&
+             &RALPHA3,  RLOGPPH
 
 !*       1.    SET VALUES
 !              ----------
 
-      RALPHA1=(19.*LOG(10.))/(LOG(20.)**4)
-      RALPHA2=LOG(1./3.+0.01)
-      RQLIM=3.75E-6
-      RPBOTOX=10000.
-      RPBOTPH=20.
-      RPTOPOX=50.
-      RPTOPPH=0.1
-      RALPHA3=0.5*(LOG(100.)+RALPHA2)
-      RLOGPPH=LOG(RPTOPPH/RPBOTPH)
+
+IMPLICIT NONE
+RALPHA1=(19._JPRB*LOG(10._JPRB))/(LOG(20._JPRB)**4)
+RALPHA2=LOG(_ONE_/3._JPRB+0.01_JPRB)
+RQLIM=3.75E-6_JPRB
+RPBOTOX=10000._JPRB
+RPBOTPH=20._JPRB
+RPTOPOX=50._JPRB
+RPTOPPH=0.1_JPRB
+RALPHA3=_HALF_*(LOG(100._JPRB)+RALPHA2)
+RLOGPPH=LOG(RPTOPPH/RPBOTPH)
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUMETHOX
+RETURN
+END SUBROUTINE SUMETHOX

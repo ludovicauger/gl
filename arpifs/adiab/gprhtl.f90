@@ -1,6 +1,6 @@
-      SUBROUTINE GPRHTL(KPROMA,KSTART,KPROF,KFLEV
-     &                 ,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH
-     &                 ,PES5,PRESF5,PQ5,PT5)
+SUBROUTINE GPRHTL(KPROMA,KSTART,KPROF,KFLEV &
+                 &,PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH &
+                 &,PES5,PRESF5,PQ5,PT5)
 
 !**** *GPRHTL* - COMPUTES ES AND RH FROM T AND Q - TANGENT LINEAR
 
@@ -58,27 +58,50 @@
 !        ORIGINAL : 91-01-10
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,
-     &            RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,
-     &            RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,
-     &            RALPD    ,RBETD    ,RGAMD
-      USE YOMPHY   , ONLY : LNEIGE
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-      USE YOMCT0B  , ONLY : LECMWF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
+            &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+            &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+            &RALPD    ,RBETD    ,RGAMD
+USE YOMPHY   , ONLY : LNEIGE
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+USE YOMCT0B  , ONLY : LECMWF
 
-      REAL PQ(KPROMA,KFLEV)
-      REAL PT(KPROMA,KFLEV)
-      REAL PRESF(KPROMA,KFLEV)
-      REAL PES(KPROMA,KFLEV)
-      REAL PRH(KPROMA,KFLEV)
-      REAL PES5(KPROMA,KFLEV)
-      REAL PQ5(KPROMA,KFLEV)
-      REAL PT5(KPROMA,KFLEV)
-      REAL PRESF5(KPROMA,KFLEV)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY REAL SCALARS
+REAL_B :: PRHMAX
+REAL_B :: PRHMIN
+
+
+
+REAL_B :: PQ(KPROMA,KFLEV)
+REAL_B :: PT(KPROMA,KFLEV)
+REAL_B :: PRESF(KPROMA,KFLEV)
+REAL_B :: PES(KPROMA,KFLEV)
+REAL_B :: PRH(KPROMA,KFLEV)
+REAL_B :: PES5(KPROMA,KFLEV)
+REAL_B :: PQ5(KPROMA,KFLEV)
+REAL_B :: PT5(KPROMA,KFLEV)
+REAL_B :: PRESF5(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: RTICECU, ZALFATL, ZDELTA, ZDPT, ZRH, ZRH5
+
 !     ------------------------------------------------------------------
 
 !*       0.    FUNCTIONS.
@@ -92,56 +115,56 @@
 !*       1.    COMPUTES ES AND RH.
 !              -------------------
 
-      DO JLEV=1,KFLEV
-        IF(LECMWF) THEN
-          DO JL=KSTART,KPROF
-            ZDPT=PT(JL,JLEV)
-            IF(PT5(JL,JLEV).GE.RTWAT) ZDPT=0.
-            IF(PT5(JL,JLEV).LE.RTICE) ZDPT=0.
-            IF( ( (PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE) )**2 .GE. 1. ) THEN
-              ZALFATL=0.
-            ELSE
-              ZALFATL=2.*(PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE)**2*ZDPT
-            ENDIF
-            PES(JL,JLEV)=(RETV+1.)*FOEEWMTL(PT(JL,JLEV),PT5(JL,JLEV),
-     &                                      ZALFATL)
-          ENDDO
-        ELSE
-          IF(LNEIGE) THEN
-            DO JL=KSTART,KPROF
-              ZDELTA=MAX(0.,SIGN(1.,RTT-PT5(JL,JLEV)))
-              PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
-            ENDDO
-          ELSE
-            DO JL=KSTART,KPROF
-              ZDELTA=0.0
-              PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
-            ENDDO
-          ENDIF
-        ENDIF
-        DO JL=KSTART,KPROF
-          ZRH5=(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.))
-     &     /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))
-          ZRH=PRESF(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.)
-     &     /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))
-     &     +(PRESF5(JL,JLEV)*PQ(JL,JLEV)*(RETV+1.))
-     &     /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))
-     &     -(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.))
-     &     /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2*RETV*
-     &                 PES5(JL,JLEV)*PQ(JL,JLEV)
-     &     -(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+1.))
-     &     /((1.+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2
-     &     *(1.+RETV*PQ5(JL,JLEV))*PES(JL,JLEV)
-          IF(ZRH5.GT.PRHMIN .AND. ZRH5.LT.PRHMAX) THEN
-            PRH(JL,JLEV)=ZRH
-          ELSE
-            PRH(JL,JLEV)=0.0
-          ENDIF
-        ENDDO
+DO JLEV=1,KFLEV
+  IF(LECMWF) THEN
+    DO JL=KSTART,KPROF
+      ZDPT=PT(JL,JLEV)
+      IF(PT5(JL,JLEV) >= RTWAT) ZDPT=_ZERO_
+      IF(PT5(JL,JLEV) <= RTICE) ZDPT=_ZERO_
+      IF( ( (PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE) )**2  >=  _ONE_ ) THEN
+        ZALFATL=_ZERO_
+      ELSE
+        ZALFATL=_TWO_*(PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE)**2*ZDPT
+      ENDIF
+      PES(JL,JLEV)=(RETV+_ONE_)*FOEEWMTL(PT(JL,JLEV),PT5(JL,JLEV),ZALFATL)
+    ENDDO
+  ELSE
+    IF(LNEIGE) THEN
+      DO JL=KSTART,KPROF
+        ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT5(JL,JLEV)))
+        PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
       ENDDO
+    ELSE
+      DO JL=KSTART,KPROF
+        ZDELTA=_ZERO_
+        PES(JL,JLEV)=FOEWTL(PT(JL,JLEV),PT5(JL,JLEV),ZDELTA)
+      ENDDO
+    ENDIF
+  ENDIF
+  DO JL=KSTART,KPROF
+    ZRH5=(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))
+    ZRH=PRESF(JL,JLEV)*PQ5(JL,JLEV)*(RETV+_ONE_)&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))&
+     &+(PRESF5(JL,JLEV)*PQ(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))&
+     &-(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2*RETV*&
+     &PES5(JL,JLEV)*PQ(JL,JLEV)&
+     &-(PRESF5(JL,JLEV)*PQ5(JL,JLEV)*(RETV+_ONE_))&
+     &/((_ONE_+RETV*PQ5(JL,JLEV))*PES5(JL,JLEV))**2 &
+     &*(_ONE_+RETV*PQ5(JL,JLEV))*PES(JL,JLEV)
+    IF(ZRH5 > PRHMIN .AND. ZRH5 < PRHMAX) THEN
+      PRH(JL,JLEV)=ZRH
+    ELSE
+      PRH(JL,JLEV)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPRHTL
+RETURN
+END SUBROUTINE GPRHTL
+
 

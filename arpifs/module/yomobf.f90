@@ -1,7 +1,11 @@
-      MODULE YOMOBF
+MODULE YOMOBF
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !      YOMOBF - OBSERVATION FILE/ARRAY PARAMETERS/TABLES
@@ -21,13 +25,13 @@
 
 ! @   removed, now in yomcma.h
 
-      CHARACTER*8 CCPREOBVN 
-      CHARACTER*8 CONFUSE 
-      CHARACTER*8 CSTEPUSE 
-      INTEGER NLNRET 
-      INTEGER NLNARR 
-      INTEGER NMXDRCL 
+CHARACTER*8 CCPREOBVN
+CHARACTER*8 CONFUSE
+CHARACTER*8 CSTEPUSE
+INTEGER_M :: NLNRET
+INTEGER_M :: NLNARR
+INTEGER_M :: NMXDRCL
 
 !     ------------------------------------------------------------------
 
-      END MODULE YOMOBF
+END MODULE YOMOBF

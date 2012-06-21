@@ -1,19 +1,21 @@
-      SUBROUTINE INCLIB
+SUBROUTINE INCLIB
 
 
-      USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEV    ,NSMAX    ,NSEFRE   ,NSPEC2   ,LOZSP
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NQUAD
-      USE YOMLEG   , ONLY : RMU
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,
-     &            NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,
-     &            VP00     ,NSTAGP
-      USE YOMLAP   , ONLY : NSPINDX
-      USE YOMSTA   , ONLY : STPRE
-      USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
-      USE PTRSPOR  , ONLY : XRNM     ,XREV
+#include "tsmbkind.h"
+
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
+            &NFLEV    ,NSMAX    ,NSEFRE   ,NSPEC2   ,LOZSP
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NQUAD
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
+            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
+            &VP00     ,NSTAGP
+USE YOMLAP   , ONLY : NSPINDX
+USE YOMSTA   , ONLY : STPRE
+USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
+USE PTRSPOR  , ONLY : XRNM     ,XREV
 
 #ifdef DOC
 !**** *INCLIB*
@@ -69,7 +71,9 @@
 !        modified by D. Giard 98-12-08 (YOMCLI instead of PARAMETER)
 
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 
 !*    Source grid description
 !       NDATY/IPLAT : Number of latitudes (must be even)
@@ -81,63 +85,85 @@
 !                NDATY=36,NDATX=2,JPNIV=40,JPNCH=7
 !                NDATY=64,NDATX=2,JPNIV=26,JPNCH=7
 
-      PARAMETER(JPNIV=26,JPNCH=7,JPBX=2,JPBY=2,JPNMOI=12,JPLEV=100)
 
-      REAL,ALLOCATABLE :: ZFLD (:,:,:),ZPD(:,:,:),ZAUX(:,:)
-      REAL ZC(NDGL*NDLON,JPNIV),ZP(NDGL*NDLON,JPNIV)
-     &    ,ZS(NDGL*NDLON,NFLEV)
-      REAL ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)
-     &    ,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
-      REAL ZRNM(NSPEC2),ZSCALE(JPNCH)
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JPBX
+INTEGER_M :: JPBY
+INTEGER_M :: JPLEV
+INTEGER_M :: JPNCH
+INTEGER_M :: JPNIV
+INTEGER_M :: JPNMOI
 
-      CHARACTER CLSUFF(JPNCH)*20,CLNOMC*16,CLNOMF*14,CLCOM*2
+PARAMETER(JPNIV=26,JPNCH=7,JPBX=2,JPBY=2,JPNMOI=12,JPLEV=100)
+
+REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZPD(:,:,:),ZAUX(:,:)
+REAL_B :: ZC(NDGL*NDLON,JPNIV),ZP(NDGL*NDLON,JPNIV),ZS(NDGL*NDLON,NFLEV)
+REAL_B :: ZBO(NDGL+1),ZLONG(NDGL),ZMU(NDGL*NDLON),ZSLA(NDGL*NPINT)&
+    &,ZSLO(NDLON*NPINT,NDGL),ZCLO(NDLON*NPINT,NDGL)
+REAL_B :: ZRNM(NSPEC2),ZSCALE(JPNCH)
+
+CHARACTER CLSUFF(JPNCH)*20,CLNOMC*16,CLNOMF*14,CLCOM*2
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IARI, IARP, ICH, ICO, IDATX, IDATY, IINF,&
+             &ILCOM, ILEND, ILENE, ILENT, IMES, INDIC, &
+             &INDIK, INIQ, INJQ, INSOUR, INUM, IPLAT, IPLON, &
+             &IPNCH, IPNIV, IREP, IZ, JC, JCH, JI, JJ, &
+             &JL, JMOIS, JSP
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCOSP, LLIMST, LLPOLE
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZEPS
+
 
 !     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-      IF (NFLEV.GT.JPLEV) CALL ABOR1(' INCLIB : NFLEV TOO HIGH !')
-      ZEPS=1.E-6
+IF (NFLEV > JPLEV) CALL ABOR1(' INCLIB : NFLEV TOO HIGH !')
+ZEPS=1.E-6_JPRB
 
 !     Grids.
 
-      ICO=NPINT*NPINT
-      INJQ=NDGL*NPINT
-      INIQ=NDLON*NPINT
-      ILENT=NDGL*NDLON
-      IDATX=NDATX+2*JPBX
-      IDATY=NDATY+2*JPBY
-      ILEND=NDATX*NDATY
+ICO=NPINT*NPINT
+INJQ=NDGL*NPINT
+INIQ=NDLON*NPINT
+ILENT=NDGL*NDLON
+IDATX=NDATX+2*JPBX
+IDATY=NDATY+2*JPBY
+ILEND=NDATX*NDATY
 
-      ILENE=0
-      CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
+ILENE=0
+CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 
 !     Arpege fields identifiers and scaling.
 
-      DO JC=1,JPNCH
-        WRITE(UNIT=CLSUFF(JC),FMT='(''OZONE.A'',I1)') JC
-        ZSCALE(JC)=1.
-        IF (JC.EQ.1.OR.JC.EQ.2.OR.JC.EQ.5) ZSCALE(JC)=RMO3/RMD
-        IF (JC.EQ.6)                       ZSCALE(JC)=RMO3*10./RNAVO
-        IF (JC.EQ.7)                       ZSCALE(JC)=.1*RNAVO/RMD
-      ENDDO
+DO JC=1,JPNCH
+  WRITE(UNIT=CLSUFF(JC),FMT='(''OZONE.A'',I1)') JC
+  ZSCALE(JC)=_ONE_
+  IF (JC == 1.OR.JC == 2.OR.JC == 5) ZSCALE(JC)=RMO3/RMD
+  IF (JC == 6)                       ZSCALE(JC)=RMO3*10._JPRB/RNAVO
+  IF (JC == 7)                       ZSCALE(JC)=.1_JPRB*RNAVO/RMD
+ENDDO
 
-      LLCOSP=LOZSP
+LLCOSP=LOZSP
 
 !     ARPEGE files.
 
-      INUM=3
-      IREP=0
-      IARI=0
-      IARP=NFLEV*JPNCH
-      CLNOMC='Const.Clim.Surfa'
-      LLIMST=.TRUE.
-      IMES=1
+INUM=3
+IREP=0
+IARI=0
+IARP=NFLEV*JPNCH
+CLNOMC='Const.Clim.Surfa'
+LLIMST=.TRUE.
+IMES=1
 
 !     Loop on the months.
 
-      DO JMOIS=1,JPNMOI
+DO JMOIS=1,JPNMOI
 
 !     ------------------------------------------------------------------
 !*
@@ -145,31 +171,31 @@
 !        -----------
 
 !     Open Arpege file.
-        WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
-        CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,
-     &              IMES,IARP,IARI,CLNOMC)
+  WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
+  CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
+   &IMES,IARP,IARI,CLNOMC)
 
 !     Check geometry.
-        IINF=0
-        LLPOLE=.TRUE. 
-        CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,
-     &             NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,
-     &             NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
-        IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
+  IINF=0
+  LLPOLE=.TRUE.
+  CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
+   &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
+   &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+  IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
 !     Open and check Source file.
 
-        INSOUR=10+JMOIS
-        ILCOM=0
-        CLCOM=' '
-        OPEN(INSOUR,FORM='UNFORMATTED')
-        READ(INSOUR) IPNCH
-        WRITE(NULOUT,FMT='('' IPNCH '',I3)') IPNCH
-        IF (IPNCH.GT.JPNCH) CALL ABOR1('INCLIB: TOO MANY FIELDS !')
+  INSOUR=10+JMOIS
+  ILCOM=0
+  CLCOM=' '
+  OPEN(INSOUR,FORM='UNFORMATTED')
+  READ(INSOUR) IPNCH
+  WRITE(NULOUT,FMT='('' IPNCH '',I3)') IPNCH
+  IF (IPNCH > JPNCH) CALL ABOR1('INCLIB: TOO MANY FIELDS !')
 
 !     Loop and the fields.
 
-        DO JCH=1,IPNCH
+  DO JCH=1,IPNCH
 
 !     ------------------------------------------------------------------
 !*
@@ -177,61 +203,61 @@
 !        ------------
 
 !     Read field characteristics.
-          READ(INSOUR) ICH,IPNIV,IPLAT,IPLON
+    READ(INSOUR) ICH,IPNIV,IPLAT,IPLON
 
-          WRITE(NULOUT,FMT=
-     &      '('' ICH'',I3,'' IPNIV'',I3,'' IPLAT'',I4,'' IPLON'',I4)')
-     &      ICH,IPNIV,IPLAT,IPLON
+    WRITE(NULOUT,FMT=&
+     &'('' ICH'',I3,'' IPNIV'',I3,'' IPLAT'',I4,'' IPLON'',I4)')&
+     &ICH,IPNIV,IPLAT,IPLON
 
-          IF (IPNIV.NE.JPNIV.OR.IPLAT.NE.NDATY.OR.IPLON.NE.NDATX) THEN
-            WRITE(NULOUT,FMT=
-     &        '('' ICH'',I3,'' JPNIV'',I3,'' NDATY'',I4,'' NDATX'',I4)')
-     &        ICH,JPNIV,NDATY,NDATX
-            CALL ABOR1('INCLIB: BAD SIZE OF INPUT FIELDS !')
-          ENDIF
+    IF (IPNIV /= JPNIV.OR.IPLAT /= NDATY.OR.IPLON /= NDATX) THEN
+      WRITE(NULOUT,FMT=&
+       &'('' ICH'',I3,'' JPNIV'',I3,'' NDATY'',I4,'' NDATX'',I4)')&
+       &ICH,JPNIV,NDATY,NDATX
+      CALL ABOR1('INCLIB: BAD SIZE OF INPUT FIELDS !')
+    ENDIF
 
 !     Read pressure levels (the same for all fields and months).
-          ALLOCATE ( ZAUX (NDATY,JPNIV))
-          READ (INSOUR) ZAUX
+    ALLOCATE ( ZAUX (NDATY,JPNIV))
+    READ (INSOUR) ZAUX
 
-          IF (JCH.EQ.1.AND.JMOIS.EQ.1) THEN
+    IF (JCH == 1.AND.JMOIS == 1) THEN
 
-            WRITE(NULOUT,FMT='('' PRESSURE LEVELS'')')
-            WRITE(NULOUT,FMT='(10F8.0)') (ZAUX(1,JL),JL=1,JPNIV)
+      WRITE(NULOUT,FMT='('' PRESSURE LEVELS'')')
+      WRITE(NULOUT,FMT='(10F8.0)') (ZAUX(1,JL),JL=1,JPNIV)
 
-            ALLOCATE (  ZPD (IDATX,IDATY,JPNIV) )
+      ALLOCATE (  ZPD (IDATX,IDATY,JPNIV) )
 
-            DO JL=1,JPNIV
-              DO JJ=1+JPBY,NDATY+JPBY
-                DO JI=1+JPBX,NDATX+JPBX
-                  IZ=JJ-JPBY
-                  ZPD(JI,JJ,JL)=ZAUX(IZ,JL)
-               ENDDO
-              ENDDO
-            ENDDO
+      DO JL=1,JPNIV
+        DO JJ=1+JPBY,NDATY+JPBY
+          DO JI=1+JPBX,NDATX+JPBX
+            IZ=JJ-JPBY
+            ZPD(JI,JJ,JL)=ZAUX(IZ,JL)
+          ENDDO
+        ENDDO
+      ENDDO
 
-          ENDIF
+    ENDIF
 
-          DEALLOCATE ( ZAUX )
+    DEALLOCATE ( ZAUX )
 
 !     Read field at each pressure level.
-          ALLOCATE ( ZFLD (IDATX,IDATY,JPNIV) )
-          ALLOCATE ( ZAUX (ILEND,1))
+    ALLOCATE ( ZFLD (IDATX,IDATY,JPNIV) )
+    ALLOCATE ( ZAUX (ILEND,1))
 
-          DO JL=1,JPNIV
+    DO JL=1,JPNIV
 
-            READ (INSOUR) ZAUX
+      READ (INSOUR) ZAUX
 
-            DO JI=1+JPBX,NDATX+JPBX
-              DO JJ=1+JPBY,NDATY+JPBY
-                IZ=(JI-JPBX)+(JJ-1-JPBY)*NDATX
-                ZFLD(JI,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JCH)
-              ENDDO
-            ENDDO
+      DO JI=1+JPBX,NDATX+JPBX
+        DO JJ=1+JPBY,NDATY+JPBY
+          IZ=(JI-JPBX)+(JJ-1-JPBY)*NDATX
+          ZFLD(JI,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JCH)
+        ENDDO
+      ENDDO
 
-          ENDDO
+    ENDDO
 
-          DEALLOCATE ( ZAUX )
+    DEALLOCATE ( ZAUX )
 
 !     ------------------------------------------------------------------
 !*
@@ -239,70 +265,70 @@
 !        ---------------
 
 !     Interpolation of pressure levels (only once).
-          IF (JCH.EQ.1.AND.JMOIS.EQ.1) THEN
-            CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,
-     &                  ICO,INJQ,INIQ,NLOEN(1),ILENT,ZP,ZPD,
-     &                  ZSLA,ZSLO,ZCLO)
-          ENDIF
+    IF (JCH == 1.AND.JMOIS == 1) THEN
+      CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,&
+       &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZP,ZPD,&
+       &ZSLA,ZSLO,ZCLO)
+    ENDIF
 
 !     Horizontal interpolation (4 points).
 
-          CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,
-     &                ICO,INJQ,INIQ,NLOEN(1),ILENT,ZC,ZFLD,
-     &                ZSLA,ZSLO,ZCLO)
+    CALL INTER8(NDGL,NDLON,IDATY,IDATX,IPNIV,NPINT,ILENE,&
+     &ICO,INJQ,INIQ,NLOEN(1),ILENT,ZC,ZFLD,&
+     &ZSLA,ZSLO,ZCLO)
 
 !     Vertical interpolation (linear in pressure).
 
-          CALL INTRV2(ZC,ZS,ILENE,IPNIV,NFLEV,ZP,STPRE,ILENT,ILENT)
+    CALL INTRV2(ZC,ZS,ILENE,IPNIV,NFLEV,ZP,STPRE,ILENT,ILENT)
 
 !     ------------------------------------------------------------------
 !*
 !     5. WRITE FIELDS.
 !        -------------
 
-          IF (LOZSP) THEN
+    IF (LOZSP) THEN
 
 !     Spectral transform if required.
-            DO JL=1,NFLEV
-              INDIK=0
-              DO JJ=1,NDGL
-                DO JI=1,NLOEN(JJ)
-                  INDIC=INDIK+JI
-                  XREV(JI+NSTAGP(JJ))=ZS(INDIC,JL)
-                ENDDO
-                INDIK=INDIK+NLOEN(JJ)
-              ENDDO
-              CALL REESPESM(1,1,ZRNM,XREV)
-              DO JSP=1,NSEFRE
-                XRNM(JSP)=ZRNM(NSPINDX(JSP))
-              ENDDO
-
-!     Write on Arpege file.
-              CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),XRNM,LLCOSP)
-            ENDDO
-
-          ELSE
-
-!     Write on Arpege file.
-            DO JL=1,NFLEV
-              CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),ZS(1,JL),LLCOSP)
-            ENDDO
-          ENDIF
-
+      DO JL=1,NFLEV
+        INDIK=0
+        DO JJ=1,NDGL
+          DO JI=1,NLOEN(JJ)
+            INDIC=INDIK+JI
+            XREV(JI+NSTAGP(JJ))=ZS(INDIC,JL)
+          ENDDO
+          INDIK=INDIK+NLOEN(JJ)
         ENDDO
+        CALL REESPESM(1,1,ZRNM,XREV)
+        DO JSP=1,NSEFRE
+          XRNM(JSP)=ZRNM(NSPINDX(JSP))
+        ENDDO
+
+!     Write on Arpege file.
+        CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),XRNM,LLCOSP)
+      ENDDO
+
+    ELSE
+
+!     Write on Arpege file.
+      DO JL=1,NFLEV
+        CALL FAIENC(IREP,INUM,'S',JL,CLSUFF(JCH),ZS(1,JL),LLCOSP)
+      ENDDO
+    ENDIF
+
+  ENDDO
 !     End of loop over fields.
 
 !     Close files.
-        CLOSE(INSOUR)
+  CLOSE(INSOUR)
 
-        IF (JMOIS.EQ.1) THEN
-          CALL LFILAF(IREP,INUM,.TRUE.)
-          LLIMST=.FALSE.
-        ENDIF
-        CALL FAIRME(IREP,INUM,'KEEP')
+  IF (JMOIS == 1) THEN
+    CALL LFILAF(IREP,INUM,.TRUE.)
+    LLIMST=.FALSE.
+  ENDIF
+  CALL FAIRME(IREP,INUM,'KEEP')
 
-      ENDDO
+ENDDO
 !     End of loop over months.
 
-      RETURN
-      END SUBROUTINE INCLIB
+RETURN
+END SUBROUTINE INCLIB

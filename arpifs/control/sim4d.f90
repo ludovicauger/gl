@@ -1,32 +1,34 @@
-      SUBROUTINE SIM4D(KINDIC,KDPROB,PVAZX,PZF,PVAZG,KITER)
+SUBROUTINE SIM4D(KINDIC,KDPROB,PVAZX,PZF,PVAZG,KITER)
 
 
-      USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NFLEVG   ,NF3D     ,
-     &            NFD2D    ,NSMAX    ,NSPEC2   ,NS3D     ,NUMP
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,
-     &            LTRAJ    ,LGUESS   ,LSIMOB   ,LELAM
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP_DV ,
-     &            NVAFRE   ,NVATOVV
-      USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LBEQLTL  ,LSTABAL
-      USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
-      USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
-      USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,
-     &            NFRREF   ,NFRANA   ,NFRCAN   ,NFRGRA   ,NSIM4DL  ,
-     &            NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,
-     &            LGRASCAL ,LTOVSCV
-      USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,
-     &            SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,
-     &            SPSVD    ,SPSV     ,SPSP     ,SPOR     ,SP5Q     
-      USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
-      USE YEMSP    , ONLY : SPUB     ,SPVB
-      USE YOMLAP   , ONLY : MYMS
-      USE YEMLAP   , ONLY : NCPL4N
-      USE YOMTNEWT , ONLY : LSIMPLE  ,GFULL    ,GFIRST   ,XFIRST
-      USE YOMDIMO  , ONLY : NOBTOVG
-      USE YOM_DISTRIBUTED_VECTORS
-      USE SUB_SCAAS
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NFLEVG   ,NF3D     ,&
+            &NFD2D    ,NSMAX    ,NSPEC2   ,NS3D     ,NUMP
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,&
+            &LTRAJ    ,LGUESS   ,LSIMOB   ,LELAM
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP_DV ,&
+            &NVAFRE   ,NVATOVV
+USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LBEQLTL  ,LSTABAL
+USE YOMCOSJB , ONLY : FJBCOST  ,RINCLJB
+USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
+USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
+            &NFRREF   ,NFRANA   ,NFRCAN   ,NFRGRA   ,NSIM4DL  ,&
+            &NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,&
+            &LGRASCAL ,LTOVSCV
+USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,&
+            &SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,&
+            &SPSVD    ,SPSV     ,SPSP     ,SPOR     ,SP5Q     
+USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
+USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMLAP   , ONLY : MYMS
+USE YEMLAP   , ONLY : NCPL4N
+USE YOMTNEWT , ONLY : LSIMPLE  ,GFULL    ,GFIRST   ,XFIRST
+USE YOMDIMO  , ONLY : NOBTOVG
+USE YOM_DISTRIBUTED_VECTORS
+USE SUB_SCAAS
 
 #ifdef DOC
 
@@ -115,276 +117,292 @@
 !     ----------------------------------------------------------------------
 
 #endif
-      USE YOMCAIN , ONLY : CAIN, CAINAD
-      USE YEMECAIN, ONLY : ECAIN, ECAINAD
-      IMPLICIT LOGICAL (L)
+USE YOMCAIN , ONLY : CAIN, CAINAD
+USE YEMECAIN, ONLY : ECAIN, ECAINAD
 
-      TYPE (DISTRIBUTED_VECTOR),INTENT(INOUT)  :: PVAZX
-      TYPE (DISTRIBUTED_VECTOR),INTENT(OUT)    :: PVAZG
-      REAL,INTENT(OUT) :: PZF
-      INTEGER,INTENT(IN) :: KITER
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDPROB
+INTEGER_M :: KINDIC
+
+
+
+TYPE (DISTRIBUTED_VECTOR),INTENT(INOUT)  :: PVAZX
+TYPE (DISTRIBUTED_VECTOR),INTENT(OUT)    :: PVAZG
+REAL_B,INTENT(OUT) :: PZF
+INTEGER_M,INTENT(IN) :: KITER
 
 !        IANATS/IGRATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE
 !        ANALYSIS/GRADIENT WILL BE WRITTEN TO FILE
 
-      INTEGER IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
-      INTEGER IREFTS(0:NSTOP/NFRREF),ICANTS(0:NSTOP/NFRCAN)
+INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
+INTEGER_M :: IREFTS(0:NSTOP/NFRREF),ICANTS(0:NSTOP/NFRCAN)
 
-      REAL ZFJBCOSTG(NF3D+NFD2D+NVATOVV,0:NSMAX)
-      REAL ZMETRIC(NVAFRE)
-      REAL,ALLOCATABLE :: ZVAZX(:),ZVAZG(:)
-      TYPE (DISTRIBUTED_VECTOR) :: ZWORK1_DV, ZWORK2_DV
+REAL_B :: ZFJBCOSTG(NF3D+NFD2D+NVATOVV,0:NSMAX)
+REAL_B :: ZMETRIC(NVAFRE)
+REAL_B,ALLOCATABLE :: ZVAZX(:),ZVAZG(:)
+TYPE (DISTRIBUTED_VECTOR) :: ZWORK1_DV, ZWORK2_DV
 
-      INTERFACE
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, ICONF, IFIE, III, IINDIC, IM, IOFF, IREP,&
+             &ISPLI, IST, ISTEP, J, JFIE, JJ, JLEV, JM, &
+             &JMLOC, JN, JNM
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST, LLINOR, LLSPOR
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZPSC
+
+
+INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
-      IF(NVADIM.NE.KDPROB) CALL ABOR1('SIM4D ERROR: NVADIM.NE.KDPROB')
-      CALL GSTATS(21,0)
+IF(NVADIM /= KDPROB) CALL ABOR1('SIM4D ERROR: NVADIM /= KDPROB')
+CALL GSTATS(21,0)
 !           Dummy use of KINDIC to avoid compiler complaints
-      IINDIC=KINDIC
-      IF (.NOT.LSIMPLE) NITER4D=KITER
+IINDIC=KINDIC
+IF (.NOT.LSIMPLE) NITER4D=KITER
 
 !        1.    Initialize
 !              -----------
 
 !        1.1   INITIALISE ANALYSIS/GRADIENT WRITE-OUT EVENTS
 
-      WRITE(NULOUT,*) '-------Simulator : initializations ---------',
-     &                '-------------------------------'
-      CALL MONVAR(IREFTS,ICANTS,IANATS,IGRATS)
-      IF(NSIM4D.EQ.0) THEN
-        WRITE(UNIT=NULOUT,FMT='('' AN WRITE-OUT EVENTS, IANATS '')')
-        WRITE(UNIT=NULOUT,FMT='(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
-        WRITE(UNIT=NULOUT,FMT='('' GR WRITE OUT EVENTS, IGRATS '')')
-        WRITE(UNIT=NULOUT,FMT='(40I2)') (IGRATS(J),J=0,NSIMU/NFRGRA)
-      ENDIF
+WRITE(NULOUT,*) '-------Simulator : initializations ---------',&
+                &'-------------------------------'
+CALL MONVAR(IREFTS,ICANTS,IANATS,IGRATS)
+IF(NSIM4D == 0) THEN
+  WRITE(UNIT=NULOUT,FMT='('' AN WRITE-OUT EVENTS, IANATS '')')
+  WRITE(UNIT=NULOUT,FMT='(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
+  WRITE(UNIT=NULOUT,FMT='('' GR WRITE OUT EVENTS, IGRATS '')')
+  WRITE(UNIT=NULOUT,FMT='(40I2)') (IGRATS(J),J=0,NSIMU/NFRGRA)
+ENDIF
 
-      IREP=0
-      CALL SU2YOM
+IREP=0
+CALL SU2YOM
 
 !        1.2   RE-INITIALISE COST FUNCTIONS
 
-      IF(NCONF/100.EQ.1.OR.NCONF/100.EQ.7.OR.NCONF/100.EQ.8)THEN
-        CALL SUCOS
-      ENDIF
+IF(NCONF/100 == 1.OR.NCONF/100 == 7.OR.NCONF/100 == 8)THEN
+  CALL SUCOS
+ENDIF
 
 !        1.3   RESET GRADIENT (PVAZG) TO ZERO.
 !*             OR TO GRADIENT OF Jb
 
-      IF (LBEQLTL .OR. LSTABAL) THEN
+IF (LBEQLTL .OR. LSTABAL) THEN
 !       Warning - here Jb is not stratified according to m
-        WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',
-     &                '-------------------------------'
-        FJBCOST(1:NF3D+NFD2D+NVATOVV,:) = 0.
-        ZFJBCOSTG(:,:) = 0.
-        ALLOCATE(ZVAZX(KDPROB))
-        ALLOCATE(ZVAZG(KDPROB))
-        ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)=0.0
-        ZVAZX(:)=PVAZX
+  WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
+   &'-------------------------------'
+  FJBCOST(1:NF3D+NFD2D+NVATOVV,:) = _ZERO_
+  ZFJBCOSTG(:,:) = _ZERO_
+  ALLOCATE(ZVAZX(KDPROB))
+  ALLOCATE(ZVAZG(KDPROB))
+  ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)=_ZERO_
+  ZVAZX(:)=PVAZX
 
 !     Define Spectral Metric
-        III=0
-        IF (LELAM) THEN
-          ZMETRIC(:)=1.
-        ELSE
-          DO JN=0,NSMAX
-            DO JM=-JN,JN
-              III=III+1
-              ZMETRIC(III)=1.+MIN(1.,ABS(REAL(JM)))
-            ENDDO
-          ENDDO
-        ENDIF
+  III=0
+  IF (LELAM) THEN
+    ZMETRIC(:)=_ONE_
+  ELSE
+    DO JN=0,NSMAX
+      DO JM=-JN,JN
+        III=III+1
+        ZMETRIC(III)=_ONE_+MIN(_ONE_,ABS(REAL(JM,JPRB)))
+      ENDDO
+    ENDDO
+  ENDIF
 
 !     Jb for 3D-fields
-        IOFF=0
-        DO JFIE=1,NF3D
-          IF (NVA3D(JFIE)==1) THEN
-            IST  = IOFF
-            IOFF = IOFF+NFLEVG*NVAFRE
-            DO JLEV=1,NFLEVG
-              IST = IST+1
-              DO JNM=1,NVAFRE
-               I = IST+(JNM-1)*NFLEVG
-               ZVAZG(I) = 2.*ZVAZX(I)
-               ZFJBCOSTG(JFIE,1)=ZFJBCOSTG(JFIE,1)
-     &                         +ZVAZX(I)*ZVAZX(I)*ZMETRIC(JNM)
-              ENDDO
-            ENDDO
-          ENDIF
+  IOFF=0
+  DO JFIE=1,NF3D
+    IF (NVA3D(JFIE)==1) THEN
+      IST  = IOFF
+      IOFF = IOFF+NFLEVG*NVAFRE
+      DO JLEV=1,NFLEVG
+        IST = IST+1
+        DO JNM=1,NVAFRE
+          I = IST+(JNM-1)*NFLEVG
+          ZVAZG(I) = _TWO_*ZVAZX(I)
+          ZFJBCOSTG(JFIE,1)=ZFJBCOSTG(JFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(JNM)
         ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     Jb for 2D-fields
-        I=IOFF
-        DO JFIE=1,NFD2D
-          IFIE=NF3D+JFIE
-          IF (NVA2D(JFIE)==1) THEN
-            DO JJ=1,NVAFRE
-              I=I+1
-              ZVAZG(I) = 2.*ZVAZX(I)
-              ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)
-     &                        +ZVAZX(I)*ZVAZX(I)*ZMETRIC(JJ)
-            ENDDO
-          ENDIF
-        ENDDO
+  I=IOFF
+  DO JFIE=1,NFD2D
+    IFIE=NF3D+JFIE
+    IF (NVA2D(JFIE)==1) THEN
+      DO JJ=1,NVAFRE
+        I=I+1
+        ZVAZG(I) = _TWO_*ZVAZX(I)
+        ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(JJ)
+      ENDDO
+    ENDIF
+  ENDDO
 
 !     Jb for TOVS control variable
-        IF(LTOVSCV) THEN
-          DO JFIE=1,NVATOVV
-            IFIE=NF3D+NFD2D+JFIE
-            DO J=1,NOBTOVG
-              I=I+1
-              ZVAZG(I) = 2.*ZVAZX(I)
-              ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)
-     &                          +ZVAZX(I)*ZVAZX(I)
-            ENDDO
-          ENDDO
-        ENDIF
-            
-        IF(I.NE.NVADIM)THEN
-          WRITE(NULERR,FMT='('' ERROR SIM4D '',2I6)')I,NVADIM
-          CALL ABOR1('SIM4D: I NE NVADIM in 1.3')
-        ENDIF
+  IF(LTOVSCV) THEN
+    DO JFIE=1,NVATOVV
+      IFIE=NF3D+NFD2D+JFIE
+      DO J=1,NOBTOVG
+        I=I+1
+        ZVAZG(I) = _TWO_*ZVAZX(I)
+        ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  IF(I /= NVADIM)THEN
+    WRITE(NULERR,FMT='('' ERROR SIM4D '',2I6)')I,NVADIM
+    CALL ABOR1('SIM4D: I NE NVADIM in 1.3')
+  ENDIF
 
 ! Extract the part of the cost function belonging to this PE
 
-        DO JMLOC=1,NUMP
-          IM=MYMS(JMLOC)
-          FJBCOST(1:IFIE,JMLOC)=ZFJBCOSTG(1:IFIE,IM)
-        ENDDO
-        PVAZG%LOCAL(:)=ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)
-        DEALLOCATE(ZVAZX)
-        DEALLOCATE(ZVAZG)
-      ELSE
-        PVAZG%LOCAL(:)=0.0
-      ENDIF
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    FJBCOST(1:IFIE,JMLOC)=ZFJBCOSTG(1:IFIE,IM)
+  ENDDO
+  PVAZG%LOCAL(:)=ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)
+  DEALLOCATE(ZVAZX)
+  DEALLOCATE(ZVAZG)
+ELSE
+  PVAZG%LOCAL(:)=_ZERO_
+ENDIF
 
 !        1.4   ALLOCATE ADDITIONAL MEMORY FOR TRAJECTORY.
 
-       IF(NCONF.EQ.801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
-         CALL SUALLT
-         IF(LELAM) CALL SUELLT
-       ENDIF
+IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
+  CALL SUALLT
+  IF(LELAM) CALL SUELLT
+ENDIF
 !     ------------------------------------------------------------------
 
 !        2.  Fill SPA3 by the control variable and come back to physical
 !            space.
 !        ---------------------------------------------------------------
 
-      LLINOR=.FALSE.
-      LLFIRST=.TRUE.
-      IF(NCONF/100.NE.1) THEN
-        CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,
-     &              SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR) 
-        CALL CHAVAR
-      ENDIF
+LLINOR=.FALSE.
+LLFIRST=.TRUE.
+IF(NCONF/100 /= 1) THEN
+  CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
+   &SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR) 
+  CALL CHAVAR
+ENDIF
 
 
 !        2.3   OVERWRITE WITH ALL, OR PART, OF CONTROL VARIABLE.
 
-      IF(LELAM) THEN
-        CALL ECAIN(PVAZX)
-      ELSE  
-        CALL CAIN (PVAZX)
-      ENDIF
+IF(LELAM) THEN
+  CALL ECAIN(PVAZX)
+ELSE
+  CALL CAIN (PVAZX)
+ENDIF
 
 !        2.4   SAVE CONTROL VARIABLE FOR USE IN Jg COMPUTATION
 
-      IF (LGUESS .AND. NCNTVAR.EQ.2 .AND..NOT.LBEQLTL .AND.
-     &     .NOT. LSTABAL) THEN
-        IF (.NOT.(LNMIRQ .OR. LNPROJ .OR. LJGBAL)) THEN
-          ISTEP = NSTEP
-          ISPLI = NSPLI
-          NSTEP = NSTART - NITNMI
-          NSPLI = 1
-          CALL STEPO('T00000000')
-          NSTEP = ISTEP
-          NSPLI = ISPLI
-        ELSE
-          IF(NCONF/100.NE.8)THEN
-            DO JLEV=1,NFLEVL
-              DO JNM=1,NSPEC2
-                SPQPRIME(JLEV,JNM)=SPQ(JLEV,JNM)
-              ENDDO
-            ENDDO    
-          ENDIF
-        ENDIF
-      ENDIF
+IF (LGUESS .AND. NCNTVAR == 2.AND..NOT.LBEQLTL .AND..NOT. LSTABAL) THEN
+  IF (.NOT.(LNMIRQ .OR. LNPROJ .OR. LJGBAL)) THEN
+    ISTEP = NSTEP
+    ISPLI = NSPLI
+    NSTEP = NSTART - NITNMI
+    NSPLI = 1
+    CALL STEPO('T00000000')
+    NSTEP = ISTEP
+    NSPLI = ISPLI
+  ELSE
+    IF(NCONF/100 /= 8)THEN
+      DO JLEV=1,NFLEVL
+        DO JNM=1,NSPEC2
+          SPQPRIME(JLEV,JNM)=SPQ(JLEV,JNM)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDIF
+ENDIF
 
 !        2.5   CHANGE FROM CONTROL VARIABLES TO MODEL VARIABLES
 
-      WRITE(NULOUT,*) '-------Simulator : convert state from control ',
-     &                'to physical space -----------'
-      CALL CHAVARIN
+WRITE(NULOUT,*) '-------Simulator : convert state from control ',&
+                &'to physical space -----------'
+CALL CHAVARIN
 
 !        2.6   FILTER OF INCREMENTS.    
 
-      IF ( (NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151)
-     &     .AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
-        WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
-        WRITE(NULOUT,*) ' X before filtering'
-        IF(LELAM)THEN
-          CALL ESPNORMSM(0)
+IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
+     &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
+  WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
+  WRITE(NULOUT,*) ' X before filtering'
+  IF(LELAM)THEN
+    CALL ESPNORMSM(0)
 !!        CALL EFLTRG
-        ELSE
-          CALL SPNORM(0)
-          CALL FLTRG
-        ENDIF
-        WRITE(NULOUT,*) ' X after filtering'
-        IF(LELAM)THEN
-          CALL ESPNORMSM(0)
-        ELSE
-          CALL SPNORM(0)
-        ENDIF
-      ENDIF
+  ELSE
+    CALL SPNORM(0)
+    CALL FLTRG
+  ENDIF
+  WRITE(NULOUT,*) ' X after filtering'
+  IF(LELAM)THEN
+    CALL ESPNORMSM(0)
+  ELSE
+    CALL SPNORM(0)
+  ENDIF
+ENDIF
 
 !        2.7   CHANGE FROM MODEL VARIABLES to TL MODEL VARIABLES
 
-      IF (L131TL.OR.L801TL) THEN
-        WRITE(NULOUT,*) '-------Simulator : change from model to TL ',
-     &                ' variables -------------------'
-        CALL SUBFGS
-        IF (L801TL) THEN
-          LTWINC = .TRUE. 
-          NSTEP = 0
-          CALL STEPO('A00000000')
-          CALL PPFLUSH
-          CALL PPCLOSE
-          LTWINC = .FALSE. 
-          IF (NSIM4D.EQ.NITER) RETURN
-        ENDIF
-      ENDIF
-      IF (NSIM4D==0) CALL FLUSH(NULOUT)
+IF (L131TL.OR.L801TL) THEN
+  WRITE(NULOUT,*) '-------Simulator : change from model to TL ',&
+   &' variables -------------------'
+  CALL SUBFGS
+  IF (L801TL) THEN
+    LTWINC = .TRUE.
+    NSTEP = 0
+    CALL STEPO('A00000000')
+    CALL PPFLUSH
+    CALL PPCLOSE
+    LTWINC = .FALSE.
+    IF (NSIM4D == NITER) RETURN
+  ENDIF
+ENDIF
+IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 
 !        3.    DIRECT INTEGRATION.
 !              -------------------
 
-      WRITE(NULOUT,*) '-------Simulator : call direct and adjoint ',
-     &                ' model -----------------------'
-      IF (L131TL.OR.L801TL) THEN
-        LTLINT=.TRUE.
-        IF(L131TL.OR.(L801TL.AND.NSIM4D.NE.0)) THEN
-          CALL CNT3TL
-        ENDIF
-        LTLINT=.FALSE.
-      ELSE
-        IF (.NOT.LTRAJ) THEN
-          CALL CNT3
-        ENDIF
-      ENDIF
-      IF (NSIM4D==0) CALL FLUSH(NULOUT)
+WRITE(NULOUT,*) '-------Simulator : call direct and adjoint ',&
+                &' model -----------------------'
+IF (L131TL.OR.L801TL) THEN
+  LTLINT=.TRUE.
+  IF(L131TL.OR.(L801TL.AND.NSIM4D /= 0)) THEN
+    CALL CNT3TL
+  ENDIF
+  LTLINT=.FALSE.
+ELSE
+  IF (.NOT.LTRAJ) THEN
+    CALL CNT3
+  ENDIF
+ENDIF
+IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 
 !        4.    ADJOINT INTEGRATION.
 !              --------------------
 
-      CALL CNT3AD
-      IF (NSIM4D==0) CALL FLUSH(NULOUT)
+CALL CNT3AD
+IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 
@@ -393,168 +411,166 @@
 
 !        5.1  ADJOINT OF THE FILTER. 
 
-      IF ( (NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151)
-     &     .AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
-        WRITE(NULOUT,*) ' SIM4D: Gradient before filtering'
-        IF(LELAM)THEN
-          CALL ESPNORMSM(0)
-        ELSE
-          CALL SPNORM(0)
-        ENDIF
-        WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS - ADJOINT'
-        IF (LELAM) THEN
+IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
+     &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
+  WRITE(NULOUT,*) ' SIM4D: Gradient before filtering'
+  IF(LELAM)THEN
+    CALL ESPNORMSM(0)
+  ELSE
+    CALL SPNORM(0)
+  ENDIF
+  WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS - ADJOINT'
+  IF (LELAM) THEN
 !!         CALL EFLTRGAD
-        ELSE
-         CALL FLTRGAD
-        ENDIF
-        WRITE(NULOUT,*) ' SIM4D: Gradient after filtering'
-        IF(LELAM)THEN
-          CALL ESPNORMSM(0)
-        ELSE
-          CALL SPNORM(0)
-        ENDIF
-      ENDIF
+  ELSE
+    CALL FLTRGAD
+  ENDIF
+  WRITE(NULOUT,*) ' SIM4D: Gradient after filtering'
+  IF(LELAM)THEN
+    CALL ESPNORMSM(0)
+  ELSE
+    CALL SPNORM(0)
+  ENDIF
+ENDIF
 
 !        5.2   COME BACK TO CONTROL VARIABLE SPACE
 
-      CALL CHAVARINAD
+CALL CHAVARINAD
 
 !        5.3  RETRIEVE STORED GRADIENT OF Jg AND COMBINE WITH OTHER TERMS
 
-      IF (LGUESS .AND. NCNTVAR.EQ.2 .AND..NOT.LBEQLTL .AND. .NOT.
-     &     LSTABAL) THEN
-        IF (.NOT.(LNMIRQ.OR.LNPROJ.OR.LJGBAL)) THEN
-          IF (LJC) THEN
-            ISTEP = NSTEP
-            ISPLI = NSPLI
-            NSTEP = NSTART - NITNMI
-            NSPLI = 1
-            CALL STEPO('B00000000')
-            NSTEP = ISTEP
-            NSPLI = ISPLI
-          ENDIF
-          CALL ADD5TO3
-        ELSE
-          IF (LNMIRQ .OR. LJC) THEN
-            DO JLEV=1,NFLEVL
-              DO JNM=1,NSPEC2
-                SP5Q(JLEV,JNM)=SPQPRIME(JLEV,JNM)
-              ENDDO
-            ENDDO    
-          ENDIF
-          CALL ADD5TO3Q
-        ENDIF
-      ENDIF
+IF (LGUESS .AND. NCNTVAR == 2.AND..NOT.LBEQLTL .AND. .NOT.LSTABAL) THEN
+  IF (.NOT.(LNMIRQ.OR.LNPROJ.OR.LJGBAL)) THEN
+    IF (LJC) THEN
+      ISTEP = NSTEP
+      ISPLI = NSPLI
+      NSTEP = NSTART - NITNMI
+      NSPLI = 1
+      CALL STEPO('B00000000')
+      NSTEP = ISTEP
+      NSPLI = ISPLI
+    ENDIF
+    CALL ADD5TO3
+  ELSE
+    IF (LNMIRQ .OR. LJC) THEN
+      DO JLEV=1,NFLEVL
+        DO JNM=1,NSPEC2
+          SP5Q(JLEV,JNM)=SPQPRIME(JLEV,JNM)
+        ENDDO
+      ENDDO
+    ENDIF
+    CALL ADD5TO3Q
+  ENDIF
+ENDIF
 
 !        5.4   STORE THE FINAL GRADIENT
 
-      IF(LELAM) THEN
-        CALL ECAINAD(PVAZG)
-      ELSE
-        CALL CAINAD (PVAZG)
-      ENDIF
-!
+IF(LELAM) THEN
+  CALL ECAINAD(PVAZG)
+ELSE
+  CALL CAINAD (PVAZG)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       6.    SUM UP COST FUNCTION, RELEASE SPACE FOR TRAJECTORY.
 !              ---------------------------------------------------
 
-      IF(NCONF.EQ.801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
-        CALL SUUNLT
-      ENDIF
-      
-      CALL GSTATS(48,0)
-      CALL EVCOST(PZF)
-      CALL SCAAS(NVADIM,PVAZG,PVAZG,ZPSC)
-      CALL GSTATS(48,1)
-      WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',
-     &              L1,2(1X,I3),2(1X,E22.16))')
-     &              LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
-      IF(NITER4D.LE.5) THEN
-        WRITE(NULOUT,'('' GREPGRAD_hex - LSIMPLE,ITER,SIM,GRAD,J   '',
-     &                L1,2(1X,I3),2(1X,Z17))')
-     &                LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
-      ENDIF
+IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
+  CALL SUUNLT
+ENDIF
+
+CALL GSTATS(48,0)
+CALL EVCOST(PZF)
+CALL SCAAS(NVADIM,PVAZG,PVAZG,ZPSC)
+CALL GSTATS(48,1)
+WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',&
+              &L1,2(1X,I3),2(1X,E22.16))')&
+              &LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
+IF(NITER4D <= 5) THEN
+  WRITE(NULOUT,'('' GREPGRAD_hex - LSIMPLE,ITER,SIM,GRAD,J   '',&
+   &L1,2(1X,I3),2(1X,Z17))')&
+   &LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
+ENDIF
 !     ------------------------------------------------------------------
 
 !        7.    DIAGNOSTIC WRITE OUT OF GRADIENT
 !              --------------------------------
 
-      IF(NCONF/100.EQ.1.OR.NCONF/100.EQ.8) THEN
-        IF(IGRATS(NSIM4D/NFRGRA).EQ.1.AND.MOD(NSIM4D,NFRGRA).EQ.0
-     &     .OR. NSIM4D.EQ.NSIM4DL) THEN
+IF(NCONF/100 == 1.OR.NCONF/100 == 8) THEN
+  IF(IGRATS(NSIM4D/NFRGRA) == 1.AND.MOD(NSIM4D,NFRGRA) == 0 &
+   &.OR. NSIM4D == NSIM4DL) THEN
 
-          IF (LGRASCAL) THEN
+    IF (LGRASCAL) THEN
 !           WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
-            IF(LELAM) THEN
-              CALL ECAIN(PVAZG)
-            ELSE
-              CALL CAIN(PVAZG)
-            ENDIF
-            LTWGRA=.TRUE.
-
-            CALL STEPO('A00000000')
-            LTWGRA=.FALSE.
-          ENDIF
-        ENDIF
+      IF(LELAM) THEN
+        CALL ECAIN(PVAZG)
+      ELSE
+        CALL CAIN(PVAZG)
       ENDIF
+      LTWGRA=.TRUE.
+
+      CALL STEPO('A00000000')
+      LTWGRA=.FALSE.
+    ENDIF
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 !        8.    WRITE ANALYSIS
 !              --------------
 
-      IF (NCONF/100.EQ.1.AND.LSIMOB) THEN
-        IF(IANATS(NSIM4D/NFRANA).EQ.1.AND.MOD(NSIM4D,NFRANA).EQ.0
-     &     .OR. NSIM4D.EQ.NSIM4DL) THEN
-          WRITE(NULOUT,*) '-------Simulator : write analysis ---------',
-     &                ' -----------------------------'
-          IF(LELAM) THEN
-            CALL ECAIN(PVAZX)
-          ELSE
-            CALL CAIN(PVAZX)
-          ENDIF
-          LTWANA=.TRUE.
-          CALL STEPO('A00000000')
-          IF(LELAM)THEN
-            CALL ESPNORMSM(0)
-          ELSE
-            CALL SPNORM(0)
-          ENDIF
-          LTWANA=.FALSE.
-        ENDIF
-      ENDIF
+IF (NCONF/100 == 1.AND.LSIMOB) THEN
+  IF(IANATS(NSIM4D/NFRANA) == 1.AND.MOD(NSIM4D,NFRANA) == 0 &
+   &.OR. NSIM4D == NSIM4DL) THEN
+    WRITE(NULOUT,*) '-------Simulator : write analysis ---------',&
+     &' -----------------------------'
+    IF(LELAM) THEN
+      CALL ECAIN(PVAZX)
+    ELSE
+      CALL CAIN(PVAZX)
+    ENDIF
+    LTWANA=.TRUE.
+    CALL STEPO('A00000000')
+    IF(LELAM)THEN
+      CALL ESPNORMSM(0)
+    ELSE
+      CALL SPNORM(0)
+    ENDIF
+    LTWANA=.FALSE.
+  ENDIF
+ENDIF
 
 !        8.2   INCREASE SIMULATION COUNTER
 
-      ICONF=NCONF/100
-      IF((ICONF.EQ.1.OR.ICONF.EQ.8).AND.NDIAG.NE.0
-     &     .AND.NSIM4D.NE.NSIM4DL) THEN
-        NSIM4D=NSIM4D+1
-      ENDIF
-      IF (NSIM4D<=2) CALL FLUSH(NULOUT)
+ICONF=NCONF/100
+IF((ICONF == 1.OR.ICONF == 8).AND.NDIAG /= 0.AND.NSIM4D /= NSIM4DL) THEN
+  NSIM4D=NSIM4D+1
+ENDIF
+IF (NSIM4D<=2) CALL FLUSH(NULOUT)
 
 !        8.3   Modify the gradient if in the inner iterations of tnewt
 
-      IF (LSIMPLE) THEN
-        CALL ALLOCATE_VECTOR (ZWORK1_DV,NVADIM)
-        CALL ALLOCATE_VECTOR (ZWORK2_DV,NVADIM)
+IF (LSIMPLE) THEN
+  CALL ALLOCATE_VECTOR (ZWORK1_DV,NVADIM)
+  CALL ALLOCATE_VECTOR (ZWORK2_DV,NVADIM)
 
-        ZWORK1_DV%local(:) = GFULL%local(:)-GFIRST%local(:)
-        ZWORK2_DV%local(:) = PVAZX%local(:)-XFIRST%local(:)
+  ZWORK1_DV%local(:) = GFULL%local(:)-GFIRST%local(:)
+  ZWORK2_DV%local(:) = PVAZX%local(:)-XFIRST%local(:)
 
-        CALL SCAAS(NVADIM,ZWORK1_DV,ZWORK2_DV,ZPSC)
-        PZF = PZF + ZPSC
+  CALL SCAAS(NVADIM,ZWORK1_DV,ZWORK2_DV,ZPSC)
+  PZF = PZF + ZPSC
 
-        CALL DEALLOCATE_VECTOR (ZWORK1_DV)
-        CALL DEALLOCATE_VECTOR (ZWORK2_DV)
+  CALL DEALLOCATE_VECTOR (ZWORK1_DV)
+  CALL DEALLOCATE_VECTOR (ZWORK2_DV)
 
-        WHERE (SCALP_DV%local(:) .NE. 0.)
-          PVAZG%local(:)= PVAZG%local(:) +GFULL%local(:)-GFIRST%local(:)
-        ENDWHERE
-      ENDIF
+  WHERE (SCALP_DV%local(:)  /=  _ZERO_)
+    PVAZG%local(:)= PVAZG%local(:) +GFULL%local(:)-GFIRST%local(:)
+  ENDWHERE
+ENDIF
 
-      CALL GSTATS(21,1)
+CALL GSTATS(21,1)
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SIM4D
+RETURN
+END SUBROUTINE SIM4D

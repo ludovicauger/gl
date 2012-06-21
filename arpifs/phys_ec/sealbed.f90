@@ -1,4 +1,4 @@
-      SUBROUTINE SEALBED (IJS,IJL,XM,S,WIND,ZF,ALBD,ALBP)
+SUBROUTINE SEALBED (IJS,IJL,XM,S,WIND,ZF,ALBD,ALBP)
 
 !***  DETERMINE ALBEDO IN PRESENCE OF OCEAN WAVES
 
@@ -30,64 +30,90 @@
 
 !----------------------------------------------------------------------
 
-      REAL XM(IJS:IJL),S(IJS:IJL),WIND(IJS:IJL),ZF(IJS:IJL)
-      REAL ALBD(IJS:IJL),ALBP(IJS:IJL)
-      REAL TALBD(40)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+!     EXTERNAL REAL FUNCTIONS
+REAL_B, EXTERNAL :: PDSL
+REAL_B, EXTERNAL :: RTOT
+REAL_B, EXTERNAL :: SHADE
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: IJL
+INTEGER_M :: IJS
+
+REAL_B :: XM(IJS:IJL),S(IJS:IJL),WIND(IJS:IJL),ZF(IJS:IJL)
+REAL_B :: ALBD(IJS:IJL),ALBP(IJS:IJL)
+REAL_B :: TALBD(40)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, IJ, INDEX, ITOT
+
+!     LOCAL REAL SCALARS
+REAL_B :: ALB1, ALPHA, BETA, DELPHI, DI, DSIGMA, EPS,&
+          &FAC, PHI, PHI0, PHIMAX, PHIMIN, PI, RANGE, &
+          &RFOAM, SIGMA, SQRT2, STP, SUM, SUM1, XMU, &
+          &Z, ZUNDER
+
 
 !----------------------------------------------------------------------
-      TALBD = (/      
-     & 0.1112, 0.1098, 0.1086, 0.1075, 0.1066, 0.1059, 0.1053, 0.1048
-     &,0.1044, 0.1041, 0.1039, 0.1039, 0.1039, 0.1040, 0.1043, 0.1046
-     &,0.1051, 0.1057, 0.1063, 0.1071, 0.1080, 0.1091, 0.1102, 0.1115
-     &,0.1129, 0.1144, 0.1160, 0.1178, 0.1197, 0.1217, 0.1238, 0.1261
-     &,0.1285, 0.1311, 0.1338, 0.1367, 0.1397, 0.1428, 0.1461, 0.1495
-     &         /)
+TALBD = (/&
+ &0.1112_JPRB, 0.1098_JPRB, 0.1086_JPRB, 0.1075_JPRB, 0.1066_JPRB, 0.1059_JPRB, 0.1053_JPRB, 0.1048_JPRB &
+&,0.1044_JPRB, 0.1041_JPRB, 0.1039_JPRB, 0.1039_JPRB, 0.1039_JPRB, 0.1040_JPRB, 0.1043_JPRB, 0.1046_JPRB &
+&,0.1051_JPRB, 0.1057_JPRB, 0.1063_JPRB, 0.1071_JPRB, 0.1080_JPRB, 0.1091_JPRB, 0.1102_JPRB, 0.1115_JPRB &
+&,0.1129_JPRB, 0.1144_JPRB, 0.1160_JPRB, 0.1178_JPRB, 0.1197_JPRB, 0.1217_JPRB, 0.1238_JPRB, 0.1261_JPRB &
+&,0.1285_JPRB, 0.1311_JPRB, 0.1338_JPRB, 0.1367_JPRB, 0.1397_JPRB, 0.1428_JPRB, 0.1461_JPRB, 0.1495_JPRB &
+         &/)
 
 !----------------------------------------------------------------------
 
 !*    1.0  DETERMINE ALBEDO.
 !          -----------------
 
-      EPS   = 0.00001
-      PI    = 4.*ATAN(1.)
-      ITOT  = 50
-      RANGE = 10.
-      SQRT2 = SQRT(2.)
-      RFOAM   = 0.3                
-      ALPHA   = 0.05
+EPS   = 0.00001_JPRB
+PI    = 4._JPRB*ATAN(_ONE_)
+ITOT  = 50
+RANGE = 10._JPRB
+SQRT2 = SQRT(_TWO_)
+RFOAM   = 0.3_JPRB
+ALPHA   = 0.05_JPRB
 
-      DO IJ=IJS,IJL
-        SUM    = 0. 
-        SUM1   = 0. 
-        XMU    = XM(IJ)
-        SIGMA  = S(IJ)
+DO IJ=IJS,IJL
+  SUM    = _ZERO_
+  SUM1   = _ZERO_
+  XMU    = XM(IJ)
+  SIGMA  = S(IJ)
 
-        PHI0   = PI*0.5-XMU
-        DSIGMA = RANGE*SQRT2*SIGMA
-        PHIMIN = PHI0 - DSIGMA
-        PHIMAX = PHI0 + DSIGMA
-        PHIMIN = MAX(PHIMIN,0.)
-        PHIMAX = MIN(PHIMAX,PI)
-        DELPHI = (PHIMAX-PHIMIN)/REAL(ITOT)
+  PHI0   = PI*_HALF_-XMU
+  DSIGMA = RANGE*SQRT2*SIGMA
+  PHIMIN = PHI0 - DSIGMA
+  PHIMAX = PHI0 + DSIGMA
+  PHIMIN = MAX(PHIMIN,_ZERO_)
+  PHIMAX = MIN(PHIMAX,PI)
+  DELPHI = (PHIMAX-PHIMIN)/REAL(ITOT,JPRB)
 
-        DO I=1,ITOT
-          PHI    = PHIMIN+DELPHI*REAL(I-1)
-          BETA   = (PI*0.5-XMU-PHI)*0.5
-          STP    = TAN(BETA)
+  DO I=1,ITOT
+    PHI    = PHIMIN+DELPHI*REAL(I-1,JPRB)
+    BETA   = (PI*_HALF_-XMU-PHI)*_HALF_
+    STP    = TAN(BETA)
 
-          PHI = MAX(0.01,PHI)
-          Z = SIN(PHI0) - STP*COS(PHI0)
+    PHI = MAX(0.01_JPRB,PHI)
+    Z = SIN(PHI0) - STP*COS(PHI0)
 
-          Z    = MAX(Z,0.)                                         
-          FAC  = 0.5*Z*(1.+STP**2)
-          DI   = PDSL(STP,SIGMA)*SHADE(PHI,SIGMA)*FAC
-          SUM1 = SUM1 + DI*DELPHI
-          DI   = DI*RTOT(XMU+BETA)
-          SUM  = SUM + DI*DELPHI   
+    Z    = MAX(Z,_ZERO_)
+    FAC  = _HALF_*Z*(_ONE_+STP**2)
+    DI   = PDSL(STP,SIGMA)*SHADE(PHI,SIGMA)*FAC
+    SUM1 = SUM1 + DI*DELPHI
+    DI   = DI*RTOT(XMU+BETA)
+    SUM  = SUM + DI*DELPHI
 
-        ENDDO
+  ENDDO
 
-        ALB1 = SUM/SUM1
+  ALB1 = SUM/SUM1
 
 
 !----------------------------------------------------------------------
@@ -95,10 +121,10 @@
 !*    2.0  ADD THE WHITECAPS AND UNDERLIGHT.
 !          --------------------------------
 
-        ALB1    = ZF(IJ)*RFOAM + (1.-ZF(IJ))*ALB1
+  ALB1    = ZF(IJ)*RFOAM + (_ONE_-ZF(IJ))*ALB1
 
-        ZUNDER  = ALPHA*(1.-ALB1)
-        ALBP(IJ) = ALB1 + ZUNDER
+  ZUNDER  = ALPHA*(_ONE_-ALB1)
+  ALBP(IJ) = ALB1 + ZUNDER
 
 
 !----------------------------------------------------------------------
@@ -106,11 +132,11 @@
 !*    3.0  DIFFUSE ALBEDO UNDER CLOUDS.
 !          ----------------------------
 
-        INDEX=MAX(1,MIN(40, INT(WIND(IJ) )))
-        ALBD(IJ) = TALBD(INDEX)
+  INDEX=MAX(1,MIN(40, INT(WIND(IJ) )))
+  ALBD(IJ) = TALBD(INDEX)
 
-      ENDDO
+ENDDO
 
- 60   FORMAT(2F10.4)
-      RETURN
-      END SUBROUTINE SEALBED
+60 FORMAT(2F10.4)
+RETURN
+END SUBROUTINE SEALBED

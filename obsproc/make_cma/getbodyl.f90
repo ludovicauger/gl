@@ -1,5 +1,5 @@
-      SUBROUTINE GETBODYL(KOBTYP ,KCDTYP ,KOBSQNO,KCDSQNO,
-     &                    KBODYFL,KBODYRL,KBODYTL,KBODYL  )
+SUBROUTINE GETBODYL(KOBTYP ,KCDTYP ,KOBSQNO,KCDSQNO,&
+                    &KBODYFL,KBODYRL,KBODYTL,KBODYL  )
 
 !**** SUBROUTINE GETBODYL - CMA REPORT BODY ENTRY LENGTHS
 
@@ -40,9 +40,10 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMBDY , ONLY : NCMFBL   ,NCMRBLN  ,NCMTBLN
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMBDY , ONLY : NCMFBL   ,NCMRBLN  ,NCMTBLN
+
 
 !        1.             CMA REPORT BODY ENTRY LENGTHS
 !                       -----------------------------
@@ -50,24 +51,38 @@
 
 !*          1.1         FIXED LEN.
 
-      KBODYFL = NCMFBL
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYFL
+INTEGER_M :: KBODYL
+INTEGER_M :: KBODYRL
+INTEGER_M :: KBODYTL
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+
+KBODYFL = NCMFBL
 
 !*          1.2         RUN DEPENDENT LEN.
 
-      KBODYRL = NCMRBLN
+KBODYRL = NCMRBLN
 
 !*          1.3         OBS./CODE TYPE DEPENDENT LEN.
 
-      KBODYTL = NCMTBLN(KCDSQNO,KOBSQNO)
+KBODYTL = NCMTBLN(KCDSQNO,KOBSQNO)
 
 !*          1.4         TOTAL BODY ENTRY LENGTH
 
-      KBODYL  = KBODYFL + KBODYRL + KBODYTL
+KBODYL  = KBODYFL + KBODYRL + KBODYTL
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETBODYL
+RETURN
+END SUBROUTINE GETBODYL

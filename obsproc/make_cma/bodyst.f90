@@ -1,4 +1,4 @@
-      SUBROUTINE BODYST(KNOBDYE,KREPLEN,KBODYEL)
+SUBROUTINE BODYST(KNOBDYE,KREPLEN,KBODYEL)
 
 !**** SUBROUTINE BODYST - UPDATE REPORTS BODY STATISTICS
 
@@ -40,18 +40,28 @@
 
 
 
-#include "implic.h"
 
 
 !           1.          ACCOUNT FOR A NEW BODY ENTRY
 
-      KNOBDYE=KNOBDYE+1
-      KREPLEN=KREPLEN+KBODYEL
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEL
+INTEGER_M :: KNOBDYE
+INTEGER_M :: KREPLEN
+
+KNOBDYE=KNOBDYE+1
+KREPLEN=KREPLEN+KBODYEL
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE BODYST
+RETURN
+END SUBROUTINE BODYST

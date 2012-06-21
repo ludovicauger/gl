@@ -1,4 +1,4 @@
-      SUBROUTINE INICMAA(CDRUN,CDFOTYP,KSLOT)
+SUBROUTINE INICMAA(CDRUN,CDFOTYP,KSLOT)
 
 !**** SUBROUTINE INICMAA - INITIALISE OF AUX. CMA FILE
 
@@ -35,19 +35,31 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CACMAO
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NACMAO   ,NIORQTYP ,
-     &            NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN,CDFOTYP
+USE YOMCIOD  , ONLY : CACMAO
+USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NACMAO   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN,CDFOTYP
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUNIT, IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 
 !-----------------------------------------------------------------------
 
@@ -55,41 +67,41 @@
 !        1.             AUX. CMA FILE
 !                       -------------
 
-      WRITE(NOUT,'(''0SUBROUTINE INICMAA'')')
-      WRITE(NOUT,'('' AUXILIARY CMA FILE INITIALISATION'')')
+WRITE(NOUT,'(''0SUBROUTINE INICMAA'')')
+WRITE(NOUT,'('' AUXILIARY CMA FILE INITIALISATION'')')
 
 !*          1.1         OPEN AUX. CMA UNIT
 
-      IAUNIT   = 0
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NACMAO(KSLOT)
-      CLUNIT   = CACMAO(KSLOT)
-      CLFILEN  = 'CMA'
-      IFILETYP = NFILETYP( 4)
-      IORQTYP  = NIORQTYP( 5)
-      IF(CDFOTYP.EQ.'READ')      THEN
-        IF(LBUFERIO)       THEN
-          IORQTYP  = NIORQTYP( 3)
-        ELSE
-          IORQTYP  = NIORQTYP( 1)
-        ENDIF
-      ELSE
-        IF(LBUFERIO)       THEN
-          IORQTYP  = NIORQTYP( 4)
-        ELSE
-          IORQTYP  = NIORQTYP( 2)
-        ENDIF
-      ENDIF
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IAUNIT)
-      NACMAO(KSLOT) = IUNIT
+IAUNIT   = 0
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NACMAO(KSLOT)
+CLUNIT   = CACMAO(KSLOT)
+CLFILEN  = 'CMA'
+IFILETYP = NFILETYP( 4)
+IORQTYP  = NIORQTYP( 5)
+IF(CDFOTYP == 'READ')      THEN
+  IF(LBUFERIO)       THEN
+    IORQTYP  = NIORQTYP( 3)
+  ELSE
+    IORQTYP  = NIORQTYP( 1)
+  ENDIF
+ELSE
+  IF(LBUFERIO)       THEN
+    IORQTYP  = NIORQTYP( 4)
+  ELSE
+    IORQTYP  = NIORQTYP( 2)
+  ENDIF
+ENDIF
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IAUNIT)
+NACMAO(KSLOT) = IUNIT
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE INICMAA
+RETURN
+END SUBROUTINE INICMAA
+
 

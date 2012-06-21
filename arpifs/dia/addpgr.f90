@@ -1,4 +1,4 @@
-      SUBROUTINE ADDPGR(CDRECNM,KBLOCK,PDATA,KLEN)
+SUBROUTINE ADDPGR(CDRECNM,KBLOCK,PDATA,KLEN)
 
 !**** *ADDPGR*  - DDH output : add data to real block for pseudogrib
 
@@ -39,14 +39,28 @@
 !        Original : 93-03-01
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMPGO   , ONLY : NPTCH    ,NPTRE    ,NPTIND   ,NLENNAM  ,
-     &            NLENRBL2 ,NLENREA  ,NLENIND  ,NLENCHA
-      USE YOMPGOM  , ONLY : CHAPG    ,REAPG    ,NINDPG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      CHARACTER CDRECNM*(*)
-      REAL PDATA(KLEN)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPGO   , ONLY : NPTCH    ,NPTRE    ,NPTIND   ,NLENNAM  ,&
+            &NLENRBL2 ,NLENREA  ,NLENIND  ,NLENCHA
+USE YOMPGOM  , ONLY : CHAPG    ,REAPG    ,NINDPG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBLOCK
+INTEGER_M :: KLEN
+
+
+CHARACTER CDRECNM*(*)
+REAL_B :: PDATA(KLEN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEN, IPTCHB, IPTCHE, J
+
 
 !     ------------------------------------------------------------------
 
@@ -54,28 +68,28 @@
 !*       1.  ADD RECORD NAME AND CORRESPONDING ENTRY IN INDEX.
 !            -------------------------------------------------
 
-      IF(KBLOCK.EQ.1) THEN
-        IPTCHB=NPTCH
-        IPTCHE=NPTCH+NLENNAM-1
-        ILEN=MIN(LEN(CDRECNM),NLENNAM)
-        IF(IPTCHE.LE.NLENCHA) THEN
-          CHAPG(IPTCHB:IPTCHE)=CDRECNM(1:ILEN)
-          NPTCH=IPTCHE+1
-        ELSE
-          WRITE(NULOUT,*)' CHARACTER SECTION FOR PSEUDO-GRIB TO SHORT'
-          CALL ABOR1('ADDPGR')
-        ENDIF
+IF(KBLOCK == 1) THEN
+  IPTCHB=NPTCH
+  IPTCHE=NPTCH+NLENNAM-1
+  ILEN=MIN(LEN(CDRECNM),NLENNAM)
+  IF(IPTCHE <= NLENCHA) THEN
+    CHAPG(IPTCHB:IPTCHE)=CDRECNM(1:ILEN)
+    NPTCH=IPTCHE+1
+  ELSE
+    WRITE(NULOUT,*)' CHARACTER SECTION FOR PSEUDO-GRIB TO SHORT'
+    CALL ABOR1('ADDPGR')
+  ENDIF
 
-        IF(NPTIND+2.LE.NLENIND) THEN
-          NPTIND=NPTIND+1
-          NINDPG(NPTIND)=NPTRE
-          NPTIND=NPTIND+1
-          NINDPG(NPTIND)=KLEN
-        ELSE
-          WRITE(NULOUT,*)' INDEX SECTION FOR PSEUDO-GRIB TO SHORT'
-          CALL ABOR1('ADDPGR')
-        ENDIF
-      ENDIF
+  IF(NPTIND+2 <= NLENIND) THEN
+    NPTIND=NPTIND+1
+    NINDPG(NPTIND)=NPTRE
+    NPTIND=NPTIND+1
+    NINDPG(NPTIND)=KLEN
+  ELSE
+    WRITE(NULOUT,*)' INDEX SECTION FOR PSEUDO-GRIB TO SHORT'
+    CALL ABOR1('ADDPGR')
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -83,15 +97,15 @@
 !*       2.  ADD DATA INTO REAL PART, UPDATE POINTER.
 !            ----------------------------------------
 
-      IF(NPTRE+KLEN-1.LE.NLENREA) THEN
-        DO J=1,KLEN
-          REAPG(NPTRE+J-1)=PDATA(J)
-        ENDDO
-        NPTRE=NPTRE+KLEN
-      ELSE
-        WRITE(NULOUT,*) ' REAL SECTION FOR PSEUDO-GRIB TO SHORT'
-        CALL ABOR1('ADDPGR')
-      ENDIF
+IF(NPTRE+KLEN-1 <= NLENREA) THEN
+  DO J=1,KLEN
+    REAPG(NPTRE+J-1)=PDATA(J)
+  ENDDO
+  NPTRE=NPTRE+KLEN
+ELSE
+  WRITE(NULOUT,*) ' REAL SECTION FOR PSEUDO-GRIB TO SHORT'
+  CALL ABOR1('ADDPGR')
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -101,12 +115,13 @@
 !             HEADER RECORDS)
 !            ---------------------------------------------------
 
-      IF(KBLOCK.EQ.2) THEN
-        NLENRBL2=NLENRBL2+KLEN
-      ENDIF
+IF(KBLOCK == 2) THEN
+  NLENRBL2=NLENRBL2+KLEN
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ADDPGR
+RETURN
+END SUBROUTINE ADDPGR
+
 

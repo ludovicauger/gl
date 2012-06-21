@@ -1,8 +1,10 @@
-      SUBROUTINE VDTUV(KM,KFIELD,PEPSNM,PVOR,PDIV,PU,PV)
+SUBROUTINE VDTUV(KM,KFIELD,PEPSNM,PVOR,PDIV,PU,PV)
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NTMAX    ,NLEI1
-      USE YOMLAP   , ONLY : RLAPIN   ,RN
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NTMAX    ,NLEI1
+USE YOMLAP   , ONLY : RLAPIN   ,RN
 
 #ifdef DOC
 
@@ -59,11 +61,20 @@
 !        Modified : 97-01-29 M.Hamrud - cleaning/F90
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN) :: KM,KFIELD
-      REAL, INTENT(IN)    :: PEPSNM(0:NTMAX+2)
-      REAL, INTENT(IN)    :: PVOR(NLEI1,2*KFIELD),PDIV(NLEI1,2*KFIELD)
-      REAL, INTENT(OUT)   :: PU  (NLEI1,2*KFIELD),PV  (NLEI1,2*KFIELD)
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN) :: KM,KFIELD
+REAL_B, INTENT(IN)    :: PEPSNM(0:NTMAX+2)
+REAL_B, INTENT(IN)    :: PVOR(NLEI1,2*KFIELD),PDIV(NLEI1,2*KFIELD)
+REAL_B, INTENT(OUT)   :: PU  (NLEI1,2*KFIELD),PV  (NLEI1,2*KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, IJ, IR, J, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZKM
+
 
 
 !     ------------------------------------------------------------------
@@ -71,54 +82,55 @@
 !*       1.    COMPUTE U V FROM VORTICITY AND DIVERGENCE.
 !              ------------------------------------------
 
-      ZKM = KM
+ZKM = KM
 
 !*       1.1      U AND V (KM=0) .
 
-      IF(KM.EQ.0) THEN
-        DO JN=KM,NSMAX+1
-          IJ = NSMAX+3-JN
-          DO J=1,KFIELD
-            IR = 2*J-1
-            PU(IJ,IR) = +
-     &       RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PVOR(IJ+1,IR)-
-     &       RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PVOR(IJ-1,IR)
-            PV(IJ,IR) = -
-     &       RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PDIV(IJ+1,IR)+
-     &       RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PDIV(IJ-1,IR)
-          ENDDO
-        ENDDO
+IF(KM == 0) THEN
+  DO JN=KM,NSMAX+1
+    IJ = NSMAX+3-JN
+    DO J=1,KFIELD
+      IR = 2*J-1
+      PU(IJ,IR) = +&
+       &RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PVOR(IJ+1,IR)-&
+       &RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PVOR(IJ-1,IR)
+      PV(IJ,IR) = -&
+       &RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PDIV(IJ+1,IR)+&
+       &RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PDIV(IJ-1,IR)
+    ENDDO
+  ENDDO
 
 !*       1.2      U AND V (KM!=0) .
 
-      ELSE
-        DO JN=KM,NSMAX+1
-          IJ = NSMAX+3-JN
+ELSE
+  DO JN=KM,NSMAX+1
+    IJ = NSMAX+3-JN
 !DIR$ IVDEP
 !OCL NOVREC
-          DO J=1,KFIELD
-            IR = 2*J-1
-            II = IR+1
-            PU(IJ,IR) = -ZKM*RLAPIN(JN)*PDIV(IJ,II)+
-     &       RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PVOR(IJ+1,IR)-
-     &       RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PVOR(IJ-1,IR)
-            PU(IJ,II) = +ZKM*RLAPIN(JN)*PDIV(IJ,IR)+
-     &       RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PVOR(IJ+1,II)-
-     &       RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PVOR(IJ-1,II)
-            PV(IJ,IR) = -ZKM*RLAPIN(JN)*PVOR(IJ,II)-
-     &       RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PDIV(IJ+1,IR)+
-     &       RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PDIV(IJ-1,IR)
-            PV(IJ,II) = +ZKM*RLAPIN(JN)*PVOR(IJ,IR)-
-     &       RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PDIV(IJ+1,II)+
-     &       RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PDIV(IJ-1,II)
-          ENDDO 
-        ENDDO 
-      ENDIF 
+    DO J=1,KFIELD
+      IR = 2*J-1
+      II = IR+1
+      PU(IJ,IR) = -ZKM*RLAPIN(JN)*PDIV(IJ,II)+&
+       &RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PVOR(IJ+1,IR)-&
+       &RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PVOR(IJ-1,IR)
+      PU(IJ,II) = +ZKM*RLAPIN(JN)*PDIV(IJ,IR)+&
+       &RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PVOR(IJ+1,II)-&
+       &RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PVOR(IJ-1,II)
+      PV(IJ,IR) = -ZKM*RLAPIN(JN)*PVOR(IJ,II)-&
+       &RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PDIV(IJ+1,IR)+&
+       &RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PDIV(IJ-1,IR)
+      PV(IJ,II) = +ZKM*RLAPIN(JN)*PVOR(IJ,IR)-&
+       &RN(JN-1)*PEPSNM(JN)*RLAPIN(JN-1)*PDIV(IJ+1,II)+&
+       &RN(JN+2)*PEPSNM(JN+1)*RLAPIN(JN+1)*PDIV(IJ-1,II)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE VDTUV
+RETURN
+END SUBROUTINE VDTUV
+
 
 
 

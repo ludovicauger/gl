@@ -1,4 +1,4 @@
-      SUBROUTINE READNL(CDNAMLIS)
+SUBROUTINE READNL(CDNAMLIS)
 
 !**** SUBROUTINE READNL - READ NAMELIST
 
@@ -31,18 +31,26 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CNAMLIS
-      USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDNAMLIS
+USE YOMCIOD  , ONLY : CNAMLIS
+USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDNAMLIS
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 
 !-----------------------------------------------------------------------
 
@@ -52,33 +60,31 @@
 
 !*          1.0    PRESET
 
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NAMLIS
-      CLUNIT   = CNAMLIS
-      IUNITS   = 0
-      CLFILEN  = 'NAMELIST'
-      IFILETYP = NFILETYP( 1)
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NAMLIS
+CLUNIT   = CNAMLIS
+IUNITS   = 0
+CLFILEN  = 'NAMELIST'
+IFILETYP = NFILETYP( 1)
 
 !*          1.1    REWIND
 
-      IORQTYP  = NIORQTYP(41)
-      CLFILEN  = 'NAMELIST'
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
+IORQTYP  = NIORQTYP(41)
+CLFILEN  = 'NAMELIST'
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
 
 !*          1.2    READ IN
 
-      IORQTYP  = NIORQTYP(11)
-      CLFILEN  = CDNAMLIS
-      call posnam3(NOUT,IUNIT, CLFILEN)
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
+IORQTYP  = NIORQTYP(11)
+CLFILEN  = CDNAMLIS
+call posnam3(NOUT,IUNIT, CLFILEN)
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE READNL
+RETURN
+END SUBROUTINE READNL

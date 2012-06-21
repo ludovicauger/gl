@@ -1,4 +1,4 @@
-      MODULE YOMSKF
+MODULE YOMSKF
 
 !     ------------------------------------------------------------------
 
@@ -18,21 +18,25 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
 
-      LOGICAL LSKF 
-      LOGICAL LWRISKF 
-      INTEGER NSKFVECS 
-      INTEGER NWRISKF 
-      INTEGER MSKFVEC 
-      TYPE (distributed_vector), ALLOCATABLE:: SKFROT(:) 
-      TYPE (distributed_vector), ALLOCATABLE:: SKFMAT(:) 
-      CHARACTER*16 CINSKFY 
-      CHARACTER*16 CINSKFZ 
 
-      LOGICAL LTWSKFY 
-      LOGICAL LTWSKFZ 
-      END MODULE YOMSKF
+IMPLICIT NONE
+
+SAVE
+
+LOGICAL LSKF
+LOGICAL LWRISKF
+INTEGER_M :: NSKFVECS
+INTEGER_M :: NWRISKF
+INTEGER_M :: MSKFVEC
+TYPE (distributed_vector), ALLOCATABLE:: SKFROT(:)
+TYPE (distributed_vector), ALLOCATABLE:: SKFMAT(:)
+CHARACTER*16 CINSKFY
+CHARACTER*16 CINSKFZ
+
+LOGICAL LTWSKFY
+LOGICAL LTWSKFZ
+END MODULE YOMSKF

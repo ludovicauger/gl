@@ -1,9 +1,9 @@
 !OPTIONS XOPT(HSFUN)
-      SUBROUTINE VDFPPCFLS(KIDIA,KFDIA,KLON,KLEV,
-     &                    PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,PCPTGZ,
-     &                    PCPTS,PQSAM,PZ0MM,PZ0HM,PZ0QM,PBUOM,
+SUBROUTINE VDFPPCFLS(KIDIA,KFDIA,KLON,KLEV,&
+                    &PUM1,PVM1,PTM1,PQM1,PAPHM1,PGEOM1,PCPTGZ,&
+                    &PCPTS,PQSAM,PZ0MM,PZ0HM,PZ0QM,PBUOM,&
 ! OUPUTS     
-     &                    PU10  ,PV10  ,PT2   ,PD2 ,PQ2 )
+                    &PU10  ,PV10  ,PT2   ,PD2 ,PQ2 )
 !     ------------------------------------------------------------------
 
 !**   *VDFPPCFLS* - COMPUTES THE SURFACE (2 M) TEMPERATURE AND HUMIDITY
@@ -65,30 +65,55 @@
 !              FOR USE IN TL AND AD VERSIONS OF IFS
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,RVTMP2
-      USE YOEVDF   , ONLY : RKAP     ,REPDU2   ,RPARZI
+#include "tsmbkind.h"
 
-      LOGICAL  LDINIT
-      REAL     PUM1(KLON,KLEV)  ,PVM1(KLON,KLEV)    ,PTM1(KLON,KLEV)  ,
-     &         PQM1(KLON,KLEV)  ,PAPHM1(KLON,KLEV+1),PGEOM1(KLON,KLEV),
-     &         PCPTGZ(KLON)     ,PCPTS(KLON)        ,PQSAM(KLON)      ,
-     &         PZ0MM(KLON)      ,PZ0HM(KLON)        ,PZ0QM(KLON)      ,
-     &         PBUOM(KLON)      ,PT2(KLON)          ,PD2(KLON)        ,
-     &         PQ2(KLON)        ,PU10(KLON)         ,PV10(KLON)
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,RVTMP2
+USE YOEVDF   , ONLY : RKAP     ,REPDU2   ,RPARZI
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+
+LOGICAL  LDINIT
+REAL_B ::     PUM1(KLON,KLEV)  ,PVM1(KLON,KLEV)    ,PTM1(KLON,KLEV)  ,&
+         &PQM1(KLON,KLEV)  ,PAPHM1(KLON,KLEV+1),PGEOM1(KLON,KLEV),&
+         &PCPTGZ(KLON)     ,PCPTS(KLON)        ,PQSAM(KLON)      ,&
+         &PZ0MM(KLON)      ,PZ0HM(KLON)        ,PZ0QM(KLON)      ,&
+         &PBUOM(KLON)      ,PT2(KLON)          ,PD2(KLON)        ,&
+         &PQ2(KLON)        ,PU10(KLON)         ,PV10(KLON)
 
 
 !*            LOCAL STORAGE
 !             ----- -------
 
-      LOGICAL LO
-      REAL  Z1DZ0M(KLON)  ,Z1DZ0H(KLON),  Z1DZ0Q(KLON)  ,ZXLNM(KLON) ,
-     &      ZXLNH(KLON)   ,ZXLNQ(KLON) ,  ZDU2(KLON)    ,ZNLEV(KLON) ,
-     &      Z1DZ1D(KLON)
-      REAL  ZRICLS(KLON)      ,
-     &      ZCFM(KLON)        ,ZCFH(KLON)          ,ZCFQ(KLON)      ,
-     &      ZCDNM(KLON)       ,ZCDNH(KLON)         ,ZCDNQ(KLON) 
+LOGICAL LO
+REAL_B ::  Z1DZ0M(KLON)  ,Z1DZ0H(KLON),  Z1DZ0Q(KLON)  ,ZXLNM(KLON) ,&
+      &ZXLNH(KLON)   ,ZXLNQ(KLON) ,  ZDU2(KLON)    ,ZNLEV(KLON) ,&
+      &Z1DZ1D(KLON)
+REAL_B ::  ZRICLS(KLON)      ,&
+      &ZCFM(KLON)        ,ZCFH(KLON)          ,ZCFQ(KLON)      ,&
+      &ZCDNM(KLON)       ,ZCDNH(KLON)         ,ZCDNQ(KLON) 
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z10M, Z10UIV, Z2B, Z2M, Z2QIV, Z2SIV, Z3B,&
+          &ZAPH2M, ZBD, ZBH, ZBN, ZBNH, ZBNQ, ZBQ, ZCH, &
+          &ZCH0, ZCM, ZCM0, ZCON1, ZCON2, ZCORQ, ZCORS, &
+          &ZCORU, ZCPT2M, ZCQ, ZCQ0, ZCVM3, ZCVM4, ZD, &
+          &ZDELTA, ZDRORO, ZFRAC, ZIPBL, ZLOGQ, ZLOGS, &
+          &ZLOGU, ZMU, ZMUQ, ZPH, ZPM, ZPQ, ZRS, ZRU, &
+          &ZWST2, ZZQM1
+
 
 
 
@@ -98,23 +123,23 @@
 !             ---------- ----------
 
 
-      ZCON1  =RVTMP2-RETV
-      ZCON2  =2./3.
+ZCON1  =RVTMP2-RETV
+ZCON2  =_TWO_/3._JPRB
 
 !     CONSTANTS FOR THE STABILITY FUNCTIONS
 
-      Z2B=10.
-      ZD=5.
-      Z3B=15.
+Z2B=10._JPRB
+ZD=5._JPRB
+Z3B=15._JPRB
 
 !     PBL HEIGHT FOR W* - EFFECT
 
-      ZIPBL=RPARZI
+ZIPBL=RPARZI
 
 !     THIS SPECIFIES THE HEIGHT FOR U,V (10 M) AND T,Q (2 M)
 
-      Z10M=10.
-      Z2M=2.
+Z10M=10._JPRB
+Z2M=_TWO_
 
 !     ------------------------------------------------------------------
 
@@ -123,80 +148,77 @@
 !             ---------------------------------------------
 
 
-      DO JL=KIDIA,KFDIA
+DO JL=KIDIA,KFDIA
 
 !             (W*)**2, WIND SHEAR, RICHARDSON NUMBER,
 
-        IF (PBUOM(JL) .LT. 0.) THEN
-          ZWST2=0.
-        ELSE
-          ZWST2=(PBUOM(JL)*ZIPBL)**ZCON2
-        ENDIF
-        ZDU2(JL)=MAX(REPDU2,PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2+ZWST2)
-        ZDRORO=2.*(PCPTGZ(JL)-PCPTS(JL))
-     &   /(PCPTGZ(JL)+PCPTS(JL)-PGEOM1(JL,KLEV))
-     &   -ZCON1*(PQM1(JL,KLEV)-PQSAM(JL))
-        ZRICLS(JL)=PGEOM1(JL,KLEV)*ZDRORO/ZDU2(JL)
+  IF (PBUOM(JL)  <  _ZERO_) THEN
+    ZWST2=_ZERO_
+  ELSE
+    ZWST2=(PBUOM(JL)*ZIPBL)**ZCON2
+  ENDIF
+  ZDU2(JL)=MAX(REPDU2,PUM1(JL,KLEV)**2+PVM1(JL,KLEV)**2+ZWST2)
+  ZDRORO=_TWO_*(PCPTGZ(JL)-PCPTS(JL))&
+   &/(PCPTGZ(JL)+PCPTS(JL)-PGEOM1(JL,KLEV))&
+   &-ZCON1*(PQM1(JL,KLEV)-PQSAM(JL))
+  ZRICLS(JL)=PGEOM1(JL,KLEV)*ZDRORO/ZDU2(JL)
 
 !             COMMON FACTORS IN NEUTRAL FORMULAE AND
 !             DRAG COEFFICIENTS.
 
-        ZNLEV (JL)=PGEOM1(JL,KLEV)/RG+PZ0MM(JL)
-        Z1DZ0M(JL)=ZNLEV(JL)/PZ0MM(JL)
-        Z1DZ0H(JL)=ZNLEV(JL)/PZ0HM(JL)
-        Z1DZ0Q(JL)=ZNLEV(JL)/PZ0QM(JL)
-        Z1DZ1D(JL)=Z1DZ0M(JL)/(Z1DZ0M(JL)-1.)
-        ZXLNM(JL) =LOG(Z1DZ0M(JL))
-        ZXLNH(JL) =LOG(Z1DZ0H(JL))
-        ZXLNQ(JL) =LOG(Z1DZ0Q(JL))
+  ZNLEV (JL)=PGEOM1(JL,KLEV)/RG+PZ0MM(JL)
+  Z1DZ0M(JL)=ZNLEV(JL)/PZ0MM(JL)
+  Z1DZ0H(JL)=ZNLEV(JL)/PZ0HM(JL)
+  Z1DZ0Q(JL)=ZNLEV(JL)/PZ0QM(JL)
+  Z1DZ1D(JL)=Z1DZ0M(JL)/(Z1DZ0M(JL)-_ONE_)
+  ZXLNM(JL) =LOG(Z1DZ0M(JL))
+  ZXLNH(JL) =LOG(Z1DZ0H(JL))
+  ZXLNQ(JL) =LOG(Z1DZ0Q(JL))
 
 !              NEUTRAL DRAG COEFFICIENTS
 
-        ZCDNH(JL) =(RKAP**2)/(ZXLNM(JL)*ZXLNH(JL))
-        ZCDNQ(JL) =(RKAP**2)/(ZXLNM(JL)*ZXLNQ(JL))
-        ZCDNM(JL) =(RKAP**2)/(ZXLNM(JL)*ZXLNM(JL))
+  ZCDNH(JL) =(RKAP**2)/(ZXLNM(JL)*ZXLNH(JL))
+  ZCDNQ(JL) =(RKAP**2)/(ZXLNM(JL)*ZXLNQ(JL))
+  ZCDNM(JL) =(RKAP**2)/(ZXLNM(JL)*ZXLNM(JL))
 
 !          PARAMETERS DEPENDING ON RATIO OF ROUGHNESS LENGTHS
 
-        ZMU =  LOG (MAX(100.,PZ0MM(JL)/PZ0HM(JL)))
-        ZMUQ = LOG (MAX(100.,PZ0MM(JL)/PZ0QM(JL)))
-      
-        ZCM0 = (6.8741 + ZMU*( 2.6933 + ZMU*(-0.3601 + ZMU
-     &   * 0.0154)))
-        ZPM  = (0.5233 + ZMU*(-0.0815 + ZMU*( 0.0135 + ZMU
-     &   *(-0.001))))
-        ZCH0 = (3.2165 + ZMU*( 4.3431 + ZMU*( 0.5360 + ZMU
-     &   *(-0.0781))))
-        ZPH  = (0.5802 + ZMU*(-0.1571 + ZMU*( 0.0327 + ZMU
-     &   *(-0.0026))))
-        ZCQ0 = (3.2165 + ZMUQ*( 4.3431 + ZMUQ*(0.5360 + ZMUQ
-     &   *(-0.0781))))
-        ZPQ  = (0.5802 + ZMUQ*(-0.1571 + ZMUQ*(0.0327 + ZMUQ
-     &   *(-0.0026))))
+  ZMU =  LOG (MAX(100._JPRB,PZ0MM(JL)/PZ0HM(JL)))
+  ZMUQ = LOG (MAX(100._JPRB,PZ0MM(JL)/PZ0QM(JL)))
 
-        ZCM = ZCM0*Z1DZ0M(JL)**ZPM
-        ZCH = ZCH0*Z1DZ0H(JL)**ZPH
-        ZCQ = ZCQ0*Z1DZ0Q(JL)**ZPQ
+  ZCM0 = (6.8741_JPRB + ZMU*( 2.6933_JPRB + ZMU*(-0.3601_JPRB + ZMU &
+   &* 0.0154_JPRB)))
+  ZPM  = (0.5233_JPRB + ZMU*(-0.0815_JPRB + ZMU*( 0.0135_JPRB + ZMU &
+   &*(-0.001_JPRB))))
+  ZCH0 = (3.2165_JPRB + ZMU*( 4.3431_JPRB + ZMU*( 0.5360_JPRB + ZMU &
+   &*(-0.0781_JPRB))))
+  ZPH  = (0.5802_JPRB + ZMU*(-0.1571_JPRB + ZMU*( 0.0327_JPRB + ZMU &
+   &*(-0.0026_JPRB))))
+  ZCQ0 = (3.2165_JPRB + ZMUQ*( 4.3431_JPRB + ZMUQ*(0.5360_JPRB + ZMUQ &
+   &*(-0.0781_JPRB))))
+  ZPQ  = (0.5802_JPRB + ZMUQ*(-0.1571_JPRB + ZMUQ*(0.0327_JPRB + ZMUQ &
+   &*(-0.0026_JPRB))))
+
+  ZCM = ZCM0*Z1DZ0M(JL)**ZPM
+  ZCH = ZCH0*Z1DZ0H(JL)**ZPH
+  ZCQ = ZCQ0*Z1DZ0Q(JL)**ZPQ
 
 !            STABILITY FUNCTIONS 
 
-        IF (ZRICLS(JL).GT.0) THEN
-          ZCFM(JL)=ZCDNM(JL)
-     &     /(1.+Z2B*ZRICLS(JL)/SQRT(1.+ZD*ZRICLS(JL)))
-          ZCFH(JL)=ZCDNH(JL)
-     &     /(1.+Z3B*ZRICLS(JL)*SQRT(1.+ZD*ZRICLS(JL)))
-          ZCFQ(JL)=ZCDNQ(JL)
-     &     /(1.+Z3B*ZRICLS(JL)*SQRT(1.+ZD*ZRICLS(JL)))
-        ELSE
-          ZCFM(JL)=ZCDNM(JL)*(1.-Z2B*ZRICLS(JL)/
-     &     (1.+Z3B*ZCDNM(JL)*ZCM*SQRT(ABS(ZRICLS(JL)))))
-          ZCFH(JL)=ZCDNH(JL)*(1.-Z3B*ZRICLS(JL)/
-     &     (1.+Z3B*ZCDNH(JL)*ZCH*SQRT(ABS(ZRICLS(JL)))))               
-          ZCFQ(JL)=ZCDNQ(JL)*(1.-Z3B*ZRICLS(JL)/
-     &     (1.+Z3B*ZCDNQ(JL)*ZCQ*SQRT(ABS(ZRICLS(JL)))))               
-        ENDIF
+  IF (ZRICLS(JL) > 0) THEN
+    ZCFM(JL)=ZCDNM(JL)/(_ONE_+Z2B*ZRICLS(JL)/SQRT(_ONE_+ZD*ZRICLS(JL)))
+    ZCFH(JL)=ZCDNH(JL)/(_ONE_+Z3B*ZRICLS(JL)*SQRT(_ONE_+ZD*ZRICLS(JL)))
+    ZCFQ(JL)=ZCDNQ(JL)/(_ONE_+Z3B*ZRICLS(JL)*SQRT(_ONE_+ZD*ZRICLS(JL)))
+  ELSE
+    ZCFM(JL)=ZCDNM(JL)*(_ONE_-Z2B*ZRICLS(JL)/&
+     &(_ONE_+Z3B*ZCDNM(JL)*ZCM*SQRT(ABS(ZRICLS(JL)))))
+    ZCFH(JL)=ZCDNH(JL)*(_ONE_-Z3B*ZRICLS(JL)/&
+     &(_ONE_+Z3B*ZCDNH(JL)*ZCH*SQRT(ABS(ZRICLS(JL)))))               
+    ZCFQ(JL)=ZCDNQ(JL)*(_ONE_-Z3B*ZRICLS(JL)/&
+     &(_ONE_+Z3B*ZCDNQ(JL)*ZCQ*SQRT(ABS(ZRICLS(JL)))))               
+  ENDIF
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -204,55 +226,55 @@
 !*       3.   COMPUTATION OF WIND COMPONENT AND TEMPERATURE
 !             ----------------------------------------------
 
- 
-      DO JL=KIDIA,KFDIA
 
-        ZBN  = RKAP/SQRT(ZCDNM(JL))
-        ZBNH = RKAP*SQRT(ZCDNM(JL))/ZCDNH(JL)
-        ZBNQ = RKAP*SQRT(ZCDNM(JL))/ZCDNQ(JL)
+DO JL=KIDIA,KFDIA
 
-        ZBD  = RKAP/SQRT(ZCFM(JL))
-        ZBH  = RKAP*SQRT(ZCFM(JL))/ZCFH(JL)
-        ZBQ  = RKAP*SQRT(ZCFM(JL))/ZCFQ(JL)
-            
-        ZRU=Z10M/ZNLEV(JL)
-        ZRS=Z2M/ZNLEV(JL)
+  ZBN  = RKAP/SQRT(ZCDNM(JL))
+  ZBNH = RKAP*SQRT(ZCDNM(JL))/ZCDNH(JL)
+  ZBNQ = RKAP*SQRT(ZCDNM(JL))/ZCDNQ(JL)
 
-        ZLOGU=LOG(1.+ZRU*(EXP(ZBN )-1.))
-        ZLOGS=LOG(1.+ZRS*(EXP(ZBNH)-1.))
-        ZLOGQ=LOG(1.+ZRS*(EXP(ZBNQ)-1.))
-        IF (ZRICLS(JL).GT.0.) THEN
-          ZCORU=ZRU*(ZBN-ZBD)
-          ZCORS=ZRS*(ZBNH-ZBH)
-          ZCORQ=ZRS*(ZBNQ-ZBQ)
-        ELSE
-          ZCORU=LOG(1.+ZRU*(EXP(MAX(0.,ZBN -ZBD))-1.))
-          ZCORS=LOG(1.+ZRS*(EXP(MAX(0.,ZBNH-ZBH))-1.))
-          ZCORQ=LOG(1.+ZRS*(EXP(MAX(0.,ZBNQ-ZBQ))-1.))
-        ENDIF
+  ZBD  = RKAP/SQRT(ZCFM(JL))
+  ZBH  = RKAP*SQRT(ZCFM(JL))/ZCFH(JL)
+  ZBQ  = RKAP*SQRT(ZCFM(JL))/ZCFQ(JL)
+
+  ZRU=Z10M/ZNLEV(JL)
+  ZRS=Z2M/ZNLEV(JL)
+
+  ZLOGU=LOG(_ONE_+ZRU*(EXP(ZBN )-_ONE_))
+  ZLOGS=LOG(_ONE_+ZRS*(EXP(ZBNH)-_ONE_))
+  ZLOGQ=LOG(_ONE_+ZRS*(EXP(ZBNQ)-_ONE_))
+  IF (ZRICLS(JL) > _ZERO_) THEN
+    ZCORU=ZRU*(ZBN-ZBD)
+    ZCORS=ZRS*(ZBNH-ZBH)
+    ZCORQ=ZRS*(ZBNQ-ZBQ)
+  ELSE
+    ZCORU=LOG(_ONE_+ZRU*(EXP(MAX(_ZERO_,ZBN -ZBD))-_ONE_))
+    ZCORS=LOG(_ONE_+ZRS*(EXP(MAX(_ZERO_,ZBNH-ZBH))-_ONE_))
+    ZCORQ=LOG(_ONE_+ZRS*(EXP(MAX(_ZERO_,ZBNQ-ZBQ))-_ONE_))
+  ENDIF
 
 !     10 M WIND COMPONENT
 
-        Z10UIV=MAX(0.,MIN(1.,(ZLOGU-ZCORU)/ZBD))
+  Z10UIV=MAX(_ZERO_,MIN(_ONE_,(ZLOGU-ZCORU)/ZBD))
 
-        PU10(JL)=PUM1(JL,KLEV)*Z10UIV
-        PV10(JL)=PVM1(JL,KLEV)*Z10UIV
+  PU10(JL)=PUM1(JL,KLEV)*Z10UIV
+  PV10(JL)=PVM1(JL,KLEV)*Z10UIV
 
 !     2M TEMPERATURE AND 2M SPECIFIC HUMIDITY
 
-        Z2SIV=MAX(0.,MIN(1.,(ZLOGS-ZCORS)/ZBH))
-        Z2QIV=MAX(0.,MIN(1.,(ZLOGQ-ZCORQ)/ZBQ))
+  Z2SIV=MAX(_ZERO_,MIN(_ONE_,(ZLOGS-ZCORS)/ZBH))
+  Z2QIV=MAX(_ZERO_,MIN(_ONE_,(ZLOGQ-ZCORQ)/ZBQ))
 
-        ZCPT2M=PCPTS(JL)+ (PCPTGZ(JL)-PCPTS(JL))*Z2SIV
-      
-        ZZQM1=MAX(1.E-12,PQM1(JL,KLEV))
-        PQ2(JL)=PQSAM(JL) + (ZZQM1-PQSAM(JL))*Z2QIV
+  ZCPT2M=PCPTS(JL)+ (PCPTGZ(JL)-PCPTS(JL))*Z2SIV
+
+  ZZQM1=MAX(1.E-12_JPRB,PQM1(JL,KLEV))
+  PQ2(JL)=PQSAM(JL) + (ZZQM1-PQSAM(JL))*Z2QIV
 
 !     APPROXIMATE MOISTURE CORRECTION IN CP WITH QNLEV
 
-        PT2(JL)=(ZCPT2M-RG*Z2M)/( RCPD*(1.+RVTMP2*ZZQM1) )
+  PT2(JL)=(ZCPT2M-RG*Z2M)/( RCPD*(_ONE_+RVTMP2*ZZQM1) )
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -260,20 +282,19 @@
 !             ------------------------------
 
 
-      DO JL=KIDIA,KFDIA
-        ZDELTA=MAX(0.,SIGN(1.,RTT-PT2(JL)))
-        ZZQM1=MAX(1.E-12,PQM1(JL,KLEV))
-        ZAPH2M=PAPHM1(JL,KLEV+1)*
-     &   (1.-Z2M/(RD*PT2(JL)*(1.+RETV*ZZQM1)))
-        ZCVM3=R3LES*(1.-ZDELTA)+R3IES*ZDELTA
-        ZCVM4=R4LES*(1.-ZDELTA)+R4IES*ZDELTA
-        ZFRAC=LOG(ZAPH2M*PQ2(JL)/(R2ES*(1.+RETV*PQ2(JL))))/ZCVM3
-        PD2(JL)=(RTT-ZFRAC*ZCVM4)/(1.-ZFRAC)
+DO JL=KIDIA,KFDIA
+  ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT2(JL)))
+  ZZQM1=MAX(1.E-12_JPRB,PQM1(JL,KLEV))
+  ZAPH2M=PAPHM1(JL,KLEV+1)*(_ONE_-Z2M/(RD*PT2(JL)*(_ONE_+RETV*ZZQM1)))
+  ZCVM3=R3LES*(_ONE_-ZDELTA)+R3IES*ZDELTA
+  ZCVM4=R4LES*(_ONE_-ZDELTA)+R4IES*ZDELTA
+  ZFRAC=LOG(ZAPH2M*PQ2(JL)/(R2ES*(_ONE_+RETV*PQ2(JL))))/ZCVM3
+  PD2(JL)=(RTT-ZFRAC*ZCVM4)/(_ONE_-ZFRAC)
 
 !     LIMIT DEW POINT TEMPERATURE < TEMPERATURE
 
-        PD2(JL)=MIN(PT2(JL),PD2(JL))
-      ENDDO
+  PD2(JL)=MIN(PT2(JL),PD2(JL))
+ENDDO
 
-      RETURN
-      END SUBROUTINE VDFPPCFLS
+RETURN
+END SUBROUTINE VDFPPCFLS

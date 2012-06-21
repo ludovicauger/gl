@@ -1,7 +1,11 @@
-      MODULE QADIAG
+MODULE QADIAG
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QADIAG : CONTIENT DES CHAMPS SPECIFIQUES A CANARI
@@ -12,9 +16,9 @@
 !     RCARES   : RESIDUS ANALYSES PAR *CANARI*.                     
 !     RCASIG   : RAPPORT "SIGMA a"/"SIGMA p" CALCULES PAR *CANARI*.
 
-      REAL,ALLOCATABLE:: RCATSL(:,:,:) 
-      REAL,ALLOCATABLE:: RCARES(:,:,:) 
-      REAL,ALLOCATABLE:: RCASIG(:,:,:) 
+REAL_B,ALLOCATABLE:: RCATSL(:,:,:)
+REAL_B,ALLOCATABLE:: RCARES(:,:,:)
+REAL_B,ALLOCATABLE:: RCASIG(:,:,:)
 
 !****-------------------------------------------------------------------
-      END MODULE QADIAG
+END MODULE QADIAG

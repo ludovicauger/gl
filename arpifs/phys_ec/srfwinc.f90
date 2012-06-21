@@ -1,9 +1,9 @@
-      SUBROUTINE SRFWINC(
-     &  KIDIA,KFDIA,KLON,KLEVS,
-     &  PTMST,
-     &  PWSAM1M,PWSADIF,PSAWGFL,PCFW,
-     &  PWSA, PWFSD,
-     &  LDLAND)
+SUBROUTINE SRFWINC(&
+  &KIDIA,KFDIA,KLON,KLEVS,&
+  &PTMST,&
+  &PWSAM1M,PWSADIF,PSAWGFL,PCFW,&
+  &PWSA, PWFSD,&
+  &LDLAND)
 
 !**** *SRFWINC* -  COMPUTES THE T+1 VALUES OF SOIL MOISTURE
 
@@ -75,19 +75,41 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : R
-      USE YOETHF   , ONLY : RHOH2O
-      USE YOESOIL  , ONLY : RSIMP    ,RDAW
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : R
+USE YOETHF   , ONLY : RHOH2O
+USE YOESOIL  , ONLY : RSIMP    ,RDAW
 
 
 !*         0.1    DECLARATION OF GLOBAL VARIABLES.
 !                 ----------- -- ------ ----------
 
 
-      REAL PWSAM1M(KLON,KLEVS),PWSADIF(KLON,KLEVS)
-      REAL PSAWGFL(KLON,KLEVS),PCFW(KLON,KLEVS)
-      REAL PWSA(KLON,KLEVS),PWFSD(KLON)
-      LOGICAL LDLAND(KLON)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEVS
+INTEGER_M :: KLON
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTMST
+
+REAL_B :: PWSAM1M(KLON,KLEVS),PWSADIF(KLON,KLEVS)
+REAL_B :: PSAWGFL(KLON,KLEVS),PCFW(KLON,KLEVS)
+REAL_B :: PWSA(KLON,KLEVS),PWFSD(KLON)
+LOGICAL LDLAND(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONS, ZTPFAC2, ZTPFAC3
+
 
 !     ------------------------------------------------------------------
 
@@ -97,32 +119,32 @@
 
 !     NUMERICAL CONSTANTS
 
-      ZTPFAC2=1./RSIMP
-      ZTPFAC3=ZTPFAC2-1.
+ZTPFAC2=_ONE_/RSIMP
+ZTPFAC3=ZTPFAC2-_ONE_
 
-      ZCONS=RHOH2O/PTMST
+ZCONS=RHOH2O/PTMST
 
 !*         2.    COMPUTE T+1 UNFILTERED VALUES
 !                ------- --- ---------- ------
 
-      DO JK=1,KLEVS
-        DO JL=KIDIA,KFDIA
-          IF (LDLAND(JL)) THEN
-            PWSA(JL,JK)=PWSADIF(JL,JK)-ZTPFAC3*PWSAM1M(JL,JK)
+DO JK=1,KLEVS
+  DO JL=KIDIA,KFDIA
+    IF (LDLAND(JL)) THEN
+      PWSA(JL,JK)=PWSADIF(JL,JK)-ZTPFAC3*PWSAM1M(JL,JK)
 
 !     DIAGNOSTICS
 
-            IF (JK.LT.KLEVS) THEN
-              PSAWGFL(JL,JK)=PSAWGFL(JL,JK)+ZCONS*PCFW(JL,JK)*
-     &         (PWSADIF(JL,JK+1)-PWSADIF(JL,JK))/
-     &         RDAW(1)
-            ENDIF
-          ELSE
-            PWSA(JL,JK)=PWSAM1M(JL,JK)
-            PSAWGFL(JL,JK)=0.
-          ENDIF
-        ENDDO
-      ENDDO
+      IF (JK < KLEVS) THEN
+        PSAWGFL(JL,JK)=PSAWGFL(JL,JK)+ZCONS*PCFW(JL,JK)*&
+         &(PWSADIF(JL,JK+1)-PWSADIF(JL,JK))/&
+         &RDAW(1)
+      ENDIF
+    ELSE
+      PWSA(JL,JK)=PWSAM1M(JL,JK)
+      PSAWGFL(JL,JK)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -130,9 +152,9 @@
 !              ------------ -- ------------
 
 
-      DO JL=KIDIA,KFDIA
-        PWFSD(JL)=PSAWGFL(JL,1)/RHOH2O
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PWFSD(JL)=PSAWGFL(JL,1)/RHOH2O
+ENDDO
 
-      RETURN
-      END SUBROUTINE SRFWINC
+RETURN
+END SUBROUTINE SRFWINC

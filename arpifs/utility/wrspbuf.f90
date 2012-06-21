@@ -1,4 +1,4 @@
-      SUBROUTINE WRSPBUF(PSPA3,PSPA2,KIND)
+SUBROUTINE WRSPBUF(PSPA3,PSPA2,KIND)
 
 !**** *WRSPBUF*  - write out additional spectral arrays
 
@@ -39,13 +39,26 @@
 !                   95-10-12 F. Veerse  - NFLEV/NFLSUR correction
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMIOS   , ONLY : NIOSPBUF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PSPA3(NFLSUR,NSPEC2,NS3D)
-      REAL PSPA2(NSPEC2,NS2D)
-      INTEGER LOC
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMIOS   , ONLY : NIOSPBUF
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KIND
+
+
+REAL_B :: PSPA3(NFLSUR,NSPEC2,NS3D)
+REAL_B :: PSPA2(NSPEC2,NS2D)
+INTEGER_M :: LOC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IB, IBUFLEN, ILEN, IMAXRECS, INUMB, IREC, IUSERS, IZBUFF
+
 
 !     ------------------------------------------------------------------
 
@@ -53,13 +66,13 @@
 !              ---------
 
 
-      IMAXRECS=6
-      IUSERS  =1
-      INUMB=1
-      IZBUFF=0
-      IBUFLEN=0
-      CALL MIOBUFR(NIOSPBUF,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-      CALL MIOSREC(NIOSPBUF,-1,0,IMAXRECS,0,0)
+IMAXRECS=6
+IUSERS  =1
+INUMB=1
+IZBUFF=0
+IBUFLEN=0
+CALL MIOBUFR(NIOSPBUF,INUMB,IZBUFF,IZBUFF,IBUFLEN)
+CALL MIOSREC(NIOSPBUF,-1,0,IMAXRECS,0,0)
 
 
 !     ------------------------------------------------------------------
@@ -68,16 +81,16 @@
 !              -------------------
 
 
-      IREC=2*KIND-1
-      IB  =LOC(PSPA3)
-      ILEN=NS3D*NSPEC2*NFLSUR
-      CALL MIOWRITE(NIOSPBUF,IREC,ILEN,IB,'WAIT')
-      IREC=2*KIND
-      IB  =LOC(PSPA2)
-      ILEN=NS2D*NSPEC2
-      CALL MIOWRITE(NIOSPBUF,IREC,ILEN,IB,'WAIT')
+IREC=2*KIND-1
+IB  =LOC(PSPA3)
+ILEN=NS3D*NSPEC2*NFLSUR
+CALL MIOWRITE(NIOSPBUF,IREC,ILEN,IB,'WAIT')
+IREC=2*KIND
+IB  =LOC(PSPA2)
+ILEN=NS2D*NSPEC2
+CALL MIOWRITE(NIOSPBUF,IREC,ILEN,IB,'WAIT')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE WRSPBUF
+RETURN
+END SUBROUTINE WRSPBUF

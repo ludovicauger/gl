@@ -1,4 +1,4 @@
-      SUBROUTINE SCORDO(KORDR,PFREQR,PFREQI,PWHOU,PWORK)
+SUBROUTINE SCORDO(KORDR,PFREQR,PFREQI,PWHOU,PWORK)
 
 !**** *SCORDO* - Order frequencies and corresponding normal modes.
 
@@ -41,49 +41,63 @@
 !     --------------
 !        Original : 88-05-25
 !     ------------------------------------------------------------------
-      REAL PFREQR(KORDR), PFREQI(KORDR),PWHOU(KORDR,KORDR)
-      REAL PWORK(KORDR,KORDR)
 
-      REAL ZONER(KORDR),ZONEI(KORDR)
-      INTEGER INDEX(KORDR)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KORDR
+
+REAL_B :: PFREQR(KORDR), PFREQI(KORDR),PWHOU(KORDR,KORDR)
+REAL_B :: PWORK(KORDR,KORDR)
+
+REAL_B :: ZONER(KORDR),ZONEI(KORDR)
+INTEGER_M :: INDEX(KORDR)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J1, J2
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    SORT FREQUENCIES.
 !              ----------------
 
-      CALL XUTRII(KORDR,PFREQR,INDEX)
+CALL XUTRII(KORDR,PFREQR,INDEX)
 
 !     ------------------------------------------------------------------
 
 !*       2.    REORDER FREQUENCIES AND NORMAL MODES.
 !              -------------------------------------
 
-      DO J1=1,KORDR
-        ZONER(J1)=PFREQR(INDEX(J1))
-        ZONEI(J1)=PFREQI(INDEX(J1))
-      ENDDO
+DO J1=1,KORDR
+  ZONER(J1)=PFREQR(INDEX(J1))
+  ZONEI(J1)=PFREQI(INDEX(J1))
+ENDDO
 
-      DO J1=1,KORDR
-        PFREQR(J1)=ZONER(J1)
-        PFREQI(J1)=ZONEI(J1)
-      ENDDO
+DO J1=1,KORDR
+  PFREQR(J1)=ZONER(J1)
+  PFREQI(J1)=ZONEI(J1)
+ENDDO
 
-      DO J1=1,KORDR
-        DO J2=1,KORDR
-          PWORK(J2,J1)= PWHOU(J2,INDEX(J1))
-        ENDDO
-      ENDDO
+DO J1=1,KORDR
+  DO J2=1,KORDR
+    PWORK(J2,J1)= PWHOU(J2,INDEX(J1))
+  ENDDO
+ENDDO
 
-      DO J1=1,KORDR
-        DO J2=1,KORDR
-          PWHOU(J2,J1)=PWORK(J2,J1)
-        ENDDO
-      ENDDO
+DO J1=1,KORDR
+  DO J2=1,KORDR
+    PWHOU(J2,J1)=PWORK(J2,J1)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SCORDO
+RETURN
+END SUBROUTINE SCORDO
+
 
 

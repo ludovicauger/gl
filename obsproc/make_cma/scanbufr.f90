@@ -1,18 +1,18 @@
-      SUBROUTINE SCANBUFR(CDRUN   ,
-     &                    KBUFREP ,PBUFREP ,KBUFSPL ,PBUFSPL ,
-     &                    KSUP    ,KSEC0   ,KSEC1   ,KSEC2   ,KSEC3   ,
-     &                    KSEC4   ,KKEY    ,KTDLST  ,KTDEXP  ,
-     &                    PVALUES ,CDNAMES ,CDUNITS ,CDVALS  ,
-     &                    PIGLOBUF,KIGLOBUF,KIBUFARL,KIGLBUFP,KIBUFMEL,
-     &                    KNOIBUFM,KBUMUQNF,KBUMUQNT,
-     &                    POGLOBUF,KOGLOBUF,KOBUFARL,KOGLBUFP,KOBUFMEL,
-     &                    KNOOBUFM,KBUPROR ,KBUREPE ,KBUREPR ,
-     &                    KREPSQN ,k_seqno_list, knum_seqno_list,
-     &                                               KNOSOLUT,
-     &                    PREPORT ,PHEADER ,PBODYE  ,
-     &                    KREPORT ,KHEADER ,KBODYE  ,
-     &                    POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,
-     &                    KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL)
+SUBROUTINE SCANBUFR(CDRUN   ,&
+                    &KBUFREP ,PBUFREP ,KBUFSPL ,PBUFSPL ,&
+                    &KSUP    ,KSEC0   ,KSEC1   ,KSEC2   ,KSEC3   ,&
+                    &KSEC4   ,KKEY    ,KTDLST  ,KTDEXP  ,&
+                    &PVALUES ,CDNAMES ,CDUNITS ,CDVALS  ,&
+                    &PIGLOBUF,KIGLOBUF,KIBUFARL,KIGLBUFP,KIBUFMEL,&
+                    &KNOIBUFM,KBUMUQNF,KBUMUQNT,&
+                    &POGLOBUF,KOGLOBUF,KOBUFARL,KOGLBUFP,KOBUFMEL,&
+                    &KNOOBUFM,KBUPROR ,KBUREPE ,KBUREPR ,&
+                    &KREPSQN ,k_seqno_list, knum_seqno_list,&
+                                               &KNOSOLUT,&
+                    &PREPORT ,PHEADER ,PBODYE  ,&
+                    &KREPORT ,KHEADER ,KBODYE  ,&
+                    &POGLOCMA,KOGLOCMA,KOCMAARL,KOGLCMAP,KNOOCMAM,&
+                    &KMXCMARL,KCMPROR ,KCMREPE ,KCMREPR ,KCMREPL)
 
 !**** SUBROUTINE SCANBUFR - PROCESS INPUT BUFR DATA
 
@@ -116,136 +116,186 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,
-     &            NMXBEL   ,NMXHEL   ,NMXCRL
-      USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,
-     &            NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,
-     &            NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,
-     &            NPVALS   ,NPCVALS  ,NBUFRED  ,NPBUFRE  ,LBOPRPRO ,
-     &            LIBUFMER
-      USE YOMGLP   , ONLY : NO6HTSL  ,NOBFPTS
-      USE COMSUP   , ONLY : NSP006
-      USE COMSEC0  , ONLY : NS0003
-      USE COMSEC1  , ONLY : NS1006   ,NS1007
-      USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,
-     &            R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,
-     &            EPSMAC
-      USE PARDIA   , ONLY : JPMXSRLL
-      USE COMDIA   , ONLY : NBURAN1  ,NBURAN2  ,NSKIPBR
-      USE YOMCIOD  , ONLY : CBUGRE
-      USE YOMIOD   , ONLY : NOUT     ,NBUGRE   ,NIORQTYP ,NFILETYP
-      USE COMRUN   , ONLY : LMPP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXOTP   ,NMXOCT   ,&
+            &NMXBEL   ,NMXHEL   ,NMXCRL
+USE COMBUFR  , ONLY : NMXBOT   ,NMXBST   ,NMXGIBUL ,NMXGRBUL ,&
+            &NMXBR    ,NPBFLI   ,NPSUP    ,NPSEC0   ,NPSEC1   ,&
+            &NPSEC2   ,NPSEC3   ,NPSEC4   ,NPKEY    ,NPELEM   ,&
+            &NPVALS   ,NPCVALS  ,NBUFRED  ,NPBUFRE  ,LBOPRPRO ,&
+            &LIBUFMER
+USE YOMGLP   , ONLY : NO6HTSL  ,NOBFPTS
+USE COMSUP   , ONLY : NSP006
+USE COMSEC0  , ONLY : NS0003
+USE COMSEC1  , ONLY : NS1006   ,NS1007
+USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &EPSMAC
+USE PARDIA   , ONLY : JPMXSRLL
+USE COMDIA   , ONLY : NBURAN1  ,NBURAN2  ,NSKIPBR
+USE YOMCIOD  , ONLY : CBUGRE
+USE YOMIOD   , ONLY : NOUT     ,NBUGRE   ,NIORQTYP ,NFILETYP
+USE COMRUN   , ONLY : LMPP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUMUQNF
+INTEGER_M :: KBUMUQNT
+INTEGER_M :: KIBUFARL
+INTEGER_M :: KIGLBUFP
+INTEGER_M :: KMXCMARL
+INTEGER_M :: KNOIBUFM
+INTEGER_M :: KNOOBUFM
+INTEGER_M :: KNOOCMAM
+INTEGER_M :: KNOSOLUT
+INTEGER_M :: knum_seqno_list
+INTEGER_M :: KOBUFARL
+INTEGER_M :: KOCMAARL
+INTEGER_M :: KOGLBUFP
+INTEGER_M :: KOGLCMAP
+INTEGER_M :: KREPSQN
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDNAMES (NPELEM )
+CHARACTER*(*)CDNAMES (NPELEM )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDUNITS (NPELEM )
+CHARACTER*(*)CDUNITS (NPELEM )
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*(*)
-     & CDVALS  (NPCVALS)
+CHARACTER*(*)CDVALS  (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-      CHARACTER*64
+CHARACTER*64CLNAMES (NPELEM )
 !    1 CLNAMES (JPELEM )
-     & CLNAMES (NPELEM )
 
 !-----------------------------------------------------------------------
-      CHARACTER*80
+CHARACTER*80CLVALS  (NPCVALS)
 !    1 CLVALS  (JPCVALS)
-     & CLVALS  (NPCVALS)
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PVALUES (NPVALS  )  ,  PBUFREP (NPBFLI   )  ,  PBUFSPL(NPBFLI)
+REAL_B ::&
+ &PVALUES (NPVALS  )  ,  PBUFREP (NPBFLI   )  ,  PBUFSPL(NPBFLI)&
 !    2,ZBUFA   (JPBFLI  )  ,  ZVALUES (JPVALS   )
-     & ,ZBUFA   (NPBFLI  )  ,  ZVALUES (NPVALS   )
+ &,ZBUFA   (NPBFLI  )  ,  ZVALUES (NPVALS   )&
 
 !    1,ZDATA   (JPELEM  )
-     & ,ZDATA   (NPELEM  )
+ &,ZDATA   (NPELEM  )&
 
 !    1,ZTDLST  (JPELEM  )  ,  ZTDEXP  (JPELEM   )
-     & ,ZTDLST  (NPELEM  )  ,  ZTDEXP  (NPELEM   )
+ &,ZTDLST  (NPELEM  )  ,  ZTDEXP  (NPELEM   )&
 
 !    1,ZSUP    (JPSUP   )  ,  ZSEC0   (JPSEC0   )  ,  ZSEC1  (JPSEC1)
 !    2,ZSEC2   (JPSEC2  )  ,  ZSEC3   (JPSEC3   )  ,  ZSEC4  (JPSEC4)
 !    3,ZKEY    (JPKEY   )
-     & ,ZSUP    (NPSUP   )  ,  ZSEC0   (NPSEC0   )  ,  ZSEC1  (NPSEC1)
-     & ,ZSEC2   (NPSEC2  )  ,  ZSEC3   (NPSEC3   )  ,  ZSEC4  (NPSEC4)
-     & ,ZKEY    (NPKEY   )
+ &,ZSUP    (NPSUP   )  ,  ZSEC0   (NPSEC0   )  ,  ZSEC1  (NPSEC1)&
+ &,ZSEC2   (NPSEC2  )  ,  ZSEC3   (NPSEC3   )  ,  ZSEC4  (NPSEC4)&
+ &,ZKEY    (NPKEY   )&
 
-     & ,PREPORT (NMXCRL  )  ,  PHEADER (NMXHEL   )  ,  PBODYE (NMXBEL)
+ &,PREPORT (NMXCRL  )  ,  PHEADER (NMXHEL   )  ,  PBODYE (NMXBEL)&
 
-     & ,POGLOCMA(NMXGRCML)
+ &,POGLOCMA(NMXGRCML)&
 
-     & ,PIGLOBUF(NMXGRBUL)  ,  POGLOBUF(NMXGRBUL)
+ &,PIGLOBUF(NMXGRBUL)  ,  POGLOBUF(NMXGRBUL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
+INTEGER_M ::&
 !    1 KBUFREP (NPBFLI)          , KBUFSPL(NPBFLI) , IDATA (JPELEM)
 !    2,IBUFA   (JPBFLI)
-     & KBUFREP (NPBFLI)          , KBUFSPL(NPBFLI) , IDATA (NPELEM)
-     & ,IBUFA   (NPBFLI)
+ &KBUFREP (NPBFLI)          , KBUFSPL(NPBFLI) , IDATA (NPELEM)&
+ &,IBUFA   (NPBFLI)&
 
-     & ,KSUP    (NPSUP          ) , KSEC0  (NPSEC0) , KSEC1 (NPSEC1)
-     & ,KSEC2   (NPSEC2         ) , KSEC3  (NPSEC3) , KSEC4 (NPSEC4)
-     & ,KKEY    (NPKEY          )
+ &,KSUP    (NPSUP          ) , KSEC0  (NPSEC0) , KSEC1 (NPSEC1)&
+ &,KSEC2   (NPSEC2         ) , KSEC3  (NPSEC3) , KSEC4 (NPSEC4)&
+ &,KKEY    (NPKEY          )&
 
 !    1,ISUP    (JPSUP          ) , ISEC0  (JPSEC0) , ISEC1  (JPSEC1)
 !    2,ISEC2   (JPSEC2         ) , ISEC3  (JPSEC3) , ISEC4  (JPSEC4)
 !    3,IKEY    (JPKEY          )
-     & ,ISUP    (NPSUP          ) , ISEC0  (NPSEC0) , ISEC1  (NPSEC1)
-     & ,ISEC2   (NPSEC2         ) , ISEC3  (NPSEC3) , ISEC4  (NPSEC4)
-     & ,IKEY    (NPKEY          )
+ &,ISUP    (NPSUP          ) , ISEC0  (NPSEC0) , ISEC1  (NPSEC1)&
+ &,ISEC2   (NPSEC2         ) , ISEC3  (NPSEC3) , ISEC4  (NPSEC4)&
+ &,IKEY    (NPKEY          )&
 
 !    1,ISUPA   (JPSUP          ) , ISEC0A (JPSEC0) , ISEC1A (JPSEC1)
 !    2,ISEC2A  (JPSEC2         ) , ISEC3A (JPSEC3) , ISEC4A (JPSEC4)
 !    3,IKEYA   (JPKEY          )
-     & ,ISUPA   (NPSUP          ) , ISEC0A (NPSEC0) , ISEC1A (NPSEC1)
-     & ,ISEC2A  (NPSEC2         ) , ISEC3A (NPSEC3) , ISEC4A (NPSEC4)
-     & ,IKEYA   (NPKEY          )
+ &,ISUPA   (NPSUP          ) , ISEC0A (NPSEC0) , ISEC1A (NPSEC1)&
+ &,ISEC2A  (NPSEC2         ) , ISEC3A (NPSEC3) , ISEC4A (NPSEC4)&
+ &,IKEYA   (NPKEY          )&
 
-     & ,KTDLST  (NPELEM         ) , KTDEXP (NPELEM)
+ &,KTDLST  (NPELEM         ) , KTDEXP (NPELEM)&
 
 !    1,ITDLST  (JPELEM         ) , ITDEXP (JPELEM)
-     & ,ITDLST  (NPELEM         ) , ITDEXP (NPELEM)
+ &,ITDLST  (NPELEM         ) , ITDEXP (NPELEM)&
 
 !    1,ITDLSTA (JPELEM         ) , ITDEXPA(JPELEM)
-     & ,ITDLSTA (NPELEM         ) , ITDEXPA(NPELEM)
+ &,ITDLSTA (NPELEM         ) , ITDEXPA(NPELEM)&
 
-     & ,KREPORT (NMXCRL         ) , KHEADER(NMXHEL) , KBODYE(NMXBEL)
+ &,KREPORT (NMXCRL         ) , KHEADER(NMXHEL) , KBODYE(NMXBEL)&
 
-     & ,KBUPROR (NMXBST ,NMXBOT ) , KBUREPE (NMXBST ,NMXBOT )
-     & ,KBUREPR (NMXBST ,NMXBOT )
+ &,KBUPROR (NMXBST ,NMXBOT ) , KBUREPE (NMXBST ,NMXBOT )&
+ &,KBUREPR (NMXBST ,NMXBOT )&
 
-     & ,KCMPROR (NMXOCT ,NMXOTP ) , KCMREPE (NMXOCT ,NMXOTP )
-     & ,KCMREPR (NMXOCT ,NMXOTP ) , KCMREPL (NMXOCT ,NMXOTP )
+ &,KCMPROR (NMXOCT ,NMXOTP ) , KCMREPE (NMXOCT ,NMXOTP )&
+ &,KCMREPR (NMXOCT ,NMXOTP ) , KCMREPL (NMXOCT ,NMXOTP )
 
 !    1,IFLPOS  (JPVALS         ) , ISBPOS  (JPVALS         )
-      INTEGER
-     & IFLPOS  (NPVALS         ) , ISBPOS  (NPVALS         )
+INTEGER_M ::&
+ &IFLPOS  (NPVALS         ) , ISBPOS  (NPVALS         )&
 
-     & ,KOGLOCMA(NMXGICML       )
+ &,KOGLOCMA(NMXGICML       )&
 
-     & ,KIGLOBUF(NMXGIBUL       ) , KOGLOBUF(NMXGIBUL       )
+ &,KIGLOBUF(NMXGIBUL       ) , KOGLOBUF(NMXGIBUL       )&
 
-     & ,KIBUFMEL(NMXBR          ) , KOBUFMEL(NMXBR          )
+ &,KIBUFMEL(NMXBR          ) , KOBUFMEL(NMXBR          )
 
-      integer k_seqno_list(knum_seqno_list)                           
+INTEGER_M :: k_seqno_list(knum_seqno_list)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBGRUNT, IBOTSQNO, IBOTYP, IBSTSQNO, IBSTYP,&
+             &IBSTYPSV, IC, IDIM1, IDIM2, IEND, IERR, IFILETYP, &
+             &IFIRST, ILAST, ILEN, ILENA, ILENIN, ILENOUT, &
+             &INEXTBMI, INEXTBML, INOREPS, IODIM1, IODIM2, &
+             &IORQTYP, IPASSFL, IPASSSL, IPDAY, IPHOUR, &
+             &IPLAT, IPLON, IPMIN, IPMON, IPSEC, IPSTID, &
+             &IPSTID2, IPYEAR, IREP, ISLOT, ISTART, ISTY, &
+             &ITDEXL, ITDEXLA, ITDEXLO, ITDLEN, ITDLENA, &
+             &ITDLENO, IUNIT, J0, JBE, JREP, KBP, KVAL, &
+             &KVAR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLADDREP, LLEND, LLFAIL, LLFILE, LLSPLIT
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN, CLUNITS
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -267,56 +317,55 @@
 !*       1.             PRESET
 !                       ------
 
-      WRITE(NOUT,'(''0SUBROUTINE SCANBUFR'')')
+WRITE(NOUT,'(''0SUBROUTINE SCANBUFR'')')
 
 !*          1.0         OUTPUT TIME SLOT
 
-      ISLOT = 1
+ISLOT = 1
 
 !*          1.1         BUFR MESSAGES TO BE PROCESSED
 
-      IF(LIBUFMER)                     THEN
-        WRITE(NOUT,'('' BUFR MESSAGES IN MEMORRY:'')')
-        WRITE(NOUT,'(''    NO. OF MESSAGES   :'',I10)') KNOIBUFM
-        WRITE(NOUT,'(''    MESSAGES NOS.'',
-     &   '' FROM:'',I10,'' TO:'',I10)')
-     &   KBUMUQNF  ,   KBUMUQNT
-        WRITE(NOUT,'(''    BUFR MESSAGES LEN.:'',I10)') KIBUFARL
-        WRITE(NOUT,'(''    INITIAL POINTER   :'',I10)') KIGLBUFP
-      ENDIF
+IF(LIBUFMER)                     THEN
+  WRITE(NOUT,'('' BUFR MESSAGES IN MEMORRY:'')')
+  WRITE(NOUT,'(''    NO. OF MESSAGES   :'',I10)') KNOIBUFM
+  WRITE(NOUT,'(''    MESSAGES NOS.'',&
+   &'' FROM:'',I10,'' TO:'',I10)')&
+   &KBUMUQNF  ,   KBUMUQNT
+  WRITE(NOUT,'(''    BUFR MESSAGES LEN.:'',I10)') KIBUFARL
+  WRITE(NOUT,'(''    INITIAL POINTER   :'',I10)') KIGLBUFP
+ENDIF
 
 !*          1.2         PRESET:
 !                       1. ITDLEN  = LEN. OF UNEXPANDED BUFR DESCRIPTOR
 !                       2. ITDEXL  = LEN. OF EXPANDED BUFR DESCRIPTOR
 
-      ITDLEN = NPELEM
-      ITDEXL = NPELEM
+ITDLEN = NPELEM
+ITDEXL = NPELEM
 
 !*          1.3         PRESET:
 !                       1. INEXTBML= LOCAL NEXT BUFR MESSAGE NO.
 !                       2. INEXTBMI= INPUT NEXT BUFR MESSAGE NO.
 
-      INEXTBML= 1
-      INEXTBMI= INEXTBML
-      IF(LIBUFMER)                     THEN
-        INEXTBMI= KBUMUQNF
-      ENDIF
+INEXTBML= 1
+INEXTBMI= INEXTBML
+IF(LIBUFMER)                     THEN
+  INEXTBMI= KBUMUQNF
+ENDIF
 
 !*          1.4         STARTING CMA REPORTS SQ. NO.
 
-      if (LMPP) then
-         if (knum_seqno_list .ge. KREPSQN+1) then
-            WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10,A,I10)') 
-     &           k_seqno_list(KREPSQN+1),
-     &           ' ,SEQ. NO. FROM A LIST AT INDEX =',
-     &           KREPSQN+1
-         else
-            WRITE(NOUT,'('' CMA SEQ. NO. LIST IS EMPTY:'')')
-         endif
-      else
-         WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10)') 
-     &        KREPSQN+1
-      endif
+if (LMPP) then
+  if (knum_seqno_list  >=  KREPSQN+1) then
+    WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10,A,I10)')&
+     &k_seqno_list(KREPSQN+1),&
+     &' ,SEQ. NO. FROM A LIST AT INDEX =',&
+     &KREPSQN+1
+  else
+    WRITE(NOUT,'('' CMA SEQ. NO. LIST IS EMPTY:'')')
+  endif
+else
+  WRITE(NOUT,'('' CMA SEQ. NO. TO START FROM:'',I10)') KREPSQN+1
+endif
 !*
 !-----------------------------------------------------------------------
 
@@ -329,325 +378,318 @@
 
 !*          2.0         TIME SLOT/BUFR FILE PASS
 
-      IPASSSL = 0
+IPASSSL = 0
 
 !*          2.0.2       BUFR REPOERT ARRAY
 
-      DO J0 = 1 , NPBFLI
-        KBUFREP(J0) = 0
-      ENDDO
+DO J0 = 1 , NPBFLI
+  KBUFREP(J0) = 0
+ENDDO
 
 !*          2.1         LOOP OVER 6HR TIME SLOTS
 
- 210  CONTINUE
-      IF(.NOT.LIBUFMER)                     THEN
-        IPASSSL = IPASSSL + 1
-        IF(IPASSSL.GT.NO6HTSL )               GO TO 5
-      ENDIF  
-      IPASSFL = 0
+210 CONTINUE
+IF(.NOT.LIBUFMER)                     THEN
+  IPASSSL = IPASSSL + 1
+  IF(IPASSSL > NO6HTSL )               GO TO 5
+ENDIF
+IPASSFL = 0
 
 !*          2.2         LOOP OVER BUFR FILES/MEMORY ARRAY
 
- 220  CONTINUE
-      LLEND    = .FALSE.
+220 CONTINUE
+LLEND    = .FALSE.
 
 !*          2.2.1       IF FILE RESIDENT BUFR OBS.
 
-      IF(.NOT.LIBUFMER)                     THEN
-        IPASSFL  = IPASSFL + 1
-        IF(IPASSFL.GT.NOBFPTS)               GO TO 210
-        LLFILE   = .TRUE.
-      ENDIF
+IF(.NOT.LIBUFMER)                     THEN
+  IPASSFL  = IPASSFL + 1
+  IF(IPASSFL > NOBFPTS)               GO TO 210
+  LLFILE   = .TRUE.
+ENDIF
 
 !*          2.3         GET NEXT BUFR MESSAGE
 
- 230  CONTINUE
+230 CONTINUE
 
 !*          2.3.1       CHECK IF PASSED LAST MESSAGE (ONLY FOR INPUT
 !                       BUFR MESSAGES MEMORY RESIDENT OPTION)
 
-      IF(LIBUFMER)                     THEN
-        IF(INEXTBMI.GT.KBUMUQNT)         THEN
-          GO TO 5
-        ENDIF
-      ENDIF
+IF(LIBUFMER)                     THEN
+  IF(INEXTBMI > KBUMUQNT)         THEN
+    GO TO 5
+  ENDIF
+ENDIF
 
 !*          2.3.2       GET NEXT BUFR MESSAGE
 
-      ILEN     = 0
-      CALL GETIBUFR(PBUFREP ,KBUFREP ,ILEN    ,
-     &              PIGLOBUF,KIGLOBUF,KIBUFARL,KIGLBUFP,
-     &              KIBUFMEL,KNOIBUFM,INEXTBML,
-     &              IPASSSL ,IPASSFL ,LLFILE  ,LLEND    )  
+ILEN     = 0
+CALL GETIBUFR(PBUFREP ,KBUFREP ,ILEN    ,&
+              &PIGLOBUF,KIGLOBUF,KIBUFARL,KIGLBUFP,&
+              &KIBUFMEL,KNOIBUFM,INEXTBML,&
+              &IPASSSL ,IPASSFL ,LLFILE  ,LLEND    )  
 
 !*          2.3.3       CHECKS IF FILE RESIDENT
 
-      IF(.NOT.LIBUFMER)                     THEN
-        IF(.NOT.LLFILE)                 GO TO 4
-        IF(LLEND)                       GO TO 4
+IF(.NOT.LIBUFMER)                     THEN
+  IF(.NOT.LLFILE)                 GO TO 4
+  IF(LLEND)                       GO TO 4
 
 !*          2.3.4       CHECKS IF MEMORY RESIDENT
 
-      ELSE
-        IF(LLEND)                       GO TO 5
-      ENDIF
+ELSE
+  IF(LLEND)                       GO TO 5
+ENDIF
 
 !*          2.3.6       CHECK FOR RANGE OF BUFR MESSAGES TO BE
 !                       WRITTEN OUT
 
-      IF(INEXTBMI.GE.NBURAN1.AND.
-     &   INEXTBMI.LE.NBURAN2     )       THEN
-        ILENIN     = ILEN
-        ILENOUT    = ILENIN
-        IUNIT      = NBUGRE
-        CLUNIT     = CBUGRE  
-        IBGRUNT    = 0
-        IORQTYP    = NIORQTYP(21)
-        CLFILEN    = 'BUFR'
-        IFILETYP   = NFILETYP( 3)
-        CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &   KBUFREP,ILENIN,ILENOUT,IBGRUNT)
+IF(INEXTBMI >= NBURAN1.AND.INEXTBMI <= NBURAN2     )       THEN
+  ILENIN     = ILEN
+  ILENOUT    = ILENIN
+  IUNIT      = NBUGRE
+  CLUNIT     = CBUGRE
+  IBGRUNT    = 0
+  IORQTYP    = NIORQTYP(21)
+  CLFILEN    = 'BUFR'
+  IFILETYP   = NFILETYP( 3)
+  CALL IOREQ (IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,&
+   &KBUFREP,ILENIN,ILENOUT,IBGRUNT)
 !    1               PBUFREP,ILENIN,ILENOUT,IBGRUNT)
-        IF(IBGRUNT.NE.-1)                 THEN
-          WRITE(NOUT,'('' WARNING IN SUBROUTINE SCANBUFR'')')
-          WRITE(NOUT,'('' IO PROBLEM ON DEBUGGING FILE'')')
-        ENDIF
-      ENDIF
+  IF(IBGRUNT /= -1)                 THEN
+    WRITE(NOUT,'('' WARNING IN SUBROUTINE SCANBUFR'')')
+    WRITE(NOUT,'('' IO PROBLEM ON DEBUGGING FILE'')')
+  ENDIF
+ENDIF
 
 !*          2.3.7       CHECK IF BUFR MESSAGE TO BE SKIPPED
 
-      IC = 0
- 2371 CONTINUE
-      IC = IC + 1
-      IF(IC.GT.JPMXSRLL)                           GO TO 240
-      IF(NSKIPBR(IC).NE.0)         THEN
-        IF(INEXTBMI.EQ.NSKIPBR(IC))   THEN
-          WRITE(NOUT,'('' BUFR MESSAGE NO.: '',I10,
-     &     '' SKIPPED'')')             INEXTBMI
-          GO TO 360
-        ELSE
-          GO TO 2371
-        ENDIF
-      ENDIF
+IC = 0
+2371 CONTINUE
+IC = IC + 1
+IF(IC > JPMXSRLL)                           GO TO 240
+IF(NSKIPBR(IC) /= 0)         THEN
+  IF(INEXTBMI == NSKIPBR(IC))   THEN
+    WRITE(NOUT,'('' BUFR MESSAGE NO.: '',I10,&
+     &'' SKIPPED'')')             INEXTBMI
+    GO TO 360
+  ELSE
+    GO TO 2371
+  ENDIF
+ENDIF
 
 !*          2.4         DECODE BUFR SECTIONS 0,1 AND 2
 
- 240  CONTINUE
-      IERR   = 0
-      LLFAIL = .TRUE.
-      CALL EXPBUFSC(INEXTBMI,KBUFREP,PBUFREP,ILEN,
-     &              KSUP,KSEC0,KSEC1,KSEC2,
-     &              LLFAIL,IERR                  )
+240 CONTINUE
+IERR   = 0
+LLFAIL = .TRUE.
+CALL EXPBUFSC(INEXTBMI,KBUFREP,PBUFREP,ILEN,&
+              &KSUP,KSEC0,KSEC1,KSEC2,&
+              &LLFAIL,IERR                  )
 
 !*          2.4.1       CHECK BUFR EDITION
 
-      DO JBE = 1 , NPBUFRE
-        IF(KSEC0(NS0003).EQ.NBUFRED(JBE))            THEN
-          GO TO 250
-        ENDIF
-      ENDDO
+DO JBE = 1 , NPBUFRE
+  IF(KSEC0(NS0003) == NBUFRED(JBE))            THEN
+    GO TO 250
+  ENDIF
+ENDDO
 
-      WRITE(NOUT,'(''0ERROR IN SUBROUTINE SCANBUFR'')')
-      WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
-      WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I10)') KSEC0(NS0003)
-      CALL ENDRUN
+WRITE(NOUT,'(''0ERROR IN SUBROUTINE SCANBUFR'')')
+WRITE(NOUT,'('' NOT EXPECTED BUFR EDITION'')')
+WRITE(NOUT,'('' FOUND BUFR EDITION   :'',I10)') KSEC0(NS0003)
+CALL ABOR1('SUBROUTINE SCANBUFR')
 
 !*          2.5         GET BUFR OBS./CODE TYPE
 
- 250  CONTINUE
-      IBOTYP = KSEC1   (NS1006)
-      IBSTYP = KSEC1   (NS1007)
-      CALL BUOCTMAP(NOUT,
-     &              'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
+250 CONTINUE
+IBOTYP = KSEC1   (NS1006)
+IBSTYP = KSEC1   (NS1007)
+CALL BUOCTMAP(NOUT,'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
 
 !*          2.6         BUFR ARRAYS DIMENSIONS
 
-      IODIM2 = KSUP    (NSP006)
-      IODIM1 = NPVALS/IODIM2
+IODIM2 = KSUP    (NSP006)
+IODIM1 = NPVALS/IODIM2
 
 !*          2.7         UPDATE COUNTER
 
-      INOREPS = KSUP    (NSP006)
-      KBUPROR(IBSTSQNO,IBOTSQNO) = KBUPROR(IBSTSQNO,IBOTSQNO) +
-     &                             INOREPS
+INOREPS = KSUP    (NSP006)
+KBUPROR(IBSTSQNO,IBOTSQNO) = KBUPROR(IBSTSQNO,IBOTSQNO) +INOREPS
 
 !*          2.8         PREPARE LOOP
 
-      ISTART = 1
-      IEND   = ISTART
+ISTART = 1
+IEND   = ISTART
 
 !*          2.9         PREPARE SPLIT
 
-      LLSPLIT  = .FALSE.
-      IPLAT   = 0
-      IPLON   = 0
-      IPYEAR  = 0
-      IPMON   = 0
-      IPDAY   = 0
-      IPHOUR  = 0
-      IPMIN   = 0
-      IPSEC   = 0
-      IPSTID  = 0
-      IPSTID2 = 0
-      ISTY    = 0
-      IF(LBOPRPRO)        THEN
-        IEND = KSUP    (NSP006)
-        IF(IEND.GT.1)       THEN
-          LLSPLIT = .TRUE.
-          CALL BOPRPRO(KBUFREP,PBUFREP,ILEN,
-     &     IBOTYP,IBSTYP,INEXTBMI,
-     &     IPLAT,IPLON,
-     &     IPYEAR,IPMON,IPDAY,IPHOUR,IPMIN,IPSEC,
-     &     IPSTID,IPSTID2,ISTY,
-     &     KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, 
-     &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
-     &     ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY, 
-     &     KTDLST,ITDLEN ,KTDEXP,ITDEXL ,
-     &     ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &     ZTDLST,        ZTDEXP,        
-     &     IDATA,ZDATA,
-     &     PVALUES,CDNAMES,CDUNITS,CDVALS,IODIM1,IODIM2)
-        ENDIF
-      ENDIF
+LLSPLIT  = .FALSE.
+IPLAT   = 0
+IPLON   = 0
+IPYEAR  = 0
+IPMON   = 0
+IPDAY   = 0
+IPHOUR  = 0
+IPMIN   = 0
+IPSEC   = 0
+IPSTID  = 0
+IPSTID2 = 0
+ISTY    = 0
+IF(LBOPRPRO)        THEN
+  IEND = KSUP    (NSP006)
+  IF(IEND > 1)       THEN
+    LLSPLIT = .TRUE.
+    CALL BOPRPRO(KBUFREP,PBUFREP,ILEN,&
+     &IBOTYP,IBSTYP,INEXTBMI,&
+     &IPLAT,IPLON,&
+     &IPYEAR,IPMON,IPDAY,IPHOUR,IPMIN,IPSEC,&
+     &IPSTID,IPSTID2,ISTY,&
+     &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, &
+     &ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, &
+     &ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY, &
+     &KTDLST,ITDLEN ,KTDEXP,ITDEXL ,&
+     &ITDLST,ITDLENO,ITDEXP,ITDEXLO,&
+     &ZTDLST,        ZTDEXP,        &
+     &IDATA,ZDATA,&
+     &PVALUES,CDNAMES,CDUNITS,CDVALS,IODIM1,IODIM2)
+  ENDIF
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             PROCESS INPUT BUFR REPORTS
 !                       --------------------------
 
-      IBSTYPSV = IBSTYP
+IBSTYPSV = IBSTYP
 
 !*          3.0         LOOP OVER REPORTS
 
-      DO JREP = ISTART,IEND
-        IREP = JREP
+DO JREP = ISTART,IEND
+  IREP = JREP
 
 !*          3.1         PREPARE OBS.
 
-        ILENA = NPBFLI
-        IDIM2  = IODIM2
-        IDIM1  = IODIM1
-        IF(LBOPRPRO)        THEN
+  ILENA = NPBFLI
+  IDIM2  = IODIM2
+  IDIM1  = IODIM1
+  IF(LBOPRPRO)        THEN
 
 !*          3.1.1       SPLIT THEM UP
 
-          IF(LLSPLIT)              THEN
-            LLADDREP = .FALSE.
-            IFIRST = JREP
-            ILAST  = JREP
-            ILENA  = NPBFLI
-            CALL SPLITCR(ISLOT,IFIRST,ILAST,
-     &                   IPLAT,IPLON,
-     &                   IPYEAR,IPMON,IPDAY,IPHOUR,IPMIN,IPSEC,
-     &                   IPSTID,IPSTID2,ISTY,
-     &                   LLADDREP,INEXTBMI,IBUFA,ZBUFA,ILENA,
-     &                   IDATA,ZDATA,
-     &                   KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,
-     &                   ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,
-     &                   ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY,
-     &                   KTDLST,ITDLEN ,KTDEXP,ITDEXL ,
-     &                   ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &                   ZTDLST,        ZTDEXP,
-     &                   PVALUES,CDNAMES,CDUNITS,CDVALS,IODIM1,IODIM2,
-     &                   POGLOBUF,KOGLOBUF,KOGLBUFP,
-     &                   KOBUFMEL,KOBUFARL,KNOOBUFM                   )
+    IF(LLSPLIT)              THEN
+      LLADDREP = .FALSE.
+      IFIRST = JREP
+      ILAST  = JREP
+      ILENA  = NPBFLI
+      CALL SPLITCR(ISLOT,IFIRST,ILAST,&
+       &IPLAT,IPLON,&
+       &IPYEAR,IPMON,IPDAY,IPHOUR,IPMIN,IPSEC,&
+       &IPSTID,IPSTID2,ISTY,&
+       &LLADDREP,INEXTBMI,IBUFA,ZBUFA,ILENA,&
+       &IDATA,ZDATA,&
+       &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY,&
+       &ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY,&
+       &ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY,&
+       &KTDLST,ITDLEN ,KTDEXP,ITDEXL ,&
+       &ITDLST,ITDLENO,ITDEXP,ITDEXLO,&
+       &ZTDLST,        ZTDEXP,&
+       &PVALUES,CDNAMES,CDUNITS,CDVALS,IODIM1,IODIM2,&
+       &POGLOBUF,KOGLOBUF,KOGLBUFP,&
+       &KOBUFMEL,KOBUFARL,KNOOBUFM                   )
 
 !*          3.1.1.1     RE-DO BUFR ARRAYS DIMENSIONS
 
-            IDIM2  = 1
-            IDIM1  = NPVALS/IDIM2
-          ENDIF
-        ENDIF
+      IDIM2  = 1
+      IDIM1  = NPVALS/IDIM2
+    ENDIF
+  ENDIF
 
 !*          3.2         PREPARED PROCESSING
 
-        IF(LBOPRPRO.AND.
-     &   LLSPLIT      )        THEN
-          CALL OBSCREEN(IBUFA  ,ZBUFA  ,ILENA,KBUFSPL,PBUFSPL,
-     &     IBOTYP,IBSTYP,IFLPOS,ISBPOS,
-     &     INEXTBMI,INOREPS,IREP,
-     &     KBUPROR,KBUREPE,KBUREPR,
-     &     KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN,
-     &     k_seqno_list, knum_seqno_list, KNOSOLUT,
-     &     KMXCMARL,
-     &     ISUPA,ISEC0A,ISEC1A,ISEC2A,ISEC3A,ISEC4A,IKEYA, 
-     &     ISUP ,ISEC0 ,ISEC1 ,ISEC2 ,ISEC3 ,ISEC4 ,IKEY , 
-     &     ZSUP ,ZSEC0 ,ZSEC1 ,ZSEC2 ,ZSEC3 ,ZSEC4 ,ZKEY , 
-     &     ITDLSTA,ITDLENA ,ITDEXPA,ITDEXLA ,
-     &     ITDLST ,ITDLENO ,ITDEXP ,ITDEXLO ,
-     &     ZTDLST ,         ZTDEXP ,        
-     &     IDATA,ZDATA,
-     &     ZVALUES,CLNAMES,CLUNITS,CLVALS,IDIM1,IDIM2,
-     &     PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,
-     &     POGLOCMA,KOGLOCMA,KOGLCMAP,KOCMAARL,KNOOCMAM,
-     &     POGLOBUF,KOGLOBUF,KOGLBUFP,KOBUFARL,KNOOBUFM,
-     &     KOBUFMEL)
+  IF(LBOPRPRO.AND.LLSPLIT      )        THEN
+    CALL OBSCREEN(IBUFA  ,ZBUFA  ,ILENA,KBUFSPL,PBUFSPL,&
+     &IBOTYP,IBSTYP,IFLPOS,ISBPOS,&
+     &INEXTBMI,INOREPS,IREP,&
+     &KBUPROR,KBUREPE,KBUREPR,&
+     &KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN,&
+     &k_seqno_list, knum_seqno_list, KNOSOLUT,&
+     &KMXCMARL,&
+     &ISUPA,ISEC0A,ISEC1A,ISEC2A,ISEC3A,ISEC4A,IKEYA, &
+     &ISUP ,ISEC0 ,ISEC1 ,ISEC2 ,ISEC3 ,ISEC4 ,IKEY , &
+     &ZSUP ,ZSEC0 ,ZSEC1 ,ZSEC2 ,ZSEC3 ,ZSEC4 ,ZKEY , &
+     &ITDLSTA,ITDLENA ,ITDEXPA,ITDEXLA ,&
+     &ITDLST ,ITDLENO ,ITDEXP ,ITDEXLO ,&
+     &ZTDLST ,         ZTDEXP ,        &
+     &IDATA,ZDATA,&
+     &ZVALUES,CLNAMES,CLUNITS,CLVALS,IDIM1,IDIM2,&
+     &PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,&
+     &POGLOCMA,KOGLOCMA,KOGLCMAP,KOCMAARL,KNOOCMAM,&
+     &POGLOBUF,KOGLOBUF,KOGLBUFP,KOBUFARL,KNOOBUFM,&
+     &KOBUFMEL)
 
 !*          3.3         STRAIGHT PROCESSING
 
-        ELSE
-          CALL OBSCREEN(KBUFREP,PBUFREP,ILEN ,KBUFSPL,PBUFSPL,
-     &     IBOTYP,IBSTYP,IFLPOS,ISBPOS,
-     &     INEXTBMI,INOREPS,IREP,
-     &     KBUPROR,KBUREPE,KBUREPR,
-     &     KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN,
-     &     k_seqno_list, knum_seqno_list, KNOSOLUT,
-     &     KMXCMARL,
-     &     KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, 
-     &     ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, 
-     &     ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY, 
-     &     KTDLST,ITDLEN ,KTDEXP,ITDEXL ,
-     &     ITDLST,ITDLENO,ITDEXP,ITDEXLO,
-     &     ZTDLST,        ZTDEXP,        
-     &     IDATA,ZDATA,
-     &     PVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2,
-     &     PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,
-     &     POGLOCMA,KOGLOCMA,KOGLCMAP,KOCMAARL,KNOOCMAM,
-     &     POGLOBUF,KOGLOBUF,KOGLBUFP,KOBUFARL,KNOOBUFM,
-     &     KOBUFMEL)
-        ENDIF
+  ELSE
+    CALL OBSCREEN(KBUFREP,PBUFREP,ILEN ,KBUFSPL,PBUFSPL,&
+     &IBOTYP,IBSTYP,IFLPOS,ISBPOS,&
+     &INEXTBMI,INOREPS,IREP,&
+     &KBUPROR,KBUREPE,KBUREPR,&
+     &KCMPROR,KCMREPE,KCMREPR,KCMREPL,KREPSQN,&
+     &k_seqno_list, knum_seqno_list, KNOSOLUT,&
+     &KMXCMARL,&
+     &KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,KKEY, &
+     &ISUP,ISEC0,ISEC1,ISEC2,ISEC3,ISEC4,IKEY, &
+     &ZSUP,ZSEC0,ZSEC1,ZSEC2,ZSEC3,ZSEC4,ZKEY, &
+     &KTDLST,ITDLEN ,KTDEXP,ITDEXL ,&
+     &ITDLST,ITDLENO,ITDEXP,ITDEXLO,&
+     &ZTDLST,        ZTDEXP,        &
+     &IDATA,ZDATA,&
+     &PVALUES,CDNAMES,CDUNITS,CDVALS,IDIM1,IDIM2,&
+     &PREPORT,PHEADER,PBODYE,KREPORT,KHEADER,KBODYE,&
+     &POGLOCMA,KOGLOCMA,KOGLCMAP,KOCMAARL,KNOOCMAM,&
+     &POGLOBUF,KOGLOBUF,KOGLBUFP,KOBUFARL,KNOOBUFM,&
+     &KOBUFMEL)
+  ENDIF
 
 !*          3.4         CLOSE THE LOOP
 
-      ENDDO
+ENDDO
 
 !*          3.5         CHECK IF SUBTYPE CHANGED
 
-      IF(IBSTYPSV.NE.IBSTYP)     THEN
-        KBUPROR(IBSTSQNO,IBOTSQNO) = KBUPROR(IBSTSQNO,IBOTSQNO) -
-     &   INOREPS
-        CALL BUOCTMAP(NOUT,
-     &   'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
-        KBUPROR(IBSTSQNO,IBOTSQNO) = KBUPROR(IBSTSQNO,IBOTSQNO) +
-     &   INOREPS
-      ENDIF
+IF(IBSTYPSV /= IBSTYP)     THEN
+  KBUPROR(IBSTSQNO,IBOTSQNO) = KBUPROR(IBSTSQNO,IBOTSQNO) -INOREPS
+  CALL BUOCTMAP(NOUT,'CODETOSQ',IBOTYP,IBSTYP,IBOTSQNO,IBSTSQNO)
+  KBUPROR(IBSTSQNO,IBOTSQNO) = KBUPROR(IBSTSQNO,IBOTSQNO) +INOREPS
+ENDIF
 
 !*          3.6         GO FOR NEXT MESSAGE
 
- 360  CONTINUE
-      INEXTBML  = INEXTBML + 1
-      INEXTBMI  = INEXTBMI + 1
-      GO TO 230 
+360 CONTINUE
+INEXTBML  = INEXTBML + 1
+INEXTBMI  = INEXTBMI + 1
+GO TO 230
 !*
 !-----------------------------------------------------------------------
 
 !        4.             GO FOR NEXT FILE
 !                       ----------------
 
- 4    CONTINUE
-      GO TO 220
+4 CONTINUE
+GO TO 220
 !*
 !-----------------------------------------------------------------------
 
 !        5.             ANYTHING ELSE TO DO
 !                       -------------------
 
- 5    CONTINUE
+5 CONTINUE
 !*
 !-----------------------------------------------------------------------
 
 !        6.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SCANBUFR
+RETURN
+END SUBROUTINE SCANBUFR

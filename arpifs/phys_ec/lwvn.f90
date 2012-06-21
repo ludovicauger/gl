@@ -1,8 +1,8 @@
-      SUBROUTINE LWVN 
-     & ( KIDIA, KFDIA, KLON  , KLEV , KUAER
-     & , PABCU, PDBSL, PGA   , PGB
-     & , PADJD, PADJU, PCNTRB, PDBDT, PDWFSU
-     & )
+SUBROUTINE LWVN &
+ &( KIDIA, KFDIA, KLON  , KLEV , KUAER &
+ &, PABCU, PDBSL, PGA   , PGB &
+ &, PADJD, PADJU, PCNTRB, PDBDT, PDWFSU &
+ &)
 
 !**** *LWVN*   - L.W., VERTICAL INTEGRATION, NEARBY LAYERS
 
@@ -56,10 +56,23 @@
 !        JJ Morcrette 97-04-18 Revised Continuum + Surf.Emissiv.
 !-----------------------------------------------------------------------
 
-      USE YOELW    , ONLY : NINT     ,NIPD     ,NTRA     ,NUA      ,
-     &            NG1      ,NG1P1    ,WG1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOELW    , ONLY : NINT     ,NIPD     ,NTRA     ,NUA      ,&
+            &NG1      ,NG1P1    ,WG1
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KUAER
+
+
 
 !-----------------------------------------------------------------------
 
@@ -67,21 +80,28 @@
 !              ---------
 
 
-      REAL PABCU(KLON,NUA,3*KLEV+1)
-     &  ,  PDBSL(KLON,NINT,KLEV*2)
-     &  ,  PGA(KLON,NIPD,2,KLEV)   , PGB(KLON,NIPD,2,KLEV)
+REAL_B :: PABCU(KLON,NUA,3*KLEV+1)&
+  &,  PDBSL(KLON,NINT,KLEV*2)&
+  &,  PGA(KLON,NIPD,2,KLEV)   , PGB(KLON,NIPD,2,KLEV)
 
-      REAL PADJD(KLON,KLEV+1)      , PADJU(KLON,KLEV+1)
-     &  ,  PCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  PDBDT(KLON,NINT,KLEV)   , PDWFSU(KLON,NINT)
+REAL_B :: PADJD(KLON,KLEV+1)      , PADJU(KLON,KLEV+1)&
+  &,  PCNTRB(KLON,KLEV+1,KLEV+1)&
+  &,  PDBDT(KLON,NINT,KLEV)   , PDWFSU(KLON,NINT)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      REAL ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)
-     &  ,  ZUU(KLON,NUA)
+REAL_B :: ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA),  ZUU(KLON,NUA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBS, IDD, IM12, IMU, IND, INU, IXD, IXU,&
+             &JA, JG, JK, JK1, JK2, JL, JNU
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZWTR, ZWTR1, ZWTR2, ZWTR3, ZWTR4, ZWTR5, ZWTR6
+
 
 !-----------------------------------------------------------------------
 
@@ -91,29 +111,29 @@
 !*         1.1     INITIALIZE LAYER CONTRIBUTIONS
 !                  ------------------------------
 
-      DO JK = 1 , KLEV+1
-        DO JL = KIDIA,KFDIA
-          PADJD(JL,JK) = 0.
-          PADJU(JL,JK) = 0.
-        ENDDO
-      ENDDO
+DO JK = 1 , KLEV+1
+  DO JL = KIDIA,KFDIA
+    PADJD(JL,JK) = _ZERO_
+    PADJU(JL,JK) = _ZERO_
+  ENDDO
+ENDDO
 
 !*         1.2     INITIALIZE TRANSMISSION FUNCTIONS
 !                  ---------------------------------
 
-      DO JA = 1 , NTRA
-        DO JL = KIDIA,KFDIA
-          ZTT (JL,JA) = 1.0
-          ZTT1(JL,JA) = 1.0
-          ZTT2(JL,JA) = 1.0
-        ENDDO
-      ENDDO
+DO JA = 1 , NTRA
+  DO JL = KIDIA,KFDIA
+    ZTT (JL,JA) = _ONE_
+    ZTT1(JL,JA) = _ONE_
+    ZTT2(JL,JA) = _ONE_
+  ENDDO
+ENDDO
 
-      DO JA = 1 , NUA
-        DO JL = KIDIA,KFDIA
-          ZUU(JL,JA) = 0.
-        ENDDO
-      ENDDO
+DO JA = 1 , NUA
+  DO JL = KIDIA,KFDIA
+    ZUU(JL,JA) = _ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -124,102 +144,102 @@
 !*         2.1     CONTRIBUTION FROM ADJACENT LAYERS
 !                  ---------------------------------
 
-      DO JK = 1 , KLEV
+DO JK = 1 , KLEV
 
 !*         2.1.1   DOWNWARD LAYERS
 !                  ---------------
 
-        IM12 = 2 * (JK - 1)
-        IND = (JK - 1) * NG1P1 + 1
-        IXD = IND
-        INU = JK * NG1P1 + 1
-        IXU = IND
+  IM12 = 2 * (JK - 1)
+  IND = (JK - 1) * NG1P1 + 1
+  IXD = IND
+  INU = JK * NG1P1 + 1
+  IXU = IND
 
-        DO JG = 1 , NG1
-          IBS = IM12 + JG
-          IDD = IXD + JG
+  DO JG = 1 , NG1
+    IBS = IM12 + JG
+    IDD = IXD + JG
 
-          DO JA = 1 , KUAER
-            DO JL = KIDIA,KFDIA
-              ZUU(JL,JA) = PABCU(JL,JA,IND) - PABCU(JL,JA,IDD)
-            ENDDO
-          ENDDO
+    DO JA = 1 , KUAER
+      DO JL = KIDIA,KFDIA
+        ZUU(JL,JA) = PABCU(JL,JA,IND) - PABCU(JL,JA,IDD)
+      ENDDO
+    ENDDO
 
 
-          CALL LWTT 
-     &     ( KIDIA        , KFDIA        , KLON
-     &     , PGA(1,1,1,JK), PGB(1,1,1,JK)
-     &     , ZUU          , ZTT
-     &     )
+    CALL LWTT &
+     &( KIDIA        , KFDIA        , KLON &
+     &, PGA(1,1,1,JK), PGB(1,1,1,JK)&
+     &, ZUU          , ZTT &
+     &)
 
-          DO JL = KIDIA,KFDIA
-            ZWTR1=PDBSL(JL,1,IBS)*ZTT(JL,1)          *ZTT(JL,10)
-            ZWTR2=PDBSL(JL,2,IBS)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-            ZWTR3=PDBSL(JL,3,IBS)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-            ZWTR4=PDBSL(JL,4,IBS)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-            ZWTR5=PDBSL(JL,5,IBS)*ZTT(JL,3)          *ZTT(JL,14)
-            ZWTR6=PDBSL(JL,6,IBS)*ZTT(JL,6)          *ZTT(JL,15)
-            ZWTR=ZWTR1+ZWTR2+ZWTR3+ZWTR4+ZWTR5+ZWTR6
-            PADJD(JL,JK) = PADJD(JL,JK) + ZWTR * WG1(JG)
-            IF (JK.EQ.1) THEN
-              PDWFSU(JL,1)=PDWFSU(JL,1)+WG1(JG)*ZWTR1
-              PDWFSU(JL,2)=PDWFSU(JL,2)+WG1(JG)*ZWTR2
-              PDWFSU(JL,3)=PDWFSU(JL,3)+WG1(JG)*ZWTR3
-              PDWFSU(JL,4)=PDWFSU(JL,4)+WG1(JG)*ZWTR4
-              PDWFSU(JL,5)=PDWFSU(JL,5)+WG1(JG)*ZWTR5
-              PDWFSU(JL,6)=PDWFSU(JL,6)+WG1(JG)*ZWTR6
-            ENDIF
-          ENDDO
+    DO JL = KIDIA,KFDIA
+      ZWTR1=PDBSL(JL,1,IBS)*ZTT(JL,1)          *ZTT(JL,10)
+      ZWTR2=PDBSL(JL,2,IBS)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
+      ZWTR3=PDBSL(JL,3,IBS)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
+      ZWTR4=PDBSL(JL,4,IBS)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
+      ZWTR5=PDBSL(JL,5,IBS)*ZTT(JL,3)          *ZTT(JL,14)
+      ZWTR6=PDBSL(JL,6,IBS)*ZTT(JL,6)          *ZTT(JL,15)
+      ZWTR=ZWTR1+ZWTR2+ZWTR3+ZWTR4+ZWTR5+ZWTR6
+      PADJD(JL,JK) = PADJD(JL,JK) + ZWTR * WG1(JG)
+      IF (JK == 1) THEN
+        PDWFSU(JL,1)=PDWFSU(JL,1)+WG1(JG)*ZWTR1
+        PDWFSU(JL,2)=PDWFSU(JL,2)+WG1(JG)*ZWTR2
+        PDWFSU(JL,3)=PDWFSU(JL,3)+WG1(JG)*ZWTR3
+        PDWFSU(JL,4)=PDWFSU(JL,4)+WG1(JG)*ZWTR4
+        PDWFSU(JL,5)=PDWFSU(JL,5)+WG1(JG)*ZWTR5
+        PDWFSU(JL,6)=PDWFSU(JL,6)+WG1(JG)*ZWTR6
+      ENDIF
+    ENDDO
 
 !*         2.1.2   UPWARD LAYERS
 !                  -------------
 
-          IMU = IXU + JG
-          DO JA = 1 , KUAER
-            DO JL = KIDIA,KFDIA
-              ZUU(JL,JA) = PABCU(JL,JA,IMU) - PABCU(JL,JA,INU)
-            ENDDO
-          ENDDO
-
-
-          CALL LWTT 
-     &     ( KIDIA        , KFDIA        , KLON
-     &     , PGA(1,1,1,JK), PGB(1,1,1,JK)
-     &     , ZUU          , ZTT
-     &     )
-
-          DO JL = KIDIA,KFDIA
-            ZWTR=PDBSL(JL,1,IBS)*ZTT(JL,1)          *ZTT(JL,10)
-     &       +PDBSL(JL,2,IBS)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-     &       +PDBSL(JL,3,IBS)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-     &       +PDBSL(JL,4,IBS)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-     &       +PDBSL(JL,5,IBS)*ZTT(JL,3)          *ZTT(JL,14)
-     &       +PDBSL(JL,6,IBS)*ZTT(JL,6)          *ZTT(JL,15)
-            PADJU(JL,JK+1) = PADJU(JL,JK+1) + ZWTR * WG1(JG)
-          ENDDO
-
-        ENDDO
-
-        DO JL = KIDIA,KFDIA
-          PCNTRB(JL,JK,JK+1) = PADJD(JL,JK)
-          PCNTRB(JL,JK+1,JK) = PADJU(JL,JK+1)
-          PCNTRB(JL,JK  ,JK) = 0.0
-        ENDDO
-
+    IMU = IXU + JG
+    DO JA = 1 , KUAER
+      DO JL = KIDIA,KFDIA
+        ZUU(JL,JA) = PABCU(JL,JA,IMU) - PABCU(JL,JA,INU)
       ENDDO
+    ENDDO
 
-      DO JK = 1 , KLEV
-        JK2 = 2 * JK
-        JK1 = JK2 - 1
-      
-        DO JNU = 1 , NINT
-          DO JL = KIDIA,KFDIA
-            PDBDT(JL,JNU,JK) = PDBSL(JL,JNU,JK1) + PDBSL(JL,JNU,JK2)
-          ENDDO
-        ENDDO
-      ENDDO
+
+    CALL LWTT &
+     &( KIDIA        , KFDIA        , KLON &
+     &, PGA(1,1,1,JK), PGB(1,1,1,JK)&
+     &, ZUU          , ZTT &
+     &)
+
+    DO JL = KIDIA,KFDIA
+      ZWTR=PDBSL(JL,1,IBS)*ZTT(JL,1)          *ZTT(JL,10)&
+       &+PDBSL(JL,2,IBS)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
+       &+PDBSL(JL,3,IBS)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
+       &+PDBSL(JL,4,IBS)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
+       &+PDBSL(JL,5,IBS)*ZTT(JL,3)          *ZTT(JL,14)&
+       &+PDBSL(JL,6,IBS)*ZTT(JL,6)          *ZTT(JL,15)
+      PADJU(JL,JK+1) = PADJU(JL,JK+1) + ZWTR * WG1(JG)
+    ENDDO
+
+  ENDDO
+
+  DO JL = KIDIA,KFDIA
+    PCNTRB(JL,JK,JK+1) = PADJD(JL,JK)
+    PCNTRB(JL,JK+1,JK) = PADJU(JL,JK+1)
+    PCNTRB(JL,JK  ,JK) = _ZERO_
+  ENDDO
+
+ENDDO
+
+DO JK = 1 , KLEV
+  JK2 = 2 * JK
+  JK1 = JK2 - 1
+
+  DO JNU = 1 , NINT
+    DO JL = KIDIA,KFDIA
+      PDBDT(JL,JNU,JK) = PDBSL(JL,JNU,JK1) + PDBSL(JL,JNU,JK2)
+    ENDDO
+  ENDDO
+ENDDO
 
 !-----------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LWVN
+RETURN
+END SUBROUTINE LWVN

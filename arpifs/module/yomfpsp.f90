@@ -1,7 +1,11 @@
-      MODULE YOMFPSP
+MODULE YOMFPSP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,12 +15,12 @@
 ! SPBFP : derived vertically post-processed fields for all required subdomains
 ! SPDFP : derived vertically post-processed fields for one subdomain
 
-      REAL,ALLOCATABLE:: SPAFP(:,:) 
-      REAL,ALLOCATABLE:: SPBFP(:,:) 
-      REAL,ALLOCATABLE:: SPDFP(:,:) 
+REAL_B,ALLOCATABLE:: SPAFP(:,:)
+REAL_B,ALLOCATABLE:: SPBFP(:,:)
+REAL_B,ALLOCATABLE:: SPDFP(:,:)
 
 ! -   
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMFPSP
+END MODULE YOMFPSP

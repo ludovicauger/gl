@@ -1,4 +1,4 @@
-      SUBROUTINE SULCZ
+SUBROUTINE SULCZ
 
 !**** *SULCZ*   - Routine to initialize Lanczos common variables
 
@@ -47,25 +47,33 @@
 !                                          Jacobi-Davidson scheme
 !     -----------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMCT0   , ONLY : NCONF    ,LMESSP   ,LBACKG
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCST   , ONLY : RPI
-      USE YOMLCZ   , ONLY : RLANBUF  ,CFLAN    ,NITERL   ,NWEIGL   ,
-     &            NLANCOUNT,NLANTYPE ,NLANNORM ,NEIGEVO  ,NLEVMIN  ,
-     &            NLEVMAX  ,NWTRMIN0 ,NWTRMAX0 ,NWTRMIN1 ,NWTRMAX1 ,
-     &            NFLAN    ,NBLLAN   ,NEWNORMT0,NINNER   ,NJDSTOP  ,
-     &            XKAPA    ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,
-     &            COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,
-     &            LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LIOLAN   ,LSELU    ,
-     &            LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,
-     &            LJACDAV  ,MEMBFGS  ,GREDBFGS
-      USE YOMIOS   , ONLY : LTRACEIO
-      USE YOMCVA   , ONLY : NVADIM
-      USE YOMGRB   , ONLY : NSEC1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCT0   , ONLY : NCONF    ,LMESSP   ,LBACKG
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCST   , ONLY : RPI
+USE YOMLCZ   , ONLY : RLANBUF  ,CFLAN    ,NITERL   ,NWEIGL   ,&
+            &NLANCOUNT,NLANTYPE ,NLANNORM ,NEIGEVO  ,NLEVMIN  ,&
+            &NLEVMAX  ,NWTRMIN0 ,NWTRMAX0 ,NWTRMIN1 ,NWTRMAX1 ,&
+            &NFLAN    ,NBLLAN   ,NEWNORMT0,NINNER   ,NJDSTOP  ,&
+            &XKAPA    ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,&
+            &COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
+            &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LIOLAN   ,LSELU    ,&
+            &LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
+            &LJACDAV  ,MEMBFGS  ,GREDBFGS
+USE YOMIOS   , ONLY : LTRACEIO
+USE YOMCVA   , ONLY : NVADIM
+USE YOMGRB   , ONLY : NSEC1
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IMAXRECS, IUSERS
+
 #include "namlcz.h"
 !     ------------------------------------------------------------------
 
@@ -74,19 +82,19 @@
 
 !     1.1 Set implicit default values
 
-      LANCZOS=.TRUE.
-      LJACDAV=.FALSE.
-      LEVOLC=.TRUE.
-      LSCALC=.FALSE.
-      LSPTRLC0=.FALSE.
-      LSPTRLC1=.FALSE.
-      NITERL=100
-      NLANTYPE=1
-      NLANCOUNT=0
-      NEIGEVO=35
-      XKAPA=0.01
-      MEMBFGS=50
-      GREDBFGS=0.1
+LANCZOS=.TRUE.
+LJACDAV=.FALSE.
+LEVOLC=.TRUE.
+LSCALC=.FALSE.
+LSPTRLC0=.FALSE.
+LSPTRLC1=.FALSE.
+NITERL=100
+NLANTYPE=1
+NLANCOUNT=0
+NEIGEVO=35
+XKAPA=0.01_JPRB
+MEMBFGS=50
+GREDBFGS=0.1_JPRB
 
 !     Define the norm:
 !     NLANNORM = 1 for total-energy norm at t0
@@ -95,12 +103,12 @@
 !                4 for psi-2        norm at t0
 !                5 for rot-kin ener norm at t0
 
-      NLANNORM=1
+NLANNORM=1
 
 !     Define coefficient in fron of the q-term in the total
 !     energy computation
 
-      COEQTERM=0.0
+COEQTERM=_ZERO_
 
 !     Define variables to confine the norm conputation.
 !     The area is defined :
@@ -113,33 +121,33 @@
 !     (Greenwich has lon=0.0, and the long goes from 0.0 to 360.0;
 !     - by variable type : Uwind, Vwind, T, Q, Ps.
 
-      LOCNORM=.FALSE.
-      ALAT1=90.0
-      ALAT3=0.0
-      ALON3=359.9
-      ALON1=0.0
-      NLEVMIN=1
-      NLEVMAX=NFLEVG
-      LSELU=.TRUE.
-      LSELV=.TRUE.
-      LSELT=.TRUE.
-      LSELQ=.TRUE.
-      LSELSP=.TRUE.
+LOCNORM=.FALSE.
+ALAT1=90.0_JPRB
+ALAT3=_ZERO_
+ALON3=359.9_JPRB
+ALON1=_ZERO_
+NLEVMIN=1
+NLEVMAX=NFLEVG
+LSELU=.TRUE.
+LSELV=.TRUE.
+LSELT=.TRUE.
+LSELQ=.TRUE.
+LSELSP=.TRUE.
 
 !     Define variables to truncate the state vector in spectral space
 !     Spectral components with total wave number outside 
 !     the window defined by NWTRMIN and NWTRMAX are set to zero 
 !     (<NWTRMIN or >NWTRMAX)
 
-      NWTRMIN0=0
-      NWTRMAX0=NSMAX
+NWTRMIN0=0
+NWTRMAX0=NSMAX
 
-      NWTRMIN1=0
-      NWTRMAX1=NSMAX
+NWTRMIN1=0
+NWTRMAX1=NSMAX
 
 !     Define whether to change the norm at initial time
 
-      LNEWNORMT0=.FALSE.
+LNEWNORMT0=.FALSE.
 
 !     Define the new norm at initial time:
 !     NEWNORMT0= 1 for total-energy norm at t0
@@ -148,18 +156,18 @@
 !                4 for psi-2        norm at t0
 !                5 for rot-kin ener norm at t0
 
-      NEWNORMT0=1 
+NEWNORMT0=1
 
 !     Define coefficient in front of the q-term in the total
 !     energy computation
 
-      COENEWQTERM=0.0
+COENEWQTERM=_ZERO_
 
 !*    1.2 Modify default values according to LECMWF
 
-      IF (LECMWF) THEN
-        LOCNORM=.TRUE.
-        ALAT3=30.0
+IF (LECMWF) THEN
+  LOCNORM=.TRUE.
+  ALAT3=30.0_JPRB
 
 !       To avoid the possibility of memory overwriting when computing
 !       the most unstable perturbations using the Lanczos code,
@@ -170,28 +178,28 @@
 
 !       NWEIGL=65
 
-        NWEIGL=NITERL
-      ELSE
-        LEVOLC=.FALSE.
-        NWEIGL=50
-        NEIGEVO=5
-      ENDIF
-      IF (LMESSP) THEN
-        LIOLAN=.FALSE.
-      ELSE
-        LIOLAN=.TRUE.
-        CFLAN='miolan'
-      ENDIF
+  NWEIGL=NITERL
+ELSE
+  LEVOLC=.FALSE.
+  NWEIGL=50
+  NEIGEVO=5
+ENDIF
+IF (LMESSP) THEN
+  LIOLAN=.FALSE.
+ELSE
+  LIOLAN=.TRUE.
+  CFLAN='miolan'
+ENDIF
 
 !     -----------------------------------------------------------------
 
 !*    2. Read Namelist
 !     ----------------
 
-      CALL POSNAM(NULNAM,'NAMLCZ')
-      READ(NULNAM,NAMLCZ)
+CALL POSNAM(NULNAM,'NAMLCZ')
+READ(NULNAM,NAMLCZ)
 
-      IF (LECMWF) THEN
+IF (LECMWF) THEN
 
 !       To avoid the possibility of memory overwriting when computing
 !       the most unstable perturbations using the Lanczos code,
@@ -200,93 +208,85 @@
 !       code only when XKAPA is equal to the accuracy of the machine) 
 !       (R Buizza 02-11-94).
 
-        NWEIGL=NITERL
-      ENDIF
+  NWEIGL=NITERL
+ENDIF
 
 !       Check LBACKG in YOMCT0 (F Bouttier 96-02-06)
-      IF ((.NOT.LBACKG).AND.
-     &    (ABS(NCONF)/100.EQ.6).AND.(NLANTYPE.GT.1)) THEN
-        WRITE(NULOUT,*) 'WARNING:LBACKG inconsistent, set to .T.'
-        LBACKG=.TRUE.
-      ENDIF
+IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND.(NLANTYPE > 1)) THEN
+  WRITE(NULOUT,*) 'WARNING:LBACKG inconsistent, set to .T.'
+  LBACKG=.TRUE.
+ENDIF
 
 !     -----------------------------------------------------------------
 
 !*    3. Print final values.
 !     ----------------------
 
-      WRITE(NULOUT,'('' >> Sub SULCZ ,,'')')
-      WRITE(NULOUT,'('' Lanczos variables in common YOMLCZ'')')
-      WRITE(NULOUT,'('' Max num iterations        = '',I10)') NITERL
-      WRITE(NULOUT,'('' Max num wanted eig        = '',I10)') NWEIGL
-      WRITE(NULOUT,'('' Lanczos iter counter      = '',I10)') NLANCOUNT
-      WRITE(NULOUT,'('' Accept eigv precision     = '',E26.20)') XKAPA
-      WRITE(NULOUT,'('' Integr (TL+AD=1, +COVAR=2, COVAR=3)= ''
-     &            ,I10)') NLANTYPE
-      WRITE(NULOUT,'('' Number of TL evolution    = '',I10)') NEIGEVO
-      WRITE(NULOUT,'('' Norm definition NLANNORM: 1 for Tot energy'')')
-      WRITE(NULOUT,'(''                           2     Kin energy'')')
-      WRITE(NULOUT,'(''                           3     vor-Square'')')
-      WRITE(NULOUT,'(''                           4     psi-Square'')')
-      WRITE(NULOUT,'(''                           5     rot-kin en'')')
-      WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
-      WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') 
-     &            COEQTERM
-      WRITE(NULOUT,'('' Compute the unstable pertur = '',L1)') LANCZOS
-      WRITE(NULOUT,'('' Write basic/TL evolution    = '',L1)') LEVOLC
-      WRITE(NULOUT,'('' Write the scal prod weight  = '',L1)') LSCALC
-      WRITE(NULOUT,'('' Localize the norm computat  = '',L1)') LOCNORM
-      WRITE(NULOUT,'('' Spectr trunc at initial time = '',L1)') LSPTRLC0
-      WRITE(NULOUT,'('' Spectr trunc at final time   = '',L1)') LSPTRLC1
-      WRITE(NULOUT,'('' Re-define the norm at t0 = '',L1)') LNEWNORMT0
-      IF(LIOLAN) THEN
-        WRITE(NULOUT,'('' Lanczos workfile name   = '',A)') CFLAN
-      ENDIF   
-      IF(LOCNORM) THEN
-        WRITE(NULOUT,'('' Lat area limit ALAT1,ALAT3='',2(1X,E12.5))')
-     &   ALAT1,ALAT3
-        WRITE(NULOUT,'('' Lon area limit ALON1,ALON3='',2(1X,E12.5))')
-     &   ALON1,ALON3
-        WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))')
-     &   NLEVMIN,NLEVMAX
-        ALAT1=ALAT1*RPI/180.
-        ALAT3=ALAT3*RPI/180.
-        ALON1=ALON1*RPI/180.
-        ALON3=ALON3*RPI/180.
-      ENDIF
+WRITE(NULOUT,'('' >> Sub SULCZ ,,'')')
+WRITE(NULOUT,'('' Lanczos variables in common YOMLCZ'')')
+WRITE(NULOUT,'('' Max num iterations        = '',I10)') NITERL
+WRITE(NULOUT,'('' Max num wanted eig        = '',I10)') NWEIGL
+WRITE(NULOUT,'('' Lanczos iter counter      = '',I10)') NLANCOUNT
+WRITE(NULOUT,'('' Accept eigv precision     = '',E26.20)') XKAPA
+WRITE(NULOUT,'('' Integr (TL+AD=1, +COVAR=2, COVAR=3)= '',I10)') NLANTYPE
+WRITE(NULOUT,'('' Number of TL evolution    = '',I10)') NEIGEVO
+WRITE(NULOUT,'('' Norm definition NLANNORM: 1 for Tot energy'')')
+WRITE(NULOUT,'(''                           2     Kin energy'')')
+WRITE(NULOUT,'(''                           3     vor-Square'')')
+WRITE(NULOUT,'(''                           4     psi-Square'')')
+WRITE(NULOUT,'(''                           5     rot-kin en'')')
+WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
+WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') COEQTERM
+WRITE(NULOUT,'('' Compute the unstable pertur = '',L1)') LANCZOS
+WRITE(NULOUT,'('' Write basic/TL evolution    = '',L1)') LEVOLC
+WRITE(NULOUT,'('' Write the scal prod weight  = '',L1)') LSCALC
+WRITE(NULOUT,'('' Localize the norm computat  = '',L1)') LOCNORM
+WRITE(NULOUT,'('' Spectr trunc at initial time = '',L1)') LSPTRLC0
+WRITE(NULOUT,'('' Spectr trunc at final time   = '',L1)') LSPTRLC1
+WRITE(NULOUT,'('' Re-define the norm at t0 = '',L1)') LNEWNORMT0
+IF(LIOLAN) THEN
+  WRITE(NULOUT,'('' Lanczos workfile name   = '',A)') CFLAN
+ENDIF
+IF(LOCNORM) THEN
+  WRITE(NULOUT,'('' Lat area limit ALAT1,ALAT3='',2(1X,E12.5))')ALAT1,ALAT3
+  WRITE(NULOUT,'('' Lon area limit ALON1,ALON3='',2(1X,E12.5))')ALON1,ALON3
+  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))')&
+   &NLEVMIN,NLEVMAX
+  ALAT1=ALAT1*RPI/180._JPRB
+  ALAT3=ALAT3*RPI/180._JPRB
+  ALON1=ALON1*RPI/180._JPRB
+  ALON3=ALON3*RPI/180._JPRB
+ENDIF
 
-      IF(LSPTRLC0) THEN
-        WRITE(NULOUT,'('' Min-max total wave num t=0 ='',2(1X,I4))')
-     &   NWTRMIN0, NWTRMAX0
-      ENDIF
+IF(LSPTRLC0) THEN
+  WRITE(NULOUT,'('' Min-max total wave num t=0 ='',2(1X,I4))')&
+   &NWTRMIN0, NWTRMAX0
+ENDIF
 
-      IF(LSPTRLC1) THEN
-        WRITE(NULOUT,'('' Min-max total wave num tend ='',2(1X,I4))')
-     &   NWTRMIN1, NWTRMAX1
-      ENDIF
+IF(LSPTRLC1) THEN
+  WRITE(NULOUT,'('' Min-max total wave num tend ='',2(1X,I4))')&
+   &NWTRMIN1, NWTRMAX1
+ENDIF
 
-      IF(LNEWNORMT0) THEN
-        WRITE(NULOUT,'('' New norm at t0 - NEWNORMT0 ='',1(1X,I4))')
-     &   NEWNORMT0
-        WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') 
-     &   COENEWQTERM
-      ENDIF
+IF(LNEWNORMT0) THEN
+  WRITE(NULOUT,'('' New norm at t0 - NEWNORMT0 ='',1(1X,I4))')NEWNORMT0
+  WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') COENEWQTERM
+ENDIF
 !     -----------------------------------------------------------------
 
 !*    4. Open workfile
 !     ----------------
 
-      IF(LIOLAN) THEN
-        NBLLAN=((NVADIM-1)/512+1)*512
-        IMAXRECS=NITERL+2
-        IUSERS  =1
-        CALL MIOOPEN(CFLAN,NFLAN,'RAW',IMAXRECS,IUSERS,
-     &   LTRACEIO,.TRUE.)
-      ELSEIF(NCONF/100.EQ.6) THEN
-        NBLLAN=0
-        ALLOCATE(RLANBUF(NVADIM,NITERL+2))
-        WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
-      ENDIF   
+IF(LIOLAN) THEN
+  NBLLAN=((NVADIM-1)/512+1)*512
+  IMAXRECS=NITERL+2
+  IUSERS  =1
+  CALL MIOOPEN(CFLAN,NFLAN,'RAW',IMAXRECS,IUSERS,LTRACEIO,.TRUE.)
+ELSEIF(NCONF/100 == 6) THEN
+  NBLLAN=0
+  ALLOCATE(RLANBUF(NVADIM,NITERL+2))
+  WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
+ENDIF
 
 !     5. Redine some parameter of GRIB sector 1 for write SVs in
 !        GRIB format
@@ -318,23 +318,23 @@
 !                       NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                       Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-      IF (NCONF.EQ.601) THEN
-        NSEC1(42)=0
-        NSEC1(43)=NITERL
-        NSEC1(44)=0
-        NSEC1(45)=NEWNORMT0
-        NSEC1(46)=NLANNORM
-        NSEC1(47)=10000
-        NSEC1(48)=INT(NSEC1(47)*ALAT1*180./RPI)
-        NSEC1(49)=INT(NSEC1(47)*ALON1*180./RPI)
-        NSEC1(50)=INT(NSEC1(47)*ALAT3*180./RPI)
-        NSEC1(51)=INT(NSEC1(47)*ALON3*180./RPI)
-        NSEC1(52)=INT(NSEC1(47)*XKAPA)
-        NSEC1(53)=NEIGEVO
-        NSEC1(54)=0
-        NSEC1(55)=0
-      ENDIF
+IF (NCONF == 601) THEN
+  NSEC1(42)=0
+  NSEC1(43)=NITERL
+  NSEC1(44)=0
+  NSEC1(45)=NEWNORMT0
+  NSEC1(46)=NLANNORM
+  NSEC1(47)=10000
+  NSEC1(48)=INT(NSEC1(47)*ALAT1*180._JPRB/RPI)
+  NSEC1(49)=INT(NSEC1(47)*ALON1*180._JPRB/RPI)
+  NSEC1(50)=INT(NSEC1(47)*ALAT3*180._JPRB/RPI)
+  NSEC1(51)=INT(NSEC1(47)*ALON3*180._JPRB/RPI)
+  NSEC1(52)=INT(NSEC1(47)*XKAPA)
+  NSEC1(53)=NEIGEVO
+  NSEC1(54)=0
+  NSEC1(55)=0
+ENDIF
 !     ------------------------------------------------------------------
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
-      RETURN
-      END SUBROUTINE SULCZ
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+RETURN
+END SUBROUTINE SULCZ

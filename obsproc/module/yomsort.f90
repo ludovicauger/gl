@@ -1,6 +1,10 @@
-      MODULE YOMSORT
+MODULE YOMSORT
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 
 !*     YOMSORT - SORTING PARAMETERS
@@ -17,13 +21,13 @@
 !     NRADIX      I     RADIX
 !     NMXSORTO    I     MAX. NO. FOR SORT
 
-      INTEGER NMODE 
-      INTEGER NWORKL 
-      INTEGER NRECLN 
-      INTEGER NKEYLN 
-      INTEGER NRADIX 
-      INTEGER NMXSORTO 
+INTEGER_M :: NMODE
+INTEGER_M :: NWORKL
+INTEGER_M :: NRECLN
+INTEGER_M :: NKEYLN
+INTEGER_M :: NRADIX
+INTEGER_M :: NMXSORTO
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMSORT
+END MODULE YOMSORT

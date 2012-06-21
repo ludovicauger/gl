@@ -1,5 +1,4 @@
-      SUBROUTINE EXTMERBAD(KGL1,KGL2,KPROMA,KFIELDS,KDGSA,KDGEN,
-     &                   KSTABUF,KLOEN,PX)
+SUBROUTINE EXTMERBAD(KGL1,KGL2,KPROMA,KFIELDS,KDGSA,KDGEN,KSTABUF,KLOEN,PX)
 
 !**** *EXTMERBAD* - Extend fields by adding meridian 0, kdlon+1 and 2
 
@@ -42,32 +41,51 @@
 !        Original : 92-02-01
 !     ------------------------------------------------------------------
 
-      IMPLICIT LOGICAL (L)
 
-      INTEGER KSTABUF(KDGSA:KDGEN)
-      INTEGER KLOEN  (KDGSA:KDGEN)
-      REAL PX(KPROMA,KFIELDS)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGEN
+INTEGER_M :: KDGSA
+INTEGER_M :: KFIELDS
+INTEGER_M :: KGL1
+INTEGER_M :: KGL2
+INTEGER_M :: KPROMA
+
+
+
+INTEGER_M :: KSTABUF(KDGSA:KDGEN)
+INTEGER_M :: KLOEN  (KDGSA:KDGEN)
+REAL_B :: PX(KPROMA,KFIELDS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDLON, ISTA, JFIE, JGL
+
 !     ------------------------------------------------------------------
 
 !     1. Realizes transfer.
 !     ---------------------
-      DO JGL=KGL1,KGL2
-        ISTA=KSTABUF(JGL)
-        IDLON=KLOEN(JGL)
-        DO JFIE=1,KFIELDS
-          PX(ISTA+IDLON,JFIE)=PX(ISTA+IDLON,JFIE)+PX(ISTA,JFIE)
-          PX(ISTA+1,JFIE)=PX(ISTA+1,JFIE)+PX(ISTA+IDLON+1,JFIE)
-          PX(ISTA+2,JFIE)=PX(ISTA+2,JFIE)+PX(ISTA+IDLON+2,JFIE)
-          PX(ISTA,JFIE)=0.0
-          PX(ISTA+IDLON+1,JFIE)=0.0
-          PX(ISTA+IDLON+2,JFIE)=0.0
-        ENDDO
-      ENDDO
+DO JGL=KGL1,KGL2
+  ISTA=KSTABUF(JGL)
+  IDLON=KLOEN(JGL)
+  DO JFIE=1,KFIELDS
+    PX(ISTA+IDLON,JFIE)=PX(ISTA+IDLON,JFIE)+PX(ISTA,JFIE)
+    PX(ISTA+1,JFIE)=PX(ISTA+1,JFIE)+PX(ISTA+IDLON+1,JFIE)
+    PX(ISTA+2,JFIE)=PX(ISTA+2,JFIE)+PX(ISTA+IDLON+2,JFIE)
+    PX(ISTA,JFIE)=_ZERO_
+    PX(ISTA+IDLON+1,JFIE)=_ZERO_
+    PX(ISTA+IDLON+2,JFIE)=_ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EXTMERBAD
+RETURN
+END SUBROUTINE EXTMERBAD
+
 
 
 

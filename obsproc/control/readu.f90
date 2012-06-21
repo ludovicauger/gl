@@ -1,5 +1,5 @@
-      SUBROUTINE READU(KUNIT ,PBUF  ,KLEN  ,KREC  ,KRECLT,KTBLEN,
-     &                 KNUMDD,KDDLEN                             )
+SUBROUTINE READU(KUNIT ,PBUF  ,KLEN  ,KREC  ,KRECLT,KTBLEN,&
+                 &KNUMDD,KDDLEN                             )
 
 !**** SUBROUTINE READU - READ RECORD FROM UNBLOCKED FILE
 
@@ -46,8 +46,25 @@
 
 !-----------------------------------------------------------------------
 
-      D I M E N S I O N
-     & PBUF  (  KLEN),KRECLT(KTBLEN)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDDLEN
+INTEGER_M :: KLEN
+INTEGER_M :: KNUMDD
+INTEGER_M :: KREC
+INTEGER_M :: KRECLT
+INTEGER_M :: KTBLEN
+INTEGER_M :: KUNIT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PBUF
+
+D I M E N S I O NPBUF  (  KLEN),KRECLT(KTBLEN)
 
 !-----------------------------------------------------------------------
 
@@ -58,22 +75,23 @@
 
 !*          1.1   POSITION FILE AT START OF DDR (IF KNUMDD=0) OR
 !                 AT START OF DATA RECORD
-      IF (KNUMDD.EQ.0) THEN
-        IPOS=(KREC-1)*KDDLEN
-      ELSE
-        IDATLN    =    0
-        DO JLEN   =    2   ,   KREC
-          IDATLN    =    IDATLN + KRECLT(JLEN-1)
-        ENDDO
-        IPOS=KNUMDD*KDDLEN+IDATLN
-      ENDIF
-      CALL SETPOS(KUNIT,IPOS)
+IF (KNUMDD == 0) THEN
+  IPOS=(KREC-1)*KDDLEN
+ELSE
+  IDATLN    =    0
+  DO JLEN   =    2   ,   KREC
+    IDATLN    =    IDATLN + KRECLT(JLEN-1)
+  ENDDO
+  IPOS=KNUMDD*KDDLEN+IDATLN
+ENDIF
+CALL SETPOS(KUNIT,IPOS)
 
 !*          1.2   READ RECORD
-      BUFFER IN(KUNIT,1) (PBUF(1),PBUF(KLEN))
+BUFFER IN(KUNIT,1) (PBUF(1),PBUF(KLEN))
 #endif
 
-      RETURN
-      END SUBROUTINE READU
+RETURN
+END SUBROUTINE READU
+
 
 

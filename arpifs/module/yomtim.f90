@@ -1,7 +1,11 @@
-      MODULE YOMTIM
+MODULE YOMTIM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,9 +16,9 @@
 ! RTIMEF : CPU time between the last two calls to the timer
 ! NJSTART: CPU time at start of integration
 
-      REAL RSTART 
-      REAL RVSTART 
-      REAL RTIMEF 
-      INTEGER NJSTART 
+REAL_B :: RSTART
+REAL_B :: RVSTART
+REAL_B :: RTIMEF
+INTEGER_M :: NJSTART
 !     ------------------------------------------------------------------
-      END MODULE YOMTIM
+END MODULE YOMTIM

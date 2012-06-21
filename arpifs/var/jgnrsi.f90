@@ -1,4 +1,4 @@
-      SUBROUTINE JGNRSI(LDTOUQ)
+SUBROUTINE JGNRSI(LDTOUQ)
 
 !**** *JGNRSI*   - DE-NORMALISATION OF
 !*                 BACKGROUND ERRORS IN SPECTRAL SPACE
@@ -53,53 +53,60 @@
 !        E. Holm     97-08-20  Ozone included
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,LSPO3
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPO3     ,SPSP
-      USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,NFCEMVO  ,NFCEMD   ,
-     &            NFCEMTU  ,NFCEMQ   ,NFCEMO3  ,NFCEMZ   ,FCEMN    ,
-     &            FCEMNPU
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,LSPO3
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPO3     ,SPSP
+USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,NFCEMVO  ,NFCEMD   ,&
+            &NFCEMTU  ,NFCEMQ   ,NFCEMO3  ,NFCEMZ   ,FCEMN    ,&
+            &FCEMNPU
 
-      LOGICAL LDTOUQ
+
+IMPLICIT NONE
+
+
+LOGICAL LDTOUQ
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JFE, JLV
+
 
 !     ------------------------------------------------------------------
 
 !*    1.    DE-NORMALISATION BY BACKGROUND ERRORS
 !           -------------------------------------
 
-      IF (LSTABAL) THEN
-        DO JLV=1,NFLEVL
-          DO JFE=1,NSPEC2
-            SPVOR(JLV,JFE) = SPVOR(JLV,JFE)*FCEMN(JLV,NFCEMVO)
-            SPDIV(JLV,JFE) = SPDIV(JLV,JFE)*FCEMN(JLV,NFCEMD)
-            SPT(  JLV,JFE) = SPT(  JLV,JFE)*FCEMN(JLV,NFCEMTU)
-            IF (LDTOUQ .AND. .NOT.LNOQ) THEN
-              SPQ(  JLV,JFE) = SPQ(  JLV,JFE)*FCEMN(JLV,NFCEMQ)
-            ENDIF
-            IF (LSPO3) THEN
-              SPO3( JLV,JFE) = SPO3( JLV,JFE)*FCEMN(JLV,NFCEMO3)
-            ENDIF
-          ENDDO
-        ENDDO
-        DO JFE=1,NSPEC2
-          SPSP(JFE) = SPSP(JFE)*FCEMNPU
-        ENDDO
-      ELSE
-        DO JLV=1,NFLEVL
-          DO JFE=1,NSPEC2
-            SPVOR(JLV,JFE) = SPVOR(JLV,JFE)*FCEMN(JLV,NFCEMVO)
-            SPDIV(JLV,JFE) = SPDIV(JLV,JFE)*FCEMN(JLV,NFCEMVO)
-            SPT(  JLV,JFE) = SPT(  JLV,JFE)*FCEMN(JLV,NFCEMZ)
-            IF (LDTOUQ .AND. .NOT.LNOQ) THEN
-              SPQ(  JLV,JFE) = SPQ(  JLV,JFE)*FCEMN(JLV,NFCEMQ)
-            ENDIF
-          ENDDO
-        ENDDO
+IF (LSTABAL) THEN
+  DO JLV=1,NFLEVL
+    DO JFE=1,NSPEC2
+      SPVOR(JLV,JFE) = SPVOR(JLV,JFE)*FCEMN(JLV,NFCEMVO)
+      SPDIV(JLV,JFE) = SPDIV(JLV,JFE)*FCEMN(JLV,NFCEMD)
+      SPT(  JLV,JFE) = SPT(  JLV,JFE)*FCEMN(JLV,NFCEMTU)
+      IF (LDTOUQ .AND. .NOT.LNOQ) THEN
+        SPQ(  JLV,JFE) = SPQ(  JLV,JFE)*FCEMN(JLV,NFCEMQ)
       ENDIF
+      IF (LSPO3) THEN
+        SPO3( JLV,JFE) = SPO3( JLV,JFE)*FCEMN(JLV,NFCEMO3)
+      ENDIF
+    ENDDO
+  ENDDO
+  DO JFE=1,NSPEC2
+    SPSP(JFE) = SPSP(JFE)*FCEMNPU
+  ENDDO
+ELSE
+  DO JLV=1,NFLEVL
+    DO JFE=1,NSPEC2
+      SPVOR(JLV,JFE) = SPVOR(JLV,JFE)*FCEMN(JLV,NFCEMVO)
+      SPDIV(JLV,JFE) = SPDIV(JLV,JFE)*FCEMN(JLV,NFCEMVO)
+      SPT(  JLV,JFE) = SPT(  JLV,JFE)*FCEMN(JLV,NFCEMZ)
+      IF (LDTOUQ .AND. .NOT.LNOQ) THEN
+        SPQ(  JLV,JFE) = SPQ(  JLV,JFE)*FCEMN(JLV,NFCEMQ)
+      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE JGNRSI
+RETURN
+END SUBROUTINE JGNRSI

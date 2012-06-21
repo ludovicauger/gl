@@ -1,9 +1,11 @@
-      SUBROUTINE EDFI
+SUBROUTINE EDFI
 
 
-      USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,
-     &            RTDFIA   ,LADIFH
-      USE YOMNMIA  , ONLY : LINITER
+#include "tsmbkind.h"
+
+USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,&
+            &RTDFIA   ,LADIFH
+USE YOMNMIA  , ONLY : LINITER
 
 #ifdef DOC
 
@@ -52,25 +54,37 @@
 !        D. Giard : 98-01-29 horizontal diffusion for adiabatic integrations
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDFITYP, ISTDFI, ISTDFIA
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDIFH
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZSTEP, ZSTEPA
+
 
 !* Set up dummy argument values for EDFI1
 !  --------------------------------------
 
-      IF (NEDFI.EQ.0) RETURN
-      IDFITYP= NEDFI
-      ISTDFI = NSTDFI
-      ZSTEP  = RTDFI
-      ISTDFIA= NSTDFIA
-      ZSTEPA = RTDFIA
-      LLDIFH = LADIFH
+IF (NEDFI == 0) RETURN
+IDFITYP= NEDFI
+ISTDFI = NSTDFI
+ZSTEP  = RTDFI
+ISTDFIA= NSTDFIA
+ZSTEPA = RTDFIA
+LLDIFH = LADIFH
 
 !* Call EDFI1
 !  ----------
 
-      LINITER=.TRUE.
-      CALL EDFI1(IDFITYP,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
-      LINITER=.FALSE.
+LINITER=.TRUE.
+CALL EDFI1(IDFITYP,ISTDFI,ZSTEP,ISTDFIA,ZSTEPA,LLDIFH)
+LINITER=.FALSE.
 
-      RETURN
-      END SUBROUTINE EDFI
+RETURN
+END SUBROUTINE EDFI

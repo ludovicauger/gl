@@ -1,9 +1,13 @@
-      MODULE QAREF
+MODULE QAREF
 
-      USE QAPASS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE QAPASS
+
+
+IMPLICIT NONE
+
+SAVE
 
 !***  ------------------------------------------------------------------
 !**** CD QAREF : PROFILS DE REFERENCE DES PARAMETRES DU MODELE STATISTIQUE
@@ -17,7 +21,7 @@
 
 !     REF_SST       : portee horizontale de reference pour la SST
 
-      REAL REF_STAT(JPNVS,6) 
-      REAL REF_SST 
+REAL_B :: REF_STAT(JPNVS,6)
+REAL_B :: REF_SST
 !***  ------------------------------------------------------------------
-      END MODULE QAREF
+END MODULE QAREF

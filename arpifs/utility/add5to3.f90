@@ -1,4 +1,4 @@
-      SUBROUTINE ADD5TO3
+SUBROUTINE ADD5TO3
 
 !**** *ADD5TO3* - ROUTINE TO ADD SP3 AND SP5 SPECTRAL ARRAYS
 
@@ -34,33 +34,37 @@
 !        Modified 97-12-01 by E.Holm    : Ozone included
 
 
-      USE YOMDIM   , ONLY : NFD2D    ,LSPO3
-      USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,
-     &            SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,
-     &            SP5T     ,SP5Q     ,SP5O3
-      USE YOMJG    , ONLY : LNOQ
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFD2D    ,LSPO3
+USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
+            &SP5VOR   ,SP5DIV   ,SPT      ,SPQ      ,SPO3     ,&
+            &SP5T     ,SP5Q     ,SP5O3
+USE YOMJG    , ONLY : LNOQ
+
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Ax to SPAx.
 !           ------------------
 
-      SPVOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
-      SPDIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
-      SPT(:,:)   = SPT(:,:)   + SP5T(:,:)
+SPVOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
+SPDIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
+SPT(:,:)   = SPT(:,:)   + SP5T(:,:)
 
-      IF (.NOT.LNOQ) THEN
-        SPQ(:,:) = SPQ(:,:) + SP5Q(:,:)
-      ENDIF
+IF (.NOT.LNOQ) THEN
+  SPQ(:,:) = SPQ(:,:) + SP5Q(:,:)
+ENDIF
 
-      IF (LSPO3) THEN
-        SPO3(:,:) = SPO3(:,:) + SP5O3(:,:)
-      ENDIF
+IF (LSPO3) THEN
+  SPO3(:,:) = SPO3(:,:) + SP5O3(:,:)
+ENDIF
 
-      SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
+SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ADD5TO3
+RETURN
+END SUBROUTINE ADD5TO3

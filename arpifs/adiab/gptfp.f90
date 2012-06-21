@@ -1,4 +1,4 @@
-      SUBROUTINE GPTFP(KSTART,KPROF,PGP9,PGP0,PGP1)
+SUBROUTINE GPTFP(KSTART,KPROF,PGP9,PGP0,PGP1)
 
 !**** *GPTFP* - Timefilter for surface fields
 
@@ -41,27 +41,44 @@
 !      Original : 95-01-18
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPROMA
-      USE YOMDPHY  , ONLY : NGPP
-      USE YOMDYN   , ONLY : REPSP1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDPHY  , ONLY : NGPP
+USE YOMDYN   , ONLY : REPSP1
 
-      REAL PGP0(NPROMA,NGPP),PGP9(NPROMA,NGPP),PGP1(NPROMA,NGPP)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPROF
+INTEGER_M :: KSTART
+
+
+
+REAL_B :: PGP0(NPROMA,NGPP),PGP9(NPROMA,NGPP),PGP1(NPROMA,NGPP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JFLD, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZZPHY
+
 !     ------------------------------------------------------------------
 
 !*       1. PERFORM TIME FILTER
 !           -------------------
 
-      ZZPHY=1.-REPSP1
-      DO JFLD=1,NGPP
-        DO JROF=KSTART,KPROF
-          PGP9(JROF,JFLD) = REPSP1*PGP1(JROF,JFLD)+ZZPHY*PGP0(JROF,JFLD)
-          PGP0(JROF,JFLD) = PGP1(JROF,JFLD)
-        ENDDO
-      ENDDO
+ZZPHY=_ONE_-REPSP1
+DO JFLD=1,NGPP
+  DO JROF=KSTART,KPROF
+    PGP9(JROF,JFLD) = REPSP1*PGP1(JROF,JFLD)+ZZPHY*PGP0(JROF,JFLD)
+    PGP0(JROF,JFLD) = PGP1(JROF,JFLD)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPTFP
+RETURN
+END SUBROUTINE GPTFP

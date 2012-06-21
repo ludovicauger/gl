@@ -1,4 +1,4 @@
-      SUBROUTINE CVARU2
+SUBROUTINE CVARU2
 
 !**** *CVARU2*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -44,48 +44,56 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
-      USE YOMSP    , ONLY : SPT      ,SPSP
-      USE YOMMP    , ONLY : NSPEC2V
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
+USE YOMSP    , ONLY : SPT      ,SPSP
+USE YOMMP    , ONLY : NSPEC2V
 
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLEN
+
+
+
+INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
-      END INTERFACE
+END INTERFACE
 
-      REAL ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-      REAL ZSPG(NFLEVG,NSPEC2V)
-      REAL ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL_B :: ZSPG(NFLEVG,NSPEC2V)
+REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 
 !     ------------------------------------------------------------------
 
 !*    1.    TRANSPOSE SPECTRAL DATA TO VERTICAL COLUMNS
 !           -------------------------------------------
 
-      IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
+IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
 
-      CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,
-     &            ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
-     &            IBUFLEN,2,.FALSE.)
+CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
+            &ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+            &IBUFLEN,2,.FALSE.)
 
 !*    2.    CONVERT FROM TEMPERATURE AND ln(Ps) TO P
 !           ----------------------------------------
 
-      CALL SIGAM(1,NFLEVG,ZSPG,ZSPTG,ZSPSPG,NSPEC2V)
-      ZSPTG(:,:) = ZSPG(:,:)
-      ZSPSPG(:) = 0.
+CALL SIGAM(1,NFLEVG,ZSPG,ZSPTG,ZSPSPG,NSPEC2V)
+ZSPTG(:,:) = ZSPG(:,:)
+ZSPSPG(:) = _ZERO_
 
 !*    3.    TRANSPOSE SPECTRAL DATA BACK TO LEVEL STRUCTURE
 !           -----------------------------------------------
 
-      CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,
-     &            ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,
-     &            IBUFLEN,2,.FALSE.,.FALSE.)
+CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
+            &ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
+            &IBUFLEN,2,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CVARU2
+RETURN
+END SUBROUTINE CVARU2

@@ -1,12 +1,14 @@
-      SUBROUTINE UPDSPTC(KM,POATC1)
+SUBROUTINE UPDSPTC(KM,POATC1)
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NFLPFLPSUR,NTCMAX   ,
-     &            NTCPEC2  ,NLEDTC2  ,NLEDTC4
-      USE YOMLAP   , ONLY : NATCM0   ,NLTCN
-      USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,
-     &            SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,
-     &            SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,
-     &            SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NFLPFLPSUR,NTCMAX   ,&
+            &NTCPEC2  ,NLEDTC2  ,NLEDTC4
+USE YOMLAP   , ONLY : NATCM0   ,NLTCN
+USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
+            &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
+            &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
+            &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
 
 #ifdef DOC
 
@@ -114,12 +116,22 @@
 !        Original : 96-08-28
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
 
 
 !     INPUT:
-      INTEGER,INTENT(IN) :: KM
-      REAL,INTENT(IN) :: POATC1(NLEDTC4,NLEDTC2)
+INTEGER_M,INTENT(IN) :: KM
+REAL_B,INTENT(IN) :: POATC1(NLEDTC4,NLEDTC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAC1, ICOR1, IDFLEV, IFIELD, IFIRST, ILAST,&
+             &ILASTSUR, IRAB3C1, IRAB3N1, IRAB4C1, IRAB4N1, &
+             &IRAB6C1, IRAB6N1, IRAT1C1, IRAT1N1, IRAT2C1, &
+             &IRAT2N1, IRAT3C1, IRAT3N1, IRAT4C1, IRAT4N1, &
+             &IRAT5C1, IRAT5N1
+
 
 !     Interface not yet done.
 
@@ -130,165 +142,165 @@
 
 !     1.00  Preliminary initialisations.
 
-      IDFLEV=2*NFLEVL
-      IFIRST=1
-      ILAST=NFLEVL
-      ILASTSUR=NFLSUR
+IDFLEV=2*NFLEVL
+IFIRST=1
+ILAST=NFLEVL
+ILASTSUR=NFLSUR
 
-      IFIELD=1
+IFIELD=1
 
 !     1.01  Clear-sky parallel/diffuse reflectivity on layers (code 'RAB3C').
 !           Equivalent coefficients from bottom to given layer.
 
-      IRAB3C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAB3C1),SPRAB3C)
-      IFIELD=IFIELD+IDFLEV
+IRAB3C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAB3C1),SPRAB3C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.02  Clear-sky diffuse transmissivity on layers (code 'RAB4C').
 !           Equivalent coefficients from bottom to given layer.
 
-      IRAB4C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAB4C1),SPRAB4C)
-      IFIELD=IFIELD+IDFLEV
+IRAB4C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAB4C1),SPRAB4C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.03  Clear-sky diffuse reflectivity on layers (code 'RAB6C').
 !           Equivalent coefficients from bottom to given layer.
 
-      IRAB6C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAB6C1),SPRAB6C)
-      IFIELD=IFIELD+IDFLEV
+IRAB6C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAB6C1),SPRAB6C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.04  Cloudy parallel/diffuse reflectivity on layers (code 'RAB3N').
 !           Equivalent coefficients from bottom to given layer.
 
-      IRAB3N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAB3N1),SPRAB3N)
-      IFIELD=IFIELD+IDFLEV
+IRAB3N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAB3N1),SPRAB3N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.05  Cloudy diffuse transmissivity on layers (code 'RAB4N').
 !           Equivalent coefficients from bottom to given layer.
 
-      IRAB4N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAB4N1),SPRAB4N)
-      IFIELD=IFIELD+IDFLEV
+IRAB4N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAB4N1),SPRAB4N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.06  Cloudy diffuse reflectivity on layers (code 'RAB6N').
 !           Equivalent coefficients from bottom to given layer.
 
-      IRAB6N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAB6N1),SPRAB6N)
-      IFIELD=IFIELD+IDFLEV
+IRAB6N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAB6N1),SPRAB6N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.07  Clear-sky parallel transmissivity on layers (code 'RAT1C').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT1C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT1C1),SPRAT1C)
-      IFIELD=IFIELD+IDFLEV
+IRAT1C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT1C1),SPRAT1C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.08  Clear-sky parallel/diffuse transmissivity on layers (code 'RAT2C').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT2C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT2C1),SPRAT2C)
-      IFIELD=IFIELD+IDFLEV
+IRAT2C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT2C1),SPRAT2C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.09  Clear-sky parallel/diffuse reflectivity on layers (code 'RAT3C').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT3C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT3C1),SPRAT3C)
-      IFIELD=IFIELD+IDFLEV
+IRAT3C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT3C1),SPRAT3C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.10  Clear-sky diffuse transmissivity on layers (code 'RAT4C').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT4C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT4C1),SPRAT4C)
-      IFIELD=IFIELD+IDFLEV
+IRAT4C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT4C1),SPRAT4C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.11  Clear-sky diffuse reflectivity on layers (code 'RAT5C').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT5C1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT5C1),SPRAT5C)
-      IFIELD=IFIELD+IDFLEV
+IRAT5C1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT5C1),SPRAT5C)
+IFIELD=IFIELD+IDFLEV
 
 !     1.12  Cloudy parallel transmissivity on layers (code 'RAT1N').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT1N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT1N1),SPRAT1N)
-      IFIELD=IFIELD+IDFLEV
+IRAT1N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT1N1),SPRAT1N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.13  Cloudy parallel/diffuse transmissivity on layers (code 'RAT2N').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT2N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT2N1),SPRAT2N)
-      IFIELD=IFIELD+IDFLEV
+IRAT2N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT2N1),SPRAT2N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.14  Cloudy parallel/diffuse reflectivity on layers (code 'RAT3N').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT3N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT3N1),SPRAT3N)
-      IFIELD=IFIELD+IDFLEV
+IRAT3N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT3N1),SPRAT3N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.15  Cloudy diffuse transmissivity on layers (code 'RAT4N').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT4N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT4N1),SPRAT4N)
-      IFIELD=IFIELD+IDFLEV
+IRAT4N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT4N1),SPRAT4N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.16  Cloudy diffuse reflectivity on layers (code 'RAT5N').
 !           Equivalent coefficients from top to given layer.
 
-      IRAT5N1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IRAT5N1),SPRAT5N)
-      IFIELD=IFIELD+IDFLEV
+IRAT5N1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IRAT5N1),SPRAT5N)
+IFIELD=IFIELD+IDFLEV
 
 !     1.17  Correction for cloudiness for thermal radiation on layers
 !           (code 'COR').
 
-      ICOR1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,ICOR1),SPCOR)
-      IFIELD=IFIELD+IDFLEV
+ICOR1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,ICOR1),SPCOR)
+IFIELD=IFIELD+IDFLEV
 
 !     ------------------------------------------------------------------
 
@@ -297,21 +309,21 @@
 
 !     2.00  Preliminary initialisations.
 
-      IDFLEV=2*(NFLEVL+1)*(NFLEVL+1)
-      IFIRST=1
-      ILAST=(NFLEVL+1)*(NFLEVL+1)
-      ILASTSUR=NFLPFLPSUR
+IDFLEV=2*(NFLEVL+1)*(NFLEVL+1)
+IFIRST=1
+ILAST=(NFLEVL+1)*(NFLEVL+1)
+ILASTSUR=NFLPFLPSUR
 
 !     2.01  Transmission coefficients matrix for thermal radiation
 !           for clear sky on interlayers (code 'AC').
 
-      IAC1=IFIELD
-      CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4
-     &                   ,IFIRST,ILAST,ILASTSUR,NLTCN
-     &                   ,NATCM0,POATC1(1,IAC1),SPAC)
-      IFIELD=IFIELD+IDFLEV
+IAC1=IFIELD
+CALL UPDSPTCB(KM,NTCMAX,NTCMAX,NTCPEC2,NLEDTC4 &
+                   &,IFIRST,ILAST,ILASTSUR,NLTCN &
+                   &,NATCM0,POATC1(1,IAC1),SPAC)
+IFIELD=IFIELD+IDFLEV
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE UPDSPTC
+RETURN
+END SUBROUTINE UPDSPTC

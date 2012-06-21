@@ -1,42 +1,46 @@
-      MODULE YOELW
+MODULE YOELW
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*    ** *YOELW* - COEFFICIENTS OF THE LONGWAVE RADIATION TRANSFER
 !     ------------------------------------------------------------------
 
-      INTEGER MXIXT 
-      INTEGER NINT 
-      INTEGER NIPD 
-      INTEGER NIPD2 
-      INTEGER NTR 
-      INTEGER NTRA 
-      INTEGER NUA 
-      INTEGER NG1 
-      INTEGER NG1P1 
-      REAL ALWT(8,3) 
-      REAL BLWT(8,3) 
-      REAL PDGA(11,16,3) 
-      REAL PDGB(11,16,3) 
-      REAL RPTYPE(4) 
-      REAL RETYPE(4) 
-      REAL RNTNU(4)
-      REAL RO1H 
-      REAL RO2H 
-      REAL RO3T(4) 
-      REAL RPIALF0 
-      REAL RT1(2) 
-      REAL TINTP(11) 
-      REAL TREF 
-      REAL TSTAND 
-      REAL TSTP 
-      REAL WG1(2) 
-      REAL XP(6,6) 
-      REAL RVGCO2 
-      REAL RVGH2O 
-      REAL RVGO3 
+INTEGER_M :: MXIXT
+INTEGER_M :: NINT
+INTEGER_M :: NIPD
+INTEGER_M :: NIPD2
+INTEGER_M :: NTR
+INTEGER_M :: NTRA
+INTEGER_M :: NUA
+INTEGER_M :: NG1
+INTEGER_M :: NG1P1
+REAL_B :: ALWT(8,3)
+REAL_B :: BLWT(8,3)
+REAL_B :: PDGA(11,16,3)
+REAL_B :: PDGB(11,16,3)
+REAL_B :: RPTYPE(4)
+REAL_B :: RETYPE(4)
+REAL_B :: RNTNU(4)
+REAL_B :: RO1H
+REAL_B :: RO2H
+REAL_B :: RO3T(4)
+REAL_B :: RPIALF0
+REAL_B :: RT1(2)
+REAL_B :: TINTP(11)
+REAL_B :: TREF
+REAL_B :: TSTAND
+REAL_B :: TSTP
+REAL_B :: WG1(2)
+REAL_B :: XP(6,6)
+REAL_B :: RVGCO2
+REAL_B :: RVGH2O
+REAL_B :: RVGO3
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -76,4 +80,4 @@
 !  RVGH2O:  REAL     RESIDUAL PRESSURE FOR H2O VOIGT LINE HALF-WIDTH
 !  RVGO3 :  REAL     RESIDUAL PRESSURE FOR O3  VOIGT LINE HALF-WIDTH
 !     ------------------------------------------------------------------
-      END MODULE YOELW
+END MODULE YOELW

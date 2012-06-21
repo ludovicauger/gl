@@ -1,7 +1,7 @@
-      SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV
-     &                 , PAPHM1 , PA    , PL     , PI    
-     &                 , PCC    , PCH   , PCL    , PCM    , PCT
-     &                 , PCLC   , PQIWP , PQLWP )
+SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV &
+                 &, PAPHM1 , PA    , PL     , PI    &
+                 &, PCC    , PCH   , PCL    , PCM    , PCT &
+                 &, PCLC   , PQIWP , PQLWP )
 
 !**** *CLDPP*  - COMPUTES CLOUD COVER AND LIQUID WATER PATH
 
@@ -81,10 +81,23 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOECLD   , ONLY : RETAHB   ,RETAMB   ,REPSEC
-      USE YOERDI   , ONLY : REPCLC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOECLD   , ONLY : RETAHB   ,RETAMB   ,REPSEC
+USE YOERDI   , ONLY : REPCLC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
 
 !     -----------------------------------------------------------------
 
@@ -92,14 +105,24 @@
 !              ----------
 
 
-      REAL    PAPHM1(KLON,KLEV+1),     PI(KLON,KLEV),
-     &        PA(KLON,KLEV),           PL(KLON,KLEV)
+REAL_B ::    PAPHM1(KLON,KLEV+1),     PI(KLON,KLEV),&
+        &PA(KLON,KLEV),           PL(KLON,KLEV)
 
-      REAL    PCT(KLON),              
-     &        PQIWP(KLON,KLEV),        PQLWP(KLON,KLEV),
-     &        PCC(KLON),               PCM(KLON),
-     &        PCH(KLON),               PCL(KLON),
-     &        PCLC(KLON,KLEV)
+REAL_B ::    PCT(KLON),&
+        &PQIWP(KLON,KLEV),        PQLWP(KLON,KLEV),&
+        &PCC(KLON),               PCM(KLON),&
+        &PCH(KLON),               PCL(KLON),&
+        &PCLC(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLH, LLL, LLM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZZETA
+
 
 !     -----------------------------------------------------------------
 
@@ -109,14 +132,14 @@
 !                 ------------------------------------
 
 
-      DO JL=KIDIA,KFDIA
-        PCLC(JL,1)=MIN(MAX(PA(JL,1),REPCLC),1.-REPCLC)
-        PCT(JL)=1.-PCLC(JL,1)
-        PCH(JL)=1.-PCLC(JL,1)
-        PCM(JL)=1.
-        PCL(JL)=1.
-        PCC(JL)=0.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PCLC(JL,1)=MIN(MAX(PA(JL,1),REPCLC),_ONE_-REPCLC)
+  PCT(JL)=_ONE_-PCLC(JL,1)
+  PCH(JL)=_ONE_-PCLC(JL,1)
+  PCM(JL)=_ONE_
+  PCL(JL)=_ONE_
+  PCC(JL)=_ZERO_
+ENDDO
 
 
 !          2.     CALCULATE LIQUID WATER PATH, CLOUD WATER AND
@@ -124,52 +147,52 @@
 !                 -----------------------------------------------
 
 
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
-          PCLC(JL,JK)=MIN(MAX(PA(JL,JK),REPCLC),1.-REPCLC)
-          ZZETA=PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1)
-          LLL=ZZETA.GT.RETAMB
-          LLM=ZZETA.LE.RETAMB.AND.ZZETA.GE.RETAHB
-          LLH=ZZETA.LT.RETAHB
-          IF(PA(JL,JK-1).LT.1.-REPSEC) THEN        
-            PCT(JL)=PCT(JL)*(1.-MAX(PA(JL,JK),PA(JL,JK-1)))
-     &       /(1.-MIN(PA(JL,JK-1),1.-REPSEC))
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    PCLC(JL,JK)=MIN(MAX(PA(JL,JK),REPCLC),_ONE_-REPCLC)
+    ZZETA=PAPHM1(JL,JK)/PAPHM1(JL,KLEV+1)
+    LLL=ZZETA > RETAMB
+    LLM=ZZETA <= RETAMB.AND.ZZETA >= RETAHB
+    LLH=ZZETA < RETAHB
+    IF(PA(JL,JK-1) < _ONE_-REPSEC) THEN
+      PCT(JL)=PCT(JL)*(_ONE_-MAX(PA(JL,JK),PA(JL,JK-1)))&
+       &/(_ONE_-MIN(PA(JL,JK-1),_ONE_-REPSEC))
 
-            IF(LLH)
-     &       PCH(JL)=PCH(JL)*(1.-MAX(PA(JL,JK),PA(JL,JK-1)))
-     &       /(1.-MIN(PA(JL,JK-1),1.-REPSEC))
+      IF(LLH)&
+       &PCH(JL)=PCH(JL)*(_ONE_-MAX(PA(JL,JK),PA(JL,JK-1)))&
+       &/(_ONE_-MIN(PA(JL,JK-1),_ONE_-REPSEC))
 
-            IF(LLM)
-     &       PCM(JL)=PCM(JL)*(1.-MAX(PA(JL,JK),PA(JL,JK-1)))     
-     &       /(1.-MIN(PA(JL,JK-1),1.-REPSEC))
+      IF(LLM)&
+       &PCM(JL)=PCM(JL)*(_ONE_-MAX(PA(JL,JK),PA(JL,JK-1)))     &
+       &/(_ONE_-MIN(PA(JL,JK-1),_ONE_-REPSEC))
 
-            IF(LLL)
-     &       PCL(JL)=PCL(JL)*(1.-MAX(PA(JL,JK),PA(JL,JK-1)))    
-     &       /(1.-MIN(PA(JL,JK-1),1.-REPSEC))
-          ENDIF
-        ENDDO
-      ENDDO
+      IF(LLL)&
+       &PCL(JL)=PCL(JL)*(_ONE_-MAX(PA(JL,JK),PA(JL,JK-1)))    &
+       &/(_ONE_-MIN(PA(JL,JK-1),_ONE_-REPSEC))
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          IF(PCLC(JL,JK).GT.REPCLC) THEN
-            PQLWP(JL,JK)=PL(JL,JK)
-            PQIWP(JL,JK)=PI(JL,JK)      
-          ELSE
-            PQLWP(JL,JK)=0.
-            PQIWP(JL,JK)=0.
-          ENDIF
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    IF(PCLC(JL,JK) > REPCLC) THEN
+      PQLWP(JL,JK)=PL(JL,JK)
+      PQIWP(JL,JK)=PI(JL,JK)
+    ELSE
+      PQLWP(JL,JK)=_ZERO_
+      PQIWP(JL,JK)=_ZERO_
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        PCT(JL)=1.-PCT(JL)
-        PCH(JL)=1.-PCH(JL)
-        PCM(JL)=1.-PCM(JL)
-        PCL(JL)=1.-PCL(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PCT(JL)=_ONE_-PCT(JL)
+  PCH(JL)=_ONE_-PCH(JL)
+  PCM(JL)=_ONE_-PCM(JL)
+  PCL(JL)=_ONE_-PCL(JL)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CLDPP
+RETURN
+END SUBROUTINE CLDPP

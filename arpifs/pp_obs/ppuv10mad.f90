@@ -1,10 +1,10 @@
-      SUBROUTINE PPUV10MAD(
-     &                  KPROMA,KIDIA,KFDIA,KFLEV,
-     &                  PUB5,PVB5,PAPHI5,
-     &                  PUB,PVB,PAPHI,
-     &                  PRI5,PBN5,PBM5,
-     &                  PBN,PBM,
-     &                  PU10M,PV10M)
+SUBROUTINE PPUV10MAD(&
+                  &KPROMA,KIDIA,KFDIA,KFLEV,&
+                  &PUB5,PVB5,PAPHI5,&
+                  &PUB,PVB,PAPHI,&
+                  &PRI5,PBN5,PBM5,&
+                  &PBN,PBM,&
+                  &PU10M,PV10M)
 
 !**** *PPUV10MAD* - ADJOINT OF TANGENT LINEAR OF POST-PROCESSED
 !                   10 METRES WIND
@@ -73,89 +73,110 @@
 
 
 
-      USE YOMCST   , ONLY : RG
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RG
 
 
-      REAL PUB5(KPROMA)
-      REAL PUB(KPROMA)
-      REAL PVB5(KPROMA)
-      REAL PVB(KPROMA)
-      REAL PAPHI5(KPROMA)
-      REAL PAPHI(KPROMA)
-      REAL PRI5(KPROMA)
-      REAL PBN5(KPROMA)
-      REAL PBN(KPROMA)
-      REAL PBM5(KPROMA)
-      REAL PBM(KPROMA)
-      REAL PU10M(KPROMA)
-      REAL PV10M(KPROMA)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLEV
+INTEGER_M :: KIDIA
+INTEGER_M :: KPROMA
+
+REAL_B :: PUB5(KPROMA)
+REAL_B :: PUB(KPROMA)
+REAL_B :: PVB5(KPROMA)
+REAL_B :: PVB(KPROMA)
+REAL_B :: PAPHI5(KPROMA)
+REAL_B :: PAPHI(KPROMA)
+REAL_B :: PRI5(KPROMA)
+REAL_B :: PBN5(KPROMA)
+REAL_B :: PBN(KPROMA)
+REAL_B :: PBM5(KPROMA)
+REAL_B :: PBM(KPROMA)
+REAL_B :: PU10M(KPROMA)
+REAL_B :: PV10M(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZHUV,&
+          &ZRAT, ZRAT5, ZRED, ZRED5
+
 
 
 !     1.     DEFINITION OF THE CONSTANTS
 !            ---------------------------
 
 
-      ZHUV=10.*RG
+ZHUV=10._JPRB*RG
 
 
 !*         2.      ADJOINT COMPUTATION
 !                  -------------------
-      DO JL=KIDIA,KFDIA
-        IF (ZHUV.LT.PAPHI5(JL)) THEN
-          ZRAT5=ZHUV/PAPHI5(JL)
-          ZCBN5=LOG(1.+(EXP(PBN5(JL))-1.)*ZRAT5)
-          ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
-          ZCBU5=-LOG(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)
-          IF(PRI5(JL).GE.0.) THEN
-            ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
-          ELSE
-            ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
-          ENDIF
+DO JL=KIDIA,KFDIA
+  IF (ZHUV < PAPHI5(JL)) THEN
+    ZRAT5=ZHUV/PAPHI5(JL)
+    ZCBN5=LOG(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)
+    ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
+    ZCBU5=-LOG(_ONE_+(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZRAT5)
+    IF(PRI5(JL) >= _ZERO_) THEN
+      ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
+    ELSE
+      ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
+    ENDIF
 
-          ZRED=0.
-          ZCBN=0.
-          ZCBS=0.
-          ZCBU=0.
-          ZRAT=0.
-          PVB(JL)=PVB(JL)+ZRED5*PV10M(JL)
-          ZRED=ZRED+PVB5(JL)*PV10M(JL)
-          PUB(JL)=PUB(JL)+ZRED5*PU10M(JL)
-          ZRED=ZRED+PUB5(JL)*PU10M(JL)
-          IF(PRI5(JL).GE.0.) THEN
-            ZCBN=ZCBN+1./PBM5(JL)*ZRED
-            ZCBS=ZCBS+1./PBM5(JL)*ZRED
-            PBM(JL)=PBM(JL)-(ZCBN5+ZCBS5)/PBM5(JL)**2*ZRED
-          ELSE
-            ZCBN=ZCBN+1./PBM5(JL)*ZRED
-            ZCBU=ZCBU+1./PBM5(JL)*ZRED
-            PBM(JL)=PBM(JL)-(ZCBN5+ZCBU5)/PBM5(JL)**2*ZRED
-          ENDIF
-          PBN(JL)=PBN(JL)-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &     EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
-          PBM(JL)=PBM(JL)+1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &     EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
-          ZRAT=ZRAT-1./(1.+(EXP(PBN5(JL)-PBM5(JL))-1.)*ZRAT5)*
-     &     (EXP(PBN5(JL)-PBM5(JL))-1.)*ZCBU
-          PBN(JL)=PBN(JL)-ZRAT5*ZCBS
-          PBM(JL)=PBM(JL)+ZRAT5*ZCBS
-          ZRAT=ZRAT-(PBN5(JL)-PBM5(JL))*ZCBS
-          PBN(JL)=PBN(JL)+1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
-     &     EXP(PBN5(JL))*ZRAT5*ZCBN
-          ZRAT=ZRAT+1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
-     &     (EXP(PBN5(JL))-1.)*ZCBN
-          PAPHI(JL)=PAPHI(JL)-ZHUV/PAPHI5(JL)**2*ZRAT
-        ELSE
-          PUB(JL)=PUB(JL)+PU10M(JL)
-          PVB(JL)=PVB(JL)+PV10M(JL)
-        ENDIF
-        PU10M(JL)=0.
-        PV10M(JL)=0.
-      ENDDO
+    ZRED=_ZERO_
+    ZCBN=_ZERO_
+    ZCBS=_ZERO_
+    ZCBU=_ZERO_
+    ZRAT=_ZERO_
+    PVB(JL)=PVB(JL)+ZRED5*PV10M(JL)
+    ZRED=ZRED+PVB5(JL)*PV10M(JL)
+    PUB(JL)=PUB(JL)+ZRED5*PU10M(JL)
+    ZRED=ZRED+PUB5(JL)*PU10M(JL)
+    IF(PRI5(JL) >= _ZERO_) THEN
+      ZCBN=ZCBN+_ONE_/PBM5(JL)*ZRED
+      ZCBS=ZCBS+_ONE_/PBM5(JL)*ZRED
+      PBM(JL)=PBM(JL)-(ZCBN5+ZCBS5)/PBM5(JL)**2*ZRED
+    ELSE
+      ZCBN=ZCBN+_ONE_/PBM5(JL)*ZRED
+      ZCBU=ZCBU+_ONE_/PBM5(JL)*ZRED
+      PBM(JL)=PBM(JL)-(ZCBN5+ZCBU5)/PBM5(JL)**2*ZRED
+    ENDIF
+    PBN(JL)=PBN(JL)-_ONE_/(_ONE_+(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZRAT5)*&
+     &EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
+    PBM(JL)=PBM(JL)+_ONE_/(_ONE_+(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZRAT5)*&
+     &EXP(PBN5(JL)-PBM5(JL))*ZRAT5*ZCBU
+    ZRAT=ZRAT-_ONE_/(_ONE_+(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZRAT5)*&
+     &(EXP(PBN5(JL)-PBM5(JL))-_ONE_)*ZCBU
+    PBN(JL)=PBN(JL)-ZRAT5*ZCBS
+    PBM(JL)=PBM(JL)+ZRAT5*ZCBS
+    ZRAT=ZRAT-(PBN5(JL)-PBM5(JL))*ZCBS
+    PBN(JL)=PBN(JL)+_ONE_/(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)*&
+     &EXP(PBN5(JL))*ZRAT5*ZCBN
+    ZRAT=ZRAT+_ONE_/(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)*&
+     &(EXP(PBN5(JL))-_ONE_)*ZCBN
+    PAPHI(JL)=PAPHI(JL)-ZHUV/PAPHI5(JL)**2*ZRAT
+  ELSE
+    PUB(JL)=PUB(JL)+PU10M(JL)
+    PVB(JL)=PVB(JL)+PV10M(JL)
+  ENDIF
+  PU10M(JL)=_ZERO_
+  PV10M(JL)=_ZERO_
+ENDDO
 
 !     -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPUV10MAD
+RETURN
+END SUBROUTINE PPUV10MAD
+
 
 
 

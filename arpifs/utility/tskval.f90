@@ -1,4 +1,4 @@
-      SUBROUTINE TSKVAL(KTASK,KGPTSK)
+SUBROUTINE TSKVAL(KTASK,KGPTSK)
 
 !**** *TSKVAL* - gets the task value of the current task
 
@@ -37,24 +37,34 @@
 !        Original : 93-06-22
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LMLTSK
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      INTEGER TSKVALUE
+USE YOMCT0   , ONLY : LMLTSK
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KGPTSK
+INTEGER_M :: KTASK
+
+
+INTEGER_M :: TSKVALUE
 
 !     ------------------------------------------------------------------
 
 !*       1.    OBTAIN TASK NUMBER.
 !              -------------------
 
-      IF (LMLTSK) THEN
-        KTASK=TSKVALUE()
-      ELSE
-        KTASK=0
-      ENDIF
-      KGPTSK=1+KTASK
+IF (LMLTSK) THEN
+  KTASK=TSKVALUE()
+ELSE
+  KTASK=0
+ENDIF
+KGPTSK=1+KTASK
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE TSKVAL
+RETURN
+END SUBROUTINE TSKVAL

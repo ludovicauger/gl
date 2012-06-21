@@ -1,4 +1,4 @@
-      SUBROUTINE FINCMAIO(CDRUN,KSLOT)
+SUBROUTINE FINCMAIO(CDRUN,KSLOT)
 
 !**** SUBROUTINE FINCMAIO - FINISH PROCESSING CMA FILE
 
@@ -32,44 +32,56 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CCMAIO
-      USE YOMIOD   , ONLY : NOUT     ,NCMAIO   ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE YOMCIOD  , ONLY : CCMAIO
+USE YOMIOD   , ONLY : NOUT     ,NCMAIO   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 
 !-----------------------------------------------------------------------
 
 !        1.             FINISH PROCESSING CMA FILES
 !                       ---------------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE FINCMAIO'')')
-      WRITE(NOUT,'('' FINISH OFF CMA FILE PROCESSING'')')
+WRITE(NOUT,'(''0SUBROUTINE FINCMAIO'')')
+WRITE(NOUT,'('' FINISH OFF CMA FILE PROCESSING'')')
 
 !*          1.1         CLOSE CMA FILES
 
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NCMAIO(KSLOT)
-      CLUNIT   = CCMAIO(KSLOT)
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP(31)
-      CLFILEN  = 'CMA'
-      IFILETYP = NFILETYP( 4)
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NCMAIO(KSLOT)
+CLUNIT   = CCMAIO(KSLOT)
+IUNITS   = 0
+IORQTYP  = NIORQTYP(31)
+CLFILEN  = 'CMA'
+IFILETYP = NFILETYP( 4)
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE FINCMAIO
+RETURN
+END SUBROUTINE FINCMAIO

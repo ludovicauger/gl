@@ -1,4 +1,4 @@
-      SUBROUTINE MISCE
+SUBROUTINE MISCE
 
 !**** SUBROUTINE MISCE - PERFORM A MISCELLANEOUS COLLECTION OF CHECKS
 
@@ -33,9 +33,13 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !*
 !     ------------------------------------------------------------------
@@ -45,7 +49,7 @@
 
 !*          1.0   INFORM
 
-      WRITE(NULOUT,'('' *** MISCELLANEOUS CHECKS '')')
+WRITE(NULOUT,'('' *** MISCELLANEOUS CHECKS '')')
 !*
 !     ------------------------------------------------------------------
 
@@ -54,11 +58,11 @@
 
 !*          2.1   REMOVE REDUNDANT SURFACE LEVELS FROM TEMP/PILOT
 
-      CALL REDSL
+CALL REDSL
 !*
 !     ------------------------------------------------------------------
 
 !        3.      RETURN
 !                ------
-      RETURN
-      END SUBROUTINE MISCE
+RETURN
+END SUBROUTINE MISCE

@@ -1,9 +1,11 @@
-      SUBROUTINE LTSPC1AD(LDDERR,LDORCTV,KM,PEPSNM,PIA)
+SUBROUTINE LTSPC1AD(LDDERR,LDORCTV,KM,PEPSNM,PIA)
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NTMAX    ,
-     &            NLEI1    ,NLEI2    ,LGRAQ    ,LADER
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NTMAX    ,&
+            &NLEI1    ,NLEI2    ,LGRAQ    ,LADER
+USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
 
@@ -69,9 +71,27 @@
 !        Modified : 96-02-20 L.Isaksen - Adapted for Message Passing
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PEPSNM(0:NTMAX+2)
-      REAL PIA(NLEI1,NLEI2)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDERR
+LOGICAL LDORCTV
+
+
+REAL_B :: PEPSNM(0:NTMAX+2)
+REAL_B :: PIA(NLEI1,NLEI2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, IFLDS, IFTHER, IPS, IPSD, IU, IV, IVOR
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZKM
+
 
 
 !     ------------------------------------------------------------------
@@ -79,37 +99,36 @@
 !*       1.    COMPUTE U V AND N-S DERIVATIVES.
 !              --------------------------------
 
-      ZKM=KM
+ZKM=KM
 
 !*       1.1      U AND V.
 
-      IVOR=1
-      IDIV=2*NFLEVL+1
-      IU=4*NFLEVL+1
-      IV=6*NFLEVL+1
+IVOR=1
+IDIV=2*NFLEVL+1
+IU=4*NFLEVL+1
+IV=6*NFLEVL+1
 
-      CALL VDTUVAD(KM,NFLEVL,PEPSNM,PIA(1,IVOR),PIA(1,IDIV),PIA(1,IU),
-     &             PIA(1,IV))
+CALL VDTUVAD(KM,NFLEVL,PEPSNM,PIA(1,IVOR),PIA(1,IDIV),PIA(1,IU),PIA(1,IV))
 
 !*       1.2   NORTH-SOUTH DERIVATIVES.
 
-      IF(LADER.AND.LDDERR)THEN
-        IF(LGRAQ) THEN
-          IFTHER=NFTHER
-        ELSE
-          IFTHER=MIN(1,NFTHER)
-        ENDIF
-        IPS=8*NFLEVL+1
-        IPSD=8*NFLEVL+2*NPSP+2*NFLEVL*NFPASS+2*NFLEVL*NFTHER+1
-        IFLDS=NPSP+NFPASS*NFLEVL+IFTHER*NFLEVL
-        IF(LDORCTV)THEN
-          IPSD=IPSD+2
-          IFLDS=IFLDS+1
-        ENDIF
-        CALL SPNSDEAD(KM,IFLDS,PEPSNM,PIA(1,IPS),PIA(1,IPSD))
-      ENDIF
+IF(LADER.AND.LDDERR)THEN
+  IF(LGRAQ) THEN
+    IFTHER=NFTHER
+  ELSE
+    IFTHER=MIN(1,NFTHER)
+  ENDIF
+  IPS=8*NFLEVL+1
+  IPSD=8*NFLEVL+2*NPSP+2*NFLEVL*NFPASS+2*NFLEVL*NFTHER+1
+  IFLDS=NPSP+NFPASS*NFLEVL+IFTHER*NFLEVL
+  IF(LDORCTV)THEN
+    IPSD=IPSD+2
+    IFLDS=IFLDS+1
+  ENDIF
+  CALL SPNSDEAD(KM,IFLDS,PEPSNM,PIA(1,IPS),PIA(1,IPSD))
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LTSPC1AD
+RETURN
+END SUBROUTINE LTSPC1AD

@@ -1,5 +1,4 @@
-      SUBROUTINE SUFPDOM(CDOM,KXDOM,KFPDOM,CDSTRIN,KDIM,KSTRIN,
-     &                   KNDOM,KDOM)
+SUBROUTINE SUFPDOM(CDOM,KXDOM,KFPDOM,CDSTRIN,KDIM,KSTRIN,KNDOM,KDOM)
 
 #ifdef DOC
 
@@ -54,12 +53,28 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      CHARACTER*(*) CDOM(KXDOM)
-      CHARACTER*(*) CDSTRIN(KDIM)
-      CHARACTER*1 CLSEP
-      INTEGER KNDOM(KSTRIN), KDOM(KFPDOM,KSTRIN)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM
+INTEGER_M :: KFPDOM
+INTEGER_M :: KSTRIN
+INTEGER_M :: KXDOM
+
+
+
+CHARACTER*(*) CDOM(KXDOM)
+CHARACTER*(*) CDSTRIN(KDIM)
+CHARACTER*1 CLSEP
+INTEGER_M :: KNDOM(KSTRIN), KDOM(KFPDOM,KSTRIN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ID, IEND, ILOC, IST, JD, JS
+
 
 !     ILEND   : string length of CDOM
 !     ILEN    : string length of CDSTRIN
@@ -67,43 +82,44 @@
 !*       1. LOOP ON STRINGS
 !           ---------------
 
-      DO JS=1,KSTRIN
-        IF (CDSTRIN(JS).EQ.' ') THEN
-          KNDOM(JS)=KFPDOM
-          DO JD=1,KFPDOM
-            KDOM(JD,JS)=JD
-          ENDDO
-        ELSE
-          KNDOM(JS)=0
-          CLSEP=':'
-          IEND=-1
+DO JS=1,KSTRIN
+  IF (CDSTRIN(JS) == ' ') THEN
+    KNDOM(JS)=KFPDOM
+    DO JD=1,KFPDOM
+      KDOM(JD,JS)=JD
+    ENDDO
+  ELSE
+    KNDOM(JS)=0
+    CLSEP=':'
+    IEND=-1
 !        loop on substrings
- 112      CONTINUE
+    112 CONTINUE
 
-          IST=IEND+2
-          ILOC=INDEX(CDSTRIN(JS)(IST:),CLSEP)
-          IF (ILOC.EQ.0) THEN
-            IEND=LEN(CDSTRIN(JS))
-          ELSE
-            IEND=(ILOC-1)+(IST-1)
-          ENDIF
+    IST=IEND+2
+    ILOC=INDEX(CDSTRIN(JS)(IST:),CLSEP)
+    IF (ILOC == 0) THEN
+      IEND=LEN(CDSTRIN(JS))
+    ELSE
+      IEND=(ILOC-1)+(IST-1)
+    ENDIF
 !        treatment
-          ID=0
-          DO JD=1,KFPDOM
-            IF (CDSTRIN(JS)(IST:IEND).EQ.CDOM(JD)) ID=JD
-          ENDDO
-          IF (ID.EQ.0) THEN
-            CALL ABOR1(' UNKNOWN SUBDOMAIN ')
-          ELSE
-            KNDOM(JS)=KNDOM(JS)+1
-            KDOM(KNDOM(JS),JS)=ID
-          ENDIF
+    ID=0
+    DO JD=1,KFPDOM
+      IF (CDSTRIN(JS)(IST:IEND) == CDOM(JD)) ID=JD
+    ENDDO
+    IF (ID == 0) THEN
+      CALL ABOR1(' UNKNOWN SUBDOMAIN ')
+    ELSE
+      KNDOM(JS)=KNDOM(JS)+1
+      KDOM(KNDOM(JS),JS)=ID
+    ENDIF
 
-          IF (IEND.LT.LEN(CDSTRIN(JS))) GO TO 112
-        ENDIF
-      ENDDO
+    IF (IEND < LEN(CDSTRIN(JS))) GO TO 112
+  ENDIF
+ENDDO
 
-      RETURN
-      END SUBROUTINE SUFPDOM
+RETURN
+END SUBROUTINE SUFPDOM
+
 
 

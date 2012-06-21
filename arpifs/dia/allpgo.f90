@@ -1,4 +1,4 @@
-      SUBROUTINE ALLPGO
+SUBROUTINE ALLPGO
 
 !**** *ALLPGO*  - DDH output : allocate space for pseudo-grib coding
 
@@ -37,12 +37,16 @@
 !        Original : 93-03-01
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LALLOPR
-      USE YOMPGO   , ONLY : NLENREA  ,NLENIND  ,NLENINT
-      USE YOMPGOM  , ONLY : REAPG    ,NINDPG   ,NINTPG
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : LALLOPR
+USE YOMPGO   , ONLY : NLENREA  ,NLENIND  ,NLENINT
+USE YOMPGOM  , ONLY : REAPG    ,NINDPG   ,NINTPG
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -50,17 +54,17 @@
 !*       1.  ALLOCATE SPACE.
 !            ---------------
 
-      ALLOCATE(REAPG (NLENREA))
-      ALLOCATE(NINDPG(NLENIND))
-      ALLOCATE(NINTPG(NLENINT))
-      IF (LALLOPR) THEN
-        WRITE(NULOUT,9990) 'REAPG     ',SIZE(REAPG),SHAPE(REAPG)
-        WRITE(NULOUT,9990) 'NINDPG    ',SIZE(NINDPG),SHAPE(NINDPG)
-        WRITE(NULOUT,9990) 'NINTPG    ',SIZE(NINTPG),SHAPE(NINTPG)
-      ENDIF
+ALLOCATE(REAPG (NLENREA))
+ALLOCATE(NINDPG(NLENIND))
+ALLOCATE(NINTPG(NLENINT))
+IF (LALLOPR) THEN
+  WRITE(NULOUT,9990) 'REAPG     ',SIZE(REAPG),SHAPE(REAPG)
+  WRITE(NULOUT,9990) 'NINDPG    ',SIZE(NINDPG),SHAPE(NINDPG)
+  WRITE(NULOUT,9990) 'NINTPG    ',SIZE(NINTPG),SHAPE(NINTPG)
+ENDIF
 
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ALLPGO
+RETURN
+END SUBROUTINE ALLPGO

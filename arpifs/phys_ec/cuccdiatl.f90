@@ -1,10 +1,10 @@
-      SUBROUTINE CUCCDIATL
-     &  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &  ,  KSTEP,    KCBOT,    KCTOP
-     &  ,  LDCUM,    PQU5,     PLU5,     PMFU5,    PRAIN5
-     &  ,  PARPRC5,  KTOPC,    KBASEC                   
-     &  ,  PQU,      PLU,      PMFU,     PRAIN
-     &  ,  PARPRC                                       )
+SUBROUTINE CUCCDIATL &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+  &,  KSTEP,    KCBOT,    KCTOP &
+  &,  LDCUM,    PQU5,     PLU5,     PMFU5,    PRAIN5 &
+  &,  PARPRC5,  KTOPC,    KBASEC                   &
+  &,  PQU,      PLU,      PMFU,     PRAIN &
+  &,  PARPRC                                       )
 
 
 !**** *CUCCDIATL* UPDATES PRECIPITAION, CLOUD BASE AND CLOUD TOP
@@ -61,26 +61,47 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOEPHY   , ONLY : LECUMF   ,LERADI
-      USE YOERAD   , ONLY : NRADFR
-      USE YOEPHLI  , ONLY : LPHYLIN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOEPHY   , ONLY : LECUMF   ,LERADI
+USE YOERAD   , ONLY : NRADFR
+USE YOEPHLI  , ONLY : LPHYLIN
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KSTEP
+INTEGER_M :: KTDIA
+
+
 
 !     ------------------------------------------------------------------
 
 
-      REAL     PQU5(KLON,KLEV),        PLU5(KLON,KLEV),
-     &         PMFU5(KLON,KLEV),       PRAIN5(KLON)   
+REAL_B ::     PQU5(KLON,KLEV),        PLU5(KLON,KLEV),&
+         &PMFU5(KLON,KLEV),       PRAIN5(KLON)   
 
-      REAL     PQU(KLON,KLEV),         PLU(KLON,KLEV),
-     &         PMFU(KLON,KLEV),        PRAIN(KLON)   
-      INTEGER  KCBOT(KLON),            KCTOP(KLON)
-      LOGICAL  LDCUM(KLON)
+REAL_B ::     PQU(KLON,KLEV),         PLU(KLON,KLEV),&
+         &PMFU(KLON,KLEV),        PRAIN(KLON)   
+INTEGER_M ::  KCBOT(KLON),            KCTOP(KLON)
+LOGICAL  LDCUM(KLON)
 
-      REAL     PARPRC5(KLON)
-      REAL     PARPRC (KLON)
-      INTEGER  KTOPC(KLON),            KBASEC(KLON)
+REAL_B ::     PARPRC5(KLON)
+REAL_B ::     PARPRC (KLON)
+INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKB, IKT, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S5, ZDMFQ5, ZNORMR
+
 
 
 
@@ -93,58 +114,58 @@
 
 
 !********************************
-      IF (.NOT.LPHYLIN) THEN
+IF (.NOT.LPHYLIN) THEN
 !********************************      
-        IF(LECUMF.AND.LERADI.AND.MOD(KSTEP+1,NRADFR).NE.0) THEN
-          ZNORMR=1./REAL(MAX(NRADFR-1,1))
+  IF(LECUMF.AND.LERADI.AND.MOD(KSTEP+1,NRADFR) /= 0) THEN
+    ZNORMR=_ONE_/REAL(MAX(NRADFR-1,1),JPRB)
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              KBASEC(JL)=MAX(KBASEC(JL),KCBOT(JL))
-              KTOPC(JL) =MIN(KTOPC(JL) ,KCTOP(JL))
-              IF(KTOPC(JL).EQ.1) KTOPC(JL)=KCTOP(JL)
-              IKB=KCBOT(JL)
-              IKT=KCTOP(JL)
-              ZDMFQ5=PMFU5(JL,IKB)*MAX(PQU5(JL,IKB)+PLU5(JL,IKB)-
-     &         PQU5(JL,IKT),PQU5(JL,IKB)*0.05)
-              PARPRC5(JL)=PARPRC5(JL)+MAX(ZDMFQ5,PRAIN5(JL))*ZNORMR
-            ENDIF
-          ENDDO
-        ENDIF
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        KBASEC(JL)=MAX(KBASEC(JL),KCBOT(JL))
+        KTOPC(JL) =MIN(KTOPC(JL) ,KCTOP(JL))
+        IF(KTOPC(JL) == 1) KTOPC(JL)=KCTOP(JL)
+        IKB=KCBOT(JL)
+        IKT=KCTOP(JL)
+        ZDMFQ5=PMFU5(JL,IKB)*MAX(PQU5(JL,IKB)+PLU5(JL,IKB)-&
+         &PQU5(JL,IKT),PQU5(JL,IKB)*0.05_JPRB)
+        PARPRC5(JL)=PARPRC5(JL)+MAX(ZDMFQ5,PRAIN5(JL))*ZNORMR
+      ENDIF
+    ENDDO
+  ENDIF
 !********************************
-      ELSE
+ELSE
 !********************************      
-        IF(LECUMF) THEN
+  IF(LECUMF) THEN
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              KBASEC(JL)=KCBOT(JL)
-              KTOPC(JL) =KCTOP(JL)
-              IF(KTOPC(JL).EQ.1) KTOPC(JL)=KCTOP(JL)
-              IKB=KCBOT(JL)
-              IKT=KCTOP(JL)
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        KBASEC(JL)=KCBOT(JL)
+        KTOPC(JL) =KCTOP(JL)
+        IF(KTOPC(JL) == 1) KTOPC(JL)=KCTOP(JL)
+        IKB=KCBOT(JL)
+        IKT=KCTOP(JL)
 !jfm            ZDMFQ5=PMFU5(JL,IKB)*MAX(PQU5(JL,IKB)+PLU5(JL,IKB)-
 !jfm     1             PQU5(JL,IKT),PQU5(JL,IKB)*0.05)
 !jfm            PARPRC5(JL)=MAX(ZDMFQ5,PRAIN5(JL))
-              Z1S5 = PQU5(JL,IKB)+PLU5(JL,IKB)-PQU5(JL,IKT) 
-              IF (Z1S5.GT.PQU5(JL,IKB)*0.05) THEN
-                ZDMFQ5=PMFU5(JL,IKB)*Z1S5
-              ELSE
-                ZDMFQ5=PMFU5(JL,IKB)*PQU5(JL,IKB)*0.05
-              ENDIF
-              IF (ZDMFQ5.GT.PRAIN5(JL)) THEN
-                PARPRC5(JL)=ZDMFQ5
-              ELSE
-                PARPRC5(JL)=PRAIN5(JL)       
-              ENDIF   
-            ENDIF
-          ENDDO
+        Z1S5 = PQU5(JL,IKB)+PLU5(JL,IKB)-PQU5(JL,IKT)
+        IF (Z1S5 > PQU5(JL,IKB)*0.05_JPRB) THEN
+          ZDMFQ5=PMFU5(JL,IKB)*Z1S5
+        ELSE
+          ZDMFQ5=PMFU5(JL,IKB)*PQU5(JL,IKB)*0.05_JPRB
         ENDIF
-!********************************        
+        IF (ZDMFQ5 > PRAIN5(JL)) THEN
+          PARPRC5(JL)=ZDMFQ5
+        ELSE
+          PARPRC5(JL)=PRAIN5(JL)
+        ENDIF
       ENDIF
+    ENDDO
+  ENDIF
+!********************************        
+ENDIF
 !********************************      
 
-      RETURN
-      END SUBROUTINE CUCCDIATL
+RETURN
+END SUBROUTINE CUCCDIATL

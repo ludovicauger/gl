@@ -1,297 +1,288 @@
-      SUBROUTINE update_ddr(
-     $     log_io, 
-     $     update_timeslot_section,
-     $     ddrlength, 
-     $     cmalength, cmanobs,
-     $     CMA_DDRS, CMA_ARRAY,
-     $     mype)
+SUBROUTINE update_ddr(&
+     &log_io, &
+     &update_timeslot_section,&
+     &ddrlength, &
+     &cmalength, cmanobs,&
+     &CMA_DDRS, CMA_ARRAY,&
+     &mype)
 
 
-      USE PARCONST , ONLY : MIN_OBSTYPE,NW_LAT   ,NW_LON   ,SE_LAT   ,
-     &            SE_LON
-      USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,
-     &            TIME_INIT_HHMMSS,TIME_DELTA_4DVAR,BACKWARD_TIME,
-     &            FORWARD_TIME,MAXREPLEN
-      USE YOMPARALLEL, ONLY : MYPROC
-      USE YOMPER   , ONLY : PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,
-     &            TIME_SLOT_HHMMSS,TIME_SLOT_DATALEN,TIME_SLOT_NOBS,
-     &            TIME_SLOT_WEIGHT,TIME_SLOT_PART_CORNERS
-      USE PARCMA   , ONLY : JPMXOTP
-      USE YOMCMDDR , ONLY : NLENCD1  ,NCD1CT   ,NCD1CD   ,NCD1OT   ,
-     &            NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,
-     &            NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,
-     &            NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,
-     &            NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1AL   ,NTSL_STEPSIZE,
-     &            NCD1TSL_WORDS,NCD1TSL_INIT_DATE,NCD1TSL_INIT_TIME,
-     &            NCD1TSL_BACKWARD_TIME,NCD1TSL_FORWARD_TIME,
-     &            NCD1TSL_TIME_DELTA,NCD1TSL_NUMSLOTS,
-     &            NCD1TSL_TIMESLOT_NO,NCD1TSL_END_DATE,NCD1TSL_END_TIME,
-     &            NCD1TSL_DATALEN,NCD1TSL_NOBS,NCD1TSL_WEIGHT,
-     &            NCD1TSL_NWLAT,NCD1TSL_NWLON,NCD1TSL_SELAT,
-     &            NCD1TSL_SELON,NCD1TSL_OBSTYPE1,NCD1TSL_OBSTYPE2,
-     &            NCD1TSL_OBSTYPE3,NCD1TSL_OBSTYPE4,NCD1TSL_OBSTYPE5,
-     &            NCD1TSL_OBSTYPE6,NCD1TSL_OBSTYPE7,NCD1TSL_OBSTYPE8,
-     &            NCD1TSL_OBSTYPE9,NCD1TSL_OBSTYPE10,NCD1NAT
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMSID   ,
-     &            NCMSID2  ,NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,
-     &            NCMSID7  ,NCMSID8  ,NCDTBP   ,NCDTOC
-      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
-     &            NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,
-     &            NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,
-     &            NSCATT   ,NRARAD
-      USE YOMNUMC  , ONLY : NMDI
-      USE yomvirt  , only : is_virtual
+#include "tsmbkind.h"
 
-      implicit none
-      logical, intent(in) :: update_timeslot_section
-      integer, intent(in) :: log_io, ddrlength, cmalength, cmanobs
-      real,    intent(inout) :: CMA_DDRS(:, 0:)
-      real,    intent(in) :: CMA_ARRAY(:)
-      integer, intent(in) :: mype
+USE PARCONST , ONLY : MIN_OBSTYPE,NW_LAT   ,NW_LON   ,SE_LAT   ,SE_LON
+USE YOMSTDIN , ONLY : NULOUT   ,NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,&
+            &TIME_INIT_HHMMSS,TIME_DELTA_4DVAR,BACKWARD_TIME,&
+            &FORWARD_TIME,MAXREPLEN
+USE YOMPARALLEL, ONLY : MYPROC
+USE YOMPER   , ONLY : PER_TSLOT_OBSTYPE_LOCAL,TIME_SLOT_YYYYMMDD,&
+            &TIME_SLOT_HHMMSS,TIME_SLOT_DATALEN,TIME_SLOT_NOBS,&
+            &TIME_SLOT_WEIGHT,TIME_SLOT_PART_CORNERS
+USE PARCMA   , ONLY : JPMXOTP
+USE YOMCMDDR , ONLY : NLENCD1  ,NCD1CT   ,NCD1CD   ,NCD1OT   ,&
+            &NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,&
+            &NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,&
+            &NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,&
+            &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1AL   ,NTSL_STEPSIZE,&
+            &NCD1TSL_WORDS,NCD1TSL_INIT_DATE,NCD1TSL_INIT_TIME,&
+            &NCD1TSL_BACKWARD_TIME,NCD1TSL_FORWARD_TIME,&
+            &NCD1TSL_TIME_DELTA,NCD1TSL_NUMSLOTS,&
+            &NCD1TSL_TIMESLOT_NO,NCD1TSL_END_DATE,NCD1TSL_END_TIME,&
+            &NCD1TSL_DATALEN,NCD1TSL_NOBS,NCD1TSL_WEIGHT,&
+            &NCD1TSL_NWLAT,NCD1TSL_NWLON,NCD1TSL_SELAT,&
+            &NCD1TSL_SELON,NCD1TSL_OBSTYPE1,NCD1TSL_OBSTYPE2,&
+            &NCD1TSL_OBSTYPE3,NCD1TSL_OBSTYPE4,NCD1TSL_OBSTYPE5,&
+            &NCD1TSL_OBSTYPE6,NCD1TSL_OBSTYPE7,NCD1TSL_OBSTYPE8,&
+            &NCD1TSL_OBSTYPE9,NCD1TSL_OBSTYPE10,NCD1NAT
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMOCH   ,NCMSID   ,&
+            &NCMSID2  ,NCMSID3  ,NCMSID4  ,NCMSID5  ,NCMSID6  ,&
+            &NCMSID7  ,NCMSID8  ,NCDTBP   ,NCDTOC
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
+            &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
+            &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
+            &NSCATT   ,NRARAD
+USE YOMNUMC  , ONLY : NMDI
+USE yomvirt  , only : is_virtual
+
+
+IMPLICIT NONE
+
+logical, intent(in) :: update_timeslot_section
+INTEGER_M, intent(in) :: log_io, ddrlength, cmalength, cmanobs
+REAL_B,    intent(inout) :: CMA_DDRS(:, 0:)
+REAL_B,    intent(in) :: CMA_ARRAY(:)
+INTEGER_M, intent(in) :: mype
+
 ! === END OF INTERFACE BLOCK ===
-
-      INTERFACE
+INTERFACE
 #include "add_satellite.h"
-      END INTERFACE
+END INTERFACE
 
-      INTERFACE GLOBAL
+INTERFACE GLOBAL
 #include "real_global.h"
-      END INTERFACE
+END INTERFACE
 
-      integer max_report_len
-      integer, parameter :: p_ddr1 = 0
-      integer p_ddr2
-      integer report_len, obs_type, j, tslot, i_ptrcma
-      integer SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, code_type
-      integer NANDAT, NANTIM
-      integer Creation_Time, Creation_Date
-      integer itime(8)
+INTEGER_M :: max_report_len
+INTEGER_M, parameter :: p_ddr1 = 0
+INTEGER_M :: p_ddr2
+INTEGER_M :: report_len, obs_type, j, tslot, i_ptrcma
+INTEGER_M :: SATEM_NONRAD, SATEM_RAD, SATEM_ARAD,SATEM_SSMI, code_type
+INTEGER_M :: NANDAT, NANTIM
+INTEGER_M :: Creation_Time, Creation_Date
+INTEGER_M :: itime(8)
 
-      integer, parameter :: max_obstype    = JPMXOTP
+INTEGER_M, parameter :: max_obstype    = JPMXOTP
 
-      integer, parameter :: real_datatype = 2  ! REAL in the MPE-lib
+INTEGER_M, parameter :: real_datatype = 2  ! REAL in the MPE-lib
 
-      integer nobs(max_obstype)
-
-
-      integer ICD1TSL_TIMESLOT_NO(NUM_TIME_SLOTS)
-      integer ICD1TSL_END_DATE(NUM_TIME_SLOTS)
-      integer ICD1TSL_END_TIME(NUM_TIME_SLOTS)
-      integer ICD1TSL_DATALEN(NUM_TIME_SLOTS)
-      integer ICD1TSL_NOBS(NUM_TIME_SLOTS)
-      integer ICD1TSL_WEIGHT(NUM_TIME_SLOTS)
-      integer ICD1TSL_NWLAT(NUM_TIME_SLOTS)
-      integer ICD1TSL_NWLON(NUM_TIME_SLOTS)
-      integer ICD1TSL_SELAT(NUM_TIME_SLOTS)
-      integer ICD1TSL_SELON(NUM_TIME_SLOTS)
-      integer ICD1TSL_OBSTYPE(max_obstype, NUM_TIME_SLOTS)
-      integer STEPSIZE
-      integer bck_time, fwd_time
-      integer init_ref_time, nan_ref_time, finish_ref_time
-
-      real local_DDR(size(CMA_DDRS,dim=1))
-
-      if (myproc == 1) write(NULOUT,*)'=== UPDATE_DDR ==='
-
-c-----------------------------------------------------------------------
-
-      write(log_io,*)'UPDATE_DDR: ddrlength, cmalength, cmanobs=',
-     $     ddrlength, cmalength, cmanobs
-
-c-----------------------------------------------------------------------
-c**   Get reasonable defaults from proc#1
-
-      if (is_virtual) then
-c--   We can't have globale operation since we do update_ddr()
-c     one (virtual) CMA-file at a time, and some of the procs
-c     may have less files than the others
-         local_DDR(:) = CMA_DDRS(:,1)
-      else
-         local_DDR(:) = 0
-         if (myproc == 1) local_DDR(:) = CMA_DDRS(:,1)
-         CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
-      endif
-
-      max_report_len = 0
-c--   p_ddr1 = 0  ! A constant
-      p_ddr2 = NLENCD1
-      nobs(:) = 0
-      SATEM_NONRAD = 0
-      SATEM_RAD = 0
-      SATEM_ARAD = 0
-      SATEM_SSMI = 0
-
-c-----------------------------------------------------------------------
-c**   Get date & time
-
-c--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
-      CALL DATE_AND_TIME (values=ITIME)
-      Creation_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-      Creation_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
-
-      local_DDR(p_ddr1 + NCD1CT)   = Creation_Time
-      local_DDR(p_ddr1 + NCD1CD)   = Creation_Date
-
-c-----------------------------------------------------------------------
-c**   Gather information for DDR
-
-      i_ptrcma = 0
-      do j=1,cmanobs
-         report_len = CMA_ARRAY(i_ptrcma + NCMRLN)
-         max_report_len = max(max_report_len, report_len)
-
-         if (i_ptrcma + report_len > cmalength) exit ! do j=1,cmanobs
-
-         obs_type   = CMA_ARRAY(i_ptrcma + NCMOTP)
-
-         if ( obs_type < min_obstype .or. 
-     $        obs_type > max_obstype) then
-            write(log_io,*)'UPDATE_DDR: Invalid obs_type=',obs_type,
-     $           ' found at obs#',j
-            exit                ! do j=1,cmanobs
-         endif
-
-         nobs(obs_type) = nobs(obs_type) + 1
-
-         if (obs_type == NSATEM) then
-            code_type  = CMA_ARRAY(i_ptrcma + NCMOCH)
-            code_type  = IBITS(code_type,NCDTBP,NCDTOC)
-
-            if (code_type == NSTMCD .or. code_type == NSTOVS) then
-               SATEM_NONRAD = SATEM_NONRAD + 1
-            else if (code_type == NGTHR2 .or. code_type == NGTHR1) then
-               SATEM_RAD    = SATEM_RAD + 1
-              else if (code_type == NGTHRB)                     then
-                 SATEM_ARAD   = SATEM_ARAD + 1
-            else if (code_type == NSSMI )                     then
-               SATEM_SSMI   = SATEM_SSMI + 1
-            else
-               write(log_io,*)'UPDATE_DDR: Invalid SATEM code_type=',
-     $              ' found at obs#',j
-               exit                ! do j=1,cmanobs
-            endif
+INTEGER_M :: nobs(max_obstype)
 
 
-         endif
+INTEGER_M :: ICD1TSL_TIMESLOT_NO(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_END_DATE(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_END_TIME(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_DATALEN(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_NOBS(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_WEIGHT(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_NWLAT(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_NWLON(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_SELAT(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_SELON(NUM_TIME_SLOTS)
+INTEGER_M :: ICD1TSL_OBSTYPE(max_obstype, NUM_TIME_SLOTS)
+INTEGER_M :: STEPSIZE
+INTEGER_M :: bck_time, fwd_time
+INTEGER_M :: init_ref_time, nan_ref_time, finish_ref_time
 
-         i_ptrcma = i_ptrcma + report_len
-      enddo
+REAL_B :: local_DDR(size(CMA_DDRS,dim=1))
 
-      if (i_ptrcma /= cmalength) then
-         write(log_io,*)'UPDATE_DDR: Invalid CMA output array'
-         write(log_io,*)'            i_ptrcma =',i_ptrcma
-         write(log_io,*)'            cmalength=',cmalength
-         write(log_io,*)'            cmanobs  =',cmanobs
-         call endrun
-      endif
-      
-      local_DDR(p_ddr1 + NCD1DR)   = cmanobs
-      local_DDR(p_ddr1 + NCD1MR)   = max_report_len
-      local_DDR(p_ddr1 + NCD1RM)   = max_report_len
-c---  local_DDR(p_ddr1 + NCD1TM)   = NUM_TIME_SLOTS
-      local_DDR(p_ddr1 + NCD1MOT)  = max_obstype
-      local_DDR(p_ddr1 + NCD1TO)   = cmanobs
-      local_DDR(p_ddr1 + NCD1NSY)  = nobs(NSYNOP)
-      local_DDR(p_ddr1 + NCD1NAI)  = nobs(NAIREP)
-      local_DDR(p_ddr1 + NCD1NSA)  = nobs(NSATOB)
-      local_DDR(p_ddr1 + NCD1NDB)  = nobs(NDRIBU)
-      local_DDR(p_ddr1 + NCD1NTE)  = nobs(NTEMP)
-      local_DDR(p_ddr1 + NCD1NPI)  = nobs(NPILOT)
-      local_DDR(p_ddr1 + NCD1NSM)  = SATEM_NONRAD
-      local_DDR(p_ddr1 + NCD1NT)   = SATEM_RAD
-      local_DDR(p_ddr1 + NCD1NAT)  = SATEM_ARAD
-      local_DDR(p_ddr1 + NCD1NSSM) = SATEM_SSMI
-      local_DDR(p_ddr1 + NCD1NPA)  = nobs(NPAOB)
-      local_DDR(p_ddr1 + NCD1SC)   = nobs(NSCATT)
-      local_DDR(p_ddr1 + NCD1NRR)  = nobs(NRARAD)
-      local_DDR(p_ddr1 + NCD1AL)   = cmalength
+if (myproc == 1) write(NULOUT,*)'=== UPDATE_DDR ==='
+
+!-----------------------------------------------------------------------
+
+write(log_io,*)'UPDATE_DDR: ddrlength, cmalength, cmanobs=',&
+     &ddrlength, cmalength, cmanobs
+
+!-----------------------------------------------------------------------
+!**   Get reasonable defaults from proc#1
+
+if (is_virtual) then
+!--   We can't have globale operation since we do update_ddr()
+!     one (virtual) CMA-file at a time, and some of the procs
+!     may have less files than the others
+  local_DDR(:) = CMA_DDRS(:,1)
+else
+  local_DDR(:) = 0
+  if (myproc == 1) local_DDR(:) = CMA_DDRS(:,1)
+  CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
+endif
+
+max_report_len = 0
+!--   p_ddr1 = 0  ! A constant
+p_ddr2 = NLENCD1
+nobs(:) = 0
+SATEM_NONRAD = 0
+SATEM_RAD = 0
+SATEM_ARAD = 0
+SATEM_SSMI = 0
+
+!-----------------------------------------------------------------------
+!**   Get date & time
+
+!--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
+CALL DATE_AND_TIME (values=ITIME)
+Creation_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+Creation_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+
+local_DDR(p_ddr1 + NCD1CT)   = Creation_Time
+local_DDR(p_ddr1 + NCD1CD)   = Creation_Date
+
+!-----------------------------------------------------------------------
+!**   Gather information for DDR
+
+i_ptrcma = 0
+do j=1,cmanobs
+  report_len = CMA_ARRAY(i_ptrcma + NCMRLN)
+  max_report_len = max(max_report_len, report_len)
+
+  if (i_ptrcma + report_len > cmalength) exit ! do j=1,cmanobs
+
+  obs_type   = CMA_ARRAY(i_ptrcma + NCMOTP)
+
+  if ( obs_type < min_obstype .or. obs_type > max_obstype) then
+    write(log_io,*)'UPDATE_DDR: Invalid obs_type=',obs_type,&
+     &' found at obs#',j
+    exit                ! do j=1,cmanobs
+  endif
+
+  nobs(obs_type) = nobs(obs_type) + 1
+
+  if (obs_type == NSATEM) then
+    code_type  = CMA_ARRAY(i_ptrcma + NCMOCH)
+    code_type  = IBITS(code_type,NCDTBP,NCDTOC)
+
+    if (code_type == NSTMCD .or. code_type == NSTOVS) then
+      SATEM_NONRAD = SATEM_NONRAD + 1
+    else if (code_type == NGTHR2.or. code_type == NGTHR1) then
+      SATEM_RAD    = SATEM_RAD + 1
+    else if (code_type == NGTHRB)                     then
+      SATEM_ARAD   = SATEM_ARAD + 1
+    else if (code_type == NSSMI )                     then
+      SATEM_SSMI   = SATEM_SSMI + 1
+    else
+      write(log_io,*)'UPDATE_DDR: Invalid SATEM code_type=',&
+       &' found at obs#',j
+      exit                ! do j=1,cmanobs
+    endif
 
 
-c--   Update timeslot records in DDR#1
+  endif
 
-      if (update_timeslot_section) then
+  i_ptrcma = i_ptrcma + report_len
+enddo
 
-      local_DDR(p_ddr1 + NCD1TSL_NUMSLOTS)   = NUM_TIME_SLOTS
+if (i_ptrcma /= cmalength) then
+  write(log_io,*)'UPDATE_DDR: Invalid CMA output array'
+  write(log_io,*)'            i_ptrcma =',i_ptrcma
+  write(log_io,*)'            cmalength=',cmalength
+  write(log_io,*)'            cmanobs  =',cmanobs
+  call endrun
+endif
 
-      STEPSIZE = local_DDR(p_ddr1 + NCD1TSL_WORDS)
-      if (STEPSIZE == NMDI) STEPSIZE = NTSL_STEPSIZE
-      local_DDR(p_ddr1 + NCD1TSL_WORDS) = STEPSIZE
+local_DDR(p_ddr1 + NCD1DR)   = cmanobs
+local_DDR(p_ddr1 + NCD1MR)   = max_report_len
+local_DDR(p_ddr1 + NCD1RM)   = max_report_len
+!---  local_DDR(p_ddr1 + NCD1TM)   = NUM_TIME_SLOTS
+local_DDR(p_ddr1 + NCD1MOT)  = max_obstype
+local_DDR(p_ddr1 + NCD1TO)   = cmanobs
+local_DDR(p_ddr1 + NCD1NSY)  = nobs(NSYNOP)
+local_DDR(p_ddr1 + NCD1NAI)  = nobs(NAIREP)
+local_DDR(p_ddr1 + NCD1NSA)  = nobs(NSATOB)
+local_DDR(p_ddr1 + NCD1NDB)  = nobs(NDRIBU)
+local_DDR(p_ddr1 + NCD1NTE)  = nobs(NTEMP)
+local_DDR(p_ddr1 + NCD1NPI)  = nobs(NPILOT)
+local_DDR(p_ddr1 + NCD1NSM)  = SATEM_NONRAD
+local_DDR(p_ddr1 + NCD1NT)   = SATEM_RAD
+local_DDR(p_ddr1 + NCD1NAT)  = SATEM_ARAD
+local_DDR(p_ddr1 + NCD1NSSM) = SATEM_SSMI
+local_DDR(p_ddr1 + NCD1NPA)  = nobs(NPAOB)
+local_DDR(p_ddr1 + NCD1SC)   = nobs(NSCATT)
+local_DDR(p_ddr1 + NCD1NRR)  = nobs(NRARAD)
+local_DDR(p_ddr1 + NCD1AL)   = cmalength
 
-      local_DDR(p_ddr1 + NCD1TSL_INIT_DATE)  = TIME_INIT_YYYYMMDD
-      local_DDR(p_ddr1 + NCD1TSL_INIT_TIME)  = TIME_INIT_HHMMSS
-      local_DDR(p_ddr1 + NCD1TSL_TIME_DELTA) = TIME_DELTA_4DVAR
 
-      bck_time = BACKWARD_TIME
-      fwd_time = FORWARD_TIME
+!--   Update timeslot records in DDR#1
 
-      if (bck_time == NMDI .or. fwd_time == NMDI) then
+if (update_timeslot_section) then
 
-         CALL ref_time(
-     $        TIME_INIT_YYYYMMDD, 
-     $        TIME_INIT_HHMMSS,
-     $        init_ref_time)
+  local_DDR(p_ddr1 + NCD1TSL_NUMSLOTS)   = NUM_TIME_SLOTS
 
-         NANDAT = local_DDR(p_ddr1 + NCD1OD)
-         NANTIM = local_DDR(p_ddr1 + NCD1OT)
-         
-         CALL ref_time(
-     $        NANDAT,
-     $        NANTIM,
-     $        nan_ref_time)
-         
-         bck_time = init_ref_time - nan_ref_time
+  STEPSIZE = local_DDR(p_ddr1 + NCD1TSL_WORDS)
+  if (STEPSIZE == NMDI) STEPSIZE = NTSL_STEPSIZE
+  local_DDR(p_ddr1 + NCD1TSL_WORDS) = STEPSIZE
 
-         CALL ref_time(
-     $        TIME_SLOT_YYYYMMDD(NUM_TIME_SLOTS), 
-     $        TIME_SLOT_HHMMSS(NUM_TIME_SLOTS),
-     $        finish_ref_time)
+  local_DDR(p_ddr1 + NCD1TSL_INIT_DATE)  = TIME_INIT_YYYYMMDD
+  local_DDR(p_ddr1 + NCD1TSL_INIT_TIME)  = TIME_INIT_HHMMSS
+  local_DDR(p_ddr1 + NCD1TSL_TIME_DELTA) = TIME_DELTA_4DVAR
 
-         fwd_time = finish_ref_time - nan_ref_time
+  bck_time = BACKWARD_TIME
+  fwd_time = FORWARD_TIME
 
-         BACKWARD_TIME = bck_time
-         FORWARD_TIME = fwd_time
-      endif
+  if (bck_time == NMDI .or. fwd_time == NMDI) then
 
-      local_DDR(p_ddr1 + NCD1TSL_BACKWARD_TIME) = BACKWARD_TIME
-      local_DDR(p_ddr1 + NCD1TSL_FORWARD_TIME)  = FORWARD_TIME
+    CALL ref_time(TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS,init_ref_time)
+
+    NANDAT = local_DDR(p_ddr1 + NCD1OD)
+    NANTIM = local_DDR(p_ddr1 + NCD1OT)
+
+    CALL ref_time(NANDAT,NANTIM,nan_ref_time)
+
+    bck_time = init_ref_time - nan_ref_time
+
+    CALL ref_time(&
+     &TIME_SLOT_YYYYMMDD(NUM_TIME_SLOTS), &
+     &TIME_SLOT_HHMMSS(NUM_TIME_SLOTS),&
+     &finish_ref_time)
+
+    fwd_time = finish_ref_time - nan_ref_time
+
+    BACKWARD_TIME = bck_time
+    FORWARD_TIME = fwd_time
+  endif
+
+  local_DDR(p_ddr1 + NCD1TSL_BACKWARD_TIME) = BACKWARD_TIME
+  local_DDR(p_ddr1 + NCD1TSL_FORWARD_TIME)  = FORWARD_TIME
 
 #include "update_code.h"
 
-      do tslot=1,NUM_TIME_SLOTS
-         local_DDR(p_ddr1 + ICD1TSL_TIMESLOT_NO(tslot)) =
-     $        tslot
-         local_DDR(p_ddr1 + ICD1TSL_END_DATE(tslot)) = 
-     $        TIME_SLOT_YYYYMMDD(tslot)
-         local_DDR(p_ddr1 + ICD1TSL_END_TIME(tslot)) = 
-     $        TIME_SLOT_HHMMSS(tslot)
-         local_DDR(p_ddr1 + ICD1TSL_DATALEN(tslot)) = 
-     $        TIME_SLOT_DATALEN(mype, tslot)
-         local_DDR(p_ddr1 + ICD1TSL_NOBS(tslot)) =
-     $        TIME_SLOT_NOBS(mype, tslot)
-         local_DDR(p_ddr1 + ICD1TSL_WEIGHT(tslot)) =
-     $        TIME_SLOT_WEIGHT(tslot)
-         local_DDR(p_ddr1 + ICD1TSL_NWLAT(tslot)) =
-     $        TIME_SLOT_PART_CORNERS(NW_lat,tslot)
-         local_DDR(p_ddr1 + ICD1TSL_NWLON(tslot)) =
-     $        TIME_SLOT_PART_CORNERS(NW_lon,tslot)
-         local_DDR(p_ddr1 + ICD1TSL_SELAT(tslot)) =
-     $        TIME_SLOT_PART_CORNERS(SE_lat,tslot)
-         local_DDR(p_ddr1 + ICD1TSL_SELON(tslot)) =
-     $        TIME_SLOT_PART_CORNERS(SE_lon,tslot)
-         do j=1,max_obstype
-            local_DDR(p_ddr1 + ICD1TSL_OBSTYPE(j,tslot)) = 
-     $        PER_TSLOT_OBSTYPE_LOCAL(j,tslot)
-         enddo
-      enddo
+  do tslot=1,NUM_TIME_SLOTS
+    local_DDR(p_ddr1 + ICD1TSL_TIMESLOT_NO(tslot)) =tslot
+    local_DDR(p_ddr1 + ICD1TSL_END_DATE(tslot)) = TIME_SLOT_YYYYMMDD(tslot)
+    local_DDR(p_ddr1 + ICD1TSL_END_TIME(tslot)) = TIME_SLOT_HHMMSS(tslot)
+    local_DDR(p_ddr1 + ICD1TSL_DATALEN(tslot)) =&
+     &TIME_SLOT_DATALEN(mype, tslot)
+    local_DDR(p_ddr1 + ICD1TSL_NOBS(tslot)) =TIME_SLOT_NOBS(mype, tslot)
+    local_DDR(p_ddr1 + ICD1TSL_WEIGHT(tslot)) =TIME_SLOT_WEIGHT(tslot)
+    local_DDR(p_ddr1 + ICD1TSL_NWLAT(tslot)) =&
+     &TIME_SLOT_PART_CORNERS(NW_lat,tslot)
+    local_DDR(p_ddr1 + ICD1TSL_NWLON(tslot)) =&
+     &TIME_SLOT_PART_CORNERS(NW_lon,tslot)
+    local_DDR(p_ddr1 + ICD1TSL_SELAT(tslot)) =&
+     &TIME_SLOT_PART_CORNERS(SE_lat,tslot)
+    local_DDR(p_ddr1 + ICD1TSL_SELON(tslot)) =&
+     &TIME_SLOT_PART_CORNERS(SE_lon,tslot)
+    do j=1,max_obstype
+      local_DDR(p_ddr1 + ICD1TSL_OBSTYPE(j,tslot)) =&
+       &PER_TSLOT_OBSTYPE_LOCAL(j,tslot)
+    enddo
+  enddo
 
-      endif                     ! update_timeslot_section
+endif                     ! update_timeslot_section
 
-c--   Update satellite records in DDR#2 (NOT ANYMORE)
+!--   Update satellite records in DDR#2 (NOT ANYMORE)
 
 
-c--   Finally: copy the local_DDR back to the CMA_DDRS(:,1)
-      CMA_DDRS(:,1) = local_DDR(:)
+!--   Finally: copy the local_DDR back to the CMA_DDRS(:,1)
+CMA_DDRS(:,1) = local_DDR(:)
 
-      maxreplen = max_report_len
+maxreplen = max_report_len
 
-      END SUBROUTINE update_ddr
+END SUBROUTINE update_ddr

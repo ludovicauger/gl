@@ -1,4 +1,4 @@
-      SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
+SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 #ifdef DOC
 
 !**** *FILLB  *  - Pack or just copy into buffer
@@ -47,9 +47,13 @@
 !        Modification : 93-06-01 M.Hamrud (comments added)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN)    :: KWRDS,KBLEN,KPACK,KEXPB
-      REAL,    INTENT(IN)    :: PIN(KWRDS)
-      REAL,    INTENT(OUT)   :: PBUF(:)
-      INTEGER, INTENT(INOUT) :: KSTA
-      END SUBROUTINE FILLB
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KPACK,KEXPB
+REAL_B,    INTENT(IN)    :: PIN(KWRDS)
+REAL_B,    INTENT(OUT)   :: PBUF(:)
+INTEGER_M, INTENT(INOUT) :: KSTA
+END SUBROUTINE FILLB

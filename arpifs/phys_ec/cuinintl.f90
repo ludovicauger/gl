@@ -1,18 +1,18 @@
-      SUBROUTINE CUININTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5
-     &   , PVERVEL5, PGEO5,    PAPH5,    PAP5
-     &   , KLWMIN,   KLAB     
-     &   , PTENH5,   PQENH5,   PQSENH5,  PGEOH5
-     &   , PTU5,     PQU5,     PTD5,     PQD5
-     &   , PUU5,     PVU5,     PUD5,     PVD5
-     &   , PLU5
-     &   , PTEN,     PQEN,     PQSEN,    PUEN,     PVEN
-     &   , PVERVEL,  PGEO,     PAPH,     PAP
-     &   , PTENH,    PQENH,    PQSENH,   PGEOH
-     &   , PTU,      PQU,      PTD,      PQD
-     &   , PUU,      PVU,      PUD,      PVD
-     &   , PLU  )
+SUBROUTINE CUININTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5 &
+   &, PVERVEL5, PGEO5,    PAPH5,    PAP5 &
+   &, KLWMIN,   KLAB     &
+   &, PTENH5,   PQENH5,   PQSENH5,  PGEOH5 &
+   &, PTU5,     PQU5,     PTD5,     PQD5 &
+   &, PUU5,     PVU5,     PUD5,     PVD5 &
+   &, PLU5 &
+   &, PTEN,     PQEN,     PQSEN,    PUEN,     PVEN &
+   &, PVERVEL,  PGEO,     PAPH,     PAP &
+   &, PTENH,    PQENH,    PQSENH,   PGEOH &
+   &, PTU,      PQU,      PTD,      PQD &
+   &, PUU,      PVU,      PUD,      PVD &
+   &, PLU  )
 
 !          J.F. MAHFOUF      E.C.M.W.F.     06/12/96
 
@@ -120,47 +120,67 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RCPD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RCPD
 
 
-      REAL     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),
-     &         PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),
-     &         PQSEN5(KLON,KLEV),      PVERVEL5(KLON,KLEV),
-     &         PGEO5(KLON,KLEV),       PGEOH5(KLON,KLEV+1),
-     &         PAPH5(KLON,KLEV+1),     PTENH5(KLON,KLEV),
-     &         PQENH5(KLON,KLEV),      PQSENH5(KLON,KLEV),
-     &         PAP5(KLON,KLEV)
+IMPLICIT NONE
 
-      REAL     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),
-     &         PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),
-     &         PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),
-     &         PAPH(KLON,KLEV+1),      PTENH(KLON,KLEV),
-     &         PQENH(KLON,KLEV),       PQSENH(KLON,KLEV),
-     &         PAP(KLON,KLEV)
 
-      REAL     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),
-     &         PTD5(KLON,KLEV),        PQD5(KLON,KLEV),
-     &         PUU5(KLON,KLEV),        PVU5(KLON,KLEV),
-     &         PUD5(KLON,KLEV),        PVD5(KLON,KLEV),
-     &         PLU5(KLON,KLEV)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
 
-      REAL     PTU(KLON,KLEV),         PQU(KLON,KLEV),
-     &         PTD(KLON,KLEV),         PQD(KLON,KLEV),
-     &         PUU(KLON,KLEV),         PVU(KLON,KLEV),
-     &         PUD(KLON,KLEV),         PVD(KLON,KLEV),
-     &         PLU(KLON,KLEV)
 
-      INTEGER  KLAB(KLON,KLEV),        KLWMIN(KLON)
 
-      REAL     ZWMAX5(KLON)
-      REAL     ZPH5(KLON)
 
-      REAL     ZWMAX(KLON)
-      REAL     ZPH(KLON)
-      LOGICAL  LLFLAG(KLON)
+REAL_B ::     PTEN5(KLON,KLEV),       PQEN5(KLON,KLEV),&
+         &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
+         &PQSEN5(KLON,KLEV),      PVERVEL5(KLON,KLEV),&
+         &PGEO5(KLON,KLEV),       PGEOH5(KLON,KLEV+1),&
+         &PAPH5(KLON,KLEV+1),     PTENH5(KLON,KLEV),&
+         &PQENH5(KLON,KLEV),      PQSENH5(KLON,KLEV),&
+         &PAP5(KLON,KLEV)
+
+REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),&
+         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PQSEN(KLON,KLEV),       PVERVEL(KLON,KLEV),&
+         &PGEO(KLON,KLEV),        PGEOH(KLON,KLEV+1),&
+         &PAPH(KLON,KLEV+1),      PTENH(KLON,KLEV),&
+         &PQENH(KLON,KLEV),       PQSENH(KLON,KLEV),&
+         &PAP(KLON,KLEV)
+
+REAL_B ::     PTU5(KLON,KLEV),        PQU5(KLON,KLEV),&
+         &PTD5(KLON,KLEV),        PQD5(KLON,KLEV),&
+         &PUU5(KLON,KLEV),        PVU5(KLON,KLEV),&
+         &PUD5(KLON,KLEV),        PVD5(KLON,KLEV),&
+         &PLU5(KLON,KLEV)
+
+REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
+         &PTD(KLON,KLEV),         PQD(KLON,KLEV),&
+         &PUU(KLON,KLEV),         PVU(KLON,KLEV),&
+         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
+         &PLU(KLON,KLEV)
+
+INTEGER_M ::  KLAB(KLON,KLEV),        KLWMIN(KLON)
+
+REAL_B ::     ZWMAX5(KLON)
+REAL_B ::     ZPH5(KLON)
+
+REAL_B ::     ZWMAX(KLON)
+REAL_B ::     ZPH(KLON)
+LOGICAL  LLFLAG(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICALL, IK, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S, Z1S5, Z3S, Z3S5, ZALFA, ZZS, ZZS5
+
 
 !----------------------------------------------------------------------
 
@@ -169,103 +189,101 @@
 !*                 FIND LEVEL OF MAXIMUM VERTICAL VELOCITY
 !                  ----------------------------------------------
 
-      ZALFA=LOG(2.)
-      DO JK=2,KLEV
-        DO JL=KIDIA,KFDIA
+ZALFA=LOG(_TWO_)
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
 !jfm      PTENH5(JL,JK)=(MAX(RCPD*PTEN5(JL,JK-1)+PGEO5(JL,JK-1),
 !jfm     1             RCPD*PTEN5(JL,JK)+PGEO5(JL,JK))-PGEOH5(JL,JK))/RCPD
-          IF ((RCPD*PTEN5(JL,JK-1)+PGEO5(JL,JK-1)).GT.
-     &     (RCPD*PTEN5(JL,JK  )+PGEO5(JL,JK  ))) THEN
-            Z1S  = RCPD*PTEN (JL,JK-1)+PGEO (JL,JK-1)
-            Z1S5 = RCPD*PTEN5(JL,JK-1)+PGEO5(JL,JK-1)
-          ELSE
-            Z1S  = RCPD*PTEN (JL,JK  )+PGEO (JL,JK  )
-            Z1S5 = RCPD*PTEN5(JL,JK  )+PGEO5(JL,JK  )
-          ENDIF
-          PTENH (JL,JK)=(Z1S -PGEOH (JL,JK))/RCPD
-          PTENH5(JL,JK)=(Z1S5-PGEOH5(JL,JK))/RCPD
-          PQENH (JL,JK)=PQEN (JL,JK-1)
-          PQENH5(JL,JK)=PQEN5(JL,JK-1)
-          PQSENH (JL,JK)=PQSEN (JL,JK-1)
-          PQSENH5(JL,JK)=PQSEN5(JL,JK-1)
-          ZPH (JL)=PAPH (JL,JK)
-          ZPH5(JL)=PAPH5(JL,JK)
-          LLFLAG(JL)=.TRUE.
-        ENDDO
+    IF ((RCPD*PTEN5(JL,JK-1)+PGEO5(JL,JK-1)) >&
+     &(RCPD*PTEN5(JL,JK  )+PGEO5(JL,JK  ))) THEN
+      Z1S  = RCPD*PTEN (JL,JK-1)+PGEO (JL,JK-1)
+      Z1S5 = RCPD*PTEN5(JL,JK-1)+PGEO5(JL,JK-1)
+    ELSE
+      Z1S  = RCPD*PTEN (JL,JK  )+PGEO (JL,JK  )
+      Z1S5 = RCPD*PTEN5(JL,JK  )+PGEO5(JL,JK  )
+    ENDIF
+    PTENH (JL,JK)=(Z1S -PGEOH (JL,JK))/RCPD
+    PTENH5(JL,JK)=(Z1S5-PGEOH5(JL,JK))/RCPD
+    PQENH (JL,JK)=PQEN (JL,JK-1)
+    PQENH5(JL,JK)=PQEN5(JL,JK-1)
+    PQSENH (JL,JK)=PQSEN (JL,JK-1)
+    PQSENH5(JL,JK)=PQSEN5(JL,JK-1)
+    ZPH (JL)=PAPH (JL,JK)
+    ZPH5(JL)=PAPH5(JL,JK)
+    LLFLAG(JL)=.TRUE.
+  ENDDO
 
-        IF(JK.GE.KLEV-1) CYCLE
-        IK=JK
-        ICALL=0
-        CALL CUADJTQSTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , IK
-     &   , ZPH5,     PTENH5,   PQSENH5 
-     &   , ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
+  IF(JK >= KLEV-1) CYCLE
+  IK=JK
+  ICALL=0
+  CALL CUADJTQSTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, IK &
+   &, ZPH5,     PTENH5,   PQSENH5 &
+   &, ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)
 
-        DO JL=KIDIA,KFDIA
+  DO JL=KIDIA,KFDIA
 !jfm      PQENH5(JL,JK)=MIN(PQEN5(JL,JK-1),PQSEN5(JL,JK-1))
 !jfm     1            +(PQSENH5(JL,JK)-PQSEN5(JL,JK-1))
 !jfm      PQENH5(JL,JK)=MAX(PQENH5(JL,JK),0.)
-          IF (PQEN5(JL,JK-1).GT.PQSEN5(JL,JK-1)) THEN
-            Z3S  = PQSEN (JL,JK-1)
-            Z3S5 = PQSEN5(JL,JK-1)
-          ELSE
-            Z3S  = PQEN (JL,JK-1)
-            Z3S5 = PQEN5(JL,JK-1)
-          ENDIF
-          PQENH (JL,JK)=Z3S +(PQSENH (JL,JK)-PQSEN (JL,JK-1))
-          PQENH5(JL,JK)=Z3S5+(PQSENH5(JL,JK)-PQSEN5(JL,JK-1))
-          IF (PQENH5(JL,JK).LT.0.) THEN
-            PQENH (JL,JK) = 0.
-            PQENH5(JL,JK) = 0.
-          ENDIF   
-        ENDDO
-      ENDDO
+    IF (PQEN5(JL,JK-1) > PQSEN5(JL,JK-1)) THEN
+      Z3S  = PQSEN (JL,JK-1)
+      Z3S5 = PQSEN5(JL,JK-1)
+    ELSE
+      Z3S  = PQEN (JL,JK-1)
+      Z3S5 = PQEN5(JL,JK-1)
+    ENDIF
+    PQENH (JL,JK)=Z3S +(PQSENH (JL,JK)-PQSEN (JL,JK-1))
+    PQENH5(JL,JK)=Z3S5+(PQSENH5(JL,JK)-PQSEN5(JL,JK-1))
+    IF (PQENH5(JL,JK) < _ZERO_) THEN
+      PQENH (JL,JK) = _ZERO_
+      PQENH5(JL,JK) = _ZERO_
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JL=KIDIA,KFDIA
-        PTENH (JL,KLEV)=(RCPD*PTEN (JL,KLEV)+PGEO (JL,KLEV)-
-     &   PGEOH (JL,KLEV))/RCPD
-        PTENH5(JL,KLEV)=(RCPD*PTEN5(JL,KLEV)+PGEO5(JL,KLEV)-
-     &   PGEOH5(JL,KLEV))/RCPD
-        PQENH (JL,KLEV)=PQEN (JL,KLEV)
-        PQENH5(JL,KLEV)=PQEN5(JL,KLEV)
-        PTENH (JL,1)=PTEN (JL,1)
-        PTENH5(JL,1)=PTEN5(JL,1)
-        PQENH (JL,1)=PQEN (JL,1)
-        PQENH5(JL,1)=PQEN5(JL,1)
-        KLWMIN(JL)=KLEV
-        ZWMAX (JL)=0.
-        ZWMAX5(JL)=0.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PTENH (JL,KLEV)=(RCPD*PTEN (JL,KLEV)+PGEO (JL,KLEV)-PGEOH (JL,KLEV))/RCPD
+  PTENH5(JL,KLEV)=(RCPD*PTEN5(JL,KLEV)+PGEO5(JL,KLEV)-PGEOH5(JL,KLEV))/RCPD
+  PQENH (JL,KLEV)=PQEN (JL,KLEV)
+  PQENH5(JL,KLEV)=PQEN5(JL,KLEV)
+  PTENH (JL,1)=PTEN (JL,1)
+  PTENH5(JL,1)=PTEN5(JL,1)
+  PQENH (JL,1)=PQEN (JL,1)
+  PQENH5(JL,1)=PQEN5(JL,1)
+  KLWMIN(JL)=KLEV
+  ZWMAX (JL)=_ZERO_
+  ZWMAX5(JL)=_ZERO_
+ENDDO
 
-      DO JK=KLEV-1,2,-1
-        DO JL=KIDIA,KFDIA
+DO JK=KLEV-1,2,-1
+  DO JL=KIDIA,KFDIA
 !jfm      ZZS5=MAX(RCPD*PTENH5(JL,JK)+PGEOH5(JL,JK),
 !jfm     1        RCPD*PTENH5(JL,JK+1)+PGEOH5(JL,JK+1))
-          IF ((RCPD*PTENH5(JL,JK  )+PGEOH5(JL,JK  )).GT.
-     &     (RCPD*PTENH5(JL,JK+1)+PGEOH5(JL,JK+1))) THEN
-            ZZS  = RCPD*PTENH (JL,JK  )+PGEOH (JL,JK  )
-            ZZS5 = RCPD*PTENH5(JL,JK  )+PGEOH5(JL,JK  )
-          ELSE
-            ZZS  = RCPD*PTENH (JL,JK+1)+PGEOH (JL,JK+1)
-            ZZS5 = RCPD*PTENH5(JL,JK+1)+PGEOH5(JL,JK+1)
-          ENDIF        
-          PTENH (JL,JK)=(ZZS -PGEOH (JL,JK))/RCPD
-          PTENH5(JL,JK)=(ZZS5-PGEOH5(JL,JK))/RCPD
-        ENDDO
-      ENDDO
+    IF ((RCPD*PTENH5(JL,JK  )+PGEOH5(JL,JK  )) >&
+     &(RCPD*PTENH5(JL,JK+1)+PGEOH5(JL,JK+1))) THEN
+      ZZS  = RCPD*PTENH (JL,JK  )+PGEOH (JL,JK  )
+      ZZS5 = RCPD*PTENH5(JL,JK  )+PGEOH5(JL,JK  )
+    ELSE
+      ZZS  = RCPD*PTENH (JL,JK+1)+PGEOH (JL,JK+1)
+      ZZS5 = RCPD*PTENH5(JL,JK+1)+PGEOH5(JL,JK+1)
+    ENDIF
+    PTENH (JL,JK)=(ZZS -PGEOH (JL,JK))/RCPD
+    PTENH5(JL,JK)=(ZZS5-PGEOH5(JL,JK))/RCPD
+  ENDDO
+ENDDO
 
-      DO JK=KLEV,3,-1
+DO JK=KLEV,3,-1
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(PVERVEL5(JL,JK).LT.ZWMAX5(JL)) THEN
-            ZWMAX (JL)=PVERVEL (JL,JK)
-            ZWMAX5(JL)=PVERVEL5(JL,JK)
-            KLWMIN(JL)=JK
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(PVERVEL5(JL,JK) < ZWMAX5(JL)) THEN
+      ZWMAX (JL)=PVERVEL (JL,JK)
+      ZWMAX5(JL)=PVERVEL5(JL,JK)
+      KLWMIN(JL)=JK
+    ENDIF
+  ENDDO
+ENDDO
 
 
 !-----------------------------------------------------------------------
@@ -273,31 +291,31 @@
 !*    2.0          INITIALIZE VALUES FOR UPDRAFTS AND DOWNDRAFTS
 !*                 ---------------------------------------------
 
-      DO JK=1,KLEV
-        IK=JK-1
-        IF(JK.EQ.1) IK=1
-        DO JL=KIDIA,KFDIA
-          PTU (JL,JK)=PTENH (JL,JK)
-          PTU5(JL,JK)=PTENH5(JL,JK)
-          PTD (JL,JK)=PTENH (JL,JK)
-          PTD5(JL,JK)=PTENH5(JL,JK)
-          PQU (JL,JK)=PQENH (JL,JK)
-          PQU5(JL,JK)=PQENH5(JL,JK)
-          PQD (JL,JK)=PQENH (JL,JK)
-          PQD5(JL,JK)=PQENH5(JL,JK)
-          PLU (JL,JK)=0.
-          PLU5(JL,JK)=0.
-          PUU (JL,JK)=PUEN (JL,IK)
-          PUU5(JL,JK)=PUEN5(JL,IK)
-          PUD (JL,JK)=PUEN (JL,IK)
-          PUD5(JL,JK)=PUEN5(JL,IK)
-          PVU (JL,JK)=PVEN (JL,IK)
-          PVU5(JL,JK)=PVEN5(JL,IK)
-          PVD (JL,JK)=PVEN (JL,IK)
-          PVD5(JL,JK)=PVEN5(JL,IK)
-          KLAB(JL,JK)=0
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  IK=JK-1
+  IF(JK == 1) IK=1
+  DO JL=KIDIA,KFDIA
+    PTU (JL,JK)=PTENH (JL,JK)
+    PTU5(JL,JK)=PTENH5(JL,JK)
+    PTD (JL,JK)=PTENH (JL,JK)
+    PTD5(JL,JK)=PTENH5(JL,JK)
+    PQU (JL,JK)=PQENH (JL,JK)
+    PQU5(JL,JK)=PQENH5(JL,JK)
+    PQD (JL,JK)=PQENH (JL,JK)
+    PQD5(JL,JK)=PQENH5(JL,JK)
+    PLU (JL,JK)=_ZERO_
+    PLU5(JL,JK)=_ZERO_
+    PUU (JL,JK)=PUEN (JL,IK)
+    PUU5(JL,JK)=PUEN5(JL,IK)
+    PUD (JL,JK)=PUEN (JL,IK)
+    PUD5(JL,JK)=PUEN5(JL,IK)
+    PVU (JL,JK)=PVEN (JL,IK)
+    PVU5(JL,JK)=PVEN5(JL,IK)
+    PVD (JL,JK)=PVEN (JL,IK)
+    PVD5(JL,JK)=PVEN5(JL,IK)
+    KLAB(JL,JK)=0
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUININTL
+RETURN
+END SUBROUTINE CUININTL

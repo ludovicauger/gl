@@ -1,12 +1,12 @@
-      SUBROUTINE PPT2MTL(
-     &                 KPROMA,KIDIA,KFDIA,KFLEV,
-     &                 PQ5,PAPHI5,
-     &                 PQ,PAPHI,
-     &                 PCPTGZ5,PCPTS5,
-     &                 PCPTGZ,PCPTS,
-     &                 PRI5,PBN5,PBH5,
-     &                 PBN,PBH,
-     &                 PT2M)
+SUBROUTINE PPT2MTL(&
+                 &KPROMA,KIDIA,KFDIA,KFLEV,&
+                 &PQ5,PAPHI5,&
+                 &PQ,PAPHI,&
+                 &PCPTGZ5,PCPTS5,&
+                 &PCPTGZ,PCPTS,&
+                 &PRI5,PBN5,PBH5,&
+                 &PBN,PBH,&
+                 &PT2M)
 
 !**** *PPT2MTL* - TANGENT LINEAR OF 2 METRES TEMPERATURE
 
@@ -70,68 +70,83 @@
 
 
 
-      USE YOMCST   , ONLY : RG       ,RCPD
-      USE YOETHF   , ONLY : RVTMP2
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RG       ,RCPD
+USE YOETHF   , ONLY : RVTMP2
 
 
-      REAL PQ5(KPROMA)
-      REAL PQ(KPROMA)
-      REAL PAPHI5(KPROMA)
-      REAL PAPHI(KPROMA)
-      REAL PCPTGZ5(KPROMA)
-      REAL PCPTGZ(KPROMA)
-      REAL PCPTS5(KPROMA)
-      REAL PCPTS(KPROMA)
-      REAL PRI5(KPROMA)
-      REAL PBN5(KPROMA)
-      REAL PBN(KPROMA)
-      REAL PBH5(KPROMA)
-      REAL PBH(KPROMA)
-      REAL PT2M(KPROMA)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLEV
+INTEGER_M :: KIDIA
+INTEGER_M :: KPROMA
+
+REAL_B :: PQ5(KPROMA)
+REAL_B :: PQ(KPROMA)
+REAL_B :: PAPHI5(KPROMA)
+REAL_B :: PAPHI(KPROMA)
+REAL_B :: PCPTGZ5(KPROMA)
+REAL_B :: PCPTGZ(KPROMA)
+REAL_B :: PCPTS5(KPROMA)
+REAL_B :: PCPTS(KPROMA)
+REAL_B :: PRI5(KPROMA)
+REAL_B :: PBN5(KPROMA)
+REAL_B :: PBN(KPROMA)
+REAL_B :: PBH5(KPROMA)
+REAL_B :: PBH(KPROMA)
+REAL_B :: PT2M(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZH2M,&
+          &ZH2M5, ZHTQ, ZRAT, ZRAT5, ZRED, ZRED5
+
 
 !     1.     DEFINITION OF THE CONSTANTS
 !            ---------------------------
-      ZHTQ=2.*RG
+ZHTQ=_TWO_*RG
 
 
 !     2.    TANGENT LINEAR COMPUTATION
 
-      DO JL=KIDIA,KFDIA
-        ZRAT5=ZHTQ/PAPHI5(JL)
-        ZCBN5=LOG(1.+(EXP(PBN5(JL))-1.)*ZRAT5)
-        ZCBS5=-(PBN5(JL)-PBH5(JL))*ZRAT5
-        ZCBU5=-LOG(1.+(EXP(PBN5(JL)-PBH5(JL))-1.)*ZRAT5)
-        IF(PRI5(JL).GE.0.) THEN
-          ZRED5=(ZCBN5+ZCBS5)/PBH5(JL)
-        ELSE
-          ZRED5=(ZCBN5+ZCBU5)/PBH5(JL)
-        ENDIF
-        ZH2M5=PCPTS5(JL)+ZRED5*(PCPTGZ5(JL)-PCPTS5(JL))
-        ZRAT=-ZHTQ/PAPHI5(JL)**2*PAPHI(JL)
-        ZCBN=1./(1.+(EXP(PBN5(JL))-1.)*ZRAT5)*
-     &      ( EXP(PBN5(JL))*ZRAT5*PBN(JL)
-     &       +(EXP(PBN5(JL))-1.)*ZRAT )
-        ZCBS=-(PBN(JL)-PBH(JL))*ZRAT5
-     &       -(PBN5(JL)-PBH5(JL))*ZRAT
-        ZCBU=-1./(1.+(EXP(PBN5(JL)-PBH5(JL))-1.)*ZRAT5)*
-     &      ( EXP(PBN5(JL)-PBH5(JL))*ZRAT5*(PBN(JL)-PBH(JL))
-     &       +(EXP(PBN5(JL)-PBH5(JL))-1.)*ZRAT )
-        IF(PRI5(JL).GE.0.) THEN
-          ZRED=1./PBH5(JL)*(ZCBN+ZCBS)
-     &         -(ZCBN5+ZCBS5)/PBH5(JL)**2*PBH(JL)
-        ELSE
-          ZRED=1./PBH5(JL)*(ZCBN+ZCBU)
-     &         -(ZCBN5+ZCBU5)/PBH5(JL)**2*PBH(JL)
-        ENDIF
-        ZH2M=(1.-ZRED5)*PCPTS(JL)
-     &      +ZRED5*PCPTGZ(JL)
-     &      +(PCPTGZ5(JL)-PCPTS5(JL))*ZRED
-        PT2M(JL)=1./(RCPD*(1.+RVTMP2*PQ5(JL)))*ZH2M
-     &          -(ZH2M5-ZHTQ)/(RCPD*(1.+RVTMP2*PQ5(JL))**2)
-     &          *RVTMP2*PQ(JL)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZRAT5=ZHTQ/PAPHI5(JL)
+  ZCBN5=LOG(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)
+  ZCBS5=-(PBN5(JL)-PBH5(JL))*ZRAT5
+  ZCBU5=-LOG(_ONE_+(EXP(PBN5(JL)-PBH5(JL))-_ONE_)*ZRAT5)
+  IF(PRI5(JL) >= _ZERO_) THEN
+    ZRED5=(ZCBN5+ZCBS5)/PBH5(JL)
+  ELSE
+    ZRED5=(ZCBN5+ZCBU5)/PBH5(JL)
+  ENDIF
+  ZH2M5=PCPTS5(JL)+ZRED5*(PCPTGZ5(JL)-PCPTS5(JL))
+  ZRAT=-ZHTQ/PAPHI5(JL)**2*PAPHI(JL)
+  ZCBN=_ONE_/(_ONE_+(EXP(PBN5(JL))-_ONE_)*ZRAT5)*&
+   &( EXP(PBN5(JL))*ZRAT5*PBN(JL)&
+   &+(EXP(PBN5(JL))-_ONE_)*ZRAT )
+  ZCBS=-(PBN(JL)-PBH(JL))*ZRAT5-(PBN5(JL)-PBH5(JL))*ZRAT
+  ZCBU=-_ONE_/(_ONE_+(EXP(PBN5(JL)-PBH5(JL))-_ONE_)*ZRAT5)*&
+   &( EXP(PBN5(JL)-PBH5(JL))*ZRAT5*(PBN(JL)-PBH(JL))&
+   &+(EXP(PBN5(JL)-PBH5(JL))-_ONE_)*ZRAT )
+  IF(PRI5(JL) >= _ZERO_) THEN
+    ZRED=_ONE_/PBH5(JL)*(ZCBN+ZCBS)-(ZCBN5+ZCBS5)/PBH5(JL)**2*PBH(JL)
+  ELSE
+    ZRED=_ONE_/PBH5(JL)*(ZCBN+ZCBU)-(ZCBN5+ZCBU5)/PBH5(JL)**2*PBH(JL)
+  ENDIF
+  ZH2M=(_ONE_-ZRED5)*PCPTS(JL)+ZRED5*PCPTGZ(JL)+(PCPTGZ5(JL)-PCPTS5(JL))*ZRED
+  PT2M(JL)=_ONE_/(RCPD*(_ONE_+RVTMP2*PQ5(JL)))*ZH2M &
+   &-(ZH2M5-ZHTQ)/(RCPD*(_ONE_+RVTMP2*PQ5(JL))**2)&
+   &*RVTMP2*PQ(JL)
+ENDDO
 
 !     ----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPT2MTL
+RETURN
+END SUBROUTINE PPT2MTL

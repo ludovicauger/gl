@@ -1,7 +1,11 @@
-      MODULE PARDIM
+MODULE PARDIM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -15,11 +19,11 @@
 
 !     JPNULNAM : Fortran unit number used for namelist reading
 
-      INTEGER, PARAMETER :: JPMXLE=200 
-      INTEGER, PARAMETER :: JPMXGL=1001 
-      INTEGER, PARAMETER :: JPCSS=5 
-      INTEGER, PARAMETER :: JPFPPYX=17 
-      INTEGER, PARAMETER :: JPNULNAM=4 
+INTEGER_M, PARAMETER :: JPMXLE=200
+INTEGER_M, PARAMETER :: JPMXGL=1001
+INTEGER_M, PARAMETER :: JPCSS=5
+INTEGER_M, PARAMETER :: JPFPPYX=17
+INTEGER_M, PARAMETER :: JPNULNAM=4
 
 !     ------------------------------------------------------------------
-      END MODULE PARDIM
+END MODULE PARDIM

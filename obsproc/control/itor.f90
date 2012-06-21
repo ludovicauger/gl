@@ -1,4 +1,4 @@
-      SUBROUTINE itor(kint_v, preal_v, kl)
+SUBROUTINE itor(kint_v, preal_v, kl)
 
 !**** SUBROUTINE itor - To convert from INTEGER to 64-bit REAL
 
@@ -20,15 +20,20 @@
 
 !-----------------------------------------------------------------------        
 
-      implicit none
-      integer kl
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M :: kl
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      real    preal_v(kl)
-      integer kint_v(kl)
-      integer j
-      do j=1,kl
-        preal_v(j) = min(max(-2147483647,kint_v(j)),2147483647)
-      enddo
-      END SUBROUTINE itor
+REAL_B ::    preal_v(kl)
+INTEGER_M :: kint_v(kl)
+INTEGER_M :: j
+do j=1,kl
+  preal_v(j) = min(max(-2147483647,kint_v(j)),2147483647)
+enddo
+END SUBROUTINE itor
+
 
 

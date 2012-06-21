@@ -1,7 +1,11 @@
-      MODULE YOMDIMHA
+MODULE YOMDIMHA
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !*
 !      YOMDIMHA DESCRIPTION OF HALO OF OBSERVATIONS
@@ -12,13 +16,13 @@
 !     ----       ----     -------
 
 !     NOBSTOTHA   I         : TOTAL NUMBER OF HALO's OBS ON EACH PROC
-!
+
 !     NOBSTOTHA2  I         : NUMBER OF HALO's OBS AFTER SELECTION ON MYPROC
-!
+
 !     NOBSLENHA   I         : TOTAL LENGTH OF HALO's OBS ON MYPROC
-!
+
 !     NOBSMXLHA   I         : MAX LENGTH OF ONE OBSERVATION ON MYPROC
-!
+
 !     NOBSHADDR1  I      (1): NUMBER OF SYNOP IN THE HALO
 !                        (2):           AIREP
 !                        (3):           SATOB
@@ -30,7 +34,7 @@
 !                        (9):           SCATT
 !                       (10):           RAWRA
 !                       (11):           TOVS
-!
+
 !     NOBSHADDR2  I      (1): ID OF SATELLITE X
 !                        (2): ID OF SATELLITE Y
 !                        (3): ID OF SATELLITE Z
@@ -44,10 +48,10 @@
 !                       (11): NUMBER OF MESSAGES FROM SAT R IN THE HALO
 !                       (12): NUMBER OF MESSAGES FROM SAT Q IN THE HALO
 
-      INTEGER , ALLOCATABLE :: NOBSTOTHA(:)
-      INTEGER  NOBSLENHA, NOBSMXLHA, NOBSTOTHA2
-      INTEGER  NOBSHADDR1(11), NOBSHADDR2(12)
+INTEGER_M , ALLOCATABLE :: NOBSTOTHA(:)
+INTEGER_M ::  NOBSLENHA, NOBSMXLHA, NOBSTOTHA2
+INTEGER_M ::  NOBSHADDR1(11), NOBSHADDR2(12)
 
 !     ------------------------------------------------------------------
 
-      END MODULE YOMDIMHA
+END MODULE YOMDIMHA

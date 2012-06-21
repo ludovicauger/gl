@@ -1,4 +1,4 @@
-      SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,KH,KTSK)
+SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,KH,KTSK)
 !****------------------------------------------------------------------
 !****  CASGVA :  selection geographique des observations autour d'une
 !****  ------    verticale
@@ -26,52 +26,64 @@
 !**
 !****------------------------------------------------------------------
 
-      USE YOMCOCTP , ONLY : NTEMP    ,NSATEM
-      USE PARDIMO  , ONLY : JPNOTP
-      USE YOMOBA   , ONLY : MNBOTP
-      USE QANADA   , ONLY : NINSELG
+#include "tsmbkind.h"
+
+USE YOMCOCTP , ONLY : NTEMP    ,NSATEM
+USE PARDIMO  , ONLY : JPNOTP
+USE YOMOBA   , ONLY : MNBOTP
+USE QANADA   , ONLY : NINSELG
 
 
 !  TYPES ET DIMENSIONS DES ARGUMENTS
 
-      INTEGER KTYPA, KH, KTSK
-      REAL    PLAT, PLON, PDISTR(JPNOTP)
-      INTEGER KMXGSL(JPNOTP), KMXGQ(JPNOTP)
+
+IMPLICIT NONE
+INTEGER_M :: KTYPA, KH, KTSK
+REAL_B ::    PLAT, PLON, PDISTR(JPNOTP)
+INTEGER_M :: KMXGSL(JPNOTP), KMXGQ(JPNOTP)
 
 !  NOMBRE MIMIMUM DE TEMP DISPONIBLES AUTOUR D'UN SATEM A CONTROLER
 !  A PARTIR DUQUEL ON N'UTILISE PAS D'AUTRES SATEM POUR LE CONTROLER.
 
-      PARAMETER (JPSATE=3, JPSEPT=7)
 
-      INTEGER JJ, ITYPO(JPSEPT)
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JPSATE
+INTEGER_M :: JPSEPT
+
+PARAMETER (JPSATE=3, JPSEPT=7)
+
+INTEGER_M :: JJ, ITYPO(JPSEPT)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JI
+
 
 !**--------------------------------------------------------------------
 !** - 1 - PREAMBULE
 !**       ---------
 
 
-      DO JI = 1 , JPNOTP
-        NINSELG(JI,KH,KTSK) = 0
-      ENDDO
+DO JI = 1 , JPNOTP
+  NINSELG(JI,KH,KTSK) = 0
+ENDDO
 
 !**--------------------------------------------------------------------
 !** - 2 - SELECTION GEOGRAPHIQUE PAR TYPE D'OBS
 !**       -------------------------------------
 
 
-      DO JJ = 1 , JPSEPT
-        IF ( MNBOTP(JJ).NE.0 .AND. KMXGSL(JJ).NE.0 ) THEN
-          IF ( KTYPA.NE.NSATEM .OR. JJ.NE.NSATEM .OR.
-     &     NINSELG(NTEMP,KH,KTSK).LE.JPSATE )     THEN
-            CALL CASGRA(KTYPA,JJ,KH,KTSK,PLAT,PLON,PDISTR(JJ),
-     &       KMXGSL(JJ))
-            IF ( KMXGQ(JJ).GT.0 ) THEN
-              CALL CASGQA(KMXGQ(JJ),KMXGSL(JJ),PLAT,PLON,JJ,KH,KTSK)
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
+DO JJ = 1 , JPSEPT
+  IF ( MNBOTP(JJ) /= 0.AND. KMXGSL(JJ) /= 0 ) THEN
+    IF ( KTYPA /= NSATEM .OR. JJ /= NSATEM .OR.&
+     &NINSELG(NTEMP,KH,KTSK) <= JPSATE )     THEN
+      CALL CASGRA(KTYPA,JJ,KH,KTSK,PLAT,PLON,PDISTR(JJ),KMXGSL(JJ))
+      IF ( KMXGQ(JJ) > 0 ) THEN
+        CALL CASGQA(KMXGQ(JJ),KMXGSL(JJ),PLAT,PLON,JJ,KH,KTSK)
+      ENDIF
+    ENDIF
+  ENDIF
+ENDDO
 
 !**--------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CASGVA
+RETURN
+END SUBROUTINE CASGVA

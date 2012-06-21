@@ -1,15 +1,15 @@
-      SUBROUTINE CUDDRAFNTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , LDDRAF
-     &   , PTENH5,   PQENH5,   PUEN5,    PVEN5
-     &   , PGEO5,    PGEOH5,   PAPH5,    PRFL5
-     &   , PTD5,     PQD5,     PUD5,     PVD5,     PMFU5
-     &   , PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5 
-     &   , PDMFDE5
-     &   , PTENH,    PQENH,    PUEN,     PVEN
-     &   , PGEO,     PGEOH,    PAPH,     PRFL
-     &   , PTD,      PQD,      PUD,      PVD,      PMFU
-     &   , PMFD,     PMFDS,    PMFDQ,    PDMFDP )
+SUBROUTINE CUDDRAFNTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, LDDRAF &
+   &, PTENH5,   PQENH5,   PUEN5,    PVEN5 &
+   &, PGEO5,    PGEOH5,   PAPH5,    PRFL5 &
+   &, PTD5,     PQD5,     PUD5,     PVD5,     PMFU5 &
+   &, PMFD5,    PMFDS5,   PMFDQ5,   PDMFDP5 &
+   &, PDMFDE5 &
+   &, PTENH,    PQENH,    PUEN,     PVEN &
+   &, PGEO,     PGEOH,    PAPH,     PRFL &
+   &, PTD,      PQD,      PUD,      PVD,      PMFU &
+   &, PMFD,     PMFDS,    PMFDQ,    PDMFDP )
 
 !          THIS ROUTINE CALCULATES CUMULUS DOWNDRAFT DESCENT
 !          (Tangent linear)
@@ -116,49 +116,72 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-      USE YOECUMF  , ONLY : ENTRDD   ,RMFCMIN  ,LMFDUDV
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+USE YOECUMF  , ONLY : ENTRDD   ,RMFCMIN  ,LMFDUDV
 
 
-      REAL     PTENH5(KLON,KLEV),      PQENH5(KLON,KLEV),
-     &         PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),
-     &         PGEOH5(KLON,KLEV+1),    PAPH5(KLON,KLEV+1),
-     &         PGEO5(KLON,KLEV),       PMFU5(KLON,KLEV)
-      REAL     PDMFDE5(KLON,KLEV)
+IMPLICIT NONE
 
-      REAL     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),
-     &         PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1),
-     &         PGEO(KLON,KLEV),        PMFU(KLON,KLEV)
 
-      REAL     PTD5(KLON,KLEV),        PQD5(KLON,KLEV),
-     &         PUD5(KLON,KLEV),        PVD5(KLON,KLEV),
-     &         PMFD5(KLON,KLEV),       PMFDS5(KLON,KLEV),
-     &         PMFDQ5(KLON,KLEV),      PDMFDP5(KLON,KLEV),
-     &         PRFL5(KLON)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
 
-      REAL     PTD(KLON,KLEV),         PQD(KLON,KLEV),
-     &         PUD(KLON,KLEV),         PVD(KLON,KLEV),
-     &         PMFD(KLON,KLEV),        PMFDS(KLON,KLEV),
-     &         PMFDQ(KLON,KLEV),       PDMFDP(KLON,KLEV),
-     &         PRFL(KLON)
 
-      LOGICAL  LDDRAF(KLON)
 
-      REAL     ZDMFEN5(KLON),          ZDMFDE5(KLON),
-     &         ZCOND5(KLON),           ZOENTR5(KLON),
-     &         ZBUOY5(KLON)
-      REAL     ZPH5(KLON)
 
-      REAL     ZDMFEN(KLON),           ZDMFDE(KLON),
-     &         ZCOND(KLON),            ZOENTR(KLON),
-     &         ZBUOY(KLON)
-      REAL     ZPH(KLON)
+REAL_B ::     PTENH5(KLON,KLEV),      PQENH5(KLON,KLEV),&
+         &PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
+         &PGEOH5(KLON,KLEV+1),    PAPH5(KLON,KLEV+1),&
+         &PGEO5(KLON,KLEV),       PMFU5(KLON,KLEV)
+REAL_B ::     PDMFDE5(KLON,KLEV)
 
-      LOGICAL  LLO2(KLON)
-      LOGICAL  LLO1
+REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
+         &PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1),&
+         &PGEO(KLON,KLEV),        PMFU(KLON,KLEV)
+
+REAL_B ::     PTD5(KLON,KLEV),        PQD5(KLON,KLEV),&
+         &PUD5(KLON,KLEV),        PVD5(KLON,KLEV),&
+         &PMFD5(KLON,KLEV),       PMFDS5(KLON,KLEV),&
+         &PMFDQ5(KLON,KLEV),      PDMFDP5(KLON,KLEV),&
+         &PRFL5(KLON)
+
+REAL_B ::     PTD(KLON,KLEV),         PQD(KLON,KLEV),&
+         &PUD(KLON,KLEV),         PVD(KLON,KLEV),&
+         &PMFD(KLON,KLEV),        PMFDS(KLON,KLEV),&
+         &PMFDQ(KLON,KLEV),       PDMFDP(KLON,KLEV),&
+         &PRFL(KLON)
+
+LOGICAL  LDDRAF(KLON)
+
+REAL_B ::     ZDMFEN5(KLON),          ZDMFDE5(KLON),&
+         &ZCOND5(KLON),           ZOENTR5(KLON),&
+         &ZBUOY5(KLON)
+REAL_B ::     ZPH5(KLON)
+
+REAL_B ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
+         &ZCOND(KLON),            ZOENTR(KLON),&
+         &ZBUOY(KLON)
+REAL_B ::     ZPH(KLON)
+
+LOGICAL  LLO2(KLON)
+LOGICAL  LLO1
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICALL, IK, IS, ITOPDE, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1S5, Z2S5, Z3S5, ZBUO5, ZBUOYZ5, ZDMFDP5,&
+          &ZDZ5, ZENTR5, ZMFDQK5, ZMFDSK5, ZMFDUK5, &
+          &ZMFDVK5, ZQDDE5, ZQEEN5, ZRAIN5, ZSDDE5, &
+          &ZSEEN5, ZZENTR5
+
 
 
 !----------------------------------------------------------------------
@@ -174,167 +197,166 @@
 !                         SPECIFYING FINAL T,Q,U,V AND DOWNWARD FLUXES
 !                    -------------------------------------------------
 
-      DO JL=KIDIA,KFDIA
-        ZOENTR5(JL)=0.
-        ZBUOY5(JL)=0.
-        ZDMFEN5(JL)=0.
-        ZDMFDE5(JL)=0.
-        PDMFDE5(JL,:)=0.
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZOENTR5(JL)=_ZERO_
+  ZBUOY5(JL)=_ZERO_
+  ZDMFEN5(JL)=_ZERO_
+  ZDMFDE5(JL)=_ZERO_
+  PDMFDE5(JL,:)=_ZERO_
+ENDDO
 
-      DO JK=3,KLEV
-        IS=0
-        DO JL=KIDIA,KFDIA
-          ZPH5(JL)=PAPH5(JL,JK)
-          LLO2(JL)=LDDRAF(JL).AND.PMFD5(JL,JK-1).LT.0.
-          IF(LLO2(JL)) THEN
-            IS=IS+1
-          ENDIF
-        ENDDO
-        IF(IS.EQ.0) CYCLE
+DO JK=3,KLEV
+  IS=0
+  DO JL=KIDIA,KFDIA
+    ZPH5(JL)=PAPH5(JL,JK)
+    LLO2(JL)=LDDRAF(JL).AND.PMFD5(JL,JK-1) < _ZERO_
+    IF(LLO2(JL)) THEN
+      IS=IS+1
+    ENDIF
+  ENDDO
+  IF(IS == 0) CYCLE
 
-        DO JL=KIDIA,KFDIA
-          IF(LLO2(JL)) THEN
-            ZENTR5=ENTRDD*PMFD5(JL,JK-1)*RD*PTENH5(JL,JK-1)/
-     &       (RG*PAPH5(JL,JK-1))*(PAPH5(JL,JK)-PAPH5(JL,JK-1))
-            ZDMFEN5(JL)=ZENTR5
-            ZDMFDE5(JL)=ZENTR5
-          ENDIF
-        ENDDO
-        ITOPDE=KLEV-2
-        IF(JK.GT.ITOPDE) THEN
-          DO JL=KIDIA,KFDIA
-            IF(LLO2(JL)) THEN
-              ZDMFEN5(JL)=0.
-              ZDMFDE5(JL)=PMFD5(JL,ITOPDE)*
-     &         (PAPH5(JL,JK)-PAPH5(JL,JK-1))/
-     &         (PAPH5(JL,KLEV+1)-PAPH5(JL,ITOPDE))
-            ENDIF
-          ENDDO
-        ENDIF
+  DO JL=KIDIA,KFDIA
+    IF(LLO2(JL)) THEN
+      ZENTR5=ENTRDD*PMFD5(JL,JK-1)*RD*PTENH5(JL,JK-1)/&
+       &(RG*PAPH5(JL,JK-1))*(PAPH5(JL,JK)-PAPH5(JL,JK-1))
+      ZDMFEN5(JL)=ZENTR5
+      ZDMFDE5(JL)=ZENTR5
+    ENDIF
+  ENDDO
+  ITOPDE=KLEV-2
+  IF(JK > ITOPDE) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL)) THEN
+        ZDMFEN5(JL)=_ZERO_
+        ZDMFDE5(JL)=PMFD5(JL,ITOPDE)*&
+         &(PAPH5(JL,JK)-PAPH5(JL,JK-1))/&
+         &(PAPH5(JL,KLEV+1)-PAPH5(JL,ITOPDE))
+      ENDIF
+    ENDDO
+  ENDIF
 
-        IF(JK.LE.ITOPDE) THEN
-          DO JL=KIDIA,KFDIA
-            IF(LLO2(JL)) THEN
-              ZDZ5=-(PGEOH5(JL,JK-1)-PGEOH5(JL,JK))/RG
-              ZZENTR5=ZOENTR5(JL)*ZDZ5*PMFD5(JL,JK-1)
-              ZDMFEN5(JL)=ZDMFEN5(JL)+ZZENTR5
+  IF(JK <= ITOPDE) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL)) THEN
+        ZDZ5=-(PGEOH5(JL,JK-1)-PGEOH5(JL,JK))/RG
+        ZZENTR5=ZOENTR5(JL)*ZDZ5*PMFD5(JL,JK-1)
+        ZDMFEN5(JL)=ZDMFEN5(JL)+ZZENTR5
 !jfm            ZDMFEN5(JL)=MAX(ZDMFEN5(JL),0.3*PMFD5(JL,JK-1))
 !jfm            ZDMFEN5(JL)=MAX(ZDMFEN5(JL),-0.75*PMFU5(JL,JK)-
 !jfm     *                    (PMFD5(JL,JK-1)-ZDMFDE5(JL)))
 !jfm            ZDMFEN5(JL)=MIN(ZDMFEN5(JL),0.)
-              IF (ZDMFEN5(JL).LT.(0.3*PMFD5(JL,JK-1))) THEN
-                ZDMFEN5(JL) =0.3*PMFD5(JL,JK-1)
-              ENDIF   
-              Z1S5 = -0.75*PMFU5(JL,JK)-(PMFD5(JL,JK-1)-ZDMFDE5(JL))
-              IF (ZDMFEN5(JL).LT.Z1S5) THEN
-                ZDMFEN5(JL) = Z1S5
-              ENDIF 
-              IF (ZDMFEN5(JL).GT.0.) THEN
-                ZDMFEN5(JL) = 0.
-              ENDIF     
-            ENDIF
-
-            PDMFDE5(JL,JK)=ZDMFEN5(JL)-ZDMFDE5(JL)
-
-          ENDDO
+        IF (ZDMFEN5(JL) < (0.3_JPRB*PMFD5(JL,JK-1))) THEN
+          ZDMFEN5(JL) =0.3_JPRB*PMFD5(JL,JK-1)
         ENDIF
-        DO JL=KIDIA,KFDIA
-          IF(LLO2(JL)) THEN
-            PMFD5(JL,JK)=PMFD5(JL,JK-1)+ZDMFEN5(JL)-ZDMFDE5(JL)
-            ZSEEN5=(RCPD*PTENH5(JL,JK-1)+PGEOH5(JL,JK-1))*ZDMFEN5(JL)
-            ZQEEN5=PQENH5(JL,JK-1)*ZDMFEN5(JL)
-            ZSDDE5=(RCPD*PTD5(JL,JK-1)+PGEOH5(JL,JK-1))*ZDMFDE5(JL)
-            ZQDDE5=PQD5(JL,JK-1)*ZDMFDE5(JL)
-            ZMFDSK5=PMFDS5(JL,JK-1)+ZSEEN5-ZSDDE5
-            ZMFDQK5=PMFDQ5(JL,JK-1)+ZQEEN5-ZQDDE5
+        Z1S5 = -0.75_JPRB*PMFU5(JL,JK)-(PMFD5(JL,JK-1)-ZDMFDE5(JL))
+        IF (ZDMFEN5(JL) < Z1S5) THEN
+          ZDMFEN5(JL) = Z1S5
+        ENDIF
+        IF (ZDMFEN5(JL) > _ZERO_) THEN
+          ZDMFEN5(JL) = _ZERO_
+        ENDIF
+      ENDIF
+
+      PDMFDE5(JL,JK)=ZDMFEN5(JL)-ZDMFDE5(JL)
+
+    ENDDO
+  ENDIF
+  DO JL=KIDIA,KFDIA
+    IF(LLO2(JL)) THEN
+      PMFD5(JL,JK)=PMFD5(JL,JK-1)+ZDMFEN5(JL)-ZDMFDE5(JL)
+      ZSEEN5=(RCPD*PTENH5(JL,JK-1)+PGEOH5(JL,JK-1))*ZDMFEN5(JL)
+      ZQEEN5=PQENH5(JL,JK-1)*ZDMFEN5(JL)
+      ZSDDE5=(RCPD*PTD5(JL,JK-1)+PGEOH5(JL,JK-1))*ZDMFDE5(JL)
+      ZQDDE5=PQD5(JL,JK-1)*ZDMFDE5(JL)
+      ZMFDSK5=PMFDS5(JL,JK-1)+ZSEEN5-ZSDDE5
+      ZMFDQK5=PMFDQ5(JL,JK-1)+ZQEEN5-ZQDDE5
 !jfm            PQD5(JL,JK)=ZMFDQK5*(1./MIN(-RMFCMIN,PMFD5(JL,JK)))
 !jfm            PTD5(JL,JK)=(ZMFDSK5*(1./MIN(-RMFCMIN,PMFD5(JL,JK)))-
 !jfm     1                  PGEOH5(JL,JK))/RCPD
 !jfm            PTD5(JL,JK)=MIN(400.,PTD5(JL,JK))
 !jfm            PTD5(JL,JK)=MAX(100.,PTD5(JL,JK))
-            IF (PMFD5(JL,JK).LT.-RMFCMIN) THEN
-              Z2S5 =  1./PMFD5(JL,JK)
-            ELSE
-              Z2S5 = -1./RMFCMIN
-            ENDIF      
-            PQD5(JL,JK)=ZMFDQK5*Z2S5
-            PTD5(JL,JK)=(ZMFDSK5*Z2S5-PGEOH5(JL,JK))/RCPD
-            IF (PTD5(JL,JK).GT.400.) THEN
-              PTD5(JL,JK) = 400.
-            ELSEIF (PTD5(JL,JK).LT.100.) THEN
-              PTD5(JL,JK) = 100.
-            ENDIF      
-            ZCOND5(JL)=PQD5(JL,JK)
-          ENDIF
-        ENDDO
+      IF (PMFD5(JL,JK) < -RMFCMIN) THEN
+        Z2S5 =  _ONE_/PMFD5(JL,JK)
+      ELSE
+        Z2S5 = -_ONE_/RMFCMIN
+      ENDIF
+      PQD5(JL,JK)=ZMFDQK5*Z2S5
+      PTD5(JL,JK)=(ZMFDSK5*Z2S5-PGEOH5(JL,JK))/RCPD
+      IF (PTD5(JL,JK) > 400._JPRB) THEN
+        PTD5(JL,JK) = 400._JPRB
+      ELSEIF (PTD5(JL,JK) < 100._JPRB) THEN
+        PTD5(JL,JK) = 100._JPRB
+      ENDIF
+      ZCOND5(JL)=PQD5(JL,JK)
+    ENDIF
+  ENDDO
 
-        IK=JK
-        ICALL=2
+  IK=JK
+  ICALL=2
 !      CALL CUADJTQTL
 !     *   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
 !     *   , IK
 !     *   , ZPH5,     PTD5,     PQD5   
 !     *   , ZPH,      PTD,      PQD,      LLO2,     ICALL )
 
-        CALL CUADJTQ
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , IK
-     &   , ZPH5,     PTD5,     PQD5,     LLO2,     ICALL )
+  CALL CUADJTQ &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, IK &
+   &, ZPH5,     PTD5,     PQD5,     LLO2,     ICALL )
 
-        DO JL=KIDIA,KFDIA
-          IF(LLO2(JL)) THEN
-            ZCOND5(JL)=ZCOND5(JL)-PQD5(JL,JK)
-            ZBUO5=PTD5(JL,JK)*(1.+RETV  *PQD5(JL,JK))-
-     &      PTENH5(JL,JK)*(1.+RETV  *PQENH5(JL,JK))
-            IF(PRFL5(JL).GT.0..AND.PMFU5(JL,JK).GT.0.) THEN
-              ZRAIN5=PRFL5(JL)/PMFU5(JL,JK)
-              ZBUO5=ZBUO5-PTD5(JL,JK)*ZRAIN5
-            ENDIF 
-            IF(ZBUO5.GE.0..OR.PRFL5(JL).LE.
-     &        (PMFD5(JL,JK)*ZCOND5(JL))) THEN
-              PMFD5(JL,JK)=0.
-              ZBUO5=0.
-            ENDIF
-            PMFDS5(JL,JK)=(RCPD*PTD5(JL,JK)+PGEOH5(JL,JK))*PMFD5(JL,JK)
-            PMFDQ5(JL,JK)=PQD5(JL,JK)*PMFD5(JL,JK)
-            ZDMFDP5=-PMFD5(JL,JK)*ZCOND5(JL)
-            PDMFDP5(JL,JK-1)=ZDMFDP5
-            PRFL5(JL)=PRFL5(JL)+ZDMFDP5
+  DO JL=KIDIA,KFDIA
+    IF(LLO2(JL)) THEN
+      ZCOND5(JL)=ZCOND5(JL)-PQD5(JL,JK)
+      ZBUO5=PTD5(JL,JK)*(_ONE_+RETV  *PQD5(JL,JK))-&
+       &PTENH5(JL,JK)*(_ONE_+RETV  *PQENH5(JL,JK))
+      IF(PRFL5(JL) > _ZERO_.AND.PMFU5(JL,JK) > _ZERO_) THEN
+        ZRAIN5=PRFL5(JL)/PMFU5(JL,JK)
+        ZBUO5=ZBUO5-PTD5(JL,JK)*ZRAIN5
+      ENDIF
+      IF(ZBUO5 >= _ZERO_.OR.PRFL5(JL) <= (PMFD5(JL,JK)*ZCOND5(JL))) THEN
+        PMFD5(JL,JK)=_ZERO_
+        ZBUO5=_ZERO_
+      ENDIF
+      PMFDS5(JL,JK)=(RCPD*PTD5(JL,JK)+PGEOH5(JL,JK))*PMFD5(JL,JK)
+      PMFDQ5(JL,JK)=PQD5(JL,JK)*PMFD5(JL,JK)
+      ZDMFDP5=-PMFD5(JL,JK)*ZCOND5(JL)
+      PDMFDP5(JL,JK-1)=ZDMFDP5
+      PRFL5(JL)=PRFL5(JL)+ZDMFDP5
 
 ! COMPUTE ORGANIZED ENTRAINMENT FOR USE AT NEXT LEVEL
 
-            ZBUOYZ5=ZBUO5/PTENH5(JL,JK)
+      ZBUOYZ5=ZBUO5/PTENH5(JL,JK)
 !jfm            ZBUOYZ5=MIN(ZBUOYZ5,0.0)
-            IF (ZBUOYZ5.GT.0.) THEN
-              ZBUOYZ5=0.
-            ENDIF   
-            ZDZ5=-(PGEO5(JL,JK-1)-PGEO5(JL,JK))
-            ZBUOY5(JL)=ZBUOY5(JL)+ZBUOYZ5*ZDZ5
-            ZOENTR5(JL)=RG*ZBUOYZ5*0.5/(1.+ZBUOY5(JL))
-          ENDIF
-        ENDDO
-        IF(LMFDUDV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(LLO2(JL).AND.PMFD5(JL,JK).LT.0.) THEN
-              ZMFDUK5=PMFD5(JL,JK-1)*PUD5(JL,JK-1)+
-     &         ZDMFEN5(JL)*PUEN5(JL,JK-1)-ZDMFDE5(JL)*PUD5(JL,JK-1)
-              ZMFDVK5=PMFD5(JL,JK-1)*PVD5(JL,JK-1)+
-     &         ZDMFEN5(JL)*PVEN5(JL,JK-1)-ZDMFDE5(JL)*PVD5(JL,JK-1)
+      IF (ZBUOYZ5 > _ZERO_) THEN
+        ZBUOYZ5=_ZERO_
+      ENDIF
+      ZDZ5=-(PGEO5(JL,JK-1)-PGEO5(JL,JK))
+      ZBUOY5(JL)=ZBUOY5(JL)+ZBUOYZ5*ZDZ5
+      ZOENTR5(JL)=RG*ZBUOYZ5*_HALF_/(_ONE_+ZBUOY5(JL))
+    ENDIF
+  ENDDO
+  IF(LMFDUDV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LLO2(JL).AND.PMFD5(JL,JK) < _ZERO_) THEN
+        ZMFDUK5=PMFD5(JL,JK-1)*PUD5(JL,JK-1)+&
+         &ZDMFEN5(JL)*PUEN5(JL,JK-1)-ZDMFDE5(JL)*PUD5(JL,JK-1)
+        ZMFDVK5=PMFD5(JL,JK-1)*PVD5(JL,JK-1)+&
+         &ZDMFEN5(JL)*PVEN5(JL,JK-1)-ZDMFDE5(JL)*PVD5(JL,JK-1)
 !jfm                PUD5(JL,JK)=ZMFDUK5*(1./MIN(-RMFCMIN,PMFD5(JL,JK)))
 !jfm                PVD5(JL,JK)=ZMFDVK5*(1./MIN(-RMFCMIN,PMFD5(JL,JK)))
-              IF (PMFD5(JL,JK).LT.-RMFCMIN) THEN
-                Z3S5 =  1./PMFD5(JL,JK)
-              ELSE
-                Z3S5 = -1./RMFCMIN
-              ENDIF      
-              PUD5(JL,JK)=ZMFDUK5*Z3S5
-              PVD5(JL,JK)=ZMFDVK5*Z3S5
-            ENDIF
-          ENDDO
+        IF (PMFD5(JL,JK) < -RMFCMIN) THEN
+          Z3S5 =  _ONE_/PMFD5(JL,JK)
+        ELSE
+          Z3S5 = -_ONE_/RMFCMIN
         ENDIF
+        PUD5(JL,JK)=ZMFDUK5*Z3S5
+        PVD5(JL,JK)=ZMFDVK5*Z3S5
+      ENDIF
+    ENDDO
+  ENDIF
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUDDRAFNTL
+RETURN
+END SUBROUTINE CUDDRAFNTL

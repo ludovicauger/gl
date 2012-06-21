@@ -1,44 +1,48 @@
-      MODULE YOESOIL
+MODULE YOESOIL
 
-      USE PARDIM
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIM
+
+
+IMPLICIT NONE
+
+SAVE
 
 !       ----------------------------------------------------------------
 !*     ** *YOESOIL* SOIL PARAMETERS
 !       ----------------------------------------------------------------
 
-      REAL RRCSOIL 
-      REAL RCTDIF1 
-      REAL RCTDIF2 
-      REAL RCTDIF3 
-      REAL RCTDIFW 
-      REAL RWB 
-      REAL RCWPSIS 
-      REAL RWCONS 
-      REAL RWSAT 
-      REAL RWCAP 
-      REAL RWPWP 
-      REAL RSIMP 
-      REAL RLICE 
-      REAL RGH2O 
-      REAL RQWEVAP 
-      REAL RQWSBCR 
-      REAL RQSNCR 
-      REAL RWLMAX 
-      REAL RPSFR 
-      REAL RTF1 
-      REAL RTF2 
-      REAL RTF3 
-      REAL RTF4 
-      REAL RDARSICE 
-      REAL RDANSICE 
-      REAL RRCSICE 
-      REAL RDFSICE 
+REAL_B :: RRCSOIL
+REAL_B :: RCTDIF1
+REAL_B :: RCTDIF2
+REAL_B :: RCTDIF3
+REAL_B :: RCTDIFW
+REAL_B :: RWB
+REAL_B :: RCWPSIS
+REAL_B :: RWCONS
+REAL_B :: RWSAT
+REAL_B :: RWCAP
+REAL_B :: RWPWP
+REAL_B :: RSIMP
+REAL_B :: RLICE
+REAL_B :: RGH2O
+REAL_B :: RQWEVAP
+REAL_B :: RQWSBCR
+REAL_B :: RQSNCR
+REAL_B :: RWLMAX
+REAL_B :: RPSFR
+REAL_B :: RTF1
+REAL_B :: RTF2
+REAL_B :: RTF3
+REAL_B :: RTF4
+REAL_B :: RDARSICE
+REAL_B :: RDANSICE
+REAL_B :: RRCSICE
+REAL_B :: RDFSICE
 
-      REAL RDAT(JPCSS) 
-      REAL RDAW(JPCSS) 
+REAL_B :: RDAT(JPCSS)
+REAL_B :: RDAW(JPCSS)
 !*     *YOESOIL* CONTAINS SOIL PARAMETERS
 !     USED IN *VDF...* AND *SRF...*.
 
@@ -83,4 +87,4 @@
 !     *RRCSICE    REAL     *VOLUMETRIC HEAT CAPACITY OF SEA ICE
 !     *RDFSICE    REAL     *THERMAL DIFFUSIVITY OF SEA ICE
 !     ------------------------------------------------------------------
-      END MODULE YOESOIL
+END MODULE YOESOIL

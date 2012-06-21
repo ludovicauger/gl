@@ -1,20 +1,25 @@
-      MODULE yomsizeof
+MODULE yomsizeof
 
-      implicit none
 
-c..   Belongs to OBSORT
-c     (Sami Saarinen 22/9/1997)
+#include "tsmbkind.h"
+#include "hugekind.h"
 
-      integer sizeof_int4
-      integer sizeof_int
-      integer sizeof_real
-      integer sizeof_dp
-      integer sizeof_logical
+IMPLICIT NONE
 
-      integer(4) some_int4
-      integer some_int
-      real    some_real
-      double precision some_dp
-      logical some_logical
 
-      END MODULE yomsizeof
+!..   Belongs to OBSORT
+!     (Sami Saarinen 22/9/1997)
+
+INTEGER_M :: sizeof_int4
+INTEGER_M :: sizeof_int
+INTEGER_M :: sizeof_real
+INTEGER_M :: sizeof_dp
+INTEGER_M :: sizeof_logical
+
+INTEGER_M :: some_int4
+INTEGER_M :: some_int
+REAL_B ::    some_real
+REAL_H :: some_dp
+logical some_logical
+
+END MODULE yomsizeof

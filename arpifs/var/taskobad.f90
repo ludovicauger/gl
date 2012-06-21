@@ -1,4 +1,4 @@
-      SUBROUTINE TASKOBAD(PFJO)
+SUBROUTINE TASKOBAD(PFJO)
 !****-------------------------------------------------------------------
 !**** *TASKOBAD* - Task treating the first set of non correlated obs
 !**** which is available and repeating the action until no set left.
@@ -25,21 +25,33 @@
 !     -------------
 !****-------------------------------------------------------------------
 
-      USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
-      USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
-      USE YOMMUL   , ONLY : MCSET
-      USE YOMOBSET , ONLY : MTYPOB
-      USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,
-     &            NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,
-     &            NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NGTHR1   ,
-     &            NGTHRB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIMO  , ONLY : NMXSOBT  ,NMXAREA
+USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
+USE YOMMUL   , ONLY : MCSET
+USE YOMOBSET , ONLY : MTYPOB
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
+            &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
+            &NGTHR2   ,NSSMI    ,NPAOB    ,NSCATT   ,NGTHR1   ,&
+            &NGTHRB
+
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
 
 !     PFJO is needed for the multi-tasking (one per task)
 !     ZFJO is needed for reproducibility (zeroed once per set)
-      REAL PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
-      REAL ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
+REAL_B :: PFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
+REAL_B :: ZFJO(2,NMXOTP,NMXSOBT,NMXVAR,NMXAREA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICDTYPE, ICSET, ITYPOB
+
 
 !        0.        Initialize job configuration
 !                  ----------------------------
@@ -50,38 +62,37 @@
 
 !   GET NEXT OBSERVATION SET NUMBER (LOOP START)
 !   COUNTING BACKWARDS IN ORDER TO DO TOVS FIRST
-      DO 
-        ICSET = INCINT(MCSET,-1)
+DO
+  ICSET = INCINT(MCSET,-1)
 
-        IF (ICSET.LE.0) EXIT
+  IF (ICSET <= 0) EXIT
 
 !*       1.1  OBSERVATION TYPE
 
-        ITYPOB = MOD(MTYPOB(ICSET),100)
+  ITYPOB = MOD(MTYPOB(ICSET),100)
 
 !*       1.2  ZERO ZFJO
 
-        ZFJO(1,:,:,:,:) = 0.0
-        ZFJO(2,:,:,:,:) = MIN(0.0,PFJO(2,:,:,:,:))
+  ZFJO(1,:,:,:,:) = _ZERO_
+  ZFJO(2,:,:,:,:) = MIN(_ZERO_,PFJO(2,:,:,:,:))
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-        IF (ITYPOB.EQ.NSYNOP .OR. ITYPOB.EQ.NDRIBU .OR.
-     &      ITYPOB.EQ.NPAOB  .OR. ITYPOB.EQ.NSCATT     ) THEN
-          CALL SURFACAD(ICSET,ZFJO)
-        ELSEIF (ITYPOB.EQ.NAIREP .OR. ITYPOB.EQ.NSATOB .OR.
-     &          ITYPOB.EQ.NTEMP  .OR. ITYPOB.EQ.NPILOT) THEN
-          CALL UPPERAAD(ICSET,ZFJO)
-        ELSEIF (ITYPOB.EQ.NSATEM) THEN
-          ICDTYPE = MOD(MTYPOB(ICSET)/100,1000)
-          IF (ICDTYPE.EQ.NSSMI .OR.
-     &     ICDTYPE.EQ.NSTOVS .OR. ICDTYPE.EQ.NSTMCD ) THEN
-            CALL SATEMAD(ICSET,ZFJO)
-          ELSEIF (ICDTYPE.EQ.NGTHR1 .OR. 
-     &       ICDTYPE.EQ.NGTHR2 .OR. ICDTYPE.EQ.NGTHRB) THEN
-            CALL TOVCLRAD(ICSET,ZFJO)
-          ENDIF
-        ENDIF
+  IF (ITYPOB == NSYNOP .OR. ITYPOB == NDRIBU .OR.&
+   &ITYPOB == NPAOB  .OR. ITYPOB == NSCATT     ) THEN
+    CALL SURFACAD(ICSET,ZFJO)
+  ELSEIF (ITYPOB == NAIREP .OR. ITYPOB == NSATOB .OR.&
+   &ITYPOB == NTEMP  .OR. ITYPOB == NPILOT) THEN
+    CALL UPPERAAD(ICSET,ZFJO)
+  ELSEIF (ITYPOB == NSATEM) THEN
+    ICDTYPE = MOD(MTYPOB(ICSET)/100,1000)
+    IF (ICDTYPE == NSSMI .OR.ICDTYPE == NSTOVS .OR. ICDTYPE == NSTMCD ) THEN
+      CALL SATEMAD(ICSET,ZFJO)
+    ELSEIF (ICDTYPE == NGTHR1.OR.&
+     &ICDTYPE == NGTHR2.OR. ICDTYPE == NGTHRB) THEN
+      CALL TOVCLRAD(ICSET,ZFJO)
+    ENDIF
+  ENDIF
 
 !*       1.4      SUM UP TOTAL (DIAGNOSTIC) JO OF THIS OBSERVATION SET
 !                 (JO is not computed by the adjoint routines)
@@ -89,7 +100,7 @@
 
 !*       1.5      NEXT AVAILABLE SET
 
-      ENDDO
+ENDDO
 !-----------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE TASKOBAD
+RETURN
+END SUBROUTINE TASKOBAD

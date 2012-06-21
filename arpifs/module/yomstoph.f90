@@ -1,7 +1,11 @@
-      MODULE YOMSTOPH
+MODULE YOMSTOPH
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------
 
@@ -20,18 +24,18 @@
 !      LSTOPH     : .T. to add stochastic diabatic tendencies
 !      RSTOPHx    : matrix of random numbers for variables x=U,V,T,Q
 
-      REAL,ALLOCATABLE:: RSTOPHU(:)
-      REAL,ALLOCATABLE:: RSTOPHV(:)
-      REAL,ALLOCATABLE:: RSTOPHT(:)
-      REAL,ALLOCATABLE:: RSTOPHQ(:)
+REAL_B,ALLOCATABLE:: RSTOPHU(:)
+REAL_B,ALLOCATABLE:: RSTOPHV(:)
+REAL_B,ALLOCATABLE:: RSTOPHT(:)
+REAL_B,ALLOCATABLE:: RSTOPHQ(:)
 
-      INTEGER NFRSTOPH
-      INTEGER NSTOCPHY
+INTEGER_M :: NFRSTOPH
+INTEGER_M :: NSTOCPHY
 
-      REAL AMAGSTOPH
-      REAL ADLATSTOPH
-      REAL ADLONSTOPH
+REAL_B :: AMAGSTOPH
+REAL_B :: ADLATSTOPH
+REAL_B :: ADLONSTOPH
 
-      LOGICAL LSTOPH
+LOGICAL LSTOPH
 
-      END MODULE YOMSTOPH
+END MODULE YOMSTOPH

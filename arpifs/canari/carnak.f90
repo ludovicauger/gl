@@ -1,4 +1,4 @@
-      SUBROUTINE CARNAK( POBS , KTYP , KPRE )
+SUBROUTINE CARNAK( POBS , KTYP , KPRE )
 !-----------------------------------------------------------------------
 !  DK CARNAK : Controle de qualite des observations
 !  ---------
@@ -57,29 +57,36 @@
 ! coefficients intervenant dans l'evaluation de la qualite de la valeur observee
 
 
-      USE QALORI   , ONLY : QCAOBS
-      USE QAPAVU   , ONLY : JPNVX    ,JPPXZ    ,JPPXT    ,JPPXU    ,
-     &            JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
-      USE YOMANCS  , ONLY : RMDI
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,
-     &            NCMONM   ,NCMNLV   ,NCMLAT   ,NCMLON
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPRL   ,NCMOMF   ,
-     &            NCMOER   ,NCMRER   ,NCMFGE   ,NCMFGC2  ,NCMRBPIO ,
-     &            NCMRBOE
-      USE QAKEKI   , ONLY : NCQFPI   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,
-     &            NCQKIN
-      USE QAPREX   , ONLY : JPCHEK   ,NJPP     ,NPREK    ,NBPREK   ,
-     &            NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,NKSN
-      USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,
-     &            QDISTV
-      USE QACOST   , ONLY : QPOVZ
-      USE QAMCOK   , ONLY : RCOEFK
-      USE QAVARA   , ONLY : NVXINV
+#include "tsmbkind.h"
 
-      PARAMETER ( PPECNIV = 1000., PPRMIN = 0.1)
+USE QALORI   , ONLY : QCAOBS
+USE QAPAVU   , ONLY : JPNVX    ,JPPXZ    ,JPPXT    ,JPPXU    ,&
+            &JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
+USE YOMANCS  , ONLY : RMDI
+USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,&
+            &NCMONM   ,NCMNLV   ,NCMLAT   ,NCMLON
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPRL   ,NCMOMF   ,&
+            &NCMOER   ,NCMRER   ,NCMFGE   ,NCMFGC2  ,NCMRBPIO ,&
+            &NCMRBOE
+USE QAKEKI   , ONLY : NCQFPI   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN
+USE QAPREX   , ONLY : JPCHEK   ,NJPP     ,NPREK    ,NBPREK   ,&
+            &NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,NKSN
+USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
+USE QACOST   , ONLY : QPOVZ
+USE QAMCOK   , ONLY : RCOEFK
+USE QAVARA   , ONLY : NVXINV
 
-      INTEGER   KTYP, KPRE
-      REAL      POBS(*)
+
+IMPLICIT NONE
+
+!     LOCAL REAL PARAMETERS
+REAL_B :: PPECNIV
+REAL_B :: PPRMIN
+
+PARAMETER ( PPECNIV = 1000._JPRB, PPRMIN = 0.1_JPRB)
+
+INTEGER_M ::   KTYP, KPRE
+REAL_B ::      POBS(*)
 
 !  INWAG1 : nombre de wagons pour un modele statistique donne
 !  IJW    : numero du wagon retenu comme Neme pour un modele statistique donne
@@ -90,9 +97,9 @@
 !  INPBYP : nombre de predicteurs a retenir pour un type de predictand
 !  LLOK   = .TRUE. si il y a des variables associees a ce modele statistique
 
-      INTEGER   INWAG1(JPNVX), IJW(KPRE,JPNVX), IADW(KPRE,JPNVX)
-      INTEGER   INWAG2(JPCHEK), IINMS(JPNVX), INBMS, INPBYP(JPNVX)
-      LOGICAL   LLOK(JPCHEK)
+INTEGER_M ::   INWAG1(JPNVX), IJW(KPRE,JPNVX), IADW(KPRE,JPNVX)
+INTEGER_M ::   INWAG2(JPCHEK), IINMS(JPNVX), INBMS, INPBYP(JPNVX)
+LOGICAL   LLOK(JPCHEK)
 
 !  IPOS   : position du jeme wagon pour l'analyse (type de modele stats, niveau)
 !  IFLAGW : "flag" du controle de qualite
@@ -102,10 +109,21 @@
 !  ZSIGA  : ecarts-types d'erreur d'analyse associes
 !  ZSTRET : parametres pour tenir compte de l'etirement
 
-      INTEGER   IPOS(KPRE), IFLAGW(KPRE), INPR(KPRE)
-      REAL      ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
-      REAL      ZSTRET(2)
-      INTEGER(KIND=8) IONM, IVAL
+INTEGER_M ::   IPOS(KPRE), IFLAGW(KPRE), INPR(KPRE)
+REAL_B ::      ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
+REAL_B ::      ZSTRET(2)
+INTEGER_B :: IONM, IVAL
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, I2, IBP, ICMBFL, ICMBLN, ICMBRIL, ICMHLN,&
+             &IFINA, IFLAG, IFLG, IGPTSK, II, IJWFLG, ILEN, &
+             &INBNIV, INDICE, INLV, IPABON, IPPXX, IQUOI, &
+             &ITASK, ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
+             &Ixx, JJ, JJK, JW
+
+!     LOCAL REAL SCALARS
+REAL_B :: PKZ1, ZKZ, ZLAT, ZLON, ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx
+
 
 #include "fcobs.h"
 #include "qastat.h"
@@ -116,269 +134,267 @@
 !  - 0 -  Initialisations
 !         ---------------
 
-      ICMHLN    = INTREA(POBS(NCMHLN))
-      ICMBLN    = INTREA(POBS(NCMBLN))
-      ICMBFL    = INTREA(POBS(NCMBFL))
-      ICMBRIL   = INTREA(POBS(NCMBRIL))
-      IONM      = POBS(NCMONM)
-      INLV      = INTREA(POBS(NCMNLV))
-      IVAL      = 1000000
-      INDICE    = MOD( IONM , IVAL )
-      ZSTRET(1) = QCAOBS(1,INDICE)
-      ZSTRET(2) = QCAOBS(2,INDICE)
-      ZLAT      = POBS(NCMLAT)
-      ZLON      = POBS(NCMLON)
+ICMHLN    = INTREA(POBS(NCMHLN))
+ICMBLN    = INTREA(POBS(NCMBLN))
+ICMBFL    = INTREA(POBS(NCMBFL))
+ICMBRIL   = INTREA(POBS(NCMBRIL))
+IONM      = POBS(NCMONM)
+INLV      = INTREA(POBS(NCMNLV))
+IVAL      = 1000000
+INDICE    = MOD( IONM , IVAL )
+ZSTRET(1) = QCAOBS(1,INDICE)
+ZSTRET(2) = QCAOBS(2,INDICE)
+ZLAT      = POBS(NCMLAT)
+ZLON      = POBS(NCMLON)
 
-      INWAG1    = 0
-      IGPTSK    = 0
-      ILEN      = 1
+INWAG1    = 0
+IGPTSK    = 0
+ILEN      = 1
 
 !--------------------------------------------------------------------
 !  - 1 -  Preparation du controle
 !         -----------------------
 
 !  selection des parametres pouvant etre controles
-      DO JW = 1, INLV
-        IWAG = ICMHLN + ICMBLN * (JW-1)
-        IVNM = INTREA(POBS(IWAG+NCMVNM))
-        IX   = NVXINV(IVNM)
-        IF ( POBS(IWAG+NCMFGE).EQ.RMDI .OR. IX.EQ.0 ) THEN
+DO JW = 1, INLV
+  IWAG = ICMHLN + ICMBLN * (JW-1)
+  IVNM = INTREA(POBS(IWAG+NCMVNM))
+  IX   = NVXINV(IVNM)
+  IF ( POBS(IWAG+NCMFGE) == RMDI .OR. IX == 0 ) THEN
 !    pas de controle  : IFLAG en NFLGK1 mis a 0.
-          IFLAGW(JW) = 0
-        ELSE
-          INWAG1(IX)          = INWAG1(IX) + 1
-          IJW(INWAG1(IX),IX)  = JW
-          IADW(INWAG1(IX),IX) = IWAG
-        ENDIF
-      ENDDO
+    IFLAGW(JW) = 0
+  ELSE
+    INWAG1(IX)          = INWAG1(IX) + 1
+    IJW(INWAG1(IX),IX)  = JW
+    IADW(INWAG1(IX),IX) = IWAG
+  ENDIF
+ENDDO
 
-      IF (INWAG1(JPPXU).NE.INWAG1(JPPXV)) CALL ABOR1('Pb Nb U <> Nb V')
-      INWAG2(NKZV) = INWAG1(JPPXZ) + INWAG1(JPPXU) + INWAG1(JPPXV)
-      INWAG2(NKTT) = INWAG1(JPPXT)
-      INWAG2(NKHU) = INWAG1(JPPXHU)
-      INWAG2(NKDZ) = INWAG1(JPPXDZ)
-      INWAG2(NKST) = INWAG1(JPPXST)
-      INWAG2(NKSN) = INWAG1(JPPXSN)
-      LLOK(NKZV)   = INWAG2(NKZV) .GT. 0
-      LLOK(NKTT)   = INWAG2(NKTT) .GT. 0
-      LLOK(NKHU)   = INWAG2(NKHU) .GT. 0
-      LLOK(NKDZ)   = INWAG2(NKDZ) .GT. 0
-      LLOK(NKST)   = INWAG2(NKST) .GT. 0
-      LLOK(NKSN)   = INWAG2(NKSN) .GT. 0
+IF (INWAG1(JPPXU) /= INWAG1(JPPXV)) CALL ABOR1('Pb Nb U <> Nb V')
+INWAG2(NKZV) = INWAG1(JPPXZ) + INWAG1(JPPXU) + INWAG1(JPPXV)
+INWAG2(NKTT) = INWAG1(JPPXT)
+INWAG2(NKHU) = INWAG1(JPPXHU)
+INWAG2(NKDZ) = INWAG1(JPPXDZ)
+INWAG2(NKST) = INWAG1(JPPXST)
+INWAG2(NKSN) = INWAG1(JPPXSN)
+LLOK(NKZV)   = INWAG2(NKZV)  >  0
+LLOK(NKTT)   = INWAG2(NKTT)  >  0
+LLOK(NKHU)   = INWAG2(NKHU)  >  0
+LLOK(NKDZ)   = INWAG2(NKDZ)  >  0
+LLOK(NKST)   = INWAG2(NKST)  >  0
+LLOK(NKSN)   = INWAG2(NKSN)  >  0
 
 !-----------------------------------------------------------------------
 !  - 2 -  Selection geographique
 !         ----------------------
 
-      IF ( LLOK(NKZV) .OR. LLOK(NKTT) .OR. LLOK(NKHU) .OR.
-     &     LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN)      ) THEN
-        IQUOI = 0
-        CALL TSKVAL (ITASK,IGPTSK)
-        CALL CANEVA (IQUOI,KTYP,IGPTSK,QDISTR(1,KTYP),
-     &   QDISTV(1,KTYP),Zxxx,NMXGSL(1,KTYP),NMXGQ(1,KTYP),
-     &   Zxxx,ZSTRET,ZLAT,ZLON,Zxxx,1,1,
-     &   Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR)
-      ENDIF
+IF ( LLOK(NKZV) .OR. LLOK(NKTT) .OR. LLOK(NKHU) .OR.&
+     &LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN)      ) THEN
+  IQUOI = 0
+  CALL TSKVAL (ITASK,IGPTSK)
+  CALL CANEVA (IQUOI,KTYP,IGPTSK,QDISTR(1,KTYP),&
+   &QDISTV(1,KTYP),Zxxx,NMXGSL(1,KTYP),NMXGQ(1,KTYP),&
+   &Zxxx,ZSTRET,ZLAT,ZLON,Zxxx,1,1,&
+   &Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR)
+ENDIF
 
 !-----------------------------------------------------------------------
 ! - 3 -  Boucle sur les classes de parametres
 !        ------------------------------------
 
-      DO JJK = 1 , JPCHEK
-        IF ( .NOT. LLOK(JJK) ) CYCLE
-        IPABON = 0
+DO JJK = 1 , JPCHEK
+  IF ( .NOT. LLOK(JJK) ) CYCLE
+  IPABON = 0
 
 !  - 3.1 -  determination des modeles statistiques associes aux predictands
 
-        INBMS = 0
-        IPPXX = NJPP(JJK)
+  INBMS = 0
+  IPPXX = NJPP(JJK)
 
-        IF ( INWAG1(IPPXX).GT.0 ) THEN
-          INBMS         = INBMS + 1
-          IINMS(INBMS)  = IPPXX
-          IF ( JJK.EQ.NKSN ) IINMS(INBMS) = JPPXHU
-          INPBYP(INBMS) = MINM(IPPXX,KTYP)
-        ENDIF
+  IF ( INWAG1(IPPXX) > 0 ) THEN
+    INBMS         = INBMS + 1
+    IINMS(INBMS)  = IPPXX
+    IF ( JJK == NKSN ) IINMS(INBMS) = JPPXHU
+    INPBYP(INBMS) = MINM(IPPXX,KTYP)
+  ENDIF
 
-        IF ( JJK.EQ.NKZV ) THEN
-          IF ( INWAG1(JPPXU).GT.0 ) THEN
-            INBMS         = INBMS + 1
-            IINMS(INBMS)  = JPPXU
-            INPBYP(INBMS) = MINM(JPPXU,KTYP)
-            INBMS         = INBMS + 1
-            IINMS(INBMS)  = JPPXV
-            INPBYP(INBMS) = MINM(JPPXV,KTYP)
-          ENDIF
-        ENDIF
+  IF ( JJK == NKZV ) THEN
+    IF ( INWAG1(JPPXU) > 0 ) THEN
+      INBMS         = INBMS + 1
+      IINMS(INBMS)  = JPPXU
+      INPBYP(INBMS) = MINM(JPPXU,KTYP)
+      INBMS         = INBMS + 1
+      IINMS(INBMS)  = JPPXV
+      INPBYP(INBMS) = MINM(JPPXV,KTYP)
+    ENDIF
+  ENDIF
 
 !  - 3.2 -  determination des niveaux (on a toujours U et V au meme niveau)
 
-        INBNIV = INWAG1(IPPXX)
+  INBNIV = INWAG1(IPPXX)
 
-        DO JW = 1 , INBNIV
-          IW = IJW(JW,IPPXX)
-          IPOS(IW) = 1 + INBMS * (JW-1)
-          ZNIV(JW) = POBS(IADW(JW,IPPXX)+ICMBFL+ICMBRIL+NCMRBPIO)
-          ZSIGG(IPOS(IW)) = POBS(IADW(JW,IPPXX)+NCMFGE)
-          IFLG  = INTREA(POBS(IADW(JW,IPPXX)+NCMFLG))
-          IFINA = KBITLU(IFLG,NCQFPI,ILEN)
-          IF ( IFINA.EQ.1 ) IPABON = IPABON + 1
-        ENDDO
+  DO JW = 1 , INBNIV
+    IW = IJW(JW,IPPXX)
+    IPOS(IW) = 1 + INBMS * (JW-1)
+    ZNIV(JW) = POBS(IADW(JW,IPPXX)+ICMBFL+ICMBRIL+NCMRBPIO)
+    ZSIGG(IPOS(IW)) = POBS(IADW(JW,IPPXX)+NCMFGE)
+    IFLG  = INTREA(POBS(IADW(JW,IPPXX)+NCMFLG))
+    IFINA = KBITLU(IFLG,NCQFPI,ILEN)
+    IF ( IFINA == 1 ) IPABON = IPABON + 1
+  ENDDO
 
-        IF ( JJK.EQ.NKZV ) THEN
+  IF ( JJK == NKZV ) THEN
 
-          IF ( INBMS.EQ.3 ) THEN
-            DO JJ = 1,INWAG1(JPPXZ)
-              ZSIGG(2+INBMS*(JJ-1)) = 0.
-              ZSIGG(3+INBMS*(JJ-1)) = 0.
-            ENDDO
-          ENDIF
+    IF ( INBMS == 3 ) THEN
+      DO JJ = 1,INWAG1(JPPXZ)
+        ZSIGG(2+INBMS*(JJ-1)) = _ZERO_
+        ZSIGG(3+INBMS*(JJ-1)) = _ZERO_
+      ENDDO
+    ENDIF
 
-          DO JW = 1 , INWAG1(JPPXU)
-            IWU = IJW(JW,JPPXU)
-            IWV = IJW(JW,JPPXV)
+    DO JW = 1 , INWAG1(JPPXU)
+      IWU = IJW(JW,JPPXU)
+      IWV = IJW(JW,JPPXV)
 
-            DO JJ = 1 , INWAG1(JPPXZ)
-              IF ( POBS(IADW(JW,JPPXU)+ICMBFL+ICMBRIL+NCMRBPIO)
-     &         .EQ.ZNIV(JJ) ) THEN
-                IPOS(IWU) = 2 + INBMS * (JJ-1)
-                IPOS(IWV) = 3 + INBMS * (JJ-1)
-                GOTO 304
-              ENDIF
-            ENDDO
+      DO JJ = 1 , INWAG1(JPPXZ)
+        IF ( POBS(IADW(JW,JPPXU)+ICMBFL+ICMBRIL+NCMRBPIO)== ZNIV(JJ) ) THEN
+          IPOS(IWU) = 2 + INBMS * (JJ-1)
+          IPOS(IWV) = 3 + INBMS * (JJ-1)
+          GOTO 304
+        ENDIF
+      ENDDO
 
-            INBNIV = INBNIV + 1
+      INBNIV = INBNIV + 1
 !  on remplit par la fin pour le cas ou INBMS vaut 2 !!!
-            IPOS(IWU) = INBMS * INBNIV - 1
-            IPOS(IWV) = INBMS * INBNIV
-            ZNIV(INBNIV)=POBS(IADW(JW,JPPXU)+ICMBFL+ICMBRIL+NCMRBPIO)
-            IF ( INBMS.EQ.3 ) ZSIGG(INBMS*INBNIV - 2) = 0.
- 304        ZSIGG(IPOS(IWU)) = POBS(IADW(JW,JPPXU)+NCMFGE)
-            ZSIGG(IPOS(IWV)) = POBS(IADW(JW,JPPXV)+NCMFGE)
-            IFLG  = INTREA(POBS(IADW(JW,JPPXU)+NCMFLG))
-            IFINA = KBITLU(IFLG,NCQFPI,ILEN)
-            IF ( IFINA.EQ.1 ) IPABON = IPABON + 2
-          ENDDO
+      IPOS(IWU) = INBMS * INBNIV - 1
+      IPOS(IWV) = INBMS * INBNIV
+      ZNIV(INBNIV)=POBS(IADW(JW,JPPXU)+ICMBFL+ICMBRIL+NCMRBPIO)
+      IF ( INBMS == 3 ) ZSIGG(INBMS*INBNIV - 2) = _ZERO_
+      304 ZSIGG(IPOS(IWU)) = POBS(IADW(JW,JPPXU)+NCMFGE)
+      ZSIGG(IPOS(IWV)) = POBS(IADW(JW,JPPXV)+NCMFGE)
+      IFLG  = INTREA(POBS(IADW(JW,JPPXU)+NCMFLG))
+      IFINA = KBITLU(IFLG,NCQFPI,ILEN)
+      IF ( IFINA == 1 ) IPABON = IPABON + 2
+    ENDDO
 
+  ENDIF
+
+  IF (JJK == NKDZ) THEN
+    IINMS(1) = JPPXZ
+
+    LOOP_WAG: DO JW = 1 , INWAG1(JPPXDZ)
+      IW = IJW(JW,JPPXDZ)
+
+      DO JJ = 1 , INBNIV
+        IF ( POBS(IADW(JW,JPPXDZ)+NCMPRL)  ==  ZNIV(JJ) ) THEN
+          IPOS(INWAG1(JPPXDZ)+IW) = JJ
+          CYCLE LOOP_WAG
         ENDIF
+      ENDDO
 
-        IF (JJK.EQ.NKDZ) THEN
-          IINMS(1) = JPPXZ
+      INBNIV = INBNIV + 1
+      IPOS(INWAG1(JPPXDZ)+IW) = INBNIV
+      ZNIV(INBNIV) =POBS(IADW(JW,JPPXDZ)+NCMPRL)
+      ZSIGG(INBNIV)=POBS(IADW(JW,JPPXDZ)+ICMBFL+ICMBRIL+NCMRBOE)
+    ENDDO LOOP_WAG
 
-          LOOP_WAG: DO JW = 1 , INWAG1(JPPXDZ)
-            IW = IJW(JW,JPPXDZ)
-
-            DO JJ = 1 , INBNIV
-              IF ( POBS(IADW(JW,JPPXDZ)+NCMPRL) .EQ. ZNIV(JJ) ) THEN
-                IPOS(INWAG1(JPPXDZ)+IW) = JJ
-                CYCLE LOOP_WAG
-              ENDIF
-            ENDDO
-
-            INBNIV = INBNIV + 1
-            IPOS(INWAG1(JPPXDZ)+IW) = INBNIV
-            ZNIV(INBNIV) =POBS(IADW(JW,JPPXDZ)+NCMPRL)
-            ZSIGG(INBNIV)=POBS(IADW(JW,JPPXDZ)+ICMBFL+ICMBRIL+NCMRBOE)
-          ENDDO LOOP_WAG
-
-        ENDIF
+  ENDIF
 
 !  - 3.3 -  ityp est incremente de 10 si on veut utiliser les obs. douteuses
 
-        IF ( IPABON.EQ.INWAG2(JJK) )  THEN
-          ITYP = KTYP + 10
-        ELSE
-          ITYP = KTYP
-        ENDIF
+  IF ( IPABON == INWAG2(JJK) )  THEN
+    ITYP = KTYP + 10
+  ELSE
+    ITYP = KTYP
+  ENDIF
 
 !  - 3.4 -  selection statisque par verticale et analyse par niveau
 
-        IQUOI = -2
+  IQUOI = -2
 
-        CALL CANEVA (IQUOI,ITYP,IGPTSK,Zxxx,
-     &               QDISTV(1,KTYP),PPECNIV,Ixx,Ixx,
-     &               PPRMIN,ZSTRET,ZLAT,ZLON,ZNIV(1),1,INBNIV,
-     &               IINMS(1),INBMS,NPREK(1,JJK),NBPREK(JJK),
-     &               INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR)
+  CALL CANEVA (IQUOI,ITYP,IGPTSK,Zxxx,&
+   &QDISTV(1,KTYP),PPECNIV,Ixx,Ixx,&
+   &PPRMIN,ZSTRET,ZLAT,ZLON,ZNIV(1),1,INBNIV,&
+   &IINMS(1),INBMS,NPREK(1,JJK),NBPREK(JJK),&
+   &INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR)
 
 !  - 3.5 -  calcul des residus et ecart-types analyses pour chaque wagon
 
- 308    DO JW = 1 , INWAG1(IPPXX)
-          IW     = IJW(JW,IPPXX)
-          I      = IADW(JW,IPPXX)
-          ZVAROB = POBS(I+NCMOER)**2 + POBS(I+NCMRER)**2
-          II     = IPOS(IW)
-          ZRAPPW = RMDI
+  308 DO JW = 1 , INWAG1(IPPXX)
+    IW     = IJW(JW,IPPXX)
+    I      = IADW(JW,IPPXX)
+    ZVAROB = POBS(I+NCMOER)**2 + POBS(I+NCMRER)**2
+    II     = IPOS(IW)
+    ZRAPPW = RMDI
 
-          IF ( JJK.EQ.NKDZ ) THEN
-            I2    = IPOS(INWAG1(JPPXDZ)+IW)
-            ZKZ   = ( QPOVZ(II,IGPTSK) + QPOVZ(I2,IGPTSK) ) * 0.5
-            ZVARAN=FSIGDZ(ZSIGA(II),ZSIGA(I2),ZNIV(II),ZNIV(I2),ZKZ)**2
-            ZRAPPW= ABS( ZRESA(II)-ZRESA(I2)-POBS(I+NCMOMF) )
-     &       / SQRT(ZVAROB+ZVARAN)
-            ZVAGUE= FSIGDZ(
-     &       POBS(I+NCMFGE), POBS(I+ICMBFL+ICMBRIL+NCMRBOE),
-     &       ZNIV(II), ZNIV(I2), ZKZ ) **2
-          ELSE
-            ZVARAN = ZSIGA(II)**2
-            ZRAPPW = ABS(ZRESA(II)-POBS(I+NCMOMF))/SQRT(ZVAROB+ZVARAN)
-            ZVAGUE = POBS(I+NCMFGE)**2
-          ENDIF
+    IF ( JJK == NKDZ ) THEN
+      I2    = IPOS(INWAG1(JPPXDZ)+IW)
+      ZKZ   = ( QPOVZ(II,IGPTSK) + QPOVZ(I2,IGPTSK) ) * _HALF_
+      ZVARAN=FSIGDZ(ZSIGA(II),ZSIGA(I2),ZNIV(II),ZNIV(I2),ZKZ)**2
+      ZRAPPW= ABS( ZRESA(II)-ZRESA(I2)-POBS(I+NCMOMF) )/ SQRT(ZVAROB+ZVARAN)
+      ZVAGUE= FSIGDZ(&
+       &POBS(I+NCMFGE), POBS(I+ICMBFL+ICMBRIL+NCMRBOE),&
+       &ZNIV(II), ZNIV(I2), ZKZ ) **2
+    ELSE
+      ZVARAN = ZSIGA(II)**2
+      ZRAPPW = ABS(ZRESA(II)-POBS(I+NCMOMF))/SQRT(ZVAROB+ZVARAN)
+      ZVAGUE = POBS(I+NCMFGE)**2
+    ENDIF
 
-          POBS(I+NCMFGC2) = ZRAPPW
+    POBS(I+NCMFGC2) = ZRAPPW
 
-          IF ( ZVARAN.GT.0.9*ZVAGUE ) THEN
-            IFLAGW(IW) = 0
-          ELSEIF ( ZRAPPW.LE.0.7*RCOEFK(KTYP,JJK) ) THEN
-            IFLAGW(IW) = 5
-          ELSEIF ( ZRAPPW.LE.RCOEFK(KTYP,JJK) ) THEN
-            IFLAGW(IW) = 3
-          ELSE
-            IFLAGW(IW) = 2
-          ENDIF
-        ENDDO
+    IF ( ZVARAN > 0.9_JPRB*ZVAGUE ) THEN
+      IFLAGW(IW) = 0
+    ELSEIF ( ZRAPPW <= 0.7_JPRB*RCOEFK(KTYP,JJK) ) THEN
+      IFLAGW(IW) = 5
+    ELSEIF ( ZRAPPW <= RCOEFK(KTYP,JJK) ) THEN
+      IFLAGW(IW) = 3
+    ELSE
+      IFLAGW(IW) = 2
+    ENDIF
+  ENDDO
 
-        IF ( JJK.EQ.NKZV .AND. IPPXX.EQ.JPPXZ ) THEN
-          IPPXX = JPPXU
-          GOTO 308
-        ELSEIF ( JJK.EQ.NKZV .AND. IPPXX.EQ.JPPXU ) THEN
-          IPPXX = JPPXV
-          GOTO 308
-        ENDIF
+  IF ( JJK == NKZV .AND. IPPXX == JPPXZ ) THEN
+    IPPXX = JPPXU
+    GOTO 308
+  ELSEIF ( JJK == NKZV .AND. IPPXX == JPPXU ) THEN
+    IPPXX = JPPXV
+    GOTO 308
+  ENDIF
 
-      ENDDO
+ENDDO
 
 !-----------------------------------------------------------------------
 ! - 4 -  Saisie du code controle de coherence spatiale
 !        ---------------------------------------------
 
-      DO JW = 1 , INLV
-        IJWFLG = ICMHLN + ICMBLN * (JW-1) + NCMFLG
-        IFLG   = INTREA(POBS(IJWFLG))
-        IFLAG  = 0
-        IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKCO)
-        IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKPC)
-        IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKPI)
-        IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKIN)
+DO JW = 1 , INLV
+  IJWFLG = ICMHLN + ICMBLN * (JW-1) + NCMFLG
+  IFLG   = INTREA(POBS(IJWFLG))
+  IFLAG  = 0
+  IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKCO)
+  IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKPC)
+  IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKPI)
+  IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKIN)
 
-        IF ( IFLAGW(JW).EQ.0 ) THEN
-          IBP = NCQKIN
-        ELSEIF ( IFLAGW(JW).EQ.5 ) THEN
-          IBP = NCQKCO
-        ELSEIF ( IFLAGW(JW).EQ.3 ) THEN
-          IBP = NCQKPC
-        ELSEIF ( IFLAGW(JW).EQ.2 ) THEN
-          IBP = NCQKPI
-        ELSE
-          CYCLE
-        ENDIF
+  IF ( IFLAGW(JW) == 0 ) THEN
+    IBP = NCQKIN
+  ELSEIF ( IFLAGW(JW) == 5 ) THEN
+    IBP = NCQKCO
+  ELSEIF ( IFLAGW(JW) == 3 ) THEN
+    IBP = NCQKPC
+  ELSEIF ( IFLAGW(JW) == 2 ) THEN
+    IBP = NCQKPI
+  ELSE
+    CYCLE
+  ENDIF
 
-        IFLAG = 1
-        IFLG  = KBIT1OU0(IFLG,IFLAG,IBP)
+  IFLAG = 1
+  IFLG  = KBIT1OU0(IFLG,IFLAG,IBP)
 
-        POBS(IJWFLG) = REAINT(IFLG)
-      ENDDO
+  POBS(IJWFLG) = REAINT(IFLG)
+ENDDO
 
 !-----------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CARNAK
+RETURN
+END SUBROUTINE CARNAK

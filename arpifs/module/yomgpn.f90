@@ -1,13 +1,17 @@
-      MODULE YOMGPN
-
-      IMPLICIT NONE
-      SAVE
+MODULE YOMGPN
 
 
-      REAL,ALLOCATABLE:: GPNAUX(:,:) 
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
+
+
+REAL_B,ALLOCATABLE:: GPNAUX(:,:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGPN
+END MODULE YOMGPN

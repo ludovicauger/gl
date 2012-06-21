@@ -1,4 +1,4 @@
-      SUBROUTINE SUCMABTD
+SUBROUTINE SUCMABTD
 
 !**** SUBROUTINE SUCMABTD - CMA OBS./CODE TYPE DEPENDENT BODY ENTRY
 !                           FORMAT
@@ -33,34 +33,41 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
-      USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,
-     &            NCMTELID ,NCMTETII ,NCMTELTI ,NCMTELNI ,NCMPILID ,
-     &            NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,
-     &            NCMTORDE ,NCMTORBA ,NCM1DVCA ,NCMTORDEA,
-     &            NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,NCMSSCCF ,NCMSSCBW ,
-     &            NCMSSANP ,
-     &            NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,
-     &            NCMSCIRF ,NCMSCIRS ,NCMSCDIS
-      USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,
-     &            NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,
-     &            NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,
-     &            NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,
-     &            NRARCT
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMCMA   , ONLY : NMXOTP   ,NMXOCT
+USE YOMCMBDY , ONLY : NCMTBLN  ,NCMTBLNI ,NCMDEV2  ,NCMSYPC  ,&
+            &NCMTELID ,NCMTETII ,NCMTELTI ,NCMTELNI ,NCMPILID ,&
+            &NCMPITII ,NCMPILTI ,NCMPILNI ,NCMTORB  ,NCM1DVC  ,&
+            &NCMTORDE ,NCMTORBA ,NCM1DVCA ,NCMTORDEA,&
+            &NCMSSRB  ,NCMS1DVC ,NCMSSRDE ,NCMSSCCF ,NCMSSCBW ,&
+            &NCMSSANP ,&
+            &NCMSCBAA ,NCMSCBIA ,NCMSCKP  ,&
+            &NCMSCIRF ,NCMSCIRS ,NCMSCDIS
+USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
+            &NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
+            &NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
+            &NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NRARAD   ,&
+            &NRARCT
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JSET, JSET1, JSET2
+
+
 !*
 
 !        0.       PRESET
 !                 ------
 
-      DO JSET1 = 1 , NMXOTP
-        DO JSET2 = 1 , NMXOCT
-          NCMTBLN (JSET2,JSET1) = 0
-          NCMTBLNI(JSET2,JSET1) = 0
-          NCMDEV2 (JSET2,JSET1) = 0
-        ENDDO
-      ENDDO
+DO JSET1 = 1 , NMXOTP
+  DO JSET2 = 1 , NMXOCT
+    NCMTBLN (JSET2,JSET1) = 0
+    NCMTBLNI(JSET2,JSET1) = 0
+    NCMDEV2 (JSET2,JSET1) = 0
+  ENDDO
+ENDDO
 !*
 !-----------------------------------------------------------------------
 
@@ -73,23 +80,23 @@
 
 !*          1.0   BODY LEN.
 
-      DO JSET = 1 , NSYNCT
-        NCMTBLN (JSET,NSYNOP) = 2
-        NCMTBLNI(JSET,NSYNOP) = 2
-      ENDDO
+DO JSET = 1 , NSYNCT
+  NCMTBLN (JSET,NSYNOP) = 2
+  NCMTBLNI(JSET,NSYNOP) = 2
+ENDDO
 
 !*          1.1   INTEGER PART
 
 
 !*          1.1.1 DATUM EVENTS (PART 2)
 
-      DO JSET = 1 , NSYNCT
-        NCMDEV2(JSET,NSYNOP) = 1
-      ENDDO
+DO JSET = 1 , NSYNCT
+  NCMDEV2(JSET,NSYNOP) = 1
+ENDDO
 
 !*          1.1.2 PRESSURE CODE
 
-      NCMSYPC  = 2
+NCMSYPC  = 2
 
 !*          1.2   REAL PART
 
@@ -104,19 +111,19 @@
 
 !*          2.0   BODY LEN.
 
-      DO JSET = 1 , NAIRCT
-        NCMTBLN (JSET,NAIREP) = 1
-        NCMTBLNI(JSET,NAIREP) = 1
-      ENDDO
+DO JSET = 1 , NAIRCT
+  NCMTBLN (JSET,NAIREP) = 1
+  NCMTBLNI(JSET,NAIREP) = 1
+ENDDO
 
 !*          2.1   INTEGER PART
 
 
 !*          2.1.1 DATUM EVENTS (PART 2)
 
-      DO JSET = 1 , NAIRCT
-        NCMDEV2(JSET,NAIREP) = 1
-      ENDDO
+DO JSET = 1 , NAIRCT
+  NCMDEV2(JSET,NAIREP) = 1
+ENDDO
 
 !*          2.2   REAL PART
 
@@ -131,19 +138,19 @@
 
 !*          3.0   BODY LEN.
 
-      DO JSET = 1 , NSABCT
-        NCMTBLN (JSET,NSATOB) = 1
-        NCMTBLNI(JSET,NSATOB) = 1
-      ENDDO
+DO JSET = 1 , NSABCT
+  NCMTBLN (JSET,NSATOB) = 1
+  NCMTBLNI(JSET,NSATOB) = 1
+ENDDO
 
 !*          3.1   INTEGER PART
 
 
 !*          3.1.1  DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NSABCT
-        NCMDEV2(JSET,NSATOB) = 1
-      ENDDO
+DO JSET = 1 , NSABCT
+  NCMDEV2(JSET,NSATOB) = 1
+ENDDO
 
 !*          3.2   REAL PART
 
@@ -158,19 +165,19 @@
 
 !*          4.0   BODY LEN.
 
-      DO JSET = 1 , NDRICT
-        NCMTBLN (JSET,NDRIBU) = 1
-        NCMTBLNI(JSET,NDRIBU) = 1
-      ENDDO
+DO JSET = 1 , NDRICT
+  NCMTBLN (JSET,NDRIBU) = 1
+  NCMTBLNI(JSET,NDRIBU) = 1
+ENDDO
 
 !*          4.1   INTEGER PART
 
 
 !*          4.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NDRICT
-        NCMDEV2(JSET,NDRIBU) = 1
-      ENDDO
+DO JSET = 1 , NDRICT
+  NCMDEV2(JSET,NDRIBU) = 1
+ENDDO
 
 !*          4.2   REAL PART
 
@@ -189,38 +196,38 @@
 
 !*          5.0   BODY LEN.
 
-      DO JSET = 1 , NTEMCT
-        NCMTBLN (JSET,NTEMP ) = 5
-        NCMTBLNI(JSET,NTEMP ) = 2
-      ENDDO
+DO JSET = 1 , NTEMCT
+  NCMTBLN (JSET,NTEMP ) = 5
+  NCMTBLNI(JSET,NTEMP ) = 2
+ENDDO
 
 !*          5.1   INTEGER PART
 
 
 !*          5.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NTEMCT
-        NCMDEV2(JSET,NTEMP ) = 1
-      ENDDO
+DO JSET = 1 , NTEMCT
+  NCMDEV2(JSET,NTEMP ) = 1
+ENDDO
 
 !*          5.1.2 LEVEL ID.
 
-      NCMTELID = 2
+NCMTELID = 2
 
 !*          5.2   REAL PART
 
 
 !*          5.2.1 TIME INCREMENT
 
-      NCMTETII = 3
+NCMTETII = 3
 
 !*          5.2.2 LATITUDE INCREMENT
 
-      NCMTELTI = 4
+NCMTELTI = 4
 
 !*          5.2.3 LONGITUDE INCREMENT
 
-      NCMTELNI = 5
+NCMTELNI = 5
 !*
 !-----------------------------------------------------------------------
 
@@ -236,38 +243,38 @@
 
 !*          6.0   BODY LEN.
 
-      DO JSET = 1 , NPILCT
-        NCMTBLN (JSET,NPILOT) = 5
-        NCMTBLNI(JSET,NPILOT) = 2
-      ENDDO
+DO JSET = 1 , NPILCT
+  NCMTBLN (JSET,NPILOT) = 5
+  NCMTBLNI(JSET,NPILOT) = 2
+ENDDO
 
 !*          6.1   INTEGER PART
 
 
 !*          6.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NPILCT
-        NCMDEV2(JSET,NPILOT) = 1
-      ENDDO
+DO JSET = 1 , NPILCT
+  NCMDEV2(JSET,NPILOT) = 1
+ENDDO
 
 !*          6.1.2 LEVEL ID.
 
-      NCMPILID = 2
+NCMPILID = 2
 
 !*          6.2   REAL PART
 
 
 !*          6.2.1 TIME INCREMENT
 
-      NCMPITII = 3
+NCMPITII = 3
 
 !*          6.2.2 LATITUDE INCREMENT
 
-      NCMPILTI = 4
+NCMPILTI = 4
 
 !*          6.2.3 LONGITUDE INCREMENT
 
-      NCMPILNI = 5
+NCMPILNI = 5
 !*
 !-----------------------------------------------------------------------
 
@@ -295,19 +302,19 @@
 
 !*          7.1.1 BODY LEN.
 
-      DO JSET = 1 , NSAMCT
-        NCMTBLN (JSET,NSATEM) = 1
-        NCMTBLNI(JSET,NSATEM) = 1
-      ENDDO
+DO JSET = 1 , NSAMCT
+  NCMTBLN (JSET,NSATEM) = 1
+  NCMTBLNI(JSET,NSATEM) = 1
+ENDDO
 
 !*          7.1.2 INTEGER PART
 
 
 !*          7.1.2.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NSAMCT
-        NCMDEV2(JSET,NSATEM) = 1
-      ENDDO
+DO JSET = 1 , NSAMCT
+  NCMDEV2(JSET,NSATEM) = 1
+ENDDO
 
 !*          7.1.3 REAL PART
 
@@ -322,33 +329,33 @@
 
 !*          7.2.1 BODY LEN.
 
-      NCMTBLN (   9,NSATEM) = 4
-      NCMTBLNI(   9,NSATEM) = 1
-      NCMTBLN (  10,NSATEM) = 4
-      NCMTBLNI(  10,NSATEM) = 1
+NCMTBLN (   9,NSATEM) = 4
+NCMTBLNI(   9,NSATEM) = 1
+NCMTBLN (  10,NSATEM) = 4
+NCMTBLNI(  10,NSATEM) = 1
 
 !*          7.2.2 INTEGER PART
 
 
 !*          7.2.2.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      NCMDEV2(   9,NSATEM) = 1
-      NCMDEV2(  10,NSATEM) = 1
+NCMDEV2(   9,NSATEM) = 1
+NCMDEV2(  10,NSATEM) = 1
 
 !*          7.2.3 REAL PART
 
 
 !*          7.2.3.1 RADIANCE BIAS CORRECTION
 
-      NCMTORB  = 2
+NCMTORB  = 2
 
 !*          7.2.3.2 1D VAR RADIANCE COST
 
-      NCM1DVC  = 3
+NCM1DVC  = 3
 
 !*          7.2.3.3 RADIANCE DEPARTURE
 
-      NCMTORDE = 4
+NCMTORDE = 4
 
 !*          7.3   SATEM (LEVEL-1C RADIANCE)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
@@ -360,30 +367,30 @@
 
 !*          7.3.1 BODY LEN.
 
-      NCMTBLN (   8,NSATEM) = 4
-      NCMTBLNI(   8,NSATEM) = 1
+NCMTBLN (   8,NSATEM) = 4
+NCMTBLNI(   8,NSATEM) = 1
 
 !*          7.3.2 INTEGER PART
 
 
 !*          7.3.2.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      NCMDEV2(   8,NSATEM) = 1
+NCMDEV2(   8,NSATEM) = 1
 
 !*          7.3.3 REAL PART
 
 
 !*          7.3.3.1 RADIANCE BIAS CORRECTION
 
-      NCMTORBA = 2
+NCMTORBA = 2
 
 !*          7.3.3.2 1D VAR RADIANCE COST
 
-      NCM1DVCA = 3
+NCM1DVCA = 3
 
 !*          7.3.3.3 RADIANCE DEPARTURE
 
-      NCMTORDEA= 4
+NCMTORDEA= 4
 
 !*          7.4   SATEM (SSMI/TRMM)
 !                 AT THE MOMENT THERE ARE 4 ENTRIES:
@@ -398,42 +405,42 @@
 
 !*          7.4.1 BODY LEN.
 
-      NCMTBLN (  11,NSATEM) = 7
-      NCMTBLNI(  11,NSATEM) = 1
+NCMTBLN (  11,NSATEM) = 7
+NCMTBLNI(  11,NSATEM) = 1
 
 !*          7.4.2 INTEGER PART
 
 
 !*          7.4.2.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      NCMDEV2(  11,NSATEM) = 1
+NCMDEV2(  11,NSATEM) = 1
 
 !*          7.4.3 REAL PART
 
 
 !*          7.4.3.1 RADIANCE BIAS CORRECTION
 
-      NCMSSRB  = 2
+NCMSSRB  = 2
 
 !*          7.4.3.2 1D VAR RADIANCE COST
 
-      NCMS1DVC = 3
+NCMS1DVC = 3
 
 !*          7.4.3.3 RADIANCE DEPARTURE
 
-      NCMSSRDE = 4
+NCMSSRDE = 4
 
 !*          7.4.3.4 CHANNEL CENTRE FREQUENCY
 
-      NCMSSCCF = 5
+NCMSSCCF = 5
 
 !*          7.4.3.5 CHANNEL BAND WIDTH
 
-      NCMSSCBW = 6
+NCMSSCBW = 6
 
 !*          7.4.3.6 ANTENNA POLARISATION
 
-      NCMSSANP = 7
+NCMSSANP = 7
 !*
 !-----------------------------------------------------------------------
 
@@ -445,19 +452,19 @@
 
 !*          8.0   BODY LEN.
 
-      DO JSET = 1 , NPAOCT
-        NCMTBLN (JSET,NPAOB ) = 1
-        NCMTBLNI(JSET,NPAOB ) = 1
-      ENDDO
+DO JSET = 1 , NPAOCT
+  NCMTBLN (JSET,NPAOB ) = 1
+  NCMTBLNI(JSET,NPAOB ) = 1
+ENDDO
 
 !*          8.1   INTEGER PART
 
 
 !*          8.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NPAOCT
-        NCMDEV2(JSET,NPAOB ) = 1
-      ENDDO
+DO JSET = 1 , NPAOCT
+  NCMDEV2(JSET,NPAOB ) = 1
+ENDDO
 
 !*          8.2   REAL PART
 
@@ -478,46 +485,46 @@
 
 !*          8.0   BODY LEN.
 
-      DO JSET = 1 , NSCACT
-        NCMTBLN (JSET,NSCATT) = 7
-        NCMTBLNI(JSET,NSCATT) = 1
-      ENDDO
+DO JSET = 1 , NSCACT
+  NCMTBLN (JSET,NSCATT) = 7
+  NCMTBLNI(JSET,NSCATT) = 1
+ENDDO
 
 !*          9.1   INTEGER PART
 
 
 !*          9.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NSCACT
-        NCMDEV2(JSET,NSCATT) = 1
-      ENDDO
+DO JSET = 1 , NSCACT
+  NCMDEV2(JSET,NSCATT) = 1
+ENDDO
 
 !*          9.2   REAL PART
 
 
 !*          9.2.1 BEAM AZIMUTH ANGLE
 
-      NCMSCBAA = 2
+NCMSCBAA = 2
 
 !*          9.2.2 BEAM INCIDENCE ANGLE
 
-      NCMSCBIA = 3
+NCMSCBIA = 3
 
 !*          9.2.3 Kp (INSTRUMENT NOISE)
 
-      NCMSCKP  = 4
+NCMSCKP  = 4
 
 !*          9.2.4 INVERSION RESIDUAL OF FIRST SOLUTION
 
-      NCMSCIRF = 5
+NCMSCIRF = 5
 
 !*          9.2.5 INVERSION RESIDUAL OF SECOND SOLUTION
 
-      NCMSCIRS = 6
+NCMSCIRS = 6
 
 !*          9.2.6 DIRECTIONAL SKILL
 
-      NCMSCDIS = 7
+NCMSCDIS = 7
 !*
 !-----------------------------------------------------------------------
 
@@ -529,19 +536,19 @@
 
 !*          10.0  BODY LEN.
 
-      DO JSET = 1 , NRARCT
-        NCMTBLN (JSET,NRARAD) = 1
-        NCMTBLNI(JSET,NRARAD) = 1
-      ENDDO
+DO JSET = 1 , NRARCT
+  NCMTBLN (JSET,NRARAD) = 1
+  NCMTBLNI(JSET,NRARAD) = 1
+ENDDO
 
 !*          10.1  INTEGER PART
 
 
 !*          10.1.1 DATUM EVENTS (PART 2) WORD POSITION 
 
-      DO JSET = 1 , NRARCT
-        NCMDEV2(JSET,NRARAD) = 1
-      ENDDO
+DO JSET = 1 , NRARCT
+  NCMDEV2(JSET,NRARAD) = 1
+ENDDO
 
 !*          10.2  REAL PART
 
@@ -551,12 +558,12 @@
 !        11.      PACKED INFO. FORMAT
 !                 -------------------
 
-      CALL SUCMBDTP
+CALL SUCMBDTP
 !*
 !-----------------------------------------------------------------------
 
 !        12.      RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE SUCMABTD
+RETURN
+END SUBROUTINE SUCMABTD

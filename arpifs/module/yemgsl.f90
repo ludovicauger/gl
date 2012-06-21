@@ -1,21 +1,25 @@
-      MODULE YEMGSL
+MODULE YEMGSL
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 
 !----- Comdeck YEMGSL  *** FOR SEMI-LAGRANGIAN
 
-      REAL RIPORE 
-      REAL RJPORE 
-      REAL REGPK 
-      REAL RNOBILE 
-      REAL RLON0R 
-      REAL REBETA 
-      REAL RHSUD 
-      REAL RMERCAT 
-      REAL RESBETA 
-      REAL RECBETA 
+REAL_B :: RIPORE
+REAL_B :: RJPORE
+REAL_B :: REGPK
+REAL_B :: RNOBILE
+REAL_B :: RLON0R
+REAL_B :: REBETA
+REAL_B :: RHSUD
+REAL_B :: RMERCAT
+REAL_B :: RESBETA
+REAL_B :: RECBETA
 
 !      FOR EFFICIENT REVERSE PROJECTION    
 !     ---------------------------------------
@@ -37,4 +41,4 @@
 !              x * RMERCAT = lon - lon0
 !              y * RMERCAT = - ln(cos(phi)/(1.+sin(phi)))
 
-      END MODULE YEMGSL
+END MODULE YEMGSL

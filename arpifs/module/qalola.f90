@@ -1,9 +1,13 @@
-      MODULE QALOLA
+MODULE QALOLA
 
-      USE QAPABO
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE QAPABO
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****----------------------------------------------------------------
 !****  CD QALOLA : Definition en latitude/longitude des boites d'obs.
@@ -14,7 +18,7 @@
 !***  RLAB   : latitudes des bords nord des boites geographiques
 !***  RLOB   : longitudes des bords ouest des boites geographiques
 !***-----------------------------------------------------------------
-      REAL RLAB(JPBNLB) 
-      REAL RLOB(JPBNLP) 
+REAL_B :: RLAB(JPBNLB)
+REAL_B :: RLOB(JPBNLP)
 
-      END MODULE QALOLA
+END MODULE QALOLA

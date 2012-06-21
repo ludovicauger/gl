@@ -1,4 +1,4 @@
-      SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
+SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
 
 !**** *GPTET* - COMPUTES POTENTIAL TEMPERATURE
 
@@ -48,30 +48,49 @@
 !        K. YESSAD (METEO-FRANCE CNRM/GMAP) 03/03/1992.
 !     ------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RATM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RATM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
 !     INPUT:
-      REAL PRESF(KPROMA,KFLEV)
-      REAL PT(KPROMA,KFLEV)
-      REAL PKAP(KPROMA,KFLEV)
+REAL_B :: PRESF(KPROMA,KFLEV)
+REAL_B :: PT(KPROMA,KFLEV)
+REAL_B :: PKAP(KPROMA,KFLEV)
 !     OUTPUT
-      REAL PTETA(KPROMA,KFLEV)
+REAL_B :: PTETA(KPROMA,KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZUSRATM
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES POTENTIAL TEMPERATURE.
 !              -------------------------------
 
-      ZUSRATM=1./RATM
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PTETA(JROF,JLEV)=
-     &     +PT(JROF,JLEV)*(PRESF(JROF,JLEV)*ZUSRATM)**(-PKAP(JROF,JLEV))
-        ENDDO
-      ENDDO
+ZUSRATM=_ONE_/RATM
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    PTETA(JROF,JLEV)=&
+     &+PT(JROF,JLEV)*(PRESF(JROF,JLEV)*ZUSRATM)**(-PKAP(JROF,JLEV))
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GPTET
+RETURN
+END SUBROUTINE GPTET

@@ -1,4 +1,4 @@
-      SUBROUTINE FINOSIMF(CDRUN,KSLOT)
+SUBROUTINE FINOSIMF(CDRUN,KSLOT)
 
 !**** SUBROUTINE FINOSIMF - FINISH PROCESSING OUTPUT SIM. OBS. FILE
 
@@ -32,44 +32,56 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CSIMUIO
-      USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE YOMCIOD  , ONLY : CSIMUIO
+USE YOMIOD   , ONLY : NOUT     ,NSIMUIO  ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             FINISH PROCESSING INPUT SIM. OBS. FILE
 !                       --------------------------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE FINOSIMF'')')
-      WRITE(NOUT,'('' FINISH OFF OUTPUT SIM. OBS. FILE PROCESSING'')')
+WRITE(NOUT,'(''0SUBROUTINE FINOSIMF'')')
+WRITE(NOUT,'('' FINISH OFF OUTPUT SIM. OBS. FILE PROCESSING'')')
 
 !*          1.1         CLOSE THE UNIT
 
-      IUNIT    = NSIMUIO(KSLOT)
-      CLUNIT   = CSIMUIO(KSLOT)
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP(31)
-      CLFILEN  = 'ORDINARY'
-      IFILETYP = NFILETYP( 2)
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
+IUNIT    = NSIMUIO(KSLOT)
+CLUNIT   = CSIMUIO(KSLOT)
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNITS   = 0
+IORQTYP  = NIORQTYP(31)
+CLFILEN  = 'ORDINARY'
+IFILETYP = NFILETYP( 2)
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE FINOSIMF
+RETURN
+END SUBROUTINE FINOSIMF

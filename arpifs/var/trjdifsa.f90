@@ -1,4 +1,4 @@
-      SUBROUTINE TRJDIFSA
+SUBROUTINE TRJDIFSA
 
 !**** *TRJDIFSA* - CALCULATE DIFFERENCE FIELDS IN SPECTRAL SPACE
 
@@ -38,7 +38,11 @@
 !        Modified : 96-02-20 L. Isaksen - Adapted for Message Passing
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
@@ -65,5 +69,5 @@
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE TRJDIFSA
+RETURN
+END SUBROUTINE TRJDIFSA

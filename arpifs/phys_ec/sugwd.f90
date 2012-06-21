@@ -1,4 +1,4 @@
-      SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
+SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 
 !**** *SUGWD* INITIALIZE COMMON YOEGWD CONTROLLING GRAVITY WAVE DRAG
 
@@ -43,48 +43,64 @@
 !        ORIGINAL : 90-01-01       ALSO : 95-01-20
 !     ------------------------------------------------------------------
 
-      USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,GVCRIT   ,
-     &            GKDRAG   ,GKWAKE   ,GHMAX    ,GRAHILO  ,GSIGCR   ,
-     &            GSSEC    ,GTSEC    ,GVSEC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,GVCRIT   ,&
+            &GKDRAG   ,GKWAKE   ,GHMAX    ,GRAHILO  ,GSIGCR   ,&
+            &GSSEC    ,GTSEC    ,GVSEC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KULOUT
+
+
 
 !      ----------------------------------------------------------------
 
-      REAL PVAH(KLEV+1),PVBH(KLEV+1)
+REAL_B :: PVAH(KLEV+1),PVBH(KLEV+1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZPM1R, ZPR, ZSIGT
+
 
 !*       1.    SET THE VALUES OF THE PARAMETERS
 !              --------------------------------
 
 
-      GHMAX=10000.
+GHMAX=10000._JPRB
 
-      ZSIGT=0.94
-      ZPR  =80000.
+ZSIGT=0.94_JPRB
+ZPR  =80000._JPRB
 
 !  As a security measure when running with few levels,
 !  we force NKTOPG=KLEV to make sure it is defined
 
-      NKTOPG=KLEV
+NKTOPG=KLEV
 
-      DO JK=KLEV,1,-1
-        ZPM1R=0.5*(PVAH(JK)+PVAH(JK+1)+
-     &   ZPR*(PVBH(JK)+PVBH(JK+1)))
-        IF((ZPM1R/ZPR).GE.ZSIGT)THEN
-          NKTOPG=JK
-        ENDIF
-      ENDDO
+DO JK=KLEV,1,-1
+  ZPM1R=_HALF_*(PVAH(JK)+PVAH(JK+1)+ZPR*(PVBH(JK)+PVBH(JK+1)))
+  IF((ZPM1R/ZPR) >= ZSIGT)THEN
+    NKTOPG=JK
+  ENDIF
+ENDDO
 
-      GSIGCR=0.80
+GSIGCR=0.80_JPRB
 
-      GKDRAG =0.3
-      GKWAKE =1.0
+GKDRAG =0.3_JPRB
+GKWAKE =_ONE_
 
-      GRCRIT =0.25
-      GFRCRIT=0.5
+GRCRIT =0.25_JPRB
+GFRCRIT=_HALF_
 
-      GRAHILO=1.
-      GVCRIT =0.0
+GRAHILO=_ONE_
+GVCRIT =_ZERO_
 
 
 !      ----------------------------------------------------------------
@@ -93,12 +109,12 @@
 !              ---------------------------------
 
 
-      GVSEC=0.10
-      GSSEC=1.E-12
+GVSEC=0.10_JPRB
+GSSEC=1.E-12_JPRB
 
-      GTSEC=1.E-07
+GTSEC=1.E-07_JPRB
 
 !      ----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUGWD
+RETURN
+END SUBROUTINE SUGWD

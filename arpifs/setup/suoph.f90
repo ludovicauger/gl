@@ -1,34 +1,35 @@
-      SUBROUTINE SUOPH
+SUBROUTINE SUOPH
 
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NSMAX    ,
-     &            NS3D     ,NS2D     ,NTCMAX   ,NFGPUA
-      USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,
-     &            NSTOP    ,LFDBOP   ,LARPEGEF ,LMESSP   ,LRETC    ,
-     &            LWRTC
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCST   , ONLY : RDAY
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,
-     &            CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,
-     &            CFNGR    ,CFNIN    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,
-     &            CFNPT0   ,CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,
-     &            CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,
-     &            CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,
-     &            CFNSKFY  ,CFNSKFZ  ,CFNTC    ,CTCCA    ,LINC     ,
-     &            NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS
-      USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NMENG    ,VALH     ,
-     &            VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
-      USE YOMLEG   , ONLY : RMU
-      USE YOMLUN   , ONLY : NULNAM   ,NULERR
-      USE YOMGRB   , ONLY : NTOTENS
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMDPHY  , ONLY : NGP
-      USE YOMCFU   , ONLY : NFDCFU
-      USE YOMXFU   , ONLY : NFDXFU
-      USE YOMFPC   , ONLY : NFP3DF   ,NFP2DF  ,NFPPHY   ,NFPCFU   ,
-     &            NFPXFU
-      USE YOMFPG   , ONLY : NFPLEV
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NSMAX    ,&
+            &NS3D     ,NS2D     ,NTCMAX   ,NFGPUA
+USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,&
+            &NSTOP    ,LFDBOP   ,LARPEGEF ,LMESSP   ,LRETC    ,&
+            &LWRTC
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCST   , ONLY : RDAY
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
+            &CFNIGG   ,CFNPL    ,CNMCA    ,CFNRF    ,CFNAN    ,&
+            &CFNGR    ,CFNIN    ,CFNFUN   ,CFNSNC   ,CFNIT0   ,&
+            &CFNPT0   ,CFNHWF   ,CFNOPA   ,CFNDEP   ,CFNGSH   ,&
+            &CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
+            &CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
+            &CFNSKFY  ,CFNSKFZ  ,CFNTC    ,CTCCA    ,LINC     ,&
+            &NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS
+USE YOMGEM   , ONLY : NLOENG   ,NMENTC   ,NMENG    ,VALH     ,&
+            &VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+USE YOMLEG   , ONLY : RMU
+USE YOMLUN   , ONLY : NULNAM   ,NULERR
+USE YOMGRB   , ONLY : NTOTENS
+USE YOMDYN   , ONLY : TSTEP
+USE YOMDPHY  , ONLY : NGP
+USE YOMCFU   , ONLY : NFDCFU
+USE YOMXFU   , ONLY : NFDXFU
+USE YOMFPC   , ONLY : NFP3DF   ,NFP2DF  ,NFPPHY   ,NFPCFU   ,NFPXFU
+USE YOMFPG   , ONLY : NFPLEV
 
 #ifdef DOC
 
@@ -86,11 +87,29 @@
 !         - removal of LLPOLE, LLPOLE1 and these variables in CALL SUFRAME.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: IINITFDB
+INTEGER_M, EXTERNAL :: IOPENFDB
+INTEGER_M, EXTERNAL :: ISETVALFDB
+
+
 #include "namoph.h"
 
-      CHARACTER CLDATE*8,CLTIME*2,CLFDB*3
-      INTEGER ILMO(12)
+CHARACTER CLDATE*8,CLTIME*2,CLFDB*3
+INTEGER_M :: ILMO(12)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ID1, IDAYINC, IDD, IDMOPL, IIDMOPL, IINBCSP,&
+             &IINBPDG, IINDAT, IINGRIB, IIPUILA, IISTRON, &
+             &IM1, IMM, INBCSP, INBPDG, INGRIB, IPUILA, &
+             &ISECRUN, ISSSSS, ISTAT, ISTRON, IYYYY, IYYYY1
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGARD
+
 
 #include "fcttim.h"
 
@@ -99,28 +118,28 @@
 !*       1.    SET FILE NAME FORMATS
 !              ---------------------
 
-      IF(LARPEGEF) THEN
-        IF (.NOT.LMESSP) THEN
-          MAXFIELD=1
-        ELSE
-          MAXFIELD=MAX(NS3D+NFGPUA,NFP3DF)*MAX(NFLEVG,NFPLEV)
-     &            +MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)
-     &            +MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
-          CALL SUARPIO(1)
-        ENDIF
-      ENDIF
+IF(LARPEGEF) THEN
+  IF (.NOT.LMESSP) THEN
+    MAXFIELD=1
+  ELSE
+    MAXFIELD=MAX(NS3D+NFGPUA,NFP3DF)*MAX(NFLEVG,NFPLEV)&
+     &+MAX(NS2D,NFP2DF)  +MAX(NGP,NFPPHY)&
+     &+MAX(NFDCFU,NFPCFU)+MAX(NFDXFU,NFPXFU)
+    CALL SUARPIO(1)
+  ENDIF
+ENDIF
 
 !*       1.1  WORK FILES AND DIAGNOSTIC OUTPUT
-      NLPATH=INDEX(CFPATH,' ')-1
-      CFNSH  =CFPATH(1:NLPATH)//CNMEXP(1:4)//'0000'//'   '
-      CFNTLSH='ICMTL'//CNMEXP(1:4)//'0000'//'   '
-      CFNGG  ='ICMGG'//CNMEXP(1:4)//'0000'//'   '
-      CFNRF  ='ICMRF'//CNMEXP(1:4)//'0000'//'   '
-      CFNFUN ='ICMCF'//CNMEXP(1:4)//'0000'//'   '
-      CFNSNC ='ICMSC'//CNMEXP(1:4)//'0000'//'   '
-      CFNIT0 ='ICMD0'//CNMEXP(1:4)//'0000'//'   '
-      CFNPT0 ='ICMS0'//CNMEXP(1:4)//'0000'//'   '
-      CFNOPA ='ECMWF'//CNMEXP(1:4)//'0000'//'   '
+NLPATH=INDEX(CFPATH,' ')-1
+CFNSH  =CFPATH(1:NLPATH)//CNMEXP(1:4)//'0000'//'   '
+CFNTLSH='ICMTL'//CNMEXP(1:4)//'0000'//'   '
+CFNGG  ='ICMGG'//CNMEXP(1:4)//'0000'//'   '
+CFNRF  ='ICMRF'//CNMEXP(1:4)//'0000'//'   '
+CFNFUN ='ICMCF'//CNMEXP(1:4)//'0000'//'   '
+CFNSNC ='ICMSC'//CNMEXP(1:4)//'0000'//'   '
+CFNIT0 ='ICMD0'//CNMEXP(1:4)//'0000'//'   '
+CFNPT0 ='ICMS0'//CNMEXP(1:4)//'0000'//'   '
+CFNOPA ='ECMWF'//CNMEXP(1:4)//'0000'//'   '
 
 !*       1.2  DIAGNOSTIC OUTPUT FILE NAMES
 !*            PX: PRESSURE LEVEL, CONTROL VARIABLE
@@ -129,82 +148,81 @@
 !*            MD: MODEL LEVEL, DEPARTURES (for 151)
 !*            MB: MODEL LEVEL, RANDOM BACKGROUND VECTOR
 !*            ME: MODEL LEVEL, (SCALED) EIGENVECTOR OF THE HESSIAN
-      CFNPL ='PX'//CNMEXP(1:4)//'000'//'+'//'0000'
-      CFNAN ='MX'//CNMEXP(1:4)//'000'//'+'//'0000'
-      CFNGR ='MG'//CNMEXP(1:4)//'000'//'+'//'0000'
-      CFNIN ='MI'//CNMEXP(1:4)//'000'//'+'//'0000'
-      CFNDEP='MD'//CNMEXP(1:4)//'000'//'+'//'0000'
-      CFNBGV='MB'//CNMEXP(1:4)//'000'
-      CFNCGL='ME'//CNMEXP(1:4)//'000'
-      CFNSKFY='MY'//CNMEXP(1:4)//'000'
-      CFNSKFZ='MZ'//CNMEXP(1:4)//'000'
+CFNPL ='PX'//CNMEXP(1:4)//'000'//'+'//'0000'
+CFNAN ='MX'//CNMEXP(1:4)//'000'//'+'//'0000'
+CFNGR ='MG'//CNMEXP(1:4)//'000'//'+'//'0000'
+CFNIN ='MI'//CNMEXP(1:4)//'000'//'+'//'0000'
+CFNDEP='MD'//CNMEXP(1:4)//'000'//'+'//'0000'
+CFNBGV='MB'//CNMEXP(1:4)//'000'
+CFNCGL='ME'//CNMEXP(1:4)//'000'
+CFNSKFY='MY'//CNMEXP(1:4)//'000'
+CFNSKFZ='MZ'//CNMEXP(1:4)//'000'
 
 !*       1.3 TRANSMISSION COEFFICIENTS FILE NAME
 !*
-      CFNTC='ICMRC'//CNMEXP(1:4)//'0000'//'   '
+CFNTC='ICMRC'//CNMEXP(1:4)//'0000'//'   '
 
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE INITIAL DATA UNITS.
 !              ----------------------------
-      CFNISH='ICMSH'//CNMEXP(1:4)//'INIT'//'   '
-      CFNIGG='ICMGG'//CNMEXP(1:4)//'INIT'//'   '
-      CFNGSH='ICMSH'//CNMEXP(1:4)//'IMIN'//'   '
-      CFNGGG='ICMGG'//CNMEXP(1:4)//'IMIN'//'   '
-      CFNDDH='DHFTT'//CNMEXP(1:4)//'IMIN'//'   '
-      CFNBS ='ICMSH'//CNMEXP(1:4)//'BIAS'//'   '
-      CFANS ='ICMSH'//CNMEXP(1:4)//'SURF'//'   '
+CFNISH='ICMSH'//CNMEXP(1:4)//'INIT'//'   '
+CFNIGG='ICMGG'//CNMEXP(1:4)//'INIT'//'   '
+CFNGSH='ICMSH'//CNMEXP(1:4)//'IMIN'//'   '
+CFNGGG='ICMGG'//CNMEXP(1:4)//'IMIN'//'   '
+CFNDDH='DHFTT'//CNMEXP(1:4)//'IMIN'//'   '
+CFNBS ='ICMSH'//CNMEXP(1:4)//'BIAS'//'   '
+CFANS ='ICMSH'//CNMEXP(1:4)//'SURF'//'   '
 
-      CFNFGI ='ICMSH'//CNMEXP(1:4)//'FGIN'//'   '
-      CFNANI ='ICMSH'//CNMEXP(1:4)//'ANIN'//'   '
-      CFNFGIG='ICMGG'//CNMEXP(1:4)//'FGIN'//'   '
-      CFNANIG='ICMGG'//CNMEXP(1:4)//'ANIN'//'   '
+CFNFGI ='ICMSH'//CNMEXP(1:4)//'FGIN'//'   '
+CFNANI ='ICMSH'//CNMEXP(1:4)//'ANIN'//'   '
+CFNFGIG='ICMGG'//CNMEXP(1:4)//'FGIN'//'   '
+CFNANIG='ICMGG'//CNMEXP(1:4)//'ANIN'//'   '
 
 !     ------------------------------------------------------------------
 
 !*       3.    INITIALISE STANDARD FRAME OF *FA*
 !              ---------------------------------
-      IF(LARPEGEF) THEN
+IF(LARPEGEF) THEN
 !*       3.1  MODIFICATION OF IMPLICITS OPTIONS
-        IF (NSMAX.LE.11) THEN
-          INGRIB=2
-          INBPDG=24
-          INBCSP=24
-          ISTRON=NSMAX-1
-          IPUILA=0
-          IDMOPL=10
-          CALL FAGIOT(INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-        ENDIF
+  IF (NSMAX <= 11) THEN
+    INGRIB=2
+    INBPDG=24
+    INBCSP=24
+    ISTRON=NSMAX-1
+    IPUILA=0
+    IDMOPL=10
+    CALL FAGIOT(INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+  ENDIF
 
 !*       3.2  DEFINE STANDARD FRAME
 
-        CNMCA = 'CADRE.STANDARD  '
-        LLGARD = .TRUE.
-        CALL SUFRAME(CNMCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,
-     &   NDGLG,NDLON,NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,
-     &   VP00,VALH,VBH)
+  CNMCA = 'CADRE.STANDARD  '
+  LLGARD = .TRUE.
+  CALL SUFRAME(CNMCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,NSMAX,&
+   &NDGLG,NDLON,NLOENG(1),NMENG(1),RMU(1),LLGARD,NFLEVG,&
+   &VP00,VALH,VBH)
 
-        IF (LWRTC.OR.LRETC) THEN
+  IF (LWRTC.OR.LRETC) THEN
 
-          IF (NTCMAX.LE.11) THEN
-            IINGRIB=2
-            IINBPDG=24
-            IINBCSP=24
-            IISTRON=NTCMAX-1
-            IIPUILA=0
-            IIDMOPL=10
-            CALL FAGIOT(IINGRIB,IINBPDG,IINBCSP,IISTRON,IIPUILA,
-     &       IIDMOPL)
-          ENDIF
+    IF (NTCMAX <= 11) THEN
+      IINGRIB=2
+      IINBPDG=24
+      IINBCSP=24
+      IISTRON=NTCMAX-1
+      IIPUILA=0
+      IIDMOPL=10
+      CALL FAGIOT(IINGRIB,IINBPDG,IINBCSP,IISTRON,IIPUILA,IIDMOPL)
+    ENDIF
 
-          CTCCA = 'CADRE.RADCOEF  '
-          CALL SUFRAME(CTCCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,
-     &     NTCMAX,NDGLG,NDLON,NLOENG(1),NMENTC(1),RMU(1),
-     &     LLGARD,NFLEVG,VP00,VALH,VBH)
+    CTCCA = 'CADRE.RADCOEF  '
+    CALL SUFRAME(CTCCA,RMUCEN,RLOCEN,RSTRET,NSTTYP,&
+     &NTCMAX,NDGLG,NDLON,NLOENG(1),NMENTC(1),RMU(1),&
+     &LLGARD,NFLEVG,VP00,VALH,VBH)
 
-        ENDIF
+  ENDIF
 
-      ENDIF
+ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -214,68 +232,68 @@
 
 !        4.1 Set implicit default values
 
-      LINC=.FALSE.
-      CFNHWF='hiwif'
+LINC=.FALSE.
+CFNHWF='hiwif'
 
 !        4.2 Modify default values according to LECMWF
 
 
-      IF (LECMWF) THEN
-      ELSE
-      ENDIF
+IF (LECMWF) THEN
+ELSE
+ENDIF
 
-      CALL POSNAM(NULNAM,'NAMOPH')
-      READ(NULNAM,NAMOPH)
+CALL POSNAM(NULNAM,'NAMOPH')
+READ(NULNAM,NAMOPH)
 
 ! -------------------------------------------------------------------
 
 !*       5.    PREPARE FOR USE OF FIELDS DATA BASE.
 !              ------------------------------------
 
-      IF(LFDBOP) THEN
+IF(LFDBOP) THEN
 
 !*       5.1   SET UP FDB
-        IF (IABS(NCONF)/100.EQ.8) THEN
-          ISECRUN = NSTOP * TSTEP
-          ISSSSS  = ISECRUN+NSSSSS
-          IDAYINC = ISSSSS/86400
-          IDD     = NDD(NINDAT)
-          IMM     = NMM(NINDAT)
-          IYYYY   = NCCAA(NINDAT)
-          CALL UPDCAL(IDD,IMM,IYYYY,IDAYINC,ID1,IM1,IYYYY1,ILMO,-1)
-          IINDAT  = ID1+100*IM1+10000*IYYYY1
-          ISSSSS  = MOD(ISSSSS,86400)
-        ELSE
-          IINDAT  = NINDAT
-          ISSSSS  = NSSSSS
-        ENDIF
+  IF (IABS(NCONF)/100 == 8) THEN
+    ISECRUN = NSTOP * TSTEP
+    ISSSSS  = ISECRUN+NSSSSS
+    IDAYINC = ISSSSS/86400
+    IDD     = NDD(NINDAT)
+    IMM     = NMM(NINDAT)
+    IYYYY   = NCCAA(NINDAT)
+    CALL UPDCAL(IDD,IMM,IYYYY,IDAYINC,ID1,IM1,IYYYY1,ILMO,-1)
+    IINDAT  = ID1+100*IM1+10000*IYYYY1
+    ISSSSS  = MOD(ISSSSS,86400)
+  ELSE
+    IINDAT  = NINDAT
+    ISSSSS  = NSSSSS
+  ENDIF
 
-        ISTAT = IINITFDB()
-        IF(NTOTENS.EQ.0) THEN
-          CLFDB='fdb'
-        ELSE
-          CLFDB='eps'
-        ENDIF
-        ISTAT = IOPENFDB(CLFDB,NFDBREF,'w')
+  ISTAT = IINITFDB()
+  IF(NTOTENS == 0) THEN
+    CLFDB='fdb'
+  ELSE
+    CLFDB='eps'
+  ENDIF
+  ISTAT = IOPENFDB(CLFDB,NFDBREF,'w')
 
-        IF(ISTAT.NE.0) THEN
-          WRITE(NULERR,'(A,I4)') 'ERROR OPENING FDB,ISTAT = ',ISTAT
-          CALL ABOR1('SUOPH-ERROR OPENING FDB')
-        ENDIF
+  IF(ISTAT /= 0) THEN
+    WRITE(NULERR,'(A,I4)') 'ERROR OPENING FDB,ISTAT = ',ISTAT
+    CALL ABOR1('SUOPH-ERROR OPENING FDB')
+  ENDIF
 
-        WRITE(CLDATE,'(I8.8)') IINDAT 
-        WRITE(CLTIME,'(I2.2)') NCTH(ISSSSS)
-        ISTAT = ISETVALFDB(NFDBREF,'class',  CFCLASS(1:2))   
-        ISTAT = ISETVALFDB(NFDBREF,'stream', 'oper')   
-        ISTAT = ISETVALFDB(NFDBREF,'domain', 'g')   
-        ISTAT = ISETVALFDB(NFDBREF,'expver', CNMEXP(1:4))   
-        ISTAT = ISETVALFDB(NFDBREF,'date',   CLDATE)
-        ISTAT = ISETVALFDB(NFDBREF,'time',   CLTIME)
-        ISTAT = ISETVALFDB(NFDBREF,'type',   CTYPE(1:2))   
+  WRITE(CLDATE,'(I8.8)') IINDAT
+  WRITE(CLTIME,'(I2.2)') NCTH(ISSSSS)
+  ISTAT = ISETVALFDB(NFDBREF,'class',  CFCLASS(1:2))
+  ISTAT = ISETVALFDB(NFDBREF,'stream', 'oper')
+  ISTAT = ISETVALFDB(NFDBREF,'domain', 'g')
+  ISTAT = ISETVALFDB(NFDBREF,'expver', CNMEXP(1:4))
+  ISTAT = ISETVALFDB(NFDBREF,'date',   CLDATE)
+  ISTAT = ISETVALFDB(NFDBREF,'time',   CLTIME)
+  ISTAT = ISETVALFDB(NFDBREF,'type',   CTYPE(1:2))
 
-      ENDIF
+ENDIF
 
 ! -------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUOPH
+RETURN
+END SUBROUTINE SUOPH

@@ -1,4 +1,4 @@
-      SUBROUTINE COVMOCA
+SUBROUTINE COVMOCA
 
 !**** *COVMOCA*  - Monte Carlo method to predict covariances
 
@@ -46,12 +46,16 @@
 !     ------------------------------------------------------------------
 
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*    1. Computations.
 !        -------------
 
-      CALL ABOR1('SORRY. THE SUBROUTINE COVMOCA REMAINS TO BE WRITTEN.')
+CALL ABOR1('SORRY. THE SUBROUTINE COVMOCA REMAINS TO BE WRITTEN.')
 
-      RETURN
-      END SUBROUTINE COVMOCA
+RETURN
+END SUBROUTINE COVMOCA

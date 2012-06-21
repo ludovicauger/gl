@@ -1,8 +1,8 @@
-      SUBROUTINE CANEVA( KQUOI , KANTY , KTASK,  PDISTR, PDELTA, PDELPI,
-     &                   KMXGSL, KMXGQ , PCORMIN,PSTRET,
-     &                   PLATA , PLONA , PRESSS, KNBPH, KNBPV,
-     &                   KNXI  , KNLXI , KNYJ  , KNLYJ , KNM  ,
-     &                   PSIGPS, PRESIA, PSIGA,  KNPR)
+SUBROUTINE CANEVA( KQUOI , KANTY , KTASK,  PDISTR, PDELTA, PDELPI,&
+                   &KMXGSL, KMXGQ , PCORMIN,PSTRET,&
+                   &PLATA , PLONA , PRESSS, KNBPH, KNBPV,&
+                   &KNXI  , KNLXI , KNYJ  , KNLYJ , KNM  ,&
+                   &PSIGPS, PRESIA, PSIGA,  KNPR)
 !****-------------------------------------------i--------------------------
 !****   CANEVA : ROUTINE DU COEUR DE L'ANALYSE 
 !****   ------
@@ -64,142 +64,167 @@
 !**                   ETAPES DE L'ANALYSE EN FONCTION DES OPTIONS VOULUES.
 !****-----------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NTASKS
-      USE QAPABL   , ONLY : JPNPM    ,JP3KSE   ,JPNPM2   ,JPNIV
-      USE PARDIMO  , ONLY : JPNOTP
-      USE QAPCAD   , ONLY : JPQUAD
-      USE QAPAVU   , ONLY : JPNVX    ,JPNINV
+#include "tsmbkind.h"
 
-      INTEGER   KMXGSL(JPNOTP), KMXGQ(JPNOTP)
-      INTEGER   KNXI(KNLXI), KNYJ(KNLYJ), KNM(KNLXI)
-      INTEGER   KNPR(KNBPH,KNBPV)
-      REAL      PDISTR(JPNOTP), PDELTA(JPNOTP)
-      REAL      PSTRET(2,KNBPH), PLATA(KNBPH), PLONA(KNBPH)
-      REAL      PRESSS(KNBPH,KNBPV)
-      REAL      PSIGPS(KNBPH,KNLXI,KNBPV)
-      REAL      PRESIA(KNBPH,KNLXI,KNBPV), PSIGA(KNBPH,KNLXI,KNBPV)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NTASKS
+USE QAPABL   , ONLY : JPNPM    ,JP3KSE   ,JPNPM2   ,JPNIV
+USE PARDIMO  , ONLY : JPNOTP
+USE QAPCAD   , ONLY : JPQUAD
+USE QAPAVU   , ONLY : JPNVX    ,JPNINV
 
-      INTEGER INM(KNLXI)
-      LOGICAL LLFLAI(0:JPNVX), LLFLAJ(0:JPNINV)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KANTY
+INTEGER_M :: KNBPH
+INTEGER_M :: KNBPV
+INTEGER_M :: KNLXI
+INTEGER_M :: KNLYJ
+INTEGER_M :: KQUOI
+INTEGER_M :: KTASK
+
+!     DUMMY REAL SCALARS
+REAL_B :: PCORMIN
+REAL_B :: PDELPI
+
+INTEGER_M ::   KMXGSL(JPNOTP), KMXGQ(JPNOTP)
+INTEGER_M ::   KNXI(KNLXI), KNYJ(KNLYJ), KNM(KNLXI)
+INTEGER_M ::   KNPR(KNBPH,KNBPV)
+REAL_B ::      PDISTR(JPNOTP), PDELTA(JPNOTP)
+REAL_B ::      PSTRET(2,KNBPH), PLATA(KNBPH), PLONA(KNBPH)
+REAL_B ::      PRESSS(KNBPH,KNBPV)
+REAL_B ::      PSIGPS(KNBPH,KNLXI,KNBPV)
+REAL_B ::      PRESIA(KNBPH,KNLXI,KNBPV), PSIGA(KNBPH,KNLXI,KNBPV)
+
+INTEGER_M :: INM(KNLXI)
+LOGICAL LLFLAI(0:JPNVX), LLFLAJ(0:JPNINV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IM, IMOY, IMPRED, INBPV, IQUOI, ITROP, JITER, JJ, JK, JX
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDEN
+
 
 !**------------------------------------------------------------------------
 !**  - 1 -  VALIDATION DES OPTIONS DEMANDEES
 !**         --------------------------------
 
-      IF ( IABS(KQUOI) .GT. 3 .OR.
-     &     KANTY .LT. 0 .OR. KANTY .GT. JPNOTP+10 ) THEN
-        WRITE (NULOUT,*) KQUOI, KANTY
-        CALL ABOR1 ('** Pb dans CANEVA option impossible **')
-      ELSEIF ( KTASK .GT. NTASKS ) THEN
-        WRITE (NULOUT,*) 'Pb dans CANEVA: KTASK = ',KTASK
-        CALL ABOR1 ('** Pb dans CANEVA trop de taches **')
-      ELSEIF ( KNLXI .GT. JPNVX ) THEN
-        WRITE (NULOUT,*) 'Pb dans CANEVA: KNLXI = ', KNLXI
-        CALL ABOR1 ('** Pb dans CANEVA trop de predictands **')
-      ENDIF
+IF ( IABS(KQUOI)  >  3.OR.KANTY  <  0.OR. KANTY  >  JPNOTP+10 ) THEN
+  WRITE (NULOUT,*) KQUOI, KANTY
+  CALL ABOR1 ('** Pb dans CANEVA option impossible **')
+ELSEIF ( KTASK  >  NTASKS ) THEN
+  WRITE (NULOUT,*) 'Pb dans CANEVA: KTASK = ',KTASK
+  CALL ABOR1 ('** Pb dans CANEVA trop de taches **')
+ELSEIF ( KNLXI  >  JPNVX ) THEN
+  WRITE (NULOUT,*) 'Pb dans CANEVA: KNLXI = ', KNLXI
+  CALL ABOR1 ('** Pb dans CANEVA trop de predictands **')
+ENDIF
 
-      IF ( IABS(KQUOI) .EQ. 1 ) THEN
-        INBPV = 1
-      ELSE
-        INBPV = KNBPV
-      ENDIF
-      IF ( INBPV .GT. JPNIV ) THEN
-        WRITE (NULOUT,*) 'Pb dans CANEVA: INBPV > JPNIV: ',INBPV,JPNIV
-        CALL ABOR1 ('* Pb dans CANEVA INBPV > JPNIV *')
-      ENDIF
+IF ( IABS(KQUOI)  ==  1 ) THEN
+  INBPV = 1
+ELSE
+  INBPV = KNBPV
+ENDIF
+IF ( INBPV  >  JPNIV ) THEN
+  WRITE (NULOUT,*) 'Pb dans CANEVA: INBPV > JPNIV: ',INBPV,JPNIV
+  CALL ABOR1 ('* Pb dans CANEVA INBPV > JPNIV *')
+ENDIF
 
-      IF ( KNBPV.EQ.1 .AND. IABS(KQUOI).GE.2 ) THEN
-        IQUOI = SIGN(1,KQUOI)
-      ELSE
-        IQUOI = KQUOI
-      ENDIF
+IF ( KNBPV == 1.AND. IABS(KQUOI) >= 2 ) THEN
+  IQUOI = SIGN(1,KQUOI)
+ELSE
+  IQUOI = KQUOI
+ENDIF
 
 ! on verifie que les predictands sont bien ranges
-      DO JX = 1 , KNLXI-1
-        IF ( KNXI(JX) .GT. KNXI(JX+1) ) THEN
-          WRITE (NULOUT,*) ' Un peu d''ordre SVP !!! ', KNXI
-          CALL ABOR1('De l''ordre avant toute chose')
-        ENDIF
-      ENDDO
+DO JX = 1 , KNLXI-1
+  IF ( KNXI(JX)  >  KNXI(JX+1) ) THEN
+    WRITE (NULOUT,*) ' Un peu d''ordre SVP !!! ', KNXI
+    CALL ABOR1('De l''ordre avant toute chose')
+  ENDIF
+ENDDO
 
 !**------------------------------------------------------------------------
 !**  - 2 -  REPERAGES, LIMITATIONS, INITIALISATIONS
 !**         ---------------------------------------
 
-      IF ( IQUOI .NE. 0 ) THEN
+IF ( IQUOI  /=  0 ) THEN
 ! reperage des predictands
-        DO JK = 1 , JPNVX
-          LLFLAI(JK) = .FALSE.
-        ENDDO
-        DO JK = 1 , KNLXI
-          LLFLAI(KNXI(JK)) = .TRUE.
-        ENDDO
+  DO JK = 1 , JPNVX
+    LLFLAI(JK) = .FALSE.
+  ENDDO
+  DO JK = 1 , KNLXI
+    LLFLAI(KNXI(JK)) = .TRUE.
+  ENDDO
 ! reperage des predicteurs
-        DO JK = 1 , JPNINV
-          LLFLAJ(JK) = .FALSE.
-        ENDDO
-        DO JK = 1 , KNLYJ
-          LLFLAJ(KNYJ(JK)) = .TRUE.
-        ENDDO
+  DO JK = 1 , JPNINV
+    LLFLAJ(JK) = .FALSE.
+  ENDDO
+  DO JK = 1 , KNLYJ
+    LLFLAJ(KNYJ(JK)) = .TRUE.
+  ENDDO
 ! Afin d'eviter la selection d'un trop grand nombre de predicteurs pour la
 ! constitution de la matrice a inverser
 ! ON LIMITE LE NOMBRE DE PREDICTEURS LA OU ON EN A DEMANDE LE PLUS
 ! ceci est necessaire pour le controle de qualite ou on ignore a priori le
 ! nombre de niveaux, DANGER on peut ne retenir aucun predicteur !!!
 ! IMPRED : nombre total de predicteurs
-        IMPRED = 0
-        DO JX = 1 , KNLXI
-          INM(JX) = KNM(JX)
-          IMPRED = IMPRED + KNM(JX)
-        ENDDO
+  IMPRED = 0
+  DO JX = 1 , KNLXI
+    INM(JX) = KNM(JX)
+    IMPRED = IMPRED + KNM(JX)
+  ENDDO
 
 ! attention si 1.5 change il convient de le changer dans CANADA
-        ZDEN = 1.
-        IF ( IABS(IQUOI) .EQ. 2 ) THEN
-          ZDEN = 1. / 1.5
-        ELSE
-          ZDEN = 1.
-        ENDIF
-        IM = MIN( JPNPM / INBPV, INT(JPNPM2 * ZDEN) )
+  ZDEN = _ONE_
+  IF ( IABS(IQUOI)  ==  2 ) THEN
+    ZDEN = _ONE_ / 1.5_JPRB
+  ELSE
+    ZDEN = _ONE_
+  ENDIF
+  IM = MIN( JPNPM / INBPV, INT(JPNPM2 * ZDEN) )
 
-        IF ( IMPRED .GT. IM ) THEN
-          WRITE (NULOUT,*) 'CANEVA : demande de trop de predicteurs ',
-     &     IMPRED, INBPV, KNLXI, IM, JPNPM
-          ITROP = IMPRED - IM
-          IMOY  = IM / KNLXI
-          IF (IMOY .LT. 0) CALL ABOR1(' Pb CANEVA : IMOY = 0 ')
-          DO JITER = 1,ITROP
-            DO JJ = KNLXI,1,-1
-              IF (INM(JJ) .GT. IMOY) THEN
-                INM(JJ) = INM(JJ) - 1
-                IMPRED = IMPRED - 1
-                IF ( IMPRED .LE. IM ) GOTO 300
-              ENDIF
-            ENDDO
-          ENDDO
+  IF ( IMPRED  >  IM ) THEN
+    WRITE (NULOUT,*) 'CANEVA : demande de trop de predicteurs ',&
+     &IMPRED, INBPV, KNLXI, IM, JPNPM
+    ITROP = IMPRED - IM
+    IMOY  = IM / KNLXI
+    IF (IMOY  <  0) CALL ABOR1(' Pb CANEVA : IMOY = 0 ')
+    DO JITER = 1,ITROP
+      DO JJ = KNLXI,1,-1
+        IF (INM(JJ)  >  IMOY) THEN
+          INM(JJ) = INM(JJ) - 1
+          IMPRED = IMPRED - 1
+          IF ( IMPRED  <=  IM ) GOTO 300
         ENDIF
-      ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
 
 !**------------------------------------------------------------------------
 !**  - 3 -  EXECUTION DE L'ANALYSE
 !**         ----------------------
 
- 300  CONTINUE
+300 CONTINUE
 
-      IF (KNLYJ .NE. 0 .OR. IABS(IQUOI) .LE. 1) THEN
-        CALL CANADA (IQUOI,  KANTY,  KTASK,
-     &               PDISTR, PDELTA, PDELPI,
-     &               KMXGSL, KMXGQ,  PCORMIN,PSTRET,
-     &               PLATA,  PLONA,  PRESSS, KNBPH, KNBPV,
-     &               KNXI,   KNLXI,  LLFLAI, LLFLAJ, INM,
-     &               PSIGPS, PRESIA, PSIGA,  KNPR)
-      ELSE
-        KNPR=0
-        PSIGA=PSIGPS
-        PRESIA=0
-      ENDIF
+IF (KNLYJ  /=  0.OR. IABS(IQUOI)  <=  1) THEN
+  CALL CANADA (IQUOI,  KANTY,  KTASK,&
+   &PDISTR, PDELTA, PDELPI,&
+   &KMXGSL, KMXGQ,  PCORMIN,PSTRET,&
+   &PLATA,  PLONA,  PRESSS, KNBPH, KNBPV,&
+   &KNXI,   KNLXI,  LLFLAI, LLFLAJ, INM,&
+   &PSIGPS, PRESIA, PSIGA,  KNPR)
+ELSE
+  KNPR=0
+  PSIGA=PSIGPS
+  PRESIA=0
+ENDIF
 
 !**------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CANEVA
+RETURN
+END SUBROUTINE CANEVA

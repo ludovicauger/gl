@@ -1,7 +1,11 @@
-      MODULE YOMDIF
+MODULE YOMDIF
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -16,14 +20,14 @@
 !            2 : density on each surface of the model
 !            3 : volumic density
 
-      INTEGER, PARAMETER :: JPMAXFI=300 
-      CHARACTER*16 CFIELD(JPMAXFI) 
-      CHARACTER*8 CXREF(JPMAXFI) 
-      INTEGER NNIVO(JPMAXFI) 
-      INTEGER NRETGP 
-      INTEGER NNORM 
-      LOGICAL LEQUAL 
-      LOGICAL LWIND 
+INTEGER_M, PARAMETER :: JPMAXFI=300
+CHARACTER*16 CFIELD(JPMAXFI)
+CHARACTER*8 CXREF(JPMAXFI)
+INTEGER_M :: NNIVO(JPMAXFI)
+INTEGER_M :: NRETGP
+INTEGER_M :: NNORM
+LOGICAL LEQUAL
+LOGICAL LWIND
 
 !     ------------------------------------------------------------------
-      END MODULE YOMDIF
+END MODULE YOMDIF

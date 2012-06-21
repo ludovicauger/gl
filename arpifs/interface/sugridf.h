@@ -1,30 +1,29 @@
-      SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NPROMA   ,NG3D5
-      USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,
-     &            NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,
-     &            NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,
-     &            NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,
-     &            NVCLIV   ,NVCLIX   ,NVCAN
-      USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-      USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,
-     &            LTRAJGG  ,LMESSP   ,LCANARI
-      USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-      USE YOMPHY   , ONLY : LSOLV
-      USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,
-     &            NLATPBF  ,NSLBR
-      USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,
-     &            NEXPBGP
-      USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,
-     &            SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,
-     &            VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,
-     &            NFLDPTP
-      USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,
-     &            MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,
-     &            MVVHV    ,MVVZ0H
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,NPROMA   ,NG3D5
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
+            &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
+            &NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
+            &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
+            &NVCLIV   ,NVCLIX   ,NVCAN
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
+USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,&
+            &LTRAJGG  ,LMESSP   ,LCANARI
+USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+USE YOMPHY   , ONLY : LSOLV
+USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
+USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
+USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
+            &SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
+            &VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
+            &NFLDPTP
+USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
+            &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
+            &MVVHV    ,MVVZ0H
 
 #ifdef DOC
 
@@ -97,7 +96,20 @@
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !     ----------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPOR(:)
-      END SUBROUTINE SUGRIDF
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIRST
+LOGICAL LDINOR
+LOGICAL LDSPOR
+
+
+
+REAL_B :: PSPOR(:)
+
+END SUBROUTINE SUGRIDF

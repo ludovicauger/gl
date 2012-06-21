@@ -1,4 +1,4 @@
-      SUBROUTINE SUPHEC(KULOUT)
+SUBROUTINE SUPHEC(KULOUT)
 
 
 !**** *SUPHEC - INITIALISES PHYSICAL CONSTANTS OF UNCERTAIN VALUE.
@@ -47,21 +47,34 @@
 !          APRIL 1998: C. JAKOB - ADD METHANE OXIDATION
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
-      USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,
-     &            RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,
-     &            R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,
-     &            RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU
-      USE YOMPHY   , ONLY : LRAYFM15
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
+USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,&
+            &RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,&
+            &R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,&
+            &RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU
+USE YOMPHY   , ONLY : LRAYFM15
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+
 
 !     ------------------------------------------------------------------
 
-      REAL ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
+REAL_B :: ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK
+
 
 
 !     ------------------------------------------------------------------
@@ -70,25 +83,25 @@
 !                 ---------------------------------------------------
 
 
-      RVTMP2=RCPV/RCPD-1.
-      RHOH2O=RATM/100.
-      R2ES=611.21*RD/RV
-      R3LES=17.502
-      R3IES=22.587
-      R4LES=32.19
-      R4IES=-0.7
-      R5LES=R3LES*(RTT-R4LES)
-      R5IES=R3IES*(RTT-R4IES)
-      R5ALVCP=R5LES*RLVTT/RCPD
-      R5ALSCP=R5IES*RLSTT/RCPD
-      RALVDCP=RLVTT/RCPD
-      RALSDCP=RLSTT/RCPD
-      RALFDCP=RLMLT/RCPD
-      RTWAT=RTT
-      RTBER=RTT-5.
-      RTBERCU=RTT-5.0
-      RTICE=RTT-23.
-      RTICECU=RTT-23.
+RVTMP2=RCPV/RCPD-_ONE_
+RHOH2O=RATM/100._JPRB
+R2ES=611.21_JPRB*RD/RV
+R3LES=17.502_JPRB
+R3IES=22.587_JPRB
+R4LES=32.19_JPRB
+R4IES=-0.7_JPRB
+R5LES=R3LES*(RTT-R4LES)
+R5IES=R3IES*(RTT-R4IES)
+R5ALVCP=R5LES*RLVTT/RCPD
+R5ALSCP=R5IES*RLSTT/RCPD
+RALVDCP=RLVTT/RCPD
+RALSDCP=RLSTT/RCPD
+RALFDCP=RLMLT/RCPD
+RTWAT=RTT
+RTBER=RTT-5._JPRB
+RTBERCU=RTT-5.0_JPRB
+RTICE=RTT-23._JPRB
+RTICECU=RTT-23._JPRB
 
 
 !          0.3    INITIALIZE LOOK-UP TABLES FOR THERMODYNAMIC FUNCTIONS
@@ -130,16 +143,16 @@
 !                 -------------------------------------------------
 
 
-      ZPRES(NFLEVG)=VP00
+ZPRES(NFLEVG)=VP00
 
-      CALL GPPRE ( 1 ,1, 1, NFLEVG, VAH, VBH, ZPRES, ZPRESF )
+CALL GPPRE ( 1 ,1, 1, NFLEVG, VAH, VBH, ZPRES, ZPRESF )
 
-      DO JK=0,NFLEVG
-        ZETAH(JK)= ZPRES(JK)/ZPRES(NFLEVG)
-      ENDDO
-      DO JK=1,NFLEVG
-        ZETA(JK)= ZPRESF(JK)/ZPRES(NFLEVG)
-      ENDDO
+DO JK=0,NFLEVG
+  ZETAH(JK)= ZPRES(JK)/ZPRES(NFLEVG)
+ENDDO
+DO JK=1,NFLEVG
+  ZETA(JK)= ZPRESF(JK)/ZPRES(NFLEVG)
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +160,7 @@
 !                 ---------------------------------------------
 
 
-      CALL SUCLD ( NFLEVG , ZETA )
+CALL SUCLD ( NFLEVG , ZETA )
 
 !     ------------------------------------------------------------------
 
@@ -155,7 +168,7 @@
 !                 -----------------------------------------------------
 
 
-      CALL SUCOND ( KULOUT , NFLEVG , ZETA )
+CALL SUCOND ( KULOUT , NFLEVG , ZETA )
 
 !     ------------------------------------------------------------------
 
@@ -163,7 +176,7 @@
 !                 ---------------------------------------
 
 
-      CALL SUCUMF
+CALL SUCUMF
 
 !     ------------------------------------------------------------------
 
@@ -171,7 +184,7 @@
 !                 ----------------------------------------------
 
 
-      CALL SUGWD (KULOUT, NFLEVG, VAH, VBH )
+CALL SUGWD (KULOUT, NFLEVG, VAH, VBH )
 
 !     ------------------------------------------------------------------
 
@@ -179,9 +192,9 @@
 !                 ----------------------------------------
 
 
-      CALL SUVDFS
+CALL SUVDFS
 
-      CALL SUVDF
+CALL SUVDF
 
 !cccc CALL SUVDFD ( NABLPFR, ABLPLL ) cccccccccccccccccccccccccccccccccc
 
@@ -191,9 +204,9 @@
 !                 ------------------------------------
 
 
-      CALL SUSOIL
+CALL SUSOIL
 
-      CALL SUVEG
+CALL SUVEG
 
 !     ------------------------------------------------------------------
 
@@ -201,11 +214,11 @@
 !                 --------------------------------------
 
 
-      IF (LRAYFM15) THEN
-        CALL SUECRAD15 (KULOUT, NFLEVG, ZETAH )
-      ELSE   
-        CALL SUECRAD (KULOUT, NFLEVG, ZETAH )
-      ENDIF
+IF (LRAYFM15) THEN
+  CALL SUECRAD15 (KULOUT, NFLEVG, ZETAH )
+ELSE
+  CALL SUECRAD (KULOUT, NFLEVG, ZETAH )
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -213,11 +226,11 @@
 !                 ----------------------------------------------
 
 
-      IF (LRAYFM15) THEN
-        CALL SUCLOP15
-      ELSE
-        CALL SUCLOP
-      ENDIF 
+IF (LRAYFM15) THEN
+  CALL SUCLOP15
+ELSE
+  CALL SUCLOP
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -225,7 +238,7 @@
 !                 ----------------------------------------------
 
 
-      CALL SUCLDP
+CALL SUCLDP
 
 !     ------------------------------------------------------------------
 
@@ -233,27 +246,27 @@
 !                 -----------------------------------
 
 
-      CALL SUWCOU
+CALL SUWCOU
 
 !     ------------------------------------------------------------------
 !*         11.   SETTING CONSTANTS FOR LINEARIZED PHYSICS
 !                ----------------------------------------
 
 
-      CALL SUPHLI
+CALL SUPHLI
 
 !     ------------------------------------------------------------------
 !*         12.   SETTING CONSTANTS FOR METHANE OXIDATION
 !                ---------------------------------------
 
 
-      CALL SUMETHOX
+CALL SUMETHOX
 
 !     ------------------------------------------------------------------
 
-      WRITE(UNIT=KULOUT,FMT='('' SUPHEC IS OVER '')')
+WRITE(UNIT=KULOUT,FMT='('' SUPHEC IS OVER '')')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUPHEC
+RETURN
+END SUBROUTINE SUPHEC

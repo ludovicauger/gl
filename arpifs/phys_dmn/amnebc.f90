@@ -1,12 +1,12 @@
 !-----------------------------------------------------------------------
-      SUBROUTINE AMNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,KPOSI,
+SUBROUTINE AMNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,KPOSI,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
-     &                    PFPLCL,PFPLCN,KNLAB,
+                    &PFPLCL,PFPLCN,KNLAB,&
 ! - INPUT  1D .
-     &                    KNND,
+                    &KNND,&
 ! - OUTPUT 1D .
-     &                    PNEBH)
+                    &PNEBH)
 
 !**** *AMNEBC* - GESTION MEMOIRE POUR COMPATIBILITE AVEC FTN STANDARD.
 
@@ -56,13 +56,32 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : LTNEBC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY   , ONLY : LTNEBC
 
 
-      REAL PFPLCL(KLON,0:KLEV),PFPLCN(KLON,0:KLEV),PNEBH(KLON,KNEBH)
-      INTEGER KNLAB(KLON,KLEV),KNND(KLON)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNEBH
+INTEGER_M :: KPOSI
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B :: PFPLCL(KLON,0:KLEV),PFPLCN(KLON,0:KLEV),PNEBH(KLON,KNEBH)
+INTEGER_M :: KNLAB(KLON,KLEV),KNND(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR
+
 
 !     SUIVI DU FLUX D'ENTREES/SORTIES DE ACNEBC SI LTNEBC EST
 !     POSITIONNEE A ( .T. ) ET KPOSI EGAL A UN.
@@ -70,23 +89,23 @@
 !     FOLLOW-UP OF THE FLUX OF INPUT/OUTPUT OF ACNEBC IF LTNEBC IS
 !     POSITIONED TO ( .T. ) AND KPOSI EQUAL TO ONE.
 
-      IERR=1
-      IF (LTNEBC.AND.KPOSI.EQ.1) THEN
-        CALL ATNEBC ( IERR )
-        IF ( IERR.EQ.1 ) CALL ABOR1 ('VAR. NON INIT. DANS ACNEBC')
-      ENDIF
+IERR=1
+IF (LTNEBC.AND.KPOSI == 1) THEN
+  CALL ATNEBC ( IERR )
+  IF ( IERR == 1 ) CALL ABOR1 ('VAR. NON INIT. DANS ACNEBC')
+ENDIF
 
 !     ON EVITE TOUT NOUVEL APPEL DE LA ROUTINE TEST.
 
 !     ONE AVOIDS ANY NEW CALL TO THE TEST ROUTINE.
 
-      IF (KPOSI.EQ.1) THEN
-        LTNEBC=.FALSE.
-      ENDIF
+IF (KPOSI == 1) THEN
+  LTNEBC=.FALSE.
+ENDIF
 
-      CALL ACNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,
-     &             PFPLCL,PFPLCN,KNLAB,
-     &             KNND,
-     &             PNEBH)
-      RETURN
-      END SUBROUTINE AMNEBC
+CALL ACNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,&
+             &PFPLCL,PFPLCN,KNLAB,&
+             &KNND,&
+             &PNEBH)
+RETURN
+END SUBROUTINE AMNEBC

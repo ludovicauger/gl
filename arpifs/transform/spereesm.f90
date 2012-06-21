@@ -1,4 +1,4 @@
-      SUBROUTINE SPEREESM(KFLSUR,KFIELD,PSPEC,PREEL)
+SUBROUTINE SPEREESM(KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *SPEREESM* -Inverse transform to Grid-point space
 
@@ -46,25 +46,38 @@
 !         - removal of LDPOLE in 'CALL SPEREEDM', 'CALL LEGINV'.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLSUR   ,NSMAX    ,
-     &            NSPEC2
-      USE YOMCT0   , ONLY : NFFTCR   ,LIOLPOL  ,LMESSP
-      USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,NBDYSZ
-      USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
-      REAL ZWORK(NDLSUR*NFFTW*NFFTCR)
-      REAL ZLPBUF(NBLIOLP,NIOBFLP)
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDLSUR   ,NSMAX    ,NSPEC2
+USE YOMCT0   , ONLY : NFFTCR   ,LIOLPOL  ,LMESSP
+USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,NBDYSZ
+USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+
+
+REAL_B :: PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZ,KFIELD)
+REAL_B :: ZWORK(NDLSUR*NFFTW*NFFTCR)
+REAL_B :: ZLPBUF(NBLIOLP,NIOBFLP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEL, IMAXRECS, ISL, JFIE, JGL, JM
+
 !      -----------------------------------------------------------
 
 !*       0.    Temporary special interface to DM version
 
-      IF (LMESSP) THEN
-        CALL SPEREEDM(KFLSUR,KFIELD,PSPEC,PREEL)
-        RETURN
-      ENDIF 
+IF (LMESSP) THEN
+  CALL SPEREEDM(KFLSUR,KFIELD,PSPEC,PREEL)
+  RETURN
+ENDIF
 !     ------------------------------------------------------------------
 
 !     1.    LEGENDRE TRANSFORMS.
@@ -72,44 +85,44 @@
 
 
 !*       1.1   INITIALIZE IO-SCHEME.
-      IF(LIOLPOL) THEN
-        IMAXRECS=NSMAX+1
-        CALL MIOBUFR(NIOLPOL,NIOBFLP,ZLPBUF,ZLPBUF,NBLIOLP)
-        CALL MIOSREC(NIOLPOL,-1,0,IMAXRECS,0,0)
-      ENDIF
+IF(LIOLPOL) THEN
+  IMAXRECS=NSMAX+1
+  CALL MIOBUFR(NIOLPOL,NIOBFLP,ZLPBUF,ZLPBUF,NBLIOLP)
+  CALL MIOSREC(NIOLPOL,-1,0,IMAXRECS,0,0)
+ENDIF
 !*       1.2   TRANSFORM.
-      DO JM=0,NSMAX
-        CALL LEGINV(JM,KFLSUR,KFIELD,PSPEC,PREEL,ZLPBUF)
-      ENDDO
+DO JM=0,NSMAX
+  CALL LEGINV(JM,KFLSUR,KFIELD,PSPEC,PREEL,ZLPBUF)
+ENDDO
 !     ------------------------------------------------------------------
 
 !     2.    RESET TO 0 OUTSIDE TRUNCATION.
 !     ------------------------------------
 
-      ISL=1
-      IEL=NDGL
-      DO JGL=ISL,IEL
-        DO JFIE=1,KFIELD
-          DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2
-            PREEL(JM+NSTAGP(JGL),JFIE)=0.
-          ENDDO
-        ENDDO
-      ENDDO
-      DO JGL=ISL,IEL
-        DO JFIE=1,KFIELD
-          PREEL(0+NSTAGP(JGL),JFIE)=0.
-        ENDDO
-      ENDDO
+ISL=1
+IEL=NDGL
+DO JGL=ISL,IEL
+  DO JFIE=1,KFIELD
+    DO JM=2*(NMEN(JGL)+1)+1,NLOEN(JGL)+2
+      PREEL(JM+NSTAGP(JGL),JFIE)=_ZERO_
+    ENDDO
+  ENDDO
+ENDDO
+DO JGL=ISL,IEL
+  DO JFIE=1,KFIELD
+    PREEL(0+NSTAGP(JGL),JFIE)=_ZERO_
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 !     3.    INVERSE FOURIER TRANSFORMS.
 !     ---------------------------------
 
-      DO JGL=ISL,IEL
-        CALL FFT99(PREEL(1+NSTAGP(JGL),1),ZWORK,
-     &   TRIGS(1,JGL),NFAX(1,JGL),1,NBDYSZ,NLOEN(JGL),KFIELD,1)
-      ENDDO
+DO JGL=ISL,IEL
+  CALL FFT99(PREEL(1+NSTAGP(JGL),1),ZWORK,&
+   &TRIGS(1,JGL),NFAX(1,JGL),1,NBDYSZ,NLOEN(JGL),KFIELD,1)
+ENDDO
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPEREESM
+RETURN
+END SUBROUTINE SPEREESM

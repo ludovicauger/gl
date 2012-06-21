@@ -1,4 +1,4 @@
-      SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
+SUBROUTINE FILLB(KWRDS,PIN,PBUF,KBLEN,KSTA,KPACK,KEXPB)
 #ifdef DOC
 
 !**** *FILLB  *  - Pack or just copy into buffer
@@ -47,12 +47,20 @@
 !        Modification : 93-06-01 M.Hamrud (comments added)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER, INTENT(IN)    :: KWRDS,KBLEN,KPACK,KEXPB
-      REAL,    INTENT(IN)    :: PIN(KWRDS)
-      REAL,    INTENT(OUT)   :: PBUF(:)
-      INTEGER, INTENT(INOUT) :: KSTA
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN)    :: KWRDS,KBLEN,KPACK,KEXPB
+REAL_B,    INTENT(IN)    :: PIN(KWRDS)
+REAL_B,    INTENT(OUT)   :: PBUF(:)
+INTEGER_M, INTENT(INOUT) :: KSTA
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J
+
 
 !     ------------------------------------------------------------------
 
@@ -62,32 +70,33 @@
 
 
 !*       1.1   NO PACKING (PACKING FACTOR 1)
-      IF(KPACK.EQ.1) THEN
-        DO J=1,KWRDS
-          PBUF(KSTA+J-1)=PIN(J)
-        ENDDO
-        KSTA=KSTA+KWRDS
+IF(KPACK == 1) THEN
+  DO J=1,KWRDS
+    PBUF(KSTA+J-1)=PIN(J)
+  ENDDO
+  KSTA=KSTA+KWRDS
 
 !*       1.2   PACKING 2 TO 1
-      ELSEIF(KPACK.EQ.2) THEN
-        CALL PACK21(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
-        KSTA=KSTA+(KWRDS+1)/2
+ELSEIF(KPACK == 2) THEN
+  CALL PACK21(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
+  KSTA=KSTA+(KWRDS+1)/2
 
 !*       1.3   PACKING 3 TO 1
-      ELSEIF(KPACK.EQ.3) THEN
-        CALL PACK31(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
-        KSTA=KSTA+(KWRDS+2)/3
+ELSEIF(KPACK == 3) THEN
+  CALL PACK31(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
+  KSTA=KSTA+(KWRDS+2)/3
 
 !*       1.4   PACKING 4 TO 1
-      ELSEIF(KPACK.EQ.4) THEN
-        CALL PACK41(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
-        KSTA=KSTA+(KWRDS+3)/4
-      ENDIF
+ELSEIF(KPACK == 4) THEN
+  CALL PACK41(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
+  KSTA=KSTA+(KWRDS+3)/4
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FILLB
+RETURN
+END SUBROUTINE FILLB
+
 
 
 

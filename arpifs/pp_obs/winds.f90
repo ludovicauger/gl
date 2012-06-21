@@ -1,7 +1,7 @@
 
 !     ******************************************************************
 
-      subroutine WINDS
+subroutine WINDS(kN, pVelmin,pU, pV,pVEL, pDIR)
 
 !**** WINDS converts (u,v) to wind speed and direction
 
@@ -14,12 +14,17 @@
 
 !**   INTERFACE
 
-     &     (kN, pVelmin,
-     &     pU, pV,
-     &     pVEL, pDIR)
 
-      integer kN
-      real pVelmin, pU(kN), pV(kN), pVEL(kN), pDIR(kN)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+INTEGER_M :: kN
+REAL_B :: pVelmin, pU(kN), pV(kN), pVEL(kN), pDIR(kN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: j
+
 
 !     kN        Number of data locations              (Input-Constant)
 !     pVelmin   Minimum non-zero velocity magnitude   (Input-Constant)
@@ -45,17 +50,18 @@
 
 !**   1. Convert to speed and direction.
 
-      do j = 1, kN
-        pVEL(j) = sqrt(pU(j)**2 + pV(j)**2)
-        if (pVEL(j) .ge. pVelmin) then
-          pDIR(j) = atan2(-pU(j), -pV(j))
-        else
-          pVEL(j) = 0
-          pDIR(j) = 0
-        endif
-      ENDDO
+do j = 1, kN
+  pVEL(j) = sqrt(pU(j)**2 + pV(j)**2)
+  if (pVEL(j)  >=  pVelmin) then
+    pDIR(j) = atan2(-pU(j), -pV(j))
+  else
+    pVEL(j) = 0
+    pDIR(j) = 0
+  endif
+ENDDO
 
-      return
-      end
+return
+end
+
 
 

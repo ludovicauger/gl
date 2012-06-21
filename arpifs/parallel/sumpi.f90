@@ -1,7 +1,9 @@
-      subroutine sumpi
+subroutine sumpi
 
 
-      USE YOMMPI   , ONLY : MINTET   ,MREALT   ,MLOGIT   ,MCHART
+#include "tsmbkind.h"
+
+USE YOMMPI   , ONLY : MINTET   ,MREALT   ,MLOGIT   ,MCHART
 
 #ifdef DOC
 
@@ -38,18 +40,20 @@
 !     Modifications.
 !     --------------
 !        Original : 95-03-15
-      ------------------------------------------------------------------
+
+IMPLICIT NONE
+------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    Define MPI type identifiers
 !              ----------------------------------------
 
-      mintet = 1
-      mrealt = 2
-      mlogit = 3
-      mchart = 4
+mintet = 1
+mrealt = 2
+mlogit = 3
+mchart = 4
 
-      end
+end

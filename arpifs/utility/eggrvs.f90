@@ -1,5 +1,5 @@
-      SUBROUTINE EGGRVS (PRPI, PRA, PDELX, PDELY, KPROF,
-     & KBEG, KEND, KULOUT, PGELAM, PGELAT, PGM, PGNORX, PGNORY)
+SUBROUTINE EGGRVS (PRPI, PRA, PDELX, PDELY, KPROF,&
+ &KBEG, KEND, KULOUT, PGELAM, PGELAT, PGM, PGNORX, PGNORY)
 !****
 !---------------------------------------------------------------------
 
@@ -55,190 +55,219 @@
 !      SOUTHERN HEMISPHERE VERSION : 27/1/93
 !     Modified:
 !     --------
-!   
+
 !            98-05-07: P. Le Moigne :vectorization of eggrvs (LLSTOP)
-!
+
 
 !-------------------------------------------------------------------
 
 
-      USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,
-     &            XLONR    ,XGGPK    ,XRPKSM   ,XLAT0R   ,XLON0R   ,
-     &            XLON0U   ,XIPORE   ,XJPORE   ,XGGM0    ,XLON1U   ,
-     &            XLAT1R   ,HSUD     ,XBETA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-
-      REAL PGELAM(KPROF)
-      REAL PGELAT(KPROF)
-      REAL PGM(KPROF)
-      REAL PGNORX(KPROF)
-      REAL PGNORY(KPROF)
+USE YEMGGCM  , ONLY : NYMGGI   ,NYMGGR   ,NYMGGWH  ,XLATR    ,&
+            &XLONR    ,XGGPK    ,XRPKSM   ,XLAT0R   ,XLON0R   ,&
+            &XLON0U   ,XIPORE   ,XJPORE   ,XGGM0    ,XLON1U   ,&
+            &XLAT1R   ,HSUD     ,XBETA
 
 
-      LLSTOP=.FALSE.
-      IF ( NYMGGI.NE.10 ) THEN
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBEG
+INTEGER_M :: KEND
+INTEGER_M :: KPROF
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDELX
+REAL_B :: PDELY
+REAL_B :: PRA
+REAL_B :: PRPI
+
+
+
+REAL_B :: PGELAM(KPROF)
+REAL_B :: PGELAT(KPROF)
+REAL_B :: PGM(KPROF)
+REAL_B :: PGNORX(KPROF)
+REAL_B :: PGNORY(KPROF)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGWH, LLSTOP
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z2PIPK, ZCOBETA, ZCOLA, ZCOSA, ZCOSOG, ZDIST,&
+          &ZFUN, ZGAM, ZGM, ZKDL, ZLAT, ZLATG, ZLON, &
+          &ZLONG, ZNORX, ZNORXP, ZNORY, ZNORYP, ZPIS2, &
+          &ZPIS4, ZRPKSM2, ZSECAN, ZSECUR, ZSIBETA, &
+          &ZSINAG, ZSINOG, ZURA2, ZX, ZY
+
+
+
+LLSTOP=.FALSE.
+IF ( NYMGGI /= 10 ) THEN
 !        METTRE UN CALL ABOR1
-        WRITE (KULOUT,*) '*** EGGRVS *** COMMON NON INITIALISE '
-        STOP
-      ENDIF
+  WRITE (KULOUT,*) '*** EGGRVS *** COMMON NON INITIALISE '
+  STOP
+ENDIF
 
 !     INITIALISE ROTATION ANGLE AND OTHER CONSTANTS
 !     ---------------------------------------------
-      ZPIS2 = PRPI*0.5
-      ZPIS4 = PRPI*0.25
-      ZSECUR = 1.E-12
-      ZSECAN = 1.E-05
-      LLGWH = .FALSE.
-      IF ( NYMGGWH.EQ.1 ) LLGWH = .TRUE.
+ZPIS2 = PRPI*_HALF_
+ZPIS4 = PRPI*0.25_JPRB
+ZSECUR = 1.E-12_JPRB
+ZSECAN = 1.E-05_JPRB
+LLGWH = .FALSE.
+IF ( NYMGGWH == 1 ) LLGWH = .TRUE.
 
-      DO JJ = KBEG, KEND
-        PGM(JJ) = 1.
-        PGNORX(JJ) = 0.
-        PGNORY(JJ) = 1.
-      ENDDO
+DO JJ = KBEG, KEND
+  PGM(JJ) = _ONE_
+  PGNORX(JJ) = _ZERO_
+  PGNORY(JJ) = _ONE_
+ENDDO
 
 !     CORRECTION OF POSITION UNDER ROTATION ONLY
 !     -------------------------------------------
 
-      IF ( XGGPK.LT.0. ) THEN
-        DO JJ = KBEG, KEND
-          PGELAM(JJ) = XLON1U + PGELAM(JJ)
-          IF ( PGELAM(JJ).GE.2.*PRPI )
-     &     PGELAM(JJ) = PGELAM(JJ) - 2.*PRPI
-          PGELAT(JJ) = XLAT1R + PGELAT(JJ)
-        ENDDO
-      ENDIF
+IF ( XGGPK < _ZERO_ ) THEN
+  DO JJ = KBEG, KEND
+    PGELAM(JJ) = XLON1U + PGELAM(JJ)
+    IF ( PGELAM(JJ) >= _TWO_*PRPI )PGELAM(JJ) = PGELAM(JJ) - _TWO_*PRPI
+    PGELAT(JJ) = XLAT1R + PGELAT(JJ)
+  ENDDO
+ENDIF
 
 !*
 !--------------------------------------------------------------------
 !     1.- REVERSE STEREO-LAMBERT PROJECTION
 !     -------------------------------------
-      IF ( XGGPK.GT.0. ) THEN
-        ZRPKSM2 = XRPKSM*XRPKSM
-        ZURA2 = 1./( PRA*PRA )
-        Z2PIPK = 2.*PRPI*XGGPK
+IF ( XGGPK > _ZERO_ ) THEN
+  ZRPKSM2 = XRPKSM*XRPKSM
+  ZURA2 = _ONE_/( PRA*PRA )
+  Z2PIPK = _TWO_*PRPI*XGGPK
 
-        DO JJ = KBEG, KEND
-          ZX = PGELAM(JJ) - XIPORE*PDELX
-          ZY = PGELAT(JJ) - XJPORE*PDELY
-          ZDIST = (ZRPKSM2*( ZX*ZX + ZY*ZY )*ZURA2)**(1./(2.*XGGPK))
+  DO JJ = KBEG, KEND
+    ZX = PGELAM(JJ) - XIPORE*PDELX
+    ZY = PGELAT(JJ) - XJPORE*PDELY
+    ZDIST = (ZRPKSM2*( ZX*ZX + ZY*ZY )*ZURA2)**(_ONE_/(_TWO_*XGGPK))
 
-          ZLAT = ZPIS2 - 2.*ATAN( ZDIST )
+    ZLAT = ZPIS2 - _TWO_*ATAN( ZDIST )
 
-          IF ( ZDIST .LT.ZSECUR ) THEN
+    IF ( ZDIST  < ZSECUR ) THEN
 !     THE POLE IS TOO NEAR TO DEFINE LONGITUDE
-            ZLON = 0.
-            IF ( XGGPK.NE.1. ) LLSTOP=.TRUE.
+      ZLON = _ZERO_
+      IF ( XGGPK /= _ONE_ ) LLSTOP=.TRUE.
 !     MAP FACTOR AT POLE FOR STEREOGRAPHIC PROJECTION
-            ZGM = ( 1. + SIN( XLAT0R ) )/( 1. + SIN( ZLAT ) )
+      ZGM = ( _ONE_ + SIN( XLAT0R ) )/( _ONE_ + SIN( ZLAT ) )
 
-          ELSE
+    ELSE
 
-            IF ( HSUD.GT.0. ) THEN
-              ZKDL = ATAN2( ZX,-ZY )
-            ELSE
-              ZKDL = ATAN2( ZX,ZY )
-            ENDIF
-            ZLON = XLON0R + (ZKDL + XBETA)/XGGPK
-            IF ( ZLON.LT.0. ) ZLON = 2.*PRPI + ZLON
-            ZGM = XGGM0*( COS( ZLAT )**(XGGPK-1.) )*
-     &       ( ( 1. + SIN( ZLAT ) )**(-XGGPK) )
-
-          ENDIF
-          PGELAM(JJ) = ZLON
-          PGELAT(JJ) = HSUD*ZLAT
-          PGM(JJ) = ZGM
-!     COMPONENTS OF VECTOR ROTATION MATRIX
-          IF ( LLGWH ) ZLON = ZLON + 2.*PRPI
-          IF ( XGGPK.LT.1. .AND. (ZLON-XLON0U) .GT. Z2PIPK )
-     &     ZLON = ZLON - 2.*PRPI
-          ZGAM = HSUD*(XGGPK*( ZLON - XLON0U ) - XBETA)
-          PGNORX(JJ) = -SIN( ZGAM )
-          PGNORY(JJ) = COS( ZGAM )
-        ENDDO
-        IF ( LLSTOP ) THEN
-          WRITE (KULOUT,*) ' POLE WITHIN LAMBERT DOMAIN '
-          STOP
-        ENDIF
+      IF ( HSUD > _ZERO_ ) THEN
+        ZKDL = ATAN2( ZX,-ZY )
+      ELSE
+        ZKDL = ATAN2( ZX,ZY )
       ENDIF
+      ZLON = XLON0R + (ZKDL + XBETA)/XGGPK
+      IF ( ZLON < _ZERO_ ) ZLON = _TWO_*PRPI + ZLON
+      ZGM = XGGM0*( COS( ZLAT )**(XGGPK-_ONE_) )*&
+       &( ( _ONE_ + SIN( ZLAT ) )**(-XGGPK) )
+
+    ENDIF
+    PGELAM(JJ) = ZLON
+    PGELAT(JJ) = HSUD*ZLAT
+    PGM(JJ) = ZGM
+!     COMPONENTS OF VECTOR ROTATION MATRIX
+    IF ( LLGWH ) ZLON = ZLON + _TWO_*PRPI
+    IF ( XGGPK < _ONE_ .AND. (ZLON-XLON0U)  >  Z2PIPK )&
+     &ZLON = ZLON - _TWO_*PRPI
+    ZGAM = HSUD*(XGGPK*( ZLON - XLON0U ) - XBETA)
+    PGNORX(JJ) = -SIN( ZGAM )
+    PGNORY(JJ) = COS( ZGAM )
+  ENDDO
+  IF ( LLSTOP ) THEN
+    WRITE (KULOUT,*) ' POLE WITHIN LAMBERT DOMAIN '
+    STOP
+  ENDIF
+ENDIF
 
 !*
 !--------------------------------------------------------------------
 !     2.- REVERSE MERCATOR PROJECTION
 !     -------------------------------
-      IF ( XGGPK.EQ.0. ) THEN
-        ZSIBETA = SIN( XBETA )
-        ZCOBETA = COS( XBETA )
-        DO JJ = KBEG, KEND
-          ZY = PGELAM(JJ)*ZSIBETA + PGELAT(JJ)*ZCOBETA - XJPORE*PDELY
-          ZDIST = EXP( -ZY/( PRA*COS(XLAT0R) ) )
-          ZLAT = ZPIS2 - 2.*ATAN( ZDIST )
+IF ( XGGPK == _ZERO_ ) THEN
+  ZSIBETA = SIN( XBETA )
+  ZCOBETA = COS( XBETA )
+  DO JJ = KBEG, KEND
+    ZY = PGELAM(JJ)*ZSIBETA + PGELAT(JJ)*ZCOBETA - XJPORE*PDELY
+    ZDIST = EXP( -ZY/( PRA*COS(XLAT0R) ) )
+    ZLAT = ZPIS2 - _TWO_*ATAN( ZDIST )
 
-          ZGM = COS( XLAT0R )/COS( ZLAT )
+    ZGM = COS( XLAT0R )/COS( ZLAT )
 
-          ZX = PGELAM(JJ)*ZCOBETA - PGELAT(JJ)*ZSIBETA - XIPORE*PDELX
-          ZLON = XLON0U + ZX/( PRA*COS( XLAT0R ) )
-          IF ( ZLON.GE.2.*PRPI ) ZLON = ZLON - 2.*PRPI
+    ZX = PGELAM(JJ)*ZCOBETA - PGELAT(JJ)*ZSIBETA - XIPORE*PDELX
+    ZLON = XLON0U + ZX/( PRA*COS( XLAT0R ) )
+    IF ( ZLON >= _TWO_*PRPI ) ZLON = ZLON - _TWO_*PRPI
 
-          PGELAM(JJ) = ZLON
-          PGELAT(JJ) = ZLAT
-          PGM(JJ) = ZGM
+    PGELAM(JJ) = ZLON
+    PGELAT(JJ) = ZLAT
+    PGM(JJ) = ZGM
 !     COMPONENTS OF VECTOR ROTATION MATRIX
-          PGNORX(JJ) = ZSIBETA
-          PGNORY(JJ) = ZCOBETA
-        ENDDO
-      ENDIF
+    PGNORX(JJ) = ZSIBETA
+    PGNORY(JJ) = ZCOBETA
+  ENDDO
+ENDIF
 
 !*
 !--------------------------------------------------------------------
 !     3.- REVERSE ROTATION
 !     --------------------
-      IF ( NYMGGR.NE.0 ) THEN
-        DO JJ = KBEG, KEND
-          ZLON = PGELAM(JJ)
-          ZLAT = PGELAT(JJ)
-          ZSINAG = SIN( XLATR )*COS( ZLAT )*COS( ZLON ) +
-     &     COS( XLATR )*SIN( ZLAT )
-          ZSINAG = MIN(1.,MAX(-1.,ZSINAG))
-          ZLATG = ASIN( ZSINAG )
-          IF ( ABS( ZLATG ).GE.ZPIS2 ) THEN
-            ZLONG = 0.
-          ELSE
-            ZCOSA = COS( ZLATG )
-            ZFUN = COS( XLATR )*COS( ZLAT )*COS( ZLON ) -
-     &       SIN( XLATR )*SIN( ZLAT )
-            ZCOSOG = ( COS( XLONR )*ZFUN - SIN( XLONR )*COS( ZLAT )*
-     &       SIN( ZLON ) )/ZCOSA
-            ZCOSOG = MIN(1.,MAX(-1.,ZCOSOG))
-            ZSINOG = ( SIN( XLONR )*ZFUN + COS( XLONR )*COS( ZLAT )*
-     &       SIN( ZLON ) )/ZCOSA
-            ZSINOG = MIN(1.,MAX(-1.,ZSINOG))
-            ZLONG = ACOS( ZCOSOG )
-            IF ( ASIN(ZSINOG).LT.0. ) ZLONG = 2.*PRPI - ZLONG
-          ENDIF
-          PGELAM(JJ) = ZLONG
-          PGELAT(JJ) = ZLATG
+IF ( NYMGGR /= 0 ) THEN
+  DO JJ = KBEG, KEND
+    ZLON = PGELAM(JJ)
+    ZLAT = PGELAT(JJ)
+    ZSINAG = SIN( XLATR )*COS( ZLAT )*COS( ZLON ) +COS( XLATR )*SIN( ZLAT )
+    ZSINAG = MIN(_ONE_,MAX(-_ONE_,ZSINAG))
+    ZLATG = ASIN( ZSINAG )
+    IF ( ABS( ZLATG ) >= ZPIS2 ) THEN
+      ZLONG = _ZERO_
+    ELSE
+      ZCOSA = COS( ZLATG )
+      ZFUN = COS( XLATR )*COS( ZLAT )*COS( ZLON ) -SIN( XLATR )*SIN( ZLAT )
+      ZCOSOG = ( COS( XLONR )*ZFUN - SIN( XLONR )*COS( ZLAT )*&
+       &SIN( ZLON ) )/ZCOSA
+      ZCOSOG = MIN(_ONE_,MAX(-_ONE_,ZCOSOG))
+      ZSINOG = ( SIN( XLONR )*ZFUN + COS( XLONR )*COS( ZLAT )*&
+       &SIN( ZLON ) )/ZCOSA
+      ZSINOG = MIN(_ONE_,MAX(-_ONE_,ZSINOG))
+      ZLONG = ACOS( ZCOSOG )
+      IF ( ASIN(ZSINOG) < _ZERO_ ) ZLONG = _TWO_*PRPI - ZLONG
+    ENDIF
+    PGELAM(JJ) = ZLONG
+    PGELAT(JJ) = ZLATG
 !     COMPONENTS OF ROTATION MATRIX DUE TO ROTATION
-          ZCOLA = SQRT( ABS( 1. - (COS( XLATR )*SIN( ZLATG )-
-     &     SIN( XLATR )*COS( ZLATG )*COS( ZLONG-XLONR ))**2 ) )
-          IF ( ZCOLA.LT.ZSECUR ) THEN
-            WRITE (KULOUT,*) ' *** EGGX QUASI ERROR ***',
-     &       ' DOMAIN EXTENDS UP TO NEW POLE : IT IS PROBABLY TOO LARGE'
-            ZNORY = 1.
-            ZNORX = 0.
-          ELSE
-            ZNORY = ( COS( XLATR )*COS( ZLATG ) + SIN( XLATR )*
-     &       SIN( ZLATG )*COS( ZLONG-XLONR ) )/ZCOLA
-            ZNORX = - SIN( XLATR )*SIN( ZLONG-XLONR )/ZCOLA
-          ENDIF
+    ZCOLA = SQRT( ABS( _ONE_ - (COS( XLATR )*SIN( ZLATG )-&
+     &SIN( XLATR )*COS( ZLATG )*COS( ZLONG-XLONR ))**2 ) )
+    IF ( ZCOLA < ZSECUR ) THEN
+      WRITE (KULOUT,*) ' *** EGGX QUASI ERROR ***',&
+       &' DOMAIN EXTENDS UP TO NEW POLE : IT IS PROBABLY TOO LARGE'
+      ZNORY = _ONE_
+      ZNORX = _ZERO_
+    ELSE
+      ZNORY = ( COS( XLATR )*COS( ZLATG ) + SIN( XLATR )*&
+       &SIN( ZLATG )*COS( ZLONG-XLONR ) )/ZCOLA
+      ZNORX = - SIN( XLATR )*SIN( ZLONG-XLONR )/ZCOLA
+    ENDIF
 !     COMPOSITION OF THIS ROTATION WITH THE ONE RESULTING FROM PROJECTION
-          ZNORYP = PGNORY(JJ)
-          ZNORXP = PGNORX(JJ)
-          PGNORY(JJ) = ZNORY*ZNORYP - ZNORX*ZNORXP
-          PGNORX(JJ) = ZNORX*ZNORYP + ZNORY*ZNORXP
-        ENDDO
-      ENDIF
+    ZNORYP = PGNORY(JJ)
+    ZNORXP = PGNORX(JJ)
+    PGNORY(JJ) = ZNORY*ZNORYP - ZNORX*ZNORXP
+    PGNORX(JJ) = ZNORX*ZNORYP + ZNORY*ZNORXP
+  ENDDO
+ENDIF
 
-      RETURN
-      END SUBROUTINE EGGRVS
+RETURN
+END SUBROUTINE EGGRVS

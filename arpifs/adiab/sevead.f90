@@ -1,4 +1,4 @@
-      SUBROUTINE SEVEAD(KLEV,KLON,PV1,PV2,KNLON)
+SUBROUTINE SEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 
 !**** *SEVEAD* - SEcond VErtical derivative operator in Semi - Implicit
 
@@ -48,63 +48,80 @@
 !        Original : November 1998
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMDYN   , ONLY : SILNPR   ,SIDELP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL ZA (NFLEVG), ZC(NFLEVG)
-      REAL ZPRF(NFLEVG)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SILNPR   ,SIDELP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
+
+
+REAL_B :: PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: ZA (NFLEVG), ZC(NFLEVG)
+REAL_B :: ZPRF(NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2, JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZB1, ZBN
+
 !     ------------------------------------------------------------------
 
 !*       1.    INITIATE COEFFICIENTS OF OPERATOR L
 !              -----------------------------------
 
-      DO JLEV = 1, NFLEVG
-        ZPRF(JLEV) = SIDELP(JLEV)/SILNPR(JLEV)
-      ENDDO
+DO JLEV = 1, NFLEVG
+  ZPRF(JLEV) = SIDELP(JLEV)/SILNPR(JLEV)
+ENDDO
 
-      ZB1 = -ZPRF(2)/(SILNPR(1)*(ZPRF(2)-ZPRF(1)))
+ZB1 = -ZPRF(2)/(SILNPR(1)*(ZPRF(2)-ZPRF(1)))
 
-      ZBN = -ZPRF(NFLEVG)/(SILNPR(NFLEVG)*(ZPRF(NFLEVG) -
-     &            ZPRF(NFLEVG-1)))
+ZBN = -ZPRF(NFLEVG)/(SILNPR(NFLEVG)*(ZPRF(NFLEVG) -ZPRF(NFLEVG-1)))
 
-      DO JLEV = 2, NFLEVG-1
-        ZA(JLEV) = ZPRF(JLEV-1)/(SILNPR(JLEV)*(ZPRF(JLEV)-ZPRF(JLEV-1)))
-        ZC(JLEV) = ZPRF(JLEV+1)/(SILNPR(JLEV)*(ZPRF(JLEV+1)-ZPRF(JLEV)))
-      ENDDO
-
-!     ------------------------------------------------------------------
-
-      DO JLEV = NFLEVG-1 , 2 , -1
-        DO JLON = KNLON , 1 , -1
-          ILEV1 = 1 + (JLEV-2)*KLEV + (JLON-1)*KLON
-          ILEV2 = ILEV1 + KLEV
-          ILEV3 = ILEV2 + KLEV
-
-          PV1(ILEV1)=PV1(ILEV1)+ZA(JLEV)*PV2(ILEV2)
-          PV1(ILEV2)=PV1(ILEV2)-(ZA(JLEV)+ZC(JLEV))*PV2(ILEV2)
-          PV1(ILEV3)=PV1(ILEV3)+ZC(JLEV)*PV2(ILEV2)
-          PV2(ILEV2)=0.
-        ENDDO
-      ENDDO
-
-      DO JLON =  KNLON,1,-1
-        ITOP1 = 1 + (JLON-1)*KLON
-        ITOP2 = ITOP1 + KLEV
-        IBOT1 = 1 + (NFLEVG-2)*KLEV + (JLON-1)*KLON
-        IBOT2 = IBOT1 + KLEV
-
-        PV1(IBOT1)=PV1(IBOT1)-ZBN*ZPRF(NFLEVG-1)/ZPRF(NFLEVG)*PV2(IBOT2)
-        PV1(IBOT2)=PV1(IBOT2)+ZBN*PV2(IBOT2)
-        PV2(IBOT2)=0.
-        PV1(ITOP1)=PV1(ITOP1)+ZB1*PV2(ITOP1)
-        PV1(ITOP2)=PV1(ITOP2)-ZB1*PV2(ITOP1)
-        PV2(ITOP1)=0.
-      ENDDO
+DO JLEV = 2, NFLEVG-1
+  ZA(JLEV) = ZPRF(JLEV-1)/(SILNPR(JLEV)*(ZPRF(JLEV)-ZPRF(JLEV-1)))
+  ZC(JLEV) = ZPRF(JLEV+1)/(SILNPR(JLEV)*(ZPRF(JLEV+1)-ZPRF(JLEV)))
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SEVEAD
+DO JLEV = NFLEVG-1 , 2 , -1
+  DO JLON = KNLON , 1 , -1
+    ILEV1 = 1 + (JLEV-2)*KLEV + (JLON-1)*KLON
+    ILEV2 = ILEV1 + KLEV
+    ILEV3 = ILEV2 + KLEV
+
+    PV1(ILEV1)=PV1(ILEV1)+ZA(JLEV)*PV2(ILEV2)
+    PV1(ILEV2)=PV1(ILEV2)-(ZA(JLEV)+ZC(JLEV))*PV2(ILEV2)
+    PV1(ILEV3)=PV1(ILEV3)+ZC(JLEV)*PV2(ILEV2)
+    PV2(ILEV2)=_ZERO_
+  ENDDO
+ENDDO
+
+DO JLON =  KNLON,1,-1
+  ITOP1 = 1 + (JLON-1)*KLON
+  ITOP2 = ITOP1 + KLEV
+  IBOT1 = 1 + (NFLEVG-2)*KLEV + (JLON-1)*KLON
+  IBOT2 = IBOT1 + KLEV
+
+  PV1(IBOT1)=PV1(IBOT1)-ZBN*ZPRF(NFLEVG-1)/ZPRF(NFLEVG)*PV2(IBOT2)
+  PV1(IBOT2)=PV1(IBOT2)+ZBN*PV2(IBOT2)
+  PV2(IBOT2)=_ZERO_
+  PV1(ITOP1)=PV1(ITOP1)+ZB1*PV2(ITOP1)
+  PV1(ITOP2)=PV1(ITOP2)-ZB1*PV2(ITOP1)
+  PV2(ITOP1)=_ZERO_
+ENDDO
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE SEVEAD

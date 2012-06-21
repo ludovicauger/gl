@@ -1,4 +1,4 @@
-      SUBROUTINE CHDEVE(PREPORT,KRLN,KSQN,KEVENT)
+SUBROUTINE CHDEVE(PREPORT,KRLN,KSQN,KEVENT)
 
 !**** SUBROUTINE CHDEVE - CHANGE (ADD) DATUM EVENT
 
@@ -32,14 +32,29 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
-      USE YOMCMBDY , ONLY : NCMDEV1  ,NCMESQN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
+USE YOMCMBDY , ONLY : NCMDEV1  ,NCMESQN
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KEVENT
+INTEGER_M :: KRLN
+INTEGER_M :: KSQN
+
+
 
 #include "fcobs.h"
 
-      REAL PREPORT(KRLN)
+REAL_B :: PREPORT(KRLN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBLN, ICMDEV1, IHLN, INLV, IPOS, ISQN, J
+
 
 !*
 !     ------------------------------------------------------------------
@@ -49,29 +64,29 @@
 
 !*          1.0   INTIALIZE
 
-      IHLN = INTREA(PREPORT(NCMHLN))
-      IBLN = INTREA(PREPORT(NCMBLN))
-      INLV = INTREA(PREPORT(NCMNLV))
+IHLN = INTREA(PREPORT(NCMHLN))
+IBLN = INTREA(PREPORT(NCMBLN))
+INLV = INTREA(PREPORT(NCMNLV))
 
 !*          1.1   FOR EXTENDED CMA
 
-      IF(KSQN.LE.INLV) THEN
-        IPOS = IHLN + (KSQN-1)*IBLN
-        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
-        IF(ISQN.EQ.KSQN) GOTO 2
-      ENDIF
+IF(KSQN <= INLV) THEN
+  IPOS = IHLN + (KSQN-1)*IBLN
+  ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+  IF(ISQN == KSQN) GOTO 2
+ENDIF
 
 !*          1.2   FOR COMPRESSED CMA
 
-      DO J = 1, INLV
-        IPOS = IHLN + (J-1)*IBLN
-        ISQN = INTREA(PREPORT(IPOS+NCMESQN))
-        IF(ISQN.EQ.KSQN) GOTO 2
-      ENDDO
+DO J = 1, INLV
+  IPOS = IHLN + (J-1)*IBLN
+  ISQN = INTREA(PREPORT(IPOS+NCMESQN))
+  IF(ISQN == KSQN) GOTO 2
+ENDDO
 
 !*          1.5   SOMETHING IS WRONG
 
-      CALL ABOR1(' CHDEVE : SEQUENCE NUMBER NOT FOUND ')
+CALL ABOR1(' CHDEVE : SEQUENCE NUMBER NOT FOUND ')
 !*
 !     ------------------------------------------------------------------
 
@@ -80,19 +95,20 @@
 
 !*          2.0   INTIALIZE
 
- 2    CONTINUE
-      INVAL   = 1
-      ICMDEV1 = INTREA(PREPORT(IPOS+NCMDEV1))
+2 CONTINUE
+INVAL   = 1
+ICMDEV1 = INTREA(PREPORT(IPOS+NCMDEV1))
 
 !*          2.1   INSERT THE EVENT
 
-      ICMDEV1 = INSERT(ICMDEV1, INVAL, KEVENT-1)
-      PREPORT(IPOS+NCMDEV1) = REAINT(ICMDEV1)
+ICMDEV1 = INSERT(ICMDEV1, INVAL, KEVENT-1)
+PREPORT(IPOS+NCMDEV1) = REAINT(ICMDEV1)
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
-      RETURN
-      END SUBROUTINE CHDEVE
+RETURN
+END SUBROUTINE CHDEVE
+
 

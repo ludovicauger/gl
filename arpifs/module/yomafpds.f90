@@ -1,9 +1,13 @@
-      MODULE YOMAFPDS
+MODULE YOMAFPDS
 
 
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -28,22 +32,22 @@
 ! MFPSPT2: field pointer for surface pressure
 ! MFPFI2 : field pointer for geopotential
 
-      INTEGER NFPALEV 
-      INTEGER NAFPOS 
-      INTEGER MFPUT2 
-      INTEGER MFPVT2 
-      INTEGER MFPTT2 
-      INTEGER MFPQT2 
-      INTEGER MFPWT2 
-      INTEGER MFPST2 
-      INTEGER MFPSVT2 
-      INTEGER MFPSPT2 
-      INTEGER MFPAPT2 
-      INTEGER MFPUPT2 
-      INTEGER MFPPDE2
-      INTEGER MFPVDI2
-      INTEGER MFPWVE2
-      INTEGER MFPFI2
+INTEGER_M :: NFPALEV
+INTEGER_M :: NAFPOS
+INTEGER_M :: MFPUT2
+INTEGER_M :: MFPVT2
+INTEGER_M :: MFPTT2
+INTEGER_M :: MFPQT2
+INTEGER_M :: MFPWT2
+INTEGER_M :: MFPST2
+INTEGER_M :: MFPSVT2
+INTEGER_M :: MFPSPT2
+INTEGER_M :: MFPAPT2
+INTEGER_M :: MFPUPT2
+INTEGER_M :: MFPPDE2
+INTEGER_M :: MFPVDI2
+INTEGER_M :: MFPWVE2
+INTEGER_M :: MFPFI2
 
 !     ------------------------------------------------------------------
-      END MODULE YOMAFPDS
+END MODULE YOMAFPDS

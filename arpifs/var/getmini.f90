@@ -1,4 +1,4 @@
-      SUBROUTINE GETMINI
+SUBROUTINE GETMINI
 
 !***  *GETMINI* get starting point of minimisation.
 
@@ -45,194 +45,201 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NFLSUR   ,NSPEC2   ,
-     &            NS3D     ,NS2D
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,
-     &            LCRAYPVP  ,LELAM
-      USE YOMCT1   , ONLY : NTRAJE
-      USE YOMDPHY  , ONLY : NGPP     ,NVPD
-      USE YOMSP    , ONLY : SPA3     ,SPA2
-      USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
-      USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
-      USE YOMCVA   , ONLY : NVADIM   ,VAZX
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
-      USE YOMIOS   , ONLY : LTRACEIO ,NIOTRFN
-      USE YOMSC2   , ONLY : NSLBR
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG
-      USE YOMMSC   , ONLY : NREALEN
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMTAG   , ONLY : MTAGGETM
-      USE YOMCAIN  , ONLY : CAININ
-      USE YEMECAIN , ONLY : ECAININ
-      USE YOM_DISTRIBUTED_VECTORS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGSA    ,NPROMA   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NPROC    ,&
+            &LCRAYPVP  ,LELAM
+USE YOMCT1   , ONLY : NTRAJE
+USE YOMDPHY  , ONLY : NGPP     ,NVPD
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
+USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
+USE YOMCVA   , ONLY : NVADIM   ,VAZX
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
+USE YOMIOS   , ONLY : LTRACEIO ,NIOTRFN
+USE YOMSC2   , ONLY : NSLBR
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG
+USE YOMMSC   , ONLY : NREALEN
+USE YOMMPI   , ONLY : MREALT
+USE YOMTAG   , ONLY : MTAGGETM
+USE YOMCAIN  , ONLY : CAININ
+USE YEMECAIN , ONLY : ECAININ
+USE YOM_DISTRIBUTED_VECTORS
 
 
-      CHARACTER CLTIME*8
-      CHARACTER CLUPTRA*2
-      CHARACTER CLFN*128
-      REAL,ALLOCATABLE ::  ZBUF(:),ZVAZX(:)
-      INTEGER LOC
-      INTERFACE
+IMPLICIT NONE
+
+
+
+CHARACTER CLTIME*8
+CHARACTER CLUPTRA*2
+CHARACTER CLFN*128
+REAL_B,ALLOCATABLE ::  ZBUF(:),ZVAZX(:)
+INTEGER_M :: LOC
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I1, IB, IBLEN, IBUFLEN, ICNTV, IDIMR, IERR,&
+             &IEXPB, IIOTRAJ, ILEN, IMAXRECS, INUMB, IOMASTER, &
+             &IPACK, IREC, IRET, ISTA, ISTEP, IUSERS, IWRDS, &
+             &IZBUFF
+
+INTERFACE
 #include "emptb.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*       1   DEFINE FILE NAME.
 !           --------------------
 
-      IF(.NOT.LNMIRQ) THEN
-        ISTEP=NSTART
-      ELSE
-        ISTEP=NSTART-NITNMI
-      ENDIF
-      IF(ISTEP.GE.0) THEN
-        WRITE(CLTIME,'(''+'',I7.7)') ISTEP
-      ELSE
-        WRITE(CLTIME,'(''-'',I7.7)') -ISTEP
-      ENDIF
-      WRITE(CLUPTRA,'(I2.2)') NUPTRA-1
+IF(.NOT.LNMIRQ) THEN
+  ISTEP=NSTART
+ELSE
+  ISTEP=NSTART-NITNMI
+ENDIF
+IF(ISTEP >= 0) THEN
+  WRITE(CLTIME,'(''+'',I7.7)') ISTEP
+ELSE
+  WRITE(CLTIME,'(''-'',I7.7)') -ISTEP
+ENDIF
+WRITE(CLUPTRA,'(I2.2)') NUPTRA-1
 
-      I1=INDEX(CFVWRK,' ')-1
-      IF(LTRREF) THEN
-        CLFN=CFVWRK(1:I1)//'/tref'//CLTIME
-      ELSEIF(NCONF.EQ.131)THEN
-        CLFN=CFVWRK(1:I1)//'/traj'//CLUPTRA//CLTIME
-      ELSE
-        CLFN=CFVWRK(1:I1)//'/traj'//CLTIME
-      ENDIF
+I1=INDEX(CFVWRK,' ')-1
+IF(LTRREF) THEN
+  CLFN=CFVWRK(1:I1)//'/tref'//CLTIME
+ELSEIF(NCONF == 131)THEN
+  CLFN=CFVWRK(1:I1)//'/traj'//CLUPTRA//CLTIME
+ELSE
+  CLFN=CFVWRK(1:I1)//'/traj'//CLTIME
+ENDIF
 
-      WRITE(NULOUT,*)'GETMINI: Read control varaible from file ',CLFN
+WRITE(NULOUT,*)'GETMINI: Read control varaible from file ',CLFN
 
 !     ------------------------------------------------------------------
 
 !*    2.  OPEN FILES AND READ IN CONTROL VARIABLE WITH MIO
 !     ----------------------------------------------------
 
-      IF(LCRAYPVP.AND.NTRAJE.NE.0) THEN
+IF(LCRAYPVP.AND.NTRAJE /= 0) THEN
 
 
 !*       2.1   DEFINE BUFFER LENGTH AND OPEN FILE
 !              ----------------------------------
-        IBLEN=((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+
-     &   (NSLBR-NDGSA+1)*NPROMA*(NGPP+NVPD)-1)/512+1)*512
-        ALLOCATE(ZBUF(IBLEN))
+  IBLEN=((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+&
+   &(NSLBR-NDGSA+1)*NPROMA*(NGPP+NVPD)-1)/512+1)*512
+  ALLOCATE(ZBUF(IBLEN))
 
-        IMAXRECS=2
-        IUSERS  =1
-        CALL MIOOPEN(CLFN,IIOTRAJ,'RAW',IMAXRECS,IUSERS,
-     &   LTRACEIO,.TRUE.)
-        INUMB=1
-        IZBUFF=0
-        IBUFLEN=0
-        CALL MIOBUFR(IIOTRAJ,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-        CALL MIOSREC(IIOTRAJ,-1,0,IMAXRECS,0,0)
+  IMAXRECS=2
+  IUSERS  =1
+  CALL MIOOPEN(CLFN,IIOTRAJ,'RAW',IMAXRECS,IUSERS,LTRACEIO,.TRUE.)
+  INUMB=1
+  IZBUFF=0
+  IBUFLEN=0
+  CALL MIOBUFR(IIOTRAJ,INUMB,IZBUFF,IZBUFF,IBUFLEN)
+  CALL MIOSREC(IIOTRAJ,-1,0,IMAXRECS,0,0)
 
 !*       2.2   READ  CONTROL VARIABLE.
 !              ----------------------
 
-        IF(NUPTRA.GT.0) THEN
-          IREC=2
-          ILEN=0
-          IB=LOC(ZBUF)
-          CALL MIOREAD(IIOTRAJ,IREC,ILEN,IB,'WAIT')
-          CALL MIOCLOSE(IIOTRAJ,'KEEP')
-        ENDIF
+  IF(NUPTRA > 0) THEN
+    IREC=2
+    ILEN=0
+    IB=LOC(ZBUF)
+    CALL MIOREAD(IIOTRAJ,IREC,ILEN,IB,'WAIT')
+    CALL MIOCLOSE(IIOTRAJ,'KEEP')
+  ENDIF
 
 
 !*       2.3 GET THE FULL WORK FILE(TRAJECTORY).
 !            ----------------------------------
 
-        IMAXRECS=NSTOP-NSTART+NITNMI+2
-        INUMB=1
-        IZBUFF=0
-        IBUFLEN=0
-        CALL MIOBUFR(NIOTRFN,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-        CALL MIOSREC(NIOTRFN,-1,0,IMAXRECS,0,0)
+  IMAXRECS=NSTOP-NSTART+NITNMI+2
+  INUMB=1
+  IZBUFF=0
+  IBUFLEN=0
+  CALL MIOBUFR(NIOTRFN,INUMB,IZBUFF,IZBUFF,IBUFLEN)
+  CALL MIOSREC(NIOTRFN,-1,0,IMAXRECS,0,0)
 
 !*       2.4 FILL THE CONTROL VARIABLE.
 !            --------------------------
 
-        IF(NUPTRA.GT.0) THEN
-          CALL CHAVAR
-          IPACK=NPCKFTR
-          IEXPB=NEXPBTR
-          ISTA=1
-          IWRDS=NS3D*NSPEC2*NFLSUR
-          CALL EMPTB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-          IWRDS=NS2D*NSPEC2
-          CALL EMPTB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-          IF (LELAM) THEN
-            CALL ECAININ(VAZX)
-          ELSE
-            CALL CAININ(VAZX)
-          ENDIF
-        ENDIF
+  IF(NUPTRA > 0) THEN
+    CALL CHAVAR
+    IPACK=NPCKFTR
+    IEXPB=NEXPBTR
+    ISTA=1
+    IWRDS=NS3D*NSPEC2*NFLSUR
+    CALL EMPTB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+    IWRDS=NS2D*NSPEC2
+    CALL EMPTB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
+    IF (LELAM) THEN
+      CALL ECAININ(VAZX)
+    ELSE
+      CALL CAININ(VAZX)
+    ENDIF
+  ENDIF
 
-        DEALLOCATE(ZBUF)
+  DEALLOCATE(ZBUF)
 
 !     ------------------------------------------------------------------
 
 !*    3.  OPEN FILES AND READ IN CONTROL VARIABLE WITHOUT MIO
 !     -------------------------------------------------------
 
-      ELSEIF(.NOT.LCRAYPVP) THEN
+ELSEIF(.NOT.LCRAYPVP) THEN
 
 !*       3.1   OPEN FILE
 !              ---------
-        IOMASTER=MIN(1,NPROC)
-        IF(MYPROC.EQ.IOMASTER) THEN
-          ALLOCATE(ZVAZX(NVADIM))
-          IRET=0
-          CALL PBOPEN(ICNTV,CLFN,'R',IRET)
-          IF(IRET.NE.0) THEN
-            WRITE(NULERR,'('' >> Sub GETMINI: 
-     &                           PBOPEN FAILED on '',A)') CLFN
-            WRITE(NULERR,'(''              IRET='',I10)') IRET
-            CALL ABOR1('GETMINI: PBOPEN FAILED')
-          ENDIF
+  IOMASTER=MIN(1,NPROC)
+  IF(MYPROC == IOMASTER) THEN
+    ALLOCATE(ZVAZX(NVADIM))
+    IRET=0
+    CALL PBOPEN(ICNTV,CLFN,'R',IRET)
+    IF(IRET /= 0) THEN
+      WRITE(NULERR,'('' >> Sub GETMINI: PBOPEN FAILED on '',A)') CLFN
+      WRITE(NULERR,'(''              IRET='',I10)') IRET
+      CALL ABOR1('GETMINI: PBOPEN FAILED')
+    ENDIF
 
 
 !*       3.2   READ  CONTROL VARIABLE.
 !              ----------------------
-          IDIMR=NVADIM*NREALEN
-          CALL PBREAD2(ICNTV,ZVAZX,IDIMR,IERR)
-          IF(IERR.LT.0) THEN
-            WRITE(NULERR,'('' >> Sub GETMINI: 
-     &       PBREAD2 FAILED on '',A20)') CLFN
-            WRITE(NULERR,'(''              IERR='',I10)') IERR
-            CALL ABOR1('GETMINI: PBREAD2 FAILED')
-          ELSEIF(IERR.NE.IDIMR) THEN
-            WRITE(NULERR,'('' >> Sub GETMINI:
-     &       PBREAD2 inconsistent on '',A20)') CLFN
-            WRITE(NULERR,'('' nb of bytes read in='',I10)') IERR
-            WRITE(NULERR,'('' nb of bytes asked for='',I10)') IDIMR
-            CALL ABOR1('GETMINI: PBREAD2 FAILED')
-          ENDIF
-        ENDIF
- 
+    IDIMR=NVADIM*NREALEN
+    CALL PBREAD2(ICNTV,ZVAZX,IDIMR,IERR)
+    IF(IERR < 0) THEN
+      WRITE(NULERR,'('' >> Sub GETMINI: PBREAD2 FAILED on '',A20)') CLFN
+      WRITE(NULERR,'(''              IERR='',I10)') IERR
+      CALL ABOR1('GETMINI: PBREAD2 FAILED')
+    ELSEIF(IERR /= IDIMR) THEN
+      WRITE(NULERR,'('' >> Sub GETMINI:PBREAD2 inconsistent on '',A20)') CLFN
+      WRITE(NULERR,'('' nb of bytes read in='',I10)') IERR
+      WRITE(NULERR,'('' nb of bytes asked for='',I10)') IDIMR
+      CALL ABOR1('GETMINI: PBREAD2 FAILED')
+    ENDIF
+  ENDIF
+
 
 !*       3.3   MESSAGE PASSING FOR CONTROL VARIABLE
 !              ------------------------------------
-        IF (MYPROC.EQ.IOMASTER) THEN
-          CALL SCATTER_VECTOR(VAZX,PVEC=ZVAZX)
-          DEALLOCATE(ZVAZX)
-        ELSE
-          CALL SCATTER_VECTOR(VAZX)
-        ENDIF
+  IF (MYPROC == IOMASTER) THEN
+    CALL SCATTER_VECTOR(VAZX,PVEC=ZVAZX)
+    DEALLOCATE(ZVAZX)
+  ELSE
+    CALL SCATTER_VECTOR(VAZX)
+  ENDIF
 
 
-      ELSE
+ELSE
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE GETMINI
+RETURN
+END SUBROUTINE GETMINI
+
 
 
 

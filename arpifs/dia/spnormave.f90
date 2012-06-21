@@ -1,6 +1,8 @@
-      SUBROUTINE SPNORMAVE(PMFG,KDIM1,KLEVXG,LDKINER,PNORM,PAVE)
+SUBROUTINE SPNORMAVE(PMFG,KDIM1,KLEVXG,LDKINER,PNORM,PAVE)
 
-      USE YOMDIM   , ONLY : NSMAX
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX
 
 #ifdef DOC
 
@@ -49,22 +51,36 @@
 !        Modified : 96-08-08 L.Isaksen   Merged with MP version
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PMFG(KDIM1,0:NSMAX)
-      REAL PNORM(KDIM1)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM1
+INTEGER_M :: KLEVXG
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDKINER
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAVE
+
+
+REAL_B :: PMFG(KDIM1,0:NSMAX)
+REAL_B :: PNORM(KDIM1)
 
 !     ------------------------------------------------------------------
 
 !*       1.    Computes norm.
 !              --------------
 
-      PNORM(1:KLEVXG)=SUM(PMFG(1:KLEVXG,:),DIM=2)
-      IF (.NOT.LDKINER) PNORM(1:KLEVXG)=SQRT(PNORM(1:KLEVXG))
+PNORM(1:KLEVXG)=SUM(PMFG(1:KLEVXG,:),DIM=2)
+IF (.NOT.LDKINER) PNORM(1:KLEVXG)=SQRT(PNORM(1:KLEVXG))
 
-      PAVE=SUM(PNORM(1:KLEVXG))
-      PAVE=PAVE/REAL(KLEVXG)
+PAVE=SUM(PNORM(1:KLEVXG))
+PAVE=PAVE/REAL(KLEVXG,JPRB)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPNORMAVE
+RETURN
+END SUBROUTINE SPNORMAVE

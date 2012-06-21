@@ -1,4 +1,4 @@
-      FUNCTION INCINT(KINT,KINC)
+FUNCTION INCINT(KINT,KINC)
 
 !**** *INCINT* - Increment integer under multi-tasking lock.
 
@@ -38,28 +38,43 @@
 !        Original : 89-04-01
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LMLTSK
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : LMLTSK
 
-      INTEGER INCINT
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISELFADD
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KINC
+INTEGER_M :: KINT
+
+
+
+INTEGER_M :: INCINT
 
 !     ------------------------------------------------------------------
 
 !*       1.    INCREMENT INTEGER.
 !              ------------------
 
-      IF(LMLTSK) THEN
-        INCINT=ISELFADD(KINT,KINC)+KINC
-      ELSE
-        KINT=KINT+KINC
-        INCINT=KINT
-      ENDIF
+IF(LMLTSK) THEN
+  INCINT=ISELFADD(KINT,KINC)+KINC
+ELSE
+  KINT=KINT+KINC
+  INCINT=KINT
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END FUNCTION INCINT
+RETURN
+END FUNCTION INCINT
+
 
 
 

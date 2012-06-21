@@ -1,4 +1,4 @@
-      SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
+SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
 
 
 !**** *SUECRAD15*   - INITIALIZE COMMONS YOMRxx15 CONTROLLING RADIATION
@@ -45,35 +45,55 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : LOUTPUT
-      USE YOMDIM   , ONLY : NDLON    ,NSMAX
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMCST   , ONLY : RDAY     ,RG       ,R        ,RCPD
-      USE YOMCFU   , ONLY : NFRRC
-      USE YOMPHY   , ONLY : LRAYFM15
-      USE YOEPHY   , ONLY : LEPHYS   ,LERADI
-      USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,
-     &            NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,
-     &            NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,
-     &            LERAD6H15,LERADHS15
-      USE YOERAD   , ONLY : NAER
-      USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15  ,R10E15   ,
-     &            REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,
-     &            REPSCW15 ,DIFF15
-      USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,
-     &            RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,
-     &            RCVOBGA15,RCSTBGA15,RCTRPT15 ,RCAEADM15,RCAEROS15,
-     &            RCAEADK15
-      USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL
-      USE YOMAER15 , ONLY : TAUA15   ,RPIZA15  ,RCGA15   ,RAER15
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : LOUTPUT
+USE YOMDIM   , ONLY : NDLON    ,NSMAX
+USE YOMDYN   , ONLY : TSTEP
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCST   , ONLY : RDAY     ,RG       ,R        ,RCPD
+USE YOMCFU   , ONLY : NFRRC
+USE YOMPHY   , ONLY : LRAYFM15
+USE YOEPHY   , ONLY : LEPHYS   ,LERADI
+USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
+            &NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,&
+            &NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,&
+            &LERAD6H15,LERADHS15
+USE YOERAD   , ONLY : NAER
+USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15  ,R10E15   ,&
+            &REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,&
+            &REPSCW15 ,DIFF15
+USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,&
+            &RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,&
+            &RCVOBGA15,RCSTBGA15,RCTRPT15 ,RCAEADM15,RCAEROS15,&
+            &RCAEADK15
+USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL
+USE YOMAER15 , ONLY : TAUA15   ,RPIZA15  ,RCGA15   ,RAER15
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KULOUT
+
+
 #include "namrad15.h"
 !      ----------------------------------------------------------------
 
-      REAL PETAH(KLEV+1)
-      LOGICAL LLMESS
+REAL_B :: PETAH(KLEV+1)
+LOGICAL LLMESS
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGEO, IRADFR, IST1HR, IST6HR
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGEOSE, LLGEOSW, LLGMS, LLINDSA, LLMTO
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZSTPHR, ZTSTEP
+
 
 !      ----------------------------------------------------------------
 
@@ -85,52 +105,52 @@
 !                   --------------------------
 
 
-      LLMESS=.FALSE.
-      LERAD6H15=.TRUE.
-      LERADHS15=.TRUE.
-      NAER15   =1
-      NAER=0
-      NFLUX15  =6
-      NMODE15  =0
-      NRAD15   =1
-      NRADFR15 =-3
-      NRADPFR15=36
-      NRADPLA15=15
-      NRINT15  =4
-      NRADF2C15=1
-      NRADC2F15=1
-      NUAER15  = 24
-      NTRAER15 = 15
-      NOVLP15 = 1
-      IF(NSMAX.GE.106) THEN
-        NRPROMA15 = 80
-      ELSEIF(NSMAX.EQ.63) THEN
-        NRPROMA15=48
-      ELSE    
-        NRPROMA15=20
-      ENDIF  
+LLMESS=.FALSE.
+LERAD6H15=.TRUE.
+LERADHS15=.TRUE.
+NAER15   =1
+NAER=0
+NFLUX15  =6
+NMODE15  =0
+NRAD15   =1
+NRADFR15 =-3
+NRADPFR15=36
+NRADPLA15=15
+NRINT15  =4
+NRADF2C15=1
+NRADC2F15=1
+NUAER15  = 24
+NTRAER15 = 15
+NOVLP15 = 1
+IF(NSMAX >= 106) THEN
+  NRPROMA15 = 80
+ELSEIF(NSMAX == 63) THEN
+  NRPROMA15=48
+ELSE
+  NRPROMA15=20
+ENDIF
 
 !*         1.2      PRESET SWITCHES IN *YOESAT*
 !                   ---------------------------
 
 
-      IGEO=0
-      LLGEOSE =.FALSE.
-      LLGEOSW =.FALSE.
-      LLGMS   =.FALSE.
-      LLINDSA =.FALSE.
-      LLMTO   =.FALSE.
+IGEO=0
+LLGEOSE =.FALSE.
+LLGEOSW =.FALSE.
+LLGMS   =.FALSE.
+LLINDSA =.FALSE.
+LLMTO   =.FALSE.
 
 !*         1.3      SET SECURITY PARAMETERS
 !                   -----------------------
 
 
-      REPSC15  = 1.E-12
-      REPSCO15 = 1.E-12
-      REPSCQ15 = 1.E-12
-      REPSCT15 = 1.E-12
-      REPSCW15 = 1.E-12
-      REELOG15 = 1.E-12
+REPSC15  = 1.E-12_JPRB
+REPSCO15 = 1.E-12_JPRB
+REPSCQ15 = 1.E-12_JPRB
+REPSCT15 = 1.E-12_JPRB
+REPSCW15 = 1.E-12_JPRB
+REELOG15 = 1.E-12_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -138,22 +158,22 @@
 !                   --------------------------------------
 
 
-      CALL POSNAM(NULNAM,'NAMRAD15')
-      READ (NULNAM,NAMRAD15)
+CALL POSNAM(NULNAM,'NAMRAD15')
+READ (NULNAM,NAMRAD15)
 
 !     INITIALISE DATA STRUCTURES REQUIRED FOR RADIATION INTERPOLATION
 
-      LODBGRADI=.FALSE.
-      CALL SUECRADI15
+LODBGRADI=.FALSE.
+CALL SUECRADI15
 
-      IF( LLMESS )THEN
+IF( LLMESS )THEN
 
 !     INITIALISE DATA STRUCTURES REQUIRED FOR RADIATION COURSE GRID
 !     LOAD BALANCING
 
-        LODBGRADL=.FALSE.
-        CALL SUECRADL
-      ENDIF
+  LODBGRADL=.FALSE.
+  CALL SUECRADL
+ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -161,11 +181,11 @@
 !              ----------------------------------
 
 
-      RCDAY15  = RDAY * RG / RCPD
-      DIFF15   = 1.66
-      R10E15   = 0.4342945
+RCDAY15  = RDAY * RG / RCPD
+DIFF15   = 1.66_JPRB
+R10E15   = 0.4342945_JPRB
 
-      CALL SURDI15
+CALL SURDI15
 
 !      ----------------------------------------------------------------
 
@@ -173,8 +193,8 @@
 !              --------------------------------------------
 
 
-      CALL SULW15
-      CALL SUSW15
+CALL SULW15
+CALL SUSW15
 
 !      ----------------------------------------------------------------
 
@@ -186,10 +206,10 @@
 
 !     CALL SUAERH
 
-      CALL SUAERV15 ( KLEV  , PETAH
-     &, CVDAES15, CVDAEL15, CVDAEU15, CVDAED15
-     &, RCTRBGA15, RCVOBGA15, RCSTBGA15, RCAEOPS15, RCAEOPL15, RCAEOPU15
-     &, RCAEOPD15, RCTRPT15 , RCAEADK15, RCAEADM15, RCAEROS15        )
+CALL SUAERV15 ( KLEV  , PETAH &
+&, CVDAES15, CVDAEL15, CVDAEU15, CVDAED15 &
+&, RCTRBGA15, RCVOBGA15, RCSTBGA15, RCAEOPS15, RCAEOPL15, RCAEOPU15 &
+&, RCAEOPD15, RCTRPT15 , RCAEADK15, RCAEADM15, RCAEROS15        )
 
 !      ----------------------------------------------------------------
 
@@ -197,11 +217,11 @@
 !              -------------------------------------------------------
 
 
-      IF (LEPHYS) THEN
-        IF (NMODE15.GT.1) THEN
-          CALL SUSAT
-        ENDIF
-      ENDIF
+IF (LEPHYS) THEN
+  IF (NMODE15 > 1) THEN
+    CALL SUSAT
+  ENDIF
+ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -216,34 +236,34 @@
 !              -------------------------------------------------------
 
 
-      ZTSTEP=MAX(TSTEP,1.0)
-      ZSTPHR=3600./ZTSTEP
-      IRADFR=NRADFR15
-      IF(NRADFR15.LT.0) THEN
-        NRADFR15=-NRADFR15*ZSTPHR+0.5
-      ENDIF
-      NRADPFR15=NRADPFR15*NRADFR15
-      IF (MOD(NRADPLA15,2).EQ.0 .AND. NRADPLA15.NE.0) THEN
-        NRADPLA15=NRADPLA15+1
-      ENDIF
+ZTSTEP=MAX(TSTEP,_ONE_)
+ZSTPHR=3600._JPRB/ZTSTEP
+IRADFR=NRADFR15
+IF(NRADFR15 < 0) THEN
+  NRADFR15=-NRADFR15*ZSTPHR+_HALF_
+ENDIF
+NRADPFR15=NRADPFR15*NRADFR15
+IF (MOD(NRADPLA15,2) == 0.AND. NRADPLA15 /= 0) THEN
+  NRADPLA15=NRADPLA15+1
+ENDIF
 
-      IST1HR=ZSTPHR+0.05
-      IST6HR=6.*ZSTPHR+0.05
-      IF (MOD(3600.,ZTSTEP).GT.0.1) THEN
- 801    CONTINUE
-        IST1HR=IST1HR+1
-        IF (MOD(IST6HR,IST1HR).NE.0) GO TO 801
-      ENDIF
-      NRADSFR15=IST1HR
-      NRADNFR15=NRADFR15
+IST1HR=ZSTPHR+0.05_JPRB
+IST6HR=6._JPRB*ZSTPHR+0.05_JPRB
+IF (MOD(3600._JPRB,ZTSTEP) > 0.1_JPRB) THEN
+  801 CONTINUE
+  IST1HR=IST1HR+1
+  IF (MOD(IST6HR,IST1HR) /= 0) GO TO 801
+ENDIF
+NRADSFR15=IST1HR
+NRADNFR15=NRADFR15
 
-      IF(LRAYFM15) THEN
-        NRPROMA15=NDLON+6+(1-MOD(NDLON,2))
-      ENDIF
+IF(LRAYFM15) THEN
+  NRPROMA15=NDLON+6+(1-MOD(NDLON,2))
+ENDIF
 
-      IF(NFRRC.NE.0) THEN
-        NFRRC=NRADFR15
-      ENDIF
+IF(NFRRC /= 0) THEN
+  NFRRC=NRADFR15
+ENDIF
 
 
 !      ----------------------------------------------------------------
@@ -251,47 +271,47 @@
 !*       9.    PRINT FINAL VALUES.
 !              -------------------
 
-      IF (LOUTPUT) THEN
-        WRITE(UNIT=KULOUT,FMT='('' COMMON YOMRAD15 '')')
-        WRITE(UNIT=KULOUT,FMT='('' LERADI  = '',L5
-     &   ,'' LERAD6H15 = '',L5)')
-     &   LERADI,LERAD6H15
-        WRITE(UNIT=KULOUT,FMT='('' NRADFR15  = '',I2
-     &   ,'' NRADPFR15 = '',I3
-     &   ,'' NRADPLA15 = '',I2
-     &   ,'' NRINT15   = '',I1
-     &   ,'' NRPROMA15 = '',I5
-     &   ,'' NRADF2C15 = '',I1
-     &   ,'' NRADC2F15 = '',I1
-     &   )')
-     &   NRADFR15,NRADPFR15,NRADPLA15,NRINT15,
-     &   NRPROMA15,NRADF2C15,NRADC2F15
-        WRITE(UNIT=KULOUT,FMT='('' LERADHS15= '',L5
-     &   ,'' NMODE15 = '',I1
-     &   ,'' NAER15  = '',I1
-     &   ,'' NFLUX15 = '',I2
-     &   ,'' NRAD15  = '',I2
-     &   )')
-     &   LERADHS15,NMODE15,NAER15,NFLUX15,NRAD15
-        WRITE(KULOUT,FMT='('' WARNING! NFRRC SET EQUAL TO NRADFR15:''
-     &   ,'' NFRRC   = '',I2
-     &   )')
-     &   NFRRC
-        WRITE(KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPTION IS''
-     &   ,'' NOVLP15   = '',I2
-     &   )')
-     &   NOVLP15
-        WRITE(UNIT=KULOUT,FMT='('' IGEO  = '',I1
-     &   ,'' LLGEOSE = '',L5
-     &   ,'' LLGEOSW = '',L5
-     &   ,'' LLGMS   = '',L5
-     &   ,'' LLINDSA = '',L5
-     &   ,'' LLMTO   = '',L5
-     &   )')
-     &   IGEO,LLGEOSE,LLGEOSW,LLGMS,LLINDSA,LLMTO
-      ENDIF
+IF (LOUTPUT) THEN
+  WRITE(UNIT=KULOUT,FMT='('' COMMON YOMRAD15 '')')
+  WRITE(UNIT=KULOUT,FMT='('' LERADI  = '',L5 &
+   &,'' LERAD6H15 = '',L5)')&
+   &LERADI,LERAD6H15
+  WRITE(UNIT=KULOUT,FMT='('' NRADFR15  = '',I2 &
+   &,'' NRADPFR15 = '',I3 &
+   &,'' NRADPLA15 = '',I2 &
+   &,'' NRINT15   = '',I1 &
+   &,'' NRPROMA15 = '',I5 &
+   &,'' NRADF2C15 = '',I1 &
+   &,'' NRADC2F15 = '',I1 &
+   &)')&
+   &NRADFR15,NRADPFR15,NRADPLA15,NRINT15,&
+   &NRPROMA15,NRADF2C15,NRADC2F15
+  WRITE(UNIT=KULOUT,FMT='('' LERADHS15= '',L5 &
+   &,'' NMODE15 = '',I1 &
+   &,'' NAER15  = '',I1 &
+   &,'' NFLUX15 = '',I2 &
+   &,'' NRAD15  = '',I2 &
+   &)')&
+   &LERADHS15,NMODE15,NAER15,NFLUX15,NRAD15
+  WRITE(KULOUT,FMT='('' WARNING! NFRRC SET EQUAL TO NRADFR15:''&
+   &,'' NFRRC   = '',I2 &
+   &)')&
+   &NFRRC
+  WRITE(KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPTION IS''&
+   &,'' NOVLP15   = '',I2 &
+   &)')&
+   &NOVLP15
+  WRITE(UNIT=KULOUT,FMT='('' IGEO  = '',I1 &
+   &,'' LLGEOSE = '',L5 &
+   &,'' LLGEOSW = '',L5 &
+   &,'' LLGMS   = '',L5 &
+   &,'' LLINDSA = '',L5 &
+   &,'' LLMTO   = '',L5 &
+   &)')&
+   &IGEO,LLGEOSE,LLGEOSW,LLGMS,LLINDSA,LLMTO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUECRAD15
+RETURN
+END SUBROUTINE SUECRAD15

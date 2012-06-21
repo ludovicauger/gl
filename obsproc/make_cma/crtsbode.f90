@@ -1,8 +1,8 @@
-      SUBROUTINE CRTSBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE,
-     &                    PREPORT ,KREPORT ,KREPLEN ,KHEADERL,
-     &                    PBODYE  ,KBODYE  ,KBODYEL ,
-     &                    KBODYEFL,KBODYERL,KBODYETL,
-     &                    KDATEV2                                     )
+SUBROUTINE CRTSBODE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,KNOBDYE,&
+                    &PREPORT ,KREPORT ,KREPLEN ,KHEADERL,&
+                    &PBODYE  ,KBODYE  ,KBODYEL ,&
+                    &KBODYEFL,KBODYERL,KBODYETL,&
+                    &KDATEV2                                     )
 
 !**** SUBROUTINE CRTSBODE - BODY ENTRY (SATEM/TOVS DEPENDENT PART)
 
@@ -59,19 +59,40 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
-      USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2
-      USE YOMCMBDY , ONLY : NCMDEV2
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
+USE YOMCMA   , ONLY : NMXBEL   ,NMXCRL
+USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2
+USE YOMCMBDY , ONLY : NCMDEV2
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBODYEFL
+INTEGER_M :: KBODYEL
+INTEGER_M :: KBODYERL
+INTEGER_M :: KBODYETL
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KDATEV2
+INTEGER_M :: KHEADERL
+INTEGER_M :: KNOBDYE
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KREPLEN
+
+REAL_B ::PREPORT(NMXCRL)   ,   PBODYE (NMXBEL)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+INTEGER_M ::KREPORT(NMXCRL)   ,   KBODYE (NMXBEL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPOS
+
 
 !-----------------------------------------------------------------------
 
@@ -83,44 +104,43 @@
 
 !*          1.1         GET A BODY ENTRY POSITION
 
-      IPOS = KBODYEFL + KBODYERL
+IPOS = KBODYEFL + KBODYERL
 
 !*          1.2         SATEM
 
-      IF(KOBTYP.EQ.NSATEM)      THEN
+IF(KOBTYP == NSATEM)      THEN
 
 !*          1.2.1       DATUM EVENTS (PART 2)
 
-        KBODYE(IPOS+NCMDEV2(KCDSQNO,KOBSQNO)) = KDATEV2
+  KBODYE(IPOS+NCMDEV2(KCDSQNO,KOBSQNO)) = KDATEV2
 
 !*          1.2.2       RADIANCE
 
-        IF(KCDTYP.EQ.NGTHR2.OR.
-     &   KCDTYP.EQ.NGTHR1    )  THEN
+  IF(KCDTYP == NGTHR2.OR.KCDTYP == NGTHR1    )  THEN
 
 !*          1.2.2.1     TO BE FILLED AT RUN TIME
 
 
 !*          1.2.3       NON RADIANCE
 
-        ELSE
+  ELSE
 
 !*          1.2.3.1     NOTHING YET
 
-        ENDIF
+  ENDIF
 
 !*          1.3         UNKNOWN OBS. TYPE
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE CRTSBODE'')')
-        WRITE(NOUT,'('' OBS. TYPE NOT SATEM/TOVS:'',I10)') KOBTYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE CRTSBODE'')')
+  WRITE(NOUT,'('' OBS. TYPE NOT SATEM/TOVS:'',I10)') KOBTYP
+  CALL ABOR1('SUBROUTINE CRTSBODE')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE CRTSBODE
+RETURN
+END SUBROUTINE CRTSBODE

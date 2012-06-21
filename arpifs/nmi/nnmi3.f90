@@ -1,24 +1,25 @@
-      SUBROUTINE NNMI3
+SUBROUTINE NNMI3
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,
-     &            NCPEC2   ,NTMAX    ,NTPEC2
-      USE YOMGEM   , ONLY : RSTRET
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
-      USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPINDX  ,NSPZERO  ,
-     &            NSPNSUM
-      USE YOMDYN   , ONLY : TSTEP    ,TDT
-      USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,
-     &            NFILTM   ,NVMODPP  ,RTACUMT  ,LNMIDB   ,LEXTIDE  ,
-     &            LTIDEDG  ,LTIDCEP  ,LTIDEME  ,LRPIMP   ,LSPNDG   ,
-     &            LRSPSL   ,LICONV   ,LEULNMI  ,LASSI
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,
-     &            LTWOTL   ,LFPOS    ,LTRAJ
-      USE YOMCT1   , ONLY : N1SDI
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMJG    , ONLY : LFGNMI
-      USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
+            &NCPEC2   ,NTMAX    ,NTPEC2
+USE YOMGEM   , ONLY : RSTRET
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
+USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPINDX  ,NSPZERO  ,NSPNSUM
+USE YOMDYN   , ONLY : TSTEP    ,TDT
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
+            &NFILTM   ,NVMODPP  ,RTACUMT  ,LNMIDB   ,LEXTIDE  ,&
+            &LTIDEDG  ,LTIDCEP  ,LTIDEME  ,LRPIMP   ,LSPNDG   ,&
+            &LRSPSL   ,LICONV   ,LEULNMI  ,LASSI
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,&
+            &LTWOTL   ,LFPOS    ,LTRAJ
+USE YOMCT1   , ONLY : N1SDI
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMJG    , ONLY : LFGNMI
+USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 #ifdef DOC
 
@@ -99,29 +100,42 @@
 !        D.Dent         : 97-10-03 : Changed SECOND to USER_CLOCK
 !******************************************************************************************
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, ICONF, IMODE, IMODES, IOMASTER, ISEFRE,&
+             &ISP, ISPACE, ITERMAX, J, JITER, JK, JN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLPRINT, LLRSPSL, LLSLAGX, LLTWOTLX
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZT1, ZT2
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
 !*******************************************************
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
-      REAL ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
-      REAL ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
+REAL_B :: ZVORDI(NFLEVL,NTPEC2),ZDIVDI(NFLEVL,NTPEC2)
+REAL_B :: ZTDI(NFLEVL,NTPEC2),ZSPDI(NTPEC2)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
-      REAL ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
-      REAL ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
+REAL_B :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM)
+REAL_B :: ZFP(NCPEC),ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
 
-      CHARACTER*9 CLCONF
-      CHARACTER*39 CLMARK,CLTIME
-      CHARACTER*10 CLTIMEOD
+CHARACTER*9 CLCONF
+CHARACTER*39 CLMARK,CLTIME
+CHARACTER*10 CLTIMEOD
 
-      IOMASTER=MIN(NPROC,1)
-      LLPRINT=MYPROC.EQ.IOMASTER
+IOMASTER=MIN(NPROC,1)
+LLPRINT=MYPROC == IOMASTER
 !     ------------------------------------------------------------------
 
 !*       0.    PREAMBLE.
@@ -137,156 +151,155 @@
 !       (ZDT=ZDTPHY=RTACUMT, to limit diabatic tendencies)
 ! for the last iteration with the diabatic EMERAUDE scheme.
 
-      CLCONF(1:9)='?AAE00A?0'
-      ICONF=NCONF/100
-      IF(ICONF.EQ.1.OR.ICONF.EQ.3.OR.ICONF.EQ.4.OR.
-     &  ICONF.EQ.5.OR.ICONF.EQ.6.OR.ICONF.EQ.8.OR.LTRAJ) THEN
-        IF(.NOT.LFGNMI) THEN
-          CLCONF(1:1)= 'T'
-        ELSE
-          CLCONF(1:1)= '0'
-        ENDIF
-      ELSE
-        CLCONF(1:1)= '0'
-      ENDIF
-      IF (NTMAX.EQ.NSMAX) THEN
-        CLCONF(8:8)= 'A'
-      ELSE
-        CLCONF(8:8)= 'T'
-      ENDIF
+CLCONF(1:9)='?AAE00A?0'
+ICONF=NCONF/100
+IF(ICONF == 1.OR.ICONF == 3.OR.ICONF == 4.OR.&
+  &ICONF == 5.OR.ICONF == 6.OR.ICONF == 8.OR.LTRAJ) THEN
+  IF(.NOT.LFGNMI) THEN
+    CLCONF(1:1)= 'T'
+  ELSE
+    CLCONF(1:1)= '0'
+  ENDIF
+ELSE
+  CLCONF(1:1)= '0'
+ENDIF
+IF (NTMAX == NSMAX) THEN
+  CLCONF(8:8)= 'A'
+ELSE
+  CLCONF(8:8)= 'T'
+ENDIF
 
 !*    0.2    DIAGNOSTICS.
 
-      IF (LLPRINT) THEN
-        WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
-        IF (LRPIMP) THEN
-          IF (NLEX.EQ.0) THEN
-            WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
-          ELSE
-            WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
-          ENDIF
-        ELSE
-          WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
-        ENDIF
-      ENDIF
-      IF (N1SDI.EQ.1.AND.LSPNDG) THEN
-        WRITE(NULOUT,
-     &  '('' SPECTRUM DIAGNOSTICS BEFORE NMI ITERATIONS'')')
-        CALL SPNORM(0)
-      ENDIF
+IF (LLPRINT) THEN
+  WRITE(NULOUT,'('' NON LINEAR 3-D NORMAL MODE INITIALIZATION'')')
+  IF (LRPIMP) THEN
+    IF (NLEX == 0) THEN
+      WRITE(NULOUT,'('' PURE IMPLICIT SCHEME  '')')
+    ELSE
+      WRITE(NULOUT,'('' MIXED (EXPL.-IMPL.) SCHEME  '')')
+    ENDIF
+  ELSE
+    WRITE(NULOUT,'('' PURE EXPLICIT SCHEME  '')')
+  ENDIF
+ENDIF
+IF (N1SDI == 1.AND.LSPNDG) THEN
+  WRITE(NULOUT,'('' SPECTRUM DIAGNOSTICS BEFORE NMI ITERATIONS'')')
+  CALL SPNORM(0)
+ENDIF
 
 !*    0.3    READ OF HELP ARRAYS FOR IMPLICIT NMI SCHEME.
 
-      IF (LRPIMP) THEN
-        IMODES = NVMOD
-        CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
-      ENDIF
+IF (LRPIMP) THEN
+  IMODES = NVMOD
+  CALL RDPINMI(IMODES,ZFP,ZFQ,ZB,ZLOW,ZUP,ZC,ZDIAG)
+ENDIF
 
 !*    0.4    NUMBER OF NNMI ITERATIONS.
 
 ! LICONV = .TRUE. :  An additionnal iteration is performed to verify
 ! convergence ; fields are not updated at the last iteration.
 
-      IF (LICONV) THEN
-        ITERMAX= NITNMI+1
-      ELSE
-        ITERMAX= NITNMI
-      ENDIF
+IF (LICONV) THEN
+  ITERMAX= NITNMI+1
+ELSE
+  ITERMAX= NITNMI
+ENDIF
 
 !*    0.5    RESET SEMI-LAGRANGIAN SWITCH.
 
 ! Convert to Eulerian model for computation of tendencies,
 ! having first saved the value of the semi-Lagrangian switch.
 
-      IF (LEULNMI) THEN
-        LLSLAGX  = LSLAG
-        LSLAG  = .FALSE.
-        LLTWOTLX = LTWOTL
-        LTWOTL = .FALSE.
-      ENDIF
+IF (LEULNMI) THEN
+  LLSLAGX  = LSLAG
+  LSLAG  = .FALSE.
+  LLTWOTLX = LTWOTL
+  LTWOTL = .FALSE.
+ENDIF
 
 !     ------------------------------------------------------------------
 !     *******************************
 !     ** MAIN LOOP OVER ITERATIONS **
 !     *******************************
 
-      ITERATION_LOOP: DO JITER=1,ITERMAX
+ITERATION_LOOP: DO JITER=1,ITERMAX
 
-        CALL USER_CLOCK(PTOTAL_CP=ZT1)
+  CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
 !       If LLRSPSL=.TRUE., Ps is not updated
 !       LLRSPSL must be .FALSE. at the last iteration
 
-        LLRSPSL= LRSPSL
-        IF (JITER.EQ.NITNMI) LLRSPSL= .FALSE.
+  LLRSPSL= LRSPSL
+  IF (JITER == NITNMI) LLRSPSL= .FALSE.
 
-        IF (LEXTIDE .AND. LTIDCEP .AND. (JITER.EQ.1)) THEN
+  IF (LEXTIDE .AND. LTIDCEP .AND. (JITER == 1)) THEN
 
 ! CEP scheme : diagnostic of the tides at the first iteration
 
-          LTIDEDG = .TRUE.
-        ELSEIF (LNMIDB .AND. LTIDEME. AND. (JITER.GE.NITNMI)) THEN
+    LTIDEDG = .TRUE.
+  ELSEIF (LNMIDB .AND. LTIDEME.AND. (JITER >= NITNMI)) THEN
 
 ! EMERAUDE scheme : diabatic treatments at the last iteration
 
-          LTIDEDG = .TRUE.
-          CLCONF(4:4)= 'M'
-        ELSE
-          LTIDEDG = .FALSE.
-        ENDIF
+    LTIDEDG = .TRUE.
+    CLCONF(4:4)= 'M'
+  ELSE
+    LTIDEDG = .FALSE.
+  ENDIF
 !     ------------------------------------------------------------------
 
 !*       1.    SAVE STATE VARIABLES.
 !              ---------------------
 
-        IF (MYSETW.EQ.NPROCM(0)) THEN
-          SPVOR(1:NFLEVL,NASM0(0))= 0.
-          SPDIV(1:NFLEVL,NASM0(0))= 0.
-        ENDIF
+  IF (MYSETW == NPROCM(0)) THEN
+    SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
+    SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+  ENDIF
 
-        CALL WRSPEC
+  CALL WRSPEC
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTE TENDENCIES.
 !              -------------------
 
-        NSTEP= NSTART-NITNMI-1+JITER
-        NSPLI= 1
-        IF ((LNMIDB.AND.LTIDEME.AND.LTIDEDG) .OR. LSLAG) THEN
-          CALL UPDTIM(0,RTACUMT,RTACUMT,.FALSE.)
-        ELSE
-          CALL UPDTIM(0,TSTEP,TSTEP,.FALSE.)
-        ENDIF
+  NSTEP= NSTART-NITNMI-1+JITER
+  NSPLI= 1
+  IF ((LNMIDB.AND.LTIDEME.AND.LTIDEDG) .OR. LSLAG) THEN
+    CALL UPDTIM(0,RTACUMT,RTACUMT,.FALSE.)
+  ELSE
+    CALL UPDTIM(0,TSTEP,TSTEP,.FALSE.)
+  ENDIF
 
 ! Allocate space for spectral tendencies
 
-        IF (NTMAX.NE.NSMAX) CALL SUALLTT
-        CALL STEPO(CLCONF)
+  IF (NTMAX /= NSMAX) CALL SUALLTT
+  CALL STEPO(CLCONF)
 
-        IF (NTMAX.EQ.NSMAX) THEN
+  IF (NTMAX == NSMAX) THEN
 ! Spectral tendencies are in SPxxx arrays
-          IF (MYSETW.EQ.NPROCM(0)) THEN
-            SPVOR(1:NFLEVL,NASM0(0))= 0.
-            SPDIV(1:NFLEVL,NASM0(0))= 0.
-          ENDIF
-          ZVORDI(1:NFLEVL,:)= SPVOR(1:NFLEVL,:)
-          ZDIVDI(1:NFLEVL,:)= SPDIV(1:NFLEVL,:)
-          ZTDI  (1:NFLEVL,:)= SPT  (1:NFLEVL,:)
+    IF (MYSETW == NPROCM(0)) THEN
+      SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
+      SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+    ENDIF
+    ZVORDI(1:NFLEVL,:)= SPVOR(1:NFLEVL,:)
+    ZDIVDI(1:NFLEVL,:)= SPDIV(1:NFLEVL,:)
+    ZTDI  (1:NFLEVL,:)= SPT  (1:NFLEVL,:)
 
-          IF (NPSP.EQ.1) THEN
-            ZSPDI(:)= SPSP(:)
-          ELSE
-            ZSPDI(:)=-99999.
-          ENDIF
+    IF (NPSP == 1) THEN
+      ZSPDI(:)= SPSP(:)
+    ELSE
+      ZSPDI(:)=-99999._JPRB
+    ENDIF
 
-        ELSE
+  ELSE
 
 ! Spectral tendencies are in SPTxxx arrays
 
-          CALL MVTEND(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
-          CALL SUUNLTT
-        ENDIF
+    CALL MVTEND(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
+    CALL SUUNLTT
+  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -299,23 +312,23 @@
 ! IMODE=2: projection on grav. waves
 ! ISPACE=1: working space = spectral space
 
-        IF (JITER.LE.NITNMI) THEN
-          IMODE= 3
-        ELSE
-          IMODE= 2
-        ENDIF
+  IF (JITER <= NITNMI) THEN
+    IMODE= 3
+  ELSE
+    IMODE= 2
+  ENDIF
 
 !* at the moment the exclusion of diabatic tendencies is done
 !* in the hough space only if we are in stretched geometry.
 
-        IF(NCONF.EQ.131.AND.LFGNMI) THEN
-          IF(ABS(RSTRET-1.).GT.0.01) THEN
-            IMODE=4
-          ENDIF
-        ENDIF
-        ISPACE= 1
-        CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,
-     &               ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
+  IF(NCONF == 131.AND.LFGNMI) THEN
+    IF(ABS(RSTRET-_ONE_) > 0.01_JPRB) THEN
+      IMODE=4
+    ENDIF
+  ENDIF
+  ISPACE= 1
+  CALL MO3DPRJ(IMODE,ISPACE,NVMOD,NVMODPP,NUMVMO,ZVORDI,ZDIVDI,&
+   &ZTDI,ZSPDI,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP)
 
 !     ------------------------------------------------------------------
 
@@ -326,42 +339,42 @@
 ! JITER=NITNMI+1 : projection of final tendencies on gravity modes,
 !                  to verify convergence; fields are restored
 
-        CALL RDSPEC(LFPOS)
+  CALL RDSPEC(LFPOS)
 
-        IF (JITER.LE.NITNMI) THEN
+  IF (JITER <= NITNMI) THEN
 ! Modify spectral arrays
-          IF (.NOT.LLRSPSL.AND.NPSP.EQ.1.AND.MYSETW.EQ.NPROCM(0)) THEN
-            DO JN=0,NSMAX
-              SPSP(NSPZERO(JN))=0.
-            ENDDO
-          ENDIF
-          IF (NSMAX.LT.NTMAX) THEN
-            DO JK=1,NFLEVL
-              DO J=1,NSPEC2
-                I= NSTREL(J)
-                SPVOR(JK,J)= SPVOR(JK,J) - ZVORDI(JK,I)
-                SPDIV(JK,J)= SPDIV(JK,J) - ZDIVDI(JK,I)
-                SPT  (JK,J)= SPT  (JK,J) - ZTDI  (JK,I)
-              ENDDO
-            ENDDO
-            IF (.NOT.LLRSPSL.AND.NPSP.EQ.1) THEN
-              DO J=1,NSPEC2
-                I= NSTREL(J)
-                SPSP(J)= SPSP(J) - ZSPDI(I)
-              ENDDO
-            ENDIF
-          ELSE
-            SPVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:) - ZVORDI(1:NFLEVL,:)
-            SPDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:) - ZDIVDI(1:NFLEVL,:)
-            SPT  (1:NFLEVL,:)= SPT  (1:NFLEVL,:) - ZTDI  (1:NFLEVL,:)
-            IF (.NOT.LLRSPSL.AND.NPSP.EQ.1) THEN
-              SPSP(:)= SPSP(:) - ZSPDI(:)
-            ENDIF
-          ENDIF
-          IF (MYSETW.EQ.NPROCM(0)) THEN
-            SPVOR(1:NFLEVL,NASM0(0))= 0.
-            SPDIV(1:NFLEVL,NASM0(0))= 0.
-          ENDIF
+    IF (.NOT.LLRSPSL.AND.NPSP == 1.AND.MYSETW == NPROCM(0)) THEN
+      DO JN=0,NSMAX
+        SPSP(NSPZERO(JN))=_ZERO_
+      ENDDO
+    ENDIF
+    IF (NSMAX < NTMAX) THEN
+      DO JK=1,NFLEVL
+        DO J=1,NSPEC2
+          I= NSTREL(J)
+          SPVOR(JK,J)= SPVOR(JK,J) - ZVORDI(JK,I)
+          SPDIV(JK,J)= SPDIV(JK,J) - ZDIVDI(JK,I)
+          SPT  (JK,J)= SPT  (JK,J) - ZTDI  (JK,I)
+        ENDDO
+      ENDDO
+      IF (.NOT.LLRSPSL.AND.NPSP == 1) THEN
+        DO J=1,NSPEC2
+          I= NSTREL(J)
+          SPSP(J)= SPSP(J) - ZSPDI(I)
+        ENDDO
+      ENDIF
+    ELSE
+      SPVOR(1:NFLEVL,:)= SPVOR(1:NFLEVL,:) - ZVORDI(1:NFLEVL,:)
+      SPDIV(1:NFLEVL,:)= SPDIV(1:NFLEVL,:) - ZDIVDI(1:NFLEVL,:)
+      SPT  (1:NFLEVL,:)= SPT  (1:NFLEVL,:) - ZTDI  (1:NFLEVL,:)
+      IF (.NOT.LLRSPSL.AND.NPSP == 1) THEN
+        SPSP(:)= SPSP(:) - ZSPDI(:)
+      ENDIF
+    ENDIF
+    IF (MYSETW == NPROCM(0)) THEN
+      SPVOR(1:NFLEVL,NASM0(0))= _ZERO_
+      SPDIV(1:NFLEVL,NASM0(0))= _ZERO_
+    ENDIF
 
 !* SPECIAL TREATMENT FOR THE INITIALISATION OF THE INCREMENTS IN THE INCREMENTAL
 ! APPROACH WHERE WE DO NOT WANT TO TOUCH WAVE NUMBERS DIABATICALLY INITIALISED
@@ -370,84 +383,81 @@
 ! -- same code is used to initialize a [3DVAR] analysis after interpolation
 !    to lower resolution.
 
-          IF (ABS(RSTRET-1.) .LE. 0.01) THEN
-            IF ((NCONF.EQ.131.AND.LFGNMI).OR.
-     &        (NCONF.EQ.1.AND.LASSI)) THEN
-              ISEFRE=NSPNSUM(NFILTM)
-              DO JK=1,NFLEVL
-                DO J=1,ISEFRE
-                  ISP=NSPINDX(J)
-                  SPVOR(JK,ISP)=SPVOR(JK,ISP)+ZVORDI(JK,ISP)
-                  SPDIV(JK,ISP)=SPDIV(JK,ISP)+ZDIVDI(JK,ISP)
-                  SPT(JK,ISP)=SPT(JK,ISP)+ZTDI(JK,ISP)
-                ENDDO
-                IF (MYSETW.EQ.NPROCM(0)) THEN
-                  SPVOR(JK,NASM0(0))=0.
-                  SPDIV(JK,NASM0(0))=0.
-                ENDIF
-              ENDDO
-              IF (.NOT.LLRSPSL.AND.NPSP.EQ.1) THEN
-                DO J=1,ISEFRE
-                  ISP=NSPINDX(J)
-                  SPSP(ISP)=SPSP(ISP)+ZSPDI(ISP)
-                ENDDO
-              ENDIF
-            ENDIF
+    IF (ABS(RSTRET-_ONE_)  <=  0.01_JPRB) THEN
+      IF ((NCONF == 131.AND.LFGNMI).OR.(NCONF == 1.AND.LASSI)) THEN
+        ISEFRE=NSPNSUM(NFILTM)
+        DO JK=1,NFLEVL
+          DO J=1,ISEFRE
+            ISP=NSPINDX(J)
+            SPVOR(JK,ISP)=SPVOR(JK,ISP)+ZVORDI(JK,ISP)
+            SPDIV(JK,ISP)=SPDIV(JK,ISP)+ZDIVDI(JK,ISP)
+            SPT(JK,ISP)=SPT(JK,ISP)+ZTDI(JK,ISP)
+          ENDDO
+          IF (MYSETW == NPROCM(0)) THEN
+            SPVOR(JK,NASM0(0))=_ZERO_
+            SPDIV(JK,NASM0(0))=_ZERO_
           ENDIF
+        ENDDO
+        IF (.NOT.LLRSPSL.AND.NPSP == 1) THEN
+          DO J=1,ISEFRE
+            ISP=NSPINDX(J)
+            SPSP(ISP)=SPSP(ISP)+ZSPDI(ISP)
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDIF
 
 ! Diagnostics if required
 
-          IF (LLPRINT) 
-     &    WRITE(NULOUT,'('' NON-LINEAR NMI, ITERATION='',I2)') JITER
-          IF (N1SDI.EQ.1.AND.LSPNDG) THEN
-            WRITE(NULOUT,FMT='('' SPECTRUM DIAGNOSTICS AFTER'',
-     &      I2,'' NMI ITERATION(S)'')') JITER
-            CALL SPNORM(0)
-          ENDIF
+    IF (LLPRINT) WRITE(NULOUT,'('' NON-LINEAR NMI, ITERATION='',I2)') JITER
+    IF (N1SDI == 1.AND.LSPNDG) THEN
+      WRITE(NULOUT,FMT='('' SPECTRUM DIAGNOSTICS AFTER'',&
+       &I2,'' NMI ITERATION(S)'')') JITER
+      CALL SPNORM(0)
+    ENDIF
 
-        ELSE
+  ELSE
 
 !         Fields are not modified
 
-          IF (LLPRINT) 
-     &    WRITE(NULOUT,'('' DUMMY NMI ITERATION='',I2)') JITER
-        ENDIF
+    IF (LLPRINT) WRITE(NULOUT,'('' DUMMY NMI ITERATION='',I2)') JITER
+  ENDIF
 
-        CALL USER_CLOCK(PTOTAL_CP=ZT2)
-        CALL DATE_AND_TIME(TIME=CLTIMEOD)
-        WRITE (UNIT=CLTIME,FMT=997)
-     &      CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
-        IF (JITER.LE.NITNMI) THEN
-          WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
-        ELSE
-          WRITE (UNIT=CLMARK,FMT=999)
-        ENDIF
-        WRITE(NULOUT,*) CLTIME
-        WRITE(NULOUT,*) CLMARK
+  CALL USER_CLOCK(PTOTAL_CP=ZT2)
+  CALL DATE_AND_TIME(TIME=CLTIMEOD)
+  WRITE (UNIT=CLTIME,FMT=997)&
+   &CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),ZT2-ZT1
+  IF (JITER <= NITNMI) THEN
+    WRITE (UNIT=CLMARK,FMT=998) JITER,NITNMI
+  ELSE
+    WRITE (UNIT=CLMARK,FMT=999)
+  ENDIF
+  WRITE(NULOUT,*) CLTIME
+  WRITE(NULOUT,*) CLMARK
 
 !     ** END OF MAIN LOOP OVER ITERATIONS **
 
-      ENDDO ITERATION_LOOP
+ENDDO ITERATION_LOOP
 
 !     ------------------------------------------------------------------
 
 !*       5.    TIDY UP.
 !              --------
 
-      CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
 
 !*    5.1   RESET SEMI-LAGRANGIAN SWITCH.
 
-      IF (LEULNMI) THEN
-        LSLAG  = LLSLAGX
-        LTWOTL = LLTWOTLX
-      ENDIF
+IF (LEULNMI) THEN
+  LSLAG  = LLSLAGX
+  LTWOTL = LLTWOTLX
+ENDIF
 
- 997  FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
- 998  FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)
- 999  FORMAT (' INITIAL. , 3D NNMI : ADD. ITERATION ')
+997 FORMAT (1X,A,'':'',A,'':'',A,1X,F11.5,' CPU S IN ITERATION')
+998 FORMAT (' INITIAL. , 3D NNMI : ITERATION ',I2,' / ',I2)
+999 FORMAT (' INITIAL. , 3D NNMI : ADD. ITERATION ')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE NNMI3
+RETURN
+END SUBROUTINE NNMI3

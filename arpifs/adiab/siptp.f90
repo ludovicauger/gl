@@ -1,4 +1,4 @@
-      SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTP* - Counterpart of SITNU in nonhydrostatic
 
@@ -54,41 +54,59 @@
 !        L. Isaksen 96-05-05  Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
-      USE YOMDYN   , ONLY : SITR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP (KNLON)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
+USE YOMDYN   , ONLY : SITR
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
+
+
+REAL_B :: PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP (KNLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAD, ILEV, ILON, INLON, JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z3DIVC
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    SITNU ON PDH TO GET PSP AND PART OF PRNH
 !              ----------------------------------------
 
-      ILEV = KLEV
-      ILON = KLON
-      INLON= KNLON
+ILEV = KLEV
+ILON = KLON
+INLON= KNLON
 
-      CALL SITNU(ILEV,ILON,PDH,PRNH,PSP,INLON)
+CALL SITNU(ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
 
 !*       2.    FINISH PT AND PRNH CALCULATION.
 !              -------------------------------
 
-      DO JLEV = 1, NFLEVG
-        DO JLON = 1, INLON
-          IAD = 1 + (JLEV-1)*ILEV + (JLON-1)*ILON
-          Z3DIVC = (PDH(IAD) + PDV(IAD))/RCVD
-          PT(IAD) = RD*SITR*Z3DIVC
-          PRNH(IAD) = RCPD*Z3DIVC - RCPD*PRNH(IAD)/(RD*SITR)
-        ENDDO
-      ENDDO
+DO JLEV = 1, NFLEVG
+  DO JLON = 1, INLON
+    IAD = 1 + (JLEV-1)*ILEV + (JLON-1)*ILON
+    Z3DIVC = (PDH(IAD) + PDV(IAD))/RCVD
+    PT(IAD) = RD*SITR*Z3DIVC
+    PRNH(IAD) = RCPD*Z3DIVC - RCPD*PRNH(IAD)/(RD*SITR)
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE SIPTP
+RETURN
+END SUBROUTINE SIPTP

@@ -1,10 +1,10 @@
-      SUBROUTINE CUBASEN
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , PTENH,    PQENH,    PGEOH,    PAPH
-     &   , PTEN,     PQEN,     PGEO
-     &   , PUEN,     PVEN
-     &   , PTU,      PQU,      PLU,      PUU,      PVU
-     &   , KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC   )
+SUBROUTINE CUBASEN &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, PTENH,    PQENH,    PGEOH,    PAPH &
+   &, PTEN,     PQEN,     PGEO &
+   &, PUEN,     PVEN &
+   &, PTU,      PQU,      PLU,      PUU,      PVU &
+   &, KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC   )
 
 !          THIS ROUTINE CALCULATES CLOUD BASE VALUES (T AND Q)
 !          FOR CUMULUS PARAMETERIZATION
@@ -85,29 +85,45 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RCPD     ,RETV
-      USE YOECUMF  , ONLY : LMFDUDV
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RCPD     ,RETV
+USE YOECUMF  , ONLY : LMFDUDV
 
 
-      REAL     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),
-     &         PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1)
-      REAL     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),
-     &         PGEO(KLON,KLEV)
+IMPLICIT NONE
 
-      REAL     PTU(KLON,KLEV),         PQU(KLON,KLEV),
-     &         PLU(KLON,KLEV)
-      REAL     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PUU(KLON,KLEV),         PVU(KLON,KLEV)
-      INTEGER  KLAB(KLON,KLEV),        KCBOT(KLON),
-     &         KBOTSC(KLON)
-      LOGICAL  LDCUM(KLON),            LDSC(KLON),
-     &         LLO1,                   LLO2
 
-      REAL     ZQOLD(KLON)
-      REAL     ZPH(KLON)
-      LOGICAL  LLFLAG(KLON),           ldbase(klon)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B ::     PTENH(KLON,KLEV),       PQENH(KLON,KLEV),&
+         &PGEOH(KLON,KLEV+1),     PAPH(KLON,KLEV+1)
+REAL_B ::     PTEN(KLON,KLEV),        PQEN(KLON,KLEV),PGEO(KLON,KLEV)
+
+REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),PLU(KLON,KLEV)
+REAL_B ::     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PUU(KLON,KLEV),         PVU(KLON,KLEV)
+INTEGER_M ::  KLAB(KLON,KLEV),        KCBOT(KLON),KBOTSC(KLON)
+LOGICAL  LDCUM(KLON),            LDSC(KLON),LLO1,                   LLO2
+
+REAL_B ::     ZQOLD(KLON)
+REAL_B ::     ZPH(KLON)
+LOGICAL  LLFLAG(KLON),           ldbase(klon)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICALL, IK, IKB, IS, JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBUO, ZZ
+
 
 
 
@@ -119,16 +135,16 @@
 !                  ----------------------------------
 
 
-      DO JL=KIDIA,KFDIA
-        KLAB(JL,KLEV)=1
-        KCBOT(JL)=KLEV-1
-        LDCUM(JL)=.FALSE.
-        KBOTSC(JL)=KLEV+1
-        LDSC(JL)=.FALSE.
-        ldbase(jl)=.false.
-        PUU(JL,KLEV)=PUEN(JL,KLEV)*(PAPH(JL,KLEV+1)-PAPH(JL,KLEV))
-        PVU(JL,KLEV)=PVEN(JL,KLEV)*(PAPH(JL,KLEV+1)-PAPH(JL,KLEV))
-      ENDDO
+DO JL=KIDIA,KFDIA
+  KLAB(JL,KLEV)=1
+  KCBOT(JL)=KLEV-1
+  LDCUM(JL)=.FALSE.
+  KBOTSC(JL)=KLEV+1
+  LDSC(JL)=.FALSE.
+  ldbase(jl)=.false.
+  PUU(JL,KLEV)=PUEN(JL,KLEV)*(PAPH(JL,KLEV+1)-PAPH(JL,KLEV))
+  PVU(JL,KLEV)=PVEN(JL,KLEV)*(PAPH(JL,KLEV+1)-PAPH(JL,KLEV))
+ENDDO
 
 
 !----------------------------------------------------------------------
@@ -139,92 +155,89 @@
 !                  CHECK FOR BUOYANCY AND SET FLAGS
 !                  -------------------------------------
 
-      DO JK=KLEV-1,2,-1
-        IS=0
-        DO JL=KIDIA,KFDIA
-          LLO1=KLAB(JL,JK+1).EQ.1.OR.(LDCUM(JL).AND.KCBOT(JL).EQ.JK+1)
-          IF(LLO1) THEN
-            IS=IS+1
-            LLFLAG(JL)=.TRUE.
-          ELSE
-            LLFLAG(JL)=.FALSE.
-          ENDIF
-          ZPH(JL)=PAPH(JL,JK)
-        ENDDO
-        IF(IS.EQ.0) CYCLE
+DO JK=KLEV-1,2,-1
+  IS=0
+  DO JL=KIDIA,KFDIA
+    LLO1=KLAB(JL,JK+1) == 1.OR.(LDCUM(JL).AND.KCBOT(JL) == JK+1)
+    IF(LLO1) THEN
+      IS=IS+1
+      LLFLAG(JL)=.TRUE.
+    ELSE
+      LLFLAG(JL)=.FALSE.
+    ENDIF
+    ZPH(JL)=PAPH(JL,JK)
+  ENDDO
+  IF(IS == 0) CYCLE
 
 !             CALCULATE AVERAGES OF U AND V FOR SUBCLOUD ARA,.
 !             THE VALUES WILL BE USED TO DEFINE CLOUD BASE VALUES.
 
-        IF(LMFDUDV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(.not.ldbase(jl)) THEN
-              PUU(JL,KLEV)=PUU(JL,KLEV)+
-     &         PUEN(JL,JK)*(PAPH(JL,JK+1)-PAPH(JL,JK))
-              PVU(JL,KLEV)=PVU(JL,KLEV)+
-     &         PVEN(JL,JK)*(PAPH(JL,JK+1)-PAPH(JL,JK))
-            ENDIF
-          ENDDO
-        ENDIF
-        DO JL=KIDIA,KFDIA
-          IF(LLFLAG(JL)) THEN
-            PQU(JL,JK)=PQU(JL,JK+1)
-            PTU(JL,JK)=(RCPD*PTU(JL,JK+1)+PGEOH(JL,JK+1)
-     &       -PGEOH(JL,JK))/RCPD
-            ZQOLD(JL)=PQU(JL,JK)
-          ENDIF
-        ENDDO
+  IF(LMFDUDV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(.not.ldbase(jl)) THEN
+        PUU(JL,KLEV)=PUU(JL,KLEV)+PUEN(JL,JK)*(PAPH(JL,JK+1)-PAPH(JL,JK))
+        PVU(JL,KLEV)=PVU(JL,KLEV)+PVEN(JL,JK)*(PAPH(JL,JK+1)-PAPH(JL,JK))
+      ENDIF
+    ENDDO
+  ENDIF
+  DO JL=KIDIA,KFDIA
+    IF(LLFLAG(JL)) THEN
+      PQU(JL,JK)=PQU(JL,JK+1)
+      PTU(JL,JK)=(RCPD*PTU(JL,JK+1)+PGEOH(JL,JK+1)-PGEOH(JL,JK))/RCPD
+      ZQOLD(JL)=PQU(JL,JK)
+    ENDIF
+  ENDDO
 
-        IK=JK
-        ICALL=1
-        CALL CUADJTQ
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , IK
-     &   , ZPH,      PTU,      PQU,      LLFLAG,   ICALL)
+  IK=JK
+  ICALL=1
+  CALL CUADJTQ &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, IK &
+   &, ZPH,      PTU,      PQU,      LLFLAG,   ICALL)
 
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LLFLAG(JL)) THEN
-            IF(PQU(JL,JK).EQ.ZQOLD(JL)) THEN
+  DO JL=KIDIA,KFDIA
+    IF(LLFLAG(JL)) THEN
+      IF(PQU(JL,JK) == ZQOLD(JL)) THEN
 !         PTENH(JL,JK)=(MAX(RCPD*PTEN(JL,JK-1)+PGEO(JL,JK-1),
 !     1         RCPD*PTEN(JL,JK)+PGEO(JL,JK))-PGEOH(JL,JK))/RCPD
 !         PQENH(JL,JK)=PQEN(JL,JK-1)
-              ZBUO=PTU(JL,JK)*(1+RETV*PQU(JL,JK))-
-     &         PTENH(JL,JK)*(1+RETV*PQENH(JL,JK))+0.5
-              IF(ZBUO.GT.0) KLAB(JL,JK)=1
-            ELSE
-              KLAB(JL,JK)=2
-              PLU(JL,JK)=PLU(JL,JK)+ZQOLD(JL)-PQU(JL,JK)
-              ZBUO=PTU(JL,JK)*(1.+RETV  *PQU(JL,JK))-
-     &         PTENH(JL,JK)*(1.+RETV  *PQENH(JL,JK))+0.5
-              LLO1=ZBUO.GT.0..AND.KLAB(JL,JK+1).EQ.1
-              IF(LLO1) THEN
-                ldbase(jl)=.true.
-                LDSC(JL)=.TRUE.
-                KBOTSC(JL)=JK
-                KCBOT(JL)=JK
-                LDCUM(JL)=.TRUE.
-              ENDIF
-            ENDIF
-          ENDIF
-        ENDDO
-
-      ENDDO
-
-      IF(LMFDUDV) THEN
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            IKB=KCBOT(JL)
-            ZZ=1./(PAPH(JL,KLEV+1)-PAPH(JL,IKB))
-            PUU(JL,KLEV)=PUU(JL,KLEV)*ZZ
-            PVU(JL,KLEV)=PVU(JL,KLEV)*ZZ
-          ELSE
-            PUU(JL,KLEV)=PUEN(JL,KLEV-1)
-            PVU(JL,KLEV)=PVEN(JL,KLEV-1)
-          ENDIF
-        ENDDO
+        ZBUO=PTU(JL,JK)*(1+RETV*PQU(JL,JK))-&
+         &PTENH(JL,JK)*(1+RETV*PQENH(JL,JK))+_HALF_
+        IF(ZBUO > 0) KLAB(JL,JK)=1
+      ELSE
+        KLAB(JL,JK)=2
+        PLU(JL,JK)=PLU(JL,JK)+ZQOLD(JL)-PQU(JL,JK)
+        ZBUO=PTU(JL,JK)*(_ONE_+RETV  *PQU(JL,JK))-&
+         &PTENH(JL,JK)*(_ONE_+RETV  *PQENH(JL,JK))+_HALF_
+        LLO1=ZBUO > _ZERO_.AND.KLAB(JL,JK+1) == 1
+        IF(LLO1) THEN
+          ldbase(jl)=.true.
+          LDSC(JL)=.TRUE.
+          KBOTSC(JL)=JK
+          KCBOT(JL)=JK
+          LDCUM(JL)=.TRUE.
+        ENDIF
       ENDIF
+    ENDIF
+  ENDDO
 
-      RETURN
-      END SUBROUTINE CUBASEN
+ENDDO
+
+IF(LMFDUDV) THEN
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      IKB=KCBOT(JL)
+      ZZ=_ONE_/(PAPH(JL,KLEV+1)-PAPH(JL,IKB))
+      PUU(JL,KLEV)=PUU(JL,KLEV)*ZZ
+      PVU(JL,KLEV)=PVU(JL,KLEV)*ZZ
+    ELSE
+      PUU(JL,KLEV)=PUEN(JL,KLEV-1)
+      PVU(JL,KLEV)=PVEN(JL,KLEV-1)
+    ENDIF
+  ENDDO
+ENDIF
+
+RETURN
+END SUBROUTINE CUBASEN

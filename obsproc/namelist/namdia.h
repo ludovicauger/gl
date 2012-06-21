@@ -1,10 +1,10 @@
-!
+
 !*    NAMELIST NAMDIA - DIAGNOSTIC PARAMETERSM
-!
+
 !        D. VASILJEVIC   ECMWF     15/09/94
-!
+
 #ifdef DOC
-!
+
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
 !     LOPRCMA       L      PRINT CMA
@@ -31,16 +31,17 @@
 !     NSKIPBR()     I      LIST OF BUFR REPORTS TO BE SKIPPED
 !     NBURAN1       I      STARTING RANGE TO WRITE BUFR REP. FOR DEBUG
 !     NBURAN2       I      ENDING RANGE TO WRITE BUFR REP. FOR DEBUG
-!
+
 #endif
-                             NAMELIST/NAMDIA/
-     L LOPRCMA ,LOPRCMD ,LOPRBUFR,LDATCO  ,LCONVER ,LCONTEP ,
-     L LFBDVOUT,LUV2W   ,LANYPR  ,LRMS    ,LPREXT  ,LODEBEN ,
-     L LODEBENP,
-     R RDINLAT ,RDISLAT ,RDIWLON ,RDIELON ,
-     I NOCTRQ  ,NOBNUM  ,
-     I NBURAN1 ,NBURAN2 ,
-     I NSKIPBR
-C
-C-----------------------------------------------------------------------
-C
+NAMELIST/NAMDIA/&
+&LOPRCMA ,LOPRCMD ,LOPRBUFR,LDATCO  ,LCONVER ,LCONTEP ,&
+&LFBDVOUT,LUV2W   ,LANYPR  ,LRMS    ,LPREXT  ,LODEBEN ,&
+&LODEBENP,&
+&RDINLAT ,RDISLAT ,RDIWLON ,RDIELON ,&
+&NOCTRQ  ,NOBNUM  ,&
+&NBURAN1 ,NBURAN2 ,&
+&NSKIPBR
+
+!-----------------------------------------------------------------------
+
+

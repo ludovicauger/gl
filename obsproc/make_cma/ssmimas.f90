@@ -1,6 +1,4 @@
-      SUBROUTINE SSMIMAS(KSKIP ,KMXLIN,LDLIMA,
-     &                   KMXELE,LDELMA,
-     &                   KERR                 )
+SUBROUTINE SSMIMAS(KSKIP ,KMXLIN,LDLIMA,KMXELE,LDELMA,KERR                 )
 
 !**** SUBROUTINE SSMIMAS - CREATE THINNING MASK FOR SSM/I
 
@@ -36,48 +34,53 @@
 !....................................................................
 
 
-      IMPLICIT NONE
-      INTEGER KSKIP,KMXLIN,KMXELE
-      LOGICAL LDLIMA(KMXLIN),LDELMA(KMXELE)
-      INTEGER KERR
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M :: KSKIP,KMXLIN,KMXELE
+LOGICAL LDLIMA(KMXLIN),LDELMA(KMXELE)
+INTEGER_M :: KERR
 
 !     Local
-      INTEGER J
+INTEGER_M :: J
 
 !....................................................................
 
 
 !*          1. MAKE LINE MASK
 
-      KERR=0
-      IF(KSKIP.LT.0) THEN
-        KERR=-1
-        GO TO 9999
-      ENDIF
+KERR=0
+IF(KSKIP < 0) THEN
+  KERR=-1
+  GO TO 9999
+ENDIF
 
 !     Initialize
-      DO J=1,KMXLIN
-        LDLIMA(J)=.FALSE.
-      ENDDO
+DO J=1,KMXLIN
+  LDLIMA(J)=.FALSE.
+ENDDO
 !     Mask
-      DO J=1,KMXLIN,KSKIP+1
-        LDLIMA(J)=.TRUE.
-      ENDDO
+DO J=1,KMXLIN,KSKIP+1
+  LDLIMA(J)=.TRUE.
+ENDDO
 
 !*          2. MAKE ELEMENT MASK
 
 !     Initialize
-      DO J=1,KMXELE
-        LDELMA(J)=.FALSE.
-      ENDDO
+DO J=1,KMXELE
+  LDELMA(J)=.FALSE.
+ENDDO
 !     Mask
-      DO J=1,KMXELE,KSKIP+1
-        LDELMA(J)=.TRUE.
-      ENDDO
+DO J=1,KMXELE,KSKIP+1
+  LDELMA(J)=.TRUE.
+ENDDO
 
-9999  CONTINUE
-      RETURN
-      END SUBROUTINE SSMIMAS
-      
+9999 CONTINUE
+RETURN
+END SUBROUTINE SSMIMAS
+
+
 
 

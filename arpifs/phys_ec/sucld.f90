@@ -1,4 +1,4 @@
-      SUBROUTINE SUCLD ( KLEV , PETA )
+SUBROUTINE SUCLD ( KLEV , PETA )
 
 
 !**** *SUCLD*   - INITIALIZE COMMON YOECLD CONTROLLING *CLOUD*
@@ -42,18 +42,31 @@
 !        ORIGINAL : 89-12-15
 !     ------------------------------------------------------------------
 
-      USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,
-     &            RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,
-     &            RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,
-     &            RLOIC    ,RLOID    ,RLONIA   ,RLONIB   ,RRHH     ,
-     &            RRHL     ,RRHM     ,RGAMMAS  ,REPSCR   ,REPSEC   ,
-     &            LOMEGA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,&
+            &RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,&
+            &RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,&
+            &RLOIC    ,RLOID    ,RLONIA   ,RLONIB   ,RRHH     ,&
+            &RRHL     ,RRHM     ,RGAMMAS  ,REPSCR   ,REPSEC   ,&
+            &LOMEGA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+
+
 
 !      ----------------------------------------------------------------
 
-      REAL PETA(KLEV)
+REAL_B :: PETA(KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK
+
 
 !      ----------------------------------------------------------------
 
@@ -61,42 +74,42 @@
 !              ----------
 
 
-      RANVA  = 2.0
-      RANVB  = 0.3
-      RANVH  = 0.4
-      RCCA   = 0.125
-      RCCB   = 1.5
-      RCCC   = 0.8
-      RCFCT  = 0.400
-      RCSCAL = 1.0E+11
+RANVA  = _TWO_
+RANVB  = 0.3_JPRB
+RANVH  = 0.4_JPRB
+RCCA   = 0.125_JPRB
+RCCB   = 1.5_JPRB
+RCCC   = 0.8_JPRB
+RCFCT  = 0.400_JPRB
+RCSCAL = 1.0E+11_JPRB
 
-      RETAHB = 0.45
-      RETAMB = 0.80
+RETAHB = 0.45_JPRB
+RETAMB = 0.80_JPRB
 
-      RLOIA  = 1.0E+02
-      RLOIB  =-10.00
-      RLOIC  =-0.9
-      RLOID  = 5.0
+RLOIA  = 1.0E+02_JPRB
+RLOIB  =-10.00_JPRB
+RLOIC  =-0.9_JPRB
+RLOID  = 5.0_JPRB
 
-      RLONIA = -0.1
-      RLONIB = -10.0
+RLONIA = -0.1_JPRB
+RLONIB = -10.0_JPRB
 
-      RRHH   = 0.9
-      RRHM   = 0.8
-      RRHL   = 0.70
+RRHH   = 0.9_JPRB
+RRHM   = 0.8_JPRB
+RRHL   = 0.70_JPRB
 
-      RGAMMAS= 0.05
-      RCLWMR = 1.E-04
-      LOMEGA =.TRUE.
+RGAMMAS= 0.05_JPRB
+RCLWMR = 1.E-04_JPRB
+LOMEGA =.TRUE.
 
-      REPSEC = 1.0E-12
-      REPSCR = 1.0E-12
+REPSEC = 1.0E-12_JPRB
+REPSCR = 1.0E-12_JPRB
 
-      DO JK=1,KLEV
-        CETA(JK)=PETA(JK)
-      ENDDO
+DO JK=1,KLEV
+  CETA(JK)=PETA(JK)
+ENDDO
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUCLD
+RETURN
+END SUBROUTINE SUCLD

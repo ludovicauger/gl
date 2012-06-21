@@ -1,5 +1,5 @@
-      SUBROUTINE SATUR ( KIDIA , KFDIA , KLON  , KTDIA , KLEV
-     &                 , PAPRSF, PT    , PQSAT , KFLAG)
+SUBROUTINE SATUR ( KIDIA , KFDIA , KLON  , KTDIA , KLEV &
+                 &, PAPRSF, PT    , PQSAT , KFLAG)
 
 !***
 
@@ -52,16 +52,37 @@
 !-------------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
-      USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,
-     &            R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,
-     &            RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-      USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RETV     ,RLVTT    ,RLSTT    ,RTT
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+            &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPAL2
 
 
-      REAL PAPRSF(KLON,KLEV), PT(KLON,KLEV) , PQSAT(KLON,KLEV)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLAG
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B :: PAPRSF(KLON,KLEV), PT(KLON,KLEV) , PQSAT(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z3ES, Z4ES, ZCOR, ZEW, ZFOEEW, ZQMAX, ZQS, ZTARG
+
 
 !DIR$ VFUNCTION EXPHF
 
@@ -72,7 +93,7 @@
 !*    1.           DEFINE CONSTANTS
 !                  ----------------
 
-      ZQMAX=0.5
+ZQMAX=_HALF_
 
 !     *
 !----------------------------------------------------------------------
@@ -80,37 +101,37 @@
 !     *    2.           CALCULATE SATURATION SPECIFIC HUMIDITY
 !     --------------------------------------
 
-      DO JK=KTDIA,KLEV
-        DO JL=KIDIA, KFDIA
+DO JK=KTDIA,KLEV
+  DO JL=KIDIA, KFDIA
 
-          IF (LPHYLIN) THEN
-            ZTARG = PT(JL,JK)
-            IF (ZTARG.GT.RTT) THEN
-              Z3ES=R3LES
-              Z4ES=R4LES
-            ELSE
-              Z3ES=R3IES
-              Z4ES=R4IES
-            ENDIF      
-            ZFOEEW = R2ES*EXP(Z3ES*(ZTARG-RTT)/(ZTARG-Z4ES))
-            ZQS    = ZFOEEW/PAPRSF(JL,JK) 
-            IF (ZQS.GT.ZQMAX) THEN
-              ZQS=ZQMAX
-            ENDIF    
-          ELSE
-            IF(KFLAG.EQ.1) THEN
-              ZEW  = FOEEWMCU(PT(JL,JK))
-            ELSE
-              ZEW  = FOEEWM(PT(JL,JK))
-            ENDIF
-            ZQS  = ZEW/PAPRSF(JL,JK)
-            ZQS  = MIN(ZQMAX,ZQS)
-          ENDIF
+    IF (LPHYLIN) THEN
+      ZTARG = PT(JL,JK)
+      IF (ZTARG > RTT) THEN
+        Z3ES=R3LES
+        Z4ES=R4LES
+      ELSE
+        Z3ES=R3IES
+        Z4ES=R4IES
+      ENDIF
+      ZFOEEW = R2ES*EXP(Z3ES*(ZTARG-RTT)/(ZTARG-Z4ES))
+      ZQS    = ZFOEEW/PAPRSF(JL,JK)
+      IF (ZQS > ZQMAX) THEN
+        ZQS=ZQMAX
+      ENDIF
+    ELSE
+      IF(KFLAG == 1) THEN
+        ZEW  = FOEEWMCU(PT(JL,JK))
+      ELSE
+        ZEW  = FOEEWM(PT(JL,JK))
+      ENDIF
+      ZQS  = ZEW/PAPRSF(JL,JK)
+      ZQS  = MIN(ZQMAX,ZQS)
+    ENDIF
 
-          ZCOR = 1./(1.-RETV*ZQS)
-          PQSAT(JL,JK)=ZQS*ZCOR
-        ENDDO
-      ENDDO       
+    ZCOR = _ONE_/(_ONE_-RETV*ZQS)
+    PQSAT(JL,JK)=ZQS*ZCOR
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE SATUR
+RETURN
+END SUBROUTINE SATUR

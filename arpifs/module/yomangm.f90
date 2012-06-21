@@ -1,29 +1,33 @@
-      MODULE YOMANGM
-
-      IMPLICIT NONE
-      SAVE
-
-!     ------------------------------------------------------------------
+MODULE YOMANGM
 
 
+#include "tsmbkind.h"
 
-      REAL RXPS 
-      REAL RX3PS 
-      REAL RXUV 
-      REAL RX3UV 
-      REAL X1APNH 
-      REAL X2APNH 
-      REAL X3APNH 
-      REAL X1BPNH 
-      REAL X2BPNH 
-      REAL X3BPNH 
-      REAL X1APSH 
-      REAL X2APSH 
-      REAL X3APSH 
-      REAL X1BPSH 
-      REAL X2BPSH 
-      REAL X3BPSH 
-      REAL XSP 
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
-      END MODULE YOMANGM
+
+
+
+REAL_B :: RXPS
+REAL_B :: RX3PS
+REAL_B :: RXUV
+REAL_B :: RX3UV
+REAL_B :: X1APNH
+REAL_B :: X2APNH
+REAL_B :: X3APNH
+REAL_B :: X1BPNH
+REAL_B :: X2BPNH
+REAL_B :: X3BPNH
+REAL_B :: X1APSH
+REAL_B :: X2APSH
+REAL_B :: X3APSH
+REAL_B :: X1BPSH
+REAL_B :: X2BPSH
+REAL_B :: X3BPSH
+REAL_B :: XSP
+
+!     ------------------------------------------------------------------
+END MODULE YOMANGM

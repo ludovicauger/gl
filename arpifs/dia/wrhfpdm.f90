@@ -1,42 +1,42 @@
-      SUBROUTINE WRHFPDM(CDCONF)
+SUBROUTINE WRHFPDM(CDCONF)
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULFP01  ,
-     &            NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,NULFP06  ,
-     &            NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,NULFP11  ,
-     &            NULFP12  ,NULFP13  ,NULFP14  ,NULFP15
-      USE YOMCT0   , ONLY : CNMEXP   ,LFPART2  ,LAGHIS   ,
-     &            NPROC    ,LELAM    ,LMESSP
-      USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
-      USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSDIR
-      USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
-     &            CNAMXDS
-      USE YOMFPC   , ONLY : CFPFMT   ,CFPIDEN  ,NFPDOM   ,NFPPHY   ,
-     &            NFPCFU   ,NFPXFU   ,NFPGRIB  ,LFPSPEC  ,
-     &            LFPNORM  ,NFPINCR
-      USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPLUN   ,
-     &            NFPLUX   ,NFPGUN   ,NFPGUX   ,NFPD1
-      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG  ,NFPRGPL  ,NFPRGPLX ,
-     &            LFPEZO
-      USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,
-     &            NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,
-     &            NEXPBFPP ,LIOFPD   ,LIOFPP
-      USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
-      USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
-      USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-      USE YOMFP4L  , ONLY : NFLDFPL  ,NBITFPL  ,NDOMFPL  ,NINDFPL  ,
-     &            RLEVFPL  ,NDYNFPL  ,NAUX3FPL ,NGT0FPL  ,NGT03FPL ,
-     &            NSPAFPL  ,NSPDFPL
-      USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,NINDFPP
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMCT1   , ONLY : LRFILAF
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMOP    , ONLY : NAGDIO, CFNPL,  LINC, MAXFIELD
-      USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
-      USE YOMMP    , ONLY : MYPROC ,NSTROUT ,NUMPROCFP
-      USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
-      USE YOMFPEZO , ONLY : NSTREFP
-      USE YEMFPG   , ONLY : NFPLOC
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULFP01  ,&
+            &NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,NULFP06  ,&
+            &NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,NULFP11  ,&
+            &NULFP12  ,NULFP13  ,NULFP14  ,NULFP15
+USE YOMCT0   , ONLY : CNMEXP   ,LFPART2  ,LAGHIS   ,&
+            &NPROC    ,LELAM    ,LMESSP
+USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
+USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSDIR
+USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,CNAMXDS
+USE YOMFPC   , ONLY : CFPFMT   ,CFPIDEN  ,NFPDOM   ,NFPPHY   ,&
+            &NFPCFU   ,NFPXFU   ,NFPGRIB  ,LFPSPEC  ,&
+            &LFPNORM  ,NFPINCR
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPLUN   ,&
+            &NFPLUX   ,NFPGUN   ,NFPGUX   ,NFPD1
+USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG  ,NFPRGPL  ,NFPRGPLX ,LFPEZO
+USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,&
+            &NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,&
+            &NEXPBFPP ,LIOFPD   ,LIOFPP
+USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
+USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
+USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
+USE YOMFP4L  , ONLY : NFLDFPL  ,NBITFPL  ,NDOMFPL  ,NINDFPL  ,&
+            &RLEVFPL  ,NDYNFPL  ,NAUX3FPL ,NGT0FPL  ,NGT03FPL ,&
+            &NSPAFPL  ,NSPDFPL
+USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,NINDFPP
+USE YOMDYN   , ONLY : TSTEP
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMOP    , ONLY : NAGDIO, CFNPL,  LINC, MAXFIELD
+USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
+USE YOMMP    , ONLY : MYPROC ,NSTROUT ,NUMPROCFP
+USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
+USE YOMFPEZO , ONLY : NSTREFP
+USE YEMFPG   , ONLY : NFPLOC
 
 #ifdef DOC
 
@@ -109,45 +109,66 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
-      PARAMETER(JPMAXBIT=31)
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M :: JPMAXBIT
+
+PARAMETER(JPMAXBIT=31)
 
 
 !     DUMMY:
-      CHARACTER,INTENT(IN) :: CDCONF*1
+CHARACTER,INTENT(IN) :: CDCONF*1
 
 !     LOCAL:
-      CHARACTER CLP*1, CLTYPE*1, CLTYPRCV*1
-      CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM)
-      CHARACTER*(JPOSDIR+8+JPOSLEN+5) CLFIC(NFPDOM)                    
+CHARACTER CLP*1, CLTYPE*1, CLTYPRCV*1
+CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM)
+CHARACTER*(JPOSDIR+8+JPOSLEN+5) CLFIC(NFPDOM)
 !     CHARACTER*(JPOSDIR) CLFPFN(NFPDOM)
 !     CHARACTER*(JPOSDIR) CLFIC(NFPDOM)                    
-      CHARACTER CLFNISH*13,CLLEC*16
-      CHARACTER CLPROC*3,  CLINC*4
-      LOGICAL LLOLD(NFPDOM)
-!
-      CHARACTER :: CLNOMA*(16)
-      INTEGER :: ILNOMA, ILONGD
+CHARACTER CLFNISH*13,CLLEC*16
+CHARACTER CLPROC*3,  CLINC*4
+LOGICAL LLOLD(NFPDOM)
 
-      REAL :: ZZVALCO(NFPD1+2)
+CHARACTER :: CLNOMA*(16)
+INTEGER_M :: ILNOMA, ILONGD
 
-      REAL ZBKGRDG(NFPD1*ABS(NFPINCR))
+REAL_B :: ZZVALCO(NFPD1+2)
 
-      REAL, ALLOCATABLE :: ZREAL(:,:)
+REAL_B :: ZBKGRDG(NFPD1*ABS(NFPINCR))
 
-      INTEGER IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
-      INTEGER IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
-      INTEGER IDATEF0(11)
-      INTEGER INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
-      INTEGER ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
+REAL_B, ALLOCATABLE :: ZREAL(:,:)
+
+INTEGER_M :: IDFLDPTR(NDYNFPL), IPFLDPTR(NPHYFPB+NCFUFPB+NXFUFPB)
+INTEGER_M :: IULFP(JPOSDOM), IDATEF(11), IPTR(NFPDOM), IREC(NFPDOM)
+INTEGER_M :: IDATEF0(11)
+INTEGER_M :: INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
+INTEGER_M :: ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
 
 !     Arrays for FULLPOS NORMS in case of NPROC .GT. 1       
 
-      CHARACTER*1 CLFPTYPE(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
-      INTEGER IFPFPLEV(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
-      REAL ZMEANFP(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
-      REAL ZMINFP(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
-      REAL ZMAXFP(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
+CHARACTER*1 CLFPTYPE(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
+INTEGER_M :: IFPFPLEV(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
+REAL_B :: ZMEANFP(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
+REAL_B :: ZMINFP(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
+REAL_B :: ZMAXFP(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAUX3, IBF, ICPRINT, ID, IDIMZVAL, IEF, IFIELDST,&
+             &IFIELM, IFIELML, IFLD, IFPCOD, IFPGRIB, IFPLEV, &
+             &IFPLRCV, IINC, ILEN, ILEV, ILN2, ILN3, ILVMX, &
+             &INBARI, INBARP, INBIT, INF, INFL, INIMES, &
+             &IP, IREP, ISEC, ISPA2, ISPA3, ISTEP, IUNTIN, &
+             &J, JD, JF, JFLD
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCFU, LLDYN, LLEXIST, LLPAR, LLPHY, LLUPPER, LLXFU
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZMAXLOC, ZMAXRCV, ZMEANLOC, ZMEANRCV, ZMINLOC, ZMINRCV, ZZDUMMY
+
 
 !     IFIELDST : total number of fields to be extracted
 !     IFLDSCH  : number of fields to be extracted once at a time
@@ -170,237 +191,237 @@
 
 !*       1.1 COMPUTE START POINTER FOR EACH SUBDOMAIN
 
-      IPTR(1)=1
-      DO JD=2,NFPDOM
-        IPTR(JD)=IPTR(JD-1)+NFPSIZEG(JD-1)
-      ENDDO
+IPTR(1)=1
+DO JD=2,NFPDOM
+  IPTR(JD)=IPTR(JD-1)+NFPSIZEG(JD-1)
+ENDDO
 
 !*       1.2 COMPUTE FIELD POINTERS
 
-      LLDYN=CDCONF.EQ.'E'.OR.CDCONF.EQ.'U'.OR.CDCONF.EQ.'Y'.OR.
-     &      CDCONF.EQ.'M'.OR.CDCONF.EQ.'Z'
-      LLPHY=CDCONF.EQ.'I'
+LLDYN=CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
+      &CDCONF == 'M'.OR.CDCONF == 'Z'
+LLPHY=CDCONF == 'I'
 
-      IF (LLDYN) THEN
-        IFIELDST=NDYNFPL
-        DO JF=1,IFIELDST
-          IDFLDPTR(JF)=JF
-        ENDDO
-      ELSEIF(LLPHY) THEN
-        IFIELDST=NPHYFPB+NCFUFPB+NXFUFPB
-        DO JF=1,IFIELDST
-          IPFLDPTR(JF)=JF
-        ENDDO
-      ELSE
-        CALL ABOR1(' WRHFP : UNKNOWN CONFIGURATION')
-      ENDIF
+IF (LLDYN) THEN
+  IFIELDST=NDYNFPL
+  DO JF=1,IFIELDST
+    IDFLDPTR(JF)=JF
+  ENDDO
+ELSEIF(LLPHY) THEN
+  IFIELDST=NPHYFPB+NCFUFPB+NXFUFPB
+  DO JF=1,IFIELDST
+    IPFLDPTR(JF)=JF
+  ENDDO
+ELSE
+  CALL ABOR1(' WRHFP : UNKNOWN CONFIGURATION')
+ENDIF
 
 !*       1.3 COMPUTE NUMBER OF FIELDS TO BE WRITTEN OUT ON EACH FILE
 
-      DO JD=1,NFPDOM
-        IREC(JD)=0
-      ENDDO
+DO JD=1,NFPDOM
+  IREC(JD)=0
+ENDDO
 
-      DO JFLD=1, IFIELDST
-        IF (LLDYN) THEN
-          DO JD=1,NDOMFPL(JFLD)
-            IREC(NINDFPL(JD,JFLD))=IREC(NINDFPL(JD,JFLD))+1
-          ENDDO
-        ELSEIF(LLPHY) THEN
-          DO JD=1,NDOMFPP(JFLD)
-            IREC(NINDFPP(JD,JFLD))=IREC(NINDFPP(JD,JFLD))+1
-          ENDDO
-        ENDIF
-      ENDDO
+DO JFLD=1, IFIELDST
+  IF (LLDYN) THEN
+    DO JD=1,NDOMFPL(JFLD)
+      IREC(NINDFPL(JD,JFLD))=IREC(NINDFPL(JD,JFLD))+1
+    ENDDO
+  ELSEIF(LLPHY) THEN
+    DO JD=1,NDOMFPP(JFLD)
+      IREC(NINDFPP(JD,JFLD))=IREC(NINDFPP(JD,JFLD))+1
+    ENDDO
+  ENDIF
+ENDDO
 
 !*       1.4 COMPUTE PREFIX FIELD NAME FOR UPPER AIR VARIABLES
 
-      IF (CDCONF.EQ.'E') THEN
-        CLP='P'
-        ILVMX=100000
-      ELSEIF (CDCONF.EQ.'U') THEN
-        CLP='H'
-        ILVMX=100000
-      ELSEIF (CDCONF.EQ.'Y') THEN
-        CLP='V'
-        ILVMX=1000
-      ELSEIF (CDCONF.EQ.'M') THEN
-        CLP='T'
-        ILVMX=1000
-      ELSEIF (CDCONF.EQ.'Z') THEN
-        CLP='S'
-        ILVMX=1000
-      ELSE
-        ILVMX=0
-      ENDIF
+IF (CDCONF == 'E') THEN
+  CLP='P'
+  ILVMX=100000
+ELSEIF (CDCONF == 'U') THEN
+  CLP='H'
+  ILVMX=100000
+ELSEIF (CDCONF == 'Y') THEN
+  CLP='V'
+  ILVMX=1000
+ELSEIF (CDCONF == 'M') THEN
+  CLP='T'
+  ILVMX=1000
+ELSEIF (CDCONF == 'Z') THEN
+  CLP='S'
+  ILVMX=1000
+ELSE
+  ILVMX=0
+ENDIF
 
 !*       1.5 Initialize array NAGDIO for distribution of fields on processors
 !*           Output fields to be compressed on NSTROUT processors
 !*           and dimension for communications
 
-      CALL SUARPIO(2)
-      IDIMZVAL=NFPD1+2
+CALL SUARPIO(2)
+IDIMZVAL=NFPD1+2
 
 !     ------------------------------------------------------------------
 
 !*       2. OPEN OUTPUT FILES
 !           -----------------
 
-      IREP=0
+IREP=0
 
-      IF (LAGHIS.AND.LLPHY.AND.(NPHYFPB+NXFUFPB).GT.0) THEN
-        ISTEP=NSTEP-1
-      ELSE
-        ISTEP=NSTEP
+IF (LAGHIS.AND.LLPHY.AND.(NPHYFPB+NXFUFPB) > 0) THEN
+  ISTEP=NSTEP-1
+ELSE
+  ISTEP=NSTEP
+ENDIF
+
+IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
+  IULFP(1)=NPPPSH
+  CLFPFN(1)=CFNPL
+  IFPGRIB=0
+ELSE
+  IULFP(1)=NULFP01
+  IULFP(2)=NULFP02
+  IULFP(3)=NULFP03
+  IULFP(4)=NULFP04
+  IULFP(5)=NULFP05
+  IULFP(6)=NULFP06
+  IULFP(7)=NULFP07
+  IULFP(8)=NULFP08
+  IULFP(9)=NULFP09
+  IULFP(10)=NULFP10
+  IULFP(11)=NULFP11
+  IULFP(12)=NULFP12
+  IULFP(13)=NULFP13
+  IULFP(14)=NULFP14
+  IULFP(15)=NULFP15
+  IF (LINC) THEN
+    IINC=NINT(REAL(ISTEP,JPRB)*TSTEP/3600._JPRB)
+  ELSE
+    IINC=ISTEP
+  ENDIF
+  WRITE(CLINC,'(I4.4)') IINC
+  DO JD=1,NFPDOM
+    ILEN=INDEX(CFPFN(JD),' ')-1
+    CLFPFN(JD)=CFPFN(JD)(1:ILEN)//'+'//CLINC
+  ENDDO
+  IFPGRIB=NFPGRIB
+ENDIF
+
+INBARP = NFPDYNB+NFPPHY+NFPCFU+NFPXFU
+INIMES = 0
+INBARI = 0
+
+IF (MYPROC <= NSTROUT) THEN
+
+  IF (MYPROC == 1) THEN
+    DO JD=1,NFPDOM
+      ILN2=LEN_TRIM(CLFPFN(JD))
+      ILN3=LEN(CLFPFN(JD))
+      CLFIC(JD)(1:ILN3) = ' '
+      CLFIC(JD)(1:ILN2) = CLFPFN(JD)(1:ILN2)
+    ENDDO
+  ELSE
+    WRITE(CLPROC,'(I3.3)') MYPROC
+    DO JD=1,NFPDOM
+      ILN2=LEN_TRIM(CLFPFN(JD))
+      ILN3=LEN(CLFPFN(JD))
+      CLFIC(JD)(1:ILN3) = ' '
+      CLFIC(JD)(1:ILN2+4)=CLPROC(1:3)//'_'//CLFPFN(JD)(1:ILN2)
+    ENDDO
+  ENDIF
+
+  DO JD=1,NFPDOM
+    IF (IREC(JD) > 0) THEN
+
+      INQUIRE(FILE=CLFIC(JD),EXIST=LLOLD(JD))
+      IF (MYPROC == 1) THEN
+        IF (NFPINCR /= 0.AND..NOT.LLOLD(JD)) THEN
+          WRITE(NULOUT,*) 'FILE SHOULD ALREADY EXIST : ',CLFIC(JD)
+          CALL ABOR1(' WRHFPDM : MISSING BACKGROUND FILE')
+        ENDIF
       ENDIF
+      CALL FAITOU(IREP,IULFP(JD),.TRUE.,CLFIC(JD),'UNKNOWN',&
+       &.TRUE.,.TRUE.,INIMES,INBARP,INBARI,CFPCA(JD))
+      CALL LFIMST(IREP,IULFP(JD),.FALSE.)
+      CALL FAUTIF(IREP,IULFP(JD),CFPIDEN)
+      CALL FAVEUR(IREP,IULFP(JD),INGRIB(JD),INBPDG(JD),&
+       &INBCSP(JD),ISTRON(JD),IPUILA(JD),IDMOPL(JD))
 
-      IF ((CFPFMT.EQ.'GAUSS'.OR.CFPFMT.EQ.'LELAM').AND.LFPSPEC) THEN
-        IULFP(1)=NPPPSH
-        CLFPFN(1)=CFNPL
-        IFPGRIB=0
-      ELSE
-        IULFP(1)=NULFP01
-        IULFP(2)=NULFP02
-        IULFP(3)=NULFP03
-        IULFP(4)=NULFP04
-        IULFP(5)=NULFP05
-        IULFP(6)=NULFP06
-        IULFP(7)=NULFP07
-        IULFP(8)=NULFP08
-        IULFP(9)=NULFP09
-        IULFP(10)=NULFP10
-        IULFP(11)=NULFP11
-        IULFP(12)=NULFP12
-        IULFP(13)=NULFP13
-        IULFP(14)=NULFP14
-        IULFP(15)=NULFP15
-        IF (LINC) THEN
-          IINC=NINT(REAL(ISTEP)*TSTEP/3600.)
-        ELSE
-          IINC=ISTEP
-        ENDIF
-        WRITE(CLINC,'(I4.4)') IINC
-        DO JD=1,NFPDOM
-          ILEN=INDEX(CFPFN(JD),' ')-1
-          CLFPFN(JD)=CFPFN(JD)(1:ILEN)//'+'//CLINC
-        ENDDO
-        IFPGRIB=NFPGRIB
-      ENDIF
+    ENDIF
+  ENDDO
 
-      INBARP = NFPDYNB+NFPPHY+NFPCFU+NFPXFU
-      INIMES = 0
-      INBARI = 0
-
-      IF (MYPROC.LE.NSTROUT) THEN
-
-        IF (MYPROC.EQ.1) THEN
-          DO JD=1,NFPDOM
-            ILN2=LEN_TRIM(CLFPFN(JD))
-            ILN3=LEN(CLFPFN(JD))
-            CLFIC(JD)(1:ILN3) = ' '
-            CLFIC(JD)(1:ILN2) = CLFPFN(JD)(1:ILN2)
-          ENDDO
-        ELSE
-          WRITE(CLPROC,'(I3.3)') MYPROC
-          DO JD=1,NFPDOM
-            ILN2=LEN_TRIM(CLFPFN(JD))
-            ILN3=LEN(CLFPFN(JD))
-            CLFIC(JD)(1:ILN3) = ' '
-            CLFIC(JD)(1:ILN2+4)=CLPROC(1:3)//'_'//CLFPFN(JD)(1:ILN2)
-          ENDDO
-        ENDIF
-
-        DO JD=1,NFPDOM
-          IF (IREC(JD).GT.0) THEN
-
-            INQUIRE(FILE=CLFIC(JD),EXIST=LLOLD(JD))
-            IF (MYPROC.EQ.1) THEN
-              IF (NFPINCR.NE.0.AND..NOT.LLOLD(JD)) THEN
-                WRITE(NULOUT,*) 'FILE SHOULD ALREADY EXIST : ',CLFIC(JD)
-                CALL ABOR1(' WRHFPDM : MISSING BACKGROUND FILE')
-              ENDIF
-            ENDIF
-            CALL FAITOU(IREP,IULFP(JD),.TRUE.,CLFIC(JD),'UNKNOWN',
-     &       .TRUE.,.TRUE.,INIMES,INBARP,INBARI,CFPCA(JD))
-            CALL LFIMST(IREP,IULFP(JD),.FALSE.)
-            CALL FAUTIF(IREP,IULFP(JD),CFPIDEN)
-            CALL FAVEUR(IREP,IULFP(JD),INGRIB(JD),INBPDG(JD),
-     &       INBCSP(JD),ISTRON(JD),IPUILA(JD),IDMOPL(JD))
-
-          ENDIF
-        ENDDO
-
-        CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
-        INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
-        IF (LLEXIST) THEN
-          IUNTIN=NINISH
-          CLLEC='CADRE LECTURE   '
-          INBARI=0
-          CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,
-     &     .TRUE.,1,1,INBARI,CLLEC)
-          CALL LFIMST(IREP,IUNTIN,.FALSE.)
-          CALL FADIES(IREP,IUNTIN,IDATEF)
-          CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
-        ELSE
-          CALL ABOR1 (' WRHFP : INPUT FILE NOT FOUND')
-        ENDIF
-        IF (IDATEF(7).EQ.0) THEN          ! Post-processing from analysis
-          ISEC=0
-        ELSE                              ! Post-processing from forecast
-          IF (IDATEF(6).EQ.1) THEN
-            ISEC=IDATEF(7)*3600
-          ELSEIF(IDATEF(6).EQ.2) THEN
-            ISEC=IDATEF(7)*3600*24
-          ELSE
-            ISEC=0
-            CALL ABOR1 (' WRHFP : UNKNOWN VALUE IDATEF(6)')
-          ENDIF
-        ENDIF
-        ISEC=ISEC+NINT(REAL(ISTEP)*TSTEP)
-        ISEC=ISEC/3600
-        IF (ISEC.LE.0) THEN
-          IDATEF(6) = 1
-          IDATEF(7) = 0
-          IDATEF(8) = 0
-          IF (IDATEF(9).EQ.0) THEN          ! Analysis
-            IDATEF(9) = 0
-          ELSE                              ! Initialized analysis
-            IDATEF(9) = 1
-          ENDIF
-        ELSE                                 ! N hours or N days forecast
-          IF (ISEC.LT.86400) THEN
-            IDATEF(6) = 1
-            IDATEF(7) = ISEC
-          ELSE
-            IDATEF(6) = 2
-            IDATEF(7) = ISEC/24
-          ENDIF
-          IDATEF(8) = 0
-          IDATEF(9) = 10
-        ENDIF
-        IDATEF(10) = 0
-        IDATEF(11) = 0
-        DO JD=1,NFPDOM
-          IF (IREC(JD).GT.0) THEN
-            IF (LLOLD(JD)) THEN
+  CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
+  INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
+  IF (LLEXIST) THEN
+    IUNTIN=NINISH
+    CLLEC='CADRE LECTURE   '
+    INBARI=0
+    CALL FAITOU(IREP,IUNTIN,.TRUE.,CLFNISH,'OLD',.TRUE.,&
+     &.TRUE.,1,1,INBARI,CLLEC)
+    CALL LFIMST(IREP,IUNTIN,.FALSE.)
+    CALL FADIES(IREP,IUNTIN,IDATEF)
+    CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
+  ELSE
+    CALL ABOR1 (' WRHFP : INPUT FILE NOT FOUND')
+  ENDIF
+  IF (IDATEF(7) == 0) THEN          ! Post-processing from analysis
+    ISEC=0
+  ELSE                              ! Post-processing from forecast
+    IF (IDATEF(6) == 1) THEN
+      ISEC=IDATEF(7)*3600
+    ELSEIF(IDATEF(6) == 2) THEN
+      ISEC=IDATEF(7)*3600*24
+    ELSE
+      ISEC=0
+      CALL ABOR1 (' WRHFP : UNKNOWN VALUE IDATEF(6)')
+    ENDIF
+  ENDIF
+  ISEC=ISEC+NINT(REAL(ISTEP,JPRB)*TSTEP)
+  ISEC=ISEC/3600
+  IF (ISEC <= 0) THEN
+    IDATEF(6) = 1
+    IDATEF(7) = 0
+    IDATEF(8) = 0
+    IF (IDATEF(9) == 0) THEN          ! Analysis
+      IDATEF(9) = 0
+    ELSE                              ! Initialized analysis
+      IDATEF(9) = 1
+    ENDIF
+  ELSE                                 ! N hours or N days forecast
+    IF (ISEC < 86400) THEN
+      IDATEF(6) = 1
+      IDATEF(7) = ISEC
+    ELSE
+      IDATEF(6) = 2
+      IDATEF(7) = ISEC/24
+    ENDIF
+    IDATEF(8) = 0
+    IDATEF(9) = 10
+  ENDIF
+  IDATEF(10) = 0
+  IDATEF(11) = 0
+  DO JD=1,NFPDOM
+    IF (IREC(JD) > 0) THEN
+      IF (LLOLD(JD)) THEN
 !             Test the existing date
-              CALL FADIES(IREP,IULFP(JD),IDATEF0)
-              DO J=1,11
-                IF (IDATEF0(J).NE.IDATEF(J)) THEN
-                  WRITE(NULOUT,*) 'DATES ARE DIFFERENT !!'
-                  WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF0
-                  WRITE(NULOUT,*) 'DATE COMPUTED : ',IDATEF
-                  CALL ABOR1(' WRHFPDM : ERROR IN DATE')
-                ENDIF
-              ENDDO
-            ELSE
-!             Write the date
-              CALL FANDAR(IREP,IULFP(JD),IDATEF)
-            ENDIF
+        CALL FADIES(IREP,IULFP(JD),IDATEF0)
+        DO J=1,11
+          IF (IDATEF0(J) /= IDATEF(J)) THEN
+            WRITE(NULOUT,*) 'DATES ARE DIFFERENT !!'
+            WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF0
+            WRITE(NULOUT,*) 'DATE COMPUTED : ',IDATEF
+            CALL ABOR1(' WRHFPDM : ERROR IN DATE')
           ENDIF
         ENDDO
-
+      ELSE
+!             Write the date
+        CALL FANDAR(IREP,IULFP(JD),IDATEF)
       ENDIF
+    ENDIF
+  ENDDO
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -409,322 +430,314 @@
 
 !        4.1 PRELIMINARY PRINT
 
-      IF (MYPROC.EQ.1.AND.LFPNORM) THEN
-        WRITE(NULOUT,FMT='(''FULL-POS NORMS'')')
-        WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))')
-     &   'AVERAGE','MINIMUM','MAXIMUM'
-      ENDIF
+IF (MYPROC == 1.AND.LFPNORM) THEN
+  WRITE(NULOUT,FMT='(''FULL-POS NORMS'')')
+  WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))')'AVERAGE','MINIMUM','MAXIMUM'
+ENDIF
 
 !*       4.2 EXTRACT FIELDS AND DISTRIBUTE GLOBAL FIELDS TO NSTROUT PROCs.
 
-      IBF=1
-      IEF=IFIELDST
-      INF=IFIELDST
-      INFL=0
-      DO JFLD=IBF,IEF
-       IFIELM=JFLD-IBF+1
-       IF (NAGDIO(1,IFIELM).EQ.MYPROC) INFL=INFL+1
-      ENDDO
-      ALLOCATE(ZREAL(NFPD1,INFL))
-      IF    (LLDYN) THEN
-        CALL EXTFPF(INF,INFL,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,
-     &   GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,NPCKFFPD,NEXPBFPD,
-     &   ZREAL,NFPD1,NSTROUT,.TRUE.)
-      ELSEIF(LLPHY) THEN
-        CALL EXTFPF(INF,INFL,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,
-     &   GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,NPCKFFPP,NEXPBFPP,
-     &   ZREAL,NFPD1,NSTROUT,.TRUE.)
-      ENDIF
+IBF=1
+IEF=IFIELDST
+INF=IFIELDST
+INFL=0
+DO JFLD=IBF,IEF
+  IFIELM=JFLD-IBF+1
+  IF (NAGDIO(1,IFIELM) == MYPROC) INFL=INFL+1
+ENDDO
+ALLOCATE(ZREAL(NFPD1,INFL))
+IF    (LLDYN) THEN
+  CALL EXTFPF(INF,INFL,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,LIOFPD,&
+   &GDFPBUF,NLENDFPBL,NSTADFPB,IDFLDPTR,IBF,NPCKFFPD,NEXPBFPD,&
+   &ZREAL,NFPD1,NSTROUT,.TRUE.)
+ELSEIF(LLPHY) THEN
+  CALL EXTFPF(INF,INFL,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,&
+   &GPFPBUF,NLENPFPBL,NSTAPFPB,IPFLDPTR,IBF,NPCKFFPP,NEXPBFPP,&
+   &ZREAL,NFPD1,NSTROUT,.TRUE.)
+ENDIF
 
 !       * extracts extension zone
 
-      IF (LFPEZO) THEN
-        IF (MYPROC.LE.MAX(NSTREFP,NSTROUT)) THEN
-          CALL EXBIP(LLDYN,LLPHY,IDFLDPTR,IBF,INF,IPFLDPTR,ZREAL,INFL,
-     &     NSTROUT) 
-        ENDIF
-      ENDIF
+IF (LFPEZO) THEN
+  IF (MYPROC <= MAX(NSTREFP,NSTROUT)) THEN
+    CALL EXBIP(LLDYN,LLPHY,IDFLDPTR,IBF,INF,IPFLDPTR,ZREAL,INFL,NSTROUT)
+  ENDIF
+ENDIF
 
 !     4.2.4 pack fields and send them to proc #1 or write out if myproc=1
 
-      IF (LLDYN .AND. MYPROC .LE. NSTROUT) THEN
+IF (LLDYN .AND. MYPROC  <=  NSTROUT) THEN
 
-        ISPA2=NGT0FPL-NGT03FPL
-        ISPA3=NSPAFPL-ISPA2
-        IAUX3=NAUX3FPL
-        IFIELML=0
-        DO JFLD=IBF,IEF
+  ISPA2=NGT0FPL-NGT03FPL
+  ISPA3=NSPAFPL-ISPA2
+  IAUX3=NAUX3FPL
+  IFIELML=0
+  DO JFLD=IBF,IEF
 
-          IFIELM=JFLD-IBF+1
-          IFLD=NFLDFPL(JFLD)
-          INBIT=NBITFPL(JFLD)
-          IF (INBIT.GT.JPMAXBIT) THEN
-            IFPCOD=0
-          ELSE
-            IFPCOD=IFPGRIB
-          ENDIF
-          LLUPPER=( (JFLD.LE.ISPA3+NSPDFPL)
-     &     .OR.     (JFLD.GT.ISPA3+NSPDFPL+ISPA2.AND.
-     &               JFLD.LE.ISPA3+NSPDFPL+ISPA2+IAUX3) )
-          IF (LLUPPER) THEN
-            CLTYPE=CLP
-            IF (CLP.EQ.'V') THEN
+    IFIELM=JFLD-IBF+1
+    IFLD=NFLDFPL(JFLD)
+    INBIT=NBITFPL(JFLD)
+    IF (INBIT > JPMAXBIT) THEN
+      IFPCOD=0
+    ELSE
+      IFPCOD=IFPGRIB
+    ENDIF
+    LLUPPER=( (JFLD <= ISPA3+NSPDFPL)&
+     &.OR.     (JFLD > ISPA3+NSPDFPL+ISPA2.AND.&
+     &JFLD <= ISPA3+NSPDFPL+ISPA2+IAUX3) )
+    IF (LLUPPER) THEN
+      CLTYPE=CLP
+      IF (CLP == 'V') THEN
 !             Potential vorticity levels are written in deci-PVU :
-              ILEV=NINT(RLEVFPL(JFLD)*10000000.)
-            ELSE
-              ILEV=NINT(RLEVFPL(JFLD))
-            ENDIF
-            IFPLEV=MOD(ILEV,ILVMX)
-          ELSE
-            CLTYPE='2'
-            ILEV=1
-            IFPLEV=-1
-          ENDIF
+        ILEV=NINT(RLEVFPL(JFLD)*10000000._JPRB)
+      ELSE
+        ILEV=NINT(RLEVFPL(JFLD))
+      ENDIF
+      IFPLEV=MOD(ILEV,ILVMX)
+    ELSE
+      CLTYPE='2'
+      ILEV=1
+      IFPLEV=-1
+    ENDIF
 
 !         Parallel code
-          IF (NAGDIO(1,IFIELM) .EQ. MYPROC) THEN
-            IFIELML=IFIELML+1
-            DO JD=1,NDOMFPL(JFLD)
-              ID=NINDFPL(JD,JFLD)
-              IP=IPTR(NINDFPL(JD,JFLD))
-              IF (IFPCOD.EQ.0) THEN
-                INBIT=INBPDG(JD) ! prevent abort in FAGOTE
-              ENDIF
-              CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID),
-     &         ISTRON(ID),IPUILA(ID),IDMOPL(ID))
-              ILNOMA=0
-              ILONGD=0
-              CLNOMA=' '
-              ZZVALCO(:)=0.E0
-              IF (LLUPPER) THEN
-                CALL FACOND(IREP,IULFP(ID),CLP,ILEV,CNAM3DS(IFLD),
-     &           ZREAL(IP,IFIELML),.FALSE.,CLNOMA,ILNOMA,ZZVALCO,ILONGD)
-              ELSE
-                CALL FACOND(IREP,IULFP(ID),CNAM2DS(IFLD)(1:4),ILEV,
-     &           CNAM2DS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,CLNOMA,
-     &           ILNOMA,ZZVALCO,ILONGD)
-              ENDIF
+    IF (NAGDIO(1,IFIELM)  ==  MYPROC) THEN
+      IFIELML=IFIELML+1
+      DO JD=1,NDOMFPL(JFLD)
+        ID=NINDFPL(JD,JFLD)
+        IP=IPTR(NINDFPL(JD,JFLD))
+        IF (IFPCOD == 0) THEN
+          INBIT=INBPDG(JD) ! prevent abort in FAGOTE
+        ENDIF
+        CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID),&
+         &ISTRON(ID),IPUILA(ID),IDMOPL(ID))
+        ILNOMA=0
+        ILONGD=0
+        CLNOMA=' '
+        ZZVALCO(:)=0.E0_JPRB
+        IF (LLUPPER) THEN
+          CALL FACOND(IREP,IULFP(ID),CLP,ILEV,CNAM3DS(IFLD),&
+           &ZREAL(IP,IFIELML),.FALSE.,CLNOMA,ILNOMA,ZZVALCO,ILONGD)
+        ELSE
+          CALL FACOND(IREP,IULFP(ID),CNAM2DS(IFLD)(1:4),ILEV,&
+           &CNAM2DS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,CLNOMA,&
+           &ILNOMA,ZZVALCO,ILONGD)
+        ENDIF
 
-              IF (LFPNORM) THEN
-                ICPRINT=0
-                CALL FPNORMDM(ICPRINT,CLTYPE,IFPLEV,IFLD,ID,
-     &           ZREAL(IP,IFIELML),ZMEANLOC,ZMINLOC,ZMAXLOC)
-              ENDIF
+        IF (LFPNORM) THEN
+          ICPRINT=0
+          CALL FPNORMDM(ICPRINT,CLTYPE,IFPLEV,IFLD,ID,&
+           &ZREAL(IP,IFIELML),ZMEANLOC,ZMINLOC,ZMAXLOC)
+        ENDIF
 
-              IF (MYPROC.GT.1) THEN 
+        IF (MYPROC > 1) THEN
 !               Send compresed field and norms in a single message to processor 1
-                CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,
-     &          JD,IFIELM,CLTYPE,IFPLEV,ZMEANLOC,ZMINLOC,ZMAXLOC)
-              ELSE
+          CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,&
+           &JD,IFIELM,CLTYPE,IFPLEV,ZMEANLOC,ZMINLOC,ZMAXLOC)
+        ELSE
 !                MYPROC .EQ. 1 case : write directly on disk the compressed field
-                 CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,
-     &            ILONGD)
+          CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,ILONGD)
 !               store Norms parameters for later printout
-                IF (LFPNORM) THEN
-                  CLFPTYPE(IFIELM,JD) = CLTYPE
-                  IFPFPLEV(IFIELM,JD) = IFPLEV
-                  ZMEANFP(IFIELM,JD)  = ZMEANLOC
-                  ZMINFP(IFIELM,JD)   = ZMINLOC
-                  ZMAXFP(IFIELM,JD)   = ZMAXLOC
-                ENDIF  
-              ENDIF      ! MYPROC = 1
-            ENDDO        ! loop on JD domains
-          ENDIF        ! NAGDIO condition
-        ENDDO     ! loop on fields
+          IF (LFPNORM) THEN
+            CLFPTYPE(IFIELM,JD) = CLTYPE
+            IFPFPLEV(IFIELM,JD) = IFPLEV
+            ZMEANFP(IFIELM,JD)  = ZMEANLOC
+            ZMINFP(IFIELM,JD)   = ZMINLOC
+            ZMAXFP(IFIELM,JD)   = ZMAXLOC
+          ENDIF
+        ENDIF      ! MYPROC = 1
+      ENDDO        ! loop on JD domains
+    ENDIF        ! NAGDIO condition
+  ENDDO     ! loop on fields
 
 !*      Processor 1 writes the compressed fields to disk
-        IF (MYPROC .EQ. 1) THEN
-          DO JFLD=IBF,IEF
-            IFIELM=JFLD-IBF+1
-            IFLD=NFLDFPL(JFLD)
-            IF (NAGDIO(1,IFIELM) .NE. 1) THEN
-              DO JD=1,NDOMFPL(JFLD)
-                ID=NINDFPL(JD,JFLD)
-                ILNOMA=0
-                ILONGD=0
-                CLNOMA=' '
-                ZZVALCO(:)=0.E0
-                CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,JD,
-     &           IFIELM,CLTYPRCV,IFPLRCV,ZMEANRCV,ZMINRCV,ZMAXRCV)
-                CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,
-     &           ILONGD)
-                IF (LFPNORM) THEN
-                  ICPRINT=1
-                  CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,
-     &             ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
-                ENDIF
-              ENDDO  ! End of loop on domains
-            ELSE     
-              IF (LFPNORM) THEN
+  IF (MYPROC  ==  1) THEN
+    DO JFLD=IBF,IEF
+      IFIELM=JFLD-IBF+1
+      IFLD=NFLDFPL(JFLD)
+      IF (NAGDIO(1,IFIELM)  /=  1) THEN
+        DO JD=1,NDOMFPL(JFLD)
+          ID=NINDFPL(JD,JFLD)
+          ILNOMA=0
+          ILONGD=0
+          CLNOMA=' '
+          ZZVALCO(:)=0.E0_JPRB
+          CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,JD,&
+           &IFIELM,CLTYPRCV,IFPLRCV,ZMEANRCV,ZMINRCV,ZMAXRCV)
+          CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,ILONGD)
+          IF (LFPNORM) THEN
+            ICPRINT=1
+            CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,&
+             &ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
+          ENDIF
+        ENDDO  ! End of loop on domains
+      ELSE
+        IF (LFPNORM) THEN
 !               Print fullpos norms for fields processed by MYPROC = 1
-                ICPRINT=1  
-                DO JD=1,NDOMFPL(JFLD)
-                  ID=NINDFPL(JD,JFLD)
-                  CLTYPRCV = CLFPTYPE(IFIELM,JD)
-                  IFPLRCV  = IFPFPLEV(IFIELM,JD)
-                  ZMEANRCV = ZMEANFP(IFIELM,JD)
-                  ZMINRCV  = ZMINFP(IFIELM,JD)
-                  ZMAXRCV  = ZMAXFP(IFIELM,JD)
-                  CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,
-     &             ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
-                ENDDO   ! loop on domains for writing norms
-              ENDIF ! Norms
-            ENDIF   ! NAGDIO test
-          ENDDO  ! End of loop on fields
-        ENDIF   ! MYPROC = 1
+          ICPRINT=1
+          DO JD=1,NDOMFPL(JFLD)
+            ID=NINDFPL(JD,JFLD)
+            CLTYPRCV = CLFPTYPE(IFIELM,JD)
+            IFPLRCV  = IFPFPLEV(IFIELM,JD)
+            ZMEANRCV = ZMEANFP(IFIELM,JD)
+            ZMINRCV  = ZMINFP(IFIELM,JD)
+            ZMAXRCV  = ZMAXFP(IFIELM,JD)
+            CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,&
+             &ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
+          ENDDO   ! loop on domains for writing norms
+        ENDIF ! Norms
+      ENDIF   ! NAGDIO test
+    ENDDO  ! End of loop on fields
+  ENDIF   ! MYPROC = 1
 
 !* End writing dynamic fields
-       
-      ELSEIF (LLPHY .AND. MYPROC .LE. NSTROUT) THEN
-!
-        IFIELML=0
-        DO JFLD=IBF,IEF
 
-          IFIELM=JFLD-IBF+1
-          IFLD=NFLDFPP(JFLD)
-          INBIT=NBITFPP(JFLD)
-          IF (INBIT.GT.JPMAXBIT) THEN
-            IFPCOD=0
-          ELSE
-            IFPCOD=IFPGRIB
-          ENDIF
+ELSEIF (LLPHY .AND. MYPROC  <=  NSTROUT) THEN
+
+  IFIELML=0
+  DO JFLD=IBF,IEF
+
+    IFIELM=JFLD-IBF+1
+    IFLD=NFLDFPP(JFLD)
+    INBIT=NBITFPP(JFLD)
+    IF (INBIT > JPMAXBIT) THEN
+      IFPCOD=0
+    ELSE
+      IFPCOD=IFPGRIB
+    ENDIF
 
 !         Parallel code
-          IF (NAGDIO(1,IFIELM) .EQ. MYPROC) THEN
-            IFIELML=IFIELML+1
-            DO JD=1,NDOMFPP(JFLD)
-              ID=NINDFPP(JD,JFLD)
-              IP=IPTR(NINDFPP(JD,JFLD))
-              IF (IFPCOD.EQ.0) THEN
-                INBIT=INBPDG(JD) ! prevent abort in FAGOTE
-              ENDIF
-              CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID), 
-     &         ISTRON(ID),IPUILA(ID),IDMOPL(ID))
-              LLPAR=NPHYFPB.GT.0.AND.JFLD.GT.0.AND.JFLD.LE.NPHYFPB
-              LLCFU=NCFUFPB.GT.0.AND.
-     &         JFLD.GT.NPHYFPB.AND.JFLD.LE.NPHYFPB+NCFUFPB
-              LLXFU=NXFUFPB.GT.0.AND.
-     &         JFLD.GT.NPHYFPB+NCFUFPB.AND.
-     &         JFLD.LE.NPHYFPB+NCFUFPB+NXFUFPB
-              ILNOMA=0
-              ILONGD=0
-              CLNOMA=' '
-              ZZVALCO(:)=0.E0
-              IF (LLPAR) THEN
-                CALL FACOND(IREP,IULFP(ID),CNAMPDS(IFLD)(1:4),1,
-     &           CNAMPDS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,
-     &           CLNOMA,ILNOMA,ZZVALCO,ILONGD)
-                CLTYPE='P'
-              ELSEIF (LLCFU) THEN
-                CALL FACOND(IREP,IULFP(ID),CNAMCDS(IFLD)(1:4),1,
-     &           CNAMCDS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,
-     &           CLNOMA,ILNOMA,ZZVALCO,ILONGD)
-                CLTYPE='C'
-              ELSEIF (LLXFU) THEN
-                CALL FACOND(IREP,IULFP(ID),CNAMXDS(IFLD)(1:4),1,
-     &           CNAMXDS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,
-     &           CLNOMA,ILNOMA,ZZVALCO,ILONGD)
-                CLTYPE='X'
-              ELSE
-                CALL ABOR1
-     &          (' WRHFPDM : INTERNAL ERROR IN WRHFP-WRITE PHYSICS')
-              ENDIF
-              IF (LFPNORM) THEN
-                ICPRINT=0
-                IFPLEV=-1
-                CALL FPNORMDM(ICPRINT,CLTYPE,IFPLEV,IFLD,ID,
-     &               ZREAL(IP,IFIELML),ZMEANLOC,ZMINLOC,ZMAXLOC)
-              ENDIF
-              IF (MYPROC.GT.1) THEN
+    IF (NAGDIO(1,IFIELM)  ==  MYPROC) THEN
+      IFIELML=IFIELML+1
+      DO JD=1,NDOMFPP(JFLD)
+        ID=NINDFPP(JD,JFLD)
+        IP=IPTR(NINDFPP(JD,JFLD))
+        IF (IFPCOD == 0) THEN
+          INBIT=INBPDG(JD) ! prevent abort in FAGOTE
+        ENDIF
+        CALL FAGOTE(IREP,IULFP(ID),IFPCOD,INBIT,INBCSP(ID),&
+         &ISTRON(ID),IPUILA(ID),IDMOPL(ID))
+        LLPAR=NPHYFPB > 0.AND.JFLD > 0.AND.JFLD <= NPHYFPB
+        LLCFU=NCFUFPB > 0.AND.JFLD > NPHYFPB.AND.JFLD <= NPHYFPB+NCFUFPB
+        LLXFU=NXFUFPB > 0.AND.&
+         &JFLD > NPHYFPB+NCFUFPB.AND.&
+         &JFLD <= NPHYFPB+NCFUFPB+NXFUFPB
+        ILNOMA=0
+        ILONGD=0
+        CLNOMA=' '
+        ZZVALCO(:)=0.E0_JPRB
+        IF (LLPAR) THEN
+          CALL FACOND(IREP,IULFP(ID),CNAMPDS(IFLD)(1:4),1,&
+           &CNAMPDS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,&
+           &CLNOMA,ILNOMA,ZZVALCO,ILONGD)
+          CLTYPE='P'
+        ELSEIF (LLCFU) THEN
+          CALL FACOND(IREP,IULFP(ID),CNAMCDS(IFLD)(1:4),1,&
+           &CNAMCDS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,&
+           &CLNOMA,ILNOMA,ZZVALCO,ILONGD)
+          CLTYPE='C'
+        ELSEIF (LLXFU) THEN
+          CALL FACOND(IREP,IULFP(ID),CNAMXDS(IFLD)(1:4),1,&
+           &CNAMXDS(IFLD)(5:),ZREAL(IP,IFIELML),.FALSE.,&
+           &CLNOMA,ILNOMA,ZZVALCO,ILONGD)
+          CLTYPE='X'
+        ELSE
+          CALL ABOR1(' WRHFPDM : INTERNAL ERROR IN WRHFP-WRITE PHYSICS')
+        ENDIF
+        IF (LFPNORM) THEN
+          ICPRINT=0
+          IFPLEV=-1
+          CALL FPNORMDM(ICPRINT,CLTYPE,IFPLEV,IFLD,ID,&
+           &ZREAL(IP,IFIELML),ZMEANLOC,ZMINLOC,ZMAXLOC)
+        ENDIF
+        IF (MYPROC > 1) THEN
 !               Send compresed field and norms in a single message to processor 1
-                CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,
-     &          JD,IFIELM,CLTYPE,IFPLEV,ZMEANLOC,ZMINLOC,ZMAXLOC)
-              ELSE
+          CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,&
+           &JD,IFIELM,CLTYPE,IFPLEV,ZMEANLOC,ZMINLOC,ZMAXLOC)
+        ELSE
 !               MYPROC .EQ. 1 case : write directly on disk the compressed field
-                CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,
-     &           ILONGD)
+          CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,ILONGD)
 !               store Norms parameters for later printout
-                IF(LFPNORM) THEN
-                  CLFPTYPE(IFIELM,JD) = CLTYPE
-                  IFPFPLEV(IFIELM,JD) = IFPLEV
-                  ZMEANFP(IFIELM,JD)  = ZMEANLOC
-                  ZMINFP(IFIELM,JD)   = ZMINLOC
-                  ZMAXFP(IFIELM,JD)   = ZMAXLOC
-                ENDIF
-              ENDIF     ! MYPROC = 1
-            ENDDO       ! End of loop on domains
-          ENDIF       ! NAGDIO test
-        ENDDO   ! end loop on fields
-!
+          IF(LFPNORM) THEN
+            CLFPTYPE(IFIELM,JD) = CLTYPE
+            IFPFPLEV(IFIELM,JD) = IFPLEV
+            ZMEANFP(IFIELM,JD)  = ZMEANLOC
+            ZMINFP(IFIELM,JD)   = ZMINLOC
+            ZMAXFP(IFIELM,JD)   = ZMAXLOC
+          ENDIF
+        ENDIF     ! MYPROC = 1
+      ENDDO       ! End of loop on domains
+    ENDIF       ! NAGDIO test
+  ENDDO   ! end loop on fields
+
 !*      Processor 1 writes the compressed fields to disk
-        IF (MYPROC .EQ. 1) THEN
-          DO JFLD=IBF,IEF
-            IFIELM=JFLD-IBF+1
-            IFLD=NFLDFPP(JFLD)
-            IF(NAGDIO(1,IFIELM) .NE. 1) THEN
-              DO JD=1,NDOMFPP(JFLD)
-                ID=NINDFPP(JD,JFLD)
-                ILNOMA=0
-                ILONGD=0
-                CLNOMA=' '
-                ZZVALCO(:)=0.E0
-                CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,
-     &           JD,IFIELM,CLTYPRCV,IFPLRCV,ZMEANRCV,ZMINRCV,ZMAXRCV)
-                CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,
-     &           ILONGD)
-                IF (LFPNORM) THEN
-                  ICPRINT=1
-                  CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,
-     &             ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
-                ENDIF
-              ENDDO  ! End of loop on domains
-            ELSE
-              IF (LFPNORM) THEN
+  IF (MYPROC  ==  1) THEN
+    DO JFLD=IBF,IEF
+      IFIELM=JFLD-IBF+1
+      IFLD=NFLDFPP(JFLD)
+      IF(NAGDIO(1,IFIELM)  /=  1) THEN
+        DO JD=1,NDOMFPP(JFLD)
+          ID=NINDFPP(JD,JFLD)
+          ILNOMA=0
+          ILONGD=0
+          CLNOMA=' '
+          ZZVALCO(:)=0.E0_JPRB
+          CALL GATHFLNM(CLNOMA,ILNOMA,ZZVALCO,ILONGD,IDIMZVAL,&
+           &JD,IFIELM,CLTYPRCV,IFPLRCV,ZMEANRCV,ZMINRCV,ZMAXRCV)
+          CALL FAISAN(IREP,IULFP(ID),CLNOMA(1:ILNOMA),ZZVALCO,ILONGD)
+          IF (LFPNORM) THEN
+            ICPRINT=1
+            CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,&
+             &ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
+          ENDIF
+        ENDDO  ! End of loop on domains
+      ELSE
+        IF (LFPNORM) THEN
 !               Print fullpos norms for fields processed by MYPROC = 1
-                ICPRINT=1
-                DO JD=1,NDOMFPP(JFLD)
-                  ID=NINDFPP(JD,JFLD)
-                  CLTYPRCV = CLFPTYPE(IFIELM,JD)
-                  IFPLRCV  = IFPFPLEV(IFIELM,JD)
-                  ZMEANRCV = ZMEANFP(IFIELM,JD)
-                  ZMINRCV  = ZMINFP(IFIELM,JD)
-                  ZMAXRCV  = ZMAXFP(IFIELM,JD)
-                  CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,
-     &             ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
-                ENDDO   ! loop on domains for writing norms
-              ENDIF     ! test on LFPNORM                     
-            ENDIF       ! test on NAGDIO
-          ENDDO         ! end of loop on fields
-        ENDIF           ! Myproc = 1
+          ICPRINT=1
+          DO JD=1,NDOMFPP(JFLD)
+            ID=NINDFPP(JD,JFLD)
+            CLTYPRCV = CLFPTYPE(IFIELM,JD)
+            IFPLRCV  = IFPFPLEV(IFIELM,JD)
+            ZMEANRCV = ZMEANFP(IFIELM,JD)
+            ZMINRCV  = ZMINFP(IFIELM,JD)
+            ZMAXRCV  = ZMAXFP(IFIELM,JD)
+            CALL FPNORMDM(ICPRINT,CLTYPRCV,IFPLRCV,IFLD,ID,&
+             &ZZDUMMY,ZMEANRCV,ZMINRCV,ZMAXRCV)
+          ENDDO   ! loop on domains for writing norms
+        ENDIF     ! test on LFPNORM
+      ENDIF       ! test on NAGDIO
+    ENDDO         ! end of loop on fields
+  ENDIF           ! Myproc = 1
 
 !*      End of writing physical fields to disk
-!
-      ENDIF
-    
-      DEALLOCATE(ZREAL)
-!
+
+ENDIF
+
+DEALLOCATE(ZREAL)
+
 !     ------------------------------------------------------------------
 
 !*       5. CLOSE OUTPUT FILES
 !           ------------------
 
-      IF (MYPROC.LE.NSTROUT) THEN      
+IF (MYPROC <= NSTROUT) THEN
 
-        DO JD=1,NFPDOM
-          IF (IREC(JD).GT.0) THEN
-            IF (LRFILAF .AND. MYPROC.EQ.1) THEN
-              CALL LFILAF(IREP,IULFP(JD),.FALSE.)
-            ENDIF
-            IF (MYPROC.EQ.1) THEN
-               CALL FAIRME(IREP,IULFP(JD),'KEEP')
-            ELSE
-               CALL FAIRME(IREP,IULFP(JD),'DELETE')
-            ENDIF
-          ENDIF
-        ENDDO
+  DO JD=1,NFPDOM
+    IF (IREC(JD) > 0) THEN
+      IF (LRFILAF .AND. MYPROC == 1) THEN
+        CALL LFILAF(IREP,IULFP(JD),.FALSE.)
       ENDIF
+      IF (MYPROC == 1) THEN
+        CALL FAIRME(IREP,IULFP(JD),'KEEP')
+      ELSE
+        CALL FAIRME(IREP,IULFP(JD),'DELETE')
+      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
 
 !-----------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE WRHFPDM
+RETURN
+END SUBROUTINE WRHFPDM

@@ -1,7 +1,7 @@
-      SUBROUTINE PTENDCOR(LDSHIP,LDTEND,LDSHIPC,PLAT,PLON,POBMANT,
-     &                    PUSHIP,KUSHIPF,PVSHIP,KVSHIPF,
-     &                    PRESS,PTEND,KPTENFL,
-     &                    PUWIND,KUWINDF,PVWIND,KVWINDF          )
+SUBROUTINE PTENDCOR(LDSHIP,LDTEND,LDSHIPC,PLAT,PLON,POBMANT,&
+                    &PUSHIP,KUSHIPF,PVSHIP,KVSHIPF,&
+                    &PRESS,PTEND,KPTENFL,&
+                    &PUWIND,KUWINDF,PVWIND,KVWINDF          )
 
 !**** SUBROUTINE  PTENDCOR - PRESSURE TENDENCY CORRECTION
 
@@ -58,11 +58,46 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNUMC  , ONLY : RADIANS  ,RMDI     ,RMINPHOU ,RSHPCO   ,
-     &            RSINAG   ,RCOSAG
-      USE YOMLIM   , ONLY : NFLLIMOP
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMNUMC  , ONLY : RADIANS  ,RMDI     ,RMINPHOU ,RSHPCO   ,&
+            &RSINAG   ,RCOSAG
+USE YOMLIM   , ONLY : NFLLIMOP
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPTENFL
+INTEGER_M :: KUSHIPF
+INTEGER_M :: KUWINDF
+INTEGER_M :: KVSHIPF
+INTEGER_M :: KVWINDF
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDSHIP
+LOGICAL LDSHIPC
+LOGICAL LDTEND
+
+!     DUMMY REAL SCALARS
+REAL_B :: PLAT
+REAL_B :: PLON
+REAL_B :: POBMANT
+REAL_B :: PRESS
+REAL_B :: PTEND
+REAL_B :: PUSHIP
+REAL_B :: PUWIND
+REAL_B :: PVSHIP
+REAL_B :: PVWIND
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLLIM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONST, ZDPODX, ZDPODY, ZSINAG, ZSINLT, ZTEND
+
+
 
 !-----------------------------------------------------------------------
 
@@ -72,8 +107,8 @@
 !        1.       PRESET
 !                 ------
 
-      LDTEND = .FALSE.
-      LDSHIPC= .FALSE.
+LDTEND = .FALSE.
+LDSHIPC= .FALSE.
 !*
 !-----------------------------------------------------------------------
 
@@ -83,85 +118,83 @@
 
 !*          2.1   CHECK IF PRESSURE/PRESSURE TENDENCY PRESENT
 
-      IFLLIM = NFLLIMOP(1)
-      IF(PRESS  .EQ.RMDI      )                     GO TO 5
-      IF(PTEND  .EQ.RMDI  .OR.
-     &   KPTENFL.GE.IFLLIM    )                     GO TO 5
+IFLLIM = NFLLIMOP(1)
+IF(PRESS   == RMDI      )                     GO TO 5
+IF(PTEND   == RMDI  .OR.KPTENFL >= IFLLIM    )                     GO TO 5
 
 !*          2.1.1 CHANGE P.T. PER MINUTE
 
-      ZTEND = PTEND / (3.*RMINPHOU)
+ZTEND = PTEND / (3._JPRB*RMINPHOU)
 
 !*          2.2   CHECK IF SHIP
 
-      IF(.NOT.LDSHIP)                               GO TO 4
+IF(.NOT.LDSHIP)                               GO TO 4
 
 !*          2.3   FOR SHIP CHECK WIND
 
-      IFLLIM = NFLLIMOP(1)
-      IF(PUWIND .EQ.RMDI  .OR.
-     &   PVWIND .EQ.RMDI  .OR.
-     &   KUWINDF.GE.IFLLIM.OR.
-     &   KVWINDF.GE.IFLLIM    )                     GO TO 4
+IFLLIM = NFLLIMOP(1)
+IF(PUWIND  == RMDI  .OR.&
+   &PVWIND  == RMDI  .OR.&
+   &KUWINDF >= IFLLIM.OR.&
+   &KVWINDF >= IFLLIM    )                     GO TO 4
 
 
 !*          2.4   CHECK SHIP MOVEMENT
 
-      IFLLIM = NFLLIMOP(1)
-      IF(PUSHIP .EQ.RMDI  .OR.
-     &   PVSHIP .EQ.RMDI  .OR.
-     &   KUSHIPF.GE.IFLLIM.OR.
-     &   KVSHIPF.GE.IFLLIM    )                     GO TO 4
+IFLLIM = NFLLIMOP(1)
+IF(PUSHIP  == RMDI  .OR.&
+   &PVSHIP  == RMDI  .OR.&
+   &KUSHIPF >= IFLLIM.OR.&
+   &KVSHIPF >= IFLLIM    )                     GO TO 4
 !*
 !-----------------------------------------------------------------------
 
 !        3.       FIND OUT PRESS. TENDENCY FOR SHIP
 !                 ---------------------------------
 
-      ZSINLT   =   SIN(PLAT*RADIANS)
+ZSINLT   =   SIN(PLAT*RADIANS)
 
 !*          3.1   CORIOLIS TERM MULTIPLIED BY DRAG COEFFICIENT
 
-      ZCONST   =   RSHPCO * ZSINLT
+ZCONST   =   RSHPCO * ZSINLT
 
 !*          3.2   SIN OF CROSS-ISOBAR ANGLE
 
-      ZSINAG   =   SIGN(RSINAG,ZSINLT)
+ZSINAG   =   SIGN(RSINAG,ZSINLT)
 
 !*          3.3   PRESS. GRADIENT
 
-      ZDPODX  =   ZCONST * (RCOSAG*PVWIND - ZSINAG*PUWIND)
-      ZDPODY  =  -ZCONST * (RCOSAG*PUWIND + ZSINAG*PVWIND)
+ZDPODX  =   ZCONST * (RCOSAG*PVWIND - ZSINAG*PUWIND)
+ZDPODY  =  -ZCONST * (RCOSAG*PUWIND + ZSINAG*PVWIND)
 
 !*          3.4   PRESS. TENDENCY CORRECTION DUE TO SHIP MOVEMENT
 
-      ZTEND   =   ZTEND -
-     &            (PUSHIP*ZDPODX+PVSHIP*ZDPODY)*RMINPHOU
+ZTEND   =   ZTEND -(PUSHIP*ZDPODX+PVSHIP*ZDPODY)*RMINPHOU
 
 !*          3.5   SET SHIP PRESSURE TENDENCY CORRECTION SWITCH
 
-      LDSHIPC = .TRUE.
+LDSHIPC = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !        4.       PRESSURE TENDENCY CORRECTION
 !                 ----------------------------
 
- 4    CONTINUE
+4 CONTINUE
 
 !*          4.1   CORRECT IT
 
-      PRESS  =    PRESS - ZTEND*POBMANT
+PRESS  =    PRESS - ZTEND*POBMANT
 
 !*          4.2   SET PRESSURE TENDENCY CORRECTION SWITCH
 
-      LDTEND = .TRUE.
+LDTEND = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !        5.       RETURN
 !                 ------
 
- 5    CONTINUE
-      RETURN
-      END SUBROUTINE PTENDCOR
+5 CONTINUE
+RETURN
+END SUBROUTINE PTENDCOR

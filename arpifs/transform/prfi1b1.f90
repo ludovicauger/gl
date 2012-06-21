@@ -1,7 +1,9 @@
-      SUBROUTINE PRFI1B1(KM,PIA,PSPEC)
+SUBROUTINE PRFI1B1(KM,PIA,PSPEC)
 
-      USE YOMDIM   , ONLY : NLEI1
-      USE YOMLAP   , ONLY : NLCM     ,NASM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLEI1
+USE YOMLAP   , ONLY : NLCM     ,NASM0
 
 #ifdef DOC
 
@@ -51,11 +53,17 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KM
-      REAL PIA(NLEI1,2)
-      REAL PSPEC(:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN) :: KM
+REAL_B :: PIA(NLEI1,2)
+REAL_B :: PSPEC(:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, J
+
 
 !     ------------------------------------------------------------------
 
@@ -63,21 +71,21 @@
 !              --------------------------------------------------
 
 
-      IR=1
-      II=IR+1
-      DO J=1,NLCM(KM)
-        INM=NASM0(KM)+(NLCM(KM)-J)*2
-        PIA(J+2,IR)=PSPEC(INM  )
-        PIA(J+2,II)=PSPEC(INM+1)
-      ENDDO
+IR=1
+II=IR+1
+DO J=1,NLCM(KM)
+  INM=NASM0(KM)+(NLCM(KM)-J)*2
+  PIA(J+2,IR)=PSPEC(INM  )
+  PIA(J+2,II)=PSPEC(INM+1)
+ENDDO
 
-      DO J=1,2
-        PIA(1,J)=0.0
-        PIA(2,J)=0.0
-        PIA(NLCM(KM)+3,J)=0.0
-      ENDDO
+DO J=1,2
+  PIA(1,J)=_ZERO_
+  PIA(2,J)=_ZERO_
+  PIA(NLCM(KM)+3,J)=_ZERO_
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRFI1B1
+RETURN
+END SUBROUTINE PRFI1B1

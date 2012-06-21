@@ -1,7 +1,11 @@
-      MODULE YOMCT2
+MODULE YOMCT2
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,9 +15,9 @@
 ! NSTOP2  : last timestep of model
 ! NSTP    : length of an elementary covariance transport (Kalman filter)
 
-      INTEGER NSTAR2 
-      INTEGER NSTOP2 
-      INTEGER NSTP 
+INTEGER_M :: NSTAR2
+INTEGER_M :: NSTOP2
+INTEGER_M :: NSTP
 
 !     ------------------------------------------------------------------
-      END MODULE YOMCT2
+END MODULE YOMCT2

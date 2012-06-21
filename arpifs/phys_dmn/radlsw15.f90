@@ -1,12 +1,12 @@
-      SUBROUTINE RADLSW15( KIDIA, KFDIA,KLON, KTDIA,KLEV
-     &  , KMODE, KFLUX , KRAD , KAER
-     &  , PRII0
-     &  , PAER , PALBD , PALBP, PAPH , PAP
-     &  , PCCO2, PCLFR , PDP  , PEMIS, PLSM, PMU0, POZON
-     &  , PQ   , PQIWP , PQLWP, PQS
-     &  , PTH  , PT    , PTS
+SUBROUTINE RADLSW15( KIDIA, KFDIA,KLON, KTDIA,KLEV &
+  &, KMODE, KFLUX , KRAD , KAER &
+  &, PRII0 &
+  &, PAER , PALBD , PALBP, PAPH , PAP &
+  &, PCCO2, PCLFR , PDP  , PEMIS, PLSM, PMU0, POZON &
+  &, PQ   , PQIWP , PQLWP, PQS &
+  &, PTH  , PT    , PTS &
 
-     &  , PFCT , PFLT  , PFCS , PFLS , PFRSOD           )
+  &, PFCT , PFLT  , PFCS , PFLS , PFRSOD           )
 
 !**** *RADLSW* - INTERFACE TO ECMWF LW AND SW RADIATION SCHEMES
 !****            FROZEN VERSION (CYCLE 15) OF RADLSW
@@ -69,16 +69,35 @@
 !     --------------
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : RG       ,R        ,RD
-      USE YOMLW15  , ONLY : NTRA15   ,NUA15
-      USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,REELOG15 ,REPSC15  ,
-     &            DIFF15
-      USE YOMRDI15 , ONLY : REPCLC15
-      USE YOMCLOP15, ONLY : RYFWCA15 ,RYFWCB15 ,RYFWCC15 ,RYFWCD15 ,
-     &            RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,
-     &            REBCUD15 ,REBCUE15 ,REBCUF15 ,REFFIA15 ,REFFIB15
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG       ,R        ,RD
+USE YOMLW15  , ONLY : NTRA15   ,NUA15
+USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,REELOG15 ,REPSC15  ,DIFF15
+USE YOMRDI15 , ONLY : REPCLC15
+USE YOMCLOP15, ONLY : RYFWCA15 ,RYFWCB15 ,RYFWCC15 ,RYFWCD15 ,&
+            &RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,&
+            &REBCUD15 ,REBCUE15 ,REBCUF15 ,REFFIA15 ,REFFIB15
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KAER
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLUX
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KMODE
+INTEGER_M :: KRAD
+INTEGER_M :: KTDIA
+
+!     DUMMY REAL SCALARS
+REAL_B :: PRII0
+
+
 
 !-----------------------------------------------------------------------
 
@@ -86,23 +105,23 @@
 
 !*       0.1   ARGUMENTS.
 !              ----------
-      REAL PALBD(KLON,2)   , PALBP(KLON,2)
-      REAL PEMIS(KLON)
-      REAL PLSM(KLON)      , PMU0(KLON)
-      REAL PCCO2           , POZON(KLON,KLEV)
-      REAL PTS(KLON)
-      REAL PT (KLON,KLEV)  , PAP (KLON,KLEV)
-      REAL PTH(KLON,KLEV+1), PAPH(KLON,KLEV+1)
-      REAL PDP(KLON,KLEV)
-      REAL PQ (KLON,KLEV)  , PQS(KLON,KLEV)
-      REAL PQIWP(KLON,KLEV), PQLWP(KLON,KLEV)
-      REAL PCLFR(KLON,KLEV)
-      REAL PAER (KLON,KLEV,5)
+REAL_B :: PALBD(KLON,2)   , PALBP(KLON,2)
+REAL_B :: PEMIS(KLON)
+REAL_B :: PLSM(KLON)      , PMU0(KLON)
+REAL_B :: PCCO2           , POZON(KLON,KLEV)
+REAL_B :: PTS(KLON)
+REAL_B :: PT (KLON,KLEV)  , PAP (KLON,KLEV)
+REAL_B :: PTH(KLON,KLEV+1), PAPH(KLON,KLEV+1)
+REAL_B :: PDP(KLON,KLEV)
+REAL_B :: PQ (KLON,KLEV)  , PQS(KLON,KLEV)
+REAL_B :: PQIWP(KLON,KLEV), PQLWP(KLON,KLEV)
+REAL_B :: PCLFR(KLON,KLEV)
+REAL_B :: PAER (KLON,KLEV,5)
 
 !     ==== COMPUTED IN RADLSW ===
-      REAL PFCS(KLON,KLEV+1), PFCT(KLON,KLEV+1)
-      REAL PFLS(KLON,KLEV+1), PFLT(KLON,KLEV+1)
-      REAL PFRSOD(KLON)
+REAL_B :: PFCS(KLON,KLEV+1), PFCT(KLON,KLEV+1)
+REAL_B :: PFLS(KLON,KLEV+1), PFLT(KLON,KLEV+1)
+REAL_B :: PFRSOD(KLON)
 
 !     -----------------------------------------------------------------
 
@@ -112,31 +131,45 @@
 
 !-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
-      REAL
-     &    ZALBD(KLON,2)      , ZALBP(KLON,2)
-     &  , ZCG(KLON,2,KLEV)   , ZCLDLD(KLON,KLEV), ZCLDLU(KLON,KLEV)
-     &  , ZCLDSW(KLON,KLEV)  , ZCLD0(KLON,KLEV)
-     &  , ZDT0(KLON)         , ZEMD  (KLON,KLEV), ZEMU  (KLON,KLEV)
-     &  , ZEMIS(KLON)        , ZFDD(KLON)
-     &  , ZFLUX (KLON,2,KLEV+1)                 , ZFLUC(KLON,2,KLEV+1)
-     &  , ZFIWP(KLON)        , ZFLWP(KLON)
+REAL_B ::&
+    &ZALBD(KLON,2)      , ZALBP(KLON,2)&
+  &, ZCG(KLON,2,KLEV)   , ZCLDLD(KLON,KLEV), ZCLDLU(KLON,KLEV)&
+  &, ZCLDSW(KLON,KLEV)  , ZCLD0(KLON,KLEV)&
+  &, ZDT0(KLON)         , ZEMD  (KLON,KLEV), ZEMU  (KLON,KLEV)&
+  &, ZEMIS(KLON)        , ZFDD(KLON)&
+  &, ZFLUX (KLON,2,KLEV+1)                 , ZFLUC(KLON,2,KLEV+1)&
+  &, ZFIWP(KLON)        , ZFLWP(KLON)&
 !    R  , ZLAT(KLON)         , ZLON(KLON)
-     &  , ZMU0(KLON)         , ZOMEGA(KLON,2,KLEV+1)
-     &  , ZOZ(KLON,KLEV)
-     &  , ZPMB(KLON,KLEV+1)  , ZPSOL(KLON)
-      REAL
-     &    ZTAU (KLON,2,KLEV) , ZTAVE (KLON,KLEV), ZTL(KLON,KLEV+1)
-     &  , ZFCDWN(KLON,KLEV+1), ZFCUP(KLON,KLEV+1)
-     &  , ZFSDWN(KLON,KLEV+1), ZFSUP(KLON,KLEV+1)
-     &  , ZFSUPN(KLON)       , ZFSUPV(KLON)
-     &  , ZFCUPN(KLON)       , ZFCUPV(KLON)
-     &  , ZFSDNN(KLON)       , ZFSDNV(KLON)
-     &  , ZFCDNN(KLON)       , ZFCDNV(KLON)
-     &  , ZCOOLR(KLON,KLEV)  , ZCOOLC(KLON,KLEV)
-     &  , ZHEATR(KLON,KLEV)  , ZHEATC(KLON,KLEV)
-     &  , ZVIEW(KLON)
-      REAL
-     &    ZRADIP(KLON)       , ZRADLP(KLON)
+  &, ZMU0(KLON)         , ZOMEGA(KLON,2,KLEV+1)&
+  &, ZOZ(KLON,KLEV)&
+  &, ZPMB(KLON,KLEV+1)  , ZPSOL(KLON)
+REAL_B ::&
+    &ZTAU (KLON,2,KLEV) , ZTAVE (KLON,KLEV), ZTL(KLON,KLEV+1)&
+  &, ZFCDWN(KLON,KLEV+1), ZFCUP(KLON,KLEV+1)&
+  &, ZFSDWN(KLON,KLEV+1), ZFSUP(KLON,KLEV+1)&
+  &, ZFSUPN(KLON)       , ZFSUPV(KLON)&
+  &, ZFCUPN(KLON)       , ZFCUPV(KLON)&
+  &, ZFSDNN(KLON)       , ZFSDNV(KLON)&
+  &, ZFCDNN(KLON)       , ZFCDNV(KLON)&
+  &, ZCOOLR(KLON,KLEV)  , ZCOOLC(KLON,KLEV)&
+  &, ZHEATR(KLON,KLEV)  , ZHEATC(KLON,KLEV)&
+  &, ZVIEW(KLON)
+REAL_B ::ZRADIP(KLON)       , ZRADLP(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKL, JK, JKL, JKLP1, JKP1, JL
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLINTRP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZASYMX1, ZASYMX2, ZG1I, ZG1L, ZG2I, ZG2L,&
+          &ZICEWP, ZIWC, ZIWGKG, ZLIQWP, ZLWC, ZLWGKG, &
+          &ZMSAID, ZMSAIU, ZMSALD, ZMSALU, ZMULTI, ZMULTL, &
+          &ZO1I, ZO1L, ZO2I, ZO2L, ZOMGMX1, ZOMGMX2, &
+          &ZPMBM, ZRMUZ, ZTAUMX1, ZTAUMX2, ZTO1I, ZTO1L, &
+          &ZTO2I, ZTO2L
+
 
 !     -----------------------------------------------------------------
 
@@ -145,59 +178,59 @@
 
 
 
-      DO JL = KIDIA,KFDIA
-        ZFCUP(JL,KLEV+1) = 0.
-        ZFCDWN(JL,KLEV+1) = REELOG15
-        ZFSUP(JL,KLEV+1) = 0.
-        ZFSDWN(JL,KLEV+1) = REELOG15
-        ZFLUX(JL,1,KLEV+1) = 0.
-        ZFLUX(JL,2,KLEV+1) = 0.
-        ZFLUC(JL,1,KLEV+1) = 0.
-        ZFLUC(JL,2,KLEV+1) = 0.
-        ZFSDNN(JL) = 0.
-        ZFSDNV(JL) = 0.
-        ZFCDNN(JL) = 0.
-        ZFCDNV(JL) = 0.
-        ZFSUPN(JL) = 0.
-        ZFSUPV(JL) = 0.
-        ZFCUPN(JL) = 0.
-        ZFCUPV(JL) = 0.
-        ZPSOL(JL) = PAPH(JL,KLEV+1)
-        ZPMB(JL,1) = ZPSOL(JL) / 100.
-        ZDT0(JL) = PTS(JL) - PTH(JL,KLEV+1)
-      ENDDO
+DO JL = KIDIA,KFDIA
+  ZFCUP(JL,KLEV+1) = _ZERO_
+  ZFCDWN(JL,KLEV+1) = REELOG15
+  ZFSUP(JL,KLEV+1) = _ZERO_
+  ZFSDWN(JL,KLEV+1) = REELOG15
+  ZFLUX(JL,1,KLEV+1) = _ZERO_
+  ZFLUX(JL,2,KLEV+1) = _ZERO_
+  ZFLUC(JL,1,KLEV+1) = _ZERO_
+  ZFLUC(JL,2,KLEV+1) = _ZERO_
+  ZFSDNN(JL) = _ZERO_
+  ZFSDNV(JL) = _ZERO_
+  ZFCDNN(JL) = _ZERO_
+  ZFCDNV(JL) = _ZERO_
+  ZFSUPN(JL) = _ZERO_
+  ZFSUPV(JL) = _ZERO_
+  ZFCUPN(JL) = _ZERO_
+  ZFCUPV(JL) = _ZERO_
+  ZPSOL(JL) = PAPH(JL,KLEV+1)
+  ZPMB(JL,1) = ZPSOL(JL) / 100._JPRB
+  ZDT0(JL) = PTS(JL) - PTH(JL,KLEV+1)
+ENDDO
 
 !*         1.1    INITIALIZE VARIOUS FIELDS
 !                 -------------------------
 
 
-      DO JL = KIDIA,KFDIA
-        ZALBD(JL,1)=PALBD(JL,1)
-        ZALBD(JL,2)=PALBD(JL,2)
-        ZALBP(JL,1)=PALBP(JL,1)
-        ZALBP(JL,2)=PALBP(JL,2)
-        ZEMIS(JL)  =PEMIS(JL)
-        ZMU0(JL)   =PMU0(JL)
-      ENDDO
+DO JL = KIDIA,KFDIA
+  ZALBD(JL,1)=PALBD(JL,1)
+  ZALBD(JL,2)=PALBD(JL,2)
+  ZALBP(JL,1)=PALBP(JL,1)
+  ZALBP(JL,2)=PALBP(JL,2)
+  ZEMIS(JL)  =PEMIS(JL)
+  ZMU0(JL)   =PMU0(JL)
+ENDDO
 
-      DO JK = 1 , KLEV
-        JKP1 = JK + 1
-        JKL = KLEV+ 1 - JK
-        JKLP1 = JKL + 1
-        DO JL = KIDIA,KFDIA
-          ZPMB(JL,JK+1)=PAPH(JL,JKL)/100.
-          ZOZ(JL,JK)   = POZON(JL,JKL) * 46.6968 / RG
-          ZCLD0(JL,JK) = 0.
-          ZFCUP(JL,JK) = 0.
-          ZFCDWN(JL,JK) = 0.
-          ZFSUP(JL,JK) = 0.
-          ZFSDWN(JL,JK) = 0.
-          ZFLUX(JL,1,JK) = 0.
-          ZFLUX(JL,2,JK) = 0.
-          ZFLUC(JL,1,JK) = 0.
-          ZFLUC(JL,2,JK) = 0.
-        ENDDO
-      ENDDO
+DO JK = 1 , KLEV
+  JKP1 = JK + 1
+  JKL = KLEV+ 1 - JK
+  JKLP1 = JKL + 1
+  DO JL = KIDIA,KFDIA
+    ZPMB(JL,JK+1)=PAPH(JL,JKL)/100._JPRB
+    ZOZ(JL,JK)   = POZON(JL,JKL) * 46.6968_JPRB / RG
+    ZCLD0(JL,JK) = _ZERO_
+    ZFCUP(JL,JK) = _ZERO_
+    ZFCDWN(JL,JK) = _ZERO_
+    ZFSUP(JL,JK) = _ZERO_
+    ZFSDWN(JL,JK) = _ZERO_
+    ZFLUX(JL,1,JK) = _ZERO_
+    ZFLUX(JL,2,JK) = _ZERO_
+    ZFLUC(JL,1,JK) = _ZERO_
+    ZFLUC(JL,2,JK) = _ZERO_
+  ENDDO
+ENDDO
 
 
 !** INPUTS ARE FULL LEVEL TEMPERATURES + SURFACE TEMPERATURE
@@ -212,34 +245,34 @@
 !* LLINTRP=.F.  Half-level temperatures are those horizontally
 !               sampled on the coarse grid
 
-      LLINTRP=.FALSE.
-      IF (LLINTRP) THEN
-        DO JK=2,KLEV
-          DO JL=KIDIA,KFDIA
-            PTH(JL,JK)=(PT  (JL,JK-1)*PAP  (JL,JK-1)
-     &       *(PAP  (JL,JK)-PAPH  (JL,JK))
-     &       +PT  (JL,JK)*PAP  (JL,JK)*(PAPH  (JL,JK)-PAP  (JL,JK-1)))
-     &       *(1./(PAPH  (JL,JK)*(PAP  (JL,JK)-PAP  (JL,JK-1))))
-          ENDDO
-        ENDDO
-        DO JL=KIDIA,KFDIA
-          PTH(JL,1)= PT  (JL,1)-PAP  (JL,1)*(PT  (JL,1)-PTH(JL,2))
-     &     /(PAP  (JL,1)-PAPH  (JL,2))
-          PTH(JL,KLEV+1)= PTS(JL)
-        ENDDO
-      ENDIF
-      DO JK=1,KLEV
-        JKL=KLEV+1-JK
-        JKLP1=JKL+1
-        DO JL=KIDIA,KFDIA
-          ZTL(JL,JK)=PTH(JL,JKLP1)
-          ZTAVE(JL,JK)=PT(JL,JKL)
-        ENDDO
-      ENDDO
-      DO JL=KIDIA,KFDIA
-        ZTL(JL,KLEV+1)= PTH(JL,1)
-        ZPMB(JL,KLEV+1) = PAPH(JL,1)/100.
-      ENDDO
+LLINTRP=.FALSE.
+IF (LLINTRP) THEN
+  DO JK=2,KLEV
+    DO JL=KIDIA,KFDIA
+      PTH(JL,JK)=(PT  (JL,JK-1)*PAP  (JL,JK-1)&
+       &*(PAP  (JL,JK)-PAPH  (JL,JK))&
+       &+PT  (JL,JK)*PAP  (JL,JK)*(PAPH  (JL,JK)-PAP  (JL,JK-1)))&
+       &*(_ONE_/(PAPH  (JL,JK)*(PAP  (JL,JK)-PAP  (JL,JK-1))))
+    ENDDO
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    PTH(JL,1)= PT  (JL,1)-PAP  (JL,1)*(PT  (JL,1)-PTH(JL,2))&
+     &/(PAP  (JL,1)-PAPH  (JL,2))
+    PTH(JL,KLEV+1)= PTS(JL)
+  ENDDO
+ENDIF
+DO JK=1,KLEV
+  JKL=KLEV+1-JK
+  JKLP1=JKL+1
+  DO JL=KIDIA,KFDIA
+    ZTL(JL,JK)=PTH(JL,JKLP1)
+    ZTAVE(JL,JK)=PT(JL,JKL)
+  ENDDO
+ENDDO
+DO JL=KIDIA,KFDIA
+  ZTL(JL,KLEV+1)= PTH(JL,1)
+  ZPMB(JL,KLEV+1) = PAPH(JL,1)/100._JPRB
+ENDDO
 !***
 
 !     ------------------------------------------------------------------
@@ -248,44 +281,44 @@
 !                 ----------------------------
 
 
-      DO JK = 1 , KLEV
-        IKL = KLEV + 1 - JK
+DO JK = 1 , KLEV
+  IKL = KLEV + 1 - JK
 
 ! --- INITIALIZE OPTICAL PROPERTIES TO CLEAR SKY VALUES
-        DO JL = KIDIA,KFDIA
-          ZCLDSW(JL,JK)  = 0.
-          ZTAU(JL,1,JK)  = 0.
-          ZTAU(JL,2,JK)  = 0.
-          ZOMEGA(JL,1,JK)= 1.
-          ZOMEGA(JL,2,JK)= 1.
-          ZCG(JL,1,JK)   = 0.
-          ZCG(JL,2,JK)   = 0.
-          ZCLDLD(JL,JK)  = 0.
-          ZCLDLU(JL,JK)  = 0.
-        ENDDO
+  DO JL = KIDIA,KFDIA
+    ZCLDSW(JL,JK)  = _ZERO_
+    ZTAU(JL,1,JK)  = _ZERO_
+    ZTAU(JL,2,JK)  = _ZERO_
+    ZOMEGA(JL,1,JK)= _ONE_
+    ZOMEGA(JL,2,JK)= _ONE_
+    ZCG(JL,1,JK)   = _ZERO_
+    ZCG(JL,2,JK)   = _ZERO_
+    ZCLDLD(JL,JK)  = _ZERO_
+    ZCLDLU(JL,JK)  = _ZERO_
+  ENDDO
 
-        DO JL = KIDIA,KFDIA
-          ZPMBM=0.5*(ZPMB(JL,JK)+ZPMB(JL,JK+1))
-          PCLFR(JL,IKL)=MAX(REPSC15,MIN(PCLFR(JL,IKL),1.-REPSC15))
+  DO JL = KIDIA,KFDIA
+    ZPMBM=_HALF_*(ZPMB(JL,JK)+ZPMB(JL,JK+1))
+    PCLFR(JL,IKL)=MAX(REPSC15,MIN(PCLFR(JL,IKL),_ONE_-REPSC15))
 
 ! --- LIQUID WATER CONTENT (g.m-3) AND LIQUID WATER PATH (g.m-2)
-          ZLWGKG=MAX(PQLWP(JL,IKL)*1000.,0.0)
-          ZIWGKG=MAX(PQIWP(JL,IKL)*1000.,0.0)
-          IF (PCLFR(JL,IKL).GT.(2.*REPCLC15)) THEN
-            ZLWGKG=ZLWGKG/PCLFR(JL,IKL)
-            ZIWGKG=ZIWGKG/PCLFR(JL,IKL)
-          ELSE
-            ZLWGKG=0.
-            ZIWGKG=0.
-          ENDIF
-          ZFLWP(JL)= ZLWGKG*PDP(JL,IKL)/RG
-          ZFIWP(JL)= ZIWGKG*PDP(JL,IKL)/RG
-          ZLWC=ZLWGKG*100.*ZPMBM/(RD*ZTAVE(JL,JK))
-          ZIWC=ZIWGKG*100.*ZPMBM/(RD*ZTAVE(JL,JK))
+    ZLWGKG=MAX(PQLWP(JL,IKL)*1000._JPRB,_ZERO_)
+    ZIWGKG=MAX(PQIWP(JL,IKL)*1000._JPRB,_ZERO_)
+    IF (PCLFR(JL,IKL) > (_TWO_*REPCLC15)) THEN
+      ZLWGKG=ZLWGKG/PCLFR(JL,IKL)
+      ZIWGKG=ZIWGKG/PCLFR(JL,IKL)
+    ELSE
+      ZLWGKG=_ZERO_
+      ZIWGKG=_ZERO_
+    ENDIF
+    ZFLWP(JL)= ZLWGKG*PDP(JL,IKL)/RG
+    ZFIWP(JL)= ZIWGKG*PDP(JL,IKL)/RG
+    ZLWC=ZLWGKG*100._JPRB*ZPMBM/(RD*ZTAVE(JL,JK))
+    ZIWC=ZIWGKG*100._JPRB*ZPMBM/(RD*ZTAVE(JL,JK))
 
 ! --- EFFECTIVE RADIUS FOR WATER AND ICE PARTICLES
 
-          ZRADLP(JL)=10. + (1000.-ZPMBM)*0.035
+    ZRADLP(JL)=10._JPRB + (1000._JPRB-ZPMBM)*0.035_JPRB
 ! ===========================================================
 
 ! Modifications Martin et al.
@@ -330,82 +363,82 @@
 !     ENDIF
 ! ___________________________________________________________
 
-          ZRADIP(JL)=REFFIA15 + REFFIB15 * ZIWC
+    ZRADIP(JL)=REFFIA15 + REFFIB15 * ZIWC
 
-        ENDDO
+  ENDDO
 
 
 !   -------------------------
 ! --+ SW OPTICAL PARAMETERS +  Water clouds after Fouquart (1987)
 !   -------------------------  Ice clouds (Ebert, Curry, 1992)
 
-        DO JL = KIDIA,KFDIA
-          IF (ZFLWP(JL)+ZFIWP(JL) .NE.0.) THEN
-            ZICEWP = ZFIWP(JL)
-            ZLIQWP = ZFLWP(JL)
-            ZTO1L =ZLIQWP*(RYFWCA15(1)+RYFWCB15(1)/ZRADLP(JL))
-            ZTO2L =ZLIQWP*(RYFWCA15(2)+RYFWCB15(2)/ZRADLP(JL))
-            ZG1L = RYFWCF15(1)
-            ZG2L = RYFWCF15(2)
-            ZO1L = RYFWCC15(1)-RYFWCD15(1)*EXP(-RYFWCE15(1)*ZTO1L)
-            ZO2L = RYFWCC15(2)-RYFWCD15(2)*EXP(-RYFWCE15(2)*ZTO1L)
+  DO JL = KIDIA,KFDIA
+    IF (ZFLWP(JL)+ZFIWP(JL)  /= _ZERO_) THEN
+      ZICEWP = ZFIWP(JL)
+      ZLIQWP = ZFLWP(JL)
+      ZTO1L =ZLIQWP*(RYFWCA15(1)+RYFWCB15(1)/ZRADLP(JL))
+      ZTO2L =ZLIQWP*(RYFWCA15(2)+RYFWCB15(2)/ZRADLP(JL))
+      ZG1L = RYFWCF15(1)
+      ZG2L = RYFWCF15(2)
+      ZO1L = RYFWCC15(1)-RYFWCD15(1)*EXP(-RYFWCE15(1)*ZTO1L)
+      ZO2L = RYFWCC15(2)-RYFWCD15(2)*EXP(-RYFWCE15(2)*ZTO1L)
 
-            ZTO1I = ZICEWP*(REBCUA15(1)+REBCUB15(1)/ZRADIP(JL))
-            ZTO2I = ZICEWP*(REBCUA15(2)+REBCUB15(2)/ZRADIP(JL))
-            ZG1I  = REBCUE15(1)+REBCUF15(1)*ZRADIP(JL)
-            ZG2I  = REBCUE15(2)+REBCUF15(2)*ZRADIP(JL)
-            ZO1I  = REBCUC15(1)-REBCUD15(1)*ZRADIP(JL)
-            ZO2I  = REBCUC15(2)-REBCUD15(2)*ZRADIP(JL)
+      ZTO1I = ZICEWP*(REBCUA15(1)+REBCUB15(1)/ZRADIP(JL))
+      ZTO2I = ZICEWP*(REBCUA15(2)+REBCUB15(2)/ZRADIP(JL))
+      ZG1I  = REBCUE15(1)+REBCUF15(1)*ZRADIP(JL)
+      ZG2I  = REBCUE15(2)+REBCUF15(2)*ZRADIP(JL)
+      ZO1I  = REBCUC15(1)-REBCUD15(1)*ZRADIP(JL)
+      ZO2I  = REBCUC15(2)-REBCUD15(2)*ZRADIP(JL)
 
 !  - MIX of WATER and ICE CLOUDS
-            ZTAUMX1= ZTO1L + ZTO1I
-            ZTAUMX2= ZTO2L + ZTO2I
-            ZOMGMX1= ZTO1L*ZO1L + ZTO1I*ZO1I
-            ZOMGMX2= ZTO2L*ZO2L + ZTO2I*ZO2I
-            ZASYMX1= ZTO1L*ZO1L*ZG1L + ZTO1I*ZO1I*ZG1I
-            ZASYMX2= ZTO2L*ZO2L*ZG2L + ZTO2I*ZO2I*ZG2I
+      ZTAUMX1= ZTO1L + ZTO1I
+      ZTAUMX2= ZTO2L + ZTO2I
+      ZOMGMX1= ZTO1L*ZO1L + ZTO1I*ZO1I
+      ZOMGMX2= ZTO2L*ZO2L + ZTO2I*ZO2I
+      ZASYMX1= ZTO1L*ZO1L*ZG1L + ZTO1I*ZO1I*ZG1I
+      ZASYMX2= ZTO2L*ZO2L*ZG2L + ZTO2I*ZO2I*ZG2I
 
-            ZASYMX1= ZASYMX1/ZOMGMX1
-            ZASYMX2= ZASYMX2/ZOMGMX2
-            ZOMGMX1= ZOMGMX1/ZTAUMX1
-            ZOMGMX2= ZOMGMX2/ZTAUMX2
+      ZASYMX1= ZASYMX1/ZOMGMX1
+      ZASYMX2= ZASYMX2/ZOMGMX2
+      ZOMGMX1= ZOMGMX1/ZTAUMX1
+      ZOMGMX2= ZOMGMX2/ZTAUMX2
 
 ! --- SW FINAL CLOUD OPTICAL PARAMETERS
 
-            ZCLDSW(JL,JK)  = PCLFR(JL,IKL)
-            ZTAU(JL,1,JK)  = ZTAUMX1
-            ZTAU(JL,2,JK)  = ZTAUMX2
-            ZOMEGA(JL,1,JK)= ZOMGMX1
-            ZOMEGA(JL,2,JK)= ZOMGMX2
-            ZCG(JL,1,JK)   = ZASYMX1
-            ZCG(JL,2,JK)   = ZASYMX2
-          ENDIF
-        ENDDO
+      ZCLDSW(JL,JK)  = PCLFR(JL,IKL)
+      ZTAU(JL,1,JK)  = ZTAUMX1
+      ZTAU(JL,2,JK)  = ZTAUMX2
+      ZOMEGA(JL,1,JK)= ZOMGMX1
+      ZOMEGA(JL,2,JK)= ZOMGMX2
+      ZCG(JL,1,JK)   = ZASYMX1
+      ZCG(JL,2,JK)   = ZASYMX2
+    ENDIF
+  ENDDO
 
 
 !   -------------------------
 ! --+ LW OPTICAL PARAMETERS +  Water and Ice from Smith and Shi (1992)
 !   -------------------------
 
-        DO JL = KIDIA,KFDIA
-          IF (ZFLWP(JL)+ZFIWP(JL).NE.0.) THEN
-            ZMULTL=1.2-0.006*ZRADLP(JL)
-            ZMULTI=1.2-0.006*ZRADIP(JL)
-            ZMSALD= 0.158*ZMULTL
-            ZMSALU= 0.130*ZMULTL
-            ZMSAID= 0.113*ZMULTI
-            ZMSAIU= 0.093*ZMULTI
-            ZCLDLD(JL,JK) = PCLFR(JL,IKL)*(1.-EXP(-ZMSALD*ZFLWP(JL)
-     &       -ZMSAID*ZFIWP(JL)))
-            ZCLDLU(JL,JK) = PCLFR(JL,IKL)*(1.-EXP(-ZMSALU*ZFLWP(JL)
-     &       -ZMSAIU*ZFIWP(JL)))
-          ENDIF
-        ENDDO
+  DO JL = KIDIA,KFDIA
+    IF (ZFLWP(JL)+ZFIWP(JL) /= _ZERO_) THEN
+      ZMULTL=1.2_JPRB-0.006_JPRB*ZRADLP(JL)
+      ZMULTI=1.2_JPRB-0.006_JPRB*ZRADIP(JL)
+      ZMSALD= 0.158_JPRB*ZMULTL
+      ZMSALU= 0.130_JPRB*ZMULTL
+      ZMSAID= 0.113_JPRB*ZMULTI
+      ZMSAIU= 0.093_JPRB*ZMULTI
+      ZCLDLD(JL,JK) = PCLFR(JL,IKL)*(_ONE_-EXP(-ZMSALD*ZFLWP(JL)&
+       &-ZMSAID*ZFIWP(JL)))
+      ZCLDLU(JL,JK) = PCLFR(JL,IKL)*(_ONE_-EXP(-ZMSALU*ZFLWP(JL)&
+       &-ZMSAIU*ZFIWP(JL)))
+    ENDIF
+  ENDDO
 
-      ENDDO
+ENDDO
 
-      NUAER15 = NUA15
-      NTRAER15 = NTRA15
+NUAER15 = NUA15
+NTRAER15 = NTRA15
 
 !     ------------------------------------------------------------------
 
@@ -413,9 +446,9 @@
 !                 ---------------------------------------------
 
 
-      DO JL = KIDIA,KFDIA
-        ZVIEW(JL) = DIFF15
-      ENDDO
+DO JL = KIDIA,KFDIA
+  ZVIEW(JL) = DIFF15
+ENDDO
 
 !     IF (IGEO.GT.1) THEN
 !        CALL RADGEO ( KIDIA,KFDIA,KLON
@@ -434,11 +467,11 @@
 !                 ------------------------------------
 
 
-      CALL LW15 ( KIDIA, KFDIA , KLON , KTDIA, KLEV
-     & , KAER , KMODE, KFLUX , KRAD
-     & , PCCO2, ZCLDLD,ZCLDLU, PDP   , ZDT0 , ZEMIS ,ZPMB,ZPSOL,POZON
-     & , ZTL  , PAER , ZTAVE , ZVIEW , PQ
-     & , ZCOOLR,ZCOOLC,ZFLUX , ZFLUC )
+CALL LW15 ( KIDIA, KFDIA , KLON , KTDIA, KLEV &
+ &, KAER , KMODE, KFLUX , KRAD &
+ &, PCCO2, ZCLDLD,ZCLDLU, PDP   , ZDT0 , ZEMIS ,ZPMB,ZPSOL,POZON &
+ &, ZTL  , PAER , ZTAVE , ZVIEW , PQ &
+ &, ZCOOLR,ZCOOLC,ZFLUX , ZFLUC )
 
 
 !     ------------------------------------------------------------------
@@ -447,23 +480,23 @@
 !                 -----------------------------
 
 
-      ZRMUZ=0.
-      DO JL = KIDIA,KFDIA
-        ZRMUZ = MAX (ZRMUZ, ZMU0(JL))
-      ENDDO
+ZRMUZ=_ZERO_
+DO JL = KIDIA,KFDIA
+  ZRMUZ = MAX (ZRMUZ, ZMU0(JL))
+ENDDO
 
-      IF (ZRMUZ.GT.0.) THEN
+IF (ZRMUZ > _ZERO_) THEN
 
-        CALL SW15 ( KIDIA,KFDIA, KLON , KTDIA , KLEV, KAER
-     &   , PRII0 , PCCO2 , ZPSOL , ZALBD , ZALBP , PQ   , PQS
-     &   , ZMU0  , ZCG   , ZCLDSW, PDP   , ZOMEGA, ZOZ  , ZPMB
-     &   , ZTAU  , ZTAVE , PAER
-     &   , ZHEATR, ZFSDWN, ZFSUP
-     &   , ZHEATC, ZFCDWN, ZFCUP
-     &   , ZFSDNN, ZFSDNV, ZFSUPN, ZFSUPV    
-     &   , ZFCDNN, ZFCDNV, ZFCUPN, ZFCUPV     )
+  CALL SW15 ( KIDIA,KFDIA, KLON , KTDIA , KLEV, KAER &
+   &, PRII0 , PCCO2 , ZPSOL , ZALBD , ZALBP , PQ   , PQS &
+   &, ZMU0  , ZCG   , ZCLDSW, PDP   , ZOMEGA, ZOZ  , ZPMB &
+   &, ZTAU  , ZTAVE , PAER &
+   &, ZHEATR, ZFSDWN, ZFSUP &
+   &, ZHEATC, ZFCDWN, ZFCUP &
+   &, ZFSDNN, ZFSDNV, ZFSUPN, ZFSUPV    &
+   &, ZFCDNN, ZFCDNV, ZFCUPN, ZFCUPV     )
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -471,30 +504,30 @@
 !                 ------------------------------------------------
 
 
-      DO JKL = 1 , KLEV+1
-        JK = KLEV+1 + 1 - JKL
-        DO JL = KIDIA,KFDIA
-          PFLS(JL,JKL) = ZFSDWN(JL,JK) - ZFSUP(JL,JK)
-          PFLT(JL,JKL) = - ZFLUX(JL,1,JK) - ZFLUX(JL,2,JK)
-          PFCS(JL,JKL) = ZFCDWN(JL,JK) - ZFCUP(JL,JK)
-          PFCT(JL,JKL) = - ZFLUC(JL,1,JK) - ZFLUC(JL,2,JK)
-        ENDDO
-      ENDDO
+DO JKL = 1 , KLEV+1
+  JK = KLEV+1 + 1 - JKL
+  DO JL = KIDIA,KFDIA
+    PFLS(JL,JKL) = ZFSDWN(JL,JK) - ZFSUP(JL,JK)
+    PFLT(JL,JKL) = - ZFLUX(JL,1,JK) - ZFLUX(JL,2,JK)
+    PFCS(JL,JKL) = ZFCDWN(JL,JK) - ZFCUP(JL,JK)
+    PFCT(JL,JKL) = - ZFLUC(JL,1,JK) - ZFLUC(JL,2,JK)
+  ENDDO
+ENDDO
 
-      DO JL = KIDIA,KFDIA
-        PFRSOD(JL)=ZFSDWN(JL,1)
-      ENDDO
+DO JL = KIDIA,KFDIA
+  PFRSOD(JL)=ZFSDWN(JL,1)
+ENDDO
 
-      IF (KMODE.EQ.1) THEN
-        DO JKL = 1 , KLEV+1
-          JK = KLEV+1 + 1 - JKL
-          DO JL = KIDIA,KFDIA
-          ENDDO
-        ENDDO
-      ENDIF
+IF (KMODE == 1) THEN
+  DO JKL = 1 , KLEV+1
+    JK = KLEV+1 + 1 - JKL
+    DO JL = KIDIA,KFDIA
+    ENDDO
+  ENDDO
+ENDIF
 
 
 !     --------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE RADLSW15
+RETURN
+END SUBROUTINE RADLSW15

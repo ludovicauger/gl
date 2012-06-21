@@ -1,14 +1,14 @@
-      SUBROUTINE CUDUDVTL
-     &   ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV
-     &   , KTOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH5
-     &   , PUEN5,    PVEN5,    PMFU5,    PMFD5
-     &   , PUU5,     PUD5,     PVU5,     PVD5
-     &   , PTENU5,   PTENV5 
-     &   , PDMFEN5,  PDMFDE5
-     &   , PAPH
-     &   , PUEN,     PVEN,     PMFU,     PMFD 
-     &   , PUU,      PUD,      PVU,      PVD
-     &   , PTENU,    PTENV  )
+SUBROUTINE CUDUDVTL &
+   &( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV &
+   &, KTOPM2,   KTYPE,    KCBOT,    LDCUM,    PAPH5 &
+   &, PUEN5,    PVEN5,    PMFU5,    PMFD5 &
+   &, PUU5,     PUD5,     PVU5,     PVD5 &
+   &, PTENU5,   PTENV5 &
+   &, PDMFEN5,  PDMFDE5 &
+   &, PAPH &
+   &, PUEN,     PVEN,     PMFU,     PMFD &
+   &, PUU,      PUD,      PVU,      PVD &
+   &, PTENU,    PTENV  )
 
 
 !**** *CUDUDVTL* - UPDATES U AND V TENDENCIES,
@@ -81,151 +81,171 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+INTEGER_M :: KTOPM2
 
 
 
-      REAL     PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),
-     &         PTENV5(KLON,KLEV),      PTENU5(KLON,KLEV),
-     &         PAPH5(KLON,KLEV+1)
-      REAL     PUU5(KLON,KLEV),        PUD5(KLON,KLEV),
-     &         PVU5(KLON,KLEV),        PVD5(KLON,KLEV),
-     &         PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV)
-      REAL     PDMFEN5(KLON,KLEV),     PDMFDE5(KLON,KLEV)
 
-      REAL     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),
-     &         PTENV(KLON,KLEV),       PTENU(KLON,KLEV),
-     &         PAPH(KLON,KLEV+1)
-      REAL     PUU(KLON,KLEV),         PUD(KLON,KLEV),
-     &         PVU(KLON,KLEV),         PVD(KLON,KLEV),
-     &         PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
 
-      INTEGER  KTYPE(KLON),            KCBOT(KLON)
-      LOGICAL  LDCUM(KLON)
+REAL_B ::     PUEN5(KLON,KLEV),       PVEN5(KLON,KLEV),&
+         &PTENV5(KLON,KLEV),      PTENU5(KLON,KLEV),&
+         &PAPH5(KLON,KLEV+1)
+REAL_B ::     PUU5(KLON,KLEV),        PUD5(KLON,KLEV),&
+         &PVU5(KLON,KLEV),        PVD5(KLON,KLEV),&
+         &PMFU5(KLON,KLEV),       PMFD5(KLON,KLEV)
+REAL_B ::     PDMFEN5(KLON,KLEV),     PDMFDE5(KLON,KLEV)
 
-      REAL     ZMFUU5(KLON,KLEV),      ZMFDU5(KLON,KLEV),
-     &         ZMFUV5(KLON,KLEV),      ZMFDV5(KLON,KLEV)
+REAL_B ::     PUEN(KLON,KLEV),        PVEN(KLON,KLEV),&
+         &PTENV(KLON,KLEV),       PTENU(KLON,KLEV),&
+         &PAPH(KLON,KLEV+1)
+REAL_B ::     PUU(KLON,KLEV),         PUD(KLON,KLEV),&
+         &PVU(KLON,KLEV),         PVD(KLON,KLEV),&
+         &PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
 
-      REAL     ZMFUU(KLON,KLEV),       ZMFDU(KLON,KLEV),
-     &         ZMFUV(KLON,KLEV),       ZMFDV(KLON,KLEV),
-     &         ZDUDT(KLON,KLEV),       ZDVDT(KLON,KLEV)
+INTEGER_M ::  KTYPE(KLON),            KCBOT(KLON)
+LOGICAL  LDCUM(KLON)
+
+REAL_B ::     ZMFUU5(KLON,KLEV),      ZMFDU5(KLON,KLEV),&
+         &ZMFUV5(KLON,KLEV),      ZMFDV5(KLON,KLEV)
+
+REAL_B ::     ZMFUU(KLON,KLEV),       ZMFDU(KLON,KLEV),&
+         &ZMFUV(KLON,KLEV),       ZMFDV(KLON,KLEV),&
+         &ZDUDT(KLON,KLEV),       ZDVDT(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IK, IKB, JK, jl
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDUDT5, ZDVDT5, ZZP5
+
 
 !----------------------------------------------------------------------
 
 !         MASS-FLUX APPROACH SWITCHED ON FOR DEEP CONVECTION ONLY
 !         -------------------------------------------------------
 
-      do jl=kidia,kfdia
-        if (ktype(jl).ne.1) ldcum(jl)=.false.
-      enddo
+do jl=kidia,kfdia
+  if (ktype(jl) /= 1) ldcum(jl)=.false.
+enddo
 
 !*    1.0          CALCULATE FLUXES AND UPDATE U AND V TENDENCIES
 !                  ----------------------------------------------
 
 
-      DO JK=KTOPM2,KLEV
-        IK=JK-1
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            ZMFUU (JL,JK)=PMFU5(JL,JK)*(           -PUEN (JL,IK))
-            ZMFUU5(JL,JK)=PMFU5(JL,JK)*(PUU5(JL,JK)-PUEN5(JL,IK))
-            ZMFUV (JL,JK)=PMFU5(JL,JK)*(           -PVEN (JL,IK))
-            ZMFUV5(JL,JK)=PMFU5(JL,JK)*(PVU5(JL,JK)-PVEN5(JL,IK))
-            ZMFDU (JL,JK)=PMFD5(JL,JK)*(           -PUEN (JL,IK))
-            ZMFDU5(JL,JK)=PMFD5(JL,JK)*(PUD5(JL,JK)-PUEN5(JL,IK))
-            ZMFDV (JL,JK)=PMFD5(JL,JK)*(           -PVEN (JL,IK))
-            ZMFDV5(JL,JK)=PMFD5(JL,JK)*(PVD5(JL,JK)-PVEN5(JL,IK))
-          ENDIF
-        ENDDO
-      ENDDO
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
+  IK=JK-1
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      ZMFUU (JL,JK)=PMFU5(JL,JK)*(           -PUEN (JL,IK))
+      ZMFUU5(JL,JK)=PMFU5(JL,JK)*(PUU5(JL,JK)-PUEN5(JL,IK))
+      ZMFUV (JL,JK)=PMFU5(JL,JK)*(           -PVEN (JL,IK))
+      ZMFUV5(JL,JK)=PMFU5(JL,JK)*(PVU5(JL,JK)-PVEN5(JL,IK))
+      ZMFDU (JL,JK)=PMFD5(JL,JK)*(           -PUEN (JL,IK))
+      ZMFDU5(JL,JK)=PMFD5(JL,JK)*(PUD5(JL,JK)-PUEN5(JL,IK))
+      ZMFDV (JL,JK)=PMFD5(JL,JK)*(           -PVEN (JL,IK))
+      ZMFDV5(JL,JK)=PMFD5(JL,JK)*(PVD5(JL,JK)-PVEN5(JL,IK))
+    ENDIF
+  ENDDO
+ENDDO
+DO JK=KTOPM2,KLEV
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL).AND.JK.GT.KCBOT(JL)) THEN
-            IKB=KCBOT(JL)
-            ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/
-     &       (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
-            IF(KTYPE(JL).EQ.3) THEN
-              ZZP5=ZZP5**2
-            ENDIF
-            ZMFUU (JL,JK)=ZMFUU (JL,IKB)*ZZP5
-            ZMFUU5(JL,JK)=ZMFUU5(JL,IKB)*ZZP5
-            ZMFUV (JL,JK)=ZMFUV (JL,IKB)*ZZP5
-            ZMFUV5(JL,JK)=ZMFUV5(JL,IKB)*ZZP5
-            ZMFDU (JL,JK)=ZMFDU (JL,IKB)*ZZP5
-            ZMFDU5(JL,JK)=ZMFDU5(JL,IKB)*ZZP5
-            ZMFDV (JL,JK)=ZMFDV (JL,IKB)*ZZP5
-            ZMFDV5(JL,JK)=ZMFDV5(JL,IKB)*ZZP5
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL).AND.JK > KCBOT(JL)) THEN
+      IKB=KCBOT(JL)
+      ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
+      IF(KTYPE(JL) == 3) THEN
+        ZZP5=ZZP5**2
+      ENDIF
+      ZMFUU (JL,JK)=ZMFUU (JL,IKB)*ZZP5
+      ZMFUU5(JL,JK)=ZMFUU5(JL,IKB)*ZZP5
+      ZMFUV (JL,JK)=ZMFUV (JL,IKB)*ZZP5
+      ZMFUV5(JL,JK)=ZMFUV5(JL,IKB)*ZZP5
+      ZMFDU (JL,JK)=ZMFDU (JL,IKB)*ZZP5
+      ZMFDU5(JL,JK)=ZMFDU5(JL,IKB)*ZZP5
+      ZMFDV (JL,JK)=ZMFDV (JL,IKB)*ZZP5
+      ZMFDV5(JL,JK)=ZMFDV5(JL,IKB)*ZZP5
+    ENDIF
+  ENDDO
+ENDDO
 
 
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
 
-        IF(JK.LT.KLEV) THEN
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              ZDUDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUU5(JL,JK+1)-ZMFUU5(JL,JK)+
-     &         ZMFDU5(JL,JK+1)-ZMFDU5(JL,JK))
-              ZDVDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUV5(JL,JK+1)-ZMFUV5(JL,JK)+
-     &         ZMFDV5(JL,JK+1)-ZMFDV5(JL,JK))
-              PTENU5(JL,JK)=PTENU5(JL,JK)+ZDUDT5
-              PTENV5(JL,JK)=PTENV5(JL,JK)+ZDVDT5
-            ENDIF
-          ENDDO
+  IF(JK < KLEV) THEN
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        ZDUDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUU5(JL,JK+1)-ZMFUU5(JL,JK)+&
+         &ZMFDU5(JL,JK+1)-ZMFDU5(JL,JK))
+        ZDVDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUV5(JL,JK+1)-ZMFUV5(JL,JK)+&
+         &ZMFDV5(JL,JK+1)-ZMFDV5(JL,JK))
+        PTENU5(JL,JK)=PTENU5(JL,JK)+ZDUDT5
+        PTENV5(JL,JK)=PTENV5(JL,JK)+ZDVDT5
+      ENDIF
+    ENDDO
 
-        ELSE
-          DO JL=KIDIA,KFDIA
-            IF(LDCUM(JL)) THEN
-              ZDUDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUU5(JL,JK)+ZMFDU5(JL,JK))
-              ZDVDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUV5(JL,JK)+ZMFDV5(JL,JK))
-              PTENU5(JL,JK)=PTENU5(JL,JK)+ZDUDT5
-              PTENV5(JL,JK)=PTENV5(JL,JK)+ZDVDT5
-            ENDIF
-          ENDDO
-        ENDIF
+  ELSE
+    DO JL=KIDIA,KFDIA
+      IF(LDCUM(JL)) THEN
+        ZDUDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUU5(JL,JK)+ZMFDU5(JL,JK))
+        ZDVDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUV5(JL,JK)+ZMFDV5(JL,JK))
+        PTENU5(JL,JK)=PTENU5(JL,JK)+ZDUDT5
+        PTENV5(JL,JK)=PTENV5(JL,JK)+ZDVDT5
+      ENDIF
+    ENDDO
+  ENDIF
 
-      ENDDO
+ENDDO
 
 !      computation of the perturbed tendencies
 !      ---------------------------------------
 
-      DO JK=KTOPM2,KLEV
+DO JK=KTOPM2,KLEV
 
-        DO JL=KIDIA,KFDIA
-          IF(LDCUM(JL)) THEN
-            IKB=KCBOT(JL)-1
-            IF(JK.LE.IKB) THEN
-              ZDUDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUU (JL,JK+1)-ZMFUU (JL,JK)+
-     &         ZMFDU (JL,JK+1)-ZMFDU (JL,JK)-
-     &         (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*
-     &         PUEN(JL,JK))
-              ZDVDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*
-     &         (ZMFUV (JL,JK+1)-ZMFUV (JL,JK)+
-     &         ZMFDV (JL,JK+1)-ZMFDV (JL,JK)-
-     &         (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*
-     &         PVEN(JL,JK))
-              PTENU (JL,JK)=PTENU (JL,JK)+ZDUDT(JL,JK) 
-              PTENV (JL,JK)=PTENV (JL,JK)+ZDVDT(JL,JK) 
-            ELSE
-              ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/
-     &         (PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
-              PTENU (JL,JK)=PTENU (JL,JK)+ZDUDT(JL,IKB)*ZZP5
-              PTENV (JL,JK)=PTENV (JL,JK)+ZDVDT(JL,IKB)*ZZP5
-            ENDIF
-          ENDIF
-        ENDDO
+  DO JL=KIDIA,KFDIA
+    IF(LDCUM(JL)) THEN
+      IKB=KCBOT(JL)-1
+      IF(JK <= IKB) THEN
+        ZDUDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUU (JL,JK+1)-ZMFUU (JL,JK)+&
+         &ZMFDU (JL,JK+1)-ZMFDU (JL,JK)-&
+         &(PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
+         &PUEN(JL,JK))
+        ZDVDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+         &(ZMFUV (JL,JK+1)-ZMFUV (JL,JK)+&
+         &ZMFDV (JL,JK+1)-ZMFDV (JL,JK)-&
+         &(PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
+         &PVEN(JL,JK))
+        PTENU (JL,JK)=PTENU (JL,JK)+ZDUDT(JL,JK)
+        PTENV (JL,JK)=PTENV (JL,JK)+ZDVDT(JL,JK)
+      ELSE
+        ZZP5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/&
+         &(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
+        PTENU (JL,JK)=PTENU (JL,JK)+ZDUDT(JL,IKB)*ZZP5
+        PTENV (JL,JK)=PTENV (JL,JK)+ZDVDT(JL,IKB)*ZZP5
+      ENDIF
+    ENDIF
+  ENDDO
 
-      ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE CUDUDVTL
+RETURN
+END SUBROUTINE CUDUDVTL

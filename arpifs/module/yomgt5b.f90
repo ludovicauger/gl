@@ -1,7 +1,11 @@
-      MODULE YOMGT5B
+MODULE YOMGT5B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,22 +15,22 @@
 ! GT5BUF(NLENGT5B)      : buffer
 ! NSTAGT5B(NDGSA:NDGEN) : start adresses for latitudes within buffer
 
-      INTEGER NLENGT5B 
+INTEGER_M :: NLENGT5B
 
-      REAL,ALLOCATABLE:: GT5BUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGT5B(:) 
+REAL_B,ALLOCATABLE:: GT5BUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGT5B(:)
 
 ! NGPSTROW              : grid-point start row
 ! NGPENDROW             : grid-point end row
 ! GPTRAJ                : grid point trajectory
 
-      INTEGER NGPSTROW
-      INTEGER NGPENDROW
+INTEGER_M :: NGPSTROW
+INTEGER_M :: NGPENDROW
 
-      REAL,ALLOCATABLE:: GPTRAJ(:,:,:,:)
+REAL_B,ALLOCATABLE:: GPTRAJ(:,:,:,:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGT5B
+END MODULE YOMGT5B

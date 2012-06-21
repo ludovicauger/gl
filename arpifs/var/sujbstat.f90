@@ -1,4 +1,4 @@
-      SUBROUTINE SUJBSTAT
+SUBROUTINE SUJBSTAT
 
 
 
@@ -28,8 +28,12 @@
 !     96-02-07 F.Bouttier : write original
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUJBSTAT
+RETURN
+END SUBROUTINE SUJBSTAT

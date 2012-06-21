@@ -36,10 +36,10 @@
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !  RLISWS  : coef. de lissage pour le rappel diurne de Ws
 !----------------------------------------------------------------------
-      NAMELIST / NACTEX / LAEINC  , LAEOBS  , LAERH2Q , LAEOMF  ,
-     s                    LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  ,
-     s                    LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  ,
-     s                    LAESNM  , LAESST  , LAEICS  , LAECDS  ,
-     s                    LAESTU  , LAESTA  , LAEWIO  , LAERFO  ,
-     s                    LAEOCH  , LAEFCQ  , LAEKAL  , NAEINC  ,
-     s                    LSONLY  , RCLIMCA , RCLISST , RLISWS
+NAMELIST / NACTEX / LAEINC  , LAEOBS  , LAERH2Q , LAEOMF  ,&
+                   &LAEOMN  , LAECHK  , LAEPDS  , LAEUVT  ,&
+                   &LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  ,&
+                   &LAESNM  , LAESST  , LAEICS  , LAECDS  ,&
+                   &LAESTU  , LAESTA  , LAEWIO  , LAERFO  ,&
+                   &LAEOCH  , LAEFCQ  , LAEKAL  , NAEINC  ,&
+                   &LSONLY  , RCLIMCA , RCLISST , RLISWS

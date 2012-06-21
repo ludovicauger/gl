@@ -1,11 +1,15 @@
-      MODULE QADOCK
+MODULE QADOCK
 
-      USE PARDIMO
+#include "tsmbkind.h"
 
-      USE QAPREX
+USE PARDIMO
 
-      IMPLICIT NONE
-      SAVE
+USE QAPREX
+
+
+IMPLICIT NONE
+
+SAVE
 
 !****-------------------------------------------------------------------
 !**** CD QADOCK : DONNEES POUR LA RECHERCHE DES OBSERVATIONS
@@ -23,10 +27,10 @@
 !**  QDSTVA : DISTANCE MAX DE SELECTION EN PRESSION (EN PA)
 !**  MINMA  : NBRE DE PREDICTEURS PAR PREDICTAND
 !****-------------------------------------------------------------------
-      INTEGER NMXGBA(JPNOTP) 
-      INTEGER NMXGQA(JPNOTP) 
-      REAL QDSTRA(JPNOTP) 
-      REAL QDSTVA(JPNOTP) 
-      INTEGER MINMA(JPANAL) 
+INTEGER_M :: NMXGBA(JPNOTP)
+INTEGER_M :: NMXGQA(JPNOTP)
+REAL_B :: QDSTRA(JPNOTP)
+REAL_B :: QDSTVA(JPNOTP)
+INTEGER_M :: MINMA(JPANAL)
 !****-------------------------------------------------------------------
-      END MODULE QADOCK
+END MODULE QADOCK

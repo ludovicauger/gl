@@ -1,12 +1,14 @@
-      SUBROUTINE CNMI
+SUBROUTINE CNMI
 
 
-      USE YOMLUN   , ONLY : NSAVSP
-      USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI  ,LNMIDB   ,
-     &            LEXTIDE  ,LTIDCEP  ,LINITER  ,LACUMTND ,LIFILT
-      USE YOMSP    , ONLY : SPA3     ,SPA2
-      USE YOMCT0   , ONLY : NCONF    ,LIODTND
-      USE YOMMP    , ONLY : NUMVMO
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NSAVSP
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI  ,LNMIDB   ,&
+            &LEXTIDE  ,LTIDCEP  ,LINITER  ,LACUMTND ,LIFILT
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YOMCT0   , ONLY : NCONF    ,LIODTND
+USE YOMMP    , ONLY : NUMVMO
 
 #ifdef DOC
 
@@ -70,14 +72,16 @@
 !        D. Giard   : 93-05-24 : CACUMTND --> CNTACTND
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 
 !      -----------------------------------------------------------
 
 !*       1.    SET SWITCHES FOR INITIALIZATION.
 !              --------------------------------
 
-      LINITER = .TRUE.
+LINITER = .TRUE.
 
 !      -----------------------------------------------------------
 
@@ -90,80 +94,80 @@
 !     file NTIDE. Cancel the out of range data. Set up the array
 !     TIDE in YOMNMI.
 
-      IF (LEXTIDE.AND.LTIDCEP) CALL SUTIDE
+IF (LEXTIDE.AND.LTIDCEP) CALL SUTIDE
 
 !      -----------------------------------------------------------
 
 !*       3.    ACCUMULATION OF DIABATIC TENDENCIES.
 !              ------------------------------------
 
-      IF (LNMIDB.AND.LTIDCEP) THEN
-        LACUMTND = .TRUE.
+IF (LNMIDB.AND.LTIDCEP) THEN
+  LACUMTND = .TRUE.
 
 !*       3.0   SAVE SP3
 !              --------
 
-        IF (NCONF.NE.1) THEN
-          REWIND(NSAVSP)
-          WRITE(NSAVSP) SPA3
-          WRITE(NSAVSP) SPA2
-        ENDIF
+  IF (NCONF /= 1) THEN
+    REWIND(NSAVSP)
+    WRITE(NSAVSP) SPA3
+    WRITE(NSAVSP) SPA2
+  ENDIF
 
 !        3.1  Allocate space for physical tendencies
-        IF (.NOT.LIODTND) CALL SUALLPT
+  IF (.NOT.LIODTND) CALL SUALLPT
 
 !        3.2  Carry out short forecast and accumulate physical tendencies
-        CALL CNTACTND
+  CALL CNTACTND
 
 !        3.3  Release space occupied by the grid-point physical tendencies.
 !             (At this stage the physical tendencies are in the SP3 arrays)
-        IF (.NOT.LIODTND) CALL DEALLPT
+  IF (.NOT.LIODTND) CALL DEALLPT
 
-      ENDIF
-      LACUMTND = .FALSE.
+ENDIF
+LACUMTND = .FALSE.
 
 !      -----------------------------------------------------------
 
 !*       4.    FILTER THE ACCUMULATED TENDENCIES.
 !              ----------------------------------
 
-      IF (LNMIDB.AND.LTIDCEP) THEN
-        LIFILT = .TRUE.
+IF (LNMIDB.AND.LTIDCEP) THEN
+  LIFILT = .TRUE.
 !        Project the contents of the SP3 arrays onto normal-modes
 !        and filter. Save filtered fields in the array "FILT" (YOMNMI)
 !        FLTMODE is called with LINITER=.TRUE. ==> MOPRJ will be called
 !        in FLTMODE with IMODE=0 (no proj. requested) and ISPACE=2 (output
 !        left in Hough space)
-        CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
+  CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
 
 !        4.1  Restore the original contents of the SP3 arrays.
 !             (for diabatic NNMI purpose, restore the initial
 !              data after that the physical tendencies are
 !              accumulated, including the surface data...)
-        CALL SUINIF(0)
+  CALL SUINIF(0)
 
 !        4.2  Restore the original contents of the SP3 arrays.
 !             (for VARIATIONAL purpose, only the spectral data,
 !              not the surface ones...)
-        IF (NCONF.NE.1) THEN
-          REWIND(NSAVSP)
-          READ (NSAVSP) SPA3
-          READ (NSAVSP) SPA2
-          CLOSE(NSAVSP)
-        ENDIF
+  IF (NCONF /= 1) THEN
+    REWIND(NSAVSP)
+    READ (NSAVSP) SPA3
+    READ (NSAVSP) SPA2
+    CLOSE(NSAVSP)
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !      -----------------------------------------------------------
 
 !*       5.    NORMAL-MODE INITIALIZATION.
 !              ---------------------------
 
-      LIFILT = .FALSE.
+LIFILT = .FALSE.
 !     Project the contents of the SP3 arrays onto normal-modes,
 !     initialize and project initialized fields back into spectral space.
 
-      CALL CMAC
+CALL CMAC
 
 !      -----------------------------------------------------------
 
@@ -173,16 +177,16 @@
 !     Write the present total tendencies on the file NTIDE.
 !     Close the unit NTIDE.
 
-      IF (LEXTIDE.AND.LTIDCEP) CALL UPDTIDE
+IF (LEXTIDE.AND.LTIDCEP) CALL UPDTIDE
 
 !      -----------------------------------------------------------
 
 !*       7.    RESET MODEL SWITCHES TO ORIGINAL SETTINGS.
 !              ------------------------------------------
 
-      LINITER = .FALSE.
-      LSTDNMI = .FALSE.
+LINITER = .FALSE.
+LSTDNMI = .FALSE.
 !      -----------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CNMI
+RETURN
+END SUBROUTINE CNMI

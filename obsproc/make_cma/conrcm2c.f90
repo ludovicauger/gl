@@ -1,4 +1,4 @@
-      SUBROUTINE CONRCM2C(PREPORT,KREPORT)
+SUBROUTINE CONRCM2C(PREPORT,KREPORT)
 
 !**** SUBROUTINE CONCCM2C - CONVERT REAL PART OF CMA REPORT INTO
 !                           CHARACTER
@@ -37,17 +37,25 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCMA   , ONLY : NMXCRL
-      USE YOMCMHDR , ONLY : NCMFHILN ,NCMFHCLN
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PREPORT (NMXCRL  )
+USE YOMCMA   , ONLY : NMXCRL
+USE YOMCMHDR , ONLY : NCMFHILN ,NCMFHCLN
+
+
+IMPLICIT NONE
+REAL_B ::PREPORT (NMXCRL  )
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KREPORT (NMXCRL  )  ,  IL      (       8)
+INTEGER_M ::KREPORT (NMXCRL  )  ,  IL      (       8)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IC, INOS2CHA, IPOSC, IPOSR, JC
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CL
+
 !*
 !-----------------------------------------------------------------------
 
@@ -60,16 +68,16 @@
 
 !*          1.1.1       FIXED PART
 
-      INOS2CHA = KREPORT(NCMFHCLN)
-      IPOSC    = KREPORT(NCMFHILN) + 1
-      IPOSR    = KREPORT(NCMFHILN) + 1
-      CALL RTOC(PREPORT(IPOSR),CL,INOS2CHA)
+INOS2CHA = KREPORT(NCMFHCLN)
+IPOSC    = KREPORT(NCMFHILN) + 1
+IPOSR    = KREPORT(NCMFHILN) + 1
+CALL RTOC(PREPORT(IPOSR),CL,INOS2CHA)
 
-      CALL CHAR2INT(CL,IL,1,INOS2CHA,INOS2CHA)
-      DO JC = IPOSC , IPOSC+INOS2CHA-1
-        IC     = (JC-IPOSC) + 1
-        KREPORT(JC) = IL(IC)
-      ENDDO
+CALL CHAR2INT(CL,IL,1,INOS2CHA,INOS2CHA)
+DO JC = IPOSC , IPOSC+INOS2CHA-1
+  IC     = (JC-IPOSC) + 1
+  KREPORT(JC) = IL(IC)
+ENDDO
 
 !*          1.1.2       OPTIONAL PART (NO CHARACTERS)
 
@@ -82,5 +90,5 @@
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE CONRCM2C
+RETURN
+END SUBROUTINE CONRCM2C

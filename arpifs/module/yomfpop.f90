@@ -1,18 +1,22 @@
-      MODULE YOMFPOP
+MODULE YOMFPOP
 
-      USE PARFPOS
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARFPOS
+
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
 ! CFPFN : pfn for output files
 ! CFPCA : names of output frames
 
-      CHARACTER CFPFN(JPOSDOM)*180 
-      CHARACTER CFPCA(JPOSDOM)*16 
+CHARACTER CFPFN(JPOSDOM)*180
+CHARACTER CFPCA(JPOSDOM)*16
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMFPOP
+END MODULE YOMFPOP

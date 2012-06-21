@@ -1,5 +1,4 @@
-      FUNCTION MGETBUF(KPCT,KUSE,KBUFP,KBUFS,KLOCK,KEVENT,LDMLTSK
-     &                ,LDNEWB)
+FUNCTION MGETBUF(KPCT,KUSE,KBUFP,KBUFS,KLOCK,KEVENT,LDMLTSK,LDNEWB)
 #ifdef DOC
 
 !**** *MGETBUF* - Find the buffer containing a specific packet
@@ -52,34 +51,42 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      INTEGER MGETBUF
+#include "tsmbkind.h"
 
-      INTEGER,INTENT (IN)    :: KPCT,KBUFS,KUSE
-      INTEGER,INTENT (INOUT) :: KLOCK,KEVENT
-      INTEGER,INTENT (INOUT) :: KBUFP(2,KBUFS)
-      LOGICAL,INTENT (IN)    :: LDMLTSK
-      LOGICAL,INTENT (OUT)   :: LDNEWB
+IMPLICIT NONE
+
+
+INTEGER_M :: MGETBUF
+
+INTEGER_M,INTENT (IN)    :: KPCT,KBUFS,KUSE
+INTEGER_M,INTENT (INOUT) :: KLOCK,KEVENT
+INTEGER_M,INTENT (INOUT) :: KBUFP(2,KBUFS)
+LOGICAL,INTENT (IN)    :: LDMLTSK
+LOGICAL,INTENT (OUT)   :: LDNEWB
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUF, J, JBUF
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    SEARCH FOR ALREADY ALLOCATED BUFFER
 !              -----------------------------------
 
- 100  CONTINUE
-      IF(LDMLTSK) THEN
-        CALL LOCKON(KLOCK)
-      ENDIF
-      LDNEWB=.TRUE.
-      DO JBUF=1,KBUFS
-        IF(KBUFP(1,JBUF).EQ.KPCT) THEN
-          IBUF=JBUF
-          LDNEWB=.FALSE.
-          GO TO 300
-        ENDIF
-      ENDDO
+100 CONTINUE
+IF(LDMLTSK) THEN
+  CALL LOCKON(KLOCK)
+ENDIF
+LDNEWB=.TRUE.
+DO JBUF=1,KBUFS
+  IF(KBUFP(1,JBUF) == KPCT) THEN
+    IBUF=JBUF
+    LDNEWB=.FALSE.
+    GO TO 300
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -87,53 +94,54 @@
 !              ------------------------------
 
 
-      DO JBUF=1,KBUFS
+DO JBUF=1,KBUFS
 
 !*       2.1   FIND FREE BUFFER
-        IF(KBUFP(2,JBUF).EQ.0) THEN
+  IF(KBUFP(2,JBUF) == 0) THEN
 
 !*       2.2   ALLOCATE BUFFER, SET USAGE
-          KBUFP(1,JBUF)=KPCT
-          KBUFP(2,JBUF)=KUSE
-          IBUF=JBUF
-          GO TO 300
-        ENDIF
-      ENDDO
+    KBUFP(1,JBUF)=KPCT
+    KBUFP(2,JBUF)=KUSE
+    IBUF=JBUF
+    GO TO 300
+  ENDIF
+ENDDO
 
 ! *      2.3   NO FREE BUFFER AVAILABLE, WAIT EVENT
-      IF(LDMLTSK) THEN
-        CALL LOCKOFF(KLOCK)
-        CALL EVWAIT(KEVENT)
-        GO TO 100
-      ELSE
-        PRINT *,' KPCT=',KPCT,' KBUFS=',KBUFS
-        PRINT *,' KBUFP=',(KBUFP(1,J),KBUFP(2,J),J=1,KBUFS)
-        CALL ABOR1('MGETBUF: ABOR1 CALLED')
-      ENDIF
+IF(LDMLTSK) THEN
+  CALL LOCKOFF(KLOCK)
+  CALL EVWAIT(KEVENT)
+  GO TO 100
+ELSE
+  PRINT *,' KPCT=',KPCT,' KBUFS=',KBUFS
+  PRINT *,' KBUFP=',(KBUFP(1,J),KBUFP(2,J),J=1,KBUFS)
+  CALL ABOR1('MGETBUF: ABOR1 CALLED')
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3.    RETURN BUFFER NUMBER.
 !              ---------------------
 
- 300  CONTINUE
+300 CONTINUE
 
 ! *      3.02  CHECK IF THIS IS THE LAST FREE BUFFER
 !              IF SO, THEN CLEAR EVENT
-      IF(LDMLTSK) THEN
-        DO JBUF=1,KBUFS
-          IF(KBUFP(2,JBUF).EQ.0) GOTO 305
-        ENDDO
-        CALL EVCLEAR(KEVENT)
- 305    CONTINUE
-        CALL LOCKOFF(KLOCK)
-      ENDIF
+IF(LDMLTSK) THEN
+  DO JBUF=1,KBUFS
+    IF(KBUFP(2,JBUF) == 0) GOTO 305
+  ENDDO
+  CALL EVCLEAR(KEVENT)
+  305 CONTINUE
+  CALL LOCKOFF(KLOCK)
+ENDIF
 
-      MGETBUF=IBUF
+MGETBUF=IBUF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END FUNCTION MGETBUF
+RETURN
+END FUNCTION MGETBUF
+
 
 

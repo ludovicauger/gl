@@ -1,32 +1,34 @@
-      SUBROUTINE SUSPECASM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,
-     &  PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
+SUBROUTINE SUSPECASM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,&
+  &PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,
-     &            NPPPSH   ,NULASE   ,NULASS   ,NBIAS
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NFLEV    ,NFLEVG   ,NFPASS   ,NFLSUR   ,NMSMAX   ,
-     &            NSMAX    ,NSEFRE   ,NSPEC2   ,LSPL     ,LSPI     ,
-     &            LSPQ
-      USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,
-     &            VBH      ,VETAH    ,NSTTYP   ,NHTYP    ,NBDYSZ   ,
-     &            RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
-      USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,NSPINDX  ,RLAPDI
-      USE YOMCST   , ONLY : RDAY
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,
-     &            LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
-      USE YOMCT1   , ONLY : LRFILAF
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFNBS    ,CFNFGI   ,CFNANI
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
-      USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-      USE YOMINI   , ONLY : LBIAS
-      USE YEMLAP   , ONLY : NESM0
-      USE YEMOP    , ONLY : CEFNLSH
-      USE YEMDYN   , ONLY : TEFRCL
-      USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,&
+            &NPPPSH   ,NULASE   ,NULASS   ,NBIAS
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
+            &NFLEV    ,NFLEVG   ,NFPASS   ,NFLSUR   ,NMSMAX   ,&
+            &NSMAX    ,NSEFRE   ,NSPEC2   ,LSPL     ,LSPI     ,&
+            &LSPQ
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,NSTAGP   ,VALH     ,&
+            &VBH      ,VETAH    ,NSTTYP   ,NHTYP    ,NBDYSZ   ,&
+            &RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,NSPINDX  ,RLAPDI
+USE YOMCST   , ONLY : RDAY
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NQUAD    ,N3DINI   ,&
+            &LNHDYN   ,LELAM    ,LMESSP   ,LBLEND
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
+            &CFNBS    ,CFNFGI   ,CFNANI
+USE YOMDYN   , ONLY : SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
+USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
+USE YOMINI   , ONLY : LBIAS
+USE YEMLAP   , ONLY : NESM0
+USE YEMOP    , ONLY : CEFNLSH
+USE YEMDYN   , ONLY : TEFRCL
+USE YOMAFN   , ONLY : CNSCVA   ,CNQ      ,CNW      ,CNS
 
 #ifdef DOC
 
@@ -130,13 +132,27 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(:,:),PSPDIV(:,:)
-      REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPSPD(:,:),PSPSVD(:,:)
-      REAL PSPW  (:,:),PSPS  (:,:)
-      REAL PSPSV (:,:,:)
-      REAL PSPSP (:),PSPOR(:)
-      REAL PSPUB (:),PSPVB(:)
-      END SUBROUTINE SUSPECASM
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIRST
+LOGICAL LDINOR
+
+
+
+REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B :: PSPSPD(:,:),PSPSVD(:,:)
+REAL_B :: PSPW  (:,:),PSPS  (:,:)
+REAL_B :: PSPSV (:,:,:)
+REAL_B :: PSPSP (:),PSPOR(:)
+REAL_B :: PSPUB (:),PSPVB(:)
+
+
+
+END SUBROUTINE SUSPECASM

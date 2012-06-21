@@ -1,8 +1,8 @@
-      SUBROUTINE GETSNOW(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,
-     &                   KFLPOS,KSBPOS,
-     &                   KN,PVALUES,KDIM1,KDIM2,
-     &                   LDQC,LDBIAS,KOFFSET,
-     &                   PSNOW,KSNFLG,LDBIASCVT)
+SUBROUTINE GETSNOW(KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
+                   &KFLPOS,KSBPOS,&
+                   &KN,PVALUES,KDIM1,KDIM2,&
+                   &LDQC,LDBIAS,KOFFSET,&
+                   &PSNOW,KSNFLG,LDBIASCVT)
 
 !**** SUBROUTINE GETSNOW - GET SNOW AND ITS FLAG
 
@@ -59,21 +59,62 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMBUFR  , ONLY : NBSNOPOS
-      USE YOMBOCTP , ONLY : NBOTLSUR
-      USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,
-     &            R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,
-     &            RTICE    ,RMDI     ,EPSMAC
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
-      REAL
-     & PVALUES(KDIM1,KDIM2) 
+USE COMBUFR  , ONLY : NBSNOPOS
+USE YOMBOCTP , ONLY : NBOTLSUR
+USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
+            &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
+            &RTICE    ,RMDI     ,EPSMAC
+USE YOMIOD   , ONLY : NOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDSQNO
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KBOBTYP
+INTEGER_M :: KBOTSQNO
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KN
+INTEGER_M :: KOFFSET
+INTEGER_M :: KSNFLG
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDBIAS
+LOGICAL LDBIASCVT
+LOGICAL LDQC
+
+!     DUMMY REAL SCALARS
+REAL_B :: PSNOW
+
+REAL_B ::PVALUES(KDIM1,KDIM2)
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & KFLPOS (KDIM1,KDIM2)      ,     KSBPOS (KDIM1,KDIM2)
+INTEGER_M ::KFLPOS (KDIM1,KDIM2)      ,     KSBPOS (KDIM1,KDIM2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISNFLG, ISNOW, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG, ZSNOW
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
 
 !-----------------------------------------------------------------------
 
@@ -83,55 +124,55 @@
 !        0.             PRESET
 !                       ------
 
-      ISNOW  =  NBSNOPOS(KBCDSQNO         )
-      IF(ISNOW.NE.NMDI)       THEN
-        ISNOW   = ISNOW + KOFFSET
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSNOW'')')
-        WRITE(NOUT,'('' SNOW POS. NOT DEFINED'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
-        CALL ENDRUN  
-      ENDIF
+ISNOW  =  NBSNOPOS(KBCDSQNO         )
+IF(ISNOW /= NMDI)       THEN
+  ISNOW   = ISNOW + KOFFSET
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSNOW'')')
+  WRITE(NOUT,'('' SNOW POS. NOT DEFINED'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
+  CALL ABOR1('SUBROUTINE GETSNOW')
+ENDIF
 
-      ZSNOW  = RMDI
-      ISNFLG =    0
+ZSNOW  = RMDI
+ISNFLG =    0
 !*
 !-----------------------------------------------------------------------
 
 !        1.             LAND SURFACE
 !                       ------------
 
-      IF(KBOBTYP.EQ.NBOTLSUR)                THEN
+IF(KBOBTYP == NBOTLSUR)                THEN
 
 !*          1.1         SNOW
 
-        CALL GETVLFL(KFLPOS,KSBPOS,
-     &   KN,PVALUES,KDIM1,KDIM2,
-     &   LDQC,LDBIAS,
-     &   ISNOW ,
-     &   ZSNOW ,ISNFLG,LDBIASCVT)
-        PSNOW  = ZSNOW
-        KSNFLG = ISNFLG
+  CALL GETVLFL(KFLPOS,KSBPOS,&
+   &KN,PVALUES,KDIM1,KDIM2,&
+   &LDQC,LDBIAS,&
+   &ISNOW ,&
+   &ZSNOW ,ISNFLG,LDBIASCVT)
+  PSNOW  = ZSNOW
+  KSNFLG = ISNFLG
 !*
 !-----------------------------------------------------------------------
 
 !        2.             OTHER OBS. TYPES
 !                       ----------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSNOW'')')
-        WRITE(NOUT,'('' SNOW INFORMATION IS ASSUMED TO BE ONLY'',
-     &   '' PRESENT IN LAND SURFACE OBSERVATIONS'')')
-        WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
-        WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
-        CALL ENDRUN  
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE GETSNOW'')')
+  WRITE(NOUT,'('' SNOW INFORMATION IS ASSUMED TO BE ONLY'',&
+   &'' PRESENT IN LAND SURFACE OBSERVATIONS'')')
+  WRITE(NOUT,'('' BUFR OBS. TYPE:'',I10)') KBOBTYP
+  WRITE(NOUT,'('' BUFR SUBTYPE  :'',I10)') KBCDTYP
+  CALL ABOR1('SUBROUTINE GETSNOW')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE GETSNOW
+RETURN
+END SUBROUTINE GETSNOW

@@ -1,4 +1,23 @@
-      SUBROUTINE MODDTTM(KDTANA,KTMANA)
+SUBROUTINE MODDTTM(KDTANA,KTMANA)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ICD2YMD
+INTEGER_M, EXTERNAL :: IYMD2CD
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDTANA
+INTEGER_M :: KTMANA
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICENDAY, IRET
+
 
 !**** SUBROUTINE MODDTTM - MODIFY ANALYSIS DATE AND TIME
 
@@ -33,35 +52,35 @@
 
 
 
-#include "implic.h"
 
 !-----------------------------------------------------------------------
 
 !*       1.             MODIFY ANALYSIS DATE/TIME
 !                       -------------------------
 
-      IRET    = 0
-      ICENDAY = IYMD2CD(KDTANA,IRET)
-      IF(IRET.NE.0)    THEN
-        CALL ENDRUN
-      ENDIF
+IRET    = 0
+ICENDAY = IYMD2CD(KDTANA,IRET)
+IF(IRET /= 0)    THEN
+  CALL ABOR1('SUBROUTINE MODDTTM')
+ENDIF
 
 !*          1.1         CHECK TIME
 
- 110  CONTINUE
-      IF(KTMANA.GE.240000)     THEN
-        KTMANA = KTMANA - 240000
-        ICENDAY= ICENDAY + 1
-        IRET    = 0
-        KDTANA = ICD2YMD(ICENDAY,IRET)
-        IF(IRET.NE.0)    THEN
-          CALL ENDRUN
-        ENDIF
-        GO TO 110
-      ENDIF
+110 CONTINUE
+IF(KTMANA >= 240000)     THEN
+  KTMANA = KTMANA - 240000
+  ICENDAY= ICENDAY + 1
+  IRET    = 0
+  KDTANA = ICD2YMD(ICENDAY,IRET)
+  IF(IRET /= 0)    THEN
+    CALL ABOR1('SUBROUTINE MODDTTM')
+  ENDIF
+  GO TO 110
+ENDIF
 
 !*          1.2         RETURN
 
-      RETURN
-      END SUBROUTINE MODDTTM
+RETURN
+END SUBROUTINE MODDTTM
+
 

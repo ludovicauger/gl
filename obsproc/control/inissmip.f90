@@ -1,4 +1,4 @@
-      SUBROUTINE INISSMIP
+SUBROUTINE INISSMIP
 
 !**** SUBROUTINE INISSMIP - INITIALISE SSMI PROCESSING
 
@@ -33,62 +33,69 @@
 !-----------------------------------------------------------------------
 
 
-      USE PARSSMI  , ONLY : JPMXSMLI ,JPMXSMEL
-      USE YOMSSMI  , ONLY : NMXSMLI  ,NMXSMEL  ,NSSMISKI ,LSSMITHI ,
-     &            LSSMILMA ,LSSMIEMA
-      USE YOMIOD   , ONLY : NOUT
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE PARSSMI  , ONLY : JPMXSMLI ,JPMXSMEL
+USE YOMSSMI  , ONLY : NMXSMLI  ,NMXSMEL  ,NSSMISKI ,LSSMITHI ,&
+            &LSSMILMA ,LSSMIEMA
+USE YOMIOD   , ONLY : NOUT
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR
+
+
 !*
 !        1.       GET NAMELIST PARAMETERS
 !                 -----------------------
 
-      LSSMITHI = .TRUE.
+LSSMITHI = .TRUE.
 
-      NMXSMLI  = JPMXSMLI
-      NMXSMEL  = JPMXSMEL
+NMXSMLI  = JPMXSMLI
+NMXSMEL  = JPMXSMEL
 
-      NSSMISKI = 4
+NSSMISKI = 4
 
-      CALL READNL('NAMSSMI')
+CALL READNL('NAMSSMI')
 !*
 !-----------------------------------------------------------------------
 
 !        2.       CROSS-CHECK VALUES
 !                 ------------------
 
-      IF(NMXSMLI.GT.JPMXSMLI)      THEN
-        WRITE(NOUT,'(''0ERROR IN INISSMIP'')')
-        WRITE(NOUT,'('' EXPECTED NMXSMLI: '',I10)') JPMXSMLI
-        WRITE(NOUT,'('' FOUND NMXSMLI   : '',I10)') NMXSMLI
-        CALL ENDRUN
-      ENDIF
-      IF(NMXSMEL.GT.JPMXSMEL)      THEN
-        WRITE(NOUT,'(''0ERROR IN INISSMIP'')')
-        WRITE(NOUT,'('' EXPECTED NMXSMEL: '',I10)') JPMXSMEL
-        WRITE(NOUT,'('' FOUND NMXSMEL   : '',I10)') NMXSMEL
-        CALL ENDRUN
-      ENDIF
+IF(NMXSMLI > JPMXSMLI)      THEN
+  WRITE(NOUT,'(''0ERROR IN INISSMIP'')')
+  WRITE(NOUT,'('' EXPECTED NMXSMLI: '',I10)') JPMXSMLI
+  WRITE(NOUT,'('' FOUND NMXSMLI   : '',I10)') NMXSMLI
+  CALL ABOR1('SUBROUTINE INISSMIP')
+ENDIF
+IF(NMXSMEL > JPMXSMEL)      THEN
+  WRITE(NOUT,'(''0ERROR IN INISSMIP'')')
+  WRITE(NOUT,'('' EXPECTED NMXSMEL: '',I10)') JPMXSMEL
+  WRITE(NOUT,'('' FOUND NMXSMEL   : '',I10)') NMXSMEL
+  CALL ABOR1('SUBROUTINE INISSMIP')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.       INITIALISE ARRAYS
 !                 -----------------
 
-      IERR = 0
-      CALL SSMIMAS(NSSMISKI,NMXSMLI ,LSSMILMA,
-     &             NMXSMEL ,LSSMIEMA,
-     &             IERR                       )
-      IF(IERR.NE.0)        THEN
-        WRITE(NOUT,'(''0ERROR IN INISSMIP'')')
-        WRITE(NOUT,'('' IERR ='',I10)') IERR
-        CALL ENDRUN
-      ENDIF
+IERR = 0
+CALL SSMIMAS(NSSMISKI,NMXSMLI ,LSSMILMA,&
+             &NMXSMEL ,LSSMIEMA,&
+             &IERR                       )
+IF(IERR /= 0)        THEN
+  WRITE(NOUT,'(''0ERROR IN INISSMIP'')')
+  WRITE(NOUT,'('' IERR ='',I10)') IERR
+  CALL ABOR1('SUBROUTINE INISSMIP')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        4.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE INISSMIP
+RETURN
+END SUBROUTINE INISSMIP

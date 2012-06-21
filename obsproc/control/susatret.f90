@@ -1,4 +1,4 @@
-      SUBROUTINE SUSATRET
+SUBROUTINE SUSATRET
 
 !**** SUBROUTINE SUSATRET -  SET SATELLITE RETRIEVAL CODES
 
@@ -29,10 +29,11 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMSTRE  , ONLY : RCLEAR   ,RPCLOU   ,RCLOUD   ,NCLEAR   ,
-     &            NPCLOU   ,NCLOUD
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMSTRE  , ONLY : RCLEAR   ,RPCLOU   ,RCLOUD   ,NCLEAR   ,&
+            &NPCLOU   ,NCLOUD
+
 
 !*       1.         INPUT (BUFR) RETRIEVAL CODES
 !                   ----------------------------
@@ -40,15 +41,17 @@
 
 !*          1.1     CLEAR
 
-      RCLEAR       = 32.
+
+IMPLICIT NONE
+RCLEAR       = 32._JPRB
 
 !*          1.2     PARTLY CLOUDY
 
-      RPCLOU       = 16.
+RPCLOU       = 16._JPRB
 
 !*          1.3     CLOUDY
 
-      RCLOUD       =  8.
+RCLOUD       =  8._JPRB
 !*
 !-----------------------------------------------------------------------
 
@@ -59,15 +62,15 @@
 
 !*          2.1     CLEAR
 
-      NCLEAR       =  1
+NCLEAR       =  1
 
 !*          2.2     PARTLY CLOUDY
 
-      NPCLOU       =  2
+NPCLOU       =  2
 
 !*          2.3     CLOUDY
 
-      NCLOUD       =  3
+NCLOUD       =  3
 !*
 !-----------------------------------------------------------------------
 
@@ -75,5 +78,5 @@
 !        3.         RETURN
 !                   ------
 
-      RETURN
-      END SUBROUTINE SUSATRET
+RETURN
+END SUBROUTINE SUSATRET

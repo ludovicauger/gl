@@ -1,4 +1,4 @@
-      SUBROUTINE SWAP53Q
+SUBROUTINE SWAP53Q
 
 !**** *SWAP53Q* - ROUTINE TO SWAP SP3 AND SP5 Q SPECTRAL ARRAYS
 
@@ -34,24 +34,32 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
-      USE YOMSP    , ONLY : SPQ      ,SP5Q
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL Z(NSPEC2)
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+USE YOMSP    , ONLY : SPQ      ,SP5Q
+
+
+IMPLICIT NONE
+
+REAL_B :: Z(NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
 
 !     ------------------------------------------------------------------
 
 !*    1.    SWAP SPQ AND SP5Q.
 !           ------------------
 
-      DO JLEV=1,NFLEVL
-        Z(:)        =SPQ (JLEV,:)
-        SPQ (JLEV,:)=SP5Q(JLEV,:)
-        SP5Q(JLEV,:)=Z(:)
-      ENDDO
+DO JLEV=1,NFLEVL
+  Z(:)        =SPQ (JLEV,:)
+  SPQ (JLEV,:)=SP5Q(JLEV,:)
+  SP5Q(JLEV,:)=Z(:)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SWAP53Q
+RETURN
+END SUBROUTINE SWAP53Q

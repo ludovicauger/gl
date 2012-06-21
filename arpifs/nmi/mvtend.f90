@@ -1,11 +1,12 @@
-      SUBROUTINE MVTEND(PVOR,PDIV,PT,PSP)
+SUBROUTINE MVTEND(PVOR,PDIV,PT,PSP)
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NSMAX    ,NTMAX    ,
-     &            NTPEC2
-      USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
-      USE YOMLAP   , ONLY : NATM0
-      USE YOMMP    , ONLY : MYSETW   ,NPROCM
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NSMAX    ,NTMAX    ,NTPEC2
+USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+USE YOMLAP   , ONLY : NATM0
+USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
 #ifdef DOC
 
@@ -44,63 +45,69 @@
 !      L. ISAKSEN : 96-02-20  NFLEV --> NFLEVL, cleaning
 !***************************************************************************
 #endif
-      IMPLICIT LOGICAL(L)
 
-      REAL PVOR(NFLEVL,NTPEC2), PDIV(NFLEVL,NTPEC2), PT(NFLEVL,NTPEC2)
-      REAL PSP(NTPEC2)
+IMPLICIT NONE
+
+
+REAL_B :: PVOR(NFLEVL,NTPEC2), PDIV(NFLEVL,NTPEC2), PT(NFLEVL,NTPEC2)
+REAL_B :: PSP(NTPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, J, JIR, JK, JM, JN
+
 
 !*  1. vor=div=0 for m=n=0
 
-      IF (MYSETW.EQ.NPROCM(0)) THEN 
-        DO JK=1,NFLEVL
-          SPTVOR(JK,NATM0(0))= 0.
-          SPTDIV(JK,NATM0(0))= 0.
-        ENDDO
-      ENDIF
+IF (MYSETW == NPROCM(0)) THEN
+  DO JK=1,NFLEVL
+    SPTVOR(JK,NATM0(0))= _ZERO_
+    SPTDIV(JK,NATM0(0))= _ZERO_
+  ENDDO
+ENDIF
 
 !*  2. From m=0 to NTMAX and n=m to NTMAX
 
-      DO JK=1,NFLEVL
-        DO J=1,NTPEC2
-          PVOR(JK,J)= SPTVOR(JK,J)
-          PDIV(JK,J)= SPTDIV(JK,J)
-          IF (NFTHER.GE.1) PT(JK,J)= SPTT(JK,J)
-        ENDDO
-      ENDDO
-      DO J=1,NTPEC2
-        PSP(J)= SPTSP(J)
-      ENDDO
+DO JK=1,NFLEVL
+  DO J=1,NTPEC2
+    PVOR(JK,J)= SPTVOR(JK,J)
+    PDIV(JK,J)= SPTDIV(JK,J)
+    IF (NFTHER >= 1) PT(JK,J)= SPTT(JK,J)
+  ENDDO
+ENDDO
+DO J=1,NTPEC2
+  PSP(J)= SPTSP(J)
+ENDDO
 
-      IF (NSMAX.LT.NTMAX) THEN
+IF (NSMAX < NTMAX) THEN
 
 !*  3. Vorticity and divergence reset to 0. for n > NSMAX , m <= NSMAX
 
-        DO JM=0,NSMAX
-          DO JIR=0,1
-            DO JN=NSMAX+1,NTMAX
-              I=NATM0(JM)+(JN-JM)*2+JIR
-              DO JK=1,NFLEVL
-                PVOR(JK,I)= 0.
-                PDIV(JK,I)= 0.
-              ENDDO
-            ENDDO
-          ENDDO
+  DO JM=0,NSMAX
+    DO JIR=0,1
+      DO JN=NSMAX+1,NTMAX
+        I=NATM0(JM)+(JN-JM)*2+JIR
+        DO JK=1,NFLEVL
+          PVOR(JK,I)= _ZERO_
+          PDIV(JK,I)= _ZERO_
         ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
 
 !*  4. Fields reset to 0. for m > NSMAX 
 
-        DO JK=1,NFLEVL
-          DO J=NATM0(NSMAX+1),NTPEC2
-            PVOR(JK,J)= 0.
-            PDIV(JK,J)= 0.
-            IF (NFTHER.GE.1) PT(JK,J)= 0.
-          ENDDO
-        ENDDO
-        DO J=NATM0(NSMAX+1),NTPEC2
-          PSP(J)= 0.
-        ENDDO
+  DO JK=1,NFLEVL
+    DO J=NATM0(NSMAX+1),NTPEC2
+      PVOR(JK,J)= _ZERO_
+      PDIV(JK,J)= _ZERO_
+      IF (NFTHER >= 1) PT(JK,J)= _ZERO_
+    ENDDO
+  ENDDO
+  DO J=NATM0(NSMAX+1),NTPEC2
+    PSP(J)= _ZERO_
+  ENDDO
 
-      ENDIF
+ENDIF
 
-      RETURN
-      END SUBROUTINE MVTEND
+RETURN
+END SUBROUTINE MVTEND

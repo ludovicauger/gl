@@ -1,4 +1,4 @@
-      SUBROUTINE FINNAM(CDRUN)
+SUBROUTINE FINNAM(CDRUN)
 
 !**** SUBROUTINE FINNAM - FINISH PROCESSING NAMELIST FILE
 
@@ -27,44 +27,51 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : CNAMLIS
-      USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE YOMCIOD  , ONLY : CNAMLIS
+USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             NAMELIST FILE
 !                       -------------
 
-      WRITE(NOUT,'(''0SUBROUTINE FINNAM'')')
-      WRITE(NOUT,'('' FINISH OFF NAMELIST FILE PROCESSING'')')
+WRITE(NOUT,'(''0SUBROUTINE FINNAM'')')
+WRITE(NOUT,'('' FINISH OFF NAMELIST FILE PROCESSING'')')
 
 !*          1.1         CLOSE UNIT
 
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNIT    = NAMLIS
-      CLUNIT   = CNAMLIS
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP(31)
-      CLFILEN  = 'NAMELIST'
-      IFILETYP = NFILETYP( 1)
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNIT    = NAMLIS
+CLUNIT   = CNAMLIS
+IUNITS   = 0
+IORQTYP  = NIORQTYP(31)
+CLFILEN  = 'NAMELIST'
+IFILETYP = NFILETYP( 1)
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE FINNAM
+RETURN
+END SUBROUTINE FINNAM

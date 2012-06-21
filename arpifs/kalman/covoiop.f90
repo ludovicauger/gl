@@ -1,4 +1,4 @@
-      SUBROUTINE COVOIOP(KLUN)
+SUBROUTINE COVOIOP(KLUN)
 
 !**** *COVOIOP*  - write all obs operator in direct access file
 
@@ -44,81 +44,101 @@
 !        Modified : 95-09-20 Heikki Jarvinen (New CMA-file format)
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
-      USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,VKAH     ,VKAR     ,VKAZ
-      USE YOMKAL   , ONLY : LVERBAN
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
-      USE YOMCOCTP , ONLY : NTEMP
-      USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMVAR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
+USE YOMCVA   , ONLY : NVADIM   ,VBZX     ,VKAH     ,VKAR     ,VKAZ
+USE YOMKAL   , ONLY : LVERBAN
+USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
+USE YOMCOCTP , ONLY : NTEMP
+USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMVAR
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLUN
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADLOC, IADWAG, ICMBLN, ICMHLN, ICOUNT, ILAST,&
+             &INOW, ITOTAL, IVNM, JJ, JLOC, JWAG
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLBUF, LLBUG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZVAL
+
 #include "fcobs.h"
 
 !*    1. Initializations : unmark all obs
 !        --------------------------------
 
-      LLBUG=.FALSE.
-      ITOTAL=0
-      ILAST=1
-      IF(MNBOTP(NTEMP).GT.0)THEN
-        DO JLOC=1,MNBOTP(NTEMP)
-          IADLOC = MOBPNT(MPROTP(NTEMP)+JLOC)
-          ICMHLN = INTREA(ROBSAR(IADLOC+NCMHLN))
-          ICMBLN = INTREA(ROBSAR(IADLOC+NCMBLN))
-          DO JWAG=1,INTREA(ROBSAR(IADLOC+NCMNLV))
-            IADWAG=IADLOC+ICMHLN+(JWAG-1)*ICMBLN
+LLBUG=.FALSE.
+ITOTAL=0
+ILAST=1
+IF(MNBOTP(NTEMP) > 0)THEN
+  DO JLOC=1,MNBOTP(NTEMP)
+    IADLOC = MOBPNT(MPROTP(NTEMP)+JLOC)
+    ICMHLN = INTREA(ROBSAR(IADLOC+NCMHLN))
+    ICMBLN = INTREA(ROBSAR(IADLOC+NCMBLN))
+    DO JWAG=1,INTREA(ROBSAR(IADLOC+NCMNLV))
+      IADWAG=IADLOC+ICMHLN+(JWAG-1)*ICMBLN
 !         mark all obs as discarded (999) to prepare selection marking
-            ROBSAR(IADWAG+NCMFLG)=REAINT(999)
+      ROBSAR(IADWAG+NCMFLG)=REAINT(999)
 !         count the obs
-            ITOTAL=ITOTAL+1
-          ENDDO
-        ENDDO
-      ENDIF
-      IF(LVERBAN) WRITE(NULOUT,*) 'COVOIOP: total ',ITOTAL,' obs'
+      ITOTAL=ITOTAL+1
+    ENDDO
+  ENDDO
+ENDIF
+IF(LVERBAN) WRITE(NULOUT,*) 'COVOIOP: total ',ITOTAL,' obs'
 
 !*    2. Scan obs array for all obs and write them
 !        -----------------------------------------
 
-      ICOUNT=0
-      IF(MNBOTP(NTEMP).GT.0)THEN
-        DO JLOC=1,MNBOTP(NTEMP)
-          IADLOC=MOBPNT(MPROTP(NTEMP)+JLOC)
-          DO JWAG=1,INTREA(ROBSAR(IADLOC+NCMNLV))
-            ICMHLN = INTREA(ROBSAR(IADLOC+NCMHLN))
-            ICMBLN = INTREA(ROBSAR(IADLOC+NCMBLN))
-            IADWAG=IADLOC+ICMHLN+(JWAG-1)*ICMBLN
+ICOUNT=0
+IF(MNBOTP(NTEMP) > 0)THEN
+  DO JLOC=1,MNBOTP(NTEMP)
+    IADLOC=MOBPNT(MPROTP(NTEMP)+JLOC)
+    DO JWAG=1,INTREA(ROBSAR(IADLOC+NCMNLV))
+      ICMHLN = INTREA(ROBSAR(IADLOC+NCMHLN))
+      ICMBLN = INTREA(ROBSAR(IADLOC+NCMBLN))
+      IADWAG=IADLOC+ICMHLN+(JWAG-1)*ICMBLN
 !         Type selection must be same as loops 392 and 522 in COVOIOB !
-            IVNM=INTREA(ROBSAR(IADWAG+NCMVNM))
-            ZVAL=ROBSAR(IADWAG+NCMVAR)
+      IVNM=INTREA(ROBSAR(IADWAG+NCMVNM))
+      ZVAL=ROBSAR(IADWAG+NCMVAR)
 
-            IF((IVNM.EQ.1).OR.(IVNM.EQ.3).OR.(IVNM.EQ.4)) THEN
+      IF((IVNM == 1).OR.(IVNM == 3).OR.(IVNM == 4)) THEN
 !           mark one obs
-              INOW=IADWAG+NCMFLG
-              ROBSAR(INOW)=REAINT(0)
+        INOW=IADWAG+NCMFLG
+        ROBSAR(INOW)=REAINT(0)
 !           Unmark the former if any
-              IF(ICOUNT.GT.0) THEN
-                ROBSAR(ILAST)=REAINT(999)
-              ENDIF
+        IF(ICOUNT > 0) THEN
+          ROBSAR(ILAST)=REAINT(999)
+        ENDIF
 !           compute the obs operator
-              ICOUNT=ICOUNT+1
-              IF(.NOT.LLBUG) LLBUF=LVERBAN
-              IF(.NOT.LLBUG) LVERBAN=.FALSE.
-              CALL COVOPOB(ICOUNT,JLOC,JWAG,1)
-              IF(.NOT.LLBUG) LVERBAN=LLBUF
+        ICOUNT=ICOUNT+1
+        IF(.NOT.LLBUG) LLBUF=LVERBAN
+        IF(.NOT.LLBUG) LVERBAN=.FALSE.
+        CALL COVOPOB(ICOUNT,JLOC,JWAG,1)
+        IF(.NOT.LLBUG) LVERBAN=LLBUF
 !            write it : obs oper, variance, innovation
-              DO JJ=1,NVADIM
-                VBZX(JJ)=VKAH(1,JJ)
-              ENDDO
-              WRITE(NULUSR1,REC=ICOUNT) VBZX,VKAR(1,1),VKAZ(1)
-!           Memorize address for next iteration
-              ILAST=INOW
-            ENDIF
-          ENDDO
+        DO JJ=1,NVADIM
+          VBZX(JJ)=VKAH(1,JJ)
         ENDDO
+        WRITE(NULUSR1,REC=ICOUNT) VBZX,VKAR(1,1),VKAZ(1)
+!           Memorize address for next iteration
+        ILAST=INOW
       ENDIF
+    ENDDO
+  ENDDO
+ENDIF
 
-      IF(LVERBAN)WRITE(NULOUT,*) 'total:',ICOUNT,' obs written.'
+IF(LVERBAN)WRITE(NULOUT,*) 'total:',ICOUNT,' obs written.'
 
-      RETURN
-      END SUBROUTINE COVOIOP
+RETURN
+END SUBROUTINE COVOIOP

@@ -1,7 +1,4 @@
-      SUBROUTINE ROUSEA(
-     &                  KPROMA,KIDIA,KFDIA,KFLEV,
-     &                  PAPHI,PUB,PVB,PSLM,
-     &                  PAZO)
+SUBROUTINE ROUSEA(KPROMA,KIDIA,KFDIA,KFLEV,PAPHI,PUB,PVB,PSLM,PAZO)
 
 !**** *ROUSEA* - COMPUTATION OF THE MODIFIED ROUGHNESS LENGTHS
 !                OVER SEA
@@ -55,15 +52,34 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG
-      USE YOEVDF   , ONLY : RKAP
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RG
+USE YOEVDF   , ONLY : RKAP
 
 
-      REAL PAPHI(KPROMA)
-      REAL PUB(KPROMA)
-      REAL PVB(KPROMA)
-      REAL PSLM(KPROMA)
-      REAL PAZO(KPROMA)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLEV
+INTEGER_M :: KIDIA
+INTEGER_M :: KPROMA
+
+REAL_B :: PAPHI(KPROMA)
+REAL_B :: PUB(KPROMA)
+REAL_B :: PVB(KPROMA)
+REAL_B :: PSLM(KPROMA)
+REAL_B :: PAZO(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA1, ZA2, ZA3, ZB2, ZB3, ZCDN, ZNLEV, ZWIN
+
 
 
 !     1.     DEFINITION OF THE CONSTANTS
@@ -75,31 +91,31 @@
 
 !*    1.3     COMPUTATIONAL CONSTANTS.
 
-      ZA1=0.756/1000.
-      ZA2=0.60/1000.
-      ZA3=0.79/1000.
-      ZB2=0.052/1000.
-      ZB3=0.0358/1000.
+ZA1=0.756_JPRB/1000._JPRB
+ZA2=0.60_JPRB/1000._JPRB
+ZA3=0.79_JPRB/1000._JPRB
+ZB2=0.052_JPRB/1000._JPRB
+ZB3=0.0358_JPRB/1000._JPRB
 
 !*         2.     COMPUTATION OF THE MODIFIED ROUGHNESS LENGTHS.
 !                 ----------------------------------------------
 
-      DO JL=KIDIA,KFDIA
-        IF(PSLM(JL).LT.0.5) THEN
-          ZWIN=SQRT(PUB(JL)**2+PVB(JL)**2)
-          ZNLEV=PAPHI(JL)/RG
-          IF(ZWIN.LT.3.) THEN
-            ZCDN=ZA1
-          ELSEIF(ZWIN.GE.3..AND.ZWIN.LE.11.7284) THEN
-            ZCDN=ZA2+ZB2*ZWIN
-          ELSE
-            ZCDN=ZA3+ZB3*ZWIN
-          ENDIF
-          PAZO(JL)=ZNLEV*EXP(-RKAP/SQRT(ZCDN))
-        ENDIF
-      ENDDO
+DO JL=KIDIA,KFDIA
+  IF(PSLM(JL) < _HALF_) THEN
+    ZWIN=SQRT(PUB(JL)**2+PVB(JL)**2)
+    ZNLEV=PAPHI(JL)/RG
+    IF(ZWIN < 3._JPRB) THEN
+      ZCDN=ZA1
+    ELSEIF(ZWIN >= 3._JPRB.AND.ZWIN <= 11.7284_JPRB) THEN
+      ZCDN=ZA2+ZB2*ZWIN
+    ELSE
+      ZCDN=ZA3+ZB3*ZWIN
+    ENDIF
+    PAZO(JL)=ZNLEV*EXP(-RKAP/SQRT(ZCDN))
+  ENDIF
+ENDDO
 
 !     --------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ROUSEA
+RETURN
+END SUBROUTINE ROUSEA

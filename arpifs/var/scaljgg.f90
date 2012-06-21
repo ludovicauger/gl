@@ -1,4 +1,4 @@
-      SUBROUTINE SCALJGG
+SUBROUTINE SCALJGG
 
 !**** *SCALJGS*  - DEFINE INNER PRODUCT FOR JG, GRID POINT COMPUTATIONS
 
@@ -48,12 +48,16 @@
 !        MODIFIED M. Hamrud  95-12-15 remove  NCNTVAR=3,cleaning
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
-      WRITE(NULOUT,'('' SCALJGG'')')
+WRITE(NULOUT,'('' SCALJGG'')')
 
 !*    1.    NORMALISATION BY FORECAST ERRORS
 !*          AND VERTICAL PROJECTIONS (OPTIONAL)
@@ -81,10 +85,11 @@
 !*    INPUT IN T + DT GRID POINT ARRAYS, OUTPUT IN SP ARRAYS
 !*    : STEPO("000000AA0")
 
-      CALL STEPO('0AA00GAA0')
+CALL STEPO('0AA00GAA0')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SCALJGG
+RETURN
+END SUBROUTINE SCALJGG
+
 

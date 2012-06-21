@@ -1,4 +1,4 @@
-      SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
+SUBROUTINE GATHERBDY(PRBDY,PRBDYG)
 
 !**** *GATHERBDY*  - Gather a partitioned boundary array to global form
 
@@ -40,17 +40,21 @@
 !        Original  : 96-05-05
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NPROC    ,LMESSP
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NLAGBDY  ,
-     &            MYSENDG  ,MYRECVG  ,NSTA     ,NONL     ,NPTRFRSTLAT,
-     &            NFRSTLAT ,NLSTLAT
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMTAG   , ONLY : MTAGBDY
-      USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOT   ,NGPTOTMX   ,
-     &            NGPTOTG
-      USE YOMLUN   , ONLY : NULERR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL ,INTENT(IN)  :: PRBDY(:)
-      REAL ,INTENT(OUT) :: PRBDYG(:)
-      END SUBROUTINE GATHERBDY
+USE YOMCT0   , ONLY : NPROC    ,LMESSP
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB   ,NLAGBDY  ,&
+            &MYSENDG  ,MYRECVG  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
+            &NFRSTLAT ,NLSTLAT
+USE YOMMPI   , ONLY : MREALT
+USE YOMTAG   , ONLY : MTAGBDY
+USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOT   ,NGPTOTMX   ,NGPTOTG
+USE YOMLUN   , ONLY : NULERR
+
+
+IMPLICIT NONE
+
+REAL_B ,INTENT(IN)  :: PRBDY(:)
+REAL_B ,INTENT(OUT) :: PRBDYG(:)
+
+END SUBROUTINE GATHERBDY

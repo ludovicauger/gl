@@ -1,7 +1,7 @@
-      SUBROUTINE LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , PABCU,PDBDT
-     &  , PGA,PGB
-     &  , PCNTRB,PDISD,PDISU                              )
+SUBROUTINE LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
+  &, PABCU,PDBDT &
+  &, PGA,PGB &
+  &, PCNTRB,PDISD,PDISU                              )
 
 !**** *LWVD15*   - L.W., VERTICAL INTEGRATION, DISTANT LAYERS
 !****              FROZEN VERSION (CYCLE 15) OF LWVD
@@ -53,10 +53,24 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOMLW15  , ONLY : NINT15   ,NTRA15   ,NUA15    ,NG1P115
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : R
+USE YOMLW15  , ONLY : NINT15   ,NTRA15   ,NUA15    ,NG1P115
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTRAER
+INTEGER_M :: KUAER
+
+
 
 !-----------------------------------------------------------------------
 
@@ -64,22 +78,30 @@
 !              ---------
 
 
-      REAL PABCU(KLON,NUA15,3*KLEV+1)
-     &  ,  PDBDT(KLON,NINT15,KLEV)
-     &  , PGA(KLON,8,2,KLEV) , PGB(KLON,8,2,KLEV)
+REAL_B :: PABCU(KLON,NUA15,3*KLEV+1)&
+  &,  PDBDT(KLON,NINT15,KLEV)&
+  &, PGA(KLON,8,2,KLEV) , PGB(KLON,8,2,KLEV)
 
-      REAL PCNTRB(KLON,KLEV+1,KLEV+1)
-     &  ,  PDISD(KLON,KLEV+1), PDISU(KLON,KLEV+1)
+REAL_B :: PCNTRB(KLON,KLEV+1,KLEV+1),  PDISD(KLON,KLEV+1), PDISU(KLON,KLEV+1)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER ITX(KLON)
+INTEGER_M :: ITX(KLON)
 
-      REAL ZGLAYD(KLON),ZGLAYU(KLON)
-     &  ,  ZTT(KLON,NTRA15), ZTT1(KLON,NTRA15), ZTT2(KLON,NTRA15)
+REAL_B :: ZGLAYD(KLON),ZGLAYU(KLON)&
+  &,  ZTT(KLON,NTRA15), ZTT1(KLON,NTRA15), ZTT2(KLON,NTRA15)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJKL, IKD1, IKD2, IKJ, IKJP1, IKM1, IKN,&
+             &IKP1, IKU1, IKU2, IND1, IND2, IND3, IND4, &
+             &ITT, JA, JK, JKJ, JL, JLK
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDZXDG, ZDZXMG, ZWW
+
 
 !-----------------------------------------------------------------------
 
@@ -91,25 +113,25 @@
 !                  ------------------------------
 
 
-      DO JK = 1, KLEV+1
-        DO JL = KIDIA,KFDIA
-          PDISD(JL,JK) = 0.
-          PDISU(JL,JK) = 0.
-        ENDDO
-      ENDDO
+DO JK = 1, KLEV+1
+  DO JL = KIDIA,KFDIA
+    PDISD(JL,JK) = _ZERO_
+    PDISU(JL,JK) = _ZERO_
+  ENDDO
+ENDDO
 
 !*         1.2     INITIALIZE TRANSMISSION FUNCTIONS
 !                  ---------------------------------
 
 
 
-      DO JA = 1, NTRA15
-        DO JL = KIDIA,KFDIA
-          ZTT (JL,JA) = 1.0
-          ZTT1(JL,JA) = 1.0
-          ZTT2(JL,JA) = 1.0
-        ENDDO
-      ENDDO
+DO JA = 1, NTRA15
+  DO JL = KIDIA,KFDIA
+    ZTT (JL,JA) = _ONE_
+    ZTT1(JL,JA) = _ONE_
+    ZTT2(JL,JA) = _ONE_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -117,10 +139,10 @@
 !                  --------------------
 
 
-      IND1=0
-      IND3=0
-      IND4=1
-      IND2=1
+IND1=0
+IND3=0
+IND4=1
+IND2=1
 
 
 !*         2.2     CONTRIBUTION FROM DISTANT LAYERS
@@ -138,14 +160,14 @@
 !                  -----------------
 
 
-      DO JK = 1 , KLEV-1
-        IKP1=JK+1
-        IKN=(JK-1)*NG1P115+1
-        IKD1= JK  *NG1P115+1
+DO JK = 1 , KLEV-1
+  IKP1=JK+1
+  IKN=(JK-1)*NG1P115+1
+  IKD1= JK  *NG1P115+1
 
-        CALL LWTTM15( KIDIA,KFDIA,KLON
-     &   , PGA(1,1,1,JK), PGB(1,1,1,JK)
-     &   , PABCU(1,1,IKN),PABCU(1,1,IKD1),ZTT1)
+  CALL LWTTM15( KIDIA,KFDIA,KLON &
+   &, PGA(1,1,1,JK), PGB(1,1,1,JK)&
+   &, PABCU(1,1,IKN),PABCU(1,1,IKD1),ZTT1)
 
 
 
@@ -153,48 +175,48 @@
 !                  ---------
 
 
-        ITT=1
-        DO JKJ=IKP1,KLEV
-          IF(ITT.EQ.1) THEN
-            ITT=2
-          ELSE
-            ITT=1
-          ENDIF
-          IKJP1=JKJ+1
-          IKD2= JKJ  *NG1P115+1
+  ITT=1
+  DO JKJ=IKP1,KLEV
+    IF(ITT == 1) THEN
+      ITT=2
+    ELSE
+      ITT=1
+    ENDIF
+    IKJP1=JKJ+1
+    IKD2= JKJ  *NG1P115+1
 
-          IF(ITT.EQ.1) THEN
-            CALL LWTTM15( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,JKJ),PGB(1,1,1,JKJ)
-     &       , PABCU(1,1,IKN),PABCU(1,1,IKD2),ZTT1)
-          ELSE
-            CALL LWTTM15( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,JKJ),PGB(1,1,1,JKJ)
-     &       , PABCU(1,1,IKN),PABCU(1,1,IKD2),ZTT2)
-          ENDIF
+    IF(ITT == 1) THEN
+      CALL LWTTM15( KIDIA,KFDIA,KLON &
+       &, PGA(1,1,1,JKJ),PGB(1,1,1,JKJ)&
+       &, PABCU(1,1,IKN),PABCU(1,1,IKD2),ZTT1)
+    ELSE
+      CALL LWTTM15( KIDIA,KFDIA,KLON &
+       &, PGA(1,1,1,JKJ),PGB(1,1,1,JKJ)&
+       &, PABCU(1,1,IKN),PABCU(1,1,IKD2),ZTT2)
+    ENDIF
 
-          DO JA = 1, KTRAER
-            DO JL = KIDIA,KFDIA
-              ZTT(JL,JA) = (ZTT1(JL,JA)+ZTT2(JL,JA))*0.5
-            ENDDO
-          ENDDO
-
-          DO JL = KIDIA,KFDIA
-            ZWW=PDBDT(JL,1,JKJ)*ZTT(JL,1)          *ZTT(JL,10)
-     &       +PDBDT(JL,2,JKJ)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-     &       +PDBDT(JL,3,JKJ)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-     &       +PDBDT(JL,4,JKJ)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-     &       +PDBDT(JL,5,JKJ)*ZTT(JL,3)          *ZTT(JL,14)
-     &       +PDBDT(JL,6,JKJ)*ZTT(JL,6)          *ZTT(JL,15)
-            ZGLAYD(JL)=ZWW
-            ZDZXDG=ZGLAYD(JL)
-            PDISD(JL,JK)=PDISD(JL,JK)+ZDZXDG
-            PCNTRB(JL,JK,IKJP1)=ZDZXDG
-          ENDDO
-
-
-        ENDDO
+    DO JA = 1, KTRAER
+      DO JL = KIDIA,KFDIA
+        ZTT(JL,JA) = (ZTT1(JL,JA)+ZTT2(JL,JA))*_HALF_
       ENDDO
+    ENDDO
+
+    DO JL = KIDIA,KFDIA
+      ZWW=PDBDT(JL,1,JKJ)*ZTT(JL,1)          *ZTT(JL,10)&
+       &+PDBDT(JL,2,JKJ)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
+       &+PDBDT(JL,3,JKJ)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
+       &+PDBDT(JL,4,JKJ)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
+       &+PDBDT(JL,5,JKJ)*ZTT(JL,3)          *ZTT(JL,14)&
+       &+PDBDT(JL,6,JKJ)*ZTT(JL,6)          *ZTT(JL,15)
+      ZGLAYD(JL)=ZWW
+      ZDZXDG=ZGLAYD(JL)
+      PDISD(JL,JK)=PDISD(JL,JK)+ZDZXDG
+      PCNTRB(JL,JK,IKJP1)=ZDZXDG
+    ENDDO
+
+
+  ENDDO
+ENDDO
 
 
 !*         2.2.4   DISTANT AND BELOW LAYERS
@@ -207,16 +229,16 @@
 !                  -----------------
 
 
-      DO JK=3,KLEV+1
-        IKN=(JK-1)*NG1P115+1
-        IKM1=JK-1
-        IKJ=JK-2
-        IKU1= IKJ  *NG1P115+1
+DO JK=3,KLEV+1
+  IKN=(JK-1)*NG1P115+1
+  IKM1=JK-1
+  IKJ=JK-2
+  IKU1= IKJ  *NG1P115+1
 
 
-        CALL LWTTM15( KIDIA,KFDIA,KLON
-     &   , PGA(1,1,1,IKJ),PGB(1,1,1,IKJ)
-     &   , PABCU(1,1,IKU1),PABCU(1,1,IKN),ZTT1)
+  CALL LWTTM15( KIDIA,KFDIA,KLON &
+   &, PGA(1,1,1,IKJ),PGB(1,1,1,IKJ)&
+   &, PABCU(1,1,IKU1),PABCU(1,1,IKN),ZTT1)
 
 
 
@@ -224,59 +246,59 @@
 !                  ----------
 
 
-        ITT=1
-        DO JLK=1,IKJ
-          IF(ITT.EQ.1) THEN
-            ITT=2
-          ELSE
-            ITT=1
-          ENDIF
-          IJKL=IKM1-JLK
-          IKU2=(IJKL-1)*NG1P115+1
+  ITT=1
+  DO JLK=1,IKJ
+    IF(ITT == 1) THEN
+      ITT=2
+    ELSE
+      ITT=1
+    ENDIF
+    IJKL=IKM1-JLK
+    IKU2=(IJKL-1)*NG1P115+1
 
 
-          IF(ITT.EQ.1) THEN
-            CALL LWTTM15( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,IJKL),PGB(1,1,1,IJKL)
-     &       , PABCU(1,1,IKU2),PABCU(1,1,IKN),ZTT1)
-          ELSE
-            CALL LWTTM15( KIDIA,KFDIA,KLON
-     &       , PGA(1,1,1,IJKL),PGB(1,1,1,IJKL)
-     &       , PABCU(1,1,IKU2),PABCU(1,1,IKN),ZTT2)
-          ENDIF
+    IF(ITT == 1) THEN
+      CALL LWTTM15( KIDIA,KFDIA,KLON &
+       &, PGA(1,1,1,IJKL),PGB(1,1,1,IJKL)&
+       &, PABCU(1,1,IKU2),PABCU(1,1,IKN),ZTT1)
+    ELSE
+      CALL LWTTM15( KIDIA,KFDIA,KLON &
+       &, PGA(1,1,1,IJKL),PGB(1,1,1,IJKL)&
+       &, PABCU(1,1,IKU2),PABCU(1,1,IKN),ZTT2)
+    ENDIF
 
-          DO JA = 1, KTRAER
-            DO JL = KIDIA,KFDIA
-              ZTT(JL,JA) = (ZTT1(JL,JA)+ZTT2(JL,JA))*0.5
-            ENDDO
-          ENDDO
-
-          DO JL = KIDIA,KFDIA
-            ZWW=PDBDT(JL,1,IJKL)*ZTT(JL,1)          *ZTT(JL,10)
-     &       +PDBDT(JL,2,IJKL)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)
-     &       +PDBDT(JL,3,IJKL)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)
-     &       +PDBDT(JL,4,IJKL)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)
-     &       +PDBDT(JL,5,IJKL)*ZTT(JL,3)          *ZTT(JL,14)
-     &       +PDBDT(JL,6,IJKL)*ZTT(JL,6)          *ZTT(JL,15)
-            ZGLAYU(JL)=ZWW
-            ZDZXMG=ZGLAYU(JL)
-            PDISU(JL,JK)=PDISU(JL,JK)+ZDZXMG
-            PCNTRB(JL,JK,IJKL)=ZDZXMG
-          ENDDO
-
-
-        ENDDO
+    DO JA = 1, KTRAER
+      DO JL = KIDIA,KFDIA
+        ZTT(JL,JA) = (ZTT1(JL,JA)+ZTT2(JL,JA))*_HALF_
       ENDDO
+    ENDDO
 
-      RETURN
+    DO JL = KIDIA,KFDIA
+      ZWW=PDBDT(JL,1,IJKL)*ZTT(JL,1)          *ZTT(JL,10)&
+       &+PDBDT(JL,2,IJKL)*ZTT(JL,2)*ZTT(JL,7)*ZTT(JL,11)&
+       &+PDBDT(JL,3,IJKL)*ZTT(JL,4)*ZTT(JL,8)*ZTT(JL,12)&
+       &+PDBDT(JL,4,IJKL)*ZTT(JL,5)*ZTT(JL,9)*ZTT(JL,13)&
+       &+PDBDT(JL,5,IJKL)*ZTT(JL,3)          *ZTT(JL,14)&
+       &+PDBDT(JL,6,IJKL)*ZTT(JL,6)          *ZTT(JL,15)
+      ZGLAYU(JL)=ZWW
+      ZDZXMG=ZGLAYU(JL)
+      PDISU(JL,JK)=PDISU(JL,JK)+ZDZXMG
+      PCNTRB(JL,JK,IJKL)=ZDZXMG
+    ENDDO
+
+
+  ENDDO
+ENDDO
+
+RETURN
 
 !-----------------------------------------------------------------------
 !                       FORMATS
 !                       -------
 
- 884  FORMAT (1X,F7.2,18F6.1,F7.2)
- 886  FORMAT (1X,20I5)
- 888  FORMAT (1X,13E9.2)
- 890  FORMAT (1X,2I4,13F9.2)
+884 FORMAT (1X,F7.2,18F6.1,F7.2)
+886 FORMAT (1X,20I5)
+888 FORMAT (1X,13E9.2)
+890 FORMAT (1X,2I4,13F9.2)
 
-      END SUBROUTINE LWVD15
+END SUBROUTINE LWVD15

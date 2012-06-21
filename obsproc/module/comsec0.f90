@@ -1,6 +1,10 @@
-      MODULE COMSEC0
+MODULE COMSEC0
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*     COMSEC0 - BUFR SECTION 0
 
@@ -14,10 +18,10 @@
 !      NS0003           I   BUFR EDITION NO.
 
 
-      INTEGER NS0001 
-      INTEGER NS0002 
-      INTEGER NS0003 
+INTEGER_M :: NS0001
+INTEGER_M :: NS0002
+INTEGER_M :: NS0003
 
 !-----------------------------------------------------------------------
 
-      END MODULE COMSEC0
+END MODULE COMSEC0

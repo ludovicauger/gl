@@ -1,9 +1,11 @@
-      SUBROUTINE SPTRLCZAD (PVIN,PVOUT,KWTRMIN,KWTRMAX)
+SUBROUTINE SPTRLCZAD (PVIN,PVOUT,KWTRMIN,KWTRMAX)
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
 
 #ifdef DOC
 
@@ -46,11 +48,23 @@
 !        Modified : 96-02-20 L. Isaksen - Simplified
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-!     ------------------------------------------------------------------
-      REAL PVIN(NVADIM),PVOUT(NVADIM)
 
-      REAL ZMASK(NSEFRE)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KWTRMAX
+INTEGER_M :: KWTRMIN
+
+
+!     ------------------------------------------------------------------
+REAL_B :: PVIN(NVADIM),PVOUT(NVADIM)
+
+REAL_B :: ZMASK(NSEFRE)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIME, III, JFIE, JLEV, JM, JN, JNM
+
 
 
 !     1. Determine mask that satisfy truncation criteria :
@@ -59,48 +73,48 @@
 
 !     - vorticity, divergence, temperature, humidity, and pressure 
 
-      III=0
-      DO JN=0,NSMAX
-        DO JM=-JN,JN
-          III=III+1
-          IF(JN.LT.KWTRMIN.OR.JN.GT.KWTRMAX) THEN
-            ZMASK(III)=0.
-          ELSE
-            ZMASK(III)=1.
-          ENDIF
-        ENDDO
-      ENDDO
+III=0
+DO JN=0,NSMAX
+  DO JM=-JN,JN
+    III=III+1
+    IF(JN < KWTRMIN.OR.JN > KWTRMAX) THEN
+      ZMASK(III)=_ZERO_
+    ELSE
+      ZMASK(III)=_ONE_
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !     2. Apply mask
 
-      IDIME=0
-      DO JFIE=1,NS3D
-        IF(NVA3D(JFIE).EQ.1) THEN
-          DO JNM=1,NSEFRE
-            DO JLEV=1,NFLEVG
-              IDIME=IDIME+1
-              PVOUT(IDIME)=PVIN(IDIME)*ZMASK(JNM)
-            ENDDO
-          ENDDO
-        ENDIF
+IDIME=0
+DO JFIE=1,NS3D
+  IF(NVA3D(JFIE) == 1) THEN
+    DO JNM=1,NSEFRE
+      DO JLEV=1,NFLEVG
+        IDIME=IDIME+1
+        PVOUT(IDIME)=PVIN(IDIME)*ZMASK(JNM)
       ENDDO
+    ENDDO
+  ENDIF
+ENDDO
 
-      DO JFIE=1,NS2D
-        IF(NVA2D(JFIE).EQ.1) THEN
-          DO JNM=1,NSEFRE
-            IDIME=IDIME+1
-            PVOUT(IDIME)=PVIN(IDIME)*ZMASK(JNM)
-          ENDDO
-        ENDIF
-      ENDDO
+DO JFIE=1,NS2D
+  IF(NVA2D(JFIE) == 1) THEN
+    DO JNM=1,NSEFRE
+      IDIME=IDIME+1
+      PVOUT(IDIME)=PVIN(IDIME)*ZMASK(JNM)
+    ENDDO
+  ENDIF
+ENDDO
 
-      IF(IDIME.NE.NVADIM) THEN
-        WRITE(NULOUT,'('' >> ERROR SPTRLCZAD IDIME.NE.NVADIM'')')
-        CALL ABOR1('SPTRLCZAD: ABOR1 CALLED')
-      ENDIF
+IF(IDIME /= NVADIM) THEN
+  WRITE(NULOUT,'('' >> ERROR SPTRLCZAD IDIME /= NVADIM'')')
+  CALL ABOR1('SPTRLCZAD: ABOR1 CALLED')
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SPTRLCZAD
+RETURN
+END SUBROUTINE SPTRLCZAD

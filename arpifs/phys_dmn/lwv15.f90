@@ -1,9 +1,9 @@
-      SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV
-     &  , KMODE,KFLUX,KRAD,KUAER,KTRAER
-     &  , KLIM
-     &  , PABCU,PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,PPMB,PTAVE
-     &  , PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP
-     &  , PCNTRB,PCTS,PCOLC,PFLUC                 )
+SUBROUTINE LWV15 ( KIDIA,KFDIA,KLON,KLEV &
+  &, KMODE,KFLUX,KRAD,KUAER,KTRAER &
+  &, KLIM &
+  &, PABCU,PB,PBINT,PBSUIN,PBSUR,PBTOP,PDBSL,PEMIS,PPMB,PTAVE &
+  &, PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP &
+  &, PCNTRB,PCTS,PCOLC,PFLUC                 )
 
 !**** *LWV15*   - LONGWAVE RADIATION, VERTICAL INTEGRATION
 !****             FROZEN VERSION (CYCLE 15) OF LWV
@@ -72,10 +72,28 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMCST   , ONLY : R
-      USE YOMLW15  , ONLY : NINT15   ,NUA15
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : R
+USE YOMLW15  , ONLY : NINT15   ,NUA15
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KFLUX
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLIM
+INTEGER_M :: KLON
+INTEGER_M :: KMODE
+INTEGER_M :: KRAD
+INTEGER_M :: KTRAER
+INTEGER_M :: KUAER
+
+
 
 !-----------------------------------------------------------------------
 
@@ -83,30 +101,37 @@
 !              ---------
 
 
-      REAL PABCU(KLON,NUA15,3*KLEV+1), PB(KLON,NINT15,KLEV+1)
-     &  ,  PBINT(KLON,KLEV+1)
-     &  ,  PBSUR(KLON,NINT15), PBSUIN(KLON), PBTOP(KLON,NINT15)
-     &  ,  PDBSL(KLON,NINT15,KLEV*2), PEMIS(KLON)
-     &  ,  PPMB(KLON,KLEV+1), PTAVE(KLON,KLEV)
-     &  ,  PGA(KLON,8,2,KLEV), PGB(KLON,8,2,KLEV)
-     &  ,  PGASUR(KLON,8,2), PGBSUR(KLON,8,2)
-     &  ,  PGATOP(KLON,8,2), PGBTOP(KLON,8,2)
+REAL_B :: PABCU(KLON,NUA15,3*KLEV+1), PB(KLON,NINT15,KLEV+1)&
+  &,  PBINT(KLON,KLEV+1)&
+  &,  PBSUR(KLON,NINT15), PBSUIN(KLON), PBTOP(KLON,NINT15)&
+  &,  PDBSL(KLON,NINT15,KLEV*2), PEMIS(KLON)&
+  &,  PPMB(KLON,KLEV+1), PTAVE(KLON,KLEV)&
+  &,  PGA(KLON,8,2,KLEV), PGB(KLON,8,2,KLEV)&
+  &,  PGASUR(KLON,8,2), PGBSUR(KLON,8,2)&
+  &,  PGATOP(KLON,8,2), PGBTOP(KLON,8,2)
 
-      REAL PCNTRB(KLON,KLEV+1,KLEV+1), PCOLC(KLON,KLEV)
-     &  ,  PCTS(KLON,KLEV), PFLUC(KLON,2,KLEV+1)
+REAL_B :: PCNTRB(KLON,KLEV+1,KLEV+1), PCOLC(KLON,KLEV)&
+  &,  PCTS(KLON,KLEV), PFLUC(KLON,2,KLEV+1)
 
 !-----------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
 !              ------------
 
-      INTEGER ITX(KLON)
+INTEGER_M :: ITX(KLON)
 
-      REAL ZADJD(KLON,KLEV+1), ZADJU(KLON,KLEV+1)
-     &  ,  ZDBDT(KLON,NINT15,KLEV)
-     &  ,  ZDISD(KLON,KLEV+1), ZDISU(KLON,KLEV+1)
-     &  ,  ZFD(KLON), ZFDN(KLON,KLEV+1), ZFU(KLON)
-     &  ,  ZFUP(KLON,KLEV+1),ZGLAYD(KLON),ZGLAYU(KLON)
+REAL_B :: ZADJD(KLON,KLEV+1), ZADJU(KLON,KLEV+1)&
+  &,  ZDBDT(KLON,NINT15,KLEV)&
+  &,  ZDISD(KLON,KLEV+1), ZDISU(KLON,KLEV+1)&
+  &,  ZFD(KLON), ZFDN(KLON,KLEV+1), ZFU(KLON)&
+  &,  ZFUP(KLON,KLEV+1),ZGLAYD(KLON),ZGLAYU(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JKL, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDFNET
+
 
 !-----------------------------------------------------------------------
 
@@ -118,20 +143,20 @@
 !                  ------------------------------
 
 
-      DO JK=1,KLEV+1
-        DO JL=KIDIA,KFDIA
-          ZADJD(JL,JK)=0.
-          ZADJU(JL,JK)=0.
-          ZDISD(JL,JK)=0.
-          ZDISU(JL,JK)=0.
-        ENDDO
-      ENDDO
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    ZADJD(JL,JK)=_ZERO_
+    ZADJU(JL,JK)=_ZERO_
+    ZDISD(JL,JK)=_ZERO_
+    ZDISU(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PCTS(JL,JK)=0.
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PCTS(JL,JK)=_ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -145,9 +170,9 @@
 !                  ---------------------------------
 
 
-      CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , PABCU,PDBSL,PGA,PGB
-     &  , ZADJD,ZADJU,PCNTRB,ZDBDT                              )
+CALL LWVN15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
+  &, PABCU,PDBSL,PGA,PGB &
+  &, ZADJD,ZADJU,PCNTRB,ZDBDT                              )
 
 !     ------------------------------------------------------------------
 
@@ -155,9 +180,9 @@
 !                  ---------------------------------
 
 
-      CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , PABCU,ZDBDT,PGA,PGB
-     &  , PCNTRB,ZDISD,ZDISU                             )
+CALL LWVD15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
+  &, PABCU,ZDBDT,PGA,PGB &
+  &, PCNTRB,ZDISD,ZDISU                             )
 
 !     ------------------------------------------------------------------
 
@@ -165,12 +190,12 @@
 !                  ----------------------------
 
 
-      CALL LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER
-     &  , KLIM
-     &  , PABCU,ZADJD,ZADJU,PB,PBINT,PBSUIN,PBSUR,PBTOP
-     &  , ZDISD,ZDISU,PEMIS,PPMB
-     &  , PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP
-     &  , PCTS,PFLUC                     )
+CALL LWVB15 ( KIDIA,KFDIA,KLON,KLEV,KUAER,KTRAER &
+  &, KLIM &
+  &, PABCU,ZADJD,ZADJU,PB,PBINT,PBSUIN,PBSUR,PBTOP &
+  &, ZDISD,ZDISU,PEMIS,PPMB &
+  &, PGA,PGB,PGASUR,PGBSUR,PGATOP,PGBTOP &
+  &, PCTS,PFLUC                     )
 
 
 !*         2.4     CLEAR-SKY FLUXES
@@ -184,25 +209,25 @@
 !                  ----------------------------------------------------
 
 
-      DO JKL = 1 , KLEV
-        JK = KLEV+1 - JKL
-        DO JL = KIDIA,KFDIA
-          ZDFNET = PFLUC(JL,1,JK+1) + PFLUC(JL,2,JK+1)
-     &     -PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )
-          PCOLC(JL,JK) = ZDFNET
-        ENDDO
-      ENDDO
+DO JKL = 1 , KLEV
+  JK = KLEV+1 - JKL
+  DO JL = KIDIA,KFDIA
+    ZDFNET = PFLUC(JL,1,JK+1) + PFLUC(JL,2,JK+1)&
+     &-PFLUC(JL,1,JK  ) - PFLUC(JL,2,JK  )
+    PCOLC(JL,JK) = ZDFNET
+  ENDDO
+ENDDO
 
 
-      RETURN
+RETURN
 
 !-----------------------------------------------------------------------
 !                       FORMATS
 !                       -------
 
- 884  FORMAT (1X,F7.2,18F6.1,F7.2)
- 886  FORMAT (1X,20I5)
- 888  FORMAT (1X,13E9.2)
- 890  FORMAT (1X,2I4,13F9.2)
+884 FORMAT (1X,F7.2,18F6.1,F7.2)
+886 FORMAT (1X,20I5)
+888 FORMAT (1X,13E9.2)
+890 FORMAT (1X,2I4,13F9.2)
 
-      END SUBROUTINE LWV15
+END SUBROUTINE LWV15

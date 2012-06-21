@@ -1,4 +1,4 @@
-      SUBROUTINE SUDLUY(KLX,KVX,KVXS,KDIA,KS0,KLUX,PD,KNOSYM,PLU)
+SUBROUTINE SUDLUY(KLX,KVX,KVXS,KDIA,KS0,KLUX,PD,KNOSYM,PLU)
 
 #ifdef DOC
 
@@ -90,80 +90,100 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIA
+INTEGER_M :: KLUX
+INTEGER_M :: KLX
+INTEGER_M :: KNOSYM
+INTEGER_M :: KS0
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+
 
 !     INPUT:
-      REAL PD(KVXS,KLX,-KDIA:(KNOSYM*KDIA))
+REAL_B :: PD(KVXS,KLX,-KDIA:(KNOSYM*KDIA))
 !     OUTPUT:
-      REAL PLU(KVXS,(1-KS0):(KLUX-KS0),-KDIA:(KNOSYM*KDIA))
+REAL_B :: PLU(KVXS,(1-KS0):(KLUX-KS0),-KDIA:(KNOSYM*KDIA))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIA, JDIA, JIT, JL, JV
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PLU.
 !              -------------------
 
 
-      DO JDIA=-KDIA,KNOSYM*KDIA
-        DO JL=1,KLX
-          DO JV=1,KVX
-            PLU(JV,JL,JDIA)=PD(JV,JL,JDIA)
-          ENDDO
+DO JDIA=-KDIA,KNOSYM*KDIA
+  DO JL=1,KLX
+    DO JV=1,KVX
+      PLU(JV,JL,JDIA)=PD(JV,JL,JDIA)
+    ENDDO
+  ENDDO
+ENDDO
+
+IF (KNOSYM == 1) THEN
+
+  DO JL=1,KLX
+
+    IDIA=MIN(KDIA,KLX-JL)
+
+    DO JDIA=-IDIA,0
+      DO JIT=1,MIN(JL-1,KDIA+JDIA)
+        DO JV=1,KVX
+          PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)&
+           &-PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,JIT)
         ENDDO
       ENDDO
+    ENDDO
 
-      IF (KNOSYM.EQ.1) THEN
+    DO JDIA=1,IDIA
 
-        DO JL=1,KLX
-
-          IDIA=MIN(KDIA,KLX-JL)
-
-          DO JDIA=-IDIA,0
-            DO JIT=1,MIN(JL-1,KDIA+JDIA)
-              DO JV=1,KVX
-                PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)
-     &           -PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,JIT)
-              ENDDO
-            ENDDO
-          ENDDO
-
-          DO JDIA=1,IDIA
-
-            DO JIT=1,MIN(JL-1,KDIA-JDIA)
-              DO JV=1,KVX
-                PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)
-     &           -PLU(JV,JL-JIT,-JIT)*PLU(JV,JL-JIT,JDIA+JIT)
-              ENDDO
-            ENDDO
-            DO JV=1,KVX
-              PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)/PLU(JV,JL,0)
-            ENDDO
-
-          ENDDO
-
+      DO JIT=1,MIN(JL-1,KDIA-JDIA)
+        DO JV=1,KVX
+          PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)&
+           &-PLU(JV,JL-JIT,-JIT)*PLU(JV,JL-JIT,JDIA+JIT)
         ENDDO
+      ENDDO
+      DO JV=1,KVX
+        PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)/PLU(JV,JL,0)
+      ENDDO
 
-      ELSEIF (KNOSYM.EQ.0) THEN
+    ENDDO
 
-        DO JL=1,KLX
+  ENDDO
 
-          IDIA=MIN(KDIA,KLX-JL)
+ELSEIF (KNOSYM == 0) THEN
 
-          DO JDIA=-IDIA,0
-            DO JIT=1,MIN(JL-1,KDIA+JDIA)
-              DO JV=1,KVX
-                PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)
-     &           -PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,-JIT)/PLU(JV,JL-
-     &  JIT,0)
-              ENDDO
-            ENDDO
-          ENDDO
+  DO JL=1,KLX
 
+    IDIA=MIN(KDIA,KLX-JL)
+
+    DO JDIA=-IDIA,0
+      DO JIT=1,MIN(JL-1,KDIA+JDIA)
+        DO JV=1,KVX
+          PLU(JV,JL,JDIA)=PLU(JV,JL,JDIA)&
+           &-PLU(JV,JL-JIT,JDIA-JIT)*PLU(JV,JL-JIT,-JIT)/PLU(JV,JL-&
+           &JIT,0)
         ENDDO
+      ENDDO
+    ENDDO
 
-      ENDIF
+  ENDDO
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUDLUY
+RETURN
+END SUBROUTINE SUDLUY
+
 
 

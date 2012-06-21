@@ -1,4 +1,4 @@
-      SUBROUTINE SUBMAT
+SUBROUTINE SUBMAT
 
 !**** *SUBMAT*  Initialize vertical structure matrix
 
@@ -36,48 +36,56 @@
 !        Original : 87-10-15
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMDYN   , ONLY : SIB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SIB
+
+
+IMPLICIT NONE
+
 
 !     ZD   : DIVERGENCE ARRAY
 !     ZT   : TEMPERATURE ARRAY
 !     ZSP  : SURFACE PRESSURE ARRAY
 
-      REAL ZD(NFLEVG,NFLEVG)
-      REAL ZT(NFLEVG,NFLEVG)
-      REAL ZSP(NFLEVG)
+REAL_B :: ZD(NFLEVG,NFLEVG)
+REAL_B :: ZT(NFLEVG,NFLEVG)
+REAL_B :: ZSP(NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
 !      ----------------------------------------------------------------
 
 !*       1.    INITIALIZE.
 !              -----------
 
-      DO JLEV=1,NFLEVG
-        DO JLON=1,NFLEVG
-          ZD(JLON,JLEV)=1.-MIN(ABS(REAL(JLON-JLEV)),1.)
-        ENDDO
-      ENDDO
+DO JLEV=1,NFLEVG
+  DO JLON=1,NFLEVG
+    ZD(JLON,JLEV)=_ONE_-MIN(ABS(REAL(JLON-JLEV,JPRB)),_ONE_)
+  ENDDO
+ENDDO
 
 !      ---------------------------------------------------------------
 
 !*       2.    COMPUTES THE MATRIX.
 !              --------------------
 
-      CALL SITNU(1,NFLEVG,ZD,ZT,ZSP,NFLEVG)
-      CALL SIGAM(1,NFLEVG,ZD,ZT,ZSP,NFLEVG)
+CALL SITNU(1,NFLEVG,ZD,ZT,ZSP,NFLEVG)
+CALL SIGAM(1,NFLEVG,ZD,ZT,ZSP,NFLEVG)
 !      ----------------------------------------------------------------
 
 !*       3.    STORAGE OF MATRIX.
 !              ------------------
 
-      DO JLEV=1,NFLEVG
-        DO JLON=1,NFLEVG
-          SIB(JLON,JLEV)=ZD(JLON,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,NFLEVG
+  DO JLON=1,NFLEVG
+    SIB(JLON,JLEV)=ZD(JLON,JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUBMAT
+RETURN
+END SUBROUTINE SUBMAT

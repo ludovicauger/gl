@@ -1,7 +1,9 @@
-      SUBROUTINE PRFI1BAD(KM,PIA,PSPEC,KFIRST,KLAST)
+SUBROUTINE PRFI1BAD(KM,PIA,PSPEC,KFIRST,KLAST)
 
-      USE YOMDIM   , ONLY : NLEI1
-      USE YOMLAP   , ONLY : NLCM     ,NASM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLEI1
+USE YOMLAP   , ONLY : NLCM     ,NASM0
 
 #ifdef DOC
 
@@ -51,11 +53,17 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KM,KFIRST,KLAST
-      REAL PIA(NLEI1,2*(KLAST-KFIRST+1))
-      REAL PSPEC(:,:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN) :: KM,KFIRST,KLAST
+REAL_B :: PIA(NLEI1,2*(KLAST-KFIRST+1))
+REAL_B :: PSPEC(:,:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, J, JFLD
+
 
 !     ------------------------------------------------------------------
 
@@ -63,20 +71,21 @@
 !              --------------------------------------------------
 
 
-      DO J=1,NLCM(KM)
-        INM=NASM0(KM)+(NLCM(KM)-J)*2
+DO J=1,NLCM(KM)
+  INM=NASM0(KM)+(NLCM(KM)-J)*2
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JFLD=KFIRST,KLAST
-          IR=2*(JFLD-KFIRST)+1
-          II=IR+1
-          PSPEC(JFLD,INM)  =PSPEC(JFLD,INM)   + PIA(J+2,IR)
-          PSPEC(JFLD,INM+1)=PSPEC(JFLD,INM+1) + PIA(J+2,II)
-        ENDDO
-      ENDDO
+  DO JFLD=KFIRST,KLAST
+    IR=2*(JFLD-KFIRST)+1
+    II=IR+1
+    PSPEC(JFLD,INM)  =PSPEC(JFLD,INM)   + PIA(J+2,IR)
+    PSPEC(JFLD,INM+1)=PSPEC(JFLD,INM+1) + PIA(J+2,II)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PRFI1BAD
+RETURN
+END SUBROUTINE PRFI1BAD
+
 

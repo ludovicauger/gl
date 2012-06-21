@@ -1,31 +1,35 @@
-      MODULE YOMRDI15
+MODULE YOMRDI15
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMRDI15* - COEFFICIENTS WITHIN RADIATION INTERFACE
 !*                          FROZEN VERSION (CYCLE 15) OF YOERDI
 !     -----------------------------------------------------------------
 
-      REAL RSDTSN15 
-      REAL RRAE15 
-      REAL RMU0015 
-      REAL RALBICE15 
-      REAL RALBSEA15 
-      REAL RALBSNM15 
-      REAL RALBSNO15 
-      REAL RCARDI15 
-      REAL REMISS15 
-      REAL RSNOWAL15 
-      REAL RVLBDC15 
-      REAL RCH415 
-      REAL RN2O15 
-      REAL RCFC1115 
-      REAL RCFC1215 
-      REAL REPALB15 
-      REAL REPCLC15 
-      REAL REPH2O15 
+REAL_B :: RSDTSN15
+REAL_B :: RRAE15
+REAL_B :: RMU0015
+REAL_B :: RALBICE15
+REAL_B :: RALBSEA15
+REAL_B :: RALBSNM15
+REAL_B :: RALBSNO15
+REAL_B :: RCARDI15
+REAL_B :: REMISS15
+REAL_B :: RSNOWAL15
+REAL_B :: RVLBDC15
+REAL_B :: RCH415
+REAL_B :: RN2O15
+REAL_B :: RCFC1115
+REAL_B :: RCFC1215
+REAL_B :: REPALB15
+REAL_B :: REPCLC15
+REAL_B :: REPH2O15
 
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
@@ -56,4 +60,4 @@
 ! REPH2O15 : SECURITY TO AVOID WATER VAPOUR CONTENT IN A LAYER
 !            TO BE MORE THAN THE RESPECTIVE VALUE AT SATURATION.
 !     -----------------------------------------------------------------
-      END MODULE YOMRDI15
+END MODULE YOMRDI15

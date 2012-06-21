@@ -1,4 +1,4 @@
-      SUBROUTINE SIDDAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIDDAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** * SIDDAD* - Provide 3D divergence increment in semi-implicit
 !                 scheme for the case of nonhydrostatic dynamics -
@@ -53,54 +53,72 @@
 !        Original : November 1998
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCST   , ONLY : RG       ,RD
-      USE YOMDYN   , ONLY : SITR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL PSP (KNLON)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCST   , ONLY : RG       ,RD
+USE YOMDYN   , ONLY : SITR
 
-      REAL ZW3D(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
-      REAL ZW2D(KNLON)
-!     ------------------------------------------------------------------
 
-      ILEV = KLEV
-      ILON = KLON
-      INLON= KNLON
+IMPLICIT NONE
 
-      ZW3D=0.
 
-      ZDIM = RG*RG/(RD*SITR)
-      DO JLEV = NFLEVG,1,-1
-        DO JLON = INLON,1,-1
-          IAD  = 1+(JLEV-1)*ILEV+(JLON-1)*ILON
-          ZW3D(IAD)=ZW3D(IAD)+ZDIM*PDV(IAD)
-          PDV(IAD)=0.
-        ENDDO
-      ENDDO
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KNLON
 
-      CALL SEVEAD(ILEV,ILON,PRNH,ZW3D,INLON)
 
-      DO JLEV = NFLEVG,1,-1
-        DO JLON = INLON,1,-1
-          IAD  = 1+(JLEV-1)*ILEV+(JLON-1)*ILON
-          ZW3D(IAD)=ZW3D(IAD)-SITR*PDH(IAD)
-          PRNH(IAD)=PRNH(IAD)+RD*SITR*PDH(IAD)
-        ENDDO
-      ENDDO
+REAL_B :: PDH (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PDV (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PT  (1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: PSP (KNLON)
 
-      CALL SIGAMAD(ILEV,ILON,ZW3D,PRNH,ZW2D,INLON)
+REAL_B :: ZW3D(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
+REAL_B :: ZW2D(KNLON)
 
-      DO JLON = 1, INLON
-        ZW2D(JLON)  = 0.
-      ENDDO
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IAD, ILEV, ILON, INLON, JLEV, JLON
 
-      CALL SIGAMAD(ILEV,ILON,PDH,PT,PSP,INLON)
+!     LOCAL REAL SCALARS
+REAL_B :: ZDIM
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SIDDAD
+
+ILEV = KLEV
+ILON = KLON
+INLON= KNLON
+
+ZW3D=_ZERO_
+
+ZDIM = RG*RG/(RD*SITR)
+DO JLEV = NFLEVG,1,-1
+  DO JLON = INLON,1,-1
+    IAD  = 1+(JLEV-1)*ILEV+(JLON-1)*ILON
+    ZW3D(IAD)=ZW3D(IAD)+ZDIM*PDV(IAD)
+    PDV(IAD)=_ZERO_
+  ENDDO
+ENDDO
+
+CALL SEVEAD(ILEV,ILON,PRNH,ZW3D,INLON)
+
+DO JLEV = NFLEVG,1,-1
+  DO JLON = INLON,1,-1
+    IAD  = 1+(JLEV-1)*ILEV+(JLON-1)*ILON
+    ZW3D(IAD)=ZW3D(IAD)-SITR*PDH(IAD)
+    PRNH(IAD)=PRNH(IAD)+RD*SITR*PDH(IAD)
+  ENDDO
+ENDDO
+
+CALL SIGAMAD(ILEV,ILON,ZW3D,PRNH,ZW2D,INLON)
+
+DO JLON = 1, INLON
+  ZW2D(JLON)  = _ZERO_
+ENDDO
+
+CALL SIGAMAD(ILEV,ILON,PDH,PT,PSP,INLON)
+
+!     ------------------------------------------------------------------
+RETURN
+END SUBROUTINE SIDDAD

@@ -1,7 +1,11 @@
-      MODULE YOMAUXB
+MODULE YOMAUXB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -11,13 +15,13 @@
 ! GAUXBUF(NLENAUXB)     : buffer
 ! NSTAAUXB(NDGSA:NDGEN) : start adresses for packets within buffer
 
-      INTEGER NLENAUXB 
+INTEGER_M :: NLENAUXB
 
-      REAL,ALLOCATABLE:: GAUXBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAAUXB(:) 
+REAL_B,ALLOCATABLE:: GAUXBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAAUXB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMAUXB
+END MODULE YOMAUXB

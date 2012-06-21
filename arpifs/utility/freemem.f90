@@ -1,7 +1,9 @@
-      SUBROUTINE FREEMEM
+SUBROUTINE FREEMEM
 
 
-      USE YOMCT0   , ONLY : LELAM
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -46,74 +48,76 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 !     ------------------------------------------------------------------
 
 !*       1.    RELEASE ARRAYS ALLOCATED IN SUALLO
 !              -----------------------------------
 
-      CALL DEALLO
+CALL DEALLO
 
 !*       2.    RELEASE FULLPOS-RELATED ARRAYS 
 !              -------------------------------
 
-      CALL DEALFPOS
+CALL DEALFPOS
 
 !*       3.    RELEASE DDH-RELATED ARRAYS 
 !              --------------------------
 
-      CALL DEALDDH
+CALL DEALDDH
 
 !*       4.    RELEASE COST FUNCTION RELATED ARRAYS 
 !              ------------------------------------
 
-      CALL DEALCOS
+CALL DEALCOS
 
 !*       5.    RELEASE CONTROL VARIABLE RELATED ARRAYS
 !              ---------------------------------------
 
-      CALL DEALCTV
+CALL DEALCTV
 
 !*       6.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
 !              ---------------------------------------------
 
-      CALL DEALGES
+CALL DEALGES
 
 !*       7.    RELEASE CANARI RELATED ARRAYS 
 !              -----------------------------
 
-      CALL DEALCAN
+CALL DEALCAN
 
 !*       8.    RELEASE SPECTRAL ARRAYS 
 !              -----------------------
 
-      CALL DEALSPA
+CALL DEALSPA
 
 !*       9.    RELEASE GRIDPOINT BUFFERS ETC.
 !              ------------------------------
 
-      CALL DEALSC2
+CALL DEALSC2
 
 !*       10.   RELEASE ARRAYS USED IN SCREENING OF OBSERVATIONS.
 !              -------------------------------------------------
 
-      CALL DEALSCR(.TRUE.)
+CALL DEALSCR(.TRUE.)
 
 !*       11.   RELEASE ARRAYS USED IN MODEL INTEGRATION.
 !              -----------------------------------------
 
-      CALL DEALMOD
+CALL DEALMOD
 
 !*       12.   RELEASE ARRAYS USED IN NMI.
 !              ---------------------------
 
-      CALL DEALNMI
+CALL DEALNMI
 
 !*       13.    RELEASE SPACE ALLOCATED FOR ALADIN
 !               ----------------------------------
 
-      IF (LELAM) CALL DEELLO
+IF (LELAM) CALL DEELLO
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FREEMEM
+RETURN
+END SUBROUTINE FREEMEM

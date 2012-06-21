@@ -1,8 +1,8 @@
-      SUBROUTINE QNEGAT
-     &          ( KIDIA, KFDIA, KLON, KTDIA, KLEV, LDZERO
-     &          , PTSPHY
-     &          , PQM1,  PQE,    PAPHP1
-     &          , PFCQNG               )
+SUBROUTINE QNEGAT &
+          &( KIDIA, KFDIA, KLON, KTDIA, KLEV, LDZERO &
+          &, PTSPHY &
+          &, PQM1,  PQE,    PAPHP1 &
+          &, PFCQNG               )
 
 
 !**** *QNEGAT* - AVOIDS NEGATIVE VALUES FOR SPECIFIC HUMIDITY.
@@ -49,25 +49,50 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG
-      USE YOECND   , ONLY : REPQMI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCST   , ONLY : RG
+USE YOECND   , ONLY : REPQMI
 
 
-      REAL PQM1(KLON,KLEV),           PQE(KLON,KLEV),
-     &     PAPHP1(KLON,KLEV+1)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDZERO
+
+!     DUMMY REAL SCALARS
+REAL_B :: PTSPHY
+
+
+
+
+REAL_B :: PQM1(KLON,KLEV),           PQE(KLON,KLEV),PAPHP1(KLON,KLEV+1)
 
 !*         flux outputs
 
 ! PFCQNG  : PSEUDO-FLUX OF WATER TO CORRECT FOR NEGATIVE HUMIDITY
 
-      REAL PFCQNG(KLON,KLEV+1)
+REAL_B :: PFCQNG(KLON,KLEV+1)
 
 !*         local arrays
 
-      REAL ZDP(KLON),                  ZDPO(KLON),
-     &     ZDQDT(KLON),                ZQOLD(KLON,KLEV)
+REAL_B :: ZDP(KLON),                  ZDPO(KLON),&
+     &ZDQDT(KLON),                ZQOLD(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JK, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONS1, ZDQ, ZGDPH, ZTMST
+
 
 
 !*    COMPUTATIONAL CONSTANTS.
@@ -75,9 +100,9 @@
 
 !     ZTMST=TWODT
 !     IF (NSTEP.EQ.NSTART) ZTMST=0.5*TWODT
-      ZTMST=PTSPHY
+ZTMST=PTSPHY
 
-      ZCONS1=1./ZTMST
+ZCONS1=_ONE_/ZTMST
 !***
 
 !     ------------------------------------------------------------------
@@ -88,65 +113,64 @@
 
 !*         2.1      SAVE OLD PQE VALUES.
 
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZQOLD(JL,JK)=PQE(JL,JK)
-        ENDDO
-      ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZQOLD(JL,JK)=PQE(JL,JK)
+  ENDDO
+ENDDO
 
 
 
 !*         2.2      PRELIMINARY COMPUTATIONS FOR THE TOP LAYER.
 
-      DO JL=KIDIA,KFDIA
-        ZDP(JL)=PAPHP1(JL,2)-PAPHP1(JL,1)
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZDP(JL)=PAPHP1(JL,2)-PAPHP1(JL,1)
+ENDDO
 
 !*         2.3     VERTICAL LOOP EXCLUDING THE BOTTOM LAYER.
 
-      DO JK=1,KLEV-1
-        DO JL=KIDIA,KFDIA
-          ZDPO(JL)=ZDP(JL)
-        ENDDO
-        DO JL=KIDIA,KFDIA
-          ZDP(JL)=PAPHP1(JL,JK+2)-PAPHP1(JL,JK+1)
-          ZDQ=ZCONS1*MAX(0.,REPQMI-(PQM1(JL,JK)+ZTMST*PQE(JL,JK)))
-          PQE(JL,JK)=PQE(JL,JK)+ZDQ
-          ZDQ=ZDQ*ZDPO(JL)/ZDP(JL)
-          PQE(JL,JK+1)=PQE(JL,JK+1)-ZDQ
-        ENDDO
-      ENDDO
+DO JK=1,KLEV-1
+  DO JL=KIDIA,KFDIA
+    ZDPO(JL)=ZDP(JL)
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    ZDP(JL)=PAPHP1(JL,JK+2)-PAPHP1(JL,JK+1)
+    ZDQ=ZCONS1*MAX(_ZERO_,REPQMI-(PQM1(JL,JK)+ZTMST*PQE(JL,JK)))
+    PQE(JL,JK)=PQE(JL,JK)+ZDQ
+    ZDQ=ZDQ*ZDPO(JL)/ZDP(JL)
+    PQE(JL,JK+1)=PQE(JL,JK+1)-ZDQ
+  ENDDO
+ENDDO
 
 !*         2.4      BOTTOM LAYER.
 
-      DO JL=KIDIA,KFDIA
-        ZDQ=ZCONS1*MAX(0.,REPQMI-(PQM1(JL,KLEV)+ZTMST*PQE(JL,KLEV)))
-        PQE(JL,KLEV)=PQE(JL,KLEV)+ZDQ
-      ENDDO
+DO JL=KIDIA,KFDIA
+  ZDQ=ZCONS1*MAX(_ZERO_,REPQMI-(PQM1(JL,KLEV)+ZTMST*PQE(JL,KLEV)))
+  PQE(JL,KLEV)=PQE(JL,KLEV)+ZDQ
+ENDDO
 
 
 
 !*         3.       FLUX COMPUTATIONS
 
-      DO JL=KIDIA,KFDIA
-        PFCQNG(JL,1)=0.0
-      ENDDO
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZGDPH = -RG  /(PAPHP1(JL,JK+1)-PAPHP1(JL,JK))
-          PFCQNG(JL,JK+1)=(PQE(JL,JK)-ZQOLD(JL,JK))/ZGDPH + PFCQNG(JL,
-     &     JK)
-        ENDDO
-      ENDDO
+DO JL=KIDIA,KFDIA
+  PFCQNG(JL,1)=_ZERO_
+ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZGDPH = -RG  /(PAPHP1(JL,JK+1)-PAPHP1(JL,JK))
+    PFCQNG(JL,JK+1)=(PQE(JL,JK)-ZQOLD(JL,JK))/ZGDPH + PFCQNG(JL,JK)
+  ENDDO
+ENDDO
 
-      IF(LDZERO) THEN
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            PQE(JL,JK)=ZQOLD(JL,JK)
-          ENDDO
-        ENDDO
-      ENDIF        
+IF(LDZERO) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PQE(JL,JK)=ZQOLD(JL,JK)
+    ENDDO
+  ENDDO
+ENDIF
 
 
-      RETURN
-      END SUBROUTINE QNEGAT
+RETURN
+END SUBROUTINE QNEGAT

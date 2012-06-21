@@ -1,4 +1,4 @@
-      SUBROUTINE CDSTA
+SUBROUTINE CDSTA
 
 !**** *CDSTA*  - START THE ADJOINT INTEGRATION
 
@@ -40,22 +40,25 @@
 !        Modified :  95-07-25 A. Horanyi for ALADIN
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF    ,LELAM
-      USE YOMVRTL  , ONLY : L801TL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : NCONF    ,LELAM
+USE YOMVRTL  , ONLY : L801TL
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------------
 
 !*       1.    SET TO 0  Spectral array.
 !              -------------------------
 
-      IF(NCONF/100.NE.3.AND.NCONF/100.NE.4.AND.NCONF/100.NE.6
-     &       .AND..NOT.L801TL)THEN
-        CALL SUSPE0
-        IF (LELAM) CALL SUESPE0
-      ENDIF
+IF(NCONF/100 /= 3.AND.NCONF/100 /= 4.AND.NCONF/100 /= 6.AND..NOT.L801TL)THEN
+  CALL SUSPE0
+  IF (LELAM) CALL SUESPE0
+ENDIF
 
 !      -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CDSTA
+RETURN
+END SUBROUTINE CDSTA

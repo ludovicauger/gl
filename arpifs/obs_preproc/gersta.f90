@@ -1,4 +1,4 @@
-      SUBROUTINE GERSTA(PREPORT,KRLN,KCOUNT,KRSTA)
+SUBROUTINE GERSTA(PREPORT,KRLN,KCOUNT,KRSTA)
 
 !**** SUBROUTINE GERSTA - GET REPORT STATUS
 
@@ -34,14 +34,28 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCMHDR , ONLY : NCMRST   ,NCMRACBP ,NCMRACOC ,NCMRPABP ,
-     &            NCMRPAOC ,NCMRREBP ,NCMRREOC ,NCMRBLBP ,NCMRBLOC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCMHDR , ONLY : NCMRST   ,NCMRACBP ,NCMRACOC ,NCMRPABP ,&
+            &NCMRPAOC ,NCMRREBP ,NCMRREOC ,NCMRBLBP ,NCMRBLOC
 
 
-      INTEGER KRSTA(4)
-      REAL PREPORT(KRLN)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCOUNT
+INTEGER_M :: KRLN
+
+
+
+
+INTEGER_M :: KRSTA(4)
+REAL_B :: PREPORT(KRLN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IACT, IBLA, ICMRST, IPAS, IREJ, J
+
 
 #include "fcobs.h"
 !*
@@ -50,49 +64,50 @@
 !        1.       INITIALIZE
 !                 ----------
 
-      KCOUNT = 0
-      DO J = 1, 4
-        KRSTA(J) = 0
-      ENDDO
+KCOUNT = 0
+DO J = 1, 4
+  KRSTA(J) = 0
+ENDDO
 !*
 !     ------------------------------------------------------------------
 
 !        2.       GET REPORT STATUS
 !                 -----------------
 
-      ICMRST = INTREA(PREPORT(NCMRST))
-      IF(ICMRST.EQ.0) GOTO 3
+ICMRST = INTREA(PREPORT(NCMRST))
+IF(ICMRST == 0) GOTO 3
 
-      IACT = IBITS(ICMRST, NCMRACBP, NCMRACOC)
-      IPAS = IBITS(ICMRST, NCMRPABP, NCMRPAOC)
-      IREJ = IBITS(ICMRST, NCMRREBP, NCMRREOC)
-      IBLA = IBITS(ICMRST, NCMRBLBP, NCMRBLOC)
+IACT = IBITS(ICMRST, NCMRACBP, NCMRACOC)
+IPAS = IBITS(ICMRST, NCMRPABP, NCMRPAOC)
+IREJ = IBITS(ICMRST, NCMRREBP, NCMRREOC)
+IBLA = IBITS(ICMRST, NCMRBLBP, NCMRBLOC)
 
 !           2.1   ACTIVE
 
-      IF(IACT.EQ.1) KRSTA(1) = 1
+IF(IACT == 1) KRSTA(1) = 1
 
 !           2.2   PASSIVE
 
-      IF(IPAS.EQ.1) KRSTA(2) = 1
+IF(IPAS == 1) KRSTA(2) = 1
 
 !           2.3   REJECTED
 
-      IF(IREJ.EQ.1) KRSTA(3) = 1
+IF(IREJ == 1) KRSTA(3) = 1
 
 !           2.4   BLACKLISTED
 
-      IF(IBLA.EQ.1) KRSTA(4) = 1
+IF(IBLA == 1) KRSTA(4) = 1
 
 !           2.5   NUMBER OF STATUSES
 
-      KCOUNT = IACT + IPAS + IREJ + IBLA
+KCOUNT = IACT + IPAS + IREJ + IBLA
 !*
 !     ------------------------------------------------------------------
 
 !        3.       RETURN
 !                 ------
- 3    CONTINUE
-      RETURN
-      END SUBROUTINE GERSTA
+3 CONTINUE
+RETURN
+END SUBROUTINE GERSTA
+
 

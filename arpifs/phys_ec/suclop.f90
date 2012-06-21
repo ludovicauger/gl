@@ -1,4 +1,4 @@
-      SUBROUTINE SUCLOP
+SUBROUTINE SUCLOP
 
 !**** *SUCLOP*  - INITIALIZE COMMON YOECLOP
 
@@ -41,12 +41,16 @@
 !        ORIGINAL : 92-02-29
 !     ------------------------------------------------------------------
 
-      USE YOECLOP  , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,
-     &            RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,
-     &            REBCUD   ,REBCUE   ,REBCUF   ,REBCUG   ,REBCUH   ,
-     &            REFFIA   ,REFFIB   ,RTIW     ,RRIW
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOECLOP  , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
+            &RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
+            &REBCUD   ,REBCUE   ,REBCUF   ,REBCUG   ,REBCUH   ,&
+            &REFFIA   ,REFFIB   ,RTIW     ,RRIW
+
+
+IMPLICIT NONE
+
 
 !      ----------------------------------------------------------------
 
@@ -54,51 +58,51 @@
 
 ! SW : 2 spectral intervals
 
-      REBCUA(1)= 3.448E-03
-      REBCUA(2)= 3.448E-03
-      REBCUB(1)= 2.431
-      REBCUB(2)= 2.431
-      REBCUC(1)= 0.99999
-      REBCUC(2)= 0.975634
-      REBCUD(1)= 0.
-      REBCUD(2)= 2.487E-04
-      REBCUE(1)= 0.7661
-      REBCUE(2)= 0.7866
-      REBCUF(1)= 5.851E-04
-      REBCUF(2)= 5.937E-04
+REBCUA(1)= 3.448E-03_JPRB
+REBCUA(2)= 3.448E-03_JPRB
+REBCUB(1)= 2.431_JPRB
+REBCUB(2)= 2.431_JPRB
+REBCUC(1)= 0.99999_JPRB
+REBCUC(2)= 0.975634_JPRB
+REBCUD(1)= _ZERO_
+REBCUD(2)= 2.487E-04_JPRB
+REBCUE(1)= 0.7661_JPRB
+REBCUE(2)= 0.7866_JPRB
+REBCUF(1)= 5.851E-04_JPRB
+REBCUF(2)= 5.937E-04_JPRB
 
 ! LW : spectrally averaged with reference Planck function at 257 K
 
-      REBCUG= 1.07677
-      REBCUH= 0.00267
+REBCUG= 1.07677_JPRB
+REBCUH= 0.00267_JPRB
 
 ! Ice particle Effective Radius as a function of LWC
 
-      REFFIA= 40.
-      REFFIB=  0.
+REFFIA= 40._JPRB
+REFFIB=  _ZERO_
 
 !* Water cloud properties - from Fouquart (1987)
 
 ! SW : 2 spectral intervals: parameters as a function of Reff
 
-      RYFWCA(1)= 0.
-      RYFWCA(2)= 0.
-      RYFWCB(1)= 1.5
-      RYFWCB(2)= 1.5
-      RYFWCC(1)= 0.9999
-      RYFWCC(2)= 0.9988
-      RYFWCD(1)= 5.000E-04
-      RYFWCD(2)= 2.500E-03
-      RYFWCE(1)= 0.5
-      RYFWCE(2)= 0.05
-      RYFWCF(1)= 0.865
-      RYFWCF(2)= 0.910
+RYFWCA(1)= _ZERO_
+RYFWCA(2)= _ZERO_
+RYFWCB(1)= 1.5_JPRB
+RYFWCB(2)= 1.5_JPRB
+RYFWCC(1)= 0.9999_JPRB
+RYFWCC(2)= 0.9988_JPRB
+RYFWCD(1)= 5.000E-04_JPRB
+RYFWCD(2)= 2.500E-03_JPRB
+RYFWCE(1)= _HALF_
+RYFWCE(2)= 0.05_JPRB
+RYFWCF(1)= 0.865_JPRB
+RYFWCF(2)= 0.910_JPRB
 
 !* Liquid/Solid water transition
 
-      RTIW= 263.
-      RRIW= 20.
+RTIW= 263._JPRB
+RRIW= 20._JPRB
 
 !     ------------------------------------------------------------------
 
-      END SUBROUTINE SUCLOP
+END SUBROUTINE SUCLOP

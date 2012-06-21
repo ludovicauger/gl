@@ -1,7 +1,11 @@
-      MODULE YOMKALO
+MODULE YOMKALO
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 !*     YOMKALO
@@ -15,7 +19,7 @@
 !       (to be extended in the vertical for baroclinic EKF using OBSV)
 
 !------------------------------------------------------------------------
-      INTEGER NKALO 
+INTEGER_M :: NKALO
 
 !------------------------------------------------------------------------
-      END MODULE YOMKALO
+END MODULE YOMKALO

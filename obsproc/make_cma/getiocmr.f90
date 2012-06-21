@@ -1,5 +1,5 @@
-      SUBROUTINE GETIOCMR(PROWOCMA,KROWOCMA,KTABLE ,KROW   ,
-     &                    KPASSSL ,KPASSFL ,LDTABLE,LDEMPTY )
+SUBROUTINE GETIOCMR(PROWOCMA,KROWOCMA,KTABLE ,KROW   ,&
+                    &KPASSSL ,KPASSFL ,LDTABLE,LDEMPTY )
 
 !**** SUBROUTINE GETIOCMR - GET A ROW OF OLD CMA DATA
 
@@ -44,94 +44,107 @@
 
 
 
-#include "implic.h"
 #ifdef OCMA
-      REAL
-     & ZDDR    (JPXOCMDL)
 
-     & ,PROWOCMA(NMXROCML)
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPASSFL
+INTEGER_M :: KPASSSL
+INTEGER_M :: KROW
+INTEGER_M :: KROWOCMA
+INTEGER_M :: KTABLE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDEMPTY
+LOGICAL LDTABLE
+
+!     DUMMY REAL SCALARS
+REAL_B :: PROWOCMA
+
+REAL_B ::ZDDR    (JPXOCMDL),PROWOCMA(NMXROCML)
+
 
 !-----------------------------------------------------------------------
 
-      INTEGER
-     & IDDR    (JPXOCMDL)
+INTEGER_M ::IDDR    (JPXOCMDL),KROWOCMA(NMXROCML),KTABLE  (NMXROWS )
 
-     & ,KROWOCMA(NMXROCML)
 
-     & ,KTABLE  (NMXROWS )
 
 !-----------------------------------------------------------------------
 
-      EQUIVALENCE
-     & (ZDDR    (1),IDDR    (1))
+EQUIVALENCE(ZDDR    (1),IDDR    (1))
 !*
 !-----------------------------------------------------------------------
 
 !        1.             GET REC. LEN. TABLE
 !                       -------------------
 
-      IF(LDTABLE)                                    GO TO 2
+IF(LDTABLE)                                    GO TO 2
 
 !*          1.1         READ SECOND DDR
 
-      IUNIT  = NOCMAIO(KPASSSL)  
-      CALL READU (IUNIT  ,ZDDR,NMXOCMDL,   2,KTABLE,
-     &            NLATM+1,   0,NMXOCMDL             )
+IUNIT  = NOCMAIO(KPASSSL)
+CALL READU (IUNIT  ,ZDDR,NMXOCMDL,   2,KTABLE,&
+            &NLATM+1,   0,NMXOCMDL             )
 
 !*          1.1.1       CHECK UNIT
 
-      IUNITS = 0
-      CALL CHECKIO(IUNIT,IUNITS)
-      IF(IUNITS.LT.0)                                   GO TO 120
+IUNITS = 0
+CALL CHECKIO(IUNIT,IUNITS)
+IF(IUNITS < 0)                                   GO TO 120
 
-      WRITE(NOUT,'(''1I/O ERROR ON UNIT'',I5)') IUNIT
-      IF(IUNITS.EQ.0) WRITE(NOUT,'('' END OF FILE DETECTED'')')
-      CALL ENDRUN
+WRITE(NOUT,'(''1I/O ERROR ON UNIT'',I5)') IUNIT
+IF(IUNITS == 0) WRITE(NOUT,'('' END OF FILE DETECTED'')')
+CALL ABOR1('SUBROUTINE GETIOCMR')
 
 !*          1.2         GET TABLE
 
- 120  CONTINUE
-      IPOINT      =    IDDR(NOCM2TB)
-      DO JRL  =   1  ,   NLATM+1
-        KTABLE(JRL) =   IDDR(JRL+IPOINT-1)
-      ENDDO
+120 CONTINUE
+IPOINT      =    IDDR(NOCM2TB)
+DO JRL  =   1  ,   NLATM+1
+  KTABLE(JRL) =   IDDR(JRL+IPOINT-1)
+ENDDO
 
 !*          1.3         SET TABLE SWITCH
 
-      LDTABLE = .TRUE.
+LDTABLE = .TRUE.
 !*
 !-----------------------------------------------------------------------
 
 !        2.             GET ROW OF DATA
 !                       ---------------
 
- 2    CONTINUE
+2 CONTINUE
 
 !*          2.1         READ RECORD
 
 
 !*          2.1.1       CHECK IF ROW EMPTY
 
-      IF(KTABLE(KROW).EQ.0)       THEN
-        LDEMPTY = .TRUE.
-        GO TO 3
-      ENDIF
+IF(KTABLE(KROW) == 0)       THEN
+  LDEMPTY = .TRUE.
+  GO TO 3
+ENDIF
 
 !*          2.1.2       GET IT
 
-      IUNIT  = NOCMAIO(KPASSSL)  
-      CALL READU  (IUNIT,PROWOCMA,KTABLE(KROW),
-     &             KROW ,KTABLE  ,NLATM+1     ,     2,NMXOCMDL)
+IUNIT  = NOCMAIO(KPASSSL)
+CALL READU  (IUNIT,PROWOCMA,KTABLE(KROW),&
+             &KROW ,KTABLE  ,NLATM+1     ,     2,NMXOCMDL)
 
 !*          2.1.3       CHECK UNIT
 
-      IUNITS = 0
-      CALL CHECKIO(IUNIT,IUNITS)
-      IF(IUNITS.LT.0)                                   GO TO 3
+IUNITS = 0
+CALL CHECKIO(IUNIT,IUNITS)
+IF(IUNITS < 0)                                   GO TO 3
 
-      WRITE(NOUT,'(''1I/O ERROR ON UNIT'',I5)') IUNIT
-      IF(IUNITS.EQ.0) WRITE(NOUT,'('' END OF FILE DETECTED'')')
-      CALL ENDRUN
+WRITE(NOUT,'(''1I/O ERROR ON UNIT'',I5)') IUNIT
+IF(IUNITS == 0) WRITE(NOUT,'('' END OF FILE DETECTED'')')
+CALL ABOR1('SUBROUTINE GETIOCMR')
 #endif
 !*
 !-----------------------------------------------------------------------
@@ -139,6 +152,6 @@
 !        3.             RETURN
 !                       ------
 
- 3    CONTINUE
-      RETURN
-      END SUBROUTINE GETIOCMR
+3 CONTINUE
+RETURN
+END SUBROUTINE GETIOCMR

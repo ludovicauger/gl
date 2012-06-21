@@ -1,18 +1,20 @@
-      SUBROUTINE SUECGES
+SUBROUTINE SUECGES
 
 
-      USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
-      USE YOMCT0   , ONLY : NCONF    ,LELAM
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMJG    , ONLY : LJBENER  ,LFGNMI
-      USE YOMCT3   , ONLY : NSTEP    ,NSPLI
-      USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,
-     &            SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,
-     &            SP7SV    ,SP7SP    ,SPOR     ,SP7OR
-      USE YOMVFP   , ONLY : LARCHFP
-      USE YOMGEM   , ONLY : NBDYSZ
-      USE YOMNMIA  , ONLY : NITNMI
-      USE YEMSP    , ONLY : SP7UB    ,SP7VB
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
+USE YOMCT0   , ONLY : NCONF    ,LELAM
+USE YOMLUN   , ONLY : NULOUT
+USE YOMJG    , ONLY : LJBENER  ,LFGNMI
+USE YOMCT3   , ONLY : NSTEP    ,NSPLI
+USE YOMSP    , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q     ,&
+            &SP7O3    ,SP7W     ,SP7S     ,SP7SPD   ,SP7SVD   ,&
+            &SP7SV    ,SP7SP    ,SPOR     ,SP7OR
+USE YOMVFP   , ONLY : LARCHFP
+USE YOMGEM   , ONLY : NBDYSZ
+USE YOMNMIA  , ONLY : NITNMI
+USE YEMSP    , ONLY : SP7UB    ,SP7VB
 
 #ifdef DOC
 
@@ -94,94 +96,103 @@
 !          - removal of argument .FALSE. in 'CALL SPEREESM'.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
 
 
-      REAL ZFIELD(NBDYSZ)
 
-      INTERFACE
+REAL_B :: ZFIELD(NBDYSZ)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ITNMI, J
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST, LLINOR, LLSPOR
+
+
+INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
-      NSTEP=-999
-      NSPLI=-999
+NSTEP=-999
+NSPLI=-999
 
 !*       1.    Initialize the first guess.
 !              --------------------------------
 
 !*    1.1   Read in the first guess
 
-      LLFIRST=.TRUE.
-      IF(NCONF.EQ.131 .AND. .NOT.LARCHFP) THEN
-        CALL SWAP73
-        CALL UPSPEC
-        IF(LELAM) THEN
-          CALL ESPNORMSM(0)
-        ELSE
-          CALL SPNORM(0)
-        ENDIF
-        CALL SWAP73
-      ELSE
-        LLINOR=.TRUE.
-        CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,
-     &              SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,SP7UB,
-     &              SP7VB,LLINOR,LLSPOR)
+LLFIRST=.TRUE.
+IF(NCONF == 131.AND. .NOT.LARCHFP) THEN
+  CALL SWAP73
+  CALL UPSPEC
+  IF(LELAM) THEN
+    CALL ESPNORMSM(0)
+  ELSE
+    CALL SPNORM(0)
+  ENDIF
+  CALL SWAP73
+ELSE
+  LLINOR=.TRUE.
+  CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,&
+   &SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,SP7UB,&
+   &SP7VB,LLINOR,LLSPOR)
 
 !*    1.2   Ensure spor to be correct.
 
-        DO J=1,NSPEC2
-          SPOR(J)=SP7OR(J)
-        ENDDO
-      ENDIF
+  DO J=1,NSPEC2
+    SPOR(J)=SP7OR(J)
+  ENDDO
+ENDIF
 
 
 !*    2.    Initialize the background field
 
-      IF(LFGNMI) THEN
+IF(LFGNMI) THEN
 
 
-        WRITE(NULOUT,'('' ********************************** '')')
-        WRITE(NULOUT,'('' *                                * '')')
-        WRITE(NULOUT,'('' *  INITIALIZING BACKGROUND FIELD * '')')
-        WRITE(NULOUT,'('' *                                * '')')
-        WRITE(NULOUT,'('' ********************************** '')')
+  WRITE(NULOUT,'('' ********************************** '')')
+  WRITE(NULOUT,'('' *                                * '')')
+  WRITE(NULOUT,'('' *  INITIALIZING BACKGROUND FIELD * '')')
+  WRITE(NULOUT,'('' *                                * '')')
+  WRITE(NULOUT,'('' ********************************** '')')
 
-        CALL SWAP73
+  CALL SWAP73
 
-        ITNMI=NITNMI
-        NITNMI=2
-        CALL CNMI
-        NITNMI=ITNMI
+  ITNMI=NITNMI
+  NITNMI=2
+  CALL CNMI
+  NITNMI=ITNMI
 
-        CALL SWAP73
+  CALL SWAP73
 
-      ENDIF
+ENDIF
 
 !*    2.1   Transform the first guess surface pressure (SP7) from
 !*          spherical harmonics to grid-point space
 
-      IF(LELAM) THEN
-        CALL ESPEREESM(1,1,SP7SP,ZFIELD)
-      ELSE
-        CALL SPEREESM(1,1,SP7SP,ZFIELD)
-      ENDIF
+IF(LELAM) THEN
+  CALL ESPEREESM(1,1,SP7SP,ZFIELD)
+ELSE
+  CALL SPEREESM(1,1,SP7SP,ZFIELD)
+ENDIF
 
 !*    2.2   Initialise surface fields for use in SUSHFCE
 
-      CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
+CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
 
 !     ------------------------------------------------------------------
 
 !*    3.    Initialize Forecast error variances.
 !           ------------------------------------
 
-      IF (.NOT.LJBENER.AND..NOT.LELAM) THEN
-        CALL SUINFCE (ZFIELD)
-      ENDIF
+IF (.NOT.LJBENER.AND..NOT.LELAM) THEN
+  CALL SUINFCE (ZFIELD)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUECGES
+RETURN
+END SUBROUTINE SUECGES

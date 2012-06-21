@@ -1,4 +1,4 @@
-      SUBROUTINE FINOERR(PERERR,POBSERR,PFINOERR)
+SUBROUTINE FINOERR(PERERR,POBSERR,PFINOERR)
 
 !****  SUBROUTINE FINOERR - FORM FINAL PRE-PROCESSING OBS. ERROR
 
@@ -37,10 +37,24 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMNUMC  , ONLY : RMDI
-      USE YOMERR   , ONLY : LFINERCO
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMNUMC  , ONLY : RMDI
+USE YOMERR   , ONLY : LFINERCO
+
+IMPLICIT NONE
+
+
+!     DUMMY REAL SCALARS
+REAL_B :: PERERR
+REAL_B :: PFINOERR
+REAL_B :: POBSERR
+
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZOERRSQ, ZPERRSQ
+
+
 !*
 
 !        0.       PRESET
@@ -49,16 +63,16 @@
 
 !*          0.1   PRESET TO MIISING IND.
 
-      IF(LFINERCO)      THEN
-        CALL FINOEREV(PERERR,POBSERR,RMDI,PFINOERR)
-        GO TO 2 
-      ENDIF
+IF(LFINERCO)      THEN
+  CALL FINOEREV(PERERR,POBSERR,RMDI,PFINOERR)
+  GO TO 2
+ENDIF
 
 !*          0.1   PRESET TO MIISING IND.
 
-      PFINOERR = RMDI
-      ZPERRSQ  = RMDI
-      ZOERRSQ  = RMDI
+PFINOERR = RMDI
+ZPERRSQ  = RMDI
+ZOERRSQ  = RMDI
 !*
 !-----------------------------------------------------------------------
 
@@ -69,36 +83,35 @@
 
 !*          1.0   BOTH ERRORS MISSING
 
-      IF(PERERR .EQ.RMDI.AND.
-     &   POBSERR.EQ.RMDI     )                     GO TO 2
+IF(PERERR  == RMDI.AND.POBSERR == RMDI     )                     GO TO 2
 
 !*          1.1   SQUARE PERSISTENCE ERROR
 
-      IF(PERERR .EQ.RMDI)                          GO TO 120
-      ZPERRSQ  = PERERR**2
+IF(PERERR  == RMDI)                          GO TO 120
+ZPERRSQ  = PERERR**2
 
 !*          1.2   SQUARE OBSERVATION ERROR
 
- 120  CONTINUE
-      IF(POBSERR.EQ.RMDI)                          GO TO 130
-      ZOERRSQ  = POBSERR**2
+120 CONTINUE
+IF(POBSERR == RMDI)                          GO TO 130
+ZOERRSQ  = POBSERR**2
 
 !*          1.3   FINAL OBSERVATION ERROR
 
- 130  CONTINUE
-      IF(ZPERRSQ.EQ.RMDI)       THEN
-        PFINOERR = POBSERR
-      ELSEIF(ZOERRSQ.EQ.RMDI)  THEN
-        PFINOERR = PERERR
-      ELSE
-        PFINOERR = SQRT(ZPERRSQ+ZOERRSQ)
-      ENDIF
+130 CONTINUE
+IF(ZPERRSQ == RMDI)       THEN
+  PFINOERR = POBSERR
+ELSEIF(ZOERRSQ == RMDI)  THEN
+  PFINOERR = PERERR
+ELSE
+  PFINOERR = SQRT(ZPERRSQ+ZOERRSQ)
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
- 2    CONTINUE
-      RETURN
-      END SUBROUTINE FINOERR
+2 CONTINUE
+RETURN
+END SUBROUTINE FINOERR

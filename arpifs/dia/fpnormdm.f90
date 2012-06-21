@@ -1,16 +1,17 @@
-      SUBROUTINE FPNORMDM(KCPRINT,CDTYPE,KFPLEV,KFLD,KDOM,PREAL,
-     &           PMEANLOC,PMINLOC,PMAXLOC)
+SUBROUTINE FPNORMDM(KCPRINT,CDTYPE,KFPLEV,KFLD,KDOM,PREAL,&
+           &PMEANLOC,PMINLOC,PMAXLOC)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NPROC, LELAM, LMESSP
-      USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,
-     &            CNAMXDS
-      USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP
-      USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
-      USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG
-      USE YOMFPIOS , ONLY : NFPXFLD 
-      USE YOMMP    , ONLY : MYPROC
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC, LELAM, LMESSP
+USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,CNAMXDS
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,NDOMFP
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPSIZEG ,NFPD1
+USE YOMFPG   , ONLY : NFPRGRI  ,NFPRGPG
+USE YOMFPIOS , ONLY : NFPXFLD
+USE YOMMP    , ONLY : MYPROC
 
 #ifdef DOC
 
@@ -37,7 +38,7 @@
 !          KFLD   : field index in tables
 !          KDOM   : subdomain index in tables
 !          PREAL  : data array
-!
+
 !        INPUT / OUTPUT ARGUMENTS :
 !          PMEANLOC : mean value of field 
 !          PMINLOC  : min value of field
@@ -68,84 +69,102 @@
 !        Modified : 98-06-02 (from FPNORM) by Jean Latour (Valparaiso Team) 
 !        Modified 98-08-10 by K. YESSAD: removal of LFPOLE option.
 !         - removal of LFPOLE in YOMFPG and code under LFPOLE.
-!
+
 !     ----------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      CHARACTER*1 CDTYPE
-      INTEGER  KFPLEV, KFLD, KDOM
-      REAL PREAL(NFPD1)
-      REAL PMEANLOC, PMINLOC, PMAXLOC
-      REAL ZMEAN, ZMIN, ZMAX
+IMPLICIT NONE
+
+!     EXTERNAL REAL FUNCTIONS
+REAL_B, EXTERNAL :: SSUM
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCPRINT
+
+
+
+CHARACTER*1 CDTYPE
+INTEGER_M ::  KFPLEV, KFLD, KDOM
+REAL_B :: PREAL(NFPD1)
+REAL_B :: PMEANLOC, PMINLOC, PMAXLOC
+REAL_B :: ZMEAN, ZMIN, ZMAX
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INP
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLUPPER
+
 
 !     ------------------------------------------------------------------
 
 !*       1. PREPARATIONS
 !           ------------
 
-      IF (KCPRINT .EQ. 0) THEN
+IF (KCPRINT  ==  0) THEN
 
-      IF (CFPFMT.EQ.'GAUSS'.OR.
-     &  (CFPFMT.EQ.'MODEL'.AND..NOT.LELAM)) THEN
+  IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
 
-        INP=NFPRGPG
+    INP=NFPRGPG
 
-      ELSEIF ((CFPFMT.EQ.'LELAM'.AND.NDOMFP.NE.0).OR.
-     &              (CFPFMT.EQ.'MODEL'.AND.LELAM)) THEN
-        INP=NLAT(1)*NLON(1)
-      ELSE
-        INP=NFPSIZEG(KDOM)
-      ENDIF
+  ELSEIF ((CFPFMT == 'LELAM'.AND.NDOMFP /= 0).OR.&
+   &(CFPFMT == 'MODEL'.AND.LELAM)) THEN
+    INP=NLAT(1)*NLON(1)
+  ELSE
+    INP=NFPSIZEG(KDOM)
+  ENDIF
 
 !*       2. COMPUTATIONS
 !           ------------
 
-      PMEANLOC=SSUM(INP,PREAL,1)/REAL(INP)
-      PMINLOC=MINVAL(PREAL(1:INP))
-      PMAXLOC=MAXVAL(PREAL(1:INP))
+  PMEANLOC=SSUM(INP,PREAL,1)/REAL(INP,JPRB)
+  PMINLOC=MINVAL(PREAL(1:INP))
+  PMAXLOC=MAXVAL(PREAL(1:INP))
 
-      ELSEIF (KCPRINT .EQ.1) THEN
+ELSEIF (KCPRINT  == 1) THEN
 
-      ZMEAN = PMEANLOC
-      ZMIN = PMINLOC
-      ZMAX = PMAXLOC
+  ZMEAN = PMEANLOC
+  ZMIN = PMINLOC
+  ZMAX = PMAXLOC
 
-      LLUPPER=KFPLEV.GE.0
-      IF (LLUPPER) THEN
-        IF (CDTYPE.EQ.'P'.OR.CDTYPE.EQ.'H') THEN
-          WRITE(NULOUT,FMT='(1X, A1,I5.5,A12,''/'',A7,'' : '',
-     &     3(E21.15,1X))')
-     &     CDTYPE,KFPLEV,CNAM3DS(KFLD),CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
-        ELSE
-          WRITE(NULOUT,FMT='(1X, A1,I3.3,A12,''/'',A7,'' : '',
-     &     3(E21.15,1X))')
-     &     CDTYPE,KFPLEV,CNAM3DS(KFLD),CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
-        ENDIF
-      ELSE
-        IF (CDTYPE.EQ.'2') THEN
-          WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',
-     &     3(E21.15,1X))') CNAM2DS(KFLD),CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
-        ELSEIF (CDTYPE.EQ.'P') THEN
-          WRITE(NULOUT,FMT='(1X, A4, A12,''/'',A7,'' : '',
-     &     3(E21.15,1X))') CNAMPDS(KFLD)(1:4),CNAMPDS(KFLD)(5:),
-     &     CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
-        ELSEIF (CDTYPE.EQ.'C') THEN
-          WRITE(NULOUT,FMT='(1X, A4, A12,''/'',A7,'' : '',
-     &     3(E21.15,1X))') CNAMCDS(KFLD)(1:4),CNAMCDS(KFLD)(5:),
-     &     CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
-        ELSEIF (CDTYPE.EQ.'X') THEN
-          WRITE(NULOUT,FMT='(1X, A4, A12,''/'',A7,'' : '',
-     &     3(E21.15,1X))') CNAMXDS(KFLD)(1:4),CNAMXDS(KFLD)(5:),
-     &     CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
-        ELSE
-          CALL ABOR1('INTERNAL ERROR IN FPNORMS')
-        ENDIF
-      ENDIF
+  LLUPPER=KFPLEV >= 0
+  IF (LLUPPER) THEN
+    IF (CDTYPE == 'P'.OR.CDTYPE == 'H') THEN
+      WRITE(NULOUT,FMT='(1X, A1,I5.5,A12,''/'',A7,'' : '',&
+       &3(E21.15,1X))')&
+       &CDTYPE,KFPLEV,CNAM3DS(KFLD),CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
+    ELSE
+      WRITE(NULOUT,FMT='(1X, A1,I3.3,A12,''/'',A7,'' : '',&
+       &3(E21.15,1X))')&
+       &CDTYPE,KFPLEV,CNAM3DS(KFLD),CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
+    ENDIF
+  ELSE
+    IF (CDTYPE == '2') THEN
+      WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',&
+       &3(E21.15,1X))') CNAM2DS(KFLD),CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
+    ELSEIF (CDTYPE == 'P') THEN
+      WRITE(NULOUT,FMT='(1X, A4, A12,''/'',A7,'' : '',&
+       &3(E21.15,1X))') CNAMPDS(KFLD)(1:4),CNAMPDS(KFLD)(5:),&
+       &CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
+    ELSEIF (CDTYPE == 'C') THEN
+      WRITE(NULOUT,FMT='(1X, A4, A12,''/'',A7,'' : '',&
+       &3(E21.15,1X))') CNAMCDS(KFLD)(1:4),CNAMCDS(KFLD)(5:),&
+       &CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
+    ELSEIF (CDTYPE == 'X') THEN
+      WRITE(NULOUT,FMT='(1X, A4, A12,''/'',A7,'' : '',&
+       &3(E21.15,1X))') CNAMXDS(KFLD)(1:4),CNAMXDS(KFLD)(5:),&
+       &CFPDOM(KDOM),ZMEAN,ZMIN,ZMAX
+    ELSE
+      CALL ABOR1('INTERNAL ERROR IN FPNORMS')
+    ENDIF
+  ENDIF
 
-      ENDIF    ! KCPRINT test
+ENDIF    ! KCPRINT test
 
-      RETURN
-      END SUBROUTINE FPNORMDM
+RETURN
+END SUBROUTINE FPNORMDM
+
 

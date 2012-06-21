@@ -1,5 +1,4 @@
-      SUBROUTINE EXTPRESS(KDIM1,KDIM2,KOBS,KSET,KVNM,KCOUNT
-     &                   ,KPOS,PRESO,POROG,PSLM5)
+SUBROUTINE EXTPRESS(KDIM1,KDIM2,KOBS,KSET,KVNM,KCOUNT,KPOS,PRESO,POROG,PSLM5)
 
 !**** EXTRACT - TO EXTRACT OBSERVED PRESSURES LEVELS
 
@@ -55,41 +54,65 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LSIMUL   ,
-     &            NSTOP
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCST   , ONLY : RG
-      USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-      USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,
-     &            NCMBRIL  ,NCMOTP   ,NCMOCH   ,NCMALT   ,NCDTBP   ,
-     &            NCDTOC
-      USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMIFC1  ,
-     &            NCMOMN
-      USE YOMOBSET , ONLY : MABNOB
-      USE YOMVNMB  , ONLY : NVNUMB
-      USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
-      USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NTEMP    ,
-     &            NLDTCD   ,NTDROP   ,NROCOB   ,NPILOT   ,NLDPCD   ,
-     &            NSCATT
-      USE YOMANCS  , ONLY : RMDI
-      USE YOMLUN   , ONLY : NULOUT   ,NULERR
-      USE YOMOBS   , ONLY : LOBCLN   ,LSLREJ   ,LSLRW10  ,LSLRT2   ,
-     &            LSLRRH2  ,LHDREJ   ,LHDRW10  ,LHDRT2   ,LHDRRH2
-      USE YOMVAR   , ONLY : NUPTRA
- 
-      USE YOMCMBDY , ONLY : NCMFLG
- 
-!-----------------------------------------------------------------------
- 
-      IMPLICIT LOGICAL(L)
+#include "tsmbkind.h"
 
-      REAL PRESO(KDIM1,KDIM2)
-      INTEGER KPOS(KDIM1,KDIM2),KCOUNT(KDIM1)
-      integer ilist,lista(500)
+USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LSIMUL   ,NSTOP
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCST   , ONLY : RG
+USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
+USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMBFL   ,&
+            &NCMBRIL  ,NCMOTP   ,NCMOCH   ,NCMALT   ,NCDTBP   ,&
+            &NCDTOC
+USE YOMCMBDY , ONLY : NCMVNM   ,NCMESQN  ,NCMPPP   ,NCMIFC1  ,NCMOMN
+USE YOMOBSET , ONLY : MABNOB
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
+USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NTEMP    ,&
+            &NLDTCD   ,NTDROP   ,NROCOB   ,NPILOT   ,NLDPCD   ,&
+            &NSCATT
+USE YOMANCS  , ONLY : RMDI
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMOBS   , ONLY : LOBCLN   ,LSLREJ   ,LSLRW10  ,LSLRT2   ,&
+            &LSLRRH2  ,LHDREJ   ,LHDRW10  ,LHDRT2   ,LHDRRH2
+USE YOMVAR   , ONLY : NUPTRA
+
+USE YOMCMBDY , ONLY : NCMFLG
+
+!-----------------------------------------------------------------------
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM1
+INTEGER_M :: KDIM2
+INTEGER_M :: KOBS
+INTEGER_M :: KSET
+INTEGER_M :: KVNM
+
+!     DUMMY REAL SCALARS
+REAL_B :: POROG
+REAL_B :: PSLM5
+
+
+
+REAL_B :: PRESO(KDIM1,KDIM2)
+INTEGER_M :: KPOS(KDIM1,KDIM2),KCOUNT(KDIM1)
+INTEGER_M :: ilist,lista(500)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBODLN, ICDTYP, ICMBFL, ICMBRIL, ICMHLN,&
+             &ICMOCH, ICQFCO, ICURPO, IFLG, ime, IOBTYP, &
+             &IPOSRD, IREJECT, IRLN, ISQN, IVNM, J
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDIF, ZOROG, ZPRES, ZREJECT, ZRHLIM, ZSLLIM, ZSTHE, ZTLIM, ZUVLIM
+
 
 #include "fcobs.h"
 #include "qabitu.h"
-!
+
 !     ------------------------------------------------------------------
 
 !           1.    EXTRACT PRESSURES
@@ -98,71 +121,71 @@
 !           1.0   OBSERVATION REJECTIONS DEPENDING OF THE
 !                 HORIZONTAL INTERPOLATION
 
-      ZUVLIM = 200.
-      ZTLIM  = 200.
-      ZRHLIM = 200.
-      IF (LECMWF) THEN
-        ZSLLIM=0.0
-      ELSE
-        ZSLLIM=0.2
-      ENDIF
+ZUVLIM = 200._JPRB
+ZTLIM  = 200._JPRB
+ZRHLIM = 200._JPRB
+IF (LECMWF) THEN
+  ZSLLIM=_ZERO_
+ELSE
+  ZSLLIM=0.2_JPRB
+ENDIF
 
 !*          1.1   GET SOME INFORMATIONS
 
-      ICURPO = MOBPNT(MABNOB(KOBS,KSET))
-      ICMBFL = ROBSAR(ICURPO+NCMBFL)
-      ICMBRIL= ROBSAR(ICURPO+NCMBRIL)
-      IRLN   = ROBSAR(ICURPO+NCMRLN)
-      ICMHLN = ROBSAR(ICURPO+NCMHLN)
-      IBODLN = ROBSAR(ICURPO+NCMBLN)
+ICURPO = MOBPNT(MABNOB(KOBS,KSET))
+ICMBFL = ROBSAR(ICURPO+NCMBFL)
+ICMBRIL= ROBSAR(ICURPO+NCMBRIL)
+IRLN   = ROBSAR(ICURPO+NCMRLN)
+ICMHLN = ROBSAR(ICURPO+NCMHLN)
+IBODLN = ROBSAR(ICURPO+NCMBLN)
 
-      ZSTHE  = ROBSAR(ICURPO+NCMALT)
-      ZOROG  = POROG / RG
-      IF( LSIMUL.OR..NOT.LECMWF )    THEN
-        IF(ZSTHE.EQ.RMDI) THEN
+ZSTHE  = ROBSAR(ICURPO+NCMALT)
+ZOROG  = POROG / RG
+IF( LSIMUL.OR..NOT.LECMWF )    THEN
+  IF(ZSTHE == RMDI) THEN
 !         ROBSAR(ICURPO+NCMALT) = ZOROG
-          ZSTHE=ZOROG
-        ENDIF
-      ENDIF
+    ZSTHE=ZOROG
+  ENDIF
+ENDIF
 
-      ZDIF   = ABS(ZSTHE-ZOROG)
+ZDIF   = ABS(ZSTHE-ZOROG)
 
-      IOBTYP = ROBSAR(ICURPO+NCMOTP)
-      ICMOCH = ROBSAR(ICURPO+NCMOCH)
-      ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
+IOBTYP = ROBSAR(ICURPO+NCMOTP)
+ICMOCH = ROBSAR(ICURPO+NCMOCH)
+ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
 
 !*          1.2   LOOP OVER THE REPORT
 
 !cmeon
-      ilist=0
-      BODY_LOOP_A: DO J=ICURPO+ICMHLN,ICURPO+IRLN-1,IBODLN
+ilist=0
+BODY_LOOP_A: DO J=ICURPO+ICMHLN,ICURPO+IRLN-1,IBODLN
 
-        IF(LOBCLN)THEN
-          IFLG   = ROBSAR(J+NCMFLG)
-          ICQFCO = KBITLU(IFLG,1,1)
-          IF( ICQFCO.NE.1 ) CYCLE BODY_LOOP_A
-        ENDIF
+  IF(LOBCLN)THEN
+    IFLG   = ROBSAR(J+NCMFLG)
+    ICQFCO = KBITLU(IFLG,1,1)
+    IF( ICQFCO /= 1 ) CYCLE BODY_LOOP_A
+  ENDIF
 
-        IVNM = ROBSAR(J+NCMVNM)
-        IF(IVNM.NE.KVNM) CYCLE BODY_LOOP_A
-        ilist = ilist + 1
-        lista( ilist ) = j
-      ENDDO BODY_LOOP_A
+  IVNM = ROBSAR(J+NCMVNM)
+  IF(IVNM /= KVNM) CYCLE BODY_LOOP_A
+  ilist = ilist + 1
+  lista( ilist ) = j
+ENDDO BODY_LOOP_A
 !cmeon
-      if( ilist.ne.0 ) then
+if( ilist /= 0 ) then
 !c    BODY_LOOP: DO J=ICURPO+ICMHLN,ICURPO+IRLN-1,IBODLN
-      body_loop: do ime=1,ilist
-        j = lista(ime)
- 
-        IF(LOBCLN)THEN
-          IFLG   = ROBSAR(J+NCMFLG)
-          ICQFCO = KBITLU(IFLG,1,1)
-          IF( ICQFCO.NE.1 ) CYCLE BODY_LOOP
-        ENDIF
- 
-        IVNM = ROBSAR(J+NCMVNM)
-        IF(IVNM.NE.KVNM) CYCLE BODY_LOOP
-        ISQN = ROBSAR(J+NCMESQN)
+  body_loop: do ime=1,ilist
+    j = lista(ime)
+
+    IF(LOBCLN)THEN
+      IFLG   = ROBSAR(J+NCMFLG)
+      ICQFCO = KBITLU(IFLG,1,1)
+      IF( ICQFCO /= 1 ) CYCLE BODY_LOOP
+    ENDIF
+
+    IVNM = ROBSAR(J+NCMVNM)
+    IF(IVNM /= KVNM) CYCLE BODY_LOOP
+    ISQN = ROBSAR(J+NCMESQN)
 
 
 !*          1.2.0 CHECK OROGRAPHY MISMATCH BETWEEN TRAJ AND VAR (CONF 131)
@@ -170,171 +193,167 @@
 !                 2. TEMPERATURE LIMIT ZTLIM
 !                 3. HUMIDITY LIMIT ZRHLIM
 
-        IF(NCONF.EQ.131) THEN
-          IPOSRD=J+ICMBFL+ICMBRIL
-          IF(ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1)).EQ.RMDI)
-     &      CYCLE BODY_LOOP
-          IF (LECMWF) GO TO 126
-        ENDIF
+    IF(NCONF == 131) THEN
+      IPOSRD=J+ICMBFL+ICMBRIL
+      IF(ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1)) == RMDI)CYCLE BODY_LOOP
+      IF (LECMWF) GO TO 126
+    ENDIF
 !do not use RMDI because OMN is usually not set in conf 001
 !for SYNOP
-        IREJECT=9999999999
-        ZREJECT=IREJECT
-        IF(NCONF.EQ.1.AND.NUPTRA.GT.0.AND..NOT.LECMWF) THEN
-          IPOSRD=J+ICMBFL+ICMBRIL
-          IF(NINT(ROBSAR(J+NCMOMN)).EQ.IREJECT) CYCLE BODY_LOOP
-        ENDIF
+    IREJECT=9999999999
+    ZREJECT=IREJECT
+    IF(NCONF == 1.AND.NUPTRA > 0.AND..NOT.LECMWF) THEN
+      IPOSRD=J+ICMBFL+ICMBRIL
+      IF(NINT(ROBSAR(J+NCMOMN)) == IREJECT) CYCLE BODY_LOOP
+    ENDIF
 
 !*          1.2.1 CHECK IF U10M COMPONENT IF V10M COMPONENT FOLLOWS,
 !                 AND IF IT DOES SEE IF PRESSURE LEVEL IS SAME
 
-        IF(.NOT.LCANARI .AND. LECMWF) THEN
-          IF(IVNM.EQ.NVNUMB(56)) THEN
-            IF(INT(ROBSAR(J+IBODLN+NCMVNM)).NE.NVNUMB(57))  THEN
-              WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; V DOES NOT'',
-     &         '' FOLLOW U'')')
-              CYCLE BODY_LOOP
-            ENDIF
-            IF(ROBSAR(J+NCMPPP).NE.ROBSAR(J+IBODLN+NCMPPP)) THEN
-              WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; V LEVEL DI'',
-     &         ''FFERENT FROM U'')')
-              CYCLE BODY_LOOP
-            ENDIF
+    IF(.NOT.LCANARI .AND. LECMWF) THEN
+      IF(IVNM == NVNUMB(56)) THEN
+        IF(INT(ROBSAR(J+IBODLN+NCMVNM)) /= NVNUMB(57))  THEN
+          WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; V DOES NOT'',&
+           &'' FOLLOW U'')')
+          CYCLE BODY_LOOP
+        ENDIF
+        IF(ROBSAR(J+NCMPPP) /= ROBSAR(J+IBODLN+NCMPPP)) THEN
+          WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; V LEVEL DI'',&
+           &''FFERENT FROM U'')')
+          CYCLE BODY_LOOP
+        ENDIF
 
 !*          1.2.2 CHECK IF V COMPONENT IF U COMPONENT IS BEFORE, AND
 !                 IF IT IS SEE IF PRESSURE LEVEL IS THE SAME
 
-          ELSEIF(IVNM.EQ.NVNUMB(57))    THEN
-            IF(INT(ROBSAR(J-IBODLN+NCMVNM)).NE.NVNUMB(56))  THEN
-              WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; U DOES NOT'',
-     &                       '' COME BEFORE V'')')
-              CYCLE BODY_LOOP
-            ENDIF
-            IF(ROBSAR(J+NCMPPP).NE.ROBSAR(J-IBODLN+NCMPPP)) THEN
-              WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; U LEVEL DI'',
-     &         ''FFERENT FROM V'')')
-              CYCLE BODY_LOOP
-            ENDIF
-          ENDIF
+      ELSEIF(IVNM == NVNUMB(57))    THEN
+        IF(INT(ROBSAR(J-IBODLN+NCMVNM)) /= NVNUMB(56))  THEN
+          WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; U DOES NOT'',&
+           &'' COME BEFORE V'')')
+          CYCLE BODY_LOOP
         ENDIF
+        IF(ROBSAR(J+NCMPPP) /= ROBSAR(J-IBODLN+NCMPPP)) THEN
+          WRITE(NULOUT,'('' *** ERROR IN EXTPRESS; U LEVEL DI'',&
+           &''FFERENT FROM V'')')
+          CYCLE BODY_LOOP
+        ENDIF
+      ENDIF
+    ENDIF
 
 !*          1.2.3 CHECK SEA/LAND REJECTION
 
-        IF(LSLREJ) THEN
-          IF(LSLRW10) THEN
-            IF(IVNM.EQ.NVNUMB(56) .OR. IVNM.EQ.NVNUMB(57)) THEN
-              IF(PSLM5.GT.ZSLLIM)  THEN
-                IF (.NOT.LECMWF) THEN
-                 IPOSRD=J+ICMBFL+ICMBRIL
-                 ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                 ROBSAR(J+NCMOMN)=ZREJECT
-                ENDIF
-                CYCLE BODY_LOOP
-              ENDIF
-              IF(IOBTYP.EQ.NSYNOP) THEN
-                IF(ICDTYP.EQ.NSRSCD.OR.
-     &             ICDTYP.EQ.NATSCD    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
-              ELSEIF(IOBTYP.EQ.NTEMP ) THEN
-                IF(ICDTYP.EQ.NLDTCD.OR.
-     &             ICDTYP.EQ.NTDROP.OR.
-     &             ICDTYP.EQ.NROCOB    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
-              ELSEIF(IOBTYP.EQ.NPILOT) THEN
-                IF(ICDTYP.EQ.NLDPCD    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
-              ENDIF
+    IF(LSLREJ) THEN
+      IF(LSLRW10) THEN
+        IF(IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57)) THEN
+          IF(PSLM5 > ZSLLIM)  THEN
+            IF (.NOT.LECMWF) THEN
+              IPOSRD=J+ICMBFL+ICMBRIL
+              ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+              ROBSAR(J+NCMOMN)=ZREJECT
             ENDIF
+            CYCLE BODY_LOOP
           ENDIF
-
-          IF(LSLRT2) THEN
-            IF(IVNM.EQ.NVNUMB(10)) THEN
-              IF(PSLM5.GT.ZSLLIM) THEN
-                IF (.NOT.LECMWF) THEN
-                  IPOSRD=J+ICMBFL+ICMBRIL
-                  ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                  ROBSAR(J+NCMOMN)=ZREJECT
-                ENDIF
-                CYCLE BODY_LOOP
+          IF(IOBTYP == NSYNOP) THEN
+            IF(ICDTYP == NSRSCD.OR.ICDTYP == NATSCD    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
               ENDIF
-              IF(IOBTYP.EQ.NSYNOP)  THEN
-                IF(ICDTYP.EQ.NSRSCD.OR.
-     &             ICDTYP.EQ.NATSCD    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
-              ELSEIF(IOBTYP.EQ.NTEMP )  THEN
-                IF(ICDTYP.EQ.NLDTCD.OR.
-     &             ICDTYP.EQ.NTDROP.OR.
-     &             ICDTYP.EQ.NROCOB    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
-              ENDIF
+              CYCLE BODY_LOOP
             ENDIF
-          ENDIF
-
-          IF(LSLRRH2) THEN
-            IF(IVNM.EQ.NVNUMB( 7))   THEN
-              IF(PSLM5.GT.ZSLLIM) THEN
-                IF (.NOT.LECMWF) THEN
-                  IPOSRD=J+ICMBFL+ICMBRIL
-                  ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                  ROBSAR(J+NCMOMN)=ZREJECT
-                ENDIF
-                CYCLE BODY_LOOP
+          ELSEIF(IOBTYP == NTEMP ) THEN
+            IF(ICDTYP == NLDTCD.OR.&
+             &ICDTYP == NTDROP.OR.&
+             &ICDTYP == NROCOB    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
               ENDIF
-              IF(IOBTYP.EQ.NSYNOP)  THEN
-                IF(ICDTYP.EQ.NSRSCD.OR.
-     &             ICDTYP.EQ.NATSCD    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
-              ELSEIF(IOBTYP.EQ.NTEMP )  THEN
-                IF(ICDTYP.EQ.NLDTCD.OR.
-     &             ICDTYP.EQ.NTDROP.OR.
-     &             ICDTYP.EQ.NROCOB    ) THEN
-                  IF (.NOT.LECMWF) THEN
-                    IPOSRD=J+ICMBFL+ICMBRIL
-                    ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                    ROBSAR(J+NCMOMN)=ZREJECT
-                  ENDIF
-                  CYCLE BODY_LOOP
-                ENDIF
+              CYCLE BODY_LOOP
+            ENDIF
+          ELSEIF(IOBTYP == NPILOT) THEN
+            IF(ICDTYP == NLDPCD    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
               ENDIF
+              CYCLE BODY_LOOP
             ENDIF
           ENDIF
         ENDIF
+      ENDIF
+
+      IF(LSLRT2) THEN
+        IF(IVNM == NVNUMB(10)) THEN
+          IF(PSLM5 > ZSLLIM) THEN
+            IF (.NOT.LECMWF) THEN
+              IPOSRD=J+ICMBFL+ICMBRIL
+              ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+              ROBSAR(J+NCMOMN)=ZREJECT
+            ENDIF
+            CYCLE BODY_LOOP
+          ENDIF
+          IF(IOBTYP == NSYNOP)  THEN
+            IF(ICDTYP == NSRSCD.OR.ICDTYP == NATSCD    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
+            ENDIF
+          ELSEIF(IOBTYP == NTEMP )  THEN
+            IF(ICDTYP == NLDTCD.OR.&
+             &ICDTYP == NTDROP.OR.&
+             &ICDTYP == NROCOB    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
+
+      IF(LSLRRH2) THEN
+        IF(IVNM == NVNUMB( 7))   THEN
+          IF(PSLM5 > ZSLLIM) THEN
+            IF (.NOT.LECMWF) THEN
+              IPOSRD=J+ICMBFL+ICMBRIL
+              ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+              ROBSAR(J+NCMOMN)=ZREJECT
+            ENDIF
+            CYCLE BODY_LOOP
+          ENDIF
+          IF(IOBTYP == NSYNOP)  THEN
+            IF(ICDTYP == NSRSCD.OR.ICDTYP == NATSCD    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
+            ENDIF
+          ELSEIF(IOBTYP == NTEMP )  THEN
+            IF(ICDTYP == NLDTCD.OR.&
+             &ICDTYP == NTDROP.OR.&
+             &ICDTYP == NROCOB    ) THEN
+              IF (.NOT.LECMWF) THEN
+                IPOSRD=J+ICMBFL+ICMBRIL
+                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+                ROBSAR(J+NCMOMN)=ZREJECT
+              ENDIF
+              CYCLE BODY_LOOP
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDIF
 
 
 !*          1.2.4 CHECK OROGRAPHY MISMATCH
@@ -342,92 +361,90 @@
 !                 2. TEMPERATURE LIMIT ZTLIM
 !                 3. HUMIDITY LIMIT ZRHLIM
 
-        IF(LHDREJ.AND.(LECMWF.OR.NCONF.NE.131.OR.NSTOP.EQ.0)) THEN
-          IF(LHDRW10)      THEN
-            IF((IVNM.EQ.NVNUMB(56).OR.IVNM.EQ.NVNUMB(57)) 
-     &         .AND.(ZDIF.GT.ZUVLIM)) THEN
-              IF (.NOT.LECMWF) THEN
-                IPOSRD=J+ICMBFL+ICMBRIL
-                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                ROBSAR(J+NCMOMN)=ZREJECT
-              ENDIF
-              CYCLE BODY_LOOP
-            ENDIF
+    IF(LHDREJ.AND.(LECMWF.OR.NCONF /= 131.OR.NSTOP == 0)) THEN
+      IF(LHDRW10)      THEN
+        IF((IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57))&
+         &.AND.(ZDIF > ZUVLIM)) THEN
+          IF (.NOT.LECMWF) THEN
+            IPOSRD=J+ICMBFL+ICMBRIL
+            ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+            ROBSAR(J+NCMOMN)=ZREJECT
           ENDIF
-
-          IF(LHDRT2 )      THEN
-            IF(IVNM.EQ.NVNUMB(10).AND.ZDIF.GT.ZTLIM)   THEN
-              IF (.NOT.LECMWF) THEN
-                IPOSRD=J+ICMBFL+ICMBRIL
-                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                ROBSAR(J+NCMOMN)=ZREJECT
-              ENDIF
-              CYCLE BODY_LOOP
-            ENDIF
-          ENDIF
-
-          IF(LHDRRH2)      THEN
-            IF(IVNM.EQ.NVNUMB( 7).AND.ZDIF.GT.ZRHLIM)   THEN
-              IF (.NOT.LECMWF) THEN
-                IPOSRD=J+ICMBFL+ICMBRIL
-                ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
-                ROBSAR(J+NCMOMN)=ZREJECT
-              ENDIF
-              CYCLE BODY_LOOP
-            ENDIF
-          ENDIF
+          CYCLE BODY_LOOP
         ENDIF
+      ENDIF
+
+      IF(LHDRT2 )      THEN
+        IF(IVNM == NVNUMB(10).AND.ZDIF > ZTLIM)   THEN
+          IF (.NOT.LECMWF) THEN
+            IPOSRD=J+ICMBFL+ICMBRIL
+            ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+            ROBSAR(J+NCMOMN)=ZREJECT
+          ENDIF
+          CYCLE BODY_LOOP
+        ENDIF
+      ENDIF
+
+      IF(LHDRRH2)      THEN
+        IF(IVNM == NVNUMB( 7).AND.ZDIF > ZRHLIM)   THEN
+          IF (.NOT.LECMWF) THEN
+            IPOSRD=J+ICMBFL+ICMBRIL
+            ROBSAR(IPOSRD+NCMIFC1(NUPTRA+1))=RMDI
+            ROBSAR(J+NCMOMN)=ZREJECT
+          ENDIF
+          CYCLE BODY_LOOP
+        ENDIF
+      ENDIF
+    ENDIF
 
 !*          1.2.6 SET COUNTERS/POINTERS
 
- 126    CONTINUE
-        KCOUNT(KOBS)=KCOUNT(KOBS)+1
-        IF(KCOUNT(KOBS).GT.KDIM2) THEN
-          WRITE(NULERR,'('' *** ERROR IN EXTPRESS'')')
-          WRITE(NULERR,'('' KSET  ='',I10,'' KOBS  ='',I10)')
-     &                               KSET,KOBS
-          WRITE(NULERR,'('' KCOUNT='',I10,'' KDIM2='',I10)')
-     &                      KCOUNT(KOBS),KDIM2
-          CALL ABOR1('EXTPRESS: DIMENSION ERROR')
-        ENDIF
-        KPOS (KOBS,KCOUNT(KOBS)) = J
-        ZPRES = ROBSAR(J+NCMPPP)
+    126 CONTINUE
+    KCOUNT(KOBS)=KCOUNT(KOBS)+1
+    IF(KCOUNT(KOBS) > KDIM2) THEN
+      WRITE(NULERR,'('' *** ERROR IN EXTPRESS'')')
+      WRITE(NULERR,'('' KSET  ='',I10,'' KOBS  ='',I10)')KSET,KOBS
+      WRITE(NULERR,'('' KCOUNT='',I10,'' KDIM2='',I10)')KCOUNT(KOBS),KDIM2
+      CALL ABOR1('EXTPRESS: DIMENSION ERROR')
+    ENDIF
+    KPOS (KOBS,KCOUNT(KOBS)) = J
+    ZPRES = ROBSAR(J+NCMPPP)
 
 !*          1.2.7 IF ZERO PRESSURE, REJECT DATUM AND APPLY A DUMMY PRESSURE
 !*                FOR SCAT SET ZPRES=10 TO INDICATE 10M IN SUBSEQUENT PRINTS
 
-        IF(ZPRES.LE.0) THEN
-          IF(IOBTYP.EQ.NSCATT) THEN
-            ZPRES = 10.0
-          ELSE
-            ZPRES = 50000.
-            CALL CHDSTA(ROBSAR(ICURPO+1),IRLN,ISQN,  '  REJECT')
-            CALL CHDEVE(ROBSAR(ICURPO+1),IRLN,ISQN,ND1EVENT( 1))
-            WRITE(NULOUT,'('' WARNING: ZERO PRESSURE IN EXTPRESS '')')
-          ENDIF
-        ENDIF
-        PRESO(KOBS,KCOUNT(KOBS)) = ZPRES
+    IF(ZPRES <= 0) THEN
+      IF(IOBTYP == NSCATT) THEN
+        ZPRES = 10.0_JPRB
+      ELSE
+        ZPRES = 50000._JPRB
+        CALL CHDSTA(ROBSAR(ICURPO+1),IRLN,ISQN,  '  REJECT')
+        CALL CHDEVE(ROBSAR(ICURPO+1),IRLN,ISQN,ND1EVENT( 1))
+        WRITE(NULOUT,'('' WARNING: ZERO PRESSURE IN EXTPRESS '')')
+      ENDIF
+    ENDIF
+    PRESO(KOBS,KCOUNT(KOBS)) = ZPRES
 
-      ENDDO BODY_LOOP
+  ENDDO BODY_LOOP
 !cmeon
-      endif
+endif
 
 !*          1.3   CHECK THAT WE HAVE TWO AMBIGUOUS SCAT WINDS
 
-      IF(IOBTYP.EQ.NSCATT) THEN
-        IF(KCOUNT(KOBS).NE.2 .AND. KCOUNT(KOBS).NE.0) THEN
-          IF (NPRINTLEV.GE.1)
-     &     WRITE(NULOUT,'('' WARNING: NOT 2 AMBIGUOUS SCAT WINDS! '')')
-          CALL CHRSTA(ROBSAR(ICURPO+1),IRLN,  '  REJECT')
-          CALL CHREVE(ROBSAR(ICURPO+1),IRLN,NR1EVENT( 3))
-          KCOUNT(KOBS)=0
-        ENDIF
-      ENDIF
+IF(IOBTYP == NSCATT) THEN
+  IF(KCOUNT(KOBS) /= 2.AND. KCOUNT(KOBS) /= 0) THEN
+    IF (NPRINTLEV >= 1)&
+     &WRITE(NULOUT,'('' WARNING: NOT 2 AMBIGUOUS SCAT WINDS! '')')
+    CALL CHRSTA(ROBSAR(ICURPO+1),IRLN,  '  REJECT')
+    CALL CHREVE(ROBSAR(ICURPO+1),IRLN,NR1EVENT( 3))
+    KCOUNT(KOBS)=0
+  ENDIF
+ENDIF
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE EXTPRESS
+RETURN
+END SUBROUTINE EXTPRESS

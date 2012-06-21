@@ -1,5 +1,4 @@
-      SUBROUTINE IOWRITE(KFILETYP,KUNIT,CDUNIT,PBUFER,KBUFLIN,
-     &                   KBUFLOUT,KUNITS)
+SUBROUTINE IOWRITE(KFILETYP,KUNIT,CDUNIT,PBUFER,KBUFLIN,KBUFLOUT,KUNITS)
 
 !**** SUBROUTINE IOWRITE - WRITE HAT ROUTINE
 
@@ -47,20 +46,34 @@
 !-----------------------------------------------------------------------
 
 
-      USE COMRUN   , ONLY : LMPP
-      USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,
-     &                      lnewcmaio, lnewbufrio,
-     &                      lsyncwrite, nsynclim
-      USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*(*)
-     & CDUNIT
+USE COMRUN   , ONLY : LMPP
+USE YOMIOD   , ONLY : LBUFERIO ,NOUT     ,NFILETYP,&
+                      &lnewcmaio, lnewbufrio,&
+                      &lsyncwrite, nsynclim
+USE YOMNUMC  , ONLY : NOBYTES  ,NCMBYTES
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFLIN
+INTEGER_M :: KBUFLOUT
+INTEGER_M :: KFILETYP
+INTEGER_M :: KUNIT
+INTEGER_M :: KUNITS
+
+CHARACTER*(*)CDUNIT
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & PBUFER(KBUFLIN)
+REAL_B ::PBUFER(KBUFLIN)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLIN, IRET, iretlock, JW
+
 !*
 !-----------------------------------------------------------------------
 
@@ -68,7 +81,7 @@
 !        0.       LOCAL PRESET
 !                 ------------
 
-      IBUFLIN = KBUFLIN
+IBUFLIN = KBUFLIN
 
 !*
 !-----------------------------------------------------------------------
@@ -77,11 +90,11 @@
 !        1.       WRITE OUT ORDINARY FILE
 !                 -----------------------
 
-      IF(KFILETYP.EQ.NFILETYP( 2))            THEN
+IF(KFILETYP == NFILETYP( 2))            THEN
 !        CALL WRITES (KUNIT,PBUFER,IBUFLIN)
 !        CALL CHECKIO(KUNIT,KUNITS)
-        WRITE(KUNIT) (PBUFER(JW),JW=1,IBUFLIN)
-        KUNITS = -1
+  WRITE(KUNIT) (PBUFER(JW),JW=1,IBUFLIN)
+  KUNITS = -1
 !*
 !-----------------------------------------------------------------------
 
@@ -94,16 +107,16 @@
 !                  1.>=0 = NO. OF BYTES WRITTEN
 !                  2. -1 = ERROR IN WRITING TO THE FILE
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 3))       THEN
+ELSEIF(KFILETYP == NFILETYP( 3))       THEN
 
 !*          2.1   WRITE OUT USING BUFFER OUT
 !                 BUFFER OUT (FULL RECORD WRITE MODE) RETURN CODES:
 !                  1. -1 = WRITE OK
 !                  2.  2 = UNRECOVERED ERROR OCCURED  
 
-        IF(LBUFERIO)                       THEN
-          CALL WRITES (KUNIT,PBUFER,IBUFLIN)
-          CALL CHECKIO(KUNIT,KUNITS)
+  IF(LBUFERIO)                       THEN
+    CALL WRITES (KUNIT,PBUFER,IBUFLIN)
+    CALL CHECKIO(KUNIT,KUNITS)
 
 !*          2.2   WRITE OUT USING PBWRITE (UNIT STATUS CODES ARE
 !                 CONVERTED TO LOOK LIKE BUFFER OUT ONES)
@@ -111,39 +124,39 @@
 !                  1.>=0 = NO. OF BYTES WRITTEN
 !                  2. -1 = ERROR IN WRITING TO THE FILE
 
-        ELSE
-          IBUFLIN  = IBUFLIN * NOBYTES
-          IRET    = 0  
+  ELSE
+    IBUFLIN  = IBUFLIN * NOBYTES
+    IRET    = 0
 
-          if (lmpp.and.lsyncwrite.and.
-     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
-          CALL PBWRITE(KUNIT,PBUFER,IBUFLIN,IRET)
-          if (lmpp.and.lsyncwrite.and.
-     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
-          
-          IF(IRET.LT.0)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')  
-            WRITE(NOUT,'('' COULD NOT WRITE BUFR FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            WRITE(NOUT,'('' LENGTH     : '',I10)') IBUFLIN
-            CALL ENDRUN
-          ELSE
-            KBUFLOUT = IRET 
-            IF(IBUFLIN.NE.KBUFLOUT)                 THEN
-              WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')  
-              WRITE(NOUT,'('' FEWER ELEMENTS WRITTEN'')')
-              WRITE(NOUT,'('' IBUFLIN    : '',I10)') IBUFLIN
-              WRITE(NOUT,'('' KBUFLOUT   : '',I10)') KBUFLOUT
-              WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-              WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-              CALL ENDRUN
-            ENDIF
-          ENDIF
-          KBUFLOUT = KBUFLOUT / NOBYTES
-          KUNITS  = -1
-        ENDIF
+    if (lmpp.and.lsyncwrite.and.&
+     &IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
+    CALL PBWRITE(KUNIT,PBUFER,IBUFLIN,IRET)
+    if (lmpp.and.lsyncwrite.and.&
+     &IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+
+    IF(IRET < 0)                      THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')
+      WRITE(NOUT,'('' COULD NOT WRITE BUFR FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      WRITE(NOUT,'('' LENGTH     : '',I10)') IBUFLIN
+      CALL ABOR1('SUBROUTINE IOWRITE')
+    ELSE
+      KBUFLOUT = IRET
+      IF(IBUFLIN /= KBUFLOUT)                 THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')
+        WRITE(NOUT,'('' FEWER ELEMENTS WRITTEN'')')
+        WRITE(NOUT,'('' IBUFLIN    : '',I10)') IBUFLIN
+        WRITE(NOUT,'('' KBUFLOUT   : '',I10)') KBUFLOUT
+        WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+        WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+        CALL ABOR1('SUBROUTINE IOWRITE')
+      ENDIF
+    ENDIF
+    KBUFLOUT = KBUFLOUT / NOBYTES
+    KUNITS  = -1
+  ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -156,15 +169,15 @@
 !                  1.>=0 = NO. OF BYTES WRITTEN
 !                  2. -1 = ERROR IN WRITING TO THE FILE
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 4))       THEN
+ELSEIF(KFILETYP == NFILETYP( 4))       THEN
 
 !*          3.0   IEEE STRUCTURE CONVERSION
 
 #ifdef YCRAY
-        IEGLEN = IBUFLIN
-        IF(LIEEEOUT)      THEN
-          CALL CRAY2IEG(8,IEGLEN,PBUFER,0,PBUFER,1)  
-        ENDIF  
+  IEGLEN = IBUFLIN
+  IF(LIEEEOUT)      THEN
+    CALL CRAY2IEG(8,IEGLEN,PBUFER,0,PBUFER,1)
+  ENDIF
 #endif
 
 !*          3.1   WRITE OUT USING BUFFER OUT
@@ -172,9 +185,9 @@
 !                  1. -1 = WRITE OK
 !                  2.  2 = UNRECOVERED ERROR OCCURED  
 
-        IF(LBUFERIO)                       THEN
-          CALL WRITES (KUNIT,PBUFER,IBUFLIN)
-          CALL CHECKIO(KUNIT,KUNITS)
+  IF(LBUFERIO)                       THEN
+    CALL WRITES (KUNIT,PBUFER,IBUFLIN)
+    CALL CHECKIO(KUNIT,KUNITS)
 
 !*          3.2   WRITE OUT USING PBWRITE (UNIT STATUS CODES ARE
 !                 CONVERTED TO LOOK LIKE BUFFER OUT ONES)
@@ -182,57 +195,57 @@
 !                  1.>=0 = NO. OF BYTES WRITTEN
 !                  2. -1 = ERROR IN WRITING TO THE FILE
 
-        ELSE
-          IRET    = 0  
+  ELSE
+    IRET    = 0
 
-          if (lmpp.and.lsyncwrite .and. 
-     &        IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
-          if (lnewcmaio) then
-             IBUFLIN  = IBUFLIN
-             CALL cma_write(KUNIT,PBUFER,IBUFLIN,IRET)
-          else
+    if (lmpp.and.lsyncwrite .and.&
+     &IBUFLIN > nsynclim) call mpe_lock  (0, iretlock)
+    if (lnewcmaio) then
+      IBUFLIN  = IBUFLIN
+      CALL cma_write(KUNIT,PBUFER,IBUFLIN,IRET)
+    else
 !            IBUFLIN  = IBUFLIN * NOBYTES
-             IBUFLIN  = IBUFLIN * NCMBYTES
-             CALL PBWRITE(KUNIT,PBUFER,IBUFLIN,IRET)
-          endif
-          if (lmpp.and.lsyncwrite .and. 
-     &        IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
+      IBUFLIN  = IBUFLIN * NCMBYTES
+      CALL PBWRITE(KUNIT,PBUFER,IBUFLIN,IRET)
+    endif
+    if (lmpp.and.lsyncwrite .and.&
+     &IBUFLIN > nsynclim) call mpe_unlock(0, iretlock)
 
-          IF(IRET.LT.0)                      THEN
-            WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')  
-            WRITE(NOUT,'('' COULD NOT WRITE CMA FILE'')')
-            WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
-            WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-            WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-            WRITE(NOUT,'('' LENGTH     : '',I10)') IBUFLIN
-            CALL ENDRUN
-          ELSE
-            KBUFLOUT = IRET 
-            IF(IBUFLIN.NE.KBUFLOUT)                 THEN
-              WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')  
-              WRITE(NOUT,'('' FEWER ELEMENTS WRITTEN'')')
-              WRITE(NOUT,'('' IBUFLIN    : '',I10)') IBUFLIN
-              WRITE(NOUT,'('' KBUFLOUT   : '',I10)') KBUFLOUT
-              WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
-              WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
-              CALL ENDRUN
-            ENDIF
-          ENDIF
+    IF(IRET < 0)                      THEN
+      WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')
+      WRITE(NOUT,'('' COULD NOT WRITE CMA FILE'')')
+      WRITE(NOUT,'('' RETURN CODE: '',I10)') IRET
+      WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+      WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+      WRITE(NOUT,'('' LENGTH     : '',I10)') IBUFLIN
+      CALL ABOR1('SUBROUTINE IOWRITE')
+    ELSE
+      KBUFLOUT = IRET
+      IF(IBUFLIN /= KBUFLOUT)                 THEN
+        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')
+        WRITE(NOUT,'('' FEWER ELEMENTS WRITTEN'')')
+        WRITE(NOUT,'('' IBUFLIN    : '',I10)') IBUFLIN
+        WRITE(NOUT,'('' KBUFLOUT   : '',I10)') KBUFLOUT
+        WRITE(NOUT,'('' FILE UNIT  : '',I10)') KUNIT
+        WRITE(NOUT,'('' FILE NAME  : '',A)')   CDUNIT
+        CALL ABOR1('SUBROUTINE IOWRITE')
+      ENDIF
+    ENDIF
 !           KBUFLOUT = KBUFLOUT / NOBYTES
-          if (lnewcmaio) then
-             KBUFLOUT = KBUFLOUT
-          else
-             KBUFLOUT = KBUFLOUT / NCMBYTES
-          endif
-          KUNITS  = -1
-        ENDIF
+    if (lnewcmaio) then
+      KBUFLOUT = KBUFLOUT
+    else
+      KBUFLOUT = KBUFLOUT / NCMBYTES
+    endif
+    KUNITS  = -1
+  ENDIF
 
 !*          3.3   IEEE STRUCTURE RECONVERSION
 
 #ifdef YCRAY
-        IF(LIEEEOUT)      THEN
-          CALL IEG2CRAY(8,IEGLEN,PBUFER,0,PBUFER,1)  
-        ENDIF  
+  IF(LIEEEOUT)      THEN
+    CALL IEG2CRAY(8,IEGLEN,PBUFER,0,PBUFER,1)
+  ENDIF
 #endif
 !*
 !-----------------------------------------------------------------------
@@ -240,24 +253,24 @@
 !        4.       FORMATED FORTRAN FILE
 !                 ---------------------
 
-      ELSEIF(KFILETYP.EQ.NFILETYP( 6))       THEN
-        WRITE(KUNIT,*) (PBUFER(JW),JW=1,KBUFLIN)
+ELSEIF(KFILETYP == NFILETYP( 6))       THEN
+  WRITE(KUNIT,*) (PBUFER(JW),JW=1,KBUFLIN)
 !*
 !-----------------------------------------------------------------------
 
 !        5.       UNKNOWN FILE TYPE
 !                 -----------------
 
-      ELSE
-        WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')  
-        WRITE(NOUT,'('' NOT KNOWN FILE TYPE;'',I10)') KFILETYP
-        CALL ENDRUN
-      ENDIF
+ELSE
+  WRITE(NOUT,'(''0ERROR IN SUBROUTINE IOWRITE'')')
+  WRITE(NOUT,'('' NOT KNOWN FILE TYPE;'',I10)') KFILETYP
+  CALL ABOR1('SUBROUTINE IOWRITE')
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        6.       RETURN
 !                 ------
 
-      RETURN
-      END SUBROUTINE IOWRITE
+RETURN
+END SUBROUTINE IOWRITE

@@ -1,4 +1,4 @@
-      SUBROUTINE CAD1
+SUBROUTINE CAD1
 
 !**** *CAD1*  - Controls the job to test adjoint at level 1.
 
@@ -39,9 +39,13 @@
 !        Original : 87-10-15
 !     ------------------------------------------------------------------
 
-      USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
+
+
+IMPLICIT NONE
+
 
 
 !     ------------------------------------------------------------------
@@ -49,17 +53,17 @@
 !*       1.    Initialize YOMCT1.
 !              ------------------
 
-      CALL SU1YOM
-      N1POS=0
-      N1GDI=0
-      N1SDI=1
+CALL SU1YOM
+N1POS=0
+N1GDI=0
+N1SDI=1
 !      ------------------------------------------------------------------
 
 !*       2.    Call level 2 control routine.
 !              -----------------------------
 
-      CALL TESADJ
+CALL TESADJ
 !      ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CAD1
+RETURN
+END SUBROUTINE CAD1

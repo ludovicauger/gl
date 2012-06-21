@@ -1,8 +1,10 @@
-      SUBROUTINE REORDAD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)
+SUBROUTINE REORDAD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)
 
 
-      USE YOMDIM   , ONLY : NCMAX    ,NCPEC2
-      USE YOMLAP   , ONLY : NACM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NCMAX    ,NCPEC2
+USE YOMLAP   , ONLY : NACM0
 
 #ifdef DOC
 
@@ -49,10 +51,22 @@
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PVOR(NCPEC2),PDIV(NCPEC2),PHGT(NCPEC2)
-      REAL PVORA(2*(NCMAX+1-KM)),PDIVA(2*(NCMAX+1-KM))
-      REAL PHGTA(2*(NCMAX+1-KM))
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIR
+INTEGER_M :: KM
+
+
+REAL_B :: PVOR(NCPEC2),PDIV(NCPEC2),PHGT(NCPEC2)
+REAL_B :: PVORA(2*(NCMAX+1-KM)),PDIVA(2*(NCMAX+1-KM))
+REAL_B :: PHGTA(2*(NCMAX+1-KM))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IMPVAL, INM, IREVAL, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -60,30 +74,30 @@
 !              -----------------------------------------
 
 
-      IF (KDIR.EQ.1) THEN
-        IF(KM.NE.0) THEN
+IF (KDIR == 1) THEN
+  IF(KM /= 0) THEN
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JN=KM,NCMAX
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            INM=NACM0(KM)+(JN-KM)*2
-            PVOR(INM)   = PVORA(IREVAL)
-            PVOR(INM+1) = PVORA(IMPVAL)
-            PDIV(INM)   = PDIVA(IREVAL)
-            PDIV(INM+1) = PDIVA(IMPVAL)
-            PHGT(INM)   = PHGTA(IREVAL)
-            PHGT(INM+1) = PHGTA(IMPVAL)
-          ENDDO
-        ELSE
-          DO JN=KM,NCMAX
-            IREVAL=JN+1-KM
-            INM=NACM0(KM)+(JN-KM)*2
-            PVOR(INM) = PVORA(IREVAL)
-            PDIV(INM) = PDIVA(IREVAL)
-            PHGT(INM) = PHGTA(IREVAL)
-          ENDDO
-        ENDIF
+    DO JN=KM,NCMAX
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      INM=NACM0(KM)+(JN-KM)*2
+      PVOR(INM)   = PVORA(IREVAL)
+      PVOR(INM+1) = PVORA(IMPVAL)
+      PDIV(INM)   = PDIVA(IREVAL)
+      PDIV(INM+1) = PDIVA(IMPVAL)
+      PHGT(INM)   = PHGTA(IREVAL)
+      PHGT(INM+1) = PHGTA(IMPVAL)
+    ENDDO
+  ELSE
+    DO JN=KM,NCMAX
+      IREVAL=JN+1-KM
+      INM=NACM0(KM)+(JN-KM)*2
+      PVOR(INM) = PVORA(IREVAL)
+      PDIV(INM) = PDIVA(IREVAL)
+      PHGT(INM) = PHGTA(IREVAL)
+    ENDDO
+  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -91,32 +105,33 @@
 !                 ----------------------------------------
 
 
-      ELSEIF (KDIR.EQ.-1) THEN
-        IF(KM.NE.0) THEN
-          DO JN=KM,NCMAX
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            INM=NACM0(KM)+(JN-KM)*2
-            PVORA(IREVAL) = PVOR(INM)
-            PVORA(IMPVAL) = PVOR(INM+1)
-            PDIVA(IREVAL) = PDIV(INM)
-            PDIVA(IMPVAL) = PDIV(INM+1)
-            PHGTA(IREVAL) = PHGT(INM)
-            PHGTA(IMPVAL) = PHGT(INM+1)
-          ENDDO
-        ELSE
-          DO JN=KM,NCMAX
-            IREVAL=JN+1-KM
-            INM=NACM0(KM)+(JN-KM)*2
-            PVORA(IREVAL) = PVOR(INM)
-            PDIVA(IREVAL) = PDIV(INM)
-            PHGTA(IREVAL) = PHGT(INM)
-          ENDDO
-        ENDIF
-      ENDIF
+ELSEIF (KDIR == -1) THEN
+  IF(KM /= 0) THEN
+    DO JN=KM,NCMAX
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      INM=NACM0(KM)+(JN-KM)*2
+      PVORA(IREVAL) = PVOR(INM)
+      PVORA(IMPVAL) = PVOR(INM+1)
+      PDIVA(IREVAL) = PDIV(INM)
+      PDIVA(IMPVAL) = PDIV(INM+1)
+      PHGTA(IREVAL) = PHGT(INM)
+      PHGTA(IMPVAL) = PHGT(INM+1)
+    ENDDO
+  ELSE
+    DO JN=KM,NCMAX
+      IREVAL=JN+1-KM
+      INM=NACM0(KM)+(JN-KM)*2
+      PVORA(IREVAL) = PVOR(INM)
+      PDIVA(IREVAL) = PDIV(INM)
+      PHGTA(IREVAL) = PHGT(INM)
+    ENDDO
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE REORDAD
+RETURN
+END SUBROUTINE REORDAD
+
 

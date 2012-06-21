@@ -1,12 +1,16 @@
-      MODULE YOMFPGIND
+MODULE YOMFPGIND
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
-   
-      INTEGER,ALLOCATABLE:: NFPRGPNUM(:)
-      INTEGER,ALLOCATABLE:: NFPRGPIND(:,:)
-!                                                                              
+
+INTEGER_M,ALLOCATABLE:: NFPRGPNUM(:)
+INTEGER_M,ALLOCATABLE:: NFPRGPIND(:,:)
+
 !     ------------------------------------------------------------------      
-      END MODULE YOMFPGIND
+END MODULE YOMFPGIND

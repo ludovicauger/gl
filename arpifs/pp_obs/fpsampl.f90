@@ -1,5 +1,5 @@
-      SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,
-     & KFLDOFF,KFLDBUF,PBUF,PROW,PW,KL0,KW,LDONE,LDSAMPL)
+SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
+ &KFLDOFF,KFLDBUF,PBUF,PROW,PW,KL0,KW,LDONE,LDSAMPL)
 
 
 #ifdef DOC
@@ -78,16 +78,20 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      INTEGER, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
-      INTEGER, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
-      INTEGER, INTENT(IN) :: KL0(KFPROMA,KW+1)
-      REAL,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
-      LOGICAL, INTENT(IN) :: LDONE(KFIELDS)
+#include "tsmbkind.h"
 
-      REAL,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
-      LOGICAL, INTENT(OUT) :: LDSAMPL(KFIELDS)
+IMPLICIT NONE
+
+
+INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
+INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
+INTEGER_M, INTENT(IN) :: KL0(KFPROMA,KW+1)
+REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
+LOGICAL, INTENT(IN) :: LDONE(KFIELDS)
+
+REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+LOGICAL, INTENT(OUT) :: LDSAMPL(KFIELDS)
 
 !     IDER   : number of "boxes" for each field (for derivatives)
 !     LLMISS : .TRUE. for "missing point" esoteric option
@@ -95,67 +99,71 @@
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
 !              nearest point
 
-      LOGICAL LLMISS(KFIELDS), LLMONO(KFIELDS), LLMNMX(KFIELDS)
+LOGICAL LLMISS(KFIELDS), LLMONO(KFIELDS), LLMNMX(KFIELDS)
 
-      INTEGER IBOX(KFPROMA), IDER(KFIELDS)
+INTEGER_M :: IBOX(KFPROMA), IDER(KFIELDS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADD, JF, JFLD, JI
+
 
 !     ------------------------------------------------------------------
 
 !*    1. BUFFER TRANSFER OR ACTUAL SAMPLING
 !        ----------------------------------
 
-      IF (KW.EQ.0) THEN
+IF (KW == 0) THEN
 
 !       Buffer copy of all fields
-        DO JF = 1, KFIELDS
-          IF (.NOT.LDONE(JF)) THEN
-            IADD=KFLDOFF*(JF-1)
-            DO JI=KGPST,KGPEND
-              PROW(JI,JF)=PBUF(KL0(JI,1)+IADD)
-            ENDDO
-          ENDIF
-        ENDDO
+  DO JF = 1, KFIELDS
+    IF (.NOT.LDONE(JF)) THEN
+      IADD=KFLDOFF*(JF-1)
+      DO JI=KGPST,KGPEND
+        PROW(JI,JF)=PBUF(KL0(JI,1)+IADD)
+      ENDDO
+    ENDIF
+  ENDDO
 
-      ELSE
+ELSE
 
 !       No interpolations => :  
-        IDER(:)=1
-        IBOX(:)=1
-        LLMISS(:)=.FALSE.
-        LLMONO(:)=.FALSE.
+  IDER(:)=1
+  IBOX(:)=1
+  LLMISS(:)=.FALSE.
+  LLMONO(:)=.FALSE.
 
 !       Search for the nearest point in all cases : 
-        LLMNMX(:)=.TRUE.
-        IF (KW.EQ.3) THEN
+  LLMNMX(:)=.TRUE.
+  IF (KW == 3) THEN
 ! temporarily ; later the setup should be so that KW=1
-          CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,
-     &     KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,LLMONO,IBOX,KL0,PW,
-     &     LDONE,PBUF,PROW)        
-        ELSEIF(KW.EQ.1) THEN
-          CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,
-     &     KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,
-     &     PROW)
-        ELSE
-          CALL ABOR1('FPSAMPL : INTERNAL ERROR ON KW')
-        ENDIF
+    CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
+     &KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,LLMONO,IBOX,KL0,PW,&
+     &LDONE,PBUF,PROW)        
+  ELSEIF(KW == 1) THEN
+    CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
+     &KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,&
+     &PROW)
+  ELSE
+    CALL ABOR1('FPSAMPL : INTERNAL ERROR ON KW')
+  ENDIF
 
-      ENDIF
+ENDIF
 
 
 !*    2. CONTROL
 !        -------
 
 !     Set to zero remaining fields for security (useful ?)
-      IF (KFLDROW.GT.KFIELDS) THEN
-        PROW(KGPST:KGPEND,KFIELDS+1:KFLDROW)=0.
-      ENDIF
+IF (KFLDROW > KFIELDS) THEN
+  PROW(KGPST:KGPEND,KFIELDS+1:KFLDROW)=_ZERO_
+ENDIF
 
 !     Signal sampling has been done
-      DO JFLD=1,KFIELDS
-        LDSAMPL(JFLD)=.NOT.LDONE(JFLD)
-      ENDDO
+DO JFLD=1,KFIELDS
+  LDSAMPL(JFLD)=.NOT.LDONE(JFLD)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE FPSAMPL
+RETURN
+END SUBROUTINE FPSAMPL

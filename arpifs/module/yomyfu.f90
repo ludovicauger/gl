@@ -1,10 +1,14 @@
-      MODULE YOMYFU
+MODULE YOMYFU
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------
 
 !*    DIAGNOSTICS DE FLUX INSTANTANES
 
-      END MODULE YOMYFU
+END MODULE YOMYFU

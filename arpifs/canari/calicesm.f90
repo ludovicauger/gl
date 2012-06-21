@@ -1,4 +1,4 @@
-      SUBROUTINE CALICESM
+SUBROUTINE CALICESM
 !****--------------------------------------------------------------------------
 !****   CALICESM : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE ET ALIMENTATION
 !****   --------   DU FICHIER POUR L'ASSIMILATION DES STATISTIQUES.
@@ -6,14 +6,16 @@
 !****    Auteurs :      P. MOLL et F. TAILLEFER    16/11/92
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
-      USE YOMLUN   , ONLY : NULOUT   ,NULASS
-      USE YOMLAP   , ONLY : NSPINDX
-      USE QACTEX   , ONLY : LAEUVT   ,LAEKAL
-      USE QASSET   , ONLY : ESIG
-      USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSEFRE   ,NSPEC2
+USE YOMCT0   , ONLY : LELAM
+USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
+USE YOMLUN   , ONLY : NULOUT   ,NULASS
+USE YOMLAP   , ONLY : NSPINDX
+USE QACTEX   , ONLY : LAEUVT   ,LAEKAL
+USE QASSET   , ONLY : ESIG
+USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
 #ifdef DOC
 !* BUT : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE POUR PHI ET HU (SI ELLES
@@ -50,27 +52,33 @@
 !*         D. Giard    : 97-12-15 , call to EREESPESM
 !****--------------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL ZCH1(NBDYSZ,NFLEVG), ZECH1(NSEFRE)
-      REAL ZCH2(NBDYSZ,NFLEVG), ZECH2(NSEFRE)
-      REAL ZSCH1(NFLSUR,NSEFRE), ZSCH2(NFLSUR,NSEFRE)
-      REAL ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
+IMPLICIT NONE
+
+
+REAL_B :: ZCH1(NBDYSZ,NFLEVG), ZECH1(NSEFRE)
+REAL_B :: ZCH2(NBDYSZ,NFLEVG), ZECH2(NSEFRE)
+REAL_B :: ZSCH1(NFLSUR,NSEFRE), ZSCH2(NFLSUR,NSEFRE)
+REAL_B :: ZICH1(NFLSUR,NSPEC2), ZICH2(NFLSUR,NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IREP, JLEV, JN, JNSP, JPG
+
 
 !**----------------------------------------------------------------------------
 !**   1.    Calcul de sigma PHI.
 !**         -------------------
 
-      IF ( .NOT. LAEUVT ) THEN
-        RSGPHI(:,:)=ESIG(1:NFLEVG,:)
-      ENDIF
+IF ( .NOT. LAEUVT ) THEN
+  RSGPHI(:,:)=ESIG(1:NFLEVG,:)
+ENDIF
 
 !**----------------------------------------------------------------------------
 !**   2.    Calcul de sigma Humidite.
 !**         ------------------------
 
 !     IF ( .NOT. LAEHUM ) THEN
-        RSGHUM(:,:)=ESIG(NFLEVG+1:2*NFLEVG,:)
+RSGHUM(:,:)=ESIG(NFLEVG+1:2*NFLEVG,:)
 !     ENDIF
 
 !**----------------------------------------------------------------------------
@@ -79,51 +87,51 @@
 
 !*    3.1.  Passage des champs d'ecart-type dans l'espace spectral
 
-      DO JN = 1 , NFLEVG
-        DO JPG = 1 , NBDYSZ
-          ZCH1(JPG,JN)=RSGPHI(JN,JPG)
-          ZCH2(JPG,JN)=RSGHUM(JN,JPG)
-        ENDDO
-      ENDDO
+DO JN = 1 , NFLEVG
+  DO JPG = 1 , NBDYSZ
+    ZCH1(JPG,JN)=RSGPHI(JN,JPG)
+    ZCH2(JPG,JN)=RSGHUM(JN,JPG)
+  ENDDO
+ENDDO
 
-      IF ( .NOT. LELAM ) THEN
-        CALL REESPESM(NFLSUR,NFLEVG,ZICH1,ZCH1)
-        CALL REESPESM(NFLSUR,NFLEVG,ZICH2,ZCH2)
-        DO JN = 1 , NFLEVG
-          DO JNSP = 1 , NSEFRE
-            ZSCH1(JN,JNSP) = ZICH1(JN,NSPINDX(JNSP))
-            ZSCH2(JN,JNSP) = ZICH2(JN,NSPINDX(JNSP))
-          ENDDO
-        ENDDO
-      ELSE
-        CALL EREESPESM(NFLSUR,NFLEVG,ZSCH1,ZCH1)
-        CALL EREESPESM(NFLSUR,NFLEVG,ZSCH2,ZCH2)
-      ENDIF
+IF ( .NOT. LELAM ) THEN
+  CALL REESPESM(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL REESPESM(NFLSUR,NFLEVG,ZICH2,ZCH2)
+  DO JN = 1 , NFLEVG
+    DO JNSP = 1 , NSEFRE
+      ZSCH1(JN,JNSP) = ZICH1(JN,NSPINDX(JNSP))
+      ZSCH2(JN,JNSP) = ZICH2(JN,NSPINDX(JNSP))
+    ENDDO
+  ENDDO
+ELSE
+  CALL EREESPESM(NFLSUR,NFLEVG,ZSCH1,ZCH1)
+  CALL EREESPESM(NFLSUR,NFLEVG,ZSCH2,ZCH2)
+ENDIF
 
 !*    3.2.  Alimentation fichier
 
-      WRITE(NULOUT,'('' --> alimentation par ecart-types''
-     &               ,'' d erreur d analyse'')')
+WRITE(NULOUT,'('' --> alimentation par ecart-types''&
+               &,'' d erreur d analyse'')')
 
-      DO JLEV = 1 , NFLEVG
+DO JLEV = 1 , NFLEVG
 
-        DO JNSP = 1 , NSEFRE
-          ZECH1(JNSP)=ZSCH1(JLEV,JNSP)
-          ZECH2(JNSP)=ZSCH2(JLEV,JNSP)
-        ENDDO
+  DO JNSP = 1 , NSEFRE
+    ZECH1(JNSP)=ZSCH1(JLEV,JNSP)
+    ZECH2(JNSP)=ZSCH2(JLEV,JNSP)
+  ENDDO
 
-        CALL FAIENC(IREP,NULASS,'S',JLEV,'ETAPHI',ZECH1,.TRUE.)
-        CALL FAIENC(IREP,NULASS,'S',JLEV,'ETAHU',ZECH2,.TRUE.)
+  CALL FAIENC(IREP,NULASS,'S',JLEV,'ETAPHI',ZECH1,.TRUE.)
+  CALL FAIENC(IREP,NULASS,'S',JLEV,'ETAHU',ZECH2,.TRUE.)
 
-      ENDDO
+ENDDO
 
 !**----------------------------------------------------------------------------
 !**   4.    Recuperation ecart-types pour previsibilite.
 !**         -------------------------------------------
 !**            (ecriture prealable de RCAPER (Modif de Y.Bouteloup))
 
-      IF (LAEKAL) CALL SUPMP0
+IF (LAEKAL) CALL SUPMP0
 
 !**----------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE CALICESM
+RETURN
+END SUBROUTINE CALICESM

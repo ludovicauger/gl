@@ -1,4 +1,4 @@
-      SUBROUTINE ctor(cDChar_v, Preal_v, Kl)
+SUBROUTINE ctor(cDChar_v, Preal_v, Kl)
 
 !**** SUBROUTINE ctor - To convert from CHAR to 64-bit REAL
 
@@ -19,16 +19,21 @@
 
 !-----------------------------------------------------------------------        
 
-      implicit none
-      integer Kl
-!-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      real    Preal_v(Kl)
-      character(len=*) cDChar_v
 
-      integer j
-      do j=1,Kl
-        Preal_v(j) = ichar(cdChar_v(j:j))
-      enddo
-      END SUBROUTINE ctor
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+INTEGER_M :: Kl
+!-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
+REAL_B ::    Preal_v(Kl)
+character(len=*) cDChar_v
+
+INTEGER_M :: j
+do j=1,Kl
+  Preal_v(j) = ichar(cdChar_v(j:j))
+enddo
+END SUBROUTINE ctor
+
 
 

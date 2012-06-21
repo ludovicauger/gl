@@ -1,14 +1,18 @@
-      MODULE YOMMPP
-      IMPLICIT NONE
+MODULE YOMMPP
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !-- In the following default = 0 means : assume *PARALLEL* execution
-      integer, save :: nonparallel = 0
+INTEGER_M, save :: nonparallel = 0
 
-      integer, save ::  myproc = 1
-      integer, save ::  nproc  = 1
-      integer, save ::  communicator = 0
-      integer, save ::  nprocA = 1
-      integer, save ::  nprocB = 1
-      logical, save ::  L_suiod_called = .FALSE.
+INTEGER_M, save ::  myproc = 1
+INTEGER_M, save ::  nproc  = 1
+INTEGER_M, save ::  communicator = 0
+INTEGER_M, save ::  nprocA = 1
+INTEGER_M, save ::  nprocB = 1
+logical, save ::  L_suiod_called = .FALSE.
 
-      END MODULE YOMMPP
+END MODULE YOMMPP

@@ -1,13 +1,17 @@
-      MODULE YOMRGRI
+MODULE YOMRGRI
 
-      USE PARDIM
+#include "tsmbkind.h"
 
-      IMPLICIT NONE
-      SAVE
+USE PARDIM
 
 
-      INTEGER NRGRI(JPMXGL) 
-      REAL RALIAS 
+IMPLICIT NONE
+
+SAVE
+
+
+INTEGER_M :: NRGRI(JPMXGL)
+REAL_B :: RALIAS
 
 !-----------------------------------------------------------------------------
-      END MODULE YOMRGRI
+END MODULE YOMRGRI

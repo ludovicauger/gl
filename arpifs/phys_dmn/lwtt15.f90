@@ -1,4 +1,4 @@
-      SUBROUTINE LWTT15 (KIDIA,KFDIA,KLON, PGA,PGB,PUU, PTT)
+SUBROUTINE LWTT15 (KIDIA,KFDIA,KLON, PGA,PGB,PUU, PTT)
 
 !**** *LWTT15* - LONGWAVE TRANSMISSION FUNCTIONS
 !****            FROZEN VERSION (CYCLE 15) OF LWTT
@@ -55,18 +55,39 @@
 
 !-----------------------------------------------------------------------
 
-      USE YOMLW15  , ONLY : NTRA15   ,NUA15    ,O1H15    ,O2H15    ,
-     &            RPIALF015
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMLW15  , ONLY : NTRA15   ,NUA15    ,O1H15    ,O2H15    ,RPIALF015
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLON
+
+
 
 !     ------------------------------------------------------------------
 
 !*        0.1   ARGUMENTS
 !               ---------
 
-      REAL PUU(KLON,NUA15), PTT(KLON,NTRA15)
-     &  ,  PGA(KLON,8,2), PGB(KLON,8,2)
+REAL_B :: PUU(KLON,NUA15), PTT(KLON,NTRA15),  PGA(KLON,8,2), PGB(KLON,8,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JA, JL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZA11, ZA12, ZAERCN, ZEU, ZEU10, ZEU11, ZEU12,&
+          &ZEU13, ZODH41, ZODH42, ZODN21, ZODN22, ZPU, &
+          &ZPU10, ZPU11, ZPU12, ZPU13, ZSQ1, ZSQ2, ZSQH41, &
+          &ZSQH42, ZSQN21, ZSQN22, ZTO1, ZTO2, ZTTF11, &
+          &ZTTF12, ZUU11, ZUU12, ZUXY, ZVXY, ZX, ZXCH4, &
+          &ZXD, ZXN, ZXN2O, ZY, ZYCH4, ZYN2O, ZZ
+
 
 !     ------------------------------------------------------------------
 
@@ -82,18 +103,17 @@
 
 
 
-      DO JA = 1 , 8
-        DO JL = KIDIA,KFDIA
-          ZZ      =SQRT(PUU(JL,JA))
+DO JA = 1 , 8
+  DO JL = KIDIA,KFDIA
+    ZZ      =SQRT(PUU(JL,JA))
 !     ZXD(JL,1)=PGB( JL, 1,1) + ZZ(JL, 1)*(PGB( JL, 1,2) + ZZ(JL, 1))
 !     ZXN(JL,1)=PGA( JL, 1,1) + ZZ(JL, 1)*(PGA( JL, 1,2) )
 !     PTT(JL,1)=ZXN(JL,1)/ZXD(JL,1)
-          ZXD      =PGB( JL,JA,1) + ZZ       *(PGB( JL,JA,2) + 
-     &     ZZ       )
-          ZXN      =PGA( JL,JA,1) + ZZ       *(PGA( JL,JA,2) )
-          PTT(JL,JA)=ZXN      /ZXD
-        ENDDO
-      ENDDO
+    ZXD      =PGB( JL,JA,1) + ZZ       *(PGB( JL,JA,2) + ZZ       )
+    ZXN      =PGA( JL,JA,1) + ZZ       *(PGA( JL,JA,2) )
+    PTT(JL,JA)=ZXN      /ZXD
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -101,33 +121,33 @@
 !                 ---------------------------------------------------
 
 
-      DO JL = KIDIA,KFDIA
-        PTT(JL, 9) = PTT(JL, 8)
+DO JL = KIDIA,KFDIA
+  PTT(JL, 9) = PTT(JL, 8)
 
 !-  CONTINUUM ABSORPTION: E- AND P-TYPE
 
-        ZPU   = 0.002 * PUU(JL,10)
-        ZPU10 = 112. * ZPU
-        ZPU11 = 6.25 * ZPU
-        ZPU12 = 5.00 * ZPU
-        ZPU13 = 80.0 * ZPU
-        ZEU   =  PUU(JL,11)
-        ZEU10 =  12. * ZEU
-        ZEU11 = 6.25 * ZEU
-        ZEU12 = 5.00 * ZEU
-        ZEU13 = 80.0 * ZEU
+  ZPU   = 0.002_JPRB * PUU(JL,10)
+  ZPU10 = 112._JPRB * ZPU
+  ZPU11 = 6.25_JPRB * ZPU
+  ZPU12 = 5.00_JPRB * ZPU
+  ZPU13 = 80.0_JPRB * ZPU
+  ZEU   =  PUU(JL,11)
+  ZEU10 =  12._JPRB * ZEU
+  ZEU11 = 6.25_JPRB * ZEU
+  ZEU12 = 5.00_JPRB * ZEU
+  ZEU13 = 80.0_JPRB * ZEU
 
 !-  OZONE ABSORPTION
 
-        ZX = PUU(JL,12)
-        ZY = PUU(JL,13)
-        ZUXY = 4. * ZX * ZX / (RPIALF015 * ZY)
-        ZSQ1 = SQRT(1. + O1H15 * ZUXY ) - 1.
-        ZSQ2 = SQRT(1. + O2H15 * ZUXY ) - 1.
-        ZVXY = RPIALF015 * ZY / (2. * ZX)
-        ZAERCN = PUU(JL,17) + ZEU12 + ZPU12
-        ZTO1 = EXP( - ZVXY * ZSQ1 - ZAERCN )
-        ZTO2 = EXP( - ZVXY * ZSQ2 - ZAERCN )
+  ZX = PUU(JL,12)
+  ZY = PUU(JL,13)
+  ZUXY = 4._JPRB * ZX * ZX / (RPIALF015 * ZY)
+  ZSQ1 = SQRT(_ONE_ + O1H15 * ZUXY ) - _ONE_
+  ZSQ2 = SQRT(_ONE_ + O2H15 * ZUXY ) - _ONE_
+  ZVXY = RPIALF015 * ZY / (_TWO_ * ZX)
+  ZAERCN = PUU(JL,17) + ZEU12 + ZPU12
+  ZTO1 = EXP( - ZVXY * ZSQ1 - ZAERCN )
+  ZTO2 = EXP( - ZVXY * ZSQ2 - ZAERCN )
 
 !-- TRACE GASES (CH4, N2O, CFC-11, CFC-12)
 
@@ -135,55 +155,55 @@
 
 !     NEXOTIC=1
 !     IF (NEXOTIC.EQ.1) THEN
-        ZXCH4 = PUU(JL,19)
-        ZYCH4 = PUU(JL,20)
-        ZUXY = 4. * ZXCH4*ZXCH4/(0.103*ZYCH4)
-        ZSQH41 = SQRT(1. + 33.7 * ZUXY) - 1.
-        ZVXY = 0.103 * ZYCH4 / (2. * ZXCH4)
-        ZODH41 = ZVXY * ZSQH41
+  ZXCH4 = PUU(JL,19)
+  ZYCH4 = PUU(JL,20)
+  ZUXY = 4._JPRB * ZXCH4*ZXCH4/(0.103_JPRB*ZYCH4)
+  ZSQH41 = SQRT(_ONE_ + 33.7_JPRB * ZUXY) - _ONE_
+  ZVXY = 0.103_JPRB * ZYCH4 / (_TWO_ * ZXCH4)
+  ZODH41 = ZVXY * ZSQH41
 
 !* N2O IN INTERVAL 800-970 + 1110-1250 CM-1
 
-        ZXN2O = PUU(JL,21)
-        ZYN2O = PUU(JL,22)
-        ZUXY = 4. * ZXN2O*ZXN2O/(0.416*ZYN2O)
-        ZSQN21 = SQRT(1. + 21.3 * ZUXY) - 1.
-        ZVXY = 0.416 * ZYN2O / (2. * ZXN2O)
-        ZODN21 = ZVXY * ZSQN21
+  ZXN2O = PUU(JL,21)
+  ZYN2O = PUU(JL,22)
+  ZUXY = 4._JPRB * ZXN2O*ZXN2O/(0.416_JPRB*ZYN2O)
+  ZSQN21 = SQRT(_ONE_ + 21.3_JPRB * ZUXY) - _ONE_
+  ZVXY = 0.416_JPRB * ZYN2O / (_TWO_ * ZXN2O)
+  ZODN21 = ZVXY * ZSQN21
 
 !* CH4 IN INTERVAL 1250-1450 + 1880-2820 CM-1
 
-        ZUXY = 4. * ZXCH4*ZXCH4/(0.113*ZYCH4)
-        ZSQH42 = SQRT(1. + 400. * ZUXY) - 1.
-        ZVXY = 0.113 * ZYCH4 / (2. * ZXCH4)
-        ZODH42 = ZVXY * ZSQH42
+  ZUXY = 4._JPRB * ZXCH4*ZXCH4/(0.113_JPRB*ZYCH4)
+  ZSQH42 = SQRT(_ONE_ + 400._JPRB * ZUXY) - _ONE_
+  ZVXY = 0.113_JPRB * ZYCH4 / (_TWO_ * ZXCH4)
+  ZODH42 = ZVXY * ZSQH42
 
 !* N2O IN INTERVAL 1250-1450 + 1880-2820 CM-1
 
-        ZUXY = 4. * ZXN2O*ZXN2O/(0.197*ZYN2O)
-        ZSQN22 = SQRT(1. + 2000. * ZUXY) - 1.
-        ZVXY = 0.197 * ZYN2O / (2. * ZXN2O)
-        ZODN22 = ZVXY * ZSQN22
+  ZUXY = 4._JPRB * ZXN2O*ZXN2O/(0.197_JPRB*ZYN2O)
+  ZSQN22 = SQRT(_ONE_ + 2000._JPRB * ZUXY) - _ONE_
+  ZVXY = 0.197_JPRB * ZYN2O / (_TWO_ * ZXN2O)
+  ZODN22 = ZVXY * ZSQN22
 
 !* CFC-11 IN INTERVAL 800-970 + 1110-1250 CM-1
 
-        ZA11 = 2. * PUU(JL,23) * 4.404E+05
-        ZTTF11 = 1. - ZA11 * 0.003225
+  ZA11 = _TWO_ * PUU(JL,23) * 4.404E+05_JPRB
+  ZTTF11 = _ONE_ - ZA11 * 0.003225_JPRB
 
 !* CFC-12 IN INTERVAL 800-970 + 1110-1250 CM-1
 
-        ZA12 = 2. * PUU(JL,24) * 6.7435E+05
-        ZTTF12 = 1. - ZA12 * 0.003225
+  ZA12 = _TWO_ * PUU(JL,24) * 6.7435E+05_JPRB
+  ZTTF12 = _ONE_ - ZA12 * 0.003225_JPRB
 
-        ZUU11 = - PUU(JL,15) - ZEU10 - ZPU10
-        ZUU12 = - PUU(JL,16) - ZEU11 - ZPU11 - ZODH41 - ZODN21
-        PTT(JL,10) = EXP( - PUU(JL,14) )
-        PTT(JL,11) = EXP( ZUU11 )
-        PTT(JL,12) = EXP( ZUU12 ) * ZTTF11 * ZTTF12
-        PTT(JL,13) = 0.7554 * ZTO1 + 0.2446 * ZTO2
-        PTT(JL,14) = PTT(JL,10) * EXP( - ZEU13 - ZPU13 )
-        PTT(JL,15) = EXP ( - PUU(JL,14) - ZODH42 - ZODN22 )
-      ENDDO
+  ZUU11 = - PUU(JL,15) - ZEU10 - ZPU10
+  ZUU12 = - PUU(JL,16) - ZEU11 - ZPU11 - ZODH41 - ZODN21
+  PTT(JL,10) = EXP( - PUU(JL,14) )
+  PTT(JL,11) = EXP( ZUU11 )
+  PTT(JL,12) = EXP( ZUU12 ) * ZTTF11 * ZTTF12
+  PTT(JL,13) = 0.7554_JPRB * ZTO1 + 0.2446_JPRB * ZTO2
+  PTT(JL,14) = PTT(JL,10) * EXP( - ZEU13 - ZPU13 )
+  PTT(JL,15) = EXP ( - PUU(JL,14) - ZODH42 - ZODN22 )
+ENDDO
 
-      RETURN
-      END SUBROUTINE LWTT15
+RETURN
+END SUBROUTINE LWTT15

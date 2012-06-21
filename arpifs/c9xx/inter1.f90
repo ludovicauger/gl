@@ -1,5 +1,5 @@
-      SUBROUTINE INTER1 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNPT0
-     &,KNCO,KNJQ,KNIQ,KNIP,KLEN,PZI,PZ0,PSLAC,PSLOC,PCLOC)
+SUBROUTINE INTER1 (KLAT,KLON,KLAT0,KLON0,KNCH,KPP,KNPT,KNPT0 &
+&,KNCO,KNJQ,KNIQ,KNIP,KLEN,PZI,PZ0,PSLAC,PSLOC,PCLOC)
 
 !     PURPOSE.
 !     --------
@@ -49,14 +49,40 @@
 
 
 
-      USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,
-     &            GLOPO    ,FACDI
-      USE YOMCST   , ONLY : RPI
+#include "tsmbkind.h"
 
-      REAL PZI(KLEN,KNCH),PZ0(KNPT0,KNCH),PSLAC(KNJQ),PSLOC(KNIQ,KLAT)
-     &,PCLOC(KNIQ,KLAT),ZSLAC(KNCO),ZSLOC(KNCO),ZCLOC(KNCO)
-     &,ZSLAR(KNCO),ZSLOR(KNCO),ZCLOR(KNCO)
-      INTEGER IXY(KNCO),KNIP(KLAT)
+USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
+USE YOMCST   , ONLY : RPI
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLAT
+INTEGER_M :: KLAT0
+INTEGER_M :: KLEN
+INTEGER_M :: KLON
+INTEGER_M :: KLON0
+INTEGER_M :: KNCH
+INTEGER_M :: KNCO
+INTEGER_M :: KNIQ
+INTEGER_M :: KNJQ
+INTEGER_M :: KNPT
+INTEGER_M :: KNPT0
+INTEGER_M :: KPP
+
+REAL_B :: PZI(KLEN,KNCH),PZ0(KNPT0,KNCH),PSLAC(KNJQ),PSLOC(KNIQ,KLAT)&
+&,PCLOC(KNIQ,KLAT),ZSLAC(KNCO),ZSLOC(KNCO),ZCLOC(KNCO)&
+&,ZSLAR(KNCO),ZSLOR(KNCO),ZCLOR(KNCO)
+INTEGER_M :: IXY(KNCO),KNIP(KLAT)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOMPT, INDICE, IX, IY, J, JCH, JI, JJ, JK, JL, JM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONO1, ZSI, ZX
+
 
 !     ------------------------------------------------------------------
 !*
@@ -68,77 +94,77 @@
 !     1.1 Setting initial values to zero.
 
 
-      DO JCH=1,KNCH
-        DO J=1,KNPT
-          PZI(J,JCH)=0.
-        ENDDO
-      ENDDO
+DO JCH=1,KNCH
+  DO J=1,KNPT
+    PZI(J,JCH)=_ZERO_
+  ENDDO
+ENDDO
 
 !     1.2 Bulk summation.
 
 
 !     Calculation of the coordinates of the points in the box
 
-      ICOMPT=0
-      DO JJ=1,KLAT
+ICOMPT=0
+DO JJ=1,KLAT
 
-        DO JL=1,KPP
-          DO JK=1,KPP
-            ZSLAC((JL-1)*KPP+JK)=PSLAC((JJ-1)*KPP+JL)
-          ENDDO
-        ENDDO
+  DO JL=1,KPP
+    DO JK=1,KPP
+      ZSLAC((JL-1)*KPP+JK)=PSLAC((JJ-1)*KPP+JL)
+    ENDDO
+  ENDDO
 
-        DO JI=1,KNIP(JJ)
-          INDICE=ICOMPT+JI
+  DO JI=1,KNIP(JJ)
+    INDICE=ICOMPT+JI
 
-          DO JL=1,KPP
-            DO JK=1,KPP
-              JM=(JL-1)*KPP+JK
-              ZSLOC((JL-1)*KPP+JK)=PSLOC((JI-1)*KPP+JK,JJ)
-              ZCLOC((JL-1)*KPP+JK)=PCLOC((JI-1)*KPP+JK,JJ)
-            ENDDO
-          ENDDO
+    DO JL=1,KPP
+      DO JK=1,KPP
+        JM=(JL-1)*KPP+JK
+        ZSLOC((JL-1)*KPP+JK)=PSLOC((JI-1)*KPP+JK,JJ)
+        ZCLOC((JL-1)*KPP+JK)=PCLOC((JI-1)*KPP+JK,JJ)
+      ENDDO
+    ENDDO
 
 !     Coordinate transform.
 
-          CALL TRACARE (ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,KNCO
-     &     ,SLAPO,GLAPO,SLOPO,GLOPO,FACDI,NPOTYP)
+    CALL TRACARE (ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,KNCO &
+     &,SLAPO,GLAPO,SLOPO,GLOPO,FACDI,NPOTYP)
 
-          DO JM=1,KNCO
+    DO JM=1,KNCO
 
 !     Loop in the box : the nearest value is taken.
 
-            ZSLAR(JM)=MIN(1.,MAX(-1.,ZSLAR(JM)))
-            IY=INT(1.+REAL(KLAT0)*ACOS(ZSLAR(JM))/RPI)
-            IY=MIN(IY,KLAT0)
-            ZSI=MAX(0.,SIGN(1.,ZSLOR(JM)))
-            ZCLOR(JM)=MIN(1.,MAX(-1.,ZCLOR(JM)))
-            ZX=(ZSI*ACOS(ZCLOR(JM))+(1.-ZSI)*(2.*RPI-ACOS(ZCLOR(
-     &      JM))))*REAL(KLON0)/RPI/2.
-            IX=1+MOD(INT(ZX),KLON0)
-            IXY(JM)=(IY-1)*KLON0+IX
-          ENDDO
-          DO JCH=1,KNCH
-            DO JM=1,KNCO
-              PZI(INDICE,JCH)=PZI(INDICE,JCH)+PZ0(IXY(JM),JCH)
-            ENDDO
-          ENDDO
-
-        ENDDO
-
-        ICOMPT=ICOMPT+KNIP(JJ)
+      ZSLAR(JM)=MIN(_ONE_,MAX(-_ONE_,ZSLAR(JM)))
+      IY=INT(_ONE_+REAL(KLAT0,JPRB)*ACOS(ZSLAR(JM))/RPI)
+      IY=MIN(IY,KLAT0)
+      ZSI=MAX(_ZERO_,SIGN(_ONE_,ZSLOR(JM)))
+      ZCLOR(JM)=MIN(_ONE_,MAX(-_ONE_,ZCLOR(JM)))
+      ZX=(ZSI*ACOS(ZCLOR(JM))+(_ONE_-ZSI)*(_TWO_*RPI-ACOS(ZCLOR(&
+       &JM))))*REAL(KLON0,JPRB)/RPI/_TWO_
+      IX=1+MOD(INT(ZX),KLON0)
+      IXY(JM)=(IY-1)*KLON0+IX
+    ENDDO
+    DO JCH=1,KNCH
+      DO JM=1,KNCO
+        PZI(INDICE,JCH)=PZI(INDICE,JCH)+PZ0(IXY(JM),JCH)
       ENDDO
+    ENDDO
+
+  ENDDO
+
+  ICOMPT=ICOMPT+KNIP(JJ)
+ENDDO
 
 !     1.3 Normalisation.
 
 
-      ZCONO1=1./REAL(KNCO)
+ZCONO1=_ONE_/REAL(KNCO,JPRB)
 
-      DO JCH=1,KNCH
-        DO J=1,KNPT
-          PZI(J,JCH)=PZI(J,JCH)*ZCONO1
-        ENDDO
-      ENDDO
+DO JCH=1,KNCH
+  DO J=1,KNPT
+    PZI(J,JCH)=PZI(J,JCH)*ZCONO1
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE INTER1
+RETURN
+END SUBROUTINE INTER1

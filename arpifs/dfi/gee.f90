@@ -1,7 +1,9 @@
-      FUNCTION GEE(KL,KN)
+FUNCTION GEE(KL,KN)
 
 
-      USE YOMOPF   , ONLY : AD       ,AX       ,AY       ,GRID     ,R2PI
+#include "tsmbkind.h"
+
+USE YOMOPF   , ONLY : AD       ,AX       ,AY       ,GRID     ,R2PI
 
 #ifdef DOC
 
@@ -21,19 +23,34 @@
 !----------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
 
-      REAL GEE
+IMPLICIT NONE
 
-      ZX = COS(R2PI*GRID(KL))
-      ZN = 0.
-      ZE = 0.
-      DO J =1,KN
-        ZT = AD(J)/(ZX-AX(J))
-        ZN = ZN+ZT
-        ZE = ZE+ZT*AY(J)
-      ENDDO
-      GEE = ZE/ZN
 
-      RETURN
-      END
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KL
+INTEGER_M :: KN
+
+
+
+REAL_B :: GEE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: J
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZE, ZN, ZT, ZX
+
+
+ZX = COS(R2PI*GRID(KL))
+ZN = _ZERO_
+ZE = _ZERO_
+DO J =1,KN
+  ZT = AD(J)/(ZX-AX(J))
+  ZN = ZN+ZT
+  ZE = ZE+ZT*AY(J)
+ENDDO
+GEE = ZE/ZN
+
+RETURN
+END FUNCTION GEE

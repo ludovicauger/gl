@@ -1,5 +1,4 @@
-      SUBROUTINE USER_CLOCK(PELAPSED_TIME,PELAPSED_TIME_SINCE,
-     &                      PVECTOR_CP,PTOTAL_CP)
+SUBROUTINE USER_CLOCK(PELAPSED_TIME,PELAPSED_TIME_SINCE,PVECTOR_CP,PTOTAL_CP)
 
 !**** *USER_CLOCK* - interface to system dependent timer routines
 
@@ -26,20 +25,25 @@
 
 !     External References:
 !     -------------------
-!
+
 !        TIMEF,CPTIME
-!
+
 !     Modifications.
 !     --------------
 !        Original  : 97-09-25
 !     ----------------------------------------------------------
 
-      IMPLICIT NONE
-      REAL,INTENT(OUT) :: PELAPSED_TIME,PVECTOR_CP,PTOTAL_CP
-      REAL,INTENT(INOUT) :: PELAPSED_TIME_SINCE
-      OPTIONAL            PELAPSED_TIME,PELAPSED_TIME_SINCE
-      OPTIONAL            PVECTOR_CP,PTOTAL_CP
-      REAL      :: ZVECTOR_CP,ZTOTAL_CP,ZWALL
-      REAL,EXTERNAL :: TIMEF
 
-      END SUBROUTINE USER_CLOCK
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+REAL_B,INTENT(OUT) :: PELAPSED_TIME,PVECTOR_CP,PTOTAL_CP
+REAL_B,INTENT(INOUT) :: PELAPSED_TIME_SINCE
+OPTIONAL            PELAPSED_TIME,PELAPSED_TIME_SINCE
+OPTIONAL            PVECTOR_CP,PTOTAL_CP
+REAL_B      :: ZVECTOR_CP,ZTOTAL_CP,ZWALL
+REAL_B,EXTERNAL :: TIMEF
+
+
+END SUBROUTINE USER_CLOCK

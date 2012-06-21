@@ -1,4 +1,4 @@
-      SUBROUTINE BRPTOBL(KLEN,PPSP)
+SUBROUTINE BRPTOBL(KLEN,PPSP)
 
 !***** *brptob*  ****  BRoadcast Pressure TO Bset of processors, 
 !                    after Legendre transforms for Fourier space
@@ -50,17 +50,30 @@
 
 
 
-      USE YOMCT0   , ONLY : NPRTRV
-      USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
-      USE YOMTAG   , ONLY : MTAGLM
-      USE YOMMPI   , ONLY : MREALT
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP    , ONLY : NPRCIDS  ,MYSETV   ,MYSENDV  ,MYRECVV  ,NPSP
+USE YOMTAG   , ONLY : MTAGLM
+USE YOMMPI   , ONLY : MREALT
 
 
-      IMPLICIT LOGICAL (L)
 
-      REAL,INTENT(INOUT) :: PPSP (:)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEN
+
+
+
+REAL_B,INTENT(INOUT) :: PPSP (:)
 
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, ILRECV, IRECV, IRECVD, ISEND, ITAGBR, ITAGR, JROCB
+
 
 
 !     ------------------------------------------------------------------
@@ -68,47 +81,47 @@
 
 !  The tag value used here is between MTAGLM and MTAGML (see sutag)
 
-      ITAGBR=MTAGLM + 1000
+ITAGBR=MTAGLM + 1000
 
 !   The processor "owner" of spsp sends it to others in its B-set
 
-      IF(NPSP.EQ.1) THEN
+IF(NPSP == 1) THEN
 
-        DO JROCB=1,NPRTRV-1
+  DO JROCB=1,NPRTRV-1
 
 !*   Send directly the SPSP array
 
-          ISEND=MYSENDV(JROCB)
+    ISEND=MYSENDV(JROCB)
 
-          CALL MPE_SEND(PPSP,KLEN,MREALT,NPRCIDS(ISEND),
-     &     ITAGBR,0,0,0,IERR)
-          IF (IERR.LT.0) CALL ABOR1(' BRPTOB : ERROR IN MPE_SEND')
+    CALL MPE_SEND(PPSP,KLEN,MREALT,NPRCIDS(ISEND),ITAGBR,0,0,0,IERR)
+    IF (IERR < 0) CALL ABOR1(' BRPTOB : ERROR IN MPE_SEND')
 
-        ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
 !   when NPSP .eq. 0 the processor does NOT have the pressure field
 
 !   The pressure field is in the "highest" (having mysetv=NPRTRV)
 !   processor in the "B-set"  (see sudim)
 
-        IRECV=MAXVAL(MYRECVV)
-        ILRECV=0
+  IRECV=MAXVAL(MYRECVV)
+  ILRECV=0
 
-        CALL MPE_RECV(PPSP,KLEN,MREALT,NPRCIDS(IRECV),
-     &   ITAGBR,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
-        IF (IERR.LT.0) CALL ABOR1(' BRPTOB : ERROR IN MPE_RECV')
+  CALL MPE_RECV(PPSP,KLEN,MREALT,NPRCIDS(IRECV),&
+   &ITAGBR,0,0,0,ILRECV,IRECVD,ITAGR,IERR)
+  IF (IERR < 0) CALL ABOR1(' BRPTOB : ERROR IN MPE_RECV')
 
-        IF (ILRECV.NE.KLEN) THEN
-          WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',KLEN
-          CALL ABOR1('BRPTOB: RECEIVED MESSAGE NOT CORRECT LENGTH')
-        ENDIF
+  IF (ILRECV /= KLEN) THEN
+    WRITE(6,*) MYSETV,'receiving',ILRECV,'expected',KLEN
+    CALL ABOR1('BRPTOB: RECEIVED MESSAGE NOT CORRECT LENGTH')
+  ENDIF
 
-      ENDIF
+ENDIF
 
 
-      RETURN
-      END SUBROUTINE BRPTOBL
+RETURN
+END SUBROUTINE BRPTOBL
+
 
 

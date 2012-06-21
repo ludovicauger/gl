@@ -1,7 +1,11 @@
-      MODULE PTRFPB2
+MODULE PTRFPB2
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -17,18 +21,18 @@
 !     MADOV  : Pointer for Anisotropy coefficient of topography
 !     MAFIS  : Pointer for interpolated surface geopotential
 
-      INTEGER NFPVT0 
+INTEGER_M :: NFPVT0
 
 
 
-      INTEGER MATS0 
-      INTEGER MAHS0 
-      INTEGER MATSI 
-      INTEGER MASDO 
-      INTEGER MADOU 
-      INTEGER MADOV 
-      INTEGER MAACT 
-      INTEGER MAFIS
+INTEGER_M :: MATS0
+INTEGER_M :: MAHS0
+INTEGER_M :: MATSI
+INTEGER_M :: MASDO
+INTEGER_M :: MADOU
+INTEGER_M :: MADOV
+INTEGER_M :: MAACT
+INTEGER_M :: MAFIS
 
 !     ------------------------------------------------------------------
-      END MODULE PTRFPB2
+END MODULE PTRFPB2

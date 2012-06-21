@@ -1,7 +1,11 @@
-      MODULE YOMRPLIM
+MODULE YOMRPLIM
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 
 !*     YOMRPLIM - LIMITS FOR SYNOP/TEMP/PILOT REPORTING PRACTISE
@@ -23,16 +27,16 @@
 !     RP1000      R    1000HPA PRESSURE
 
 
-      REAL RH300 
-      REAL RH800 
-      REAL RH1700 
-      REAL RH2300 
-      REAL RH3700 
-      REAL RP500 
-      REAL RP700 
-      REAL RP850 
-      REAL RP1000 
+REAL_B :: RH300
+REAL_B :: RH800
+REAL_B :: RH1700
+REAL_B :: RH2300
+REAL_B :: RH3700
+REAL_B :: RP500
+REAL_B :: RP700
+REAL_B :: RP850
+REAL_B :: RP1000
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMRPLIM
+END MODULE YOMRPLIM

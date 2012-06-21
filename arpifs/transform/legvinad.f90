@@ -1,12 +1,14 @@
-      SUBROUTINE LEGVINAD(KM,KMLOC,KFLSUR,KFIELD,PSPVOR,PSPDIV,PREELU,
-     &                    PREELV,PLPBUF)
+SUBROUTINE LEGVINAD(KM,KMLOC,KFLSUR,KFIELD,PSPVOR,PSPDIV,PREELU,&
+                    &PREELV,PLPBUF)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSPEC2   ,NTMAX    ,
-     &            NLEI1    ,NLEI3    ,NLEI4
-      USE YOMLEG   , ONLY : RACTHE
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YOMGEM   , ONLY : NDGLU    ,NBDYSZ
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSPEC2   ,NTMAX    ,&
+            &NLEI1    ,NLEI3    ,NLEI4
+USE YOMLEG   , ONLY : RACTHE
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YOMGEM   , ONLY : NDGLU    ,NBDYSZ
 
 #ifdef DOC
 
@@ -63,30 +65,44 @@
 
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+INTEGER_M :: KM
+INTEGER_M :: KMLOC
+
+
 
 !     ------------------------------------------------------------------
-      REAL PSPVOR(KFLSUR,NSPEC2),   PSPDIV(KFLSUR,NSPEC2)
-      REAL PREELU(NBDYSZ,KFIELD)
-      REAL PREELV(NBDYSZ,KFIELD)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZLEPO(0:NLEI3,NLEI4),    ZEPSNM(0:NTMAX+2)
-      REAL ZIA(NLEI1,8*KFIELD)
-      REAL ZSOA(0:NLEI3,4*KFIELD),  ZAOA(0:NLEI3,4*KFIELD)
-      REAL ZBUF(1,NDGL)
+REAL_B :: PSPVOR(KFLSUR,NSPEC2),   PSPDIV(KFLSUR,NSPEC2)
+REAL_B :: PREELU(NBDYSZ,KFIELD)
+REAL_B :: PREELV(NBDYSZ,KFIELD)
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZLEPO(0:NLEI3,NLEI4),    ZEPSNM(0:NTMAX+2)
+REAL_B :: ZIA(NLEI1,8*KFIELD)
+REAL_B :: ZSOA(0:NLEI3,4*KFIELD),  ZAOA(0:NLEI3,4*KFIELD)
+REAL_B :: ZBUF(1,NDGL)
 
-      INTERFACE
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, IFC, IFIRST, ILAST, ISL, ISTA, IU, IV, IVOR, J, JGL
+
+
+INTERFACE
 #include "prfi1bad.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*        1.    LEGENDRE POLYNOMIALS AND EPSNM.
 !               -------------------------------
 
-      CALL PRLE1(KM,ZLEPO,PLPBUF)
+CALL PRLE1(KM,ZLEPO,PLPBUF)
 
-      CALL PREPSNM(KM,KMLOC,ZEPSNM)
+CALL PREPSNM(KM,KMLOC,ZEPSNM)
 
 !     ------------------------------------------------------------------
 
@@ -94,52 +110,51 @@
 !              --------------------------------------
 
 !*       5.2   ASSYMETRIC/SYMMETRIC RECOMBINATION.
-      CALL ASRE1BOAD(KFIELD,KM,ZAOA,ZSOA,PREELU)
-      IV=2*KFIELD+1
-      CALL ASRE1BOAD(KFIELD,KM,ZAOA(0,IV),ZSOA(0,IV),PREELV)
+CALL ASRE1BOAD(KFIELD,KM,ZAOA,ZSOA,PREELU)
+IV=2*KFIELD+1
+CALL ASRE1BOAD(KFIELD,KM,ZAOA(0,IV),ZSOA(0,IV),PREELV)
 
 !*       5.1   DIVISON BY A*COS(THETA)
-      ISL=NDGNH-NDGLU(KM)+1
-      ISL=MAX(ISL,1)
-      DO J=1,4*KFIELD
-        DO JGL=ISL,NDGNH
-          ZAOA(JGL,J)=ZAOA(JGL,J)*RACTHE(JGL)
-          ZSOA(JGL,J)=ZSOA(JGL,J)*RACTHE(JGL)
-        ENDDO
-      ENDDO
+ISL=NDGNH-NDGLU(KM)+1
+ISL=MAX(ISL,1)
+DO J=1,4*KFIELD
+  DO JGL=ISL,NDGNH
+    ZAOA(JGL,J)=ZAOA(JGL,J)*RACTHE(JGL)
+    ZSOA(JGL,J)=ZSOA(JGL,J)*RACTHE(JGL)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       4.    INVERSE LEGENDRE TRANSFORM.
 !              ---------------------------
 
-      ISTA=4*KFIELD+1
-      IFC=4*KFIELD
-      CALL LEINVAD(KM,IFC,ZIA(1,ISTA),ZAOA,ZSOA,ZLEPO)
+ISTA=4*KFIELD+1
+IFC=4*KFIELD
+CALL LEINVAD(KM,IFC,ZIA(1,ISTA),ZAOA,ZSOA,ZLEPO)
 
 !     ------------------------------------------------------------------
 
 !*       3.    COMPUTE U AND V IN SPECTRAL SPACE.
 !              ----------------------------------
 
-      IVOR=1
-      IDIV=2*KFIELD+1
-      IU  =4*KFIELD+1
-      IV  =6*KFIELD+1
-      CALL VDTUVAD(KM,KFIELD,ZEPSNM,ZIA(1,IVOR),ZIA(1,IDIV),ZIA(1,IU),
-     &           ZIA(1,IV))
+IVOR=1
+IDIV=2*KFIELD+1
+IU  =4*KFIELD+1
+IV  =6*KFIELD+1
+CALL VDTUVAD(KM,KFIELD,ZEPSNM,ZIA(1,IVOR),ZIA(1,IDIV),ZIA(1,IU),ZIA(1,IV))
 
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE THE FIELDS.
 !              -------------------
 
-      IFIRST=1
-      ILAST=KFIELD
-      CALL PRFI1BAD(KM,ZIA(1,1),PSPVOR,IFIRST,ILAST)
-      IDIV=2*KFIELD+1
-      CALL PRFI1BAD(KM,ZIA(1,IDIV),PSPDIV,IFIRST,ILAST)
+IFIRST=1
+ILAST=KFIELD
+CALL PRFI1BAD(KM,ZIA(1,1),PSPVOR,IFIRST,ILAST)
+IDIV=2*KFIELD+1
+CALL PRFI1BAD(KM,ZIA(1,IDIV),PSPDIV,IFIRST,ILAST)
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LEGVINAD
+RETURN
+END SUBROUTINE LEGVINAD

@@ -1,4 +1,4 @@
-      PROGRAM AAOBPPRO
+PROGRAM AAOBPPRO
 
 !**** PROGRAM AAOBPPRO - OBSERVATION PROCESSING
 
@@ -23,9 +23,14 @@
 !        1.             START
 !                       -----
 
-      CALL CNTOBSPR
 
-      STOP
-      END
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+CALL CNTOBSPR
+
+STOP
+END
+
 
 

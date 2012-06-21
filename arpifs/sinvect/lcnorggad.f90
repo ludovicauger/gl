@@ -1,6 +1,6 @@
-      SUBROUTINE LCNORGGAD (KSTART,KPROF,PGELAM,PGELAT,PGM,
-     & PUT0,PVT0,PTT0,PQT0,PSPT0,
-     & PUPP,PVPP,PTPP,PQPP,PSPPP)
+SUBROUTINE LCNORGGAD (KSTART,KPROF,PGELAM,PGELAT,PGM,&
+ &PUT0,PVT0,PTT0,PQT0,PSPT0,&
+ &PUPP,PVPP,PTPP,PQPP,PSPPP)
 
 !**** *LCNORGGAD* - field localization
 
@@ -71,92 +71,106 @@
 !        G.Hello    : 97-08-04 map factor for linear cost function
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-      USE YOMLCZ   , ONLY : NLEVMIN  ,NLEVMAX  ,ALAT1    ,ALON1    ,
-     &            ALAT3    ,ALON3    ,LSELU    ,LSELV    ,LSELT    ,
-     &            LSELQ    ,LSELSP
-      USE YOMCST   , ONLY : RPI
-      USE YOMSENS  , ONLY : NJROPT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMLCZ   , ONLY : NLEVMIN  ,NLEVMAX  ,ALAT1    ,ALON1    ,&
+            &ALAT3    ,ALON3    ,LSELU    ,LSELV    ,LSELT    ,&
+            &LSELQ    ,LSELSP
+USE YOMCST   , ONLY : RPI
+USE YOMSENS  , ONLY : NJROPT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPROF
+INTEGER_M :: KSTART
 
 
 
-      REAL    PGELAM(NPROMA),          PGELAT(NPROMA)
-      REAL    PGM(NPROMA)
-      REAL    PUT0(NPROMA,NFLEVG),     PVT0(NPROMA,NFLEVG)
-      REAL    PTT0(NPROMA,NFLEVG),     PQT0(NPROMA,NFLEVG)
-      REAL    PSPT0(NPROMA)
-      REAL    PUPP(NPROMA,NFLEVG),     PVPP(NPROMA,NFLEVG)
-      REAL    PTPP(NPROMA,NFLEVG),     PQPP(NPROMA,NFLEVG)
-      REAL    PSPPP(NPROMA)
 
-      REAL ZMASK(NPROMA)
+
+REAL_B ::    PGELAM(NPROMA),          PGELAT(NPROMA)
+REAL_B ::    PGM(NPROMA)
+REAL_B ::    PUT0(NPROMA,NFLEVG),     PVT0(NPROMA,NFLEVG)
+REAL_B ::    PTT0(NPROMA,NFLEVG),     PQT0(NPROMA,NFLEVG)
+REAL_B ::    PSPT0(NPROMA)
+REAL_B ::    PUPP(NPROMA,NFLEVG),     PVPP(NPROMA,NFLEVG)
+REAL_B ::    PTPP(NPROMA,NFLEVG),     PQPP(NPROMA,NFLEVG)
+REAL_B ::    PSPPP(NPROMA)
+
+REAL_B :: ZMASK(NPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLEV, JROF
+
 !     ------------------------------------------------------------------
 
 !*    1. Define the gg mask.
 !     ----------------------
 
-      DO JROF=KSTART,KPROF
-        IF(ALON1.LT.ALON3) THEN
-          IF ( PGELAT(JROF).GE.ALAT3.AND.PGELAT(JROF).LE.ALAT1.AND.
-     &        (PGELAM(JROF).GE.ALON1.AND.PGELAM(JROF).LE.ALON3) ) THEN
-            ZMASK(JROF)=1.0
-          ELSE
-            ZMASK(JROF)=0.0
-          ENDIF
-        ELSE
-          IF ( PGELAT(JROF).GE.ALAT3.AND.PGELAT(JROF).LE.ALAT1.AND.
-     &       ((PGELAM(JROF).GE.ALON1.AND.PGELAM(JROF).LE.2.*RPI).OR.
-     &        (PGELAM(JROF).GE.0.0  .AND.PGELAM(JROF).LE.ALON3)) ) THEN
-            ZMASK(JROF)=1.0
-          ELSE
-            ZMASK(JROF)=0.0
-          ENDIF
-        ENDIF
-      ENDDO
-      IF(NJROPT.EQ.2) THEN
-        DO JROF=KSTART,KPROF
-          ZMASK(JROF)=ZMASK(JROF)/PGM(JROF)**2
-        ENDDO
-      ENDIF
+DO JROF=KSTART,KPROF
+  IF(ALON1 < ALON3) THEN
+    IF ( PGELAT(JROF) >= ALAT3.AND.PGELAT(JROF) <= ALAT1.AND.&
+     &(PGELAM(JROF) >= ALON1.AND.PGELAM(JROF) <= ALON3) ) THEN
+      ZMASK(JROF)=_ONE_
+    ELSE
+      ZMASK(JROF)=_ZERO_
+    ENDIF
+  ELSE
+    IF ( PGELAT(JROF) >= ALAT3.AND.PGELAT(JROF) <= ALAT1.AND.&
+     &((PGELAM(JROF) >= ALON1.AND.PGELAM(JROF) <= _TWO_*RPI).OR.&
+     &(PGELAM(JROF) >= _ZERO_  .AND.PGELAM(JROF) <= ALON3)) ) THEN
+      ZMASK(JROF)=_ONE_
+    ELSE
+      ZMASK(JROF)=_ZERO_
+    ENDIF
+  ENDIF
+ENDDO
+IF(NJROPT == 2) THEN
+  DO JROF=KSTART,KPROF
+    ZMASK(JROF)=ZMASK(JROF)/PGM(JROF)**2
+  ENDDO
+ENDIF
 
 !*    2. Multiply the input field selectively by the mask.
 !     ----------------------------------------------------
 
 !      line to select surface pressure
-      DO  JL=KSTART,KPROF
-        IF(LSELSP) PSPT0(JL)=PSPT0(JL)+ZMASK(JL)*PSPPP(JL)
-        PSPPP(JL)=0.0
-      ENDDO
+DO  JL=KSTART,KPROF
+  IF(LSELSP) PSPT0(JL)=PSPT0(JL)+ZMASK(JL)*PSPPP(JL)
+  PSPPP(JL)=_ZERO_
+ENDDO
 
 !* initialize output vector
 
-      DO JLEV=1,NFLEVG
-        DO JL=1,NPROMA
-          PUT0(JL,JLEV)=0.0
-          PVT0(JL,JLEV)=0.0
-          PTT0(JL,JLEV)=0.0
-          PQT0(JL,JLEV)=0.0
-        ENDDO
-      ENDDO
+DO JLEV=1,NFLEVG
+  DO JL=1,NPROMA
+    PUT0(JL,JLEV)=_ZERO_
+    PVT0(JL,JLEV)=_ZERO_
+    PTT0(JL,JLEV)=_ZERO_
+    PQT0(JL,JLEV)=_ZERO_
+  ENDDO
+ENDDO
 
-      DO JLEV=MAX(NLEVMIN,1),MIN(NLEVMAX,NFLEVG)
-        DO JL=KSTART,KPROF
+DO JLEV=MAX(NLEVMIN,1),MIN(NLEVMAX,NFLEVG)
+  DO JL=KSTART,KPROF
 !        lines to select other parameters
-          IF(LSELU) PUT0(JL,JLEV)=PUT0(JL,JLEV)+ZMASK(JL)*PUPP(JL,JLEV)
-          IF(LSELV) PVT0(JL,JLEV)=PVT0(JL,JLEV)+ZMASK(JL)*PVPP(JL,JLEV)
-          IF(LSELT) PTT0(JL,JLEV)=PTT0(JL,JLEV)+ZMASK(JL)*PTPP(JL,JLEV)
-          IF(LSELQ) PQT0(JL,JLEV)=PQT0(JL,JLEV)+ZMASK(JL)*PQPP(JL,JLEV)
+    IF(LSELU) PUT0(JL,JLEV)=PUT0(JL,JLEV)+ZMASK(JL)*PUPP(JL,JLEV)
+    IF(LSELV) PVT0(JL,JLEV)=PVT0(JL,JLEV)+ZMASK(JL)*PVPP(JL,JLEV)
+    IF(LSELT) PTT0(JL,JLEV)=PTT0(JL,JLEV)+ZMASK(JL)*PTPP(JL,JLEV)
+    IF(LSELQ) PQT0(JL,JLEV)=PQT0(JL,JLEV)+ZMASK(JL)*PQPP(JL,JLEV)
 
-          PUPP(JL,JLEV)=0.0
-          PVPP(JL,JLEV)=0.0
-          PTPP(JL,JLEV)=0.0
-          PQPP(JL,JLEV)=0.0
-        ENDDO
-      ENDDO
+    PUPP(JL,JLEV)=_ZERO_
+    PVPP(JL,JLEV)=_ZERO_
+    PTPP(JL,JLEV)=_ZERO_
+    PQPP(JL,JLEV)=_ZERO_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LCNORGGAD
+RETURN
+END SUBROUTINE LCNORGGAD

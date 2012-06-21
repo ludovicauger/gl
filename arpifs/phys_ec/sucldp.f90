@@ -1,4 +1,4 @@
-      SUBROUTINE SUCLDP
+SUBROUTINE SUCLDP
 
 
 !**** *SUCLDP*   - INITIALIZE COMMON YOECLD CONTROLLING *CLOUDSC*
@@ -43,10 +43,12 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RG
-      USE YOECLDP  , ONLY : RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,
-     &            RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,
-     &            RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RG
+USE YOECLDP  , ONLY : RAMID    ,RCLDIFF  ,RCLCRIT  ,RKCONV   ,&
+            &RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
+            &RENTRTU  ,RENTRRA  ,RAMIN    ,RLMIN
 
 
 
@@ -54,26 +56,29 @@
 !              ----------
 
 
-      RAMID=0.8
-      RCLDIFF=1.E-6
 
-      RCLCRIT=0.3E-3
-      RKCONV=1.E-4
-      RPRC1=100.
-      RPRC2=0.5
-      RCLDMAX=5.E-3
+IMPLICIT NONE
+RAMID=0.8_JPRB
+RCLDIFF=1.E-6_JPRB
 
-      RPECONS=5.44E-4/RG
-      RTAUMEL=5.*3.6E3
+RCLCRIT=0.3E-3_JPRB
+RKCONV=1.E-4_JPRB
+RPRC1=100._JPRB
+RPRC2=_HALF_
+RCLDMAX=5.E-3_JPRB
 
-      RENTRTU=0.5
-      RENTRRA=0.5
+RPECONS=5.44E-4_JPRB/RG
+RTAUMEL=5._JPRB*3.6E3_JPRB
 
-      RAMIN=1.E-8
-      RLMIN=1.E-8
+RENTRTU=_HALF_
+RENTRRA=_HALF_
+
+RAMIN=1.E-8_JPRB
+RLMIN=1.E-8_JPRB
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUCLDP
-      
+RETURN
+END SUBROUTINE SUCLDP
+
+

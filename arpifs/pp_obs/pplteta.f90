@@ -1,5 +1,5 @@
-      SUBROUTINE PPLTETA(KPROMA,KSTART,KPROF,KFLEV,PRPRESF,PTETA,
-     &                   PXTETA,PRPRES,PRLNPRES)
+SUBROUTINE PPLTETA(KPROMA,KSTART,KPROF,KFLEV,PRPRESF,PTETA,&
+                   &PXTETA,PRPRES,PRLNPRES)
 
 #ifdef DOC
 
@@ -47,49 +47,72 @@
 !      -----------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL (L)
-      REAL PRPRESF(KPROMA,KFLEV)
-      REAL PTETA(KPROMA,KFLEV)
-      REAL PRPRES(KPROMA)
-      REAL PRLNPRES(KPROMA)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY REAL SCALARS
+REAL_B :: PXTETA
+
+
+REAL_B :: PRPRESF(KPROMA,KFLEV)
+REAL_B :: PTETA(KPROMA,KFLEV)
+REAL_B :: PRPRES(KPROMA)
+REAL_B :: PRLNPRES(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEV, JL, JSS
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZQNN, ZSECUR
+
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE PRESSURES
 !              -----------------
 
-      ZSECUR=1.E-10
+ZSECUR=1.E-10_JPRB
 
-      DO JL=KSTART,KPROF
+DO JL=KSTART,KPROF
 !        Find nearest model level above the post-processing level
-        ILEV=KFLEV
-        DO JSS=KFLEV,1,-1
-          IF (PTETA(JL,JSS).LT.PXTETA) THEN
-            ILEV=JSS
-          ENDIF
-        ENDDO
+  ILEV=KFLEV
+  DO JSS=KFLEV,1,-1
+    IF (PTETA(JL,JSS) < PXTETA) THEN
+      ILEV=JSS
+    ENDIF
+  ENDDO
 !        Interpolation
-        IF (ILEV.EQ.KFLEV) THEN
-          PRPRES(JL)  =PRPRESF(JL,KFLEV)
-          PRLNPRES(JL)=LOG(PRPRES(JL))
-        ELSEIF(ILEV.EQ.1) THEN
-          PRPRES(JL)  =PRPRESF(JL,1)
-          PRLNPRES(JL)=LOG(PRPRES(JL))
-        ELSE
-          ZQNN=PTETA(JL,ILEV-1)-PTETA(JL,ILEV)
-          IF (ABS(ZQNN).GT.ZSECUR) THEN
-            PRPRES(JL)=(PRPRESF(JL,ILEV-1)-PRPRESF(JL,ILEV))*
-     &       (PXTETA-PTETA(JL,ILEV))/ZQNN
-     &       + PRPRESF(JL,ILEV)
-          ELSE
-            PRPRES(JL)=PRPRESF(JL,ILEV)
-          ENDIF
-          PRLNPRES(JL)=LOG(PRPRES(JL))
-        ENDIF
-      ENDDO
+  IF (ILEV == KFLEV) THEN
+    PRPRES(JL)  =PRPRESF(JL,KFLEV)
+    PRLNPRES(JL)=LOG(PRPRES(JL))
+  ELSEIF(ILEV == 1) THEN
+    PRPRES(JL)  =PRPRESF(JL,1)
+    PRLNPRES(JL)=LOG(PRPRES(JL))
+  ELSE
+    ZQNN=PTETA(JL,ILEV-1)-PTETA(JL,ILEV)
+    IF (ABS(ZQNN) > ZSECUR) THEN
+      PRPRES(JL)=(PRPRESF(JL,ILEV-1)-PRPRESF(JL,ILEV))*&
+       &(PXTETA-PTETA(JL,ILEV))/ZQNN &
+       &+ PRPRESF(JL,ILEV)
+    ELSE
+      PRPRES(JL)=PRPRESF(JL,ILEV)
+    ENDIF
+    PRLNPRES(JL)=LOG(PRPRES(JL))
+  ENDIF
+ENDDO
 
 !     -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPLTETA
+RETURN
+END SUBROUTINE PPLTETA
+
 
 

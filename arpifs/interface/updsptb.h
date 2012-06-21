@@ -1,7 +1,9 @@
-      SUBROUTINE UPDSPTB(KM,KFIELD,POA,PSPEC)
+SUBROUTINE UPDSPTB(KM,KFIELD,POA,PSPEC)
 
-      USE YOMDIM   , ONLY : NLED4
-      USE YOMLAP   , ONLY : NLTN     ,NATM0
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NLED4
+USE YOMLAP   , ONLY : NLTN     ,NATM0
 
 #ifdef DOC
 
@@ -46,8 +48,10 @@
 !        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)  :: KM,KFIELD
-      REAL   ,INTENT(IN)  :: POA(NLED4,2*KFIELD)
-      REAL   ,INTENT(OUT) :: PSPEC(:,:)
-      END SUBROUTINE UPDSPTB
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KM,KFIELD
+REAL_B   ,INTENT(IN)  :: POA(NLED4,2*KFIELD)
+REAL_B   ,INTENT(OUT) :: PSPEC(:,:)
+END SUBROUTINE UPDSPTB

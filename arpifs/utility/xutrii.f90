@@ -1,4 +1,4 @@
-      SUBROUTINE XUTRII(KS,PS,KND)
+SUBROUTINE XUTRII(KS,PS,KND)
 
 #ifdef DOC
 
@@ -43,28 +43,37 @@
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 #endif
-      INTEGER       KS,KND(KS)
-      REAL          PS(KS)
-      LOGICAL       LLINV
 
-      DO J=1,KS
-        KND(J) = J
-      ENDDO
-      IS1 = KS - 1
+#include "tsmbkind.h"
 
-110   CONTINUE
-      LLINV = .FALSE.
-      DO J=1,IS1
-        IF (PS(KND(J)).GT.PS(KND(J+1))) THEN
-          I = KND(J+1)
-          KND(J+1) = KND(J)
-          KND(J) = I
-          LLINV = .TRUE.
-        ENDIF
-      ENDDO
-      IF (LLINV) GO TO 110
+IMPLICIT NONE
+INTEGER_M ::       KS,KND(KS)
+REAL_B ::          PS(KS)
+LOGICAL       LLINV
 
-      RETURN
-      END SUBROUTINE XUTRII
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, IS1, J
+
+
+DO J=1,KS
+  KND(J) = J
+ENDDO
+IS1 = KS - 1
+
+110 CONTINUE
+LLINV = .FALSE.
+DO J=1,IS1
+  IF (PS(KND(J)) > PS(KND(J+1))) THEN
+    I = KND(J+1)
+    KND(J+1) = KND(J)
+    KND(J) = I
+    LLINV = .TRUE.
+  ENDIF
+ENDDO
+IF (LLINV) GO TO 110
+
+RETURN
+END SUBROUTINE XUTRII
+
 
 

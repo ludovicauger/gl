@@ -1,7 +1,11 @@
-      MODULE YOMFGER
+MODULE YOMFGER
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 
 !*     YOMFGER - FIRST GUESS ERRORS AND RELATED PARAMETERS
@@ -10,4 +14,4 @@
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMFGER
+END MODULE YOMFGER

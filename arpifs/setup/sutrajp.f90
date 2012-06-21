@@ -1,4 +1,4 @@
-      SUBROUTINE SUTRAJP
+SUBROUTINE SUTRAJP
 
 !**** *SUTRAJP*   - Set-up parameters for adjoint of physics
 
@@ -47,13 +47,17 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMIOP   , ONLY : LIOTRPH  ,NPCKFT95 ,NEXPBT95 ,NPCKFTS5 ,
-     &            NEXPBTS5 ,NG3D95   ,NG3P95   ,NG3S95   ,NG2D95   ,
-     &            NG2DS5
-      USE YOMIOPNH , ONLY : NG3NH95
-      USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMIOP   , ONLY : LIOTRPH  ,NPCKFT95 ,NEXPBT95 ,NPCKFTS5 ,&
+            &NEXPBTS5 ,NG3D95   ,NG3P95   ,NG3S95   ,NG2D95   ,&
+            &NG2DS5
+USE YOMIOPNH , ONLY : NG3NH95
+USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
+
+
+IMPLICIT NONE
+
 
 
 !     ------------------------------------------------------------------
@@ -65,16 +69,16 @@
 !*       1.1  Logicals (traj. on file or in-core)
 !        ----------------------------------------
 
-      LIOTRPH = .FALSE.
+LIOTRPH = .FALSE.
 
 !*       1.2  Packing parameters
 !        -----------------------
 
-      NPCKFT95 = 1
-      NEXPBT95 = 6
+NPCKFT95 = 1
+NEXPBT95 = 6
 
-      NPCKFTS5 = 1
-      NEXPBTS5 = 6
+NPCKFTS5 = 1
+NEXPBTS5 = 6
 
 !     ------------------------------------------------------------------
 
@@ -82,22 +86,22 @@
 !              ----------------------------------------------------------
 
 
-      NG3D95 = 9
-      NG3P95 = 2
-      NG3S95 = 2
-      NG2D95 = 15
-      NG2DS5 = 0
-      NG3NH95 = 6
+NG3D95 = 9
+NG3P95 = 2
+NG3S95 = 2
+NG2D95 = 15
+NG2DS5 = 0
+NG3NH95 = 6
 
-      IF (LTRAJPS.OR.LIOTRPS) THEN
-        NG3D95 = 4
-        NG3P95 = 0
-        NG3S95 = 0
-        NG2D95 = 1
-        NG2DS5 = 3 
-      ENDIF
+IF (LTRAJPS.OR.LIOTRPS) THEN
+  NG3D95 = 4
+  NG3P95 = 0
+  NG3S95 = 0
+  NG2D95 = 1
+  NG2DS5 = 3
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUTRAJP
+RETURN
+END SUBROUTINE SUTRAJP

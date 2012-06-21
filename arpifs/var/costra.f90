@@ -1,4 +1,4 @@
-      SUBROUTINE COSTRA
+SUBROUTINE COSTRA
 
 !**** *COSTRA*  - SIMULATED COST FUNCTION
 
@@ -46,13 +46,17 @@
 !               L. Dragulanecu: 97-05-20 (ALADIN 3DVAR)
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFTHER
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF   ,LELAM
-      USE YOMVAR   , ONLY : LMOSCA
-      USE YOMSENS  , ONLY : NJROPT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFTHER
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF   ,LELAM
+USE YOMVAR   , ONLY : LMOSCA
+USE YOMSENS  , ONLY : NJROPT
+
+
+IMPLICIT NONE
+
 !      -----------------------------------------------------------
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION OF EACH SET
 !                      OF OBSERVATIONS (BY WAVE NUMBER)
@@ -62,51 +66,50 @@
 !*       1. Select cost-function
 !           --------------------
 
-      IF((NCONF.EQ.101.OR.NCONF.EQ.801).AND.NFTHER.EQ.2)THEN
-        IF(NJROPT.EQ.1)THEN
-          IF(.NOT.LMOSCA)THEN
+IF((NCONF == 101.OR.NCONF == 801).AND.NFTHER == 2)THEN
+  IF(NJROPT == 1)THEN
+    IF(.NOT.LMOSCA)THEN
 !           Usual 3D quadratic spectral cost-function
-            WRITE(NULOUT,*) ' COSTRA ====       '
-            IF (LELAM) THEN
-              CALL ECOSJR
-            ELSE
-              CALL COSJR
-            ENDIF
-          ELSE
-!           Monitoring of scalar product
-            WRITE(NULOUT,*) ' COSTRA ==== MOSCA '
-            CALL COSMOSC
-          ENDIF
-        ELSEIF(NJROPT.EQ.2)THEN
-!         Linear 3D spectral cost-function for sensitivity studies
-          WRITE(NULOUT,*) ' COSTRA ==== LINEAR COST-FUNCTION '
-          IF (LELAM) THEN
-            CALL ABOR1('ECOSJL IS NOT YET CODED FOR ALADIN')
-          ELSE
-            CALL COSJL
-          ENDIF
-        ELSEIF(NJROPT.EQ.3)THEN
-!         enstrophy cost-function for sensitivity studies
-          WRITE(NULOUT,*) ' COSTRA ==== ENSTROPHY COST-FUNCTION '
-          IF (LELAM) THEN
-            CALL ABOR1('ECOSENS IS NOT YET CODED FOR ALADIN')
-          ELSE
-            CALL COSENS
-          ENDIF
-        ELSE
-          CALL ABOR1('ERROR COSTRA - NJROPT CASE NOT IMPLEMENTED')
-        ENDIF
-      ELSEIF(NCONF.EQ.121.OR.NCONF.EQ.821
-     &   .OR.NCONF.EQ.122.OR.NCONF.EQ.123 )THEN
-        IF(NJROPT.EQ.1)THEN
-!         2-D quadratic cost-function 
-          CALL COSJR2
-        ELSE
-          CALL ABOR1('ERROR COSTRA - 2D NJROPT CASE NOT IMPLEMENTED')
-        ENDIF
+      WRITE(NULOUT,*) ' COSTRA ====       '
+      IF (LELAM) THEN
+        CALL ECOSJR
       ELSE
-        CALL ABOR1('ERROR COSTRA - NCONF NOT IMPLEMENTED')
+        CALL COSJR
       ENDIF
+    ELSE
+!           Monitoring of scalar product
+      WRITE(NULOUT,*) ' COSTRA ==== MOSCA '
+      CALL COSMOSC
+    ENDIF
+  ELSEIF(NJROPT == 2)THEN
+!         Linear 3D spectral cost-function for sensitivity studies
+    WRITE(NULOUT,*) ' COSTRA ==== LINEAR COST-FUNCTION '
+    IF (LELAM) THEN
+      CALL ABOR1('ECOSJL IS NOT YET CODED FOR ALADIN')
+    ELSE
+      CALL COSJL
+    ENDIF
+  ELSEIF(NJROPT == 3)THEN
+!         enstrophy cost-function for sensitivity studies
+    WRITE(NULOUT,*) ' COSTRA ==== ENSTROPHY COST-FUNCTION '
+    IF (LELAM) THEN
+      CALL ABOR1('ECOSENS IS NOT YET CODED FOR ALADIN')
+    ELSE
+      CALL COSENS
+    ENDIF
+  ELSE
+    CALL ABOR1('ERROR COSTRA - NJROPT CASE NOT IMPLEMENTED')
+  ENDIF
+ELSEIF(NCONF == 121.OR.NCONF == 821.OR.NCONF == 122.OR.NCONF == 123 )THEN
+  IF(NJROPT == 1)THEN
+!         2-D quadratic cost-function 
+    CALL COSJR2
+  ELSE
+    CALL ABOR1('ERROR COSTRA - 2D NJROPT CASE NOT IMPLEMENTED')
+  ENDIF
+ELSE
+  CALL ABOR1('ERROR COSTRA - NCONF NOT IMPLEMENTED')
+ENDIF
 
-      RETURN
-      END SUBROUTINE COSTRA
+RETURN
+END SUBROUTINE COSTRA

@@ -1,5 +1,5 @@
 !-----------------------------------------------------------------------
-      SUBROUTINE ATSOL ( KERR )
+SUBROUTINE ATSOL ( KERR )
 !-----------------------------------------------------------------------
 
 !**** *ATSOL* - CONTROLE DE L'INITIALISATION DES VARIABLES D'ACSOL.
@@ -57,51 +57,60 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : LSNV
-      USE PHYFLGM  , ONLY : NARG     ,NCG      ,NCN      ,NCT      ,
-     &            NC1      ,NC2      ,NC3      ,ND2      ,NGETRL   ,
-     &            NGZ0F    ,NGZ0RLF  ,NITM     ,NIVEG    ,NNEIJG   ,
-     &            NNEIJV   ,NRHONS   ,NSAB     ,NSNS     ,NVEG0    ,
-     &            NWFC     ,NWP      ,NWPMX    ,NWS      ,NWSEQ    ,
-     &            NWSMX    ,NWWILT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY   , ONLY : LSNV
+USE PHYFLGM  , ONLY : NARG     ,NCG      ,NCN      ,NCT      ,&
+            &NC1      ,NC2      ,NC3      ,ND2      ,NGETRL   ,&
+            &NGZ0F    ,NGZ0RLF  ,NITM     ,NIVEG    ,NNEIJG   ,&
+            &NNEIJV   ,NRHONS   ,NSAB     ,NSNS     ,NVEG0    ,&
+            &NWFC     ,NWP      ,NWPMX    ,NWS      ,NWSEQ    ,&
+            &NWSMX    ,NWWILT
 
 
-      IF ( LSNV ) THEN
-        IF ( NGETRL.EQ.0 ) RETURN
-        IF ( NGZ0F.EQ.0 ) RETURN
-        IF ( NGZ0RLF.EQ.0 ) RETURN
-        IF ( NRHONS.EQ.0 ) RETURN
-        IF ( NSNS.EQ.0 ) RETURN
-      ENDIF
+IMPLICIT NONE
 
-      IF ( NARG.EQ.0 ) RETURN
-      IF ( ND2.EQ.0 ) RETURN
-      IF ( NITM.EQ.0 ) RETURN
-      IF ( NIVEG.EQ.0 ) RETURN
-      IF ( NSAB.EQ.0 ) RETURN
-      IF ( NVEG0.EQ.0 ) RETURN
-      IF ( NWP.EQ.0 ) RETURN
-      IF ( NWS.EQ.0 ) RETURN
 
-      IF ( LSNV ) THEN
-        NCN=1
-        NNEIJG=1
-        NNEIJV=1
-      ENDIF
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KERR
 
-      NC1=1
-      NC2=1
-      NC3=1
-      NCG=1
-      NCT=1
-      NWFC=1
-      NWPMX=1
-      NWSEQ=1
-      NWSMX=1
-      NWWILT=1
 
-      KERR=0
-      RETURN
-      END SUBROUTINE ATSOL
+
+
+IF ( LSNV ) THEN
+  IF ( NGETRL == 0 ) RETURN
+  IF ( NGZ0F == 0 ) RETURN
+  IF ( NGZ0RLF == 0 ) RETURN
+  IF ( NRHONS == 0 ) RETURN
+  IF ( NSNS == 0 ) RETURN
+ENDIF
+
+IF ( NARG == 0 ) RETURN
+IF ( ND2 == 0 ) RETURN
+IF ( NITM == 0 ) RETURN
+IF ( NIVEG == 0 ) RETURN
+IF ( NSAB == 0 ) RETURN
+IF ( NVEG0 == 0 ) RETURN
+IF ( NWP == 0 ) RETURN
+IF ( NWS == 0 ) RETURN
+
+IF ( LSNV ) THEN
+  NCN=1
+  NNEIJG=1
+  NNEIJV=1
+ENDIF
+
+NC1=1
+NC2=1
+NC3=1
+NCG=1
+NCT=1
+NWFC=1
+NWPMX=1
+NWSEQ=1
+NWSMX=1
+NWWILT=1
+
+KERR=0
+RETURN
+END SUBROUTINE ATSOL

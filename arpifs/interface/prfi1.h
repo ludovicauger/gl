@@ -1,9 +1,10 @@
-      SUBROUTINE PRFI1(KM,PIA,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP)
+SUBROUTINE PRFI1(KM,PIA,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP)
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NLEI1    ,
-     &            NLEI2
-      USE YOMLAP   , ONLY : NASM0
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NLEI1    ,NLEI2
+USE YOMLAP   , ONLY : NASM0
+USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
 
@@ -57,10 +58,12 @@
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KM
-      REAL PIA(NLEI1,NLEI2)
-      REAL PSPVOR(:,:)  ,PSPDIV(:,:)
-      REAL PSPHV (:,:,:),PSPSV (:,:,:)
-      REAL PSPSP (:)
-      END SUBROUTINE PRFI1
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN) :: KM
+REAL_B :: PIA(NLEI1,NLEI2)
+REAL_B :: PSPVOR(:,:)  ,PSPDIV(:,:)
+REAL_B :: PSPHV (:,:,:),PSPSV (:,:,:)
+REAL_B :: PSPSP (:)
+END SUBROUTINE PRFI1

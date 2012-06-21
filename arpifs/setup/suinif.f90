@@ -1,4 +1,4 @@
-      SUBROUTINE SUINIF(KFILE)
+SUBROUTINE SUINIF(KFILE)
 
 !**** *SUINIF*  - Routine to initialize the fields of the model.
 
@@ -61,24 +61,40 @@
 !        P. Neytchev : 98-06-28 Removing argument from the call of ESPECRT
 !     -----------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,
-     &            LFBDAP   ,LMESSP   ,LELAM
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,
-     &            SPSV     ,SPSP     ,SPOR
-      USE YOMPHY   , ONLY : LREASUR
-      USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
-      USE YOMXFU   , ONLY : LXFU     ,LREAXFU
-      USE YEMSP    , ONLY : SPUB     ,SPVB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG   ,LGPUA
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
+            &LFBDAP   ,LMESSP   ,LELAM
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
+            &SPSV     ,SPSP     ,SPOR
+USE YOMPHY   , ONLY : LREASUR
+USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
+USE YOMXFU   , ONLY : LXFU     ,LREAXFU
+USE YEMSP    , ONLY : SPUB     ,SPVB
 
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILE
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST, LLINOR, LLSPOR
+
+
+
+INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -86,30 +102,29 @@
 !*       0.    PRELIMINARY SPECTRAL FIT OF PRE-PROCESSED DATA
 !              ----------------------------------------------
 
-      IF (LFPART2) THEN
-        IF(LARPEGEF) THEN
-          IF (LMESSP) THEN
-            CALL SPECFITADM
-          ELSE
-            CALL SPECFITASM
-          ENDIF
-        ELSE
-          IF (LMESSP) THEN
-            CALL SPECFITGDM
-          ELSE
-            CALL SPECFITGSM
-          ENDIF
-        ENDIF
-      ENDIF
+IF (LFPART2) THEN
+  IF(LARPEGEF) THEN
+    IF (LMESSP) THEN
+      CALL SPECFITADM
+    ELSE
+      CALL SPECFITASM
+    ENDIF
+  ELSE
+    IF (LMESSP) THEN
+      CALL SPECFITGDM
+    ELSE
+      CALL SPECFITGSM
+    ENDIF
+  ENDIF
+ENDIF
 
 !*       1.    INITIALIZE SPECTRAL FIELDS
 !              ---------------------------
 
-      LLINOR=(NCONF.NE.131 .OR. LFPART2) .AND.
-     &       (KFILE.NE.6 .AND. KFILE.NE.7)
-      LLFIRST=.TRUE.
-        CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
-     &            SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+LLINOR=(NCONF /= 131.OR. LFPART2) .AND.(KFILE /= 6.AND. KFILE /= 7)
+LLFIRST=.TRUE.
+CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
+            &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
 
 !     ------------------------------------------------------------------
 
@@ -118,61 +133,62 @@
 
 
 !*       2.1   SURFACE
-      IF(LREASUR) THEN
-        CALL SUGRIDF(LLFIRST,KFILE,SPOR,LLINOR,LLSPOR)
-      ENDIF
+IF(LREASUR) THEN
+  CALL SUGRIDF(LLFIRST,KFILE,SPOR,LLINOR,LLSPOR)
+ENDIF
 
 !*       2.2   UPPER AIR
-      IF(LGPUA) THEN
-        CALL SUGRIDU(KFILE)
-      ENDIF
+IF(LGPUA) THEN
+  CALL SUGRIDU(KFILE)
+ENDIF
 
 !*       2.3   COMPUTE RT FROM T AND Q
-      IF (LSPRT) THEN
-        IF( LMESSP )THEN
-          IF (LELAM) THEN
-            CALL ESPECRT
-          ELSE
-            CALL SPECRTDM(0)
-          ENDIF
-        ELSE
-          IF (LELAM) THEN
-            CALL ESPECRT
-          ELSE
-            CALL SPECRTSM(0)
-          ENDIF
-        ENDIF
-      ENDIF
+IF (LSPRT) THEN
+  IF( LMESSP )THEN
+    IF (LELAM) THEN
+      CALL ESPECRT
+    ELSE
+      CALL SPECRTDM(0)
+    ENDIF
+  ELSE
+    IF (LELAM) THEN
+      CALL ESPECRT
+    ELSE
+      CALL SPECRTSM(0)
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3.    INITIALIZE CUMULATED FLUXES FROM INPUT FILE
 !              -------------------------------------------
 
-      IF(LCUMFU.AND.LREACFU) THEN
-        IF (LFBDAP) THEN
-          CALL SUGRCFU(KFILE)
-        ELSE
-          IFILE=6
-          CALL SUGRCFU(IFILE)
-        ENDIF
-      ENDIF
+IF(LCUMFU.AND.LREACFU) THEN
+  IF (LFBDAP) THEN
+    CALL SUGRCFU(KFILE)
+  ELSE
+    IFILE=6
+    CALL SUGRCFU(IFILE)
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       4.    INITIALIZE INSTANTANEOUS FLUXES FROM INPUT FILE
 !              -----------------------------------------------
 
-      IF(LXFU.AND.LREAXFU) THEN
-        IF (LFBDAP) THEN
-          CALL SUGRXFU(KFILE)
-        ELSE
-          IFILE=7
-          CALL SUGRXFU(IFILE)
-        ENDIF
-      ENDIF
+IF(LXFU.AND.LREAXFU) THEN
+  IF (LFBDAP) THEN
+    CALL SUGRXFU(KFILE)
+  ELSE
+    IFILE=7
+    CALL SUGRXFU(IFILE)
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUINIF
+RETURN
+END SUBROUTINE SUINIF
+
 

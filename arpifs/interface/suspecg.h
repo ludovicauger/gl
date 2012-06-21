@@ -1,26 +1,27 @@
-      SUBROUTINE SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,
-     &     PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,LDINOR,LDSPOR)
+SUBROUTINE SUSPECG(KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,&
+     &PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,LDINOR,LDSPOR)
 
 
-      USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
-      USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NULERR
-      USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,
-     &            NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,
-     &            NS2D     ,LGPQ     ,LSPQ     ,LSPO3    ,LSPL     ,
-     &            LSPI     ,LGPQIN   ,NFPASS
-      USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,
-     &            LMESSP   ,LGPOROG
-      USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,
-     &            CFNFGI   ,CFNANI
-      USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,
-     &            NGRBLNSP ,NGRBD    ,NGRBO3
-      USE YOMTAG   , ONLY : MTAGDISTSP
-      USE YOMMPI   , ONLY : MINTET   ,MREALT
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTRIN   ,
-     &            NFLDIN   ,NINTYPE  ,NPROCM   ,NPTRLL   ,NBSETLEV ,
-     &            NBSETSP  ,NCOMBFLEN
-      USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
-      USE YOMVFP   , ONLY : LSPINT
+#include "tsmbkind.h"
+
+USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
+USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NULERR
+USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,&
+            &NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,&
+            &NS2D     ,LGPQ     ,LSPQ     ,LSPO3    ,LSPL     ,&
+            &LSPI     ,LGPQIN   ,NFPASS
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LMESSP   ,LGPOROG
+USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
+            &CFNFGI   ,CFNANI
+USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,&
+            &NGRBLNSP ,NGRBD    ,NGRBO3
+USE YOMTAG   , ONLY : MTAGDISTSP
+USE YOMMPI   , ONLY : MINTET   ,MREALT
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTRIN   ,&
+            &NFLDIN   ,NINTYPE  ,NPROCM   ,NPTRLL   ,NBSETLEV ,&
+            &NBSETSP  ,NCOMBFLEN
+USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+USE YOMVFP   , ONLY : LSPINT
 
 #ifdef DOC
 
@@ -84,13 +85,26 @@
 !        M.Hamrud  : 98-08-10 Internal int. from low to high resolution
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
 
-      REAL PSPVOR(:,:),PSPDIV(:,:)
-      REAL PSPT  (:,:),PSPQ  (:,:)
-      REAL PSPO3 (:,:),PSPW  (:,:)
-      REAL PSPS  (:,:),PSPSPD(:,:)
-      REAL PSPSVD(:,:)
-      REAL PSPSV (:,:,:)
-      REAL PSPSP (:),PSPOR(:)
-      END SUBROUTINE SUSPECG
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDINOR
+LOGICAL LDSPOR
+
+
+
+REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B :: PSPO3 (:,:),PSPW  (:,:)
+REAL_B :: PSPS  (:,:),PSPSPD(:,:)
+REAL_B :: PSPSVD(:,:)
+REAL_B :: PSPSV (:,:,:)
+REAL_B :: PSPSP (:),PSPOR(:)
+
+
+END SUBROUTINE SUSPECG

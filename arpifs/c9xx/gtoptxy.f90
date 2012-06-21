@@ -1,8 +1,10 @@
-      SUBROUTINE GTOPTXY(KLAT,KLON,KJJ1,KJJ2,PREL)
+SUBROUTINE GTOPTXY(KLAT,KLON,KJJ1,KJJ2,PREL)
 
 
-      USE YOMCST   , ONLY : RPI      ,RA
-      USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
 
 #ifdef DOC
 !     PURPOSE
@@ -33,116 +35,132 @@
 !     -------
 
 !     E. Cordoneanu 96-12-15 from GTOPT
-!
+
 !     MODIFICATIONS:
 !     --------------
 !     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu gtoptxyla)
 
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PREL(KLON,KLAT),ZPXY(KLON,2)      
 
-      ZC=RPI/REAL(NGLOBY)
-      ZY=2.*RA*ZC
-      IF(LGLOBE) THEN
-        ZSPOL=SIN(0.5*ZC)
-        ZIXPO=1./ZSPOL
-        IXPOL=MIN(KLON/4,INT(ZIXPO))
-        ZXPOL=ZY*ZSPOL*IXPOL
-        IIPPOL=IXPOL-1
-        IIMPOL=KLON-IXPOL-1
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KJJ1
+INTEGER_M :: KJJ2
+INTEGER_M :: KLAT
+INTEGER_M :: KLON
+
+
+REAL_B :: PREL(KLON,KLAT),ZPXY(KLON,2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IIM, IIMPOL, IIP, IIPPOL, IX, IXL, IXM, IXP, IXPOL, J, JI, JJ
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZC, ZIX, ZIXPO, ZSIN, ZSPOL, ZX, ZXPOL, ZY
+
+
+ZC=RPI/REAL(NGLOBY,JPRB)
+ZY=_TWO_*RA*ZC
+IF(LGLOBE) THEN
+  ZSPOL=SIN(_HALF_*ZC)
+  ZIXPO=_ONE_/ZSPOL
+  IXPOL=MIN(KLON/4,INT(ZIXPO))
+  ZXPOL=ZY*ZSPOL*IXPOL
+  IIPPOL=IXPOL-1
+  IIMPOL=KLON-IXPOL-1
 
 
 !  First latitude circle
 
-        ZX=ZXPOL
-        DO J=1,KLON
-          IXP=1+MOD(J+IIPPOL  ,KLON)
-          IXM=1+MOD(J+IIMPOL  ,KLON)
-          IXL=1+MOD(J-1+KLON/2,KLON)
-          ZPXY(J,1)=(PREL(IXP,1)-PREL(IXM,1))/ZX
-     &            *(PREL(IXL,1)-PREL(  J,2))/ZY
-        ENDDO
+  ZX=ZXPOL
+  DO J=1,KLON
+    IXP=1+MOD(J+IIPPOL  ,KLON)
+    IXM=1+MOD(J+IIMPOL  ,KLON)
+    IXL=1+MOD(J-1+KLON/2,KLON)
+    ZPXY(J,1)=(PREL(IXP,1)-PREL(IXM,1))/ZX*(PREL(IXL,1)-PREL(  J,2))/ZY
+  ENDDO
 
 !  Internal latitude circles
 
-        DO JJ=2,KLAT-1
-          ZSIN=SIN((JJ-0.5)*ZC)
-          ZIX=1./ZSIN
-          IX=MIN(KLON/4,INT(ZIX))
-          ZX=ZY*ZSIN*IX
-          IIP=IX-1
-          IIM=KLON-IX-1
-          DO J=1,KLON
-            IXP=1+MOD(J+IIP,KLON)
-            IXM=1+MOD(J+IIM,KLON)
-            ZPXY(J,2)=(PREL(IXP,JJ  )-PREL(IXM,JJ  ))/ZX
-     &              *(PREL(  J,JJ-1)-PREL(  J,JJ+1))/ZY
-          ENDDO
-          DO J=1,KLON
-            PREL(J,JJ-1)=ZPXY(J,1)
-            ZPXY(J,1)=ZPXY(J,2) 
-          ENDDO
-        ENDDO
+  DO JJ=2,KLAT-1
+    ZSIN=SIN((JJ-_HALF_)*ZC)
+    ZIX=_ONE_/ZSIN
+    IX=MIN(KLON/4,INT(ZIX))
+    ZX=ZY*ZSIN*IX
+    IIP=IX-1
+    IIM=KLON-IX-1
+    DO J=1,KLON
+      IXP=1+MOD(J+IIP,KLON)
+      IXM=1+MOD(J+IIM,KLON)
+      ZPXY(J,2)=(PREL(IXP,JJ  )-PREL(IXM,JJ  ))/ZX &
+       &*(PREL(  J,JJ-1)-PREL(  J,JJ+1))/ZY
+    ENDDO
+    DO J=1,KLON
+      PREL(J,JJ-1)=ZPXY(J,1)
+      ZPXY(J,1)=ZPXY(J,2)
+    ENDDO
+  ENDDO
 
 !  Last latitude circle
 
-        ZX=ZXPOL
-        DO J=1,KLON
-          IXP=1+MOD(J+IIPPOL,KLON)
-          IXM=1+MOD(J+IIMPOL,KLON)  
-          IXL=1+MOD(J-1+KLON/2,KLON)
-          ZPXY(J,2)=(PREL(IXP,KLAT  )-PREL(IXM,KLAT))/ZX
-     &            *(PREL(  J,KLAT-1)-PREL(IXL,KLAT))/ZY
-        ENDDO
-      ELSE
-        ZSIN=SIN((KJJ1-0.5)*ZC)
-        IX=INT(1./ZSIN)
-        IX=MIN(NGLOBX/4,IX)
-        ZX=2*RPI*RA*ZSIN/NGLOBX
-        DO JI=1,KLON
-          IXP=MIN((JI+IX),KLON)
-          IXM=MAX((JI-IX),1)
-          ZPXY(JI,1)=(PREL(IXP,1)-PREL(IXM,1))/(ZX*(IXP-IXM))*
-     &                (PREL(JI,1)-PREL(JI,2))/ZY
-        ENDDO
+  ZX=ZXPOL
+  DO J=1,KLON
+    IXP=1+MOD(J+IIPPOL,KLON)
+    IXM=1+MOD(J+IIMPOL,KLON)
+    IXL=1+MOD(J-1+KLON/2,KLON)
+    ZPXY(J,2)=(PREL(IXP,KLAT  )-PREL(IXM,KLAT))/ZX &
+     &*(PREL(  J,KLAT-1)-PREL(IXL,KLAT))/ZY
+  ENDDO
+ELSE
+  ZSIN=SIN((KJJ1-_HALF_)*ZC)
+  IX=INT(_ONE_/ZSIN)
+  IX=MIN(NGLOBX/4,IX)
+  ZX=2*RPI*RA*ZSIN/NGLOBX
+  DO JI=1,KLON
+    IXP=MIN((JI+IX),KLON)
+    IXM=MAX((JI-IX),1)
+    ZPXY(JI,1)=(PREL(IXP,1)-PREL(IXM,1))/(ZX*(IXP-IXM))*&
+     &(PREL(JI,1)-PREL(JI,2))/ZY
+  ENDDO
 !     Internal latitude circles
-!
-         DO JJ=2,KLAT-1
-           ZSIN=SIN((JJ+(KJJ1-1)-0.5)*ZC)
-           IX=INT(1./ZSIN)
-           IX=MIN(NGLOBX/4,IX)
-           ZX=2*RPI*RA*ZSIN/NGLOBX
-           DO JI=1,KLON
-             IXP=MIN(JI+IX,KLON)
-             IXM=MAX(JI-IX,1)
-             ZPXY(JI,2)=(PREL(IXP,JJ)-PREL(IXM,JJ))/(ZX*(IXP-IXM))*
-     &               (PREL(JI,JJ-1)-PREL(JI,JJ+1))/ZY
-           ENDDO
-           DO JI=1,KLON
-              PREL(JI,JJ-1)=ZPXY(JI,1)
-              ZPXY(JI,1)=ZPXY(JI,2)
-           ENDDO
-         ENDDO
+
+  DO JJ=2,KLAT-1
+    ZSIN=SIN((JJ+(KJJ1-1)-_HALF_)*ZC)
+    IX=INT(_ONE_/ZSIN)
+    IX=MIN(NGLOBX/4,IX)
+    ZX=2*RPI*RA*ZSIN/NGLOBX
+    DO JI=1,KLON
+      IXP=MIN(JI+IX,KLON)
+      IXM=MAX(JI-IX,1)
+      ZPXY(JI,2)=(PREL(IXP,JJ)-PREL(IXM,JJ))/(ZX*(IXP-IXM))*&
+       &(PREL(JI,JJ-1)-PREL(JI,JJ+1))/ZY
+    ENDDO
+    DO JI=1,KLON
+      PREL(JI,JJ-1)=ZPXY(JI,1)
+      ZPXY(JI,1)=ZPXY(JI,2)
+    ENDDO
+  ENDDO
 !     Last latitude circle
-!
-         ZSIN=SIN((KJJ2-0.5)*ZC)
-         IX=INT(1./ZSIN)
-         IX=MIN(NGLOBX/4,IX)
-         ZX=2*RPI*RA*ZSIN/NGLOBX
-         DO JI=1,KLON
-           IXP=MIN((JI+IX),KLON)
-           IXM=MAX((JI-IX),1)
-           ZPXY(JI,2)= (PREL(IXP,KLAT)-PREL(IXM,KLAT))/(ZX*(IXP-IXM))*
-     &                (PREL(JI,KLAT-1)-PREL(JI,KLAT))/ZY
-         ENDDO
-       ENDIF
 
-        DO J=1,KLON
-          PREL(J,KLAT-1)=ZPXY(J,1)
-          PREL(J,KLAT)=ZPXY(J,2)
-        ENDDO
+  ZSIN=SIN((KJJ2-_HALF_)*ZC)
+  IX=INT(_ONE_/ZSIN)
+  IX=MIN(NGLOBX/4,IX)
+  ZX=2*RPI*RA*ZSIN/NGLOBX
+  DO JI=1,KLON
+    IXP=MIN((JI+IX),KLON)
+    IXM=MAX((JI-IX),1)
+    ZPXY(JI,2)= (PREL(IXP,KLAT)-PREL(IXM,KLAT))/(ZX*(IXP-IXM))*&
+     &(PREL(JI,KLAT-1)-PREL(JI,KLAT))/ZY
+  ENDDO
+ENDIF
+
+DO J=1,KLON
+  PREL(J,KLAT-1)=ZPXY(J,1)
+  PREL(J,KLAT)=ZPXY(J,2)
+ENDDO
 
 
-      RETURN
-      END SUBROUTINE GTOPTXY
+RETURN
+END SUBROUTINE GTOPTXY

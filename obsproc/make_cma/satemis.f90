@@ -1,5 +1,4 @@
-      SUBROUTINE SATEMIS(KBCDTYP,KINS,KDPT,KSTID,
-     &                   KI3,KI4,KI2I2,KI1,KIS   )
+SUBROUTINE SATEMIS(KBCDTYP,KINS,KDPT,KSTID,KI3,KI4,KI2I2,KI1,KIS   )
 
 !**** SUBROUTINE SATEMIS - CONSTRUCT SATEM INSTRUMENT SPECIFICATION WORD
 
@@ -57,11 +56,47 @@
 
 
 
-      USE YOMNUMC  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,
-     &            R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,
-     &            RTWAT    ,RTICE    ,EPSMAC
+#include "tsmbkind.h"
 
-#include "implic.h"
+USE YOMNUMC  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
+            &R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
+            &RTWAT    ,RTICE    ,EPSMAC
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBCDTYP
+INTEGER_M :: KDPT
+INTEGER_M :: KI1
+INTEGER_M :: KI2I2
+INTEGER_M :: KI3
+INTEGER_M :: KI4
+INTEGER_M :: KINS
+INTEGER_M :: KIS
+INTEGER_M :: KSTID
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I1, I2I2, I3, I4, ICLD, ICLR, IHIRS, IMSU,&
+             &IPCLD, IS, ISSU, KBP, KVAL, KVAR
+
+!     LOCAL REAL SCALARS
+REAL_B :: PCONF, PDD, PFF, PTARG
+
+!     LOCAL INTEGER FUNCTIONS
+INTEGER_M :: ICN2FL
+INTEGER_M :: INSERT
+
+
+!     LOCAL REAL FUNCTIONS
+REAL_B :: FOEALFA
+REAL_B :: FOEEWM
+REAL_B :: UCOM
+REAL_B :: VCOM
+
+
+
 
 !-----------------------------------------------------------------------
 
@@ -71,113 +106,105 @@
 !        1.             CHANNEL COMBINATIONS
 !                       --------------------
 
-      IHIRS = 0
-      IMSU  = 0
-      ISSU  = 0
+IHIRS = 0
+IMSU  = 0
+ISSU  = 0
 
 !*          1.1         MISSING VALUE FOR INSTRUMENT WORD
 
-      IF(KINS.EQ.NBITS( 9).OR.
-     &   KINS.EQ.     NMDI    )         THEN
-        I3 = 0
-        GO TO 2
-      ENDIF
+IF(KINS == NBITS( 9).OR.KINS ==      NMDI    )         THEN
+  I3 = 0
+  GO TO 2
+ENDIF
 
 !*          1.2         IDENTIFY HIRS, MSU AND SSU
 
-      IHIRS = IBITS(KINS, 8,1)
-      IMSU  = IBITS(KINS, 7,1)
-      ISSU  = IBITS(KINS, 6,1)
+IHIRS = IBITS(KINS, 8,1)
+IMSU  = IBITS(KINS, 7,1)
+ISSU  = IBITS(KINS, 6,1)
 
 !*          1.3         DERIVE I3 FROM CHANNEL COMBINATION
 
-      IF(IHIRS.EQ.1.AND.
-     &   IMSU .EQ.1.AND.
-     &   ISSU .EQ.1     )               THEN
-        I3 = 1
-      ELSEIF(IHIRS.EQ.1.AND.
-     &        IMSU .EQ.1     )          THEN
-        I3 = 2
-      ELSEIF(IHIRS.EQ.1.AND.
-     &        ISSU .EQ.1     )          THEN
-        I3 = 4
-      ELSEIF(IHIRS.EQ.1     )          THEN
-        I3 = 3
-      ELSEIF(IMSU .EQ.1.AND.
-     &        ISSU .EQ.1     )          THEN
-        I3 = 6
-      ELSEIF(IMSU .EQ.1     )          THEN
-        I3 = 5
-      ELSEIF(ISSU .EQ.1     )          THEN
-        I3 = 7
-      ELSE
-        I3 = 0
-      ENDIF
+IF(IHIRS == 1.AND.IMSU  == 1.AND.ISSU  == 1     )               THEN
+  I3 = 1
+ELSEIF(IHIRS == 1.AND.IMSU  == 1     )          THEN
+  I3 = 2
+ELSEIF(IHIRS == 1.AND.ISSU  == 1     )          THEN
+  I3 = 4
+ELSEIF(IHIRS == 1     )          THEN
+  I3 = 3
+ELSEIF(IMSU  == 1.AND.ISSU  == 1     )          THEN
+  I3 = 6
+ELSEIF(IMSU  == 1     )          THEN
+  I3 = 5
+ELSEIF(ISSU  == 1     )          THEN
+  I3 = 7
+ELSE
+  I3 = 0
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        2.             DATA PROCESSING TECHNIQUE
 !                       -------------------------
 
- 2    CONTINUE
+2 CONTINUE
 
 !*          2.1         MISSING VALUES FOR DATA PROCESSING TECHNIQUE
 !                       AND INSTRUMENT SPECIFICATION WORD
 
-      IF(KDPT.EQ.NBITS( 8).OR.
-     &   KDPT.EQ.     NMDI    )         THEN
-        IF(KINS.EQ.NBITS( 9).OR.
-     &   KINS.EQ.     NMDI    )         THEN
-          I4 = 0
+IF(KDPT == NBITS( 8).OR.KDPT ==      NMDI    )         THEN
+  IF(KINS == NBITS( 9).OR.KINS ==      NMDI    )         THEN
+    I4 = 0
 
 !*          2.2         DATA PROCESSING TECHNIQUE MISSING. USE
 !                       INSTRUMENT SPECIFICATION WORD TO TRY TO DEDUCE
 !                       DATA PROCESSING TECHNIQUE (CAN'T DISTINGUISH
 !                       BETWEEN CLEAR AND PARTLY CLOUDY)
 
-        ELSE
-          IF(IHIRS.EQ.1)                 THEN
-            I4 = 2
-          ELSE
-            I4 = 3
-          ENDIF
-        ENDIF
-        GO TO 3
-      ENDIF
+  ELSE
+    IF(IHIRS == 1)                 THEN
+      I4 = 2
+    ELSE
+      I4 = 3
+    ENDIF
+  ENDIF
+  GO TO 3
+ENDIF
 
 !*          2.3         DATA PROCESSING TECHNIQUE SPECIFIED
 
-      ICLR  = IBITS(KDPT, 5,1)
-      IPCLD = IBITS(KDPT, 4,1)
-      ICLD  = IBITS(KDPT, 3,1)
-      IF(ICLR.EQ.1)                  THEN
-        I4 = 1
-      ELSEIF(IPCLD.EQ.1)            THEN
-        I4 = 2
-      ELSEIF(ICLD.EQ.1)             THEN
-        I4 = 3
-      ELSE
-        I4 = 0
-      ENDIF
+ICLR  = IBITS(KDPT, 5,1)
+IPCLD = IBITS(KDPT, 4,1)
+ICLD  = IBITS(KDPT, 3,1)
+IF(ICLR == 1)                  THEN
+  I4 = 1
+ELSEIF(IPCLD == 1)            THEN
+  I4 = 2
+ELSEIF(ICLD == 1)             THEN
+  I4 = 3
+ELSE
+  I4 = 0
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
 !        3.             SATELLITE IDENTIFIERS
 !                       ---------------------
 
- 3    CONTINUE
+3 CONTINUE
 
 !*          3.1         COUNTRY OF ORIGIN
 
-      I1 = KSTID/100
+I1 = KSTID/100
 
 !*          3.2         SATELLITE NAME
 
-      I2I2 = MOD(KSTID,100)
+I2I2 = MOD(KSTID,100)
 
 !*          3.3         INSTRUMENT SPECIFICATION CODE
 
-      IS = 89
+IS = 89
 !*
 !-----------------------------------------------------------------------
 
@@ -187,19 +214,19 @@
 
 !*          4.1         INSTRUMENT SPECIFICATION PARAMETERS
 
-      KI3   = I3
-      KI4   = I4
-      KI2I2 = I2I2
-      KI1   = I1
+KI3   = I3
+KI4   = I4
+KI2I2 = I2I2
+KI1   = I1
 
 !*          4.2         INSTRUMENT TYPE
 
-      KIS   = IS
+KIS   = IS
 !*
 !-----------------------------------------------------------------------
 
 !        5.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SATEMIS
+RETURN
+END SUBROUTINE SATEMIS

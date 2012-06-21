@@ -1,7 +1,11 @@
-      MODULE YOMRIP
+MODULE YOMRIP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -39,28 +43,28 @@
 !     RTDT   : TDT
 
 
-      INTEGER NINDAT 
-      INTEGER NSSSSS 
-      INTEGER NSTADD 
-      INTEGER NSTASS 
-      REAL RTIMST 
-      REAL RSTATI 
-      REAL RTIMTR 
-      REAL RHGMT 
-      REAL REQTIM 
-      REAL RSOVR 
-      REAL RDEASO 
-      REAL RDECLI 
-      REAL RWSOVR 
-      REAL RIP0 
-      REAL RCODEC 
-      REAL RSIDEC 
-      REAL RCOVSR 
-      REAL RSIVSR 
-      REAL RDTSA 
-      REAL RDTSA2 
-      REAL RDTS62 
-      REAL RDTS22 
-      REAL RTDT 
+INTEGER_M :: NINDAT
+INTEGER_M :: NSSSSS
+INTEGER_M :: NSTADD
+INTEGER_M :: NSTASS
+REAL_B :: RTIMST
+REAL_B :: RSTATI
+REAL_B :: RTIMTR
+REAL_B :: RHGMT
+REAL_B :: REQTIM
+REAL_B :: RSOVR
+REAL_B :: RDEASO
+REAL_B :: RDECLI
+REAL_B :: RWSOVR
+REAL_B :: RIP0
+REAL_B :: RCODEC
+REAL_B :: RSIDEC
+REAL_B :: RCOVSR
+REAL_B :: RSIVSR
+REAL_B :: RDTSA
+REAL_B :: RDTSA2
+REAL_B :: RDTS62
+REAL_B :: RDTS22
+REAL_B :: RTDT
 !     ------------------------------------------------------------------
-      END MODULE YOMRIP
+END MODULE YOMRIP

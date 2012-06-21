@@ -1,11 +1,11 @@
-      SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,
+SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
-     &                    PQ,PT,PAPRSF,PDELP,
+                    &PQ,PT,PAPRSF,PDELP,&
 ! - OUTPUT 2D .
-     &                    PFPLSL,PFPLSN,
+                    &PFPLSL,PFPLSN,&
 ! - LOCK ARGUMENTS .
-     &                    CDLOCK)
+                    &CDLOCK)
 
 !**** *ACQWLSR * - COMPUTATION OF WET-BULB CHARACTERISTICS AND LSR.
 
@@ -85,70 +85,91 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMPHY   , ONLY : NBITER   ,LNEIGE
-      USE YOMPHY2  , ONLY : TSPHY
-      USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,
-     &            RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,
-     &            RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,
-     &            RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
-      USE YOMSIMPHL, ONLY : LSMOOTHD
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMPHY2  , ONLY : TSPHY
+USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
+            &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+            &RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+            &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
+USE YOMSIMPHL, ONLY : LSMOOTHD
 
 
-      CHARACTER*7 CDLOCK
-      REAL PAPRSF(KLON,KLEV),PQ(KLON,KLEV),PT(KLON,KLEV)
+IMPLICIT NONE
 
-      REAL PDELP(KLON,KLEV),
-     &     PFPLSL(KLON,0:KLEV),PFPLSN(KLON,0:KLEV)
 
-      REAL ZCP(KLON),ZZLH(KLON),ZQWI(KLON)
-     &    ,ZLH(KLON,KLEV),ZQSAT(KLON,KLEV)
-     &    ,ZPQW(KLON,KLEV),ZTW(KLON,KLEV)
-      REAL ZPOID(KLON,KLEV),ZDQ(KLON),ZFPT(KLON,KLEV)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+CHARACTER*7 CDLOCK
+REAL_B :: PAPRSF(KLON,KLEV),PQ(KLON,KLEV),PT(KLON,KLEV)
+
+REAL_B :: PDELP(KLON,KLEV),PFPLSL(KLON,0:KLEV),PFPLSN(KLON,0:KLEV)
+
+REAL_B :: ZCP(KLON),ZZLH(KLON),ZQWI(KLON)&
+    &,ZLH(KLON,KLEV),ZQSAT(KLON,KLEV)&
+    &,ZPQW(KLON,KLEV),ZTW(KLON,KLEV)
+REAL_B :: ZPOID(KLON,KLEV),ZDQ(KLON),ZFPT(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JIT, JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZABS, ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELT,&
+          &ZDELTA, ZDQW, ZESP, ZEW, ZGDTI, ZLOG2COSH, &
+          &ZNEGAT, ZNLCURV, ZNLMINQ, ZQ, ZQW
+
 
 
 #include "fcttrm.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-      IF(CDLOCK.NE.'ACQWLSR') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+IF(CDLOCK /= 'ACQWLSR') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
 !     I - AUXILIARY CONSTANTS.
 
 
-      ZCPVMW=RCPV-RCW
-      ZCPVMS=RCPV-RCS
+ZCPVMW=RCPV-RCW
+ZCPVMS=RCPV-RCS
 
 !*
 !     ------------------------------------------------------------------
 !     II - PASSIVE LOOP ON VERTICAL LEVELS.
 
 
-      DO JLEV=KTDIA,KLEV
+DO JLEV=KTDIA,KLEV
 
 !*
 !     ------------------------------------------------------------------
 !     III - COMPUTATION OF THE LOCAL ATMOSPHERIC LATENT HEAT.
 
 
-        DO JLON=KIDIA,KFDIA
+  DO JLON=KIDIA,KFDIA
 
 !     SNOW OPTION DEPENDENT COMPUTATIONS.
 
-          IF (LNEIGE) THEN
-            ZDELTA=MAX(0.,SIGN(1.,RTT-PT(JLON,JLEV)))
-          ELSE
-            ZDELTA=0.
-          ENDIF
+    IF (LNEIGE) THEN
+      ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT(JLON,JLEV)))
+    ELSE
+      ZDELTA=_ZERO_
+    ENDIF
 
 !     CALL TO THE DEFINED FUNCTION TO COMPUTE LH.
 
-          ZLH(JLON,JLEV)= FOLH (PT(JLON,JLEV),ZDELTA)
+    ZLH(JLON,JLEV)= FOLH (PT(JLON,JLEV),ZDELTA)
 
-        ENDDO
+  ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -162,28 +183,28 @@
 ! ZZLH     : AS ZCP BUT FOR THE LATENT HEAT.
 
 
-        DO JLON=KIDIA,KFDIA
-          ZPQW(JLON,JLEV)=PQ(JLON,JLEV)
-          ZCP(JLON)=RCPD*(1.-PQ(JLON,JLEV))+RCPV*PQ(JLON,JLEV)
-          ZTW(JLON,JLEV)=PT(JLON,JLEV)
-          ZZLH(JLON)=ZLH(JLON,JLEV)
-        ENDDO
+  DO JLON=KIDIA,KFDIA
+    ZPQW(JLON,JLEV)=PQ(JLON,JLEV)
+    ZCP(JLON)=RCPD*(_ONE_-PQ(JLON,JLEV))+RCPV*PQ(JLON,JLEV)
+    ZTW(JLON,JLEV)=PT(JLON,JLEV)
+    ZZLH(JLON)=ZLH(JLON,JLEV)
+  ENDDO
 
 !*
 !     ------------------------------------------------------------------
 !     V - NEWTON LOOP FOR THE "WET BULB" POINT.
 
 
-        DO JIT=1,NBITER
-          DO JLON=KIDIA,KFDIA
+  DO JIT=1,NBITER
+    DO JLON=KIDIA,KFDIA
 
 !     SNOW OPTION DEPENDENT COMPUTATIONS.
 
-            IF (LNEIGE) THEN
-              ZDELTA=MAX(0.,SIGN(1.,RTT-ZTW(JLON,JLEV)))
-            ELSE
-              ZDELTA=0.
-            ENDIF
+      IF (LNEIGE) THEN
+        ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-ZTW(JLON,JLEV)))
+      ELSE
+        ZDELTA=_ZERO_
+      ENDIF
 
 !     SATURATION CALCULATIONS USING THE DEFINED FUNCTIONS AND TEMPORARY
 !     STORAGE OF QSAT(TW).
@@ -192,33 +213,32 @@
 
 ! ZQWI      : CURRENT VALUE OF ZQW TO BE REUSED AS QSAT AT JIT=1.
 
-            ZEW= FOEW (ZTW(JLON,JLEV),ZDELTA)
-            ZESP=ZEW/PAPRSF(JLON,JLEV)
-            ZQW= FOQS (ZESP)
-            ZDQW= FODQS (ZQW,ZESP, FODLEW (ZTW(JLON,JLEV),ZDELTA))
-            ZQWI(JLON)=ZQW
+      ZEW= FOEW (ZTW(JLON,JLEV),ZDELTA)
+      ZESP=ZEW/PAPRSF(JLON,JLEV)
+      ZQW= FOQS (ZESP)
+      ZDQW= FODQS (ZQW,ZESP, FODLEW (ZTW(JLON,JLEV),ZDELTA))
+      ZQWI(JLON)=ZQW
 
 !     INCREMENTATIONS.
 
-            ZDCP=ZCPVMW+ZDELTA*(ZCPVMS-ZCPVMW)
-            ZDELQ=(ZQW-ZPQW(JLON,JLEV))*ZCP(JLON)/(ZCP(JLON)+ZZLH(JLON)*
-     &       ZDQW)
-            ZCP(JLON)=ZCP(JLON)+ZDCP*ZDELQ
-            ZDELT=-ZDELQ*ZZLH(JLON)/ZCP(JLON)
-            ZZLH(JLON)=ZZLH(JLON)+ZDCP*ZDELT
-            ZPQW(JLON,JLEV)=ZPQW(JLON,JLEV)+ZDELQ
-            ZTW(JLON,JLEV)=ZTW(JLON,JLEV)+ZDELT
-          ENDDO
+      ZDCP=ZCPVMW+ZDELTA*(ZCPVMS-ZCPVMW)
+      ZDELQ=(ZQW-ZPQW(JLON,JLEV))*ZCP(JLON)/(ZCP(JLON)+ZZLH(JLON)*ZDQW)
+      ZCP(JLON)=ZCP(JLON)+ZDCP*ZDELQ
+      ZDELT=-ZDELQ*ZZLH(JLON)/ZCP(JLON)
+      ZZLH(JLON)=ZZLH(JLON)+ZDCP*ZDELT
+      ZPQW(JLON,JLEV)=ZPQW(JLON,JLEV)+ZDELQ
+      ZTW(JLON,JLEV)=ZTW(JLON,JLEV)+ZDELT
+    ENDDO
 
 !     SAVING THE SATURATION HUMIDITY AFTER THE FIRST ITERATION.
 
-          IF (JIT.EQ.1) THEN
-            DO JLON=KIDIA,KFDIA
-              ZQSAT(JLON,JLEV)=ZQWI(JLON)
-            ENDDO
-          ENDIF
+    IF (JIT == 1) THEN
+      DO JLON=KIDIA,KFDIA
+        ZQSAT(JLON,JLEV)=ZQWI(JLON)
+      ENDDO
+    ENDIF
 
-        ENDDO
+  ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -226,7 +246,7 @@
 !     VI - END OF THE VERTICAL LOOP.
 
 
-      ENDDO
+ENDDO
 
 
 !*
@@ -235,7 +255,7 @@
 !           (FOR THE PRECIPITATION FLUXES).
 
 
-      ZGDTI=1./(RG*TSPHY)
+ZGDTI=_ONE_/(RG*TSPHY)
 
 !*
 !     ------------------------------------------------------------------
@@ -247,11 +267,11 @@
 ! ZFPT      : TOTAL PRECIPITATION FLUX AT THE LAYER.
 
 
-      DO JLON=KIDIA,KFDIA
-        PFPLSL(JLON,KTDIA-1)=0.
-        PFPLSN(JLON,KTDIA-1)=0.
-        ZFPT(JLON,KTDIA)=0.
-      ENDDO
+DO JLON=KIDIA,KFDIA
+  PFPLSL(JLON,KTDIA-1)=_ZERO_
+  PFPLSN(JLON,KTDIA-1)=_ZERO_
+  ZFPT(JLON,KTDIA)=_ZERO_
+ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -259,7 +279,7 @@
 !     INFORMATION IS PASSED FROM LAYER TO LAYER.
 
 
-      DO JLEV=KTDIA,KLEV
+DO JLEV=KTDIA,KLEV
 
 !     PRELIMINARY COMPUTATIONS ("WET BULB" CORRECTION FOR Q AND INVERSE
 !     OF THE PRESSURE AT BOUNDARIES, THE LAYER'S PRESSURE THICKNESS
@@ -274,57 +294,56 @@
 
 ! ZPOID      : DP/(RG*DT) FOR A GIVEN LEVEL AND A GIVEN TIME STEP.
 
-        DO JLON=KIDIA,KFDIA
-          IF (JLEV.EQ.KTDIA) THEN
-            ZFPT(JLON,JLEV)=0.
-          ELSE
-            ZPOID(JLON,JLEV)=PDELP(JLON,JLEV)*ZGDTI
-            ZDQ(JLON)=ZPQW(JLON,JLEV)-PQ(JLON,JLEV)
-            ZFPT(JLON,JLEV)=
-     &       MAX(0.,ZFPT(JLON,JLEV-1)-ZPOID(JLON,JLEV)*ZDQ(JLON))
-          ENDIF
-        ENDDO
-      ENDDO
+  DO JLON=KIDIA,KFDIA
+    IF (JLEV == KTDIA) THEN
+      ZFPT(JLON,JLEV)=_ZERO_
+    ELSE
+      ZPOID(JLON,JLEV)=PDELP(JLON,JLEV)*ZGDTI
+      ZDQ(JLON)=ZPQW(JLON,JLEV)-PQ(JLON,JLEV)
+      ZFPT(JLON,JLEV)=&
+       &MAX(_ZERO_,ZFPT(JLON,JLEV-1)-ZPOID(JLON,JLEV)*ZDQ(JLON))
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JLEV=KTDIA,KLEV
-        DO JLON=KIDIA,KFDIA
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
 
 !     SOME SMOOTHING IF IT IS REQUIRED (FOR TL AND AD VERSION)
 
-          IF (LSMOOTHD) THEN
-            IF (ZFPT(JLON,JLEV).GT.0.)THEN
-              ZNEGAT=-4.E-05
-              ZNLCURV=7.E+04
-              ZNLMINQ=0.
+    IF (LSMOOTHD) THEN
+      IF (ZFPT(JLON,JLEV) > _ZERO_)THEN
+        ZNEGAT=-4.E-05_JPRB
+        ZNLCURV=7.E+04_JPRB
+        ZNLMINQ=_ZERO_
 
-              ZFPT(JLON,JLEV)=ZNEGAT+ZFPT(JLON,JLEV)
-              ZQ=ZNLCURV*(ZFPT(JLON,JLEV)-ZNLMINQ)
-              IF (ZQ.GT.17.) THEN
-                ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV)
-              ELSEIF (ZQ.LT.-17.) THEN
-                ZFPT(JLON,JLEV)=ZNLMINQ 
-              ELSE
-                ZABS=ABS(ZQ)
-                ZLOG2COSH=ZABS+LOG(1.+EXP(-ZABS-ZABS))
-                ZFPT(JLON,JLEV)=0.5*(ZLOG2COSH/ZNLCURV
-     &           +ZFPT(JLON,JLEV)+ZNLMINQ) 
-              ENDIF 
-            ENDIF           
-          ENDIF
+        ZFPT(JLON,JLEV)=ZNEGAT+ZFPT(JLON,JLEV)
+        ZQ=ZNLCURV*(ZFPT(JLON,JLEV)-ZNLMINQ)
+        IF (ZQ > 17._JPRB) THEN
+          ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV)
+        ELSEIF (ZQ < -17._JPRB) THEN
+          ZFPT(JLON,JLEV)=ZNLMINQ
+        ELSE
+          ZABS=ABS(ZQ)
+          ZLOG2COSH=ZABS+LOG(_ONE_+EXP(-ZABS-ZABS))
+          ZFPT(JLON,JLEV)=_HALF_*(ZLOG2COSH/ZNLCURV+ZFPT(JLON,JLEV)+ZNLMINQ)
+        ENDIF
+      ENDIF
+    ENDIF
 
 
 !     SWAP AT THE END OF THE LAYER'S COMPUTATIONS AND FLUX VALUES.
 
-          IF (PT(JLON,JLEV).GT.RTT) THEN
-            PFPLSL(JLON,JLEV)=ZFPT(JLON,JLEV)
-            PFPLSN(JLON,JLEV)=0.
-          ELSE
-            PFPLSL(JLON,JLEV)=0.
-            PFPLSN(JLON,JLEV)=ZFPT(JLON,JLEV)
-          ENDIF
+    IF (PT(JLON,JLEV) > RTT) THEN
+      PFPLSL(JLON,JLEV)=ZFPT(JLON,JLEV)
+      PFPLSN(JLON,JLEV)=_ZERO_
+    ELSE
+      PFPLSL(JLON,JLEV)=_ZERO_
+      PFPLSN(JLON,JLEV)=ZFPT(JLON,JLEV)
+    ENDIF
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE ACQWLSR
+RETURN
+END SUBROUTINE ACQWLSR

@@ -1,7 +1,11 @@
-      MODULE YOMCMDDR
+MODULE YOMCMDDR
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 
 !*    COMDECK YOMCMDDR - CMA FIRST AND SECOND DDR FORMATS
@@ -204,134 +208,134 @@
 !        26     NCD1VAT      C     VARIATIONAL JOB TYPE
 !        27-1024             C     NOT DEFINED
 
-      INTEGER NLENCD1 
-      INTEGER NLEND1I 
-      INTEGER NLEND1R 
-      INTEGER NLEND1C 
-      INTEGER NCD1LN            ! L
-      INTEGER NCD1NIS           ! I
-      INTEGER NCD1TF            ! I
-      INTEGER NCD1TS            ! I
-      INTEGER NCD1IL            ! L
-      INTEGER NCD1LFS           ! L
-      INTEGER NCD1LSS           ! L
-      INTEGER NCD1NL            ! L
-      INTEGER NCD1CT            ! I
-      INTEGER NCD1CD            ! I
-      INTEGER NCD1OT            ! I
-      INTEGER NCD1OD            ! I
-      INTEGER NCD1NS            ! I
-      INTEGER NCD1OP            ! I
-      INTEGER NCD1NPU           ! I
-      INTEGER NCD1NUP           ! I
-      INTEGER NCD1AD            ! I
-      INTEGER NCD1ND            ! I
-      INTEGER NCD1DR            ! I
-      INTEGER NCD1LD            ! I
-      INTEGER NCD1MR            ! I
-      INTEGER NCD1RM            ! I
-      INTEGER NCD1NF            ! I
-      INTEGER NCD1SQ            ! I
-      INTEGER NCD1TM            ! I
-      INTEGER NCD1MOT           ! I
-      INTEGER NCD1TO            ! I
-      INTEGER NCD1NSY           ! I
-      INTEGER NCD1NAI           ! I
-      INTEGER NCD1NSA           ! I
-      INTEGER NCD1NDB           ! I
-      INTEGER NCD1NTE           ! I
-      INTEGER NCD1NPI           ! I
-      INTEGER NCD1NSM           ! I
-      INTEGER NCD1NT            ! I
-      INTEGER NCD1NPA           ! I
-      INTEGER NCD1SC            ! I
-      INTEGER NCD1NRR           ! I
-      INTEGER NCD1NSSM          ! I
-      INTEGER NCD1NAT           ! I
-      INTEGER NCD1AL            ! I
-      INTEGER NCD1TVA           ! I
-      INTEGER NCD1CON           ! I
-      INTEGER NCD1NST           ! I
-      INTEGER NCD1NC            ! I
-      INTEGER NCD1BLB           ! I
-      INTEGER NCD11DL           ! I
-      INTEGER NCD11DV           ! I
-      INTEGER NCD11DS           ! I
-      INTEGER NCD1MPF           ! I
-      INTEGER NCD1MSV           ! I
-      INTEGER NCD1MLV           ! I
-      INTEGER NCD1MUV           ! I
-      INTEGER NCD1NBS           ! I
-      INTEGER NCD11BSD          ! I
-      INTEGER NCD11BST          ! I
-      INTEGER NCD12BSD          ! I
-      INTEGER NCD12BST          ! I
-      INTEGER NCD13BSD          ! I
-      INTEGER NCD13BST          ! I
-      INTEGER NCD14BSD          ! I
-      INTEGER NCD14BST          ! I
-      INTEGER NCD15BSD          ! I
-      INTEGER NCD15BST          ! I
-      INTEGER NCD11DLS          ! I
-      INTEGER NCD11DVS          ! I
-      INTEGER NCD11DSS          ! I
-      INTEGER NCD11DLA          ! I
-      INTEGER NCD11DVA          ! I
-      INTEGER NCD11DSA          ! I
-      INTEGER NCD1SOH           ! I
-      INTEGER NCD1PV1           ! C
-      INTEGER NCD1PV2           ! C
-      INTEGER NCD1PV3           ! C
-      INTEGER NCD1PV4           ! C
-      INTEGER NCD1PV5           ! C
-      INTEGER NCD1PV6           ! C
-      INTEGER NCD1PV7           ! C
-      INTEGER NCD1PV8           ! C
-      INTEGER NCD1EN1           ! C
-      INTEGER NCD1EN2           ! C
-      INTEGER NCD1EN3           ! C
-      INTEGER NCD1EN4           ! C
-      INTEGER NCD1EN5           ! C
-      INTEGER NCD1EN6           ! C
-      INTEGER NCD1EN7           ! C
-      INTEGER NCD1EN8           ! C
-      INTEGER NCD1EN9           ! C
-      INTEGER NCD1EN10          ! C
-      INTEGER NCD1EN11          ! C
-      INTEGER NCD1EN12          ! C
-      INTEGER NCD1EN13          ! C
-      INTEGER NCD1EN14          ! C
-      INTEGER NCD1EN15          ! C
-      INTEGER NCD1EN16          ! C
-      INTEGER NCD1VAT           ! C
-      INTEGER NTSL_STEPSIZE 
-      INTEGER NCD1TSL_WORDS         ! I
-      INTEGER NCD1TSL_INIT_DATE     ! I
-      INTEGER NCD1TSL_INIT_TIME     ! I
-      INTEGER NCD1TSL_BACKWARD_TIME ! I
-      INTEGER NCD1TSL_FORWARD_TIME  ! I
-      INTEGER NCD1TSL_TIME_DELTA    ! I
-      INTEGER NCD1TSL_NUMSLOTS      ! I
-      INTEGER NCD1TSL_TIMESLOT_NO   ! I
-      INTEGER NCD1TSL_END_DATE      ! I
-      INTEGER NCD1TSL_END_TIME      ! I
-      INTEGER NCD1TSL_DATALEN       ! I
-      INTEGER NCD1TSL_NOBS          ! I
-      INTEGER NCD1TSL_WEIGHT        ! I
-      INTEGER NCD1TSL_NWLAT         ! I
-      INTEGER NCD1TSL_NWLON         ! I
-      INTEGER NCD1TSL_SELAT         ! I
-      INTEGER NCD1TSL_SELON         ! I
-      INTEGER NCD1TSL_OBSTYPE1      ! I
-      INTEGER NCD1TSL_OBSTYPE2      ! I
-      INTEGER NCD1TSL_OBSTYPE3      ! I
-      INTEGER NCD1TSL_OBSTYPE4      ! I
-      INTEGER NCD1TSL_OBSTYPE5      ! I
-      INTEGER NCD1TSL_OBSTYPE6      ! I
-      INTEGER NCD1TSL_OBSTYPE7      ! I
-      INTEGER NCD1TSL_OBSTYPE8      ! I
-      INTEGER NCD1TSL_OBSTYPE9      ! I
-      INTEGER NCD1TSL_OBSTYPE10     ! I
+INTEGER_M :: NLENCD1
+INTEGER_M :: NLEND1I
+INTEGER_M :: NLEND1R
+INTEGER_M :: NLEND1C
+INTEGER_M :: NCD1LN            ! L
+INTEGER_M :: NCD1NIS           ! I
+INTEGER_M :: NCD1TF            ! I
+INTEGER_M :: NCD1TS            ! I
+INTEGER_M :: NCD1IL            ! L
+INTEGER_M :: NCD1LFS           ! L
+INTEGER_M :: NCD1LSS           ! L
+INTEGER_M :: NCD1NL            ! L
+INTEGER_M :: NCD1CT            ! I
+INTEGER_M :: NCD1CD            ! I
+INTEGER_M :: NCD1OT            ! I
+INTEGER_M :: NCD1OD            ! I
+INTEGER_M :: NCD1NS            ! I
+INTEGER_M :: NCD1OP            ! I
+INTEGER_M :: NCD1NPU           ! I
+INTEGER_M :: NCD1NUP           ! I
+INTEGER_M :: NCD1AD            ! I
+INTEGER_M :: NCD1ND            ! I
+INTEGER_M :: NCD1DR            ! I
+INTEGER_M :: NCD1LD            ! I
+INTEGER_M :: NCD1MR            ! I
+INTEGER_M :: NCD1RM            ! I
+INTEGER_M :: NCD1NF            ! I
+INTEGER_M :: NCD1SQ            ! I
+INTEGER_M :: NCD1TM            ! I
+INTEGER_M :: NCD1MOT           ! I
+INTEGER_M :: NCD1TO            ! I
+INTEGER_M :: NCD1NSY           ! I
+INTEGER_M :: NCD1NAI           ! I
+INTEGER_M :: NCD1NSA           ! I
+INTEGER_M :: NCD1NDB           ! I
+INTEGER_M :: NCD1NTE           ! I
+INTEGER_M :: NCD1NPI           ! I
+INTEGER_M :: NCD1NSM           ! I
+INTEGER_M :: NCD1NT            ! I
+INTEGER_M :: NCD1NPA           ! I
+INTEGER_M :: NCD1SC            ! I
+INTEGER_M :: NCD1NRR           ! I
+INTEGER_M :: NCD1NSSM          ! I
+INTEGER_M :: NCD1NAT           ! I
+INTEGER_M :: NCD1AL            ! I
+INTEGER_M :: NCD1TVA           ! I
+INTEGER_M :: NCD1CON           ! I
+INTEGER_M :: NCD1NST           ! I
+INTEGER_M :: NCD1NC            ! I
+INTEGER_M :: NCD1BLB           ! I
+INTEGER_M :: NCD11DL           ! I
+INTEGER_M :: NCD11DV           ! I
+INTEGER_M :: NCD11DS           ! I
+INTEGER_M :: NCD1MPF           ! I
+INTEGER_M :: NCD1MSV           ! I
+INTEGER_M :: NCD1MLV           ! I
+INTEGER_M :: NCD1MUV           ! I
+INTEGER_M :: NCD1NBS           ! I
+INTEGER_M :: NCD11BSD          ! I
+INTEGER_M :: NCD11BST          ! I
+INTEGER_M :: NCD12BSD          ! I
+INTEGER_M :: NCD12BST          ! I
+INTEGER_M :: NCD13BSD          ! I
+INTEGER_M :: NCD13BST          ! I
+INTEGER_M :: NCD14BSD          ! I
+INTEGER_M :: NCD14BST          ! I
+INTEGER_M :: NCD15BSD          ! I
+INTEGER_M :: NCD15BST          ! I
+INTEGER_M :: NCD11DLS          ! I
+INTEGER_M :: NCD11DVS          ! I
+INTEGER_M :: NCD11DSS          ! I
+INTEGER_M :: NCD11DLA          ! I
+INTEGER_M :: NCD11DVA          ! I
+INTEGER_M :: NCD11DSA          ! I
+INTEGER_M :: NCD1SOH           ! I
+INTEGER_M :: NCD1PV1           ! C
+INTEGER_M :: NCD1PV2           ! C
+INTEGER_M :: NCD1PV3           ! C
+INTEGER_M :: NCD1PV4           ! C
+INTEGER_M :: NCD1PV5           ! C
+INTEGER_M :: NCD1PV6           ! C
+INTEGER_M :: NCD1PV7           ! C
+INTEGER_M :: NCD1PV8           ! C
+INTEGER_M :: NCD1EN1           ! C
+INTEGER_M :: NCD1EN2           ! C
+INTEGER_M :: NCD1EN3           ! C
+INTEGER_M :: NCD1EN4           ! C
+INTEGER_M :: NCD1EN5           ! C
+INTEGER_M :: NCD1EN6           ! C
+INTEGER_M :: NCD1EN7           ! C
+INTEGER_M :: NCD1EN8           ! C
+INTEGER_M :: NCD1EN9           ! C
+INTEGER_M :: NCD1EN10          ! C
+INTEGER_M :: NCD1EN11          ! C
+INTEGER_M :: NCD1EN12          ! C
+INTEGER_M :: NCD1EN13          ! C
+INTEGER_M :: NCD1EN14          ! C
+INTEGER_M :: NCD1EN15          ! C
+INTEGER_M :: NCD1EN16          ! C
+INTEGER_M :: NCD1VAT           ! C
+INTEGER_M :: NTSL_STEPSIZE
+INTEGER_M :: NCD1TSL_WORDS         ! I
+INTEGER_M :: NCD1TSL_INIT_DATE     ! I
+INTEGER_M :: NCD1TSL_INIT_TIME     ! I
+INTEGER_M :: NCD1TSL_BACKWARD_TIME ! I
+INTEGER_M :: NCD1TSL_FORWARD_TIME  ! I
+INTEGER_M :: NCD1TSL_TIME_DELTA    ! I
+INTEGER_M :: NCD1TSL_NUMSLOTS      ! I
+INTEGER_M :: NCD1TSL_TIMESLOT_NO   ! I
+INTEGER_M :: NCD1TSL_END_DATE      ! I
+INTEGER_M :: NCD1TSL_END_TIME      ! I
+INTEGER_M :: NCD1TSL_DATALEN       ! I
+INTEGER_M :: NCD1TSL_NOBS          ! I
+INTEGER_M :: NCD1TSL_WEIGHT        ! I
+INTEGER_M :: NCD1TSL_NWLAT         ! I
+INTEGER_M :: NCD1TSL_NWLON         ! I
+INTEGER_M :: NCD1TSL_SELAT         ! I
+INTEGER_M :: NCD1TSL_SELON         ! I
+INTEGER_M :: NCD1TSL_OBSTYPE1      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE2      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE3      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE4      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE5      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE6      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE7      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE8      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE9      ! I
+INTEGER_M :: NCD1TSL_OBSTYPE10     ! I
 
 
 
@@ -354,12 +358,12 @@
 !     NCD1OD    NCMD1MOO     I     MONTH OFFSET
 !               NCMD1DO      I     DAY OFFSET
 
-      INTEGER NCMD1HO           ! I
-      INTEGER NCMD1MIO          ! I
-      INTEGER NCMD1SO           ! I
-      INTEGER NCMD1YO           ! I
-      INTEGER NCMD1MOO          ! I 
-      INTEGER NCMD1DO           ! I
+INTEGER_M :: NCMD1HO           ! I
+INTEGER_M :: NCMD1MIO          ! I
+INTEGER_M :: NCMD1SO           ! I
+INTEGER_M :: NCMD1YO           ! I
+INTEGER_M :: NCMD1MOO          ! I
+INTEGER_M :: NCMD1DO           ! I
 
 !-----------------------------------------------------------------------
 
@@ -417,35 +421,35 @@
 !     SELF-DEF  NLEND2C      I     LEN. OF SECOND CMA DDR CHAR. SEC.
 !         1-1024             C     NOT-DEFINED
 
-      INTEGER NLENCD2 
-      INTEGER NLEND2I 
-      INTEGER NLEND2R 
-      INTEGER NLEND2C 
-      INTEGER NCD2LN            ! L
-      INTEGER NCD2NI            ! I
-      INTEGER NCD2T1            ! I
-      INTEGER NCD2T2            ! I
-      INTEGER NCD2IL            ! L
-      INTEGER NCD2LFS           ! L
-      INTEGER NCD2LSS           ! L
-      INTEGER NCD2LND           ! L
-      INTEGER NCD2TL            ! I
-      INTEGER NCD2TY            ! I
-      INTEGER NCD2TM            ! I
-      INTEGER NCD2SAI1          ! I
-      INTEGER NCD2SAT1          ! I
-      INTEGER NCD2SAI2          ! I
-      INTEGER NCD2SAT2          ! I
-      INTEGER NCD2SAI3          ! I
-      INTEGER NCD2SAT3          ! I
-      INTEGER NCD2SAI4          ! I
-      INTEGER NCD2SAT4          ! I
-      INTEGER NCD2SAI5          ! I
-      INTEGER NCD2SAT5          ! I
-      INTEGER NCD2SAI6          ! I
-      INTEGER NCD2SAT6          ! I
-      INTEGER NCD2NS            ! I
-      INTEGER NCD2SD            ! I
+INTEGER_M :: NLENCD2
+INTEGER_M :: NLEND2I
+INTEGER_M :: NLEND2R
+INTEGER_M :: NLEND2C
+INTEGER_M :: NCD2LN            ! L
+INTEGER_M :: NCD2NI            ! I
+INTEGER_M :: NCD2T1            ! I
+INTEGER_M :: NCD2T2            ! I
+INTEGER_M :: NCD2IL            ! L
+INTEGER_M :: NCD2LFS           ! L
+INTEGER_M :: NCD2LSS           ! L
+INTEGER_M :: NCD2LND           ! L
+INTEGER_M :: NCD2TL            ! I
+INTEGER_M :: NCD2TY            ! I
+INTEGER_M :: NCD2TM            ! I
+INTEGER_M :: NCD2SAI1          ! I
+INTEGER_M :: NCD2SAT1          ! I
+INTEGER_M :: NCD2SAI2          ! I
+INTEGER_M :: NCD2SAT2          ! I
+INTEGER_M :: NCD2SAI3          ! I
+INTEGER_M :: NCD2SAT3          ! I
+INTEGER_M :: NCD2SAI4          ! I
+INTEGER_M :: NCD2SAT4          ! I
+INTEGER_M :: NCD2SAI5          ! I
+INTEGER_M :: NCD2SAT5          ! I
+INTEGER_M :: NCD2SAI6          ! I
+INTEGER_M :: NCD2SAT6          ! I
+INTEGER_M :: NCD2NS            ! I
+INTEGER_M :: NCD2SD            ! I
 
 !-----------------------------------------------------------------------
 
@@ -459,4 +463,4 @@
 
 !-----------------------------------------------------------------------
 
-      END MODULE YOMCMDDR
+END MODULE YOMCMDDR

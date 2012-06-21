@@ -1,7 +1,11 @@
-      MODULE YEMFPSP
+MODULE YEMFPSP
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -9,8 +13,8 @@
 
 ! -   MEAN VALUES OF THE WIND COMPONENTS
 
-      REAL,ALLOCATABLE:: SPUFP(:) 
-      REAL,ALLOCATABLE:: SPVFP(:) 
+REAL_B,ALLOCATABLE:: SPUFP(:)
+REAL_B,ALLOCATABLE:: SPVFP(:)
 
 ! -   
 
@@ -21,4 +25,4 @@
 !AB   POINTER (MFPSPU ,SPUFP ),(MFPSPV,SPVFP)
 
 !     ------------------------------------------------------------------
-      END MODULE YEMFPSP
+END MODULE YEMFPSP

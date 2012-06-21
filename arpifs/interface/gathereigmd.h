@@ -1,6 +1,6 @@
-      SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,
-     &                       PFGEGVNQ,PFGEDVNQ,PFGEGVNU,PFGEDVNU,
-     &                       PFGEGVNO3,PFGEDVNO3)
+SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
+                       &PFGEGVNQ,PFGEDVNQ,PFGEGVNU,PFGEDVNU,&
+                       &PFGEGVNO3,PFGEDVNO3)
 
 
 !**** *GATHEREIGMD*  - Gather partitioned eigenvectors to global form
@@ -48,21 +48,26 @@
 
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,LSPO3
-      USE YOMCT0   , ONLY : NPRTRW
-      USE YOMLAP   , ONLY : MYMS
-      USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,NALLMS   ,
-     &            MYSENDA  ,MYRECVA  ,NCOMBFLEN
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMTAG   , ONLY : MTAGEIGMD
-      USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,
-     &            FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEDVNO3 , 
-     &            FGEGVNO3
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
-      REAL,INTENT(IN)    :: PFGEGVNS (:,:), PFGEDVNS (:,:,:),
-     &                      PFGEGVND (:,:), PFGEDVND (:,:,:),
-     &                      PFGEGVNQ (:,:), PFGEDVNQ (:,:,:),
-     &                      PFGEGVNU (:,:), PFGEDVNU (:,:,:),
-     &                      PFGEGVNO3(:,:), PFGEDVNO3(:,:,:)
-      END SUBROUTINE GATHEREIGMD
+USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,LSPO3
+USE YOMCT0   , ONLY : NPRTRW
+USE YOMLAP   , ONLY : MYMS
+USE YOMMP    , ONLY : NPRCIDS  ,NUMPP    ,NPTRMS   ,NALLMS   ,&
+            &MYSENDA  ,MYRECVA  ,NCOMBFLEN
+USE YOMMPI   , ONLY : MREALT
+USE YOMTAG   , ONLY : MTAGEIGMD
+USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&
+            &FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEDVNO3 , &
+            &FGEGVNO3
+
+
+IMPLICIT NONE
+
+REAL_B,INTENT(IN)    :: PFGEGVNS (:,:), PFGEDVNS (:,:,:),&
+                      &PFGEGVND (:,:), PFGEDVND (:,:,:),&
+                      &PFGEGVNQ (:,:), PFGEDVNQ (:,:,:),&
+                      &PFGEGVNU (:,:), PFGEDVNU (:,:,:),&
+                      &PFGEGVNO3(:,:), PFGEDVNO3(:,:,:)
+
+END SUBROUTINE GATHEREIGMD

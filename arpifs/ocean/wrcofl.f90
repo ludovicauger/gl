@@ -1,4 +1,4 @@
-      SUBROUTINE WRCOFL(PSTRDU,PZREAL)
+SUBROUTINE WRCOFL(PSTRDU,PZREAL)
 
 !**** *WRCOFL* - transfers data from a NBDYSZ-array to a NGPTOTG-array.
 
@@ -41,31 +41,39 @@
 !         - correction of false or obsolete comments.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG
-      USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NBDYSZ   ,NGPTOTG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG
+USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NBDYSZ   ,NGPTOTG
+
+
+IMPLICIT NONE
+
 
 !     INPUT:
-      REAL PSTRDU(NBDYSZ)
+REAL_B :: PSTRDU(NBDYSZ)
 
 !     OUTPUT:
-      REAL PZREAL(NGPTOTG)
+REAL_B :: PZREAL(NGPTOTG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INDEX, JGL, JLON
+
 
 !     ------------------------------------------------------------------
 
 !*       1.0   FILL PZREAL
 !              -----------
 
-      INDEX=0
-      DO JGL=1,NDGLG
-        DO JLON=1,NLOENG(JGL)
-          PZREAL(INDEX+JLON) = PSTRDU(NSTAGP(JGL)+JLON)
-        ENDDO
-        INDEX=INDEX+NLOENG(JGL)
-      ENDDO
+INDEX=0
+DO JGL=1,NDGLG
+  DO JLON=1,NLOENG(JGL)
+    PZREAL(INDEX+JLON) = PSTRDU(NSTAGP(JGL)+JLON)
+  ENDDO
+  INDEX=INDEX+NLOENG(JGL)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE WRCOFL
+RETURN
+END SUBROUTINE WRCOFL

@@ -1,7 +1,11 @@
-      MODULE QACVEG
+MODULE QACVEG
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !****--------------------------------------------------------------------------
 !****   QACVEG : Contient les variables controlant l'analyse de
@@ -74,52 +78,52 @@
 !     RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
 
 !****--------------------------------------------------------------------------
-      REAL VGAT1(24) 
-      REAL VGAT2(24) 
-      REAL VGAT3(24) 
-      REAL VGAH1(24) 
-      REAL VGAH2(24) 
-      REAL VGAH3(24) 
-      REAL VGBT1(24) 
-      REAL VGBT2(24) 
-      REAL VGBT3(24) 
-      REAL VGBH1(24) 
-      REAL VGBH2(24) 
-      REAL VGBH3(24) 
-      REAL VGCT1(24) 
-      REAL VGCT2(24) 
-      REAL VGCH1(24) 
-      REAL VGCH2(24)  
-      REAL SIGT2MP(24) 
-      REAL SIGHP1 
-      REAL SIGHP2(24) 
-      REAL SIGT2MR 
-      REAL SIGH2MR 
-      REAL ADWR 
-      INTEGER NLISSEW 
-      LOGICAL LSGOBS 
-      LOGICAL LIMVEG 
-      INTEGER MINDJ 
-      REAL V10MX 
-      REAL SPRECIP 
-      REAL SWFC 
-      LOGICAL LHUMID 
-      LOGICAL LISSEW 
-      REAL SIGT2MO 
-      REAL SIGH2MO 
-      REAL ANEBUL 
-      INTEGER NNEBUL 
-      REAL SNEIGT 
-      INTEGER NNEIGT 
-      REAL SNEIGW 
-      INTEGER NNEIGW 
-      REAL SCOEFT 
-      REAL SCOEFH 
-      REAL RCLIMTS 
-      REAL RCLIMTP 
-      REAL RCLIMWS 
-      REAL RCLIMWP 
-      REAL RCLIMN 
-      REAL RCLIMV 
+REAL_B :: VGAT1(24)
+REAL_B :: VGAT2(24)
+REAL_B :: VGAT3(24)
+REAL_B :: VGAH1(24)
+REAL_B :: VGAH2(24)
+REAL_B :: VGAH3(24)
+REAL_B :: VGBT1(24)
+REAL_B :: VGBT2(24)
+REAL_B :: VGBT3(24)
+REAL_B :: VGBH1(24)
+REAL_B :: VGBH2(24)
+REAL_B :: VGBH3(24)
+REAL_B :: VGCT1(24)
+REAL_B :: VGCT2(24)
+REAL_B :: VGCH1(24)
+REAL_B :: VGCH2(24)
+REAL_B :: SIGT2MP(24)
+REAL_B :: SIGHP1
+REAL_B :: SIGHP2(24)
+REAL_B :: SIGT2MR
+REAL_B :: SIGH2MR
+REAL_B :: ADWR
+INTEGER_M :: NLISSEW
+LOGICAL LSGOBS
+LOGICAL LIMVEG
+INTEGER_M :: MINDJ
+REAL_B :: V10MX
+REAL_B :: SPRECIP
+REAL_B :: SWFC
+LOGICAL LHUMID
+LOGICAL LISSEW
+REAL_B :: SIGT2MO
+REAL_B :: SIGH2MO
+REAL_B :: ANEBUL
+INTEGER_M :: NNEBUL
+REAL_B :: SNEIGT
+INTEGER_M :: NNEIGT
+REAL_B :: SNEIGW
+INTEGER_M :: NNEIGW
+REAL_B :: SCOEFT
+REAL_B :: SCOEFH
+REAL_B :: RCLIMTS
+REAL_B :: RCLIMTP
+REAL_B :: RCLIMWS
+REAL_B :: RCLIMWP
+REAL_B :: RCLIMN
+REAL_B :: RCLIMV
 !****--------------------------------------------------------------------------
-      END MODULE QACVEG
+END MODULE QACVEG

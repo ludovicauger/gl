@@ -1,4 +1,4 @@
-      SUBROUTINE SUHES(KLX,KVX,KVXS,PD,PE,PF,PA,PB,PC)
+SUBROUTINE SUHES(KLX,KVX,KVXS,PD,PE,PF,PA,PB,PC)
 
 #ifdef DOC
 
@@ -71,91 +71,106 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLX
+INTEGER_M :: KVX
+INTEGER_M :: KVXS
+
+
 
 !     INPUT:
-      REAL PD(KVXS,KLX)
-      REAL PE(KVXS,KLX)
-      REAL PF(KVXS,KLX)
+REAL_B :: PD(KVXS,KLX)
+REAL_B :: PE(KVXS,KLX)
+REAL_B :: PF(KVXS,KLX)
 !     OUTPUT:
-      REAL PA(KVXS,KLX)
-      REAL PB(KVXS,KLX)
-      REAL PC(KVXS,KLX)
+REAL_B :: PA(KVXS,KLX)
+REAL_B :: PB(KVXS,KLX)
+REAL_B :: PC(KVXS,KLX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IL, JL, JV
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PC.
 !              ------------------------
 
 
-      IF (KLX.GE.4) THEN
+IF (KLX >= 4) THEN
 
-        DO JV=1,KVX
-          PC(JV,1)=PF(JV,1)
-          PB(JV,1)=PE(JV,1)
-          PA(JV,1)=PD(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PC(JV,1)=PF(JV,1)
+    PB(JV,1)=PE(JV,1)
+    PA(JV,1)=PD(JV,1)
+  ENDDO
 
-        DO JV=1,KVX
-          PC(JV,2)=PF(JV,2)
-          PB(JV,2)=PE(JV,2)-PC(JV,1)*PB(JV,1)/PA(JV,1)
-          PA(JV,2)=PD(JV,2)-PB(JV,1)*PB(JV,1)/PA(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PC(JV,2)=PF(JV,2)
+    PB(JV,2)=PE(JV,2)-PC(JV,1)*PB(JV,1)/PA(JV,1)
+    PA(JV,2)=PD(JV,2)-PB(JV,1)*PB(JV,1)/PA(JV,1)
+  ENDDO
 
-        IF (KLX.GE.5) THEN
-          DO JL=3,KLX-2
-            DO JV=1,KVX
-              PC(JV,JL)=PF(JV,JL)
-              PB(JV,JL)=PE(JV,JL)-PC(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)
-              PA(JV,JL)=PD(JV,JL)-PC(JV,JL-2)*PC(JV,JL-2)/PA(JV,JL-2)
-     &         -PB(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (KLX >= 5) THEN
+    DO JL=3,KLX-2
+      DO JV=1,KVX
+        PC(JV,JL)=PF(JV,JL)
+        PB(JV,JL)=PE(JV,JL)-PC(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)
+        PA(JV,JL)=PD(JV,JL)-PC(JV,JL-2)*PC(JV,JL-2)/PA(JV,JL-2)&
+         &-PB(JV,JL-1)*PB(JV,JL-1)/PA(JV,JL-1)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IL=KLX-1
-        DO JV=1,KVX
-          PB(JV,IL)=PE(JV,IL)-PC(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
-          PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PC(JV,IL-2)/PA(JV,IL-2)
-     &     -PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
-        ENDDO
+  IL=KLX-1
+  DO JV=1,KVX
+    PB(JV,IL)=PE(JV,IL)-PC(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
+    PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PC(JV,IL-2)/PA(JV,IL-2)&
+     &-PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
+  ENDDO
 
-        IL=KLX
-        DO JV=1,KVX
-          PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PC(JV,IL-2)/PA(JV,IL-2)
-     &     -PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
-        ENDDO
+  IL=KLX
+  DO JV=1,KVX
+    PA(JV,IL)=PD(JV,IL)-PC(JV,IL-2)*PC(JV,IL-2)/PA(JV,IL-2)&
+     &-PB(JV,IL-1)*PB(JV,IL-1)/PA(JV,IL-1)
+  ENDDO
 
-      ELSEIF (KLX.EQ.3) THEN
+ELSEIF (KLX == 3) THEN
 
-        DO JV=1,KVX
-          PC(JV,1)=PF(JV,1)
-          PB(JV,1)=PE(JV,1)
-          PA(JV,1)=PD(JV,1)
-          PB(JV,2)=PE(JV,2)-PC(JV,1)*PB(JV,1)/PA(JV,1)
-          PA(JV,2)=PD(JV,2)-PB(JV,1)*PB(JV,1)/PA(JV,1)
-          PA(JV,3)=PD(JV,3)-PC(JV,1)*PC(JV,1)/PA(JV,1)
-     &     -PB(JV,2)*PB(JV,2)/PA(JV,2)
-        ENDDO
+  DO JV=1,KVX
+    PC(JV,1)=PF(JV,1)
+    PB(JV,1)=PE(JV,1)
+    PA(JV,1)=PD(JV,1)
+    PB(JV,2)=PE(JV,2)-PC(JV,1)*PB(JV,1)/PA(JV,1)
+    PA(JV,2)=PD(JV,2)-PB(JV,1)*PB(JV,1)/PA(JV,1)
+    PA(JV,3)=PD(JV,3)-PC(JV,1)*PC(JV,1)/PA(JV,1)-PB(JV,2)*PB(JV,2)/PA(JV,2)
+  ENDDO
 
-      ELSEIF (KLX.EQ.2) THEN
+ELSEIF (KLX == 2) THEN
 
-        DO JV=1,KVX
-          PB(JV,1)=PE(JV,1)
-          PA(JV,1)=PD(JV,1)
-          PA(JV,2)=PD(JV,2)-PB(JV,1)*PB(JV,1)/PA(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PB(JV,1)=PE(JV,1)
+    PA(JV,1)=PD(JV,1)
+    PA(JV,2)=PD(JV,2)-PB(JV,1)*PB(JV,1)/PA(JV,1)
+  ENDDO
 
-      ELSEIF (KLX.EQ.1) THEN
+ELSEIF (KLX == 1) THEN
 
-        DO JV=1,KVX
-          PA(JV,1)=PD(JV,1)
-        ENDDO
+  DO JV=1,KVX
+    PA(JV,1)=PD(JV,1)
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUHES
+RETURN
+END SUBROUTINE SUHES
+
 
 

@@ -1,4 +1,4 @@
-      SUBROUTINE SETBSATS(KOUT)
+SUBROUTINE SETBSATS(KOUT)
 
 !**** SUBROUTINE SETBSATS - DEFINE EXPECTED EXPANDED BUFR FORMAT FOR
 !                           SATELLITE SOUNDING OBSERVATION TYPE AS WELL
@@ -45,7 +45,6 @@
 
 
 
-#include "implic.h"
 !*
 
 !        7.             DEFINE EXPANDED BUFR FORMAT FOR SAT. SOUND.
@@ -54,33 +53,42 @@
 
 !*          7.1         HIGH RESOLUTION TOVS (SUBTYPES:0,51,53,54)
 
-      CALL SETBSSHI(KOUT)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KOUT
+
+CALL SETBSSHI(KOUT)
 
 !*          7.3         TOVS/SATEM, LOW LEVEL TEMPERATURES
 
-      CALL SETBSSLT(KOUT)
+CALL SETBSSLT(KOUT)
 
 !*          7.5         OLD PAOB
 
-      CALL SETBSSPA(KOUT)
+CALL SETBSSPA(KOUT)
 
 !*          7.6         TOVS/SATEM , HIGH LEVEL TEMPERATURES
 
 
-      CALL SETBSSHT(KOUT)
+CALL SETBSSHT(KOUT)
 
 !*          7.8         SATEM/TOVS, PWC
 
-      CALL SETBSSPW(KOUT)
+CALL SETBSSPW(KOUT)
 
 !*          7.10        MERGED SATEM/TOVS
 
-      CALL SETBSSME(KOUT)
+CALL SETBSSME(KOUT)
 !*
 !-----------------------------------------------------------------------
 
 !        11.            RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE SETBSATS
+RETURN
+END SUBROUTINE SETBSATS

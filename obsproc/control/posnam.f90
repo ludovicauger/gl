@@ -1,5 +1,9 @@
-      SUBROUTINE POSNAM3(KOUT,KULNAM,CDNAML)
-      implicit none  
+SUBROUTINE POSNAM3(KOUT,KULNAM,CDNAML)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !**** *POSNAM* - position namelist file for reading
 
@@ -39,35 +43,35 @@
 !     --------------
 !        Original : 93-06-22
 !     --------------------------------------------------------------
-      integer KOUT, KULNAM
-      CHARACTER*(*) CDNAML
+INTEGER_M :: KOUT, KULNAM
+CHARACTER*(*) CDNAML
 ! === END OF INTERFACE BLOCK ===
-      integer ILEN, IND1, INDEX
-      integer IER
-      CHARACTER*120 CLINE
-      CHARACTER*1 CLTEST
+INTEGER_M :: ILEN, IND1, INDEX
+INTEGER_M :: IER
+CHARACTER*120 CLINE
+CHARACTER*1 CLTEST
 
 !*       1.    POSITION FILE
 !              -------------
-      REWIND(KULNAM)
-      ILEN=LEN(CDNAML)
- 102  CONTINUE
-      CLINE=' '
-      READ(KULNAM,'(A)',END=99,ERR=99,IOSTAT=IER) CLINE
-      IND1=INDEX(CLINE,'&'//CDNAML)
-      IF(IND1.EQ.0) GO TO 102
-      CLTEST=CLINE(IND1+ILEN+1:IND1+ILEN+1)
-      IF((LGE(CLTEST,'0').AND.LLE(CLTEST,'9')).OR.
-     &   (LGE(CLTEST,'A').AND.LLE(CLTEST,'Z'))) GO TO 102
-      BACKSPACE(KULNAM)
+REWIND(KULNAM)
+ILEN=LEN(CDNAML)
+102 CONTINUE
+CLINE=' '
+READ(KULNAM,'(A)',END=99,ERR=99,IOSTAT=IER) CLINE
+IND1=INDEX(CLINE,'&'//CDNAML)
+IF(IND1 == 0) GO TO 102
+CLTEST=CLINE(IND1+ILEN+1:IND1+ILEN+1)
+IF((LGE(CLTEST,'0').AND.LLE(CLTEST,'9')).OR.&
+   &(LGE(CLTEST,'A').AND.LLE(CLTEST,'Z'))) GO TO 102
+BACKSPACE(KULNAM)
 
 !     ------------------------------------------------------------------
 
-      RETURN
- 99   continue
-      write(KOUT,'('' Error in POSNAM3; Unable to locate NAMELIST'',A)')
-     &                                                CDNAML
-      call endrun
-      END SUBROUTINE POSNAM3
+RETURN
+99 continue
+write(KOUT,'('' Error in POSNAM3; Unable to locate NAMELIST'',A)')CDNAML
+call endrun
+END SUBROUTINE POSNAM3
+
 
 

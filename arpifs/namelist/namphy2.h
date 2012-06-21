@@ -1,6 +1,7 @@
 !     ------------------------------------------------------------------
-      NAMELIST/NAMPHY2/
-     &   XMUCVPP,XMULAF,
-     &   HCLP,HTCLS,HVCLS,
-     &   HTSHM,HTSML
+NAMELIST/NAMPHY2/&
+  &XMUCVPP,XMULAF,&
+  &HCLP,HTCLS,HVCLS,&
+  &HTSHM,HTSML
 !     ------------------------------------------------------------------
+

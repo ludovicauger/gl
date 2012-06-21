@@ -1,4 +1,4 @@
-      SUBROUTINE POSNAM(KULNAM,CDNAML)
+SUBROUTINE POSNAM(KULNAM,CDNAML)
 
 !**** *POSNAM* - position namelist file for reading
 
@@ -38,31 +38,40 @@
 !     --------------
 !        Original : 93-06-22
 !     --------------------------------------------------------------
-      INTEGER, INTENT(IN)       :: KULNAM
-      CHARACTER*(*), INTENT(IN) :: CDNAML
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+INTEGER_M, INTENT(IN)       :: KULNAM
+CHARACTER*(*), INTENT(IN) :: CDNAML
+
 
 ! === END OF INTERFACE BLOCK ===
+CHARACTER*120 CLINE
+CHARACTER*1 CLTEST
 
-      CHARACTER*120 CLINE
-      CHARACTER*1 CLTEST
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEN, IND1
+
 
 !*       1.    POSITION FILE
 !              -------------
-      REWIND(KULNAM)
-      ILEN=LEN(CDNAML)
- 102  CONTINUE
-      CLINE=' '
-      READ(KULNAM,'(A)') CLINE
-      IND1=INDEX(CLINE,'&'//CDNAML)
-      IF(IND1.EQ.0) GO TO 102
-      CLTEST=CLINE(IND1+ILEN+1:IND1+ILEN+1)
-      IF((LGE(CLTEST,'0').AND.LLE(CLTEST,'9')).OR.
-     &   (LGE(CLTEST,'A').AND.LLE(CLTEST,'Z'))) GO TO 102
-      BACKSPACE(KULNAM)
+REWIND(KULNAM)
+ILEN=LEN(CDNAML)
+102 CONTINUE
+CLINE=' '
+READ(KULNAM,'(A)') CLINE
+IND1=INDEX(CLINE,'&'//CDNAML)
+IF(IND1 == 0) GO TO 102
+CLTEST=CLINE(IND1+ILEN+1:IND1+ILEN+1)
+IF((LGE(CLTEST,'0').AND.LLE(CLTEST,'9')).OR.&
+   &(LGE(CLTEST,'A').AND.LLE(CLTEST,'Z'))) GO TO 102
+BACKSPACE(KULNAM)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE POSNAM
+RETURN
+END SUBROUTINE POSNAM
+
 
 

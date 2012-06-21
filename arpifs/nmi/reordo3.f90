@@ -1,11 +1,13 @@
-      SUBROUTINE REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
+SUBROUTINE REORDO3(PF,PVOR,PDIV,PHGT,KVMO,KM,KDIR)
 
 
-      USE YOMCST   , ONLY : ROMEGA   ,RA
-      USE YOMDYN   , ONLY : SIVP
-      USE YOMGEM   , ONLY : RSTRET
-      USE YOMDIM   , ONLY : NCMAX    ,NXMAX
-      USE YOMNMIA  , ONLY : LTRANS
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : ROMEGA   ,RA
+USE YOMDYN   , ONLY : SIVP
+USE YOMGEM   , ONLY : RSTRET
+USE YOMDIM   , ONLY : NCMAX    ,NXMAX
+USE YOMNMIA  , ONLY : LTRANS
 
 #ifdef DOC
 
@@ -63,52 +65,68 @@
 !        L. Isaksen      : 94-08-17 : Macro tasked over wave number
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL PF(6*(NXMAX+1-KM)),PVOR(2*(NCMAX+1-KM)),PDIV(2*(NCMAX+1-KM)),
-     &     PHGT(2*(NCMAX+1-KM))
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIR
+INTEGER_M :: KM
+INTEGER_M :: KVMO
+
+
+REAL_B :: PF(6*(NXMAX+1-KM)),PVOR(2*(NCMAX+1-KM)),PDIV(2*(NCMAX+1-KM)),&
+     &PHGT(2*(NCMAX+1-KM))
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJ, IMPVAL, IREVAL, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCP1SC, ZFP0, ZGEO, ZOME2, ZZGEO
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM SPECTRAL ARRAYS TO "NMI" ARRAY.
 !              -----------------------------------------
 
-      IF (LTRANS) THEN
-        ZCP1SC=RSTRET+1./RSTRET
-        ZFP0=ZCP1SC**2/4.
-      ELSE
-        ZFP0= 1.
-      ENDIF
+IF (LTRANS) THEN
+  ZCP1SC=RSTRET+_ONE_/RSTRET
+  ZFP0=ZCP1SC**2/4._JPRB
+ELSE
+  ZFP0= _ONE_
+ENDIF
 
-      IF (KDIR.EQ.1) THEN
-        ZZGEO=1./(2.*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO)))
-        ZOME2=1./(2.*ROMEGA)
-        IJ=-5
-        IF(KM.NE.0) THEN
-          DO JN=KM,NXMAX
-            IJ=IJ+6
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-            PF(IJ)  = PVOR(IREVAL)*ZOME2
-            PF(IJ+1)= PVOR(IMPVAL)*ZOME2
-            PF(IJ+2)= PDIV(IMPVAL)*ZOME2
-            PF(IJ+3)=-PDIV(IREVAL)*ZOME2
-            PF(IJ+4)= PHGT(IREVAL)*ZGEO
-            PF(IJ+5)= PHGT(IMPVAL)*ZGEO
-          ENDDO
-        ELSE
-          DO JN=KM,NXMAX
-            IJ=IJ+6
-            IREVAL=JN+1-KM
-            ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1)))
-            PF(IJ)  =PVOR(IREVAL)*ZOME2
-            PF(IJ+1)=0.0
-            PF(IJ+2)=0.0
-            PF(IJ+3)=-PDIV(IREVAL)*ZOME2
-            PF(IJ+4)= PHGT(IREVAL)*ZGEO
-            PF(IJ+5)=0.0
-          ENDDO
-        ENDIF
+IF (KDIR == 1) THEN
+  ZZGEO=_ONE_/(_TWO_*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO)))
+  ZOME2=_ONE_/(_TWO_*ROMEGA)
+  IJ=-5
+  IF(KM /= 0) THEN
+    DO JN=KM,NXMAX
+      IJ=IJ+6
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PF(IJ)  = PVOR(IREVAL)*ZOME2
+      PF(IJ+1)= PVOR(IMPVAL)*ZOME2
+      PF(IJ+2)= PDIV(IMPVAL)*ZOME2
+      PF(IJ+3)=-PDIV(IREVAL)*ZOME2
+      PF(IJ+4)= PHGT(IREVAL)*ZGEO
+      PF(IJ+5)= PHGT(IMPVAL)*ZGEO
+    ENDDO
+  ELSE
+    DO JN=KM,NXMAX
+      IJ=IJ+6
+      IREVAL=JN+1-KM
+      ZGEO=ZZGEO*SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PF(IJ)  =PVOR(IREVAL)*ZOME2
+      PF(IJ+1)=_ZERO_
+      PF(IJ+2)=_ZERO_
+      PF(IJ+3)=-PDIV(IREVAL)*ZOME2
+      PF(IJ+4)= PHGT(IREVAL)*ZGEO
+      PF(IJ+5)=_ZERO_
+    ENDDO
+  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -116,37 +134,38 @@
 !                 ----------------------------------------
 
 
-      ELSEIF (KDIR.EQ.-1) THEN
-        ZZGEO=2.*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO))
-        ZOME2=2.*ROMEGA
-        IJ=-5
-        IF(KM.NE.0) THEN
-          DO JN=KM,NXMAX
-            IJ=IJ+6
-            IREVAL=JN+1-KM
-            IMPVAL=NCMAX+1-KM+IREVAL
-            ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-            PVOR(IREVAL)= PF(IJ)  *ZOME2
-            PVOR(IMPVAL)= PF(IJ+1)*ZOME2
-            PDIV(IMPVAL)= PF(IJ+2)*ZOME2
-            PDIV(IREVAL)=-PF(IJ+3)*ZOME2
-            PHGT(IREVAL)= PF(IJ+4)*ZGEO
-            PHGT(IMPVAL)= PF(IJ+5)*ZGEO
-          ENDDO
-        ELSE
-          DO JN=KM,NXMAX
-            IJ=IJ+6
-            IREVAL=JN+1-KM
-            ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1)))
-            PVOR(IREVAL)= PF(IJ)  *ZOME2
-            PDIV(IREVAL)=-PF(IJ+3)*ZOME2
-            PHGT(IREVAL)= PF(IJ+4)*ZGEO
-          ENDDO
-        ENDIF
-      ENDIF
+ELSEIF (KDIR == -1) THEN
+  ZZGEO=_TWO_*ROMEGA*RA*SQRT(ZFP0*SIVP(KVMO))
+  ZOME2=_TWO_*ROMEGA
+  IJ=-5
+  IF(KM /= 0) THEN
+    DO JN=KM,NXMAX
+      IJ=IJ+6
+      IREVAL=JN+1-KM
+      IMPVAL=NCMAX+1-KM+IREVAL
+      ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PVOR(IREVAL)= PF(IJ)  *ZOME2
+      PVOR(IMPVAL)= PF(IJ+1)*ZOME2
+      PDIV(IMPVAL)= PF(IJ+2)*ZOME2
+      PDIV(IREVAL)=-PF(IJ+3)*ZOME2
+      PHGT(IREVAL)= PF(IJ+4)*ZGEO
+      PHGT(IMPVAL)= PF(IJ+5)*ZGEO
+    ENDDO
+  ELSE
+    DO JN=KM,NXMAX
+      IJ=IJ+6
+      IREVAL=JN+1-KM
+      ZGEO=ZZGEO/SQRT(REAL(MAX(JN*(JN+1),1),JPRB))
+      PVOR(IREVAL)= PF(IJ)  *ZOME2
+      PDIV(IREVAL)=-PF(IJ+3)*ZOME2
+      PHGT(IREVAL)= PF(IJ+4)*ZGEO
+    ENDDO
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE REORDO3
+RETURN
+END SUBROUTINE REORDO3
+
 

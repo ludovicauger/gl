@@ -1,4 +1,4 @@
-      SUBROUTINE FINOOCMF(CDRUN,KSLOT)
+SUBROUTINE FINOOCMF(CDRUN,KSLOT)
 
 !**** SUBROUTINE FINOOCMF - FINISH PROCESSING OUTPUT OLD CMA FILE
 
@@ -32,44 +32,56 @@
 !-----------------------------------------------------------------------
 
 
-      USE YOMCIOD  , ONLY : COCMAIO
-      USE YOMIOD   , ONLY : NOUT     ,NOCMAIO  ,NIORQTYP ,NFILETYP
+#include "tsmbkind.h"
 
-#include "implic.h"
-      CHARACTER*14 CLUNIT
-      CHARACTER*(*)
-     & CDRUN
+USE YOMCIOD  , ONLY : COCMAIO
+USE YOMIOD   , ONLY : NOUT     ,NOCMAIO  ,NIORQTYP ,NFILETYP
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSLOT
+
+CHARACTER*14 CLUNIT
+CHARACTER*(*)CDRUN
 
 !-----------------------------------------------------------------------
 
-      REAL
-     & ZREC(1)
+REAL_B ::ZREC(1)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFILETYP, ILENIN, ILENOUT, IORQTYP, IUNIT, IUNITS
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFILEN
+
 !*
 !-----------------------------------------------------------------------
 
 !        1.             FINISH PROCESSING OUTPUT OLD CMA FILE
 !                       -------------------------------------
 
-      WRITE(NOUT,'(''0SUBROUTINE FINOOCMF'')')
-      WRITE(NOUT,'('' FINISH OFF OUTPUT OLD CMA FILE PROCESSING'')')
+WRITE(NOUT,'(''0SUBROUTINE FINOOCMF'')')
+WRITE(NOUT,'('' FINISH OFF OUTPUT OLD CMA FILE PROCESSING'')')
 
 !*          1.1         CLOSE THE UNIT
 
-      IUNIT    = NOCMAIO(KSLOT)
-      CLUNIT   = COCMAIO(KSLOT)
-      ILENIN   = 1
-      ILENOUT  = ILENIN
-      IUNITS   = 0
-      IORQTYP  = NIORQTYP(31)
-      CLFILEN  = 'ORDINARY'
-      IFILETYP = NFILETYP( 2)
-      CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,
-     &           ZREC,ILENIN,ILENOUT,IUNITS)
+IUNIT    = NOCMAIO(KSLOT)
+CLUNIT   = COCMAIO(KSLOT)
+ILENIN   = 1
+ILENOUT  = ILENIN
+IUNITS   = 0
+IORQTYP  = NIORQTYP(31)
+CLFILEN  = 'ORDINARY'
+IFILETYP = NFILETYP( 2)
+CALL IOREQ(IORQTYP,IFILETYP,CLFILEN,IUNIT,CLUNIT,ZREC,ILENIN,ILENOUT,IUNITS)
 !*
 !-----------------------------------------------------------------------
 
 !        2.             RETURN
 !                       ------
 
-      RETURN
-      END SUBROUTINE FINOOCMF
+RETURN
+END SUBROUTINE FINOOCMF

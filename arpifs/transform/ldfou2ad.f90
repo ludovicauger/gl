@@ -1,4 +1,4 @@
-      SUBROUTINE LDFOU2AD(CDCONF,KM,PAIA,PSIA)
+SUBROUTINE LDFOU2AD(CDCONF,KM,PAIA,PSIA)
 
 !**** *LDFOU2AD* - Division by a*cos(theta) of u and v
 
@@ -43,34 +43,46 @@
 !        L.Isaksen: 96-02-20 Adapted for Message Passing
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGNH    ,NFLEVL   ,NLED1    ,NLED2
-      USE YOMLEG   , ONLY : RACTHE
-      USE YOMGEM   , ONLY : NDGLU
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PSIA(0:NLED1,NLED2),   PAIA(0:NLED1,NLED2)
-      CHARACTER*1 CDCONF
+USE YOMDIM   , ONLY : NDGNH    ,NFLEVL   ,NLED1    ,NLED2
+USE YOMLEG   , ONLY : RACTHE
+USE YOMGEM   , ONLY : NDGLU
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+
+
+REAL_B :: PSIA(0:NLED1,NLED2),   PAIA(0:NLED1,NLED2)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISL, J, JGL
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    DIVIDE U V BY A*COS(THETA)
 !              --------------------------
 
-      ISL=MAX(NDGNH-NDGLU(KM)+1,1)
+ISL=MAX(NDGNH-NDGLU(KM)+1,1)
 
 !*       1.1      U AND V.
 
-      IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'B'.OR.CDCONF.EQ.'C'
-     &    .OR.CDCONF.EQ.'T') THEN
-        DO JGL=ISL,NDGNH
-          DO J=1,4*NFLEVL
-            PAIA(JGL,J)=PAIA(JGL,J)*RACTHE(JGL)
-            PSIA(JGL,J)=PSIA(JGL,J)*RACTHE(JGL)
-          ENDDO
-        ENDDO
-      ENDIF
+IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'C'.OR.CDCONF == 'T') THEN
+  DO JGL=ISL,NDGNH
+    DO J=1,4*NFLEVL
+      PAIA(JGL,J)=PAIA(JGL,J)*RACTHE(JGL)
+      PSIA(JGL,J)=PSIA(JGL,J)*RACTHE(JGL)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LDFOU2AD
+RETURN
+END SUBROUTINE LDFOU2AD

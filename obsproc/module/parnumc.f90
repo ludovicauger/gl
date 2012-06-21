@@ -1,6 +1,10 @@
-      MODULE PARNUMC
+MODULE PARNUMC
 
-      IMPLICIT NONE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 
 !*    PARNUMC - NUMERICAL CONSTANTS PARAMETERS
 
@@ -13,9 +17,9 @@
 !     JPMXBIT     MAX. NO. BITS PER COMPUTER WORD
 
 
-      INTEGER JPMXBIT 
-      PARAMETER (JPMXBIT=32) 
+INTEGER_M :: JPMXBIT
+PARAMETER (JPMXBIT=32)
 
 !-----------------------------------------------------------------------
 
-      END MODULE PARNUMC
+END MODULE PARNUMC

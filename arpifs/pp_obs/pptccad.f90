@@ -1,8 +1,8 @@
-      SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-     &                   PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,
-     &                   PRXP,PRXPD,PCCF,
-     &                   PTCCPP,
-     &                   PXP5,PXPD5,PCCF5)
+SUBROUTINE PPTCCAD(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
+                   &PRPRES,LDBELO,LDBELS,LDBLOW,LDBLES,&
+                   &PRXP,PRXPD,PCCF,&
+                   &PTCCPP,&
+                   &PXP5,PXPD5,PCCF5)
 
 !**** *PPTCCAD* - POST-PROCESS TOTAL CLOUD COVER
 
@@ -71,24 +71,49 @@
 !        ORIGINAL : 93-01-12
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NPPM
-      USE YOMCST   , ONLY : R
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      INTEGER KLEVB(KPROMA,KLEVP,NPPM)
-      REAL PRXP(KPROMA,0:KFLEV,NPPM)
-      REAL PRXPD(KPROMA,0:KFLEV,NPPM)
-      REAL PRPRES(KPROMA,KLEVP)
-      LOGICAL LDBELO(KPROMA,KLEVP)
-      LOGICAL LDBELS(KPROMA,KLEVP)
-      LOGICAL LDBLOW(KLEVP)
-      LOGICAL LDBLES(KLEVP)
-      REAL PCCF(KPROMA,0:KFLEV)
-      REAL PCCF5(KPROMA,0:KFLEV)
-      REAL PTCCPP(KPROMA,KLEVP)
-      REAL ZTCCPP5(KPROMA,KLEVP)
-      REAL ZMAXTCC(KPROMA)
-      REAL ZMAXTCC5(KPROMA)
+USE YOMDIM   , ONLY : NPPM
+USE YOMCST   , ONLY : R
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KLEVP
+INTEGER_M :: KLOLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+!     DUMMY REAL SCALARS
+REAL_B :: PXP5
+REAL_B :: PXPD5
+
+
+INTEGER_M :: KLEVB(KPROMA,KLEVP,NPPM)
+REAL_B :: PRXP(KPROMA,0:KFLEV,NPPM)
+REAL_B :: PRXPD(KPROMA,0:KFLEV,NPPM)
+REAL_B :: PRPRES(KPROMA,KLEVP)
+LOGICAL LDBELO(KPROMA,KLEVP)
+LOGICAL LDBELS(KPROMA,KLEVP)
+LOGICAL LDBLOW(KLEVP)
+LOGICAL LDBLES(KLEVP)
+REAL_B :: PCCF(KPROMA,0:KFLEV)
+REAL_B :: PCCF5(KPROMA,0:KFLEV)
+REAL_B :: PTCCPP(KPROMA,KLEVP)
+REAL_B :: ZTCCPP5(KPROMA,KLEVP)
+REAL_B :: ZMAXTCC(KPROMA)
+REAL_B :: ZMAXTCC5(KPROMA)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JL, JLEV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZX, ZX5
+
 
 !     ------------------------------------------------------------------
 
@@ -98,57 +123,58 @@
 
 !*       1.0   PRESET
 
-      DO JL  =KSTART,KPROF
-        ZTCCPP5(JL,klevp) = 0.
-        ZMAXTCC5(JL) = PCCF5(JL,1)
-      ENDDO
+DO JL  =KSTART,KPROF
+  ZTCCPP5(JL,klevp) = _ZERO_
+  ZMAXTCC5(JL) = PCCF5(JL,1)
+ENDDO
 
-      DO JLEV=2,KFLEV
-        DO JL  =KSTART,KPROF
-          IF(PCCF5(JL,JLEV-1).LT.0.)         THEN
-            ZX5         = ZTCCPP5(JL,klevp)
-            ZTCCPP5 (JL,klevp) = ZX5 + (1.-ZX5)*ZMAXTCC5(JL)
-            ZMAXTCC5(JL) = PCCF5(JL,JLEV)
-          ELSE
-            IF(ZMAXTCC5(JL).LT.PCCF5(JL,JLEV))           THEN
-              ZMAXTCC5(JL) = PCCF5(JL,JLEV)
-            ENDIF
-          ENDIF
-        ENDDO
-      ENDDO
+DO JLEV=2,KFLEV
+  DO JL  =KSTART,KPROF
+    IF(PCCF5(JL,JLEV-1) < _ZERO_)         THEN
+      ZX5         = ZTCCPP5(JL,klevp)
+      ZTCCPP5 (JL,klevp) = ZX5 + (_ONE_-ZX5)*ZMAXTCC5(JL)
+      ZMAXTCC5(JL) = PCCF5(JL,JLEV)
+    ELSE
+      IF(ZMAXTCC5(JL) < PCCF5(JL,JLEV))           THEN
+        ZMAXTCC5(JL) = PCCF5(JL,JLEV)
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 
-      DO JL  =KSTART,KPROF
-        ZX5        = ZTCCPP5(JL,klevp)
-        ZTCCPP5(JL,klevp) = ZX5 + (1.-ZX5)*ZMAXTCC5(JL)
-      ENDDO
+DO JL  =KSTART,KPROF
+  ZX5        = ZTCCPP5(JL,klevp)
+  ZTCCPP5(JL,klevp) = ZX5 + (_ONE_-ZX5)*ZMAXTCC5(JL)
+ENDDO
 
 !*       1.1   INTEGRATE CLOUD COVER
 
-      DO JL  =KSTART,KPROF
-        ZX5          = ZTCCPP5(JL,klevp)
+DO JL  =KSTART,KPROF
+  ZX5          = ZTCCPP5(JL,klevp)
 
-        ZX           = (1.-ZMAXTCC5(JL))*PTCCPP(JL,klevp)
-        ZMAXTCC (JL) = (1.-ZX5)*PTCCPP(JL,klevp)
-        PTCCPP  (JL,klevp) = PTCCPP(JL,klevp) + ZX
-      ENDDO
+  ZX           = (_ONE_-ZMAXTCC5(JL))*PTCCPP(JL,klevp)
+  ZMAXTCC (JL) = (_ONE_-ZX5)*PTCCPP(JL,klevp)
+  PTCCPP  (JL,klevp) = PTCCPP(JL,klevp) + ZX
+ENDDO
 
-      DO JLEV=2,KFLEV
-        DO JL  =KSTART,KPROF
-          IF(PCCF5(JL,JLEV-1).LT.0.)         THEN
-            PCCF(JL,JLEV)= PCCF(JL,JLEV) + ZMAXTCC(JL)
-            ZX = (1.-ZMAXTCC5(JL))*PTCCPP(JL,klevp)
-            ZMAXTCC (JL) = (1.-PCCF5(JL,KFLEV))*PTCCPP(JL,klevp)
-            PTCCPP  (JL,klevp) = PTCCPP(JL,klevp) + ZX
-          ELSE
-            IF(ZMAXTCC5(JL).LT.PCCF5(JL,JLEV))           THEN
-              PCCF(JL,JLEV) = PCCF(JL,JLEV) + ZMAXTCC(JL)
-            ENDIF
-          ENDIF
-        ENDDO
-      ENDDO
+DO JLEV=2,KFLEV
+  DO JL  =KSTART,KPROF
+    IF(PCCF5(JL,JLEV-1) < _ZERO_)         THEN
+      PCCF(JL,JLEV)= PCCF(JL,JLEV) + ZMAXTCC(JL)
+      ZX = (_ONE_-ZMAXTCC5(JL))*PTCCPP(JL,klevp)
+      ZMAXTCC (JL) = (_ONE_-PCCF5(JL,KFLEV))*PTCCPP(JL,klevp)
+      PTCCPP  (JL,klevp) = PTCCPP(JL,klevp) + ZX
+    ELSE
+      IF(ZMAXTCC5(JL) < PCCF5(JL,JLEV))           THEN
+        PCCF(JL,JLEV) = PCCF(JL,JLEV) + ZMAXTCC(JL)
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE PPTCCAD
+RETURN
+END SUBROUTINE PPTCCAD
+
 

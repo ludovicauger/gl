@@ -1,4 +1,4 @@
-      SUBROUTINE SUINOUT
+SUBROUTINE SUINOUT
 
 !**** SUBROUTINE SUINOUT - DEFINE INPUT/OUTPUT DEVICE NUMBERS                             
 
@@ -25,9 +25,17 @@
 !-----------------------------------------------------------------------        
 
 
-      USE YOMIOD   , ONLY : NIN      ,NOUT     ,NAMLIS   ,NSTDERR
-      USE YOMCIOD  , ONLY : CIN      ,COUT     ,CNAMLIS  ,CSTDERR
-      USE YOMMPP   , ONLY : nonparallel
+#include "tsmbkind.h"
+
+USE YOMIOD   , ONLY : NIN      ,NOUT     ,NAMLIS   ,NSTDERR
+USE YOMCIOD  , ONLY : CIN      ,COUT     ,CNAMLIS  ,CSTDERR
+USE YOMMPP   , ONLY : nonparallel
+
+IMPLICIT NONE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ilen
+
 
 !*
 !-----------------------------------------------------------------------
@@ -38,38 +46,38 @@
 
 !*          1.1         INPUT/OUTPUT/NAMELIST
 
-      NIN     =  5
-      CIN     = 'IN'
+NIN     =  5
+CIN     = 'IN'
 
-      if (nonparallel == 0) then
+if (nonparallel == 0) then
 #ifdef FUJITSU
-         NOUT    =  9
+  NOUT    =  9
 #else
-         NOUT    =  6
+  NOUT    =  6
 #endif
-c      COUT    = 'logfile.%p'
-c      call util_cgetenv('PARALLEL_LOGFILE','logfile.%p',COUT,ilen)
+!      COUT    = 'logfile.%p'
+!      call util_cgetenv('PARALLEL_LOGFILE','logfile.%p',COUT,ilen)
 
-c--   The following definition when used in conjunction with OBSORT
-c     enables logfile-output to be suppressed all but proc#1;
-c     Can be overridden if the environment variable LOG_FILE_OBSORT 
-c     had been set to 'logfile.%p', a recommended value to activate 
-c     output again on all processors.
+!--   The following definition when used in conjunction with OBSORT
+!     enables logfile-output to be suppressed all but proc#1;
+!     Can be overridden if the environment variable LOG_FILE_OBSORT 
+!     had been set to 'logfile.%p', a recommended value to activate 
+!     output again on all processors.
 
-         call util_cgetenv('PARALLEL_LOGFILE','-',COUT,ilen)
+  call util_cgetenv('PARALLEL_LOGFILE','-',COUT,ilen)
 
-      else
-         NOUT    =  6
-         COUT    = 'OUT'
-      endif
+else
+  NOUT    =  6
+  COUT    = 'OUT'
+endif
 
-      NAMLIS  =  4
-      CNAMLIS = 'NAMLIS'
+NAMLIS  =  4
+CNAMLIS = 'NAMLIS'
 
 !*          1.2         ERROR FILE
 
-      NSTDERR = 0
-      CSTDERR = 'STDERR'
+NSTDERR = 0
+CSTDERR = 'STDERR'
 !*                                                                              
 !-----------------------------------------------------------------------        
 
@@ -77,5 +85,5 @@ c     output again on all processors.
 !                       ------
 
 
-      RETURN
-      END SUBROUTINE SUINOUT
+RETURN
+END SUBROUTINE SUINOUT

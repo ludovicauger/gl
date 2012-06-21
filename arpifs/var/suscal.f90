@@ -1,28 +1,29 @@
-      SUBROUTINE SUSCAL
+SUBROUTINE SUSCAL
 
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,LSPO3    ,
-     &            NFD2D
-      USE YOMDIMO  , ONLY : NOBTOV
-      USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,
-     &            SIRPRG   ,SIRPRN
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
-      USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
-      USE YOMCST   , ONLY : RCPD     ,RLVTT
-      USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
-      USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,
-     &            SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
-      USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,
-     &            SCALPSQRT_DV       ,NVATOVV
-      USE YOMVAR   , ONLY : LTOVSCV
-      USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
-      USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
-      USE YOMGRB   , ONLY : NSEC1
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCAIN  , ONLY : CAININ
-      USE YOM_DISTRIBUTED_VECTORS
-      USE YOMTVRAD , ONLY : TOVSCVX
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,LSPO3    ,NFD2D
+USE YOMDIMO  , ONLY : NOBTOV
+USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,&
+            &SIRPRG   ,SIRPRN
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
+USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
+USE YOMCST   , ONLY : RCPD     ,RLVTT
+USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
+            &SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
+USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,&
+            &SCALPSQRT_DV       ,NVATOVV
+USE YOMVAR   , ONLY : LTOVSCV
+USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC
+USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
+USE YOMGRB   , ONLY : NSEC1
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCAIN  , ONLY : CAININ
+USE YOM_DISTRIBUTED_VECTORS
+USE YOMTVRAD , ONLY : TOVSCVX
 
 #ifdef DOC
 
@@ -82,23 +83,32 @@
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !    ----------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-      REAL ZSCAL(NVADIM)
+
+IMPLICIT NONE
+
+REAL_B :: ZSCAL(NVADIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR, JLEV, JMLOC, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZMFACT, ZRGEO
+
 
 !*       1.    Initialize spectral array (used as work space).
 !              -----------------------------------------------
 
 !*       1.0   DEFAULT VALUES.
 
-      SPA3(:,:,:) = 1.0
-      IF(NPSP.EQ.1) THEN       ! I have surface pressure on my processor
-        IF(LOROCTV)THEN
-          SPA2(:,:)   = 1.0
-        ELSE
-          SPA2(:,1:NFD2D)=1.0
-        ENDIF
-      ENDIF
-      IF(LTOVSCV) TOVSCVX(:,:)=1.0
+SPA3(:,:,:) = _ONE_
+IF(NPSP == 1) THEN       ! I have surface pressure on my processor
+  IF(LOROCTV)THEN
+    SPA2(:,:)   = _ONE_
+  ELSE
+    SPA2(:,1:NFD2D)=_ONE_
+  ENDIF
+ENDIF
+IF(LTOVSCV) TOVSCVX(:,:)=_ONE_
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=total energy with q-term
@@ -110,222 +120,210 @@
 
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
-      IF((NCONF.EQ.101.AND..NOT.LGUESS).OR.
-     &   (NCONF.EQ.131.AND..NOT.LGUESS).OR.
-     & ANY(SPREAD(NCONF,1,7).EQ.(/1,301,351,401,501,601,801/))) THEN
-        DO JMLOC=1,NUMP
-          IM=MYMS(JMLOC)
-          ZMFACT=1.+REAL(MIN(1,IM))
-          DO JIR=0,MIN(1,IM)
-            DO JN=IM,NSMAX
-              INM=NASM0(IM)+(JN-IM)*2+JIR
-              DO JLEV=1,NFLEVL
-                ILEV=MYLEVS(JLEV)
-                IF(NCONF.EQ.601) THEN
-                  IF(NLANNORM.EQ.1) THEN
-                    SPVOR(JLEV,INM)=-ZMFACT
-     &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
-                    SPDIV(JLEV,INM)=-ZMFACT
-     &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
-                    SPT(JLEV,INM)=ZMFACT
-     &                            *RCPD*SIDELP(ILEV)/SITR/2.
-                    SPQ(JLEV,INM)=COEQTERM*ZMFACT
-     &                            *( (RLVTT**2)/(RCPD*SITR) )
-     &                            *SIDELP(ILEV)/2.
-                    IF (LSPO3) THEN
-                      SPO3(JLEV,INM)=0.
-                    ENDIF
-                  ELSEIF(NLANNORM.EQ.2) THEN
-                    SPVOR(JLEV,INM)=-ZMFACT
-     &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
-                    SPDIV(JLEV,INM)=-ZMFACT
-     &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
-                    SPT(JLEV,INM)=0.
-                    SPQ(JLEV,INM)=0.
-                    IF (LSPO3) THEN
-                      SPO3(JLEV,INM)=0.
-                    ENDIF
-                  ELSEIF(NLANNORM.EQ.3) THEN
-                    SPVOR(JLEV,INM)=-ZMFACT
-     &                              *SIDELP(ILEV)/2.
-                    SPDIV(JLEV,INM)=0.
-                    SPT(JLEV,INM)=0.
-                    SPQ(JLEV,INM)=0.
-                    IF (LSPO3) THEN
-                      SPO3(JLEV,INM)=0.
-                    ENDIF
-                  ELSEIF(NLANNORM.EQ.4) THEN
-                    SPVOR(JLEV,INM)=+ZMFACT
-     &                              *(RLAPIN(JN)**2)*SIDELP(ILEV)/2.
-                    SPDIV(JLEV,INM)=0.
-                    SPT(JLEV,INM)=0.
-                    SPQ(JLEV,INM)=0.
-                    IF (LSPO3) THEN
-                      SPO3(JLEV,INM)=0.
-                    ENDIF
-                  ELSEIF(NLANNORM.EQ.5) THEN
-                    SPVOR(JLEV,INM)=-ZMFACT
-     &                              *RLAPIN(JN)*SIDELP(ILEV)/2.
-                    SPDIV(JLEV,INM)=0.
-                    SPT(JLEV,INM)=0.
-                    SPQ(JLEV,INM)=0.
-                    IF (LSPO3) THEN
-                      SPO3(JLEV,INM)=0.
-                    ENDIF
-                  ELSEIF(NLANNORM.EQ.6) THEN
-                    SPVOR(JLEV,INM)=1.
-                    SPDIV(JLEV,INM)=1.
-                    SPT(JLEV,INM)=1.
-                    SPQ(JLEV,INM)=1.
-                    IF (LSPO3) THEN
-                      SPO3(JLEV,INM)=0.
-                    ENDIF
-                  ENDIF
-                ELSE
-                  SPVOR(JLEV,INM)=-ZMFACT
-     &                            *RLAPIN(JN)*SIDELP(ILEV)/2.
-                  SPDIV(JLEV,INM)=-ZMFACT
-     &                            *RLAPIN(JN)*SIDELP(ILEV)/2.
-                  SPT(JLEV,INM)=ZMFACT
-     &                            *RCPD*SIDELP(ILEV)/SITR/2.
-                  IF(NCONF.EQ.801) THEN
-                    SPQ(JLEV,INM)=0.
-                  ELSE
-                    SPQ(JLEV,INM)=ZMFACT
-     &                            *RLVTT*SIDELP(ILEV)/SIQR/2.
-                  ENDIF
-                  IF (LSPO3) THEN
-                    SPO3(JLEV,INM)=0.
-                  ENDIF
-                ENDIF
-              ENDDO
-            ENDDO
-          ENDDO      
-        ENDDO  
-
-        DO JMLOC=1,NUMP
-          IM=MYMS(JMLOC)
-          ZMFACT=1.+REAL(MIN(1,IM))
-          DO JIR=0,MIN(1,IM)
-            DO JN=IM,NSMAX
-              INM=NASM0(IM)+(JN-IM)*2+JIR
-              IF(NCONF.EQ.601) THEN
-                IF(NLANNORM.EQ.1) THEN
-                  SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/2.
-                ELSEIF(NLANNORM.GT.1.AND.NLANNORM.LE.5) THEN
-                  SPSP(INM)=0.
-                ELSEIF(NLANNORM.EQ.6) THEN
-                  SPSP(INM)=1.
-                ENDIF
-              ELSE
-                SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/2.
+IF((NCONF == 101.AND..NOT.LGUESS).OR.&
+   &(NCONF == 131.AND..NOT.LGUESS).OR.&
+ &ANY(SPREAD(NCONF,1,7) == (/1,301,351,401,501,601,801/))) THEN
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    DO JIR=0,MIN(1,IM)
+      DO JN=IM,NSMAX
+        INM=NASM0(IM)+(JN-IM)*2+JIR
+        DO JLEV=1,NFLEVL
+          ILEV=MYLEVS(JLEV)
+          IF(NCONF == 601) THEN
+            IF(NLANNORM == 1) THEN
+              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+              SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+              SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
+              SPQ(JLEV,INM)=COEQTERM*ZMFACT &
+               &*( (RLVTT**2)/(RCPD*SITR) )&
+               &*SIDELP(ILEV)/_TWO_
+              IF (LSPO3) THEN
+                SPO3(JLEV,INM)=_ZERO_
               ENDIF
-            ENDDO
-          ENDDO      
-        ENDDO  
-      ENDIF
+            ELSEIF(NLANNORM == 2) THEN
+              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+              SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+              SPT(JLEV,INM)=_ZERO_
+              SPQ(JLEV,INM)=_ZERO_
+              IF (LSPO3) THEN
+                SPO3(JLEV,INM)=_ZERO_
+              ENDIF
+            ELSEIF(NLANNORM == 3) THEN
+              SPVOR(JLEV,INM)=-ZMFACT*SIDELP(ILEV)/_TWO_
+              SPDIV(JLEV,INM)=_ZERO_
+              SPT(JLEV,INM)=_ZERO_
+              SPQ(JLEV,INM)=_ZERO_
+              IF (LSPO3) THEN
+                SPO3(JLEV,INM)=_ZERO_
+              ENDIF
+            ELSEIF(NLANNORM == 4) THEN
+              SPVOR(JLEV,INM)=+ZMFACT*(RLAPIN(JN)**2)*SIDELP(ILEV)/_TWO_
+              SPDIV(JLEV,INM)=_ZERO_
+              SPT(JLEV,INM)=_ZERO_
+              SPQ(JLEV,INM)=_ZERO_
+              IF (LSPO3) THEN
+                SPO3(JLEV,INM)=_ZERO_
+              ENDIF
+            ELSEIF(NLANNORM == 5) THEN
+              SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+              SPDIV(JLEV,INM)=_ZERO_
+              SPT(JLEV,INM)=_ZERO_
+              SPQ(JLEV,INM)=_ZERO_
+              IF (LSPO3) THEN
+                SPO3(JLEV,INM)=_ZERO_
+              ENDIF
+            ELSEIF(NLANNORM == 6) THEN
+              SPVOR(JLEV,INM)=_ONE_
+              SPDIV(JLEV,INM)=_ONE_
+              SPT(JLEV,INM)=_ONE_
+              SPQ(JLEV,INM)=_ONE_
+              IF (LSPO3) THEN
+                SPO3(JLEV,INM)=_ZERO_
+              ENDIF
+            ENDIF
+          ELSE
+            SPVOR(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+            SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+            SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
+            IF(NCONF == 801) THEN
+              SPQ(JLEV,INM)=_ZERO_
+            ELSE
+              SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/SIQR/_TWO_
+            ENDIF
+            IF (LSPO3) THEN
+              SPO3(JLEV,INM)=_ZERO_
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
+
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    DO JIR=0,MIN(1,IM)
+      DO JN=IM,NSMAX
+        INM=NASM0(IM)+(JN-IM)*2+JIR
+        IF(NCONF == 601) THEN
+          IF(NLANNORM == 1) THEN
+            SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
+          ELSEIF(NLANNORM > 1.AND.NLANNORM <= 5) THEN
+            SPSP(INM)=_ZERO_
+          ELSEIF(NLANNORM == 6) THEN
+            SPSP(INM)=_ONE_
+          ENDIF
+        ELSE
+          SPSP(INM)=ZMFACT*SIRPRG/SIRPRN/_TWO_
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
-      IF(ANY(SPREAD(NCONF,1,6).EQ.(/122,202,322,422,522,622/))) THEN
-        DO JMLOC=1,NUMP
-          IM=MYMS(JMLOC)
-          ZMFACT=1.+REAL(MIN(1,IM))
-          DO JIR=0,MIN(1,IM)
-            DO JN=IM,NSMAX
-              INM=NASM0(IM)+(JN-IM)*2+JIR
-              SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)/2.
-              SPDIV(1,INM)=0.
-              IF (NPSP.EQ.1) SPSP (  INM)=0.
-            ENDDO
-          ENDDO      
-        ENDDO  
-      ENDIF
+IF(ANY(SPREAD(NCONF,1,6) == (/122,202,322,422,522,622/))) THEN
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    DO JIR=0,MIN(1,IM)
+      DO JN=IM,NSMAX
+        INM=NASM0(IM)+(JN-IM)*2+JIR
+        SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)/_TWO_
+        SPDIV(1,INM)=_ZERO_
+        IF (NPSP == 1) SPSP (  INM)=_ZERO_
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 !*       1.3   SHALLOW-WATER
 
-      IF(ANY(SPREAD(NCONF,1,7).EQ.(/121,201,321,421,521,621,821/))) THEN
-        IF(NPSCAL.EQ.1)THEN
+IF(ANY(SPREAD(NCONF,1,7) == (/121,201,321,421,521,621,821/))) THEN
+  IF(NPSCAL == 1)THEN
 !        --- SCALAR PRODUCT ENERGY ---
-          ZRGEO=REFGEO
-          DO JMLOC=1,NUMP
-            IM=MYMS(JMLOC)
-            ZMFACT=1.+REAL(MIN(1,IM))
-            DO JIR=0,MIN(1,IM)
-              DO JN=IM,NSMAX
-                INM=NASM0(IM)+(JN-IM)*2+JIR
-                SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/2.
-                SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/2.
-                IF (NPSP.EQ.1) THEN
-                  SPSP (  INM)= ZMFACT/2.
-                  IF(LOROCTV)THEN
-                    SPOR( INM)= ZMFACT/2.
-                  ENDIF
-                ENDIF
-              ENDDO
-            ENDDO      
-          ENDDO  
-        ELSEIF(NPSCAL.EQ.2)THEN
-          DO JMLOC=1,NUMP
-            IM=MYMS(JMLOC)
-            ZMFACT=1.+REAL(MIN(1,IM))
-            DO JIR=0,MIN(1,IM)
-              DO JN=IM,NSMAX
-                INM=NASM0(IM)+(JN-IM)*2+JIR
-                SPVOR(1,INM)= ZMFACT
-                SPDIV(1,INM)= ZMFACT
-                IF (NPSP.EQ.1) THEN
-                  SPSP (  INM)= ZMFACT
-                  IF(LOROCTV)THEN
-                    SPOR( INM)= ZMFACT
-                  ENDIF
-                ENDIF
-              ENDDO
-            ENDDO      
-          ENDDO  
-        ENDIF
-      ENDIF
+    ZRGEO=REFGEO
+    DO JMLOC=1,NUMP
+      IM=MYMS(JMLOC)
+      ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+      DO JIR=0,MIN(1,IM)
+        DO JN=IM,NSMAX
+          INM=NASM0(IM)+(JN-IM)*2+JIR
+          SPVOR(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
+          SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
+          IF (NPSP == 1) THEN
+            SPSP (  INM)= ZMFACT/_TWO_
+            IF(LOROCTV)THEN
+              SPOR( INM)= ZMFACT/_TWO_
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDDO
+  ELSEIF(NPSCAL == 2)THEN
+    DO JMLOC=1,NUMP
+      IM=MYMS(JMLOC)
+      ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+      DO JIR=0,MIN(1,IM)
+        DO JN=IM,NSMAX
+          INM=NASM0(IM)+(JN-IM)*2+JIR
+          SPVOR(1,INM)= ZMFACT
+          SPDIV(1,INM)= ZMFACT
+          IF (NPSP == 1) THEN
+            SPSP (  INM)= ZMFACT
+            IF(LOROCTV)THEN
+              SPOR( INM)= ZMFACT
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
 
 !*       1.4   LINEAR GRAVITY WAVE
 !           (SCALAR PRODUCT ENERGY)
 
-      IF(ANY(SPREAD(NCONF,1,6).EQ.(/123,203,323,423,523,623/))) THEN
-        ZRGEO=1.E+5
-        DO JMLOC=1,NUMP
-          IM=MYMS(JMLOC)
-          ZMFACT=1.+REAL(MIN(1,IM))
-          DO JIR=0,MIN(1,IM)
-            DO JN=IM,NSMAX
-              INM=NASM0(IM)+(JN-IM)*2+JIR
-              SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/2.
-              IF (NPSP.EQ.1) SPSP (  INM)= ZMFACT/2.
-            ENDDO
-          ENDDO      
-        ENDDO  
-      ENDIF
+IF(ANY(SPREAD(NCONF,1,6) == (/123,203,323,423,523,623/))) THEN
+  ZRGEO=1.E+5_JPRB
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+    DO JIR=0,MIN(1,IM)
+      DO JN=IM,NSMAX
+        INM=NASM0(IM)+(JN-IM)*2+JIR
+        SPDIV(1,INM)=-ZMFACT*RLAPIN(JN)*ZRGEO/_TWO_
+        IF (NPSP == 1) SPSP (  INM)= ZMFACT/_TWO_
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 !*       1.5   3-D VARIATIONAL JOB
 
-      IF(NCONF.EQ.151.OR.(NCONF.EQ.101.AND.LGUESS)
-     &               .OR.(NCONF.EQ.131.AND.LGUESS)) THEN
+IF(NCONF == 151.OR.(NCONF == 101.AND.LGUESS)&
+               &.OR.(NCONF == 131.AND.LGUESS)) THEN
 !        COMPUTE INNER PRODUCT FOR JG - grid point computations
 
-        IF (NCNTVAR.EQ.1) THEN
-          CALL SCALJGG
-        ENDIF  
+  IF (NCNTVAR == 1) THEN
+    CALL SCALJGG
+  ENDIF
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
 
-        CALL SCALJGS
+  CALL SCALJGS
 
-      ENDIF
+ENDIF
 
 !     1.6    Kalman filter
 !            -------------
 
-      IF (NCONF/100.EQ.3.AND.NCONF.NE.351) THEN
-        SPA3(:,:,:) = 1.0
-        IF (NPSP.EQ.1) SPA2(:,:) = 1.0
-      ENDIF
+IF (NCONF/100 == 3.AND.NCONF /= 351) THEN
+  SPA3(:,:,:) = _ONE_
+  IF (NPSP == 1) SPA2(:,:) = _ONE_
+ENDIF
 
 !      -----------------------------------------------------------
 
@@ -333,101 +331,99 @@
 !              --------------------------------
 
 
-      CALL CAININ (SCALP)
+CALL CAININ (SCALP)
 
 !     2.1   For nconf=801, scalp multiplied by 2 to get the gradient equal to
 !           the final difference field at nstep=nstop
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
-      IF (NCONF.EQ.801) THEN
-        SCALP(:)=2.0*SCALP(:)
-      ENDIF
+IF (NCONF == 801) THEN
+  SCALP(:)=_TWO_*SCALP(:)
+ENDIF
 
 !*    2.2   Check positivness.
 
-      IF(NVADIM.GT.0.) THEN
-        IF(MINVAL(SCALP(:)).LT.0.)THEN
-          CALL ABOR1('SUSCAL:SCALP NEGATIVE')
-        ENDIF
-      ENDIF
+IF(NVADIM > _ZERO_) THEN
+  IF(MINVAL(SCALP(:)) < _ZERO_)THEN
+    CALL ABOR1('SUSCAL:SCALP NEGATIVE')
+  ENDIF
+ENDIF
 
 !*    2.3   Precalculate SQRT of SCALP 
 
 !OCL NOALIAS
-        SCALPSQRT(:) = SQRT(SCALP(:))
+SCALPSQRT(:) = SQRT(SCALP(:))
 
-        SCALP_DV = SCALP
-        SCALPSQRT_DV = SCALPSQRT
+SCALP_DV = SCALP
+SCALPSQRT_DV = SCALPSQRT
 
 !     2.4   Write the weigth SCALP  
 
 
-      IF(NCONF.EQ.601) THEN
-        IF(LSCALC) THEN
-          IF (LECMWF) THEN
+IF(NCONF == 601) THEN
+  IF(LSCALC) THEN
+    IF (LECMWF) THEN
 
 ! grib format
 
-            IOMASTER=1
-            IF(MYPROC.EQ.IOMASTER) THEN
-              IRET=0
-              CALL PBOPEN(IESCA,'scalw','W',IRET)
-              IF(IRET.NE.0) THEN
-                WRITE(NULOUT,'('' >> Sub SUSCAL: PBOPEN FAILED'',
-     &                       '' on scalw'')')
-                WRITE(NULOUT,'(''                IRET='',I10)') IRET
-                CALL ABOR1('SUSCAL: PBOPEN ERROR')
-              ENDIF
+      IOMASTER=1
+      IF(MYPROC == IOMASTER) THEN
+        IRET=0
+        CALL PBOPEN(IESCA,'scalw','W',IRET)
+        IF(IRET /= 0) THEN
+          WRITE(NULOUT,'('' >> Sub SUSCAL: PBOPEN FAILED'','' on scalw'')')
+          WRITE(NULOUT,'(''                IRET='',I10)') IRET
+          CALL ABOR1('SUSCAL: PBOPEN ERROR')
+        ENDIF
 
 !     Set some local sectors: set the singular vector number NSEC1(42),
 !     and the ritz value NSEC1(54,55) to 0
 
-              NSEC1(42)=0
-              NSEC1(54)=0
-              NSEC1(55)=0
+        NSEC1(42)=0
+        NSEC1(54)=0
+        NSEC1(55)=0
 
 !     Write using wrtllcz subroutine
 
-              CALL WRTLLCZ(IESCA,SCALP)
-              IRET=0
-              CALL PBCLOSE(IESCA,IRET)
-              IF(IRET.NE.0) THEN
-                WRITE(NULOUT,'('' >> Sub SUSCAL: PBSCLOSE FAILED'',
-     &                       '' on scalw'')')
-                WRITE(NULOUT,'(''                IRET='',I10)') IRET
-                CALL ABOR1('SUSCAL: PBSCLOSE ERROR')
-                WRITE(NULOUT,'(''                IRET='',I10)') IRET
-              ENDIF
-            ENDIF
-          ELSE
+        CALL WRTLLCZ(IESCA,SCALP)
+        IRET=0
+        CALL PBCLOSE(IESCA,IRET)
+        IF(IRET /= 0) THEN
+          WRITE(NULOUT,'('' >> Sub SUSCAL: PBSCLOSE FAILED'','' on scalw'')')
+          WRITE(NULOUT,'(''                IRET='',I10)') IRET
+          CALL ABOR1('SUSCAL: PBSCLOSE ERROR')
+          WRITE(NULOUT,'(''                IRET='',I10)') IRET
+        ENDIF
+      ENDIF
+    ELSE
 
 ! FA format
 
-            WRITE(NULOUT,'('' >> Sub SUSCAL: ecriture fic FA'')')
-            DO JMLOC=1,NUMP
-              IM=MYMS(JMLOC)
-              ZMFACT=1.+REAL(MIN(1,IM))
-              DO JIR=0,MIN(1,IM)
-                DO JN=IM,NSMAX
-                  INM=NASM0(IM)+(JN-IM)*2+JIR
-                  DO JLEV=1,NFLEVL
-                    ILEV=MYLEVS(JLEV)
-                    SPVOR(JLEV,INM)=SPVOR(JLEV,INM)
-     &                              *RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
-                    SPDIV(JLEV,INM)=SPDIV(JLEV,INM)
-     &                              *RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
-                  ENDDO
-                ENDDO
-              ENDDO
+      WRITE(NULOUT,'('' >> Sub SUSCAL: ecriture fic FA'')')
+      DO JMLOC=1,NUMP
+        IM=MYMS(JMLOC)
+        ZMFACT=_ONE_+REAL(MIN(1,IM),JPRB)
+        DO JIR=0,MIN(1,IM)
+          DO JN=IM,NSMAX
+            INM=NASM0(IM)+(JN-IM)*2+JIR
+            DO JLEV=1,NFLEVL
+              ILEV=MYLEVS(JLEV)
+              SPVOR(JLEV,INM)=SPVOR(JLEV,INM)&
+               &*RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
+              SPDIV(JLEV,INM)=SPDIV(JLEV,INM)&
+               &*RLAPDI(JN)*RLAPDI(JN)*RLAPDI(JN)
             ENDDO
-            CALL CAININ(ZSCAL)
-            CALL WRTSV(ZSCAL,NVADIM,0)
-          ENDIF
-        ENDIF
-      ENDIF
+          ENDDO
+        ENDDO
+      ENDDO
+      CALL CAININ(ZSCAL)
+      CALL WRTSV(ZSCAL,NVADIM,0)
+    ENDIF
+  ENDIF
+ENDIF
 !      -----------------------------------------------------------
- 9910 FORMAT(' >> Subroutine SUSCAL <<')
- 9915 FORMAT(' - write SCALP in unit IESCA= ',I3)
+9910 FORMAT(' >> Subroutine SUSCAL <<')
+9915 FORMAT(' - write SCALP in unit IESCA= ',I3)
 !      -----------------------------------------------------------
-      RETURN
-      END SUBROUTINE SUSCAL
+RETURN
+END SUBROUTINE SUSCAL

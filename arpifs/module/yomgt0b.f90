@@ -1,7 +1,11 @@
-      MODULE YOMGT0B
+MODULE YOMGT0B
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -20,28 +24,28 @@
 ! NLENGT0B1: length of GT0BUF for 1 field (for speree, reespe, speuv)
 ! NLENGT1B1: length of GT1BUF for 1 field (for speree, reespe, speuv)
 
-      INTEGER NLENGT0B 
-      INTEGER NLENGT1B 
-      INTEGER NFLDSGT0 
-      INTEGER NFLDSGT1 
-      INTEGER NLENGT0B1 
-      INTEGER NLENGT1B1 
+INTEGER_M :: NLENGT0B
+INTEGER_M :: NLENGT1B
+INTEGER_M :: NFLDSGT0
+INTEGER_M :: NFLDSGT1
+INTEGER_M :: NLENGT0B1
+INTEGER_M :: NLENGT1B1
 
-      REAL,ALLOCATABLE:: GT0BUF(:) 
-      INTEGER,ALLOCATABLE:: NSTAGT0B(:) 
-      INTEGER,ALLOCATABLE:: NSTAGT1B(:) 
-      INTEGER,ALLOCATABLE:: NLTSGTB(:) 
-      INTEGER,ALLOCATABLE:: NLTSFTB(:) 
+REAL_B,ALLOCATABLE:: GT0BUF(:)
+INTEGER_M,ALLOCATABLE:: NSTAGT0B(:)
+INTEGER_M,ALLOCATABLE:: NSTAGT1B(:)
+INTEGER_M,ALLOCATABLE:: NLTSGTB(:)
+INTEGER_M,ALLOCATABLE:: NLTSFTB(:)
 
 !      containing pointers
 
 
 !     common containing auxiliary pointers to handle GT0BUF
 
-      INTEGER,ALLOCATABLE:: MSTABF(:) 
-      INTEGER,ALLOCATABLE:: NLENGB(:,:) 
-      INTEGER,ALLOCATABLE:: NPNTGTB0(:,:) 
-      INTEGER,ALLOCATABLE:: NPNTGTB1(:,:) 
+INTEGER_M,ALLOCATABLE:: MSTABF(:)
+INTEGER_M,ALLOCATABLE:: NLENGB(:,:)
+INTEGER_M,ALLOCATABLE:: NPNTGTB0(:,:)
+INTEGER_M,ALLOCATABLE:: NPNTGTB1(:,:)
 
 !     ------------------------------------------------------------------
-      END MODULE YOMGT0B
+END MODULE YOMGT0B

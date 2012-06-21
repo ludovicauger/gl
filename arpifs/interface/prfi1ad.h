@@ -1,10 +1,10 @@
-      SUBROUTINE PRFI1AD(LDORCTV,KM,PIA,PSPVOR,PSPDIV,PSPHV,
-     &                   PSPSV,PSPSP,PSPOR)
+SUBROUTINE PRFI1AD(LDORCTV,KM,PIA,PSPVOR,PSPDIV,PSPHV,PSPSV,PSPSP,PSPOR)
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NLEI1    ,
-     &            NLEI2
-      USE YOMLAP   , ONLY : NASM0
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NLEI1    ,NLEI2
+USE YOMLAP   , ONLY : NASM0
+USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
 
@@ -60,11 +60,18 @@
 !        Modified : 96-02-20 Lars Isaksen - Adapted for Message Passing
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KM
-      REAL PIA(NLEI1,NLEI2)
-      REAL PSPVOR(:,:)  ,PSPDIV(:,:)
-      REAL PSPHV (:,:,:),PSPSV (:,:,:)
-      REAL PSPSP (:)
-      REAL PSPOR (:)
-      END SUBROUTINE PRFI1AD
+
+IMPLICIT NONE
+
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDORCTV
+
+
+INTEGER_M,INTENT(IN) :: KM
+REAL_B :: PIA(NLEI1,NLEI2)
+REAL_B :: PSPVOR(:,:)  ,PSPDIV(:,:)
+REAL_B :: PSPHV (:,:,:),PSPSV (:,:,:)
+REAL_B :: PSPSP (:)
+REAL_B :: PSPOR (:)
+END SUBROUTINE PRFI1AD

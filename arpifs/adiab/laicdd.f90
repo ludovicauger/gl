@@ -1,8 +1,8 @@
-      SUBROUTINE LAICDD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-     &                 ,KFLDN,KFLDX,KBUF
-     &                 ,PDLAT,PDLO,PDX1,PDX2,PDX3,PDX4,PDY,KL0
-     &                 ,LDTDLX,KDLX,PCUDWM
-     &                 ,PXSL,PDUR,PXF)
+SUBROUTINE LAICDD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
+                 &,KFLDN,KFLDX,KBUF &
+                 &,PDLAT,PDLO,PDX1,PDX2,PDX3,PDX4,PDY,KL0 &
+                 &,LDTDLX,KDLX,PCUDWM &
+                 &,PXSL,PDUR,PXF)
 
 #ifdef DOC
 
@@ -88,100 +88,104 @@
 
 #endif
 
-      IMPLICIT LOGICAL (L)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
 !     INPUT:
-      INTEGER,INTENT(IN)  :: KPROMA,KPROMB,KSTART,KPROF,KFLEV
-      INTEGER,INTENT(IN)  :: KFLDN,KFLDX,KBUF
-      REAL,INTENT(IN)     :: PDLAT(KPROMB,KFLEV)
-      REAL,INTENT(IN)     :: PDLO(KPROMB,KFLEV,-3:6)
-      REAL,INTENT(IN)     :: PDX1(KPROMB,KFLEV,-1:3)
-      REAL,INTENT(IN)     :: PDX2(KPROMB,KFLEV,-1:3)
-      REAL,INTENT(IN)     :: PDX3(KPROMB,KFLEV,-1:3)
-      REAL,INTENT(IN)     :: PDX4(KPROMB,KFLEV,-1:3)
-      REAL,INTENT(IN)     :: PDY(KPROMB,KFLEV,4)
-      INTEGER,INTENT(IN)  :: KL0(KPROMB,KFLEV,-3:6)
-      LOGICAL,INTENT(IN)  :: LDTDLX
-      INTEGER,INTENT(IN)  :: KDLX(KFLEV)
-      REAL,INTENT(IN)     :: PCUDWM(-3:6,2)
-      REAL,INTENT(IN)     :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
-      REAL,INTENT(IN)     :: PDUR(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+INTEGER_M,INTENT(IN)  :: KPROMA,KPROMB,KSTART,KPROF,KFLEV
+INTEGER_M,INTENT(IN)  :: KFLDN,KFLDX,KBUF
+REAL_B,INTENT(IN)     :: PDLAT(KPROMB,KFLEV)
+REAL_B,INTENT(IN)     :: PDLO(KPROMB,KFLEV,-3:6)
+REAL_B,INTENT(IN)     :: PDX1(KPROMB,KFLEV,-1:3)
+REAL_B,INTENT(IN)     :: PDX2(KPROMB,KFLEV,-1:3)
+REAL_B,INTENT(IN)     :: PDX3(KPROMB,KFLEV,-1:3)
+REAL_B,INTENT(IN)     :: PDX4(KPROMB,KFLEV,-1:3)
+REAL_B,INTENT(IN)     :: PDY(KPROMB,KFLEV,4)
+INTEGER_M,INTENT(IN)  :: KL0(KPROMB,KFLEV,-3:6)
+LOGICAL,INTENT(IN)  :: LDTDLX
+INTEGER_M,INTENT(IN)  :: KDLX(KFLEV)
+REAL_B,INTENT(IN)     :: PCUDWM(-3:6,2)
+REAL_B,INTENT(IN)     :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
+REAL_B,INTENT(IN)     :: PDUR(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 !     OUTPUT:
-      REAL,INTENT(OUT)    :: PXF(KPROMB,KFLEV)
+REAL_B,INTENT(OUT)    :: PXF(KPROMB,KFLEV)
 !     LOCAL:
-      REAL ZUHX(KSTART:KPROF,-3:6)
-      REAL ZDV1(KSTART:KPROF)
-      REAL ZDV2(KSTART:KPROF)
+REAL_B :: ZUHX(KSTART:KPROF,-3:6)
+REAL_B :: ZDV1(KSTART:KPROF)
+REAL_B :: ZDV2(KSTART:KPROF)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IXP, JLEV, JN, JROF
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-      DO JLEV=1,KFLEV
+DO JLEV=1,KFLEV
 
-        IF (LDTDLX.AND.KDLX(JLEV).EQ.0) THEN
+  IF (LDTDLX.AND.KDLX(JLEV) == 0) THEN
 
 !         Useless interpolation (quantity later multiplied by 0).
-          DO JROF=KSTART,KPROF
-            PXF(JROF,JLEV)=0.
-          ENDDO
+    DO JROF=KSTART,KPROF
+      PXF(JROF,JLEV)=_ZERO_
+    ENDDO
 
-        ELSE
+  ELSE
 
 !         Hermite cubic interpolation for latitudes -1 to 3.
-          DO JN = -1 , 3
+    DO JN = -1 , 3
 !DIR$ IVDEP
 !OCL NOVREC
-            DO JROF=KSTART,KPROF
-              IXP=KL0(JROF,JLEV,JN)+1
-              ZUHX(JROF,JN)=PDX2(JROF,JLEV,JN)*PXSL(IXP+1)
-     &                     +PDX4(JROF,JLEV,JN)*PDUR(IXP+1)
-     &                     +PDX3(JROF,JLEV,JN)*PDUR(IXP)
-     &                     +PDX1(JROF,JLEV,JN)*PXSL(IXP)
-            ENDDO
-          ENDDO
+      DO JROF=KSTART,KPROF
+        IXP=KL0(JROF,JLEV,JN)+1
+        ZUHX(JROF,JN)=PDX2(JROF,JLEV,JN)*PXSL(IXP+1)&
+         &+PDX4(JROF,JLEV,JN)*PDUR(IXP+1)&
+         &+PDX3(JROF,JLEV,JN)*PDUR(IXP)&
+         &+PDX1(JROF,JLEV,JN)*PXSL(IXP)
+      ENDDO
+    ENDDO
 !         Linear interpolation for latitudes -3,-2,4,5,6.
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JROF=KSTART,KPROF
-            IXP=KL0(JROF,JLEV,-3)+1
-            ZUHX(JROF,-3)=PXSL(IXP)
-     &                   +PDLO(JROF,JLEV,-3)*(PXSL(IXP+1)-PXSL(IXP))
-            IXP=KL0(JROF,JLEV,-2)+1
-            ZUHX(JROF,-2)=PXSL(IXP)
-     &                   +PDLO(JROF,JLEV,-2)*(PXSL(IXP+1)-PXSL(IXP))
-            IXP=KL0(JROF,JLEV,4)+1
-            ZUHX(JROF,4)=PXSL(IXP)
-     &                  +PDLO(JROF,JLEV,4)*(PXSL(IXP+1)-PXSL(IXP))
-            IXP=KL0(JROF,JLEV,5)+1
-            ZUHX(JROF,5)=PXSL(IXP)
-     &                  +PDLO(JROF,JLEV,5)*(PXSL(IXP+1)-PXSL(IXP))
-            IXP=KL0(JROF,JLEV,6)+1
-            ZUHX(JROF,6)=PXSL(IXP)
-     &                  +PDLO(JROF,JLEV,6)*(PXSL(IXP+1)-PXSL(IXP))
-          ENDDO
+    DO JROF=KSTART,KPROF
+      IXP=KL0(JROF,JLEV,-3)+1
+      ZUHX(JROF,-3)=PXSL(IXP)+PDLO(JROF,JLEV,-3)*(PXSL(IXP+1)-PXSL(IXP))
+      IXP=KL0(JROF,JLEV,-2)+1
+      ZUHX(JROF,-2)=PXSL(IXP)+PDLO(JROF,JLEV,-2)*(PXSL(IXP+1)-PXSL(IXP))
+      IXP=KL0(JROF,JLEV,4)+1
+      ZUHX(JROF,4)=PXSL(IXP)+PDLO(JROF,JLEV,4)*(PXSL(IXP+1)-PXSL(IXP))
+      IXP=KL0(JROF,JLEV,5)+1
+      ZUHX(JROF,5)=PXSL(IXP)+PDLO(JROF,JLEV,5)*(PXSL(IXP+1)-PXSL(IXP))
+      IXP=KL0(JROF,JLEV,6)+1
+      ZUHX(JROF,6)=PXSL(IXP)+PDLO(JROF,JLEV,6)*(PXSL(IXP+1)-PXSL(IXP))
+    ENDDO
 
 !         Computation of meridian derivatives for levels 1 and 2.
 
-          CALL LACUDM((KPROF-KSTART+1),PCUDWM,ZUHX,ZDV1,ZDV2)
+    CALL LACUDM((KPROF-KSTART+1),PCUDWM,ZUHX,ZDV1,ZDV2)
 
 !         Hermite meridian interpolations.
 !DIR$ IVDEP
 !OCL NOVREC
-          DO JROF=KSTART,KPROF
-            PXF(JROF,JLEV)=PDY(JROF,JLEV,2)*ZUHX(JROF,2)
-     &                    +PDY(JROF,JLEV,4)*ZDV2(JROF)
-     &                    +PDY(JROF,JLEV,3)*ZDV1(JROF)
-     &                    +PDY(JROF,JLEV,1)*ZUHX(JROF,1)
-          ENDDO
+    DO JROF=KSTART,KPROF
+      PXF(JROF,JLEV)=PDY(JROF,JLEV,2)*ZUHX(JROF,2)&
+       &+PDY(JROF,JLEV,4)*ZDV2(JROF)&
+       &+PDY(JROF,JLEV,3)*ZDV1(JROF)&
+       &+PDY(JROF,JLEV,1)*ZUHX(JROF,1)
+    ENDDO
 
-        ENDIF
+  ENDIF
 
-      ENDDO
+ENDDO
 
 ! ---------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE LAICDD
+RETURN
+END SUBROUTINE LAICDD
+
 
 

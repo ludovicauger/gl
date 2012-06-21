@@ -1,7 +1,11 @@
-      MODULE YOMDFPB
+MODULE YOMDFPB
 
-      IMPLICIT NONE
-      SAVE
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------------------
 
@@ -12,13 +16,13 @@
 ! NSTADFPB              : start adresses for post-processed packets
 !                         of points within buffer. (DM-LOCAL)
 
-      INTEGER NLENDFPBL 
+INTEGER_M :: NLENDFPBL
 
-      REAL,ALLOCATABLE:: GDFPBUF(:) 
-      INTEGER,ALLOCATABLE:: NSTADFPB(:) 
+REAL_B,ALLOCATABLE:: GDFPBUF(:)
+INTEGER_M,ALLOCATABLE:: NSTADFPB(:)
 
 !      containing pointers
 
 
 !     ------------------------------------------------------------------
-      END MODULE YOMDFPB
+END MODULE YOMDFPB

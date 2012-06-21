@@ -1,5 +1,4 @@
-      SUBROUTINE SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,
-     &                  PFP0,PFP1,PFP2)
+SUBROUTINE SCINIM(KSMAX,KM,PA,PD,PK,PB,PQ,PEPS,PF0,PF1,PFP0,PFP1,PFP2)
 
 #ifdef DOC
 
@@ -56,8 +55,29 @@
 !        Original : 88-05-25
 !     ------------------------------------------------------------------
 #endif
-      REAL PD(0:KSMAX+1),PK(0:KSMAX),PB(0:KSMAX),PQ(0:KSMAX)
-      REAL PA(3*(KSMAX-KM+1),3*(KSMAX-KM+1)),PEPS(0:KSMAX)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+INTEGER_M :: KSMAX
+
+!     DUMMY REAL SCALARS
+REAL_B :: PF0
+REAL_B :: PF1
+REAL_B :: PFP0
+REAL_B :: PFP1
+REAL_B :: PFP2
+
+REAL_B :: PD(0:KSMAX+1),PK(0:KSMAX),PB(0:KSMAX),PQ(0:KSMAX)
+REAL_B :: PA(3*(KSMAX-KM+1),3*(KSMAX-KM+1)),PEPS(0:KSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, ILIG, IORDR, IPHI, IVOR, JCH, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -65,51 +85,49 @@
 !              ----------------
 
 
-      IORDR=3*(KSMAX-KM+1)
-      DO JN=KM,KSMAX
-        DO JCH=1,3
-          ILIG=JCH+3*(JN-KM)
-          IVOR=1+3*(JN-KM)
-          IDIV=2+3*(JN-KM)
-          IPHI=3+3*(JN-KM)
+IORDR=3*(KSMAX-KM+1)
+DO JN=KM,KSMAX
+  DO JCH=1,3
+    ILIG=JCH+3*(JN-KM)
+    IVOR=1+3*(JN-KM)
+    IDIV=2+3*(JN-KM)
+    IPHI=3+3*(JN-KM)
 
 !*       1.1   VORTICITY IMAGE.
 
-          IF(JCH.EQ.1)THEN
-            PA(ILIG,IVOR)=PK(JN)*PF1
-            PA(ILIG,IDIV)=PF0
-            IF(IDIV+3.LE.IORDR) PA(ILIG,IDIV+3)=PQ(JN)*PF1
-            IF(IDIV-3.GE.1) PA(ILIG,IDIV-3)=PB(JN)*PF1
+    IF(JCH == 1)THEN
+      PA(ILIG,IVOR)=PK(JN)*PF1
+      PA(ILIG,IDIV)=PF0
+      IF(IDIV+3 <= IORDR) PA(ILIG,IDIV+3)=PQ(JN)*PF1
+      IF(IDIV-3 >= 1) PA(ILIG,IDIV-3)=PB(JN)*PF1
 
 !*       1.2   DIVERGENCE IMAGE.
 
-          ELSEIF(JCH.EQ.2)THEN
-            PA(ILIG,IDIV)=PK(JN)*PF1
-            PA(ILIG,IVOR)=PF0
-            PA(ILIG,IPHI)=PEPS(JN)
-            IF(IVOR+3.LE.IORDR) PA(ILIG,IVOR+3)=PQ(JN)*PF1
-            IF(IVOR-3.GE.1) PA(ILIG,IVOR-3)=PB(JN)*PF1
+    ELSEIF(JCH == 2)THEN
+      PA(ILIG,IDIV)=PK(JN)*PF1
+      PA(ILIG,IVOR)=PF0
+      PA(ILIG,IPHI)=PEPS(JN)
+      IF(IVOR+3 <= IORDR) PA(ILIG,IVOR+3)=PQ(JN)*PF1
+      IF(IVOR-3 >= 1) PA(ILIG,IVOR-3)=PB(JN)*PF1
 
 !*       1.3   GEOPOTENTIAL IMAGE.
 
-          ELSEIF(JCH.EQ.3)THEN
-            PA(ILIG,IDIV)=PEPS(JN)*(1.+(PD(JN)**2+PD(JN+1)**2)*PFP2/
-     &       PFP0)
-            IF(IDIV+3.LE.IORDR) PA(ILIG,IDIV+3)=PEPS(JN)*PFP1/PFP0*
-     &       PD(JN+1)
-            IF(IDIV+6.LE.IORDR) PA(ILIG,IDIV+6)=PEPS(JN)*PFP2/PFP0*
-     &       PD(JN+1)*PD(JN+2)
-            IF(IDIV-3.GE.1) PA(ILIG,IDIV-3)=PEPS(JN)*PFP1/PFP0*PD(JN)
-            IF(IDIV-6.GE.1) PA(ILIG,IDIV-6)=PEPS(JN)*PFP2/PFP0*
-     &       PD(JN)*PD(JN-1)
-          ENDIF
+    ELSEIF(JCH == 3)THEN
+      PA(ILIG,IDIV)=PEPS(JN)*(_ONE_+(PD(JN)**2+PD(JN+1)**2)*PFP2/PFP0)
+      IF(IDIV+3 <= IORDR) PA(ILIG,IDIV+3)=PEPS(JN)*PFP1/PFP0*PD(JN+1)
+      IF(IDIV+6 <= IORDR) PA(ILIG,IDIV+6)=PEPS(JN)*PFP2/PFP0*&
+       &PD(JN+1)*PD(JN+2)
+      IF(IDIV-3 >= 1) PA(ILIG,IDIV-3)=PEPS(JN)*PFP1/PFP0*PD(JN)
+      IF(IDIV-6 >= 1) PA(ILIG,IDIV-6)=PEPS(JN)*PFP2/PFP0*PD(JN)*PD(JN-1)
+    ENDIF
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SCINIM
+RETURN
+END SUBROUTINE SCINIM
+
 
 
