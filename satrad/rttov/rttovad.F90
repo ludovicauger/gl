@@ -201,7 +201,8 @@ SUBROUTINE RTTOVAD &
 
   Real(Kind=jprb) :: emissivity       (nchannels)
   Real(Kind=jprb) :: emissivity_ad    (nchannels)
-  Real(Kind=jprb) :: input_emissivity (nchannels)
+  ! DEBUG change nchannels to nfrequencies
+  Real(Kind=jprb) :: input_emissivity (nfrequencies)
 
   Character (len=7)               :: NameOfRoutine = 'rttovad'
   Logical   :: switchrad  ! true if input is BT
@@ -303,12 +304,15 @@ SUBROUTINE RTTOVAD &
      profiles_ad(j) % q   => p_ad__q  (:,j)
      profiles_ad(j) % o3  => p_ad__o3 (:,j)
      profiles_ad(j) % clw => p_ad__clw(:,j)
+  End Do
 
-     if(coef(ksat) % nco2 > 0) then
+  ! DEBUG extract this case from previous loop
+  if(coef(ksat) % nco2 > 0) then
+     Do j = 1, knpf
        profiles(j) % co2 => p__co2(:,j)
        profiles_ad(j) % co2 => p_ad__co2(:,j)
-     endif
-  End Do
+     End Do
+  endif
 
   Do j = 1, knpf
 

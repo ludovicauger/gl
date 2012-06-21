@@ -30,5 +30,5 @@ NAMELIST/NAMPHY0/&
 !     For dry conv. adjustment scheme 
   &,AJ1MEPS,AJ1PEPS,NAJITER &
 !     For ACCVIMPGY 
-  &,ALFX,TCTC,TVFC,GAMAP1,RKDN,VVN,VVX,FENTRT,HCMIN,FQLIC,FNEBC
+  &,ALFX,TCTC,TVFC,GAMAP1,RKDN,VVN,VVX,FENTRT,HCMIN,FQLIC,FNEBC,FEVAPC
 !     ------------------------------------------------------------------

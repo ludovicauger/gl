@@ -1,4 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
+!OPTION! -O nochg
 SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
@@ -139,6 +140,7 @@ SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2004-02, Introduces EDK for Fm and Fh in stable case and
 !               small correction for Lm*Lu in the instable case-(ZCK) E. Bazile.
 !      2006-03-03 R.Brozkova pre-ALARO 0 modset: preparation for the pseudo-TKE scheme
+!        R. El Khatib 28-Jul-2006 Porting to NEC
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

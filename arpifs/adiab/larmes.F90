@@ -595,7 +595,6 @@ DO JITER=1,KITER
   ZLEVB=PVETAF(KFLEV+1)
   ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
   ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
-
   ZFAC=REAL(KRLEVX,JPRB)/(PVETAF(KFLEV+1)-PVETAF(0))
   ISTEST=0
   ISTESB=0
@@ -761,7 +760,7 @@ IF (.NOT.(LLO.OR.LDELTRA)) THEN
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-!             computations on horizontal plans.
+        ! computations on horizontal plans.
 
         PSINLA(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PSINLA(JROF,JLEV)&
          & -PGEMU (JROF)
@@ -769,12 +768,12 @@ IF (.NOT.(LLO.OR.LDELTRA)) THEN
         PCOSCO(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOSCO(JROF,JLEV)&
          & -PGSQM2(JROF)
 
-!             computations on a vertical.
+        ! computations on a vertical.
 
         PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)-PVETAF(JLEV)
         PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
 
-!             Computation of the angle <0,G> before calling LARCIN:
+        ! Computation of the angle <0,G> before calling LARCIN:
 
         PCOPHI(JROF,JLEV)=2.0_JPRB*PCOPHI(JROF,JLEV)*PCOPHI(JROF,JLEV)-1.0_JPRB
 

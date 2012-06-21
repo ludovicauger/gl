@@ -1,0 +1,19 @@
+//
+//-- ODB/SQL file 'satbody_radar.sql'
+//
+//   created : 15-Dec-2004
+//
+
+SET $tslot = -1;
+SET $kset = 0;
+
+CREATE VIEW satbody_radar AS
+  SELECT seqno  READONLY,                
+         flgdyn,           // r/o; MUST BECOME FIRS
+         distance,        // r/o 
+         elevation,     // r/o 
+    FROM timeslot_index, index, hdr, sat, radar, radar_body
+   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+     AND kset = $kset
+     AND obstype = $radar 
+;

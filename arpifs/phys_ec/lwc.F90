@@ -244,17 +244,23 @@ DO JK1 = 2 , KLEV+1
     ZALPHA1=RA1OVLP(KLEV+1-JK)
     
     DO JL = KIDIA,KFDIA
-      IF (NOVLP == 1) THEN
+!++MODIFCODE
+      IF ((NOVLP==1).OR.(NOVLP==6).OR.(NOVLP==8)) THEN
+!--MODIFCODE
 !* maximum-random       
         ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-MAX(PCLDLU(JL,JK),ZCLOUD(JL)))&
          & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPCLC))  
         ZCLM(JL,JK1,JK) = 1.0_JPRB - ZCLEAR(JL)
         ZCLOUD(JL) = PCLDLU(JL,JK)
-      ELSEIF (NOVLP == 2) THEN
+!++MODIFCODE
+      ELSEIF ((NOVLP==2).OR.(NOVLP==7)) THEN
+!--MODIFCODE
 !* maximum      
         ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLU(JL,JK))
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
-      ELSEIF (NOVLP == 3) THEN
+!++MODIFCODE
+      ELSEIF ((NOVLP == 3).OR.(NOVLP==5)) THEN
+!--MODIFCODE
 !* random      
         ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB - PCLDLU(JL,JK))
         ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
@@ -289,17 +295,23 @@ DO JK1 = 1 , KLEV
     ZALPHA1=RA1OVLP(KLEV+1-JK)
     
     DO JL = KIDIA,KFDIA
-      IF (NOVLP == 1) THEN
+!++MODIFCODE
+      IF ((NOVLP == 1).OR.(NOVLP==6).OR.(NOVLP==8)) THEN
+!--MODIFCODE
 !* maximum-random       
         ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-MAX(PCLDLD(JL,JK),ZCLOUD(JL)))&
          & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPCLC))  
         ZCLM(JL,JK1,JK) = 1.0_JPRB - ZCLEAR(JL)
         ZCLOUD(JL) = PCLDLD(JL,JK)
-      ELSEIF (NOVLP == 2) THEN
+!++MODIFCODE
+      ELSEIF ((NOVLP == 2).OR.(NOVLP==7)) THEN
+!--MODIFCODE
 !* maximum      
         ZCLOUD(JL) = MAX(ZCLOUD(JL) , PCLDLD(JL,JK))
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
-      ELSEIF (NOVLP == 3) THEN
+!++MODIFCODE
+      ELSEIF ((NOVLP == 3).OR.(NOVLP==5)) THEN
+!--MODIFCODE
 !* random      
         ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB - PCLDLD(JL,JK))
         ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)

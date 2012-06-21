@@ -191,6 +191,8 @@ REAL                        :: ZBEGIN_TRAFFIC_TIME ! start traffic time (solar t
 REAL                        :: ZEND_TRAFFIC_TIME   ! end traffic time   (solar time, s)
 REAL, DIMENSION(SIZE(PTA))  :: ZDIR_SW       ! total direct SW
 REAL, DIMENSION(SIZE(PTA))  :: ZSCA_SW       ! total diffuse SW
+REAL, DIMENSION(SIZE(PTA))  :: ZPEW_A_COEF   ! implicit coefficients
+REAL, DIMENSION(SIZE(PTA))  :: ZPEW_B_COEF   ! needed if HCOUPLING='I'
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
@@ -226,6 +228,16 @@ END DO
 ! wind
 !
 ZWIND(:) = SQRT(PU(:)**2+PV(:)**2)
+!
+! method of wind coupling
+!
+IF (HCOUPLING=='I') THEN
+  ZPEW_A_COEF = PPEW_A_COEF
+  ZPEW_B_COEF = PPEW_B_COEF
+ELSE
+  ZPEW_A_COEF =  0.
+  ZPEW_B_COEF =  ZWIND
+END IF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Time evolution
@@ -265,6 +277,7 @@ CALL TEB  (XT_CANYON, XQ_CANYON, ZU_CANYON,                           &
      TSNOW_ROAD%WSNOW(:,:,1), TSNOW_ROAD%T(:,:,1),                    &
      TSNOW_ROAD%RHO(:,:,1), TSNOW_ROAD%ALB(:,1),                      &
      TSNOW_ROAD%TS(:,1), TSNOW_ROAD%EMIS(:,1),                        &
+     ZPEW_A_COEF, ZPEW_B_COEF,                                        &
      PPS, PPA, ZEXNS, ZEXNA, PTA, ZQA, PRHOA,                         &
      PLW, ZDIR_SW, ZSCA_SW, PZENITH,                                  &
      PRAIN, PSNOW, PZREF, PUREF, ZWIND,                               &
@@ -363,3 +376,5 @@ CALL DIAG_INLINE_TEB_n(PTA, PTRAD, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE COUPLING_TEB_n
+
+

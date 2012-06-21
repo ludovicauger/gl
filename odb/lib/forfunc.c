@@ -195,10 +195,22 @@ get_forfunc(int handle,
     }
   }
   else {
+#ifndef NECSX
     while (p && p->dataname) {
+#else
+    while (p!=NULL && p->dataname!=NULL) {
+#endif
       if (p->handle == handle &&
 	  p->poolno == poolno &&
+#ifndef NECSX
 	  strequ(p->dataname, dataname)) {
+#else
+          /* strequ(p->dataname, dataname) */
+          p->dataname!=0 &&
+          dataname!=0 &&
+          strcmp(p->dataname,dataname) == 0
+                                         ) {
+#endif
 	if (!p->key) {
 	  if (do_abort) {
 	    fprintf(stderr,

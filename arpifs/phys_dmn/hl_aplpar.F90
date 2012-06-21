@@ -1180,6 +1180,15 @@ INTEGER(KIND=JPIM) :: IFLUX, IJN, IMODE, IPHI, IRAD,&
  & ITURB, JCHA, JLEV, JLON, JSG
 
 
+!            3-D ARRAYS
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NSW):: ZPIZA_DST !Single scattering
+                                             ! albedo of dust (points,lev,wvl)
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NSW):: ZCGA_DST  !Assymetry factor
+                                             ! for dust (points,lev,wvl)
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NSW):: ZTAUREL_DST !tau/tau_{550}
+                                             !dust (points,lev,wvl)
+
+
 LOGICAL :: LLCLS, LLHMT, LLZERO
 
 REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSO3
@@ -1972,7 +1981,8 @@ IF(LMPHYS) THEN
        & PFRTHC, PFRTH, PFRSOC   , PFRSO ,&
        & ZSFSWDIR     , ZSFSWDIF ,ZFSDNN , ZFSDNV,&
        & ZCTRSO,ZCEMTR, ZTRSOD ,&
-       & 'ACRADIN')  
+       & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,&
+       & 'ACRADIN')
       IF (LRAYLU) THEN
         CALL ACRALU ( KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
          & PAPRS, PAPRSF, PDELP, PNEB,&

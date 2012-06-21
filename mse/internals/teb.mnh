@@ -8,6 +8,7 @@
                      HSNOW_ROAD,                                              &
                      PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
                      PTSSNOW_ROAD, PESNOW_ROAD,                               &
+                     PPEW_A_COEF, PPEW_B_COEF,                                &
                      PPS, PPA, PEXNS, PEXNA, PTA, PQA, PRHOA,                 &
                      PLW_RAD, PDIR_SW_RAD, PSCA_SW_RAD, PZENITH,              &
                      PRR, PSR,                                                &
@@ -345,6 +346,9 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PRSNOW_ROAD ! snow layers density
 REAL, DIMENSION(:),   INTENT(INOUT) :: PASNOW_ROAD ! snow albedo
 REAL, DIMENSION(:),   INTENT(INOUT) :: PESNOW_ROAD ! snow emissivity
 REAL, DIMENSION(:),   INTENT(INOUT) :: PTSSNOW_ROAD! snow surface temperature
+
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF   ! implicit coefficients
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF   ! for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PPS           ! pressure at the surface
 REAL, DIMENSION(:), INTENT(IN)    :: PPA           ! pressure at the first atmospheric level
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNS         ! surface exner function
@@ -745,6 +749,7 @@ CALL ROAD_WALL_LAYER_E_BUDGET(PT_ROAD,                                 &
 CALL URBAN_FLUXES   (PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
                      PT_ROOF(:,1),PT_ROAD(:,1),PT_WALL(:,1),                  &
+                     PPEW_A_COEF, PPEW_B_COEF,                                &
                      PEXNS, PEXNA, ZTA, ZQA, PRHOA,                           &
                      ZVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &

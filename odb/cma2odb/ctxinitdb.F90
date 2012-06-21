@@ -1146,7 +1146,7 @@ if (cdretr == 'COMTC') then
 else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
   if (LLdbifs) then
-    CALL next_context(cdretr, version=kversion, nviews=5) ! *** Note: kversion means NUPTRA
+    CALL next_context(cdretr, version=kversion, nviews=7) ! *** Note: kversion means NUPTRA
     do it=1,inumt
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
@@ -1172,6 +1172,10 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
       ctx(idctx,it)%view(5)%name = 'sat_lrad'
       ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
       ctx(idctx,it)%view(5)%putdb = .FALSE.  
+      ctx(idctx,it)%view(6)%name='sathdr_radar'
+      ctx(idctx,it)%view(6)%ncase = JPCASE_SATHDR
+      ctx(idctx,it)%view(7)%name = 'satbody_radar'
+      ctx(idctx,it)%view(7)%ncase = JPCASE_SATBODY
     enddo ! do it=1,inumt
   endif
 

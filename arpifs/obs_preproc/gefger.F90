@@ -622,7 +622,13 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
 !              2.18.6 GROUND-BASED GPS
         ELSEIF(ICMVNM == NVNUMB(75)) THEN
           ZVALM(1) = 0.0124_JPRB
-        ENDIF
+
+!              2.18.7  RADAR REFLECTIVITY
+        ELSEIF(ICMVNM == NVNUMB(74)) THEN
+        WRITE(NULOUT,*) 'ICMVNM',ICMVNM,'NVNUMB(74)',NVNUMB(74)
+           ZVALM(1) = 3.0_JPRB
+           WRITE(NULOUT,*) 'radar reflectivity: SETTING FG ERROR TO 3'
+         ENDIF
       ENDIF
 
 !*          2.19  CONVERT THE UNITS OF FORECAST ERROR

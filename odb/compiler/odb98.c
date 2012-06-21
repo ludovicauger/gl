@@ -20,6 +20,10 @@ static char time_str[] = __TIME__;
 #define SYSTEM_NAME "(Fujitsu VPP) [native]"
 #endif
 
+#if defined(SX4) || defined(NECSX)
+#define SYSTEM_NAME "(NEC SX series [cross compiler])"
+#endif
+
 #ifdef SUN4
 #define SYSTEM_NAME "(Sun/Solaris)"
 #endif

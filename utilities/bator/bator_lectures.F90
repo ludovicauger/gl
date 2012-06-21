@@ -33,7 +33,7 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs, kw
 INTEGER(KIND=JPIM) :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup, kw0
 INTEGER(KIND=JPIM) :: iret, ierr, itdate(6)
 REAL(KIND=JPRB), allocatable :: ztempo(:,:) 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, val
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(len=15) :: nomfic
 
 ! - 1 - initialisations
@@ -919,7 +919,7 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(IN) :: klw
 INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(NBLLOC), inbniv
-INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, ivco, iovnm, iwecr, ioecr
+INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, iovnm, iwecr, ioecr
 REAL(KIND=JPRB) :: ZENTbis(INBOBS,NCILET), ZWAGONbis(INBWAG,klw), vppp
 REAL(KIND=JPRB), allocatable :: ZENTSUPbis(:,:)
 character(8) :: CLSIDbis(INBOBS)
@@ -933,7 +933,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',0,ZHOOK_HANDLE)
 write(NULOUT,101)
 
 iw0=0 ; iwecr=0 ; ioecr=0
-if (ubound(ZENTSUP,2) > 0) allocate ( ZENTSUPbis(INBOBS,ubound(ZENTSUP,2)) )
+if (lexsup) allocate ( ZENTSUPbis(INBOBS,ubound(ZENTSUP,2)) )
 
 boucle_obs : do jobs=1,INBOBS
   iotp=int(ZENT(jobs,NCIOTP))
@@ -969,7 +969,7 @@ boucle_obs : do jobs=1,INBOBS
       ioecr=ioecr+1
       ZENTbis(ioecr,:)=ZENT(jobs,:)
       ZENTbis(ioecr,NCINLV)=inbniv
-      if (ubound(ZENTSUP,2) > 0) ZENTSUPbis(ioecr,:)=ZENTSUP(jobs,:)
+      if (lexsup) ZENTSUPbis(ioecr,:)=ZENTSUP(jobs,:)
       CLSIDbis(ioecr)=CLSID(jobs)
     endif
   endif
@@ -980,21 +980,20 @@ enddo boucle_obs
 if (ioecr > 0) then
   INBOBS=ioecr ; INBWAG=iwecr
   ZENT(1:ioecr,:)=ZENTbis(1:ioecr,:)
-  if (ubound(ZENTSUP,2) > 0) ZENTSUP(1:ioecr,:)=ZENTSUPbis(1:ioecr,:)
+  if (lexsup) ZENTSUP(1:ioecr,:)=ZENTSUPbis(1:ioecr,:)
   ZWAGON(1:iwecr,:)=ZWAGONbis(1:iwecr,:)
   CLSID(1:ioecr)=CLSIDbis(1:ioecr)
-  write(NULOUT,103) INBOBS,INBWAG 
+  write(NULOUT,102) INBOBS,INBWAG 
 else
-  write(NULOUT,104) 
+  write(NULOUT,103) 
   INBOBS=0 ; INBWAG=0
 endif
 
 ! - 2 - formats 
 !---------------------------------------------------------
 101     format(/,'Elimination de donnees ')
-102     format('ERR - Pb LISTE-LOC - Elimination impossible (iotp,icodmes,ivar) ',3i5)
-103     format(' INBOBS = ',i8,'  INBWAG = ',i12)
-104     format('ERR : aucune donnee selectionnee')
+102     format(' INBOBS = ',i8,'  INBWAG = ',i12)
+103     format('ERR : aucune donnee selectionnee')
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim

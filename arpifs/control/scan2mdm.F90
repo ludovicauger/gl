@@ -410,6 +410,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   ! Forcing surface fields with interpolated trajectory
 
   IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE) THEN
+
+    ! k.y.: this block has been validated at least at ECMWF
+    !       and has to be checked by GMAP/PROC people for
+    !       MF applications validity.
+
     IF (NGP /= 0) THEN
       ALLOCATE(ZGPD(NPROMA,NGP))
       ALLOCATE(ZGP5(NPROMA,NGP5))
@@ -452,6 +457,22 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
       DEALLOCATE(ZGP5)
       DEALLOCATE(ZGP5CST)
     ENDIF
+  ENDIF
+
+  ! Forcing upper air fields with interpolated trajectory
+  !  in the case LREADGPTRAJ=T (g.p. GFL and no spectral GFL
+  !  in the trajectory).
+
+  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI).AND.LTRAJSAVE) THEN
+
+    ! k.y.: I previously were misleaded by the comment
+    !       "Forcing surface fields with interpolated trajectory"
+    !       applying also to this block, and when splitting
+    !       between LTRAJHR_ALTI and LTRAJHR_SURF I put this block
+    !       under LTRAJHR_SURF. But I think that this is a bug and
+    !       that this part has to be put under test LTRAJHR_ALTI=T. 
+    !       This point has to be checked by ECMWF.
+
     IF (LREADGPTRAJ) THEN
      ! Bit of an overkill just to get q and o3. get_traj_grid could be
      ! made more flexible

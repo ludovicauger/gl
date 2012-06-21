@@ -10,6 +10,7 @@ INTERFACE
                      PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
+                     PPEW_A_COEF, PPEW_B_COEF,                                &
                      PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
                      PVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
@@ -47,6 +48,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF     ! roof surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD     ! road surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL     ! wall surface temperature
 
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF  ! implicit coefficients
+REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF  ! for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNS        ! surface exner function
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNA        ! exner function
 

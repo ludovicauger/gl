@@ -32,8 +32,8 @@ VIEWS=\
 	date_time \
 	ddrdata \
 	ecset \
-    getsatid \
-    getsatobid \
+	getsatid \
+	getsatobid \
 	matchup_atovs_pred \
 	matchup_body \
 	matchup_hdr \
@@ -85,5 +85,7 @@ VIEWS=\
         cavodk_robhdr \
         cavodk_robody \
         hop_canari_robhdr \
-        hop_canari_robody
+        hop_canari_robody \
+	satbody_radar \
+	sathdr_radar
 

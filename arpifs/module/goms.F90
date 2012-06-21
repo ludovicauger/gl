@@ -12,20 +12,23 @@ MODULE GOMS
 !     --------------
 !        Original : 15-02-2005
 !           ??-05-2005 C. Payan adds integer key NUSE_ECCI
+!           ??-06-2006 E.Wattrelot adds three GOMGFL variables for rain
+!                      snow and graupel (for AROME)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMECTAB , ONLY : NOBSPROFS
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULERR
+USE YOMLUN   , ONLY : NULERR, NULOUT 
 
 IMPLICIT NONE
 SAVE
 
 !     -------------------------------------------------------------------------
 ! Number of defined GOM upper air variables (see type YGOMV)
-INTEGER(KIND=JPIM),PARAMETER :: JPGOMVARSUA=8 
+! add three variables for hydrometeor, JPGOMVARSUA becomes 11
+INTEGER(KIND=JPIM),PARAMETER :: JPGOMVARSUA=11 
 !Logical defining what GOM upper air variables are needed for each obs type
 LOGICAL :: LGOMUA(JPNOTP,JPGOMVARSUA)
 !Logical defining what GOM upper air GFL variables are needed for specific obs type
@@ -40,7 +43,7 @@ INTEGER(KIND=JPIM)  :: MGOMGFL(JPGOMVARSUA) ! Pointer to individual GFL fields i
 ! === Type declarations for obs.equiv. data structures ===
 ! Type for 1-D upper air GOM
 TYPE TYPE_GOMUA 
-LOGICAL :: LU,LV,LT,LQ,LO3,LCLW,LCIW,LCC ! True if variable present in this GOM
+LOGICAL :: LU,LV,LT,LQ,LO3,LCLW,LCIW,LCC,LS,LR,LG ! True if variable present in this GOM
 LOGICAL,POINTER :: LGFL(:) => NULL()! True if GFL variable present in this GOM
 INTEGER(KIND=JPIM) :: IOBS   ! Obs. number (for checks)  
 INTEGER(KIND=JPIM) :: ITYP   ! Obs. type
@@ -54,6 +57,9 @@ REAL(KIND=JPRB),POINTER :: O3(:) => NULL()
 REAL(KIND=JPRB),POINTER :: CLW(:) => NULL()
 REAL(KIND=JPRB),POINTER :: CIW(:) => NULL()
 REAL(KIND=JPRB),POINTER :: CC(:) => NULL()
+REAL(KIND=JPRB),POINTER :: S(:)  => NULL()
+REAL(KIND=JPRB),POINTER :: R(:)  => NULL()
+REAL(KIND=JPRB),POINTER :: G(:)  => NULL()
 REAL(KIND=JPRB),POINTER :: GFL(:) => NULL()
 END TYPE TYPE_GOMUA
 ! Type for 2-D upper air GOM
@@ -180,6 +186,9 @@ INTEGER(KIND=JPIM) :: MO3=5
 INTEGER(KIND=JPIM) :: MCLW=6
 INTEGER(KIND=JPIM) :: MCIW=7
 INTEGER(KIND=JPIM) :: MCC=8
+INTEGER(KIND=JPIM) :: MS=9
+INTEGER(KIND=JPIM) :: MR=10
+INTEGER(KIND=JPIM) :: MG=11
 END TYPE TYPE_YGOMV
 
 ! == Arrays of data structures containing observation equivalents ==
@@ -247,7 +256,7 @@ LOGICAL,INTENT(IN) :: LDALLO ! If TRUE point to POMDATA otherwise only update of
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: IOFF, JGFL
-INTEGER(KIND=JPIM),SAVE :: IQ,IO3,ICLW,ICIW,ICC
+INTEGER(KIND=JPIM),SAVE :: IQ,IO3,ICLW,ICIW,ICC,IS,IR,IG
 
 IF (LHOOK) CALL DR_HOOK('GOMS:GOMCONSTRB',0,ZHOOK_HANDLE)
 
@@ -267,6 +276,9 @@ IF(.NOT. ASSOCIATED(YDGOM%LGFL)) THEN
   YDGOM%LCLW = .FALSE.
   YDGOM%LCIW = .FALSE.
   YDGOM%LCC  = .FALSE.
+  YDGOM%LS   = .FALSE.
+  YDGOM%LR   = .FALSE.
+  YDGOM%LG   = .FALSE.
   DO JGFL=1,NGOMGFL
     IF(LGOMGFL(KTYP,JGFL)) THEN
       YDGOM%LGFL(JGFL) = .TRUE.
@@ -291,6 +303,20 @@ IF(.NOT. ASSOCIATED(YDGOM%LGFL)) THEN
         YDGOM%LCC  = .TRUE.
         ICC = YDGOM%IGOMGFL
       ENDIF
+! below add rain, snow and graupel: e.wattrelot
+    IF(MGOMGFL(YGOMV%MS)   == JGFL) THEN
+      YDGOM%LS   = .TRUE.
+      IS  = YDGOM%IGOMGFL
+    ENDIF
+    IF(MGOMGFL(YGOMV%MR)   == JGFL) THEN
+      YDGOM%LR   = .TRUE.
+      IR  = YDGOM%IGOMGFL
+    ENDIF
+    IF(MGOMGFL(YGOMV%MG)   == JGFL) THEN
+      YDGOM%LG   = .TRUE.
+      IG  = YDGOM%IGOMGFL
+    ENDIF
+! end rain, snow and graupel
     ENDIF
   ENDDO
 ENDIF
@@ -329,6 +355,19 @@ IF(YDGOM%IGOMGFL > 0 ) THEN
   IF(YDGOM%LCC) THEN
     IOFF = KOFF+(ICC-1)*KLEV
     IF (LDALLO) YDGOM%CC => POMDATUA(IOFF+1:IOFF+KLEV)
+  ENDIF
+! add rain, snow and graupel
+  IF(YDGOM%LS) THEN
+    IOFF = KOFF+(IS-1)*KLEV
+    IF (LDALLO) YDGOM%S  => POMDATUA(IOFF+1:IOFF+KLEV)
+  ENDIF
+  IF(YDGOM%LR) THEN
+    IOFF = KOFF+(IR-1)*KLEV
+    IF (LDALLO) YDGOM%R  => POMDATUA(IOFF+1:IOFF+KLEV)
+  ENDIF
+  IF(YDGOM%LG) THEN
+    IOFF = KOFF+(IG-1)*KLEV
+    IF (LDALLO) YDGOM%G  => POMDATUA(IOFF+1:IOFF+KLEV)
   ENDIF
   KOFF = KOFF+KLEV*YDGOM%IGOMGFL
 ENDIF

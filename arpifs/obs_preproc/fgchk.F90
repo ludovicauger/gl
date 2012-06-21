@@ -44,6 +44,8 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     12-11-03 S. Healy    set the fg-error to ob error for GPSRO 
 !     23-12-04 N. Bormann  Introduce limb radiances; fg-err set to 2.5*obs-err 
 !     16-03-06 G. Desroziers: Specify constant sigmabs for only not yet assimilated channels
+!     R. El Khatib & NEC 01-Aug-2006 Optimization (initialize a saved ZFGERR
+!       only at first call)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +61,8 @@ USE YOMSCC   , ONLY : LSCDPR
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMCOSJO , ONLY : RBGQC    ,RBGQC_RAD1C,NVAR_T,NVAR_Z    ,&
  & NVAR_PS  ,NVAR_DZ  ,NVAR_Q   ,NVAR_H   ,&
- & NVAR_RAD ,NVAR_PWC ,NVAR_TO3, NVAR_APD ,NVAR_RO ,NVAR_LRA  
+ & NVAR_RAD ,NVAR_PWC ,NVAR_TO3, NVAR_APD ,NVAR_RO ,NVAR_LRA ,&  
+ & NVAR_RFL
 USE YOMDB
 USE YOMDIMO  , ONLY : NMXTCH
 USE YOMTVRAD , ONLY : MXSENSOR,MSENSOR_HIRS,MSENSOR_AMSUA,MSENSOR_AMSUB, &
@@ -83,7 +86,9 @@ INTEGER(KIND=JPIM) :: JFLAG
 REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, ZOBLAT,&
  & ZOBLON, ZPPP, ZRHSIDE, ZRIGHT 
 
-REAL(KIND=JPRB) :: ZFGERR(0:MXSENSOR,NMXTCH)
+REAL(KIND=JPRB),ALLOCATABLE,SAVE :: ZFGERR(:,:)
+LOGICAL :: LLFGERR_EMPTY=.TRUE.
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "nflgdse.intfb.h"
@@ -100,6 +105,10 @@ ICDTYP = ROBHDR(KOBS,MDB_CODETYPE_AT_HDR)
 
 !* Definition du sigma B dans l espace des obs pour le QC
 IF(ICDTYP == NGTHRB .AND..NOT.LECMWF) THEN
+IF(LLFGERR_EMPTY)THEN
+  ALLOCATE(ZFGERR(0:MXSENSOR,NMXTCH))
+  LLFGERR_EMPTY = .FALSE.
+ENDIF
 !* We only specify constant sigmabs for a subset of (generally not yet assimilated) channels
   ZFGERR(MSENSOR_HIRS, 1: 3)=(/0.239_JPRB,0.1498_JPRB,0.1265_JPRB/)
   ZFGERR(MSENSOR_HIRS, 8:10)=(/2.448_JPRB,1.4259_JPRB,2.1223_JPRB/)
@@ -181,6 +190,15 @@ ENDIF
 IF(ICMVNM == NVNUMB(79)) THEN
   ZFGE = 2._JPRB*ZFOE            ! FIRST GUESS ERROR
 ENDIF
+!*
+
+!            2.2.7   FOR Radar reflectivities set fg-error = 3.0
+! eric wattrelot temporary  for radar reflectivity
+IF(ICMVNM == NVNUMB(74)) THEN
+   ZFGE = 3.0_JPRB               ! FIRST GUESS ERROR
+   ROBODY(KBODY,MDBFGE) = ZFGE
+ENDIF
+
 !*
 !           2.3   SPECIFIC COLD START FOR VARIATIONAL BIAS CORRECTION
 
@@ -275,7 +293,11 @@ FLAG_LOOP: DO JFLAG = 1, 3
     IVAR=NVAR_LRA                            
 
 !*
-!              3.2.13  VARIABLE MISSING FROM F.G. TEST
+!              3.2.13 REFLECTIVITY RADAR
+  ELSEIF(ICMVNM == NVNUMB(74)) THEN
+    IVAR=NVAR_RFL
+!*
+!              3.2.14  VARIABLE MISSING FROM F.G. TEST
 
   ELSE
     WRITE(NULOUT,'('' IN FGCHK: NO FG. DEFINITION FOR '',I2)') ICMVNM
@@ -306,14 +328,14 @@ ENDDO FLAG_LOOP
 IF(IFLAG > NFLLIM(0)) THEN
   CALL NFLGDSE(KBODY,'FIRST',IFLAG)
   ROBODY(KBODY,MDBDEV1) = ZCHEV1( ROBODY(KBODY,MDBDEV1),ND1EVENT(10))
-  IF(LSCDPR) THEN
-    ZOBLAT = ROBHDR(KOBS,MDBLAT)*RDEGREES
-    ZOBLON = ROBHDR(KOBS,MDBLON)*RDEGREES
-    WRITE(NULOUT,'(''FG CHECK FLAG'',I2,&
-     & '' FOR OBSTYP '',I2,'' AT '',2(F7.2,1X),&
-     & '' OBS. VARIABLE '',I3,'' OBS./F.G. '',2(F9.2,1X))')&
-     & IFLAG,IOBTYP,ZOBLAT,ZOBLON,ICMVNM,Z,ZFG  
-  ENDIF
+!  IF(LSCDPR) THEN
+!    ZOBLAT = ROBHDR(KOBS,MDBLAT)*RDEGREES
+!    ZOBLON = ROBHDR(KOBS,MDBLON)*RDEGREES
+!    WRITE(NULOUT,'(''FG CHECK FLAG'',I2,&
+!     & '' FOR OBSTYP '',I2,'' AT '',2(F7.2,1X),&
+!     & '' OBS. VARIABLE '',I3,'' OBS./F.G. '',2(F9.2,1X))')&
+!     & IFLAG,IOBTYP,ZOBLAT,ZOBLON,ICMVNM,Z,ZFG  
+!  ENDIF
 ENDIF
 
 !*

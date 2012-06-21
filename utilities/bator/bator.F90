@@ -13,6 +13,7 @@ PROGRAM bator
 ! Modifications
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Puech       17/06/2004  nouvelle organisation
+!        R.El khatib & NEC 02-Aug-2006 MPL_END
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -22,6 +23,7 @@ USE YOMDB
 USE YOMCOCTP  , ONLY : NSCATT, NRADAR
 USE CONTEXT, ONLY : mctx_debug_proc
 USE PARDIMO, ONLY : JPNOTP
+USE MPL_MODULE
 
 ! - 0 -  declarations et initialisations
 !--------------------------------------------
@@ -34,10 +36,12 @@ INTEGER(KIND=JPIM) :: inbfic, ilnsup, jfic, jobs
 character(len=20) :: dbname
 INTEGER(KIND=JPIM) :: info(32), j, ipool, iw0, ilw, jw
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: kerror
 
 ! - 0 -  initialisation des modules 
 !------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR',0,ZHOOK_HANDLE)
+call MPL_INIT
 call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr
@@ -98,17 +102,17 @@ do jfic=1,inbfic
 enddo
 allocate ( CLSID  (INBOBS) )    ! obsoul
 allocate ( ZENT (INBOBS,NCILET) )  ! obsoul
+  ZENT(:,:)=RABSO 
+lexsup=.false.
 if (ilnsup == 999) then
   allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul
+  lexsup=.true. ; ZENTSUP(:,:)=RABSO
 else if (ilnsup /= 0) then
   allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )  ! obsoul
+  lexsup=.true. ; ZENTSUP(:,:)=RABSO
 endif
 allocate ( ZWAGON (INBWAG,ilw) )  ! obsoul
-ZENT(:,:)=RABSO ; ZWAGON(:,:)=RABSO
-if (ubound(ZENTSUP,1) == INBOBS) then
-  ZENTSUP(:,:)=RABSO
-endif
-
+  ZWAGON(:,:)=RABSO
 
 ! - 4 -  lecture  des donnees - reajustement INBOBS 
 !---------------------------------------------------
@@ -137,7 +141,7 @@ enddo
 INBOBS=jobs 
 
 WHERE (ZENT(:,:) == RABSI) ZENT(:,:)=RABSO
-if (ubound(ZENTSUP,1) > 0) then
+if (lexsup) then
   WHERE (ZENTSUP(:,:) == RABSI) ZENTSUP(:,:)=RABSO
 endif
 WHERE (ZWAGON(:,:) == RABSI) ZWAGON(:,:)=RABSO
@@ -180,7 +184,7 @@ do ipool=1,INBPOOL
   call bator_ecrloco(ipool,ITNBDATA)
   call bator_ecrbody(ipool,iw0)  
   call bator_ecrerrstat(ipool) 
-  call bator_ecrgene(ipool,ITNBDATA)  ! desc, ddrs
+  call bator_ecrgene(ipool)  ! desc, ddrs
   deallocate ( ZDATAWAG )
   call swapoutdb('*',ipool,.true.)
 enddo
@@ -189,6 +193,7 @@ write(NULOUT,*)
 ! - 8 - fermeture base de donnees
 !---------------------------------
 call closedb(.true.)
+call MPL_END(kerror)
 
 IF (LHOOK) CALL DR_HOOK('BATOR',1,ZHOOK_HANDLE)
 STOP  

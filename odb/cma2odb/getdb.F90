@@ -40,7 +40,7 @@ logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
-logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD
+logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD, LLRADAR
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
@@ -78,7 +78,11 @@ if (kset >= 1 .and. allocated(obset)) then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+! on NEC platforms the length on stderr cannot exceed 132 characters
+! therefore stdout is used (after all this is just for debugging)
+! if this is not convenient to any other platforms a cpp macro could be used.
+!  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+  write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
    & ODBMP_myproc, &
    & '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
    & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
@@ -214,6 +218,7 @@ else
   LLREO3  = .FALSE.
 endif
 LLLRAD = (iobstype == NLIMB .AND. icodetype == NLRAD)
+LLRADAR = (iobstype == NRADAR)
 
 LLskipthis = .FALSE.
 
@@ -302,7 +307,11 @@ if (db_trace) then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
+! on NEC platforms the length on stderr cannot exceed 132 characters
+! therefore stdout is used (after all this is just for debugging)
+! if this is not convenient to any other platforms a cpp macro could be used.
+!  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
+  write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
    & ODBMP_myproc, &
    & '< GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
    & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
@@ -321,13 +330,16 @@ SUBROUTINE preproc_hopxx()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',0,ZHOOK_HANDLE)
-LLexecv(3:5) = .FALSE.
+LLexecv(3:7) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sat_atovs'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sat_satob'
 else if (LLLRAD) then
   LLexecv(5) = .TRUE.   ! for 'sat_lrad'
+else if (LLRADAR) then
+  LLexecv(6) = .TRUE.   ! for 'sathrd_radar'
+  LLexecv(7) = .TRUE.   ! for 'satbody_radar'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx

@@ -201,7 +201,7 @@ ENDIF
 ! ky: I am not yet sure of the name of this file, to be validated
 !     and maybe fixed later according to the validations we expect to
 !     do with a 4DVAR-LTRAJHR OLIVE script.
-CFNTRAJBG='BCKG'//CNMEXP(1:4)//'0000    '
+CFNTRAJBG=CFNRF
 
 !     ------------------------------------------------------------------
 

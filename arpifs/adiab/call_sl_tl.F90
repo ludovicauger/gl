@@ -81,6 +81,7 @@ USE YOMDYN   , ONLY : NITMP
 !        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !     Modified 05-01-19 by C. Temperton: cleaning.
 !        D.Salmond     08-Feb-2005 Call to LAPINEA5 inserted as in CALL_SL_AD
+!        F.Vana        02-Jun-2006 ZOUT5 field for plane geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -140,6 +141,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSINLA5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSINCO5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZCOPHI5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLEV5(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZOUT5(:,:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -190,6 +192,7 @@ ALLOCATE(ZSINLA5(NPROMA,NFLEVG,NITMP,NGPBLKS))
 ALLOCATE(ZSINCO5(NPROMA,NFLEVG,NITMP,NGPBLKS))
 ALLOCATE(ZCOPHI5(NPROMA,NFLEVG,NITMP,NGPBLKS))
 ALLOCATE(ZLEV5(NPROMA,NFLEVG,NITMP,NGPBLKS))
+ALLOCATE(ZOUT5(NPROMA,NFLEVG,NITMP,NGPBLKS))
 
 !     ------------------------------------------------------------------
 
@@ -324,7 +327,7 @@ DO ISTGLO=1,NGPTOT,NPROMA
    & ZVINTW5(1,1,2,IBL),&
    & ZCOSCO5(1,1,1,IBL),ZSINCO5(1,1,1,IBL),&
    & ZCOPHI5(1,1,1,IBL),ZSINLA5(1,1,1,IBL),&
-   & ZLEV5(1,1,1,IBL),&
+   & ZLEV5(1,1,1,IBL),ZOUT5(1,1,1,IBL),&
    & .FALSE.,&
    & 'LAPINEA5')
 
@@ -368,7 +371,7 @@ DO ISTGLO=1,NGPTOT,NPROMA
    & ZCOSCO5(1,1,1,IBL),ZSINCO5(1,1,1,IBL),ZCOPHI5(1,1,1,IBL),&
    & ZSINLA5(1,1,1,IBL),ZLEV5(1,1,1,IBL),&
 ! -----------------------------------------------------------------------
-   & ZUF5(1,1,1,IBL),ZVF5(1,1,1,IBL),ZWF5(1,1,1,IBL),&
+   & ZUF5(1,1,1,IBL),ZVF5(1,1,1,IBL),ZWF5(1,1,1,IBL),ZOUT5(1,1,1,IBL),&
    & 'LAPINEATL')  
 
 ENDDO
@@ -436,7 +439,7 @@ DO ISTGLO=1,NGPTOT,NPROMA
   IOFF=ISTGLO
 
   CALL LAPINEBTL(IST,IEND,NASLB1,NPROMA,IFLDN,IFLDX,&
-   & RCOLON(IOFF),RSILON(IOFF),GEMU(IOFF),&
+   & RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF),&
    & GSQM2(IOFF),GECLO(IOFF),GESLO(IOFF),GNORDL(IOFF),&
    & GNORDM(IOFF),RINDX(IOFF),RINDY(IOFF),&
 ! -----------------------------------------------------------------------
@@ -507,6 +510,7 @@ DEALLOCATE(ZSINLA5)
 DEALLOCATE(ZSINCO5)
 DEALLOCATE(ZCOPHI5)
 DEALLOCATE(ZLEV5)
+DEALLOCATE(ZOUT5)
 
 LSLONDEM_ACTIVE=.FALSE.
 LNEW_MASK_SL=.FALSE.

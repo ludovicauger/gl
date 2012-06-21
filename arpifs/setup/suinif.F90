@@ -1,4 +1,4 @@
-SUBROUTINE SUINIF(KFILE)
+SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 
 !**** *SUINIF*  - Routine to initialize the fields of the model.
 
@@ -21,6 +21,8 @@ SUBROUTINE SUINIF(KFILE)
 !               KFILE = 5 the CFNPL  file is read
 !               KFILE = 6 the CFNFGI file is read
 !               KFILE = 7 the CFNANI file is read
+!        LDRDGRIDSP: T (resp. F): GMV, GMVS and spectral GFL read as grid-point
+!               fields (resp. spectral fields) on files.
 
 !        Implicit arguments :
 !        --------------------
@@ -66,14 +68,14 @@ SUBROUTINE SUINIF(KFILE)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
- & LFBDAP   ,LELAM, LNHDYN  
-USE YOMCT0B  , ONLY : LECMWF
+ & LFBDAP   ,LELAM    ,LNHDYN   ,NPRINTLEV
 USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
@@ -81,17 +83,20 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0B  , ONLY : LECMWF
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
+LOGICAL,OPTIONAL,INTENT(IN)      :: LDRDGRIDSP
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFILE
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
+LOGICAL :: LLRDGRIDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -118,6 +123,13 @@ IF (LHOOK) CALL DR_HOOK('SUINIF',0,ZHOOK_HANDLE)
 !              ----------------------------------------------
 
 CALL GSTATS(14,0)
+
+IF (PRESENT(LDRDGRIDSP)) THEN
+  LLRDGRIDSP=LDRDGRIDSP
+ELSE
+  LLRDGRIDSP=.FALSE.
+ENDIF
+
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
     CALL SPECFITADM
@@ -134,7 +146,13 @@ ENDIF
 LLINOR=(NCONF /= 131.OR. LFPART2 .OR. .NOT.LECMWF) .AND. &
  & (KFILE /= 6.AND. KFILE /= 7)
 LLFIRST=.TRUE.
-CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=KFILE,LDINOR=LLINOR,LDSPOR=LLSPOR)  
+CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=KFILE,&
+ & LDRDGRIDSP=LLRDGRIDSP,LDINOR=LLINOR,LDSPOR=LLSPOR)  
+IF (NPRINTLEV >=2) THEN
+  WRITE(NULOUT,'(A,I3,A)') ' SUINIF: SUSPEC(KFILE=',KFILE,') called '
+  CALL FLUSH(NULOUT)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    INITIALIZE GRID POINT FIELDS

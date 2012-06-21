@@ -32,6 +32,11 @@ INTEGER(KIND=JPIM) :: MINPRG      !pointer on INPRG
 INTEGER(KIND=JPIM) :: MACPRG      !pointer on ACPRG
 INTEGER(KIND=JPIM) :: MALBDIR     !pointer on ALBDIR
 INTEGER(KIND=JPIM) :: MALBSCA     !pointer on ALBSCA
+INTEGER(KIND=JPIM) :: MRAIN       !pointer on surface rain
+INTEGER(KIND=JPIM) :: MSNOW       !pointer on surface snow
+INTEGER(KIND=JPIM) :: MGZ0        !pointer on GZ0 
+INTEGER(KIND=JPIM) :: MGZ0H       !pointer on GZ0H 
+INTEGER(KIND=JPIM) :: MVQS        !pointer on surface moisture
 INTEGER(KIND=JPIM) :: MVTS        !pointer on surface temperature 
 INTEGER(KIND=JPIM) :: MVEMIS      !pointer on surface emissivity
 INTEGER(KIND=JPIM) :: MSWDIR      !pointer on SW direct surface flux
@@ -90,7 +95,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE ::  NJBUDG2(:)
 
 !* number of budgets used in AROME, without pasive scalars
 INTEGER(KIND=JPIM), PARAMETER ::  JPAROBUD = 11
-
 
 !     ------------------------------------------------------------------
 END MODULE YOMARAR

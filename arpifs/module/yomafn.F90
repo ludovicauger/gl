@@ -48,6 +48,7 @@ TYPE(FULLPOS_TYPE) :: TFP_MG    ! Montgomery geopotential
 TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
+TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Extra-GFL variables (passive scalars)
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols

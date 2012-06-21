@@ -279,7 +279,7 @@ DO NBLOCK = 1, NBLOCKTOT
 
   CALL INIT_SURF_ATM_n('AROME ','ALL',                                        &
                        NKPROMA,                                               &
-                       KSV, 6,                                                &
+                       KSV, KSWB,                                             &
                        YSV,ZCO2(NINDX1:NINDX2),ZRHODREF(NINDX1:NINDX2),       &
                        ZZENITH(NINDX1:NINDX2),ZAZIM(NINDX1:NINDX2),PSW_BANDS, &
                        ZW1, ZW2, ZW3, ZW4,                                    &

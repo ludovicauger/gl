@@ -24,7 +24,8 @@ MODULE TRAJECTORY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0, ONLY: LIFSTRAJ, LIFSMIN, LSLAG, LSPRT, NSTART, NSTOP
+USE YOMCT0, ONLY: LIFSTRAJ, LIFSMIN, LSLAG, LSPRT, NSTART, NSTOP, &
+ & LARPEGEF_TRAJHR,LARPEGEF_TRAJBG
 USE YOMCT0B,ONLY: LECMWF
 USE YOPHNC, ONLY: LETRAJP
 USE YOMNMIA,ONLY: NITNMI
@@ -224,7 +225,7 @@ write(NULOUT,*)'GREPTRAJ: MSTART=',MSTART
 ! --------------------------
 IF (LTRAJHR) THEN
 
-  IF (LTRAJHR_SURF) THEN
+  IF (LTRAJHR_SURF.AND.(.NOT.LARPEGEF_TRAJHR)) THEN
 
     ! ky: this part seems to match the list of surface fields
     !     required in the ECMWF physics (and present in the ECMWF
@@ -259,13 +260,15 @@ IF (LTRAJHR) THEN
 
   IF (LTRAJHR_ALTI) THEN
 
-    CALL allocate_grib_header(main_grib)
-    CL_CFILE='main_gg'
-    CALL init_grib_header(CL_CFILE,.true.,main_grib)
+    IF (.NOT.LARPEGEF_TRAJHR) THEN
+      CALL allocate_grib_header(main_grib)
+      CL_CFILE='main_gg'
+      CALL init_grib_header(CL_CFILE,.true.,main_grib)
+    ENDIF
 
     !==================================================================
     ! ky: has this part to go under LTRAJHR_ALTI?
-    IF ((LIFSTRAJ .AND. NUPTRA==0) .OR. LIFSMIN) THEN
+    IF (((LIFSTRAJ .AND. NUPTRA==0) .OR. LIFSMIN).AND.(.NOT.LARPEGEF_TRAJBG)) THEN
       ! The background state is required at all resolutions used from 
       ! nuptra=0 to nuptra=muptra-1. 
       ! This is controlled by the file links in the script ifstraj.
@@ -288,11 +291,13 @@ IF (LTRAJHR) THEN
     ENDIF
     !==================================================================
 
-    ALLOCATE(mtype_main3_traj(2))
-    ALLOCATE(mtype_main2_traj(1)) 
-    mtype_main3_traj(1)=NGRBQ  
-    mtype_main3_traj(2)=NGRBO3  
-    mtype_main2_traj(1)=NGRBLNSP  
+    IF (.NOT.LARPEGEF_TRAJHR) THEN
+      ALLOCATE(mtype_main3_traj(2))
+      ALLOCATE(mtype_main2_traj(1)) 
+      mtype_main3_traj(1)=NGRBQ  
+      mtype_main3_traj(2)=NGRBO3  
+      mtype_main2_traj(1)=NGRBLNSP  
+    ENDIF
 
   ENDIF 
 ENDIF

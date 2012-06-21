@@ -63,7 +63,7 @@ SUBROUTINE SWDE &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified: 03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        Modified: 03-12-13 John Hague - MASS Vector Fns
-
+!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -76,7 +76,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERDU   , ONLY : REPLOG
 USE YOMJFH   , ONLY : N_VMASS
-
+!++MODIFCODE
+USE YOERAD   , ONLY : NOVLP 
+!--MODIFCODE
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -127,10 +129,18 @@ ZDT = 2.0_JPRB/3._JPRB
   DO JL   =   KIDIA,KFDIA
     JLL=JL-KIDIA+1
     ZPRMUZ=1.0_JPRB/PRMUZ(JL)
+!++MODIFCODE
+  IF (NOVLP.GE.5) THEN !MESONH_VERSION
+   ZGP = PGG(JL)
+   ZTOP = PTO1(JL)
+   ZWCP = PW(JL)  
+  ELSE !ECMWF VERSION
     ZFF = PGG(JL)*PGG(JL)
     ZGP = PGG(JL)/(1.0_JPRB+PGG(JL))
     ZTOP = (1.0_JPRB- PW(JL) * ZFF) * PTO1(JL)
     ZWCP = (1-ZFF)* PW(JL) /(1.0_JPRB- PW(JL) * ZFF)
+  ENDIF
+!--MODIFCODE
     ZX1 = 1.0_JPRB-ZWCP*ZGP
     ZWM = 1.0_JPRB-ZWCP
     ZRM2 =  PRMUZ(JL) * PRMUZ(JL)

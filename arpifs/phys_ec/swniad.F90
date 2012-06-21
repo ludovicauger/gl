@@ -162,7 +162,8 @@ REAL(KIND=JPRB) :: ZTAUAZ5(KLON,KLEV)   , ZTO15(KLON)&
  & ,  ZTRCLD5(KLON)        , ZTRCLR5(KLON)&
  & ,  ZTR15(KLON)          , ZTR25(KLON)&
  & ,  ZW05(KLON)      , ZW15(KLON)    , ZW25(KLON,2)&
- & ,  ZW35(KLON,3)    , ZW45(KLON)    , ZW55(KLON)  
+ & ,  ZW35(KLON,3)    , ZW45(KLON)    , ZW55(KLON)&
+ & ,  ZDUMMY(KLON,KLEV)  
 
 !-- extra fields for adjoint computations
 
@@ -282,8 +283,8 @@ CALL SWCLR &
  & ( KIDIA   , KFDIA  , KLON   , KLEV   , KAER    , KNU,&
  & PAER5   , PALBP5 , PDSIG5 , ZRAYL5 , PSEC5,&
  & ZCGAZ5  , ZPIZAZ5, ZRAY015, ZRAY025, ZREFZ05, ZRJ05,&
- & ZRK05   , ZRMU05 , ZTAUAZ5, ZTRA015, ZTRA025, ZTRCLR5 &
- & )  
+ & ZRK05   , ZRMU05 , ZTAUAZ5, ZTRA015, ZTRA025, ZTRCLR5, &
+ & .FALSE., ZDUMMY, ZDUMMY, ZDUMMY)  
 
 !*         2.2   Cloudy fraction of the column
 !                -----------------------------

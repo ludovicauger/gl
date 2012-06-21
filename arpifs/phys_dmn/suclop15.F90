@@ -42,20 +42,27 @@ SUBROUTINE SUCLOP15
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Marquet    14-Feb-2006 REFFWIA15 + NAMCLOP15 introduced
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMCLOP15, ONLY : RYFWCA15 ,RYFWCB15 ,RYFWCC15 ,RYFWCD15 ,&
  & RYFWCE15 ,RYFWCF15 ,REBCUA15 ,REBCUB15 ,REBCUC15 ,&
  & REBCUD15 ,REBCUE15 ,REBCUF15 ,REBCUG15 ,REBCUH15 ,&
- & REFFIA15 ,REFFIB15 ,RTIW15   ,RRIW15  
+ & REFFIA15 ,REFFIB15 ,RTIW15   ,RRIW15   ,REFFWIA15 
 
 IMPLICIT NONE
 
-!      ----------------------------------------------------------------
+#include "posnam.intfb.h"
+#include "namclop15.h"
+
+
+!*       1.    Set default values.
+!              -------------------
 
 !* Ice cloud properties - crystal: adapted from Ebert and Curry, 1992
 
@@ -86,6 +93,10 @@ REBCUH15= 0.00267_JPRB
 REFFIA15= 40._JPRB
 REFFIB15=  0._JPRB
 
+! Water and Ice particle Effective Radius in the RADLSW15 formulae
+
+REFFWIA15= 10._JPRB
+
 !* Water cloud properties - from Fouquart (1987)
 
 ! SW : 2 spectral intervals: parameters as a function of Reff
@@ -107,6 +118,24 @@ RYFWCF15(2)= 0.910_JPRB
 
 RTIW15= 263._JPRB
 RRIW15= 20._JPRB
+
+
+!*       2.    Modify default values.
+!              ----------------------
+
+CALL POSNAM(NULNAM,'NAMCLOP15')
+READ       (NULNAM, NAMCLOP15)
+
+
+!*       3.    Print final values.
+!              -------------------
+
+WRITE(UNIT=NULOUT,FMT='('' - - - - - - - - -'')')
+WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLOP15 '')')
+WRITE(UNIT=NULOUT,FMT='('' - - - - - - - - -'')')
+WRITE(UNIT=NULOUT,FMT='( '' REFFWIA15 = '',E11.4 )') &
+                          & REFFWIA15
+
 IF (LHOOK) CALL DR_HOOK('SUCLOP15',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

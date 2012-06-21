@@ -68,6 +68,8 @@ SUBROUTINE UPDSST ( KPROMA, KSTART, KPROF, KFNUDG, KCSS,&
 !       1999-02-25: Michel Deque: nudging with correction
 !       2000-01-10: Michel Deque: fix of bug with NTVGLA and with Z0
 !       2001-07-04: Michel Deque: no update when coupled
+!       2006-08-30: A. Alias    : RZHMER replaced by RZHZ0M*RZ0MER
+!       2006-09-05: A. Alias    : RZHGLA replaced by RZHZ0G*RZ0GLA
 
 !     ------------------------------------------------------------------
 
@@ -79,7 +81,7 @@ USE YOMPHY   , ONLY : LSOLV
 USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALBGLA,ALBMER,EMMGLA,EMMMER,NTVGLA,NTVMER,&
  & RD1,RD2GLA,RD2MER,RZ0GLA,&
- & RZHGLA,RZHMER,TMERGL  
+ & RZHZ0G,RZ0MER,RZHZ0M,TMERGL  
 USE YOMMCC   , ONLY : LMCC02,LMCC03
 USE YOMDPHY  , ONLY : NVCLIV
 
@@ -164,7 +166,7 @@ DO JROF = KSTART,KPROF
       IF(LSOLV)THEN
         PD2(JROF)=RD2MER
         IF(NVCLIV >= 8)THEN
-          PZ0H(JROF)=RZHMER*RG
+          PZ0H(JROF)=RZHZ0M*RZ0MER*RG
         ENDIF
       ENDIF
     ELSE
@@ -187,7 +189,7 @@ DO JROF = KSTART,KPROF
       IF(LSOLV)THEN
         PD2(JROF)=RD2GLA
         IF(NVCLIV >= 8)THEN
-          PZ0H(JROF)=RZHGLA*RG
+          PZ0H(JROF)=RZHZ0G*RZ0GLA*RG
         ENDIF
       ENDIF
     ENDIF

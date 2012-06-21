@@ -78,6 +78,7 @@ REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,JPMXVNM,JPNVS)
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE,NRESO
 REAL(KIND=JPRB), allocatable :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:) ! donnees entrees 
+LOGICAL :: lexsup
 character(8), allocatable :: CLSID(:) ! indicatif des obs
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG

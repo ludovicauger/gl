@@ -169,7 +169,6 @@ NTRJSH     = 71
 NULTRAJHR  = 72
 NEFLSS     = 73
 NULFPOS    = 74
-NULTRAJBG  = 75
 NULTMP     = 77
 NEFLS      = 78
 NINMSH     = 79
@@ -201,6 +200,8 @@ NEGASH     = 39
 NTCSR  = 15
 NUO3CH1    = 16
 NUO3CH2    = 17
+
+NULTRAJBG  = NFGISH
 
 !     ------------------------------------------------------------------
 

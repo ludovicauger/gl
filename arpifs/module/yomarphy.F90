@@ -26,6 +26,7 @@ SAVE
 !    LRDUST   : Contol key for calling the desertic aerosols
 !    LBUFLUX  : If TRUE fluxes are calculated in AROEND_BUDGET,
 !               if FALSE, tendencies remain 
+!   CCOUPLING : Type of SURFEX coupling. E - explicit, I - implicit 
 
 LOGICAL :: LMPA
 LOGICAL :: LMICRO
@@ -37,6 +38,7 @@ LOGICAL :: LUSECHEM
 LOGICAL :: LORILAM
 LOGICAL :: LRDUST
 LOGICAL :: LBUFLUX
+CHARACTER(LEN=1) :: CCOUPLING
 !    -------------------------------------------------------------------
 END MODULE YOMARPHY
 

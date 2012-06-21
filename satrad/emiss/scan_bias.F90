@@ -41,7 +41,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       DTB(:) = 0.0
       DO ICHAN = 1, NFREQ
          JOFF = (ICHAN - 1) * NCOFF * 5
-         DTB (ICHID (ICHAN)) = A (1+IOFF+JOFF) * EXP (-0.5 * ((ZENITH - A (2+IOFF+JOFF)) / A (3+IOFF+JOFF)) ** 2.0) &
+         DTB (ICHID (ICHAN)) = A (1+IOFF+JOFF) * EXP (-0.5 * ((ZENITH - A (2+IOFF+JOFF)) / A (3+IOFF+JOFF)) ** 2) &
 	 &                   + A (4+IOFF+JOFF) + (A (5+IOFF+JOFF) + A (6+IOFF+JOFF) * ZENITH) * ZENITH
          DTB (ICHID (ICHAN)) = -DTB (ICHID (ICHAN))
       ENDDO  	 

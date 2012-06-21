@@ -57,12 +57,13 @@ SUBROUTINE SU1YOM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NCONF    ,LSIMOB
+USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,NPRINTLEV,LARPEGEF_RDGP_INIT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
  & N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
@@ -73,6 +74,8 @@ USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
 USE YOM_YGFL , ONLY : YGFL
 
+!      -----------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ICONF
@@ -80,7 +83,11 @@ INTEGER(KIND=JPIM) :: ICONF
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      -----------------------------------------------------------------
+
 #include "namct1.h"
+
+!      -----------------------------------------------------------------
 
 #include "posnam.intfb.h"
 #include "sucos.intfb.h"
@@ -92,26 +99,52 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SU1YOM',0,ZHOOK_HANDLE)
+
+!      -----------------------------------------------------------------
+
 !*       1.    Initialize control variable (first step of the descent)
 !              -------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SU1YOM',0,ZHOOK_HANDLE)
 ICONF=NCONF/100
 IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
 
   IF(.NOT.LSIMOB)    THEN  ! REAL observations
 
     IF(NCONF /= 131) THEN
+      ! ky: for the time being LDRDGRIDSP is let to F in this call to SUINIF
+      !     (not called in conf 1 or 131).
       CALL SUINIF(0)
+      IF (NPRINTLEV >=2) THEN
+        WRITE(NULOUT,*) ' SU1YOM: SUINIF(0) called '
+        CALL FLUSH(NULOUT)
+      ENDIF
     ENDIF
+
     CALL SUVAZX
+    IF (NPRINTLEV >=2) THEN
+      WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case .NOT.LSIMOB) called '
+      CALL FLUSH(NULOUT)
+    ENDIF
 
   ELSE
+
     CALL SUVAZX
+    IF (NPRINTLEV >=2) THEN
+      WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case LSIMOB) called '
+      CALL FLUSH(NULOUT)
+    ENDIF
+
     LLINOR=.TRUE.
     IF (.NOT.L801TL) THEN
       LLFIRST=.TRUE.
-      CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=0,LDINOR=LLINOR,LDSPOR=LLSPOR)  
+      CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=0, &
+       & LDRDGRIDSP=LARPEGEF_RDGP_INIT,LDINOR=LLINOR,LDSPOR=LLSPOR)  
+      IF (NPRINTLEV >=2) THEN
+        WRITE(NULOUT,*) ' SU1YOM: SUSPEC called '
+        CALL FLUSH(NULOUT)
+      ENDIF
+
       LLINOR=.FALSE.
       IF(.NOT.LLSPOR) THEN
         CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)

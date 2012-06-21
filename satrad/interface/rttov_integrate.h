@@ -43,10 +43,10 @@ Subroutine rttov_integrate( &
   Integer(Kind=jpim),             Intent(in)    :: lprofiles(nfrequencies)
   Real(Kind=jprb),                Intent(in)    :: emissivity(nchannels)
   Real(Kind=jprb),                Intent(in)    :: reflectivity(nchannels)
-  Type(geometry_Type), Intent(in) ,Target   :: geometry(nprofiles)
-  Type(rttov_coef),    Intent(in)    :: coef                    ! Coefficients
-  Type(profile_Type),  Intent(in) ,Target   :: profiles(nprofiles) ! Profiles
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof(nprofiles) ! auxillary profiles info.
+  Type(geometry_Type), Intent(in) :: geometry(nprofiles)
+  Type(rttov_coef),    Intent(in) :: coef                    ! Coefficients
+  Type(profile_Type),  Intent(in) :: profiles(nprofiles) ! Profiles
+  Type(profile_aux) ,  Intent(in) :: aux_prof(nprofiles) ! auxillary profiles info.
   Type(transmission_Type), Intent(in):: transmission               ! transmittances and single-layer od
   Type(radiance_Type), Intent(inout) :: rad    ! radiances (mw/cm-1/ster/sq.m) and BTs
   Type(radiance_aux),  Intent(inout) :: auxrad ! auxillary radiances 

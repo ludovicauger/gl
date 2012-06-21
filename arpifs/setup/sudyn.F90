@@ -303,6 +303,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   20-Mar-2006 A. Alias - introduction of YSDSAT and YCVV
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   03-Jul-2006 S. Ivatek-Sahdan: set default LDRY_ECMWF=F for arp/ald
+!   25-Jul-2006 A. Alias - bugfix in CSLINT setup of YSDSAT and YCVV
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -331,6 +332,7 @@ LOGICAL :: LL_NOVSPLIP,LL_NOHV,LL_NOSLHD
 LOGICAL :: LLAD
 LOGICAL :: LLCOMPUTE_CVGQ
 LOGICAL :: LLDIAB
+LOGICAL :: LPSLHDN  ! .T. preserves SLHD norms with situation before CY31t2
 
 REAL(KIND=JPRB) :: ZEPS, ZSLHDP1, ZSLHDP3, ZLXY, ZTSTEP, ZNOTUSED
 REAL(KIND=JPRB) :: SLHDD00
@@ -669,7 +671,7 @@ ELSE
   IF (LSLAG.AND.LTWOTL.AND.(.NOT.LL2D)) THEN
     ! * SL2TL scheme, 3D model.
     LADVF=.TRUE.
-    RW2TLFF=0._JPRB
+    RW2TLFF=1._JPRB
     LSETTLS=.TRUE.
     NITMP=3
     RCMSLP0=1._JPRB
@@ -813,7 +815,7 @@ ELSE
   LADVFW=.FALSE.
 ENDIF
 
-LSL_UNLPHY_F=.TRUE.
+LSL_UNLPHY_F=.NOT.LSLAG
 LRHDI_LASTITERPC=.FALSE.
 
 !*       1.7 Physical fields for animation.
@@ -906,6 +908,7 @@ IF(YQ_NL%LSLHD) RDAMPQ= 0._JPRB
 ZSLHDP1 = 1.7_JPRB
 ZSLHDP3 = 0.6_JPRB
 SLHDD00 = 0.000065_JPRB
+LPSLHDN=.TRUE.  ! Maintains continuity with situation before CY31T2
 
 ! Initialisation of NCOMP_CVGQ : switch for computation of Moisture Convergence 
 ! for french deep convection scheme
@@ -1688,6 +1691,7 @@ IF (LSLHD) THEN
   WRITE(UNIT=KULOUT,FMT='(&
    & '' ZSLHDP1 = '',E14.8,'' ZSLHDP3 = '',E14.8)')&
    & ZSLHDP1,ZSLHDP3
+  WRITE(UNIT=KULOUT,FMT='('' LPSLHDN= '',L2)') LPSLHDN
   WRITE(UNIT=KULOUT,FMT='('' ALPHINT = '',E10.4)') ALPHINT
   WRITE(UNIT=KULOUT,FMT='('' GAMMAX0 = '',E10.4)') GAMMAX0
   WRITE(UNIT=KULOUT,FMT='('' SLHDKMAX= '',E10.4)') SLHDKMAX
@@ -1754,14 +1758,29 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
 
     ZLXY=52349.828_JPRB  ! reference mesh-size at a location where M=1
 
-    ! * The LLSTRSG=.F. case should be coded in the same way, considering
-    !    the map factor.
+    ! * NOTE: The proposed setting is valid only for resolutions finer
+    !   than 40-50 km of horizontal mesh. When a coarser resolution
+    !   is used, the linear formula for SLHDD0 (and SLHDA) has to be
+    !   generalized by a saturation above the mentioned limit.
+    !   Since it is quite easy to meet this limit when LLSTRSG=.T., 
+    !   a temporal fix has been implemented for this option. It has
+    !   been experimantally proven as fine for the operational ARPEGE
+    !   model configuration at MF (June, 2006). For the other geometries
+    !   with LLSTRSG=.T. the SLHD performance is not garranted.
     IF (LLSTRSG) THEN
       SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
-      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3)
+      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3) &
+       & * SQRT(RSTRET/GM(1:NGPTOT))
     ELSE
-      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY / SLHDP )**(ZSLHDP1)
-      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY / SLHDP )**(ZSLHDP3)
+      IF (LPSLHDN) THEN
+      ! preservs SLHD norms for non-stretched grid
+        SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY / SLHDP )**(ZSLHDP1)
+        SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY / SLHDP )**(ZSLHDP3)
+      ELSE
+      ! this more general fashion is preferable for the future
+        SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
+        SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3)
+      ENDIF
     ENDIF
 
     ! rescaling of GAMMAX with respect to the timestep:
@@ -1985,7 +2004,7 @@ IF(YSDSAT%LACTIVE) THEN
   LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YSDSAT_NL%LPC
   CALL SET_GFL_ATTR(YSDSAT,LDADV=YSDSAT_NL%LADV,LDT9=LLT9,LDPHY=LSLPHY, &
  &                  LDPT=LLPT,LDPC=LLPC,KCOUPLING=YSDSAT_NL%NCOUPLING, &
- &                  PREFVALC=YSDSAT_NL%REFVALC)
+ &                  CDSLINT=CLSLINT,PREFVALC=YSDSAT_NL%REFVALC)
 ENDIF
 
 IF(YCVV%LACTIVE) THEN
@@ -1996,7 +2015,7 @@ IF(YCVV%LACTIVE) THEN
   LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YCVV_NL%LPC
   CALL SET_GFL_ATTR(YCVV,LDADV=YCVV_NL%LADV,LDT9=LLT9,LDPHY=LSLPHY, &
  &                  LDPT=LLPT,LDPC=LLPC,KCOUPLING=YCVV_NL%NCOUPLING, &
- &                  PREFVALC=YCVV_NL%REFVALC)
+ &                  CDSLINT=CLSLINT,PREFVALC=YCVV_NL%REFVALC)
 ENDIF
 
 IF(YQVA%LACTIVE) THEN
@@ -2050,7 +2069,7 @@ CALL PRINT_GFL
 
 !     ------------------------------------------------------------------
 
-9990 FORMAT(1X,A14,' ALLOCATED ',8I8)
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDYN',1,ZHOOK_HANDLE)

@@ -61,6 +61,7 @@ Subroutine rttov_transmit_ad( &
   !  1.2    04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
   !  1.3    26/09/2003  Modified to allow for multiple polarisations (S English)
   !         06/09/2004  Mods. for Vectorisation (D Salmond ECMWF & B Carruthers, Cray)
+  !         30/08/2006  Loop fusion for optimisation (P. Poli Meteo-France)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -210,13 +211,14 @@ Subroutine rttov_transmit_ad( &
      opticaldepth_ad = 0.0_JPRB
   End Where
 
-  !--------------------
-  !1.6 add liquid water (MW only)
-  !--------------------
-  If ( coef % id_sensor == sensor_id_mw ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
+  Do j =1, nfrequencies
+     chan = channels(j)
+     prof = lprofiles(j)
+
+     !--------------------
+     !1.6 add liquid water (MW only)
+     !--------------------
+     If ( coef % id_sensor == sensor_id_mw ) Then
         debye_prof    => aux(prof) % debye_prof
         debye_prof_ad => aux_ad(prof) % debye_prof
         If( predictors(prof) % ncloud >= 1 ) Then
@@ -335,16 +337,13 @@ Subroutine rttov_transmit_ad( &
 
            End Do
         Endif
-     End Do
-  End If
-  !-----------
-  !1.5 add CO2
-  !-----------
+     End If
 
-  If ( coef%nco2 > 0 ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
+     !-----------
+     !1.5 add CO2
+     !-----------
+
+     If ( coef%nco2 > 0 ) Then
         Do lev=nlevels, 1, -1
 
            predictors_ad( prof ) % co2(:,lev) =&
@@ -352,17 +351,13 @@ Subroutine rttov_transmit_ad( &
                     & coef%co2(lev,chan,:) * opticaldepth_ad(lev,j) 
 
         End Do
-     End Do
-  End If
+     End If
 
-  !------------------------------
-  !1.4 add Water Vapour Continuum
-  !------------------------------
+     !------------------------------
+     !1.4 add Water Vapour Continuum
+     !------------------------------
 
-  If ( coef%nwvcont > 0 ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
+     If ( coef%nwvcont > 0 ) Then
         Do lev=nlevels, 1, -1
 
            predictors_ad( prof ) % wvcont(:,lev) =&
@@ -370,18 +365,15 @@ Subroutine rttov_transmit_ad( &
                     & coef%wvcont(lev,chan,:) * opticaldepth_ad(lev,j) 
 
         End Do
-     End Do
-  End If
+     End If
 
-  !-------------
-  !1.3 add ozone
-  !-------------
+     !-------------
+     !1.3 add ozone
+     !-------------
 
-  If ( coef%nozone > 0 ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
+     If ( coef%nozone > 0 ) Then
 !dir$ concurrent
+!cdir select(vector)
         Do lev=nlevels, 1, -1
            Do ii=1,coef%nozone
              predictors_ad( prof ) % ozone(ii,lev) =&
@@ -389,17 +381,14 @@ Subroutine rttov_transmit_ad( &
                     & coef%ozone(lev,chan,ii) * opticaldepth_ad(lev,j) 
            End Do
         End Do
-     End Do
-  End If
+     End If
 
-  !--------------------
-  !1.2 add water vapour
-  !--------------------
+     !--------------------
+     !1.2 add water vapour
+     !--------------------
 
-  Do j = 1, nfrequencies
-     chan = channels(j)
-     prof = lprofiles(j)
 !dir$ concurrent
+!cdir select(vector)
      Do lev=nlevels, 1, -1
        Do ii=1,coef%nwater
         predictors_ad( prof ) % watervapour(ii,lev) =&
@@ -407,16 +396,13 @@ Subroutine rttov_transmit_ad( &
                  & coef%watervapour(lev,chan,ii) * opticaldepth_ad(lev,j) 
        End Do
      End Do
-  End Do
 
-  !--------------------------
-  !1.1 start with mixed gases
-  !--------------------------
+     !--------------------------
+     !1.1 start with mixed gases
+     !--------------------------
 
-  Do j = 1, nfrequencies
-     chan = channels(j)
-     prof = lprofiles(j)
 !dir$ concurrent
+!cdir select(vector)
      Do lev=nlevels, 1, -1
        Do ii=1,coef%nmixed
         predictors_ad( prof ) % mixedgas(ii,lev) =&

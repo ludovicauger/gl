@@ -48,6 +48,8 @@ Subroutine rttov_transmit( &
   !  1.2    04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
   !  1.3    26/09/2003  Modified to allow for multiple polarisations (S English)
   !  1.4    17/08/2004    Bug fixed in setting transmission to 1 (S English)
+  !         02/08/2006  Mods for vectorization (R. El Khatib Meteo-France & NEC)
+  !         30/08/2006  Loop fusion for optimisation (P. Poli Meteo-France)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -116,95 +118,80 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !1. calculate layer gaseous optical depths
   !-----------------------------------------
 
-  !--------------------------
-  !1.1 start with mixed gases
-  !--------------------------
 IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT',0,ZHOOK_HANDLE)
   Do j = 1, nfrequencies
      chan = channels(j)
      prof = lprofiles(j)
      Do lev=1,nlevels
-       opticaldepth(lev,j)=  &
-        & coef%mixedgas(lev,chan,1) * predictors( prof ) % mixedgas(1,lev) 
-       Do ii=2,coef % nmixed
+       opticaldepth(lev,j)=0
+     End Do
+
+     !--------------------------
+     !1.1 start with mixed gases
+     !--------------------------
+
+     Do ii=1,coef % nmixed
+       Do lev=1,nlevels
         opticaldepth(lev,j)= opticaldepth(lev,j) + &
-         & coef%mixedgas(lev,chan,ii) * predictors( prof ) % mixedgas(ii,lev)  
+         & coef%mixedgas(lev,chan,ii) * predictors( prof ) % mixedgas(ii,lev)
        End Do
      End Do
-  End Do
-  !--------------------
-  !1.2 add water vapour
-  !--------------------
 
-  Do j = 1, nfrequencies
-     chan = channels(j)
-     prof = lprofiles(j)
-     Do lev=1,nlevels
-       Do ii=1,coef % nwater
+     !--------------------
+     !1.2 add water vapour
+     !--------------------
+
+     Do ii=1,coef % nwater
+       Do lev=1,nlevels
         opticaldepth(lev,j)= opticaldepth(lev,j) + &
          & coef%watervapour(lev,chan,ii) * predictors( prof ) % watervapour(ii,lev)  
        End Do
      End Do
-  End Do
 
-  !-------------
-  !1.3 add ozone
-  !-------------
+     !-------------
+     !1.3 add ozone
+     !-------------
 
-  If ( coef%nozone > 0 ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
-        Do lev=1,nlevels
-          Do ii=1,coef % nozone
+     If ( coef%nozone > 0 ) Then
+        Do ii=1,coef % nozone
+          Do lev=1,nlevels
            opticaldepth(lev,j)= opticaldepth(lev,j) + &
             & coef%ozone(lev,chan,ii) * predictors( prof ) % ozone(ii,lev)  
           End Do
         End Do
-     End Do
-  End If
+     End If
 
-  !------------------------------
-  !1.4 add Water Vapour Continuum
-  !------------------------------
+     !------------------------------
+     !1.4 add Water Vapour Continuum
+     !------------------------------
 
-  If ( coef%nwvcont > 0 ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
-        Do lev=1,nlevels
-          Do ii=1,coef % nwvcont
+     If ( coef%nwvcont > 0 ) Then
+        Do ii=1,coef % nwvcont
+          Do lev=1,nlevels
            opticaldepth(lev,j)= opticaldepth(lev,j) + &
                  & coef%wvcont(lev,chan,ii) * predictors( prof ) % wvcont(ii,lev)  
           End Do
         End Do
-     End Do
-  End If
+     End If
 
-  !-----------
-  !1.5 add CO2
-  !-----------
+     !-----------
+     !1.5 add CO2
+     !-----------
 
-  If ( coef%nco2 > 0 ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
-        Do lev=1,nlevels
-          Do ii=1,coef % nco2
+     If ( coef%nco2 > 0 ) Then
+        Do ii=1,coef % nco2
+          Do lev=1,nlevels
            opticaldepth(lev,j)= opticaldepth(lev,j) + &
                 & coef%co2(lev,chan,ii) * predictors( prof ) % co2(ii,lev)  
           End Do
         End Do
-     End Do
-  End If
+     End If
 
-  !--------------------
-  !1.6 add liquid water (MW only)
-  !--------------------
-  If ( coef % id_sensor == sensor_id_mw ) Then
-     Do j = 1, nfrequencies
-        chan = channels(j)
-        prof = lprofiles(j)
+     !--------------------
+     !1.6 add liquid water (MW only)
+     !--------------------
+
+     If ( coef % id_sensor == sensor_id_mw ) Then
         debye_prof => aux(prof) % debye_prof
         If( predictors(prof) % ncloud >= 1 ) Then
            Do lev = mwcldtop, nlevels
@@ -235,8 +222,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT',0,ZHOOK_HANDLE)
                     & 1.5_JPRB * zf * zgstar * predictors ( prof ) % clw(lev) 
            End Do
         Endif
-     End Do
-  End If
+     End If
+  End Do
 
 
   !----------------------------------------

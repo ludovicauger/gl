@@ -16,7 +16,7 @@ PRIVATE int allow_sec_error = 0; /* When non-zero, allows seconds to be > 59 ==>
 
 /* secdiff() from Y2K-compliant ECLIB */
 
-#if defined(_ABI64) || defined(__uxpch__) || defined(VPP5000) || defined(__64BIT__)
+#if defined(_ABI64) || defined(__uxpch__) || defined(VPP5000) || defined(__64BIT__) || defined(SX4) || defined(NECSX)
         typedef int _int32_t;
 #else
         typedef long int _int32_t;

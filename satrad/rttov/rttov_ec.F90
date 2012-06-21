@@ -46,6 +46,9 @@ SUBROUTINE RTTOV_EC &
 !        18/01/2002  Thread safe (D.Salmond)
 !        01/12/2002  Keep compatibility with RTTOV8 (P Brunel)
 !        12/05/2004  Allocate arrays automatically - for perfomance (J Hague)
+!        24/08/2006  Change input_emissivity dimension to nfrequencies" in
+!                    order to match incoming pemis shape (E Sevault)
+!        25/08/2006  Extract test/loop for target assigment for NEC (E Sevault)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -120,7 +123,7 @@ SUBROUTINE RTTOV_EC &
   Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,knpf)      ! Cloud variables
 
   ! Array  arguments with intent(inout):
-  Real(Kind=jprb) , INTENT(inout) :: pemis(knchpf      )         !  surface emissivities
+  Real(Kind=jprb) , INTENT(in) :: pemis(knchpf      )         !  surface emissivities
 
   ! Scalar arguments with intent(out):
 
@@ -182,7 +185,7 @@ SUBROUTINE RTTOV_EC &
   Real(Kind=jprb)    :: pol_id                                   
 
   Real(Kind=jprb)    :: emissivity       (nchannels)
-  Real(Kind=jprb)    :: input_emissivity (nchannels)
+  Real(Kind=jprb)    :: input_emissivity (nfrequencies)
 
   Character (len=8)               :: NameOfRoutine = 'rttov_ec'
 
@@ -244,10 +247,13 @@ SUBROUTINE RTTOV_EC &
      profiles(j) % q   => p__q  (:,j)
      profiles(j) % o3  => p__o3 (:,j)
      profiles(j) % clw => p__clw(:,j)
-     if(coef(ksat) % nco2 > 0) then
-       profiles(j) % co2 => p__co2(:,j)
-     endif
   End Do
+
+  if(coef(ksat) % nco2 > 0) then
+    Do j = 1, knpf
+       profiles(j) % co2 => p__co2(:,j)
+    End Do
+  endif
 
   Do j = 1, knpf
      profiles(j) % nlevels =  coef(ksat) % nlevels 

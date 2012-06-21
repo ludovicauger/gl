@@ -1,14 +1,15 @@
 !     ######spl
-      SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, KLEV, &
-           KST, KEND, KRR, KSW, KSV, &
+      SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, &
+           KST, KEND, KRR, KSW, KSV, LD_MPA, CCOUPLING, &
            KINDAT, PNSSSSS, PSOVR, PCOSDEL, PSINDEL, &
            PUM, PVM, PTM, &
            PQVM, PSVM, PCCO2, PRHODREF,  &
            PPABSM, PSURF,PTSTEP, PZZ, PZS, PMU0, PLON, PGEMU, PSW_BANDS, &
            PINPRR, PINPRS, PINPRG, &
            PFRTHDS, PFRSOSCDS,PFRSODIDS, &
+           PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
            PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, &
-           PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD        )
+           PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD   )
 !     #######################################################################
 !
 !
@@ -42,8 +43,9 @@
 !!    -------------
 !!      Original    07/03 (1D AROME prototype)
 !!      phasing for 3D AROME prototype 03/04
-!!      R. Zaaboul 15-Feb-2006 add new arguments KBL,KGPCOM
-!!                 and LD_NBLOCKTOT and modification of NPROMA loop
+!       R. Zaaboul 15-Feb-2006 add new arguments KBL,KGPCOMP and LD_NBLOCKTOT and modification of NPROMA loop
+!       L. Kraljevic 09/06 add new arguments PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV and modifications for ALADIN 
+!       L. Kraljevic 09/06 removed reshapings of arrays
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -56,11 +58,10 @@ USE MODD_PARAMETERS,   ONLY : JPVEXT, XUNDEF
 
 USE MODD_CONF,         ONLY : LCARTESIAN, CPROGRAM
 
-USE MODD_IO_SURF_ARO,  ONLY : NI,NJ,NPROMA,NBLOCK,NEXTI,NGPTOT,NBLOCKTOT, &
-               &    NKPROMA,NINDX1,NINDX2, &
-                              XLON0,XBETA,XRPK, &
-               &     XGPGR, NCOUNTR_TOT,NCOUNTR ,LREAD, LCOUNTR
-
+USE MODD_IO_SURF_ARO,  ONLY : NI,NJ,NPROMA,NBLOCK,NEXTI,NGPTOT,NBLOCKTOT,&
+                              NKPROMA,NINDX1,NINDX2, &
+                              XLON0,XBETA,XRPK,&
+                              XGPGR, NCOUNTR_TOT,NCOUNTR ,LREAD, LCOUNTR
 USE MODD_NSV,          ONLY : CSV, NSV_CHEMBEG, NSV_CHEMEND,&
                               NSV_AERBEG, NSV_AEREND, &
                               NSV_DSTBEG, NSV_DSTEND
@@ -71,6 +72,7 @@ USE MODD_CH_MNHC_n,    ONLY : LUSECHEM, LCH_SURFACE_FLUX
 USE MODD_CH_M9,        ONLY : CNAMES
 !
 USE MODI_SHUMAN
+USE MODI_GET_SURF_VAR_n
 !
 !
 IMPLICIT NONE
@@ -78,7 +80,6 @@ IMPLICIT NONE
 !
 !
 !*      0.1    declarations of arguments
-!
  
 !* Logical parameter
 !  -----------------
@@ -86,18 +87,19 @@ LOGICAL,                           INTENT(IN):: LD_NBLOCKTOT
  
 !* Array dimensions
 !  ----------------
-INTEGER,                           INTENT(IN):: KBL ! NPROMA-packet number
+INTEGER,                           INTENT(IN):: KBL ! NPROMA-packat number
 INTEGER,                           INTENT(IN):: KGPCOMP
 INTEGER,                           INTENT(IN):: KLON ! horizontal dimension
-INTEGER,                           INTENT(IN):: KLEV ! vertical   dimension
 INTEGER,                           INTENT(IN):: KST  ! start of physical values
 INTEGER,                           INTENT(IN):: KEND ! end of physical values
 INTEGER,                           INTENT(IN):: KRR  ! number of hydrometeors
 INTEGER,                           INTENT(IN):: KSW  ! number of solar spectral band
 INTEGER,                           INTENT(IN):: KSV  ! number of passive scalar
+LOGICAL,                           INTENT(IN):: LD_MPA  ! LD_MPA from yomarphy
+CHARACTER (LEN=1),              INTENT(IN)::CCOUPLING ! coupling mode 'E' or 'I'
 !
 !* date and angles
-!  ---------------
+!  --------------
 !
 INTEGER,                           INTENT(IN):: KINDAT  ! date and time of model start in ALADIN form
 REAL,                              INTENT(IN):: PNSSSSS ! time in seconds from 00TU
@@ -116,24 +118,33 @@ REAL, DIMENSION(KLON,1),   INTENT(IN):: PSURF     ! surface pressure
 
 REAL, DIMENSION(KLON,1),       INTENT(IN):: PQVM        ! water mixing ratio
 
-REAL, DIMENSION(KLON,1,KSV),       INTENT(IN):: PSVM       ! passiVe scalar
+REAL, DIMENSION(KLON,1,KSV),       INTENT(INOUT):: PSVM       ! passiVe scalar
 
 REAL,                   INTENT(IN)                  :: PCCO2       ! CO2 concentration
 
 REAL, DIMENSION(KLON,1),        INTENT(IN)   :: PRHODREF! dry air density
 
-REAL,                                  INTENT(IN)  :: PTSTEP     ! time-step of atmospheric model
+REAL,                                   INTENT(IN)  :: PTSTEP     ! time-step of atmospheric model
 
-REAL, DIMENSION(KLON,1),               INTENT(IN)  :: PLON     ! longitude in radian (!! in MesoNH, angle are usually in degre)
-REAL, DIMENSION(KLON,1),               INTENT(IN)  :: PGEMU      ! sin of latitude
-
-REAL, DIMENSION(KSW),                  INTENT(IN)   :: PSW_BANDS  ! solar spectral bands 
+REAL, DIMENSION(KLON,1),                INTENT(IN)  :: PLON     ! longitude in radian (!! in MesoNH, angle are usually in degre)
+REAL, DIMENSION(KLON,1),                INTENT(IN)  :: PGEMU      ! sin of latitude
+!
+REAL, DIMENSION(KSW),                    INTENT(IN)   :: PSW_BANDS  ! solar spectral bands 
 !
 REAL, DIMENSION(KLON,1),               INTENT(IN)   ::  PMU0 ! cos of zenithal angle
 !
 REAL, DIMENSION(KLON,1),  INTENT(IN)   ::  PZS ! orography (of atmospheric model) 
 !
 REAL, DIMENSION(KLON,1), INTENT(IN)   ::  PZZ  ! height of model intercouches
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFAQ
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFATH
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFAU
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFBQ
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFBTH
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFBU
+REAL, DIMENSION(KLON,1),   INTENT(IN):: PCFBV
+
+
 !
 !* surface fluxes
 !  --------------
@@ -184,7 +195,7 @@ REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZTA    ! Temperature
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZQA    ! humidity (kg/m3)
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZPA    ! Pressure
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZPS    ! Pressure
-REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZEXNS  ! Exner function
+!REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZEXNS  ! Exner function
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZRAIN  ! liquid precipitation (kg/m2/s)
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZSNOW  ! solid precipitation  (kg/m2/s)
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZTSUN  ! solar time           (s since midnight)
@@ -217,6 +228,8 @@ REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZSFTH  ! Turbulent flux of heat
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZSFTQ  ! Turbulent flux of water
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZSFCO2 ! Turbulent flux of CO2
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2),KSV):: ZSFTS! Turbulent flux of scalar
+REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZCFBQ
+REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZCFBUV
 !
 CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE :: YSV ! used for chemistry 
 !
@@ -230,11 +243,8 @@ INTEGER :: IJE  ! physical boundary
 !
 INTEGER :: JLAYER ! loop counter
 INTEGER :: JSV,JI ! loop counter
+ 
 INTEGER :: IBLOCN,IBLOCX ! first and last index in an NPROMA-packet
-!
-INTEGER :: JDIM1 ! X physical dimension
-INTEGER :: JDIM2 ! Y physical dimension
-INTEGER :: JDIM1D! total physical dimension
 !
 !
 !* Other integer variables
@@ -248,57 +258,16 @@ INTEGER :: IDAY   ! day at initial run time
 !* Characters
 !  ----------
 !
-!
-!* Arrays put in 1D vectors
-!  ------------------------
-!
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_TSUN     ! solar time
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ZENITH   ! zenithal angle
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_AZIM     ! azimuthal angle
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ZREF     ! forcing height
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ZS       ! orography
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_U        ! zonal wind
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_V        ! meridian wind
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_QA       ! air humidity  (kg/m3)
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_TA       ! air temperature
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_RHOA     ! air density
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SV       ! scalar at first atmospheric level
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_CO2      ! air CO2 concentration
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_RAIN     ! liquid precipitation
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOW     ! solid precipitation
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_LW       ! incoming longwave
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_SW   ! direct incoming shortwave
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_SW   ! diffuse incoming shortwave
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PS       ! surface pressure
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PA       ! pressure at first atmospheric level
 
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SFTQ     ! water vapor flux
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SFTH     ! potential temperature flux
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SFTS     ! scalar flux
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SFCO2    ! CO2 flux
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SFU      ! zonal momentum flux
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SFV      ! meridian momentum flux
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_TSRAD    ! radiative surface temperature
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_ALB  ! direct albedo
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_ALB  ! diffuse albedo
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_EMIS     ! emissivity
-
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PEW_A_COEF ! coefficients for
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PEW_B_COEF ! implicit coupling
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PET_A_COEF
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PEQ_A_COEF
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PET_B_COEF
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_PEQ_B_COEF
-!
-REAL, DIMENSION(:),   ALLOCATABLE :: ZW1, ZW2, ZW4, ZW5, ZW6, ZW7, ZW10
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZW3, ZW8, ZW9
 !-------------------------------------------------------------------------------
 !
 !
 !*CALL GET_INDICE_ll (IIB,IJB,IIE,IJE)
+
 IIB=1
 IJB=1
 IIE=KLON
+! mozda KLON?????
 IJE=1
 !!!
 !
@@ -322,6 +291,12 @@ PDIR_ALB = 0.
 PSCA_ALB = 0.
 PEMIS    = 0.
 PTSRAD   = 0.
+
+!IF (LD_MPA) THEN
+!  CCOUPLING='E'
+!ELSE
+!  CCOUPLING='I'
+!ENDIF
 
 ALLOCATE (YSV(KSV))
 
@@ -415,8 +390,8 @@ ZPA(KST:KEND,:) = PPABSM(KST:KEND,:)
 !
 !Dans arome on a directement la fonction d'Exner en surface
 !
-ZEXNS=0.
-ZEXNS(KST:KEND,:) =  (PSURF(KST:KEND,:)/XP00)**(XRD/XCPD)  
+!ZEXNS=0.
+!ZEXNS(KST:KEND,:) =  (PSURF(KST:KEND,:)/XP00)**(XRD/XCPD)  
 !Dans arome on a directement la pression de surface
 ZPS=0.
 ZPS(KST:KEND,:) = PSURF(KST:KEND,:)
@@ -448,16 +423,26 @@ ZRHOA(KST:KEND,:) = PRHODREF(KST:KEND,:)
 !
 ZRAIN=0.
 ZSNOW=0.
-IF (KRR > 2)  ZRAIN(KST:KEND,:) = ZRAIN(KST:KEND,:) + PINPRR(KST:KEND,:) * XRHOLW
-!!!! Commentaires provisoires, en attendant les precip de la convection
-!IF (CDCONV == 'KAFR')  THEN
-!  ZRAIN = ZRAIN + (PPRCONV - XPRSCONV)  * XRHOLW
-!  ZSNOW = ZSNOW + PPRSCONV * XRHOLW
-!END IF
-IF( KRR >= 5 ) ZSNOW(KST:KEND,:) = ZSNOW(KST:KEND,:) + PINPRS(KST:KEND,:) * XRHOLW
-IF( KRR >= 6 ) ZSNOW(KST:KEND,:) = ZSNOW(KST:KEND,:) + PINPRG(KST:KEND,:) * XRHOLW
-!!* Schema de grele pas encore implante dans AROME
-!*IF( KRR    >= 7      ) ZSNOW = ZSNOW + XINPRH * XRHOLW
+IF (.NOT.LD_MPA) THEN
+  ZRAIN(KST:KEND,:)=PINPRR(KST:KEND,:)
+  ZSNOW(KST:KEND,:)=PINPRS(KST:KEND,:)
+ELSE
+
+  IF (KRR > 2)  ZRAIN(KST:KEND,:) = ZRAIN(KST:KEND,:) + &
+   & PINPRR(KST:KEND,:) * XRHOLW
+  !!!! Commentaires provisoires, en attendant les precip de la convection
+  !IF (CDCONV == 'KAFR')  THEN
+  !  ZRAIN = ZRAIN + (PPRCONV - XPRSCONV)  * XRHOLW
+  !  ZSNOW = ZSNOW + PPRSCONV * XRHOLW
+  !END IF
+  IF( KRR >= 5 ) ZSNOW(KST:KEND,:) = ZSNOW(KST:KEND,:) + &
+   & PINPRS(KST:KEND,:) * XRHOLW
+  IF( KRR >= 6 ) ZSNOW(KST:KEND,:) = ZSNOW(KST:KEND,:) + &
+   & PINPRG(KST:KEND,:) * XRHOLW
+  !!* Schema de grele pas encore implante dans AROME
+  !IF( KRR    >= 7      ) ZSNOW = ZSNOW + XINPRH * XRHOLW
+ENDIF
+
 !
 !
 !        1.11.a   Solar time
@@ -469,21 +454,21 @@ IF (.NOT. LCARTESIAN) THEN
    ZTSUN(KST:KEND,:) = MOD(PSOVR +PLON(KST:KEND,:)* (180./XPI) *240., XDAY)
 ELSE
    ZTSUN(KST:KEND,:) = MOD(PSOVR +XLON0            *240., XDAY)
-END IF
+ENDIF
 
 ZSOLANG(KST:KEND,:)=  ((ZTSUN(KST:KEND,:)/3600.)-12.0)*15.0*(XPI/180.)          ! hour angle in radians
 !        1.11.b Zenithal angle
 !                --------------
-!
+
 ZZENITH=0.
 ZSINZEN=0.
-!
+
 ZZENITH(KST:KEND,:) = ACOS( PMU0(KST:KEND,:) )
 ZSINZEN(KST:KEND,:) = SQRT(1.-PMU0(KST:KEND,:)**2)
-!
+
 !        1.11.c Azimuthal angle
 !                --------------
-!
+
 WHERE (ZSINZEN(:,:)/=0.)
   ZSINAZI(:,:)  = - PCOSDEL * SIN(ZSOLANG(:,:)) / ZSINZEN(:,:)
   ZCOSAZI(:,:)  = (-PGEMU(:,:)*PCOSDEL*COS(ZSOLANG(:,:))     & 
@@ -491,7 +476,7 @@ WHERE (ZSINZEN(:,:)/=0.)
   ZAZIM(:,:) = XPI - ATAN2(ZSINAZI(:,:),ZCOSAZI(:,:))
 ELSEWHERE
   ZAZIM(:,:) = 0.
-END WHERE
+ENDWHERE
 !        1.11.d Date
 !                ----
 !Attention, pour le moment, on passe a la surface uniquement la date initiale 
@@ -521,28 +506,34 @@ ZZREF(KST:KEND,:) =  PZZ(KST:KEND,:)
 !
 ZCO2=0.
 ZCO2(KST:KEND,:) = PCCO2 * PRHODREF(KST:KEND,:)
+
+!chemical conversion : from part/part to molec./m3
+DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
+  PSVM(:,1,JLAYER) = PSVM(:,1,JLAYER) * XAVOGADRO * PRHODREF(:,1) / XMD
+END DO
+DO JLAYER=NSV_AERBEG,NSV_AEREND
+  PSVM(:,1,JLAYER) = PSVM(:,1,JLAYER) * XAVOGADRO * PRHODREF(:,1) / XMD
+END DO
+
+DO JLAYER=NSV_DSTBEG,NSV_DSTEND
+  PSVM(:,1,JLAYER) = PSVM(:,1,JLAYER) *  100.E-3* PRHODREF(:,1) / XMD
+END DO
+
+
+!        1.14 Implicit coupling coeff.
+IF(.NOT.LD_MPA) THEN
+  ZCFBUV(KST:KEND,:)=SQRT(PCFBU(KST:KEND,:)**2+PCFBV(KST:KEND,:)**2)
+  ZCFBQ(KST:KEND,:)=PCFBQ(KST:KEND,:)*ZRHOA(KST:KEND,:)
+ENDIF
+
 !
 !-------------------------------------------------------------------------------
 !
 !*       2.     Call to surface monitor with 2D variables
 !               -----------------------------------------
-!
-!
-! initial values:
-!
-JDIM1       = IIE-IIB+1
-JDIM2       = IJE-IJB+1
-JDIM1D      = JDIM1*JDIM2
-!
-!
-! Transform 2D input fields into 1D:
-!
-CALL RESHAPE_SURF(JDIM1D)
-!
-! Call to surface schemes
-!
 
-!
+ 
+! Call to surface schemes
  
 NBLOCKTOT = (KGPCOMP-1)/NPROMA + 1
  
@@ -553,142 +544,121 @@ ELSE
    IBLOCN=KBL
    IBLOCX=KBL
 ENDIF
-!
+
 DO NBLOCK = IBLOCN, IBLOCX 
-!  print*, 'aro_surf.mnh, processor #  : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
   IF (NBLOCK==1) NCOUNTR_TOT=0
   NCOUNTR     = 0
   NINDX1=1+(NBLOCK-IBLOCN)*NPROMA
   NINDX2=MIN((NBLOCK+1-IBLOCN)*NPROMA,KGPCOMP-(NBLOCK-1)*NPROMA)
   NKPROMA=NINDX2-NINDX1+1
   LCOUNTR=(NBLOCK==1)
-  LREAD  =(NBLOCK<=2)
+  LREAD  =(NBLOCK<=2) 
 
   IF (NBLOCK==2) THEN
-    !print*, 'aro_surf.mnh processor # IYPROC : total number of 2D fields to read is NCOUNTR_TOT=', NCOUNTR_TOT
     ALLOCATE(XGPGR(KGPCOMP,NCOUNTR_TOT))
     XGPGR = XUNDEF
   END IF
 
-!
   CALL GOTO_SURFEX(NBLOCK)
-!
-  ALLOCATE(ZW1(NKPROMA))
-  ALLOCATE(ZW2(NKPROMA))
-  ALLOCATE(ZW3(NKPROMA,KSV))
-  ALLOCATE(ZW4(NKPROMA))
-  ALLOCATE(ZW5(NKPROMA))
-  ALLOCATE(ZW6(NKPROMA))
-  ALLOCATE(ZW7(NKPROMA))
-  ALLOCATE(ZW8(NKPROMA,KSW))
-  ALLOCATE(ZW9(NKPROMA,KSW))
-  ALLOCATE(ZW10(NKPROMA))
-!
-  CALL COUPLING_SURF_ATM_n(CPROGRAM, 'E',                                           &
-     PTSTEP, IYEAR, IMONTH, IDAY, PNSSSSS,                                          &
-     NKPROMA, KSV, KSW ,                                                            &
-     ZP_TSUN(NINDX1:NINDX2), ZP_ZENITH(NINDX1:NINDX2), ZP_AZIM(NINDX1:NINDX2),      &
-     ZP_ZREF(NINDX1:NINDX2), ZP_ZREF(NINDX1:NINDX2), ZP_ZS(NINDX1:NINDX2),          &
-     ZP_U(NINDX1:NINDX2), ZP_V(NINDX1:NINDX2), ZP_QA(NINDX1:NINDX2),                &
-     ZP_TA(NINDX1:NINDX2), ZP_RHOA(NINDX1:NINDX2), ZP_SV(NINDX1:NINDX2,:),          &
-     ZP_CO2(NINDX1:NINDX2), YSV,                                                    &
-     ZP_RAIN(NINDX1:NINDX2), ZP_SNOW(NINDX1:NINDX2), ZP_LW(NINDX1:NINDX2),          &
-     ZP_DIR_SW(NINDX1:NINDX2,:), ZP_SCA_SW(NINDX1:NINDX2,:), PSW_BANDS,             &
-     ZP_PS(NINDX1:NINDX2), ZP_PA(NINDX1:NINDX2),                                    &
-     ZW1, ZW2, ZW3, ZW4, ZW5, ZW6, ZW7, ZW8, ZW9, ZW10,                             &
-     ZP_PEW_A_COEF(NINDX1:NINDX2), ZP_PEW_B_COEF(NINDX1:NINDX2),                    &
-     ZP_PET_A_COEF(NINDX1:NINDX2), ZP_PEQ_A_COEF(NINDX1:NINDX2),                    &
-     ZP_PET_B_COEF(NINDX1:NINDX2), ZP_PEQ_B_COEF(NINDX1:NINDX2),                    &
+ 
+  CALL COUPLING_SURF_ATM_n(CPROGRAM, CCOUPLING,&
+     PTSTEP, IYEAR, IMONTH, IDAY, PNSSSSS,&
+     NKPROMA, KSV, KSW,&
+     ZTSUN(NINDX1:NINDX2,1), ZZENITH(NINDX1:NINDX2,1), ZAZIM(NINDX1:NINDX2,1),&
+     ZZREF(NINDX1:NINDX2,1), ZZREF(NINDX1:NINDX2,1), PZS(NINDX1:NINDX2,1),&
+     ZU(NINDX1:NINDX2,1), ZV(NINDX1:NINDX2,1), ZQA(NINDX1:NINDX2,1),&
+     ZTA(NINDX1:NINDX2,1), ZRHOA(NINDX1:NINDX2,1),PSVM(NINDX1:NINDX2,1,:),&
+     ZCO2(NINDX1:NINDX2,1), YSV,&
+     ZRAIN(NINDX1:NINDX2,1), ZSNOW(NINDX1:NINDX2,1), PFRTHDS(NINDX1:NINDX2,1),&
+     PFRSODIDS(NINDX1:NINDX2,1,:), PFRSOSCDS(NINDX1:NINDX2,1,:), PSW_BANDS,&
+     ZPS(NINDX1:NINDX2,1), ZPA(NINDX1:NINDX2,1),&
+     ZSFTQ(NINDX1:NINDX2,1) , ZSFTH(NINDX1:NINDX2,1),&
+     ZSFTS(NINDX1:NINDX2,1,:),ZSFCO2(NINDX1:NINDX2,1),& 
+     ZSFU(NINDX1:NINDX2,1), ZSFV(NINDX1:NINDX2,1),& 
+     PTSRAD(NINDX1:NINDX2,1), PDIR_ALB(NINDX1:NINDX2,1,:),&
+     PSCA_ALB(NINDX1:NINDX2,1,:) , PEMIS(NINDX1:NINDX2,1),&
+     PCFAU(NINDX1:NINDX2,1), ZCFBUV(NINDX1:NINDX2,1),&
+     PCFATH(NINDX1:NINDX2,1), PCFAQ(NINDX1:NINDX2,1),&
+     PCFBTH(NINDX1:NINDX2,1), ZCFBQ(NINDX1:NINDX2,1),&
      'OK'                                                                           )
-!
-  ZP_SFTQ(NINDX1:NINDX2) = ZW1(:)
-  ZP_SFTH(NINDX1:NINDX2) = ZW2(:)
-  DO JLAYER=1,KSV
-    ZP_SFTS(NINDX1:NINDX2,JLAYER) = ZW3(:,JLAYER)
-  END DO
-  ZP_SFCO2(NINDX1:NINDX2) = ZW4(:)
-  ZP_SFU  (NINDX1:NINDX2) = ZW5(:)
-  ZP_SFV  (NINDX1:NINDX2) = ZW6(:)
-  ZP_TSRAD(NINDX1:NINDX2) = ZW7(:)
-  DO JLAYER=1,KSW
-    ZP_DIR_ALB(NINDX1:NINDX2,JLAYER) = ZW8(:,JLAYER)
-    ZP_SCA_ALB(NINDX1:NINDX2,JLAYER) = ZW9(:,JLAYER)
-  END DO
-  ZP_EMIS(NINDX1:NINDX2) = ZW10(:)
-  DEALLOCATE(ZW1)
-  DEALLOCATE(ZW2)
-  DEALLOCATE(ZW3)
-  DEALLOCATE(ZW4)
-  DEALLOCATE(ZW5)
-  DEALLOCATE(ZW6)
-  DEALLOCATE(ZW7)
-  DEALLOCATE(ZW8)
-  DEALLOCATE(ZW9)
-  DEALLOCATE(ZW10)
+
   IF (NBLOCK==NBLOCKTOT .AND. NBLOCKTOT > 1) DEALLOCATE(XGPGR)
-END DO
-!
-! Transform 1D output fields into 2D:
-!
-CALL UNSHAPE_SURF(JDIM1,JDIM2)
-!
-!
+ENDDO
+
+
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
-!
-! 
-PSFU(:,:) = 0.
-PSFV(:,:) = 0.
-!
-WHERE (ZSFU(KST:KEND,:)/=XUNDEF .AND. ZWIND(KST:KEND,:)>0.)
-  PSFU(KST:KEND,:) = - SQRT(ZSFU(KST:KEND,:)**2+ZSFV(KST:KEND,:)**2) *  &
+
+
+IF (LD_MPA) THEN
+  PSFU(:,:) = 0.
+  PSFV(:,:) = 0.
+  
+  WHERE (ZSFU(KST:KEND,:)/=XUNDEF .AND. ZWIND(KST:KEND,:)>0.)
+    PSFU(KST:KEND,:) = - SQRT(ZSFU(KST:KEND,:)**2+ZSFV(KST:KEND,:)**2) *  &
        ZUA(KST:KEND,:) / ZWIND(KST:KEND,:) / PRHODREF(KST:KEND,:)
-  PSFV(KST:KEND,:) = - SQRT(ZSFU(KST:KEND,:)**2+ZSFV(KST:KEND,:)**2) *  &
+    PSFV(KST:KEND,:) = - SQRT(ZSFU(KST:KEND,:)**2+ZSFV(KST:KEND,:)**2) *  &
        ZVA(KST:KEND,:) / ZWIND(KST:KEND,:) / PRHODREF(KST:KEND,:)
-END WHERE
-!
-!
-!* conversion from H (W/m2) to w'Theta'
-!
-WHERE (ZSFTH(KST:KEND,:)/=XUNDEF)
-!
-PSFTH(KST:KEND,:) = ZSFTH(KST:KEND,:) / XCPD / PRHODREF(KST:KEND,:)
-!
-END WHERE
-!
-!
-!* conversion from water flux (kg/m2/s) to w'rv'
-!
-WHERE (ZSFTQ(KST:KEND,:)/=XUNDEF)
-!
-PSFRV(KST:KEND,:) = ZSFTQ(KST:KEND,:) / PRHODREF(KST:KEND,:)
-!
-END WHERE
-!
-!* In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for security for radiation
-DO JI= KST, KEND 
+  END WHERE
+  
+  
+  !* conversion from H (W/m2) to w'Theta'
+  
+  WHERE (ZSFTH(KST:KEND,:)/=XUNDEF)
+  
+    PSFTH(KST:KEND,:) = ZSFTH(KST:KEND,:) / XCPD / PRHODREF(KST:KEND,:)
+  
+  END WHERE
+  
+  
+  !* conversion from water flux (kg/m2/s) to w'rv'
+  
+  WHERE (ZSFTQ(KST:KEND,:)/=XUNDEF)
+  
+    PSFRV(KST:KEND,:) = ZSFTQ(KST:KEND,:) / PRHODREF(KST:KEND,:)
+  
+  ENDWHERE
+ELSE
+  PSFU(:,:) = 0.
+  PSFV(:,:) = 0.
+   
+  WHERE (ZSFU(KST:KEND,:)/=XUNDEF .AND. ZWIND(KST:KEND,:)>0.)
+    PSFU(KST:KEND,:) = SQRT(ZSFU(KST:KEND,:)**2+ZSFV(KST:KEND,:)**2) *  &
+       ZUA(KST:KEND,:)/ZWIND(KST:KEND,:)
+    PSFV(KST:KEND,:) = SQRT(ZSFU(KST:KEND,:)**2+ZSFV(KST:KEND,:)**2) *  &
+       ZVA(KST:KEND,:)/ZWIND(KST:KEND,:)
+  ENDWHERE
+
+  WHERE (ZSFTH(KST:KEND,:)/=XUNDEF)
+    PSFTH(KST:KEND,:) = -ZSFTH(KST:KEND,:)
+  ENDWHERE
+
+  WHERE (ZSFTQ(KST:KEND,:)/=XUNDEF)
+    PSFRV(KST:KEND,:) = -ZSFTQ(KST:KEND,:)
+  ENDWHERE
+ENDIF
+
+!  In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for 
+!  security for radiation
+
+DO JI= KST, KEND
   IF (PEMIS(JI,1)== 0.) THEN
     PTSRAD(JI,1)=288.
-    PEMIS(JI,1)=1.
+    PEMIS(JI,1)=0.99
+    PDIR_ALB(JI,1,:)=0.1
+    PSCA_ALB(JI,1,:)=0.1
   ENDIF
 ENDDO
-!
-!* conversion from scalar flux (kg/m2/s) to w'rsv'
-!
+
+!  conversion from scalar flux (kg/m2/s) to w'rsv'
 IF(KSV .GT. 0) THEN
-DO JSV=1,KSV
-!
-WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
-!
-  PSFSV(KST:KEND,:,JSV) = ZSFTS(KST:KEND,:,JSV) / PRHODREF(KST:KEND,:)
-!
-END WHERE
-!
-END DO
-END IF
-!
-!!! 
+  DO JSV=1,KSV
+    WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
+      PSFSV(KST:KEND,:,JSV)=ZSFTS(KST:KEND,:,JSV)/PRHODREF(KST:KEND,:)
+    ENDWHERE
+  ENDDO
+ENDIF
+
 !* conversion from chemistry flux (molec/m2/s) to (ppp.m.s-1)
-!
 IF ((LUSECHEM).AND.(LCH_SURFACE_FLUX)) THEN
    DO JSV=NSV_CHEMBEG,NSV_CHEMEND
     WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
@@ -718,7 +688,7 @@ IF (LDUST) THEN
     WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
     PSFSV(KST:KEND,:,JSV) = ZSFTS(KST:KEND,:,JSV) * XMD / (100.E-3 * PRHODREF(KST:KEND,:))
     END WHERE
-    !print*,' DST ',JSV,' =', MINVAL(PSFSV(KST:KEND,:,JSV)), MAXVAL(PSFSV(KST:KEND,:,JSV))
+    print*,' DST ',JSV,' =', MINVAL(PSFSV(KST:KEND,:,JSV)), MAXVAL(PSFSV(KST:KEND,:,JSV))
   END DO
 ELSE
     PSFSV(KST:KEND,:,NSV_DSTBEG:NSV_DSTEND) = 0.
@@ -726,184 +696,12 @@ END IF
 
 
 
-!
-!
 !* conversion from CO2 flux (kg/m2/s) to w'CO2'
-!
-PSFCO2(KST:KEND,:) = ZSFCO2(KST:KEND,:) / PRHODREF(KST:KEND,:)
 
-!
-!==================================================================================
-!
-CONTAINS
-!
-!==================================================================================
-SUBROUTINE RESHAPE_SURF(KDIM1D)
-!
-INTEGER, INTENT(IN)   :: KDIM1D
-INTEGER, DIMENSION(1) :: ISHAPE_1
-!
-ISHAPE_1 = (/KDIM1D/)
-!
-ALLOCATE(ZP_TSUN    (KDIM1D))
-ALLOCATE(ZP_ZENITH  (KDIM1D))
-ALLOCATE(ZP_AZIM    (KDIM1D))
-ALLOCATE(ZP_ZREF    (KDIM1D))
-ALLOCATE(ZP_ZS      (KDIM1D))
-ALLOCATE(ZP_U       (KDIM1D))
-ALLOCATE(ZP_V       (KDIM1D))
-ALLOCATE(ZP_QA      (KDIM1D))
-ALLOCATE(ZP_TA      (KDIM1D))
-ALLOCATE(ZP_RHOA    (KDIM1D))
-ALLOCATE(ZP_SV      (KDIM1D,KSV))
-ALLOCATE(ZP_CO2     (KDIM1D))
-ALLOCATE(ZP_RAIN    (KDIM1D))
-ALLOCATE(ZP_SNOW    (KDIM1D))
-ALLOCATE(ZP_LW      (KDIM1D))
-ALLOCATE(ZP_DIR_SW  (KDIM1D,KSW))
-ALLOCATE(ZP_SCA_SW  (KDIM1D,KSW))
-ALLOCATE(ZP_PS      (KDIM1D))
-ALLOCATE(ZP_PA      (KDIM1D))
-
-ALLOCATE(ZP_SFTQ    (KDIM1D))
-ALLOCATE(ZP_SFTH    (KDIM1D))
-ALLOCATE(ZP_SFU     (KDIM1D))
-ALLOCATE(ZP_SFV     (KDIM1D))
-ALLOCATE(ZP_SFTS    (KDIM1D,KSV))
-ALLOCATE(ZP_SFCO2   (KDIM1D))
-ALLOCATE(ZP_TSRAD   (KDIM1D))
-ALLOCATE(ZP_DIR_ALB (KDIM1D,KSW))
-ALLOCATE(ZP_SCA_ALB (KDIM1D,KSW))
-ALLOCATE(ZP_EMIS    (KDIM1D))
-
-!* explicit coupling only
-ALLOCATE(ZP_PEW_A_COEF  (0))
-ALLOCATE(ZP_PEW_B_COEF  (0))
-ALLOCATE(ZP_PET_A_COEF  (0))
-ALLOCATE(ZP_PEQ_A_COEF  (0))
-ALLOCATE(ZP_PET_B_COEF  (0))
-ALLOCATE(ZP_PEQ_B_COEF  (0))
-
-ZP_TSUN(:)        = RESHAPE(ZTSUN(IIB:IIE,IJB:IJE),        ISHAPE_1)
-ZP_TA(:)          = RESHAPE(ZTA(IIB:IIE,IJB:IJE),          ISHAPE_1)
-ZP_QA(:)          = RESHAPE(ZQA(IIB:IIE,IJB:IJE),          ISHAPE_1)
-ZP_RHOA(:)        = RESHAPE(ZRHOA(IIB:IIE,IJB:IJE),        ISHAPE_1)
-ZP_U(:)           = RESHAPE(ZU(IIB:IIE,IJB:IJE),           ISHAPE_1)
-ZP_V(:)           = RESHAPE(ZV(IIB:IIE,IJB:IJE),           ISHAPE_1)
-ZP_PS(:)          = RESHAPE(ZPS(IIB:IIE,IJB:IJE),          ISHAPE_1)
-ZP_PA(:)          = RESHAPE(ZPA(IIB:IIE,IJB:IJE),          ISHAPE_1)
-ZP_ZS(:)          = RESHAPE(PZS(IIB:IIE,IJB:IJE),          ISHAPE_1)
-ZP_CO2(:)         = RESHAPE(ZCO2(IIB:IIE,IJB:IJE),         ISHAPE_1)
-ZP_SNOW(:)        = RESHAPE(ZSNOW(IIB:IIE,IJB:IJE),        ISHAPE_1)
-ZP_RAIN(:)        = RESHAPE(ZRAIN(IIB:IIE,IJB:IJE),        ISHAPE_1)
-ZP_ZREF(:)        = RESHAPE(ZZREF(IIB:IIE,IJB:IJE),        ISHAPE_1)
-!
-IF (SIZE(ZP_SV,2)>0) THEN
-!
-DO JLAYER=1,KSV
-  ZP_SV(:,JLAYER) = RESHAPE(PSVM(IIB:IIE,IJB:IJE,JLAYER), ISHAPE_1)
-END DO
-!
-!chemical conversion : from part/part to molec./m3
-DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
-  ZP_SV(:,JLAYER) = ZP_SV(:,JLAYER) * XAVOGADRO * ZP_RHOA(:) / XMD
-END DO
-DO JLAYER=NSV_AERBEG,NSV_AEREND
-  ZP_SV(:,JLAYER) = ZP_SV(:,JLAYER) * XAVOGADRO * ZP_RHOA(:) / XMD
-END DO
-
-DO JLAYER=NSV_DSTBEG,NSV_DSTEND
-  ZP_SV(:,JLAYER) = ZP_SV(:,JLAYER) *  100.E-3* ZP_RHOA(:) / XMD
-END DO
-
-!
+IF (LD_MPA) THEN
+  PSFCO2(KST:KEND,:) = ZSFCO2(KST:KEND,:) / PRHODREF(KST:KEND,:)
+ELSE
+   PSFCO2(KST:KEND,:) = ZSFCO2(KST:KEND,:)
 ENDIF
-!
-ZP_ZENITH(:)      = RESHAPE(ZZENITH(IIB:IIE,IJB:IJE),      ISHAPE_1)
-ZP_AZIM  (:)      = RESHAPE(ZAZIM  (IIB:IIE,IJB:IJE),      ISHAPE_1)
-ZP_LW(:)          = RESHAPE(PFRTHDS(IIB:IIE,IJB:IJE),      ISHAPE_1)
-DO JLAYER=1,KSW
-  ZP_DIR_SW(:,JLAYER)  = RESHAPE(PFRSODIDS(IIB:IIE,IJB:IJE,JLAYER),  ISHAPE_1)
-  ZP_SCA_SW(:,JLAYER)  = RESHAPE(PFRSOSCDS(IIB:IIE,IJB:IJE,JLAYER),  ISHAPE_1)
-END DO
-!
-END SUBROUTINE RESHAPE_SURF
-!==================================================================================
-SUBROUTINE UNSHAPE_SURF(KDIM1,KDIM2)
-!
-INTEGER, INTENT(IN)   :: KDIM1, KDIM2
-INTEGER, DIMENSION(2) :: ISHAPE_2
-!
-ISHAPE_2 = (/KDIM1,KDIM2/)
-!
-! Arguments in call to surface:
-!
-ZSFTH= XUNDEF
-ZSFTQ= XUNDEF
-ZSFTS= XUNDEF
-ZSFCO2= XUNDEF
-ZSFU= XUNDEF
-ZSFV= XUNDEF
-PEMIS= XUNDEF
-PTSRAD= XUNDEF
-PDIR_ALB= XUNDEF
-PSCA_ALB= XUNDEF
-!
-ZSFTH   (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_SFTH(:),       ISHAPE_2)
-ZSFTQ   (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_SFTQ(:),       ISHAPE_2)
-DO JLAYER=1,SIZE(PSFSV,3)
-  ZSFTS   (IIB:IIE,IJB:IJE,JLAYER) = RESHAPE(ZP_SFTS(:,JLAYER),  ISHAPE_2)
-END DO
-ZSFCO2  (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_SFCO2(:),    ISHAPE_2)
-ZSFU    (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_SFU(:),      ISHAPE_2)
-ZSFV    (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_SFV(:),      ISHAPE_2)
-PEMIS   (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_EMIS(:),     ISHAPE_2)
-PTSRAD  (IIB:IIE,IJB:IJE)       = RESHAPE(ZP_TSRAD(:),    ISHAPE_2)
-!
-DO JLAYER=1,SIZE(PDIR_ALB,3)
-  PDIR_ALB(IIB:IIE,IJB:IJE,JLAYER) = RESHAPE(ZP_DIR_ALB(:,JLAYER), ISHAPE_2)
-  PSCA_ALB(IIB:IIE,IJB:IJE,JLAYER) = RESHAPE(ZP_SCA_ALB(:,JLAYER), ISHAPE_2)
-END DO
-!
-DEALLOCATE(ZP_TSUN    )
-DEALLOCATE(ZP_ZENITH  )
-DEALLOCATE(ZP_AZIM    )
-DEALLOCATE(ZP_ZREF    )
-DEALLOCATE(ZP_ZS      )
-DEALLOCATE(ZP_U       )
-DEALLOCATE(ZP_V       )
-DEALLOCATE(ZP_QA      )
-DEALLOCATE(ZP_TA      )
-DEALLOCATE(ZP_RHOA    )
-DEALLOCATE(ZP_SV      )
-DEALLOCATE(ZP_CO2     )
-DEALLOCATE(ZP_RAIN    )
-DEALLOCATE(ZP_SNOW    )
-DEALLOCATE(ZP_LW      )
-DEALLOCATE(ZP_DIR_SW  )
-DEALLOCATE(ZP_SCA_SW  )
-DEALLOCATE(ZP_PS      )
-DEALLOCATE(ZP_PA      )
 
-DEALLOCATE(ZP_SFTQ    )
-DEALLOCATE(ZP_SFTH    )
-DEALLOCATE(ZP_SFTS    )
-DEALLOCATE(ZP_SFCO2   )
-DEALLOCATE(ZP_SFU     )
-DEALLOCATE(ZP_SFV     )
-DEALLOCATE(ZP_TSRAD   )
-DEALLOCATE(ZP_DIR_ALB )
-DEALLOCATE(ZP_SCA_ALB )
-DEALLOCATE(ZP_EMIS    )
-
-DEALLOCATE(ZP_PEW_A_COEF  )
-DEALLOCATE(ZP_PEW_B_COEF  )
-DEALLOCATE(ZP_PET_A_COEF  )
-DEALLOCATE(ZP_PEQ_A_COEF  )
-DEALLOCATE(ZP_PET_B_COEF  )
-DEALLOCATE(ZP_PEQ_B_COEF  )
-!
-END SUBROUTINE UNSHAPE_SURF
-!==================================================================================
-!
 END SUBROUTINE ARO_GROUND_PARAM

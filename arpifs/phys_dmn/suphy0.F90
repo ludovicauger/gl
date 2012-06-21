@@ -96,6 +96,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !                    A. Alias   : 2005-06-23 (param. for ACCVIMPGDY)
 !        E. Bazile & P. Marquet : 2006-04-11 AGRE1,AGRERICR,AJBUMIN,RCOFLM 
 !                                  for LPBLE.
+!        A.Alias     : 2006-07   FEVAPC added for ACCVIMPGY (JF Gueremy)
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -138,7 +139,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & ARSC2    ,ARSCT    ,AGRE2    ,AGREF    ,&
  & AJ1PEPS  ,AJ1MEPS  ,NAJITER  ,&
  & ALFX     ,TCTC     ,TVFC     ,GAMAP1   ,RKDN      ,&
- & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC
+ & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC    ,&
+ & FEVAPC
 
 
 IMPLICIT NONE
@@ -378,6 +380,7 @@ FENTRT=2.5_JPRB
 HCMIN=0.0_JPRB
 FQLIC=2.5_JPRB
 FNEBC=25.0_JPRB
+FEVAPC=3.5_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -546,9 +549,10 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
  &,'' GAMAP1  = '',F11.6,'' RKDN    = '',E11.4,/ &
  &,'' VVN     = '',F11.6,'' VVX     = '',F11.6,/ &
  &,'' FENTRT  = '',F11.6,'' HCMIN   = '',F11.6  &
- &,'' FQLIC   = '',F11.6,'' FNEBC   = '',F11.6 )')&
- & ALFX, TCTC, TVFC, GAMAP1, VVN, VVX, FENTRT, &
- & HCMIN, FQLIC, FNEBC
+ &,'' FQLIC   = '',F11.6,'' FNEBC   = '',F11.6,/ &
+ &,'' FEVAPC  = '',F11.6)')&
+ & ALFX, TCTC, TVFC, GAMAP1, RKDN, VVN, VVX, FENTRT, &
+ & HCMIN, FQLIC, FNEBC, FEVAPC
 
 !     ------------------------------------------------------------------
 

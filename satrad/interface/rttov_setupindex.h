@@ -67,7 +67,7 @@ Subroutine rttov_setupindex (&
   Integer(Kind=jpim),  Intent(out)   :: channels(nfrequencies)      ! Channel indices
   Integer(Kind=jpim),  Intent(out)   :: polarisations(nchannels,3)  ! Channel indices
   Integer(Kind=jpim),  Intent(out)   :: lprofiles(nfrequencies)     ! Profiles indices
-  Real(Kind=jprb),     Intent(in)    :: surfem(nchannels)           ! Input surface emissivity
+  Real(Kind=jprb),     Intent(in)    :: surfem(nfrequencies)           ! Input surface emissivity
   Real(Kind=jprb),     Intent(out)   :: emissivity(nchannels)       ! Surface emissivity array for RTTOV
 
   Type( rttov_coef ),  Intent (in)   :: coef               ! coefficients

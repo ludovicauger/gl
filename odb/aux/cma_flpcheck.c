@@ -15,6 +15,9 @@ extern void codb_procdata_(int *myproc, int *nproc, int *pid,
 #else
 extern double trunc(double);
 #endif
+#ifdef NECSX
+#define trunc(x) ((x) - fmod((x),1))
+#endif
 
 /* 
    cma_flpcheck.c: Checks 64-bit IEEE flp validity.

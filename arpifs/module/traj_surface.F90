@@ -24,7 +24,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NPROMA, NGPBLKS, NSPEC2
 USE YOMDPHY  , ONLY : NGP
 USE YOMVAR   , ONLY : NUPTRA
-USE YOMCT0   , ONLY : LIFSTRAJ, NINTERPTRAJ
+USE YOMCT0   , ONLY : LIFSTRAJ, NINTERPTRAJ, LARPEGEF_TRAJHR
 USE TRAJ_DATA, ONLY: NGP5, NTRAJ_CST, TRAJ_SRFC, TRAJ_CST, MTRAJSFC, MTRAJCST, &
  & MSTEPTRAJW, MSTEPTRAJR, LTRAJCST, TRAJ_BUF, LPRTTRAJ, &
  & NSTEPTRAJ, traj_grib,mtype_surf_traj
@@ -37,6 +37,7 @@ PUBLIC ALLOCATE_TRAJ_SFC, DEALLOCATE_TRAJ_SFC, &
  & STORE_TRAJ_SFC, STORE_TRAJ_CST, GET_TRAJ_SFC, READ_TRAJ_SFC  
 
 #include "read_grid_traj.intfb.h"
+#include "read_surfgrid_traj_fromfa.intfb.h"
 #include "write_grid_traj.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -187,14 +188,18 @@ IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE:READ_TRAJ_SFC',0,ZHOOK_HANDLE)
 ALLOCATE(TRAJ_BUF(NPROMA,NGP5,NGPBLKS))
 TRAJ_BUF(:,:,:)=0.0
 
-CLFILE(1:20)=CFNTRAJHRSURF
-write(CLFILE( 7: 8),'(I2.2)')nuptra
-write(CLFILE(18:20),'(I3.3)')kstep
-llnew=.true.
+IF (LARPEGEF_TRAJHR) THEN
+  write(nulout,*)'GREPTRAJ Reading surface trajectory from ARPEGE file'
+  CALL READ_SURFGRID_TRAJ_FROMFA(KSTEP,TRAJ_BUF)
+ELSE
+  CLFILE(1:20)=CFNTRAJHRSURF
+  write(CLFILE( 7: 8),'(I2.2)')nuptra
+  write(CLFILE(18:20),'(I3.3)')kstep
+  llnew=.true.
+  write(nulout,*)'GREPTRAJ Reading surface trajectory from ',CLFILE
+  CALL READ_GRID_TRAJ(CLFILE,IDUM,mtype_surf_traj,0,ngp5,zdummy,TRAJ_BUF,llnew)
+ENDIF
 
-write(nulout,*)'GREPTRAJ Reading surface trajectory from ',CLFILE
-
-CALL READ_GRID_TRAJ(CLFILE,IDUM,mtype_surf_traj,0,ngp5,zdummy,TRAJ_BUF,llnew)
 TRAJ_SRFC(:,:,:,kstep)=TRAJ_BUF(:,:,:)
 DEALLOCATE(TRAJ_BUF)
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE:READ_TRAJ_SFC',1,ZHOOK_HANDLE)

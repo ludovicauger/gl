@@ -5,21 +5,22 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLSUR, NSPEC2, NFTHER, NFLEVL, NFD2D, NGPBLKS, &
                     & NPROMA, NFLEVG, NS3D, NS2D
 USE YOMMP    , ONLY : NPSP
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT, NINMSH, NULTRAJHR
 USE YOMJG    , ONLY : L_JBVCOORD, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSPJB  , ONLY : SP7A3, SP7A2, SP7A1, GP7A3
 USE YOMSP    , ONLY : SPOR
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : BLTOP
-USE YOMCT0   , ONLY : NCONF, LELAM, LSPRT
+USE YOMCT0   , ONLY : NCONF, LELAM, LSPRT, NPRINTLEV, LARPEGEF_TRAJHR, &
+                    & LARPEGEF_RDGP_INIT
 USE TRAJECTORY, ONLY: READ_TRAJECTORY, GET_TRAJ_SPEC, GET_TRAJ_GRID, &
                     & LREADGPTRAJ, LPRTTRAJ, LTRAJHR, LTRAJHR_ALTI
 USE YOMGMV , ONLY : YT5
 USE YOM_YGFL , ONLY : YGFL,  YGFLC
 USE YOMGFL   , ONLY : GFL
 USE YOMGRB   , ONLY : NGRBQ,  NGRBCLWC,  NGRBCIWC
-#ifdef DOC
+USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
 
 !**** *SUECGES*  - Initializes the processing for the first guess constaint.
 !****            - ECMWF version.
@@ -102,8 +103,9 @@ USE YOMGRB   , ONLY : NGRBQ,  NGRBCLWC,  NGRBCIWC
 !        P.Smolikova:  02-09-30 - Interface to SUSPEC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
+!        K.Yessad      09-Aug-2006 Bugfixes for LTRAJHR
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -117,11 +119,17 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:),ZSP7Q(:,:),ZSP7L(:,:),ZS
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP7Q(:,:,:),ZGP7I(:,:,:),ZGP7L(:,:,:)
 INTEGER(KIND=JPIM) :: ISTEP, IPT, IPTBG, JFIELD, IOFF
 LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLASTRAJ
+CHARACTER(LEN=16)  :: CL_FNTRAJHR
+INTEGER(KIND=JPIM) :: IULTRAJHR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "inv_trans.h"
 END INTERFACE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "stepo.intfb.h"
@@ -129,8 +137,13 @@ END INTERFACE
 #include "sugridu.intfb.h"
 #include "suspec.intfb.h"
 #include "specrtdm.intfb.h"
+
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 NSTEP=-999
 
 !*       1.    Initialize the first guess.
@@ -147,7 +160,11 @@ LLFIRST=.TRUE.
 LLINOR=.TRUE.
 ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
 ALLOCATE(ZSPA2(NSPEC2,NS2D))
-CALL SUSPEC(ZSPA3,ZSPA2,SP7A1,KFILE=2,LDINOR=LLINOR)
+CALL SUSPEC(ZSPA3,ZSPA2,SP7A1,KFILE=2,LDRDGRIDSP=LARPEGEF_RDGP_INIT,LDINOR=LLINOR)
+IF (NPRINTLEV >=2) THEN
+  WRITE(NULOUT,*) ' SUECGES: SUSPEC(KFILE=2) called '
+  CALL FLUSH(NULOUT)
+ENDIF
 
 ! ky: this piece of code acts on upper air fields so I assume that it must
 !     be executed for LTRAJHR_ALTI=.F., even if LTRAJHR_SURF=.T.
@@ -237,10 +254,28 @@ IF (NCONF==131 .AND. LTRAJHR ) THEN
   LPRTTRAJ=.TRUE.
   ISTEP    = 0
   LLASTRAJ = .FALSE.
-  !Read Background
+
+  ! Read Background
+  ! For MF applications, this call must read the same "background" file
+  !  as a call to suspec(kfile=2).
   CALL READ_TRAJECTORY(ISTEP,LLASTRAJ,LREADGPTRAJ,LDBACKGR=.TRUE.)
-  !Read trajectory step 0 (needed for linearization in change of variable)
+
+  ! Read trajectory step 0 (needed for linearization in change of variable)
+  ! For MF applications, this call must read the "initial" file defined
+  ! by (CFNGSH,NINMSH) (cf. call suspec(kfile=1)),
+  ! so values of (CFNTRAJHR,NULTRAJHR) are provisionally
+  ! modified, then restored after the call of READ_TRAJECTORY.
+  IF (LARPEGEF_TRAJHR) THEN
+    CL_FNTRAJHR=CFNTRAJHR
+    IULTRAJHR=NULTRAJHR
+    CFNTRAJHR=CFNGSH
+    NULTRAJHR=NINMSH
+  ENDIF
   CALL READ_TRAJECTORY(ISTEP,LLASTRAJ,LREADGPTRAJ)
+  IF (LARPEGEF_TRAJHR) THEN
+    CFNTRAJHR=CL_FNTRAJHR
+    NULTRAJHR=IULTRAJHR
+  ENDIF
 
   ! ky: this piece of code seems to act only on upper air fields,
   !     so it has been put under LTRAJHR_ALTI=T.

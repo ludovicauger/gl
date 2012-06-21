@@ -61,17 +61,17 @@ Subroutine rttov_integrate_ad( &
   Real(Kind=jprb),                Intent(in)    :: emissivity(nchannels)
   Real(Kind=jprb),                Intent(in)    :: reflectivity(nchannels)
   Type(rttov_coef),    Intent(in)    :: coef
-  Type(profile_Type),  Intent(in) ,Target   :: profiles(nprofiles)
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof(nprofiles)
+  Type(profile_Type),  Intent(in) :: profiles(nprofiles)
+  Type(profile_aux) ,  Intent(in) :: aux_prof(nprofiles)
   Type(transmission_Type), Intent(in):: transmission
   Type(radiance_Type), Intent(in)    :: rad
   Type(radiance_aux),  Intent(in)    :: auxrad
 
   Real(Kind=jprb),                Intent(inout)  :: emissivity_ad(nchannels)
   Real(Kind=jprb),                Intent(inout)  :: reflectivity_ad(nchannels)
-  Type(geometry_Type), Intent(in) ,Target   :: geometry(nprofiles)
-  Type(profile_Type),  Intent(inout) ,Target   :: profiles_ad(nprofiles)
-  Type(profile_aux) ,  Intent(inout) ,Target   :: aux_prof_ad(nprofiles)
+  Type(geometry_Type), Intent(in)  :: geometry(nprofiles)
+  Type(profile_Type),  Intent(inout) :: profiles_ad(nprofiles)
+  Type(profile_aux) ,  Intent(inout) :: aux_prof_ad(nprofiles)
   Type(transmission_Type), Intent(inout) :: transmission_ad
   Type(radiance_Type), Intent(inout)  :: rad_ad
 

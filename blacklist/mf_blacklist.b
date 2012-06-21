@@ -164,7 +164,6 @@ const scat_cha = 4;
 
 !RLSMASK
 const tovsland = 0.01;
-const satobland = 0.0;
 
 !RETR_TYP for TOVS
 const cloudy = 8;
@@ -268,9 +267,10 @@ if (OBSTYP = synop) then
         if (PRESS <= 300.) then fail(CONSTANT); endif;
     endif;
 
-   if (VARIAB = rh2m) then
+   if VARIAB in (rh2m) then
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
    endif;
+
 
 endif;
 
@@ -301,11 +301,11 @@ if (OBSTYP = temp) then
 
     if (PRESS < MODTOP) then fail(CONSTANT); endif; # <=1. dans cln
     if (PRESS notin (1000.,950.,925.,900.,850.,700.,600.,500.,400.,
-                      300.,250.,200.,150.,100.,70.,50.,30.,20.,10.)) then
+ 	    	      300.,250.,200.,150.,100.,70.,50.,30.,20.,10.)) then
         if (PRESS > MODPS) then fail(CONSTANT); endif;
     else
         if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then 
-                fail(CONSTANT); endif;
+	     fail(CONSTANT); endif;
     endif;
 
     if VARIAB in (u10m, v10m) then
@@ -326,15 +326,15 @@ if (OBSTYP = pilot) then
 
     if (PRESS < MODTOP) then fail(CONSTANT); endif; # <=1. dans cln
     if PRESS notin (1000.,950.,925.,900.,850.,700.,600.,500.,400.,
-                     300.,250.,200.,150.,100.,70.,50.,30.,20.,10.) then
+		      300.,250.,200.,150.,100.,70.,50.,30.,20.,10.) then
         if (PRESS > MODPS) then fail(CONSTANT); endif;
     else
         if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then 
-                 fail(CONSTANT); endif;
+	       fail(CONSTANT); endif;
     endif;
 
     if VARIAB in (u10m, v10m) then
-        if (CODTYP = 32) then fail(CONSTANT); endif;
+        if CODTYP in (32) then fail(CONSTANT); endif;
         if (RLSMASK > 0.) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
     endif;
@@ -353,35 +353,29 @@ endif;
 
 if (OBSTYP = satem) then
 
-   if (VARIAB = rawbt) then
-     if (SENSOR = ssmi_sensor) then
-       if (OBS_VALUE < 50) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
-       if (OBS_VALUE-FG_DEPARTURE < 50) or (OBS_VALUE-FG_DEPARTURE > 350) then 
-               fail(CONSTANT); endif;
-     else
+   if VARIAB in (rawbt) then
        if (OBS_VALUE < 150) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
-       if (OBS_VALUE-FG_DEPARTURE < 150) or (OBS_VALUE-FG_DEPARTURE > 350) then 
-               fail(CONSTANT); endif;
-     endif;
-     if (abs(FG_DEPARTURE) > 20) then fail(CONSTANT); endif;
+       if (OBS_VALUE-FG_DEPARTURE < 150) or (OBS_VALUE-FG_DEPARTURE > 350)
+	 then fail(CONSTANT); endif;
+       if (FG_DEPARTURE < -20) or (FG_DEPARTURE > 20) then fail(CONSTANT); endif;
    endif;
 
-!    AMSU-B selection -------------------------------------------------
+   ! AMSU-B selection -------------------------------------------------
 
-    if (SENSOR = amsub) then
+    if SENSOR = amsub then
 
         if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
           then fail(CONSTANT); endif;
 
-        if (PRESS = 1) then fail(CONSTANT); endif;
-        if (PRESS = 2) then fail(CONSTANT); endif;
+        if PRESS in (1) then fail(CONSTANT); endif;
+        if PRESS in (2) then fail(CONSTANT); endif;
         if (RLSMASK >= 0.1) then  ! terre
-            if (PRESS = 5) then fail(CONSTANT); endif;
-            if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
-            if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+            if PRESS in (5) then fail(CONSTANT); endif;
+            if PRESS in (4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if PRESS in (3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
         endif;
 
-        if PRESS in (3,4,5) then
+	if PRESS in (3,4,5) then
             if (MODTS < 278.) then fail(CONSTANT);endif;
             if (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
         endif;
@@ -389,49 +383,51 @@ if (OBSTYP = satem) then
     endif;     ! SENSOR amsub
 
 
-!      SSMI selection ----------------------------------------------------
+     ! SSMI selection ----------------------------------------------------
 
-    if (SENSOR = ssmi_sensor) then
+    if SENSOR = ssmi_sensor then
 
         if (RLSMASK >= 0.1) then fail(CONSTANT); endif;   ! terre
        
     endif;       ! SENSOR = SSMI
 !
 
-!      AIRS  selection ----------------------------------------------------
+     ! AIRS  selection ----------------------------------------------------
 
-    if (SENSOR = airs) then
+    if SENSOR = airs then
 
-!      if (PRESS >= 204) then
-!         if (RLSMASK >= 0.1) then fail(CONSTANT); endif;  ! terre
-          if (RLSMASK < 0.1) then  ! mer
-            if (MODTS < 271.45) then fail(CONSTANT); endif;  ! seaice
-            if (SPECIFIC < -0.6) or (SPECIFIC > 3.5) then fail(CONSTANT); endif;
-          endif;
-!       endif;
+	if (PRESS >= 204) then
+            if (RLSMASK >= 0.1) then   ! terre
+	      fail(CONSTANT); 
+            else  ! mer
+	      if (MODTS < 271.45) then fail(CONSTANT); endif;
+            endif;
+  
+	    if (SPECIFIC < -0.6) or (SPECIFIC > 3.5) then fail(EXPERIMENTAL); endif; 
+        endif;
 
     endif;       ! SENSOR = AIRS
 
-!      HIRS selection -----------------------------------------------------
+     ! HIRS selection -----------------------------------------------------
 
-    if (SENSOR = hirs) then
+    if SENSOR = hirs then
 
-        if PRESS in (1,2,3,8,9,10,13) or (PRESS >=16) then fail(CONSTANT); endif;
+	if PRESS in (1,2,3,8,9,10,13) or (PRESS >=16) then fail(CONSTANT); endif;
 
         if FOV in (1,2,3,54,55,56)   then fail(CONSTANT); endif;                  
 
         if (RLSMASK >= 0.1) then    ! terre
-            if (PRESS /= 12) then fail(CONSTANT); endif;
-            if (MODORO > 1500) and (PRESS = 12) then fail(CONSTANT); endif;
+     	    if (PRESS /= 12) then fail(CONSTANT); endif;
+	    if (MODORO > 1500) and (PRESS = 12) then fail(CONSTANT); endif;
 
         else   ! mer
-     
+	     
             if (PRESS = 7) and ((WINCHAN_DEP < -1.) or (WINCHAN_DEP > 2.)) then fail(CONSTANT); endif;
             if (abs(WINCHAN_DEP) > 4.) and (PRESS = 11) then fail(CONSTANT); endif;
 
-            if (MODTS < 271.45) and PRESS in (4,5,6,7,11,12,14,15) then fail(MONTHLY); endif;
+ 	    if (MODTS < 271.45) and PRESS in (4,5,6,7,11,12,14,15) then fail(MONTHLY); endif;
 
-!          AREA1: 90S~60S
+    !      AREA1: 90S~60S
             if (-90 <= LAT <= -60) then
                 if (PRESS =  4) and (abs(WINCHAN_DEP) > 12.) then fail(MONTHLY); endif;
                 if (PRESS =  5) and (abs(WINCHAN_DEP) >  6.) then fail(MONTHLY); endif;
@@ -439,47 +435,47 @@ if (OBSTYP = satem) then
                 if (PRESS = 14) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
                 if (PRESS = 15) and (abs(WINCHAN_DEP) >  4.) then fail(MONTHLY); endif;
             endif;       ! AREA1
-
-!          AREA2: 60S~30S
+    
+    !      AREA2: 60S~30S
             if (-60 < LAT <= -30) then
                 if (PRESS =  4) and (abs(WINCHAN_DEP) > 10.) then fail(MONTHLY); endif;
                 if (PRESS =  5) and (abs(WINCHAN_DEP) >  4.) then fail(MONTHLY); endif;
                 if (PRESS =  6) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
                 if (PRESS = 14) and ((WINCHAN_DEP < -2.5) or (WINCHAN_DEP > 3.)) then 
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
                 if (PRESS = 15) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
             endif;        ! AREA2
     
-!          AREA3: 30S~30N
+    !      AREA3: 30S~30N
             if (-30 < LAT <= 30) then
                 if (PRESS =  4) and (abs(WINCHAN_DEP) >  5.) then fail(MONTHLY); endif;
                 if (PRESS =  5) and ((WINCHAN_DEP < -2.0) or (WINCHAN_DEP > 3.)) then 
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
                 if (PRESS =  6) and ((WINCHAN_DEP < -1.5) or (WINCHAN_DEP > 3.)) then 
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
                 if (PRESS = 14) and ((WINCHAN_DEP < -1.6) or (WINCHAN_DEP > 3.)) then 
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
                 if (PRESS = 15) and ((WINCHAN_DEP < -2.0) or (WINCHAN_DEP > 3.)) then 
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
             endif;       ! AREA3
 
-!          AREA4: 30N~60N
+    !      AREA4: 30N~60N
             if (30 < LAT <= 60) then
                 if (PRESS =  4) and (abs(WINCHAN_DEP) >  8.) then fail(MONTHLY); endif;
                 if (PRESS =  5) and (abs(WINCHAN_DEP) >  4.) then fail(MONTHLY); endif;
                 if (PRESS =  6) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
                 if (PRESS = 14) and ((WINCHAN_DEP < -2.) or (WINCHAN_DEP > 3.)) then
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
                 if (PRESS = 15) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
             endif;     ! AREA4
             
-!          AREA5: 60N~90N
+    !      AREA5: 60N~90N
             if (60 < LAT <= 90) then
                 if (PRESS =  4) and (abs(WINCHAN_DEP) >  8.) then fail(MONTHLY); endif;
                 if (PRESS =  5) and (abs(WINCHAN_DEP) >  4.) then fail(MONTHLY); endif;
                 if (PRESS =  6) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
                 if (PRESS = 14) and ((WINCHAN_DEP < -2.5) or (WINCHAN_DEP > 3.)) then 
-                    fail(MONTHLY); endif;
+		    fail(MONTHLY); endif;
                 if (PRESS = 15) and (abs(WINCHAN_DEP) >  3.) then fail(MONTHLY); endif;
             endif;      ! AREA5
         endif;
@@ -490,45 +486,45 @@ if (OBSTYP = satem) then
 
     endif;       ! SENSOR = HIRS
 
-!       AMSU-A selection -------------------------------------------------------
+     ! AMSU-A selection -------------------------------------------------------
 
-    if (SENSOR = amsua) then
+    if SENSOR = amsua then
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
         if PRESS in (1,2,3,4,14,15) then fail(CONSTANT); endif;
 
         if (RLSMASK >= 0.1) then    ! terre
-            if (MODORO >  500) and (PRESS = 5) then fail(CONSTANT); endif;
-            if (MODORO > 1500) and (PRESS = 6) then fail(CONSTANT); endif;
+ 	    if (MODORO >  500) and (PRESS = 5) then fail(CONSTANT); endif;
+	    if (MODORO > 1500) and (PRESS = 6) then fail(CONSTANT); endif;
         else
             if (MODTS < 271.45) and PRESS in (5,6) then fail(CONSTANT); endif;
         endif; 
 ! SPECIFIC=clwp sur mer   sinon rmdi
-        if (abs(WINCHAN_DEP) > .70) or (SPECIFIC > 0.1) then 
-            if PRESS in (5,6,7) then fail(MONTHLY); endif;
+	if (abs(WINCHAN_DEP) > .70) or (SPECIFIC > 0.1) then 
+  	    if PRESS in (5,6,7) then fail(MONTHLY); endif;
             if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
         endif;
 
     endif;   ! SENSOR = AMSUA
 
-!      METEOSAT selection -------------------------------------------------------
+     ! METEOSAT selection -------------------------------------------------------
 
-    if (SENSOR = meteosat) then
+    if SENSOR = meteosat then
 
-       if (abs(WINCHAN_DEP) > 2.5) then fail(CONSTANT); endif;
+	if (abs(WINCHAN_DEP) > 2.5) then fail(CONSTANT); endif;
 
     endif;   ! SENSOR = METEOSAT
 
-!      SEVIRI selection -------------------------------------------------------
+     ! SEVIRI selection -------------------------------------------------------
 
-    if (SENSOR = msg_hr) then
+    if SENSOR = msg_hr then
 
         if (RLSMASK >= 0.1) then  ! terre
-           if PRESS in (1,4,5,6,7,8) then fail(CONSTANT); endif;
+	   if PRESS in (1,4,5,6,7,8) then fail(CONSTANT); endif;
         else ! sea
-           if PRESS in (1,5,8) then fail(CONSTANT); endif;
-           if (MODTS < 271.45) and PRESS in (1,4,5,6,7,8) then fail(CONSTANT); endif;
+	   if PRESS in (1,5,8) then fail(CONSTANT); endif;
+	   if (MODTS < 271.45) and PRESS in (1,4,5,6,7,8) then fail(CONSTANT); endif;
         endif; 
 
     endif;  ! SENSOR = MSG_hr
@@ -540,49 +536,32 @@ endif;
 if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
-!  052 - MET 5,      054 - MET 7,      055 - MET 8,     056 - MET 9
-!  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12
+!  052 - MET 5,      054 - MET 7,      055 - MET 8
+!  253 - GOES 9,     254 - GOES 10,    256 - GOES 12,
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
 
-!  Channels WVCL/IR/VIS/WV/comb_spec_channels/WVMW = 0/1/2/3/4/5 (as ECMWF)
-!  For satellites with different channels in the same spectral region
-!     RETR_TYP (comp_method@satob) are fixed by satellites in odb/bufr2odb/satofreq.F90
-
-!  Blacklist channels by satellites
-!  It is better to use LISTE_LOC in BATOR for blacklisting a satellite
-    if (STATID = "     052") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
-    if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
-    if (STATID = "     254") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     255") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     256") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-
     if STATID  in ("     783", "     784") then  !  vents modis
-        if (RLSMASK > 0.1) then
-            if (PRESS > 700) then fail(CONSTANT); endif;
+	if (RLSMASK > 0.1) then
+	    if (PRESS > 700) then fail(CONSTANT); endif;
         else
-            if (RETR_TYP = wvmw) and (PRESS > 700) then fail(CONSTANT); endif;
-            if (RETR_TYP = ir) and (PRESS > 850) then fail(CONSTANT); endif;
+	    if (RETR_TYP = wvmw) and (PRESS > 700) then fail(CONSTANT); endif;
+	    if (RETR_TYP = ir) and (PRESS > 850) then fail(CONSTANT); endif;
         endif;
-    else                                         !  vents geostationnaires
-        if (CODTYP = 90) then                      !  vents geowinds: QI-blacklist
+    else
+        if CODTYP in (90) then        
             if (QI_1<85 or QI_1>100) then fail(MONTHLY); endif;
-            if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700) then fail(MONTHLY); endif;
-            if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
-                if (PRESS >  400) then fail(MONTHLY); endif;
-                if (PRESS <= 400) and (abs(LAT) < 20) and (QI_1 < 90) then
-                    fail(MONTHLY); endif;
+            if RETR_TYP IN (2,102,202) and (PRESS <= 700) then fail(MONTHLY); endif; 
+            if RETR_TYP IN (0,100,200,300)  then
+	        if (PRESS >  400) then fail(MONTHLY); endif;
+	        if (PRESS <= 400) and (abs(LAT) < 20) and (QI_1 < 90) then 
+	            fail(MONTHLY); endif;
             endif;
-            if (RLSMASK > satobland) and (PRESS > 700) then fail(MONTHLY); endif;
-            if (abs(LAT) >= 20) and (PRESS < 800) and (PRESS >= 350) then
-                fail(MONTHLY); endif;
+            if (RLSMASK > 0.1) and (PRESS > 700) then fail(MONTHLY); endif;
+            if (abs(LAT) >= 20) and (PRESS < 800) and (PRESS >= 350) then 
+	        fail(MONTHLY); endif;
         endif;
-                                                    ! geowinds + satobs
-        if (RLSMASK > satobland) and (LAT > 30) then fail(EXPERIMENTAL); endif;
+        if (RLSMASK > 0.1) and (LAT > 30) then fail(EXPERIMENTAL); endif;
         if (LAT > 30) and (LON >- 100) and (LON < -55) then fail(EXPERIMENTAL); endif;
     endif;
 

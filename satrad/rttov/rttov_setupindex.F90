@@ -36,6 +36,8 @@ Subroutine rttov_setupindex (&
   ! History:
   ! Version    Date       Comment
   !  1.0    31/03/2004   Original code (R Saunders)
+  !         24/08/2006   Change nchannels to nfrequencies as surfem dimensioni
+  !                      in order to match incoming shape (E Sevault)
   !
   ! Code Description:
   !   FORTRAN 90, following AAPP standards
@@ -65,7 +67,7 @@ Subroutine rttov_setupindex (&
   Integer(Kind=jpim),  Intent(out)   :: channels(nfrequencies)    ! Channel indices
   Integer(Kind=jpim),  Intent(out)   :: polarisations(nchannels,3)  ! Channel indices
   Integer(Kind=jpim),  Intent(out)   :: lprofiles(nfrequencies)   !Profiles indices
-  Real(Kind=jprb),     Intent(in)    :: surfem(nchannels)           !Inputsurface emissivity 
+  Real(Kind=jprb),     Intent(in)    :: surfem(nfrequencies)           !Inputsurface emissivity 
   Real(Kind=jprb),     Intent(out)   :: emissivity(nchannels)   ! Surface emissivity array for RTTOV
 
   Type( rttov_coef ),  Intent (in)   :: coef            ! coefficients 
@@ -108,6 +110,5 @@ Subroutine rttov_setupindex (&
         End If
      End Do
   End Do
-
 
 End Subroutine rttov_setupindex

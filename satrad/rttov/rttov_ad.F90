@@ -1,3 +1,4 @@
+!option! -Nv -NO
 Subroutine rttov_ad( &
      & errorstatus,  &! out
      & nfrequencies, &! in

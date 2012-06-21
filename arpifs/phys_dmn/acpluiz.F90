@@ -122,13 +122,14 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !         06-01, F.Bouyssel : Introduction of PQS, PFPEVPL, PFPEVPN
 !         06-01, F.Bouyssel : Microphysical adjustment at the beginning
 !         06-04, F.Bouyssel : Key for Smith's adjustment LADJCLD 
+!         06-06, Y.Bouteloup: Statistical sedimentation (ADVPRCS)
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY    , ONLY : LADJCLD
+USE YOMPHY    , ONLY : LADJCLD, LSSD
 USE YOMPHY0   , ONLY : RDTFAC
 USE YOMPHY2   , ONLY : TSPHY
 USE YOMCST    , ONLY : RG   , RV   , RTT  , RDT  ,&
@@ -192,6 +193,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acnebsm.intfb.h"
 #include "acmicro.intfb.h"
 #include "advprc.intfb.h"
+#include "advprcs.intfb.h"
 
 #include "fcttrm.h"
 #include "fctdoi.h"
@@ -274,11 +276,19 @@ CALL ACMICRO ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 ! COLLECTION AND EVAPORATION PROCESSES.
 ! - - - - - - - - - - - - - - - - - - -
 
-CALL ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-             &PT, PQ, ZQL, ZQI, ZAUTOL, ZAUTOI,&
-             &PQR, PQS, ZNEBS,&
-             &PCP, PR, PAPHI, PAPRSF, PDELP,&
-             &PFPLSL , PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )
+IF (LSSD) THEN
+   CALL ADVPRCS(KIDIA, KFDIA, KLON, KTDIA, KLEV,&
+                &PT, PQ, ZQL, ZQI, ZAUTOL, ZAUTOI,&
+                &PQR, PQS, ZNEBS,&
+                &PCP, PR, PAPHI, PAPRSF, PDELP,&
+                &PFPLSL , PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )
+ELSE                
+   CALL ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KLEV,&
+                &PT, PQ, ZQL, ZQI, ZAUTOL, ZAUTOI,&
+                &PQR, PQS, ZNEBS,&
+                &PCP, PR, PAPHI, PAPRSF, PDELP,&
+                &PFPLSL , PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )
+ENDIF                
 
 IF (LHOOK) CALL DR_HOOK('ACPLUIZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPLUIZ

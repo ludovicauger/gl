@@ -107,6 +107,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !                                  handling of RMDI
 !     S. Healy        05/12/08 : 2d operator for GPSRO
 !     N. Bormann      05/12/08 : 2d operator for limb radiances
+!     R. El Khatib & NEC 01-Aug-2006 Vectorization
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -220,9 +221,9 @@ REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZRI5,ZBN5,ZBM5,ZB
 REAL(KIND=JPRB), DIMENSION(KDLEN,2) :: ZES5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZAPHI5
 
-!   Model U/V/T/Q/O3/CLW/CIW/CC/CSW/CGW at observation points, model levels
+!   Model U/V/T/Q/O3/CLW/CIW/CC/CRW/CSW/CGW at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCGWF5,ZQN5  
+ & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCRWF5,ZCGWF5,ZQN5  
 
 !   Model U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) ::&
@@ -276,6 +277,7 @@ INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IMXBDY,&
  & ICOEF,IDSTA_ACTIVE,ISENSOR,ITSLOT
 INTEGER(KIND=JPIM) :: ISENSOR_GETDB
 INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV
+INTEGER(KIND=JPIM) :: IJB, JB1, JB2, JB3, JB4
 REAL(KIND=JPRB) :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5
 LOGICAL :: LLRAD1C,LLSSMI_1D,LLAPACH,LL_LAYER,LL_WIND&
  & ,LLEXTLI,LL_SFC_OP,LL_RAD_OP,LL_SPEED,&
@@ -345,10 +347,10 @@ ENDIF
 
 !      -------------------------------------------------
 !*          0.0  inicialization of new fields for radar
-!                should be removed when new GOMS are ready
+!                should be removed when new GOMS are ready: removed now
 !
-ZCSWF5(:,:)=0.0_JPRB
-ZCGWF5(:,:)=0.0_JPRB
+!ZCSWF5(:,:)=0.0_JPRB
+!ZCGWF5(:,:)=0.0_JPRB
 !      -------------------------------------------------
 
 !*          1.2   Observation type and code type for TOVS data
@@ -457,6 +459,7 @@ ELSE
     & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
     & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
     & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
+    & ZCSWF5,ZCRWF5,ZCGWF5,&
     & ZTSTAR5,ZT05,&
     & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
     & ZRPRE5,ZRPP5)  
@@ -713,18 +716,23 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ENDDO
   ENDDO
 
+  JB4 = MDBPER
   IF(LLRAD1C) THEN
     DO JNLV=1,IMXCOUNT
-      WHERE(JNLV <= ICOUNT(1:ILEN)) &
-       & ZEM5(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBPER)
-
+      DO IJB = 1, ILEN
+        IF( JNLV <= ICOUNT(IJB) )THEN
+          JB1 = MLNKH2B(IJB)
+	  JB2 = IPNLV(IJB,JNLV)
+	  JB3 = JB1 + JB2 - 1
+          ZEM5(IJB,JNLV)=ROBODY(JB3,JB4)
 !* to avoid mismatch between preset emissivities and land/sea flag
-      WHERE (JNLV <= ICOUNT(1:ILEN) .AND. &
-         &   ZEM5(1:ILEN,JNLV) > 1.0_JPRB .AND. ZLS5 (1:ILEN) >= 0.01_JPRB)
-        ZEM5(1:ILEN,JNLV)=1.0_JPRB
-        ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBFOE)=999.0_JPRB
-      ENDWHERE
-
+	  IF( ZEM5(IJB,JNLV) >  1.00_JPRB .AND. &
+	      ZLS5(IJB)      >= 0.01_JPRB         )THEN
+            ZEM5(IJB,JNLV)  =   1.00_JPRB
+	    ROBODY(JB3,JB4) = 999.00_JPRB
+	  END IF
+	END IF 
+      END DO
     ENDDO
   ENDIF
 
@@ -966,8 +974,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*           4.5.7 Radar reflectivity
 
   ELSEIF(CLV(JVNM) == 'RFL') THEN
-    CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ZTF5,ZQF5,ZCLWF5,&
-    & ZCIWF5,ZCSWF5,ZCGWF5,ZPRESF5,IDF,ZXPP)
+    CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ICOUNT,ZTF5,ZQF5,ZCLWF5,&
+    & ZCIWF5,ZCSWF5,ZCRWF5,ZCGWF5,ZGEOPF5,IDF,ZXPP)
 
 !*          4.5.8 GPS Atmospheric Path Delay
   ELSEIF(CLV(JVNM) == 'APD') THEN

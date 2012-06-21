@@ -146,6 +146,7 @@ do j=1,ITNBOPO(kpool)
   icq(3) = mod( int(ZENT(jobs,NCIRFL))/100 , 10 )
   icq(4) = mod( int(ZENT(jobs,NCIRFL))/1000 , 10 )
   icq(5) = mod( int(ZENT(jobs,NCIRFL))/10000 , 10 )
+!cdir unroll=5
   do jcq=1,5
     id    = (jcq-1)*6
     irfl  = KBITEC(irfl,0,id+1)

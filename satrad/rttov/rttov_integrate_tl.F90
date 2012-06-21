@@ -65,6 +65,7 @@ Subroutine rttov_integrate_tl( &
   !  1.2     06/05/2003   Init rad%downcld to 0 in section 1 (P  Brunel)
   !  1.3     26/09/2003   Modified to allow for multiple polarisations (S English)
   !          06/09/2004   Mods. for Vectorisation (D Salmond ECMWF & B Carruthers, Cray)
+  !          02/08/2006   Mods. for Vectorisation (R. El Khatib Meteo-France & NEC)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -108,16 +109,16 @@ Subroutine rttov_integrate_tl( &
   Real(Kind=jprb),     Intent(in)    :: reflectivity(nchannels)
   Type(geometry_Type), Intent(in)    :: angles(nprofiles)  ! geometry angles
   Type(rttov_coef),    Intent(in)    :: coef
-  Type(profile_Type),  Intent(in) ,Target   :: profiles(nprofiles)
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof(nprofiles)
+  Type(profile_Type),  Intent(in)    :: profiles(nprofiles)
+  Type(profile_aux) ,  Intent(in)    :: aux_prof(nprofiles)
   Type(transmission_Type), Intent(in):: transmission
   Type(radiance_Type), Intent(in)    :: rad
   Type(radiance_aux),  Intent(in)    :: auxrad
 
   Real(Kind=jprb),                Intent(in)    :: emissivity_tl(nchannels)
   Real(Kind=jprb),                Intent(in)    :: reflectivity_tl(nchannels)
-  Type(profile_Type),  Intent(in) ,Target   :: profiles_tl(nprofiles)
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof_tl(nprofiles)
+  Type(profile_Type),  Intent(in) :: profiles_tl(nprofiles)
+  Type(profile_aux) ,  Intent(in) :: aux_prof_tl(nprofiles)
   Type(transmission_Type), Intent(in):: transmission_tl
   Type(radiance_Type), Intent(inout)   :: rad_tl ! in because of mem allocation
 
@@ -156,8 +157,6 @@ Subroutine rttov_integrate_tl( &
 
   Integer(Kind=jpim) :: i,j,lev,freq
 
-  Type(profile_aux),   Pointer   :: aux
-  Type(profile_aux),   Pointer   :: aux_tl
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !-------------------------------------------------------------------------------
@@ -208,11 +207,6 @@ Subroutine rttov_integrate_tl( &
   Do lev = 2, coef % nlevels
 !dir$ concurrent
      Do i = 1, nchannels
-        freq       = polarisations(i,2)               ! Frequency index
-        aux     => aux_prof(    lprofiles(freq) )
-        aux_tl  => aux_prof_tl( lprofiles(freq) )
-        cfraction(i)       = aux%cfraction
-        cfraction_tl(i)    = aux_tl%cfraction
 
 
 
@@ -244,36 +238,36 @@ Subroutine rttov_integrate_tl( &
      End Do
   end do
 
-  Do lev = 2, coef % nlevels
-     Do i = 1, nchannels
-        freq       = polarisations(i,2)               ! Frequency index
-        aux     => aux_prof(    lprofiles(freq) )
-        If ( addcloud .And. lev < aux % nearestlev_surf) Then
+  If ( addcloud ) Then
+     Do lev = 2, coef % nlevels
+        Do i = 1, nchannels
+           freq       = polarisations(i,2)               ! Frequency index
+           If ( lev < aux_prof( lprofiles(freq) ) % nearestlev_surf ) Then
 !dir$ concurrent
-           Do j = 1, lev-1
-              rad_down_cloud(j,i)    = rad_down_cloud(j,i)    + rad_tmp(i)
-              rad_down_cloud_tl(j,i) = rad_down_cloud_tl(j,i) + rad_tmp_tl(i)
-           End Do
-        End If
+              Do j = 1, lev-1
+                 rad_down_cloud(j,i)    = rad_down_cloud(j,i)    + rad_tmp(i)
+                 rad_down_cloud_tl(j,i) = rad_down_cloud_tl(j,i) + rad_tmp_tl(i)
+              End Do
+           End If
 
-     End Do
-  end do
+        End Do
+     End do
+  End If
 
 !dir$ concurrent
+!cdir nodep
   Do i = 1, nchannels
      freq       = polarisations(i,2)               ! Frequency index
-     aux     => aux_prof(    lprofiles(freq) )
-     aux_tl  => aux_prof_tl( lprofiles(freq) )
-     cfraction(i)       = aux%cfraction
-     cfraction_tl(i)    = aux_tl%cfraction
+     cfraction(i)       = aux_prof(lprofiles(freq))%cfraction
+     cfraction_tl(i)    = aux_prof_tl(lprofiles(freq))%cfraction
 
 
      !2.3 near-surface layer
      !----------------------
      ! add upward and downward parts
 
-     lev = aux % nearestlev_surf - 1
-     If ( aux % pfraction_surf < 0.0_JPRB ) lev = lev + 1
+     lev = aux_prof(lprofiles(freq)) % nearestlev_surf - 1
+     If ( aux_prof(lprofiles(freq)) % pfraction_surf < 0.0_JPRB ) lev = lev + 1
 
      meanrad_up = 0.5_JPRB * ( auxrad%surfair(i) + auxrad%layer(lev,i) ) * &
            & ( transmission % tau_layer(lev,i) - transmission % tau_surf(i) ) 
@@ -314,20 +308,19 @@ Subroutine rttov_integrate_tl( &
               & reflectivity_tl(i) * meanrad_down *  transmission % tau_surf(i)) 
 
 
-     rad_up_tl(aux % nearestlev_surf,i) = meanrad_up_tl
+     rad_up_tl(aux_prof(lprofiles(freq)) % nearestlev_surf,i) = meanrad_up_tl
   end do
 
   If ( addcloud ) Then
      Do i = 1, nchannels
         freq       = polarisations(i,2)               ! Frequency index
-        aux     => aux_prof(    lprofiles(freq) )
 
         !2.3 near-surface layer
         !----------------------
         ! add upward and downward parts
 
-        lev = aux % nearestlev_surf - 1
-        If ( aux % pfraction_surf < 0.0_JPRB ) lev = lev + 1
+        lev = aux_prof( lprofiles(freq) ) % nearestlev_surf - 1
+        If ( aux_prof( lprofiles(freq) ) % pfraction_surf < 0.0_JPRB ) lev = lev + 1
 
         Do j = 1, lev
            rad_down_cloud_tl(j,i) =&
@@ -390,10 +383,8 @@ Subroutine rttov_integrate_tl( &
 !dir$ concurrent
      Do i = 1, nchannels
         freq       = polarisations(i,2)               ! Frequency index
-        aux     => aux_prof(    lprofiles(freq) )
-        aux_tl  => aux_prof_tl( lprofiles(freq) )
 
-        lev = aux % nearestlev_surf
+        lev = aux_prof( lprofiles(freq) ) % nearestlev_surf
 
         !-----------------
         !5.2 Downward part
@@ -432,12 +423,10 @@ Subroutine rttov_integrate_tl( &
   End If
 
 !dir$ concurrent
+!cdir nodep
   Do i = 1, nchannels
      freq       = polarisations(i,2)               ! Frequency index
-     aux     => aux_prof(    lprofiles(freq) )
-     aux_tl  => aux_prof_tl( lprofiles(freq) )
-
-     lev = aux % nearestlev_surf
+     lev = aux_prof(lprofiles(freq)) % nearestlev_surf
      rad_tl % overcast(lev,i) =           &
            & rad_up_tl(lev,i)                 +&
            & transmission_tl % tau_surf(i) * auxrad%skin(i)   +&
@@ -447,11 +436,11 @@ Subroutine rttov_integrate_tl( &
      !5.3 Interpolate to given cloud-top pressures
      !--------------------------------------------
 
-     lev = aux % nearestlev_ctp
+     lev = aux_prof(lprofiles(freq)) % nearestlev_ctp
      rad_tl % cloudy(i) =&
             & rad_tl%overcast(lev,i)    +&
-           & (rad_tl%overcast(lev-1,i) - rad_tl%overcast(lev,i)) * aux % pfraction_ctp +&
-           & (rad%overcast(lev-1,i)    - rad%overcast(lev,i))    * aux_tl % pfraction_ctp 
+           & (rad_tl%overcast(lev-1,i) - rad_tl%overcast(lev,i)) * aux_prof(lprofiles(freq)) % pfraction_ctp +&
+           & (rad%overcast(lev-1,i)    - rad%overcast(lev,i))    * aux_prof_tl(lprofiles(freq)) % pfraction_ctp 
 
   End Do
 

@@ -121,6 +121,7 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !        A. Untch : 15-Mar-2005 Aerosols
 !    Y. Bouteloup : 05-01-28 Introduction of precipitation (rain)
 !    G. Hello     : 05-01-28 snow, graupel and tke (and rain too !)
+!    G. Hello     : 06-08-31 simulated reflectivities
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -144,7 +145,7 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_LNSP ,TFP_U    ,TFP_V    ,TFP_T    ,&
  & TFP_CAPE ,TFP_CIEN ,TFP_TX   ,TFP_TN   ,TFP_HUX  ,TFP_HUN  ,&
  & TFP_UJET ,TFP_VJET ,TFP_PJET ,TFP_PCAO ,TFP_TCAO ,TFP_IET  ,&
  & TFP_PT1B ,TFP_HT1B ,TFP_DYNDS,TFP_SN   ,TFP_RR   ,TFP_GR   ,&
- & TFP_TKE  ,TFP_AERO
+ & TFP_TKE  ,TFP_AERO ,TFP_SRE
 USE YOM_YGFL , ONLY : NAERO, NGFL_EXT
 
 !     ------------------------------------------------------------------
@@ -232,6 +233,8 @@ REAL(KIND=JPRB) :: ZRPP(KPROMA,KOPLEV)      ! R on output full levels
 REAL(KIND=JPRB) :: ZCPPP(KPROMA,KOPLEV)     ! Cp on output full levels
 REAL(KIND=JPRB) :: ZWIND(KPROMA,KOPLEV)     ! Wind velocity on output full
                                             ! levels
+REAL(KIND=JPRB) :: ZSIMRPP(KPROMA,KOPLEV)   ! Simulated reflectiviries on 
+                                            ! output full levels
 REAL(KIND=JPRB) :: ZDUM(KPROMA,KOPLEV)      ! dummy field on output full levels
 
 ! ========== Overdimensionned arrays to prepare for interpolations ========
@@ -339,6 +342,7 @@ REAL(KIND=JPRB) :: ZVAH(0:KOPLEV), ZVBH(0:KOPLEV) ! Useless once LLNIVP=.T.
 LOGICAL :: LL_CLF   ! Cloud fraction
 LOGICAL :: LL_ETH   ! equivalent potential temperature
 LOGICAL :: LL_IET   ! virtual potential temperature
+LOGICAL :: LL_SRE   ! simulated reflectivities
 LOGICAL :: LL_O3MX  ! Ozone mixing ratio
 LOGICAL :: LL_SN    ! Snow
 LOGICAL :: LL_RR    ! Rain
@@ -369,7 +373,7 @@ LOGICAL :: LL_PJET  ! ICAO pressure at jet level
 LOGICAL :: LL_PCAO  ! ICAO tropopause pressure
 LOGICAL :: LL_TCAO  ! ICAO tropopause temperature
 
-LOGICAL :: LLTOP, LLAERO
+LOGICAL :: LLTOP, LLAERO, LLUNIT
 REAL(KIND=JPRB)  :: ZXTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -391,6 +395,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppltemp.intfb.h"
 #include "ppthpw.intfb.h"
 #include "ppwetpoint.intfb.h"
+#include "gpprs0d.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -404,6 +409,7 @@ IF (LHOOK) CALL DR_HOOK('ENDPOS',0,ZHOOK_HANDLE)
 LL_CLF  = QFPTYPE%LL(TFP_CLF%ICOD)
 LL_ETH  = QFPTYPE%LL(TFP_ETH%ICOD)
 LL_IET  = QFPTYPE%LL(TFP_IET%ICOD)
+LL_SRE  = QFPTYPE%LL(TFP_SRE%ICOD)
 LL_O3MX = QFPTYPE%LL(TFP_O3MX%ICOD)
 LL_PD   = QFPTYPE%LL(TFP_PD%ICOD)
 LL_Q    = QFPTYPE%LL(TFP_Q%ICOD)
@@ -841,15 +847,15 @@ IF (KOPLEV > 0) THEN
   LLWHALF=LL_VD
   LLWFULL=LL_VW
   LLNHPD =LL_PD
-  LLHUM=LL_Q .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET
-  LLWAT=LL_W .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET
-  LLICE=LL_S .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET
+  LLHUM=LL_Q .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET .OR. LL_SRE
+  LLWAT=LL_W .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET .OR. LL_SRE
+  LLICE=LL_S .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET .OR. LL_SRE
   LLCFR=LL_CLF
   LLO3=LL_O3MX
-  LLSN=LL_SN .OR. LL_TH .OR. LL_ETH .OR. LL_IET
-  LLRR=LL_RR .OR. LL_TH .OR. LL_ETH .OR. LL_IET
+  LLSN=LL_SN .OR. LL_TH .OR. LL_ETH .OR. LL_IET .OR. LL_SRE
+  LLRR=LL_RR .OR. LL_TH .OR. LL_ETH .OR. LL_IET .OR. LL_SRE
   IF (LPROCLD) LLRR=LL_RR
-  LLGR=LL_GR .OR. LL_TH .OR. LL_ETH .OR. LL_IET
+  LLGR=LL_GR .OR. LL_TH .OR. LL_ETH .OR. LL_IET .OR. LL_SRE
   LLTKE=LL_TKE
   LLSPCH=LFPQ
   CALL APACHE(LLNIVP,KPROMA,KST,KND,NFLEVG,KOPLEV,ZTT0,ZQT0,ZUT0,ZVT0,PSPT0, &
@@ -995,6 +1001,14 @@ CALL APACHE(LLNIVP,KPROMA,KST,KND,NFLEVG,KOPLEV,ZTT0,ZQT0,ZUT0,ZVT0, &
     ENDDO
   ENDIF
 
+!       4.3.6. Simultaed Reflectivities2
+
+  IF (LL_SRE) THEN
+    LLUNIT=.TRUE.
+    CALL GPPRS0D(KPROMA,KST,KND,KOPLEV,ZTPP,ZQPP,ZLPP,ZRRPP, &
+     & ZIPP,ZSNPP,ZGRPP,LLUNIT,ZSIMRPP)
+  ENDIF
+
   DEALLOCATE(ZWHPP2)
   DEALLOCATE(ZPREH2)
 
@@ -1057,6 +1071,7 @@ CALL STORE_DATA(TFP_P%ICOD   ,PDATA2=ZPREPP )
 CALL STORE_DATA(TFP_PD%ICOD  ,PDATA2=ZPDEPP )
 CALL STORE_DATA(TFP_VD%ICOD  ,PDATA2=ZVDIVPP)
 CALL STORE_DATA(TFP_VW%ICOD  ,PDATA2=ZWFPP  )
+CALL STORE_DATA(TFP_SRE%ICOD ,PDATA2=ZSIMRPP)
 
 DO JV=1,NAERO
   CALL STORE_DATA(TFP_AERO(JV)%ICOD,PDATA2=ZAEROPP(1:KPROMA,1:IMAXLEV,JV))

@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,&
- & NPPPSH   ,NBIAS    ,NTIDE  
+ & NPPPSH   ,NBIAS    ,NTIDE    ,NULTRAJHR
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
  & NFLEVG   ,NSMAX    ,NDGUXG   ,NDLUXG  ,NDGENL   ,NDGSAL  
 USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
@@ -21,7 +21,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
 USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
- & CFNBS    ,CFANS    ,NAGDIO   ,MAXFIELD  
+ & CFNBS    ,CFANS    ,CFNTRAJHR, NAGDIO   ,MAXFIELD  
 USE YEMOP    , ONLY : CEFNLSH
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
  & CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
@@ -32,8 +32,6 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,&
  & NLSTLAT  ,NONL     ,NPTRFLOFF,MYSETB
 USE YOMOZODM , ONLY : TOZ2DDM  ,TOZ3DBDM
 USE YOMPHY , ONLY : LOZONE
-
-#ifdef DOC
 
 !**** *SUGRIDADM*  - Initialize the gridpoint fields from *FA*
 
@@ -51,6 +49,7 @@ USE YOMPHY , ONLY : LOZONE
 !                                     KFILE = 2 the CFNRF  file is read
 !                                     KFILE = 5 the CFNPL  file is read
 !                                     KFILE = 8 the CFANS  file is read
+!                                     KFILE = 50 the CFNTRAJHR  file is read
 !                             KDEB  - first latitude to be read from file
 !                             KFIN  - last latitude to be read from file
 !                             KGP   - dimension for PFIELD
@@ -92,8 +91,8 @@ USE YOMPHY , ONLY : LOZONE
 !        A. Alias     : 05-10-10 GMGEC/EAC Modifs
 !           P. Marquet   : add *VCLIS for ozone forcing files 
 !           M. Deque     : allows NVCLIS=1 with LOZONE=.F.
+!        K. Yessad    : read surface trajectory files (LTRAJHR_SURF=T).
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -103,6 +102,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 INTEGER(KIND=JPIM)               :: KDEB ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KFIN ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PFIELD(NGPTOT,KGP) ! UNDETERMINED INTENT
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NVCLIS)
 REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
 REAL(KIND=JPRB) :: ZGEMU(NDGSAG:NDGENG)
@@ -122,6 +124,8 @@ REAL(KIND=JPRB) :: ZEPS, ZFTIME, ZMTIME
 REAL(KIND=JPRB) :: ZMIN,ZMOY,ZMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "chien.intfb.h"
@@ -129,13 +133,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdgpfa.intfb.h"
 #include "suarpio.intfb.h"
 
+!     ------------------------------------------------------------------
+
 #include "fcttim.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUGRIDADM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 !*       1.    OPEN AND CHECK FILE AND SEND IT.
 !              -------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGRIDADM',0,ZHOOK_HANDLE)
 CALL SUARPIO(1)
 CALL FANMSG(0)
 INUMLAT=NLSTLAT(MYSETA)-NFRSTLAT(MYSETA)+1
@@ -166,6 +175,9 @@ IF (MYPROC <= NSTRIN) THEN
     ELSEIF (KFILE == 8) THEN
       IUNTIN = NTIDE
       CLFNISH=CFANS
+    ELSEIF (KFILE == 50) THEN
+      IUNTIN = NULTRAJHR
+      CLFNISH=CFNTRAJHR
     ELSE
       WRITE(*,'('' SUGRIDF - INVALID ARGUMENT, KFILE='',I3)')KFILE
       CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
@@ -174,28 +186,32 @@ IF (MYPROC <= NSTRIN) THEN
   ELSE   ! LELAM
 
     IF (LFPART2) THEN
-!  Part 2 of 927
+      !  Part 2 of 927
       IUNTIN = NPPPSH
       CLFNISH=CFNPL
     ELSEIF (LDFIRST.AND..NOT.LFPART2) THEN
       WRITE(UNIT=NULOUT,FMT='(A)')&
        & ' GRIDPOINT DATA TO BE READ FROM FILE  ',KFILE  
-!  Initial file
+      !  Initial file
       IF (KFILE == 3) THEN
-!  Finalisation
+        !  Finalisation
         IUNTIN = NBIAS
         CLFNISH=CFNBS
       ELSEIF (KFILE == 8) THEN
-!  Surface analysis or finalisation
+        !  Surface analysis or finalisation
         IUNTIN = NTIDE
         CLFNISH=CFANS
+      ELSEIF (KFILE == 50) THEN
+        !  Trajectory for option ltrajhr_surf=true
+        IUNTIN = NULTRAJHR
+        CLFNISH=CFNTRAJHR
       ELSE
-!  Usual case
+        !  Usual case
         IUNTIN = NINISH
         CLFNISH=CFNISH
       ENDIF
     ELSEIF (.NOT.LFPART2) THEN
-!  Coupling file
+      !  Coupling file
       IUNTIN = NINISH
       CLFNISH=CEFNLSH
     ELSE
@@ -211,13 +227,16 @@ IF (MYPROC <= NSTRIN) THEN
 
   INQUIRE(FILE=TRIM(CLFNISH),EXIST=LLEXIST)
 
-  IF (KFILE /= 5) THEN
+  IF (KFILE == 5) THEN
     WRITE(UNIT=NULOUT,FMT='(A)')&
-     & ' GRIDPOINT INITIAL DATA TO BE READ FROM FILE  ',CLFNISH  
+     & ' SUGRIDADM: GRIDPOINT PRE-PROCESSED SURFACE DATA TO BE READ FROM FILE  '&
+     & ,CLFNISH
+  ELSEIF (KFILE == 50) THEN
+    WRITE(UNIT=NULOUT,FMT='(A)')&
+     & ' SUGRIDADM: GRIDPOINT HR TRAJECTORY TO BE READ FROM FILE  ',CLFNISH
   ELSE
     WRITE(UNIT=NULOUT,FMT='(A)')&
-     & ' GRIDPOINT PRE-PROCESSED SURFACE DATA TO BE READ FROM FILE  '&
-     & ,CLFNISH  
+     & ' SUGRIDADM: GRIDPOINT INITIAL DATA TO BE READ FROM FILE  ',CLFNISH  
   ENDIF
 
   INBARI=0
@@ -279,8 +298,12 @@ IF (MYPROC <= NSTRIN) THEN
     ZFTIME=RTIME(IDATEF(1),IDATEF(2),IDATEF(3),ISSS          )
     ZMTIME=RTIME(IAN      ,IMOI     ,IJOUR    ,NSSSSS        )
     IF (ZMTIME > ZFTIME+1800.0_JPRB.OR.ZMTIME <= ZFTIME-1800.0_JPRB) THEN
-      WRITE(NULOUT,*) ' DATE INCOHERENCE BETWEEN FILE AND MODEL'
-      CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
+      WRITE(NULOUT,*) ' SUGRIDADM: DATE INCOHERENCE BETWEEN FILE AND MODEL'
+      IF (KFILE == 50) THEN
+        WRITE(NULOUT,*) ' SUGRIDADM: WARNING (but no ABOR1)'
+      ELSE
+        CALL ABOR1('SUGRIDADM: ABOR1 CALLED')
+      ENDIF
     ENDIF
   ENDIF
   IF (NCONF == 701) THEN

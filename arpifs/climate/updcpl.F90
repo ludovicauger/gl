@@ -38,6 +38,8 @@ SUBROUTINE UPDCPL(KGP)
 
 !        original 99-01-28 from updclidm
 !     30-10-2002 by P. Marquet : transcoded to *.f90
+!     30-08-2006 by A. Alias   : RZHMER replaced by RZHZ0M*RZ0MER
+!     05-09-2006 by A. Alias   : RZHGLA replaced by RZHZ0G*RZ0GLA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,8 +54,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
 USE YOMLEG   , ONLY : RMU
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMPHY1  , ONLY : ALBGLA   ,ALBMER   ,EMMGLA   ,EMMMER   ,&
- & RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHGLA   ,&
- & RZHMER   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
+ & RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHZ0G   ,&
+ & RZHZ0M   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
  & NTVMER  
 USE YOMPHY   , ONLY : L2PHYS   ,LSOLV
 USE YOMDPHY  , ONLY : NGP      ,NCSS   ,NVCLIV
@@ -870,7 +872,7 @@ DO JKGLO=1,NGPTOT,NPROMA
             ZGP(JROF,MVVD2)=RD2MER
             ZGP(JROF,MVVLAI)=0.
             IF (NVCLIV >= 8) THEN
-              ZGP(JROF,MVVZ0H)=RZHMER*RG
+              ZGP(JROF,MVVZ0H)=RZHZ0M*RZ0MER*RG
             ENDIF
           ENDIF
         ELSEIF (ZFIELD(IROF,IZOI) < 1.5_JPRB) THEN
@@ -886,7 +888,7 @@ DO JKGLO=1,NGPTOT,NPROMA
             ZGP(JROF,MVVD2)=RD2GLA
             ZGP(JROF,MVVLAI)=0.
             IF (NVCLIV >= 8) THEN
-              ZGP(JROF,MVVZ0H)=RZHGLA*RG
+              ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
             ENDIF
           ENDIF
         ELSE
@@ -902,7 +904,7 @@ DO JKGLO=1,NGPTOT,NPROMA
             ZGP(JROF,MVVD2)=RD2GLA
             ZGP(JROF,MVVLAI)=0.
             IF (NVCLIV >= 8) THEN
-              ZGP(JROF,MVVZ0H)=RZHGLA*RG
+              ZGP(JROF,MVVZ0H)=RZHZ0G*RZ0GLA*RG
             ENDIF
           ENDIF
           ZGP(JROF,MTRENU0)=TMERGL

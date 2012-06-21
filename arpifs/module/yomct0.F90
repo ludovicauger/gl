@@ -75,6 +75,9 @@ SAVE
 ! LARPEGEF   : .T. = use ARPEGE files
 ! LARPEGEF_TRAJHR   : .T. = use ARPEGE files for high resolution trajectory
 ! LARPEGEF_TRAJBG   : .T. = use ARPEGE files for background
+! LARPEGEF_RDGP_INIT     : .T. = use grid-point ARPEGE files
+! LARPEGEF_RDGP_TRAJHR   : .T. = use grid-point ARPEGE files for HR trajectory
+! LARPEGEF_RDGP_TRAJBG   : .T. = use grid-point ARPEGE files for background
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
@@ -317,6 +320,9 @@ LOGICAL :: LFBDAP
 LOGICAL :: LARPEGEF
 LOGICAL :: LARPEGEF_TRAJHR
 LOGICAL :: LARPEGEF_TRAJBG
+LOGICAL :: LARPEGEF_RDGP_INIT
+LOGICAL :: LARPEGEF_RDGP_TRAJHR
+LOGICAL :: LARPEGEF_RDGP_TRAJBG
 CHARACTER (LEN = 120) ::  CNDISPP
 LOGICAL :: LFPOS
 CHARACTER (LEN = 6) ::  CFPNCF

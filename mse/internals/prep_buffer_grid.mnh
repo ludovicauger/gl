@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original   03/2005
+!!      Y. Seity   08/2006 :  for NEC Prepsurfex configuration (pbs LEN /=6)
 !-------------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -63,7 +64,7 @@ WRITE (KLUOUT,'(A)') ' -- Buffer reader started'
 !* 1.  Read HINMODEL
 !---------------------------------------------------------------------------------------
 !
-CALL READ_BUFFER('INMODEL',HINMODEL,IRET)
+CALL READ_BUFFER('INMODE',HINMODEL,IRET)
 
     IF (HINMODEL =='ALADIN' ) THEN
       WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin model'
@@ -76,8 +77,8 @@ CALL READ_BUFFER('INMODEL',HINMODEL,IRET)
 !* 3. Number of points
 !---------------------------------------------------------------------------------------
 !
-CALL READ_BUFFER('NNI',NNI,IRET)
-print*,'apres READ BUFFER NNI=',NNI
+CALL READ_BUFFER('NNI   ',NNI,IRET)
+WRITE (KLUOUT,*)'apres READ BUFFER NNI=',NNI
 !---------------------------------------------------------------------------------------
 !* 2.4 Read date
 !---------------------------------------------------------------------------------------

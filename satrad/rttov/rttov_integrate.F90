@@ -59,6 +59,8 @@ Subroutine rttov_integrate( &
   !  1.2     06/05/2003   Init rad%downcld to 0 in section 1 (P  Brunel)
   !  1.3     26/09/2003   Modified to allow for multiple polarisations (S English)
   !          03/09/2004   Mods. for Vectorisation (D Salmond ECMWF & B Carruthers, Cray)
+  !          02/08/2006   Mods. for Vectorisation (R. El Khatib Meteo-France & NEC)
+  !          14/09/2006   Remove local uninitialized pointer usage (E Sevault)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -101,8 +103,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb),     Intent(in)    :: reflectivity(nchannels) ! surface reflectivity 
   Type(geometry_Type), Intent(in)    :: angles(nprofiles)  ! geometry angles
   Type(rttov_coef),    Intent(in)    :: coef                    ! Coefficients
-  Type(profile_Type),  Intent(in) ,Target   :: profiles(nprofiles) ! Profiles
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof(nprofiles) ! auxillary profiles info.
+  Type(profile_Type),  Intent(in)    :: profiles(nprofiles) ! Profiles
+  Type(profile_aux) ,  Intent(in)    :: aux_prof(nprofiles) ! auxillary profiles info.
   Type(transmission_Type), Intent(in):: transmission               ! transmittances and single-layer od
   Type(radiance_Type), Intent(inout) :: rad    ! radiances (mw/cm-1/ster/sq.m) and BTs
   Type(radiance_aux),  Intent(inout) :: auxrad ! auxillary radiances 
@@ -120,12 +122,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: cfraction(nchannels)        ! cloud fraction
   Real(Kind=jprb) :: rad_down_cloud(coef % nlevels, nchannels)  ! layer downwelling radiance
 
-  Type(profile_aux),   Pointer   :: aux ! pointer on auxillary radiances
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header ------------------------------------------------------
   ! initialise radiance structure cloud flag
 IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
+
   rad % lcloud = addcloud
 
   !----------------------------
@@ -168,6 +170,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
   Do lev = 2, coef % nlevels
 
 !dir$ concurrent
+!cdir nodep
      Do i = 1, nchannels
         meanrad_up = 0.5_JPRB * ( auxrad%layer(lev,i)+auxrad%layer(lev-1,i) ) * &
              & ( transmission % tau_layer(lev-1,i) - transmission % tau_layer(lev,i) ) 
@@ -186,36 +189,36 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
 
 
   Do i = 1, nchannels
-
      freq=polarisations(i,2)
-     aux  => aux_prof( lprofiles(freq) )
-     cfraction(i)       = aux%cfraction
-
-     Do lev = 2, coef % nlevels
-
-        If ( addcloud .And. lev < aux % nearestlev_surf) Then
-           Do j = 1, lev-1
-              rad_down_cloud(j,i) = rad_down_cloud(j,i) + rad_tmp(i, lev)
-           End Do
-        End If
-
-     End Do
-
+     cfraction(i) = aux_prof(lprofiles(freq))%cfraction
   End Do
+
+  If ( addcloud ) Then
+     Do i = 1, nchannels
+        freq=polarisations(i,2)
+        Do lev = 2, coef % nlevels
+           If ( lev < aux_prof(lprofiles(freq)) % nearestlev_surf) Then
+              Do j = 1, lev-1
+                 rad_down_cloud(j,i) = rad_down_cloud(j,i) + rad_tmp(i, lev)
+              End Do
+           End If
+        End Do
+     End Do
+  End If
 
 !dir$ concurrent
   Do i = 1, nchannels
 
      freq=polarisations(i,2)
-     aux  => aux_prof( lprofiles(freq) )
 
      !2.3 near-surface layer
      !----------------------
      ! add upward and downward parts
 
-     lev = aux % nearestlev_surf - 1
+     lev = aux_prof(lprofiles(freq)) % nearestlev_surf - 1
 
-     If ( aux % pfraction_surf < 0.0_JPRB ) lev = lev + 1
+     If ( aux_prof(lprofiles(freq)) % pfraction_surf < 0.0_JPRB ) lev = lev + 1
+
      meanrad_up = 0.5_JPRB * ( auxrad%surfair(i) + auxrad%layer(lev,i) ) * &
           & ( transmission % tau_layer(lev,i) - transmission % tau_surf(i) ) 
      If ( transmission % tau_surf(i) > min_tau ) Then
@@ -240,7 +243,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
      rad % reflclear(i) = &
           & rad % dnclear(i) * ( reflectivity(i) ) * transmission % tau_surf(i)  
 
-     auxrad%up(aux % nearestlev_surf,i) = meanrad_up
+     auxrad%up(aux_prof(lprofiles(freq)) % nearestlev_surf,i) = meanrad_up
 
   End Do
 
@@ -294,19 +297,35 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
   Do i = 1, nchannels
 
      freq=polarisations(i,2)
-     aux  => aux_prof( lprofiles(freq) )
-
-     lev = aux % nearestlev_surf
+     lev = aux_prof(lprofiles(freq)) % nearestlev_surf
      rad % overcast(lev,i) = auxrad%up(lev,i) + transmission % tau_surf(i) * auxrad%skin(i)
 
-     !-----------------
-     !5.2 Downward part
-     !-----------------
+     !--------------------------------------------
+     !5.3 Interpolate to given cloud-top pressures
+     !--------------------------------------------
 
-     !(takes reflection and upward clear-sky transmission into account)
+     lev = aux_prof(lprofiles(freq)) % nearestlev_ctp
+     rad%cloudy(i) = rad % overcast(lev,i) * (1.0_JPRB-aux_prof(lprofiles(freq)) % pfraction_ctp) + &
+          & rad % overcast(lev-1,i) * (aux_prof(lprofiles(freq)) % pfraction_ctp) 
+
+  End Do
 
      If ( addcloud ) Then
+
+     Do i = 1, nchannels
+
+        freq=polarisations(i,2)
+
+        lev = aux_prof(lprofiles(freq)) % nearestlev_surf
+
+        !-----------------
+        !5.2 Downward part
+        !-----------------
+
+        !(takes reflection and upward clear-sky transmission into account)
+
 !dir$ concurrent
+!cdir nodep
         Do j = 1,lev-1
            If ( transmission % tau_layer(j,i) > min_tau ) &
                 !contribution to radiance of downward 
@@ -316,21 +335,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0,ZHOOK_HANDLE)
                   & auxrad%layer(j,i) * transmission % tau_surf(i)/transmission % tau_layer(j,i) ) &
                 & * transmission % tau_surf(i) * (reflectivity(i)) 
         End Do
-        ! No specific action for transmission % tau_layer(j,i) <= min_tau or
-        ! levels between aux % nearestlev_surf and nlevels
-        ! because the array rad % downcld has already 
-        ! been init. to 0 in section 1
-     End If
 
-     !--------------------------------------------
-     !5.3 Interpolate to given cloud-top pressures
-     !--------------------------------------------
+     End Do
 
-     lev = aux % nearestlev_ctp
-     rad%cloudy(i) = rad % overcast(lev,i) * (1.0_JPRB-aux % pfraction_ctp) + &
-          & rad % overcast(lev-1,i) * (aux % pfraction_ctp) 
-
-  End Do
+  End If
 
   !---------------------------
   !6. calculate total radiance

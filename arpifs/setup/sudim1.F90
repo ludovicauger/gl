@@ -24,7 +24,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMSLPHY , ONLY : LSLPHY   ,NVTEND
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LARPEGEF ,&
  & LSLAG    ,LFPOS    ,LFPART2  ,LSPRT   ,&
- & LNHDYN   ,LCANARI  ,LELAM    ,LVERCOR  ,LPC_FULL
+ & LNHDYN   ,LCANARI  ,LELAM    ,LVERCOR  ,LPC_FULL ,LSFORC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,&
  & LNMIRQ   ,&
@@ -946,7 +946,15 @@ ELSEIF ((.NOT.LECMWF).AND. LMPA) THEN
     YSDSAT_NL%LADV= .FALSE.
     YCVV_NL%LADV= .FALSE.
   ELSE
-    YQ_NL%LADV = .TRUE.
+    IF (LSFORC) THEN
+      ! * no advection if LSFORC=T
+      YQ_NL%LADV = .FALSE.
+    ELSEIF((.NOT.LSFORC).AND.LSPRT.AND.YQ_NL%LGP) THEN
+      ! * no advection
+      YQ_NL%LADV = .FALSE.
+    ELSE
+      YQ_NL%LADV = .TRUE.
+    ENDIF
     YL_NL%LADV = .FALSE.
     YI_NL%LADV = .FALSE.
     YS_NL%LADV = .FALSE.
@@ -964,22 +972,51 @@ ELSEIF ((.NOT.LECMWF).AND. LMPA) THEN
     YCVV_NL%LADV= .FALSE.
   ENDIF
 ELSE
-  YQ_NL%LADV = .TRUE.
-  YL_NL%LADV = .FALSE.
-  YI_NL%LADV = .FALSE.
-  YS_NL%LADV = .FALSE.
-  YR_NL%LADV = .FALSE.
-  YG_NL%LADV = .FALSE.
-  YTKE_NL%LADV = .FALSE.
-  YA_NL%LADV = .FALSE.
-  YSRC_NL%LADV= .FALSE.
-  YO3_NL%LADV = .FALSE.
-  YCPF_NL%LADV= .FALSE.
-  YSPF_NL%LADV= .FALSE.
-  YCVGQ_NL%LADV= .FALSE.
-  YQVA_NL%LADV= .FALSE.
-  YSDSAT_NL%LADV= .FALSE.
-  YCVV_NL%LADV= .FALSE.
+  IF (LSLAG) THEN
+    ! * for the time being attribute is let to .F. for ql,qi,qr,qs
+    !   but the diabatic forecast in the MF operational suite now requires .T.
+    YQ_NL%LADV = .TRUE.
+    YL_NL%LADV = .FALSE.
+    YI_NL%LADV = .FALSE.
+    YS_NL%LADV = .FALSE.
+    YR_NL%LADV = .FALSE.
+    YG_NL%LADV = .FALSE.
+    YTKE_NL%LADV = .FALSE.
+    YA_NL%LADV = .FALSE.
+    YSRC_NL%LADV= .FALSE.
+    YO3_NL%LADV = .FALSE.
+    YCPF_NL%LADV= .FALSE.
+    YSPF_NL%LADV= .FALSE.
+    YCVGQ_NL%LADV= .FALSE.
+    YQVA_NL%LADV= .FALSE.
+    YSDSAT_NL%LADV= .FALSE.
+    YCVV_NL%LADV= .FALSE.
+  ELSE
+    IF (LSFORC) THEN
+      ! * no advection if LSFORC=T
+      YQ_NL%LADV = .FALSE.
+    ELSEIF((.NOT.LSFORC).AND.LSPRT.AND.YQ_NL%LGP) THEN
+      ! * no advection
+      YQ_NL%LADV = .FALSE.
+    ELSE
+      YQ_NL%LADV = .TRUE.
+    ENDIF
+    YL_NL%LADV = .FALSE.
+    YI_NL%LADV = .FALSE.
+    YS_NL%LADV = .FALSE.
+    YR_NL%LADV = .FALSE.
+    YG_NL%LADV = .FALSE.
+    YTKE_NL%LADV = .FALSE.
+    YA_NL%LADV = .FALSE.
+    YSRC_NL%LADV= .FALSE.
+    YO3_NL%LADV = .FALSE.
+    YCPF_NL%LADV= .FALSE.
+    YSPF_NL%LADV= .FALSE.
+    YCVGQ_NL%LADV= .FALSE.
+    YQVA_NL%LADV= .FALSE.
+    YSDSAT_NL%LADV= .FALSE.
+    YCVV_NL%LADV= .FALSE.
+  ENDIF
 ENDIF
 
 ! * Default for attribute LCDERS,LT9,LT1,LT5
@@ -1146,6 +1183,8 @@ IF (LECMWF) THEN
   YSDSAT_NL%LQM=.FALSE.
   YCVV_NL%LQM=.FALSE.
 ELSEIF ((.NOT.LECMWF).AND.LMPA) THEN
+  ! * for the time being attribute is let to .F. for active GFL other than q and TKE 
+  !   but SL2TL tests done with this case probably require .T. for some of them.
   YQ_NL%LQM=LSLAG
   YL_NL%LQM=.FALSE.
   YI_NL%LQM=.FALSE.
@@ -1163,6 +1202,8 @@ ELSEIF ((.NOT.LECMWF).AND.LMPA) THEN
   YSDSAT_NL%LQM=.FALSE.
   YCVV_NL%LQM=.FALSE.
 ELSE
+  ! * for the time being attribute is let to .F. for ql,qi,qr,qs
+  !   but the diabatic SL2TL forecast in the MF operational suite now requires .T.
   YQ_NL%LQM=LSLAG.AND.(NCONF == 1 .OR. NCONF == 131)
   YL_NL%LQM=.FALSE.
   YI_NL%LQM=.FALSE.
@@ -2534,8 +2575,7 @@ IF(NGFL_EZDIAG > JPEZDIAG) THEN
   CALL ABOR1('SUDIM1')
 ENDIF
 
-
-CALL GSTATS(1934,1)
+!*       1.14 MISCELLANEOUS CHECKINGS
 
 IF(LMPA) THEN
   IF(.NOT.(YL_NL%LGP.AND.YI_NL%LGP.AND.YS_NL%LGP.AND.YR_NL%LGP.AND.&
@@ -2544,6 +2584,25 @@ IF(LMPA) THEN
     CALL ABOR1(' SUDIM1 ')
   ENDIF
 ENDIF
+
+! * Use LSPRT=T and grid-point "q" with an Eulerian advection scheme?
+!   LSPRT=T with LSLAG=F can be used only if one of the following
+!    conditions is realized:
+!    - LSFORC=T (in this case horizontal advections are zero).
+!    - NCONF >=900
+!    - NSTOP=0
+!    - no advected grid-point humidity
+IF (LSPRT.AND.(.NOT.LSLAG)) THEN
+  IF((.NOT.LSFORC).AND.(NCONF<900).AND.(NSTOP>0) &
+   & .AND.(YQ_NL%LGP).AND.(YQ_NL%LADV)) THEN
+    WRITE (NULOUT,*) &
+     & 'SUDIM1: case where LSPRT=T cannot be used with an Eulerian scheme'
+    CALL ABOR1('SUCT0: ABOR1 CALLED')
+  ENDIF
+ENDIF
+
+CALL GSTATS(1934,1)
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDIM1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDIM1

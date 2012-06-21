@@ -40,7 +40,7 @@ SUBROUTINE AROINI_CSTMNH(KULOUT,OWTOTL,OCARTESIAN)
 USE MODD_PARAMETERS 
 USE MODD_CST
 USE MODD_CONF
-
+USE MODD_LUNIT
 USE MODI_INI_CST
 
 IMPLICIT NONE
@@ -80,6 +80,9 @@ ENDIF
   LNOMIXLG   = .FALSE.
   LCARTESIAN = OCARTESIAN
   CPROGRAM   = 'AROME '
+
+!        1.4 Set implicit default values for MODD_LUNIT
+  ILUOUT0     = KULOUT
 
 !*      2.    Print final values.
 !              -------------------

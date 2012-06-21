@@ -19,7 +19,7 @@ SUBROUTINE LAPINEATL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,&
  & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5,&
  & PLEV5,&
 ! -----------------------------------------------------------------------
- & PUF5,PVF5,PWF5,&
+ & PUF5,PVF5,PWF5,POUT5,&
  & CDLOCK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,7 +32,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMCST   , ONLY : RPI
 USE YOMDYN   , ONLY : NITMP    ,VETAON   ,VETAOX   ,&
- & LSETTLS  ,LELTRA  
+ & LSETTLS  ,LELTRA   ,LADVF
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,&
  & VCUICO   ,NVAUTF   ,&
@@ -41,6 +41,7 @@ USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,&
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
+USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 #ifdef DOC
 !**** *LAPINEATL* - semi-LAgrangian scheme:(Trajectory)
@@ -95,6 +96,8 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !          PURL5   - U-component of the wind for research of medium point.
 !          PVRL5   - V-component of the wind for research of medium point.
 !          PWRL5   - "etadot"-component of the wind for research of medium pt.
+!          POUT5   - indicator of O point of the SL trajectory. If O lays
+!                    inside the domain, the value is zero.
 ! -----------------------------------------------------------------------
 
 !        OUTPUT:
@@ -186,6 +189,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !                                start of LAIDEP to end of LARMES.
 !        D.Salmond     08-Feb-2005 SLADJTR replaced by LARMES5
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINATL.
+!        F. Vana       01-Jun-2006 LRPLANE=.T.
 !     ------------------------------------------------------------------
 #endif
 
@@ -220,6 +224,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL05(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POUT5(KPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR(KPROMA,NFLEVG) 
@@ -257,9 +262,8 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-!REAL_B :: ZGMDTX(KPROMA)   !
-!REAL_B :: ZGMDTY(KPROMA)   ! related to LRPLANE (TL not supported)
-!REAL_B :: ZINEZV(KPROMA)   !
+REAL(KIND=JPRB) :: ZGMDTX(KPROMA)
+REAL(KIND=JPRB) :: ZGMDTY(KPROMA)
 REAL(KIND=JPRB) :: ZLSDEPI(NDGSAH:NDGENH)
 
 INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
@@ -283,6 +287,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "larcinatl.intfb.h"
+#include "elarmestl.intfb.h"
 #include "larmestl.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -308,18 +313,9 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-IF(LRPLANE) THEN            !!! T/L not supported !!!
-! ZDLUN=REAL(NDLUNG,JPRB)
-! ZDLUX=REAL(NDLUXG,JPRB)
-! ZDGUN=REAL(NDGUNG,JPRB)
-! ZDGUX=REAL(NDGUXG,JPRB)
-! DO JROF = KSTART, KPROF
-!   ZGMDTX (JROF)=_HALF_*PGM(JROF)*RTDT/EDELX
-!   ZGMDTY (JROF)=_HALF_*PGM(JROF)*RTDT/EDELY
-!   ZINEZV(JROF)=MAX(_ZERO_,SIGN(_ONE_,(PINDX(JROF)-ZDLUN)*&
-!    &(ZDLUX-PINDX(JROF))))*&
-!    &MAX(_ZERO_,SIGN(_ONE_,(PINDY(JROF)-ZDGUN)*(ZDGUX-PINDY(JROF))))
-! ENDDO
+IF(LRPLANE) THEN
+  ZGMDTX (KSTART:KPROF)=0.5_JPRB*PGM(KSTART:KPROF)*RTDT/EDELX
+  ZGMDTY (KSTART:KPROF)=0.5_JPRB*PGM(KSTART:KPROF)*RTDT/EDELY
 ENDIF
 
 DO JGL=NDGSAH,NDGENH
@@ -336,9 +332,30 @@ LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 !              (FIRST, REPEAT TRAJECTORY CALCULATIONS)
 !              ---------------------------------------
 
-IF (LRPLANE) THEN    !!! T/L NOT DONE !!!
+IF (LRPLANE) THEN
 
-! CALL ELARMESTL(....)
+  CALL ELARMESTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,&
+   & NDGENH,KFLDN,KFLDX,&
+   & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
+   & NULOUT,ISTALAT,&
+   & NITMP,LRPLANE,LLSETTLS,LELTRA,&
+   & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,&
+   & PURL05,PVRL05,PWRL05,&
+   & PINDX,PINDY,ZGMDTX,ZGMDTY,&
+   & VETAF,VETAH,VETAON,VETAOX,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
+   & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
+   & RTDT,&
+   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
+   & RIPI1(NDGSAH),RIPI2(NDGSAH),&
+   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PLON,PLAT,&
+   & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
+   & PR,PS,&
+   & KL0,KLH0,PDLO,&
+   & PDLAT,PCLA,ILEV,PDVER,PVINTW,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,&
+   & PR5,PS5,PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,POUT5,&
+   & 'ELARMESTL')  
 
 ELSE
 
@@ -404,6 +421,17 @@ CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN,&
  & PDLO5(1,1,0,NITMP),&
  & PDLAT5(1,1,NITMP),PCLA5,PDVER5(1,1,NITMP),PVINTW5,&
  & 'LARCINATL')
+
+IF (LRPLANE) THEN
+! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
+!   for "2 Omega vectorial a k" recalculation.
+  IF(LADVF) THEN
+    PSINLA5(KSTART:KPROF,1:NFLEVG,NITMP)=PLON5(KSTART:KPROF,1:NFLEVG,NITMP)
+    PCOPHI5(KSTART:KPROF,1:NFLEVG,NITMP)=PLAT5(KSTART:KPROF,1:NFLEVG,NITMP)
+    PSINLA(KSTART:KPROF,1:NFLEVG)=PLON(KSTART:KPROF,1:NFLEVG)
+    PCOPHI(KSTART:KPROF,1:NFLEVG)=PLAT(KSTART:KPROF,1:NFLEVG)
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 

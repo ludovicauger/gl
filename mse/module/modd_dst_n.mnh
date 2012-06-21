@@ -13,15 +13,15 @@ IMPLICIT NONE
 TYPE DST_t
   !
   !
-  INTEGER, DIMENSION(:), POINTER     :: NVT_DST           !MASK: dust vegetation number to vegetation number
-  INTEGER, DIMENSION(:,:), POINTER   :: NSIZE_PATCH_DST   !Number of points for a patch and a vegetation class
-  INTEGER, DIMENSION(:,:,:), POINTER :: NR_PATCH_DST      !Mask from patch-points to dust-points
-  REAL,DIMENSION(:), POINTER         :: Z0_EROD_DST       !Roughness length momentum over erodible dust emitter sfc
-  CHARACTER(LEN=6), DIMENSION(:), POINTER         :: CSV_DST           !Name of scalar variables 
-  REAL, DIMENSION(:,:,:),POINTER                  :: XSFDST            !Dust variables to be send to output
-  REAL,DIMENSION(:), POINTER   :: XEMISRADIUS                !Number median radius for each source mode
-  REAL,DIMENSION(:), POINTER   :: XEMISSIG                   !sigma for each source mode
-  REAL,DIMENSION(:), POINTER   :: XMSS_FRC_SRC               !Mass fraction of each source mode
+  INTEGER, DIMENSION(:), POINTER     :: NVT_DST=>NULL()           !MASK: dust vegetation number to vegetation number
+  INTEGER, DIMENSION(:,:), POINTER   :: NSIZE_PATCH_DST=>NULL()   !Number of points for a patch and a vegetation class
+  INTEGER, DIMENSION(:,:,:), POINTER :: NR_PATCH_DST=>NULL()      !Mask from patch-points to dust-points
+  REAL,DIMENSION(:), POINTER         :: Z0_EROD_DST=>NULL()       !Roughness length momentum over erodible dust emitter sfc
+  CHARACTER(LEN=6), DIMENSION(:), POINTER  :: CSV_DST =>NULL()          !Name of scalar variables 
+  REAL, DIMENSION(:,:,:),POINTER    :: XSFDST=>NULL()            !Dust variables to be send to output
+  REAL,DIMENSION(:), POINTER   :: XEMISRADIUS =>NULL()               !Number median radius for each source mode
+  REAL,DIMENSION(:), POINTER   :: XEMISSIG  =>NULL()                 !sigma for each source mode
+  REAL,DIMENSION(:), POINTER   :: XMSS_FRC_SRC =>NULL()              !Mass fraction of each source mode
 END TYPE DST_t
 
 TYPE(DST_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DST_MODEL
@@ -30,8 +30,8 @@ INTEGER, DIMENSION(:), POINTER     :: NVT_DST=>NULL()
 INTEGER, DIMENSION(:,:), POINTER   :: NSIZE_PATCH_DST=>NULL()
 INTEGER, DIMENSION(:,:,:), POINTER :: NR_PATCH_DST=>NULL()
 REAL,DIMENSION(:), POINTER         :: Z0_EROD_DST=>NULL()
-CHARACTER(LEN=6), DIMENSION(:), POINTER         :: CSV_DST=>NULL()
-REAL, DIMENSION(:,:,:),POINTER                  :: XSFDST=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER   :: CSV_DST=>NULL()
+REAL, DIMENSION(:,:,:),POINTER     :: XSFDST=>NULL()
 REAL,DIMENSION(:), POINTER   :: XEMISRADIUS=>NULL()
 REAL,DIMENSION(:), POINTER   :: XEMISSIG=>NULL()
 REAL,DIMENSION(:), POINTER   :: XMSS_FRC_SRC=>NULL()
