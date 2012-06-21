@@ -188,8 +188,8 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,&
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
-USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV
-USE YOMDIM   , ONLY : NSMAX
+USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV  ,&
+            &RTAU
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
 
@@ -259,7 +259,7 @@ INTEGER_M :: IKB, ITOPM2, JK, JL
 !     LOCAL REAL SCALARS
 REAL_B :: ZALFAW, ZALV, ZC4LES, ZC5LDCP, ZCONS2, ZDH,&
           &ZDQMIN, ZDZ, ZEPS, ZFAC, ZGAM, ZHHAT, ZHSAT, &
-          &ZMFMAX, ZPBMPT, ZQALV, ZQUMQE, ZRO, ztau, &
+          &ZMFMAX, ZPBMPT, ZQALV, ZQUMQE, ZRO,&
           &ZZZ
           
 !     LOCAL 3D DIAGNOSTICS FOR ERA40
@@ -277,23 +277,6 @@ REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
 
 
 ZCONS2=_ONE_/(RG*PTSPHY)
-! ADJUSTMENT TIME SCALE FOR ADJUSTMENT CLOSURE, NSMAX - SPECTR. TRUNC.
-
-!      ZTAU  =(63./NSMAX)*7200.0
-
-! MODIFIED SINCE CY21R4
-! MODIFIED AGAIN FOR CY22R2
-
-!  ZTAU is two hours for resolutions lower than TL159
-!  ZTAU is twenty mins  for resolutions higher than TL319
-
-ZTAU=3600.0_JPRB
-
-if(nsmax < 159) then
-  ZTAU=7200.0_JPRB
-else if (nsmax > 319) then
-  ZTAU=1200.0_JPRB
-end if
 
 !----------------------------------------------------------------------
 
@@ -627,7 +610,7 @@ ENDDO
 DO JL=KIDIA,KFDIA
   IF(LDCUM(JL).AND.KTYPE(JL) == 1) THEN
     IKB=KCBOT(JL)
-    ZMFUB1(JL)=(ZCAPE(JL)*ZMFUB(JL))/(ZHEAT(JL)*ZTAU)
+    ZMFUB1(JL)=(ZCAPE(JL)*ZMFUB(JL))/(ZHEAT(JL)*RTAU)
     ZMFUB1(JL)=MAX(ZMFUB1(JL),0.001_JPRB)
     ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2
     ZMFUB1(JL)=MIN(ZMFUB1(JL),ZMFMAX)

@@ -1,5 +1,5 @@
 MODULE YOMCMA
-
+!ODB SET $NMXUPD = 2
 #include "tsmbkind.h"
 
 USE PARCMA

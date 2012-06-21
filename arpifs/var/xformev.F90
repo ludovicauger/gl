@@ -64,8 +64,7 @@ USE YOMLAP   , ONLY : NSPINDX
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS     ,LMESSP
 USE YOMCT1   , ONLY : LTRAJGP
 USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT_DV
-USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,&
-            &NEXPBANE ,NPCKFANE ,NOANEF
+USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF
 USE YOMJG    , ONLY : LSUBFG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,&
@@ -73,8 +72,8 @@ USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,VCGLEV   ,&
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
-USE YOMANEB  , ONLY : NLENANEB ,ANEBUF   ,NSTAANEB
-USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+USE YOMANEB  , ONLY : ANEBUF
+USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -83,22 +82,24 @@ IMPLICIT NONE
 
 TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
 
+INTEGER_M :: kdprob,kmxvec
+
 REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec),&
      &zave3d(NFLSUR,NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS3D),&
      &zave2d(NVAFRE+(1-NVAFRE/NSEFRE):NSEFRE,NS2D)
 REAL_B, ALLOCATABLE :: zbge(:,:),zane(:,:)
+INTEGER_M :: inpcvs,invecs,invtot,i,info &
+       &,IOUTTYPE,ipct,istc,iendc,ikl,iqbuf,idum
 
 REAL_B :: za2bmin_ratio
-INTEGER_M :: kdprob,kmxvec,inpcvs,invecs,invtot,i,info &
-       &,IOUTTYPE,ipct,istc,iendc,ikl,iqbuf,idum
 INTEGER_M :: jk,jj,ji,jm,jkg,jkglo
 logical llfdbop,LLPPTSF,LL131TL,LLOBS
+type (distributed_vector) :: zy
 
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
-type (distributed_vector) :: zy
 
 !--- read eigenvalues of the preconditioner
 
@@ -149,9 +150,9 @@ ENDDO
 
 !--- Cholesky decompose
 
-if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+if (JPRB == N_DEFAULT_REAL_KIND) then
   call SPOTRF ('L',invtot,zmat,kmxvec,info)
-else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+else if (JPRB == N_DOUBLE_KIND) then
   call DPOTRF ('L',invtot,zmat,kmxvec,info)
 else
   call ABOR1 ('REAL_B is neither default real nor double precision')
@@ -215,9 +216,7 @@ IF(LBGM) THEN
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG(NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,&
-     &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2RDG(ANEBUF,ipct,jkglo,istc,iendc,zane)
     do jkg=jkglo-1+istc,jkglo-1+iendc
       ikl = jkg-jkglo+1
       zbge(jkg,:) = zane(ikl,:)
@@ -272,16 +271,12 @@ IF(LBGM) THEN
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG(NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,&
-     &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2RDG(ANEBUF,ipct,jkglo,istc,iendc,zane)
     do jkg=jkglo-1+istc,jkglo-1+iendc
       ikl = jkg-jkglo+1
       zane(ikl,:) = MAX(za2bmin_ratio*zbge(jkg,:),zane(ikl,:))
     enddo
-    call SC2WRG(NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,&
-     &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2WRG(ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
   DEALLOCATE(zane)
   DEALLOCATE(zbge)

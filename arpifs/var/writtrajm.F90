@@ -27,7 +27,7 @@ SUBROUTINE WRITTRAJM(KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !     -------
 
 !     Externals. FILLB    - interface to packing routines
-!     ---------- MIOWRITE - write routine from MIO package
+!     ---------- 
 
 !     Reference.
 !     ----------
@@ -49,7 +49,7 @@ SUBROUTINE WRITTRAJM(KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
 USE YOMSC2   , ONLY : NSLBR
 USE YOMTIT   , ONLY : NLENIT15B,TRAJIT   ,NSTAIT15B
-USE YOMIOP   , ONLY : NIOGP95  ,NPCKFT95 ,NEXPBT95
+USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 
 
 IMPLICIT NONE

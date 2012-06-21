@@ -2,7 +2,7 @@ SUBROUTINE FLAGO2N( KO2N )
 
 !-----------------------------------------------------------------------
 !  FLAGO2N : Conversion des flags format MF vers le format CEPMMT et vice-versa
-!  -------   Flags conversion, from MF format to ECMWF format and vice-versa
+!  --------  Flags conversion, from MF format to ECMWF format and vice-versa
 !  auteur                : Ph.Caille 09/98
 !  modifications         :
 !  Sous-programme amont  : SCREEN
@@ -12,9 +12,9 @@ SUBROUTINE FLAGO2N( KO2N )
 
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT
-USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMREV1  ,NCMRBLE  ,NCMNLV
-USE YOMCMBDY , ONLY : NCMDSTA  ,NCMFLG   ,NCMDEV1  ,NCMDBLE
+USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBREV1  ,&
+            &         MDBRBLE  ,MDBDSTA  ,MDBFLG   ,MDBDEV1  ,&
+            &         MDBDBLE
 
 
 IMPLICIT NONE
@@ -26,11 +26,11 @@ INTEGER_M :: KO2N
 INTEGER_M ::   I84210(0:8)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADO, IADW, IBLN, ICLN, ICLNCO, ICQE, ICQECO,&
+INTEGER_M :: IADO, IADW, ICLN, ICLNCO, ICQE, ICQECO,&
              &ICQF, ICQFCO, ICQK, ICQKCO, ICQV, ICQVCO, &
              &IDBLE, IDEV1, IDSTA, IDSTA1, IDSTA2, IDSTA3, &
-             &IDSTA4, IFLG, IHLN, INCLN, INCQE, INCQF, &
-             &INCQK, INCQV, INLV, IRBLE, IREV1, JO, JW
+             &IDSTA4, IFLG, INCLN, INCQE, INCQF, &
+             &INCQK, INCQV, IRBLE, IREV1, JO, JW
 
 
 #include "fcobs.h"
@@ -63,26 +63,25 @@ ENDIF
 !         --------------------
 
 DO JO=1,NOBTOT
-  IADO  = MOBPNT(JO)
-  IHLN  = INT(ROBSAR(IADO+NCMHLN))
-  IBLN  = INT(ROBSAR(IADO+NCMBLN))
-  IREV1 = INT(ROBSAR(IADO+NCMREV1))
-  IRBLE = INT(ROBSAR(IADO+NCMRBLE))
-  INLV  = INT(ROBSAR(IADO+NCMNLV))
+  IADO  = JO
+
+
+  IREV1 = MOBHDR(IADO,MDBREV1)
+  IRBLE = MOBHDR(IADO,MDBRBLE)
 
 !-----------------------------------------------------------------------
 
 !  - 2 -  For each variable
 !         -----------------
 
-  DO JW=1,INLV
-    IADW  = IADO + IHLN + (JW-1)*IBLN
+  DO JW= MLNKH2B(IADO),MLNKH2B(IADO+1)-1
+    IADW  = JW
 
-!  - 2.1 -  analysis flag (NCMFLG)
+!  - 2.1 -  analysis flag (MDBFLG)
 !           ----------------------
 
     IF ( KO2N == 1 ) THEN
-      IFLG  = INT(ROBSAR(IADW+NCMFLG))
+      IFLG  = MOBODY(IADW,MDBFLG)
       ICQF  = KBITLU(IFLG,ICQFCO,4)
       ICQE  = KBITLU(IFLG,ICQECO,4)
       ICQK  = KBITLU(IFLG,ICQKCO,4)
@@ -99,9 +98,9 @@ DO JO=1,NOBTOT
       IFLG  = KBITEC(IFLG,INCQK,ICQKCO)
       IFLG  = KBITEC(IFLG,INCQV,ICQVCO)
       IFLG  = KBITEC(IFLG,INCLN,ICLNCO)
-      ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
+      MOBODY(IADW,MDBFLG) = IFLG
     ELSE
-      IDSTA  = INT(ROBSAR(IADW+NCMDSTA))
+      IDSTA  = MOBODY(IADW,MDBDSTA)
       IDSTA1 = KBITLU(IDSTA,1,1)
       IDSTA2 = KBITLU(IDSTA,2,1)
       IDSTA3 = KBITLU(IDSTA,3,1)
@@ -118,18 +117,18 @@ DO JO=1,NOBTOT
           IFLG = KBIT1OU0(IFLG,1,1)
         ENDIF
       ENDIF
-      ROBSAR(IADW+NCMFLG) = REAINT(IFLG)
+      MOBODY(IADW,MDBFLG) = IFLG
     ENDIF
 
-!  - 2.2 -  data event first part flag (NCMDEV1)
+!  - 2.2 -  data event first part flag (MDBDEV1)
 !           ------------------------------------
 
-    IDEV1 = INT(ROBSAR(IADW+NCMDEV1))
+    IDEV1 = MOBODY(IADW,MDBDEV1)
 
-!  - 2.3 -  data black-list event (NCMDBLE)
+!  - 2.3 -  data black-list event (MDBDBLE)
 !           -------------------------------
 
-    IDBLE = INT(ROBSAR(IADW+NCMDBLE))
+    IDBLE = MOBODY(IADW,MDBDBLE)
   ENDDO
 ENDDO
 

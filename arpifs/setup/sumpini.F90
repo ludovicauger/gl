@@ -60,21 +60,19 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &NI1      ,NPRGPNS  ,NPRGPEW  ,NPRTRW   ,&
             &NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,NPROCK   ,&
             &LCRAYPVP ,LMLTSK   ,&
-            &LGRBOP   ,LIOLPOL  ,LIOFOU1  ,&
-            &LIOTMDT  ,LIODTND  ,LIOFOU15 ,LIOGPP   ,&
-            &LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,&
-            &LIOGPUA  ,LARPEGEF ,LSMSSIG  ,&
+            &LGRBOP   ,&
+            &LARPEGEF ,LSMSSIG  ,&
             &LSLAG    ,LAPRXPK  ,&
-            &LTWOTL   ,LFPOS    ,LAGHIS   ,LIOGAUX  ,&
+            &LTWOTL   ,LFPOS    ,LAGHIS   ,&
             &LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,LNHDYN   ,&
             &LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
             &LSIMOB   ,LELAM    ,LFULLIMP ,&
             &LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,&
             &LMESSP   ,LMPOFF   ,&
-            &LIOSPEC  ,LIOSPBUF ,LBACKG   ,LMINIM   ,LSCREEN  ,&
-            &LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,&
-            &LIOSUA   ,LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
+            &LBACKG   ,LMINIM   ,LSCREEN  ,&
+            &LREFOUT  ,&
+            &LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
             &LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,&
             &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
             &LRADVTORO,LRDAORG
@@ -88,7 +86,6 @@ USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: kulnam
@@ -107,7 +104,7 @@ LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LSLPHY, LVSLWBC
 
 kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP
-open(kulnam)
+OPEN(KULNAM,ACTION="READ")
 
 !     read NAMPAR namelist
 !     --------------------
@@ -187,13 +184,17 @@ else
 endif
 
 !    init mpe lib according to mp switch
-
+! I don't know why we have to close and re-open KULNAM but it fails
+! otherwise on the vpp5000 /MH
+CLOSE(KULNAM)
 if (lmpoff) then
   lparallel=.false.
 else
   lparallel=.true.
   call mpe_init(.false.,ierr)
 endif
+OPEN(KULNAM,ACTION="READ")
+
 
 !    define dependent processor numbers if necessary
 

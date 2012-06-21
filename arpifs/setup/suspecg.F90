@@ -10,7 +10,8 @@ USE YOMDIM   , ONLY : NDGSA    ,NDGEN    ,NFLEVL   ,NFLEVG   ,&
             &NFGPUA   ,NSMAX    ,NSPECG   ,NSPEC2G  ,NSPEC2   ,&
             &NS3D     ,NS2D     ,LGPQ     ,LGPO3    ,LSPQ     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LGPQIN   ,NFPASS  ,NFLSUR
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LMESSP   ,LGPOROG
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,NPRTRW   ,LMESSP   ,LGPOROG ,&
+            &LFULLIMP
 USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
             &CFNFGI   ,CFNANI
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,&
@@ -22,6 +23,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTRIN   ,&
             &NBSETSP  ,NCOMBFLEN
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMVFP   , ONLY : LSPINT
+USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
 
 #ifdef DOC
 
@@ -523,6 +525,11 @@ DO
             PSPT(ILOCLV,J)=ZFLD(J)
           ENDDO
 !$OMP END PARALLEL DO
+          IF(LFULLIMP)THEN
+            DO J=1,NSPEC2
+              SPTX(ILOCLV,J)=ZFLD(J)
+            ENDDO
+          ENDIF
         ELSEIF( IPARAM == NGRBQ.AND..NOT.LGPQ) THEN
 !$OMP PARALLEL DO PRIVATE(J)
           DO J=1,NSPEC2
@@ -545,18 +552,33 @@ DO
             PSPVOR(ILOCLV,J)=ZFLD(J)
           ENDDO
 !$OMP END PARALLEL DO
+          IF(LFULLIMP)THEN
+            DO J=1,NSPEC2
+              SPVORX(ILOCLV,J)=ZFLD(J)
+            ENDDO
+          ENDIF
         ELSEIF( IPARAM == NGRBLNSP )THEN
 !$OMP PARALLEL DO PRIVATE(J)
           DO J=1,NSPEC2
             PSPSP(J)=ZFLD(J)
           ENDDO
 !$OMP END PARALLEL DO
+          IF(LFULLIMP)THEN
+            DO J=1,NSPEC2
+              SPSPX(J)=ZFLD(J)
+            ENDDO
+          ENDIF
         ELSEIF( IPARAM == NGRBD )THEN
 !$OMP PARALLEL DO PRIVATE(J)
           DO J=1,NSPEC2
             PSPDIV(ILOCLV,J)=ZFLD(J)
           ENDDO
 !$OMP END PARALLEL DO
+          IF(LFULLIMP)THEN
+            DO J=1,NSPEC2
+              SPDIVX(ILOCLV,J)=ZFLD(J)
+            ENDDO
+          ENDIF
         ELSE
           CALL ABOR1(' SUSPECG: INVALID IPARAM RECEIVED')
         ENDIF

@@ -1,0 +1,316 @@
+SUBROUTINE REDML(KLEN)
+
+!**** SUBROUTINE REDML - LEVEL SELECTION OF MULTILEVEL REPORTS
+
+!          HEIKKI JARVINEN   ECMWF          15/AUG/1995
+!          DRASKO VASILJEVIC ECMWF          21/10/1999
+
+!*    PURPOSE
+!     -------
+
+!        PERFORM REDUNDANCY CHECKS FOR TEMP/PILOT OBSERVATIONS
+
+!*    INTERFACE
+!     ---------
+
+!     ***CALL REDML(KLEN)
+!     WHERE KLEN   = DB LEN
+
+!        REDML IS CALLED BY SUBROUTINE REDUN
+
+!*    METHOD
+!     ------
+
+!     * LEVEL SELECTION OF MULTILEVEL REPORTS TEMP/PILOT:
+!       - CONSIDER TEMPS AND PILOTS FROM ONE TIME WINDOW (6h IN 3D-VAR,
+!         1h IN 4D-VAR, OR ALTERNATIVELY WHOLE 6h DATA WINDOW ALSO IN
+!         ALSO IN 4D-VAR)
+!       - REJECT IN LAYERS AROUND STD-LEVELS ACCORDING TO PRIORITIES
+!           1. MAXIMUM DATUM FLAG
+!           2. TIME DIFFERENCE TO ANALYISIS TIME
+!           3. DISTANCE TO THE STD-LEVEL
+!           4. SIGNIFICANT LEVEL
+!           5. STANDARD LEVEL
+!           6. TEMP OVER PILOT
+
+!**   EXTERNALS
+!     ---------
+
+!        NGERSTA - GET REPORT STATUS
+!        REDMO   - REDUNDANT MASS OBSERVATION
+!        RESET   - RESET DATUM COUNTERS AND POINTER TABLES
+!        STORD   - STORE DATUM POINTERS INTO LEVEL TABLES
+!        REDOR   - FIND REDUNDANT REPORTS OF OTHER OBS.TYPE
+!        SELEC   - MAKE LEVEL SELECTION
+
+
+!**   MODIFICATIONS
+!     -------------
+!
+!     ------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMSCC   , ONLY : LSCDPR
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT
+USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
+            &         NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,&
+            &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
+USE YOMNMEV  , ONLY : NR1EVENT
+USE YOMDB    , ONLY : MOBHDR   ,ROBHDR   ,MDBOCH   ,MDBRST   ,MDBREV1  ,&
+            &         MDBOTP   ,MDBONM   ,MDBSID
+USE ecsort   , ONLY : keysort
+
+
+
+IMPLICIT NONE
+
+REAL_B,allocatable :: ZGLMLR(:,:)
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEN
+
+INTEGER_M :: IRSTA(4)
+INTEGER_M :: mkey(2), isize, iret
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICDTYP, ICMOCH, ICOUNT, ICURPO, IOBTYP,&
+             &JOBS, ILEN, IGLMLR, INGLMLR, INADA, ICMONM
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLOCAL
+
+
+#include "fcobs.h"
+
+!*
+!     ------------------------------------------------------------------
+
+!        0.       INITIALIZE
+!                 ----------
+
+!*          0.0   INFORM
+
+WRITE(NULOUT,'(''     TEMP/PILOT REDUNDANCY (LEVEL SELECTION) CHECK '')')
+
+!*          0.1   LEN
+
+ILEN = KLEN
+!*
+!     ------------------------------------------------------------------
+
+!        1.       STUDY OBSERVATIONS
+!                 ------------------
+
+!*
+!           1.1   LOOP OVER OBSERVATIONS
+
+IGLMLR = 0
+OBS_LOOP1: DO JOBS = 1, ILEN
+  ICURPO    = JOBS
+  IOBTYP    = MOBHDR(ICURPO,MDBOTP)
+  IF(IOBTYP /= NTEMP .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP1
+
+!*          1.2   ACCEPT ACTIVE REPORTS ONLY
+
+  CALL NGERSTA(MOBHDR(ICURPO,MDBRST),ICOUNT,IRSTA)
+  IF(IRSTA(2) == 1.OR. IRSTA(3) == 1.OR. IRSTA(4) == 1) CYCLE OBS_LOOP1
+
+!*          1.3   ACCEPT ONLY REPORTS CONTAINING ACTIVE DATA
+
+  CALL NGENADA(ICURPO,INADA)
+  IF(INADA == 0) CYCLE OBS_LOOP1
+
+!*          1.4   UPDATE COUNTER
+
+  IGLMLR = IGLMLR + 1
+
+!*          1.5   CLOSE THE LOOP
+
+ENDDO OBS_LOOP1
+
+!     ------------------------------------------------------------------
+
+!        2.       ALLOCATE AND PRESET GLOBAL ARRAYS
+!                 ---------------------------------
+
+!*          2.0   INFORM
+
+IF(LSCDPR) THEN
+  WRITE(NULOUT,'('' *** NO. OF ACTIVE TEMP/PILOT REPORTS:'',I10)') IGLMLR
+  CALL FLUSH(NULOUT)
+ENDIF
+INGLMLR = IGLMLR
+IF(INGLMLR == 0)  GO TO 7
+
+!*          2.4        POINTER/SORT ARRAY
+
+ALLOCATE(ZGLMLR(3,INGLMLR))
+IF(LSCDPR) THEN
+  WRITE(NULOUT,9990) 'ZGLMLR   ',SIZE(ZGLMLR   ),SHAPE(ZGLMLR   )
+ENDIF
+ZGLMLR(:,:) = _ZERO_
+
+!*          2.5        FORMAT
+
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!*
+!     ------------------------------------------------------------------
+
+!        3.       FILL GLOBAL ARRAYS
+
+IGLMLR = 0
+
+!*
+!           3.1   LOOP OVER OBSERVATIONS
+
+OBS_LOOP2: DO JOBS = 1, ILEN
+  ICURPO    = JOBS
+  IOBTYP    = MOBHDR(ICURPO,MDBOTP)
+  IF(IOBTYP /= NTEMP .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP2
+  ICMONM    = MOBHDR(ICURPO,MDBONM)
+
+!*          3.2   ACCEPT ACTIVE REPORTS ONLY
+
+  CALL NGERSTA(MOBHDR(ICURPO,MDBRST),ICOUNT,IRSTA)
+  IF(IRSTA(2) == 1.OR. IRSTA(3) == 1.OR. IRSTA(4) == 1) CYCLE OBS_LOOP2
+
+!*          3.3   ACCEPT ONLY REPORTS CONTAINING ACTIVE DATA
+
+  CALL NGENADA(ICURPO,INADA)
+  IF(INADA == 0) CYCLE OBS_LOOP2
+
+!*          3.4   UPDATE COUNTER
+
+  IGLMLR = IGLMLR + 1
+
+!           3.5   FILL ARRAY
+
+  ZGLMLR( 1,IGLMLR) = ICURPO
+  ZGLMLR( 2,IGLMLR) = ROBHDR(ICURPO,MDBSID)
+  ZGLMLR( 3,IGLMLR) = ICMONM
+
+!           3.6   CLOSE THE LOOP
+
+ENDDO OBS_LOOP2
+
+!           3.7   CROSS CHECK
+
+IF(IGLMLR /= INGLMLR) THEN
+  WRITE(NULERR,'('' *** ERROR IN REDGL (1): '')')
+  WRITE(NULERR,'(''     IGLMLR = '',I10)') IGLMLR
+  WRITE(NULERR,'(''     INGLMLR= '',I10)') INGLMLR
+  CALL ABOR1('REDML: ERROR 1')
+ENDIF
+!*
+!     ------------------------------------------------------------------
+
+!        4.       SORT
+!                 ----
+
+mkey(1) = 2
+mkey(2) = 3
+isize = INGLMLR
+CALL KEYSORT(iret, ZGLMLR, isize,multikey=mkey, transposed=.TRUE.)
+
+!*
+!     ------------------------------------------------------------------
+
+!        5.       LEVEL SELECTION OF MULTILEVEL REPORTS
+!                 -------------------------------------
+
+3 CONTINUE
+
+!*          5.1   LOOP OVER ALL OBS
+
+OBS_LOOP3: DO JOBS = 1, INGLMLR
+  ICURPO = ZGLMLR(1,JOBS)
+
+!*          5.2   OBSERVATION TYPE
+
+  IOBTYP = MOBHDR(ICURPO,MDBOTP)
+
+!*          5.3   SELECT TEMP/PILOT REPORTS
+
+  IF(IOBTYP /= NTEMP  .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP3
+
+!*          5.5   FIND OUT HEADER INFO
+
+
+  ICMOCH = MOBHDR(ICURPO,MDBOCH)
+  ICDTYP = IBITS(ICMOCH,NCDTBP,NCDTOC)
+!*
+!           5.6   GET REPORT STATUS
+
+  CALL NGERSTA(MOBHDR(ICURPO,MDBRST),ICOUNT,IRSTA)
+!*
+!           5.7   CHECK WHETHER THE REPORT STATUS IS PAS/REJ/BLA
+
+  IF(IRSTA(2) == 1.OR. IRSTA(3) == 1.OR. IRSTA(4) == 1) THEN
+    CYCLE OBS_LOOP3
+  ENDIF
+
+!*
+!           5.9   RESET DATUM POINTERS FOR LEVEL SELECTION
+
+  CALL RESET
+
+!*
+!           5.10  STORE DATUM POINTERS
+
+  LLOCAL = .TRUE.
+  CALL STORD(ICURPO,LLOCAL)
+!*
+!           5.11  IF TEMP, TAKE ALSO COLOCATED TEMPS INTO LEVEL SELECTION
+
+  IF(IOBTYP == NTEMP) THEN
+    CALL REDOR(INGLMLR,ZGLMLR,JOBS,NTEMP)
+  ENDIF
+!*
+!           5.12  IF TEMP, TAKE COLOCATED PILOTS INTO LEVEL SELECTION
+
+  IF(IOBTYP == NTEMP) THEN
+    CALL REDOR(INGLMLR,ZGLMLR,JOBS,NPILOT)
+  ENDIF
+!*
+!           5.13  IF PILOT, TAKE ALSO COLOCATED TEMPS INTO LEVEL SELECTION
+
+  IF(IOBTYP == NPILOT) THEN
+    CALL REDOR(INGLMLR,ZGLMLR,JOBS,NTEMP)
+  ENDIF
+!*
+!           5.14  IF PILOT, TAKE ALSO COLOCATED PILOTS INTO LEVEL SELECTION
+
+  IF(IOBTYP == NPILOT) THEN
+    CALL REDOR(INGLMLR,ZGLMLR,JOBS,NPILOT)
+  ENDIF
+!*
+!           5.15  PERFORM LEVEL SELECTION: WITHIN A TIME WINDOW
+
+  CALL SELEC
+
+!*          5.17  CLOSE THE LOOP OVER OBSERVATIONS
+
+ENDDO OBS_LOOP3
+
+!*
+!     ------------------------------------------------------------------
+
+!        6.       DEALOC
+!                 ------
+
+6 CONTINUE
+DEALLOCATE(ZGLMLR)
+
+!*
+!     ------------------------------------------------------------------
+
+!        7.      RETURN
+!                ------
+7 CONTINUE
+RETURN
+END SUBROUTINE REDML

@@ -1,6 +1,6 @@
 SUBROUTINE SLCOMM1(KSLWIDE,KASLB1,KSLPROCS,KSLMPBUFSZ,KSLRPT,&
  &KSLSPT,KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM,&
- &KFLDSLB,PB1A,LDINC)
+ &KFLDSLB,LDINC,PB1A)
 !****-------------------------------------------------------------------
 !**** *SLCOMM1* - Interpolation buffer communication
 !                 Particular version used in SL scheme when "on demand"

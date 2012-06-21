@@ -163,6 +163,8 @@ SAVE
 !              soil moisture in ISBA
 !     RFPMXZ : Non-critical maximum difference between interpolated
 !              orography and output orography.
+!     RFPVCAP: Minimum pressure of model level to provide an equatorial
+!              cap in the computation of variables on constant PV surfaces
 !     NFPLNPR : 0 => conventional formulation of (delta P), i.e. ln(P(l)/P(l-1))
 !               1 => formulation of (delta P) used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
@@ -253,6 +255,7 @@ REAL_B :: RFPCORR
 REAL_B :: RFPCSAB
 REAL_B :: RFPCD2
 REAL_B :: RFPMXZ
+REAL_B :: RFPVCAP
 LOGICAL LFPBACK
 LOGICAL LFPSPEC
 LOGICAL LFIT2D

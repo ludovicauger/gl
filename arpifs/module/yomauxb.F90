@@ -3,6 +3,8 @@ MODULE YOMAUXB
 
 #include "tsmbkind.h"
 
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+
 IMPLICIT NONE
 
 SAVE
@@ -11,14 +13,9 @@ SAVE
 
 !*    Buffer for unfited post-processed fields
 
-! NLENAUXB              : length of buffer
 ! GAUXBUF(NLENAUXB)     : buffer
-! NSTAAUXB(NDGSA:NDGEN) : start adresses for packets within buffer
 
-INTEGER_M :: NLENAUXB
-
-REAL_B,ALLOCATABLE:: GAUXBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAAUXB(:)
+TYPE(gridpoint_buffer) :: GAUXBUF
 
 !      containing pointers
 

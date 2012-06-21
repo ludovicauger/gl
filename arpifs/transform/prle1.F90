@@ -1,12 +1,10 @@
-SUBROUTINE PRLE1(KM,PLEPO,PLPBUF)
+SUBROUTINE PRLE1(KM,PLEPO)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGNH    ,NSMAX    ,NTMAX    ,NLEI3    ,NLEI4
-USE YOMCT0   , ONLY : LIOLPOL
 USE YOMLEG   , ONLY : RPNM     ,NPMS
-USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NIOBFLP
 USE YOMGEM   , ONLY : NDGLU
 
 #ifdef DOC
@@ -25,7 +23,6 @@ USE YOMGEM   , ONLY : NDGLU
 !        Explicit arguments :  KM - zonal wavenumber
 !        -------------------   PLEPO - Legendre polonomial for zonal
 !                                      wavenumber KM
-!                              PLPBUF - IO buffer
 
 !        Implicit arguments :  Common YOMLEG
 !        --------------------
@@ -33,8 +30,8 @@ USE YOMGEM   , ONLY : NDGLU
 !     Method.
 !     -------
 
-!     Externals.   MIOREAD - read routine from MIO package
-!     ----------   MIODONE - MIO package
+!     Externals.  
+!     ----------  
 
 !     Reference.
 !     ----------
@@ -63,7 +60,6 @@ INTEGER_M, EXTERNAL :: MIODONE
 
 INTEGER_M, INTENT(IN) :: KM
 REAL_B, INTENT(OUT) :: PLEPO(0:NLEI3,NLEI4)
-REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBUF, IC, ICOUNT, ILEN, IREC, ISL, JGL, JN
@@ -76,37 +72,11 @@ INTEGER_M :: IBUF, IC, ICOUNT, ILEN, IREC, ISL, JGL, JN
 
 ISL = MAX(NDGNH-NDGLU(KM)+1,1)
 
-IF (.NOT.LIOLPOL) THEN
-
-  DO JN=1,NSMAX-KM+2
-    DO JGL=ISL,NDGNH
-      PLEPO(JGL,JN) = RPNM(JGL,NPMS(KM)+JN)
-    ENDDO
+DO JN=1,NSMAX-KM+2
+  DO JGL=ISL,NDGNH
+    PLEPO(JGL,JN) = RPNM(JGL,NPMS(KM)+JN)
   ENDDO
-
-
-!     ------------------------------------------------------------------
-
-!*       2.       READ LEGENDRE POLONOMIALS.
-!                 --------------------------
-
-ELSE
-  ILEN = 0
-  IBUF = 0
-  IREC = KM+1
-  CALL MIOREAD(NIOLPOL,IREC,ILEN,IBUF,'WAIT')
-
-!*       2.1      COPY INTO WORK SPACE.
-
-  IC = (NTMAX-NSMAX)*(NDGNH-ISL+1)
-  DO JN=1,NSMAX-KM+2
-    DO JGL=ISL,NDGNH
-      IC = IC+1
-      PLEPO(JGL,JN) = PLPBUF(IC,IBUF)
-    ENDDO
-  ENDDO
-  ICOUNT = MIODONE(NIOLPOL,IREC)
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 

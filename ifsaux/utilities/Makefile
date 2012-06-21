@@ -8,7 +8,7 @@ expand21.F pack21.F
 
 CSOURCE	=\
 gethwm.c util_ccode.c util_iobuf.c util_numprod.c util_stat.c \
-rsort32.c util_filehandler.c
+rsort32.c util_filehandler.c addrdiff.c
 
 FOBJECTS	=	$(FSOURCE:.F=.o)
 COBJECTS	=	$(CSOURCE:.c=.o)
@@ -17,8 +17,11 @@ COBJECTS	=	$(CSOURCE:.c=.o)
 .SUFFIXES:
 .SUFFIXES:	.o .F .c
 
+.c.o :
+	$(CC) $(CCFLAGS) $(CP_OPT) $<
+
 .F.o :
-	$(FC) $(CP_OPT) $(FFLAGS) $*.F
+	$(FC) $(CP_OPT) $(FFLAGS) $<
 
 OBJLIB	=	libutilities.a
 
@@ -31,4 +34,5 @@ $(OBJLIB):	$(FOBJECTS) $(COBJECTS)
 all:	$(FOBJECTS) $(COBJECTS)
 
 clean:
-	 \rm -f $(OBJECTS)
+	 \rm -f $(FOBJECTS)
+	 \rm -f $(COBJECTS)

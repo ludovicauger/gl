@@ -246,8 +246,9 @@ USE YOMMP    , ONLY : NSLCORE
 
 !     Modifications.
 !     --------------
-!        Original : 99/07/12
-!        Modifications:
+!      Original : 99/07/12
+!      Modified 00-06-12 by C. Temperton: Bugfixes related to vertical
+!                                         bounding of medium point.
 !     ------------------------------------------------------------------
 #endif
 
@@ -307,10 +308,10 @@ REAL_B,INTENT(IN) ::  PCL05 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
@@ -503,7 +504,13 @@ DO JITER=1,KITER
         PWF(JROF,JLEV)=PWRL(JROF,JLEV)
         ZLEVO5=PVETAF(JLEV)-PDT*PWRL5(JROF,JLEV)
         ZLEVO=-PDT*PWRL(JROF,JLEV)
-        ZLEVO5=MIN(ZLEVB,MAX(ZLEVT,ZLEVO5))
+        IF (ZLEVO5 <= ZLEVT) THEN
+          ZLEVO5=ZLEVT
+          ZLEVO=_ZERO_
+        ELSEIF (ZLEVO5 >= ZLEVB) THEN
+          ZLEVO5=ZLEVB
+          ZLEVO=_ZERO_
+        ENDIF
         IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
           PLEV5(JROF,JLEV)=ZLEVO5
           PLEV(JROF,JLEV)=ZLEVO
@@ -588,7 +595,13 @@ DO JITER=1,KITER
 
         ZLEVO5=PVETAF(JLEV)-PDT*PWF5(JROF,JLEV)
         ZLEVO=-PDT*PWF(JROF,JLEV)
-        ZLEVO5=MIN(ZLEVB,MAX(ZLEVT,ZLEVO5))
+        IF (ZLEVO5 <= ZLEVT) THEN
+          ZLEVO5=ZLEVT
+          ZLEVO=_ZERO_
+        ELSEIF (ZLEVO5 >= ZLEVB) THEN
+          ZLEVO5=ZLEVB
+          ZLEVO=_ZERO_
+        ENDIF
         IF((LDSETTLS.OR.LDELTRA).AND.(JITER /= KITER)) THEN
           PLEV5(JROF,JLEV)=ZLEVO5
           PLEV(JROF,JLEV)=ZLEVO

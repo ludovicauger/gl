@@ -44,17 +44,20 @@ IOgetattr(IOstuff *iostuff)
     if (ioassign_start) {
       int i = 0;
       Ioassign *p = ioassign_start;
+      char *env = NULL;
       
       while ( p ) {
 	int nproc = 0;
-	char *env = IOresolve_env(p->filename);
+	env = IOresolve_env(p->filename);
 
 	if (IOstrequ(env,p->maxproc,iostuff->logical_name,&nproc)) {
 	  int j;
 
 	  FREE(env);
 	  env = (nproc > 0) ? IOstrdup_fmt(p->aliasname, nproc) : STRDUP(p->aliasname);
+
 	  iostuff->leading_part = IOresolve_env(env);
+	  FREE(env);
 	  
 	  if (mrfs) {
 	    char *lp = iostuff->leading_part;
@@ -105,7 +108,8 @@ IOgetattr(IOstuff *iostuff)
 	    pbin->writebuf.len = p->writebufsize;
 	    pbin->prealloc = p->prealloc;
 	    pbin->extent   = p->extent;
-	    pbin->pipecmd = p->pipecmd ? STRDUP(p->pipecmd) : NULL;
+	    /* pbin->pipecmd = p->pipecmd ? STRDUP(p->pipecmd) : NULL; */
+	    pbin->pipecmd = p->pipecmd ? IOresolve_env(p->pipecmd) : NULL;
 	    /* A safety measure to disallow simultaneous internal & external packing */
 	    if (pbin->pipecmd) iostuff->packmethod = 0; 
 	  }
@@ -115,9 +119,12 @@ IOgetattr(IOstuff *iostuff)
 	} /* if (IOstrequ(p->filename,iostuff->logical_name,&nproc) */
 
 	FREE(env);
+
 	p = p->next;
 	i++;
       } /* while ( p ) */
+
+      FREE(env);
     } /* if (ioassign_start) */
 
   } /* if (rc == 0) */

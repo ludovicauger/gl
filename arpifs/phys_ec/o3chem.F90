@@ -82,6 +82,8 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !    ----------------
 !         99-10-21, E. Holm : Added heterogeneous chemistry parameterization
 !                             and use photochemistry in sunlight only
+!         2000-05-08, A. Dethof: Fix bug in heterogeneous chemistry 
+!                                parameterization
 !-----------------------------------------------------------------------
 
 
@@ -90,7 +92,6 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 USE YOMCST   , ONLY : RG,RPI
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RDECLI
-
 
 IMPLICIT NONE
 
@@ -136,19 +137,19 @@ DO JLON=KIDIA,KFDIA
     ZLIGHT(JLON)=_HALF_+SIGN(_HALF_,PMU0(JLON)-ZEPS)
   ELSE
     ZLIGHT(JLON)=(_HALF_+SIGN(_HALF_,PMU0(JLON)-ZEPS))&
-   &             /(_ONE_-ACOS(ZTANLAT)/RPI)
+   &             /MAX((_ONE_-ACOS(ZTANLAT)/RPI),_HALF_)
   ENDIF
 ENDDO
 ZFRAC=0.1_JPRB
-ZLAT=SIN(50._JPRB)
+ZLAT=SIN(50._JPRB*RPI/180._JPRB)
 ZTEMP=195._JPRB
 ZRATE=3.3E-7_JPRB
 ZHET(:,:)=_ZERO_
 DO JLEV=1,KLEV
   DO JLON=KIDIA,KFDIA
     ZHET(JLON,JLEV)=ZRATE*(_HALF_+SIGN(_HALF_,ZTEMP-PT(JLON,JLEV)))&
-   &                     *(_HALF_+SIGN(_HALF_,ZFRAC-PA(JLON,JLEV)))&
-   &                     *(_HALF_+SIGN(_HALF_, ZLAT-PGEMU(JLON)))
+   &                     *(_HALF_+SIGN(_HALF_,PA(JLON,JLEV)-ZFRAC))&
+   &                     *(_HALF_+SIGN(_HALF_,ABS(PGEMU(JLON))-ZLAT))
   ENDDO
 ENDDO
 !    COMPUTATION OF UPPER HALF-LAYER DEPTH FOR THE WHOLE ATMOSPHERIC COLUMN

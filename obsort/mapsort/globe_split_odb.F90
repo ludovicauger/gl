@@ -1,0 +1,360 @@
+SUBROUTINE globe_split_odb(log_io,&
+     &min_obstype_used, max_obstype_used,&
+     &obs, number_of_obs,&
+     &split_box, number_of_obs_per_box, &
+     &box_weight)
+
+#include "tsmbkind.h"
+
+USE parconst, ONLY : ONE_MILLION,NW_LAT, NW_LON, SE_LAT, SE_LON
+USE yomkeys, ONLY : JP_KEY_DEST_PROC, &
+                    &JP_KEY_LON, JP_KEY_LAT, jp_key_seqno, &
+                    &jp_key_wt
+USE yomparallel, ONLY : COLLECT_NODE, myproc
+USE yomstdin, ONLY    : CLUSTER_CHECK
+USE yomwt, ONLY       : LWTREMAP
+USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
+USE ecsort   , ONLY : keysort
+
+
+IMPLICIT NONE
+
+
+!... ODB version on 25-Aug-1999
+
+
+
+INTEGER_M, intent(in)    :: log_io
+INTEGER_M, intent(in)    :: min_obstype_used, max_obstype_used
+INTEGER_M, intent(in)    :: number_of_obs
+INTEGER_M, intent(inout) :: obs(:, 0:)
+INTEGER_M, intent(out)   :: split_box(4, vnprocA, vnprocB)
+INTEGER_M, intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
+REAL_B,    intent(out)   :: box_weight(vnprocA, vnprocB)
+
+
+! === END OF INTERFACE BLOCK ===
+INTERFACE
+#include "merge_clusters_odb.h"
+END INTERFACE
+
+INTEGER_M :: error_code, i, j, k, kk
+INTEGER_M :: dest_proc, key, k_obs, nobs
+REAL_B :: winc, wsum
+REAL_B :: wstripA, wstripB
+REAL_B :: wtotalA, wtotalB(vnprocA)
+INTEGER_M :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
+INTEGER_M :: break_even(vnproc)
+INTEGER_M, allocatable :: obstmp(:,:)
+INTEGER_M :: next_proc(vnproc)
+INTEGER_M :: mkey(3)
+
+
+!**   A schematic concept of the"split_box":
+
+!     1) Determines the N/W & S/E (LAT,LON)-corners of the sorting boxes.
+!     2) One box per (destination) processor.
+!     3) Global origin (i.e. N/W corner of processor (1,1)) at 
+!        North Pole & Greenwich. Coincides with //-IFS definition.
+!     4) LAT and LON values temporarely reset to start from
+!        (0,0) to span over the range of [0..180] x [0..360],
+!        respectively.
+
+! (NW_lat, NW_lon)
+!     x - - - - - - - - - - - - - - - - - - - - - - - - x 
+!     |                                                 |
+!     |                                                 |
+!     |                                                 |
+!     |                                                 |
+!     |                                                 |
+!     |                A split box                      |
+!     |                                                 |
+!     |                                                 |
+!     |                                                 |
+!     |                                                 |
+!     |                                                 |
+!     x - - - - - - - - - - - - - - - - - - - - - - - - x 
+!                                                (SE_lat, SE_lon)
+
+
+!if (myproc == 1) then
+!  write(log_io,'(1x,a,2i5)')&
+!    &'GLOBE_SPLIT_ODB: Geographical sorting: vnprocA & vnprocB = ',&
+!    &vnprocA, vnprocB
+!endif
+!
+!if (min_obstype_used == max_obstype_used) then
+!  write(log_io,'(1x,a,i12)')&
+!   &'             Observation type in concern = ',min_obstype_used
+!else
+!  write(log_io,'(1x,a,i12,a,i12)')&
+!   &'             Observation type range from ',&
+!   &min_obstype_used,' to ',max_obstype_used
+!endif
+
+
+!**   Setup some total quantities first
+
+
+split_box(:,:,:) = 0
+number_of_obs_per_box(:,:) = 0
+box_weight(:,:)  = 0
+
+nobsA = number_of_obs
+wtotalA = 0
+do k=1,nobsA
+  winc = obs(k, jp_key_wt)
+  wtotalA = wtotalA + winc
+enddo
+
+!if (myproc == 1) &
+!  &write(log_io,'(1x,a,f15.2)')'             Total weight (wtotalA) = ',wtotalA
+
+
+!**   If some node is going to get all data anyway, why bother
+!     to go through all that burden below!
+
+
+if (COLLECT_NODE > 0) then
+  dest_proc = COLLECT_NODE
+  i = mod(dest_proc-1,vnprocA) + 1
+  j = (dest_proc-1)/vnprocA + 1
+  split_box(NW_lat,i,j) = 0
+  split_box(NW_lon,i,j) = 0
+  split_box(SE_lat,i,j) = 180*one_million
+  split_box(SE_lon,i,j) = 360*one_million
+  number_of_obs_per_box(i,j) = number_of_obs
+  box_weight(i,j) = wtotalA
+
+  do k=1,number_of_obs
+    obs(k,jp_key_dest_proc) = dest_proc
+  enddo
+
+  return
+endif
+
+
+!***  Split with respect to the LAT-direction (vnprocA)
+
+
+mkey(1)=jp_key_lat
+mkey(2)=jp_key_lon
+mkey(3)=jp_key_seqno
+mkey(1:3) = mkey(1:3) + 1 ! Account for the zeroth column
+CALL keysort(error_code, obs, nobsA,multikey=mkey(1:3), transposed=.FALSE.)
+
+!      if (vnprocA > 1) then
+!         key=jp_key_lat
+!         CALL keysort(error_code, obs, nobsA,
+!     $                key=key, transposed=.FALSE.)
+!      endif
+
+i = 1
+split_box(NW_lat, i, 1) = 0
+wstripA = wtotalA/vnprocA
+
+nobsB(:)   = 0
+wtotalB(:) = 0
+
+break_even(:) = 0
+wsum = 0
+do kk=1,nobsA
+  k = kk
+
+  winc = obs(k, jp_key_wt)
+  wsum = wsum + winc
+
+  if (wsum > i * wstripA .and. i < vnprocA) then
+    break_even(i) = k - 1
+    i = i + 1
+    split_box(NW_lat, i, 1) = obs(k, jp_key_lat)
+  endif
+
+  nobsB(i)   = nobsB(i) + 1
+  wtotalB(i) = wtotalB(i) + winc
+enddo
+break_even(vnprocA) = nobsA
+
+
+!**   Merge observations to belong to the same latitude band
+!     where the observation at the break_even -position belongs.
+!     Since the match is almost exact, we don't change the actual
+!     split_box dimensions.
+!     Furthermore, weights are not adjusted.
+
+
+if ( CLUSTER_CHECK .and. vnprocA > 1.and. nobsA > 0 ) then
+  key = jp_key_lat
+  CALL merge_clusters_odb(&
+   &'latitude',&
+   &log_io, key, vnprocA, -1,&
+   &obs, break_even, &
+   &nobsB)
+endif
+
+
+
+do i=1,vnprocA-1
+  split_box(SE_lat,i,1) = split_box(NW_lat,i+1,1)
+enddo
+split_box(SE_lat,vnprocA,1) = 180*one_million
+
+do j=2,vnprocB
+  do i=1,vnprocA
+    split_box(NW_lat,i,j) = split_box(NW_lat,i,1)
+    split_box(SE_lat,i,j) = split_box(SE_lat,i,1)
+  enddo
+enddo
+
+
+!**   Continue with the LON-direction (vnprocB); one LAT-strip at a time
+
+
+number_of_obs_per_box(:,:) = 0
+
+k_obs = 0
+do i=1,vnprocA
+  if (vnprocB > 1) then
+    key=jp_key_lon+1   ! Account for the zeroth column
+    CALL keysort(error_code, obs(k_obs+1:k_obs+nobsB(i),:),&
+     &nobsB(i), &
+     &key=key, &
+     &transposed=.FALSE.)
+  endif
+
+  wstripB = wtotalB(i)/vnprocB
+
+  split_box(NW_lon,i,1) = 0
+
+!#ifndef VPP
+!  write(log_io,'(1x,a,1x,i4,1x,f15.2,1x,i12,1x,f15.2)')&
+!   &'>>> i, wtotalB(i), nobsB(i), wstripB =',&
+!   &i, wtotalB(i), nobsB(i), wstripB
+!#endif
+
+  nobsB_per_lon_box(:) = 0
+  break_even(:) = 0
+  wsum = 0
+  j = 1
+  dest_proc  = (j-1)*vnprocA + i
+
+  do kk=1,nobsB(i)
+    k = kk + k_obs
+
+    winc = obs(k, jp_key_wt)
+    wsum = wsum + winc
+
+    if (wsum > j * wstripB .and. j < vnprocB) then
+      break_even(j) = k - 1
+      j = j + 1
+      split_box(NW_lon, i, j) = obs(k, jp_key_lon)
+      dest_proc  = (j-1)*vnprocA + i
+    endif
+
+    obs(k,jp_key_dest_proc) = dest_proc
+ 
+    nobsB_per_lon_box(j)       = nobsB_per_lon_box(j) + 1
+!--         number_of_obs_per_box(i,j) = number_of_obs_per_box(i,j) + 1
+    box_weight(i,j)            = box_weight(i,j) + winc
+  enddo
+  break_even(vnprocB) = k_obs+nobsB(i)
+
+
+!**   Merge observations to belong to the same longitude box
+!     where the observation at the break_even -position belongs.
+!     Since the match is almost exact, we don't change the actual
+!     split_box dimensions.
+!     Furthermore, weights are not adjusted.
+
+
+  if ( CLUSTER_CHECK .and. vnprocB > 1.and.nobsB(i) > 0 ) then
+    key = jp_key_lon
+    CALL merge_clusters_odb(&
+     &'longitude',&
+     &log_io, key, vnprocB, jp_key_dest_proc,&
+     &obs, break_even,&
+     &nobsB_per_lon_box)
+  endif
+
+
+
+  do j=1,vnprocB
+    number_of_obs_per_box(i,j) = nobsB_per_lon_box(j)
+  enddo
+
+  k_obs = k_obs + nobsB(i)
+enddo
+
+do i=1,vnprocA
+  do j=1,vnprocB-1
+    split_box(SE_lon,i,j) = split_box(NW_lon,i,j+1)
+  enddo
+  split_box(SE_lon, i, vnprocB) = 360*one_million
+enddo
+
+
+!**   Re-map observations with modulo-VNPROC basis if requested
+
+
+if (number_of_obs > 1 .and. LWTREMAP .and. .not.(COLLECT_NODE > 0)) then
+  if (myproc == 1) write(log_io,*)'GLOBE_SPLIT_ODB: Re-mapping observations ...'
+
+  allocate(obstmp(number_of_obs,3))
+
+  do k=1,number_of_obs
+    obstmp(k,1) = k
+    obstmp(k,2) = obs(k,jp_key_dest_proc)
+    obstmp(k,3) = obs(k,jp_key_seqno)
+  enddo
+
+  do k=1,number_of_obs
+    dest_proc = obstmp(k,2)
+    i = mod(dest_proc-1,vnprocA) + 1
+    j = (dest_proc-1)/vnprocA + 1
+    number_of_obs_per_box(i,j) = number_of_obs_per_box(i,j) - 1
+  enddo
+
+  key=3
+  CALL keysort(error_code, obstmp, number_of_obs,key=key)
+
+  do kk=1,vnproc
+    next_proc(kk) = kk
+  enddo
+
+  do k=1,number_of_obs
+    kk = obstmp(k,2)
+    dest_proc = next_proc(kk)
+    obstmp(k,2) = dest_proc
+    next_proc(kk) = mod(next_proc(kk), vnproc) + 1
+  enddo
+
+!OCL NOVREC
+  do kk=1,number_of_obs
+    k = obstmp(kk,1)
+    dest_proc = obstmp(kk,2)
+    obs(k,jp_key_dest_proc) = dest_proc
+  enddo
+
+  do kk=1,number_of_obs
+    dest_proc = obstmp(kk,2)
+    i = mod(dest_proc-1,vnprocA) + 1
+    j = (dest_proc-1)/vnprocA + 1
+    number_of_obs_per_box(i,j) = number_of_obs_per_box(i,j) + 1
+  enddo
+
+  deallocate(obstmp)
+endif
+
+
+!**   Check for an error
+
+
+nobs = sum(number_of_obs_per_box(:,:))
+if (nobs /= number_of_obs) then
+  write(log_io,*)'*** Error in GLOBE_SPLIT_ODB: Some obs. are missing'
+  write(log_io,*)'# of obs. should be =',number_of_obs
+  write(log_io,*)'    Splitting gives =',nobs
+  call endrun
+endif
+
+END SUBROUTINE globe_split_odb

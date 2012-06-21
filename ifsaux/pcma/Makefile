@@ -59,7 +59,7 @@ $(OBJLIB): $(OBJS)
 # Rules
 
 .c.o:
-	$(CC) -c $(CCFLAGS) $<
+	$(CC) -c $(CCFLAGS) $(CP_OPT) $<
 
 # Dependencies
 
@@ -75,3 +75,7 @@ pcma_7.o:	pcma_7.c pcma.h pcma_extern.h
 pcma_8.o:	pcma_8.c pcma.h pcma_extern.h
 pcma_9.o:	pcma_9.c pcma.h pcma_extern.h
 upcma.o:	upcma.c pcma.h pcma_extern.h
+
+clean:
+	-rm -f *.o
+	-rm -f *.a

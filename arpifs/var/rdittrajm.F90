@@ -29,7 +29,7 @@ SUBROUTINE RDITTRAJM(KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !     -------
 
 !     Externals. EMPTB - interface to packing routines
-!     ---------- MIOREAD - read routine from MIO package
+!     ---------- 
 
 !     Reference.
 !     ----------
@@ -50,7 +50,7 @@ SUBROUTINE RDITTRAJM(KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA
 USE YOMSC2   , ONLY : NSLBR
 USE YOMTIT   , ONLY : NLENIT15B,TRAJIT   ,NSTAIT15B
-USE YOMIOP   , ONLY : NIOGP95  ,NPCKFT95 ,NEXPBT95
+USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 
 
 IMPLICIT NONE

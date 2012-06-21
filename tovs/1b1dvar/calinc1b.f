@@ -42,6 +42,8 @@ C
 C EXTERNALS.
 C ----------
 C       DMPROD- matrix manipulation routine               
+C       DPOTRF/SPOTRF - Choleski decompose (LAPACK)
+C       DPOTRS/SPOTRS - Back-substitution  (LAPACK)
 C
 C AUTHOR.
 C -------
@@ -60,6 +62,9 @@ C
      * W1(LNPF,NCHAN),W2(NCHAN,NCHAN),
 CEA  * W3(LNPF,NCHAN),WK1(NCHAN),WK2(NCHAN),
      * DRADN(NCHAN),DPFN(LNPF),DPFN2(LNPF) 
+
+      DOUBLE_PRECISION :: DL_DOUBLE
+      REAL    :: Z_REAL
 C
 C      Initialize work arrays
 C      ----------------------
@@ -121,9 +126,18 @@ C
 C      Solve for W2-1 . DRAD, result in DRAD
 C      ---------------------------------------
        INFO=0
-       CALL F07FDF('L',NCHAN,W2,NCHAN,INFO)
+       IF (KIND(DL_DOUBLE) == KIND(Z_REAL)) THEN
+         CALL DPOTRF('L',NCHAN,W2,NCHAN,INFO)
+       ELSE
+         CALL SPOTRF('L',NCHAN,W2,NCHAN,INFO)
+       ENDIF
        IF(INFO.NE.0) STOP 'CALINC: CHOLESKI ERROR'
-       CALL F07FEF('L',NCHAN,1,W2,NCHAN,DRAD,NCHAN,INFO)
+
+       IF (KIND(DL_DOUBLE) == KIND(Z_REAL)) THEN
+         CALL DPOTRS('L',NCHAN,1,W2,NCHAN,DRAD,NCHAN,INFO)
+       ELSE
+         CALL SPOTRS('L',NCHAN,1,W2,NCHAN,DRAD,NCHAN,INFO)
+       ENDIF
        IF(INFO.NE.0) STOP 'CALINC: INVERSION ERROR'
 C
 C      DPFN2=W1 . [W2-1 . (YM-Y(X(N))-XK.(XB-X(N))] = W1 . DRAD

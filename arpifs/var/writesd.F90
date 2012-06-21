@@ -50,12 +50,11 @@ USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMOP    , ONLY : NFDBREF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN ,LBGM
+USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,&
+USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
-            &NANEVARS ,ANEBUF   ,NSTAANEB ,NANEBRAD ,NANEBTCW ,&
+            &NANEVARS ,ANEBUF   ,NANEBRAD ,NANEBTCW ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
             &NANERADS ,NANERADL
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
@@ -215,9 +214,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
         istc=1
         iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-         &NLENANEB,NSTAANEB(ipct),jkglo,&
-         &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+        call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
         do jkg=jkglo-1+istc,jkglo-1+iendc
           ikl = jkg-jkglo+1
           zsigl(jkg) = sqrt(max(_ZERO_,zane(ikl,jlev+ioff)))
@@ -233,9 +230,7 @@ VARIABLE_LOOP : do jvar=1,JPVARS
           ipct    = jjpct
           istc    = NCIST(istrow)
           iendc   = NCIEND(iendrow)
-          call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-           &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-           &istc,iendc,NPCKFANE,NEXPBANE,zane)
+          call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
           do jlat=istrow,iendrow
             ilon=NLOEN(jlat)
             irof=NSTABUF(jlat)

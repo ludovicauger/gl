@@ -3,7 +3,10 @@ SUBROUTINE RRTM_RTRN1A_140GP (KLEV)
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 !     Speed-up by D.Salmond, ECMWF, 9907
 !     Bug-fix by M.J. Iacono, AER, Inc., 9911
-!     Bug-fix by JJMorcrette, ECMWF, 991209 
+!     Bug-fix by JJMorcrette, ECMWF, 991209 (RAT1, RAT2 initialization)
+!     Speed-up by D. Salmond, ECMWF, 9912
+!     Bug-fix by JJMorcrette, ECMWF, 0005 (extrapolation T<160K)
+!     Speed-up by D. Salmond, ECMWF, 000515
 
 !-* This program calculates the upward fluxes, downward fluxes,
 !   and heating rates for an arbitrary atmosphere.  The input to
@@ -51,7 +54,9 @@ INTEGER_M :: INDLAY(JPLAY),INDLEV(0:JPLAY)
 REAL_B :: BBU1(JPGPT*JPLAY),BBUTOT1(JPGPT*JPLAY)
 REAL_B :: TLAYFRAC(JPLAY),TLEVFRAC(0:JPLAY)
 REAL_B :: BGLEV(JPGPT)
-REAL_B :: PLVL(JPBAND+1,0:JPLAY),PLAY(JPBAND+1,0:JPLAY),WTNUM(3)
+!-- DS_000515
+REAL_B :: PLVL(0:JPLAY,JPBAND+1),PLAY(0:JPLAY,JPBAND+1),WTNUM(3)
+!-- DS_000515
 REAL_B :: ODCLD(JPBAND,JPLAY),EFCLFR1(JPBAND,JPLAY)
 REAL_B :: ODCLDNW(JPGPT,JPLAY)
 REAL_B :: SEMIS(JPGPT),RADUEMIT(JPGPT)
@@ -59,13 +64,16 @@ REAL_B :: SEMIS(JPGPT),RADUEMIT(JPGPT)
 REAL_B :: RADCLRU1(JPGPT) ,RADCLRD1(JPGPT)
 REAL_B :: RADLU1(JPGPT)   ,RADLD1(JPGPT)
 REAL_B :: ABSCLD1(JPBAND,JPLAY)
-REAL_B :: TRNCLD(JPBAND+1,JPLAY)
+!-- DS_000515
+REAL_B :: TRNCLD(JPLAY,JPBAND+1)
+!-- DS_000515
 REAL_B :: ABSCLDNW(JPGPT,JPLAY)
 REAL_B :: ATOT1(JPGPT*JPLAY)
 
 REAL_B :: SURFEMIS(JPBAND),PLNKEMIT(JPBAND)
 
-!******
+! dimension of arrays required for cloud overlap calculations
+
 REAL_B :: clrradu(jpgpt),cldradu(jpgpt),oldcld(jpgpt)
 REAL_B :: oldclr(jpgpt),rad(jpgpt),faccld1(jplay+1),faccld2(jplay+1)
 REAL_B :: facclr1(jplay+1),facclr2(jplay+1)
@@ -75,6 +83,7 @@ REAL_B :: facclr2d(0:jplay),faccmb1d(0:jplay),faccmb2d(0:jplay)
 REAL_B :: clrradd(jpgpt),cldradd(jpgpt)
 INTEGER_M :: istcld(jplay+1),istcldd(0:jplay)
 !******
+
 REAL_B :: ZPLVL(JPGPT+1,JPLAY)  ,ZPLAY(JPGPT+1,JPLAY)
 REAL_B :: ZTRNCLD(JPGPT+1,JPLAY),ZTAUCLD(JPGPT+1,JPLAY)
 
@@ -88,33 +97,116 @@ REAL_B :: BBD, BBDTOT, BGLAY, CLDSRC, DBDTLAY, DBDTLEV,&
           &RADCLU, RADD, RADMOD, RADU, RAT1, RAT2, SUMPL, &
           &SUMPLEM, TBNDFRAC, TRNS, TTOT, URAD1, URADCL1
 
-!******
-
+!--------------------------------------------------------------------------
+! Input
+!  JPLAY                 ! Maximum number of model layers
+!  JPGPT                 ! Total number of g-point subintervals
+!  JPBAND                ! Number of longwave spectral bands
+!  SECANG                ! Diffusivity angle
+!  WTNUM                 ! Weight for radiance to flux conversion
+!  KLEV                  ! Number of model layers
+!  PAVEL(JPLAY)          ! Mid-layer pressures (hPa)
+!  PZ(0:JPLAY)           ! Interface pressures (hPa)
+!  TAVEL(JPLAY)          ! Mid-layer temperatures (K)
+!  TZ(0:JPLAY)           ! Interface temperatures (K)
+!  TBOUND                ! Surface temperature
+!  CLDFRAC(JPLAY)        ! Layer cloud fraction
+!  TAUCLD(JPLAY,JPBAND)  ! Layer cloud optical thickness
+!  ITR
+!  PFRAC(JPGPT,JPLAY)    ! Planck function fractions
+!  ICLDLYR(JPLAY)        ! Flag for cloudy layers
+!  ICLD                  ! Flag for cloudy column
+!  IREFLECT              ! Flag for specular reflection
+!  SEMISS(JPBAND)        ! Surface spectral emissivity
+!  BPADE                 ! Pade constant
+!  OD                    ! Clear-sky optical thickness
+!  TAUSF1                ! 
+!  ABSS1                 !  
+!
+! Local
+!  ABSS(JPGPT*JPLAY)     !
+!  ABSCLD(JPLAY)         !
+!  ATOT(JPGPT*JPLAY)     !
+!  ODCLR(JPGPT,JPLAY)    ! 
+!  ODCLD(JPBAND,JPLAY)   !
+!  EFCLFR1(JPBAND,JPLAY) ! Effective cloud fraction
+!  RADLU(JPGPT)          ! Upward radiance
+!  URAD                  ! Spectrally summed upward radiance
+!  RADCLRU(JPGPT)        ! Clear-sky upward radiance
+!  CLRURAD               ! Spectrally summed clear-sky upward radiance
+!  RADLD(JPGPT)          ! Downward radiance
+!  DRAD                  ! Spectrally summed downward radiance
+!  RADCLRD(JPGPT)        ! Clear-sky downward radiance
+!  CLRDRAD               ! Spectrally summed clear-sky downward radiance
+!
+! Output
+!  TOTUFLUX(0:JPLAY)     ! Upward longwave flux
+!  TOTDFLUX(0:JPLAY)     ! Downward longwave flux
+!  TOTUFLUC(0:JPLAY)     ! Clear-sky upward longwave flux
+!  TOTDFLUC(0:JPLAY)     ! Clear-sky downward longwave flux
+!
+! Maximum/Random cloud overlap variables
+! for upward radiaitve transfer
+!  FACCLR2  fraction of clear radiance from previous layer that needs to 
+!           be switched to cloudy stream
+!  FACCLR1  fraction of the radiance that had been switched in the previous
+!           layer from cloudy to clear that needs to be switched back to
+!           cloudy in the current layer
+!  FACCLD2  fraction of cloudy radiance from previous layer that needs to 
+!           be switched to clear stream
+!           be switched to cloudy stream
+!  FACCLD1  fraction of the radiance that had been switched in the previous
+!           layer from clear to cloudy that needs to be switched back to
+!           clear in the current layer
+! for downward radiaitve transfer
+!  FACCLR2D fraction of clear radiance from previous layer that needs to 
+!           be switched to cloudy stream
+!  FACCLR1D fraction of the radiance that had been switched in the previous
+!           layer from cloudy to clear that needs to be switched back to
+!           cloudy in the current layer
+!  FACCLD2D fraction of cloudy radiance from previous layer that needs to 
+!           be switched to clear stream
+!           be switched to cloudy stream
+!  FACCLD1D fraction of the radiance that had been switched in the previous
+!           layer from clear to cloudy that needs to be switched back to
+!           clear in the current layer
+!
+!--------------------------------------------------------------------------
 
 WTNUM(1)=_HALF_
 WTNUM(2)=_ZERO_
 WTNUM(3)=_ZERO_
 
-IF (TBOUND < 339._JPRB) THEN
+!-start JJM_000511
+IF (TBOUND < 339._JPRB .AND. TBOUND >= 160._JPRB ) THEN
   INDBOUND = TBOUND - 159._JPRB
   TBNDFRAC = TBOUND - INT(TBOUND)
-ELSE
+ELSE IF (TBOUND >= 339._JPRB ) THEN
   INDBOUND = 180
   TBNDFRAC = TBOUND - 339._JPRB
+ELSE IF (TBOUND < 160._JPRB ) THEN
+  INDBOUND = 1
+  TBNDFRAC = TBOUND - 160._JPRB
 ENDIF  
+!-end JJM_000511
   
 DO LAY = 0, KLEV
   TOTUFLUC(LAY) = _ZERO_
   TOTDFLUC(LAY) = _ZERO_
   TOTUFLUX(LAY) = _ZERO_
   TOTDFLUX(LAY) = _ZERO_
-  IF (TZ(LAY) < 339._JPRB) THEN
+!-start JJM_000511
+  IF (TZ(LAY) < 339._JPRB .AND. TZ(LAY) >= 160._JPRB ) THEN
     INDLEV(LAY) = TZ(LAY) - 159._JPRB
     TLEVFRAC(LAY) = TZ(LAY) - INT(TZ(LAY))
-  ELSE
+  ELSE IF (TZ(LAY) >= 339._JPRB ) THEN
     INDLEV(LAY) = 180
     TLEVFRAC(LAY) = TZ(LAY) - 339._JPRB
+  ELSE IF (TZ(LAY) < 160._JPRB ) THEN
+    INDLEV(LAY) = 1
+    TLEVFRAC(LAY) = TZ(LAY) - 160._JPRB
   ENDIF    
+!-end JJM_000511
 ENDDO
 
 !_start_jjm 991209
@@ -143,15 +235,30 @@ SUMPLEM = _ZERO_
 
 ISTCLD(1) = 1
 ISTCLDD(KLEV) = 1
+
+DO LEV = 1, KLEV
+!-- DS_000515
+!-start JJM_000511
+  IF (TAVEL(LEV) < 339._JPRB .AND. TAVEL(LEV) >= 160._JPRB ) THEN
+    INDLAY(LEV) = TAVEL(LEV) - 159._JPRB
+    TLAYFRAC(LEV) = TAVEL(LEV) - INT(TAVEL(LEV))
+  ELSE IF (TAVEL(LEV) >= 339._JPRB ) THEN
+    INDLAY(LEV) = 180
+    TLAYFRAC(LEV) = TAVEL(LEV) - 339._JPRB
+  ELSE IF (TAVEL(LEV) < 160._JPRB ) THEN
+    INDLAY(LEV) = 1
+    TLAYFRAC(LEV) = TAVEL(LEV) - 160._JPRB
+  ENDIF  
+!-end JJM_000511
+END DO
+!-- DS_000515
+
+!-- DS_000515
+!OCL SCALAR
+
 DO LEV = 1, KLEV
   IF (ICLDLYR(LEV) == 1) THEN
-    IF (TAVEL(LEV) < 339._JPRB) THEN
-      INDLAY(LEV) = TAVEL(LEV) - 159._JPRB
-      TLAYFRAC(LEV) = TAVEL(LEV) - INT(TAVEL(LEV))
-    ELSE
-      INDLAY(LEV) = 180
-      TLAYFRAC(LEV) = TAVEL(LEV) - 339._JPRB
-    ENDIF  
+
 !mji    
     ISTCLD(LEV+1) = 0
     IF (LEV  ==  KLEV) THEN
@@ -159,8 +266,9 @@ DO LEV = 1, KLEV
       FACCLD2(LEV+1) = _ZERO_
       FACCLR1(LEV+1) = _ZERO_
       FACCLR2(LEV+1) = _ZERO_
-      FACCMB1(LEV+1) = _ZERO_
-      FACCMB2(LEV+1) = _ZERO_
+!-- DS_000515      
+!      FACCMB1(LEV+1) = _ZERO_
+!      FACCMB2(LEV+1) = _ZERO_
 !mji      ISTCLD(LEV+1) = _ZERO_
     ELSEIF (CLDFRAC(LEV+1)  >=  CLDFRAC(LEV)) THEN
       FACCLD1(LEV+1) = _ZERO_
@@ -222,13 +330,7 @@ DO LEV = 1, KLEV
     FACCMB2(LEV+1) = FACCLD1(LEV+1) * FACCLR2(LEV) *&
      &(_ONE_ - CLDFRAC(LEV-1)) 
   ELSE
-    IF (TAVEL(LEV) < 339._JPRB) THEN
-      INDLAY(LEV) = TAVEL(LEV) - 159._JPRB
-      TLAYFRAC(LEV) = TAVEL(LEV) - INT(TAVEL(LEV))
-    ELSE
-      INDLAY(LEV) = 180
-      TLAYFRAC(LEV) = TAVEL(LEV) - 339._JPRB
-    ENDIF  
+!-- DS_000515
     ISTCLD(LEV+1) = 1
   ENDIF
 ENDDO
@@ -237,6 +339,9 @@ ENDDO
 RAT1 = _ZERO_
 RAT2 = _ZERO_
 !_end_jjm 991209
+
+!-- DS_000515
+!OCL SCALAR
 
 DO LEV = KLEV, 1, -1
   IF (ICLDLYR(LEV) == 1) THEN
@@ -320,7 +425,8 @@ DO IBAND = ISTART, IEND
   DBDTLEV = TOTPLNK(INDBOUND+1,IBAND)-TOTPLNK(INDBOUND,IBAND)
   PLANKBND = DELWAVE(IBAND) * (TOTPLNK(INDBOUND,IBAND) + TBNDFRAC * DBDTLEV)
   DBDTLEV = TOTPLNK(INDLEV(0)+1,IBAND) -TOTPLNK(INDLEV(0),IBAND)
-  PLVL(IBAND,0) = DELWAVE(IBAND)&
+!-- DS_000515
+  PLVL(0,IBAND) = DELWAVE(IBAND)&
    &* (TOTPLNK(INDLEV(0),IBAND) + TLEVFRAC(0)*DBDTLEV)
 
   SURFEMIS(IBAND) = SEMISS(IBAND)
@@ -330,22 +436,25 @@ DO IBAND = ISTART, IEND
 !--DS
 ENDDO
 !---
-DO LEV = 1, KLEV
-!--DS
-  DO IBAND = ISTART, IEND
+
+!-- DS_000515
+DO IBAND = ISTART, IEND
+  DO LEV = 1, KLEV
 !----              
 !- Calculate the integrated Planck functions for at the
 !  level and layer temperatures.
 !  Compute cloud transmittance for cloudy layers.
     DBDTLEV = TOTPLNK(INDLEV(LEV)+1,IBAND) - TOTPLNK(INDLEV(LEV),IBAND)
     DBDTLAY = TOTPLNK(INDLAY(LEV)+1,IBAND) - TOTPLNK(INDLAY(LEV),IBAND)
-    PLAY(IBAND,LEV) = DELWAVE(IBAND)&
+!-- DS_000515
+    PLAY(LEV,IBAND) = DELWAVE(IBAND)&
      &*(TOTPLNK(INDLAY(LEV),IBAND)+TLAYFRAC(LEV)*DBDTLAY)
-    PLVL(IBAND,LEV) = DELWAVE(IBAND)&
+    PLVL(LEV,IBAND) = DELWAVE(IBAND)&
      &*(TOTPLNK(INDLEV(LEV),IBAND)+TLEVFRAC(LEV)*DBDTLEV)
     IF (ICLDLYR(LEV) > 0) THEN
-      TRNCLD(IBAND,LEV) = EXP(-TAUCLD(LEV,IBAND))
+      TRNCLD(LEV,IBAND) = EXP(-TAUCLD(LEV,IBAND))
     ENDIF
+!-- DS_000515
   ENDDO
 
 ENDDO
@@ -356,10 +465,12 @@ SEMISLW = SUMPLEM / SUMPL
 DO IPR = 1, JPGPT
   NBI = NGB(IPR)
   DO LEV =  1 , KLEV
-    ZPLAY(IPR,LEV) = PLAY(NBI,LEV)
-    ZPLVL(IPR,LEV) = PLVL(NBI,LEV-1)
+!-- DS_000515
+    ZPLAY(IPR,LEV) = PLAY(LEV,NBI)
+    ZPLVL(IPR,LEV) = PLVL(LEV-1,NBI)
     ZTAUCLD(IPR,LEV) = TAUCLD(LEV,NBI)
-    ZTRNCLD(IPR,LEV) = TRNCLD(NBI,LEV)
+    ZTRNCLD(IPR,LEV) = TRNCLD(LEV,NBI)
+!-- DS_000515
   ENDDO
 ENDDO
 !----      
@@ -385,7 +496,8 @@ DO IPR = 1, JPGPT
   NBI = NGB(IPR)
   SEMIS(IPR) = SURFEMIS(NBI)
   RADUEMIT(IPR) = PFRAC(IPR,1) * PLNKEMIT(NBI)
-  BGLEV(IPR) = PFRAC(IPR,KLEV) * PLVL(NBI,KLEV)
+!-- DS_000515
+  BGLEV(IPR) = PFRAC(IPR,KLEV) * PLVL(KLEV,NBI)
 ENDDO
 
 !- Downward radiative transfer.
@@ -433,32 +545,34 @@ DO LEV = KLEV, 1, -1
       ENDIF
       TTOT = _ONE_ - ATOT1(INDEX)
       CLDSRC = BBDTOT * ATOT1(INDEX)
+      
+! Separate RT equations for clear and cloudy streams      
       CLDRADD(IPR) = CLDRADD(IPR) * TTOT + CLDFRAC(LEV) * CLDSRC
       CLRRADD(IPR) = CLRRADD(IPR) * (_ONE_-ABSS1(INDEX)) +&
        &(_ONE_ - CLDFRAC(LEV)) * GASSRC
-!***
 
-!*** This is replaced for maximum/random cloud overlap method.
-!C            RADLD1(IPR) = RADLD1(IPR) 
-!C     &         - RADLD1(IPR)*(ABSS1(INDEX)+EFCLFRNWD(IPR,LEV)
-!C     &          *(1.-ABSS1(INDEX)))
-!C     &         + GASSRC + CLDFRAC(LEV)*(BBDTOT*ATOT1(INDEX) - GASSRC)
-
+!  Total sky downward radiance
       RADLD1(IPR) = CLDRADD(IPR) + CLRRADD(IPR)
-!***
-
       DRAD1 = DRAD1 + RADLD1(IPR)
-!- clear-sky downward flux          
+      
+!  Clear-sky downward radiance          
       RADCLRD1(IPR) = RADCLRD1(IPR)+(BBD-RADCLRD1(IPR))*ABSS1(INDEX)
       DRADCL1 = DRADCL1 + RADCLRD1(IPR)
 
-!***
+!* Code to account for maximum/random overlap:
+!   Performs RT on the radiance most recently switched between clear and
+!   cloudy streams
       RADMOD = RAD(IPR) * (FACCLR1D(LEV-1) * (_ONE_-ABSS1(INDEX)) +&
        &FACCLD1D(LEV-1) *  TTOT) - &
        &FACCMB1D(LEV-1) * GASSRC + &
        &FACCMB2D(LEV-1) * CLDSRC
+       
+!   Computes what the clear and cloudy streams would have been had no
+!   radiance been switched       
       OLDCLD(IPR) = CLDRADD(IPR) - RADMOD
       OLDCLR(IPR) = CLRRADD(IPR) + RADMOD
+      
+!   Computes the radiance to be switched between clear and cloudy.      
       RAD(IPR) = -RADMOD + FACCLR2D(LEV-1)*OLDCLR(IPR) -&
        &FACCLD2D(LEV-1)*OLDCLD(IPR)
       CLDRADD(IPR) = CLDRADD(IPR) + RAD(IPR)
@@ -488,16 +602,20 @@ DO LEV = KLEV, 1, -1
 !----                      
         DELBGDN = BGLEV(IPR) - BGLAY
         BBD = BGLAY + TAUSF1(INDEX) * DELBGDN
-!- total-sky downward flux          
+        
+!- total-sky downward radiance
         RADLD1(IPR) = RADLD1(IPR)+(BBD-RADLD1(IPR))*ABSS1(INDEX)
         DRAD1 = DRAD1 + RADLD1(IPR)
-!- clear-sky downward flux          
+        
+!- clear-sky downward radiance
 !-  Set clear sky stream to total sky stream as long as layers
 !-  remain clear.  Streams diverge when a cloud is reached.
         RADCLRD1(IPR) = RADCLRD1(IPR)+(BBD-RADCLRD1(IPR))*ABSS1(INDEX)
         DRADCL1 = DRADCL1 + RADCLRD1(IPR)
       ENDDO
+            
     ELSE
+        
       DO IPR = 1, JPGPT
         INDEX = IENT + IPR
 !--DS         
@@ -521,6 +639,7 @@ DO LEV = KLEV, 1, -1
       ENDDO
       DRADCL1 = DRAD1
     ENDIF
+    
   ENDIF
 
   TOTDFLUC(LEV-1) = DRADCL1 * WTNUM(1)
@@ -528,36 +647,51 @@ DO LEV = KLEV, 1, -1
 
 ENDDO
 
+
+
+
+
+! Spectral reflectivity and reflectance
+! Includes the contribution of spectrally varying longwave emissivity 
+! and reflection from the surface to the upward radiative transfer.
+! Note: Spectral and Lambertian reflections are identical for the one
+! angle flux integration used here.
+
 URAD1   = _ZERO_
 URADCL1 = _ZERO_
 
-IF (IREFLECT  ==  0) THEN
+!start JJM_000511
+!IF (IREFLECT  ==  0) THEN
 !- Lambertian reflection.
   DO IPR = 1, JPGPT
-    RADCLD = _TWO_ * (RADCLRD1(IPR) * WTNUM(1) )
+! Clear-sky radiance
+!    RADCLD = _TWO_ * (RADCLRD1(IPR) * WTNUM(1) )
+    RADCLD = RADCLRD1(IPR)
     RADCLRU1(IPR) = RADUEMIT(IPR) + (_ONE_ - SEMIS(IPR)) * RADCLD
     URADCL1 = URADCL1 + RADCLRU1(IPR)
 
-    RADD = _TWO_ * (RADLD1(IPR) * WTNUM(1) )
+! Total sky radiance
+!    RADD = _TWO_ * (RADLD1(IPR) * WTNUM(1) )
+    RADD = RADLD1(IPR)
     RADLU1(IPR) = RADUEMIT(IPR) + (_ONE_ - SEMIS(IPR)) * RADD
     URAD1 = URAD1 + RADLU1(IPR)
   ENDDO
   TOTUFLUC(0) = URADCL1 * _HALF_
   TOTUFLUX(0) = URAD1 * _HALF_
-ELSE
-!- Specular reflection.
-  DO IPR = 1, JPGPT
-    RADCLU = RADUEMIT(IPR)
-    RADCLRU1(IPR) = RADCLU + (_ONE_ - SEMIS(IPR)) * RADCLRD1(IPR)
-    URADCL1 = URADCL1 + RADCLRU1(IPR)
-
-    RADU = RADUEMIT(IPR)
-    RADLU1(IPR) = RADU + (_ONE_ - SEMIS(IPR)) * RADLD1(IPR)
-    URAD1 = URAD1 + RADLU1(IPR)
-  ENDDO
-  TOTUFLUC(0) = URADCL1 * WTNUM(1)
-  TOTUFLUX(0) = URAD1   * WTNUM(1)
-ENDIF
+!ELSE
+!!- Specular reflection.
+!  DO IPR = 1, JPGPT
+!    RADCLU = RADUEMIT(IPR)
+!    RADCLRU1(IPR) = RADCLU + (_ONE_ - SEMIS(IPR)) * RADCLRD1(IPR)
+!    URADCL1 = URADCL1 + RADCLRU1(IPR)
+!
+!    RADU = RADUEMIT(IPR)
+!    RADLU1(IPR) = RADU + (_ONE_ - SEMIS(IPR)) * RADLD1(IPR)
+!    URAD1 = URAD1 + RADLU1(IPR)
+!  ENDDO
+!  TOTUFLUC(0) = URADCL1 * WTNUM(1)
+!  TOTUFLUX(0) = URAD1   * WTNUM(1)
+!ENDIF
 
 !- Upward radiative transfer.
 !- *** URAD1 holds the summed radiance for total sky stream
@@ -566,6 +700,7 @@ DO LEV = 1, KLEV
   URAD1   = _ZERO_
   URADCL1 = _ZERO_
 
+! Check flag for cloud in current layer
   IF (ICLDLYR(LEV) == 1) THEN
 
 !- *** Cloudy layer
@@ -574,7 +709,9 @@ DO LEV = 1, KLEV
       INDEX = IENT + IPR
 !- total-sky upward flux          
       GASSRC = BBU1(INDEX) * ABSS1(INDEX)
-!***
+!
+!- If first cloudy layer in sequence, split up radiance into clear and
+!    cloudy streams depending on cloud fraction
       IF (ISTCLD(LEV)  ==  1) THEN
         CLDRADU(IPR) = CLDFRAC(LEV) * RADLU1(IPR)
         CLRRADU(IPR) = RADLU1(IPR) - CLDRADU(IPR)
@@ -585,33 +722,35 @@ DO LEV = 1, KLEV
       TTOT = _ONE_ - ATOT1(INDEX)
       TRNS = _ONE_ - ABSS1(INDEX)
       CLDSRC = BBUTOT1(INDEX) * ATOT1(INDEX)
+!      
+!- Separate RT equations for clear and cloudy streams      
       CLDRADU(IPR) = CLDRADU(IPR) * TTOT + CLDFRAC(LEV) * CLDSRC
       CLRRADU(IPR) = CLRRADU(IPR) * TRNS +(_ONE_ - CLDFRAC(LEV)) * GASSRC
 !***
 
-!*** This is replaced for maximum/random cloud overlap method.
-!            RADLU1(IPR) = RADLU1(IPR) 
-!     &         - RADLU1(IPR)*(ABSS1(INDEX)+EFCLFRNWU(IPR,LEV)
-!     &          *(1.-ABSS1(INDEX)))
-!     &         + GASSRC 
-!     &         + CLDFRAC(LEV) * (BBUTOT1(INDEX)*ATOT1(INDEX) - GASSRC)
-
+!- total sky upward flux
       RADLU1(IPR) = CLDRADU(IPR) + CLRRADU(IPR)
-!***
-
       URAD1 = URAD1 + RADLU1(IPR)
+      
 !- clear-sky upward flux
       RADCLRU1(IPR) = RADCLRU1(IPR) + (BBU1(INDEX)-RADCLRU1(IPR))&
        &*ABSS1(INDEX)
       URADCL1 = URADCL1 + RADCLRU1(IPR)
 
-!***
+!* Code to account for maximum/random overlap:
+!   Performs RT on the radiance most recently switched between clear and
+!   cloudy streams
       RADMOD = RAD(IPR) * (FACCLR1(LEV+1) * TRNS +&
        &FACCLD1(LEV+1) *  TTOT) - &
        &FACCMB1(LEV+1) * GASSRC + &
        &FACCMB2(LEV+1) * CLDSRC
+       
+!   Computes what the clear and cloudy streams would have been had no
+!   radiance been switched       
       OLDCLD(IPR) = CLDRADU(IPR) - RADMOD
       OLDCLR(IPR) = CLRRADU(IPR) + RADMOD
+      
+!   Computes the radiance to be switched between clear and cloudy.      
       RAD(IPR) = -RADMOD + FACCLR2(LEV+1)*OLDCLR(IPR) -&
        &FACCLD2(LEV+1)*OLDCLD(IPR)
       CLDRADU(IPR) = CLDRADU(IPR) + RAD(IPR)
@@ -642,6 +781,9 @@ DO LEV = 1, KLEV
 
 ENDDO
 
+
+!* Convert radiances to fluxes and heating rates for total and clear sky.
+! ** NB: moved to calling routine
 !      TOTUFLUC(0) = TOTUFLUC(0) * FLUXFAC
 !      TOTDFLUC(0) = TOTDFLUC(0) * FLUXFAC
 !      TOTUFLUX(0) = TOTUFLUX(0) * FLUXFAC

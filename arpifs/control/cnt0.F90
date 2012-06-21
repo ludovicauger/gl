@@ -224,11 +224,6 @@ ENDIF
 !              --------
 
 
-
-!*       3.3   CLOSING NMI MIO FILES
-
-CALL NMICLOSE
-
 !*       3.4   CLOSE FDB AND OTHER POST PROCESSING FILES
 
 IF(NOUTTYPE == 2) THEN

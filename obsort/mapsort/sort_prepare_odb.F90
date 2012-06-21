@@ -1,0 +1,149 @@
+SUBROUTINE sort_prepare_odb(log_io)
+
+#include "tsmbkind.h"
+
+!== This routine assumes that ROBHDR & MOBHDR are present
+
+USE yomdb, only : ROBHDR, MOBHDR,  &
+            &MDBONM   ,MDBOTP   ,MDBOCH   ,MDBDAT   ,MDBETM, &
+            &MDBLAT   ,MDBLON   , MDB_target_AT_index, &
+            &MLNK_hdr2body
+USE yomdbaux, only : NROWS_MOBHDR, NCOLS_MOBHDR
+USE YOMPARALLEL, ONLY : MYPROC
+USE PARCONST , ONLY : ONE_MILLION
+USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
+            &JP_KEY_TIME,JP_KEY_OBSTYPE,JP_KEY_OBS_SUBTYPE,&
+            &JP_KEY_DEST_PROC, JP_KEY_WT
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
+USE YOMSTDIN , ONLY : TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS
+USE YOMWT    , ONLY : NWTMETHOD
+USE yomcoctp, only : NSATEM, NSCATT
+IMPLICIT NONE
+
+INTEGER_M, intent(in) :: log_io
+
+! === END OF INTERFACE BLOCK ===
+
+INTERFACE
+#include "ref_time.h"
+END INTERFACE
+
+INTEGER_M :: weight
+INTEGER_M :: j, number_of_obs, nbodies
+INTEGER_M :: iodate, iotime, obs_type, code_type
+INTEGER_M :: latitude, longitude
+INTEGER_M :: i_reftime, init_ref_time, itmp
+REAL_B    :: rlat, rlon
+
+!**   From radians to degrees
+REAL_B :: rad_to_deg, arg
+!     rad_to_deg(arg) = 180.0D0 * arg / acos(-1.0D0)
+rad_to_deg(arg) = 57.295779513082323_JPRB * arg
+
+
+!-----------------------------------------------------------------------
+!**   Get reference time
+
+CALL ref_time(TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS, init_ref_time)
+
+!-----------------------------------------------------------------------
+
+number_of_obs = NROWS_MOBHDR
+
+jp_key_seqno  = MDBONM
+jp_key_time   = MDBETM
+jp_key_wt     = MDBDAT
+jp_key_obstype = MDBOTP
+jp_key_obs_subtype = MDBOCH
+jp_key_dest_proc = MDB_target_AT_index
+!== We have actually overallocated two extra columns for (lat,lon)
+jp_key_lat   = NCOLS_MOBHDR + 1
+jp_key_lon   = NCOLS_MOBHDR + 2
+
+if (myproc == 1) then
+  write(log_io,*) '*** jp_key_seqno=',jp_key_seqno
+  write(log_io,*) '*** jp_key_time=',jp_key_time
+  write(log_io,*) '*** jp_key_wt=',jp_key_wt
+  write(log_io,*) '*** jp_key_obstype=',jp_key_obstype
+  write(log_io,*) '*** jp_key_obs_subtype=',jp_key_obs_subtype
+  write(log_io,*) '*** jp_key_dest_proc=',jp_key_dest_proc
+  write(log_io,*) '*** jp_key_lat=',jp_key_lat
+  write(log_io,*) '*** jp_key_lon=',jp_key_lon
+!  write(log_io,*) '*** jp_key_=',jp_key_
+endif
+
+do j=1,number_of_obs
+  MOBHDR(j,jp_key_dest_proc) = 0
+enddo
+
+!call dbg_print('At begin', NCOLS_MOBHDR)
+
+do j=1,number_of_obs
+  iodate     = MOBHDR(j, MDBDAT)
+  iotime     = MOBHDR(j, MDBETM)
+  CALL ref_time(iodate, iotime, i_reftime)
+  i_reftime = i_reftime - init_ref_time
+  MOBHDR(j,jp_key_time)  = i_reftime
+enddo
+
+if (NWTMETHOD == 107) then
+  itmp = MLNK_hdr2body(2)
+  do j=1,number_of_obs
+    obs_type = MOBHDR(j,jp_key_obstype)
+    nbodies = MOBHDR(j,itmp)
+    if (obs_type == NSATEM) then
+      weight = max(2,nbodies)
+    else
+      weight = 1
+    endif
+    MOBHDR(j,jp_key_wt) = weight
+    code_type  = MOBHDR(j, MDBOCH)
+    code_type  = IBITS(code_type,NCDTBP,NCDTOC)
+    MOBHDR(j,jp_key_obs_subtype) = code_type
+  enddo
+else
+  weight = 1
+  do j=1,number_of_obs
+    MOBHDR(j,jp_key_wt) = weight
+    code_type  = MOBHDR(j, MDBOCH)
+    code_type  = IBITS(code_type,NCDTBP,NCDTOC)
+    MOBHDR(j,jp_key_obs_subtype) = code_type
+  enddo
+endif
+
+do j=1,number_of_obs
+  rlat       = rad_to_deg(ROBHDR(j, MDBLAT))
+  rlon       = rad_to_deg(ROBHDR(j, MDBLON))
+
+  latitude   = nint(one_million * rlat)
+  longitude  = nint(one_million * rlon)
+
+  MOBHDR(j,jp_key_lat)  = latitude
+  MOBHDR(j,jp_key_lon)  = longitude
+enddo
+
+!call dbg_print('At end', NCOLS_MOBHDR + 2)
+
+#ifdef DEBUG
+contains
+
+subroutine dbg_print(msg, maxcol)
+implicit none
+character(len=*),intent(in) :: msg
+INTEGER_M, intent(in) :: maxcol
+character(len=80) fmt
+write(log_io,*)'Start SORT_PREPARE_ODB(DBG_PRINT) : '//msg
+fmt=' '
+if (maxcol < 10 ) then
+  write(fmt,'("(",i1,"(1x,i12))")') maxcol
+else
+  write(fmt,'("(",i2,"(1x,i12))")') maxcol
+endif
+do j=1,number_of_obs
+  write(log_io,fmt=fmt) MOBHDR(j,1:maxcol)
+enddo
+write(log_io,*)'End   SORT_PREPARE_ODB(DBG_PRINT)'
+end subroutine dbg_print
+#endif
+
+END SUBROUTINE sort_prepare_odb

@@ -3,6 +3,12 @@ SUBROUTINE RRTM_TAUMOL2 (KLEV)
 
 !     BAND 2:  250-500 cm-1 (low - H2O; high - H2O)
 
+! Modifications
+!
+!     D Salmond   2000-05-15 speed-up
+!     JJMorcrette 2000-05-17 speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG2   ,NGS1
@@ -75,6 +81,7 @@ DO LAY = 1, LAYTROP
   FRACINT(LAY) = (H2OPARAM-REFPARAM(INDEX))/&
    &(REFPARAM(INDEX-1)-REFPARAM(INDEX))
 ENDDO
+
 DO LAY = 1, LAYTROP
 
   FP = FAC11(LAY) + FAC01(LAY)
@@ -93,13 +100,16 @@ DO LAY = 1, LAYTROP
   IND1(LAY) = (JP(LAY)*5+(JT1(LAY)-1))*NSPA(2) + 1
   INDS(LAY) = INDSELF(LAY)
 ENDDO
-DO LAY = 1, LAYTROP
-  DO IG = 1, NG2
+
+!-- DS_000515  
+DO IG = 1, NG2
+  DO LAY = 1, LAYTROP
+!-- DS_000515  
     TAU (NGS1+IG,LAY) = COLH2O(LAY) *&
      &(FC00(LAY) * ABSA(IND0(LAY)  ,IG) +&
-     &FC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
-     &FC01(LAY) * ABSA(IND1(LAY)  ,IG) + &
-     &FC11(LAY) * ABSA(IND1(LAY)+1,IG) + &
+     & FC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
+     & FC01(LAY) * ABSA(IND1(LAY)  ,IG) +&
+     & FC11(LAY) * ABSA(IND1(LAY)+1,IG) +&
      &SELFFAC(LAY) * (SELFREF(INDS(LAY),IG) + &
      &SELFFRAC(LAY) *&
      &(SELFREF(INDS(LAY)+1,IG) - SELFREF(INDS(LAY),IG)))&
@@ -124,13 +134,16 @@ DO LAY = LAYTROP+1, KLEV
   IND0(LAY) = ((JP(LAY)-13)*5+(JT(LAY)-1))*NSPB(2) + 1
   IND1(LAY) = ((JP(LAY)-12)*5+(JT1(LAY)-1))*NSPB(2) + 1
 ENDDO
-DO LAY = LAYTROP+1, KLEV
-  DO IG = 1, NG2
+
+!-- JJM_000517
+DO IG = 1, NG2
+  DO LAY = LAYTROP+1, KLEV
+!-- JJM_000517
     TAU (NGS1+IG,LAY) = COLH2O(LAY) *&
      &(FC00(LAY) * ABSB(IND0(LAY)  ,IG) +&
-     &FC10(LAY) * ABSB(IND0(LAY)+1,IG) +&
-     &FC01(LAY) * ABSB(IND1(LAY)  ,IG) + &
-     &FC11(LAY) * ABSB(IND1(LAY)+1,IG)&
+     & FC10(LAY) * ABSB(IND0(LAY)+1,IG) +&
+     & FC01(LAY) * ABSB(IND1(LAY)  ,IG) +&
+     & FC11(LAY) * ABSB(IND1(LAY)+1,IG)&
      &+ FORFAC(LAY) * FORREF(IG) ) &
      &+ TAUAERL(LAY,2)
     PFRAC(NGS1+IG,LAY) = FRACREFB(IG)

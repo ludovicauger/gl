@@ -31,7 +31,6 @@ subroutine precond (kdprob,px,kmat)
 
 !     EXTERNALS.
 !     ----------
-!                               MIO package
 
 
 !     REFERENCE.
@@ -60,9 +59,6 @@ USE YOM_DISTRIBUTED_VECTORS
 
 
 IMPLICIT NONE
-
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: MIODONE
 
 
 

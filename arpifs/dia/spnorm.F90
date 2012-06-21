@@ -616,7 +616,7 @@ IF (MYPROC == IOMASTER) THEN
       WRITE(NULREF,'(" ")')
       WRITE(NULREF,'(" ")')
       WRITE(NULREF,'(" The error calculated from the results"," shows")')
-      IF( ZERROR > 0.1E-1_JPRB )THEN
+      IF( ZERROR > 1.0_JPRB )THEN
         WRITE(NULREF,'(" that the calculations are NOT correct")')
       ELSE
         WRITE(NULREF,'(" that the calculations are correct")')

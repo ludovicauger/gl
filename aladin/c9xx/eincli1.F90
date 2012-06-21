@@ -22,6 +22,7 @@ USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NSPINDX
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINCLI1*
@@ -98,6 +99,9 @@ USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
 !     N.Pristvo & M.EL ABED 98-11-30: Support Not Global Grid (From  E. Cordoneanu's Version)
 !     D. Giard 99-06-11 : cleaning
 !     V. Ivanovici 99-09-21 : modified envelope orography
+!     D. Giard 00-09-15 : message passing
+!     D. Giard 00-03-10 : new interface to ELISLAP
+!     D. Giard 00-09-26 : control of urbanisation fraction
 
 #endif
 
@@ -122,7 +126,7 @@ CHARACTER CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
 LOGICAL LLBIP(8),LLWRI(8)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I8, IBCSP, IBPDG, IC, ICO, IDATX, IDATY,&
+INTEGER_M :: I8, IBCSP, IBPDG, IC, ICO, ID, IDATX, IDATY,&
              &IDMO, IFLD, IGRIB, IGRIG, IJI1, IJI2, IJJ1, &
              &IJJ2, ILAP, IMES, INBARI, INBARP, INDEX, &
              &INIV, INUM, IREP, ITFING, ITN, ITRON, ITRONC, &
@@ -133,7 +137,7 @@ INTEGER_M :: I8, IBCSP, IBPDG, IC, ICO, IDATX, IDATY,&
 LOGICAL :: LLBI, LLCOSP, LLERFA, LLFIT, LLIMST, LLKEEP, LLNOMM, LLWR
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z1, Z2, ZCM, ZCODIL, ZCV, ZEPS, ZSURF
+REAL_B :: Z1, Z2, ZCM, ZCODIL, ZCV, ZEPS, ZPOR, ZPOZ, ZSURF
 
 
 !----------------------------------------------------------------------
@@ -144,7 +148,17 @@ REAL_B :: Z1, Z2, ZCM, ZCODIL, ZCV, ZEPS, ZSURF
 !     1.1 Constants, initial setup of arrays.
 
 ZEPS=1.E-06_JPRB
+IF (LMESSP) THEN
+  ID=1
+ELSE
+  ID=0
+ENDIF
 
+! Characteristic lengths for smoothing (z0, h)
+
+ZPOR=4000._JPRB
+ZPOZ=4000._JPRB
+ 
 ! Orography set to 0 at first
 DO J=1,NBDYSZ
   XREV(J)= _ZERO_
@@ -577,7 +591,10 @@ DO J=1,ITFING
   ZS(J,2)=ZS(J,2)+FENVN*ZS(J,3)*(_ONE_-ZS(J,1))
 
 ! ZS7 = land fraction
-  ZS(J,7)=_ONE_ - ZS(J,1)
+  ZS(J,7)=MAX(_ZERO_,MIN(_ONE_,_ONE_-ZS(J,1)))
+
+! ZS8 = urbanisation fraction
+  ZS(J,8)=MAX(_ZERO_,MIN(_ONE_,ZS(J,7)))
 
 ! Apply Land-Sea mask on Z0R:
   IF (ZS(J,1) <= SMASK) THEN
@@ -596,15 +613,21 @@ CALL EGANISO(ITFING,ZS(1,9),ZS(1,10),ZS(1,11),ZS(1,4),ZS(1,5))
 !  The ZS6 field, still in meters, will be overwritten by its smoothed
 !  equivalent. Sea values values will be preserved during the process.
 
+DO J=1,ITFING
+  ZS(J,6)=LOG(ZS(J,6))
+ENDDO
 DO JLOOP=1,NFLIS
-  CALL ELISLAP(ZS(1,6),IYFING,IXFING,ITFING,ZS(1,1),SMASK)
+  CALL ELISLAP(ZS(1,6),IYFING,IXFING,ITFING,ZS(1,1),SMASK,ZPOZ)
+ENDDO
+DO J=1,ITFING
+  ZS(J,6)=EXP(ZS(J,6))
 ENDDO
 
 !     5.5 Fit of the orography
 
 ! Smooth orography if asked
 DO JLOOP=1,NLISSR
-  CALL ELISLAP(ZS(1,2),IYFING,IXFING,ITFING,ZS(1,1),SMASK)
+  CALL ELISLAP(ZS(1,2),IYFING,IXFING,ITFING,ZS(1,1),SMASK,ZPOR)
 ENDDO
 
 IF (LNLSM.AND..NOT.LNORO) THEN
@@ -651,7 +674,7 @@ IF (LLFIT) THEN
 
   DO JY=1,NDGL
     DO JX=1,NDLON
-      XREV(JX+NSTAGP(JY))=ZWR((JY-1)*NDLON+JX)
+      XREV(JX+NSTAGP(JY)-ID)=ZWR((JY-1)*NDLON+JX)
     ENDDO
   ENDDO
 
@@ -673,7 +696,7 @@ IF (LLFIT) THEN
       INDEX=0
       DO JY=1,IYFING
         DO JX=1,IXFING
-          ZS(INDEX+JX,2)=XREV(JX+NSTAGP(JY))
+          ZS(INDEX+JX,2)=XREV(JX+NSTAGP(JY)-ID)
         ENDDO
         INDEX=INDEX+IXFING
       ENDDO
@@ -811,7 +834,7 @@ CALL FAGOTE(IREP,INUM,IGRIG,IBPDG,IBCSP,ITRON,ILAP,IDMO)
 ! Grid-point orography
 DO JY=1,NDGL
   DO JX=1,NDLON
-    ZWR((JY-1)*NDLON+JX)=XREV(JX+NSTAGP(JY))
+    ZWR((JY-1)*NDLON+JX)=XREV(JX+NSTAGP(JY)-ID)
   ENDDO
 ENDDO
 LLBI=.FALSE.

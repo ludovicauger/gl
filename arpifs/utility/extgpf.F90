@@ -1,6 +1,4 @@
-SUBROUTINE EXTGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
-                  &PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,&
-                  &KPCKF,KEXPB,PREAL)
+SUBROUTINE EXTGPF (KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREAL)
 
 #include "tsmbkind.h"
 
@@ -8,6 +6,7 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
 USE YOMCT0   , ONLY : LELAM
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOTG
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 #ifdef DOC
 
@@ -34,18 +33,9 @@ USE YOMGEM   , ONLY : NLOEN    ,NGPTOTG
 !        --------------------
 
 !        KFIELDS   - number of fields to be extracted from wrk file
-!        KGP       - number of fields in wrk file
-!        KIOGP     - MIO file reference number
-!        KIOBFGP   - number of buffers for IO
-!        KBLIOGP   - buffer length for IO
-!        LDIOGP    - .TRUE. for real IO
 !        PGPBUF    - memory buffer ( used in case of no real IO)
-!        KLENGPB   - lenght of memory buffer
-!        KSTAGPB   - start adresses in memory buffer
 !        KFLDPTP   - array of field pointers for extraction
 !        KSTAF     - first field to be extracted
-!        KPCKF     - packing factor
-!        KEXPB     - number of bits used for exponent when packing
 !        PREAL     - extracted fields (output)
 
 !        Implicit arguments :      None
@@ -82,17 +72,15 @@ USE YOMGEM   , ONLY : NLOEN    ,NGPTOTG
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN)  :: KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP
-LOGICAL,INTENT(IN)  :: LDIOGP
-INTEGER_M,INTENT(IN)  :: KLENGPB,KSTAF,KPCKF,KEXPB
-INTEGER_M,INTENT(IN)  :: KSTAGPB(NDGSA:NSLBR),KFLDPTP(KGP)
-REAL_B   ,INTENT(IN)  :: PGPBUF(:)
+TYPE(gridpoint_buffer), INTENT(IN)  :: PGPBUF
+INTEGER_M,INTENT(IN)  :: KFIELDS,KSTAF
+INTEGER_M,INTENT(IN)  :: KFLDPTP(PGPBUF%IFIELDS)
 REAL_B   ,INTENT(OUT) :: PREAL(NGPTOTG,KFIELDS)
 
 
 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZGPP(NPROMA,KGP)
+REAL_B :: ZGPP(NPROMA,PGPBUF%IFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, IGL1, IGL2, IGLEN, IGLST, IMAXRECS,&
@@ -113,12 +101,6 @@ END INTERFACE
 !              --------------
 
 !*       4.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
-IF(LDIOGP) THEN
-  IMAXRECS=NDGEN-NDGSA+1
-  IREADS=0
-  CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-  CALL MIOSREC(KIOGP,IREADS,0,IMAXRECS,0,0)
-ENDIF
 
 INDEX=0
 
@@ -131,9 +113,7 @@ PACKETS_LOOP : DO JJPCT=NDGSA,NSLBR
     IGLEN=MIN(NDGL,IGL2)
     IST=NCIST(IGLST)
     IEND=NCIEND(IGLEN)
-    CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSA,&
-     &PGPBUF,KLENGPB,KSTAGPB(IPCT),1,LDIOGP,&
-     &IST,IEND,KPCKF,KEXPB,ZGPP)
+    CALL SC2RDG(PGPBUF,IPCT,1,IST,IEND,ZGPP)
 
     LATITUDE_LOOP : DO JGL =IGLST,IGLEN
       IROF=NSTABUF(JGL)

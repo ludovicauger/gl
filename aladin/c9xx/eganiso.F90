@@ -44,11 +44,13 @@ SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 !     Modified 95-06-04  F90-LD
 !     E. Cordo 96-12-10: concerning ZSECUR in PTHETA and sign of P3
 !                        (GTOPT suplies -P3 in case of Aladin)
+!     D. Giard 00-09-15: message passing
 !     ---------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
+USE YOMCT0   , ONLY : LMESSP
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YOMGEM   , ONLY : NSTAGP
@@ -64,17 +66,20 @@ INTEGER_M :: KPDG
 REAL_B :: P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IPT, J, JI, JJ
+INTEGER_M :: IAD, ID, IPT, J, JI, JJ
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
 
 
+IF (LMESSP) THEN
+  ID=1
+ELSE
+  ID=0
+ENDIF
 
 !  1. PROCESSING
 !  ------------
-
-
 
 ZSECUR=1.E-15_JPRB
 
@@ -97,7 +102,7 @@ DO J=1,KPDG
   IF (ZGAMA == _ZERO_) THEN
     PGAMA(J)=_ONE_
   ELSE
-    PGAMA(J)=MIN(_ONE_,MAX(_ZERO_,(P1(J)+P2(J)-ZZ)/MAX(ZSECUR, ZGAMA)))
+    PGAMA(J)=MIN(_ONE_,MAX(_ZERO_,(P1(J)+P2(J)-ZZ)/MAX(ZSECUR,ZGAMA)))
   ENDIF
 ENDDO
 
@@ -107,14 +112,15 @@ IPT=0
 DO JJ=NDGUN,NDGUX
   DO JI=NDLUN,NDLUX
     IPT=IPT+1
-    IF (GNORDM(JI+NSTAGP(JJ)) == _ZERO_) THEN
+    IAD=JI+NSTAGP(JJ)-ID
+    IF (GNORDM(IAD) == _ZERO_) THEN
       ZPHI=RPI*_HALF_
     ELSE
-      ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ))/GNORDM(JI+NSTAGP(JJ)))
+      ZPHI=-ATAN(GNORDL(IAD)/GNORDM(IAD))
     ENDIF
     PTHETA(IPT)=PTHETA(IPT)+ZPHI
-
   ENDDO
 ENDDO
+
 RETURN
 END SUBROUTINE EGANISO

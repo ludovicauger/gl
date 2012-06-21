@@ -1,6 +1,7 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMFPC/CFPDIR,CFPFMT,CFPDOM,CFP3DF,CFP2DF,&
                &CFPPHY,CFPCFU,CFPXFU,LFPSPEC,LFPBACK,&
+               &RFPVCAP,&
                &RFP3P,RFP3H,RFP3TH,RFP3PV,NRFP3S,NFPGRIB,&
                &NDOMFP,NFPLNPR,RFPCSAB,RFPCD2,LFPLOSP,LFPRH100,&
                &LFIT2D,LFITP,LFITT,LFITV,LFITS,RFPCORR,&

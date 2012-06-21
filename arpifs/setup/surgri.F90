@@ -54,7 +54,6 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LIOLPOL
 USE PARDIM   , ONLY : JPMXGL
 USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDLON    ,NSMAX
 USE YOMLEG   , ONLY : RPNM     ,RW       ,NPMS
@@ -139,27 +138,15 @@ IF (.FALSE.) THEN
         ENDDO
       ENDDO
       DO JGL=NDGNH,1,-1
-        IF (LIOLPOL) THEN
-          DO JN1=JM,INMAX
-            DO JN2=JM,IOMAX
-              ZORTH(JN1,JN2)=ZORTH(JN1,JN2)+&
-               &PPNM(JGL,NPMS(JM)+NSMAX+2-JN1)*&
-               &PPNM(JGL,NPMS(JM)+NSMAX+2-JN2)&
-               &*REAL(1+(-1)**MOD(JN1-JM,2)*(-1)**MOD(JN2-JM,2),JPRB)&
-               &*RW(JGL)
-            ENDDO
+        DO JN1=JM,INMAX
+          DO JN2=JM,IOMAX
+            ZORTH(JN1,JN2)=ZORTH(JN1,JN2)+&
+             &RPNM(JGL,NPMS(JM)+NSMAX+2-JN1)*&
+             &RPNM(JGL,NPMS(JM)+NSMAX+2-JN2)&
+             &*REAL(1+(-1)**MOD(JN1-JM,2)*(-1)**MOD(JN2-JM,2),JPRB)&
+             &*RW(JGL)
           ENDDO
-        ELSE
-          DO JN1=JM,INMAX
-            DO JN2=JM,IOMAX
-              ZORTH(JN1,JN2)=ZORTH(JN1,JN2)+&
-               &RPNM(JGL,NPMS(JM)+NSMAX+2-JN1)*&
-               &RPNM(JGL,NPMS(JM)+NSMAX+2-JN2)&
-               &*REAL(1+(-1)**MOD(JN1-JM,2)*(-1)**MOD(JN2-JM,2),JPRB)&
-               &*RW(JGL)
-            ENDDO
-          ENDDO
-        ENDIF
+        ENDDO
         ZMAX=-_ONE_
         DO JN1=JM,INMAX
           DO JN2=JM,IOMAX

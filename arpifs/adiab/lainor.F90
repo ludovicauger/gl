@@ -1,6 +1,7 @@
-SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
+SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
+          &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KCUD,KHVI,LDHVSV,LDHVO3,LDADJO &
+          &,KCUD,KHVI,LDHVSV,LDHVO3,KVSEPC,KVSEPL,LDFINDVSEP,LDADJO &
           &,KFPASS,KBUF,KSTABUF,KBUFP &
           &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDDAORG,LDVENIN &
           &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
@@ -48,6 +49,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !        --------------------
 
 !        INPUT:
+!          CDCONF    - configuration of work
+!          LDFULLIMP - predictor/corrector activated
 !          KASLB1  - horizontal dimension of SLBUF1 array.
 !          KPROMA  - horizontal dimension of point handled by this call.
 !          KSTART  - first element of arrays where
@@ -69,6 +72,9 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    for passive scalars.
 !          LDHVO3  - T/F: Hermite cubic/4 points cubic vertical interpolations
 !                    for thermodynamical ozone.
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
+!          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          LDADJO  - T: called from LAPINEAD: only U and V to be interpolated.
 !                    F: called from LAPINE, normal set of interpolations.
 !          KFPASS  - number of passive scalars.
@@ -427,6 +433,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !        Modified April 2000 by Malgorzata Szczech:
 !         - bug corrections for thermodynamical ozon.
 !         - add option "lhvo3" for thermodynamical ozon.
+!        Modified 00-11-16 by C. Temperton: added KVSEP, LDFINDVSEP.
+!        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
 !     ------------------------------------------------------------------
 #endif
 
@@ -436,6 +444,8 @@ IMPLICIT NONE
 
 
 !     INPUT:
+CHARACTER*1 CDCONF
+LOGICAL,INTENT(IN)   ::  LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -453,6 +463,9 @@ INTEGER_M,INTENT(IN) ::  KCUD
 INTEGER_M,INTENT(IN) ::  KHVI
 LOGICAL,INTENT(IN) ::  LDHVSV
 LOGICAL,INTENT(IN) ::  LDHVO3
+INTEGER_M,INTENT(INOUT) ::  KVSEPC
+INTEGER_M,INTENT(INOUT) ::  KVSEPL
+LOGICAL,INTENT(IN) ::  LDFINDVSEP
 LOGICAL,INTENT(IN) ::  LDADJO
 INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
@@ -709,10 +722,12 @@ IROT=1
 !  Warning: ZWRL0,ZUF0,ZVF0,ZWF0 are not
 !              used in this call to LARCIN.
 
-CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
+CALL LARCIN(CDCONF,LDFULLIMP &
+           &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
            &,KCUD,KHVI,LDHVSV,LDHVO3 &
-           &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT,LDDAORG &
+           &,KFPASS,KBUF,KSTABUF,KBUFP,KVSEPC,KVSEPL,LDFINDVSEP &
+           &,IWISA,IXLAG,IROT,LDDAORG &
            &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
            &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
            &,LDQMHPD,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &

@@ -58,7 +58,6 @@ USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
 USE YOMCVA   , ONLY : NVADIM   ,VAZX
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMVWRK  , ONLY : CFVWRK   ,NPCKFTR  ,NEXPBTR
-USE YOMIOS   , ONLY : LTRACEIO ,NIOTRFN
 USE YOMSC2   , ONLY : NSLBR
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG
 USE YOMMSC   , ONLY : NREALEN
@@ -118,117 +117,51 @@ WRITE(NULOUT,*)'GETMINI: Read control varaible from file ',CLFN
 
 !     ------------------------------------------------------------------
 
-!*    2.  OPEN FILES AND READ IN CONTROL VARIABLE WITH MIO
-!     ----------------------------------------------------
-
-IF(LCRAYPVP.AND.NTRAJE /= 0) THEN
-
-
-!*       2.1   DEFINE BUFFER LENGTH AND OPEN FILE
-!              ----------------------------------
-  IBLEN=((NS3D*NSPEC2*NFLSUR+NS2D*NSPEC2+&
-   &(NSLBR-NDGSA+1)*NPROMA*(NGPP+NVPD)-1)/512+1)*512
-  ALLOCATE(ZBUF(IBLEN))
-
-  IMAXRECS=2
-  IUSERS  =1
-  CALL MIOOPEN(CLFN,IIOTRAJ,'RAW',IMAXRECS,IUSERS,LTRACEIO,.TRUE.)
-  INUMB=1
-  IZBUFF=0
-  IBUFLEN=0
-  CALL MIOBUFR(IIOTRAJ,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-  CALL MIOSREC(IIOTRAJ,-1,0,IMAXRECS,0,0)
-
-!*       2.2   READ  CONTROL VARIABLE.
-!              ----------------------
-
-  IF(NUPTRA > 0) THEN
-    IREC=2
-    ILEN=0
-    IB=LOC(ZBUF)
-    CALL MIOREAD(IIOTRAJ,IREC,ILEN,IB,'WAIT')
-    CALL MIOCLOSE(IIOTRAJ,'KEEP')
-  ENDIF
-
-
-!*       2.3 GET THE FULL WORK FILE(TRAJECTORY).
-!            ----------------------------------
-
-  IMAXRECS=NSTOP-NSTART+NITNMI+2
-  INUMB=1
-  IZBUFF=0
-  IBUFLEN=0
-  CALL MIOBUFR(NIOTRFN,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-  CALL MIOSREC(NIOTRFN,-1,0,IMAXRECS,0,0)
-
-!*       2.4 FILL THE CONTROL VARIABLE.
-!            --------------------------
-
-  IF(NUPTRA > 0) THEN
-    IPACK=NPCKFTR
-    IEXPB=NEXPBTR
-    ISTA=1
-    IWRDS=NS3D*NSPEC2*NFLSUR
-    CALL EMPTB(IWRDS,SPA3,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-    IWRDS=NS2D*NSPEC2
-    CALL EMPTB(IWRDS,SPA2,ZBUF,IBLEN,ISTA,IPACK,IEXPB)
-    LSUBFG=.FALSE.
-    CALL CHAVAR (VAZX)
-    LSUBFG=.TRUE.
-  ENDIF
-
-  DEALLOCATE(ZBUF)
 
 !     ------------------------------------------------------------------
 
 !*    3.  OPEN FILES AND READ IN CONTROL VARIABLE WITHOUT MIO
 !     -------------------------------------------------------
 
-ELSEIF(.NOT.LCRAYPVP) THEN
 
 !*       3.1   OPEN FILE
 !              ---------
-  IOMASTER=MIN(1,NPROC)
-  IF(MYPROC == IOMASTER) THEN
-    ALLOCATE(ZVAZX(NVADIM))
-    IRET=0
-    CALL PBOPEN(ICNTV,CLFN,'R',IRET)
-    IF(IRET /= 0) THEN
-      WRITE(NULERR,'('' >> Sub GETMINI: PBOPEN FAILED on '',A)') CLFN
-      WRITE(NULERR,'(''              IRET='',I10)') IRET
-      CALL ABOR1('GETMINI: PBOPEN FAILED')
-    ENDIF
+IOMASTER=MIN(1,NPROC)
+IF(MYPROC == IOMASTER) THEN
+  ALLOCATE(ZVAZX(NVADIM))
+  IRET=0
+  CALL PBOPEN(ICNTV,CLFN,'R',IRET)
+  IF(IRET /= 0) THEN
+    WRITE(NULERR,'('' >> Sub GETMINI: PBOPEN FAILED on '',A)') CLFN
+    WRITE(NULERR,'(''              IRET='',I10)') IRET
+    CALL ABOR1('GETMINI: PBOPEN FAILED')
+  ENDIF
 
 
 !*       3.2   READ  CONTROL VARIABLE.
 !              ----------------------
-    IDIMR=NVADIM*NREALEN
-    CALL PBREAD2(ICNTV,ZVAZX,IDIMR,IERR)
-    IF(IERR < 0) THEN
-      WRITE(NULERR,'('' >> Sub GETMINI: PBREAD2 FAILED on '',A20)') CLFN
-      WRITE(NULERR,'(''              IERR='',I10)') IERR
-      CALL ABOR1('GETMINI: PBREAD2 FAILED')
-    ELSEIF(IERR /= IDIMR) THEN
-      WRITE(NULERR,'('' >> Sub GETMINI:PBREAD2 inconsistent on '',A20)') CLFN
-      WRITE(NULERR,'('' nb of bytes read in='',I10)') IERR
-      WRITE(NULERR,'('' nb of bytes asked for='',I10)') IDIMR
-      CALL ABOR1('GETMINI: PBREAD2 FAILED')
-    ENDIF
+  IDIMR=NVADIM*NREALEN
+  CALL PBREAD2(ICNTV,ZVAZX,IDIMR,IERR)
+  IF(IERR < 0) THEN
+    WRITE(NULERR,'('' >> Sub GETMINI: PBREAD2 FAILED on '',A20)') CLFN
+    WRITE(NULERR,'(''              IERR='',I10)') IERR
+    CALL ABOR1('GETMINI: PBREAD2 FAILED')
+  ELSEIF(IERR /= IDIMR) THEN
+    WRITE(NULERR,'('' >> Sub GETMINI:PBREAD2 inconsistent on '',A20)') CLFN
+    WRITE(NULERR,'('' nb of bytes read in='',I10)') IERR
+    WRITE(NULERR,'('' nb of bytes asked for='',I10)') IDIMR
+    CALL ABOR1('GETMINI: PBREAD2 FAILED')
   ENDIF
+ENDIF
 
 
 !*       3.3   MESSAGE PASSING FOR CONTROL VARIABLE
 !              ------------------------------------
-  IF (MYPROC == IOMASTER) THEN
-    CALL SCATTER_VECTOR(VAZX,PVEC=ZVAZX)
-    DEALLOCATE(ZVAZX)
-  ELSE
-    CALL SCATTER_VECTOR(VAZX)
-  ENDIF
-
-
+IF (MYPROC == IOMASTER) THEN
+  CALL SCATTER_VECTOR(VAZX,PVEC=ZVAZX)
+  DEALLOCATE(ZVAZX)
 ELSE
-
+  CALL SCATTER_VECTOR(VAZX)
 ENDIF
 
 !     ------------------------------------------------------------------

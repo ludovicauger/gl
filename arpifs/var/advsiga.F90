@@ -41,11 +41,10 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
             &NPROMA   ,NFLSUR
 USE YOMSP    , ONLY : SPSV
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT
-USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN
+USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
 USE YOMDYN   , ONLY : TSTEP
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMANEB  , ONLY : NLENANEB ,NANEBVO  ,ANEBUF   ,NSTAANEB
+USE YOMANEB  , ONLY : NANEBVO  ,ANEBUF
 
 
 IMPLICIT NONE
@@ -66,13 +65,10 @@ LOGICAL :: llfdbop
 !     LOCAL REAL SCALARS
 REAL_B :: zdum
 
-
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
-
-
 
 !--- copy vorticity analysis errors into zreel
 
@@ -83,9 +79,7 @@ if (LMESSP) then
   MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 
     do jk=istc,iendc
       do jlev=1,NFLEVG
@@ -103,9 +97,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
 
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)
@@ -168,18 +160,14 @@ if (LMESSP) then
   MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 
     do jk=istc,iendc
       do jlev=1,NFLEVG
         zane(jk,jlev+NANEBVO) = zreel(jk+jkglo-1,jlev)
       enddo
     enddo
-    call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo MESSP_LOOP_2
 
 else
@@ -191,9 +179,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
 
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)
@@ -209,9 +195,7 @@ else
         zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
         zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
       enddo
-      call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
     endif
   enddo SHMEM_LOOP_2
 

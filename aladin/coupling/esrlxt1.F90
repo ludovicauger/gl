@@ -75,6 +75,7 @@ SUBROUTINE ESRLXT1 (CDCONF4,KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !        09/02/95 : R. Bubnova: new variables
 !        Modified : 95-06-03  F90-LD
 !        Modified : 96-06-12  L.D. ->AL06
+!        C. Fischer 00-07-06  change cdonf4/='N' into /='S' (pred/corr)
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -172,7 +173,7 @@ IALFS = IALFQ
 !*
 !--------------------------------------------------------------------
 
-IF(NCONF/100 /= 7.AND.CDCONF4 /= 'N') THEN
+IF(NCONF/100 /= 7.AND.CDCONF4 /= 'S') THEN
 !     No semi implicit corection in case of CANARI
 
 !     1. SEMI IMPLICIT CORRECTION ON LARGE SCALE FIELDS

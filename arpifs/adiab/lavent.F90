@@ -1,6 +1,7 @@
-SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
+SUBROUTINE LAVENT(CDCONF,LDFULLIMP &
+                 &,KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
                  &,KSTEP,LDTWOTL,LD2TLFF1,LDSETTLS,LDELTRA &
-                 &,PSGRTL,PSGRTM,PDTS2,PRCORI &
+                 &,PSGRTL,PSGRTM,PDTS2,PBCOR_VERT,PRCORI &
                  &,PVETAH,PRDELP,PEVEL &
                  &,PUT0,PVT0,PUT9,PVT9 &
                  &,PUL9,PVL9 &
@@ -29,6 +30,8 @@ SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !        --------------------
 
 !        INPUT:
+!          CDCONF  - Configuration
+!          LDFULLIMP - predictor-corrector timestepping activated
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
@@ -51,6 +54,7 @@ SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; time step for the following
 !                    time-integration steps of a leap-frog scheme.
+!          PBCOR_VERT   - decentring parameter
 !          PRCORI  - Coriolis parameter 2.OMEGA .
 !          PVETAH  - hybrid vertical coordinate eta on half layers.
 !          PRDELP  - 1/(delta p) on full layers.
@@ -144,11 +148,13 @@ LOGICAL LDTWOTL
 
 !     DUMMY REAL SCALARS
 REAL_B :: PDTS2
+REAL_B :: PBCOR_VERT
 
 
-CHARACTER*1 CDCONF
 
 !     INPUT:
+CHARACTER*1 CDCONF
+LOGICAL LDFULLIMP
 REAL_B :: PSGRTL(KPROMA,KFLEV)
 REAL_B :: PSGRTM(KPROMA,KFLEV)
 REAL_B :: PRCORI(KPROMA)
@@ -177,10 +183,21 @@ REAL_B :: PWRL(KPROMA,KFLEV)
 INTEGER_M :: JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZWRL0
+REAL_B :: ZWRL0, ZBC1, ZBC2
+
+!     LOCAL LOGICAL
+LOGICAL LLCNT
 
 
 !     ------------------------------------------------------------------
+
+LLCNT = LDFULLIMP.AND.CDCONF /= 'T'
+
+IF(LDFULLIMP)THEN
+  ZBC1=2.-2.*PBCOR_VERT
+  ZBC2=2.-ZBC1
+ENDIF
+
 
 !     * Computation of wind components necessary to find the SL trajectory.
 
@@ -207,37 +224,66 @@ IF (LDTWOTL) THEN
 
   ELSE
 
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZWRL0=_HALF_*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))&
-         &*(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
-        IF (KSTEP <= 0) THEN
-          PURL0(JROF,JLEV)=PUT0(JROF,JLEV)
-          PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
-          PWRL0(JROF,JLEV)=ZWRL0
-          PURL(JROF,JLEV)=PURL0(JROF,JLEV)
-          PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
-          PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
-        ELSE
-          IF(LDSETTLS) THEN
-            PURL0(JROF,JLEV)=_TWO_*PUT0(JROF,JLEV)-_ONE_*PUT9(JROF,JLEV)
-            PVRL0(JROF,JLEV)=_TWO_*PVT0(JROF,JLEV)-_ONE_*PVT9(JROF,JLEV)
-            PWRL0(JROF,JLEV)=_TWO_*ZWRL0-_ONE_*PEDOTT9(JROF,JLEV)
-            PURL(JROF,JLEV)=PUT0(JROF,JLEV)
-            PVRL(JROF,JLEV)=PVT0(JROF,JLEV)
-            PWRL(JROF,JLEV)=ZWRL0
-          ELSE
-            PURL0(JROF,JLEV)=1.5_JPRB*PUT0(JROF,JLEV)-_HALF_*PUT9(JROF,JLEV)
-            PVRL0(JROF,JLEV)=1.5_JPRB*PVT0(JROF,JLEV)-_HALF_*PVT9(JROF,JLEV)
-            PWRL0(JROF,JLEV)=1.5_JPRB*ZWRL0-_HALF_*PEDOTT9(JROF,JLEV)
+    IF(.NOT.LDFULLIMP)THEN
+
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          ZWRL0=_HALF_*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))&
+           &*(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
+          IF (KSTEP <= 0) THEN
+            PURL0(JROF,JLEV)=PUT0(JROF,JLEV)
+            PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
+            PWRL0(JROF,JLEV)=ZWRL0
             PURL(JROF,JLEV)=PURL0(JROF,JLEV)
             PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
             PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
+          ELSE
+            IF(LDSETTLS) THEN
+              PURL0(JROF,JLEV)=_TWO_*PUT0(JROF,JLEV)-_ONE_*PUT9(JROF,JLEV)
+              PVRL0(JROF,JLEV)=_TWO_*PVT0(JROF,JLEV)-_ONE_*PVT9(JROF,JLEV)
+              PWRL0(JROF,JLEV)=_TWO_*ZWRL0-_ONE_*PEDOTT9(JROF,JLEV)
+              PURL(JROF,JLEV)=PUT0(JROF,JLEV)
+              PVRL(JROF,JLEV)=PVT0(JROF,JLEV)
+              PWRL(JROF,JLEV)=ZWRL0
+            ELSE
+              PURL0(JROF,JLEV)=1.5_JPRB*PUT0(JROF,JLEV)-_HALF_*PUT9(JROF,JLEV)
+              PVRL0(JROF,JLEV)=1.5_JPRB*PVT0(JROF,JLEV)-_HALF_*PVT9(JROF,JLEV)
+              PWRL0(JROF,JLEV)=1.5_JPRB*ZWRL0-_HALF_*PEDOTT9(JROF,JLEV)
+              PURL(JROF,JLEV)=PURL0(JROF,JLEV)
+              PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
+              PWRL(JROF,JLEV)=PWRL0(JROF,JLEV)
+            ENDIF
           ENDIF
-        ENDIF
-        PEDOTT9(JROF,JLEV)=ZWRL0
+          PEDOTT9(JROF,JLEV)=ZWRL0
+        ENDDO
       ENDDO
-    ENDDO
+
+    ELSE
+
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          ZWRL0=_HALF_*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))&
+           &*(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
+          IF ( LLCNT) THEN
+            PURL0(JROF,JLEV)=PUT0(JROF,JLEV)
+            PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)
+            PWRL0(JROF,JLEV)=ZWRL0*ZBC1
+            PURL(JROF,JLEV)=PURL0(JROF,JLEV)
+            PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)
+            PWRL(JROF,JLEV)=ZWRL0*ZBC2
+          ELSE 
+            PURL0(JROF,JLEV)=PUT9(JROF,JLEV)
+            PVRL0(JROF,JLEV)=PVT9(JROF,JLEV)
+            PWRL0(JROF,JLEV)=PEDOTT9(JROF,JLEV)*ZBC1
+            PURL(JROF,JLEV)=PUT0(JROF,JLEV)
+            PVRL(JROF,JLEV)=PVT0(JROF,JLEV)
+            PWRL(JROF,JLEV)=ZWRL0*ZBC2
+          ENDIF
+          IF(LLCNT)PEDOTT9(JROF,JLEV)=ZWRL0
+        ENDDO
+      ENDDO
+
+    ENDIF
 
   ENDIF
 

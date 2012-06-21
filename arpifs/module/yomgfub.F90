@@ -3,6 +3,8 @@ MODULE YOMGFUB
 
 #include "tsmbkind.h"
 
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+
 IMPLICIT NONE
 
 SAVE
@@ -11,14 +13,9 @@ SAVE
 
 !*    Buffer for cumulative diagnostics
 
-! NLENGFUB              : length of buffer
-! GFUBUF(NLENGFUB)      : buffer
-! NSTAGFUB(NDGSA:NDGEN) : start adresses for packets within buffer
+! GFUBUF                : buffer
 
-INTEGER_M :: NLENGFUB
-
-REAL_B,ALLOCATABLE:: GFUBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAGFUB(:)
+TYPE(gridpoint_buffer) :: GFUBUF
 
 !      containing pointers
 

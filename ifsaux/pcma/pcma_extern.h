@@ -3,6 +3,7 @@
 
 /* pcma_extern.h */
 
+#define MAXSHIFT 16777216U
 #define HDRLEN 3
 #define PCMA   1346587969U   /* 'PCMA' */
 #define ALGN   1095518030U   /* 'ALGN' */

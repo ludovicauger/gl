@@ -30,6 +30,8 @@
          maxreplen = def_maxreplen
       endif
 
+      call putenv("CMAFLP_CHECK=1") ! Check upon read/unpacking
+
       allocate(d(maxreplen))
 
       write(0,*)'Opening CMA-file="'//

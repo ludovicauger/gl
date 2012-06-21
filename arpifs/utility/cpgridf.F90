@@ -1,5 +1,4 @@
-SUBROUTINE CPGRIDF(KIOOUT,KIOIN,KGP,PBIN,PBOUT,KLENBUF,KSTABUF,&
-                   &LDIOIN,LDIOOUT,KPCKFGP,KEXPBGP)
+SUBROUTINE CPGRIDF(PBIN,PBOUT)
 
 !**** *CPGRIDF*  - copy grid point fields
 
@@ -14,17 +13,8 @@ SUBROUTINE CPGRIDF(KIOOUT,KIOIN,KGP,PBIN,PBOUT,KLENBUF,KSTABUF,&
 !        Explicit arguments :      
 !        --------------------
 
-!             KIOOUT  : wrkfile number to copy to
-!             KIOIN   : wrkfile number to copy from
-!             KGP     : number of fields
 !             PBIN    : Buffer to copy from
 !             PBOUT   : Buffer to copy to 
-!             KLENBUF : Buffer length to copy
-!             KSTABUF : start adresses in Buffer 
-!             LDIOIN  : .TRUE. if real IO on input data
-!             LDIOOUT : .TRUE. if real IO on output data
-!             KPCKFGP : packing factor for IO
-!             KEXPBGP : number of bits for exponent in packed data
 
 !        Implicit arguments :      
 !        --------------------
@@ -59,6 +49,8 @@ USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
 USE YOMSC2   , ONLY : NSLBCT   ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
 USE YOMGEM   , ONLY : NGPTOT
+USE YOMLUN   , ONLY : NULOUT
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 
 IMPLICIT NONE
@@ -70,12 +62,9 @@ INTEGER_M :: KPCKFGP
 
 
 
-INTEGER_M,       INTENT(IN)  :: KIOOUT, KIOIN,KGP,KLENBUF
-INTEGER_M,       INTENT(IN)  :: KSTABUF(NDGSA:NSLBR)
-REAL_B,          INTENT(IN)  :: PBIN(KLENBUF)
-REAL_B,          INTENT(OUT) :: PBOUT(KLENBUF)
-LOGICAL,       INTENT(IN)  :: LDIOIN,LDIOOUT
-REAL_B :: ZGP(NPROMA,KGP)
+TYPE(gridpoint_buffer),INTENT(IN)  :: PBIN
+TYPE(gridpoint_buffer),INTENT(OUT) :: PBOUT
+REAL_B :: ZGP(NPROMA,PBIN%IFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBUFLEN, IEND, IENDROW, IMAXRECS, INUMB,&
@@ -89,13 +78,19 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
+IF (PBIN%IFIELDS /= PBOUT%IFIELDS) THEN
+  WRITE (NULOUT,*) 'CPGRIDF: PBIN%IFIELDS /= PBOUT%IFIELDS : ',&
+                  & PBIN%IFIELDS,PBOUT%IFIELDS
+  CALL ABOR1 ('CPGRIDF HAS PBIN%IFIELDS /= PBOUT%IFIELDS')
+ENDIF
+
 IF (LMESSP) THEN
 
 !*       1.    PREAMBLE (MESSAGE PASSING VERSION)
 !              ----------------------------------
 
-  PBOUT(:)=PBIN(:)
-
+  PBOUT%GPBUF(:) = PBIN%GPBUF(:)
+  PBOUT%LFILLED  = .TRUE.
 ELSE
 
 !*       1.    PREAMBLE (SHARED MEMORY VERSION)
@@ -106,14 +101,6 @@ ELSE
   INUMB=1
   IZBUFF=0
   IBUFLEN=0
-  IF (LDIOOUT) THEN
-    CALL MIOBUFR(KIOOUT,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-    CALL MIOSREC(KIOOUT,-1,0,IMAXRECS,0,0)
-  ENDIF
-  IF (LDIOIN) THEN
-    CALL MIOBUFR(KIOIN,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-    CALL MIOSREC(KIOIN,-1,0,IMAXRECS,0,0)
-  ENDIF
 
 
 !*       2.   COPY GRID-POINT DATA
@@ -126,12 +113,8 @@ ELSE
       IPCT = NLATPBF(ISTROW)
       IST  = NCIST(ISTROW)
       IEND = NCIEND(IENDROW)
-      CALL SC2RDG(NPROMA,IPCT,KGP,KIOIN,NDGSA,PBIN,KLENBUF,&
-       &KSTABUF(IPCT),1,LDIOIN,IST,IEND,KPCKFGP,&
-       &KEXPBGP,ZGP)
-      CALL SC2WRG(NPROMA,IPCT,KGP,KIOOUT,NDGSA,PBOUT,KLENBUF,&
-       &KSTABUF(IPCT),1,LDIOOUT,IST,IEND,KPCKFGP,&
-       &KEXPBGP,ZGP)
+      CALL SC2RDG(PBIN ,IPCT,1,IST,IEND,ZGP)
+      CALL SC2WRG(PBOUT,IPCT,1,IST,IEND,ZGP)
     ENDIF
 
   ENDDO SMPACKET_LOOP

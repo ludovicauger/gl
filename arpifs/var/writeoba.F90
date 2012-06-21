@@ -49,7 +49,8 @@ USE YOMMP    , ONLY : LOCKIO   ,MYPROC   ,NPRCIDS  ,NCOMBFLEN
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOMMPI   , ONLY : MINTET
 USE YOMCUN   , ONLY : NCMA_IO
-
+USE YOMDB    , ONLY : ROBDDR, MDB_bulkdata_AT_ddrs
+USE YOMVAR   , ONLY : LAVCGL
 
 IMPLICIT NONE
 
@@ -72,6 +73,7 @@ INTEGER_M :: inf, itiny, inan, iflag, ienv
 character(len=20) chenv
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
+LOGICAL   :: LLSAVE
 
 !     ------------------------------------------------------------------
 
@@ -98,6 +100,9 @@ else if (NCMA_IO == 2) then
   else
     iomode = 2
   endif
+else if (NCMA_IO == 3) then
+!--ODB
+  iomode = 4
 else
   WRITE(NULERR,*) CDUNIT,' NCMA_IO =',NCMA_IO
   CALL ABOR1('WRITEOBA: Invalid NCMA_IO')
@@ -263,6 +268,24 @@ ELSEIF(iomode == 1) THEN
      &CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
     CALL ABOR1('WRCMADDR: ABOR1 CALLED')
   ENDIF
+ELSEIF(iomode == 4) THEN
+!--ODB
+  IRET = 0
+  CALL NGETDB('DDRS', 1, IRET, INFO, 0, &
+              -1, -1, -1, -1, -1)
+  IF(IRET /= ILENDDRS) THEN
+    WRITE(NULERR,*) CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
+    CALL ABORTDB('WRITEOBA','PROBLEM READING DDRS FROM ODB',IRET)
+  ENDIF
+
+  ROBDDR(1:ILENDDRS,MDB_bulkdata_AT_ddrs) = ZDDRS(1:ILENDDRS)
+  
+  IRET = 0
+  CALL NPUTDB('DDRS', 1, IRET, INFO, 0)
+  IF(IRET /= ILENDDRS) THEN
+    WRITE(NULERR,*) CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
+    CALL ABORTDB('WRITEOBA','PROBLEM WRITING DDRS TO ODB',IRET)
+  ENDIF
 ENDIF
 
 IF (LOCKIO) CALL MPE_UNLOCK(0, IRETLOCK)
@@ -281,6 +304,9 @@ ELSEIF(iomode == 2) THEN
   CALL    CMA_WRITE(KUNIT,ROBSAR(KADDR),ILENBUF,      IRET)
 ELSEIF(iomode == 1) THEN
   CALL OLDCMA_WRITE(KUNIT,ROBSAR(KADDR),ILENBUF,IWHAT,IRET)
+ELSEIF(iomode == 4) THEN
+!--ODB
+  IRET = 0
 ENDIF
 
 IF (LOCKIO) CALL MPE_UNLOCK(0, IRETLOCK)
@@ -370,6 +396,14 @@ ELSEIF(iomode == 1) THEN
     WRITE(NULERR,*) CDUNIT,' IRET=',IRET
     CALL ABOR1('WRITEOBA:PROBLEM CLOSING CMAFILE')
   ENDIF
+ELSEIF(iomode == 4) THEN
+!--ODB
+  LLSAVE = .TRUE.
+!== fce-calc : do NOT update into the file
+  if (LAVCGL) LLSAVE = .FALSE.
+  CALL CLOSEDB(LLSAVE)  
+  WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
+  CALL FLUSH(NULOUT)
 ENDIF
 
 !*          2.1   UPDATE ADDRESSES
@@ -380,6 +414,4 @@ KADDR          =   KADDR + ILENWRITE
 !     ------------------------------------------------------------------
 RETURN
 END SUBROUTINE WRITEOBA
-
-
 

@@ -3,6 +3,11 @@ SUBROUTINE RRTM_TAUMOL16 (KLEV)
 
 !     BAND 16:  2600-3000 cm-1 (low - H2O,CH4; high - nothing)
 
+! Modifications
+!
+!     D Salmond 1999-07-14 speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG16  ,NGS15
@@ -42,7 +47,8 @@ REAL_B :: FAC000, FAC001, FAC010, FAC011, FAC100, FAC101,&
 
 !     Compute the optical depth by interpolating in ln(pressure), 
 !     temperature, and appropriate species.  Below LAYTROP, the water
-!     vapor self-continuum is interpolated (in temperature) separately.  
+!     vapor self-continuum is interpolated (in temperature) separately. 
+ 
 DO LAY = 1, LAYTROP
   SPECCOMB = COLH2O(LAY) + STRRAT*COLCH4(LAY)
   SPECPARM = COLH2O(LAY)/SPECCOMB
@@ -64,24 +70,25 @@ DO LAY = 1, LAYTROP
   IND1 = (JP(LAY)*5+(JT1(LAY)-1))*NSPA(16) + JS
   INDS = INDSELF(LAY)
 !         DO IG = 1, NG16
+!-- DS_990714
   IG=1
   TAU (NGS15+IG,LAY) = SPECCOMB *&
-!     &((1. - FS)*(FAC00(LAY) * ABSA(IND0,IG) +
-!     &            FAC10(LAY) * ABSA(IND0+9,IG) +
-!     &            FAC01(LAY) * ABSA(IND1,IG) + 
-!     &            FAC11(LAY) * ABSA(IND1+9,IG)) +
-!     &    FS * (  FAC01(LAY) * ABSA(IND1+1,IG) +
+!     &((1. - FS)*(FAC00(LAY) * ABSA(IND0   ,IG) +
+!     &            FAC10(LAY) * ABSA(IND0+ 9,IG) +
+!     &            FAC01(LAY) * ABSA(IND1   ,IG) + 
+!     &            FAC11(LAY) * ABSA(IND1+ 9,IG))+
+!     &    FS * (  FAC01(LAY) * ABSA(IND1+ 1,IG) +
 !     &            FAC10(LAY) * ABSA(IND0+10,IG) +
-!     &            FAC00(LAY) * ABSA(IND0+1,IG) +
+!     &            FAC00(LAY) * ABSA(IND0+ 1,IG) +
 !     &            FAC11(LAY) * ABSA(IND1+10,IG))) +
    &(FAC000 * ABSA(IND0   ,IG) +&
-   &FAC100 * ABSA(IND0+ 1,IG) +&
-   &FAC010 * ABSA(IND0+ 9,IG) +&
-   &FAC110 * ABSA(IND0+10,IG) +&
-   &FAC001 * ABSA(IND1   ,IG) + &
-   &FAC101 * ABSA(IND1+ 1,IG) +&
-   &FAC011 * ABSA(IND1+ 9,IG) +&
-   &FAC111 * ABSA(IND1+10,IG)) +&
+   & FAC100 * ABSA(IND0+ 1,IG) +&
+   & FAC010 * ABSA(IND0+ 9,IG) +&
+   & FAC110 * ABSA(IND0+10,IG) +&
+   & FAC001 * ABSA(IND1   ,IG) +&
+   & FAC101 * ABSA(IND1+ 1,IG) +&
+   & FAC011 * ABSA(IND1+ 9,IG) +&
+   & FAC111 * ABSA(IND1+10,IG))+&
    &COLH2O(LAY) * &
    &SELFFAC(LAY) * (SELFREF(INDS,IG) + &
    &SELFFRAC(LAY) *&
@@ -91,22 +98,22 @@ DO LAY = 1, LAYTROP
    &(FRACREFA(IG,JS+1) - FRACREFA(IG,JS))
   IG=2
   TAU (NGS15+IG,LAY) = SPECCOMB *&
-!     &((1. - FS)*(FAC00(LAY) * ABSA(IND0,IG) +
-!     &            FAC10(LAY) * ABSA(IND0+9,IG) +
-!     &            FAC01(LAY) * ABSA(IND1,IG) +
-!     &            FAC11(LAY) * ABSA(IND1+9,IG)) +
-!     &    FS * (  FAC01(LAY) * ABSA(IND1+1,IG) +
+!     &((1. - FS)*(FAC00(LAY) * ABSA(IND0   ,IG) +
+!     &            FAC10(LAY) * ABSA(IND0+ 9,IG) +
+!     &            FAC01(LAY) * ABSA(IND1   ,IG) +
+!     &            FAC11(LAY) * ABSA(IND1+ 9,IG))+
+!     &    FS * (  FAC01(LAY) * ABSA(IND1+ 1,IG) +
 !     &            FAC10(LAY) * ABSA(IND0+10,IG) +
-!     &            FAC00(LAY) * ABSA(IND0+1,IG) +
+!     &            FAC00(LAY) * ABSA(IND0+ 1,IG) +
 !     &            FAC11(LAY) * ABSA(IND1+10,IG))) +
    &(FAC000 * ABSA(IND0   ,IG) +&
-   &FAC100 * ABSA(IND0+ 1,IG) +&
-   &FAC010 * ABSA(IND0+ 9,IG) +&
-   &FAC110 * ABSA(IND0+10,IG) +&
-   &FAC001 * ABSA(IND1   ,IG) + &
-   &FAC101 * ABSA(IND1+ 1,IG) +&
-   &FAC011 * ABSA(IND1+ 9,IG) +&
-   &FAC111 * ABSA(IND1+10,IG)) +&
+   & FAC100 * ABSA(IND0+ 1,IG) +&
+   & FAC010 * ABSA(IND0+ 9,IG) +&
+   & FAC110 * ABSA(IND0+10,IG) +&
+   & FAC001 * ABSA(IND1   ,IG) +&
+   & FAC101 * ABSA(IND1+ 1,IG) +&
+   & FAC011 * ABSA(IND1+ 9,IG) +&
+   & FAC111 * ABSA(IND1+10,IG))+&
    &COLH2O(LAY) *&
    &SELFFAC(LAY) * (SELFREF(INDS,IG) +&
    &SELFFRAC(LAY) *&
@@ -116,16 +123,19 @@ DO LAY = 1, LAYTROP
    &(FRACREFA(IG,JS+1) - FRACREFA(IG,JS))
 
 !         END DO
+!-- DS_990714
 ENDDO
 
 DO LAY = LAYTROP+1, KLEV
 !         DO IG = 1, NG16
+!-- DS_990714
   IG=1
   TAU (NGS15+IG,LAY) = TAUAERL(LAY,16)
   PFRAC(NGS15+IG,LAY) = _ZERO_
   IG=2
   TAU (NGS15+IG,LAY) = TAUAERL(LAY,16)
   PFRAC(NGS15+IG,LAY) = _ZERO_
+!-- DS_990714
 !         END DO
 ENDDO
 

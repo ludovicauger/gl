@@ -62,7 +62,8 @@ SUBROUTINE EWRMLPPSM(CDCONF)
 !        Modified : 98-04-06 R. El Khatib No packing for surface geopotential
 !        Modified : 98-05-13 C. Fischer add SV writing if NCONF=601
 !        Modified : 98-03-31 R. El Khatib Replace ESPVDUV+ESPEREE/EREESPE by EVDUVGEO
-!       Modified  98-09-10  C. Fischer: change name of passive tracers
+!        Modified : 98-09-10 C. Fischer: change name of passive tracers
+!        Modified : 00-07-11 D. Giard : temporary file 8 for finalisation
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -84,7 +85,7 @@ USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LSPRT    ,LNHDYN   ,&
             &LFBDAP   ,LMESSP   ,LCANARI  ,LRPLANE
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNGR    ,CFNHWF   ,&
-            &LINC     ,NLPATH
+            &LINC     ,NLPATH   ,CFANS
 USE YOMXFU   , ONLY : LXFU
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMMCC   , ONLY : LMCC01
@@ -101,6 +102,7 @@ USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
             &CVARSF   ,CVCLIP   ,CVCLIV   ,CVDIAG   ,CCANRI   ,&
             &NFLDPTP
 USE YOMVAR   , ONLY : NSIM4D   ,LTWGRA   ,LTWLCZ
+USE YOMINI   , ONLY : LINITER
 
 
 IMPLICIT NONE
@@ -190,6 +192,15 @@ ELSEIF (LTWLCZ) THEN
   INBARI = 0
   CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFSV,'UNKNOWN',&
    &.TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
+
+ELSEIF (LINITER) THEN
+
+  CLFNSH = CFANS
+  INBARP = NGPP + NFLEV * NS3D + NS2D
+  INIMES = 0
+  INBARI = 0
+  CALL FAITOU(IREP,NTRJSH,.TRUE.,CLFNSH,'UNKNOWN',&
+   &.TRUE.,.TRUE., INIMES,INBARP,INBARI,CNMCA)
 
 ELSE
 

@@ -72,8 +72,8 @@
 ! Ice cloud coefficients
 ! from Ebert and Curry, 1992, JGR, 97:D4, 3831-3836
 !
-      zebcuom = (/2439.02, 1960.78, 1639.34, 1408.45, 1234.57, 1098.90, 
-     &     990.10,  900.90,  819.67,  709.22,  621.12,  549.45, 
+      zebcuom = (/2439.02, 2000.00, 1639.34, 1428.57, 1234.57, 1098.90, 
+     &    1000.00,  900.90,  819.67,  709.22,  621.12,  549.45, 
      &     500.00,  400.00,  322.58,  270.27,  200.00,  133.33, 
      &     100.0,   59.88 /)
 
@@ -99,7 +99,7 @@
         lmw(jc) = .false.
         if ( zfreq > 0 .and. zfreq <= 200. ) then
           lmw(jc) = .true.
-        elseif ( zomega < zebcuom(1) ) then
+        elseif ( zomega < 2860. ) then
           lir(jc) = .true.
 ! nearest Ebert and Curry's coefficient
           zmin = 1.e+06
@@ -186,7 +186,7 @@
             endif
             zradip(jl)=326.3+ 
      &        ztempc*(12.42 + ztempc*(0.197 + ztempc*0.0012))
-            zradip(jl)=max(zradip(jl),40.)
+            zradip(jl)=max(zradip(jl),30.)
             zradip(jl)=min(zradip(jl),60.)
 !
 ! Water cloud emissivity 

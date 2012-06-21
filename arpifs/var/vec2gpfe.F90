@@ -49,10 +49,10 @@ subroutine vec2gpfe (kstrowl,kendrowl,knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
 USE YOMCT0   , ONLY : LMESSP
-USE YOMJG    , ONLY : NOFCEF   ,NPCKFFCE ,NEXPBFCE
+USE YOMJG    , ONLY : NOFCEF
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,NLATPBF
-USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
-            &NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF   ,NSTAFCEB
+USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
+            &NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF
 
 
 IMPLICIT NONE
@@ -106,9 +106,7 @@ else
   ipct  = NLATPBF(kstrowl)
 endif
 
-call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-             &NLENFCEB,NSTAFCEB(ipct),kstglo,&
-             &.FALSE.,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+call SC2RDG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
 
 !--- accumulate
 
@@ -132,9 +130,7 @@ enddo
 
 !--- write buffer
 
-call SC2WRG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-             &NLENFCEB,NSTAFCEB(ipct),kstglo,&
-             &.FALSE.,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+call SC2WRG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
 
 return
 end

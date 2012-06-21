@@ -70,6 +70,7 @@ CHARACTER*12 CNP    ; INTEGER :: NBP   ,NSP    !Pressure
 CHARACTER*12 CNPD   ; INTEGER :: NBPD  ,NSPD   !Pressure departure (NH)
 CHARACTER*12 CNVD   ; INTEGER :: NBVD  ,NSVD   !Vertical Divergence (NH)
 CHARACTER*12 CNVW   ; INTEGER :: NBVW  ,NSVW   !true vertical velocity w (NH)
+CHARACTER*12 CNMG   ; INTEGER :: NBMG  ,NSMG   !Montgomery geopotential
 CHARACTER*12 CNUA1  ; INTEGER :: NBUA1 ,NSUA1  !Free upper air field nr 1
 CHARACTER*12 CNUA2  ; INTEGER :: NBUA2 ,NSUA2  !Free upper air field nr 2
 CHARACTER*12 CNUA3  ; INTEGER :: NBUA3 ,NSUA3  !Free upper air field nr 3

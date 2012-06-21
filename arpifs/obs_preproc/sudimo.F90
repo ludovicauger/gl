@@ -50,8 +50,10 @@ IMPLICIT NONE
 INTEGER_M :: KULOUT
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICMAUNIT
+INTEGER_M :: ICMAUNIT, imxlen
 
+
+character(len=20) env
 !*    ------------------------------------------------------------------
 !        1. Set up the dimensions of the obs cost-function tables, i.e.
 !           number of obs types,sub-ob types,variable types, areas.
@@ -163,6 +165,15 @@ IF (LSIMOB .OR. .NOT.LOBS) THEN
 ELSE
   IF (LMESSP) THEN
     NMXLEN = 511
+    imxlen=0
+    call getenv('NMXLEN',env)
+    if (env /= ' ') then
+      read(env,*,err=9999) imxlen
+      if (imxlen > 0) NMXLEN = imxlen
+    endif
+9999 continue
+    write(KULOUT,*)'SUDIMO: imxlen, NMXLEN = ',&
+                       imxlen, NMXLEN
   ELSE
     NMXLEN = 64*2
   ENDIF

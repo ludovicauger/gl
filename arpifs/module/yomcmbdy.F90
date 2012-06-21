@@ -44,29 +44,30 @@ SAVE
 !        19     NCMFGC1      R     FIRST GUESS CHECK CONSTANT 1
 !        20     NCMFGC2      I     FIRST GUESS CHECK CONSTANT 2
 
-INTEGER_M :: NCMFBL            ! L
-INTEGER_M :: NCMFIBL           ! L
-INTEGER_M :: NCMFRBL           ! L
-INTEGER_M :: NCMVNM            ! I
-INTEGER_M :: NCMVCO            ! I
-INTEGER_M :: NCMRDFL           ! B
-INTEGER_M :: NCMFLG            ! B
-INTEGER_M :: NCMDSTA           ! B
-INTEGER_M :: NCMDEV1           ! B
-INTEGER_M :: NCMDBLE           ! B
-INTEGER_M :: NCMESQN           ! I
-INTEGER_M :: NCMPPP            ! R
-INTEGER_M :: NCMPRL            ! R
-INTEGER_M :: NCMVAR            ! R
-INTEGER_M :: NCMOMN            ! R
-INTEGER_M :: NCMOMF            ! R
-INTEGER_M :: NCMFOE            ! R
-INTEGER_M :: NCMOER            ! R
-INTEGER_M :: NCMRER            ! R
-INTEGER_M :: NCMPER            ! R
-INTEGER_M :: NCMFGE            ! R
-INTEGER_M :: NCMFGC1           ! R
-INTEGER_M :: NCMFGC2           ! R
+INTEGER_M :: NCMFBL            ! LENGTH ignore:this@please
+INTEGER_M :: NCMFIBL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMFRBL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMVNM            ! MOBODY pk5int:varno@body
+INTEGER_M :: NCMVCO            ! MOBODY pk5int:vertco_type@body
+INTEGER_M :: NCMRDFL           ! MOBODY DATUM_RDBFLAG_t:rdbflag@body
+INTEGER_M :: NCMFLG            ! MOBODY DATUM_FLAG_t:anflag@body
+INTEGER_M :: NCMDSTA           ! MOBODY STATUS_t:status@body
+INTEGER_M :: NCMDEV1           ! MOBODY DATUM_EVENT1_t:event1@body
+INTEGER_M :: NCMDBLE           ! MOBODY DATUM_BLACKLIST_t:blacklist@body
+INTEGER_M :: NCMESQN           ! MOBODY pk5int:entryno@body
+INTEGER_M :: NCMPPP            ! ROBODY pk9real:press@body
+INTEGER_M :: NCMPRL            ! ROBODY pk9real:press_rl@body
+INTEGER_M :: NCMVAR            ! ROBODY real8:obsvalue@body
+!ODB pk9real:aux1@body AS ROBODY
+INTEGER_M :: NCMOMN            ! ROBODY pk9real:an_depar@update
+INTEGER_M :: NCMOMF            ! ROBODY pk9real:fg_depar@update
+INTEGER_M :: NCMFOE            ! ROBODY pk9real:final_obs_error@errstat
+INTEGER_M :: NCMOER            ! ROBODY pk9real:obs_error@errstat
+INTEGER_M :: NCMRER            ! ROBODY pk9real:repres_error@errstat
+INTEGER_M :: NCMPER            ! ROBODY pk9real:pers_error@errstat
+INTEGER_M :: NCMFGE            ! ROBODY pk9real:fg_error@errstat
+INTEGER_M :: NCMFGC1           ! ROBODY pk9real:fg_check_1@update
+INTEGER_M :: NCMFGC2           ! ROBODY pk9real:fg_check_2@update
 
 
 
@@ -148,41 +149,41 @@ INTEGER_M :: NCMFGC2           ! R
 !     NCMDBLE
 
 INTEGER_M :: NCMBPFBP
-INTEGER_M :: NCMBPFOC
+INTEGER_M :: NCMBPFOC ! BITMAP bit15:press@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBVFBP
-INTEGER_M :: NCMBVFOC
+INTEGER_M :: NCMBVFOC ! BITMAP bit15:varno@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBHSBP
-INTEGER_M :: NCMBHSOC
+INTEGER_M :: NCMBHSOC ! BITMAP merge_bit1:humon@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBQSBP
-INTEGER_M :: NCMBQSOC
+INTEGER_M :: NCMBQSOC ! BITMAP merge_bit1:QCsub@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBORBP
-INTEGER_M :: NCMBOROC
+INTEGER_M :: NCMBOROC ! BITMAP merge_bit1:override@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBFLBP
-INTEGER_M :: NCMBFLOC
+INTEGER_M :: NCMBFLOC ! BITMAP merge_bit2:flag@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBSHBP
-INTEGER_M :: NCMBSHOC
+INTEGER_M :: NCMBSHOC ! BITMAP merge_bit1:HQC_flag@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBPABP
-INTEGER_M :: NCMBPAOC
+INTEGER_M :: NCMBPAOC ! BITMAP merge_bit2:judged_prev_an@DATUM_RDBFLAG_t
 INTEGER_M :: NCMBUABP
-INTEGER_M :: NCMBUAOC
+INTEGER_M :: NCMBUAOC ! BITMAP merge_bit1:used_prev_an@DATUM_RDBFLAG_t
 INTEGER_M :: NCMAFFBP
-INTEGER_M :: NCMAFFOC
+INTEGER_M :: NCMAFFOC ! BITMAP bit4:final@DATUM_FLAG_t
 INTEGER_M :: NCMAGFBP
-INTEGER_M :: NCMAGFOC
+INTEGER_M :: NCMAGFOC ! BITMAP bit4:fg@DATUM_FLAG_t
 INTEGER_M :: NCMADFBP
-INTEGER_M :: NCMADFOC
+INTEGER_M :: NCMADFOC ! BITMAP bit4:depar@DATUM_FLAG_t
 INTEGER_M :: NCMAVFBP
-INTEGER_M :: NCMAVFOC
+INTEGER_M :: NCMAVFOC ! BITMAP bit4:varQC@DATUM_FLAG_t
 INTEGER_M :: NCMABFBP
-INTEGER_M :: NCMABFOC
+INTEGER_M :: NCMABFOC ! BITMAP bit4:blacklist@DATUM_FLAG_t
 INTEGER_M :: NCMDACBP
-INTEGER_M :: NCMDACOC
+INTEGER_M :: NCMDACOC ! BITMAP bit1:active@STATUS_t
 INTEGER_M :: NCMDPABP
-INTEGER_M :: NCMDPAOC
+INTEGER_M :: NCMDPAOC ! BITMAP bit1:passive@STATUS_t
 INTEGER_M :: NCMDREBP
-INTEGER_M :: NCMDREOC
+INTEGER_M :: NCMDREOC ! BITMAP bit1:rejected@STATUS_t
 INTEGER_M :: NCMDBLBP
-INTEGER_M :: NCMDBLOC
+INTEGER_M :: NCMDBLOC ! BITMAP bit1:blacklisted@STATUS_t
 
 
 
@@ -221,17 +222,17 @@ INTEGER_M :: NCMDBLOC
 !               NCMRBPIO     R     pressure used in CANARI (Log P)
 !               NCMRBOE      R     obs. std dev at bottom layer
 
-INTEGER_M :: NCMRBLN           ! L
-INTEGER_M :: NCMRBIN           ! L
-INTEGER_M :: NCMRBRN           ! L
-INTEGER_M :: NCMIOM0(JPMXUP)   ! R
-INTEGER_M :: NCMIFC1(JPMXUP)   ! R
-INTEGER_M :: NCMIFC2(JPMXUP)   ! R
-INTEGER_M :: NCMIOMN(JPMXUP)   ! R
-INTEGER_M :: NCMIOMSN(JPMXAD,JPMXUP) ! R
-INTEGER_M :: NCMRBVC           ! I
-INTEGER_M :: NCMRBPIO          ! R
-INTEGER_M :: NCMRBOE           ! R
+INTEGER_M :: NCMRBLN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMRBIN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMRBRN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMIOM0(JPMXUP)   ! ROBODY pk9real:initial[$NMXUPD]@update
+INTEGER_M :: NCMIFC1(JPMXUP)   ! ROBODY pk9real:hires[$NMXUPD]@update
+INTEGER_M :: NCMIFC2(JPMXUP)   ! ROBODY pk9real:lores[$NMXUPD]@update
+INTEGER_M :: NCMIOMN(JPMXUP)   ! ROBODY pk9real:final[$NMXUPD]@update
+INTEGER_M :: NCMIOMSN(JPMXAD,JPMXUP) ! OMIT_ROBSIM pk9real:value[$JPMXAD*$NMXUPD]@simul
+INTEGER_M :: NCMRBVC           ! MOBODY pk9int:mf_vertco_type@update
+INTEGER_M :: NCMRBPIO          ! ROBODY pk9real:mf_log_p@update
+INTEGER_M :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 
 !-----------------------------------------------------------------------
 
@@ -321,36 +322,37 @@ INTEGER_M :: NCMRBOE           ! R
 !               NCMSCIRS     R     INVERSION RESID. OF SECOND SOLUTION
 !               NCMSCDIS     R     DIRECTIONAL SKILL  
 
-INTEGER_M :: NCMTBLN(JPMXOCT,JPMXOTP)  ! L
-INTEGER_M :: NCMTBLNI(JPMXOCT,JPMXOTP) ! L
-INTEGER_M :: NCMDEV2(JPMXOCT,JPMXOTP)  ! B
-INTEGER_M :: NCMSYPC           ! I
-INTEGER_M :: NCMTELID          ! I
-INTEGER_M :: NCMTETII          ! R
-INTEGER_M :: NCMTELTI          ! R
-INTEGER_M :: NCMTELNI          ! R
-INTEGER_M :: NCMPILID          ! I
-INTEGER_M :: NCMPITII          ! R
-INTEGER_M :: NCMPILTI          ! R
-INTEGER_M :: NCMPILNI          ! R
-INTEGER_M :: NCMTORB           ! R
-INTEGER_M :: NCM1DVC           ! R
-INTEGER_M :: NCMTORDE          ! R
-INTEGER_M :: NCMTORBA          ! R
-INTEGER_M :: NCM1DVCA          ! R
-INTEGER_M :: NCMTORDEA         ! R
-INTEGER_M :: NCMSSRB           ! R
-INTEGER_M :: NCMS1DVC          ! R
-INTEGER_M :: NCMSSRDE          ! R
-INTEGER_M :: NCMSSCCF          ! R
-INTEGER_M :: NCMSSCBW          ! R
-INTEGER_M :: NCMSSANP          ! R
-INTEGER_M :: NCMSCBAA          ! R
-INTEGER_M :: NCMSCBIA          ! R
-INTEGER_M :: NCMSCKP           ! R
-INTEGER_M :: NCMSCIRF          ! R
-INTEGER_M :: NCMSCIRS          ! R
-INTEGER_M :: NCMSCDIS          ! R
+INTEGER_M :: NCMTBLN(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
+INTEGER_M :: NCMTBLNI(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
+INTEGER_M :: NCMDEV2            &! MOBODY DATUM_EVENT2_t:event2@body     
+  &(JPMXOCT,JPMXOTP)
+INTEGER_M :: NCMSYPC           ! MOBODY pk9int:ppcode@body
+INTEGER_M :: NCMTELID          ! MOBODY LEVEL_t:level@body
+INTEGER_M :: NCMTETII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
+INTEGER_M :: NCMTELTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
+INTEGER_M :: NCMTELNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
+INTEGER_M :: NCMPILID          ! MOBODY LEVEL_t:level@body
+INTEGER_M :: NCMPITII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
+INTEGER_M :: NCMPILTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
+INTEGER_M :: NCMPILNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
+INTEGER_M :: NCMTORB           ! ROBODY pk9real:biascorr@body
+INTEGER_M :: NCM1DVC           ! SATBODY pk9real:radcost@rtovs_body
+INTEGER_M :: NCMTORDE          ! SATBODY pk9real:depar@rtovs_body
+INTEGER_M :: NCMTORBA          ! ROBODY pk9real:biascorr@body
+INTEGER_M :: NCM1DVCA          ! OMIT_SATBODY pk9real:radcost@atovs_body
+INTEGER_M :: NCMTORDEA         ! OMIT_SATBODY pk9real:depar@atovs_body
+INTEGER_M :: NCMSSRB           ! ROBODY pk9real:biascorr@body
+INTEGER_M :: NCMS1DVC          ! SATBODY pk9real:radcost@ssmi_body
+INTEGER_M :: NCMSSRDE          ! SATBODY pk9real:depar@ssmi_body
+INTEGER_M :: NCMSSCCF          ! SATBODY pk9real:frequency@ssmi_body
+INTEGER_M :: NCMSSCBW          ! SATBODY pk9real:bandwidth@ssmi_body
+INTEGER_M :: NCMSSANP          ! SATBODY pk9real:polarisation@ssmi_body
+INTEGER_M :: NCMSCBAA          ! SATBODY pk9real:azimuth@scatt_body
+INTEGER_M :: NCMSCBIA          ! SATBODY pk9real:incidence@scatt_body
+INTEGER_M :: NCMSCKP           ! SATBODY pk9real:Kp@scatt_body
+INTEGER_M :: NCMSCIRF          ! SATBODY pk9real:invresid_1@scatt_body
+INTEGER_M :: NCMSCIRS          ! SATBODY pk9real:invresid_2@scatt_body
+INTEGER_M :: NCMSCDIS          ! SATBODY pk9real:dirskill@scatt_body
 
 !-----------------------------------------------------------------------
 
@@ -427,45 +429,45 @@ INTEGER_M :: NCMSCDIS          ! R
 !               NPSTLOC      I     SIGNIFICANT TEMPR. LEVEL BITS OCC.
 
 INTEGER_M :: NTLIDBP
-INTEGER_M :: NTLIDOC
+INTEGER_M :: NTLIDOC ! BITMAP bit9:id@LEVEL_t
 INTEGER_M :: NTMWLBP
-INTEGER_M :: NTMWLOC
+INTEGER_M :: NTMWLOC ! BITMAP bit1:maxwind@LEVEL_t
 INTEGER_M :: NTTROBP
-INTEGER_M :: NTTROOC
+INTEGER_M :: NTTROOC ! BITMAP bit1:tropopause@LEVEL_t
 INTEGER_M :: NTDPABP
-INTEGER_M :: NTDPAOC
+INTEGER_M :: NTDPAOC ! BITMAP bit1:D_part@LEVEL_t
 INTEGER_M :: NTCPABP
-INTEGER_M :: NTCPAOC
+INTEGER_M :: NTCPAOC ! BITMAP bit1:C_part@LEVEL_t
 INTEGER_M :: NTBPABP
-INTEGER_M :: NTBPAOC
+INTEGER_M :: NTBPAOC ! BITMAP bit1:B_part@LEVEL_t
 INTEGER_M :: NTAPABP
-INTEGER_M :: NTAPAOC
+INTEGER_M :: NTAPAOC ! BITMAP bit1:A_part@LEVEL_t
 INTEGER_M :: NTSURBP
-INTEGER_M :: NTSUROC
+INTEGER_M :: NTSUROC ! BITMAP bit1:surface@LEVEL_t
 INTEGER_M :: NTSWLBP
-INTEGER_M :: NTSWLOC
+INTEGER_M :: NTSWLOC ! BITMAP bit1:signwind@LEVEL_t
 INTEGER_M :: NTSTLBP
-INTEGER_M :: NTSTLOC
+INTEGER_M :: NTSTLOC ! BITMAP bit1:signtemp@LEVEL_t
 INTEGER_M :: NPLIDBP
-INTEGER_M :: NPLIDOC
+INTEGER_M :: NPLIDOC ! BITMAP bit9:id@LEVEL_t
 INTEGER_M :: NPMWLBP
-INTEGER_M :: NPMWLOC
+INTEGER_M :: NPMWLOC ! BITMAP bit1:maxwind@LEVEL_t
 INTEGER_M :: NPTROBP
-INTEGER_M :: NPTROOC
+INTEGER_M :: NPTROOC ! BITMAP bit1:tropopause@LEVEL_t
 INTEGER_M :: NPDPABP
-INTEGER_M :: NPDPAOC
+INTEGER_M :: NPDPAOC ! BITMAP bit1:D_part@LEVEL_t
 INTEGER_M :: NPCPABP
-INTEGER_M :: NPCPAOC
+INTEGER_M :: NPCPAOC ! BITMAP bit1:C_part@LEVEL_t
 INTEGER_M :: NPBPABP
-INTEGER_M :: NPBPAOC
+INTEGER_M :: NPBPAOC ! BITMAP bit1:B_part@LEVEL_t
 INTEGER_M :: NPAPABP
-INTEGER_M :: NPAPAOC
+INTEGER_M :: NPAPAOC ! BITMAP bit1:A_part@LEVEL_t
 INTEGER_M :: NPSURBP
-INTEGER_M :: NPSUROC
+INTEGER_M :: NPSUROC ! BITMAP bit1:surface@LEVEL_t
 INTEGER_M :: NPSWLBP
-INTEGER_M :: NPSWLOC
+INTEGER_M :: NPSWLOC ! BITMAP bit1:signwind@LEVEL_t
 INTEGER_M :: NPSTLBP
-INTEGER_M :: NPSTLOC
+INTEGER_M :: NPSTLOC ! BITMAP bit1:signtemp@LEVEL_t
 
 
 

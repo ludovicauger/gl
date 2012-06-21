@@ -3,6 +3,8 @@ MODULE YOMGPUAB
 
 #include "tsmbkind.h"
 
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+
 IMPLICIT NONE
 
 SAVE
@@ -11,14 +13,9 @@ SAVE
 
 !*    Buffer for upper air gridpoint workfile
 
-! NLENGUB               : length of buffer
-! GPUABUF(NLENGUB)      : buffer
-! NSTAGUB(NDGSA:NDGEN)  : start adresses for packets within buffer
+! GPUABUF               : buffer
 
-INTEGER_M :: NLENGUB
-
-REAL_B,ALLOCATABLE:: GPUABUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAGUB(:)
+TYPE(gridpoint_buffer) :: GPUABUF
 
 !      containing pointers
 

@@ -184,6 +184,8 @@ SAVE
 ! NGRBCLWC - 246 Cloud liquid water content
 ! NGRBCIWC - 247 Cloud ice water content
 ! NGRBCC   - 248 Cloud cover
+! NGRBMONT - 053 Montgomery Geopotential
+! NGRBPTHPV- 054 Pressure on Theta and PV surfaces
 
 INTEGER_M, PARAMETER :: JPN3SP=10
 INTEGER_M, PARAMETER :: JPN2SP=4
@@ -404,6 +406,8 @@ INTEGER_M :: NGRB252  = 252
 INTEGER_M :: NGRB253  = 253
 INTEGER_M :: NGRB254  = 254
 INTEGER_M :: NGRB255  = 255
+INTEGER_M :: NGRBMONT = 053
+INTEGER_M :: NGRBPTHPV= 054
 
 !     ------------------------------------------------------------------
 END MODULE YOMGRB

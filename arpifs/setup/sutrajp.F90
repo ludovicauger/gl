@@ -52,12 +52,12 @@ SUBROUTINE SUTRAJP
 
 #include "tsmbkind.h"
 
-USE YOMIOP   , ONLY : LIOTRPH  ,LIOTRPT  ,NPCKFT95 ,NEXPBT95 ,&
+USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95 ,&
             &NPCKFTS5 ,NEXPBTS5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
             &NG3PR95  ,NG3S95   ,NG2D95   ,&
             &NG2T95   ,NG2DSF5  ,NG2DS5
 USE YOMIOPNH , ONLY : NG3NH95
-USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST ,LIOTRPS ,LIOTRPST
+USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
 
 
 IMPLICIT NONE
@@ -70,11 +70,6 @@ IMPLICIT NONE
 !              --------------------------------------------------
 
 
-!*       1.1  Logicals (traj. on file or in-core)
-!        ----------------------------------------
-
-LIOTRPH = .FALSE.
-LIOTRPT = .FALSE.
 
 !*       1.2  Packing parameters
 !        -----------------------
@@ -108,7 +103,7 @@ NG3PR95 = 2
 NG2DSF5 = 0
 
 
-IF (LTRAJPS.OR.LIOTRPS) THEN
+IF (LTRAJPS) THEN
   NG3D95 = 4
   NG3P95 = 0
   NG3S95 = 0
@@ -116,7 +111,7 @@ IF (LTRAJPS.OR.LIOTRPS) THEN
   NG2DS5 = 3
 ENDIF
 
-IF (LTRAJPST.OR.LIOTRPST) THEN
+IF (LTRAJPST) THEN
   NG3DT95 = 5
   NG3PR95 = 24
   NG2DSF5 = 4

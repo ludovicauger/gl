@@ -137,7 +137,7 @@ REAL_B :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
 ! The use of nvalue must match the definition in sulap.F
 
 IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
-   &.OR.(NCONF == 151._JPRB.AND.LJC).OR.(NCONF/100 == 1.AND.LFGNMI)&
+   &.OR.(NCONF == 151.AND.LJC).OR.(NCONF/100 == 1.AND.LFGNMI)&
    &.OR.NCONF == 131 &
    &.OR.NCONF == 301.OR.NCONF == 351.OR.NCONF == 401 &
    &.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN

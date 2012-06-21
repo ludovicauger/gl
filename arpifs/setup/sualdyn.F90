@@ -7,7 +7,7 @@ USE YOMCT0   , ONLY : NOPGMR   ,NPRINTLEV,LSLAG    ,LNHDYN   ,&
             &LSIDG    ,LCUD     ,LRFRIC   ,LALLOPR  ,LSITRIC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NFTHER   ,&
-	    &NFPASS   ,NSMAX
+            &NFPASS   ,NSMAX
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDIO3   ,RDIPD   ,RDIVD    ,RDISV    ,RDISP    ,&
             &RCORDIT ,RCORDIH ,RCORDIF  ,GMR      ,RDUVOR   ,&

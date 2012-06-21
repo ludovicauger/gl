@@ -83,6 +83,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0G
 !        Phasing by M. Zitouni (98-12-10) : Remove MYSETB,NPTRMF,NSPSTAF and
 !                   NPSP because they are not used
 !        C. Fischer: 99-04-13 cleaning and merge ESPCSM and ESPCDM
+!        C. Fischer: 00-06-20 change cdconf=N or Y to S or T
 !     ------------------------------------------------------------------
 #endif
 
@@ -147,7 +148,7 @@ ALLOCATE(ZSPSVDM(NFLEVG,NSPEC2*INH))
 !              -----------------------------
 
 IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
-  &CDCONF == 'P'.OR.CDCONF == 'N'.OR.CDCONF == 'Y') THEN
+  &CDCONF == 'P'.OR.CDCONF == 'S'.OR.CDCONF == 'T') THEN
 
   IF (.NOT.LMESSP.OR.(LMESSP.AND.(LSIDG.OR.LIMPF))) THEN
     LLONEM=.TRUE.

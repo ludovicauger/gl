@@ -61,28 +61,37 @@ IOstrequ(const char *fmt,
 	 int *nproc)
 {
   int match = 0;
+  if (nproc) *nproc = 0;
 
   if (maxproc > 0 && has_percent_sign(fmt)) {
-    int j;
     char *p = NULL;
-    int len = strlen(fmt) + 20;
 
-    for (j=1; j<=maxproc; j++) {
-      ALLOC(p, len);
-      sprintf(p, fmt, j);
-      match = strequ(p, str);
-      if (match) {
-	if (nproc) *nproc = j;
-	FREE(p);
-	break;
-      }
-      else {
-	FREE(p);
-      }
-    } /* for (j=1; j<=maxproc; j++) */
+    /* check whether the string matches at all before the '%' */
+    p = strchr(fmt,'%');
+    if (p) { 
+      int len = p - fmt;
+      match = (len == 0 || (len > 0 && strnequ(fmt,str,len)));
+    }
+
+    if (match) {
+      int j;
+      int len = strlen(fmt) + 20;
+      for (j=1; j<=maxproc; j++) {
+	ALLOC(p, len);
+	sprintf(p, fmt, j);
+	match = strequ(p, str);
+	if (match) {
+	  if (nproc) *nproc = j;
+	  FREE(p);
+	  break;
+	}
+	else {
+	  FREE(p);
+	}
+      } /* for (j=1; j<=maxproc; j++) */
+    } /* if (match) */
   }
   else {
-    if (nproc) *nproc = 0;
     match = strequ(fmt, str);
   }
 
@@ -93,7 +102,7 @@ IOstrequ(const char *fmt,
 /* Crack enviroment variables from a given string */
 
 static int 
-getit(const char *p, int *step, char **out)
+getit(const char *p, int *step, char **out, const char *target)
 {
   char *salloc = STRDUP(p);
   char *s      = salloc;
@@ -137,6 +146,11 @@ getit(const char *p, int *step, char **out)
     count = strlen(env);
     if (out) *out = STRDUP(env);
   }
+  else if (target) {
+    fprintf(stderr,
+	    "*** Warning: Cannot resolve the environment variable '%s' in '%s'\n",
+	    e, target);
+  }
 
   FREE(salloc);
 
@@ -166,7 +180,7 @@ crack(const char *s)
       }
       else {
 	int step;
-	count += getit(++p,&step,NULL);
+	count += getit(++p,&step,NULL,s);
 	p += step;
       }
     }
@@ -185,7 +199,7 @@ crack(const char *s)
       else {
 	int step;
 	char *out;
-	count = getit(++p,&step,&out);
+	count = getit(++p,&step,&out,NULL);
 	if (out) {
 	  strcpy(pr,out);
 	  pr += count;

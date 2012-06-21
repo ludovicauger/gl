@@ -242,6 +242,8 @@ USE YOMPHY   , ONLY : LMPHYS
 !     Modifications.
 !     --------------
 !        Original : 99/07/13
+!        Modified 00-02-07 by C. Temperton: removed redundant use of PDP0
+!                                           when NVLAG=3 (contained zero!)
 
 !     ------------------------------------------------------------------
 #endif
@@ -898,20 +900,11 @@ IF (NVLAG == 1) THEN
     ENDDO
   ENDDO
 
-ELSEIF (NVLAG == 2) THEN
+ELSEIF (NVLAG == 2.OR.NVLAG == 3) THEN
 
   DO JLEV=1,NFLEVG
     DO JROF=KSTART,KPROF
       PSPT1(JROF)=PSPT1(JROF)+VDELB(JLEV)*(PDP9(JROF,JLEV)+PC9(JROF,JLEV))
-    ENDDO
-  ENDDO
-
-ELSEIF (NVLAG == 3) THEN
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PSPT1(JROF)=PSPT1(JROF)+VDELB(JLEV)*&
-       &(PDP9(JROF,JLEV)+PC9(JROF,JLEV)+PDP0(JROF,JLEV))
     ENDDO
   ENDDO
 

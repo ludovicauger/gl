@@ -1,5 +1,6 @@
-SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
-                 &,KLOSP,KVLAG,PDT,PDTS2,PBDT,PXI &
+SUBROUTINE LATTES(CDCONF,LDFULLIMP &
+                 &,KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
+                 &,KLOSP,KVLAG,PDT,PDTS2,PBDT,PXI,PBCOR_VERT &
                  &,PCMSLP0,PTSUR,PVP00,PRD &
                  &,KSTEP,LDTWOTL,LDDAORG,LDVENIN,LDSETTLS &
                  &,PESGP,PESGM &
@@ -46,6 +47,8 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !        --------------------
 
 !        INPUT:
+!          CDCONF  - Configuration
+!          LDFULLIMP - predictor-corrector timestepping activated
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
@@ -66,6 +69,7 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !                    is equal to PDTS2*BETADT (BETADT is in YOMDYN) or zero
 !                    according to the value of CDCONF.
 !          PXI     - coeff. for "alternative averaging" in 2TL scheme
+!          PBCOR_VERT    - decentring parameter
 !          PCMSLP0 - Coefficient for Tanguay/Ritchie modification.
 !          PTSUR   - Standard surface temperature.
 !          PVP00   - Standard surface pressure.
@@ -171,6 +175,7 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !         - PVIDT0 renamed into PDIVT0.
 !         - rewrite code in a more vectorisable way.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        C. Temperton 00-02-07: removed redundant use of PX0 when NVLAG=3
 !        K. YESSAD (Nov 1999): cleaning
 !         - PSDIV0 and PSDIV9 have now one dimension.
 !         - replace "pevel" by "psdvbc" in "lattes" to avoid the re-computation
@@ -185,6 +190,8 @@ IMPLICIT NONE
 
 
 !     INPUT:
+CHARACTER*1 CDCONF
+LOGICAL,INTENT(IN) :: LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
@@ -197,6 +204,7 @@ REAL_B,INTENT(IN) ::  PDT
 REAL_B,INTENT(IN) ::  PDTS2
 REAL_B,INTENT(IN) ::  PBDT(KPROMA)
 REAL_B,INTENT(IN) ::  PXI
+REAL_B,INTENT(IN) ::  PBCOR_VERT
 REAL_B,INTENT(IN) ::  PCMSLP0
 REAL_B,INTENT(IN) ::  PTSUR
 REAL_B,INTENT(IN) ::  PVP00
@@ -265,12 +273,24 @@ REAL_B :: ZSPTB(KPROMA)
 INTEGER_M :: JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCMSLP, ZXIGM, ZXIGP
+REAL_B :: ZCMSLP, ZXIGM, ZXIGP, ZBC1, ZBC2
+
+LOGICAL LLCT,LLCNT
 
 
 !     ------------------------------------------------------------------
 
 !*       *   Preliminary initialisations.
+
+IF(LDFULLIMP)THEN
+  ZBC1=2.-2.*PBCOR_VERT
+  ZBC2=2.-ZBC1
+  LLCT=CDCONF.EQ.'T'
+  LLCNT=CDCONF.NE.'T'
+ELSE
+  LLCT=.FALSE.
+  LLCNT=.FALSE.
+ENDIF
 
 IF (KLOSP == 0) THEN
   ZCMSLP=PCMSLP0/(PRD*PTSUR)
@@ -513,6 +533,36 @@ IF (LDTWOTL) THEN
         PSPSI(JROF)=PESGP*PSPSI(JROF)
       ENDDO
     ENDIF
+
+  ELSEIF (KVLAG == 4) THEN
+
+    DO JLEV=1,KFLEV
+      ZMOY1SP(KSTART:KPROF)=PDTS2*&
+       &(PUT0(KSTART:KPROF,JLEV)&
+       &*(PSPT0L(KSTART:KPROF)+ZCMSLP*POROGL(KSTART:KPROF))&
+       &+PVT0(KSTART:KPROF,JLEV)&
+       &*(PSPT0M(KSTART:KPROF)+ZCMSLP*POROGM(KSTART:KPROF)))&
+       &+ZSPTB(KSTART:KPROF)
+      IF(LLCNT) THEN
+        PSPNLT9(KSTART:KPROF,JLEV)=ZMOY1SP(KSTART:KPROF)
+        PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+         &+ ZBC1*ZMOY1SP(KSTART:KPROF)
+      ELSE
+        PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV) &
+         &+ ZBC1*PSPNLT9(KSTART:KPROF,JLEV)
+      ENDIF
+      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+       &+PVDELB(JLEV)*ZMOY1SP(KSTART:KPROF)*ZBC2
+    ENDDO
+
+    DO JROF=KSTART,KPROF
+      IF(LLCNT) THEN
+        PX9(JROF)=PSPT0(JROF)+ZCMSLP*POROG(JROF)+PX9(JROF)
+      ELSE
+        PX9(JROF)=PSPT9(JROF)+ZCMSLP*POROG(JROF)+PX9(JROF)
+      ENDIF
+      PSPT1(JROF)=PSPT1(JROF)-ZCMSLP*POROG(JROF)
+    ENDDO
 
   ENDIF
 

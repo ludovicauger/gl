@@ -3,6 +3,12 @@ SUBROUTINE RRTM_TAUMOL6 (KLEV)
 
 !     BAND 6:  820-980 cm-1 (low - H2O; high - nothing)
 
+! Modifications
+!
+!     D Salmond   2000-05-15 speed-up
+!     JJMorcrette 2000-05-17 speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG6   ,NGS5
@@ -43,18 +49,22 @@ INTEGER_M :: IG, LAY
 !     Compute the optical depth by interpolating in ln(pressure) and
 !     temperature. The water vapor self-continuum is interpolated
 !     (in temperature) separately.  
+
 DO LAY = 1, LAYTROP
   IND0(LAY) = ((JP(LAY)-1)*5+(JT(LAY)-1))*NSPA(6) + 1
   IND1(LAY) = (JP(LAY)*5+(JT1(LAY)-1))*NSPA(6) + 1
   INDS(LAY) = INDSELF(LAY)
 ENDDO
-DO LAY = 1, LAYTROP
-  DO IG = 1, NG6
+
+!-- DS_000515  
+DO IG = 1, NG6
+  DO LAY = 1, LAYTROP
+!-- DS_000515  
     TAU (NGS5+IG,LAY) = COLH2O(LAY) *&
      &(FAC00(LAY) * ABSA(IND0(LAY)  ,IG) +&
-     &FAC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
-     &FAC01(LAY) * ABSA(IND1(LAY)  ,IG) + &
-     &FAC11(LAY) * ABSA(IND1(LAY)+1,IG) + &
+     & FAC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
+     & FAC01(LAY) * ABSA(IND1(LAY)  ,IG) +&
+     & FAC11(LAY) * ABSA(IND1(LAY)+1,IG) +&
      &SELFFAC(LAY) * (SELFREF(INDS(LAY),IG) + &
      &SELFFRAC(LAY)*&
      &(SELFREF(INDS(LAY)+1,IG)-SELFREF(INDS(LAY),IG))))&
@@ -67,8 +77,10 @@ DO LAY = 1, LAYTROP
 ENDDO
 
 !     Nothing important goes on above LAYTROP in this band.
-DO LAY = LAYTROP+1, KLEV
-  DO IG = 1, NG6
+!-- JJM_000517
+DO IG = 1, NG6
+  DO LAY = LAYTROP+1, KLEV
+!-- JJM_000517
     TAU (NGS5+IG,LAY) = _ZERO_ &
      &+ WX(2,LAY) * CFC11ADJ(IG)&
      &+ WX(3,LAY) * CFC12(IG)&

@@ -1,6 +1,6 @@
 SUBROUTINE LARMESAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
           &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
+          &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP,KVSEPC,KVSEPL &
           &,KVLAG,KWLAG,KTLAG &
           &,KITER,LDPLANE,LDSETTLS,LDCUTRA &
           &,LDELTRA,LDADVO3 &
@@ -71,6 +71,8 @@ USE YOMMP    , ONLY : NSLCORE
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
+!          KVSEPC  - vertical separation for use in LARCINAD (cubic interp.)
+!          KVSEPL  - vertical separation for use in LARCINAD (linear interp.)
 !          KVLAG   - Switch for discretization of continuity equation.
 !          KWLAG   - Switch for discretization of momentum equation.
 !          KTLAG   - Switch for discretization of temperature equation.
@@ -256,8 +258,11 @@ USE YOMMP    , ONLY : NSLCORE
 
 !     Modifications.
 !     --------------
-!        Original : 99/10/11
-!        Modifications:
+!      Original : 99/10/11
+!      Modified 00-02-09 by C. Temperton: changed call to LARCINAD
+!      Modified 00-06-12 by C. Temperton: Bugfixes related to vertical
+!                                         bounding of medium point.
+!      Modified 00-06-15 by C. Temperton: KVSEP -> KVSEPC,KVSEPL.
 !     ------------------------------------------------------------------
 #endif
 
@@ -283,6 +288,8 @@ INTEGER_M,INTENT(IN) ::  KULOUT
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
+INTEGER_M,INTENT(IN) ::  KVSEPC
+INTEGER_M,INTENT(IN) ::  KVSEPL
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
@@ -307,10 +314,10 @@ REAL_B,INTENT(IN) ::  PCL05 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
@@ -507,7 +514,7 @@ DO JITER=KITER,1,-1
     CALL LARCINAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KFPASS,KBUF,KSTABUF,KBUFP &
-     &,IWISA,IXLAG,IROT,LDPLANE &
+     &,IWISA,IXLAG,IROT,KVSEPC,KVSEPL,LDPLANE &
      &,.FALSE.,LDADVO3,LL2TLFFM &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -517,12 +524,12 @@ DO JITER=KITER,1,-1
      &,PSINLA5(1,1,JITER),PCOPHI5(1,1,JITER),PLEV5(1,1,JITER) &
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
      &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
-     &,PURL0,PVRL0,PWRL0,ZX,ZX0 &
+     &,PURL0,PVRL0,PWRL0 &
      &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZTL0,ZQL0 &
-     &,ZO3L0,ZSVL0,ZCL0 &
-     &,PURL05,PVRL05,PWRL05,ZX5,ZX05 &
+     &,ZO3L0,ZSVL0,ZCL0,ZCL0 &
+     &,PURL05,PVRL05,PWRL05 &
      &,ZUL05,ZVL05,ZUL05,ZVL05,ZTL05,ZTL05,ZQL05 &
-     &,ZO3L05,ZCL05 &
+     &,ZO3L05,ZCL05,ZCL05 &
      &,PLON,PLAT &
      &,ZR,ZS &
      &,ZUF,ZVF,PWF,ZDP,ZDP0 &
@@ -574,7 +581,7 @@ DO JITER=KITER,1,-1
       CALL LARCINAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
        &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
        &,KFPASS,KBUF,KSTABUF,KBUFP &
-       &,IWISA,IXLAG,IROT,LDPLANE &
+       &,IWISA,IXLAG,IROT,KVSEPC,KVSEPL,LDPLANE &
        &,.FALSE.,LDADVO3,LL2TLFFM &
        &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
        &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -584,12 +591,12 @@ DO JITER=KITER,1,-1
        &,PSINLA5(1,1,JITER),PCOPHI5(1,1,JITER),PLEV5(1,1,JITER) &
        &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
        &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
-       &,ZURL0,ZVRL0,ZWRL0,PX,ZX0 &
+       &,ZURL0,ZVRL0,ZWRL0 &
        &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZTL0,ZQL0 &
-       &,ZO3L0,PSVL0,PCL0 &
-       &,ZURL05,ZVRL05,ZWRL05,PX5,ZX05 &
+       &,ZO3L0,PSVL0,PCL0,ZCL0 &
+       &,ZURL05,ZVRL05,ZWRL05 &
        &,PUL05,PVL05,ZUL05,ZVL05,PTL05,ZTL05,ZQL05 &
-       &,ZO3L05,PCL05 &
+       &,ZO3L05,PCL05,ZCL05 &
        &,PLON,PLAT &
        &,ZR,ZS &
        &,ZUF0,ZVF0,ZWF0,PDP0,ZDP0 &
@@ -661,6 +668,13 @@ DO JITER=KITER,1,-1
           ZLEVO=PLEV(JROF,JLEV)
         ELSE
           ZLEVO=_HALF_*PLEV(JROF,JLEV)
+        ENDIF
+! Use of <=, >= is necessary here because PLEV5 has already been
+! bounded!
+        IF (PLEV5(JROF,JLEV,JITER) <= ZLEVT) THEN
+          ZLEVO=_ZERO_
+        ELSEIF (PLEV5(JROF,JLEV,JITER) >= ZLEVB) THEN
+          ZLEVO=_ZERO_
         ENDIF
         PWRL(JROF,JLEV)=PWRL(JROF,JLEV)-PDT*ZLEVO
         PLEV(JROF,JLEV)=_ZERO_
@@ -750,6 +764,13 @@ DO JITER=KITER,1,-1
           ZLEVO=PLEV(JROF,JLEV)
         ELSE
           ZLEVO=_HALF_*PLEV(JROF,JLEV)
+        ENDIF
+! Use of <=, >= is necessary here because PLEV5 has already been
+! bounded!
+        IF (PLEV5(JROF,JLEV,JITER) <= ZLEVT) THEN
+          ZLEVO=_ZERO_
+        ELSEIF (PLEV5(JROF,JLEV,JITER) >= ZLEVB) THEN
+          ZLEVO=_ZERO_
         ENDIF
         PWF(JROF,JLEV)=-PDT*ZLEVO
         IF (LDSETTLS) THEN

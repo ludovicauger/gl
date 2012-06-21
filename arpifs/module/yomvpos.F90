@@ -25,6 +25,7 @@ SAVE
 !     NXFPLEV   : number of post-processing levels
 
 !     NLEVGEOP  : number of pp levels for geopotential
+!     NLEVMG    : number of pp levels for Montgomery geopotential
 !     NLEVTEMP  : number of pp levels for temperature
 !     NLEVUMOM  : number of pp levels for U momentum
 !     NLEVVMOM  : number of pp levels for V momentum
@@ -79,6 +80,7 @@ SAVE
 !     NLVPCLFR  : level pointers for cloud fraction
 !     NLVPO3MX  : level pointers for ozone mixing ratio
 !     NLVPGEOP  : level pointers for geopotential
+!     NLVPMG    : level pointers for Montgomery geopotential
 !     NLVPVVEL  : level pointers for vertical velocity omega
 !     NLVPRHUM  : level pointers for relative humidity
 !     NLVPSCVA  : level pointers for passive scalar
@@ -117,6 +119,7 @@ SAVE
 !     NLVPUA16  : level pointers for Upper air field nr 16
 
 !     NSDOGEOP  : number of subdomains for each level of geopotential
+!     NSDOMG    : number of subdomains for each level of Montgomery geopotential
 !     NSDOTEMP  : number of subdomains for each level of temperature
 !     NSDOUMOM  : number of subdomains for each level of U momentum
 !     NSDOVMOM  : number of subdomains for each level of V momentum
@@ -171,6 +174,7 @@ SAVE
 !     NSDPCLFR  : subdomains pointers for cloud fraction
 !     NSDPO3MX  : subdomains pointers for ozone mixing ratio
 !     NSDPGEOP  : subdomains pointers for geopotential
+!     NSDPMG    : subdomains pointers for Montgomery geopotential
 !     NSDPVVEL  : subdomains pointers for vertical velocity omega
 !     NSDPRHUM  : subdomains pointers for relative humidity
 !     NSDPSCVA  : subdomains pointers for passive scalar
@@ -262,6 +266,7 @@ INTEGER_M,ALLOCATABLE:: NLVPKHI(:)
 INTEGER_M,ALLOCATABLE:: NLVPVMOM(:)
 INTEGER_M,ALLOCATABLE:: NLVPTEMP(:)
 INTEGER_M,ALLOCATABLE:: NLVPGEOP(:)
+INTEGER_M,ALLOCATABLE:: NLVPMG(:)
 INTEGER_M,ALLOCATABLE:: NLVPVVEL(:)
 INTEGER_M,ALLOCATABLE:: NLVPSHUM(:)
 INTEGER_M,ALLOCATABLE:: NLVPRHUM(:)
@@ -308,6 +313,7 @@ INTEGER_M,ALLOCATABLE:: NSDOKHI(:)
 INTEGER_M,ALLOCATABLE:: NSDOVMOM(:)
 INTEGER_M,ALLOCATABLE:: NSDOTEMP(:)
 INTEGER_M,ALLOCATABLE:: NSDOGEOP(:)
+INTEGER_M,ALLOCATABLE:: NSDOMG(:)
 INTEGER_M,ALLOCATABLE:: NSDOVVEL(:)
 INTEGER_M,ALLOCATABLE:: NSDOSHUM(:)
 INTEGER_M,ALLOCATABLE:: NSDORHUM(:)
@@ -352,6 +358,7 @@ INTEGER_M,ALLOCATABLE:: NSDPUMOM(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPDIVE(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPKHI(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPGEOP(:,:)
+INTEGER_M,ALLOCATABLE:: NSDPMG(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPVMOM(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPTEMP(:,:)
 INTEGER_M,ALLOCATABLE:: NSDPVVEL(:,:)
@@ -411,6 +418,7 @@ INTEGER_M,ALLOCATABLE:: NSDPWWS(:)
 INTEGER_M :: NLEVUMOM
 INTEGER_M :: NLEVTEMP
 INTEGER_M :: NLEVGEOP
+INTEGER_M :: NLEVMG   
 INTEGER_M :: NLEVWIND
 INTEGER_M :: NLEVSHUM
 INTEGER_M :: NLEVRHUM

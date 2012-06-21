@@ -31,8 +31,7 @@ SUBROUTINE FLGOBA(KWAG,LDOK)
 
 #include "tsmbkind.h"
 
-USE YOMOBA   , ONLY : ROBSAR
-USE YOMCMBDY , ONLY : NCMFLG
+USE YOMDB    , ONLY : MOBODY   ,MDBFLG
 
 
 IMPLICIT NONE
@@ -57,7 +56,7 @@ INTEGER_M :: ICQFCO, IFLG
 !-----------------------------------------------------------------------
 
 LDOK   = .TRUE.
-IFLG   = INTREA(ROBSAR(KWAG+NCMFLG))
+IFLG   = MOBODY(KWAG,MDBFLG)
 ICQFCO = KBITLU(IFLG,1,1)
 IF ( ICQFCO /= 1 ) LDOK=.FALSE.
 

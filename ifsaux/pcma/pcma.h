@@ -44,7 +44,6 @@ static const unsigned int pwr2[32+1] =
 
 /* #define SEVENS  926365495U */
 
-#define MAXSHIFT 16777216U
 #define MINBLOCK     6144U
 #define MAXBLOCK (MAXSHIFT-1U)
 
@@ -67,19 +66,17 @@ static const unsigned int pwr2[32+1] =
 
 #define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
 
-#ifdef CRAY
 #define valloc malloc
-#endif
 
 #define  ALLOC(x,size)    \
  { int bytes = sizeof(*x) * (size); \
    bytes = MAX(bytes, 1); \
    x = valloc(bytes); \
-   if (!x) { pcma_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
+   if (!x) { pcma_error("ALLOC()", bytes, #x, __FILE__, __LINE__, 1); } }
 #define REALLOC(x,size)   \
  { int bytes = sizeof(*x) * (size); \
    x = realloc(x, sizeof(*x) * (size)); \
-   if (!x) { pcma_error("realloc()", bytes, #x , __FILE__, __LINE__, 1); } }
+   if (!x) { pcma_error("REALLOC()", bytes, #x , __FILE__, __LINE__, 1); } }
 #define FREE(x)           if (x) { free(x); (x) = NULL; }
 
 #define STRDUP(s) strdup(s)

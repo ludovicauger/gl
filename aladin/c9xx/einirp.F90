@@ -8,6 +8,7 @@ USE YOMGEM  , ONLY : NLOEN   ,NSTAGP  ,NBDYSZ
 USE YOMLAP  , ONLY : NSPINDX ,NASN0
 USE YEMLAP  , ONLY : NESM0   ,NCPL4M 
 USE PTRSPOR , ONLY : XENM    ,XPDE
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINIRP*
@@ -33,6 +34,7 @@ USE PTRSPOR , ONLY : XENM    ,XPDE
 
 !     MODIFICATIONS.
 !     --------------
+!     D. Giard  00-09-15 message passing
 
 #endif
 
@@ -45,7 +47,7 @@ INTEGER_M :: KPDG
 REAL_B :: PREL(KPDG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INDIC, IN, INU, IR, J, JJ, JM, JN, JS
+INTEGER_M :: ID, INDIC, IN, INU, IR, J, JJ, JM, JN, JS
 
 !     LOCAL REAL ARRAYS
 REAL_B :: ZXENM(NSPEC2), ZREL(NBDYSZ)
@@ -55,6 +57,12 @@ CHARACTER CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
 LOGICAL LLBIP(8),LLWRI(8)
 
 !     ------------------------------------------------------------------
+
+IF (LMESSP) THEN
+  ID= 1
+ELSE
+  ID= 0
+ENDIF
 
 IF (LNEWORO3) THEN
 
@@ -84,7 +92,7 @@ IF (LNEWORO3 .OR. NDIAOR >= 1 ) THEN
 ! Spectral components of the mean orography
   DO JJ=1,NDGL
     DO J=1,NDLON
-      ZREL(J+NSTAGP(JJ))=PREL((JJ-1)*NDLON+J)
+      ZREL(J+NSTAGP(JJ)-ID)=PREL((JJ-1)*NDLON+J)
     ENDDO
   ENDDO
   

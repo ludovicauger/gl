@@ -160,24 +160,25 @@ if (error_code == 0) then
 
 !     Sami Saarinen/Heikki Jarvinen, 11/05/1998 : Original
 !     Sami Saarinen/Heikki Jarvinen, 20/10/1998 : Fix due to ECMA-fin.traj.
+!     Sami Saarinen                  03/04/2000 : abs()'s added to if-tests
 
 
     if (FINTRAJ_ECMA) then
 !--   Skip word NCMOMN, since the ECMA contains now the most latest value
       do k=1,NCMOMN-1
-        if (CCMA(i_ptrCcma + k) /= abs(RMDI)) then
+        if (abs(CCMA(i_ptrCcma + k)) /= abs(RMDI)) then
           ECMA(i_ptrEcma + k) = CCMA(i_ptrCcma + k)
         endif
       enddo
       do k=NCMOMN+1,body_len_Ccma
-        if (CCMA(i_ptrCcma + k) /= abs(RMDI)) then
+        if (abs(CCMA(i_ptrCcma + k)) /= abs(RMDI)) then
           ECMA(i_ptrEcma + k) = CCMA(i_ptrCcma + k)
         endif
       enddo
     else
 !--   Regular case with CCMA used in the final trajectory
       do k=1,body_len_Ccma
-        if (CCMA(i_ptrCcma + k) /= abs(RMDI)) then
+        if (abs(CCMA(i_ptrCcma + k)) /= abs(RMDI)) then
           ECMA(i_ptrEcma + k) = CCMA(i_ptrCcma + k)
         endif
       enddo

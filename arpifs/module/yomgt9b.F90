@@ -3,6 +3,8 @@ MODULE YOMGT9B
 
 #include "tsmbkind.h"
 
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+
 IMPLICIT NONE
 
 SAVE
@@ -11,14 +13,9 @@ SAVE
 
 !*    Buffer for fourier array time t-dt
 
-! NLENGT9B              : length of buffer
-! GT9BUF(NLENGT9B)      : buffer
-! NSTAGT9B(NDGSA:NDGEN) : start adresses for packets within buffer
+! GT9BUF                : buffer
 
-INTEGER_M :: NLENGT9B
-
-REAL_B,ALLOCATABLE:: GT9BUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAGT9B(:)
+TYPE(gridpoint_buffer) :: GT9BUF
 
 !      containing pointers
 

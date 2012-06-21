@@ -34,7 +34,7 @@ FUNC_NAME(const integer4 *unit,
 	if (iostuff_stat) IOtimes(NULL);
 #if TYPE_ID == real_8
 	{
-	  static Boolean check_it = 1;
+	  static Boolean check_it = true;
 	  if (check_it) {
 	    rc = bufsize;
 	    CMA_flpchecker(FUNC_STR, 2, filename,

@@ -50,7 +50,6 @@ LOGICAL LSCALC
 LOGICAL LOCNORM
 LOGICAL LSPTRLC0
 LOGICAL LSPTRLC1
-LOGICAL LIOLAN
 LOGICAL LSELU
 LOGICAL LSELV
 LOGICAL LSELT
@@ -112,11 +111,10 @@ LOGICAL LCHSYMEIG
 !      LSELT  : .T. to select the temperature in the local norm
 !      LSELQ  : .T. to select the humidity in the local norm
 !      LSELSP : .T. to select the surface pressure in the local norm
-!      LIOLAN : .T. to use Lanczos workfile 
 !      CFLAN  : pathname for Lanczos workfile
 !      NFLAN  : MIO reference number for Lanczos workfile
 !      NBLLAN : buffer length for IO on  Lanczos workfile
-!      RLANBUF: memory buffer used by Lanczos alg. if LIOLAN=.F.
+!      RLANBUF: memory buffer used by Lanczos alg.
 !      MEMBFGS: maximum number of (y,s) pairs used to form the BFGS
 !               preconditioner
 !      GREDBFGS:required reduction in gradient norm for PCGBFGS

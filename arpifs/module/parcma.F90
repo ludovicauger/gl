@@ -1,6 +1,7 @@
 MODULE PARCMA
-
-
+!ODB LEVEL 22R1
+!ODB SET $MDI = 2147483647
+!==ODB ALIAS tovs IS rtovs
 #include "tsmbkind.h"
 
 IMPLICIT NONE

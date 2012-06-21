@@ -53,6 +53,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0G
 !        Original : 95-07-27
 !        Modified : 96-02-15 A. Horanyi multitasking along M
 !        Modified : 99-04-21 C. Fischer cleaning and merge ESPCSM and ESPCDM
+!        C. Fischer 00-06-20 change test cdconf=N or Y into S or T
 !     ------------------------------------------------------------------
 #endif
 
@@ -116,7 +117,7 @@ ALLOCATE(ZSPSVDM(NFLEVG,NSPEC2*INH))
 !              -----------------------------
 
 IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
-  &CDCONF == 'P'.OR.CDCONF == 'N'.OR.CDCONF == 'Y') THEN
+  &CDCONF == 'P'.OR.CDCONF == 'S'.OR.CDCONF == 'T') THEN
 
   IF (.NOT.LMESSP.OR.(LMESSP.AND.(LSIDG.OR.LIMPF))) THEN
     LLONEM=.TRUE.

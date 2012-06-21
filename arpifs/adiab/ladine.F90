@@ -170,6 +170,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !       Modified 98-12-18 by K. YESSAD: allow LELTRA for trajectory with
 !        LSETTLS for RHS equations.
 !       Modified 99-12-22 by C. Fischer: clean out call to elarmes2
+!       Modified 00-03-07 by C. Temperton: Bugfixes for LMESSP=.T.
 !     ------------------------------------------------------------------
 #endif
 
@@ -313,7 +314,7 @@ LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN
   CALL ABOR1('LADINE: ELARMES2 NOT YET CODED ')
 ELSE
-  CALL LARMES2(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
+  CALL LARMES2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
    &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
    &,NULOUT,KBUF,ISTALAT,KBUFP &
    &,NVLAG,NWLAG,NITMP,VMAX1,VMAX2 &
@@ -337,7 +338,7 @@ ENDIF
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-CALL LAINOR2(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
+CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
            &,NDLUN,NDLUX,NDGUN,NDGUX &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &

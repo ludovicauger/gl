@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <signal.h>
 #include <ctype.h>
 #include <time.h>
 
@@ -29,7 +30,8 @@
 #define MAXLINE    4096
 #define MAXFILELEN 1024
 
-#define strequ(s1,s2)   (strcmp(s1,s2) == 0)
+#define strequ(s1,s2)      (strcmp(s1,s2) == 0)
+#define strnequ(s1,s2,n)   (strncmp(s1,s2,n) == 0)
 
 #ifdef CRAY
 #define valloc malloc
@@ -38,7 +40,21 @@
 #define has_percent_sign(s)    (strchr(s,'%') != NULL)
 #define has_no_percent_sign(s) (strchr(s,'%') == NULL)
 
-#define   ALLOC(x,size)   x = valloc(sizeof(*x) * (size))
+#define valloc malloc
+
+#define  ALLOC(x,size)    \
+ { int bytes = sizeof(*x) * (size); \
+   bytes = MAX(bytes, 1); \
+   x = valloc(bytes); \
+   if (!x) { \
+     fprintf(stderr,"ALLOC of %d bytes for '%s' failed : file='%s', line=%d\n", \
+	     bytes, #x, __FILE__, __LINE__); \
+     raise(SIGABRT); \
+   } \
+ }
+
+#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
+
 #define REALLOC(x,size)   x = realloc(x, sizeof(*x) * (size))
 #define FREE(x)      if (x)   { free(x);   x   = NULL; }
 #define FREEIOBUF(x) if (x.p) { free(x.p); x.p = NULL; } x.len = 0

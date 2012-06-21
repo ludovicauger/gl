@@ -1,6 +1,6 @@
 !   -----------------------------------------------------------------
 
-NAMELIST/NAMRCOEF/ LRCOEF,LIORC,LTLADDIA,LGLOBRAD
+NAMELIST/NAMRCOEF/ LRCOEF,LTLADDIA,LGLOBRAD
 
 !   ----------------------------------------------------------------
 

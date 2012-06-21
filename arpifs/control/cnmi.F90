@@ -8,7 +8,7 @@ USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI  ,LNMIDB   ,&
            &LEXTIDE  ,LTIDCEP  ,LACUMTND ,LIFILT
 USE YOMSP    , ONLY : SPA3     ,SPA2
-USE YOMCT0   , ONLY : NCONF    ,LIODTND
+USE YOMCT0   , ONLY : NCONF
 USE YOMMP    , ONLY : NUMVMO
 
 #ifdef DOC
@@ -116,14 +116,14 @@ IF (LNMIDB.AND.LTIDCEP) THEN
   ENDIF
 
 !        3.1  Allocate space for physical tendencies
-  IF (.NOT.LIODTND) CALL SUALLPT
+  CALL SUALLPT
 
 !        3.2  Carry out short forecast and accumulate physical tendencies
   CALL CNTACTND
 
 !        3.3  Release space occupied by the grid-point physical tendencies.
 !             (At this stage the physical tendencies are in the SP3 arrays)
-  IF (.NOT.LIODTND) CALL DEALLPT
+  CALL DEALLPT
 
 ENDIF
 LACUMTND = .FALSE.

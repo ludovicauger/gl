@@ -14,6 +14,7 @@ USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *EINCLI7*
@@ -86,8 +87,10 @@ USE YOMSTA   , ONLY : RDTDZ1
 
 !     MODIFICATIONS
 !     -------------
-!     D. Giard 00-01-18 taking into account the height of lakes 
-!     D. Giard 00-01-28 control of smoothing
+!     D. Giard    00-01-18 taking into account the height of lakes 
+!     D. Giard    00-01-28 control of smoothing
+!     D. Giard    00-09-15 message passing
+!     S. Kertesz  00-04-26 bug in height correction
 
 #endif
 
@@ -128,9 +131,9 @@ LOGICAL LLBIP(0:7),LLWRI(0:7)
 INTEGER_M :: INIVL(0:7)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, IDLA,&
+INTEGER_M :: I, I1LA, I1LO, I2LA, I2LO, IARI, IARP, IC, ID, IDLA,&
              &IDLO, IDPS, IFLD, IINF, IITP, ILAT, ILON, IM,&
-             &IMES, INDEX1, INDEX2, INIV, INUM, IOS, IPTL, IREP, &
+             &IMES, INDEX1, INDEX2, INIV, INUM, IOS, IPTL, IREP,&
              &IT, ITFING, ITPL, ITSL, IXFING, IYFING, IZ,&
              &J, JC, JJ, JLA, JLO, JT, JX, JY
 
@@ -160,6 +163,12 @@ ZCV= 180._JPRB/RPI
 ZEPS= 1.E-10_JPRB
 ZGST= RDTDZ1/RG
 ZLIS= _ONE_/REAL(NPINT,JPRB)
+
+IF (LMESSP) THEN
+  ID= 1
+ELSE
+  ID= 0
+ENDIF
 
 !     1.2 Type of data files
 
@@ -460,6 +469,7 @@ IT=0
 DO JJ=1,IYFING
   DO J=1,IXFING
     I=I+1
+
 !  Only water points are considered here :
     IF (ZITM1(I) > SMASK) GO TO 410
     IT=IT+1
@@ -476,15 +486,16 @@ DO JJ=1,IYFING
 !  NPINT (1 by default), i.e. decreasing ZLIS.
 
 !  Check the latitude
-    ZLAT= GELAT(J+NSTAGP(JJ))*ZCV
+    ZLAT= GELAT(J+NSTAGP(JJ)-ID)*ZCV
     ILAT= NINT(_HALF_+(ZLAT-ELATSW)/EDLAT)
 !  Latitude mesh size evaluation (including projected grids) (in degrees):
     IF (JJ < IYFING.AND.JJ > 1) THEN
-      ZZDL= (GELAT(J+NSTAGP(JJ+1))-GELAT(J+NSTAGP(JJ-1)))*ZCV/_TWO_
+      ZZDL= (GELAT(J+NSTAGP(JJ+1)-ID)-GELAT(J+NSTAGP(JJ-1)-ID))*ZCV&
+           &/_TWO_
     ELSEIF(JJ < IYFING) THEN
-      ZZDL= (GELAT(J+NSTAGP(JJ+1))-GELAT(J+NSTAGP(JJ)))*ZCV
+      ZZDL= (GELAT(J+NSTAGP(JJ+1)-ID)-GELAT(J+NSTAGP(JJ  )-ID))*ZCV
     ELSE
-      ZZDL= (GELAT(J+NSTAGP(JJ))-GELAT(J+NSTAGP(JJ-1)))*ZCV
+      ZZDL= (GELAT(J+NSTAGP(JJ  )-ID)-GELAT(J+NSTAGP(JJ-1)-ID))*ZCV
     ENDIF
     ZDLA= ZLIS*ZZDL/EDLAT
     IDLA= INT(ZDLA)
@@ -492,7 +503,7 @@ DO JJ=1,IYFING
     I1LA= MAX(1    ,ILAT-IDLA)
     I2LA= MIN(NDATY,ILAT+IDLA)
 !  Check the longitude
-    ZLON= GELAM(J+NSTAGP(JJ))*ZCV
+    ZLON= GELAM(J+NSTAGP(JJ)-ID)*ZCV
     ZZDL=MOD(ZLON-ELONSW,360._JPRB)
     IF (ZZDL < 0) ZZDL=ZZDL+360._JPRB
     ILON= NINT(_HALF_+(ZZDL)/EDLON)
@@ -500,13 +511,14 @@ DO JJ=1,IYFING
     IF (ILON <= _ZERO_.OR.ILON > NDATX) GOTO 410
 ! Longitude mesh size evaluation (including projected grids) (in degrees):
     IF (J < IXFING.AND.J > 1) THEN
-      ZZDL= (GELAM(J+1+NSTAGP(JJ))-GELAM(J-1+NSTAGP(JJ)))*ZCV/_TWO_
+      ZZDL= (GELAM(J+1+NSTAGP(JJ)-ID)-GELAM(J-1+NSTAGP(JJ)-ID))*ZCV&
+           &/_TWO_
       IF (ZZDL < _ZERO_) ZZDL=ZZDL+180._JPRB
     ELSE
       IF(J < IXFING) THEN
-        ZZDL= (GELAM(J+1+NSTAGP(JJ))-GELAM(J+NSTAGP(JJ)))*ZCV
+        ZZDL= (GELAM(J+1+NSTAGP(JJ)-ID)-GELAM(  J+NSTAGP(JJ)-ID))*ZCV
       ELSE
-        ZZDL= (GELAM(J+NSTAGP(JJ))-GELAM(J-1+NSTAGP(JJ)))*ZCV
+        ZZDL= (GELAM(  J+NSTAGP(JJ)-ID)-GELAM(J-1+NSTAGP(JJ)-ID))*ZCV
       ENDIF
 ! ZZDL MUST be >0:
       ZZDL=MOD(ZZDL,360._JPRB)
@@ -577,8 +589,8 @@ DO JJ=1,IYFING
 !  Superficial and mean temperature (with height correction)
     IF (LLTPL.AND..NOT.LLTSL) ZTSL=ZTPL
     IF (LLTSL.AND..NOT.LLTPL) ZTPL=ZTSL
-    ZTSL= ZTSL + ZGST*ZREL1(I)
-    ZTPL= ZTPL + ZGST*ZREL1(I)
+    ZTSL= ZTSL + ZMSK*ZGST*ZREL1(I)
+    ZTPL= ZTPL + ZMSK*ZGST*ZREL1(I)
     ZTSL1(I)= (ZW1*ZTSL + ZW2*ZTSL1(I))*ITSL + ZTSL1(I)*(1-ITSL)
     ZTPL1(I)= (ZW1*ZTPL + ZW2*ZTPL1(I))*ITPL + ZTPL1(I)*(1-ITPL)
 !  Soil  depth

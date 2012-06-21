@@ -309,7 +309,7 @@ IF(LSLAG) THEN
   MSLB1VR0 = IPTX
   IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VR0    = ',IPTX,1
   IPTX     = IPTX + 1
-  IF(NWLAG == 3) THEN
+  IF(NWLAG == 3 .OR. NWLAG == 4) THEN
     MSLB1U0  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1U0     = ',IPTX,1
     IPTX     = IPTX + 1
@@ -317,7 +317,7 @@ IF(LSLAG) THEN
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1V0     = ',IPTX,1
     IPTX     = IPTX + 1
   ENDIF
-  IF ((NVLAG == 1).OR.(NVLAG == 3)) THEN
+  IF (NVLAG == 1 .OR. NVLAG == 3 .OR. NVLAG == 4) THEN
     MSLB1SP0 = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP0    = ',IPTX,1
     IPTX     = IPTX + 1
@@ -345,7 +345,7 @@ IF(LSLAG) THEN
     MSLB1VR05= IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VR05   = ',IPTX,1
     IPTX     = IPTX + 1
-    IF(NWLAG == 3) THEN
+    IF(NWLAG == 3 .OR. NWLAG == 4) THEN
       MSLB1U05 = IPTX
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1U05    = ',IPTX,1
       IPTX     = IPTX + 1
@@ -353,7 +353,7 @@ IF(LSLAG) THEN
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1V05    = ',IPTX,1
       IPTX     = IPTX + 1
     ENDIF
-    IF ((NVLAG == 1).OR.(NVLAG == 3)) THEN
+    IF (NVLAG == 1 .OR. NVLAG == 3 .OR. NVLAG == 4) THEN
       MSLB1SP05= IPTX
       IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP05   = ',IPTX,1
       IPTX     = IPTX + 1
@@ -366,7 +366,6 @@ IF(LSLAG) THEN
 
   IPTXDER = 0
   NBFLDA=0
-  MSLB1DER = IPTX
 
 !        * Additional pointers equivalencing some other pointers.
 !        * (Are these still useful ? -- C.T. )
@@ -405,11 +404,11 @@ IF (LSLAG) THEN
   RPARSL1(MSLB1SP9)=+_ONE_
   RPARSL1(MSLB1UR0)=-_ONE_
   RPARSL1(MSLB1VR0)=-_ONE_
-  IF(NWLAG == 3) THEN
+  IF(NWLAG == 3 .OR. NWLAG == 4) THEN
     RPARSL1(MSLB1U0)=-_ONE_
     RPARSL1(MSLB1V0)=-_ONE_
   ENDIF
-  IF ((NVLAG == 1).OR.(NVLAG == 3)) THEN
+  IF (NVLAG == 1 .OR. NVLAG == 3 .OR. NVLAG == 4) THEN
     RPARSL1(MSLB1SP0)=+_ONE_
   ENDIF
   IF (NCONF == 421.OR.NCONF == 521) THEN
@@ -418,11 +417,11 @@ IF (LSLAG) THEN
     RPARSL1(MSLB1SP95)=+_ONE_
     RPARSL1(MSLB1UR05)=-_ONE_
     RPARSL1(MSLB1VR05)=-_ONE_
-    IF(NWLAG == 3) THEN
+    IF(NWLAG == 3 .OR. NWLAG == 4) THEN
       RPARSL1(MSLB1U05)=-_ONE_
       RPARSL1(MSLB1V05)=-_ONE_
     ENDIF
-    IF ((NVLAG == 1).OR.(NVLAG == 3)) THEN
+    IF (NVLAG == 1 .OR. NVLAG == 3 .OR. NVLAG == 4) THEN
       RPARSL1(MSLB1SP05)=+_ONE_
     ENDIF
   ENDIF

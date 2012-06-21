@@ -1,13 +1,13 @@
 SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KFPASS,KBUF,KSTABUF,KBUFP &
+          &,KFPASS,KBUF,KSTABUF,KBUFP,KVSEPC,KVSEPL &
           &,KVLAG,KWLAG,KTLAG,LDPLANE &
           &,LDSLPHY,LDADVO3,LD2TLFF1 &
           &,KFLDSLB1,KSLB1,PSLBUF1 &
           &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-          &,PO3L9,PSVL9,PCL9,PX,PX0 &
+          &,PO3L9,PSVL9,PCL9,PCL0,PX,PX0 &
           &,PURL5,PVRL5,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
-          &,PO3L95,PCL95,PX5,PX05 &
+          &,PO3L95,PCL95,PCL05,PX5,PX05 &
           &,PINDX,PINDY,PVETAF,PVETAH,PVETAON,PVETAOX &
           &,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
@@ -68,6 +68,8 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
+!          KVSEPC  - vertical separation for use in LARCINAD (cubic interp.)
+!          KVSEPL  - vertical separation for use in LARCINAD (linear interp.)
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          KTLAG   - switch for discretization of temperature equation.
@@ -102,6 +104,8 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    grid-point prognostic ozone.
 !          PCL95   - 3D quantity to interpolate at the origin point
 !                    in the continuity equation.
+!          PCL05   - 3D quantity to interpolate at the origin point
+!                    in the continuity equation (expanded copy of PX5).
 !          PX5     - 2D quantity to interpolate at the origin point
 !                    in the continuity equation.
 !          PX05    - 2D quantity to interpolate linearly
@@ -222,6 +226,8 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    passive scalars equations.
 !          PCL9    - 3D quantity to interpolate at the origin point
 !                    in the continuity equation.
+!          PCL0    - 3D quantity to interpolate at the origin point
+!                    in the continuity equation (expanded copy of PX).
 !          PX      - 2D quantity to interpolate at the origin point
 !                    in the continuity equation.
 !          PX0     - 2D quantity to interpolate linearly
@@ -285,8 +291,13 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 
 !     Modifications.
 !     --------------
-!        Original : 99/10/08 
-!        Modifications:
+!      Original : 99/10/08 
+!      Modified 00-02-07 by C. Temperton: removed redundant use of PX0
+!                                         when NVLAG=3.
+!      Modified 00-02-09 by C. Temperton: better vectorization in LARCINAD
+!      Modified 00-06-12 by C. Temperton: Bugfixes related to vertical
+!                                         bounding of departure point.
+!      Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
 !     ------------------------------------------------------------------
 #endif
 
@@ -318,6 +329,8 @@ INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
+INTEGER_M,INTENT(IN) ::  KVSEPC
+INTEGER_M,INTENT(IN) ::  KVSEPL
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
@@ -337,6 +350,7 @@ REAL_B,INTENT(IN) ::  PTL05 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PQL95 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PO3L95(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PCL95 (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PCL05 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PX5   (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PX05  (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
@@ -345,10 +359,10 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 REAL_B,INTENT(IN) ::  PVETAON
 REAL_B,INTENT(IN) ::  PVETAOX
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
@@ -415,6 +429,7 @@ REAL_B,INTENT(INOUT) ::  PQL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PSVL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PCL9 (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(INOUT) ::  PCL0 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PX0  (KASLB1,KFLDN:KFLDX,KBUF)
 
@@ -481,21 +496,21 @@ ZVETAOX=(_ONE_-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
 IF(LDPLANE) THEN    !!! AD not done !!!
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
+! DO JLEV=1,KFLEV
+!   DO JROF=KSTART,KPROF
 
 !             computations on horizontal plans.
 
-      PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
-      PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
+!     PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
+!     PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
 
 !             computations on a vertical.
 
-      PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
+!     PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
+!     PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
 
-    ENDDO
-  ENDDO
+!   ENDDO
+! ENDDO
 
 ELSE
 
@@ -516,7 +531,11 @@ ELSE
 !             computations on a vertical.
 
       PLEV5(JROF,JLEV)=_TWO_*PLEV5(JROF,JLEV)-PVETAF(JLEV)
-      PLEV5(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV5(JROF,JLEV)))
+      IF (PLEV5(JROF,JLEV) <= ZVETAON) THEN
+        PLEV5(JROF,JLEV)=ZVETAON
+      ELSEIF (PLEV5(JROF,JLEV) >= ZVETAOX) THEN
+        PLEV5(JROF,JLEV)=ZVETAOX
+      ENDIF
 
 !             Computation of the angle <0,G> before calling LARCIN:
 
@@ -548,8 +567,6 @@ IF (KTLAG == 3) IINC=IINC+8
 IF (KVLAG == 3) IINC=IINC+8
 ! 2D-cubic interpolations, 12 each (1 basic one to start with):
 IINC=IINC+12
-! 2D-linear interpolations, 4 each :
-IF (KVLAG == 3) IINC=IINC+4
 
 !  Warning: ZWRL0,ZUF0,ZVF0,ZWF0,ZWRL05,ZUF05,ZVF05,ZWF05,ZWRL05  are not
 !              used in this call to LARCINAD.
@@ -557,7 +574,7 @@ IF (KVLAG == 3) IINC=IINC+4
 CALL LARCINAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
            &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT &
-           &,LDPLANE &
+           &,KVSEPC,KVSEPL,LDPLANE &
            &,LDSLPHY,LDADVO3,LD2TLFF1 &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
@@ -566,12 +583,12 @@ CALL LARCINAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
            &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
            &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
-           &,PURL,PVRL,ZWRL0,PX,PX0 &
+           &,PURL,PVRL,ZWRL0 &
            &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-           &,PO3L9,PSVL9,PCL9 &
-           &,PURL5,PVRL5,ZWRL05,PX5,PX05 &
+           &,PO3L9,PSVL9,PCL9,PCL0 &
+           &,PURL5,PVRL5,ZWRL05 &
            &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
-           &,PO3L95,PCL95 &
+           &,PO3L95,PCL95,PCL05 &
            &,PLON,PLAT &
            &,PO,PQ &
            &,ZUF0,ZVF0,ZWF0,PDP9,PDP0 &
@@ -594,21 +611,21 @@ CALL LARCINAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
 
 IF(LDPLANE) THEN    !!! AD not done !!!
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
+! DO JLEV=1,KFLEV
+!   DO JROF=KSTART,KPROF
 
 !             computations on horizontal plans.
 
-      PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
-      PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
+!     PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
+!     PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
 
 !             computations on a vertical.
 
-      PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
+!     PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
+!     PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
 
-    ENDDO
-  ENDDO
+!   ENDDO
+! ENDDO
 
 ELSE
 
@@ -621,6 +638,13 @@ ELSE
 
 !             computations on a vertical.
 
+! Use of <=, >= is necessary here because PLEV5 has already been
+! bounded!
+      IF (PLEV5(JROF,JLEV) <= ZVETAON) THEN
+        PLEV(JROF,JLEV)=_ZERO_
+      ELSEIF (PLEV5(JROF,JLEV) >= ZVETAOX) THEN
+        PLEV(JROF,JLEV)=_ZERO_
+      ENDIF
       PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)
 
 !             computations on horizontal plans.

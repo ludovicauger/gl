@@ -3,17 +3,12 @@ SUBROUTINE EINCLIB
 #include "tsmbkind.h"
 
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
-USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDGUN    ,&
-            &NDGUX    ,NDLUN    ,NDLUX    ,NDLON    ,NDLSM    ,&
-            &NFLEV    ,NMSMAX   ,NSMAX    ,NSEFRE   ,NSPEC2   ,&
-            &LOZSP
+USE YOMDIM   , ONLY : NDGL     ,NDGUN    ,NDGUX    ,NDLUN    ,&
+           &NDLUX    ,NDLON    ,NFLEV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NSTAGP
 USE YOMSTA   , ONLY : STPRE
 USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
-USE YOMLAP   , ONLY : NSPINDX
-USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LBIPX     ,LBIPY
-USE PTRSPOR  , ONLY : XRNM     ,XREV
+USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 #ifdef DOC
 !**** *EINCLIB*
@@ -22,7 +17,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     --------
 
 !      Horizontal and vertical interpolation of the fields used in the
-!      linear photochemical parameterization od ozone; biperiodization;
+!      linear photochemical parameterization of ozone; biperiodization;
 !      spectral fit.
 
 !**   INTERFACE.
@@ -42,17 +37,13 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     ----------
 
 
-!     FAITOU
-!     CCHIEN
+!     EGEO923
 !     EINTER8
 !     INTRV2
-!     EGEO923
-!     EBIEN
-!     ETIBIHI
-!     FAIENC
-!     LFILAF
-!     FAIRME
-!     EREESPE
+!     EBICLI
+!     CCHIEN
+!     ABOR1
+!     FA-LFI package (FAITOU,FAIENC,LFILAF,FAIRME)
 
 !     AUTHORS.
 !     --------
@@ -64,6 +55,7 @@ USE PTRSPOR  , ONLY : XRNM     ,XREV
 !     MODIFICATIONS.
 !     --------------
 !         D. Giard 98-12-08 YOMCLI instead of PARAMETER, new biper.
+!         D. Giard 00-09-12 storing as spectral fields suppressed
 #endif
 
 
@@ -101,25 +93,23 @@ REAL_B :: ZC((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNIV)&
     &,ZP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNIV)&
     &,ZS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),NFLEV)
 ! Output fields (C+I+E or spectral)
-REAL_B :: ZWR(NDLON*NDGL),ZRNM(NSPEC2)
+REAL_B :: ZWR(NDLON*NDGL)
 ! Scaling factors
 REAL_B :: ZSCALE(JPNCH)
 
 CHARACTER CLSUFF(JPNCH)*20,CLNOMC*16,CLNOMF*14,CLCOM*2,CLPR*1
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICH, ICO, IDATX, IDATY, IINF, ILCOM, ILEN,&
-             &ILEN1, ILEND, INBARI, INBARP, INIMES, INIQ, &
-             &INJQ, INSOUR, INUM, IPLAT, IPLON, IPNCH, &
-             &IPNIV, IREP, ITFING, ITRONC, ITYPTR, IXFING, &
-             &IYFING, IZ, J, JC, JCH, JI, JJ, JL, JMOIS, &
-             &JS, JX, JY
+INTEGER_M :: ICH, ICO, IDATX, IDATY, IINF, ILCOM, ILEND, &
+             &IARI, IARP, IMES, INIQ, INJQ, INSOUR, INUM, &
+             &IPLAT, IPLON, IPNCH, IPNIV, IREP, ITFING, &
+             &IXFING, IYFING, IZ, J, JC, JJ, JL, JMOIS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBI, LLIMST, LLWR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS, ZMAXI, ZMINI
+REAL_B :: ZEPS
 
 
 !     ------------------------------------------------------------------
@@ -152,6 +142,8 @@ DO JC=1,JPNCH
   IF (JC == 7)                       ZSCALE(JC)=.1_JPRB*RNAVO/RMD
 ENDDO
 CLPR='S'
+LLBI=.TRUE.
+LLWR=.TRUE.
 
 !     ARPEGE files
 
@@ -159,12 +151,10 @@ ZEPS=1.E-06_JPRB
 INUM=3
 IREP=0
 CLNOMC='Const.Clim.Surfa'
-ITYPTR=-NMSMAX
-ITRONC=NSMAX
 LLIMST=.TRUE.
-INIMES=1
-INBARI=0
-INBARP=NFLEV*JPNCH
+IMES=1
+IARI=0
+IARP=NFLEV*JPNCH
 
 !     ------------------------------------------------------------------
 !*
@@ -178,7 +168,7 @@ DO JMOIS=1,JPNMOI
 
   WRITE (UNIT=CLNOMF,FMT='(''Const.Clim.'',I2.2)') JMOIS
   CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-   &INIMES,INBARP,INBARI,CLNOMC)
+             &IMES,IARP,IARI,CLNOMC)
 
   IINF=-1
   CALL CCHIEN(CLNOMC,INUM,IINF)
@@ -195,7 +185,7 @@ DO JMOIS=1,JPNMOI
 
 !     Loop on the fields
 
-  DO JCH=1,IPNCH
+  DO JC=1,IPNCH
 
 !     Read field characteristics
 
@@ -217,15 +207,15 @@ DO JMOIS=1,JPNMOI
     ALLOCATE ( ZAUX (NDATY,JPNIV))
     READ (INSOUR) ZAUX
 
-    IF (JCH == 1.AND.JMOIS == 1) THEN
+    IF (JC == 1.AND.JMOIS == 1) THEN
 
       ALLOCATE (  ZPD (IDATX,IDATY,JPNIV) )
 
       DO JL=1,JPNIV
         DO JJ=1+JPBY,NDATY+JPBY
-          DO JI=1+JPBX,NDATX+JPBX
+          DO J=1+JPBX,NDATX+JPBX
             IZ=JJ-JPBY
-            ZPD(JI,JJ,JL)=ZAUX(IZ,JL)
+            ZPD(J,JJ,JL)=ZAUX(IZ,JL)
           ENDDO
         ENDDO
       ENDDO
@@ -243,10 +233,10 @@ DO JMOIS=1,JPNMOI
 
       READ (INSOUR) ZAUX
 
-      DO JI=1+JPBX,NDATX+JPBX
+      DO J=1+JPBX,NDATX+JPBX
         DO JJ=1+JPBY,NDATY+JPBY
-          IZ=(JI-JPBX)+(JJ-1-JPBY)*NDATX
-          ZFLD(JI,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JCH)
+          IZ=(J-JPBX)+(JJ-1-JPBY)*NDATX
+          ZFLD(J,JJ,JL)=ZAUX(IZ,1)*ZSCALE(JC)
         ENDDO
       ENDDO
 
@@ -256,69 +246,25 @@ DO JMOIS=1,JPNMOI
 
 !        Horizontal interpolation (4 points)
 
-    IF(JCH == 1.AND.JMOIS == 1)THEN
+    IF(JC == 1.AND.JMOIS == 1)THEN
       CALL EINTER8(ZPD,IDATY,IDATX,IPNIV,ZP,IYFING,IXFING,ITFING,&
-       &EDELX,EDELY,NPINT,ICO,NULOUT)
+                  &EDELX,EDELY,NPINT,ICO,NULOUT)
     ENDIF
 
-    ILEN=IXFING*IYFING
-    ILEN1=ILEN
     CALL EINTER8(ZFLD,IDATY,IDATX,IPNIV,ZC,IYFING,IXFING,ITFING,&
-     &EDELX,EDELY,NPINT,ICO,NULOUT)
+                &EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !        Vertical interpolation (linear in pressure)
 
     CALL INTRV2(ZC,ZS,ITFING,IPNIV,NFLEV,ZP,STPRE,ITFING,ITFING)
 
-    DO JL=1,NFLEV
-
-!        Biperiodization, spectral fit then writing
-      IF (LOZSP) THEN
-
-        ZMAXI=-1E30_JPRB
-        ZMINI= 1E30_JPRB
-        DO J=1,ITFING
-          ZWR(J)=ZS(J,JL)
-          IF (ZMAXI < ZS(J,JL)) ZMAXI=ZS(J,JL)
-          IF (ZMINI > ZS(J,JL)) ZMINI=ZS(J,JL)
-        ENDDO
-
-        WRITE(NULOUT,*) 'ARRAY: OZONE   LEVEL:',JL,'  FIELD:',JCH
-        WRITE(NULOUT,*) ' MAXIMUM VALUE: ', ZMAXI
-        WRITE(NULOUT,*) ' MINIMUM VALUE: ', ZMINI
-
-        LLBI=.TRUE.
-        LLWR=.FALSE.
-        CALL EBICLI(1,JL,CLPR,CLSUFF(JCH),INUM,ZWR,LLBI,LLWR)
-
-        DO JY=1,NDGL
-          DO JX=1,NDLON
-            XREV(JX+NSTAGP(JY))=ZWR((JY-1)*NDLON+JX)
-          ENDDO
-        ENDDO
-
-        CALL EREESPE(1,1,ZRNM,XREV)
-
-        DO JS=1,NSEFRE
-          XRNM(JS)=ZRNM(NSPINDX(JS))
-        ENDDO
-
-        CALL FAIENC(IREP,INUM,CLPR,JL,CLSUFF(JCH),XRNM,.TRUE.)
-
 !        Biperiodization and writing
 
-      ELSE
-
-        DO J=1,ITFING
-          ZWR(J)=ZS(J,JL)
-        ENDDO
-
-        LLBI=.TRUE.
-        LLWR=.TRUE.
-        CALL EBICLI(1,JL,CLPR,CLSUFF(JCH),INUM,ZWR,LLBI,LLWR)
-
-      ENDIF
-
+    DO JL=1,NFLEV
+      DO J=1,ITFING
+        ZWR(J)=ZS(J,JL)
+      ENDDO
+      CALL EBICLI(1,JL,CLPR,CLSUFF(JC),INUM,ZWR,LLBI,LLWR)
     ENDDO
 
   ENDDO

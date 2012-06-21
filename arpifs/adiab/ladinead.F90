@@ -1,7 +1,7 @@
 SUBROUTINE LADINEAD(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,KBUF &
                  &,KBUFP,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO &
                  &,PGESLO,PGNORDL,PGNORDM,PINDX,PINDY &
-                 &,PURL0,PVRL0,PURL,PVRL &
+                 &,PSLBUF1,PURL0,PVRL0,PURL,PVRL &
                  &,PUL0,PVL0,PCL0,PUL9,PVL9,PCL9 &
                  &,PURL05,PVRL05,PURL5,PVRL5 &
                  &,PUL05,PVL05,PCL05,PUL95,PVL95,PCL95 &
@@ -25,7 +25,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
             &RC2M1
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
-USE YOMSC2   , ONLY : NSTABUF  ,NSLWIDE
+USE YOMSC2   , ONLY : NSTABUF  ,NSLWIDE  ,NFLDSLB1 ,NSLB1
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 
 #ifdef DOC
@@ -97,6 +97,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 ! ------------------------------------------------------------------------
 
 !        INPUT AND OUTPUT:
+!          PSLBUF1 - semi-Lagrangian buffers for interpolations.
 !          PUT1    - t+dt U-wind.
 !          PVT1    - t+dt V-wind.
 !          PSPT1   - t+dt equivalent height.
@@ -153,6 +154,8 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !        Modified 99-03-15 by C.Temperton: allow LELTRA for trajectory
 !         together with LSETTLS for RHS; fixes for LCUTRA and LMESSP=TRUE.
 !        Modified 99-06-23 by C.Temperton: L2TLFF option added.
+!        Modified 00-03-06 by C.Temperton: Repairs following optimization
+!                                          of 3-D semi-Lagrangian adjoint.
 !     ------------------------------------------------------------------
 #endif
 
@@ -196,6 +199,7 @@ REAL_B,INTENT(IN) ::  PUT15 (KPROMA)
 REAL_B,INTENT(IN) ::  PVT15 (KPROMA)
 
 !     INPUT AND OUTPUT:
+REAL_B,INTENT(INOUT) ::  PSLBUF1(KASLB1,NFLDSLB1,NSLB1)
 REAL_B,INTENT(INOUT) ::  PUT1  (KPROMA)
 REAL_B,INTENT(INOUT) ::  PVT1  (KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT1 (KPROMA)
@@ -345,7 +349,7 @@ ZLAT(1:KPROMA)=_ZERO_
 !              -----------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-CALL SLADJTR2(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
+CALL SLADJTR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
            &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
            &,NULOUT,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG,NITMP &
@@ -370,7 +374,7 @@ ZCOPHI6(KSTART:KPROF)=ZCOPHI5(KSTART:KPROF,NITMP)
 ! Not all the output from LAINOR2 is useful!
 ! In the 3-d model it will be worth having a special version.
 
-CALL LAINOR2(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
+CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
            &,NDLUN,NDLUX,NDGUN,NDGUX &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &
@@ -610,11 +614,11 @@ ZSINCO6(KSTART:KPROF)=ZSINCO5(KSTART:KPROF,NITMP)
 ZSINLA6(KSTART:KPROF)=ZSINLA5(KSTART:KPROF,NITMP)
 ZCOPHI6(KSTART:KPROF)=ZCOPHI5(KSTART:KPROF,NITMP)
 
-CALL LAINOR2AD(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
+CALL LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
            &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &
-           &,LRPLANE,LQMHW,LQMHP &
+           &,LRPLANE,NFLDSLB1,NSLB1,PSLBUF1 &
            &,PUL9,PVL9,PCL9,PUL0,PVL0,PCL0 &
            &,PUL95,PVL95,PCL95,PUL05,PVL05,PCL05 &
            &,PINDX,PINDY &
@@ -638,11 +642,12 @@ CALL LAINOR2AD(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
 !              ------------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-CALL LARMES2AD(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
+CALL LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
            &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
            &,NULOUT,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG,NITMP &
            &,LRPLANE,LLSETTLS,LCUTRA,LELTRA &
+           &,NFLDSLB1,NSLB1,PSLBUF1 &
            &,PURL0,PVRL0,PURL,PVRL,PCL0 &
            &,PURL05,PVRL05,PURL5,PVRL5,PCL05 &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &

@@ -6,11 +6,12 @@ SUBROUTINE SPCHORAD(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
-            &NSMAX    ,NUMP     ,LGPQ     ,LGPO3
+            &NSMAX    ,NUMP     ,LSPQ    ,LSPO3
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,NPRTRV   ,LMESSP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
-            &RDIO3    ,RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,&
-            &TDT     ,LFREIN
+            &RDIO3    ,&
+            &RDISV    ,RDISP    ,RCORDIT  ,RDHU    ,&
+            &TDT      ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
             &RLAPDI   ,RLAPIN
 USE YOMNMIA  , ONLY : LNMIRQ
@@ -67,6 +68,7 @@ USE YOMNUD   , ONLY : LNUDG
 !     --------------
 !        Original   : 96-12-12  Based on spcad.F and spcdm.F plus 
 !                               modifications by J.Latour
+!        M. Szczech 00-04-18: add horizontal diffusion on thermodynamic ozon
 
 !     ------------------------------------------------------------------
 #endif

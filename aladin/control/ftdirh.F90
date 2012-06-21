@@ -258,7 +258,7 @@ IF (KMLATLAG >= NDGSA .AND. KMLATLAG <= NSLBR) THEN
 
 
     IF (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
-     &.NOT.(LRUBC.AND.CDCONF(9:9) /= 'N')) THEN
+     &.NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) THEN
       IF ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
        &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') THEN
         IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&

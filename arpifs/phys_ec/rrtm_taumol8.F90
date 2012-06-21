@@ -3,6 +3,12 @@ SUBROUTINE RRTM_TAUMOL8 (KLEV)
 
 !     BAND 8:  1080-1180 cm-1 (low (i.e.>~300mb) - H2O; high - O3)
 
+! Modifications
+!
+!     D Salmond   2000-05-15 speed-up
+!     JJMorcrette 2000-05-17 speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG8   ,NGS7
@@ -49,6 +55,7 @@ REAL_B :: COLREF1, COLREF2, CURRN2O, FP, RATIO, WCOMB1, WCOMB2
 
 !     Compute the optical depth by interpolating in ln(pressure) and 
 !     temperature.  
+
 DO LAY = 1, LAYSWTCH
   FP = FAC01(LAY) + FAC11(LAY)
   IND0(LAY) = ((JP(LAY)-1)*5+(JT(LAY)-1))*NSPA(8) + 1
@@ -61,18 +68,17 @@ DO LAY = 1, LAYSWTCH
   RATIO = (COLREF1*WCOMB1)+FP*((COLREF2*WCOMB2)-(COLREF1*WCOMB1))
   CURRN2O = COLH2O(LAY) * RATIO
   N2OMULT(LAY) = COLN2O(LAY) - CURRN2O
-
-
 ENDDO
-DO LAY = 1, LAYSWTCH
 
-
-  DO IG = 1, NG8
+!-- DS_000515
+DO IG = 1, NG8
+  DO LAY = 1, LAYSWTCH
+!-- DS_000515
     TAU (NGS7+IG,LAY) = COLH2O(LAY) *&
      &(FAC00(LAY) * ABSA(IND0(LAY)  ,IG) +&
-     &FAC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
-     &FAC01(LAY) * ABSA(IND1(LAY)  ,IG) + &
-     &FAC11(LAY) * ABSA(IND1(LAY)+1,IG) + &
+     & FAC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
+     & FAC01(LAY) * ABSA(IND1(LAY)  ,IG) +&
+     & FAC11(LAY) * ABSA(IND1(LAY)+1,IG) +&
      &SELFFAC(LAY) * (SELFREF(INDS(LAY),IG) + &
      &SELFFRAC(LAY) *&
      &(SELFREF(INDS(LAY)+1,IG) - SELFREF(INDS(LAY),IG))))&
@@ -97,13 +103,16 @@ DO LAY = LAYSWTCH+1, KLEV
   CURRN2O = COLO3(LAY) * RATIO
   N2OMULT(LAY) = COLN2O(LAY) - CURRN2O
 ENDDO
-DO LAY = LAYSWTCH+1, KLEV
-  DO IG = 1, NG8
+
+!-- JJM_000517
+DO IG = 1, NG8
+  DO LAY = LAYSWTCH+1, KLEV
+!-- JJM_000517
     TAU (NGS7+IG,LAY) = COLO3(LAY) *&
      &(FAC00(LAY) * ABSB(IND0(LAY)  ,IG) +&
-     &FAC10(LAY) * ABSB(IND0(LAY)+1,IG) +&
-     &FAC01(LAY) * ABSB(IND1(LAY)  ,IG) + &
-     &FAC11(LAY) * ABSB(IND1(LAY)+1,IG)) &
+     & FAC10(LAY) * ABSB(IND0(LAY)+1,IG) +&
+     & FAC01(LAY) * ABSB(IND1(LAY)  ,IG) +&
+     & FAC11(LAY) * ABSB(IND1(LAY)+1,IG)) &
      &+ WX(3,LAY) * CFC12(IG)&
      &+ WX(4,LAY) * CFC22ADJ(IG)&
      &+ CO2MULT(LAY) * ABSCO2B(IG)&

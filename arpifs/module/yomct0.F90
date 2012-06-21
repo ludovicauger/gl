@@ -127,27 +127,6 @@ SAVE
 !              - LRGPTCNORM(2)=.T.: statistics per latitude.
 !              - LRGPTCNORM(3)=.T.: statistics per layer.
 
-! ----- IO scheme:
-! LIOLPOL    : .TRUE. if IO for Legendre polynomials
-! LIOFOU1    : .TRUE. if IO for first/second scan Fourier data
-! LIOFOU15   : .TRUE. if IO for first/second scan Fourier data (trajectory)
-! LIOTMDT    : .TRUE. if IO for t-dt grid-point data
-! LIODTND    : .TRUE. if IO for diabatic tendencies in NMI
-! LIOGPP     : .TRUE. if IO for surface fields
-! LIOGP5     : .TRUE. if IO for surface fields (trajectory)
-! LIOCFU     : .TRUE. if IO for CFU diagnostics
-! LIOXFU     : .TRUE. if IO for XFU diagnistics
-! LIOHOU     : .TRUE. if IO for explicit NMI files
-! LIOPIN     : .TRUE. if IO for implicit NMI help arrays
-! LIOGAUX    : .TRUE. if IO for unfitted FULL-POS data
-! LIOGPUA    : .TRUE. if IO for upper air grid-point fields
-! LIOSPEC    : .TRUE. if IO for spectral arrays
-! LIOSPBUF   : .TRUE. if IO for spectral arrays (incremental variational)
-! LIOSSU     : .TRUE. if IO for saving surface fields before post-processing
-! LIOSCF     : .TRUE. if IO for saving CFU fields before post-processing
-! LIOSXF     : .TRUE. if IO for saving XFU fields before post-processing
-! LIOSUA     : .TRUE. if IO for saving dynamical GP fields before post-proc.
-
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
@@ -369,25 +348,6 @@ LOGICAL LWRTC
 LOGICAL LWRTCFOU
 LOGICAL LRFOUTCNORM(4)
 LOGICAL LRGPTCNORM(3)
-LOGICAL LIOLPOL
-LOGICAL LIOFOU1
-LOGICAL LIOFOU15
-LOGICAL LIOTMDT
-LOGICAL LIODTND
-LOGICAL LIOGPP
-LOGICAL LIOGP5
-LOGICAL LIOCFU
-LOGICAL LIOXFU
-LOGICAL LIOHOU
-LOGICAL LIOPIN
-LOGICAL LIOGAUX
-LOGICAL LIOGPUA
-LOGICAL LIOSPEC
-LOGICAL LIOSPBUF
-LOGICAL LIOSSU
-LOGICAL LIOSCF
-LOGICAL LIOSXF
-LOGICAL LIOSUA
 LOGICAL LNF
 LOGICAL LSMSSIG
 LOGICAL LCRAYPVP

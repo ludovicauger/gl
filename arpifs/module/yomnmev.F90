@@ -101,6 +101,9 @@ SAVE
 !     ----            ----                   -------
 !     NOREV2  ( 9)      I     NO. OF DEFINED EVENTS
 !     NR2EVENT( 1, 9)   I     THINNED REPORT
+!     NR2EVENT( 2, 9)   I     REPORTED WIND DIRECTIONS ARE TOO CLOSE TOGETHER
+!     NR2EVENT( 3, 9)   I     REPORT NOT IN QuikSCAT SWEET SPOTS
+!     NR2EVENT( 4, 9)   I     REPORT RAIN CONTAMINATED
 
 !     RAW RADIANCE EVENTS:
 
@@ -274,5 +277,106 @@ INTEGER_M :: NODBLE
 INTEGER_M :: NDBLEVEN(JPMXDBLE)
 
 !-----------------------------------------------------------------------
+
+!ODB BITMAP bit1:no_data@REPORT_EVENT1_t
+!ODB BITMAP bit1:all_rejected@REPORT_EVENT1_t
+!ODB BITMAP bit1:bad_practice@REPORT_EVENT1_t
+!ODB BITMAP bit1:rdb_rejected@REPORT_EVENT1_t
+!ODB BITMAP bit1:rdb_activated@REPORT_EVENT1_t
+
+!ODB BITMAP bit1:whitelist_activated@REPORT_EVENT1_t
+!ODB BITMAP bit1:horipos_outrange@REPORT_EVENT1_t
+!ODB BITMAP bit1:vertpos_outrange@REPORT_EVENT1_t
+!ODB BITMAP bit1:time_outrange@REPORT_EVENT1_t
+!ODB BITMAP bit1:redundant@REPORT_EVENT1_t
+
+!ODB BITMAP bit1:land@REPORT_EVENT1_t
+!ODB BITMAP bit1:sea@REPORT_EVENT1_t
+!ODB BITMAP bit1:stalt_missing@REPORT_EVENT1_t
+!ODB BITMAP bit1:modsurf_stalt_distance@REPORT_EVENT1_t
+!ODB BITMAP bit1:namelist_rejected@REPORT_EVENT1_t
+
+!ODB BITMAP bit1:QC_failed@REPORT_EVENT1_t
+
+
+!ODB TYPEDEF REPORT_EVENT2_t AS pk9int
+
+
+!ODB BITMAP bit1:monthly@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:constant@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:experimental@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:whitelist@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:whitelist_experimental@REPORT_BLACKLIST_t
+
+!ODB BITMAP bit1:obstype@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:codetype@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:instype@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:retrtype@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:statid@REPORT_BLACKLIST_t
+
+!ODB BITMAP bit1:date@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:time@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:lat@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:lon@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:landsea@REPORT_BLACKLIST_t
+
+!ODB BITMAP bit1:modoro@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:modPS@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:modTS@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:modT2M@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:dist@REPORT_BLACKLIST_t
+
+!ODB BITMAP bit1:scanpos@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:QI_1@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:QI_2@REPORT_BLACKLIST_t
+!ODB BITMAP bit1:QI_3@REPORT_BLACKLIST_t
+
+
+!ODB BITMAP bit1:vertco_missing@DATUM_EVENT1_t
+!ODB BITMAP bit1:obsvalue_missing@DATUM_EVENT1_t
+!ODB BITMAP bit1:fg_missing@DATUM_EVENT1_t
+!ODB BITMAP bit1:rdb_rejected@DATUM_EVENT1_t
+!ODB BITMAP bit1:rdb_activated@DATUM_EVENT1_t
+
+!ODB BITMAP bit1:whitelist_activated@DATUM_EVENT1_t
+!ODB BITMAP bit1:bad_practice@DATUM_EVENT1_t
+!ODB BITMAP bit1:vertpos_outrange@DATUM_EVENT1_t
+!ODB BITMAP bit1:reflevel_outrange@DATUM_EVENT1_t
+!ODB BITMAP bit1:fg2big@DATUM_EVENT1_t
+
+!ODB BITMAP bit1:depar2big@DATUM_EVENT1_t
+!ODB BITMAP bit1:obs_error2big@DATUM_EVENT1_t
+!ODB BITMAP bit1:datum_redundant@DATUM_EVENT1_t
+!ODB BITMAP bit1:level_redundant@DATUM_EVENT1_t
+!ODB BITMAP bit1:land@DATUM_EVENT1_t
+
+!ODB BITMAP bit1:sea@DATUM_EVENT1_t
+!ODB BITMAP bit1:not_analysis_varno@DATUM_EVENT1_t
+!ODB BITMAP bit1:duplicate@DATUM_EVENT1_t
+!ODB BITMAP bit1:levels2many@DATUM_EVENT1_t
+!ODB BITMAP bit1:multilevel_check@DATUM_EVENT1_t
+
+!ODB BITMAP bit1:level_selection@DATUM_EVENT1_t
+!ODB BITMAP bit1:vertco_consistency@DATUM_EVENT1_t
+!ODB BITMAP bit1:vertco_type_changed@DATUM_EVENT1_t
+!ODB BITMAP bit1:namelist_rejected@DATUM_EVENT1_t
+!ODB BITMAP bit1:combined_flagging@DATUM_EVENT1_t
+
+!ODB BITMAP bit1:report_rejected@DATUM_EVENT1_t
+!ODB BITMAP bit1:varQC_performed@DATUM_EVENT1_t
+
+
+!ODB TYPEDEF DATUM_EVENT2_t AS pk9int
+
+
+!ODB BITMAP bit1:varno@DATUM_BLACKLIST_t
+!ODB BITMAP bit1:vertco_type@DATUM_BLACKLIST_t
+!ODB BITMAP bit1:press@DATUM_BLACKLIST_t
+!ODB BITMAP bit1:press_rl@DATUM_BLACKLIST_t
+!ODB BITMAP bit1:obsvalue@DATUM_BLACKLIST_t
+
+!ODB BITMAP bit1:fg_depar@DATUM_BLACKLIST_t
+!ODB BITMAP bit1:fg_error@DATUM_BLACKLIST_t
+!ODB BITMAP bit1:obs_error@DATUM_BLACKLIST_t
 
 END MODULE YOMNMEV

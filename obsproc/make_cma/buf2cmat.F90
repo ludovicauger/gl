@@ -51,6 +51,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NLDPCD   ,NSHPCD   ,NWPPCD   ,NSATEM   ,NSTMCD   ,&
             &NSTOVS   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
             &NPAOB    ,NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,&
+            &NSCAT4   ,NSCAT5   ,&
             &NEWPPCD
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,NBOTSSUR ,NBSSSTD1 ,&
@@ -64,15 +65,10 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,NBSOST87 ,&
             &NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,NBSOST89 ,&
             &NBERST01 ,NBERST02 ,NBERST03 ,NBOTPAOB ,NBPAST01 ,&
-            &NBSSSTTR ,NBSSSTTI ,&
+            &NBSSSTTR ,NBSSSTTI ,NBERST04 ,NBERST05 ,&
             &NBSSSTD1I,NBSSSTASI,NBSSSTRSI,NBSSSTS1I,NBSSSTS2I,&
             &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE
 USE YOMIOD   , ONLY : NOUT
-
-
-!*       0.             LAND SURFACE DATA
-!                       -----------------
-
 
 IMPLICIT NONE
 
@@ -82,6 +78,10 @@ INTEGER_M :: KBSUBT
 INTEGER_M :: KBTYP
 INTEGER_M :: KCDTYP
 INTEGER_M :: KOBTYP
+
+
+!*       0.             LAND SURFACE DATA
+!                       -----------------
 
 IF(KBTYP == NBOTLSUR)               THEN
   KOBTYP = NSYNOP
@@ -520,8 +520,8 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
 !*
 !-----------------------------------------------------------------------
 
-!        6.             ERS-1/SSMI
-!                       ----------
+!        6.             ERS-1/SSMI/SCAT
+!                       ---------------
 
 ELSEIF(KBTYP == NBOTERS1)            THEN
   KOBTYP = NSCATT
@@ -544,7 +544,17 @@ ELSEIF(KBTYP == NBOTERS1)            THEN
   ELSEIF(KBSUBT == NBERST03)        THEN
     KCDTYP = NSSMI
 
-!*          6.5                  - NOT KNOWN BUFR SUBTYPE
+!*          6.4         (12,136) - NSCAT
+
+  ELSEIF(KBSUBT == NBERST04)        THEN
+    KCDTYP = NSCAT4
+
+!*          6.5         (12,137) - NSCAT
+
+  ELSEIF(KBSUBT == NBERST05)        THEN
+    KCDTYP = NSCAT5
+
+!*          6.6                  - NOT KNOWN BUFR SUBTYPE
 
   ELSE
     WRITE(NOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT'')')

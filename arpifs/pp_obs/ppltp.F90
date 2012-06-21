@@ -41,11 +41,15 @@ SUBROUTINE PPLTP(KPROMA,KSTART,KPROF,KFLEV,&
 !        ORIGINAL : 1992
 !        Modified : 95-01-05 Thierry bergot (search between the lowest level
 !                   and a given upper level
+!        A. Simmons :00-04-12 provide for an equatorial cap by means of
+!                   a minimum pressure of model level (namelist RFPVCAP)
 
 !      -----------------------------------------------------------------
 
 
 #include "tsmbkind.h"
+
+USE YOMFPC   , ONLY : RFPVCAP
 
 IMPLICIT NONE
 
@@ -81,14 +85,14 @@ REAL_B :: ZPVPLUS(KPROMA,KFLEV)
 INTEGER_M :: ILEFLEV, ILEV, ILEV2, ILEVI, ILEVSEC, INBLEV, JL, JLEV, JROF
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZQNN, ZSECUR
+REAL_B :: ZQNN, ZSECUR, ZPMIN
 
 
 !      -----------------------------------------------------------------
 
 
 ZSECUR=1.E-10_JPRB
-ILEVSEC = 5
+ZPMIN=RFPVCAP
 
 !     Correct southern hemisphere negative values
 DO JLEV = 1, KFLEV
@@ -99,6 +103,7 @@ ENDDO
 
 IF (LDCP) THEN
   DO JL=KSTART,KPROF
+    ILEVSEC=ISRCHFGE(KFLEV,PRPRESF(JL,1),KPROMA,ZPMIN)
     INBLEV = KFLEV - 1
     ILEV=ISRCHFLT(INBLEV,ZPVPLUS(JL,2),KPROMA,PXTOUP)
     ILEV = ILEV + 1
@@ -125,6 +130,7 @@ IF (LDCP) THEN
   ENDDO
 ELSE
   DO JL=KSTART,KPROF
+    ILEVSEC=ISRCHFGE(KFLEV,PRPRESF(JL,1),KPROMA,ZPMIN)
     INBLEV = KFLEV-ILEVSEC+1
     ILEV=ISRCHFLT(INBLEV,ZPVPLUS(JL,ILEVSEC),KPROMA,PXTOUP)
     ILEV = ILEV+ILEVSEC-1

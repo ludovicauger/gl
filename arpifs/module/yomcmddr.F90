@@ -467,4 +467,13 @@ INTEGER_M :: NCD2SD            ! I
 
 !-----------------------------------------------------------------------
 
+!ODB pk5int:ddrno@ddrs AS ROBDDR
+!ODB pk5int:wordno@ddrs AS ROBDDR
+!ODB pk2real:bulkdata@ddrs AS ROBDDR
+
+!ODB YYYYMMDD:andate@desc AS MOBHDR
+!ODB HHMMSS:antime@desc AS MOBHDR
+!ODB LINK desc TO ddrs
+!ODB LINK desc TO index
+
 END MODULE YOMCMDDR

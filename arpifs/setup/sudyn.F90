@@ -15,7 +15,7 @@ USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,&
             &LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,&
             &LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,&
             &LSITRIC  ,NSTOP    ,LFPOS    ,LFPART2  ,LRUBC    ,&
-            &NPRINTLEV,LALLOPR  ,LRADVTORO,LRDAORG
+            &NPRINTLEV,LALLOPR  ,LRADVTORO,LRDAORG  ,LFULLIMP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
@@ -36,7 +36,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &RFREIN   ,REPSM1   ,REPSM2   ,RCMSLP0  ,XIDT     ,&
             &VETAON   ,VETAOX   ,HDFRVOR  ,HDFRDIV  ,HDFRT    ,&
             &HDFRQ    ,HDFRO3   ,HDFRPD   ,HDFRVD   ,HDFRSV   ,&
-	    &HDFRSP   ,LVADRES  ,LFREIN   ,LADVAMV  ,LADVF    ,&
+            &HDFRSP   ,LVADRES  ,LFREIN   ,LADVAMV  ,LADVF    ,&
             &LCORAN   ,LIMPF    ,LQMW     ,LQMHW    ,LQMT     ,&
             &LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,&
             &LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,&
@@ -44,6 +44,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA   ,LCUTRA   ,&
             &RTEMRB   ,VMAXTORO ,VCFLTORO ,RWTORO   ,RHYDR0   ,&
             &LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER, NCURRENT_ITER
+USE YOMFIMP  , ONLY : BCOR     ,BCOR_VERT,BCOR_HORIZ
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA       ,RPI
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMNMIA  , ONLY : LCONMO
@@ -230,6 +231,10 @@ USE YEMGEO   , ONLY : ELX      ,ELY
 !            check value of NQLAG only if LVENIN is true
 !        C. Temperton : 99-08-27 : Allow LIMPF even if NCONF /= 1 !
 !        C. Temperton : 99-09-08 : QM defaults true only for NCONF=1
+!        C. Temperton : 00-03-24 : NITMP=2 for S/L TL/AD applications
+!        C. Temperton : 00-04-11 : Bugfix for ECMWF only: definition of
+!            VETAON and VETAOX to be independent of the existence of
+!            passive scalars.
 !        K. YESSAD : 99-11-17: VMAXTORO expression for ALADIN.
 !        M. SZCZECH : 00-04-18: new variables for thermodynamic ozon.
 
@@ -600,7 +605,7 @@ IF (LECMWF) THEN
       LIMPF=.FALSE.
       LADVF=.TRUE.
     ENDIF
-    IF (LSETTLS) THEN
+    IF (LSETTLS.AND.NCONF == 1) THEN
       NITMP=3
     ELSE
       NITMP=2
@@ -721,12 +726,26 @@ ELSE
   ENDIF
 ENDIF
 ZTES=0._JPRB
-NSITER=0
 
-LSIMPLE_FIRST=.FALSE.
-LSIMPLE_ITER=.FALSE.
-LSIMPLE_LAST=.FALSE.
-NCURRENT_ITER=0
+IF(LFULLIMP)THEN
+  BCOR_VERT=_HALF_
+  BCOR_HORIZ=_HALF_
+  BCOR=MAX(BCOR_VERT,BCOR_HORIZ)
+  LSIMPLE_FIRST=.FALSE.
+  LSIMPLE_ITER=.FALSE.
+  LSIMPLE_LAST=.FALSE.
+  NCURRENT_ITER=0
+  NSITER=1
+ELSE
+  BCOR_VERT=_ZERO_
+  BCOR_HORIZ=_ZERO_
+  BCOR=_ZERO_
+  LSIMPLE_FIRST=.FALSE.
+  LSIMPLE_ITER=.FALSE.
+  LSIMPLE_LAST=.FALSE.
+  NCURRENT_ITER=0
+  NSITER=0
+ENDIF
 
 NORMV = 1
 IF (LECMWF) THEN
@@ -755,7 +774,7 @@ IF (LECMWF.AND._HALF_*VAH(1) < 100.0_JPRB) THEN
 ENDIF
 
 !     For SLI scheme, VETAON=VETAOX=0 highly desirable for ozon.
-IF (NFPASS == 0) THEN
+IF (LECMWF.OR.NFPASS == 0) THEN
 !       * Provisional maintain of the old solution.
   VETAON=1
   VETAOX=1
@@ -1056,6 +1075,12 @@ IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LL2TLFFX) THEN
   L2TLFF=.TRUE.
 ELSE
   L2TLFF=.FALSE.
+ENDIF
+
+IF(LFULLIMP)THEN
+  NVLAG=4
+  NTLAG=4
+  NWLAG=4
 ENDIF
 
 !     Check LRADVTORO and reset if necessary:

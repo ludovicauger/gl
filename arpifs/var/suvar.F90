@@ -53,6 +53,8 @@ SUBROUTINE SUVAR(KULOUT)
 !        Modified by E. Andersson : 98-06-18 Bg errors for radiances
 !        Modified by E. Andersson : 98-08-05 TOVS control variable
 !        Modified by M. Torki     : 99-02-20 N1CG1 (precond. CG) parameters
+!        Modified by Y. Tremolet  : 00-03-20 Added call to SUEDFI and
+!                                            default switches for Jc-DFI.
 !     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -75,7 +77,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
             &L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,&
             &LEKF     ,LTOVSCV  ,LBGOBS   ,LBGM     ,LGCV     ,&
             &LGCVJO   ,NITERGCV ,NITADJAE ,LADJUSTAE,LWREINI  ,&
-            &LJCDFI  , LUSEJCDFI,LUSEJCNMI,LTOVSCV  ,ZEPSNEG  ,&
+            &LJCDFI  , LUSEJCDFI,LUSEJCNMI,ZEPSNEG  ,&
             &LTNBFGS  ,LN1CG1   ,LMULTINC ,N1IMP    ,NSELECT  ,&
             &NPRECO   ,NBFGSB   ,L3DFGAT
 USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,&
@@ -84,7 +86,7 @@ USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,&
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT   ,LOBSTL   ,&
             &LINCV,LINCVDBG,NUPINCV,ZINCVLIM,ZINCVSLOP
 USE YOMVFP   , ONLY : LREFFP   ,LSPINT
-USE YOMCT0   , ONLY : NCONF    ,LOBSC1
+USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,NSTOP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTNEWT , ONLY : LTNEWT   ,LSIMPLE  ,LIDMODEL ,NITERIN  ,GREDTN  ,&
             &MEMTN   ,MEMTNIN
@@ -157,7 +159,7 @@ NMIMP=4
 NSIM4D=0
 NSIM4DL=999
 NDIAG=1
-RDX=1.E-13_JPRB
+RDX=1.E-11_JPRB
 ALPHAG=1.E+6_JPRB
 RXMIN = SQRT(EPSILON(Z))
 NFRREF=1
@@ -240,7 +242,15 @@ IF (LECMWF) THEN
   IF (NCONF/100 == 0) THEN
     LREFFP=.TRUE.
   ENDIF
-ELSE
+  IF (NCONF==131 .AND. NSTOP>1) THEN
+    LJCDFI    = .TRUE.
+    LUSEJCDFI = .TRUE.
+    LJC       = .FALSE.
+    LJCNMI    = .FALSE.
+    LJCNMTL   = .FALSE.
+    LUSEJCNMI = .FALSE.
+    ALPHAG=10.
+  ENDIF
 ENDIF
 
 LTNBFGS=.FALSE.
@@ -309,6 +319,8 @@ IF(LBGOBS .AND. NBGVECS == 0)&
 IF(LBGM .AND. NBGVECS == 0)&
   &CALL ABOR1('LBGM requires randomisation, but NBGVECS=0')
 
+IF (LJCDFI .AND. (NCONF==131)) CALL SUEDFI
+
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -334,7 +346,7 @@ WRITE(KULOUT,'('' NITER  = '',I6,'' NSIMU  = '',I6 &
      &,'' NMIMP  = '',I6 &
      &,'' N1IMP = '',I6,'' NSELECT = '',I6,'' NPRECO = '',I6 &
      &,'' NBFGSB = '',I6,'' ZEPSNEG = '',E13.7 &
-     &,'' NDIAG = '',I6,'' NSIM4DL = '',I6)')&
+     &,'' NSIM4D = '',I6,'' NDIAG = '',I6,'' NSIM4DL = '',I6)')&
  &NITER ,NSIMU ,NINFRA,RCVGE,NMIMP,N1IMP,&
  &NSELECT,NPRECO,NBFGSB,ZEPSNEG,&
  &NSIM4D,NDIAG,NSIM4DL

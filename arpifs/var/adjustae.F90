@@ -15,7 +15,7 @@ subroutine adjustae
 !   Externals.
 !   ----------
 
-!      REESPE SC2RDG SC2WRG MIO routines SETRAN
+!      REESPE SC2RDG MIO routines SETRAN
 
 !   Reference.
 !   ----------
@@ -33,24 +33,21 @@ subroutine adjustae
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LMESSP
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,&
-            &NPROMA   ,NFLSUR   ,NFLEVL
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG
-USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN,NITADJAE ,NSIM4D, LBGM
+            &NPROMA   ,NFLSUR   ,NFLEVL  ,NDLON    ,NSPEC2
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG   ,&
+            &NLOENG   ,NGPTOTMX
+USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN,NITADJAE ,NSIM4D, LBGM
 USE YOMJG    , ONLY : FCEMN    ,NFCEMVO
 USE YOMDYN   , ONLY : TSTEP
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMANEB  , ONLY : NLENANEB ,NANEBVO  ,ANEBUF   ,NSTAANEB
+USE YOMANEB  , ONLY : NANEBVO  ,ANEBUF
 USE YOMMP    , ONLY : NPRCIDS  ,NSTA     ,NONL     ,NPTRFRSTLAT,&
             &NFRSTLAT ,NLSTLAT  ,MYSETA   ,MYSETB   ,MYLEVS
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,LMESSP
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NSPEC2
-USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NGPTOTMX
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR
 USE YOMCVA   , ONLY : NVADIM
 USE YOMLUN   , ONLY : NULOUT
@@ -87,9 +84,7 @@ if (LMESSP) then
   MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 
     do jk=istc,iendc
       zda = GAW(JKGLO-1+JK)
@@ -109,9 +104,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
 
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)

@@ -22,6 +22,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
             &NDOMFP   ,NFPSPLIT ,MFP3DYN  ,MFP2DYN  ,NFPTRSPLIT,&
             &WSXO     ,WDXO     ,WCXO     ,FPBL     ,LFPLOSP  ,&
             &RFPCORR  ,RFPMXZ   ,LFPBACK  ,LFPSPEC  ,LFIT2D   ,&
+            &RFPVCAP  ,&
             &LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS    ,&
             &LFPUVDZ  ,LFPUVKP  ,LFPQ     ,LSNOWI   ,LSNOWO   ,&
             &LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
@@ -50,7 +51,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
             &NGRB105  ,NGRB106  ,NGRB107  ,NGRB108  ,NGRB109  ,&
             &NGRB110  ,NGRB111  ,NGRB112  ,NGRB113  ,NGRB114  ,&
             &NGRBCLWC ,NGRBCIWC ,NGRBCC,  NGRBPV    ,NGRBTH   ,&
-            &NGRBO3
+            &NGRBO3   ,NGRBPTHPV,NGRBMONT
 USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPOS    ,&
            &LARPEGEF ,CNMEXP   ,LNHDYN   ,LRUBC
 USE YOMCT0B  , ONLY : LECMWF
@@ -128,6 +129,8 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !    D. Giard     : 99-07-26 NFPINDYN, NFPINPHY for 4/12 points interpolations
 !    R. El Khatib : 99-04-01 LFPLOSP, LFPRH100
 !    D.Dent       : 00-01-10 make reading of NAMDIM conditional 
+!    D.Dent       : 00-04-05 add RFPVCAP to NAMFPC 
+!                            and allow NGRBMONT,NGRBPTHPV
 !    J. Boutahar  :2000-03-01 (NFPINDYN=0 , NFPINPHY=0; for
 !        the search of the nearst point instead of the interpolation)
 !     ------------------------------------------------------------------
@@ -303,6 +306,7 @@ IF (LECMWF) THEN
   NFPXFU=0
   NFPCFU=0
   MFP3DYN=7
+  RFPVCAP=8900._JPRB
   IF(CDPATH == ' ') THEN
 !    ozone
     LGPO3= .FALSE.
@@ -317,6 +321,7 @@ IF (LECMWF) THEN
   NFPSPLIT=MFP3DYN
 ELSE
   NFPSPLIT=1
+  RFPVCAP=15000._JPRB
 ENDIF
 
 NFPINDYN=12
@@ -807,6 +812,7 @@ IF (LECMWF) THEN
      &(IPAR /= NGRBCC) .AND.(IPAR /= NGRBZ).AND.&
      &(IPAR /= NGRBR)  .AND.(IPAR /= NGRBW).AND.&
      &(IPAR /= NGRBPV)  .AND.(IPAR /= NGRBTH).AND.&
+     &(IPAR /= NGRBPTHPV).AND.(IPAR /= NGRBMONT).AND.&
      &(IPAR /= NGRBO3) .AND.(IPAR /= NGRB099).AND.&
      &(IPAR /= NGRB100).AND.(IPAR /= NGRB101).AND.&
      &(IPAR /= NGRB102).AND.(IPAR /= NGRB103).AND.&

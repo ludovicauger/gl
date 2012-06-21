@@ -36,9 +36,9 @@ subroutine scalefe (pscale)
 USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
-USE YOMJG    , ONLY : NOFCEF   ,NPCKFFCE ,NEXPBFCE
+USE YOMJG    , ONLY : NOFCEF
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMFCEB  , ONLY : NLENFCEB ,FCEBUF   ,NSTAFCEB
+USE YOMFCEB  , ONLY : FCEBUF
 
 
 IMPLICIT NONE
@@ -75,15 +75,11 @@ if (LMESSP) then
     ipct=1
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,lliofce,&
-     &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
     do jk=istc,iendc
       zfce(jk,:)=pscale*zfce(jk,:)
     enddo
-    call SC2WRG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,lliofce,&
-     &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+    call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
   enddo
 
 else
@@ -95,9 +91,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,lliofce,&
-       &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)
         irof=NSTABUF(jlat)
@@ -109,9 +103,7 @@ else
         zfce(NSTABUF(jlat)+ilon+1,:) = zfce(NSTABUF(jlat)+   1,:)
         zfce(NSTABUF(jlat)+ilon+2,:) = zfce(NSTABUF(jlat)+   2,:)
       enddo
-      call SC2WRG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,lliofce,&
-       &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      call SC2WRG (FCEBUF,ipct,1,istc,iendc,zfce)
     endif
   enddo
 

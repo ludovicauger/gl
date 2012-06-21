@@ -80,6 +80,7 @@ INTEGER_M :: ILMO(12)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICLASS, IDGNH, ILAT, J
+LOGICAL      :: LLFIRST=.TRUE.
 INTEGER_M :: ID1, IDD, IHOUR, IHOUR1, IINDAT,&
              &IM1, IMM, ISHOUR, ISSSSS, IYYYY, IYYYY1
 
@@ -449,9 +450,12 @@ ENDIF
 !*       3.    SET TIME OF PREVIOUS P.P. TO 0 FOR ALL GRIB CODES.
 !              --------------------------------------------------
 
-DO J=128,255
-  NSTEPLPP(J)=0
-ENDDO
+IF(LLFIRST) THEN
+  DO J=128,255
+    NSTEPLPP(J)=0
+  ENDDO
+  LLFIRST=.FALSE.
+ENDIF
 
 !     ------------------------------------------------------------------
 

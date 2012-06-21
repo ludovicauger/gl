@@ -9,6 +9,7 @@ SUBROUTINE CPFPDS(KGPP,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,&
                   &KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,KUA13,&
                   &KUA14,KUA15,KUA16,KPDEP,KVDIV,&
                   &KSU01,KSU02,KSU03,KSU04,KSU05,KWWS ,KWVEL,KLNSP,&
+                  &KMG  ,&
                   &LDSCVA)
 
 
@@ -27,6 +28,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNUA15   ,CNUA16   ,CNSP     ,CNMSL    ,CNFIS    ,&
             &CNGM     ,CNFOL    ,CNSU1    ,CNSU2    ,CNSU3    ,&
             &CNSU4    ,CNSU5    ,CNWWS    ,CNPD     ,CNVD     ,&
+            &CNMG     ,&
             &CNVW     ,CNLNSP   ,CNO3MX 
 
 USE YOMVPOS  , ONLY : &
@@ -39,6 +41,7 @@ USE YOMVPOS  , ONLY : &
             &NLEVUA05 ,NLEVUA06 ,NLEVUA07 ,NLEVUA08 ,NLEVUA09 ,&
             &NLEVUA10 ,NLEVUA11 ,NLEVUA12 ,NLEVUA13 ,NLEVUA14 ,&
             &NLEVUA15 ,NLEVUA16 ,NLEVO3MX ,NLEVWVEL ,&
+            &NLEVMG   ,&
             &NLVPUMOM ,NLVPDIVE ,NLVPKHI  ,NLVPPDEP ,NLVPVDIV ,&
             &NLVPTEMP ,NLVPGEOP ,NLVPVVEL ,NLVPSHUM ,NLVPRHUM ,&
             &NLVPLWAT ,NLVPSNOW ,NLVPCLFR ,NLVPVORT ,NLVPPSI  ,&
@@ -48,6 +51,7 @@ USE YOMVPOS  , ONLY : &
             &NLVPUA05 ,NLVPUA06 ,NLVPUA07 ,NLVPUA08 ,NLVPUA09 ,&
             &NLVPUA10 ,NLVPUA11 ,NLVPUA12 ,NLVPUA13 ,NLVPUA14 ,&
             &NLVPUA15 ,NLVPUA16 ,NLVPO3MX ,NLVPWVEL ,&
+            &NLVPMG   ,&
             &NSDOUMOM ,NSDODIVE ,NSDOKHI  ,NSDOPDEP ,NSDOVDIV ,&
             &NSDOTEMP ,NSDOGEOP ,NSDOVVEL ,NSDOSHUM ,NSDORHUM ,&
             &NSDOLWAT ,NSDOSNOW ,NSDOCLFR ,NSDOVORT ,NSDOPSI  ,&
@@ -57,6 +61,7 @@ USE YOMVPOS  , ONLY : &
             &NSDOUA05 ,NSDOUA06 ,NSDOUA07 ,NSDOUA08 ,NSDOUA09 ,&
             &NSDOUA10 ,NSDOUA11 ,NSDOUA12 ,NSDOUA13 ,NSDOUA14 ,&
             &NSDOUA15 ,NSDOUA16 ,NSDOO3MX ,NSDOWVEL ,&
+            &NSDOMG   ,&
             &NSDPUMOM ,NSDPDIVE ,NSDPKHI  ,NSDPPDEP ,NSDPVDIV ,&
             &NSDPGEOP ,NSDPTEMP ,NSDPVVEL ,NSDPSHUM ,NSDPRHUM ,&
             &NSDPCLFR ,NSDPLWAT ,NSDPSNOW ,NSDPVORT ,NSDPPSI  ,&
@@ -66,6 +71,7 @@ USE YOMVPOS  , ONLY : &
             &NSDPUA05 ,NSDPUA06 ,NSDPUA07 ,NSDPUA08 ,NSDPUA09 ,&
             &NSDPUA10 ,NSDPUA11 ,NSDPUA12 ,NSDPUA13 ,NSDPUA14 ,&
             &NSDPUA15 ,NSDPUA16 ,NSDPO3MX ,NSDPWVEL ,&
+            &NSDPMG   ,&
             &NSDOMSLP ,NSDOSP   ,NSDOORO  ,NSDOGM   ,NSDOFOL  ,&
             &NSDOSU1  ,NSDOSU2  ,NSDOSU3  ,NSDOSU4  ,NSDOSU5  ,&
             &NSDOWWS  ,NSDOLNSP ,&
@@ -111,6 +117,7 @@ USE YOMVPOS  , ONLY : &
 !          KVBB   : pointer for V counterpart of U momentum
 !          KTPP   : pointer for temperature
 !          KGEOP  : pointer for geopotential
+!          KMG    : pointer for Montgomery geopotential
 !          KVVEL  : pointer for vertical velocity omega
 !          KQPP   : pointer for specific humidity
 !          KHRL   : pointer for relative humidity
@@ -190,6 +197,7 @@ USE YOMVPOS  , ONLY : &
 !        ORIGINAL : 95-11-08
 !    R. El Khatib : 97-06-02  3 NH fields
 !    D.Dent       : 99-05-06  support for log surface pressure
+!    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
 !     ------------------------------------------------------------------
 #endif
 
@@ -208,6 +216,7 @@ INTEGER_M :: KDIVB
 INTEGER_M :: KEPTH
 INTEGER_M :: KFOL
 INTEGER_M :: KGEOP
+INTEGER_M :: KMG
 INTEGER_M :: KGM
 INTEGER_M :: KGPP
 INTEGER_M :: KHRL
@@ -327,6 +336,9 @@ CALL FPFINDS(KTPP,NLEVTEMP,NLVPTEMP,NSDOTEMP,NSDPTEMP,&
  &KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
 CALL FPFINDS(KGEOP,NLEVGEOP,NLVPGEOP,NSDOGEOP,NSDPGEOP,&
  &CNZ,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,&
+ &KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
+CALL FPFINDS(KMG,NLEVMG,NLVPMG,NSDOMG,NSDPMG,&
+ &CNMG,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,&
  &KAUX,NFPAUXB,KFLDAUX,KLEVAUX,KSDOAUX,KSDPAUX)
 CALL FPFINDS(KVVEL,NLEVVVEL,NLVPVVEL,NSDOVVEL,NSDPVVEL,&
  &CNVV,KGPP,NFPGT1,KFLDGT1,KLEVGT1,KSDOGT1,KSDPGT1,&

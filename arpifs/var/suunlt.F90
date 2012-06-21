@@ -38,6 +38,7 @@ SUBROUTINE SUUNLT
 !        Modified : 93-04-13 L.Labbe - Unloc trajectory boundaries array -
 !        Modified : 97-12-01 E. Holm - Ozone included
 !        Modified : 98-27-10 G. Mozdzynski - grid-point trajectory added
+!        Modified : 00-02-15 C.Temperton - semi-Lag. trajectory added
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -51,6 +52,7 @@ USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
 USE YOMVRTL  , ONLY : L131TL
 USE YOMGT5B  , ONLY : GPTRAJ   ,GPTRAJPK
 USE YOMGT0B  , ONLY : GPDEPART
+USE YOMTRSL  , ONLY : TRAJSL
 
 
 IMPLICIT NONE
@@ -86,6 +88,8 @@ IF(ALLOCATED(OROG5M)) DEALLOCATE(OROG5M)
 IF(LTRAJGP .AND. ALLOCATED(GPTRAJ  )) DEALLOCATE(GPTRAJ)
 IF(LTRAJGP .AND. ALLOCATED(GPTRAJPK)) DEALLOCATE(GPTRAJPK)
 IF(ALLOCATED(GPDEPART)) DEALLOCATE(GPDEPART)
+
+IF(ALLOCATED(TRAJSL)) DEALLOCATE(TRAJSL)
 
 !     ------------------------------------------------------------------
 

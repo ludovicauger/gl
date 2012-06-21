@@ -49,7 +49,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
             &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
             &LOBSREF  ,LSIMOB   ,LELAM    ,LCUD     ,&
             &LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC  ,&
-            &LRETCFOU ,LWRTCFOU ,LRADVTORO,LRDAORG
+            &LRETCFOU ,LWRTCFOU ,LRADVTORO,LRDAORG  ,LFULLIMP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,&
             &NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,&
@@ -99,7 +99,7 @@ USE YOMMVO   , ONLY :&
             &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
             &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
             &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
-USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,NG3SR    ,NGMTR    ,&
+USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,&
             &NLATWR   ,NLATRD   ,&
             &NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR
 USE YOPHLC   , ONLY : LSPHLC
@@ -469,7 +469,7 @@ LLGRW=NCONF == 203.OR.NCONF == 123.OR.NCONF == 323.OR.&
 LL2D=LLSHW.OR.LLVEQ.OR.LLGRW
 
 ! Set default for index to be used for unused/undefined fields
-NUNDEFLD=-9999
+NUNDEFLD=-99999999
 
 !        1.1.2 Modify default values according to LECMWF
 
@@ -1878,6 +1878,16 @@ ELSE
       IF (LRDAORG) IG3D9=IG3D9+2
       IF (LNHDYN) IG3D9=IG3D9+3
       NG3D9=IG3D9
+
+      IF(LFULLIMP)THEN
+        NG3D9=NG3D9+3
+        IF (NFTHER > 0)    NG3D9=NG3D9+4
+        IF (LSPL.OR.LGPL)  NG3D9=NG3D9+1
+        IF (LSPI.OR.LGPI)  NG3D9=NG3D9+1
+        IF (LSPA.OR.LGPA)  NG3D9=NG3D9+1
+        IF (NFPASS > 0)    NG3D9=NG3D9+NFPASS
+      ENDIF
+
     ELSE
 !           * the t-dt 3D variables used are:
 !             - "DIVT9","UT9","VT9" (always).
@@ -1945,7 +1955,7 @@ IF (LRETC.OR.LWRTC.OR.LRETCFOU.OR.LWRTCFOU) THEN
   NFTC2=1
   NG3SR=0
   NGMTR=0
-ELSE IF (LRCOEF.OR.LIORC) THEN
+ELSE IF (LRCOEF) THEN
   NFTC1=17
   NFTC2=1
   NG3SR=17

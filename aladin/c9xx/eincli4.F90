@@ -28,7 +28,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     METHOD
 !     ------
 
-!     This routine calculates 6 monthly fields :
+!     This routine calculates 8 monthly fields :
 !     - fraction of vegetation cover (1)
 !     - g*cinetic roughness length   (2)
 !     - albedo                       (3)
@@ -36,6 +36,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     - minimum surface resistance   (5)
 !     - g*thermal roughness length   (6)
 !     - g*cinetic roughness length : contribution from vegetation (7)
+!     - albedo : contribution from vegetation                     (8)
 !     The target grid is a regular grid (geographical or in plane projection)
 !     with possible rotation of the pole.
 
@@ -93,6 +94,9 @@ USE YOMLUN   , ONLY : NULOUT
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
 !     D. Giard 99-07-02 case of hardly any land
+!     D. Giard 00-09-26 combining log(z0*) instead of z0*
+!                       albedo of vegetation saved in clim file
+!                       adjusting urbanisation to vegetation in part 2
 
 #endif
 
@@ -102,7 +106,8 @@ IMPLICIT NONE
 ! Additional Parameters:
 !------------------------------------------------------------------------
 #ifdef DOC
-! JPNVAR + 2: number of fields to be derived (monthly surface characteristics)
+! JPNVAR    : number of input datasets
+! JPNVAR + 3: number of fields to be derived (monthly surface characteristics)
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
 #endif
@@ -121,19 +126,19 @@ REAL_B :: ZALV(NDATX,NDATY),ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)&
 ! ZFLD needs 2 empty rows / columns at each border for interpolation routines:
 REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
 ! Final grid geometry (C+I):
-REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-3:JPNVAR+2)&
+REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-3:JPNVAR+3)&
         &,ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)&
         &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)
 ! Total grid (C+I+E) for EBICLI
-REAL_B :: ZEXT(NDLON*NDGL,0:JPNVAR+2)
+REAL_B :: ZEXT(NDLON*NDGL,0:JPNVAR+3)
 
 REAL_B :: ZDEF(JPNVAR)
 REAL_B ,ALLOCATABLE :: ZAUX(:)
 
-CHARACTER CLPREF(-3:JPNVAR+2)*8,CLSUFF(-3:JPNVAR+2)*12
+CHARACTER CLPREF(-3:JPNVAR+3)*8,CLSUFF(-3:JPNVAR+3)*12
 CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
-LOGICAL LLBIP(0:JPNVAR+2),LLWRI(0:JPNVAR+2)
-INTEGER_M :: INIVL(0:JPNVAR+2)
+LOGICAL LLBIP(0:JPNVAR+3),LLWRI(0:JPNVAR+3)
+INTEGER_M :: INIVL(0:JPNVAR+3)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
@@ -144,7 +149,7 @@ INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
 LOGICAL :: LLIMST, LLNOVEG
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z0, ZA, ZEPS, ZEPX, ZL, ZR, ZU, ZV, ZVI
+REAL_B :: Z0D, Z0U, Z0V, ZA, ZEPS, ZEPX, ZFZ, ZL, ZR, ZU, ZV, ZVI
 
 
 !------------------------------------------------------------------------
@@ -164,9 +169,6 @@ IXFING=NDLUX-NDLUN+1
 IYFING=NDGUX-NDGUN+1
 ITFING=IXFING*IYFING
 
-ZEPS=0.1_JPRB
-ZEPX=1.E-10_JPRB
-
 !     1.2 Type of data files.
 
 IF (LIEEE) THEN
@@ -181,7 +183,7 @@ CALL EGEO923
 
 !     1.4 Final biperiodization and writing
 
-DO J=0,JPNVAR+2
+DO J=0,JPNVAR+3
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
   INIVL(J)=0
@@ -189,7 +191,7 @@ ENDDO
 LLBIP(0)=.FALSE.
 LLWRI(0)=.FALSE.
 
-DO JC=0,JPNVAR+2
+DO JC=0,JPNVAR+3
   DO J=1,NDGL*NDLON
     ZEXT(J,JC)=_ZERO_
   ENDDO
@@ -207,6 +209,15 @@ ZDEF(3)=SALBD
 ZDEF(4)=_ZERO_
 ! Minimum surface resistance
 ZDEF(5)=SRSMD
+
+!     1.6 Miscellaneous.
+
+ZFZ= SFCZ0*RG
+Z0U= LOG(SZZ0U)
+Z0D= LOG(SZZ0D)
+
+ZEPS=0.1_JPRB
+ZEPX=1.E-10_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -443,13 +454,12 @@ DO J=1,ITFING
   ZVI= MAX(_ZERO_,MIN(_ONE_,ZV))
   ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-2))
 
-!  Roughness length
+!  Log of roughness length
   IF (ZCMP(J,2,2) <= SMANQ) THEN
-    Z0= ZCMS(J,2,2)
+    Z0V= ZCMS(J,2,2)
   ELSE
-    Z0= ZCMP(J,2,2)
+    Z0V= ZCMP(J,2,2)
   ENDIF
-  Z0= EXP(Z0)
 
 !  Albedo
   IF (ZCMP(J,3,2) <= SMANQ) THEN
@@ -457,7 +467,7 @@ DO J=1,ITFING
   ELSE
     ZA= ZCMP(J,3,2)
   ENDIF
-  ZA= MAX(_ZERO_,ZA)
+  ZA= MIN(SALBX,MAX(SALBN,ZA))
 
 !  Leaf area index
   IF (ZCMP(J,4,2) <= SMANQ) THEN
@@ -485,30 +495,33 @@ DO J=1,ITFING
     ZRES(J,5)= SRSMX
     ZRES(J,6)= ZRES(J,2)
     ZRES(J,7)= _ZERO_
+    ZRES(J,8)= ZRES(J,3)
   ELSE
 
 !  Correct if vegetation cover is not significant
     IF ((IV == NTPGLA).OR.(ZVI < SVEG)) THEN
-      ZV= _ZERO_
-      Z0= SZZ0D
-      ZA= SALBD
-      ZL= _ZERO_
-      ZR= SRSMD
+      ZV = _ZERO_
+      Z0V= SZZ0D
+      ZA = SALBD
+      ZL = _ZERO_
+      ZR = SRSMD
     ENDIF
 
-!  Residual roughness length :
+!  Roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
-    ZU= MAX(_ZERO_,MIN(_ONE_-ZV,ZRES(J,-3)))
-    Z0= SFCZ0*RG*( ZV*Z0 + ZU*SZZ0U + (_ONE_-ZU-ZV)*SZZ0D )
+    ZU = ZRES(J,-3)
+    Z0V= ZV*Z0V + ZU*Z0U + (_ONE_-ZU-ZV)*Z0D
+    Z0V= ZFZ*EXP(Z0V)
 
 !  Final values
     ZRES(J,1)= ZV
-    ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0**2)
+    ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0V**2)
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(_ONE_-ZV)*ZRES(J,3)+ZV*ZA))
     ZRES(J,4)= ZL
     ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
     ZRES(J,6)= ZRES(J,2)*STHER
-    ZRES(J,7)= Z0
+    ZRES(J,7)= Z0V
+    ZRES(J,8)= ZA
   ENDIF
 
 ENDDO
@@ -522,18 +535,20 @@ CLPREF(4)='SURF    '
 CLPREF(5)='SURF    '
 CLPREF(6)='SURF    '
 CLPREF(7)='SURF    '
+CLPREF(8)='SURF    '
 CLSUFF(4)='IND.FOLIAIRE'
 CLSUFF(5)='RESI.STO.MIN'
 CLSUFF(6)='GZ0.THERM   '
 CLSUFF(7)='Z0VEG.FOIS.G'
+CLSUFF(8)='ALBEDO.VEG  '
 
-DO JC=1,JPNVAR+2
+DO JC=1,JPNVAR+3
   DO J=1,ITFING
     ZEXT(J,JC)=ZRES(J,JC)
   ENDDO
 ENDDO
 
-IFLD=JPNVAR+3
+IFLD=JPNVAR+4
 CALL EBICLI(IFLD,INIVL,CLPREF(0),CLSUFF(0),INUM,ZEXT,LLBIP,LLWRI)
 
 CALL ECHK923(INUM)

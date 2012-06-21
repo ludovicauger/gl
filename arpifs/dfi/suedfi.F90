@@ -57,6 +57,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !     D. Giard     : 98-08-27 Set-up through command line
 !     D. Giard     : 99-07-20 Set-up through command line for 4d-var
 !     D. Giard     : 99-10-22 Dolph window (from P. Gauthier)
+!     Y. Tremolet  : 00-03-20 Removed test on NEINI (pb if LJCDFI)
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,8 +82,6 @@ REAL_B :: ZH, ZRI, ZSP, ZSPAN
 !          --------------------------------
 
 !        1.0 Check initialization type
-
-IF (NEINI /= 2.AND.NEINI /= 4) RETURN
 
 !        1.1 Set implicit default values
 
@@ -135,7 +134,13 @@ ENDIF
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
-ELSE
+  NEDFI =6
+  NTPDFI=5
+  IF (MOD(NSTOP,2) == 0) THEN
+    NSTDFI = NSTOP/2
+  ELSE
+    CALL ABOR1(' JC-DFI : ODD NUMBER OF TIMESTEPS')
+  ENDIF
 ENDIF
 
 !       2. READ NAMDFI
@@ -320,6 +325,14 @@ IF (NEDFI == 0.AND. NSTDFIA /= NSTDFI)&
   &WRITE(NULOUT,'('' ADIAB. WEIGHTS :'',/,(10E11.3E2))')&
   &(HWOPFA(J),J=1,2*NSTDFIA+1)
 WRITE(NULOUT,'('' '')')
+
+WRITE(NULOUT,'('' At the end of SUEDFI '')')
+WRITE(NULOUT,*)'NEINI=',NEINI,'LBIAS=',LBIAS,'LINCR=',LINCR,'LJCDFI=',LJCDFI
+WRITE(NULOUT,*)'NTPDFI=',NTPDFI,'NORDFI=',NORDFI,'NEDFI=',NEDFI,&
+              &'NSTDFI=',NSTDFI,'NSTDFIA=',NSTDFIA
+WRITE(NULOUT,*)'TAUS=',TAUS,'TAUP=',TAUP,'TAUC=',TAUC,&
+              &'RTDFI=',RTDFI,'RTDFIA=',RTDFIA
+WRITE(NULOUT,*)'LRECURS=',LRECURS,'LADIFH=',LADIFH
 
 RETURN
 END SUBROUTINE SUEDFI

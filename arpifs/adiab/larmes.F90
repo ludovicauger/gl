@@ -1,6 +1,7 @@
-SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
+SUBROUTINE LARMES(CDCONF,LDFULLIMP &
+ &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
  &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
- &,KCUD,KHVI,LDHVSV,LDHVO3 &
+ &,KCUD,KHVI,LDHVSV,LDHVO3,KVSEPC,KVSEPL,LDFINDVSEP &
  &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
  &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
  &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDDAORG,LDSETTLS,LDCUTRA &
@@ -50,6 +51,8 @@ USE YOMMP    , ONLY : NSLCORE
 !        --------------------
 
 !        INPUT:
+!          CDCONF    - configuration of work
+!          LDFULLIMP - predictor/corrector activated
 !          KASLB1  - horizontal dimension of SLBUF1.
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of arrays where
@@ -71,6 +74,9 @@ USE YOMMP    , ONLY : NSLCORE
 !                    for passive scalars.
 !          LDHVO3  - T/F: Hermite cubic/4 points cubic vertical interpolations
 !                    for thermodynamical ozone.
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
+!          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          KFPASS  - number of passive scalars.
 !          KULOUT  - output logical unit.
 !          KBUF    - number of buffers.
@@ -371,6 +377,8 @@ USE YOMMP    , ONLY : NSLCORE
 !             - simplification and optimisation of code to compute PLEV.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-09-21 by D. SALMOND : On demand Semi-Lagrangian comms
+!        Modified 00-02-11 by C. Temperton: added KVSEP, LDFINDVSEP
+!        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
 !        Modified 99-11-16 by K. YESSAD:
 !             - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !               'krlatx', 'kindlat' and 'pdllat' become useless.
@@ -384,6 +392,8 @@ IMPLICIT NONE
 
 
 ! INPUT:
+CHARACTER*1 CDCONF
+LOGICAL,INTENT(IN)   ::  LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -401,6 +411,9 @@ INTEGER_M,INTENT(IN) ::  KCUD
 INTEGER_M,INTENT(IN) ::  KHVI
 LOGICAL,INTENT(IN) ::  LDHVSV
 LOGICAL,INTENT(IN) ::  LDHVO3
+INTEGER_M,INTENT(INOUT) ::  KVSEPC
+INTEGER_M,INTENT(INOUT) ::  KVSEPL
+LOGICAL,INTENT(IN) ::  LDFINDVSEP
 INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KULOUT
 INTEGER_M,INTENT(IN) ::  KBUF
@@ -863,9 +876,11 @@ DO JITER=1,KITER
 !            are not used in this call of LARCIN.
 
 
-    CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+    CALL LARCIN(CDCONF,LDFULLIMP &
+     &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
      &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
+     &,KVSEPC,KVSEPL,LDFINDVSEP &
      &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
@@ -920,10 +935,11 @@ DO JITER=1,KITER
 !            ZUP9,ZVP9,ZTP9,ZQP9,ZO3P9,ZLP9,ZIP9,ZAP9
 !            are not used in this call of LARCIN.
 
-    IF (IWIS0 /= -999) CALL LARCIN(&
-     &KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
+    IF (IWIS0 /= -999) CALL LARCIN(CDCONF,LDFULLIMP &
+     &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
+     &,KVSEPC,KVSEPL,LDFINDVSEP &
      &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &

@@ -73,6 +73,8 @@ IOassign_read(const char  *IOASSIGN,
       if (nitems != 11) {
 	/* Error : Possibly an invalid IOASSIGN-file format encountered */
 	pbcount = -abs(pbcount);
+	fprintf(stderr,"*** Warning: Invalid IOASSIGN-record encountered; Check format!\n");
+	fprintf(stderr,"             '%s'\n",oneline);
 	rc = -3;
 	goto finish;
       }

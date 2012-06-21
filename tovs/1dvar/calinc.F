@@ -46,7 +46,7 @@
 
 ! EXTERNALS.
 ! ----------
-!    F07FDF - NAG Choleski Factorization Routine
+!    SPOTRF - LAPACK Choleski Factorization Routine
 !    F07FEF - NAG Matrix Inversion Routine
 !    DMINV  - Local Inversion Routine (if no NAG available)                
 
@@ -74,8 +74,10 @@
       REAL    :: W1(LNPF,NCHAN), W2(NCHAN,NCHAN)
 !     INTEGER :: WK1(NCHAN), WK2(NCHAN)
 !     REAL    :: WK3(NCHAN), DET
-      REAL    :: DPFN(LNPF), DPFN2(LNPF), DRAD1(NCHAN)
+      REAL    :: DPFN(LNPF), DRAD1(NCHAN)
       REAL    :: XK(NCHAN,LNPF)
+      DOUBLE PRECISION :: DL_DOUBLE
+      REAL    :: Z_REAL
 
       INTEGER :: I, ICHAN, INFO
 
@@ -114,9 +116,20 @@
 !  Alternatively solve W2*X=DRAD1 -> X=W2^(-1)*DRAD1, X -> DRAD1
 
       INFO = 0
-      CALL F07FDF('L',NCHAN,W2,NCHAN,INFO)
+      IF (KIND(DL_DOUBLE) == KIND(Z_REAL)) THEN
+        CALL DPOTRF('L',NCHAN,W2,NCHAN,INFO)
+      ELSE
+        CALL SPOTRF('L',NCHAN,W2,NCHAN,INFO)
+      ENDIF
+
       IF (INFO /= 0) STOP 'CALINC: CHOLESKI ERROR'
-      CALL F07FEF('L',NCHAN,1,W2,NCHAN,DRAD1,NCHAN,INFO)
+
+      IF (KIND(DL_DOUBLE) == KIND(Z_REAL)) THEN
+        CALL DPOTRS('L',NCHAN,1,W2,NCHAN,DRAD1,NCHAN,INFO)
+      ELSE
+        CALL SPOTRS('L',NCHAN,1,W2,NCHAN,DRAD1,NCHAN,INFO)
+      ENDIF
+
       IF (INFO /= 0) STOP 'CALINC: INVERSION ERROR'
 
 !  Form DPROF = (X-XB)I' + W1 . W2^(-1) . (YM-Y(X(N))-XK.(XB-X(N) )

@@ -51,7 +51,7 @@ $(OBJLIB): $(OBJS)
 # Rules
 
 .c.o:
-	$(CC) -c $(CCFLAGS) $<
+	$(CC) -c $(CCFLAGS) $(CP_OPT) $<
 
 # Dependencies
 
@@ -68,3 +68,7 @@ ioassign_read.o:	ioassign_read.c iostuff.h ioassign.h
 ioassign_write.o:	ioassign_write.c iostuff.h ioassign.h
 ioprealloc.o:	ioprealloc.c iostuff.h
 ioconcat.o:	ioconcat.c iostuff.h
+
+clean:
+	-rm -f *.o
+	-rm -f *.a

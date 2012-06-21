@@ -61,15 +61,13 @@ USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LFDBOP   ,LMESSP   ,LOBS
 USE YOMCT1   , ONLY : LTRAJGP
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT
-USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,&
-            &NPCKFANE ,NEXPBANE ,LTWBGV   ,LWRIBVEC ,&
+USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
             &LBGTRUNC ,LBGM     ,LBGOBS
-USE YOMJG    , ONLY : LSUBFG    ,NOFCEF   ,&
-            &NPCKFFCE ,NEXPBFCE
+USE YOMJG    , ONLY : LSUBFG    ,NOFCEF
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBVO  ,NFCEBQ   ,FCEBUF   ,NSTAFCEB
-USE YOMANEB  , ONLY : NLENANEB ,NANEBQ   ,NANEBVO  ,ANEBUF   ,NSTAANEB
+USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
+USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
@@ -104,6 +102,41 @@ END INTERFACE
 
 !              1. Randomization Estimate
 !              -------------------------
+
+! Preset anebuf to 0
+if (LMESSP) then
+
+  ipct=1
+  do jkglo=1,NGPTOT,NPROMA
+    istc=1
+    iendc=min(NPROMA,NGPTOT-jkglo+1)
+    zane(istc:iendc,:) = _ZERO_
+
+    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  enddo
+
+else
+
+  do jjpct=NDGSA,NSLBR
+    if (NSLBCT(3,jjpct) == 1) then
+      istrow  = max(1,NSLBCT(1,jjpct))
+      iendrow = min(NDGL,NSLBCT(2,jjpct))
+      ipct    = jjpct
+      istc    = NCIST(istrow)
+      iendc   = NCIEND(iendrow)
+
+      do jlat=istrow,iendrow
+        ilon=NLOEN(jlat)
+        irof=NSTABUF(jlat)
+        do jlon=1,ilon
+          irof = irof+1
+          zane(irof,:) = _ZERO_
+        enddo
+      enddo
+      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
+    endif
+  enddo
+endif
 
 IF (NBGVECS > 0) THEN
 
@@ -192,25 +225,16 @@ ENDIF
 !              2. Copy Explicit Variances from FCEBUF
 !              --------------------------------------
 
-IF(NBGVECS == 0.OR. (LBGOBS .AND. .NOT.LBGM)) THEN
+IF(NBGVECS == 0) THEN
   if (LMESSP) then
 
     ipct=1
     do jkglo=1,NGPTOT,NPROMA
       istc=1
       iendc=min(NPROMA,NGPTOT-jkglo+1)
-      call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),jkglo,&
-       &.FALSE.,istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
-      IF(LBGOBS) THEN
-        call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-         &NLENANEB,NSTAANEB(ipct),jkglo,&
-         &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
-
-      ELSE
-        zane(istc:iendc,:) = _ZERO_
-      ENDIF
+      zane(istc:iendc,:) = _ZERO_
 
       do jk=istc,iendc
         do jlev=1,NFLEVG
@@ -219,9 +243,7 @@ IF(NBGVECS == 0.OR. (LBGOBS .AND. .NOT.LBGM)) THEN
         enddo
       enddo
 
-      call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),jkglo,&
-       &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
     enddo
 
   else
@@ -233,21 +255,14 @@ IF(NBGVECS == 0.OR. (LBGOBS .AND. .NOT.LBGM)) THEN
         ipct    = jjpct
         istc    = NCIST(istrow)
         iendc   = NCIEND(iendrow)
-        call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-         &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
-         &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
-        IF(LBGOBS) THEN
-          call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-           &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-           &istc,iendc,NPCKFANE,NEXPBANE,zane)
-        ENDIF
+        call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
 
         do jlat=istrow,iendrow
           ilon=NLOEN(jlat)
           irof=NSTABUF(jlat)
           do jlon=1,ilon
             irof = irof+1
-            if(.NOT.LBGOBS) zane(irof,:) = _ZERO_
+            zane(irof,:) = _ZERO_
             do jlev=1,NFLEVG
               zane(irof,jlev+NANEBVO) =zfce(irof,jlev+NFCEBVO)**2
               zane(irof,jlev+NANEBQ ) =zfce(irof,jlev+NFCEBQ )**2
@@ -258,9 +273,7 @@ IF(NBGVECS == 0.OR. (LBGOBS .AND. .NOT.LBGM)) THEN
           zane(NSTABUF(jlat)+ilon+1,:) =zane(NSTABUF(jlat)+   1,:)
           zane(NSTABUF(jlat)+ilon+2,:) =zane(NSTABUF(jlat)+   2,:)
         enddo
-        call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-         &NLENANEB,NSTAANEB(ipct),1,&
-         &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+        call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
       endif
     enddo
 

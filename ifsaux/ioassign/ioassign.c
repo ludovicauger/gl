@@ -7,7 +7,7 @@
 
 #define ioassign main
 
-static char vers[]     = "1.9";
+static char vers[]     = "2.0";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 

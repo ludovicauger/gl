@@ -13,12 +13,15 @@ IOknowncmd(const char *label, Boolean read_only)
 {
   static Known_CMD kcmd[] = 
     {
-      { "#gzip", 
+      { "#gzip",
 	  "gzip -c "  , " > %s", 
 	  "gunzip -c ", " < %s" },
-      { "#pcma", 
-	  "/home/rd/mps/pcma  -w1048576 ", " -o %s", 
-	  "/home/rd/mps/upcma -r1048576 ", " -i %s" },
+      { "#pcma",
+	  "pcma  -w 1m ", " -o %s", 
+	  "upcma -r 1m ", " -i %s" },
+      { "#tfecfs",
+	  "to_ecfs "  , " %s", 
+	  "from_ecfs ", " %s" },
       NULL
     };
 
@@ -31,7 +34,7 @@ IOknowncmd(const char *label, Boolean read_only)
     char *flags = NULL;
 
     if (p) {
-      int flags_offset = (plabel - p);
+      int flags_offset = (p - plabel);
       flags = STRDUP(plabel+flags_offset);
       *p = '\0';
     }

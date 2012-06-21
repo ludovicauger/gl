@@ -637,7 +637,8 @@ IF (IMLAT <= NSLBR) THEN
             IGL4=NGPLAT(ICEND+JKGLO-1)-NFRSTLOFF
 
 !           * move data from GPP buffer to aux buffer
-            ZGPIN(1:ICEND,1:IFLDSIN)=GPP(1:ICEND,1:IFLDSIN,IBL)
+            IF (.NOT.LLNSIN) &
+             &ZGPIN(1:ICEND,1:IFLDSIN)=GPP(1:ICEND,1:IFLDSIN,IBL)
 
 !           * sets-up ZVMX:
             ZVMX(:)=-999999._JPRB
@@ -750,12 +751,13 @@ IF (IMLAT <= NSLBR) THEN
             ENDIF
 
 !           * move data from blocked form to latitude (NASLB1) form
-            IF (LSLAG) THEN
+            IF (LSLAG.AND.(CDCONF(4:4) == 'A'.OR.&
+             &CDCONF(4:4) == 'T')) THEN
               DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOTA)
                 ZSLBUF1(NSLCORE(JROF),:)=ZSLBUF1AUX(JROF-JKGLO+1,:)
               ENDDO
             ENDIF
-            IF (NCURRENT_ITER == 0 .AND. NSITER > 0 .AND.LNHDYN) THEN
+            IF (LLNSIA) THEN
               IPCT=IMLAT
               LLIOGPN = .FALSE.
               CALL ESTRCP(ISTROW,IENDROW,1,ICENDE &
@@ -775,7 +777,7 @@ IF (IMLAT <= NSLBR) THEN
           ENDDO
         ENDIF
         IF (((IENDROW >= NDGUNL.AND.ISTROW <= NDGUXL).OR.LRUBC).AND.&
-         &(LNHDYN   .AND. CDCONF(4:4) == 'S')) THEN
+         &LLNSIN) THEN
           IF (LRUBC) THEN
             IGPTOT=NGPTOT
           ELSE
@@ -930,7 +932,7 @@ IF (CDCONF(4:4) /= '0') THEN
 
             IF (CDCONF(4:4) /= 'S') THEN
 
-              CALL CPGLAG(NCURRENT_ITER,LNHDYN,LFULLIMP,CDCONF(4:4)&
+              CALL CPGLAG(NCURRENT_ITER,LFULLIMP,LNHDYN,CDCONF(4:4)&
              &,ISTROWL,IENDROWL,ICEND,JKGLO &
              &,ICENDE,KWORK,ZWORK,IMLATLAG,NASLB1,ZSLBUF1 &
              &,GPP(1,1,IBL),RCORI(IOFF),GEMU(IOFF)&
@@ -949,7 +951,7 @@ IF (CDCONF(4:4) /= '0') THEN
 
             ELSE IF(LFULLIMP .AND. CDCONF(4:4) == 'S' ) THEN
 
-              CALL CPGLAGX(NCURRENT_ITER,LNHDYN,LFULLIMP,CDCONF(4:4)&
+              CALL CPGLAGX(NCURRENT_ITER,LFULLIMP,LNHDYN,CDCONF(4:4)&
              &,ISTROWL,IENDROWL,ICEND,JKGLO &
              &,ICENDE,KWORK,ZWORK,IMLATLAG,NASLB1,ZSLBUF1 &
              &,GPP(1,1,IBL),RCORI(IOFF),GEMU(IOFF)&
@@ -968,10 +970,12 @@ IF (CDCONF(4:4) /= '0') THEN
  
             ENDIF
 
-            GPP(1:ICEND,1:IFLDSGT1A,IBL)=ZGT1A(1:ICEND,1:IFLDSGT1A)
+            IF (.NOT.LLNSIN) &
+             &GPP(1:ICEND,1:IFLDSGT1A,IBL)=ZGT1A(1:ICEND,1:IFLDSGT1A)
           ENDDO
-        ELSEIF (((IENDROWL >= NDGUNL.AND.ISTROWL <= NDGUXL).OR.LRUBC).AND.&
-         &(LNHDYN   .AND. CDCONF(4:4) == 'S')) THEN
+        ENDIF
+        IF (((IENDROWL >= NDGUNL.AND.ISTROWL <= NDGUXL).OR.LRUBC).AND.&
+         &LLNSIN) THEN
           ZGT1A=_ZERO_
           IF (LRUBC) THEN
             IGPTOT=NGPTOT

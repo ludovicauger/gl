@@ -1,4 +1,4 @@
-SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM)
+SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 
 !**** *ELISLAP*
 
@@ -13,7 +13,7 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM)
 !**   INTERFACE.
 !     ----------
 
-!     *CALL* *ELISLAP*(P,KLATG,KLONG,KPDG,POCE,PSPCM)
+!     *CALL* *ELISLAP*(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 
 !       *P*           - Field to be smoothed (input/output)
 !       *KLONG*       - Number of longitudes of the final grid
@@ -21,14 +21,21 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM)
 !       *KPDG*        - Number of grid points
 !       *POCE*        - Fraction of ocean
 !       *PSPCM*       - Threshold used to define ocean on the final grid
+!       *PORTEE*      - Characteristic length of smoothing
 
 !     METHOD.
 !     -------
 
 !       The laplacian is calculated with 5 grid-points .
-!     The local scale factor allows
-!     to take into account the actual density. The values are not modified
-!     over ocean or sea ice (POCE(.).GT.PSPCM)
+!     The local scale factor allows to take into account the actual 
+!     density. The values are not modified over ocean or sea ice (POCE(.).GT.PSPCM)
+
+!     PORTEE = Characteristic length of the smoothing : if the mesh size is DX,
+!     the smoothing consists approximately of weighting the grid-point value
+!     by 1-4*(ZPCO/DX)**2 , and the average of the neighbouring points by
+!     4*(ZPCO/DX)**2 . The choice of ZPCO must lead to positive values of the
+!     former weight , its minimum value being about .25, so that in the high
+!     density area the smoothing acts as the previous 9-point smoothing.
 
 !     EXTERNALS.
 !     ----------
@@ -45,9 +52,13 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM)
 
 !        Ryad el Khatib 26 Mars 93 : value of ZPCO increased to 15000.
 !        L. Gerard       5/06/1997 : value of ZPC0 decreased to 4000 for LAM
+!        D. Giard       15/09/2000 : message passing
+!        D. Giard       10/03/2000 : LOG conversion outside of LISLAP (for use 
+!              with other fields), characteristic length as argument, cleaning.
 
 #include "tsmbkind.h"
 
+USE YOMCT0   , ONLY : LMESSP
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMDIM   , ONLY : NDGUN    ,NDLUN
 USE YOMGEM   , ONLY : NSTAGP
@@ -58,30 +69,19 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KLATG
-INTEGER_M :: KLONG
-INTEGER_M :: KPDG
+INTEGER_M :: KLATG, KLONG, KPDG
 
 !     DUMMY REAL SCALARS
-REAL_B :: PSPCM
+REAL_B :: PSPCM, PORTEE
 
-
-
-
-!     ZPCO = Characteristic length of the smoothing : if the mesh size is DX,
-!     the smoothing consists approximately of weighting the grid-point value
-!     by 1-4*(ZPCO/DX)**2 , and the average of the neighbouring points by
-!     4*(ZPCO/DX)**2 . The choice of ZPCO must lead to positive values of the
-!     former weight , its minimum value being about .25, so that in the high
-!     density area the smoothing acts as the previous 9-point smoothing.
-
-REAL_B :: P(KPDG),ZWORK(KPDG),ZMASK(KPDG),POCE(KPDG)
+REAL_B :: P(KPDG),POCE(KPDG)
+REAL_B :: ZWORK(KPDG),ZMASK(KPDG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IND, JI, JJ, JK
+INTEGER_M :: ID, IND, JI, JJ, JK
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDELTA, ZDELX, ZDELY, ZPCO, ZRAX, ZRAY, ZSF
+REAL_B :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
 
 
 !     ------------------------------------------------------------------
@@ -89,17 +89,18 @@ REAL_B :: ZDELTA, ZDELX, ZDELY, ZPCO, ZRAX, ZRAY, ZSF
 !     1.  SET INITIAL VALUES
 !         ------------------
 
-
-
-ZRAX=_ONE_
-ZRAY=_ONE_
-ZPCO=4000._JPRB
-
-!     Working array = LOG(initial field) if the point is not over the ocean or
-!     sea ice
+IF (LMESSP) THEN
+  ID=1
+ELSE
+  ID=0
+ENDIF
+ 
+ZDX2=EDELX**2
+ZDY2=EDELY**2
+ZPO2=(_TWO_*PORTEE)**2
 
 DO JK=1,KPDG
-  ZWORK(JK)=LOG(P(JK))
+  ZWORK(JK)=P(JK)
   ZMASK(JK)=MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(JK)))
 ENDDO
 
@@ -108,40 +109,19 @@ ENDDO
 !     2. CALCULATION OF THE LAPLACIAN ; MODIFICATION OF THE INNER POINTS
 !        ------------------------------------------------------
 
-
-
 DO JJ=2,KLATG-1
   DO JI=2,KLONG-1
     IND=(JJ-1)*KLONG+JI
-    ZSF=GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1))**2*&
-     &MIN(ZPCO**2,0.25_JPRB*(EDELX/&
-     &GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)))**2,&
-     &0.25_JPRB*(EDELY/GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)))**2)
+    ZSF=0.25_JPRB*&
+     &MIN(ZPO2*GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)-ID)**2,ZDX2,ZDY2)
 !     Laplacian
-    ZDELX=EDELX
-    ZDELY=EDELY
-    ZDELTA=ZSF*((ZMASK(IND+1)*(ZWORK(IND+1)-ZWORK(IND))&
-     &+ZMASK(IND-1)*(ZWORK(IND-1)-ZWORK(IND)))/ZDELX**2 &
+    ZDELTA=ZSF*&
+     &((ZMASK(IND+1    )*(ZWORK(IND+1    )-ZWORK(IND))&
+     & +ZMASK(IND-1    )*(ZWORK(IND-1    )-ZWORK(IND)))/ZDX2&
      &+(ZMASK(IND+KLONG)*(ZWORK(IND+KLONG)-ZWORK(IND))&
-     &+ZMASK(IND-KLONG)*(ZWORK(IND-KLONG)-ZWORK(IND)))/ZDELY**2)
-
+     & +ZMASK(IND-KLONG)*(ZWORK(IND-KLONG)-ZWORK(IND)))/ZDY2)
 !     Smoothing (only over continent)
-    P(IND)=ZWORK(IND)+ZDELTA*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND)))
-
-  ENDDO
-ENDDO
-
-!     ------------------------------------------------------------------
-!*
-!     3   RETURN TO ACTUAL UNITS
-!         ----------------------
-
-
-
-DO JJ=2,KLATG-1
-  DO JI=2,KLONG-1
-    IND=(JJ-1)*KLONG+JI
-    P(IND)=EXP(P(IND))
+    P(IND)=ZWORK(IND)+ZDELTA*ZMASK(IND)
   ENDDO
 ENDDO
 

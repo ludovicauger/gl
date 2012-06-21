@@ -1,5 +1,5 @@
-SUBROUTINE SC2RDFB(LDIO,KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB,&
-                   &PREEL,PGPB,PIFBUF,KLENB,KFFIELDS)
+SUBROUTINE SC2RDFB(KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB,&
+                   &PREEL,PGPB,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -22,7 +22,7 @@ USE YOMMP    , ONLY : NPROCM
 !     ----------
 
 
-!        Explicit arguments :  LDIO  - .TRUE. if IO scheme
+!        Explicit arguments :  
 !        --------------------  KFIELDS - number of fields to be copied
 !                              KSTADR - start adress in grid-point array
 !                              KSTGB - start adress in Fourier buffer
@@ -30,8 +30,6 @@ USE YOMMP    , ONLY : NPROCM
 !                              KLENGPB - dimension of PGPB
 !                              PREEL - grid point buffer
 !                              PGPB   - fourier buffer
-!                              PIFBUF - IO buffer
-!                              KLENB  - first dimension of PIFBUF
 !                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  None
@@ -63,11 +61,8 @@ USE YOMMP    , ONLY : NPROCM
 IMPLICIT NONE
 
 
-LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB
 INTEGER_M,INTENT(IN)  :: KFFIELDS
-INTEGER_M,INTENT(IN)  :: KLENB
-REAL_B   ,INTENT(IN)  :: PIFBUF(KLENB)
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 REAL_B   ,INTENT(OUT) :: PREEL(KFFIELDS,NPROMAG)
 END SUBROUTINE SC2RDFB

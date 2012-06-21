@@ -47,11 +47,12 @@ SUBROUTINE SUALLT
 !      Modified 97-12-01 by E. Holm - ozone included
 !      Modified 98-10-27 by G. Mozdzynski - allocate grid-point trajectory
 !      Modified 99-12-06 by C. Fischer - allocate sp5velt1 pointer
+!      Modified 00-02-15 by C. Temperton - allocate semi-Lag. trajectory
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LRUBC
+USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LRUBC    ,LSLAG
 USE YOMCT1   , ONLY : NTRAJE   ,LTRAJGP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMLUN   , ONLY : NULOUT
@@ -72,6 +73,7 @@ USE YOMMP    , ONLY : NPSP
 USE YOMGT5B  , ONLY : GPTRAJ   ,GPTRAJPK
 USE YOMGT0B  , ONLY : GPDEPART
 USE YOMTNEWT , ONLY : LTNEWT
+USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL
 USE YOMVAR   , ONLY : L3DFGAT
 
 
@@ -162,6 +164,11 @@ IF (LTRAJGP .AND. .NOT.ALLOCATED(GPTRAJ)) THEN
   ELSE
     CALL ABOR1('SUALLT: NPCKGPTRAJ>2 NOT ALLOWED')
   ENDIF
+ENDIF
+
+IF (LSLAG.AND..NOT.ALLOCATED(TRAJSL)) THEN
+  ALLOCATE(TRAJSL(NLENGTSLB,0:NSTOP))
+  WRITE(NULOUT,9990) 'TRAJSL   ',SIZE(TRAJSL),SHAPE(TRAJSL)
 ENDIF
 
 IF ((LTNEWT .OR. L3DFGAT) .AND. .NOT.ALLOCATED(GPDEPART)) THEN

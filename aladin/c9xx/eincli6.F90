@@ -12,8 +12,8 @@ USE YOMCST   , ONLY : RG       ,RTT
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
-            &SALBM    ,SALBB    ,SEMIM    ,SEMIB
+           &NTPGLA   ,SMASK    ,SMANQ    ,STR      ,SWR      ,&
+           &SALBM    ,SALBB    ,SEMIM    ,SEMIB
 
 #ifdef DOC
 !**** *EINCLI6*
@@ -70,6 +70,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
 !     D. Giard 99-07-02 : case of hardly any land points   
+!     D. Giard 00-09-26 : correction of snow according to temperature
 
 #endif
 
@@ -123,7 +124,7 @@ INTEGER_M :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
              &ITFING, IXFING, IYFING, IZ, J, JC, JJ
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLIMST, LLLST, LLOP, LLRE, LLSN, LLST, LLTM,&
+LOGICAL :: LLIMST, LLOP, LLRE, LLSN, LLST, LLTM,&
            &LLTP, LLTS, LLWP, LLWS
 
 !     LOCAL REAL SCALARS
@@ -236,7 +237,7 @@ LLTS=.FALSE.
 LLOP=.FALSE.
 IOS= 0
 INQUIRE(FILE='tsl_GL',IOSTAT=IOS,EXIST=LLTS,OPENED=LLOP)
-LLLST= LLTS .AND. (IOS == 0) .AND. .NOT.LLOP
+LLTS= LLTS .AND. (IOS == 0) .AND. .NOT.LLOP
 
 !  Mean Land Surface Temperature
 LLTP=.FALSE.
@@ -914,14 +915,9 @@ IF (LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN) THEN
       IF (LLWP.AND..NOT.LLWS) ZWS(J)=ZWP(J)
 
 !  Control of snow against temperature and moisture
-      IF (LLSN) THEN
-        IF ((ZSN(J) > ZEPX).AND..NOT.LLTS) ZTS(J)=MIN(ZTS(J),ZTR)
-        IF ((ZSN(J) > ZEPX).AND..NOT.LLTP) ZTP(J)=MIN(ZTP(J),ZTR)
-      ELSE
-        IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=_ZERO_
-        IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=_ZERO_
-        IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=_ZERO_
-      ENDIF
+      IF ((ZTS(J) > ZTR).AND.LLTS) ZSN(J)=_ZERO_
+      IF ((ZTP(J) > ZTR).AND.LLTP) ZSN(J)=_ZERO_
+      IF ((ZWP(J) < SWR).AND.LLWP) ZSN(J)=_ZERO_
 
 !  Control for ice cap
       IF (NINT(ZIV(J)) == NTPGLA) THEN

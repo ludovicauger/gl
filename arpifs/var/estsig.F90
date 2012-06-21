@@ -55,20 +55,18 @@ USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,&
             &NGPTOT   ,NBDYSZ
-USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
-            &NFGFCLEN ,LBGM
+USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
 USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,NFCEMVO  ,&
             &NFCEMU   ,NFCEMZ   ,NFCEMQ   ,NFCEMT   ,NFCEMO3  ,&
-            &FCEMN    ,NOFCEF   ,NPCKFFCE ,NEXPBFCE ,&
-            &FCEMNP
+            &FCEMN    ,NOFCEF   ,FCEMNP
 USE YOMDYN   , ONLY : NLOSP    ,SIPR
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,&
+USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
-            &NANEBRAD ,NANEBTCW ,NANEVARS ,ANEBUF   ,NSTAANEB ,&
+            &NANEBRAD ,NANEBTCW ,NANEVARS ,ANEBUF   ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
             &NANERADS
-USE YOMFCEB  , ONLY : NLENFCEB ,NFCEBQ   ,FCEBUF   ,NSTAFCEB
+USE YOMFCEB  , ONLY : NFCEBQ   ,FCEBUF
 USE YOMLUN   , ONLY : NULERR
 USE YOMMP    , ONLY : MYPROC
 USE YOMCST   , ONLY : RPI      ,RG
@@ -237,14 +235,10 @@ IF (LMESSP) THEN
   MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    CALL SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    CALL SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    CALL SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+    CALL SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
     MESSP_VAR_LOOP : DO jvar=1,JPVARS
       ioff = ioff_l(jvar)
@@ -410,9 +404,7 @@ IF (LMESSP) THEN
       DEALLOCATE (ZVALM)
     ENDDO MESSP_VAR_LOOP
 
-    CALL SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    CALL SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
   ENDDO MESSP_LOOP
 
   DEALLOCATE (ZPRSFO)
@@ -429,17 +421,13 @@ ELSE
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      CALL SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      CALL SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
       istrow  = max(1,NSLBCT(1,jjpct))
       iendrow = min(NDGL,NSLBCT(2,jjpct))
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      CALL SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      CALL SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
 
       SHMEM_VAR_LOOP : DO jvar=1,JPVARS
         ioff = ioff_l(jvar)
@@ -614,9 +602,7 @@ ELSE
         zane(irof+ilon+2,:)= zane(irof+   2,:)
       ENDDO
 
-      CALL SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      CALL SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
     ENDIF
   ENDDO SHMEM_LOOP
 

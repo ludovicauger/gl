@@ -11,12 +11,10 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
             &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
             &NVCLIV   ,NVCLIX   ,NVCAN
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
-USE YOMCT0   , ONLY : N3DINI   ,LIOGPP   ,LARPEGEF ,LFPOS    ,&
-            &LMESSP   ,LCANARI
-USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
+USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LFPOS    ,LMESSP   ,LCANARI
+USE YOMGPPB  , ONLY : GPPBUF
 USE YOMPHY   , ONLY : LSOLV
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
-USE YOMIOS   , ONLY : NIOGPP   ,NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
 USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
             &SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
             &VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
@@ -24,6 +22,7 @@ USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
 USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
             &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
             &MVVHV    ,MVVZ0H
+USE QACLIM   , ONLY : LCLIM
 
 #ifdef DOC
 
@@ -94,6 +93,8 @@ USE PTRGPD   , ONLY : MGPD     ,MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 !                             - one can read ARPEGE files with or without 
 !                               poles, but polar values are never copied 
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
+!      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
+!                            => new unified subroutine = SUGRCLIA
 !     ----------------------------------------------------------------------
 #endif
 

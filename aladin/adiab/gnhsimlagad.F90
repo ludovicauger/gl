@@ -1,4 +1,4 @@
-SUBROUTINE GNHSIMLAGAD(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,PB2,PSVD1,PGPT1)
+SUBROUTINE GNHSIMLAGAD(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,KSLB2,PB2,PSVD1,PGPT1)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
@@ -30,6 +30,7 @@ USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 !        KSTART    : start of work in message passing version
 !        KPROF     : end   of work in message passing version
 !        KSTGLO    : global offset in message passing version
+!        KSLB2     : number of packets
 !        PB2       : Y-term combination in slb2 buffer
 
 !        Output:
@@ -57,6 +58,7 @@ USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 !     Modifications.
 !     --------------
 !      Original : 98-11-25
+!      C. Fischer 00-07-12 add kslb2 and make compliant to DM scanning
 !     ------------------------------------------------------------------
 #endif
 
@@ -73,12 +75,13 @@ INTEGER_M :: KLAT2
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
 INTEGER_M :: KSTGLO
+INTEGER_M :: KSLB2
 
 
 
 
 
-REAL_B :: PB2   (NPROMA,NFLDSLB2,NSLB2)
+REAL_B :: PB2   (NPROMA,NFLDSLB2,KSLB2)
 REAL_B :: PSVD1 (NPROMA,NFLEVG) , PGPT1 (NPROMA)
 
 !     LOCAL INTEGER SCALARS

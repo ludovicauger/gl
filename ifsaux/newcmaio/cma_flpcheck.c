@@ -202,7 +202,7 @@ CMA_flpchecker(const char *name,
       }
     }
 
-    *check_it = (cmaflp_check & mode) > 0 ? 1 : 0;
+    *check_it = (cmaflp_check & mode) > 0 ? true : false;
   }
 
   if (rc > 0 && (cmaflp_check & mode) > 0) {

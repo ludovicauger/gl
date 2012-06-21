@@ -268,11 +268,9 @@ Lanczos_loop : DO
 
   if (ingood > 0) then
     if (zritz(itheta1) > 1.01_JPRB*ztheta1) then
-      iter = iter-1
       write (NULOUT,*) 'congrad stopping: ritz values exploding'
       write (NULOUT,*) 'leading ritz value=',zritz(itheta1)
       write (NULOUT,*) 'leading converged eigenvalue=',ztheta1
-      EXIT Lanczos_loop
     endif
   endif
 
@@ -474,12 +472,12 @@ CONTAINS
   !   STEQR - Simplified interface to LAPACK routines SSTEQR/DSTEQR
   !-----------------------------------------------------------------------
 
-  USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+  USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
   INTEGER_M :: info
 
-  if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+  if (JPRB == N_DEFAULT_REAL_KIND) then
     call SSTEQR ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
-  else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+  else if (JPRB == N_DOUBLE_KIND) then
     call DSTEQR ('I',iter,zritz,zwork,zv,kmaxit,zsstwrk,info)
   else
     call ABOR1 ('REAL_B is neither default real nor double precision')
@@ -499,12 +497,12 @@ CONTAINS
   !   PTSV - Simplified interface to LAPACK routines SPTSV/DPTSV
   !-----------------------------------------------------------------------
 
-  USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+  USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
   INTEGER_M :: info
 
-  if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+  if (JPRB == N_DEFAULT_REAL_KIND) then
     call SPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit,info)
-  else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+  else if (JPRB == N_DOUBLE_KIND) then
     call DPTSV (iter,1,zwork(1,1),zwork(2,2),zwork(1,3),kmaxit,info)
   else
     call ABOR1 ('REAL_B is neither default real nor double precision')

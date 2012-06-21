@@ -60,14 +60,14 @@ subroutine vec2gp (cdconf,kstrowl,kendrowl,knumb,kstglo &
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LSPO3
-USE YOMCT0   , ONLY : LMESSP   ,LIOGP5
+USE YOMCT0   , ONLY : LMESSP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE ,&
             &LBGOBS
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND   ,NLATPBF
-USE YOMANEB  , ONLY : NLENANEB ,NANEBU   ,NANEBV   ,NANEBZ   ,&
+USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
-            &NSTAANEB ,NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
+            &NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
             &NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
             &NANERADL
 USE YOMDPHY  , ONLY : NGP5
@@ -75,8 +75,8 @@ USE YOMDIMO  , ONLY : NMXTCHU
 USE PTRGP0   , ONLY : MTSLNU0  ,MFSNNU0  ,MQLINU0
 USE PTRGPD5  , ONLY : MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
            &MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5
-USE YOMIOS   , ONLY : NIOGP5   ,NPCKFGP5 ,NEXPBGP5
-USE YOMGP5B  , ONLY : NLENGP5B ,GP5BUF   ,NSTAGP5B
+USE YOMIOS   , ONLY : NPCKFGP5 ,NEXPBGP5
+USE YOMGP5B  , ONLY : GP5BUF
 USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
 
@@ -170,15 +170,11 @@ else
   ipct  = NLATPBF(kstrowl)
 endif
 
-call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-             &NLENANEB,NSTAANEB(ipct),kstglo,&
-             &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+call SC2RDG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 
 !--- read surface fields
 
-CALL SC2RDG(NPROMA,IPCT,NGP5,NIOGP5,NDGSA,&
-   &GP5BUF,NLENGP5B,NSTAGP5B(IPCT),KSTGLO,LIOGP5,&
-   &ISTC,IENDC,NPCKFGP5,NEXPBGP5,ZGP5)
+CALL SC2RDG(GP5BUF,IPCT,KSTGLO,ISTC,IENDC,ZGP5)
 
 !--- calculate observed quantites, at g.p.
 !--- prepare request of a number of tovs channels and channel numbers
@@ -275,9 +271,7 @@ enddo
 
 !--- write buffer
 
-call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-             &NLENANEB,NSTAANEB(ipct),kstglo,&
-             &.FALSE.,istc,iendc,NPCKFANE,NEXPBANE,zane)
+call SC2WRG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 
 return
 end

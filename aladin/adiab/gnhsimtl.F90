@@ -1,4 +1,4 @@
-SUBROUTINE GNHSIMTL(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,&
+SUBROUTINE GNHSIMTL(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,KSLB2,&
                   &PGM    ,POROG  ,POROGL ,POROGM,&
                   &POROGLL,POROGMM,POROGLM,&
                   &PUT1   ,PVT1   ,PTT1   ,PSVD1  ,PSPT1,&
@@ -42,6 +42,7 @@ USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 !        KSTART    : start of work in message passing version
 !        KPROF     : end   of work in message passing version
 !        KSTGLO    : global offset used in message passing version
+!        KSLB2     : number of packets in buffer PB2
 !        PGM       : map factor
 !        POROGL    : x- component of orography gradient
 !        POROGM    : y- component of orography gradient
@@ -118,6 +119,7 @@ USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 !     Modifications.
 !     --------------
 !      Original : September 1998
+!      C. Fischer 00-07-12 add kslb2 and make compliant with DM scanning
 !     ----------------------------------------------------------------------
 #endif
 
@@ -134,6 +136,7 @@ INTEGER_M :: KLAT2
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
 INTEGER_M :: KSTGLO
+INTEGER_M :: KSLB2
 
 
 
@@ -159,7 +162,7 @@ REAL_B :: PEGHM5(NPROMA,  NFLEVG)
 REAL_B :: PEGHM (NPROMA,  NFLEVG)
 REAL_B :: PEWW  (NPROMA,  NFLEVG)
 REAL_B :: PEWW5 (NPROMA,  NFLEVG)
-REAL_B :: PB2   (NPROMA,  NFLDSLB2, NSLB2)
+REAL_B :: PB2   (NPROMA,  NFLDSLB2, KSLB2)
 REAL_B :: POROGLL(NPROMA)
 REAL_B :: POROGMM(NPROMA)
 REAL_B :: POROGLM(NPROMA)
@@ -230,7 +233,7 @@ DO JROF=IST,IEND
   ZGPHM (JROF,NFLEVG) = _ZERO_
 ENDDO
 IF (LMESSP) THEN
-  IB2 = 1
+  IB2 = (KSTGLO-1)/NPROMA+1
 ELSE
   IUSE=NSLBCT(6,IPCT)
   IB2 = MGETBUF(IPCT,IUSE,NBFPSL2,NSLB2,NLOCKSL2,NSLB2EV,LMLTSK,LLNEWB)

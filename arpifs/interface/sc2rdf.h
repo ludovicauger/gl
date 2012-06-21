@@ -1,5 +1,5 @@
-SUBROUTINE SC2RDF(LDIO,KGL1,KGL2,KFIELDS,KSTAB,KLENB,&
-                  &KIOFOU,PGPB,KLENGPB,PGA,KSTRIDE,KFFIELDS)
+SUBROUTINE SC2RDF(KGL1,KGL2,KFIELDS,KSTAB,&
+                  &PGPB,KLENGPB,PGA,KSTRIDE,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -19,13 +19,11 @@ USE YOMSC2   , ONLY : NSTABUF
 !     ----------
 !       *CALL* *SC2RDF(...)*
 
-!        Explicit arguments :  LDIO   - .TRUE. if IO scheme
+!        Explicit arguments :  
 !        --------------------  KGL1 - first latitude
 !                              KGL2 - last latitude
 !                              KFIELDS - number of fields in PGA
 !                              KSTAB - start addresses in Fourier buffer
-!                              KLENB  - dimension of ZIFBUF
-!                              KIOFOU - MIO ref for fourier file
 !                              PGPB   - fourier buffer
 !                              KLENGPB - dimension of PGPB
 !                              PGA - grid point array
@@ -63,8 +61,7 @@ IMPLICIT NONE
 
 
 
-LOGICAL,INTENT(IN)  :: LDIO
-INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KIOFOU
+INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS
 INTEGER_M,INTENT(IN)  :: KFFIELDS
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)

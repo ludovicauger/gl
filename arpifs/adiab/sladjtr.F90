@@ -160,6 +160,8 @@ USE YOMMP    , ONLY : NSLCORE
 !     --------------
 !        Original : 99/10/09
 !        Modifications:
+!        C. Temperton 00-02-11: changed call to LARCIN 
+!        C. Temperton 00-06-16: changed call to LARCIN again.... 
 !     ------------------------------------------------------------------
 #endif
 
@@ -197,10 +199,10 @@ REAL_B,INTENT(IN) ::  PVRL5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PWRL5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
@@ -270,12 +272,16 @@ REAL_B :: ZA0, ZAL0, ZALP9, ZAP9, ZAZ0, ZC0, ZCL0,&
           &ZDATL0,ZDACL0,ZDAT0,ZDAC0
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LDUM
+LOGICAL :: LDUM, LLFULLIMP
+CHARACTER*1 CLCONF
 
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS AND TESTS.
 !              --------------------------------------
+
+CLCONF='A'
+LLFULLIMP=.FALSE.
 
 IWISA(3)=0     ! => LVENIN=.FALSE.
 
@@ -438,10 +444,11 @@ DO JITER=1,KITER
 
 !                   are not used in this call of LARCIN.
 
-    CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
+    CALL LARCIN(CLCONF,LLFULLIMP &
+     &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,IDUM,IDUM,LDUM,LDUM,IDUM,KBUF,KSTABUF,KBUFP &
-     &,IWISA,IXLAG,IROT,LDUM,LDPLANE,LDUM &
+     &,IDUM,IDUM,LDUM,IWISA,IXLAG,IROT,LDUM,LDPLANE,LDUM &
      &,LDUM,LDUM,LDUM,LDUM,LDUM,LDUM &
      &,LDUM,LDUM,LDUM,LDUM,LDUM,LDUM,LDUM &
      &,LDUM,LDUM,LDUM,LDUM,LDUM,LDUM,LDUM &

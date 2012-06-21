@@ -4,12 +4,11 @@ SUBROUTINE SULEG2(PNM)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULLEG
-USE YOMCT0   , ONLY : LIOLPOL
 USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSPOLEG  ,NTMAX    ,NLEI3
 USE YOMLEG   , ONLY : RPNM     ,RW       ,RMU      ,R1MU2    ,&
             &R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,&
             &RLATIG   ,NPMT     ,LWRLEG
-USE YOMIOS   , ONLY : NIOLPOL  ,NBLIOLP  ,NLEI3D   ,NSPOLEGD
+USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 USE YOMGEM   , ONLY : NDGLU
 
 #ifdef DOC
@@ -71,7 +70,6 @@ IMPLICIT NONE
 CHARACTER CLLFI *10
 CHARACTER CLART *16
 REAL_B :: PNM(NLEI3D,NSPOLEGD)
-REAL_B :: ZLPBUF(NBLIOLP)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBUF, IC, ILEN, ILONG, INBARI, IREC, IRECS,&
@@ -81,39 +79,6 @@ INTEGER_M :: IBUF, IC, ILEN, ILONG, INBARI, IREC, IRECS,&
 REAL_B :: ZDUM
 
 !     ------------------------------------------------------------------
-
-!*       5.    WRITE OUT LEGENDRE POLONOMIALS ON WORK FILE.
-!              --------------------------------------------
-
-IF(LIOLPOL) THEN
-!*       5.1   Prepare for writing of Legendre polynomials.
-
-  IRECS=NSMAX+1
-  CALL MIOSREC(NIOLPOL,0,0,IRECS,0,0)
-  CALL MIOBUFR(NIOLPOL,1,ZDUM,ZDUM,1)
-!*       5.2   Fill Buffer
-
-  DO JM=0,NSMAX
-    ISL=NDGNH-NDGLU(JM)+1
-    ISL=MAX(ISL,1)
-    IREC=JM+1
-    IC=0
-    DO JN=1,NTMAX-JM+2
-      DO JGL=ISL,NDGNH
-        IC=IC+1
-        ZLPBUF(IC)=PNM(JGL,NPMT(JM)+JN)
-      ENDDO
-    ENDDO
-!*       5.3   WRITE OUT LEGENDRE  POLONOMIALS.
-
-    ILEN=(IC-1)/512
-    ILEN=(ILEN+1)*512
-    IBUF=LOC(ZLPBUF)
-
-    CALL MIOWRITE(NIOLPOL,IREC,ILEN,IBUF,'WAIT')
-
-  ENDDO
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -150,11 +115,7 @@ IF (LWRLEG) THEN
 !*    7.2 Legendre Polynomials
   ILONG=NLEI3*NSPOLEG
   CLART='LEGENDRE POLY.  '
-  IF(LIOLPOL) THEN
-    CALL LFIECR(IREP,NULLEG,CLART,PNM,ILONG)
-  ELSE
-    CALL LFIECR(IREP,NULLEG,CLART,RPNM,ILONG)
-  ENDIF
+  CALL LFIECR(IREP,NULLEG,CLART,RPNM,ILONG)
 
 !*    7.3 Close the file
   CALL LFIFER(IREP,NULLEG,'KEEP')

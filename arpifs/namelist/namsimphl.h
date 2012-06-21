@@ -1,7 +1,7 @@
 !   -----------------------------------------------------------------
 
 NAMELIST/NAMSIMPHL/&
-                  &LSIMPH,LTRAJPS,LTRAJPST,LIOTRPS,LIOTRPST &
+                 & LSIMPH,LTRAJPS,LTRAJPST &
                  &,LSMOOTHD,LSMOOTHA,LSMOOTHB &
                  &,LCVRASP,LGWDSP,LRAYSP &
                  &,LSTRASP,LVDIFSP,LCLOUDS 

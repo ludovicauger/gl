@@ -221,6 +221,7 @@ INTEGER_M :: NOUTTYPE
 !             each b-set during trgtol
 !  ngptrrecv(nprtrns) : defines b-sets to receive grid columns from
 !             during trgtol
+!  ngptroff : offsets in trgtol and trltog
 
 !  -- SLCSET and SLRSET variables (based on NSLWIDE).
 !  naslb1  :  local inner dimension of semi-Lagrangian buffer. It is
@@ -347,6 +348,7 @@ INTEGER_M,ALLOCATABLE:: NVMODIST(:,:)
 
 INTEGER_M,ALLOCATABLE:: NGPTRSEND(:,:,:)
 INTEGER_M,ALLOCATABLE:: NGPTRRECV(:)
+INTEGER_M,ALLOCATABLE:: NGPTROFF(:)
 
 !     -- SLCSET and SLRSET variables (based on NSLWIDE).
 

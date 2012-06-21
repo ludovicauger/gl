@@ -1,5 +1,5 @@
-SUBROUTINE SC2RDFAD(LDIO,KGL1,KGL2,KFIELDS,KSTAB,&
-           &KLENB,KIOFOU,PGPB,KLENGPB,PGA,LDDERR,KFFIELDS)
+SUBROUTINE SC2RDFAD(KGL1,KGL2,KFIELDS,KSTAB,&
+           &PGPB,KLENGPB,PGA,LDDERR,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -20,12 +20,11 @@ USE YOMSC2   , ONLY : NSTABUF
 !     ----------
 !       *CALL* *SC2RDFAD(...)*
 
-!        Explicit arguments :  LDIO   - .TRUE. if IO scheme
+!        Explicit arguments : 
 !        --------------------  KGL1 - first latitude
 !                              KGL2 - last latitude
 !                              KFIELDS - number of fields in PGA
 !                              KSTAB - start addresses in Fourier buffer
-!                              KIOFOU - MIO ref for fourier file
 !                              PGPB   - fourier buffer
 !                              KLENGPB - dimension of PGPB
 !                              PGA - grid point array
@@ -62,7 +61,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KIOFOU
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
@@ -71,8 +69,7 @@ LOGICAL LDDERR
 
 
 CHARACTER*1 CDCONF
-LOGICAL,INTENT(IN)  :: LDIO
-INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENB,KLENGPB
+INTEGER_M,INTENT(IN)  :: KGL1,KGL2,KFIELDS,KLENGPB
 INTEGER_M,INTENT(IN)  :: KFFIELDS
 INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
 REAL_B   ,INTENT(IN)  :: PGA(KFFIELDS,NPROMAG)

@@ -37,9 +37,9 @@ subroutine scaleae (pscale)
 USE YOMCT0   , ONLY : LMESSP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NPROMA
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
-USE YOMVAR   , ONLY : NOANEF   ,NPCKFANE ,NEXPBANE
+USE YOMVAR   , ONLY : NOANEF
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMANEB  , ONLY : NLENANEB ,ANEBUF   ,NSTAANEB
+USE YOMANEB  , ONLY : ANEBUF
 
 
 IMPLICIT NONE
@@ -72,15 +72,11 @@ if (LMESSP) then
     ipct=1
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.false.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
     do jk=istc,iendc
       zane(jk,:)=pscale*zane(jk,:)
     enddo
-    call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-     &NLENANEB,NSTAANEB(ipct),jkglo,.false.,&
-     &istc,iendc,NPCKFANE,NEXPBANE,zane)
+    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
 
 else
@@ -92,9 +88,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.false.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2RDG (ANEBUF,ipct,1,istc,iendc,zane)
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)
         irof=NSTABUF(jlat)
@@ -106,9 +100,7 @@ else
         zane(NSTABUF(jlat)+ilon+1,:) = zane(NSTABUF(jlat)+   1,:)
         zane(NSTABUF(jlat)+ilon+2,:) = zane(NSTABUF(jlat)+   2,:)
       enddo
-      call SC2WRG (NPROMA,ipct,NOANEF,IDUM,NDGSA,ANEBUF,&
-       &NLENANEB,NSTAANEB(ipct),1,.false.,&
-       &istc,iendc,NPCKFANE,NEXPBANE,zane)
+      call SC2WRG (ANEBUF,ipct,1,istc,iendc,zane)
     endif
   enddo
 

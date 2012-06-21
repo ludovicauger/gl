@@ -1,5 +1,6 @@
-SUBROUTINE LAPINE(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
- &,KBUF,KBUFP,LDSLPHY &
+SUBROUTINE LAPINE(CDCONF,LDFULLIMP &
+ &,KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
+ &,KBUF,KBUFP,LDSLPHY,KVSEPC,KVSEPL &
  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PGNORDL,PGNORDM,PINDX,PINDY,PVMAXTORO &
  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9,PURL,PVRL,PWRL &
@@ -61,6 +62,7 @@ USE YOMSC2   , ONLY : NSTABUF  ,NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
+USE YOMSEP   , ONLY : LFINDVSEP
 
 #ifdef DOC
 !**** *LAPINE* - semi-LAgrangian scheme:
@@ -82,6 +84,8 @@ USE YOMPHY   , ONLY : LMPHYS
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
+!          CDCONF    - configuration of work
+!          LDFULLIMP - predictor/corrector activated
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
@@ -279,6 +283,8 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PXSPT0M - SLB2-buffer for first meridian der of ps/ln(ps).
 
 !        INPUT AND OUTPUT:
+!          KVSEPC  - vertical separation (used in S/L adjoint of cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 !          PUT1    - t+dt U-wind.
 !          PVT1    - t+dt V-wind.
 !          PTT1    - t+dt temperature.
@@ -426,6 +432,10 @@ USE YOMPHY   , ONLY : LMPHYS
 !        Modified 99-11-16 by C. Temperton: added LLADJO in call to LAINOR;
 !                                           allowed LSLAG+LSPO3.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 00-02-07 by C. Temperton: removed redundant use of PDP0
+!                                           when NVLAG=3 (contained zero!)
+!        Modified 00-02-11 by C. Temperton: added KVSEP, LFINDVSEP
+!        Modified 00-06-15 by C. Temperton: NVSEP -> NVSEPC,NVSEPL.
 !        Modified NOV 1999 by K. YESSAD:
 !         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !           'nrlatx', 'nindlat' and 'rdllat' become useless.
@@ -445,6 +455,8 @@ IMPLICIT NONE
 
 
 ! INPUT:
+CHARACTER*1 CDCONF
+LOGICAL,INTENT(IN)   ::  LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KSTGLO
@@ -455,6 +467,8 @@ INTEGER_M,INTENT(IN) ::  KFLDX
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KBUFP(NDGSAG:NDGENG)
 LOGICAL,INTENT(IN) ::  LDSLPHY
+INTEGER_M,INTENT(INOUT) ::  KVSEPC
+INTEGER_M,INTENT(INOUT) ::  KVSEPL
 REAL_B,INTENT(IN) ::  PCOLON (KPROMA )
 REAL_B,INTENT(IN) ::  PSILON (KPROMA )
 REAL_B,INTENT(IN) ::  PGM    (KPROMA )
@@ -834,10 +848,10 @@ IF (LRPLANE) THEN
 
 ELSE
 
-  CALL LARMES(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH &
+  CALL LARMES(CDCONF,LDFULLIMP,KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH &
    &,NDGENH,KFLDN,KFLDX &
    &,NDLUN,NDLUX,NDGUN,NDGUX &
-   &,ICUDM,IHVIM,LHVSV,LHVO3 &
+   &,ICUDM,IHVIM,LHVSV,LHVO3,KVSEPC,KVSEPL,LFINDVSEP &
    &,NFPASS,NULOUT,KBUF,ISTALAT,KBUFP &
    &,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG &
    &,NITMP,VMAX1,VMAX2,LVENIN,LRPLANE,LRDAORG,LLSETTLS,LLCUTRA,LELTRA &
@@ -869,9 +883,10 @@ ENDIF
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-CALL LAINOR(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
+CALL LAINOR(CDCONF,LDFULLIMP &
+ &,KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
  &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
- &,ICUDO,IHVIO,LHVSV,LHVO3,LLADJO &
+ &,ICUDO,IHVIO,LHVSV,LHVO3,KVSEPC,KVSEPL,LFINDVSEP,LLADJO &
  &,NFPASS,KBUF,ISTALAT,KBUFP &
  &,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LRDAORG,LVENIN,LRPLANE &
  &,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
@@ -1374,7 +1389,7 @@ ELSEIF (NVLAG == 2) THEN
      &+VDELB(JLEV)*(PDP9(KSTART:KPROF,JLEV)+PC9(KSTART:KPROF,JLEV))
   ENDDO
 
-ELSEIF (NVLAG == 3) THEN
+ELSEIF (NVLAG == 3.OR.NVLAG == 4) THEN
 
   DO JLEV=1,NFLEVG
     PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)+VDELB(JLEV)*&

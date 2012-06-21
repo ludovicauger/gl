@@ -3,6 +3,11 @@ SUBROUTINE RRTM_TAUMOL14 (KLEV)
 
 !     BAND 14:  2250-2380 cm-1 (low - CO2; high - CO2)
 
+! Modifications
+!
+!     D Salmond 1999-07-14 speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG14  ,NGS13
@@ -40,17 +45,19 @@ INTEGER_M :: IG, IND0, IND1, INDS, LAY
 !     Compute the optical depth by interpolating in ln(pressure) and 
 !     temperature.  Below LAYTROP, the water vapor self-continuum 
 !     is interpolated (in temperature) separately.  
+
 DO LAY = 1, LAYTROP
   IND0 = ((JP(LAY)-1)*5+(JT(LAY)-1))*NSPA(14) + 1
   IND1 = (JP(LAY)*5+(JT1(LAY)-1))*NSPA(14) + 1
   INDS = INDSELF(LAY)
+!-- DS_990714  
 !         DO IG = 1, NG14
   IG=1
   TAU (NGS13+IG,LAY) = COLCO2(LAY) *&
    &(FAC00(LAY) * ABSA(IND0  ,IG) +&
-   &FAC10(LAY) * ABSA(IND0+1,IG) +&
-   &FAC01(LAY) * ABSA(IND1  ,IG) + &
-   &FAC11(LAY) * ABSA(IND1+1,IG) +&
+   & FAC10(LAY) * ABSA(IND0+1,IG) +&
+   & FAC01(LAY) * ABSA(IND1  ,IG) +&
+   & FAC11(LAY) * ABSA(IND1+1,IG) +&
    &SELFFAC(LAY) * (SELFREF(INDS,IG) + &
    &SELFFRAC(LAY) *&
    &(SELFREF(INDS+1,IG) - SELFREF(INDS,IG))))&
@@ -59,38 +66,41 @@ DO LAY = 1, LAYTROP
   IG=2
   TAU (NGS13+IG,LAY) = COLCO2(LAY) *&
    &(FAC00(LAY) * ABSA(IND0  ,IG) +&
-   &FAC10(LAY) * ABSA(IND0+1,IG) +&
-   &FAC01(LAY) * ABSA(IND1  ,IG) +&
-   &FAC11(LAY) * ABSA(IND1+1,IG) +&
+   & FAC10(LAY) * ABSA(IND0+1,IG) +&
+   & FAC01(LAY) * ABSA(IND1  ,IG) +&
+   & FAC11(LAY) * ABSA(IND1+1,IG) +&
    &SELFFAC(LAY) * (SELFREF(INDS,IG) +&
    &SELFFRAC(LAY) *&
    &(SELFREF(INDS+1,IG) - SELFREF(INDS,IG))))&
    &+ TAUAERL(LAY,14)
   PFRAC(NGS13+IG,LAY) = FRACREFA(IG)
 !         END DO
+!-- DS_990714  
 ENDDO
 
 DO LAY = LAYTROP+1, KLEV
   IND0 = ((JP(LAY)-13)*5+(JT(LAY)-1))*NSPB(14) + 1
   IND1 = ((JP(LAY)-12)*5+(JT1(LAY)-1))*NSPB(14) + 1
+!-- DS_990714  
 !         DO IG = 1, NG14
   IG=1
   TAU (NGS13+IG,LAY) = COLCO2(LAY) *&
    &(FAC00(LAY) * ABSB(IND0  ,IG) +&
-   &FAC10(LAY) * ABSB(IND0+1,IG) +&
-   &FAC01(LAY) * ABSB(IND1  ,IG) + &
-   &FAC11(LAY) * ABSB(IND1+1,IG)) &
+   & FAC10(LAY) * ABSB(IND0+1,IG) +&
+   & FAC01(LAY) * ABSB(IND1  ,IG) +&
+   & FAC11(LAY) * ABSB(IND1+1,IG)) &
    &+ TAUAERL(LAY,14)
   PFRAC(NGS13+IG,LAY) = FRACREFB(IG)
   IG=2
   TAU (NGS13+IG,LAY) = COLCO2(LAY) *&
    &(FAC00(LAY) * ABSB(IND0  ,IG) +&
-   &FAC10(LAY) * ABSB(IND0+1,IG) +&
-   &FAC01(LAY) * ABSB(IND1  ,IG) + &
-   &FAC11(LAY) * ABSB(IND1+1,IG)) &
+   & FAC10(LAY) * ABSB(IND0+1,IG) +&
+   & FAC01(LAY) * ABSB(IND1  ,IG) +&
+   & FAC11(LAY) * ABSB(IND1+1,IG)) &
    &+ TAUAERL(LAY,14)
   PFRAC(NGS13+IG,LAY) = FRACREFB(IG)
 !         END DO
+!-- DS_990714  
 ENDDO
 
 RETURN

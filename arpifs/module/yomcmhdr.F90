@@ -72,52 +72,52 @@ SAVE
 !        41     NCMTLA       R     TRANSFORMED LAT.
 !        42     NCMTLO       R     TRANSFORMED LON.
 
-INTEGER_M :: NCMFHL            ! L
-INTEGER_M :: NCMFIHL           ! L
-INTEGER_M :: NCMFCHL           ! L
-INTEGER_M :: NCMFRHL           ! L
-INTEGER_M :: NCMRLN            ! L
-INTEGER_M :: NCMIRLN           ! L
-INTEGER_M :: NCMHLN            ! L
-INTEGER_M :: NCMIHLN           ! L
-INTEGER_M :: NCMHFLN           ! L
-INTEGER_M :: NCMFHILN          ! L
-INTEGER_M :: NCMFHCLN          ! L
-INTEGER_M :: NCMOHILN          ! L
-INTEGER_M :: NCMBLN            ! L
-INTEGER_M :: NCMBILN           ! L
-INTEGER_M :: NCMBFL            ! L
-INTEGER_M :: NCMBFIL           ! L
-INTEGER_M :: NCMBRL            ! L
-INTEGER_M :: NCMBRIL           ! L
-INTEGER_M :: NCMBTL            ! L
-INTEGER_M :: NCMBTIL           ! L
-INTEGER_M :: NCMONM            ! I
-INTEGER_M :: NCMOTP            ! I
-INTEGER_M :: NCMOCH            ! B
-INTEGER_M :: NCMDAT            ! I
-INTEGER_M :: NCMETM            ! I
-INTEGER_M :: NCMNLV            ! I
-INTEGER_M :: NCMRFL            ! B
-INTEGER_M :: NCMRST            ! B
-INTEGER_M :: NCMREV1           ! B
-INTEGER_M :: NCMRBLE           ! B
-INTEGER_M :: NCMBOX            ! I
-INTEGER_M :: NCMSTD            ! I
-INTEGER_M :: NCMSID            ! C
-INTEGER_M :: NCMSID2           ! C
-INTEGER_M :: NCMSID3           ! C
-INTEGER_M :: NCMSID4           ! C
-INTEGER_M :: NCMSID5           ! C
-INTEGER_M :: NCMSID6           ! C
-INTEGER_M :: NCMSID7           ! C
-INTEGER_M :: NCMSID8           ! C
-INTEGER_M :: NCMLAT            ! R
-INTEGER_M :: NCMLON            ! R
-INTEGER_M :: NCMALT            ! R
-INTEGER_M :: NCMMOR            ! R
-INTEGER_M :: NCMTLA            ! R
-INTEGER_M :: NCMTLO            ! R
+INTEGER_M :: NCMFHL            ! LENGTH ignore:this@please
+INTEGER_M :: NCMFIHL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMFCHL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMFRHL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMRLN            ! LENGTH ignore:this@please
+INTEGER_M :: NCMIRLN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMHLN            ! LENGTH ignore:this@please
+INTEGER_M :: NCMIHLN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMHFLN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMFHILN          ! LENGTH ignore:this@please
+INTEGER_M :: NCMFHCLN          ! LENGTH ignore:this@please
+INTEGER_M :: NCMOHILN          ! LENGTH ignore:this@please
+INTEGER_M :: NCMBLN            ! LENGTH ignore:this@please
+INTEGER_M :: NCMBILN           ! LENGTH ignore:this@please
+INTEGER_M :: NCMBFL            ! LENGTH ignore:this@please
+INTEGER_M :: NCMBFIL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMBRL            ! LENGTH ignore:this@please
+INTEGER_M :: NCMBRIL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMBTL            ! LENGTH ignore:this@please
+INTEGER_M :: NCMBTIL           ! LENGTH ignore:this@please
+INTEGER_M :: NCMONM            ! MOBHDR int:seqno@hdr
+INTEGER_M :: NCMOTP            ! MOBHDR pk2int:obstype@hdr
+INTEGER_M :: NCMOCH            ! MOBHDR OBSCHAR_t:obschar@hdr
+INTEGER_M :: NCMDAT            ! MOBHDR YYYYMMDD:date@hdr
+INTEGER_M :: NCMETM            ! MOBHDR HHMMSS:time@hdr
+INTEGER_M :: NCMNLV            ! OMIT_MOBHDR pk5int:nlev@hdr
+INTEGER_M :: NCMRFL            ! MOBHDR REPORT_RDBFLAG_t:rdbflag@hdr
+INTEGER_M :: NCMRST            ! MOBHDR STATUS_t:status@hdr
+INTEGER_M :: NCMREV1           ! MOBHDR REPORT_EVENT1_t:event1@hdr
+INTEGER_M :: NCMRBLE           ! MOBHDR REPORT_BLACKLIST_t:blacklist@hdr
+INTEGER_M :: NCMBOX            ! MOBHDR pk9int:sortbox@hdr
+INTEGER_M :: NCMSTD            ! MOBHDR pk9int:sitedep@hdr
+INTEGER_M :: NCMSID            ! ROBHDR string:statid@hdr
+INTEGER_M :: NCMSID2           ! LENGTH ignore:this@please
+INTEGER_M :: NCMSID3           ! LENGTH ignore:this@please
+INTEGER_M :: NCMSID4           ! LENGTH ignore:this@please
+INTEGER_M :: NCMSID5           ! LENGTH ignore:this@please
+INTEGER_M :: NCMSID6           ! LENGTH ignore:this@please
+INTEGER_M :: NCMSID7           ! LENGTH ignore:this@please
+INTEGER_M :: NCMSID8           ! LENGTH ignore:this@please
+INTEGER_M :: NCMLAT            ! ROBHDR real8:lat@hdr
+INTEGER_M :: NCMLON            ! ROBHDR real8:lon@hdr
+INTEGER_M :: NCMALT            ! ROBHDR pk9real:stalt@hdr
+INTEGER_M :: NCMMOR            ! ROBHDR pk9real:modoro@hdr
+INTEGER_M :: NCMTLA            ! ROBHDR pk9real:trlat@hdr
+INTEGER_M :: NCMTLO            ! ROBHDR pk9real:trlon@hdr
 
 
 
@@ -219,13 +219,13 @@ INTEGER_M :: NCMTLO            ! R
 !     NCMREV1
 
 INTEGER_M :: NCDTBP
-INTEGER_M :: NCDTOC
+INTEGER_M :: NCDTOC ! BITMAP bit9:codetype@OBSCHAR_t
 INTEGER_M :: NINSTBP
-INTEGER_M :: NINSTOC
+INTEGER_M :: NINSTOC ! BITMAP bit10:instype@OBSCHAR_t
 INTEGER_M :: NRETTBP
-INTEGER_M :: NRETTOC
+INTEGER_M :: NRETTOC ! BITMAP bit6:retrtype@OBSCHAR_t
 INTEGER_M :: NARETBP
-INTEGER_M :: NARETOC
+INTEGER_M :: NARETOC ! BITMAP bit6:geoarea@OBSCHAR_t
 INTEGER_M :: NYYOFF
 INTEGER_M :: NMMOFF
 INTEGER_M :: NDDOFF
@@ -233,33 +233,33 @@ INTEGER_M :: NHHOFF
 INTEGER_M :: NMIOFF
 INTEGER_M :: NSSOFF
 INTEGER_M :: NLTFLBP
-INTEGER_M :: NLTFLOC
+INTEGER_M :: NLTFLOC ! BITMAP bit6:lat@REPORT_RDBFLAG_t
 INTEGER_M :: NLNFLBP
-INTEGER_M :: NLNFLOC
+INTEGER_M :: NLNFLOC ! BITMAP bit6:lon@REPORT_RDBFLAG_t
 INTEGER_M :: NDTFLBP
-INTEGER_M :: NDTFLOC
+INTEGER_M :: NDTFLOC ! BITMAP bit6:date@REPORT_RDBFLAG_t
 INTEGER_M :: NTMFLBP
-INTEGER_M :: NTMFLOC
+INTEGER_M :: NTMFLOC ! BITMAP bit6:time@REPORT_RDBFLAG_t
 INTEGER_M :: NALFLBP
-INTEGER_M :: NALFLOC
+INTEGER_M :: NALFLOC ! BITMAP bit6:stalt@REPORT_RDBFLAG_t
 INTEGER_M :: NHMSBP
-INTEGER_M :: NHMSOC
+INTEGER_M :: NHMSOC ! BITMAP merge_bit1:humon@REPORT_RDBFLAG_t
 INTEGER_M :: NQCSBP
-INTEGER_M :: NQCSOC
+INTEGER_M :: NQCSOC ! BITMAP merge_bit1:QCsub@REPORT_RDBFLAG_t
 INTEGER_M :: NORFBP
-INTEGER_M :: NORFOC
+INTEGER_M :: NORFOC ! BITMAP merge_bit1:override@REPORT_RDBFLAG_t
 INTEGER_M :: NFLGBP
-INTEGER_M :: NFLGOC
+INTEGER_M :: NFLGOC ! BITMAP merge_bit2:flag@REPORT_RDBFLAG_t
 INTEGER_M :: NHFSBP
-INTEGER_M :: NHFSOC
+INTEGER_M :: NHFSOC ! BITMAP merge_bit1:HQC_flag@REPORT_RDBFLAG_t
 INTEGER_M :: NCMRACBP
-INTEGER_M :: NCMRACOC
+INTEGER_M :: NCMRACOC ! BITMAP bit1:active@STATUS_t
 INTEGER_M :: NCMRPABP
-INTEGER_M :: NCMRPAOC
+INTEGER_M :: NCMRPAOC ! BITMAP bit1:passive@STATUS_t
 INTEGER_M :: NCMRREBP
-INTEGER_M :: NCMRREOC
+INTEGER_M :: NCMRREOC ! BITMAP bit1:rejected@STATUS_t
 INTEGER_M :: NCMRBLBP
-INTEGER_M :: NCMRBLOC
+INTEGER_M :: NCMRBLOC ! BITMAP bit1:blacklisted@STATUS_t
 
 !-----------------------------------------------------------------------
 
@@ -556,155 +556,160 @@ INTEGER_M :: NCMRBLOC
 !               NCMSCCNO     I     CELL NO.
 !               NCMSCPFL     I     PRODUCT FLAG
 
-INTEGER_M :: NCMOHL(JPMXOCT,JPMXOTP)  ! L
-INTEGER_M :: NCMOHIL(JPMXOCT,JPMXOTP) ! L
-INTEGER_M :: NCMINS(JPMXOCT,JPMXOTP)  ! I
-INTEGER_M :: NCMREV2(JPMXOCT,JPMXOTP) ! B
-INTEGER_M :: NCMMOPR(JPMXOCT,JPMXOTP) ! I
-INTEGER_M :: NCMHOANS          ! R
-INTEGER_M :: NCMHOAND          ! R
-INTEGER_M :: NCMHOANT          ! R
-INTEGER_M :: NCMHOANP          ! R
-INTEGER_M :: NCMHOBAS          ! R
-INTEGER_M :: NCMHOBAD          ! R
-INTEGER_M :: NCMHOBAT          ! R
-INTEGER_M :: NCMHOBAP          ! R
-INTEGER_M :: NCMSBCMM          ! R
-INTEGER_M :: NCMSBIUP          ! R
-INTEGER_M :: NCMSBDPT          ! R
-INTEGER_M :: NCMSBQI1          ! R
-INTEGER_M :: NCMSBQI2          ! R
-INTEGER_M :: NCMSBQI3          ! R
-INTEGER_M :: NCMSOE            ! R
-INTEGER_M :: NCMCHU            ! R
-INTEGER_M :: NCMDPT            ! R
-INTEGER_M :: NCMSLC            ! R
-INTEGER_M :: NCMVS1            ! R
-INTEGER_M :: NCMOZO            ! R
-INTEGER_M :: NCMVS2            ! R
-INTEGER_M :: NCMPP1            ! R
-INTEGER_M :: NCMCLC            ! R
-INTEGER_M :: NCMVS3            ! R
-INTEGER_M :: NCMLSQ            ! R
-INTEGER_M :: NCMHLS            ! R
-INTEGER_M :: NCMSKT            ! R
-INTEGER_M :: NCMPP2            ! R
-INTEGER_M :: NCMVS4            ! R
-INTEGER_M :: NCM1DIT           ! R
-INTEGER_M :: NCM1DER           ! R
-INTEGER_M :: NCM1DCU           ! R
-INTEGER_M :: NCM1DCU1          ! R
-INTEGER_M :: NCM1DPF           ! R
-INTEGER_M :: NCM11DIN          ! R
-INTEGER_M :: NCM11DFI          ! R
-INTEGER_M :: NCM11DS           ! R
-INTEGER_M :: NCM1DBP           ! R
-INTEGER_M :: NCM1DAP           ! R
-INTEGER_M :: NCM1DBST          ! R
-INTEGER_M :: NCM1DAST          ! R
-INTEGER_M :: NCM1DB2T          ! R
-INTEGER_M :: NCM1DA2T          ! R
-INTEGER_M :: NCM1DB2Q          ! R
-INTEGER_M :: NCM1DA2Q          ! R
-INTEGER_M :: NCM1DBME          ! R
-INTEGER_M :: NCM1DAME          ! R
-INTEGER_M :: NCM1DBTO          ! R
-INTEGER_M :: NCM1DATO          ! R
-INTEGER_M :: NCM1DBCP          ! R
-INTEGER_M :: NCM1DACP          ! R
-INTEGER_M :: NCM1DBCA          ! R
-INTEGER_M :: NCM1DACA          ! R
-INTEGER_M :: NCM11DL           ! R
-INTEGER_M :: NCM1DVP           ! R
-INTEGER_M :: NCM1DVT1          ! R
-INTEGER_M :: NCM1DVT2          ! R
-INTEGER_M :: NCM1DVQ1          ! R
-INTEGER_M :: NCM1DVQ2          ! R
-INTEGER_M :: NCM1DVO1          ! R
-INTEGER_M :: NCM1DVO2          ! R
-INTEGER_M :: NCM1BCP1          ! R
-INTEGER_M :: NCM1BCP2          ! R
-INTEGER_M :: NCM1BCP3          ! R
-INTEGER_M :: NCM1BCP4          ! R
-INTEGER_M :: NCM1BCP5          ! R
-INTEGER_M :: NCM1BCP6          ! R
-INTEGER_M :: NCM1BCP7          ! R
-INTEGER_M :: NCM1BCP8          ! R
-INTEGER_M :: NCM1BCP9          ! R
-INTEGER_M :: NCM1BCP10         ! R
-INTEGER_M :: NCM1BCP11         ! R
-INTEGER_M :: NCM1BCP12         ! R
-INTEGER_M :: NCM1BCP13         ! R
-INTEGER_M :: NCM1BCP14         ! R
-INTEGER_M :: NCM1BCP15         ! R
-INTEGER_M :: NCM1BCP16         ! R
-INTEGER_M :: NCMSSIA           ! R
-INTEGER_M :: NCMSCLA           ! R
-INTEGER_M :: NCMFOVA           ! R
-INTEGER_M :: NCMSTHA           ! R
-INTEGER_M :: NCMSAZA           ! R
-INTEGER_M :: NCMSABA           ! R
-INTEGER_M :: NCMSOZA           ! R
-INTEGER_M :: NCMSOBA           ! R
-INTEGER_M :: NCMCLCA           ! R
-INTEGER_M :: NCMVS3A           ! R
-INTEGER_M :: NCMLSQA           ! R
-INTEGER_M :: NCMHLSA           ! R
-INTEGER_M :: NCMSKTA           ! R
-INTEGER_M :: NCMPP2A           ! R
-INTEGER_M :: NCMVS4A           ! R
-INTEGER_M :: NCM1DITA          ! R
-INTEGER_M :: NCM1DERA          ! R
-INTEGER_M :: NCM1DCUA          ! R
-INTEGER_M :: NCM1DCU1A         ! R
-INTEGER_M :: NCM1DPFA          ! R
-INTEGER_M :: NCM11DINA         ! R
-INTEGER_M :: NCM11DFIA         ! R
-INTEGER_M :: NCM11DSA          ! R
-INTEGER_M :: NCM1DBPA          ! R
-INTEGER_M :: NCM1DAPA          ! R
-INTEGER_M :: NCM1DBSTA         ! R
-INTEGER_M :: NCM1DASTA         ! R
-INTEGER_M :: NCM1DB2TA         ! R
-INTEGER_M :: NCM1DA2TA         ! R
-INTEGER_M :: NCM1DB2QA         ! R
-INTEGER_M :: NCM1DA2QA         ! R
-INTEGER_M :: NCM1DBMEA         ! R
-INTEGER_M :: NCM1DAMEA         ! R
-INTEGER_M :: NCM1DBTOA         ! R
-INTEGER_M :: NCM1DATOA         ! R
-INTEGER_M :: NCM1DBCPA         ! R
-INTEGER_M :: NCM1DACPA         ! R
-INTEGER_M :: NCM1DBCAA         ! R
-INTEGER_M :: NCM1DACAA         ! R
-INTEGER_M :: NCM11DLA          ! R
-INTEGER_M :: NCM1DVPA          ! R
-INTEGER_M :: NCM1DVT1A         ! R
-INTEGER_M :: NCM1DVT2A         ! R
-INTEGER_M :: NCM1DVQ1A         ! R
-INTEGER_M :: NCM1DVQ2A         ! R
-INTEGER_M :: NCM1DVO1A         ! R
-INTEGER_M :: NCM1DVO2A         ! R
-INTEGER_M :: NCM1BCP1A         ! R
-INTEGER_M :: NCM1BCP2A         ! R
-INTEGER_M :: NCM1BCP3A         ! R
-INTEGER_M :: NCM1BCP4A         ! R
-INTEGER_M :: NCM1BCP5A         ! R
-INTEGER_M :: NCM1BCP6A         ! R
-INTEGER_M :: NCM1BCP7A         ! R
-INTEGER_M :: NCM1BCP8A         ! R
-INTEGER_M :: NCM1BCP9A         ! R
-INTEGER_M :: NCM1BCP10A        ! R
-INTEGER_M :: NCM1BCP11A        ! R
-INTEGER_M :: NCM1BCP12A        ! R
-INTEGER_M :: NCM1BCP13A        ! R
-INTEGER_M :: NCM1BCP14A        ! R
-INTEGER_M :: NCM1BCP15A        ! R
-INTEGER_M :: NCM1BCP16A        ! R
-INTEGER_M :: NCM1BCPTS1(JPMXUP)! R
-INTEGER_M :: NCMSCSAT          ! R
-INTEGER_M :: NCMSCCNO          ! I
-INTEGER_M :: NCMSCPFL          ! B
+INTEGER_M :: NCMOHL(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
+INTEGER_M :: NCMOHIL(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
+!ODB TYPEDEF INSTRM_t AS pk9int
+INTEGER_M :: NCMINS             &! MOBHDR INSTRM_t:instspec@hdr     
+  &(JPMXOCT,JPMXOTP)
+INTEGER_M :: NCMREV2            &! MOBHDR REPORT_EVENT2_t:event2@hdr       
+&(JPMXOCT,JPMXOTP)
+INTEGER_M :: NCMMOPR(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
+INTEGER_M :: NCMHOANS          ! ROBHDR pk9real:anemoht@hdr
+INTEGER_M :: NCMHOAND          ! ROBHDR pk9real:anemoht@hdr
+INTEGER_M :: NCMHOANT          ! ROBHDR pk9real:anemoht@hdr
+INTEGER_M :: NCMHOANP          ! ROBHDR pk9real:anemoht@hdr
+INTEGER_M :: NCMHOBAS          ! ROBHDR pk9real:baroht@hdr
+INTEGER_M :: NCMHOBAD          ! ROBHDR pk9real:baroht@hdr
+INTEGER_M :: NCMHOBAT          ! ROBHDR pk9real:baroht@hdr
+INTEGER_M :: NCMHOBAP          ! ROBHDR pk9real:baroht@hdr
+INTEGER_M :: NCMSBCMM          ! SATHDR pk9int:comp_method@satob
+INTEGER_M :: NCMSBIUP          ! SATHDR pk9int:instdata@satob
+INTEGER_M :: NCMSBDPT          ! SATHDR pk9int:dataproc@satob
+INTEGER_M :: NCMSBQI1          ! SATHDR pk9int:QI_1@satob
+INTEGER_M :: NCMSBQI2          ! SATHDR pk9int:QI_2@satob
+INTEGER_M :: NCMSBQI3          ! SATHDR pk9int:QI_3@satob
+INTEGER_M :: NCMSOE            ! SATHDR pk9real:solar_elevation@rtovs
+INTEGER_M :: NCMCHU            ! SATHDR pk9int:numchan@rtovs
+INTEGER_M :: NCMDPT            ! SATHDR pk9int:dataproc@rtovs
+INTEGER_M :: NCMSLC            ! SATHDR pk9int:loc_counter@rtovs
+INTEGER_M :: NCMVS1            ! SATHDR pk9int:vertsign_1@rtovs
+INTEGER_M :: NCMOZO            ! SATHDR pk9real:ozone@rtovs
+INTEGER_M :: NCMVS2            ! SATHDR pk9int:vertsign_2@rtovs
+INTEGER_M :: NCMPP1            ! SATHDR pk9real:press_1@rtovs
+INTEGER_M :: NCMCLC            ! SATHDR pk9int:cloud_cover@rtovs
+INTEGER_M :: NCMVS3            ! SATHDR pk9int:vertsign_3@rtovs
+INTEGER_M :: NCMLSQ            ! SATHDR pk9int:landsea@rtovs
+INTEGER_M :: NCMHLS            ! SATHDR pk9real:landsurf_height@rtovs
+INTEGER_M :: NCMSKT            ! SATHDR pk9real:skintemp@rtovs
+INTEGER_M :: NCMPP2            ! SATHDR pk9real:press_2@rtovs
+INTEGER_M :: NCMVS4            ! SATHDR pk9int:vertsign_4@rtovs
+INTEGER_M :: NCM1DIT           ! SATHDR pk9int:iterno_1dvar@rtovs
+INTEGER_M :: NCM1DER           ! SATHDR pk9int:error_1dvar@rtovs
+INTEGER_M :: NCM1DCU           ! SATHDR pk9int:channel_1dvar_0@rtovs
+INTEGER_M :: NCM1DCU1          ! SATHDR pk9int:channel_1dvar_1@rtovs
+INTEGER_M :: NCM1DPF           ! SATHDR pk9int:presat_flags@rtovs
+INTEGER_M :: NCM11DIN          ! SATHDR pk9int:iterno_conv_1dvar@rtovs
+INTEGER_M :: NCM11DFI          ! SATHDR pk9int:failure_1dvar@rtovs
+INTEGER_M :: NCM11DS           ! LENGTH ignore:this@please
+INTEGER_M :: NCM1DBP           ! SATSLEV pk9real:surfpress_1@rtovs_slev
+INTEGER_M :: NCM1DAP           ! SATSLEV pk9real:surfpress_2@rtovs_slev
+INTEGER_M :: NCM1DBST          ! SATSLEV pk9real:skintemp_1@rtovs_slev
+INTEGER_M :: NCM1DAST          ! SATSLEV pk9real:skintemp_2@rtovs_slev
+INTEGER_M :: NCM1DB2T          ! SATSLEV pk9real:t2m_1@rtovs_slev
+INTEGER_M :: NCM1DA2T          ! SATSLEV pk9real:t2m_2@rtovs_slev
+INTEGER_M :: NCM1DB2Q          ! SATSLEV pk9real:q2m_1@rtovs_slev
+INTEGER_M :: NCM1DA2Q          ! SATSLEV pk9real:q2m_2@rtovs_slev
+INTEGER_M :: NCM1DBME          ! SATSLEV pk9real:mwave_surfemiss_1@rtovs_slev
+INTEGER_M :: NCM1DAME          ! SATSLEV pk9real:mwave_surfemiss_2@rtovs_slev
+INTEGER_M :: NCM1DBTO          ! SATSLEV pk9real:totcol_ozone_1@rtovs_slev
+INTEGER_M :: NCM1DATO          ! SATSLEV pk9real:totcol_ozone_2@rtovs_slev
+INTEGER_M :: NCM1DBCP          ! SATSLEV pk9real:cloud_top_press_1@rtovs_slev
+INTEGER_M :: NCM1DACP          ! SATSLEV pk9real:cloud_top_press_2@rtovs_slev
+INTEGER_M :: NCM1DBCA          ! SATSLEV pk9real:cloud_amount_1@rtovs_slev
+INTEGER_M :: NCM1DACA          ! SATSLEV pk9real:cloud_amount_2@rtovs_slev
+INTEGER_M :: NCM11DL           ! LENGTH ignore:this@please
+INTEGER_M :: NCM1DVP           ! SATMLEV pk9real:press@rtovs_mlev
+INTEGER_M :: NCM1DVT1          ! SATMLEV pk9real:temp_1@rtovs_mlev
+INTEGER_M :: NCM1DVT2          ! SATMLEV pk9real:temp_2@rtovs_mlev
+INTEGER_M :: NCM1DVQ1          ! SATMLEV pk9real:q_1@rtovs_mlev
+INTEGER_M :: NCM1DVQ2          ! SATMLEV pk9real:q_2@rtovs_mlev
+INTEGER_M :: NCM1DVO1          ! SATMLEV pk9real:ozone_1@rtovs_mlev
+INTEGER_M :: NCM1DVO2          ! SATMLEV pk9real:ozone_2@rtovs_mlev
+INTEGER_M :: NCM1BCP1          ! SATPRED pk9real:predictor_1@rtovs_pred
+INTEGER_M :: NCM1BCP2          ! SATPRED pk9real:predictor_2@rtovs_pred
+INTEGER_M :: NCM1BCP3          ! SATPRED pk9real:predictor_3@rtovs_pred
+INTEGER_M :: NCM1BCP4          ! SATPRED pk9real:predictor_4@rtovs_pred
+INTEGER_M :: NCM1BCP5          ! SATPRED pk9real:predictor_5@rtovs_pred
+INTEGER_M :: NCM1BCP6          ! SATPRED pk9real:predictor_6@rtovs_pred
+INTEGER_M :: NCM1BCP7          ! SATPRED pk9real:predictor_7@rtovs_pred
+INTEGER_M :: NCM1BCP8          ! SATPRED pk9real:predictor_8@rtovs_pred
+INTEGER_M :: NCM1BCP9          ! SATPRED pk9real:predictor_9@rtovs_pred
+INTEGER_M :: NCM1BCP10         ! SATPRED pk9real:predictor_10@rtovs_pred
+INTEGER_M :: NCM1BCP11         ! SATPRED pk9real:predictor_11@rtovs_pred
+INTEGER_M :: NCM1BCP12         ! SATPRED pk9real:predictor_12@rtovs_pred
+INTEGER_M :: NCM1BCP13         ! SATPRED pk9real:predictor_13@rtovs_pred
+INTEGER_M :: NCM1BCP14         ! SATPRED pk9real:predictor_14@rtovs_pred
+INTEGER_M :: NCM1BCP15         ! SATPRED pk9real:predictor_15@rtovs_pred
+INTEGER_M :: NCM1BCP16         ! SATPRED pk9real:predictor_16@rtovs_pred
+INTEGER_M :: NCMSSIA           ! MOBHDR pk9int:sensor@hdr
+!----SATHDR pk9int:sensor@atovs
+!----ODB pk9int:sensor@hdr AS SATHDR IN CCMA
+INTEGER_M :: NCMSCLA           ! SATHDR pk9int:scanline@atovs
+INTEGER_M :: NCMFOVA           ! SATHDR pk9int:fov@atovs
+INTEGER_M :: NCMSTHA           ! SATHDR pk9real:station_height@atovs
+INTEGER_M :: NCMSAZA           ! SATHDR pk9real:zenith@atovs
+INTEGER_M :: NCMSABA           ! SATHDR pk9real:bearing_azimuth@atovs
+INTEGER_M :: NCMSOZA           ! SATHDR pk9real:solar_zenith@atovs
+INTEGER_M :: NCMSOBA           ! SATHDR pk9real:solar_azimuth@atovs
+INTEGER_M :: NCMCLCA           ! SATHDR pk9real:cloud_coveratovs
+INTEGER_M :: NCMVS3A           ! SATHDR pk9int:vertsign_3@atovs
+INTEGER_M :: NCMLSQA           ! SATHDR pk9int:landsea@atovs
+INTEGER_M :: NCMHLSA           ! SATHDR pk9real:landsurf_height@atovs
+INTEGER_M :: NCMSKTA           ! SATHDR pk9real:skintemp@atovs
+INTEGER_M :: NCMPP2A           ! SATHDR pk9real:press_2@atovs
+INTEGER_M :: NCMVS4A           ! SATHDR pk9int:vertsign_4@atovs
+INTEGER_M :: NCM1DITA          ! SATHDR pk9int:iterno_1dvar@atovs
+INTEGER_M :: NCM1DERA          ! SATHDR pk9int:error_1dvar@atovs
+INTEGER_M :: NCM1DCUA          ! SATHDR pk9int:channel_1dvar_0@atovs
+INTEGER_M :: NCM1DCU1A         ! SATHDR pk9int:channel_1dvar_1@atovs
+INTEGER_M :: NCM1DPFA          ! SATHDR pk9int:presat_flags@atovs
+INTEGER_M :: NCM11DINA         ! SATHDR pk9int:iterno_conv_1dvar@atovs
+INTEGER_M :: NCM11DFIA         ! SATHDR pk9int:failure_1dvar@atovs
+INTEGER_M :: NCM11DSA          ! LENGTH ignore:this@please
+INTEGER_M :: NCM1DBPA          ! OMIT_SATSLEV pk9real:bg_surfpress@rtovs_slev
+INTEGER_M :: NCM1DAPA          ! OMIT_SATSLEV pk9real:adj_surfpress@rtovs_slev
+INTEGER_M :: NCM1DBSTA         ! OMIT_SATSLEV pk9real:bg_skintemp@rtovs_slev
+INTEGER_M :: NCM1DASTA         ! OMIT_SATSLEV pk9real:adj_skintemp@rtovs_slev
+INTEGER_M :: NCM1DB2TA         ! OMIT_SATSLEV pk9real:bg_t2m@rtovs_slev
+INTEGER_M :: NCM1DA2TA         ! OMIT_SATSLEV pk9real:adj_t2m@rtovs_slev
+INTEGER_M :: NCM1DB2QA         ! OMIT_SATSLEV pk9real:bg_q2m@rtovs_slev
+INTEGER_M :: NCM1DA2QA         ! OMIT_SATSLEV pk9real:adj_q2m@rtovs_slev
+INTEGER_M :: NCM1DBMEA         ! OMIT_SATSLEV pk9real:bg_mwave_surfemiss@rtovs_slev
+INTEGER_M :: NCM1DAMEA         ! OMIT_SATSLEV pk9real:adj_mwave_surfemiss@rtovs_slev
+INTEGER_M :: NCM1DBTOA         ! OMIT_SATSLEV pk9real:bg_totcol_ozone@rtovs_slev
+INTEGER_M :: NCM1DATOA         ! OMIT_SATSLEV pk9real:adj_totcol_ozone@rtovs_slev
+INTEGER_M :: NCM1DBCPA         ! OMIT_SATSLEV pk9real:bg_cloud_top_press@rtovs_slev
+INTEGER_M :: NCM1DACPA         ! OMIT_SATSLEV pk9real:adj_cloud_top_press@rtovs_slev
+INTEGER_M :: NCM1DBCAA         ! OMIT_SATSLEV pk9real:bg_cloud_amount@rtovs_slev
+INTEGER_M :: NCM1DACAA         ! OMIT_SATSLEV pk9real:adj_cloud_amount@rtovs_slev
+INTEGER_M :: NCM11DLA          ! LENGTH ignore:this@please
+INTEGER_M :: NCM1DVPA          ! OMIT_SATMLEV pk9real:press@rtovs_mlev
+INTEGER_M :: NCM1DVT1A         ! OMIT_SATMLEV pk9real:temp_1@rtovs_mlev
+INTEGER_M :: NCM1DVT2A         ! OMIT_SATMLEV pk9real:temp_2@rtovs_mlev
+INTEGER_M :: NCM1DVQ1A         ! OMIT_SATMLEV pk9real:q_1@rtovs_mlev
+INTEGER_M :: NCM1DVQ2A         ! OMIT_SATMLEV pk9real:q_2@rtovs_mlev
+INTEGER_M :: NCM1DVO1A         ! OMIT_SATMLEV pk9real:ozone_1@rtovs_mlev
+INTEGER_M :: NCM1DVO2A         ! OMIT_SATMLEV pk9real:ozone_2@rtovs_mlev
+INTEGER_M :: NCM1BCP1A         ! SATPRED pk9real:predictor_1@atovs_pred
+INTEGER_M :: NCM1BCP2A         ! SATPRED pk9real:predictor_2@atovs_pred
+INTEGER_M :: NCM1BCP3A         ! SATPRED pk9real:predictor_3@atovs_pred
+INTEGER_M :: NCM1BCP4A         ! SATPRED pk9real:predictor_4@atovs_pred
+INTEGER_M :: NCM1BCP5A         ! SATPRED pk9real:predictor_5@atovs_pred
+INTEGER_M :: NCM1BCP6A         ! SATPRED pk9real:predictor_6@atovs_pred
+INTEGER_M :: NCM1BCP7A         ! SATPRED pk9real:predictor_7@atovs_pred
+INTEGER_M :: NCM1BCP8A         ! SATPRED pk9real:predictor_8@atovs_pred
+INTEGER_M :: NCM1BCP9A         ! SATPRED pk9real:predictor_9@atovs_pred
+INTEGER_M :: NCM1BCP10A        ! SATPRED pk9real:predictor_10@atovs_pred
+INTEGER_M :: NCM1BCP11A        ! SATPRED pk9real:predictor_11@atovs_pred
+INTEGER_M :: NCM1BCP12A        ! SATPRED pk9real:predictor_12@atovs_pred
+INTEGER_M :: NCM1BCP13A        ! SATPRED pk9real:predictor_13@atovs_pred
+INTEGER_M :: NCM1BCP14A        ! SATPRED pk9real:predictor_14@atovs_pred
+INTEGER_M :: NCM1BCP15A        ! SATPRED pk9real:predictor_15@atovs_pred
+INTEGER_M :: NCM1BCP16A        ! SATPRED pk9real:predictor_16@atovs_pred
+INTEGER_M :: NCM1BCPTS1(JPMXUP)! SATPRED pk9real:skintemp[$NMXUPD]@atovs_pred
+INTEGER_M :: NCMSCSAT          ! SATHDR pk9int:track@scatt
+INTEGER_M :: NCMSCCNO          ! SATHDR pk9int:cellno@scatt
+INTEGER_M :: NCMSCPFL          ! SATHDR pk9int:prodflag@scatt
 
 
 
@@ -713,77 +718,77 @@ INTEGER_M :: NCMSCPFL          ! B
 
 
 
-INTEGER_M :: NCMORNO           ! R
-INTEGER_M :: NCMSLNO           ! R
-INTEGER_M :: NCMPNAS           ! R
-INTEGER_M :: NCMTOS            ! R
-INTEGER_M :: NCMVSG            ! R
-INTEGER_M :: NCMZAN            ! R
-INTEGER_M :: NCME1LA           ! R
-INTEGER_M :: NCME1LO           ! R
-INTEGER_M :: NCME1TQ           ! R
-INTEGER_M :: NCME1DA           ! R
-INTEGER_M :: NCME1TI           ! R
-INTEGER_M :: NCME1TS           ! R
-INTEGER_M :: NCME1VS           ! R
-INTEGER_M :: NCME1BT1          ! R
-INTEGER_M :: NCME1BT2          ! R
-INTEGER_M :: NCME2LA           ! R
-INTEGER_M :: NCME2LO           ! R
-INTEGER_M :: NCME2TQ           ! R
-INTEGER_M :: NCME2DA           ! R
-INTEGER_M :: NCME2TI           ! R
-INTEGER_M :: NCME2TS           ! R
-INTEGER_M :: NCME2VS           ! R
-INTEGER_M :: NCME2BT1          ! R
-INTEGER_M :: NCME2BT2          ! R
-INTEGER_M :: NCME3LA           ! R
-INTEGER_M :: NCME3LO           ! R
-INTEGER_M :: NCME3TQ           ! R
-INTEGER_M :: NCME3DA           ! R
-INTEGER_M :: NCME3TI           ! R
-INTEGER_M :: NCME3TS           ! R
-INTEGER_M :: NCME3VS           ! R
-INTEGER_M :: NCME3BT1          ! R
-INTEGER_M :: NCME3BT2          ! R
-INTEGER_M :: NCM11DSS          ! R
-INTEGER_M :: NCM11DLS          ! R
-INTEGER_M :: NCMSSMST          ! R
-INTEGER_M :: NCM1DSTQ          ! R
-INTEGER_M :: NCM1DNIT          ! R
-INTEGER_M :: NCM1DFIN          ! R
-INTEGER_M :: NCMIES            ! R
-INTEGER_M :: NCMSSISI          ! R
-INTEGER_M :: NCM1DERR          ! R
-INTEGER_M :: NCMSSERR          ! R
-INTEGER_M :: NCM1DREP          ! R
-INTEGER_M :: NCM1DREW          ! R
-INTEGER_M :: NCM1DREC          ! R
-INTEGER_M :: NCMIEREP          ! R
-INTEGER_M :: NCMIEREW          ! R
-INTEGER_M :: NCMIEREC          ! R
-INTEGER_M :: NCM1BPS           ! R
-INTEGER_M :: NCM1BSTS          ! R
-INTEGER_M :: NCM1B2TS          ! R
-INTEGER_M :: NCM1B2QS          ! R
-INTEGER_M :: NCM1BPWS          ! R
-INTEGER_M :: NCM1BCLS          ! R
-INTEGER_M :: NCM1BSUS          ! R
-INTEGER_M :: NCM1BSVS          ! R
-INTEGER_M :: NCM1A2QS          ! R
-INTEGER_M :: NCM1APWS          ! R
-INTEGER_M :: NCM1ACLS          ! R
-INTEGER_M :: NCM1ASWS          ! R
-INTEGER_M :: NCMSIPWS          ! R
-INTEGER_M :: NCMSICLS          ! R
-INTEGER_M :: NCMSISWS          ! R
-INTEGER_M :: NCM1DVPS          ! R
-INTEGER_M :: NCM1DVBT          ! R
-INTEGER_M :: NCM1DVAT          ! R
-INTEGER_M :: NCM1DVBQ          ! R
-INTEGER_M :: NCM1DVAQ          ! R
-INTEGER_M :: NCM1DVBC          ! R
-INTEGER_M :: NCM1DVAC          ! R
+INTEGER_M :: NCMORNO           ! SATHDR pk9int:orbit@ssmi
+INTEGER_M :: NCMSLNO           ! SATHDR pk9int:scanline@ssmi
+INTEGER_M :: NCMPNAS           ! SATHDR pk9int:scanpos@ssmi
+INTEGER_M :: NCMTOS            ! SATHDR pk9int:typesurf@ssmi
+INTEGER_M :: NCMVSG            ! SATHDR pk9int:vertsign@ssmi
+INTEGER_M :: NCMZAN            ! SATHDR pk9real:zenith@ssmi
+INTEGER_M :: NCME1LA           ! SATHDR pk9real:lat_1@ssmi
+INTEGER_M :: NCME1LO           ! SATHDR pk9real:lon_1@ssmi
+INTEGER_M :: NCME1TQ           ! SATHDR pk9real:timequal_1@ssmi
+INTEGER_M :: NCME1DA           ! SATHDR YYYYMMDD:date_1@ssmi
+INTEGER_M :: NCME1TI           ! SATHDR HHMMSS:time_1@ssmi
+INTEGER_M :: NCME1TS           ! SATHDR pk9int:surftype_1@ssmi
+INTEGER_M :: NCME1VS           ! SATHDR pk9int:vertsign_1@ssmi
+INTEGER_M :: NCME1BT1          ! SATHDR pk9real:temp1_1@ssmi
+INTEGER_M :: NCME1BT2          ! SATHDR pk9real:temp2_1@ssmi
+INTEGER_M :: NCME2LA           ! SATHDR pk9real:lat_2@ssmi
+INTEGER_M :: NCME2LO           ! SATHDR pk9real:lon_2@ssmi
+INTEGER_M :: NCME2TQ           ! SATHDR pk9real:timequal_2@ssmi
+INTEGER_M :: NCME2DA           ! SATHDR YYYYMMDD:date_2@ssmi
+INTEGER_M :: NCME2TI           ! SATHDR HHMMSS:time_2@ssmi
+INTEGER_M :: NCME2TS           ! SATHDR pk9int:surftype_2@ssmi
+INTEGER_M :: NCME2VS           ! SATHDR pk9int:vertsign_2@ssmi
+INTEGER_M :: NCME2BT1          ! SATHDR pk9real:temp1_2@ssmi
+INTEGER_M :: NCME2BT2          ! SATHDR pk9real:temp2_2@ssmi
+INTEGER_M :: NCME3LA           ! SATHDR pk9real:lat_3@ssmi
+INTEGER_M :: NCME3LO           ! SATHDR pk9real:lon_3@ssmi
+INTEGER_M :: NCME3TQ           ! SATHDR pk9real:timequal_3@ssmi
+INTEGER_M :: NCME3DA           ! SATHDR YYYYMMDD:date_3@ssmi
+INTEGER_M :: NCME3TI           ! SATHDR HHMMSS:time_3@ssmi
+INTEGER_M :: NCME3TS           ! SATHDR pk9int:surftype_3@ssmi
+INTEGER_M :: NCME3VS           ! SATHDR pk9int:vertsign_3@ssmi
+INTEGER_M :: NCME3BT1          ! SATHDR pk9real:temp1_3@ssmi
+INTEGER_M :: NCME3BT2          ! SATHDR pk9real:temp2_3@ssmi
+INTEGER_M :: NCM11DSS          ! LENGTH ignore:this@please
+INTEGER_M :: NCM11DLS          ! LENGTH ignore:this@please
+INTEGER_M :: NCMSSMST          ! SATHDR pk9int:surftype@ssmi
+INTEGER_M :: NCM1DSTQ          ! SATHDR pk9int:QC_surftype@ssmi
+INTEGER_M :: NCM1DNIT          ! SATHDR pk9int:iterno_conv_1dvar@ssmi
+INTEGER_M :: NCM1DFIN          ! SATHDR pk9int:failure_1dvar@ssmi
+INTEGER_M :: NCMIES            ! SATHDR pk9real:scattering_1dvar@ssmi
+INTEGER_M :: NCMSSISI          ! SATHDR pk9real:scattering_indep@ssmi
+INTEGER_M :: NCM1DERR          ! SATHDR pk9real:rainrate_1dvar@ssmi
+INTEGER_M :: NCMSSERR          ! SATHDR pk9real:rainrate_indep@ssmi
+INTEGER_M :: NCM1DREP          ! SATHDR pk9real:tpw_1dvar@ssmi
+INTEGER_M :: NCM1DREW          ! SATHDR pk9real:wspeed_1dvar@ssmi
+INTEGER_M :: NCM1DREC          ! SATHDR pk9real:clwpath_1dvar@ssmi
+INTEGER_M :: NCMIEREP          ! SATHDR pk9real:tpw_indep@ssmi
+INTEGER_M :: NCMIEREW          ! SATHDR pk9real:wspeed_indep@ssmi
+INTEGER_M :: NCMIEREC          ! SATHDR pk9real:clwpath_indep@ssmi
+INTEGER_M :: NCM1BPS           ! SATSLEV pk9real:surfpress_1@ssmi_slev
+INTEGER_M :: NCM1BSTS          ! SATSLEV pk9real:skintemp_1@ssmi_slev
+INTEGER_M :: NCM1B2TS          ! SATSLEV pk9real:t2m_1@ssmi_slev
+INTEGER_M :: NCM1B2QS          ! SATSLEV pk9real:q2m_1@ssmi_slev
+INTEGER_M :: NCM1BPWS          ! SATSLEV pk9real:pwc_1@ssmi_slev
+INTEGER_M :: NCM1BCLS          ! SATSLEV pk9real:clw_1@ssmi_slev
+INTEGER_M :: NCM1BSUS          ! SATSLEV pk9real:u10m_1@ssmi_slev
+INTEGER_M :: NCM1BSVS          ! SATSLEV pk9real:v10m_1@ssmi_slev
+INTEGER_M :: NCM1A2QS          ! SATSLEV pk9real:q2m_2@ssmi_slev
+INTEGER_M :: NCM1APWS          ! SATSLEV pk9real:pwc_2@ssmi_slev
+INTEGER_M :: NCM1ACLS          ! SATSLEV pk9real:clw_2@ssmi_slev
+INTEGER_M :: NCM1ASWS          ! SATSLEV pk9real:wspeed10m_2@ssmi_slev
+INTEGER_M :: NCMSIPWS          ! SATSLEV pk9real:indep_pwc@ssmi_slev
+INTEGER_M :: NCMSICLS          ! SATSLEV pk9real:indep_clw@ssmi_slev
+INTEGER_M :: NCMSISWS          ! SATSLEV pk9real:indep_wspeed10m@ssmi_slev
+INTEGER_M :: NCM1DVPS          ! SATMLEV pk9real:press@ssmi_mlev
+INTEGER_M :: NCM1DVBT          ! SATMLEV pk9real:temp_1@ssmi_mlev
+INTEGER_M :: NCM1DVAT          ! SATMLEV pk9real:temp_2@ssmi_mlev
+INTEGER_M :: NCM1DVBQ          ! SATMLEV pk9real:q_1@ssmi_mlev
+INTEGER_M :: NCM1DVAQ          ! SATMLEV pk9real:q_2@ssmi_mlev
+INTEGER_M :: NCM1DVBC          ! SATMLEV pk9real:clw_1@ssmi_mlev
+INTEGER_M :: NCM1DVAC          ! SATMLEV pk9real:clw_2@ssmi_mlev
 
 !-----------------------------------------------------------------------
 
@@ -793,21 +798,21 @@ INTEGER_M :: NCM1DVAC          ! R
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     NECINS    NCMITBP      I     INST. TYPE BIT POS.
+!     NCMINS    NCMITBP      I     INST. TYPE BIT POS.
 !               NCMITOC      I     INST. TYPE BITS OCC.
 
 !     AIREP
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     NECINS    NPHFLBP      I     FLIGHT PHASE BIT POS.
+!     NCMINS    NPHFLBP      I     FLIGHT PHASE BIT POS.
 !               NPHFLOC      I     FLIGHT PHASE BITS OCC.
 
 !     SATOB
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     NECINS    NSBI1BP      I     I1 PARM. BIT POS.
+!     NCMINS    NSBI1BP      I     I1 PARM. BIT POS.
 !               NSBI1OC      I     I1 PARM. BITS OCC.
 !               NSBI2BP      I     I2 PARM. BIT POS.
 !               NSBI2OC      I     I2 PARM. BITS OCC.
@@ -816,7 +821,7 @@ INTEGER_M :: NCM1DVAC          ! R
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     NECINS    NDK2BP       I     K2 PARM. BIT POS.
+!     NCMINS    NDK2BP       I     K2 PARM. BIT POS.
 !               NDK2OC       I     K2 PARM. BITS OCC.
 !               NDK3BP       I     K3 PARM. BIT POS.
 !               NDK3OC       I     K3 PARM. BITS OCC.
@@ -827,14 +832,14 @@ INTEGER_M :: NCM1DVAC          ! R
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     NECINS    NPIA4BP      I     A4 PARM. BIT POS.
+!     NCMINS    NPIA4BP      I     A4 PARM. BIT POS.
 !               NPIA4OC      I     A4 PARM. BITS OCC.
 
 !     SATEM
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     NECINS    NSMI3BP      I     I3 PARM. BIT POS.
+!     NCMINS    NSMI3BP      I     I3 PARM. BIT POS.
 !               NSMI3OC      I     I3 PARM. BITS OCC.
 !               NSMI2BP      I     I2I2 PARM. BIT POS.
 !               NSMI2OC      I     I2I2 PARM. BITS OCC.
@@ -860,55 +865,82 @@ INTEGER_M :: NCM1DVAC          ! R
 !               NTOZZOC      I     Z PARM. BITS OCC.
 
 INTEGER_M :: NCMITBP(JPMXOCT,JPMXOTP)
-INTEGER_M :: NCMITOC(JPMXOCT,JPMXOTP)
+INTEGER_M :: NCMITOC(JPMXOCT,JPMXOTP) ! BITMAP bit:@
 INTEGER_M :: NPHFLBP(JPMXOCT)
-INTEGER_M :: NPHFLOC(JPMXOCT)
+INTEGER_M :: NPHFLOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NSBI1BP(JPMXOCT)
-INTEGER_M :: NSBI1OC(JPMXOCT)
+INTEGER_M :: NSBI1OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NSBI2BP(JPMXOCT)
-INTEGER_M :: NSBI2OC(JPMXOCT)
+INTEGER_M :: NSBI2OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NDK2BP(JPMXOCT)
-INTEGER_M :: NDK2OC(JPMXOCT)
+INTEGER_M :: NDK2OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NDK3BP(JPMXOCT)
-INTEGER_M :: NDK3OC(JPMXOCT)
+INTEGER_M :: NDK3OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NDK4BP(JPMXOCT)
-INTEGER_M :: NDK4OC(JPMXOCT)
+INTEGER_M :: NDK4OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NPIA4BP(JPMXOCT)
-INTEGER_M :: NPIA4OC(JPMXOCT)
+INTEGER_M :: NPIA4OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NSMI3BP(JPMXOCT)
-INTEGER_M :: NSMI3OC(JPMXOCT)
+INTEGER_M :: NSMI3OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NSMI2BP(JPMXOCT)
-INTEGER_M :: NSMI2OC(JPMXOCT)
+INTEGER_M :: NSMI2OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NSMI4BP(JPMXOCT)
-INTEGER_M :: NSMI4OC(JPMXOCT)
+INTEGER_M :: NSMI4OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NSMI1BP(JPMXOCT)
-INTEGER_M :: NSMI1OC(JPMXOCT)
+INTEGER_M :: NSMI1OC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOAABP(JPMXOCT)
-INTEGER_M :: NTOAAOC(JPMXOCT)
+INTEGER_M :: NTOAAOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOBBBP(JPMXOCT)
-INTEGER_M :: NTOBBOC(JPMXOCT)
+INTEGER_M :: NTOBBOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOCCBP(JPMXOCT)
-INTEGER_M :: NTOCCOC(JPMXOCT)
+INTEGER_M :: NTOCCOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOVVBP(JPMXOCT)
-INTEGER_M :: NTOVVOC(JPMXOCT)
+INTEGER_M :: NTOVVOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOWWBP(JPMXOCT)
-INTEGER_M :: NTOWWOC(JPMXOCT)
+INTEGER_M :: NTOWWOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOXXBP(JPMXOCT)
-INTEGER_M :: NTOXXOC(JPMXOCT)
+INTEGER_M :: NTOXXOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOYYBP(JPMXOCT)
-INTEGER_M :: NTOYYOC(JPMXOCT)
+INTEGER_M :: NTOYYOC(JPMXOCT) ! BITMAP bit:@
 INTEGER_M :: NTOZZBP(JPMXOCT)
-INTEGER_M :: NTOZZOC(JPMXOCT)
+INTEGER_M :: NTOZZOC(JPMXOCT) ! BITMAP bit:@
 
 
+!ODB pk9int:procid@index AS MOBHDR
+!ODB pk9int:target@index AS MOBHDR
+!ODB pk9int:kset@index AS MOBHDR
+!ODB pk9int:tslot@index AS MOBHDR
+!ODB pk9int:abnob@index AS MOBHDR
 
+!ODB LINK index TO hdr
+!ODB LINK hdr TO body
+!ODB LINK hdr TO update
+!ODB LINK hdr TO errstat
 
+!ODB LINK hdr TO sat
+!----ODB string:satid@sat AS SATHDR
 
+!ODB LINK sat TO atovs
+!ODB LINK sat TO rtovs
+!ODB LINK sat TO ssmi
+!ODB LINK sat TO scatt
+!ODB LINK sat TO satob
 
+!----ODB LINK sat TO atovs_pred IN CCMA
 
+!---ODB LINK atovs TO atovs_body
+!ODB LINK atovs TO atovs_pred
 
+!ODB LINK rtovs TO rtovs_slev
+!ODB LINK rtovs TO rtovs_mlev
+!ODB LINK rtovs TO rtovs_pred
+!ODB LINK rtovs TO rtovs_body
 
+!ODB LINK ssmi TO ssmi_slev
+!ODB LINK ssmi TO ssmi_mlev
+!ODB LINK ssmi TO ssmi_body
 
+!ODB LINK scatt TO scatt_body
 
 !-----------------------------------------------------------------------
 

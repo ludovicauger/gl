@@ -13,6 +13,7 @@ SUBROUTINE SRFWEXC(&
 !     P.VITERBO      E.C.M.W.F.      9/02/93
 !     P.VITERBO      E.C.M.W.F.      26-3-99
 !        (Interface to tiling)
+!     D.SALMOND      E.C.M.W.F.      000515
 
 !     PURPOSE.
 !     --------
@@ -154,7 +155,7 @@ REAL_B :: ZLIQ(KLON,KLEVS),ZF(KLON,KLEVS)
 LOGICAL LLFREEZ
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ITYP, JK, JL, JTILE
+INTEGER_M :: ITYP(KLON), JK, JL, JTILE
 
 !     LOCAL REAL SCALARS
 REAL_B :: RHOH20, ZCONS, ZD, ZDSAT, ZKSAT, ZDPWP, ZKPWP, ZEPEXT, &
@@ -221,6 +222,11 @@ TILES: DO JTILE=1,KTILES
 ! no root extraction
     CYCLE TILES
   ELSE
+    IF (JTILE == 4) THEN
+      ITYP(:)=KTVL(:)
+    ELSEIF (JTILE == 6.OR. JTILE == 7) THEN
+      ITYP(:)=KTVH(:)
+    ENDIF
 ! Layers 1-klevs
     LAYERS: DO JK=1,KLEVS
       DO JL=KIDIA,KFDIA
@@ -234,12 +240,7 @@ TILES: DO JTILE=1,KTILES
             ZROOTW(JL,JK,JTILE)=_ONE_
           ENDIF
         ELSE
-          IF (JTILE == 4) THEN
-            ITYP=KTVL(JL)
-          ELSEIF (JTILE == 6.OR. JTILE == 7) THEN
-            ITYP=KTVH(JL)
-          ENDIF
-          ZROOTW(JL,JK,JTILE)=RVROOTSA(JK,ITYP)*(ZLIQ(JL,JK)-RWPWP)
+          ZROOTW(JL,JK,JTILE)=RVROOTSA(JK,ITYP(JL))*(ZLIQ(JL,JK)-RWPWP)
         ENDIF
         ZEXT(JL,JTILE)=ZEXT(JL,JTILE)+ZROOTW(JL,JK,JTILE)
       ENDDO

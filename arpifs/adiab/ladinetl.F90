@@ -147,6 +147,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !        Modified 99-02-09 by C.Temperton: allow LELTRA for trajectory
 !         together with LSETTLS for RHS; fixes for LCUTRA and LMESSP=TRUE.
 !        Modified 99-06-16 by C.Temperton: L2TLFF option added.
+!        Modified 00-03-07 by C.Temperton: Bugfixes for LMESSP=.T.
 !     ------------------------------------------------------------------
 #endif
 
@@ -306,7 +307,7 @@ ENDDO
 !              ------------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-CALL LARMES2TL(KPROMA,KPROMA,KSTART,KPROF,1,NDGSAH,NDGENH &
+CALL LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,1,NDGSAH,NDGENH &
            &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
            &,NULOUT,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG,NITMP &
@@ -332,7 +333,7 @@ CALL LARMES2TL(KPROMA,KPROMA,KSTART,KPROF,1,NDGSAH,NDGENH &
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-CALL LAINOR2TL(KPROMA,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
+CALL LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
            &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &

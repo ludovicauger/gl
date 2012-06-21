@@ -12,8 +12,8 @@ use yom_distributed_vectors
 IMPLICIT NONE
 external simul
 INTEGER_M :: n,iter,imp,io,mode,indic,&
-    &preco,m0,nilm0,ilm0(nilm0),&
-    &bfgsb,m1,ilm1(nilm1),nilm1,select,nuptra
+    &preco,m0,nilm0,ilm0(nilm0),nilm1,&
+    &bfgsb,m1,ilm1(nilm1),select,nuptra
 REAL_B :: epsneg,eps,size0,size1,ol1(m1),f
 
 type (distributed_vector) :: x, r

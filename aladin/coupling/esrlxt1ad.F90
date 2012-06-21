@@ -75,6 +75,7 @@ SUBROUTINE ESRLXT1AD(CDCONF4,KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !     -------------
 !        Original : 1998-11-19
 !                   after esrlxt1 from cycle AL09
+!        C. Fischer 00-07-06 change cdonf4/='N' into /='S' (pred/corr)
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -250,7 +251,7 @@ ENDDO
 !--------------------------------------------------------------------
 !     1. SEMI IMPLICIT CORRECTION ON LARGE SCALE FIELDS
 
-IF(NCONF/100 /= 7.AND.CDCONF4 /= 'N') THEN
+IF(NCONF/100 /= 7.AND.CDCONF4 /= 'S') THEN
 !     No semi implicit corection in case of CANARI
 
   ZDT=TDT

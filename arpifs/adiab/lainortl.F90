@@ -281,8 +281,9 @@ SUBROUTINE LAINORTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 
 !     Modifications.
 !     --------------
-!        Original : 99/07/13 
-!        Modifications:
+!      Original : 99/07/13 
+!      Modified 00-06-12 by C. Temperton: Bugfixes related to vertical
+!                                         bounding of departure point.
 !     ------------------------------------------------------------------
 #endif
 
@@ -353,10 +354,10 @@ REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 REAL_B,INTENT(IN) ::  PVETAON
 REAL_B,INTENT(IN) ::  PVETAOX
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
 INTEGER_M,INTENT(IN) ::  KVAUTN(0:KRLEVX)
 REAL_B,INTENT(IN) ::  PVCUICO(4,0:KFLEV-1)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN) ::  PVRLEVX
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
@@ -468,21 +469,21 @@ ZVETAOX=(_ONE_-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 
 IF(LDPLANE) THEN    !!! T/L not done !!!
 
-  DO JLEV=1,KFLEV
-    DO JROF=KSTART,KPROF
+! DO JLEV=1,KFLEV
+!   DO JROF=KSTART,KPROF
 
 !             computations on horizontal plans.
 
-      PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
-      PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
+!     PSINCO(JROF,JLEV)=_TWO_*PSINCO(JROF,JLEV)-PINDY(JROF)
+!     PCOSCO(JROF,JLEV)=_TWO_*PCOSCO(JROF,JLEV)-PINDX(JROF)
 
 !             computations on a vertical.
 
-      PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
-      PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
+!     PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
+!     PLEV(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV(JROF,JLEV)))
 
-    ENDDO
-  ENDDO
+!   ENDDO
+! ENDDO
 
 ELSE
 
@@ -508,7 +509,13 @@ ELSE
 
       PLEV(JROF,JLEV)=_TWO_*PLEV(JROF,JLEV)
       PLEV5(JROF,JLEV)=_TWO_*PLEV5(JROF,JLEV)-PVETAF(JLEV)
-      PLEV5(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,PLEV5(JROF,JLEV)))
+      IF (PLEV5(JROF,JLEV) <= ZVETAON) THEN
+        PLEV5(JROF,JLEV)=ZVETAON
+        PLEV(JROF,JLEV)=_ZERO_
+      ELSEIF (PLEV5(JROF,JLEV) >= ZVETAOX) THEN
+        PLEV5(JROF,JLEV)=ZVETAOX
+        PLEV(JROF,JLEV)=_ZERO_
+      ENDIF
 
 !             Computation of the angle <0,G> before calling LARCIN:
 

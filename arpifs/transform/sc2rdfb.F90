@@ -1,5 +1,5 @@
-SUBROUTINE SC2RDFB(LDIO,KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB,&
-                   &PREEL,PGPB,PIFBUF,KLENB,KFFIELDS)
+SUBROUTINE SC2RDFB(KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB,&
+                   &PREEL,PGPB,KFFIELDS)
 
 #include "tsmbkind.h"
 
@@ -22,7 +22,7 @@ USE YOMMP    , ONLY : NPROCM
 !     ----------
 
 
-!        Explicit arguments :  LDIO  - .TRUE. if IO scheme
+!        Explicit arguments :  
 !        --------------------  KFIELDS - number of fields to be copied
 !                              KSTADR - start adress in grid-point array
 !                              KSTGB - start adress in Fourier buffer
@@ -30,8 +30,6 @@ USE YOMMP    , ONLY : NPROCM
 !                              KLENGPB - dimension of PGPB
 !                              PREEL - grid point buffer
 !                              PGPB   - fourier buffer
-!                              PIFBUF - IO buffer
-!                              KLENB  - first dimension of PIFBUF
 !                              KFFIELDS -  dimension for max number of fields 
 
 !        Implicit arguments :  None
@@ -63,11 +61,8 @@ USE YOMMP    , ONLY : NPROCM
 IMPLICIT NONE
 
 
-LOGICAL,INTENT(IN)  :: LDIO
 INTEGER_M,INTENT(IN)  :: KFIELDS,KLAT,KSTADR,KSTGB,KSTRIDE,KLENGPB
 INTEGER_M,INTENT(IN)  :: KFFIELDS
-INTEGER_M,INTENT(IN)  :: KLENB
-REAL_B   ,INTENT(IN)  :: PIFBUF(KLENB)
 REAL_B   ,INTENT(IN)  :: PGPB(:)
 REAL_B   ,INTENT(OUT) :: PREEL(KFFIELDS,NPROMAG)
 ! === END OF INTERFACE BLOCK ===
@@ -82,27 +77,15 @@ INTEGER_M :: II, IPROC, IR, ISTA, JF, JM
 !                  -------------------------------------
 
 
-!*       1.1   NOT IO-SCHEME
+!*       1.1   NOT LMESSP
 
-IF(.NOT.LDIO.AND..NOT.LMESSP) THEN
+IF(.NOT. LMESSP) THEN
   DO JM=0,NMEN(KLAT)
     IR=2*JM+1+KSTADR
     II=2*JM+2+KSTADR
     DO JF=1,KFIELDS
       PREEL(JF,IR)=PGPB(KSTGB+JM*KSTRIDE+2*JF-1)
       PREEL(JF,II)=PGPB(KSTGB+JM*KSTRIDE+2*JF  )
-    ENDDO
-  ENDDO
-
-!*       1.2    IO-SCHEME
-
-ELSEIF(.NOT.LMESSP) THEN
-  DO JM=0,NMEN(KLAT)
-    IR=2*JM+1+KSTADR
-    II=2*JM+2+KSTADR
-    DO JF=1,KFIELDS
-      PREEL(JF,IR)=PIFBUF(JM*KSTRIDE+2*JF-1)
-      PREEL(JF,II)=PIFBUF(JM*KSTRIDE+2*JF  )
     ENDDO
   ENDDO
 

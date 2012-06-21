@@ -4,7 +4,7 @@ SUBROUTINE EINTER0(KPX,KPY,KPINT)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
-USE YOMCT0   , ONLY : LRPLANE
+USE YOMCT0   , ONLY : LRPLANE  ,LMESSP
 USE YOMGEM   , ONLY : NSTAGP
 USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
 USE YOMGC    , ONLY : GM
@@ -35,6 +35,7 @@ USE YOMCST   , ONLY : RPI      ,RA
 !     --------
 
 !         D. Giard  MARCH 97 (from INCLI0)
+!         Modified 00/09/15 by D. Giard (message passing)
 
 #endif
 
@@ -49,18 +50,24 @@ INTEGER_M :: KPY
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IP, JI, JJ
+INTEGER_M :: ID, IP, JI, JJ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD, ZEPS, ZM, ZP, ZR
 
 
 ZEPS=1.E-12_JPRB
+IF (LMESSP) THEN
+  ID=1
+ELSE
+  ID=0
+ENDIF
+
 IF (LRPLANE) THEN
   ZM= 1.E10_JPRB
   DO JJ=NDGUN,NDGUX
     DO JI=NDLUN,NDLUX
-      ZM= MIN(ZM,GM(JI+NSTAGP(JJ)))
+      ZM= MIN(ZM,GM(JI+NSTAGP(JJ)-ID))
     ENDDO
   ENDDO
   ZM= ZM*RA

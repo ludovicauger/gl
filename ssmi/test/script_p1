@@ -1,0 +1,8 @@
+#!/bin/ksh
+# Script for creating source.f on workstation
+# for testing ssmicode from (old) p1 files
+expdir -c $HOME/1dvar/Test/source.f
+cat interactif >> $HOME/1dvar/Test/source.f
+expfile -f dvssmi_p1.F -c $HOME/1dvar/Test/dvssmi_p1.f
+cat $HOME/1dvar/Test/dvssmi_p1.f >> $HOME/1dvar/Test/source.f
+/bin/rm $HOME/1dvar/Test/dvssmi_p1.f

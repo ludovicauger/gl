@@ -79,6 +79,7 @@ USE YOMMPI   , ONLY : MINTET
 !        Modified : 95-01-25 M.Hamrud (use PBGRIB instead of BUFFER IN)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of obsolete arguments in 'CALL MODGRIN'.
+!    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 99-03-26 J. Teixeira (Surface tiling)
 !     ------------------------------------------------------------------
 #endif

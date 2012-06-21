@@ -46,10 +46,6 @@ USE YOMGEM   , ONLY : RSTRET
 !                  SCNORM - NORMALIZE MODES
 !                  SGECO  - FACTOR A MATRIX BY GAUSSIAN ELIMINATION
 !                  SGEDI  - OBTAIN INVERSE OF MATRIX
-!                  MIOBUFR  | MIO subroutines
-!                  MIOSREC  | for writing
-!                  MIOGETFB | on normal modes (NIOSPH,NIOHOU)
-!                  MIOWRITE | or help arrays(NIOPIN) files
 
 !     REFERENCE.
 !     ----------

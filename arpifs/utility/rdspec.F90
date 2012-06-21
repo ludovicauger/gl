@@ -41,10 +41,8 @@ SUBROUTINE RDSPEC(LDKEEP)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LIOSPEC  ,LELAM
-USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA3SAVE ,SPA2SAVE
-USE YOMIOS   , ONLY : NIOSPEC
 
 
 IMPLICIT NONE
@@ -54,12 +52,7 @@ IMPLICIT NONE
 LOGICAL LDKEEP
 
 
-REAL_B :: ZSPA3B(((NFLSUR*NSPEC2*NS3D-1)/512+1)*512)
-REAL_B :: ZSPA2B(((       NSPEC2*NS2D-1)/512+1)*512)
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IB, IBUFLEN, II, ILEN, IMAXRECS, INUMB, IREC,&
-             &IZBUFF, JLEV, JNM, JVAR
 
 
 !     ------------------------------------------------------------------
@@ -75,56 +68,14 @@ ENDIF
 !*       2.    OPEN FILES
 !              ----------
 
-IF(LIOSPEC) THEN
-  IMAXRECS=2
-  INUMB=1
-  IZBUFF=0
-  IBUFLEN=0
-  CALL MIOBUFR(NIOSPEC,INUMB,IZBUFF,IZBUFF,IBUFLEN)
-  CALL MIOSREC(NIOSPEC,-1,0,IMAXRECS,0,0)
-
-!     ------------------------------------------------------------------
-
-!*       3.    READ  SPECTRAL DATA
-!              -------------------
-
-  IREC=1
-  IB   = LOC(ZSPA3B)
-  ILEN=0
-  CALL MIOREAD (NIOSPEC,IREC,ILEN,IB,'WAIT')
-  IREC=2
-  IB   = LOC(ZSPA2B)
-  ILEN=0
-  CALL MIOREAD (NIOSPEC,IREC,ILEN,IB,'WAIT')
-
-  II=0
-  DO JVAR=1,NS3D
-    DO JNM=1,NSPEC2
-      DO JLEV=1,NFLSUR
-        II=II+1
-        SPA3(JLEV,JNM,JVAR)=ZSPA3B(II)
-      ENDDO
-    ENDDO
-  ENDDO
-
-  II=0
-  DO JVAR=1,NS2D
-    DO JNM=1,NSPEC2
-      II=II+1
-      SPA2(JNM,JVAR)=ZSPA2B(II)
-    ENDDO
-  ENDDO
-
 !     ------------------------------------------------------------------
 
 !*       4.    COPY  SPECTRAL DATA
 !              -------------------
 
-ELSE
-  SPA3(:,:,:)=SPA3SAVE(:,:,:)
-  SPA2(:,:)=SPA2SAVE(:,:)
-  IF (.NOT.LDKEEP) DEALLOCATE(SPA3SAVE,SPA2SAVE)
-ENDIF
+SPA3(:,:,:)=SPA3SAVE(:,:,:)
+SPA2(:,:)=SPA2SAVE(:,:)
+IF (.NOT.LDKEEP) DEALLOCATE(SPA3SAVE,SPA2SAVE)
 
 !     ------------------------------------------------------------------
 

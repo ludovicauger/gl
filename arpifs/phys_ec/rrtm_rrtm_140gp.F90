@@ -8,8 +8,10 @@
 !                                                                          *
 !                           ELI J. MLAWER                                  *
 !                         STEVEN J. TAUBMAN~                               *
-!                         SHEPARD A. CLOUGH                                *                                                                          *
-!                        ~currently at GFDL                                *                                                                          *
+!                         SHEPARD A. CLOUGH                                *
+!                                                                          *
+!                        ~currently at GFDL                                *
+!                                                                          *
 !                       email:  mlawer@aer.com                             *
 !                                                                          *
 !        The authors wish to acknowledge the contributions of the          *
@@ -17,7 +19,8 @@
 !        Ronald E. Farren, Luke Chen, Robert Bergstrom.                    *
 !                                                                          *
 !***************************************************************************
-!     Reformatted for F90 by JJMorcrette, ECMWF, 980714                            *
+!     Reformatted for F90 by JJMorcrette, ECMWF, 980714                    * 
+!                                                                          *
 !***************************************************************************
 ! *** mji ***
 ! *** This version of RRTM has been altered to interface with either

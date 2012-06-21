@@ -5,7 +5,7 @@ SUBROUTINE STEPO(CDCONF)
 
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMDIM   , ONLY : NDGL     ,NFLSUR   ,NSPEC2   ,&
-            &NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB
+            &NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB, NFPAUXB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
@@ -20,14 +20,17 @@ USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
 USE YOMSP    , ONLY : SPA3     ,SPAUX
 USE YOMFPC   , ONLY : CFPFMT
-USE YOMFP4   , ONLY : NDYNFPB
+USE YOMFP4   , ONLY : NDYNFPB  ,NAUXFPB
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF
 USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF
 USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
+USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMTEND  , ONLY : NTNDPNT
 USE YOMOMPDIST , ONLY : LOMPDIST
+USE YOMIOS   , ONLY : NPCKFGX  ,NEXPBGX
+USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
+                             & ALLOCATE_GRIDPOINT_BUFFER,  &
+                             & DEALLOCATE_GRIDPOINT_BUFFER
 
 #ifdef DOC
 
@@ -68,10 +71,6 @@ USE YOMOMPDIST , ONLY : LOMPDIST
 !                   OBSM     - comparison to observations
 !                   LTDIRH   - direct Legendre transform
 !                   SPCH     - spectral space computations.
-!                   MIOBUFR  - MIO IO package routine
-!                   MIOSREC  - MIO IO package routine
-!                   MIOCREC  - MIO IO package routine
-!                   MIOPRTAB - MIO IO package routine
 !                   SCAN2H   - interface for IO scan 2
 !                   SUALSPA  - allocate spectral array
 !                   WRSPEC   - write out spectral arrays
@@ -103,8 +102,6 @@ USE YOMOMPDIST , ONLY : LOMPDIST
 !        BILL HECKLEY : 90-11-20 GRID POINT PROCESSING OF JG
 !        Implantation sorties diagnostics DDH, A.Joly, 1/91
 !        Mats Hamrud  : 91-04-01 IO scheme introduced
-!        Modified : 91-10-15 Bill Heckley and Mats Hamrud ECMWF
-!                            Use of MIOLIB for IO on forecast error files
 !        R. El Khatib : 92-09-16 calls to REMARK2 during integration moved
 !                            to CNT4
 !        J.N. Thepaut : 92-11-26 new buffer for observations.
@@ -250,8 +247,6 @@ ENDIF
 
 IF(CDCONF(3:7) /= '00000') THEN
 
-  NTNDPNT=0
-
   IF(ALLOCATED(SPBFP)) THEN
     DEALLOCATE(SPBFP)
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPBFP    '
@@ -267,10 +262,9 @@ IF(CDCONF(3:7) /= '00000') THEN
   ENDIF
 
   IF (LLVPP) THEN
-    IF (NLENAUXB > 0.AND..NOT.ALLOCATED(GAUXBUF)) THEN
-      ALLOCATE(GAUXBUF(NLENAUXB))
-      IF (LALLOPR) WRITE(NULOUT,9990) 'GAUXBUF  ',&
-       &SIZE(GAUXBUF),SHAPE(GAUXBUF)
+    IF (.NOT.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
+      CALL ALLOCATE_GRIDPOINT_BUFFER ('GAUXBUF',GAUXBUF,NFPAUXB,&
+                                    & NPCKFGX,NEXPBGX)
     ENDIF
     IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
       IF (NFPDYNB < NDYNFPB) THEN
@@ -303,8 +297,8 @@ IF(CDCONF(3:7) /= '00000') THEN
 
   CALL SCAN2H(CDCONF)
 
-  IF (LLHFP.AND.ALLOCATED(GAUXBUF)) THEN
-    DEALLOCATE(GAUXBUF)
+  IF (LLHFP.AND.ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
+    CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
     IF (LALLOPR) WRITE(NULOUT,9991) 'GAUXBUF  '
   ENDIF
   IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
@@ -359,6 +353,7 @@ ENDIF
 
 IF (CDCONF(4:4) /= '0') THEN
 
+IF(.NOT.LFULLIMP)THEN
   IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
    &.AND.CDCONF(4:4) /= 'X')&
    &THEN
@@ -370,7 +365,17 @@ IF (CDCONF(4:4) /= '0') THEN
       CALL CPCUVDH
     ENDIF
   ENDIF
-
+ELSE
+  IF (NCONF == 1.AND.CDCONF(4:4) == 'T') THEN
+    CALL ZODIA
+    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
+      CALL POSDDH
+    ENDIF
+    IF ( LSDDH .AND. LHDVRF ) THEN
+      CALL CPCUVDH
+    ENDIF
+  ENDIF
+ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

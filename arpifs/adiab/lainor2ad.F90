@@ -2,7 +2,7 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KBUF,KSTABUF,KBUFP &
           &,KVLAG,KWLAG,LDPLANE &
-          &,LDQMHW,LDQMHP &
+          &,KFLDSLB1,KSLB1,PSLBUF1 &
           &,PUL9,PVL9,PCL9,PUL0,PVL0,PCL0 &
           &,PUL95,PVL95,PCL95,PUL05,PVL05,PCL05 &
           &,PINDX,PINDY &
@@ -63,8 +63,8 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          KWLAG  -  Switch for different discretizations of momentum
 !                    equations.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDQMHX  - Use quasi-monotone interpolation in the horizontal
-!                    for field X.
+!          KFLDSLB1- second dimension of PSLBUF1
+!          KSLB1   - third dimension of PSLBUF1
 ! -------------------------- trajectory variables ---------------------------
 !          PUL95   - Quantity to interpolate at the origin point in the
 !                    U-component of the wind equation.
@@ -125,6 +125,7 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          PSINLA  - sinus of the interpolation point geographic latitude.
 !          PCOPHI  - cosinus of the geographic angle between the
 !                    interpolation point and the grid-point.
+!          PSLBUF1 - semi-Lagrangian buffers for interpolation.
 !          PUL9    - Quantity to interpolate at the origin point in the
 !                    U-component of the wind equation.
 !          PVL9    - Quantity to interpolate at the origin point in the
@@ -189,6 +190,8 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !        Original : 98/06/15
 !        Modified 98-12-15 by C.Temperton: Cleaning, following LAINOR2.
 !        Modified 99-07-14 by C.Temperton: [correction to LAINOR2TL]
+!        Modified 00-03-06 by C.Temperton: Repairs following optimization
+!                                          of 3-D semi-Lagrangian adjoint.
 !     ------------------------------------------------------------------
 #endif
 
@@ -232,8 +235,8 @@ INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
 LOGICAL,INTENT(IN) ::  LDPLANE
-LOGICAL,INTENT(IN) ::  LDQMHW
-LOGICAL,INTENT(IN) ::  LDQMHP
+INTEGER_M,INTENT(IN) ::  KFLDSLB1
+INTEGER_M,INTENT(IN) ::  KSLB1
 REAL_B,INTENT(IN) :: PLON(KPROMA)
 REAL_B,INTENT(IN) :: PLAT(KPROMA)
 REAL_B,INTENT(IN) :: PO(KPROMA)
@@ -262,6 +265,7 @@ REAL_B,INTENT(IN) :: PGECLO(KPROMA)
 REAL_B,INTENT(IN) :: PGESLO(KPROMA)
 
 !     INPUT AND OUTPUT:
+REAL_B,INTENT(INOUT) :: PSLBUF1(KASLB1,KFLDSLB1,KSLB1)
 REAL_B,INTENT(INOUT) :: PUL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PVL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PCL9 (KASLB1,KFLDN:KFLDX,KBUF)
@@ -297,7 +301,7 @@ REAL_B :: ZSINLA5(KPROMA)
 REAL_B :: ZCOPHI5(KPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IROT, JROF
+INTEGER_M :: IINC, IROT, JROF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZUF0, ZUF05, ZURL0, ZURL05, ZVF0, ZVF05, ZVRL0, ZVRL05
@@ -358,10 +362,17 @@ IROT=1
 !  Warning: ZURL0,ZVRL0,ZUF0,ZVF0,ZURL05,ZVRL05,ZUF05,ZVF05 are not
 !              used in this call to LARCIN2AD.
 
+! Compute number of updates for LARCIN2AD:
+! 2D-cubic interpolations, 12 each (3 basic ones to start with):
+IINC=36 
+! 2D-linear interpolations, 4 each :
+IF (KWLAG == 3) IINC=IINC+8
+IF (KVLAG == 3) IINC=IINC+4
+
 CALL LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
            &,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT &
-           &,LDPLANE,LDQMHW,LDQMHP &
+           &,LDPLANE,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &

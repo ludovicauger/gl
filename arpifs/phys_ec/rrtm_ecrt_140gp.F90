@@ -14,6 +14,11 @@ SUBROUTINE RRTM_ECRT_140GP &
 !     for use in RRTM.  Set other RRTM input parameters.  Values are passed
 !     back through existing RRTM arrays and commons.
 
+!- Modifications
+
+!     2000-05-15 Deborah Salmond  Speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPBAND   ,JPG      ,JPXSEC   ,JPGPT    ,JPLAY
@@ -261,17 +266,25 @@ DO L = 1, KLEV
 !- Set cross section molecule amounts from ECRT; convert to vmr
   WX(2,L) = rcfc11*amd/amc11
   WX(3,L) = rcfc12*amd/amc12
+!-- DS_000515  
+END DO
 
 !- Here, all molecules in WKL and WX are in volume mixing ratio; convert to
 !  molec/cm2 based on COLDRY for use in RRTM
-  DO IMOL = 1, NMOL
+DO IMOL = 1, NMOL
+  DO L = 1, KLEV
+!-- DS_000515  
     WKL(IMOL,L) = COLDRY(L) * WKL(IMOL,L)
-  ENDDO
-  DO IX = 1,JPXSEC
-    IF (IXINDX(IX)  /=  0) THEN
+  END DO  
+ENDDO
+  
+DO IX = 1,JPXSEC
+  IF (IXINDX(IX)  /=  0) THEN
+!-- DS_000515  
+    DO L=1 , KLEV
       WX(IXINDX(IX),L) = COLDRY(L) * WX(IX,L) * 1.E-20_JPRB
-    ENDIF
-  ENDDO
+    END DO  
+  ENDIF
 ENDDO
 
 

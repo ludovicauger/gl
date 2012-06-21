@@ -217,15 +217,6 @@ REAL_B :: zdelz                      ! thickness of a layer
 !*    1.           SPECIFY PARAMETERS
 !                  ------------------
 
-!**************************************************************
-
-!   TEMPORARY DEFINE RPRCON FOR NEW CLOUD SCHEME HERE
-
-!**************************************************************
-
-RPRCON=1.E-3_JPRB
-
-!**************************************************************
 ZCONS2=_ONE_/(RG*PTSPHY)
 ZTGLACE=RTT  -13._JPRB
 ZFACBUO=_HALF_/(_ONE_+_HALF_)

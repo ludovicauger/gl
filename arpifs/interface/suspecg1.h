@@ -6,7 +6,7 @@ SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,PSPW,PSPS,&
 
 USE YOMDIM   , ONLY : NDGL     ,NFLEVL   ,NFLEVG   ,NSMAX    ,&
            &NSPEC2   ,NUMP     ,LSPQ     ,LSPO3    ,LSPL     ,&
-	   &LSPI     ,NFLSUR
+           &LSPI     ,NFLSUR
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMCST   , ONLY : ROMEGA   ,RA
@@ -52,6 +52,7 @@ USE YOMMP    , ONLY : MYLEVS   ,NPSP
 !        Original : 97-09-18 from SUINIF (CY12R1 MPP version)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
+!        Modified 00-02-23 by M. SZCZECH: added initialization of ozone. 
 !     ------------------------------------------------------------------
 #endif
 

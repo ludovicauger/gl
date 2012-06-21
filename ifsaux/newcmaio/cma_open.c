@@ -130,12 +130,13 @@ cma_open_(integer4       *unit,
 	}
       }
       
+      if (j == 0 && !pcmaio->io.read_only) (void) IOmkdir(pbin->true_name);
+
       if (pcmaio->io.scheme == none || pcmaio->io.scheme == internal) {
 	/* Regular file opening; valid for both none or internal compression */
 	
 	time(&pbin->stat.open_time);	
 	if (iostuff_stat) IOtimes(NULL);
-	if (j == 0 && !pcmaio->io.read_only) (void) IOmkdir(pbin->true_name);
 #ifdef VPP
 	if (!pcmaio->io.read_only && !pcmaio->io.on_mrfs && pbin->prealloc > 0) {
 	  fp = IOprealloc(pbin->true_name,

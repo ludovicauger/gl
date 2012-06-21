@@ -42,7 +42,7 @@ USE YOMSKF   , ONLY : LSKF     ,LWRISKF  ,NSKFVECS ,NWRISKF  ,&
             &SKFROT  ,SKFMAT   ,SKFSUBMAT,CINSKFY  ,CINSKFZ
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOP    , ONLY : CFNSKFY  ,CFNSKFZ
-USE YOMMSC   , ONLY : N_REAL_B_KIND, N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOM_DISTRIBUTED_VECTORS
 
@@ -125,54 +125,54 @@ LSPFCE = .true.
 
 do jvec=1,NSKFVECS
   do jj=NVAFRE+1,NSEFRE
-    SPA3(:,NSPINDX(jj),:) = 0._JPRB
-    SPA2(  NSPINDX(jj),:) = 0._JPRB
+    SPA3(:,NSPINDX(jj),:) = 0.0_JPRB
+    SPA2(  NSPINDX(jj),:) = 0.0_JPRB
   enddo
 
   clfile = CINSKFY
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile,zritz)
   zlam(jvec) = zritz
-  SPQ(:,:) = 0._JPRB
-  IF (LSPO3) SPO3(:,:)=0._JPRB
+  SPQ(:,:) = 0.0_JPRB
+  IF (LSPO3) SPO3(:,:)=0.0_JPRB
 
   call CHAVAR (SKFROT(jvec))
 
   SKFROT(jvec)%local(:) = SKFROT(jvec)%local(:) * SCALPSQRT_DV%local(:)
   call CAIN (SKFROT(jvec))
   if (ANY(MYMS(:)==0)) then
-    SPVOR(:,NASM0(0)) = 0._JPRB
-    SPDIV(:,NASM0(0)) = 0._JPRB
+    SPVOR(:,NASM0(0)) = 0.0_JPRB
+    SPDIV(:,NASM0(0)) = 0.0_JPRB
   endif
   call CAININ (SKFROT(jvec))
   istart=MAX(SKFROT(jvec)%local_start,NVAFIE*NVAFRE+1)
   iend  =MIN(SKFROT(jvec)%local_end  ,NVADIM)
-  SKFROT(jvec)%local(istart:iend) = 0._JPRB
+  SKFROT(jvec)%local(istart:iend) = 0.0_JPRB
 
   do jj=NVAFRE+1,NSEFRE
-    SPA3(:,NSPINDX(jj),:) = 0._JPRB
-    SPA2(  NSPINDX(jj),:) = 0._JPRB
+    SPA3(:,NSPINDX(jj),:) = 0.0_JPRB
+    SPA2(  NSPINDX(jj),:) = 0.0_JPRB
   enddo
 
   clfile = CINSKFZ
   write(clfile(7:9),'(I3.3)') jvec
   call readvec (clfile)
-  SPQ(:,:) = 0._JPRB
-  IF (LSPO3) SPO3(:,:)=0._JPRB
+  SPQ(:,:) = 0.0_JPRB
+  IF (LSPO3) SPO3(:,:)=0.0_JPRB
 
   call CAININ (zzvecs(jvec))
   zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) *SCALP_DV%local(:) /zlam(jvec)
   call CAIN (zzvecs(jvec))
-  zzvecs(jvec)%local(:) = 0._JPRB
+  zzvecs(jvec)%local(:) = 0.0_JPRB
   call CHAVARINAD (zzvecs(jvec))
-  WHERE (SCALPSQRT_DV%local(:) /= 0._JPRB )
+  WHERE (SCALPSQRT_DV%local(:) /= 0.0_JPRB )
     zzvecs(jvec)%local(:) = zzvecs(jvec)%local(:) / SCALPSQRT_DV%local(:)
   ELSEWHERE
-    zzvecs(jvec)%local(:) = 0._JPRB
+    zzvecs(jvec)%local(:) = 0.0_JPRB
   ENDWHERE
   istart=MAX(zzvecs(jvec)%local_start,NVAFIE*NVAFRE+1)
   iend  =MIN(zzvecs(jvec)%local_end  ,NVADIM)
-  zzvecs(jvec)%local(istart:iend) = 0._JPRB
+  zzvecs(jvec)%local(istart:iend) = 0.0_JPRB
 enddo
 
 WRITE (NULOUT,*) 'Eigenvalues are: ',zlam(1:NSKFVECS)
@@ -196,7 +196,7 @@ do jj=1,NSKFVECS
   zps = DOT_PRODUCT(SKFROT(jj),SKFROT(jj))&
    &-DOT_PRODUCT(zwork1(1:jj),zwork1(1:jj))
 
-  if (zwork1(jj) < 0._JPRB) then
+  if (zwork1(jj) < 0.0_JPRB) then
     zU(jj,jj) = -sqrt(zps+zwork1(jj)*zwork1(jj))
   else
     zU(jj,jj) =  sqrt(zps+zwork1(jj)*zwork1(jj))
@@ -235,7 +235,7 @@ enddo
 do jj=2,NSKFVECS
   istart = SKFROT(jj)%local_start
   iend   = MIN(jj-1,SKFROT(jj)%local_end)
-  SKFROT(jj)%local(istart:iend) = 0._JPRB
+  SKFROT(jj)%local(istart:iend) = 0.0_JPRB
 enddo
 
 !       7. Rotate the 'z' vectors
@@ -265,7 +265,7 @@ do jj=1,NSKFVECS
   zU(:,jj) = dvsection (SKFMAT(jj),1,NSKFVECS)
   WRITE (NULOUT,*) 'column ',jj,':'
   WRITE (NULOUT,*) zU(:,jj)
-  if (zU(jj,jj) <= 0._JPRB) then
+  if (zU(jj,jj) <= 0.0_JPRB) then
     write (NULOUT,*) 'Error: non-positive diagonal element'
     call ABOR1 ('SUSKF: non-positive diagonal element')
   endif
@@ -279,7 +279,7 @@ do jj=1,NSKFVECS
 enddo
 
 itries=4
-zalpha = 1._JPRB
+zalpha = 1.0_JPRB
 DO jtry=1,itries+1
 
   do jj=1,NSKFVECS
@@ -302,9 +302,9 @@ DO jtry=1,itries+1
     zmat(1:jj,jj) = dvsection (SKFMAT(jj),1,jj)
   enddo
 
-  if (N_REAL_B_KIND == N_DEFAULT_REAL_KIND) then
+  if (JPRB == N_DEFAULT_REAL_KIND) then
     call SPOTRF ('U',NSKFVECS,zmat,NSKFVECS,info)
-  else if (N_REAL_B_KIND == N_DOUBLE_KIND) then
+  else if (JPRB == N_DOUBLE_KIND) then
     call DPOTRF ('U',NSKFVECS,zmat,NSKFVECS,info)
   else
     call ABOR1 ('REAL_B is neither default real nor double precision')
@@ -320,7 +320,7 @@ DO jtry=1,itries+1
     EXIT
   else if (info > 0 .and. jtry <= itries) then
     zalpha = zalpha*_HALF_
-    if (jtry == itries) zalpha=0._JPRB
+    if (jtry == itries) zalpha=0.0_JPRB
     write (NULOUT,*) 'Warning: reducing x-correlations by ',zalpha
     do jj=1,NSKFVECS
       istart = MAX (NSKFVECS+1,SKFMAT(jj)%local_start)

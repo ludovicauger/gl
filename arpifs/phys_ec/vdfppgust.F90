@@ -121,13 +121,18 @@ Z10M=10._JPRB
 !     zi/L large: 
 !
 !     P    !  0.10  0.25  0.50  0.75  0.90 
-!     ------------------------------------ 
+!     ------------------------------------   For an anemometer with 5 s averaging
 !     ZUGN !  6.79  6.13  5.49  4.93  4.47
+!
+!
+!     P    !  0.10  0.25  0.50  0.75  0.90 
+!     ------------------------------------  For an anemometer with s s averaging
+!     ZUGN !        6.70  6.05  5.49  
 !
 !     The stability function is ZUG=ZUGN*( 1+ (0.5/12.)zi/L )^(1./3.)
 !
 
-ZUGN=5.49_JPRB
+ZUGN=6.70_JPRB
 ZCZI=0.5_JPRB/12._JPRB
 Z1D3=1._JPRB/3._JPRB
 ZI=1000._JPRB

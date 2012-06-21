@@ -3,7 +3,7 @@ SUBROUTINE LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN &
           &,KULOUT,KBUF,KSTABUF,KBUFP &
           &,KVLAG,KWLAG &
           &,KITER,LDPLANE,LDSETTLS,LDCUTRA &
-          &,LDELTRA &
+          &,LDELTRA,KFLDSLB1,KSLB1,PSLBUF1 &
           &,PURL0,PVRL0,PURL,PVRL,PCL0 &
           &,PURL05,PVRL05,PURL5,PVRL5,PCL05 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
@@ -71,6 +71,8 @@ USE YOMMP    , ONLY : NSLCORE
 !          LDSETTLS- switch: .T. = SETTLS two-time-level scheme
 !          LDCUTRA - switch: .T. = cubic interpolation to find origin point
 !          LDELTRA - switch: .T. = "elegant" algorithm to find origin point
+!          KFLDSLB1- second dimension of PSLBUF1
+!          KSLB1   - third dimension of PSLBUF1
 !----------------------trajectory variables-----------------------------
 !          PURL05  - U-component of the wind, to be interpolated.
 !          PVRL05  - V-component of the wind, to be interpolated.
@@ -149,6 +151,7 @@ USE YOMMP    , ONLY : NSLCORE
 !          PC05    - Interpolated quantity at the medium point for the
 !                    continuity equation.
 !        INPUT/OUTPUT:
+!          PSLBUF1 - semi-Lagrangian buffers for interpolations.
 !          PURL0   - U-component of the wind, to be interpolated.
 !          PVRL0   - V-component of the wind, to be interpolated.
 !          PURL    - U-component of the wind.
@@ -182,6 +185,8 @@ USE YOMMP    , ONLY : NSLCORE
 !     Modified 98-12-23 by C.Temperton: Cleaning, following LARMES2.
 !     Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
 !     Modified 99-01-11 by C.Temperton: KITER>1 option added.
+!     Modified 00-03-06 by C.Temperton: Repairs following optimization
+!                                       of 3-D semi-Lagrangian adjoint
 !     ------------------------------------------------------------------
 #endif
 
@@ -233,6 +238,8 @@ LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDCUTRA
 LOGICAL,INTENT(IN) ::  LDELTRA
+INTEGER_M,INTENT(IN) ::  KFLDSLB1
+INTEGER_M,INTENT(IN) ::  KSLB1
 REAL_B,INTENT(IN) :: PURL05(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) :: PVRL05(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) :: PURL5(KPROMA)
@@ -269,6 +276,7 @@ REAL_B,INTENT(OUT) :: PLAT5(KPROMA)
 REAL_B,INTENT(OUT) :: PC05(KPROMA)
 
 !     INPUT/OUTPUT:
+REAL_B,INTENT(INOUT) :: PSLBUF1(KASLB1,KFLDSLB1,KSLB1)
 REAL_B,INTENT(INOUT) :: PURL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) :: PURL(KPROMA)
@@ -290,7 +298,7 @@ INTEGER_M :: IWISA(4)
 INTEGER_M :: IXLAG(6)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IROT, JITER, JROF
+INTEGER_M :: IINC, IROT, JITER, JROF
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLQMHP, LLQMHW
@@ -352,11 +360,19 @@ DO JITER=KITER,1,-1
 !                   ZZUZ0,ZZVZ0,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
 
+! Compute number of updates for LARCIN2AD:
+    IF (LDCUTRA) THEN
+! 2D-cubic interpolations, 12 each :
+      IINC=24
+    ELSE
+! 2D-linear interpolations, 4 each :
+      IINC=8
+    ENDIF
     CALL LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KBUF,KSTABUF,KBUFP &
      &,IWISA,IXLAG,IROT,LDPLANE &
-     &,LLQMHW,LLQMHP &
+     &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
      &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
      &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
      &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
@@ -389,11 +405,14 @@ DO JITER=KITER,1,-1
 !                   ZZUZ0,ZZVZ0,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
 
+! Compute number of updates for LARCIN2AD:
+! 2D-cubic interpolations, 12 each :
+      IINC=12
       CALL LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
        &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
        &,KBUF,KSTABUF,KBUFP &
        &,IWISA,IXLAG,IROT,LDPLANE &
-       &,LLQMHW,LLQMHP &
+       &,IINC,KFLDSLB1,KSLB1,PSLBUF1 &
        &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
        &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
        &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &

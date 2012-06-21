@@ -110,7 +110,7 @@ FUNC_NAME(const integer4 *unit,
 	}
 #if TYPE_ID == real_8
 	{
-	  static Boolean check_it = 1;
+	  static Boolean check_it = true;
 	  if (check_it) {
 	    CMA_flpchecker(FUNC_STR, 1, filename,
 			   pbuf, pbin->filepos, &rc,

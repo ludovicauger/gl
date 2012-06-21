@@ -1,8 +1,9 @@
-SUBROUTINE MISCE
+SUBROUTINE MISCE(KSET)
 
 !**** SUBROUTINE MISCE - PERFORM A MISCELLANEOUS COLLECTION OF CHECKS
 
 !          HEIKKI JARVINEN   ECMWF          15/AUG/1995
+!          DRASKO VASILJEVIC ECMWF          21/10/1999
 
 !*    PURPOSE
 !     -------
@@ -13,7 +14,8 @@ SUBROUTINE MISCE
 !*    INTERFACE
 !     ---------
 
-!     ***CALL MISCE
+!     ***CALL MISCE(KSET)
+!     WHERE KSET  = ECSET
 
 !        MISCE IS CALLED BY SUBROUTINE DECIS
 
@@ -40,6 +42,9 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSET
+
 
 !*
 !     ------------------------------------------------------------------
@@ -49,7 +54,7 @@ IMPLICIT NONE
 
 !*          1.0   INFORM
 
-WRITE(NULOUT,'('' *** MISCELLANEOUS CHECKS '')')
+WRITE(NULOUT,'(''     MISCELLANEOUS CHECKS '')')
 !*
 !     ------------------------------------------------------------------
 
@@ -58,7 +63,7 @@ WRITE(NULOUT,'('' *** MISCELLANEOUS CHECKS '')')
 
 !*          2.1   REMOVE REDUNDANT SURFACE LEVELS FROM TEMP/PILOT
 
-CALL REDSL
+CALL REDSL(KSET)
 !*
 !     ------------------------------------------------------------------
 

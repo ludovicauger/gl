@@ -22,8 +22,8 @@
 #define GENERIC_SIZE    sizeof_dp
 #endif
 
-SUBROUTINE GENERIC_SUBNAME(log_io,&
-    &v, dim1_v, len_v, &
+SUBROUTINE GENERIC_SUBNAME &
+    &(log_io, v, dim1_v, len_v, &
     &k_vstart, local_len_v,&
     &pseudo_root)
 
@@ -39,8 +39,8 @@ GENERIC_TYPE, intent(inout) :: v(dim1_v, len_v)
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
-SUBROUTINE GENERIC_SUBNAME2(log_io,&
-       &v, dim1_v, len_v, &
+SUBROUTINE GENERIC_SUBNAME2 &
+       &(log_io, v, dim1_v, len_v, &
        &k_vstart, local_len_v,&
        &pseudo_root)
 
@@ -68,8 +68,9 @@ call INIT_COMMON(-1,'PARPROC')
 
 call MPE_BARRIER(error_code)
 
-call GENERIC_SUBNAME2(log_io,&
-       &v, dim1_v, len_v, &
+call &
+     GENERIC_SUBNAME2 &
+       &(log_io, v, dim1_v, len_v, &
        &k_vstart, local_len_v,&
        &pseudo_root)
 
@@ -77,8 +78,8 @@ END SUBROUTINE GENERIC_SUBNAME
 
 !--   Worker routine
 
-SUBROUTINE GENERIC_SUBNAME2(log_io,&
-    &v, dim1_v, len_v, &
+SUBROUTINE GENERIC_SUBNAME2 &
+    &(log_io, v, dim1_v, len_v, &
     &k_vstart, local_len_v,&
     &pseudo_root)
 
@@ -97,8 +98,7 @@ INTERFACE
 #include "optimal_msglen.h"
 END INTERFACE
 
-INTEGER_M :: datatype
-parameter (datatype = GENERIC_DTYPE)
+INTEGER_M, parameter :: datatype = GENERIC_DTYPE
 
 INTEGER_M :: nsend_blocks, nrecv_blocks
 INTEGER_M :: nsend_len, nrecv_len

@@ -1,0 +1,278 @@
+      SUBROUTINE SSSMINTK(PROF,PROF5,
+     *                    KNPF,KLENPF,PANGI,PANGA,
+     *                    KCHAN,KPROF,JPCHAN2,
+     *                    PTA,PQUP,PCLS,PCLSS,PCLT,PCLB,
+     *                    PSP,PST,PSTA,PSQ,KSAT,
+     *                    PTBCL,PTBCL5)
+C
+C**** *SSMINTK* - K OF INTERFACE BETWEEN CONTROL VARIABLE AND RTSSMIK.
+C
+C     PURPOSE.
+C     --------
+C          INTERFACE THE CONTROL VARIABLE WITH THE RT FAST MODEL
+C
+C**   INTERFACE.
+C     ----------
+C          *CALL* *SSMINT (PROF,KNPF,KLENPF,PANGL,PANGS,KSURF,*
+C    *                 KCHAN,KPROF,JPCHAN2,PRD,PTB,KSAT)    *
+C               *PROF*  -  INPUT TL OF PROFILE VECTORS 
+C               *PROF*  -  INPUT PROFILE VECTORS (CONTROL VARIABLE)
+C                          DIMENSION (*KLENPF,KNPF*)
+C                    EACH VECTOR:
+C                    1-JPNXQ: LN(SPECIFIC HUMIDITY IN G/G) AT THE JPNXQ
+C                            LOWEST STD PRESS LEVELS
+C                    JPNXQ+1: SURFACE WIND SPEED (10 M)
+C                    JPNXQ+2: LIQUID WATER PATH (KG/M2)
+C
+C               *PTA* - TEMPERATURE PROFILE *K*
+C               *PQUP*- SPECIFIC HUMIDITY IN G/G FOR THE UPPER LEVELS
+C                       (LEVEL 1 TO JPNXQ-1) AT STD PRESS LEVELS
+C               *PCLS* - CLOUD LIQUID WATER STRUCTURE (NORMALIZED)
+C                        AT STD PRESS LEVELS
+C               *PCLSS* - CLOUD LIQUID WATER STRUCTURE (NORMALIZED)
+C                         AT THE SURFACE
+C               *PCLT* - CLOUD TOP PRESSURE *MB*
+C               *PCLB* - CLOUD BOTTOM PRESSURE *MB*
+C               *PSP* - SURFACE PRESSURE *MB*
+C               *PST* - SURFACE SKIN TEMPERATURE IN *K*
+C               *PSTA* - SURFACE ATMOSPHERIC TEMPERATURE IN *K*
+C               *PSQ* - SPECIFIC HUMIDITY IN G/G AT SURFACE LEVEL
+C
+C               *KNPF*  -  INPUT NUMBER OF PROFILE VECTORS
+C               *KLENPF* - INPUT LENGTH OF EACH PROFILE VECTOR
+C               *PANGI* -  INPUT SATELLITE NADIR ANGLES (*KNPF*)
+C               *PANGA* -  INPUT SATELLITE AZIMUTH ANGLES (*KNPF*)
+C               *KCHAN* -  INPUT ARRAY OF CHANNEL INDICES (*JPCHAN2*)
+C               *KPROF* -  INPUT ARRAY OF PROFILE INDICES (*JPCHAN2*)
+C               *JPCHAN2* - INPUT NUMBER OF RADIANCES 
+C               *KSAT* -   INPUT SATELLITE INDEX
+C
+C               *PTBCL*  -   OUTPUT ARRAY OF TL OF BRIGHTNESS TEMPS (JPCHAN2)
+C               *PTBCL5*  -  OUTPUT ARRAY OF BRIGHTNESS TEMPS IN K (JPCHAN2)
+C
+C     EXTERNALS.
+C     ----------
+C          *RTSSMI*
+C
+C     REFERENCE.
+C     ----------
+C
+C     AUTHOR.
+C     -------
+C          L.PHALIPPOU      *ECMWF*        25/04/95
+C
+      USE YOMCHAN
+      IMPLICIT NONE
+C
+#include "Scparam.h"
+#include "dimens.h"
+#include "level.h"
+#include "Sprfcon.h"
+C
+C Inputs
+      INTEGER KLENPF,KNPF,JPCHAN2
+C      
+      REAL PROF5(KLENPF,KNPF)
+      REAL PROF(KLENPF,JPCHAN2)
+      REAL PANGI(KNPF),PANGA(KNPF)
+      REAL PTA(JPLEV,KNPF), PQUP(JPLEV-JPNXQ,KNPF)
+      REAL PCLS(JPLEV,KNPF), PCLSS(KNPF), PCLT(KNPF), PCLB(KNPF)
+      REAL PSP(KNPF),PST(KNPF),PSTA(KNPF),PSQ(KNPF)
+C      
+      INTEGER KCHAN(JPCHAN2),KPROF(JPCHAN2),KSAT
+C
+C Outputs      
+      REAL PTBCL(JPCHAN2),PTBCL5(JPCHAN2)
+C
+C Local
+      REAL ZANGA(JPPF),ZANGS(JPPF)
+      INTEGER ICLD(JPPF),ISURF(JPPF)
+      INTEGER ILAPF,INAV,INSAV,INSSV,INCV
+      INTEGER J,JK,JS,IQOFF
+C      
+      REAL ZAV(JPLAPF,JPNAV,JPCHPF), ZSAV(JPNSAV,JPCHPF)
+      REAL ZSSV(JPNSSV,JPCHPF), ZCV(JPNCV,JPCHPF)
+C
+      REAL ZRD(JPCHPF), ZTB(JPCHPF), ZRDOV(JPCHPF,JPLEV)
+      REAL ZRDO(JPCHPF), ZRDCL(JPCHPF)
+      REAL ZTAU(JPCHPF,JPLEV), ZTAUS(JPCHPF)
+      REAL ZRDUP(JPCHPF), ZRDDN(JPCHPF)
+      REAL ZEMSEA(JPCHPF), ZRDSC(JPCHPF)
+C
+      REAL ZAV5(JPLAPF,JPNAV,JPPF), ZSAV5(JPNSAV,JPPF)
+      REAL ZSSV5(JPNSSV,JPPF), ZCV5(JPNCV,JPPF)
+C
+      REAL ZRD5(JPCHPF), ZTB5(JPCHPF), ZRDOV5(JPCHPF,JPLEV)
+      REAL ZRDO5(JPCHPF), ZRDCL5(JPCHPF)
+      REAL ZTAU5(JPCHPF,JPLEV), ZTAUS5(JPCHPF)
+      REAL ZRDUP5(JPCHPF), ZRDDN5(JPCHPF)
+      REAL ZEMSEA5(JPCHPF), ZRDSC5(JPCHPF)
+C
+      INTEGER ILEN
+C...................................................................
+C
+      DO 10 J=1,KNPF
+           ZANGA(J)=0.
+           ZANGS(J)=0.
+           ICLD(J)=0
+           ISURF(J)=0
+ 10   CONTINUE
+C
+      ILAPF=JPLAPF
+      INAV=JPNAV
+      INSAV=JPNSAV
+      INSSV=JPNSSV
+      INCV=JPNCV
+C
+C CLEAR K LOCAL VARIABLES
+C
+      ILEN=JPLAPF*JPNAV*JPCHPF
+      CALL SACLEAR(ZAV,ILEN)
+C      
+      ILEN=JPNSAV*JPCHPF
+      CALL SACLEAR(ZSAV,ILEN)
+C      
+      ILEN=JPNSSV*JPCHPF
+      CALL SACLEAR(ZSSV,ILEN)
+C      
+      ILEN=JPNCV*JPCHPF
+      CALL SACLEAR(ZCV,ILEN)
+C      
+      ILEN=JPCHPF*JPLEV
+      CALL SACLEAR(ZRDOV,ILEN)
+      CALL SACLEAR(ZTAU,ILEN)
+C      
+      ILEN=JPCHPF
+      CALL SACLEAR(ZRD,ILEN)
+      CALL SACLEAR(ZTB,ILEN)
+      CALL SACLEAR(ZRDO,ILEN)
+      CALL SACLEAR(ZTAUS,ILEN)
+      CALL SACLEAR(ZRDUP,ILEN)
+      CALL SACLEAR(ZRDDN,ILEN)
+      CALL SACLEAR(ZEMSEA,ILEN)
+      CALL SACLEAR(ZRDSC,ILEN)
+C      
+      ILEN=JPCHPF
+      CALL SACLEAR(ZRDCL,ILEN)
+C      
+C     SET THE ATMOSPHERIC PROFILE
+      IQOFF=JPLEV-JPNXQ
+      DO 140 JK=1,KNPF
+           DO 120 J=1,ILAPF
+                ZAV5(J,1,JK)=PTA(J,JK)
+                ZAV5(J,3,JK)=0.
+                ZAV5(J,4,JK)=0.
+                IF (XPRES(J).LE.PCLB(JK).AND.XPRES(J).GE.PCLT(JK))
+     *            ZAV5(J,4,JK)=PCLS(J,JK)*PROF5(JPNXQ+2,JK)
+ 120        CONTINUE
+           DO 130 J=1,JPNXQ
+                ZAV5(J+IQOFF,2,JK)=EXP(PROF5(J,JK))
+ 130        CONTINUE
+           DO 131 J=1,IQOFF
+                ZAV5(J,2,JK)=PQUP(J,JK)
+ 131        CONTINUE
+ 140   CONTINUE
+C 
+C SET THE SURFACE VARIABLES
+      DO 150 JK=1,KNPF
+           ZSAV5(1,JK)=PSP(JK)
+           ZSAV5(2,JK)=PROF5(JPNXQ+1,JK)
+           ZSAV5(3,JK)=0.
+           ZSAV5(4,JK)=PSTA(JK)
+           ZSAV5(5,JK)=PSQ(JK)
+           ZSAV5(6,JK)=0.
+           ZSAV5(7,JK)=PCLSS(JK)*PROF5(JPNXQ+2,JK)
+C           
+           ZSSV5(1,JK)=PST(JK)
+           ZSSV5(2,JK)=0.
+           ZSSV5(3,JK)=0.
+           ZSSV5(4,JK)=0.
+           ZSSV5(5,JK)=0.
+           ZSSV5(6,JK)=1.
+C           
+           ZCV5(1,JK)=0.
+           ZCV5(2,JK)=PCLT(JK)
+           ZCV5(3,JK)=PCLB(JK)
+           ZCV5(4,JK)=0.
+ 150    CONTINUE
+C
+      CALL SRTSSMIK(KNPF,ILAPF,INAV,INSAV,INSSV,INCV,
+     *              XPRES,PANGI,PANGA,ZANGS,ZANGA,ICLD,ISURF,
+     *              KSAT,JPCHAN2,KCHAN,KPROF,
+     *              ZAV,ZSAV,ZSSV,ZCV,
+     *              ZRD,ZTB,ZRDOV,ZRDO,ZRDCL,PTBCL,
+     *              ZTAU,ZTAUS,
+     *              ZEMSEA,ZRDUP,ZRDDN,ZRDSC,
+     *
+     *              ZAV5,ZSAV5,ZSSV5,ZCV5,
+     *              ZRD5,ZTB5,ZRDOV5,ZRDO5,ZRDCL5,PTBCL5,
+     *              ZTAU5,ZTAUS5,
+     *              ZEMSEA5,ZRDUP5,ZRDDN5,ZRDSC5)
+C     
+C SET THE SURFACE VARIABLES
+      DO 50 JK=1,NCHAN
+           JS=KPROF(JK)
+           ZSAV(1,JK)=0.
+           PROF(JPNXQ+1,JK)=PROF(JPNXQ+1,JK)+ZSAV(2,JK)
+           ZSAV(2,JK)=0.
+           ZSAV(3,JK)=0.
+           ZSAV(4,JK)=0.
+           ZSAV(5,JK)=0.
+           ZSAV(6,JK)=0.
+           PROF(JPNXQ+2,JK)=PROF(JPNXQ+2,JK)+PCLSS(JS)*ZSAV(7,JK)
+           ZSAV(7,JK)=0.
+C           
+           ZSSV(1,JK)=0.
+           ZSSV(2,JK)=0.
+           ZSSV(3,JK)=0.
+           ZSSV(4,JK)=0.
+           ZSSV(5,JK)=0.
+           ZSSV(6,JK)=0.
+C           
+           ZCV(1,JK)=0.
+           ZCV(2,JK)=0.
+           ZCV(3,JK)=0.
+           ZCV(4,JK)=0.
+50    CONTINUE
+C
+C     SET THE ATMOSPHERIC PROFILE
+      IQOFF=JPLEV-JPNXQ
+      DO 40 JK=1,NCHAN
+        JS=KPROF(JK)
+        DO 20 J=1,ILAPF
+          IF (XPRES(J).LE.PCLB(JS).AND.XPRES(J).GE.PCLT(JS))
+     *      PROF(JPNXQ+2,JK)=PROF(JPNXQ+2,JK)+PCLS(J,JS)*ZAV(J,4,JK)
+            ZAV(J,4,JK)=0.
+ 20     CONTINUE
+        DO 30 J=1,JPNXQ
+          PROF(J,JK)=PROF(J,JK)+EXP(PROF5(J,JS))*ZAV(J+IQOFF,2,JK)
+          ZAV(J+IQOFF,2,JK)=0.
+ 30     CONTINUE
+           DO 31 J=1,IQOFF
+                ZAV(J,2,JK)=0.
+ 31        CONTINUE
+ 40   CONTINUE
+C 
+C
+C      
+C
+c      WRITE (6,1000) 'ZTAUS5',ZTAUS5
+c      WRITE (6,1000) 'ZTAUS',ZTAUS
+c      WRITE (6,1000) 'ZEMIV5',ZEMIV5
+c      WRITE (6,1000) 'ZEMIV',ZEMIV
+c      WRITE (6,1000) 'ZEMIH5',ZEMIH5
+c      WRITE (6,1000) 'ZEMIH',ZEMIH
+c      WRITE (6,1000) 'ZRDUP5',ZRDUP5
+c      WRITE (6,1000) 'ZRDUP',ZRDUP
+c      WRITE (6,1000) 'ZRDDN5',ZRDDN5
+c      WRITE (6,1000) 'ZRDDN',ZRDDN
+c      WRITE (6,1000) 'ZRDSCV5',ZRDSCV5
+c      WRITE (6,1000) 'ZRDSCV',ZRDSCV
+c      WRITE (6,1000) 'ZRDSCH5',ZRDSCH5
+c      WRITE (6,1000) 'ZRDSCH',ZRDSCH
+1000  FORMAT (A10,4E16.7)      
+      RETURN
+      END
+
+
+

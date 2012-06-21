@@ -51,6 +51,7 @@ SUBROUTINE SUMPLATF(KDGSA,KDGL,KPROCA,KMYSETA,&
 !     Modifications.
 !     --------------
 !        Original : 02-02-02 From SUMPLAT
+!        00-05-26 : C. Fischer - activate suemplatb for LAM is ok
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"

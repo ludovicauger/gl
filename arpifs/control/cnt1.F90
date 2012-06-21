@@ -112,12 +112,12 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-!*       6.    Compress the CMA file and write it out (LSCREEN)
-!              ------------------------------------------------
+!*       6.    Compress the CMA file and write it out (LSCREEN); REDUNDANT
+!              -----------------------------------------------------------
 
-IF(LSCREEN) THEN
-  CALL COMPRES
-ENDIF
+!IF(LSCREEN) THEN
+!  CALL COMPRES
+!ENDIF
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------

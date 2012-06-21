@@ -82,8 +82,14 @@ i_start_time = i_hour * 10000 + i_min * 100 + i_sec
 i_start_date = i_yyyy * 10000 + i_mm  * 100 + i_day
 
 !--   Supply some parameters for OBSORT
+write(nout,'(''POSTPROC_MPP_MAKECMA: Variable i_start_date is '',i10)') &
+ & i_start_date
 CALL setparam_obsort(NOUT,'TIME_INIT_YYYYMMDD',i_start_date,iret)
+
+write(nout,'(''POSTPROC_MPP_MAKECMA: Variable i_start_time is '',i10)') &
+ & i_start_time
 CALL setparam_obsort(NOUT,'TIME_INIT_HHMMSS',i_start_time,iret)
+
 if (NOSORTSL > 1) then
   CALL setparam_obsort(NOUT,'NUM_TIME_SLOTS',NOSORTSL,iret)
   i_time_delta = (NTFMAR - NTBMAR)/(NOSORTSL-1)
@@ -91,6 +97,9 @@ else
   CALL setparam_obsort(NOUT,'NUM_TIME_SLOTS',1,iret)
   i_time_delta = (NTFMAR - NTBMAR)
 endif
+
+write(nout,'(''POSTPROC_MPP_MAKECMA: Variable i_time_delta is '',i10)') &
+ & i_time_delta
 CALL setparam_obsort(NOUT,'TIME_DELTA_4DVAR',i_time_delta,iret)
 CALL setparam_obsort(NOUT,'TIMERANGE_CHECK',.TRUE.,iret)
 
@@ -121,7 +130,12 @@ CALL setparam_obsort(NOUT,'CLUSTER_TOL',10000,iret)
 
 CALL setparam_obsort(NOUT,'TIMECLUSTER_CHECK',.FALSE.,iret)
 
+write(nout,'(''POSTPROC_MPP_MAKECMA: Variable NTBMAR is '',i10)') &
+ & NTBMAR
 CALL setparam_obsort(NOUT,'BACKWARD_TIME', NTBMAR, iret)
+
+write(nout,'(''POSTPROC_MPP_MAKECMA: Variable NTFMAR is '',i10)') &
+ & NTFMAR
 CALL setparam_obsort(NOUT,'FORWARD_TIME', NTFMAR, iret)
 
 CALL setparam_obsort(NOUT,'INCREMENTAL_RUN', LINCREM, iret)

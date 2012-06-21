@@ -129,3 +129,6 @@ cma_get_concat.o: cma_get_concat.c $(IOASSIGN_DIR)/iostuff.h cmaio.h $(PCMA_DIR)
 cma_get_concat_byname.o: cma_get_concat_byname.c $(IOASSIGN_DIR)/iostuff.h cmaio.h $(PCMA_DIR)/pcma_extern.h
 cma_flpcheck.o: cma_flpcheck.c $(IOASSIGN_DIR)/iostuff.h cmaio.h $(PCMA_DIR)/pcma_extern.h
 
+clean:
+	-rm -f *.o
+	-rm -f *.a

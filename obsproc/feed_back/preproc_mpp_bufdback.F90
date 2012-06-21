@@ -9,7 +9,7 @@ USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
 USE YOMIOD   , ONLY : NOUT,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
 USE YOMGLP   , ONLY : LINCREM  ,LCANARI  ,NANDAT   ,NANTIM   ,&
             &NTBMAR   ,NTFMAR   ,NO6HTSL  ,NOBF
-USE COMRUN   , ONLY : LCOLLECT ,LSPREAD, LVMATCHUP ,LECMAFINT
+USE COMRUN   , ONLY : LCOLLECT ,LSPREAD, LVMATCHUP ,LECMAFINT, LMATCHUP
 USE COMBUFR  , ONLY : NMXGIBUL ,NMXBR
 USE PARCMA   , ONLY : JPXTSL
 USE YOMCMA   , ONLY : NMXGRCML ,NMXCRL
@@ -273,9 +273,12 @@ NMXCRL = info(8)
 
 WRITE(NOUT,'('' MAX. CMA-REPORT LEN (NMXCRL) : '',i12)')NMXCRL
 
+if (LMATCHUP) then
 !--   Get information about CCMA-file (only to be used internally by the MATCHUP)
-CALL getinfo_obsort(NOUT,info, size(info),iret,cmafile=CL_CCMAfile)
-!--   Optional part:
+  CALL getinfo_obsort(NOUT,info, size(info),iret,cmafile=CL_CCMAfile)
+else
+  info(5) = -1 ! Not applicable
+endif
 
 WRITE(NOUT,'(''0PREPROC_MPP_BUFDBACK:'')')
 

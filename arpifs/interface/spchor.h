@@ -6,10 +6,11 @@ SUBROUTINE SPCHOR(CDCONF,KM,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
 USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-	    &NUMP     ,LGPQ   ,LGPO3 
+            &NUMP     ,LSPQ    ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,RDIO3  ,&
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LMESSP   ,LFULLIMP
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
+            &RDIO3    ,&
             &RDISV    ,RDISP    ,RCORDIT  ,RDHU     ,TDT      ,&
             &FLCCRI   ,RFREIN   ,LFREIN
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,&
@@ -89,7 +90,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !        M. Tolstykh 96-10-14: Fourier space horizontal diffusion
 !        L. Isaksen 96-12-12: Merged with message passing version.
 !                             Renamed and recoded. Based on J. Latour version
-
+!        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
 
 !     ------------------------------------------------------------------
 #endif

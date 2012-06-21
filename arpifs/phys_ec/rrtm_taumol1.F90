@@ -30,6 +30,7 @@
 !         - suppressing some equivalencing                                    *
 !                                                                             *
 !      D Salmond    9907   ECMWF      Speed-up modifications                  *
+!      D Salmond    000515 ECMWF      Speed-up modifications                  *
 !******************************************************************************
 !     TAUMOL                                                                  *
 !                                                                             *
@@ -128,6 +129,12 @@ SUBROUTINE RRTM_TAUMOL1 (KLEV)
 !     Revised by Michael J. Iacono, Atmospheric & Environmental Research.
 
 !     BAND 1:  10-250 cm-1 (low - H2O; high - H2O)
+ 
+! Modifications
+!
+!     D Salmond   2000-05-15 speed-up
+!     JJMorcrette 2000-05-17 speed-up
+
 
 #include "tsmbkind.h"
 
@@ -166,18 +173,21 @@ INTEGER_M :: IG, LAY
 !     Compute the optical depth by interpolating in ln(pressure) and 
 !     temperature.  Below LAYTROP, the water vapor self-continuum 
 !     is interpolated (in temperature) separately.  
+
 DO LAY = 1, LAYTROP
   IND0(LAY) = ((JP(LAY)-1)*5+(JT(LAY)-1))*NSPA(1) + 1
   IND1(LAY) = (JP(LAY)*5+(JT1(LAY)-1))*NSPA(1) + 1
   INDS(LAY) = INDSELF(LAY)
 ENDDO
-DO LAY = 1, LAYTROP
-  DO IG = 1, NG1
+
+DO IG = 1, NG1
+  DO LAY = 1, LAYTROP
+!-- DS_000515  
     TAU (IG,LAY) = COLH2O(LAY) *&
      &(FAC00(LAY) * ABSA(IND0(LAY)  ,IG) +&
-     &FAC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
-     &FAC01(LAY) * ABSA(IND1(LAY)  ,IG) + &
-     &FAC11(LAY) * ABSA(IND1(LAY)+1,IG) +&
+     & FAC10(LAY) * ABSA(IND0(LAY)+1,IG) +&
+     & FAC01(LAY) * ABSA(IND1(LAY)  ,IG) +&
+     & FAC11(LAY) * ABSA(IND1(LAY)+1,IG) +&
      &SELFFAC(LAY) * (SELFREF(INDS(LAY),IG) + &
      &SELFFRAC(LAY) *&
      &(SELFREF(INDS(LAY)+1,IG) - SELFREF(INDS(LAY),IG)))&
@@ -191,13 +201,16 @@ DO LAY = LAYTROP+1, KLEV
   IND0(LAY) = ((JP(LAY)-13)*5+(JT(LAY)-1))*NSPB(1) + 1
   IND1(LAY) = ((JP(LAY)-12)*5+(JT1(LAY)-1))*NSPB(1) + 1
 ENDDO
-DO LAY = LAYTROP+1, KLEV
-  DO IG = 1, NG1
+
+!-- JJM000517
+DO IG = 1, NG1
+  DO LAY = LAYTROP+1, KLEV
+!-- JJM000517
     TAU (IG,LAY) = COLH2O(LAY) *&
      &(FAC00(LAY) * ABSB(IND0(LAY)  ,IG) +&
-     &FAC10(LAY) * ABSB(IND0(LAY)+1,IG) +&
-     &FAC01(LAY) * ABSB(IND1(LAY)  ,IG) + &
-     &FAC11(LAY) * ABSB(IND1(LAY)+1,IG)&
+     & FAC10(LAY) * ABSB(IND0(LAY)+1,IG) +&
+     & FAC01(LAY) * ABSB(IND1(LAY)  ,IG) +&
+     & FAC11(LAY) * ABSB(IND1(LAY)+1,IG)&
      &+ FORFAC(LAY) * FORREF(IG) ) &
      &+ TAUAERL(LAY,1)
     PFRAC(IG,LAY) = FRACREFB(IG)

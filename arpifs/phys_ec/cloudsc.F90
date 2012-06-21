@@ -3,7 +3,7 @@ SUBROUTINE CLOUDSC &
 !---input
     &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
      &PTSPHY,&
-     &PT,       PQ,       PTENT,    PTENQ,&
+     &PTORIG, PQORIG, PT, PQ, PTENT, PTENQ,&
      &PDTDIAB,  PHRSW,    PHRLW,&
      &PU,       PV,       PTENU,    PTENV,&
      &PVERVEL,  PAP,      PAPH,     PGEO,&
@@ -123,6 +123,7 @@ REAL_B ::     PT(KLON,KLEV),          PQ(KLON,KLEV),&
          &PU(KLON,KLEV),          PV(KLON,KLEV),&
          &PTENU(KLON,KLEV),       PTENV(KLON,KLEV),&
          &PVERVEL(KLON,KLEV)
+REAL_B ::     PTORIG(KLON,KLEV), PQORIG(KLON,KLEV)
 REAL_B ::     PDTDIAB(KLON,KLEV),PHRSW(KLON,KLEV),       PHRLW(KLON,KLEV)
 REAL_B ::     PLU(KLON,KLEV),         PLUDE(KLON,KLEV),&
          &PMFU(KLON,KLEV),        PMFD(KLON,KLEV)
@@ -139,6 +140,7 @@ REAL_B ::     PL(KLON,KLEV),        PA(KLON,KLEV),&
          &PTENL(KLON,KLEV),     PTENA(KLON,KLEV),&
          &PTENI(KLON,KLEV),&
          &PLIOLD(KLON,KLEV),    PLINEW(KLON,KLEV)
+         
 
 !---diagnostic output
 REAL_B ::     pcovptot(klon)
@@ -751,9 +753,9 @@ DO JK=1,KLEV
      &-ZLEVAP(JL,JK)-ZLEROS(JL,JK))
     ZQOLD(JL)=ZQP1(JL,JK)
     ZTOLD(JL)=ZTP1(JL,JK)
-    ZQMDL(JL)=ZQP1(JL,JK)-ZZDL
-    ZQP1(JL,JK)=ZQP1(JL,JK)-ZZDL
-    ZTP1(JL,JK)=ZTP1(JL,JK)+FOELDCPM(ZTP1(JL,JK))*ZZDL
+    ZQMDL(JL)=PQORIG(JL,JK)-ZZDL
+    ZQP1(JL,JK)=PQORIG(JL,JK)-ZZDL
+    ZTP1(JL,JK)=PTORIG(JL,JK)+FOELDCPM(ZTP1(JL,JK))*ZZDL
     ZPP(JL)=PAP(JL,JK)
     LLFLAG(JL)=.TRUE.
   ENDDO
@@ -764,7 +766,7 @@ DO JK=1,KLEV
    &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,     &
    &IK,&
    &ZPP,      ZTP1,       ZQP1,       LLFLAG,   ICALL)
-
+  
   DO JL=KIDIA,KFDIA
     ZZDQAD=MAX(ZQMDL(JL)-ZQP1(JL,JK),_ZERO_)
     ZQP1(JL,JK)=ZQOLD(JL)

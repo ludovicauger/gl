@@ -19,8 +19,8 @@
 #define GENERIC_SUBNAME2 dp_global2
 #endif
 
-SUBROUTINE GENERIC_SUBNAME(&
-    &operation, log_io, &
+SUBROUTINE GENERIC_SUBNAME &
+    &(operation, log_io, &
     &v, len_v,&
     &pseudo_root)
 
@@ -38,8 +38,8 @@ INTEGER_M,       intent(in)     :: pseudo_root
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
-SUBROUTINE GENERIC_SUBNAME2(&
-       &operation, log_io, &
+SUBROUTINE GENERIC_SUBNAME2 &
+       &(operation, log_io, &
        &v, len_v,&
        &pseudo_root)
 #include "tsmbkind.h"
@@ -64,8 +64,9 @@ call INIT_COMMON(-1,'PARPROC')
 !     become part of the worker routine time.
 call MPE_BARRIER(error_code)
 
-call GENERIC_SUBNAME2(&
-    &operation, log_io, &
+call &
+     GENERIC_SUBNAME2 &
+    &(operation, log_io, &
     &v, len_v,&
     &pseudo_root)
 
@@ -73,8 +74,8 @@ END SUBROUTINE GENERIC_SUBNAME
 
 !--   Worker routine
 
-SUBROUTINE GENERIC_SUBNAME2(&
-    &operation, log_io, &
+SUBROUTINE GENERIC_SUBNAME2 &
+    &(operation, log_io, &
     &v, len_v,&
     &pseudo_root)
 

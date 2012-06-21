@@ -3,6 +3,8 @@ MODULE YOMANEB
 
 #include "tsmbkind.h"
 
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+
 IMPLICIT NONE
 
 SAVE
@@ -11,9 +13,7 @@ SAVE
 
 !*    Buffer for gridpoint workfile for analysis and new forecast errors
 
-! NLENANEB              : length of buffer
-! ANEBUF(NLENANEB)      : buffer
-! NSTAANEB(NDGSA:NDGEN) : start adresses for packets within buffer
+! ANEBUF                : buffer
 ! NANEBU                : locates u errors in buffer
 ! NANEBV                : locates v errors in buffer
 ! NANEBZ                : locates geopotential errors in buffer
@@ -33,7 +33,6 @@ SAVE
 ! NANERADS              : number of analysis error radiances
 ! NANERADL              : list of analysis error radiances channels
 
-INTEGER_M :: NLENANEB
 INTEGER_M :: NANEBU
 INTEGER_M :: NANEBV
 INTEGER_M :: NANEBZ
@@ -52,8 +51,7 @@ INTEGER_M :: NANEBSP
 INTEGER_M :: NANEVARS
 INTEGER_M :: NANERADS
 
-REAL_B,ALLOCATABLE:: ANEBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAANEB(:)
+TYPE(gridpoint_buffer) :: ANEBUF
 INTEGER_M,ALLOCATABLE:: NANERADL(:)
 
 !     ------------------------------------------------------------------

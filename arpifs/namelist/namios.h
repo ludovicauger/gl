@@ -1,14 +1,11 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMIOS/LTRACEIO,NBLFOU,&
-               &CIOLPOL, CIOFOU1, CIOTMDT, CIOGPUA, CIOGAUX,&
-               &CIOFOU15,CIODTND, CIOGPP,  CIOGP5,&
-               &CIOCFU,  CIOXFU,  CIODDHRF,CIOSPEC, CIOSPBUF,&
-               &CIOHOU,  CIOSPH,  CIOPIN,  CIOGUARF,CFRCF,&
+NAMELIST/NAMIOS/&
+               &CIODDHRF,&
+               &CIOGUARF,CFRCF,&
                &CIOSPRF, CIOTMRF, CIOSURF, CIOFURF, CIOXURF,&
-               &CIOSSU,  CIOSCF,  CIOSXF,  CIOSUA,&
                &NPCKFT9, NEXPBGP, NPCKFGP,&
                &NPCKFGP5,NEXPBGP5,NPCKFCF, NEXPBCF,&
-               &NPCKFXF, NEXPBXF, NIOBFIT, NIOBFDT, NIOBFIT5,&
+               &NPCKFXF, NEXPBXF, &
                &NPCKFGX, NEXPBGX, NPCKFGU, NEXPBGU
 
 !     ------------------------------------------------------------------

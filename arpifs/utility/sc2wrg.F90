@@ -1,6 +1,4 @@
-SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
-                  &PGPBUF,KBLEN,KSTAGPB,KJUMP,LDIO,&
-                  &KSTA,KEND,KPACK,KEXPB,PGP)
+SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 #ifdef DOC
 
 !**** *SC2WRG* - Write out gridpoint array to work file
@@ -13,21 +11,13 @@ SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
 !     ----------
 !        *CALL* *SC2WRG(...)*
 
-!        Explicit arguments :  KPROMA -  dimensioning         (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KFIELDS - number of fields     (input)
-!                              KIOGP- I/O unit for workfile   (input)
-!                              KDGSA   - "first" latitude     (input)
-!                              PGPBUF - grid-point buffer     (output)
-!                              KBLEN  - length of PGPBUF      (input)
-!                              KSTAGPB - start address in buf.(input)
+!        Explicit arguments :  
+!        --------------------  PGPBUF - grid-point buffer     (output)
+!                              KPCT   - packet number         (input)
 !                              KJUMP - points to first column 
 !                                    processed by this call   (input)
 !                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
-!                              KPACK   - packing factor       (input)
-!                              KEXPB - exp. bits fro packing  (input)
-!                              LDIO    - .TRUE. if IO scheme  (input)
 !                              PGP     - input array         (input)
 
 !        Implicit arguments :  None
@@ -57,23 +47,23 @@ SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA
+USE YOMDIM   , ONLY : NPROMA, NDGSA
+USE YOMLUN   , ONLY : NULERR
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,KJUMP
-REAL_B   ,INTENT(OUT) :: PGPBUF(:)
-INTEGER_M,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
-LOGICAL,INTENT(IN)  :: LDIO
-REAL_B   ,INTENT(IN)  :: PGP(KPROMA,KFIELDS)
+INTEGER_M               ,INTENT(IN)    :: KPCT,KJUMP,KSTA,KEND
+TYPE(GRIDPOINT_BUFFER)  ,INTENT(INOUT) :: PGPBUF
+REAL_B   ,INTENT(IN)  :: PGP(NPROMA,PGPBUF%IFIELDS)
+
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZGPB(((KPROMA*KFIELDS-1)/512+1)*512)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENP, ILENR, ILENRP,&
-             &IPCKUNIT, IREC, ISTA, IWORDS, IZGPB, JF
+INTEGER_M :: IBLOCKS, IJUMP, &
+             &IPCKUNIT,  ISTA, IWORDS,  JF, ISTAGPB, II, J
 
 
 INTERFACE
@@ -85,55 +75,60 @@ END INTERFACE
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
 !              --------------------------
 
+IF( .NOT. ASSOCIATED (PGPBUF%GPBUF)) THEN
+  WRITE(NULERR,*)'SC2WRG:GRID-POINT BUFFER NOT ALLOCATED',PGPBUF%CLNAME
+  CALL ABOR1('SC2WRG:GRID-POINT BUFFER NOT ALLOCATED')
+ENDIF
+
 !*       1.1       CALCULATE LENGTHS
 
-IWORDS=KEND-KSTA+1
+ISTAGPB = PGPBUF%ISTA(KPCT)
+IWORDS  = KEND-KSTA+1
 
-!*       1.2       WRITE OUT BUFFER
-
-IF(LDIO) THEN
-  ILEN=KPROMA*KFIELDS
-  IZGPB=LOC(ZGPB)
-  ILENR=((ILEN-1)/512+1)*512
-  ISTA=1
-  DO JF=1,KFIELDS
-    CALL FILLB(IWORDS,PGP(KSTA,JF),ZGPB,ILENR,ISTA,KPACK,KEXPB)
-  ENDDO
-  ILENP=ISTA-1
-  ILENRP=((ILENP-1)/512+1)*512
-  IREC=KPCT-KDGSA+1
-  CALL MIOWRITE(KIOGP,IREC,ILENRP,IZGPB,'WAIT')
 
 !*       1.3       COPY TO GRIDPOINT BUFFER
 
+IJUMP = KJUMP-1
+IF (PGPBUF%IPACK == 1) THEN
+  ISTA = ISTAGPB+1+IJUMP*PGPBUF%IFIELDS
 ELSE
-  IJUMP=KJUMP-1
-  IF (KPACK == 1) THEN
-    ISTA=KSTAGPB+1+IJUMP*KFIELDS
-  ELSE
 
 !  It is assumed that GT9BUF data always is read/written in
 !  NPROMA chunks (except for the last potentially smaller chunk).
 !  Restrictions are necessary because reading/writing of packed
 !  data has to start on a word boundary.
 
-    IBLOCKS=IJUMP/NPROMA
-    IF (IBLOCKS*NPROMA /= IJUMP)&
-     &CALL ABOR1('SC2WRG: INCONSISTENT WRITING OF PACKED DATA')
-    IPCKUNIT = (NPROMA+KPACK-1)/KPACK
-    ISTA = KSTAGPB+1+IPCKUNIT*IBLOCKS*KFIELDS
-  ENDIF
+  IBLOCKS = IJUMP/NPROMA
+  IF (IBLOCKS*NPROMA /= IJUMP)&
+   &CALL ABOR1('SC2WRG: INCONSISTENT WRITING OF PACKED DATA')
+  IPCKUNIT = (NPROMA+PGPBUF%IPACK-1)/PGPBUF%IPACK
+  ISTA = ISTAGPB+1+IPCKUNIT*IBLOCKS*PGPBUF%IFIELDS
+ENDIF
 
-  DO JF=1,KFIELDS
-    CALL FILLB(IWORDS,PGP(KSTA,JF),PGPBUF,KBLEN,ISTA,KPACK,KEXPB)
+IF(PGPBUF%IPACK == 1) THEN
+  II = ISTA
+  DO JF=1,PGPBUF%IFIELDS
+    DO J=1,IWORDS
+      PGPBUF%GPBUF(II) = PGP(KSTA+J-1,JF)
+      II = II+1
+    ENDDO
+  ENDDO
+  ISTA = II
+ELSE
+  DO JF=1,PGPBUF%IFIELDS
+    CALL FILLB(IWORDS,PGP(KSTA,JF),PGPBUF%GPBUF,PGPBUF%IBLEN,ISTA, &
+     & PGPBUF%IPACK,PGPBUF%IEXPB)
   ENDDO
 ENDIF
+
+IF(ISTA > PGPBUF%IBLEN+1) then
+  WRITE(NULERR,*)PGPBUF%CLNAME, ISTA,PGPBUF%IBLEN
+  CALL ABOR1('SC2WRG:GRID-POINT BUFFER TOO SMALL')
+ENDIF
+
+PGPBUF%LFILLED = .TRUE.
 
 !     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE SC2WRG
-
-
-
-

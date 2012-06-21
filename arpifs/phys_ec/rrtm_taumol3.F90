@@ -3,6 +3,11 @@ SUBROUTINE RRTM_TAUMOL3 (KLEV)
 
 !     BAND 3:  500-630 cm-1 (low - H2O,CO2; high - H2O,CO2)
 
+! Modifications
+!
+!     D Salmond 2000-05-15 speed-up
+
+
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY  ,JPBAND ,JPGPT  ,JPXSEC ,NG3   ,NGS2
@@ -91,41 +96,45 @@ DO LAY = 1, LAYTROP
   IJS(LAY)=JS
 
 ENDDO
-DO LAY = 1, LAYTROP
 
-  FS=ZFS(LAY)
-  JS=IJS(LAY)
+!-- DS_000515
+DO IG = 1, NG3
+  DO LAY = 1, LAYTROP
+!-- DS_000515
+
+    FS=ZFS(LAY)
+    JS=IJS(LAY)
 
 !---jjm
-  FAC000 = (_ONE_ - FS) * FAC00(LAY)
-  FAC010 = (_ONE_ - FS) * FAC10(LAY)
-  FAC100 = FS * FAC00(LAY)
-  FAC110 = FS * FAC10(LAY)
-  FAC001 = (_ONE_ - FS) * FAC01(LAY)
-  FAC011 = (_ONE_ - FS) * FAC11(LAY)
-  FAC101 = FS * FAC01(LAY)
-  FAC111 = FS * FAC11(LAY)
+!    FAC000 = (_ONE_ - FS) * FAC00(LAY)
+!    FAC010 = (_ONE_ - FS) * FAC10(LAY)
+!    FAC100 = FS * FAC00(LAY)
+!    FAC110 = FS * FAC10(LAY)
+!    FAC001 = (_ONE_ - FS) * FAC01(LAY)
+!    FAC011 = (_ONE_ - FS) * FAC11(LAY)
+!    FAC101 = FS * FAC01(LAY)
+!    FAC111 = FS * FAC11(LAY)
 !------        
 
-  DO IG = 1, NG3
-!          TAU (NGS2+IG,LAY) = SPECCOMB(LAY) *
-!     & ((1. - FS) *(FAC00(LAY) * ABSA(IND0(LAY)   ,IG) +
-!     &              FAC10(LAY) * ABSA(IND0(LAY)+10,IG) +
-!     &              FAC01(LAY) * ABSA(IND1(LAY)   ,IG) +
-!     &              FAC11(LAY) * ABSA(IND1(LAY)+10,IG))  +
-!     &    FS * (    FAC00(LAY) * ABSA(IND0(LAY)+ 1,IG) +
-!     &              FAC10(LAY) * ABSA(IND0(LAY)+11,IG) +
-!     &              FAC01(LAY) * ABSA(IND1(LAY)+ 1,IG) +
-!     &              FAC11(LAY) * ABSA(IND1(LAY)+11,IG))) +
-    TAU (NGS2+IG,LAY) = SPECCOMB(LAY) *&
-     &(FAC000 * ABSA(IND0(LAY)   ,IG) +&
-     &FAC100 * ABSA(IND0(LAY)+ 1,IG) +&
-     &FAC010 * ABSA(IND0(LAY)+10,IG) +&
-     &FAC110 * ABSA(IND0(LAY)+11,IG) +&
-     &FAC001 * ABSA(IND1(LAY),   IG) + &
-     &FAC101 * ABSA(IND1(LAY)+ 1,IG) +&
-     &FAC011 * ABSA(IND1(LAY)+10,IG) +&
-     &FAC111 * ABSA(IND1(LAY)+11,IG)) +&
+    TAU (NGS2+IG,LAY) = SPECCOMB(LAY) *   &
+!-- DS_000515
+     & ( (1. - FS) *(FAC00(LAY) * ABSA(IND0(LAY)   ,IG) +   &
+     &               FAC10(LAY) * ABSA(IND0(LAY)+10,IG) +   &
+     &               FAC01(LAY) * ABSA(IND1(LAY)   ,IG) +   &
+     &               FAC11(LAY) * ABSA(IND1(LAY)+10,IG))+   &
+     &      FS     *(FAC00(LAY) * ABSA(IND0(LAY)+ 1,IG) +   &
+     &               FAC10(LAY) * ABSA(IND0(LAY)+11,IG) +   &
+     &               FAC01(LAY) * ABSA(IND1(LAY)+ 1,IG) +   &
+     &               FAC11(LAY) * ABSA(IND1(LAY)+11,IG))) + &
+!     &(FAC000 * ABSA(IND0(LAY)   ,IG) +&
+!     & FAC100 * ABSA(IND0(LAY)+ 1,IG) +&
+!     & FAC010 * ABSA(IND0(LAY)+10,IG) +&
+!     & FAC110 * ABSA(IND0(LAY)+11,IG) +&
+!     & FAC001 * ABSA(IND1(LAY),   IG) +&
+!     & FAC101 * ABSA(IND1(LAY)+ 1,IG) +&
+!     & FAC011 * ABSA(IND1(LAY)+10,IG) +&
+!     & FAC111 * ABSA(IND1(LAY)+11,IG))+&
+!-- DS_000515
      &COLH2O(LAY) * &
      &SELFFAC(LAY) * (SELFREF(INDS(LAY),IG) + &
      &SELFFRAC(LAY) *&
@@ -166,40 +175,42 @@ DO LAY = LAYTROP+1, KLEV
   IJS(LAY)=JS
 
 ENDDO
+
 DO LAY = LAYTROP+1, KLEV
 
   FS=ZFS(LAY)
   JS=IJS(LAY)
 !---jjm
-  FAC000 = (_ONE_ - FS) * FAC00(LAY)
-  FAC010 = (_ONE_ - FS) * FAC10(LAY)
-  FAC100 = FS * FAC00(LAY)
-  FAC110 = FS * FAC10(LAY)
-  FAC001 = (_ONE_ - FS) * FAC01(LAY)
-  FAC011 = (_ONE_ - FS) * FAC11(LAY)
-  FAC101 = FS * FAC01(LAY)
-  FAC111 = FS * FAC11(LAY)
+!  FAC000 = (_ONE_ - FS) * FAC00(LAY)
+!  FAC010 = (_ONE_ - FS) * FAC10(LAY)
+!  FAC100 = FS * FAC00(LAY)
+!  FAC110 = FS * FAC10(LAY)
+!  FAC001 = (_ONE_ - FS) * FAC01(LAY)
+!  FAC011 = (_ONE_ - FS) * FAC11(LAY)
+!  FAC101 = FS * FAC01(LAY)
+!  FAC111 = FS * FAC11(LAY)
 !---        
 
   DO IG = 1, NG3
-!          TAU (NGS2+IG,LAY) = SPECCOMB(LAY) * 
-!     &  ((1. - FS) *(FAC00(LAY) * ABSB(IND0(LAY)  ,IG) +
-!     &               FAC10(LAY) * ABSB(IND0(LAY)+5,IG) +
-!     &               FAC01(LAY) * ABSB(IND1(LAY)  ,IG) + 
-!     &               FAC11(LAY) * ABSB(IND1(LAY)+5,IG))  +
-!     &     FS *  (   FAC01(LAY) * ABSB(IND1(LAY)+1,IG) +
-!     &               FAC10(LAY) * ABSB(IND0(LAY)+6,IG) +
-!     &               FAC00(LAY) * ABSB(IND0(LAY)+1,IG) +
-!     &               FAC11(LAY) * ABSB(IND1(LAY)+6,IG)))
-    TAU (NGS2+IG,LAY) = SPECCOMB(LAY) *&
-     &(FAC000 * ABSB(IND0(LAY)  ,IG) +&
-     &FAC100 * ABSB(IND0(LAY)+1,IG) +&
-     &FAC010 * ABSB(IND0(LAY)+5,IG) +&
-     &FAC110 * ABSB(IND0(LAY)+6,IG) +&
-     &FAC001 * ABSB(IND1(LAY)  ,IG) + &
-     &FAC101 * ABSB(IND1(LAY)+1,IG) +&
-     &FAC011 * ABSB(IND1(LAY)+5,IG) +&
-     &FAC111 * ABSB(IND1(LAY)+6,IG))&
+    TAU (NGS2+IG,LAY) = SPECCOMB(LAY) *   &
+!-- DS_000515
+     & ( (1. - FS) *(FAC00(LAY) * ABSB(IND0(LAY)  ,IG) +   &
+     &               FAC10(LAY) * ABSB(IND0(LAY)+5,IG) +   &
+     &               FAC01(LAY) * ABSB(IND1(LAY)  ,IG) +   & 
+     &               FAC11(LAY) * ABSB(IND1(LAY)+5,IG))+   &
+     &      FS     *(FAC00(LAY) * ABSB(IND0(LAY)+1,IG) +   &
+     &               FAC10(LAY) * ABSB(IND0(LAY)+6,IG) +   &
+     &               FAC01(LAY) * ABSB(IND1(LAY)+1,IG) +   &
+     &               FAC11(LAY) * ABSB(IND1(LAY)+6,IG)))   &
+!     &(FAC000 * ABSB(IND0(LAY)  ,IG) +&
+!     & FAC100 * ABSB(IND0(LAY)+1,IG) +&
+!     & FAC010 * ABSB(IND0(LAY)+5,IG) +&
+!     & FAC110 * ABSB(IND0(LAY)+6,IG) +&
+!     & FAC001 * ABSB(IND1(LAY)  ,IG) +&
+!     & FAC101 * ABSB(IND1(LAY)+1,IG) +&
+!     & FAC011 * ABSB(IND1(LAY)+5,IG) +&
+!     & FAC111 * ABSB(IND1(LAY)+6,IG))&
+!-- DS_000515
      &+ COLH2O(LAY)*FORFAC(LAY)*FORREF(IG) &
      &+ N2OMULT(LAY) * ABSN2OB(IG)&
      &+ TAUAERL(LAY,3)

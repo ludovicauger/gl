@@ -139,6 +139,10 @@ USE PTRSLB2  , ONLY : MSLBUF2  ,MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,&
 !                               allow LSPO3+LSLAG.
 !        K. YESSAD: 98-12-04: New option 'lradvtoro'.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        C.Temperton: 00-02-07: MSLB1SP0 (& SP05) removed if NVLAG=3        
+!        C.Temperton: 00-02-08: MSLB1C0 included for SL TL/AD               
+!         (for improved vectorization in the "update loop" in LARCINAD)
+!        C.Temperton: 00-02-14: LSLAG and NCONF=601       
 !     ------------------------------------------------------------------
 
 #endif
@@ -514,7 +518,8 @@ IF(LAGPHY) THEN
   IPTR2    = MAX(IPTX,IPTR2)
 ENDIF
 
-IF (LSLAG.AND.(NCONF == 131.OR.NCONF == 401.OR.NCONF == 501)) THEN
+IF (LSLAG.AND.(NCONF == 131.OR.NCONF == 401.&
+ &OR.NCONF == 501.OR.NCONF == 601)) THEN
   IPTX    = IPTR2
   IF (LADVF.AND.L2TLFF) THEN
     MSLB2U15 = IPTX
@@ -949,12 +954,16 @@ IF(LSLAG) THEN
     MSLB1C0  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1C0     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
-  ELSEIF (NVLAG == 3) THEN
-    MSLB1SP0 = IPTX
-    IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP0    = ',IPTX,1
-    IPTX     = IPTX + 1
+  ELSEIF (NVLAG == 2.OR.NVLAG == 3.OR.NVLAG == 4) THEN
     MSLB1C9  = IPTX
     IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1C9     = ',IPTX,ILVP2
+    IPTX     = IPTX + ILVP2
+  ENDIF
+! For improved vectorization in SL TL/AD applications:
+! (!!! ASSUMES NVLAG.NE.1 !!!)
+  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
+    MSLB1C0  = IPTX
+    IF (LLP)WRITE(IU,'(1X,A14,2I4)') 'MSLB1C0     = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
   ENDIF
   IF (LRDAORG) THEN
@@ -1126,7 +1135,6 @@ IF(LSLAG) THEN
 
     IPTXDER = 0
     NBFLDA=0
-    MSLB1DER = IPTX
 
   ENDIF
 
@@ -1139,7 +1147,7 @@ IF(LSLAG) THEN
 
 ! Buffers used in tangent-linear/adjoint of semi-Lagrangian
 
-  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501) THEN
+  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
 
     MSLB1U95 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1U95    = ',IPTX,ILVP2
@@ -1158,9 +1166,6 @@ IF(LSLAG) THEN
       IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1O395   = ',IPTX,ILVP2
       IPTX     = IPTX + ILVP2
     ENDIF
-    MSLB1C95 = IPTX
-    IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1C95    = ',IPTX,ILVP2
-    IPTX     = IPTX + ILVP2
     MSLB1U05 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1U05    = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
@@ -1170,16 +1175,23 @@ IF(LSLAG) THEN
     MSLB1T05 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1T05    = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
-    IF (NVLAG.EQ.1) THEN
+    IF (NVLAG.EQ.1) THEN    !!! not supported !!!
+      MSLB1SP05 = IPTX
+      IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP05   = ',IPTX,1
+      IPTX     = IPTX + 1
+      MSLB1C05 = IPTX
+      IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1C05    = ',IPTX,ILVP2
+      IPTX     = IPTX + ILVP2
+    ELSEIF (NVLAG == 2.OR.NVLAG == 3.OR.NVLAG == 4) THEN
+      MSLB1C95 = IPTX
+      IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1C95    = ',IPTX,ILVP2
+      IPTX     = IPTX + ILVP2
       MSLB1C05 = IPTX
       IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1C05    = ',IPTX,ILVP2
       IPTX     = IPTX + ILVP2
     ENDIF
     MSLB1SP95 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP95   = ',IPTX,1
-    IPTX     = IPTX + 1
-    MSLB1SP05 = IPTX
-    IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1SP05   = ',IPTX,1
     IPTX     = IPTX + 1
     MSLB1UR05 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1UR05   = ',IPTX,ILVP2
@@ -1381,9 +1393,13 @@ IF (LSLAG) THEN
     IF (NVLAG == 1) THEN
       IC0=MSLB1C0-1
       RPARSL1(JF+IC0)=_ONE_
-    ELSEIF (NVLAG == 2.OR.NVLAG == 3) THEN
+    ELSEIF (NVLAG == 2.OR.NVLAG == 3.OR.NVLAG == 4) THEN
       IC9=MSLB1C9-1
       RPARSL1(JF+IC9)=_ONE_
+    ENDIF
+    IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
+      IC0=MSLB1C0-1
+      RPARSL1(JF+IC0)=_ONE_
     ENDIF
     IF (LRDAORG) THEN
       IDAC9=MSLB1DAC9-1
@@ -1393,19 +1409,16 @@ IF (LSLAG) THEN
 
 !        2.14 Computation of RPARSL1 for 2D continuity equation terms.
 
-  IF (NVLAG == 1.OR.NVLAG == 3) THEN
+  ISP9=MSLB1SP9-1
+  RPARSL1(1+ISP9)=_ONE_
+  IF (NVLAG == 1) THEN
     ISP0=MSLB1SP0-1
     RPARSL1(1+ISP0)=_ONE_
-    ISP9=MSLB1SP9-1
-    RPARSL1(1+ISP9)=_ONE_
-  ELSEIF (NVLAG == 2) THEN
-    ISP9=MSLB1SP9-1
-    RPARSL1(1+ISP9)=_ONE_
   ENDIF
 
 !        2.15 Computation of RPARSL1 for TL/AD of semi-Lagrangian.
 
-  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501) THEN
+  IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601) THEN
 
     DO JF=1,ILVP2
       IU95=MSLB1U95-1
@@ -1416,8 +1429,6 @@ IF (LSLAG) THEN
       RPARSL1(JF+IT95)=_ONE_
       IQ95=MSLB1Q95-1
       RPARSL1(JF+IQ95)=_ONE_
-      IC95=MSLB1C95-1
-      RPARSL1(JF+IC95)=_ONE_
       IF (LSPO3.OR.LGPO3) THEN
         IO395=MSLB1O395-1
         RPARSL1(JF+IO395)=_ONE_
@@ -1428,9 +1439,14 @@ IF (LSLAG) THEN
       RPARSL1(JF+IV05)=-_ONE_
       IT05=MSLB1T05-1
       RPARSL1(JF+IT05)=_ONE_
-      IF (NVLAG.EQ.1) THEN
+      IF (NVLAG == 1) THEN    !!! not supported !!!
         IC05=MSLB1C05-1
         RPARSL1(JF+IC05)=_ONE_
+      ELSEIF (NVLAG == 2.OR.NVLAG == 3.OR.NVLAG == 4) THEN
+        IC05=MSLB1C05-1
+        RPARSL1(JF+IC05)=_ONE_
+        IC95=MSLB1C95-1
+        RPARSL1(JF+IC95)=_ONE_
       ENDIF
       IUR05=MSLB1UR05-1
       RPARSL1(JF+IUR05)=-_ONE_
@@ -1446,10 +1462,12 @@ IF (LSLAG) THEN
       ENDIF
     ENDDO
 
-    ISP05=MSLB1SP05-1
-    RPARSL1(1+ISP05)=_ONE_
     ISP95=MSLB1SP95-1
     RPARSL1(1+ISP95)=_ONE_
+    IF (NVLAG == 1) THEN
+      ISP05=MSLB1SP05-1
+      RPARSL1(1+ISP05)=_ONE_
+    ENDIF
 
   ENDIF
 

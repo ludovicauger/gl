@@ -11,6 +11,7 @@ SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,&
                 &KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,&
                 &KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,&
                 &KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,&
+                &KLEVMG,&
                 &LDUMOM,LDVMOM,LDTEMP,LDLWAT,LDSNOW,LDCLFR,LDO3,LDGEOP,&
                 &LDWIND,LDSHUM,LDRHUM,LDDIVE,LDVORT,LDPSI ,LDKHI ,&
                 &LDTETA,LDTHPW,LDVVEL,LDEPTH,LDABSV,LDSTDF,LDSHDF,&
@@ -18,10 +19,12 @@ SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,&
                 &LDUA04,LDUA05,LDUA06,LDUA07,LDUA08,LDUA09,LDUA10,&
                 &LDUA11,LDUA12,LDUA13,LDUA14,LDUA15,LDUA16,LDPDEP,&
                 &LDVDIV,LDWVEL,&
+                &LDMG,&
                 &KUPP ,KVBB ,KTPP ,KQPP ,KWPP ,KSPP ,KAPP ,KO3PP,KGEOP,&
                 &KWIND,KHRL ,KSVPP,KDIV ,KVORB,KDIVB,KVOR ,KPSI ,&
                 &KKHIB,KPSIB,KKHI ,KTETA,KTHPW,KVVEL,KEPTH,KABSV,&
                 &KABSB,KSTDF,KSHDF,KPOTV,KWEPV,KMSLP,KORO ,KGM  ,&
+                &KMG  ,&
                 &KSP  ,KLNSP,KFOL ,KPRES,KUA01,KUA02,KUA03,KUA04,&
                 &KUA05,KUA06,KUA07,KUA08,KUA09,KUA10,KUA11,KUA12,&
                 &KUA13,KUA14,KUA15,KUA16,KPDEP,KVDIV,KWVEL,&
@@ -33,7 +36,7 @@ SUBROUTINE CPVPOSPR(LDDIM,KGPP,KGPAUX,KPROMA,LDFIT2,LDFIT3,LDUVDZ,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFPASS
+USE YOMDIM   , ONLY : NFPASS   ,NUNDEFLD
 USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
                      &,LFPGPO3
 
@@ -83,6 +86,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
 !        KLEVVMOM : number of pp levels for V momentum
 !        KLEVTEMP : number of pp levels for temperature
 !        KLEVGEOP : number of pp levels for geopotential
+!        KLEVMG   : number of pp levels for Montgomery geopotential
 !        KLEVWIND : number of pp levels for wind     velocity
 !        KLEVSHUM : number of pp levels for specific humidity
 !        KLEVRHUM : number of pp levels for relative humidity
@@ -136,6 +140,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
 !        KVBB     : pointer for V counterpart of U momentum
 !        KTPP     : pointer for temperature
 !        KGEOP    : pointer for geopotential
+!        KMG      : pointer for Montgomery geopotential
 !        KVVEL    : pointer for vertical velocity omega
 !        KQPP     : pointer for specific humidity
 !        KHRL     : pointer for relative humidity
@@ -191,6 +196,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
 !        LDVMOM   : .TRUE. if V momentum                     pp is requested
 !        LDTEMP   : .TRUE. if temperature                    pp is requested
 !        LDGEOP   : .TRUE. if geopotential                   pp is requested
+!        LDMG     : .TRUE. if Montgomery geopotential        pp is requested
 !        LDWIND   : .TRUE. if wind     velocity              pp is requested
 !        LDSHUM   : .TRUE. if specific humidity              pp is requested
 !        LDRHUM   : .TRUE. if relative humidity              pp is requested
@@ -276,6 +282,8 @@ USE YOMFPC   , ONLY : NFPDOM   ,LFPUVKP ,LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA&
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !    D.Dent       : 99-05-06 Support for log surface pressure
+!    A.Beljaars   : 00-03-06 Extra field 2 and 3 moved from spectral to gp
+!    D. Dent      : 00-04-12 Support for computation of Montgomery geopotential
 !    R. El Khatib : 99-12-01 Enable processing of spectral ozone
 !     ------------------------------------------------------------------
 #endif
@@ -303,6 +311,7 @@ INTEGER_M :: KFLDPDG
 INTEGER_M :: KFLDYN
 INTEGER_M :: KFOL
 INTEGER_M :: KGEOP
+INTEGER_M :: KMG
 INTEGER_M :: KGM
 INTEGER_M :: KGPAUX
 INTEGER_M :: KGPP
@@ -318,6 +327,7 @@ INTEGER_M :: KLEVO3MX
 INTEGER_M :: KLEVDIVE
 INTEGER_M :: KLEVEPTH
 INTEGER_M :: KLEVGEOP
+INTEGER_M :: KLEVMG
 INTEGER_M :: KLEVKHI
 INTEGER_M :: KLEVLWAT
 INTEGER_M :: KLEVPDEP
@@ -421,6 +431,7 @@ LOGICAL LDFIT2
 LOGICAL LDFIT3
 LOGICAL LDFOL
 LOGICAL LDGEOP
+LOGICAL LDMG
 LOGICAL LDGM
 LOGICAL LDKHI
 LOGICAL LDLNSP
@@ -497,6 +508,7 @@ LDSNOW=KLEVSNOW > 0
 LDCLFR=KLEVCLFR > 0
 LDO3  =KLEVO3MX > 0
 LDGEOP=KLEVGEOP > 0
+LDMG  =KLEVMG   > 0
 LDWIND=KLEVWIND > 0
 LDSHUM=KLEVSHUM > 0
 LDRHUM=KLEVRHUM > 0
@@ -564,6 +576,72 @@ ENDIF
 !     *****************************************************
 !     * FULL POS RULE NR 1 : WIND AHEAD !!!               *
 !     *****************************************************
+
+KUPP  =NUNDEFLD
+KVBB  =NUNDEFLD
+KKHIB =NUNDEFLD
+KPSI  =NUNDEFLD
+KKHI  =NUNDEFLD
+KTPP  =NUNDEFLD
+KQPP  =NUNDEFLD
+KWPP  =NUNDEFLD
+KSPP  =NUNDEFLD
+KAPP  =NUNDEFLD
+KGEOP =NUNDEFLD
+KWIND =NUNDEFLD
+KHRL  =NUNDEFLD
+KTETA =NUNDEFLD
+KTHPW =NUNDEFLD
+KEPTH =NUNDEFLD
+KPRES =NUNDEFLD
+KUA01 =NUNDEFLD
+KUA02 =NUNDEFLD
+KUA03 =NUNDEFLD
+KUA04 =NUNDEFLD
+KUA05 =NUNDEFLD
+KUA06 =NUNDEFLD
+KUA07 =NUNDEFLD
+KUA08 =NUNDEFLD
+KUA09 =NUNDEFLD
+KUA10 =NUNDEFLD
+KUA11 =NUNDEFLD
+KUA12 =NUNDEFLD
+KUA13 =NUNDEFLD
+KUA14 =NUNDEFLD
+KUA15 =NUNDEFLD
+KUA16 =NUNDEFLD
+KPDEP =NUNDEFLD
+KVDIV =NUNDEFLD
+KWVEL =NUNDEFLD
+KPOTV =NUNDEFLD
+KWEPV =NUNDEFLD
+KVVEL =NUNDEFLD
+KSTDF =NUNDEFLD
+KSHDF =NUNDEFLD
+KABSV =NUNDEFLD
+KABSB =NUNDEFLD
+KVOR  =NUNDEFLD
+KDIVB =NUNDEFLD
+KVORB =NUNDEFLD
+KDIV  =NUNDEFLD
+KO3PP =NUNDEFLD
+KSP   =NUNDEFLD
+KLNSP =NUNDEFLD
+KMSLP =NUNDEFLD
+KORO  =NUNDEFLD
+KWWS  =NUNDEFLD
+KSU01 =NUNDEFLD
+KSU02 =NUNDEFLD
+KSU03 =NUNDEFLD
+KSU04 =NUNDEFLD
+KSU05 =NUNDEFLD
+KGM   =NUNDEFLD
+KFOL  =NUNDEFLD
+DO JVAR=1,NFPASS
+  KSVPP(JVAR)=NUNDEFLD
+ENDDO
+
+
 IF (LDUMOM.AND.LDVMOM) THEN
   KUPP=IPTR
   IPTR=IPTR+KPROMA*KLEVUMOM
@@ -623,6 +701,10 @@ IF (.NOT.LDDER) THEN
     KGEOP=IPTR
     IPTR=IPTR+KPROMA*KLEVGEOP
   ENDIF
+  IF (LDMG) THEN
+    KMG=IPTR
+    IPTR=IPTR+KPROMA*KLEVMG
+  ENDIF
   IF (LDWIND) THEN
     KWIND=IPTR
     IPTR=IPTR+KPROMA*KLEVWIND
@@ -653,17 +735,10 @@ IF (.NOT.LDDER) THEN
     KPRES=IPTR
     IPTR=IPTR+KPROMA*KLEVPRES
   ENDIF
+! Only 1 extra spectral fields left here (2 and 3 moved to gp)
   IF (LDUA01) THEN
     KUA01=IPTR
     IPTR=IPTR+KPROMA*KLEVUA01
-  ENDIF
-  IF (LDUA02) THEN
-    KUA02=IPTR
-    IPTR=IPTR+KPROMA*KLEVUA02
-  ENDIF
-  IF (LDUA03) THEN
-    KUA03=IPTR
-    IPTR=IPTR+KPROMA*KLEVUA03
   ENDIF
   IF (LDPDEP) THEN
     KPDEP=IPTR
@@ -726,6 +801,10 @@ IF (LDDER) THEN
     KGEOP=IPTR
     IPTR=IPTR+KPROMA*KLEVGEOP
   ENDIF
+  IF (LDMG) THEN
+    KMG=IPTR
+    IPTR=IPTR+KPROMA*KLEVMG
+  ENDIF
   IF (LDWIND) THEN
     KWIND=IPTR
     IPTR=IPTR+KPROMA*KLEVWIND
@@ -756,17 +835,10 @@ IF (LDDER) THEN
     KPRES=IPTR
     IPTR=IPTR+KPROMA*KLEVPRES
   ENDIF
+! Only 1 extra spectral fields left here (2 and 3 moved to gp)
   IF (LDUA01) THEN
     KUA01=IPTR
     IPTR=IPTR+KPROMA*KLEVUA01
-  ENDIF
-  IF (LDUA02) THEN
-    KUA02=IPTR
-    IPTR=IPTR+KPROMA*KLEVUA02
-  ENDIF
-  IF (LDUA03) THEN
-    KUA03=IPTR
-    IPTR=IPTR+KPROMA*KLEVUA03
   ENDIF
   IF (LDPDEP) THEN
     KPDEP=IPTR
@@ -892,7 +964,15 @@ IF (LDCLFR.AND.LFPGPA) THEN
   KAPP=IPTR
   IPTR=IPTR+KPROMA*KLEVCLFR
 ENDIF
-
+! fileds 2 and 3 are here now for ERA40 (spectral before)
+IF (LDUA02) THEN
+  KUA02=IPTR
+  IPTR=IPTR+KPROMA*KLEVUA02
+ENDIF
+IF (LDUA03) THEN
+  KUA03=IPTR
+  IPTR=IPTR+KPROMA*KLEVUA03
+ENDIF
 IF (LDUA04) THEN
   KUA04=IPTR
   IPTR=IPTR+KPROMA*KLEVUA04

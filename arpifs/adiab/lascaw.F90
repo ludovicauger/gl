@@ -151,6 +151,8 @@ USE YOMMASK  , ONLY : MASK_SL1, MASK_SL2, LSLONDEM_ACTIVE
 !          - complete declaration of dummy arguments.
 !        M. Hamrud & D. Salmond  (Sept 1999): 
 !          - Mask for Semi Lagrangian Communications
+!        C. Temperton 00-02-11: always output  ILEV array 
+!                      (used to compute NVSEP for S/L adjoint)
 !     ------------------------------------------------------------------
 #endif
 
@@ -290,6 +292,8 @@ IF (KWIS == 101) THEN
       IF(ILEV < IFLVM2.AND.&
        &(PLEV(JROF,JLEV)-PVETAF(ILEV+2)) > _ZERO_) ILEV=ILEV+1
 
+      KLEV(JROF,JLEV)=ILEV
+
       PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEV+1))/&
        &(PVETAF(ILEV+2)-PVETAF(ILEV+1))
 
@@ -329,6 +333,8 @@ IF (KWIS == 102) THEN
       ILEVV =KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
        &(PLEV(JROF,JLEV)-PVETAF(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
+
+      KLEV(JROF,JLEV)=ILEVV
 
       PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEVV+1))/&
        &(PVETAF(ILEVV+2)-PVETAF(ILEVV+1))

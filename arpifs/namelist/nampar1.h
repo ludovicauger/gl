@@ -7,7 +7,7 @@ NAMELIST/NAMPAR1/ LSPLIT,LOCKIO,&
       &NLAGBDY,&
       &NCOMBFLEN,&
       &NINTYPE,NOUTTYPE,LPPTSF,NPPBUFLEN,NPPFILES,&
-      &LOMPDIST,LSLONDEM
+      &LOMPDIST,LSLONDEM,LSPLITOUT
 !     ------------------------------------------------------------------
 
 

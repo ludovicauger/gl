@@ -1,5 +1,4 @@
-SUBROUTINE INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,&
- &KLENGPB,KSTAGPB,KFLDPTP,KSTAF,KPCKF,KEXPB,PREAL)
+SUBROUTINE INCGPF(KFIELDS,PGPBUF,KFLDPTP,KSTAF,PREAL)
 
 !**** *INCGPF*  - include 2-D fields into array/workfile
 
@@ -11,25 +10,15 @@ SUBROUTINE INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *INCGPF(KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,PGPBUF,
-!                       KLENGPB,KSTAGPB,KFLDPTP,KSTAF,KPCKF,KEXPB,PREAL)  
+!        *CALL* *INCGPF(..)
 
 !        Explicit arguments :     
 !        --------------------
 
 !        KFIELDS   - number of fields to include into wrk file
-!        KGP       - number of fields in wrk file
-!        KIOGP     - MIO file reference number
-!        KIOBFGP   - number of buffers for IO
-!        KBLIOGP   - buffer length for IO
-!        LDIOGP    - .TRUE. for real IO
 !        PGPBUF    - memory buffer ( used in case of no real IO)
-!        KLENGPB   - lenght of memory buffer
-!        KSTAGPB   - start adresses in memory buffer
 !        KFLDPTP   - array of field pointers for inclusion
 !        KSTAF     - first field to be included
-!        KPCKF     - packing factor
-!        KEXPB     - number of bits used for exponent when packing
 !        PREAL     - included fields (output)
 
 !        Implicit arguments : 
@@ -70,20 +59,19 @@ USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,&
             &NSLBR    ,NLATPBF
 USE YOMCT0   , ONLY : LMESSP
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 
 IMPLICIT NONE
 
 
-LOGICAL, INTENT(IN)  :: LDIOGP
-INTEGER_M, INTENT(IN)  :: KFIELDS, KGP, KIOGP, KIOBFGP, KBLIOGP
-INTEGER_M, INTENT(IN)  :: KLENGPB, KSTAF, KPCKF, KEXPB
-INTEGER_M, INTENT(IN)  :: KSTAGPB(NDGSAL:NSLBR), KFLDPTP(KGP)
+TYPE(gridpoint_buffer), INTENT(INOUT) :: PGPBUF
+INTEGER_M, INTENT(IN)  :: KFIELDS, KSTAF
+INTEGER_M, INTENT(IN)  :: KFLDPTP(PGPBUF%IFIELDS)
 REAL_B,    INTENT(IN)  :: PREAL(NGPTOT,KFIELDS)
-REAL_B,    INTENT(INOUT) :: PGPBUF(KLENGPB)
 
 REAL_B :: ZFIELD(0:NDLSM,KFIELDS,NDGLL)
-REAL_B :: ZGPP(NPROMA,KGP)
+REAL_B :: ZGPP(NPROMA,PGPBUF%IFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, IGL1, IGL2, IGLEN, IGLST, IMAXRECS,&
@@ -110,18 +98,16 @@ IF (LMESSP) THEN
   IPCT=NLATPBF(1)
   DO JKGLO=1,NGPTOT,NPROMA
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IF (KFIELDS /= KGP) THEN
+    IF (KFIELDS /= PGPBUF%IFIELDS) THEN
 !           Read the fields that will not be overwritten
-      CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,&
-       &KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+      CALL SC2RDG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
     ENDIF
     DO JF=1,KFIELDS
       DO JROF=IST,IEND
         ZGPP(JROF,KFLDPTP(JF))=PREAL(JROF+JKGLO-1,JF)
       ENDDO
     ENDDO
-    CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,&
-     &KSTAGPB(IPCT),JKGLO,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+    CALL SC2WRG(PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
   ENDDO
 
 ELSE
@@ -153,12 +139,6 @@ ELSE
 !*       2.2   COPY FROM FIELD FORMAT TO NPROMA FORMAT
 !              ---------------------------------------
 
-  IF (LDIOGP) THEN
-    IMAXRECS=NDGENL-NDGSAL+1
-    IREADS=0
-    CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-    CALL MIOSREC(KIOGP,IREADS,0,IMAXRECS,0,0)
-  ENDIF
 
   DO JJPCT=NDGSAL,NSLBR
     IF(NSLBCT(3,JJPCT) == 1) THEN
@@ -169,10 +149,9 @@ ELSE
       IGLEN=MIN(NDGLL,IGL2)
       IST=NCIST(IGLST)
       IEND=NCIEND(IGLEN)
-      IF (KFIELDS /= KGP) THEN
+      IF (KFIELDS /= PGPBUF%IFIELDS) THEN
 !             Read the fields that will not be overwritten
-        CALL SC2RDG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,&
-         &KSTAGPB(IPCT),1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+        CALL SC2RDG(PGPBUF,IPCT,1,IST,IEND,ZGPP)
       ENDIF
       DO JF=1,KFIELDS
         IROF=NSTABUF(IGLST)-1
@@ -183,8 +162,7 @@ ELSE
           ENDDO
         ENDDO
       ENDDO
-      CALL SC2WRG(NPROMA,IPCT,KGP,KIOGP,NDGSAL,PGPBUF,KLENGPB,&
-       &KSTAGPB(IPCT),1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGPP)
+      CALL SC2WRG(PGPBUF,IPCT,1,IST,IEND,ZGPP)
     ENDIF
   ENDDO
 

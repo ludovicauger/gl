@@ -1,6 +1,4 @@
-SUBROUTINE SC2RDG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
-                  &PGPBUF,KBLEN,KSTAGPB,KJUMP,LDIO,&
-                  &KSTA,KEND,KPACK,KEXPB,PGP)
+SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 #ifdef DOC
 
 !**** *SC2RDG* - Read in gridpoint array from work file
@@ -12,22 +10,12 @@ SUBROUTINE SC2RDG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
 !     ----------
 !        *CALL* *SC2RDG(...)
 
-!        Explicit arguments :  KPROMA  - dimensioning  
-!        --------------------  KPCT    - packet number  
-!                              KFIELDS - number of fields
-!                              KIOGP   - I/O unit for workfile
-!                              KDGSA   - "firsts" latitude
-!                              PGPBUF  - grid-point buffer
-!                              KBLEN   - length of PGPBUF
-!                              KSTAGPB - start adress in buf.
+!        --------------------  PGPBUF  - grid-point buffer
+!                              KPCT    - packet number  
 !                              KJUMP   - points to first column
 !                                        processed by this call
-!                              LDIO    - .TRUE. if IO scheme 
 !                              KSTA    - starting point in pct
 !                              KEND    - end point in pct     
-!                              KPACK   - packing factor       
-!                              KEXPB   - number of bits for exponent
-!                                        in packed data
 !                              PGP     - output array   
 
 !        Implicit arguments :  None
@@ -51,20 +39,20 @@ SUBROUTINE SC2RDG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
 !     Modifications.
 !     --------------
 !        Original : 92-08-01
+!        M Fisher : 99-11-10  -  introduced the gridpoint_buffer type
 !     ------------------------------------------------------------------
 #endif
 
+USE YOMDIM   , ONLY : NDGSA, NPROMA
+USE YOMLUN   , ONLY : NULERR
+USE GRIDPOINT_BUFFERS , ONLY : GRIDPOINT_BUFFER
+
 #include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NPROMA
-
 
 IMPLICIT NONE
 
+TYPE(gridpoint_buffer), INTENT(IN)  :: PGPBUF
+INTEGER_M             , INTENT(IN)  :: KPCT,KJUMP,KSTA,KEND
+REAL_B                , INTENT(OUT) :: PGP(NPROMA,PGPBUF%IFIELDS)
 
-INTEGER_M,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,KJUMP
-REAL_B   ,INTENT(IN)  :: PGPBUF(:)
-INTEGER_M,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
-LOGICAL,INTENT(IN)  :: LDIO
-REAL_B   ,INTENT(OUT) :: PGP(KPROMA,KFIELDS)
 END SUBROUTINE SC2RDG

@@ -1,8 +1,9 @@
-SUBROUTINE SUFGER
+SUBROUTINE SUFGER(KTSLOT)
 
 !**** SUBROUTINE SUFGER - SETUP THE FIRST GUESS ERRORS INTO OBSERVATIONS
 
 !          HEIKKI JARVINEN   ECMWF          15/MAR/1996
+!          DRASKO VASILJEVIC ECMWF          01/NOV/1999
 
 !*    METHOD
 !     ------
@@ -14,12 +15,15 @@ SUBROUTINE SUFGER
 !*    INTERFACE
 !     ---------
 
-!     ***CALL*SUFGER
+!     ***CALL*SUFGER(KTSLOT)
+!     WHERE KTSLOT = TIME SLOT
 
 !*    EXTERNALS
 !     ---------
 
-!        INDEP - 
+!        NGETDB  - GET DB
+!        GEFGER  - FIRST GUESS ERRORS
+!        NPUTDB  - STORE DB
 
 !        SUFGER IS CALLED BY SUBROUTINE SCREEN
 
@@ -36,6 +40,16 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KTSLOT
+
+INTEGER_M :: INFO, IRET
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGEFGER
 
 
 !     ------------------------------------------------------------------
@@ -43,19 +57,41 @@ IMPLICIT NONE
 !*       1.       GET THE FIRST GUESS ERRORS
 !                 --------------------------
 
-!*          1.1   INFORM
+!*          1.0   INFORM
 
-WRITE(NULOUT,'('' *** SETUP FIRST GUESS ERRORS '')')
-WRITE(NULOUT,'('' '')')
+WRITE(NULOUT,'('' *** SUFGER; FIRST GUESS ERRORS'')')
+WRITE(NULOUT,'(''     ALL SETS'')')
+LLGEFGER= .TRUE.
+
+!*          1.1   INITIALIZE DB (LOCALL; ALL REPs)
+
+IRET = 0
+CALL NGETDB('SUFGER',1,IRET,INFO,0,&
+            -1, KTSLOT, -1, -1, -1)
+IF(IRET == 0) THEN
+  WRITE(NULOUT,'(''     NO REPORTS (ANY TYPE) AVAILABLE '')')
+  GO TO 2
+ELSE
+  WRITE(NULOUT,'(''     REPORTS (ALL TYPES) FOUND: '',I10)') IRET
+ENDIF
+ILEN = IRET
 
 !*          1.2   READ AND INTERPOLATE THE FIRST GUESS ERRORS
 
-CALL GEFGER
+IF(LLGEFGER) THEN
+  CALL GEFGER(ILEN)
+ENDIF
+
+!           1.3   PUT THE DB AWAY
+
+CALL NPUTDB('SUFGER',1,IRET,INFO,0)
+
 !*
 !     ------------------------------------------------------------------
 
 !        2.       RETURN
 !                 ------
 
+2 CONTINUE
 RETURN
 END SUBROUTINE SUFGER

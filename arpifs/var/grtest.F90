@@ -53,10 +53,13 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX,KOUT)
 !  95-11-30 F.Bouttier ECMWF : f90 rewriting to test quadraticity/convexity,
 !                              distinguish gradient and perturbation concepts,
 !                              do the test even if gradJ=0
+!  00-01-27 Y.Tremolet : Compute initial point inside the subroutine,
+!                        Deallocate arrays at the end.
 !-----------------------------------------------------------------------------
 #include "tsmbkind.h"
 
 USE YOM_DISTRIBUTED_VECTORS
+USE YOMVAR   , ONLY : NSIM4D, NITER4D
 
 IMPLICIT NONE
 
@@ -77,9 +80,15 @@ REAL_B :: ZAL,ZFAL,ZBL,ZFBL,ZTF2L         ! last a,f(a),b,f(b),TF2-test
 REAL_B :: ZTC00,ZTC02,ZTC10,ZTC12         ! first (i.e. small-scale) tests
 REAL_B :: ZERMIN,ZT1TST,ZT2SMA,ZREF
 INTEGER_M :: ITEST,IBEST,IDIG,JJ
+INTEGER_M :: isave1,isave2
 
 !         1. Initializations
 !            ---------------
+
+isave1=NITER4D
+isave2=NSIM4D
+NITER4D=0
+NSIM4D=0
 
 !       printing output unit number
 WRITE(KOUT,*) 'GRTEST: TEST COST-FUNCTION AND ITS GRADIENT'
@@ -91,15 +100,22 @@ CALL ALLOCATE_VECTOR(ZH,KDIM)
 CALL ALLOCATE_VECTOR(ZY,KDIM)
 CALL ALLOCATE_VECTOR(ZGY,KDIM)
 
+!       1.0 Initial point
+!           -------------
+
+ZY%LOCAL(:)=PX%LOCAL(:)
+WRITE(KOUT,*) '   calling simulator...'
+CALL SIMUL(4,KDIM,ZY,ZFY,ZGY,0)
+ZF0=ZFY
+
 !          1.1 Define perturbation direction ZH
 
 WRITE(KOUT,*) 'The test direction is the opposite ','of the gradient'
-ZH%LOCAL(:)=-PG%LOCAL(:)
+ZH%LOCAL(:)=-ZGY%LOCAL(:)
 
 !          1.2 Set function f value and derivative at origin
 
-ZF0=PF
-CALL SCAPR(KDIM,PG,ZH,ZDF0)
+CALL SCAPR(KDIM,ZGY,ZH,ZDF0)
 WRITE(KOUT,*) 'GRTEST F(0)=',ZF0,' DF(0)=',ZDF0
 IF(ZDF0 > _ZERO_)WRITE(KOUT,*) 'GRTEST Warning, DF should be negative'
 IF(ABS(ZDF0) < SQRT(EPSILON(ZDF0)))THEN
@@ -376,6 +392,12 @@ ELSE
 
 !       Close if(itest.lt.3)
 ENDIF
+
+NITER4D=isave1
+NSIM4D=isave2
+CALL DEALLOCATE_VECTOR(ZH)
+CALL DEALLOCATE_VECTOR(ZY)
+CALL DEALLOCATE_VECTOR(ZGY)
 
 WRITE(KOUT,*) 'GRTEST Goodbye.'
 RETURN

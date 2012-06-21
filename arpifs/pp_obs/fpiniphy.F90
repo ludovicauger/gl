@@ -18,7 +18,6 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CNDPAT   ,CNIVEG   ,CNRSMIN  ,CNARG    ,CNSAB    ,&
             &CND2     ,CNLAI    ,CNZ0H    ,CNALSN   ,CNSNDE   ,&
             &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
-            &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
             &CNFSSW   ,CNBV
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY

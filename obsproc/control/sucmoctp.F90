@@ -64,7 +64,8 @@ USE YOMCOCTP , ONLY :&
             &NPAOBSQ  ,NPAOCT   ,NPABCD   ,NPABCDSQ ,NSCATT   ,&
             &NSCATTSQ ,NSCACT   ,NSCAT1   ,NSCAT1SQ ,NSCAT2   ,&
             &NSCAT2SQ ,NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,&
-            &NRARCT   ,NRARA1   ,NRARA1SQ ,NEWPPCD  ,NEWPPCDSQ
+            &NRARCT   ,NRARA1   ,NRARA1SQ ,NSCAT4   ,NSCAT4SQ ,&
+            &NSCAT5   ,NSCAT5SQ ,NEWPPCD  ,NEWPPCDSQ
 
 !*
 
@@ -382,7 +383,7 @@ NPABCDSQ =   1
 
 NSCATT   =   9
 NSCATTSQ =   9
-NSCACT   =   3
+NSCACT   =   5
 
 !*          1.9.1  SCATTEROMETAR 1
 
@@ -398,6 +399,16 @@ NSCAT2SQ =   2
 
 NSCAT3   = 210
 NSCAT3SQ =   3
+
+!*          1.9.4  SCATTEROMETER 4
+
+NSCAT4   = 300
+NSCAT4SQ =   4
+
+!*          1.9.5  SCATTEROMETER 5
+
+NSCAT5   = 301
+NSCAT5SQ =   5
 
 !*          1.10   RAW RADIANCES
 

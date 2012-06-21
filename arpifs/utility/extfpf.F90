@@ -1,4 +1,4 @@
-SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
+SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,&
                   &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,PREALG,&
                   &KFPD1,KNFD,KFLDOFF)
 
@@ -38,10 +38,6 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !          KNFG     - number of fields to be extracted from work file
 !          KNFL     - (local) number of global field treated by my proc.
 !          KFIELDS  - number of fields in work file
-!          KIOGP    - MIO file reference number
-!          KIOBFGP  - number of buffers for IO
-!          KBLIOGP  - buffer length for IO
-!          LDIOGP   - .TRUE. for real IO
 !          PGPBUF   - memory buffer ( used in case of no real IO)
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
@@ -64,7 +60,7 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 
 !     EXTERNALS.
 !     ----------
-!      Calls SC2RDG, MIOBUFR, MIOSREC.
+!      Calls SC2RDG
 
 !     REFERENCE.
 !     ----------
@@ -93,11 +89,10 @@ IMPLICIT NONE
 
 
 !     DUMMY:
-INTEGER_M,INTENT(IN) :: KNFG, KFIELDS, KIOGP, KIOBFGP, KBLIOGP, KNFL
+INTEGER_M,INTENT(IN) :: KNFG, KFIELDS,  KNFL
 INTEGER_M,INTENT(IN) :: KLENGPB, KSTAF, KPCKF, KEXPB, KFPD1
 INTEGER_M,INTENT(IN) :: KNFD(NPROC), KFLDOFF(NPROC)
 INTEGER_M,INTENT(IN) :: KSTAGPB(NFPTBSRL)
-LOGICAL,INTENT(IN) :: LDIOGP
 REAL_B,   INTENT(IN) :: PGPBUF(KLENGPB)
 
 REAL_B,INTENT(OUT)   :: PREALG(KFPD1,KNFL)
@@ -114,19 +109,12 @@ REAL_B :: ZDUM
 
 
 INTERFACE
-#include "sc2rdg.h"
+#include "sc2rdgfp.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
 
-!*       1. INFORMATION ON WORKFILE
-!           -----------------------
 
-IF(LDIOGP) THEN
-  IREADS=0
-  CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-  CALL MIOSREC(KIOGP,IREADS,0,NFPTBSRL,0,0)
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -140,8 +128,8 @@ DO JSLBR=NDGSAL,NSLBR
     IST =NFPINT(IFPCT,1)
     IEND=NFPINT(IFPCT,2)
 
-    CALL SC2RDG(NFPROMAL,IFPCT,KFIELDS,KIOGP,1,PGPBUF,KLENGPB,&
-     &KSTAGPB(IFPCT),1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGFP)
+    CALL SC2RDGFP(NFPROMAL,IFPCT,KFIELDS,1,PGPBUF,KLENGPB,&
+     &KSTAGPB(IFPCT),1,IST,IEND,KPCKF,KEXPB,ZGFP)
 
     DO JFLD=1,KNFG
       IFLD=JFLD+KSTAF-1

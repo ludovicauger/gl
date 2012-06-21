@@ -100,6 +100,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 97-11-28 by E. Holm (Ozone included)
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
+!        Modified 00-04-18 by M. SZCZECH: spectral thermodynamic ozon
 !     ------------------------------------------------------------------
 #endif
 

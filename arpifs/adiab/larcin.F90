@@ -1,7 +1,9 @@
-SUBROUTINE LARCIN(KASLB1,KPROMA &
+SUBROUTINE LARCIN(CDCONF,LDFULLIMP &
+          &,KASLB1,KPROMA &
           &,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KCUD,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF,KSTABUF,KBUFP &
+          &,KVSEPC,KVSEPL,LDFINDVSEP &
           &,KWISA,KXLAG,KROT,LDDAORG,LDPLANE,LDNHDYN &
           &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
@@ -56,6 +58,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !        --------------------
 
 !        INPUT:
+!          CDCONF    - configuration of work (will be needed for impl. physics)
+!          LDFULLIMP - predictor/corrector activated
 !          KASLB1  - horizontal dimension of SLBUF1.
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of arrays where
@@ -83,6 +87,7 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
+!          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          KWISA   - array containing switches.
 !                    KWISA(1)=1: interpolations for wind to find trajectory.
 !                    KWISA(1)=2 (resp. 3): medium (resp. origin) point interp.
@@ -261,6 +266,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
 
 !        INPUT/OUTPUT:
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 !          KPTX    - index for locating in array PDUR.
 
 !        OUTPUT:
@@ -450,6 +457,11 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !        Modified 99-11-16 by C. Temperton: added KWISA(2)=4 option.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-09-21 by D.SALMOND: On Demand Semi-Lagrangian Comms
+!        Modified 00-02-07 by C. Temperton: removed redundant use of PX0
+!                                           when NVLAG=3.
+!        Modified 00-02-11 by C. Temperton: added computation of KVSEP
+!        Modified 00-06-15 by C. Temperton: KVSEP -> KVSEPC,KVSEPL.
+!                                           (and logic corrected!)
 !        Modified NOV 1999 by K. YESSAD:
 !         - in 'lacudw', compute PDLAT and ILA as in 'lascaw' =>
 !           'krlatx', 'kindlat' and 'pdllat' become useless.
@@ -480,6 +492,8 @@ IMPLICIT NONE
 
 
 !     INPUT:
+CHARACTER*1 CDCONF
+LOGICAL,INTENT(IN)   ::  LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -501,6 +515,9 @@ INTEGER_M,INTENT(IN) ::  KFPASS
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
+INTEGER_M,INTENT(INOUT) ::  KVSEPC
+INTEGER_M,INTENT(INOUT) ::  KVSEPL
+LOGICAL,INTENT(IN) ::  LDFINDVSEP
 INTEGER_M,INTENT(IN) ::  KWISA(4)
 INTEGER_M,INTENT(IN) ::  KXLAG(6)
 INTEGER_M,INTENT(IN) ::  KROT
@@ -661,6 +678,7 @@ REAL_B :: ZDX4 (KCUD*KPROMA,KFLEV,-1:3)
 INTEGER_M :: IL0  (KPROMA,KFLEV,-3*KCUD:3+3*KCUD)
 INTEGER_M :: ILH0 (KPROMA,KFLEV,-3*KCUD:3+3*KCUD)
 INTEGER_M :: ILEV (KPROMA,KFLEV)
+INTEGER_M :: ISEP (KPROMA)
 REAL_B :: ZDVER   (KPROMA,KFLEV)
 REAL_B :: ZVINTW  (KPROMA,KFLEV,2:4)
 REAL_B :: ZVDERW  (KPROMA,KFLEV,2*KHVI,2*KHVI)
@@ -678,10 +696,10 @@ INTEGER_M :: IDA, IDAZ, IDC, IDI, IDIZ, IDL, IDLZ, IDQ,&
              &IDUR, IDUZ, IDV, IDVR, IDVZ, IFLD, IFLDN, &
              &IFLDZ, IHOR, ILVP2, INCUD, IPTX, IQLAG, ISPDLAG, &
              &ISVDLAG, ITLAG, IVLAG, IWIS, IWLAG, JLEV, &
-             &JROF, JVAR
+             &JROF, JVAR, IMINSEP, IVSEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTDLX, LLVENIN
+LOGICAL :: LLTDLX, LLVENIN, LLDONE
 
 
 !     ------------------------------------------------------------------
@@ -690,6 +708,7 @@ LOGICAL :: LLTDLX, LLVENIN
 !              ----------------------------
 
 IHOR=1
+
 
 ! * SLI/SLNI:
 IF (KWISA(3) == 0) THEN
@@ -755,6 +774,12 @@ ELSE
   CALL ABOR1('LARCIN: WRONG VALUE FOR IWIS')
 ENDIF
 
+IF(LDFULLIMP)THEN
+  IF(IWLAG /=4 .OR.ITLAG /=4 .OR.IVLAG /=4 ) THEN
+  CALL ABOR1('LARCIN: WRONG VALUE for IWLAG with LDFULLIMP')
+  ENDIF
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTATION OF LAT LON OF THE INTERPOLATION POINT.
@@ -814,6 +839,56 @@ ELSE
      &,ZDLO,ZDX1,ZDX2,ZDX3,ZDX4 &
      &,IL0,ILH0,ILEV,ZDVER,ZVINTW)
   ENDIF
+
+ENDIF
+
+IF (LDFINDVSEP) THEN
+
+  IVSEP=KVSEPC-1
+  LLDONE=.FALSE.
+  DO WHILE (.NOT.LLDONE)
+    IVSEP=IVSEP+1
+    DO JROF=KSTART,KPROF
+      ISEP(JROF)=ILEV(JROF,IVSEP+1)-ILEV(JROF,1)
+    ENDDO
+    DO JLEV=2,KFLEV-IVSEP
+      DO JROF=KSTART,KPROF
+        ISEP(JROF)=MIN(ISEP(JROF),(ILEV(JROF,JLEV+IVSEP)-ILEV(JROF,JLEV)))
+      ENDDO
+    ENDDO
+    IMINSEP=KFLEV
+    DO JROF=KSTART,KPROF
+      IMINSEP=MIN(IMINSEP,ISEP(JROF))
+    ENDDO
+    LLDONE = IMINSEP >= 4 .OR. IVSEP == KFLEV-1
+  ENDDO
+  IF (IMINSEP < 4) THEN
+    CALL ABOR1('LARCIN: UNABLE TO COMPUTE NVSEPC')
+  ENDIF
+  KVSEPC=MAX(KVSEPC,IVSEP)
+
+  IVSEP=KVSEPL-1
+  LLDONE=.FALSE.
+  DO WHILE (.NOT.LLDONE)
+    IVSEP=IVSEP+1
+    DO JROF=KSTART,KPROF
+      ISEP(JROF)=ILEV(JROF,IVSEP+1)-ILEV(JROF,1)
+    ENDDO
+    DO JLEV=2,KFLEV-IVSEP
+      DO JROF=KSTART,KPROF
+        ISEP(JROF)=MIN(ISEP(JROF),(ILEV(JROF,JLEV+IVSEP)-ILEV(JROF,JLEV)))
+      ENDDO
+    ENDDO
+    IMINSEP=KFLEV
+    DO JROF=KSTART,KPROF
+      IMINSEP=MIN(IMINSEP,ISEP(JROF))
+    ENDDO
+    LLDONE = IMINSEP >= 2 .OR. IVSEP == KFLEV-1
+  ENDDO
+  IF (IMINSEP < 2) THEN
+    CALL ABOR1('LARCIN: UNABLE TO COMPUTE NVSEPL')
+  ENDIF
+  KVSEPL=MAX(KVSEPL,IVSEP)
 
 ENDIF
 
@@ -1184,7 +1259,7 @@ IF (KWISA(1) == 3) THEN
 !     * NH variables equations.
 !       (not yet coded for CUD5).
 
-    ELSE
+    ELSE ! KCUD /= 1
 
 !     * Momentum equation.
       IF(.NOT.LDQMHW.AND..NOT.LDQMW) THEN
@@ -1209,7 +1284,7 @@ IF (KWISA(1) == 3) THEN
          &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
          &,PVSL,PVF)
       ENDIF
-      IF(IWLAG == 3) THEN
+      IF(IWLAG == 3.OR.IWLAG == 4) THEN
         IF (LD2TLFF1) THEN
 !         Interpolate U, V at the origin point and use PUFZ, PVFZ
 !         to store the interpolated quantities.
@@ -1241,18 +1316,20 @@ IF (KWISA(1) == 3) THEN
           PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
           PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
         ENDIF
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-         &,PUSL2,ZUF)
-        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-         &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-         &,PVSL2,ZVF)
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
-            PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
+        IF(IWLAG == 3) THEN
+          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+           &,PUSL2,ZUF)
+          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+           &,PVSL2,ZVF)
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+              PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
+              PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
+            ENDDO
           ENDDO
-        ENDDO
+        ENDIF
         IF(LDSLPHY) THEN
           CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
            &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
@@ -1290,6 +1367,8 @@ IF (KWISA(1) == 3) THEN
            &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
            &,PDATSL,PDATF)
         ENDIF
+      ENDIF
+      IF(ITLAG == 3 .OR. ITLAG == 4) THEN
         IF(LDSLPHY) THEN
           CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
            &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
@@ -1428,7 +1507,7 @@ IF (KWISA(1) == 3) THEN
 !     * Passive scalar equation.
       DO JVAR=1,KFPASS
        IFLDN=KFLDN+(JVAR-1)*(KFLEV+2)
-	IF (LDHVSV) THEN
+        IF (LDHVSV) THEN
           IF(.NOT.LDQMHV.AND..NOT.LDQMV) THEN
             CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
              &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVDERW &
@@ -1565,6 +1644,15 @@ IF (KWISA(1) == 3) THEN
       ENDIF
 
     ENDIF
+
+    IF(IVLAG == 4) THEN
+
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
+       &,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),ZDVER,ZVINTW &
+       &,PCSL,PCF)
+
+    ENDIF
+
 
 !*        5.1.3 Interpolation for 2D terms of continuity equation
 !               if vertical interpolating scheme.
@@ -1797,7 +1885,7 @@ IF (KWISA(1) == 3) THEN
 !       (not yet coded for CUD5).
 !       (not yet coded for SLNI scheme).
 
-    ELSE
+    ELSE ! KCUD \= 1
 
 !*          12 points interpolations.
 
@@ -1983,7 +2071,7 @@ IF (KWISA(1) == 3) THEN
            &,PVSLZ,PVFZ)
         ENDIF
       ENDIF
-      IF(IWLAG == 3) THEN
+      IF(IWLAG == 3.OR.IWLAG == 4) THEN
         CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
          &,PUSLZ,PUFZ)
@@ -2005,7 +2093,7 @@ IF (KWISA(1) == 3) THEN
            &,KDLX,PTSLZ,PTFZ)
         ENDIF
       ENDIF
-      IF(ITLAG == 3) THEN
+      IF(ITLAG == 3.OR.ITLAG == 4) THEN
         CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
          &,PTSLZ,PTFZ)
@@ -2116,7 +2204,7 @@ IF (KWISA(1) == 3) THEN
            &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX &
            &,PCSL,PCF)
         ENDIF
-      ELSEIF (IVLAG == 3) THEN
+      ELSEIF (IVLAG == 3.OR.IVLAG == 4) THEN
         CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
          &,PCSL,PCF)

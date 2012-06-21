@@ -16,6 +16,7 @@ SUBROUTINE SUVPOS(PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,&
              &KLEVUA06,KLEVUA07,KLEVUA08,KLEVUA09,KLEVUA10,&
              &KLEVUA11,KLEVUA12,KLEVUA13,KLEVUA14,KLEVUA15,&
              &KLEVUA16,KLEVPDEP,KLEVVDIV,KLEVWVEL,&
+             &KLEVMG  ,&
              &KLVPUMOM,KLVPTEMP,KLVPGEOP,KLVPWIND,KLVPSHUM,&
              &KLVPRHUM,KLVPSCVA,KLVPLWAT,KLVPSNOW,KLVPCLFR,KLVPO3MX,&
              &KLVPDIVE,KLVPPSI ,KLVPTETA,KLVPTHPW,KLVPVVEL,&
@@ -25,6 +26,7 @@ SUBROUTINE SUVPOS(PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,&
              &KLVPUA06,KLVPUA07,KLVPUA08,KLVPUA09,KLVPUA10,&
              &KLVPUA11,KLVPUA12,KLVPUA13,KLVPUA14,KLVPUA15,&
              &KLVPUA16,KLVPPDEP,KLVPVDIV,KLVPWVEL, &
+             &KLVPMG  ,&
              &KSDOUMOM,KSDOTEMP,KSDOGEOP,KSDOWIND,KSDOSHUM,&
              &KSDORHUM,KSDOSCVA,KSDOLWAT,KSDOSNOW,KSDOCLFR,KSDOO3MX,&
              &KSDODIVE,KSDOPSI ,KSDOTETA,KSDOTHPW,KSDOVVEL,&
@@ -34,6 +36,7 @@ SUBROUTINE SUVPOS(PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,&
              &KSDOUA06,KSDOUA07,KSDOUA08,KSDOUA09,KSDOUA10,  &
              &KSDOUA11,KSDOUA12,KSDOUA13,KSDOUA14,KSDOUA15,&
              &KSDOUA16,KSDOPDEP,KSDOVDIV,KSDOWVEL,&
+             &KSDOMG  ,&
              &KSDPUMOM,KSDPTEMP,KSDPGEOP,KSDPWIND,KSDPSHUM,&
              &KSDPRHUM,KSDPSCVA,KSDPLWAT,KSDPSNOW,KSDPCLFR,KSDPO3MX,&
              &KSDPDIVE,KSDPPSI ,KSDPTETA,KSDPTHPW,KSDPVVEL,&
@@ -43,6 +46,7 @@ SUBROUTINE SUVPOS(PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,&
              &KSDPUA06,KSDPUA07,KSDPUA08,KSDPUA09,KSDPUA10,&
              &KSDPUA11,KSDPUA12,KSDPUA13,KSDPUA14,KSDPUA15,&
              &KSDPUA16,KSDPPDEP,KSDPVDIV,KSDPWVEL,&
+             &KSDPMG  ,&
              &PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2)
 
 
@@ -60,6 +64,7 @@ USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNZ      ,CNT      ,&
             &CNUA13   ,CNUA14   ,CNUA15   ,CNUA16   ,CNSP     ,&
             &CNMSL    ,CNFIS    ,CNGM     ,CNFOL    ,CNSU1    ,&
             &CNSU2    ,CNSU3    ,CNSU4    ,CNSU5    ,CNWWS    ,&
+            &CNMG     ,&
             &CNPD     ,CNVD     ,CNVW     ,CNLNSP   ,CNO3MX
 USE YOMFPC   , ONLY : NFPDOM
 
@@ -99,6 +104,7 @@ USE YOMFPC   , ONLY : NFPDOM
 !     KFPLEV  : number of post-processing levels
 
 !     KLEVGEOP  : number of pp levels for geopotential
+!     KLEVMG    : number of pp levels for Montgomery geopotential
 !     KLEVTEMP  : number of pp levels for temperature
 !     KLEVUMOM  : number of pp levels for U momentum
 !     KLEVVMOM  : number of pp levels for V momentum
@@ -153,6 +159,7 @@ USE YOMFPC   , ONLY : NFPDOM
 !     KLVPCLFR  : level pointers for cloud fraction
 !     KLVPO3MX  : level pointers for ozone mixing ratio
 !     KLVPGEOP  : level pointers for geopotential
+!     KLVPMG    : level pointers for Montgomery geopotential
 !     KLVPWIND  : level pointers for Wind velocity
 !     KLVPRHUM  : level pointers for relative humidity
 !     KLVPSCVA  : level pointers for passive scalar
@@ -191,6 +198,7 @@ USE YOMFPC   , ONLY : NFPDOM
 !     KLVPWVEL  : level pointers for true vertical velocity w
 
 !     KSDOGEOP  : number of subdomains for each level of geopotential
+!     KSDOMG    : number of subdomains for each level of Montgomery geopotential
 !     KSDOTEMP  : number of subdomains for each level of temperature
 !     KSDOUMOM  : number of subdomains for each level of U momentum
 !     KSDOVMOM  : number of subdomains for each level of V momentum
@@ -245,6 +253,7 @@ USE YOMFPC   , ONLY : NFPDOM
 !     KSDPCLFR  : subdomains pointers for cloud fraction
 !     KSDPO3MX  : subdomains pointers for ozone mixing ratio
 !     KSDPGEOP  : subdomains pointers for geopotential
+!     KSDPMG    : subdomains pointers for Montgomery geopotential
 !     KSDPVVEL  : subdomains pointers for vertical velocity omega
 !     KSDPRHUM  : subdomains pointers for relative humidity
 !     KSDPSCVA  : subdomains pointers for passive scalar
@@ -346,6 +355,7 @@ USE YOMFPC   , ONLY : NFPDOM
 !        ORIGINAL : 94-04-08
 !    R. El Khatib : 97-06-02  3 NH fields
 !    D.Dent       : 99-05-06  support for log surface pressure
+!    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
 !     ------------------------------------------------------------------
 #endif
 
@@ -361,6 +371,7 @@ INTEGER_M :: KLEVO3MX
 INTEGER_M :: KLEVDIVE
 INTEGER_M :: KLEVEPTH
 INTEGER_M :: KLEVGEOP
+INTEGER_M :: KLEVMG
 INTEGER_M :: KLEVKHI
 INTEGER_M :: KLEVLWAT
 INTEGER_M :: KLEVPDEP
@@ -441,6 +452,7 @@ REAL_B :: PLEV(NFPXLEV)
 INTEGER_M :: KLEVSCVA(NFPASS)
 INTEGER_M :: KLVPUMOM(NFPXLEV), KLVPDIVE(NFPXLEV), KLVPKHI (NFPXLEV)
 INTEGER_M :: KLVPVMOM(NFPXLEV), KLVPTEMP(NFPXLEV), KLVPGEOP(NFPXLEV)
+INTEGER_M :: KLVPMG  (NFPXLEV)
 INTEGER_M :: KLVPWIND(NFPXLEV), KLVPSHUM(NFPXLEV), KLVPRHUM(NFPXLEV)
 INTEGER_M :: KLVPLWAT(NFPXLEV), KLVPSNOW(NFPXLEV), KLVPCLFR(NFPXLEV)
 INTEGER_M :: KLVPVORT(NFPXLEV), KLVPPSI (NFPXLEV), KLVPTETA(NFPXLEV)
@@ -458,6 +470,7 @@ INTEGER_M :: KLVPSCVA(NFPXLEV,NFPASS)
 
 INTEGER_M :: KSDOUMOM(NFPXLEV), KSDODIVE(NFPXLEV), KSDOKHI (NFPXLEV)
 INTEGER_M :: KSDOVMOM(NFPXLEV), KSDOTEMP(NFPXLEV), KSDOGEOP(NFPXLEV)
+INTEGER_M :: KSDOMG  (NFPXLEV)
 INTEGER_M :: KSDOVVEL(NFPXLEV), KSDOSHUM(NFPXLEV), KSDORHUM(NFPXLEV)
 INTEGER_M :: KSDOLWAT(NFPXLEV), KSDOSNOW(NFPXLEV), KSDOCLFR(NFPXLEV)
 INTEGER_M :: KSDOVORT(NFPXLEV), KSDOPSI (NFPXLEV), KSDOTETA(NFPXLEV)
@@ -475,6 +488,7 @@ INTEGER_M :: KSDOUA16(NFPXLEV)
 
 INTEGER_M :: KSDPUMOM(NFPDOM,NFPXLEV), KSDPDIVE(NFPDOM,NFPXLEV),&
         &KSDPKHI (NFPDOM,NFPXLEV), KSDPGEOP(NFPDOM,NFPXLEV)
+INTEGER_M :: KSDPMG  (NFPDOM,NFPXLEV)
 INTEGER_M :: KSDPVMOM(NFPDOM,NFPXLEV), KSDPTEMP(NFPDOM,NFPXLEV)
 INTEGER_M :: KSDPVVEL(NFPDOM,NFPXLEV), KSDPSHUM(NFPDOM,NFPXLEV),&
         &KSDPRHUM(NFPDOM,NFPXLEV), KSDPCLFR(NFPDOM,NFPXLEV)    ,&
@@ -633,6 +647,7 @@ ENDDO
 !*       3.1   PREPARATION
 
 KLEVGEOP  = 0
+KLEVMG    = 0
 KLEVTEMP  = 0
 KLEVUMOM  = 0
 KLEVVMOM  = 0
@@ -730,6 +745,18 @@ DO JFLD=1,KN3FLD
     DO JLEV=1,KLEVGEOP
       DO JDOM=1,KSDOGEOP(JLEV)
         KSDPGEOP(JDOM,JLEV)=KSDP3(JDOM,JLEV,JFLD)
+      ENDDO
+    ENDDO
+!     MONTGOMERY GEOPOTENTIAL :
+  ELSEIF(CNAM3DS(KI3FLD(JFLD)) == CNMG) THEN
+    KLEVMG  =KLEVS(JFLD)
+    DO JLEV=1,KLEVMG  
+      KLVPMG  (JLEV)=KINDLEV(JLEV,JFLD)
+      KSDOMG  (JLEV)=KSDO3(JLEV,JFLD)
+    ENDDO
+    DO JLEV=1,KLEVMG
+      DO JDOM=1,KSDOMG(JLEV)
+        KSDPMG(JDOM,JLEV)=KSDP3(JDOM,JLEV,JFLD)
       ENDDO
     ENDDO
 !     SPECIFIC HUMIDITY :

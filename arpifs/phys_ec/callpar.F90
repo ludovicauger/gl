@@ -1,4 +1,4 @@
-SUBROUTINE CALLPAR (KIDIA,KFDIA,KLON,KLEVS,KTILES &
+SUBROUTINE CALLPAR (CDCONF,KIDIA,KFDIA,KLON,KLEVS,KTILES &
  &, KLEVXP,KFLDXP,KFLDXP2 &
  &, KLEVX,KFLDX,KFLDX2,KVRADF &
  &, KTDIA,KLEV,KPOSI,KSTART,KSTEP,KVCLIS,LDSLPHY &
@@ -64,6 +64,7 @@ SUBROUTINE CALLPAR (KIDIA,KFDIA,KLON,KLEVS,KTILES &
 
 ! - DIMENSIONS ETC.
 
+! CDCONF  : configuration of work
 ! KIDIA   : START OF HORIZONTAL LOOP
 ! KFDIA   : END   OF HORIZONTAL LOOP
 ! KLON    : HORIZONTAL DIMENSION
@@ -394,7 +395,7 @@ USE YOMSLPHY , ONLY : RSLWX
 
 IMPLICIT NONE
 
-
+CHARACTER*1 CDCONF
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KFDIA
 INTEGER_M :: KFLDX
@@ -558,6 +559,13 @@ REAL_B :: ZIP(KLON,KLEV)
 REAL_B :: ZAP(KLON,KLEV)
 REAL_B :: ZO3P(KLON,KLEV)
 
+!     Local arrays for 2nd order physics, first time step
+REAL_B :: ZZUP(KLON,KLEV)
+REAL_B :: ZZVP(KLON,KLEV)
+REAL_B :: ZZTP(KLON,KLEV)
+REAL_B :: ZZQP(KLON,KLEV)
+REAL_B :: ZZAP(KLON,KLEV)
+
 REAL_B :: ZSUBQ(KLON,KLEV)
 REAL_B :: ZSUBT(KLON,KLEV)
 REAL_B :: ZDYNQ(KLON,KLEV)
@@ -573,6 +581,7 @@ REAL_B :: ZQFIELD(KLON,KLEV)
 REAL_B :: ZAFIELD(KLON,KLEV)
 REAL_B :: ZWFIELD(KLON,KLEV)
 REAL_B :: ZFFIELD(KLON,KLEV)
+REAL_B :: ZLIFIELD(KLON,KLEV)
 
 REAL_B :: ZFRTI(KLON,KTILES),ZALBTI(KLON,KTILES),ZFRSOTI(KLON,KTILES)
 INTEGER_M :: ITVL(KLON),ITVH(KLON)
@@ -588,7 +597,7 @@ REAL_B :: ZLISUM(KLON,KLEV)
 REAL_B :: ZCOVPTOT(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFLAG, JK, JL, JSW, JTILE
+INTEGER_M :: IFLAG, JK, JL, JSW, IMAX, JITER, JTILE
 
 !     LOCAL 3D DIAGNOSTICS FOR ERA40
 REAL_B :: zmfude_rate(klon,klev)     ! UD detrainmnet rate
@@ -618,7 +627,15 @@ ZCOVPTOT(KIDIA:KFDIA)   = _ZERO_
 !*       1.0  COMPUTE A FIRST GUESS OF ALL FIELDS TOWARDS ARR.POINT
 !             contribution of VDIF and GWDRAG for (+) still to be added
 
+! number of iterations for convection in first time-step
+IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN  
+  IMAX=3
+ELSE
+  IMAX=1
+ENDIF
+
 IF ( LDSLPHY ) THEN
+
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       ZUP(JL,JK)=PU(JL,JK) + TSPHY*PTENU(JL,JK)+PPHTENU(JL,JK)
@@ -636,6 +653,9 @@ IF ( LDSLPHY ) THEN
       ZLISUM(JL,JK)=PLITOT(JL,JK)
     ENDDO
   ENDDO
+
+  ZLIFIELD(:,:)=PPHTENL(:,:)
+
   IF (KSTEP /= KSTART) THEN
 
     ZCONS=_ONE_/TSPHY
@@ -688,6 +708,7 @@ ELSE
       IF ( LEO3CH ) ZO3P(JL,JK)=PO3(JL,JK)+TSPHY*PTENO3(JL,JK)
     ENDDO
   ENDDO
+  ZLIFIELD(:,:)=ZLISUM(:,:)
 ENDIF
 
 !*       1.1   FIRST TIME-STEP
@@ -863,7 +884,7 @@ IF ( LERADI ) THEN
    &, PAPRSF, PT    , PQSAT , IFLAG)
 
   IF ( (.NOT.LTWOTL.AND.(KSTEP == 1))&
-   &.OR.( MOD(KSTEP,NRADFR) == 0) .OR. LPHYLIN )    THEN
+   &.OR.( MOD(KSTEP,NRADFR) == 0.AND. CDCONF .NE. 'T') .OR. LPHYLIN )    THEN
 
 !*         2.3 CLOUD
 
@@ -1364,98 +1385,122 @@ IF(LEPCLD) THEN
   ENDDO
 ENDIF
 
-!     ------------------------------------------------------------------
+ZZUP(:,:)=_ZERO_
+ZZVP(:,:)=_ZERO_
+ZZTP(:,:)=_ZERO_
+ZZQP(:,:)=_ZERO_
+ZZAP(:,:)=_ZERO_
 
+! loop over convection and clouds if first time step
+FIRST_STEP: DO JITER=1,IMAX  
+
+!     ------------------------------------------------------------------
 !*         5.     CONVECTION PARAMETRIZATION
 !                 --------------------------
 
-
 !       Full-Budget-Run
-
 
 !L      WRITE CUMULUS CONVECTION 
 
-IF(LBUD23) THEN
-  ZTFIELD(:,:)=PTENT(:,:)
-  ZQFIELD(:,:)=PTENQ(:,:)
-  ZUFIELD(:,:)=PTENU(:,:)
-  ZVFIELD(:,:)=PTENV(:,:)
-ENDIF
-
-IF (LECUMF) THEN
-
+  IF(LBUD23.OR.(LDSLPHY.AND.(KSTEP==KSTART))) THEN
+    ZTFIELD(:,:)=PTENT(:,:)
+    ZQFIELD(:,:)=PTENQ(:,:)
+    ZUFIELD(:,:)=PTENU(:,:)
+    ZVFIELD(:,:)=PTENV(:,:)
+  ENDIF
+  
+  IF (LECUMF) THEN
+    
 !*         5.1    CALL CUCALL
 
-  CALL CUCALLN &
-   &( KIDIA  , KFDIA , KLON  , KTDIA , KLEV &
-   &, KSTEP  , KSTART, LLLAND, LDSLPHY &
-   &, TSPHY &
-   &, ZTP    , ZQP   , ZUP   , ZVP,   ZLISUM&
-   &, PVERVEL, PDIFTQ, PDIFTS, PAPRS &
-   &, PRSF1  , PRS1  , ZGEOM1, ZGEOMH &
-   &, PTENT  , PTENQ , PTENU , PTENV , PACPR &
-   &, ITOPC  , IBASC , ITYPE &
-   &, ICBOT  , ICTOP , IBOTSC, LLCUM , LLSC &
-   &, ZLU    , ZLUDE , ZMFU  , ZMFD &
-   &, PDIFCQ , PDIFCS, PFHPCL, PFHPCN &
-   &, PFPLCL , PFPLCN, PSTRCU, PSTRCV, PFCCQL, PFCCQN &
-   &, zmfude_rate ,    zmfdde_rate )
+    CALL CUCALLN &
+     &( KIDIA  , KFDIA , KLON  , KTDIA , KLEV &
+     &, KSTEP  , KSTART, LLLAND, LDSLPHY &
+     &, TSPHY &
+     &, ZTP    , ZQP   , ZUP   , ZVP,   ZLISUM&
+     &, PVERVEL, PDIFTQ, PDIFTS, PAPRS &
+     &, PRSF1  , PRS1  , ZGEOM1, ZGEOMH &
+     &, PTENT  , PTENQ , PTENU , PTENV , PACPR &
+     &, ITOPC  , IBASC , ITYPE &
+     &, ICBOT  , ICTOP , IBOTSC, LLCUM , LLSC &
+     &, ZLU    , ZLUDE , ZMFU  , ZMFD &
+     &, PDIFCQ , PDIFCS, PFHPCL, PFHPCN &
+     &, PFPLCL , PFPLCN, PSTRCU, PSTRCV, PFCCQL, PFCCQN &
+     &, zmfude_rate ,    zmfdde_rate )
+    
+    IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZZUP(JL,JK)=ZZUP(JL,JK)+TSPHY*(PTENU(JL,JK)-ZUFIELD(JL,JK))
+          ZZVP(JL,JK)=ZZVP(JL,JK)+TSPHY*(PTENV(JL,JK)-ZVFIELD(JL,JK))
+          ZZTP(JL,JK)=ZZTP(JL,JK)+TSPHY*(PTENT(JL,JK)-ZTFIELD(JL,JK))
+          ZZQP(JL,JK)=ZZQP(JL,JK)+TSPHY*(PTENQ(JL,JK)-ZQFIELD(JL,JK))
+        ENDDO
+      ENDDO
 
+      IF( JITER.NE.IMAX ) THEN
+        PTENT(:,:)=ZTFIELD(:,:)
+        PTENQ(:,:)=ZQFIELD(:,:)
+        PTENU(:,:)=ZUFIELD(:,:)
+        PTENV(:,:)=ZVFIELD(:,:)
+        PACPR(:)=_ZERO_
+      ENDIF
+    ENDIF
 
 !       Full-Budget-Run
 
-  IF(LBUD23) THEN
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
-        PEXTRA(JL,JK,15)=PEXTRA(JL,JK,15)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
-        PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
-        PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+    IF(LBUD23) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          PEXTRA(JL,JK,6)=PEXTRA(JL,JK,6)+(PTENT(JL,JK)-ZTFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,15)=PEXTRA(JL,JK,15)+(PTENQ(JL,JK)-ZQFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,12)=PEXTRA(JL,JK,12)+(PTENU(JL,JK)-ZUFIELD(JL,JK))*TSTEP
+          PEXTRA(JL,JK,13)=PEXTRA(JL,JK,13)+(PTENV(JL,JK)-ZVFIELD(JL,JK))*TSTEP
+        ENDDO
       ENDDO
-    ENDDO
-  ENDIF
-
+    ENDIF
+    
 !*         5.2    SET CONVECTIVE CLOUD PARAMETERS FOR NEXT TIME-STEP
-  DO JL=KIDIA,KFDIA
-    PNTOP(JL)=REAL ( ITOPC(JL),JPRB)  + 0.01_JPRB
-    PNBAS(JL)=REAL ( IBASC(JL),JPRB)  + 0.01_JPRB
-  ENDDO
-ELSE
-
+    DO JL=KIDIA,KFDIA
+      PNTOP(JL)=REAL ( ITOPC(JL),JPRB)  + 0.01_JPRB
+      PNBAS(JL)=REAL ( IBASC(JL),JPRB)  + 0.01_JPRB
+    ENDDO
+  ELSE
+    
 !*         5.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-  DO JK=0,KLEV
-    DO JL=KIDIA,KFDIA
-      PDIFCS(JL,JK)=_ZERO_
-      PDIFCQ(JL,JK)=_ZERO_
-      PFHPCL(JL,JK)=_ZERO_
-      PFHPCN(JL,JK)=_ZERO_
-      PFPLCL(JL,JK)=_ZERO_
-      PFPLCN(JL,JK)=_ZERO_
-      PSTRCU(JL,JK)=_ZERO_
-      PSTRCV(JL,JK)=_ZERO_
-    ENDDO
-  ENDDO
-  IF(LEPCLD) THEN
-    DO JL=KIDIA,KFDIA
-      LLCUM(JL)=.FALSE.
-      LLSC (JL)=.FALSE.
-    ENDDO
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZMFD (JL,JK)=_ZERO_
-        ZMFU (JL,JK)=_ZERO_
-        ZLU  (JL,JK)=_ZERO_
-        ZLUDE(JL,JK)=_ZERO_
-      ENDDO
-    ENDDO
     DO JK=0,KLEV
       DO JL=KIDIA,KFDIA
-        PFCCQL(JL,JK)=_ZERO_
-        PFCCQN(JL,JK)=_ZERO_
+        PDIFCS(JL,JK)=_ZERO_
+        PDIFCQ(JL,JK)=_ZERO_
+        PFHPCL(JL,JK)=_ZERO_
+        PFHPCN(JL,JK)=_ZERO_
+        PFPLCL(JL,JK)=_ZERO_
+        PFPLCN(JL,JK)=_ZERO_
+        PSTRCU(JL,JK)=_ZERO_
+        PSTRCV(JL,JK)=_ZERO_
       ENDDO
     ENDDO
+    IF(LEPCLD) THEN
+      DO JL=KIDIA,KFDIA
+        LLCUM(JL)=.FALSE.
+        LLSC (JL)=.FALSE.
+      ENDDO
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZMFD (JL,JK)=_ZERO_
+          ZMFU (JL,JK)=_ZERO_
+          ZLU  (JL,JK)=_ZERO_
+          ZLUDE(JL,JK)=_ZERO_
+        ENDDO
+      ENDDO
+      DO JK=0,KLEV
+        DO JL=KIDIA,KFDIA
+          PFCCQL(JL,JK)=_ZERO_
+          PFCCQN(JL,JK)=_ZERO_
+        ENDDO
+      ENDDO
+    ENDIF
   ENDIF
-ENDIF
 !       Diagnostics for chemical transport modelling ERA40
 
 !       Convection
@@ -1480,63 +1525,114 @@ endif
 
 !L      WRITE LARGE SCALE CONDENSATION INCREMENT 
 
-IF(LBUD23) THEN
-  ZTFIELD(:,:)=PTENT(:,:)
-  ZQFIELD(:,:)=PTENQ(:,:)
-  ZUFIELD(:,:)=PTENU(:,:)
-  ZVFIELD(:,:)=PTENV(:,:)
-  ZAFIELD(:,:)=PTENA(:,:)
-  ZWFIELD(:,:)=PTENL(:,:)
-  ZFFIELD(:,:)=PTENI(:,:)
-ENDIF
+  IF(LBUD23.OR.(LDSLPHY.AND.(KSTEP==KSTART))) THEN
+    ZTFIELD(:,:)=PTENT(:,:)
+    ZQFIELD(:,:)=PTENQ(:,:)
+    ZUFIELD(:,:)=PTENU(:,:)
+    ZVFIELD(:,:)=PTENV(:,:)
+    ZWFIELD(:,:)=PTENL(:,:)
+    ZFFIELD(:,:)=PTENI(:,:)
+    ZAFIELD(:,:)=PTENA(:,:)
+  ENDIF
 
-IF ( LECOND ) THEN
-
+  IF ( LECOND ) THEN
+    
 !*         6.1    CALL COND
+    CALL COND &
+     &( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LDSLPHY &
+     &, TSPHY &
+     &, ZTP    , ZQP    , PRS1,   PRSF1 &
+     &, PTENT,  PTENQ &
+     &, PFHPSL, PFHPSN, PFPLSL, PFPLSN          )
+    
+    
 
-  CALL COND &
-   &( KIDIA , KFDIA , KLON  , KTDIA , KLEV, LDSLPHY &
-   &, TSPHY &
-   &, ZTP    , ZQP    , PRS1,   PRSF1 &
-   &, PTENT,  PTENQ &
-   &, PFHPSL, PFHPSN, PFPLSL, PFPLSN          )
+    IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZZTP(JL,JK)=ZZTP(JL,JK)+TSPHY*(PTENT(JL,JK)-ZTFIELD(JL,JK))
+          ZZQP(JL,JK)=ZZQP(JL,JK)+TSPHY*(PTENQ(JL,JK)-ZQFIELD(JL,JK))
+        ENDDO
+      ENDDO
 
-ELSEIF(LEPCLD) THEN
+      IF( JITER.NE.IMAX ) THEN
+        PTENT(:,:)=ZTFIELD(:,:)
+        PTENQ(:,:)=ZQFIELD(:,:)
+      ENDIF
+    ENDIF
+  
+  ELSEIF( LEPCLD ) THEN
 
 !*           6.2 CALL CLOUDSC
-
-  CALL CLOUDSC &
-   &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   &TSPHY,&
-   &ZTP  ,     ZQP ,       PTENT,    PTENQ,&
-   &ZDTDIAB,  ZHRSW,    ZHRLW,&
-   &ZUP,       ZVP,       PTENU,    PTENV,&
-   &PVERVEL,  PRSF1,    PRS1,     ZGEOM1,&
-   &ZGEOMH,   LLCUM,    ICBOT,    ICTOP,   ITYPE,&
-   &ZLU,      ZLUDE,    ZMFU,     ZMFD,&
-   &LLLAND, LDSLPHY ,&
-   &LLSC,     IBOTSC,   PDIFTQ,   PDIFTS,&
-   &ZLP,      ZIP,      ZAP,&
-   &PTENL,    PTENI,    PTENA,&
-   &PPHTENL,  PLITOT,&
-   &ZCOVPTOT,&
-   &PFCSQL,   PFCSQN ,  PFCQNNG,  PFCQLNG,&
-   &PFPLSL,   PFPLSN,   PFHPSL,   PFHPSN )
+    CALL CLOUDSC &
+     &(KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+     &TSPHY,&
+     &PT, PQ, ZTP, ZQP , PTENT,    PTENQ,&
+     &ZDTDIAB,  ZHRSW,    ZHRLW,&
+     &ZUP,       ZVP,       PTENU,    PTENV,&
+     &PVERVEL,  PRSF1,    PRS1,     ZGEOM1,&
+     &ZGEOMH,   LLCUM,    ICBOT,    ICTOP,   ITYPE,&
+     &ZLU,      ZLUDE,    ZMFU,     ZMFD,&
+     &LLLAND, LDSLPHY ,&
+     &LLSC,     IBOTSC,   PDIFTQ,   PDIFTS,&
+     &ZLP,      ZIP,      ZAP,&
+     &PTENL,    PTENI,    PTENA,&
+     &ZLIFIELD,  PLITOT,&
+     &ZCOVPTOT,&
+     &PFCSQL,   PFCSQN ,  PFCQNNG,  PFCQLNG,&
+     &PFPLSL,   PFPLSN,   PFHPSL,   PFHPSN )
 !    S       PDIFCLL)
 
-ELSE
+    IF (LDSLPHY.AND.(KSTEP==KSTART)) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+          ZZUP(JL,JK)=ZZUP(JL,JK)+TSPHY*(PTENU(JL,JK)-ZUFIELD(JL,JK))
+          ZZVP(JL,JK)=ZZVP(JL,JK)+TSPHY*(PTENV(JL,JK)-ZVFIELD(JL,JK))
+          ZZTP(JL,JK)=ZZTP(JL,JK)+TSPHY*(PTENT(JL,JK)-ZTFIELD(JL,JK))
+          ZZQP(JL,JK)=ZZQP(JL,JK)+TSPHY*(PTENQ(JL,JK)-ZQFIELD(JL,JK))
+          ZZAP(JL,JK)=ZZAP(JL,JK)+TSPHY*(PTENA(JL,JK)-ZAFIELD(JL,JK))
+        ENDDO
+      ENDDO
+
+      IF (JITER.NE.IMAX) THEN
+        PTENT(:,:)=ZTFIELD(:,:)
+        PTENQ(:,:)=ZQFIELD(:,:)
+        PTENU(:,:)=ZUFIELD(:,:)
+        PTENV(:,:)=ZVFIELD(:,:)
+        PTENA(:,:)=ZAFIELD(:,:)
+        PTENL(:,:)=ZWFIELD(:,:)
+        PTENI(:,:)=ZFFIELD(:,:)
+      ENDIF
+    ENDIF
+
+  ELSE
 
 !*         6.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-  DO JK=0,KLEV
-    DO JL=KIDIA,KFDIA
-      PFHPSL(JL,JK)=_ZERO_
-      PFHPSN(JL,JK)=_ZERO_
-      PFPLSL(JL,JK)=_ZERO_
-      PFPLSN(JL,JK)=_ZERO_
+    DO JK=0,KLEV
+      DO JL=KIDIA,KFDIA
+        PFHPSL(JL,JK)=_ZERO_
+        PFHPSN(JL,JK)=_ZERO_
+        PFPLSL(JL,JK)=_ZERO_
+        PFPLSN(JL,JK)=_ZERO_
+      ENDDO
     ENDDO
-  ENDDO
-  
-ENDIF
+    
+  ENDIF
+
+  IF (LDSLPHY.AND.(KSTEP==KSTART).AND.JITER.NE.IMAX) THEN
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZUP(JL,JK)=PU(JL,JK)+TSPHY*ZUFIELD(JL,JK)+_HALF_*ZZUP(JL,JK)/JITER
+        ZVP(JL,JK)=PV(JL,JK)+TSPHY*ZVFIELD(JL,JK)+_HALF_*ZZVP(JL,JK)/JITER
+        ZTP(JL,JK)=PT(JL,JK)+TSPHY*ZTFIELD(JL,JK)+_HALF_*ZZTP(JL,JK)/JITER
+        ZQP(JL,JK)=PQ(JL,JK)+TSPHY*ZQFIELD(JL,JK)+_HALF_*ZZQP(JL,JK)/JITER
+        ZAP(JL,JK)=PA(JL,JK)+TSPHY*ZAFIELD(JL,JK)+_HALF_*ZZAP(JL,JK)/JITER
+        ZLIFIELD(JL,JK)=PLITOT(JL,JK)
+      ENDDO
+    ENDDO
+  ENDIF
+
+ENDDO FIRST_STEP
 
 !       Diagnostics for chemical transport modelling ERA40
 !       Cloud Scheme + turbulent diffusion
@@ -1544,11 +1640,11 @@ ENDIF
 if (LERA40) then
   do jk=1,klev
     do jl=kidia,kfdia
-      pextra(jl,jk,11)=pextra(jl,jk,11)+PFPLCL(jl,jk)*TSTEP&
+      pextra(jl,jk, 9)=pextra(jl,jk, 9)+PFPLCL(jl,jk)*TSTEP&
                                       &+PFPLCN(jl,jk)*TSTEP&
                                       &+PFPLSL(jl,jk)*TSTEP&
                                       &+PFPLSN(jl,jk)*TSTEP
-      pextra(jl,jk,12)=pextra(jl,jk,12)+zkh_vdf(jl,jk)*TSTEP
+      pextra(jl,jk,10)=pextra(jl,jk,10)+zkh_vdf(jl,jk)*TSTEP
     end do
   end do 
 endif

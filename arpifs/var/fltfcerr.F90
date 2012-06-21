@@ -41,9 +41,9 @@ USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NBDYSZ
 USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NBGTRUNC
-USE YOMJG    , ONLY : NOFCEF   ,NPCKFFCE ,NEXPBFCE
+USE YOMJG    , ONLY : NOFCEF
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
-USE YOMFCEB  , ONLY : NLENFCEB ,FCEBUF   ,NSTAFCEB
+USE YOMFCEB  , ONLY : FCEBUF
 USE YOMDIMO  , ONLY : NMXTCHU
 
 
@@ -74,9 +74,7 @@ if (LMESSP) then
   MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
     do jk=istc,iendc
 !OCL NOVREC
@@ -95,9 +93,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
 
       do jlat=istrow,iendrow
         ilon=NLOEN(jlat)
@@ -142,18 +138,14 @@ if (LMESSP) then
   MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
     DO j=1,NOFCEF
       DO jk=istc,iendc
         zfce(jk,j) = zreel(jk+jkglo-1,j)
       ENDDO
     ENDDO
-    call SC2WRG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-     &NLENFCEB,NSTAFCEB(ipct),jkglo,.FALSE.,&
-     &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+    call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
   enddo MESSP_LOOP_2
 
 else
@@ -165,9 +157,7 @@ else
       ipct    = jjpct
       istc    = NCIST(istrow)
       iendc   = NCIEND(iendrow)
-      call SC2RDG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      call SC2RDG (FCEBUF,ipct,1,istc,iendc,zfce)
 
       DO jlat=istrow,iendrow
         ilon=NLOEN(jlat)
@@ -183,9 +173,7 @@ else
         zfce(NSTABUF(jlat)+ilon+1,:) = zfce(NSTABUF(jlat)+   1,:)
         zfce(NSTABUF(jlat)+ilon+2,:) = zfce(NSTABUF(jlat)+   2,:)
       enddo
-      call SC2WRG (NPROMA,ipct,NOFCEF,IDUM,NDGSA,FCEBUF,&
-       &NLENFCEB,NSTAFCEB(ipct),1,.FALSE.,&
-       &istc,iendc,NPCKFFCE,NEXPBFCE,zfce)
+      call SC2WRG (FCEBUF,ipct,1,istc,iendc,zfce)
     endif
   enddo SHMEM_LOOP_2
 

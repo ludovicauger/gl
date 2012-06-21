@@ -1,6 +1,4 @@
-SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
-                  &PGPBUF,KBLEN,KSTAGPB,KJUMP,LDIO,&
-                  &KSTA,KEND,KPACK,KEXPB,PGP)
+SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 #ifdef DOC
 
 !**** *SC2WRG* - Write out gridpoint array to work file
@@ -13,21 +11,13 @@ SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
 !     ----------
 !        *CALL* *SC2WRG(...)*
 
-!        Explicit arguments :  KPROMA -  dimensioning         (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KFIELDS - number of fields     (input)
-!                              KIOGP- I/O unit for workfile   (input)
-!                              KDGSA   - "first" latitude     (input)
-!                              PGPBUF - grid-point buffer     (output)
-!                              KBLEN  - length of PGPBUF      (input)
-!                              KSTAGPB - start address in buf.(input)
+!        Explicit arguments :  
+!        --------------------  PGPBUF - grid-point buffer     (output)
+!                              KPCT   - packet number         (input)
 !                              KJUMP - points to first column 
 !                                    processed by this call   (input)
 !                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
-!                              KPACK   - packing factor       (input)
-!                              KEXPB - exp. bits fro packing  (input)
-!                              LDIO    - .TRUE. if IO scheme  (input)
 !                              PGP     - input array         (input)
 
 !        Implicit arguments :  None
@@ -57,15 +47,16 @@ SUBROUTINE SC2WRG(KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA
+USE YOMDIM   , ONLY : NPROMA, NDGSA
+USE YOMLUN   , ONLY : NULERR
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
 
 
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KIOGP,KDGSA,KJUMP
-REAL_B   ,INTENT(OUT) :: PGPBUF(:)
-INTEGER_M,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
-LOGICAL,INTENT(IN)  :: LDIO
-REAL_B   ,INTENT(IN)  :: PGP(KPROMA,KFIELDS)
+INTEGER_M               ,INTENT(IN)    :: KPCT,KJUMP,KSTA,KEND
+TYPE(GRIDPOINT_BUFFER)  ,INTENT(INOUT) :: PGPBUF
+REAL_B   ,INTENT(IN)  :: PGP(NPROMA,PGPBUF%IFIELDS)
+
 END SUBROUTINE SC2WRG

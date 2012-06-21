@@ -93,6 +93,8 @@ USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
 !      Modified 99-03-15 by C.Temperton (Bugfixes for LMESSP=.T.)
 !      Modified 99-06-23 by C.Temperton (L2TLFF option added)
 !      Modified 99-11-19 by C.Temperton (bugfix, NSLB2 -> KSLB2)
+!      Modified 00-03-06 by C.Temperton: Repairs following optimization
+!                                        of 3-D semi-Lagrangian adjoint.
 !     ------------------------------------------------------------------
 #endif
 
@@ -227,7 +229,7 @@ IF(LSLAG) THEN
   IFLDX=NFLDSLB1
   CALL LADINEAD(IST,IEND,KASLB1,NPROMA,1,IFLDX,NSLB1,IBUFP1 &
    &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-   &,PGNORDL,PGNORDM,PRINDX,PRINDY &
+   &,PGNORDL,PGNORDM,PRINDX,PRINDY,PB1 &
    &,PB1(1,MSLB1UR0,1),PB1(1,MSLB1VR0,1)&
    &,PB2(1,MSLB2URL,IB2)  ,PB2(1,MSLB2VRL,IB2)&
    &,PB1(1,MSLB1U0,1) ,PB1(1,MSLB1V0,1),PB1(1,MSLB1SP0,1)&

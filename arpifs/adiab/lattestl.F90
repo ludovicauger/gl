@@ -174,6 +174,7 @@ SUBROUTINE LATTESTL(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !     Modifications.
 !     --------------
 !        Original : 99/08/09.
+!        C. Temperton 00-02-07: removed redundant use of PX0 when NVLAG=3
 !     ------------------------------------------------------------------
 #endif
 
@@ -525,19 +526,9 @@ IF (LDTWOTL) THEN
         ENDIF
       ENDDO
 
-      IF (PXI > _ZERO_) THEN
-        DO JROF=KSTART,KPROF
-          PX05(JROF)=_ZERO_
-! ???     PX95(JROF)=PSPT5(JROF)+ZCMSLP*POROG(JROF)+PX95(JROF)*ZUSPS5(JROF)
-          PX95(JROF)=PSPT5(JROF)+ZCMSLP*POROG(JROF)
-        ENDDO
-      ELSE
-        DO JROF=KSTART,KPROF
-          PX05(JROF)=_ZERO_
-! ???     PX95(JROF)=PSPT5(JROF)+ZCMSLP*POROG(JROF)+PX95(JROF)*ZUSPS5(JROF)
-          PX95(JROF)=PSPT5(JROF)+ZCMSLP*POROG(JROF)
-        ENDDO
-      ENDIF
+      DO JROF=KSTART,KPROF
+        PX95(JROF)=PSPT5(JROF)+ZCMSLP*POROG(JROF)
+      ENDDO
 
     ENDIF
 
@@ -616,16 +607,12 @@ IF (LDTWOTL) THEN
 
     IF (PXI > _ZERO_) THEN
       DO JROF=KSTART,KPROF
-        PX0(JROF)=_ZERO_
-! ???   PX9(JROF)=PSPT0(JROF)+PX9(JROF)*ZUSPS5(JROF)+ZX95(JROF)*ZUSPS0(JROF)
         PX9(JROF)=PSPT0(JROF)
         PSPT1(JROF)=PSPT1(JROF)-ZXIGP*PSPSI(JROF)
         PSPSI(JROF)=ZXIGP*PSPSI(JROF)
       ENDDO
     ELSE
       DO JROF=KSTART,KPROF
-        PX0(JROF)=_ZERO_
-! ???   PX9(JROF)=PSPT0(JROF)+PX9(JROF)*ZUSPS5(JROF)+ZX95(JROF)*ZUSPS0(JROF)
         PX9(JROF)=PSPT0(JROF)
         PSPT1(JROF)=PSPT1(JROF)-PESGP*PSPSI(JROF)
         PSPSI(JROF)=PESGP*PSPSI(JROF)

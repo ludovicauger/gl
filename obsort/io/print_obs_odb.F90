@@ -1,0 +1,102 @@
+SUBROUTINE print_obs_odb(log_io,&
+     &nfirst_to_print,&
+     &message,&
+     &obs, number_of_obs,&
+     &title, is_hollerith)
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+INTEGER_M, intent(in) :: log_io
+INTEGER_M, intent(in) :: nfirst_to_print
+character(len=*), intent(in) :: message
+INTEGER_M, intent(in) :: number_of_obs
+INTEGER_M, intent(in) :: obs(:,0:)
+character(len=*), intent(in), optional :: title(:)
+logical,          intent(in), optional :: is_hollerith(:)
+! === END OF INTERFACE BLOCK ===
+INTEGER_M :: n, k, i, j, dim2
+character*80 fmt
+character*4  c
+
+#ifdef VPP
+return
+#endif
+
+if (nfirst_to_print == 0) return
+
+write(log_io,9000) message,number_of_obs
+
+if (nfirst_to_print < 0) then
+  n = number_of_obs
+else
+  n = min(nfirst_to_print,number_of_obs)
+endif
+
+dim2 = size(obs,dim=2)-1
+if (present(title)) then
+  dim2 = max(0,min(size(title),dim2))
+  write(fmt,'("(1x,",i3,"(4x,5H(Key=,i2,1H)))")') dim2
+  write(log_io,fmt=fmt) (j,j=1,dim2)
+  write(fmt,'("(1x,",i3,"a12)")') dim2
+  write(log_io,fmt=fmt) title(1:dim2)
+endif
+
+if (n <= 0) return
+
+if (n > 0) then
+
+  if (.not.present(is_hollerith)) then
+    write(fmt,'("(1x,",i3,"i12)")') dim2
+
+    do j=1,n
+      write(log_io,fmt=fmt) obs(j,1:dim2)
+    enddo
+
+  else
+    dim2 = max(0,min(size(is_hollerith),dim2))
+
+#ifdef SGI
+
+!..   SGI's "crappy" f90-compiler cannot deal with A8 outputs when
+!     the variable in concern has a non-character type
+
+    do j=1,n
+      write(log_io,'(1x)',advance='no')
+      do i=1,dim2
+        if (is_hollerith(i)) then
+          c = transfer(obs(j,i),c)
+          write(log_io,'(8x,a4)',advance='no') c
+        else
+          write(log_io,'(i12)',advance='no') obs(j,i)
+        endif
+      enddo
+      write(log_io,'(1x)',advance='yes')
+    enddo
+#else
+    fmt = "(1x"
+    do j=1,dim2
+      k = len_trim(fmt)
+      if (is_hollerith(j)) then
+        write(fmt(k+1:),'(",4x,a8")')
+      else
+        write(fmt(k+1:),'(",i12")')
+      endif
+    enddo
+    fmt = trim(adjustl(fmt))//")"
+
+    do j=1,n
+      write(log_io,fmt=fmt) obs(j,1:dim2)
+    enddo
+#endif
+  endif
+endif
+
+write(log_io,*)
+
+9000 format(1x,'PRINT_OBS_ODB: ',a,' # of obs.=',i7)
+9001 format((1x,7i11))
+
+END SUBROUTINE print_obs_odb

@@ -34,10 +34,10 @@
             nsec4(1)  = sum(nsec2(22 + 1:22 + idgl))
          endif
 
-      else if (what == 'local6' .or. what == 'LOCAL6') then
+      else if (what == 'local17' .or. what == 'LOCAL17') then
 
         nsec1(24) = 1           ! Local use of section 1 : ON
-        nsec1(37) = 6           ! ECMWF local GRIB definition 6
+        nsec1(37) = 17          ! ECMWF local GRIB definition 17
         nsec1(39) = 2           ! type   = Analysis
         nsec1(40) = 1025        ! stream = Daily archive
         nsec1(44) = kvec(1)     ! SST date

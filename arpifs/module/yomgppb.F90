@@ -3,6 +3,8 @@ MODULE YOMGPPB
 
 #include "tsmbkind.h"
 
+USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+
 IMPLICIT NONE
 
 SAVE
@@ -11,14 +13,9 @@ SAVE
 
 !*    Buffer for physics array
 
-! NLENGPPB              : length of buffer
-! GPPBUF(NLENGPPB)      : buffer
-! NSTAGPPB(NDGSA:NDGEN) : start adresses for packets within buffer
+! GPPBUF                : buffer
 
-INTEGER_M :: NLENGPPB
-
-REAL_B,ALLOCATABLE:: GPPBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAGPPB(:)
+TYPE(gridpoint_buffer) :: GPPBUF
 
 !      containing pointers
 
