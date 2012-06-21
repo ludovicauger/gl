@@ -57,6 +57,7 @@ SUBROUTINE SUECAEC ( KINDAT, KMINUT )
 !     990115: JJMorcrette, Volcanic aerosols
 !     990525: JJMorcrette, Monthly Climatology of Tropospheric Aerosols
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -97,6 +98,151 @@ LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 IF (LHOOK) CALL DR_HOOK('SUECAEC',0,ZHOOK_HANDLE)
 
 IF(LLFIRSTCALL) THEN
+
+  CALL PART1
+  CALL PART2
+  CALL PART3
+  CALL PART4
+  CALL PART5
+  CALL PART6
+  CALL PART7
+ 
+ENDIF
+!     ------------------------------------------------------------------
+
+!*         1.     TIME INDEX WITHIN AEROSOL CLIMATOLOGY
+!                 -------------------------------------
+
+!*         1.1    SEASONAL TIME INDEX WITHIN TEGEN'S AEROSOL CLIMATOLOGY
+!                 ------------------------------------------------------
+
+IDY=NDD(KINDAT)-1
+IMN=NMM(KINDAT)
+IF (IMN == 1) THEN
+  ZXTIME=REAL(IDY)*1440._JPRB + KMINUT
+ELSEIF (IMN == 2) THEN
+  IF(IDY == 28) IDY=IDY-1
+! A DAY IN FEB. IS 28.25*24*60/28=1452.8571min LONG.
+  ZXTIME=44640._JPRB+REAL(IDY)*1452.8571_JPRB+KMINUT
+ELSE
+  ZXTIME=(ZMDAY(IMN-1)+REAL(IDY))*1440._JPRB+KMINUT
+ENDIF
+! 525960=MINUTES IN A SIDERAL YEAR (365.25d)
+ZXTIME=MOD(ZXTIME,525960._JPRB)
+
+IM1=0
+IM2=0
+IF (ZXTIME <= ZYTIME(1)) THEN
+  IM1=12
+  IM2=1
+  ZTIMI=(ZYTIME(1)-ZXTIME)/44640._JPRB
+ELSEIF(ZXTIME > ZYTIME(12)) THEN
+  IM1=12
+  IM2=1
+  ZTIMI=(548280._JPRB-ZXTIME)/44640._JPRB
+! 548280.=(365.25d + 15.5d)*24*60
+ELSE
+  DO IM=1,11
+    IF (ZXTIME > ZYTIME(IM) .AND. ZXTIME <= ZYTIME(IM+1)) THEN
+      IM1=IM
+      IM2=IM+1
+      ZTIMI=(ZXTIME-ZYTIME(IM2))/(ZYTIME(IM1)-ZYTIME(IM2))
+    ENDIF
+  ENDDO
+  IF (IM1 == 0.OR. IM2 == 0 ) THEN
+    CALL ABOR1('Problem with time interpolation in suecaec!')
+  ENDIF
+ENDIF
+
+!*         1.2    TIME INDEX WITHIN GISS VOLCANIC AEROSOL CLIMATOLOGY
+!                 ---------------------------------------------------
+
+IYR=NCCAA(KINDAT)
+IMN=NMM(KINDAT)
+IDY=NDD(KINDAT)
+IF (IMN == 1.AND.IDY <= 15) THEN
+  IYR1=IYR-1
+  IYR2=IYR
+ELSEIF (IMN == 12.AND.IDY > 15) THEN
+  IYR1=IYR
+  IYR2=IYR+1
+ELSE
+  IYR1=IYR
+  IYR2=IYR
+ENDIF
+
+!*         2.0    TOTAL OPTICAL THICKNESS
+!                 -----------------------
+
+!*         2.1    TROPOSPHERIC AEROSOL MONTHLY CLIMATOLOGY
+!                 ----------------------------------------
+
+!-- VECTOR OF LATITUDES FOR TEGEN ET AL. AEROSOL CLIMATOLOGY:
+
+DO JI=1,46
+  ZLATT=90._JPRB-(JI-1)*4._JPRB
+  RSINCT(JI)=SIN(ZLATT*RPI/180._JPRB)
+ENDDO
+
+DO JI=1,46
+  DO JL=1,72
+    RTAEBC(JL,JI)=RAERBC(JL,JI,IM2)&
+     & +ZTIMI*(RAERBC(JL,JI,IM1)-RAERBC(JL,JI,IM2))       
+    RTAEOR(JL,JI)=RAEROR(JL,JI,IM2)&
+     & +ZTIMI*(RAEROR(JL,JI,IM1)-RAEROR(JL,JI,IM2))       
+    RTAESD(JL,JI)=RAERSD(JL,JI,IM2)&
+     & +ZTIMI*(RAERSD(JL,JI,IM1)-RAERSD(JL,JI,IM2))       
+    RTAESS(JL,JI)=RAERSS(JL,JI,IM2)&
+     & +ZTIMI*(RAERSS(JL,JI,IM1)-RAERSS(JL,JI,IM2))       
+    RTAESU(JL,JI)=RAERSU(JL,JI,IM2)&
+     & +ZTIMI*(RAERSU(JL,JI,IM1)-RAERSU(JL,JI,IM2))  
+  ENDDO
+ENDDO
+
+!*         2.2    VOLCANIC AEROSOL CLIMATOLOGY
+!                 ----------------------------
+
+Z_GRID=4._JPRB
+DO JI=1,46
+  ZLAT=90._JPRB-(JI-1)*Z_GRID
+  DO JL=1,23
+    IF (ZLAT == ZLATV(JL)) THEN
+      ZRES=ZAERV(JL,IYR2,IM2)&
+       & +ZTIMI*(ZAERV(JL,IYR1,IM1)-ZAERV(JL,IYR2,IM2))       
+    ELSEIF (ZLAT < ZLATV(JL).AND.ZLAT >= ZLATV(JL+1))THEN
+      ZINT=(ZLAT-ZLATV(JL+1))/(ZLATV(JL)-ZLATV(JL+1))
+      ZRESM=ZAERV(JL,IYR2,IM2)&
+       & +ZTIMI*(ZAERV(JL,IYR1,IM1)-ZAERV(JL,IYR2,IM2))       
+      ZRESP=ZAERV(JL+1,IYR2,IM2)&
+       & +ZTIMI*(ZAERV(JL+1,IYR1,IM1)-ZAERV(JL+1,IYR2,IM2))       
+      ZRES=ZRESP-ZINT*(ZRESP-ZRESM)
+    ENDIF
+  ENDDO
+!-- 19330. is the reference thickness of the stratosphere as in the
+! old aerosol climatology        
+  RTAEVO(JI)=ZRES*1.E-04_JPRB/19330._JPRB
+ENDDO
+
+!-- security for aerosol optical thickness
+REPAER=1.E-12_JPRB
+
+!     ------------------------------------------------------------------
+
+LLFIRSTCALL = .FALSE.
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC',1,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------------
+
+CONTAINS
+
+
+SUBROUTINE PART1
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART1',0,ZHOOK_HANDLE)
+
+
 ZMDAY = (/&
  & 31._JPRB,    59.25_JPRB,  90.25_JPRB, 120.25_JPRB, 151.25_JPRB, 181.25_JPRB &
  & ,  212.25_JPRB, 243.25_JPRB, 273.25_JPRB, 304.25_JPRB, 334.25_JPRB, 365.25_JPRB &
@@ -386,6 +532,17 @@ ZAERV(: ,1964, 4) = (/&
 ZAERV(: ,1964, 5) = (/&
  & 450, 450, 450, 270,   1,   1, 100,  90, 223, 440, 440,1188,&
  & 1790,1534,1237, 939, 650, 716, 780, 844, 908, 972,1036,1100/)  
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART1',1,ZHOOK_HANDLE)
+END SUBROUTINE PART1
+
+
+SUBROUTINE PART2
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART2',0,ZHOOK_HANDLE)
+
+
 ZAERV(: ,1964, 6) = (/&
  & 430, 430, 430, 220,   1,   1,  30,  90, 231, 460, 460,1397,&
  & 2150,1827,1451,1075, 710, 752, 794, 835, 876, 917, 959,1000/)  
@@ -677,6 +834,17 @@ ZAERV(: ,1972, 5) = (/&
 ZAERV(: ,1972, 6) = (/&
  & 29,  29,  29,  29,  29,  29,  29,  29,  29,  29,  29,  29,&
  & 29,  29,  29,  29,  29,  29,  29,  29,  29,  29,  29,  29/)  
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART2',1,ZHOOK_HANDLE)
+END SUBROUTINE PART2
+
+
+SUBROUTINE PART3
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART3',0,ZHOOK_HANDLE)
+
+
 ZAERV(: ,1972, 7) = (/&
  & 33,  33,  33,  33,  33,  33,  33,  33,  33,  33,  33,  33,&
  & 33,  33,  33,  33,  33,  33,  33,  33,  33,  33,  33,  33/)  
@@ -968,6 +1136,17 @@ ZAERV(: ,1980, 6) = (/&
 ZAERV(: ,1980, 7) = (/&
  & 55,  55,  55,  55,  55,  55,  55,  55,  55,  55,  55,  55,&
  & 31,  31,  31,  31,  31,  31,  31,  31,  31,  31,  31,  31/)  
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART3',1,ZHOOK_HANDLE)
+END SUBROUTINE PART3
+
+
+SUBROUTINE PART4
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART4',0,ZHOOK_HANDLE)
+
+
 ZAERV(: ,1980, 8) = (/&
  & 65,  65,  65,  65,  65,  65,  65,  65,  65,  65,  65,  65,&
  & 31,  31,  31,  31,  31,  31,  31,  31,  31,  31,  31,  31/)  
@@ -1256,6 +1435,17 @@ ZAERV(: ,1988, 6) = (/&
 ZAERV(: ,1988, 7) = (/&
  & 68,  68,  68,  68,  69,  54,  46,  39,  40,  43,  57,  64,&
  & 67,  65,  58,  58,  79,  98, 104, 243, 243, 243, 243, 243/)  
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART4',1,ZHOOK_HANDLE)
+END SUBROUTINE PART4
+
+
+SUBROUTINE PART5
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART5',0,ZHOOK_HANDLE)
+
+
 ZAERV(: ,1988, 8) = (/&
  & 77,  77,  74,  72,  73,  62,  50,  42,  41,  45,  53,  65,&
  & 68,  66,  58,  65,  90, 118, 113, 378, 378, 378, 378, 378/)  
@@ -1547,6 +1737,17 @@ ZAERV(: ,1996, 7) = (/&
 ZAERV(: ,1996, 8) = (/&
  & 69,  69,  69,  58,  49,  38,  33,  24,  18,  17,  19,  23,&
  & 28,  25,  21,  20,  24,  31,  40,  44,  46,  46,  50,  51/)  
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART5',1,ZHOOK_HANDLE)
+END SUBROUTINE PART5
+
+
+SUBROUTINE PART6
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART6',0,ZHOOK_HANDLE)
+
+
 ZAERV(: ,1996, 9) = (/&
  & 64,  64,  63,  54,  45,  35,  31,  22,  17,  16,  17,  22,&
  & 26,  23,  20,  19,  22,  29,  37,  40,  42,  43,  46,  47/)  
@@ -1838,6 +2039,17 @@ ZAERV(: ,2004, 7) = (/&
 ZAERV(: ,2004, 8) = (/&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1/)  
+
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART6',1,ZHOOK_HANDLE)
+END SUBROUTINE PART6
+
+
+SUBROUTINE PART7
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART7',0,ZHOOK_HANDLE)
+
+
 ZAERV(: ,2004, 9) = (/&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1/)  
@@ -2073,128 +2285,8 @@ ZAERV(: ,2010,12) = (/&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1/)  
 
-ENDIF
-!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUECAEC:PART7',1,ZHOOK_HANDLE)
+END SUBROUTINE PART7
 
-!*         1.     TIME INDEX WITHIN AEROSOL CLIMATOLOGY
-!                 -------------------------------------
 
-!*         1.1    SEASONAL TIME INDEX WITHIN TEGEN'S AEROSOL CLIMATOLOGY
-!                 ------------------------------------------------------
-
-IDY=NDD(KINDAT)-1
-IMN=NMM(KINDAT)
-IF (IMN == 1) THEN
-  ZXTIME=REAL(IDY)*1440._JPRB + KMINUT
-ELSEIF (IMN == 2) THEN
-  IF(IDY == 28) IDY=IDY-1
-! A DAY IN FEB. IS 28.25*24*60/28=1452.8571min LONG.
-  ZXTIME=44640._JPRB+REAL(IDY)*1452.8571_JPRB+KMINUT
-ELSE
-  ZXTIME=(ZMDAY(IMN-1)+REAL(IDY))*1440._JPRB+KMINUT
-ENDIF
-! 525960=MINUTES IN A SIDERAL YEAR (365.25d)
-ZXTIME=MOD(ZXTIME,525960._JPRB)
-
-IM1=0
-IM2=0
-IF (ZXTIME <= ZYTIME(1)) THEN
-  IM1=12
-  IM2=1
-  ZTIMI=(ZYTIME(1)-ZXTIME)/44640._JPRB
-ELSEIF(ZXTIME > ZYTIME(12)) THEN
-  IM1=12
-  IM2=1
-  ZTIMI=(548280._JPRB-ZXTIME)/44640._JPRB
-! 548280.=(365.25d + 15.5d)*24*60
-ELSE
-  DO IM=1,11
-    IF (ZXTIME > ZYTIME(IM) .AND. ZXTIME <= ZYTIME(IM+1)) THEN
-      IM1=IM
-      IM2=IM+1
-      ZTIMI=(ZXTIME-ZYTIME(IM2))/(ZYTIME(IM1)-ZYTIME(IM2))
-    ENDIF
-  ENDDO
-  IF (IM1 == 0.OR. IM2 == 0 ) THEN
-    CALL ABOR1('Problem with time interpolation in suecaec!')
-  ENDIF
-ENDIF
-
-!*         1.2    TIME INDEX WITHIN GISS VOLCANIC AEROSOL CLIMATOLOGY
-!                 ---------------------------------------------------
-
-IYR=NCCAA(KINDAT)
-IMN=NMM(KINDAT)
-IDY=NDD(KINDAT)
-IF (IMN == 1.AND.IDY <= 15) THEN
-  IYR1=IYR-1
-  IYR2=IYR
-ELSEIF (IMN == 12.AND.IDY > 15) THEN
-  IYR1=IYR
-  IYR2=IYR+1
-ELSE
-  IYR1=IYR
-  IYR2=IYR
-ENDIF
-
-!*         2.0    TOTAL OPTICAL THICKNESS
-!                 -----------------------
-
-!*         2.1    TROPOSPHERIC AEROSOL MONTHLY CLIMATOLOGY
-!                 ----------------------------------------
-
-!-- VECTOR OF LATITUDES FOR TEGEN ET AL. AEROSOL CLIMATOLOGY:
-
-DO JI=1,46
-  ZLATT=90._JPRB-(JI-1)*4._JPRB
-  RSINCT(JI)=SIN(ZLATT*RPI/180._JPRB)
-ENDDO
-
-DO JI=1,46
-  DO JL=1,72
-    RTAEBC(JL,JI)=RAERBC(JL,JI,IM2)&
-     & +ZTIMI*(RAERBC(JL,JI,IM1)-RAERBC(JL,JI,IM2))       
-    RTAEOR(JL,JI)=RAEROR(JL,JI,IM2)&
-     & +ZTIMI*(RAEROR(JL,JI,IM1)-RAEROR(JL,JI,IM2))       
-    RTAESD(JL,JI)=RAERSD(JL,JI,IM2)&
-     & +ZTIMI*(RAERSD(JL,JI,IM1)-RAERSD(JL,JI,IM2))       
-    RTAESS(JL,JI)=RAERSS(JL,JI,IM2)&
-     & +ZTIMI*(RAERSS(JL,JI,IM1)-RAERSS(JL,JI,IM2))       
-    RTAESU(JL,JI)=RAERSU(JL,JI,IM2)&
-     & +ZTIMI*(RAERSU(JL,JI,IM1)-RAERSU(JL,JI,IM2))  
-  ENDDO
-ENDDO
-
-!*         2.2    VOLCANIC AEROSOL CLIMATOLOGY
-!                 ----------------------------
-
-Z_GRID=4._JPRB
-DO JI=1,46
-  ZLAT=90._JPRB-(JI-1)*Z_GRID
-  DO JL=1,23
-    IF (ZLAT == ZLATV(JL)) THEN
-      ZRES=ZAERV(JL,IYR2,IM2)&
-       & +ZTIMI*(ZAERV(JL,IYR1,IM1)-ZAERV(JL,IYR2,IM2))       
-    ELSEIF (ZLAT < ZLATV(JL).AND.ZLAT >= ZLATV(JL+1))THEN
-      ZINT=(ZLAT-ZLATV(JL+1))/(ZLATV(JL)-ZLATV(JL+1))
-      ZRESM=ZAERV(JL,IYR2,IM2)&
-       & +ZTIMI*(ZAERV(JL,IYR1,IM1)-ZAERV(JL,IYR2,IM2))       
-      ZRESP=ZAERV(JL+1,IYR2,IM2)&
-       & +ZTIMI*(ZAERV(JL+1,IYR1,IM1)-ZAERV(JL+1,IYR2,IM2))       
-      ZRES=ZRESP-ZINT*(ZRESP-ZRESM)
-    ENDIF
-  ENDDO
-!-- 19330. is the reference thickness of the stratosphere as in the
-! old aerosol climatology        
-  RTAEVO(JI)=ZRES*1.E-04_JPRB/19330._JPRB
-ENDDO
-
-!-- security for aerosol optical thickness
-REPAER=1.E-12_JPRB
-
-!     ------------------------------------------------------------------
-
-LLFIRSTCALL = .FALSE.
-
-IF (LHOOK) CALL DR_HOOK('SUECAEC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECAEC

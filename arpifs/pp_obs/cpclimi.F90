@@ -1,46 +1,9 @@
-SUBROUTINE CPCLIMI(KLA,KLON,KLONN,KLOS,KLOSS,PFIELD,KL0,KFPRGP,KCOD)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,&
- & NDGENG   ,NDGENL   ,NDLON    ,NDGUNG   ,NDGUXG   ,&
- & NDLUNG   ,NDLUXG   ,NDGSAFPH ,NDGENFPH ,NPROMA  
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT
-USE YOMDPHY  , ONLY : NGP
-USE YOMPHYDS , ONLY : NFLDPTP
-USE PTRGPD   , ONLY : MVFITM, MVXLSM
-USE YOMGPPB  , ONLY : GPPBUF
-USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST  ,GFP_PHYDS
-USE YOMSC2   , ONLY : NFPWIDE
-USE YOMMP    , ONLY : NFPSTA   ,NFPONL   ,NFPOFF   ,&
- & NFPEXT   ,NAFPB1   ,NFRSTLOFF,NFPCOMM  ,&
- & NFPPROCS ,NFPMPBUFSZ,NFPRPT  ,NFPSPT   ,&
- & NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,&
- & NFPCORE,&
- & MYFRSTACTLAT,MYLSTACTLAT  
-USE YOMARPHY , ONLY : LGROUND
-
-#ifdef DOC
+SUBROUTINE CPCLIMI(KFLD,KOD,PGPIN,PFPOUT)
 
 !**** *CPCLIMI*  - STORES INPUT CLIMATOLOGY IN AN INTERPOLATION BUFFER.
 
 !     PURPOSE.
 !     --------
-!        Extracts fields from buffer/workfile or array (for ex. land/sea mask),
-!        then put them in an interpolation buffer.
-!        Numbering of the points (I is the interpolation point):
-!                     13       5       6      14
-
-!                      7       1       2       8
-!                                 (I)
-!                      9       3       4      10
-
-!                     15      11      12      16
-!        Points number 1 to 12 are used if 12 points interpolations.
-!        Points number 1 to 4 are used if bilinear interpolations.
-!        If distributed memory, computations are DM-local.
 
 !**   INTERFACE.
 !     ----------
@@ -49,28 +12,6 @@ USE YOMARPHY , ONLY : LGROUND
 !        EXPLICIT ARGUMENTS
 !        --------------------
 
-!     INPUT:
-!      KLA      : Latitude index of the point numbered 1
-!                 (DM-local).
-!      KLON     : Longitude index of the point numbered 7
-!                 (DM-local).
-!      KLONN    : Longitude index of the point numbered 13
-!                 (DM-local).
-!      KLOS     : Longitude index of the point numbered 9
-!                 (DM-local).
-!      KLOSS    : Longitude index of the point numbered 15
-!                 (DM-local).
-!      KFPRGP   : Number of output points.
-!                 (DM-local).
-!      KCOD     : codes of the fields to be interpolated.
-!                 (DM-global).
-
-!     OUTPUT:
-!      PFIELD   : Output fields array containing interpolation buffer.
-!                 (DM-local).
-!      KL0      : Contains the position in the interpolation buffer of
-!                 data concerning the points numbered 13,7,9 and 15.
-!                 (DM-local).
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -113,147 +54,152 @@ USE YOMARPHY , ONLY : LGROUND
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV, NPROC
+USE YOMFPC   , ONLY : NFPDOM
+USE YOMPFPB  , ONLY : NLENGFPB ,GFPBUF   ,NSTAGFPB
+USE YOMFPG   , ONLY : NFPRGPL
+USE PTRFP4   , ONLY : YRQGFP
+USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY,INQUIRE_FPRQPHY
+USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS ,NFPSTART ,NFPEND
+USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
+USE YOMMP    , ONLY : NAFPB1   ,NFPSTA   ,NFPONL   ,NFPOFF   ,NFRSTLOFF,&
+ & NFPPROCS ,NFPMPBUFSZ,NFPRPT  ,NFPSPT   ,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,&
+ & NFPRECVPTR,NFPCOMM ,MYFRSTACTLAT, MYLSTACTLAT,NFPCORE
+USE YOMDIM   , ONLY : NPROMA   ,NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,&
+ & NDGENL
+USE YOMGEM   , ONLY : NGPTOT   ,NLOENG
+USE YOMWFPDS , ONLY : NFPWIDE
+USE YOMGC    , ONLY : RCORI    ,OROG     ,GM
 
 IMPLICIT NONE
 
-! * DUMMY:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFPRGP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLA(KFPRGP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON(KFPRGP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLONN(KFPRGP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLOS(KFPRGP) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLOSS(KFPRGP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFIELD(NAFPB1) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KFPRGP,NFPWIDE+1) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD 
-! * LOCAL ARRAYS:
-REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE :: ISTALAT(:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZPARFP1(:)
+INTEGER(KIND=JPIM),INTENT(IN)  :: KFLD
+INTEGER(KIND=JPIM),INTENT(IN)  :: KOD (KFLD)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PGPIN(NAFPB1,KFLD) 
+REAL(KIND=JPRB),  INTENT(OUT)  :: PFPOUT(NFPRGPL,KFLD) 
 
-INTEGER(KIND=JPIM) :: IDIM1N, IDIM1X, IDIM2N, IDIM2X,&
- & IEND, IERR, IDUMARR(2), &
- & IFLDPTP, IFLDX, IGL1, &
- & IST, ISTAF, &
- & JF, JGLLOC, JKGLO, JROF  
+CHARACTER (LEN = 9) ::  CLCONF
+
+LOGICAL :: LLINC=.FALSE.
+INTEGER(KIND=JPIM) :: JF, JD, JKGLO, ICEND, IBL, JROF, IOFFBL, IST, IEND
+INTEGER(KIND=JPIM) :: IDUMARR(2)
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZPARFP1(:)
+REAL(KIND=JPRB) :: ZGFP(NFPROMA,KFLD)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-#include "fpscaw.intfb.h"
-#include "sc2rdg.intfb.h"
+#include "fposhor.intfb.h"
+#include "hpos.intfb.h"
+#include "sc2rdgfp.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "sufpsc2b.intfb.h"
 
-!     ------------------------------------------------------------------
-
-!*       1. STORE MODEL FIELDS.
-!           -------------------
-
-!*         1.1.1 Preliminary initialisations, call FPSCAW to compute
-!                array KL0.
+!-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPCLIMI',0,ZHOOK_HANDLE)
-IERR=0
-IST=1
-IFLDX=1
 
-ALLOCATE(ISTALAT(NDGSAFPH:NDGENFPH))
-ALLOCATE(ZPARFP1(IFLDX))
-DO JGLLOC=NDGSAFPH,NDGENFPH
-  ISTALAT(JGLLOC)=NFPOFF(JGLLOC)
+!*       4.1 Setup request
+
+WRITE(NULOUT,'('' CPCLIMI CALLED '')')
+
+NFPBFIN =KFLD
+NFPBFOUT=KFLD
+
+CALL ALLOCATE_FPRQPHY(YRQGFP,NFPDOM,1,NFPBFOUT)
+IF (NPRINTLEV >= 1.OR. LALLOPR) THEN
+  CALL INQUIRE_FPRQPHY(YRQGFP,'YRQGFP',NULOUT)
+ENDIF
+DO JF=1,NFPBFOUT
+  YRQGFP%ICOD(JF)=KOD(JF)
+  YRQGFP%ILEV(JF)=1
+  YRQGFP%IDOM(1,JF)=NFPDOM
+  YRQGFP%IVEC(JF)=0
+ENDDO
+DO JF=1,NFPBFOUT
+  DO JD=1,NFPDOM
+    YRQGFP%IDMP(JD,1,JF)=JD
+  ENDDO
 ENDDO
 
-IDIM1N=1-NDLON
-IDIM1X=NDLON+NDLON
-IDIM2N=NDGSAL-NFPWIDE
-IDIM2X=NDGENL+NFPWIDE
+CLCONF(1:9)='0000G0000'
 
-CALL FPSCAW(NFRSTLOFF,&
- & NPROMA,KFPRGP,1,KFPRGP,NDGSAFPH,NDGENFPH,&
- & IDIM1N,IDIM1X,IDIM2N,IDIM2X,&
- & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & IFLDX,ISTALAT,NFPEXT,NFPWIDE,IGL1,&
- & KLONN,KLON,KLOS,KLOSS,KLA,KL0,1)  
+!*       4.2 Get halo and interpolated/output field
 
-!*         1.1.2 Extract field then transfer useful data in an 
-!                interpolation buffer. 
-
-IF (KCOD == GFP_LSM%ICOD) THEN
-
-!             * Land-sea mask:
-    
-  IFLDPTP=MVFITM
-  IF(LGROUND) IFLDPTP=MVXLSM
-  ISTAF=0
-  DO JF=1,NGP
-    IF(NFLDPTP(JF) == IFLDPTP) ISTAF=JF
-  ENDDO
-  IF (ISTAF == 0) THEN
-    CALL ABOR1(' CPCLIMI : CANNOT FIND INPUT LAND/SEA MASK ! ')
+PGPIN(:,:)=0._JPRB
+! Halo
+ALLOCATE(ZPARFP1(NFPBFIN))
+ALLOCATE(ZFPBUF1AUX(NPROMA,NFPBFIN))
+DO JKGLO=1,NGPTOT,NPROMA
+  ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  IBL=(JKGLO-1)/NPROMA+1
+  CALL HPOS(CLCONF(5:5),ICEND,JKGLO,RCORI(JKGLO),GM(JKGLO),OROG(JKGLO),&
+   & ZPARFP1,ZFPBUF1AUX)
+  IF (NFPWIDE > 0) THEN
+    DO JF=1,NFPBFIN
+      DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+        PGPIN(NFPCORE(JROF),JF)=ZFPBUF1AUX(JROF-JKGLO+1,JF)
+      ENDDO
+    ENDDO
+  ELSE
+    IOFFBL=(IBL-1)*NPROMA
+    DO JF=1,NFPBFIN
+      DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+        PGPIN(IOFFBL+JROF-JKGLO+1,JF)=ZFPBUF1AUX(JROF-JKGLO+1,JF)
+      ENDDO
+    ENDDO
   ENDIF
-
-  ALLOCATE(ZGPP(NPROMA,NGP))
-  DO JKGLO=1,NGPTOT,NPROMA
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(GPPBUF,1,JKGLO,IST,IEND,ZGPP)
-    DO JROF=IST,IEND
-      PFIELD(NFPCORE(JROF+JKGLO-1))=ZGPP(JROF,NFLDPTP(ISTAF))
-    ENDDO
-  ENDDO
-
-  ZPARFP1=1.0_JPRB
-
-  DEALLOCATE(ZGPP)
-    
-ELSEIF (KCOD == GFP_ST%ICOD) THEN
-
-!             * Surface temperature (currently set to -999):
-
-  DO JKGLO=1,NGPTOT,NPROMA
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    DO JROF=IST,IEND
-      PFIELD(NFPCORE(JROF+JKGLO-1))=-999._JPRB
-    ENDDO
-  ENDDO
-    
-  ZPARFP1=1.0_JPRB
-
-ELSE
-
-!             * Unknown field -> abort:
-
-  IERR=IERR+1
-  WRITE(NULOUT,*) 'FIELD CODE ',KCOD,' IS UNKNOWN IN CPCLIMI'
-  CALL ABOR1('CPCLIMI: ABOR1 CALLED')
-    
-ENDIF
-
-!          1.1.3 Add 3 points, constitute the halo.
-
-IF (NPROC > 1) THEN
-  CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,NFPRPT,&
-   & NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,NFPCOMM,&
+ENDDO
+DEALLOCATE(ZFPBUF1AUX)
+IF (NFPWIDE > 0) THEN
+  IF (NPROC > 1) THEN
+    CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPMPBUFSZ,&
+     & NFPRPT,NFPSPT,NFPSENDPOS,NFPRECVPOS,NFPSENDPTR,&
+     & NFPRECVPTR,NFPCOMM,&
+     & IDUMARR,IDUMARR,IDUMARR,&
+     & NFPBFIN,LLINC,PGPIN)
+  ENDIF
+  CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
+   & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+   & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
    & IDUMARR,IDUMARR,IDUMARR,&
-   & IFLDX,.FALSE.,PFIELD)  
+   & NFPBFIN,PGPIN,ZPARFP1)
 ENDIF
-
-CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
- & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
- & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
- & IDUMARR,IDUMARR,IDUMARR,&
- & IFLDX,PFIELD,ZPARFP1)  
-
-!*         1.1.5 Signal event.
-
-WRITE(NULOUT,*) 'CPCLIMI : FIELD ',GFP_PHYDS(KCOD)%CLNAME, &
- & ' STORED IN AN INTERPOLATION BUFFER '  
-
-DEALLOCATE(ISTALAT)
 DEALLOCATE(ZPARFP1)
 
-!     ------------------------------------------------------------------
+! Interpolated or output field
+ALLOCATE(NSTAGFPB(NFPBLOCS))
+CALL SUFPSC2B(NFPBFOUT,NSTAGFPB,NLENGFPB,NFPROMA,NFPBLOCS)
+ALLOCATE(GFPBUF(NLENGFPB))
+IF (LALLOPR) THEN
+  WRITE(NULOUT,9990) 'NSTAGFPB ',SIZE(NSTAGFPB),SHAPE(NSTAGFPB)
+  WRITE(NULOUT,9990) 'GFPBUF   ',SIZE(GFPBUF),SHAPE(GFPBUF)
+ENDIF
+CALL FPOSHOR(PGPIN,CLCONF(5:5))
+DO JD=1,NFPBLOCS
+  IST =NFPSTART(JD)
+  IEND=NFPEND(JD)
+  CALL SC2RDGFP(NFPROMA,NFPBFOUT,GFPBUF,NSTAGFPB(JD),IST,IEND,ZGFP)
+  DO JF=1,NFPBFOUT
+    DO JROF=IST,IEND
+      PFPOUT((JD-1)*NFPROMA+JROF,JF)=ZGFP(JROF,JF)
+    ENDDO
+  ENDDO
+ENDDO
+DEALLOCATE(NSTAGFPB)
+DEALLOCATE(GFPBUF)
+
+! ---------------------------------------------------------------------
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 IF (LHOOK) CALL DR_HOOK('CPCLIMI',1,ZHOOK_HANDLE)
 END SUBROUTINE CPCLIMI

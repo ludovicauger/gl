@@ -1,0 +1,69 @@
+!     ######spl
+      SUBROUTINE CH_WRITE_CHEM(PCONC, HFILE)
+!!    #############################
+!!
+!!*** *CH_WRITE_CHEM*
+!!
+!!    PURPOSE
+!!    -------
+!!    write a set of values to a file
+!!
+!!**  METHOD
+!!    ------
+!!    NEQ values will be written to a file,
+!!    the format of the file will be as follows:
+!!    line 1:     'name1'     value1
+!!      ...
+!!    line NEQ:   'nameNEQ'     valueNEQ
+!!
+!!    REFERENCE
+!!    ---------
+!!    none
+!!
+!!    AUTHOR
+!!    ------
+!!    K. Suhre
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!    Original 21/04/95
+!!    01/12/03 (D. Gazen)   change Chemical scheme interface
+!!
+!!    EXTERNAL
+!!    --------
+!!    none
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+USE MODD_CH_MODEL0D, ONLY: NFILEIO
+USE MODD_CH_M9, ONLY:      NEQ, CNAMES
+!!
+!!    EXPLICIT ARGUMENTS
+!!    ----------------
+IMPLICIT NONE
+!REAL, DIMENSION(NEQ), INTENT(IN) :: PCONC ! PCONC: concentration vector 
+REAL, DIMENSION(:), INTENT(IN) :: PCONC ! PCONC: concentration vector 
+CHARACTER(LEN=*), INTENT(IN)     :: HFILE ! HFILE: name of the file for write
+!
+!!    DECLARATION OF LOCAL VARIABLES
+!!    ------------------------------
+INTEGER :: JI
+!
+!*    EXECUTABLE STATEMENTS
+!     ---------------------
+!
+! open file 
+PRINT *, 'CH_WRITE_CHEM: opening file ', HFILE
+OPEN(UNIT   =  NFILEIO,    &
+     FILE   =  HFILE,      &
+     FORM   = 'FORMATTED', &
+     STATUS = 'UNKNOWN'    )
+!
+DO JI = 1, NEQ
+  WRITE(NFILEIO,'(3A,E20.8)') "'", CNAMES(JI), "' ", PCONC(JI)
+ENDDO
+!
+! close file
+CLOSE(NFILEIO)
+!
+END SUBROUTINE CH_WRITE_CHEM

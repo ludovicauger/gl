@@ -5,7 +5,6 @@ SUBROUTINE SUEHOW2(KDGLG,&
  & PDELY,&
  & PWXX)  
 
-#ifdef DOC
 !**** *SUEHOW2* - Compute the weights of nearest points.
 !****
 !****            No land/sea/ice mask is involved here.
@@ -52,8 +51,8 @@ SUBROUTINE SUEHOW2(KDGLG,&
 !                  KFRSTLOFF=0 if not distributed memory.
 !                  (DM-local).
 !      KBINL     : Options for choice of interpolations:
-!                  = 0 ==> 12 points interpolation
-!                  = 1 ==> bilinear interpolation
+!                  = 12 ==> 12 points interpolation
+!                  =  4 ==> bilinear interpolation
 !                  (DM-global).
 !      KLEN      : Length of output vector, to which data are interpolated.
 !                  (DM-local).
@@ -106,7 +105,6 @@ SUBROUTINE SUEHOW2(KDGLG,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !--------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -127,7 +125,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,1:12) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL) 
 INTEGER(KIND=JPIM) :: JLEN
 
 REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO1, ZDLO2,&
@@ -148,7 +146,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           -----------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEHOW2',0,ZHOOK_HANDLE)
-IF (KBINL == 1) THEN
+IF (KBINL == 4) THEN
 
   DO JLEN = 1,KLEN
 
@@ -175,7 +173,7 @@ ENDIF
 !*       2. WEIGHTS FOR 12 POINTS INTERPOLATION.
 !           ------------------------------------
 
-IF (KBINL == 0) THEN
+IF (KBINL == 12) THEN
 
 !       Latitudes of points 5,1,3,11 are always contiguous.
 

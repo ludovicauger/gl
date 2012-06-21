@@ -98,7 +98,7 @@ REAL, DIMENSION(KLON,1),   INTENT(IN)      ::  PSFTH,PSFRV
 ! normal surface fluxes of theta and Rv 
 REAL, DIMENSION(KLON,1),   INTENT(IN)      ::   PSFU,PSFV
 ! normal surface fluxes of (u,v) parallel to the orography 
-REAL, DIMENSION(KLON,1,0), INTENT(IN)      ::  PSFSV
+REAL, DIMENSION(KLON,1,NSV), INTENT(IN)      ::  PSFSV
 ! normal surface fluxes of Scalar var. 
 !
 !    prognostic variables at t- deltat
@@ -106,7 +106,7 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PPABSM      ! Pressure at time 
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PUM,PVM,PWM ! wind components
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PTKEM       ! TKE
 REAL, DIMENSION(0,0,0),   INTENT(IN) ::  PEPSM       ! dissipation of TKE
-REAL, DIMENSION(KLON,1,KLEV+2,0), INTENT(IN) ::  PSVM        ! passive scal. var.
+REAL, DIMENSION(KLON,1,KLEV+2,NSV), INTENT(IN) ::  PSVM        ! passive scal. var.
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PSRCM       ! Second-order flux
                       ! s'rc'/2Sigma_s2 at time t-1 multiplied by Lambda_3
 !
@@ -145,6 +145,7 @@ INTEGER :: IKB           !
 INTEGER :: IKE           !
 INTEGER :: JL, JK
 !
+INTEGER ::II
 !
 !
 INTEGER       :: KMI           ! model index number 
@@ -183,6 +184,7 @@ REAL, DIMENSION(size(PRHODJ,1),1)     ::  PSINSLOPE       ! sinus of the angle
 
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZCEI
 REAL                                  :: ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT
+REAL, DIMENSION(size(PSFSV,1),size(PSFSV,2),size(PSFSV,3))   :: ZSFSV
 !
 !  
 !------------------------------------------------------------------------------

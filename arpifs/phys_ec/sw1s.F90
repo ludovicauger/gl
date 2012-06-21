@@ -2,7 +2,8 @@ SUBROUTINE SW1S &
  & ( KIDIA , KFDIA , KLON , KLEV , KAER , KNU,&
  & PAER  , PALBD , PALBP, PCG  , PCLD , PCLEAR,&
  & PDSIG , POMEGA, POZ  , PRMU , PSEC , PTAU  , PUD,&
- & PFD   , PFU   , PCD  , PCU  , PSUDU1,PDIFF , PDIRF &
+ & PFD   , PFU   , PCD  , PCU  , PSUDU1,PDIFF , PDIRF, &
+ & PPIZA_DST,PCGA_DST,PTAUREL_DST &
  & )  
 
 !**** *SW1S* - SHORTWAVE RADIATION, FIRST SPECTRAL INTERVAL
@@ -58,7 +59,7 @@ SUBROUTINE SW1S &
 !        00-12-18   JJMorcrette        6 spectral intervals
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity  04-11-19 : add two arguments for AROME externalized surface
-
+!        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,6 +89,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUD(KLON,5,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PPIZA_DST(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PCGA_DST(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PTAUREL_DST(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFU(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCD(KLON,KLEV+1) 
@@ -152,13 +156,22 @@ ENDDO
 !*         2.1   CLEAR-SKY FRACTION OF THE COLUMN
 !                --------------------------------
 
-CALL SWCLR &
- & ( KIDIA  , KFDIA , KLON  , KLEV , KAER , KNU,&
- & PAER   , PALBP , PDSIG , ZRAYL, PSEC,&
- & ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0,&
- & ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR &
- & )  
-
+IF(.NOT.PRESENT(PPIZA_DST))THEN
+  CALL SWCLR &
+   & ( KIDIA  , KFDIA , KLON  , KLEV , KAER , KNU,&
+   & PAER   , PALBP , PDSIG , ZRAYL, PSEC,&
+   & ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0,&
+   & ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR &
+   & )  
+ELSE
+  CALL SWCLR &
+   & ( KIDIA  , KFDIA , KLON  , KLEV , KAER , KNU,&
+   & PAER   , PALBP , PDSIG , ZRAYL, PSEC,&
+   & ZCGAZ  , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0,&
+   & ZRK0   , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR, &
+   & PPIZA_DST=PPIZA_DST,PCGA_DST=PCGA_DST,PTAUREL_DST=PTAUREL_DST&
+   & )  
+ENDIF
 !*         2.2   CLOUDY FRACTION OF THE COLUMN
 !                -----------------------------
 

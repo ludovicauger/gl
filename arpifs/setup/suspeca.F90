@@ -1,23 +1,5 @@
 SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
- & PSPSVD,PSPVDAUX,PSPUB,PSPVB,LDINOR)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMAFN   , ONLY : TFP_FIS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
- & NSEFRE   ,NF3D  
-USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
-USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
- & NPRTRW     
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
- & NBSETSP  ,MYSETW  
-USE YOMMPG   , ONLY : NPOSSP
-USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
- & YFASP    ,YFAUGEO  ,YFAVGEO  
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-
-#ifdef DOC
+ & PSPSVD,PSPNHX,PSPUB,PSPVB,LDINOR)  
 
 !**** *SUSPECA*  - Initialize the spectral fields from FA (Arpege or Aladin)
 
@@ -78,8 +60,29 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      R. Brozkova  :  05-07-23 Handle the divergence "X" term not to be read
+!      R. El Ouaraini & R. El Khatib : 05-07-28 : New fields for the monitoring of update frequency of the coupling files for Aladin
+!      Y. Bouteloup : 05-10-18 YCVGQ not read even it is spectral
 !     ----------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMAFN   , ONLY : TFP_FIS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
+ & NSEFRE   ,NF3D  
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
+USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
+ & NPRTRW     
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
+ & NBSETSP  ,MYSETW  
+USE YOMMPG   , ONLY : NPOSSP
+USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
+ & YFASP    ,YFAUGEO  ,YFAVGEO   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
+ & YFAFSP5  
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC   ,YCVGQ
+USE YOMMCUF  ,ONLY  : NCUFNR   ,LREACUF   ,RMCUFFP
 
 IMPLICIT NONE
 
@@ -94,7 +97,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSPD(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVD(:,:) 
-REAL(KIND=JPRB)                  :: PSPVDAUX(:,:) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSPNHX(:,:) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
@@ -192,10 +195,23 @@ IFLDSPG=0
 IF (LLINOR) THEN
   IFLDSPG=IFLDSPG+1
 ENDIF
+
 ! Ps and 3D fields :
-IF (I3DINI == 0) THEN
-  IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG
+IF (I3DINI == 0)  THEN
+  IF (LREACUF) THEN
+    IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG + NCUFNR
+  ELSE
+    IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG 
+  ENDIF
 ENDIF
+! Remove "X" divergence term from reading when set
+IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+  IFLDSPG = IFLDSPG - NFLEVG
+ENDIF
+! Remove YCVGQ from reading when set spectral
+IF (YCVGQ%LSP) THEN
+   IFLDSPG = IFLDSPG - NFLEVG
+ENDIF   
 
 !     ----------------------------------------------------------------------------
 
@@ -231,6 +247,48 @@ IF (IFLDSPG > 0) THEN
     ILEVL (IPT)=0
     CLSUFF(IPT)=YFASP%CLNAME(5:)
     IVSET (IPT)=NBSETSP
+    IF (LREACUF)   THEN
+     IF (NCUFNR>=1) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP1%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP1%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+     ENDIF
+     IF (NCUFNR>=2) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP2%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP2%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+     ENDIF
+     IF (NCUFNR>=3) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP3%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP3%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+     ENDIF
+     IF (NCUFNR>=4) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP4%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP4%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+     ENDIF
+     IF (NCUFNR>=5) THEN
+      IPT=IPT+1
+      CLPREF(IPT)=YFAFSP5%CLNAME(1:4)
+      ILEVG (IPT)=0
+      ILEVL (IPT)=0
+      CLSUFF(IPT)=YFAFSP5%CLNAME(5:)
+      IVSET (IPT)=NBSETSP
+     ENDIF
+    ENDIF
     IF (NF3D > 0) THEN
       CLPREF(IPT+1:)='S   '
       DO JFLD=IPT+1, IFLDSPG
@@ -259,12 +317,16 @@ IF (IFLDSPG > 0) THEN
   !   other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
-          CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
-          IPT=IPT+NFLEVG
+          IF (YGFLC(JGFL)%CNAME /= 'CVGQ            ') THEN
+             CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
+             IPT=IPT+NFLEVG
+          ENDIF   
         ENDIF
       ENDDO
     ENDIF
   ENDIF
+
+  WRITE(NULOUT,'(1X,I5,1X,I5)') IPT,IFLDSPG
 
   IF (IPT /= IFLDSPG) THEN
     CALL ABOR1('SUSPECA : FIELDS DESCRIPTORS ARE UNCOMPLETE !')
@@ -394,6 +456,31 @@ IF (IFLDSPG > 0) THEN
               DO JSP=1,NSPEC2
                 PSPSP(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP1%CLNAME(5:) .AND. NCUFNR >=1 .AND. LREACUF) THEN
+!             Filtered ln Ps nr 1 for monitoring the coupling updates
+              DO JSP=1,NSPEC2
+               RMCUFFP(JSP,0,1)=ZSPBUF(JSP+ISPOFF,JFLD)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP2%CLNAME(5:) .AND. NCUFNR >=2 .AND. LREACUF) THEN
+!             Filtered ln Ps nr 2 for monitoring the coupling updates
+              DO JSP=1,NSPEC2
+               RMCUFFP(JSP,0,2)=ZSPBUF(JSP+ISPOFF,JFLD)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP3%CLNAME(5:) .AND. NCUFNR >=3 .AND. LREACUF) THEN
+!             Filtered ln Ps nr 3 for monitoring the coupling updates
+              DO JSP=1,NSPEC2
+               RMCUFFP(JSP,0,3)=ZSPBUF(JSP+ISPOFF,JFLD)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP4%CLNAME(5:) .AND. NCUFNR >=4 .AND. LREACUF) THEN
+!             Filtered ln Ps nr 4 for monitoring the coupling updates
+              DO JSP=1,NSPEC2
+               RMCUFFP(JSP,0,4)=ZSPBUF(JSP+ISPOFF,JFLD)
+              ENDDO
+            ELSEIF (CLSUFF(IFLDG) == YFAFSP5%CLNAME(5:) .AND. NCUFNR >=5 .AND. LREACUF) THEN
+!             Filtered ln Ps nr 5 for monitoring the coupling updates
+              DO JSP=1,NSPEC2
+               RMCUFFP(JSP,0,5)=ZSPBUF(JSP+ISPOFF,JFLD)
+              ENDDO
             ELSEIF (CLSUFF(IFLDG) == YFAUGEO%CLNAME(1:12)) THEN
 !             Wind/x momentum
               DO JSP=1,NSPEC2
@@ -440,6 +527,10 @@ IF (IFLDSPG > 0) THEN
                       PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = &
                        & ZSPBUF(JSP+ISPOFF,JFLD)  
                     ENDDO
+                  ELSE  
+                    DO JSP=1,NSPEC2
+                      PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
+                    ENDDO  
                   ENDIF  
                 ENDIF
               ENDDO

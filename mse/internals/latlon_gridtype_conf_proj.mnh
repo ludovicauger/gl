@@ -49,7 +49,7 @@ REAL, DIMENSION(KGRID_PAR), INTENT(IN)  :: PGRID_PAR  ! parameters defining this
 REAL, DIMENSION(KL),        INTENT(OUT) :: PLAT       ! latitude  (degrees)
 REAL, DIMENSION(KL),        INTENT(OUT) :: PLON       ! longitude (degrees)
 REAL, DIMENSION(KL),        INTENT(OUT) :: PMESH_SIZE ! mesh size (m2)
-REAL, DIMENSION(KL),        INTENT(OUT), OPTIONAL :: PDIR ! direction of main grid Y axis (deg. from N, clockwise)
+REAL, DIMENSION(KL),        INTENT(OUT) :: PDIR ! direction of main grid Y axis (deg. from N, clockwise)
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -114,13 +114,11 @@ PMESH_SIZE(:) = ZDX(:) * ZDY(:) / ZMAP(:)**2
 !*       4.    Direction of Y axis (from North) for each grid point
 !              ----------------------------------------------------
 !
-IF (PRESENT(PDIR)) THEN
-  !* the following formulae is given for clockwise angles.
-  PDIR(:) = ZRPK * (PLON(:) - ZLON0) - ZBETA
-  !
-  WHERE (PDIR(:) <0.)    PDIR = PDIR + 360.
-  WHERE (PDIR(:) >=360.) PDIR = PDIR - 360.
-END IF
+!* the following formulae is given for clockwise angles.
+PDIR(:) = ZRPK * (PLON(:) - ZLON0) - ZBETA
+!
+WHERE (PDIR(:) <0.)    PDIR = PDIR + 360.
+WHERE (PDIR(:) >=360.) PDIR = PDIR - 360.
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)

@@ -1,0 +1,14 @@
+!     ######spl
+      MODULE MODI_CH_READ_CHEM
+!!    ######################## 
+!!
+!
+INTERFACE
+SUBROUTINE CH_READ_CHEM(PCONC, HFILE)
+IMPLICIT NONE
+REAL, DIMENSION(:), INTENT(OUT) :: PCONC ! concentration vector to be read
+CHARACTER(LEN=*), INTENT(IN)      :: HFILE ! name of the file to be read from
+END SUBROUTINE CH_READ_CHEM
+END INTERFACE
+!!
+END MODULE MODI_CH_READ_CHEM

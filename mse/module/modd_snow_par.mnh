@@ -46,6 +46,10 @@ REAL, PARAMETER       :: XEMISSN = 1.0  ! (-)
 !
 REAL, PARAMETER       :: XWCRN = 10.0   ! (kg m-2)
 !
+! Critical value of snow emissivity
+!
+REAL, PARAMETER       :: XEMCRIN = 0.98
+!
 ! Roughness length of pure snow surface 
 !
 REAL, PARAMETER       :: XZ0SN = 0.001  ! (m)

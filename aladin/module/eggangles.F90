@@ -1,6 +1,6 @@
 MODULE EGGANGLES
 !
-! Version 2004.1109 by JD GRIL
+! Version 2005.1118 by JD GRIL
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !  All these functions make a package tool for angle.
@@ -41,12 +41,13 @@ MODULE EGGANGLES
 !     Return -1 or NUM_ERR if it's present in error case, 1 if it's ok.
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-! Author : Jean-Daniel GRIL , CNRM/GMAP/EXT , Febrary 08 2000
+! Author : Jean-Daniel GRIL , CNRM/GMAP/COOPE , Februry 08 2000
 
 ! Modified:
 ! In April 2001 by M. Janousek (A few modifs to port the deck to the model code)
 ! In November 2004 by JD Gril : more routines to manage angles
 !                             : debug VAL_COORD_x
+! 2005 by JD Gril : more functions for Mercator RT
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
 !
@@ -66,6 +67,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 ! ******************* Definition of type ****************************************
 !
   TYPE LOLA
+     SEQUENCE
      REAL(KIND=JPRB) :: LON, LAT
   END TYPE LOLA
 !

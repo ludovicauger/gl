@@ -1,11 +1,13 @@
 SUBROUTINE SUEDYN
 
-!**** *SUEDYN*   - Initialize constants and control for the dynamics
+!**** *SUEDYN*   - Initialize specific constants and control for the dynamics
 !                          for ALADIN
 !     Purpose.
 !     --------
 !           Initialize YEMDYN, the common that controls the
-!           dynamics of the model.
+!           dynamics of the model, for the following items:
+!           - coupling.
+!           - upper boundary condition (LRUBC=T).
 
 !**   Interface.
 !     ----------
@@ -48,25 +50,26 @@ SUBROUTINE SUEDYN
 !        Modified : 03-10-01 C.Moussy : count the number of coupling fields
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana and K. YESSAD: diffusion for SLHD + cleanings.
+!        K. YESSAD (Aug 2005): calls to SUEHDF and SUELDYNB moved in SUDYN.
+!        K. YESSAD (Aug 2005): call to SUEHEL has been removed, the SI scheme
+!         is now done like in ARPEGE (Helmholtz equation is solved in the
+!         normal mode space).
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LRUBC    ,NSTOP    ,LFPART2
+USE YOMCT0   , ONLY : LRUBC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
-USE YOMDIM   , ONLY : NSMAX    ,NFLEVG
-USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB   ,NRUBC
-USE YOMDYNA  , ONLY : LSLHD
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDYN   , ONLY : TSTEP    ,RTEMRB   ,NRUBC
 USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS, NDIMCPL
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YEMLAP   , ONLY : NCPLN    ,NPNE
-USE YOMINI   , ONLY : NEINI
 USE YOM_YGFL , ONLY : YGFL,YGFLC
-USE YOMCT3   , ONLY : LRECALL_SUHDF_IN_CNT4
 
 !     ------------------------------------------------------------------
 
@@ -81,9 +84,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "suehdf.intfb.h"
-#include "suehel.intfb.h"
-#include "sueldynb.intfb.h"
+
+!     ------------------------------------------------------------------
 
 #include "nemdyn.h"
 
@@ -108,6 +110,9 @@ TCDIS=0.5_JPRB
 CALL POSNAM(NULNAM,'NEMDYN')
 READ(NULNAM,NEMDYN)
 
+ZEPS=1.E-12_JPRB
+
+! * TCDIS:
 IF(TCDIS>1.0_JPRB.OR.TCDIS<0.0_JPRB) THEN
   TCDIS = 0.5_JPRB
   WRITE(NULOUT,'('' WRONG VALUE FOR TCDIS '',F5.1,'' TCDIS SET TO 0.5'')') TCDIS
@@ -115,12 +120,11 @@ ELSE
   WRITE(NULOUT,'('' TCDIS='',F8.2)') TCDIS
 ENDIF
 
-ZEPS=1.E-12_JPRB
-
+! * TEFRCL, NEFRCL:
 IF (TSTEP > ZEPS) THEN
   ZDIV = TEFRCL/TSTEP
   ZREM = ZDIV - REAL(NINT(ZDIV),JPRB)
-! 1 second/coupling-interval error is tolerated 
+  ! 1 second/coupling-interval error is tolerated 
   IF(ABS(ZREM) >= 1._JPRB/TSTEP) THEN
     WRITE(UNIT=NULOUT,FMT='('' TEFRCL MUST BE A MULTIPLE '',''OF TSTEP'')')
     CALL ABOR1('SUEDYN : TEFRCL MUST BE A MULTIPLE OF TSTEP')
@@ -130,51 +134,28 @@ IF (TSTEP > ZEPS) THEN
 ELSE
   NEFRCL=1
 ENDIF
-
-HDRUBC=MAX(0.0_JPRB,HDRUBC)
-
 WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1)') TEFRCL
+WRITE(UNIT=NULOUT,FMT='(''NEFRCL = '',I4)') NEFRCL
+
+! * HDRUBC:
+HDRUBC=MAX(0.0_JPRB,HDRUBC)
 IF (NRUBC == 2) THEN
   WRITE(UNIT=NULOUT,FMT='('' HDRUBC = '',E15.2)') HDRUBC
 ENDIF
 
-! Test number coupling fields
+! * Test number coupling fields:
 ICPL=0
 DO JFL=1,YGFL%NUMFLDS
   IF (YGFLC(JFL)%LCOUPLING) THEN
     ICPL=ICPL+1
   ENDIF
 ENDDO
-NDIMCPL=ICPL  
+NDIMCPL=ICPL
+WRITE(UNIT=NULOUT,FMT='(''NDIMCPL = '',I4)') NDIMCPL
 
 !     ------------------------------------------------------------------
 
-!*       3.    ALLOCATE SOME ARRAYS.
-!              ---------------------
-
-CALL SUELDYNB
-
-!     ------------------------------------------------------------------
-
-!*       4.    SOLVE INVERSE HELMHOLTZ EQUATION
-!              --------------------------------
-
-IF (NFLEVG > 1 .AND. ((NSTOP > 0 .OR. NEINI > 0) .AND. .NOT.LFPART2)) THEN
-  SITIME=-1
-  CALL SUEHEL(0)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       5.    INITIALIZE HORIZONTAL DIFFUSION.
-!              --------------------------------
-
-CALL SUEHDF(LSLHD)
-LRECALL_SUHDF_IN_CNT4=.FALSE.
-
-!     ------------------------------------------------------------------
-
-!*       6.    INITIALIZE RADIATIVE UPPER BDY CONDICITON COEFF.
+!*       3.    INITIALIZE RADIATIVE UPPER BDY CONDICITON COEFF.
 !              ------------------------------------------------
 
 IF (LRUBC) THEN

@@ -35,14 +35,17 @@
 !
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE, COUTFILE, NLUOUT, &
-         NMASK, CMASK, CSTORAGE_TYPE,                       &
+         NMASK, CMASK, CSTORAGE_TYPE, CMODE,                &
          NIU, NJU, NIB, NJB, NIE, NJE, CACTION, NMASDEV,    &
-         NEXTI, NEXTJ, NGPTOTMX
+         NEXTI, NEXTJ, NGPTOT, MYPROC, NPROC,               &
+         NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, NOFFSET
 !
 USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
                               CINIFILEARO, COUTFMFILEARO, &
+                              CMODEARO,                      &
                               NIUARO, NJUARO, NIBARO, NJBARO, NIEARO, NJEARO, &
-                              NMASDEVARO,NEXTIARO, NEXTJARO, NGPTOTMXARO
+                              NMASDEVARO, NEXTIARO, NEXTJARO, NGPTOTARO, NGPTOTMXARO, MYPROCARO, &
+                              NPROCARO, NGPTOTLSARO, NPRCIDSARO, NTAGARO, NOFFSETARO
 !
 !
 !
@@ -64,6 +67,7 @@ INTEGER           :: ILM            ! 1D physical dimension of any surface type
 !-------------------------------------------------------------------------------
 !
 CACTION = HACTION
+CMODE=CMODEARO
 !
 !*           initialization of output listing name
 !
@@ -89,7 +93,22 @@ NIE=NIEARO
 NJE=NJEARO
 NEXTI=NEXTIARO
 NEXTJ=NEXTJARO
+NGPTOT=NGPTOTARO
+IF (CMODEARO=='PRE   ') THEN
+MYPROC=MYPROCARO
+NOFFSET=NOFFSETARO
+IF (HACTION=='WRITE') THEN
+NPROC=NPROCARO
+ALLOCATE(NGPTOTLS(SIZE(NGPTOTLSARO)))
+ALLOCATE(NPRCIDS(SIZE(NPRCIDSARO)))
+NGPTOTLS=NGPTOTLSARO
 NGPTOTMX=NGPTOTMXARO
+NPRCIDS=NPRCIDSARO
+NTAG=NTAGARO
+END IF
+ELSE
+CALL WHICHPROC(MYPROC)
+END IF
 !
 !*           initialisation of MESONH version
 ! 
@@ -98,8 +117,7 @@ NMASDEV=NMASDEVARO
 !*           initialisation 1D physical dimension and mask
 ! 
 ! ILU est la taille du tableau de COVER (FULL)
-!ILU = (NIE-NIB+1)*(NJE-NJB+1)
-ILU = NGPTOTMX
+ILU = NGPTOT
 !
 CMASK=HMASK
 ILM = ILU

@@ -473,8 +473,8 @@ DO JSV=1,ISV
 END DO
 !
 IF (KRR /= 0) THEN                ! moist case
-          DEALLOCATE(ZETHETA)
-            DEALLOCATE(ZEMOIST)
+  DEALLOCATE(ZETHETA)
+  DEALLOCATE(ZEMOIST)
 END IF
 !---------------------------------------------------------------------------
 !

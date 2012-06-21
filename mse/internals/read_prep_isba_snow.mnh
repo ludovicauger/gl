@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!     A. Bogatchev 09/2005 EBA snow option
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -78,7 +79,7 @@ CALL OPEN_NAMELIST(HPROGRAM,'ISBA  ',ILUNAM)
 CALL POSNAM(ILUNAM,'NAM_PREP_ISBA_SNOW',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA_SNOW)
 !
-CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA')
 !
 HSNOW = CSNOW
 !-------------------------------------------------------------------------------

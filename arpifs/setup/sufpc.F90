@@ -19,13 +19,13 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,&
  & NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,&
  & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,NFPLNPR  ,&
- & MFP3DYN  ,MFP2DYN  ,FPBL     ,LFPLOSP  ,&
+ & MFP3DYN  ,MFP2DYN  ,FPBL     ,LFPLOSP  ,NFPMASK  ,&
  & RFPCORR  ,LFPSPEC  ,RFPVCAP  ,LFITP    ,&
  & LFITT    ,LFITV    ,LFPQ     ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
  & LFPMOIS  ,&
  & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,LASQ     ,&
- & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  
+ & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
  & GFP_STL1   ,GFP_SSW   ,GFP_SWL1 ,GFP_CLSS ,GFP_CCSF ,GFP_CTO3   , &
  & GFP_CIRU   ,GFP_CETP  ,GFP_CTP  ,GFP_X10U ,GFP_X10V ,GFP_X2T    , &
@@ -44,8 +44,6 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
 USE YOMARPHY , ONLY : LGROUND
-
-#ifdef DOC
 
 !**** *SUFPC*  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
 
@@ -89,10 +87,8 @@ USE YOMARPHY , ONLY : LGROUND
 !       Nils Wedi : 95-12-10  LECMWF options added
 !      G. Radnoti : 95-01-19  no gaussian output grid for aladin
 !     R. ElKhatib : 95-11-08  initialisation of NFPXFLD moved to SUFPIOS
-!      G. Radnoti : 96-12-06  separate switches for gridp. and spect. compactage
+!      G. Radnoti : 96-12-06  separate switches for gp. and sp. compactage
 !     P. Le Moigne: 97-01-02  move NDOMFP from yomfpd to yomfpc
-!      G. Radnoti : 96-12-06  separate switches for gridp. and spect. compactage
-!    P. Le Moigne : 97-01-02  move NDOMFP from yomfpd to yomfpc
 !    R. El Khatib : 97-06-02  3 NH fields
 !    C. Madeira   : 97-07-29  ISBA CHECK
 !        K. YESSAD (APRIL 1997): add variable NKORR2.
@@ -130,8 +126,8 @@ USE YOMARPHY , ONLY : LGROUND
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !    G. Hello     : 05-04-25 lground specificities (Arome + ee927)
+!    R. El Khatib : 05-03-23 NFPSURFEX NFPMASK
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -294,9 +290,10 @@ ENDIF
 
 NFPINDYN=12
 NFPINPHY=12
+NFPMASK=1
 
 NFPLAKE=0
-
+NFPSURFEX=0
 NFPCAPE=2
 
 !*       2. READ NAMELIST
@@ -335,7 +332,7 @@ IF(CDPATH == ' ') THEN
     LFPCNT=.FALSE.
   ENDIF
 ELSE
-!        CDPATH has been supplied                                               
+! CDPATH has been supplied
   CLOSE(NULNAM)
   OPEN(NULNAM,FILE=CDPATH)
   READ(NULNAM,NAMFPC)
@@ -390,11 +387,12 @@ IF (LFPSPEC) THEN
       NFPCT0=-2
     ENDIF
 !         Special initialization for the first part : 
+    IF (NFPSURFEX==1) NFPMASK=2
     NFPGRIB=0
     IF (.NOT.LECMWF) THEN
       LFPLOSP=.FALSE.
     ENDIF
-!         Trick to emulate the post-processing ... will be cleaned one of these days ...
+!   Trick to emulate the post-processing ... will be cleaned one of these days
     NRFP3S(1)=1
     DO J=2, JPOS3S
       NRFP3S(J)=-9
@@ -404,12 +402,13 @@ IF (LFPSPEC) THEN
     CFPFMT='MODEL'
     NFPCLI=0
     NFPLAKE=0
+    NFPSURFEX=0
     IF (.NOT.LECMWF) THEN
       LFPLOSP=.TRUE.
     ENDIF
   ENDIF
 ELSE
-!       Correct initialization of internal variable NFPCT0/standart post-processing :
+! Correct initialization of internal variable NFPCT0/standart post-processing :
   IF (NFPINCR == 0) THEN
     NFPCT0=1
   ELSE
@@ -699,7 +698,8 @@ ELSE
 ENDIF
 
 IF (.NOT.LMPHYS.AND..NOT.LEPHYS.AND.NFPPHY+NFPCFU+NFPXFU > 0) THEN
-  IF (NFPCFU > 0.OR.NFPXFU > 0.OR.NFPPHY > 1.OR.CFPPHY(1) /= GFP_GFIS%CLNAME) THEN
+  IF (NFPCFU > 0 .OR. NFPXFU > 0 .OR. NFPPHY > 1 .OR. &
+    & CFPPHY(1) /= GFP_GFIS%CLNAME) THEN
     IERR=IERR+1
     WRITE(NULOUT,*)&
      & 'PHYS.FIELDS/FLUXES ARE NOT AVAILABLE IN THE ADIABATIC MODEL'  
@@ -736,6 +736,31 @@ IF (CFPFMT == 'MODEL'.AND.NFPCLI /= 0) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'CFPFMT=MODEL NOT COMPATIBLE WITH NFPCLI'
 ENDIF
+IF (NFPSURFEX < 0 .OR. NFPSURFEX > 1) THEN
+  IERR=IERR+1
+  WRITE(NULOUT,*) 'ILLEGAL VALUE NFPSURFEX'
+ENDIF
+IF (NFPMASK < 0 .OR. NFPMASK > 2) THEN
+  IERR=IERR+1
+  WRITE(NULOUT,*) 'ILLEGAL VALUE NFPMASK'
+ENDIF
+IF (ABS(NFPLAKE) > 1) THEN
+  IERR=IERR+1
+  WRITE(NULOUT,*) 'ILLEGAL VALUE NFPLAKE'
+ENDIF
+IF (NFPLAKE == 1 .AND. NFPCLI <= 1) THEN
+  IERR=IERR+1
+  WRITE(NULOUT,*) 'NFPLAKE = 1 NEEDS NFPCLI > 1'
+ENDIF
+IF (NFPLAKE /= 0 .AND. NFPMASK == 0) THEN
+  IERR=IERR+1
+  WRITE(NULOUT,*) 'NFPLAKE /= 0 NEEDS NFPMASK > 0'
+ENDIF
+IF (NFPMASK >= 2 .AND. NFPCLI >= 2) THEN
+  IERR=IERR+1
+  WRITE(NULOUT,*) 'NFPMASK >= 2 NEEDS NFPCLI <= 1'
+ENDIF
+
 
 !      Case of ISBA fields    
 
@@ -785,12 +810,12 @@ ENDIF
 IF (LMPHYS.AND..NOT.LNEIGE) THEN
   IWARN=0
   DO JFLD=1,NFPXFU
-    IF (CFPXFU(JFLD) == GFP_XLSS%CLNAME.OR.CFPXFU(JFLD) == GFP_XCSF%CLNAME) THEN
+    IF (CFPXFU(JFLD)==GFP_XLSS%CLNAME.OR.CFPXFU(JFLD)==GFP_XCSF%CLNAME) THEN
       IWARN=IWARN+1
     ENDIF
   ENDDO
   DO JFLD=1,NFPCFU
-    IF (CFPCFU(JFLD) == GFP_CLSS%CLNAME.OR.CFPCFU(JFLD) == GFP_CCSF%CLNAME) THEN
+    IF (CFPCFU(JFLD)==GFP_CLSS%CLNAME.OR.CFPCFU(JFLD)==GFP_CCSF%CLNAME) THEN
       IWARN=IWARN+1
     ENDIF
   ENDDO
@@ -802,9 +827,9 @@ IF (LMPHYS.AND..NOT.LHMTO ) THEN
   IWARN=0
   DO JFLD=1,NFPXFU
     IF (CFPXFU(JFLD)==GFP_X10U%CLNAME  .OR. CFPXFU(JFLD)==GFP_X10V%CLNAME .OR.&
-       & CFPXFU(JFLD)==GFP_X2T%CLNAME   .OR. CFPXFU(JFLD)==GFP_X2SH%CLNAME .OR.&
-       & CFPXFU(JFLD)==GFP_X2RH%CLNAME  .OR. CFPXFU(JFLD)==GFP_XX2T%CLNAME .OR.&
-       & CFPXFU(JFLD)==GFP_XX2HU%CLNAME .OR. CFPXFU(JFLD)==GFP_XN2HU%CLNAME.OR.&
+       & CFPXFU(JFLD)==GFP_X2T%CLNAME  .OR. CFPXFU(JFLD)==GFP_X2SH%CLNAME .OR.&
+       & CFPXFU(JFLD)==GFP_X2RH%CLNAME .OR. CFPXFU(JFLD)==GFP_XX2T%CLNAME .OR.&
+       & CFPXFU(JFLD)==GFP_XX2HU%CLNAME.OR. CFPXFU(JFLD)==GFP_XN2HU%CLNAME.OR.&
        & CFPXFU(JFLD)==GFP_XN2T%CLNAME ) THEN  
       IWARN=IWARN+1
     ENDIF
@@ -867,10 +892,6 @@ ENDIF
 IF (IWARN /= 0) WRITE(NULOUT,*)&
  & 'FULL-POS WARNING : UNKNOWN INTERPOLATION TYPE, RESET TO 12 POINTS'  
 
-IF (NFPLAKE /= 0 .AND. NFPCLI <=1) THEN
-  NFPLAKE=0
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       5. PRINT OUT FINAL VALUES
@@ -887,12 +908,11 @@ IF(LTRACEFP) THEN
    & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')&
    & LTRACEFP,LFPCNT,LFPMOIS,NFPGRIB,&
    & LFPNHPD,LFPNHVD,LFPNHVW  
-  WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2 &
-   & ,'' LFITP = '',L2,'' LFITT = '',L2 &
-   & ,'' LFITV = '',L2,'' NFPLAKE = '',I2,'' NFPCLI = '',I1 &
-   & ,'' NFPINCR = '',I3,'' NFPCAPE = '',I3)')&
-   & LFPSPEC, LFITP, LFITT, LFITV, NFPLAKE,&
-   & NFPCLI, NFPINCR,NFPCAPE  
+  WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFITP = '',L2,              &
+   & '' LFITT = '',L2,'' LFITV = '',L2,'' NFPLAKE = '',I2,'' NFPCLI = '',I1,&
+   & '' NFPINCR = '',I3,'' NFPCAPE = '',I3,'' NFPSURFEX = '',I3,&
+   & '' NFPMASK = '',I3)') LFPSPEC,LFITP, LFITT, LFITV, NFPLAKE, NFPCLI,&
+   & NFPINCR, NFPCAPE, NFPSURFEX, NFPMASK 
   WRITE(UNIT=NULOUT,FMT='('' LFPQ = '',L2,'' LFPLOSP = '',L2&
    & ,'' LFPRH100 = '',L2,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4 &
    & ,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2)')&

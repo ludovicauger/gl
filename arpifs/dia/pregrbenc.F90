@@ -15,6 +15,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !        --------------------   KLEV    - level                 (input)
 !                               CDREPR  - representation type   (input)
 !                               CDLTYPE - level type            (input)
+!                               KSEC0 to KSEC4 - ???            (in-out)
 !                               PDATA   - data (spectral only)  (input)
 !                               LDFPOSRES - Full-Pos output res.(input)
 !                               KSMAX   - spectral truncation   (input)
@@ -58,6 +59,9 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !        R.Buizza : 10-03-2005 Change GRIB header for VAREPS
 !        Y.Tremolet    29-Mar-2005 Remove KSECLOC
 !        M.Fisher      03-Mar-2005 Allow different grid resolutions
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +69,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI, RDAY
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY :   CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
+USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NSPEC2G,NFLEVG,NSMAX,NDGLG
 USE YOMDPHY  , ONLY : NCSS
@@ -94,17 +99,10 @@ USE YOMGEM   , ONLY : NLOENG
 USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, NFCLENGTH_INI, LVAREPS
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTERFACE
-#include "surf_inq.h"
-END INTERFACE
-
-#include "abor1.intfb.h"
-#include "fitspec.intfb.h"
-#include "fcttim.h"
-
-!     DUMMY ARGUMENTS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBCD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 CHARACTER         ,INTENT(IN)    :: CDREPR*(*) 
@@ -120,9 +118,9 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KSMAX
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KPTS 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KDGLG
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN),TARGET :: KLOENG(:)
-! === END OF INTERFACE BLOCK ===
 
-!     EXTERNAL INTEGER FUNCTIONS
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 INTEGER(KIND=JPIM) :: IDAY, IDAYLPP, ISPEC2, IHOUR,&
@@ -141,7 +139,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "fitspec.intfb.h"
+#include "fcttim.h"
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('PREGRBENC',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 CALL GSTATS(1718,0)
 
 ISHOUR=3600
@@ -222,8 +233,13 @@ ELSE
   IF(SIZE(KSEC4) < SIZE(NSEC4)) CALL ABOR1('PREGRBENC:KSEC4 TOO SMALL!')
   KSEC4(:) = NSEC4(:)
 ENDIF
-!*       2.    PREPARE GRIBHEADERS
-!              -------------------
+
+!     ------------------------------------------------------------------
+
+!*       1.    PREPARE GRIBHEADERS
+!        -------------------------
+
+!*       1.0   PRELIMINARY CALCULATIONS
 
 IF(LLFPOSRES) THEN
   ISPEC2 = (NFPMAX(1)+1)*(NFPMAX(1)+2)
@@ -276,17 +292,16 @@ ENDIF
 
 IF (PRESENT(PFIRSTLAT)) KSEC2(4)=180._JPRB/RPI*1000._JPRB*PFIRSTLAT
 IF (PRESENT(PLASTLAT))  KSEC2(7)=180._JPRB/RPI*1000._JPRB*PLASTLAT
-!=====================================================
 
 !*       1.1   TIME INDICATORS
+
 ISEC  = NSTEP*TSTEP
 
 IF(CTYPE == 'fc'.AND.LOBSC1) THEN
   ISEC=ISEC+NSTEPINI*ISHOUR
 ENDIF
 
-!*       1.1.2  CHANGE GRIB HEADERS TO WRITE FC IF VAREPS
-
+!* CHANGE GRIB HEADERS TO WRITE FC IF VAREPS
 ISEC0=0
 IF(LVAREPS.AND.(NLEG >= 2)) THEN
   ISEC0=NFCHO_TRUNC_INI*ISHOUR
@@ -465,6 +480,7 @@ KSEC1(19) = 0
 KSEC1(20) = 0
 
 !*        1.2   LEVEL(S)
+
 IF(CDLTYPE(1:3) == 'SFC') THEN
   ILST = ISRCHEQ(NCSS,NSOILBGB(1,1),1,KGRIBCD)
   ILSQ = ISRCHEQ(NCSS,NSOILBGB(1,2),1,KGRIBCD)
@@ -533,6 +549,7 @@ ELSE
 ENDIF
 
 !*        1.4   PACKING
+
 IF(CDREPR == 'SH') THEN
   KSEC4(2) = NBITSSH
   KSEC4(4) = 64
@@ -604,6 +621,7 @@ ELSE
 ENDIF
 
 !*        1.6    VERTICAL CO-ORDINATE TABLE INCLUDED OR NOT
+
 IF(CDREPR == 'GG') THEN
   IF(CDLTYPE(1:2) == 'ML') THEN
     KSEC2(12) = 2*(ILEVS+1)
@@ -613,6 +631,7 @@ IF(CDREPR == 'GG') THEN
 ENDIF
 
 !*        1.7    ECMWF LOCAL GRIB
+
 IF(NLOCGRB == 1.AND.NTOTENS == 0) THEN
   IF (ISEC <= 0) THEN
     IF(CTYPE == 'an') THEN
@@ -656,6 +675,11 @@ IF (NCONF==131 .AND. LTWINC) THEN
   KSEC1(39) = 33
   KSEC1(42) = NUPTRA
   KSEC1(43) = MUPTRA
+ENDIF
+
+IF (.NOT.LECMWF) THEN
+  ! remark KY+GD: this seems necessary for use at METEO-FRANCE.
+  KSEC1(3)=1
 ENDIF
 
 IF (KSEC1(39)==33.OR.KSEC1(39)==35) THEN

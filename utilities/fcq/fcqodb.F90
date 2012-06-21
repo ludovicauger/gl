@@ -24,6 +24,9 @@ implicit none
 character(len=4) :: nombase = '    '
 INTEGER(KIND=JPIM) :: info(32), ierr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+character(len=8) :: nomexp
+
+#include "openmp_obs.h"
 
 !  - 1 - initialisations
 !-----------------------------------
@@ -43,17 +46,18 @@ else
 
   write (NULOUT,501)
   call date_and_time(CLDATE,CLHEUR)
+  info(1) = -1
+  call getatdb('@DESC',-1,info,1)  ! allocate ROBDDR
+  nomexp=transfer(ROBHDR(1,MDB_EXPVER_AT_DESC),nomexp)
+  if (nomexp == '') nomexp='TEST'
+  write(NULCQ,'(a8,1x,i8,1x,i2)') nomexp, int(ROBHDR(1,MDB_ANDATE_AT_DESC)), &
+    & int(ROBHDR(1,MDB_ANTIME_AT_DESC))
+  info(1) = -1
+  call putatdb('@DESC',-1,info,1)
 
 !  - 3 -  calcul des flags
 !-----------------------------------
-  call fcqodb_synop(nombase)
-  call fcqodb_synor(nombase)
-  call fcqodb_radome(nombase)
-  call fcqodb_ship(nombase)
-  if(nombase == 'ECMA') then
-    call fcqodb_AIREP
-    call fcqodb_SATOB
-  endif
+  call fcqodb_SYNOP(nombase)
   call fcqodb_DRIBU(nombase)
   call fcqodb_TEMP(nombase)
   call fcqodb_PILOT(nombase)

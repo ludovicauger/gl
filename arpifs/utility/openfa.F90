@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
- & NBIAS    ,NULASE   ,NULASS   ,NTIDE   ,NEGASH 
+ & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
@@ -15,7 +15,7 @@ USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NCONF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMOP    , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,&
- & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS  
+ & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR
 USE YEMOP    , ONLY : CEFNLSH
 USE YOMFPC   , ONLY : LFPMOIS
 USE YOMCT3   , ONLY : NSTEP
@@ -106,6 +106,9 @@ USE YOMVAR   , ONLY : L3DFGAT
 !        00-04-05: C. Fischer+C. Soci: bypass the conflict in model versus
 !          file date for Aladin conf 801(same old problem as in cy19t1)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
+!           => new KFILE=50 for high resolution trajectory files.
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,6 +120,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEB2
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KFIN 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KINDEX 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KDATE(11) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IDATES(11), IINC
 INTEGER(KIND=JPIM) :: IAN, IJOUR, IMOI, INBARI, IREP, ISSS, ISTEP, ITEST, IUNTIN
 
@@ -129,6 +135,8 @@ CHARACTER :: CLSTTU*7, CLFN*200, CLLEC*16, CLIDEN*16
 CHARACTER :: CLLEC2*16, CLINC*4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "chien.intfb.h"
@@ -137,10 +145,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('OPENFA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*    1.    PREPARATIONS
 !           ------------
 
-IF (LHOOK) CALL DR_HOOK('OPENFA',0,ZHOOK_HANDLE)
 IF(KFILE == 0) THEN
   CLFN=CFNISH
   CLLEC='CADRE LECTURE   '
@@ -257,19 +268,26 @@ ELSEIF(KFILE == 40) THEN
   KUNTIN=NULUSR2
   WRITE(UNIT=NULOUT,FMT='(A)')&
    & ' GRIDPOINT INSTANTANEOUS INPUT FLUXES TO BE READ FROM FILE '  
-
-      ELSEIF(KFILE == -11) THEN
-CLFN='ICMJK'//CNMEXP(1:4)//'INIT'
-CLLEC='CADRE LECTURE   '
-ITEST=0
-KUNTIN=NEGASH
-WRITE(UNIT=NULOUT,FMT='(A)')&
- & ' GLOBAL ANALYSIS FOR LAM Jk TO BE READ FROM FILE '
-
+ELSEIF(KFILE == 50) THEN
+  CLFN=CFNTRAJHR
+  CLLEC='CADRE LECTURE   '
+  ITEST=0
+  KUNTIN=NULTRAJHR
+  WRITE(UNIT=NULOUT,FMT='(A)')&
+   & ' HIGH RESOLUTION TRAJECTORY TO BE READ FROM FILE '  
+ELSEIF(KFILE == -11) THEN
+  CLFN='ICMJK'//CNMEXP(1:4)//'INIT'
+  CLLEC='CADRE LECTURE   '
+  ITEST=0
+  KUNTIN=NEGASH
+  WRITE(UNIT=NULOUT,FMT='(A)')&
+   & ' GLOBAL ANALYSIS FOR LAM Jk TO BE READ FROM FILE '
 ELSE
   WRITE(NULOUT,'('' INVALID ARGUMENT : KFILE ='',I3)') KFILE
   CALL ABOR1('OPENFA : ABOR1 CALLED')
 ENDIF
+
+!     ------------------------------------------------------------------
 
 !*    2.    OPEN AND CHECK FILE.
 !           --------------------
@@ -361,7 +379,15 @@ ELSE
       WRITE(NULOUT,*) ' EQUIVALENCE IN DAYS : ',KDATE(7)
     ELSE
       WRITE(NULOUT,*) ' ERROR IN KDATE(6) : ',KDATE(6)
-      CALL ABOR1('OPENFA : ABOR1 CALLED')
+      IF (KFILE == 50) THEN
+        ! ky: no ABOR1 for the time being but some more severe ABOR1
+        !     can be coded in the future when optimising this case.
+        WRITE(NULOUT,*)'OPENFA : HIGH RESOLUTION TRAJECTORY FILES'
+        WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+        WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+      ELSE
+        CALL ABOR1('OPENFA : ABOR1 CALLED')
+      ENDIF
     ENDIF
 !   Test time range
     WRITE(NULOUT,*) ' DATE OF THE MODEL : ',IJOUR,' ',IMOI,' ',IAN
@@ -397,20 +423,24 @@ ELSE
           KUNTIN=-999
           IF (LHOOK) CALL DR_HOOK('OPENFA',1,ZHOOK_HANDLE)
           RETURN
-        ELSE
-          IF (KFILE == 9) THEN
-            IF (LMAP) THEN
-              WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!'
-              CALL ABOR1('OPENFA : ABOR1 CALLED')
-            ELSE
-              WRITE(NULOUT,*) ' *** LMAP=.FALSE. => NO ABORT ***'
-            ENDIF
+        ELSEIF (KFILE == 9) THEN
+          IF (LMAP) THEN
+            WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!'
+            CALL ABOR1('OPENFA : ABOR1 CALLED')
           ELSE
-            IF(NCONF==801) THEN
-              WRITE(NULOUT,*)' BEWARE: CONF 801 BYPASSES THIS CONFLICT '
-            ELSE
-              CALL ABOR1('OPENFA : ABOR1 CALLED')
-            ENDIF
+            WRITE(NULOUT,*) ' *** LMAP=.FALSE. => NO ABORT ***'
+          ENDIF
+        ELSEIF (KFILE == 50) THEN
+          ! ky: no ABOR1 for the time being but some more severe ABOR1
+          !     can be coded in the future when optimising this case.
+          WRITE(NULOUT,*)'OPENFA : HIGH RESOLUTION TRAJECTORY FILES'
+          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+        ELSE
+          IF(NCONF==801) THEN
+            WRITE(NULOUT,*)' BEWARE: CONF 801 BYPASSES THIS CONFLICT '
+          ELSE
+            CALL ABOR1('OPENFA : ABOR1 CALLED')
           ENDIF
         ENDIF
       ENDIF
@@ -444,6 +474,8 @@ IF (LLFICP) THEN
 ELSE
   KINDEX=0
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OPENFA',1,ZHOOK_HANDLE)
 END SUBROUTINE OPENFA

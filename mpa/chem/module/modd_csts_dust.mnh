@@ -1,0 +1,21 @@
+!-----------------------------------------------------------------
+!--------------- special set of characters for RCS information
+!-----------------------------------------------------------------
+! $Source: /home/tulet/MESONH/prepsource/test/modd_csts_dust.f90,v $ $Revision: 1.1 $ $Date: 2005/06/02 10:21:38 $
+!-----------------------------------------------------------------
+MODULE MODD_CSTS_DUST
+
+  USE MODD_CST, only :    &
+       XPI                & !Definition of pi
+       ,XMD               & ![kg/mol] molar weight of air
+       ,XAVOGADRO           ![molec/mol] avogadros number
+
+  IMPLICIT NONE
+
+  real, parameter  :: xdensity_dust = 2.5e3         ![kg/m3] density of dust
+  real, parameter  :: xmolarweight_dust = 100.e-3   ![kg/mol] molar weight dust
+  real, parameter  :: xm3toum3          = 1.d18     ![um3/m3] conversion factor
+  real, parameter  :: xum3tom3          = 1.d-18    ![m3/um3] conversion factor
+  real, parameter  :: xsixth            = 1./6.     ![-] one sixth
+
+END MODULE MODD_CSTS_DUST

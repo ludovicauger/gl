@@ -543,10 +543,11 @@ NCOLS_array = ctx(kctxid,it)%view(j)%ncols
 iret = ODB_get(khandle, &
  & ctx(kctxid,it)%view(j)%name, &
  & array(:,0:NCOLS_array), &
- & NROWS_array, &
+ & nrows=NROWS_array, &
  & ncols=NCOLS_array, &
  & poolno=kpoolno, &
  & colget=ctx(kctxid,it)%view(j)%colget) 
+if (j == imaster) kretcode = NROWS_array ! ctxgetdb return code updated to accomodate 'SELECT DISTINCT' f.ex.
 ctx(kctxid,it)%view(j)%get_count = ctx(kctxid,it)%view(j)%get_count + 1
 CALL update_timestamp(JP_TSTAMP_GET)
 

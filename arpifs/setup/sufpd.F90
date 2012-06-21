@@ -84,6 +84,7 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 04-07-08 S. Martinez (Introduce ATOUR05 domain)
 !        J-D Gril : 04-11-29  calls modif. for Mercator Rotated/tilted
+!        Modified : 05-11-09 S. Martinez (Introduce ATOURX05 domain)
 !     ------------------------------------------------------------------
 #endif
 
@@ -389,6 +390,13 @@ ELSE
       NLON(J)=401
       RLONC(J)=0._JPRB
       RLATC(J)=20._JPRB
+      RDELX(J)=0.5_JPRB
+      RDELY(J)=0.5_JPRB
+    ELSEIF (CFPDOM(J) == 'ATOURX05') THEN
+      NLAT(J)=181
+      NLON(J)=401
+      RLONC(J)=0._JPRB
+      RLATC(J)=35._JPRB
       RDELX(J)=0.5_JPRB
       RDELY(J)=0.5_JPRB
     ELSE

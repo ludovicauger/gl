@@ -137,7 +137,7 @@ endif
 
 if (idirect > 0) then
   do ligne=1,nbval
-    write(10,'(20F12.3)') ROBODY(ligne,1:nbvar)
+    write(10,'(20F14.3)') ROBODY(ligne,1:nbvar)
   enddo    
 else
   call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,0)
@@ -184,6 +184,12 @@ raddeg = 180./(2.*asin(1.))
 call getenv('DIRECT',l_direct)  ! ecriture directe
 read(l_direct,'(i1)') idirect
 
+if (idirect == 2) then
+  write(10,'(a4)') '#GEO'
+  write(10,'(11a)') '#FORMAT LLV'
+  write(10,'(a5)') '#DATA'
+endif
+
 irc=ODB_init(myproc=imyproc,nproc=inproc)
 ihandle=ODB_open(trim(dbname),'READONLY',nbpool)
 irc=ODB_addview(ihandle,'mandalay')
@@ -209,7 +215,7 @@ do ipool=1,nbpool
   if (ipool==nbpool) ip=-1
   if (idirect > 0) then
     do ligne=1,nbval
-      write(10,'(20F12.3)') ROBODY(ligne,1:nbvar)
+      write(10,'(20F14.3)') ROBODY(ligne,1:nbvar)
     enddo
   else
     call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,ip)
@@ -426,7 +432,8 @@ INTEGER(KIND=JPIM) :: iret, info(2), j, jobs, jw, itp, iobstype, icodmes, inbsat
 INTEGER(KIND=JPIM) :: islot, nbslot, ipos, ident, isensor, inbptot, ipmin, ipmax
 INTEGER(KIND=JPIM) :: itnbobs(10),itnbtype(10,350),itstath(10,350,2),itstatb(10,200,2),itnbsatob(500)
 INTEGER(KIND=JPIM) :: itnbtovs(800,0:25), itnbvar(10,200), itnbslot(10), inbwag
-INTEGER(KIND=JPIM) :: itpo(2,500)
+INTEGER(KIND=JPIM) :: itpo(2,500), irst, iproc, idsta
+INTEGER(KIND=JPIM) :: IROB
 REAL(KIND=JPRB) :: zinfo
 character :: ch_obs(10)*7, ch_mess(350)*20, ch_sat(800)*20, ch_var(200)*20
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -524,32 +531,36 @@ do islot=1,nbslot ! boucle sur le nombre de timeslot
 ! decomptes
 !-------------------
   do jobs=1,iret
-    iobstype=ROBHDR(jobs,MDBOTP)
+    iobstype=int(ROBHDR(jobs,MDBOTP))
     if (iobstype == NRADAR) iobstype=10
     icodmes=ROBHDR(jobs,MDB_CODETYPE_AT_HDR) 
     itnbobs(iobstype)=itnbobs(iobstype)+1
     itnbtype(iobstype,icodmes)=itnbtype(iobstype,icodmes)+1
-    itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(ROBHDR(jobs,MDBRST),0,1) ! active
-    itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(ROBHDR(jobs,MDBRST),3,1) ! liste noire
-    itpo(1,ROBHDR(jobs,MDB_PROCID_AT_INDEX))=1
-    itpo(2,ROBHDR(jobs,MDB_PROCID_AT_INDEX))=itpo(2,ROBHDR(jobs,MDB_PROCID_AT_INDEX))+1
+    IROB=ROBHDR(jobs,MDBRST)
+    itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(IROB,0,1) ! active
+    itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(IROB,3,1) ! liste noire
+    iproc=int(ROBHDR(jobs,MDB_PROCID_AT_INDEX))
+    itpo(1,iproc)=1
+    itpo(2,iproc)=itpo(2,iproc)+1
     if (iobstype == NSATOB) then
       inbsatob=inbsatob+1
-      itnbsatob(ROBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(ROBHDR(jobs,MDB_IDENT_AT_HDR))+1
+      ident=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+      itnbsatob(ident)=itnbsatob(ident)+1
     endif
     if ((iobstype == NSATEM).and. &
        & ((icodmes == NGTHR1).or.(icodmes == NGTHR2).or.(icodmes == NGTHRB)) ) then  
       inbtovs=inbtovs+1
-      ident=ROBHDR(jobs,MDB_IDENT_AT_HDR)
-      isensor=ROBHDR(jobs,MDBSSIA)
+      ident=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+      isensor=int(ROBHDR(jobs,MDBSSIA))
       itnbtovs(ident,isensor)=itnbtovs(ident,isensor)+1
     endif
     itnbslot(islot)=itnbslot(islot)+1
     do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-      inumvar=ROBODY(jw,MDBVNM)
+      inumvar=int(ROBODY(jw,MDBVNM))
       itnbvar(iobstype,inumvar)=itnbvar(iobstype,inumvar)+1
-      itstatb(iobstype,inumvar,1)=itstatb(iobstype,inumvar,1)+IBITS(ROBODY(jw,MDBDSTA),0,1) ! active
-      itstatb(iobstype,inumvar,2)=itstatb(iobstype,inumvar,2)+IBITS(ROBODY(jw,MDBDSTA),3,1) ! liste noire
+      IROB=ROBODY(jw,MDBDSTA)
+      itstatb(iobstype,inumvar,1)=itstatb(iobstype,inumvar,1)+IBITS(IROB,0,1) ! active
+      itstatb(iobstype,inumvar,2)=itstatb(iobstype,inumvar,2)+IBITS(IROB,3,1) ! liste noire
       inbwag=inbwag+1
     enddo
   enddo

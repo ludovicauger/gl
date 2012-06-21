@@ -22,20 +22,14 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LARCHE(KPROMA,KSTART,KPROF,KFLEV
-!                      ,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI
-!                      ,PLOCEN,PMUCEN,PCOLON,PSILON
-!                      ,PGEMU,PGSQM2,PGECLO,PGESLO
-!                      ,PCOSCO,PSINCO,PSINLA,PCOPHI
-!                      ,KROT,PLON,PLAT,PO,PQ)
+!        *CALL* *LARCHE(...)
 
 !        Explicit arguments :
 !        --------------------
 
 !        INPUT:
 !          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KFLEV   - vertical dimension.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
@@ -45,22 +39,17 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !          PI      - number PI
 !          PDEPI   - 2 * PI
 !          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the stretching
-!                    pole.
-!          PCOLON  - cosinus of the grid-point longitude on the
-!                    work sphere.
-!          PSILON  - sinus of the grid-point longitude on the
-!                    work sphere.
+!          PMUCEN  - sinus of the geographic latitude of the stretching pole.
+!          PCOLON  - cosinus of the g.p. longitude on the computational sphere.
+!          PSILON  - sinus of the g.p. longitude on the computational sphere.
 !          PGEMU   - sinus of the grid-point geographic latitude.
 !          PGSQM2  - cosinus of the grid-point geographic latitude.
 !          PGECLO  - cosinus of the grid-point geographic longitude.
 !          PGESLO  - sinus of the grid-point geographic longitude.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
-!                    and latitude).
+!                    of the interpolation point (geographic lon and lat).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
-!                    and latitude).
+!                    of the interpolation point (geographic lon and lat).
 !          PSINLA  - sinus of the interpolation point geographic latitude.
 !          PCOPHI  - cosinus of the geographic angle between the
 !                    interpolation point and the grid-point.
@@ -70,9 +59,9 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 
 !        OUTPUT:
 !          PLON    - longitude of the interpolation point in the
-!                    work sphere.
+!                    computational sphere.
 !          PLAT    - latitude of the interpolation point in the
-!                    work sphere.
+!                    computational sphere.
 !          PO      - first element of the wind displacement matrix.
 !          PQ      - second element of the wind displacement matrix.
 
@@ -87,7 +76,7 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
+!        Called by LARCINA.
 
 !     Reference.
 !     ----------
@@ -103,6 +92,7 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !        J. HAGUE : JANUARY  2003.   MASS Vector Functions       
 !        D.SALMOND : JUNE  2003.    Remove vdiv for adjoint test
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad : Aug 2005 : Cleaning
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,11 +101,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMJFH, ONLY : N_VMASS
 
-IMPLICIT NONE
-
 !     ------------------------------------------------------------------
 
-! * INPUT:
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -143,7 +132,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZTMP1(KPROMA+N_VMASS)
@@ -158,9 +147,18 @@ INTEGER(KIND=JPIM) :: JLEV, JROF, ILEN
 REAL(KIND=JPRB) :: Z1ST, Z1STT, ZCA, ZCOSCO, ZCOSL2, ZCOSLA,&
  & ZCOSLR, ZDECO, ZDI, ZEPS, ZFACT, ZMU, ZP, &
  & ZPCLAP, ZPCLOP, ZPSLAP, ZPSLOP, ZQ, ZSA, &
- & ZSINCO, ZSINLA, ZXX, ZYY, ZYYY, ZZP, ZZW, &
+ & ZSINCO, ZSINLA, ZXX, ZYY, ZZP, ZZW, &
  & ZZX, ZZY, ZZZ  
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LARCHE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -174,7 +172,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LARCHE',0,ZHOOK_HANDLE)
 ZEPS=1.E-14_JPRB
 
 IF(KSTTYP == 1) THEN
@@ -294,6 +291,10 @@ ELSEIF(KSTTYP == 2) THEN
 
 !        POLE STRETCHING AND TILTING.
 
+  IF(N_VMASS > 0) THEN
+    CALL ABOR1(' LARCHE: VMASS lib not yet coded with NSTTYP=2')
+  ENDIF
+
   ZPSLAP = PMUCEN
   ZPCLAP = SQRT(1.0_JPRB-PMUCEN*PMUCEN)
   ZPSLOP = SIN(PLOCEN)
@@ -312,7 +313,6 @@ ELSEIF(KSTTYP == 2) THEN
       ZDI= 1.0_JPRB/(PC2P1-PC2M1*ZZP)
       ZYY   = PDSTRET*ZDI*(-ZPCLOP*ZZY+ZPSLOP*ZZX)
       ZXX   = PDSTRET*ZDI*(ZPCLAP*PSINLA(JROF,JLEV)-ZPSLAP*ZZZ)
-      ZYYY=ZYY
       ZCOSLA= SQRT(ZXX*ZXX+ZYY*ZYY)
       ZCOSLA= MAX(ZEPS,ZCOSLA)
       ZSINLA=-(PC2M1-PC2P1*ZZP)*ZDI
@@ -333,7 +333,7 @@ ELSEIF(KSTTYP == 2) THEN
          & *PCOSCO(JROF,JLEV)*Z1ST )*ZDECO  
         ZQ =-(PGEMU(JROF)+PSINLA(JROF,JLEV))*(PSINCO(JROF,JLEV)*Z1ST )*ZDECO
         ZCA=PDSTRET*ZDI*(ZPSLAP*ZCOSL2-ZPCLAP*PSINLA(JROF,JLEV)*ZZZ)*Z1STT
-        ZSA=-ZYYY*ZPCLAP*Z1STT
+        ZSA=-ZYY*ZPCLAP*Z1STT
         PO(JROF,JLEV)=ZP*ZCA+ZQ*ZSA
         PQ(JROF,JLEV)=ZQ*ZCA-ZP*ZSA
 

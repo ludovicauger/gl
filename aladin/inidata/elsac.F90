@@ -35,7 +35,7 @@ SUBROUTINE ELSAC
 !                                 Reading LBC forward (suppressed
 !                                 possibility to initialize LBC).
 !        modified : 96-01-08 R. El Khatib (dirty tempo trick LFPART2)
-!                   96-05-06 R.B & G.R. (Reading LBC only if NSTOP gt 0 or NEINI ne 0)
+!        R.B & G.R. 96-05-06 (Reading LBC only if NSTOP gt 0 or NEINI ne 0)
 !                   96-05-22 V.I & L.D  cleaning coupling
 !ms                 97-05-   M.Siroka: Incremental DFI for LELAM
 !                   97-05-09 D.Dvorak quadratic interpolation of LBC
@@ -48,7 +48,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMDIM   , ONLY : LECOBI
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LFPOS
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP
 USE YEMCT3   , ONLY : LESWLS
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : NEINI    ,LBIAS
@@ -66,7 +66,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "elswa3.intfb.h"
 #include "sp3to7.intfb.h"
 #include "sp7to3.intfb.h"
-#include "su3fpos.intfb.h"
 
 !----------------------------------------------------------------------
 
@@ -164,10 +163,6 @@ IF (LLREAD_INITIAL_DATA) THEN
   CALL ELSIRF(1,LLFIRST)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
-
-!*********** temporarly fix ************
-IF (LFPOS) CALL SU3FPOS
-!****************************************
 
 !*         4.1 Initialisation of initial conditions:
 !              -------------------------------------

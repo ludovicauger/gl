@@ -618,6 +618,10 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
 !              2.18.5 TOTAL COLUMN OZONE (No FGE for ozone layers, yet)
         ELSEIF(ICMVNM == NVNUMB(68) .AND. LLTCO3) THEN
           ZVALM(1) = ZIGRID(1,1+IFLDOFF(IVAR))
+
+!              2.18.6 GROUND-BASED GPS
+        ELSEIF(ICMVNM == NVNUMB(75)) THEN
+          ZVALM(1) = 0.0124_JPRB
         ENDIF
       ENDIF
 

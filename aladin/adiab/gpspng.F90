@@ -8,7 +8,7 @@ SUBROUTINE GPSPNG( &
  & PIT0M    ,PRT0     ,PST0     ,PGT0     ,PAT0     , &
  & PSPD0    ,PSPD0L   ,PSPD0M   ,PSVD0    ,PSVD0L   , &
  & PSVD0M                                           , &
- & PSVDAUX0 ,PSVDAUX0L,PSVDAUX0M                      &
+ & PGMVNHX0 ,PGMVNHX0L,PGMVNHX0M                      &
  & )
 
 ! GPSPNG - gridpoint sponge for vertical plane 2D model
@@ -55,9 +55,9 @@ SUBROUTINE GPSPNG( &
 !   PSVD0   - (pseudo)vertical divergence
 !   PSVD0L  - zonal derivative of (pseudo)vertical divergence
 !   PSVD0M  - meridional derivative of (pseudo)vertical divergence
-!   PSVDAUX0   - auxiliary quantity for NVDVAR=4 NH formulation
-!   PSVDAUX0L  - zonal derivative of aux quantity for NVDVAR=4 NH formulation
-!   PSVDAUX0M  - merid derivative of aux quantity for NVDVAR=4 NH formulation
+!   PGMVNHX0   - auxiliary quantity for NVDVAR=4 NH formulation
+!   PGMVNHX0L  - zonal derivative of aux quantity for NVDVAR=4 NH formulation
+!   PGMVNHX0M  - merid derivative of aux quantity for NVDVAR=4 NH formulation
 
 
 ! Externals
@@ -91,6 +91,7 @@ SUBROUTINE GPSPNG( &
 !   08-Jun-2004 J. Masek      removing of old sponge and unused arguments
 !   20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL 
 !   25-Nov-2004 Y. Seity      new arguments to GNHX to compute R and Cp
+!   18-Jul-2005 R. Brozkova   VDAUX => "X" term cleaning.
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
@@ -98,7 +99,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,LUVDER   , &
  &                    LVOR     ,NSPEC2
-USE YOMDYNA  , ONLY : NVDVAR
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
 USE YOMCVER  , ONLY : LVERTFE
@@ -146,9 +147,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0M (NPROMA, NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0  (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0L (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0M (NPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUX0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUX0L(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUX0M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHX0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHX0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHX0M(NPROMA,NFLEVG) 
 
 
 ! -----------------------------------------------------------------------------
@@ -447,26 +448,25 @@ IF ( LNHDYN ) THEN
 
   ENDDO
 
-  ! compute grad(d3) (continuation of dirty staff) 
-  IF(NVDVAR==4)THEN
+  ! compute grad(X) (continuation of dirty staff) 
+  IF(NVDVAR==4.AND. .NOT.LGWADV)THEN
 
     DO JLEV = 1, NFLEVG
 
-      ! deduce d3 from d4 and xterm (this means balanced formulation)
-      ! where in each time instant is valid d4=d3+X
-      PSVDAUX0(1:NPROMA,JLEV)=PSVD0(1:NPROMA,JLEV)-ZNHX(1:NPROMA,JLEV)
+      PGMVNHX0(1:NPROMA,JLEV)=ZNHX(1:NPROMA,JLEV)
 
-      ZRM(1:NPROMA,1,1)=PSVDAUX0(1:NPROMA,JLEV)
+      ZRM(1:NPROMA,1,1)=PGMVNHX0(1:NPROMA,JLEV)
 
       CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KPROMA = NPROMA)
       CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KPROMA = NPROMA, &
        & LDSCDERS = .TRUE.)  
 
-      PSVDAUX0L(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,3,1)
-      PSVDAUX0M(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,2,1)
+      PGMVNHX0L(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,3,1)
+      PGMVNHX0M(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,2,1)
 
       ! this is for consistency between vd and grad(vd)
-      PSVDAUX0 (1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,1,1)
+!     PGMVNHX0 (1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,1,1)
+!     Only derivatives of PGMVNHX0 are used in the following.
 
     ENDDO
 

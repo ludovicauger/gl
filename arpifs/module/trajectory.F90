@@ -16,12 +16,16 @@ MODULE TRAJECTORY
 !        Modified : 03-12-19 C. Temperton - case LSLAG=.F. but LSPRT=.T.
 !        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
 !        L.Isaksen: 2004-11-11 Upperair grid point trajectory option added
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0, ONLY: LIFSTRAJ, LSLAG, LSPRT, NSTART, NSTOP
+USE YOMCT0B,ONLY: LECMWF
 USE YOPHNC, ONLY: LETRAJP
 USE YOMNMIA,ONLY: NITNMI
 USE YOMDYN, ONLY: TSTEP
@@ -34,6 +38,7 @@ USE grib_header_def
 
 USE TRAJ_DATA, ONLY: LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST,&
  & LTRAJGP, LTRAJHR, LREADGPTRAJ, TSTEP_TRAJ, NSMAX_TRAJ,&
+ & LTRAJHR_ALTI,LTRAJHR_SURF, &
  & NGP5, MTRAJSFC, NTRAJ_CST, MTRAJCST, LTRAJALLOC, MSTART,&
  & NSTEPTRAJ, MSTEPTRAJW, MSTEPTRAJR, LPRTTRAJ, LTRAJRESET, &
  & mtype_surf_traj, traj_grib, mtype_main3_traj, mtype_main2_traj, main_grib
@@ -47,6 +52,7 @@ IMPLICIT NONE
 PRIVATE
 PUBLIC LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST, &
  & LTRAJGP, LTRAJHR, LREADGPTRAJ, TSTEP_TRAJ, NSMAX_TRAJ, &
+ & LTRAJHR_ALTI,LTRAJHR_SURF, &
  & ALLOCATE_TRAJECTORY, DEALLOCATE_TRAJECTORY, &
  & READ_TRAJECTORY, &
  & STORE_TRAJ_MAIN, GET_TRAJ_SPEC, GET_TRAJ_GRID, &
@@ -66,7 +72,14 @@ SUBROUTINE ALLOCATE_TRAJECTORY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRAJECTORY:ALLOCATE_TRAJECTORY',0,ZHOOK_HANDLE)
 IF (LTRAJALLOC) THEN
-  CALL ABOR1('Trajectory already allocated')
+  IF (LECMWF) THEN
+    ! ky: not sure that a test on LECMWF is allowed here.
+    !     This ABOR1 should not be called for METEO-FRANCE configurations.
+    CALL ABOR1('Trajectory already allocated')
+  ELSE
+    WRITE(NULOUT,*) ' Warning in routine TRAJECTORY:ALLOCATE_TRAJECTORY: '
+    WRITE(NULOUT,*) '  Trajectory already allocated, execution continuing'
+  ENDIF
 ELSE
 ! Initialize controls for the trajectory
 ! --------------------------------------
@@ -132,22 +145,25 @@ INTEGER(KIND=JPIM) :: istep
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TRAJECTORY:READ_TRAJECTORY',0,ZHOOK_HANDLE)
+
 istep=MSTEPTRAJW(kstep)
 
 IF (istep>0) THEN
   ! LDREADGPTRAJ=.T.:  Read both upperair q (and O3) plus surface grid point fields 
   ! LDREADGPTRAJ=.F.:  Only read surface grid point fields 
 
-  CALL read_traj_sfc(istep)
+  IF (LTRAJHR_SURF) THEN
+    CALL read_traj_sfc(istep)
+  ENDIF
 
 ! Read main trajectory either in grid point space or spectral space
 
-  IF (LDREADGPTRAJ) THEN
-    CALL read_traj_grid(istep,LD_LASTRAJ)
+  IF (LTRAJHR_ALTI) THEN
+    IF (LDREADGPTRAJ) THEN
+      CALL read_traj_grid(istep,LD_LASTRAJ)
+    ENDIF
+    CALL read_traj_spec(istep,LD_LASTRAJ)
   ENDIF
-  CALL read_traj_spec(istep,LD_LASTRAJ)
-
-
 ENDIF
 IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJECTORY: istep=',istep,LD_LASTRAJ
 
@@ -197,41 +213,54 @@ write(NULOUT,*)'GREPTRAJ: MSTART=',MSTART
 
 ! Initialize GRIB parameters
 ! --------------------------
-IF (ltrajhr) THEN
-  CALL allocate_grib_header(traj_grib)
+IF (LTRAJHR) THEN
 
-!   Headers for grid point fields
-!   ----------------------------
-!   It would be better to use INQGRIB... YT
-  CL_CFILE='lowres_gg'
-  CALL init_grib_header(CL_CFILE,.true.,traj_grib)
+  IF (LTRAJHR_SURF) THEN
 
-  ALLOCATE(mtype_surf_traj(14))
-  mtype_surf_traj( 1)=NGRBSTL1 ! for MTSLNU5 (Surface temperature level 1)
-  mtype_surf_traj( 2)=NGRBSTL2
-  mtype_surf_traj( 3)=NGRBSTL3
-  mtype_surf_traj( 4)=NGRBSTL4
-  mtype_surf_traj( 5)=NGRBSWL1 ! for MQLINU5 (Volumetric soil water layer 1)
-  mtype_surf_traj( 6)=NGRBSWL2
-  mtype_surf_traj( 7)=NGRBSWL3
-  mtype_surf_traj( 8)=NGRBSWL4
-  mtype_surf_traj( 9)=NGRBSD   ! for MFSNNU5 (Snow depth)
-  mtype_surf_traj(10)=NGRBASN  ! for MASNU5  (Snow albedo)
-  mtype_surf_traj(11)=NGRBRSN  ! for MRSNU5  (Snow density)
-  mtype_surf_traj(12)=NGRBTSN  ! for MTSNU5  (Temperature of snow layer)
-  mtype_surf_traj(13)=NGRBSKT  ! for MTRENU5 (Skin temperature)
-  mtype_surf_traj(14)=NGRBSRC  ! for MWRENU5 (Skin reservoir content)
+    ! ky: this part seems to match the list of surface fields
+    !     required in the ECMWF physics (and present in the ECMWF
+    !     GRIB files), but it has to be updated in the future for the list
+    !     of fields used in the MF physics and present in the ARPEGE files.
 
+    CALL allocate_grib_header(traj_grib)
 
-  CALL allocate_grib_header(main_grib)
-  CL_CFILE='main_gg'
-  CALL init_grib_header(CL_CFILE,.true.,main_grib)
+    !   Headers for grid point fields
+    !   ----------------------------
+    !   It would be better to use INQGRIB... YT
+    CL_CFILE='lowres_gg'
+    CALL init_grib_header(CL_CFILE,.true.,traj_grib)
 
-  ALLOCATE(mtype_main3_traj(2))
-  ALLOCATE(mtype_main2_traj(1))
-  mtype_main3_traj(1)=NGRBQ  
-  mtype_main3_traj(2)=NGRBO3  
-  mtype_main2_traj(1)=NGRBLNSP  
+    ALLOCATE(mtype_surf_traj(14))
+    mtype_surf_traj( 1)=NGRBSTL1 ! for MTSLNU5 (Surface temperature level 1)
+    mtype_surf_traj( 2)=NGRBSTL2
+    mtype_surf_traj( 3)=NGRBSTL3
+    mtype_surf_traj( 4)=NGRBSTL4
+    mtype_surf_traj( 5)=NGRBSWL1 ! for MQLINU5 (Volumetric soil water layer 1)
+    mtype_surf_traj( 6)=NGRBSWL2
+    mtype_surf_traj( 7)=NGRBSWL3
+    mtype_surf_traj( 8)=NGRBSWL4
+    mtype_surf_traj( 9)=NGRBSD   ! for MFSNNU5 (Snow depth)
+    mtype_surf_traj(10)=NGRBASN  ! for MASNU5  (Snow albedo)
+    mtype_surf_traj(11)=NGRBRSN  ! for MRSNU5  (Snow density)
+    mtype_surf_traj(12)=NGRBTSN  ! for MTSNU5  (Temperature of snow layer)
+    mtype_surf_traj(13)=NGRBSKT  ! for MTRENU5 (Skin temperature)
+    mtype_surf_traj(14)=NGRBSRC  ! for MWRENU5 (Skin reservoir content)
+
+  ENDIF
+
+  IF (LTRAJHR_ALTI) THEN
+
+    CALL allocate_grib_header(main_grib)
+    CL_CFILE='main_gg'
+    CALL init_grib_header(CL_CFILE,.true.,main_grib)
+
+    ALLOCATE(mtype_main3_traj(2))
+    ALLOCATE(mtype_main2_traj(1)) 
+    mtype_main3_traj(1)=NGRBQ  
+    mtype_main3_traj(2)=NGRBO3  
+    mtype_main2_traj(1)=NGRBLNSP  
+
+  ENDIF 
 ENDIF
 IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ End INIT_TRAJECTORY'
 

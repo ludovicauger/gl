@@ -51,6 +51,7 @@
 !                  JMA  jan 01
 !                  JMA  aout 02
 !                  JMA  oct  02
+!                  JMA  nov 05
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -363,8 +364,15 @@
 !
 !       3.0/ DETERMINATION DU DOMAINE ET CONTROLE
 !
-	CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),
+        IF(ZGEOM(1).GE.0 ) THEN
+!       ancienne geometrie
+        CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),
      &                     PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
+        ELSE
+!       nouvelle geometrie
+        CALL PRODOM(INLATI,INXLON,ZGEOM(13),ZGEOM(14),ZGEOM(15),
+     &  ZGEOM(16),PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
+        ENDIF
 
 !
 !       4.0/ OUVERTURE DU FICHIER DE SORTIE GRIBE

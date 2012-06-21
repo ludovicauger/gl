@@ -18,8 +18,8 @@ SAVE
 ! JPAERO : Number of aerosol fields
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=105
-INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=12
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=205
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=13
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=3
 INTEGER(KIND=JPIM) :: NGFL_EXT
 INTEGER(KIND=JPIM) :: NAERO
@@ -40,6 +40,7 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YSRC          ! Second-order flux for AROME
                                               ! multiplied by Lambda_3
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF          ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF          ! Stratiform precipitation flux
+TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ         ! Moisture Convergence for french physics
 TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)      ! AerosolS
 
 ! Extra fields 
@@ -60,6 +61,7 @@ TYPE(TYPE_GFL_NAML)  :: YSRC_NL          ! Second-order flux for AROME
                                          ! multiplied by Lambda_3
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL          ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL          ! Stratiform precipitation flux
+TYPE(TYPE_GFL_NAML)  :: YCVGQ_NL         ! Moisture Convergence for french physics
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO) ! Aerosol precursor
 
 ! Extra fields 

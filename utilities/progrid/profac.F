@@ -24,6 +24,7 @@
 !        JMA 7/9/99 modification jour/heure pour previ saisonniere
 !        JMA 24/01/01 ajout pour previ saisonniere indice suplementaire
 !        JMA 17/10/02 ajout pour previ PEACE indice sous-centre ISCIZ
+!        JMA 29/11/05  test changement echeance pour CTPINI numod 174 173
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
@@ -113,6 +114,23 @@
 !       modif pour eviter l'an 2000 et le faux 21 siecle
 !
        	    KSEC1(21)= ( 1 + (KDATE(1)-1)/100 )
+!-
+!   modification d echeance pour CTPINI n` modele 173 ( arpege) 174 (aladin)
+!
+         IF (KNUMOD.EQ.173.OR.KNUMOD.EQ.174) THEN
+
+           IF(KDATE(4).EQ.3.OR.KDATE(4).EQ.9.OR.
+     &        KDATE(4).EQ.15.OR.KDATE(4).EQ.21 ) THEN
+             KDATE(4)=KDATE(4) - 3
+             KDATE(7)=KDATE(7)+ 3
+             WRITE(*,*) '**************************************'
+             WRITE(*,*) ' CAUTION changement heure echeance'
+             WRITE(*,*) '**************************************'
+             WRITE(*,*) ' CAUSE NUMERO MODELE  : ',KNUMOD
+             WRITE(*,*) 'HEURE : ',KDATE(4),' ECH : ',KDATE(7)
+             WRITE(*,*) '**************************************'
+           ENDIF
+        ENDIF
 !       modification pour les prevision saisonnieres
             IF(( KSCI.EQ.85.AND.KNUMOD.EQ.75).OR.
      &   (KSCI.EQ.84.AND.(KNUMOD.GE.101.AND.KNUMOD.LE.131)))

@@ -63,6 +63,9 @@ SUBROUTINE SUVAR(KULOUT)
 !        G. Radnoti    03-12-2004 : initialize lproptl
 !        D. Tan        14-Mar-2005: Initialise laeolusamd, laeolusl2bp
 !        A. Benedetti  14-Mar-2005: Initialise laerod
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -105,26 +108,39 @@ USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,NSTOP    ,LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTNEWT , ONLY : LIDMODEL 
 USE YOMSLREP , ONLY : LSLADREP
-USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR, LREADGPTRAJ
+USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI,LTRAJHR_SURF,LREADGPTRAJ
 USE YOMJQ    , ONLY : LSTATMERR
+
+!     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM) :: J
 
+!     -------------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: Z
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     -------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suedfi.intfb.h"
 #include "suhcp.intfb.h"
 
+!     -------------------------------------------------------------------------
+
 #include "namvar.h"
 #include "namvrtl.h"
 #include "namsens.h"
 #include "namvfp.h"
+
+!     -------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUVAR',0,ZHOOK_HANDLE)
+
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
@@ -132,7 +148,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUVAR',0,ZHOOK_HANDLE)
 LTEST =.FALSE.
 LREPRO4DVAR =.FALSE.
 L_CHECK_CONVERGENCE = .TRUE.
@@ -153,6 +168,8 @@ LSTATMERR = .FALSE.
 LJCDFI    = .FALSE.
 LUSEJCDFI = .FALSE.
 LTRAJHR   = .false.
+LTRAJHR_ALTI   = .false.
+LTRAJHR_SURF   = .false.
 LTRAJGP   = .false.
 LREADGPTRAJ= .false.
 
@@ -402,6 +419,11 @@ ENDIF
 IF((LAVARC.AND.NHECP(0)==0).OR.(.NOT.LAVARC.AND.NHECP(0)/=0)) THEN
   CALL ABOR1('LAVARC and correction times NHECP inconsistent')
 ENDIF
+
+IF (.NOT.LTRAJHR) THEN
+  LTRAJHR_ALTI=.FALSE.
+  LTRAJHR_SURF=.FALSE.
+ENDIF
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -452,6 +474,8 @@ WRITE(KULOUT,*) ' L_CHECK_CONVERGENCE = ',L_CHECK_CONVERGENCE
 WRITE(KULOUT,*) ' R_NORM_REDUCTION_ABORT_LEVEL = ',&
  & R_NORM_REDUCTION_ABORT_LEVEL  
 WRITE(KULOUT,'('' LTRAJHR= '',L2,'' LTRAJGP= '',L2)') LTRAJHR,LTRAJGP
+WRITE(KULOUT,'('' LTRAJHR_ALTI= '',L2)') LTRAJHR_ALTI
+WRITE(KULOUT,'('' LTRAJHR_SURF= '',L2)') LTRAJHR_SURF
 WRITE(KULOUT,'('' LREADGPTRAJ= '',L2)') LREADGPTRAJ
 WRITE(KULOUT,'('' LINITCV= '',L2,'' LMODERR= '',L2)') LINITCV,LMODERR
 WRITE(KULOUT,'('' LVARBC= '',L2)') LVARBC

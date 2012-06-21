@@ -12,7 +12,7 @@ INTERFACE
                PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25 )
 !
 !
-CHARACTER(LEN=3), INTENT(IN) :: CRESPSL    ! Soil Respiration
+CHARACTER(LEN=*), INTENT(IN) :: CRESPSL    ! Soil Respiration
 !                                            ! 'DEF' = Norman 1992
 !                                            ! 'PRM' = Rivalland PhD Thesis (2003)
 REAL,              INTENT(IN)  :: PTSTEP     ! time-step

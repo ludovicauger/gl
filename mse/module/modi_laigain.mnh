@@ -4,7 +4,7 @@ MODULE MODI_LAIGAIN
 !
 INTERFACE
 !
-    SUBROUTINE LAIGAIN(OMASK,PBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY)
+    SUBROUTINE LAIGAIN(OMASK,PBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY,PVEG)
 !
 !
 LOGICAL,DIMENSION(:),INTENT(IN):: OMASK    ! where solar time since midnight (s)
@@ -12,6 +12,7 @@ LOGICAL,DIMENSION(:),INTENT(IN):: OMASK    ! where solar time since midnight (s)
 REAL,DIMENSION(:),INTENT(IN)   :: PBSLAI   ! ratio of biomass to LAI
 REAL,DIMENSION(:),INTENT(IN)   :: PLAIMIN  ! minimum LAI
 REAL,DIMENSION(:),INTENT(INOUT):: PANDAY   ! daily net CO2 assimilation
+REAL,DIMENSION(:),INTENT(IN)   :: PVEG     ! vegetation fraction
 !
 REAL,DIMENSION(:),INTENT(INOUT):: PLAI     ! LAI as a function of time:
 !                                            ! as a function of growth,

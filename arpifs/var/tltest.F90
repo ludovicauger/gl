@@ -12,7 +12,10 @@ SUBROUTINE TLTEST(YDINCR)
 !     --------------
 !       Original 31-Oct-2003
 !     G Radnoti: 03/12/2004 reproducibility: reset rad. intervals after tltest 
-!       JJMorcrette 04-04-2005 SRTM
+!     JJMorcrette 04-04-2005 SRTM
+!     G. Desroziers and K. Yessad (sept 2005):
+!      - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!      - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -30,21 +33,24 @@ USE YOEPHY  , ONLY: LEPHYS
 USE YOPHNC  , ONLY: LETRAJP, LERADSW2
 USE YOEPHLI , ONLY: LPHYLIN
 USE TESTVAR , ONLY: NSTOP_TLTEST, NPHYS_TLTEST
-USE TRAJECTORY, ONLY: LTRAJHR, LTRAJSAVE, LPRTTRAJ, LTRAJRESET
+USE TRAJECTORY, ONLY: LTRAJHR,LTRAJHR_ALTI,LTRAJHR_SURF, LTRAJSAVE, LPRTTRAJ, LTRAJRESET
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 USE YOERAD  , ONLY: NTSW, NSW
+
 ! ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDINCR
 
+! ----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), PARAMETER :: idia=5
 INTEGER(KIND=JPIM), PARAMETER :: itermax=8
 TYPE(control_vector) :: YLX
 TYPE(spectral_field) :: YLSPTLM, YLSPNL0, YLSPNL1, YLSPDIF, YLSPERR
-LOGICAL :: llsub, lldfi, lltra, llphy, llpli, lltrap,llobs
+LOGICAL :: llsub, lldfi, lltra,lltra_alti,lltra_surf, llphy, llpli, lltrap, llobs
 INTEGER(KIND=JPIM) :: iter4d,isim4d,istop,iter,jter,jf,js,jl,jdia
 INTEGER(KIND=JPIM) :: incs,incl,il,is
 REAL(KIND=JPRB) :: za,zd,ze
@@ -52,6 +58,8 @@ REAL(KIND=JPRB) :: ztlm(NVA3D+NVA2D), zerr(NVA3D+NVA2D,itermax)
 REAL(KIND=JPRB) :: zdia(NVA3D,idia,itermax),ZSP1(1,0)
 INTEGER(KIND=JPIM) :: indx(idia),ilev(idia)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! ----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "chavarin.intfb.h"
@@ -63,9 +71,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suaersn.intfb.h"
 #include "suclopn.intfb.h"
 #include "suswn.intfb.h"
+
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TLTEST',0,ZHOOK_HANDLE)
+
+! ----------------------------------------------------------------------
+
 IF (NCONF/=131)  CALL ABOR1('TLTEST not tested with NCONF/=131')
 
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
@@ -79,6 +91,8 @@ isim4d=NSIM4D
 llsub =LSUBBG
 lldfi =LJCDFI
 lltra =LTRAJHR
+lltra_alti =LTRAJHR_ALTI
+lltra_surf =LTRAJHR_SURF
 llphy =LEPHYS
 lltrap=LETRAJP
 llpli =LPHYLIN
@@ -137,6 +151,8 @@ WRITE(NULOUT,*)'TLTEST LETRAJP,LEPHYS,LPHYLIN=',LETRAJP,LEPHYS,LPHYLIN
 ! Run nonlinear model and get trajectory
 ! --------------------------------------
 LTRAJHR   =.false.
+LTRAJHR_ALTI   =.false.
+LTRAJHR_SURF   =.false.
 LTRAJSAVE =.true.
 LTRAJRESET=.true.
 LOBS=.false.
@@ -260,6 +276,8 @@ ENDDO
 ! Run nonlinear model to restore trajectory
 ! -----------------------------------------
 LTRAJHR=lltra
+LTRAJHR_ALTI=lltra_alti
+LTRAJHR_SURF=lltra_surf
 LEPHYS =llphy
 LPHYLIN=llpli
 LETRAJP=lltrap
@@ -304,6 +322,8 @@ IF (NSTOP_TLTEST>0) NSTOP=istop
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST End Tangent Linear Test'
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
+
+! ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TLTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE TLTEST

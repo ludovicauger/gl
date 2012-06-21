@@ -288,6 +288,7 @@
 !!    -------------
 !!      Original    23/01/98 
 !!     21 / 10 / 2003   P. Tulet    output aerodynamical resistance
+!!     01 / 07 / 2005   P.Le Moigne Exner functions as arguments to urban_fluxes
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -744,7 +745,7 @@ CALL ROAD_WALL_LAYER_E_BUDGET(PT_ROAD,                                 &
 CALL URBAN_FLUXES   (PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
                      PT_ROOF(:,1),PT_ROAD(:,1),PT_WALL(:,1),                  &
-                     ZTA, ZQA, PRHOA,                                         &
+                     PEXNS, PEXNA, ZTA, ZQA, PRHOA,                           &
                      ZVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
                      PBLD,                                                    &

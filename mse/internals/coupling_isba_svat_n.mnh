@@ -30,10 +30,12 @@ SUBROUTINE COUPLING_ISBA_SVAT_n(HPROGRAM, HCOUPLING,                            
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!     A. Bogatchev 09/2005 EBA snow option
 !!-------------------------------------------------------------------
 !
 USE MODD_ISBA_n,     ONLY : XTSTEP, TSNOW
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_CSTS,       ONLY : XP00, XRD, XCPD
 !
 USE MODI_GET_LUOUT
 ! 
@@ -127,6 +129,7 @@ REAL, DIMENSION(SIZE(PSFTH))    :: ZPET_A_COEF
 REAL, DIMENSION(SIZE(PSFTH))    :: ZPEQ_A_COEF
 REAL, DIMENSION(SIZE(PSFTH))    :: ZPET_B_COEF
 REAL, DIMENSION(SIZE(PSFTH))    :: ZPEQ_B_COEF
+REAL, DIMENSION(SIZE(PPS))      :: ZEXNS
 !
 REAL, DIMENSION(SIZE(PTRAD))    :: ZWORK_LW  ! work array for mean upward longwave surface flux
 !
@@ -161,10 +164,12 @@ ENDIF
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
-IF (HCOUPLING=='I' .AND. TSNOW%SCHEME /= 'D95') THEN
-   WRITE(ILUOUT,*)' Implicit coupling allowed only with D95 option '
+IF (HCOUPLING=='I' .AND. TSNOW%SCHEME /= 'D95' .AND. TSNOW%SCHEME /= 'EBA') THEN
+   WRITE(ILUOUT,*)' Implicit coupling allowed only with D95 or EBA option '
    STOP
 ENDIF
+!
+ZEXNS(:) = (PPS(:)/XP00)**(XRD/XCPD)
 !
 IF (HCOUPLING=='I') THEN
   ZPEW_A_COEF = PPEW_A_COEF
@@ -175,7 +180,7 @@ IF (HCOUPLING=='I') THEN
   ZPEQ_B_COEF = PPEQ_B_COEF
 ELSE
   ZPET_A_COEF =  0.
-  ZPET_B_COEF =  PTA
+  ZPET_B_COEF =  PTA / ZEXNS
   ZPEQ_A_COEF =  0.
   ZPEQ_B_COEF =  PQA
   ZPEW_A_COEF =  0.

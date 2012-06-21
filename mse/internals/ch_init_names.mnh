@@ -1,5 +1,6 @@
 !     ######spl
-SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,KSV_CHSBEG,KSV_CHSEND)
+SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,&
+                          KSV_CHSBEG,KSV_CHSEND,KBAER,KSV_AERBEG,KSV_AEREND)
 !!    ###########################################
 !!
 !!*** *CH_INIT_NAMES*
@@ -21,6 +22,7 @@ SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,KSV_CHSBEG,KSV_CHSEND)
 !!    -------------
 !!    Original 16/10/01
 !!    01/12/03    (D.Gazen) change emissions handling for surf. externalization
+!!    01/06/05    (P.Tulet) add aerosols list
 !!
 !!    EXTERNAL
 !!    --------
@@ -36,13 +38,17 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 
-INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
-CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
-                                                         ! with character # for chemistry
+INTEGER,                         INTENT(IN)  :: KLUOUT ! output listing channel
+CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV    ! name of chemical species
+                                                       ! with character # (gas chemistry )
+                                                       ! and  character @ (aerosols)
 INTEGER,                         INTENT(OUT) :: KBEQ     ! number of chemical variables
-CHARACTER(LEN=*), DIMENSION(SIZE(HSV)),  INTENT(OUT) :: HSVO     ! name of chemical species
+CHARACTER(LEN=*), DIMENSION(SIZE(HSV)),  INTENT(OUT) :: HSVO ! name of scalar species without # and @
 INTEGER,                         INTENT(OUT) :: KSV_CHSBEG  ! first chemical var.
 INTEGER,                         INTENT(OUT) :: KSV_CHSEND  ! last  chemical var.
+INTEGER, OPTIONAL,               INTENT(OUT) :: KBAER    ! number of aerosol variables
+INTEGER, OPTIONAL,               INTENT(OUT) :: KSV_AERBEG  ! first aerosol var.
+INTEGER, OPTIONAL,               INTENT(OUT) :: KSV_AEREND  ! last  aerosol var.
 !
 !*      0.2    declarations of local variables
 INTEGER :: JSV  !! loop  NBEQ
@@ -52,18 +58,34 @@ CHARACTER(LEN=5) :: YRC2
 !-------------------------------------------------------------------------------
 
 KBEQ = 0
+KSV_CHSBEG = 0
+KSV_CHSEND = 0
+IF (PRESENT(KBAER)) KBAER = 0
+IF (PRESENT(KSV_AERBEG)) KSV_AERBEG = 0
+IF (PRESENT(KSV_AEREND))KSV_AEREND = 0
 
 DO JSV=1, SIZE(HSV)
+
+  HSVO(JSV) = HSV(JSV)
   YRC1= HSV(JSV)(1:1)
   YRC2 = HSV(JSV)(2:)
-  IF (YRC1 == '#') THEN
+
+  IF (YRC1 == '#') THEN ! gas chemistry case
     HSVO(JSV) = TRIM(YRC2)
     KBEQ = KBEQ + 1
     IF (KBEQ == 1) KSV_CHSBEG=JSV
-  ELSE
-    HSVO(JSV) = HSV(JSV)
+  ELSE IF (YRC1 == '@') THEN ! aerosols case
+    HSVO(JSV) = TRIM(YRC2)
+    IF (PRESENT(KBAER)) THEN
+      KBAER = KBAER + 1
+      IF (KBAER == 1 .AND. PRESENT(KSV_AERBEG)) KSV_AERBEG=JSV
+    END IF
   ENDIF
+
 ENDDO
+
 KSV_CHSEND = KSV_CHSBEG + KBEQ -1
+IF (PRESENT(KSV_AEREND)) &
+KSV_AEREND = KSV_AERBEG + KBAER -1
 !
 END SUBROUTINE CH_INIT_NAMES

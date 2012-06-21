@@ -66,6 +66,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
  &                    NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
+ &                    LARPEGEF_TRAJHR,                                   &
  &                    LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &

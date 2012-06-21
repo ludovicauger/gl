@@ -29,6 +29,7 @@
 !!      Modified    12/03/04  by P LeMoigne: XAMMIN in (kg m-2 s-1)
 !!      Modified    12/03/04  by P LeMoigne: XFZERO taken from Calvet 98
 !!      Modified    18/10/04  by P LeMoigne: XFZERO splitted into 2
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -79,10 +80,6 @@ REAL, PARAMETER                      :: XRDCF = 0.111111
 !                                       Dark respiration factor/coefficient
 !                                       or (1/9)
 !
-REAL, PARAMETER                      :: XAMMIN = 5.E-10
-!                                       minimum criteria for maximum net assimilation
-!
-!
 REAL, PARAMETER                      :: XCONDCTMIN = 0.0002
 !                                       minimum canopy conductance
 !                                       or (1/5000)
@@ -106,7 +103,7 @@ REAL, PARAMETER                      :: XAW = 4.7, XASW = 2.8, XBW = 7.0
 !                                       coefficient of stress universal relationship
 !                                       for Woody species 
 !
-REAL, PARAMETER                      :: XDMAXN = 4.50E-2, XDMAXX = 4.0E-1
+REAL, PARAMETER                      :: XDMAXN = 3.0E-2, XDMAXX = 3.0E-1
 !                                       minimum and maximum air deficit stress parameters
 !                                       used for Herbaceous offensive and defensive strategy
 !
@@ -146,7 +143,7 @@ REAL, PARAMETER, DIMENSION(2) :: XT2GMES = (/36.0, 36.0/)
 !                                       maximum temperature
 !
 REAL, PARAMETER, DIMENSION(2) :: XAMAX   = (/1.833E-6, 1.417E-6/)
-!                                       leaf photosynthetic capacity (kgCO2 kgAir-1 m-2 s-1)
+!                                       leaf photosynthetic capacity (kgCO2 kgAir-1 m s-1)
 !
 REAL, PARAMETER, DIMENSION(2) :: XQDAMAX = (/2.0, 2.0/)
 !                                       Q10 function for leaf photosynthetic capacity
@@ -188,8 +185,8 @@ REAL, PARAMETER               :: XCC_NIT = 0.753846
 !                                Proportion of active biomass for 1t ha-1
 !                                of total above-ground biomass [-]
 !
-REAL, PARAMETER               :: XCO2_STD_NIT = 5.33E-4
+REAL, PARAMETER               :: XCO2_STD_NIT = 6.2E-4
 !                                Standard atmospheric concentration of
-!                                CO2 at present time (year 2000)  (kgCO2 kgAir-1)
+!                                CO2 at present time (year 2000)  (kgCO2)
 !
 END MODULE MODD_CO2V_PAR

@@ -64,6 +64,8 @@
 !       10/06/2004   ajout champs niveaux V 
 !       29/06/2004 re ajout des champs chimie  Mocage
 !       08/03/2005 re ajout champ mocage, surfmocon et cloudy
+!       23/03/2005 modif champ mocage
+!       13/05/2005  modif mocage + pluie (recherche)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -427,22 +429,17 @@
           KSEC1(1)=1
           KSEC1(6)= 10
           KFCC=12
-          ELSEIF(CDSUFF.EQ.'NO_TOT') THEN
-!         Rapport  melange volumique  de Monoxyde d'azote integre sur verticale
+          ELSEIF(CDSUFF.EQ.'TCNOX') THEN
+!         Rapport  melange volumique  de oxyde d'azote integre sur verticale
           KSEC1(1)=159
           KSEC1(6)= 22
           KFCC=12
-          ELSEIF(CDSUFF.EQ.'NO2_TOT') THEN
-!         Rapport  melange volumique  de Dioxyde  d'azote integre sur verticale
-          KSEC1(1)=159
-          KSEC1(6)= 23
-          KFCC=12
-          ELSEIF(CDSUFF.EQ.'CO_TOT') THEN
-!         Rapport  melange volumique  de Monoxyde de carbone integre verticale
+          ELSEIF(CDSUFF.EQ.'TCCO') THEN
+!         Rapport melange volumique Monoxyde de carbone integre verticale
           KSEC1(1)=159
           KSEC1(6)= 24
           KFCC=12
-          ELSEIF(CDSUFF.EQ.'CH4_TOT') THEN
+          ELSEIF(CDSUFF.EQ.'TCCH4') THEN
 !         Rapport de melange volumique  de Methane integre sur verticale
           KSEC1(1)=159
           KSEC1(6)= 21 
@@ -863,6 +860,22 @@
           KSEC1(1)=159
           KSEC1(6)= 20
           KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_O3') THEN
+!                     max quotidien ozone 
+          KSEC1(1)=159
+          KSEC1(6)= 23
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_NO') THEN
+!                     max quotidien  Monoxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 25
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_NO2') THEN
+!                     max quotidien  dioxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 26
+          KFCC=12
+
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -1049,6 +1062,22 @@
           KSEC1(1)=159
           KSEC1(6)= 20
           KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_O3') THEN
+!                     max quotidien ozone
+          KSEC1(1)=159
+          KSEC1(6)= 23
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_NO') THEN
+!                     max quotidien  Monoxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 25
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_NO2') THEN
+!                     max quotidien  dioxide d'azote
+          KSEC1(1)=159
+          KSEC1(6)= 26
+          KFCC=12
+
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -1371,6 +1400,21 @@
           KSEC1(1)=159 
           KSEC1(6)= 20
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'PLUIE STRATI')THEN
+!                               Precipitation  Strati
+           KSEC1(6)=62
+           KSEC1(7)=1
+           KSEC1(8)=0
+           KSEC1(9)=0
+           KFCC=16
+                     
+          ELSEIF(CDSUFF.EQ.'PLUIE CONVEC')THEN
+!                               Precipitation eau convective
+           KSEC1(6)=63
+           KSEC1(7)=1
+           KSEC1(8)=0
+           KSEC1(9)=0
+           KFCC=16
           ELSE
 !        Autres champs non referencee
          WRITE(*,*)' Champs sans reference grib ', CDNOMA

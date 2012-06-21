@@ -5,13 +5,14 @@
 !
 INTERFACE
 !
-      SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV)
+      SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV, PRHOA)
 !
 IMPLICIT NONE
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-REAL,                  INTENT(IN)   :: PSIMTIME   ! time of simulation in sec UTC
-                                                 ! (counting from midnight)
-REAL, DIMENSION(:,:),  INTENT(INOUT):: PSFSV      ! emission flux in ppp*m/s
+REAL,               INTENT(IN)  :: PSIMTIME  ! time of simulation in sec UTC
+                                             ! (counting from midnight)
+REAL, DIMENSION(:,:),  INTENT(INOUT):: PSFSV    ! emission flux in ppp*m/s
+REAL, DIMENSION(:),    INTENT(IN)   :: PRHOA    ! air density (kg/m3)
 END SUBROUTINE CH_EMISSION_FLUX_n
 !
 END INTERFACE

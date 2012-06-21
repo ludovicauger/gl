@@ -41,6 +41,7 @@
 !!    ------------
 !!
 !!    Original    01/2004
+!!     A. Bogatchev 09/2005 EBA snow option
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -183,7 +184,7 @@ DO JPATCH=1,SIZE(PALBVIS_VEG,2)
 !
 !* radiative surface temperature
 !
-  IF (TPSNOW%SCHEME=='D95 ') THEN
+  IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='EBA ') THEN
     ZTRAD_PATCH(:,JPATCH) = PTG1(:,JPATCH)
   ELSE IF (TPSNOW%SCHEME=='3-L ') THEN
     WHERE (PEMIS_ECO(:,JPATCH)/=XUNDEF)

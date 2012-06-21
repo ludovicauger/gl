@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_CH_SHOW_CHEM
+!!    ######################## 
+!!
+!
+INTERFACE
+!!
+SUBROUTINE CH_SHOW_CHEM(PCONC)
+IMPLICIT NONE
+!REAL, DIMENSION(NEQ), INTENT(IN) :: PCONC ! PCONC: concentration vector
+REAL, DIMENSION(:), INTENT(IN) :: PCONC ! PCONC: concentration vector
+END SUBROUTINE CH_SHOW_CHEM
+!!
+END INTERFACE
+!!
+END MODULE MODI_CH_SHOW_CHEM

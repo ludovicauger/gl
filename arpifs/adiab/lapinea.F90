@@ -132,12 +132,10 @@ SUBROUTINE LAPINEA( &
 !     Method.
 !     -------
 
-!     Externals.    LARMES       - Computes the medium point coordinates
-!     ----------                   then interpolations at this point.
-!                   ELARMES      - idem for plane geometry.
-!                   LAIDEP       - Computes the origin point coordinates then
-!                                  interpolations at this point.
-!                   Called by CALL_SL.
+!     Externals.
+!     ----------
+!       See includes below.
+!       Called by CALL_SL.
 
 !     Reference.
 !     ----------
@@ -253,6 +251,7 @@ SUBROUTINE LAPINEA( &
 !        F. Vana     November 2004 3D spline interpolation
 !        K. Yessad and J. Vivoda 22-Mar-2005: adapt LGWADV for spherical geom.
 !        O. Spaniel  05-2005: phasing al30
+!        K. Yessad     07-Sep-2005 Now calls directly LARCINA and LARCINHA.
 !     ------------------------------------------------------------------
 #endif
 
@@ -349,13 +348,18 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 INTEGER(KIND=JPIM) :: IGLGLO
 INTEGER(KIND=JPIM) :: IHVIO
+INTEGER(KIND=JPIM) :: IROT
 INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
+INTEGER(KIND=JPIM) :: ITIP
 INTEGER(KIND=JPIM) :: JGL
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: JGFL
 
-LOGICAL :: LLADJO
 LOGICAL :: LLSETTLS
+LOGICAL :: LLINTV
+
+REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
+REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 
 REAL(KIND=JPRB) :: ZDEPI                     ! Now only used by ELARMES
 REAL(KIND=JPRB) :: ZDSTRET
@@ -370,8 +374,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "elarmes.intfb.h"
-#include "laidep.intfb.h"
-#include "laideph.intfb.h"
+#include "larcina.intfb.h"
+#include "larcinha.intfb.h"
 #include "larmes.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -408,8 +412,6 @@ DO JGFL=1,YGFL%NUMFLDS
     IHVIO=1
   ENDIF
 ENDDO
-
-LLADJO=.FALSE.      ! tells LAINOR it's being called from LAPINE
 
 IF(LRPLANE) THEN
   DO JROF = KSTART, KPROF
@@ -492,23 +494,32 @@ ENDIF
 !*       3.1   Full-level Quantities.
 !              ---------------------
 
-CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
+IROT=1
+ITIP=2
+
+LLINTV=.FALSE.
+
+!  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0,ZWFSM are not
+!           used in this call to LARCINA.
+
+CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
  & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & IHVIO,LFINDVSEP,ISTALAT,&
- & LLADJO,LRPLANE,VETAF,VETAH,&
- & NRLEVX,NVAUTF,VCUICO,VRLEVX,&
+ & IHVIO,ISTALAT,LFINDVSEP,LLINTV,&
+ & ITIP,IROT,LRPLANE,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
  & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
  & RIPI1(NDGSAH),RIPI2(NDGSAH),&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & KVSEPC,KVSEPL,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
- & PLON,PLAT,&
- & PQX,PQY,&
+ & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
+ & ZURL0,ZVRL0,ZWRL0,&
+ & KVSEPC,KVSEPL,&
+ & PLON,PLAT,PQX,PQY,&
+ & ZUF0,ZVF0,ZWF0,ZWFSM,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
  & PVDERW,PHVW,&
- & 'LAIDEP')  
+ & 'LARCINA')
 
 IF (LRPLANE) THEN
 ! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
@@ -523,20 +534,24 @@ ENDIF
 !              ---------------------
 
 IF (LNHDYN.AND.LGWADV) THEN
-  CALL LAIDEPH(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
+
+  IROT=0
+  ITIP=2
+
+  CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
    & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & IHVIO,ISTALAT,&
-   & LLADJO,LRPLANE,&
-   & VETAF,VETAH,&
-   & NRLEVX,NVAUTH,VCUICOH,VRLEVX,&
+   & ITIP,IROT,LRPLANE,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
    & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
    & RIPI1(NDGSAH),RIPI2(NDGSAH),&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
+   & VETAF,VETAH,NRLEVX,NVAUTH,VCUICOH,VRLEVX,&
    & KL0H,PDLOH,&
    & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
-   & 'LAIDEPH')  
+   & 'LARCINHA')
+
 ENDIF
 
 !     ------------------------------------------------------------------

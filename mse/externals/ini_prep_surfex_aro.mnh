@@ -1,0 +1,281 @@
+!-----------------------------------------------------------------
+!--------------- special set of characters for RCS information
+!-----------------------------------------------------------------
+! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/NEW_FOR_SURFEX_AROME/ini_prep_surfex_aro.f90,v $ $Revision: 1.3 $ $Date: 2005/04/01 07:44:50 $
+!-----------------------------------------------------------------
+!     #######################################################
+      SUBROUTINE INI_PREP_SURFEX_ARO
+!     #######################################################
+!
+!!****  *INI_PREP_SURFEX_ARO* - routine to initialize things
+!!       for the preparation of externalised surface used in AROME
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    03/2005
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
+                              CINIFILEARO, COUTFMFILEARO, &
+                              CMODEARO,                      &
+                              NIUARO, NJUARO, NIBARO, NJBARO, NIEARO, NJEARO, &
+                              NMASDEVARO, NEXTIARO, NEXTJARO, NGPTOTARO, NGPTOTMXARO, MYPROCARO, &
+                              NPROCARO, NGPTOTLSARO, NPRCIDSARO, NTAGARO, NOFFSETARO
+!
+USE MODD_SURF_PAR, ONLY : NUNDEF, XUNDEF
+!
+USE MODE_POS_SURF
+!
+USE MODI_FMREAD
+USE MODI_FMWRIT
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+USE MODI_READ_BUFFER
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+CHARACTER(LEN=28)  :: YATMFILE        ! name of the Atmospheric file
+CHARACTER(LEN=6)   :: YATMFILETYPE    ! type of the Atmospheric file
+INTEGER            :: JI              ! loop index
+!
+INTEGER            :: IRESP          ! IRESP  : return-code if a problem appears
+INTEGER            :: ININAR         ! File management variables
+INTEGER            :: IGRID,ILENCH,ILEN                !             "
+CHARACTER(LEN=100) :: YCOMMENT                    !             "
+CHARACTER (LEN=16) :: YRECFM  ! Name of the desired field in LFIFM file
+
+
+INTEGER            :: NIMAX,NJMAX, INAM
+LOGICAL            :: GFOUND         ! Return code when searching namelist
+!
+INTEGER            :: IRET          ! error return-code
+INTEGER            :: IDLUXG        ! lon dimension in buffer
+INTEGER            :: IDGUXG        ! lat dimension in buffer
+!
+INTEGER            :: IYEAR, IMONTH, IDAY
+REAL               :: ZTIME
+!
+CHARACTER(LEN=28) :: HPGDFILE     ! name of the physiographic data file
+CHARACTER(LEN=28) :: CINIFILE ! re-declaration of this model variable for namelist
+CHARACTER(LEN=6)  :: YNOM 
+!
+!*       0.3   Declaration of namelists
+!              ------------------------
+!
+NAMELIST/NAM_FILE_NAMES/ HPGDFILE,CINIFILE
+!-------------------------------------------------------------------------------
+!
+!
+CMODEARO='PRE   '
+!
+! ** IO initialisation
+!
+!    Ouverture fichier listing
+!
+CLUOUTARO='OUTPUT_LISTING'
+CALL FMATTR(CLUOUTARO,CLUOUTARO,NLUOUTARO,IRESP)
+OPEN(UNIT=NLUOUTARO,FILE=CLUOUTARO,FORM='FORMATTED')
+!
+!    Ouverture fichier namelist
+!
+CALL OPEN_NAMELIST('AROME ','SURF  ',INAM)
+!
+CALL POSNAM(INAM,'NAM_FILE_NAMES',GFOUND,NLUOUTARO)
+IF (GFOUND) READ(UNIT=INAM,NML=NAM_FILE_NAMES) 
+!
+CALL CLOSE_NAMELIST('AROME ',INAM)
+!
+!    Ouverture fichier PGD
+!
+
+CINIFILEARO=HPGDFILE
+!
+CALL FMOPEN(CINIFILEARO,'OLD',CLUOUTARO,0,2,1,ININAR,IRESP)
+!
+!
+!
+!    Lecture dimensions dans fichier PGD
+!
+YRECFM='IMAX'
+CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,NIMAX,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='JMAX'
+CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,NJMAX,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+WRITE (NLUOUTARO,*) 'NIMAX=',NIMAX
+WRITE (NLUOUTARO,*) 'NJMAX=',NJMAX
+NIUARO=NIMAX+2
+NJUARO=NJMAX+2
+NIBARO=2
+NJBARO=2
+NIEARO=NIMAX+1
+NJEARO=NJMAX+1
+!
+!Lecture des informations se rapportant a la parallelisation
+!
+CALL READ_BUFFER('MYPROC',MYPROCARO,IRET)
+WRITE (NLUOUTARO,*) 'MYPROCARO=',MYPROCARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> MYPROC is missing in buffer - abort'
+  STOP
+END IF
+CALL READ_BUFFER('NPROC',NPROCARO,IRET)
+WRITE (NLUOUTARO,*) 'NPROCARO=',NPROCARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NPROC is missing in buffer - abort'
+  STOP
+END IF
+
+ALLOCATE(NGPTOTLSARO(NPROCARO))
+YNOM='NGPTOT'
+CALL READ_BUFFER(YNOM,NGPTOTLSARO,IRET)
+WRITE (NLUOUTARO,*) 'NGPTOTLSARO=',NGPTOTLSARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NGPTOTLSARO is missing in buffer - abort'
+  STOP
+END IF
+NGPTOTARO = NGPTOTLSARO(MYPROCARO)
+NGPTOTMXARO = MAXVAL(NGPTOTLSARO)
+NOFFSETARO=0
+DO JI=1, MYPROCARO-1
+NOFFSETARO=NOFFSETARO+NGPTOTLSARO(JI)
+END DO
+WRITE (NLUOUTARO,*) 'NOFFSETARO=',NOFFSETARO
+!
+CALL READ_BUFFER('NTAG',NTAGARO,IRET)
+WRITE (NLUOUTARO,*) 'NTAG=',NTAGARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NTAG is missing in buffer - abort'
+  STOP
+END IF
+
+ALLOCATE(NPRCIDSARO(NPROCARO))
+YNOM='NPRCIDS'
+CALL READ_BUFFER(YNOM,NPRCIDSARO,IRET)
+WRITE (NLUOUTARO,*) 'NPRCIDSARO=',NPRCIDSARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NPRCIDSARO is missing in buffer - abort'
+  STOP
+END IF
+!
+!    Lecture dimensions globales de l'atmosphere
+!
+CALL READ_BUFFER('NDLUXG',IDLUXG,IRET)
+WRITE (NLUOUTARO,*) 'NDLUXG=', IDLUXG
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NDLUXGL is missing in buffer - abort'
+  STOP
+END IF
+CALL READ_BUFFER('NDGUXG',IDGUXG,IRET)
+WRITE (NLUOUTARO,*) 'NDGUXG=', IDGUXG
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NDGUXGL is missing in buffer - abort'
+  STOP
+END IF
+!
+CALL READ_BUFFER('NEXTI ',NEXTIARO,IRET)
+WRITE (NLUOUTARO,*) 'NEXTI=',NEXTIARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NEXTI is missing in buffer - abort'
+  STOP
+END IF
+CALL READ_BUFFER('NEXTJ ',NEXTJARO,IRET)
+WRITE (NLUOUTARO,*) 'NEXTJ=',NEXTJARO
+IF (IRET /= 0) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> NEXTJ is missing in buffer - abort'
+  STOP
+END IF
+!
+!Vérification de la compatibilté des dimensions
+!
+IF (NIMAX /= IDLUXG) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> Surface and atmospherique zonal dimensions are different - abort'
+STOP
+END IF
+IF (NJMAX /= IDGUXG) THEN
+  WRITE (NLUOUTARO,'(A)') ' -> Surface and atmospherique meridian dimensions are different - abort'
+STOP
+END IF
+!
+!
+!    Lecture version Meso-NH origine fichier PGD
+!
+CALL FMREAD(CINIFILEARO,'MASDEV',CLUOUTARO,ILEN,NMASDEVARO,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+!    Ouverture fichier FM-sortie
+!
+COUTFMFILEARO =CINIFILE
+IF (MYPROCARO==1) THEN
+CALL FMOPEN(COUTFMFILEARO,'NEW',CLUOUTARO,0,1,5,ININAR,IRESP)
+                                                                                
+YRECFM='STORAGE_TYPE'
+YCOMMENT=' '
+IGRID=0
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(COUTFMFILEARO,YRECFM,CLUOUTARO,ILEN,'SU',IGRID,ILENCH,YCOMMENT,IRESP)
+                                                                                
+YRECFM='MASDEV'
+YCOMMENT=' '
+IGRID=0
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(COUTFMFILEARO,YRECFM,CLUOUTARO,ILEN,46,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+END IF
+!
+!
+!
+!
+! Model number initialisation (or later NPROMA bloc number)
+!
+CALL GOTO_SURFEX(1)
+!
+!
+! Exeternalized surface initialisation (mode PRE pour AROME)
+!
+!
+IYEAR  = NUNDEF
+IMONTH = NUNDEF
+IDAY   = NUNDEF
+ZTIME  = XUNDEF
+!
+YATMFILE='                            '
+YATMFILETYPE='BUFFER'
+!
+CALL INIT_PGD_SURF_ATM('AROME ','PRE',YATMFILE,YATMFILETYPE, &
+                       IYEAR, IMONTH, &
+                       IDAY, ZTIME          )
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE INI_PREP_SURFEX_ARO

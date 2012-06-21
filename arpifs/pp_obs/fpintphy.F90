@@ -1,15 +1,5 @@
-SUBROUTINE FPINTPHY(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PWSTD,PWLSM,PBUF,KL0, &
- & KFPROMA,KFLDBUF,KFLDSIZB,KW,LDCLI,LDNIL,LDONE)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMAFN   , ONLY : GFP_PHYDS
-USE PTRFP4   , ONLY : YRQGFP
-USE YOMSC2   , ONLY : NFPWIDE
-USE YOMFPC   , ONLY : NFPINPHY
-
-#ifdef DOC                 
+SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
+ & KFPROMA,KFLDBUF,LDCLI,LDNIL,LDONE,KBLOCK)
 
 !**** *FPINTPHY*  - FULL-POS horizontal interpolations of physical fields
 
@@ -25,23 +15,16 @@ USE YOMFPC   , ONLY : NFPINPHY
 !        --------------------
 !        INPUT:
 !         KFIELDS  : number of fields in row
-!         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
-!         PWSTD    : weights for interpolations : standart
-!         PWLSM    : weights for interpolations : with land-sea mask
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
+!                    4 points (n³13,7,9,15)
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
-!         KFLDSIZB : dimension of a field in the buffer.
-!         KW       : Kind of computation :
-!                    KW=3 : 12 points interpolations
-!                    KW=1 : 4  points or nearest point interpolation
-!                    KW=0 : no interpolations : just buffers transfers
 !         LDCLI    : .T. if the field is overwritten by the climatology
 !         LDNIL    : .T. if the field is not interpolatable
+!         KBLOCK   : current NFPROMA-sized block
 
 !        OUTPUT:
 !         LDONE    : .T. if the field has been interpolated
@@ -80,51 +63,68 @@ USE YOMFPC   , ONLY : NFPINPHY
 !        Modified : 97-10-06 by Adam Dziedzic (ISBA schema Douville Fields
 !                                              in FULL-POS)
 !        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
-!        Modified : 98-09-03 by R. El Khatib (split to FPINT12/FPCLIPHY/FPCORPHY)
+!        R. El Khatib : 98-09-03 (split to FPINT12/FPCLIPHY/FPCORPHY)
 !        Modified : 99-04-19 by J.M. Piriou (Moon radiation)
-!        Modified : 00-03-28 by R. El Khatib - Support for convection indexes and PBL diagnostics
+!        R. El Khatib  : 00-03-28 Convection indexes and PBL diagnostics
 !        Modified :  2000-03-01 by J. Boutahar:
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
-!       R. El Khatib : 00-12-06 Monotonic interpolations for resistance to evapotranspiration
-!       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated roughness length
+!       R. El Khatib : 00-12-06 Monotonic interpolations for resistance to 
+!                               evapotranspiration
+!       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated
+!                               roughness length
 !       R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !       R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib  10-May-2005 %LLLSM replaced by mask index.
+!        R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMAFN   , ONLY : GFP_PHYDS
+USE PTRFP4   , ONLY : YRQGFP
+USE YOMWFPDS , ONLY : NFPWIDE  ,LWSTD12  ,LWSTD04  ,LWLAN12  ,LWLAN04  , &
+ & LWSEA12  ,LWSEA04
+USE YOMFPC   , ONLY : NFPINPHY ,NFPMASK
+USE YOMMP    , ONLY : NAFPB1
+USE YOMWFPB  , ONLY : WSTD12   ,WSTD04   ,WLAN12   ,WLAN04   ,WSEA12   , &
+ & WSEA04
+USE YOMFPSC2 , ONLY : NFPBLOFF
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSIZB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KW 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSTD(KFPROMA,4*KW) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLSM(KFPROMA,4*KW) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KFLDSIZB*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NAFPB1*KFLDBUF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
 LOGICAL           ,INTENT(IN)    :: LDCLI(KFIELDS) 
 LOGICAL           ,INTENT(IN)    :: LDNIL(KFIELDS) 
 LOGICAL           ,INTENT(OUT)   :: LDONE(KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
+
 !     IDER   : Number of "boxes"  for each field (for "horizontal derivative")
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the
 !              nearest point
-!     LLLSM  : logical mask to discrimin fields to be interpolated 
-!              with land-sea mask-dependant weights from the others
-!              .TRUE. to use land-sea mask
-!     LLMASK : logical mask for the interpolations : TRUE. => no interpolation 
+!     IMASK  : mask for the interpolations :
+!              0 = no mask
+!              1 = land-sea mask
+!              2 = sea mask
+!     LLSKIP : logical mask for skipping interpolations.
 
-LOGICAL :: LLLSM(KFIELDS),  LLMASK(KFIELDS)
+LOGICAL :: LLSKIP(KFIELDS), LLINT(KFLDBUF)
 LOGICAL :: LLMNMX(KFIELDS), LLMONO(KFIELDS)
+LOGICAL :: LLDO(KFIELDS)
 INTEGER(KIND=JPIM) :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
+INTEGER(KIND=JPIM) :: IMASK(KFIELDS)
+INTEGER(KIND=JPIM) :: ISTB, IENB
 
 INTEGER(KIND=JPIM) :: JF, ICOD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -139,56 +139,101 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ------------
 
 IF (LHOOK) CALL DR_HOOK('FPINTPHY',0,ZHOOK_HANDLE)
+
 DO JF=1,KFIELDS
   ICOD=YRQGFP%ICOD(JF)
+  LLINT (JF)=.NOT.(LDCLI(JF).OR.LDNIL(JF))
   LLMONO(JF)=GFP_PHYDS(ICOD)%LLMON
   LLMNMX(JF)=(GFP_PHYDS(ICOD)%INTER == 0).OR.(NFPINPHY == 0)
-  LLLSM (JF)=GFP_PHYDS(ICOD)%LLLSM
+  IMASK (JF)=MIN(GFP_PHYDS(ICOD)%IMASK,NFPMASK) ! a security
   IDER  (JF)=1
   IBOX  (JF)=1
 ENDDO
 
 IDMP(:)=0
 
-!*       2. INTERPOLATIONS
-!           --------------
+ISTB=NFPBLOFF(KBLOCK)+1
+IENB=NFPBLOFF(KBLOCK)+KGPEND-KGPST+1
 
-!*       2.1 INTERPOLATIONS WITH LAND-SEA MASK 
 
+!*       2. INTERPOLATIONS WITHOUT MASK
+!           ---------------------------
+
+! Fields that will be computed now :
 DO JF=1,KFIELDS
-  LLMASK(JF)=(.NOT.LLLSM(JF)) .OR. LDCLI(JF) .OR. LDNIL(JF)
+  LLDO(JF)=(IMASK(JF) == 0) .AND. LLINT(JF)
 ENDDO
-IF (KW == 3) THEN
-  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
-   & IDMP,LLMNMX,LLMONO,IBOX,KL0,PWLSM,LLMASK,PBUF,PROW)  
-ELSEIF(KW == 1) THEN
-  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
-   & IDMP,LLMNMX,IBOX,KL0,PWLSM,LLMASK,PBUF,PROW)  
-ELSE
-  CALL ABOR1('FPINTPHY : INTERNAL ERROR ON KW')
+DO JF=1,KFIELDS
+  LLSKIP(JF)=.NOT.LLDO(JF)
+ENDDO
+IF (ANY(LLDO)) THEN
+  IF (NFPINPHY == 12 .OR. (NFPINPHY == 0 .AND. LWSTD12)) THEN
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
+     & IDMP,LLMNMX,LLMONO,IBOX,KL0,WSTD12(ISTB:IENB,1:12),LLSKIP,PBUF,PROW)
+  ELSEIF (LWSTD04) THEN
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
+     & IDMP,LLMNMX,IBOX,KL0,WSTD04(ISTB:IENB,1:4),LLSKIP,PBUF,PROW)
+  ELSE
+    CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 0 !')
+  ENDIF
 ENDIF
-!     Signal interpolation is done : 
+! Signal FIRST event
 DO JF=1,KFIELDS
-  LDONE(JF)=.NOT.LLMASK(JF)
+  LDONE(JF)=LLDO(JF)
 ENDDO
 
-!*       2.2 INTERPOLATIONS WITHOUT LAND-SEA MASK
 
+!*       3. INTERPOLATIONS WITH MASK
+!           ------------------------
+
+!*       3.1 INTERPOLATIONS WITH LAND(-SEA) MASK
+
+! Fields that will be computed now : 
 DO JF=1,KFIELDS
-  LLMASK(JF)=LLLSM(JF) .OR. LDCLI(JF) .OR. LDNIL(JF)
+  LLDO(JF)=(IMASK(JF) == 1) .AND. LLINT(JF)
 ENDDO
-IF (KW == 3) THEN
-  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
-   & IDMP,LLMNMX,LLMONO,IBOX,KL0,PWSTD,LLMASK,PBUF,PROW)  
-ELSEIF(KW == 1) THEN
-  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
-   & IDMP,LLMNMX,IBOX,KL0,PWSTD,LLMASK,PBUF,PROW)  
-ELSE
-  CALL ABOR1('FPINTPHY : INTERNAL ERROR ON KW')
+DO JF=1,KFIELDS
+  LLSKIP(JF)=.NOT.LLDO(JF)
+ENDDO
+IF (ANY(LLDO)) THEN
+  IF (NFPINPHY == 12 .OR. (NFPINPHY == 0 .AND. LWLAN12)) THEN
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
+     & IDMP,LLMNMX,LLMONO,IBOX,KL0,WLAN12(ISTB:IENB,1:12),LLSKIP,PBUF,PROW)
+  ELSEIF (LWLAN04) THEN
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
+     & IDMP,LLMNMX,IBOX,KL0,WLAN04(ISTB:IENB,1:4),LLSKIP,PBUF,PROW)  
+  ELSE
+    CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 1 !')
+  ENDIF
 ENDIF
-!     Signal interpolation is done :
+! Signal SUPPLEMENTARY event
 DO JF=1,KFIELDS
-  LDONE(JF)=LDONE(JF).OR.(.NOT.LLMASK(JF))
+  LDONE(JF)=LDONE(JF).OR.LLDO(JF)
+ENDDO
+
+!*       3.2 INTERPOLATIONS WITH MASK SEA(-LAND) MASK
+
+! Fields that will be computed now :
+DO JF=1,KFIELDS
+  LLDO(JF)=(IMASK(JF) == 2) .AND. LLINT(JF)
+ENDDO
+DO JF=1,KFIELDS
+  LLSKIP(JF)=.NOT.LLDO(JF)
+ENDDO
+IF (ANY(LLDO)) THEN
+  IF (NFPINPHY == 12 .OR. (NFPINPHY == 0 .AND. LWSEA12)) THEN
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
+     & IDMP,LLMNMX,LLMONO,IBOX,KL0,WSEA12(ISTB:IENB,1:12),LLSKIP,PBUF,PROW)
+  ELSEIF (LWSEA04) THEN
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER, &
+     & IDMP,LLMNMX,IBOX,KL0,WSEA04(ISTB:IENB,1:4),LLSKIP,PBUF,PROW)
+  ELSE
+    CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 1 !')
+  ENDIF
+ENDIF
+! Signal SUPPLEMENTARY event
+DO JF=1,KFIELDS
+  LDONE(JF)=LDONE(JF).OR.LLDO(JF)
 ENDDO
 
 !     ------------------------------------------------------------------

@@ -9,8 +9,8 @@ INTERFACE
 !
 !
       SUBROUTINE ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, PTSTEP,              &
-                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA, PRHOA,       &
-                          PEXNS, PEXNA,                                        &
+                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA,              &
+                          PVMODP, PRHOA, PEXNS, PEXNA, PCPS,                   &
                           PLAI, PVEG, PHUG, PHUI, PHV, PDELTA, PRA,            &
                           PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,            &
                           PPSN, PPSNV, PPSNG, PFROZEN1,                        &
@@ -22,7 +22,7 @@ INTERFACE
                           PUSTAR,                                              &
                           PDWGI1, PDWGI2,                                      &
                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
-                          PBCOEFZ, PD_G, PTG, PWGI, PWG                        ) 
+                          PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A        ) 
 !
 !
 !*      0.1    declarations of arguments
@@ -44,11 +44,12 @@ CHARACTER(LEN=*),   INTENT(IN) :: HSOILFRZ  ! soil freezing-physics option
 !
 REAL, INTENT (IN)                :: PTSTEP ! model time step (s)
 !
-REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PRHOA
+REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PVMODP, PRHOA
 !                                     PSW_RAD = incoming solar radiation
 !                                     PLW_RAD = atmospheric infrared radiation
 !                                     PTA = near-ground air temperature
 !                                     PQA = near-ground air specific humidity
+!                                     PVMODP = near-ground wind speed
 !                                     PRHOA = near-ground air density
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
@@ -99,6 +100,10 @@ REAL, DIMENSION(:), INTENT(IN)   :: PCD, PVMOD
 REAL, DIMENSION(:), INTENT(IN)   :: PSNOW_THRUFAL
 !                                     PSNOW_THRUFAL = rate that liquid water leaves snow pack: 
 !                                                ISBA-ES [kg/(m2 s)]
+REAL, DIMENSION(:), INTENT(IN)   :: PSNOW 
+!                                     PSNOW = snow precipitation rate for EBA scheme
+REAL, DIMENSION(:), INTENT(IN)   :: PPSNV_A
+!                                     PPSNV_A = vegetation covered by snow EBA scheme
 !
 REAL, DIMENSION(:), INTENT(OUT)  :: PRN, PH, PLE, PLEG, PLEV, PLES
 REAL, DIMENSION(:), INTENT(OUT)  :: PLER, PLETR, PEVAP, PGFLUX, PMELTADV, PMELT, PRESTORE
@@ -141,6 +146,9 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PWSATZ, PSOILHCAPZ, &
 !                                      PBCOEFZ   = slope of the water retention curve (-)
 !                                      PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
 !                                      PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PCPS
+!                                      PCPS  = specific heat at surface
 !
 REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG 
 !                                     PWGI   = soil frozen volumetric water content (m3/m3)

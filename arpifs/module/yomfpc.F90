@@ -18,30 +18,30 @@ SAVE
 
 !     CFPDIR : prefix (path) for the output files
 !     CFPIDEN: identificator of the output files
-!     CFPFMT : format of the output files ('MODEL', 'GAUSS', 'LELAM' or 'LALON')
+!     CFPFMT : format of the output files ('MODEL','GAUSS','LELAM' or 'LALON')
 !     CFPDOM, C1FPDOM : names of the subdomains
-!     CFP3DF, C1FP3DF : names of the 3D dynamics fields to be post-processed
-!     CFP3DFS,C1FP3DFS: names of the 3D dynamics fields to be post-processed on model levels
-!     CFP3DFP,C1FP3DFP: names of the 3D dynamics fields to be post-processed on Pressure levels
-!     CFP3DFH,C1FP3DFH: names of the 3D dynamics fields to be post-processed on H levels
-!     CFP3DFT,C1FP3DFT: names of the 3D dynamics fields to be post-processed on THETA levels
-!     CFP3DFV,C1FP3DFV: names of the 3D dynamics fields to be post-processed on PV levels
-!     CFP2DF, C1FP2DF : names of the 2D dynamics fields to be post-processed
-!     CFPPHY, C1FPPHY : names of the physical fields to be post-processed
-!     CFPCFU, C1FPCFU : names of the cumulated fluxes fields to be post-processed
-!     CFPXFU, C1FPXFU : names of the instantaneous fluxes fields to be post-proc
+!     CFP3DF, C1FP3DF : names 3D dynamics fields to compute
+!     CFP3DFS,C1FP3DFS: names 3D dynamics fields to compute on model levels
+!     CFP3DFP,C1FP3DFP: names 3D dynamics fields to compute on Pressure levels
+!     CFP3DFH,C1FP3DFH: names 3D dynamics fields to compute on H levels
+!     CFP3DFT,C1FP3DFT: names 3D dynamics fields to compute on THETA levels
+!     CFP3DFV,C1FP3DFV: names 3D dynamics fields to compute on PV levels
+!     CFP2DF, C1FP2DF : names 2D dynamics fields to compute
+!     CFPPHY, C1FPPHY : names of physical fields to be post-processed
+!     CFPCFU, C1FPCFU : names of cumulated fluxes fields to be post-processed
+!     CFPXFU, C1FPXFU : names of instantaneous fluxes fields to be post-proc
 !     Remark: C1FPXXX=CFPXXX(1)//CFPXXX(2)//...//CFPXXX(JPOSXXX)
 !      for XXX=DOM,3DF,2DF,PHY,CFU,XFU.
 
 !     Variables used for ECMWF 
 
-!     MFP3DFS: Gribcodes of the 3D dynamics fields to be post-processed on model levels
-!     MFP3DFH: Gribcodes of the 3D dynamics fields to be post-processed on H levels
-!     MFP3DFT: Gribcodes of the 3D dynamics fields to be post-processed on THETA levels (LFITT=true)
-!     MFP3DFV: Gribcodes of the 3D dynamics fields to be post-processed on PV levels (LFITV=true)
-!     MFP3DFP: Gribcodes of the 3D dynamics fields to be post-processed on P levels (LFITP=true)
-!     MFP2DF : Gribcodes of the 2D dynamics fields to be post-processed
-!     MFPPHY : Gribcodes of the physical fields to be post-processed 
+!     MFP3DFS: Gribcodes of  3D dynamics fields to compute on model levels
+!     MFP3DFH: Gribcodes of  3D dynamics fields to compute on H levels
+!     MFP3DFT: Gribcodes of  3D dynamics fields to compute on THETA levels
+!     MFP3DFV: Gribcodes of  3D dynamics fields to compute on PV levels
+!     MFP3DFP: Gribcodes of  3D dynamics fields to compute on P levels
+!     MFP2DF : Gribcodes of  2D dynamics fields to compute
+!     MFPPHY : Gribcodes of  physical fields to processed 
 
 !     RFP3P  : post-processing pressure levels
 !     RFP3H  : post-processing height (above orography) levels
@@ -122,7 +122,7 @@ SAVE
 !              soil moisture in ISBA
 !     RFPVCAP: Minimum pressure of model level to provide an equatorial
 !              cap in the computation of variables on constant PV surfaces
-!     NFPLNPR : 0 => conventional formulation of (delta P), i.e. ln(P(l)/P(l-1))
+!     NFPLNPR : 0 => conventional formulation of (delta P) : ln(P(l)/P(l-1))
 !               1 => formulation of (delta P) used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
 !     LFPMOIS: Month allowed for climatology usage : 
@@ -137,7 +137,16 @@ SAVE
 !               1 => from bottom model layer
 !               2 => from the most unstable layer
 !               3 => from mto standart height (2 meters) as recomputed values
-!               4 => from mto standart height (2 meters) out of fluxes (for analysis)
+!               4 => from mto standart height (2 meters) out of fluxes
+!                    (used for analysis)
+!     NFPSURFEX : Subcontract surface fields to SURFEX
+!               0 => no subcontract
+!               1 => transform native arp/ald surface fields to surfex fields
+!                    and write out by surfex
+!     NFPMASK   : number of masks for the interpolation of surface fields
+!                 0 => no mask
+!                 1 => land-sea mask
+!                 2 => land mask, sea mask
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -153,17 +162,17 @@ CHARACTER (LEN = 16) ::  CFP2DF(JPOS2DF)
 CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP)
 CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU)
 CHARACTER (LEN = 16) ::  CFPXFU(JPOSXFU)
-CHARACTER*(12*JPOS3DF) C1FP3DF
-CHARACTER*(12*JPOS3DF) C1FP3DFS
-CHARACTER*(12*JPOS3DF) C1FP3DFP
-CHARACTER*(12*JPOS3DF) C1FP3DFH
-CHARACTER*(12*JPOS3DF) C1FP3DFT
-CHARACTER*(12*JPOS3DF) C1FP3DFV
-CHARACTER*(16*JPOS2DF) C1FP2DF
-CHARACTER*(16*JPOSSGP) C1FPPHY
-CHARACTER*(16*JPOSCFU) C1FPCFU
-CHARACTER*(16*JPOSXFU) C1FPXFU
-CHARACTER*(JPOSLEN*JPOSDOM) C1FPDOM
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DF
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFS
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFP
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFH
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFT
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFV
+CHARACTER (LEN = 16*JPOS2DF) :: C1FP2DF
+CHARACTER (LEN = 16*JPOSSGP) :: C1FPPHY
+CHARACTER (LEN = 16*JPOSCFU) :: C1FPCFU
+CHARACTER (LEN = 16*JPOSXFU) :: C1FPXFU
+CHARACTER (LEN = JPOSLEN*JPOSDOM) :: C1FPDOM
 INTEGER(KIND=JPIM) :: MFP3DFS(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFP(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFH(JPOS3DF)
@@ -229,5 +238,7 @@ LOGICAL :: LFPRH100
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY
+INTEGER(KIND=JPIM) :: NFPSURFEX
+INTEGER(KIND=JPIM) :: NFPMASK
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE READ_GR_SNOW(HPROGRAM,HSURFTYPE,       &
-                              KLU,KPATCH,TPSNOW  )
+                              KLU,KPATCH,TPSNOW,HDIR  )
 !     ##########################################################
 !
 !!****  *READ_GR_SNOW* - routine to read snow surface fields
@@ -49,30 +49,33 @@ IMPLICIT NONE
 !
 !*       0.1   declarations of arguments
 !
-CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
-!
-CHARACTER (LEN=*),  INTENT(IN) :: HSURFTYPE  ! generic name used for
-                                             ! snow characteristics
-                                             ! storage in file
-INTEGER,            INTENT(IN) :: KLU        ! horizontal size of snow var.
-INTEGER,            INTENT(IN) :: KPATCH     ! number of tiles
-
-TYPE(SURF_SNOW)                    :: TPSNOW ! snow characteristics
+CHARACTER(LEN=6),   INTENT(IN)           :: HPROGRAM  ! calling program
+CHARACTER (LEN=*),  INTENT(IN)           :: HSURFTYPE ! generic name used for
+                                                      ! snow characteristics
+                                                      ! storage in file
+INTEGER,            INTENT(IN)           :: KLU       ! horizontal size of snow var.
+INTEGER,            INTENT(IN)           :: KPATCH    ! number of tiles
+TYPE(SURF_SNOW)                          :: TPSNOW    ! snow characteristics
+CHARACTER (LEN=1),  INTENT(IN), OPTIONAL :: HDIR      ! type of reading
+!                                                     ! HDIR = 'A' : entire field on All processors
+!                                                     ! HDIR = 'H' : distribution on each processor
 !
 !
 !*       0.2   declarations of local variables
 !
-INTEGER           :: IRESP          ! Error code after redding
+INTEGER             :: IRESP               ! Error code after redding
+CHARACTER(LEN=16)   :: YRECFM              ! Name of the article to be read
 !
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-!
-CHARACTER (LEN=100) :: YFMT                       ! format for writing
-INTEGER             :: ISURFTYPE_LEN              ! 
-LOGICAL             :: GSNOW                      ! snow written in the file
-INTEGER             :: JLAYER                     ! loop counter
-REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
+CHARACTER (LEN=100) :: YFMT                ! format for writing
+INTEGER             :: ISURFTYPE_LEN       ! 
+LOGICAL             :: GSNOW               ! snow written in the file
+INTEGER             :: JLAYER              ! loop counter
+REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK ! 2D array to write data in file
+CHARACTER(LEN=1)    :: YDIR                ! type of reading
 !-------------------------------------------------------------------------------
 !
+YDIR = 'H'
+IF (PRESENT(HDIR)) YDIR = HDIR
 !
 !-------------------------------------------------------------------------------
 !
@@ -121,21 +124,21 @@ ALLOCATE(ZWORK(SIZE(TPSNOW%WSNOW,1),SIZE(TPSNOW%WSNOW,3)))
 !
 DO JLAYER = 1,TPSNOW%NLAYER
 !
-   IF (TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='3-L ') THEN
+   IF (TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='EBA ' .OR. TPSNOW%SCHEME=='3-L ') THEN
 !
       WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
       WRITE(YRECFM,YFMT) 'WSNOW_',HSURFTYPE,JLAYER
-      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP)
+      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
       TPSNOW%WSNOW(:,JLAYER,:)=ZWORK
    END IF
 !
 !*       5.    Snow density
 !              ------------
 !
-   IF (TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='3-L ') THEN
+   IF (TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='EBA ' .OR. TPSNOW%SCHEME=='3-L ') THEN
       WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
       WRITE(YRECFM,YFMT) 'RSNOW_',HSURFTYPE,JLAYER
-      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP)
+      CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
       TPSNOW%RHO(:,JLAYER,:)=ZWORK
    END IF
 !
@@ -145,7 +148,7 @@ DO JLAYER = 1,TPSNOW%NLAYER
   IF (TPSNOW%SCHEME=='1-L ') THEN
     WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
     WRITE(YRECFM,YFMT) 'TSNOW_',HSURFTYPE,JLAYER  
-    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP)
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%T(:,JLAYER,:)=ZWORK
   END IF
 !
@@ -155,7 +158,7 @@ DO JLAYER = 1,TPSNOW%NLAYER
   IF (TPSNOW%SCHEME=='3-L ') THEN
     WRITE(YFMT,'(A5,I1,A6)')     '(A6,A',ISURFTYPE_LEN,',I1.1)'
     WRITE(YRECFM,YFMT) 'HSNOW_',HSURFTYPE,JLAYER
-    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP)
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR=YDIR)
     TPSNOW%HEAT(:,JLAYER,:)=ZWORK
   END IF
 !
@@ -169,10 +172,10 @@ DEALLOCATE(ZWORK)
 !*       8.    Albedo
 !              ------
 !
-IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ') THEN
+IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='EBA ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ') THEN
   WRITE(YFMT,'(A5,I1,A1)')     '(A6,A',ISURFTYPE_LEN,')'
   WRITE(YRECFM,YFMT) 'ASNOW_',HSURFTYPE
-CALL READ_SURF(HPROGRAM,YRECFM,TPSNOW%ALB(:,:),IRESP)
+CALL READ_SURF(HPROGRAM,YRECFM,TPSNOW%ALB(:,:),IRESP,HDIR=YDIR)
 END IF
 !
 !-------------------------------------------------------------------------------

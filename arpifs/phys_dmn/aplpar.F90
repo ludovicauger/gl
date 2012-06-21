@@ -649,6 +649,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !     2004-11-05 R.Brozkova : New computation of critical humidity      
 !     2004-07-27 F.Bouyssel : Use 6 aerosols and introduce NSW
 !     2005-03-03 F.Bouyssel : Introduction of Lopez microphysics scheme
+!     2005-05-02 F.Bouyssel : Introduction of STPRE, STPREH, VP00
 
 !-----------------------------------------------------------------------
 !     ******************************************************************
@@ -671,7 +672,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : VALH     ,VBH      ,TEQC     ,TEQK
+USE YOMGEM   , ONLY : VP00     ,TEQC     ,TEQK
 USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT  ,LHUNEG   ,&
  & LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,&
  & LNEBN    ,LNEBR    ,LNEBT    ,LOZONE   ,LRAY     ,&
@@ -702,7 +703,7 @@ USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  & NTCOEF   ,NTDRAG   ,NTCVIM   ,NTPLUI   ,NTRADI   ,&
  & NTNEBU   ,NTOZON   ,NTDRME
 USE YOMCFU   , ONLY : NFRRC
-USE YOMSTA   , ONLY : STPHI    ,STTEM
+USE YOMSTA   , ONLY : STPHI    ,STTEM    ,STPRE    ,STPREH
 USE YOMCT0   , ONLY : LWRTCFOU ,NSTOP, NHISTS, NFRHIS
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMRCOEF , ONLY : LRCOEF
@@ -1103,8 +1104,7 @@ REAL(KIND=JPRB) :: ZTHETAV(KLON,KLEV)
 REAL(KIND=JPRB) :: ZZNEB(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: IFLUX, IJN, IMODE, IPHI, IRAD,&
- & ITURB, JCHA, JL, JLEV, JLON, &
- & JSG
+ & ITURB, JCHA, JL, JLEV, JLON, JSG
 
 
 LOGICAL :: LLCLS, LLHMT, LLZERO
@@ -1274,16 +1274,16 @@ IF (LMPHYS) THEN
       ZQCO2(JLON,JLEV)=QCO2
     ENDDO
   ENDDO
-  !
-  !
+
+
   ! INITIALISATION DE LA COORDONNEE ETA.
   ! INITIALISATION DE LA COORDONNEE ETA.
-  !
-  !
-  ZVETAH(0)=VALH(0)+VBH(0)
+
+
+  ZVETAH(KTDIA-1)=STPREH(KTDIA-1)/VP00
   DO JLEV=KTDIA,KLEV
-    ZVETAH(JLEV)=VALH(JLEV)+VBH(JLEV)
-    ZVETAF(JLEV)=0.5_JPRB*(ZVETAH(JLEV)+ZVETAH(JLEV-1))
+    ZVETAH(JLEV)=STPREH(JLEV)/VP00
+    ZVETAF(JLEV)=STPRE (JLEV)/VP00
   ENDDO
 
 !     EPAISSEUR STD AEROSOLS
@@ -1349,6 +1349,7 @@ DO JCHA = 1, 6
 ENDDO
 
 DO JLON = KIDIA,KFDIA
+  ZSUDU   (JLON)   = 0.0_JPRB
   ZFRSOFS (JLON)   = 0.0_JPRB
   ZTAUX   (JLON)   = ZEPS0
   KCLPH   (JLON)   = KLEV
@@ -1459,7 +1460,8 @@ IF(LMPHYS) THEN
      & PGZ0, PGZ0H, ZHQ, ZHU, PNEIJ, PQCLS, PQS, PQSATS, PRHCLS,&
      & PRS, ZSTAB, PTCLS, PUCLS, PVCLS, ZPCLS, PVEG,&
      & ZXDROV, ZXHROV,PUGST,PVGST,'ACHMT  ')  
-    IF(TRIM(CGMIXLEN) /= 'TM') THEN
+    IF((TRIM(CGMIXLEN) == 'Z').OR. &
+      &(TRIM(CGMIXLEN) == 'AY').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
       DO JLEV=KTDIA,KLEV
         DO JLON=KIDIA,KFDIA
           ZTHETAV(JLON,JLEV)=PT(JLON,JLEV)*(1.0_JPRB+RETV*PQ(JLON,JLEV)) &
@@ -1478,6 +1480,8 @@ IF(LMPHYS) THEN
         PUGST(KIDIA:KFDIA)=ZUGST(KIDIA:KFDIA)
         PVGST(KIDIA:KFDIA)=ZVGST(KIDIA:KFDIA)
       ENDIF
+    ELSE
+      ZBLH(:)=PPBLH(:)
     ENDIF
   ENDIF
 
@@ -1487,40 +1491,40 @@ IF(LMPHYS) THEN
 !     ------------------------------------------------------------------
   IF ( (LVDIF.OR.LGWD).AND.(.NOT.LNEBR)) THEN
     IF(TRIM(CGMIXLEN) == 'Z') THEN
-      !
+
       !-------------------------------------------------
       ! "z dependent" mixing length.
       !-------------------------------------------------
-      !
+
       ZBLH(:)=1.0_JPRB/UHDIFV
       CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
     ELSEIF((TRIM(CGMIXLEN) == 'TMC').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
       !
-      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
-!
+      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))
 !     Cubique du climat
       CALL ACMIXLENTM ( KIDIA,KFDIA,KLON, 1,KLEV,&
        &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZLMU,ZLMT,'ACMIXLENTM')
     ELSEIF((TRIM(CGMIXLEN) == 'TM').OR.(TRIM(CGMIXLEN) == 'AY')) THEN
-      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))*XKLM
-!
-!     Ancienne formulation de Lm et Lh
+      ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))*XKLM
+
+!     Ancienne formulation pour Lm 
       CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
         & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
+
+!     Cubique du climat pour Lh
       ZBLH(:)=ZBLH(:)/XKLM
       CALL ACMIXLENTM ( KIDIA,KFDIA,KLON, 1,KLEV,&
        &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZZLMT,ZLMT,'ACMIXLENTM')
-      ZBLH(:)=ZBLH(:)*XKLM
     ELSE
       CLERR='APLPAR: UNEXPECTED VALUE FOR CGMIXLEN: '//TRIM(CGMIXLEN)
       CALL ABOR1(CLERR)
     ENDIF
-     !
+
      !-------------------------------------------------
      ! Compute diffusion coefficients.
      !-------------------------------------------------
-     !
+
     CALL ACCOEFK ( KIDIA,KFDIA,KLON,NTCOEF,KLEV,&
      & PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, PDELP, PLSCPE, PQ, PQSAT,&
      & PR, PT, PU, PV, PFPLSH, PFPLCH, PGZ0, PGZ0H,&
@@ -1790,6 +1794,7 @@ IF(LMPHYS) THEN
         IMODE=NMODE15
         IRAD=NRAD15
       ENDIF
+
       CALL ACRADIN &
        & ( KIDIA , KFDIA,&
        & KLON  , KGL1 , KGL2     , KTDIA , KLEV,&
@@ -1801,6 +1806,7 @@ IF(LMPHYS) THEN
        & PEMTD , PEMTU, PTRSO,&
        & PFRTHC, PFRTH, PFRSOC   , PFRSO ,&
        & ZSFSWDIR     , ZSFSWDIF ,ZFSDNN , ZFSDNV,&
+       & ZCTRSO,ZCEMTR, ZTRSOD ,&
        & 'ACRADIN')  
       IF (LRAYLU) THEN
         CALL ACRALU ( KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
@@ -1822,13 +1828,6 @@ IF(LMPHYS) THEN
     ENDIF   ! <== Fin du test sur les frequences d'appel
 
 ! Radiative fluxes at every time-step
-
-! Set surface solar transmissivity
-    DO JL=KIDIA,KFDIA
-! Comme dans callpar. Il est bizarre de mettre une emissivite
-! dans une transmissivite mais c'est OK.
-      ZTRSOD(JL) = PEMTU(JL,KLEV)
-    ENDDO
 
 ! Logical for RADHEAT
     LLZERO=.TRUE.
@@ -1892,11 +1891,11 @@ IF(LMPHYS) THEN
 !     8.- DIFFUSION VERTICALE TURBULENTE
 !     ----------------------------------
   IF ( LVDIF ) THEN
-    !
+
     ! ------------------------------------------------------
     ! CALCUL DES FLUX TURBULENTS.
     ! ------------------------------------------------------
-    !
+
     CALL ACDIFUS ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,KCSS,&
      & PAPHI, PAPHIF, PCP, PDELP, PFRSO, ZKTROV, ZKUROV,&
      & PQ, PRDELP, PT, PU, PV, ZXTROV, ZXUROV,&
@@ -1909,12 +1908,12 @@ IF(LMPHYS) THEN
      & PDIFTQL, PDIFTQN,&
      & PFCHSP, PFCLL, PFCLN, PFCS, PFEVI, PFEVL, PFEVN, PFEVV,&
      & PFTR, PLHS, PFRTH, PGZ0F, PGZ0HF, 'ACDIFUS' )
-    !
+
     ! ------------------------------------------------------
     ! DIAGNOSTIC DE LA HAUTEUR DE COUCHE LIMITE, SELON TROEN ET MAHRT,
     ! POUR USAGE AU PAS DE TEMPS SUIVANT.
     ! ------------------------------------------------------
-    !
+
     IF((TRIM(CGMIXLEN) == 'TM').OR.(TRIM(CGMIXLEN) == 'TMC')) THEN
       ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
       CALL ACPBLHTM ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,&
@@ -1931,7 +1930,7 @@ IF(LMPHYS) THEN
         PVGST(KIDIA:KFDIA)=ZVGST(KIDIA:KFDIA)
       ENDIF
     ENDIF
-    IF(LHUNEG) THEN
+    IF(LHUNEG.AND.(.NOT.LPROCLD)) THEN
 !                  Correction des humidites negatives maintenue
     ELSE
 !                  Correction des humidites negatives abolie
@@ -2002,7 +2001,7 @@ IF(LMPHYS) THEN
     CALL ACPLUIZ ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      &PT, PQ, PQL, PQI, PRR,&
      &PDELP, PAPRSF, PCP, PR,&
-     &PNEB, ZNEBS, ZQLIS, PAPHI,&
+     &PNEB, ZNEBS, ZQLIS, PAPHI, ZVETAF, PTS, PNEIJ, PITM,&
      &PFCSQL, PFCSQN, PFPLSL, PFPLSN,&
      &PFHMLTS, PFHEVPP, PFPEVPP, PFPFPL, PFPFPN, PFADVP )
   ENDIF
@@ -2142,13 +2141,13 @@ IF(LMPHYS) THEN
     CALL ACNEBC ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
      & PFPLCL,PFPLCN,INLAB,&
      & INND,&
-     & PTCCH,PSCCH,PBCCH,'ACNEBC ')  
+     & PTCCH,PSCCH,PBCCH,'ACNEBC ')
   ENDIF
   IF ( LGWDC ) THEN
     CALL ACDRAC ( KIDIA,KFDIA,KLON,NTDRAG,KLEV,&
      & PAPRS, ZNBVNO, PRDELP, PU, PV,&
      & PFPLCL, PFPLCN, PSCCH, PBCCH,&
-     & PSTRCU, PSTRCV, 'ACDRAC ' )  
+     & PSTRCU, PSTRCV, 'ACDRAC ' )
   ENDIF
 
 !*
@@ -2184,10 +2183,10 @@ IF(LMPHYS) THEN
   ! - - - - - - - - - - - - - - - - -
 
   IF ( LCONDWT.AND.LPROCLD ) THEN
-     CALL QNGCOR (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-                 &PQ, PRDELP, PDIFCQ, PFPEVPP,&
-                 &PFPLCL, PFPLCN, PFCSQL, PFCSQN,&
-                 &PDIFTQ, PFCQNG )
+     CALL QNGCOR (KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
+                 &PQ, PQL, PQI, PRDELP, PDIFCQ, PFPEVPP, PFPLCL, PFPLCN,&
+                 &PFPFPL, PFPFPN, PDIFTQL, PDIFTQN,&
+                 &PFCSQL, PFCSQN, PDIFTQ, PFCQNG )
   ENDIF
 
 !*

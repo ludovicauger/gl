@@ -34,7 +34,7 @@
 !              ------------
 !
 USE MODD_WATFLUX_n,      ONLY : XZS,XCOVER,LCOVER
-USE MODD_WATFLUX_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
+USE MODD_WATFLUX_GRID_n, ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
@@ -60,14 +60,6 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 INTEGER           :: JCOVER         ! loop index
 !
 !-------------------------------------------------------------------------------
-!
-YRECFM='DIM_WATER'
-YCOMMENT='(-)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,NDIM,IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='STORAGETYPE'
-YCOMMENT='(-)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,HWRITE,IRESP,HCOMMENT=YCOMMENT)
 !
 !
 !*       2.     Physiographic data fields:

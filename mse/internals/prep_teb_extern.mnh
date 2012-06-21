@@ -73,7 +73,7 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1))
     YRECFM='ZS'
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP)
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------------------
 !
@@ -91,7 +91,7 @@ SELECT CASE(HSURF)
     ALLOCATE(ZFIELD(INI,ILAYER))
     DO JLAYER=1,ILAYER
       WRITE(YRECFM,'(A6,I1.1,A9)') HSURF,JLAYER,'         '
-      CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,JLAYER),IRESP)
+      CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,JLAYER),IRESP,HDIR='A')
     END DO
     !
     !* reading of the cover to obtain the thickness of layers
@@ -103,7 +103,7 @@ SELECT CASE(HSURF)
     DO JCOVER=1,JPCOVER
      WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
      IF (GCOVER(JCOVER)) THEN
-       CALL READ_SURF(HFILETYPE,YRECFM,ZCOVER(:,JCOVER),IRESP)
+       CALL READ_SURF(HFILETYPE,YRECFM,ZCOVER(:,JCOVER),IRESP,HDIR='A')
      ENDIF
     END DO
     !
@@ -160,7 +160,7 @@ SELECT CASE(HSURF)
     YRECFM=HSURF
     IF (HSURF=='T_CAN  ') YRECFM='T_CANYON'
     IF (HSURF=='Q_CAN  ') YRECFM='Q_CANYON'
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP)
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------------------
 END SELECT

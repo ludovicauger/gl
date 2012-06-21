@@ -5,7 +5,7 @@ SUBROUTINE GNH_CONV_NHVAR( &
  & PU,PV,PT,PTL,PTM,PSPD,PSPDL,PSPDM,PSVD,PSP,PSPL,PSPM, &
  & PQ,PQL,PQM,PL,PLL,PLM,PI,PIL,PIM,PR,PS,PG, &
  ! ----- OUTPUT --------------------------------------------------------------
- & PSVDAUX &
+ & PSNHX &
  &)
 
 
@@ -20,7 +20,7 @@ SUBROUTINE GNH_CONV_NHVAR( &
 !   unscaled in file. Modifies spectral buffers:
 !     SPSPD
 !     SPSVD
-!     SPVDAUX (only for d4 + file ---> model conversion)
+!     SPNHX (only for d4 + file ---> model conversion)
 
 ! Interface
 ! ---------
@@ -54,7 +54,7 @@ SUBROUTINE GNH_CONV_NHVAR( &
 !     PG     : graupels
 
 !  * OUTPUT:
-!     PSVDAUX: auxiliary variable for case nvdvar=4.
+!     PSNHX: "X" divergence variable for case nvdvar=4.
 
 
 ! Externals
@@ -114,7 +114,7 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PIM  (NGPTOT,NFLEVG)
 REAL(KIND=JPRB),INTENT(INOUT) :: PR   (NGPTOT,NFLEVG)
 REAL(KIND=JPRB),INTENT(INOUT) :: PS   (NGPTOT,NFLEVG)
 REAL(KIND=JPRB),INTENT(INOUT) :: PG   (NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(OUT)   :: PSVDAUX(NGPTOT,NFLEVG)
+REAL(KIND=JPRB),INTENT(OUT)   :: PSNHX(NGPTOT,NFLEVG)
 
 !------------------------------------------------------------------------------
 
@@ -292,9 +292,6 @@ ELSE
          & ( RD*PT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
       ELSEIF ( NVDVAR == 4 ) THEN
-        PSVDAUX(IST:IEND,JLEV) = PSVD(IST:IEND,JLEV)/ &
-         & ( RD*PT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
-         & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
         PSVD(IST:IEND,JLEV) = PSVD(IST:IEND,JLEV)/ &
          & ( RD*PT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )
@@ -351,6 +348,7 @@ ELSE
 
       DO JLEV=1,NFLEVG
         PSVD(IST:IEND,JLEV)=PSVD(IST:IEND,JLEV)+ZX(1:IPROMA,JLEV)
+        PSNHX(IST:IEND,JLEV) = ZX(1:IPROMA,JLEV)
       ENDDO ! JLEV
 
     ENDIF

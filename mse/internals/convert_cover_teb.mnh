@@ -11,7 +11,7 @@
                                       PEMIS_WALL,PHC_WALL,PTC_WALL,       &
                                       PD_WALL,                            &
                                       PBLD_HEIGHT,                        &
-                                      PWALL_O_HOR,PCAN_HW_RATIO,PBLD,     &
+                                      PWALL_O_HOR,PBLD,                   &
                                       PH_TRAFFIC,  PLE_TRAFFIC,           &
                                       PH_INDUSTRY, PLE_INDUSTRY           )
 !     ##############################################################
@@ -55,7 +55,7 @@ USE MODD_DATA_COVER, ONLY : XDATA_Z0_TOWN, XDATA_BLD, XDATA_ALB_ROOF,       &
                             XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,     &
                             XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL, &
                             XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,  &
-                            XDATA_WALL_O_HOR, XDATA_CAN_HW_RATIO,           &
+                            XDATA_WALL_O_HOR,                               &
                             XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,              &
                             XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY
 !
@@ -86,7 +86,6 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PTC_WALL
 REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PD_WALL
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PBLD_HEIGHT
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PWALL_O_HOR
-REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PCAN_HW_RATIO
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PBLD
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PH_TRAFFIC
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PLE_TRAFFIC
@@ -187,8 +186,6 @@ IF (PRESENT(PBLD_HEIGHT)) &
 CALL AV_PGD (PBLD_HEIGHT ,PCOVER ,XDATA_BLD_HEIGHT (:),'BLD','ARI')
 IF (PRESENT(PWALL_O_HOR)) &
 CALL AV_PGD (PWALL_O_HOR     ,PCOVER ,XDATA_WALL_O_HOR   (:),'BLD','ARI')
-IF (PRESENT(PCAN_HW_RATIO)) &
-CALL AV_PGD (PCAN_HW_RATIO   ,PCOVER ,XDATA_CAN_HW_RATIO (:),'TWN','ARI')
 IF (PRESENT(PH_TRAFFIC)) &
 CALL AV_PGD (PH_TRAFFIC      ,PCOVER ,XDATA_H_TRAFFIC    (:),'TWN','ARI')
 IF (PRESENT(PLE_TRAFFIC)) &

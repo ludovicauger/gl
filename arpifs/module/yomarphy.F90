@@ -21,7 +21,9 @@ SAVE
 !    LKFBCONV: Control key to KFB convection scheme (deep and/or shallow)
 !    LKFBD   : Control key to KFB deep convection 
 !    LKFBS   : Control key to KFB shallow convection 
-!    LUSECHEM: Contol key for calling the Chemistry scheme
+!    LUSECHEM: Contol key for calling the Gas Chemistry scheme
+!    LORILAM : Contol key for calling the Aerosol Chemistry scheme
+!    LRDUST   : Contol key for calling the desertic aerosols
 
 LOGICAL :: LARPHY
 LOGICAL :: LMICRO
@@ -30,6 +32,8 @@ LOGICAL :: LGROUND
 LOGICAL :: LKFBCONV
 LOGICAL :: LKFBD,LKFBS
 LOGICAL :: LUSECHEM
+LOGICAL :: LORILAM
+LOGICAL :: LRDUST
 
 !    -------------------------------------------------------------------
 END MODULE YOMARPHY

@@ -5,6 +5,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LMPHYS
+USE YOMARPHY , ONLY : LARPHY
 USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX    
 USE YOMGEM   , ONLY : VAH      ,&
@@ -55,7 +56,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,&
  & ALPHINT  ,GAMMAX0  ,GAMMAX   ,SLHDKMAX ,LSTRHD   ,LSIDG    ,&
  & RDAMPHDS ,SDRED    ,&
  & REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,RDAMPVORS,RDAMPVDS ,&
- & LPC_XIDT ,LSL_UNLPHY_F
+ & LPC_XIDT ,LSL_UNLPHY_F ,NCOMP_CVGQ
 USE YOMCST   , ONLY : RD       
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
@@ -69,14 +70,13 @@ USE YOMVAR   , ONLY : LJCDFI
 USE YOMCVER  , ONLY : LVERTFE  ,LVSPLIP, LSVTSM
 USE YOMPONG  , ONLY : NSPONGE
 USE TRAJECTORY, ONLY: TSTEP_TRAJ, NSMAX_TRAJ
-USE YOMAUX   , ONLY : LVDAUX
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 USE TESTVAR  , ONLY : SETUP_TESTVAR
 USE YOMSLD   , ONLY : SLHDP
 USE GFL_SUBS , ONLY : SET_GFL_ATTR,PRINT_GFL
 USE YOM_YGFL , ONLY : YL, YI, YS, YR, YG, YTKE, YA, YO3,YSRC,YEXT,YQ,NGFL_EXT,&
  & YQ_NL,YI_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,YA_NL,YO3_NL,YSRC_NL,YL_NL, YEXT_NL, &
- & YCPF, YSPF, YCPF_NL, YSPF_NL, NAERO, YAERO, YAERO_NL
+ & YCPF, YSPF, YCPF_NL, YSPF_NL, NAERO, YAERO, YAERO_NL, YCVGQ
 USE YOMSLPHY  ,ONLY : LSLPHY
 USE YOPHNC   , ONLY : LENCLD2
 USE YOMCT3    ,ONLY : LRECALL_SUHDF_IN_CNT4
@@ -289,6 +289,12 @@ USE YOMCT3    ,ONLY : LRECALL_SUHDF_IN_CNT4
 !                        - new setup for GFL interpolation
 !   15-Feb-2005 F. Vana  - Split of the global LSLHD key + 2D spline interp.
 !   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
+!   15-Sep-2005 F. Vana  - defaults for SLHD
+!   K. Yessad (Aug 2005): computation of RKRF now in SURFRIC.
+!   K. Yessad (Aug 2005): computation of RCORDI... now in SURCORDI.
+!   K. Yessad (Aug 2005): SUELDYNB and SUEHDF now called in SUDYN.
+!   K. Yessad (Aug 2005): SUALDYNB and SUHDF called only if LELAM=F.
+!   12-Oct-2005 Y. Bouteloup : Initialisation of NCOMP_CVGQ
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -314,8 +320,10 @@ LOGICAL :: LL2DPLANE
 LOGICAL :: LLT9,LLADVO3,LLPT,LLPC
 LOGICAL :: LLSTRSG ! .T. => spherical stretched geometry.
 LOGICAL :: LL_NOVSPLIP,LL_NOHV,LL_NOSLHD
+LOGICAL :: LLAD
+LOGICAL :: LLCOMPUTE_CVGQ
 
-REAL(KIND=JPRB) :: ZEPS,ZSLHDP1, ZSLHDP2, ZSLHDP3, ZLXY, ZTSTEP, ZNOTUSED
+REAL(KIND=JPRB) :: ZEPS, ZSLHDP1, ZSLHDP3, ZLXY, ZTSTEP, ZNOTUSED
 REAL(KIND=JPRB) :: SLHDD00
 
 CHARACTER(LEN=12) :: CLSLINT, CLSLINTAROME
@@ -327,17 +335,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sualdynb.intfb.h"
+#include "sucslint.intfb.h"
+#include "suehdf.intfb.h"
+#include "sueldynb.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdir.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "surcordi.intfb.h"
+#include "surfric.intfb.h"
 #include "susi.intfb.h"
 #include "susmap.intfb.h"
 #include "suspgm.intfb.h"
 #include "susta.intfb.h"
 #include "sutstep.intfb.h"
-#include "sucslint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -447,6 +459,7 @@ ELSE
       TSTEP=1800._JPRB
     ENDIF
   ENDIF
+  IF (NCONF > 899) TSTEP=1._JPRB
 ENDIF
 tstep_traj=-1.  ! TSTEP can still be modified
 nsmax_traj=nsmax
@@ -877,9 +890,8 @@ NVSEPL=2
 
 !*       1.11 Semi Lagrangian diffusion (SLHD)
 
-SLHDA0  =  0.1_JPRB
+SLHDA0  =  0.25_JPRB
 SLHDB   =  4.0_JPRB
-SLHDD0  =  0.0001_JPRB
 SLHDKMAX=  1.0_JPRB
 ALPHINT =  0.15_JPRB
 GAMMAX0 =  0.15_JPRB
@@ -898,11 +910,18 @@ ENDIF
 IF(LSLHD_SVD) RDAMPVDS = 1._JPRB
 IF(LSLHD_Q) RDAMPQ= 0._JPRB
 
-! The two following ones are local in SUDYN and are also present in NAMDYN.
-ZSLHDP1=3._JPRB
-ZSLHDP2=0.0_JPRB
-ZSLHDP3=2._JPRB/3._JPRB
-SLHDD00 =  0.0001_JPRB
+! The following ones are local in SUDYN and are also present in NAMDYN.
+ZSLHDP1 = 1.7_JPRB
+ZSLHDP3 = 0.6_JPRB
+SLHDD00 = 0.000065_JPRB
+
+! Initialisation of NCOMP_CVGQ : switch for computation of Moisture Convergence 
+! for french deep convection scheme
+! NCOMP_CVGQ        :  0 ==> YQ must be spectral and derivative are used 
+!                 1 ==> YQ unspecified and YCVGQ spectral 
+!                 2 ==> YQ unspecified and YCVGQ grid point, SL computation are performed
+
+NCOMP_CVGQ=0
 
 IF (LECMWF.AND.(.NOT.LNEWHD)) CALL SUHDIR
 
@@ -1417,6 +1436,50 @@ IF (LSLHD_O3.AND.LVSPLIP) THEN
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 
+! * CVGQ for french deep convection scheme:
+
+! ky: definition of LLCOMPUTE_CVGQ must be the same everywhere in the code.
+!     (also in CPPHINP).
+LLCOMPUTE_CVGQ=LMPHYS.AND.(.NOT.LARPHY)
+
+IF (LLCOMPUTE_CVGQ) THEN
+  ! * Try to compute an Eulerian CVGQ with spectral YQ-GFL when YQ is
+  !   available only in grid-point space?
+  IF ((NCOMP_CVGQ==0) .AND. YQ%LGP .AND. (NSTOP>0.OR.NEINI>0)) THEN
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING: when NCOMP_CVGQ = 0 YQ must be spectral'
+    CALL ABOR1('SUDYN: NCOMP_CVGQ inconsistency ABOR1 CALLED')
+  ENDIF
+  ! * Try to compute an Eulerian CVGQ with spectral YCVGQ-GFL when
+  !   the GFL variable YCVGQ is not available, or when this GFL variable
+  !   is available in grid-point only?
+  IF ((NCOMP_CVGQ == 1) .AND. ((.NOT. YCVGQ%LACTIVE).OR. (YCVGQ%LGP))) THEN
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING: when NCOMP_CVGQ == 1 YCVGQ must be active and spectral'
+    CALL ABOR1('SUDYN: NCOMP_CVGQ inconsistency ABOR1 CALLED')
+  ENDIF
+  ! * Try to compute a Semi-Lagrangian CVGQ with grid-point YCVGQ-GFL when
+  !   the GFL variable YCVGQ is not available, or when this GFL variable
+  !   is available in spectral space only?
+  IF ((NCOMP_CVGQ == 2) .AND. ((.NOT. YCVGQ%LACTIVE).OR. (YCVGQ%LSP))) THEN
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING: when NCOMP_CVGQ == 2 YCVGQ must be active and grid point'
+    CALL ABOR1('SUDYN: NCOMP_CVGQ inconsistency ABOR1 CALLED')
+  ENDIF
+  ! * Try to use NCOMP_CVGQ>0 in an Eulerian model?
+  IF ((NCOMP_CVGQ > 0) .AND. (.NOT.LSLAG) .AND. (NSTOP>0.OR.NEINI>0)) THEN   
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING: in an Eulerian scheme only NCOMP_CVGQ=0 can be used'
+    CALL ABOR1('SUDYN: NCOMP_CVGQ inconsistency ABOR1 CALLED')
+  ENDIF
+  ! * Try to use NCOMP_CVGQ=2 in a 3TLSL model (not yet coded)?
+  IF ((NCOMP_CVGQ == 2) .AND. (.NOT.LTWOTL)) THEN
+    WRITE(KULOUT,*) &
+     & 'SUDYN WARNING: NCOMP_CVGQ=2 is currently available in a SL2TL scheme only'
+    CALL ABOR1('SUDYN: NCOMP_CVGQ inconsistency ABOR1 CALLED')
+  ENDIF
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.    INITIALIZE STANDARD ATMOSPHERE.
@@ -1430,7 +1493,11 @@ CALL SUSTA
 !              ---------------------
 
 IF (NSTOP > 0.OR.NEINI /= 0) THEN
-  CALL SUALDYNB
+  IF (LELAM) THEN
+    CALL SUELDYNB
+  ELSE
+    CALL SUALDYNB
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1567,14 +1634,16 @@ WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
 WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
 WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
 WRITE(UNIT=KULOUT,FMT='('' LVERAVE_HLUV = '',L2)') LVERAVE_HLUV
-WRITE(UNIT=KULOUT,FMT='('' LVDAUX = '',L2)') LVDAUX
 WRITE(UNIT=KULOUT,FMT='('' NVSEPC = '',I8,'' NVSEPL = '',I8)') NVSEPC, NVSEPL
 WRITE(UNIT=KULOUT,FMT='('' LSVTSM = '',L2)') LSVTSM
 IF (LSLHD) THEN
   WRITE(KULOUT,*) 'SUDYN: variables controlling SLHD scheme.'
   WRITE(UNIT=KULOUT,FMT='('' SLHDA0  = '',E10.4)') SLHDA0
   WRITE(UNIT=KULOUT,FMT='('' SLHDB   = '',E10.4)') SLHDB
-  WRITE(UNIT=KULOUT,FMT='('' SLHDD00 = '',E10.4)') SLHDD00
+  WRITE(UNIT=KULOUT,FMT='('' SLHDD00 = '',E14.8)') SLHDD00
+  WRITE(UNIT=KULOUT,FMT='(&
+   & '' ZSLHDP1 = '',E14.8,'' ZSLHDP3 = '',E14.8)')&
+   & ZSLHDP1,ZSLHDP3
   WRITE(UNIT=KULOUT,FMT='('' ALPHINT = '',E10.4)') ALPHINT
   WRITE(UNIT=KULOUT,FMT='('' GAMMAX0 = '',E10.4)') GAMMAX0
   WRITE(UNIT=KULOUT,FMT='('' SLHDKMAX= '',E10.4)') SLHDKMAX
@@ -1589,6 +1658,7 @@ IF (LSLHD) THEN
   WRITE(UNIT=KULOUT,FMT='('' RDAMPHDS = '',E14.8)') RDAMPHDS
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' LSL_UNLPHY_F = '',L2)') LSL_UNLPHY_F
+WRITE(UNIT=KULOUT,FMT='('' NCOMP_CVGQ = '',I1)') NCOMP_CVGQ
 
 !     ------------------------------------------------------------------
 
@@ -1634,11 +1704,11 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
     ! and computing of SLHDD0 with respect of mesh-size (after Leith(1969))
     IF (LLSTRSG) THEN
       ZLXY=52349.828_JPRB  ! reference mesh-size at the high resolution pole
-      SLHDA =SLHDA0 * ( ZLXY*RSTRET / SLHDP )**(ZSLHDP1+SLHDB*ZSLHDP2)
+      SLHDA =SLHDA0 * ( ZLXY*RSTRET / SLHDP )**(ZSLHDP1)
       SLHDD0=SLHDD00 * ( ZLXY*RSTRET / SLHDP )**(ZSLHDP3)
     ELSE
       ZLXY=52349.828_JPRB  ! reference mesh-size at a location where M=1
-      SLHDA =SLHDA0 * ( ZLXY / SLHDP )**(ZSLHDP1+SLHDB*ZSLHDP2)
+      SLHDA =SLHDA0 * ( ZLXY / SLHDP )**(ZSLHDP1)
       SLHDD0=SLHDD00 *  ( ZLXY / SLHDP )**(ZSLHDP3)
     ENDIF
 
@@ -1647,12 +1717,15 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
     GAMMAX=GAMMAX0*(TSTEP/ZTSTEP)
     GAMMAX=MAX(0.0_JPRB,MIN(1.0_JPRB,GAMMAX))
 
-
   ENDIF
 
 !*       8.2.  spectral HD
 
-  CALL SUHDF(LSLHD)
+  IF (LELAM) THEN
+    CALL SUEHDF(LSLHD)
+  ELSE
+    CALL SUHDF(LSLHD)
+  ENDIF
   LRECALL_SUHDF_IN_CNT4=.FALSE.
 
   IF (LSTRHD) THEN
@@ -1661,10 +1734,23 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
   ENDIF
 
 ENDIF
+!     ------------------------------------------------------------------
+
+!*       9.    INITIALIZE RCORDI... ARRAYS.
+!              ----------------------------
+
+CALL SURCORDI
 
 !     ------------------------------------------------------------------
 
-!*       9.    DISABLE SPONGE IN GLOBAL MODEL
+!*       10.   INITIALIZE RKRF (RAYLEIGH FRICTION).
+!              ------------------------------------
+
+CALL SURFRIC
+
+!     ------------------------------------------------------------------
+
+!*       11.   DISABLE SPONGE IN GLOBAL MODEL
 !              ------------------------------
 
 IF ( .NOT.LELAM ) THEN
@@ -1673,7 +1759,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       10.   SET GFL ATTRIBUTES
+!*       12.   SET GFL ATTRIBUTES
 !              ------------------
 
 ! * Note that in this part the order of the GFL variables is no longer
@@ -1772,12 +1858,23 @@ IF(YG%LACTIVE) THEN
    & LDPC=LLPC,LDCOUPLING=YG_NL%LCOUPLING,CDSLINT=CLSLINT)
 ENDIF
 
+! * CVGQ:
+
+LLAD=YCVGQ%LGP
+CALL SUCSLINT(LL_NOSLHD,LRSPLINE_V,LL_NOVSPLIP,LL_NOHV,LQMV,LQMHV,CLSLINT)
+IF(YCVGQ%LACTIVE) THEN
+  LLPT = LPC_FULL .AND. LMPHYS .AND. YCPF_NL%LPT.AND.LSLAG
+  LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YCPF_NL%LPC
+  CALL SET_GFL_ATTR(YCVGQ,LDADV=LLAD,LDT9=LLT9,LDPHY=LSLPHY,LDPT=LLPT,&
+   & LDPC=LLPC,LDCOUPLING=.FALSE.,CDSLINT=CLSLINT)
+ENDIF
+
 CALL SUCSLINT(LSLHD_TKE,LRSPLINE_V,LL_NOVSPLIP,LL_NOHV,LQMV,LQMHV,CLSLINT)
 IF(YTKE%LACTIVE) THEN
   LLPT = LPC_FULL .AND. LMPHYS .AND. YTKE_NL%LPT.AND.LSLAG
   LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YTKE_NL%LPC
   IF(LAROME) THEN
-    CLSLINTAROME='LAITQM      '
+    CLSLINTAROME=YTKE_NL%CSLINT
   ELSE
     CLSLINTAROME=CLSLINT
   ENDIF
@@ -1823,12 +1920,22 @@ ENDDO
 CALL SUCSLINT(LSLHD_V,LRSPLINE_V,LL_NOVSPLIP,LL_NOHV,LQMV,LQMHV,CLSLINT)
 
 DO JGFL=1,NGFL_EXT
-  LLPT = LPC_FULL .AND. LMPHYS .AND. YEXT_NL(JGFL)%LPT.AND.LSLAG
-  LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YEXT_NL(JGFL)%LPC
-  CALL SET_GFL_ATTR(YEXT(JGFL),LDADV=YEXT_NL(JGFL)%LADV,LDT9=LLT9,&
-   &LDPHY=YEXT_NL(JGFL)%LPHY,LDPT=LLPT,LDPC=LLPC,&
-   &LDCOUPLING=YEXT_NL(JGFL)%LCOUPLING,CDSLINT=CLSLINT)
+  IF(LAROME) THEN
+    CLSLINTAROME=YEXT_NL(1)%CSLINT
+    LLPT = LPC_FULL .AND. LMPHYS .AND. YEXT_NL(1)%LPT.AND.LSLAG
+    LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YEXT_NL(1)%LPC
+    CALL SET_GFL_ATTR(YEXT(JGFL),LDADV=YEXT_NL(1)%LADV,LDT9=LLT9,&
+    &LDPHY=YEXT_NL(1)%LPHY,LDPT=LLPT,LDPC=LLPC,&
+    &LDCOUPLING=YEXT_NL(1)%LCOUPLING,CDSLINT=CLSLINTAROME)
+  ELSE
+    LLPT = LPC_FULL .AND. LMPHYS .AND. YEXT_NL(JGFL)%LPT.AND.LSLAG
+    LLPC = LPC_FULL.AND..NOT.LTWOTL.AND.YEXT_NL(JGFL)%LPC
+    CALL SET_GFL_ATTR(YEXT(JGFL),LDADV=YEXT_NL(JGFL)%LADV,LDT9=LLT9,&
+    &LDPHY=YEXT_NL(JGFL)%LPHY,LDPT=LLPT,LDPC=LLPC,&
+    &LDCOUPLING=YEXT_NL(JGFL)%LCOUPLING,CDSLINT=CLSLINT)
+  ENDIF
 ENDDO
+
 
 ! * Print GFL attributes:
 CALL PRINT_GFL

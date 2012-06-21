@@ -1,0 +1,56 @@
+!     ######spl
+      SUBROUTINE CH_SHOW_CHEM(PCONC)
+!!    #############################
+!!
+!!****  *CH_SHOW_CHEM*
+!!
+!!    PURPOSE
+!!    -------
+!!    print a set of values to the screen
+!!
+!!    METHOD
+!!    ------
+!!    NEQ values will be written to the screen,
+!!    the format will be as follows:
+!!    line 1:     'name1'     value1
+!!      ...
+!!    line NEQ:   'nameNEQ'     valueNEQ
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!    K. Suhre
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!    Original 21/04/95
+!!    01/12/03 (D. Gazen)   change Chemical scheme interface
+!!
+!!    EXTERNAL
+!!    --------
+!!    PCONC: concentration vector to be read
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+USE MODD_CH_M9, ONLY: NEQ, CNAMES
+!!
+!!    EXPLICIT ARGUMENTS
+!!    ------------------
+IMPLICIT NONE
+!REAL, DIMENSION(NEQ), INTENT(IN) :: PCONC ! PCONC: concentration vector
+REAL, DIMENSION(:), INTENT(IN) :: PCONC ! PCONC: concentration vector
+!
+!!    DECLARATION OF LOCAL VARIABLES
+!!    ------------------------------
+INTEGER :: JI
+!
+!!    EXECUTABLE STATEMENTS
+!!    ---------------------
+!
+DO JI = 1, NEQ
+  PRINT '(3A,E20.8)', "'", CNAMES(JI), "' ", PCONC(JI)
+ENDDO
+!
+END SUBROUTINE CH_SHOW_CHEM

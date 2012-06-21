@@ -10,7 +10,7 @@ SUBROUTINE SPNH_CONV_NHVAR(LDMODEL_TO_FILE)
 !   unscaled in file. Modifies spectral buffers:
 !     SPSPD
 !     SPSVD
-!     SPVDAUX (only for d4 + file ---> model conversion)
+!     SPNHX (only for d4 + file ---> model conversion)
 
 ! Interface
 ! ---------
@@ -71,7 +71,7 @@ REAL(KIND=JPRB) :: ZPD    (NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZPDL   (NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZPDM   (NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZVD    (NGPTOT,NFLEVG)
-REAL(KIND=JPRB) :: ZVDAUX (NGPTOT,NFLEVG)
+REAL(KIND=JPRB) :: ZNHX   (NGPTOT,NFLEVG)
 
 REAL(KIND=JPRB) :: ZSP    (NGPTOT)
 REAL(KIND=JPRB) :: ZSPL   (NGPTOT)
@@ -148,7 +148,7 @@ CALL GNH_CONV_NHVAR( &
  & LDMODEL_TO_FILE, &
  & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM, &
  & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG, &
- & ZVDAUX &
+ & ZNHX &
  &)
 
 !------------------------------------------------------------------------------
@@ -157,9 +157,9 @@ CALL GNH_CONV_NHVAR( &
 !     ------------------------------------------
 
 IF (LELAM) THEN
-  CALL ETRANSDIR_NHCONV(LDMODEL_TO_FILE,ZPD,ZVD,ZVDAUX)
+  CALL ETRANSDIR_NHCONV(LDMODEL_TO_FILE,ZPD,ZVD,ZNHX)
 ELSE
-  CALL TRANSDIR_NHCONV(LDMODEL_TO_FILE,ZPD,ZVD,ZVDAUX)
+  CALL TRANSDIR_NHCONV(LDMODEL_TO_FILE,ZPD,ZVD,ZNHX)
 ENDIF
 
 !------------------------------------------------------------------------------

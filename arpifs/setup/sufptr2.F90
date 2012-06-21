@@ -1,33 +1,5 @@
 SUBROUTINE SUFPTR2
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARFPOS  , ONLY : JPOSPHY
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
-USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
- & GFP_RDST ,GFP_ST   ,GFP_SD   ,GFP_SSW  ,GFP_HV   ,GFP_FSSW , &
- & GFP_PADOU,GFP_PADOV,GFP_X2T  ,GFP_XX2T ,GFP_XN2T ,GFP_PSRHU, &
- & GFP_X10U ,GFP_X10V ,GFP_XGUST,GFP_XUGST,GFP_XVGST,GFP_X10FF, &
- & GFP_X2RH ,GFP_XX2HU,GFP_XN2HU,GFP_IDZ0 ,GFP_ITZ0 ,GFP_GFIS , &
- & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,GFP_O3A  , &
- & GFP_O3B  ,GFP_O3C  ,GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES , &
- & TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS ,TFP_PT1B, TFP_HT1B , &
- & TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   , &
- & TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST , &
- & TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,TFP_UJET , &
- & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
-USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
- & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,CFPFMT   , &
- & NFPCAPE  ,NFPLAKE  
-USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
-USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR
-USE YOMPHY   , ONLY : LMPHYS
-USE YOEPHY   , ONLY : LEPHYS
-
-#ifdef DOC
-
 !**** *SUFPTR2*  - POST-PROCESSING SETUP POINTERS OF BUFFER #2 -
 
 !     PURPOSE.
@@ -81,14 +53,43 @@ USE YOEPHY   , ONLY : LEPHYS
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! S. Ivatek-Sahdan : 04-11-30 pre29 dbg lsm not needed for O3 and aeros in e923
+!     R. El Khatib : 09-May-2003 preparatory fields for SURFEX
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE PARFPOS  , ONLY : JPOSPHY
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
+USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
+ & GFP_RDST ,GFP_ST   ,GFP_SD   ,GFP_SSW  ,GFP_HV   ,GFP_FSSW , &
+ & GFP_PADOU,GFP_PADOV,GFP_X2T  ,GFP_XX2T ,GFP_XN2T ,GFP_PSRHU, &
+ & GFP_X10U ,GFP_X10V ,GFP_XGUST,GFP_XUGST,GFP_XVGST,GFP_X10FF, &
+ & GFP_X2RH ,GFP_XX2HU,GFP_XN2HU,GFP_IDZ0 ,GFP_ITZ0 ,GFP_GFIS , &
+ & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,GFP_O3A  , &
+ & GFP_O3B  ,GFP_O3C  ,GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES , &
+ & GFP_DST  ,GFP_ARG  ,GFP_SAB  ,GFP_D2   ,GFP_DSW  ,GFP_FDSW , &
+ & GFP_SST  ,GFP_LAN  ,&
+ & TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS ,TFP_PT1B, TFP_HT1B , &
+ & TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   , &
+ & TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST , &
+ & TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,TFP_UJET , &
+ & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
+USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
+ & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,CFPFMT   ,NFPMASK , &
+ & NFPCAPE  ,NFPLAKE  ,NFPSURFEX
+USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
+USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR   ,NFP2SX1  ,MFP2SX1  ,CFP2SX1
+USE YOMPHY   , ONLY : LMPHYS
+USE YOEPHY   , ONLY : LEPHYS
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JFLD, IPTR
 
 INTEGER(KIND=JPIM) :: IFPVT0(JPOSPHY) ! temporary list of auxilary fields codes
+INTEGER(KIND=JPIM) :: IFP2SX1(JPOSPHY) ! temporary fields pointers for SURFEX
 
 LOGICAL :: LLDYPP ! Surface-dependent vertical post-processing is expected
 LOGICAL :: LLTS   ! Physical surface temperature requested
@@ -99,6 +100,9 @@ LOGICAL :: LLORO  ! Interpolated orography requested for physical fields
 LOGICAL :: LLPBL  ! Recomputation of PBL fields
 LOGICAL :: LLCAPE ! Computation of cape
 LOGICAL :: LLDY2D ! any dynamical surface-dependant 2D-fields
+LOGICAL :: LLFPSX1! Fullpos to Surfex fields
+
+CHARACTER(LEN=8) :: CLFP2SX1(JPOSPHY) ! temporary fields names for SURFEX
 
 CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -177,17 +181,26 @@ ELSE
   LLDYPP = .FALSE.
 ENDIF
 
+LLFPSX1=(NFPSURFEX==1)
+
 !*       2.  COMPUTE POINTERS, DESCRIPTORS & AND RESULTING DIMENSION
 !            -------------------------------------------------------
 
 IPTR=0
+NFP2SX1=0
 
 !        2.1 Orography
 
 ! Interpolated orography needed for surface-dependent vertical post-processing
+! Or for Surfex if no climatology dataset present:
 IF (LLDYPP) THEN
   CALL SET_NEXT(GFP_SFIS%ICOD)
+ELSEIF (LLFPSX1 .AND. NFPCLI==0) THEN
+  CALL SET_NEXT(GFP_SFIS%ICOD,'PHIS')
 ENDIF
+! Output orography put as well in auxilary buffer for Surfex
+! : makes an easy redirection
+IF (LLFPSX1 .AND. NFPCLI /= 0) CALL SET_NEXT(GFP_GFIS%ICOD,'PHIS')
 
 !        2.2 Surface physical fields
 
@@ -229,9 +242,18 @@ IF (LMPHYS.OR.LEPHYS) THEN
 !        2.2.1 Pronostic fields
 
 ! Interpolated surface temperature is needed for surface-dependent 
-! vertical interpolations and lake option
+! vertical interpolations or a lake option
   IF (LLDYPP.OR.(NFPLAKE == -1)) THEN
     CALL SET_NEXT(GFP_RDST%ICOD)
+!   Supplementary fields if 2 masks:
+    IF (NFPMASK >=2 ) THEN
+      CALL SET_NEXT(GFP_LAN%ICOD)
+    ENDIF
+  ENDIF
+
+! SST :
+  IF (((LLDYPP .OR. NFPLAKE==-1) .AND. NFPMASK >=2) .OR. LLFPSX1) THEN
+    CALL SET_NEXT(GFP_SST%ICOD,'SST')
   ENDIF
 
 ! Cls temperature needed for XFU extreme temperatures and sometimes CAPE
@@ -251,7 +273,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
   LLRHCLS=(LLCAPE.AND.NFPCAPE==4)
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
-      IF (CFPXFU(JFLD)==GFP_XX2HU%CLNAME.OR.CFPXFU(JFLD)==GFP_XN2HU%CLNAME) THEN
+      IF (CFPXFU(JFLD)==GFP_XX2HU%CLNAME.OR. &
+       & CFPXFU(JFLD)==GFP_XN2HU%CLNAME) THEN
         LLRHCLS=.TRUE.
       ENDIF
     ENDDO
@@ -261,8 +284,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
   ENDIF
 
 ! Output surface temperature is needed for surface-dependent 
-! vertical interpolations
-  LLTS=LLDYPP.OR.LLTCLS
+! vertical interpolations, Ts in the PBL and Surfex :
+  LLTS=LLDYPP.OR.LLTCLS.OR.LLFPSX1
 ! Output surface temperature is needed for several surface fields :
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
 !   Surface temperature needed for snow depth correction
@@ -281,7 +304,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
     ENDDO
   ENDIF
   IF (LLTS) THEN
-    CALL SET_NEXT(GFP_ST%ICOD)
+    CALL SET_NEXT(GFP_ST%ICOD,'TG1')
   ENDIF
 
 ! Interpolated orography may be needed for surface temperature :
@@ -339,20 +362,24 @@ IF (LMPHYS.OR.LEPHYS) THEN
     CALL SET_NEXT(GFP_PSRHU%ICOD)
   ENDIF
 
+! Advanced PBL post-processing or Surfex :
+  IF (LLPBL .OR. LLFPSX1) THEN
+!   Model snow depth :
+    CALL SET_NEXT(GFP_SD%ICOD,'SNOW')
+!   Model surface water content :
+    CALL SET_NEXT(GFP_SSW%ICOD,'WG1')
+!   surface frost :
+    CALL SET_NEXT(GFP_FSSW%ICOD,'WGI1')
+  ENDIF
+
 ! Advanced PBL post-processing for U,V,T,Q & HU :
   IF (LLPBL) THEN
-!   Model snow depth :
-    CALL SET_NEXT(GFP_SD%ICOD)
-!   Model surface water content :
-    CALL SET_NEXT(GFP_SSW%ICOD)
 !   Interpolated dynamic surface roughness length :
     CALL SET_NEXT(GFP_IDZ0%ICOD)
 !   Resistance to evapotranspiration : 
     CALL SET_NEXT(GFP_HV%ICOD)
 !   Interpolated thermal surface roughness length :
     CALL SET_NEXT(GFP_ITZ0%ICOD)
-!   surface frost
-    CALL SET_NEXT(GFP_FSSW%ICOD)
   ENDIF
   DO JFLD=1,NFP2DF
     IF (CFP2DF(JFLD)==TFP_TX%CLNAME) THEN
@@ -378,10 +405,20 @@ IF (LMPHYS.OR.LEPHYS) THEN
   DO JFLD=1,NFP2DF
     IF (CFP2DF(JFLD)==TFP_HUN%CLNAME) THEN
 !     Increment to mini temperature :
-      CALL SET_NEXT(GFP_INCHN%ICOD) 
+      CALL SET_NEXT(GFP_INCHN%ICOD)
       EXIT
     ENDIF
   ENDDO
+
+! Other preparatory fields for Surfex :
+  IF (LLFPSX1) THEN
+    CALL SET_NEXT(GFP_DST%ICOD,'TG2')
+    CALL SET_NEXT(GFP_ARG%ICOD,'CLAY')
+    CALL SET_NEXT(GFP_SAB%ICOD,'SAND')
+    CALL SET_NEXT(GFP_D2%ICOD,'D2')
+    CALL SET_NEXT(GFP_DSW%ICOD,'WG2')
+    CALL SET_NEXT(GFP_FDSW%ICOD,'WGI2')
+  ENDIF
 
 ENDIF
 
@@ -391,13 +428,26 @@ IF (LALLOPR) THEN
   WRITE(NULOUT,CLFMT) 'MFPVT0   ',SIZE(MFPVT0),SHAPE(MFPVT0)
 ENDIF
 MFPVT0(1:NFPVT0)=IFPVT0(1:NFPVT0)
+IF (LLFPSX1) THEN
+  ALLOCATE(MFP2SX1(NFP2SX1))
+  ALLOCATE(CFP2SX1(NFP2SX1))
+  IF (LALLOPR) THEN
+    WRITE(NULOUT,CLFMT) 'MFP2SX1',SIZE(MFP2SX1),SHAPE(MFP2SX1)
+    WRITE(NULOUT,CLFMT) 'CFP2SX1',SIZE(CFP2SX1),SHAPE(CFP2SX1)
+  ENDIF
+  DO JFLD=1,NFP2SX1
+    MFP2SX1(JFLD)=IFP2SX1(JFLD)
+    CFP2SX1(JFLD)=CLFP2SX1(JFLD)
+  ENDDO
+ENDIF
 
 !*       3.  PRINT OUT FINAL VALUES
 !            ----------------------
 
 IF (LTRACEFP) THEN
   WRITE(NULOUT,'(/,'' MODULE PTRFPB2 '')')
-  WRITE(UNIT=NULOUT,FMT='('' NFPVT0 = '',I2)') NFPVT0
+  WRITE(UNIT=NULOUT,FMT='('' NFPVT0 = '',I2,'' NFP2SX1 = '',I2)') NFPVT0, &
+   & NFP2SX1
   IF (NFPVT0 > 0) THEN
     IF (LARPEGEF) THEN
       WRITE(NULOUT,FMT='(''(MAFPTR GFP_PHYDS%CLNAME)'')')
@@ -409,6 +459,11 @@ IF (LTRACEFP) THEN
        & (MAFPTR(MFPVT0(JFLD)),GFP_PHYDS(MFPVT0(JFLD))%IGRIB, JFLD=1,NFPVT0)   
     ENDIF
   ENDIF
+  IF (NFP2SX1 > 0) THEN
+    WRITE(UNIT=NULOUT,FMT='(''FULLPOS VS SURFEX CORRESPONDENCE'')')
+    WRITE(UNIT=NULOUT,FMT='(6('' ('',A,'' = '',A,'')''))') &
+     & (GFP_PHYDS(MFPVT0(MFP2SX1(JFLD)))%CLNAME,CFP2SX1(JFLD),JFLD=1,NFP2SX1)
+  ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUFPTR2',1,ZHOOK_HANDLE)
@@ -417,15 +472,21 @@ IF (LHOOK) CALL DR_HOOK('SUFPTR2',1,ZHOOK_HANDLE)
 
 CONTAINS
 
-SUBROUTINE SET_NEXT(KCOD)
+SUBROUTINE SET_NEXT(KCOD,CD)
 
-INTEGER(KIND=JPIM), INTENT(IN)    :: KCOD
+INTEGER(KIND=JPIM), INTENT(IN) :: KCOD
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: CD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUFPTR2:SET_NEXT',0,ZHOOK_HANDLE)
 IPTR=IPTR+1
 IFPVT0(IPTR)=KCOD
 MAFPTR(KCOD)=IPTR
+IF (LLFPSX1 .AND. PRESENT(CD)) THEN
+  NFP2SX1=NFP2SX1+1
+  CLFP2SX1(NFP2SX1)=CD
+  IFP2SX1(NFP2SX1)=IPTR
+ENDIF
 IF (LHOOK) CALL DR_HOOK('SUFPTR2:SET_NEXT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SET_NEXT

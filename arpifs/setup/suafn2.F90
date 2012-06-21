@@ -1,7 +1,5 @@
 SUBROUTINE SUAFN2
 
-#ifdef DOC
-
 !**** *SUAFN2*  - INITIALIZE ARPEGE FIELD DESCRIPTORS : 
 !                 CONCATENATE INDIVIDUAL TYPES INTO A SINGLE TYPE ARRAY
 
@@ -59,7 +57,7 @@ SUBROUTINE SUAFN2
 !        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
 !        R. El Khatib : 01-08-04 Montgomery potential on theta surfaces only
 !        R. El Khatib : 01-08-07 Pruning options
-!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 02-21-20 Fpos B-level distribution + remove IO scheme
 !        F. Vana      : 02-07-03 Virtual potential temperature
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
 !        D. Dent      : 02-05-15 Extend extra field options
@@ -70,8 +68,8 @@ SUBROUTINE SUAFN2
 !        Y.Bouteloup  : 04-03-26 Introduction of MTS radiance
 !        A. Untch     : 05-03-15 Aerosols (ECMWF)
 !        G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
+!        R. El Ouaraini: 05-07-28 Adding fields for the monitoring of update frequency of the coupling files for Aladin
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -121,6 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  'S' = pp. on eta    levels in the horizontal model geometry 
 
 IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
+
 Z0=0.0_JPRB
 
 IF (LNHDYN) THEN
@@ -185,6 +184,11 @@ CALL CTRL_TFP(TFP_DIV, I,'ZE ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_SP,  I,'BVT',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_LNSP,I,'BVT',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_MSL, I,'ZE ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_CUF1,I,'ZE ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_CUF2,I,'ZE ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_CUF3,I,'ZE ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_CUF4,I,'ZE ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_CUF5,I,'ZE ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_FIS, I,'ZE ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_WWS, I,CLWS ,LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_PJET,I,'BVT',LLSF,TFP_DYNDS,IMAX)
@@ -505,7 +509,7 @@ ELSEIF (I > IMAX) THEN
   CALL ABOR1('SUAFN2 : GFP_PHYDS TOO SMALL !')
 ELSE
   DO JJ=I+1,IMAX
-    GFP_PHYDS(JJ)=GFP_SU(-9999,99,-9,0,0,.TRUE.,.FALSE.,.TRUE.,' ',' ')
+    GFP_PHYDS(JJ)=GFP_SU(-9999,99,-9,0,0,1,.FALSE.,.TRUE.,' ',' ')
   ENDDO
   DO WHILE (I < IMAX)
     CALL CTRL_GFP(I,IMAX,GFP_PHYDS(I+1),GFP_PHYDS)

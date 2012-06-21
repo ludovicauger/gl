@@ -39,7 +39,7 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_WATFLUX_n,       ONLY : XCOVER, LCOVER, XZS
 USE MODD_WATFLUX_GRID_n,  ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
 !
-USE MODI_GET_SURF_DIM_n
+USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD
 !
 IMPLICIT NONE
@@ -76,7 +76,7 @@ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 !*    4.      Number of points and packing
 !             ----------------------------
 !
-CALL GET_SURF_DIM_n('WATER ',NDIM)
+CALL GET_SURF_SIZE_n('WATER ',NDIM)
 !
 ALLOCATE(LCOVER     (JPCOVER))
 ALLOCATE(XCOVER     (NDIM,JPCOVER))
@@ -90,6 +90,8 @@ CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
               LCOVER, XCOVER, XZS,                   &
               XLAT, XLON, XMESH_SIZE                 )
 !
+!-------------------------------------------------------------------------------
+CALL WRITE_COVER_TEX_WATER
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE PGD_WATFLUX

@@ -21,6 +21,7 @@
 !!    Original 01/02/00
 !!    C. Mari  30/10/00 call to MODD_TYPE_EFUTIL
 !!    D. Gazen 01/12/03 change emissions handling for surf. externalization
+!!    P. Tulet 01/05/05 aerosols primary emission
 !!
 !!    EXTERNAL
 !!    --------
@@ -29,7 +30,7 @@ USE MODI_CH_OPEN_INPUTB
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 USE MODD_TYPE_EFUTIL
-USE MODD_SV_n,           ONLY: NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND
+USE MODD_SV_n,           ONLY: NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND,NSV_AERBEG, NSV_AEREND
 !------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -67,7 +68,12 @@ IF (KVERB >= 6) THEN
 END IF
 !
 ! CNAMES points on chemical variables name
+IF (NSV_AEREND > 0) THEN
+CNAMES => CSV(NSV_CHSBEG:NSV_AEREND)
+ELSE
 CNAMES => CSV(NSV_CHSBEG:NSV_CHSEND)
+END IF
+
 !
 ! Namelist is opened and the agregation eq. are reached
 !

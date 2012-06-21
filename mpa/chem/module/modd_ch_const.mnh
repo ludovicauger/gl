@@ -5,8 +5,7 @@
 !!
 !!    PURPOSE
 !!    -------
-!  This module is for Mesonh  only. If  anthropogenic emission will move to the surface scheme then this routine have to
-! be rename in modd_ch_surfconst (to keep xconversion factor) 
+!     
 !   
 !
 !!
@@ -36,5 +35,7 @@ REAL, SAVE, DIMENSION(:), ALLOCATABLE :: XSREALREACTVAL ! final chemical
                                                         ! with biologie
 REAL, SAVE, DIMENSION(:,:), ALLOCATABLE :: XSREALHENRYVAL ! chemical Henry
                                                           ! constant value
+REAL, SAVE                            :: XCONVERSION ! emission unit 
+                                                     ! conversion factor
 !
 END MODULE MODD_CH_CONST

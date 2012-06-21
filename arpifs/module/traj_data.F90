@@ -24,6 +24,8 @@ SAVE
 PUBLIC
 
 LOGICAL :: LTRAJHR              ! Use interpolated trajectory
+LOGICAL :: LTRAJHR_ALTI         ! Use interpolated trajectory (upper air flds)
+LOGICAL :: LTRAJHR_SURF         ! Use interpolated trajectory (surface flds)
 LOGICAL :: LTRAJGP              ! Store trajectory in grid-point space
 LOGICAL :: LTRAJSAVE = .false.  ! Saving trajectory
 LOGICAL :: LTRAJSLAG = .false.  ! Semi-Lagrangian trajectory is used

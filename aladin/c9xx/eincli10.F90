@@ -12,7 +12,8 @@ USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YEMGEO   , ONLY : ERPK     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
  & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
- & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
+ & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP     ,&
+ & LMRT
 USE YOMOP    , ONLY : NCADFORM
 USE YOMCST   , ONLY : RDAY     ,RG       ,RTT
 USE YOMPHY1  , ONLY : TMERGL
@@ -209,6 +210,7 @@ IF(NCADFORM == 0) THEN
   ZSINLA(18) = EYWN
 ELSE
   ZSINLA(1)  = -1.0_JPRB
+  IF (LMRT) ZSINLA(1)  = ZSINLA(1) - 1.0_JPRB ! Mercator Rot/Tilted = -2
   ZSINLA(2)  = ERPK
   ZSINLA(3)  = ELON0
   ZSINLA(4)  = ELAT0

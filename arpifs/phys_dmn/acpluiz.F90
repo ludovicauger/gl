@@ -4,7 +4,7 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
  ! - INPUT -
  & PT, PQ, PQL, PQI, PQR,&
  & PDELP, PAPRSF, PCP, PR,&
- & PNEB, PNEBS, PQCS, PAPHI,&
+ & PNEB, PNEBS, PQCS, PAPHI, PVETAF, PTS, PNEIJ, PITM,&
  ! - OUTPUT -
  & PFCSQL, PFCSQN, PFPLSL, PFPLSN,&
  & PFHMLTS, PFHEVPP, PFPEVPP, PFPFPL, PFPFPN, PFADVP )  
@@ -65,6 +65,20 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 ! PAPHI      : GEOPOTENTIEL SUR DEMI-NIVEAUX.
 !            : GEOPOTENTIAL ON HALF-LEVELS.
 
+! - 1D (1:KLEV) .
+                                                                                
+! PVETAF     : COORDONNEE VERTICALE ETA.
+!            : VERTICAL COORDINATE ETA.
+                                                                                
+! - 1D (1:KLON) .
+                                                                                
+! PTS        : TEMPERATURE DE SURFACE.
+!            : SURFACE TEMPERATURE.
+! PNEIJ      : PROPORTION DE LA MAILLE RECOUVERTE DE NEIGE.
+!            : SNOW FRACTION.
+! PITM       : INDICE TERRE/MER.
+!            : LAND/SEA MASK.
+                                                                                
 !-----------------------------------------------------------------------
 
 ! -   ARGUMENTS EN SORTIE.
@@ -101,6 +115,9 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 
 !     Modifications.
 !     --------------
+!         05-05, F.Bouyssel : Introduction of vertical coordinate eta
+!         05-07, F.Bouyssel : New arguments from aplpar to acmicro
+!         05-11, F.Bouyssel : Remove ZAUTO,ZQCMIC,ZQPMIC
 
 !-----------------------------------------------------------------------
 
@@ -132,6 +149,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB   (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBS  (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCS   (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI  (KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF (KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS    (KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ  (KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM   (KLON) 
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQL (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQN (KLON,0:KLEV)
@@ -144,9 +165,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPL (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPN (KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFADVP (KLON,0:KLEV) 
 
-REAL(KIND=JPRB) :: ZQCMIC(KLON,KLEV)
-REAL(KIND=JPRB) :: ZQPMIC(KLON,KLEV)
-REAL(KIND=JPRB) :: ZAUTO (KLON,KLEV)
 REAL(KIND=JPRB) :: ZAUTOL(KLON,KLEV)
 REAL(KIND=JPRB) :: ZAUTOI(KLON,KLEV)
 
@@ -192,16 +210,8 @@ ENDDO
 ! - - - - - - - -
 
 CALL ACMICRO ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-             & PNEBS, PT, PQCS,&
+             & PNEBS, PT, PQCS, PVETAF, PTS, PNEIJ, PITM,&
              & ZAUTOL, ZAUTOI )
-
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZAUTO (JLON,JLEV) = ZAUTOL(JLON,JLEV) + ZAUTOI(JLON,JLEV)
-    ZQCMIC(JLON,JLEV) = PQCS  (JLON,JLEV) - ZAUTO(JLON,JLEV) * TSPHY
-    ZQPMIC(JLON,JLEV) = PQR   (JLON,JLEV) + ZAUTO(JLON,JLEV) * TSPHY
-  ENDDO
-ENDDO
 
 ! - - - - - - - - - - - - - - - - - - -
 ! FALLING OF PRECIPITATING PARTICLES,
@@ -209,8 +219,8 @@ ENDDO
 ! - - - - - - - - - - - - - - - - - - -
 
 CALL ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-             &PT, PQ, ZQCMIC, ZAUTOL, ZAUTOI,&
-             &PQR, ZQPMIC, PNEB,&
+             &PT, PQ, PQCS, ZAUTOL, ZAUTOI,&
+             &PQR, PNEB,&
              &PCP, PR, PAPHI, PAPRSF, PDELP,&
              &PFPLSL , PFPLSN,&
              &PFHMLTS, PFHEVPP, PFPEVPP, PFPFPL, PFPFPN, PFADVP )

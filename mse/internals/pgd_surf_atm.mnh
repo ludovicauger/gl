@@ -34,17 +34,19 @@
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_PGD_GRID,       ONLY : LLATLONMASK
+USE MODD_PGD_GRID,        ONLY : LLATLONMASK
 USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR, NGRID_PAR
-USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN, &
-                                XSEA, XWATER,                 &
-                                NDIM_NATURE, NDIM_SEA,        &
-                                NDIM_TOWN,NDIM_WATER
+USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN,   &
+                                 XSEA, XWATER,                   &
+                                 NDIM_NATURE, NDIM_SEA,          &
+                                 NDIM_TOWN,NDIM_WATER, LECOCLIMAP
 USE MODD_CH_SURF_n,       ONLY : LCH_EMIS, LRW_CH_EMIS
 !
 USE MODI_PGD_GRID
+USE MODI_PGD_GRID_IO_INIT
 USE MODI_LATLONMASK
 USE MODI_READ_PGD_SCHEMES
+USE MODI_PGD_FRAC
 USE MODI_PGD_COVER
 USE MODI_PGD_OROGRAPHY
 USE MODI_PGD_NATURE
@@ -89,8 +91,16 @@ CALL WRITE_COVER_TEX_COVER
 !*    2.      Initialisation of output grid and schemes
 !             -----------------------------------------
 !
+!*    2.1     Grid
 CALL PGD_GRID        (HPROGRAM,HFILE,HFILETYPE,OGRID,CGRID,NGRID_PAR,XGRID_PAR)
+! 
+!*    2.2     Additional actions for I/O
+CALL PGD_GRID_IO_INIT(HPROGRAM)
+!
+!*    2.3     mask to limit the number of input data to read
 CALL LATLONMASK      (CGRID,NGRID_PAR,XGRID_PAR,LLATLONMASK)
+!
+!*    2.4     surface schemes
 CALL READ_PGD_SCHEMES(HPROGRAM,CNATURE,CSEA,CTOWN,CWATER)
 !
 !-------------------------------------------------------------------------------
@@ -98,7 +108,8 @@ CALL READ_PGD_SCHEMES(HPROGRAM,CNATURE,CSEA,CTOWN,CWATER)
 !*    3.      surface cover
 !             -------------
 !
-CALL PGD_COVER(HPROGRAM)
+CALL PGD_FRAC(HPROGRAM,LECOCLIMAP)
+IF (LECOCLIMAP) CALL PGD_COVER(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
@@ -113,14 +124,14 @@ CALL PGD_OROGRAPHY(HPROGRAM,XSEA,XWATER,HFILE,HFILETYPE,OZS)
 !             ------------------------------------
 !
 IF (NDIM_NATURE>0) &                                
-CALL PGD_NATURE(HPROGRAM)
+CALL PGD_NATURE(HPROGRAM,LECOCLIMAP)
 !_______________________________________________________________________________
 !
 !*    6.      Additionnal fields for town scheme
 !             ----------------------------------
 !
 IF (NDIM_TOWN>0) &                                
-CALL PGD_TOWN(HPROGRAM)
+CALL PGD_TOWN(HPROGRAM,LECOCLIMAP)
 !_______________________________________________________________________________
 !
 !*    7.      Additionnal fields for inland water scheme

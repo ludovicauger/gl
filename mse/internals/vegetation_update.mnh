@@ -1,6 +1,6 @@
 !     ######spl
     SUBROUTINE VEGETATION_UPDATE(HPROGRAM,PTSTEP,TTIME,PCOVER,      &
-                     HISBA,                                         &
+                     HISBA,OECOCLIMAP, HPHOTO,                      &
                      PLAI,PVEG,PZ0,                                 &
                      PALBNIR,PALBVIS,PALBUV,PEMIS,                  &
                      PRSMIN,PGAMMA,PWRMAX_CF,                       &
@@ -49,6 +49,7 @@
 !!    -------------
 !!      Original    01/03/03 
 !!
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -57,6 +58,7 @@
 USE MODD_TYPE_DATE_SURF
 !
 USE MODI_CONVERT_COVER_ISBA
+USE MODI_INIT_FROM_DATA_ISBA_n
 USE MODI_SUBSCALE_Z0EFF
 USE MODI_ALBEDO
 !
@@ -70,6 +72,8 @@ REAL,                 INTENT(IN)    :: PTSTEP  ! time step
 TYPE(DATE_TIME),      INTENT(IN)    :: TTIME   ! UTC time
 REAL,   DIMENSION(:,:), INTENT(IN)  :: PCOVER  ! cover types
 CHARACTER(LEN=*),     INTENT(IN)    :: HISBA   ! type of soil (Force-Restore OR Diffusion)
+CHARACTER(LEN=*),     INTENT(IN)    :: HPHOTO  ! type of photosynthesis
+LOGICAL,              INTENT(IN)    :: OECOCLIMAP ! T if ecoclimap is used
 !
 REAL,   DIMENSION(:,:), INTENT(INOUT) :: PLAI    ! leaf area index (LAI) 
 REAL,   DIMENSION(:,:), INTENT(INOUT) :: PVEG    ! vegetation fraction
@@ -147,16 +151,29 @@ IDECADE = 3 * ( TTIME%TDATE%MONTH - 1 ) + MIN(TTIME%TDATE%DAY-1,29) / 10 + 1
 !* new decade?
   IF ( MOD(TTIME%TDATE%DAY,10)==1 .AND. TTIME%TIME - PTSTEP < 0.) THEN
 !* time varying parameters
-    CALL CONVERT_COVER_ISBA(HISBA,IDECADE,PCOVER,          &
-                       PVEG,                               &
-                       PLAI,PRSMIN,PGAMMA,PWRMAX_CF,       &
-                       PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,         &
-                       PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG, &
-                       PEMIS,                              &
-                       PVEGTYPE,PROOTFRAC,                 &
-                       PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,   &
-                       PDMAX,PF2I,OSTRESS,PH_TREE, PRE25,  &
-                       PCE_NITRO, PCF_NITRO, PCNA_NITRO    )
+    IF (OECOCLIMAP) THEN
+      CALL CONVERT_COVER_ISBA(HISBA,IDECADE,PCOVER,HPHOTO,   &
+                         PVEG,                               &
+                         PLAI,PRSMIN,PGAMMA,PWRMAX_CF,       &
+                         PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,         &
+                         PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG, &
+                         PEMIS,                              &
+                         PVEGTYPE,PROOTFRAC,                 &
+                         PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,   &
+                         PDMAX,PF2I,OSTRESS,PH_TREE, PRE25,  &
+                         PCE_NITRO, PCF_NITRO, PCNA_NITRO    )
+    ELSE
+      CALL INIT_FROM_DATA_ISBA_n(IDECADE,HPHOTO,             &
+                         PVEG,                               &
+                         PLAI,PRSMIN,PGAMMA,PWRMAX_CF,       &
+                         PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,         &
+                         PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG, &
+                         PEMIS,                              &
+                         PVEGTYPE,PROOTFRAC,                 &
+                         PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,   &
+                         PDMAX,PF2I,OSTRESS,PH_TREE, PRE25,  &
+                         PCE_NITRO, PCF_NITRO, PCNA_NITRO    )
+    END IF
 !* albedo
     CALL ALBEDO(HALBEDO,                                   &
                 PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,   &

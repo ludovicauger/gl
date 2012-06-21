@@ -40,13 +40,31 @@ CHARACTER (LEN=2),SAVE :: CSTORAGE_TYPE ! storage type for the informations
                                  ! 'MT' if they are taken at two instants in
                                  ! succession; 'PG' for PGD files informations )
 !
+CHARACTER(LEN=6),SAVE  :: CMODE            ! Configuration in which the surface is used
+                                           ! 'RUN' (NCONF=01), 'PRE' (NCONF=927)
 ! dimensions for MNH files 
 INTEGER                              :: NIU,NJU
 INTEGER                              :: NIB,NJB,NIE,NJE
 ! dimensions of E zone
 INTEGER                              :: NEXTI, NEXTJ
 ! full dimension for 1 proc  
-INTEGER                              :: NGPTOTMX
+INTEGER                              :: NGPTOT
+INTEGER                              :: NGPTOTMX ! max full lenght for 1 proc
+!
+! number of the procs
+INTEGER                              :: NPROC
+! number of the actual proc
+INTEGER                              :: MYPROC
+! liste of NGPTOT of each proc (usefull for writting)
+INTEGER, DIMENSION(:), ALLOCATABLE                 :: NGPTOTLS
+! liste of adress correspondance for each proc (usefull for writting)
+INTEGER, DIMENSION(:), ALLOCATABLE                 :: NPRCIDS
+! tag of proc (usefull for writting)
+INTEGER                              :: NTAG
+INTEGER                              :: NOFFSET     ! end of previous proc block 
+!
+! number of the actual proc
+INTEGER                              :: MYPROC
 !
 ! meso-NH version
 INTEGER                              :: NMASDEV

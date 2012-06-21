@@ -81,6 +81,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        E. Bazile : 2004-06-30 (inroduces XKLM).
 !        R. Brozkova : 2004-11 modifs for Xue-Randall cloud. scheme
 !        P. Marquet & F.Bouyssel : 2004-08-18 (Lopez)
+!        F.Bouyssel : 2005-07-18 (new defaults and new parameters for Lopez)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -114,7 +115,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & ARSC1    ,ARSB2    ,ACBRPHIM ,ALMAVE   ,RICRET   ,STTBMIN  ,&
  & AGREKE   ,RDTFAC   ,RAUTEFS  ,RNINTR   ,RNINTS   ,RQLCR    ,&
  & RQICRMAX ,RQICRMIN ,RACCEF   ,RRIMEF   ,RHCRIT1  ,RHCRIT2  ,&
- & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD
+ & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD  ,&
+ & RQICRT1  ,RQICRT2  ,RQICRSN  ,RQCRNS   ,RFACNSM
 
 IMPLICIT NONE
 
@@ -245,7 +247,7 @@ RNEGAT = -7.E-05_JPRB
 RNLCURV = 7.E+04_JPRB
 
 IF ( LCONDWT.AND.LPROCLD ) THEN
-  RDTFAC=0.3_JPRB
+  RDTFAC=0.5_JPRB
 ELSE
   RDTFAC=1.0_JPRB
 ENDIF
@@ -258,17 +260,22 @@ RAUTEFS=1.E-03_JPRB
 RAUTSBET=0.025_JPRB
 RNINTR=8.E+06_JPRB
 RNINTS=2.E+06_JPRB
-RQLCR=2.2E-04_JPRB
-RQICRMAX=1.2E-04_JPRB
-RQICRMIN=1.4E-05_JPRB
+RQLCR=3.E-04_JPRB
+RQICRMAX=0.3E-04_JPRB
+RQICRMIN=0.1E-06_JPRB
+RQICRT1=-80._JPRB
+RQICRT2=0._JPRB
+RQICRSN=0.5_JPRB
+RQCRNS=0.03_JPRB
 RACCEF=0.02_JPRB
 RRIMEF=0.02_JPRB
-RHCRIT1=0.40_JPRB
-RHCRIT2=0.99_JPRB
-RETAMIN=0.6_JPRB
+RHCRIT1=0.5_JPRB
+RHCRIT2=0.91_JPRB
+RETAMIN=0.4_JPRB
+RFACNSM=0.1_JPRB
 TFVR=5.0_JPRB
 TFVS=0.9_JPRB
-GRHCMOD=0.875_JPRB
+GRHCMOD=0.3_JPRB
 
 !     - - - - - - - -
 !     For TKE scheme :
@@ -282,7 +289,7 @@ ALD=1.4_JPRB
 ALPHAE=1.0_JPRB
 ALPHAT=1.0_JPRB
 ECTMIN=1.E-10_JPRB
-!
+
 UCWSTAR=1.0_JPRB/3._JPRB
 UDECT=5._JPRB
 USHEARM=1.E-04_JPRB
@@ -295,7 +302,7 @@ ARSB2=3._JPRB*ARSCH*ARSC1/2.0_JPRB
 ACBRPHIM=2.2_JPRB
 ALMAVE=50._JPRB
 RICRET=0.195_JPRB
-!
+
 STTBMIN=SQRT(3._JPRB)
 AGREKE=5.0_JPRB
 
@@ -345,7 +352,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
  & ,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
  & ,'' GWDCCO = '',E10.4 &
  & ,'' HUCOE2 = '',E10.4,/&
- & ,E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
+ & ,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
  & ,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4 &
  & ,'' GRCVPP = '',E10.4 &
  & )')&
@@ -406,25 +413,28 @@ WRITE(UNIT=KULOUT,FMT='(&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
  &ACBRPHIM,ALMAVE,RICRET,AGREKE
 
-!        - - - - - - - - - -
-!        Lopez Microphysics :
-!        - - - - - - - - - -
+!       - - - - - - - - - -
+!       Lopez Microphysics :
+!       - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - - - '')')
 WRITE(UNIT=KULOUT,FMT='(''  Microphysics scheme  '')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - - - '')')
 WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
  &,'' RAUTEFS = '',E11.4,'' RAUTSBET= '',E11.4,/ &
  &,'' RNINTR  = '',E11.4,'' RNINTS  = '',E11.4,/ &
- &,'' RQLCR   = '',E11.4,'' RQICRMAX= '',E11.4,/ &
- &,'' RQICRMIN= '',E11.4,'' RACCEF  = '',F11.4   &
- &,'' RRIMEF  = '',F11.4,/  &
+ &,'' RQLCR   = '',E11.4,'' RQCRNS  = '',E11.4,/ &
+ &,'' RQICRMIN= '',E11.4,'' RQICRMAX= '',E11.4,/ &
+ &,'' RQICRT1 = '',E11.4,'' RQICRT2 = '',E11.4,/ &
+ &,'' RQICRSN = '',E11.4,/ &
+ &,'' RACCEF  = '',F11.4,'' RRIMEF  = '',F11.4,/ &
  &,'' RHCRIT1 = '',F11.6,'' RHCRIT2 = '',F11.6,/ &
- &,'' RETAMIN = '',F11.6,/ &
+ &,'' RETAMIN = '',F11.6,'' RFACNSM = '',F11.6,/ &
  &,'' TFVR    = '',F11.6,'' TFVS    = '',F11.6,/ &
  &,'' GRHCMOD = '',F11.6 &
  &    )') &
- &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQICRMAX,RQICRMIN,RACCEF, &
- &RRIMEF,RHCRIT1,RHCRIT2,RETAMIN,TFVR,TFVS,GRHCMOD
+ &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQCRNS,RQICRMIN,RQICRMAX, &
+ &RQICRT1,RQICRT2,RQICRSN,RACCEF,RRIMEF,RHCRIT1,RHCRIT2,RETAMIN,RFACNSM, &
+ &TFVR,TFVS,GRHCMOD
 
 !     ------------------------------------------------------------------
 

@@ -1,3 +1,4 @@
+!OCL NOEVAL
 SUBROUTINE TRANSINV_NHCONV(&
  ! ----- OUTPUT --------------------------------------------------------------
  & PU,PV,PT,PTL,PTM,PSPD,PSPDL,PSPDM,PSVD,PSP,PSPL,PSPM, &
@@ -55,6 +56,7 @@ SUBROUTINE TRANSINV_NHCONV(&
 
 ! Modifications
 ! -------------
+!   13-Oct-2005 K. Yessad       : B-level parallelisation.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -62,7 +64,7 @@ SUBROUTINE TRANSINV_NHCONV(&
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2   
+USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
 USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPW      , &
@@ -100,18 +102,13 @@ REAL(KIND=JPRB),INTENT(OUT) :: PG   (NGPTOT,NFLEVG)
 
 !------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
-
-REAL(KIND=JPRB) :: ZSPEC (1,NSPEC2)
-REAL(KIND=JPRB) :: ZSPEC2(1,NSPEC2)
-REAL(KIND=JPRB) :: ZRMOUT(NGPTOT,6,NFLEVG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-INTERFACE
-#include "inv_trans.h"
-END INTERFACE
+#include "speree.intfb.h"
+#include "speree_der.intfb.h"
+#include "speuv.intfb.h"
 
 !------------------------------------------------------------------------------
 
@@ -122,59 +119,38 @@ IF (LHOOK) CALL DR_HOOK('TRANSINV_NHCONV',0,ZHOOK_HANDLE)
 !* 1. TRANSFORM SPECTRAL FIELDS TO GRID POINT SPACE
 !     ---------------------------------------------
 
-
 !  1.1 GMV variables
 
-DO JLEV = 1,NFLEVG
+! * vorticity, divergence, wind
+IF ( NVDVAR == 4 ) CALL SPEUV(SPVOR,SPDIV,PU,PV,NFLSUR,NFLEVG,1)
 
-  ! * vorticity, divergence, wind
-  IF ( NVDVAR == 4 ) THEN
+! * temperature
+IF ( NVDVAR == 4 ) THEN
+  CALL SPEREE_DER(NFLSUR,NFLEVG,SPT,PT,PTL,PTM)
+ELSEIF ( NVDVAR == 3 ) THEN
+  CALL SPEREE(NFLSUR,NFLEVG,SPT,PT)
+ENDIF
 
-    ZSPEC (1,1:NSPEC2)=SPVOR(JLEV,1:NSPEC2)
-    ZSPEC2(1,1:NSPEC2)=SPDIV(JLEV,1:NSPEC2)
+! * NH pressure departure variable
+IF ( NVDVAR == 4 ) THEN
+  CALL SPEREE_DER(NFLSUR,NFLEVG,SPSPD,PSPD,PSPDL,PSPDM)
+ELSEIF ( NVDVAR == 3 ) THEN
+  CALL SPEREE(NFLSUR,NFLEVG,SPSPD,PSPD)
+ENDIF
 
-    CALL INV_TRANS(PSPVOR=ZSPEC,PSPDIV=ZSPEC2,PGP=ZRMOUT, &
-     & LDVORGP=.TRUE.,LDDIVGP=.TRUE.,LDUVDER=.TRUE., &
-     & KPROMA=NGPTOT)  
-    PU  (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
-    PV  (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,4,1)
-
-  ENDIF ! NVDVAR
-
-  ! * temperature
-  ZSPEC(1,1:NSPEC2)=SPT(JLEV,1:NSPEC2)
-  CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,&
-   & KPROMA=NGPTOT)  
-  PT (1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,1,1)
-  PTM(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,2,1)
-  PTL(1:NGPTOT,JLEV) = ZRMOUT(1:NGPTOT,3,1)
-
-  ! * NH pressure departure variable
-  ZSPEC(1,1:NSPEC2)=SPSPD(JLEV,1:NSPEC2)
-  CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
-  PSPD (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
-  PSPDM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
-  PSPDL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
-
-  ! * NH vertical divergence variable
-  ZSPEC(1,1:NSPEC2)=SPSVD(JLEV,1:NSPEC2)
-  CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.FALSE.,KPROMA=NGPTOT)
-  PSVD(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
-
-ENDDO ! JLEV = 1,NFLEVG
+! * NH vertical divergence variable
+CALL SPEREE(NFLSUR,NFLEVG,SPSVD,PSVD)
 
 
 !  1.2 GMVS variables
 
+! * surface pressure
 IF ( NPDVAR == 2 ) THEN
-
-  ! * surface pressure
-  ZSPEC(1,1:NSPEC2)=SPSP(1:NSPEC2)
-  CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
-  PSP (1:NGPTOT)=ZRMOUT(1:NGPTOT,1,1)
-  PSPM(1:NGPTOT)=ZRMOUT(1:NGPTOT,2,1)
-  PSPL(1:NGPTOT)=ZRMOUT(1:NGPTOT,3,1)
-
+  IF ( NVDVAR == 4 ) THEN
+    CALL SPEREE_DER(1,1,SPSP,PSP,PSPL,PSPM)
+  ELSEIF ( NVDVAR == 3 ) THEN
+    CALL SPEREE(1,1,SPSP,PSP)
+  ENDIF
 ENDIF
 
 
@@ -183,60 +159,41 @@ ENDIF
 ! remark: this part has to be rewritten in the future with
 !  "global treatment of GFL".
 
-DO JLEV = 1,NFLEVG
+IF ( NVDVAR == 4 ) THEN
 
-  IF ( NVDVAR == 4 ) THEN
+  ! * specific humidity
+  IF (YQ%LSP) THEN
+    CALL SPEREE_DER(NFLSUR,NFLEVG,SPQ,PQ,PQL,PQM)
+  ELSE
+    PQ (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+    PQM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+    PQL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
 
-    ! * specific humidity
-    IF (YQ%LSP) THEN
-      ZSPEC(1,1:NSPEC2)=SPQ(JLEV,1:NSPEC2)
-      CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
-       & KPROMA=NGPTOT)
-      PQ (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
-      PQM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
-      PQL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
-    ELSE
-      PQ (1:NGPTOT,JLEV)=0.0_JPRB
-      PQM(1:NGPTOT,JLEV)=0.0_JPRB
-      PQL(1:NGPTOT,JLEV)=0.0_JPRB
-    ENDIF
+  ! * specific mass of liquid
+  IF (YL%LSP) THEN
+    CALL SPEREE_DER(NFLSUR,NFLEVG,SPW,PL,PLL,PLM)
+  ELSE
+    PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+    PLM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+    PLL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
 
-    ! * specific mass of liquid
-    IF (YL%LSP) THEN
-      ZSPEC(1,1:NSPEC2)=SPW(JLEV,1:NSPEC2)
-      CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
-       & KPROMA=NGPTOT)
-      PL (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
-      PLM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
-      PLL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
-    ELSE
-      PL (1:NGPTOT,JLEV)=0.0_JPRB
-      PLM(1:NGPTOT,JLEV)=0.0_JPRB
-      PLL(1:NGPTOT,JLEV)=0.0_JPRB
-    ENDIF
+  ! * specific mass of ice
+  IF (YI%LSP) THEN
+    CALL SPEREE_DER(NFLSUR,NFLEVG,SPS,PI,PIL,PIM)
+  ELSE
+    PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
+    PIM(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+    PIL(1:NGPTOT,1:NFLEVG)=0.0_JPRB
+  ENDIF
 
-    ! * specific mass of ice
-    IF (YI%LSP) THEN
-      ZSPEC(1,1:NSPEC2)=SPS(JLEV,1:NSPEC2)
-      CALL INV_TRANS(PSPSCALAR=ZSPEC,PGP=ZRMOUT,LDSCDERS=.TRUE., &
-       & KPROMA=NGPTOT)
-      PI (1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,1,1)
-      PIM(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,2,1)
-      PIL(1:NGPTOT,JLEV)=ZRMOUT(1:NGPTOT,3,1)
-    ELSE
-      PI (1:NGPTOT,JLEV)=0.0_JPRB
-      PIM(1:NGPTOT,JLEV)=0.0_JPRB
-      PIL(1:NGPTOT,JLEV)=0.0_JPRB
-    ENDIF
+  ! * Rain, graupel and snow for AROME
+  PR(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+  PS(1:NGPTOT,1:NFLEVG) =0.0_JPRB
+  PG(1:NGPTOT,1:NFLEVG) =0.0_JPRB
 
-    ! * Rain, graupel and snow for AROME
-    PR(1:NGPTOT,JLEV) =0.0_JPRB
-    PS(1:NGPTOT,JLEV) =0.0_JPRB
-    PG(1:NGPTOT,JLEV) =0.0_JPRB
-
-  ENDIF ! NVDVAR
-
-ENDDO ! JLEV = 1,NFLEVG
+ENDIF ! NVDVAR
 
 !------------------------------------------------------------------------------
 

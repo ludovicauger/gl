@@ -5,7 +5,7 @@ MODULE MODI_VEGETATION_UPDATE
 INTERFACE
 !
     SUBROUTINE VEGETATION_UPDATE(HPROGRAM,PTSTEP,TTIME,PCOVER,      &
-                     HISBA,                                         &
+                     HISBA,OECOCLIMAP, HPHOTO,                      &
                      PLAI,PVEG,PZ0,                                 &
                      PALBNIR,PALBVIS,PALBUV,PEMIS,                  &
                      PRSMIN,PGAMMA,PWRMAX_CF,                       &
@@ -28,6 +28,8 @@ REAL,                 INTENT(IN)    :: PTSTEP  ! time step
 TYPE(DATE_TIME),      INTENT(IN)    :: TTIME   ! UTC time
 REAL,   DIMENSION(:,:), INTENT(IN)  :: PCOVER  ! cover types
 CHARACTER(LEN=*),     INTENT(IN)    :: HISBA   ! type of soil (Force-Restore OR Diffusion)
+CHARACTER(LEN=*),     INTENT(IN)    :: HPHOTO  ! type of photosynthesis
+LOGICAL,              INTENT(IN)    :: OECOCLIMAP ! T if ecoclimap is used
 
 !
 REAL,   DIMENSION(:,:), INTENT(INOUT) :: PLAI    ! leaf area index (LAI) 

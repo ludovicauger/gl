@@ -2,13 +2,19 @@
       MODULE MODI_HOR_EXTRAPOL_SURF
 !     #############################
 INTERFACE
-      SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,PLAT,PLON,PFIELD)
+      SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,HCOORTYPE,PLAT_IN,PLON_IN,PFIELD_IN, &
+                                       PLAT,PLON,PFIELD,OINTERP)
       
 !
 INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing logical unit
+CHARACTER(LEN=4),      INTENT(IN)     :: HCOORTYPE! type of coordinate
+REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT_IN  ! input lat. of each grid mesh.
+REAL,   DIMENSION(:),  INTENT(IN)     :: PLON_IN  ! input lon. of each grid mesh.
+REAL,   DIMENSION(:),  INTENT(IN)     :: PFIELD_IN! input field on grid mesh
 REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
 REAL,   DIMENSION(:),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
-REAL,   DIMENSION(:,:),INTENT(INOUT)  :: PFIELD   ! field on grid mesh
+REAL,   DIMENSION(:),  INTENT(INOUT)  :: PFIELD   ! field on grid mesh
+LOGICAL,DIMENSION(:),  INTENT(IN)     :: OINTERP  ! .true. where physical value is needed
 !
 END SUBROUTINE HOR_EXTRAPOL_SURF
 END INTERFACE

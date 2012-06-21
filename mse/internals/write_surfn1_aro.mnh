@@ -45,7 +45,7 @@ USE MODI_FMWRIT
 USE MODD_PARAMETERS,     ONLY : NUNDEF
 !
 USE MODD_IO_SURF_ARO, ONLY :COUT, COUTFILE , NLUOUT, NMASK, CMASK, CSTORAGE_TYPE, &
-                            NIU, NJU, NIB, NJB, NIE, NJE
+                            NIU, NJU, NIB, NJB, NIE, NJE, MYPROC
 !
 !
 USE MODI_UNPACK_1D_2D
@@ -66,7 +66,7 @@ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN, IYPROC
+INTEGER           :: ILEN
 !
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array written in the file
 !
@@ -74,8 +74,7 @@ INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array written in the file
 
 IF (HDIR=='-') THEN
 !
-CALL WHICHPROC(IYPROC)
-     IF (IYPROC==1) &
+     IF (MYPROC==1) &
      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
 !
   IF (KRESP /=0) THEN

@@ -35,8 +35,8 @@
 !
 !
 USE MODD_TEB_n,          ONLY : NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
-                                XZS,XCOVER, LCOVER
-USE MODD_TEB_GRID_n,     ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
+                                XZS,XCOVER, LCOVER, LECOCLIMAP
+USE MODD_TEB_GRID_n,     ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE MODI_WRITE_SURF
@@ -68,15 +68,6 @@ INTEGER           :: JCOVER         ! loop index
 !*       1.     Dimension initializations:
 !               -------------------------
 !
-YRECFM='DIM_TOWN'
-YCOMMENT='(-)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,NDIM,IRESP,HCOMMENT=YCOMMENT)
-!
-!* storage type
-!
-YRECFM='STORAGETYPE'
-YCOMMENT='(-)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,HWRITE,IRESP,HCOMMENT=YCOMMENT)
 !
 !* number of roof layers
 !
@@ -95,6 +86,12 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,NROAD_LAYER,IRESP,HCOMMENT=YCOMMENT)
 YRECFM='WALL_LAYER'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,NWALL_LAYER,IRESP,HCOMMENT=YCOMMENT)
+!
+!* flag indicating if fields are computed from ecoclimap or not
+!
+YRECFM='ECOCLIMAP'
+YCOMMENT=YRECFM
+CALL WRITE_SURF(HPROGRAM,YRECFM,LECOCLIMAP,IRESP,HCOMMENT=YCOMMENT)
 !
 !
 !*       2.     Physiographic data fields:
@@ -127,6 +124,8 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XZS(:),IRESP,HCOMMENT=YCOMMENT)
 !
 CALL WRITE_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 !
+!-------------------------------------------------------------------------------
+IF (.NOT. LECOCLIMAP) CALL WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_PGD_TEB_n

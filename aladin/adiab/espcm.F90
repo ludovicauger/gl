@@ -3,24 +3,22 @@ SUBROUTINE ESPCM(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LNHDYN   ,LSITRIC
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
- & SPSP    ,SPGFL
+ & SPNHX     ,SPSP    ,SPGFL
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
-USE YOMDYN   , ONLY : LSIDG    ,LIMPF
+USE YOMDYN   , ONLY : LIMPF
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAUX   , ONLY : LVDAUX   ,SPVDAUX
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
 
-!**** *ESPCM* - Multi tasking interface to ESPC
+!**** *ESPCM* - Multi tasking interface to ESPCSI/ESPNHSI/ESPCHOR
 
 !     Purpose.
 !     --------
-!        Multi tasking interface (also calls ESPC single-tasked if
-!        multi-tasking not requested).
 
 !**   Interface.
 !     ----------
@@ -40,22 +38,25 @@ USE YOM_YGFL , ONLY : YGFL
 !       At the date of this comment (cf - 13/04/99), it can be said that
 !       the routine should still follow rather closely its Arpege counterpart
 !       but the Arpege choice to split SPC into SPCSI and SPCHOR was not
-!       retained in Aladin (this split is due to B-level data distribution:
-!       nflevg in SPCSI; nflevl in spchor).
-!       Therefore, ESPCM calls the sole ESPC routine, which performs all
-!       spectral computations (semi-implicit, hor. diffusion etc...) and
-!       only A-level parallelization is active.
+!       retained in early times in Aladin (this split is due to B-level data
+!       distribution: nflevg in SPCSI; nflevl in spchor).
+!       Since AL29T3 (spring 2005) the splitting into ESPCSI/ESPNHSI/ESPCHOR
+!       has been implemented.
 
 !       The reader of this routine has to be aware that ESPCM calls the
 !       spectral computations by packets of m's in DM mode (one call per
-!       proc) and m by m in SM (basically NMSMAX calls in monotask).
+!       proc).
 !       Also, the option LLONEM was not implemented so far (april 99).
+!       The option LLONEM=T (currently not yet coded) should be required
+!       for the future option LESIDG (counterpart of the LSIDG option of
+!       ARPEGE). It should be required also for the options LIMPF or LSITRIC
+!       (currently not available in ALADIN).
 
 !     Externals.
 !     ----------
 !       Called by ESPCH.
-!       Calls ESPOS,ESPC.
-!             ETRMTOS,ETRSTOM (transposition routines)
+!       Calls ESPOS,ESPCSI, ESPNHSI, ESPCHOR.
+!             TRMTOS,TRSTOM (transposition routines)
 
 !     Reference.
 !     ----------
@@ -91,6 +92,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        A.Bogatchev   07-Oct-2004 removed "INTERFACE END INTEFACE" 
 !                                  for aladin routines
 !        K.Yessad     : Feb 2005: split ESPC into ESPCHOR,ESPCSI,ESPNHSI
+!        M.Janousek   : Sep 2005: replacement of ETRMTOS/ETRSTOM by TRMTOS/TRSTOM
+!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !     ------------------------------------------------------------------
 #endif
 
@@ -100,17 +103,19 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH, IVDAUX
+INTEGER(KIND=JPIM) :: INH, INHX
+INTEGER(KIND=JPIM) :: IM
 
+LOGICAL :: LLESIDG
 LOGICAL :: LLONEM
 
 REAL(KIND=JPRB) ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPGFLG(NFLEVG,MAX(NSPEC2V,NSPEC2VF),YGFL%NUMSPFLDS)
+REAL(KIND=JPRB) ::  ZSPGFLG(NFLEVG,MAX(NSPEC2V,NSPEC2VF),MAX(1,YGFL%NUMSPFLDS))
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPSPDG(:,:), ZSPSVDG(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPVDAUXG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPNHXG(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -120,8 +125,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "espcsi.intfb.h"
 #include "espnhsi.intfb.h"
 #include "espos.intfb.h"
-#include "etrmtos.intfb.h"
-#include "etrstom.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -134,24 +139,31 @@ IF (LHOOK) CALL DR_HOOK('ESPCM',0,ZHOOK_HANDLE)
 
 IF (LNHDYN) THEN
   INH=1
+  IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    INHX=1
+  ELSE
+    INHX=0
+  ENDIF
 ELSE
   INH=0
-ENDIF
-IF (LVDAUX) THEN
-  IVDAUX=1
-ELSE
-  IVDAUX=0
+  INHX=0
 ENDIF
 ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
-ALLOCATE(ZSPVDAUXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*IVDAUX))
+ALLOCATE(ZSPNHXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INHX))
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
-IF (LSIDG.OR.LIMPF) THEN
+! future LESIDG: like LSIDG but for ALADIN in the case where:
+!  - large domain where the variations of the mapping factor M are large.
+!  - type of projections where M is quasi constant on a latitude and
+!    M can be written as a low order polynomial of mu=sin(latitude).
+LLESIDG=.FALSE.
+
+IF (LLESIDG.OR.LIMPF.OR.LSITRIC) THEN
   LLONEM=.TRUE.
 ELSE
   LLONEM=.FALSE.
@@ -160,53 +172,84 @@ ENDIF
 IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
    & CDCONF == 'P'.OR.CDCONF == 'S'.OR.CDCONF == 'T') THEN  
 
-! llonem not implemented so no false illusions are permitted
   IF (LLONEM) THEN
+    ! llonem not implemented so no false illusions are permitted
     WRITE (NULOUT,*) 'M PER M TREATMENT NOT IMPLEMENTED FOR ',&
      & 'NPROC > 1  IN ALADIN'  
     CALL ABOR1('ESPCM: LLONEM=.T. IMPOSSIBLE')
+  ELSE
+    ! dummy argument KM not used in ESPCSI and ESPNHSI.
+    IM=-999
   ENDIF
 
   IF (CDCONF == 'P') THEN
 
-!           * FILTERING OF FULL-POS SPECTRAL FIELDS.
+    !       * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
     CALL ESPOS
 
   ELSE
 
-!           * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
-!       Old way :
+    !       * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
+    !   Old way :
 
-    I3DF=4+(2*INH)+IVDAUX
-    IBUFLEN=MAX((I3DF*NFLSUR+1)*NSPEC2,(I3DF*NFLEVG+1)*NSPEC2V)
     CALL GSTATS(54,0)
-    CALL ETRMTOS(SPVOR,SPDIV,SPT,SPGFL,SPSP,SPSPD,SPSVD,SPVDAUX,&
-     & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
-     & ZSPVDAUXG,IBUFLEN)  
+
+    IF (YGFL%NUMSPFLDS > 0) THEN
+      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPGFL=SPGFL,PSPSP=SPSP,&
+       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG)
+    ELSE
+      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPSP=SPSP,&
+       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPSPG=ZSPSPG)
+    ENDIF
+
     CALL GSTATS(54,2)
 
     CALL GSTATS(9,0)
 
-!       All spectral columns are done in one go
+    !   All spectral columns are done in one go
     IF (NSPEC2V > 0) THEN
       ! * SI scheme:
       IF (LNHDYN) THEN
-        CALL ESPNHSI(CDCONF,1,NSPEC2V,LLONEM,&
-         & ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,ZSPVDAUXG)  
+        CALL ESPNHSI(CDCONF,IM,1,NSPEC2V,LLONEM,&  
+         & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
       ELSE
-        CALL ESPCSI(CDCONF,1,NSPEC2V,LLONEM,ZSPDIVG,ZSPTG,ZSPSPG)  
+        CALL ESPCSI(CDCONF,IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
       ENDIF
       ! * Horizontal diffusion scheme:
       CALL ESPCHOR(CDCONF,1,NSPEC2V,LLONEM,&
-       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG,ZSPVDAUXG)  
+       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG,ZSPNHXG)  
     ENDIF
     CALL GSTATS(9,2)
 
     CALL GSTATS(54,3)
-    CALL ETRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,&
-     & ZSPSVDG,ZSPVDAUXG,SPVOR,SPDIV,SPT,SPGFL,SPSP,SPSPD,SPSVD,&
-     & SPVDAUX,IBUFLEN)  
+
+    ! ky: this call to TRSTOM has to be moved later between ESPCSI/ESPNHSI
+    !     and ESPCHOR to be consistent with what is done in SPCM.
+    IF (YGFL%NUMSPFLDS > 0) THEN
+      CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG,&
+       & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPGFL=SPGFL,PSPSP=SPSP)
+    ELSE
+      CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPSPG=ZSPSPG,&
+       & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPSP=SPSP)
+    ENDIF
+
     CALL GSTATS(54,1)
     CALL GSTATS(9,3)
 
@@ -222,7 +265,7 @@ ENDIF
 
 DEALLOCATE(ZSPSPDG)
 DEALLOCATE(ZSPSVDG)
-DEALLOCATE(ZSPVDAUXG)
+DEALLOCATE(ZSPNHXG)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCM',1,ZHOOK_HANDLE)

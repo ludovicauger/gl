@@ -57,8 +57,8 @@ LOGICAL            :: GFOUND
 REAL, DIMENSION(0) :: ZZS
 CHARACTER(LEN=28)  :: CPREPFILE ='PREP.txt'                      ! name of the output file
 CHARACTER(LEN=28)  :: YNAMELIST ='OPTIONS.nam                 '  ! name of the entire namelist
-CHARACTER(LEN=28)  :: YATMFILE                                   ! name of the Atmospheric file
-CHARACTER(LEN=6)   :: YATMFILETYPE                               ! type of the Atmospheric file
+CHARACTER(LEN=28)  :: YATMFILE  ='                            '  ! name of the Atmospheric file
+CHARACTER(LEN=6)   :: YATMFILETYPE ='      '                     ! type of the Atmospheric file
 !
 NAMELIST/NAM_PREPFILE/CPREPFILE
 !------------------------------------------------------------------------------
@@ -107,6 +107,11 @@ CALL WRITE_DIAG_SURF_ATM_n('ASCII ')
 !
 !*    3.     Close parallelized I/O
 !            ----------------------
+!
+WRITE(ILUOUT,*) ' '
+WRITE(ILUOUT,*) '    -----------------------'
+WRITE(ILUOUT,*) '    | PREP ENDS CORRECTLY |'
+WRITE(ILUOUT,*) '    -----------------------'
 !
 CLOSE(ILUOUT)
 !

@@ -4,11 +4,11 @@ SUBROUTINE LACDYN( &
  & KSTART,KPROF,PDT,&
  & PVCRSSA9F,&
  & PUT9  ,PVT9  ,PTT9  ,&
- & PSVDT9,PSVDAUXT9,PSPDT9,PDIVT9,PSPT9,&
+ & PSVDT9,PNHXT9,PSPDT9,PDIVT9,PSPT9,&
  & PTT9L ,PTT9M ,PSPDT9L,PSPDT9M,PSPT9L,PSPT9M,&
  & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F,&
  & PUT0  ,PVT0  ,PTT0  ,PGFL,&
- & PSVDT0,PSVDAUXT0,PSPDT0,PSPT0,&
+ & PSVDT0,PNHXT0,PSPDT0,PSPT0,&
  & PUT0L,PVT0L,PTT0L,&
  & PSPDT0L,PSPT0L,&
  & PDIVT0,PVORT0,PTT0M,&
@@ -22,11 +22,11 @@ SUBROUTINE LACDYN( &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PGWS,&
  & PEDOTT9, PVCASRS9F, PUNLT9, PVNLT9, PTNLT9, PSPNLT9,&
- & PVWVNLT9,PVWVTOPNLT9,PSPDNLT9,PYNLT9,PNHXT9,&
+ & PVWVNLT9,PVWVTOPNLT9,PSPDNLT9,PYNLT9,PGMVNHXT9,&
  & PDBBCT9,PRDPHIT9,PGWST9,PCDBBCT9,PCRDPHIT9,&
  !--- iterative schemes arrays ( jv, 03/2002)----
  & PCUNLT9   ,PCVNLT9   ,PCTNLT9   ,PCSPDNLT9  ,PCVWVNLT9,PCVWVTOPNLT9,&
- & PCSVDAUXT9,PCSPNLT9,&
+ & PCSPNLT9,&
  & PCGWT9 ,PCGWTOPT9,&
  & PCUNLT99  ,PCVNLT99  ,PCTNLT99,&
  & PCSPDNLT99 ,PCVWVNLT99,PCVWVTOPNLT99,PCSPNLT99,&
@@ -34,12 +34,12 @@ SUBROUTINE LACDYN( &
  & PVCRSSAL9,&
  & PUL9  ,PVL9  ,PTL9 , PGFLL9,&
  & PGFLSPL9 ,PCL9,&
- & PVWVL9,PSVDAUXL9,PSPDL9,&
+ & PVWVL9,PNHXL9,PSPDL9,&
  & PUL0  ,PVL0  ,PTL0  ,PX9,&
  & PVWVL0,PSPDL0,PYL9,&
  & PULP9 ,PVLP9 ,PTLP9 ,PGFLLP9,&
  & PUT1  ,PVT1  ,PTT1 ,PSPT1,&
- & PVWVT1,PVWVTOPT1,PSVDAUXT1,PSPDT1,PYT1,&
+ & PVWVT1,PVWVTOPT1,PNHXT1,PSPDT1,PYT1,&
  & PB2VCVWEI,&
  ! --- OUTPUT -----------------------------------------------------------------
  & PURL0 ,PVRL0 ,PWRL0 ,PWRLA ,PURL9 ,PVRL9,&
@@ -103,7 +103,7 @@ SUBROUTINE LACDYN( &
 !          PVT9        - V-component of the wind on layers at t-dt.
 !          PTT9        - temperature on layers at t-dt.
 !          PSVDT9      - vert.div. on layers at t-dt.
-!          PSVDAUXT9   - aux. variable "d3" for vert.div. at t-dt (NVDVAR=4).
+!          PNHXT9      - "X" on layers at t-dt, diagnosed in CPG_GP.
 !          PSPDT9      - pressure departure on layers at t-dt.
 !          PDIVT9      - semi-reduced divergence "(M**2 D')" on layers at t-dt.
 !          PSPT9       - ln(prehyds) at t-dt.
@@ -122,7 +122,7 @@ SUBROUTINE LACDYN( &
 !          PTT0        - temperature on layers at t.
 !          PGFL        - unified_treatment grid-point fields
 !          PSVDT0      - vert.div. on layers at t.
-!          PSVDAUXT0   - auxiliary variable "d3" for vert.div. at t (NVDVAR=4).
+!          PNHXT0      - "X" on layers at t, diagnosed in CPG_GP.
 !          PSPDT0      - pressure depqrture on layers at t.
 !          PSPT0       - ln(prehyds) at t.
 !          PUT0L       - semi-reduced zonal derivative of U-wind at t.
@@ -161,8 +161,8 @@ SUBROUTINE LACDYN( &
 !          PTNDVD      - [D(vertical divergence variable)/Dt]_adiab
 !          PTNDGW      - [D(gw)/Dt]_adiab
 !          P3DIVG      - D3 at t (full levels).
-!          PD3Y0       - Y-term at t.
-!          PD3Y9       - Y-term at t-dt.
+!          PD3Y0       - "Y"(non-linear residual of D3) on layers at t.
+!          PD3Y9       - "Y"(non-linear residual of D3) on layers at t-dt.
 !          PDBBC       - [D(gw)_surf/Dt]_adiab.
 !          PRDPHI      - (RT prehyd [Delta log(prehyd)])/pre at t.
 !          PGWT0       - [gw] at t (half levels).
@@ -182,7 +182,8 @@ SUBROUTINE LACDYN( &
 !          PVWVTOPNLT9 - top nonlinear term in "vwv"-equn at t-dt. (predictor)
 !          PSPDNLT9    - nonlinear term in "P-hat"-equn at t-dt. (predictor)
 !          PYNLT9      - nonlinear term in Y-corr. s.-i. at t-dt. (predictor)
-!          PNHXT9      - term X at t-dt if d4 used in NH. 
+!          PGMVNHXT9   - "X" from the starting time-level stored at GMV
+!                        T9 between predictor and corrector steps. 
 !          --- Diagnostic BBC in NH -------------------------------------------
 !          --- (PCDBBCT9 and PCRDPHIT9 only for 2tl PC, XIDT > 0) -------------
 !          PDBBCT9     - (dgw_s/dt) at t-dt (predictor 2tl).
@@ -197,7 +198,6 @@ SUBROUTINE LACDYN( &
 !          PCSPDNLT9   - nonlinear term in "P-hat"-equn at t. (corrector)
 !          PCVWVNLT9   - nonlinear term in "vwv"-equn at t. (corrector)
 !          PCVWVTOPNLT9- top nonlinear term in "vwv"-equn at t. (corrector)
-!          PCSVDAUXT9  - term d3+X-d4 at t used if d4 in NH. (corrector)
 !          PCSPNLT9    - nonlinear term in continuity-equn at t (corrector)
 !          PCGWT9      - storage for gw(t) for GWADV scheme (corrector)
 !          PCGWTOPT9   - storage for gw(t)_top for GWADV scheme (corrector)
@@ -219,7 +219,7 @@ SUBROUTINE LACDYN( &
 !          PCL9        - 3D SL quantity to be interpolated at O
 !                        for the continuity equation.
 !          PVWVL9      - SL quantity to be interpolated at O for "vwv" eqn.
-!          PSVDAUXL9   - SL quantity to be interpolated at O for "d3" eqn.
+!          PNHXL9      - SL quantity to be interpolated at O for "X" eqn.
 !          PSPDL9      - SL quantity to be interpolated at O for "P" eqn.
 !          PUL0        - second SL quantity to be
 !                        interpolated (linearly) at O if NWLAG=3,
@@ -254,7 +254,7 @@ SUBROUTINE LACDYN( &
 !          PSPT1       - t+dt term and other final point terms for contin. eqn.
 !          PVWVT1      - t+dt term and other final point terms for "vwv" eqn.
 !          PVWVTOPT1   - top t+dt term and other final pt terms for "vwv" eqn.
-!          PSVDAUXT1   - t+dt term and other final point terms for "d3" eqn.
+!          PNHXT1      - t+dt term and other final point terms for "X" eqn.
 !          PSPDT1      - t+dt term and other final point terms for "P" eqn.
 !          PYT1        - t+dt term and other final point terms
 !                        for the Y-term in s.i. NH iterations.
@@ -446,6 +446,7 @@ SUBROUTINE LACDYN( &
 !   04-11-04 F. Vana: LATTE_DEF --> LATTE_KAPPA
 !   12-Jan-2005 K. Yessad: GNHPDVD replaced by GP./GNH. routines in CPG_GP.
 !   20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
+!   11-Jul-2005 R. Brozkova cleaning d4 subvariants
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -487,7 +488,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXT9(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9(NPROMA) 
@@ -506,7 +507,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT0(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXT0(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0L(NPROMA,NFLEVG) 
@@ -558,7 +559,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVNLT9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPNLT9(NPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDNLT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYNLT9(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNHXT9(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHXT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDBBCT9(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDPHIT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWST9(NPROMNH) 
@@ -570,7 +571,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTNLT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDNLT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVNLT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVTOPNLT9(NPROMNH_GWADV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSVDAUXT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPNLT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCGWT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCGWTOPT9(NPROMNH_GWADV)
@@ -589,7 +589,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(NPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLSPL9(NPROMA,NFLSA:NFLEN,YGFL%NDIM_SPL) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVL9(NPROMNH,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUXL9(NPROMNH,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNHXL9(NPROMNH,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDL9(NPROMNH,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(NPROMA,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(NPROMA,NFLSA:NFLEN) 
@@ -608,7 +608,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPT1(NPROMNH_GWADV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUXT1(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNHXT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2VCVWEI(NPROMVC,NFLEVG) 
@@ -819,20 +819,19 @@ CALL LATTEX(&
  & PKAP,PVVEL,PRDELP,PEVEL,&
  & P3DIVG,PTNDPD,PTNDVD,PTNDGW,&
  & PUT0,PVT0,PTT0,PGFL,&
- & PSPDT0,PSVDT0,PSVDAUXT0,PGWT0,PD3Y0,&
+ & PSPDT0,PSVDT0,PNHXT0,PGWT0,&
  & PUT9,PVT9,PTT9,&
- & PSPDT9,PSVDT9,PSVDAUXT9,PGWT9,PD3Y9,&
+ & PSPDT9,PSVDT9,PNHXT9,PGWT9,&
  ! --- INPUT/OUTPUT --------------------------------------------------
- & PNHXT9,&
+ & PGMVNHXT9,&
  & PUNLT9  ,PVNLT9  ,PTNLT9  ,PSPDNLT9  ,PVWVNLT9,PVWVTOPNLT9,&
  & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPDNLT9 ,PCVWVNLT9,PCVWVTOPNLT9,&
- & PCSVDAUXT9,&
  & PCGWT9 ,PCGWTOPT9,&
  & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,PCVWVTOPNLT99,&
  & PUL0,PVL0,PTL0,PSPDL0,PVWVL0,&
  & PUL9,PVL9,PTL9,PGFLL9,PGFLSPL9,&
- & PSPDL9,PVWVL9,PSVDAUXL9,PVCRSSAL9,&
- & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PVWVTOPT1,PSVDAUXT1,&
+ & PSPDL9,PVWVL9,PNHXL9,PVCRSSAL9,&
+ & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PVWVTOPT1,PNHXT1,&
  ! --- OUTPUT --------------------------------------------------------
  & PUSI,PVSI,PTSI,PSPDSI,PVWVSI,ZVWVTOPSI,&
  & ZMOY1U,ZMOY1V,ZMOY1T,ZMOY1SPD,ZMOY1VWV,ZMOY1VWVTOP,PEXTRA,&
@@ -970,7 +969,7 @@ IF( LGWADV )THEN
    & KSTART,KPROF,&
    & ZBT,ZBDT,XIDT,ZESGP,&
    & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZSDIV0,&
-   & PD3Y0,& 
+   & PNHXT0,& 
    ! --- OUTPUT ---------------------------------------------------------------
    & PUSI  ,PVSI  ,PTSI  ,PVWVSI, PSPDSI, PSPSI,&
    ! --- INPUT-TEST -----------------------------------------------------------

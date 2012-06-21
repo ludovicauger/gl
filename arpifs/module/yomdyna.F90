@@ -17,9 +17,6 @@ SAVE
 !         3: d3 = -g (p/(m.R.T)) d_parc w/d_parc eta
 !         4: d4 = d3 + X = d3 + (p/m.R.T) nabla_phi d_parc V/d_parc eta
 
-! ND4SYS : switch for the system of prognostic equations used
-!          in case that NVDVAR=4 (it has value between 1 and 4)
-
 ! LGWADV: .T. => "vwv" prognostic variable in NH model is "g*w"
 !                (but the variable which is transformed into spectral
 !                space is "d_nvdvar").
@@ -46,7 +43,6 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NPDVAR
 INTEGER(KIND=JPIM) :: NVDVAR
-INTEGER(KIND=JPIM) :: ND4SYS
 LOGICAL :: LGWADV
 LOGICAL :: LRDBBC
 LOGICAL :: LSLHD

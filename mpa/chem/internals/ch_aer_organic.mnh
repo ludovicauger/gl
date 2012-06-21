@@ -1,0 +1,84 @@
+!     ######spl
+     SUBROUTINE CH_AER_ORGANIC(PCTOTG, PCTOTA, PRV, PDENAIR, PPRESSURE, PTEMP, PRC, POM,&
+                               PCCTOT,PSIG0, PRG0, PDT)
+!###########################################################################################
+!!
+!!   PURPOSE
+!!   -------
+!!   solve the organic thermodynamic balance , if use CACM our ReLACS2 chemical
+!!   scheme
+!!
+!!    REFERENCE
+!!    ---------
+!!    none
+!!
+!!    AUTHOR
+!!    ------
+!!    P. Tulet  (GMEI)
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!    EXTERNAL
+!!    --------
+!!    None
+!!
+USE MODD_CH_AEROSOL
+USE MODI_CH_AER_MPMPO
+USE MODI_CH_AER_PUN
+!USE MODI_CH_AER_DIFF
+
+IMPLICIT NONE
+!!
+!!  Declaration arguments
+REAL, DIMENSION(:,:),   INTENT(INOUT) :: PCTOTG, POM
+REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PCTOTA, PCCTOT
+REAL, DIMENSION(:),     INTENT(IN)    :: PRV, PDENAIR, PPRESSURE, PTEMP, PRC
+REAL, DIMENSION(:,:),   INTENT(IN)    :: PSIG0, PRG0
+REAL,                   INTENT(IN)    :: PDT
+
+
+!!
+!!  Declaration variables internes
+!! 
+INTEGER :: II,IJ, JJ
+REAL, DIMENSION(SIZE(PCTOTA,1),NSP+NCARB+NSOA) :: ZTOT, ZTOTG, ZTOTNEW, ZTOTGNEW
+REAL, DIMENSION(SIZE(PCTOTA,1),NSP+NCARB+NSOA) :: ZDEL
+REAL, DIMENSION(SIZE(PCTOTA,1),NSP+NCARB+NSOA) :: ZDIFF
+REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZL3DIFF
+REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZLWC, ZRH
+REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZPROTON
+REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZPSAT, ZPKM, ZPKH2O
+INTEGER, SAVE :: ZZZ=0
+
+
+! INPUTS
+! PCTOTG : array of gas phase in microgram / m3
+! PCTOTA : array of aerosol phase in microgram / m3 (last index represents
+! lognormal modes)
+! PCCTOT : percentage of aerosol mass composition 
+! For both PCTOTG, PCTOTA and PCCTOT : First dimension is the data of simulation domain
+!                                      Second dimension represent the aerosol species
+!                                      1 => NSP : mineral aerosol  species
+!                                      NSP+1 => NSP + NCARB : primary aerosol species
+!                                      NSP + NCARB +1 => NSP + NCARB + NSOA : secondary organic aerosol
+!                                      Third dimension (only for PCTOTA and PCCTOT): lognormal mode
+! PRESSURE : pressure in hPa
+! PDENAIR  : air density
+! PTEMP    : air temperature in K
+! PRC      : cloud mixing ration in kg/kg (not use now)
+! PRV      : vapor mixing ration in kg/kg
+! PSIG0    : log(sigma) of the distribution 
+! PRG0     : Mean radius of the lognormal distribution in number of particles 
+! PDT      : Time step (in s)
+
+!*****************************************************************
+!*****************************************************************
+! SOLVEUR DE L'EQUILIBRE CHIMIQUE ORGANIC
+!*****************************************************************
+!*****************************************************************
+! Option  flag to turn on type B oa module if == 1
+!          (type a is iterated, but no need to rerun type b)
+! Compute relative humidity
+
+END SUBROUTINE CH_AER_ORGANIC

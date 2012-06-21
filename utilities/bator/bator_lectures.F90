@@ -3,14 +3,14 @@
 !
 !  Sous-programmes 
 !     bator_lecobsoul, bator_lecobsoul0
-!     bator_lecbufr
+!     bator_lecbufr, bator_lecbufr0
 !     bator_lecgrib
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
 !=============================================================
 
-SUBROUTINE bator_lecobsoul(chaine)
+SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -18,9 +18,9 @@ SUBROUTINE bator_lecobsoul(chaine)
 !  Sous-programmes utilises
 !     bator_util : orders
 !  Valeurs, Tableaux modifies
-!     INBOBS, CLSID, INBOTP
+!     CLSID, INBOTP
 !-------------------------------------------------------------
-! Modifications  ODB
+! Modification
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------
 
@@ -28,37 +28,33 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 implicit none
-CHARACTER(len=256), INTENT(IN) :: chaine
-INTEGER(KIND=JPIM) :: j, jobs, jw, inbw, ilw, ilnsup, ival
-INTEGER(KIND=JPIM) :: jwagon, iw, ii, isup
+INTEGER(KIND=JPIM), INTENT(IN) :: kfic              
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs, kw
+INTEGER(KIND=JPIM) :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup, kw0
 REAL(KIND=JPRB), allocatable :: ztempo(:,:) 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, val
+CHARACTER(len=15) :: nomfic
 
-! - 1 - determination du nb d'obs
+! - 1 - initialisations
 !--------------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL',0,ZHOOK_HANDLE)
-call bator_lecobsoul0(chaine,inbw,ilw,ilnsup)
-
-! - 2 - allocates
-!--------------------
-allocate ( CLSID  (INBOBS) )  
-allocate ( ZENT (INBOBS,NCILET) )
-if (ilnsup == -999) then
-  allocate ( ZENTSUP (INBOBS,JPNBSUP) )
-else if (ilnsup /= 0) then
-  allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )
+if (TREF_FICOBS(kfic)%nomfic /= '') then
+  write(nomfic,'(''OBSOUL.'',a8)') TREF_FICOBS(kfic)%nomfic
+else
+  nomfic='OBSOUL'
 endif
-allocate ( ZWAGON (inbw,ilw) )
-allocate ( ztempo (JPNBWM,ilw) )
 
-! - 3 - initialisations
+! - 2 - initialisations
 !--------------------------
-CLSID(:) = '        '
+allocate ( ztempo (JPNBWM,TREF_FICOBS(kfic)%ilwag) )
+ilw=TREF_FICOBS(kfic)%ilwag
+ilnsup=TREF_FICOBS(kfic)%ilsup
+kw0=kw
 
-! - 4 - ouverture du fichier issu de l'extraction
+! - 3 - ouverture du fichier issu de l'extraction
 !       lectures initiales
 !-------------------------------------------------------------
-open (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='OLD',ERR=901)
+open (NULOBI,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
  
 read (NULOBI,*,ERR=902) ival,ival
 
@@ -66,93 +62,108 @@ read (NULOBI,*,ERR=902) ival,ival
 !--------------------------------------------------
 if ( ilnsup == 0 )  then    
   write(NULOUT,*) 'Lecture historique - sans bloc 200'
-  jwagon=0
-  do jobs=1,INBOBS
+  do jobs=1,TREF_FICOBS(kfic)%nbobs
     read (NULOBI,*,ERR=902,END=100) &
-      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
-      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
-      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
-      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
-      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+      & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+      & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
+      & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
+      & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
+      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(kobs+1,NCINLV)))
 
-    do jw=1,int(ZENT(jobs,NCINLV))
-      ZWAGON (jwagon+jw,:)=ztempo(jw,:)
+    do jw=1,int(ZENT(kobs+1,NCINLV))
+      ZWAGON (kw+jw,:)=ztempo(jw,:)
     enddo
-    jwagon=jwagon+int(ZENT(jobs,NCINLV))
+    kw=kw+int(ZENT(kobs+1,NCINLV))
+    if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
+    kobs=kobs+1
   enddo
 
 ! lecture   format obsoul historique avec bloc 200 
 !----------------------------------------------------
 else if ( ilnsup == -999 ) then
   write(NULOUT,*) 'Lecture historique - avec bloc 200 en nombre variable'
-  jwagon=0
-  do jobs=1,INBOBS
+  do jobs=1,TREF_FICOBS(kfic)%nbobs
     read (NULOBI,*,ERR=902,END=100) &
-      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
-      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
-      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
-      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
-      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+      & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+      & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
+      & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
+      & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
+      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(kobs+1,NCINLV)))
     ii=0
-    do jw=1,int(ZENT(jobs,NCINLV))
+    do jw=1,int(ZENT(kobs+1,NCINLV))
       if (ztempo(jw,1) == 200) then
 	do j=2,ilw
 	  ii=ii+1
-	  ZENTSUP(jobs,ii) = ztempo(jw,j)
-	  if (ZENTSUP(jobs,ii) == RABSI) ZENTSUP(jobs,ii) = RABSO
+	  ZENTSUP(kobs+1,ii) = ztempo(jw,j)
 	enddo
-	ZENT(jobs,NCINLV)=ZENT(jobs,NCINLV)-1
+	ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-1
       else
-	jwagon=jwagon+1
-	ZWAGON (jwagon,:)=ztempo(jw,:)
+	kw=kw+1
+	ZWAGON (kw,:)=ztempo(jw,:)
       endif
     enddo
+    if (kw-kw0 > TREF_FICOBS(kfic)%nbwag ) go to 903
+    kobs=kobs+1
   enddo
 
 ! lecture   format obsoul historique avec bloc 200 - fixe
 !---------------------------------------------------------
 else if ( ilnsup < 0 ) then
   write(NULOUT,*) 'Lecture historique - avec bloc 200 en nombre fixe'
-  jwagon=0
-  do jobs=1,INBOBS
+  do jobs=1,TREF_FICOBS(kfic)%nbobs
     read (NULOBI,*,ERR=902,END=100) &
-      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
-      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
-      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
-      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
-      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+      & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+      & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
+      & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
+      & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
+      & ((ztempo(jw,j),j=1,ilw),jw=1,int(ZENT(kobs+1,NCINLV)))
 
     do j=1,iabs(ilnsup)
       iw = ((j-1)/(ilw-1))+1
       ii = ((ilw-1)*(1-iw))+1
-      ZENTSUP(jobs,j) = ztempo(iw,j+ii)
-      if (ZENTSUP(jobs,j) == RABSI) ZENTSUP(jobs,j) = RABSO
+      ZENTSUP(kobs+1,j) = ztempo(iw,j+ii)
     enddo
     isup = ((iabs(ilnsup)-1)/(ilw-1)) + 1
-    ZENT(jobs,NCINLV)=ZENT(jobs,NCINLV)-isup
-    do jw=1,int(ZENT(jobs,NCINLV))
-      ZWAGON (jwagon+jw,:)=ztempo(jw+isup,:)
+    ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-isup
+    do jw=1,int(ZENT(kobs+1,NCINLV))
+      ZWAGON (kw+jw,:)=ztempo(jw+isup,:)
     enddo
-    jwagon=jwagon+int(ZENT(jobs,NCINLV))
+    kw=kw+int(ZENT(kobs+1,NCINLV))
+    if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
+    kobs=kobs+1
   enddo
 
 ! lecture    format obsoul 1 bloc 200 taille variable
 !-------------------------------------------------------
 else
   write(NULOUT,*) 'Lecture historique - 1 bloc 200 de taille variable'
-  jwagon=0
-  do jobs=1,INBOBS
+  do jobs=1,TREF_FICOBS(kfic)%nbobs
     read (NULOBI,*,ERR=902,END=100) &
-      & ZENT(jobs,NCIRLN),ZENT(jobs,NCIOTP),ZENT(jobs,NCIOCH), &
-      & ZENT(jobs,NCILAT),ZENT(jobs,NCILON),CLSID(jobs),       &
-      & ZENT(jobs,NCIDAT),ZENT(jobs,NCIETM),ZENT(jobs,NCIALT), &
-      & ZENT(jobs,NCINLV),ZENT(jobs,NCIRFL),ZENT(jobs,NCISTD), &
-      & (ZENTSUP(jobs,j),j=1,ilnsup+1),                        &
-      & ((ZWAGON(jwagon+jw,j),j=1,ilw),jw=1,int(ZENT(jobs,NCINLV)))
+      & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+      & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
+      & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
+      & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
+      & (ZENTSUP(kobs+1,j),j=1,ilnsup+1),                        &
+      & ((ZWAGON(kw+jw,j),j=1,ilw),jw=1,int(ZENT(kobs+1,NCINLV)))
+    kw=kw+int(ZENT(kobs+1,NCINLV))
+    if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
+    kobs=kobs+1
   enddo
 endif
 
+read (NULOBI,*,END=200) ztempo(1,1)
+  write(NULOUT,*) 'WARNING : incoherence nbobs sur refdata : ', TREF_FICOBS(kfic)%format, &
+    & '-',TREF_FICOBS(kfic)%nomfic
+200 continue
+
+! arret lecture sur fin de fichier
 100 continue
+if ( TREF_FICOBS(kfic)%nbobs /= jobs-1 ) then
+  write(NULOUT,*) 'WARNING : incoherence nbobs sur refdata : ', TREF_FICOBS(kfic)%format, &
+    & '-',TREF_FICOBS(kfic)%nomfic
+  TREF_FICOBS(kfic)%nbobs = jobs-1
+endif
+
 close(NULOBI)
 deallocate ( ztempo )
 
@@ -161,26 +172,29 @@ RETURN
 
 !---------- Gestion des erreurs -------------------------------
 901  continue
-write(NULOUT,'(''bator_lecobsoul : erreur ouverture OBSOUL '')')
+write(NULOUT,*) 'ERR : bator_lecobsoul : erreur ouverture ', nomfic
 STOP 1
 
 902  continue
-write(NULOUT,*) 'bator_lecobsoul : erreur lecture OBSOUL ',jobs
+write(NULOUT,*) 'ERR : bator_lecobsoul : erreur lecture OBSOUL ',jobs
 STOP 1
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL',1,ZHOOK_HANDLE)
+903  continue
+write(NULOUT,*) 'ERR : bator_lecobsoul : nb wagon > valeur refdata '
+call flush(NULOUT)
+STOP 1
+
 END SUBROUTINE bator_lecobsoul
 
 !===============================================================================
 
-SUBROUTINE bator_lecobsoul0(chaine,knbw,klw,klnsup)
+SUBROUTINE bator_lecobsoul0(kfic)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
-!  Objet : lecture preliminaire 
-!  Valeur modifiee : INBOBS
-!  arguments : knbw = nombres de wagons de donnees
-!              klw = longueur d'un wagon
+!  Objet : lecture preliminaire  
+!  Valeur modifiee : INBOBS, INBWAG
+!  arguments : klw = longueur d'un wagon = 5 si pas de refdata
 !              klnsup = longueur entete complementaire 
 !                    <0 -> ancien format (200 x x x x)*klnsup
 !                          nouveau 200 x x x   (nb x = klnsup)
@@ -192,11 +206,11 @@ USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87, NSSMI
 USE BATOR_MODULE
 
 implicit none
-CHARACTER(len=256), INTENT(IN) :: chaine
-INTEGER(KIND=JPIM), INTENT(OUT) :: knbw, klw, klnsup
-INTEGER(KIND=JPIM) :: ilw, ival, inbw, j, iotp, ioch, icodmes, itb(0:3)
-INTEGER(KIND=JPIM) :: ilsup
+INTEGER(KIND=JPIM), INTENT(IN) :: kfic
+INTEGER(KIND=JPIM) :: ival, inbw, j, iotp, ioch, icodmes, itb(0:3)
+INTEGER(KIND=JPIM) :: ilnsup
 CHARACTER(len=8) :: cval
+CHARACTER(len=15) :: nomfic
 REAL(KIND=JPRB) :: zval
 REAL(KIND=JPRB), allocatable :: ztval(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -205,32 +219,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !       lecture initiale pour determiner le nb de donnees
 !-------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',0,ZHOOK_HANDLE)
- 
-INBOBS=-999; inbw=-9; ilw=5; ilsup=0
-if ( chaine /= ' ' ) then
-  read (chaine,*) INBOBS,inbw,ilw,ilsup
-endif
-allocate ( ztval(ilw) )
 
-if ( INBOBS > 0 ) then  ! lecture initiale pas indispensable
+if (TREF_FICOBS(kfic)%nomfic /= '') then
+  write(nomfic,'(''OBSOUL.'',a8)') TREF_FICOBS(kfic)%nomfic
+else
+  nomfic='OBSOUL'
+endif
+if ( TREF_FICOBS(kfic)%nbobs > 0 ) then  ! lecture initiale pas indispensable
 
   write(NULOUT,*) 'Pas de lecture initiale '
-  knbw=inbw
-  klw=ilw
-  klnsup=ilsup
+  INBOBS = INBOBS + TREF_FICOBS(kfic)%nbobs
+  INBWAG = INBWAG + TREF_FICOBS(kfic)%nbwag
 
-else  ! ancien format 
+else  ! lecture initiale
 
-  INBOBS = 0
-  knbw = 0
+  TREF_FICOBS(kfic)%nbobs=0
+  TREF_FICOBS(kfic)%nbwag=0
   itb(:)=0
-  open (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='OLD',ERR=901)
+  allocate ( ztval(5) )
+  open (NULOBI,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
   read (NULOBI,*,ERR=902,END=200) ival,ival
 100 continue
   read (NULOBI,*,ERR=902,END=200) &
    & ival,iotp,ioch,zval,zval,cval,ival,ival,zval,inbw,ival,ival, &
    & (ztval(:),j=1,inbw)  
 !x   & (ival,zval,zval,zval,ival,j=1,inbw)  
+  TREF_FICOBS(kfic)%nbwag=TREF_FICOBS(kfic)%nbwag+inbw
+  TREF_FICOBS(kfic)%nbobs=TREF_FICOBS(kfic)%nbobs+1
   icodmes = mod(ioch,1000)
   if (icodmes == NGTHRB) then
     inbw=inbw-3 ; itb(3)=1
@@ -243,49 +258,53 @@ else  ! ancien format
   else
     itb(0)=1
   endif
-  knbw = knbw + inbw
-  INBOBS = INBOBS + 1
   go to 100
 200 continue
-  klw=ilw
+  deallocate ( ztval )
   if ( sum(itb(:)) > 1 ) then
-    klnsup = -999
+    ilnsup = -999
   else
-    klnsup = 0
+    ilnsup = 0
     do j=1,3
-      klnsup = max(klnsup,itb(j)*j)
+      ilnsup = max(ilnsup,itb(j)*j)
     enddo
-    klnsup = klnsup*(ilw-1)*(-1)
+    ilnsup = ilnsup*(5-1)*(-1)
   endif
+  TREF_FICOBS(kfic)%ilwag=5
+  TREF_FICOBS(kfic)%ilsup=ilnsup
+  INBWAG = INBWAG + TREF_FICOBS(kfic)%nbwag
+  INBOBS = INBOBS + TREF_FICOBS(kfic)%nbobs
 
 endif
-deallocate ( ztval )
-write(NULOUT,*); write(NULOUT,*) 'Nb wagons lus : ',knbw
+write(NULOUT,601) nomfic,TREF_FICOBS(kfic)%nbobs, &
+ & TREF_FICOBS(kfic)%nbwag
 
 close(NULOBI)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',1,ZHOOK_HANDLE)
 RETURN
 
+! ----- formats
+601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
+
 !---------- Gestion des erreurs -------------------------------
 901  continue
-write(NULOUT,'(''bator_lecobsoul : erreur ouverture OBSOUL '')')
+write(NULOUT,*) 'ERR : bator_lecobsoul0 : erreur ouverture ', nomfic
 STOP 1
 
 902  continue
-write(NULOUT,*) 'bator_lecobsoul : erreur lecture OBSOUL ',INBOBS
+write(NULOUT,*) 'ERR : bator_lecobsoul0 : erreur lecture OBSOUL ',INBOBS
 STOP 1
 
 END SUBROUTINE bator_lecobsoul0
 
 !===============================================================================
 
-SUBROUTINE bator_lecbufr(ctype,chaine)
+SUBROUTINE bator_lecbufr(kfic,kobs,kw)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    06/2004
-!  Objet : lecture preliminaire 
-!          appel du programme de decodage ad-hoc
+!  Objet : appel du programme de decodage ad-hoc
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -294,26 +313,62 @@ USE BATOR_MODULE
 USE bufr_module
 
 implicit none
-CHARACTER(len=256), INTENT(IN) :: chaine
-CHARACTER(len=8), INTENT(IN) :: ctype
-INTEGER(KIND=JPIM) :: iret, iword, jvals, kel, inbmes
+INTEGER(KIND=JPIM), INTENT(IN) :: kfic    
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+CHARACTER(len=13) nomfic
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
- 
-INBOBS = -999
-if ( chaine /= ' ' ) then
-   read (chaine,*) INBOBS
-endif
-INBOBS=inbmes
 
-! determination du nombre d'observations
-!---------------------------------------------
-if ( INBOBS <= 0 ) then  ! lecture initiale 
-  INBOBS=0
+! decodage du buffer
+!---------------------
+write(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
+select case (TREF_FICOBS(kfic)%type)
+case ('airs')
+  call bator_lbufr_airs(nomfic,kobs,kw)
+case ('aqua')
+  call bator_lbufr_airs_amsua(nomfic,kobs,kw)
+case ('geowind')
+    call bator_lbufr_geowind(nomfic,kobs,kw)
+case ('sev')
+  call bator_lbufr_sev(nomfic,kobs,kw)
+case ('qscat')
+  call bator_lbufr_qscat(nomfic,kobs,kw)
+end select
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
+RETURN
+
+END SUBROUTINE bator_lecbufr
+
+!===============================================================================
+
+SUBROUTINE bator_lecbufr0(kfic)
+
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/OBS    02/2005
+!  Objet : lecture preliminaire 
+!-------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+USE bufr_module
+
+implicit none
+INTEGER(KIND=JPIM), INTENT(IN) :: kfic
+INTEGER(KIND=JPIM) :: iret, iword, inbloc, inbsaut, nbw, inbsup
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(len=13) :: nomfic  
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
+ 
+! lecture du bufr
+!----------------------------------
+  inbloc=0
   iret=0
-  jvals=200000
-  call pbopen(NULOBI,'BUFR','r',iret)
+  write(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
+  call pbopen(NULOBI,trim(nomfic),'r',iret)
   if (iret /= 0) then
     write(NULOUT,801); STOP 1
   endif
@@ -325,54 +380,58 @@ if ( INBOBS <= 0 ) then  ! lecture initiale
     write(NULOUT,802); STOP 1
   endif
   iret=0
-  iword=kbufl/4+1
+  iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   if (iret /= 0) then
     write(NULOUT,803); STOP 1
   endif
   iret=0
-  kel=jvals/ksup(6)
-  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
-    & kel,cnames,cunits,jvals,values,cvals,iret)
-  if (iret /= 0) go to 100
-  INBOBS=INBOBS+ksup(6)
+  inbloc=inbloc+ksup(6)
   go to 100
 200 continue
   call pbclose(NULOBI,iret)
-  write(NULOUT,*); write(NULOUT,*) 'INBOBS bufr = ',INBOBS; write(NULOUT,*)
-else
-  write(NULOUT,*); write(NULOUT,*) 'Nb message bufr = ',inbmes; write(NULOUT,*)
-endif
 
-! decodage du buffer
-!---------------------
-if (INBOBS <= 0) then
-  write(NULOUT,804); STOP 1
-endif
-if (ctype == 'airs' ) then
-  call bator_lbufr_airs
-endif
+! determination du nombre de wagons
+!---------------------------------------------
+  inbsaut=1
+  TREF_FICOBS(kfic)%ilwag=5
+  select case (TREF_FICOBS(kfic)%type)
+  case ('airs')
+    if (NBSAUT /= 0) ITNBSAUT(11)=NBSAUT
+    inbsaut=ITNBSAUT(11)
+    nbw=324 ; inbsup=11
+  case ('aqua')
+    nbw=15 ; inbsup=10
+  case ('geowind')
+    nbw=2 ; inbsup=8
+  case ('sev')
+    nbw=8 ; inbsup=7
+  case ('qscat')
+    nbw=8 ; inbsup=4
+  case default
+    write(NULOUT,701) TREF_FICOBS(kfic)%type
+    stop 1
+  end select
+  inbloc=nint(inbloc/real(inbsaut))
+  INBOBS=INBOBS+inbloc
+  INBWAG=INBWAG+inbloc*nbw
+  TREF_FICOBS(kfic)%nbobs=inbloc
+  TREF_FICOBS(kfic)%nbwag=inbloc*nbw
+  TREF_FICOBS(kfic)%ilsup=inbsup
+  write(NULOUT,601) nomfic,inbloc,inbloc*nbw
 
 ! - 7 - formats
 !---------------------------------
-801 format(/,'ERR : lecbufr  Pb ouverture ',/)
-802 format(/,'ERR : lecbufr  Pb lecture pbbufr ',/)
-803 format(/,'ERR : lecbufr  Pb lecture bus012 ',/)
-804 format(/,'Warning : lecbufr - Pas de donnees ',/)
+601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
+701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
+801 format(/,'ERR : lecbufr0  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr0  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr0  Pb lecture bus012 ',/)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 RETURN
 
-!---------- Gestion des erreurs -------------------------------
-901  continue
-write(NULOUT,'(''bator_lecbufr : erreur ouverture OBSOUL '')')
-STOP 1
-
-902  continue
-write(NULOUT,*) 'bator_lecbufr : erreur lecture OBSOUL ',INBOBS
-STOP 1
-
-END SUBROUTINE bator_lecbufr
+END SUBROUTINE bator_lecbufr0
 
 !===============================================================================
 
@@ -394,8 +453,8 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
  
 ! decodage du buffer
 !---------------------
-if (ctype == 'sev' ) then
-  call bator_lgrib_sev 
+if (trim(ctype) == 'sev' ) then  ! voir avec GRIB.xxx
+  call bator_lgrib_sev
 endif
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',1,ZHOOK_HANDLE)
@@ -639,4 +698,85 @@ if (kl > 1) kl=kl-ireso
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLNCHAINE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_leclnchaine
+
+!===============================================================================
+
+SUBROUTINE bator_lecrefdata(knbfic)
+
+!--------------------------------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/AAD    06/2002
+! 
+!    decodage fichier refdata
+!    initialisation TREF_FICOBS 
+!--------------------------------------------------------------------------------------
+! Modifications  
+!--------------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+
+implicit none
+INTEGER(KIND=JPIM), INTENT(OUT) :: knbfic
+INTEGER(KIND=JPIM) :: j, iret
+CHARACTER(len=256) :: cl_env
+CHARACTER(len=200) :: chaine(10)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',0,ZHOOK_HANDLE)
+TREF_FICOBS(:)%nomfic=""; TREF_FICOBS(:)%type=""; chaine(:)=""
+knbfic=1 ; j=1
+open(NULOBI,FILE='refdata',FORM='FORMATTED',STATUS='OLD',IOSTAT=iret)
+read(NULOBI,'(a8,1x,a8,1x,a16,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
+    & TREF_FICOBS(j)%nomfic,TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
+    & TREF_FICOBS(j)%date,TREF_FICOBS(j)%heure,chaine(j)
+if (TREF_FICOBS(j)%type(1:3) == "200") then   ! test ancien format  
+  rewind(NULOBI)
+  read(NULOBI,'(a8,1x,a8,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
+     & TREF_FICOBS(j)%type,TREF_FICOBS(j)%format,TREF_FICOBS(j)%date, &
+     & TREF_FICOBS(j)%heure,chaine(j)
+  TREF_FICOBS(j)%nomfic=TREF_FICOBS(j)%type
+endif
+if (iret /= 0) then   ! seul cas possible = obsoul -> init implicite
+  TREF_FICOBS(j)%format='OBSOUL' 
+  call getenv('ODB_ANALYSIS_DATE', cl_env)
+    read(cl_env(1:8),'(i8)') NDATE
+  call getenv('ODB_ANALYSIS_TIME', cl_env)
+    read(cl_env(1:8),'(i8)') NRESO
+    NRESO=NRESO/10000
+else  ! possibilite plusieurs fichiers 
+  do while (iret == 0)
+    j=j+1
+    read(NULOBI,'(a8,1x,a8,1x,a16,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
+       & TREF_FICOBS(j)%nomfic,TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
+       & TREF_FICOBS(j)%date,TREF_FICOBS(j)%heure,chaine(j)
+    if( iret == 0) then
+      if ((TREF_FICOBS(j)%date /= TREF_FICOBS(1)%date).or. &
+      &   (TREF_FICOBS(j)%heure /= TREF_FICOBS(1)%heure)) then
+        write(NULOUT,801) j,TREF_FICOBS(j)%date,TREF_FICOBS(j)%heure
+	j=j-1
+      endif
+    endif
+  enddo
+  knbfic=j-1
+  NDATE=TREF_FICOBS(1)%date ; NRESO=TREF_FICOBS(1)%heure   
+endif
+close(NULOBI)
+do j=1,knbfic
+  if ( chaine(j) /= '' ) then
+    read (chaine(j),*) TREF_FICOBS(j)%nbobs,TREF_FICOBS(j)%nbwag, &
+      & TREF_FICOBS(j)%ilwag,TREF_FICOBS(j)%ilsup
+  else
+    TREF_FICOBS(j)%nbobs=-999; TREF_FICOBS(j)%nbwag=-9
+    TREF_FICOBS(j)%ilwag=5; TREF_FICOBS(j)%ilsup=0
+  endif
+enddo
+
+! formats
+!------------
+801 format('ERR : lecrefdata  incoherence de date  ligne ',i2,3x,i8,'-',i2)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',1,ZHOOK_HANDLE)
+RETURN
+END SUBROUTINE bator_lecrefdata
 

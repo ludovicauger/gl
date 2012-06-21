@@ -41,11 +41,12 @@
 !!    L. Jarlan     27/10/04 : Add of photosynthesis (PPST variable) as output
 !!                              of the routine in order to manage the calculation
 !!                              of Soil respiration in cotwores and cotworestress
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!
 !-------------------------------------------------------------------------------
 !
 USE MODD_CSTS,     ONLY : XMV, XMD, XRHOLW
-USE MODD_CO2V_PAR, ONLY : XAMMIN, XRDCF, XAIRTOH2O, XCO2TOH2O, XCONDSTMIN
+USE MODD_CO2V_PAR, ONLY : XRDCF, XAIRTOH2O, XCO2TOH2O, XCONDSTMIN
 !
 !*       0.     DECLARATIONS
 !               ------------
@@ -98,11 +99,13 @@ REAL, DIMENSION(SIZE(PAN)) :: ZLEF, ZRD, ZAMIN
 !                                       ZAMIN   = minimum net 
 !                                                       assimilation
 !
-REAL, DIMENSION(SIZE(PAN)) :: ZGSC, ZAM, ZCI
+REAL, DIMENSION(SIZE(PAN)) :: ZGSC, ZAM, ZCI, ZCSP, ZGS
 !                                       ZGSC    = stomatal conductance to CO2
 !                                       ZAM     = net assimilation as a 
 !                                                 function of CO2 deficit
 !                                       ZCI     = Leaf Internal concentration 
+!                                                       of CO2
+!                                       ZCSP    = atmospheric concentration 
 !                                                       of CO2
 !
 REAL, DIMENSION(SIZE(PAN)) :: ZGC
@@ -123,37 +126,43 @@ ZLEF(:)    = 0.0                                  ! initialize leaf transpiratio
 !                                                          Equation #s in 
 !                                                          Jacob's Thesis:
 ZGC(:)   = PGC(:)
+ZCSP(:)  = MAX(PCSP(:),PGAMMT(:)+1.e-6)
 !
-CALL CCRAPC1(ZCI,PGAMMT,PCSP,PDS,PDMAX,                  & ! Eq. 3.21 
+CALL CCRAPC1(ZCI,PGAMMT,ZCSP,PDS,PDMAX,                  & ! Eq. 3.21 
              PF2,PGMEST,PFZERO,ZGC                       )
+!
+CALL CCPHOTON(ZGC,ZAMIN,ZCSP,PGMEST,PGAMMT)                ! Eq. 3.23 
 !
 CALL CCPHOTO(PAN,PPST, ZAM,ZRD,ZCI,PIA,                  & ! Eq. 3.12 
              PGAMMT,PGMEST,                              &
-             PEPSO,PANMAX                                )
+             PEPSO,PANMAX,ZAMIN                          )
 !
-CALL CCPHOTON(ZGC,ZAMIN,PCSP,PGMEST,PGAMMT)        ! Eq. 3.23 
-!
-CALL CCSTOM2(ZGSC,PCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
+CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
              ZRD,ZAM,PDMAX)
 !
-CALL CCSTOM(ZGC,PGS,ZGSC)                                  ! Eq. 3.16 
+!   Iterate bewteen GSC and LEF:
 !
-CALL CCTRANSP(ZLEF,PGS,PDS)                          ! Eq. 3.5 
+! Iterations are for stomatal conductance and stomatal evaporation only
 !
+ZGS(:) = 1.6*ZGSC(:)
 !
+CALL CCTRANSP(ZLEF,ZGS,PDS)                                ! Eq. 3.5 
 !
-!!! Iterate bewteen GSC and LEF:
-!!!
-CALL CCSTOM2(ZGSC,PCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
+CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
+             ZRD,ZAM,PDMAX)
+!             
+ZGS(:) = 1.6*ZGSC(:)
+!
+CALL CCTRANSP(ZLEF,ZGS,PDS)                                ! Eq. 3.5 
+!
+CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
              ZRD,ZAM,PDMAX)
 !
-CALL CCSTOM(ZGC,PGS,ZGSC)                                  ! Eq. 3.16 
+!   End of iterations
 !
-CALL CCTRANSP(ZLEF,PGS,PDS)                     
-!!!
-!!CALL CCSTOM2(ZGSC,PCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,ZRD,ZAM,PDMAX)
-!!CALL CCSTOM(PGS,ZGSC)                                 
-!!!
+! Final calculation of leaf conductance (stomatal AND cuticular)
+!
+CALL CCSTOM(ZGC,PGS,ZGSC)
 !
 !*       X.     CONTAINS INTERNAL FUNCTIONS
 !               ---------------------------
@@ -201,7 +210,12 @@ CONTAINS
    !
    !
    ZFMIN(:) = PGC(:)/(PGC(:)+PGMEST(:))                                  ! fmin
-   ZFMIN(:) = MIN(0.99,ZFMIN(:))
+   !
+   ! fmin <= f0, and so f <= f0
+   ZFMIN(:) = MIN(ZFMIN(:),PFZERO(:))
+   !
+   ! fmin > 0, and so PCI > PGAMMT
+   ZFMIN(:) = MAX(ZFMIN(:),1.E-10)
    !
    ! f from specific humidity deficit ds (g kg-1)
    !
@@ -218,7 +232,7 @@ CONTAINS
    !
    SUBROUTINE CCPHOTO(PAN,PPST, PAM,PRD,PCI,PIA,                  &
                       PGAMMT,PGMEST,                              &
-                      PEPSO,PANMAX                                )            
+                      PEPSO,PANMAX, PAMIN                         )            
    ! Eq. 3.12 in Jacobs' thesis
    !
    !
@@ -233,10 +247,11 @@ CONTAINS
    !                                      PGAMMT   = compensation point
    !                                      PGMEST   = temperature response of 
    !                                                 mesophyll conductance
-   REAL, DIMENSION(:), INTENT(IN)      :: PEPSO,PANMAX
+   REAL, DIMENSION(:), INTENT(IN)      :: PEPSO,PANMAX, PAMIN
    !                                      PEPSO     = maximum initial quantum use 
    !                                       efficiency (kgCO2 J-1 PAR m3 kgAir-1) 
    !                                      PANMAX    = maximum net assimilation
+   !                                      PAMIN     = minimum net assimilation
    !
    REAL, DIMENSION(:), INTENT(OUT)      ::PAN, PPST, PRD, PAM
    !                                      PAN      = Net assimilation of CO2            
@@ -260,18 +275,15 @@ CONTAINS
    !
      PAM(:) = PGMEST(:)*(PCI(:)-PGAMMT(:))
    !
-   WHERE (PAM <= XAMMIN)
-      PAM(:) = XAMMIN
-      PRD(:) = XAMMIN
-      PAN(:) = XAMMIN
-   ELSEWHERE
-      PAM(:) = PANMAX(:)*(1.0 - EXP(-PAM(:)/PANMAX(:)))
-      PRD(:) = PAM(:)*XRDCF
-      PAN(:) = (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
-                 /(PAM(:) + PRD(:))) ) - PRD(:)
-      PPST(:)= (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
-                 /(PAM(:) + PRD(:))) )
-   END WHERE
+     PAM(:) = PANMAX(:)*(1.0 - EXP(-PAM(:)/PANMAX(:)))
+     PAM(:) = MAX(PAM(:),PAMIN(:))
+     PRD(:) = PAM(:)*XRDCF
+     PAN(:) = (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
+                /(PAM(:) + PRD(:))) ) - PRD(:)
+     PAN(:) = MAX(-PRD(:),PAN(:))
+     PPST(:)= (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
+                /(PAM(:) + PRD(:))) )
+     PPST(:)= MAX(-PRD(:),PPST(:))
    !
 
    END SUBROUTINE CCPHOTO
@@ -309,7 +321,7 @@ CONTAINS
    !
    ! residual photosynthesis rate (kgCO2 kgAir-1 m s-1)
    !
-   PAMIN(:) = MAX(0.0,PGMEST(:)*(ZCMIN(:)-PGAMMT(:)))
+   PAMIN(:) = PGMEST(:)*(ZCMIN(:)-PGAMMT(:))
    !
    !
    END SUBROUTINE CCPHOTON

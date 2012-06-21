@@ -180,16 +180,16 @@ REF_STAT( 1:19,6)=(/ 430000_JPRB, 440000_JPRB, 460000_JPRB, &
 ECTERO(:,:,:,:) = RABSO
 Z_VAL=8.0_JPRB * RG
 ! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 à 5 pour satob  cf ecrerrstat
-! SYNOP : variables initialisées 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
-ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! géopotentiel    itsp=1 ou 2 (ship)
-ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! températures    itsp=1 ou 2 (ship)
+! SYNOP : variables initialisees 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
+ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! geopotentiel    itsp=1 ou 2 (ship)
+ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! temperatures    itsp=1 ou 2 (ship)
 ECTERO(NSYNOP,1,41:42,1)=2.0_JPRB                                  ! vents  itsp=1
 ECTERO(NSYNOP,2,41:42,1)=3.0_JPRB                                  ! vents  itsp=2 (ship)
-ECTERO(NSYNOP,:,58,1)=0.1_JPRB                                     ! humidité        itsp=1 ou 2 (ship)
+ECTERO(NSYNOP,:,58,1)=0.1_JPRB                                     ! humidite        itsp=1 ou 2 (ship)
 ECTERO(NSYNOP,:,80,1)=0.1_JPRB ; ECTERO(NSYNOP,:,92,1)=0.1_JPRB    ! RR, q neige     itsp=1 ou 2 (ship)
 ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
 
-! AIREP : variables initialisées 2, 3, 4
+! AIREP : variables initialisees 2, 3, 4
 ECTERO(NAIREP,1,2,1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB, &    ! airep tempe
  & 1.5_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.5_JPRB,  &
  & 1.6_JPRB, 1.7_JPRB, 1.8_JPRB, 1.9_JPRB, 2.0_JPRB, 2.1_JPRB, &
@@ -201,21 +201,29 @@ ECTERO(NAIREP,1,3,1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB, &  ! airep ve
  & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /) 
 ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
 
-! NSATOB : variables initialisées 3, 4
+! NSATOB : variables initialisees 3, 4
 ECTERO(NSATOB,1,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Meteosat
 ECTERO(NSATOB,2,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Goes
 ECTERO(NSATOB,3,3,1:19)=REF_STAT(1:19,4)*1.3_JPRB  ! sat. japonais
 ECTERO(NSATOB,4,3,1:19)=REF_STAT(1:19,4)*1.4_JPRB  ! sat. indien
 ECTERO(NSATOB,5,3,1:19)=REF_STAT(1:19,4)*1.5_JPRB  ! autre
 ECTERO(NSATOB,:,4,1:19)=ECTERO(NSATOB,:,3,1:19)
+ECTERO(NSATOB,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &  ! Meteosat
+ & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
+ & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
+ & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)
+ECTERO(NSATOB,2,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! Goes
+ECTERO(NSATOB,3,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! sat. japonais
+ECTERO(NSATOB,4,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! sat. indien
+ECTERO(NSATOB,5,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! autre
 
-! DRIBU (buoy) : variables initialisées 1, 11, 39, 41, 42
+! DRIBU (buoy) : variables initialisees 1, 11, 39, 41, 42
 ECTERO(NDRIBU,1,1,1)=Z_VAL                                       ! geopotentiel    buoy
-ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! température
+ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! temperature
 ECTERO(NDRIBU,1,41:42,1)=3.0_JPRB                                ! vents
 ECTERO(NDRIBU,1,11,1)=1.5_JPRB                                   ! Ts
 
-! TEMP : variables initialisées 1, 2, 3, 4, 11, 29, 39, 41, 42, 58   non initialisé : 7, 11
+! TEMP : variables initialisees 1, 2, 3, 4, 11, 29, 39, 41, 42, 58   non initialise : 7, 11
 ECTERO(NTEMP,1,1,1:19)=(/  8.0_JPRB,  8.2_JPRB,  8.6_JPRB, &            ! geopotentiel
  & 9.0_JPRB,  9.4_JPRB,  9.9_JPRB, 11.4_JPRB, 12.7_JPRB, &
  & 14.0_JPRB, 16.0_JPRB, 15.7_JPRB, 17.2_JPRB, 20.1_JPRB, &
@@ -238,13 +246,13 @@ ECTERO(NTEMP,1,42,1:19) = ECTERO(NTEMP,1,3,1:19)
 ECTERO(NTEMP,1,29,:) = 0.12_JPRB                           ! temp hum relative
 ECTERO(NTEMP,1,58,:) = 0.12_JPRB                           ! temp hum relative
 
-! PILOT : variables initialisées 3, 4, 41, 42
+! PILOT : variables initialisees 3, 4, 41, 42
 ECTERO(NPILOT,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
 ECTERO(NPILOT,1,4,:) = ECTERO(NPILOT,1,3,:)
 ECTERO(NPILOT,1,41,:) = ECTERO(NTEMP,1,3,:)   
 ECTERO(NPILOT,1,42,:) = ECTERO(NTEMP,1,3,:)   
 
-! PAOB : variable initialisée 1
+! PAOB : variable initialisee 1
 ECTERO(NPAOB,1,1,1) = 12.0 * RG   ! cyclone sur NPABCD
 ECTERO(NPAOB,1,1,2) = 20.0 * RG
 ECTERO(NPAOB,1,1,3) = 32.0 * RG
@@ -257,12 +265,16 @@ ECTERO(NRADAR,1,192,:) = 1.5_JPRB
 !-------------------------------------------------------------------
 INBOTP(:) = 0    ! nb d'obs par type d'obs
 
+! init des sauts
+!--------------------
+ITNBSAUT(:)=1 ; ITNBSAUT(11)=1
+
 !--------NAMELIST ----------------------------------
 ! initialisation namelist
 
 ! lecture des namelists
 LLPRINT=.false.
-L_AIRSBT_VISNIR=.false. ; L_AIRSBT_WCH=.false.
+NBSAUT=0
 NFREQ_SEV=5
 open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
 read (NULNAM,NADIRS,ERR=902,END=903)
@@ -284,7 +296,6 @@ STOP 1
 WRITE(NULOUT,'(''bator_init : namelist - fin de fichier sans NADIRS '')')
 STOP 1
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_initloc
 
 !===============================================================================
@@ -306,10 +317,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 USE YOMCOCTP, ONLY : NGTHRB, NSRSCD, NATSCD, NTEMP, NSHTCD, NROCSH  
 USE YOMVNMB, ONLY : NVNUMB
-USE yomglp, only : NANDAT, NANTIM
 implicit none
 
-INTEGER(KIND=JPIM) :: j, jobs, jw, inlv, icodmes, inws, iovnm, jwagon
+INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, jwagon
 INTEGER(KIND=JPIM) :: inbp0, ipool, iotp, isst
 INTEGER(KIND=JPIM) :: itslot(INBOBS)
 INTEGER(KIND=JPIM) :: itdate(INBOBS), itheure(INBOBS)
@@ -317,17 +327,8 @@ logical :: LL_FLAG60SEC(INBOBS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',0,ZHOOK_HANDLE)
-allocate ( ZDATALOC(INBOBS,8) )
+allocate ( ZDATALOC(INBOBS,9) )
 ZDATALOC(:,:)=0
-
-! initialisation itsl   cf to_odb.F90
-NANDAT = NDATE
-NANTIM = NRESO*10000
-IT_DATE_SLOT(:,:)=0
-open(55,fILE='ficdate')
-do j=0,INBSLOT
-  read(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
-enddo
 
 inbp0=(INBOBS/INBPOOL)+1
 
@@ -386,6 +387,39 @@ endif
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_initgene
+!===============================================================================
+
+SUBROUTINE bator_initdate
+
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/AAD    03/2005
+!       initialisation des dates
+!-------------------------------------------------------------
+
+USE BATOR_MODULE
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE yomglp, only : NANDAT, NANTIM
+implicit none
+
+INTEGER(KIND=JPIM) :: j
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',0,ZHOOK_HANDLE)
+
+! initialisation itsl   cf to_odb.F90
+NANDAT = NDATE
+NANTIM = NRESO*10000
+IT_DATE_SLOT(:,:)=0
+open(55,FILE='ficdate')
+do j=0,INBSLOT
+  read(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
+enddo
+IDATDEB=IT_DATE_SLOT(0,1)*100+IT_DATE_SLOT(0,2)/10000
+IDATFIN=IT_DATE_SLOT(INBSLOT,1)*100+IT_DATE_SLOT(INBSLOT,2)/10000
+
+IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
+END SUBROUTINE bator_initdate
 
 !=============================================================
 

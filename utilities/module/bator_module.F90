@@ -26,10 +26,16 @@ character :: type*8
 REAL(KIND=JPRB) :: lat, lon, stalt, antenht, beamwidth, frequency
 END TYPE REF_RADAR
 
+! definition type de fichier
+TYPE REF_FICOBS
+INTEGER(KIND=JPIM) :: nbobs, nbwag, ilwag, ilsup, date, heure
+character :: nomfic*8, format*8, type*16
+END TYPE REF_FICOBS
+
 INTEGER(KIND=JPIM), PARAMETER :: JPNVAS = 9  ! atmosphere standard
 INTEGER(KIND=JPIM), PARAMETER :: JPNVS=19, JPEOTO=5 ! mod stat
 INTEGER(KIND=JPIM), PARAMETER :: JPMXVNM = 220 , JPMXOTP = 15
-INTEGER(KIND=JPIM), PARAMETER :: JPNBWM = 600 ! nb max de wagons par obs 
+INTEGER(KIND=JPIM), PARAMETER :: JPNBWM = 1162! nb max de wagons par obs 
 INTEGER(KIND=JPIM), PARAMETER :: JPNBSUP = 12 ! nb max de donnees sup (3 blocs 200)
 INTEGER(KIND=JPIM) :: JPXRADS   ! nb max radar - saisies
 
@@ -42,8 +48,7 @@ REAL(KIND=JPRB) :: RABSI, RABSO
 
 ! namelist
 logical :: LLPRINT
-logical :: L_AIRSBT_VISNIR, L_AIRSBT_WCH
-INTEGER(KIND=JPIM) :: NFREQ_SEV
+INTEGER(KIND=JPIM) :: NFREQ_SEV, NBSAUT
 
 ! passif/actif
 INTEGER(KIND=JPIM) :: IPACTIF(JPMXVNM), IPPASSIF(JPMXVNM)
@@ -80,11 +85,16 @@ REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 INTEGER(KIND=JPIM) :: INBOBS, INBSLOT, INBPOOL, INBWAG
 INTEGER(KIND=JPIM), allocatable :: ITNBOPO(:)
 INTEGER(KIND=JPIM), allocatable :: IT_DATE_SLOT(:,:) 
+INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
 INTEGER(KIND=JPIM) :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
 
 ! listes noires
 INTEGER(KIND=JPIM) :: INBLNDIAP(JPNOTP), INBLNLOC
 TYPE(TAB_LN) :: LN_DIAP(5000), LN_LOC(100)
+
+! decodage 
 TYPE(REF_RADAR) :: TREF_RADAR(10)
+TYPE(REF_FICOBS) :: TREF_FICOBS(10)
+INTEGER(KIND=JPIM) :: ITNBSAUT(40)  ! num sensor
 
 END MODULE BATOR_MODULE

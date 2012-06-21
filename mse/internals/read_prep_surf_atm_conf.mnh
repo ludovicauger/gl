@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      P. Le Moigne 10/2005, Phasage Arome
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -91,8 +92,11 @@ HFILE     = CFILE
 HFILETYPE = CFILETYPE
 !
 IF (LEN_TRIM(HFILE)==0 .AND. LEN_TRIM(HATMFILE)>0 ) THEN
-HFILE     = HATMFILE
-HFILETYPE = HATMFILETYPE 
+   HFILE     = HATMFILE
+ENDIF
+!
+IF (LEN_TRIM(HFILETYPE)==0 .AND. LEN_TRIM(HATMFILETYPE)>0 ) THEN
+   HFILETYPE = HATMFILETYPE 
 ENDIF
 
 !

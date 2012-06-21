@@ -9,7 +9,7 @@ USE YOMCT0 , ONLY : LELAM    ,LRUBC    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
- & ND4SYS   ,LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,&
+ & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,&
  & LSLHD_Q  ,LSLHD_O3 ,LSLHD_PREC,LSLHD_CIW,LSLHD_TKE,LSLHD_V 
 
 #ifdef DOC
@@ -106,7 +106,6 @@ LGWADV=.FALSE.
 LRDBBC=.FALSE.
 NPDVAR=2
 NVDVAR=3
-ND4SYS=0
 LSLHD_W   =.FALSE.
 LSLHD_T   =.FALSE.
 LSLHD_SPD =.FALSE.
@@ -143,9 +142,6 @@ IF(.NOT.LNHDYN) THEN
 
   ! * NVDVAR not used in hydrostatic model => set to safe default.
   NVDVAR=3
-
-  ! * ND4SYS>0 has a sense only in the NH model.
-  ND4SYS=0
 
   ! * LSLHD_SPD = .T. and LSLHD_SVD = .T. has sense only in NH model.
   LSLHD_SPD = .FALSE.
@@ -185,44 +181,6 @@ IF( (NVDVAR==4).AND.LPC_OLD ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_OLD does not make sense with d4 (NVDVAR=4).'
-ENDIF
-
-IF( (NVDVAR==4).AND.(.NOT.LELAM) ) THEN
-  ! * NVDVAR=4 used in spherical geometry?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' NVDVAR=4 not yet coded for LELAM=F.'
-  ! ky: in this case it is still missing the spectral transforms
-  !     to make available the horizontal derivatives of "dver"
-  !     (currently done in ALADIN only in a dirty manner);
-  !     Coding must be done later with the following recommandations:
-  !     - put d3 and its derivatives in GMV and not in an aux. array.
-  !     - compute grad(d3) when calling the general inverse transforms
-  !       (for both ARP and ALD) and not in special inverse transforms;
-  !       calculation of these derivatives must be done under a new key
-  !       LRDVERDER at the same location of VOR (under LVOR) and 
-  !       gradzonal(U,V) (under LUVDER). That implies to modify some
-  !       TAL and TFL routines.
-ENDIF
-
-!* --- Tests on ND4SYS ---
-
-IF ( NVDVAR == 4 .AND. &
-   & .NOT.(ND4SYS == 1.OR.ND4SYS==2.OR.ND4SYS==3.OR.ND4SYS==4.OR.ND4SYS==5) ) &
-   & THEN  
-  ! * ND4SYS not between 1 and 4 used with NVDVAR=4?
-  IF( LSLAG )THEN
-    ND4SYS=2
-  ELSE
-    ND4SYS=5
-  ENDIF  
-  WRITE(KULOUT,*) ' SUDYNA (warning!):', &
-   & ' NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to :',ND4SYS  
-ENDIF
-IF (ND4SYS==5.AND.LSLAG) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' ND4SYS=5 is coded for Eulerian scheme only'
 ENDIF
 
 !* --- Tests on LGWADV ---
@@ -333,7 +291,6 @@ WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
 WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
 WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
-WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I2)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_W   = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T   = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD = '',L2)') LSLHD_SPD

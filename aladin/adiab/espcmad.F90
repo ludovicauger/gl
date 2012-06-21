@@ -3,24 +3,23 @@ SUBROUTINE ESPCMAD(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LNHDYN   ,LSITRIC
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
- & SPGFL   ,SPSPD    ,SPSVD    ,SPSP  
+ & SPGFL   ,SPSPD    ,SPSVD    ,SPNHX    ,SPSP  
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
-USE YOMDYN   , ONLY : LSIDG    ,LIMPF
-USE YOMAUX   , ONLY : SPVDAUX
+USE YOMDYN   , ONLY : LIMPF
 USE YOMLUN   , ONLY : NULOUT
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
 
-!**** *ESPCMAD* - Multi-tasking interface to ESPCAD.
+!**** *ESPCMAD* - Multi-tasking interface to ESPCSIAD/ESPNHSIAD/ESPCHORAD.
 
 !     Purpose.
 !     --------
-!        Multi tasking interface (also calls ESPCAD  single-tasked if
-!        multi-tasking not requested) - adjoint
+!        Multi tasking interface - adjoint
 
 !**   Interface.
 !     ----------
@@ -35,8 +34,11 @@ USE YOM_YGFL , ONLY : YGFL
 !     Method.
 !     -------
 
-!     Externals.  ESPCAD  - spectral calculations for Aladin
+!     Externals.
 !     ----------  
+!      Called by ESPCHAD.
+!      Calls ESPCSIAD/ESPNHSIAD/ESPCHORAD.
+!            TRMTOS,TRSTOM (transposition routines).
 
 !     Reference.
 !     ----------
@@ -58,6 +60,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A. Bogatchev 04-10-07  removed interafce for aladin routines
 !        K.Yessad     : Feb 2005: split ESPCAD into ESPCHORAD,ESPCSIAD,ESPNHSIAD
+!        M.Janousek   : Sep 2005: replace ETRSTOM/ETRMTOS by TRSTOM/TRMTOS
+!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,18 +71,20 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH
+INTEGER(KIND=JPIM) :: INH , INHX
+INTEGER(KIND=JPIM) :: IM
 
+LOGICAL :: LLESIDG
 LOGICAL :: LLONEM
 
 REAL(KIND=JPRB) ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPTG  (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
-REAL(KIND=JPRB) ::  ZSPGFLG(NFLEVG,MAX(NSPEC2V,NSPEC2VF),YGFL%NUMSPFLDS)
+REAL(KIND=JPRB) ::  ZSPGFLG(NFLEVG,MAX(NSPEC2V,NSPEC2VF),MAX(1,YGFL%NUMSPFLDS))
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPSPDG(:,:), ZSPSVDG(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPVDAUXG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPNHXG(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -87,8 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "espchorad.intfb.h"
 #include "espcsiad.intfb.h"
 #include "espnhsiad.intfb.h"
-#include "etrmtos.intfb.h"
-#include "etrstom.intfb.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -101,76 +107,118 @@ IF (LHOOK) CALL DR_HOOK('ESPCMAD',0,ZHOOK_HANDLE)
 
 IF (LNHDYN) THEN
   INH=1
+  IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    INHX=1
+  ELSE
+    INHX=0
+  ENDIF
 ELSE
   INH=0
+  INHX=0
 ENDIF
 ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
-ALLOCATE(ZSPVDAUXG(NFLEVG,0))
+ALLOCATE(ZSPNHXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INHX))
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
+! future LESIDG: like LSIDG but for ALADIN in the case where:
+!  - large domain where the variations of the mapping factor M are large.
+!  - type of projections where M is quasi constant on a latitude and
+!    M can be written as a low order polynomial of mu=sin(latitude).
+LLESIDG=.FALSE.
+                                                                                
+IF (LLESIDG.OR.LIMPF.OR.LSITRIC) THEN
+  LLONEM=.TRUE.
+ELSE
+  LLONEM=.FALSE.
+ENDIF
+
 IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
    & CDCONF == 'P'.OR.CDCONF == 'S'.OR.CDCONF == 'T') THEN  
 
-  IF (LSIDG.OR.LIMPF) THEN
-    LLONEM=.TRUE.
-  ELSE
-    LLONEM=.FALSE.
-  ENDIF
-
-! llonem not implemented so no false illusions are permitted
   IF (LLONEM) THEN
+    ! llonem not implemented so no false illusions are permitted
     WRITE (NULOUT,*) 'M PER M TREATMENT NOT IMPLEMENTED FOR ',&
-     & 'NPROC > 1 IN ALADIN'  
-    CALL ABOR1('ESPCMAD: LLONEM IMPOSSIBLE')
+     & 'NPROC > 1  IN ALADIN'
+    CALL ABOR1('ESPCMAD: LLONEM=.T. IMPOSSIBLE')
+  ELSE
+    ! dummy argument KM not used in ESPCSIAD and ESPNHSIAD.
+    IM=-999
   ENDIF
 
   IF (CDCONF == 'P') THEN
 
-!           * FILTERING OF FULL-POS SPECTRAL FIELDS.
+    !       * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
     WRITE (NULOUT,*) 'NO ADJOINT FULL-POS AVAILABLE'
     CALL ABOR1('ESPCMAD: NO ADJOINT POST-PROCESSING')
 
   ELSE
 
-!           * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
-!       Old way :
-
-    I3DF=4+(2*INH)
-    IBUFLEN=MAX((I3DF*NFLSUR+1)*NSPEC2,(I3DF*NFLEVG+1)*NSPEC2V)
+    !       * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
+    !   Old way :
 
     CALL GSTATS(86,0)
-    CALL ETRMTOS(SPVOR,SPDIV,SPT,SPGFL,SPSP,SPSPD,SPSVD,SPVDAUX,&
-     & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
-     & ZSPVDAUXG,IBUFLEN)  
+
+    ! ky: this call to TRMTOS has to be moved later between ESPCSIAD/ESPNHSIAD
+    !     and ESPCHORAD to be consistent with what is done in SPCMAD.
+    IF (YGFL%NUMSPFLDS > 0) THEN
+      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPGFL=SPGFL,PSPSP=SPSP,&
+       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG)
+    ELSE
+      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPSP=SPSP,&
+       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPSPG=ZSPSPG)
+    ENDIF
+
     CALL GSTATS(86,2)
 
     CALL GSTATS(36,0)
 
-!       All spectral columns are done in one go
+    !   All spectral columns are done in one go
     IF (NSPEC2V > 0) THEN
       ! * Horizontal diffusion scheme:
       CALL ESPCHORAD(CDCONF,1,NSPEC2V,LLONEM,&
        & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
       ! * Semi-implicit scheme:
       IF (LNHDYN) THEN
-        CALL ESPNHSIAD(CDCONF,1,NSPEC2V,LLONEM,&
-         & ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+        CALL ESPNHSIAD(CDCONF,IM,1,NSPEC2V,LLONEM,&
+         & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
       ELSE
-        CALL ESPCSIAD(CDCONF,1,NSPEC2V,LLONEM,ZSPDIVG,ZSPTG,ZSPSPG)
+        CALL ESPCSIAD(CDCONF,IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
       ENDIF
     ENDIF
     CALL GSTATS(36,2)
 
     CALL GSTATS(86,3)
-    CALL ETRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,&
-     & ZSPSVDG,ZSPVDAUXG,SPVOR,SPDIV,SPT,SPGFL,SPSP,SPSPD,SPSVD,&
-     & SPVDAUX,IBUFLEN)  
+
+    IF (YGFL%NUMSPFLDS > 0) THEN
+      CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG,&
+       & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPGFL=SPGFL,PSPSP=SPSP)
+    ELSE
+      CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+       & PSPSPG=ZSPSPG,&
+       & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+       & PSPSP=SPSP)
+    ENDIF
+
     CALL GSTATS(86,1)
     CALL GSTATS(36,3)
 
@@ -186,7 +234,7 @@ ENDIF
 
 DEALLOCATE(ZSPSPDG)
 DEALLOCATE(ZSPSVDG)
-DEALLOCATE(ZSPVDAUXG)
+DEALLOCATE(ZSPNHXG)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCMAD',1,ZHOOK_HANDLE)

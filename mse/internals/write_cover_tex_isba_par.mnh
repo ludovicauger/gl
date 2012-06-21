@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE WRITE_COVER_TEX_ISBA_PAR(KPATCH,KLAYER,HISBA)
+      SUBROUTINE WRITE_COVER_TEX_ISBA_PAR(KPATCH,KLAYER,HISBA,HPHOTO)
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the ISBA data arrays into a tex file
@@ -30,6 +30,7 @@
 !!
 !!    Original    08/01/98
 !!
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -55,6 +56,7 @@ IMPLICIT NONE
 INTEGER,          INTENT(IN) :: KPATCH! number of patch
 INTEGER,          INTENT(IN) :: KLAYER! number of soil layers
 CHARACTER(LEN=*), INTENT(IN) :: HISBA ! type of soil (Force-Restore OR Diffusion)
+CHARACTER(LEN=*), INTENT(IN) :: HPHOTO! type of photosynthesis
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -109,7 +111,7 @@ END DO
 !ocl scalar
 !
 DO J=1,12
-  CALL CONVERT_COVER_ISBA(HISBA,3*J-1,ZCOVER,                              &
+  CALL CONVERT_COVER_ISBA(HISBA,3*J-1,ZCOVER,HPHOTO,                       &
                           ZVEG(:,:,J),                                     &
                           ZLAI(:,:,J),ZRSMIN,ZGAMMA,ZWRMAX_CF,             &
                           ZRGL,ZCV,ZDG,ZZ0VEG(:,:,J),ZZ0_O_Z0H,            &

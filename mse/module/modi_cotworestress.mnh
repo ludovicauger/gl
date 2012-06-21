@@ -13,7 +13,7 @@ SUBROUTINE COTWORESTRESS(CRESPSL,PTSTEP, PVEGTYPE, OSTRESSDEF, PAH, PBH, PF2I, &
 !   #########################################################################
 !
 !
-CHARACTER(LEN=3), INTENT(IN) :: CRESPSL    ! Soil Respiration
+CHARACTER(LEN=*), INTENT(IN) :: CRESPSL    ! Soil Respiration
 !                                            ! 'DEF' = Norman 1992
 !                                            ! 'PRM' = Rivalland PhD Thesis (2003)
 REAL,                INTENT(IN) :: PTSTEP    ! time step

@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_READ_PRE_WATF_DAT_CONF
+!     #############################
+INTERFACE
+      SUBROUTINE READ_PRE_WATF_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
+!
+USE MODD_TYPE_DATE_SURF
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling WATFLUX
+INTEGER,           INTENT(IN ) :: KLUOUT      ! logical unit of output listing
+TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
+!
+END SUBROUTINE READ_PRE_WATF_DAT_CONF
+!
+END INTERFACE
+END MODULE MODI_READ_PRE_WATF_DAT_CONF

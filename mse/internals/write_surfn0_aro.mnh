@@ -44,7 +44,7 @@ USE MODI_FMWRIT
 !
 USE MODD_PARAMETERS,     ONLY : XUNDEF
 !
-USE MODD_IO_SURF_ARO,    ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE
+USE MODD_IO_SURF_ARO,    ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC
 !
 !
 USE MODI_UNPACK_1D_2D
@@ -60,7 +60,7 @@ CHARACTER(LEN=100),  INTENT(IN)  :: HCOMMENT ! Comment string
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN,IYPROC
+INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
@@ -76,8 +76,8 @@ IF( ( HREC=='IMAX' .OR. HREC=='JMAX' .OR. HREC=='KMAX' ) .AND.  &
      RETURN
 !
 ELSE
-  CALL WHICHPROC(IYPROC)
-  IF (IYPROC==1) THEN
+!
+  IF (MYPROC==1) THEN
   CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
 
   IF (KRESP /=0) THEN

@@ -1,5 +1,5 @@
 !     ######spl
-     SUBROUTINE BILIN (PX1,PY1,PFIELD1,PX2,PY2,PFIELD2)
+     SUBROUTINE BILIN (KLUOUT,PX1,PY1,PFIELD1,PX2,PY2,PFIELD2,OINTERP)
 !     #########################################################################
 !
 !!****  *BILINEAR * - subroutine to interpolate surface FIELD
@@ -77,18 +77,22 @@
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE MODI_HOR_EXTRAPOL_SURF
+!
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
 !
+INTEGER,              INTENT(IN)  :: KLUOUT  ! output listing logical unit
 REAL, DIMENSION(:),   INTENT(IN)  :: PX1     ! X coordinate of the regular input grid
 REAL, DIMENSION(:),   INTENT(IN)  :: PY1     ! Y coordinate of the regular input grid
 REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD1 ! FIELD on regular input grid
 REAL, DIMENSION(:),   INTENT(IN)  :: PX2     ! X coordinate of all points of output grid
 REAL, DIMENSION(:),   INTENT(IN)  :: PY2     ! Y coordinate of all points of output grid
 REAL, DIMENSION(:),   INTENT(OUT) :: PFIELD2 ! FIELD on model 2
+LOGICAL, DIMENSION(:),INTENT(IN)  :: OINTERP ! .true. where physical value is needed
 !
 !
 !*       0.2    Declarations of local variables for print on FM file
@@ -102,6 +106,9 @@ REAL, DIMENSION (:,:), ALLOCATABLE   :: ZFIELD_Y ! FIELD at mesh interface
 REAL, DIMENSION (:,:), ALLOCATABLE   :: ZFIELD_XY! FIELD at mesh corner
 REAL, DIMENSION (SIZE(PX1)+1)        :: ZX       ! X coordinate of left   limit of input meshes
 REAL, DIMENSION (SIZE(PY1)+1)        :: ZY       ! Y coordinate of bottom limit of input meshes
+REAL, DIMENSION (:),   ALLOCATABLE   :: ZX1      ! input X coordinate of all points
+REAL, DIMENSION (:),   ALLOCATABLE   :: ZY1      ! input Y coordinate of all points
+REAL, DIMENSION (:),   ALLOCATABLE   :: ZFIELD1  ! input field of all points
 !
 REAL                                 :: ZC1_X    ! coefficient for left   points
 REAL                                 :: ZC2_X    ! coefficient for middle points
@@ -115,6 +122,7 @@ INTEGER                              :: IJU       ! model 1 Y size
 !
 INTEGER                              :: JI        ! grid 1 x index
 INTEGER                              :: JJ        ! grid 1 y index
+INTEGER                              :: IIN       ! loop counter on all input points
 !
 INTEGER                              :: JL        ! grid 2 index
 !
@@ -332,6 +340,45 @@ DEALLOCATE(ZFIELD_X )
 DEALLOCATE(ZFIELD_Y )
 DEALLOCATE(ZFIELD_XY)
 !
+!-------------------------------------------------------------------------------
+!
+WHERE(ABS(PFIELD2-XUNDEF)<1.E-6) PFIELD2=XUNDEF
+!
+!------------------------------------------------------------------------------
+!
+!*     6.   EXTRAPOLATIONS IF SOME POINTS WERE NOT INTERPOLATED
+!           ---------------------------------------------------
+!
+!* no missing point
+IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
+!
+!* no data point
+IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0) RETURN
+!
+WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
+WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELD1(:,:)/=XUNDEF)
+WRITE(KLUOUT,*) ' Number of points to interpolate: ',COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))
+!
+!* input grid coordinates
+!
+ALLOCATE(ZX1(IIU*IJU))
+ALLOCATE(ZY1(IIU*IJU))
+ALLOCATE(ZFIELD1(IIU*IJU))
+IIN=0
+DO JJ=1,IJU
+  DO JI=1,IIU
+    IIN = IIN +1
+    ZX1    (IIN) = PX1    (JI)
+    ZY1    (IIN) = PY1       (JJ)
+    ZFIELD1(IIN) = PFIELD1(JI,JJ)
+  END DO
+END DO
+!
+CALL HOR_EXTRAPOL_SURF(KLUOUT,'XY  ',ZY1,ZX1,ZFIELD1,PY2,PX2,PFIELD2,OINTERP)
+!
+DEALLOCATE(ZX1)
+DEALLOCATE(ZY1)
+DEALLOCATE(ZFIELD1)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE BILIN

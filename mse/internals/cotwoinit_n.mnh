@@ -2,8 +2,7 @@
       SUBROUTINE COTWOINIT_n(PVEGTYPE,PGMES,PCO2,PGC,PDMAX,                 &
                           PABC,PPOI,PANMAX, PPST,                           &
                           PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
-                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
-                          PRHOA                                             )
+                          PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH     )
 !     #######################################################################
 !
 !!****  *COTWOINIT*  
@@ -47,6 +46,7 @@
 !!	(P. LeMoigne) 03/2004:   computation of zgmest in SI units
 !!	(P. LeMoigne) 10/2004:   possibility of 2 different FZERO
 !!      (L. Jarlan)   10/2004:   initialization of DMAX
+!!      P Le Moigne   09/2005    AGS modifs of L. Jarlan
 !!
 !-------------------------------------------------------------------------------
 !
@@ -75,10 +75,9 @@ REAL,DIMENSION(:,:),INTENT(IN)   :: PVEGTYPE
 !                                     vegetation classification index;
 !                                     C3 =>1, C4 => 2
 !
-REAL,DIMENSION(:),INTENT(IN)  :: PGMES, PCO2, PRHOA
+REAL,DIMENSION(:),INTENT(IN)  :: PGMES, PCO2
 !                                     PGMES     = mesophyll conductance (m s-1)
 !                                     PC02      = atmospheric CO2 concentration
-!	                              PRHOA     = air density
 !
 REAL,DIMENSION(:),INTENT(IN)   :: PDMAX, PGC    
 !                                     PDMAX     = maximum air saturation deficit tolerate
@@ -101,7 +100,7 @@ REAL,DIMENSION(:),INTENT(OUT)  :: PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES, &
 !                                     PFZERO    = ideal value of F, no photorespiration or 
 !                                                 saturation deficit
 !                                     PEPSO     = maximum initial quantum use efficiency 
-!                                                 (kgCO2 J-1 PAR)
+!                                                 (kgCO2 kgAir-1 J-1 PAR)
 !                                     PGAMM     = CO2 conpensation concentration (kgCO2 kgAir-1)
 !                                     PQDGAMM   = Q10 function for CO2 conpensation 
 !                                                 concentration

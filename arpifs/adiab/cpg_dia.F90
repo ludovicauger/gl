@@ -13,6 +13,7 @@ SUBROUTINE CPG_DIA( &
  & PEVEL0,PVVEL0,POMEGA,PKENE0, &
  & PSDIV0,PDIVP0,PRT0L,PRT0M,PRE0L,PRE0M, &
  & PSGRTL,PSGRTM, &
+ & P3DIVG,PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M, &
  & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H, &
  & PVCASRS0F,PVCASRS0H,PVCW0F,PVCMUS0F, &
  & PITM,PSNS,PTP,PTSOL, &
@@ -31,6 +32,7 @@ SUBROUTINE CPG_DIA( &
  & PIRCD ,PIRCL ,PWVCD ,PWVCL ,&
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
+ & PFHMLTS,PFHEVPP,PFPFPL,PFPFPN,PFPEVPP,PFADVP, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PDHCV, &
@@ -44,7 +46,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMCT0   , ONLY : LVERCOR  ,NFRCO
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  ,NPROMNH
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMINI   , ONLY : LINITER
 USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUN
@@ -140,6 +142,11 @@ USE YOMXFU   , ONLY : LXFU
 !        PRE0M     : meridian component of "rssavnabla prehyds" on layers.
 !        PSGRTL    : semi-reduced zonal component of the pressure force grad.
 !        PSGRTM    : semi-reduced merid. component of the pressure force grad.
+!        P3DIVG    : D3 at t (full levels).
+!        PNHPRE0F  : "pre" at full levels (time t).
+!        PNHPRE0H  : "pre" at half levels (time t).
+!        PQCHA0L   : zonal comp grad(log(pre/prehyd)).
+!        PQCHA0M   : merid comp grad(log(pre/prehyd)).
 !        PVCRSSA0F : "rs/a" on layers at t.
 !        PVCRSSA0FL: zonal comp. of "rssavnabla rs/a" on layers at t.
 !        PVCRSSA0FM: meridian comp. of "rssavnabla rs/a" on layers at t.
@@ -245,6 +252,12 @@ USE YOMXFU   , ONLY : LXFU
 !        PFHSCN    : sensible heat flux due to snow convective precipitations.
 !        PFHSSL    : sensible heat flux due to liquid stratiform precipitations
 !        PFHSSN    : sensible heat flux due to snow stratiform precipitations.
+!        PFHMLTS   : heat flux due to melting of snow.
+!        PFHEVPP   : heat flux due to the evaporation of precipitations.
+!        PFPFPL    : flux of liquid precipitation : the generation term.
+!        PFPFPN    : flux of solid precipitation : the generation term.
+!        PFPEVPP   : precipitation flux due to evaporation.
+!        PFADVP    : precipitation flux : falling of particules term.
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -287,6 +300,8 @@ USE YOMXFU   , ONLY : LXFU
 !   09-Jun-2004 J. Masek   NH cleaning (LDFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
+!   20-Jun-2005 F. Bouyssel Lopez's prognostic scheme
+!   10-Nov-2005 F. Bouyssel New arguments (PQLI,PQICE) in CPXFU
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -351,6 +366,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0L(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPRE0F(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPRE0H(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA0L(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHA0M(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA0FL(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSA0FM(NPROMVC,NFLEVG) 
@@ -453,6 +473,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSCL(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSCN(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSL(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSN(NPROMM,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHMLTS(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHEVPP(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPL(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPN(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPP(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFADVP(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(NPROMA,0:NFLEVG,NDHCVSUN) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
@@ -528,7 +554,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
   
     ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
   
-    CALL CPDYDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,&
+    CALL CPDYDDH (NPROMA,NPROMNH,NPROMVC,KST,KEND,NFLEVG,&
      & LVERCOR,&
      & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H,PVCASRS0F,PVCASRS0H,&
      & PVCW0F,PVCMUS0F,&
@@ -542,6 +568,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
      & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
      & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
      & PRE0L, PRE0M, PRE0F, PRE0,&
+     & P3DIVG,PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M, &
      & PEVEL0, POMEGA,&
      & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
      & ZDUM1, ZDUM1, ZRH, ZNEB,&
@@ -563,7 +590,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
 
     ! * COMP. OF DYNAMICAL VARIABLES AND FLUX/TENDENCIES
 
-    CALL CPDYDDH (NPROMA,NPROMVC,KST,KEND,NFLEVG,&
+    CALL CPDYDDH (NPROMA,NPROMNH,NPROMVC,KST,KEND,NFLEVG,&
      & LVERCOR,&
      & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H,PVCASRS0F,PVCASRS0H,&
      & PVCW0F,PVCMUS0F,&
@@ -577,6 +604,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
      & PTT0L, PTT0M, PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
      & PRT0L, PRT0M, POROGL, POROGM, PLNPR0,&
      & PRE0L, PRE0M, PRE0F, PRE0,&
+     & P3DIVG,PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M, &
      & PEVEL0, POMEGA,&
      & PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
      & PQS, PTSOL, ZRH, PNEB,&
@@ -605,6 +633,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
        & PDIFTQL,PDIFTQN,PDIFCQL,PDIFCQN,PFCQLNG,PFCQNNG,&
        & PFHSCL,PFHSCN,PFHSSL,PFHSSN,&
        & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
+       & PFHMLTS,PFHEVPP,PFPFPL,PFPFPN,PFPEVPP,PFADVP,&
        & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
        & PDHCV,ZDHCS,&
        & 'CPPHDDH')  
@@ -731,6 +760,7 @@ IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
   CALL CPXFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLRESET,&
    & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO,&
    & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&
+   & PQICE,  PQLI,&
    & ZUCLS,  ZVCLS,  PTCLS,  PQCLS,  PRHCLS, PCLCH,  PCLCM,  PCLCL,  PCLCC,&
    & PFONTE, PFCHSP, PFLWSP, PFEVL,  PRUISP, PRUISS, PCAPE,  PMOCON, PCLPH,&
    & ZUGST,  ZVGST,  PFEVV,  PFTR,   PRUISL, PIRCD,  PIRCL,  PWVCD,  PWVCL &

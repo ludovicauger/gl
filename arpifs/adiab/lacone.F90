@@ -19,8 +19,7 @@ SUBROUTINE LACONE(KPROMA,KSTART,KPROF,KFLEV,KSTTYP,&
 !        --------------------
 !        INPUT :
 !          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KFLEV   - vertical dimension.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
@@ -52,7 +51,7 @@ SUBROUTINE LACONE(KPROMA,KSTART,KPROF,KFLEV,KSTTYP,&
 !     Externals.
 !     ----------
 !        none.
-!        Called by LAPINE.
+!        Called by LAPINEB.
 
 !     Reference.
 !     ----------
@@ -66,6 +65,7 @@ SUBROUTINE LACONE(KPROMA,KSTART,KPROF,KFLEV,KSTTYP,&
 !     --------------
 !        Original: MARCH 1996.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad: Aug 2005 : code AD+TL for variable mesh.
 !     ------------------------------------------------------------------
 #endif
 
@@ -73,6 +73,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSWE    , ONLY : GMUCENSWE
 USE YOMCT0    , ONLY : N2DINI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -92,18 +94,24 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POMVR9L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POMVR9M(KPROMA,KFLEV) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: Z2OMR, Z2OMR2C, ZA, ZB, ZCA, ZCOLA, ZCOLO,&
  & ZE, ZSA, ZSILA, ZSILO, ZSQM2CEN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LACONE',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !        1. COMPUTATION.
 !        ---------------
 
-IF (LHOOK) CALL DR_HOOK('LACONE',0,ZHOOK_HANDLE)
 IF (KSTTYP == 1 .AND. N2DINI /= 21) THEN
 
   Z2OMR2C=2.0_JPRB*POMEGA*PRA*PDSTRET
@@ -149,6 +157,8 @@ ELSEIF (KSTTYP == 2 .OR. N2DINI == 21) THEN
   ENDDO
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LACONE',1,ZHOOK_HANDLE)
 END SUBROUTINE LACONE

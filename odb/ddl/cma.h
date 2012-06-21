@@ -177,7 +177,6 @@ CREATE TYPE datum_flag_t AS (
 
 #ifdef ECMA
 CREATE TYPE level_t AS (
-  id bit9,                              // PILOT LEV. ID.
   maxwind bit1,                         // MAX WIND LEVEL
   tropopause bit1,                      // TROPOPAUSE 
   D_part bit1,                          // D PART

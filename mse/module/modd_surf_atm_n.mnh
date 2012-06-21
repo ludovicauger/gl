@@ -52,6 +52,12 @@ TYPE SURF_ATM_t
   REAL, POINTER, DIMENSION(:)   :: XWATER    ! inland water fraction of the grid box    (-)
   REAL, POINTER, DIMENSION(:)   :: XSEA      ! sea/ocean fraction of the grid box       (-)
 !
+!-------------------------------------------------------------------------------
+!
+! type of initialization of vegetation: from cover types (ecoclimap) or parameters prescribed
+!
+  LOGICAL                        :: LECOCLIMAP ! T: parameters computed from ecoclimap
+!                                              ! F: they are read in the file
 !-----------------------------------------------------------------------------------------------------
 !
 ! Masks and number of grid elements for each tile surface
@@ -124,6 +130,7 @@ REAL, POINTER, DIMENSION(:)   :: XTOWN=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XNATURE=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XWATER=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XSEA=>NULL()
+LOGICAL, POINTER :: LECOCLIMAP=>NULL()
 INTEGER, POINTER :: NSIZE_SEA=>NULL()
 INTEGER, POINTER :: NDIM_SEA=>NULL()
 INTEGER, POINTER, DIMENSION(:)    :: NR_SEA=>NULL()
@@ -171,6 +178,7 @@ XTOWN=>SURF_ATM_MODEL(KTO)%XTOWN
 XNATURE=>SURF_ATM_MODEL(KTO)%XNATURE
 XWATER=>SURF_ATM_MODEL(KTO)%XWATER
 XSEA=>SURF_ATM_MODEL(KTO)%XSEA
+LECOCLIMAP=>SURF_ATM_MODEL(KTO)%LECOCLIMAP
 NSIZE_SEA=>SURF_ATM_MODEL(KTO)%NSIZE_SEA
 NDIM_SEA=>SURF_ATM_MODEL(KTO)%NDIM_SEA
 NR_SEA=>SURF_ATM_MODEL(KTO)%NR_SEA

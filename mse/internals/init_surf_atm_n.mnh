@@ -37,6 +37,7 @@
 !!      Original    01/2003
 !      (P.Tulet )             01/11/03  initialisation of the surface chemistry!
 !!     (D.Gazen)    01/12/03  change emissions handling for surf. externalization
+!!     (P.LeMoigne) 18/07/05  get 1d mask only if associated tile exists                                 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -47,10 +48,14 @@ USE MODD_SURF_ATM_n,     ONLY : CSEA,      CWATER,      CTOWN,      CNATURE,    
                                 NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
                                 XCOVER, XOUT_TSTEP, TTIME, NDIM_FULL, NSIZE_FULL, &
-                                NDIM_NATURE, NDIM_SEA, NDIM_WATER, NDIM_TOWN
+                                NDIM_NATURE, NDIM_SEA, NDIM_WATER, NDIM_TOWN,     &
+                                LECOCLIMAP
 USE MODD_CH_SURF_n,      ONLY : CCH_NAMES, LCH_EMIS, LRW_CH_EMIS, &
-                                LCH_SURF_EMIS, CCHEM_SURF_FILE
-USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND
+                                LCH_SURF_EMIS, CCHEM_SURF_FILE, CAER_NAMES
+USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND, &
+                                NSV_DSTBEG, NSV_DSTEND, NDSTEQ,    &
+                                NAEREQ, NSV_AERBEG, NSV_AEREND
+USE MODD_SURF_DST_n,     ONLY : NDSTMDE, NDST_MDEBEG
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR
 
 USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET, XDIAG_TSTEP, LFRAC
@@ -72,6 +77,7 @@ USE MODI_READ_SSO_n
 USE MODI_READ_DUMMY_n
 USE MODI_READ_GRID
 USE MODI_END_IO_SURF_n
+USE MODI_DST_INIT_NAMES
 !
 USE MODI_AVERAGE_RAD
 USE MODI_CONVERT_COVER_FRAC
@@ -141,7 +147,7 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZP_TSRAD    ! radiative temperature
 !-------------------------------------------------------------------------------
 !
 IF (HTEST/='OK') THEN
-  WRITE(*,*) 'There is a fatal problem during the dummy argument transfer to INIT_SURF_ATM'
+  WRITE(*,*) "There is a fatal problem during the dummy argument transfer to INIT_SURF_ATM"
   STOP
 END IF
 !
@@ -221,6 +227,7 @@ CALL READ_SURF(HPROGRAM,'DIM_SEA   ',NDIM_SEA,   IRESP)
 CALL READ_SURF(HPROGRAM,'DIM_NATURE',NDIM_NATURE,IRESP)
 CALL READ_SURF(HPROGRAM,'DIM_WATER ',NDIM_WATER, IRESP)
 CALL READ_SURF(HPROGRAM,'DIM_TOWN  ',NDIM_TOWN,  IRESP)
+CALL READ_SURF(HPROGRAM,'ECOCLIMAP ',LECOCLIMAP,  IRESP)
 !
 !
 !*       2.     Cover fields and grid:
@@ -246,13 +253,30 @@ CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
 !
 IF (KSV /= 0) THEN
   ALLOCATE(CSV(KSV))
-  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,CSV,NSV_CHSBEG,NSV_CHSEND)
-  ALLOCATE(CCH_NAMES(NBEQ))
-  CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
+  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,CSV,&
+                     NSV_CHSBEG,NSV_CHSEND,NAEREQ,NSV_AERBEG,NSV_AEREND)
+
+
+  IF (NBEQ > 0 ) THEN
+    ALLOCATE(CCH_NAMES(NBEQ))
+    CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
+  ELSE
+    ALLOCATE(CCH_NAMES(0))
+  END IF
+
+  IF (NAEREQ > 0 ) THEN
+    ALLOCATE(CAER_NAMES(NAEREQ))
+    CAER_NAMES(:) = CSV(NSV_AERBEG:NSV_AEREND)
+  ELSE
+    ALLOCATE(CAER_NAMES(0))
+  END IF
+
 ELSE
   ALLOCATE(CSV      (0))
-  ALLOCATE(CCH_NAMES(0))
 ENDIF
+
+!
+IF (KSV /= 0) CALL DST_INIT_NAMES(ILUOUT,HSV,NDSTEQ,NSV_DSTBEG,NSV_DSTEND)
 !
 !        2.4 Initialize Chemical Emissions
 !
@@ -268,6 +292,18 @@ IF (NBEQ > 0) THEN
   CALL CH_INIT_DEPCONST(ICH,ILUOUT,CSV(NSV_CHSBEG:NSV_CHSEND))
   CALL CLOSE_NAMELIST(HPROGRAM,ICH)
 !
+END IF
+!
+IF (NDSTEQ > 0) THEN
+    CALL DST_INIT_MODES(         &
+        NDSTEQ                  & !I [nbr] number of dust related variables in scalar list
+        ,NSV_DSTBEG             & !I [idx] index of first dust related variable in scalar list
+        ,NSV_DSTEND             & !I [idx] index of last dust related variable in scalar list
+        ,NDST_MDEBEG            & !O [idx] index of mass for first mode in scalar list
+        ,NDSTMDE                & !O [nbr] number of modes to be transported
+        ,ILUOUT)
+
+  CALL INIT_DUST_EMISSION_n(HPROGRAM)
 END IF
 !
 !*       2.6 Subgrid orography
@@ -315,10 +351,10 @@ ALLOCATE(NR_TOWN   (NSIZE_TOWN  ))
 ALLOCATE(NR_WATER  (NSIZE_WATER ))
 ALLOCATE(NR_SEA    (NSIZE_SEA   ))
 !
-CALL GET_1D_MASK( NSIZE_SEA,    NSIZE_FULL, XSEA   , NR_SEA   )
-CALL GET_1D_MASK( NSIZE_WATER,  NSIZE_FULL, XWATER , NR_WATER )
-CALL GET_1D_MASK( NSIZE_TOWN,   NSIZE_FULL, XTOWN  , NR_TOWN  )
-CALL GET_1D_MASK( NSIZE_NATURE, NSIZE_FULL, XNATURE, NR_NATURE)
+IF (NSIZE_SEA   >0)CALL GET_1D_MASK( NSIZE_SEA,    NSIZE_FULL, XSEA   , NR_SEA   )
+IF (NSIZE_WATER >0)CALL GET_1D_MASK( NSIZE_WATER,  NSIZE_FULL, XWATER , NR_WATER )
+IF (NSIZE_TOWN  >0)CALL GET_1D_MASK( NSIZE_TOWN,   NSIZE_FULL, XTOWN  , NR_TOWN  )
+IF (NSIZE_NATURE>0)CALL GET_1D_MASK( NSIZE_NATURE, NSIZE_FULL, XNATURE, NR_NATURE)
 !
 !* number of shortwave spectral bands
 ISWB=SIZE(PSW_BANDS)
@@ -463,8 +499,8 @@ ALLOCATE(ZP_EMIS   (KSIZE))
 ALLOCATE(ZP_TSRAD  (KSIZE))
 !
 IF (KSIZE>0) THEN
-  ZP_CO2    = 0.
-  ZP_RHOA   = 1.
+  ZP_CO2    = 6.E-4
+  ZP_RHOA   = 1.2
   ZP_ZENITH = 0.
   ZP_AZIM   = 0.
   ZP_DIR_ALB = XUNDEF

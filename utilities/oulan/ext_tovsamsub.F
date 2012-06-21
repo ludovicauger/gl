@@ -360,20 +360,20 @@
 ! info 2  NCMSTHA, NCMSAZA, NCMSABA
 
         IVNM(2) = NVNUMB(59)
-        IF ( Z_DONNEES(22,JO).NE.RABSI )
-     &    ZPOB(2) = Z_DONNEES(22,JO)
-        IF ( Z_DONNEES(23,JO).NE.RABSI )
-     &    ZPRL(2) = Z_DONNEES(23,JO)
-        IF ( Z_DONNEES(24,JO).NE.RABSI )
-     &    ZVAR(2) = Z_DONNEES(24,JO)
+        IF ( Z_DONNEES(30,JO).NE.RABSI )
+     &    ZPOB(2) = Z_DONNEES(30,JO)
+        IF ( Z_DONNEES(31,JO).NE.RABSI )
+     &    ZPRL(2) = Z_DONNEES(31,JO)
+        IF ( Z_DONNEES(32,JO).NE.RABSI )
+     &    ZVAR(2) = Z_DONNEES(32,JO)
 
 ! info 3  NCMSOZA, NCMSOBA
 
         IVNM(3) = NVNUMB(59)
-        IF ( Z_DONNEES(25,JO).NE.RABSI )
-     &    ZPOB(3) = Z_DONNEES(25,JO)
-        IF ( Z_DONNEES(26,JO).NE.RABSI )
-     &    ZPRL(3) = Z_DONNEES(26,JO)
+        IF ( Z_DONNEES(33,JO).NE.RABSI )
+     &    ZPOB(3) = Z_DONNEES(33,JO)
+        IF ( Z_DONNEES(34,JO).NE.RABSI )
+     &    ZPRL(3) = Z_DONNEES(34,JO)
         INBP = 3
 
 !  Saisie des wagons

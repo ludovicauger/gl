@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE AROINI_SURF(KDIM,KSWB,KEXTI,KEXTJ,PCO2,                     &
+      SUBROUTINE AROINI_SURF(KDIM,KSV,KSWB,KEXTI,KEXTJ,PCO2,              &
                           PGEMU, PGELAM, PSOVR, PSINDEL, PCOSDEL,         &
                           PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS         )
 !     #######################################################
@@ -39,12 +39,14 @@
 !
 USE MODD_TYPE_DATE_SURF
 USE MODD_SURF_PAR, ONLY   : XUNDEF
+USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND
 !
 USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
                               CINIFILEARO, COUTFMFILEARO, &
+                              CMODEARO,                   &
                               NIUARO, NJUARO, NIBARO, NJBARO, NIEARO, NJEARO, &
                               NMASDEVARO,NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
-                              NEXTIARO, NEXTJARO, NGPTOTMXARO
+                              NEXTIARO, NEXTJARO, NGPTOTARO
 !
 USE MODI_FMREAD
 USE MODI_FMWRIT
@@ -59,6 +61,8 @@ IMPLICIT NONE
 !
 INTEGER,  INTENT(IN)    :: KDIM       ! DIM of array
 INTEGER,  INTENT(IN)    :: KSWB       ! number of SW bands
+INTEGER,  INTENT(IN)    :: KSV        ! number of passiv scalars 
+                                      !for chemical scheme
 INTEGER,  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
 INTEGER,  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis
 REAL,       INTENT(IN)  :: PCO2      ! CO2 concentration (kg/kg)
@@ -93,19 +97,18 @@ REAL, DIMENSION(:), ALLOCATABLE  :: ZRHODREF
 REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
 REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
+INTEGER :: JLAYER
 !-------------------------------------------------------------------------------
-print*,'KDIM=',KDIM
-print*,'KEXTI=',KEXTI
-print*,'KEXTJ=',KEXTJ
 
 !
 ! ** IO initialisation
+!
+CMODEARO='RUN   '
 !
 !    Ouverture fichier listing
 !
 CLUOUTARO='OUTPUT_LISTING'
 CALL FMATTR(CLUOUTARO,CLUOUTARO,NLUOUTARO,IRESP)
-print*,'NLUOUTARO=',NLUOUTARO
 OPEN(UNIT=NLUOUTARO,FILE=CLUOUTARO,FORM='FORMATTED')
 !
 !    Ouverture fichier FM-initial
@@ -133,13 +136,8 @@ CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,TTIME,IGRID,ILENCH,YCOMMENT,IRESP)
 CALL FMREAD(CINIFILEARO,'LON0',CLUOUTARO,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
 CALL FMREAD(CINIFILEARO,'RPK',CLUOUTARO,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
 CALL FMREAD(CINIFILEARO,'BETA',CLUOUTARO,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
-print*,'LON0=',XLON0
-print*,'RPK=',XRPK
-print*,'BETA=',XBETA
 !
 !
-print*,'NIMAX_ll =',NIMAX_ll
-print*,'NJMAX_ll =',NJMAX_ll
 NIUARO=NIMAX_ll+2
 NJUARO=NJMAX_ll+2
 NIBARO=2
@@ -148,13 +146,12 @@ NIEARO=NIMAX_ll+1
 NJEARO=NJMAX_ll+1
 NEXTIARO=KEXTI
 NEXTJARO=KEXTJ
-NGPTOTMXARO=KDIM
+NGPTOTARO=KDIM
 !
 !
 !    Lecture version Meso-NH origine fichier FM-initial
 !
 CALL FMREAD(CINIFILEARO,'MASDEV',CLUOUTARO,ILEN,NMASDEVARO,IGRID,ILENCH,YCOMMENT,IRESP)
-print*,'MASDEV=',NMASDEVARO
 !
 !    Ouverture fichiers FM-sortie
 ! ATTENTION IL FAUT UN FICHIER PAR PAS DE SORTIE....
@@ -174,7 +171,7 @@ CALL FMLOOK(YDESFM, CLUOUTARO,NDESINFM, IRESP)
 !CALL FMLOOK(YDESFM, CLUOUTARO,NDESOUTFM, IRESP)
 !
 !
-ALLOCATE(YSV(0))
+ALLOCATE(YSV(KSV))
 
 ALLOCATE(ZCO2(KDIM))
 ALLOCATE(ZRHODREF(KDIM))
@@ -182,7 +179,7 @@ ALLOCATE(ZZENITH (KDIM))
 ALLOCATE(ZAZIM   (KDIM))
 !
 ! ZRHODREF used only for chemistry, not used in AROME prototype
-ZRHODREF(:)=XUNDEF
+ZRHODREF(:)=1.16
 !
 ZCO2(:)=PCO2
 !
@@ -201,12 +198,25 @@ CALL GOTO_SURFEX(1)
 !
 ! Externalised Surface Initialisation
 !
-! fixed options : 0 passive scalar
+! fixed options : SIZE(CSV,1) passive scalar
 !                 6 short-wave spectral bands
 !
+IF (KSV > 0) THEN
+  DO JLAYER=1,SIZE(CSV,1)
+    YSV(JLAYER) = TRIM(CSV(JLAYER))
+  END DO
+  DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
+    YSV(JLAYER) = '#'//TRIM(CSV(JLAYER-NSV_CHEMBEG+1))
+  END DO
+  !DO JLAYER=NSV_AERBEG,NSV_AEREND
+  !  YSV(JLAYER) = '@'//TRIM(CSV(JLAYER-NSV_AERBEG+1))
+  !END DO
+!
+ENDIF
+
 CALL INIT_SURF_ATM_n('AROME ','ALL',                                        &
                      KDIM,                                                  &
-                     0, 6,                                                  &
+                     KSV, 6,                                        &
                      YSV,ZCO2,ZRHODREF,                                     &
                      ZZENITH,ZAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,             &
                      PEMIS,PTSRAD,                                          &
@@ -216,8 +226,6 @@ CALL INIT_SURF_ATM_n('AROME ','ALL',                                        &
                      'OK'                                                   )
 !
 !
-
-
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE AROINI_SURF

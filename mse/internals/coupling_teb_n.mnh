@@ -319,6 +319,8 @@ IF (NBEQ>0) THEN
     CALL CH_DEP_TOWN(ZRESA_TOWN,  ZUSTAR, PTA, PTRAD, XWALL_O_HOR,                    &
                      PSV(:,NSV_CHSBEG:NSV_CHSEND),                                    &
                      HSV(NSV_CHSBEG:NSV_CHSEND), PSFTS(:,NSV_CHSBEG:NSV_CHSEND),XDEP  )
+    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) = - PSV(:,NSV_CHSBEG:NSV_CHSEND) * XDEP(:,1:NBEQ)
+
   ELSE
     PSFTS(:,NSV_CHSBEG:NSV_CHSEND) =0.
   ENDIF

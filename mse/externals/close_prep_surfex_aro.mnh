@@ -1,0 +1,63 @@
+!     #######################################################
+      SUBROUTINE CLOSE_PREP_SURFEX_ARO
+!     #######################################################
+!
+!!****  *CLOSE_PREP_SURFEX_ARO* - routine to close things
+!!       after the preparation of externalised surface used in AROME
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    03/2005
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
+                              CINIFILEARO, COUTFMFILEARO, &
+                              MYPROCARO
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER             ::IRESP
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!-------------------------------------------------------------------------------
+!
+!
+!    Fermeture fichier FM-sortie
+!
+IF (MYPROCARO == 1) THEN
+CALL FMCLOS(COUTFMFILEARO,'KEEP',CLUOUTARO,IRESP)
+END IF
+!
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE CLOSE_PREP_SURFEX_ARO

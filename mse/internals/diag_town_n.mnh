@@ -60,6 +60,7 @@ ELSE IF (CTOWN=='NONE  ' .OR. CTOWN=='FLUX  ') THEN
   PH       = XUNDEF
   PLE      = XUNDEF
   PGFLUX   = XUNDEF
+  PRI      = XUNDEF
   PT2M     = XUNDEF
   PQ2M     = XUNDEF
   PZON10M  = XUNDEF

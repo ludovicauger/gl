@@ -1,0 +1,46 @@
+!     ######spl
+      SUBROUTINE DEFAULT_DST_n(HEMISPARAM)
+!     ########################################################################
+!
+!!****  *DEFAULT_DST_n* - routine to set default values for the configuration for DST
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	Alf Grini CNRM
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    03/2005 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!
+IMPLICIT NONE
+!
+CHARACTER(LEN=5), INTENT(OUT) :: HEMISPARAM ! Reference to paper where emission parameterization is proposed
+!-------------------------------------------------------------------------------
+!
+! Set initial values of variables. These are modified by namelist
+HEMISPARAM='Dal87' 
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DEFAULT_DST_n

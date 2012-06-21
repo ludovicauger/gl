@@ -66,7 +66,7 @@ SELECT CASE(HSURF)
   CASE('SST    ')
     ALLOCATE(PFIELD(INI,1))
     YRECFM='SST'
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP)
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------------------
 END SELECT

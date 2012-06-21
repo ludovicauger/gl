@@ -1,10 +1,10 @@
 SUBROUTINE CALL_SL( &
  ! --- INPUT ------------------------------------------------------------------
  & CDCONF,&
- & KFLDSLB2,KAUXFLDS,&
+ & KFLDSLB2,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
- & PB1,PB2,PB2AUX,PGFLT1,&
+ & PB1,PB2,PGFLT1,&
  ! --- OUTPUT -----------------------------------------------------------------
  & PUP9,PVP9,PTP9,PGFLP9,PEXTRA,&
  ! --- INPUT-TEST -------------------------------------------------------------
@@ -24,7 +24,8 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC   ,NPROMNH_GWADV ,NGPBLKS  ,&
  & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL  
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYNA  , ONLY : LGWADV
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : YGFL,YQ
+USE YOMGFL   , ONLY : GFL
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
  & MSLB1GFL9,MSLB1GFLSP9 ,&
  & MSLB1PD9 ,MSLB1VD9 ,MSLB1Y9  ,MSLB1UR0 ,&
@@ -33,7 +34,7 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
  & MSLB1C9  ,MSLB1SP9 ,&
  & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,&
  & MSLB1GFLP9,MSLB1RSSA9,RPARSL1 ,&
- & MSLB1GWS9 , MSLB1DPHI9 , MSLB1DBBC9
+ & MSLB1GWS9 , MSLB1DPHI9 , MSLB1DBBC9, MSLB1NHX9
 USE PTRSLB2  , ONLY : &
  & MSLB2Y1  ,&
  & MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2VCVWEI,&
@@ -49,7 +50,6 @@ USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE,&
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMDPHY  , ONLY : NVEXTRDYN
-USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
 USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 
 #ifdef DOC
@@ -68,15 +68,12 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 !        INPUT:
 !          CDCONF      - conf. of work (will be needed for impl. physics)
 !          KFLDSLB2    - second dimension of PB2 (must be >= NFLDSLB2)
-!          KAUXFLDS    - second dimension of PB2AUX
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adjoint, cubic interp)
 !          KVSEPL      - vertical separation (used in SL adjoint, linear intrp)
 !          PB1         - SL-buffer for interpolations.
 !          PB2         - SL-buf to communicate info from non lag. to lag. dyn.
-!          PB2AUX      - auxiliary SL-buf to communicate info from non lag. to
-!                        lag. dyn.
 !          PGFLT1      - SL-buf to communicate info on unified_treatment
 !                        grid-point fields
 
@@ -140,6 +137,7 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   Modified 04-11-04 F. Vana: regularization of SLHD
 !   20-Feb-2005 J. Vivoda GWADV scheme for PC_FULL 
+!   14-Oct-2005 Y. Bouteloup SL computation of CVGQ for French physics
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -147,13 +145,11 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB2 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KAUXFLDS 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC(NGPBLKS) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL(NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,KFLDSLB2,NGPBLKS) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2AUX(NPROMA,KAUXFLDS,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,NFLEVG,NGPBLKS) 
@@ -476,7 +472,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9),&
    & PB1(1,MSLB1GFL9),PB1(1,MSLB1GFLSP9),&
    & PB1(1,MSLB1C9),PB1(1,MSLB1VD9),&
-   & PB1(1,MSLB1VDAUX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9),&
+   & PB1(1,MSLB1NHX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9),&
    & PB1(1,MSLB1RSSA9),&
    & PB2(1,MSLB2KAPPA,IBL),&
    & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0),&
@@ -487,13 +483,13 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PB2(1,MSLB2VWVTOPT1,IBL),&
    & ZOUT,&
    & PB1(1,MSLB1DBBC9),PB1(1,MSLB1DPHI9),PB1(1,MSLB1GWS9),&
-   & PB2(1,MSLB2DBBC1,IBL),PB2(1,MSLB2DPHI1,IBL),&
+   & PB2(1,MSLB2DBBC1,IBL),PB2(1,MSLB2DPHI1,IBL),GFL(1,1,YQ%MP,IBL),&
    ! --- INPUT/OUTPUT ------------------------------------------------------
    & KVSEPC(IBL),KVSEPL(IBL),&
    & ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZSINLA(1,1,IBL),ZCOPHI(1,1,IBL),&
    & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
    & GMVT1(1,1,YT1%MT,IBL),PGFLT1(1,1,1,IBL),&
-   & GMVT1(1,1,YT1%MSVD,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),&
+   & GMVT1(1,1,YT1%MSVD,IBL),GMVT1(1,1,YT1%MNHX,IBL),&
    & GMVT1(1,1,YT1%MSPD,IBL),&
    & GMVT1S(1,YT1%MSP,IBL),&
    & PB2(1,MSLB2Y1,IBL),&

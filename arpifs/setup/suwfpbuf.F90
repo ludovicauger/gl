@@ -1,25 +1,4 @@
-SUBROUTINE SUWFPBUF(KLA,KLON,KLONN,KLOS,KLOSS,&
- & PDLAT,PDLO,PDLO1,PDLO2,PDLO3)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM    ,NPROC    ,LARPEGEF ,LALLOPR
-USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST
-USE YOMFPC   , ONLY :    NFPCLI
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH 
-USE YOMLEG   , ONLY : RLATIG
-USE YOMFPG   , ONLY : NFPRGPG  ,NFPRGPL  ,NFPRGPLX ,NFPNUMD
-USE YOMPHY1  , ONLY : TMERGL
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
-USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
- & MILONN   ,MILOSS   ,MWSTD    ,MWLSM   ,MWSTD4   ,MWLSM4   ,&
- & MWIC   
-USE YOMWFPB  , ONLY : NLENWFPBL,WFPBUF   ,NSTAWFPB
-USE YOMMP    , ONLY : NAFPB1   ,NFRSTLOFF,MYPROC
-USE YEMGEO   , ONLY : EDELY
-
-#ifdef DOC
+SUBROUTINE SUWFPBUF
 
 !**** *SUWFPBUF*  - INITIALIZE BUFFER WFPBUF, WHICH CONTAINS THE WORKING FIELDS
 !                   FOR HORIZONTAL INTERPOLATIONS : SIZE OF THE BOX, INDEXES
@@ -40,33 +19,6 @@ USE YEMGEO   , ONLY : EDELY
 !       Points number 1 to 12 are used if 12 points interpolations.
 !       Points number 1 to 4 are used if bilinear interpolations.
 
-!**   INTERFACE.
-!     ----------
-!       *CALL* *SUWFPBUF*
-
-!        EXPLICIT ARGUMENTS
-!        --------------------
-!     INPUT:
-!      KLA      : Latitude index of the point numbered 1
-!                 (DM-local).
-!      KLON     : Longitude index of the point numbered 7
-!                 (DM-local).
-!      KLONN    : Longitude index of the point numbered 13
-!                 (DM-local).
-!      KLOS     : Longitude index of the point numbered 9
-!                 (DM-local).
-!      KLOSS    : Longitude index of the point numbered 15
-!                 (DM-local).
-!      PDLAT    : Meridian linear weight.
-!                 (DM-local).
-!      PDLO     : Zonal linear weight for the latitude of the point numbered 5.
-!                 (DM-local).
-!      PDLO1    : Zonal linear weight for the latitude of the point numbered 1.
-!                 (DM-local).
-!      PDLO2    : Zonal linear weight for the latitude of the point numbered 3.
-!                 (DM-local).
-!      PDLO3    : Zonal linear weight for the latitude of the point numbered 11.
-!                 (DM-local).
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -120,265 +72,117 @@ USE YEMGEO   , ONLY : EDELY
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LELAM    ,LALLOPR
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NDGUXG   ,NDLUXG
+USE YOMLEG   , ONLY : RLATIG
+USE YOMFPG   , ONLY : NFPRGPL  ,RFPLA    ,RFPLO    ,LFPOSBUF
+USE YOMWFPDS , ONLY : LWSTD12  ,LWSTD04  ,LQUAD
+USE YOMWFPB  , ONLY : MLAT     ,MLON     ,MLOS     ,MLONN    ,MLOSS    ,&
+ & WSTD04   ,WSTD12
+USE YOMMP    , ONLY : NFRSTLOFF
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCST   , ONLY : RPI
+USE YOMGEM   , ONLY : NLOENG   ,R4JP
 
 IMPLICIT NONE
 
-!     DUMMY:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLA(NFPRGPL) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON(NFPRGPL) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLONN(NFPRGPL) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLOS(NFPRGPL) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLOSS(NFPRGPL) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NFPRGPL) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NFPRGPL) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(NFPRGPL) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(NFPRGPL) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(NFPRGPL) 
-INTEGER(KIND=JPIM) :: ICLAC(NFPRGPL)
-INTEGER(KIND=JPIM) :: ICOD(1)
-REAL(KIND=JPRB) :: ZWORK(MAX(1,NFPRGPL),NWFPOS)
-REAL(KIND=JPRB) :: ZFP(NFPROMA,NWFPOS)
-REAL(KIND=JPRB) :: ZDUM(1)
+! ZDLAT : Meridian linear weight.
+! ZDLO  : Zonal linear weight for the latitude of the point numbered 5.
+! ZDLO1 : Zonal linear weight for the latitude of the point numbered 1.
+! ZDLO2 : Zonal linear weight for the latitude of the point numbered 3.
+! ZDLO3 : Zonal linear weight for the latitude of the point numbered 11.
 
-INTEGER(KIND=JPIM),ALLOCATABLE :: IL0(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZITMIN(:), ZTSIN(:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZITMOUT(:), ZITMOUTG(:), ZTSOUT(:)
+REAL(KIND=JPRB) :: ZDLAT(NFPRGPL)
+REAL(KIND=JPRB) :: ZDLO(NFPRGPL), ZDLO1(NFPRGPL)
+REAL(KIND=JPRB) :: ZDLO2(NFPRGPL), ZDLO3(NFPRGPL)
 
-LOGICAL :: LLMASK(1)
+INTEGER(KIND=JPIM) :: IBINL
 
-INTEGER(KIND=JPIM) :: IAFPB, IEND, JBLOC, ILENBUF, ILSIM, IPARAM, IPKTBUF, IST, JFLD,&
- & JFP, IBINL, IWSTD, IWLSM  
-
-LOGICAL :: LLEZON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cpclimi.intfb.h"
-#include "cpclimo.intfb.h"
-#include "ircvgpffp.intfb.h"
-#include "isndgpffp.intfb.h"
-#include "rdclimo.intfb.h"
-#include "rdecclimo.intfb.h"
-#include "sc2wrgfp.intfb.h"
-#include "suehow2.intfb.h"
-#include "suehowlsm.intfb.h"
-#include "sufpsc2b.intfb.h"
+#include "suhow1.intfb.h"
 #include "suhow2.intfb.h"
-#include "suhowlsm.intfb.h"
+#include "suehow1.intfb.h"
+#include "suehow2.intfb.h"
 
-!     ------------------------------------------------------------------
-
-!*       0. PRELIMINARY INITIALISATIONS AND ALLOCATIONS.
-!           --------------------------------------------
+!-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUWFPBUF',0,ZHOOK_HANDLE)
-IAFPB=NAFPB1
-IPKTBUF=1
-ILENBUF=IAFPB*IPKTBUF
 
-!     ------------------------------------------------------------------
 
-!*       5. COMPUTE STANDART WEIGHTS AND INDEXES
-!           ------------------------------------
+! 1. Compute adresses & linear weights
+!    ---------------------------------
 
-!*       1. QUADRATIC (12 POINTS) INTERPOLATIONS
-
-IF (MWSTD > 0) THEN
-
-  IBINL=0
-  IWSTD=MWSTD
-  IF (LELAM) THEN
-    CALL SUEHOW2(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,&
-     & IBINL,NFPRGPL,KLA,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,EDELY,ZWORK(1,IWSTD))  
-  ELSE
-    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,RLATIG(NDGSAFPH+NFRSTLOFF),&
-     & IBINL,NFPRGPL,KLA,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,ZWORK(1,IWSTD))  
-  ENDIF
-
-ENDIF
-
-!*       2. BILINEAR (4 POINTS) INTERPOLATIONS
-
-IF (MWSTD4 > 0) THEN
-
-  IBINL=1
-  IWSTD=MWSTD4
-  IF (LELAM) THEN
-    CALL SUEHOW2(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,&
-     & IBINL,NFPRGPL,KLA,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,EDELY,ZWORK(1,IWSTD))  
-  ELSE
-    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,RLATIG(NDGSAFPH+NFRSTLOFF),&
-     & IBINL,NFPRGPL,KLA,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,ZWORK(1,IWSTD))  
-  ENDIF
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       6. COMPUTE LAND/SEA MASK-DEPENDANT WEIGHTS
-!           ---------------------------------------
-
-IF (MWLSM > 0 .OR. MWLSM4 > 0) THEN
-
-!       Quadratic versus bilinear interpolations
-  IF (MWLSM4 > 0) THEN
-    IBINL=1
-    IWLSM=MWLSM4
-  ELSE
+IF (LFPOSBUF) THEN
+  IF (LQUAD) THEN
     IBINL=0
-    IWLSM=MWLSM
-  ENDIF
-
-!       NB : IL0 should be computed somewhere here once.
-  ALLOCATE(IL0(NFPRGPL,0:3))
-
-!*       1. READ INPUT LAND-SEA MASK, FILL INTERPOLATION BUFFER
-!           (remark : interpolation buffer is REALLY needed only if NFPCLI=0)
-
-  ALLOCATE(ZITMIN(ILENBUF))
-  ICOD(1)=GFP_LSM%ICOD
-  CALL CPCLIMI(KLA,KLON,KLONN,KLOS,KLOSS,ZITMIN,IL0,NFPRGPL,ICOD(1))
-
-!*       2. READ INPUT SURFACE TEMPERATURE, FILL INTERPOLATION BUFFER
-!           (remark : interpolation buffer is REALLY needed only if NFPCLI=0)
-
-  ALLOCATE(ZTSIN(ILENBUF))
-  ICOD(1)=GFP_ST%ICOD
-  CALL CPCLIMI(KLA,KLON,KLONN,KLOS,KLOSS,ZTSIN,IL0,NFPRGPL,ICOD(1))
-
-!*       3. Compute output land-sea mask
-
-  ALLOCATE(ZITMOUT(NFPRGPLX))
-
-  IF (NFPCLI == 0) THEN
-
-!         Interpolate land-sea mask
-    CALL CPCLIMO(IBINL,KLA,KLON,KLONN,KLOS,KLOSS,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,ZITMOUT,NFPRGPL)  
-
   ELSE
-
-!         read land-sea mask from output climatology :
-    IPARAM=172
-    ALLOCATE(ZITMOUTG(NFPRGPG))
-
-!         Processor #1 reads from file and send to all processors
-    IF (MYPROC == 1) THEN
-      LLMASK(:)=.FALSE.
-      IF (.NOT.LARPEGEF) THEN
-        ICOD(1)=GFP_LSM%ICOD
-        CALL RDECCLIMO(ZITMOUTG,NFPRGPG,1,ICOD,NFPCLI,LLMASK)
-      ELSE
-        LLEZON=.FALSE.
-        ICOD(1)=GFP_LSM%ICOD
-        CALL RDCLIMO(LLEZON,ZDUM,1,ZITMOUTG,NFPRGPG,1,ICOD,NFPCLI,LLMASK)
-      ENDIF
-      IF(NPROC > 1)THEN
-        CALL ISNDGPFFP(ZITMOUTG,ZITMOUT,IPARAM,0)
-      ELSE
-        ZITMOUT(1:NFPRGPL)=ZITMOUTG(1:NFPRGPL)
-      ENDIF
-    ENDIF
-
-!         All processors recieve local array from processor #1
-    IF(NPROC > 1)THEN
-      CALL IRCVGPFFP(ZITMOUT,ZITMOUTG,IPARAM,0,1)
-    ENDIF
-
-    DEALLOCATE(ZITMOUTG)
-
+    IBINL=1
   ENDIF
-
-!*       4. Compute output surface temperature
-
-  ALLOCATE(ZTSOUT(NFPRGPL))
-  DO JFP=1,NFPRGPL
-    ZTSOUT(JFP)=-999._JPRB
-  ENDDO
-
-!*       5. Compute resulting weights
-
-  ILSIM=1
-
+  ALLOCATE(MLAT(NFPRGPL),MLON(NFPRGPL),MLOS(NFPRGPL))
+ ! allocated anyway because they are dummies:
+  ALLOCATE(MLONN(NFPRGPL),MLOSS(NFPRGPL))
+  IF (LALLOPR) THEN
+    WRITE(NULOUT,9990) 'MLAT     ',SIZE(MLAT),SHAPE(MLAT)
+    WRITE(NULOUT,9990) 'MLON     ',SIZE(MLON),SHAPE(MLON)
+    WRITE(NULOUT,9990) 'MLOS     ',SIZE(MLOS),SHAPE(MLOS)
+    WRITE(NULOUT,9990) 'MLONN    ',SIZE(MLONN),SHAPE(MLONN)
+    WRITE(NULOUT,9990) 'MLOSS    ',SIZE(MLOSS),SHAPE(MLOSS)
+  ENDIF
   IF (LELAM) THEN
-    CALL SUEHOWLSM(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,&
-     & IAFPB,IPKTBUF,&
-     & TMERGL,ZTSIN,ZITMIN,ZTSOUT,ZITMOUT,&
-     & ILSIM,IBINL,NFPRGPL,KLA,IL0,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,EDELY,&
-     & ICLAC,ZWORK(1,IWLSM))  
+    CALL SUEHOW1(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,RPI,&
+     & NLOENG(NDGSAFPH+NFRSTLOFF),IBINL,RFPLA,RFPLO,NFPRGPL,EDELX,EDELY,1,&
+     & NDLUXG,1,NDGUXG,MLAT,MLON,MLONN,MLOS,MLOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
   ELSE
-    CALL SUHOWLSM(NDGSAFPH,NDGENFPH,NFRSTLOFF,&
-     & RLATIG(NDGSAFPH+NFRSTLOFF),IAFPB,IPKTBUF,&
-     & TMERGL,ZTSIN,ZITMIN,ZTSOUT,ZITMOUT,&
-     & ILSIM,IBINL,NFPRGPL,KLA,IL0,&
-     & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
-     & ICLAC,ZWORK(1,IWLSM))  
+    CALL SUHOW1(NDGSAFPH,NDGENFPH,NFRSTLOFF,R4JP,RPI,&
+     & NLOENG(NDGSAFPH+NFRSTLOFF),RLATIG(NDGSAFPH+NFRSTLOFF),IBINL,RFPLA,&
+     & RFPLO,NFPRGPL,MLAT,MLON,MLONN,MLOS,MLOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
   ENDIF
-
-!*       6. Deallocations
-
-  DEALLOCATE(ZITMIN)
-  DEALLOCATE(ZTSIN)
-  DEALLOCATE(ZITMOUT)
-  DEALLOCATE(ZTSOUT)
-  DEALLOCATE(IL0)
-
 ENDIF
 
-!     ------------------------------------------------------------------
 
-!*       7. INITIALIZE BUFFER/WORKFILE VIA AN INTERMEDIATE MEMORY
-!           TRANSFER IN ARRAY ZWORK.
-!           -----------------------------------------------------
+! 3. Compute weights without mask
+!    ----------------------------
 
-!*       7.2 FILL ZWORK.
+! 3.1 For quadratic interpolations
 
-DO JFP=1,NFPRGPL
-  IF (MILA   > 0) ZWORK(JFP,MILA  )=REAL(KLA(JFP)    ,JPRB)
-  IF (MILON  > 0) ZWORK(JFP,MILON )=REAL(KLON(JFP)   ,JPRB)
-  IF (MILOS  > 0) ZWORK(JFP,MILOS )=REAL(KLOS(JFP)   ,JPRB)
-  IF (MILONN > 0) ZWORK(JFP,MILONN)=REAL(KLONN(JFP)  ,JPRB)
-  IF (MILOSS > 0) ZWORK(JFP,MILOSS)=REAL(KLOSS(JFP)  ,JPRB)
-  IF (MBOX   > 0) ZWORK(JFP,MBOX  )=REAL(NFPNUMD(JFP),JPRB)
-  IF (MWIC   > 0) ZWORK(JFP,MWIC  )=REAL(ICLAC(JFP)  ,JPRB)
-ENDDO
-
-!*       7.4 ALLOCATE BUFFER
-
-ALLOCATE(NSTAWFPB(NFPBLOCS))
-CALL SUFPSC2B(NWFPOS,NSTAWFPB,NLENWFPBL,NFPROMA,NFPBLOCS)
-ALLOCATE(WFPBUF(NLENWFPBL))
-IF (LALLOPR) THEN
-  WRITE(NULOUT,9990) 'NSTAWFPB  ',SIZE(NSTAWFPB),SHAPE(NSTAWFPB)
-  WRITE(NULOUT,9990) 'WFPBUF    ',SIZE(WFPBUF  ),SHAPE(WFPBUF  )
+IF (LWSTD12) THEN
+  IBINL=12
+  ALLOCATE(WSTD12(NFPRGPL,IBINL))
+  IF (LALLOPR) THEN
+    WRITE(NULOUT,9990) 'WSTD12   ',SIZE(WSTD12),SHAPE(WSTD12)
+  ENDIF
+  IF (LELAM) THEN
+    CALL SUEHOW2(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,IBINL,NFPRGPL,MLAT,&
+     & ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,EDELY,WSTD12)  
+  ELSE
+    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,RLATIG(NDGSAFPH+NFRSTLOFF),&
+     & IBINL,NFPRGPL,MLAT,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,WSTD12)  
+  ENDIF
 ENDIF
 
-!*       7.5 FILL BUFFER AND WRITE RECORD
+! 3.2 For bilinear interpolations
 
-DO JBLOC=1,NFPBLOCS
+IF (LWSTD04) THEN
+  IBINL=4
+  ALLOCATE(WSTD04(NFPRGPL,IBINL))
+  IF (LALLOPR) THEN
+    WRITE(NULOUT,9990) 'WSTD04   ',SIZE(WSTD04),SHAPE(WSTD04)
+  ENDIF
+  IF (LELAM) THEN
+    CALL SUEHOW2(NDGLG,NDGSAFPH,NDGENFPH,NFRSTLOFF,IBINL,NFPRGPL,MLAT,&
+     & ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,EDELY,WSTD04)  
+  ELSE
+    CALL SUHOW2(NDGSAFPH,NDGENFPH,NFRSTLOFF,RLATIG(NDGSAFPH+NFRSTLOFF),&
+     & IBINL,NFPRGPL,MLAT,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3,WSTD04)  
+  ENDIF
+ENDIF
 
-  IST =NFPSTART(JBLOC)
-  IEND=NFPEND(JBLOC)
 
-  DO JFLD=1,NWFPOS
-    DO JFP=IST,IEND
-      ZFP(JFP,JFLD)=ZWORK(NFPSORT(JFP,JBLOC),JFLD)
-    ENDDO
-    DO JFP=IEND+1,NFPROMA
-      ZFP(JFP,JFLD)=0.0_JPRB
-    ENDDO
-  ENDDO
-
-  CALL SC2WRGFP(NFPROMA,NWFPOS,WFPBUF,NSTAWFPB(JBLOC),IST,IEND,ZFP)
-
-ENDDO
-
-! ---------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 IF (LHOOK) CALL DR_HOOK('SUWFPBUF',1,ZHOOK_HANDLE)

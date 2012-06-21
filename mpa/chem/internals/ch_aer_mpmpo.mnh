@@ -1,0 +1,279 @@
+!     ######spl
+     SUBROUTINE CH_AER_MPMPO(PTOT, PTOTG, PTEMP, PRH, PLWC, PPROTON, PTOTNEW,PTOTGNEW)
+!###########################################################################################
+!!
+!!   PURPOSE
+!!   -------
+!!   solve the organic thermodynamic balance using MPMP0 (Griffin et al. 2003, J. Atm. Chem, 44, 171-190)) ,
+!!   if use CACM our ReLACS2 chemical scheme
+!!   Code updated from Griffin 2005.
+!!
+!!    REFERENCE
+!!    ---------
+!!    none
+!!
+!!    AUTHOR
+!!    ------
+!!    R. Griffin  (UNH) / P. Tulet (CNRM)
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!    EXTERNAL
+!!    --------
+!!    None
+!!
+USE MODD_CH_AEROSOL
+
+IMPLICIT NONE
+!!
+!!  Declaration arguments
+REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOT, PTOTG
+REAL, DIMENSION(:),     INTENT(IN)    :: PTEMP, PRH
+REAL, DIMENSION(:),     INTENT(INOUT) :: PLWC, PPROTON
+REAL, DIMENSION(:,:),   INTENT(OUT)   :: PTOTNEW, PTOTGNEW
+
+
+!!
+!!  Declaration variables internes
+!! 
+INTEGER :: II, JJ, K, J
+REAL, DIMENSION(SIZE(PTOT,1),NSOA) :: CPART, ORG, AQ, AD, AM,  ZSRCONC
+REAL, DIMENSION(SIZE(PTOT,1),NSOA) :: TERM1, TERM2, VP, KAM, KAD, HL
+REAL, DIMENSION(NSOA) :: DELCP, DELSB
+REAL, DIMENSION(NSOA):: TAUVP
+REAL, DIMENSION(NSOA) :: TBOIL
+REAL, DIMENSION(NSOA) :: HBN
+REAL, DIMENSION(SIZE(PTOT,1),1) :: CPT
+REAL, DIMENSION(SIZE(PTOT,1)) :: ZLWC, ZRH
+REAL, DIMENSION(SIZE(PTOT,1)) :: ZORGANION, ZDELLWC
+REAL, DIMENSION(SIZE(PTOT,1)) :: ZHCONC
+REAL, DIMENSION(SIZE(PTOT,1), 61) :: prevsol
+REAL, DIMENSION(NCARB-1)          :: MWP
+REAL, DIMENSION(NSOA)          :: MWPART
+REAL, DIMENSION(SIZE(PTOT,1))  :: ZSUM
+
+! initialize data
+TAUVP = (/3.5,2.5,6.0,13.5,1.0,0.0,2.5,2.0,3.0,5.0/)
+HBN = (/6.7e-03,5.61e-03,0.0,3.3e-03,4.61e-03,1.57e-02,7.68e-03,6.49e-03,7.6e-03,5.37e-03/)
+TBOIL = (/685.3,634.0,645.5,672.5,566.6,560.0,698.0,575.0,679.0,615.0/)
+
+
+!   cpart = total concentration of secondary species (gas + aero), microgram/m3
+ZSUM(:)=0.
+DO II=NSP+NCARB+1,NSP+NCARB+NSOA
+CPART(:,II-NSP-NCARB) = PTOT(:,II) + PTOTG(:,II)
+ZSUM(:)= ZSUM(:) + CPART(:,II-NSP-NCARB)
+END DO
+!     cpt = concentration of primary OA species, microgram/m3
+CPT(:,1) = PTOT(:,JP_AER_OC)
+
+!     
+!     HL = Henry's Law constants for the secondary species, microgram/microgram 
+!     H2O/microgram/m3 air 
+!     
+!     VP = vapor pressures of the secondary species, torr
+!     KAM = first acid dissociation constant of the secondary species, mol/kg H2O
+!     KAD = second acid dissociation constant of the secondary species, mol/kg H2O
+!     mwpart = molecular weight array of secondary OA species, g/mol (mwp for POA)
+!     
+!     VPcrit = critical vapor pressure to select initial guess of 
+!     partitioning, torr
+!     temp = temperature, k
+!!
+!!  Declaration variables internes
+!! 
+!     ZHCONC = concentration of H+, mol H+ / kg solvent 
+!     lwc = liquid water content of aerosol, microgram water /m3 air
+ZLWC(:) = PLWC(:)
+
+!     nss = number of secondary species = NSOA
+!     
+!     nps = number of primary species = NCARB 
+!     (check dimensions above if these are changed!!)
+!     
+!     o = organic aerosol phase concentration of secondary species, microgram/m3
+!     g = gas phase concentration of secondary species, microgram/m3
+!     a = aqueous phase concentration of secondary species, microgram/m3
+!     am = negative ion of a, microgram/m3 (if dissociates)
+!     ad = doubly negative ion of a, microgram/m3 (if dissociates twice)
+!     hbn, tauvp, tboil, delsb, delcp, term1, and term2 used in VP calculations
+!     neq = number of secondary species PRESENT
+!     npp = number of primary species PRESENT
+!     sol = mass balance of species
+!     xs = value of x sent/returned to/from iteration scheme
+!     checkorg = sum of cpart(i) to see if partitioning calculation need be done
+!     
+! Compute relative humidity
+ZRH(:)= PRH(:)
+
+ZHCONC(:) = 1E3 * PPROTON(:) ! conversion in mol H+ / kg solvent
+!   
+! Initialize prevsol
+prevsol(:,:) = 0.
+
+prevsol(:,19) = PTEMP(:)
+prevsol(:,20) = ZHCONC(:)
+prevsol(:,21) = ZLWC(:)
+
+!     K - primary species ....  put into array w/ dimensions
+!                               of 1 to NPOAC
+!
+!    move molecular property calculations here to do first prevsol in boxmodel
+!
+        MWPART(1) = 211.
+        MWPART(2) = 178.
+        MWPART(3) = 217.
+        MWPART(4) = 303.
+        MWPART(5) = 217.
+        MWPART(6) = 90.
+        MWPART(7) = 184.
+        MWPART(8) = 154.
+        MWPART(9) = 186.
+        MWPART(10) = 186.
+!
+!      hl(1) Schwarzenbach by SAR, K(1) and K(2) adapted from M&B
+!
+        HL(:,1) = 1.82e-02
+        KAM(:,1) = 1.7e-03
+        KAD(:,1) = 0.
+!
+        HL(:,2) = 1.202e-04
+        KAM(:,2) = 7.33e-05
+        KAD(:,2) = 0.
+!
+        HL(:,3) = 1.38e-06
+        KAM(:,3) = 0.
+        KAD(:,3) = 0.
+!
+        HL(:,4) = 2.455e-07
+        KAM(:,4) = 0.
+        KAD(:,4) = 0.
+!
+        HL(:,5) = 2.884e-05
+        KAM(:,5) = 0.
+        KAD(:,5) = 0.
+!
+!     k(:,6) from M&B
+!
+        HL(:,6) = 2.512e-02
+        KAM(:,6) = 5.4e-02
+        KAD(:,6) = 5.2e-05
+!
+!    K(:,7) assumed equiv. to adipic acid, M&B
+!
+        HL(:,7) = 22.01
+        KAM(:,7) = 3.7e-05
+        KAD(:,7) = 3.9e-06
+!
+        HL(:,8) = 1.47e-04
+        KAM(:,8) = 0.
+        KAD(:,8) = 0.
+!
+!   k(:,9) by AER
+!
+        HL(:,9) = 0.0489
+        KAM(:,9) = 6.52e-04
+        KAD(:,9) = 0.
+!
+        HL(:,10) = 9.55e-04
+        KAM(:,10) = 0.
+        KAD(:,10) = 0.
+!
+        !IF (PTEMP .NE. 298.15) THEN
+           DO J = 1,10
+           HL(:,J) = HL(:,J)*EXP(15.*((1./PTEMP(:))-(1./298.15))/0.001987)
+           KAM(:,J) = KAM(:,J)*EXP(0.5*((1./PTEMP(:))-(1./298.15))/0.001987)
+           KAD(:,J) = KAD(:,J)*EXP(0.5*((1./PTEMP(:))-(1./298.15))/0.001987)
+           ENDDO
+        !ENDIF
+!
+!        
+        DO K = 1,NSOA
+           DELSB(K)= 86.0 + 0.4*TAUVP(K)+1421.*HBN(K)
+           DELCP(K) = -90.-2.1*TAUVP(K)
+           TERM1(:,K) = DELSB(K)*(PTEMP(:)-TBOIL(K))/19.1/PTEMP(:)
+           TERM2(:,K) = ((TBOIL(K)-PTEMP(:))/PTEMP(:)-LOG(TBOIL(K)/PTEMP(:)))*&
+                        DELCP(K)/19.1
+           VP(:,K) = 760.*(10.**(TERM1(:,K)+TERM2(:,K)))
+        ENDDO
+!          
+!         VP corrections based on comparison of VP to chamber data
+!
+         VP(:,1) = VP(:,1)/1.5
+         VP(:,2) = VP(:,2)/1.4
+         VP(:,3) = VP(:,3)/2.4
+         VP(:,5) = VP(:,5)/66.
+         VP(:,8) = VP(:,8)/33.
+         VP(:,9) = VP(:,9)/3.3
+         VP(:,10) = VP(:,10)/15
+!
+!       Mass weight primary species
+!print*,'shape MWP=',shape(MWP)
+         MWP(:) = 408. + 118. + 216. + 276. + 412. + 166. + 284. + 390.
+         MWP(:) =  MWP(:) / 8.
+!        MWP(1) = 408.
+!        MWP(2) = 118.
+!        MWP(3) = 216.
+!        MWP(4) = 276.
+!        MWP(5) = 412.
+!        MWP(6) = 166.
+!        MWP(7) = 284.
+!        MWP(8) = 390.
+!        
+!
+!       CALL MAINPART(ORG,AQ,AM,AD,prevsol,istep)
+DO II=1,SIZE(PTOT,1)
+       IF (ZSUM(II) .GT. 1E-12) THEN
+       CALL MAINPART(ORG(II,:),AQ(II,:),AM(II,:),AD(II,:),prevsol(II,:),   &
+                  PTEMP(II),ZLWC(II),ZHCONC(II),CPART(II,:),CPT(II,:),VP(II,:),&
+                  MWPART(:),HL(II,:),KAM(II,:),KAD(II,:),MWP(:),NSOA,NCARB-1)
+       END IF
+END DO
+
+
+
+!      PRINT *, 'IN AERODRIV: PASS MAINPART'
+!
+      ZSRCONC(:,:) = 0.
+      DO JJ = 1,NSOA
+         ZSRCONC(:,JJ) = AQ(:,JJ) + AM(:,JJ)*MWPART(JJ)/(MWPART(JJ) -1.) +&
+                         AD(:,JJ)*MWPART(JJ)/(MWPART(JJ) - 2.)
+      ENDDO   
+
+!    here we are assuming that oxalic is the most likely to deliquesce
+!    we assume if there is no LWC and that if the RH is < DRH of oxalic
+!    that we get no additional water uptake
+
+   ZDELLWC(:) = 0.
+   DO II=1,SIZE(PTOT,1)
+       IF (ZLWC(II) .eq. 0.0 .and. ZRH(II) .ge. 0.95) then
+          CALL ZSR(ZSRCONC(II,:),ZRH(II),ZDELLWC(II),VP(II,:),MWPART(:),PTEMP(II),&
+                   ZLWC(II),ZHCONC(II))
+       else
+          if (ZLWC(II) .gt. 0.0) then
+          CALL SOA_ZSR(ZSRCONC(II,:),ZRH(II),ZDELLWC(II),VP(II,:),MWPART(:),PTEMP(II),&
+                   ZLWC(II),ZHCONC(II))
+          endif
+       endif
+  ENDDO
+
+
+! New SOA
+DO II=1,NSOA
+PTOTNEW(:,II+NSP+NCARB) = CPART(:,II) 
+PTOTGNEW(:,II+NSP+NCARB) = MAX(PTOTG(:,II+NSP+NCARB) - CPART(:,II), 0.) 
+END DO
+! New LWC
+PTOTNEW(:,JP_AER_H2O) = ZLWC(:) + ZDELLWC(:)
+
+!Total Organion
+ZORGANION(:)= AM(:,1)*MWPART(1)/(MWPART(1)-1.)/(MWPART(1)-1.) +&
+              AM(:,2)*MWPART(2)/(MWPART(2)-1.)/(MWPART(2)-1.) +&
+              AM(:,6)*MWPART(6)/(MWPART(6)-1.)/(MWPART(6)-1.) +&
+          2.0*AD(:,6)*MWPART(6)/(MWPART(6)-2.)/(MWPART(6)-2.) +&
+              AM(:,7)*MWPART(7)/(MWPART(7)-1.)/(MWPART(7)-1.) +&
+          2.0*AD(:,7)*MWPART(7)/(MWPART(7)-2.)/(MWPART(7)-2.) +&
+              AM(:,9)*MWPART(9)/(MWPART(9)-1.)/(MWPART(9)-1.)
+!
+END SUBROUTINE CH_AER_MPMPO

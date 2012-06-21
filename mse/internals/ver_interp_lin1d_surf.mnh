@@ -65,7 +65,7 @@ REAL,   DIMENSION(1,1,SIZE(PCOEFLIN)) :: ZCOEFLIN ! coefficient for level KKLIN
 !
 REAL,   DIMENSION(1,1,SIZE(PVAR1)) :: ZVAR1 ! variable values on the initial
 !                                           ! grid
-REAL,   DIMENSION(1,1,SIZE(KKLIN)) :: ZVAR2 ! variable values on target
+REAL,   DIMENSION(1,1,SIZE(PVAR2)) :: ZVAR2 ! variable values on target
 !
 !-------------------------------------------------------------------------------
 !

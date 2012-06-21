@@ -3,7 +3,7 @@
                      PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
-                     PTA, PQA, PRHOA,                                         &
+                     PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
                      PVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
                      PBLD,                                                    &
@@ -64,6 +64,8 @@
 !!    -------------
 !!      Original    23/01/98 
 !!                     12/02 (A. Lemonsu) modifications of emissivity and Tstown
+!!                     07/07 (P. LeMoigne) expression of latent heat fluxes as 
+!!                           functions of w'theta' instead of w'T'
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -85,6 +87,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF     ! roof surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD     ! road surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL     ! wall surface temperature
+
+REAL, DIMENSION(:), INTENT(IN)    :: PEXNS        ! surface exner function
+REAL, DIMENSION(:), INTENT(IN)    :: PEXNA        ! exner function
 
 REAL, DIMENSION(:), INTENT(IN)    :: PTA          ! temperature at roof level
 REAL, DIMENSION(:), INTENT(IN)    :: PQA          ! specific humidity
@@ -196,8 +201,8 @@ PRN_ROOF(:) = PABS_SW_ROOF(:) + PABS_LW_ROOF(:)
 !
 !                                            sensible heat flux
 !
-PH_ROOF(:) =(PTS_ROOF(:) - PTA(:)) &
-             * PAC_ROOF(:) * PRHOA(:) * XCPD
+PH_ROOF(:) =(PTS_ROOF(:) - PTA(:) * PEXNS(:) / PEXNA(:)) &
+             * PAC_ROOF(:) * PRHOA(:) * XCPD / PEXNS(:)
 !
 !                                            latent heat of evaporation from
 !                                            the ground
@@ -216,7 +221,8 @@ PRN_ROAD(:) = PABS_SW_ROAD(:) + PABS_LW_ROAD(:)
 !
 !                                            sensible heat flux
 !
-PH_ROAD(:) =  (PTS_ROAD(:) - PT_CANYON(:)) * PAC_ROAD(:)  * XCPD * PRHOA(:)
+PH_ROAD(:) =  (PTS_ROAD(:) - PT_CANYON(:) * PEXNS(:) / PEXNA(:))               &
+               * PAC_ROAD(:)  * XCPD * PRHOA(:) / PEXNS(:)
 !
 !                                            latent heat of evaporation from
 !                                            the ground
@@ -236,7 +242,8 @@ PRN_WALL(:) = PABS_SW_WALL(:) + PABS_LW_WALL(:)
 !
 !                                            sensible heat flux
 !
-PH_WALL(:) =  (PTS_WALL(:) - PT_CANYON(:)) * PAC_WALL(:) * XCPD * PRHOA(:)
+PH_WALL(:) =  (PTS_WALL(:) - PT_CANYON(:) * PEXNS(:) / PEXNA(:))              &
+               * PAC_WALL(:) * XCPD * PRHOA(:) / PEXNS(:)
 !
 !                                            latent heat of evaporation from
 !                                            the ground

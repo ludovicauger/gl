@@ -48,7 +48,7 @@ SUBROUTINE COUPLING_IDEAL_FLUX(HPROGRAM, HCOUPLING,                             
 !
 USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XPI
 USE MODD_IDEAL_FLUX, ONLY : XSFTH, XSFTQ, XSFTS, XSFCO2, CUSTARTYPE, XUSTAR, &
-                            XZ0, XALB, XEMIS, XTSRAD
+                            XZ0, XALB, XEMIS, XTSRAD, XFREQ
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODE_SBLS
@@ -130,6 +130,8 @@ REAL, DIMENSION(SIZE(PTA))  :: ZTHA    ! air potential temperature
 REAL, DIMENSION(SIZE(PTA))  :: ZRVA    ! water vapor mixing ratio
 REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR  ! friction velocity
 REAL, DIMENSION(SIZE(PTA))  :: ZWIND   ! wind
+REAL, DIMENSION(SIZE(PTA))  :: ZQ0     ! surface temperature flux (mK/s)
+REAL, DIMENSION(SIZE(PTA))  :: ZE0     ! surface vapor flux (mkg/kg/s)
 !
 REAL                        :: ZA      ! interpolation coefficient
 REAL                        :: ZB      ! interpolation coefficient
@@ -140,6 +142,7 @@ INTEGER                     :: JSV     ! loop on scalar variables
 LOGICAL                     :: GCALL_LMO ! flag in non-neutral case
 !
 INTEGER                     :: ILUOUT  ! output listing logical unit
+!
 !-------------------------------------------------------------------------------------
 IF (HTEST/='OK') THEN
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -151,26 +154,26 @@ END IF
 !*       2.    COMPUTE TIME
 !              ------------
 !
-IHOUR = INT(PTIME/3600.)
+IHOUR = INT(PTIME/XFREQ)
 !
 !----------------------------------------------------------------------------------
 !
 !*       3.    CONS. TEMPERATURE SURFACE FLUX
 !              ------------------------------
-ZA= ( XSFTH(IHOUR+1)-XSFTH(IHOUR) ) /3600.  ! temporal interpolation 
+ZA= ( XSFTH(IHOUR+1)-XSFTH(IHOUR) ) /XFREQ  ! temporal interpolation 
 ZB= XSFTH(IHOUR)                                  ! coefficients for 
-PSFTH(:)=ZA*(PTIME-IHOUR*3600.)+ZB              ! prescribed forcing                     
+PSFTH(:)=ZA*(PTIME-IHOUR*XFREQ)+ZB              ! prescribed forcing                     
 !
-GCALL_LMO = ZA*(PTIME-IHOUR*3600.)+ZB/=0.
+GCALL_LMO = ZA*(PTIME-IHOUR*XFREQ)+ZB/=0.
 !----------------------------------------------------------------------------------
 !
 !*       4.    CONS. MIXING RATIO SURFACE FLUX
 !              -------------------------------
-ZA= ( XSFTQ(IHOUR+1)-XSFTQ(IHOUR) ) /3600.
+ZA= ( XSFTQ(IHOUR+1)-XSFTQ(IHOUR) ) /XFREQ
 ZB= XSFTQ(IHOUR)
-PSFTQ(:)=ZA*(PTIME-IHOUR*3600.)+ZB
+PSFTQ(:)=ZA*(PTIME-IHOUR*XFREQ)+ZB
 !
-GCALL_LMO = GCALL_LMO .OR. ZA*(PTIME-IHOUR*3600.)+ZB/=0.
+GCALL_LMO = GCALL_LMO .OR. ZA*(PTIME-IHOUR*XFREQ)+ZB/=0.
 !----------------------------------------------------------------------------------
 !
 !*       5.    WIND SURFACE FLUX
@@ -187,9 +190,9 @@ SELECT CASE (CUSTARTYPE)
 !
   CASE ('USTAR')
     !  when u* is prescribed
-    ZA= ( XUSTAR(IHOUR+1)-XUSTAR(IHOUR) ) /3600.
+    ZA= ( XUSTAR(IHOUR+1)-XUSTAR(IHOUR) ) /XFREQ
     ZB= XUSTAR(IHOUR)
-    ZUSTAR=ZA*(PTIME-(IHOUR-1)*3600.)+ZB
+    ZUSTAR=ZA*(PTIME-(IHOUR-1)*XFREQ)+ZB
 ! 
 !
   CASE ('Z0   ')
@@ -206,6 +209,11 @@ SELECT CASE (CUSTARTYPE)
     !* air potential temperature
     ZTHA(:) = PTA(:) * (XP00/PPA(:))**(XRD/XCPD)
     !
+    !* cinematic surface fluxes
+    ZQ0(:) = PSFTH(:) / XCPD / PRHOA(:)
+    ZE0(:) = PSFTQ(:)        / PRHOA(:)
+    !
+    !
     !* neutral case, as guess
     ZLMO  (:) = XUNDEF
     ZUSTAR(:) = USTAR(ZWIND(:),PZREF(:),ZZ0(:),ZLMO(:))
@@ -214,7 +222,7 @@ SELECT CASE (CUSTARTYPE)
     IF (GCALL_LMO) THEN
       ZUSTAR(:) = MAX ( ZUSTAR(:), 0.01 )
       DO JITER=1,10
-        ZLMO  (:) = LMO  (ZUSTAR(:),ZTHA(:),ZRVA(:),PSFTH(:),PSFTQ(:))
+        ZLMO  (:) = LMO  (ZUSTAR(:),ZTHA(:),ZRVA(:),ZQ0(:),ZE0(:))
         ZUSTAR(:) = USTAR(ZWIND(:),PZREF(:),ZZ0(:),ZLMO(:))
       END DO
     END IF
@@ -234,18 +242,18 @@ END WHERE
 !*       6.    SCALAR VARIABLES FLUXES.
 !              -----------------------
 DO JSV=1,SIZE(PSFTS,2)
-  ZA= ( XSFTS(IHOUR+1,JSV)-XSFTS(IHOUR,JSV) ) /3600.
+  ZA= ( XSFTS(IHOUR+1,JSV)-XSFTS(IHOUR,JSV) ) /XFREQ
   ZB= XSFTS(IHOUR,JSV)
-  PSFTS(:,JSV)=ZA*(PTIME-IHOUR*3600.)+ZB
+  PSFTS(:,JSV)=ZA*(PTIME-IHOUR*XFREQ)+ZB
 END DO
 !
 !-------------------------------------------------------------------------------
 !  
 !*       7.    CO2 FLUXES.
 !              ----------
-ZA= ( XSFCO2(IHOUR+1)-XSFCO2(IHOUR) ) /3600.
+ZA= ( XSFCO2(IHOUR+1)-XSFCO2(IHOUR) ) /XFREQ
 ZB= XSFCO2(IHOUR)
-PSFCO2(:)=ZA*(PTIME-IHOUR*3600.)+ZB
+PSFCO2(:)=ZA*(PTIME-IHOUR*XFREQ)+ZB
 !
 !
 !

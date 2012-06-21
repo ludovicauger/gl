@@ -36,6 +36,7 @@
 !
 !!     F.Solmon     06/00 Adapt for patch cases 
 !!     V. Masson    01/2004 Externalization
+!!     A. Bogatchev 09/2005 EBA snow option
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -59,11 +60,11 @@ INTEGER, INTENT(IN)                        :: KPATCH
 !-------------------------------------------------------------------------------
 !
 IF (TPSNOW%SCHEME=='NONE'                           ) TPSNOW%NLAYER=0
-IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ') TPSNOW%NLAYER=1
+IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='EBA ') TPSNOW%NLAYER=1
 IF (TPSNOW%SCHEME=='3-L '                           ) TPSNOW%NLAYER=3
 !
 
-IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ' ) THEN
+IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ' .OR. TPSNOW%SCHEME=='EBA ') THEN
   ALLOCATE(TPSNOW%WSNOW(KLU,TPSNOW%NLAYER,KPATCH))
   TPSNOW%WSNOW = 0.
 ELSE
@@ -79,7 +80,7 @@ ELSE
 END IF
 !
 
-IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ' ) THEN
+IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ' .OR. TPSNOW%SCHEME=='EBA ') THEN
   ALLOCATE(TPSNOW%RHO(KLU,TPSNOW%NLAYER,KPATCH))
   TPSNOW%RHO = XUNDEF
 ELSE
@@ -94,7 +95,7 @@ ELSE
   ALLOCATE(TPSNOW%HEAT(0,0,0))
 END IF
 !
-IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ' ) THEN
+IF (TPSNOW%SCHEME=='D95 ' .OR. TPSNOW%SCHEME=='1-L ' .OR. TPSNOW%SCHEME=='3-L ' .OR. TPSNOW%SCHEME=='EBA ') THEN
   ALLOCATE(TPSNOW%ALB(KLU,KPATCH))
   TPSNOW%ALB = XUNDEF
 ELSE

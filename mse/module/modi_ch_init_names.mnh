@@ -4,18 +4,23 @@
 !!
 INTERFACE
 !!
-SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,KSV_CHSBEG,KSV_CHSEND)
+SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,&
+                          KSV_CHSBEG,KSV_CHSEND,KBAER,KSV_AERBEG,KSV_AEREND)
 
 IMPLICIT NONE
 !!
 
 INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
-CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
-                                                         ! with character # for chemistry
+CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV    ! name of chemical species
+                                                       ! with character # (gas chemistry )
+                                                       ! and  character @ (aerosols)
 INTEGER,                         INTENT(OUT) :: KBEQ     ! number of chemical variables
-CHARACTER(LEN=*), DIMENSION(SIZE(HSV)),  INTENT(OUT) :: HSVO     ! name of chemical species
+CHARACTER(LEN=*), DIMENSION(SIZE(HSV)),  INTENT(OUT) :: HSVO ! name of scalar species without # and @
 INTEGER,                         INTENT(OUT) :: KSV_CHSBEG  ! first chemical var.
 INTEGER,                         INTENT(OUT) :: KSV_CHSEND  ! last  chemical var.
+INTEGER, OPTIONAL,               INTENT(OUT) :: KBAER    ! number of aerosol variables
+INTEGER, OPTIONAL,               INTENT(OUT) :: KSV_AERBEG  ! first aerosol var.
+INTEGER, OPTIONAL,               INTENT(OUT) :: KSV_AEREND  ! last  aerosol var.
 !!
 END SUBROUTINE CH_INIT_NAMES
 !!

@@ -36,6 +36,8 @@ SUBROUTINE ETRANSDIR_MDL(CDCONF)
 !        Y. Seity and G. Radnoti 03-09-29 phasing for AL27 (new data flow) 
 !        G. Hello 03-11 bug correction for auxillary variable (LVDAUX)
 !        O. Spaniel Oct-2004 phasing for AL29
+!        R. Brozkova Jul-2005 VDAUX structure => standard GMV structures:
+!                             cleaning the specific VDAUX structure
 
 !     ------------------------------------------------------------------
 
@@ -47,7 +49,6 @@ USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP ,SPGFL ,  SPA3,SPUB    
 USE YOMGFL    ,ONLY : GFLT1
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMGMV    ,ONLY : GMVT1,GMVT1S,YT1
-USE YOMAUX    ,ONLY : SPA3AUX, LVDAUX, NSVDAUX
 USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
@@ -59,8 +60,6 @@ INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3,IDIMT1
 LOGICAL :: LLOK, LLG, LLU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-EXTERNAL EBIPAUX
 
 INTERFACE
 #include "edir_trans.h"
@@ -91,11 +90,7 @@ IF(YGFL%NUMSPFLDS1 > 0) THEN
   IDIM3 = YGFL%NUMSPFLDS1
 ENDIF
 
-IF(LVDAUX) THEN
-  IDIMT1=YT1%NDIM-1
-ELSE
-  IDIMT1=YT1%NDIM
-ENDIF
+IDIMT1=YT1%NDIM
 
 IF(LLG.OR.LLU) THEN
 ! Configuration where grid-point VOR,DIV transformed to spectral (for Jb calc.)
@@ -168,11 +163,6 @@ IF(NBSETSP == MYSETV) THEN
 ENDIF
 CALL GSTATS(1859,1)
 
-IF (LVDAUX) THEN
-  WRITE(NULOUT,*) 'ETRANSDIR_MDL: LVDAUX=.T. !'
-  CALL EDIR_TRANS(PSPSC3A=SPA3AUX(1:NFLEVL,1:NSPEC2,1:NSVDAUX),KPROMA=NPROMA,&
-   & KVSETSC3A=NBSETLEV,PGP3A=GMVT1(:,:,YT1%MSVDAUX:YT1%MSVDAUX,:),AUX_PROC=EBIPAUX)  
-ENDIF
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

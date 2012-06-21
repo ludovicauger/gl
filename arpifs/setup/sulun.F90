@@ -18,7 +18,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
  & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
  & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
- & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH
+ & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR
 
 #ifdef DOC
 
@@ -94,20 +94,31 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !                   N. Bormann      : 04-12-23 Unit number for RTLIMB coeffs.
 !                   V. Guidard    01-Apr-2004 unit number for Jk input
+!                   K. Yessad     13-Sep-2005 add NULTRAJHR.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "sumpout.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SULUN',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !        1.    Initialize YOMLUN.
 !              ------------------
 
-IF (LHOOK) CALL DR_HOOK('SULUN',0,ZHOOK_HANDLE)
 NULERR     =  0
 NULSTAT    =  1
 
@@ -153,6 +164,7 @@ NULFP01    = 54
 NULCO      = 55
 NTIDE      = 66
 NTRJSH     = 71
+NULTRAJHR  = 72
 NEFLSS     = 73
 NULFPOS    = 74
 NULTMP     = 77
@@ -186,8 +198,9 @@ NEGASH     = 39
 NTCSR  = 15
 NUO3CH1    = 16
 NUO3CH2    = 17
+
 !     ------------------------------------------------------------------
-!              ----------------------------------------------------------------
+
 !        2.    Print YOMLUN.
 !              -------------
 
@@ -241,6 +254,8 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' NUO3CH1 = '',I3,'' NUO3CH2 = '',I3)')&
  & NUO3CH1,NUO3CH2  
 WRITE(UNIT=KULOUT,FMT='('' NEGASH = '',I3)') NEGASH
+WRITE(UNIT=KULOUT,FMT='('' NULTRAJHR = '',I3)') NULTRAJHR
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULUN',1,ZHOOK_HANDLE)

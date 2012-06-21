@@ -14,7 +14,7 @@ SUBROUTINE LAPINEB( &
  & PURL9,PVRL9,&
  & PX9,&
  & PUL9,PVL9,PTL9,PGFLL9 ,PGFLSPL9,&
- & PCL9,PVWVL9,PSVDAUXL9,PSPDL9,PYL9,&
+ & PCL9,PVWVL9,PNHXL9,PSPDL9,PYL9,&
  & PVCRSSAL9,&
  & PKAPPA,&
  & PUL0,PVL0,PTL0,PVWVL0,PSPDL0,&
@@ -22,12 +22,12 @@ SUBROUTINE LAPINEB( &
  & PUF,PVF,&
  & PVWVTOPT1,&
  & POUT,&
- & PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1,&
+ & PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1,PQ,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PUT1,PVT1,PTT1,PGFLT1,&
- & PVWVT1,PSVDAUXT1,PSPDT1,PSPT1,PYT1,&
+ & PVWVT1,PGMVNHXT1,PSPDT1,PSPT1,PYT1,&
  & PVWVSI,&
  & PLON,PLAT,&
  & PQX,PQY,&
@@ -59,7 +59,7 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOMRIP   , ONLY : RTDT
 USE YOMSEP   , ONLY : LFINDVSEP
 USE YOMDPHY  , ONLY : NVEXTRDYN
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YQ,YCVGQ
 #ifdef DOC
 !**** *LAPINEB* - semi-LAgrangian scheme(Interpolation):
 !                Interface subroutine for interpolations and lagrangian
@@ -153,7 +153,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PGFLSPL9    - Its spline representation.
 !          PCL9        - 3D quantity to interpolate at O in continuity eqn.
 !          PVWVL9      - 3D quantity to interpolate at O in "vwv" equation.
-!          PSVDAUXL9   - 3D quantity to interpolate at O in auxiliary
+!          PNHXL9      - 3D quantity to interpolate at O in auxiliary
 !                        vert.div. equation (if NVDVAR=4).
 !          PSPDL9      - 3D quantity to interpolate at O in press.dep. eqn.
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
@@ -217,7 +217,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          PTT1        - t+dt temperature.
 !          PGFLT1      - t+dt unified_treatment grid-point fields
 !          PVWVT1      - t+dt "vwv".
-!          PSVDAUXT1   - t+dt auxiliary vert.divergence (if NVDVAR=4).
+!          PGMVNHXT1   - t+dt auxiliary vert.divergence (if NVDVAR=4).
 !          PSPDT1      - t+dt pressure departure.
 !          PSPT1       - t+dt ground pressure term ln(prehyds).
 !          PYT1        - t+dt Y-term for the s.-i. n.-h. iterations.
@@ -254,7 +254,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !     ----------
 !      LAINOR    - Computes the origin point coordinates then
 !                  interpolations at this point (full-layer quantities).
-!      LAINORH   - The same as LAINOR but for half-layer quantities.
+!      LARCINHB  - The same as LARCINB but for half-layer quantities.
 !      LACONE    - Analytical computation of 2*Omega*Vec*ak if LADVF=.T.
 !      LARCHE
 !      Some GP.. routines to compute "rs/a"(t+dt).
@@ -379,6 +379,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !   04-Nov-2004 F. Vana   : No more interpolation for SLHD coeff. + splines
 !   20-Feb-2005 J. Vivoda : 3TL Eul PC scheme, GWADV scheme for PC_FULL 
 !   11-Feb-2005 F. Vana : Clening
+!   07-Sep-2005 K. Yessad : directly calls LARCINHB.
+!   14-Oct-2005 Y. Bouteloup : Computation of CVGQ for French physics 
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -440,7 +442,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLL9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS_SL1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSPL9(KASLB1,KFLDN:KFLDX,YGFL%NDIM_SPL) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVWVL9(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXL9(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PYL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAL9(KASLB1,KFLDN:KFLDX) 
@@ -462,7 +464,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBCL9(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPHIL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBCT1(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPHIT1(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPHIT1(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,NFLEVG)  
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA,NFLEVG) 
@@ -474,7 +477,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(KPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVT1(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUXT1(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHXT1(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDT1(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYT1(KPROMA,NFLEVG) 
@@ -513,7 +516,7 @@ REAL(KIND=JPRB) :: ZVZ9(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSPT1(KPROMA,NFLEVG), ZSPTO(KPROMA,NFLEVG+1)
 REAL(KIND=JPRB) :: ZVCRSSA9(KPROMVC,NFLEVG)
 ! * interpolated quantities arrays for NH:
-REAL(KIND=JPRB),ALLOCATABLE :: ZVWV9(:,:), ZSVDAUX9(:,:), ZSPD9(:,:), ZY9(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZVWV9(:,:), ZNHX9(:,:), ZSPD9(:,:), ZY9(:,:)
 ! * interpolated quantities arrays for diagnostic BBC in NH:
 REAL(KIND=JPRB),ALLOCATABLE :: ZDBBC9(:), ZDPHI9(:), ZGWS9(:)
 ! * interpolated quantities for physics tendencies:
@@ -589,9 +592,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpvcrs.intfb.h"
 #include "gpxyb.intfb.h"
 #include "lacone.intfb.h"
-#include "lainorh.intfb.h"
 #include "larche.intfb.h"
 #include "larcinb.intfb.h"
+#include "larcinhb.intfb.h"
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -624,9 +627,9 @@ IF(LNHDYN) THEN
     ALLOCATE (ZVWV9(KPROMA,NFLEVG))
   ENDIF
   ZVWV9(:,:)=0.0_JPRB
-  IF (NVDVAR == 4)THEN
-    ALLOCATE (ZSVDAUX9(KPROMA,NFLEVG))
-    ZSVDAUX9(:,:)=0.0_JPRB
+  IF (NVDVAR == 4 .AND. .NOT.LGWADV)THEN
+    ALLOCATE (ZNHX9(KPROMA,NFLEVG))
+    ZNHX9(:,:)=0.0_JPRB
   ENDIF
   IF (LRDBBC) THEN
     ALLOCATE (ZDBBC9(KPROMA))
@@ -739,7 +742,7 @@ CALL LARCINB(&
  & PURL9,PVRL9,PX9,&
  & PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,&
  & PGFLL9,PGFLSPL9,PCL9,&
- & PVWVL9,PVWVL0,PSVDAUXL9,PSPDL9,PSPDL0,PYL9,&
+ & PVWVL9,PVWVL0,PNHXL9,PSPDL9,PSPDL0,PYL9,&
  & PVCRSSAL9,&
  & PULP9,PVLP9,PTLP9,PGFLLP9,&
  & PDBBCL9,PDPHIL9,PGWSL9,&
@@ -749,7 +752,7 @@ CALL LARCINB(&
  ! --- OUTPUT --------------------------------------------------------
  & PLON,PLAT,PQX,PQY,&
  & ZDP9,ZU9,ZV9,ZT9,&
- & ZGFL9,ZC9,ZVWV9,ZSVDAUX9,ZSPD9,ZY9,&
+ & ZGFL9,ZC9,ZVWV9,ZNHX9,ZSPD9,ZY9,&
  & ZVCRSSA9,&
  & ZUZ9,ZVZ9,&
  & ZUP9,ZVP9,PTP9,PGFLP9,&
@@ -759,16 +762,16 @@ CALL LARCINB(&
 
 ! * Interlayer quantities:
 IF (LNHDYN.AND.LGWADV) THEN
-  CALL LAINORH( &
+  CALL LARCINHB( &
    ! --- INPUT --------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX,&
-   & NSVDLAG,LQMVD,LQMHVD,LRSPLINE_SVD,&
-   & PVWVL9,PVWVL0,&
+   & IWISA,NSVDLAG,LQMVD,LQMHVD,LRSPLINE_SVD,&
    & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+   & PVWVL9,PVWVL0,&
    ! --- OUTPUT -------------------------------------------------------------
    & ZVWV9,&
    ! --- INPUT-TEST ---------------------------------------------------------
-   & 'LAINORH')  
+   & 'LARCINHB')  
 ENDIF
 
 !*       2.2   ADD QUANTITIES INTERPOLATED AT THE ORIGIN POINT
@@ -845,13 +848,30 @@ ENDDO
 
 PTT1(KSTART:KPROF,1:NFLEVG)=PTT1(KSTART:KPROF,1:NFLEVG) &
  & +ZT9(KSTART:KPROF,1:NFLEVG)  
+ 
 DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%LADV) THEN
-    PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)=&
-     & PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)+&
-     & ZGFL9(KSTART:KPROF,1:NFLEVG,JGFL)  
+  IF (YGFLC(JGFL)%LADV) THEN
+     IF ((YGFLC(JGFL)%CNAME == 'CVGQ            ') .AND. YGFLC(JGFL)%LGP) THEN
+!   Computation of SL Moisture Convergence for Fench physics
+       DO JLEV=1,NFLEVG
+         DO JROF=KSTART,KPROF
+             PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
+             &ZGFL9(JROF,JLEV,JGFL) - PQ(JROF,JLEV)
+         ENDDO
+       ENDDO
+     ELSE     
+        PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)=&
+        & PGFLT1(KSTART:KPROF,1:NFLEVG,YGFLC(JGFL)%MP1)+&
+        & ZGFL9(KSTART:KPROF,1:NFLEVG,JGFL)  
+     ENDIF
   ENDIF
 ENDDO
+
+! Computation of spectral Moisture Convergence for French physics
+
+IF (YCVGQ%LSP) THEN
+   PGFLT1(KSTART:KPROF,1:NFLEVG,YCVGQ%MP1)=PGFLT1(KSTART:KPROF,1:NFLEVG,YQ%MP1)
+ENDIF   
 
 IF(LNHDYN) THEN
   PVWVT1(KSTART:KPROF,1:NFLEVG)=PVWVT1(KSTART:KPROF,1:NFLEVG) &
@@ -860,9 +880,9 @@ IF(LNHDYN) THEN
     PVWVTOPT1(KSTART:KPROF)=PVWVTOPT1(KSTART:KPROF) &
      & +ZVWV9(KSTART:KPROF,0)  
   ENDIF
-  IF (NVDVAR == 4) THEN
-    PSVDAUXT1(KSTART:KPROF,1:NFLEVG)=PSVDAUXT1(KSTART:KPROF,1:NFLEVG) &
-     & +ZSVDAUX9(KSTART:KPROF,1:NFLEVG)  
+  IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    PGMVNHXT1(KSTART:KPROF,1:NFLEVG)=PGMVNHXT1(KSTART:KPROF,1:NFLEVG) &
+     & +ZNHX9(KSTART:KPROF,1:NFLEVG)  
   ENDIF
   PSPDT1(KSTART:KPROF,1:NFLEVG)=PSPDT1(KSTART:KPROF,1:NFLEVG) &
    & +ZSPD9(KSTART:KPROF,1:NFLEVG)  
@@ -1222,7 +1242,7 @@ ENDIF
 
 IF(LNHDYN) THEN
   IF (ALLOCATED (ZVWV9)) DEALLOCATE (ZVWV9)
-  IF (ALLOCATED (ZSVDAUX9)) DEALLOCATE (ZSVDAUX9)
+  IF (ALLOCATED (ZNHX9)) DEALLOCATE (ZNHX9)
   IF (ALLOCATED (ZSPD9)) DEALLOCATE (ZSPD9)
   IF (LRDBBC) THEN
     IF (ALLOCATED (ZDBBC9)) DEALLOCATE (ZDBBC9)

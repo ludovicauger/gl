@@ -1,6 +1,6 @@
 SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
  & PSPVORG,PSPDIVG,PSPTG,PSPGFL,PSPSPG,&
- & PSPSPDG,PSPSVDG,PSPSVDAUXG)  
+ & PSPSPDG,PSPSVDG,PSPSNHXG)  
 
 !**** *ESPCHOR* - SPECTRAL SPACE COMPUTATIONS FOR ALADIN
 !                 HORIZONTAL DIFFUSION
@@ -25,7 +25,7 @@ SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
 !                              PSPSPG    - surface pressure
 !                              PSPSPDG   - nhs pressure departure col.
 !                              PSPSVDG   - nhs vertical divergence col.
-!                              PSPSVDAUXG- nhs aux vertical divergence col.
+!                              PSPSNHXG  - nhs "X" divergence col.
 
 !     Method.
 !     -------
@@ -54,7 +54,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,LSPT
 USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TDT      ,FLCCRI   ,RFREIN   ,LFREIN  
-USE YOMDYNA  , ONLY : NVDVAR   ,LSLHD_W  ,LSLHD_SVD
+USE YOMDYNA  , ONLY : NVDVAR   ,LSLHD_W  ,LSLHD_SVD,LGWADV
 USE YOMVX    , ONLY : VMAXBELOW
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE ,RDSVDE
@@ -79,7 +79,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDAUXG(NFLEVG,KSTA:KEND) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSNHXG(NFLEVG,KSTA:KEND) 
 
 !     ------------------------------------------------------------------
 
@@ -156,7 +156,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
           PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)*ZFACFR
           PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)*ZFACFR
         ENDDO
-        IF (NVDVAR == 4) THEN
+        IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
 !OCL NOVREC
           DO JSP=KSTA,KEND
             IM=MVALUE(JSP+IOFF)
@@ -164,7 +164,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
             ZCFL=ABS(TDT*0.5_JPRB)*2.0_JPRB*RPI*&
              &SQRT((REAL(IN+2,JPRB)/(ELY))**2+(REAL(IM+2,JPRB)/(ELX))**2)*ZVMAX
             ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPSVDAUXG(JLEV,JSP)=PSPSVDAUXG(JLEV,JSP)*ZFACFR
+            PSPSNHXG(JLEV,JSP)=PSPSNHXG(JLEV,JSP)*ZFACFR
           ENDDO
         ENDIF
       ENDIF
@@ -248,13 +248,13 @@ IF (CDCONF == 'A') THEN
         PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP))
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
       ENDDO
-      IF( NVDVAR == 4 )THEN
+      IF( NVDVAR == 4 .AND. .NOT.LGWADV)THEN
         DO JLEV=1,NFLEVG
           #ifdef SX4
 !cdir nodep
           #endif
-          PSPSVDAUXG(JLEV,JSP)= &
-           & PSPSVDAUXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
+          PSPSNHXG(JLEV,JSP)= &
+           & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
         ENDDO
       ENDIF
       IF (LSLHD_SVD.AND.LSPC_FROM_DI) THEN
@@ -266,14 +266,14 @@ IF (CDCONF == 'A') THEN
           PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
       ENDIF
-      IF (LSLHD_SVD.AND.NVDVAR==4.AND.LSPC_FROM_DI) THEN
+      IF (LSLHD_SVD.AND.NVDVAR==4.AND.LSPC_FROM_DI .AND. .NOT.LGWADV) THEN
         ! * Additional diffusion of aux VD done in the direct integration only.
         DO JLEV=1,NFLEVG
           #ifdef SX4
 !cdir nodep
           #endif
-          PSPSVDAUXG(JLEV,JSP)= &
-           & PSPSVDAUXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
+          PSPSNHXG(JLEV,JSP)= &
+           & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
       ENDIF
     ENDIF

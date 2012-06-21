@@ -127,21 +127,21 @@ if (CL_dbname /= ' ') then
         NRESUPD = imxupd
       endif
   
-      if (LECMWF) then
-        !-- Share some settings from CCMA (small change to ifstraj-script required)
-        CALL getenv('ODB_CCMA_TSLOTS', clenv)
-        itslots = 1
-        if (clenv /= ' ') read(clenv,*) itslots
+      !-- Share some settings from CCMA (small change to ifstraj-script required)
+      CALL getenv('ODB_CCMA_TSLOTS', clenv)
+      itslots = 1
+      if (clenv /= ' ') read(clenv,*) itslots
       
-        CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
-        ileft_margin = 0
-        if (clenv /= ' ') read(clenv,*) ileft_margin
+      CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+      ileft_margin = 0
+      if (clenv /= ' ') read(clenv,*) ileft_margin
   
-        CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
-        iright_margin = 0
-        if (clenv /= ' ') read(clenv,*) iright_margin
+      CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+      iright_margin = 0
+      if (clenv /= ' ') read(clenv,*) iright_margin
   
-        !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
+      !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
+      if (LECMWF) then
         CALL getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
         if (clenv /= ' ') then
           read(clenv,'(i8,i2)') inandat, inantim
@@ -156,17 +156,19 @@ if (CL_dbname /= ' ') then
         CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
         inandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
         inantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
-        CALL ref_time(inandat,inantim,iref0)
-        itslots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-        i_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
-        i_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
-        CALL ref_time(i_date,i_time,iref)
-        ileft_margin = iref - iref0
-        ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
-        i_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
-        i_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
-        CALL ref_time(i_date,i_time,iref)
-        iright_margin = iref - iref0
+	if (ileft_margin == 0) then
+          CALL ref_time(inandat,inantim,iref0)
+          itslots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
+          i_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
+          i_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
+          CALL ref_time(i_date,i_time,iref)
+          ileft_margin = iref - iref0
+          ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
+          i_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
+          i_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(itslots-1),MDB_BULKDATA_AT_DDRS))
+          CALL ref_time(i_date,i_time,iref)
+          iright_margin = iref - iref0
+	endif
         CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
       endif
 

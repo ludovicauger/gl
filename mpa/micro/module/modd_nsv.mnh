@@ -1,4 +1,9 @@
-!     ######spl
+!-----------------------------------------------------------------
+!--------------- special set of characters for RCS information
+!-----------------------------------------------------------------
+! $Source: /home/gazdi/MESONH/MNH.V4.6.0/src/dir_bug0/../extract/modd/modd_nsv.f90,v $ $Revision: 1.4 $ $Date: 2005/01/25 15:12:54 $
+!-----------------------------------------------------------------
+!        ###############
          MODULE MODD_NSV
 !        ###############
 !
@@ -17,6 +22,7 @@
 !!      Original  01/02/01
 !!       J.-P. Pinty   29/11/02 add C3R5, ELEC
 !!       V. Masson     01/2004  add scalar names
+!!       P. Tulet      01/2005  add scalar names
 !!
 !-------------------------------------------------------------------------------
 !
@@ -58,6 +64,15 @@ INTEGER,DIMENSION(JPMODELMAX)::NSV_CHEMEND_A = 0 ! NSV_CHEMBEG_A...NSV_CHEMEND_A
 INTEGER,DIMENSION(JPMODELMAX)::NSV_LG_A = 0    ! number of LaGrangian 
 INTEGER,DIMENSION(JPMODELMAX)::NSV_LGBEG_A = 0 ! with indices in the range :
 INTEGER,DIMENSION(JPMODELMAX)::NSV_LGEND_A = 0 ! NSV_LGBEG_A...NSV_LGEND_A
+
+INTEGER,DIMENSION(JPMODELMAX)::NSV_DST_A = 0    ! number of dust scalar
+INTEGER,DIMENSION(JPMODELMAX)::NSV_DSTBEG_A = 0 ! with indices in the range :
+INTEGER,DIMENSION(JPMODELMAX)::NSV_DSTEND_A = 0 ! NSV_DSTBEG_A...NSV_DSTEND_A
+
+INTEGER,DIMENSION(JPMODELMAX)::NSV_AER_A = 0    ! number of aerosol scalar
+INTEGER,DIMENSION(JPMODELMAX)::NSV_AERBEG_A = 0 ! with indices in the range :
+INTEGER,DIMENSION(JPMODELMAX)::NSV_AEREND_A = 0 ! NSV_AERBEG_A...NSV_AEREND_A
+
 !
 !###############################################################################
 !
@@ -87,5 +102,14 @@ INTEGER :: NSV_CHEMEND = 0 ! NSV_CHEMBEG...NSV_CHEMEND
 INTEGER :: NSV_LG    = 0 ! number of chemical scalar variables
 INTEGER :: NSV_LGBEG = 0 ! with indices in the range :
 INTEGER :: NSV_LGEND = 0 ! NSV_LGBEG...NSV_LGEND
+
+INTEGER :: NSV_DST     = 0 ! number of dust scalar variables
+INTEGER :: NSV_DSTBEG  = 0 ! with indices in the range :
+INTEGER :: NSV_DSTEND  = 0 ! NSV_DSTBEG...NSV_DSTEND
+
+INTEGER :: NSV_AER     = 0 ! number of aerosol scalar variables
+INTEGER :: NSV_AERBEG  = 0 ! with indices in the range :
+INTEGER :: NSV_AEREND  = 0 ! NSV_AERBEG...NSV_AEREND
+
 !
 END MODULE MODD_NSV

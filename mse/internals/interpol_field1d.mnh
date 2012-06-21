@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD)
+      SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
 !     ################################################
 !
 USE MODI_INTERPOL_FIELD2D
@@ -19,6 +19,7 @@ INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
 !                                                 ! for this point
 REAL,   DIMENSION(:),    INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
 CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
+REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough data
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -27,7 +28,11 @@ REAL, DIMENSION(SIZE(PFIELD),1) :: ZFIELD
 !
 !----------------------------------------------------------------------------
 ZFIELD(:,1) = PFIELD(:)
-CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD)
+IF (PRESENT(PDEF)) THEN
+  CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD,PDEF)
+ELSE
+  CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD)
+END IF
 PFIELD(:)   = ZFIELD(:,1)
 !----------------------------------------------------------------------------
 !

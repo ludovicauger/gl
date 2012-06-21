@@ -1,12 +1,6 @@
-SUBROUTINE SUEHOWLSM(KDGLG,&
- & KDGSA,KDGEN,KFRSTLOFF,KAFPB,KPKTBUF,&
- & PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,&
- & KBINL,KLEN,KLA,KL0,&
- & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
- & PDELY,&
- & KICLAC,PWXX)  
+SUBROUTINE SUEHOWLSM(KAFPB,PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,KBINL,&
+ & KLEN,KL0,PDLAT,PDLO,PDLO1,PDLO2,PDLO3,PDELY,PWXX)  
 
-#ifdef DOC
 !**** *SUEHOWLSM* - Compute the weights of nearest points.
 !****
 !****            Possibility to use the land/sea/ice mask
@@ -44,21 +38,8 @@ SUBROUTINE SUEHOWLSM(KDGLG,&
 !        --------------------
 
 !     INPUT:
-!      KDGLG     : Global numbering of rows of latitudes
-!                  (DM-global).
-!      KDGSA     : Second lower dimension of input arrays
-!                  (DM-local).
-!      KDGEN     : Second upper dimension of input arrays
-!                  (DM-local).
-!      KFRSTLOFF : Difference 'DM-global numbering of rows' -
-!                  'DM-local numbering of rows'
-!                  KFRSTLOFF=0 if not distributed memory.
-!                  (DM-local).
 !      KAFPB     : horizontal dimension of a field in the buffer.
 !                  (DM-local).
-!      KPKTBUF   : number of packets in buffer
-!                  (necessarily equal to 1 if distributed memory).
-!                  (DM-global).
 !      PTMERGL   : Melting temperature of floating ice.
 !                  (DM-global).
 !      PTSIN     : Interpolation buffer containing surface temperature.
@@ -75,12 +56,10 @@ SUBROUTINE SUEHOWLSM(KDGLG,&
 !                  = 2 ==> use of l/s/i mask
 !                  (DM-global).
 !      KBINL     : Options for choice of interpolations:
-!                  = 0 ==> 12 points interpolation
-!                  = 1 ==> bilinear interpolation
+!                  = 12 ==> 12 points interpolation
+!                  =  4 ==> bilinear interpolation
 !                  (DM-global).
 !      KLEN      : Length of output vector, to which data are interpolated.
-!                  (DM-local).
-!      KLA       : First south row vector
 !                  (DM-local).
 !      KL0       : Column indices of the four western points
 !                  (numbered 13, 7, 9, 15)
@@ -102,8 +81,6 @@ SUBROUTINE SUEHOWLSM(KDGLG,&
 
 !     OUTPUT:
 !      PWXX      : Weights array.
-!                  (DM-local).
-!      KICLAC    : Indicator for Lake/Islands
 !                  (DM-local).
 
 !        Implicit arguments :
@@ -137,34 +114,22 @@ SUBROUTINE SUEHOWLSM(KDGLG,&
 !        A. Bogatchev 02-04-17 GATHERSUM => MPL_ALLREDUCE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPROC
-USE YOMLUN   , ONLY : NULOUT
-USE YOMFPC   , ONLY : NFPLAKE
-USE MPL_MODULE
 
 IMPLICIT NONE
 
 !     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAFPB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPKTBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM)               :: KDGLG ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGSA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGEN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KFRSTLOFF ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMERGL 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSIN(KAFPB*KPKTBUF) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSMIN(KAFPB*KPKTBUF) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSIN(KAFPB) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSMIN(KAFPB) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOUT(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSMOUT(KLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLSIM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBINL 
-INTEGER(KIND=JPIM)               :: KLA(KLEN) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KLEN,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN) 
@@ -172,14 +137,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELY 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KICLAC(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,1:12) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL) 
 INTEGER(KIND=JPIM) :: IMKIN1, IMKIN10, IMKIN11, IMKIN12, IMKIN2,&
  & IMKIN3, IMKIN4, IMKIN5, IMKIN6, IMKIN7, IMKIN8, &
  & IMKIN9, IMKOUT, JLEN  
-
-INTEGER(KIND=JPIM) :: ISNGLL(2) ! wrk local counter of singular points ;
-INTEGER(KIND=JPIM) :: ISNGLG(2) ! global counter of singular points
 
 REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO, ZDLO1,&
  & ZDLO2, ZDLO3, ZDY, ZDY10, ZDY21, ZDY32, ZEPSIL, &
@@ -198,14 +159,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUEHOWLSM',0,ZHOOK_HANDLE)
 ZEPSIL=1.E-5_JPRB
-ISNGLL(:)=0
 
 !     ---------------------------------------------------------------------
 
 !*       1. WEIGHTS FOR BILINEAR INTERPOLATION.
 !           -----------------------------------
 
-IF (KBINL == 1) THEN
+IF (KBINL == 4) THEN
 
   DO JLEN = 1,KLEN
 
@@ -221,32 +181,6 @@ IF (KBINL == 1) THEN
     ZWLSI15=0.0_JPRB
     ZWLSI17=0.0_JPRB
 
-    IF (NFPLAKE /= 0) THEN
-!     Land-sea nature of surrounding points and of the target point itself :
-      IMKOUT=NINT(PLSMOUT(JLEN))
-      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
-      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
-      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
-      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
-      IF (IMKIN1 /= IMKOUT.AND.IMKIN2 /= IMKOUT.AND.&
-         & IMKIN3 /= IMKOUT.AND.IMKIN4 /= IMKOUT) THEN  
-!       surrounding points and target point are not the same kind
-        IF (NINT(PLSMOUT(JLEN))==0)THEN
-!         A lake has been created
-          KICLAC(JLEN)=1
-          ISNGLL(1)=ISNGLL(1)+1
-        ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
-!         An island has been created
-          KICLAC(JLEN)=2
-          ISNGLL(2)=ISNGLL(2)+1
-        ENDIF
-      ELSE
-!       At least one of the surrounding points is the same kind as the target point
-        KICLAC(JLEN)=0
-      ENDIF
-    ELSE
-      KICLAC(JLEN)=0
-    ENDIF
 !          * Modification of ZWLSI1 to ZWLSI4, ZWLSI14, ZWLSI15,
 !            ZWLSI17 according to value of the land/sea/ice mask.
 
@@ -338,7 +272,7 @@ ENDIF
 !*       2. WEIGHTS FOR 12 POINTS INTERPOLATION.
 !           ------------------------------------
 
-IF (KBINL == 0) THEN
+IF (KBINL == 12) THEN
 
 !        Latitudes of points 5,1,3,11 are always contiguous.
 
@@ -365,44 +299,6 @@ IF (KBINL == 0) THEN
     ZWLSI16=0.0_JPRB
     ZWLSI17=0.0_JPRB
 
-    IF (NFPLAKE /= 0) THEN
-!     Land-sea nature of surrounding points and of the target point itself :
-      IMKOUT=NINT(PLSMOUT(JLEN))
-      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
-      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
-      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
-      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
-      IMKIN5=NINT(PLSMIN(KL0(JLEN,0)+1))
-      IMKIN6=NINT(PLSMIN(KL0(JLEN,0)+2))
-      IMKIN7=NINT(PLSMIN(KL0(JLEN,1)))
-      IMKIN8=NINT(PLSMIN(KL0(JLEN,1)+3))
-      IMKIN9=NINT(PLSMIN(KL0(JLEN,2)))
-      IMKIN10=NINT(PLSMIN(KL0(JLEN,2)+3))
-      IMKIN11=NINT(PLSMIN(KL0(JLEN,3)+1))
-      IMKIN12=NINT(PLSMIN(KL0(JLEN,3)+2))
-      IF (IMKIN1 /= IMKOUT.AND.IMKIN2 /= IMKOUT.AND.&
-         & IMKIN3 /= IMKOUT.AND.IMKIN4 /= IMKOUT.AND.&
-         & IMKIN5 /= IMKOUT.AND.IMKIN6 /= IMKOUT.AND.&
-         & IMKIN7 /= IMKOUT.AND.IMKIN8 /= IMKOUT.AND.&
-         & IMKIN9 /= IMKOUT.AND.IMKIN10 /= IMKOUT.AND.&
-         & IMKIN11 /= IMKOUT.AND.IMKIN12 /= IMKOUT) THEN  
-!       surrounding points and target point are not the same kind
-        IF (NINT(PLSMOUT(JLEN))==0)THEN
-!         A lake has been created 
-          KICLAC(JLEN)=1
-          ISNGLL(1)=ISNGLL(1)+1
-        ELSEIF (NINT(PLSMOUT(JLEN))==1) THEN
-!         An island has been created
-          KICLAC(JLEN)=2
-          ISNGLL(2)=ISNGLL(2)+1
-        ENDIF
-      ELSE
-!       At least one of the surrounding points is the same kind as the target point
-        KICLAC(JLEN)=0
-      ENDIF
-    ELSE
-      KICLAC(JLEN)=0
-    ENDIF
 
 !          * Modification of ZWLSI1 to ZWLSI17
 !            according to value of the land/sea/ice mask.
@@ -564,42 +460,50 @@ IF (KBINL == 0) THEN
 
     ZDLO1 = PDLO1(JLEN)
     ZWXN3 = ZWLSI8*((1.0_JPRB+ZWLSI7*ZDLO1)*(1.0_JPRB+ZWLSI1*(ZDLO1-1.0_JPRB))&
-     & *(1.0_JPRB+ZWLSI2*(ZDLO1-2.0_JPRB)))/((1.0_JPRB+2.0_JPRB*ZWLSI7)*(1.0_JPRB+ZWLSI1))  
+     & *(1.0_JPRB+ZWLSI2*(ZDLO1-2.0_JPRB)))&
+     & /((1.0_JPRB+2.0_JPRB*ZWLSI7)*(1.0_JPRB+ZWLSI1))  
     ZWXN2 = ZWLSI2*((1.0_JPRB+ZWLSI7*ZDLO1)*(1.0_JPRB+ZWLSI1*(ZDLO1-1.0_JPRB))&
-     & *(1.0_JPRB+ZWLSI8*(ZDLO1-3._JPRB)))/((1.0_JPRB+ZWLSI7)*(1.0_JPRB-2.0_JPRB*ZWLSI8))  
+     & *(1.0_JPRB+ZWLSI8*(ZDLO1-3._JPRB)))&
+     & /((1.0_JPRB+ZWLSI7)*(1.0_JPRB-2.0_JPRB*ZWLSI8))  
     ZWXN1 = ZWLSI1*((1.0_JPRB+ZWLSI7*ZDLO1)*(1.0_JPRB+ZWLSI2*(ZDLO1-2.0_JPRB))&
-     & *(1.0_JPRB+ZWLSI8*(ZDLO1-3._JPRB)))/((1.0_JPRB-2.0_JPRB*ZWLSI2)*(1.0_JPRB-3._JPRB* &
-     & ZWLSI8))  
+     & *(1.0_JPRB+ZWLSI8*(ZDLO1-3._JPRB)))&
+     & /((1.0_JPRB-2.0_JPRB*ZWLSI2)*(1.0_JPRB-3._JPRB*ZWLSI8))  
     ZWXN0 = 1.0_JPRB-ZWXN1-ZWXN2-ZWXN3
 
 !*           -- L - polynom in x- direction; southern parallel
 
     ZDLO2 = PDLO2(JLEN)
-    ZWXS3 = ZWLSI10*((1.0_JPRB+ZWLSI9*ZDLO2)*(1.0_JPRB+ZWLSI3*(ZDLO2-1.0_JPRB))&
-     & *(1.0_JPRB+ZWLSI4*(ZDLO2-2.0_JPRB)))/((1.0_JPRB+2.0_JPRB*ZWLSI9)*(1.0_JPRB+ZWLSI3))  
+    ZWXS3 = ZWLSI10*((1.0_JPRB+ZWLSI9*ZDLO2) &
+     & *(1.0_JPRB+ZWLSI3*(ZDLO2-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI4*(ZDLO2-2.0_JPRB)))&
+     & /((1.0_JPRB+2.0_JPRB*ZWLSI9)*(1.0_JPRB+ZWLSI3))  
     ZWXS2 = ZWLSI4*((1.0_JPRB+ZWLSI9*ZDLO2)*(1.0_JPRB+ZWLSI3*(ZDLO2-1.0_JPRB))&
-     & *(1.0_JPRB+ZWLSI10*(ZDLO2-3._JPRB)))/((1.0_JPRB+ZWLSI9)*(1.0_JPRB-2.0_JPRB*ZWLSI10))  
+     & *(1.0_JPRB+ZWLSI10*(ZDLO2-3._JPRB)))&
+     & /((1.0_JPRB+ZWLSI9)*(1.0_JPRB-2.0_JPRB*ZWLSI10))  
     ZWXS1 = ZWLSI3*((1.0_JPRB+ZWLSI9*ZDLO2)*(1.0_JPRB+ZWLSI4*(ZDLO2-2.0_JPRB))&
-     & *(1.0_JPRB+ZWLSI10*(ZDLO2-3._JPRB)))/((1.0_JPRB-2.0_JPRB*ZWLSI4)*(1.0_JPRB-3._JPRB &
-     & *ZWLSI10))  
+     & *(1.0_JPRB+ZWLSI10*(ZDLO2-3._JPRB)))&
+     & /((1.0_JPRB-2.0_JPRB*ZWLSI4)*(1.0_JPRB-3._JPRB*ZWLSI10))  
     ZWXS0 = 1.0_JPRB-ZWXS1-ZWXS2-ZWXS3
 
 !*           -- L - polynom in y- direction
 
-    ZWY3 = ZWLSI16*((1.0_JPRB+ZWLSI13*(ZDY+ZDY10-1.0_JPRB))*(1.0_JPRB+ZWLSI14*(ZDY &
-     & -1.0_JPRB))*(1.0_JPRB+ZWLSI15*(ZDY-ZDY21-1.0_JPRB)))/((1.0_JPRB+ZWLSI13*(ZDY10 &
-     & +ZDY21+ZDY32-1.0_JPRB))*(1.0_JPRB+ZWLSI14*(ZDY21+ZDY32-1.0_JPRB))*(1.0_JPRB &
-     & +ZWLSI15*(ZDY32-1.0_JPRB)))  
+    ZWY3 = ZWLSI16*((1.0_JPRB+ZWLSI13*(ZDY+ZDY10-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI14*(ZDY-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI15*(ZDY-ZDY21-1.0_JPRB)))/((1.0_JPRB+ZWLSI13*(ZDY10 &
+     & +ZDY21+ZDY32-1.0_JPRB))*(1.0_JPRB+ZWLSI14*(ZDY21+ZDY32-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI15*(ZDY32-1.0_JPRB)))  
 
-    ZWY2 = ZWLSI15*((1.0_JPRB+ZWLSI13*(ZDY+ZDY10-1.0_JPRB))*(1.0_JPRB+ZWLSI14*(ZDY &
-     & -1.0_JPRB))*(1.0_JPRB+ZWLSI16*(ZDY-ZDY21-ZDY32-1.0_JPRB)))/((1.0_JPRB+ZWLSI13 &
-     & *(ZDY10+ZDY21-1.0_JPRB))*(1.0_JPRB+ZWLSI14*(ZDY21-1.0_JPRB))*(1.0_JPRB+ZWLSI16 &
-     & *(-ZDY32-1.0_JPRB)))  
+    ZWY2 = ZWLSI15*((1.0_JPRB+ZWLSI13*(ZDY+ZDY10-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI14*(ZDY-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI16*(ZDY-ZDY21-ZDY32-1.0_JPRB)))/((1.0_JPRB+ZWLSI13 &
+     & *(ZDY10+ZDY21-1.0_JPRB))*(1.0_JPRB+ZWLSI14*(ZDY21-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI16*(-ZDY32-1.0_JPRB)))  
 
-    ZWY1 = ZWLSI14*((1.0_JPRB+ZWLSI13*(ZDY+ZDY10-1.0_JPRB))*(1.0_JPRB+ZWLSI15*(ZDY &
-     & -ZDY21-1.0_JPRB))*(1.0_JPRB+ZWLSI16*(ZDY-ZDY21-ZDY32-1.0_JPRB)))/((1.0_JPRB &
-     & +ZWLSI13*(ZDY10-1.0_JPRB))*(1.0_JPRB+ZWLSI15*(-ZDY21-1.0_JPRB))*(1.0_JPRB &
-     & +ZWLSI16*(-ZDY21-ZDY32-1.0_JPRB)))  
+    ZWY1 = ZWLSI14*((1.0_JPRB+ZWLSI13*(ZDY+ZDY10-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI15*(ZDY-ZDY21-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI16*(ZDY-ZDY21-ZDY32-1.0_JPRB)))/((1.0_JPRB &
+     & +ZWLSI13*(ZDY10-1.0_JPRB))*(1.0_JPRB+ZWLSI15*(-ZDY21-1.0_JPRB))&
+     & *(1.0_JPRB+ZWLSI16*(-ZDY21-ZDY32-1.0_JPRB)))  
 
     ZWY0 = 1.0_JPRB-ZWY1-ZWY2-ZWY3
 
@@ -631,14 +535,6 @@ IF (KBINL == 0) THEN
   ENDDO
 
 ENDIF
-
-ISNGLG(:) = ISNGLL(:)
-IF (NPROC > 1) THEN
-  CALL MPL_ALLREDUCE(ISNGLG,'SUM',CDSTRING='SUEHOWLSM:')
-ENDIF
-
-WRITE(UNIT=NULOUT,FMT='('' SINGULAR POINTS FOR HORIZONTAL INTERPOLATIONS : '',&
- & I4, '' ISOLATED LAKE(S) + '',I4,'' ISOLATED ISLAND(S)'')') ISNGLG  
 
 !     ---------------------------------------------------------------------
 

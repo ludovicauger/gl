@@ -67,24 +67,6 @@ INTEGER, DIMENSION(3) :: ITDATE
 !
 KRESP=0
 !
-CALL POSNAM(NUNIT,CMASK//' '//'STORAGETYPE',GFOUND,NLUOUT)
-
-READ(NUNIT,FMT=*)
-READ(NUNIT,FMT='(A50)') YCOMMENT
-READ(NUNIT,FMT=*,ERR=100) YFILETYPE
-!
-IF (YFILETYPE=='PGD') THEN
-  WRITE(NLUOUT,*) ' '
-  WRITE(NLUOUT,*) 'WARNING'
-  WRITE(NLUOUT,*) '-------'
-  WRITE(NLUOUT,*) ' '
-  WRITE(NLUOUT,*) 'Date is not read in a PGD file'
-  WRITE(NLUOUT,*) 'Atmospheric model value is kept'
-  WRITE(NLUOUT,*) ' '
-  KRESP = -2
-  RETURN
-END IF
-!
 !-------------------------------------------------------------------------------
 !
 CALL POSNAM(NUNIT,CMASK//' '//TRIM(HREC)//'%TDATE',GFOUND,NLUOUT)

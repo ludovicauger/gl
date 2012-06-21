@@ -36,7 +36,7 @@
       INBACAR       = 0
       INBSATOB      = 0
       INBSATGEO     = 0
-      INBGEOWIND    = 0
+!      INBGEOWIND    = 0
       INBBUOY       = 0
       INBBATHY      = 0
       INBTESAC      = 0
@@ -55,7 +55,7 @@
       INBSSMI       = 0
       INBSSMICE     = 0
       INBERS1UWI    = 0
-      INBQUIKSCAT   = 0
+!      INBQUIKSCAT   = 0
       INBCYCLONE    = 0
       INBTHIRS      = 0
       INBTMSU       = 0
@@ -166,6 +166,40 @@
           ISY2 = 0
         ENDIF
 
+!  Extraction des OBS de NAMEL_1 par ordre decroissant de volume en Mo
+!  BUOY - ACAR - SYNOP - AMDAR
+!  TEMP - PILOT - RADOMEH - SHIP
+!  SYNOR - TEMPDROP - AIREP - TESAC
+!  TEMPMOBIL - TEMPSHIP - PILOTSHIP - BATHY
+
+!  Extraction des BUOY
+!  -------------------
+
+            IF ( LBUOY .AND. NBBUOY.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'BUOY      '
+               CALL EXT_BUOY(NBBUOY,INBBUOY,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_BUOY))
+               IF ( INBBUOY.GT.0 ) INBOBS = INBOBS + INBBUOY
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des ACAR
+!  -------------------
+
+            IF ( LACAR .AND. NBACAR.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'ACAR      '
+               CALL EXT_ACAR(NBACAR,INBACAR,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_ACAR))
+               IF ( INBACAR.GT.0 ) INBOBS = INBOBS + INBACAR
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
 !  Extraction des SYNOP
 !  --------------------
 
@@ -197,18 +231,17 @@
             ENDIF
           ENDIF
 
-!  Extraction des SHIP
-!  -------------------
+!  Extraction des AMDAR
+!  --------------------
 
-            IF ( LSHIP .AND. NBSHIP.GT.0 ) THEN
+            IF ( LAMDAR .AND. NBAMDAR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'SHIP      '
-               IAUST = 0
-               CALL EXT_SYNOP(NBSHIP,INBSHIP,CLTYPM,INBWAG,
-     &            IAUST,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SHIP))
-               IF ( INBSHIP.GT.0 ) INBOBS = INBOBS + INBSHIP
+               CLTYPM = 'AMDAR     '
+               CALL EXT_AIREP(NBAMDAR,INBAMDAR,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_AMDAR))
+               IF ( INBAMDAR.GT.0 ) INBOBS = INBOBS + INBAMDAR
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
@@ -226,20 +259,6 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
-!  Extraction des TEMPSHIP
-!  -----------------------
-
-            IF ( LTEMPSHIP .AND. NBTEMPSHIP.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'TEMPSHIP  '
-               CALL EXT_TEMP(NBTEMPSHIP,INBTEMPSHIP,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TEMPSHIP))
-               IF ( INBTEMPSHIP.GT.0 ) INBOBS = INBOBS + INBTEMPSHIP
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
 !  Extraction des PILOT
 !  --------------------
 
@@ -251,272 +270,6 @@
                CALL EXT_PILOT(NBPILOT,INBPILOT,CLTYPM,INBWAG,
      &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PILOT))
                IF ( INBPILOT.GT.0 ) INBOBS = INBOBS + INBPILOT
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des AIREP
-!  --------------------
-
-            IF ( LAIREP .AND. NBAIREP.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'AIREP     '
-               CALL EXT_AIREP(NBAIREP,INBAIREP,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_AIREP))
-               IF ( INBAIREP.GT.0 ) INBOBS = INBOBS + INBAIREP
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des AMDAR
-!  --------------------
-
-            IF ( LAMDAR .AND. NBAMDAR.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'AMDAR     '
-               CALL EXT_AIREP(NBAMDAR,INBAMDAR,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_AMDAR))
-               IF ( INBAMDAR.GT.0 ) INBOBS = INBOBS + INBAMDAR
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des BUOY
-!  -------------------
-
-            IF ( LBUOY .AND. NBBUOY.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'BUOY      '
-               CALL EXT_BUOY(NBBUOY,INBBUOY,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_BUOY))
-               IF ( INBBUOY.GT.0 ) INBOBS = INBOBS + INBBUOY
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des SATOB
-!  --------------------
-
-            IF ( LSATOB .AND. NBSATOB.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'SATOB     '
-               CALL EXT_SATOB(NBSATOB,INBSATOB,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SATOB))
-               IF ( INBSATOB.GT.0 ) INBOBS = INBOBS + INBSATOB
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des SATGEO
-!  ---------------------
-
-            IF ( LSATGEO .AND. NBSATGEO.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'SATGEO    '
-               CALL EXT_SATGEO(NBSATGEO,INBSATGEO,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SATGEO))
-               IF ( INBSATGEO.GT.0 ) INBOBS = INBOBS + INBSATGEO
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des GEOWIND
-!  ----------------------
-
-            IF ( LGEOWIND .AND. NBGEOWIND.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'GEOWIND   '
-
-! recherche de Meteosat-8 (alias MSG)
-
-               ILELA     = 0
-               IVAN      = 0
-               INBNOMSG  = 0
-               DO J=1,MNBSATSEL(N_GEOWIND)
-                 IF ( MNOSATSEL(N_GEOWIND,J).EQ.55 ) THEN
-                   ILELA = J
-                   I_LISTE_SAT(MNBSATSEL(N_GEOWIND)) = 55
-                 ELSE
-                   IVAN = IVAN + 1
-                   I_LISTE_SAT(IVAN) = MNOSATSEL(N_GEOWIND,J)
-                   INBNOMSG = INBNOMSG + MNBOBS(N_GEOWIND,J)
-                 ENDIF
-               ENDDO
-
-! extractions
-
-               IF ( ILELA.NE.0 ) THEN
-                 INBGEOWIND1 = 0
-                 INBGEOWIND2 = 0
-                 IF ( IVAN.GE.1 ) THEN
-                   I_NB_SAT  = MNBSATSEL(N_GEOWIND) - 1
-                   I_NB_GEOW = MAX( INBNOMSG , 200000 )
-                   CALL EXT_GEOWIND(I_NB_SAT,I_LISTE_SAT,I_NB_GEOW,
-     &               INBGEOWIND1,CLTYPM,INBWAG,
-     &               ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_GEOWIND))
-                   IF ( INBGEOWIND1.GT.0 ) INBOBS = INBOBS + INBGEOWIND1
-                 ENDIF
-                 I_NB_SAT  = 1
-                 I_NB_GEOW = MNBOBS(N_GEOWIND,ILELA)
-                 CALL EXT_GEOWIND(I_NB_SAT,
-     &             I_LISTE_SAT(MNBSATSEL(N_GEOWIND)),I_NB_GEOW,
-     &             INBGEOWIND2,CLTYPM,INBWAG,
-     &             ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_GEOWIND))
-                 IF ( INBGEOWIND2.GT.0 ) INBOBS = INBOBS + INBGEOWIND2
-                 INBGEOWIND = INBGEOWIND1 + INBGEOWIND2
-                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-               ELSE
-                 CALL EXT_GEOWIND(MNBSATSEL(N_GEOWIND),I_LISTE_SAT,
-     &             NBGEOWIND,INBGEOWIND,CLTYPM,INBWAG,
-     &             ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_GEOWIND))
-                 IF ( INBGEOWIND.GT.0 ) INBOBS = INBOBS + INBGEOWIND
-                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-               ENDIF
-            ENDIF
-
-!  Extraction des SATEM
-!  --------------------
-
-            IF ( LSATEM .AND. NBSATEM.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'SATEM     '
-               CALL EXT_SATEM(NBSATEM,INBSATEM,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SATEM))
-               IF ( INBSATEM.GT.0 ) INBOBS = INBOBS + INBSATEM
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des SYNOR
-!  --------------------
-
-            IF ( LSYNOR .AND. NBSYNOR.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'SYNOR     '
-               CALL EXT_SYNOR(NBSYNOR,INBSYNOR,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SYNOR))
-               IF ( INBSYNOR.GT.0 ) INBOBS = INBOBS + INBSYNOR
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des ACAR
-!  -------------------
-
-            IF ( LACAR .AND. NBACAR.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'ACAR      '
-               CALL EXT_ACAR(NBACAR,INBACAR,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_ACAR))
-               IF ( INBACAR.GT.0 ) INBOBS = INBOBS + INBACAR
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des TEMPDROP
-!  -----------------------
-
-            IF ( LTEMPDROP .AND. NBTEMPDROP.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'TEMPDROP  '
-               CALL EXT_TEMP(NBTEMPDROP,INBTEMPDROP,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TEMPDROP))
-               IF ( INBTEMPDROP.GT.0 ) INBOBS = INBOBS + INBTEMPDROP
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des TEMPMOBIL
-!  ------------------------
-
-            IF ( LTEMPMOBIL .AND. NBTEMPMOBIL.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'TEMPMOBIL '
-               CALL EXT_TEMP(NBTEMPMOBIL,INBTEMPMOBIL,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TEMPMOBIL))
-               IF ( INBTEMPMOBIL.GT.0 ) INBOBS = INBOBS + INBTEMPMOBIL
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des PILOTMOBIL
-!  -------------------------
-
-            IF ( LPILOTMOBIL .AND. NBPILOTMOBIL.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'PILOTMOBIL'
-               CALL EXT_PILOT(NBPILOTMOBIL,INBPILOTMOBIL,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PILOTMOBIL))
-               IF ( INBPILOTMOBIL.GT.0 ) INBOBS = INBOBS + INBPILOTMOBIL
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des PILOTSHIP
-!  ------------------------
-
-            IF ( LPILOTSHIP .AND. NBPILOTSHIP.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'PILOTSHIP '
-               CALL EXT_PILOT(NBPILOTSHIP,INBPILOTSHIP,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PILOTSHIP))
-               IF ( INBPILOTSHIP.GT.0 ) INBOBS = INBOBS + INBPILOTSHIP
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des TOVS
-!  -------------------
-
-            IF ( LTOVS120 .AND. NBTOVS120.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'TOVS120   '
-               CALL EXT_TOVS(NBTOVS120,INBTOVS120,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TOVS120))
-               IF ( INBTOVS120.GT.0 ) INBOBS = INBOBS + INBTOVS120
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des ATOVS
-!  --------------------
-
-            IF ( LATOVS .AND. NBATOVS.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'ATOVS     '
-               CALL EXT_ATOVS(NBATOVS,INBATOVS,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_ATOVS))
-               IF ( INBATOVS.GT.0 ) INBOBS = INBOBS + INBATOVS
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des donnees diffusiometriques
-!  ----------------------------------------
-
-            IF ( LERS1UWI .AND. NBERS1UWI.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'ERS1UWI   '
-               CALL EXT_ERS1(NBERS1UWI,INBERS1UWI,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_ERS1UWI))
-               IF ( INBERS1UWI.GT.0 ) INBOBS = INBOBS + INBERS1UWI
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
@@ -534,17 +287,246 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
-!  Extraction des donnees CYCLONE
-!  ------------------------------
+!  Extraction des SHIP
+!  -------------------
 
-            IF ( LCYCLONE .AND. NBCYCLONE.GT.0 ) THEN
+            IF ( LSHIP .AND. NBSHIP.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
      &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'CYCLONE   '
-               CALL EXT_CYCLONE(NBCYCLONE,INBCYCLONE,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_CYCLONE))
-               IF ( INBCYCLONE.GT.0 ) INBOBS = INBOBS + INBCYCLONE
+               CLTYPM = 'SHIP      '
+               IAUST = 0
+               CALL EXT_SYNOP(NBSHIP,INBSHIP,CLTYPM,INBWAG,
+     &            IAUST,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SHIP))
+               IF ( INBSHIP.GT.0 ) INBOBS = INBOBS + INBSHIP
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des SYNOR
+!  --------------------
+
+            IF ( LSYNOR .AND. NBSYNOR.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'SYNOR     '
+               CALL EXT_SYNOR(NBSYNOR,INBSYNOR,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SYNOR))
+               IF ( INBSYNOR.GT.0 ) INBOBS = INBOBS + INBSYNOR
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des TEMPDROP
+!  -----------------------
+
+            IF ( LTEMPDROP .AND. NBTEMPDROP.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'TEMPDROP  '
+               CALL EXT_TEMP(NBTEMPDROP,INBTEMPDROP,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TEMPDROP))
+               IF ( INBTEMPDROP.GT.0 ) INBOBS = INBOBS + INBTEMPDROP
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des AIREP
+!  --------------------
+
+            IF ( LAIREP .AND. NBAIREP.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'AIREP     '
+               CALL EXT_AIREP(NBAIREP,INBAIREP,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_AIREP))
+               IF ( INBAIREP.GT.0 ) INBOBS = INBOBS + INBAIREP
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des TESAC
+!  --------------------
+
+            IF ( LTESAC .AND. NBTESAC.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'TESAC     '
+               CALL EXT_TESAC(NBTESAC,INBTESAC,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TESAC))
+               IF ( INBTESAC.GT.0 ) INBOBS = INBOBS + INBTESAC
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des TEMPMOBIL
+!  ------------------------
+
+            IF ( LTEMPMOBIL .AND. NBTEMPMOBIL.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'TEMPMOBIL '
+               CALL EXT_TEMP(NBTEMPMOBIL,INBTEMPMOBIL,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TEMPMOBIL))
+               IF ( INBTEMPMOBIL.GT.0 ) INBOBS = INBOBS + INBTEMPMOBIL
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des TEMPSHIP
+!  -----------------------
+
+            IF ( LTEMPSHIP .AND. NBTEMPSHIP.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'TEMPSHIP  '
+               CALL EXT_TEMP(NBTEMPSHIP,INBTEMPSHIP,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TEMPSHIP))
+               IF ( INBTEMPSHIP.GT.0 ) INBOBS = INBOBS + INBTEMPSHIP
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des PILOTSHIP
+!  ------------------------
+
+            IF ( LPILOTSHIP .AND. NBPILOTSHIP.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'PILOTSHIP '
+               CALL EXT_PILOT(NBPILOTSHIP,INBPILOTSHIP,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PILOTSHIP))
+               IF ( INBPILOTSHIP.GT.0 ) INBOBS = INBOBS + INBPILOTSHIP
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des BATHY
+!  --------------------
+
+            IF ( LBATHY .AND. NBBATHY.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'BATHY     '
+               CALL EXT_BATHY(NBBATHY,INBBATHY,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_BATHY))
+               IF ( INBBATHY.GT.0 ) INBOBS = INBOBS + INBBATHY
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des OBS de NAMEL_2 et 3 par ordre decroissant de volume
+!  en Mo 
+!  TOVSAMSUB - AIRSBT - TOVSHIRS - TOVSAMSUA - GEOWIND - SATOB
+!  EUROPROFIL - PROFILER
+
+!  Extraction des donnees TOVSAMSUB
+!  --------------------------------
+
+            IF ( LTOVSAMSUB .AND. NBTOVSAMSUB.GT.0 ) THEN
+              IF ( NINIT.EQ.0 )
+     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                POSITION='APPEND',STATUS='UNKNOWN')
+              CLTYPM     = 'TOVSAMSUB '
+ 
+! donnees BRACKNELL
+
+              IF ( L_TAMSUB_BRACK ) THEN
+                CL_CODPRO  = ' 74'
+                ZLATNP     = ZLATN
+                ZLATSP     = ZLATS
+                ZLONOP     = ZLONO
+                ZLONEP     = ZLONE
+                INBT       = NINT( ( ZLATN - ZLATS ) / 45. )
+                INBTAMSUBE = MIN( NBTOVSAMSUB , 600000 )
+                DO JAMSUB=1,INBT
+                  IF ( INBTAMSUBE.GT.NBTOVSAMSUB ) CYCLE
+                  ZLATNP  = ZLATN - (JAMSUB-1)*45.
+                  ZLATSP  = ZLATNP - 44.999999
+                  IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
+                  CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
+     &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
+     &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
+                  IF ( INBTAMSUBP.GT.0 ) THEN
+                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
+                    INBOBS    = INBOBS + INBTAMSUBP
+                  ENDIF
+                ENDDO
+              ENDIF
+ 
+! donnees LANNION
+
+              IF ( L_TAMSUB_LANNION .AND. ZLATN.GT.0. ) THEN
+                CL_CODPRO  = '211'
+                ZLATNP     = ZLATN
+                ZLATSP     = ZLATS
+                ZLONOP     = ZLONO
+                ZLONEP     = ZLONE
+                IF ( ZLATS.LT.0.      ) ZLATSP = 0.
+                IF ( ZLONO.LT.-70.    ) ZLONOP = -70.
+                IF ( ZLONE.GT.50.     ) ZLONEP = 50.
+                IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
+                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUBP,
+     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &            IPLEIN(N_TOVSAMSUB))
+                  IF ( INBTAMSUBP.GT.0 ) THEN
+                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
+                    INBOBS    = INBOBS + INBTAMSUBP
+                  ENDIF
+              ENDIF
+ 
+! donnees CEPMMT
+
+              IF ( L_TAMSUB_CEP ) THEN
+                CL_CODPRO  = ' 98'
+                ZLATNP     = ZLATN
+                ZLATSP     = ZLATS
+                ZLONOP     = ZLONO
+                ZLONEP     = ZLONE
+                INBT       = NINT( ( ZLATN - ZLATS ) / 90. )
+                INBTAMSUBE = MIN( NBTOVSAMSUB , 600000 )
+                DO JAMSUB=1,INBT
+                  IF ( INBTAMSUBE.GE.NBTOVSAMSUB ) CYCLE
+                  ZLATNP  = ZLATN - (JAMSUB-1)*90.
+                  ZLATSP  = ZLATNP - 89.999999
+                  IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
+                  CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
+     &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
+     &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
+                  IF ( INBTAMSUBP.GT.0 ) THEN
+                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
+                    INBOBS    = INBOBS + INBTAMSUBP
+                  ENDIF
+                ENDDO
+              ENDIF
+ 
+! donnees EUMETSAT
+
+              IF ( L_TAMSUB_EUMETSAT .AND. ZLATN.GT.0. ) THEN
+                CL_CODPRO  = '254'
+                ZLATSP     = ZLATS
+                IF ( ZLATS.LT.0. ) ZLATSP = 0.
+                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUBP,
+     &            CLTYPM,INBWAG,ZLATN,ZLATSP,ZLONO,ZLONE,
+     &            IPLEIN(N_TOVSAMSUB))
+                  IF ( INBTAMSUBP.GT.0 ) THEN
+                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
+                    INBOBS    = INBOBS + INBTAMSUBP
+                  ENDIF
+              ENDIF
+              IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des AIRSBT
+!  ---------------------
+
+            IF ( LAIRSBT .AND. NBAIRSBT.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'AIRSBT    '
+               CALL EXT_AIRSBT(NBAIRSBT,INBAIRSBT,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_AIRSBT))
+               IF ( INBAIRSBT.GT.0 ) INBOBS = INBOBS + INBAIRSBT
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
@@ -766,20 +748,6 @@
               ENDIF
             ENDIF
 
-!  Extraction des donnees TOVSMSU
-!  ------------------------------
-
-            IF ( LTOVSMSU .AND. NBTOVSMSU.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM     = 'TOVSMSU   '
-               CALL EXT_TOVSMSU(NBTOVSMSU,INBTMSU,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TOVSMSU))
-               IF ( INBTMSU.GT.0 ) INBOBS = INBOBS + INBTMSU
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
 !  Extraction des donnees TOVSAMSUA
 !  --------------------------------
 
@@ -826,7 +794,7 @@
                 IF ( ZLONE.GT.50.     ) ZLONEP = 50.
                 IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
                 CALL EXT_TOVSAMSUA(CL_CODPRO,NBTOVSAMSUA,INBTAMSUA,
-     &            CLTYPM,INBWAG,ZLATNP,ZLATSP,ZLONOP,ZLONEP,
+     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
      &            IPLEIN(N_TOVSAMSUA))
                 IF ( INBTAMSUA.GT.0 ) INBOBS = INBOBS + INBTAMSUA
               ENDIF
@@ -853,101 +821,220 @@
               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
-!  Extraction des donnees TOVSAMSUB
-!  --------------------------------
+!  Extraction des GEOWIND
+!  ----------------------
 
-            IF ( LTOVSAMSUB .AND. NBTOVSAMSUB.GT.0 ) THEN
-              IF ( NINIT.EQ.0 )
-     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                POSITION='APPEND',STATUS='UNKNOWN')
-              CLTYPM     = 'TOVSAMSUB '
- 
-! donnees BRACKNELL
+!            IF ( LGEOWIND .AND. NBGEOWIND.GT.0 ) THEN
+!               IF ( NINIT.EQ.0 )
+!     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+!     &                 POSITION='APPEND',STATUS='UNKNOWN')
+!               CLTYPM = 'GEOWIND   '
 
-              IF ( L_TAMSUB_BRACK ) THEN
-                CL_CODPRO  = ' 74'
-                ZLATNP     = ZLATN
-                ZLATSP     = ZLATS
-                ZLONOP     = ZLONO
-                ZLONEP     = ZLONE
-                INBT       = NINT( ( ZLATN - ZLATS ) / 45. )
-                INBTAMSUBE = MIN( NBTOVSAMSUB , 600000 )
-                DO JAMSUB=1,INBT
-                  IF ( INBTAMSUBE.GT.NBTOVSAMSUB ) CYCLE
-                  ZLATNP  = ZLATN - (JAMSUB-1)*45.
-                  ZLATSP  = ZLATNP - 44.999999
-                  IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
-                  CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
-     &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
-     &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
-                  IF ( INBTAMSUBP.GT.0 ) THEN
-                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
-                    INBOBS    = INBOBS + INBTAMSUBP
-                  ENDIF
-                ENDDO
-              ENDIF
- 
-! donnees LANNION
+! recherche de Meteosat-8 (alias MSG)
 
-              IF ( L_TAMSUB_LANNION .AND. ZLATN.GT.0. ) THEN
-                CL_CODPRO  = '211'
-                ZLATNP     = ZLATN
-                ZLATSP     = ZLATS
-                ZLONOP     = ZLONO
-                ZLONEP     = ZLONE
-                IF ( ZLATS.LT.0.      ) ZLATSP = 0.
-                IF ( ZLONO.LT.-70.    ) ZLONOP = -70.
-                IF ( ZLONE.GT.50.     ) ZLONEP = 50.
-                IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
-                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUBP,
-     &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
-     &            IPLEIN(N_TOVSAMSUB))
-                IF ( INBTAMSUBP.GT.0 ) THEN
-                  INBTAMSUB = INBTAMSUB + INBTAMSUBP
-		  INBOBS = INBOBS + INBTAMSUBP
-                ENDIF
-              ENDIF
- 
-! donnees CEPMMT
+!               ILELA     = 0
+!               IVAN      = 0
+!               INBNOMSG  = 0
+!               DO J=1,MNBSATSEL(N_GEOWIND)
+!                 IF ( MNOSATSEL(N_GEOWIND,J).EQ.55 ) THEN
+!                   ILELA = J
+!                   I_LISTE_SAT(MNBSATSEL(N_GEOWIND)) = 55
+!                 ELSE
+!                   IVAN = IVAN + 1
+!                   I_LISTE_SAT(IVAN) = MNOSATSEL(N_GEOWIND,J)
+!                   INBNOMSG = INBNOMSG + MNBOBS(N_GEOWIND,J)
+!                 ENDIF
+!               ENDDO
 
-              IF ( L_TAMSUB_CEP ) THEN
-                CL_CODPRO  = ' 98'
-                ZLATNP     = ZLATN
-                ZLATSP     = ZLATS
-                ZLONOP     = ZLONO
-                ZLONEP     = ZLONE
-                INBT       = NINT( ( ZLATN - ZLATS ) / 90. )
-                INBTAMSUBE = MIN( NBTOVSAMSUB , 600000 )
-                DO JAMSUB=1,INBT
-                  IF ( INBTAMSUBE.GE.NBTOVSAMSUB ) CYCLE
-                  ZLATNP  = ZLATN - (JAMSUB-1)*90.
-                  ZLATSP  = ZLATNP - 89.999999
-                  IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
-                  CALL EXT_TOVSAMSUB(CL_CODPRO,INBTAMSUBE,INBTAMSUBP,
-     &                               CLTYPM,INBWAG,ZLATNP,ZLATSP,
-     &                               ZLONO,ZLONE,IPLEIN(N_TOVSAMSUB))
-                  IF ( INBTAMSUBP.GT.0 ) THEN
-                    INBTAMSUB = INBTAMSUB + INBTAMSUBP
-                    INBOBS    = INBOBS + INBTAMSUBP
-                  ENDIF
-                ENDDO
-              ENDIF
- 
-! donnees EUMETSAT
+! extractions
 
-              IF ( L_TAMSUB_EUMETSAT .AND. ZLATN.GT.0. ) THEN
-                CL_CODPRO  = '254'
-                ZLATSP     = ZLATS
-                IF ( ZLATS.LT.0. ) ZLATSP = 0.
-                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUBP,
-     &            CLTYPM,INBWAG,ZLATN,ZLATSP,ZLONO,ZLONE,
-     &            IPLEIN(N_TOVSAMSUB))
-                IF ( INBTAMSUBP.GT.0 ) THEN
-                  INBTAMSUB = INBTAMSUB + INBTAMSUBP
-		  INBOBS = INBOBS + INBTAMSUBP
-                ENDIF
-              ENDIF
-              IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+!               IF ( ILELA.NE.0 ) THEN
+!                 INBGEOWIND1 = 0
+!                 INBGEOWIND2 = 0
+!                 IF ( IVAN.GE.1 ) THEN
+!                   I_NB_SAT  = MNBSATSEL(N_GEOWIND) - 1
+!                   I_NB_GEOW = MAX( INBNOMSG , 200000 )
+!                   CALL EXT_GEOWIND(I_NB_SAT,I_LISTE_SAT,I_NB_GEOW,
+!     &               INBGEOWIND1,CLTYPM,INBWAG,
+!     &               ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_GEOWIND))
+!                   IF ( INBGEOWIND1.GT.0 ) INBOBS = INBOBS + INBGEOWIND1
+!                 ENDIF
+!                 I_NB_SAT  = 1
+!                 I_NB_GEOW = MNBOBS(N_GEOWIND,ILELA)
+!                 CALL EXT_GEOWIND(I_NB_SAT,
+!     &             I_LISTE_SAT(MNBSATSEL(N_GEOWIND)),I_NB_GEOW,
+!     &             INBGEOWIND2,CLTYPM,INBWAG,
+!     &             ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_GEOWIND))
+!                 IF ( INBGEOWIND2.GT.0 ) INBOBS = INBOBS + INBGEOWIND2
+!                 INBGEOWIND = INBGEOWIND1 + INBGEOWIND2
+!                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+!               ELSE
+!                 CALL EXT_GEOWIND(MNBSATSEL(N_GEOWIND),I_LISTE_SAT,
+!     &             NBGEOWIND,INBGEOWIND,CLTYPM,INBWAG,
+!     &             ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_GEOWIND))
+!                 IF ( INBGEOWIND.GT.0 ) INBOBS = INBOBS + INBGEOWIND
+!                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+!               ENDIF
+!            ENDIF
+
+
+!  Extraction des SATOB
+!  --------------------
+
+            IF ( LSATOB .AND. NBSATOB.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'SATOB     '
+               CALL EXT_SATOB(NBSATOB,INBSATOB,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SATOB))
+               IF ( INBSATOB.GT.0 ) INBOBS = INBOBS + INBSATOB
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des EUROPROFIL
+!  -------------------------
+
+            IF ( LEUROPROFIL .AND. NBEUROPROFIL.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'EUROPROFIL'
+               CALL EXT_EUROPROFIL(NBEUROPROFIL,INBEUROPROFIL,CLTYPM,
+     &           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_EUROPROFIL))
+               IF ( INBEUROPROFIL.GT.0 ) INBOBS = INBOBS + INBEUROPROFIL
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des PROFILER
+!  -----------------------
+
+            IF ( LPROFILER .AND. NBPROFILER.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'PROFILER  '
+               CALL EXT_PROFILER(NBPROFILER,INBPROFILER,CLTYPM,
+     &           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PROFILER))
+               IF ( INBPROFILER.GT.0 ) INBOBS = INBOBS + INBPROFILER
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+
+
+!  Extraction des autres OBS par ordre decroissant de volume en Mo
+
+!  Extraction des SATGEO
+!  ---------------------
+
+            IF ( LSATGEO .AND. NBSATGEO.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'SATGEO    '
+               CALL EXT_SATGEO(NBSATGEO,INBSATGEO,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SATGEO))
+               IF ( INBSATGEO.GT.0 ) INBOBS = INBOBS + INBSATGEO
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des SATEM
+!  --------------------
+
+            IF ( LSATEM .AND. NBSATEM.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'SATEM     '
+               CALL EXT_SATEM(NBSATEM,INBSATEM,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_SATEM))
+               IF ( INBSATEM.GT.0 ) INBOBS = INBOBS + INBSATEM
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des PILOTMOBIL
+!  -------------------------
+
+            IF ( LPILOTMOBIL .AND. NBPILOTMOBIL.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'PILOTMOBIL'
+               CALL EXT_PILOT(NBPILOTMOBIL,INBPILOTMOBIL,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PILOTMOBIL))
+               IF ( INBPILOTMOBIL.GT.0 ) INBOBS = INBOBS + INBPILOTMOBIL
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des TOVS
+!  -------------------
+
+            IF ( LTOVS120 .AND. NBTOVS120.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'TOVS120   '
+               CALL EXT_TOVS(NBTOVS120,INBTOVS120,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TOVS120))
+               IF ( INBTOVS120.GT.0 ) INBOBS = INBOBS + INBTOVS120
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des ATOVS
+!  --------------------
+
+            IF ( LATOVS .AND. NBATOVS.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'ATOVS     '
+               CALL EXT_ATOVS(NBATOVS,INBATOVS,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_ATOVS))
+               IF ( INBATOVS.GT.0 ) INBOBS = INBOBS + INBATOVS
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees diffusiometriques
+!  ----------------------------------------
+
+            IF ( LERS1UWI .AND. NBERS1UWI.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'ERS1UWI   '
+               CALL EXT_ERS1(NBERS1UWI,INBERS1UWI,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_ERS1UWI))
+               IF ( INBERS1UWI.GT.0 ) INBOBS = INBOBS + INBERS1UWI
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+!  Extraction des donnees CYCLONE
+!  ------------------------------
+
+            IF ( LCYCLONE .AND. NBCYCLONE.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'CYCLONE   '
+               CALL EXT_CYCLONE(NBCYCLONE,INBCYCLONE,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_CYCLONE))
+               IF ( INBCYCLONE.GT.0 ) INBOBS = INBOBS + INBCYCLONE
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+            ENDIF
+
+
+!  Extraction des donnees TOVSMSU
+!  ------------------------------
+
+            IF ( LTOVSMSU .AND. NBTOVSMSU.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM     = 'TOVSMSU   '
+               CALL EXT_TOVSMSU(NBTOVSMSU,INBTMSU,CLTYPM,INBWAG,
+     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TOVSMSU))
+               IF ( INBTMSU.GT.0 ) INBOBS = INBOBS + INBTMSU
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF
 
 !  Extraction des donnees SSMI
@@ -1011,99 +1098,29 @@
      &               'de messages extraits  : ',4(A8,3X),/)
             ENDIF
 
-!  Extraction des BATHY
-!  --------------------
-
-            IF ( LBATHY .AND. NBBATHY.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'BATHY     '
-               CALL EXT_BATHY(NBBATHY,INBBATHY,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_BATHY))
-               IF ( INBBATHY.GT.0 ) INBOBS = INBOBS + INBBATHY
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des TESAC
-!  --------------------
-
-            IF ( LTESAC .AND. NBTESAC.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'TESAC     '
-               CALL EXT_TESAC(NBTESAC,INBTESAC,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_TESAC))
-               IF ( INBTESAC.GT.0 ) INBOBS = INBOBS + INBTESAC
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des EUROPROFIL
-!  -------------------------
-
-            IF ( LEUROPROFIL .AND. NBEUROPROFIL.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'EUROPROFIL'
-               CALL EXT_EUROPROFIL(NBEUROPROFIL,INBEUROPROFIL,CLTYPM,
-     &           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_EUROPROFIL))
-               IF ( INBEUROPROFIL.GT.0 ) INBOBS = INBOBS + INBEUROPROFIL
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
-!  Extraction des PROFILER
-!  -----------------------
-
-            IF ( LPROFILER .AND. NBPROFILER.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'PROFILER  '
-               CALL EXT_PROFILER(NBPROFILER,INBPROFILER,CLTYPM,
-     &           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_PROFILER))
-               IF ( INBPROFILER.GT.0 ) INBOBS = INBOBS + INBPROFILER
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
-
 !  Extraction des QUIKSCAT
 !  -----------------------
 
-            IF ( LQUIKSCAT .AND. NBQUIKSCAT.GT.0 ) THEN
-              CLTYPM = 'QUIKSCAT  '
-              IF ( L_QUIKSCAT_OBSOUL ) THEN
-                IF ( NINIT.EQ.0 )
-     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                  POSITION='APPEND',STATUS='UNKNOWN')
-                CALL OULAN_QUIKSCAT_TO_OBSOUL(NBQUIKSCAT,INBQUIKSCAT,
-     &            CLTYPM,INBWAG,IPLEIN(N_QUIKSCAT))
-                IF ( INBQUIKSCAT.GT.0 ) INBOBS = INBOBS + INBQUIKSCAT
-                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-              ELSE
-                IF ( NINIT.EQ.0 )
-     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                  POSITION='APPEND',STATUS='UNKNOWN')
-                CALL EXT_QUIKSCAT(NBQUIKSCAT,INBQUIKSCAT,CLTYPM,
-     &            INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_QUIKSCAT))
-                IF ( INBQUIKSCAT.GT.0 ) INBOBS = INBOBS + INBQUIKSCAT
-                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-              ENDIF
-            ENDIF
-
-!  Extraction des AIRSBT
-!  ---------------------
-
-            IF ( LAIRSBT .AND. NBAIRSBT.GT.0 ) THEN
-               IF ( NINIT.EQ.0 )
-     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                 POSITION='APPEND',STATUS='UNKNOWN')
-               CLTYPM = 'AIRSBT    '
-               CALL EXT_AIRSBT(NBAIRSBT,INBAIRSBT,CLTYPM,INBWAG,
-     &           ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_AIRSBT))
-               IF ( INBAIRSBT.GT.0 ) INBOBS = INBOBS + INBAIRSBT
-               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-            ENDIF
+!            IF ( LQUIKSCAT .AND. NBQUIKSCAT.GT.0 ) THEN
+!              CLTYPM = 'QUIKSCAT  '
+!              IF ( L_QUIKSCAT_OBSOUL ) THEN
+!                IF ( NINIT.EQ.0 )
+!     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+!     &                  POSITION='APPEND',STATUS='UNKNOWN')
+!                CALL OULAN_QUIKSCAT_TO_OBSOUL(NBQUIKSCAT,INBQUIKSCAT,
+!     &            CLTYPM,INBWAG,IPLEIN(N_QUIKSCAT))
+!                IF ( INBQUIKSCAT.GT.0 ) INBOBS = INBOBS + INBQUIKSCAT
+!                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+!              ELSE
+!                IF ( NINIT.EQ.0 )
+!     &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+!     &                  POSITION='APPEND',STATUS='UNKNOWN')
+!                CALL EXT_QUIKSCAT(NBQUIKSCAT,INBQUIKSCAT,CLTYPM,
+!     &            INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_QUIKSCAT))
+!                IF ( INBQUIKSCAT.GT.0 ) INBOBS = INBOBS + INBQUIKSCAT
+!                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+!              ENDIF
+!            ENDIF
 
       ENDDO BOUCLE_ZONE_GEO
 
@@ -1129,9 +1146,9 @@
      &   WRITE (CLNOEC( 9),'(I6)') INBAIREP + INBAMDAR + INBACAR
       IF ( LSATOB      ) WRITE (CLNOEC(10),'(I6)') INBSATOB
       IF ( LSATGEO     ) WRITE (CLNOEC(11),'(I6)') INBSATGEO
-      IF ( LGEOWIND    ) WRITE (CLNOEC(41),'(I6)') INBGEOWIND
-      IF ( LSATOB.OR.LSATGEO.OR.LGEOWIND )
-     &   WRITE (CLNOEC(12),'(I6)') INBSATOB + INBSATGEO + INBGEOWIND
+!      IF ( LGEOWIND    ) WRITE (CLNOEC(41),'(I6)') INBGEOWIND
+      IF ( LSATOB.OR.LSATGEO )
+     &   WRITE (CLNOEC(12),'(I6)') INBSATOB + INBSATGEO
       IF ( LBUOY       ) WRITE (CLNOEC(13),'(I6)') INBBUOY
       IF ( LBATHY      ) WRITE (CLNOEC(14),'(I6)') INBBATHY
       IF ( LTESAC      ) WRITE (CLNOEC(15),'(I6)') INBTESAC
@@ -1171,10 +1188,10 @@
         WRITE (CLNOEC(38),'(I6)') INBCYCLONE
         CLNOEC(39) = CLNOEC(38)
       ENDIF
-      IF ( LERS1UWI ) WRITE (CLNOEC(40),'(I6)') INBERS1UWI
-      IF ( LQUIKSCAT ) WRITE (CLNOEC(42),'(I6)') INBQUIKSCAT
-      IF ( LERS1UWI .OR. LQUIKSCAT ) 
-     &  WRITE (CLNOEC(43),'(I6)') INBERS1UWI + INBQUIKSCAT
+!      IF ( LERS1UWI ) WRITE (CLNOEC(40),'(I6)') INBERS1UWI
+!      IF ( LQUIKSCAT ) WRITE (CLNOEC(42),'(I6)') INBQUIKSCAT
+      IF ( LERS1UWI ) 
+     &  WRITE (CLNOEC(43),'(I6)') INBERS1UWI
       IF ( LAIRSBT ) WRITE (CLNOEC(44),'(I6)') INBAIRSBT
       IF ( INBOBS.GE.0 ) WRITE (CLNOEC(45),'(I6)') INBOBS
 
@@ -1183,8 +1200,8 @@
         IF ( IPLEIN(J).NE.0 ) WRITE (NULOUT,303) IPLEIN(J),CDTPMBDM(J)
       ENDDO
       WRITE (NULOUT,302)
-      WRITE (NULOUT,301) (CLNOEC(J),J=1,11),CLNOEC(41),
-     &                   (CLNOEC(J),J=12,40),(CLNOEC(J),J=42,45)
+      WRITE (NULOUT,301) (CLNOEC(J),J=1,11),
+     &                   (CLNOEC(J),J=12,39),(CLNOEC(J),J=43,45)
 
 !-----------------------------------------------------------------------
 !  Impression du fichier refdata
@@ -1192,7 +1209,7 @@
       IF ( (INBSYNOP + INBSHIP + INBSYNOR + INBRADOMEH) .GT. 0 )
      &   CLTYPGEN(1)=' SYNOP'
       IF ( (INBAIREP + INBAMDAR + INBACAR) .GT. 0 ) CLTYPGEN(2)=' AIREP'
-      IF ( (INBSATOB + INBSATGEO + INBGEOWIND) .GT. 0 )
+      IF ( (INBSATOB + INBSATGEO) .GT. 0 )
      &   CLTYPGEN(3)=' SATOB'
       IF ( (INBBUOY + INBBATHY + INBTESAC) .GT. 0 ) CLTYPGEN(4)=' BRIBU'
       IF ( (INBTEMP + INBTEMPSHIP + INBTEMPMOBIL + INBTEMPDROP) .GT. 0 )
@@ -1203,9 +1220,12 @@
       IF ( INBTAMSUA .GT. 0 ) CLTYPGEN(7)=' AMSUA'
       IF ( INBTAMSUB .GT. 0 ) CLTYPGEN(8)=' AMSUB'
       IF ( INBTHIRS .GT. 0 ) CLTYPGEN(9)=' HIRS'
-      IF ( INBAIRSBT .GT. 0 ) CLTYPGEN(10)=' AIRS'
+
+      IF ( INBAIRSBT .GT. 0 .AND. L_AIRSBT_AIRS ) CLTYPGEN(10)=' AIRS'
+      IF ( INBAIRSBT .GT. 0 .AND. L_AIRSBT_AMSUA) CLTYPGEN(7)=' AMSUA'
+
       IF ( (INBSSMI + INBSSMICE) .GT. 0 ) CLTYPGEN(11)=' SSMI'
-      IF ( (INBERS1UWI + INBQUIKSCAT) .GT. 0 ) CLTYPGEN(12)=' QSCAT'
+      IF ( (INBERS1UWI) .GT. 0 ) CLTYPGEN(12)=' QSCAT'
       IF ( INBCYCLONE .GT. 0 ) CLTYPGEN(13)=' CYCLO'
 
       INB0 = MIN ( 1 , 
@@ -1214,7 +1234,7 @@
      &       INBBATHY + INBTESAC+ INBTEMP + INBTEMPSHIP + INBTEMPMOBIL + 
      &       INBTEMPDROP + INBPILOT + INBPILOTSHIP + INBPILOTMOBIL +
      &       INBEUROPROFIL + INBPROFILER + INBERS1UWI + INBCYCLONE ) 
-      INB1 = MIN ( 1 , INBGEOWIND + INBQUIKSCAT + INBSSMICE )
+      INB1 = MIN ( 1 , INBSSMICE )
       INB2 = MIN ( 1 , INBSSMI )
       INB3 = MIN ( 1 , INBTAMSUA + INBTAMSUB + INBTHIRS + INBAIRSBT )
       IF ( ( INB0 + INB1 + INB2 + INB3 ) .GT. 1 ) THEN
@@ -1229,9 +1249,9 @@
       IF ( NINIT .EQ. 0 ) THEN
         OPEN (NULRFD,FILE='REFDATA',FORM='FORMATTED',POSITION='APPEND',
      &        STATUS='UNKNOWN')
-        WRITE(NULRFD,319) CNAMEOBSOUL,'OBSOUL  ',NDATE,NRESO,INBOBS,
-     &                    INBWAG,'5',IB200,CDATDEB(2),CDATFIN(2),
-     &                    (CLTYPGEN(IG),IG=1,13)
+        WRITE(NULRFD,319) CNAMEOBSOUL,'OBSOUL  ',CNAMEOBSOUL,NDATE,
+     &                    NRESO,INBOBS,INBWAG,'5',IB200,CDATDEB(2),
+     &                    CDATFIN(2),(CLTYPGEN(IG),IG=1,13)
         CLOSE(NULRFD)
         IF ( INBOBS .EQ. 0 ) THEN
           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',STATUS='UNKNOWN')
@@ -1250,7 +1270,7 @@
      &  ' SYNOP      : ',A6,'  SHIP',7X,': ',A6,'  SYNOR      : ',A6,
      &  '  RADOMEH    : ',A6,3X,A6,/,' AIREP      : ',A6,'  AMDAR   ',
      &  '   : ',A6,'  ACAR       : ',A6,24X,A6,/,' SATOB      : ',A6,
-     &  '  SATGEO     : ',A6,'  GEOWIND    : ',A6,
+     &  '  SATGEO     : ',A6,
      &  24X,A6,/,' BUOY',7X,': ',A6,'  BATHY      : ',A6,'  TESAC   ',
      &  '   : ',A6,24X,A6,/,' TEMP       : ',A6,'  TEMPSHIP   : ',A6,
      &  '  TEMPMOBIL  : ',A6,'  TEMPDROP   : ',A6,3X,A6,/,' PILOT    ',
@@ -1260,12 +1280,12 @@
      &  A6,'  SSMICE     : ',A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU    : '
      &  ,A6,'  TOVSAMSUA  : ',A6,'  TOVSAMSUB  : ',A6,3X,A6,/,
      &  ' CYCLONE    : ',A6,67X,A6,/,' ERS1UWI    : ',A6,
-     &  '  QUIKSCAT   : ',A6,45X,A6,/,' AIRSBT     : ',A6,//,
+     &  '  AIRSBT     : ',A6,//,
      &  ' nombre total d''observations transferees : ',A6,/)
  302  FORMAT(/)
  303  FORMAT(' ATTENTION : le nombre de messages demandes (',I6,') ',
      &       'est atteint pour le type ',A10)
- 319  FORMAT(A8,1X,A8,1X,I8,1X,I2,1X,I8,1X,I9,1X,A,1X,I4,1X,
+ 319  FORMAT(A8,1X,A8,1X,A16,1X,I8,1X,I2,1X,I8,1X,I9,1X,A,1X,I4,1X,
      &       2(A14,1X),13(A6))
 
 !-----------------------------------------------------------------------

@@ -46,13 +46,11 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZGRID        ! normalized input grid
 CHARACTER(LEN=16)                 :: YRECFM         ! record name
 INTEGER                           :: IRESP          ! error return code
 INTEGER                           :: IVEGTYPE       ! actual number of vegtypes
-INTEGER                           :: JVEGTYPE       ! loop counter on vegtypes
 INTEGER                           :: JLAYER         ! loop on snow vertical grids
 INTEGER                           :: INI
 CHARACTER(LEN=4)                  :: YAREA          ! area treated ('ROOF','ROAD','VEG ')
 INTEGER                           :: IPATCH         ! number of input patch
 INTEGER                           :: JPATCH         ! loop on patch
-INTEGER                           :: ILAYER         ! number of layers in input snow scheme
 !
 !-------------------------------------------------------------------------------------
 !
@@ -93,7 +91,7 @@ END IF
 !*      4.     Reading of snow data
 !              ---------------------
 !
-CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),INI,IPATCH,TZSNOW)
+CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),INI,IPATCH,TZSNOW,HDIR='A')
 !
 !-------------------------------------------------------------------------------------
 !
@@ -151,13 +149,13 @@ SELECT CASE (HSURF(1:1))
     ALLOCATE(ZFIELD_FINE(INI,NGRID_LEVEL,IPATCH))
 
     SELECT CASE (TZSNOW%SCHEME)
-      CASE ('D95','1-L')
+      CASE ('D95','1-L','EBA')
         !* computes output physical variable
         IF (HSURF(1:1)=='R') ZFIELD(:,1,:) = TZSNOW%RHO(:,1,:)
         IF (HSURF(1:1)=='H') THEN
           ALLOCATE(ZTEMP(INI,TZSNOW%NLAYER,IPATCH))
           ALLOCATE(ZWLIQ(INI,TZSNOW%NLAYER,IPATCH))
-          IF (TZSNOW%SCHEME=='D95') ZTEMP(:,1,:) = XTT
+          IF (TZSNOW%SCHEME=='D95'.OR.TZSNOW%SCHEME=='EBA') ZTEMP(:,1,:) = XTT
           IF (TZSNOW%SCHEME=='1-L') ZTEMP(:,1,:) = TZSNOW%T(:,1,:)
           ZWLIQ(:,:,:) = 0.
           CALL SNOW_T_WLIQ_TO_HEAT(ZFIELD,TZSNOW%RHO,ZTEMP,ZWLIQ)

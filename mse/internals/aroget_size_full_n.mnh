@@ -35,7 +35,7 @@
 !              ------------
 !
 !
-USE MODD_ARO_INI_SURF, ONLY : NGPTOTMXARO
+USE MODD_ARO_INI_SURF, ONLY : NGPTOTARO
 !
 IMPLICIT NONE
 !
@@ -52,7 +52,7 @@ INTEGER         ,  INTENT(OUT) :: KSIZE_FULL ! total number of points on this pr
 !-------------------------------------------------------------------------------
 !
 ! 
-KSIZE_FULL = NGPTOTMXARO
+KSIZE_FULL = NGPTOTARO
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,7 +1,5 @@
-SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF, &
+SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF, &
  & KDER,KDMP,LDNRST,LDMONO,KBOX,KL0,PW,LDMASK,PBUF,PROW)  
-
-#ifdef DOC
 
 !**** *FPINT12*  - FULL-POS horizontal interpolator.
 
@@ -32,12 +30,11 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF, &
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
 !         KFPROMA  : length of the output row.
-!         KFLDSIZB : dimension of a field in the buffer.
 !         KFLDBUF  : number of fields in input buffer
-!         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KDER     : number of "boxes" for each field (used for
 !                    "horizontal derivative" in stretched mode). 
-!         KDMP     : subdomain number for each field in input buffer (if relevent)
+!         KDMP     : subdomain number for each field in input buffer
+!                    (if relevent)
 !         LDNRST   : .TRUE. to replace interpolations by the search of 
 !                    the nearest point
 !         LDMONO   : .TRUE. if monotonic interpolations
@@ -92,35 +89,35 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF, &
 !           prepare for 4 points interpolations/nearest point
 !           case no interpolations
 !        R. El Khatib 00-04-10 Security checks.
-!        R. El Khatib 01-10-03 Fix monotonic interpolations for land-sea dependant fields
+!        R. El Khatib 01-10-03 Fix monotonic interpolations for land-sea
+!                              dependant fields
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMSC2   , ONLY : NFPWIDE
+USE YOMWFPDS  , ONLY : NFPWIDE
+USE YOMMP     , ONLY : NAFPB1
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSIZB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDER(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDMP(KFLDBUF) 
 LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS) 
 LOGICAL           ,INTENT(IN)    :: LDMONO(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KFPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KFPROMA,4*NFPWIDE) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KGPEND,12) 
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KFLDSIZB*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NAFPB1*KFLDBUF) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 !     IADD : field index in input buffer.
 !     INRST: location in input buffer of the points with highest weight 
@@ -128,9 +125,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
 INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA,2)
 INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,2)
 
-INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IPW, IFLDBUF
+INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IPW, IFLDBUF, J
 
-REAL(KIND=JPRB) :: ZEPS, ZMAX(KFPROMA), ZMIN(KFPROMA)
+REAL(KIND=JPRB) :: ZE, ZMX(KFPROMA), ZMN(KFPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -150,18 +147,19 @@ ENDIF
 !*    2. FIND NEAREST POINT AND A LAND-SEA COMPATIBLE POINT TO START
 !       ------------------------------------------------------------
 
-ZEPS=EPSILON(1.0_JPRB)*10._JPRB
+ZE=EPSILON(1.0_JPRB)*10._JPRB
 
 IF (ANY(LDNRST).OR.ANY(LDMONO)) THEN
 ! Search the nearest land-sea compatible point
   DO JI=KGPST,KGPEND
     IMAX0(JI,1:1)=MAXLOC(PW(JI,1:IPW))
   ENDDO
-! Search a land-sea compatible point among the 4 nearest ones first, then among all
+! Search a land-sea compatible point among the 4 nearest ones first,
+! then among all
   IMAX0(:,2)=0
   DO JW=1,IPW
     DO JI=KGPST,KGPEND
-      IF (PW(JI,JW) >= ZEPS .AND. IMAX0(JI,2) == 0) IMAX0(JI,2)=JW
+      IF (PW(JI,JW) >= ZE .AND. IMAX0(JI,2) == 0) IMAX0(JI,2)=JW
     ENDDO
   ENDDO
   DO JW=1,2
@@ -208,14 +206,14 @@ DO JF = 1, KFIELDS
 
 !*      3.2 COMPUTE INPUT FIELD ADRESS
 
-    IADD(KGPST:KGPEND)=KFLDOFF*IADDFLD
+    IADD(KGPST:KGPEND)=NAFPB1*IADDFLD
     IF (KDER(JF) > 1) THEN
 !     Modify gp adresses to point onto the right subdomain
       DO JDER=1,KDER(JF)
         IFLDBUF=IADDFLD+JDER
         DO JI=KGPST,KGPEND
           IF (KBOX(JI) == KDMP(IFLDBUF)) THEN
-            IADD(JI)=KFLDOFF*(IADDFLD+JDER-1)
+            IADD(JI)=NAFPB1*(IADDFLD+JDER-1)
           ENDIF
         ENDDO
       ENDDO 
@@ -240,36 +238,36 @@ DO JF = 1, KFIELDS
          & + PW(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )  
       ENDDO
       IF (LDMONO(JF)) THEN
-        DO JI=KGPST,KGPEND
-          ZMAX(JI)=PBUF(IADD(JI)+INRST(JI,2))
-          ZMIN(JI)=PBUF(IADD(JI)+INRST(JI,2))
-          IF (PW(JI, 1) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+1))
-          IF (PW(JI, 2) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+2))
-          IF (PW(JI, 3) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+1))
-          IF (PW(JI, 4) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+2))
-          IF (PW(JI, 1) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+1))
-          IF (PW(JI, 2) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+2))
-          IF (PW(JI, 3) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+1))
-          IF (PW(JI, 4) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+2))
-          IF (IMAX0(JI,2) > 4) THEN
-            IF (PW(JI, 5) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,1)+1))
-            IF (PW(JI, 6) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,1)+2))
-            IF (PW(JI, 7) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)  ))
-            IF (PW(JI, 8) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+3))
-            IF (PW(JI, 9) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)  ))
-            IF (PW(JI,10) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+3))
-            IF (PW(JI,11) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,4)+1))
-            IF (PW(JI,12) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,4)+2))
-            IF (PW(JI, 5) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,1)+1))
-            IF (PW(JI, 6) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,1)+2))
-            IF (PW(JI, 7) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)  ))
-            IF (PW(JI, 8) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+3))
-            IF (PW(JI, 9) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)  ))
-            IF (PW(JI,10) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+3))
-            IF (PW(JI,11) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,4)+1))
-            IF (PW(JI,12) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,4)+2))
+        DO J=KGPST,KGPEND
+          ZMX(J)=PBUF(IADD(J)+INRST(J,2))
+          ZMN(J)=PBUF(IADD(J)+INRST(J,2))
+          IF (PW(J, 1) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,2)+1))
+          IF (PW(J, 2) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,2)+2))
+          IF (PW(J, 3) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,3)+1))
+          IF (PW(J, 4) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,3)+2))
+          IF (PW(J, 1) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,2)+1))
+          IF (PW(J, 2) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,2)+2))
+          IF (PW(J, 3) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,3)+1))
+          IF (PW(J, 4) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,3)+2))
+          IF (IMAX0(J,2) > 4) THEN
+            IF (PW(J, 5) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,1)+1))
+            IF (PW(J, 6) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,1)+2))
+            IF (PW(J, 7) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,2)  ))
+            IF (PW(J, 8) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,2)+3))
+            IF (PW(J, 9) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,3)  ))
+            IF (PW(J,10) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,3)+3))
+            IF (PW(J,11) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,4)+1))
+            IF (PW(J,12) >= ZE) ZMX(J)=MAX(ZMX(J),PBUF(IADD(J)+KL0(J,4)+2))
+            IF (PW(J, 5) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,1)+1))
+            IF (PW(J, 6) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,1)+2))
+            IF (PW(J, 7) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,2)  ))
+            IF (PW(J, 8) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,2)+3))
+            IF (PW(J, 9) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,3)  ))
+            IF (PW(J,10) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,3)+3))
+            IF (PW(J,11) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,4)+1))
+            IF (PW(J,12) >= ZE) ZMN(J)=MIN(ZMN(J),PBUF(IADD(J)+KL0(J,4)+2))
           ENDIF
-          PROW(JI,JF) = MIN(ZMAX(JI),MAX(ZMIN(JI),PROW(JI,JF)))
+          PROW(J,JF) = MIN(ZMX(J),MAX(ZMN(J),PROW(J,JF)))
         ENDDO
       ENDIF
     ELSE

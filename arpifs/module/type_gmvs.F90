@@ -12,6 +12,7 @@ SAVE
 ! 03/07/16 C. Fischer - add Aladin NHS auxiliary array
 ! 03/10/31 M. Tudor   - add physics tendencies for predictor-corrector
 ! 20-Feb-2005 Vivoda  - 3TL Eul PC scheme,  GWADV scheme for PC_FULL
+! 16-Jul-2005 R. Brozkova - Cleaning VDAUX; introducing "X" in NFTHER GMV
 !--------------------------------------------------------------------
 
 TYPE TYPE_T0
@@ -35,6 +36,9 @@ INTEGER(KIND=JPIM) :: MSPDM
 INTEGER(KIND=JPIM) :: MSVD
 INTEGER(KIND=JPIM) :: MSVDL
 INTEGER(KIND=JPIM) :: MSVDM
+INTEGER(KIND=JPIM) :: MNHX
+INTEGER(KIND=JPIM) :: MNHXL
+INTEGER(KIND=JPIM) :: MNHXM
 INTEGER(KIND=JPIM) :: MEDOT
 ! Field pointers in GMVS
 INTEGER(KIND=JPIM) :: MSP
@@ -71,7 +75,7 @@ INTEGER(KIND=JPIM) :: MSPDM
 INTEGER(KIND=JPIM) :: MSVD
 INTEGER(KIND=JPIM) :: MSVDL
 INTEGER(KIND=JPIM) :: MSVDM
-INTEGER(KIND=JPIM) :: MSVDAUX
+INTEGER(KIND=JPIM) :: MNHX
 INTEGER(KIND=JPIM) :: MGW
 INTEGER(KIND=JPIM) :: MCURHS
 INTEGER(KIND=JPIM) :: MCVRHS
@@ -84,17 +88,15 @@ INTEGER(KIND=JPIM) :: MCVNL
 INTEGER(KIND=JPIM) :: MCTNL
 INTEGER(KIND=JPIM) :: MCSPNL
 INTEGER(KIND=JPIM) :: MCVWVNL
-INTEGER(KIND=JPIM) :: MCSVDAUX
 INTEGER(KIND=JPIM) :: MCSPDNL
-INTEGER(KIND=JPIM) :: MNHX
 INTEGER(KIND=JPIM) :: MCUPT
 INTEGER(KIND=JPIM) :: MCVPT
 INTEGER(KIND=JPIM) :: MCTPT
 INTEGER(KIND=JPIM) :: MDPHI
 INTEGER(KIND=JPIM) :: MCDBBC
 INTEGER(KIND=JPIM) :: MCDPHI
-INTEGER(KIND=JPIM) :: MD3YNL
-INTEGER(KIND=JPIM) :: MCD3YNL
+INTEGER(KIND=JPIM) :: MNHXNL
+INTEGER(KIND=JPIM) :: MCNHXNL
 
 ! Field pointers in GMVS
 INTEGER(KIND=JPIM) :: MSP
@@ -121,8 +123,8 @@ INTEGER(KIND=JPIM) :: MSPD
 INTEGER(KIND=JPIM) :: MSVD
 INTEGER(KIND=JPIM) :: MVOR
 INTEGER(KIND=JPIM) :: MDIV
-! MSVDAUX    - pointer to d3 at time "t+dt" in ZGT1AUX
-INTEGER(KIND=JPIM) :: MSVDAUX
+! MNHX    - pointer to the term "X" at time "t+dt" 
+INTEGER(KIND=JPIM) :: MNHX
 ! Field pointers in GMVT1S
 INTEGER(KIND=JPIM) :: MSP
 END TYPE TYPE_T1
@@ -136,17 +138,5 @@ INTEGER(KIND=JPIM) :: MT
 ! Field pointers in GMVS
 INTEGER(KIND=JPIM) :: MSP
 END TYPE TYPE_PH9
-!-------------------------------------------------------------------------
-TYPE TYPE_AUX
-! Pointers to arrays for the NHS LAM auxiliary quantities - dimensions
-INTEGER(KIND=JPIM) :: NDIM
-! Field pointers in GMV
-! MSVDAUX    - pointer to d3 at time "t" in ZGPINAUX
-INTEGER(KIND=JPIM) :: MSVDAUX
-! MSVDAUXL   - pointer to zonal der. of d3 at time "t" in ZGPINAUX
-INTEGER(KIND=JPIM) :: MSVDAUXL
-! MSVDAUXM   - pointer to merid.der. of d3 at time "t" in ZGPINAUX
-INTEGER(KIND=JPIM) :: MSVDAUXM
-END TYPE TYPE_AUX
 !-------------------------------------------------------------------------
 END MODULE TYPE_GMVS

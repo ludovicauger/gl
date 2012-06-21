@@ -51,8 +51,9 @@
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,     ONLY : XPI
-USE MODD_SNOW_PAR, ONLY : XZ0SN
+USE MODD_CSTS,     ONLY : XPI, XG
+USE MODD_SNOW_PAR, ONLY : XZ0SN, XWCRN
+USE MODD_ISBA_n,   ONLY : TSNOW
 !
 USE MODI_SUBSCALE_Z0EFF
 !
@@ -94,8 +95,13 @@ REAL, DIMENSION(SIZE(PZ0EFF)) :: ZWORK, ZALFA,       &
                                  ZZ0EFFJP, ZZ0EFFJM
 !                                              effective roughness length in 4
 !                                              directions
+REAL                          :: Z0CR, ZUZ0CN, ZALRCN1, ZALRCN2
 !-------------------------------------------------------------------------------
 !
+ZALRCN1=1.E-03
+ZALRCN2=2.5E-03
+Z0CR = XG*ZALRCN1
+ZUZ0CN=1./(XG*ZALRCN2)
 ZALFA(:) = PALFA(:)
 WHERE(ZALFA(:)<=-XPI) ZALFA = ZALFA + 2.*XPI
 WHERE(ZALFA(:)>  XPI) ZALFA = ZALFA - 2.*XPI
@@ -110,13 +116,27 @@ WHERE(ZALFA(:)>  XPI) ZALFA = ZALFA - 2.*XPI
 !
 PZ0_WITH_SNOW(:) = PZ0(:)
 !
-WHERE (PPSN(:)>0.)
-  ZWORK(:) =  (     PPSN(:) /(LOG(PZREF(:)/XZ0SN ))**2 ) &
-            + ( (1.-PPSN(:))/(LOG(PZREF(:)/PZ0(:)))**2 )
-  !
-  PZ0_WITH_SNOW(:) = PZREF(:) /EXP( SQRT( 1./ZWORK(:) ) )
-  !
-END WHERE
+IF(TSNOW%SCHEME=='EBA') THEN
+!        
+   WHERE (PPSN(:)>0.)
+!        
+      PZ0_WITH_SNOW(:) = PZ0_WITH_SNOW(:) + ( Z0CR - PZ0(:))* &
+      PPSN(:)/(PPSN(:) + XWCRN*(1.0+ZUZ0CN*PZ0(:)))
+!        
+   END WHERE  
+!        
+ELSE
+!        
+   WHERE (PPSN(:)>0.)
+!        
+      ZWORK(:) =  (     PPSN(:) /(LOG(PZREF(:)/XZ0SN ))**2 ) &
+                + ( (1.-PPSN(:))/(LOG(PZREF(:)/PZ0(:)))**2 )
+!
+      PZ0_WITH_SNOW(:) = PZREF(:) /EXP( SQRT( 1./ZWORK(:) ) )
+!
+   END WHERE
+!
+ENDIF
 !
 !
 !*       1.2    for momentum

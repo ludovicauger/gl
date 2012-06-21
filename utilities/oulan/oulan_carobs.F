@@ -61,8 +61,8 @@
             KNCMOCH = NSTBCD
          ELSE IF ( CDTYPM.EQ.'SATGEO    ' ) THEN
             KNCMOCH = NSTB86
-         ELSE IF ( CDTYPM.EQ.'GEOWIND   ' ) THEN
-            KNCMOCH = NSTB87
+!         ELSE IF ( CDTYPM.EQ.'GEOWIND   ' ) THEN
+!            KNCMOCH = NSTB87
          ELSE IF ( CDTYPM.EQ.'BUOY      ' ) THEN
             KNCMOCH = NDRBCD
          ELSE IF ( CDTYPM.EQ.'BATHY     ' ) THEN
@@ -111,8 +111,8 @@
             KNCMOCH = NABSI
          ELSE IF ( CDTYPM.EQ.'ERS1UWI   ' ) THEN
             KNCMOCH = NSCAT1
-         ELSE IF ( CDTYPM.EQ.'QUIKSCAT  ' ) THEN
-            KNCMOCH = NSCAT5
+!         ELSE IF ( CDTYPM.EQ.'QUIKSCAT  ' ) THEN
+!            KNCMOCH = NSCAT5
          ELSE IF ( CDTYPM.EQ.'CYCLONE   ' ) THEN
             KNCMOCH = NTYPHO
          ELSE IF ( CDTYPM.EQ.'TOVSHIRS  ' ) THEN
@@ -164,8 +164,7 @@
 
 !----------------------------------------------------------------
          ELSE IF ( CDTYPM.EQ.'SATOB     ' .OR.
-     &             CDTYPM.EQ.'SATGEO    ' .OR.
-     &             CDTYPM.EQ.'GEOWIND   '      ) THEN
+     &             CDTYPM.EQ.'SATGEO    ' ) THEN
 !----------------------------------------------------------------
 
 !  KVAL1 : code producteur
@@ -189,7 +188,8 @@
 !           6  HRV ou HWW
 !          87  ELW ou WVW
 
-            IF ( CDTYPM.NE.'GEOWIND   ' ) KVAL3 = 0
+ !           IF ( CDTYPM.NE.'GEOWIND   ' ) KVAL3 = 0
+            KVAL3 = 0
 
             KNCMOCH = KNCMOCH + KVAL1*1000
      &                        + KVAL2*1000000

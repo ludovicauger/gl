@@ -21,6 +21,7 @@ SAVE
 !     * MSLB1GFLSP9 : pointer for spline rep. of gfl needed for spline int. at O.
 !     * MSLB1PD9  : pointer for P-hat eqn term to be interpolated at O (NH).
 !     * MSLB1VD9  : pointer for d-hat eqn term to be interpolated at O (NH).
+!     * MSLB1NHX9 : pointer for "X" term eqn term to be interpolated at O (NH).
 !     * MSLB1Y9   : pointer for "Y" SI term to be interpolated at O (NH).
 !     * MSLB1UR0  : pointer for U-wind to be interpolated for traj research.
 !     * MSLB1VR0  : pointer for V-wind to be interpolated for traj research.
@@ -68,6 +69,7 @@ INTEGER(KIND=JPIM) :: MSLB1GFL9
 INTEGER(KIND=JPIM) :: MSLB1GFLSP9
 INTEGER(KIND=JPIM) :: MSLB1PD9
 INTEGER(KIND=JPIM) :: MSLB1VD9
+INTEGER(KIND=JPIM) :: MSLB1NHX9
 INTEGER(KIND=JPIM) :: MSLB1Y9
 INTEGER(KIND=JPIM) :: MSLB1UR0
 INTEGER(KIND=JPIM) :: MSLB1VR0

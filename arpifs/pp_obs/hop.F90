@@ -215,6 +215,9 @@ INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX
 REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:,:),ZXPPB(:,:,:),ZVPOBS(:,:),ZVPOBS_L(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
  & ZTQOPP5(:,:,:),ZPRES(:,:),ZTS5_REF(:)
+!   ZORDIF  : Difference (orography model) minus (orography observation)
+REAL(KIND=JPRB), ALLOCATABLE :: ZORDIF(:)
+REAL(KIND=JPRB)              :: ZOBALT
 
 !   ZUV  : U and V on model or RTTOV pressure levels
 !   ZW   : Weights used for mean layer winds
@@ -271,6 +274,7 @@ END INTERFACE
 #include "qneglim.intfb.h"
 #include "rad1cnne.intfb.h"
 #include "radtr.intfb.h"
+#include "pppmer.intfb.h"
 #include "gpszen_delay.intfb.h"
 #include "radtrb.intfb.h"
 #include "writenn.intfb.h"
@@ -626,6 +630,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   ALLOCATE(ZXPP(KDLEN,IMXCOUNT,IDF))
   ALLOCATE(ZVPOBS(KDLEN,IMXCOUNT))
   ZVPOBS(1:ILEN,:)=Z500HPA
+  ALLOCATE(ZORDIF(KDLEN))
   ALLOCATE(ZVPOBS_L(KDLEN,IMXCOUNT))
   ZVPOBS_L(1:ILEN,:)=Z500HPA
   IF(LL_RAD_OP) THEN
@@ -879,25 +884,35 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
       DEALLOCATE(ZPRES,ZUV,ZW)
     END SELECT
+
 !*           4.5.7 Radar reflectivity
 
   ELSEIF(CLV(JVNM) == 'RFL') THEN
     CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ZTF5,ZQF5,ZCLWF5,&
     & ZCIWF5,ZCSWF5,ZCGWF5,ZPRESF5,IDF,ZXPP)
 
-!*          4.5.7 Atmospheric Path Delay
+!*          4.5.8 GPS Atmospheric Path Delay
   ELSEIF(CLV(JVNM) == 'APD') THEN
+    DO JOBS = 1,ILEN
+      ZOBALT=ROBHDR(JOBS,MDBALT)
+      IF(ZOBALT == RMDI .OR. ABS(ZOBALT) >  10000._JPRB) THEN
+        ZORDIF(JOBS) = 0.0_JPRB
+      ELSE
+        ZORDIF(JOBS) = ZOROG5(JOBS)-ZOBALT*RG
+      ENDIF
+    ENDDO
+    CALL PPPMER(KDLEN,1,ILEN,ZPRESH5(1,NFLEVG),ZORDIF,ZTSTAR5,ZT05,ZVPOBS)
     CALL GPSZEN_DELAY(KDLEN,ILEN,IMXCOUNT,ICOUNT,&
     &                 ZPRESH5,ZGEOPH5,ZTF5,ZQF5,ZOROGOB,ZVPOBS,&
     &                 IDF,ZXPP)
 
-!*          4.5.8 Radio occultation
+!*          4.5.9 Radio occultation
   ELSEIF(CLV(JVNM) =='RO ') THEN
     CALL GPSRO_OP(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,&
     &             ZPRESF5,ZTF5,ZQF5,ZGEOPF5,ZXPP)  
     
 
-!*           4.5.9  Limb radiances
+!*           4.5.10  Limb radiances
   ELSEIF (CLV(JVNM) =='LRA') THEN
  
     CALL RTL_HOP_1D(KDLEN,ILEN,IMXCOUNT,ICOUNT,IOBSTYPE,Y_LIMBGRP_TABLE(IGRP),&
@@ -957,7 +972,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          3.8   DEALLOCATE
 
-  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L)
+  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L,ZORDIF)
   IF(LL_RAD_OP) DEALLOCATE(ZEM5)
 
 ENDDO VNM_LOOP

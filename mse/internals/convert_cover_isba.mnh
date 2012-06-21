@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE CONVERT_COVER_ISBA   (HISBA,KDECADE,                      &
-                                       PCOVER,                             &
+                                       PCOVER, HPHOTO,                     &
                                        PVEG,                               &
                                        PLAI,PRSMIN,PGAMMA,PWRMAX_CF,       &
                                        PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,         &
@@ -39,7 +39,8 @@
 !!    ------------
 !!
 !!    Original   01/2004
-!     
+!!    
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -56,7 +57,10 @@ USE MODD_DATA_COVER,     ONLY : XDATA_LAI, XDATA_H_TREE, XDATA_VEGTYPE, &
                                 XDATA_CUM_ROOT_FRAC, XDATA_STRESS,      &
                                 XDATA_DMAX, XDATA_F2I, XDATA_RE25,      &
                                 XDATA_CE_NITRO, XDATA_CF_NITRO,         &
-                                XDATA_CNA_NITRO
+                                XDATA_CNA_NITRO,                        &
+                                XDATA_GMES_ST, XDATA_BSLAI_ST,          &
+                                XDATA_SEFOLD_ST, XDATA_GC_ST,           &
+                                XDATA_DMAX_ST
 
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -73,6 +77,7 @@ IMPLICIT NONE
 CHARACTER(LEN=*),       INTENT(IN)    :: HISBA   ! type of soil (Force-Restore OR Diffusion)
 INTEGER,                INTENT(IN)    :: KDECADE
 REAL, DIMENSION(:,:),   INTENT(IN)    :: PCOVER
+CHARACTER(LEN=*),       INTENT(IN)    :: HPHOTO  ! type of photosynthesis
 !
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PVEG
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PLAI
@@ -238,39 +243,70 @@ CALL AV_PGD (PALBVIS_VEG,PCOVER ,XDATA_ALBVIS_VEG(:,:),'VEG','ARI',KDECADE=KDECA
 IF (PRESENT(PALBUV_VEG)) &
 CALL AV_PGD (PALBUV_VEG, PCOVER ,XDATA_ALBUV_VEG (:,:),'VEG','ARI',KDECADE=KDECADE)
 
-IF (PRESENT(PGMES)) THEN
-  IF (SIZE(PGMES)>0) &
-  CALL AV_PGD (PGMES  ,PCOVER ,XDATA_GMES  (:,:),'VEG','ARI',KDECADE=KDECADE)
-END IF
+IF (HPHOTO == 'AST' .OR. HPHOTO == 'LST' .OR. HPHOTO == 'NIT')  THEN
+
+   IF (PRESENT(PGMES)) THEN
+     IF (SIZE(PGMES)>0) &
+     CALL AV_PGD (PGMES  ,PCOVER ,XDATA_GMES_ST  (:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PBSLAI)) THEN
+     IF (SIZE(PBSLAI)>0) &
+     CALL AV_PGD (PBSLAI ,PCOVER ,XDATA_BSLAI_ST (:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PSEFOLD)) THEN
+     IF (SIZE(PSEFOLD)>0) &
+     CALL AV_PGD (PSEFOLD,PCOVER ,XDATA_SEFOLD_ST(:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PGC)) THEN
+     IF (SIZE(PGC)>0) &
+     CALL AV_PGD (PGC    ,PCOVER ,XDATA_GC_ST    (:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PDMAX)) THEN
+     IF (SIZE(PDMAX)>0) &
+     CALL AV_PGD (PDMAX  ,PCOVER ,XDATA_DMAX_ST  (:,:),'TRE','ARI',KDECADE=KDECADE)
+   END IF
+
+ELSE
+
+   IF (PRESENT(PGMES)) THEN
+     IF (SIZE(PGMES)>0) &
+     CALL AV_PGD (PGMES  ,PCOVER ,XDATA_GMES  (:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PBSLAI)) THEN
+     IF (SIZE(PBSLAI)>0) &
+     CALL AV_PGD (PBSLAI ,PCOVER ,XDATA_BSLAI (:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PSEFOLD)) THEN
+     IF (SIZE(PSEFOLD)>0) &
+     CALL AV_PGD (PSEFOLD,PCOVER ,XDATA_SEFOLD(:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PGC)) THEN
+     IF (SIZE(PGC)>0) &
+     CALL AV_PGD (PGC    ,PCOVER ,XDATA_GC    (:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+
+   IF (PRESENT(PDMAX)) THEN
+     IF (SIZE(PDMAX)>0) &
+     CALL AV_PGD (PDMAX  ,PCOVER ,XDATA_DMAX  (:,:),'TRE','ARI',KDECADE=KDECADE)
+   END IF
+
+ENDIF
 
 IF (PRESENT(PRE25)) THEN
   IF (SIZE(PRE25)>0) &
   CALL AV_PGD (PRE25  ,PCOVER ,XDATA_RE25  (:,:),'NAT','ARI')
 END IF
 
-IF (PRESENT(PBSLAI)) THEN
-  IF (SIZE(PBSLAI)>0) &
-  CALL AV_PGD (PBSLAI ,PCOVER ,XDATA_BSLAI (:,:),'VEG','ARI',KDECADE=KDECADE)
-END IF
-
 IF (PRESENT(PLAIMIN)) THEN
   IF (SIZE(PLAIMIN)>0) &
   CALL AV_PGD (PLAIMIN,PCOVER ,XDATA_LAIMIN(:,:),'VEG','ARI',KDECADE=KDECADE)
-END IF
-
-IF (PRESENT(PSEFOLD)) THEN
-  IF (SIZE(PSEFOLD)>0) &
-  CALL AV_PGD (PSEFOLD,PCOVER ,XDATA_SEFOLD(:,:),'VEG','ARI',KDECADE=KDECADE)
-END IF
-
-IF (PRESENT(PGC)) THEN
-  IF (SIZE(PGC)>0) &
-  CALL AV_PGD (PGC    ,PCOVER ,XDATA_GC    (:,:),'VEG','ARI',KDECADE=KDECADE)
-END IF
-
-IF (PRESENT(PDMAX)) THEN
-  IF (SIZE(PDMAX)>0) &
-  CALL AV_PGD (PDMAX  ,PCOVER ,XDATA_DMAX  (:,:),'TRE','ARI',KDECADE=KDECADE)
 END IF
 
 IF (PRESENT(PCE_NITRO)) THEN

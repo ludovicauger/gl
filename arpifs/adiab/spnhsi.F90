@@ -2,7 +2,7 @@ SUBROUTINE SPNHSI(&
  ! --- INPUT -----------------------------------------------------------------
  & CDCONF,KM,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
- & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG,PSPSVDAUXG)  
+ & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -11,7 +11,6 @@ USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC  
-USE YOMDYNA  , ONLY : NVDVAR   
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,SIHEG    ,SIHEG2   ,&
  & TDT      ,BETADT   ,VESL     ,LSIDG    ,XIDT     ,&
@@ -45,7 +44,6 @@ USE YOMGEM   , ONLY : RSTRET
 !          PSPSPG      - Surface Pressure
 !          PSPSPDG     - Pressure departure variable columns
 !          PSPSVDG     - Vertical divergence variable columns
-!          PSPSVDAUXG  - Vertical divergence variable columns (aux variable)
 
 !     Method.
 !     -------
@@ -80,7 +78,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDAUXG(:,:) 
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +87,6 @@ REAL(KIND=JPRB) :: ZZSPTG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPSPG(KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPSPDG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPSVDG(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZZSPSVDAUXG(NFLEVG,KSTA:KEND)
 
 REAL(KIND=JPRB) :: ZSDIV(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZST(NFLEVG,KSTA:KEND)
@@ -151,9 +147,6 @@ IF (LL3D) THEN
   ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
   ZZSPSPDG(1:NFLEVG,KSTA:KEND)=PSPSPDG(1:NFLEVG,KSTA:KEND)
   ZZSPSVDG(1:NFLEVG,KSTA:KEND)=PSPSVDG(1:NFLEVG,KSTA:KEND)
-  IF (NVDVAR == 4) THEN
-    ZZSPSVDAUXG(1:NFLEVG,KSTA:KEND)=PSPSVDAUXG(1:NFLEVG,KSTA:KEND)
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -428,15 +421,6 @@ IF (LLDOSI) THEN
   !   T(t+dt) (in ZST), log(prehyds)(t+dt) (in ZSP), spd(t+dt) (in ZSNHP).
   CALL SIPTP(1,NFLEVG,ZWORK,ZZSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
 
-  ! * Treatment of the case NVDVAR=4.
-  IF (NVDVAR == 4) THEN
-    DO JLEV=1,NFLEVG
-      DO JSP=KSTA,KEND
-        ZZSPSVDAUXG(JLEV,JSP)=ZZSPSVDAUXG(JLEV,JSP)+ZZSPSVDG(JLEV,JSP)
-      ENDDO
-    ENDDO
-  ENDIF
-
   ! * Provides T(t+dt) (in ZZSPTG) and spd(t+dt) (in ZZSPSPDG).
   DO JLEV=1,NFLEVG
     DO JSP=KSTA,KEND
@@ -471,9 +455,6 @@ IF (LL3D) THEN
   PSPSPG (         KSTA:KEND)=ZZSPSPG (         KSTA:KEND)
   PSPSPDG(1:NFLEVG,KSTA:KEND)=ZZSPSPDG(1:NFLEVG,KSTA:KEND)
   PSPSVDG(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
-  IF (NVDVAR == 4) THEN
-    PSPSVDAUXG(1:NFLEVG,KSTA:KEND)=ZZSPSVDAUXG(1:NFLEVG,KSTA:KEND)
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

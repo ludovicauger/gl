@@ -31,6 +31,7 @@ SUBROUTINE SUCOS
 !        Modified by L. Labbe      : 93-04-15 - Jref for S.W.
 !        Modified by L. Isaksen    : 96-04-04 - SUCOSJG --> SUCOSJB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        V. Guidard and C. Fischer 05-11-03: introduction of LEJK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,6 +43,8 @@ USE YOMCOSJO , ONLY : JOT      ,FJOS
 USE YOMCMA   , ONLY : NMXOTP
 USE MODEL_ERROR, ONLY: FJQCOST
 USE YOMVAR   , ONLY : LAVARC
+USE YEMJK   , ONLY : LEJK
+
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JOTP,JCTP
@@ -75,7 +78,7 @@ IF(.NOT.LSIMOB) THEN
 ENDIF
 
 !*       4.    SETUP OF SPECTRAL OBS J
-IF(LSIMOB.OR.LAVARC)THEN
+IF(LSIMOB.OR.LAVARC.OR.LEJK)THEN
   CALL SUJR
 ENDIF
 

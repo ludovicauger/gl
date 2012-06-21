@@ -43,8 +43,9 @@ USE MODI_FMWRIT
 !
 USE MODD_PARAMETERS,     ONLY : XUNDEF
 !
-USE MODD_IO_SURF_ARO, ONLY :COUT, COUTFILE , NLUOUT, NMASK, CMASK, CSTORAGE_TYPE, &
-NIU, NJU, NIB, NJB, NIE, NJE, NEXTI, NEXTJ, NGPTOTMX, NCOUNTW
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMASK, CMODE, CSTORAGE_TYPE, &
+NIU, NJU, NIB, NJB, NIE, NJE, NEXTI, NEXTJ, NCOUNTW, NGPTOT, MYPROC, NPROC,        &
+NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG
 
 USE MODI_UNPACK_1D_1D
 !
@@ -64,16 +65,17 @@ CHARACTER(LEN=1),    INTENT(IN)  :: HDIR     ! type of field :
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN, JI, JJ, IGPTOT, IYPROC
+INTEGER           :: ILEN, JI, JJ, IGPTOT
 !
 INTEGER           :: IGRID          ! IGRID : grid indicator
 
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZW1D   ! 1D work array
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
 !-------------------------------------------------------------------------------
 !
+print*,' HREC dans writesurf_X1 = ', HREC
 !
 !
 !*       2.    Ecriture
@@ -110,17 +112,22 @@ END IF
 IF (      (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
    .AND. CMASK=='FULL  ' .AND. HREC=='XX'                ) THEN
 !
+print*,'ecriture XX'
+print*,'SIZE(PFIELD)=',SIZE(PFIELD)
+print*,'MAXVAL(PFIELD)=',MAXVAL(PFIELD)
 !
 !dimension du tableau 1D Aladin total (C+I+E)
     IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+print*,'IGPTOT pour XX=',IGPTOT
 !tableau contenant tout le domaine Aladin
     ALLOCATE(ZGPG(IGPTOT))
     ZGPG=0.
     NCOUNTW=NCOUNTW+1
-    CALL WRGP_SURF(PFIELD,ZGPG,IYPROC, NCOUNTW)
+    CALL AROWRGP_SURF(CMODE,NGPTOT,PFIELD,IGPTOT,ZGPG,NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
+print*,'MAXVAL(ZGPG)=',MAXVAL(ZGPG)
 !
 ! Seulement si proc ecrivain
-    IF (IYPROC==1) THEN
+    IF (MYPROC==1) THEN
 !
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
@@ -167,10 +174,10 @@ IF (      (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
     ALLOCATE(ZGPG(IGPTOT))
     ZGPG=0.
     NCOUNTW=NCOUNTW+1
-    CALL WRGP_SURF(PFIELD,ZGPG,IYPROC, NCOUNTW)
+    CALL AROWRGP_SURF(CMODE,NGPTOT,PFIELD,IGPTOT,ZGPG,NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
 !
 ! Seulement si proc ecrivain
-    IF (IYPROC==1) THEN
+    IF (MYPROC==1) THEN
 !
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
@@ -213,11 +220,11 @@ IF (      (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
 !
 IF (HDIR=='H') THEN
 !
-!ZGPTOTMX est un tableau de taille NGPTOT qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant (et non masqué)
-ALLOCATE(ZGPTOTMX(NGPTOTMX))
+ALLOCATE(ZGPTOT(NGPTOT))
 !unmask du tableau de taille du mask vers un tableau de taille FULL
-    CALL UNPACK_1D_1D(NMASK,PFIELD,ZGPTOTMX)
+    CALL UNPACK_1D_1D(NMASK,PFIELD,ZGPTOT)
 !
 !dimension du tableau 1D Aladin total (C+I+E)
     IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
@@ -225,10 +232,10 @@ ALLOCATE(ZGPTOTMX(NGPTOTMX))
     ALLOCATE(ZGPG(IGPTOT))
     ZGPG=0.
     NCOUNTW=NCOUNTW+1
-    CALL WRGP_SURF(ZGPTOTMX,ZGPG,IYPROC, NCOUNTW)
+    CALL AROWRGP_SURF(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG,NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)   
 !
 ! Seulement si proc ecrivain
-IF (IYPROC==1) THEN
+IF (MYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 ALLOCATE(ZWORK(NIU,NJU))
@@ -260,11 +267,10 @@ DEALLOCATE(ZWORK)
 ENDIF
 !
 DEALLOCATE(ZGPG)
-DEALLOCATE(ZGPTOTMX)
+DEALLOCATE(ZGPTOT)
 !
 ELSE
-   CALL WHICHPROC(IYPROC)
-   IF (IYPROC==1) THEN
+   IF (MYPROC==1) THEN
       IGRID=4
       CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
 

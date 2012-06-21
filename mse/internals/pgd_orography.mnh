@@ -37,8 +37,8 @@
 !
 USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR
 USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, XSSQO, LSSQO, NSSO
-USE MODD_SURF_ATM_n,      ONLY : XZS
-USE MODD_SURF_ATM_SSO_n,  ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS,&
+USE MODD_SURF_ATM_n,     ONLY : XZS
+USE MODD_SURF_ATM_SSO_n, ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS,&
                                 XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
                                 XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM
@@ -234,6 +234,11 @@ IF (OZS) THEN
   XSSO_ANIS(:)  = 0.
   XSSO_DIR(:)   = 0.
   XSSO_SLOPE(:) = 0.
+
+  DEALLOCATE(NSIZE    )
+  DEALLOCATE(XSUMVAL  )
+  DEALLOCATE(XSUMVAL2 )
+
   RETURN
 
 !
@@ -258,6 +263,12 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   XAOSJM(:)     = 0.
   XSSO_ANIS(:)  = 0.
   XSSO_DIR(:)   = 0.
+  XSSO_SLOPE(:) = 0.
+
+  DEALLOCATE(NSIZE    )
+  DEALLOCATE(XSUMVAL  )
+  DEALLOCATE(XSUMVAL2 )
+
   RETURN
 !
 !*    5.3     No data
@@ -304,7 +315,7 @@ CALL INTERPOL_FIELD(ILUOUT,NSIZE,XMAX_ZS,   'maximum orography')
 !
 IFLAG(:) = NSIZE(:)
 WHERE (NSIZE(:)==1) IFLAG(:) = 0 ! only 1 data point was not enough for standard deviation
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_STDEV,'standard deviation of orography')
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_STDEV,'standard deviation of orography',PDEF=0.)
 !
 !
 !-------------------------------------------------------------------------------
@@ -336,9 +347,9 @@ END WHERE
 !
 WHERE (XAVG_ZS==XUNDEF) XAVG_ZS = XAVG_ZS + ZEPS
 WHERE (XSIL_ZS==XUNDEF) XSIL_ZS = XSIL_ZS + ZEPS
-WHERE (XSSO_STDEV==XUNDEF) XSSO_STDEV = XSSO_STDEV + ZEPS
 WHERE (XMIN_ZS==XUNDEF) XMIN_ZS = XMIN_ZS + ZEPS
 WHERE (XMAX_ZS==XUNDEF) XMAX_ZS = XMAX_ZS + ZEPS
+!
 !-------------------------------------------------------------------------------
 !
 !*   10.      Choice of orography
@@ -379,14 +390,14 @@ IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GSSO(:))                 IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
 !
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_DIR,  'subgrid orography direction')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_SLOPE,'subgrid orography slope')
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_DIR,  'subgrid orography direction',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_SLOPE,'subgrid orography slope',PDEF=0.)
 !
 IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GSSO_ANIS(:))            IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
 !
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_ANIS, 'subgrid orography anisotropy')
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XSSO_ANIS, 'subgrid orography anisotropy',PDEF=0.)
 !
 WHERE (PSEA(:)==1.)
   XSSO_ANIS (:) = XUNDEF
@@ -410,18 +421,18 @@ CALL SUBSCALE_AOS(GZ0EFFI,GZ0EFFJ,PSEA)
 IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GZ0EFFI(:))              IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSIP, 'subgrid orography A/S, direction i+')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSIM, 'subgrid orography A/S, direction i-')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2IP, 'subgrid orography h/2, direction i+')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2IM, 'subgrid orography h/2, direction i-')
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSIP, 'subgrid orography A/S, direction i+',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSIM, 'subgrid orography A/S, direction i-',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2IP, 'subgrid orography h/2, direction i+',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2IM, 'subgrid orography h/2, direction i-',PDEF=0.)
 !
 IFLAG(:) = NSIZE(:)
 WHERE(.NOT. GZ0EFFJ(:))              IFLAG(:) = 0
 WHERE(PSEA(:)==1. .AND. IFLAG(:)==0) IFLAG(:) = -1
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSJP, 'subgrid orography A/S, direction j+')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSJM, 'subgrid orography A/S, direction j-')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2JP, 'subgrid orography h/2, direction j+')
-CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2JM, 'subgrid orography h/2, direction j-')
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSJP, 'subgrid orography A/S, direction j+',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XAOSJM, 'subgrid orography A/S, direction j-',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2JP, 'subgrid orography h/2, direction j+',PDEF=0.)
+CALL INTERPOL_FIELD(ILUOUT,IFLAG,XHO2JM, 'subgrid orography h/2, direction j-',PDEF=0.)
 !
 WHERE (PSEA(:)==1.)
   XHO2IP(:) = XUNDEF

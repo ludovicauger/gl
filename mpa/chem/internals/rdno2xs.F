@@ -1,0 +1,101 @@
+!     ######spl
+      SUBROUTINE rdno2xs(nw,wl,xsno2)
+
+
+      IMPLICIT NONE
+C_________________________________________________
+Cks:   INCLUDE 'params' has been inserted here
+C_________________________________________________
+C BROADLY USED PARAMETERS:
+C_________________________________________________
+C i/o file unit numbers
+      INTEGER kout, kin 
+C output
+      PARAMETER(kout=6)
+C input
+      PARAMETER(kin=78)
+C_________________________________________________
+C altitude, wavelength grids
+      INTEGER kz, kw
+C altitude
+      PARAMETER(kz=151)
+C wavelength
+      PARAMETER(kw=150)
+C_________________________________________________
+C number of weighting functions
+      INTEGER ks, kj
+C  wavelength dependent
+      PARAMETER(ks=40)
+C  wavelength and altitude dependent
+      PARAMETER(kj=50)
+
+C delta for adding points at beginning or end of data grids
+      REAL deltax
+      PARAMETER (deltax = 1.E-4)
+
+C some constants...
+
+C pi:
+      REAL pi
+      PARAMETER(pi=3.1415926535898)
+
+C radius of the earth:
+      REAL radius
+      PARAMETER(radius=6.371E+3)
+
+C largest number of the machine:
+      REAL largest
+      PARAMETER(largest=1.E+36)
+C_________________________________________________
+
+      INTEGER kdata
+      PARAMETER(kdata=1000)
+
+C input: (altitude working grid)
+      INTEGER nw
+      REAL wl(kw)
+
+C output:
+
+      REAL xsno2(kw)
+
+C local:
+      REAL x1(kdata)
+      REAL y1(kdata),y2(kdata),y3(kdata)
+      REAL yg(kw)
+      REAL a1, a2, dum
+      INTEGER ierr
+      INTEGER i, l, n, idum
+      CHARACTER*40 fil
+C_______________________________________________________________________
+
+C************ absorption cross sections:
+C     measurements of Davidson et al. (198x) at 273K
+C     from 263.8 to 648.8 nm in approximately 0.5 nm intervals
+
+      fil = 'DATAE1/NO2/NO2_ncar_00.abs'
+      OPEN(UNIT=kin,FILE=fil,STATUS='old')
+      n = 750
+      DO i = 1, n
+         READ(kin,*) x1(i), y1(i), dum, dum, idum
+      ENDDO
+      CLOSE(kin)
+
+      CALL addpnt(x1,y1,kdata,n,x1(1)*(1.-deltax),0.)
+      CALL addpnt(x1,y1,kdata,n,          0.,0.)
+      CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
+      CALL addpnt(x1,y1,kdata,n,      1.e+38,0.)
+      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      IF (ierr .NE. 0) THEN
+         WRITE(*,*) ierr, fil
+         STOP
+      ENDIF
+
+      DO 13, l = 1, nw-1
+         xsno2(l) = yg(l)
+   13 CONTINUE
+
+C_______________________________________________________________________
+
+      RETURN
+      END

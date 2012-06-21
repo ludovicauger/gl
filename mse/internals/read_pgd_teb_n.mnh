@@ -40,12 +40,13 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 !
 USE MODD_TEB_n,          ONLY : XCOVER, XZS,                           &
                                 NROOF_LAYER, NROAD_LAYER, NWALL_LAYER, &
-                                TTIME, LCOVER
+                                TTIME, LCOVER, LECOCLIMAP
 USE MODD_TEB_GRID_n,     ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, NDIM
 !
 !
 USE MODI_READ_SURF
 USE MODI_READ_GRID
+USE MODI_READ_PGD_TEB_PAR_n
 !
 IMPLICIT NONE
 !
@@ -66,6 +67,7 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 INTEGER :: JLAYER  ! loop counter on layers
 INTEGER :: JCOVER  ! loop counter on cover types
+INTEGER :: IVERSION, IBUGFIX
 !-------------------------------------------------------------------------------
 !
 !* 1D physical dimension
@@ -124,6 +126,26 @@ ALLOCATE(XLAT      (NDIM))
 ALLOCATE(XLON      (NDIM))
 ALLOCATE(XMESH_SIZE(NDIM))
 CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP)
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       4.     Physiographic data fields not to be computed by ecoclimap
+!               ---------------------------------------------------------
+!
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+YRECFM='BUG'
+CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
+!
+IF (IVERSION<1 .OR. IVERSION==1 .AND. IBUGFIX==0) THEN
+  LECOCLIMAP=.TRUE.
+ELSE
+  YRECFM='ECOCLIMAP'
+  CALL READ_SURF(HPROGRAM,YRECFM,LECOCLIMAP,IRESP)
+END IF
+!
+IF (.NOT. LECOCLIMAP) CALL READ_PGD_TEB_PAR_n(HPROGRAM)
 !
 !
 !------------------------------------------------------------------------------

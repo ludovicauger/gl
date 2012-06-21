@@ -14,7 +14,6 @@ SAVE
 
 REAL(KIND=JPRB),ALLOCATABLE:: SPA3BC(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SPA2BC(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SPA3AUXBC(:,:,:)
 !     ------------------------------------------------------------------
 
 ! -   

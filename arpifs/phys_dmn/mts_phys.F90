@@ -50,9 +50,11 @@ USE YOMDIM   , ONLY : NPPM
 USE YOMMTS   , ONLY : NSAT   ,NTYPE
 USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNAV  ,NPNSAV   ,NPNSSV   ,NMXTCH
 USE YOMTVRAD , ONLY : NJPPF   ,TMINRT  ,TMAXRT  ,QMINRT ,QMAXRT   &
-&                    ,O3MINRT ,O3MAXRT ,NJPNSAT ,RADPRE ,MNSERIES &
+!&                    ,O3MINRT ,O3MAXRT ,NJPNSAT ,RADPRE ,MNSERIES &
+&                    ,O3MINRT ,O3MAXRT ,RADPRE ,MNSERIES &
 &                    ,NVALCHAN
 
+USE MOD_CPARAM, ONLY : NJPNSAT
 IMPLICIT NONE
 
 
@@ -119,6 +121,7 @@ REAL(KIND=JPRB) :: ZANGSA(NJPPF)
 CHARACTER(LEN=3) :: CLPP
 INTEGER(KIND=JPIM) :: ICOUNT(KLON)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRES(:,:)
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZTQOPP5(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZHPPH(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZROFIN(:,:)
@@ -143,6 +146,7 @@ INTEGER(KIND=JPIM)   :: JLEV
 
 INTEGER(KIND=JPIM) :: ILON,IPACK,ILONFIN,IDONE,JJPACK
 INTEGER(KIND=JPIM) :: INSAV,INSSV,ISAT,ICHPF
+INTEGER(KIND=JPIM) :: IFREQUENCIES,ICHANNELS,IBTOUT
 REAL(KIND=JPRB) :: ZPPRES(NLSAT) 
 REAL(KIND=JPRB) :: ZGRODY(6,NJPPF) 
 INTEGER(KIND=JPIM) :: ISURF(NJPPF)
@@ -150,11 +154,10 @@ REAL(KIND=JPRB) :: ZMAXRT(NLSAT,3)
 REAL(KIND=JPRB) :: ZMINRT(NLSAT,3)
 REAL(KIND=JPRB) :: ZSAV(NPNSAV,NJPPF) 
 REAL(KIND=JPRB) :: ZSSV(NPNSSV,NJPPF)
-REAL(KIND=JPRB) :: ZEMIS(NJPPF*NMXTCHU)
+REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)  :: ZTB,ZRAD,ZTAUSFC,ZEMIS
 INTEGER(KIND=JPIM) :: ICHID(NJPPF*NMXTCHU)
 INTEGER(KIND=JPIM) :: IPFID(NJPPF*NMXTCHU)
 
-REAL(KIND=JPRB)                              :: ZTB(NJPPF*NMXTCHU)
 REAL(KIND=JPRB)                              :: ZTBCLD(NJPPF*NMXTCHU)
 
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCVM(:,:,:)
@@ -162,15 +165,13 @@ REAL(KIND=JPRB), ALLOCATABLE                 :: ZPAP(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZPAPH(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCLDEMIS(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE              :: IFAIL(:,:)
-REAL(KIND=JPRB), ALLOCATABLE                 :: ZRAD(:)
+INTEGER(KIND=JPIM), ALLOCATABLE              :: INCH(:) ! <== number of channels
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADCLD(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADOV(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADOVM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZAIT(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZAIS(:,:)
-REAL(KIND=JPRB), ALLOCATABLE                 :: ZRADO(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZTAU(:,:)
-REAL(KIND=JPRB), ALLOCATABLE                 :: ZTAUSFC(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZAV(:,:,:)
 
 INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,INLAMTOP,JLON
@@ -197,6 +198,7 @@ IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
 !-------------------------------------------------
 ! Default initialization.
 !-------------------------------------------------
+
 
 CALL GETCPARAM(KNAV=INAV)
 ALLOCATE(ZAV(NLSAT,INAV,NJPPF))
@@ -360,7 +362,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 !-------------------------------------------------
                 ! The width of the current packet is ILONLOC.
                 !-------------------------------------------------
-
+                
                 IF(JJPACK == IPACK) THEN
                         ILONLOC=ILONFIN
                 ELSE
@@ -388,16 +390,14 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 ALLOCATE (ZPAP(ILONLOC,KLEV))
                 ALLOCATE (ZPAPH(ILONLOC,KLEV+1))
                 ALLOCATE (IFAIL(ILONLOC,NJPNSAT))
-                ALLOCATE (ZRAD(ICHPF))
                 ALLOCATE (ZRADCLD(ICHPF))
                 ALLOCATE (ZRADOV(ICHPF,2*KLEV+2))
                 ALLOCATE (ZTAU(ICHPF,NLSAT))
-                ALLOCATE (ZTAUSFC(ICHPF))
                 ALLOCATE (ZRADOVM(ICHPF,2*KLEV+2))
                 ALLOCATE (ZCLDEMIS(ICHPF,KLEV))
                 ALLOCATE (ZAIT(ICHPF,KLEV+1))
                 ALLOCATE (ZAIS(ICHPF,KLEV+1))
-                ALLOCATE (ZRADO(ICHPF))
+                ALLOCATE (INCH(ILONLOC))
 
                 ! *    Temperature, WV and O3 - RTTOV levels
                 ! *    ------------------------------------------
@@ -435,12 +435,18 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                                 ZCVM(JLON,JLEV,4)=PQICE(JLON+IDONE,JLEV)
 
                                 ZPAP(JLON,JLEV)=PAPRSF(JLON+IDONE,JLEV)/100._JPRB
-                                ZPAPH(JLON,JLEV)=PAPRS(JLON+IDONE,JLEV)/100._JPRB
+                                ZPAPH(JLON,JLEV+1)=PAPRS(JLON+IDONE,JLEV)/100._JPRB
                         ENDDO
                 ENDDO
 
                 DO JLON=1,ILONLOC
 
+                        !-------------------------------------------------
+                        ! First half level pressure.
+                        !-------------------------------------------------
+
+                        ZPAPH(JLON,1)=PAPRS(JLON+IDONE,0)/100._JPRB
+                        
                         !-------------------------------------------------
                         ! 2m and 10m values.
                         !-------------------------------------------------
@@ -491,17 +497,21 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
 
                 INSAV=5
                 INSSV=6
-                !
-                CALL RTTOVCLD(ILONLOC,NLSAT,INAV,INSAV,INSSV,KLEV,                           &   
-&                        ZPPRES,ZANGL,ZANGA,ZANGS,ZANGSA,ZGRODY,ISURF,ISAT,ICHPF,             &
+
+                DO JFIELD=1,ILONLOC
+                   INCH(JFIELD) = 2
+                ENDDO  
+                
+                CALL RTTOV_PARM(ILONLOC,INCH,ISAT,IFREQUENCIES,ICHANNELS,IBTOUT)
+                
+                
+                CALL RTTOVCLD(INCH,ILONLOC,NLSAT,KLEV,                           &   
+&                        ZPPRES,ZANGL,ZANGS,ISURF,ISAT,ICHPF,             &
 &                        ICHID,IPFID,ZAV(1:NLSAT,1:NPNAV,1:ILONLOC),ZSAV,ZSSV,ZCVM,ZPAP,ZPAPH,&
 &                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
-&                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS)
-!               CALL RTTOVCLD(ILONLOC,NLSAT,INAV,INSAV,INSSV,KLEV,                           
-!&                        ZPPRES,ZANGL,ZANGA,ZANGS,ZANGSA,ZGRODY,ISURF,ISAT,ICHPF,             &
-!&                        ICHID,IPFID,ZAV(1:NLSAT,1:NPNAV,1:ILONLOC),ZSAV,ZSSV,ZCVM,ZPAP,ZPAPH,&
-!&                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
-!&                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS,ISTYPE)
+&                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS, &
+&                        IFREQUENCIES,ICHANNELS,IBTOUT)
+
 
                 ZEMIS=1.
                 DO JLON=1,ILONLOC
@@ -518,7 +528,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                                 CALL ABOR1('MTS_PHYS/ABOR1: le tableau IFAIL est non nul')
                         ENDIF
                 ENDDO
-
+                 
                 ! *    Construct output array containing model brigthness temperatures
                 ! *    --------------------------------------------------------------------
 
@@ -538,23 +548,21 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 DEALLOCATE (ZPAP)
                 DEALLOCATE (ZPAPH)
                 DEALLOCATE (IFAIL)
-                DEALLOCATE (ZRAD)
                 DEALLOCATE (ZRADCLD)
                 DEALLOCATE (ZRADOV)
                 DEALLOCATE (ZTAU)
-                DEALLOCATE (ZTAUSFC)
                 DEALLOCATE (ZRADOVM)
                 DEALLOCATE (ZCLDEMIS)
                 DEALLOCATE (ZAIT)
                 DEALLOCATE (ZAIS)
-                DEALLOCATE (ZRADO)
+                DEALLOCATE (INCH)
 
                 IDONE=IDONE+ILONLOC
+                
 
         ENDDO
 ENDDO
 
 DEALLOCATE (ZAV)
-
 IF (LHOOK) CALL DR_HOOK('MTS_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MTS_PHYS

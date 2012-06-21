@@ -14,14 +14,15 @@ INTERFACE
                           PVMOD, PCD,                                          &
                           PTG, PTSTEP, PSNOWALBM,                              &
                           PSW_RAD, PLW_RAD, PTA, PQA, PPS, PRHOA,              &
-                          PEXNS, PEXNA,                                        &
+                          PEXNS, PEXNA, PCPS,                                  &
                           PVEG, PHUG, PHUI, PHV, PEMIS, PALB, PRA,             &
                           PCT, PPSN, PPSNV, PPSNG,                             &
                           PGRNDFLUX, PSMELTFLUX, PSNOW_THRUFAL,                &
                           PD_G, PSOILCONDZ, PSOILHCAPZ,                        &
                           PALBT, PEMIST, PQSAT, PDQSAT,                        &
                           PFROZEN1, PTDEEP, PGAMMAT,                           &
-                          PTA_IC, PQA_IC                                       )
+                          PTA_IC, PQA_IC, PVMOD_IC,                            &
+                          PSNOWFREE_ALB_VEG, PPSNV_A                           )
 !
 !
 !*      0.1    declarations of arguments
@@ -109,10 +110,14 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PSOILCONDZ, PSOILHCAPZ
 !                                      PD_G      = Depth of bottom of Soil layers (m)
 !				       PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
 !				       PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
+
+REAL, DIMENSION(:),  INTENT(IN)     :: PSNOWFREE_ALB_VEG !snow free albedo of vegetation for EBA option
+REAL, DIMENSION(:),  INTENT(IN)     :: PPSNV_A           !vegetation covered by snow for EBA option
 !
-REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC                      
+REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC, PVMOD_IC
 !                                     PTA_IC = near-ground air temperature
 !                                     PQA_IC = near-ground air specific humidity
+!                                     PVMOD_IC = near-ground wind speed
 !                                           (modified if implicit coupling with
 !                                            atmosphere used)
 !
@@ -122,6 +127,9 @@ REAL, DIMENSION(:), INTENT(INOUT)   :: PRA
 !
 REAL, DIMENSION(:,:), INTENT(INOUT):: PTG
 !                                     PTG    = soil temperature profile (K)
+!
+REAL, DIMENSION(:), INTENT(INOUT)  :: PCPS
+!                                     PCPS   =  heat capacity at surface
 !
 REAL, DIMENSION(:), INTENT(OUT)  :: PALBT, PEMIST, PDQSAT
 !                                     PALBT  = averaged albedo

@@ -17,12 +17,15 @@ MODULE TRAJ_MAIN
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G. Desroziers & C. Fischer: 04-06-08 Secure gridpoint copy to/from TRAJ_grids
 !        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN, ONLY: NULOUT, NULERR
-USE YOMCT0, ONLY: NSTART, LIFSTRAJ, LSPRT, NINTERPTRAJ
+USE YOMCT0, ONLY: NSTART, LIFSTRAJ, LSPRT, NINTERPTRAJ, LARPEGEF_TRAJHR
 USE YOMVAR, ONLY: NUPTRA
 USE YOMDIM, ONLY: NFLEVG, NFLEVL, NSPEC2, NS3D, NPROMA, NGPBLKS, &
  & LVOR, LUVDER,NFTHER, &
@@ -34,12 +37,14 @@ USE SPECTRAL_FIELDS
 USE TRAJ_DATA, ONLY: TRAJ_SPEC, TRAJ_BUF, NSMAX_TRAJ, LPRTTRAJ, &
  & TRAJ_GMV, TRAJ_GMVS, TRAJ_GFL, &
  & LTRAJHR, LTRAJGP, LREADGPTRAJ, NSTEPTRAJ, MSTART, NSPTRAJ, NGPTRAJ, &
+ & LTRAJHR_ALTI, &
  & MSTEPTRAJW, MSTEPTRAJR,MIOTRAJMAIN,TRAJ_SPEC_TMP0, LTRAJRESET, &
  & MTYPE_MAIN3_TRAJ, MTYPE_MAIN2_TRAJ, MAIN_GRIB 
 USE GRIB_HEADER_DEF
 USE YOM_YGFL , ONLY : YGFL,YQ, YO3
 USE YOMGMV, ONLY : YT5,YT0
 USE YOMGEM   , ONLY : NGPTOT
+USE YOMOP    , ONLY : CFNTRAJHRGRID,CFNTRAJHRSPEC
 
 IMPLICIT NONE
 
@@ -57,6 +62,7 @@ END INTERFACE
 #include "copy_spa2spec.intfb.h"
 #include "copy_spec2spa.intfb.h"
 #include "read_spec.intfb.h"
+#include "read_spec_fromfa.intfb.h"
 #include "write_spec.intfb.h"
 #include "read_grid_traj.intfb.h"
 #include "write_grid_traj.intfb.h"
@@ -75,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -------------------
 IF (LHOOK) CALL DR_HOOK('TRAJ_MAIN:ALLOCATE_TRAJ_MAIN',0,ZHOOK_HANDLE)
 
-IF (LTRAJHR) THEN
+IF (LTRAJHR.AND.LTRAJHR_ALTI) THEN
   IF (LREADGPTRAJ) THEN
     NSPTRAJ=3  ! Vor, Div, Tem
   ELSE
@@ -211,7 +217,8 @@ IF (istep>0) THEN
           I3DFLDS=1
         ENDIF
 
-        clfile(1:17)='TRAJHR00/trajgrid'
+        CLFILE(1:17)=CFNTRAJHRGRID
+
         write(clfile( 7: 8),'(I2.2)')nuptra
         write(nulout,*)'Saving main trajectory in ',clfile,' at step ',istep
         I2DFLDS=0
@@ -264,7 +271,8 @@ IF (istep>0) THEN
         DEALLOCATE(ZSP)
       ENDIF
       
-      clfile(1:17)='TRAJHR00/trajspec'
+      CLFILE(1:17)=CFNTRAJHRSPEC
+
       write(clfile( 7: 8),'(I2.2)')nuptra
       !    write(clfile(18:20),'(I3.3)')istep
       write(nulout,*)'GREPTRAJ Saving main trajectory in ',clfile,' at step ',istep
@@ -523,7 +531,8 @@ LOGICAL :: llnew
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_MAIN:READ_TRAJ_GRID',0,ZHOOK_HANDLE)
-CLFILE(1:17)='TRAJHR00/trajgrid'
+
+CLFILE(1:17)=CFNTRAJHRGRID
 write(CLFILE( 7: 8),'(I2.2)')nuptra
 
 write(nulout,*)'Reading main gridpoint trajectory from ',CLFILE
@@ -554,9 +563,11 @@ IF (ltrajgp) THEN
   ALLOCATE(ZTRAJGRID3(NPROMA,NFLEVG,IDIM3,NGPBLKS))
   ALLOCATE(ZTRAJGRID2(0,0,0))
   ZTRAJGRID3(:,:,:,:)=0.0
+
+  ! ky: option larpegef_trajhr=T not yet coded.
   CALL READ_GRID_TRAJ(CLFILE,IDIM3,IDIM2,ZTRAJGRID3,ZTRAJGRID2,LLNEW)
 
-!This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
+  ! This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
   DO JKGLO=1,NGPTOT,NPROMA
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
@@ -567,6 +578,7 @@ IF (ltrajgp) THEN
   DEALLOCATE(ZTRAJGRID3)
   DEALLOCATE(ZTRAJGRID2)
 ELSE
+  ! ky: option larpegef_trajhr=T not yet coded.
   CALL READ_SPEC(CLFILE,TRAJ_SPEC(KSTEP),KSTEP)
 ENDIF
 !!!!IF (.NOT.LDLASTRAJ) MIOTRAJMAIN(KSTEP)=KSTEP
@@ -591,7 +603,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_MAIN:READ_TRAJ_SPEC',0,ZHOOK_HANDLE)
-CLFILE(1:17)='TRAJHR00/trajspec'
+
+CLFILE(1:17)=CFNTRAJHRSPEC
 write(CLFILE( 7: 8),'(I2.2)')nuptra
 
 IF (.NOT.LDLASTRAJ) THEN
@@ -615,7 +628,11 @@ ENDIF
 IF (ltrajgp) THEN
 
   IF (.NOT.LDLASTRAJ) THEN
-    CALL READ_SPEC(CLFILE,traj_spec(mstart),kstep)
+    IF (LARPEGEF_TRAJHR) THEN
+      CALL READ_SPEC_FROMFA(KSTEP,TRAJ_SPEC(MSTART))
+    ELSE
+      CALL READ_SPEC(CLFILE,traj_spec(mstart),kstep)
+    ENDIF
     IF(kstep == MSTART) THEN
       traj_spec_tmp0=traj_spec(kstep)
     ENDIF
@@ -684,7 +701,7 @@ IF (ltrajgp) THEN
      & PGP3A=ZGMV(:,:,ISTGMV:IENGMV,:))  
   ENDIF
 
-!This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
+  ! This seemingly unneccesary copy is because TRAJ_GMV etc. is real*4
   DO JKGLO=1,NGPTOT,NPROMA
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
@@ -702,7 +719,11 @@ IF (ltrajgp) THEN
   DEALLOCATE(ZGMV)
   DEALLOCATE(ZGMVS)
 ELSE
-  CALL READ_SPEC(CLFILE,TRAJ_SPEC(KSTEP),KSTEP)
+  IF (LARPEGEF_TRAJHR) THEN
+    CALL READ_SPEC_FROMFA(KSTEP,TRAJ_SPEC(KSTEP))
+  ELSE
+    CALL READ_SPEC(CLFILE,TRAJ_SPEC(KSTEP),KSTEP)
+  ENDIF
   IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJ_SPEC SPEC kstep=',kstep
 ENDIF
 IF (.NOT.LDLASTRAJ) MIOTRAJMAIN(KSTEP)=KSTEP

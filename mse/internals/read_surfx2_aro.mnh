@@ -42,7 +42,9 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,  &
-     NIU, NJU, NIB, NJB, NIE, NJE, NEXTI, NEXTJ, NGPTOTMX
+                             CMODE,                         &
+                             NIU, NJU, NIB, NJB, NIE, NJE,  &
+                             NEXTI, NEXTJ, NGPTOT, NOFFSET
 !
 !
 USE MODI_PACK_1D_1D
@@ -71,7 +73,7 @@ INTEGER           :: JP, JI, JJ          ! loop index
 
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 REAL, DIMENSION(:,:),   ALLOCATABLE :: ZWORKALD_FULL! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
 
 !-------------------------------------------------------------------------------
 !
@@ -119,16 +121,17 @@ CALL FMREAD(CFILE,HREC,COUT,ILEN,ZWORK(:,:,:),IGRID,ILENCH,HCOMMENT,KRESP)
        END DO
     END DO
 !decoupage par proc
-!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-    ALLOCATE(ZGPTOTMX(NGPTOTMX))
+    ALLOCATE(ZGPTOT(NGPTOT))
 !
     DO JP=1,SIZE(PFIELD,2)
-    ZGPTOTMX=0.
+    ZGPTOT=0.
        print*,'boucle sur JP=', JP
-       CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL(:,JP),ZGPTOTMX)
+       CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL(:,JP),NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
+!       CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL(:,JP),ZGPTOT)
 !mask du tableau de taille FULL en fonction du type de surface
-       CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD(:,JP))
+       CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD(:,JP))
 !
        print*,'MAXVAL(PFIELD)=',MAXVAL(PFIELD(:,JP))
        print*,'MINVAL(PFIELD)=',MINVAL(PFIELD(:,JP))
@@ -136,7 +139,7 @@ CALL FMREAD(CFILE,HREC,COUT,ILEN,ZWORK(:,:,:),IGRID,ILENCH,HCOMMENT,KRESP)
     END DO
 !
  DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOTMX)
+ DEALLOCATE(ZGPTOT)
  END IF
 !
 ELSE

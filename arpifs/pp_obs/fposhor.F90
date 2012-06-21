@@ -1,29 +1,4 @@
-SUBROUTINE FPOSHOR(KDGSA,KDGEN,PBUF1,KAFPB,KSTALAT,CDCONF)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,&
- & NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NPROMA  
-USE YOMSC2   , ONLY : NFPWIDE
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND
-USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
- & MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4   ,&
- & MWIC  
-USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO
-USE YOMFPC   , ONLY : NFPCLI   ,NFPINDYN ,NFPINPHY
-USE YOMMP    , ONLY : NFPEXT   ,NFRSTLOFF
-USE YOMPHY   , ONLY : LMPHYS
-USE YOEPHY   , ONLY : LEPHYS
-USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPG   , ONLY : LFPOSHOR ,LFPOSBUF
-USE YOMAFPB  , ONLY : AFPBUF   ,NSTAAFPB
-USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMWFPB  , ONLY : WFPBUF   ,NSTAWFPB
-USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
-USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
-
-#ifdef DOC
+SUBROUTINE FPOSHOR(PBUF1,CDCONF)
 
 !**** *FPOSHOR*  - HORIZONTAL POST-PROCESSING
 
@@ -43,13 +18,11 @@ USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 !     All dummy arguments are input ones.
 
 !     PBUF1  : buffer 1 which contain the fields to interpolate
-!     KAFPB  : horizontal dimension of a field in the buffer
-!     KSTALAT: start adress of each latitude in rows
 !     CDCONF : configuration of work
-!              A <=> horizontal interpolations of vertically interpolated fields
-!              P <=> horizontal interpolations of surface physical fields & fluxes
-!              I <=> horizontal interpolations of model fields
-!              G <=> horizontal interpolations of auxilary surface gridpoint fields
+!              A : vertically interpolated fields
+!              P : surface physical fields & fluxes
+!              I : model fields
+!              G : auxilary surface gridpoint fields
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -86,7 +59,7 @@ USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 !          - removal of LRPOLE in YOMCT0, LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of NDGLG, LRPOLE, LLPOLE in 'CALL FPSCAW'.
 !        Modified : 98-08-28 R. El Khatib (adiabatic pp.)
-!        Modified : 98-09-04 R. El Khatib (modernised handling of interpolations)
+!        R. El Khatib : 98-09-04 modernised handling of interpolations
 !        Modified : 98-09-26 G. Radnoti   (saving aux fields to buffe/workfile)
 !        R. El Khatib : 98-10-07 Replace NFPROF by NFPSTART
 !        D. Giard : 99-07-26 new management of bilinear interpolations
@@ -94,7 +67,7 @@ USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 !             - debugging bilinear interpolation
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
-!        R. El Khatib : 00-07-28 Specific configuration 'G' for auxcilary fields
+!        R. El Khatib : 00-07-28 Specific configuration 'G' for auxilary fields
 !        R. El Khatib : 00-07-28 Vertical part moved in "lagged" part
 !        R. El Khatib : 00-08-18 derived types
 !        R. El Khatib : 01-08-07 Pruning options
@@ -102,31 +75,30 @@ USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND
+USE YOMWFPDS , ONLY : NFPWIDE
+USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO
+USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY
+USE YOMMP    , ONLY : NAFPB1
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMFPG   , ONLY : LFPOSHOR
+USE YOMAFPB  , ONLY : AFPBUF   ,NSTAAFPB
+USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
+USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
+USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 
 IMPLICIT NONE
 
-!     DUMMY (INPUT):
-!     * configuration:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KAFPB 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF1(KAFPB*NFPBFIN) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTALAT(KDGSA:KDGEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF1(NAFPB1*NFPBFIN) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-!     * scalar integers:
-!     * control variables used only if LMESSP=.F.
-!     * buffers to be interpolated:
-!     * weights and indexes:
-REAL(KIND=JPRB) :: ZWFP   (NFPROMA,NWFPOS+1)
-INTEGER(KIND=JPIM) :: IBOX (NFPROMA)
-INTEGER(KIND=JPIM) :: ILA  (NFPROMA)
-INTEGER(KIND=JPIM) :: ILON (NFPROMA)
-INTEGER(KIND=JPIM) :: ILOS (NFPROMA)
-INTEGER(KIND=JPIM) :: ILONN(NFPROMA)
-INTEGER(KIND=JPIM) :: ILOSS(NFPROMA)
-INTEGER(KIND=JPIM) :: ICLAC(NFPROMA)
+
 !     * output climatology and geometry:
 REAL(KIND=JPRB) :: ZRFP   (NFPROMA,NRFPOS)
 REAL(KIND=JPRB) :: ZNORDM(NFPROMA),ZNORDL(NFPROMA),Z1SGM2(NFPROMA)
@@ -143,21 +115,14 @@ INTEGER(KIND=JPIM) :: IL1(NFPROMA,NFPWIDE+1)
 !     LLINT=.T. if the field is to be interpolated
 !     IHINTS : number of times a field has been computed
 
-!     IFPWIDEP : kind of interpolation for physical fields
-!     IFPWIDE  : kind of interpolation for dynamical fields
-!     IWLSM    : pointer for land-sea mask weights
-!     IWSTDP   : pointer for standart weights for physical fields
-!     IWSTD    : pointer for standart weights for dynamical fields
-
 LOGICAL :: LLCLI(NFPBFOUT), LLNIL(NFPBFOUT), LLINT(NFPBFOUT)
 INTEGER(KIND=JPIM) :: IHINTS(NFPBFOUT)
 
-INTEGER(KIND=JPIM) :: IDIM1N, IDIM1X, IDIM2N, IDIM2X, IEND, IFPWIDEP, IWSTDP,  &
- & IFLDSIZB, IST, IWLSM, IWSTD, IFPWIDE, JBLOC, JFLD, JFP, IERR  
+INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFLD, JFP, IERR  
 
 LOGICAL :: LLAUX    ! auxilary row at disposal
 LOGICAL :: LLSUBROW ! At least one subrow exist => computation starts
-LOGICAL :: LLINTER  ! .TRUE. if actual horizontal interpolation on physical fields
+LOGICAL :: LLINTER  ! .TRUE. if actual interpolation on physical fields
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -180,119 +145,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FPOSHOR',0,ZHOOK_HANDLE)
 LLSUBROW=NFPBLOCS >= 1
-
-IF (LLSUBROW) THEN
-
-!       Size of a field in input buffers
-  IFLDSIZB=KAFPB
-
-  IDIM1N=1-NDLON
-  IDIM1X=NDLON+NDLON
-  IDIM2N=NDGSAL-NFPWIDE
-  IDIM2X=NDGENL+NFPWIDE
-
-!       Adiabatic/diabatic and quadratic/bilinear aspects 
-  IF (LFPOSBUF) THEN
-    IF ((LMPHYS.OR.LEPHYS).AND.LFPOSHOR) THEN
-      IF (NFPINPHY == 4 .OR. NFPINPHY == 0) THEN
-        IWSTDP=MWSTD4
-        IWLSM=MWLSM4
-        IFPWIDEP=1
-      ELSE
-        IWSTDP=MWSTD
-        IWLSM=MWLSM
-        IFPWIDEP=3
-      ENDIF
-    ELSE
-      IF (NFPINPHY == 4 .OR. NFPINPHY == 0) THEN
-        IWSTDP=MWSTD4
-        IWLSM=MWSTD4
-        IFPWIDEP=1
-      ELSE
-        IWSTDP=MWSTD
-        IWLSM=MWSTD
-        IFPWIDEP=3
-      ENDIF
-    ENDIF
-    IF (NFPINDYN == 4 .OR. NFPINDYN == 0) THEN
-      IWSTD=MWSTD4
-      IFPWIDE=1
-    ELSE
-      IWSTD=MWSTD
-      IFPWIDE=3
-    ENDIF
-  ELSE
-    IWSTD=1
-    IWLSM=1
-    IWSTDP=1
-    IFPWIDEP=NFPWIDE
-    IFPWIDE=NFPWIDE
-  ENDIF
-  IF (IFPWIDEP > NFPWIDE) THEN
-    CALL ABOR1('FPOSHOR INTERNAL ERROR : IFPWIDEP > NFPWIDE')
-  ENDIF
-  IF (IFPWIDE > NFPWIDE) THEN
-    CALL ABOR1('FPOSHOR INTERNAL ERROR : IFPWIDE > NFPWIDE')
-  ENDIF
-
-  LLAUX = CDCONF=='P' .AND. NFPVT0 > 0
-
-ENDIF
+LLAUX = CDCONF=='P' .AND. NFPVT0 > 0
 
 !     ------------------------------------------------------------------
 
-!*       2. LOOP ON SUBROWS OF EACH PP. PACKET
-!           ----------------------------------
+! 2. Loop on NFPROMA-sized blocks
+!    ----------------------------
 
 CALL GSTATS(1911,0)
 DO JBLOC=1,NFPBLOCS
 
   IST =NFPSTART(JBLOC)
   IEND=NFPEND(JBLOC)
-
-!        2.1 READ WEIGHTS AND INDEXES 
-
-  IF (NWFPOS > 0) THEN
-
-    CALL SC2RDGFP(NFPROMA,NWFPOS,WFPBUF,NSTAWFPB(JBLOC),IST,IEND,ZWFP)
-
-    IF (MILA > 0) THEN
-      DO JFP=IST,IEND
-        ILA(JFP)=INT(ZWFP(JFP,MILA))
-      ENDDO
-    ENDIF
-    IF (MILON > 0) THEN
-      DO JFP=IST,IEND
-        ILON (JFP)=INT(ZWFP(JFP,MILON))
-      ENDDO
-    ENDIF
-    IF (MILOS > 0) THEN
-      DO JFP=IST,IEND
-        ILOS (JFP)=INT(ZWFP(JFP,MILOS))
-      ENDDO
-    ENDIF
-    IF (MILONN > 0) THEN
-      DO JFP=IST,IEND
-        ILONN(JFP)=INT(ZWFP(JFP,MILONN))
-      ENDDO
-    ENDIF
-    IF (MILOSS > 0) THEN
-      DO JFP=IST,IEND
-        ILOSS(JFP)=INT(ZWFP(JFP,MILOSS))
-      ENDDO
-    ENDIF
-    IF (MBOX > 0) THEN
-      DO JFP=IST,IEND
-        IBOX(JFP)=INT(ZWFP(JFP,MBOX))
-      ENDDO
-    ENDIF
-
-    IF (MWIC > 0) THEN
-      DO JFP=IST,IEND
-        ICLAC(JFP)=INT(ZWFP(JFP,MWIC))
-      ENDDO
-    ENDIF
-  ENDIF
 
 !        2.2 READ OUTPUT GEOMETRY AND CLIMATOLOGY
 
@@ -324,17 +188,15 @@ DO JBLOC=1,NFPBLOCS
 
 !        2.3.2 INTERPOLATIONS FOR FIELDS OF FPBUF1.
 
-  CALL FPSCAW(NFRSTLOFF,NPROMA,NFPROMA,IST,IEND,KDGSA,KDGEN,IDIM1N,IDIM1X, &
-   & IDIM2N,IDIM2X,NDLUNG,NDLUXG,NDGUNG,NDGUXG,NFPBFIN,KSTALAT,NFPEXT, &
-   & NFPWIDE,1,ILONN,ILON,ILOS,ILOSS,ILA,IL1,JBLOC)  
+  CALL FPSCAW(NFPROMA,IST,IEND,IL1,JBLOC)  
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
     IF (LFPOSHOR) THEN
 
 !     Interpolate fields :  
-      CALL FPINTDYN(NFPBFOUT,KAFPB,IST,IEND,ZROW,ZWFP(1,IWSTD),PBUF1,IL1, &
-       & NFPROMA,NFPBFIN,IFLDSIZB,IBOX,IFPWIDE)  
+      CALL FPINTDYN(NFPBFOUT,IST,IEND,ZROW,PBUF1,IL1, &
+       & NFPROMA,NFPBFIN,JBLOC)
 
 !     Corrections afer interpolations : 
       CALL FPCORDYN(NFPBFOUT,IST,IEND,ZROW,NFPROMA)
@@ -347,8 +209,8 @@ DO JBLOC=1,NFPBLOCS
 !     Sampling on all fields : 
       LLCLI(:)=.FALSE.
       LLINT(:)=.FALSE.
-      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA,IFLDSIZB,KAFPB,NFPBFIN,PBUF1, &
-       & ZROW,ZWFP(1,IWSTD),IL1,IFPWIDE,LLCLI,LLINT)  
+      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA,NFPBFIN,PBUF1,ZROW,IL1,LLCLI,&
+       & LLINT,JBLOC)
 
     ENDIF
 
@@ -378,18 +240,17 @@ DO JBLOC=1,NFPBLOCS
       LLINTER=NFPINPHY > 0
       CALL FPNILPHY(NFPBFOUT,IST,IEND,ZROW,NFPROMA,LLNIL,ZAUX,NFPVT0,LLINTER)
 !     Interpolate fields :  
-      CALL FPINTPHY(NFPBFOUT,KAFPB,IST,IEND,ZROW,ZWFP(1,IWSTDP), &
-       & ZWFP(1,IWLSM),PBUF1,IL1,NFPROMA,NFPBFIN,IFLDSIZB,IFPWIDEP,LLCLI, &
-       & LLNIL,LLINT)  
+      CALL FPINTPHY(NFPBFOUT,IST,IEND,ZROW,PBUF1,IL1,NFPROMA,NFPBFIN,LLCLI,&
+       & LLNIL,LLINT,JBLOC)
     ELSE
 !     Sampling : 
-      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA,IFLDSIZB,KAFPB,NFPBFIN,PBUF1, &
-       & ZROW,ZWFP(1,IWSTDP),IL1,IFPWIDEP,LLCLI,LLINT)  
+      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA,NFPBFIN,PBUF1,ZROW,IL1,LLCLI,&
+       & LLINT,JBLOC)
     ENDIF
 
 !   Corrections after interpolations or climatology usage : 
     IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-      CALL FPCORPHY(IST,IEND,NFPROMA,NFPBFOUT,ZROW,NFPVT0,ZAUX,ICLAC,NRFPOS, &
+      CALL FPCORPHY(JBLOC,IST,IEND,NFPROMA,NFPBFOUT,ZROW,NFPVT0,ZAUX,NRFPOS,&
        & ZRFP,LLAUX)  
     ENDIF
 
@@ -423,7 +284,7 @@ DO JBLOC=1,NFPBLOCS
 ENDDO
 CALL GSTATS(1911,1)
 
-!     ------------------------------------------------------------------
+!-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPOSHOR',1,ZHOOK_HANDLE)
 END SUBROUTINE FPOSHOR

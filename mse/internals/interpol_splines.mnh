@@ -111,6 +111,7 @@ INTEGER               :: IINTER                     ! inverse ratio of the inter
 !                                                   ! 2 subdomains over one of the subdomain
 REAL, DIMENSION(2,2)  :: ZG                         ! matrix of correspondance between
 !                                                   ! x and y units
+REAL                  :: ZP
 !
 REAL,    DIMENSION(:,:,:), ALLOCATABLE :: ZC        ! coefficients of the spline
 REAL,    DIMENSION(IDATAMAX+3*IMMAX)   :: ZWE       ! work array
@@ -261,7 +262,9 @@ IF (GSPLINES) THEN
 !            -----------------------------
 !
 !
-      CALL SPLB2C(IDATA,ZXDATA,ZG,ZDATA,0,0,0,IORDER,IM,IOPT,ISDI,ISDJ,IINTER,ZXDOM, &
+      ZP = 0.
+!
+      CALL SPLB2C(IDATA,ZXDATA,ZG,ZDATA,0,0.,ZP,IORDER,IM,IOPT,ISDI,ISDJ,IINTER,ZXDOM, &
                   ZC,KREP,IW,W)
 !
       IOPT=1

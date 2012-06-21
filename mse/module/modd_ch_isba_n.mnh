@@ -44,6 +44,10 @@ TYPE CH_ISBA_t
                                                             ! index of the HSV/CSV array
   INTEGER    :: NBEQ                                        ! number of chemical species
                                                             ! in the surface scheme
+  INTEGER    :: NSV_DSTBEG, NSV_DSTEND                      ! index of first and last dust
+!                                                           ! related scalar variable
+  INTEGER    :: NDSTEQ                                      ! number of dust related species
+!                                                           ! in scalar variables list
   CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES      ! NAME OF CHEMICAL SPECIES
                                                             ! (FOR DIAG ONLY)
 
@@ -61,6 +65,8 @@ LOGICAL, POINTER :: LCH_BIO_FLUX=>NULL()
 CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV=>NULL()
 INTEGER, POINTER :: NSV_CHSBEG=>NULL(), NSV_CHSEND=>NULL()
 INTEGER, POINTER :: NBEQ=>NULL()
+INTEGER, POINTER :: NSV_DSTBEG=>NULL(), NSV_DSTEND=>NULL()
+INTEGER, POINTER :: NDSTEQ=>NULL()
 CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES=>NULL()
 
 CONTAINS
@@ -86,6 +92,9 @@ CSV=>CH_ISBA_MODEL(KTO)%CSV
 NSV_CHSBEG=>CH_ISBA_MODEL(KTO)%NSV_CHSBEG
 NSV_CHSEND=>CH_ISBA_MODEL(KTO)%NSV_CHSEND
 NBEQ=>CH_ISBA_MODEL(KTO)%NBEQ
+NSV_DSTBEG=>CH_ISBA_MODEL(KTO)%NSV_DSTBEG
+NSV_DSTEND=>CH_ISBA_MODEL(KTO)%NSV_DSTEND
+NDSTEQ=>CH_ISBA_MODEL(KTO)%NDSTEQ
 CCH_NAMES=>CH_ISBA_MODEL(KTO)%CCH_NAMES
 
 END SUBROUTINE CH_ISBA_GOTO_MODEL

@@ -3,6 +3,15 @@ SUBROUTINE GPSZEN_DELAY(KDLEN,KLEN,KDCOUNT,KCOUNT,&
  &                      POROGOB,PRESOB,&
  &                      KDPP,PZEN_DELAY)
 
+! Observation operator to calculate Atmospheric Path Delay
+!
+! INPUT: KDLEN,KLEN,KDCOUNT,KCOUNT,KDPP
+!        PRESH5,PGEOH5,PTF5,PQF5,POROGOB,PRESOB
+! OUTPUT: PZEN_DELAY
+!
+!  xx/xx/2004  S.B. Healy      Original code
+
+
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -32,7 +41,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAY',0,ZHOOK_HANDLE)
 
-! 1. intialise the varibles 
+! 1. intialise the variables 
 ! ratio of water-vapour mass/dry-air mass
 			
 ZEPSILON = RMV/RMD

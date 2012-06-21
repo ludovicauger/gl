@@ -3,7 +3,7 @@ SUBROUTINE LANHSIB( &
  & KSTART,KPROF,&
  & PBT,PBDT,PXIDT,PESGP,&
  & PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0,PSDIV0,&
- & PD3Y0,& 
+ & PNHXT0,& 
  ! --- OUTPUT -----------------------------------------------------------------
  & PUSI  ,PVSI  ,PTSI  ,PVWVSI, PSPDSI, PSPSI,&
  ! --- INPUT-TEST -------------------------------------------------------------
@@ -44,7 +44,7 @@ SUBROUTINE LANHSIB( &
 !          PSPDS0   - semi-implicit term at time t for "P-hat" equation.
 !          PLPD0    - semi-implicit term at time t for "d-hat" equation.
 !          PSDIV0   - semi-implicit term at time t for "ln(pi_s)" equation.
-!          PD3Y0    - "Xterm" on layers at t.
+!          PNHXT0   - "Xterm" on layers at t.
 !          P[X]SI   - Part of the t semi-implicit term evaluated
 !                     at the final point 
 
@@ -100,7 +100,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSI(NPROMA,NFLEVG) 
@@ -191,7 +191,7 @@ IF( NVDVAR == 4 )THEN
 
   DO JLEV=1,NFLEVG
     DO JROF = KSTART,KPROF
-      PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PD3Y0(JROF,JLEV)
+      PVWVSI(JROF,JLEV)=PVWVSI(JROF,JLEV)+PESGP*PNHXT0(JROF,JLEV)
     ENDDO
   ENDDO
 

@@ -24,7 +24,7 @@
 !  - 3 -  Traitements
 !         -----------
  
-      CALL OULAN_TRAITEMENTS
+      CALL OULAN_EXTRACT
 
 !-------------------------------------------------------------------
 

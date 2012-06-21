@@ -1,34 +1,5 @@
 SUBROUTINE WRSPECA
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NTRJSH   ,NULOUT   ,NSCRTCH
-USE YOMOP    , ONLY : CNMCA
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
- & NSEFRE   ,NF3D  
-USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
-USE YOMCT0   , ONLY : NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,NCONF    ,&
- & NPRTRW  
-USE YOMDYN   , ONLY : SIDELP
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTROUT  ,NPTRLL   ,NBSETLEV ,&
- & NBSETSP  ,MYSETW   ,MYLEVS  
-USE YOMMPG   , ONLY : NPOSSP
-USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
- & YFASP    ,YFAUGEO  ,YFAVGEO  ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5
-USE YOMVAR   , ONLY : LTWGRA
-USE YOMSENS  , ONLY : LGRVOL
-USE YOMGEM   , ONLY : NGPTOT   ,VP00
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
- & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
- & SPVB  
-USE YOMAFN   , ONLY : TFP_FIS
-USE YOMMCUF  , ONLY : NCUFNR   ,RMCUFFP
-
-#ifdef DOC
-
 !**** *WRSPECA*  - Write the spectral fields to FA (Arpege or Aladin)
 
 !     Purpose.
@@ -86,8 +57,37 @@ USE YOMMCUF  , ONLY : NCUFNR   ,RMCUFFP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Termonia: 03-09-01 writing RMCUFFP
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      Y. Bouteloup : 05-10-18 YCVGQ not write even it is spectral
+
 !     ----------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NTRJSH   ,NULOUT   ,NSCRTCH
+USE YOMOP    , ONLY : CNMCA
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
+ & NSEFRE   ,NF3D  
+USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
+USE YOMCT0   , ONLY : NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,NCONF    ,&
+ & NPRTRW  
+USE YOMDYN   , ONLY : SIDELP
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTROUT  ,NPTRLL   ,NBSETLEV ,&
+ & NBSETSP  ,MYSETW   ,MYLEVS  
+USE YOMMPG   , ONLY : NPOSSP
+USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
+ & YFASP    ,YFAUGEO  ,YFAVGEO  ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
+ & YFAFSP5
+USE YOMVAR   , ONLY : LTWGRA
+USE YOMDYNA  , ONLY : NVDVAR, LGWADV
+USE YOMSENS  , ONLY : LGRVOL
+USE YOMGEM   , ONLY : NGPTOT   ,VP00
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YCVGQ
+USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
+ & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
+ & SPVB  
+USE YOMAFN   , ONLY : TFP_FIS
+USE YOMMCUF  , ONLY : NCUFNR   ,RMCUFFP
 
 IMPLICIT NONE
 
@@ -190,6 +190,14 @@ ENDIF
 IF (I3DINI == 0) THEN
   IFLDSPG = IFLDSPG + 1 + NF3D*NFLEVG + NCUFNR
 ENDIF
+! Take out the "X" part of divergence when set
+IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+  IFLDSPG = IFLDSPG - NFLEVG
+ENDIF
+! Take out YCVGQ when set spectral
+IF (YCVGQ%LSP) THEN
+   IFLDSPG = IFLDSPG - NFLEVG
+ENDIF   
 
 !*       2. WRITE TO FILE
 !           -------------
@@ -288,8 +296,10 @@ IF (IFLDSPG > 0) THEN
 !     Other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
-          CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
-          IPT=IPT+NFLEVG
+          IF (YGFLC(JGFL)%CNAME /= 'CVGQ            ') THEN
+             CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
+             IPT=IPT+NFLEVG
+          ENDIF   
         ENDIF
       ENDDO
     ENDIF

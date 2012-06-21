@@ -39,14 +39,15 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_LE_ISBA, XP_GFLUX_ISBA, XP_MELTADV,        &
                                 XP_IACAN,                                     &
                                 XP_CH, XP_CD, XP_CDN, XP_RI, XP_HU, XP_HUG,   &
-                                XP_PSN, XP_PSNG, XP_PSNV,                     &
+                                XP_PSN, XP_PSNG, XP_PSNV, XP_PSNV_A,          &
                                 XP_RN, XP_H, XP_LEG,                          &
                                 XP_LEGI, XP_LEV,                              &
                                 XP_LES, XP_LER, XP_LETR, XP_EVAP, XP_GFLUX,   &
                                 XP_RESTORE, XP_DRAIN, XP_RUNOFF, XP_MELT,     &
                                 XP_SNOWFREE_ALB, XP_Z0_WITH_SNOW, XP_Z0EFF,   &
                                 XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
-                                XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M, XP_HV
+                                XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M, XP_HV,  &
+                                XP_SNOWFREE_ALB_VEG
 !
 !
 IMPLICIT NONE
@@ -139,6 +140,10 @@ ALLOCATE(XP_MELTADV     (KSIZE))
 ALLOCATE(XP_SRSFC       (KSIZE))
 ALLOCATE(XP_RRSFC       (KSIZE))
 ALLOCATE(XP_SNOWFREE_ALB(KSIZE))
+IF(TSNOW%SCHEME=='EBA') THEN
+  ALLOCATE(XP_SNOWFREE_ALB_VEG(KSIZE))
+  ALLOCATE(XP_PSNV_A(KSIZE))
+ENDIF
 ALLOCATE(XP_Z0_WITH_SNOW(KSIZE))
 ALLOCATE(XP_Z0EFF       (KSIZE))
 IF (CPHOTO/='NON') THEN

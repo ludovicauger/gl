@@ -1,0 +1,13 @@
+!     ######spl
+MODULE MODI_INIT_OUTFN_SEA_n
+!###############################
+!
+INTERFACE
+!
+   SUBROUTINE INIT_OUTFN_SEA_n
+   !
+   END SUBROUTINE INIT_OUTFN_SEA_n
+!
+END INTERFACE
+!
+END MODULE MODI_INIT_OUTFN_SEA_n

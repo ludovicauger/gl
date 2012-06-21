@@ -1,0 +1,120 @@
+!!    ##############################
+SUBROUTINE AROINI_NSV0(LUSECHEM,LORILAM,LDUST,KGFL_EXT,&
+                      KSV_CHEMBEG, KSV_CHEMEND, KSV_DSTBEG, KSV_DSTEND, &
+                      KSV_AERBEG, KSV_AEREND)
+!!    ##############################
+
+! MesoNH-C modules 
+USE MODD_CH_M9 ,       ONLY : NEQ, CNAMES
+USE MODD_CH_M9_SCHEME, ONLY : I_NEQ=>NEQ, I_CNAMES=>CNAMES
+USE MODD_CH_AEROSOL,   ONLY : NSP,NCARB,NSOA,JPMODE,LVARSIGI,LVARSIGJ
+USE MODD_DUST,         ONLY : LVARSIG, JPMODE_DST
+USE MODI_CH_INIT_CCS
+
+!**** *SUINI_NSV * - Setting up the boundaries of the scalar vector GFL_EXT
+
+!     Purpose.
+!     --------
+!           Initialization of YOMNSV variables
+!**   Interface.
+!     ----------
+!        *CALL* *AROINI_NSV0*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+!           Common MODD_CH_M9
+!           Common MODD_CH_AEROSOL
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        
+
+!     Author.
+!     -------
+!        P. Tulet  *CNRM*
+
+!     Modifications.
+!     --------------
+
+IMPLICIT NONE
+
+LOGICAL,INTENT(IN):: LORILAM
+LOGICAL,INTENT(IN):: LDUST
+LOGICAL,INTENT(IN):: LUSECHEM
+INTEGER,INTENT(INOUT) ::KGFL_EXT 
+INTEGER,INTENT(INOUT) ::KSV_CHEMBEG
+INTEGER,INTENT(INOUT) ::KSV_CHEMEND
+INTEGER,INTENT(INOUT) ::KSV_DSTBEG
+INTEGER,INTENT(INOUT) ::KSV_DSTEND
+INTEGER,INTENT(INOUT) ::KSV_AERBEG
+INTEGER,INTENT(INOUT) ::KSV_AEREND
+
+INTEGER :: ISV, JN ! total number of scalar variables
+INTEGER :: I_NM6_AER ! number of M6 aerosol variables
+INTEGER :: I_NM6_DST ! number of M6 dust variables
+CHARACTER(LEN=10) :: CL_SCHEME
+
+ISV = 0
+
+IF (LUSECHEM) THEN
+
+ NEQ    = I_NEQ
+ CNAMES =>I_CNAMES
+ CALL CH_INIT_CCS(NEQ,6,6)
+
+ KSV_CHEMBEG = ISV+1
+ KSV_CHEMEND = ISV + NEQ
+ ISV = KSV_CHEMEND
+
+ CL_SCHEME = "NONE" ! definition of gaseous scheme
+  DO JN=1, SIZE(CNAMES)
+   IF (TRIM(CNAMES(JN)) .EQ. "ALKA") CL_SCHEME = "RELACS"
+   IF (TRIM(CNAMES(JN)) .EQ. "HC3")  CL_SCHEME = "RACM"
+   IF (TRIM(CNAMES(JN)) .EQ. "URG1") CL_SCHEME = "RELACS2"
+   IF (TRIM(CNAMES(JN)) .EQ. "UR21") CL_SCHEME = "CACM"
+  ENDDO
+END IF
+print*,' SCHEME =',CL_SCHEME
+print*,'NSV_CHEMBEG =',KSV_CHEMBEG
+print*,'NSV_CHEMEND =',KSV_CHEMEND
+
+IF ((LUSECHEM).AND.(LORILAM)) THEN
+
+ IF (CL_SCHEME == "RELACS2" .OR. CL_SCHEME == "CACM") THEN
+    NSOA = 10
+ ELSE
+    NSOA = 0 ! No SOA formation
+ END IF
+
+ I_NM6_AER = 0
+  IF (LVARSIGI) I_NM6_AER = 1
+  IF (LVARSIGJ) I_NM6_AER = I_NM6_AER + 1
+ KSV_AERBEG = ISV+1
+ KSV_AEREND = ISV+(NSP+NCARB+NSOA+1)*JPMODE + I_NM6_AER
+ ISV =  KSV_AEREND
+END IF
+print*,' LORILAM=',LORILAM
+print*,'NSV_AERBEG =',KSV_AERBEG
+print*,'NSV_AEREND =',KSV_AEREND
+
+IF (LDUST) THEN
+ I_NM6_DST = 0
+ IF (LVARSIG) I_NM6_DST = 1
+ KSV_DSTBEG = ISV+1
+ KSV_DSTEND = ISV+JPMODE_DST*(2+I_NM6_DST)
+ ISV = KSV_DSTEND 
+END IF
+
+KGFL_EXT = ISV
+
+print*,'aroini_nsv0: NGFL_EXT =',KGFL_EXT
+END SUBROUTINE AROINI_NSV0

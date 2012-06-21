@@ -172,7 +172,7 @@ ZPEW_B_COEF =  SQRT(PU**2+PV**2)
 !              ----------------------
 !
 CALL COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, 'E',                                              &
-               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &
+               0.001, KYEAR, KMONTH, KDAY, PTIME,                                          &
                KI, KSV, KSW,                                                               &
                PTSUN, PZENITH, PAZIM,                                                      &
                PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &

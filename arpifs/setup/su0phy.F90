@@ -17,9 +17,10 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LRAUTOEV ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN    ,&
  & LNEBNXR  ,LFPCOR   ,LNOIAS   ,CGMIXLEN ,LGLT     ,&
  & LNEWD    ,LRTPP    ,LRTDL    ,LDIFCONS ,LECT     ,&
- & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC
+ & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LNSMLIS
 USE YOMARPHY , ONLY : LARPHY    ,LMICRO   ,LTURB    ,&
- & LGROUND  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM 
+ & LGROUND  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM ,&
+ & LORILAM  ,LRDUST  
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -141,6 +142,8 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified by R. Brozkova : 2004-11 modifs for Xu-Randall cloud. scheme
 !        P. Marquet and F. Bouyssel : 2004-08-18 (Lopez) 
 !        G. Hello : 2005-04-25 Lground initialization (surfex and arome)
+!        Y. Seity : 2005-09-25 LRDUST, LORILAM and LUSECHEM initialisation
+!                 for AROME
 !     ------------------------------------------------------------------
 #endif
 
@@ -255,6 +258,7 @@ NOIR=0
 LPROCLD=.FALSE.
 LEVAPP=.TRUE.
 LCOLLEC=.TRUE.
+LNSMLIS=.FALSE.
 
 !AROME physics
 LARPHY=.FALSE.
@@ -265,6 +269,8 @@ LKFBCONV=.FALSE.
 LKFBD=.FALSE.
 LKFBS=.FALSE.
 LUSECHEM=.FALSE.
+LORILAM=.FALSE.
+LRDUST=.FALSE.
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -519,6 +525,9 @@ ELSE
       LUSECHEM=.FALSE.
       LKFBD=.FALSE.
       LKFBS=.FALSE.
+      LUSECHEM=.FALSE.
+      LORILAM=.FALSE.
+      LRDUST=.FALSE.
     ENDIF
   ENDIF
 ENDIF
@@ -671,6 +680,16 @@ IF(LGWADV .AND. (NDPSFI==1)) THEN
   WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
 ENDIF
 
+! * Use simplified physics with LARPHY=T?
+IF(LARPHY.AND.LSIMPH) THEN
+  ! * Simplified physics is not consistent with AROME physics
+  !   concerning most of the physical parameterizations.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LARPHY and LSIMPH cannot be both to T.'
+ENDIF
+
+
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SU0PHY: ABOR1 CALLED')
@@ -722,8 +741,8 @@ WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='('' MICROPHYSICS KEY '')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='(  '' LPROCLD = '',L5 &
- &,'' LEVAPP  = '',L5,'' LCOLLEC = '',L5)')&
- &LPROCLD,LEVAPP,LCOLLEC
+ &,'' LEVAPP  = '',L5,'' LCOLLEC = '',L5,'' LNSMLIS  = '',L5)')&
+ &LPROCLD,LEVAPP,LCOLLEC,LNSMLIS
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMSIMPHL '')')
 WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5 &
@@ -777,8 +796,9 @@ WRITE(UNIT=KULOUT,FMT='('' LARPHY = '',L5, &
  & '' LMICRO = '',L5,'' LTURB = '',L5, &
  & '' LGROUND = '',L5,'' LKFBCONV = '',L5,&
  & '' LKFBD = '',L5,'' LKFBS = '',L5,&
- & '' LUSECHEM = '',L5)')&
- & LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV,LKFBD,LKFBS,LUSECHEM
+ & '' LUSECHEM = '',L5,'' LORILAM = '',L5,'' LRDUST = '',L5)')&
+ & LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV,LKFBD,LKFBS,LUSECHEM,&
+ & LORILAM,LRDUST
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5, &

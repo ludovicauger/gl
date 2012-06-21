@@ -92,6 +92,11 @@ CALL WRITE_SURF_ATM_n('ASCII ','PGD')
 !*    3.     Close parallelized I/O
 !            ----------------------
 !
+WRITE(ILUOUT,*) ' '
+WRITE(ILUOUT,*) '    ----------------------'
+WRITE(ILUOUT,*) '    | PGD ENDS CORRECTLY |'
+WRITE(ILUOUT,*) '    ----------------------'
+!
 CLOSE(ILUOUT)
 !
 !-------------------------------------------------------------------------------

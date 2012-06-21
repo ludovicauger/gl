@@ -7,7 +7,8 @@ SUBROUTINE RECMWF (KST, KEND, KPROMA, KTDIA , KLEV,&
  & PEMTD , PEMTU , PTRSO,&
  & PTH   , PCTRSO, PCEMTR, PTRSOD,&
  & PLWFC, PLWFT, PSWFC, PSWFT, PSFSWDIR, PSFSWDIF,&
- & PFSDNN, PFSDNV)  
+ & PFSDNN, PFSDNV,&  
+ & PPIZA_DST,PCGA_DST,PTAUREL_DST)
 
 !**** *RECMWF* - METEO-FRANCE RADIATION INTERFACE TO ECMWF RADIATION SCHEME
 
@@ -43,6 +44,9 @@ SUBROUTINE RECMWF (KST, KEND, KPROMA, KTDIA , KLEV,&
 ! PSLM   : (KPROMA)             ; LAND-SEA MASK
 ! PT     : (KPROMA,KLEV)        ; FULL LEVEL TEMPERATURE
 ! PTS    : (KPROMA)             ; SURFACE TEMPERATURE
+! PPIZA_DST  : (KPROMA,KLEV,NSW); Single scattering albedo of dust 
+! PCGA_DST   : (KPROMA,KLEV,NSW); Assymetry factor for dust 
+! PTAUREL_DST: (KPROMA,KLEV,NSW); Optical depth of dust relative to at 550nm
 
 !     ==== OUTPUTS ===
 ! PEMTD (KPROMA,KLEV+1)         ; TOTAL DOWNWARD LONGWAVE EMISSIVITY
@@ -80,6 +84,7 @@ SUBROUTINE RECMWF (KST, KEND, KPROMA, KTDIA , KLEV,&
 !     Duplication of RFMR to use present (cy25) ECMWF radiation scheme : Y. Bouteloup 09-2003
 !     Use of 6 aerosols & introduce NSW : F. Bouyssel 09-2004
 !     04-11-18 : 4 New arguments for AROME : Y. Seity 
+!     2005-10-10 Y. Seity : 3 optional arguments for dust optical properties 
 
 !-----------------------------------------------------------------------
 
@@ -125,6 +130,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLWP(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PPIZA_DST(KPROMA,KLEV,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PCGA_DST(KPROMA,KLEV,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PTAUREL_DST(KPROMA,KLEV,NSW)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTD(KPROMA,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMTU(KPROMA,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRSO(KPROMA,KLEV+1) 
@@ -274,21 +282,39 @@ ENDDO
 
 
 !*         4.1     CALL TO ACTUAL RADIATION SCHEME
+IF(.NOT.PRESENT(PPIZA_DST))THEN
 
-CALL RADLSW (&
-! & IBEG  , IEND   , KPROMA  , KTDIA , KLEV   , KMODE , NAER,&
- & IBEG  , IEND   , KPROMA  , KLEV  , KMODE , NAER,&
- & ZRII0,&
- & ZRAER , PALBD  , PALBP   , PAPRS , ZRPR,&
- & ZCCNL , ZCCNO,&
- & PCCO2 , ZRCLC  , PDP     , PEMIS , ZEMIW  ,PSLM   , ZRMU0 , ZPQO3,&
- & ZQ    , ZQIWP  , ZQLWP   , ZQS   , ZQRAIN ,ZQRAINT,&
- & PTH   , ZRTI   , PTS     , ZNBAS , ZNTOP,&
- ! FLUX OUTPUTS
- ! ------------
- & ZEMIT , ZFCT   , ZFLT    , ZFCS    , ZFLS,&
- & ZFRSOD, ZSUDU  , ZPARF   , ZUVDF   , PSFSWDIR,&
- & PSFSWDIF,PFSDNN,PFSDNV)  
+  CALL RADLSW (&
+  ! & IBEG  , IEND   , KPROMA  , KTDIA , KLEV   , KMODE , NAER,&
+   & IBEG  , IEND   , KPROMA  , KLEV  , KMODE , NAER,&
+   & ZRII0,&
+   & ZRAER , PALBD  , PALBP   , PAPRS , ZRPR,&
+   & ZCCNL , ZCCNO,&
+   & PCCO2 , ZRCLC  , PDP     , PEMIS , ZEMIW  ,PSLM   , ZRMU0 , ZPQO3,&
+   & ZQ    , ZQIWP  , ZQLWP   , ZQS   , ZQRAIN ,ZQRAINT,&
+   & PTH   , ZRTI   , PTS     , ZNBAS , ZNTOP,&
+   ! FLUX OUTPUTS
+   ! ------------
+   & ZEMIT , ZFCT   , ZFLT    , ZFCS    , ZFLS,&
+   & ZFRSOD, ZSUDU  , ZPARF   , ZUVDF   , PSFSWDIR,&
+   & PSFSWDIF,PFSDNN,PFSDNV)  
+ELSE
+  CALL RADLSW (&
+  ! & IBEG  , IEND   , KPROMA  , KTDIA , KLEV   , KMODE , NAER,&
+   & IBEG  , IEND   , KPROMA  , KLEV  , KMODE , NAER,&
+   & ZRII0,&
+   & ZRAER , PALBD  , PALBP   , PAPRS , ZRPR,&
+   & ZCCNL , ZCCNO,&
+   & PCCO2 , ZRCLC  , PDP     , PEMIS , ZEMIW  ,PSLM   , ZRMU0 , ZPQO3,&
+   & ZQ    , ZQIWP  , ZQLWP   , ZQS   , ZQRAIN ,ZQRAINT,&
+   & PTH   , ZRTI   , PTS     , ZNBAS , ZNTOP,&
+   ! FLUX OUTPUTS
+   ! ------------
+   & ZEMIT , ZFCT   , ZFLT    , ZFCS    , ZFLS,&
+   & ZFRSOD, ZSUDU  , ZPARF   , ZUVDF   , PSFSWDIR,&
+   & PSFSWDIF,PFSDNN,PFSDNV   ,&  
+   & PPIZA_DST=PPIZA_DST,PCGA_DST=PCGA_DST,PTAUREL_DST=PTAUREL_DST)
+ENDIF
 
 !*         4.2     TRANSFORM FLUXES TO MODEL HISTORICAL VARIABLES
 

@@ -16,8 +16,10 @@ MODULE TYPE_FPDSPHYS
 !                  2=horizontal derivative on vector quantity
 !     - %CLPAIR : keyworkd for a pair of vector components or for a pair of
 !                 any fields which cannot be computed independantly
-!     - %LLLSM   : whether its horizontal interpolation should use the land-sea
-!                  mask (T) or not (F)
+!     - %IMASK   : mask used for horizontal :
+!                  0 = no mask
+!                  1 = land-sea mask
+!                  2 = sea mask
 !     - %LLMON   : whether its horizontal interpolation should be monotonic (T)
 !                  or not (F)
 !     - %IANO    : Indicator for the kind of field to interpolate
@@ -51,6 +53,7 @@ MODULE TYPE_FPDSPHYS
 ! -------------
 ! Original : 2003-02-25
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       R. El Khatib   09-May-2003 LLLSM replaced by IMASK
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +72,7 @@ INTEGER(KIND=JPIM) :: INTER
 INTEGER(KIND=JPIM) :: IORDR
 INTEGER(KIND=JPIM) :: IANO
 INTEGER(KIND=JPIM) :: ICOD
-LOGICAL   :: LLLSM
+INTEGER(KIND=JPIM) :: IMASK
 LOGICAL   :: LLMON
 LOGICAL   :: LLSRF
 CHARACTER(LEN=16) :: CLNAME
@@ -81,7 +84,7 @@ CONTAINS
 !-----------------------------------------------------------------------------
 
 TYPE(FPDSPHY) &
- & FUNCTION GFP_SU(KGRIB,KBITS,KNTER,KORDR,KANO,LDLSM,LDMON,LDSRF,CDNAME, &
+ & FUNCTION GFP_SU(KGRIB,KBITS,KNTER,KORDR,KANO,KMASK,LDMON,LDSRF,CDNAME, &
  & CDPAIR)  
 
 ! Purpose :
@@ -93,7 +96,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KBITS
 INTEGER(KIND=JPIM), INTENT(IN) :: KNTER
 INTEGER(KIND=JPIM), INTENT(IN) :: KORDR
 INTEGER(KIND=JPIM), INTENT(IN) :: KANO
-LOGICAL,   INTENT(IN) :: LDLSM
+INTEGER(KIND=JPIM), INTENT(IN) :: KMASK
 LOGICAL,   INTENT(IN) :: LDMON
 LOGICAL,   INTENT(IN) :: LDSRF
 CHARACTER(LEN=*), INTENT(IN) :: CDNAME
@@ -106,7 +109,7 @@ GFP_SU%IBITS=KBITS
 GFP_SU%INTER=KNTER
 GFP_SU%IORDR=KORDR
 GFP_SU%IANO =KANO
-GFP_SU%LLLSM=LDLSM
+GFP_SU%IMASK=KMASK
 GFP_SU%LLMON=LDMON
 GFP_SU%LLSRF=LDSRF
 GFP_SU%CLNAME=CDNAME

@@ -29,6 +29,7 @@
 !!      F.solmon    01/06/00 adaptation for patch approach + 
 !!                           1D for surface fields of ISBA
 !!      V. Masson   01/2004  surface externalization
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!----------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -81,6 +82,14 @@ REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_F2I     ! critical normilized soil 
 !                                                    ! content for stress parameterisation
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_DMAX    ! maximum air saturation deficit
 !                                                    ! tolerate by vegetation       (kg/kg)
+!
+REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_GMES_ST   ! mesophyll conductance (m s-1)
+REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_BSLAI_ST  ! ratio d(biomass)/d(lai)
+REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_SEFOLD_ST ! e-folding time for senescence (days)
+REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_GC_ST     ! cuticular conductance (m/s)
+REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_DMAX_ST   ! maximum air saturation deficit
+!                                                      ! tolerate by vegetation       (kg/kg)
+!
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_STRESS  !  defensive/offensive strategy (1/0)
 !
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_CE_NITRO!  leaf aera ratio sensitivity 

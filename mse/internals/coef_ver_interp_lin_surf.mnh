@@ -110,8 +110,12 @@ DO JK2=1,SIZE(PZ2,2)
 !              ---------------------------------
 !
   DO JI=1,SIZE(PZ1,1)
-    PCOEFLIN(JI,JK2)=(PZ2(JI,JK2)-PZ1(JI,ILEVEL(JI)+1))              &
-                    /(PZ1(JI,ILEVEL(JI))-PZ1(JI,ILEVEL(JI)+1)) 
+    IF (PZ1(JI,ILEVEL(JI))==PZ1(JI,ILEVEL(JI)+1)) THEN
+      PCOEFLIN(JI,JK2)= 0.
+    ELSE
+      PCOEFLIN(JI,JK2)=(PZ2(JI,JK2)-PZ1(JI,ILEVEL(JI)+1))              &
+                      /(PZ1(JI,ILEVEL(JI))-PZ1(JI,ILEVEL(JI)+1)) 
+    END IF
     IF (IUNDER(JI) < 1 )           PCOEFLIN(JI,JK2)=1.                       ! no extrapolation
     IF (ILEVEL(JI)==SIZE(PZ1,2)-1) PCOEFLIN(JI,JK2)=MAX(PCOEFLIN(JI,JK2),0.) ! no extrapolation
   ENDDO

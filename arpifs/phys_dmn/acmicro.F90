@@ -2,7 +2,7 @@
 SUBROUTINE ACMICRO( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT -
- & PNEBST, PT  , PQC   , &
+ & PNEBST, PT  , PQC   , PVETAF , PTS , PNEIJ , PITM,&
  ! - OUTPUT -
  & PAUTOL, PAUTOI )
 
@@ -43,6 +43,20 @@ SUBROUTINE ACMICRO( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 ! PQC        : CONTENU EN CONDENSAT NUAGEUX (LIQUIDE + SOLIDE).
 !            : CLOUD WATER (LIQUID + SOLID).
 
+! - 1D (1:KLEV) .
+                                                                                
+! PVETAF     : COORDONNEE VERTICALE ETA.
+!            : VERTICAL COORDINATE ETA.
+                                                                                
+! - 1D (1:KLON) .
+                                                                                
+! PTS        : TEMPERATURE DE SURFACE.
+!            : SURFACE TEMPERATURE.
+! PNEIJ      : PROPORTION DE LA MAILLE RECOUVERTE DE NEIGE.
+!            : SNOW FRACTION.
+! PITM       : INDICE TERRE/MER.
+!            : LAND/SEA MASK.
+                                                                                
 ! -   ARGUMENTS EN SORTIE.
 !     ---------------------------
 
@@ -67,6 +81,9 @@ SUBROUTINE ACMICRO( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !                            the old RAUTEFS valid for ice->snow
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2004-10, F. Bouyssel : Cleaning
+!      2005-05, F. Bouyssel : More tunings in autoconvertion thresholds
+!      2005-07, F. Bouyssel : Modification of ice autoconvertion thresholds
+!                             over snow and sea ice (RQICRSN)
 
 !-----------------------------------------------------------------------
 
@@ -74,7 +91,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY    , ONLY : LNEIGE
-USE YOMPHY0   , ONLY : RDTFAC,RAUTEFR,RAUTEFS,RAUTSBET,RQLCR,RQICRMAX,RQICRMIN
+USE YOMPHY0   , ONLY : RDTFAC,RAUTEFR,RAUTEFS,RAUTSBET,RQLCR,&
+ & RQICRMAX,RQICRMIN,RQICRT1,RQICRT2,RQICRSN,RQCRNS
+USE YOMPHY1   , ONLY : TMERGL
 USE YOMPHY2   , ONLY : TSPHY 
 USE YOMCST    , ONLY : RTT    , RDT  
 
@@ -88,14 +107,19 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBST(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT    (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQC   (KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS   (KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ (KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM  (KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUTOL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUTOI(KLON,KLEV) 
 
 REAL(KIND=JPRB) :: ZNEIGE,ZICE,ZQC,ZQL,ZQI,ZCAUT,&
- & ZALPH,ZDUM,ZQCR,ZARG1,ZARG2,ZBETA,ZT1,ZT2
+ & ZALPH,ZDUM,ZQCR,ZARG1,ZARG2,ZBETA,ZFACICE
 
 REAL(KIND=JPRB) :: ZAUTOL(KLON,KLEV), ZAUTOI(KLON,KLEV) &
  & , ZDELT(KLON,KLEV) , ZEFFA(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZSURF(KLEV)
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -117,16 +141,14 @@ ENDIF
 
 ! Define threshold for ice autoconversion as a function of temperature
 ! --------------------------------------------------------------------
-
-ZT1 = -40._JPRB
-ZT2 = -10._JPRB
+ 
 ZARG1 = 2.0_JPRB*RQICRMAX*(1.0_JPRB-0.999_JPRB)/(RQICRMAX-RQICRMIN)-1.0_JPRB
 ZARG2 = 2.0_JPRB*(RQICRMAX-1.5_JPRB*RQICRMIN)/(RQICRMAX-RQICRMIN)-1.0_JPRB
 ZARG1 = 0.5_JPRB*LOG(ABS((1.0_JPRB+ZARG1)/(1.0_JPRB-ZARG1)))
 ZARG2 = 0.5_JPRB*LOG(ABS((1.0_JPRB+ZARG2)/(1.0_JPRB-ZARG2)))
-ZALPH = (ZARG1 - ZARG2)/(ZT2-ZT1)
-ZBETA = ZARG1 - ZT2 * ZALPH 
-
+ZALPH = (ZARG1 - ZARG2)/(RQICRT2-RQICRT1)
+ZBETA = ZARG1 - RQICRT2 * ZALPH
+ 
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     ZDELT(JLON,JLEV) = PT(JLON,JLEV) - RTT
@@ -137,6 +159,20 @@ DO JLEV=KTDIA,KLEV
 
   ENDDO
 ENDDO
+
+! ---------------------------------------------------
+! COEFFICIENT FOR AUTOCONVERSION THRESHOLDS NEAR THE SURFACE
+! ---------------------------------------------------
+
+IF (RQCRNS /= 0.0_JPRB) THEN
+  DO JLEV=KTDIA,KLEV
+    ZSURF(JLEV) = 1.0_JPRB-EXP(-(1.0_JPRB-PVETAF(JLEV))/RQCRNS)
+  ENDDO
+ELSE
+  DO JLEV=KTDIA,KLEV
+    ZSURF(JLEV) = 1.0_JPRB
+  ENDDO
+ENDIF
 
 ! ---------------------------------------------------
 ! MICROPHYSICAL AUTOCONVERSION IN THE STRATIFORM CASE
@@ -162,7 +198,7 @@ DO JLEV=KTDIA,KLEV
 ! ----------------------------------------------
 
     ZCAUT = RAUTEFR
-    ZDUM = (1.0_JPRB-EXP(-ZCAUT*TSPHY)) * (ZQL-RQLCR) / TSPHY
+    ZDUM = (1.0_JPRB-EXP(-ZCAUT*TSPHY)) * (ZQL-RQLCR*ZSURF(JLEV)) / TSPHY
     ZAUTOL(JLON,JLEV) = MAX(0.0_JPRB,ZDUM)
 
 ! AUTOCONVERSION OF CLOUD ICE INTO PRECIPITATING ICE
@@ -170,10 +206,13 @@ DO JLEV=KTDIA,KLEV
 
     ZCAUT = RAUTEFS * ZEFFA(JLON,JLEV)
     ZQCR = RQICRMAX - (RQICRMAX - RQICRMIN) * 0.5_JPRB &
-     & * (1.0_JPRB + TANH(ZALPH * ZDELT(JLON,JLEV) + ZBETA))  
-    ZDUM = (1.0_JPRB-EXP(-ZCAUT*TSPHY)) * (ZQI-ZQCR) / TSPHY
+     & * (1.0_JPRB + TANH(ZALPH * ZDELT(JLON,JLEV) + ZBETA))
+    ZFACICE = PITM(JLON)*PNEIJ(JLON) + (1.0_JPRB-PITM(JLON)) &
+     & * MAX(0.0_JPRB,SIGN(1.0_JPRB,TMERGL-PTS(JLON)))
+    ZQCR = ZQCR * (1.0_JPRB-ZFACICE*(1.0_JPRB-RQICRSN))
+    ZDUM = (1.0_JPRB-EXP(-ZCAUT*TSPHY)) * (ZQI-ZQCR*ZSURF(JLEV)) / TSPHY
     ZAUTOI(JLON,JLEV) = MAX(0.0_JPRB,ZDUM)
-
+ 
 ! TOTAL AUTOCONVERSION TERM
 ! -------------------------
 

@@ -3,7 +3,7 @@
 !     ##########################
 INTERFACE
 !
-      SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD)
+      SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD,PDEF)
       
 !
 INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
@@ -16,6 +16,7 @@ INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
 !                                                 ! for this point
 REAL,   DIMENSION(:,:),  INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
 CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
+REAL, OPTIONAL,          INTENT(IN)   :: PDEF     ! default value if not enough data
 !
 END SUBROUTINE INTERPOL_FIELD2D
 END INTERFACE

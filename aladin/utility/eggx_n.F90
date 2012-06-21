@@ -11,7 +11,9 @@ USE EGGPACK   ,ONLY : LOLA,XY,NBPTS,PGN,DELTA,ERROR,DOMI,PARAM_PROJ,MAKDO,&
 USE EGGANGLES ,ONLY : ANGLE_DOMAIN
 
 #ifdef DOC
-
+!
+! Version 2005.1118 by JD GRIL
+!
 !** *EGGX_N*  - the interface to both old and new geographic package of ALADIN
 
 !     Purpose.
@@ -118,6 +120,7 @@ USE EGGANGLES ,ONLY : ANGLE_DOMAIN
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
 !        JD Gril        17-Nov-2004 Mercator Rotated-Tilted case 
+!        JD Gril       18-Nov-2005 add KGIVO=0 and KGIVO=0
 !     ------------------------------------------------------------------
 
 #endif
@@ -220,7 +223,7 @@ IF (KROTEQ < 0) THEN
   WRITE(KULOUT,*) 'KROTEQ = ',KROTEQ,'LMRT = ',LMRT
 
   IF (LMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
-      WRITE(KULOUT,*) 'SUEGEO1: PLAT0=',PLAT0,&
+      WRITE(KULOUT,*) 'EGGX_N: PLAT0=',PLAT0,&
        & ' MUST BE EQUAL ZERO IF LMRT IS TRUE!'
       CALL ABOR1('EGGX_N: LMRT & PLAT0 INCONSISTENT')
   ENDIF 
@@ -257,15 +260,11 @@ IF (KROTEQ < 0) THEN
   PLONC                           = YL_TLCENT%LON
   PLATC                           = YL_TLCENT%LAT
   PRPK                            = YL_TLGRID_INFO%INFO_PROJ%KL
-  PGELAM(KDLUN:KDLUX,KDGUN:KDGUX) =&
-   & YL_TLGRID_LOLA(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%LON  
-  PGELAT(KDLUN:KDLUX,KDGUN:KDGUX) =&
-   & YL_TLGRID_LOLA(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%LAT  
+  PGELAM(KDLUN:KDLUX,KDGUN:KDGUX) = YL_TLGRID_LOLA(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%LON  
+  PGELAT(KDLUN:KDLUX,KDGUN:KDGUX) = YL_TLGRID_LOLA(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%LAT  
   PGM(KDLUN:KDLUX,KDGUN:KDGUX)    = ZGRID_MF(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)
-  PGNORX(KDLUN:KDLUX,KDGUN:KDGUX) =&
-   & YL_TLGRID_PGN(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%ONX  
-  PGNORY(KDLUN:KDLUX,KDGUN:KDGUX) =&
-   & YL_TLGRID_PGN(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%ONY  
+  PGNORX(KDLUN:KDLUX,KDGUN:KDGUX) = YL_TLGRID_PGN(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%ONX  
+  PGNORY(KDLUN:KDLUX,KDGUN:KDGUX) = YL_TLGRID_PGN(1:YL_TLNB_PTS%ONX,1:YL_TLNB_PTS%ONY)%ONY  
 
   DEALLOCATE(YL_TLGRID_LOLA)
   DEALLOCATE(YL_TLGRID_PGN)
@@ -293,17 +292,17 @@ ELSE
   WRITE(KULOUT,*) 'KROTEQ = 0 : Old Eggx domain'
 
    ! Call EGGX to handle cases when corners may change
-
-  IF(KSOTRP /= 0 .OR. KGIVO/=0 .OR. PRPK==10._JPRB) THEN
-
-    WRITE(KULOUT,*) 'Call EGGX to handle cases when corners may change'
+   ! Fill in every case the arrays. Not needed in model
+   ! (call echien) but outside
+   ! IF(KSOTRP /= 0 .OR. KGIVO/=0 .OR. PRPK==10._JPRB) THEN
+   ! WRITE(KULOUT,*) 'Call EGGX to handle cases when corners may change'
     WRITE(KULOUT,*) 'KSOTRP = ',KSOTRP,'  KGIVO = ',KGIVO,'  PRPK = ',PRPK
 
     CALL EGGX(ZPI,ZRA,KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
      & PLON0,PLAT0,PRPK,KULOUT,KSOTRP,KGIVO,&
      & PGELAM,PGELAT,PGM,PGNORX,PGNORY,KDLSA,KDLSUR,KDGSA,KDGEN,&
      & KDLUN,KDLUX,KDGUN,KDGUX,PDELX,PDELY)  
-  ENDIF
+   ! ENDIF
 
    ! Now calculate x,y coordinates of the corners, compute the centre
    ! point and convert it to lat-lon by the EGGPACK functions

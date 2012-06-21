@@ -35,6 +35,11 @@ IMPLICIT NONE
 
 TYPE TEB_t
 !
+! type of initialization of vegetation: from cover types (ecoclimap) or parameters prescribed
+!
+  LOGICAL                        :: LECOCLIMAP ! T: parameters computed from ecoclimap
+!                                              ! F: they are read in the file
+!
 ! General surface: 
 !
   REAL, POINTER, DIMENSION(:)   :: XZS           ! orography                        (m)
@@ -146,6 +151,7 @@ END TYPE TEB_t
 
 TYPE(TEB_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: TEB_MODEL
 
+LOGICAL, POINTER :: LECOCLIMAP=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XZS=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCOVER=>NULL()
 LOGICAL, POINTER, DIMENSION(:):: LCOVER=>NULL()
@@ -239,6 +245,7 @@ TEB_MODEL(KFROM)%XT_CANYON=>XT_CANYON
 TEB_MODEL(KFROM)%XQ_CANYON=>XQ_CANYON
 !
 ! Current model is set to model KTO
+LECOCLIMAP=>TEB_MODEL(KTO)%LECOCLIMAP
 XZS=>TEB_MODEL(KTO)%XZS
 XCOVER=>TEB_MODEL(KTO)%XCOVER
 LCOVER=>TEB_MODEL(KTO)%LCOVER

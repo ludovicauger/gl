@@ -88,7 +88,7 @@ allocate ( CLSID(ILON_SUB*ILAT_SUB) )
 
 ! Bator
 !------
-ZENT(:,:)=0 ; ZENTSUP(:,:)=0 ; ZWAGON(:,:)=RABSI
+ZENT(:,:)=RABSO ; ZENTSUP(:,:)=RABSO ; ZWAGON(:,:)=RABSO
 
 ! Grib Decoding of SEVIRI data
 !------------------------------
@@ -225,7 +225,7 @@ SUBSET : DO IP=1,ILON_SUB
 
 !* Sat Id
 !---------
-      CLSID(JOBS) = "      71"            ! Meteosat-8 (MSG)
+      CLSID(JOBS) = "     071"            ! Meteosat-8 (MSG)
 
 !* En-tete
 !----------

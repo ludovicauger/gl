@@ -13,6 +13,7 @@ NAMELIST/NAMVAR/ &
             &LAEOLUSAMD, LAEOLUSL2BP, &
             &LAEROD, &
             &L_INFO_CONTENT,LMODERR, LSTATMERR, LAVARC, LVARBC, L_OPENMP_CV, &
+            &LTRAJHR_ALTI,LTRAJHR_SURF, &
             &LPROPTL, LCO2, LCO2ANER, L_CHECK_GRADIENT,&
             &LTSCV, &
 ! integer:
@@ -31,7 +32,5 @@ NAMELIST/NAMVAR/ &
             &CFNSIGB, CFNSIGA, CFNSIGF, CFNPCV
 
 !     ------------------------------------------------------------------
-
-
 
 

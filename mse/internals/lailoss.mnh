@@ -1,6 +1,6 @@
 !     ######spl
     SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
-                       OMASK,PBSLAI,PBIOMASS               )
+                       OMASK,PBSLAI,PBIOMASS, PVEG         )
 !   ###############################################################
 !!****  *LAILOSS*  
 !!
@@ -41,6 +41,7 @@
 !!      Modified    12/03/04  by P LeMoigne: ZXSEFOLD in days
 !!      L. Jarlan   27/10/04  add RHOA as input to express PANMAX in
 !!                            kgCO2 m-2s-1 instead of kgCO2 kgAir-1 m s-1
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!
 !-------------------------------------------------------------------------------
 !
@@ -60,6 +61,7 @@ REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for
 !                                             ! senescence (s)
 REAL,   DIMENSION(:), INTENT(IN) :: PANMAX  ! maximum photosynthesis rate
 REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI  ! ratio of biomass to LAI
+REAL,   DIMENSION(:), INTENT(IN) :: PVEG    ! vegetation fraction
 LOGICAL,DIMENSION(:), INTENT(IN) :: OMASK   ! where solar time since midnight (s)
 REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM ! maximum leaf assimilation
 REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI  ! leaf area index (LAI) 
@@ -80,15 +82,13 @@ PBIOMASS(:) = PLAI(:)*PBSLAI(:)
 ! ----------------------------------------
 !
 ! compute time for signaling end of day:
-ZXM(:) = 0.
-ZXSEFOLD(:) = 0.
 !
-WHERE( OMASK(:) )
+WHERE( OMASK(:) .AND. (PVEG(:)>0) )
 !
 ! senesence: avoid possible but unlikely division by zero:
 !
-   ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:)*PRHOA(:))/XDAY
-   ZXSEFOLD(:) = SIGN(MAX(1.0E-8,ABS(ZXSEFOLD(:))), ZXSEFOLD(:))
+   ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:))/XDAY
+   ZXSEFOLD(:) = SIGN(MAX(5.,ABS(ZXSEFOLD(:))), ZXSEFOLD(:))
 !
    ZXM(:)      = PBIOMASS(:)*(1.0-EXP(-1.0/ZXSEFOLD(:)))
 !
@@ -101,6 +101,5 @@ WHERE( OMASK(:) )
    PANFM(:)    = 0.0
 !
 END WHERE
-
 !
 END SUBROUTINE LAILOSS

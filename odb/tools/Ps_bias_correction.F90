@@ -9752,8 +9752,8 @@ zt2     = cos(zlon1-zlon2)
 zt3     = sin(zlat2)*sin(zlat1)
 zt      = zt1*zt2+zt3
 
-zt      = min(zt, 1.)
-zt      = max(zt,-1.)
+zt      = min(zt, 1._8)
+zt      = max(zt,-1._8)
 
 pdist   = R_Earth*acos(zt)
 

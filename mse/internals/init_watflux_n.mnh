@@ -177,6 +177,8 @@ CALL READ_PGD_WATFLUX_n(HPROGRAM)
 !
 !* if only physiographic fields are to be initialized, stop here.
 !
+CALL WRITE_COVER_TEX_WATER
+!
 IF (HINIT/='ALL') THEN
   CALL END_IO_SURF_n(HPROGRAM)
   RETURN
@@ -248,7 +250,6 @@ END IF
 CALL DIAG_WATFLUX_INIT_n(ILU)
 !
 !-------------------------------------------------------------------------------
-CALL WRITE_COVER_TEX_WATER
 !-------------------------------------------------------------------------------
 !
 !         End of IO

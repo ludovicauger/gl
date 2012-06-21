@@ -1,0 +1,18 @@
+!     ######spl
+MODULE MODI_OL_TIME_INTERP_ATM
+INTERFACE
+
+!**************************************************************************
+SUBROUTINE OL_TIME_INTERP_ATM (KSURF_STEP,KNB_ATM,                               &
+                               PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
+                               PCO2,PDIR                                         )
+!
+!**************************************************************************
+IMPLICIT NONE
+!
+! global variables
+REAL, DIMENSION(:,:),INTENT(IN) :: PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,PCO2,PDIR
+INTEGER,INTENT(IN)   :: KSURF_STEP,KNB_ATM
+END SUBROUTINE OL_TIME_INTERP_ATM
+END INTERFACE
+END MODULE MODI_OL_TIME_INTERP_ATM

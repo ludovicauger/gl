@@ -15,7 +15,7 @@ INTERFACE
                                       PEMIS_WALL,PHC_WALL,PTC_WALL,       &
                                       PD_WALL,                            &
                                       PBLD_HEIGHT,                        &
-                                      PWALL_O_HOR,PCAN_HW_RATIO,PBLD,     &
+                                      PWALL_O_HOR,PBLD,                   &
                                       PH_TRAFFIC,  PLE_TRAFFIC,           &
                                       PH_INDUSTRY, PLE_INDUSTRY           )
 !
@@ -39,7 +39,6 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PTC_WALL
 REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PD_WALL
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PBLD_HEIGHT
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PWALL_O_HOR
-REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PCAN_HW_RATIO
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PBLD
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PH_TRAFFIC
 REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PLE_TRAFFIC

@@ -73,6 +73,7 @@ SAVE
 ! LGRBOP     : .T. = output in GRIB (not ARPEGE)
 ! LFBDAP     : .T. = diagnostics written on trajectory files
 ! LARPEGEF   : .T. = use ARPEGE files
+! LARPEGEF_TRAJHR   : .T. = use ARPEGE files for high resolution trajectory
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
@@ -309,6 +310,7 @@ LOGICAL :: LFDBOP
 LOGICAL :: LGRBOP
 LOGICAL :: LFBDAP
 LOGICAL :: LARPEGEF
+LOGICAL :: LARPEGEF_TRAJHR
 CHARACTER (LEN = 120) ::  CNDISPP
 LOGICAL :: LFPOS
 CHARACTER (LEN = 6) ::  CFPNCF

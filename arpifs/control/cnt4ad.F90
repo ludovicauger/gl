@@ -3,7 +3,6 @@ SUBROUTINE CNT4AD
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE,NTSLVSTST
 USE YOMLUN   , ONLY : NULOUT
@@ -239,7 +238,6 @@ END INTERFACE
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
 #include "suehdf.intfb.h"
-#include "suehel.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
@@ -590,8 +588,8 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
   ELSE
 
     ! * SI scheme:
-    IF (NFLEVG > 1 .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
-      CALL SUEHEL(JSTEP)
+    IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
+      CALL SUNHSI(NULOUT,.FALSE.)
     ENDIF
 
     ! * HD scheme:

@@ -49,7 +49,7 @@ REAL, DIMENSION(KGRID_PAR), INTENT(IN)  :: PGRID_PAR  ! parameters defining this
 REAL, DIMENSION(KL),        INTENT(OUT) :: PLAT       ! latitude  (degrees)
 REAL, DIMENSION(KL),        INTENT(OUT) :: PLON       ! longitude (degrees)
 REAL, DIMENSION(KL),        INTENT(OUT) :: PMESH_SIZE ! mesh size (m2)
-REAL, DIMENSION(KL),        INTENT(OUT), OPTIONAL :: PDIR ! direction of main grid Y axis (deg. from N, clockwise)
+REAL, DIMENSION(KL),        INTENT(OUT) :: PDIR ! direction of main grid Y axis (deg. from N, clockwise)
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -97,7 +97,7 @@ PMESH_SIZE(:) =  (ZLONMAX-ZLONMIN)/FLOAT(ILON) &
 !*       4.    Direction of of grid from North for each grid point
 !              ---------------------------------------------------
 !
-IF (PRESENT(PDIR)) PDIR(:) = 0.
+PDIR(:) = 0.
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(GMASK)

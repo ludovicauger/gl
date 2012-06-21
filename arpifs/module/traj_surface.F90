@@ -13,6 +13,9 @@ MODULE TRAJ_SURFACE
 !        Original : 2000-11-23
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -25,6 +28,7 @@ USE YOMCT0   , ONLY : LIFSTRAJ, NINTERPTRAJ
 USE TRAJ_DATA, ONLY: NGP5, NTRAJ_CST, TRAJ_SRFC, TRAJ_CST, MTRAJSFC, MTRAJCST, &
  & MSTEPTRAJW, MSTEPTRAJR, LTRAJCST, TRAJ_BUF, LPRTTRAJ, &
  & NSTEPTRAJ, traj_grib,mtype_surf_traj
+USE YOMOP    , ONLY : CFNTRAJHRSURF
 
 IMPLICIT NONE
 
@@ -95,7 +99,7 @@ IF (istep>0) THEN
   ENDDO
 
   IF (lifstraj .AND. (kblk==NGPBLKS)) THEN
-    clfile(1:20)='TRAJHR00/trajsurf000'
+    CLFILE(1:20)=CFNTRAJHRSURF
     write(clfile( 7: 8),'(I2.2)')nuptra
     write(clfile(18:20),'(I3.3)')MSTEPTRAJW(kstep)
     write(nulout,*)'GREPTRAJ Saving surface trajectory in ',clfile
@@ -172,7 +176,7 @@ IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE:READ_TRAJ_SFC',0,ZHOOK_HANDLE)
 ALLOCATE(TRAJ_BUF(NPROMA,NGP5,NGPBLKS))
 TRAJ_BUF(:,:,:)=0.0
 
-CLFILE(1:20)='TRAJHR00/trajsurf000'
+CLFILE(1:20)=CFNTRAJHRSURF
 write(CLFILE( 7: 8),'(I2.2)')nuptra
 write(CLFILE(18:20),'(I3.3)')kstep
 llnew=.true.

@@ -3,7 +3,7 @@ SUBROUTINE CVA1
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMVAR   , ONLY :    LAVCGL
+USE YOMVAR   , ONLY : LAVCGL   ,L3DFGAT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,&
  & LOBSREF    
 USE YOMCT0B  , ONLY : LECMWF
@@ -100,6 +100,7 @@ USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Bouteloup : 28-Jan-2005 - Add the call to DEACT_CLOUD_GFL when french prognostic
 !                                    microphysics is used
+!        C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
 !     ------------------------------------------------------------------
 #endif
 
@@ -243,7 +244,7 @@ IF(NCONF == 131) THEN
     ENDIF
 
   ENDIF
-  IF(LECMWF.OR.LPROCLD)THEN
+  IF(LECMWF.OR.(LPROCLD.AND..NOT.L3DFGAT))THEN
     ! TL and AD models do not support cloud fields. yet.
     CALL DEACT_CLOUD_GFL
   ENDIF

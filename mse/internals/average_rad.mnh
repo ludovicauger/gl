@@ -67,6 +67,7 @@ REAL, DIMENSION(:),     INTENT(OUT):: PTRAD         ! surface radiative temp.
 !
 INTEGER :: JSWB ! loop counter on number of SW spectral bands
 INTEGER :: JTILE! loop counter on tiles
+REAL, PARAMETER    :: ZEPS = 1.E-10
 !-------------------------------------------------------------------------------
 !
 !       1.     Grid-Box average surface temperatures, radiative properties
@@ -102,18 +103,7 @@ DO JTILE = 1, SIZE(PEMIS_TILE,2)
 !
 END DO
 
-!PTRAD(:) = ( PTRAD(:) / PEMIS(:) )**0.25
-!
-!POUR AROME
-!
-PTRAD(:)=(PTRAD(:)/ MAX(PEMIS(:),1.E-10))**0.25
-!
-!POUR AROME
-!
-WHERE ( PEMIS(:)==0.)
-PTRAD(:)=288.
-PEMIS(:)=1.
-END WHERE
+PTRAD(:) = ( PTRAD(:) / MAX(PEMIS(:),ZEPS) )**0.25
 !
 !-------------------------------------------------------------------------------
 !

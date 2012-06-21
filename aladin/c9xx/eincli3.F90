@@ -378,8 +378,8 @@ INIV=0
 CALL ELECI(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZLSM,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGEO,NULOUT)
 
-!  Reload land-sea mask on C+I+E domain for EBICLI
-CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZEXT(1,0),LLCOSP)
+!  Put land-sea mask on C+I domain for EBICLI
+ZEXT(1:ITFING,0)=ZLSM(1:ITFING)
 
 !  Read land-use type, albedo, roughness and emissivity if available
 LLTYP=.TRUE.

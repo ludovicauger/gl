@@ -1,0 +1,329 @@
+!     ######spl
+      SUBROUTINE PGD_ISBA_PAR(HPROGRAM)
+!     ##############################################################
+!
+!!**** *PGD_ISBA_PAR* monitor for averaging and interpolations of cover fractions
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!   
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    10/12/97
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_ISBA_GRID_n,    ONLY : NDIM
+USE MODD_ISBA_n,         ONLY : LECOCLIMAP,                         &
+                                CISBA, CPHOTO,                      &
+                                NPATCH, NGROUND_LAYER
+USE MODD_DATA_ISBA_n,    ONLY : XDATA_VEG, XDATA_LAI,XDATA_RSMIN,XDATA_GAMMA,XDATA_WRMAX_CF, &
+                                XDATA_RGL,XDATA_CV,XDATA_DG,XDATA_Z0,XDATA_Z0_O_Z0H,         &
+                                XDATA_ALBNIR_VEG,XDATA_ALBVIS_VEG, XDATA_ALBUV_VEG,          &
+                                XDATA_ALBNIR_SOIL,XDATA_ALBVIS_SOIL, XDATA_ALBUV_SOIL,       &
+                                XDATA_EMIS,                                                  &
+                                XDATA_VEGTYPE,XDATA_ROOTFRAC,                                &
+                                XDATA_GMES,XDATA_BSLAI,XDATA_LAIMIN,XDATA_SEFOLD,XDATA_GC,   &
+                                XDATA_DMAX, XDATA_F2I, LDATA_STRESS, XDATA_H_TREE,XDATA_RE25,&
+                                XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO
+!
+USE MODI_GET_LUOUT
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+!
+USE MODE_POS_SURF
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER               :: ILUOUT    ! output listing logical unit
+INTEGER               :: ILUNAM    ! namelist file  logical unit
+LOGICAL               :: GFOUND    ! true if namelist is found
+!
+INTEGER               :: JLAYER    ! loop counter on layers
+INTEGER               :: JTIME     ! loop counter on time
+INTEGER               :: JPATCH    ! loop counter on patch
+INTEGER               :: JVEGTYPE  ! loop counter on vegtypes
+!
+!*    0.3    Declaration of namelists
+!            ------------------------
+!
+INTEGER            :: NTIME
+INTEGER, PARAMETER :: NTIME_MAX    = 36
+INTEGER, PARAMETER :: NGROUND_MAX  = 20
+INTEGER, PARAMETER :: NVEGTYPE_MAX = 12
+INTEGER, PARAMETER :: NPATCH_MAX   = NVEGTYPE_MAX
+!
+REAL, DIMENSION(NPATCH_MAX,NTIME_MAX)     :: XUNIF_VEG        ! vegetation fraction
+REAL, DIMENSION(NPATCH_MAX,NTIME_MAX)     :: XUNIF_LAI        ! LAI
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_RSMIN      ! minimal stomatal resistance
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_GAMMA      ! gamma parameter
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_WRMAX_CF   ! coefficient for interception
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_RGL        !Rgl
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_CV         ! Cv
+REAL, DIMENSION(NPATCH_MAX,NGROUND_MAX)   :: XUNIF_DG         ! soil depths
+REAL, DIMENSION(NPATCH_MAX,NTIME_MAX)     :: XUNIF_Z0         ! roughness length of vegetation
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_Z0_O_Z0H   ! ratio of roughness lengths
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_ALBNIR_VEG ! albedo of vegetation (near-infra-red)
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_ALBVIS_VEG ! albedo of vegetation (visible)
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_ALBUV_VEG  ! albedo of vegetation (UV)
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_ALBNIR_SOIL! albedo of soil (near-infra-red)
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_ALBVIS_SOIL! albedo of soil (visible)
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_ALBUV_SOIL ! albedo of soil (UV)
+REAL, DIMENSION(NPATCH_MAX,NTIME_MAX)     :: XUNIF_EMIS       ! emissivity
+REAL, DIMENSION(NVEGTYPE_MAX)             :: XUNIF_VEGTYPE    ! fractions of each vegtypes
+REAL, DIMENSION(NPATCH_MAX,NGROUND_MAX)   :: XUNIF_ROOTFRAC   ! root fraction profiles
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_GMES       ! Gmes
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_BSLAI      ! Biomass over LAI
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_LAIMIN     ! minimum LAI
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_SEFOLD     ! Sefold
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_GC         ! Gc
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_DMAX       ! Dmax
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_F2I        ! F2I
+LOGICAL, DIMENSION(NPATCH_MAX)            :: LUNIF_STRESS     ! stress type
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_H_TREE     ! height of trees
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_RE25       ! soil respiration parameter
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_CE_NITRO   ! CE for nitrogen
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_CF_NITRO   ! CF for nitrogen
+REAL, DIMENSION(NPATCH_MAX)               :: XUNIF_CNA_NITRO  ! CNA for nitrogen
+!
+NAMELIST/NAM_DATA_ISBA/NTIME, XUNIF_VEGTYPE, XUNIF_DG, XUNIF_ROOTFRAC,                            &
+                       XUNIF_LAI, XUNIF_VEG, XUNIF_Z0, XUNIF_EMIS,                                &
+                       XUNIF_RSMIN, XUNIF_GAMMA, XUNIF_WRMAX_CF, XUNIF_RGL,                       &
+                       XUNIF_CV, XUNIF_Z0_O_Z0H,                                                  &
+                       XUNIF_ALBNIR_VEG, XUNIF_ALBVIS_VEG, XUNIF_ALBUV_VEG,                       &
+                       XUNIF_ALBNIR_SOIL, XUNIF_ALBVIS_SOIL, XUNIF_ALBUV_SOIL,                    &
+                       XUNIF_GMES, XUNIF_BSLAI, XUNIF_LAIMIN, XUNIF_SEFOLD,                       &
+                       XUNIF_GC, XUNIF_DMAX, XUNIF_F2I, LUNIF_STRESS, XUNIF_H_TREE, XUNIF_RE25,   &
+                       XUNIF_CE_NITRO, XUNIF_CF_NITRO, XUNIF_CNA_NITRO
+!-------------------------------------------------------------------------------
+!
+!*    1.      Initializations
+!             ---------------
+!
+NTIME      = 36
+XUNIF_VEG       = XUNDEF ! vegetation fraction
+XUNIF_LAI       = XUNDEF ! LAI
+XUNIF_RSMIN     = XUNDEF ! minimal stomatal resistance
+XUNIF_GAMMA     = XUNDEF ! gamma parameter
+XUNIF_WRMAX_CF  = XUNDEF ! coefficient for interception
+XUNIF_RGL       = XUNDEF !Rgl
+XUNIF_CV        = XUNDEF ! Cv
+XUNIF_DG        = XUNDEF ! soil depths
+XUNIF_Z0        = XUNDEF ! roughness length of vegetation
+XUNIF_Z0_O_Z0H  = XUNDEF ! ratio of roughness lengths
+XUNIF_ALBNIR_VEG= XUNDEF ! albedo of vegetation (near-infra-red)
+XUNIF_ALBVIS_VEG= XUNDEF ! albedo of vegetation (visible)
+XUNIF_ALBUV_VEG = XUNDEF ! albedo of vegetation (UV)
+XUNIF_ALBNIR_SOIL= XUNDEF! albedo of soil (near-infra-red)
+XUNIF_ALBVIS_SOIL= XUNDEF! albedo of soil (visible)
+XUNIF_ALBUV_SOIL = XUNDEF! albedo of soil (UV)
+XUNIF_EMIS      = XUNDEF ! emissivity of vegetation
+XUNIF_VEGTYPE   = 0.     ! fractions of each vegtypes
+XUNIF_ROOTFRAC  = XUNDEF ! root fraction profiles
+XUNIF_GMES      = XUNDEF ! Gmes
+XUNIF_BSLAI     = XUNDEF ! Biomass over LAI
+XUNIF_LAIMIN    = XUNDEF ! minimum LAI
+XUNIF_SEFOLD    = XUNDEF ! Sefold
+XUNIF_GC        = XUNDEF ! Gc
+XUNIF_DMAX      = XUNDEF ! Dmax
+XUNIF_F2I       = XUNDEF ! F2I
+LUNIF_STRESS    = .FALSE.! stress type
+XUNIF_H_TREE    = XUNDEF ! height of trees
+XUNIF_RE25      = XUNDEF ! soil respiration parameter
+XUNIF_CE_NITRO  = XUNDEF ! CE for nitrogen
+XUNIF_CF_NITRO  = XUNDEF ! CF for nitrogen
+XUNIF_CNA_NITRO = XUNDEF ! CNA for nitrogen
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.      Input file for cover types
+!             --------------------------
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+!
+CALL POSNAM(ILUNAM,'NAM_DATA_ISBA',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_ISBA)
+!
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+ALLOCATE(XDATA_LAI       (NDIM,NPATCH,NTIME))
+ALLOCATE(XDATA_VEG       (NDIM,NPATCH,NTIME))
+ALLOCATE(XDATA_RSMIN     (NDIM,NPATCH))
+ALLOCATE(XDATA_GAMMA     (NDIM,NPATCH))
+ALLOCATE(XDATA_WRMAX_CF  (NDIM,NPATCH))
+ALLOCATE(XDATA_RGL       (NDIM,NPATCH))
+ALLOCATE(XDATA_CV        (NDIM,NPATCH))
+ALLOCATE(XDATA_DG        (NDIM,NGROUND_LAYER,NPATCH))
+ALLOCATE(XDATA_ROOTFRAC  (NDIM,NGROUND_LAYER,NPATCH))
+ALLOCATE(XDATA_Z0        (NDIM,NPATCH,NTIME))
+ALLOCATE(XDATA_Z0_O_Z0H  (NDIM,NPATCH))
+ALLOCATE(XDATA_ALBNIR_VEG(NDIM,NPATCH))
+ALLOCATE(XDATA_ALBVIS_VEG(NDIM,NPATCH))
+ALLOCATE(XDATA_ALBUV_VEG (NDIM,NPATCH))
+ALLOCATE(XDATA_ALBNIR_SOIL(NDIM,NPATCH))
+ALLOCATE(XDATA_ALBVIS_SOIL(NDIM,NPATCH))
+ALLOCATE(XDATA_ALBUV_SOIL (NDIM,NPATCH))
+ALLOCATE(XDATA_EMIS      (NDIM,NPATCH,NTIME))
+ALLOCATE(XDATA_VEGTYPE   (NDIM,NVEGTYPE))
+ALLOCATE(XDATA_GMES      (NDIM,NPATCH))
+ALLOCATE(XDATA_RE25      (NDIM,NPATCH))
+ALLOCATE(XDATA_BSLAI     (NDIM,NPATCH))
+ALLOCATE(XDATA_LAIMIN    (NDIM,NPATCH))
+ALLOCATE(XDATA_SEFOLD    (NDIM,NPATCH))
+ALLOCATE(XDATA_GC        (NDIM,NPATCH))
+ALLOCATE(XDATA_DMAX      (NDIM,NPATCH))
+ALLOCATE(XDATA_F2I       (NDIM,NPATCH))
+ALLOCATE(LDATA_STRESS    (NDIM,NPATCH))
+ALLOCATE(XDATA_H_TREE    (NDIM,NPATCH))
+ALLOCATE(XDATA_CE_NITRO  (NDIM,NPATCH))
+ALLOCATE(XDATA_CF_NITRO  (NDIM,NPATCH))
+ALLOCATE(XDATA_CNA_NITRO (NDIM,NPATCH))
+
+!-------------------------------------------------------------------------------
+IF (NVEGTYPE_MAX < NVEGTYPE) THEN
+  WRITE(ILUOUT,*) '------------------------------------'
+  WRITE(ILUOUT,*) 'Please update pgd_isba_par.f90 routine : '
+  WRITE(ILUOUT,*) 'The maximum number of VEGTYPE and PATCH  '
+  WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
+  WRITE(ILUOUT,*) 'must be increased to : ', NVEGTYPE
+  WRITE(ILUOUT,*) '------------------------------------'
+  STOP
+END IF
+!-------------------------------------------------------------------------------
+IF (NGROUND_MAX < NGROUND_LAYER) THEN
+  WRITE(ILUOUT,*) '------------------------------------'
+  WRITE(ILUOUT,*) 'Please update pgd_isba_par.f90 routine : '
+  WRITE(ILUOUT,*) 'The maximum number of soil layers  '
+  WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
+  WRITE(ILUOUT,*) 'must be increased to : ', NGROUND_LAYER
+  WRITE(ILUOUT,*) '------------------------------------'
+  STOP
+END IF
+!-------------------------------------------------------------------------------
+!
+!*    3.      Uniform fields are prescribed
+!             -----------------------------
+!
+IF (ABS(SUM(XUNIF_VEGTYPE(1:NVEGTYPE))-1.)>1.E-6) THEN
+  WRITE(ILUOUT,*) ' '
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) '* Error in ISBA data field preparation                    *'
+  WRITE(ILUOUT,*) '* Sum of XUNIF_VEGTYPE on all vegtypes is not equal to 1. *'
+  WRITE(ILUOUT,*) '* Sum of XUNIF_VEGTYPE =', SUM(XUNIF_VEGTYPE(1:NVEGTYPE))
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) ' '
+  STOP
+END IF
+DO JVEGTYPE=1,NVEGTYPE
+  CALL DATA_ISBA('VEGTYPE    ',XUNIF_VEGTYPE(JVEGTYPE),XDATA_VEGTYPE(:,JVEGTYPE))
+END DO
+!
+DO JPATCH=1,NPATCH
+  DO JTIME=1,NTIME
+    CALL DATA_ISBA('VEG        ',XUNIF_VEG(JPATCH,JTIME),XDATA_VEG(:,JPATCH,JTIME))
+    CALL DATA_ISBA('LAI        ',XUNIF_LAI(JPATCH,JTIME),XDATA_LAI(:,JPATCH,JTIME))
+    CALL DATA_ISBA('Z0         ',XUNIF_Z0(JPATCH,JTIME),XDATA_Z0(:,JPATCH,JTIME))
+    CALL DATA_ISBA('EMIS       ',XUNIF_EMIS(JPATCH,JTIME),XDATA_EMIS(:,JPATCH,JTIME))
+  END DO
+  DO JLAYER=1,NGROUND_LAYER
+    CALL DATA_ISBA('DG         ',XUNIF_DG(JPATCH,JLAYER),XDATA_DG(:,JLAYER,JPATCH))
+    CALL DATA_ISBA('ROOTFRAC   ',XUNIF_ROOTFRAC(JPATCH,JLAYER),XDATA_ROOTFRAC(:,JLAYER,JPATCH))
+  END DO
+  CALL DATA_ISBA('RSMIN      ',XUNIF_RSMIN(JPATCH),XDATA_RSMIN(:,JPATCH))
+  CALL DATA_ISBA('GAMMA      ',XUNIF_GAMMA(JPATCH),XDATA_GAMMA(:,JPATCH))
+  CALL DATA_ISBA('WRMAX_CF   ',XUNIF_WRMAX_CF(JPATCH),XDATA_WRMAX_CF(:,JPATCH))
+  CALL DATA_ISBA('RGL        ',XUNIF_RGL(JPATCH),XDATA_RGL(:,JPATCH))
+  CALL DATA_ISBA('CV         ',XUNIF_CV(JPATCH),XDATA_CV(:,JPATCH))
+  CALL DATA_ISBA('Z0_O_Z0H   ',XUNIF_Z0_O_Z0H(JPATCH),XDATA_Z0_O_Z0H(:,JPATCH))
+  CALL DATA_ISBA('ALBNIR_VEG ',XUNIF_ALBNIR_VEG(JPATCH),XDATA_ALBNIR_VEG(:,JPATCH))
+  CALL DATA_ISBA('ALBVIS_VEG ',XUNIF_ALBVIS_VEG(JPATCH),XDATA_ALBVIS_VEG(:,JPATCH))
+  CALL DATA_ISBA('ALBUV_VEG  ',XUNIF_ALBUV_VEG(JPATCH),XDATA_ALBUV_VEG(:,JPATCH))
+  CALL DATA_ISBA('ALBNIR_SOIL',XUNIF_ALBNIR_SOIL(JPATCH),XDATA_ALBNIR_SOIL(:,JPATCH))
+  CALL DATA_ISBA('ALBVIS_SOIL',XUNIF_ALBVIS_SOIL(JPATCH),XDATA_ALBVIS_SOIL(:,JPATCH))
+  CALL DATA_ISBA('ALBUV_SOIL ',XUNIF_ALBUV_SOIL(JPATCH),XDATA_ALBUV_SOIL(:,JPATCH))
+  CALL DATA_ISBA('GMES       ',XUNIF_GMES(JPATCH),XDATA_GMES(:,JPATCH))
+  CALL DATA_ISBA('RE25       ',XUNIF_RE25(JPATCH),XDATA_RE25(:,JPATCH))
+  CALL DATA_ISBA('BSLAI      ',XUNIF_BSLAI(JPATCH),XDATA_BSLAI(:,JPATCH))
+  CALL DATA_ISBA('LAIMIN     ',XUNIF_LAIMIN(JPATCH),XDATA_LAIMIN(:,JPATCH))
+  CALL DATA_ISBA('SEFOLD     ',XUNIF_SEFOLD(JPATCH),XDATA_SEFOLD(:,JPATCH))
+  CALL DATA_ISBA('GC         ',XUNIF_GC(JPATCH),XDATA_GC(:,JPATCH))
+  CALL DATA_ISBA('DMAX       ',XUNIF_DMAX(JPATCH),XDATA_DMAX(:,JPATCH))
+  CALL DATA_ISBA('F2I        ',XUNIF_F2I(JPATCH),XDATA_F2I(:,JPATCH))
+  CALL DATA_ISBA('H_TREE     ',XUNIF_H_TREE(JPATCH),XDATA_H_TREE(:,JPATCH))
+  CALL DATA_ISBA('CE_NITRO   ',XUNIF_CE_NITRO(JPATCH),XDATA_CE_NITRO(:,JPATCH))
+  CALL DATA_ISBA('CF_NITRO   ',XUNIF_CF_NITRO(JPATCH),XDATA_CF_NITRO(:,JPATCH))
+  CALL DATA_ISBA('CNA_NITRO  ',XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH))
+  LDATA_STRESS(:,JPATCH) = LUNIF_STRESS(JPATCH)
+END DO
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+CONTAINS
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+SUBROUTINE DATA_ISBA(HFIELD,PUNIF,PFIELD)
+
+CHARACTER(LEN=11),    INTENT(IN)  :: HFIELD
+REAL,                 INTENT(IN)  :: PUNIF
+REAL, DIMENSION(:),   INTENT(OUT) :: PFIELD
+
+IF (PUNIF==XUNDEF) THEN
+!
+!*    1.      No data
+!             -------
+!
+  WRITE(ILUOUT,*) ' '
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) '* Error in ISBA data field preparation                    *'
+  WRITE(ILUOUT,*) '* There is no prescribed data for XUNIF_',HFIELD,'       *'
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) ' '
+  STOP
+!
+!
+!*     2.     Use of the presribed field
+!             --------------------------
+!
+ELSE
+  PFIELD(:)  = PUNIF
+END IF
+!
+END SUBROUTINE DATA_ISBA
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PGD_ISBA_PAR

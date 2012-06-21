@@ -107,8 +107,13 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !    Y.Bouteloup : 05-01-31 : Add YR in the call to VPOS
 !   Y. Seity : 04-11-16: new arguments to CTVTOT for R and Cp calc.
 !   G. Hello: 05-01-26 Fullpos fix for arome gfl
+!   G. Desroziers and K. Yessad (sept 2005):
+!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!    - adapt option LTRAJHR to METEO-FRANCE configurations.
+!   R. El Ouaraini & R. El Khatib : 05-07-28 Allocate CUF fields and CALL fpinvtrcuf.
+!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 ! End Modifications
-!-------------------------------------------------------------------------------
+!-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -116,7 +121,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
  & NPROMA   ,NGPBLKS  ,NDGSAL   ,&
  & NDGENL  
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NSTOP    ,LIFSMIN  ,LSPRT    ,&
- & LOBS     ,LOBSC1   ,LOBSREF  ,LELAM  ,LPC_FULL, LIFSTRAJ
+ & LOBS     ,LOBSC1   ,LOBSREF  ,LELAM  ,LPC_FULL, LIFSTRAJ  ,LFPART2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDFPB  , ONLY : HFPBUF   ,NLENHFPB ,NSTAHFPB
 USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOT_CAP
@@ -124,7 +129,8 @@ USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GELAM    ,GM       ,&
  & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,GELAT      
 USE YOMJG    , ONLY : FGMWNE
-USE YOMSC2   , ONLY :  NFLDOBB1 ,NSLWIDE  ,NFPWIDE
+USE YOMSC2   , ONLY : NFLDOBB1 ,NSLWIDE
+USE YOMWFPDS , ONLY : NFPWIDE
 USE YOMGPPB  , ONLY : GPPBUF
 USE YOMDPHY  , ONLY : NGP, NCSS, NVRS
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPDYNB  ,NFPBFIN
@@ -147,6 +153,7 @@ USE PTRGP0   , ONLY : MCANRI0
 USE YOMMASK  , ONLY : NFIXSFLD, LSLONDEM_ACTIVE, MASK_SL2
 USE YOMSP    , ONLY : SPA3,   SPSP,   SPA1
 USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
+ & LTRAJHR_ALTI,LTRAJHR_SURF, &
  & MTRAJSFC, NGP5, NTRAJ_CST, GET_TRAJ_GRID, GET_TRAJ_SFC, &
  & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST  
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
@@ -155,8 +162,6 @@ USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
 USE PTRGP5   , ONLY : MTSLNU5  ,MQLINU5  ,MFSNNU5  ,MTRENU5  ,&
  & MWRENU5  ,MASNU5   ,MRSNU5   ,MTSNU5  
 USE TESTVAR, ONLY: LTESTINC
-USE YOMAUX   , ONLY : MSVDAUXT1 &
- & ,MFLDSGT1AUX,MFLDSGT0AUX  
 
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
  &YS, YR, YG, YTKE, YEXT, NGFL_EXT,YAERO, NAERO
@@ -175,7 +180,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZFPBUF1(:,:)
 REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZZGPD,ZGPD
+REAL(KIND=JPRB),ALLOCATABLE :: ZUT(:,:),ZVT(:,:),ZTT(:,:),ZQT(:,:),ZLT(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZZGPD(:,:),ZGPD(:,:)
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZGP5,ZGP5CST
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
@@ -189,7 +195,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: IAFPB1, IBL, ICEND, IEND, IEND1, IMBUF, INBPT, INDEX, &
+INTEGER(KIND=JPIM) :: IBL, ICEND, IEND, IEND1, IMBUF, INBPT, INDEX, &
  & IOFF, IOFFBL, IPCT, IST, IST1, ITASK, &
  & JKGLO, JROF, JLEV, IBLK, JL, JI, &
  & IGPCOMP, JGFL, ICENDE
@@ -199,6 +205,7 @@ INTEGER(KIND=JPIM) :: IEXT_MP(NGFL_EXT), IEXT_MPL(NGFL_EXT),IEXT_MPM(NGFL_EXT)
 LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP
 LOGICAL :: LLEXT_ACTIVE(NGFL_EXT), LLEXT_CDERS(NGFL_EXT)
 LOGICAL :: LLAERO_ACTIVE(NAERO)
+LOGICAL :: LLTRAJHR
 
 !     ------------------------------------------------------------------
 
@@ -216,9 +223,8 @@ END INTERFACE
 #include "eslextpol1.intfb.h"
 #include "gp_model.intfb.h"
 #include "hpos.intfb.h"
-#include "hposlag.intfb.h"
+#include "fposhor.intfb.h"
 #include "ini1scan2m.intfb.h"
-#include "ini2scan2m.intfb.h"
 #include "jbvcoord_interpolate.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
@@ -232,6 +238,9 @@ END INTERFACE
 #include "vec2gpfe.intfb.h"
 #include "vpos.intfb.h"
 #include "save_test4dinc.intfb.h"
+#include "allocuf.intfb.h"
+#include "fpinvtrcuf.intfb.h"
+#include "deallocuf.intfb.h"
 
 
 !     ------------------------------------------------------------------
@@ -257,9 +266,6 @@ ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 ENDIF
 
-!*       1.2   CALCULATE POINTERS TO AND NUMBERS OF GT1 AUX FIELDS
-
-CALL INI2SCAN2M(MSVDAUXT1,MFLDSGT1AUX)
 
 IPCT=1
 
@@ -271,7 +277,6 @@ IF (.NOT. LFORCEWR) CALL GSTATS(8,0)
 
 !*       3.1  COMPUTE ADRESSES
 
-MFLDSGT0AUX=0
 IF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
   CALL ABOR1('SCAN2MDM: CDCONF(3:3)= C or D not supported')
 ENDIF
@@ -338,15 +343,30 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 ENDIF
 
 IF (NCURRENT_ITER == 0) THEN
-! Saving main trajectory
+
+  ! Saving main trajectory
+
+  LLTRAJHR=LTRAJHR.AND.LTRAJHR_ALTI
+
   IF (LTRAJSAVE.AND. &
-     & ((LTRAJHR.AND.LIFSTRAJ).OR.(.NOT.LTRAJHR.AND.LIFSMIN))) THEN
-    ! Write out surface fields. This is always done in grid point space.
+     & ((LLTRAJHR.AND.LIFSTRAJ).OR.(.NOT.LLTRAJHR.AND.LIFSMIN))) THEN
+
     ! Write out main upper air trajectory at inner-loop resolution 
     ! in either spectral space (VOR,DIV,T,Q,(O3)) or in grid point 
     ! space (Q,(O3)). Controlled by LREADGPTRAJ
     CALL STORE_TRAJ_MAIN(SPA3,SPSP,SPA1,GMV,GMVS,GFL,NSTEP,LREADGPTRAJ)
+
+  ENDIF
+
+  ! Saving surface trajectory
+
+  LLTRAJHR=LTRAJHR.AND.LTRAJHR_SURF
+
+  IF (LTRAJSAVE.AND. &
+     & ((LLTRAJHR.AND.LIFSTRAJ).OR.(.NOT.LLTRAJHR.AND.LIFSMIN))) THEN
+
     ! Write out surface fields. This is always done in grid point space.
+
     IF (NGP /= 0) THEN
       ALLOCATE(ZGPD(NPROMA,NGP))
       IST =1
@@ -359,12 +379,15 @@ IF (NCURRENT_ITER == 0) THEN
       ENDDO
       DEALLOCATE(ZGPD)
     ENDIF
+
   ENDIF
 ENDIF
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-! Forcing surface fields with interpolated trajectory
-  IF (LIFSMIN.AND.LTRAJHR.AND.LTRAJSAVE) THEN
+
+  ! Forcing surface fields with interpolated trajectory
+
+  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE) THEN
     IF (NGP /= 0) THEN
       ALLOCATE(ZGPD(NPROMA,NGP))
       ALLOCATE(ZGP5(NPROMA,NGP5))
@@ -560,6 +583,10 @@ IF (CDCONF(5:5) /= '0') THEN
         ENDDO
       ENDIF
       CALL GSTATS(1435,0)
+      IF (.NOT. LFPART2)   THEN
+        CALL ALLOCUF
+        CALL FPINVTRCUF
+      ENDIF
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV,JI,ZGFL,ZGFLL,ZGFLM,ZAERO)
       DO JKGLO=1,NGPTOT,NPROMA
@@ -620,6 +647,7 @@ IF (CDCONF(5:5) /= '0') THEN
          & OROG(IOFF),RCORI(IOFF),GM(IOFF),OROGL(IOFF),OROGM(IOFF))  
       ENDDO
 !$OMP END PARALLEL DO
+      IF (LFPART2) CALL DEALLOCUF
       CALL GSTATS(1435,1)
       IF (LELAM) THEN
         CALL EBIPOS
@@ -632,15 +660,10 @@ IF (CDCONF(5:5) /= '0') THEN
 
 !*          5.2  HORIZONTAL POST-PROCESSING COMPUTATIONS.
 
-    IF (NFPWIDE > 0) THEN
-      IAFPB1=NAFPB1
-    ELSE
-      IAFPB1=NPROMA*NGPBLKS
-    ENDIF
 
 !*          5.2.1 NON-LAGGED PART OF COMPUTAIONS
 
-    IF (.NOT.ALLOCATED(ZFPBUF1)) ALLOCATE(ZFPBUF1(IAFPB1,NFPBFIN))
+    IF (.NOT.ALLOCATED(ZFPBUF1)) ALLOCATE(ZFPBUF1(NAFPB1,NFPBFIN))
     IF (.NOT.ALLOCATED(ZPARFP1)) ALLOCATE(ZPARFP1(NFPBFIN))
     ZPARFP1(:)=1.0_JPRB
     CALL GSTATS(1434,0)
@@ -697,7 +720,7 @@ IF (CDCONF(5:5) /= '0') THEN
 
 !*          5.2.4 LAGGED PART OF HORIZONTAL POST-PROCESSING
 
-    CALL HPOSLAG(IAFPB1,CDCONF(5:5),ZFPBUF1)
+    CALL FPOSHOR(ZFPBUF1,CDCONF(5:5))
 
     IF (ALLOCATED(ZFPBUF1)) DEALLOCATE(ZFPBUF1)
     IF (ALLOCATED(ZPARFP1)) DEALLOCATE(ZPARFP1)
@@ -908,7 +931,7 @@ IF (CDCONF(7:7) /= '0') THEN
     CALL GSTATS(1032,1)
   ENDIF
 ENDIF
+IF (.NOT. LFPART2) CALL DEALLOCUF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SCAN2MDM',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2MDM

@@ -4,7 +4,8 @@
 INTERFACE
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
                               HROUGH,HPHOTO,HRUNOFF,HALBEDO,HSCOND,   &
-                              HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, HRESPSL  )
+                              HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, &
+                              HRESPSL, HCPSURF                        )
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time-step for run
@@ -58,6 +59,9 @@ CHARACTER(LEN=3), INTENT(OUT) :: HRESPSL   ! SOIL RESPIRATION
 !                                          ! 'DEF' = Default: Norman (1992)
 !                                          ! 'PRM' = New Parameterization
 !                                          ! (Rivalland, PhD thesis, 2003)
+CHARACTER(LEN=3), INTENT(OUT) :: HCPSURF   ! SPECIFIC HEAT
+!                                          ! 'DRY' = dry Cp
+!                                          ! 'HUM' = Cp fct of qs
 !
 END SUBROUTINE DEFAULT_ISBA
 !

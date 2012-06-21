@@ -1,43 +1,43 @@
 MODULE YOMWFPDS
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+! Internal control of horizontal interpolations
+
+! LQUAD   : .TRUE. if any quadratic interpolation
+! LWSTD04 : .TRUE. if any bilinear interpolation (*) without any mask
+! LWLAN04 : .TRUE. if any bilinear interpolation (*) with land mask
+! LWSEA04 : .TRUE. if any bilinear interpolation (*) with sea mask
+! LWSTD12 : .TRUE. if any quadratic interpolation without any mask
+! LWLAN12 : .TRUE. if any quadratic interpolation with land mask
+! LWSEA12 : .TRUE. if any quadratic interpolation with sea mask 
+! LWIC    : .TRUE. if isolated lakes/islands array is allocated and computed
+
+! NFPWIDE : Number of extra-rows for horizontal interpolations
+!           Should be 3 (one on the left, two on the right) to enable both
+!           quadratic and bilinear interpolations in the same job, unless
+!           horizontal interpolations mechanism is switched off.
+
+! (*) or no interpolations but "nearest point" research.
+ 
+!-----------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------------
 
-!     DESCRIPTION OF WORKING FIELDS FOR HORIZONTAL POST-PROCESSING
+LOGICAL :: LQUAD
+LOGICAL :: LWSTD04
+LOGICAL :: LWLAN04
+LOGICAL :: LWSEA04
+LOGICAL :: LWSTD12
+LOGICAL :: LWLAN12
+LOGICAL :: LWSEA12
+LOGICAL :: LWIC
 
-! NWFPOS : total number of fields in WFPBUF
+INTEGER(KIND=JPIM) :: NFPWIDE
 
-! MBOX   : field pointer for the size of the box
-! MILA   : field pointer for the nearest northern latitude
-! MILON  : field pointer for the nearest north-western longitude
-! MILOS  : field pointer for the nearest south-western longitude
-! MILONN : field pointer for the nearest northern longitude from ILON
-! MILOSS : field pointer for the nearest southern longitude from ILOS
-! quadratic interpolations :
-! MWSTD  : field pointer for the first weight without land-sea mask
-! MWLSM  : field pointer for the first weight with land-sea mask for scalars
-! bilinear  interpolations :
-! MWSTD4 : field pointer for the first weight without land-sea mask
-! MWLSM4 : field pointer for the first weight with land-sea mask for scalars
-! MWIC   : field pointer for the nature of the point (lake, island, or else)
+!-----------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: NWFPOS
-INTEGER(KIND=JPIM) :: MBOX
-INTEGER(KIND=JPIM) :: MILA
-INTEGER(KIND=JPIM) :: MILON
-INTEGER(KIND=JPIM) :: MILOS
-INTEGER(KIND=JPIM) :: MILONN
-INTEGER(KIND=JPIM) :: MILOSS
-INTEGER(KIND=JPIM) :: MWSTD
-INTEGER(KIND=JPIM) :: MWLSM
-INTEGER(KIND=JPIM) :: MWSTD4
-INTEGER(KIND=JPIM) :: MWLSM4
-INTEGER(KIND=JPIM) :: MWIC
-
-!     ------------------------------------------------------------------
 END MODULE YOMWFPDS

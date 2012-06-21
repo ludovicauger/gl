@@ -48,6 +48,7 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !        C.Moussy    : 03-10-06 Cleaning NG?D? variables after introduction gfl structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 Call ELLIPS and save limits in YEMDIM
+!        R. Brozkova  : 05-07-19 Coupling of "X" part of divergence (NH)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,9 +65,10 @@ USE YEMDIM   , ONLY : NS3DFD   ,NS2DFD   ,NS3DFI   ,NS2DFI   ,&
  & NEDOM    ,LECOBI  ,NAS1B    ,NAS1E  
 USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,LALLOPR
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
- & NBICPD   ,NBICVD   ,NECRIPL  
+ & NBICPD   ,NBICVD   ,NBICNHX ,NECRIPL  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMARG   , ONLY : NULIM    ,NARGS
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
 
 !     ------------------------------------------------------------------
 
@@ -195,6 +197,9 @@ IF ( LECOBI ) THEN
   IF (LNHDYN) THEN
     IF ( NBICPD == 2 ) NGALEF = NGALEF + 1
     IF ( NBICVD == 2 ) NGALEF = NGALEF + 1
+    IF(NVDVAR == 4  .AND. .NOT.LGWADV) THEN
+      IF ( NBICNHX == 2 ) NGALEF = NGALEF + 1
+    ENDIF
   ENDIF
 
 ENDIF

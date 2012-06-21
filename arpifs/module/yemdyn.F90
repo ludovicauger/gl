@@ -46,12 +46,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDSVDE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: XKCOEF(:)
 REAL(KIND=JPRB) :: HDRUBC
 
-!===========   SEMI-IMPLICIT SCHEME  ==========================================
-
-! SIEHEL   : Solution of the Helmholtz equation for ALADIN.
-
-REAL(KIND=JPRB),ALLOCATABLE:: SIEHEL(:,:,:)
-
 !===========   UPDATE FREQUENCY OF LBC ========================================
 
 ! NEFRCL   : frequency of updating the lateral boundary coupling fields.

@@ -50,7 +50,7 @@ USE MODD_TEB_n,    ONLY : XTSTEP, XOUT_TSTEP, TTIME, XCOVER,                    
                           XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
                           XSVF_ROAD, XSVF_WALL, TSNOW_ROOF, TSNOW_ROAD,            &
                           NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
-                          XT_ROOF, XT_ROAD, XT_WALL
+                          XT_ROOF, XT_ROAD, XT_WALL, LECOCLIMAP
 USE MODD_CH_TEB_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
                             NBEQ, NSV_CHSBEG, NSV_CHSEND
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, XDIAG_TSTEP
@@ -67,6 +67,7 @@ USE MODI_READ_TEB_CONF_n
 USE MODI_READ_TEB_n
 USE MODI_READ_PGD_TEB_n
 USE MODI_CONVERT_COVER_TEB
+USE MODI_INIT_FROM_DATA_TEB_n
 USE MODI_INIT_SNOW_LW
 USE MODI_AVERAGED_TSRAD_TEB
 USE MODI_AVERAGED_ALBEDO_TEB
@@ -117,7 +118,6 @@ INTEGER           :: IRESP    ! return code
 !
 !
 INTEGER           :: ISWB     ! number of shortwave spectral bands
-INTEGER           :: JLAYER   ! loop counter on layers
 INTEGER           :: JSWB     ! loop on shortwave spectral bands
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZDIR_ALB ! direct town albedo
@@ -225,22 +225,40 @@ ALLOCATE(XHC_WALL     (ILU,NWALL_LAYER))
 ALLOCATE(XTC_WALL     (ILU,NWALL_LAYER))
 ALLOCATE(XD_WALL      (ILU,NWALL_LAYER))
 !
-CALL CONVERT_COVER_TEB(XCOVER,                         &
-                   XZ0_TOWN,                           &
-                   XALB_ROOF,                          &
-                   XEMIS_ROOF,XHC_ROOF,XTC_ROOF,       &
-                   XD_ROOF,                            &
-                   XALB_ROAD,                          &
-                   XEMIS_ROAD,XHC_ROAD,XTC_ROAD,       &
-                   XD_ROAD,                            &
-                   XALB_WALL,                          &
-                   XEMIS_WALL,XHC_WALL,XTC_WALL,       &
-                   XD_WALL,                            &
-                   XBLD_HEIGHT,                        &
-                   XWALL_O_HOR,XCAN_HW_RATIO,XBLD,     &
-                   XH_TRAFFIC,  XLE_TRAFFIC,           &
-                   XH_INDUSTRY, XLE_INDUSTRY           )
+IF (LECOCLIMAP) THEN
+  CALL CONVERT_COVER_TEB(XCOVER,                         &
+                     XZ0_TOWN,                           &
+                     XALB_ROOF,                          &
+                     XEMIS_ROOF,XHC_ROOF,XTC_ROOF,       &
+                     XD_ROOF,                            &
+                     XALB_ROAD,                          &
+                     XEMIS_ROAD,XHC_ROAD,XTC_ROAD,       &
+                     XD_ROAD,                            &
+                     XALB_WALL,                          &
+                     XEMIS_WALL,XHC_WALL,XTC_WALL,       &
+                     XD_WALL,                            &
+                     XBLD_HEIGHT,                        &
+                     XWALL_O_HOR,XBLD,                   &
+                     XH_TRAFFIC,  XLE_TRAFFIC,           &
+                     XH_INDUSTRY, XLE_INDUSTRY           )
+ELSE
+  CALL INIT_FROM_DATA_TEB_n(XZ0_TOWN,                    &
+                     XALB_ROOF,                          &
+                     XEMIS_ROOF,XHC_ROOF,XTC_ROOF,       &
+                     XD_ROOF,                            &
+                     XALB_ROAD,                          &
+                     XEMIS_ROAD,XHC_ROAD,XTC_ROAD,       &
+                     XD_ROAD,                            &
+                     XALB_WALL,                          &
+                     XEMIS_WALL,XHC_WALL,XTC_WALL,       &
+                     XD_WALL,                            &
+                     XBLD_HEIGHT,                        &
+                     XWALL_O_HOR,XBLD,                   &
+                     XH_TRAFFIC,  XLE_TRAFFIC,           &
+                     XH_INDUSTRY, XLE_INDUSTRY           )
+END IF
 !
+XCAN_HW_RATIO = 0.5 * XWALL_O_HOR / (1.-XBLD)
 !
 !*       4.     User physiographic fields:
 !               -------------------------
@@ -260,6 +278,8 @@ XSVF_WALL = 0.5 *  (XCAN_HW_RATIO + 1. - SQRT(XCAN_HW_RATIO**2+1.) ) &
 !-------------------------------------------------------------------------------
 !
 !* if only physiographic fields are to be initialized, stop here.
+!
+CALL WRITE_COVER_TEX_TEB
 !
 IF (HINIT/='ALL') THEN
   CALL END_IO_SURF_n(HPROGRAM)
@@ -348,7 +368,6 @@ END IF
 CALL DIAG_TEB_INIT_n(ILU)
 !
 !-------------------------------------------------------------------------------
-CALL WRITE_COVER_TEX_TEB
 !-------------------------------------------------------------------------------
 !
 !         End of IO

@@ -10,21 +10,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDLON    ,NFLEVL   ,NFLEVG   ,NSMAX   ,LSPT
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN   ,LRFRIC
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_Q  ,LSLHD_O3 ,&
  & LSLHD_SVD ,LSLHD_SPD
 USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,RDSVOR   ,RDSDIV   ,RDSVD    ,&
- & RCORDIT  ,RCORDIH  ,RCORDIF  ,RKRF     ,&
  & NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
  & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSP   ,&
  & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,&
  & HRDIRQ   ,HRDIRO3  ,HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
  & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
  & HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED
-USE YOMSTA   , ONLY : STPRE    ,RTSUR    ,RTTROP   ,RDTDZ1
-USE YOMCST   , ONLY : RG       ,RD
+USE YOMSTA   , ONLY : STPRE
 USE YOMMP    , ONLY : MYLEVS
 USE YOM_YGFL , ONLY : YQ       ,YO3
 
@@ -115,6 +113,8 @@ USE YOM_YGFL , ONLY : YQ       ,YO3
 !        F. Vana : (Nov-2004) avoiding double division of RRDXTAU
 !        F. Vana : (Feb-2005) split of the global LSLHD key + cleaning
 !        K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
+!        K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
+!        K. Yessad (Aug 2005): calculation of RKRF moved in SURFRIC.
 !     ------------------------------------------------------------------
 
 #endif
@@ -127,18 +127,19 @@ LOGICAL,INTENT(IN) :: LDSLHD
 
 REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV_VOR(NFLEVG)
+REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
 
 INTEGER(KIND=JPIM) :: IL, ILEV, INSDH, ISTDV2, JL, JLEV, JLEVG, JN
 
 LOGICAL :: LLGRID, LLMESO, LLSLHD_W  ,LLSLHD_T  ,LLSLHD_Q  ,LLSLHD_O3 ,&
  & LLSLHD_SVD ,LLSLHD_SPD
 
-REAL(KIND=JPRB) :: ZALPHA, ZBDH, ZBDHVOR,&
+REAL(KIND=JPRB) :: ZBDH, ZBDHVOR,&
  & ZDILEV, ZEFOLD, ZEFOLV, ZENSTDF, ZEPS, ZP1DH, &
- & ZP2DH, ZPB, ZPBH, ZPKDH, ZPKDH_REF, ZPKDH_SLHD, &
- & ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD, ZPRES, ZPRS, &
- & ZRFH, ZRFHH, ZRFP0, ZRFPLM, ZRFTAU, ZRFZ1, &
- & ZTB, ZTBH, ZZL  
+ & ZP2DH, ZPKDH, ZPKDH_REF, ZPKDH_SLHD, &
+ & ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD, ZPRES
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
@@ -150,8 +151,6 @@ REAL(KIND=JPRB) :: PDISPEX
 REAL(KIND=JPRB) :: PDISPVOR
 INTEGER(KIND=JPIM) :: KL, KMAX, KN
 REAL(KIND=JPRB) :: PEXPDH
-REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! * HORIZONTAL DIFFUSION SHAPE FUNCTIONS:
 PDISPE(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
@@ -198,14 +197,19 @@ IF (LECMWF) THEN
   ELSE
     ZENSTDF=1.3_JPRB
     ISTDV2=MIN(9,NFLEVG)
-!         ZENSTDF=SQRT(2.)
-!         ISTDV2=MIN(10,NFLEVG)
+    !     ZENSTDF=SQRT(2.)
+    !     ISTDV2=MIN(10,NFLEVG)
   ENDIF
   LLMESO=0.5_JPRB*VAH(1) <= 10.5_JPRB
   IF(LLMESO) THEN
+    ! * Remark: this piece of code is fully consistent with
+    !   lvertfe=F, ndlnpr=0, laprxpk=T
+    !   where prehyd(l)=0.5*prehyd(lbar-1)+0.5*prehyd(lbar)
+    !   and not completely consistent with the other cases
+    !   for lvertfe,ndlnpr,laprxpk.
     WRITE(NULOUT,*) ' SUHDF: ',' Z_PDILEV COMPUTED AS FUNCTION OF PRESSURE: '
-! FOR MODELS WITH TOP ABOVE 0.105hPa PDILEV INCREASES LINEARLY 
-! IN LOG10(PRESSURE) FROM 1. AT 10hPa TO 16. AT 0.1hPa.
+    ! FOR MODELS WITH TOP ABOVE 0.105hPa PDILEV INCREASES LINEARLY 
+    ! IN LOG10(PRESSURE) FROM 1. AT 10hPa TO 16. AT 0.1hPa.
     ZPRESH(0)=VAH(0)+VBH(0)*VP00
     DO JLEV=1,NFLEVG
       ZPRESH(JLEV)=VAH(JLEV)+VBH(JLEV)*VP00
@@ -661,70 +665,6 @@ IF(LECMWF) THEN
       WRITE(NULOUT,*) '    FOR DIVERGENCE=',ZEFOLD
     ENDIF
   ENDDO
-ENDIF
-
-!*       2.5   Computation of RCORDIT:
-
-IF (NFLEVG > 1) THEN
-  ZALPHA=-RDTDZ1*RD/RG
-  RCORDIH(0)=0._JPRB
-  DO JLEV=1,NFLEVG
-    ZPB=0.5_JPRB*(VAH(JLEV)+VAH(JLEV-1)+(VBH(JLEV)+VBH(JLEV-1))*VP00)
-    ZPBH=VAH(JLEV)+VBH(JLEV)*VP00
-    ZTB=RTSUR*(ZPB/VP00)**ZALPHA
-    ZTBH=RTSUR*(ZPBH/VP00)**ZALPHA
-    RCORDIF(JLEV)=0.5_JPRB*(VBH(JLEV)+VBH(JLEV-1))*ZALPHA*ZTB*VP00/ZPB
-    RCORDIH(JLEV)=VBH(JLEV)*ZALPHA*ZTBH*VP00/ZPBH
-    IF (ZTB > RTTROP) THEN
-      ZZL=0.5_JPRB*(VBH(JLEV)+VBH(JLEV-1))*ZALPHA*ZTB*VP00/ZPB
-    ELSE
-      ZZL=0._JPRB
-    ENDIF
-    RCORDIT(JLEV)=ZZL
-  ENDDO
-ELSE
-  RCORDIT(1)=1._JPRB
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.    RAYLEIGH FRICTION
-!              -----------------
-
-! * Remark: this piece of code is fully consistent with
-!   lvertfe=F, ndlnpr=0, laprxpk=T
-!   where prehyd(l)=0.5*prehyd(lbar-1)+0.5*prehyd(lbar)
-!   and not completely consistent with the other cases
-!   for lvertfe,ndlnpr,laprxpk.
-
-IF(LRFRIC) THEN
-  ZRFHH=7._JPRB
-  ZRFP0=1.e+5_JPRB
-  ZRFZ1=61._JPRB
-  ZRFH =7.7_JPRB
-  ZRFTAU=3._JPRB*86400._JPRB
-
-! Rayleigh friction only for p < 9.9hPa!
-  ZRFPLM=990._JPRB
-
-  RKRF(:)=0.0_JPRB
-  IF(0.5_JPRB*VAH(1) < ZRFPLM) THEN
-    ZPRESH(0)=VAH(0)+VBH(0)*VP00
-    DO JLEV=1,NFLEVG
-      ZPRESH(JLEV)=VAH(JLEV)+VBH(JLEV)*VP00
-      ZPRS=0.5_JPRB*(ZPRESH(JLEV)+ZPRESH(JLEV-1))
-      IF(ZPRS < ZRFPLM) then
-        RKRF(JLEV)=(1.0_JPRB-TANH((ZRFZ1-ZRFHH*LOG(ZRFP0/ZPRS))/ZRFH))/ZRFTAU
-      ENDIF
-    ENDDO
-  ELSE
-    LRFRIC=.FALSE.
-    WRITE(UNIT=NULOUT,FMT='('' NO RAYLEIGH FRICTION APPLIED ''&
-     & ,''BECAUSE THE TOP OF THE MODEL IS BELOW '',F4.2 &
-     & ,''hPa. LRFRIC SET TO FALSE!'')')  ZRFPLM/100._JPRB  
-  ENDIF
-  WRITE(NULOUT,*) ' RAYLEIGH FRICTION: RKRF(JLEV)'
-  WRITE(NULOUT,'(5E24.14)')  (RKRF(JLEV),JLEV=1,NFLEVG)
 ENDIF
 
 !     ------------------------------------------------------------------

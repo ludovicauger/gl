@@ -61,6 +61,8 @@
 !!                           runoff scheme
 !!                  31/08/98 (V. Masson and A. Boone) add the third soil-water
 !!                           reservoir (WG3,D3)
+!!                  19/07/05 (P. LeMoigne) bug in runoff computation if isba-2L
+!!                  10/10/05 (P. LeMoigne) bug in hydro-soil calling sequence
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -68,6 +70,7 @@
 !
 USE MODD_CSTS,      ONLY : XRHOLW
 USE MODD_ISBA_PAR,  ONLY : XWGMIN
+USE MODD_SURF_PAR,  ONLY : XUNDEF
 !
 USE MODI_HYDRO_VEG
 USE MODI_HYDRO_SNOW
@@ -212,6 +215,7 @@ REAL, DIMENSION(SIZE(PD_G,1)) :: ZWG2_AVG, ZWGI2_AVG, ZWSAT_AVG, ZWWILT_AVG, ZWF
 !                               Average water and ice content
 !                               values over the soil depth D2 (for calculating surface runoff)
 !
+REAL, DIMENSION(SIZE(PD_G,1)) :: ZDG, ZWG
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
@@ -273,6 +277,15 @@ IF (HISBA == 'DIF') THEN
     ZDZG(:,JWRK) = PD_G(:,JWRK) - PD_G(:,JWRK-1)
   END DO
 END IF
+!
+IF (HISBA == '3-L') THEN                                   
+   ZDG(:) = PD_G(:,3)
+   ZWG(:) = PWG (:,3)
+ELSE
+   ZDG(:) = XUNDEF
+   ZWG(:) = XUNDEF
+END IF
+!
 !-------------------------------------------------------------------------------
 !
 !*       1.     EVOLUTION OF THE EQUIVALENT WATER CONTENT Wr
@@ -373,10 +386,10 @@ ELSE
                  ZLETR, ZLEG, ZPG, PEVAPCOR,                        &
                  PWDRAIN,                                           &
                  PC1, PC2, PC3, PC4B, PC4REF, PWGEQ,                &
-                 PD_G(:,2), PD_G(:,3), ZWSAT_AVG, ZWFC_AVG,         &
+                 PD_G(:,2), ZDG, ZWSAT_AVG, ZWFC_AVG,               &
                  PDWGI1, PDWGI2, ZLEGI, PD_G(:,1), PCT,             &
                  PTG(:,1),                                          &
-                 PWG(:,1), PWG(:,2), PWG(:,3),                      &
+                 PWG(:,1), PWG(:,2), ZWG,                           &
                  PWGI(:,1), PWGI(:,2),                              &
                  PDRAIN                                             )
 !
@@ -391,9 +404,9 @@ ENDIF
 !
 IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
 !
-  PRUNOFF(:) = ( MAX( 0., PWG(:,2)+ZWGI2M(:)-ZWSAT_AVG(:) )*  PD_G(:,2)            &
-                +MAX( 0., PWG(:,3)-ZWSAT_AVG(:)           )* (PD_G(:,3)-PD_G(:,2)) &
-               )*XRHOLW/ PTSTEP
+! runoff of second layer
+  PRUNOFF(:) = MAX( 0., PWG(:,2)+ZWGI2M(:)-ZWSAT_AVG(:) )*      &
+               PD_G(:,2) * XRHOLW / PTSTEP
 !
 ! now apply limits:
 !
@@ -404,6 +417,10 @@ IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
    PWG(:,2) = MAX( PWG(:,2), XWGMIN                   )
 !
    IF (HISBA=='3-L') THEN
+
+!    runoff of third layer added to runoff of second layer
+     PRUNOFF(:) = PRUNOFF(:) + MAX( 0., PWG(:,3)-ZWSAT_AVG(:) )*   &
+                 (PD_G(:,3)-PD_G(:,2)) * XRHOLW / PTSTEP
      PWG(:,3) = MIN( PWG(:,3), ZWSAT_AVG(:)           )
      PWG(:,3) = MAX( PWG(:,3), XWGMIN                 )
    END IF

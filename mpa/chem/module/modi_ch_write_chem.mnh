@@ -1,0 +1,14 @@
+!     ######spl
+      MODULE MODI_CH_WRITE_CHEM
+!!    ######################### 
+!!
+!
+INTERFACE
+SUBROUTINE CH_WRITE_CHEM(PCONC, HFILE)
+IMPLICIT NONE
+!REAL, DIMENSION(NEQ), INTENT(IN) :: PCONC ! PCONC: concentration vector 
+REAL, DIMENSION(:), INTENT(IN) :: PCONC ! PCONC: concentration vector 
+CHARACTER(LEN=*), INTENT(IN)     :: HFILE ! HFILE: name of the file for write
+END SUBROUTINE CH_WRITE_CHEM
+END INTERFACE
+END MODULE MODI_CH_WRITE_CHEM

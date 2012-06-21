@@ -208,6 +208,7 @@
 !   GOES-10         254         254      7           7   254     Etats-Unis
 !   GOES-12         256         256      7           7   256     Etats-Unis
 !   Indsat          420                                  420     Inde
+!   MTSAT-1R                    171     34                       Japon    
 
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(1,JO) )
@@ -351,6 +352,8 @@
             CLIDSB = ' Meteosat-6 '
           ELSE IF ( CLNOSAT(J).EQ.'054' ) THEN
             CLIDSB = ' Meteosat-7 '
+          ELSE IF ( CLNOSAT(J).EQ.'171' ) THEN
+            CLIDSB = ' MTSAT-1R   '
           ELSE IF ( CLNOSAT(J).EQ.'252' ) THEN
             CLIDSB = ' GOES-8     '
           ELSE IF ( CLNOSAT(J).EQ.'253' ) THEN

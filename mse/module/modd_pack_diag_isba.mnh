@@ -84,6 +84,7 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSN       ! fraction of the grid covered b
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSNG      ! fraction of the the bare ground covered by 
 !                                               ! snow                                          (-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSNV      ! fraction of the the vegetation covered by snow(-)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_PSNV_A    ! fraction of the the vegetation covered by snow EBA scheme(-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_RN        ! net radiation at surface                      (W/m2)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_H         ! sensible heat flux                            (W/m2)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_LEG       ! baresoil evaporation                          (W/m2)
@@ -100,6 +101,7 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_DRAIN     ! soil drainage flux            
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_RUNOFF    ! sub-grid and supersaturation runoff           (kg/m2/s)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_MELT      ! melting rate of the snow                      (kg/m2/s)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_SNOWFREE_ALB ! snow-free global albedo                    (-)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_SNOWFREE_ALB_VEG ! snow-free global  albedo of vegetation
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_Z0_WITH_SNOW ! total roughness length (including snow)    (m)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_Z0EFF     ! effective roughness length (with relief added)(m)
 !

@@ -51,6 +51,7 @@ SUBROUTINE COTWORES(CRESPSL,PTSTEP, PANF, PPSTF,PABC, PPOI, PAN, PPST, PANDAY, &
 !!                              respiration
 !!                             PAN et PPST in kgCO2 m-2 s-1 to be fully
 !!                              compatible with vegetation growth module (lailoss.f90)
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !-------------------------------------------------------------------------------
 !
 !
@@ -70,7 +71,7 @@ IMPLICIT NONE
 !
 !
 !
-CHARACTER(LEN=3), INTENT(IN) :: CRESPSL    ! Soil Respiration
+CHARACTER(LEN=*), INTENT(IN) :: CRESPSL    ! Soil Respiration
 !                                            ! 'DEF' = Norman 1992
 !                                            ! 'PRM' = Rivalland PhD Thesis (2003)
 REAL,              INTENT(IN)  :: PTSTEP     ! time-step
@@ -151,6 +152,10 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PIACAN ! PAR in the canopy at different gau
 !
 !*      0.2    declarations of local variables
 !
+REAL, PARAMETER                :: ZDENOM_MIN  = 1.E-6 ! minimum denominator:
+!                                                     ! numerical factor to prevent division by 0
+REAL, PARAMETER                :: ZRS_MAX     = 5000. ! maximum canopy resistance (s m-1)
+REAL, PARAMETER                :: ZRS_MIN     = 1.E-4 ! minimum canopy resistance (s m-1)
 !
 INTEGER                     :: JINT ! index for loops
 !
@@ -236,11 +241,6 @@ ZRSOIL(:) = 3.667E-8*(13.5+5.4*PLAI(:))*PWG1(:) * 2.**(0.1*(ZT2(:)-25.0))
 !
 PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PAN(:)
 !
-! aerodynamic resistance for CO2
-!
-ZCSP(:)    = MAX(ZGAMMT(:)+1.5E-5, PCSP(:)-                      &
-                 PRA(:)*XRACCF*(PAN(:)-ZRSOIL(:)) )
-!
 ELSEIF(CRESPSL=='PRM') THEN
 
 
@@ -262,28 +262,27 @@ ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZTSPC(:)-25.0))
 !
 PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PPST(:)
 !
-! aerodynamic resistance for CO2
-!
-ZCSP(:)    = MAX(ZGAMMT(:)+1.5E-5, PCSP(:)-                      &
-                 PRA(:)*XRACCF*(PAN(:)-ZRSOIL(:)) )
-!
 END IF  
 
 ! aerodynamic resistance for CO2
 !
+ZCSP(:)    =  PCSP(:)-                      &
+                 PRA(:)*XRACCF*(PAN(:)-ZRSOIL(:))
+! Avoid irrealistic concentrations due to high values of aerodynamic resistance   
+ZCSP(:)    =  MIN(ZCSP(:),4*PCSP(:))
 !
 ! CO2 flux towards atmosphere
 !
 ! cosine of solar zenith angle 
 !
-ZXMUS(:) = MAX(COS(PZENITH),0.)
+ZXMUS(:) = MAX(COS(PZENITH),0.01)
 !
 !
 ! Compute temperature response functions:
 !
 ZANMAX(:) = ( PAMAX(:)*PQDAMAX(:)**(0.1*(ZTSPC(:)-25.0)) )    &
                /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTSPC(:))))*       &
-                  (1.0+EXP(0.3*(ZTSPC(:)-PT2AMAX(:)))) ) * PRHOA
+                  (1.0+EXP(0.3*(ZTSPC(:)-PT2AMAX(:)))) )
 !
 ZGMEST(:) = ( PGMES(:)*PQDGMES(:)**(0.1*(ZTSPC(:)-25.0)) )    &
              /( (1.0+EXP(0.3*(PT1GMES(:)-ZTSPC(:))))*               &
@@ -329,12 +328,12 @@ END DO
 !
 ! Total assimilation
 !
-PANF(:)= ZTAN(:)*PRHOA
+PANF(:)= ZTAN(:)
 !
 !
 ! Total photosynthesis
 !
-PPSTF(:)= ZTPST(:)*PRHOA
+PPSTF(:)= ZTPST(:)
 !
 ! Net assimilation over canopy
 !
@@ -342,7 +341,7 @@ PAN(:) = (1.0-PDELTA(:))*(1.0-PPSNV(:))*PANF(:)*PLAI(:)
 !
 ! Net photosynthesis over canopy
 !
-PPST(:) = (1.0-PDELTA(:))*(1.0-PPSNV(:))*PPSTF(:)*PLAI(:)
+PPST(:) = (1.0-PDELTA(:)*0.1)*(1.0-PPSNV(:))*PPSTF(:)*PLAI(:)
 !
 ! Daily Net assimilation over canopy (kgCO2 kgAir-1 m)
 !
@@ -358,7 +357,8 @@ ZXTGS(:) = ZTGS(:)*PLAI(:)
 !
 ! Canopy resistance from Ags:
 !
-PRS(:) = 1.0/MAX(XCONDCTMIN, ZXTGS(:))
+PRS(:) = MIN( 1.0/(ZXTGS(:)+ZDENOM_MIN), ZRS_MAX)
+PRS(:) = MAX( PRS(:), ZRS_MIN)
 !
 !
 END SUBROUTINE COTWORES

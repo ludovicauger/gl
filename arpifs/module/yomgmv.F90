@@ -6,12 +6,14 @@ MODULE YOMGMV
 
 ! Modifications:
 ! 03/07/16 C. Fischer - add Aladin NHS auxiliary array
+! 05/07/18 R. Brozkova- remove Aladin NHS auxiliary array: add it among the
+!                       standard GMV structure
 
 !-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TYPE_GMVS, ONLY : TYPE_T0,TYPE_T9,TYPE_T1,TYPE_PH9,TYPE_AUX
+USE TYPE_GMVS, ONLY : TYPE_T0,TYPE_T9,TYPE_T1,TYPE_PH9
 
 IMPLICIT NONE
 SAVE
@@ -38,7 +40,6 @@ TYPE(TYPE_T9)  :: YT9  ! Pointers to time t-dt quantities
 TYPE(TYPE_T1)  :: YT1  ! Pointers to time t+dt quantities
 TYPE(TYPE_PH9) :: YPH9 ! Pointers to physics time t-dt quantities
 TYPE(TYPE_T0)  :: YT5  ! Pointers to trajectory quantities
-TYPE(TYPE_AUX) :: YAUX ! Pointers to auxiliary SI-related quantities (NHS model)
 
 !-------------------------------------------------------------------------
 

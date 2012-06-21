@@ -1,4 +1,5 @@
-SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSVDAUX)
+!OCL NOEVAL
+SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 
 #ifdef DOC
 !* ETRANSDIR_NHCONV - Conversion of NH variables (model to file and vice-versa)
@@ -13,7 +14,7 @@ SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSVDAUX)
 !    LDMODEL_TO_FILE : switch for model to file / file to model conversion
 !    PSPD            : NH pressure departure variable
 !    PSVD            : NH vertical divergence variable
-!    PSVDAUX         : NH auxiliary vertical divergence variable
+!    PSNHX           : NH "X" part of the total divergence
 
 ! Externals
 ! ---------
@@ -31,39 +32,37 @@ SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSVDAUX)
 
 ! Modifications
 ! -------------
+!   17-Jul-2005 R. Brozkova     : old VDAUX => "X" term variable
+!   13-Oct-2005 K. Yessad       : B-level parallelisation.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMAUX   , ONLY : SPVDAUX
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
-USE YOMDYNA  , ONLY : NVDVAR
+USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
+USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPSPD    ,SPSVD
+USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
+
+USE YOMLUN   , ONLY : NULOUT
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 LOGICAL,INTENT(IN)         :: LDMODEL_TO_FILE 
-REAL(KIND=JPRB),INTENT(IN) :: PSPD   (NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSVD   (NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSVDAUX(NGPTOT,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSPD(NGPTOT,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSVD(NGPTOT,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSNHX(NGPTOT,NFLEVG)
 
 !------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
-REAL(KIND=JPRB) :: ZSPEC (1,NSPEC2)
-REAL(KIND=JPRB) :: ZRM   (NGPTOT,1,1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-INTERFACE
-#include "edir_trans.h"
-END INTERFACE
+#include "ereespe.intfb.h"
 
 !------------------------------------------------------------------------------
 
@@ -74,28 +73,28 @@ IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',0,ZHOOK_HANDLE)
 !* 1. TRANSFORM NH FIELDS BACK TO SPECTRAL SPACE
 !     ------------------------------------------
 
-DO JLEV=1,NFLEVG
+write (nulout,*)
+write (nulout,*) ' Entering ETRANSDIR_NHCONV '
+write (nulout,*)
+call flush(nulout)
 
-  ! * pressure departure variable
-  ZRM(1:NGPTOT,1,1)=PSPD(1:NGPTOT,JLEV)
-  CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
-  SPSPD(JLEV,1:NSPEC2)=ZSPEC(1,1:NSPEC2)
+! * pressure departure variable
+CALL EREESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+                                                                                
+! * pseudo vertical divergence variable
+CALL EREESPE(NFLSUR,NFLEVG,SPSVD,PSVD)
+ 
+! * transform only if transformation
+!   from file to model (to initialize NHX variable)
+IF ( (NVDVAR == 4).AND.(.NOT.LGWADV).AND.(.NOT.LDMODEL_TO_FILE) ) THEN
+  ! "X" part of the total divergence
+  CALL EREESPE(NFLSUR,NFLEVG,SPNHX,PSNHX)
+ENDIF
 
-  ! pseudo vertical divergence variable
-  ZRM(1:NGPTOT,1,1)=PSVD(1:NGPTOT,JLEV)
-  CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
-  SPSVD(JLEV,1:NSPEC2)=ZSPEC(1,1:NSPEC2)
-
-  ! transform only if transformation
-  ! from file to model (to initialize AUX variable)
-  IF ( (NVDVAR == 4).AND.(.NOT.LDMODEL_TO_FILE) ) THEN
-    ! auxiliary pseudo vertical divergence
-    ZRM(1:NGPTOT,1,1)=PSVDAUX(1:NGPTOT,JLEV)
-    CALL EDIR_TRANS(PSPSCALAR=ZSPEC,PGP=ZRM,KPROMA=NGPTOT)
-    SPVDAUX(JLEV,1:NSPEC2)=ZSPEC(1,1:NSPEC2)
-  ENDIF
-
-ENDDO
+write (nulout,*)
+write (nulout,*) ' Exiting ETRANSDIR_NHCONV '
+write (nulout,*)
+call flush(nulout)
 
 !------------------------------------------------------------------------------
 

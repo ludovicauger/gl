@@ -59,7 +59,9 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
                                 XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
                                 XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
                                 XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
-                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY, XDATA_RE25
+                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY, XDATA_RE25,  &
+                                XDATA_GMES_ST, XDATA_BSLAI_ST, XDATA_SEFOLD_ST,   &
+                                XDATA_GC_ST, XDATA_DMAX_ST
 !
 
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_NO, NVT_ROCK, NVT_SNOW, &
@@ -288,6 +290,10 @@ IF (ALLOCATED(XDATA_TOWN)) RETURN
 !
   XDATA_GMES(:,:) = XUNDEF
 !
+  ALLOCATE(XDATA_GMES_ST(JPCOVER,NVEGTYPE))
+!
+  XDATA_GMES_ST(:,:) = XUNDEF
+!
 !-------------------------------------------------------------------------------
 !
 !*    2.11   Ecosystem respiration (kg/kg.m.s-1)
@@ -305,6 +311,10 @@ IF (ALLOCATED(XDATA_TOWN)) RETURN
   ALLOCATE(XDATA_GC(JPCOVER,NVEGTYPE))
 !
   XDATA_GC(:,:) = XUNDEF
+!
+  ALLOCATE(XDATA_GC_ST(JPCOVER,NVEGTYPE))
+!
+  XDATA_GC_ST(:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -324,6 +334,10 @@ IF (ALLOCATED(XDATA_TOWN)) RETURN
 !
   XDATA_BSLAI (:,:) = XUNDEF
 !
+  ALLOCATE(XDATA_BSLAI_ST(JPCOVER,NVEGTYPE))
+!
+  XDATA_BSLAI_ST(:,:) = XUNDEF
+!
 !-------------------------------------------------------------------------------
 !
 !*    2.12   maximum air saturation deficit tolerate by vegetation (kg/kg)
@@ -332,6 +346,10 @@ IF (ALLOCATED(XDATA_TOWN)) RETURN
   ALLOCATE(XDATA_DMAX(JPCOVER,NVEGTYPE))
 !
   XDATA_DMAX (:,:) = XUNDEF
+!
+  ALLOCATE(XDATA_DMAX_ST(JPCOVER,NVEGTYPE))
+!
+  XDATA_DMAX_ST(:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -350,6 +368,10 @@ IF (ALLOCATED(XDATA_TOWN)) RETURN
   ALLOCATE(XDATA_SEFOLD(JPCOVER,NVEGTYPE))
 !
   XDATA_SEFOLD (:,:) = XUNDEF
+!
+  ALLOCATE(XDATA_SEFOLD_ST(JPCOVER,NVEGTYPE))
+!
+  XDATA_SEFOLD_ST(:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -848,6 +870,7 @@ CALL COVER241_SALT_MARSHES
 CALL COVER242_INTERTIDAL_FLATS
 CALL COVER243_COASTAL_LAGOONS
 
+CALL COVER254_TOWN_COVER
 CALL COVER255_MY_COVER
 !
 !-------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE ISBA_FLUXES(HISBA,HSNOW_ISBA,HSOILFRZ,PTSTEP,                 &
-                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA, PRHOA,       &
-                          PEXNS, PEXNA,                                        &
+                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA,              &
+                          PVMODP, PRHOA, PEXNS, PEXNA, PCPS,                   &
                           PLAI, PVEG, PHUG, PHUI, PHV, PDELTA, PRA,            &
                           PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,            &
                           PPSN, PPSNV, PPSNG, PFROZEN1,                        &
@@ -13,7 +13,7 @@
                           PUSTAR,                                              &
                           PDWGI1, PDWGI2,                                      &
                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
-                          PBCOEFZ, PD_G, PTG, PWGI, PWG                        )
+                          PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A        )
 !     ##########################################################################
 !
 !!****  *ISBA_FLUXES*  
@@ -67,7 +67,11 @@
 !!      (A.Boone)   03/10/99 explicit latent heat of sublimation calculated 
 !!      (A.Boone)   08/11/00 snow melt and soil ice phase changes herein
 !!      (A.Boone)   06/05/02 Updates, ordering. Addition of 'HSOILFRZ' option
-!                            and introduction of snow melt timescale to 'DEF' snow option
+!!                           and introduction of snow melt timescale to 'DEF' snow option
+!!      (P.LeMoigne) 01/07/05 expression of latent heat flux as a function of
+!!                            w'theta' instead of w'T' (divison by surface exner)
+!!      (A. Bogatchev) 09/2005 EBA snow option
+!!      (P.LeMoigne) 28/07/05 dependence on qs for cp
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -79,6 +83,8 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ISBA_PAR,   ONLY : XWGMIN, XSPHSOIL, XDRYWGHT
 !
 USE MODE_THERMOS
+!
+USE MODE_SOIL ,      ONLY : WSAT_FUNC
 !
 USE MODI_ICE_SOILDIF              
 !
@@ -104,11 +110,12 @@ CHARACTER(LEN=*),   INTENT(IN) :: HSOILFRZ  ! soil freezing-physics option
 !
 REAL, INTENT (IN)                :: PTSTEP ! model time step (s)
 !
-REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PRHOA
+REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PVMODP, PRHOA
 !                                     PSW_RAD = incoming solar radiation
 !                                     PLW_RAD = atmospheric infrared radiation
 !                                     PTA = near-ground air temperature
 !                                     PQA = near-ground air specific humidity
+!                                     PVMODP = near-ground wind speed
 !                                     PRHOA = near-ground air density
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
@@ -159,6 +166,10 @@ REAL, DIMENSION(:), INTENT(IN)   :: PCD, PVMOD
 REAL, DIMENSION(:), INTENT(IN)   :: PSNOW_THRUFAL
 !                                     PSNOW_THRUFAL = rate that liquid water leaves snow pack: 
 !                                                ISBA-ES [kg/(m2 s)]
+REAL, DIMENSION(:), INTENT(IN)   :: PSNOW 
+!                                     PSNOW = snow precipitation rate for EBA scheme
+REAL, DIMENSION(:), INTENT(IN)   :: PPSNV_A
+!                                     PPSNV_A = vegetation covered by snow EBA scheme
 !
 REAL, DIMENSION(:), INTENT(OUT)  :: PRN, PH, PLE, PLEG, PLEV, PLES
 REAL, DIMENSION(:), INTENT(OUT)  :: PLER, PLETR, PEVAP, PGFLUX, PMELTADV, PMELT, PRESTORE
@@ -201,6 +212,9 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PWSATZ, PSOILHCAPZ, &
 !                                      PBCOEFZ   = slope of the water retention curve (-)
 !                                      PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
 !                                      PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PCPS
+!                                      PCPS  = heat capacity at surface
 !
 REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG 
 !                                     PWGI   = soil frozen volumetric water content (m3/m3)
@@ -260,6 +274,18 @@ REAL, DIMENSION(SIZE(PLAI)) ::  ZCONDAVG, ZWSAT_AVGZ
 !                               ZWSAT_AVGZ = soil column average porosity (m3 m-3)
 !
 !
+!*      0.2    local arrays for EBA scheme
+!
+REAL, ALLOCATABLE           :: ZNSP(:), ZTSP(:), ZZK(:), ZWSAT(:), ZPWSMX(:), ZWSP(:), ZFGELS(:)
+!
+REAL, ALLOCATABLE           :: ZFONTES(:), ZTPP(:), ZWPP(:), ZPWMX(:), ZFGEL(:), ZFONTE(:)
+!
+REAL                        :: ZITSP, GCGELS, GLAIMXS, GNEIMXS, GVEGMXS, RCTGLA, RLMLT, GCGEL, GVEGMX, GLAIMX
+!
+REAL                        :: GNEIMX, GWPIMX, SODELX0, SODELX1, ZEPS1
+!
+INTEGER                     :: IALEBA
+!
 !*      0.3    declarations of local parameters
 !
 REAL, PARAMETER             :: ZINSOLFRZ_VEG = 0.20  ! (-)       Vegetation insolation coefficient
@@ -276,6 +302,36 @@ REAL, PARAMETER             :: ZTAU_SNOWMELT = 300.  ! (s)       Snow Melt times
 !
 !*       0.     Initialization
 !               --------------
+IF (HSNOW_ISBA == 'EBA') THEN
+ IALEBA=SIZE(PLAI)
+ ALLOCATE(ZNSP(IALEBA))
+ ALLOCATE(ZTSP(IALEBA))
+ ALLOCATE(ZZK(IALEBA))
+ ALLOCATE(ZWSAT(IALEBA))
+ ALLOCATE(ZPWSMX(IALEBA))
+ ALLOCATE(ZWSP(IALEBA))
+ ALLOCATE(ZFGELS(IALEBA))
+ ALLOCATE(ZFONTES(IALEBA))
+ ALLOCATE(ZTPP(IALEBA))
+ ALLOCATE(ZWPP(IALEBA))
+ ALLOCATE(ZPWMX(IALEBA))
+ ALLOCATE(ZFGEL(IALEBA))
+ ALLOCATE(ZFONTE(IALEBA))
+ GCGELS=5.0E-5
+ GVEGMXS=5.0
+ GLAIMXS=10.0
+ GNEIMXS=1.8
+ GCGEL=3.0E-5
+ GVEGMX=5.0
+ GLAIMX=30.0
+ GNEIMX=1.8
+ GWPIMX=150.0
+ SODELX0=1.0/SQRT(1.0+2*XPI)
+ SODELX1=SODELX0*2.0*XPI
+ RCTGLA=5.5E-6
+ RLMLT=2.8345E+6-2.5008E+6
+ ZEPS1=1.0E-8
+ENDIF
 !
 PMELT(:)        = 0.0
 !
@@ -325,8 +381,8 @@ PRN(:)      = (1. - PALBT(:)) * PSW_RAD(:) + PEMIST(:) *      &
 !
 !                                            sensible heat flux
 !
-PH(:)       = PRHOA(:) * XCPD * (PTG(:,1) - PTA(:)*PEXNS(:)/PEXNA(:)) &
-              / PRA(:)
+PH(:)       = PRHOA(:) * PCPS(:) * (PTG(:,1) - PTA(:)*PEXNS(:)/PEXNA(:)) &
+              / PRA(:) / PEXNS(:)
 !
 !                                            latent heat of sublimation from
 !                                            the ground
@@ -406,14 +462,14 @@ ENDIF
 !               -----------------
 !
 !
-PUSTAR(:) = SQRT( PCD(:) * PVMOD(:)**2 )
+PUSTAR(:) = SQRT( PCD(:) * PVMOD(:) * PVMODP(:) )
 !
 !-------------------------------------------------------------------------------
 !
 !*       3.     SNOWMELT LATENT HEATING EFFECTS ('DEF' option)
 !               ----------------------------------------------
 !
-IF(HSNOW_ISBA == 'DEF' .AND. HISBA /= 'DIF')THEN
+IF( (HSNOW_ISBA == 'D95' .OR. HSNOW_ISBA == 'EBA') .AND. HISBA /= 'DIF' )THEN
 !                                            temperature tn
 !
    ZTN(:) = (1.-PVEG(:))*PTG(:,1) + PVEG(:)*PT2M(:)
@@ -426,6 +482,14 @@ IF(HSNOW_ISBA == 'DEF' .AND. HISBA /= 'DIF')THEN
    WHERE ( ZTN(:) > XTT .AND. PSNOWSWE(:) > 0.0 )
      PMELT(:) = ZPSN(:)*(ZTN(:)-XTT) / (PCS(:)*XLMTT*ZTAU_SNOWMELT)
    END WHERE
+!
+   IF (HSNOW_ISBA == 'EBA') THEN
+      ZITSP=1.0/PTSTEP
+      ZTSP(:)=PTSM(:) + PCT(:)*PTSTEP*(PRN(:) + PH(:) + PLE(:) - PGFLUX(:))
+      ZNSP(:)= PSNOWSWE(:)*ZITSP + (PSNOW(:)*PTSTEP + PLES(:)/XLSTT - PLEGI(:)/XLSTT)
+      PMELT(:)=MIN(ZNSP(:),MAX(0.0,(ZTSP(:)-XTT)))/(MAX(ZEPS1,PCT*PTSTEP)*RLMLT)
+      PMELT(:)=PMELT(:)/PTSTEP
+   ENDIF
 !
 !                                            new temperature Ts(t) after melting
 !                                            (cooling due to the melting of the
@@ -505,8 +569,25 @@ IF (HISBA == 'DIF') THEN
       ZWGMIN(:)    = XWGMIN
       ZTGMAX(:)    = XTT
    ENDIF
-
-
+!
+!ab   IF(HSNOW_ISBA == 'EBA') THEN
+! surface ice
+!ab    ZTSP(:)=ZTSP(:)-PCT(:)*PTSTEP*RLMLT*PMELT(:)
+!ab    ZZK(:)=GCGELS*MAX(0.0,1.0-PVEG(:)/GVEGMXS)* &
+!ab           MAX(0.0,1.0-PLAI(:)/GLAIMXS)* &
+!ab           MAX(0.0,1.0-PPSNG(:)/GNEIMXS)
+!ab    ZZK(:)=ZZK(:)*(XTT-ZTSP(:))/(RCTGLA*RLMLT)
+!ab    ZWSAT(:)=WSAT_FUNC(XSAND(:,1))
+!ab    ZPWSMX(:)=ZWSAT(:)*1.0E-2*1.0E3
+!ab    ZWSP(:)=MAX(0.0,PWG(:,1)*0.01) ! PWG is volumetric water content
+!ab    ZFGELS(:)=ZWSP(:)/ZPWSMX(:)*(MAX(0.0,ZZK(:)))
+!ab    ZFGELS(:)=MAX(0.0,MIN(ZFGELS(:),ZWSP(:)*ZITSP))
+!ab    ZFONTES(:)=MIN(0.0,ZZK(:))
+!ab    ZFONTES(:)=-MAX(0.0,MIN(-ZFONTES(:),PWGI(:,1)*0.01*ZITSP))
+!ab    PDWGI1(:)=(ZFGELS(:)+ZFONTES(:)-PLEGI(:)/XLSTT)/0.01 
+!ab    write(*,*) ' PDWGI1,ZFONTES,ZFGELS,PLEGI ',PDWGI1(:),ZFONTES(:),ZFGELS,PLEGI(:)
+!ab   ELSE
+!
    ZEFFIC(:)    = (PWG(:,1)-XWGMIN)/ZWSAT_AVGZ(:)
    ZFREEZING(:) = MIN( MAX(0.0,PWG(:,1)-ZWGMIN(:))*XRHOLW*PD_G(:,1),    &  
                   ZKSFC_FRZ(:)*ZEFFIC(:)*MAX( ZTGMAX(:) - PTG(:,1) , 0.) )
@@ -602,6 +683,29 @@ IF (HISBA == 'DIF') THEN
 ! T2 energy can not be used to freeze soil water
 ! at levels sufficiently deep in the soil.
 !
+!ab>>
+!ab   IF (HSNOW_ISBA == 'EBA') THEN
+! deep  soil ice
+!ab    ZZK(:)=GCGEL*MAX(0.0,1.0-PVEG(:)/GVEGMX)* &
+!ab           MAX(0.0,1.0-PLAI(:)/GLAIMX)* &
+!ab           MAX(0.0,1.0-PPSN(:)/GNEIMX)
+!ab    ZTPP(:)=PTG(:,2) + PCT(:)*PTSTEP*(SODELX0/SODELX1)*PGFLUX(:)
+!ab    ZZK(:)=ZZK(:)*(XTT-ZTPP(:))/(RCTGLA*RLMLT)
+!ab    ZWPP(:)=MAX(0.0,PWG(:,2)*PD_G(:,2)-PWG(:,1)*0.01-PWGI(:,1)*0.01)
+!ab    ZPWMX(:)=ZWSAT(:)*PD_G(:,2)*1.0E3
+!ab    ZFGEL(:)=ZWPP(:)/ZPWMX(:)*MAX(0.0,ZZK(:))
+!ab    ZFGEL(:)=MAX(0.0,MIN(ZFGEL(:),ZWPP(:)*ZITSP))
+!ab    ZWPP(:)=MIN(GWPIMX,ZPWMX(:))
+!ab    ZWSP(:)=MAX(0.0,(PWGI(:,2)*PD_G(:,2)-PWGI(:,1)*0.01))
+!ab    ZFGEL(:)=MAX(0.0,MIN((ZWPP(:)-ZWSP(:))*ZITSP,ZFGEL(:)))
+!ab    ZFONTE(:)=MIN(0.0,ZZK(:))
+!ab    ZFONTE(:)=-MAX(0.0,MIN(-1.0*ZFONTE(:),ZWSP(:)*ZITSP))
+!ab    PDWGI2(:)=(ZFGELS(:)+ZFONTES(:)+ZFGEL(:)+ZFONTE(:)-PLEGI(:)/XLSTT)/PD_G(:,2)
+!ab    write(*,*) 'Deep Soil'
+!ab    write(*,*) ' PDWGI2,ZFONTE,ZFGEL,PLEGI ', PDWGI2(:),ZFONTE(:),ZFGEL(:),PLEGI(:)
+!ab<<
+!ab   ELSE
+!
    ZFREEZING(:) = 0.0
    WHERE(ZICEEFF <= ZTDIURN)
 !
@@ -642,6 +746,22 @@ IF (HISBA == 'DIF') THEN
    ZWGI2(:)  = (1.-(PD_G(:,1)/PD_G(:,2)))*ZWIT(:) +  (PD_G(:,1)/PD_G(:,2))*ZWGI1(:)
 !
    PDWGI2(:) = ZWGI2(:) - PWGI(:,2)
+ENDIF
+!
+IF (HSNOW_ISBA == 'EBA') THEN
+   DEALLOCATE(ZNSP)
+   DEALLOCATE(ZTSP)
+   DEALLOCATE(ZZK)
+   DEALLOCATE(ZWSAT)
+   DEALLOCATE(ZPWSMX)
+   DEALLOCATE(ZWSP)
+   DEALLOCATE(ZFGELS)
+   DEALLOCATE(ZFONTES)
+   DEALLOCATE(ZTPP)
+   DEALLOCATE(ZWPP)
+   DEALLOCATE(ZPWMX)
+   DEALLOCATE(ZFGEL)
+   DEALLOCATE(ZFONTE)
 ENDIF
 !
 !-------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 !     ######spl
     SUBROUTINE HORIBL_SURF(PILA1,PILO1,PILA2,PILO2,KINLA,KINLO,KILEN,PARIN, &
-                      KOLEN,PXOUT,PYOUT,PAROUT,ODVECT,KLUOUT,          &
+                      KOLEN,PXOUT,PYOUT,PAROUT,ODVECT,KLUOUT,OINTERP,       &
                       KLSMIN,KLSMOUT                                   )
 !   ###########################################################################
 !
@@ -92,7 +92,7 @@
 !*      0. DECLARATIONS
 !       ---------------
 !
-USE MODI_GET_LUOUT
+USE MODI_HOR_EXTRAPOL_SURF
 !
 USE MODD_SURF_PAR,  ONLY : XUNDEF
 !
@@ -112,6 +112,7 @@ INTEGER,                   INTENT(IN)  :: KOLEN   ! size of output array
 REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PXOUT   ! X (lon.) of output points
 REAL,    DIMENSION(KOLEN), INTENT(IN)  :: PYOUT   ! Y (lat.) of output points
 REAL,    DIMENSION(KOLEN), INTENT(OUT) :: PAROUT  ! output array
+LOGICAL, DIMENSION(KOLEN), INTENT(IN)  :: OINTERP ! .true. where physical value is needed
 LOGICAL,                   INTENT(IN)  :: ODVECT  ! data is vectorial (True/False)
 INTEGER,                   INTENT(IN)  :: KLUOUT  ! output listing logical unit
 INTEGER, DIMENSION(KILEN), INTENT(IN), OPTIONAL  :: KLSMIN  ! input land/sea mask
@@ -155,27 +156,27 @@ INTEGER                            :: IOFFSET1  ! Offset in map
 INTEGER                            :: IOFFSET2  ! Offset in map
 REAL                               :: ZSOUTHPOLE! south pole latitude (-90 or  90)
 REAL                               :: ZNORTHPOLE! north pole latitude ( 90 or -90)
+REAL,    DIMENSION(:), ALLOCATABLE :: ZLA       ! input "latitude"  coordinate
+REAL,    DIMENSION(:), ALLOCATABLE :: ZLO       ! input "longitude" coordinate
 REAL,    DIMENSION(:), ALLOCATABLE :: ZARIN     ! Extended input datas
 INTEGER, DIMENSION(:), ALLOCATABLE :: ILSMIN    ! Extended land/sea mask
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINLO     ! Extended KINLO
 INTEGER                            :: IINLA     ! Number of parallel
 REAL                               :: ZVECT     ! -1 if input is vectorial
 LOGICAL                            :: LDLSM     ! Specify if land/sea mask is present or not
- ! Variables used for the out put listing
-INTEGER                            :: IRET      ! Return code of FMLOOK
  ! Loop counters
 INTEGER                            :: JOPOS     ! Output position
 INTEGER                            :: JIPOS     ! Input position
 INTEGER                            :: JLOOP1    ! Dummy counter
 !
-REAL                               :: ZTIME1    ! CPU time start counter
-REAL                               :: ZTIME2    ! CPU time end   counter
 !
 !------------------------------------------------------------------------------
 REAL                               :: ZMAX      ! Max of 12 surrounding values
 REAL                               :: ZMIN      ! Min of 12 surrounding values
 INTEGER                            :: JLOOP2    ! Dummy counter
 INTEGER,    DIMENSION(12)          :: IP        ! Array for IPn 
+INTEGER                            :: JLAT      ! latitude  loop counter
+INTEGER                            :: JLON      ! longitude loop counter
 !------------------------------------------------------------------------------
 !
 !*     1. DETERMINATION  of the latitude of the poles (depending of the latitude
@@ -231,6 +232,7 @@ IF (ZILO2 < ZILO1) ZILO1 = ZILO1 - 360.
 !
 JOPOS = MAXVAL(KINLO(1:KINLA))
 ZILO2 = ZILO1 + (ZILO2 - ZILO1) * JOPOS / (JOPOS - 1.)
+!
 !
 !* 2.4 Test if the input is global or partially global
 !
@@ -403,9 +405,13 @@ END DO
 !
 !*     3.   LOOP OVER ALL THE POINTS OF THE OUTPUT GRID
 !           -------------------------------------------
+!
+PAROUT(:) = XUNDEF
+!
 JOPOS = 0
 DO JLOOP1 = 1, KOLEN
   JOPOS = JOPOS + 1
+  IF (.NOT. OINTERP(JOPOS)) CYCLE
   ZOLA  = PYOUT(JOPOS)
   ZOLO  = PXOUT(JOPOS)
   IF (ZOLO < ZILO1) ZOLO = ZOLO + 360.
@@ -460,7 +466,7 @@ DO JLOOP1 = 1, KOLEN
     WRITE (KLUOUT,'(A)') &
       ' -> [HORIBL_SURF.F90] Input domain is smaller than output one - latitude. Abort'
     STOP
- END IF
+  END IF
 !
       ! 3.1.2. northern
   ZIDLO = (ZILO2 - ZILO1) / (IINLO(IONN))
@@ -673,40 +679,40 @@ DO JLOOP1 = 1, KOLEN
 ! For surface fields, the interpoalted value is bounded 
 ! by the min max values of the initial field
 
-IF (PRESENT(KLSMIN)) THEN
+  IF (PRESENT(KLSMIN)) THEN
 
-IP(1)=IP1
-IP(2)=IP2
-IP(3)=IP3
-IP(4)=IP4
-IP(5)=IP5
-IP(6)=IP6
-IP(7)=IP7
-IP(8)=IP8
-IP(9)=IP9
-IP(10)=IP10
-IP(11)=IP11
-IP(12)=IP12
+    IP(1)=IP1
+    IP(2)=IP2
+    IP(3)=IP3
+    IP(4)=IP4
+    IP(5)=IP5
+    IP(6)=IP6
+    IP(7)=IP7
+    IP(8)=IP8
+    IP(9)=IP9
+    IP(10)=IP10
+    IP(11)=IP11
+    IP(12)=IP12
 
-ZMIN=XUNDEF
-ZMAX=XUNDEF
+    ZMIN=XUNDEF
+    ZMAX=XUNDEF
 
-DO JLOOP2=1,12
-IF (ZARIN(IP(JLOOP2))==XUNDEF) CYCLE
+    DO JLOOP2=1,12
+      IF (ZARIN(IP(JLOOP2))==XUNDEF) CYCLE
 
-IF ((ZMAX==XUNDEF)) THEN
-ZMAX=ZARIN(IP(JLOOP2))
-ZMIN=ZARIN(IP(JLOOP2))
-ELSE
-ZMAX=MAX(ZMAX,ZARIN(IP(JLOOP2)))
-ZMIN=MIN(ZMIN,ZARIN(IP(JLOOP2)))
-ENDIF
+      IF ((ZMAX==XUNDEF)) THEN
+        ZMAX=ZARIN(IP(JLOOP2))
+        ZMIN=ZARIN(IP(JLOOP2))
+      ELSE
+        ZMAX=MAX(ZMAX,ZARIN(IP(JLOOP2)))
+        ZMIN=MIN(ZMIN,ZARIN(IP(JLOOP2)))
+      ENDIF
 
-END DO
+    END DO
 
-PAROUT(JOPOS) = MAX(MIN(PAROUT(JOPOS),ZMAX),ZMIN)
+    PAROUT(JOPOS) = MAX(MIN(PAROUT(JOPOS),ZMAX),ZMIN)
 
-ENDIF
+  ENDIF
 
 END DO
 !
@@ -714,6 +720,46 @@ DEALLOCATE (IINLO)
 DEALLOCATE (ZARIN)
 DEALLOCATE (ILSMIN)
 DEALLOCATE (IOFS)
+!
+WHERE(ABS(PAROUT-XUNDEF)<1.E-6) PAROUT=XUNDEF
+!
+!------------------------------------------------------------------------------
+!
+!*     4.   EXTRAPOLATIONS IF SOME POINTS WERE NOT INTERPOLATED
+!           ---------------------------------------------------
+!
+!* no missing point
+IF (COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
+!
+!* no data point
+IF (COUNT(PARIN(:)/=XUNDEF)==0) RETURN
+!
+WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
+WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PARIN(:)/=XUNDEF)
+WRITE(KLUOUT,*) ' Number of points to interpolate: ',COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))
+!
+!* input grid coordinates
+!
+ALLOCATE(ZLA(KILEN))
+ALLOCATE(ZLO(KILEN))
+!
+JIPOS = 0
+ZIDLA = (PILA2 - PILA1) / (KINLA - 1)
+DO JLAT=1,KINLA
+  ZIDLO = (ZILO2-ZILO1) / KINLO(JLAT)
+  DO JLON=1,KINLO(JLAT)
+    JIPOS = JIPOS + 1
+    ZLA(JIPOS) = PILA1 + (JLAT-1) * ZIDLA
+    ZLO(JIPOS) = ZILO1 + (JLON-1) * ZIDLO 
+  END DO
+END DO
+!
+CALL HOR_EXTRAPOL_SURF(KLUOUT,'LALO',ZLA,ZLO,PARIN,PYOUT,PXOUT,PAROUT,OINTERP)
+!
+DEALLOCATE(ZLA)
+DEALLOCATE(ZLO)
+!
+!------------------------------------------------------------------------------
 !
 RETURN
 !

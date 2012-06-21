@@ -20,7 +20,8 @@ SUBROUTINE HOR_INTERPOL(KLUOUT,PFIELDIN,PFIELDOUT)
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    01/2004
+!!      Original     01/2004
+!!      P. Le Moigne 10/2005, Phasage Arome
 !!------------------------------------------------------------------
 !
 !
@@ -28,6 +29,7 @@ USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
 USE MODI_HOR_INTERPOL_GAUSS
 USE MODI_HOR_INTERPOL_AROME
+USE MODI_HOR_INTERPOL_NONE
 USE MODI_HOR_INTERPOL_CONF_PROJ
 USE MODI_HOR_INTERPOL_CARTESIAN
 !
@@ -83,6 +85,13 @@ SELECT CASE (CINTERP_TYPE)
       CASE ('CARTESIAN ')
         CALL HOR_INTERPOL_CARTESIAN(KLUOUT,PFIELDIN,PFIELDOUT)
     END SELECT
+!
+!*      4.     no interpolation
+!              ----------------
+!
+  CASE('NONE  ')
+    CALL HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
+
 
 END SELECT
 !

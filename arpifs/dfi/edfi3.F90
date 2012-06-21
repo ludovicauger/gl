@@ -6,7 +6,7 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LELAM    ,LOBSC1   ,NSTOP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,NFLSUR   ,NSPEC2   , &
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   , &
  &                    NS3D  
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    , &
  &                    NCURRENT_ITER
@@ -127,7 +127,6 @@ END INTERFACE
 #include "ereast.intfb.h"
 #include "obsv.intfb.h"
 #include "stepo.intfb.h"
-#include "suehel.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
@@ -316,7 +315,9 @@ DO JSTEP=ISTART,ISTOP
 
   IF (LELAM) THEN
     ! * SI scheme
-    IF (NFLEVG > 1) CALL SUEHEL(JSTEP)
+    IF (LNHDYN) THEN
+      CALL SUNHSI(NULOUT,.FALSE.)
+    ENDIF
   ELSE
     ! * SI scheme
     IF (LNHDYN) THEN

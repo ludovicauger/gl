@@ -8,15 +8,15 @@ SUBROUTINE CPEULDYN( &
  & PSPDT0,PSVDT0,&
  & PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,&
  & PUT9,PVT9,&
- & PDIVT9,PSPDT9,PSVDT9,PSVDAUXT9,&
+ & PDIVT9,PSPDT9,PSVDT9,&
  & PTT9L,PSPT9L,PSPDT9L,PTT9M,PSPT9M,PSPDT9M,&
- & PSVDAUXT0,PSVDAUXT0L,PSVDAUXT0M,&
+ & PGMVNHXT0L,PGMVNHXT0M,PNHXT0,&
  & PGNORDL,PGNORDM,&
  & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL,&
  & PSGRTL,PSGRTM,&
  & PVCASRSF,PVCASRSH,PVCWF,&
  & PRES0,PRDELP,PKAP,&
- & PTNDPD,PTNDVD,P3DIVG,PD3Y9,&
+ & PTNDPD,PTNDVD,P3DIVG,PD3Y9,PNHXT9,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PD3Y0,&
  & PUT1,PVT1,PTT1,PGFLT1,PSPDT1,PSVDT1,PSPT1,&
@@ -24,12 +24,12 @@ SUBROUTINE CPEULDYN( &
  & PSPDNLT9 , PSVDNLT9 , PSPNLT9 ,&
  & PCUNLT9  , PCVNLT9  , PCTNLT9 ,&
  & PCSPDNLT9, PCSVDNLT9, PCSPNLT9,&
- & PD3YNLT9 , PCD3YNLT9, &
+ & PNHXNLT9 , PCNHXNLT9, &
  & PURHS    , PVRHS    , PTRHS   ,&
  & PSPDRHS  , PSVDRHS  , PSPRHS  ,&
  & PGFLPC   ,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PSVDAUXT1,&
+ & PGMVNHXT1,&
  & PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PSVDSIC,&
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
@@ -82,7 +82,6 @@ SUBROUTINE CPEULDYN( &
 !          PDIVT9      - divergence at t-dt.
 !          PSPDT9      - pressure departure at t-dt.
 !          PSVDT9      - vertical divergence at t-dt.
-!          PSVDAUXT9   - auxiliary var. for vert.div. at t-dt (NVDVAR=4).
 !          PTT9L       - zonal derivative of the t-dt temperature.
 !          PSPT9L      - zonal derivative of the pressure
 !                        prognostic variable at t-dt (ps or ln(ps)).
@@ -91,9 +90,9 @@ SUBROUTINE CPEULDYN( &
 !          PSPT9M      - meridian derivative of the pressure
 !                        prognostic variable at t-dt (ps or ln(ps)).
 !          PSPDT9M     - meridional derivative of the t-dt pressure departure.
-!          PSVDAUXT0   - auxiliary var. for NVDVAR=4 time t
-!          PSVDAUXT0L  - zonal der of auxiliary var. for NVDVAR=4 time t
-!          PSVDAUXT0M  - merid der of auxiliary var. for NVDVAR=4 time t
+!          PGMVNHXT0L  - zonal der of "X" for NVDVAR=4 time t
+!          PGMVNHXT0M  - merid der of "X" for NVDVAR=4 time t
+!          PNHXT0      - term 'X' at time t freshly diagnosed.                             
 !          PGNORDL     - zonal component ("Gnordl") of the unit vector
 !                        directed towards the true North pole.
 !          PGNORDM     - meridian component ("Gnordm") of the unit vector
@@ -122,6 +121,7 @@ SUBROUTINE CPEULDYN( &
 !          PTNDVD      - [D(vertical divergence variable)/Dt]_adiab
 !          P3DIVG      - D3 at t.
 !          PD3Y9       - term 'Y' at t-dt.
+!          PNHXT9      - term 'X' at t-dt.                             
 
 !        INPUT/OUTPUT:
 !          PD3Y0       - term 'Y' at t. (contains Xterm)
@@ -147,20 +147,20 @@ SUBROUTINE CPEULDYN( &
 !                        residual at time instant t-dt with Asseline filter
 !          PC[X]NLT9   - on output contains nl. residual
 !                        t-dt after second part of asseline filter 
-!          PD3YNLT9    - on input contains X term time t after first part
+!          PNHXNLT9    - on input contains X term time t after first part
 !                        of asseline filter
 !                      - on output contanis nonlinear residual t after first
 !                        part of asseline filter
-!                        Quantity used only for NVDVAR=4 and ND4SYS=5.
-!          PCD3YNLT9   - on output contains nonlinear residual t-dt after
+!                        Quantity used only for NVDVAR=4 
+!          PCNHXNLT9   - on output contains nonlinear residual t-dt after
 !                        second part of asseline filter
-!                        Quantity used only for NVDVAR=4 and ND4SYS=5.
+!                        Quantity used only for NVDVAR=4 
 !          P[X]RHS     - quantities used to tranfer RHS
 !                        between predictor and corrector 
 !          PGFLPC      - storage array for GFL for LPC_FULL.
 
 !        OUTPUT:
-!          PSVDAUXT1   - t+dt term for auxiliary variable d3 (NVDVAR=4).
+!          PGMVNHXT1   - t+dt term for auxiliary variable d3 (NVDVAR=4).
 !          PUSIC       - SI correction for U-wind equation.
 !          PVSIC       - SI correction for V-wind equation.
 !          PTSIC       - SI correction for temperature equation.
@@ -195,6 +195,7 @@ SUBROUTINE CPEULDYN( &
 !   Original : 93-05-05
 !   March-2005 J. Vivoda - Eulerian Iterative Schemes 
 !                        - merge of CPDYN and GNHDYN -> CPEULDYN
+!   June -2005 R. Brozkova - cleaning  NH variable d4 computations
 !------------------------------------------------------------------
 ! End Modifications
 !------------------------------------------------------------------
@@ -203,16 +204,16 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RETV,&
+USE YOMCST   , ONLY : RG       ,RD       ,RETV,&
  & RA
 USE YOMCT0   , ONLY : LSPRT    ,LPC_OLD  ,LPC_FULL ,LNHDYN   ,LRFRIC
-USE YOMDYN   , ONLY : BETADT   ,SITR     ,SITRA    ,NCURRENT_ITER,&
+USE YOMDYN   , ONLY : BETADT   ,SITRA    ,NCURRENT_ITER,&
  & LIMPF   ,LSIDG    ,RKRF
 USE YOMGEM   , ONLY : RSTRET   ,VETAH
 USE YOMCVER  , ONLY : LVERTFE
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
-USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS
+USE YOMDYNA  , ONLY : NVDVAR   
 USE YOMVX    , ONLY : VCFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       , YL      , YI,&
  & YR       ,YS       ,YG   
@@ -254,16 +255,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9L(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9L(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9L(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9M(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9M(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9M(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXT0L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXT0M(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVNHXT0L(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVNHXT0M(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
@@ -287,6 +287,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y9(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD3Y0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,NFLEVG) 
@@ -307,8 +308,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTNLT9(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDNLT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSVDNLT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPNLT9(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD3YNLT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCD3YNLT9(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNHXNLT9(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCNHXNLT9(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURHS(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRHS(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRHS(KPROMA,NFLEVG) 
@@ -316,7 +317,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDRHS(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDRHS(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPRHS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLPC(KPROMA,NFLEVG,YGFL%NDIMPC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVDAUXT1(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVNHXT1(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSIC(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSIC(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSIC(KPROMA,NFLEVG) 
@@ -371,7 +372,6 @@ REAL(KIND=JPRB) :: ZTSI0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSPDSI0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB) :: ZSVDSI0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB) :: ZSPSI0(KPROMA) 
-REAL(KIND=JPRB) :: ZX9(KPROMA) 
 
 REAL(KIND=JPRB) :: ZDUDE(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDVDE(KPROMA,NFLEVG)
@@ -562,10 +562,12 @@ IF( NCURRENT_ITER == 0 )THEN
           DO JROF=KSTART,KPROF
             ZED=PDT*0.5_JPRB*PEVEL(JROF,JLEV)
             ZSVDADV(JROF,JLEV  )=ZSVDADV(JROF,JLEV  )+&
-             & (PSVDAUXT0(JROF,JLEV  )-PSVDAUXT0(JROF,JLEV+1))&
+             & (PSVDT0(JROF,JLEV  )-PNHXT0(JROF,JLEV  )-&
+             & PSVDT0(JROF,JLEV+1)+PNHXT0(JROF,JLEV+1)) &
              & *ZED*PRDELP(JROF,JLEV  )  
             ZSVDADV(JROF,JLEV+1)=ZSVDADV(JROF,JLEV+1)+&
-             & (PSVDAUXT0(JROF,JLEV  )-PSVDAUXT0(JROF,JLEV+1))&
+             & (PSVDT0(JROF,JLEV  )-PNHXT0(JROF,JLEV  )-&
+             & PSVDT0(JROF,JLEV+1)+PNHXT0(JROF,JLEV+1)) &
              & *ZED*PRDELP(JROF,JLEV+1)  
           ENDDO
         ENDDO
@@ -859,8 +861,8 @@ IF(NCURRENT_ITER==0)THEN
         DO JLEV=1,NFLEVG
           DO JROF=KSTART,KPROF
             ZSVDADV(JROF,JLEV)=ZSVDADV(JROF,JLEV)&
-             & -PDT*(PSVDAUXT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
-             & +PSVDAUXT0M(JROF,JLEV)*PVT0(JROF,JLEV))  
+             & -PDT*((PSVDT0L(JROF,JLEV)-PGMVNHXT0L(JROF,JLEV))*PUT0(JROF,JLEV)&
+             & +(PSVDT0M(JROF,JLEV)-PGMVNHXT0M(JROF,JLEV))*PVT0(JROF,JLEV))  
           ENDDO
         ENDDO
       ELSE
@@ -1070,19 +1072,6 @@ IF(LNHDYN)THEN
   ENDDO
 ENDIF
 
-IF (LNHDYN.AND.(NVDVAR==4).AND.(ND4SYS==4)) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PTSIC(JROF,JLEV)=PTSIC(JROF,JLEV)-ZBDT*(RD*SITR/RCVD)* &
-       & PDT*ZFM*(PSVDAUXT9(JROF,JLEV)-PSVDT9(JROF,JLEV) &
-       & +PD3Y9(JROF,JLEV))  
-      PSPDSIC(JROF,JLEV)=PSPDSIC(JROF,JLEV)-ZBDT*(RCPD/RCVD)* &
-       & PDT*ZFM*(PSVDAUXT9(JROF,JLEV)-PSVDT9(JROF,JLEV) &
-       & +PD3Y9(JROF,JLEV))  
-    ENDDO
-  ENDDO
-ENDIF
-  
 DO JROF=KSTART,KPROF
   PSPSIC(JROF)= -ZBDT*ZSISP(JROF)*PDT*ZFM
 ENDDO
@@ -1373,17 +1362,17 @@ IF( LPC_FULL )THEN
 ENDIF ! LPC_FULL
 
 ! second of time filter
-IF( NCURRENT_ITER == 0 )THEN
+IF( LPC_FULL.AND.NCURRENT_ITER == 0 )THEN
   CALL GPTF2PC(&
    ! --- INPUT --------------------------------------------------
    & KSTART,KPROF,&
    & PUNLT9  ,PVNLT9   ,PTNLT9  ,PSPDNLT9  ,PSVDNLT9  ,&
-   & PSPNLT9 ,PD3YNLT9 ,&
+   & PSPNLT9 ,PNHXNLT9 ,&
    & ZURES0  ,ZVRES0   ,ZTRES0  ,ZSPDRES0  ,ZSVDRES0  ,&
-   & ZSPRES0 ,PD3Y0    ,&
+   & ZSPRES0 ,PNHXT0    ,&
    ! --- OUTPUT --------------------------------------------------
    & PCUNLT9 ,PCVNLT9  ,PCTNLT9 ,PCSPDNLT9 ,PCSVDNLT9 ,&
-   & PCSPNLT9,PCD3YNLT9,&
+   & PCSPNLT9,PCNHXNLT9,&
    ! --- INPUT-TEST ----------------------------------------------
    & 'GPTF2PC')
 ENDIF
@@ -1494,17 +1483,17 @@ IF( LPC_FULL.AND.NCURRENT_ITER==0 )THEN
 ENDIF
 
 ! first part of time filter 
-IF( NCURRENT_ITER == 0)THEN
+IF( LPC_FULL.AND.NCURRENT_ITER == 0)THEN
   CALL GPTF1PC(&
    ! --- INPUT ---------------------------------------------------------
    & KSTART,KPROF,&
    & PCUNLT9 ,PCVNLT9  ,PCTNLT9 ,PCSPDNLT9 ,PCSVDNLT9 ,&
-   & PCSPNLT9,PCD3YNLT9,&
+   & PCSPNLT9,PCNHXNLT9,&
    & ZURES0  ,ZVRES0   ,ZTRES0  ,ZSPDRES0  ,ZSVDRES0  ,&
-   & ZSPRES0 ,PD3Y0    ,&
+   & ZSPRES0 ,PNHXT0    ,&
    ! --- OUTPUT --------------------------------------------------
    & PUNLT9  ,PVNLT9   ,PTNLT9  ,PSPDNLT9  ,PSVDNLT9  ,&
-   & PSPNLT9 ,PD3YNLT9 ,&
+   & PSPNLT9 ,PNHXNLT9 ,&
    ! --- INPUT-TEST ----------------------------------------------------
    & 'GPTF1PC')
 ENDIF
@@ -1547,73 +1536,41 @@ ENDIF
 ! evolution of aux qantities for NH divergence variable d4
 IF (LNHDYN.AND.NVDVAR==4) THEN
 
-  IF( NCURRENT_ITER  == 0 )THEN
+  IF (LPC_FULL) THEN
+    IF( NCURRENT_ITER  == 0 )THEN
 
-    IF (ND4SYS == 1) THEN
-      DO JLEV=1,NFLEVG
+     DO JLEV=1,NFLEVG
         DO JROF=KSTART,KPROF
-          PSVDAUXT1(JROF,JLEV)=PSVDAUXT9(JROF,JLEV)-&
-           & PSVDT9(JROF,JLEV)-2.0_JPRB*PD3Y0(JROF,JLEV)+&
-           & 2.0_JPRB*PD3Y9(JROF,JLEV)  
-          PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)&
-           & +2.0_JPRB*(PD3Y0(JROF,JLEV) &
-           & -PD3Y9(JROF,JLEV))  
-        ENDDO
-      ENDDO
-    ELSEIF (ND4SYS == 2) THEN
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          PSVDAUXT1(JROF,JLEV)=PSVDT9(JROF,JLEV)-&
-           & PSVDAUXT9(JROF,JLEV)-2.0_JPRB*PD3Y0(JROF,JLEV)  
-          PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)&
-           & +2.0_JPRB*(PD3Y0(JROF,JLEV) &
-           & -PD3Y9(JROF,JLEV))  
-        ENDDO
-      ENDDO
-    ELSEIF (ND4SYS == 3) THEN
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          PSVDAUXT1(JROF,JLEV)=PSVDT9(JROF,JLEV)-&
-           & PSVDAUXT9(JROF,JLEV)-2.0_JPRB*PD3Y0(JROF,JLEV)  
-          PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)&
-           & +2.0_JPRB*(PD3Y0(JROF,JLEV) &
-           & -PSVDT9(JROF,JLEV)+PSVDAUXT9(JROF,JLEV))  
-        ENDDO
-      ENDDO
-    ELSEIF (ND4SYS == 4) THEN
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          PSVDAUXT1(JROF,JLEV)=PSVDAUXT9(JROF,JLEV)-&
-           & PSVDT9(JROF,JLEV)-2.0_JPRB*PD3Y0(JROF,JLEV)+&
-           & 2.0_JPRB*PD3Y9(JROF,JLEV)  
-          PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)&
-           & +2.0_JPRB*(PD3Y0(JROF,JLEV) &
-           & -PD3Y9(JROF,JLEV))  
-        ENDDO
-      ENDDO
-    ELSEIF (ND4SYS == 5) THEN
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          ZX9(JROF) = PCD3YNLT9(JROF,JLEV)
-          PSVDAUXT1(JROF,JLEV)=&
-            & - ( 2.0_JPRB*PD3Y0(JROF,JLEV) - ZX9(JROF) )
+          PGMVNHXT1(JROF,JLEV)= - PCNHXNLT9(JROF,JLEV) + &
+            &  2.0_JPRB*PNHXT0(JROF,JLEV) 
           PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+&
-            & ( - PSVDAUXT1(JROF,JLEV)-ZX9(JROF) )  
+            &  2.0_JPRB*(PNHXT0(JROF,JLEV) - &  
+            &  PCNHXNLT9(JROF,JLEV))
+        ENDDO
+     ENDDO
+
+    ELSE
+
+      DO JLEV=1,NFLEVG
+        DO JROF=KSTART,KPROF
+          PGMVNHXT1(JROF,JLEV)= PNHXT0(JROF,JLEV)
+          PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+&
+            & PNHXT0(JROF,JLEV)-PCNHXNLT9(JROF,JLEV)
         ENDDO
       ENDDO
+
     ENDIF
-
   ELSE
-
-    DO JLEV=1,NFLEVG
+! normal SI step
+   DO JLEV=1,NFLEVG
       DO JROF=KSTART,KPROF
-        ZX9(JROF) = PCD3YNLT9(JROF,JLEV)
-        PSVDAUXT1(JROF,JLEV)= -PD3Y0(JROF,JLEV)
+        PGMVNHXT1(JROF,JLEV)= - PNHXT9(JROF,JLEV) + &
+          &  2.0_JPRB*PNHXT0(JROF,JLEV) 
         PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+&
-          &( -PSVDAUXT1(JROF,JLEV)-ZX9(JROF) )  
+          &  2.0_JPRB*(PNHXT0(JROF,JLEV) - &  
+          &  PNHXT9(JROF,JLEV))
       ENDDO
-    ENDDO
-
+   ENDDO
   ENDIF
 
 ENDIF

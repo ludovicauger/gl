@@ -49,6 +49,7 @@ INTEGER(KIND=JPIM) :: MPABSM      !pointer on Pressure at first model layer
 INTEGER(KIND=JPIM) :: MPSURF      !pointer on surface pressure
 INTEGER(KIND=JPIM) :: MZZ         !pointer on height of first model layer
 INTEGER(KIND=JPIM) :: MRHODREF    !pointer on RHODREF
+INTEGER(KIND=JPIM) :: MSFSV       !pointer on surf. fluxes of scalars
 
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 					      ! for ext. surface scheme
@@ -75,6 +76,11 @@ INTEGER(KIND=JPIM) :: NDIAGFR  ! frequency of surface scheme diagnostics
 !  wmax per vertical level 
 LOGICAL :: LDIAGWMAX !activate print of WMAX in apl_arome
 INTEGER(KIND=JPIM) :: NDIAGWMAX ! frequency of preceding prints (in time step)
+
+!* for chemical scheme
+! time step factor
+INTEGER(KIND=JPIM) :: NDTCHEM
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMMNH

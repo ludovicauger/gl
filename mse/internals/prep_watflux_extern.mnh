@@ -59,7 +59,7 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1))
     YRECFM='ZS'
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP)
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !*      4.  Sea surface temperature
 !           -----------------------
@@ -67,7 +67,7 @@ SELECT CASE(HSURF)
   CASE('TSWATER')
     ALLOCATE(PFIELD(INI,1))
     YRECFM='TS_WATER'
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP)
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
 !
 !---------------------------------------------------------------------------------------
 END SELECT

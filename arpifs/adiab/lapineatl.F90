@@ -154,11 +154,10 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !     Method.
 !     -------
 
-!     Externals.    LARMESTL - Computes the medium point coordinates
-!     ----------               then interpolations at this point.
-!                   LAIDEPTL - Computes the origin point coordinates
-!                              then interpolations at this point.
-!                   Called by CALL_SL_TL.
+!     Externals.
+!     ----------
+!       See includes below.
+!       Called by CALL_SL_TL.
 
 !     Reference.
 !     ----------
@@ -186,6 +185,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !        Modified 05-01-14 by C. Temperton: transfer computations from
 !                                start of LAIDEP to end of LARMES.
 !        D.Salmond     08-Feb-2005 SLADJTR replaced by LARMES5
+!        K. Yessad     07-Sep-2005 Now calls directly LARCINATL.
 !     ------------------------------------------------------------------
 #endif
 
@@ -265,8 +265,14 @@ REAL(KIND=JPRB) :: ZLSDEPI(NDGSAH:NDGENH)
 INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 INTEGER(KIND=JPIM) :: ILEV(KPROMA,NFLEVG)
 
-INTEGER(KIND=JPIM) ::  IGLGLO, JGL
+INTEGER(KIND=JPIM) :: IGLGLO, JGL
+INTEGER(KIND=JPIM) :: IWISA
+INTEGER(KIND=JPIM) :: IROT
+
 LOGICAL :: LLSETTLS
+
+REAL(KIND=JPRB) :: ZUF0(1), ZVF0(1), ZWF0(1), ZWRL0(1), &
+ & ZWRL05(1), ZURL(1),ZURL5(1),ZVRL(1),ZVRL5(1)
 
 REAL(KIND=JPRB) :: ZDSTRET
 REAL(KIND=JPRB) :: ZDEPI
@@ -276,7 +282,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "laideptl.intfb.h"
+#include "larcinatl.intfb.h"
 #include "larmestl.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -369,10 +375,15 @@ ENDIF
 !              PREPARE INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-CALL LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN,&
+IWISA=3
+IROT=1
+
+! Remark: ZURL,ZVRL,ZWRL0,ZURL5,ZVRL5,ZWRL05,ZUF0,ZVF0,ZWF0
+! are not used in this call of LARCINATL.
+                                                                                                                                                                                  
+CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN,&
  & KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & ISTALAT,LRPLANE,VETAF,VETAH,&
- & NVAUTF,VCUICO,NRLEVX,VRLEVX,&
+ & ISTALAT,IWISA,IROT,LRPLANE,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
  & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
  & RIPI1(NDGSAH),RIPI2(NDGSAH),&
@@ -380,15 +391,19 @@ CALL LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
  & PCOSCO5(1,1,NITMP),PSINCO5(1,1,NITMP),&
  & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
+ & VETAF,VETAH,NVAUTF,VCUICO,NRLEVX,VRLEVX,&
+ & ZURL,ZVRL,ZWRL0,&
+ & ZURL5,ZVRL5,ZWRL05,&
  & PLON,PLAT,&
  & PR,PS,&
+ & ZUF0,ZVF0,ZWF0,&
  & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),&
  & PR5(1,1,NITMP),PS5(1,1,NITMP),&
  & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO,&
  & PDLAT,PCLA,ILEV,PDVER,PVINTW,&
  & PDLO5(1,1,0,NITMP),&
  & PDLAT5(1,1,NITMP),PCLA5,PDVER5(1,1,NITMP),PVINTW5,&
- & 'LAIDEPTL')  
+ & 'LARCINATL')
 
 !     ------------------------------------------------------------------
 

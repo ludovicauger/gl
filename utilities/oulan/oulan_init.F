@@ -194,11 +194,12 @@
       N_SSMI        = 28
       N_ERS1UWI     = 29
       N_RADOMEH     = 30
-      N_GEOWIND     = 31
-      N_QUIKSCAT    = 32
+!      N_GEOWIND     = 31
+!      N_QUIKSCAT    = 32
       N_SSMICE      = 33
       N_AIRSBT      = 34
       N_TOVSAMSUB   = 35
+!      N_GEORAD      = 36
 
       CDTPMBDM      = '          '
 
@@ -232,11 +233,12 @@
       CDTPMBDM(28)  = 'SSMI      '
       CDTPMBDM(29)  = 'ERS1UWI   '
       CDTPMBDM(30)  = 'RADOMEH   '
-      CDTPMBDM(31)  = 'GEOWIND   '
-      CDTPMBDM(32)  = 'QUIKSCAT  '
+!      CDTPMBDM(31)  = 'GEOWIND   '
+!      CDTPMBDM(32)  = 'QUIKSCAT  '
       CDTPMBDM(33)  = 'SSMICE    '
       CDTPMBDM(34)  = 'AIRSBT    '
       CDTPMBDM(35)  = 'TOVSAMSUB '
+!      CDTPMBDM(36)  = 'GEORAD    '
 
 !--------------------------------------------------------------------
 
@@ -246,9 +248,9 @@
 !  2.1  unites logiques
 !       ---------------
 
-      NULOUT   = 6
+      NULOUT   = 6 
       NULOBI   = 1
-      NULNAM   = 5
+      NULNAM   = 5 
       NULGEO   = 16
       NULRFD   = 19
 
@@ -371,7 +373,7 @@
       LAMDAR             = .FALSE.
       LSATOB             = .FALSE.
       LSATGEO            = .FALSE.
-      LGEOWIND           = .FALSE.
+!      LGEOWIND           = .FALSE.
       LBUOY              = .FALSE.
       LBATHY             = .FALSE.
       LTESAC             = .FALSE.
@@ -402,7 +404,8 @@
       LERS1UWI           = .FALSE.
       LSSMI              = .FALSE.
       LSSMICE            = .FALSE.
-      LQUIKSCAT          = .FALSE.
+!      LQUIKSCAT          = .FALSE.
+!      LGEORAD            = .FALSE.
 
       LSSMIECH           = .TRUE.
       NSSMISAUT          = 4
@@ -412,9 +415,16 @@
       NAMSUBSAUT         = 1
       LHIRSECH           = .TRUE.
       NHIRSSAUT          = -1
+      
+!      L_EXTRACT_BUFR     = .FALSE.
 
-      L_QUIKSCAT_BUFR    = .FALSE.
-      L_QUIKSCAT_OBSOUL  = .FALSE.
+!      L_GEOWIND_BUFR     = .FALSE.
+!      L_AIRSBT_BUFR      = .FALSE.
+!      L_GEORAD_BUFR      = .FALSE.
+!      L_QUIKSCAT_BUFR    = .FALSE.
+!      L_TAMSUA_BUFR      = .FALSE.
+
+!      L_QUIKSCAT_OBSOUL  = .FALSE.
 
       L_TOVS_NESDIS      = .TRUE.
       L_TOVS_LANNION     = .FALSE.
@@ -437,20 +447,22 @@
       L_THIRS_LANNION    = .FALSE.
       L_THIRS_EUMETSAT   = .FALSE.
 
-      L_GW_IR            = .TRUE.
-      L_GW_VIS           = .TRUE.
-      L_GW_CLVW          = .TRUE.
-      L_GW_CSVW          = .FALSE.
-      L_GW_MVW           = .FALSE.
+!      L_GW_IR            = .TRUE.
+!      L_GW_VIS           = .TRUE.
+!      L_GW_CLVW          = .TRUE.
+!      L_GW_CSVW          = .FALSE.
+!      L_GW_MVW           = .FALSE.
 
-      L_AIRSBT_AIRS      = .TRUE.
-      L_AIRSBT_AMSUA     = .TRUE.
+!      L_AIRSBT_AIRS      = .FALSE.
+!      L_AIRSBT_AMSUA     = .TRUE.
       L_AIRSBT_HSB       = .FALSE.
 
-      L_AIRSBT_VISNIR    = .TRUE.
-      L_AIRSBT_WCH       = .TRUE.
-      L_AIRSBT_AMSUA_ECH = .TRUE.
-      NAIRSBTAMSUASAUT   = 1
+!      L_AIRSBT_VISNIR    = .TRUE.
+!      L_AIRSBT_WCH       = .TRUE.
+!      L_AIRSBT_TB        = .TRUE.
+!      L_AIRSBT_PX        = .TRUE.
+!      L_AIRSBT_AMSUA_ECH = .TRUE.
+!      NAIRSBTAMSUASAUT   = 1
 
       L_CUTOFF_C         = .FALSE.
       L_CUTOFF_L         = .FALSE.
@@ -522,11 +534,12 @@
 
 !  selection des satellites pour les SATOB
 
-      MNBSATSEL(N_SATOB)       = 4
+      MNBSATSEL(N_SATOB)       = 5
       MNOSATSEL(N_SATOB,1)     = 253
       MNOSATSEL(N_SATOB,2)     = 254
       MNOSATSEL(N_SATOB,3)     = 256
       MNOSATSEL(N_SATOB,4)     = 420
+      MNOSATSEL(N_SATOB,5)     = 171
 
 !  selection des satellites pour les SATGEO
 
@@ -536,9 +549,9 @@
 
 !  selection des satellites pour les GEOWIND
 
-      MNBSATSEL(N_GEOWIND)     = 2
-      MNOSATSEL(N_GEOWIND,1)   = 052
-      MNOSATSEL(N_GEOWIND,2)   = 054
+!      MNBSATSEL(N_GEOWIND)     = 2
+!      MNOSATSEL(N_GEOWIND,1)   = 052
+!      MNOSATSEL(N_GEOWIND,2)   = 054
 
 !  selection des satellites pour les SATEM
 
@@ -600,13 +613,17 @@
 
 !  selection des satellites pour les QUIKSCAT
 
-      MNBSATSEL(N_QUIKSCAT)    = 1
-      MNOSATSEL(N_QUIKSCAT,1)  = 281
+!      MNBSATSEL(N_QUIKSCAT)    = 1
+!      MNOSATSEL(N_QUIKSCAT,1)  = 281
 
 !  selection des satellites pour les AIRSBT
 
       MNBSATSEL(N_AIRSBT)      = 1
       MNOSATSEL(N_AIRSBT,1)    = 784
+
+!  selection des satellites pour les GEORAD
+!      MNBSATSEL(N_GEORAD)      = 1
+!      MNOSATSEL(N_GEORAD,1)    = 055
 
       NBSYNOP         = 0
       NBSHIP          = 0
@@ -617,7 +634,7 @@
       NBACAR          = 0
       NBSATOB         = 0
       NBSATGEO        = 0
-      NBGEOWIND       = 0
+!      NBGEOWIND       = 0
       NBBUOY          = 0
       NBBATHY         = 0
       NBTESAC         = 0
@@ -636,13 +653,14 @@
       NBPROFILER      = 0
       NBSSMI          = 0
       NBSSMICE        = 0
-      NBQUIKSCAT      = 0
+!      NBQUIKSCAT      = 0
       NBCYCLONE       = 0
       NBTOVSHIRS      = 0
       NBTOVSMSU       = 0
       NBTOVSAMSUA     = 0
       NBTOVSAMSUB     = 0
       NBAIRSBT        = 0
+!      NBGEORAD        = 0
 
 !--------------------------------------------------------------------
  

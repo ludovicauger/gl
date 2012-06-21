@@ -6,7 +6,7 @@ INTERFACE
 !
 !
       SUBROUTINE ISBA( HISBA, HPHOTO, HRUNOFF, HC1DRY, HSCOND, HSOILFRZ,       &
-                       HDIFSFCOND, HSNOW_ISBA, HSNOWRES, HRESPSL,              &
+                       HDIFSFCOND, HSNOW_ISBA, HSNOWRES, HRESPSL, HCPSURF,     &
                        PPEW_A_COEF, PPEW_B_COEF,                               &
                        PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,     &
                        PTSTEP, PZREF, PUREF, PDIRCOSZW,                        &
@@ -49,7 +49,7 @@ INTERFACE
                        PTG, PWG, PWGI,                                         &
                        PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT, PMPOTSAT,        &
                        PHCAPSOIL, PCONDDRY, PCONDSLD, PEMIST, PALBT, PIACAN,   &
-                       PRE25, PHV )
+                       PRE25, PHV, PSNOWFREE_ALB_VEG,PPSNV_A )
 
 !
 !*      0.1    declarations of arguments
@@ -90,6 +90,9 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOWRES   ! 'DEF' = Default: Louis (ISBA)
 CHARACTER(LEN=*),      INTENT(IN) :: HRESPSL    ! Soil Respiration
 !                                               ! 'DEF' = Norman 1992
 !                                               ! 'PRM' = Rivalland PhD Thesis (2003)
+CHARACTER(LEN=*),      INTENT(IN) :: HCPSURF    ! Specific heat
+!                                               ! 'DRY' = dry Cp
+!                                               ! 'HUM' = humid Cp fct of qs
 CHARACTER(LEN=*),      INTENT(IN) :: HSOILFRZ   ! soil freezing-physics option
 !                                               ! 'DEF'   Default (Boone et al. 2000; Giard and Bazile 2000)
 !                                               ! 'LWT'   phase changes as above, but relation between unfrozen 
@@ -273,6 +276,10 @@ REAL, DIMENSION(:), INTENT(IN)  :: PPSNG      ! fraction of the the bare
 !                                             ! ground covered by snow
 REAL, DIMENSION(:), INTENT(IN)  :: PPSNV      ! fraction of the the veg.
 !                                             ! covered by snow
+REAL, DIMENSION(:), INTENT(IN)  :: PPSNV_A    ! snow free albedo of vegetation 
+                                              ! for EBA
+REAL, DIMENSION(:), INTENT(IN)  :: PSNOWFREE_ALB_VEG ! snow free albedo of vegetation 
+                                                     ! for EBA
 !
 !
 !* ISBA-SNOW3L variables/parameters:

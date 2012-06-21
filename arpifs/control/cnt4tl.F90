@@ -3,7 +3,6 @@ SUBROUTINE CNT4TL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -214,7 +213,6 @@ END INTERFACE
 #include "stepotl.intfb.h"
 #include "sub5to3.intfb.h"
 #include "suehdf.intfb.h"
-#include "suehel.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
@@ -373,8 +371,8 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
   ELSE
 
     ! * SI scheme:
-    IF (NFLEVG > 1 .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
-      CALL SUEHEL(JSTEP)
+    IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
+      CALL SUNHSI(NULOUT,.FALSE.)
     ENDIF
 
     ! * HD scheme:

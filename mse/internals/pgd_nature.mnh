@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE PGD_NATURE(HPROGRAM)
+      SUBROUTINE PGD_NATURE(HPROGRAM,OECOCLIMAP)
 !     #############################################################
 !
 !!****  *PGD_NATURE* - routine to choose initialization of vegetation scheme
@@ -43,7 +43,9 @@ IMPLICIT NONE
 !              -------------------------
 !
 !
-CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! program calling surf. schemes
+LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
+!                                           ! F if all parameters must be specified
 !
 !
 !*       0.2   Declarations of local variables
@@ -59,7 +61,7 @@ IF (CNATURE=='NONE  ') THEN
 ELSE IF (CNATURE=='FLUX  ') THEN
   RETURN
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
-  CALL PGD_ISBA(HPROGRAM)
+  CALL PGD_ISBA(HPROGRAM,OECOCLIMAP)
 END IF
 !
 !-------------------------------------------------------------------------------

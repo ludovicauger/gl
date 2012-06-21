@@ -1,0 +1,92 @@
+  !****************************************************
+  SUBROUTINE ARO_MNHDUST(     &
+       PSVT                   & !I [moments/molec_{air}] Transported moments of dust
+       ,PZZ                   & !I [m] height of layers
+       ,PRHODREF              & !I [kg/m3] density of air
+       ,PPIZA_WVL             & !O [-] single scattering albedo of dust layer for all SW wavelengths
+       ,PCGA_WVL              & !O [-] assymetry factor for dust layer for all SW wavelengths
+       ,PTAUREL_WVL           & !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl 
+       ,KSWB                  & !I [nbr] number of shortwave bands
+       )
+
+!
+!*** *ARO_MNHDUST*
+!
+!    PURPOSE
+!    -------
+
+!     Interface routine for initialisation of dust optical properties
+!     before radiation scheme call  
+  
+!     AUTHOR.
+!     -------
+!      Y. Seity (CNRM/GMAP)
+!      10-10-05
+
+!    MODIFICATIONS
+!    -------------
+!    Original 10/10/05
+!
+!    EXTERNAL
+!     -------
+
+
+
+USE MODE_DUSTOPT, ONLY: DUSTOPT_GET
+
+    IMPLICIT NONE
+    
+    !INPUT
+    REAL, DIMENSION(:,:,:,:),INTENT(IN)      :: PSVT       !I [moments/molec_{air}] transported moments of dust
+    REAL, DIMENSION(:,:,:),INTENT(IN)        :: PZZ        !I [m] height of layers
+    REAL, DIMENSION(:,:,:),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
+    INTEGER, INTENT(IN)                      :: KSWB       !I [nbr] number of shortwave wavelengths
+    !OUTPUT
+    REAL, DIMENSION(:,:,:),INTENT(OUT)     :: PPIZA_WVL   !O [-] single scattering albedo of dust layer for all SW wavelengths
+    REAL, DIMENSION(:,:,:),INTENT(OUT)     :: PCGA_WVL    !O [-] assymetry factor for dust layer for all SW wavelengths
+    REAL, DIMENSION(:,:,:),INTENT(OUT)     :: PTAUREL_WVL !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl 
+
+    !LOCAL VARIABLES
+    REAL, ALLOCATABLE, DIMENSION(:,:,:,:)     ::ZPIZA_DST_TMP     ![-] single scattering albedo @ wvl, one mode
+    REAL, ALLOCATABLE, DIMENSION(:,:,:,:)     ::ZCGA_DST_TMP      ![-] assymetry factor @ wvl, one mode
+    REAL, ALLOCATABLE, DIMENSION(:,:,:,:)     ::ZTAUREL_DST_TMP   ![-] opt.depth @ wvl, one mode
+    REAL, ALLOCATABLE, DIMENSION(:,:,:)       ::ZAER              ![-] optical depth of dust at wvl=550nm
+    REAL :: JLEV,JK,JK1
+
+!--------------------------------------------------------------------
+
+
+
+   ALLOCATE(ZPIZA_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
+   ALLOCATE(ZCGA_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
+   ALLOCATE(ZTAUREL_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
+   ALLOCATE(ZAER(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)))
+  !Get dust optical properties from look up tables
+   CALL DUSTOPT_GET(                             &
+        PSVT(:,:,:,:)        &  !I [ppp] Dust scalar concentration
+        ,PZZ(:,:,:)                              &  !I [m] height of layers
+        ,PRHODREF(:,:,:)                         &  !I [kg/m3] density of air
+        ,ZPIZA_DST_TMP                           &  !O [-] single scattering albedo of dust
+        ,ZCGA_DST_TMP                            &  !O [-] assymetry factor for dust
+        ,ZTAUREL_DST_TMP                         &  !O [-] opt.depth(wvl=lambda)/opt.depth(wvl=550nm)
+        ,ZAER(:,:,:)                             &  !O [-] optical depth of dust at wvl=550nm
+        ,KSWB                                    &  !I |nbr] number of shortwave bands
+        )
+
+!Transform from vector of type #lon #lat #lev #wvl
+!to vectors of type #points, #inverted levs, #wavelengths
+JLEV=SIZE(PSVT,3)-2
+DO JK=1,JLEV
+  JK1=JLEV+2-JK
+  PPIZA_WVL(:,:,JK) = ZPIZA_DST_TMP(:,1,JK1,:)
+  PCGA_WVL(:,:,JK)= ZCGA_DST_TMP(:,1,JK1,:)
+  PTAUREL_WVL(:,:,JK)=ZTAUREL_DST_TMP(:,1,JK1,:)
+ENDDO
+DEALLOCATE(ZPIZA_DST_TMP)
+DEALLOCATE(ZCGA_DST_TMP)
+DEALLOCATE(ZTAUREL_DST_TMP)
+DEALLOCATE(ZAER)
+
+    
+END SUBROUTINE ARO_MNHDUST
+

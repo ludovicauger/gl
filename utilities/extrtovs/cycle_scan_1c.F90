@@ -71,7 +71,7 @@
                                       '      GOOD'/)
 
   REAL(KIND=LONG) :: VMAX = 350.0, VMIN =  50.0, VDMAX = 50.0
-  REAL(KIND=LONG) :: PI = 3.141592654_LONG
+  REAL(KIND=LONG) :: PI = 3.141592654
 
   INTEGER :: ibin, ierr, iscanm
   INTEGER :: j, jv, jscan, js, k , l
@@ -265,10 +265,10 @@ loop1:&
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:) = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:) = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:) = SQRT(MAX(REAL(0.,KIND=LONG),vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:) = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:) = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:) = SQRT(MAX(REAL(0.,KIND=LONG),vstd_abs(:)))
   END WHERE
 
   vmn(:) = vmean_dep(:)
@@ -492,22 +492,22 @@ loop2:&
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:) = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:) = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:) = SQRT(MAX(REAL(0.,KIND=LONG),vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:) = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:) = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:) = SQRT(MAX(REAL(0.,KIND=LONG),vstd_abs(:)))
   END WHERE
 
   DO j=1, JPCHAN
     WHERE (nscanch(j,:) /= 0)
       vmnsc(j,:) = vmnsc(j,:)/nscanch(j,:)
       vstdsc(j,:) = vstdsc(j,:)/nscanch(j,:) - vmnsc(j,:)**2
-      vstdsc(j,:) = SQRT(MAX(0.0_LONG,vstdsc(j,:)))
+      vstdsc(j,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdsc(j,:)))
     END WHERE
     WHERE (nscanchbt(j,:,:) /= 0)
       vmnscbt(j,:,:) = vmnscbt(j,:,:)/nscanchbt(j,:,:)
       vstdscbt(j,:,:) = vstdscbt(j,:,:)/nscanchbt(j,:,:) - vmnscbt(j,:,:)**2
-      vstdscbt(j,:,:) = SQRT(MAX(0.0_LONG,vstdscbt(j,:,:)))
+      vstdscbt(j,:,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdscbt(j,:,:)))
     END WHERE
 
     IF (MOD(KSCAN,2) == 0 ) THEN

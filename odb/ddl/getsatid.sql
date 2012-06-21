@@ -7,9 +7,8 @@
 READONLY;
 
 CREATE VIEW getsatid AS
-     SELECT satid@sat, codetype, insttype, retrtype, areatype, sensor
-   UNIQUEBY satid@sat, codetype, sensor
+     SELECT DISTINCT satid@sat, codetype, sensor
        FROM hdr, sat
       WHERE obstype = $satem
-      ORDERBY satid@sat, codetype, insttype, retrtype, areatype, sensor
+      ORDERBY satid@sat, codetype, sensor
 ;

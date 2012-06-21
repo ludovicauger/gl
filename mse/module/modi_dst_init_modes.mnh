@@ -1,0 +1,23 @@
+!     ######spl
+      MODULE MODI_DST_INIT_MODES
+!!    ################################ 
+!!
+INTERFACE
+!!
+SUBROUTINE DST_INIT_MODES (KDSTEQ,KSV_DSTBEG,KSV_DSTEND,KDST_MDEBEG,KDSTMDE,KLUOUT)
+
+IMPLICIT NONE
+!!
+
+INTEGER,                         INTENT(IN) :: KDSTEQ       ! number of dust variables
+INTEGER,                         INTENT(IN) :: KSV_DSTBEG   ! First number of dust tracer
+INTEGER,                         INTENT(IN) :: KSV_DSTEND   ! Last number of dust tracer
+INTEGER,                         INTENT(OUT):: KDST_MDEBEG  ! Place in scalar list of dustmass in first mode
+INTEGER,                         INTENT(OUT):: KDSTMDE      ! Number of dust modes
+INTEGER,                         INTENT(IN) :: KLUOUT       ! Output listing logical unit
+!!
+END SUBROUTINE DST_INIT_MODES
+!!
+END INTERFACE
+!!
+END MODULE MODI_DST_INIT_MODES

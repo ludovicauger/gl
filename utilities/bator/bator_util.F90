@@ -45,3 +45,30 @@ RETURN
 END
 
 !=====================================================================
+
+SUBROUTINE bator_verifdate(kdate,kerr)
+
+USE BATOR_MODULE
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+ 
+implicit none
+INTEGER(KIND=JPIM), INTENT(IN) :: kdate(6)
+INTEGER(KIND=JPIM), INTENT(OUT) :: kerr
+INTEGER(KIND=JPIM) :: idate
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BATOR_VERIFDATE',0,ZHOOK_HANDLE)
+
+kerr=1
+! tests validite
+if ((kdate(2) > 12).or.(kdate(3) > 31).or. &
+ & (kdate(4) > 59).or.(kdate(5) > 59).or.(kdate(6) > 59)) return
+
+! test zone horaire
+idate=kdate(1)*1000000+kdate(2)*10000+kdate(3)*100+kdate(4)
+if ((idate < IDATDEB).or.(idate > IDATFIN)) return
+kerr=0
+
+IF (LHOOK) CALL DR_HOOK('BATOR_VERIFDATE',1,ZHOOK_HANDLE)
+END SUBROUTINE bator_verifdate
+
+!=================================================================

@@ -266,8 +266,8 @@ DO J=-3,3
   CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
 ENDDO
 
-! Reload land-sea mask on C+I+E domain for EBICLI
-CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),.FALSE.)
+! Put land-sea mask on C+I domain for EBICLI
+ZEXT(1:ITFING,0)=ZRES(1:ITFING,0)
 
 !     ------------------------------------------------------------------
 

@@ -16,7 +16,8 @@ USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,&
  & CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
  & CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,&
  & CFNSKFY  ,CFNSKFZ  ,CFNTC    ,LINC     ,&
- & NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,NCADFORM  
+ & NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,NCADFORM  ,&
+ & CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJHRSURF,CFNTRAJHR
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
  & VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMLEG   , ONLY : RMU
@@ -84,14 +85,13 @@ USE FDBSUBS
 !        R. El Khatib : 00-06-05 : LTIMEP0
 !        M. Janousek: 01-11-26 : NCADFORM - format of FA file frame
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Desroziers and K. Yessad (sept 2005):
+!         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
-!     EXTERNAL INTEGER FUNCTIONS
-
-#include "namoph.h"
 
 CHARACTER :: CLDATE*8,CLTIME*2,CLFDB*4
 INTEGER(KIND=JPIM) :: ILMO(12)
@@ -103,6 +103,12 @@ INTEGER(KIND=JPIM) :: ID1, IDAYINC, IDD, IDMOPL, IINDAT, &
 LOGICAL :: LLGARD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "namoph.h"
+
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suarpio.intfb.h"
@@ -113,10 +119,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUOPH',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    SET FILE NAME FORMATS
 !              ---------------------
 
-IF (LHOOK) CALL DR_HOOK('SUOPH',0,ZHOOK_HANDLE)
 IF(LARPEGEF) THEN
   MAXFIELD=MAX(NGP,1)
   CALL SUARPIO(1)
@@ -153,8 +162,21 @@ CFNSKFY='MY'//CNMEXP(1:4)//'000'
 CFNSKFZ='MZ'//CNMEXP(1:4)//'000'
 
 !*       1.3 TRANSMISSION COEFFICIENTS FILE NAME
-!*
+
 CFNTC='ICMRC'//CNMEXP(1:4)//'0000'//'   '
+
+!*       1.4 HIGH RESOLUTION TRAJECTORY FILE NAME
+
+IF (LECMWF) THEN
+  CFNTRAJHRGRID='TRAJHR00/trajgrid'
+  CFNTRAJHRSPEC='TRAJHR00/trajspec'
+  CFNTRAJHRSURF='TRAJHR00/trajsurf000'
+ELSE
+  CFNTRAJHRGRID='TRAJHR00_trajgrid'
+  CFNTRAJHRSPEC='TRAJHR00_trajspec'
+  CFNTRAJHRSURF='TRAJHR00_trajsurf000'
+ENDIF
+CFNTRAJHR='TRAJ'//CNMEXP(1:4)//'0000    '
 
 !     ------------------------------------------------------------------
 

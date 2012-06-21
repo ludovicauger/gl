@@ -163,6 +163,7 @@ ELSE
   !
   IF (CPHOTO=='AGS' .OR. CPHOTO=='LAI' .OR. CPHOTO=='AST' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
     DO JJ=1,KSIZE
+      JI                              = KMASK         (JJ)
       XAN             (JI, KPATCH)    = XP_AN         (JJ)
       XPST            (JI, KPATCH)    = XP_PST        (JJ)
       XANDAY          (JI, KPATCH)    = XP_ANDAY      (JJ)

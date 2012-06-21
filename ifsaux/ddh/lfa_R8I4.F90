@@ -2344,7 +2344,11 @@
       !
       INTEGER, PARAMETER :: JPINTESB=4 ! entiers
       INTEGER(KIND=JPINTUSR) KUL,JLONG,KLONG
+#ifdef REALHUGE
       REAL(KIND=16) ZREEL(KLONG)
+#else
+      REAL(KIND=8) ZREEL(KLONG)
+#endif
       REAL(KIND=JPREEUSR) PREEL(KLONG)
       !
       ! On affecte un tableau dans l'autre
@@ -2990,7 +2994,11 @@
       !
       INTEGER, PARAMETER :: JPINTESB=4 ! entiers
       INTEGER(KIND=JPINTUSR) KUL,JLONG,KLONG
+#ifdef REALHUGE
       REAL(KIND=16) ZREEL(KLONG)
+#else
+      REAL(KIND=8) ZREEL(KLONG)
+#endif
       REAL(KIND=JPREEUSR) PREEL(KLONG)
       !
       ! Ecriture du tableau affecte.

@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV)
+      SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV, PRHOA)
 !     ######################################################################
 !!
 !!***  *CH_EMISSION_FLUX_n* - 
@@ -21,6 +21,7 @@
 !!    C. Mari  30/10/00 call to MODD_TYPE_EFUTIL and MODD_CST
 !!    D.Gazen  01/12/03  change emissions handling for surf. externalization
 !!    P.Tulet  01/01/04  change emission conversion factor
+!!    P.Tulet  01/01/05  add dust, orilam
 !!
 !!    EXTERNAL
 !!    --------
@@ -28,7 +29,7 @@
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-USE MODD_SV_n,             ONLY: CSV,NSV_CHSBEG,NSV_CHSEND
+USE MODD_SV_n,             ONLY: CSV,NSV_CHSBEG,NSV_CHSEND, NSV_AERBEG,  NSV_AEREND
 USE MODD_TYPE_EFUTIL,      ONLY: EMISSVAR_T, PRONOSVAR_T
 USE MODD_CSTS,             ONLY: NDAYSEC
 USE MODD_CH_EMIS_FIELD_n,  ONLY: TSEMISS, TSPRONOSLIST
@@ -38,6 +39,10 @@ USE MODI_READ_SURF
 USE MODI_INIT_IO_SURF_n
 USE MODI_END_IO_SURF_n
 USE MODI_GET_LUOUT
+!UPG*AERO1
+USE MODD_CHS_AEROSOL, ONLY: LCH_AERO_FLUX
+USE MODI_CH_AER_EMISSION
+!UPG*AERO1
 !!
 !------------------------------------------------------------------------------
 !
@@ -51,6 +56,7 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 REAL,                   INTENT(IN)  :: PSIMTIME   ! time of simulation in sec UTC
                                                   ! (counting from midnight)
 REAL,DIMENSION(:,:),  INTENT(INOUT) :: PSFSV      ! emission flux in ppp*m/s
+REAL, DIMENSION(:), INTENT(IN)  :: PRHOA     ! air density (kg/m3)
 !
 !*       0.2  declaration of local variables
 !
@@ -71,13 +77,16 @@ TYPE(PRONOSVAR_T),POINTER :: CURPRONOS !Current pronostic variable
 CHARACTER(LEN=6), DIMENSION(:), POINTER :: CNAMES
 REAL,DIMENSION(:,:), ALLOCATABLE :: ZWORK ! temporary array for reading data
 REAL,DIMENSION(:,:), ALLOCATABLE :: ZEMIS ! interpolated in time emission flux
-INTEGER                          :: INEQ  ! number of chemical var (=NEQ)
+REAL,DIMENSION(:),   ALLOCATABLE :: ZFCO  ! CO flux
+INTEGER                          :: INEQ  ! number of chemical var
+                                          !(=NEQ (chimie gaz) + NSV_AER (chimie aerosol)
 INTEGER                          :: IWS   ! window size
 INTEGER                          :: IRESP ! return code for I/O
 INTEGER                          :: ILUOUT ! Outputlisting unit
 LOGICAL                          :: LIOINIT ! True if I/O init done
 INTEGER                          :: JW
 INTEGER                          :: ITIME
+LOGICAL                          :: GCO = .FALSE. ! switch if CO emission are available
 !
 !------------------------------------------------------------------------------
 !
@@ -360,7 +369,11 @@ ZEMIS(:,:) = 0.
 !
 ! Point on head of Pronostic variable list
 ! to cover the entire list.
+IF (NSV_AEREND > 0) THEN
+CNAMES=>CSV(NSV_CHSBEG:NSV_AEREND)
+ELSE
 CNAMES=>CSV(NSV_CHSBEG:NSV_CHSEND)
+END IF
 CURPRONOS=>TSPRONOSLIST
 DO WHILE(ASSOCIATED(CURPRONOS))
   IF (CURPRONOS%NAMINDEX > INEQ) THEN
@@ -382,13 +395,26 @@ DO WHILE(ASSOCIATED(CURPRONOS))
     WRITE(ILUOUT,*) 'Agregation for ',CNAMES(CURPRONOS%NAMINDEX)
     IF (IVERB >= 10) WRITE(ILUOUT,*) 'ZEMIS = ',ZEMIS(:,CURPRONOS%NAMINDEX)
   END IF
+  IF ((CNAMES(CURPRONOS%NAMINDEX) == "CO") .AND. ANY(ZEMIS(:,CURPRONOS%NAMINDEX).GT.0.)) THEN
+  ALLOCATE(ZFCO(KSIZE1D))
+  ZFCO(:) = ZEMIS(:,CURPRONOS%NAMINDEX)
+  GCO = .TRUE.
+  END IF
+
   CURPRONOS=>CURPRONOS%NEXT
 !
 END DO
 !
+IF ((LCH_AERO_FLUX).AND.(GCO).AND.(NSV_AERBEG > 0)) THEN
+     CALL CH_AER_EMISSION(ZEMIS, PRHOA, CSV, XCONVERSION, NSV_CHSBEG, PFCO=ZFCO)
+ELSE IF ((LCH_AERO_FLUX).AND.(NSV_AERBEG > 0)) THEN
+     CALL CH_AER_EMISSION(ZEMIS, PRHOA, CSV, XCONVERSION, NSV_CHSBEG)
+END IF
+!
 PSFSV(:,:) = PSFSV(:,:) + ZEMIS(:,:)
 DEALLOCATE(ZWORK)
 DEALLOCATE(ZEMIS)
+IF (ALLOCATED(ZFCO)) DEALLOCATE(ZFCO)
 !
 IF (LIOINIT) CALL END_IO_SURF_n(HPROGRAM)
 !

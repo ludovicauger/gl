@@ -61,7 +61,7 @@ REAL,   DIMENSION(SIZE(KKLIN,1),SIZE(KKLIN,2)) :: PVAR2 ! variable values on
 !
 REAL,   DIMENSION(1,SIZE(PVAR1,1),SIZE(PVAR1,2)) :: ZVAR1 ! variable values on the initial
 !                                                         ! grid
-REAL,   DIMENSION(1,SIZE(KKLIN,1),SIZE(KKLIN,2)) :: ZVAR2 ! variable values on target
+REAL,   DIMENSION(1,SIZE(PVAR2,1),SIZE(PVAR2,2)) :: ZVAR2 ! variable values on target
 !
 INTEGER,DIMENSION(1,SIZE(KKLIN,1),SIZE(KKLIN,2)) :: IKLIN ! lower interpolating level of
 !                                             ! grid 1 for each level of grid 2 

@@ -21,11 +21,12 @@ SUBROUTINE PREP_SURF_ATM(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Le Moigne 10/2005, Phasage Arome
 !!------------------------------------------------------------------
 !
 
 !
-USE MODD_SURF_ATM_n,     ONLY : NSIZE_SEA, NSIZE_TOWN, NSIZE_NATURE, NSIZE_WATER
+USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA, NDIM_TOWN, NDIM_NATURE, NDIM_WATER
 !
 USE MODI_PREP_NATURE
 USE MODI_PREP_SEA
@@ -51,11 +52,15 @@ CHARACTER(LEN=6)                :: YATMFILETYPE! type of the Atmospheric file
 CALL SURF_VERSION
 !-------------------------------------------------------------------------------------
 !
-IF ( LEN_TRIM(HATMFILE)>0 .AND. LEN_TRIM(HATMFILETYPE)>0 ) THEN
+IF ( LEN_TRIM(HATMFILE)>0 ) THEN
   YATMFILE=HATMFILE
-  YATMFILETYPE=HATMFILETYPE
 ELSE
   YATMFILE='                            '
+ENDIF
+!
+IF (  LEN_TRIM(HATMFILETYPE)>0 ) THEN
+  YATMFILETYPE=HATMFILETYPE
+ELSE
   YATMFILETYPE='      '
 ENDIF
 !
@@ -63,25 +68,25 @@ ENDIF
 ! SEA Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NSIZE_SEA>0) CALL PREP_SEA(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_SEA>0) CALL PREP_SEA(HPROGRAM,YATMFILE,YATMFILETYPE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! INLAND WATER Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NSIZE_WATER>0) CALL PREP_INLAND_WATER(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_WATER>0) CALL PREP_INLAND_WATER(HPROGRAM,YATMFILE,YATMFILETYPE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! NATURAL SURFACE Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NSIZE_NATURE>0) CALL PREP_NATURE(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_NATURE>0) CALL PREP_NATURE(HPROGRAM,YATMFILE,YATMFILETYPE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! URBAN Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF(NSIZE_TOWN>0) CALL PREP_TOWN(HPROGRAM,YATMFILE,YATMFILETYPE)
+IF(NDIM_TOWN>0) CALL PREP_TOWN(HPROGRAM,YATMFILE,YATMFILETYPE)
 !
 !-------------------------------------------------------------------------------------
 !

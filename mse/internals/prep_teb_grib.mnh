@@ -53,7 +53,6 @@ CHARACTER(LEN=6)                :: YINMODEL ! model from which GRIB file origina
 REAL, DIMENSION(:),   POINTER   :: ZFIELD1D ! 1D field read
 REAL, DIMENSION(:,:), POINTER   :: ZFIELD   ! field read
 REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT
 !
 !-------------------------------------------------------------------------------------
 !
@@ -183,7 +182,6 @@ SUBROUTINE TEB_PROFILE_GRIB(PGRID)
 !
 REAL, DIMENSION(:),   INTENT(IN)  :: PGRID  ! destination grid
 !
-INTEGER                           :: JL     ! loop counter
 !
 !-------------------------------------------------------------------------------------
 !

@@ -314,7 +314,7 @@ PCG(:) = MIN( PCG(:), 2.0E-5 )
 !*       4.     THE HEAT CAPACITY OF THE SNOW
 !               -----------------------------
 !
-IF(HSNOW_ISBA == 'DEF')THEN
+IF(HSNOW_ISBA == 'D95')THEN
 !
    WHERE (PPSN > 0.)
       ZLAMS(:) = XCONDI * (PSNOWRHOM(:)/XRHOLW)**1.885               ! first calculate the

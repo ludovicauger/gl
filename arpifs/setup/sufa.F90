@@ -11,7 +11,7 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5  ,YFASRC  
+ & YFAFSP5  ,YFASRC   ,YFACVGQ
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
@@ -71,6 +71,7 @@ USE TYPE_FADS, ONLY : YSUFAD
 !       P. Termonia 04-09-01 add YFAFSPi, i=1,2,3,4,5
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      Y. Bouteloup 05-01-20 add YFAR (atmospheric rain)
+!      F. Bouyssel 05-11-09 Change second descriptor of YSUFAD
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,58 +118,59 @@ ELSE
 
 ENDIF
 
-YFAOROG =YSUFAD('SPECSURFGEOPOTEN',.FALSE.)
-YFASP   =YSUFAD('SURFPRESSION    ',.TRUE.)
-YFAPSI  =YSUFAD('POT.VITESSE     ',.TRUE.)
-YFAKHI  =YSUFAD('FONC.COURANT    ',.TRUE.)
-YFAUGEO =YSUFAD('WIND.U.PHYS     ',.TRUE.)
-YFAVGEO =YSUFAD('WIND.V.PHYS     ',.TRUE.)
-YFAT    =YSUFAD('TEMPERATURE     ',.TRUE.)
-YFAPD   =YSUFAD('PRESS.DEPART    ',.TRUE.)
-YFAVD   =YSUFAD('VERTIC.DIVER    ',.TRUE.)
-YFAFSP1 =YSUFAD('CUF1PRESSURE    ',.TRUE.)
-YFAFSP2 =YSUFAD('CUF2PRESSURE    ',.TRUE.)
-YFAFSP3 =YSUFAD('CUF3PRESSURE    ',.TRUE.)
-YFAFSP4 =YSUFAD('CUF4PRESSURE    ',.TRUE.)
-YFAFSP5 =YSUFAD('CUF5PRESSURE    ',.TRUE.)
+YFAOROG =YSUFAD('SPECSURFGEOPOTEN',0)
+YFASP   =YSUFAD('SURFPRESSION    ',-1)
+YFAPSI  =YSUFAD('POT.VITESSE     ',-1)
+YFAKHI  =YSUFAD('FONC.COURANT    ',-1)
+YFAUGEO =YSUFAD('WIND.U.PHYS     ',-1)
+YFAVGEO =YSUFAD('WIND.V.PHYS     ',-1)
+YFAT    =YSUFAD('TEMPERATURE     ',-1)
+YFAPD   =YSUFAD('PRESS.DEPART    ',-1)
+YFAVD   =YSUFAD('VERTIC.DIVER    ',-1)
+YFAFSP1 =YSUFAD('CUF1PRESSURE    ',-1)
+YFAFSP2 =YSUFAD('CUF2PRESSURE    ',-1)
+YFAFSP3 =YSUFAD('CUF3PRESSURE    ',-1)
+YFAFSP4 =YSUFAD('CUF4PRESSURE    ',-1)
+YFAFSP5 =YSUFAD('CUF5PRESSURE    ',-1)
 SELECT CASE(LECMWF)
 CASE (.TRUE.)
-  YFAQ    =YSUFAD(' HUMIDITY       ',.TRUE.)
-  YFAL    =YSUFAD(' LIQUID WATER   ',.TRUE.)
-  YFAI    =YSUFAD(' ICE WATER      ',.TRUE.)
-  YFAO3   =YSUFAD(' OZONE          ',.TRUE.)
-  YFACLF  =YSUFAD(' CLOUD FRACTION ',.TRUE.)
-  YFACPF  =YSUFAD('CV_PREC_FLUX    ',.TRUE.)
-  YFASPF  =YSUFAD('ST_PREC_FLUX    ',.TRUE.)
-  YFAS    =YSUFAD('SNOW            ',.TRUE.)
-  YFAR    =YSUFAD('RAIN            ',.TRUE.)
-  YFAG    =YSUFAD('GRAUPEL         ',.TRUE.)
-  YFATKE  =YSUFAD('TKE             ',.TRUE.)
-  YFASRC  =YSUFAD('SRC             ',.TRUE.)
+  YFAQ    =YSUFAD(' HUMIDITY       ',-1)
+  YFAL    =YSUFAD(' LIQUID WATER   ',-1)
+  YFAI    =YSUFAD(' ICE WATER      ',-1)
+  YFAO3   =YSUFAD(' OZONE          ',-1)
+  YFACLF  =YSUFAD(' CLOUD FRACTION ',-1)
+  YFACPF  =YSUFAD('CV_PREC_FLUX    ',-1)
+  YFASPF  =YSUFAD('ST_PREC_FLUX    ',-1)
+  YFAS    =YSUFAD('SNOW            ',-1)
+  YFAR    =YSUFAD('RAIN            ',-1)
+  YFAG    =YSUFAD('GRAUPEL         ',-1)
+  YFATKE  =YSUFAD('TKE             ',-1)
+  YFASRC  =YSUFAD('SRC             ',-1)
 CASE DEFAULT
-  YFAQ    =YSUFAD('HUMI.SPECIFI    ',.TRUE.)
-  YFAL    =YSUFAD('LIQUID_WATER    ',.TRUE.)
-  YFAI    =YSUFAD('SOLID_WATER     ',.TRUE.)
-  YFAO3   =YSUFAD('OZONE           ',.TRUE.)
-  YFACLF  =YSUFAD('CLOUD_FRACTI    ',.TRUE.)
-  YFACPF  =YSUFAD('CV_PREC_FLUX    ',.TRUE.)
-  YFASPF  =YSUFAD('ST_PREC_FLUX    ',.TRUE.)
-  YFAS    =YSUFAD('SNOW            ',.TRUE.)
-  YFAR    =YSUFAD('RAIN            ',.TRUE.)
-  YFAG    =YSUFAD('GRAUPEL         ',.TRUE.)
-  YFATKE  =YSUFAD('TKE             ',.TRUE.)
-  YFASRC  =YSUFAD('SRC             ',.TRUE.)
+  YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
+  YFAL    =YSUFAD('LIQUID_WATER    ',-1)
+  YFAI    =YSUFAD('SOLID_WATER     ',-1)
+  YFAO3   =YSUFAD('OZONE           ',-1)
+  YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
+  YFACPF  =YSUFAD('CV_PREC_FLUX    ',-1)
+  YFASPF  =YSUFAD('ST_PREC_FLUX    ',-1)
+  YFAS    =YSUFAD('SNOW            ',-1)
+  YFAR    =YSUFAD('RAIN            ',-1)
+  YFAG    =YSUFAD('GRAUPEL         ',-1)
+  YFATKE  =YSUFAD('TKE             ',-1)
+  YFASRC  =YSUFAD('SRC             ',-1)
+  YFACVGQ =YSUFAD('CVGQ            ',-1)
 END SELECT
 IF (LAROME) THEN
-  YFAQ    =YSUFAD('HUMI.SPECIFI    ',.TRUE.)
-  YFAL    =YSUFAD('CLOUD_WATER     ',.TRUE.)
-  YFAI    =YSUFAD('ICE_CRYSTAL     ',.TRUE.)
-  YFAS    =YSUFAD('SNOW            ',.TRUE.)
-  YFAR    =YSUFAD('RAIN            ',.TRUE.)
-  YFAG    =YSUFAD('GRAUPEL         ',.TRUE.)
-  YFATKE  =YSUFAD('TKE             ',.TRUE.)
-  YFACLF  =YSUFAD(' CLOUD FRACTION ',.TRUE.)
-  YFASRC  =YSUFAD('SRC             ',.TRUE.)
+  YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
+  YFAL    =YSUFAD('CLOUD_WATER     ',-1)
+  YFAI    =YSUFAD('ICE_CRYSTAL     ',-1)
+  YFAS    =YSUFAD('SNOW            ',-1)
+  YFAR    =YSUFAD('RAIN            ',-1)
+  YFAG    =YSUFAD('GRAUPEL         ',-1)
+  YFATKE  =YSUFAD('TKE             ',-1)
+  YFACLF  =YSUFAD(' CLOUD FRACTION ',-1)
+  YFASRC  =YSUFAD('SRC             ',-1)
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -224,11 +226,11 @@ WRITE(UNIT=NULOUT,FMT=&
  & '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
  & ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
  & NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP  
-WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,L2,'') ''))') &
+WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAR     ,YFAS     ,YFAG     ,YFATKE   ,YFASRC   , & 
- & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF
+ & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ
 
 !     ------------------------------------------------------------------
 

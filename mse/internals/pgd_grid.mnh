@@ -44,7 +44,6 @@ USE MODI_GRID_FROM_FILE
 USE MODI_OPEN_NAMELIST
 USE MODI_TEST_NAM_VAR_SURF
 USE MODI_CLOSE_NAMELIST
-USE MODI_PGD_GRID_IO_INIT
 USE MODI_GET_LUOUT
 USE MODI_READ_NAM_GRIDTYPE
 USE MODI_LATLON_GRID
@@ -191,12 +190,6 @@ XMESHLENGTH = SUM ( SQRT(XMESH_SIZE) ) / NL
 !
 !* in degrees (of latitude)
 XMESHLENGTH = XMESHLENGTH *180. / XPI / XRADIUS
-!------------------------------------------------------------------------------
-!
-!*    8.      Additional actions for I/O
-!             --------------------------
-!
-CALL PGD_GRID_IO_INIT(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !

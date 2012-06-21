@@ -1,7 +1,5 @@
-SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
+SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
  & KDMP,LDNRST,KBOX,KL0,PW,LDMASK,PBUF,PROW)  
-
-#ifdef DOC
 
 !**** *FPINT4*  - FULL-POS horizontal interpolator.
 
@@ -28,18 +26,17 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
 !         KFPROMA  : length of the output row.
-!         KFLDSIZB : dimension of a field in the buffer.
 !         KFLDBUF  : number of fields in input buffer
-!         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KDER     : number of "boxes" for each field (used for
 !                    "horizontal derivative" in stretched mode). 
-!         KDMP     : subdomain number for each field in input buffer (if relevent)
+!         KDMP     : subdomain number for each field in input buffer
+!                    (if relevent)
 !         LDNRST   : .TRUE. to replace interpolations by the search of 
 !                    the nearest point
 !         KBOX     : index of the subdomain each point belongs.
 !                    Used for for pp. of stretched filtred derivatives.
 !         KL0      : indexes of the western points, from north to south :
-!                    4 points (n³13, 7, 9, 15)
+!                    2 points (n³ 7, 9) used over 4.
 !         PW       : weights for interpolations.
 !         LDMASK   : logical mask : .TRUE. => no computation
 !         PBUF     : buffer which contain the fields to interpolate.
@@ -74,35 +71,33 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-07 from FPINT12
-!       Modified  : 2000-03-01 by  Jaouad Boutahar (Debug bilinear interpolation) 
+!    J. Boutahar : 2000-03-01 Debug bilinear interpolation
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !     -----------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMSC2   , ONLY : NFPWIDE
+USE YOMWFPDS  , ONLY : NFPWIDE
+USE YOMMP     , ONLY : NAFPB1
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSIZB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDER(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDMP(KFLDBUF) 
 LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KFPROMA) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KFPROMA,4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KGPEND,4) 
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KFLDSIZB*KFLDBUF) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NAFPB1*KFLDBUF) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 !     IADD : field index in input buffer.
 !     INRST: location in input buffer of the points with highest weight 
@@ -161,14 +156,14 @@ DO JF = 1, KFIELDS
 
 !*      3.2 COMPUTE INPUT FIELD ADRESS
 
-    IADD(KGPST:KGPEND)=KFLDOFF*IADDFLD
+    IADD(KGPST:KGPEND)=NAFPB1*IADDFLD
     IF (KDER(JF) > 1) THEN
 !     Modify gp adresses to point onto the right subdomain
       DO JDER=1,KDER(JF)
         IFLDBUF=IADDFLD+JDER
         DO JI=KGPST,KGPEND
           IF (KBOX(JI) == KDMP(IFLDBUF)) THEN
-            IADD(JI)=KFLDOFF*(IADDFLD+JDER-1)
+            IADD(JI)=NAFPB1*(IADDFLD+JDER-1)
           ENDIF
         ENDDO
       ENDDO

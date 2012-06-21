@@ -3,7 +3,6 @@ SUBROUTINE CNT4
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YEMDIM   , ONLY : LECOBI
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR
 USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
@@ -49,7 +48,8 @@ USE YOMGFUB  , ONLY : GFUBUF
 USE MPL_MODULE, ONLY: MPL_BARRIER
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
 USE YOMSP    , ONLY : SPA3,   SPSP,  SPA1
-USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR, LREADGPTRAJ, LTRAJSAVE, &
+USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
+ & LREADGPTRAJ, LTRAJSAVE, &
  & GET_TRAJ_SPEC, READ_TRAJECTORY  
 USE YOMSIG   , ONLY : RESTART
 USE MODEL_ERROR, ONLY: NTYPE_MODERR, NCOMP_MODERR, SPMODERR
@@ -172,6 +172,9 @@ USE YEMJK    , ONLY : LEJK
 !   V.Guidard & C.Fischer: 01-Apr-2004 Jk event: call to EVARJKINI 
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 !   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
+!   G. Desroziers and K. Yessad (sept 2005):
+!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!    - adapt option LTRAJHR to METEO-FRANCE configurations.
 ! End Modifications
 !----------------------------------------------------------------
 
@@ -286,7 +289,6 @@ END INTERFACE
 #include "suallavt.intfb.h"
 #include "sualspa.intfb.h"
 #include "suehdf.intfb.h"
-#include "suehel.intfb.h"
 #include "sugco0dm.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdfvareps.intfb.h"
@@ -528,8 +530,8 @@ DO JSTEP=NSTAR2,ISTOP
     ELSE
 
       ! * SI scheme:
-      IF (NFLEVG > 1 .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
-        CALL SUEHEL(JSTEP)
+      IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
+        CALL SUNHSI(NULOUT,.FALSE.)
       ENDIF
 
       ! * HD scheme:
@@ -566,10 +568,12 @@ DO JSTEP=NSTAR2,ISTOP
 !   Using the fact that just after READ_TRAJECTORY, spectral traj is still
 !   there even if LTRAJGP.
     CALL GSTATS(15,0)
-    IF (LTRAJGP) THEN
-      CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1)
-    ELSE
-      CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1,NSTEP)
+    IF (LTRAJHR_ALTI) THEN
+      IF (LTRAJGP) THEN
+        CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1)
+      ELSE
+        CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1,NSTEP)
+      ENDIF
     ENDIF
     CALL GSTATS(15,1)
   ENDIF

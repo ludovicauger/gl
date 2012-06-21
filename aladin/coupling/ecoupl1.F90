@@ -16,6 +16,7 @@ SUBROUTINE ECOUPL1
 !      R. Brozkova 03-05-17: implement coupling of GPUA arrays 
 !      C. Moussy   03-10-01:  allocation ZGT1GMV, ZGT1GMVS, ZGT1GFL, and 
 !                            fill with GMVT1, GMVST1, GFLT1
+!      R. Brozkova 05-07-20: implement coupling of "X" divergence term 
 !     -------------- 
 !        Original : 01-03-12 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -90,6 +91,10 @@ DO JGPBLKS=1,NGPBLKS
            & GMVT1(JPROMA,1:NFLEVG,YT1%MSVD,JGPBLKS)      
         ENDIF 
        
+        IF (YT1%MNHX /= NUNDEFLD) THEN   
+          ZGT1GMV(IND,1:NFLEVG,YT0%MNHX)= &
+           & GMVT1(JPROMA,1:NFLEVG,YT1%MNHX,JGPBLKS)      
+        ENDIF 
 !              IF (YT1%MVOR.NE.NUNDEFLD) THEN   
 !            ZGT1GMV(IND,1:NFLEVG,YT0%MVOR)=& 
 !              &  GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS)   
@@ -160,6 +165,10 @@ DO JGPBLKS=1,NGPBLKS
            & ZGT1GMV(IND,1:NFLEVG,YT0%MSVD)    
         ENDIF 
 
+        IF (YT1%MNHX /= NUNDEFLD) THEN          
+          GMVT1(JPROMA,1:NFLEVG,YT1%MNHX,JGPBLKS) = &
+           & ZGT1GMV(IND,1:NFLEVG,YT0%MNHX)    
+        ENDIF 
 !ab             no coupling of VOR and DIV here
 !ab              IF (YT1%MVOR.NE.NUNDEFLD) THEN       
 !ab            GMVT1(JPROMA,1:NFLEVG,YT1%MVOR,JGPBLKS) =& 

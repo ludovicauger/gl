@@ -37,6 +37,8 @@ SUBROUTINE COUPLING_ISBA_n(HPROGRAM, HCOUPLING,                                 
 !!    -------------
 !!      Original    01/2004
 !!      P Le Moigne 11/2004: add new diagnostics for isba
+!!      A.Bogatchev 09/2005 EBA snow option
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!-------------------------------------------------------------------
 !
 USE MODD_CSTS,         ONLY : XRD, XRV, XP00, XCPD, XPI
@@ -44,7 +46,7 @@ USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH,             &
                               XABC, XPOI, CSNOWRES, CDIFSFCOND, CSOILFRZ,              &
                               CSCOND, CC1DRY, CRUNOFF, CPHOTO, CISBA, XPATCH, TTIME,   &
-                              CALBEDO, XCOVER, XLAI, XVEG, XZ0, XEMIS,&
+                              CALBEDO, XCOVER, XLAI, XVEG, XZ0, XEMIS,                 &
                               XALBNIR, XALBVIS, XALBUV,                                &
                               XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,                    &
                               XALBNIR_DRY, XALBVIS_DRY, XALBUV_DRY,                    &
@@ -56,8 +58,9 @@ USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH,      
                               XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM, XZ0EFFJPDIR,     &
                               XAOSIP, XAOSIM, XAOSJP, XAOSJM,                          &
                               XHO2IP, XHO2IM, XHO2JP, XHO2JM, TSNOW, CRESPSL,          &
-                              XCE_NITRO, XCF_NITRO, XCNA_NITRO
+                              XCE_NITRO, XCF_NITRO, XCNA_NITRO, LECOCLIMAP, CCPSURF
 
+USE MODD_DST_n,       ONLY: CDSTYN, XSFDST, NDSTMDE, NDST_MDEBEG
 !
 USE MODD_SNOW_PAR,     ONLY : XSNOWDMIN, XRHOSMAX_ES, XRHOSMIN_ES
 !
@@ -105,18 +108,20 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_LE_ISBA, XP_GFLUX_ISBA, XP_MELTADV,        &
                                 XP_IACAN,                                     &
                                 XP_CH, XP_CD, XP_CDN, XP_RI, XP_HU, XP_HUG,   &
-                                XP_PSN, XP_PSNG, XP_PSNV,                     &
+                                XP_PSN, XP_PSNG, XP_PSNV, XP_PSNV_A,          &
                                 XP_RN, XP_H, XP_LEG,                          &
                                 XP_LEGI, XP_LEV,                              &
                                 XP_LES, XP_LER, XP_LETR, XP_EVAP, XP_GFLUX,   &
                                 XP_RESTORE, XP_DRAIN, XP_RUNOFF, XP_MELT,     &
                                 XP_SNOWFREE_ALB, XP_Z0_WITH_SNOW, XP_Z0EFF,   &
                                 XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
-                                XP_HV
+                                XP_HV, XP_SNOWFREE_ALB_VEG
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
 USE MODD_CH_ISBA_n,      ONLY : CCH_DRY_DEP, LCH_BIO_FLUX, XDEP, &
-                                NSV_CHSBEG, NSV_CHSEND, NBEQ
+                                NSV_CHSBEG, NSV_CHSEND, NBEQ,    &
+                                CSV, NSV_DSTBEG,NSV_DSTEND,NDSTEQ
+USE MODD_DST_n,          ONLY : NVEGNO_DST
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW
 
 USE MODE_SURF_SNOW_FRAC      
@@ -272,22 +277,24 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALFA    ! Wind direction                
 !
 !*  working variables (packed for each patch)
 !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWRHO               ! snow density
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWSWE               ! total water equivalent
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWD                 ! snow depth
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBNIR_WITH_SNOW      ! near-infra-red albedo
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBVIS_WITH_SNOW      ! visible albedo
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBUV_WITH_SNOW       ! UV albedo
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_ALB_WITH_SNOW     ! direct albedo
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_ALB_WITH_SNOW     ! diffuse albedo
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_ALB_WITHOUT_SNOW  ! snow-free direct albedo
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_ALB_WITHOUT_SNOW  ! snow-free diffuse albedo
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_EMIS                  ! emissivity
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GLOBAL_SW             ! global incoming SW rad.
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SW_UP                 ! outgoing SW rad.
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALB                   ! total albedo (with snow)
-!                                                             ! (from ISBA, not used directly)
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SLOPE_COS             ! typical slope in the grid cosine
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWRHO                   ! snow density
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWSWE                   ! total water equivalent
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWD                     ! snow depth
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBNIR_WITH_SNOW          ! near-infra-red albedo
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBVIS_WITH_SNOW          ! visible albedo
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBUV_WITH_SNOW           ! UV albedo
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_ALB_WITH_SNOW         ! direct albedo
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_ALB_WITH_SNOW         ! diffuse albedo
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_ALB_WITHOUT_SNOW      ! snow-free direct albedo
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_ALB_WITHOUT_SNOW      ! snow-free diffuse albedo
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_DIR_ALB_VEG_WITHOUT_SNOW  ! snow-free direct albedo from vegetation
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_SCA_ALB_VEG_WITHOUT_SNOW  ! snow-free diffuse albedo from vegetation
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_EMIS                      ! emissivity
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GLOBAL_SW                 ! global incoming SW rad.
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SW_UP                     ! outgoing SW rad.
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALB                       ! total albedo (with snow)
+!                                                                 ! (from ISBA, not used directly)
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SLOPE_COS                 ! typical slope in the grid cosine
 !
 ! Patch outputs:
 !
@@ -451,6 +458,9 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
    ! Snow fractions
    XP_PSNG(:)       = SNOW_FRAC_GROUND(ZP_SNOWSWE)
    XP_PSNV(:)       = SNOW_FRAC_VEG   (ZP_SNOWSWE,XP_Z0,ZP_SNOWRHO)
+   IF ( TSNOW%SCHEME=='EBA ' ) THEN
+      XP_PSNV_A(:)     = SNOW_FRAC_VEG_A (XP_PSNV,XP_LAI,XP_SNOWALB)
+   ENDIF
    XP_PSN (:)       = SNOW_FRAC_NAT   (ZP_SNOWSWE,XP_PSNG,XP_PSNV,XP_VEG)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -524,12 +534,27 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
   XP_SNOWFREE_ALB(:) = XUNDEF
   WHERE(ZP_GLOBAL_SW(:)>0.)  XP_SNOWFREE_ALB(:) = ZP_SW_UP(:) / ZP_GLOBAL_SW(:)
 !
+  IF(TSNOW%SCHEME=='EBA') THEN
+     CALL ALBEDO_FROM_NIR_VIS(PSW_BANDS,                 & 
+             XP_ALBNIR_VEG, XP_ALBVIS_VEG, XP_ALBUV_VEG, &
+             ZP_DIR_ALB_VEG_WITHOUT_SNOW,                &
+             ZP_SCA_ALB_VEG_WITHOUT_SNOW                 )
+     ZP_SW_UP(:) = 0.
+     DO JSWB=1,ISWB
+        ZP_SW_UP(:) =  ZP_SW_UP(:)                                             &
+                     + ZP_DIR_ALB_VEG_WITHOUT_SNOW(:,JSWB) * ZP_DIR_SW(:,JSWB) &
+                     + ZP_SCA_ALB_VEG_WITHOUT_SNOW(:,JSWB) * ZP_SCA_SW(:,JSWB)
+     END DO
+     XP_SNOWFREE_ALB_VEG(:)=XUNDEF
+     WHERE(ZP_GLOBAL_SW(:)>0.)  XP_SNOWFREE_ALB_VEG(:) = ZP_SW_UP(:) / ZP_GLOBAL_SW(:)
+  ENDIF
+!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Over Natural Land Surfaces:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
    CALL ISBA( CISBA, CPHOTO, CRUNOFF, CC1DRY, CSCOND, CSOILFRZ,                         &
-        CDIFSFCOND, TSNOW%SCHEME, CSNOWRES, CRESPSL,                                    &
+        CDIFSFCOND, TSNOW%SCHEME, CSNOWRES, CRESPSL, CCPSURF,                           &
         ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                   &
         ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                     &
         PTSTEP, ZP_ZREF, ZP_UREF, ZP_SLOPE_COS,                                         &
@@ -575,13 +600,14 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
         XP_TG, XP_WG, XP_WGI,                                                           &
         XP_WFC, XP_WWILT, XP_WSAT,                                                      &
         XP_BCOEF, XP_CONDSAT, XP_MPOTSAT,                                               &
-        XP_HCAPSOIL, XP_CONDDRY, XP_CONDSLD, ZP_EMIS, ZP_ALB, XP_IACAN, XP_RE25, XP_HV  )
+        XP_HCAPSOIL, XP_CONDDRY, XP_CONDSLD, ZP_EMIS, ZP_ALB, XP_IACAN, XP_RE25, XP_HV, &
+        XP_SNOWFREE_ALB_VEG, XP_PSNV_A                                                  )
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Evolution of soil albedo, when depending on surface soil wetness:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-   IF (CALBEDO=='EVOL') THEN
+   IF (CALBEDO=='EVOL' .AND. LECOCLIMAP) THEN
      CALL SOIL_ALBEDO(CALBEDO,                                    &
                       XP_WSAT(:,1),XP_WG(:,1),                    &
                       XP_ALBVIS_DRY,XP_ALBNIR_DRY,XP_ALBUV_DRY,   &
@@ -611,7 +637,7 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
                        XP_Z0EFFIP,XP_Z0EFFIM,XP_Z0EFFJP,XP_Z0EFFJM,        &
                        XP_VEGTYPE_PATCH,                                   &
                        XP_CE_NITRO, XP_CF_NITRO, XP_CNA_NITRO,             &
-                       XP_BSL_INIT_NITRO, XP_GMES, XP_LAT, XP_TG,          &
+                       XP_BSL_INIT_NITRO, XP_GMES, XP_LAT, XP_TG, PTIME,   &
                        XP_BIOMASSTR2_LAST, XP_RESPBSTR, XP_RESPBSTR2,      &
                        XP_BIOMASS_LAST, XP_BIOMASSTR_LAST                  )
   END IF
@@ -668,7 +694,45 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
       ZP_SFTS(:,NSV_CHSBEG:NSV_CHSEND) = 0.
     ENDIF
   ENDIF
-  !
+! --------------------------------------------------------------------------------------
+! Dust deposition and emission:
+! --------------------------------------------------------------------------------------
+  IF(CDSTYN=='Y')THEN
+     CALL COUPLING_DST_n(           &
+          HPROGRAM                  &   !I [char] Name of program
+          ,TSNOW%SCHEME             &   !I [char] name of snow scheme
+          ,CCPSURF                  &   !I [char] name of option for Cp
+          ,NSIZE_NATURE_P(JPATCH)   &   !I [nbr] number of points in patch
+          ,NSV_DSTBEG               &   !I [nbr] first index for dst
+          ,NSV_DSTEND               &   !I [nbr] last index for dst
+          ,NVEGNO_DST               &   !I [nbr] number of emitter classes
+          ,JPATCH                   &   !I [idx] patch in question
+          ,XP_CLAY(:,1)             &   !I [frc] mass fraction clay in first soil layer
+          ,ZP_EXNA                  &   !I [J/kg/K] Exner function at atmospheric height
+          ,ZP_EXNS                  &   !I [J/kg/K] Exner function at surface
+          ,ZP_PS                    &   !I [Pa] surface pressure
+          ,ZP_QA                    &   !I [kg/kg] specific humidity
+          ,XP_RESA                  &   !I [s/m] atmospheric resistance
+          ,ZP_RHOA                  &   !I [kg/m3] atmospheric density
+          ,XP_SAND(:,1)             &   !I [frc] mass fraction of sand in first soil layer
+          ,ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND)   &   !O [kg/m2/sec] flux of dust
+          ,ZP_SFTH                  &   !I [W/m2] surface heat flux
+          ,ZP_SFTQ                  &   !I [kg/m2/s] surface vapor flux
+          ,ZP_TA                    &   !I [K] Atmospheric temperature
+          ,XP_TG(:,1)               &   !I [K] Ground temperature
+          ,ZP_U                     &   !I [m/s] zonal wind at atmospheric height 
+          ,ZP_UREF                  &   !I [m] reference height of wind
+          ,ZP_V                     &   !I [m/s] meridional wind at atmospheric height
+          ,XP_WFC(:,1)              &   !I [m3/m3] ground volumetric water field content
+          ,XP_WG(:,1)               &   !I [m3/m3] ground volumetric water content
+          ,XP_WGI(:,1)              &   !I [m3/m3] ground volumetric ice water content
+          ,XP_WSAT(:,1)             &   !I [m3/m3] saturation volumetric water content
+          ,ZP_ZREF                  &   !I [m] reference height of wind
+          ,XP_Z0_O_Z0H              &   !I [frc] Z0 (heat) over Z0 (momentum)
+          )
+
+  ENDIF !Check on CDSTYN
+!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Inline diagnostics
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -719,6 +783,13 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
 !
    CALL DEALLOC_WORK
 !
+! Get output dust flux if we are calculating dust
+   IF(CDSTYN=='Y')THEN
+     DO JSV = 1,NDSTMDE
+       XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+(JSV-1)*3,JPATCH)
+     ENDDO
+   ENDIF
+!
 ENDDO PATCH_LOOP
 !
 ! --------------------------------------------------------------------------------------
@@ -727,6 +798,7 @@ ENDDO PATCH_LOOP
 !
 IF (CPHOTO/='LAI' .AND. CPHOTO/='LST' .AND. CPHOTO/='NIT') THEN
      CALL VEGETATION_UPDATE(HPROGRAM,PTSTEP,TTIME,XCOVER,CISBA,        &
+                       LECOCLIMAP, CPHOTO,                             &
                        XLAI,XVEG,XZ0,                                  &
                        XALBNIR,XALBVIS,XALBUV,XEMIS,                   &
                        XRSMIN,XGAMMA,XWRMAX_CF,                        &
@@ -973,39 +1045,43 @@ SUBROUTINE ALLOC_WORK(KSIZE)
 !
 INTEGER, INTENT(IN) :: KSIZE
 !
-ALLOCATE(ZP_SNOWRHO             (KSIZE))
-ALLOCATE(ZP_SNOWSWE             (KSIZE))
-ALLOCATE(ZP_SNOWD               (KSIZE))
-ALLOCATE(ZP_ALBNIR_WITH_SNOW    (KSIZE))
-ALLOCATE(ZP_ALBVIS_WITH_SNOW    (KSIZE))
-ALLOCATE(ZP_ALBUV_WITH_SNOW     (KSIZE))
-ALLOCATE(ZP_DIR_ALB_WITH_SNOW   (KSIZE,ISWB))
-ALLOCATE(ZP_SCA_ALB_WITH_SNOW   (KSIZE,ISWB))
-ALLOCATE(ZP_DIR_ALB_WITHOUT_SNOW(KSIZE,ISWB))
-ALLOCATE(ZP_SCA_ALB_WITHOUT_SNOW(KSIZE,ISWB))
-ALLOCATE(ZP_GLOBAL_SW           (KSIZE))
-ALLOCATE(ZP_SW_UP               (KSIZE))
-ALLOCATE(ZP_ALB                 (KSIZE))
-ALLOCATE(ZP_SLOPE_COS           (KSIZE))
+ALLOCATE(ZP_SNOWRHO                 (KSIZE))
+ALLOCATE(ZP_SNOWSWE                 (KSIZE))
+ALLOCATE(ZP_SNOWD                   (KSIZE))
+ALLOCATE(ZP_ALBNIR_WITH_SNOW        (KSIZE))
+ALLOCATE(ZP_ALBVIS_WITH_SNOW        (KSIZE))
+ALLOCATE(ZP_ALBUV_WITH_SNOW         (KSIZE))
+ALLOCATE(ZP_DIR_ALB_WITH_SNOW       (KSIZE,ISWB))
+ALLOCATE(ZP_SCA_ALB_WITH_SNOW       (KSIZE,ISWB))
+ALLOCATE(ZP_DIR_ALB_WITHOUT_SNOW    (KSIZE,ISWB))
+ALLOCATE(ZP_SCA_ALB_WITHOUT_SNOW    (KSIZE,ISWB))
+ALLOCATE(ZP_DIR_ALB_VEG_WITHOUT_SNOW(KSIZE,ISWB))
+ALLOCATE(ZP_SCA_ALB_VEG_WITHOUT_SNOW(KSIZE,ISWB))
+ALLOCATE(ZP_GLOBAL_SW               (KSIZE))
+ALLOCATE(ZP_SW_UP                   (KSIZE))
+ALLOCATE(ZP_ALB                     (KSIZE))
+ALLOCATE(ZP_SLOPE_COS               (KSIZE))
 !
 END SUBROUTINE ALLOC_WORK
 !=======================================================================================
 SUBROUTINE DEALLOC_WORK
 !
-DEALLOCATE(ZP_SNOWRHO             )
-DEALLOCATE(ZP_SNOWSWE             )
-DEALLOCATE(ZP_SNOWD               )
-DEALLOCATE(ZP_ALBNIR_WITH_SNOW    )
-DEALLOCATE(ZP_ALBVIS_WITH_SNOW    )
-DEALLOCATE(ZP_ALBUV_WITH_SNOW     )
-DEALLOCATE(ZP_DIR_ALB_WITH_SNOW   )
-DEALLOCATE(ZP_SCA_ALB_WITH_SNOW   )
-DEALLOCATE(ZP_DIR_ALB_WITHOUT_SNOW)
-DEALLOCATE(ZP_SCA_ALB_WITHOUT_SNOW)
-DEALLOCATE(ZP_GLOBAL_SW           )
-DEALLOCATE(ZP_SW_UP               )
-DEALLOCATE(ZP_ALB                 )
-DEALLOCATE(ZP_SLOPE_COS           )
+DEALLOCATE(ZP_SNOWRHO                 )
+DEALLOCATE(ZP_SNOWSWE                 )
+DEALLOCATE(ZP_SNOWD                   )
+DEALLOCATE(ZP_ALBNIR_WITH_SNOW        )
+DEALLOCATE(ZP_ALBVIS_WITH_SNOW        )
+DEALLOCATE(ZP_ALBUV_WITH_SNOW         )
+DEALLOCATE(ZP_DIR_ALB_WITH_SNOW       )
+DEALLOCATE(ZP_SCA_ALB_WITH_SNOW       )
+DEALLOCATE(ZP_DIR_ALB_WITHOUT_SNOW    )
+DEALLOCATE(ZP_SCA_ALB_VEG_WITHOUT_SNOW)
+DEALLOCATE(ZP_DIR_ALB_VEG_WITHOUT_SNOW)
+DEALLOCATE(ZP_SCA_ALB_WITHOUT_SNOW    )
+DEALLOCATE(ZP_GLOBAL_SW               )
+DEALLOCATE(ZP_SW_UP                   )
+DEALLOCATE(ZP_ALB                     )
+DEALLOCATE(ZP_SLOPE_COS               )
 !
 END SUBROUTINE DEALLOC_WORK
 !==========================================================================================

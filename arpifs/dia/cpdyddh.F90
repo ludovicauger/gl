@@ -1,7 +1,7 @@
 !OCL  NOEVAL
 SUBROUTINE CPDYDDH (&
  !     INPUT .
- & KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
+ & KPROMA,KPROMNH,KPROMVC,KSTART,KPROF,KFLEV,&
  & LDVERCOR,&
  & PVCRSSAF,PVCRSSAFL,PVCRSSAFM,PVCRSSAH,PVCASRSF,PVCASRSH,&
  & PVCWF,PVCMUSF,&
@@ -15,6 +15,7 @@ SUBROUTINE CPDYDDH (&
  & PTL, PTM, PQVL, PQVM,&
  & PRTL, PRTM, PORL, PORM, PLNPR,&
  & PSPL, PSPM, PAPRSF, PAPRS,&
+ & P3DIVG,PNHPREF,PNHPREH,PQCHAL,PQCHAM, &
  & PEVEL, POMEGA, PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
  & PQVS, PTSFC, PRH, PNEB,&
  & PQL,PQN,PQLL,PQLM,PQNL,PQNM,&
@@ -173,15 +174,26 @@ SUBROUTINE CPDYDDH (&
 !     si NDPSFI=1. L'abandon d'hypothese |  if NDPSFI=1. Relaxation of thin
 !     de couche mince ne touche pas a ce |  layer hypothesis does not modify
 !     terme.                             |  this term.
+!     De plus ce code ne semble pas      |  Furthermore this code does not seem
+!     convenablement remis a jour vis    |  to have been properly updated
+!     a vis des dernieres modifications  |  relatively to the last modifications
+!     de la formulation "delta m=1"      |  of the "delta m=1" formulation
+!     (introduites dans cy29t3).         |  (introduced in cy29t3).
 
-!     Le code n'est pas disponible pour  |  Code is currently not available
-!     le moment pour le modele non       |  for non-hydrostatic model.
-!     hydrostatique.                     |
+!     Modele non hydrostatique:          |  Non hydrostatic model:
+!     le code a ete mis a jour pour les  |  the code has been updated for
+!     variables presentes dans un modele |  the variables present in a
+!     hydrostatique, mais les            |  hydrostatic model, but diagnostics
+!     diagnostics pour les variables     |  relative to pressure departure
+!     liees a "pre-prehyd" et la         |  and vertical divergence variables
+!     divergence verticale n'ont pas ete |  have not yet been introduced.
+!     encore introduits.                 |
 
 !     Notations:                         |  Notations:
 !     * prehyd: pression hydrostatique.  |  * prehyd: hydrostatic pressure.
 !     * prehyds: pression hydrostatique  |  * prehyds: surface hydrostatic
 !       de surface.                      |    pressure.
+!     * pre: pression totale.            |  * pre: total pressure.
 !     * rssavnabla: operateur gradient   |  * rssavnabla: is the semi-reduced
 !       horizontal semi-reduit           |    "horizontal gradient" operator:
 !                  (rssavnabla X = (rs/a) vnabla X = M vnabla' X).
@@ -193,6 +205,7 @@ SUBROUTINE CPDYDDH (&
 !     --------------------------
 
 !      KPROMA         : horizontal dimension.
+!      KPROMNH        : horizontal dimension for arrays used only in NH model.
 !      KPROMVC        : horizontal dimension for arrays used only if "lvercor=T"
 !      KSTART         : start of work.
 !      KPROF          : working length.
@@ -264,6 +277,11 @@ SUBROUTINE CPDYDDH (&
 !                       "rssavnabla prehyds" of surface hydrostatic pressure.
 !      PAPRS          : hydrostatic pressure on interlayers.
 !      PAPRSF         : hydrostatic pressure on layers.
+!      P3DIVG         : D3 at t (full levels).
+!      PNHPREF        : "pre" at full levels (time t).
+!      PNHPREH        : "pre" at half levels (time t).
+!      PQCHAL         : zonal comp grad(log(pre/prehyd)).
+!      PQCHAM         : merid comp grad(log(pre/prehyd)).
 !      PEVEL          : "etapt d prehyd/d eta",
 !                       including the "lrubc" and "delta m=1" effects.
 !                       On interlayers (resp. layers) if LVERTFE=F (resp. T).
@@ -338,6 +356,7 @@ SUBROUTINE CPDYDDH (&
 !     02-05-21, K. YESSAD: corrections for consistency with LVERTFE=T
 !               for cases lvercor=f, ndpsfi=0, lrubc=f.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     30-Aug-2005 K. Yessad  DDH for NH model.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -350,7 +369,7 @@ USE YOMRIP   , ONLY : NSSSSS   ,RSTATI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : VDELB
 USE YOMPHY   , ONLY : NDPSFI
-USE YOMCT0   , ONLY : LSLAG
+USE YOMCT0   , ONLY : LSLAG    ,LNHDYN
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
@@ -358,10 +377,12 @@ USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   
 USE YOM_YGFL , ONLY : YQ, YL, YI
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMNH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -420,6 +441,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(KPROMNH,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREF(KPROMNH,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREH(KPROMNH,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMNH,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMNH,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCL(KPROMA,0:KFLEV) 
@@ -442,8 +468,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(KPROMA,0:KFLEV,NDHCVSU)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTRA(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTRV(KPROMA,KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT
-! * INPUT-TEST
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZCPT(KPROMA,KFLEV)
@@ -468,6 +493,11 @@ REAL(KIND=JPRB) :: ZRS2SA2EVELH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZRS2SA2TEPH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZRSF(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZRSSADELP(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZAPRSF(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZAPRS(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZQCHAL(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZQCHAM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: Z_CP_TIMES_CONV(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: IDHCV,  JLEV, JROF
 
@@ -482,13 +512,18 @@ REAL(KIND=JPRB) :: ZADPHI, ZADVHORRSSA2F, ZADVLNT, ZADVP, ZADVQL, ZADVQN, ZADVQV
  & ZUSA, ZUS2RG, ZUSRG  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPDYDDH',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('CPDYDDH',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'CPDYDDH') CALL ABOR1('CPDYDDH: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -567,6 +602,38 @@ ELSE
   ENDIF
 ENDIF
 
+! * Total pressure or hydrostatic pressure according to LNHDYN:
+IF (LNHDYN) THEN
+  ZAPRSF(KSTART:KPROF,1:KFLEV)=PNHPREF(KSTART:KPROF,1:KFLEV)
+  ZAPRS(KSTART:KPROF,0:KFLEV)=PNHPREH(KSTART:KPROF,0:KFLEV)
+  ZQCHAL(KSTART:KPROF,1:KFLEV)=PQCHAL(KSTART:KPROF,1:KFLEV)
+  ZQCHAM(KSTART:KPROF,1:KFLEV)=PQCHAM(KSTART:KPROF,1:KFLEV)
+ELSE
+  ZAPRSF(KSTART:KPROF,1:KFLEV)=PAPRSF(KSTART:KPROF,1:KFLEV)
+  ZAPRS(KSTART:KPROF,0:KFLEV)=PAPRS(KSTART:KPROF,0:KFLEV)
+  ZQCHAL(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+  ZQCHAM(KSTART:KPROF,1:KFLEV)=0.0_JPRB
+ENDIF
+
+! * "cp*(conversion term)" (in the RHS of cp*T equation), i.e.
+!   "-RT(cp/cv)*D3" or "RT(omega/prehyd)" according to LNHDYN:
+IF (LNHDYN) THEN
+  ! * compute -RT(cp/cv)*D3 = -RT(cp/(cp-R))*D3:
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
+      Z_CP_TIMES_CONV(JROF,JLEV)=-PRR(JROF,JLEV)*PT(JROF,JLEV)* &
+       & (PCP(JROF,JLEV)/(PCP(JROF,JLEV)-PRR(JROF,JLEV)))*P3DIVG(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSE
+  ! * compute RT(omega/prehyd):
+  DO JLEV = 1, KFLEV
+    DO JROF=KSTART,KPROF
+      Z_CP_TIMES_CONV(JROF,JLEV)=PRR(JROF,JLEV)*PT(JROF,JLEV)*PVVEL(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
 !     ------------------------------------------------------------------
 !*    1.- CALCUL DES VARIABLES DYNAMIQUES / DYNAMICAL VARIABLES COMPUTATIONS.
 
@@ -643,6 +710,7 @@ ENDIF
 !    - moist air entropy (ZENTR).
 !    - liquid water entropy (ZENTRL).
 !    - solid water entropy (ZENTRS).
+!   Entropy = cp T + R log(pre), with "pre"=total pressure.
 
 IF ( LHDENT ) THEN
   DO JLEV = 2, KFLEV-1
@@ -670,9 +738,9 @@ IF ( LHDENT ) THEN
 ! * CALCULATION OF THE SPECIFIC ENTROPIES
   DO JLEV = 1, KFLEV
     DO JROF=KSTART,KPROF
-      ZPREV = MAX(ZQTHRES,PQV(JROF,JLEV))*RV*PAPRSF(JROF,JLEV)/PRR(JROF,JLEV)
+      ZPREV = MAX(ZQTHRES,PQV(JROF,JLEV))*RV*ZAPRSF(JROF,JLEV)/PRR(JROF,JLEV)
       ZENTRA = RCPD*LOG(PT(JROF,JLEV))-&
-       & RD*LOG(PAPRSF(JROF,JLEV)-ZPREV)+ZENTRA0  
+       & RD*LOG(ZAPRSF(JROF,JLEV)-ZPREV)+ZENTRA0  
       ZENTRV = RCPV*LOG(PT(JROF,JLEV))-RV*LOG(ZPREV)+ZENTRV0
       ZENTR(JROF,JLEV) = ZENTRA+(ZENTRV-ZENTRA)*PQV(JROF,JLEV)
       PENTRA(JROF,JLEV) = ZENTRA
@@ -1144,10 +1212,13 @@ IF ( LHDHKS ) THEN
        & (PCP(JROF,JLEV)*ZADVT+PT(JROF,JLEV)*ZCVMCD*ZADVQV))  
 !     TCTCONVERSI2
       PDHCV(JROF,JLEV,IDHCV+10) = ZDELPREV(JROF,JLEV)*ZUSRG*&
-       & PRR(JROF,JLEV)*PT(JROF,JLEV)*PVVEL(JROF,JLEV)  
+       & Z_CP_TIMES_CONV(JROF,JLEV)  
     ENDDO
   ENDDO
   IF(NDPSFI == 1) THEN
+    ! K.Y.: this code does not seem to have been properly updated
+    !       relatively to the last modifications of the "delta m=1"
+    !       formulation (introduced in cy29t3).
     DO JLEV = 2, KFLEV-1
       DO JROF=KSTART,KPROF
 !       TCTCONVERSI3 for layers 2 to L-1 if "ndpsfi=1".
@@ -1259,6 +1330,7 @@ IF ( LHDMCI ) THEN
 !    - vec(k) wedge ( vec(Omega) wedge vec(V) ) )
 !    + rs vec(k) * (- vnabla Phi - (RT + mu_s Rd Ts) * (vnabla prehyd / prehyd))
 ! * Remark: code not updated for relaxation of thin layer hypothesis.
+! * Code not updated for NH model.
 
   IDHCV=NDHVV+NDHAHKD
   DO JLEV = 1, KFLEV
@@ -1319,8 +1391,8 @@ IF ( LHDENT ) THEN
       ENDIF
       ZADVLNT =  (PU(JROF,JLEV)*PTL(JROF,JLEV) +&
        & PV(JROF,JLEV)*PTM(JROF,JLEV))/PT(JROF,JLEV)  
-      ZADVP = PRTGR(JROF,JLEV)*(PU(JROF,JLEV)*PSPL(JROF) +&
-       & PV(JROF,JLEV)*PSPM(JROF))  
+      ZADVP = PU(JROF,JLEV)*(PRTGR(JROF,JLEV)*PSPL(JROF)+ZQCHAL(JROF,JLEV)) &
+       & +PV(JROF,JLEV)*(PRTGR(JROF,JLEV)*PSPM(JROF)+ZQCHAM(JROF,JLEV))
       PDHCV(JROF,JLEV,IDHCV+1)= ZUSRG*(ZENTR(JROF,JLEV)*&
        & (ZVCS(JROF,JLEV)-PDIVDP(JROF,JLEV))&
        & -ZRSSADELP(JROF,JLEV)*((PENTRV(JROF,JLEV)-PENTRA(JROF,JLEV))*&
@@ -1330,6 +1402,9 @@ IF ( LHDENT ) THEN
 
 ! TENDENCY OF ENTROPY DUE TO TRANSPORT OF ENERGY BY PRECIPITATION
   IF (NDPSFI == 1) THEN
+    ! K.Y.: this code does not seem to have been properly updated
+    !       relatively to the last modifications of the "delta m=1"
+    !       formulation (introduced in cy29t3).
     DO JLEV = 1, KFLEV
       DO JROF=KSTART,KPROF
         PDHCV(JROF,JLEV,IDHCV+2) = &
@@ -1409,6 +1484,10 @@ IF ( LHDHKS ) THEN
 
   ZUS2RG = 0.5_JPRB*ZUSRG
   ZPFIS2 = 0.5_JPRB*ZDPSFI
+  ! K.Y.: lines containing "ZDPSFI":
+  !       this code does not seem to have been properly updated
+  !       relatively to the last modifications of the "delta m=1"
+  !       formulation (introduced in cy29t3).
   DO JLEV = 1, KFLEV-1
     DO JROF=KSTART,KPROF
 !     FPPFLUVERTDYN
@@ -1501,6 +1580,7 @@ IF ( LHDMCI ) THEN
 !   equations, et peu d'utilisateurs declares).
 ! * Remark: code not updated for relaxation of thin layer hypothesis;
 !   code valid for lvertfe=.false. only.
+! * Code not updated for NH model.
 
 ! * CONDITION A LA LIMITE INFERIEURE / BOTTOM BOUNDARY CONDITION
 
@@ -1609,8 +1689,8 @@ IF ( LHDENT ) THEN
   DO JROF=KSTART,KPROF
 !   FSSFLUVERTDYN
     ZPREVS = MAX(ZQTHRES,PQVS(JROF))&
-     & *RV*PAPRS(JROF,KFLEV)/(RD+(RV-RD)*PQVS(JROF))  
-    ZENTRAS = RCPD*LOG(PTSFC(JROF))-RD*LOG(PAPRS(JROF,KFLEV)-ZPREVS)+ZENTRA0
+     & *RV*ZAPRS(JROF,KFLEV)/(RD+(RV-RD)*PQVS(JROF))  
+    ZENTRAS = RCPD*LOG(PTSFC(JROF))-RD*LOG(ZAPRS(JROF,KFLEV)-ZPREVS)+ZENTRA0
     ZENTRVS = RCPV*LOG(PTSFC(JROF))-RV*LOG(ZPREVS)+ZENTRV0
     PDHCV(JROF,KFLEV,IDHCV+1) = ZUSRG*ZRS2SA2EVELH(JROF,KFLEV)*&
      & (ZENTRAS+(ZENTRVS-ZENTRAS)*PQVS(JROF))  
@@ -1656,6 +1736,8 @@ ENDIF
 IF ( LHDLIST ) THEN
   WRITE (NULOUT,*) ' DDH * CPDYDDH IDHCV=',IDHCV
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPDYDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE CPDYDDH

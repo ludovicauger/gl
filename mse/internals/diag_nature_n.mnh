@@ -53,7 +53,7 @@ REAL, DIMENSION(:), INTENT(OUT) :: PMER10M  ! meridian wind at 10m(m/s)
 !
 !-------------------------------------------------------------------------------------
 !
-IF (CNATURE=='ISBA  ') THEN
+IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0  ' ) THEN
   CALL DIAG_ISBA_n(HPROGRAM,                                                &
                    PRN, PH, PLE, PGFLUX, PRI, PT2M, PQ2M, PZON10M, PMER10M  )
 ELSE IF (CNATURE=='NONE  ' .OR. CNATURE=='FLUX  ') THEN
@@ -61,6 +61,7 @@ ELSE IF (CNATURE=='NONE  ' .OR. CNATURE=='FLUX  ') THEN
   PH       = XUNDEF
   PLE      = XUNDEF
   PGFLUX   = XUNDEF
+  PRI      = XUNDEF
   PT2M     = XUNDEF
   PQ2M     = XUNDEF
   PZON10M  = XUNDEF

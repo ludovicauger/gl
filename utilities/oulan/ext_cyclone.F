@@ -23,7 +23,6 @@
       CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
-      INTEGER    I_CQ_BDM(JP_LN_STRUCT,KNBMESS)
       REAL       Z_DONNEES(JP_LN_STRUCT,KNBMESS)
 
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
@@ -76,7 +75,6 @@
 
       CL_DONNEES          = ' '
       Z_DONNEES           = RABSI
-      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -121,18 +119,20 @@
       I_NB_JAP   = 0
       I_NB_USA   = 0
       I_NB_AUS   = 0
+      I_NB_FID   = 0
       I_NB_AUT   = 0
       I_NB_CRC_P = 0
       I_NB_JAP_P = 0
       I_NB_USA_P = 0
       I_NB_AUS_P = 0
+      I_NB_FID_P = 0
       I_NB_AUT_P = 0
 
       OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( LCUTOFF .AND. 
      &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
-        IF ( (Z_DONNEES(23,JO).EQ.RABSI.OR.I_CQ_BDM(23,JO).EQ.2) .AND.
-     &       (Z_DONNEES(41,JO).EQ.RABSI.OR.I_CQ_BDM(41,JO).EQ.2)
+        IF ( (Z_DONNEES(23,JO).EQ.RABSI) .AND.
+     &       (Z_DONNEES(41,JO).EQ.RABSI)
      &     ) CYCLE OBS_BCLE
         ICODPRO = NINT(Z_DONNEES(1,JO))
         IF ( ICODPRO.EQ.25 ) THEN
@@ -143,6 +143,8 @@
           I_NB_USA = I_NB_USA + 1
         ELSE IF ( ICODPRO.EQ.65 ) THEN
           I_NB_AUS = I_NB_AUS + 1
+        ELSE IF ( ICODPRO.EQ.71 ) THEN
+          I_NB_FID = I_NB_FID + 1
         ELSE
           I_NB_AUT = I_NB_AUT + 1
         ENDIF
@@ -177,8 +179,6 @@
 
 !  Saisie de la locomotive
 
-        IF ( I_CQ_BDM(14,JO).EQ.2 .OR. I_CQ_BDM(15,JO).EQ.2 )
-     &    CYCLE OBS_BCLE
         IOTP = NPAOB
         ZLAT = Z_DONNEES(14,JO)
         ZLON = Z_DONNEES(15,JO)
@@ -205,15 +205,6 @@
           ENDIF
         ENDIF
 
-        IF ( I_CQ_BDM(14,JO).NE.NABSI ) ICQLAT = INCQ(I_CQ_BDM(14,JO))
-        IF ( I_CQ_BDM(15,JO).NE.NABSI ) ICQLON = INCQ(I_CQ_BDM(15,JO))
-        IF ( I_CQ_BDM( 9,JO).NE.NABSI .AND. I_CQ_BDM(10,JO).NE.NABSI
-     &       .AND. I_CQ_BDM(11,JO).NE.NABSI )
-     &    ICQDAT = MAX0( INCQ(I_CQ_BDM( 9,JO)) ,
-     &                   MAX0( INCQ(I_CQ_BDM(10,JO)) ,
-     &                         INCQ(I_CQ_BDM(11,JO)) ) )
-        IF ( I_CQ_BDM(12,JO).NE.NABSI .AND. I_CQ_BDM(13,JO).NE.NABSI )
-     &    ICQETM = MAX0(INCQ(I_CQ_BDM(12,JO)),INCQ(I_CQ_BDM(13,JO)))
         IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
      &         ICQLAT
 
@@ -233,14 +224,13 @@
 
 !  Pmer au centre du cyclone (via geopotentiel)
 
-        IF ( Z_DONNEES(23,JO).NE.RABSI .AND. I_CQ_BDM(23,JO).NE.2 ) THEN
+        IF ( Z_DONNEES(23,JO).NE.RABSI) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(3)
           ZPOB(INBP) = Z_DONNEES(23,JO)
           ZVAR(INBP) = 0.
           ICQCV      = 0
           ICQPA      = 3
-          IF ( I_CQ_BDM(30,JO).NE.NABSI ) ICQPA = I_CQ_BDM(23,JO)
           IFLG(INBP) = 0
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV,1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA,3)
@@ -262,6 +252,8 @@
             I_NB_USA_P    = I_NB_USA_P + 1
           ELSE IF ( ICODPRO.EQ.65 ) THEN
             I_NB_AUS_P    = I_NB_AUS_P + 1
+          ELSE IF ( ICODPRO.EQ.71 ) THEN
+            I_NB_FID_P    = I_NB_FID_P + 1
           ELSE
             ILPREND       = 0
           ENDIF
@@ -285,12 +277,13 @@
 
       WRITE (NULOUT,301) I_NB_CRC,I_NB_CRC_P,I_NB_JAP,I_NB_JAP_P,
      &                   I_NB_USA,I_NB_USA_P,I_NB_AUS,I_NB_AUS_P,
-     &                   I_NB_AUT,I_NB_AUT_P
+     &                   I_NB_FID,I_NB_FID_P,I_NB_AUT,I_NB_AUT_P
  301  FORMAT(/,'     Extraction des donnees CYCLONE',/,5X,30('-'),//,
      & '   producteur      nombre de messages extraits     no',
      & 'nbre de messsages retenus',//,2X,'CRC La Reunion',14X,I6,26X,
      & I6,/,5X,'Japon',20X,I6,26X,I6,/,6X,'USA',21X,I6,26X,I6,/,4X,
-     & 'Australie',17X,I6,26X,I6,/,5X,'autre',20X,I6,26X,I6,/)
+     & 'Australie',17X,I6,26X,I6,/,5X,'Fidji',20X,I6,26X,I6,/,5X,
+     & 'autre',20X,I6,26X,I6,/)
 
 !-----------------------------------------------------------------------
 

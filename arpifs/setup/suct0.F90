@@ -15,6 +15,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NFRDHFD  ,NFRDHP   ,NFRCO    ,NPRGPEW  ,NPRINTLEV, &
  &                    NFRMASSCON         ,LNF      ,LFDBOP   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
+ &                    LARPEGEF_TRAJHR,                                   &
  &                    LFPOS    ,LFPART2  ,LOPDIS   ,LREGETA  ,LSPRT    , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
@@ -153,6 +154,9 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   21-Dec-2004 S. Saarinen Introduced LSCREEN_OPENMP
 !   15-Mar-2005 R. El Khatib Setup N_VMASS moved to SUJFH
 !   25-Nov-2004 Y. Seity Init. LAROME key
+!   G. Desroziers and K. Yessad (sept 2005):
+!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
+!    - adapt option LTRAJHR to METEO-FRANCE configurations.
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -329,6 +333,7 @@ IF (LECMWF) THEN
   ENDIF
   LAPRXPK=.TRUE.
   LARPEGEF=.FALSE.
+  LARPEGEF_TRAJHR=.FALSE.
   LGRBOP  =.TRUE.
   LFDBOP  =.TRUE.
   IF(NCONF == 1.AND.LOBSC1) THEN
@@ -426,6 +431,7 @@ ELSE
   LTRAJNH=.FALSE.
   LRUBC =.FALSE.
   LARPEGEF=.TRUE.
+  LARPEGEF_TRAJHR=.TRUE.
   LAPRXPK=.FALSE.
   LFBDAP=.TRUE.
   IF (NARGS /= 0.OR.LFPART2) THEN
@@ -738,7 +744,7 @@ IF (LSLAG .AND. NCONF == 923) LSLAG=.FALSE.
 ! * Ask for several processors for configurations coded for one processor only?
 !   (quid about conf 903,931,932,940 ??)
 LL_CONF_ONEPROCONLY=(NCONF == 901) &
- & .OR.(NCONF == 911).OR.(NCONF == 912) &
+ & .OR.(NCONF == 912) &
  & .OR.(NCONF == 923) &
  & .OR.(NCONF == 951)  
 IF (NPROC /= 1 .AND. (LL_CONF_ONEPROCONLY)) THEN
@@ -765,11 +771,19 @@ ENDIF
 ICONF=NCONF/100
 LIFSMIN=ANY(SPREAD(ICONF,1,6) ==(/1,3,4,5,6,8/))
 
+IF (.NOT.LECMWF) THEN
+  ! remark KY+GD: this seems necessary for use at METEO-FRANCE.
+  LIFSTRAJ=(NCONF==1)
+  WRITE (KULOUT,*)' SUCT0 : LIFSTRAJ=(NCONF==1) ',LIFSTRAJ
+ENDIF
+
+! * Use unavailable LSLPHY=T for leap-frog advection schemes?
 IF ( LSLPHY.AND..NOT.LTWOTL ) THEN
   WRITE (KULOUT,*)' LSLPHY ONLY ALLOWED WITH TWO-TIME-LEVEL SCHEME!'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
+! * Use both LRETCFOU=T and LWRTCFOU=T?
 IF (LRETCFOU.AND.LWRTCFOU) THEN
   CALL ABOR1('SUCT0: LRETCFOU and LWRTCFOU cannot be both to TRUE.')
 ENDIF
@@ -797,7 +811,8 @@ ELSE
   LLVERCOR=LVERCOR
 ENDIF
 LVERCOR=LLVERCOR
-! * caution tendancy coupling
+
+! * caution tendency coupling (use improper value of LTENC?):
 IF (.NOT.LTENC.AND.LALLTC) THEN
   CALL ABOR1 ('SUCT0: ABOR1 CALLED: .NOT.LTENC.AND.LALLTC')
 ENDIF
@@ -825,7 +840,7 @@ IF (LVERTFE.AND.(.NOT.LAPRXPK)) THEN
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
-!* No full-type of predictor/corrector in NHS/TL-AD models so far
+! * No full-type of predictor/corrector in NHS/TL-AD models so far
 IF (LNHDYN.AND.(.NOT.LPC_OLD).AND.&
    & (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
   WRITE (KULOUT,*) &
@@ -833,7 +848,13 @@ IF (LNHDYN.AND.(.NOT.LPC_OLD).AND.&
   CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
-!* Save T9 arrays in I/O buffer is mandatory in NHS tl ad models
+! * Use LARPEGEF_TRAJHR=T when LARPEGEF=F?
+IF (LARPEGEF_TRAJHR.AND.(.NOT.LARPEGEF)) THEN
+  WRITE (KULOUT,*) &
+   & 'SUCT0: if LARPEGEF_TRAJHR=.TRUE., LARPEGEF must be set to .TRUE.'
+ENDIF
+
+! * Save T9 arrays in I/O buffer is mandatory in NHS tl ad models
 IF (LNHDYN.AND.LPC_OLD.AND.&
    & (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
   LTRAJNH=.TRUE.
@@ -919,6 +940,7 @@ WRITE(UNIT=KULOUT &
  & ,FMT='('' LELAM  = '',L2,'' LRPLANE  = '',L2)') LELAM,LRPLANE  
 WRITE(UNIT=KULOUT,FMT='('' LREGETA = '',L2)') LREGETA
 WRITE(UNIT=KULOUT,FMT='('' LARPEGEF = '',L2)') LARPEGEF
+WRITE(UNIT=KULOUT,FMT='('' LARPEGEF_TRAJHR = '',L2)') LARPEGEF_TRAJHR
 WRITE(UNIT=KULOUT,FMT='('' LFPOS = '',L2)') LFPOS
 WRITE(UNIT=KULOUT,FMT='('' CFPNCF = '',A6,'' LFPART2 = '',L2)')&
  & CFPNCF, LFPART2  

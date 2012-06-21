@@ -52,6 +52,8 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     CCHIEN
 !     ECHK923
 !     ACSOLW
+!     COORD_DTS
+!     PPV923
 
 !     AUTHORS.
 !     --------
@@ -60,27 +62,30 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 
 !     MODIFICATIONS.
 !     --------------
-!     D. Giard 97-11-07 : call to EGEO923
-!                         interpolation of SST with land-sea mask modified
-!              97-12-08 : relaxation fields equal to deep ones
-!                         NCSS=1 for ISBA
-!              97-12-12 : call to ECHK923
-!     E. BAZILE : 98-03-03 : Fraction of sea in the final grid
-!                            in EINTER10 and some corrections.
-!     P. Le Moigne 98-04-02 : Modify intersection between mask and domain.
-!     P. Le Moigne 98-05-14 : new way of reading binary data.
-!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
-!                     the new EBICLI subroutine for biperiodicisation & writing
-!     D. Giard 99-07-02 : case of hardly any land points   
-!     D. Giard 00-09-26 : correction of snow according to temperature/moisture
+!     D. Giard   97-11-07 : call to EGEO923
+!                           interpolation of SST with land-sea mask modified
+!                97-12-08 : relaxation fields equal to deep ones
+!                           NCSS=1 for ISBA
+!                97-12-12 : call to ECHK923
+!     E. BAZILE  98-03-03 : Fraction of sea in the final grid
+!                           in EINTER10 and some corrections.
+!     P. LeMoigne 98-04-02 : Modify intersection between mask and domain.
+!     P. LeMoigne 98-05-14 : new way of reading binary data.
+!     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to the new
+!                              EBICLI subroutine for biperiodicisation & writing
+!     D. Giard   99-07-02 : case of hardly any land points   
+!     D. Giard   00-09-26 : correction of snow according to temperature/moisture
 !     R. Zaaboul 00-11-20 : limitation of soil moisture to field capacity
-!     D. Giard 01-11-12 : roughness lengths depending on sea-ice limit
-!                         use of allocatable arrays to save memory
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-!     M.Hamrud 03-10-01 CY28 Cleaning
-!     D. Giard 02-11-29 case of no water; mask checking depending on resolution
-!     D. Giard 04-09-15 update, bugfix for SST and LSOLV=.F.
-!     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
+!     D. Giard   01-11-12 : roughness lengths depending on sea-ice limit
+!                           use of allocatable arrays to save memory
+!     R. ElKhatib 01-12-06 : Cleaning sm variables
+!     M. Hamrud  03-10-01 : CY28 Cleaning
+!     D. Giard   02-11-29 : case of no water; mask checking depending on resolution
+!     D. Giard   04-09-15 : update, bugfix for SST and LSOLV=.F.
+!     D. Giard   05-04-07 : no packing for roughness lengths, new EBICLI
+!     F. Taillefer 05-12-05 : add PPV923 to take the nearest point of the dataset
+!                             grid in case of nature conflict for Ts and Tp (fixed
+!                             values for Snow and Water)
 
 #endif
 
@@ -94,17 +99,13 @@ IMPLICIT NONE
 ! JPNF : maximum number of fields to write
 #endif
 
-INTEGER(KIND=JPIM) :: JPBX
-INTEGER(KIND=JPIM) :: JPBY
-INTEGER(KIND=JPIM) :: JPNV
-INTEGER(KIND=JPIM) :: JPNC
-INTEGER(KIND=JPIM) :: JPNF
+INTEGER(KIND=JPIM) :: JPBX,JPBY,JPNV,JPNC,JPNF
 
 PARAMETER(JPBX=2,JPBY=2,JPNV=7,JPNC=4,JPNF=JPNV+JPNC)
 
 !  Initial and interpolated datasets
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZITM(:,:), ZREL(:,:), ZMSK(:,:), ZFLD(:,:)
-REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
+REAL(KIND=JPRB) ,ALLOCATABLE :: ZAUX1(:), ZAUX2(:), ZLON(:,:), ZLAT(:,:)
 !  Interpolated data (C+I)
 REAL(KIND=JPRB) :: ZCMP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),6)&
  & ,ZXMP((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1))&
@@ -124,15 +125,14 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZIV(:), ZAR(:), ZD2(:) ,ZSA(:)&
  & ,ZAL(:) ,ZEM(:) ,Z0D(:) ,Z0T(:)&
  & ,ZWSA(:) ,ZWFC(:) ,ZWWI(:) ,ZWPX(:) ,ZWSX(:)  
 !  Writing array (C+I+E)
-REAL(KIND=JPRB) :: ZEXT0(NDLON*NDGLG)
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZEXT(:,:)
-REAL(KIND=JPRB) :: ZEPX, ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
+REAL(KIND=JPRB) :: ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 CHARACTER :: CLNOMC*16,CLNOMF*16,CLFORM*12,CLLOCK*7
 CHARACTER :: CLPREF(0:JPNF)*8,CLSUFF(0:JPNF)*12
 
-INTEGER(KIND=JPIM) :: INIVL(0:JPNF)
+INTEGER(KIND=JPIM) :: INIVL(0:JPNF),INDMIN(2)
 INTEGER(KIND=JPIM) :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
  & IMER, IMES, IMSKI, IMSKR, INIV, INUM, IOS, IREP, &
  & ITFING, IXFING, IYFING, IZ, J, JC, JJ  
@@ -152,6 +152,8 @@ LOGICAL :: LLHMT, LLIMST, LLOP, LLRE, LLSOL, LLSN, LLST, LLTM,&
 #include "einter8.intfb.h"
 #include "einter10.intfb.h"
 #include "eleci.intfb.h"
+#include "ppv923.intfb.h"
+#include "coord_dts.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -162,7 +164,6 @@ IF (LHOOK) CALL DR_HOOK('EINCLI6',0,ZHOOK_HANDLE)
 
 !     1.1 Constants
 
-ZEPX=1.E-6_JPRB
 ZEPS=0.1_JPRB * MAX(EDLAT,EDLON)
 
 !  Maximum non-permanent snow value
@@ -223,8 +224,6 @@ DO J=JPNV+1,JPNF
   LLPAC(J)=.TRUE.
   INIVL(J)= 0
 ENDDO
-
-ZEXT0(:)= 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -378,9 +377,6 @@ IF (.NOT.(LLST.OR.LLTS.OR.LLTP.OR.LLWS.OR.LLWP.OR.LLSN)) THEN
   RETURN
 ENDIF
 
-!  Land-sea mask on C+I+E zone
-CALL FACILE(IREP,INUM,'SURF',INIV,'IND.TERREMER',ZEXT0,.FALSE.)
-
 !  Orography*g (if required for temperature)
 IF (LLRE.OR.LLST) THEN
   CALL ELECI(IREP,INUM,'SURF',INIV,'GEOPOTENTIEL',ZGO,NULOUT)
@@ -418,6 +414,12 @@ CALL ELECI(IREP,INUM,'PROF',INIV,'TEMPERATURE ',ZTP,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'PROP.RMAX.EA',ZWS,NULOUT)
 CALL ELECI(IREP,INUM,'PROF',INIV,'PROP.RMAX.EA',ZWP,NULOUT)
 CALL ELECI(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,NULOUT)
+
+!     2.6 Calculate latitudes and longitudes of the initial grid
+
+ALLOCATE(ZLON(NDATX,NDATY))
+ALLOCATE(ZLAT(NDATX,NDATY))
+CALL COORD_DTS(NDATX,NDATY,ZLON,ZLAT)
 
 !     ------------------------------------------------------------------
 
@@ -461,11 +463,11 @@ CALL EINTER6(ZFLD,IDATY,IDATX,1,ZCMP(1,1),&
  & IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
  & ZITM,ZLS(1),SMASK)  
 
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZITM )
+DEALLOCATE(ZFLD)
+DEALLOCATE(ZITM)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
-  DEALLOCATE ( ZAUX2 )
+  DEALLOCATE(ZAUX1)
+  DEALLOCATE(ZAUX2)
 ENDIF
 
 !  Move to model height
@@ -498,7 +500,7 @@ ELSE
 ENDIF
 CLOSE(12)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE(ZAUX1)
 ENDIF
 
 !     3.3 Land Surface Temperature
@@ -527,7 +529,7 @@ ELSE
 ENDIF
 CLOSE(14)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE(ZAUX1)
 ENDIF
 
 !  Define mask then reduce to sea level before interpolation
@@ -537,8 +539,8 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZMSK(J,JJ)= 1.0_JPRB
     ELSE
       ZMSK(J,JJ)= 0.0_JPRB
+      ZFLD(J,JJ)= ZFLD(J,JJ)-ZGST*ZREL(J,JJ)
     ENDIF
-    ZFLD(J,JJ)= ZFLD(J,JJ)-ZGST*ZREL(J,JJ)
   ENDDO
 ENDDO
 
@@ -572,13 +574,18 @@ ELSE
    & ZMSK,ZXMP,ZLSR,ZXMS,SMASK)  
   DO J=1,ITFING
     IF (ZLS(J) > SMASK) THEN
-      IF (ZCMP(J,2) <= SMANQ) ZCMP(J,2)= ZCMS(J)
+      IF (ZCMP(J,2) <= SMANQ) THEN
+        CALL PPV923(J,NDATX,NDATY,INDMIN, &
+                  & ZMSK(1+JPBX:NDATX+JPBX,1+JPBY:NDATY+JPBY), &
+                  & ZLON,ZLAT)
+        ZCMP(J,2)=ZFLD(INDMIN(1)+JPBX,INDMIN(2)+JPBY)
+      ENDIF
     ENDIF
   ENDDO
 ENDIF
 
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZMSK )
+DEALLOCATE(ZFLD)
+DEALLOCATE(ZMSK)
 
 !  Move to model height
 IF (LLTS) THEN
@@ -613,7 +620,7 @@ ELSE
 ENDIF
 CLOSE(15)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE(ZAUX1)
 ENDIF
 
 !  Define mask then reduce to sea level before interpolation
@@ -623,8 +630,8 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZMSK(J,JJ)= 1.0_JPRB
     ELSE
       ZMSK(J,JJ)= 0.0_JPRB
+      ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
     ENDIF
-    ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
   ENDDO
 ENDDO
 
@@ -659,13 +666,20 @@ ELSE
    & ZMSK,ZXMP,ZLSR,ZXMS,SMASK)  
   DO J=1,ITFING
     IF (ZLS(J) > SMASK) THEN
-      IF (ZCMP(J,3) <= SMANQ) ZCMP(J,3)= ZCMS(J)
+      IF (ZCMP(J,3) <= SMANQ) THEN
+        CALL PPV923(J,NDATX,NDATY,INDMIN, &
+                  & ZMSK(1+JPBX:NDATX+JPBX,1+JPBY:NDATY+JPBY), &
+                  & ZLON,ZLAT)
+        ZCMP(J,3)=ZFLD(INDMIN(1)+JPBX,INDMIN(2)+JPBY)
+      ENDIF
     ENDIF
   ENDDO
 ENDIF
 
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZMSK )
+DEALLOCATE(ZFLD)
+DEALLOCATE(ZMSK)
+DEALLOCATE(ZLON)
+DEALLOCATE(ZLAT)
 
 !  Move to model height
 IF (LLTP) THEN
@@ -677,7 +691,7 @@ ENDIF
 !     3.5 Surface moisture
 
 350 CONTINUE
-IF (LLRE) DEALLOCATE ( ZREL )
+IF (LLRE) DEALLOCATE(ZREL)
 IF (.NOT.LLWS) GO TO 360
 
 ALLOCATE ( ZFLD(IDATX,IDATY) )
@@ -701,7 +715,7 @@ ELSE
 ENDIF
 CLOSE(16)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE(ZAUX1)
 ENDIF
 
 !  Define mask
@@ -745,13 +759,14 @@ ELSE
    & ZMSK,ZXMP,ZLSR,ZXMS,SMASK)  
   DO J=1,ITFING
     IF (ZLS(J) > SMASK) THEN
-      IF (ZCMP(J,4) <= SMANQ) ZCMP(J,4)= ZCMS(J)
+!      IF (ZCMP(J,4) <= SMANQ) ZCMP(J,4)= ZCMS(J)
+      IF (ZCMP(J,4) <= SMANQ) ZCMP(J,4)= 0.5_JPRB
     ENDIF
   ENDDO
 ENDIF
 
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZMSK )
+DEALLOCATE(ZFLD)
+DEALLOCATE(ZMSK)
 
 !     3.6 Soil moisture
 
@@ -779,7 +794,7 @@ ELSE
 ENDIF
 CLOSE(17)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE(ZAUX1)
 ENDIF
 
 !  Define mask
@@ -823,13 +838,14 @@ ELSE
    & ZMSK,ZXMP,ZLSR,ZXMS,SMASK)  
   DO J=1,ITFING
     IF (ZLS(J) > SMASK) THEN
-      IF (ZCMP(J,5) <= SMANQ) ZCMP(J,5)= ZCMS(J)
+!      IF (ZCMP(J,5) <= SMANQ) ZCMP(J,5)= ZCMS(J)
+      IF (ZCMP(J,5) <= SMANQ) ZCMP(J,5)= 0.5_JPRB
     ENDIF
   ENDDO
 ENDIF
 
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZMSK )
+DEALLOCATE(ZFLD)
+DEALLOCATE(ZMSK)
 
 !     3.7 Snow cover
 
@@ -857,7 +873,7 @@ ELSE
 ENDIF
 CLOSE(18)
 IF (LIEEE) THEN
-  DEALLOCATE ( ZAUX1 )
+  DEALLOCATE(ZAUX1)
 ENDIF
 
 !  Define mask
@@ -901,13 +917,14 @@ ELSE
    & ZMSK,ZXMP,ZLSR,ZXMS,SMASK)  
   DO J=1,ITFING
     IF (ZLS(J) > SMASK) THEN
-      IF (ZCMP(J,6) <= SMANQ) ZCMP(J,6)= ZCMS(J)
+!      IF (ZCMP(J,6) <= SMANQ) ZCMP(J,6)= ZCMS(J)
+      IF (ZCMP(J,6) <= SMANQ) ZCMP(J,6)= 0.0_JPRB
     ENDIF
   ENDDO
 ENDIF
 
-DEALLOCATE ( ZFLD )
-DEALLOCATE ( ZMSK )
+DEALLOCATE(ZFLD)
+DEALLOCATE(ZMSK)
 
 !     ------------------------------------------------------------------
 
@@ -991,15 +1008,15 @@ IF (LLSOL) THEN
     ENDIF
   ENDDO
 
-  DEALLOCATE ( ZWSA )
-  DEALLOCATE ( ZWFC )
-  DEALLOCATE ( ZWWI )
-  DEALLOCATE ( ZWPX )
-  DEALLOCATE ( ZWSX )
-  DEALLOCATE ( ZIV )
-  DEALLOCATE ( ZAR )
-  DEALLOCATE ( ZSA )
-  DEALLOCATE ( ZD2 )
+  DEALLOCATE(ZWSA)
+  DEALLOCATE(ZWFC)
+  DEALLOCATE(ZWWI)
+  DEALLOCATE(ZWPX)
+  DEALLOCATE(ZWSX)
+  DEALLOCATE(ZIV)
+  DEALLOCATE(ZAR)
+  DEALLOCATE(ZSA)
+  DEALLOCATE(ZD2)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1020,9 +1037,7 @@ ENDDO
 ! Land-sea mask
 CLPREF(0)= 'SURF'
 CLSUFF(0)= 'IND.TERREMER'
-DO J=1,NDGLG*NDLON
-  ZEXT(J,0)= ZEXT0(J)
-ENDDO
+ZEXT(1:ITFING,0)= ZLS(1:ITFING)
 
 ! Climatological surface fields
 CLPREF(1)= 'SURF'
@@ -1082,10 +1097,10 @@ IF (LLST.AND.LSOLV) THEN
     ZEXT(J,I+3)= Z0D(J)
     ZEXT(J,I+4)= Z0T(J)
   ENDDO
-  DEALLOCATE ( ZAL )
-  DEALLOCATE ( ZEM )
-  DEALLOCATE ( Z0D )
-  DEALLOCATE ( Z0T )
+  DEALLOCATE(ZAL)
+  DEALLOCATE(ZEM)
+  DEALLOCATE(Z0D)
+  DEALLOCATE(Z0T)
   IFLD=IFLD+4
 ENDIF
 
@@ -1094,7 +1109,7 @@ ENDIF
 CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
  & LLBIP(0),LLWRI(0),LLPAC(0))  
 
-DEALLOCATE ( ZEXT )
+DEALLOCATE(ZEXT)
 
 !     5.3 Control and close ALADIN file
 

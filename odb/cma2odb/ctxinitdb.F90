@@ -460,7 +460,7 @@ endif
 !== Retrieval "CARCFO"
 
 if (LLdbifs_METEO) then
-  CALL next_context('CARCFO', version=0, nviews=2)   ! French O/I only
+  CALL next_context('CARCFO')   ! French O/I only
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'carcfo'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY

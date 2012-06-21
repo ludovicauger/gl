@@ -262,10 +262,10 @@
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:)  = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:)  = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:)  = SQRT(MAX(REAL(0.,KIND=LONG),vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:)  = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:)  = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:)  = SQRT(MAX(REAL(0.,KIND=LONG),vstd_abs(:)))
   ENDWHERE
 
   DO j=1, NY
@@ -798,19 +798,19 @@ loop3:&
     vmnb0(1:NY,:) = vmnb0(1:NY,:)/nband0(1:NY,:)
     vmna0(1:NY,:) = vmna0(1:NY,:)/nband0(1:NY,:)
     vstdb0(1:NY,:) = vstdb0(1:NY,:)/nband0(1:NY,:) - vmnb0(1:NY,:)*vmnb0(1:NY,:)
-    vstdb0(1:NY,:) = SQRT(MAX(0.0_LONG,vstdb0(1:NY,:)))
+    vstdb0(1:NY,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdb0(1:NY,:)))
   ENDWHERE    
 
   WHERE (nbandl0(1:NY,:,:) /= 0)
     vmnbl0(1:NY,:,:) = vmnbl0(1:NY,:,:)/nbandl0(1:NY,:,:)
     vstdbl0(1:NY,:,:) = vstdbl0(1:NY,:,:)/nbandl0(1:NY,:,:) - vmnbl0(1:NY,:,:)*vmnbl0(1:NY,:,:)
-    vstdbl0(1:NY,:,:) = SQRT(MAX(0.0_LONG,vstdbl0(1:NY,:,:)))
+    vstdbl0(1:NY,:,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdbl0(1:NY,:,:)))
   ENDWHERE    
 
   WHERE (nbandd(1:NY,:) /= 0)
     vmnbd(1:NY,:) = vmnbd(1:NY,:)/nbandd(1:NY,:)
     vstdbd(1:NY,:) = vstdbd(1:NY,:)/nbandd(1:NY,:) - vmnbd(1:NY,:)*vmnbd(1:NY,:)
-    vstdbd(1:NY,:) = SQRT(MAX(0.0_LONG,vstdbd(1:NY,:)))
+    vstdbd(1:NY,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdbd(1:NY,:)))
     dvmnbd(1:NY,:) = ABS(vmnbd(1:NY,:)) - ABS(vmnb0(1:NY,:))
     dvstdb(1:NY,:) = vstdbd(1:NY,:) - vstdb0(1:NY,:)
   ENDWHERE    
@@ -818,7 +818,7 @@ loop3:&
   WHERE (nbanddl(1:NY,:,:) /= 0)
     vmnbdl(1:NY,:,:) = vmnbdl(1:NY,:,:)/nbanddl(1:NY,:,:)
     vstdbdl(1:NY,:,:) = vstdbdl(1:NY,:,:)/nbanddl(1:NY,:,:) - vmnbdl(1:NY,:,:)*vmnbdl(1:NY,:,:)
-    vstdbdl(1:NY,:,:) = SQRT(MAX(0.0_LONG,vstdbdl(1:NY,:,:)))
+    vstdbdl(1:NY,:,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdbdl(1:NY,:,:)))
   ENDWHERE
 
 ! Output to plotting files.

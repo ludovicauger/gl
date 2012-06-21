@@ -188,33 +188,35 @@ WRITE_MAP = .false.
 
 i_time_delta=0
 if (.not.LECMWF) then   !  internal read on DDRS if parameter not present
-  if ((kandat == 0).or.(num_time_slots <= 0)) then
-    iret=0
-    CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-    if (kandat == 0) then
-      kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
-      kantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
+  iret=0
+  CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
+  kantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
+  if (num_time_slots <= 0) then
+    num_time_slots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
+    i_start_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
+    i_start_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
+    CALL ref_time(i_start_date,i_start_time,init_ref_time)
+    ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
+    i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+    i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+    CALL ref_time(i_end_date,i_end_time,iend_ref_time)
+    if (abs(num_time_slots) > 1) then
+      i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
+    else
+      i_time_delta = iend_ref_time - init_ref_time
     endif
-    if (num_time_slots <= 0) then
-      num_time_slots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
-      i_start_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
-      i_start_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
-      CALL ref_time(i_start_date,i_start_time,init_ref_time)
-      ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
-      i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
-      i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
-      CALL ref_time(i_end_date,i_end_time,iend_ref_time)
-      if (abs(num_time_slots) > 1) then
-	i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
-      else
-	i_time_delta = iend_ref_time - init_ref_time
-      endif
-    endif
-    CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
   endif
+  CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
+  info(1)=-1
+  CALL GETATDB('@DESC', -1, INFO, 1)
+  env=TRANSFER(ROBHDR(1,MDB_EXPVER_AT_DESC),env)
+  call codb_putenv('EXPVER='//trim(env))
+  info(1)=-1
+  call PUTATDB('@DESC',-1,info,1)
 endif
 
-if (LECMWF .and. (kandat == 0)) then
+if (LECMWF.and.(kandat == 0)) then
   info(1)=-1
   CALL GETATDB('@DESC', -1, INFO, 1)
   kandat=ROBHDR(1,MDB_ANDATE_AT_DESC)

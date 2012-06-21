@@ -1,0 +1,61 @@
+!     ######spl
+      MODULE MODI_INIT_FROM_DATA_ISBA_n
+!     #########################
+INTERFACE
+!
+      SUBROUTINE INIT_FROM_DATA_ISBA_n(KDECADE, HPHOTO,                       &
+                                       PVEG,                                  &
+                                       PLAI,PRSMIN,PGAMMA,PWRMAX_CF,          &
+                                       PRGL,PCV,PDG,PZ0,PZ0_O_Z0H,            &
+                                       PALBNIR_VEG,PALBVIS_VEG,PALBUV_VEG,    &
+                                       PEMIS,                                 &
+                                       PVEGTYPE,PROOTFRAC,                    &
+                                       PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,      &
+                                       PDMAX, PF2I, OSTRESS,                  &
+                                       PH_TREE, PRE25,                        &
+                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO,      &
+                                       PALBNIR_SOIL,PALBVIS_SOIL,PALBUV_SOIL  )
+!
+INTEGER,              INTENT(IN)    :: KDECADE
+CHARACTER(LEN=*),     INTENT(IN)    :: HPHOTO  ! type of photosynthesis
+
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PVEG
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PLAI
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PRSMIN
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PGAMMA
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PWRMAX_CF
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PRGL
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCV
+REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)   :: PDG
+REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)   :: PROOTFRAC
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PZ0
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PZ0_O_Z0H
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBNIR_VEG
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBVIS_VEG
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBUV_VEG
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PEMIS
+!
+REAL, DIMENSION(:,:), OPTIONAL, INTENT(OUT)   :: PVEGTYPE
+!
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PGMES
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PRE25
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PBSLAI
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PLAIMIN
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PSEFOLD
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PGC
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PF2I
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PDMAX
+LOGICAL, DIMENSION(:,:),OPTIONAL, INTENT(OUT)   :: OSTRESS
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PH_TREE
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCE_NITRO
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCF_NITRO
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCNA_NITRO
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBNIR_SOIL
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBVIS_SOIL
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBUV_SOIL
+!
+END SUBROUTINE INIT_FROM_DATA_ISBA_n
+!
+END INTERFACE
+!
+END MODULE MODI_INIT_FROM_DATA_ISBA_n

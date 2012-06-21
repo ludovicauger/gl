@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      P. Le Moigne 10/2005, Phasage Arome
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -158,7 +159,7 @@ END SELECT
 !* building temperature available for temperature profiles when file is present
 !  ----------------------------------------------------------------------------
 !
-IF (LEN_TRIM(HFILE)>0 .AND. .NOT. OUNIF) THEN
+IF (LEN_TRIM(HFILETYPE)>0 .AND. .NOT. OUNIF) THEN
   IF (HVAR=='T_ROOF ' .OR. HVAR=='T_WALL' .OR. HVAR=='TI_BLD' .AND. XTI_BLD==XUNDEF) XTI_BLD=XTI_BLD_DEF
 END IF
 !
@@ -167,7 +168,7 @@ END IF
 !* If no file and no uniform field is prescribed: default values used
 !  ---------------------------------------------
 !
-IF (LEN_TRIM(HFILE)==0 .AND. .NOT. OUNIF) THEN
+IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
   SELECT CASE (HVAR)
     CASE ('ZS     ')
       OUNIF = .TRUE.

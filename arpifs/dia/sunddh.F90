@@ -63,6 +63,7 @@ SUBROUTINE SUNDDH
 !     02-09-30  JJMorcrette: ECMWF PAR, UV, CAPE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2003-12-05, F. Vinit : new number of free-style variables and fluxes for Meteo-France.
+!     05-06-25 F. Bouyssel: Lopez's prognostic scheme
 !     --------------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,6 +96,7 @@ USE YOMSDDH  , ONLY : NHDQLNVA ,NHDQLNTD ,NHDQLNFD ,NHDQLNFP ,&
 USE YOEPHY   , ONLY : LAGPHY   ,LEPCLD
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDPHY  , ONLY : NCSS    ,NCSI     ,NCSNEC   ,NTILES
+USE YOMPHY   , ONLY : LCONDWT ,LPROCLD
 USE YOM_YGFL , ONLY : NGFL_EXT
 
 !     ------------------------------------------------------------------
@@ -207,7 +209,11 @@ IF(LHDHKS.AND.((LECMWF.AND.LEPCLD).OR.(.NOT.LECMWF))) THEN
   NHDQLNVA=2
   NHDQLNTD=2
   NHDQLNFD=2
-  NHDQLNFP=10
+  IF (LCONDWT.AND.LPROCLD) THEN
+    NHDQLNFP=16
+  ELSE
+    NHDQLNFP=10
+  ENDIF
   NHDQLNTP=0
 ELSE
   LHDQLN=.FALSE.

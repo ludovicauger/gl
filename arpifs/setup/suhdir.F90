@@ -51,6 +51,7 @@ SUBROUTINE SUHDIR
 !        F. Vana (29-Nov-2004): more flexibility in new HD set-up for M-F
 !        R. El Khatib 05-02-15 Fix on LREPHD
 !        F. Vana (15-Feb-2005): Split of the global LSLHD key.
+!        F. Vana (September 2005): more freedom to SLHD sup. diff.
 !     ------------------------------------------------------------------
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -363,7 +364,7 @@ ENDIF
 IF (LSLHD_W .OR. LSLHD_SVD) THEN
   IF(LREPHD) THEN
     IF(RDAMPHDS /= 0._JPRB) THEN
-      ZHDSR = HDIRDIV / RDAMPHDS
+      ZHDSR = ZHDIR / RDAMPHDS
       ZHDSR = REAL(NINT(ZHDSR),JPRB)
     ELSE
       ZHDSR = 0.0_JPRB
@@ -374,7 +375,7 @@ IF (LSLHD_W .OR. LSLHD_SVD) THEN
       ZRHDSR = 0.0_JPRB
     ENDIF
   ELSE
-    ZRHDSR = RDAMPHDS * HRDIRDIV
+    ZRHDSR = RDAMPHDS * ZRHDIR
   ENDIF
 
   ! vorticity

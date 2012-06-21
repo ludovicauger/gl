@@ -55,7 +55,7 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
          if (SATID == 55) then ! Meteosat-8
             if(FREQ .gt. 0.4721142137D15-epsilon     .and. FREQ .lt. 0.4721142137D15+epsilon ) then
                ID_FREQ=1        ! VIS1
-            elseif(FREQ .gt. 0.399723D15-epsilon .and. FREQ .gt. 0.399723D15+epsilon ) then
+            elseif(FREQ .gt. 0.399723D15-epsilon .and. FREQ .lt. 0.399723D15+epsilon ) then
                ID_FREQ=3        ! VIS2 (high resolution)
             elseif(FREQ .gt. 0.3701142098D15-epsilon .and. FREQ .lt. 0.3701142098D15+epsilon ) then
                ID_FREQ=2        ! VIS3

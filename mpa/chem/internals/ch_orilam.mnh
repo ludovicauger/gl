@@ -1,0 +1,83 @@
+!     ######spl
+SUBROUTINE CH_ORILAM(PAERO, PCHEM, PM, PSIG0, PRG0, PN0, PCTOTG, PCTOTA,&
+                           PCCTOT, PDTACT, PSEDA,&
+                           PMU, PLAMBDA, PRHOP0, POM, PSO4RAT,  &
+                           PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PFRAC, PMI)
+!! #####################################################################################
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    ORILAM aerosol Code
+!!    
+!!
+!!    Inputs:
+!!    PCHEM : Chemical (gaseous and aerosol) species (in molec./cm3)  
+!!    PSEDA : Moments 
+!!
+!!    Outputs:
+!!
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!    P. Tulet, V. Crassier, F. Cousin, K. Suhre, R. Rosset, jgr
+!!    ORILAM, A three moment lognormal aerosol scheme for mesoscale atmospheric 
+!!    model.
+!!    On-line coupling into the Meso-NH-C model and validation  on the Escompte 
+!!    campaign.
+!!
+!!    AUTHOR
+!!    ------
+!!    Pierre Tulet (GMEI) and Vincent Crassier (LA)
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!    Original
+!!
+!!    EXTERNAL
+!!    --------
+USE MODI_CH_AER_TRANS
+USE MODI_CH_AER_DRIVER
+
+!!
+!!  IMPLICIT ARGUMENTS
+!!  ------------------
+!!
+USE MODD_CH_AEROSOL
+!
+!
+!  Declaration arguments
+IMPLICIT NONE
+REAL,                                   INTENT(IN)    :: PDTACT
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PM
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PRHOP0, POM
+REAL,                 DIMENSION(:),     INTENT(INOUT) :: PLAMBDA, PMU, PSO4RAT
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PSEDA
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PCHEM
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PAERO
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PFRAC
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PMI
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PSIG0, PRG0, PN0
+REAL,                 DIMENSION(:,:),   INTENT(INOUT) :: PCTOTG
+REAL,                 DIMENSION(:,:,:), INTENT(INOUT) :: PCTOTA, PCCTOT
+REAL,                 DIMENSION(:),     INTENT(IN)    :: PRV, PDENAIR, PPRESSURE, PTEMP, PRC
+
+REAL, DIMENSION(SIZE(PAERO,1),JPMODE)                 :: ZMASK
+
+! transfer gas phase variables into aerosol variables
+  CALL CH_AER_TRANS(0, PM, PSIG0, PRG0, PN0, PRHOP0,PAERO, PCHEM, PCTOTG, PCTOTA, PCCTOT,&
+                         PFRAC, PMI, ZMASK)
+
+! integrate aerosol variables
+  CALL CH_AER_DRIVER(PM,PSIG0, PRG0, PN0,  PCTOTG, PCTOTA, PCCTOT, &
+                       PDTACT, PSEDA, &
+                       PMU, PLAMBDA, PRHOP0, POM, PSO4RAT, &
+                       PRV, PDENAIR, PPRESSURE, PTEMP, PRC, ZMASK)
+!
+! transfer aerosol variables back into gas phase variables
+  CALL CH_AER_TRANS(1, PM, PSIG0, PRG0, PN0, PRHOP0, PAERO, PCHEM, PCTOTG, PCTOTA, PCCTOT,&
+                       PFRAC, PMI, ZMASK)
+
+
+END SUBROUTINE CH_ORILAM

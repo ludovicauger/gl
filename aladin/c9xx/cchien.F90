@@ -1,4 +1,4 @@
-SUBROUTINE CCHIEN(CD_CLNOCA,KFILE,KINF)
+SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !****--------------------------------------------------------------------------
 !****  DK CCHIEN : LEARN GEOMETRY FROM THE GIVEN NAMELIST AND CALL ECHIEN
 !****     ------
@@ -15,7 +15,7 @@ SUBROUTINE CCHIEN(CD_CLNOCA,KFILE,KINF)
 
 !  ARGUMENT D'ENTREE :
 !  -----------------
-!     Explicite :  CLNOCA    ... Name of the cadre
+!     Explicite :  CDNOCA    ... Name of the cadre
 !                  KINF      ... Key:
 !                                  -2 ==> Reduced checking for orography
 !                                  -1 ==> Minimum checks for climate file
@@ -57,7 +57,7 @@ USE YEMGEO   , ONLY : ERPK     ,&
 
 IMPLICIT NONE
 
-CHARACTER(LEN=*), INTENT(IN)     :: CD_CLNOCA
+CHARACTER(LEN=*), INTENT(IN)     :: CDNOMA
 INTEGER(KIND=JPIM), INTENT(IN)   :: KFILE ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KINF 
 
@@ -75,6 +75,7 @@ INTEGER(KIND=JPIM) :: IINF, INIVER, INLATI, INXLON, ITRONC, ITYPTR
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+CHARACTER(LEN=16) :: CLNOMA
 !------------------------------------------------------------------------------
 
 #include "echien.intfb.h"
@@ -96,7 +97,7 @@ ZVBH=0.0_JPRB
 !*       2. Read file geometry from cadre (case KINF=-2)
 
 IF (KINF == -2) THEN
-  CALL FACIES(CD_CLNOCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
+  CALL FACIES(CDNOMA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
    & INLATI,INXLON,I2NLOP,I2NOZP,Z2SINLA,INIVER,ZREF,&
    & ZVALH,ZVBH,.FALSE.)  
 
@@ -146,8 +147,8 @@ ENDIF
 
 ZEPS=1.E-6_JPRB
 IINF = MAX(KINF,-1)
-
-CALL ECHIEN(CD_CLNOCA,KFILE,NMSMAX,LMAP,&
+CLNOMA=CDNOMA(1:MIN(16,LEN(CDNOMA)))
+CALL ECHIEN(CLNOMA,KFILE,NMSMAX,LMAP,&
  & NSMAX,NDGLG,NDLON,I2NLOP,I2NOZP,Z2SINLA,&
  & NFLEVG,VP00,VALH,VBH,IINF,&
  & ZEPS,NULOUT)  

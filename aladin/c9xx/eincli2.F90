@@ -270,12 +270,12 @@ CALL CCHIEN(CLNOMC,INUM,IINF)
 DO J=-1,0
   CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
 ENDDO
+! ZLS fraction of sea for interpolation routines
+! ZEXT(.,0) land sea mask for EBICLI
 DO J=1,ITFING
   ZLS(J)=1.0_JPRB-ZRES(J,0)
+  ZEXT(J,0)=ZRES(J,0)
 ENDDO
-
-! Reload land-sea mask on C+I+E domain for EBICLI
-CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),LLCOSP)
 
 ! Case of OLD_FASHIONED stuff
 IF (.NOT. LSOLV) THEN

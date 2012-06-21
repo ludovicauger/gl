@@ -10,7 +10,7 @@
                      PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,           &
                      PVEGTYPE,                                      &
                      PCE_NITRO, PCF_NITRO, PCNA_NITRO,              &
-                     PBSLAI_NITRO, PGMES, PLAT, PTG,                &
+                     PBSLAI_NITRO, PGMES, PLAT, PTG, PTIME,         &
                      PBIOMASSTR2_LAST, PRESPBSTR, PRESPBSTR2,       &
                      PBIOMASS_LAST, PBIOMASSTR_LAST)
 !   ###############################################################
@@ -47,6 +47,7 @@
 !!    -------------
 !!      Original    01/03/03 
 !!      P. Le Moigne 12/2004: NIT version 
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !!
 !-------------------------------------------------------------------------------
 !
@@ -69,6 +70,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
+REAL,                 INTENT(IN)    :: PTIME   ! current time since midnight
 REAL,   DIMENSION(:), INTENT(IN)    :: PRHOA   ! air density
 REAL,                 INTENT(IN)    :: PTSTEP  ! time step
 REAL,   DIMENSION(:), INTENT(IN)    :: PTSUN   ! solar time since midnight (s)
@@ -140,6 +142,7 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PZ0EFFJM! roughness length for decreasing y
 !
 REAL,    DIMENSION(SIZE(PLAI)) :: ZBIOMASS ! total dry canopy biomass 
 LOGICAL, DIMENSION(SIZE(PLAI)) :: GMASK    ! mask where evolution occurs
+LOGICAL                        :: GTMPMASK
 !
 !-----------------------------------------------------------------
 !
@@ -147,14 +150,15 @@ LOGICAL, DIMENSION(SIZE(PLAI)) :: GMASK    ! mask where evolution occurs
 !              ----------------------
 !
 ! Mask where vegetation evolution is performed (just before solar midnight)
-GMASK(:) = ( PTSUN(:) >= XDAY - PTSTEP )
+GTMPMASK = ( PTIME - PTSTEP < 0. ) .AND. ( PTIME >= 0. )
+GMASK(:) = GTMPMASK
 !
 !  LAI daily mortality and assimilation
 IF (HPHOTO /= 'NIT') THEN
 
    CALL LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,  &
-                GMASK,PBSLAI,ZBIOMASS              )
-   CALL LAIGAIN(GMASK,ZBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY)
+                GMASK,PBSLAI,ZBIOMASS, PVEG        )
+   CALL LAIGAIN(GMASK,ZBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY, PVEG)
 
 ELSE
 
@@ -165,7 +169,7 @@ ELSE
                       PVEG,PRHOA, PBIOMASSTR2_LAST,PRESPBSTR,      &
                       PRESPBSTR2,PBIOMASS_LAST,ZBIOMASS,           &
                       PBIOMASSTR_LAST                              )
-   CALL LAIGAIN(GMASK,ZBIOMASS,PLAI,PBSLAI_NITRO,PLAIMIN,PANDAY)
+   CALL LAIGAIN(GMASK,ZBIOMASS,PLAI,PBSLAI_NITRO,PLAIMIN,PANDAY, PVEG)
 
 ENDIF
 !

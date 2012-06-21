@@ -9,10 +9,10 @@ USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,&
 USE YOMSP    , ONLY : SPA3     ,SPVOR    ,SPDIV    ,SPHV     ,&
  & SPT      ,SPQ      ,SPO3     ,SPW      ,SPS      ,&
  & SPA1     ,SPUB     ,SPVB     ,&
- & SPSPD    ,SPSVD    ,SPGFL  
+ & SPSPD    ,SPSVD    ,SPNHX    ,SPGFL  
 USE YOMLUN   , ONLY : NULOUT
+USE YOMDYNA  , ONLY : NVDVAR,LGWADV
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YO3
-USE YOMAUX   , ONLY : LVDAUX   ,NSVDAUX  ,SPA3AUX  ,SPVDAUX
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
                 & NGRBCLWC, NGRBCIWC, NGRB149, NGRBSP3
 
@@ -61,6 +61,7 @@ USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, &
 !        C.Fischer  03-09-30 Aladin mean wind profiles spa1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G.Radnoti  04-03-19 nflevg becomes nflevl for Aladin B-level
+!        R.Brozkova 05-07-17 "X" part of div.: SPNHX to NFTHER (prev. SPVDAUX)
 !     ------------------------------------------------------------------
 
 #endif
@@ -123,33 +124,17 @@ IF(LNHDYN) THEN
   SPSVD => SPA3(1:NFLSUR,1:NSPEC2,IPT)
   NGRBSP3(IPT)=NGRB149 ! Is there a grib code ?
   IPT=IPT+1
+  IF(NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+    SPNHX => SPA3(1:NFLSUR,1:NSPEC2,IPT)
+    NGRBSP3(IPT)=NGRB149 ! There is no grib code.
+    IPT=IPT+1
+  ELSE
+    SPNHX => SPA3(1:1,1:1,1)
+  ENDIF
 ELSE
   SPSPD => SPA3(1:1,1:1,1)
   SPSVD => SPA3(1:1,1:1,1)
-ENDIF
-
-! * SPA3AUX and SPVDAUX:
-IF (LVDAUX) THEN
-  IF(.NOT.ALLOCATED(SPA3AUX)) ALLOCATE(SPA3AUX(NFLSUR,NSPEC2,NSVDAUX))
-  CALL GSTATS(1219,0)
-!$OMP PARALLEL DO PRIVATE(JF,JN,JV)
-  DO JN=1,NSPEC2
-    DO JV=1,NSVDAUX
-      DO JF=1,NFLSUR
-        SPA3AUX(JF,JN,JV)=0.0_JPRB
-      ENDDO
-    ENDDO
-  ENDDO
-!$OMP END PARALLEL DO
-  CALL GSTATS(1219,1)
-  IF(LLP) THEN
-    WRITE(NULOUT,9990) 'SPA3AUX  ',SIZE(SPA3AUX  ),SHAPE(SPA3AUX  )
-  ENDIF
-  SPVDAUX => SPA3AUX(1:NFLSUR,1:NSPEC2,1)
-ELSE
-  ! * useless SPA3AUX and SPVDAUX, arrays dimensioned with 1 for caution.
-  IF(.NOT.ALLOCATED(SPA3AUX)) ALLOCATE(SPA3AUX(1,1,1))
-  SPVDAUX => SPA3AUX(1:1,1:1,1)
+  SPNHX => SPA3(1:1,1:1,1)
 ENDIF
 
 ! * SPGFL and individual GFL SP(X).

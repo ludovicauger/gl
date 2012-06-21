@@ -1,6 +1,6 @@
 !    ------------------------------------------------------------------
 NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
-              &,LECMWF ,LARPEGEF,LSMSSIG &
+              &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LSMSSIG &
               &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &

@@ -1,0 +1,103 @@
+!     ######spl
+SUBROUTINE INIT_DST_n(HPROGRAM & ! Program calling unit
+     )
+
+USE MODD_DST_n, ONLY : XMSS_FRC_SRC, XEMISRADIUS, XEMISSIG, NDSTMDE, &
+                       CEMISPARAM, Z0_EROD_DST,                      &
+                       NVT_DST, NVEGNO_DST, NSIZE_PATCH_DST,         &
+                       NSIZE_LARGEST_DST, NR_PATCH_DST
+USE MODD_ISBA_n, ONLY:          &
+     NSIZE_NATURE_P             & ! Number of nature points in a patch
+     ,NR_NATURE_P               & ! Mask from patch --> nature vectors
+     ,NPATCH                    & ! Maximum number of patches
+     ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch
+USE MODD_DATA_COVER_PAR, ONLY: NVT_NO, NVT_ROCK
+!
+
+IMPLICIT NONE
+
+!PASSED VARIABLES
+CHARACTER*(*)      :: HPROGRAM              !Passing unit
+
+!LOCAL VARIABLES
+INTEGER             :: JVEG                  ! Counter for vegetation classes
+INTEGER             :: JVEG_IN               ! Vegetation index
+INTEGER             :: JPATCH                ! Counter for patches
+INTEGER             :: ILUOUT                ! Output listing logical unit
+INTEGER             :: ISIZE_NATURE          ! Number of nature points
+
+! number of nature points
+ISIZE_NATURE = SIZE(XVEGTYPE_PATCH,1)
+!
+!get output listing unit
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+!Allocate memory for the real values which will be used by the model
+ALLOCATE(XMSS_FRC_SRC(NDSTMDE))
+ALLOCATE(XEMISRADIUS(NDSTMDE))
+ALLOCATE(XEMISSIG(NDSTMDE))
+
+CALL INIT_DUST_EMISSION  (HPROGRAM,'ISBA  ',NDSTMDE,CEMISPARAM,XEMISRADIUS,XEMISSIG,XMSS_FRC_SRC)
+
+!Allocate memory
+!Set the number of classes that can emit dust (fxm: set this elsewhere)
+NVEGNO_DST = 2
+
+!Allocate memory for the vegtype-translator
+ALLOCATE(NVT_DST(NVEGNO_DST))
+
+!Set the dust/vegtype translator vector
+NVT_DST(1)  = NVT_NO
+NVT_DST(2)  = NVT_ROCK
+
+!Allocate memory for roughness lengths of erodible surfaces
+ALLOCATE(Z0_EROD_DST(NVEGNO_DST))
+
+!Set the roughness lengths corresponding to erodible surfaces
+!Smooth roughness length is given to 1.d-5 (dstmbl.f90)
+Z0_EROD_DST(1) = 30.d-6    !m (30 um) 
+Z0_EROD_DST(2) = 200.d-6   !m (200 um) 
+
+!Allocate memory for dust emitter surface vectors in patch vectors
+ALLOCATE(NSIZE_PATCH_DST(NVEGNO_DST,NPATCH))
+
+DO JPATCH = 1,NPATCH
+   DO JVEG = 1,NVEGNO_DST
+      !Count all the points in the patch where you have dust emitter vegetation
+      NSIZE_PATCH_DST(JVEG,JPATCH) = COUNT(XVEGTYPE_PATCH(:,NVT_DST(JVEG),JPATCH) > 0.) 
+   ENDDO
+ENDDO
+
+!Find the largest dust emitter vector in any patch
+NSIZE_LARGEST_DST = 0
+DO JPATCH=1,NPATCH
+   DO JVEG = 1,NVEGNO_DST
+      NSIZE_LARGEST_DST = max(NSIZE_LARGEST_DST,NSIZE_PATCH_DST(JVEG,JPATCH))
+   ENDDO
+ENDDO
+
+!Allocate memory for NR_PATCH_DST mask translate from patch vector to dust vector
+ALLOCATE(NR_PATCH_DST(NSIZE_LARGEST_DST,NVEGNO_DST,NPATCH))
+
+!Initialize the mask array
+NR_PATCH_DST(:,:,:)=0
+
+!Get values from the dust emitter vegetation mask
+DO JPATCH=1,NPATCH
+   DO JVEG=1,NVEGNO_DST
+      JVEG_IN = NVT_DST(JVEG)          ! Get the real vegtype index
+      CALL GET_VEGTYPE_2_PATCH_MASK(ILUOUT          &
+           ,NSIZE_PATCH_DST(JVEG,JPATCH)            & !I Size of dust emitter vector
+           ,NSIZE_NATURE_P(JPATCH)                  & !I Size of patch vector
+           ,ISIZE_NATURE                            & !I Size of nature vector
+           ,NR_NATURE_P                             & !I Mask from patch to nature
+           ,XVEGTYPE_PATCH                          & !I Fraction of vegtype of nature point within jpatch 
+           ,NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH) & !O Part of mask array to fill with values
+           ,NPATCH                                  & !I Number of possible patches
+           ,JPATCH                                  & !I Index of patch in question
+           ,JVEG_IN                                 & !I Index of vegtype in question
+           )
+   ENDDO !Loop on patches
+ENDDO    !Loop on veg-types
+
+END SUBROUTINE INIT_DST_n

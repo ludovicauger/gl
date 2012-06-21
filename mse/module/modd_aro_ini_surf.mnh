@@ -33,14 +33,32 @@ INTEGER                :: NLUOUTARO        ! output listing logical unit
 INTEGER                :: NDESINFM         ! .des from input file
 INTEGER                :: NDESOUTFM        ! .des from output file
 !
+CHARACTER(LEN=6),SAVE  :: CMODEARO         ! Configuration in which the surface is used
+                                           ! 'RUN' (NCONF=01), 'PRE' (NCONF=927)
+!
 ! dimensions for MNH files 
 INTEGER                              :: NIUARO,NJUARO
 INTEGER                              :: NIBARO,NJBARO,NIEARO,NJEARO
 ! dimensions for Aladin arrays
 INTEGER                              :: NEXTIARO    ! dim of E-zone, long axis
 INTEGER                              :: NEXTJARO    ! dim of E-zone, lat  axis
-INTEGER                              :: NGPTOTMXARO ! full lenght for 1 proc
+INTEGER                              :: NGPTOTARO   ! full lenght for 1 proc
+INTEGER                              :: NGPTOTMXARO ! max full lenght for 1 proc
 !
+! number of the procs
+INTEGER                              :: NPROCARO
+! number of the actual proc
+INTEGER                              :: MYPROCARO
+! liste of NGPTOT of each proc (usefull for writting)
+INTEGER, DIMENSION(:), ALLOCATABLE                 :: NGPTOTLSARO
+! liste of adress correspondance for each proc (usefull for writting)
+INTEGER, DIMENSION(:), ALLOCATABLE                 :: NPRCIDSARO
+! tag of proc (usefull for writting)
+INTEGER                              :: NTAGARO
+! offset corresponding to the actual proc (for reading in multiproc)
+INTEGER                              :: NOFFSETARO
+!!
+!!
 ! meso-NH version
 INTEGER                              :: NMASDEVARO
 !

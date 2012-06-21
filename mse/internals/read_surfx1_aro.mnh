@@ -43,9 +43,10 @@ USE MODI_FMREAD
 !
 USE MODD_CST,         ONLY : XPI
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK, &
+USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,          &
+                             CMODE,                                 &
                              NIU, NJU, NIB, NJB, NIE, NJE, NMASDEV, &
-                             NEXTI, NEXTJ, NGPTOTMX
+                             NEXTI, NEXTJ, NGPTOT, NOFFSET
 !
 USE MODI_PACK_1D_1D
 !
@@ -75,13 +76,13 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK1D! work array read in the file
 REAL                              :: ZW     ! work value
 REAL                              :: ZDECAL ! decalage a retrancher pour paraitre modele pere
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKALD_FULL! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
 CHARACTER(LEN=20) :: YREC
 !-------------------------------------------------------------------------------
 !
 KRESP = 0
 print*,'print dans read surf'
-print*,'NGPTOTMX=',NGPTOTMX
+print*,'NGPTOT=',NGPTOT
 print*,'NEXTI=',NEXTI
 print*,'NEXTJ=',NEXTJ
 print*,'KL=',KL
@@ -145,17 +146,17 @@ print*,'IGPTOT=',IGPTOT
        END DO
     END DO
 !decoupage par proc
-!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOTMX(NGPTOTMX))
-ZGPTOTMX=0.
-    CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL,ZGPTOTMX)
+ALLOCATE(ZGPTOT(NGPTOT))
+ZGPTOT=0.
+    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD)
+    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
 !
  DEALLOCATE(ZWORK)
  DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOTMX)
+ DEALLOCATE(ZGPTOT)
 !
 END IF
 !  
@@ -195,17 +196,17 @@ ELSE IF (HREC=='DX') THEN
        END DO
     END DO
 !decoupage par proc
-!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOTMX(NGPTOTMX))
-ZGPTOTMX=0.
-    CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL,ZGPTOTMX)
+ALLOCATE(ZGPTOT(NGPTOT))
+ZGPTOT=0.
+    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD)
+    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
 !
  DEALLOCATE(ZWORK)
  DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOTMX)
+ DEALLOCATE(ZGPTOT)
 !
 END IF
 !  
@@ -249,17 +250,17 @@ ELSE IF (HREC=='YY') THEN
        END DO
     END DO
 !decoupage par proc
-!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOTMX(NGPTOTMX))
-ZGPTOTMX=0.
-    CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL,ZGPTOTMX)
+ALLOCATE(ZGPTOT(NGPTOT))
+ZGPTOT=0.
+    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD)
+    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
 !
  DEALLOCATE(ZWORK)
  DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOTMX)
+ DEALLOCATE(ZGPTOT)
 !
  END IF
 !  
@@ -299,17 +300,17 @@ ELSE IF (HREC=='DY') THEN
        END DO
     END DO
 !decoupage par proc
-!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOTMX(NGPTOTMX))
-ZGPTOTMX=0.
-    CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL,ZGPTOTMX)
+ALLOCATE(ZGPTOT(NGPTOT))
+ZGPTOT=0.
+    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD)
+    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
 !
  DEALLOCATE(ZWORK)
  DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOTMX)
+ DEALLOCATE(ZGPTOT)
 !
 END IF
 !
@@ -366,20 +367,20 @@ CALL FMREAD(CFILE,YREC,COUT,ILEN,ZWORK(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
        END DO
     END DO
 !decoupage par proc
-!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOTMX(NGPTOTMX))
-ZGPTOTMX=0.
-    CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL,ZGPTOTMX)
+ALLOCATE(ZGPTOT(NGPTOT))
+ZGPTOT=0.
+    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD)
+    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
 
 print*,'MAXVAL(PFIELD)=',MAXVAL(PFIELD)
 print*,'MINVAL(PFIELD)=',MINVAL(PFIELD)
 print*,'MINVAL(ABS(PFIELD))=',MINVAL(ABS(PFIELD))
 !
  DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOTMX)
+ DEALLOCATE(ZGPTOT)
 !
 ENDIF
 !

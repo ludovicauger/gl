@@ -14,17 +14,14 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 
 #ifdef DOC
 !**** *LAPINEA5* - semi-LAgrangian scheme:(Trajectory)
-!                                           (adjoint version)
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
 
 !     Purpose.
 !     --------
-!           Grid point calculations in dynamics.
-
-!           Computes the medium point then interpolations at this point.
-!           Computes the origin point then interpolations at this point.
-!           Computes lagrangian trends.
+!           Computes the medium point then the origin point.
+!           Computes the weights ready for interpolations at origin point.
+!           Trajectory version of LAPINEA.
 
 !**   Interface.
 !     ----------
@@ -92,7 +89,9 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !          PLEV5   - vertical coordinate of the interpolation point.
 ! -----------------------------------------------------------------------
 
-!          LD_AD   - ???
+!        INPUT:
+!          LD_AD   - T: LAPINEA5 is called in the adjoint model.
+!                    F: LAPINEA5 is called in the linear tangent model.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -104,12 +103,10 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !     Method.
 !     -------
 
-!     Externals.    LARMES5  - Computes the medium point coordinates then
-!     ----------               interpolations at this point. (repeat of
-!                              LARMES, intermediate results saved)
-!                   LAIDEP   - Computes the origin point coordinates     
-!                             then interpolations at this point.
-!                   Called by CALL_SL_AD.
+!     Externals.
+!     ----------
+!       See includes below.
+!       Called by CALL_SL_AD and CALL_SL_TL.
 
 !     Reference.
 !     ----------
@@ -138,6 +135,7 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !        Modified 05-01-11 by C. Temperton: streamlining.
 !        D.Salmond     08-Feb-2005 SLADJTR replaced by LARMES5
 !        F. Vana       Nov-2004  one more dummy to LAIDEP
+!        K. Yessad     07-Sep-2005 Now calls directly LARCINA.
 !     ------------------------------------------------------------------
 #endif
 
@@ -223,7 +221,13 @@ INTEGER(KIND=JPIM) :: ILEV(KPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 
 INTEGER(KIND=JPIM) :: IGLGLO, IHVIO, IVSEPC, IVSEPL, JGL
-LOGICAL :: LLSETTLS, LLADJO, LLVSEP
+INTEGER(KIND=JPIM) :: IROT
+INTEGER(KIND=JPIM) :: ITIP
+LOGICAL :: LLSETTLS, LLVSEP
+LOGICAL :: LLINTV
+
+REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
+REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 
 REAL(KIND=JPRB) :: ZDEPI, ZDSTRET
 
@@ -237,7 +241,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "laidep.intfb.h"
+#include "larcina.intfb.h"
 #include "larmes5.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -262,8 +266,6 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-LLADJO=.TRUE.  ! tells LAIDEP it's being called from LAPINEA5
-
 !IF(LRPLANE) THEN          ! (T/L not done) !
 !  ZDLUN=REAL(NDLUNG,JPRB)
 !  ZDLUX=REAL(NDLUXG,JPRB)
@@ -286,6 +288,8 @@ ENDDO
 
 !              FIRST RERUN TRAJECTORY CALCULATIONS
 !              -----------------------------------
+
+! * call to ELARMES5 for case LRPLANE not yet coded.
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 CALL LARMES5(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,&
@@ -313,26 +317,38 @@ LLVSEP=.FALSE.
 IF(LD_AD)THEN
   ALLOCATE(ZUSELESS1(KPROMA,NFLEVG,2*IHVIO,2*IHVIO))
   ALLOCATE(ZUSELESS2(KPROMA,NFLEVG,4*IHVIO))
-  CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
+
+  IROT=1
+  ITIP=3
+
+  LLINTV=.FALSE.
+
+  !  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0,ZWFSM are not
+  !           used in this call to LARCINA.
+
+  CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
    & NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & IHVIO,LLVSEP,ISTALAT,&
-   & LLADJO,LRPLANE,VETAF,VETAH,&
-   & NRLEVX,NVAUTF,VCUICO,VRLEVX,&
+   & IHVIO,ISTALAT,LLVSEP,LLINTV,&
+   & ITIP,IROT,LRPLANE,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
    & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
    & RIPI1(NDGSAH),RIPI2(NDGSAH),&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & IVSEPC,IVSEPL,&
    & PCOSCO5(1,1,NITMP),PSINCO5(1,1,NITMP),&
    & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
+   & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VRLEVX,&
+   & ZURL0,ZVRL0,ZWRL0,&
+   & IVSEPC,IVSEPL,&
    & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PR5(1,1,NITMP),PS5(1,1,NITMP),&
+   & ZUF0,ZVF0,ZWF0,ZWFSM,&
    & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),&
    & PDLAT5(1,1,NITMP),PCLA5,ILEV,&
    & PDVER5(1,1,NITMP),PVINTW5,ZVINTWS5,ZVINTDS5,&
    & ZUSELESS1,ZUSELESS2,&
-   & 'LAIDEP')  
-   DEALLOCATE(ZUSELESS1)
-   DEALLOCATE(ZUSELESS2)
+   & 'LARCINA')
+
+  DEALLOCATE(ZUSELESS1)
+  DEALLOCATE(ZUSELESS2)
 ENDIF
 
 !     ------------------------------------------------------------------

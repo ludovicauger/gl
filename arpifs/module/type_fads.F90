@@ -4,7 +4,8 @@ MODULE TYPE_FADS
 ! -------
 !    To define the Field Arpege Descriptors :
 !     - %CLNAME : ARPEGE field name
-!     - %LLPACK : .TRUE. if the field should be packed in Arpege/Aladin file
+!     - %NBITS  : number of bits to code in Arpege/Aladin file
+!                 (-1 : default, 0 : no packing, >0 : nb of bits)
          
 ! Interface :
 ! ---------
@@ -29,9 +30,10 @@ MODULE TYPE_FADS
 ! -------------
 ! Original : 2003-08-19
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F.Bouyssel    10-Nov-2005 Change in second descriptor of FAD
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 SAVE
@@ -41,25 +43,25 @@ PUBLIC FAD, YSUFAD
 
 TYPE FAD
 CHARACTER(LEN=16) :: CLNAME
-LOGICAL           :: LLPACK
+INTEGER(KIND=JPIM):: NBITS
 END TYPE FAD
 
 CONTAINS
 
 !-----------------------------------------------------------------------------
 
-TYPE(FAD) FUNCTION YSUFAD(CDNAME,LDPACK)
+TYPE(FAD) FUNCTION YSUFAD(CDNAME,KBITS)
 
 ! Purpose :
 ! -------
 !    To set default values to the type
 
-CHARACTER(LEN=*), INTENT(IN) :: CDNAME
-LOGICAL,          INTENT(IN) :: LDPACK
+CHARACTER(LEN=*)  , INTENT(IN) :: CDNAME
+INTEGER(KIND=JPIM), INTENT(IN) :: KBITS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TYPE_FADS:YSUFAD',0,ZHOOK_HANDLE)
-YSUFAD%LLPACK=LDPACK
+YSUFAD%NBITS =KBITS
 YSUFAD%CLNAME=CDNAME
 IF (LHOOK) CALL DR_HOOK('TYPE_FADS:YSUFAD',1,ZHOOK_HANDLE)
 

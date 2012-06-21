@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE ISBA( HISBA, HPHOTO, HRUNOFF, HC1DRY, HSCOND, HSOILFRZ,       &
-                       HDIFSFCOND, HSNOW_ISBA, HSNOWRES, HRESPSL,              &
+                       HDIFSFCOND, HSNOW_ISBA, HSNOWRES, HRESPSL, HCPSURF,     &
                        PPEW_A_COEF, PPEW_B_COEF,                               &
                        PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,     &
                        PTSTEP, PZREF, PUREF, PDIRCOSZW,                        &
@@ -44,7 +44,7 @@
                        PTG, PWG, PWGI,                                         &
                        PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT, PMPOTSAT,        &
                        PHCAPSOIL, PCONDDRY, PCONDSLD, PEMIST, PALBT, PIACAN,   &
-                       PRE25, PHV )
+                       PRE25, PHV, PSNOWFREE_ALB_VEG, PPSNV_A )
 !     ##########################################################################
 !
 !
@@ -102,6 +102,7 @@
 !!                            called at the same point
 !!      (P. LeMoigne) 03/2004 computation of QSAT 
 !!      (P. LeMoigne) 10/2004 halstead coefficient as diagnostic for isba
+!!      (A. Bogatchev)09/2005 EBA snow option
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -167,6 +168,9 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOWRES   ! 'DEF' = Default: Louis (ISBA)
 CHARACTER(LEN=*),     INTENT(IN)  :: HRESPSL    ! Soil Respiration
 !                                               ! 'DEF' = Norman 1992
 !                                               ! 'PRM' = Rivalland PhD Thesis (2003)
+CHARACTER(LEN=*),      INTENT(IN) :: HCPSURF    ! Specific heat
+!                                               ! 'DRY' = dry Cp
+!                                               ! 'HUM' = humid Cp fct of qs
 !
 CHARACTER(LEN=*),   INTENT(IN) :: HSOILFRZ      ! soil freezing-physics option
 !                                               ! 'DEF'   Default (Boone et al. 2000; Giard and Bazile 2000)
@@ -353,6 +357,10 @@ REAL, DIMENSION(:), INTENT(IN)  :: PPSNG      ! fraction of the the bare
 !                                             ! ground covered by snow
 REAL, DIMENSION(:), INTENT(IN)  :: PPSNV      ! fraction of the the veg.
 !                                             ! covered by snow
+REAL, DIMENSION(:), INTENT(IN)  :: PPSNV_A    ! snow free albedo of vegetation 
+                                              ! for EBA
+REAL, DIMENSION(:), INTENT(IN)  :: PSNOWFREE_ALB_VEG ! snow free albedo of vegetation 
+                                                     ! for EBA
 !
 !
 !* ISBA-SNOW3L variables/parameters:
@@ -549,8 +557,9 @@ REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZSOILCONDZ ! ISBA-DF Soil conductivi
 !
 REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZF2WGHT    ! water stress factor
 !
-REAL, DIMENSION(SIZE(PWR)) :: ZTA_IC, ZQA_IC           ! TA and QA updated values if implicit
-!                                                      ! coupling with atmosphere used.
+REAL, DIMENSION(SIZE(PWR)) :: ZTA_IC, ZQA_IC, ZVMOD_IC ! TA, QA and Wind speed updated values
+!                                                      ! if implicit coupling with atmosphere used.
+REAL, DIMENSION(SIZE(PWR)) :: ZCPS     ! surface Cp depending on surface specific humidity
 !-------------------------------------------------------------------------------
 !
 !*      1.0    Preliminaries
@@ -670,12 +679,12 @@ ENDIF
 !*      7.0    Aerodynamic drag and heat transfer coefficients
 !              -----------------------------------------------
 !
-CALL DRAG(HISBA, HSNOW_ISBA,                                                          &
+CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                                 &
           PTG(:,1), PWG(:,1), PWGI(:,1), PEXNS, PEXNA, PTA, ZVMOD, PQA,               &
           PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0_O_Z0H,                           &
           PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
           PDIRCOSZW, ZDELTA, PRESA,                                                   &
-          PCH, PCD, PCDN, PRI, PHUG, ZHUGI, PHV, PHU                                  )
+          PCH, PCD, PCDN, PRI, PHUG, ZHUGI, PHV, PHU, ZCPS                            )
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
@@ -688,14 +697,15 @@ CALL E_BUDGET(HISBA, HSNOW_ISBA,                                                
               ZVMOD, PCD,                                                             &
               PTG, PTSTEP, PSNOWALB,                                                  &
               PSW_RAD, PLW_RAD, PTA, PQA, PPS, PRHOA,                                 &
-              PEXNS,PEXNA,                                                            &
+              PEXNS,PEXNA, ZCPS,                                                      &
               PVEG, PHUG, ZHUGI, PHV,                                                 &
               PEMIS, PALB, PRESA,                                                     &
               PCT, PPSN, PPSNV, PPSNG,                                                &
               PGRNDFLUX, PSMELTFLUX, ZSNOW_THRUFAL,                                   & 
               PD_G, ZSOILCONDZ, ZSOILHCAPZ,                                           &
               PALBT, PEMIST, ZQSAT, ZDQSAT,                                           &
-              ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC                               )
+              ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC, ZVMOD_IC,                    &
+              PSNOWFREE_ALB_VEG, PPSNV_A                                              )
 !
 !
 !
@@ -713,7 +723,7 @@ CALL E_BUDGET(HISBA, HSNOW_ISBA,                                                
 !
 CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, PTSTEP,                                 &
                  PCD, ZVMOD, PSW_RAD, PLW_RAD, ZTA_IC, ZQA_IC,                        & 
-                 PRHOA, PEXNS, PEXNA,                                                 &
+                 ZVMOD_IC, PRHOA, PEXNS, PEXNA, ZCPS,                                 &
                  PLAI, PVEG, PHUG, ZHUGI, PHV, ZDELTA, PRESA,                         &
                  PRS, ZCS, PCG, PCT, PSNOWSWE(:,1), ZT2M, ZTSM,                       &
                  PPSN, PPSNV, PPSNG, ZFROZEN1, PTAUICE,                               &
@@ -723,7 +733,7 @@ CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, PTSTEP,                           
                  PUSTAR,                                                              &
                  ZDWGI1, ZDWGI2,                                                      &
                  ZSOILCONDZ, ZSOILHCAPZ, PWSAT, PMPOTSAT,                             &
-                 PBCOEF, PD_G, PTG, PWGI, PWG                                         )
+                 PBCOEF, PD_G, PTG, PWGI, PWG, PSR, PPSNV_A                           )
 !
 
 !*******************************************************************************

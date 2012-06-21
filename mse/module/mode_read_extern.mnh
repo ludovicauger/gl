@@ -7,10 +7,10 @@ CONTAINS
 !---------------------------------------------------------------------------------------
 !
 !     #######################
-      SUBROUTINE READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,KNI,KLAYER,KPATCH,PDEPTH)
+      SUBROUTINE READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,HISBA,KNI,KLAYER,KPATCH,PDEPTH)
 !     #######################
 !
-USE MODD_SURf_PAR,       ONLY : NUNDEF
+USE MODD_SURF_PAR,       ONLY : NUNDEF, XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NVEGTYPE
 !
 USE MODI_READ_SURF
@@ -23,6 +23,7 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),     INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
 INTEGER,              INTENT(IN)    :: KLUOUT    ! logical unit of output listing
+CHARACTER(LEN=3),     INTENT(IN)    :: HISBA     ! type of ISBA soil scheme
 INTEGER,              INTENT(IN)    :: KNI       ! number of points
 INTEGER,              INTENT(IN)    :: KLAYER    ! number of layers
 INTEGER,              INTENT(IN)    :: KPATCH    ! number of patch
@@ -33,8 +34,8 @@ REAL, DIMENSION(:,:,:), POINTER     :: PDEPTH    ! middle depth of each layer
 !  ---------------
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-CHARACTER(LEN=4)  :: YLVL
 INTEGER           :: IRESP          ! reading return code
+INTEGER           :: ILAYER         ! number of soil layers
 INTEGER           :: JLAYER         ! loop counter
 INTEGER           :: JPATCH         ! loop counter
 !
@@ -43,49 +44,122 @@ LOGICAL, DIMENSION(JPCOVER)          :: GCOVER ! flag to read the covers
 REAL,    DIMENSION(:,:), ALLOCATABLE :: ZCOVER ! cover fractions
 INTEGER                              :: JCOVER ! loop on covers
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZD     ! depth of each inter-layer
+REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDG    ! depth of each inter-layer
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDEPTH ! middle of each layer for each patch
+REAL,  DIMENSION(:,:),   ALLOCATABLE :: ZWORK  ! work array
+LOGICAL                              :: GECOCLIMAP ! T if ecoclimap is used
+INTEGER                              :: IVERSION   ! surface version
+INTEGER                              :: IBUGFIX    ! surface bugfix
+!
 !
 !------------------------------------------------------------------------------
 !
-!* reading of the cover to obtain the depth of inter-layers
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+YRECFM='BUG'
+CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
 !
-YRECFM='COVER'
-CALL READ_SURF(HPROGRAM,YRECFM,GCOVER(:),IRESP,HDIR='-')
+IF (IVERSION<1 .OR. IVERSION==1 .AND. IBUGFIX==0) THEN
+  GECOCLIMAP = .TRUE.
+ELSE
+  YRECFM='ECOCLIMAP'
+  CALL READ_SURF(HPROGRAM,YRECFM,GECOCLIMAP,IRESP)
+END IF
 !
-ALLOCATE(ZCOVER(KNI,JPCOVER))
-ZCOVER=0.
-DO JCOVER=1,JPCOVER
-  WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-  IF (GCOVER(JCOVER)) THEN
-    CALL READ_SURF(HPROGRAM,YRECFM,ZCOVER(:,JCOVER),IRESP)
-  ENDIF
-END DO
+!------------------------------------------------------------------------------
+!
+ALLOCATE(ZDG   (KNI,KLAYER,KPATCH))
+!
+IF (GECOCLIMAP) THEN
+  !
+  !* reading of the cover to obtain the depth of inter-layers
+  !
+  YRECFM='COVER'
+  CALL READ_SURF(HPROGRAM,YRECFM,GCOVER(:),IRESP,HDIR='-')
+  !
+  ALLOCATE(ZCOVER(KNI,JPCOVER))
+  ZCOVER=0.
+  DO JCOVER=1,JPCOVER
+    WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
+    IF (GCOVER(JCOVER)) THEN
+      CALL READ_SURF(HPROGRAM,YRECFM,ZCOVER(:,JCOVER),IRESP,HDIR='A')
+    ENDIF
+  END DO
+  !
+  !* computes soil layers
+  !
+  CALL CONVERT_COVER_ISBA(HISBA,NUNDEF,ZCOVER,'   ',PDG=ZDG)
+  !
+  DEALLOCATE(ZCOVER)
+!-------------------------------------------------------------------
+ELSE
+  !
+  !* directly read soil layers in the file
+  !
+  ALLOCATE(ZWORK(KNI,KPATCH))
+  DO JLAYER=1,KLAYER
+    IF (JLAYER<10)  WRITE(YRECFM,FMT='(A11,I1.1)') 'DATA_DG',JLAYER
+    IF (JLAYER>=10) WRITE(YRECFM,FMT='(A11,I2.2)') 'DATA_DG',JLAYER
+    CALL READ_SURF(HPROGRAM,YRECFM,ZWORK,IRESP,HDIR='A')
+    DO JPATCH=1,KPATCH
+      ZDG(:,JLAYER,JPATCH) = ZWORK(:,JPATCH)
+    END DO
+  END DO
+  DEALLOCATE(ZWORK)
+END IF
 !
 !-------------------------------------------------------------------
 !
-!* read soil scheme
+!* In force-restore ISBA, adds a layer at bottom of surface layer and a layer
+!  between root and deep layers.
 !
-YRECFM='ISBA'
-CALL READ_SURF(HPROGRAM,YRECFM,YISBA,IRESP)
+IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
+  ILAYER = KLAYER + 1
+  IF (HISBA=='3-L') ILAYER = ILAYER + 1
+  ALLOCATE(ZD    (KNI,ILAYER,KPATCH))
+  DO JPATCH=1,KPATCH
+    ! for interpolations, middle of surface layer must be at least at 1cm
+    ZD(:,1,JPATCH) = MIN(3.*ZDG(:,1,JPATCH),MAX(ZDG(:,1,JPATCH),0.02))
+    ! new layer below surface layer. This layer will be at root depth layer humidity
+    ZD(:,2,JPATCH) = MIN(4.*ZDG(:,1,JPATCH),0.5*(ZDG(:,1,JPATCH)+ZDG(:,2,JPATCH)))
+    ! root layer
+    ZD(:,3,JPATCH) = ZDG(:,2,JPATCH)
+    IF (HISBA=='3-L') THEN
+      ! between root and deep layers. This layer will have deep soil humidity.
+      WHERE (ZDG(:,2,JPATCH)<ZDG(:,3,JPATCH))
+        ZD(:,4,JPATCH) = 0.75 * ZDG(:,2,JPATCH) + 0.25 * ZDG(:,3,JPATCH)
+      ELSEWHERE
+        ZD(:,4,JPATCH) = ZDG(:,3,JPATCH)
+      END WHERE
+      ! deep layer
+      ZD(:,5,JPATCH) = ZDG(:,3,JPATCH)
+    END IF
+  END DO
+ELSE
+  ILAYER = KLAYER
+  ALLOCATE(ZD    (KNI,ILAYER,KPATCH))
+  ZD = ZDG
+END IF
+!
+DEALLOCATE(ZDG)
 !
 !-------------------------------------------------------------------
-ALLOCATE(ZD    (KNI,KLAYER,KPATCH))
-CALL CONVERT_COVER_ISBA(YISBA,NUNDEF,ZCOVER,PDG=ZD)
-
-DEALLOCATE(ZCOVER)
-!-------------------------------------------------------------------
-!
 !* recovers middle layer depth (from the surface)
-ALLOCATE(ZDEPTH    (KNI,KLAYER,KPATCH))
-ZDEPTH    (:,1,:)=ZD(:,1,:)/2.
-DO JLAYER=2,KLAYER
-  ZDEPTH    (:,JLAYER,:) = (ZD(:,JLAYER-1,:) + ZD(:,JLAYER,:))/2.
+ALLOCATE(ZDEPTH    (KNI,ILAYER,KPATCH))
+ZDEPTH = XUNDEF
+DO JPATCH=1,KPATCH
+  WHERE(ZD(:,1,JPATCH)/=XUNDEF) &
+  ZDEPTH    (:,1,JPATCH)=ZD(:,1,JPATCH)/2.
+  DO JLAYER=2,ILAYER
+    WHERE(ZD(:,1,JPATCH)/=XUNDEF) &
+    ZDEPTH    (:,JLAYER,JPATCH) = (ZD(:,JLAYER-1,JPATCH) + ZD(:,JLAYER,JPATCH))/2.
+  END DO
 END DO
 DEALLOCATE(ZD)
 !-------------------------------------------------------------------
 !
-ALLOCATE(PDEPTH    (KNI,KLAYER,NVEGTYPE))
-CALL PUT_ON_ALL_VEGTYPES(KNI,KLAYER,KPATCH,NVEGTYPE,ZDEPTH,PDEPTH)
+ALLOCATE(PDEPTH    (KNI,ILAYER,NVEGTYPE))
+CALL PUT_ON_ALL_VEGTYPES(KNI,ILAYER,KPATCH,NVEGTYPE,ZDEPTH,PDEPTH)
 DEALLOCATE(ZDEPTH)
 !-------------------------------------------------------------------
 !
@@ -142,7 +216,7 @@ REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWFC      ! field capacity
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWSAT     ! saturation
 !
 !-------------------------------------------------------------------------------
-WRITE  (KLUOUT,'(A)') ' | Reading ',HFIELD,' in externalized file'
+WRITE  (KLUOUT,*) ' | Reading ',HFIELD,' in externalized file'
 !
 !------------------------------------------------------------------------------
 !
@@ -173,8 +247,10 @@ ALLOCATE(ZWORK(KNI,IPATCH))
 DO JLAYER=1,ILAYER
   WRITE(YLVL,'(I4)') JLAYER
   YRECFM=TRIM(HFIELD)//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
-  CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP)
-  ZVAR(:,JLAYER,:)=ZWORK(:,:)
+  CALL READ_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HDIR='A')
+  DO JPATCH=1,IPATCH
+    ZVAR(:,JLAYER,JPATCH)=ZWORK(:,JPATCH)
+  END DO
 END DO
 !
 DEALLOCATE(ZWORK)
@@ -190,7 +266,7 @@ IF (HFIELD=='TG    ' .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
     IF (ILAYER==3) PDEPTH(:,3,JVEGTYPE) = 3.
   END DO
 ELSE
-  CALL READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,KNI,ILAYER,IPATCH,PDEPTH)
+  CALL READ_EXTERN_DEPTH(HPROGRAM,KLUOUT,YISBA,KNI,ILAYER,IPATCH,PDEPTH)
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -200,7 +276,7 @@ END IF
 !
 ALLOCATE(ZCLAY(KNI))
 YRECFM='CLAY'
-CALL READ_SURF(HPROGRAM,YRECFM,ZCLAY(:),IRESP)
+CALL READ_SURF(HPROGRAM,YRECFM,ZCLAY(:),IRESP,HDIR='A')
 !
 !-------------------------------------------------------------------------------
 !
@@ -209,12 +285,33 @@ CALL READ_SURF(HPROGRAM,YRECFM,ZCLAY(:),IRESP)
 !
 ALLOCATE(ZSAND(KNI))
 YRECFM='SAND'
-CALL READ_SURF(HPROGRAM,YRECFM,ZSAND(:),IRESP)
+CALL READ_SURF(HPROGRAM,YRECFM,ZSAND(:),IRESP,HDIR='A')
 !
 !-------------------------------------------------------------------------------
 !
 ! *.  Compute relative humidity from units kg/m^2 (SWI)
 !     ------------------------------------------------
+!
+!* In case of force-restore ISBA, adds one layer at bottom of surface layer
+IF ((HFIELD=='WG    ' .OR. HFIELD=='WGI   ') .AND. (YISBA=='2-L' .OR. YISBA=='3-L')) THEN
+  ALLOCATE(ZFIELD(KNI,ILAYER,IPATCH))
+  ZFIELD(:,:,:) = ZVAR(:,:,:)
+  DEALLOCATE(ZVAR)
+  !
+  ILAYER = ILAYER + 1
+  IF ( YISBA=='3-L' ) ILAYER = ILAYER + 1
+  ALLOCATE(ZVAR(KNI,ILAYER,IPATCH))
+  DO JPATCH=1,IPATCH
+    ZVAR(:,1,JPATCH)=ZFIELD(:,1,JPATCH)
+    ZVAR(:,2,JPATCH)=ZFIELD(:,2,JPATCH)  ! new layer at root layer humidity but below surface layer
+    ZVAR(:,3,JPATCH)=ZFIELD(:,2,JPATCH)
+    IF ( YISBA=='3-L' ) THEN
+      ZVAR(:,4,JPATCH)=ZFIELD(:,3,JPATCH)
+      ZVAR(:,5,JPATCH)=ZFIELD(:,3,JPATCH)
+    END IF
+  END DO
+  DEALLOCATE(ZFIELD)
+END IF
 !
 ALLOCATE(ZFIELD(KNI,ILAYER,IPATCH))
 ZFIELD = ZVAR

@@ -35,7 +35,7 @@ NAMELIST/NAMAFN/ &
 & GFP_Z0H   ,GFP_X10FF ,GFP_XCAPE ,GFP_XMOCO ,GFP_XCLPH ,GFP_XGUST , &
 & GFP_XUGST ,GFP_XVGST ,GFP_CSMR  ,GFP_FSSW  ,GFP_CDUTP ,GFP_ALS   , &
 & GFP_ALV   ,GFP_SFIS  ,GFP_PVGMX ,GFP_Z0V   ,GFP_PURB  ,GFP_D2MX  , &
-& GFP_SPAR  ,GFP_SUVB  ,GFP_CAPE  ,GFP_TCLW  ,GFP_TCIW             , &
+& GFP_SPAR  ,GFP_SUVB  ,GFP_CAPE  ,GFP_TCLW  ,GFP_TCIW  ,GFP_SST   , &
 & GFP_ASEA  ,GFP_ALAN  ,GFP_ASOO  ,GFP_ADES                        , &
 & GFP_O3A   ,GFP_O3B   ,GFP_O3C                                    , &
 & GFP_XIRCD ,GFP_XIRCL ,GFP_XWVCD ,GFP_XWVCL                       , &
@@ -52,7 +52,7 @@ NAMELIST/NAMAFN/ &
 & TFP_VJET  ,TFP_PJET  ,TFP_TCAO  ,TFP_PCAO  ,TFP_FSU   ,TFP_TX    , &
 & TFP_TN    ,TFP_PT0B  ,TFP_HT0B  ,TFP_HTPW  ,TFP_HUN   ,TFP_IET   , &
 & TFP_PT1B  ,TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF   , &
-& TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF   ,TFP_AERO
+& TFP_CUF1  ,TFP_CUF2  ,TFP_CUF3  ,TFP_CUF4  ,TFP_CUF5  ,TFP_AERO
 
 !    -----------------------------------------------------------------
 

@@ -1,24 +1,5 @@
 SUBROUTINE CNT3
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
- & LFPOS    ,LOBSC1   ,LELAM  
-USE YEMCT0   , ONLY : LEQLIMSAT
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
- & LNPROJ
-USE YOMINI   , ONLY : NEINI
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LMODERR, LINITCV
-USE YOMMP    , ONLY : NUMVMO
-USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
-USE YOMSTOPH , ONLY : LFORCENL 
-USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
-
-#ifdef DOC
-
 !**** *CNT3*  - Controls integration job at level 3
 
 !     Purpose.
@@ -86,7 +67,24 @@ USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 !        C. Fischer 04-10-20 call sueqlimsat
 !        Y.Tremolet    21-Jul-2004 Model error
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
+ & LOBSC1   ,LELAM  
+USE YEMCT0   , ONLY : LEQLIMSAT
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
+ & LNPROJ  
+USE YOMINI   , ONLY : NEINI
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMVAR   , ONLY : LTEST    ,LMODERR  ,LINITCV
+USE YOMMP    , ONLY : NUMVMO
+USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
+USE YOMSTOPH , ONLY : LFORCENL 
+USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
 IMPLICIT NONE
 
@@ -116,7 +114,6 @@ END INTERFACE
 #include "suinimoderr.intfb.h"
 #include "reresf.intfb.h"
 #include "spnorm.intfb.h"
-#include "su3fpos.intfb.h"
 #include "su3yom.intfb.h"
 #include "su4fpos.intfb.h"
 #include "sueqlimsat.intfb.h"
@@ -182,13 +179,6 @@ IF (.NOT.LELAM) THEN
     IF (LMODERR) CALL SUINIMODERR
   ENDIF
 
-!*       3.1  INITIALIZE CLIMATOLOGY FOR HORIZONTAL POST-PROCESSING
-!             -----------------------------------------------------
-
-  IF(LFPOS)THEN
-    CALL SU3FPOS
-  ENDIF
-
 !*       3.2   Update spectral array.
 !              ----------------------
 
@@ -240,12 +230,6 @@ ELSE
 
 !*       4.7   LAM INITIALIZATION
 !              ------------------
-
-!******** temporarly moved into elsac  **********
-!         IF (LFPOS) THEN
-!            CALL SU3FPOS
-!         ENDIF
-!***********************************************
 
   IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
      & NCONF == 501.OR.NCONF == 401.OR.&

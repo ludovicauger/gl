@@ -17,7 +17,7 @@ SUBROUTINE LARCINB( &
  & PURL0,PVRL0,PX,&
  & PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,&
  & PGFLSL,PGFLSPSL,PCSL,&
- & PSVDSL,PSVDSL2,PSVDAUXSL,PSPDSL,PSPDSL2,PYSL,&
+ & PSVDSL,PSVDSL2,PNHXSL,PSPDSL,PSPDSL2,PYSL,&
  & PVCRSSASL,&
  & PUSLP,PVSLP,PTSLP,PGFLSLP,&
  & PDBBC,PDPHI,PGWS,&
@@ -28,7 +28,7 @@ SUBROUTINE LARCINB( &
  & PLON,PLAT,PO,PQ,&
  & PDP,&
  & PUF,PVF,PTF,&
- & PGFLF,PCF,PSVDF,PSVDAUXF,PSPDF,PYF,&
+ & PGFLF,PCF,PSVDF,PNHXF,PSPDF,PYF,&
  & PVCRSSAF,&
  & PUFZ,PVFZ,&
  & PUPF,PVPF,PTPF,PGFLPF,&
@@ -131,8 +131,8 @@ SUBROUTINE LARCINB( &
 !          PSVDSL      - 3D quantity to interpolate at O in vert.div. eqn.
 !          PSVDSL2     - Second quantity to interpolate at O
 !                        (if NSVDLAG=3) in vert.div. equation.
-!          PSVDAUXSL   - 3D quantity to interpolate at O in auxiliary
-!                        vertical divergence equation (if NVDVAR==4).
+!          PNHXSL      - 3D quantity to interpolate at O in "X" equation
+!                        (if NVDVAR==4).
 !          PSPDSL      - 3D quantity to interpolate at O in pressure dep. eqn.
 !          PSPDSL2     - Second quantity to interpolate at O
 !                        (if NSPDLAG=3) in pressure dep. equation.
@@ -168,8 +168,8 @@ SUBROUTINE LARCINB( &
 !                          unified_treatment grid-point fields
 !          PCF         - Interpolated 3D quantity at O in the cont. eqn.
 !          PSVDF       - Interpolated 3D quantity at O in vert.div. eqn.
-!          PSVDAUXF    - Interpolated 3D quantity at O in auxiliary
-!                        vertical divergence equation (if NVDVAR=4).
+!          PNHXF       - Interpolated 3D quantity at O in "X" equation
+!                        (if NVDVAR=4).
 !          PSPDF       - Interpolated 3D quantity at O in pressure dep. eqn.
 !          PYF         - Interpolated 3D quantity at O in the Y-term.
 !          PVCRSSAF    - Interpolated "rs/a" at O.
@@ -406,7 +406,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLSPSL(KASLB1,KFLDN:KFLDX,YGFL%NDIM_SPL)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDAUXSL(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDSL2(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PYSL(KASLB1,KFLDN:KFLDX) 
@@ -432,7 +432,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLF(KPROMA,KFLEV,YGFL%NUMFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVDF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVDAUXF(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PYF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSAF(KPROMVC,KFLEV) 
@@ -763,14 +763,14 @@ IF (KWISA == 3) THEN
      & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PSVDSL,&
      & PSVDF,'LAITRE_GMV')
 
-    ! --- auxiliary variable requiring a "high order" interpolation,
+    ! --- "X" variable requiring a "high order" interpolation,
     !     present only if NVDVAR=4 (the SLHD interpolation is never
     !     applied to this quantity):
     IF (NVDVAR == 4) THEN
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
        & LLNOSLHD,LDSPLINEVD,LDQMVD,LDQMHVD,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PSVDAUXSL,&
-       & PSVDAUXF,'LAITRE_GMV')
+       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PNHXSL,&
+       & PNHXF,'LAITRE_GMV')
     ENDIF
 
     ! --- part of the RHS requiring a trilinear interpolation:

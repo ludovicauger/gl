@@ -30,6 +30,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      P. Le Moigne 10/2005, Phasage Arome
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -39,7 +40,7 @@ USE MODD_TYPE_DATE_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 
 USE MODI_READ_SURF
-USE MODI_READ_PREP_SURF_ATM_DATE_CONF
+USE MODI_READ_PRE_SURFA_DAT_CONF
 USE MODI_READ_PREP_SURF_ATM_CONF
 USE MODI_READ_PREP_FILE_DATE
 !
@@ -79,7 +80,7 @@ YFILETYPE = '      '
 !* look for a date in the namelist NAM_SURF_ATM
 !----------------------------------------------
 !
-CALL READ_PREP_SURF_ATM_DATE_CONF(HPROGRAM,KLUOUT,TPTIME)
+CALL READ_PRE_SURFA_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
 !
 !* If no date in the namelist, look for a file
 !  ---------------
@@ -89,7 +90,7 @@ IF (TPTIME%TDATE%YEAR==XUNDEF.OR.TPTIME%TDATE%MONTH==XUNDEF &
 !
   CALL READ_PREP_SURF_ATM_CONF(HPROGRAM,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,KLUOUT)
 !
-  IF (LEN_TRIM(YFILE)/=0) &
+  IF (LEN_TRIM(YFILETYPE)/=0) &
   CALL READ_PREP_FILE_DATE(HPROGRAM,YFILE,YFILETYPE,TPTIME,KLUOUT)
 END IF
 !

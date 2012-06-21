@@ -2,12 +2,12 @@ SUBROUTINE GPTF2PC(&
  ! --- INPUT ---------------------------------------------------------
  & KST,KEN,&
  & PUT9  ,PVT9   ,PTT9  ,PSPDT9  ,PSVDT9  ,&
- & PSPT9 ,PD3YT9 ,&
+ & PSPT9 ,PNHXT9 ,&
  & PUT0  ,PVT0   ,PTT0  ,PSPDT0  ,PSVDT0  ,&
- & PSPT0 ,PD3YT0    ,&
+ & PSPT0 ,PNHXT0    ,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & PCUT9 ,PCVT9  ,PCTT9 ,PCSPDT9 ,PCSVDT9 ,&
- & PCSPT9,PCD3YT9,&
+ & PCSPT9,PCNHXT9,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
@@ -29,13 +29,13 @@ SUBROUTINE GPTF2PC(&
 !         KST          : start of work
 !         KEN          : depth of work
 !         P(U,V,T,SPD,SVD,SP)T9  : pre-filtered quantities at time t-dt
-!         PD3YT9                 : pre-filtered Xterm at time t-dt
+!         PNHXT9                 : pre-filtered Xterm at time t-dt
 !         P(U,V,T,SPD,SVD,SP)T0  : quantities at time t
 !         PCD3YT0                : Xterm at time t
 
 !        INPUT/OUTPUT:
 !         PC(U,V,T,SPD,SVD,SP)T9 : quantities at time t-dt
-!         PCD3YT9                : Xterm at time t-dt
+!         PCNHXT9                : Xterm at time t-dt
 
 !        INPUT-TEST:
 !         CDLOCK       : contains the name of the current subroutine;
@@ -76,7 +76,7 @@ USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA 
 USE YOMDYN   , ONLY : REPS2    ,NCURRENT_ITER  
-USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS
+USE YOMDYNA  , ONLY : NVDVAR  
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMGMV
@@ -93,21 +93,21 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PTT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPDT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSVDT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPT0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN) :: PD3YT0(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PNHXT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PUT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSVDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PSPT9(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN) :: PD3YT9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN) :: PNHXT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCUT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCSPDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCSVDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCSPT9(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT):: PCD3YT9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT):: PCNHXT9(NPROMA,NFLEVG) 
 CHARACTER(LEN=7)  ,INTENT(IN) :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -159,10 +159,10 @@ IF (.NOT.LTWOTL.AND.NCURRENT_ITER==0) THEN
       ENDDO
     ENDIF
 
-    IF(NVDVAR==4.AND.ND4SYS==5)THEN
+    IF(NVDVAR==4)THEN
       DO JL=1,NFLEVG
         DO JK=KST,KEN
-          PCD3YT9(JK,JL)=PD3YT0(JK,JL)
+          PCNHXT9(JK,JL)=PNHXT0(JK,JL)
         ENDDO
       ENDDO
     ENDIF
@@ -190,10 +190,10 @@ IF (.NOT.LTWOTL.AND.NCURRENT_ITER==0) THEN
       ENDDO
     ENDIF
 
-    IF(NVDVAR==4.AND.ND4SYS==5)THEN
+    IF(NVDVAR==4)THEN
       DO JL=1,NFLEVG
         DO JK=KST,KEN
-          PCD3YT9(JK,JL)=PD3YT9(JK,JL)+REPS2*PD3YT0(JK,JL)
+          PCNHXT9(JK,JL)=PNHXT9(JK,JL)+REPS2*PNHXT0(JK,JL)
         ENDDO
       ENDDO
     ENDIF

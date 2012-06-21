@@ -1,11 +1,11 @@
 !     ######spl
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA,                                 &
+    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                        &
                     PTG, PWG, PWGI,                                    &
                     PEXNS, PEXNA, PTA, PVMOD, PQA,                     &
                     PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0_O_Z0H,            &
                     PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
                     PDIRCOSZW, PDELTA, PRA,                            &
-                    PCH, PCD, PCDN, PRI, PHUG, PHUGI, PHV, PHU         )
+                    PCH, PCD, PCDN, PRI, PHUG, PHUGI, PHV, PHU, PCPS   )
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -59,12 +59,13 @@
 !!      (V.Masson)   05/10/98 clear routine
 !!      (A.Boone)    11/26/98 Option for PDELTA: forested vs default surface
 !!      (V.Masson)   01/03/03 Puts PDELTA in another routine
+!!      (P.LeMoigne) 28/07/05 dependance on qs for cp
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,     ONLY : XPI
+USE MODD_CSTS,     ONLY : XPI, XCPD, XCPV
 USE MODD_ISBA_PAR, ONLY : XWGMIN
 !
 USE MODI_SURFACE_RI
@@ -86,6 +87,9 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
+CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! option for specific heat Cp:
+!                                               ! 'DRY' = dry Cp
+!                                               ! 'HUM' = Cp as a function of qs
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PTG, PWG, PWGI, PEXNS
 !                                     PTG     = surface temperature
@@ -129,7 +133,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW
 ! Cosinus of the angle between the normal to the surface and the vertical
 REAL, DIMENSION(:), INTENT(INOUT) :: PRA
 !                                      aerodynamic surface resistance
-!
+REAL, DIMENSION(:), INTENT(INOUT) :: PCPS
+!                                      specific heat at surface
 !
 REAL, DIMENSION(:), INTENT(OUT)  :: PCH, PCD, PCDN, PRI
 !                                     PCH = drag coefficient for heat
@@ -261,7 +266,18 @@ PHU(:) = ZQS(:)/ZQSAT(:)
 !
 !-------------------------------------------------------------------------------
 !
-!*       5.     COMPUTATION OF RESISTANCE AND DRAG COEFFICIENT
+!*       5.     SPECIFIC HEAT OF THE SURFACE
+!               ----------------------------
+!
+IF (HCPSURF=='DRY') THEN
+   PCPS(:) = XCPD
+ELSE
+   PCPS(:) = XCPD + ( XCPV - XCPD ) * ZQS(:)
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!*       6.     COMPUTATION OF RESISTANCE AND DRAG COEFFICIENT
 !               ----------------------------------------------
 !
 CALL SURFACE_RI(PTG, ZQS, PEXNS, PEXNA, PTA, PQA,                    &
@@ -269,7 +285,7 @@ CALL SURFACE_RI(PTG, ZQS, PEXNS, PEXNA, PTA, PQA,                    &
 !
 !-------------------------------------------------------------------------------
 !
-!*       6.     SURFACE AERODYNAMIC RESISTANCE FOR HEAT TRANSFERS
+!*       7.     SURFACE AERODYNAMIC RESISTANCE FOR HEAT TRANSFERS
 !               -------------------------------------------------
 !
 ZZ0H = PZ0 / PZ0_O_Z0H
@@ -281,7 +297,7 @@ PRA(:) = 1./ZAC(:)
 !
 !-------------------------------------------------------------------------------
 !
-!*       7.     DRAG COEFFICIENT FOR HEAT TRANSFERS
+!*       8.     DRAG COEFFICIENT FOR HEAT TRANSFERS
 !               -----------------------------------
 !
 !
@@ -289,7 +305,7 @@ PCH(:) = 1. / ( PRA(:)*PVMOD(:) )
 !
 !-------------------------------------------------------------------------------
 !
-!*       8.     DRAG COEFFICIENT FOR MOMENTUM TRANSFERS
+!*       9.     DRAG COEFFICIENT FOR MOMENTUM TRANSFERS
 !               ---------------------------------------
 !
 !
@@ -298,7 +314,7 @@ CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, ZZ0H, PCD, PCDN)
 !-------------------------------------------------------------------------------
 !
 !
-!*        9.     HALSTEAD COEFFICIENT (WITH THE NEW VALUES OF PRA)
+!*       10.     HALSTEAD COEFFICIENT (WITH THE NEW VALUES OF PRA)
 !               ----------------------------------------------------------
 !
 !

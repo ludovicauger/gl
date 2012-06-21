@@ -15,10 +15,11 @@ INTERFACE
                      PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,           &
                      PVEGTYPE,                                      &
                      PCE_NITRO, PCF_NITRO, PCNA_NITRO,              &
-                     PBSLAI_NITRO, PGMES, PLAT, PTG,                &
+                     PBSLAI_NITRO, PGMES, PLAT, PTG, PTIME,         &
                      PBIOMASSTR2_LAST, PRESPBSTR, PRESPBSTR2,       &
                      PBIOMASS_LAST, PBIOMASSTR_LAST                 )
 !
+REAL,                 INTENT(IN)    :: PTIME   ! current time since midnight
 REAL,   DIMENSION(:), INTENT(IN)    :: PRHOA   ! air density
 REAL,                 INTENT(IN)    :: PTSTEP  ! time step
 REAL,   DIMENSION(:), INTENT(IN)    :: PTSUN   ! solar time since midnight (s)

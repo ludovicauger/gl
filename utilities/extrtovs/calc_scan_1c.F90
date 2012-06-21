@@ -119,10 +119,10 @@
   WHERE (nobs(:) /= 0)
     vmean_dep(:) = vmean_dep(:)/nobs(:)
     vstd_dep(:) = vstd_dep(:)/nobs(:) - vmean_dep(:)**2
-    vstd_dep(:) = SQRT(MAX(0.0_LONG,vstd_dep(:)))
+    vstd_dep(:) = SQRT(MAX(REAL(0.,KIND=LONG),vstd_dep(:)))
     vmean_abs(:) = vmean_abs(:)/nobs(:)
     vstd_abs(:) = vstd_abs(:)/nobs(:) - vmean_abs(:)**2
-    vstd_abs(:) = SQRT(MAX(0.0_LONG,vstd_abs(:)))
+    vstd_abs(:) = SQRT(MAX(REAL(0.,KIND=LONG),vstd_abs(:)))
   END WHERE
 
 ! Perform smoothing on banded corrections.
@@ -163,12 +163,12 @@
     WHERE (nscanch(j,1:KSCAN) /= 0)
       vmnsc(j,1:KSCAN) = vmnsc(j,1:KSCAN)/nscanch(j,1:KSCAN)
       vstdsc(j,1:KSCAN) = vstdsc(j,1:KSCAN)/nscanch(j,1:KSCAN) - vmnsc(j,1:KSCAN)**2
-!     vstdsc(j,1:KSCAN) = SQRT(MAX(0.0_LONG,vstdsc(j,1:KSCAN)))
+!     vstdsc(j,1:KSCAN) = SQRT(MAX(REAL(0.,KIND=LONG),vstdsc(j,1:KSCAN)))
     END WHERE
     WHERE (nscanchbt(j,1:KSCAN,:) /= 0)
       vmnscbt(j,1:KSCAN,:) = vmnscbt(j,1:KSCAN,:)/nscanchbt(j,1:KSCAN,:)
       vstdscbt(j,1:KSCAN,:) = vstdscbt(j,1:KSCAN,:)/nscanchbt(j,1:KSCAN,:) - vmnscbt(j,1:KSCAN,:)**2
-      vstdscbt(j,1:KSCAN,:) = SQRT(MAX(0.0_LONG,vstdscbt(j,1:KSCAN,:)))
+      vstdscbt(j,1:KSCAN,:) = SQRT(MAX(REAL(0.,KIND=LONG),vstdscbt(j,1:KSCAN,:)))
     END WHERE
 
     IF (MOD(KSCAN,2) == 0 ) THEN

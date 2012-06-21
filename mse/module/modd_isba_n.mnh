@@ -92,14 +92,17 @@ TYPE ISBA_t
   CHARACTER(LEN=3)               :: CRESPSL  ! Soil respiration
 !                                          ! 'DEF' = Default: Norman (1992)
 !                                          ! 'PRM' = New Parameterization
+!                                           
+  CHARACTER(LEN=3)               :: CCPSURF! specific heat at surface
+!                                          ! 'DRY' = default value (dry Cp)
+!                                          ! 'HUM' = Cp as a fct of specific humidity
 !
 !-------------------------------------------------------------------------------
 !
 ! type of initialization of vegetation: from cover types (ecoclimap) or parameters prescribed
 !
-  LOGICAL                        :: LPRESCRIBED_VEG ! T: LAI, veg, z0, z0/z0h, albedo, 
-!                                                 ! and emissivity are prescribed
-!                                                 ! F: they are computed from ecoclimap
+  LOGICAL                        :: LECOCLIMAP ! T: parameters computed from ecoclimap
+!                                              ! F: they are read in the file
 !
 !-------------------------------------------------------------------------------
 !
@@ -414,7 +417,8 @@ CHARACTER(LEN=3), POINTER :: CSOILFRZ=>NULL()
 CHARACTER(LEN=4), POINTER :: CDIFSFCOND=>NULL()
 CHARACTER(LEN=3), POINTER :: CSNOWRES=>NULL()
 CHARACTER(LEN=3), POINTER :: CRESPSL=>NULL()
-LOGICAL, POINTER :: LPRESCRIBED_VEG=>NULL()
+CHARACTER(LEN=3), POINTER :: CCPSURF=>NULL()
+LOGICAL, POINTER :: LECOCLIMAP=>NULL()
 INTEGER, POINTER, DIMENSION(:)   :: NSIZE_NATURE_P=>NULL()
 INTEGER, POINTER, DIMENSION(:,:) :: NR_NATURE_P=>NULL()
 REAL, POINTER, DIMENSION(:,:)    :: XPATCH=>NULL()
@@ -680,7 +684,8 @@ CSOILFRZ=>ISBA_MODEL(KTO)%CSOILFRZ
 CDIFSFCOND=>ISBA_MODEL(KTO)%CDIFSFCOND
 CSNOWRES=>ISBA_MODEL(KTO)%CSNOWRES
 CRESPSL=>ISBA_MODEL(KTO)%CRESPSL
-LPRESCRIBED_VEG=>ISBA_MODEL(KTO)%LPRESCRIBED_VEG
+CCPSURF=>ISBA_MODEL(KTO)%CCPSURF
+LECOCLIMAP=>ISBA_MODEL(KTO)%LECOCLIMAP
 NSIZE_NATURE_P=>ISBA_MODEL(KTO)%NSIZE_NATURE_P
 NR_NATURE_P=>ISBA_MODEL(KTO)%NR_NATURE_P
 XPATCH=>ISBA_MODEL(KTO)%XPATCH

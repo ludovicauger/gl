@@ -3,7 +3,6 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
  & PDLAT,PDLO,PDLO1,PDLO2,PDLO3,&
  & PWXX)  
 
-#ifdef DOC
 !**** *SUHOW2* - Compute the weights of nearest points.
 !****
 !****            No land/sea/ice mask is involved here.
@@ -50,8 +49,8 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 !                  (DM-global, but only elements KDGSA+KFRSTLOFF to
 !                  KDGEN+KFRSTLOFF are provided here).
 !      KBINL     : Options for choice of interpolations:
-!                  = 0 ==> 12 points interpolation
-!                  = 1 ==> bilinear interpolation
+!                  = 12 ==> 12 points interpolation
+!                  =  4 ==> bilinear interpolation
 !                  (DM-global).
 !      KLEN      : Length of output vector, to which data are interpolated.
 !                  (DM-local). 
@@ -59,14 +58,13 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 !                  (DM-local).
 !      PDLAT     : Meridian linear weight.
 !                  (DM-local).
-!      PDLO      : Zonal linear weight for the latitude of the point numbered 5.
+!      PDLO      : Zonal linear weight for the latitude of point 5.
 !                  (DM-local).
-!      PDLO1     : Zonal linear weight for the latitude of the point numbered 1.
+!      PDLO1     : Zonal linear weight for the latitude of point 1.
 !                  (DM-local).
-!      PDLO2     : Zonal linear weight for the latitude of the point numbered 3.
+!      PDLO2     : Zonal linear weight for the latitude of point 3.
 !                  (DM-local).
-!      PDLO3     : Zonal linear weight for the latitude of the point numbered 
-!                  11.
+!      PDLO3     : Zonal linear weight for the latitude of point 11.
 !                  (DM-local).
 
 !     OUTPUT:
@@ -105,7 +103,6 @@ SUBROUTINE SUHOW2(KDGSA,KDGEN,KFRSTLOFF,PLATIN,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !--------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -125,7 +122,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO1(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO2(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO3(KLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,1:12) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL) 
 INTEGER(KIND=JPIM) :: ILA1G, ILA2G, ILA3G, ILAG, JLEN
 
 REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, ZDLO1,&
@@ -141,7 +138,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           -----------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHOW2',0,ZHOOK_HANDLE)
-IF (KBINL == 1) THEN
+IF (KBINL == 4) THEN
 
   DO JLEN = 1,KLEN
 
@@ -168,7 +165,7 @@ ENDIF
 !*       2. WEIGHTS FOR 12 POINTS INTERPOLATION. 
 !           ------------------------------------
 
-IF (KBINL == 0) THEN
+IF (KBINL == 12) THEN
 
   DO JLEN = 1,KLEN
 

@@ -36,10 +36,10 @@ SAVE
 ! CFNIGG : pfn for initial grid point data file
 ! CFNGSH : pfn for initial point of the minimization spectral data file
 ! CFNGGG : pfn for initial point of the minimization grid point data file
-! CFNDDH : pfn des fichiers produits par les diagnostics DDH
+! CFNDDH : pfn for files produced by the DDH diagnostics.
 ! CFNHWF : pfn for history witness file
 ! CFNBS  : pfn for bias spectral data file (dig. filtered guess - guess)
-! CFANS  : pfn des fichiers contenant seulement l'ssimilation des champs de surface
+! CFANS  : pfn for files containing only surface fields assimilation.
 ! CFNBGV : pfn for random background vector file
 ! CFNCGL : pfn for (scaled) eigenvector of the Hessian (CGL algorithm)
 ! CFNSKFY: pfn for 'y' vector of the simplified Kalman filter
@@ -48,8 +48,16 @@ SAVE
 ! CFNANI : pfn for analysis low resolution (incremental) SH
 ! CFNFGIG: pfn for background low resolution (incremental) GP
 ! CFNANIG: pfn for analysis low resolution (incremental) GP
-! CFNTC  : pfn for radiation coefficients file for simplified radiation
-!          scheme
+! CFNTC  : pfn for radiation coefficients file for simplified radiation scheme
+! CFNTRAJHRGRID: pfn for files containing the high resolution trajectory:
+!                GRIB grid-point fields.
+! CFNTRAJHRSPEC: pfn for files containing the high resolution trajectory:
+!                GRIB upper air spectral fields.
+! CFNTRAJHRSURF: pfn for files containing the high resolution trajectory:
+!                GRIB surface fields.
+! CFNTRAJHR    : pfn for files containing the high resolution trajectory:
+!                ARPEGE files.
+
 ! CNMCA  : name of standard frame of *FA*
 ! LINC   : incremental switch for files (true : hour, false : time step)
 ! LTIMEP0: switch for time written out on FA files : .t. => like a forecast.
@@ -102,6 +110,10 @@ CHARACTER :: CFNANIG*16
 CHARACTER :: CFNSKFY*16
 CHARACTER :: CFNSKFZ*16
 CHARACTER :: CFNTC*16
+CHARACTER :: CFNTRAJHRGRID*17
+CHARACTER :: CFNTRAJHRSPEC*17
+CHARACTER :: CFNTRAJHRSURF*20
+CHARACTER :: CFNTRAJHR*16
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAGDIO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NADCIO(:,:)

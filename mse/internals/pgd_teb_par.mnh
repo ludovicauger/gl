@@ -1,0 +1,329 @@
+!     ######spl
+      SUBROUTINE PGD_TEB_PAR(HPROGRAM,KROOF_LAYER,KROAD_LAYER,KWALL_LAYER)
+!     ##############################################################
+!
+!!**** *PGD_TEB_PAR* monitor for averaging and interpolations of cover fractions
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!   
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    10/12/97
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_TEB_GRID_n, ONLY : NDIM
+USE MODD_TEB_n,      ONLY : LECOCLIMAP
+USE MODD_DATA_TEB_n, ONLY : XDATA_Z0_TOWN, XDATA_BLD, XDATA_ALB_ROOF,       &
+                            XDATA_EMIS_ROOF, XDATA_HC_ROOF, XDATA_TC_ROOF,  &
+                            XDATA_D_ROOF, XDATA_ALB_ROAD, XDATA_EMIS_ROAD,  &
+                            XDATA_HC_ROAD, XDATA_TC_ROAD, XDATA_D_ROAD,     &
+                            XDATA_ALB_WALL, XDATA_EMIS_WALL, XDATA_HC_WALL, &
+                            XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,  &
+                            XDATA_WALL_O_HOR,                               &
+                            XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,              &
+                            XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY 
+!
+USE MODI_GET_LUOUT
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+!
+USE MODE_POS_SURF
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+INTEGER,             INTENT(INOUT) :: KROOF_LAYER  ! number of roof layers
+INTEGER,             INTENT(INOUT) :: KROAD_LAYER  ! number of road layers
+INTEGER,             INTENT(INOUT) :: KWALL_LAYER  ! number of wall layers
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER               :: ILUOUT    ! output listing logical unit
+INTEGER               :: ILUNAM    ! namelist file  logical unit
+LOGICAL               :: GFOUND    ! true if namelist is found
+!
+INTEGER               :: JLAYER    ! loop counter on layers
+!
+!*    0.3    Declaration of namelists
+!            ------------------------
+!
+INTEGER            :: NROOF_LAYER
+INTEGER            :: NROAD_LAYER
+INTEGER            :: NWALL_LAYER
+INTEGER, PARAMETER :: NROOF_MAX  = 9
+INTEGER, PARAMETER :: NROAD_MAX  = 9
+INTEGER, PARAMETER :: NWALL_MAX  = 9
+!
+
+!
+! Geometric Parameters:
+!
+REAL                          :: XUNIF_BLD          ! fraction of buildings            (-)
+REAL                          :: XUNIF_BLD_HEIGHT   ! buildings height 'h'             (m)
+REAL                          :: XUNIF_WALL_O_HOR   ! wall surf. / hor. surf.          (-)
+REAL                          :: XUNIF_Z0_TOWN      ! roughness length for momentum    (m)
+!
+! Roof parameters
+!
+REAL                       :: XUNIF_ALB_ROOF     ! roof albedo                      (-)
+REAL                       :: XUNIF_EMIS_ROOF    ! roof emissivity                  (-)
+REAL, DIMENSION(NROOF_MAX) :: XUNIF_HC_ROOF      ! roof layers heat capacity        (J/K/m3)
+REAL, DIMENSION(NROOF_MAX) :: XUNIF_TC_ROOF      ! roof layers thermal conductivity (W/K/m)
+REAL, DIMENSION(NROOF_MAX) :: XUNIF_D_ROOF       ! depth of roof layers             (m)
+!
+!
+! Road parameters
+!
+REAL                       :: XUNIF_ALB_ROAD     ! road albedo                      (-)
+REAL                       :: XUNIF_EMIS_ROAD    ! road emissivity                  (-)
+REAL, DIMENSION(NROAD_MAX) :: XUNIF_HC_ROAD      ! road layers heat capacity        (J/K/m3)
+REAL, DIMENSION(NROAD_MAX) :: XUNIF_TC_ROAD      ! road layers thermal conductivity (W/K/m)
+REAL, DIMENSION(NROAD_MAX) :: XUNIF_D_ROAD       ! depth of road layers             (m)
+!
+! Wall parameters
+!
+REAL                       :: XUNIF_ALB_WALL     ! wall albedo                      (-)
+REAL                       :: XUNIF_EMIS_WALL    ! wall emissivity                  (-)
+REAL, DIMENSION(NWALL_MAX) :: XUNIF_HC_WALL      ! wall layers heat capacity        (J/K/m3)
+REAL, DIMENSION(NWALL_MAX) :: XUNIF_TC_WALL      ! wall layers thermal conductivity (W/K/m)
+REAL, DIMENSION(NWALL_MAX) :: XUNIF_D_WALL       ! depth of wall layers             (m)
+!
+! anthropogenic fluxes
+!
+REAL                       :: XUNIF_H_TRAFFIC    ! anthropogenic sensible
+!                                                ! heat fluxes due to traffic       (W/m2)
+REAL                       :: XUNIF_LE_TRAFFIC   ! anthropogenic latent
+!                                                ! heat fluxes due to traffic       (W/m2)
+REAL                       :: XUNIF_H_INDUSTRY   ! anthropogenic sensible                   
+!                                                ! heat fluxes due to factories     (W/m2)
+REAL                       :: XUNIF_LE_INDUSTRY  ! anthropogenic latent
+!                                                ! heat fluxes due to factories     (W/m2)
+!
+NAMELIST/NAM_DATA_TEB/      NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,          &
+                            XUNIF_ALB_ROOF,                                 &
+                            XUNIF_EMIS_ROOF, XUNIF_HC_ROOF, XUNIF_TC_ROOF,  &
+                            XUNIF_D_ROOF, XUNIF_ALB_ROAD, XUNIF_EMIS_ROAD,  &
+                            XUNIF_HC_ROAD, XUNIF_TC_ROAD, XUNIF_D_ROAD,     &
+                            XUNIF_ALB_WALL, XUNIF_EMIS_WALL, XUNIF_HC_WALL, &
+                            XUNIF_TC_WALL, XUNIF_D_WALL,                    &
+                            XUNIF_Z0_TOWN, XUNIF_BLD, XUNIF_BLD_HEIGHT,     &
+                            XUNIF_WALL_O_HOR,                               &
+                            XUNIF_H_TRAFFIC, XUNIF_LE_TRAFFIC,              &
+                            XUNIF_H_INDUSTRY, XUNIF_LE_INDUSTRY 
+!
+!-------------------------------------------------------------------------------
+!
+!*    1.      Initializations
+!             ---------------
+!
+XUNIF_Z0_TOWN     = XUNDEF
+XUNIF_BLD         = XUNDEF
+XUNIF_ALB_ROOF    = XUNDEF
+XUNIF_EMIS_ROOF   = XUNDEF
+XUNIF_HC_ROOF     = XUNDEF
+XUNIF_TC_ROOF     = XUNDEF
+XUNIF_D_ROOF      = XUNDEF
+XUNIF_ALB_ROAD    = XUNDEF
+XUNIF_EMIS_ROAD   = XUNDEF
+XUNIF_HC_ROAD     = XUNDEF
+XUNIF_TC_ROAD     = XUNDEF
+XUNIF_D_ROAD      = XUNDEF
+XUNIF_ALB_WALL    = XUNDEF
+XUNIF_EMIS_WALL   = XUNDEF
+XUNIF_HC_WALL     = XUNDEF
+XUNIF_TC_WALL     = XUNDEF
+XUNIF_D_WALL      = XUNDEF
+XUNIF_BLD_HEIGHT  = XUNDEF
+XUNIF_WALL_O_HOR  = XUNDEF
+XUNIF_H_TRAFFIC   = XUNDEF
+XUNIF_LE_TRAFFIC  = XUNDEF
+XUNIF_H_INDUSTRY  = XUNDEF
+XUNIF_LE_INDUSTRY = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.      Input file for cover types
+!             --------------------------
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
+!
+CALL POSNAM(ILUNAM,'NAM_DATA_TEB',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_TEB)
+!
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+!-------------------------------------------------------------------------------
+KROOF_LAYER = NROOF_LAYER
+KROAD_LAYER = NROAD_LAYER
+KWALL_LAYER = NWALL_LAYER
+!-------------------------------------------------------------------------------
+ALLOCATE(XDATA_Z0_TOWN     (NDIM))
+ALLOCATE(XDATA_ALB_ROOF    (NDIM))
+ALLOCATE(XDATA_EMIS_ROOF   (NDIM))
+ALLOCATE(XDATA_ALB_ROAD    (NDIM))
+ALLOCATE(XDATA_EMIS_ROAD   (NDIM))
+ALLOCATE(XDATA_ALB_WALL    (NDIM))
+ALLOCATE(XDATA_EMIS_WALL   (NDIM))
+ALLOCATE(XDATA_BLD         (NDIM))
+ALLOCATE(XDATA_BLD_HEIGHT  (NDIM))
+ALLOCATE(XDATA_WALL_O_HOR  (NDIM))
+ALLOCATE(XDATA_H_TRAFFIC   (NDIM))
+ALLOCATE(XDATA_LE_TRAFFIC  (NDIM))
+ALLOCATE(XDATA_H_INDUSTRY  (NDIM))
+ALLOCATE(XDATA_LE_INDUSTRY (NDIM))
+!
+ALLOCATE(XDATA_HC_ROOF     (NDIM,NROOF_LAYER))
+ALLOCATE(XDATA_TC_ROOF     (NDIM,NROOF_LAYER))
+ALLOCATE(XDATA_D_ROOF      (NDIM,NROOF_LAYER))
+ALLOCATE(XDATA_HC_ROAD     (NDIM,NROAD_LAYER))
+ALLOCATE(XDATA_TC_ROAD     (NDIM,NROAD_LAYER))
+ALLOCATE(XDATA_D_ROAD      (NDIM,NROAD_LAYER))
+ALLOCATE(XDATA_HC_WALL     (NDIM,NWALL_LAYER))
+ALLOCATE(XDATA_TC_WALL     (NDIM,NWALL_LAYER))
+ALLOCATE(XDATA_D_WALL      (NDIM,NWALL_LAYER))
+
+!-------------------------------------------------------------------------------
+IF (NROOF_MAX < NROOF_LAYER) THEN
+  WRITE(ILUOUT,*) '---------------------------------------------'
+  WRITE(ILUOUT,*) 'Please update pgd_teb_par.f90 routine :      '
+  WRITE(ILUOUT,*) 'The maximum number of ROOF LAYER             '
+  WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
+  WRITE(ILUOUT,*) 'must be increased to : ', NROOF_LAYER
+  WRITE(ILUOUT,*) '---------------------------------------------'
+  STOP
+END IF
+!-------------------------------------------------------------------------------
+IF (NROAD_MAX < NROAD_LAYER) THEN
+  WRITE(ILUOUT,*) '---------------------------------------------'
+  WRITE(ILUOUT,*) 'Please update pgd_teb_par.f90 routine :      '
+  WRITE(ILUOUT,*) 'The maximum number of ROAD LAYER             '
+  WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
+  WRITE(ILUOUT,*) 'must be increased to : ', NROAD_LAYER
+  WRITE(ILUOUT,*) '---------------------------------------------'
+  STOP
+END IF
+!-------------------------------------------------------------------------------
+IF (NWALL_MAX < NWALL_LAYER) THEN
+  WRITE(ILUOUT,*) '---------------------------------------------'
+  WRITE(ILUOUT,*) 'Please update pgd_teb_par.f90 routine :      '
+  WRITE(ILUOUT,*) 'The maximum number of WALL LAYER             '
+  WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
+  WRITE(ILUOUT,*) 'must be increased to : ', NWALL_LAYER
+  WRITE(ILUOUT,*) '---------------------------------------------'
+  STOP
+END IF
+!-------------------------------------------------------------------------------
+!
+!*    3.      Uniform fields are prescribed
+!             -----------------------------
+!
+CALL DATA_TEB('Z0_TOWN    ',XUNIF_Z0_TOWN,XDATA_Z0_TOWN)
+CALL DATA_TEB('BLD        ',XUNIF_BLD,XDATA_BLD)
+CALL DATA_TEB('ALB_ROOF   ',XUNIF_ALB_ROOF,XDATA_ALB_ROOF)
+CALL DATA_TEB('EMIS_ROOF  ',XUNIF_EMIS_ROOF,XDATA_EMIS_ROOF)
+DO JLAYER=1,NROOF_LAYER
+  CALL DATA_TEB('HC_ROOF    ',XUNIF_HC_ROOF(JLAYER),XDATA_HC_ROOF(:,JLAYER))
+END DO
+DO JLAYER=1,NROOF_LAYER
+  CALL DATA_TEB('TC_ROOF    ',XUNIF_TC_ROOF(JLAYER),XDATA_TC_ROOF(:,JLAYER))
+END DO
+DO JLAYER=1,NROOF_LAYER
+  CALL DATA_TEB('D_ROOF     ',XUNIF_D_ROOF(JLAYER),XDATA_D_ROOF(:,JLAYER))
+END DO
+CALL DATA_TEB('ALB_ROAD   ',XUNIF_ALB_ROAD,XDATA_ALB_ROAD)
+CALL DATA_TEB('EMIS_ROAD  ',XUNIF_EMIS_ROAD,XDATA_EMIS_ROAD)
+DO JLAYER=1,NROAD_LAYER
+  CALL DATA_TEB('HC_ROAD    ',XUNIF_HC_ROAD(JLAYER),XDATA_HC_ROAD(:,JLAYER))
+END DO
+DO JLAYER=1,NROAD_LAYER
+  CALL DATA_TEB('TC_ROAD    ',XUNIF_TC_ROAD(JLAYER),XDATA_TC_ROAD(:,JLAYER))
+END DO
+DO JLAYER=1,NROAD_LAYER
+  CALL DATA_TEB('D_ROAD     ',XUNIF_D_ROAD(JLAYER),XDATA_D_ROAD(:,JLAYER))
+END DO
+CALL DATA_TEB('ALB_WALL   ',XUNIF_ALB_WALL,XDATA_ALB_WALL)
+CALL DATA_TEB('EMIS_WALL  ',XUNIF_EMIS_WALL,XDATA_EMIS_WALL)
+DO JLAYER=1,NWALL_LAYER
+  CALL DATA_TEB('HC_WALL    ',XUNIF_HC_WALL(JLAYER),XDATA_HC_WALL(:,JLAYER))
+END DO
+DO JLAYER=1,NWALL_LAYER
+  CALL DATA_TEB('TC_WALL    ',XUNIF_TC_WALL(JLAYER),XDATA_TC_WALL(:,JLAYER))
+END DO
+DO JLAYER=1,NWALL_LAYER
+  CALL DATA_TEB('D_WALL     ',XUNIF_D_WALL(JLAYER),XDATA_D_WALL(:,JLAYER))
+END DO
+CALL DATA_TEB('BLD_HEIGHT ',XUNIF_BLD_HEIGHT,XDATA_BLD_HEIGHT)
+CALL DATA_TEB('WALL_O_HOR ',XUNIF_WALL_O_HOR,XDATA_WALL_O_HOR)
+CALL DATA_TEB('H_TRAFFIC  ',XUNIF_H_TRAFFIC ,XDATA_H_TRAFFIC )
+CALL DATA_TEB('LE_TRAFFIC ',XUNIF_LE_TRAFFIC ,XDATA_LE_TRAFFIC )
+CALL DATA_TEB('H_INDUSTRY ',XUNIF_H_INDUSTRY,XDATA_H_INDUSTRY)
+CALL DATA_TEB('LE_INDUSTRY',XUNIF_LE_INDUSTRY,XDATA_LE_INDUSTRY)
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+CONTAINS
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+SUBROUTINE DATA_TEB(HFIELD,PUNIF,PFIELD)
+
+CHARACTER(LEN=11),    INTENT(IN)  :: HFIELD
+REAL,                 INTENT(IN)  :: PUNIF
+REAL, DIMENSION(:),   INTENT(OUT) :: PFIELD
+
+IF (PUNIF==XUNDEF) THEN
+!
+!*    1.      No data
+!             -------
+!
+  WRITE(ILUOUT,*) ' '
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) '* Error in TEB data field preparation                     *'
+  WRITE(ILUOUT,*) '* There is no prescribed data for XUNIF_',HFIELD,'       *'
+  WRITE(ILUOUT,*) '***********************************************************'
+  WRITE(ILUOUT,*) ' '
+  STOP
+!
+!
+!*     2.     Use of the presribed field
+!             --------------------------
+!
+ELSE
+  PFIELD(:)  = PUNIF
+END IF
+!
+END SUBROUTINE DATA_TEB
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PGD_TEB_PAR

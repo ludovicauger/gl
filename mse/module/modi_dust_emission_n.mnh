@@ -1,0 +1,16 @@
+!     ######spl
+     MODULE MODI_DUST_EMISSION_n
+!!   ########################
+!!
+INTERFACE
+!!
+SUBROUTINE DUST_EMISSION_n(PFLUX, PRHODREF)
+IMPLICIT NONE
+REAL,       DIMENSION(:,:),  INTENT(INOUT) :: PFLUX     !in: kg/m2/s, out: moment/kg_{air}/s * (kg/mol)_dust (strange unit!!)
+REAL,       DIMENSION(:),    INTENT(IN)    :: PRHODREF  ![kg/m3] density of air
+
+END SUBROUTINE DUST_EMISSION_n
+!!
+END INTERFACE
+!!
+END MODULE MODI_DUST_EMISSION_n

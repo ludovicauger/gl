@@ -10,7 +10,7 @@ INTERFACE
                      PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
-                     PTA, PQA, PRHOA,                                         &
+                     PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
                      PVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
                      PBLD,                                                    &
@@ -46,6 +46,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF     ! roof surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD     ! road surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL     ! wall surface temperature
+
+REAL, DIMENSION(:), INTENT(IN)    :: PEXNS        ! surface exner function
+REAL, DIMENSION(:), INTENT(IN)    :: PEXNA        ! exner function
 
 REAL, DIMENSION(:), INTENT(IN)    :: PTA          ! temperature at roof level
 REAL, DIMENSION(:), INTENT(IN)    :: PQA          ! specific humidity

@@ -47,13 +47,16 @@
 !               ------------
 !
 !
-USE MODD_CSTS,          ONLY : XP00, XCPD, XRD, XRV, XRHOLW, XDAY, XPI, XLVTT, XMD, XAVOGADRO
+USE MODD_CSTS,          ONLY : XP00, XCPD, XRD, XRV, XRHOLW, XDAY, XPI, XLVTT, XMD, XAVOGADRO, XSTEFAN
 
 USE MODD_PARAMETERS,   ONLY : JPVEXT, XUNDEF
 
 USE MODD_CONF,         ONLY : LCARTESIAN, CPROGRAM
 
 USE MODD_ARO_INI_SURF, ONLY : NIBARO,NJBARO,NIEARO,NJEARO,XLON0,XBETA,XRPK
+USE MODD_NSV,          ONLY : CSV, NSV_CHEMBEG, NSV_CHEMEND
+USE MODD_CH_MNHC_n,    ONLY : LUSECHEM, LCH_SURFACE_FLUX
+USE MODD_CH_M9,        ONLY : CNAMES
 !
 !USE MODI_NORMAL_INTERPOL
 !USE MODI_ROTATE_WIND
@@ -101,7 +104,7 @@ REAL, DIMENSION(KLON,1,KSV),       INTENT(IN):: PSVM       ! passiVe scalar
 
 REAL,                   INTENT(IN)                  :: PCCO2       ! CO2 concentration
 
-REAL, DIMENSION(KLON,1),        INTENT(IN)   :: PRHODREF! moist air density
+REAL, DIMENSION(KLON,1),        INTENT(IN)   :: PRHODREF! dry air density
 
 REAL,                                   INTENT(IN)  :: PTSTEP     ! time-step of atmospheric model
 
@@ -199,6 +202,8 @@ REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZSFTQ  ! Turbulent flux of wate
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2))  :: ZSFCO2 ! Turbulent flux of CO2
 REAL, DIMENSION(SIZE(PSFTH,1),SIZE(PSFTH,2),KSV):: ZSFTS! Turbulent flux of scalar
 !
+CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE :: YSV ! used for chemistry 
+!
 !* Dimensions
 !  ----------
 !
@@ -207,11 +212,8 @@ INTEGER :: IIE  ! physical boundary
 INTEGER :: IJB  ! physical boundary
 INTEGER :: IJE  ! physical boundary
 !
-INTEGER :: ISV_CHEMBEG    ! index for chemistry 
-INTEGER :: ISV_CHEMEND    ! index for chemistry 
-!
 INTEGER :: JLAYER ! loop counter
-INTEGER :: JSV    ! loop counter
+INTEGER :: JSV,JI ! loop counter
 !
 INTEGER :: JDIM1 ! X physical dimension
 INTEGER :: JDIM2 ! Y physical dimension
@@ -227,7 +229,6 @@ INTEGER :: IDAY   ! day at initial run time
 !* Characters
 !  ----------
 !
-CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE :: YSV ! used for chemistry but set to zero dim for arome prototype
 !
 !* Arrays put in 1D vectors
 !  ------------------------
@@ -278,12 +279,7 @@ IIB=1
 IJB=1
 IIE=KLON
 IJE=1
-!!! 
-!!! Pas de chimie dans Arome pour le moment
 !!!
-ISV_CHEMBEG=0
-ISV_CHEMEND=0
-ALLOCATE (YSV(0))
 !
 !PSFTH    = XUNDEF
 !PSFRV    = XUNDEF
@@ -305,6 +301,12 @@ PDIR_ALB = 0.
 PSCA_ALB = 0.
 PEMIS    = 0.
 PTSRAD   = 0.
+
+ALLOCATE (YSV(KSV))
+
+IF (KSV > 0) THEN
+  YSV(:)=CSV(:)
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -328,8 +330,9 @@ ZV2D(KST:KEND,1,1)=PVM(KST:KEND,1)
 !
 ZALFA = 0.
 WHERE(ZU2D(:,:,1)/=0. .OR. ZV2D(:,:,1)/=0.)
-  ZALFA(:,:)=0.5*XPI - ATAN2(ZU2D(:,:,1),ZV2D(:,:,1))
+  ZALFA(:,:)=ATAN2(ZU2D(:,:,1),ZV2D(:,:,1))
 END WHERE
+WHERE(ZALFA(:,:)<0.) ZALFA(:,:) = ZALFA(:,:) + 2. * XPI
 !
 !* angle between North and wind (rad., clockwise)
 !
@@ -369,6 +372,8 @@ ZV(KST:KEND,:) = ZWIND(KST:KEND,:) * COS(ZDIR(KST:KEND,:))
 !
 !        1.5   Horizontal interpolation the thermodynamic fields
 !              -------------------------------------------------
+!        1.8    Temperature from the potential temperature
+!               ------------------------------------------
 !
 !!* Dans AROME, on ne tient pas compte de la pente pour le moment
 !CALL NORMAL_INTERPOL(XTHM,ZRV,XPABSM,                    &
@@ -387,11 +392,11 @@ ZTA(KST:KEND,:) = PTM(KST:KEND,:)
 ZPA=0.
 ZPA(KST:KEND,:) = PPABSM(KST:KEND,:)
 !
-!Peut etre que dans arome on pourrait mettre la vraie fonction d'Exner en surface
+!Dans arome on a directement la fonction d'Exner en surface
 !
 ZEXNS=0.
 ZEXNS(KST:KEND,:) =  (PSURF(KST:KEND,:)/XP00)**(XRD/XCPD)  
-!Peut etre que dans arome on pourrait mettre la vraie pression de surface
+!Dans arome on a directement la pression de surface
 ZPS=0.
 ZPS(KST:KEND,:) = PSURF(KST:KEND,:)
 !
@@ -399,6 +404,9 @@ ZPS(KST:KEND,:) = PSURF(KST:KEND,:)
 !               ---------------------------------------
 !
 !
+! Dans Arome, on a passe l'humidité specifique.
+! Pour récuperer rho_v, on multiplie par rho_h (rho du mélange air humide)
+! qui a été mis dans PRHODREF
 ZQA=0.
 IF(KRR>0) THEN
   ZQA(KST:KEND,:) = PQVM(KST:KEND,:)*PRHODREF(KST:KEND,:)
@@ -529,7 +537,6 @@ CALL COUPLING_SURF_ATM_n(CPROGRAM, 'E',                                         
 !
 CALL UNSHAPE_SURF(JDIM1,JDIM2)
 !
-DEALLOCATE(YSV)
 !
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
 !
@@ -549,7 +556,7 @@ END WHERE
 !
 WHERE (ZSFTH(KST:KEND,:)/=XUNDEF)
 !
-PSFTH(KST:KEND,:) = ZSFTH(KST:KEND,:) / ZEXNS(KST:KEND,:) / XCPD / PRHODREF(KST:KEND,:)
+PSFTH(KST:KEND,:) = ZSFTH(KST:KEND,:) / XCPD / PRHODREF(KST:KEND,:)
 !
 END WHERE
 !
@@ -562,10 +569,17 @@ PSFRV(KST:KEND,:) = ZSFTQ(KST:KEND,:) / PRHODREF(KST:KEND,:)
 !
 END WHERE
 !
+!* In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for security for radiation
+DO JI= KST, KEND 
+  IF (PEMIS(JI,1)== 0.) THEN
+    PTSRAD(JI,1)=288.
+    PEMIS(JI,1)=1.
+  ENDIF
+ENDDO
 !
 !* conversion from scalar flux (kg/m2/s) to w'rsv'
 !
-
+IF(KSV .GT. 0) THEN
 DO JSV=1,KSV
 !
 WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
@@ -575,19 +589,18 @@ WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
 END WHERE
 !
 END DO
+END IF
 !
 !!! 
-!!! Pas de chimie dans Arome pour le moment
-!!!
 !* conversion from chemistry flux (molec/m2/s) to (ppp.m.s-1)
 !
-!!*IF (LCH_SURFACE_FLUX) THEN
-!!*  DO JSV=NSV_CHEMBEG,NSV_CHEMEND
-!!*    PSFSV(:,:,JSV) = ZSFTS(:,:,JSV) * XMD / ( XAVOGADRO * PRHODREF(:,:)) 
-!!*  END DO
-!!*ELSE
-!!*  PSFSV(:,:,NSV_CHEMBEG:NSV_CHEMEND) = 0.
-!!*END IF
+IF ((LUSECHEM).AND.(LCH_SURFACE_FLUX)) THEN
+   DO JSV=NSV_CHEMBEG,NSV_CHEMEND 
+    WHERE (ZSFTS(KST:KEND,:,JSV)/=XUNDEF)
+    PSFSV(KST:KEND,:,JSV) = ZSFTS(KST:KEND,:,JSV) * XMD / ( XAVOGADRO * PRHODREF(KST:KEND,:)) 
+    END WHERE
+   END DO
+END IF
 !
 !
 !* conversion from CO2 flux (kg/m2/s) to w'CO2'
@@ -667,7 +680,7 @@ DO JLAYER=1,KSV
 END DO
 !
 !chemical conversion : from part/part to molec./m3
-DO JLAYER=ISV_CHEMBEG,ISV_CHEMEND
+DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
   ZP_SV(:,JLAYER) = ZP_SV(:,JLAYER) * XAVOGADRO * ZP_RHOA(:) / XMD
 END DO
 !

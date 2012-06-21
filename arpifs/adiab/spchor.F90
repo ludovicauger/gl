@@ -1,5 +1,5 @@
 SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
- & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSVDAUX,PSPGFL,PSPSP)
+ & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX,PSPGFL,PSPSP)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
@@ -12,7 +12,7 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     , &
  &                    FLCCRI   ,RFREIN   ,LFREIN  
-USE YOMDYNA  , ONLY : LSLHD_W  ,NVDVAR   ,LSLHD
+USE YOMDYNA  , ONLY : LSLHD_W  ,NVDVAR   ,LSLHD    ,LGWADV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,RLAPDI   , &
  &                    RLAPIN  
@@ -47,7 +47,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !                              PSPT   - Temperature columns
 !                              PSPSPD - NH pressure departure var.
 !                              PSPSVD - NH vertical divergence var.
-!                              PSPSVDAUX - NH aux vertical divergence var.
+!                              PSPSNHX - NH "X" part divergence var.
 !                              PSPGFL - GFL
 !                              PSPSP  - Surface Pressure
 
@@ -115,7 +115,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPD(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVD(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDAUX(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSNHX(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
 
@@ -195,12 +195,12 @@ IF (NCONF == 1 &
             PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)*ZFACFR
           ENDDO
         ENDIF
-        IF (LNHDYN.AND.(NVDVAR == 4)) THEN
+        IF (LNHDYN.AND.(NVDVAR == 4) .AND. .NOT.LGWADV) THEN
 !OCL NOVREC
           DO JSP=KSTA,KEND
             ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
             ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
-            PSPSVDAUX(JLEV,JSP)=PSPSVDAUX(JLEV,JSP)*ZFACFR
+            PSPSNHX(JLEV,JSP)=PSPSNHX(JLEV,JSP)*ZFACFR
           ENDDO
         ENDIF
         ! * GFL variables:
@@ -456,10 +456,10 @@ IF (NCONF == 1 &
               PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPD(JLEV,IN))
               PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
             ENDDO
-            IF (NVDVAR == 4) THEN
+            IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
               DO JLEV=1,NFLEVL
-                PSPSVDAUX(JLEV,JSP)= &
-                 & PSPSVDAUX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
+                PSPSNHX(JLEV,JSP)= &
+                 & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
               ENDDO
             ENDIF
             IF (LSLHD.AND.LSPC_FROM_DI) THEN
@@ -468,10 +468,10 @@ IF (NCONF == 1 &
               DO JLEV=1,NFLEVL
                 PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
               ENDDO
-              IF (NVDVAR == 4) THEN
+              IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
                 DO JLEV=1,NFLEVL
-                  PSPSVDAUX(JLEV,JSP)= &
-                   & PSPSVDAUX(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
+                  PSPSNHX(JLEV,JSP)= &
+                   & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
                 ENDDO
               ENDIF
             ENDIF

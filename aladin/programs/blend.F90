@@ -47,9 +47,9 @@ REAL(KIND=JPRB)                    ::   zspec1(JPMXSPEC2),zspec2(JPMXSPEC2),zspe
 REAL(KIND=JPRB)                    ::   zgp1(JPMXGPTOT),zgp2(JPMXGPTOT),zgp3(JPMXGPTOT)
 REAL(KIND=JPRB)                    ::   Z_NSIGN,Z_RINC,ZVT1,ZVT2,ZVT3  
 REAL(KIND=JPRB)                    ::     ZREF
-LOGICAL :: llmap
+LOGICAL :: llmap,L_SPEC_HYDRO,L_SPEC_NH,LOPEZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-namelist/namblend/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN
+namelist/namblend/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,LOPEZ
 
 #include "echien.intfb.h"
 #include "sucst.intfb.h"
@@ -71,6 +71,9 @@ CL_FNAME1=''
 CL_FNAME2=''
 CL_FNAME3=''
 Z_NSIGN=0._JPRB
+L_SPEC_HYDRO=.TRUE.
+L_SPEC_NH=.FALSE.
+LOPEZ=.FALSE.
 
 ! reading namelist (file names and nsign to have adding or subtracting) 
 
@@ -274,6 +277,8 @@ IF (Z_NSIGN == 1) CALL FANDAR(IREP,13,IDATEF)
 !            ---------------------------------------
 
 50    continue
+
+IF (L_SPEC_HYDRO) THEN
 
 !*       3.1. Surface pressure (2D spectral field)
 
@@ -483,6 +488,16 @@ DO jlev=1,iniver
 
 ENDDO
 
+ENDIF ! End of test on hydrostatic spectral fields
+
+IF (L_SPEC_NH) THEN
+
+!*       3.25. Non-hydrostatic 3D spectral fields (not yet coded)
+
+ENDIF ! End of test on non-hydrostatic spectral fields
+
+IF (LOPEZ) THEN
+
 !*       3.3. Gridpoint 3D microphysical fields (Aladin/Lopez and Arome ?)
 
 LOOP_LIQUID_WATER : DO jlev=1,iniver  
@@ -623,7 +638,7 @@ LOOP_RAIN : DO jlev=1,iniver
 
 ENDDO LOOP_RAIN
 
-
+ENDIF ! End of test on Lopez microphysical fields
 
 !     ------------------------------------------------------------------
 !*       4.  Close all files / Deallocate

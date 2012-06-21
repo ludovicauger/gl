@@ -5,14 +5,15 @@
                           PVMOD, PCD,                                          &
                           PTG, PTSTEP, PSNOWALBM,                              &
                           PSW_RAD, PLW_RAD, PTA, PQA, PPS, PRHOA,              &
-                          PEXNS, PEXNA,                                        &
+                          PEXNS, PEXNA, PCPS,                                  &
                           PVEG, PHUG, PHUI, PHV, PEMIS, PALB, PRA,             &
                           PCT, PPSN, PPSNV, PPSNG,                             &
                           PGRNDFLUX, PSMELTFLUX, PSNOW_THRUFAL,                &
                           PD_G, PSOILCONDZ, PSOILHCAPZ,                        &
                           PALBT, PEMIST, PQSAT, PDQSAT,                        &
                           PFROZEN1, PTDEEP, PGAMMAT,                           &
-                          PTA_IC, PQA_IC                                       )
+                          PTA_IC, PQA_IC, PVMOD_IC,                            &
+                          PSNOWFREE_ALB_VEG, PPSNV_A                           )
 !     ##########################################################################
 !
 !!****  *E_BUDGET*  
@@ -65,6 +66,8 @@
 !!      (A.Boone)   15/03/99 Soil ice tendencies calculated here: heating/cooling
 !!                           affects surface and deep soil temperatures.
 !!      (A. Boone, V. Masson) 01/2003 Externalization
+!!      (E. Martin)          07/05 implicit coupling (coeff ZA,ZB,ZC)
+!!      (P. Le Moigne)       07/05 dependence on qs for cp
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -73,7 +76,7 @@
 USE MODD_CSTS,       ONLY : XLVTT, XLSTT, XSTEFAN, XCPD, XPI, XDAY, &
                             XTT, XCL
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SNOW_PAR,   ONLY : XEMISSN
+USE MODD_SNOW_PAR,   ONLY : XEMISSN, XEMCRIN
 !
 USE MODE_THERMOS
 !
@@ -167,9 +170,13 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G,  PSOILCONDZ, PSOILHCAPZ
 !				       PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
 !				       PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
 !
-REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC
+REAL, DIMENSION(:), INTENT(IN)      :: PSNOWFREE_ALB_VEG !snow free albedo of vegetation for EBA
+REAL, DIMENSION(:), INTENT(IN)      :: PPSNV_A !snow free albedo of vegetation for EBA
+!
+REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC, PVMOD_IC
 !                                     PTA_IC = near-ground air temperature
 !                                     PQA_IC = near-ground air specific humidity
+!                                     PVMOD_IC = near-ground wind speed
 !                                           (modified if implicit coupling with
 !                                            atmosphere used)
 !
@@ -179,6 +186,9 @@ REAL, DIMENSION(:), INTENT(INOUT)   :: PRA
 !
 REAL, DIMENSION(:,:), INTENT(INOUT):: PTG
 !                                     PTG    = soil temperature profile (K)
+!
+REAL, DIMENSION(:), INTENT(INOUT)  :: PCPS
+!                                     PCPS   =  heat capacity at surface
 !
 REAL, DIMENSION(:), INTENT(OUT)  :: PALBT, PEMIST, PDQSAT
 !                                     PALBT  = averaged albedo
@@ -245,13 +255,13 @@ PDQSAT(:) = DQSAT(PTG(:,1),PPS(:),PQSAT(:))
 ZUSTAR2(:)     = (PRHOA(:)*PCD(:)*PVMOD(:)*PPEW_B_COEF(:))/        &
               (1.0-PRHOA(:)*PCD(:)*PVMOD(:)*PPEW_A_COEF(:))
 !
-ZVMOD(:)    = -PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
+ZVMOD(:)    = PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
 !
 ZVMOD(:)    = MAX(1.0, ZVMOD)
 !
 ! Modify the aerodynamic resistance with the new wind speed:
 !
-PRA(:)      = PRA(:)*ZVMOD(:)/PVMOD(:)
+PRA(:)      = PRA(:)*PVMOD(:)/ZVMOD(:)
 !
 ZRORA(:)    = PRHOA(:) / PRA(:)
 !
@@ -261,9 +271,9 @@ ZRORA(:)    = PRHOA(:) / PRA(:)
 ! Modify flux-form implicit coupling coefficients:
 ! - air temperature:
 !
-Z_CCOEF(:)     = 1.0 - PPET_A_COEF(:)*ZRORA(:)
+Z_CCOEF(:)     = (1.0 - PPET_A_COEF(:)*ZRORA(:))/PEXNA(:)
 !
-ZPET_A_COEF(:) = - PPET_A_COEF(:)/Z_CCOEF(:) 
+ZPET_A_COEF(:) = - PPET_A_COEF(:)*ZRORA(:)/PEXNS(:)/Z_CCOEF(:)
 !
 ZPET_B_COEF(:) = PPET_B_COEF(:)/Z_CCOEF(:) 
 !
@@ -355,56 +365,43 @@ ELSE
 !
 ! Grid averaged albedo and emissivity for composite snow scheme:
 !
-!                                              For the albedo
+   IF(HSNOW_ISBA=='EBA') THEN
+!           
+      PALBT(:)  = (1-PVEG(:))*(PALB(:)*(1-PPSNG(:))+PSNOWALBM(:)*PPSNG(:)) + &
+                  PVEG(:)*(PSNOWFREE_ALB_VEG(:)*(1-PPSNV_A(:)) +             &
+                  PSNOWALBM(:)*PPSNV_A(:))
+      PEMIST(:) = PEMIS(:)-PPSN(:)*(PEMIS(:)-XEMCRIN)
+!      
+   ELSE
 !
-   PALBT(:)  = ( 1.-PPSN(:) )*PALB(:)  + PPSN(:)*PSNOWALBM(:)
+      PALBT(:)  = ( 1.-PPSN(:) )*PALB(:)  + PPSN(:)*PSNOWALBM(:)
 !
-!                                              For the emissivity
+      PEMIST(:) = ( 1.-PPSN(:) )*PEMIS(:) + PPSN(:)*XEMISSN
 !
-   PEMIST(:) = ( 1.-PPSN(:) )*PEMIS(:) + PPSN(:)*XEMISSN
-!
+   ENDIF
 !
 ! Surface Energy Budget linearization coefficients for a composite 
 ! (soil-vegetation-snow) energy budget: composite fluxes "felt" by
 ! atmosphere from a mixed soil,snow and vegetation surface:
 ! (Douville et al. 1995, J. Clim. Dyn.)
 !
-   ZA(:) = 1. / PTSTEP + PCT(:) * (                                  &
-        4. * PEMIST(:) * XSTEFAN                                     &
-        * (PTG(:,1)**3) +  ZRORA(:) * PDQSAT(:) *                    &
-        ( XLVTT*PVEG(:)*(1-PPSNV(:))*PHV(:)                          &
-        + XLVTT*(1.-PVEG(:))*(1.-PPSNG(:))                           &
-        * (1.-PFROZEN1(:))*PHUG(:)                                   &
-        + XLSTT*(1.-PVEG(:))*(1.-PPSNG(:))                           &
-        * PFROZEN1(:)*PHUI(:)                                        &
-        + XLSTT*PPSN(:) )*(1.0 - ZPEQ_A_COEF(:))                     &
-        + ZRORA(:) * XCPD * (1.0 - ZPET_A_COEF(:)) )                 &
-        + 2. * XPI / XDAY    
+   ZA(:) = 1. / PTSTEP + PCT(:) * (                                        &
+           4. * PEMIST(:) * XSTEFAN * (PTG(:,1)**3)                        &
+           +  ZRORA(:) * PDQSAT(:) * ZLAVG (:)*ZHUMS(:)                    &
+           - ZPEQ_A_COEF(:)*ZRORA(:)*ZLAVG(:)*ZHUMA(:)                     &
+           + ZRORA(:) * PCPS(:) * (1.0/PEXNS(:) - ZPET_A_COEF(:)/PEXNA(:)))&
+           + 2. * XPI / XDAY    
 !
-   ZB(:) = 1. / PTSTEP + PCT(:) * (                                  &
-        3. * PEMIST(:) * XSTEFAN                                     &
-        * (PTG(:,1)** 3) + ZRORA(:) * PDQSAT(:) *                    &
-        ( XLVTT*PVEG(:)*(1-PPSNV(:))*PHV(:)                          &
-        + XLVTT*(1.-PVEG(:))*(1.-PPSNG(:))                           &
-        * (1.-PFROZEN1(:))*PHUG(:)                                   &     
-        + XLSTT*(1.-PVEG(:))*(1.-PPSNG(:))                           &
-        * PFROZEN1(:)*PHUI(:)                                        &
-        + XLSTT*PPSN(:)) )                                       
+   ZB(:) = 1. / PTSTEP + PCT(:) * (                                        &
+           3. * PEMIST(:) * XSTEFAN * (PTG(:,1)** 3)                       &
+           + ZRORA(:) * PDQSAT(:) * ZLAVG (:)*ZHUMS(:) )
 !
-   ZC(:) = 2. * XPI * PTG(:,2) / XDAY + PCT(:)                       &
-        * ( ZRORA(:) * XCPD * ZPET_B_COEF(:)                         &
-        * PEXNS(:) / PEXNA(:) + PSW_RAD(:)                           &
-        * (1. - PALBT(:))                                            &
-        + PEMIST(:)*PLW_RAD(:) - ZRORA(:)                            &
-        * ( XLVTT*PVEG(:)*(1.-PPSNV(:))*PHV(:)                       &
-        * (PQSAT(:)-ZPEQ_B_COEF(:))                                  &
-        + XLVTT*(1.-PVEG(:))*(1.-PPSNG(:))                           &
-        * (1.-PFROZEN1(:))                                           &
-        * (PHUG(:)*PQSAT(:)-ZPEQ_B_COEF(:))                          &
-        + XLSTT*(1.-PVEG(:))*(1.-PPSNG(:))                           &
-        * PFROZEN1(:)                                                &
-        * (PHUI(:)*PQSAT(:)-ZPEQ_B_COEF(:))                          &
-        + XLSTT*PPSN(:) * (PQSAT(:)-ZPEQ_B_COEF(:))) )
+   ZC(:) = 2. * XPI * PTG(:,2) / XDAY + PCT(:)                             &
+           * ( ZRORA(:) * PCPS(:) * ZPET_B_COEF(:) / PEXNA(:)              &
+           + PSW_RAD(:)*(1. - PALBT(:))                                    &
+           + PEMIST(:)*PLW_RAD(:)                                          &
+           - ZRORA(:)*ZLAVG(:)*ZHUMS(:)*PQSAT(:)                           &
+           + ZRORA(:)*ZLAVG(:)*ZHUMA(:)*ZPEQ_B_COEF(:) )
 !
 ENDIF
 !
@@ -460,6 +457,8 @@ ENDIF
 PQA_IC(:) =  ZPEQ_A_COEF(:)*PTG(:,1)   + ZPEQ_B_COEF(:)
 !
 PTA_IC(:) =  ZPET_A_COEF(:)*PTG(:,1)   + ZPET_B_COEF(:)
+!
+PVMOD_IC(:) =  ZVMOD(:)
 !
 !-------------------------------------------------------------------------------
 !

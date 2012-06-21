@@ -34,7 +34,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_PREP, ONLY : XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT
+USE MODD_PREP, ONLY : XLAT_OUT, XLON_OUT, XX_OUT, XY_OUT,LINTERP 
 !
 IMPLICIT NONE
 !
@@ -53,6 +53,7 @@ DEALLOCATE(XLON_OUT)
 DEALLOCATE(XX_OUT  )
 DEALLOCATE(XY_OUT  )
 !
+DEALLOCATE(LINTERP )
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE CLEAN_PREP_OUTPUT_GRID

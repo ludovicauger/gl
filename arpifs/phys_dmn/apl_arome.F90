@@ -1,13 +1,13 @@
 SUBROUTINE APL_AROME ( KIDIA , KFDIA , KLON ,&
  & KTDIA  , KLEV , KGL1 , KGL2 , KSTEP ,&
  & KSGST, PDT,&
- & PGEMU,PGELAM,PGM,PMU0,PMU0M,PCLON, PSLON,PVO3ABC,PITM,&
+ & PGEMU,PGELAM,POROG,PGM,PMU0,PMU0M,PCLON, PSLON,PVO3ABC,PITM,&
  & PAESEA , PAELAN , PAESOO , PAEDES ,&
  !---------------------------------------------------------------------
  ! - INPUT A M
  & PAPHIM,PAPHIFM,PAPRSM, PAPRSFM, PRDELPM, PDELPM, PTM, PQVM ,&
  & PCPM    , PRM     ,PALPHM , PLNPRM, &
- & PQCM    , PQIM    ,PQRM, PQSM, PQGM, PTKEM,PSIGM,&
+ & PQCM    , PQIM    ,PQRM, PQSM, PQGM, PTKEM,PSIGM,PSVM,&
  & PUM    , PVM, PWM, &
  !---------------------------------------------------------------------
  !  - INOUT A S
@@ -15,7 +15,7 @@ SUBROUTINE APL_AROME ( KIDIA , KFDIA , KLON ,&
  !
  !  - OUT A S
  & PCLFS,PSIGS, &
- & PTENDT, PTENDR, PTENDU, PTENDV,PTENDW, PTENDTKE,&
+ & PTENDT, PTENDR, PTENDU, PTENDV,PTENDW, PTENDTKE, PTENDEXT,&
  !---------------------------------------------------------------------
  !  - IN FOR RADIATION IF NO SURFACE SCHEME
  & PALB,PEMIS)   
@@ -56,6 +56,7 @@ SUBROUTINE APL_AROME ( KIDIA , KFDIA , KLON ,&
 !-----------------------------------------------------------------------
 ! PGEMU      : SINE OF GEOGRAPHICAL LATITUDE
 ! PGELAM     :  LONGITUDE
+! POROG      : g * OROGRAPHY
 ! PGM        : MAP FACTOR (used in ALARO convection only)
 ! PMU0       : COSINUS LOCAL INSTANTANE DE L'ANGLE ZENITHAL SOLAIRE.
 ! PMU0       : LOCAL COSINE OF INSTANTANEOUS SOLAR ZENITH ANGLE.
@@ -97,6 +98,7 @@ SUBROUTINE APL_AROME ( KIDIA , KFDIA , KLON ,&
 ! PQSM        : SPECIFIC HUMIDITY OF SNOW
 ! PQGM        : SPECIFIC HUMIDITY OF GRAUPEL
 ! PTKEM       : TURBULENT KINETIC ENERGY
+! PSVM        : PASSIVE SCALARS
 ! PSIGM       : SIGMA FOR SUBGRIDCOND
 ! PUM         : ZONAL WIND
 ! PVM         : MERIDIAN WIND
@@ -122,6 +124,7 @@ SUBROUTINE APL_AROME ( KIDIA , KFDIA , KLON ,&
 ! PTENDV      : MERIDIAN WIND TENDENCY
 ! PTENDW      : VERTICAL VELOCITY TENDENCY
 ! PTENDTKE    : TKE TENDENCY
+! PTENDEXT    : PASSIVE SCALARS TENDENCY
 
 !variables used in input for radiation in case no surface scheme is used 
 
@@ -152,6 +155,8 @@ SUBROUTINE APL_AROME ( KIDIA , KFDIA , KLON ,&
 !      T.Kovacic 04-05-05: Added ZCVTENDPR and ZCVTENDPRS 
 !     End modifications
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      F.Bouyssel 04-05-05: New arguments in ACRADIN
+!     Y. Seity 30-Sept-2005 Add MNH Chemistry scheme
 !     --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -163,14 +168,14 @@ USE YOMMNH   , ONLY : NGPAR , NRR  ,NSV    ,MINPRR ,MINPRS, MINPRG, MACPRR,&
    & NDIAGWMAX,LOSUBG_AUCV,LOSIGMAS,LOSUBG_COND,NSWB_MNH,&
    & MALBDIR  ,MALBSCA ,MVEMIS, MVTS,MSWDIR,MSWDIF,MFRTHDS,&
    & NPRINTFR,NPTP,LSQUALL,NRRI,NRRL,LOWARM,NSPLITR,MUM,MVM,&
-   & MTM, MQVM, MPABSM,MPSURF,MZZ,MRHODREF,NREFROI2,NREFROI1
-USE YOMARPHY , ONLY : LMICRO, LTURB, LGROUND, LKFBCONV
+   & MTM, MQVM, MPABSM,MPSURF,MZZ,MRHODREF,MSFSV,NREFROI2,NREFROI1,NDTCHEM
+USE YOMARPHY , ONLY : LMICRO, LTURB, LGROUND, LKFBCONV, LUSECHEM, LRDUST
 
 ! OTHERS
 USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM, RTT, RCW, RCPV,RLVTT,&
    &RCS,RLSTT,RGAMW,RBETW,RALPW,RGAMS,RBETS,RALPS, RGAMD,RBETD,&
    &RALPD,RETV,RV
-USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NRPROMA, NSW, NOZOCL
+USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR  , NSW, NOZOCL
 USE YOERDI   , ONLY : RCARDI
 USE YOMPHY   , ONLY : LRAYFM,LO3ABC 
 USE YOMDPHY  , ONLY : NVCLIA
@@ -179,60 +184,66 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMDIM   , ONLY : NFLEVG
+USE YOMRIP   , ONLY : NINDAT,NSSSSS, RSTATI
+USE YOM_YGFL , ONLY : NGFL_EXT
+USE YOMNSV   , ONLY : NSV_DSTBEG, NSV_DSTEND
+
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KLON! UNDETERMINED INTENT 
-INTEGER(KIND=JPIM)               :: KLEV! UNDETERMINED INTENT 
-INTEGER(KIND=JPIM)               :: KIDIA ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KFDIA ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KGL1 ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KGL2 ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGL2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM)               :: KSGST ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDT ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGEMU(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGELAM(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PGM(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PMU0(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PMU0M(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PCLON(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSLON(KLON) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PVO3ABC(KLON,3) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PITM(KLON) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSGST ! Argument NOT used
+REAL(KIND=JPRB),INTENT(IN)       :: PDT 
+REAL(KIND=JPRB),INTENT(IN)       :: PGEMU(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PGELAM(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PGM(KLON) 
+REAL(KIND=JPRB),INTENT(IN)       :: POROG(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PMU0(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PMU0M(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PCLON(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PSLON(KLON)
+REAL(KIND=JPRB),INTENT(IN)       :: PVO3ABC(KLON,3) 
+REAL(KIND=JPRB),INTENT(IN)       :: PITM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESEA(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAELAN(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESOO(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEDES(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PAPRSM(KLON,0:KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PAPRSFM(KLON,KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PRDELPM(KLON,KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PDELPM(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSFM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELPM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQVM(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PCPM(KLON,KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PRM(KLON,KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PALPHM(KLON,KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PLNPRM(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQRM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQGM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTKEM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVM(KLON,KLEV,NGFL_EXT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(KLON,NGPAR) 
-REAL(KIND=JPRB)                  :: PEMTD(KLON,0:KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PEMTU(KLON,0:KLEV) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PTRSO(KLON,0:KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTD(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTU(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLON) 
-REAL(KIND=JPRB)                  :: PCLFS(KLON,KLEV) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLFS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDR(KLON,KLEV,NRR) 
@@ -240,7 +251,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTKE(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PALB(KLON) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDEXT(KLON,KLEV,NGFL_EXT)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 !*
 !     ------------------------------------------------------------------
@@ -257,9 +269,10 @@ REAL(KIND=JPRB), DIMENSION (KLON,KLEV) ::  ZQDM, ZQV,ZGEOSLC
 
 !    2D arrays
 REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1) :: ZINPRR,ZACPRR,ZINPRS,ZACPRS,ZINPRG,ZACPRG
+REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1) :: ZLAT, ZLON, ZZENITH, ZZS, ZALB_UV
 REAL(KIND=JPRB) :: ZEMIS (KLON)
 !    Integers
-INTEGER(KIND=JPIM) :: JLEV, JLON, JRR
+INTEGER(KIND=JPIM) :: JLEV, JLON, JRR, JGFL
 INTEGER(KIND=JPIM) :: IRPROMA, IMODE,JCHA,&
  & JSG,JL, JJ ,JK, JR, IFLUX, IRAD,JW,JMAX,JMIN  
 INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics (except surface)
@@ -287,10 +300,10 @@ REAL(KIND=JPRB) :: ZTENT(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTRSOD(KLON)
 REAL(KIND=JPRB) :: ZCEMTR(KLON,KLEV+1),ZCTRSO(KLON,KLEV+1),ZFRSOC(KLON,2), ZFRTHC(KLON,2) &
  & ,  ZSUDU(KLON)   , ZSDUR(KLON), ZDSRP(KLON)  
-REAL(KIND=JPRB) :: ZCLCT(KLON), ZCLCH(KLON), ZCLCM(KLON), ZCLCL(KLON),ZCLCC(KLON)
 REAL(KIND=JPRB) :: ZAESEA(KLON), ZAELAN(KLON), ZAESOO(KLON), ZAEDES(KLON)
 REAL(KIND=JPRB) :: ZTM(KLON,KLEV),ZQVM(KLON,KLEV),ZQIM(KLON,KLEV),ZQCM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQRM(KLON,KLEV),ZQSM(KLON,KLEV),ZQGM(KLON,KLEV)
+REAL(KIND=JPRB) :: ZCPM(KLON,KLEV),ZRHM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZAPHIM(KLON,0:KLEV),ZAPHIFM(KLON,KLEV)
 ! POUR GROUND 
 REAL(KIND=JPRB) :: ZZSFSWDIR (KLON,NSW), ZZSFSWDIF (KLON,NSW)
@@ -326,6 +339,16 @@ REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE   :: ZSFSV ! surface flux of scal
 REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZSFCO2 ! surface flux of CO2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLOLDAER  ! F by default,T to activate old way aerosols initialisation
+ ! Ajout pour la chimie
+REAL(KIND=JPRB),  DIMENSION(KFDIA-KIDIA+1,1,KLEV+2,NGFL_EXT):: ZSVSAVE
+INTEGER (KIND=JPIM) :: IDAY,IYEAR,IMONTH
+REAL(KIND=JPRB) :: ZDTCHEM
+REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE:: ZPIZA_DST !Single scattering
+                                             ! albedo of dust (points,lev,wvl)
+REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE:: ZCGA_DST  !Assymetry factor
+                                             ! for dust (points,lev,wvl)
+REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE:: ZTAUREL_DST !tau/tau_{550} 
+                                             !dust (points,lev,wvl)
 
 #include "abor1.intfb.h"
 #include "acradin.intfb.h"
@@ -341,6 +364,8 @@ LOGICAL :: LLOLDAER  ! F by default,T to activate old way aerosols initialisatio
 #include "aro_rain_ice.h"
 #include "aro_turb_mnh.h"
 #include "aro_adjust.h"
+#include "aro_mnhc.h"
+#include "aro_mnhdust.h"
 
 
 !     ------------------------------------------------------------------
@@ -354,8 +379,8 @@ LOGICAL :: LLOLDAER  ! F by default,T to activate old way aerosols initialisatio
 ! necessary if fourth dim = 0
 IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
 NSV=0
-ALLOCATE(ZSVM  (KFDIA-KIDIA+1,1,KLEV+2,NSV)) 
-ALLOCATE(ZSVS  (KFDIA-KIDIA+1,1,KLEV+2,NSV))
+ALLOCATE(ZSVM  (KFDIA-KIDIA+1,1,KLEV+2,NGFL_EXT)) 
+ALLOCATE(ZSVS  (KFDIA-KIDIA+1,1,KLEV+2,NGFL_EXT))
 
 ! case  CTURBLEN =/ KEPS (anyway, option KEPS does not work well in MNH)
 ALLOCATE(ZEPSM (0,0,0))
@@ -368,7 +393,7 @@ ALLOCATE(ZSFV  (KFDIA-KIDIA+1,1))
 ALLOCATE(ZSFTH (KFDIA-KIDIA+1,1))
 ALLOCATE(ZSFRV (KFDIA-KIDIA+1,1))
 
-ALLOCATE(ZSFSV (KFDIA-KIDIA+1,1,NSV))
+ALLOCATE(ZSFSV (KFDIA-KIDIA+1,1,NGFL_EXT))
 ALLOCATE(ZSFCO2 (KFDIA-KIDIA+1,1))
 
 !         1.3 time step initialisation
@@ -395,6 +420,7 @@ PTENDV=0.0_JPRB
 PTENDW=0.0_JPRB
 PTENDR=0.0_JPRB
 PTENDTKE=0.0_JPRB
+PTENDEXT=0.0_JPRB
 
 !  FIELDS TO BE ADJUSTED (local arrays modified by ac_adjust)
 
@@ -461,11 +487,6 @@ ZSUDU=0.0_JPRB
 ZSDUR=0.0_JPRB
 ZDSRP=0.0_JPRB
 ZALBD=0.0_JPRB
-ZCLCT=0.0_JPRB
-ZCLCH=0.0_JPRB 
-ZCLCM=0.0_JPRB
-ZCLCL=0.0_JPRB
-ZCLCC=0.0_JPRB
 ZALBP=0.0_JPRB
 ZZSFSWDIR=0.0_JPRB
 ZZSFSWDIF=0.0_JPRB
@@ -483,6 +504,8 @@ ZMFM=0.0_JPRB
 ZMFS=0.0_JPRB
 ZSIGM=0.0_JPRB
 ZSIGS=0.0_JPRB
+ZSVM=0.0_JPRB
+ZSVS=0.0_JPRB
 
 DO JCHA = 1, 6
   DO JLEV = KTDIA, KLEV
@@ -720,6 +743,19 @@ IF (LMICRO.OR.LTURB.OR.LGROUND.OR.LKFBCONV) THEN
     ZTHVREFM(JLON,1,KLEV+2)= ZTHVREFM(JLON,1,KLEV+1)
   ENDDO
 
+  !initialisation des scalaires passifs
+  IF (NGFL_EXT/=0) THEN
+    DO JLON=1,ILONMNH
+      DO JLEV=1,KLEV+1
+        ZSVM(JLON,1,KLEV+2-JLEV,:)=PSVM(JLON,JLEV,:)
+      ENDDO
+    ENDDO
+    DO JLON=1,ILONMNH
+      ZSVM(JLON,1,KLEV+2,:)=ZSVM(JLON,1,KLEV+1,:)
+      ZSVM(JLON,1,1,:)=ZSVM(JLON,1,2,:)
+    ENDDO
+  ENDIF
+
 !!! initialisation des variables d etat MNH a t+dt
 !!! division pas le pas de temps
 !!!(la multiplication par rhodj est faite plus tard, si necessaire, suivant les parametrisations)   
@@ -786,9 +822,31 @@ IF (LMICRO.OR.LTURB.OR.LGROUND.OR.LKFBCONV) THEN
       ZSFV(JLON,1)=PGPAR(JLON,MSFV)
       ZSFRV(JLON,1)=PGPAR(JLON,MSFRV)
     ENDDO
+    IF( MOD(KSTEP+1,NPRINTFR)==0) THEN
+      write(NULOUT,*)'sous apl_arome recuperation champs surface'
+      WRITE(NULOUT,*)'ZINPRR ZACPRR ZSFTH ZSFU ZSFRV',&
+      &ZINPRR(NPTP,1),ZACPRR(NPTP,1),ZSFTH(NPTP,1),ZSFV(NPTP,1),ZSFRV(NPTP,1)
+    ENDIF
   ENDIF
-   
+  IF(LUSECHEM.OR.LRDUST) THEN
+    DO JLON = KIDIA,KFDIA
+      DO JGFL = 1,NGFL_EXT
+        ZSFSV(JLON,1,JGFL)=PGPAR(JLON,MSFSV+JGFL-1)
+      ENDDO
+    ENDDO
+  ENDIF
+  !initialisation des scalaires passifs
+  IF (NGFL_EXT/=0) THEN
+    DO JLEV = 1, KLEV+2
+      DO JLON=KIDIA,KFDIA
+        ZSVS(JLON,1,JLEV,:)=ZSVM(JLON,1,JLEV,:)*ZINVDT
+      ENDDO
+    ENDDO
+  ENDIF
+
+
 ENDIF
+
 !    ------------------------------------------------------------------
 !     3 - PRINTS FOR DIAGNOSTICS IF NEEDED
 !    ------------------------------------------------------------------
@@ -904,7 +962,7 @@ IF (LMICRO) THEN
   CALL GPRCP(KLON,KIDIA,KFDIA,KLEV,&
    & ZQVM,ZQIM,ZQCM,&
    & ZQRM,ZQSM,ZQGM,&
-   & PCPM,PRM,ZKAPM)  
+   & ZCPM,ZRHM,ZKAPM)  
 
   DO JLEV = 1 ,KLEV
     DO JLON = KIDIA,KFDIA
@@ -916,7 +974,7 @@ IF (LMICRO) THEN
   DO JLEV = 2 , KLEV+1
     DO JLON = KIDIA,KFDIA
       ZRHO(JLON,1,JLEV)=PAPRSFM(JLON,KLEV+1+1-JLEV)/&
-       & (PRM(JLON,KLEV+1+1-JLEV)*ZTM(JLON,KLEV+1+1-JLEV))
+       & (ZRHM(JLON,KLEV+1+1-JLEV)*ZTM(JLON,KLEV+1+1-JLEV))
       ZRHODREFM(JLON,1,JLEV)=ZRHO(JLON,1,JLEV)*ZQDM(JLON,KLEV+1+1-JLEV)
     ENDDO
   ENDDO
@@ -928,7 +986,7 @@ IF (LMICRO) THEN
   ENDDO
 
   !geopotentiel calculation
-  CALL GPGEO(KLON,KIDIA,KFDIA,KLEV,ZAPHIM,ZAPHIFM,ZTM,PRM,PLNPRM,PALPHM)
+  CALL GPGEO(KLON,KIDIA,KFDIA,KLEV,ZAPHIM,ZAPHIFM,ZTM,ZRHM,PLNPRM,PALPHM)
    
   !calcul de l'altitude
   DO JLEV = 2 , KLEV+2
@@ -960,7 +1018,20 @@ ENDDO
 !     --------------------------------------------------------------------
 
 !     --------------------------------------------------------------------
-!     5 - RADIATION (from ECMWF, but as in ARPEGE : same setup etc) 
+!     5 - COMPUTE DUST PROPERTIES FOR RADIATION IF LRDUST=T
+!     --------------------------------------------------------------------
+IF (LRDUST) THEN
+  ALLOCATE(ZPIZA_DST(KLON,KLEV,NSWB_MNH))
+  ALLOCATE(ZCGA_DST(KLON,KLEV,NSWB_MNH))
+  ALLOCATE(ZTAUREL_DST(KLON,KLEV,NSWB_MNH))
+
+  CALL ARO_MNHDUST (ZSVM(:,:,:,NSV_DSTBEG:NSV_DSTEND),ZZZ,ZRHODREFM,&
+   &               ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,NSWB_MNH)        
+
+ENDIF
+
+!     --------------------------------------------------------------------
+!     6 - RADIATION (from ECMWF, but as in ARPEGE : same setup etc) 
 !     --------------------------------------------------------------------
 
 IF (LRAYFM) THEN
@@ -969,7 +1040,7 @@ IF (LRAYFM) THEN
 !     ----------------------------
 
   CALL ACTQSAT ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
-   & PAPRSFM, PCPM, ZQVM, ZTM,&
+   & PAPRSFM, ZCPM, ZQVM, ZTM,&
    & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW, 'ACTQSAT' )  
      
   ! initialisation des humidités (dans le rayonnement, l'eau liquide nuageuse et
@@ -1017,6 +1088,13 @@ IF (LRAYFM) THEN
         ! We fill the Aladin surface temperature field here only to have it
         ! in historic FA files for Fullpos. 
         PTS(JLON)=PGPAR(JLON,MVTS)
+        ! protection for E Zone, Where surface scheme send back EMIS and T =0
+        ! the protection in aro_ground_paramn is not sufficient !!! WHY ??
+        IF (ZEMIS(JLON)==0._JPRB) THEN
+          ZEMIS(JLON)=1.0_JPRB
+          ZTSURF(JLON)=288.0_JPRB
+        ENDIF
+
       ELSE
         ZTSURF(JLON)=ZTM(JLON,KLEV)
         ZEMIS(JLON)=PEMIS(JLON)
@@ -1115,23 +1193,40 @@ IF (LRAYFM) THEN
        
     ! Appel de l'interface rayonnement
     ZCARDI=RCARDI
-    IRPROMA=NRPROMA
     IMODE=NMODE
     IFLUX=0
     IRAD=0
-
-    CALL ACRADIN &
-     & ( KIDIA , KFDIA,&
-     & KLON  , KGL1 , KGL2  , KTDIA , KLEV,&
-     & IMODE ,IFLUX,IRAD,&
-     & ZALBD , ZALBP, PAPRSM    , PAPRSFM,&
-     & ZCARDI, PCLFS , ZQO3(1,1), ZAER,&
-     & PDELPM , ZEMIS, PMU0M, ZQV  , ZQSAT,&
-     & ZQICE , ZQLI , PITM     , ZTM    , ZTSURF,&
-     & PEMTD , PEMTU, PTRSO,ZFRTHC,ZFRTH,ZFRSOC,ZFRSO,&
-     & ZZSFSWDIR, ZZSFSWDIF,&
-     & ZFSDNN, ZFSDNV,&
-     & 'ACRADIN')  
+    
+    IF (LRDUST) THEN 
+      CALL ACRADIN &
+       & ( KIDIA , KFDIA,&
+       & KLON  , KGL1 , KGL2  , KTDIA , KLEV,&
+       & IMODE ,IFLUX,IRAD,&
+       & ZALBD , ZALBP, PAPRSM    , PAPRSFM,&
+       & ZCARDI, PCLFS , ZQO3(1,1), ZAER,&
+       & PDELPM , ZEMIS, PMU0M, ZQV  , ZQSAT,&
+       & ZQICE , ZQLI , PITM     , ZTM    , ZTSURF,&
+       & PEMTD , PEMTU, PTRSO,ZFRTHC,ZFRTH,ZFRSOC,ZFRSO,&
+       & ZZSFSWDIR, ZZSFSWDIF,&
+       & ZFSDNN, ZFSDNV,&
+       & ZCTRSO, ZCEMTR, ZTRSOD,&
+       & 'ACRADIN',&  
+       & PPIZA_DST=ZPIZA_DST,PCGA_DST=ZCGA_DST,PTAUREL_DST=ZTAUREL_DST)
+    ELSE
+      CALL ACRADIN &
+       & ( KIDIA , KFDIA,&
+       & KLON  , KGL1 , KGL2  , KTDIA , KLEV,&
+       & IMODE ,IFLUX,IRAD,&
+       & ZALBD , ZALBP, PAPRSM    , PAPRSFM,&
+       & ZCARDI, PCLFS , ZQO3(1,1), ZAER,&
+       & PDELPM , ZEMIS, PMU0M, ZQV  , ZQSAT,&
+       & ZQICE , ZQLI , PITM     , ZTM    , ZTSURF,&
+       & PEMTD , PEMTU, PTRSO,ZFRTHC,ZFRTH,ZFRSOC,ZFRSO,&
+       & ZZSFSWDIR, ZZSFSWDIF,&
+       & ZFSDNN, ZFSDNV,&
+       & ZCTRSO, ZCEMTR, ZTRSOD,&
+       & 'ACRADIN')  
+    ENDIF
 
     !save SW surface fluxes
     IF(LGROUND) THEN
@@ -1182,7 +1277,7 @@ IF (LRAYFM) THEN
   
   !prints
   IF( MOD(KSTEP+1,NPRINTFR)==0) THEN
-    write(NULOUT,*)'sous apl_arome apres rayonnement ZTENT=',ZTENT(NPTP,5:10)
+    write(NULOUT,*)'sous apl_arome apres rayonnement ZTENT=',ZTENT(NPTP,30:41)
     IF (LGROUND) THEN
       DO JJ=1, NSW
         WRITE(NULOUT,*)'ZSFSWDIR ZSFSWDIR ZFSDNN ZFSDNV ZFRSO',&
@@ -1192,13 +1287,13 @@ IF (LRAYFM) THEN
       ENDDO
     ENDIF
     WRITE(NULOUT,*)ZFSDNN(NPTP),ZFSDNV(NPTP)
-    WRITE (NULOUT,*)'TSURF EMIS',ZTSURF(NPTP),ZEMIS(NPTP)
+    WRITE (NULOUT,*)'TSURF EMIS ZFRTH',ZTSURF(NPTP),ZEMIS(NPTP),ZFRTHDS(NPTP)
   ENDIF
   
 ENDIF
 
 !    ------------------------------------------------------------------
-!     6 - CONVECTION. 
+!     7 - CONVECTION. 
 !     --------------------------------------------------------------------
 
 IF(LKFBCONV) THEN
@@ -1276,7 +1371,7 @@ IF(LKFBCONV) THEN
 ENDIF
 
 !    ------------------------------------------------------------------
-!     7 - SURFACE. 
+!     8 - SURFACE. 
 !     --------------------------------------------------------------------
 !CALL OF THIS PARAMETRISATION HAS BEEN EXTERNALIZED UNDER GP_MODEL
 
@@ -1296,7 +1391,7 @@ IF (LSQUALL.AND.LTURB) THEN
 ENDIF
 
 !    ------------------------------------------------------------------
-!     8 - TURBULENCE. 
+!     9 - TURBULENCE. 
 !     --------------------------------------------------------------------
 IF (LTURB) THEN
 
@@ -1307,6 +1402,9 @@ IF (LTURB) THEN
   ZTHSAVE=ZTHS
   ZRSAVE=ZRS
   ZTKESAVE=ZTKES
+  IF (NGFL_EXT/=0) THEN
+    ZSVSAVE=ZSVS
+  ENDIF
 
   !prints
   IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
@@ -1337,7 +1435,7 @@ IF (LTURB) THEN
   ENDIF
  
   ! 8.2 calcul TURB
-  CALL ARO_TURB_MNH(ILONMNH,KLEV,NRR, NRRL, NRRI,NSV,                      &
+  CALL ARO_TURB_MNH(ILONMNH,KLEV,NRR, NRRL, NRRI,NGFL_EXT,&
    & KSTEP+1, ZDT,                                       &
    & ZZZ, ZZZF,          &
    & ZRHODJM, ZTHVREFM,&
@@ -1394,6 +1492,15 @@ IF (LTURB) THEN
     ENDDO
   ENDDO
   
+  IF(NGFL_EXT/=0) THEN
+    DO JLEV = 1 ,KLEV
+      DO JLON = KIDIA,KFDIA
+        PTENDEXT(JLON,JLEV,:)=PTENDEXT(JLON,JLEV,:)+(ZSVS(JLON,1,KLEV+2-JLEV,:)-&
+         & ZSVSAVE(JLON,1,KLEV+2-JLEV,:))  
+      ENDDO
+    ENDDO
+  ENDIF  
+
   !conversion de la tendance de theta en tendance de T et inversion niveau 
   DO JLEV = 1 ,KLEV
     DO JLON = KIDIA,KFDIA
@@ -1416,7 +1523,7 @@ IF (LTURB) THEN
 ENDIF
 
 !    ------------------------------------------------------------------
-!     9 - MICROPHYSIQUE. 
+!     10 - MICROPHYSIQUE. 
 !     --------------------------------------------------------------------
 IF (LMICRO) THEN
 
@@ -1442,8 +1549,8 @@ IF (LMICRO) THEN
     WRITE(NULOUT,*)' JLEV         PTM        PRM       PCPM'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,3f15.3)')JLEV,ZTM(NPTP,KLEV+1-JLEV),&
-       & PRM(NPTP,KLEV+1-JLEV)&
-       & ,PCPM(NPTP,KLEV+1-JLEV)  
+       & ZRHM(NPTP,KLEV+1-JLEV)&
+       & ,ZCPM(NPTP,KLEV+1-JLEV)  
     ENDDO
     WRITE (NULOUT,*)'JLEV  rhoQv  rhoQc   rhoQr   rhoQi   rhoQs   rhoQg'
     DO JLEV=1,KLEV+2
@@ -1529,7 +1636,7 @@ IF (LMICRO) THEN
 ENDIF
 
 !    ------------------------------------------------------------------
-!     10 - FINAL CALCULATIONS. 
+!     11 - SAVE FIELDS FOR EXT. SURFACE.
 !     --------------------------------------------------------------------
 
 ! sauvegarde des champs de precipitations
@@ -1555,6 +1662,66 @@ IF(LGROUND) THEN
     PGPAR(JLON,MRHODREF)= ZRHO(JLON,1,2)
   ENDDO
 ENDIF
+
+!    ------------------------------------------------------------------
+!     12 - CALL CHEMICAL SCHEME.
+!     --------------------------------------------------------------------
+IF (LUSECHEM) THEN
+  !Attention, pour le moment, on passe a la chimie uniquement la date initiale
+  !du run (la seule disponible actuellement dans Aladin).
+  !(C'est ce qu'on a fait aussi pour la surface (cf aro_ground_param.mnh))
+  !Si on veut passer la vraie date a chaque pas de temps, il faut installer
+  !une routine capable de faire avancer la date. Il en existe une dans mesonh.
+  !
+  ! ANNEE
+  !
+  IYEAR = NINDAT / 10000
+  ! MOIS
+  !
+  IMONTH = (NINDAT - 10000*IYEAR ) / 100
+  ! JOUR DU MOIS
+  !
+  IDAY = NINDAT - 10000*IYEAR - 100*IMONTH
+
+  ZSVSAVE=ZSVS
+  
+  DO JLON = KIDIA,KFDIA
+    ZLAT(JLON,1) = 180. * ASIN(PGEMU(JLON)) / (2.*ASIN(1.))
+    ZLON(JLON,1) = 180. * PGELAM(JLON) / (2.*ASIN(1.))
+    ZZENITH(JLON,1) = ACOS( PMU0(JLON) )
+    ZZS(JLON,1)=POROG(JLON)/RG
+    ZALB_UV(JLON,1)=PGPAR(JLON,MALBDIR)
+  ENDDO
+
+  IF ( (INT(MOD(KSTEP+1, NDTCHEM)) == 0) .OR. ((KSTEP+1) == 1) ) THEN
+    ZDTCHEM = PDT * REAL(NDTCHEM,JPRB)
+    ZSVS    = ZSVS / REAL(NDTCHEM,JPRB)
+    CALL ARO_MNHC(ZSVS, ZRHODREFM, ZDTCHEM,  &
+             & ZTHM, ZPABSM,             &
+             & ZRHODJM,ZRM, ZLAT, ZLON,  &
+             & ZALB_UV,ZZS, ZZENITH, ZZZ, &
+             & IYEAR,IMONTH,IDAY, REAL(NSSSSS,JPRB)+RSTATI,  &
+             & ILONMNH,KLEV,NGFL_EXT, NRR,        &
+             & KSTEP+1, NULOUT )
+    ZSVS    = ZSVS * REAL(NDTCHEM,JPRB)
+  ENDIF
+  !inversion niveau de la tendance des scalaires passifs
+  DO JGFL=1,NGFL_EXT
+    DO JLEV = 1 ,KLEV
+      DO JLON = KIDIA,KFDIA
+        PTENDEXT(JLON,JLEV,JGFL)=PTENDEXT(JLON,JLEV,JGFL)+&
+        &(ZSVS(JLON,1,KLEV+2-JLEV,JGFL)- &
+        & ZSVSAVE(JLON,1,KLEV+2-JLEV,JGFL)) 
+      ENDDO
+    ENDDO
+  ENDDO  
+ENDIF
+
+!    ------------------------------------------------------------------
+!     13 - FINAL CALCULATIONS.
+!     --------------------------------------------------------------------
+
+
 
 !forcage pour declancher la ligne de grain 
 IF (LSQUALL) THEN
@@ -1591,6 +1758,11 @@ DEALLOCATE(ZSFRV )
 
 DEALLOCATE(ZSFSV )
 DEALLOCATE(ZSFCO2)
+IF (LRDUST) THEN
+  DEALLOCATE(ZPIZA_DST)
+  DEALLOCATE(ZCGA_DST)
+  DEALLOCATE(ZTAUREL_DST)
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('APL_AROME',1,ZHOOK_HANDLE)
 

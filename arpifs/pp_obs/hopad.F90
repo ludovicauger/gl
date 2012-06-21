@@ -211,6 +211,11 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEM (:,:),ZPS (:),ZT2M (:),ZQ2M (:),&
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
  & ZTQOPP5(:,:,:),ZTPP5_REF(:,:),ZTS5_REF(:)
 
+!   ZORDIF  : Difference (orography model) minus (orography observation)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVPOBS5(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZORDIF(:)
+REAL(KIND=JPRB)              :: ZOBALT
+
 !   ZUV  : U and V on model or RTTOV pressure levels
 !   ZW   : Weights used for mean layer winds
 !   ZTAU : Transmittances
@@ -254,6 +259,8 @@ END INTERFACE
 #include "ppobsas.intfb.h"
 #include "ppobsasad.intfb.h"
 #include "ppobsaza.intfb.h"
+#include "pppmerad.intfb.h"
+#include "gpszen_delayad.intfb.h"
 #include "preint.intfb.h"
 #include "preintad.intfb.h"
 #include "preintr.intfb.h"
@@ -610,6 +617,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   ZVPOBS(1:ILEN,:)=Z500HPA
   ALLOCATE(ZVPOBS_L(KDLEN,IMXCOUNT))
   ZVPOBS_L(1:ILEN,:)=Z500HPA
+  ALLOCATE(ZVPOBS5(KDLEN,IMXCOUNT))
+  ALLOCATE(ZORDIF(KDLEN))
   IF(LL_RAD_OP) THEN
     ALLOCATE(ZEM (KDLEN,IMXCOUNT))
     ZEM (1:ILEN,:)=0.0_JPRB
@@ -942,11 +951,30 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5, ZUF5,ZVF5,  ZTF5,  ZQF5,ZO3F5,         &
       & ZCLWF5, ZCIWF5, ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,ZXPP)
 
+!*           4.5.9 GPS Atmospheric Path Delay
+  ELSEIF(CLV(JVNM) == 'APD') THEN
+
+    ZVPOBS5(:,:)=0.0_JPRB
+    CALL GPSZEN_DELAYAD(KDLEN,ILEN,IMXCOUNT,ICOUNT,&
+    &                   ZPRESH,ZGEOPH,ZTF,ZQF,ZOROGOB,ZVPOBS5,&
+    &                   IDF,ZXPP,&
+    &                   ZPRESH5,ZGEOPH5,ZTF5,ZQF5,ZVPOBS)
+    DO JOBS = 1,ILEN
+      ZOBALT=ROBHDR(JOBS,MDBALT)
+      IF(ZOBALT == RMDI .OR. ABS(ZOBALT) >  10000._JPRB) THEN
+        ZORDIF(JOBS) = 0.0_JPRB
+      ELSE
+        ZORDIF(JOBS) = ZOROG5(JOBS)-ZOBALT*RG
+      ENDIF
+    ENDDO
+    CALL PPPMERAD(KDLEN,1,ILEN,ZPRESH(1,NFLEVG),ZORDIF,ZTSTAR,ZT0,ZVPOBS5,&
+    &             ZPRESH5(1,NFLEVG),ZTSTAR5,ZT05)
+
   ENDIF
 
 !*          4.7   Deallocate
 
-  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L)
+  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L,ZVPOBS5,ZORDIF)
   IF(LL_RAD_OP) DEALLOCATE(ZEM,ZEM5)
   DEALLOCATE(ZXPP5)
 

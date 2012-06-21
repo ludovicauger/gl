@@ -42,6 +42,7 @@ SUBROUTINE NITRO_DECLINE(OMASK,PTSTEP,PCE_NITRO,PCF_NITRO,PCNA_NITRO, &
 !!    -------------
 !!      Original    27/01/03 
 !!
+!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -171,10 +172,10 @@ WHERE( OMASK(:) )
 !
 
 
-  ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/(PANMAX(:)*PRHOA))*   &
+  ZXSEFOLD(:) = PSEFOLD(:)*MIN(1.0, PANFM(:)/PANMAX(:))*   &
        MAX(((PGMES(:)*1000.)**0.321)*PLAI(:)/ZLAIB_NITRO(:),1.)/XDAY
 !
-  ZXSEFOLD(:) = SIGN(MAX(1.0E-8,ABS(ZXSEFOLD(:))), ZXSEFOLD(:))
+  ZXSEFOLD(:) = SIGN(MAX(5.,ABS(ZXSEFOLD(:))), ZXSEFOLD(:))
 !
 ! senesence of active biomass
 !

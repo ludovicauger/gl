@@ -60,16 +60,19 @@ REAL(KIND=JPRB),POINTER:: SPHV(:,:,:)              ! GMV thermodynamic var.
 REAL(KIND=JPRB),POINTER:: SPT(:,:)                 ! Temperature.
 REAL(KIND=JPRB),POINTER:: SPSPD(:,:)               ! Pressure departure var.
 REAL(KIND=JPRB),POINTER:: SPSVD(:,:)               ! Vertical divergence var.
+REAL(KIND=JPRB),POINTER:: SPNHX(:,:)               ! "X" part of total div.
 
 REAL(KIND=JPRB),POINTER:: SP5HV(:,:,:)             ! GMV thermodynamic var.
 REAL(KIND=JPRB),POINTER:: SP5T(:,:)                ! Temperature.
 REAL(KIND=JPRB),POINTER:: SP5SPD(:,:)              ! Pressure departure var.
 REAL(KIND=JPRB),POINTER:: SP5SVD(:,:)              ! Vertical divergence var.
+REAL(KIND=JPRB),POINTER:: SP5NHX(:,:)              ! "X" part of total div.
 
 REAL(KIND=JPRB),POINTER:: SP7HV(:,:,:)             ! GMV thermodynamic var.
 REAL(KIND=JPRB),POINTER:: SP7T(:,:)                ! Temperature.
 REAL(KIND=JPRB),POINTER:: SP7SPD(:,:)              ! Pressure departure var.
 REAL(KIND=JPRB),POINTER:: SP7SVD(:,:)              ! Vertical divergence var.
+REAL(KIND=JPRB),POINTER:: SP7NHX(:,:)              ! "X" part of total div.
 
 !  === GFL variables ===
 REAL(KIND=JPRB),POINTER:: SPGFL(:,:,:)             ! GFL variables.

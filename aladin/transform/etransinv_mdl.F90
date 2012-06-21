@@ -1,5 +1,5 @@
 SUBROUTINE ETRANSINV_MDL(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PSPSP,PSPHV,PSPGFL,&
- & PGMV,PGMVS,PGFL,PSPVDAUX,LDERR)  
+ & PGMV,PGMVS,PGFL,LDERR)  
 
 !**** *ETRANSINV_MDL * - Inverse transforms for model
 
@@ -44,6 +44,7 @@ SUBROUTINE ETRANSINV_MDL(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PSPSP,PSPHV,PSPGFL,&
 !                   03-09-30 Y. Seity and G. Radnoti (phasing for AL27)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
+!        R.Brozkova    Jul-2005 cleaning the specific VDAUX structure
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,8 +52,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM    ,ONLY : NSPEC2 , LVOR   ,LUVDER ,NPROMA
 USE YOMMP     ,ONLY : NBSETLEV,NBSETSP,MYSETV
 USE YOM_YGFL  ,ONLY : YGFL
-USE YOMGMV    ,ONLY : YT0,YAUX
-USE YOMAUX    ,ONLY : LVDAUX
+USE YOMGMV    ,ONLY : YT0
 
 IMPLICIT NONE
 
@@ -66,7 +66,6 @@ REAL(KIND=JPRB)                  :: PSPGFL(:,:,:) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PGMV(:,:,:,:) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PGMVS(:,:,:) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PGFL(:,:,:,:) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PSPVDAUX(:,:,:) 
 LOGICAL           ,INTENT(IN)    :: LDERR 
 ! === END OF INTERFACE BLOCK ===
 
@@ -80,8 +79,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTERFACE
 #include "einv_trans.h"
 END INTERFACE
-
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -140,16 +137,6 @@ ELSE
    & PGP3A=PGMV(:,:,ISTGMV:IENGMV,:),PMEANU=PSPMEANU,PMEANV=PSPMEANV)  
 ENDIF
 
-IF  (.NOT.LVDAUX.AND.PRESENT(PSPVDAUX)) THEN
-  CALL ABOR1('ETRANSINV_MDL: YAUX AND PSPVDAUX USED ONLY TOGETHER')
-ENDIF
-IF (PRESENT(PSPVDAUX)) THEN
-  ISTGMV=YAUX%MSVDAUX
-  IENGMV=ISTGMV+YAUX%NDIM-1
-
-  CALL EINV_TRANS(PSPSC3A=PSPVDAUX,LDSCDERS=LLSCDERS,&
-   & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,PGP3A=PGMV(:,:,ISTGMV:IENGMV,:))  
-ENDIF
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

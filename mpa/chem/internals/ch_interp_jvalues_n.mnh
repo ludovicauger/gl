@@ -1,0 +1,225 @@
+!     ######spl
+       SUBROUTINE CH_INTERP_JVALUES_n(PJVALUES,PZZ, PZS, PALBUV, PZENITH,&
+                                      KLON, KLAT, KLEV,                  &
+                                      NIB,NIE,NJB,NJE,NIU,NJU, KVERB, KLUOUT)
+!      ######################################
+! 
+!!
+!!*** *CH_INTERP_JVALUES_n* interpolate photolysis rates in time and space
+!!
+!!    PURPOSE
+!!    -------
+!!      Interpolates J-Values in time and space 
+!!
+!!**  METHOD
+!!       
+!!    REFERENCE
+!!    ---------
+!!    MesoNH documentation
+!!
+!!    AUTHOR
+!!    ------
+!!    C. Mari (LA)
+!!    
+!!    MODIFICATIONS
+!!    -------------
+!!    Original 21/03/01
+!!    P. Tulet 01/11/03  externalisation surface/ UV albedos from
+!                        radiations
+!!    P. Tulet 01/06/05  updates for arome
+!!
+!!------------------------------------------------------------------------------
+!!
+!!    EXTERNAL
+!!    --------
+!
+USE MODD_PARAMETERS
+USE MODD_CST
+USE MODD_CONF
+USE MODD_CH_INIT_JVALUES
+!
+!!    EXPLICIT ARGUMENTS
+!!    ------------------
+!
+IMPLICIT NONE
+!
+INTEGER,                  INTENT(IN) :: KLUOUT  
+INTEGER,                  INTENT(IN)   :: KLON     ! dimension I
+INTEGER,                  INTENT(IN)   :: KLAT     ! dimension J
+INTEGER,                  INTENT(IN)   :: KLEV     ! Number of vertical levels
+REAL, DIMENSION(KLON,KLAT),       INTENT(IN) :: PZENITH, PALBUV, PZS
+REAL, DIMENSION(KLON,KLAT,KLEV),  INTENT(IN) :: PZZ
+REAL, DIMENSION(KLON,KLAT,KLEV,JPJVMAX), INTENT(INOUT) :: PJVALUES
+INTEGER,                  INTENT(IN)    :: NIB,NIE,NJB,NJE,NIU,NJU   !  domain dim
+INTEGER,                   INTENT(IN)    :: KVERB      ! verbosity level
+!
+!!    LOCAL VARIABLES
+!!    ---------------
+!
+!
+INTEGER       :: JI, JJ, JH     ! loop counters
+INTEGER       :: IIU, IJU, IKU , IKB, IKE
+INTEGER       :: JALB, JJVAL
+!
+REAL, DIMENSION(:,:,:,:,:), ALLOCATABLE :: ZJDATAALB
+!
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZSZA
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOSZEN
+                                    ! cosine of zenithal angle
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZSINZEN
+                                    ! sine of zenithal angle
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZAZIMSOL
+                                    ! azimuthal solar angle (not used)
+REAL, DIMENSION(4) :: ZWT
+REAL               :: ZFSZA, ZOMSZA, ZOMFHTA, ZFHTA
+REAL               :: ZALB1, ZALB2, ZALBUV
+INTEGER            :: JSZAN, JSZA, JKHTA, JNHT
+INTEGER :: IIB  ! physical boundary
+INTEGER :: IIE  ! physical boundary
+INTEGER :: IJB  ! physical boundary
+INTEGER :: IJE  ! physical boundary
+
+!
+!---------------------------------------------------------------------------
+IF (CPROGRAM == "MOD0D") THEN
+
+IIU=1
+IJU=1
+IKB=1
+IKE=1
+IKU=1
+IJB=1
+IJE=1
+IIB=1
+IIE=1
+
+ELSE
+IIU=NIU
+IJU=NJU
+IKU=SIZE(PZZ,3)
+
+IIB = NIB 
+IIE = NIE
+IJB = NJB
+IJE = NJE
+IKB = 1 + JPVEXT
+IKE = IKU - JPVEXT
+
+END IF
+!
+IF (.NOT.ALLOCATED(ZCOSZEN)) ALLOCATE(ZCOSZEN(IIU,IJU))
+IF (.NOT.ALLOCATED(ZSINZEN)) ALLOCATE(ZSINZEN(IIU,IJU))
+IF (.NOT.ALLOCATED(ZAZIMSOL)) ALLOCATE(ZAZIMSOL(IIU,IJU))
+IF (.NOT.ALLOCATED(ZSZA)) ALLOCATE(ZSZA(IIU,IJU))
+       
+IF (.NOT.ALLOCATED(ZJDATAALB)) &
+                 ALLOCATE(ZJDATAALB(IIU,IJU,IKU,JPJVMAX,NBALB))
+
+ ZJDATAALB(:,:,:,:,:)=0.
+!
+ZCOSZEN(:,:) = COS(PZENITH(:,:))
+ZSZA(:,:) = ACOS(ZCOSZEN(:,:)) * 180. / (2.*ASIN(1.))
+!
+DO JJ = IJB, IJE
+ DO JI = IIB, IIE
+   ! 
+   !* find index for solar zenith angle
+   !  ---------------------------------
+   !
+   JSZAN  = 2
+   DO JSZA = 2, NSZA_INCR-1
+    IF (ZSZA(JI,JJ).GT.XSZA_JVAL(JSZA)) JSZAN = JSZA + 1
+   ENDDO
+   ZFSZA  = (XSZA_JVAL(JSZAN) - ZSZA(JI,JJ))/ &
+            (XSZA_JVAL(JSZAN) - XSZA_JVAL(JSZAN-1))
+   ZOMSZA = 1. - ZFSZA
+   !
+   ! * Vertical interpolation of J values
+   !   ----------------------------------
+   !
+   DO JH = 1, IKE-IKB+1
+    !
+    JKHTA = 2
+    DO JNHT = 2, NZZ_JVAL - 1
+     IF ((PZZ(JI,JJ,JH)-PZS(JI,JJ)).GT.XZZ_JVAL(JNHT)) JKHTA = JNHT + 1
+    ENDDO
+    ZFHTA = (XZZ_JVAL(JKHTA) - (PZZ(JI,JJ,JH)-PZS(JI,JJ))) &
+              /(XZZ_JVAL(JKHTA)-XZZ_JVAL(JKHTA-1))
+    ZOMFHTA = 1. - ZFHTA
+    !
+    ZWT(1) = ZOMSZA * ZFHTA
+    ZWT(2) = ZFSZA  * ZFHTA
+    ZWT(3) = ZFSZA  * ZOMFHTA
+    ZWT(4) = ZOMSZA * ZOMFHTA
+    !
+    DO JALB = 1, NBALB
+     DO JJVAL = 1, JPJVMAX
+      ZJDATAALB(JI,JJ,JH,JJVAL,JALB) =                              &
+                       ZWT(1) * XJDATA(JSZAN-1,JKHTA-1,JJVAL,JALB)  &
+                     + ZWT(2) * XJDATA(JSZAN,JKHTA-1,JJVAL,JALB)    &
+                     + ZWT(3) * XJDATA(JSZAN-1,JKHTA,JJVAL,JALB)    &
+                     + ZWT(4) * XJDATA(JSZAN,JKHTA,JJVAL,JALB)
+     ENDDO
+    ENDDO 
+  ENDDO 
+ ENDDO  
+ENDDO  
+
+ZJDATAALB(:,:,IKE,:,:) = ZJDATAALB(:,:,IKE-IKB+1,:,:)
+ZJDATAALB(:,:,IKU,:,:) = ZJDATAALB(:,:,IKE-IKB+1,:,:)
+!
+DO JALB = 1, NBALB
+ DO JJVAL = 1, JPJVMAX
+  DO JH = IKB, IKE
+   DO JJ = IJB, IJE
+    DO JI = IIB, IIE
+      IF (ZSZA(JI,JJ).GT.100.) ZJDATAALB(JI,JJ,JH,JJVAL,JALB)=0.
+    ENDDO
+   ENDDO
+  ENDDO
+ ENDDO
+ENDDO
+!
+!
+PJVALUES(:,:,:,:) =  ZJDATAALB(:,:,:,:,1)
+!
+
+DO JALB=1,NBALB-1
+ZALB1 = 0.02+0.20*FLOAT(JALB-1)/FLOAT(NBALB-1)
+ZALB2 = 0.02+0.20*FLOAT(JALB  )/FLOAT(NBALB-1)
+
+ DO JJVAL = 1, JPJVMAX
+  DO JH = IKB, IKE
+   DO JJ = IJB, IJE
+    DO JI = IIB, IIE
+      ZALBUV= PALBUV(JI,JJ)
+      !
+      PJVALUES(JI,JJ,JH,JJVAL) = ZJDATAALB(JI,JJ,JH,JJVAL,1)
+      IF (ZALBUV > ZALB1 .AND. ZALBUV<=ZALB2 ) THEN
+        PJVALUES(JI,JJ,JH,JJVAL) = &
+          ( ZALBUV - ZALB1 ) / ( ZALB2 - ZALB1 ) * ZJDATAALB(JI,JJ,JH,JJVAL,JALB  ) &
+        + ( ZALB2 - ZALBUV ) / ( ZALB2 - ZALB1 ) * ZJDATAALB(JI,JJ,JH,JJVAL,JALB+1)
+      ELSE IF ( ZALBUV> ZALB2 ) THEN
+        ! for values of albedo larger than 0.20
+        PJVALUES(JI,JJ,JH,JJVAL) = ZJDATAALB(JI,JJ,JH,JJVAL,JALB+1)
+      END IF
+    ENDDO
+   ENDDO
+  END DO
+ END DO
+END DO
+!
+!
+PJVALUES(:,:,:,:) = MAX(0.,PJVALUES(:,:,:,:))
+!
+IF (KVERB >= 6) THEN
+WRITE(KLUOUT,*) "photolysis rates interpolated in time and space" 
+END IF
+
+DEALLOCATE(ZCOSZEN)
+DEALLOCATE(ZSINZEN)
+DEALLOCATE(ZAZIMSOL)
+DEALLOCATE(ZSZA)
+DEALLOCATE(ZJDATAALB)
+!
+END SUBROUTINE CH_INTERP_JVALUES_n

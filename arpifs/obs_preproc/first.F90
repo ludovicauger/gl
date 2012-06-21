@@ -118,12 +118,13 @@ OBS_LOOP: DO JOBS = 1,OBSET(ITID)%MLNSET(KSET)
       CONTINUE
 !*
 !           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD/GPSRO/LRA
+!                                       /APD/
 
     ELSEIF(ANY(ICMVNM ==&
        & (/NVNUMB( 3),NVNUMB(47),NVNUMB( 4),NVNUMB( 8)&
        & ,NVNUMB(10),NVNUMB(63),NVNUMB( 5),NVNUMB( 7)&
        & ,NVNUMB(50),NVNUMB(68),NVNUMB( 6),NVNUMB(76)&
-       & ,NVNUMB(79)/))) THEN  
+       & ,NVNUMB(79),NVNUMB(75)/))) THEN  
       CALL FGCHK(JOBS,ILEV)
 !*
 !           3.3   VARIABLE MISSING FROM FIRST GUESS CHECK

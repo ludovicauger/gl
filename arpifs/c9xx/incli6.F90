@@ -51,6 +51,8 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     CHK923
 !     FA-LFI package (FAITOU,FACILE,FAIENC,LFILAF,FAIRME)
 !     CHIEN
+!     COORD_DTS
+!     PPV923
 
 !     AUTHORS.
 !     --------
@@ -62,22 +64,24 @@ USE YOMSTA   , ONLY : RDTDZ1
 !      D. Giard  22/10/1997 : call to INTER6 for SST (one argument suppressed)
 !                             no more interpolation of land-sea mask (for SST)
 !      D. Giard  21/11/1997 : relaxation fields equal to deep ones
-!      E. Bazile 98-03-03 : Use the final land sea mask in INTER10
-!      P. Le Moigne 98-06-09 : optimization under LIEEE switch
-!      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
-!       - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
-!       - The climatology read is still assumed to have poles.
-!       - Call to POLADD and write poles on FA files is still made.
+!      E. Bazile 98-03-03   : Use the final land sea mask in INTER10
+!      P. LeMoigne 98-06-09 : optimization under LIEEE switch
+!      K. YESSAD 98-08-10   : partial removal of LRPOLE option.
+!        - LRPOLE has been removed from YOMCT0 and 'CALL CHIEN' (assumed to be F)
+!        - The climatology read is still assumed to have poles.
+!        - Call to POLADD and write poles on FA files is still made.
 !      D. Giard  24/08/1998 : suppression of pole points (no pole written). 
-!    R. El Khatib : 99-12-28 remove poles rows
+!      R. ElKhatib 99-12-28 : remove poles rows
 !      D. Giard  26/09/2000 : correction of snow according to temperature
 !      R. Zaaboul 20/11/2000 : limitation of soil moisture to field capacity
 !      D. Giard  12/11/2001 : roughness lengths depending on sea-ice limit
 !                             use of allocatable arrays to save memory
-!    R. El Khatib : 03-08-18 Roughness lengths not packed
-!        M.Hamrud : 01-Oct-2003 CY28 Cleaning
-!      D. Giard 04-09-15 update, bugfix for SST and LSOLV=.F.
-
+!      R. ElKhatib 03-08-18 : Roughness lengths not packed
+!      M.Hamrud 01-Oct-2003 : CY28 Cleaning
+!      D. Giard 04-09-15    : update, bugfix for SST and LSOLV=.F.
+!      F. Taillefer 05-12-05 : add PPV923 to take the nearest point of the dataset
+!                              grid in case of nature conflict for Ts and Tp
+!                              (fixed values for Sn and Water)
 
 #endif
 
@@ -95,7 +99,7 @@ PARAMETER(JPBX=2,JPBY=2)
 
 !  Initial and interpolated datasets
 REAL(KIND=JPRB),ALLOCATABLE :: ZITM(:,:), ZREL(:,:), ZMSK(:,:), ZFLD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZAUX1(:), ZAUX2(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZAUX1(:), ZAUX2(:), ZLON(:,:), ZLAT(:,:)
 !  Interpolated data
 REAL(KIND=JPRB) :: ZCMP(NDGLG*NDLON,6), ZXMP(NDGLG*NDLON), ZCMS(NDGLG*NDLON)
 !  Work array
@@ -119,6 +123,7 @@ CHARACTER :: CLNOMC*16,CLNOMF*16,CLFORM*12,CLLOCK*7
 INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IINF, ILENE,&
  & ILENT, IMES, INIQ, INIV, INJQ, INUM, IOS, IREP, IZ, J, JJ  
 INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
+INTEGER(KIND=JPIM) :: INDMIN(2)
 
 LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
  & LLSN, LLST, LLTM, LLTP, LLTS, LLWP, LLWS  
@@ -131,6 +136,8 @@ LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
 #include "inter10.intfb.h"
 #include "inter6.intfb.h"
 #include "inter8.intfb.h"
+#include "ppv923.intfb.h"
+#include "coord_dts.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -343,6 +350,12 @@ CALL FACILE(IREP,INUM,'SURF',INIV,'PROP.RMAX.EA',ZWS,LLCOSP)
 CALL FACILE(IREP,INUM,'PROF',INIV,'PROP.RMAX.EA',ZWP,LLCOSP)
 CALL FACILE(IREP,INUM,'SURF',INIV,'RESERV.NEIGE',ZSN,LLCOSP)
 
+!     2.6 Calculate latitudes and longitudes of the initial grid
+
+ALLOCATE(ZLON(NDATX,NDATY))
+ALLOCATE(ZLAT(NDATX,NDATY))
+CALL COORD_DTS(NDATX,NDATY,ZLON,ZLAT)
+
 !     ------------------------------------------------------------------
 
 !     3. READ AND INTERPOLATE NEW FIELDS.
@@ -465,8 +478,8 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZMSK(J,JJ)= 1.0_JPRB
     ELSE
       ZMSK(J,JJ)= 0.0_JPRB
+      ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
     ENDIF
-    ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
   ENDDO
 ENDDO
 
@@ -485,7 +498,12 @@ DO J=1,ILENE
   IF (ZLS(J) <= SMASK) THEN
     ZCMP(J,2)= ZTS(J)
   ELSE
-    IF (ZCMP(J,2) <= SMANQ) ZCMP(J,2)= ZCMS(J)
+    IF (ZCMP(J,2) <= SMANQ) THEN
+      CALL PPV923(J,NDATX,NDATY,INDMIN, &
+                & ZMSK(1+JPBX:NDATX+JPBX,1+JPBY:NDATY+JPBY), &
+                & ZLON,ZLAT)
+      ZCMP(J,2)=ZFLD(INDMIN(1)+JPBX,INDMIN(2)+JPBY)
+    ENDIF
   ENDIF
 ENDDO
 
@@ -536,8 +554,8 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZMSK(J,JJ)= 1.0_JPRB
     ELSE
       ZMSK(J,JJ)= 0.0_JPRB
+      ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
     ENDIF
-    ZFLD(J,JJ)= ZFLD(J,JJ) - ZGST*ZREL(J,JJ)
   ENDDO
 ENDDO
 
@@ -556,12 +574,19 @@ DO J=1,ILENE
   IF (ZLS(J) <= SMASK) THEN
     ZCMP(J,3)= ZTP(J)
   ELSE
-    IF (ZCMP(J,3) <= SMANQ) ZCMP(J,3)= ZCMS(J)
+    IF (ZCMP(J,3) <= SMANQ) THEN
+      CALL PPV923(J,NDATX,NDATY,INDMIN, &
+                & ZMSK(1+JPBX:NDATX+JPBX,1+JPBY:NDATY+JPBY), &
+                & ZLON,ZLAT)
+      ZCMP(J,3)=ZFLD(INDMIN(1)+JPBX,INDMIN(2)+JPBY)
+    ENDIF
   ENDIF
 ENDDO
 
 DEALLOCATE ( ZFLD )
 DEALLOCATE ( ZMSK )
+DEALLOCATE(ZLON)
+DEALLOCATE(ZLAT)
 IF (LIEEE) THEN
   DEALLOCATE ( ZAUX1 )
 ENDIF
@@ -627,7 +652,8 @@ DO J=1,ILENE
   IF (ZLS(J) <= SMASK) THEN
     ZCMP(J,4)= 1.0_JPRB
   ELSE
-    IF (ZCMP(J,4) <= SMANQ) ZCMP(J,4)= ZCMS(J)
+!    IF (ZCMP(J,4) <= SMANQ) ZCMP(J,4)= ZCMS(J)
+    IF (ZCMP(J,4) <= SMANQ) ZCMP(J,4)= 0.5_JPRB
   ENDIF
 ENDDO
 
@@ -691,7 +717,8 @@ DO J=1,ILENE
   IF (ZLS(J) <= SMASK) THEN
     ZCMP(J,5)= 1.0_JPRB
   ELSE
-    IF (ZCMP(J,5) <= SMANQ) ZCMP(J,5)= ZCMS(J)
+!    IF (ZCMP(J,5) <= SMANQ) ZCMP(J,5)= ZCMS(J)
+    IF (ZCMP(J,5) <= SMANQ) ZCMP(J,5)= 0.5_JPRB
   ENDIF
 ENDDO
 
@@ -755,7 +782,8 @@ DO J=1,ILENE
   IF (ZLS(J) <= SMASK) THEN
     ZCMP(J,6)= 0.0_JPRB
   ELSE
-    IF (ZCMP(J,6) <= SMANQ) ZCMP(J,6)= ZCMS(J)
+!    IF (ZCMP(J,6) <= SMANQ) ZCMP(J,6)= ZCMS(J)
+    IF (ZCMP(J,6) <= SMANQ) ZCMP(J,6)= 0.0_JPRB
   ENDIF
 ENDDO
 

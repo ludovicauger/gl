@@ -1,4 +1,4 @@
-!     ######spl
+!     ##############################################################
       SUBROUTINE RMC01(HTURBLEN, PZZ, PDXX, PDYY, PDZZ, PDIRCOSZW, &
                        PLMO, PLK, PLEPS                            )
 !     ##############################################################
@@ -139,19 +139,22 @@ ZPHIE(:,:,:) = BUSINGER_PHIE(ZZ_O_LMO)
 SELECT CASE (HTURBLEN)
 !
 !* LES subgrid mixing (unresolved eddies all below mesh size)
+!  For stable cases, the vertical size of eddies is supposed to be given by the
+!  same law as in the neutral case (i.e. with Phim = 1).
+!
   CASE ('DELT','DEAR')
     ZDH = SQRT(MXF(PDXX)*MYF(PDYY))
     ZDH(IIU,:,:) = ZDH(IIU-1,:,:)
     ZDH(:,IJU,:) = ZDH(:,IJU-1,:)
     DO JK=1,IKU
-      ZZC(:,:,JK) = ZZZ(:,:,IKB) + 2.*ZPHIM(:,:,JK)/XKARMAN    &
+      ZZC(:,:,JK) = 2.*MIN(ZPHIM(:,:,JK),1.)/XKARMAN    &
                      * MAX( PDZZ(:,:,JK)*PDIRCOSZW(:,:) , ZDH(:,:,JK)/PDIRCOSZW(:,:)/3. )
     END DO
 !
 !* vertical subgrid mixing (some unresolved eddies larger than mesh size)
   CASE ('BLKR','BL89')
     DO JK=1,IKU
-      ZZC(:,:,JK) = ZZZ(:,:,IKB) + 2.*ZPHIM(:,:,JK)/XKARMAN*PDZZ(:,:,JK)*PDIRCOSZW(:,:)
+      ZZC(:,:,JK) = 2.*MIN(ZPHIM(:,:,JK),1.)/XKARMAN*PDZZ(:,:,JK)*PDIRCOSZW(:,:)
     END DO
 !
 END SELECT
@@ -161,8 +164,10 @@ END SELECT
 !*     4. factor controling the transition between SBL and free isotropic turb.
 !         --------------------------------------------------------------------
 !
-DO JK=1,IKU
-  ZGAM(:,:,JK) = 1.  - EXP( -3.*(ZZZ(:,:,JK)-ZZZ(:,:,IKB))/(ZZC(:,:,JK)-ZZZ(:,:,IKB)) )
+ZGAM(:,:,1) = 0.
+DO JK=2,IKU
+  ZGAM(:,:,JK) = 1.  - EXP( -3.*(ZZZ(:,:,JK)-ZZZ(:,:,IKB))/(ZZC(:,:,JK)) )
+  WHERE (ZGAM(:,:,JK-1)>0.99) ZGAM(:,:,JK) = 1.
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -177,6 +182,8 @@ END DO
 !
 PLK(:,:,:)=(1.-ZGAM)*ZL+ZGAM*PLK
 !
+PLK(:,:,IKB-1) = PLK(:,:,IKB  )
+PLK(:,:,IKU  ) = PLK(:,:,IKU-1)
 !-------------------------------------------------------------------------------
 !
 !*     6. Modification of the dissipative length
@@ -193,6 +200,8 @@ ENDWHERE
 !
 PLEPS(:,:,:)=(1.-ZGAM)*ZL+ZGAM*PLEPS
 !
+PLEPS(:,:,IKB-1) = PLEPS(:,:,IKB  )
+PLEPS(:,:,IKU  ) = PLEPS(:,:,IKU-1)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE RMC01

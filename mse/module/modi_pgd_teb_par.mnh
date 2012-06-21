@@ -1,0 +1,15 @@
+!     ######spl
+      MODULE MODI_PGD_TEB_PAR
+!     ########################
+INTERFACE
+      SUBROUTINE PGD_TEB_PAR(HPROGRAM,KROOF_LAYER,KROAD_LAYER,KWALL_LAYER)
+      
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+INTEGER,             INTENT(INOUT) :: KROOF_LAYER  ! number of roof layers
+INTEGER,             INTENT(INOUT) :: KROAD_LAYER  ! number of road layers
+INTEGER,             INTENT(INOUT) :: KWALL_LAYER  ! number of wall layers
+!
+END SUBROUTINE PGD_TEB_PAR
+END INTERFACE
+END MODULE MODI_PGD_TEB_PAR

@@ -44,6 +44,7 @@ USE MODD_ISBA_n,         ONLY : NGROUND_LAYER, NPATCH, CPHOTO,CISBA,&
                                 XRESPBSTR, XRESPBSTR2,              &
                                 XBIOMASSTR2_LAST,XBIOMASSTR2,       &
                                 XBIOMASS_LAST,XBIOMASSTR_LAST
+USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODI_READ_SURF
 !
@@ -170,6 +171,7 @@ YRECFM = 'RESA'
 XRESA(:,:) = 100.
 CALL READ_SURF(HPROGRAM,YRECFM,XRESA(:,:),IRESP)
 !
+XLE(:,:) = XUNDEF
 !
 !* ISBA-AGS variables
 !

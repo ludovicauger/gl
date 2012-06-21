@@ -6,13 +6,13 @@
 INTERFACE
 !
 !
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA,                                &
+    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                       &
                     PTG, PWG, PWGI,                                   &
                     PEXNS, PEXNA, PTA, PVMOD, PQA,                    &
                     PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0_O_Z0H,           &
                     PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,          &
                     PDIRCOSZW, PDELTA, PRA,                           &
-                    PCH, PCD, PCDN, PRI, PHUG, PHUGI, PHV, PHU        )
+                    PCH, PCD, PCDN, PRI, PHUG, PHUGI, PHV, PHU, PCPS  )
 !
 !
 !*      0.1    declarations of arguments 
@@ -26,6 +26,9 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
+CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! option for specific heat Cp:
+!                                               ! 'DRY' = dry Cp
+!                                               ! 'HUM' = Cp as a function of qs
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PTG, PWG, PWGI, PEXNS
 !                                     PTG     = surface temperature
@@ -69,6 +72,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW
 ! Cosinus of the angle between the normal to the surface and the vertical
 REAL, DIMENSION(:), INTENT(INOUT) :: PRA
 !                                      aerodynamic surface resistance
+REAL, DIMENSION(:), INTENT(INOUT) :: PCPS
+!                                      specific heat at surface
 !
 REAL, DIMENSION(:), INTENT(OUT)  :: PCH, PCD, PCDN, PRI
 !                                     PCH = drag coefficient for heat

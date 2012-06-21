@@ -490,6 +490,25 @@ REAL(KIND=JPRB) :: VNORM
 !                if FALSE diabatic terms are evaluated at the orig point O.
 !                Remark: this variable is involved only in MF physics.
 
+! * Switch for computation of Moisture Convergence for French deep convection scheme
+
+! NCOMP_CVGQ   :  0 ==> Compute the CVGQ in an Eulerian manner, using spectral
+!                       moisture stored in the YQ GFL variable.
+!                       In this case YQ must be spectral and
+!                       horizontal derivatives are used.
+!                 1 ==> Compute the CVGQ in an Eulerian manner, using spectral
+!                       moisture stored in the YCVGQ GFL spectral variable and
+!                       its horizontal derivatives.
+!                       This case is well designed for the case where YQ is
+!                       a purely grid-point GFL.
+!                 2 ==> Compute the CVGQ in a semi-Lagrangian manner
+!                       (Lagrangian tendency - Eulerian tendency), using data
+!                       stored in the YCVGQ grid-point variable.
+!                       This case is well designed for the case where YQ is
+!                       a purely grid-point GFL, and where LSLAG=T.
+! remark ky: better to move this variable in SUDYNA/NAMDYNA/YOMDYNA in the
+!  future to make it available in SUDIM1 when reading NAMGFL.
+
 INTEGER(KIND=JPIM) :: NVLAG
 INTEGER(KIND=JPIM) :: NWLAG
 INTEGER(KIND=JPIM) :: NTLAG
@@ -533,6 +552,7 @@ LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0
 LOGICAL :: LADVAMV
 LOGICAL :: LSL_UNLPHY_F
+INTEGER(KIND=JPIM) :: NCOMP_CVGQ
 
 !=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
 ! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)

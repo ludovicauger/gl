@@ -1,14 +1,5 @@
 SUBROUTINE PPRESET(KTIME,LDNOPPFIL,CDYFILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMFPC   , ONLY : LFPCNT
-USE YOMAUXB  , ONLY : GAUXBUF
-USE GRIDPOINT_BUFFERS
-
-#ifdef DOC
-
 !**** *PPRESET*  - Reset post-processing setup
 
 !     PURPOSE.
@@ -49,7 +40,14 @@ USE GRIDPOINT_BUFFERS
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMFPC   , ONLY : LFPCNT
+USE YOMAUXB  , ONLY : GAUXBUF
+USE GRIDPOINT_BUFFERS, ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
+ &                            DEALLOCATE_GRIDPOINT_BUFFER
 
 IMPLICIT NONE
 
@@ -60,7 +58,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "dealfpos.intfb.h"
 #include "ppreq.intfb.h"
-#include "su3fpos.intfb.h"
 #include "subfpos.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
@@ -76,7 +73,6 @@ IF (LFPCNT) THEN
   CALL SUFPC(CDYFILE)
   CALL SUFPD
   CALL SUBFPOS
-  CALL SU3FPOS
 ENDIF
 
 !*       2. RESET GP BUFFERS DIMENSIONS

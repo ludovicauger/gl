@@ -1,0 +1,13 @@
+!     ######spl
+      MODULE MODI_PGD_FRAC
+!     ########################
+INTERFACE
+      SUBROUTINE PGD_FRAC(HPROGRAM,OECOCLIMAP)
+      
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+LOGICAL,             INTENT(OUT)   :: OECOCLIMAP   ! F if fractions prescribed by user
+!                                                  ! T if fractions will be computed from ecoclimap
+END SUBROUTINE PGD_FRAC
+END INTERFACE
+END MODULE MODI_PGD_FRAC

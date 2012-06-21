@@ -29,15 +29,14 @@ USE YOMCOCTP, ONLY : NGTHRB, NSYNOP, NAIREP, NSATOB, &
 implicit none
 #include "bator_fonction.h"
 
-INTEGER(KIND=JPIM) :: jobs, iotp, ioch, icodmes, itypspe, itermer, idivers
+INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, itypspe, idivers
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - 1 - caracteristique de l'obs NCMOCH
 !=========================================================
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELOCO',0,ZHOOK_HANDLE)
-itermer=0
-  iotp    = int(ZENT(jobs,NCIOTP))
+
 boucle_obs : do jobs=1,INBOBS
   iotp    = int(ZENT(jobs,NCIOTP))
   icodmes = mod( int(ZENT(jobs,NCIOCH)) , 1000 )
@@ -57,6 +56,8 @@ boucle_obs : do jobs=1,INBOBS
     ZDATALOC(jobs,3) = itypspe            ! code producteur
     ZDATALOC(jobs,4) = mod(idivers,10)    ! methode de calcul des vents
   elseif (iotp == NSATEM ) then
+    ZDATALOC(jobs,8) = ZENTSUP(jobs,1) ! sensor
+    if (CLSID(jobs)(6:8) == '784') ZDATALOC(jobs,8) = 11
     if (icodmes /= NGTHRB) then
       ZDATALOC(jobs,3) = mod(itypspe,10)        ! couverture nuageuse
       ZDATALOC(jobs,4) = mod((itypspe/10),10)   ! technique d'inversion
@@ -210,7 +211,7 @@ boucle_obs_1 : do jobs=1,INBOBS
     enddo blsat
     KTNBDATA(ipool,NSATEM,1) = KTNBDATA(ipool,NSATEM,1) + 1
     if (icodmes == NGTHRB ) then                  
-      if ( iindic /= 784 ) then
+      if ( int(ZDATALOC(jobs,8)) /= 11 ) then  ! pas airs   sensor=11
         KTNBDATA(ipool,NSATEM,2) = KTNBDATA(ipool,NSATEM,2) + 1
       else
         KTNBDATA(ipool,NSATEM,3) = KTNBDATA(ipool,NSATEM,3) + 1
@@ -292,7 +293,6 @@ write(NULOUT,220) &
  & itnbtot(NSCATT,1),itnbtot(NSCATT,1),                    &
  & itnbtot(NRADAR,1),itnbtot(NRADAR,1),                    &
  & sum(itnbtot(1:JPNOTP,1))  
- call flush(6)
 
 ! Formats
 !----------------------------------------------------------
@@ -318,7 +318,7 @@ write(NULOUT,220) &
  & ' PILOT',6x,':',i6.0,'  PILOTSHIP   :',i6.0,                     &
  & '  PILOTMOBIL :',i6.0,/,' EUROPROFIL :',i6.0,                    &
  & '  PROFILER    :',i6.0, 43x,i6.0,/,                              &
- & ' TOVS_brut   :',i6.0,'  AIRS       :',i6.0,                     &
+ & ' TOVS_brut  :',i6.0,'  AIRS       :',i6.0,                     &
  & '  SSMI        :',i6.0, 23x,I6.0,/,                               &
  & ' ERS1UWI    :',i6.0,  63x,i6.0,/,                               &
  & ' RADAR      :',i6.0,  63x,i6.0,/,                               &
@@ -632,8 +632,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 
-INTEGER(KIND=JPIM) :: js, ival
-REAL(KIND=JPRB) :: tstat(100)
+INTEGER(KIND=JPIM) :: ival
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',0,ZHOOK_HANDLE)

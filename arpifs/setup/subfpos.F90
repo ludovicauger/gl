@@ -1,17 +1,5 @@
 SUBROUTINE SUBFPOS
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LFPOS
-USE YOMDYN   , ONLY : NDLNPR
-USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
-USE YOMMP    , ONLY : NAFPB1
-USE YOMSC2   , ONLY : NFPWIDE
-USE YOMFPDIM , ONLY : NFPAUXB
-
-#ifdef DOC
-
 !**** *SUBFPOS*  - INITIALIZE FULL-POS (2nd part)
 
 !     PURPOSE.
@@ -70,8 +58,19 @@ USE YOMFPDIM , ONLY : NFPAUXB
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     R. El Khatib     20-May-2005 NFPWIDE moved to YOMFPDS
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LFPOS
+USE YOMDYN   , ONLY : NDLNPR
+USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
+USE YOMMP    , ONLY : NAFPB1
+USE YOMWFPDS , ONLY : NFPWIDE
+USE YOMRFPDS , ONLY : NRFPOS
+USE YOMFPDIM , ONLY : NFPAUXB
 
 IMPLICIT NONE
 
@@ -88,6 +87,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpwide.intfb.h"
 #include "surfpds.intfb.h"
 #include "suwfpds.intfb.h"
+#include "surfpbuf.intfb.h"
+#include "suwfpbuf.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
 IF (LFPOS) THEN
 
@@ -100,6 +102,11 @@ IF (LFPOS) THEN
 !           ------------------------
 
   CALL SUFPG
+
+!*       1. INITIALIZE MODULE YOMWFDS
+!           -------------------------
+
+  CALL SUWFPDS
 
 !*       1. INITIALIZE MODULE YOMSC2
 !           ------------------------
@@ -125,13 +132,16 @@ IF (LFPOS) THEN
 !           ----------------------------------------------
 
   CALL SURFPDS
-  CALL SUWFPDS
   CALL SUFPTR2
 
 !*       6. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS
 !           --------------------------------------------------
 
   CALL SUFPIOS
+
+  IF (NRFPOS > 0) CALL SURFPBUF
+
+  CALL SUWFPBUF
 
 ! Temporary : 
   IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR /= 1)) THEN
