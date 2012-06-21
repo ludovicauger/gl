@@ -1,21 +1,25 @@
 
 /* hashing.c */
 
+#ifdef RS6K
+#pragma options noextchk
+#endif
+
 #include "odb.h"
 
 /* Hash function : Specific for UNIQUE BY -keyword processing */
 
 #ifndef HASHSIZE
-#define HASHSIZE 30013U
+#define HASHSIZE 3019U
 #endif
 
-PRIVATE uint Hashsize = HASHSIZE;
+XPRIVATE uint Hashsize = HASHSIZE;
 
 #ifndef HASHHITS
 #define HASHHITS 5
 #endif
 
-PRIVATE int  Hashhits = HASHHITS;
+XPRIVATE int  Hashhits = HASHHITS;
 
 typedef struct _ODB_Hash_Table {
   int tag;
@@ -25,13 +29,13 @@ typedef struct _ODB_Hash_Table {
   struct _ODB_Hash_Table *next;
 } ODB_Hash_Table;
 
-static ODB_Hash_Table **ODB_hashptr = NULL;
+XPRIVATE ODB_Hash_Table **ODB_hashptr = NULL;
 
 PUBLIC int  ODB_hashmin = INT_MAX;
 PUBLIC int  ODB_hashmax = 0;
-static int  ODB_hashdebug = 0;
-static int  ODB_hashcalls = 0;
-static int *ODB_hashhits = NULL;
+XPRIVATE int  ODB_hashdebug = 0;
+XPRIVATE int  ODB_hashcalls = 0;
+XPRIVATE int *ODB_hashhits = NULL;
 
 
 PRIVATE uint
@@ -64,16 +68,16 @@ ODB_Hashsize()
     }
     else
       Hashsize = HASHSIZE;
+
     CALLOC(ODB_hashptr, Hashsize);
     CALLOC(ODB_hashhits, Hashsize);
 
+    Hashhits = HASHHITS;
     p = getenv("ODB_HASHHITS");
     if (p) {
-      Hashhits = atoi(p);
-      if (Hashhits <= 0) Hashhits = 2;
+      int value = atoi(p);
+      if (value > 0) Hashhits = value;
     }
-    else
-      Hashhits = HASHHITS;
 
     first_time = 0;
   }

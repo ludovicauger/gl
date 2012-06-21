@@ -1,0 +1,204 @@
+SUBROUTINE odb_darray_dump(khandle, dump_name, viewname, colname, colflag, mdbname, ncolname, &
+                           iu, d, nra, nrows, ncols, ncol_start)
+
+#include "tsmbkind.h"
+
+use odbshared
+
+implicit none
+
+INTEGER_M, intent(in) :: khandle, ncolname, iu, nra, nrows, ncols, ncol_start
+character(len=*), intent(in) :: dump_name, viewname, colname(ncolname), mdbname(ncolname)
+logical, intent(in)   :: colflag(ncolname)
+REAL_B, intent(in)   :: d(nra, ncol_start:ncols)
+INTEGER_M, parameter :: jinc = 100
+logical LLoutput, LLstatid, LLsame
+INTEGER_M :: jrow, jcol, maxrows, scalef, j1, j2
+INTEGER_M, allocatable :: rownum(:), poolno(:), intd(:)
+INTEGER_B, external :: loc_addr
+REAL_B refval
+REAL_B    dbuf(jinc)
+INTEGER_M ibuf(jinc * 2)
+EQUIVALENCE (dbuf,ibuf)  ! Yeah, I know this is bad, Mats, but it is just for STATID diagnostix !
+
+if (dump_count > max_dump_count) return
+dump_count = dump_count + 1
+
+maxrows = min(nrows,nra)
+scalef = db(khandle)%scalef 
+
+write(iu,'(1x,a,z16.16)')&
+      'ODB_DARRAY_DUMP of '//trim(dump_name)//' for view='//trim(viewname)//' at addr=0x',loc_addr(d)
+write(iu,*)'nra, nrows, ncols, ncol_start, maxrows, ncolname, scalef=',&
+            nra, nrows, ncols, ncol_start, maxrows, ncolname, scalef
+
+if (maxrows > 0) then
+ do jcol=ncol_start,ncols
+  if (jcol == 0) then ! hexdump only
+    allocate(rownum(maxrows))
+    allocate(poolno(maxrows))
+    allocate(intd(maxrows))
+    intd(1:maxrows) = d(1:maxrows,0)
+    write(iu,*)'column#',jcol,' (control column) ; values are : the col#0-value, poolwise-rownum & poolno'
+    CALL cODB_get_rownum(intd, 0, maxrows, 0, scalef, 0, rownum)
+    CALL cODB_get_poolnos(intd, 0, maxrows, 0, scalef, poolno)
+    j2 = 0
+    LOOPZ: do
+      j1 = j2+1
+      j2 = min(j2+jinc,maxrows)
+      if (j2 < j1) exit LOOPZ
+      write(iu,&
+      '(1x,i7," - ",i7,5(:,1x,i12,1x,i7,1x,i3),:,/,(:,18x,5(:,1x,i12,1x,i7,1x,i3)))') &
+            j1,j2, (int(d(jrow,jcol)), rownum(jrow), poolno(jrow), jrow=j1,j2)
+      if (j2 >= maxrows) exit LOOPZ
+    enddo LOOPZ
+  else
+    LLoutput = .TRUE.
+    LLstatid = .FALSE.
+    if (jcol <= ncolname) then
+      write(iu,*)'column#',jcol, ' : '//trim(colname(jcol))//' alias '//trim(mdbname(jcol))//&
+                 ' for view='//trim(viewname)
+      LLstatid = (colname(jcol) == 'statid@hdr')
+      LLoutput = colflag(jcol)
+    else
+      write(iu,*)'column#',jcol, ' :  for view='//trim(viewname)
+    endif
+    if (LLoutput) then
+      j2 = 0
+      LOOP: do
+        j1 = j2+1
+        j2 = min(j2+jinc,maxrows)
+        if (j2 < j1) exit LOOP
+        refval = d(j1,jcol)
+        LLsame = ALL(d(j1:j2,jcol) == refval)
+        if (LLstatid) then
+          if (LLsame) then
+            dbuf(1) = refval
+            write(iu,'(1x,i7," - ",i7,1x,a8,2(1x,i11),1x,a)') &
+                  j1,j2, refval, ibuf(1), ibuf(2), '(all values are the same)'
+          else
+            do jrow=j1,j2
+              dbuf(jrow-j1+1) = d(jrow,jcol)
+            enddo
+            write(iu,'(1x,i7," - ",i7,5(:,1x,a8,2(1x,i11)),:,/,(:,18x,5(:,1x,a8,2(1x,i11))))') &
+                  j1,j2, (d(jrow,jcol), ibuf(2*(jrow-j1+1)-1), ibuf(2*(jrow-j1+1)), jrow=j1,j2)
+          endif
+        else
+          if (LLsame) then
+            write(iu,'(1x,i7," - ",i7,1p,1x,g19.10,1x,a)') &
+                  j1,j2, refval, '(all values are the same)'
+          else
+            write(iu,'(1x,i7," - ",i7,1p,5(:,1x,g19.10),:,/,(:,18x,5(:,1x,g19.10)))') &
+                  j1,j2, (d(jrow,jcol), jrow=j1,j2)
+          endif
+        endif
+        if (j2 >= maxrows) exit LOOP 
+      enddo LOOP
+    endif ! if (LLoutput) then
+  endif
+  call flush(iu)
+ enddo
+endif
+
+if (allocated(rownum)) deallocate(rownum)
+if (allocated(poolno)) deallocate(poolno)
+if (allocated(intd))   deallocate(intd)
+
+write(iu,*)'End of ODB_DARRAY_DUMP of '//trim(dump_name)//' for view='//trim(viewname)
+call flush(iu)
+
+END SUBROUTINE odb_darray_dump
+
+!-- ... and nu the samma saken, men med INTEGERna
+
+SUBROUTINE odb_iarray_dump(khandle, dump_name, viewname, colname, colflag, mdbname, ncolname, &
+                           iu, d, nra, nrows, ncols, ncol_start)
+
+#include "tsmbkind.h"
+
+use odbshared
+
+implicit none
+
+INTEGER_M, intent(in) :: khandle, ncolname, iu, nra, nrows, ncols, ncol_start
+character(len=*), intent(in) :: dump_name, viewname, colname(ncolname), mdbname(ncolname)
+logical, intent(in)   :: colflag(ncolname)
+INTEGER_M, intent(in)   :: d(nra, ncol_start:ncols)
+INTEGER_M, parameter :: jinc = 100
+logical LLoutput, LLsame
+INTEGER_M :: jrow, jcol, maxrows, scalef, j1, j2
+INTEGER_M, allocatable :: rownum(:), poolno(:), intd(:)
+INTEGER_B, external :: loc_addr
+INTEGER_M refval
+
+if (dump_count > max_dump_count) return
+dump_count = dump_count + 1
+
+maxrows = min(nrows,nra)
+scalef = db(khandle)%scalef 
+
+write(iu,'(1x,a,z16.16)')&
+      'ODB_IARRAY_DUMP of '//trim(dump_name)//' for view='//trim(viewname)//' at addr=0x',loc_addr(d)
+write(iu,*)'nra, nrows, ncols, ncol_start, maxrows, ncolname, scalef=',&
+            nra, nrows, ncols, ncol_start, maxrows, ncolname, scalef
+
+if (maxrows > 0) then
+ do jcol=ncol_start,ncols
+  if (jcol == 0) then ! hexdump only
+    allocate(rownum(maxrows))
+    allocate(poolno(maxrows))
+    allocate(intd(maxrows))
+    intd(1:maxrows) = d(1:maxrows,0)
+    write(iu,*)'column#',jcol,' (control column) ; values are : the hex-value, poolwise-rownum & poolno'
+    CALL cODB_get_rownum(intd, 0, maxrows, 0, scalef, 0, rownum)
+    CALL cODB_get_poolnos(intd, 0, maxrows, 0, scalef, poolno)
+    j2 = 0
+    LOOPZ: do
+      j1 = j2+1
+      j2 = min(j2+jinc,maxrows)
+      if (j2 < j1) exit LOOPZ
+      write(iu,&
+      '(1x,i7," - ",i7,1p,5(:,1x,i12,1x,i7,1x,i3),:,/,(:,18x,5(:,1x,i12,1x,i7,1x,i3)))') &
+            j1,j2, (d(jrow,jcol), rownum(jrow), poolno(jrow), jrow=j1,j2)
+      if (j2 >= maxrows) exit LOOPZ
+    enddo LOOPZ
+  else
+    LLoutput = .TRUE.
+    if (jcol <= ncolname) then
+      write(iu,*)'column#',jcol, ' : '//trim(colname(jcol))//' alias '//trim(mdbname(jcol))//&
+                 ' for view='//trim(viewname)
+      LLoutput = colflag(jcol)
+    else
+      write(iu,*)'column#',jcol, ' :  for view='//trim(viewname)
+    endif
+    if (LLoutput) then
+      j2 = 0
+      LOOP: do
+        j1 = j2+1
+        j2 = min(j2+jinc,maxrows)
+        if (j2 < j1) exit LOOP
+        refval = d(j1,jcol)
+        LLsame = ALL(d(j1:j2,jcol) == refval)
+        if (LLsame) then
+          write(iu,'(1x,i7," - ",i7,1x,i12,1x,a)') &
+                j1,j2, refval, '(all values are the same)'
+        else
+          write(iu,'(1x,i7," - ",i7,5(:,1x,i12),:,/,(:,18x,5(:,1x,i12)))') &
+                j1,j2, (d(jrow,jcol), jrow=j1,j2)
+        endif
+        if (j2 >= maxrows) exit LOOP 
+      enddo LOOP
+    endif ! if (LLoutput) then
+  endif
+  call flush(iu)
+ enddo
+endif
+
+if (allocated(rownum)) deallocate(rownum)
+if (allocated(poolno)) deallocate(poolno)
+if (allocated(intd))   deallocate(intd)
+
+write(iu,*)'End of ODB_IARRAY_DUMP of '//trim(dump_name)//' for view='//trim(viewname)
+call flush(iu)
+
+END SUBROUTINE odb_iarray_dump

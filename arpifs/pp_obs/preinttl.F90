@@ -1,17 +1,17 @@
 SUBROUTINE PREINTTL(KDLEN,KLEN,KSET,&
-                    &POROG,&
-                    &PRESH,PRESF,PGEOPH,PGEOPF,&
-                    &PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,&
-                    &PUF,PVF,PTF,PQF,PO3F,PCLWF,PCIWF,PCCF,&
-                    &PTSTAR,PT0,&
-                    &PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
-                    &PRPRE,PRPP,&
-                    &PRESH5,PRESF5,PGEOPH5,PGEOPF5,&
-                    &PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,&
-                    &PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,&
-                    &PTSTAR5,PT05,&
-                    &PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,&
-                    &PRPRE5,PRPP5)
+                   &POROG,&
+                   &PRESH,PRESF,PGEOPH,PGEOPF,&
+                   &PXP,PXPD,PXZ,PXZD,PCP,PRF,PKAP,&
+                   &PUF,PVF,PTF,PQF,PO3F,PCLWF,PCIWF,PCCF,&
+                   &PTSTAR,PT0,&
+                   &PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
+                   &PRPRE,PRPP,&
+                   &PRESH5,PRESF5,PGEOPH5,PGEOPF5,&
+                   &PXP5,PXPD5,PXZ5,PXZD5,PCP5,PRF5,PKAP5,&
+                   &PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,&
+                   &PTSTAR5,PT05,&
+                   &PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,&
+                   &PRPRE5,PRPP5)
 
 !****  PREINTTL  - PREPARATION OF VERTICAL INTERPOLATION, TANGENT LINEAR
 
@@ -89,33 +89,32 @@ SUBROUTINE PREINTTL(KDLEN,KLEN,KSET,&
 !     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMMVO   , ONLY :&
-            &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,GOSP     ,&
-            &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,&
-            &GSSP     ,GSSUL    ,GSSVL    ,&
-            &GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,&
-            &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,&
-            &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,&
-            &GOMCLW   ,GOMCIW   ,GOMCC    ,&
-            &GSMCLW   ,GSMCIW   ,GSMCC    ,&
-            &LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
-            &LGSMCLW  ,LGSMCIW  ,LGSMCC
+USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,& 
+                     &GOMO3    ,GOSP     ,GSMU     ,GSMV     ,&
+                     &GSMT     ,GSMQ     ,GSMO3    ,&
+                     &GSSP     ,GSSUL    ,GSSVL    ,&
+                     &GSCU     ,GSCV     ,GSCT     ,GSCQ     ,GSCPS    ,&
+                     &LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,LGOMO3   ,&
+                     &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,LGSMO3   ,&
+                     &GOMCLW   ,GOMCIW   ,GOMCC    ,&
+                     &GSMCLW   ,GSMCIW   ,GSMCC    ,&
+                     &LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
+                     &LGSMCLW  ,LGSMCIW  ,LGSMCC
 
-USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMDB
+
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KSET,KDLEN,KLEN
 REAL_B ::&
- &PRESH5  (KDLEN,0:NFLEVG     ),PRESF5  (KDLEN,  NFLEVG     )&
+ & PRESH5  (KDLEN,0:NFLEVG     ),PRESF5  (KDLEN,  NFLEVG     )&
  &,PGEOPH5 (KDLEN,0:NFLEVG     ),PGEOPF5 (KDLEN,  NFLEVG     )&
  &,PXP5    (KDLEN,0:NFLEVG,NPPM),PXPD5   (KDLEN,0:NFLEVG,NPPM)&
  &,PXZ5    (KDLEN,0:NFLEVG,NPPM),PXZD5   (KDLEN,0:NFLEVG,NPPM)&
@@ -133,7 +132,7 @@ REAL_B ::&
  &,PT05    (KDLEN              )
 
 REAL_B ::&
- &PRESH  (KDLEN,0:NFLEVG     ),PRESF  (KDLEN,  NFLEVG     )&
+ & PRESH  (KDLEN,0:NFLEVG     ),PRESF  (KDLEN,  NFLEVG     )&
  &,PGEOPH (KDLEN,0:NFLEVG     ),PGEOPF (KDLEN,  NFLEVG     )&
  &,PXP    (KDLEN,0:NFLEVG,NPPM),PXPD   (KDLEN,0:NFLEVG,NPPM)&
  &,PXZ    (KDLEN,0:NFLEVG,NPPM),PXZD   (KDLEN,0:NFLEVG,NPPM)&
@@ -150,15 +149,13 @@ REAL_B ::&
  &,PTSTAR (KDLEN              )&
  &,PT0    (KDLEN              )
 
-REAL_B :: ZQI(KDLEN,  NFLEVG     ),ZQL(KDLEN,  NFLEVG     )
+REAL_B :: ZQI(KDLEN,NFLEVG),ZQL(KDLEN,NFLEVG)
 INTEGER_M :: IOBSTYPE,IABNOB,IPOSM,ISET,ILEN,JOBS,JLEV
 
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
-!*
-!*
-!        1.       PREPARATION OF INTERPOLATION
+!*       1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
 
 ISET=ABS(KSET)
@@ -172,7 +169,7 @@ IF(KSET < 0) GOTO 120
 
 DO JOBS = 1,ILEN
   IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
-  IPOSM  = MAPOMM(IABNOB)
+  IPOSM  = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
 
 !*          1.1.2 SURFACE PRESSURE
 
@@ -190,7 +187,7 @@ ENDDO
 
 DO JOBS = 1,ILEN
   IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
-  IPOSM  = MAPOMM(IABNOB)
+  IPOSM  = MOBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
 
 !*          1.1.3 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR
 !                 U, V, T, Q AND OZON
@@ -229,26 +226,26 @@ DO JOBS = 1,ILEN
 ENDDO
 
 !*          1.2   COMPUTATION OF HALF LEVEL PRESSURES
+
 120 CONTINUE
 CALL GPPREHTL(KDLEN,1,ILEN,NFLEVG,VAH,VBH,PRESH)
 
 !*          1.3   SOME OTHER PREPARATIONS FOR INTERPOLATION
 
 CALL GPXYBTL (KDLEN,1,ILEN,NFLEVG,&
-              &VDELB,VC,&
-              &PRESH,&
-              &PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
-              &PRPRE,PRPP,&
-              &PRESH5,PDELP5,PRDELP5,PLNPR5,PRPRE5,PRPP5)
+             &VDELB,VC,&
+             &PRESH,&
+             &PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
+             &PRPRE,PRPP,&
+             &PRESH5,PDELP5,PRDELP5,PLNPR5,PRPRE5,PRPP5)
 
 !*          1.4   COMPUTATION OF HALF AND FULL LEVEL PRESSURES
 
 CALL GPPREFTL (KDLEN,1,ILEN,NFLEVG,VAH,VBH &
-              &,PALPH,PRESH,PRESF &
-              &,PALPH5,PRESH5,PRESF5)
+             &,PALPH,PRESH,PRESF &
+             &,PALPH5,PRESH5,PRESF5)
 
 !*          1.5   COMPUTION OF THE GEOPOTENTIALS ON THE MODEL LEVELS
-
 
 !*          1.5.1  PRELIMINARY COMPUTATION
 
@@ -261,12 +258,11 @@ DO JLEV=0,NFLEVG
 ENDDO
 
 CALL GPGEOTL (KDLEN,1,ILEN,NFLEVG,&
-              &PGEOPH,PGEOPF,&
-              &PTF(1,1),PRF,PLNPR,PALPH,&
-              &PTF5(1,1),PRF5,PLNPR5,PALPH5)
+             &PGEOPH,PGEOPF,&
+             &PTF(1,1),PRF,PLNPR,PALPH,&
+             &PTF5(1,1),PRF5,PLNPR5,PALPH5)
 
 !*          1.6   COMPUTION OF AUX. ARRAYS FOR VERTICAL INTERPOLATIONS
-
 
 !*          1.6.1 VERTICAL INTERPOLATIONS IN P
 
@@ -275,23 +271,19 @@ CALL PPINITTL (KDLEN,1,ILEN,NFLEVG,PRESH,PRESF,PXP,PXPD,PRESH5,PRESF5,PXP5)
 !*          1.6.2 VERTICAL INTERPOLATIONS IN Z
 
 CALL PPINITZTL (KDLEN,1,ILEN,NFLEVG,&
-                &PGEOPH,PGEOPF,&
-                &PXZ,PXZD,&
-                &PGEOPH5,PGEOPF5,PXZ5)
+               &PGEOPH,PGEOPF,&
+               &PXZ,PXZD,&
+               &PGEOPH5,PGEOPF5,PXZ5)
 
 !*          1.7   COMPUTE T* AND T0
 
 CALL CTSTARTL (KDLEN,1,ILEN,&
-               &PTF(1,NLEXTRAP),PRESH(1,NFLEVG),PRESF(1,NLEXTRAP),&
-               &POROG,&
-               &PTSTAR,PT0,&
-               &PTF5(1,NLEXTRAP),PRESH5(1,NFLEVG),&
-               &PRESF5(1,NLEXTRAP))
-!*
+              &PTF(1,NLEXTRAP),PRESH(1,NFLEVG),PRESF(1,NLEXTRAP),&
+              &POROG,&
+              &PTSTAR,PT0,&
+              &PTF5(1,NLEXTRAP),PRESH5(1,NFLEVG),&
+              &PRESF5(1,NLEXTRAP))
+
 !     ------------------------------------------------------------------
-
-!        2.       RETURN
-!                 ------
-
 RETURN
 END SUBROUTINE PREINTTL

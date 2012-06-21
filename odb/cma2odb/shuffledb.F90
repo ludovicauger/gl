@@ -1,4 +1,4 @@
-SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim)
+SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim, knmxupd)
 
 #include "tsmbkind.h"
 
@@ -8,19 +8,20 @@ USE odbutil, only : ODB_getnames, ODB_poolinfo
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NGTHR1, NSCAT2, NSTRO3
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
+USE YOMCOCTP, only : NSTOVS, NSTMCD, NGTHR2
 
 implicit none
 
 character(len=*), intent(in) :: cdname_in, cdname_out
-INTEGER_M,        intent(in) :: kall, kandat, kantim
+INTEGER_M,        intent(in) :: kall, kandat, kantim, knmxupd
 
 INTEGER_M, parameter :: imult = 100
 INTEGER_M :: info(6), n, ntables, j, j2, jloop, j2loop, imyproc
 INTEGER_M :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
-character(len=80) target, body(3)
+character(len=80) target, body(2 + knmxupd)
 INTEGER_M :: nsatparent, nsatchild
-character(len=80) satparent(6), satchild(4)
-INTEGER_M :: nsatobt(6), nsatcdt(6)
+character(len=80) satparent(7), satchild(4)
+INTEGER_M :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 character(len=80), allocatable :: ctables(:)
 INTEGER_M, allocatable :: mypoolids(:)
 INTEGER_M :: nidxin, nidxout, nmypools
@@ -33,12 +34,12 @@ character*9 obsort_
 
 nsatparent = size(satparent)
 satparent(1) = 'atovs' ; nsatobt(1) = NSATEM ; nsatcdt(1) = NGTHRB
-satparent(2) = 'rtovs' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NGTHR1
+satparent(2) = 'rtovs' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NGTHR1  ! NGTHR2 goes implicitly
 satparent(3) = 'ssmi'  ; nsatobt(3) = NSATEM ; nsatcdt(3) = NSSMI
 satparent(4) = 'reo3'  ; nsatobt(4) = NSATEM ; nsatcdt(4) = NSTRO3
-!satparent(5) = 'scatt' ; nsatobt(5) = NSCATT ; nsatcdt(5) = NSCAT2
 satparent(5) = 'scatt' ; nsatobt(5) = NSCATT ; nsatcdt(5) = -1 ! i.e. any
 satparent(6) = 'satob' ; nsatobt(6) = NSATOB ; nsatcdt(6) = -1 ! i.e. any
+satparent(7) = 'satem' ; nsatobt(7) = NSATEM ; nsatcdt(7) = NSTOVS  ! NSTMCD goes implicitly
 
 nsatchild = size(satchild)
 satchild(1) = 'body'
@@ -97,6 +98,14 @@ target = 'ddrs'
 j = table_lookup(target)
 if (j > 0) LLdone(j) = .true.
 
+target = 'poolmask'
+j = table_lookup(target)
+if (j > 0) LLdone(j) = .true.
+
+target = 'timeslot_index'
+j = table_lookup(target)
+if (j > 0) LLdone(j) = .true.
+
 !== HDR-table
 
 target = 'hdr'
@@ -123,12 +132,15 @@ if (j > 0) then
   LLdone(j) = .true.
 endif
 
-!== BODY, UPDATE & ERRSTAT -tables
+!== BODY, ERRSTAT & UPDATE -tables
 
-n = 3
+n = size(body)
 body(1) = 'body'
-body(2) = 'update'
-body(3) = 'errstat'
+body(2) = 'errstat'
+do j=1,knmxupd
+  jloop = 2 + j
+  CALL append_num(body(jloop), 'update_', j)
+enddo
 
 do jloop=1,n
   target = body(jloop)
@@ -140,18 +152,9 @@ do jloop=1,n
                        ihandle_in, ihandle_out, &
                        kall, itype, nmypools, mypoolids)
     LLdone(j) = .true.
+    if (L_swapout) iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
   endif
 enddo
-
-if (L_swapout) then
-  do jloop=1,n
-    target = body(jloop)
-    j = table_lookup(target)
-    if (j > 0) then
-      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
-    endif
-  enddo
-endif
 
 if (L_canari) goto 100
 
@@ -213,18 +216,22 @@ enddo
 
 !== Still some tables not done ?
 
-do j=1,ntables
-  if (.not.LLdone(j)) then
-    write(0,*) j,' : '//trim(ctables(j))//'" --> ',LLdone(j)
-  endif
-enddo
+if (ODBMP_myproc == 1) then
+  do j=1,ntables
+    if (.not.LLdone(j)) then
+      write(0,*) '***Warning: Table#',j,' "'//trim(ctables(j))//'" not done. Please check!'
+    endif
+  enddo
+endif
 
 deallocate(ctables)
 deallocate(LLdone)
 deallocate(mypoolids)
 
-write(0,*) ODBMP_myproc,': SHUFFLEDB from '//trim(cdname_in)// &
+if (ODBMP_myproc == 1) then
+  write(0,*) ODBMP_myproc,': SHUFFLEDB from '//trim(cdname_in)// &
            ' to '//trim(cdname_out)//' completed.'
+endif
 
 CONTAINS
 

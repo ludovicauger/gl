@@ -13,11 +13,9 @@ USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
             &NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,&
-            &LAPRXPK  ,LTWOTL   ,LNHDYN   ,LSIMOB   ,&
-            &LELAM    ,LRPLANE  ,LSIDG    ,&
-            &LSITRIC  ,NSTOP    ,LFPOS    ,LFPART2  ,LRUBC    ,&
-            &NPRINTLEV,LALLOPR  ,LFULLIMP ,LVERCOR  ,&
+USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,LAPRXPK  ,LTWOTL   ,&
+            &LNHDYN   ,LSIMOB   ,LELAM    ,LRPLANE  ,LSIDG    ,LSITRIC  ,&
+            &NSTOP    ,LRUBC    ,NPRINTLEV,LALLOPR  ,LFULLIMP ,LVERCOR  ,&
             &LPC_OLD  ,LPC_NOTR ,LPC_NESC ,LPC_FULL, LPC_XIDT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYNA  , ONLY : NVDVAR
@@ -50,7 +48,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LSIMPLE_FIRST, LSIMPLE_LAST, LSIMPLE_ITER, NCURRENT_ITER,&
             &LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF,&
             &VCAK     ,VCTR     ,VCPR     ,LADVFW,&
-            &NPDVAR   ,ND4SYS   ,RW2TLFF  ,LVERAVE_HLUV
+            &RW2TLFF  ,LVERAVE_HLUV
 USE YOMFIMP  , ONLY : BCOR     ,BCOR_VERT,BCOR_HORIZ
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA       ,RPI
 USE YOMJG    , ONLY : LJBENER  ,SIBI
@@ -69,10 +67,11 @@ USE YOMJGPV  , ONLY : LBALPV
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMPONG  , ONLY : NSPONGE
-USE TRAJECTORY, ONLY : tstep_traj, nsmax_traj
-USE TESTVAR , ONLY: nsmax_testvar, time_testvar, nstep_testvar
+USE TRAJECTORY, ONLY: TSTEP_TRAJ, NSMAX_TRAJ
 USE YOMAUX   , ONLY : LVDAUX
-
+USE TESTVAR  , ONLY : NSMAX_TESTVAR      ,TIME_TESTVAR       ,&
+                     &NSTEP_TESTVAR      ,LTESTSPEC
+USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 #ifdef DOC
 
 !**** *SUDYN*   - Initialize constants and control for the dynamics
@@ -266,6 +265,7 @@ USE YOMAUX   , ONLY : LVDAUX
 !                               of CNT3 (sponge disabled for ARPEGE)
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        R. El Khatib : 03-01-14 Remove fullpos aspects (see pos.F90)
 !     ------------------------------------------------------------------
 
 #endif
@@ -815,14 +815,6 @@ ELSE
   LADVFW=.FALSE.
 ENDIF
 
-!        * variables for pressure departure and
-!          pseudo vert. divergence in NH : P_hat,d_hat
-IF (LNHDYN) THEN
-  NPDVAR=0
-  ND4SYS=0
-ENDIF
-
-
 !*       1.7 Physical fields for animation.
 
 IF (LMOVPH) THEN
@@ -873,6 +865,13 @@ ELSE
   LVERAVE_HLUV=.FALSE.
 ENDIF
 
+
+!        1.10  INITIAL VALUES FOR SAFE VERTICAL SEPARATION FOR UPDATES
+!              (VECTORIZATION AF ADJOINT SEMILAGRANGIEN)
+
+NVSEPC=4
+NVSEPL=2
+
 !     ------------------------------------------------------------------
 
 !*       2.    Modify default values.
@@ -905,24 +904,28 @@ WRITE(KULOUT,*)'SUDYN: NSMAX_TRAJ,NSMAX=',nsmax_traj,nsmax
 IF (nsmax_traj>nsmax) CALL ABOR1('SUDYN: nsmax_traj>nsmax not possible')
 
 
-! This should go in suvar but it seems that
+! This should go in suvar but
 ! TSTEP is not known yet when suvar is called...
 IF (LTESTVAR) THEN
-  nsmax_testvar=MIN(nsmax_testvar,NSMAX)
+  ltestspec=.false.
+  nsmax_testvar=NSMAX
+  time_testvar=12.
 
   CALL POSNAM(NULNAM,'NAMTESTVAR')
   READ(NULNAM,NAMTESTVAR)
 
   nstep_testvar=NINT(time_testvar*3600./TSTEP)
-
-  IF (nstep_testvar>NSTOP) CALL ABOR1('SUDYN: nstep_testvar>NSTOP')
-  IF (nsmax_testvar>NSMAX) CALL ABOR1('SUDYN: nsmax_testvar>NSMAX')
+  nsmax_testvar=MIN(nsmax_testvar,NSMAX)
 ENDIF
 
 !*       2.3   Reset variables and test
 
 IF(LLN2HYD) THEN
-  RHYDR0=LOG(_TWO_)
+  IF(NFLEVG == 90) THEN
+    RHYDR0=0.163_JPRB
+  ELSE
+    RHYDR0=LOG(_TWO_)
+  ENDIF
 ENDIF
 TDT=TSTEP
 
@@ -1057,7 +1060,7 @@ ELSE
     WRITE(KULOUT,*) ' LADVAMV=TRUE NOT ALLOWED IN EULERIAN.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
-  IF(LGPO3.AND..NOT.LSLAG.AND..NOT.LFPOS) THEN
+  IF(LGPO3.AND..NOT.LSLAG) THEN
     WRITE(KULOUT,*) ' LGPO3=TRUE NOT ALLOWED IN EULERIAN.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
@@ -1257,23 +1260,6 @@ IF (.NOT.LVERCOR) THEN
   LADVFW=.FALSE.
 ENDIF
 
-! * Check values of NPDVAR (used NH prognostic variables).
-IER2=0
-! * NPDVAR out of bounds?
-IF ( NPDVAR.LT.0 .OR. NPDVAR.GT.2 ) THEN
-  IER2=IER2+1
-  WRITE(KULOUT,*) 'Variable NPDVAR must be 0,1 or 2!'
-ENDIF
-IF (IER2 > 0) CALL ABOR1('SUDYN: ABOR1 CALLED')
-
-! * Wrong value of ND4SYS?
-IF ( NVDVAR == 4 .AND. &
-  & .NOT.(ND4SYS == 1 .OR. ND4SYS == 2 .OR. ND4SYS == 3 .OR. ND4SYS == 4) ) THEN
-  ND4SYS=2
-  WRITE(KULOUT,*) &
-  & ' SUDYN (warning!): NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to 2'
-ENDIF
-
 LMASPRT=LMASCOR
 
 ! Reset LVERAVE_HLUV to "false" for hydrostatic model.
@@ -1289,6 +1275,7 @@ CALL SUSTA
 IF (LSIDG) THEN
   CALL SUSMAP(KULOUT,NSMAX,RSTRET,NSE0,SCGMAP(1,1),SCGMAP(1,2),SCGMAP(1,3))
 ENDIF
+
 
 !     ------------------------------------------------------------------
 
@@ -1415,10 +1402,9 @@ WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
 WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
 WRITE(UNIT=KULOUT,FMT='('' VCTR ='',E14.8)') VCTR
 WRITE(UNIT=KULOUT,FMT='('' LADVFW = '',L2)') LADVFW
-WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' LVERAVE_HLUV = '',L2)') LVERAVE_HLUV
-WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I2)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LVDAUX = '',L2)') LVDAUX
+WRITE(UNIT=KULOUT,FMT='('' NVSEPC = '',I8,'' NVSEPL = '',I8)') NVSEPC, NVSEPL
 
 !     ------------------------------------------------------------------
 
@@ -1445,15 +1431,10 @@ IF(NFLEVG > 1) THEN
     SIALPH(JLEV)=ZALPH(1,JLEV)
     SITLAH(JLEV)=ZPRES(1,JLEV)
   ENDDO
-  IF (LFPART2) THEN
-    SITLAF(:)=_ONE_
-    SIDPHI(:)=_ONE_
-  ELSE
-    DO JLEV=1,NFLEVG
-      SITLAF(JLEV)=ZDELP(1,JLEV)/ZLNPR(1,JLEV)
-      SIDPHI(JLEV)=RD*SITR*ZLNPR(1,JLEV)
-    ENDDO
-  ENDIF
+  DO JLEV=1,NFLEVG
+    SITLAF(JLEV)=ZDELP(1,JLEV)/ZLNPR(1,JLEV)
+    SIDPHI(JLEV)=RD*SITR*ZLNPR(1,JLEV)
+  ENDDO
   DO J=1,NFLEVG
     WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,&
      &'' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)')&

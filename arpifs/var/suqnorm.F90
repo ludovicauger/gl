@@ -2,6 +2,8 @@ SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3)
 #ifdef DOC
 !     Purpose.
 !     --------
+!               Define the metric for digital filter Jc
+!
 !**   Interface.
 !     ----------
 !        *CALL* *SUQNORM
@@ -33,6 +35,7 @@ USE YOMLCZ   , ONLY : COEQTERM
 USE YOMSP    , ONLY: SPA3, SPA2
 USE YEMSP    , ONLY: SPA1
 USE YOMGEM   , ONLY : VALH, VBH, VP00
+USE YOMJCDFI , ONLY : LDIVONLY
 
 
 IMPLICIT NONE
@@ -61,22 +64,26 @@ DO JN = 0, NSMAX
     ILEV = MYLEVS(JLEV)
     ZT   = RCPD*SIDELP(ILEV)/(SITR*_TWO_)
     ZHU  = COEQTERM*((RLVTT**2)/(RCPD*SITR))*SIDELP(ILEV)/_TWO_
-    PQNORM3(JLEV,JN,1) = -RLAPIN(JN)*SIDELP(ILEV)/_TWO_
     PQNORM3(JLEV,JN,2) = -RLAPIN(JN)*SIDELP(ILEV)/_TWO_
-    IF(LSPT) THEN
-      PQNORM3(JLEV,JN,3) = ZT
-    ENDIF
-    IF(LSPQ) THEN
-      PQNORM3(JLEV,JN,4) = ZHU
+    IF (.NOT.LDIVONLY) THEN
+      PQNORM3(JLEV,JN,1) = -RLAPIN(JN)*SIDELP(ILEV)/_TWO_
+      IF(LSPT) THEN
+        PQNORM3(JLEV,JN,3) = ZT
+      ENDIF
+      IF(LSPQ) THEN
+        PQNORM3(JLEV,JN,4) = ZHU
+      ENDIF
     ENDIF
   ENDDO
 ENDDO
 !
 !     Surface pressure component
 !
-DO JN = 0, NSMAX
+IF (.NOT.LDIVONLY) THEN
+  DO JN = 0, NSMAX
     PQNORM2(JN,1) = SIRPRG/SIRPRN/_TWO_
-END DO
+  ENDDO
+ENDIF
 !
 JLEV = NFLEVL/2
 ILEV = MYLEVS(JLEV)

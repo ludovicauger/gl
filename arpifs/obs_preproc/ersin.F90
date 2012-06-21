@@ -1,0 +1,1374 @@
+SUBROUTINE ERSIN  (KSCATP,&
+                   &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+                   &LDMESAGE,LDTAKEN)
+
+!**** SUBROUTINE ERSIN - PROCESS INPUT SCATTEROMETERS
+
+!        D. VASILJEVIC     ECMWF     12/12/00 (original 04/07/94)
+
+!     PURPOSE
+!     -------
+
+!        PROCESS INPUT SCATTEROMETERS
+
+!**   INTERFACE
+!     ---------
+
+!        CALL ERSIN  (KSCATP,
+!                     KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,
+!                     LDMESAGE,LDTAKEN)
+!
+!     WHERE:
+!            KSCATP   = SCAT REP POINTER
+
+!        ERSIN IS CALLED BY SUBROUTINE MKCMARPL
+
+!     METHOD
+
+!     ------
+
+!        THE CMA SCAT. RECORD IS BUILT UP FROM THE EXPANDED BUFR ARRAYS.
+
+
+!     EXTERNALS
+!     ---------
+
+!        ERS1IF   - SCAT. PROCESSING INTERFACE
+!        PRLMCHK  - PRELIMINARY CHECKS
+!        GETSETE  - GET/SET BODY ENTRY
+!        ERRSTAT  - OBS. ERROR
+!        SCATBE   - UPDATE SCAT. BODY ENTRY
+!        PPVAFL   - PRESSURE/VARIABLE FLAG RESET
+!        OBINSTP  - INTSTRUMENT TYPE
+!        OBSCHAR  - OBS. CHARACTERISTICS
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE PARERSCA
+USE YOMDB
+USE YOMCMA   , ONLY : NMXBEL   ,NMXHEL   ,NMXCRL
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
+            &         EPSMAC   ,&
+            &         RKELVN   ,RREDPEW1 ,RREDPEW2 ,&
+            &         RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+            &         R3LES    ,R4IES    ,R4LES    ,RTT      ,&
+            &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
+USE YOMNMCOD , ONLY : NSCACVC
+USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
+USE YOMMKODB , ONLY : LSCATINT ,LSINOSOL ,LSCATTHI ,LTOTSCTH ,&
+            &NMKCMVSE ,NTBMAR   ,NTFMAR  ,LTOTREM
+USE YOMSCC  , ONLY :  NTHINSCA
+USE YOMNMEV  , ONLY : NR2EVENT, ND1EVENT
+USE YOMCST   , ONLY : RG
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KNOSOL
+INTEGER_M :: KSCATP
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMESAGE
+LOGICAL LDTAKEN
+LOGICAL LLRESORT
+
+!-----------------------------------------------------------------------
+
+REAL_B ::&
+ & ZBRINAN(     JPBRADS)  ,  ZBRLOAN(JPBRADS)  ,  ZBRBASC(JPBRADS)&
+ &,ZBRNOFI(     JPBRADS)  ,  ZBRMIPA(JPBRADS)&
+ &,ZNOISEM(     JPBRADS)&
+
+ &,ZBEWISP(     JPBESAS)  ,  ZBEWIDI(JPBESAS)  ,  ZBEUWIP(JPBESAS)&
+ &,ZBESAWU(     JPBESAS)  ,  ZBESAWV(JPBESAS)&
+
+ &,ZRETU  (     JPBRSWI)  ,  ZRETV  (JPBRSWI)&
+ &,ZINRES (     JPBRSWI)
+
+!-----------------------------------------------------------------------
+
+INTEGER_M :: IBESAWSF(JPBESAS),IBESAWDF(JPBESAS)&
+ &,IBESAWUF(JPBESAS),IBESAWVF(JPBESAS)&
+ &,IUFLAG  (JPBRSWI),IVFLAG  (JPBRSWI)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICELL, &
+             &IEV2WR, IEVENTNO, IEVENTVL, &
+             &INWIND, IOBDATE, &
+             &IOBTIME, IPROFL, &
+             &ISTID, &
+             &IVNM, JMS, JESA, JE, IP, ILEVEL, &
+             &IRADSECE, JRADE, IESASECE, JESAE, &
+             &INSTYP, ISCHAN, ISINS, ISDPT, IOBCHAR, &
+             &IREPST, ISATID, ISATTRA, ICELLNO, IPROFLAG, &
+             &INOUS, INOVS, INOS0S, INOEUS, INOEVS, INOEDS,INOEFS, &
+             &INOUSA, INOVSA, INOS0SA, INOEUSA, INOEVSA, INOEDSA, INOEFSA
+
+INTEGER_M :: IDD, &
+             &IDDSTAT, IDDEVEN1, IDDEVEN2, IDDRDBFL, IDDANFLG, &
+             &IDDPFLG, IDDFLG, IDDVERCO
+INTEGER_M :: IFF, &
+             &IFFSTAT, IFFEVEN1, IFFEVEN2, IFFRDBFL, IFFANFLG, &
+             &IFFPFLG, IFFFLG, IFFVERCO
+INTEGER_M :: IU   , JU   , &
+             &IUUSTAT, IUUEVEN1, IUUEVEN2, IUURDBFL, IUUANFLG, &
+             &IUUPFLG, IUUFLG, IUUVERCO
+INTEGER_M :: IV   , JV   , &
+             &IVVSTAT, IVVEVEN1, IVVEVEN2, IVVRDBFL, IVVANFLG, &
+             &IVVPFLG, IVVFLG, IVVVERCO
+INTEGER_M :: IS0  , JS0  , &
+             &IS0STAT, IS0EVEN1, IS0EVEN2, IS0RDBFL, IS0ANFLG, &
+             &IS0PFLG, IS0FLG
+INTEGER_M :: IAUX, JALL, &
+             &IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
+             &IAUPFLG, IAUFLG  , IAUVERCO
+! Temporary
+INTEGER_M :: IAUSTATA(11), IAUEVEN1A(11), IAUEVEN2A(11), IAURDBFLA(11), &
+             &IAUANFLGA(11), &
+             &IAUPFLGA(11), IAUFLGA(11)  , IAUVERCOA(11)
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLACCEPT, &
+           &LLMESAGE, LLNOSOL, LLFAIL, LLREMOVE
+LOGICAL :: LLU, LLV, LLS0, LLEU, LLEV, LLED, LLEF
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLSTID
+
+!     LOCAL REAL SCALARS
+REAL_B :: PDD, PFF, PCONF, PTARG, &
+          &ZDIRSKI, &
+          &ZLAT, ZLON, &
+          &ZTIMDIF, &
+          &ZWE, ZINAN, ZBA, ZNOFI, ZMIPAC, &
+          &ZAZIMUTH, ZINCIDEN, ZKP, ZINVERSF, ZINVERSS, ZDIRSKIL
+
+REAL_B :: ZDIR, ZDDPRES, ZDDPRL, &
+          &ZDDPERR, ZDDOERR, ZDDFERR, ZDDRERR, &
+          &ZDDFGER, ZDDFGCC1, ZDDFGCC2, &
+          &ZDDFGDEP, ZDDANDEP
+REAL_B :: ZSPD, ZFFPRES, ZFFPRL, &
+          &ZFFPERR, ZFFOERR, ZFFFERR, ZFFRERR, &
+          &ZFFFGER, ZFFFGCC1, ZFFFGCC2, &
+          &ZFFFGDEP, ZFFANDEP
+REAL_B :: ZU, ZUUPRES, ZUUPRL, &
+          &ZUUPERR, ZUUOERR, ZUUFERR, ZUURERR, &
+          &ZUUFGER, ZUUFGCC1, ZUUFGCC2, &
+          &ZUUFGDEP, ZUUANDEP
+REAL_B :: ZV, ZVVPRES, ZVVPRL, &
+          &ZVVPERR, ZVVOERR, ZVVFERR, ZVVRERR, &
+          &ZVVFGER, ZVVFGCC1, ZVVFGCC2, &
+          &ZVVFGDEP, ZVVANDEP
+REAL_B :: ZS0, ZS0PRES, ZS0PRL, &
+          &ZS0PERR, ZS0OERR, ZS0FERR, ZS0RERR, &
+          &ZS0FGER, ZS0FGCC1, ZS0FGCC2, &
+          &ZS0FGDEP, ZS0ANDEP
+REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
+          &ZAUPERR, ZAUOERR, ZAUFERR, ZAURERR, &
+          &ZAUFGER, ZAUFGCC1, ZAUFGCC2, &
+          &ZAUFGDEP, ZAUANDEP
+
+! Temporary
+REAL_B :: ZAUA(11), ZAUPRESA(11), ZAUPRLA(11), &
+          &ZAUPERRA(11), ZAUOERRA(11), ZAUFERRA(11), ZAURERRA(11), &
+          &ZAUFGERA(11), ZAUFGCC1A(11), ZAUFGCC2A(11), &
+          &ZAUFGDEPA(11), ZAUANDEPA(11), ZAZIMUTHA(11), ZINCIDENA(11), &
+          &ZKPA(11), ZINVERSFA(11), ZINVERSSA(11), ZDIRSKILA(11)
+
+!-----------------------------------------------------------------------
+
+#include "fcobs.h"
+#include "stmfun.h"
+#include "openmp_obs.h"
+!*
+
+!        1.             PRESET
+!                       ------
+
+!*          1.1         ARRAYS
+
+IRADSECE = 3
+DO JRADE = 1 , IRADSECE
+  ZBRBASC (JRADE) = RMDI
+  ZBRINAN (JRADE) = RMDI
+  ZBRLOAN (JRADE) = RMDI
+  ZBRNOFI (JRADE) = RMDI
+  ZBRMIPA (JRADE) = RMDI
+ENDDO
+
+IESASECE = 2
+DO JESAE = 1 , IESASECE
+  ZBEWIDI (JESAE) = RMDI
+  ZBEWISP (JESAE) = RMDI
+  ZBEUWIP (JESAE) = RMDI
+  ZBESAWU (JESAE) = RMDI
+  IBESAWUF(JESAE) = NMDI
+  ZBESAWV (JESAE) = RMDI
+  IBESAWVF(JESAE) = NMDI
+ENDDO
+
+!*          1.2         COUNTERS
+
+INOUS   = 2
+INOVS   = 2
+INOS0S  = 3
+INOEUS  = 1
+INOEVS  = 1
+INOEDS  = 1
+INOEFS  = 1
+
+LLRESORT = .true.
+
+!*          1.3         GET OBS. PARAMETERS FROM BUFR "HEADER"
+
+ZLAT   = ROBHDR(KSCATP,MDBLAT) * RDEGREES
+ZLON   = ROBHDR(KSCATP,MDBLON) * RDEGREES
+IOBDATE= MOBHDR(KSCATP,MDBDAT)
+IOBTIME= MOBHDR(KSCATP,MDBETM)
+IOBCHAR= MOBHDR(KSCATP,MDBOCH)
+CLSTID = TRANSFER(ROBHDR(KSCATP,MDBSID), CLSTID)
+ISTID  = 0
+READ(CLSTID(1:8),'(A8)') ISTID
+IREPST = MOBHDR(KSCATP,MDBRST)
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.             GENERAL OBSERVATION INFO.
+!                       -------------------------
+
+!*          2.1         DEFINE INSTRUMENT TYPE
+
+INSTYP  = 0
+ISCHAN  = NMDI
+ISINS   = NMDI
+ISDPT   = NMDI
+CALL OBINSTP(ZLAT,ZLON,ISTID,&
+            &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+            &ISCHAN,ISINS,ISDPT,&
+            &INSTYP)
+
+!*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
+!                       CHARACTERISTICS
+
+CALL OBSCHAR('INST TYP',KOBTYP,KCDTYP,ZLAT,ZLON,IOBCHAR,INSTYP)
+MOBHDR(KSCATP,MDBOCH) = IOBCHAR
+
+!*
+!-----------------------------------------------------------------------
+
+!        3.             PRELIMINARY CHECKS
+!                       ------------------
+
+
+
+!*          3.1         REPORT PARAMETERS
+
+LLFAIL   = .FALSE.
+LLREMOVE = .FALSE.
+CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
+            &LDMESAGE,LLFAIL,LLREMOVE)
+
+!*          3.1.0       UPDATE REPORT STATUS
+
+MOBHDR(KSCATP,MDBRST) = IREPST
+
+!*          3.1.1       FAILED REPORT
+
+IF(LLFAIL  ) THEN
+  IF(LTOTREM) GO TO 8
+ENDIF
+
+!*          3.1.2       REMOVED REPORT
+
+IF(LLREMOVE) THEN
+  IF(LTOTREM) GO TO 8
+ENDIF
+
+!*          3.2         REPORT EXTRA INFO
+
+!*          3.2.1       SATHDR
+
+!*          3.2.1.1     SAT ID
+
+ISATID   = SATHDR(KSCATP,MDB_SATID_AT_SAT)
+
+!*          3.2.1.2     SATELLITE TRACK
+
+ISATTRA  = SATHDR(KSCATP,MDBSCSAT)
+
+!*          3.2.1.3     CELL NO.
+
+ICELLNO  = SATHDR(KSCATP,MDBSCCNO)
+
+!*          3.2.1.4     PRODUCT FLAG
+
+IPROFLAG = SATHDR(KSCATP,MDBSCPFL)
+
+!*          3.2.1.5     ESA UWI FLAG
+
+DO JESA = 1 , JPBESAS
+  ZBEUWIP (JESA) = SATHDR(KSCATP,MDB_UWI_ESA_AT_SCATT(1))
+ENDDO
+
+!*          3.3         IS OBS. WANTED
+
+!*          3.3.1       BY THINNING CRITERIUM
+
+LLACCEPT = .TRUE.
+!IF(LSCATTHI)        THEN
+!  II       = MOD(KN-1,19) + 1
+
+!  IJ       = (KN+18) / 19
+!  ITHIII   = MOD(II,NTHINSCA)
+!  ITHIIJ   = MOD(IJ,NTHINSCA)
+!  IF(ITHIII == (NTHINSCA-1).AND.ITHIIJ == (NTHINSCA-1)     )    THEN
+!    GO TO 117
+!  ELSE
+!    LLACCEPT = .FALSE.
+!    IF(LTOTSCTH)                               GO TO 6
+!  ENDIF
+!ENDIF
+
+!*          3.4         IS SATELLITE IDENTIFIER PRESENT AND OK
+
+!IF(ISTID /= 1.AND.ISTID /= 2)                    THEN
+!  WRITE(NULOUT,'(''0ERSIN ; SATELLITE IDENTIFIER MISSING;'',&
+!   &'' HENCE REPORT NOT CREATED'')')
+!  WRITE(NULOUT,'('' FOUND SATELLITE IDENTIFIER: '',I10)')  ISTID
+!  LLMESAGE = .TRUE.
+!  GO TO 8
+!ENDIF
+
+!*          3.5         BODY PARAMETERS
+
+!*          3.5.1       WE ACCEPT: 2(ret)xU, 2(ret)xV, 3Sigma0,
+!                                  2(esa)xU, 2(esa)xV, 2(esa)xDD, 2(esa)xFF
+
+LLU     = .FALSE.
+LLV     = .FALSE.
+LLS0    = .FALSE.
+LLEU    = .FALSE.
+LLEV    = .FALSE.
+LLED    = .FALSE.
+LLEF    = .FALSE.
+INOUSA  = 0
+INOVSA  = 0
+INOS0SA = 0
+INOEUSA = 0
+INOEVSA = 0
+INOEDSA = 0
+INOEFSA = 0
+
+ALL_DATA_LOOP: DO JALL = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IF(     MOBODY(JALL  ,MDBVNM) == NVNUMB( 62)) THEN
+    INOUSA = INOUSA + 1
+    LLU    = .TRUE.
+    GO TO 352
+  ELSE IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 61)) THEN
+    INOVSA = INOVSA + 1
+    LLV    = .TRUE.
+    GO TO 352
+  ELSE
+    IF(     MOBODY(JALL  ,MDBVNM) == NVNUMB( 53)) THEN
+      INOS0SA = INOS0SA + 1
+      LLS0   = .TRUE.
+      GO TO 3310
+    ELSE IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 48)) THEN
+      INOEDSA = INOEDSA + 1
+      LLED   = .TRUE.
+      GO TO 3310
+    ELSE IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 49)) THEN
+      INOEFSA = INOEFSA + 1
+      LLEF   = .TRUE.
+      GO TO 3310
+    ELSE IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 56)) THEN
+      INOEUSA = INOEUSA + 1
+      LLEU   = .TRUE.
+      GO TO 3310
+    ELSE IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 57)) THEN
+      INOEVSA = INOEVSA + 1
+      LLEV   = .TRUE.
+      GO TO 3310
+    ENDIF
+
+!*          3.3.1.0     UNEXPECTED VARIBALE
+
+    WRITE(NULOUT,'('' ERSIN  ; UNEXPECTED VARIBALE: '',I10)') MOBODY(JALL,MDBVNM)
+    LDMESAGE = .TRUE.
+    3310 CONTINUE
+    IAUX = JALL
+    IVNM = MOBODY(IAUX  ,MDBVNM)
+
+!*          3.5.1.1     SET/GET
+
+    CALL GETSETE(IAUX ,&
+                &ZAUPRES,ZAUPRL,ZAU ,&
+                &ZAUFGER,ZAUFGCC1,ZAUFGCC2,&
+                &ZAUPERR,ZAUOERR,ZAUFERR,ZAURERR,&
+                &ZAUFGDEP,ZAUANDEP,&
+                &IAUSTAT,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+                &IAUFLG,IAUPFLG)
+
+    ZAUPRES = ROBODY (IAUX,MDBPPP)
+    IAUVERCO= MOBODY (IAUX,MDBVCO)
+
+    ZAZIMUTH= SATBODY(IAUX,MDBSCBAA)
+    ZINCIDEN= SATBODY(IAUX,MDBSCBIA)
+    ZKP     = SATBODY(IAUX,MDBSCKP )
+    ZINVERSF= SATBODY(IAUX,MDBSCIRF)
+    ZINVERSS= SATBODY(IAUX,MDBSCIRS)
+    ZDIRSKIL= SATBODY(IAUX,MDBSCDIS)
+
+
+!*          3.5.1.2     VARIABLE
+
+    ZAU     = ROBODY(IAUX,MDBVAR)
+
+!*          3.5.1.3     ERROR STATISTICS
+
+
+!*          3.5.1.4     STATUS, EVENTS, FLAGS
+
+    IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
+    IAUEVEN1= ICHEV1(IAUEVEN1,ND1EVENT(17))
+
+!*          3.5.1.5     DEPARTURES
+
+
+!*          3.5.1.6     UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IAUX    ,&
+                &IVNM    ,IAUVERCO,ZAUPRES ,ZAUPRL  ,ZAU     ,&
+                &ZAUOERR ,ZAUPERR ,ZAUFERR ,ZAURERR ,&
+                &ZAUFGER ,ZAUFGCC1,ZAUFGCC2,&
+                &ZAUFGDEP,ZAUANDEP,&
+                &IAUSTAT ,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+                &ZAZIMUTH,ZINCIDEN,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+  ENDIF
+
+!*          3.5.2       CHECK IF BUFR MISSING IND. FOR:
+!                       1. VERTICAL COORDINATE
+!                       2. VARIABLE
+!                       3. ?
+
+  352 CONTINUE
+
+!*          3.5.2.1     PRESSURE
+
+  3521 CONTINUE
+  IF(ROBODY(JALL  ,MDBPPP) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBPPP) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBPPP) <= RUPMLIM     )) GO TO 3522
+    ROBODY(JALL ,MDBPPP ) = RMDI
+  ENDIF
+
+!*          3.5.2.2     VARIABLE
+
+  3522 CONTINUE
+  IF(ROBODY(JALL  ,MDBVAR) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBVAR) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBVAR) <= RUPMLIM     )) GO TO 3523
+    ROBODY(JALL ,MDBVAR ) = RMDI
+  ENDIF
+
+!*          3.5.2.3     ERROR STATISTICS
+
+  3523 CONTINUE
+  ROBODY(JALL  ,MDBOER) = RMDI
+  ROBODY(JALL  ,MDBRER) = RMDI
+  ROBODY(JALL  ,MDBPER) = RMDI
+  ROBODY(JALL  ,MDBFGE) = RMDI
+  ROBODY(JALL  ,MDBFOE) = RMDI
+
+!*          3.5.3       CLOSE THE LOOP
+
+ENDDO ALL_DATA_LOOP
+
+!*          3.5.4       CHECK IF ALL PRESENT
+
+IF((LLU  .AND. INOUS  == INOUSA  ) .AND. &
+  &(LLV  .AND. INOVS  == INOVSA  ) .AND. &
+  &(LLS0 .AND. INOS0S == INOS0SA ) .AND. &
+  &(LLEU .AND. INOEUS == INOEUSA ) .AND. &
+  &(LLEV .AND. INOEVS == INOEVSA ) .AND. &
+  &(LLED .AND. INOEDS == INOEDSA ) .AND. &
+  &(LLEF .AND. INOEFS == INOEFSA )        ) GO TO 355
+WRITE(NULOUT,'('' ERROR IN SUBROUTINE ERSIN; '')')
+WRITE(NULOUT,'(''        LLU, INOUSA, INOUS   : '',L1,1X,2(I1,1X))') &
+     &LLU ,INOUSA ,INOUS 
+WRITE(NULOUT,'(''        LLV, INOVSA, INOVS   : '',L1,1X,2(I1,1X))') &
+     &LLV ,INOVSA ,INOVS 
+WRITE(NULOUT,'(''        LLS0, INOS0SA, INOS0S: '',L1,1X,2(I1,1X))') &
+     &LLS0,INOS0SA,INOS0S
+WRITE(NULOUT,'(''        LLEU, INOEUSA, INOEUS: '',L1,1X,2(I1,1X))') &
+     &LLEU,INOEUSA,INOEUS
+WRITE(NULOUT,'(''        LLEV, INOEVSA, INOEVS: '',L1,1X,2(I1,1X))') &
+     &LLEV,INOEVSA,INOEVS
+WRITE(NULOUT,'(''        LLED, INOEDSA, INOEDS: '',L1,1X,2(I1,1X))') &
+     &LLED,INOEDSA,INOEDS
+WRITE(NULOUT,'(''        LLEF, INOEFSA, INOEFS: '',L1,1X,2(I1,1X))') &
+     &LLEF,INOEFSA,INOEFS
+CALL ABOR1(' ERSIN : ')
+
+!*          3.5.5       ?
+
+355 CONTINUE
+
+!*
+!-----------------------------------------------------------------------
+
+!        4.             OBSERVATION BODY (OUTPUT TO ODB)
+!                       --------------------------------
+
+
+!*          4.1         LOOK FOR Sigma0s (FIRST PASS)
+
+INOS0SA = 0
+Sigma0_1: DO JS0 = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IF(MOBODY(JS0,MDBVNM) == NVNUMB( 53)) THEN
+    IS0     = JS0
+    IVNM    = NVNUMB( 53)
+    INOS0SA = INOS0SA + 1
+
+!*          4.1.0       SAVE SOME VALUES
+
+    ZS0    = ROBODY (IS0,MDBVAR  )
+    ZINAN  = SATBODY(IS0,MDBSCBIA)
+    ZBA    = SATBODY(IS0,MDBSCBAA)
+    ZNOFI  = SATBODY(IS0,MDBSCKP )
+    ZMIPAC = SATBODY(IS0,MDB_MPC_AT_SCATT_BODY)
+    ZS0PRES= ROBODY (IS0,MDBPPP  )
+
+    ZBRBASC (INOS0SA) = ZS0
+    ZBRINAN (INOS0SA) = ZINAN
+    ZBRLOAN (INOS0SA) = ZBA
+    ZBRNOFI (INOS0SA) = ZNOFI
+    ZBRMIPA (INOS0SA) = ZMIPAC
+
+  ENDIF
+
+!*          4.1.2       CLOSE THE LOOP
+
+ENDDO Sigma0_1
+
+!*          4.2         LOOK FOR ESA WINDs (FIRST PASS)
+
+INOEDSA = 0
+INOEFSA = 0
+INOEUSA = 0
+INOEVSA = 0
+ESA_WINDS_1: DO JESA = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+
+!*          4.2.1       GET ESA WINDS' DIRECTION 
+
+  IF(MOBODY(JESA,MDBVNM) == NVNUMB( 48)) THEN
+    INOEDSA = INOEDSA + 1
+    ZBEWIDI (INOEDSA) = ROBODY(JESA,MDBVAR)
+    IBESAWDF(INOEDSA) = IBITS(MOBODY(JESA,MDBRDFL),NCMBVFBP+NCMBFLBP,NCMBFLOC)
+  ENDIF
+
+!*          4.2.2       GET ESA WINDS' FORCE
+
+  IF(MOBODY(JESA,MDBVNM) == NVNUMB( 49)) THEN
+    INOEFSA = INOEFSA + 1
+    ZBEWISP (INOEFSA) = ROBODY(JESA,MDBVAR)
+    IBESAWSF(INOEFSA) = IBITS(MOBODY(JESA,MDBRDFL),NCMBVFBP+NCMBFLBP,NCMBFLOC)
+  ENDIF
+
+!*          4.2.3       GET UWI (NOT IN ODB YET)
+
+
+!*          4.2.4       CONVERT ESA(DIR,SPD) TO (U,V)
+
+  INOEUSA = INOEUSA + 1
+  INOEVSA = INOEVSA + 1
+  IBESAWUF(INOEFSA) = MAX(IBESAWDF(INOEDSA),IBESAWSF(INOEFSA))
+  IBESAWVF(INOEFSA) = MAX(IBESAWDF(INOEDSA),IBESAWSF(INOEFSA))
+  IF(ZBEWIDI(INOEDSA) /= RMDI.AND.ZBEWISP(INOEFSA) /= RMDI    )        THEN
+    ZBESAWU(INOEUSA) = UCOM(ZBEWIDI(INOEDSA),ZBEWISP(INOEFSA))
+    ZBESAWV(INOEVSA) = VCOM(ZBEWIDI(INOEDSA),ZBEWISP(INOEFSA))
+  ENDIF
+
+!*          4.2.6       CLOSE THE LOOP
+
+ENDDO ESA_WINDS_1
+
+!*          4.3         RETRIEVAL INTERFACE
+
+
+!*          4.3.1       PRESET PAIR OF WIND COMPONENTS AND THEIR FLAGS
+
+ZRETU (1)  = RMDI
+IUFLAG(1)  = 0
+ZRETV (1)  = RMDI
+IVFLAG(1)  = 0
+
+ZRETU (2)  = RMDI
+IUFLAG(2)  = 0
+ZRETV (2)  = RMDI
+IVFLAG(2)  = 0
+
+!*          4.3.2       PRESET PRODUCT FLAG
+
+IPROFL     = 0
+
+!*          4.3.3       PRESET INVERSION RESIDUALS
+
+ZINRES(1)  = RMDI
+ZINRES(2)  = RMDI
+
+!*          4.3.4       PRESET DIRECTIONAL SKILL
+
+ZDIRSKI    = RMDI
+
+!*          4.3.5       PRESET MODELLED NOISE
+
+DO JMS = 1 , JPBRADS
+  ZNOISEM(JMS) = RMDI
+ENDDO
+
+!*          4.3.6       PRESET WIND ERROR
+
+ZWE     = RMDI
+
+!*          4.3.7       CALL INTERFACE (NOT CLEAR WHAT TO DO WITH
+!                       CELL NO.)
+
+IF(LSCATINT)          THEN
+  INWIND = JPBRSWI
+  LLNOSOL= .FALSE.
+  ICELL  = NMDI
+  CALL ERS1IF(ISATID,&
+   &ZBEUWIP,ZBRLOAN,ZBRINAN,ZBRBASC,ZBRMIPA,ZBRNOFI,INWIND,&
+   &IPROFL ,ZRETU  ,ZRETV  ,ZINRES ,ZDIRSKI,ZNOISEM,ZWE   ,ICELL,&
+   &LLNOSOL                                                      )
+!*TO EMULATE CHANGE IN THE CURRENT SYSTEM TO GET THE SAME RESULT
+  IF(ZRETU(1).EQ.RMDI.OR.&
+    &ZRETU(2).EQ.RMDI.OR.&
+    &ZRETV(1).EQ.RMDI.OR.&
+    &ZRETV(2).EQ.RMDI     ) THEN
+    ZRETU(1) = RMDI
+    ZRETU(2) = RMDI
+    ZRETV(1) = RMDI
+    ZRETV(2) = RMDI
+  ENDIF
+!*
+  IF(LLNOSOL)      THEN
+    KNOSOL = KNOSOL + 1
+    IF(LSINOSOL)     THEN
+      WRITE(NULOUT,'(''0WARNING IN SUBROUTINE ERSIN'')')
+      WRITE(NULOUT,'('' NO SOLUTION FROM ERS INTERFACE'')')
+      WRITE(NULOUT,'('' LAT.:'',F10.2)') ZLAT
+      WRITE(NULOUT,'('' LON.:'',F10.2)') ZLON
+      WRITE(NULOUT,'('' INPUT PARAMETERS:'')')
+      WRITE(NULOUT,'('' ZBEUWIP='',F15.5)') ZBEUWIP
+      WRITE(NULOUT,'('' ZBRLOAN='',F15.5)') ZBRLOAN
+      WRITE(NULOUT,'('' ZBRINAN='',F15.5)') ZBRINAN
+      WRITE(NULOUT,'('' ZBRBASC='',F15.5)') ZBRBASC
+      WRITE(NULOUT,'('' ZBRMIPA='',F15.5)') ZBRMIPA
+      WRITE(NULOUT,'('' ZBRNOFI='',F15.5)') ZBRNOFI
+      WRITE(NULOUT,'('' INWIND ='',I10)')   INWIND
+      WRITE(NULOUT,'('' OUTPUT PARAMETERS:'')')
+      WRITE(NULOUT,'('' IPROFL ='',I10)')   IPROFL
+      WRITE(NULOUT,'('' ZRETU  ='',F15.5)') ZRETU
+      WRITE(NULOUT,'('' ZRETV  ='',F15.5)') ZRETV
+      WRITE(NULOUT,'('' ZINRES ='',F15.5)') ZINRES
+      WRITE(NULOUT,'('' ZDIRSKI='',F15.5)') ZDIRSKI
+      WRITE(NULOUT,'('' ZNOISEM='',F15.5)') ZNOISEM
+      WRITE(NULOUT,'('' ZWE    ='',F15.5)') ZWE
+      WRITE(NULOUT,'('' CELL NO='',I10  )') ICELL
+      CALL ABOR1('SUBROUTINE ERSIN')
+    ENDIF
+  ENDIF
+ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        5.             MODIFY OBSERVATION HEADER
+!                       -------------------------
+
+
+!*          5.1         STORE CELL NO.
+
+SATHDR(KSCATP,MDBSCCNO) = ICELL
+
+!*          5.2         PRODUCT FLAG
+
+SATHDR(KSCATP,MDBSCPFL) = IPROFL
+
+!*          5.3         THINNING EVENT
+
+IF(.NOT.LLACCEPT)   THEN
+  IEVENTNO = NR2EVENT( 1,KOBSQNO)
+  IEVENTVL = 1
+! CALL SRGEVENT('SET E',KHEADER(IEV2WR ),IEVENTNO,IEVENTVL)
+ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        6.             MODIFY OBSERVATION BODY
+!                       -----------------------
+
+!*          6.1         RETREIVED U COMPONENTS
+
+INOUSA  = 0
+U_COMPONENTS: DO JU = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IF(MOBODY(JU,MDBVNM) == NVNUMB( 62)) THEN
+    INOUSA  = INOUSA + 1
+    IU      = JU
+    IVNM    = NVNUMB( 62)
+
+!*          6.1.0       SET/GET
+
+    CALL GETSETE(IU      ,&
+                &ZUUPRES ,ZUUPRL  ,ZU  ,&
+                &ZUUFGER ,ZUUFGCC1,ZUUFGCC2,&
+                &ZUUPERR ,ZUUOERR ,ZUUFERR ,ZUURERR,&
+                &ZUUFGDEP,ZUUANDEP,&
+                &IUUSTAT ,IUUEVEN1,IUUEVEN2,IUURDBFL,IUUANFLG,&
+                &IUUFLG  ,IUUPFLG                              )
+
+    ZUUPRES  = INOUSA
+    IUUVERCO = NSCACVC
+    IUUFLG   = IUFLAG(INOUSA)
+    IUUPFLG  = 0
+
+    ZAZIMUTH= SATBODY(IU  ,MDBSCBAA)
+    ZINCIDEN= SATBODY(IU  ,MDBSCBIA)
+    ZKP     = SATBODY(IU  ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.1.2       VARIABLE
+
+    ZU      = ZRETU(INOUSA)
+    IF(ZU == RMDI) THEN
+      IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+    ENDIF
+
+!*          6.1.3       ERROR STATISTICS
+
+    ZUUOERR = ZWE
+    CALL FINOERR(ZUUPERR,ZUUOERR,ZUUFERR)
+
+!*          6.1.4       STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 62,KCDSQNO,KOBSQNO) == 0)          THEN
+      IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+    ENDIF
+    CALL PPVAFL(IUUPFLG,IUUFLG,IUURDBFL)
+
+!*          6.1.5       DEPARTURES
+
+
+!*          6.1.6       UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO ,KCDSQNO ,&
+                &IU       ,&
+                &IVNM     ,IUUVERCO ,ZUUPRES ,ZUUPRL  ,ZU      ,&
+                &ZUUOERR  ,ZUUPERR  ,ZUUOERR ,ZUURERR ,&
+                &ZUUFGER  ,ZUUFGCC1 ,ZUUFGCC2,&
+                &ZUUFGDEP ,ZUUANDEP ,&
+                &IUUSTAT  ,IUUEVEN1 ,IUUEVEN2,IUURDBFL,IUUANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+
+  ENDIF
+ENDDO U_COMPONENTS
+
+!*          6.2         RETREIVED V COMPONENTS
+
+620 CONTINUE
+INOVSA  = 0
+V_COMPONENTS: DO JV = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IF(MOBODY(JV,MDBVNM) == NVNUMB( 61)) THEN
+    INOVSA  = INOVSA + 1
+    IV      = JV
+    IVNM    = NVNUMB( 61)
+
+!*          6.2.0       SET/GET
+
+    CALL GETSETE(IV      ,&
+                &ZVVPRES ,ZVVPRL  ,ZV      ,&
+                &ZVVFGER ,ZVVFGCC1,ZVVFGCC2,&
+                &ZVVPERR ,ZVVOERR ,ZVVFERR ,ZVVRERR,&
+                &ZVVFGDEP,ZVVANDEP,&
+                &IVVSTAT ,IVVEVEN1,IVVEVEN2,IVVRDBFL,IVVANFLG,&
+                &IVVFLG  ,IVVPFLG                              )
+
+    ZVVPRES  = INOVSA
+    IVVVERCO = NSCACVC
+    IVVFLG   = IVFLAG(INOVSA)
+    IVVPFLG  = 0
+
+    ZAZIMUTH= SATBODY(IV  ,MDBSCBAA)
+    ZINCIDEN= SATBODY(IV  ,MDBSCBIA)
+    ZKP     = SATBODY(IV  ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.2.2       VARIABLE
+
+    ZV      = ZRETV(INOVSA)
+    IF(ZV == RMDI) THEN
+      IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+    ENDIF
+
+!*          6.2.3       ERROR STATISTICS
+
+    ZVVOERR = ZWE
+    CALL FINOERR(ZVVPERR,ZVVOERR,ZVVFERR)
+
+!*          6.2.4       STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 61,KCDSQNO,KOBSQNO) == 0)          THEN
+      IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+    ENDIF
+    CALL PPVAFL(IVVPFLG,IVVFLG,IVVRDBFL)
+
+!*          6.2.5       DEPARTURES
+
+
+!*          6.2.6       UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO ,KCDSQNO ,&
+                &IV       ,&
+                &IVNM     ,IVVVERCO ,ZVVPRES ,ZVVPRL  ,ZV      ,&
+                &ZVVOERR  ,ZVVPERR  ,ZVVOERR ,ZVVRERR ,&
+                &ZVVFGER  ,ZVVFGCC1 ,ZVVFGCC2,&
+                &ZVVFGDEP ,ZVVANDEP ,&
+                &IVVSTAT  ,IVVEVEN1 ,IVVEVEN2,IVVRDBFL,IVVANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+
+  ENDIF
+ENDDO V_COMPONENTS
+
+!*          6.3         ESA WIND DIRECTION AND SPEED (SECOND PASS)
+
+630 CONTINUE
+INOEDSA = 0
+INOEFSA = 0
+ESA_WINDS_2: DO JESA = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+
+!*          6.3.1       WIND DIRECTION 
+
+  IF(MOBODY(JESA,MDBVNM) == NVNUMB( 48)) THEN
+    INOEDSA = INOEDSA + 1
+    IDD     = JESA
+    IVNM    = NVNUMB( 48)
+
+!*          6.3.1.0     SET/GET
+
+    CALL GETSETE(IDD     ,&
+                &ZDDPRES ,ZDDPRL  ,ZDIR    ,&
+                &ZDDFGER ,ZDDFGCC1,ZDDFGCC2,&
+                &ZDDPERR ,ZDDOERR ,ZDDFERR ,ZDDRERR ,&
+                &ZDDFGDEP,ZDDANDEP,&
+                &IDDSTAT ,IDDEVEN1,IDDEVEN2,IDDRDBFL,IDDANFLG,&
+                &IDDFLG  ,IDDPFLG                              )
+
+    ZDDPRES  = _ONE_
+    IDDVERCO = NSCACVC
+
+    ZAZIMUTH= SATBODY(IDD ,MDBSCBAA)
+    ZINCIDEN= SATBODY(IDD ,MDBSCBIA)
+    ZKP     = SATBODY(IDD ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.3.1.2     VARIABLE
+
+    ZDIR              = ROBODY(IDD ,MDBVAR)
+    ZBEWIDI (INOEDSA) = ZDIR
+    IBESAWDF(INOEDSA) = IDDFLG
+    IF(ZDIR /= RMDI) THEN
+      ZDIR = ZDIR * RADIANS
+    ELSE
+      IDDSTAT = ICHSTAT_REJECT( IDDSTAT )
+    ENDIF
+
+!*          6.3.1.3     ERROR STATISTICS
+
+
+!*          6.3.1.4     STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 48,KCDSQNO,KOBSQNO) == 0)          THEN
+      IDDSTAT = ICHSTAT_REJECT( IDDSTAT )
+    ENDIF
+    CALL PPVAFL(IDDPFLG,IDDFLG,IDDRDBFL)
+
+!*          6.3.1.5     DEPARTURES
+
+
+!*          6.3.1.6     UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO ,KCDSQNO ,&
+                &IDD      ,&
+                &IVNM     ,IDDVERCO ,ZDDPRES ,ZDDPRL  ,ZDIR    ,&
+                &ZDDOERR  ,ZDDPERR  ,ZDDOERR ,ZDDRERR ,&
+                &ZDDFGER  ,ZDDFGCC1 ,ZDDFGCC2,&
+                &ZDDFGDEP ,ZDDANDEP ,&
+                &IDDSTAT  ,IDDEVEN1 ,IDDEVEN2,IDDRDBFL,IDDANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+
+!*          6.3.2       ESA WIND FORCE
+
+  ELSE IF(MOBODY(JESA,MDBVNM) == NVNUMB( 49)) THEN
+    INOEFSA = INOEFSA + 1
+    IFF     = JESA
+    IVNM    = NVNUMB( 49)
+
+!*          6.3.2.0     SET/GET
+
+    CALL GETSETE(IFF     ,&
+                &ZFFPRES ,ZFFPRL  ,ZSPD    ,&
+                &ZFFFGER ,ZFFFGCC1,ZFFFGCC2,&
+                &ZFFPERR ,ZFFOERR ,ZFFFERR ,ZFFRERR ,&
+                &ZFFFGDEP,ZFFANDEP,&
+                &IFFSTAT ,IFFEVEN1,IFFEVEN2,IFFRDBFL,IFFANFLG,&
+                &IFFFLG  ,IFFPFLG                              )
+
+    ZFFPRES  = _ONE_
+    IFFVERCO = NSCACVC
+
+    ZAZIMUTH= SATBODY(IFF ,MDBSCBAA)
+    ZINCIDEN= SATBODY(IFF ,MDBSCBIA)
+    ZKP     = SATBODY(IFF ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.3.2.2     VARIABLE
+
+    ZSPD    = ROBODY(IFF ,MDBVAR)
+    IF(ZSPD == RMDI) THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+
+    ZBEWISP (INOEFSA) = ZSPD
+    IBESAWSF(INOEFSA) = IFFFLG
+
+
+!*          6.3.2.3     ERROR STATISTICS
+
+
+!*          6.3.2.4     STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 49,KCDSQNO,KOBSQNO) == 0)          THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+    CALL PPVAFL(IFFPFLG,IFFFLG,IFFRDBFL)
+
+!*          6.3.2.5     DEPARTURES
+
+
+!*          6.3.2.6     UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO ,KCDSQNO ,&
+                &IFF      ,&
+                &IVNM     ,IFFVERCO ,ZFFPRES ,ZFFPRL  ,ZSPD    ,&
+                &ZFFOERR  ,ZFFPERR  ,ZFFOERR ,ZFFRERR ,&
+                &ZFFFGER  ,ZFFFGCC1 ,ZFFFGCC2,&
+                &ZFFFGDEP ,ZFFANDEP ,&
+                &IFFSTAT  ,IFFEVEN1 ,IFFEVEN2,IFFRDBFL,IFFANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+  ENDIF
+ENDDO ESA_WINDS_2
+
+!*          6.4         ESA WIND COMPONENTS (THIRD PASS)
+
+640 CONTINUE
+INOEUSA = 0
+INOEVSA = 0
+ESA_WINDS_3: DO JESA = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+
+!*          6.4.1       ESA U
+
+  IF(MOBODY(JESA,MDBVNM) == NVNUMB( 56)) THEN
+    INOEUSA = INOEUSA + 1
+    IU      = JESA
+    IVNM    = NVNUMB( 56)
+
+!*          6.4.1.0     SET/GET
+
+    CALL GETSETE(IU      ,&
+                &ZUUPRES ,ZUUPRL  ,ZU      ,&
+                &ZUUFGER ,ZUUFGCC1,ZUUFGCC2,&
+                &ZUUPERR ,ZUUOERR ,ZUUFERR ,ZUURERR ,&
+                &ZUUFGDEP,ZUUANDEP,&
+                &IUUSTAT ,IUUEVEN1,IUUEVEN2,IUURDBFL,IUUANFLG,&
+                &IUUFLG  ,IUUPFLG                               )
+
+    ZUUPRES  = _ONE_
+    IUUVERCO = NSCACVC
+
+    ZAZIMUTH= SATBODY(IU  ,MDBSCBAA)
+    ZINCIDEN= SATBODY(IU  ,MDBSCBIA)
+    ZKP     = SATBODY(IU  ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.4.1.2     VARIABLE
+
+    IF(ZBEWIDI(INOEDSA) /= RMDI.AND.ZBEWISP(INOEFSA) /= RMDI    )        THEN
+      ZU      = UCOM(ZBEWIDI(INOEUSA),ZBEWISP(INOEUSA))
+      IUUFLG  = MAX(IBESAWDF(INOEUSA),IBESAWSF(INOEUSA))
+    ELSE
+      IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+    ENDIF
+
+!*          6.4.1.3     ERROR STATISTICS
+
+
+!*          6.4.1.4     STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 56,KCDSQNO,KOBSQNO) == 0)          THEN
+      IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+    ENDIF
+    CALL PPVAFL(IUUPFLG,IUUFLG,IUURDBFL)
+
+!*          6.4.1.5     DEPARTURES
+
+
+!*          6.4.1.6     UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO ,KCDSQNO ,&
+                &IU       ,&
+                &IVNM     ,IUUVERCO ,ZUUPRES ,ZUUPRL  ,ZU      ,&
+                &ZUUOERR  ,ZUUPERR  ,ZUUOERR ,ZUURERR ,&
+                &ZUUFGER  ,ZUUFGCC1 ,ZUUFGCC2,&
+                &ZUUFGDEP ,ZUUANDEP ,&
+                &IUUSTAT  ,IUUEVEN1 ,IUUEVEN2,IUURDBFL,IUUANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+
+!*          6.4.2       ESA V
+
+  ELSE IF(MOBODY(JESA,MDBVNM) == NVNUMB( 57)) THEN
+    INOEVSA = INOEVSA + 1
+    IV      = JESA
+    IVNM    = NVNUMB( 57)
+
+!*          6.4.2.0     SET/GET
+
+    CALL GETSETE(IV      ,&
+                &ZVVPRES ,ZVVPRL  ,ZV      ,&
+                &ZVVFGER ,ZVVFGCC1,ZVVFGCC2,&
+                &ZVVPERR ,ZVVOERR ,ZVVFERR ,ZVVRERR ,&
+                &ZVVFGDEP,ZVVANDEP,&
+                &IVVSTAT ,IVVEVEN1,IVVEVEN2,IVVRDBFL,IVVANFLG,&
+                &IVVFLG  ,IVVPFLG                              )
+
+    ZVVPRES  = _ONE_
+    IVVVERCO = NSCACVC
+
+    ZAZIMUTH= SATBODY(IV  ,MDBSCBAA)
+    ZINCIDEN= SATBODY(IV  ,MDBSCBIA)
+    ZKP     = SATBODY(IV  ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.4.2.2     VARIABLE
+
+    IF(ZBEWIDI(INOEVSA) /= RMDI.AND.ZBEWISP(INOEVSA) /= RMDI    )        THEN
+      ZV      = VCOM(ZBEWIDI(INOEVSA),ZBEWISP(INOEVSA))
+      IVVFLG  = MAX(IBESAWDF(INOEVSA),IBESAWSF(INOEVSA))
+    ELSE
+      IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+    ENDIF
+
+!*          6.4.1.3     ERROR STATISTICS
+
+
+!*          6.4.1.4     STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 57,KCDSQNO,KOBSQNO) == 0)          THEN
+      IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+    ENDIF
+    CALL PPVAFL(IVVPFLG,IVVFLG,IVVRDBFL)
+
+!*          6.4.1.5     DEPARTURES
+
+
+!*          6.4.1.6     UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO ,KCDSQNO ,&
+                &IV       ,&
+                &IVNM     ,IVVVERCO ,ZVVPRES ,ZVVPRL  ,ZV      ,&
+                &ZVVOERR  ,ZVVPERR  ,ZVVOERR ,ZVVRERR ,&
+                &ZVVFGER  ,ZVVFGCC1 ,ZVVFGCC2,&
+                &ZVVFGDEP ,ZVVANDEP ,&
+                &IVVSTAT  ,IVVEVEN1 ,IVVEVEN2,IVVRDBFL,IVVANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP     ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+  ENDIF
+ENDDO ESA_WINDS_3
+
+!*          6.5         Sigma0s (SECOND PASS)
+
+INOS0SA = 0
+Sigma0_2: DO JS0 = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IF(MOBODY(JS0,MDBVNM) == NVNUMB( 53)) THEN
+    IS0     = JS0
+    IVNM    = NVNUMB( 53)
+    INOS0SA = INOS0SA + 1
+
+!*          6.5.0       SET/GET
+
+    CALL GETSETE(IS0,&
+                &ZS0PRES ,ZS0PRL  ,ZS0 ,&
+                &ZS0FGER ,ZS0FGCC1,ZS0FGCC2,&
+                &ZS0PERR ,ZS0OERR ,ZS0FERR ,ZS0RERR ,&
+                &ZS0FGDEP,ZS0ANDEP,&
+                &IS0STAT ,IS0EVEN1,IS0EVEN2,IS0RDBFL,IS0ANFLG,&
+                &IS0FLG  ,IS0PFLG                              )
+
+    ZS0     = ROBODY(IS0,MDBVAR  )
+    ZS0PRES = ROBODY(IS0,MDBPPP  )
+
+    ZAZIMUTH= SATBODY(IS0 ,MDBSCBAA)
+    IF(ZAZIMUTH /= RMDI) THEN
+      ZAZIMUTH = ZAZIMUTH * RADIANS
+    ENDIF
+    ZINCIDEN= SATBODY(IS0 ,MDBSCBIA)
+    IF(ZINCIDEN /= RMDI) THEN
+      ZINCIDEN= ZINCIDEN * RADIANS
+    ENDIF
+    ZKP     = SATBODY(IS0 ,MDBSCKP )
+    ZINVERSF= ZINRES(1)
+    ZINVERSS= ZINRES(2)
+    ZDIRSKIL= ZDIRSKI
+
+!*          6.5.2       VARIABLE
+
+    IF(ZS0 /= RMDI )       THEN
+      ZS0   = 10._JPRB**(ZS0/10._JPRB)
+    ELSE
+      IS0STAT = ICHSTAT_REJECT( IS0STAT )
+    ENDIF
+
+!*          6.5.3       ERROR STATISTICS
+
+
+!*          6.5.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE( 53,KCDSQNO,KOBSQNO) == 0)  THEN
+      IS0STAT = ICHSTAT_REJECT( IS0STAT )
+    ENDIF
+    CALL PPVAFL(IS0PFLG,IS0FLG,IS0RDBFL)
+
+!*          6.5.5       DEPARTURES
+
+
+!*          6.5.6       UPDATE BODY ENTRY
+
+    CALL SCATBE (KOBTYP   ,KCDTYP   ,KOBSQNO  ,KCDSQNO ,&
+                &IS0      ,&
+                &IVNM     ,NSCACVC  ,ZS0PRES  ,ZS0PRL  ,ZS0     ,&
+                &ZS0OERR  ,ZS0PERR  ,ZS0OERR  ,ZS0RERR ,&
+                &ZS0FGER  ,ZS0FGCC1 ,ZS0FGCC2 ,&
+                &ZS0FGDEP ,ZS0ANDEP ,&
+                &IS0STAT  ,IS0EVEN1 ,IS0EVEN2 ,IS0RDBFL,IS0ANFLG,&
+                &ZAZIMUTH ,ZINCIDEN ,ZKP      ,ZINVERSF,ZINVERSS,ZDIRSKIL)
+  ENDIF
+
+!*          6.5.2       CLOSE THE LOOP
+
+ENDDO Sigma0_2
+
+!*
+!-----------------------------------------------------------------------
+
+!        7.             FINISH OFF REPORT CREATION
+!                       --------------------------
+
+7 CONTINUE
+
+IF(.not.LLRESORT) GO TO 710
+
+!*          7.0         REORDER REPORT
+
+
+!*          7.0.1       Us AND Vs FIRST
+!                       U1  --> 1
+!                       U2  --> 3
+!                       V1  --> 2
+!                       V2  --> 4
+!                       S01 --> 5
+!                       S02 --> 6
+!                       S03 --> 7
+
+IP      = NMDI
+INOUSA  = 0
+INOVSA  = 0
+INOS0SA = 0
+INOEDSA = 0
+INOEFSA = 0
+INOEUSA = 0
+INOEVSA = 0
+ILEVEL  = 0
+STORE: DO JE = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IF(MOBODY(JE,MDBVNM) == NVNUMB( 62)) THEN
+    INOUSA  = INOUSA + 1
+    ILEVEL  = INOUSA
+    IF(     INOUSA == 1) THEN
+      IP = 1
+    ELSE IF(INOUSA == 2) THEN
+      IP = 3
+    ENDIF
+  ELSE IF(MOBODY(JE,MDBVNM) == NVNUMB( 61)) THEN
+    INOVSA  = INOVSA + 1
+    ILEVEL  = INOVSA
+    IF(     INOVSA == 1) THEN
+      IP = 2
+    ELSE IF(INOVSA == 2) THEN
+      IP = 4
+    ENDIF
+  ELSE IF(MOBODY(JE,MDBVNM) == NVNUMB( 53)) THEN
+    INOS0SA = INOS0SA + 1
+    ILEVEL  = INOS0SA
+    IF(     INOS0SA== 1) THEN
+      IP = 5
+    ELSE IF(INOS0SA== 2) THEN
+      IP = 6
+    ELSE IF(INOS0SA== 3) THEN
+      IP = 7
+    ENDIF
+  ELSE IF(MOBODY(JE,MDBVNM) == NVNUMB( 48)) THEN
+    INOEDSA = INOEDSA + 1
+    ILEVEL  = INOEDSA
+    IF(INOEDSA == 1) IP = 8
+  ELSE IF(MOBODY(JE,MDBVNM) == NVNUMB( 49)) THEN
+    INOEFSA = INOEFSA + 1
+    ILEVEL  = INOEFSA
+    IF(INOEFSA == 1) IP = 9
+  ELSE IF(MOBODY(JE,MDBVNM) == NVNUMB( 56)) THEN
+    INOEUSA = INOEUSA + 1
+    ILEVEL  = INOEUSA
+    IF(INOEUSA == 1) IP =10
+  ELSE IF(MOBODY(JE,MDBVNM) == NVNUMB( 57)) THEN
+    INOEVSA = INOEVSA + 1
+    ILEVEL  = INOEVSA
+    IF(INOEVSA == 1) IP =11
+  ENDIF
+ 
+  IF(IP == NMDI) THEN
+    CALL ABOR1(' ERSIN : ')
+  ENDIF
+
+  CALL GETSETE(JE   ,&
+              &ZAUPRESA(IP),ZAUPRLA(IP),ZAUA(IP) ,&
+              &ZAUFGERA(IP),ZAUFGCC1A(IP),ZAUFGCC2A(IP),&
+              &ZAUPERRA(IP),ZAUOERRA(IP),ZAUFERRA(IP),ZAURERRA(IP),&
+              &ZAUFGDEPA(IP),ZAUANDEPA(IP),&
+              &IAUSTATA(IP),IAUEVEN1A(IP),IAUEVEN2A(IP),IAURDBFLA(IP),IAUANFLGA(IP),&
+              &IAUFLGA(IP),IAUPFLGA(IP))
+
+  ZAUPRESA(IP) = ILEVEL
+  ZAUPRLA(IP)  = ROBODY (JE,MDBPRL  )
+  IAUVERCOA(IP)= NSCACVC
+
+  ZAZIMUTHA(IP)= SATBODY(JE,MDBSCBAA)
+  ZINCIDENA(IP)= SATBODY(JE,MDBSCBIA)
+  ZKPA(IP)     = SATBODY(JE,MDBSCKP )
+  ZINVERSFA(IP)= SATBODY(JE,MDBSCIRF)
+  ZINVERSSA(IP)= SATBODY(JE,MDBSCIRS)
+  ZDIRSKILA(IP)= SATBODY(JE,MDBSCDIS)
+
+  ZAUA(IP)     = ROBODY (JE,MDBVAR  )
+  
+  ZAUPERRA(IP) = ROBODY (JE,MDBPER  )
+  ZAUOERRA(IP) = ROBODY (JE,MDBOER  )
+
+  ZAUFERRA(IP) = ROBODY (JE,MDBFOE  )
+  ZAURERRA(IP) = ROBODY (JE,MDBRER  )
+
+  ZAUFGERA(IP) = ROBODY (JE,MDBFGE  )
+  ZAUFGCC1A(IP)= ROBODY (JE,MDBFGC1 )
+  ZAUFGCC2A(IP)= ROBODY (JE,MDBFGC2 )
+
+  ZAUFGDEPA(IP)= ROBODY (JE,MDBOMF  )
+  ZAUANDEPA(IP)= ROBODY (JE,MDBOMN  )
+ENDDO STORE
+
+IP = 0
+RESTORE: DO JE = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
+  IP = IP + 1
+  IF(     IP ==  1) THEN
+    IVNM = NVNUMB( 62)
+  ELSE IF(IP ==  2) THEN
+    IVNM = NVNUMB( 61)
+  ELSE IF(IP ==  3) THEN
+    IVNM = NVNUMB( 62)
+  ELSE IF(IP ==  4) THEN
+    IVNM = NVNUMB( 61)
+  ELSE IF(IP ==  5) THEN
+    IVNM = NVNUMB( 53)
+  ELSE IF(IP ==  6) THEN
+    IVNM = NVNUMB( 53)
+  ELSE IF(IP ==  7) THEN
+    IVNM = NVNUMB( 53)
+  ELSE IF(IP ==  8) THEN
+    IVNM = NVNUMB( 48)
+  ELSE IF(IP ==  9) THEN
+    IVNM = NVNUMB( 49)
+  ELSE IF(IP == 10) THEN
+    IVNM = NVNUMB( 56)
+  ELSE IF(IP == 11) THEN
+    IVNM = NVNUMB( 57)
+  ENDIF
+
+  CALL SCATBE (KOBTYP       ,KCDTYP       ,KOBSQNO      ,KCDSQNO      ,&
+              &JE           ,&
+              &IVNM         ,IAUVERCOA(IP),ZAUPRESA(IP) ,ZAUPRLA(IP)  ,ZAUA(IP)     ,&
+              &ZAUOERRA(IP) ,ZAUPERRA(IP) ,ZAUOERRA(IP) ,ZAURERRA(IP) ,&
+              &ZAUFGERA(IP) ,ZAUFGCC1A(IP),ZAUFGCC2A(IP),&
+              &ZAUFGDEPA(IP),ZAUANDEPA(IP),&
+              &IAUSTATA(IP) ,IAUEVEN1A(IP),IAUEVEN2A(IP),IAURDBFLA(IP),IAUANFLGA(IP),&
+              &ZAZIMUTHA(IP),ZINCIDENA(IP),ZKPA(IP)     ,ZINVERSFA(IP),ZINVERSSA(IP),ZDIRSKILA(IP))
+ENDDO RESTORE
+
+!*          7.1         UPDATE A FEW HEADER PARAMETERS (FIXED PART)
+
+710 CONTINUE
+LDTAKEN = .TRUE.
+!*
+!-----------------------------------------------------------------------
+
+!        8.             IF OUTPUT MESSAGE; PRINT LAT/LON
+!                       --------------------------------
+
+8 CONTINUE
+IF(LDMESAGE)           THEN
+  WRITE(NULOUT,'('' LAT.     :'',F10.2)') ZLAT
+  WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
+  CALL FLUSH(NULOUT)
+ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        7.             RETURN
+!                       ------
+
+RETURN
+END SUBROUTINE ERSIN

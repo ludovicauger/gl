@@ -17,29 +17,31 @@
      &     walltime,  xfer_speed,& 
      &     usercpu,   syscpu)
 
+#include "tsmbkind.h"
+
       implicit none
-      integer, intent(in)       :: ftn_unit, cma_unit, binno, fileno
+      INTEGER_M, intent(in)       :: ftn_unit, cma_unit, binno, fileno
       character*(*), intent(in) :: str_open_time,  str_close_time 
       character*(*), intent(in) :: logical_name,   true_name
       character*(*), intent(in) :: pipecmd,        cmd
-      integer, intent(in)       :: read_only, numbins, packmethod
-      integer, intent(in)       :: blocksize
-      integer, intent(in)       :: numddrs,   lenddrs
-      integer, intent(in)       :: numobs,    maxreplen,  cmalen
-      integer, intent(in)       :: filesize,  filepos, blksize
-      integer, intent(in)       :: bytes,     num_trans
-      integer, intent(in)       :: readbuf_len,  writebuf_len
-      integer, intent(in)       :: readbuf_is_alloc, writebuf_is_alloc
-      integer, intent(in)       :: prealloc, extent, mrfs_flag
-      real, intent(in)          :: walltime,  xfer_speed
-      real, intent(in)          :: usercpu,   syscpu
+      INTEGER_M, intent(in)       :: read_only, numbins, packmethod
+      INTEGER_M, intent(in)       :: blocksize
+      INTEGER_M, intent(in)       :: numddrs,   lenddrs
+      INTEGER_M, intent(in)       :: numobs,    maxreplen,  cmalen
+      INTEGER_M, intent(in)       :: filesize,  filepos, blksize
+      INTEGER_M, intent(in)       :: bytes,     num_trans
+      INTEGER_M, intent(in)       :: readbuf_len,  writebuf_len
+      INTEGER_M, intent(in)       :: readbuf_is_alloc, writebuf_is_alloc
+      INTEGER_M, intent(in)       :: prealloc, extent, mrfs_flag
+      REAL_B, intent(in)          :: walltime,  xfer_speed
+      REAL_B, intent(in)          :: usercpu,   syscpu
 ! === END OF INTERFACE BLOCK ===
 
 !-----------------------------------------------------------------------
 !234567890c234567890c234567890c234567890c234567890c234567890c234567890--
 
-      integer io
-      real saving
+      INTEGER_M io
+      REAL_B saving
       character(len=20), save :: alloc_msg(0:1)
       data alloc_msg/'  (NOT allocated)', '  (allocated)'/
 

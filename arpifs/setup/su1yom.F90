@@ -72,7 +72,6 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
-USE TRAJECTORY, ONLY: ltrajgp
 USE YOMAUX   , ONLY : SPVDAUX
 
 IMPLICIT NONE
@@ -144,7 +143,6 @@ N1ISP=0
 N1MASS=1
 N1RES=1
 LRFILAF=.TRUE.
-LTRAJGP=.false.
 
 !        2.2 Modify default values according to LECMWF
 
@@ -152,11 +150,6 @@ LTRAJGP=.false.
 IF (LECMWF) THEN
   LRFILAF=.FALSE.
   N1ISP=0
-  IF (NCONF==131) THEN
-    LTRAJGP=.true.
-  ELSE
-    LTRAJGP=.false.
-  ENDIF
 ELSE
   N1ISP=1
 ENDIF
@@ -181,8 +174,6 @@ ELSE
 ENDIF
 
 !*       2.5   PRINT VALUES
-
-WRITE(NULOUT,'(A,L2)') ' LTRAJGP=',LTRAJGP
 
 WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
        &'' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&

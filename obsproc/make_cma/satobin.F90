@@ -211,7 +211,9 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZCLMCM, ZDIR,&
           &ZLON, ZLONCM, ZPREFL, ZPRES, ZRIGHTM, ZSPD, &
           &ZTEMP, ZTFERR, ZTIMDIF, ZTOERR, ZTPERR, ZU, &
           &ZUFERR, ZUOERR, ZUPERR, ZV, ZVFERR, ZVOERR, &
-          &ZVPERR, ZWEIGHT
+          &ZVPERR, ZWEIGHT, &
+          &ZDFERR, ZDOERR, ZDPERR, &
+          &ZSFERR, ZSOERR, ZSPERR
 
 
 
@@ -220,7 +222,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZCLMCM, ZDIR,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -638,16 +640,82 @@ IF(ZPRES == RMDI)                   THEN
   GO TO 5
 ENDIF
 
-!*          4.1         U COMPONENT
+!*          4.1         DD
 
+IF(NMKCMVSE( 48,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+IF(ZDIR /= RMDI )        THEN
+  IVFLG  = IDIFLG
+  IVNM   = NVNUMB( 48)
+
+!*          4.1.1       PERSISTENCE ERROR
+
+  ZDPERR  = RMDI
+
+!*          4.1.2       OBSERVATION ERROR
+
+  ZDOERR  = RMDI
+
+!*          4.1.3       FINAL OBSERVATION ERROR
+
+  ZDFERR = RMDI
+  CALL FINOERR(ZDPERR,ZDOERR,ZDFERR)
+
+!*          4.1.4       CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  CALL SATOBBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
+   &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+   &PBODYE  ,KBODYE  ,KBODYEL ,&
+   &KBODYEFL,KBODYERL,KBODYETL,&
+   &IVNM    ,NPRESVC ,ZPRES   ,RMDI    ,ZDIR    ,&
+   &ZDOERR  ,ZDPERR  ,ZDFERR  ,IPFLG   ,IVFLG   ,&
+   &IDATEV2                                      )
+ENDIF
+
+!*          4.2         FF
+
+420 CONTINUE
+IF(NMKCMVSE( 49,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+IF(ZSPD /= RMDI )        THEN
+  IVFLG  = ISPFLG
+  IVNM   = NVNUMB( 49)
+
+!*          4.2.1       PERSISTENCE ERROR
+
+  ZSPERR  = RMDI
+
+!*          4.2.2       OBSERVATION ERROR
+
+  ZSOERR  = RMDI
+
+!*          4.2.3       FINAL OBSERVATION ERROR
+
+  ZSFERR = RMDI
+  CALL FINOERR(ZSPERR,ZSOERR,ZSFERR)
+
+!*          4.2.4       CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  CALL SATOBBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
+   &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+   &PBODYE  ,KBODYE  ,KBODYEL ,&
+   &KBODYEFL,KBODYERL,KBODYETL,&
+   &IVNM    ,NPRESVC ,ZPRES   ,RMDI    ,ZSPD    ,&
+   &ZSOERR  ,ZSPERR  ,ZSFERR  ,IPFLG   ,IVFLG   ,&
+   &IDATEV2                                      )
+ENDIF
+
+!*          4.3         U COMPONENT
+
+430 CONTINUE
 ZU     = RMDI
-IF(NMKCMVSE(  1,KCCDSQNO,KCOBSQNO) == 0)             GO TO 420
+IF(NMKCMVSE(  1,KCCDSQNO,KCOBSQNO) == 0)             GO TO 440
 IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
   ZU     = UCOM(ZDIR,ZSPD)
   IVFLG  = MAX(IDIFLG,ISPFLG)
   IVNM   = NVNUMB(  1)
 
-!*          4.1.1       PERSISTENCE ERROR
+!*          4.3.1       PERSISTENCE ERROR
 
   ZUPERR  = RMDI
   IF(LERRPERS)           THEN
@@ -662,11 +730,11 @@ IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-      GO TO 420
+      GO TO 440
     ENDIF
   ENDIF
 
-!*          4.1.2       OBSERVATION ERROR
+!*          4.3.2       OBSERVATION ERROR
 
   ZUOERR  = RMDI
   CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
@@ -680,15 +748,15 @@ IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
     WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
     WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
     WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-    GO TO 420
+    GO TO 440
   ENDIF
 
-!*          4.1.3       FINAL OBSERVATION ERROR
+!*          4.3.3       FINAL OBSERVATION ERROR
 
   ZUFERR = RMDI
   CALL FINOERR(ZUPERR,ZUOERR,ZUFERR)
 
-!*          4.1.4       CREATE BODY ENTRY
+!*          4.3.4       CREATE BODY ENTRY
 
   IDATEV2 = 0
   CALL SATOBBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
@@ -700,17 +768,17 @@ IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
    &IDATEV2                                      )
 ENDIF
 
-!*          4.2         V COMPONENT
+!*          4.4         V COMPONENT
 
-420 CONTINUE
+440 CONTINUE
 ZV     = RMDI
-IF(NMKCMVSE(  2,KCCDSQNO,KCOBSQNO) == 0)             GO TO 430
+IF(NMKCMVSE(  2,KCCDSQNO,KCOBSQNO) == 0)             GO TO 450
 IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
   ZV     = VCOM(ZDIR,ZSPD)
   IVFLG  = MAX(IDIFLG,ISPFLG)
   IVNM   = NVNUMB(  2)
 
-!*          4.2.1       PERSISTENCE ERROR
+!*          4.4.1       PERSISTENCE ERROR
 
   ZVPERR  = RMDI
   IF(LERRPERS)           THEN
@@ -725,11 +793,11 @@ IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-      GO TO 430
+      GO TO 450
     ENDIF
   ENDIF
 
-!*          4.2.2       OBSERVATION ERROR
+!*          4.4.2       OBSERVATION ERROR
 
   ZVOERR  = RMDI
   CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
@@ -743,15 +811,15 @@ IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
     WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
     WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
     WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-    GO TO 430
+    GO TO 450
   ENDIF
 
-!*          4.2.3       FINAL OBSERVATION ERROR
+!*          4.4.3       FINAL OBSERVATION ERROR
 
   ZVFERR = RMDI
   CALL FINOERR(ZVPERR,ZVOERR,ZVFERR)
 
-!*          4.2.4       CREATE BODY ENTRY
+!*          4.4.4       CREATE BODY ENTRY
 
   IDATEV2 = 0
   CALL SATOBBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
@@ -763,15 +831,15 @@ IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
    &IDATEV2                                      )
 ENDIF
 
-!*          4.3         TEMPERATURE
+!*          4.5         TEMPERATURE
 
-430 CONTINUE
+450 CONTINUE
 IF(NMKCMVSE(  8,KCCDSQNO,KCOBSQNO) == 0)             GO TO 5
 IF(ZTEMP /= RMDI)           THEN
   IVFLG  = ITEMFLG
   IVNM   = NVNUMB(  8)
 
-!*          4.3.1       PERSISTENCE ERROR
+!*          4.5.1       PERSISTENCE ERROR
 
   ZTPERR = RMDI
   IF(LERRPERS)           THEN
@@ -790,7 +858,7 @@ IF(ZTEMP /= RMDI)           THEN
     ENDIF
   ENDIF
 
-!*          4.3.2       OBSERVATION ERROR
+!*          4.5.2       OBSERVATION ERROR
 
   ZTOERR = RMDI
   CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
@@ -807,12 +875,12 @@ IF(ZTEMP /= RMDI)           THEN
     GO TO 5
   ENDIF
 
-!*          4.3.3       FINAL OBSERVATION ERROR
+!*          4.5.3       FINAL OBSERVATION ERROR
 
   ZTFERR = RMDI
   CALL FINOERR(ZTPERR,ZTOERR,ZTFERR)
 
-!*          4.3.4       CREATE BODY ENTRY
+!*          4.5.4       CREATE BODY ENTRY
 
   IDATEV2 = 0
   CALL SATOBBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&

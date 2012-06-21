@@ -5,7 +5,7 @@ SUBROUTINE RTINT &
      (KNPF, KCHAN, KPROF, KNCHPF, PRAD, PTB, KSAT, EMS, REFL, &
      TAU, TAUSFC, B, BA, BS, RADOV, RADO, BDT, BDTR, FCLD, RADCL, TBCL,nstype,&
      nlevsf,fracps,xpath,snad2,cnad2,czen,czen2,szen2,surfw,nlevcd,fracpc,&
-     temp,ta,ts,cldf,emis,emis1)
+     temp,ta,ts,cldf,emis,emis1,plandfastem)
 #include "tsmbkind.h" 
 
   ! Description:
@@ -31,6 +31,7 @@ SUBROUTINE RTINT &
   ! Declarations:
   ! Modules used:
 
+  USE YOMLUN2 , ONLY: NULOUT
   USE CPARAM , ONLY : &
   ! Imported Paramters:
   jppf     ,&   ! Max no. profiles
@@ -87,6 +88,7 @@ SUBROUTINE RTINT &
   REAL_B, INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
                                               !   temperatures in K
 
+  REAL_B, INTENT(inout) :: plandfastem(6,jppf)
  
  INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
  INTEGER_M :: nlevsf(jppf)   ! Index of nearest std press level at/below surface
@@ -109,7 +111,6 @@ SUBROUTINE RTINT &
  REAL_B :: cldf(jppf)        ! Fractional (ir) cloud cover.
  REAL_B :: emis(jpchpf)      ! Surface emissivity
  REAL_B :: emis1(jpchpf)     ! Copy of input surface emissivity
-
 
   ! Local parameters:
   REAL_B, PARAMETER :: ztaumn = 1.0E-8          ! minimum value of transmittance
@@ -157,7 +158,8 @@ SUBROUTINE RTINT &
   !* 1.2  Set up surface emissivities.
   !
   CALL emiss(knchpf, kchan, kprof, tausfc, ems, refl, ksat,nstype,&
-             xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1)
+             xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1,&
+             plandfastem)
   !
   !* 1.3  Set up cloud fractional coverage
   ! currently: same for all hirs channels, 0 for mw channels

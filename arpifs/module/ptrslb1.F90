@@ -20,7 +20,8 @@ SAVE
 !     * MSLB1V9   : pointer for V-wind eqn term to be interpolated at O.
 !     * MSLB1T9   : pointer for T eqn term to be interpolated at O.
 !     * MSLB1Q9   : pointer for q eqn term to be interpolated at O.
-!     * MSLB1O39  : pointer for g.p. ozon eqn term to be interpolated at O.
+!     * MSLB1O39  : pointer for ozone eqn term to be interpolated at O.
+!     * MSLB1O3SP9 : pointer for spline rep. of O3 needed for spline int. at O.
 !     * MSLB1L9   : pointer for liq water eqn term to be interpolated at O.
 !     * MSLB1I9   : pointer for ice eqn term to be interpolated at O.
 !     * MSLB1A9   : pointer for cloudiness eqn term to be interpolated at O.
@@ -96,6 +97,7 @@ INTEGER_M :: MSLB1V9
 INTEGER_M :: MSLB1T9
 INTEGER_M :: MSLB1Q9
 INTEGER_M :: MSLB1O39
+INTEGER_M :: MSLB1O3SP9
 INTEGER_M :: MSLB1L9
 INTEGER_M :: MSLB1I9
 INTEGER_M :: MSLB1A9

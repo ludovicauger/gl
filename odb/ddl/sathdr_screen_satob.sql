@@ -1,18 +1,18 @@
 //
 //-- ODB/SQL file 'sathdr_screen_satob.sql'
 //
-//   Last updated:  15-Oct-2001
+//   Last updated:  07-Jan-2002
 //
 
+UPDATED;
+
 SET $kset = 0;
-SET $obstype = 0;
-SET $codetype = 0;
 
 CREATE VIEW sathdr_screen_satob AS
-  SELECT seqno,                   // r/o; MUST BECOME FIRST
-         satid@sat,               // r/o
-         comp_method,             // r/o
-         tb@satob,                // r/o
+  SELECT seqno READONLY,                   // r/o; MUST BECOME FIRST
+         satid@sat READONLY,               // r/o
+         comp_method READONLY,             // r/o
+         tb@satob READONLY,                // r/o
          t@satob,                 // possibly updated
          zenith@satob,            // possibly updated
          shear@satob,             // possibly updated
@@ -27,7 +27,7 @@ CREATE VIEW sathdr_screen_satob AS
          p_old@satob,             // possibly updated
          u_old@satob,             // possibly updated
          v_old@satob,             // possibly updated
-         weight[1:43],            // possibly updated
+         weight[1:$mx_satob_weight],            // possibly updated
     FROM index, hdr, sat, satob
    WHERE kset = $kset
      AND obstype = $satob 

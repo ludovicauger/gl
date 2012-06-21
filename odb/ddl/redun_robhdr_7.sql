@@ -1,20 +1,22 @@
 //
 //-- ODB/SQL file 'redun_robhdr_7.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY;
 
 SET $tslot = -1;
 
 CREATE VIEW redun_robhdr_7 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
          date,                         // r/o
          time,                         // r/o
          obstype,                      // r/o
-         status,                       // possibly updated (in ECMA)
-         statid,                       // possibly updated (in ECMA)
+         status  UPDATED,                       // possibly updated (in ECMA)
+         statid,                       // r/o
          lat, lon,                     // r/o
          trlat, trlon,                 // r/o
   FROM   index, hdr

@@ -1,4 +1,4 @@
-subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,psy,kpdim,knp,kip)
+subroutine pcgbfgs (px,prhs,kmaxiter,pgreduc,psy,kpdim,knp,kip)
 
 !-----------------------------------------------------------------------
 
@@ -11,14 +11,13 @@ subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,psy,kpdim,knp,kip)
 
 !  Interface
 !  ---------
-!      CALL pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,
+!      CALL pcgbfgs (px,prhs,kmaxiter,pgreduc,
 !    +               psy,kpdim,knp,kip)
 
 !  Explicit Arguments
 !   ------------------
 !            px      = first guess at solution
 !            prhs    = right hand sides
-!            keq     = dimension of the problem
 !            kmaxiter = maximum number of iterations to be performed
 !            pgreduc = required reduction in residual norm
 !            psy     = array to hold BFGS pairs
@@ -56,103 +55,101 @@ subroutine pcgbfgs (px,prhs,keq,kmaxiter,pgreduc,psy,kpdim,knp,kip)
 !     Modifications.
 !     --------------
 !        Original : 97-11-14
-
+!        Y.Tremolet   02-08-08  Use control_vectors.
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
 REAL_B,    INTENT(in)    :: pgreduc
-INTEGER_M, INTENT(in)    :: kmaxiter,kpdim,keq
+INTEGER_M, INTENT(in)    :: kmaxiter,kpdim
 INTEGER_M, INTENT(inout) :: knp,kip
 
-TYPE (distributed_vector),DIMENSION(kpdim,2),INTENT(inout) :: psy
-TYPE (distributed_vector), INTENT(inout) :: px
-TYPE (distributed_vector), INTENT(in)    :: prhs
+TYPE(control_vector),DIMENSION(kpdim,2),INTENT(inout) :: psy
+TYPE(control_vector), INTENT(inout) :: px
+TYPE(control_vector), INTENT(in)    :: prhs
+
+TYPE(control_vector) zr,zw
+TYPE(control_vector), DIMENSION(0:kmaxiter) :: zd,zg
 
 INTEGER_M :: j,iter
 REAL_B    :: zrok,zdot,zalpha,zps,zbeta
 REAL_B    :: zgamma(0:kmaxiter)
 
-TYPE (distributed_vector) zr,zw
-TYPE (distributed_vector), DIMENSION(0:kmaxiter) :: zd,zg
-
-call ALLOCATE_VECTOR (zd(0),keq)
-call ALLOCATE_VECTOR (zg(0),keq)
-call ALLOCATE_VECTOR (zr,keq)
-call ALLOCATE_VECTOR (zw,keq)
+call ALLOCATE_CTLVEC(zd(0))
+call ALLOCATE_CTLVEC(zg(0))
+call ALLOCATE_CTLVEC(zr)
+call ALLOCATE_CTLVEC(zw)
 
 if (DOT_PRODUCT (px,px)  /=  _ZERO_) then
-  call opm (keq,px,zr)
-  zr%local(:) = zr%local(:) - prhs%local(:)
+  call opm (px,zr)
+  zr%data = zr%data - prhs%data
 else
-  zr%local(:) = -prhs%local(:)
+  zr%data = -prhs%data
 endif
 
 zrok = DOT_PRODUCT(zr,zr)
 write (NULOUT,*) 'pcgbfgs: initial residual=',zrok
 zrok = pgreduc*pgreduc*zrok
 
-zd(0)%local(:) = -zr%local(:)
+zd(0)%data = -zr%data
 
 iter=1
 iter_loop: DO
-  call opm(keq,zd(iter-1),zg(iter-1))
+  call opm(zd(iter-1),zg(iter-1))
   zgamma(iter-1) = DOT_PRODUCT(zd(iter-1),zg(iter-1))
 
   zalpha = -DOT_PRODUCT(zr,zd(iter-1))/zgamma(iter-1)
 
   knp = min(kpdim,knp+1)
   kip = 1+mod(kip,kpdim)
-  psy(kip,1)%local(:) = px%local(:)
-  psy(kip,2)%local(:) = zr%local(:)
+  psy(kip,1) = px
+  psy(kip,2) = zr
 
-  px%local(:) = px%local(:) + zalpha*zd(iter-1)%local(:)
-  zr%local(:) = zr%local(:) + zalpha*zg(iter-1)%local(:)
+  px%data = px%data + zalpha*zd(iter-1)%data
+  zr%data = zr%data + zalpha*zg(iter-1)%data
 
   zdot = DOT_PRODUCT(zr,zr)
   write (NULOUT,*) 'pcgbfgs: iteration ',iter,' residual=',zdot
 
-  psy(kip,1)%local(:) = px%local(:) - psy(kip,1)%local(:)
-  psy(kip,2)%local(:) = zr%local(:) - psy(kip,2)%local(:)
+  psy(kip,1)%data = px%data - psy(kip,1)%data
+  psy(kip,2)%data = zr%data - psy(kip,2)%data
   zps = DOT_PRODUCT(psy(kip,1),psy(kip,2))
   if (zps <= _ZERO_) then
     write (NULOUT,*) 'pcgbfgs error: zps=',zps
     call ABOR1('pcgbfgs: negative zps')
   endif
   zps = _ONE_/SQRT(zps)
-  psy(kip,1)%local(:) = zps*psy(kip,1)%local(:)
-  psy(kip,2)%local(:) = zps*psy(kip,2)%local(:)
+  psy(kip,1)%data = zps*psy(kip,1)%data
+  psy(kip,2)%data = zps*psy(kip,2)%data
 
   if (iter >= kmaxiter .or. DOT_PRODUCT(zr,zr)  <=  zrok) EXIT
 
   call bfgs (zr,zw,psy,kpdim,knp,kip)
 
-  call ALLOCATE_VECTOR (zd(iter),keq)
-  call ALLOCATE_VECTOR (zg(iter),keq)
+  call ALLOCATE_CTLVEC(zd(iter))
+  call ALLOCATE_CTLVEC(zg(iter))
 
-  zd(iter)%local(:) = -zw%local(:)
+  zd(iter)%data = -zw%data
 
   do j=0,iter-1
     zbeta = DOT_PRODUCT(zw,zg(j))/zgamma(j)
-    zd(iter)%local(:) = zd(iter)%local(:) + zbeta*zd(j)%local(:)
+    zd(iter)%data = zd(iter)%data + zbeta*zd(j)%data
   enddo
 
   iter = iter+1
 ENDDO iter_loop
 
 do j=iter-1,0,-1
-  call DEALLOCATE_VECTOR (zg(j))
-  call DEALLOCATE_VECTOR (zd(j))
+  call DEALLOCATE_CTLVEC(zg(j))
+  call DEALLOCATE_CTLVEC(zd(j))
 enddo
-call DEALLOCATE_VECTOR (zw)
-call DEALLOCATE_VECTOR (zr)
+call DEALLOCATE_CTLVEC(zw)
+call DEALLOCATE_CTLVEC(zr)
 
 RETURN
 END SUBROUTINE pcgbfgs

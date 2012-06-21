@@ -126,10 +126,12 @@ USE YOMCST   , ONLY : RG       ,R        ,RCPD     ,RCPV     ,&
             &RLVTT    ,RLSTT    ,RLMLT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU   ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOECND   , ONLY : REPFLM
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1   ,RLPEVAP
-
+USE YOMLCZ   , ONLY : LRAIN  ,  RLRAIN   ,NRAINSTART
+USE YOMCT3   , ONLY : NSTEP
 
 IMPLICIT NONE
 
@@ -445,6 +447,15 @@ DO JK=1,KLEV
   ENDDO
 
 ENDDO
+
+!*         6.5     CUMULATIVE RAIN
+
+IF (LRAIN.AND.(NSTEP.GE.NRAINSTART)) THEN
+  IF (NSTEP == NRAINSTART) RLRAIN(:)=_ZERO_
+  DO JL=KIDIA,KFDIA
+    RLRAIN(JL)=RLRAIN(JL)+PFPLSL(JL,KLEV+1)
+  ENDDO
+ENDIF
 
 
 !     ------------------------------------------------------------------

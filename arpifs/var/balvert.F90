@@ -92,7 +92,8 @@ ENDIF
 
 !     2.    Convert from P and unbalanced fields to full fields
 !           ---------------------------------------------------
-
+CALL GSTATS(1090,0)
+!$OMP PARALLEL DO PRIVATE(JSP,IN,ZIN,ZTPS,ZDIV)
 DO JSP=1,NSPEC2V
   IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
 
@@ -113,10 +114,12 @@ DO JSP=1,NSPEC2V
    &NFLEVG,NFLEVG,1)
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
 ENDDO
+!$OMP END PARALLEL DO
 
 !           2.3 Ozone
 
 IF (LSPO3) THEN
+!$OMP PARALLEL DO PRIVATE(JSP,IN,ZO3)
   DO JSP=1,NSPEC2V
     IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
     CALL MXMAOP(SO3(1,1,IN),1,NFLEVG,&
@@ -124,7 +127,9 @@ IF (LSPO3) THEN
      &NFLEVG,NFLEVG,1)
     ZSO3G(1:NFLEVG,JSP) = ZSO3G(1:NFLEVG,JSP)+ZO3(1:NFLEVG)
   ENDDO
+!$OMP END PARALLEL DO
 ENDIF
+CALL GSTATS(1090,1)
 
 !     3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------

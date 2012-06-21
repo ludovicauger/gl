@@ -1,10 +1,8 @@
 //
 //-- ODB/SQL file 'duplchk_ps_2.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  17-May-2001
 //
-
-SET $pe = -1;
 
 CREATE VIEW duplchk_ps_2 AS
   SELECT seqno, satid, sensor, lat, lon, duplseqno[1]

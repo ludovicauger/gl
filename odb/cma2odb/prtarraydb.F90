@@ -2,13 +2,11 @@ SUBROUTINE prtarraydb(kio)
 #include "tsmbkind.h"
 USE odbmp, only : ODBMP_myproc
 USE yomdb
-USE yomoba  , only : MOBPNT, MAPOMM
-USE yomobset, only : MABNOB, MLNSET, MTYPOB, MMXBDY
+USE yomobset, only : MTSLSET, MLNSET, MTYPOB, MMXBDY
 implicit none
 INTEGER_M,        intent(in) :: kio
 #include "openmp_obs.h"
 1000 format(i4,a,8i12)
-!ss: removed!$OMP SINGLE
 if (associated(ROBSU)) then
   write(kio,1000) ODBMP_myproc,': ROBSU         : ',size(ROBSU), shape(ROBSU)
 endif
@@ -48,9 +46,6 @@ endif
 if (associated(MLNKH2SAT)) then
   write(kio,1000) ODBMP_myproc,': MLNKH2SAT     : ',size(MLNKH2SAT), shape(MLNKH2SAT)
 endif
-if (allocated(MOBPNT)) then
-  write(kio,1000) ODBMP_myproc,': MOBPNT        : ',size(MOBPNT), shape(MOBPNT)
-endif
 if (allocated(MLNSET)) then
   write(kio,1000) ODBMP_myproc,': MLNSET        : ',size(MLNSET), shape(MLNSET)
 endif
@@ -60,11 +55,7 @@ endif
 if (allocated(MTYPOB)) then
   write(kio,1000) ODBMP_myproc,': MTYPOB        : ',size(MTYPOB), shape(MTYPOB)
 endif
-if (allocated(MABNOB)) then
-  write(kio,1000) ODBMP_myproc,': MABNOB        : ',size(MABNOB), shape(MABNOB)
+if (allocated(MTSLSET)) then
+  write(kio,1000) ODBMP_myproc,': MTSLSET       : ',size(MTSLSET), shape(MTSLSET)
 endif
-if (allocated(MAPOMM)) then
-  write(kio,1000) ODBMP_myproc,': MAPOMM        : ',size(MAPOMM), shape(MAPOMM)
-endif
-!ss: removed!$OMP END SINGLE NOWAIT
 END SUBROUTINE prtarraydb

@@ -46,6 +46,7 @@ INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
 !ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
 !ss: Please remove these comments, when their function under OPENMP is understood properly.
 
+CALL GSTATS(1061,0)
 !$ CALL OML_INIT_LOCK()
 
 !$OMP PARALLEL PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
@@ -94,6 +95,7 @@ DO JSET=NSETOT,1,-1
 ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1061,1)
 
 !-----------------------------------------------------------------------
 

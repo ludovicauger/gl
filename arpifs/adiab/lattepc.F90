@@ -7,7 +7,7 @@ SUBROUTINE LATTEPC(LDCORRECTOR &
                  ! JV input
                  !---------------------------------
                  &,PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0 &
-		 &,PMOY1U,PMOY1V,PMOY1T,PMOY1SPD,PMOY1SVD&
+                 &,PMOY1U,PMOY1V,PMOY1T,PMOY1SPD,PMOY1SVD&
                  !---------------------------------
                  ! JV for continuity equation
                  !---------------------------------

@@ -5,7 +5,6 @@ SUBROUTINE UPSPEC
 !     Purpose.
 !     --------
 
-
 !**   Interface.
 !     ----------
 !        *CALL* *UPSPEC
@@ -44,58 +43,37 @@ SUBROUTINE UPSPEC
 !     E. Holm     : 97-11-28 Call to SUSPEC changed (incl. ozone) 
 !     L.Dragulanescu : 97-05-05 ALADIN 3DVAR
 !     R. El Khatib: 98-04-02 Cleanup ALADIN 3DVAR
+!     Y.Tremolet  : 02-05-21 Cleanup
+!     Y.Tremolet  : 02-08-21 Cleanup more
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
-USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART   ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMNMIA  , ONLY : NITNMI
 USE YOMVAR   , ONLY : NUPTRA
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
-            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
-            &SPSV     ,SPSP     ,SPOR
-USE YOMRINC  , ONLY : NTLPEC2G
-USE YEMSP    , ONLY : SPUB     ,SPVB
-
 
 IMPLICIT NONE
-
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
-
-
-INTERFACE
-#include "suspec.h"
-END INTERFACE
 
 !      -----------------------------------------------------------
 
 !*       1.    Read/write spectral arrays from previous variational file.
 !              ----------------------------------------------------------
 
-IF(.NOT.LOBSC1) CALL ABOR1('UPSPEC: ONLY LOBSC1=TRUE SUPPORTED')
-
-IF(NUPTRA > 0) THEN
-  IF(NTLPEC2G > NSPEC2) THEN
-    WRITE(NULOUT,*)&
-     &' UPSPEC WARNING: RESOLUTIONS OF TRAJ. AND VAR. JOB DIFFER'
-  ENDIF
-ENDIF
+IF (.NOT.LOBSC1) CALL ABOR1('UPSPEC: ONLY LOBSC1=TRUE SUPPORTED')
 
 NSTEP=NSTART-NITNMI
 
-!           If ECMWF Do nothing! Change of resolution is done externally.
-IF(NUPTRA > 0 ) THEN
-!   CALL STEPO('B00000000')
-!   Temporary fix for fullpos problem
-  call rdfpinc
-ELSEIF(.NOT.LECMWF) THEN
-  CALL STEPO('T00000000')
+IF (LECMWF) THEN
+  IF (NUPTRA>0) CALL rdfpinc
+ELSE
+  IF (NUPTRA>0) THEN
+    call rdfpinc
+  ELSE
+    CALL STEPO('T00000000')
+  ENDIF
 ENDIF
 
 !     -----------------------------------------------------------------

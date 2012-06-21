@@ -104,7 +104,9 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !    R. El Khatib : 01-01-05 Gusts+ iso t=0 + iso t'w=0 + plug-in FPCICA instead of FPCAPE
 !    R. El Khatib : 01-06-14 iso t=0 + iso t'w=0 with vertical profile over interpolated
 !                   surf. Ts (+ alt. correction)
+!       F. Vana   : 02-07-04 Virtual potential temperature
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-04-07 ICAO fields moved from POS to here ; iso -10.
 !     ------------------------------------------------------------------
 
 
@@ -128,7 +130,9 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_LNSP ,TFP_U    ,TFP_V    ,TFP_T    ,&
            &TFP_PD   ,TFP_VD   ,TFP_VW   ,TFP_SCVA ,TFP_FUA  ,TFP_WWS  ,&
            &TFP_UCLS ,TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,&
            &TFP_UGST ,TFP_VGST ,TFP_FGST ,TFP_PT0B ,TFP_HT0B ,TFP_HTPW ,&
-           &TFP_CAPE ,TFP_CIEN ,TFP_TX   ,TFP_TN   ,TFP_HUX  ,TFP_HUN
+           &TFP_CAPE ,TFP_CIEN ,TFP_TX   ,TFP_TN   ,TFP_HUX  ,TFP_HUN  ,&
+           &TFP_UJET ,TFP_VJET ,TFP_PJET ,TFP_PCAO ,TFP_TCAO ,TFP_IET  ,&
+           &TFP_PT1B ,TFP_HT1B
 
 IMPLICIT NONE
 
@@ -175,6 +179,7 @@ REAL_B :: ZIPRESF(KPROMA,NFLEVG)   ! full level pressures above interpolated oro
 REAL_B :: ZVDIVPP(KPROMA,KOPLEV)   ! vertical divergence on output full levels
 REAL_B :: ZTETAPP(KPROMA,KOPLEV)   ! Teta on output full levels
 REAL_B :: ZEPTHPP(KPROMA,KOPLEV)   ! equivalent potential temperature on output full levels
+REAL_B :: ZIBETPP(KPROMA,KOPLEV)   ! virtual potential temperature on output full levels
 REAL_B :: ZTHPWPP(KPROMA,KOPLEV)   ! wet bulb potential temperature on output full levels
 REAL_B :: ZKAPP(KPROMA,KOPLEV)     ! Kappa on output full levels
 REAL_B :: ZRPP(KPROMA,KOPLEV)      ! R on output full levels
@@ -197,7 +202,7 @@ REAL_B :: ZGEOP(KPROMA,KOPLEV) ! geopotentials of the height levels
 REAL_B :: ZDTDPHI  ! dT/(g*dz1)
 REAL_B :: ZMDTDPHI ! - dT/(g*dz1)
 
-INTEGER_M :: JL, JI, JV, ILOC, ILPT, I, ICAPE
+INTEGER_M :: JL, JI, JV, ILOC, ILPT, I, ICAPE, IPOL, IPOL2
 
 LOGICAL :: LLPBL ! to activate PBL computation
 LOGICAL :: LLICV ! to activate the computation of CAPE & CIEN
@@ -216,9 +221,16 @@ REAL_B :: ZUGST(KPROMA) ! U of gusts
 REAL_B :: ZVGST(KPROMA) ! V of gusts
 REAL_B :: ZFGST(KPROMA) ! gusts
 
-REAL_B :: ZPT0B(KPROMA) ! Pressure of iso-T=0 Kelvin, from bottom
-REAL_B :: ZHT0B(KPROMA) ! height of iso-T=0 Kelvin, from bottom
-REAL_B :: ZHTPW(KPROMA) ! height of iso-T'w=0 Kelvin, from bottom
+REAL_B :: ZPT0B(KPROMA) ! Pressure of iso-T=0 Celsius, from bottom
+REAL_B :: ZHT0B(KPROMA) ! height of iso-T=0 Celsius, from bottom
+REAL_B :: ZPT1B(KPROMA) ! Pressure of iso-T=-10 Celsius, from bottom
+REAL_B :: ZHT1B(KPROMA) ! height of iso-T=-10 Celsius, from bottom
+REAL_B :: ZHTPW(KPROMA) ! height of iso-T'w=0 Celsius, from bottom
+REAL_B :: ZUJET(KPROMA) ! ICAO jet - U momentum
+REAL_B :: ZVJET(KPROMA) ! ICAO jet - V momentum
+REAL_B :: ZPJET(KPROMA) ! ICAO jet - pressure
+REAL_B :: ZPICAO(KPROMA)! ICAO tropopause - pressure
+REAL_B :: ZTICAO(KPROMA)! ICAO tropopause - temperature
 
 ! ========== APACHE-related local variables ========
 
@@ -261,6 +273,7 @@ REAL_B :: ZVAH(0:KOPLEV), ZVBH(0:KOPLEV) ! Useless once LLNIVP=.T.
 
 LOGICAL :: LL_CLF   ! Cloud fraction
 LOGICAL :: LL_ETH   ! equivalent potential temperature
+LOGICAL :: LL_IET   ! virtual potential temperature
 LOGICAL :: LL_O3MX  ! Ozone mixing ratio
 LOGICAL :: LL_PD    ! NH pressure departure
 LOGICAL :: LL_Q     ! Specific humidity
@@ -275,11 +288,18 @@ LOGICAL :: LL_WWS   ! surface true vertical velocity
 LOGICAL :: LL_W     ! liquid water
 LOGICAL :: LL_Z     ! Geopotential
 LOGICAL :: LL_SCVA(NFPASS) ! Passive scalars
-LOGICAL :: LL_PT0B  ! Pressure of iso-T=0 Kelvin, from bottom
-LOGICAL :: LL_HT0B  ! height of iso-T=0 Kelvin, from bottom
-LOGICAL :: LL_HTPW  ! height of iso-T'w=0 Kelvin, from bottom
+LOGICAL :: LL_PT0B  ! Pressure of iso-T=0 Celsius, from bottom
+LOGICAL :: LL_HT0B  ! height of iso-T=0 Celsius, from bottom
+LOGICAL :: LL_PT1B  ! Pressure of iso-T=-10 Celsius, from bottom
+LOGICAL :: LL_HT1B  ! height of iso-T=-10 Celsius, from bottom
+LOGICAL :: LL_HTPW  ! height of iso-T'w=0 Celsius, from bottom
+LOGICAL :: LL_UJET    ! ICAO U component of the jet
+LOGICAL :: LL_VJET    ! ICAO V component of the jet
+LOGICAL :: LL_PJET    ! ICAO pressure at jet level
+LOGICAL :: LL_PCAO    ! ICAO tropopause pressure
+LOGICAL :: LL_TCAO    ! ICAO tropopause temperature
 
-LOGICAL :: LLTOP
+LOGICAL :: LLTOP, LLAERO
 REAL_B  :: ZXTEMP
 
 !     ------------------------------------------------------------------
@@ -289,6 +309,7 @@ REAL_B  :: ZXTEMP
 
 LL_CLF  = QFPTYPE%LL(TFP_CLF%ICOD)
 LL_ETH  = QFPTYPE%LL(TFP_ETH%ICOD)
+LL_IET  = QFPTYPE%LL(TFP_IET%ICOD)
 LL_O3MX = QFPTYPE%LL(TFP_O3MX%ICOD)
 LL_PD   = QFPTYPE%LL(TFP_PD%ICOD)
 LL_Q    = QFPTYPE%LL(TFP_Q%ICOD)
@@ -308,7 +329,14 @@ ENDDO
 
 LL_PT0B = QFPTYPE%LL(TFP_PT0B%ICOD)
 LL_HT0B = QFPTYPE%LL(TFP_HT0B%ICOD)
+LL_PT1B = QFPTYPE%LL(TFP_PT1B%ICOD)
+LL_HT1B = QFPTYPE%LL(TFP_HT1B%ICOD)
 LL_HTPW = QFPTYPE%LL(TFP_HTPW%ICOD)
+LL_UJET = QFPTYPE%LL(TFP_UJET%ICOD)
+LL_VJET = QFPTYPE%LL(TFP_VJET%ICOD)
+LL_PJET = QFPTYPE%LL(TFP_PJET%ICOD)
+LL_PCAO = QFPTYPE%LL(TFP_PCAO%ICOD)
+LL_TCAO = QFPTYPE%LL(TFP_TCAO%ICOD)
 
 LLICV = QFPTYPE%LL(TFP_CAPE%ICOD) .OR. QFPTYPE%LL(TFP_CIEN%ICOD)
 
@@ -319,6 +347,8 @@ LLPBL = QFPTYPE%LL(TFP_UCLS%ICOD) .OR. QFPTYPE%LL(TFP_VCLS%ICOD)&
  & .OR. QFPTYPE%LL(TFP_HUX%ICOD)  .OR. QFPTYPE%LL(TFP_HUN%ICOD)&
  & .OR. QFPTYPE%LL(TFP_UGST%ICOD) .OR. QFPTYPE%LL(TFP_VGST%ICOD)&
  & .OR. QFPTYPE%LL(TFP_FGST%ICOD) .OR. (LLICV .AND. NFPCAPE >= 3)
+
+LLAERO = LL_UJET .OR. LL_VJET .OR. LL_PJET .OR. LL_PCAO .OR. LL_TCAO
 
 ZDTDPHI=RDTDZ1/RG
 ZMDTDPHI=-ZDTDPHI
@@ -453,14 +483,14 @@ IF (LL_WWS.OR.LLPBL.OR.LLICV) THEN
 
 ENDIF
 
-IF (LL_PT0B.OR.LL_HT0B.OR.LL_HTPW) THEN
+IF (LL_PT0B.OR.LL_HT0B.OR.LL_HTPW.OR.LLAERO.OR.LL_PT1B.OR.LL_HT1B) THEN
 
   LLNIVP=.TRUE.
   LLSPCH=LFPQ
 
   LLWHALF=.FALSE.
   LLWFULL=.FALSE.
-  LLGEOP=LL_HT0B .OR. LL_HTPW
+  LLGEOP=LL_HT0B .OR. LL_HTPW .OR. LLAERO .OR. LL_HT1B
   LLNHPD=.FALSE.
   LLHUM=.TRUE. !actually useless
   LLWAT=LL_HTPW
@@ -502,6 +532,22 @@ IF (LL_PT0B.OR.LL_HT0B.OR.LL_HTPW) THEN
       ZHT0B(KST:KND)=ZHT0B(KST:KND)/RG
     ENDIF
   ENDIF
+  IF (LL_PT1B .OR. LL_HT1B) THEN
+    LLTOP=.FALSE.
+    ZXTEMP=RTT-10._JPRB
+    IF (LL_PT1B) THEN
+!     Linear interpolation in pressure
+      CALL PPLTEMP(KPROMA,KST,KND,NFLEVG,ZPREPP,ZTPP,ZXTEMP,ZSPP,PTS0,LLTOP,&
+       &ZPT1B)
+    ENDIF
+    IF (LL_HT1B) THEN
+!     Linear interpolation in geopotential
+      CALL PPLTEMP(KPROMA,KST,KND,NFLEVG,ZPHIPP,ZTPP,ZXTEMP,ZOOROG,PTS0,LLTOP,&
+       &ZHT1B)
+!     Convert from geopotentials to meters
+      ZHT1B(KST:KND)=ZHT1B(KST:KND)/RG
+    ENDIF
+  ENDIF
 
   IF (LL_HTPW) THEN
     DO JL=1,NFLEVG
@@ -516,6 +562,13 @@ IF (LL_PT0B.OR.LL_HT0B.OR.LL_HTPW) THEN
      &ZTPWPP(1,NFLEVG),LLTOP,ZHTPW)
 !   Convert from geopotentials to meters
     ZHTPW(KST:KND)=ZHTPW(KST:KND)/RG
+  ENDIF
+
+  IF (LLAERO) THEN
+    IPOL=6
+    IPOL2=4
+    CALL POAERO(ZPHIPP,ZTPP,ZUPP,ZVPP,ZPICAO,ZTICAO,ZUJET,ZVJET,ZPJET,ZPREPP,&
+     &KPROMA,KST,KND,NFLEVG,IPOL,IPOL2)
   ENDIF
 
 ENDIF
@@ -557,9 +610,9 @@ IF (KOPLEV > 0) THEN
   LLWHALF=LL_VD
   LLWFULL=LL_VW
   LLNHPD =LL_PD
-  LLHUM=LL_Q .OR. LL_TH .OR. LL_ETH .OR. LL_THPW
-  LLWAT=LL_W .OR. LL_TH .OR. LL_ETH .OR. LL_THPW
-  LLICE=LL_S .OR. LL_TH .OR. LL_ETH .OR. LL_THPW
+  LLHUM=LL_Q .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET
+  LLWAT=LL_W .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET
+  LLICE=LL_S .OR. LL_TH .OR. LL_ETH .OR. LL_THPW .OR. LL_IET
   LLCFR=LL_CLF
   LLO3=LL_O3MX
   LLSPCH=LFPQ
@@ -627,12 +680,18 @@ IF (KOPLEV > 0) THEN
   ENDIF
 
 !        4.3.2 Potential and equivalent potential temperatures
+!              and virtual potential temperature
 
-  IF (LL_TH .OR. LL_ETH) THEN
+  IF (LL_TH .OR. LL_ETH .OR. LL_IET) THEN
     CALL GPRCP(KPROMA,KST,KND,KOPLEV,ZQPP,ZIPP,ZLPP,ZCPPP,ZRPP,ZKAPP)
-    CALL GPTET(KPROMA,KST,KND,KOPLEV,ZPREPP,ZTPP,ZKAPP,ZTETAPP)
-    IF (LL_ETH) THEN
-      CALL GPEPT(KPROMA,KST,KND,KOPLEV,ZTETAPP,ZTPP,ZPREPP,ZEPTHPP)
+    IF (LL_TH .OR. LL_ETH) THEN
+      CALL GPTET(KPROMA,KST,KND,KOPLEV,ZPREPP,ZTPP,ZKAPP,ZTETAPP)
+      IF (LL_ETH) THEN
+        CALL GPEPT(KPROMA,KST,KND,KOPLEV,ZTETAPP,ZTPP,ZPREPP,ZEPTHPP)
+      ENDIF
+    ENDIF
+    IF (LL_IET) THEN
+      CALL GPIET(KPROMA,KST,KND,KOPLEV,ZQPP,ZTPP,ZCPPP,ZPREPP,ZIBETPP)
     ENDIF
   ENDIF
 
@@ -822,10 +881,52 @@ IF (QFPTYPE%LL(I)) THEN
   PFP(KST:KND,ILOC) = ZHT0B(KST:KND)
 ENDIF
 
+I=TFP_PT1B%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZPT1B(KST:KND)
+ENDIF
+
+I=TFP_HT1B%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZHT1B(KST:KND)
+ENDIF
+
 I=TFP_HTPW%ICOD
 IF (QFPTYPE%LL(I)) THEN
   ILOC=QFPTYPE%IGFP(I)
   PFP(KST:KND,ILOC) = ZHTPW(KST:KND)
+ENDIF
+
+I=TFP_UJET%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZUJET(KST:KND)
+ENDIF
+
+I=TFP_VJET%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZVJET(KST:KND)
+ENDIF
+
+I=TFP_PJET%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZPJET(KST:KND)
+ENDIF
+
+I=TFP_PCAO%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZPICAO(KST:KND)
+ENDIF
+
+I=TFP_TCAO%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  ILOC=QFPTYPE%IGFP(I)
+  PFP(KST:KND,ILOC) = ZTICAO(KST:KND)
 ENDIF
 
 I=TFP_U%ICOD
@@ -942,6 +1043,15 @@ IF (QFPTYPE%LL(I)) THEN
     ILOC=QFPTYPE%IGFP(I)+JL-1
     ILPT=QFPTYPE%ILVP(JL,I)
     PFP(KST:KND,ILOC) = ZEPTHPP(KST:KND,ILPT)
+  ENDDO
+ENDIF
+
+I=TFP_IET%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  DO JL=1,QFPTYPE%ILEV(I)
+    ILOC=QFPTYPE%IGFP(I)+JL-1
+    ILPT=QFPTYPE%ILVP(JL,I)
+    PFP(KST:KND,ILOC) = ZIBETPP(KST:KND,ILPT)
   ENDDO
 ENDIF
 

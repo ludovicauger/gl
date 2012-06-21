@@ -1,11 +1,12 @@
-SUBROUTINE SLEXTPOL(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1, KFLDSLB,PB1A,PARSLB)
+SUBROUTINE SLEXTPOL(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1,&
+   &KDGLG,KDGSAG,KDGENG,KDGSAL,KDGENL,KLOENG,&
+   &KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
+   &KFIXFLD,KMASK1,KMASK2,&
+   &KFLDSLB,PB1A,PARSLB)
 
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL
-USE YOMGEM   , ONLY : NLOENG
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -37,6 +38,21 @@ USE YOMLUN   , ONLY : NULOUT
 !        - KASLB1     : local inner dimension of interpolation buffer.
 !        - KFLDSLB    : number of fields.
 !        - PARSLB     : parity for extra-polar calculations.
+!        - KDGLG      : number of latitude rows
+!        - KDGSAG     : Global version of KDGSA
+!        - KDGENG     : Global version of KDGEN
+!        - KDGSAL     : Local version of KDGSA , always 1
+!        - KDGENL     : No. of latitude rows for which this process has grid points
+!        - KLOENG     : Number of grid points per latitude
+!        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
+!                        i.e. kfrstloff=kfrstlat(myseta)-1
+!        - KYFRSTACTLAT: first actual lat on this PE in grid-point space,
+!                        it is kfrstlat(myseta)
+!        - KYLSTACTLAT : last actual lat on this PE in grid-point space,
+!                        it is klstlat(myseta)
+!        - KFIXFLD    : description of 'fixed' fields (not used)
+!        - KMASK1     : Mask1 for on demand-comms (not used)
+!        - KMASK2     : Mask2 for on demand-comms (not used)
 
 !        INPUT/OUTPUT:
 !        - PB1A       : fields to be computed at the extra-polar latitudes.
@@ -69,6 +85,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        - some cleaning.
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !       99-06-21  Remove !OCL SCALAR   D.SALMOND
+!       02-10-01  G.Mozdzynski     support for radiation on-demand comms
 
 !     ------------------------------------------------------------------
 #endif
@@ -79,11 +96,23 @@ IMPLICIT NONE
 
 !     INPUT:
 INTEGER_M,INTENT(IN) :: KSLWIDE
-INTEGER_M,INTENT(IN) :: KSLSTA(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
-INTEGER_M,INTENT(IN) :: KSLONL(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
-INTEGER_M,INTENT(IN) :: KSLOFF(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+INTEGER_M,INTENT(IN) :: KSLSTA(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M,INTENT(IN) :: KSLONL(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M,INTENT(IN) :: KSLOFF(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
 INTEGER_M,INTENT(IN) :: KASLB1
 INTEGER_M,INTENT(IN) :: KFLDSLB
+INTEGER_M,INTENT(IN) :: KDGLG
+INTEGER_M,INTENT(IN) :: KDGSAG
+INTEGER_M,INTENT(IN) :: KDGENG
+INTEGER_M,INTENT(IN) :: KDGSAL
+INTEGER_M,INTENT(IN) :: KDGENL
+INTEGER_M,INTENT(IN) :: KFRSTLOFF
+INTEGER_M,INTENT(IN) :: KYFRSTACTLAT
+INTEGER_M,INTENT(IN) :: KYLSTACTLAT
+INTEGER_M,INTENT(IN) :: KLOENG (KDGSAG:KDGENG)
+INTEGER_M,INTENT(IN) :: KFIXFLD(2)
+INTEGER_M            :: KMASK1(KASLB1+4)
+INTEGER_M            :: KMASK2(KASLB1+4)
 REAL_B,INTENT(IN) :: PARSLB(KFLDSLB)
 !     INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) :: PB1A(KASLB1,KFLDSLB,1)
@@ -99,8 +128,8 @@ LOGICAL :: LLNOR, LLSUD
 
 !     ** Search through all latitudes within halo region.
 
-ILSB=MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF
-ILFB=MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
+ILSB=MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF
+ILFB=MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 
 !     ** Fix extra data required that has not been communicated:
 !        1) pole mimics from core data.
@@ -113,35 +142,35 @@ ILFB=MIN(NDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF
 !$OMP DO SCHEDULE(STATIC,1)
 DO JGLLOC=ILSB,ILFB
 
-  IGLGLO=JGLLOC+NFRSTLOFF
-  LLNOR=(IGLGLO >= NDGSAG).AND.(IGLGLO <= 0)
-  LLSUD=(IGLGLO >= NDGLG+1).AND.(IGLGLO <= NDGENG)
+  IGLGLO=JGLLOC+KFRSTLOFF
+  LLNOR=(IGLGLO >= KDGSAG).AND.(IGLGLO <= 0)
+  LLSUD=(IGLGLO >= KDGLG+1).AND.(IGLGLO <= KDGENG)
 
   IF (LLNOR.OR.LLSUD) THEN
 
     IF (LLNOR) IGLSGLO=1-IGLGLO
-    IF (LLSUD) IGLSGLO=2*NDGLG+1-IGLGLO
+    IF (LLSUD) IGLSGLO=2*KDGLG+1-IGLGLO
 
 !         * Local view also required.
 
-    IGLLOC=IGLGLO-NFRSTLOFF
-    IGLSLOC=IGLSGLO-NFRSTLOFF
+    IGLLOC=IGLGLO-KFRSTLOFF
+    IGLSLOC=IGLSGLO-KFRSTLOFF
 
 !         * Determine which mimic points come from this processors core region.
 
     DO JLP=KSLSTA(IGLLOC),KSLONL(IGLLOC)+KSLSTA(IGLLOC)-1
 
-      ILPT=MOD(JLP-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+      ILPT=MOD(JLP-1+KLOENG(IGLGLO),KLOENG(IGLGLO))+1
       IPT =KSLOFF(IGLLOC)+&
-       &MOD(ILPT-KSLSTA(IGLLOC)+NLOENG(IGLGLO),NLOENG(IGLGLO))
+       &MOD(ILPT-KSLSTA(IGLLOC)+KLOENG(IGLGLO),KLOENG(IGLGLO))
       IPTF=KSLOFF(IGLSLOC)+&
-       &MOD(ILPT-KSLSTA(IGLSLOC)+NLOENG(IGLSGLO),NLOENG(IGLSGLO))
+       &MOD(ILPT-KSLSTA(IGLSLOC)+KLOENG(IGLSGLO),KLOENG(IGLSGLO))
       IF(IPT >= KASLB1 .OR. IPT < 1 .OR. IPTF >= KASLB1 .OR. IPTF < 1 ) THEN
         WRITE(NULOUT,'(A,14I8)') ' ***** SLEXTPOL ERROR ***** ',&
               &IPT,IPTF,ILPT,JLP,IGLLOC,IGLGLO,IGLSLOC,&
               &KASLB1,KSLOFF(IGLLOC),KSLOFF(IGLSLOC),&
               &KSLSTA(IGLLOC),KSLSTA(IGLSLOC),&
-              &NLOENG(IGLGLO),NLOENG(IGLSGLO)
+              &KLOENG(IGLGLO),KLOENG(IGLSGLO)
         CALL ABOR1(' SLEXTPOL ERROR ')
       ENDIF
      
@@ -174,9 +203,9 @@ ENDDO
 
 !$OMP DO
 DO JGLLOC=ILSB,ILFB
-  IF (NLOENG(JGLLOC+NFRSTLOFF) == KSLONL(JGLLOC)) THEN
+  IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
-    IEND=KSLOFF(JGLLOC)+NLOENG(JGLLOC+NFRSTLOFF)
+    IEND=KSLOFF(JGLLOC)+KLOENG(JGLLOC+KFRSTLOFF)
     DO JFLD=1,KFLDSLB
       PB1A(IST +1,JFLD,1)=PB1A(IEND ,JFLD,1)
       PB1A(IEND+1,JFLD,1)=PB1A(IST+2,JFLD,1)

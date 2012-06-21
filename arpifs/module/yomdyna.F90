@@ -10,6 +10,11 @@ SAVE
 
 !=========== VARIABLES IN NON-HYDROSTATIC MODEL ===============================
 
+! NPDVAR : switch for type of variable used for pressure departure
+!         0: P_hat = (p-pi)/pisi
+!         1: P = (p-pi)/pi
+!         2: q_hat = ln(p/pi)
+
 ! NVDVAR : switch for type of variable used for pseudo vertical divergence
 !         0: d_hat = -g (pisi/(msi.R.Tsi)) d_parc w/d_parc eta
 !         1: d1 = -g (pisi/(msi.R.T)) d_parc w/d_parc eta
@@ -17,12 +22,19 @@ SAVE
 !         3: d3 = -g (p/(m.R.T)) d_parc w/d_parc eta
 !         4: d4 = d3 + X = d3 + (p/m.R.T) nabla_phi d_parc V/d_parc eta
 
+! ND4SYS : switch for the system of prognostic equations used
+!          in case that NVDVAR=4 (it has value between 1 and 4)
+
 ! LGWADV: .T. => "vwv" prognostic variable in NH model is "g*w"
 !                (but the variable which is transformed into spectral
 !                space is "d_nvdvar").
 !         .F. => "vwv" prognostic variable in NH model is "d_nvdvar".
 
+! ----------------------------------------------------------------------
+
+INTEGER_M :: NPDVAR
 INTEGER_M :: NVDVAR
+INTEGER_M :: ND4SYS
 LOGICAL :: LGWADV
 
 ! ----------------------------------------------------------------------

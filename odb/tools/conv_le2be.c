@@ -1,6 +1,6 @@
 /* 
-   Convert binary 64-bit flp. numbers from LITTLE-endian
-   to BIG-endian (or vice versa)
+   Converts stream of binary 64-bit flp. numbers 
+   from LITTLE-endian to BIG-endian (or vice versa)
 */
 
 #include <stdio.h>
@@ -37,7 +37,6 @@ l2b_double(unsigned int d[], int n)
 
 main()
 {
-
   for (;;) {
     double in, out;
     int n = fread(&in, sizeof(in), 1, stdin);

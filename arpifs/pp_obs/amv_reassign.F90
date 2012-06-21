@@ -204,6 +204,8 @@ IF(tpc_info(jcor)%npreds > 0)THEN
   WHERE  ( zexparg(1:klen) > LOG(0.1_JPRB) &
    & .AND. zexparg(1:klen) < LOG(110000._JPRB) )
     pdp(1:klen) = EXP(zexparg(1:klen))
+  ELSEWHERE
+    pdp(1:klen) = rmdi
   END WHERE
 
 !*       4   Tidy up

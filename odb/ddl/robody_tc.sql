@@ -1,22 +1,20 @@
 //
 //-- ODB/SQL file 'robody_tc.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  16-Oct-2001
 //
 
-SET $obstype = 0;
-
-CREATE VIEW robody_tc AS     // Time correlation; ROBODY-part
+CREATE VIEW robody_tc AS     // Time correlation; READONLYBODY-part
   SELECT event1@body,        // possibly updated
          status@body,        // possibly updated
          anflag,             // possibly updated
-         entryno, varno,     // r/o
+         entryno  READONLY, varno  READONLY, // r/o
          fg_check[1:2],      // possibly updated
-         initial[1:$NMXUPD], // possibly updated
-         press,              // r/o
-         final_obs_error,    // r/o
-         fg_error,           // r/o
-    FROM index, hdr, body, update, errstat
+         "/initial@update.*/" UPDATED, // possibly updated (needs to be revisited!!)
+         press  READONLY,   // r/o
+         final_obs_error  READONLY,// r/o
+         fg_error         READONLY,// r/o
+    FROM index, hdr, body, update[1:$NMXUPD], errstat
    WHERE obstype = $synop
       OR obstype = $dribu
 ;

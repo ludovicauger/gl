@@ -15,7 +15,7 @@ SUBROUTINE CPG_END( &
  & PSPDT9,PSVDT9,PSVDAUXT9,PSPT9,PZSPT9, &
  & PVCASRS9F, &
  & PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSPDNLT9,PVWVNLT9,PYNLT9,PNHXT9, &
- & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 , &
+ & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 ,PCSVDAUXT9, &
  & PGP1, &
 !---------------------------------------------------------------------
 ! - INPUT/OUTPUT .
@@ -157,6 +157,7 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PCTNLT9   : nonlinear term in T-equn at t. (corrector)
 !        PCSPDNLT9 : nonlinear term in "P"-equn at t. (corrector)
 !        PCVWVNLT9 : nonlinear term in "vwv"-equn at t. (corrector)
+!        PCSVDAUXT9: term d3+X-d4 at t used if d4 in NH. (corrector)
 !        PCSPNLT9  : nonlinear term in continuity-equn at t (corrector)
 
 !        PYNLT9    : nonlinear term in Y-corr. s.-i. at t-dt.
@@ -247,6 +248,8 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !      18 SEP 2002: C.MOUSSY - Surface pressure and its derivatives
+!      31-01-03 P.Smolikova : variable d4 in 2tl PC NH
+!      25-02-03 J.Vivoda : corrected test for PC-scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -325,6 +328,7 @@ REAL_B,INTENT(INOUT) ::  PCVNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCTNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCSPDNLT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCVWVNLT9(NPROMNH,NSLEVW:NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCSVDAUXT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCSPNLT9(NPROMA,NFLEVG)
 
 ! * grid-point buffers.
@@ -406,7 +410,7 @@ IF(CDLOCK /= 'CPG_END') CALL ABOR1('CPG_END: BAD NUMBER OF ARGUMENTS!')
 !*    1.    SAVE DATA IN BUFFER "PB2".
 !           --------------------------
 
-IF(LDFULLIMP.AND.(CDCONF == 'T').AND.(LPC_FULL.AND.CDCONF=='S'))THEN
+IF((LDFULLIMP.AND.CDCONF == 'T').OR.(LPC_FULL.AND.CDCONF=='S'))THEN
 
 ! * Save 0 buffers.
 
@@ -543,7 +547,7 @@ IF(((.NOT.LDLLSTEP).AND.(.NOT.LDLNHSITER).AND..NOT.LLPC_CORRECTOR) &
    &,PTT9L,PTT9M,PSPT9L,PSPT9M &
    &,PSPDT9,PSVDT9,PSVDAUXT9,PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M &
    &,PEDOTT9,PVCASRS9F,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PVWVNLT9,PSPDNLT9,PYNLT9 &
-   &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9  &
+   &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 ,PCSVDAUXT9  &
    &,PVORT9,PUT9L,PVT9L,PNHXT9 &
    &,'SC2WRT9')
 

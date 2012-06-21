@@ -1,3 +1,5 @@
+READONLY;
+
 SET $obstype = 0;
 SET $codetype = 0;
 

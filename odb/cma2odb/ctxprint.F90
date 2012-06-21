@@ -6,6 +6,7 @@ SUBROUTINE ctxprint(print_it, msg, cdname)
 USE context, only : ctx, NMAXCTX,NMAXCTX_ALLOC,case2str
 USE YOMDB
 USE odbmp, only : ODBMP_locking
+USE odbshared, ONLY : UNDEFDB_actual
 implicit none
 INTEGER_M       , intent(in) :: print_it
 character(len=*), intent(in) :: msg, cdname
@@ -18,8 +19,6 @@ if (print_it /= 1) return
 
 idlock = 3
 iret = ODBMP_locking(idlock, 1) ! One PE at a time
-
-!ss: removed!$OMP SINGLE
 
 inull = len_trim(msg)
 if (inull > 0) then
@@ -56,10 +55,8 @@ do it=1,inumt
                   ctx(idctx,it)%view(j)%handle, &
                   ctx(idctx,it)%view(j)%execute, &
                   ctx(idctx,it)%view(j)%processed, &
-                  ctx(idctx,it)%view(j)%cancel, &
                   ctx(idctx,it)%view(j)%putdb, &
                   ctx(idctx,it)%view(j)%swapout, &
-                  ctx(idctx,it)%view(j)%update_col_flip, &
                   ctx(idctx,it)%view(j)%shared_index, ctx(idctx,it)%view(j)%shared_array, &
                   ctx(idctx,it)%view(j)%mlnkh2b, ctx(idctx,it)%view(j)%mlnkh2sat, &
                   ctx(idctx,it)%view(j)%ncase, &
@@ -69,6 +66,7 @@ do it=1,inumt
                   ctx(idctx,it)%view(j)%nghost, &
                   ctx(idctx,it)%view(j)%kset, ctx(idctx,it)%view(j)%tslot, &
                   ctx(idctx,it)%view(j)%obstype, ctx(idctx,it)%view(j)%codetype,&
+                  ctx(idctx,it)%view(j)%sensor, &
                   ctx(idctx,it)%view(j)%hdr_min, ctx(idctx,it)%view(j)%hdr_max, &
                   ctx(idctx,it)%view(j)%all
     write(0,1300) (ctx(idctx,it)%view(j)%cdate(jj), &
@@ -97,7 +95,7 @@ do it=1,inumt
                   ctx(idctx,it)%view(j)%ncols)
       do jj=1,isize
         CALL cmdb_get(trim(ctx(idctx,it)%view(j)%colnames(jj)), ivalue, it, iret)
-        if (iret < 0) ivalue = UNDEFDB
+        if (iret < 0) ivalue = UNDEFDB_actual
         write(0,1200) jj, ctx(idctx,it)%view(j)%colput(jj), &
                       trim(ctx(idctx,it)%view(j)%colnames(jj)), &
                       trim(ctx(idctx,it)%view(j)%mdbnames(jj)), &
@@ -119,13 +117,13 @@ enddo ! do it=1,inumt
             10x,'PEvar="',a,'", active ? ',L1,&
                 ', pool#',i4,', replicate_PE=',i4,', # of views=',i3)
  1100 format(5x,i5,' "',a,'" :',i12,/,&
-            15x,'execute=',L1,', processed=',L1,', cancel=',L1,&
-               ', putdb=',L1,', swapout=',L1,', update_col_flip=',L1,/,&
+            15x,'execute=',L1,', processed=',L1, &
+               ', putdb=',L1,', swapout=',L1,/,&
             15x,'shared_idx=',i3,', shared_arr=',i3,&
                 ', h2b=',i3,', h2sat=',i3,', ncase=',i2,/,10x,' "',a,'"',&
              5x,'nra=',i12,'  nrows=',i12,'  ncols=',i5,'  nghost=',i5,/,&
             15x,'kset=',i12,'  tslot=',i12,'  obstype=',i12,'  codetype=',i10,/,&
-            15x,'hdr_min=',i12,'  hdr_max=',i12,'  all=',i12)
+            15x,'sensor=',i12,'  hdr_min=',i12,'  hdr_max=',i12,'  all=',i12)
  1200 format(10x,'  colname(',i4,', update ? ',L1,')="',a,'"',&
                             '  i.e.  ',a,' = ',i12)
  1250 format(10x,'  update_col(',i4,') = "',a,'"')
@@ -133,7 +131,6 @@ enddo ! do it=1,inumt
  1400 format(10x,' Last ',a3,' : ',a8,1x,a10,' : call count = ',i8)
  9999 continue
    CALL prtarraydb(0)
-!ss: removed!$OMP END SINGLE NOWAIT
 
 iret = ODBMP_locking(idlock, 0) ! Release the lock
 

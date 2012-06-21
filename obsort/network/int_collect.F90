@@ -16,9 +16,9 @@ INTEGER_M :: irecvcounts(NPROC)
 INTEGER_M :: irecvbuf(size(krecvbuf))
 
 irecvcounts(:) = 0
-CALL MPL_ALLGATHER(ksendbuf_len, irecvcounts)
+CALL MPL_ALLGATHERV(ksendbuf_len, irecvcounts)
 
-CALL MPL_ALLGATHER(ksendbuf(:), irecvbuf(:), irecvcounts, &
+CALL MPL_ALLGATHERV(ksendbuf(:), irecvbuf(:), irecvcounts, &
                    CDSTRING='int_collect(from OBSORT)')
 
 krecvbuf(:) = irecvbuf(:)

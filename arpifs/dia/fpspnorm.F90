@@ -1,4 +1,4 @@
-SUBROUTINE FPSPNORM(PSPEC,KFLSUR,KFIELDS,KOUTPROC,PAVEG)
+SUBROUTINE FPSPNORM(PSPEC,KFLDLOC,KFLDG,KOUTPROC,KSETV,KLOC,PAVEG)
 
 
 #include "tsmbkind.h"
@@ -23,10 +23,12 @@ USE YOMCT0   , ONLY : LELAM
 !        EXPLICIT ARGUMENTS
 !        ------------------
 !          PSPEC   : Spectral array
-!          KFIELDS : Number of fields
-!          KFLSUR  : First dimension of spectral array
+!          KFLDLOC : Local number of fields
+!          KFLDG   : Global number of fields
 !          KOUTPROC: processor to receive the global norms
 !          PAVEG   : global norms of the fields
+!          KSETV   : V-set each global field belongs to
+!          KLOC    : local adress for each global field
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -52,14 +54,16 @@ USE YOMCT0   , ONLY : LELAM
 !     --------------
 !        ORIGINAL : 99-02-03 R. El Khatib from WRSFPDM
 !        Modified : 00-01-10 D. Dent : add parameter KFLSUR
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     --------------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KFLSUR, KFIELDS, KOUTPROC
-REAL_B,    INTENT(IN)  :: PSPEC(KFLSUR,NSPEC2)
-REAL_B,    INTENT(OUT) :: PAVEG(KFIELDS)
+INTEGER_M, INTENT(IN)  :: KFLDLOC, KFLDG, KOUTPROC
+INTEGER_M, INTENT(IN)  :: KSETV(KFLDG), KLOC(KFLDG)
+REAL_B,    INTENT(IN)  :: PSPEC(KFLDLOC,NSPEC2)
+REAL_B,    INTENT(OUT) :: PAVEG(KFLDG)
 
 
 !     ZSNAL  : local  spectrum at constant n
@@ -70,7 +74,7 @@ REAL_B,    INTENT(OUT) :: PAVEG(KFIELDS)
 !     ISMAX  : zonal truncation
 
 REAL_B :: ZMET(NSPECG), ZAVE
-REAL_B :: ZSNAL(KFIELDS,NUMP), ZSMAL(KFIELDS,NUMP)
+REAL_B :: ZSNAL(KFLDLOC,NUMP), ZSMAL(KFLDLOC,NUMP)
 REAL_B, ALLOCATABLE :: ZSMAG(:,:), ZMETDER(:), ZMETKE(:)
 LOGICAL LLKE, LLNWAVE
 INTEGER_M :: ISMAX
@@ -90,16 +94,16 @@ ELSE
 ENDIF
 DEALLOCATE(ZMETDER)
 DEALLOCATE(ZMETKE)
-ALLOCATE(ZSMAG(KFIELDS,0:ISMAX))
+ALLOCATE(ZSMAG(KFLDG,0:ISMAX))
 
 !*    2. COMPUTE SPECTRAL NORMS
 !        ----------------------
 
-CALL SPNORMBL(PSPEC,ZSNAL,ZSMAL,KFIELDS,ZMET,KFIELDS,KFLSUR,LLNWAVE)
-CALL COMMSPNORM1(KFIELDS,KFIELDS,ZSMAL,ZSMAG,ISMAX,KOUTPROC)
+CALL SPNORMBL(PSPEC,ZSNAL,ZSMAL,KFLDLOC,ZMET,KFLDLOC,KFLDLOC,LLNWAVE)
+CALL COMMSPNORM1(KFLDLOC,KFLDG,ZSMAL,ZSMAG,ISMAX,KOUTPROC,KSETV,KLOC)
 IF (MYPROC == KOUTPROC) THEN
   LLKE=.FALSE.
-  CALL SPNORMAVE(ISMAX,ZSMAG,KFIELDS,KFIELDS,LLKE,PAVEG,ZAVE)
+  CALL SPNORMAVE(ISMAX,ZSMAG,KFLDG,KFLDG,LLKE,PAVEG,ZAVE)
 ENDIF
 
 DEALLOCATE(ZSMAG)

@@ -54,10 +54,14 @@ SUBROUTINE SWU &
 #include "tsmbkind.h"
 
 USE YOECLD   , ONLY : REPSEC
-USE YOERAD   , ONLY : NOVLP    ,NSW
+USE YOERAD   , ONLY : NRPROMA  ,NOVLP    ,NSW
 USE YOERDU   , ONLY : REPSCQ
 USE YOESW    , ONLY : RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,&
             &RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG
+USE YOEOVLP  , ONLY : RA1OVLP
+
+USE YOMMP    , ONLY : MYPROC
+USE YOMCT3   , ONLY : NSTEP
 
 
 IMPLICIT NONE
@@ -87,6 +91,8 @@ REAL_B :: PAKI(KLON,2,NSW)&
   &,  PCLD(KLON,KLEV)  , PCLEAR(KLON)&
   &,  PDSIG(KLON,KLEV) , PFACT(KLON)      , PRMU(KLON)&
   &,  PSEC(KLON)       , PUD(KLON,5,KLEV+1)
+  
+INTEGER_M :: INUIR  
 
 !     ------------------------------------------------------------------
 
@@ -103,7 +109,7 @@ REAL_B :: ZC1J(KLON,KLEV+1),ZCLEAR(KLON),ZCLOUD(KLON)&
 INTEGER_M :: JA, JK, JKL, JKLP1, JKP1, JL, JNU
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDSCO2, ZDSH2O, ZFPPW, ZRTH, ZRTU, ZWH2O
+REAL_B :: ZDSCO2, ZDSH2O, ZFPPW, ZRTH, ZRTU, ZWH2O, ZALPHA1
 
 
 !     ------------------------------------------------------------------
@@ -118,7 +124,6 @@ IIND(2)=2
 
 !*         1.1    INITIALIZES QUANTITIES
 !                 ----------------------
-
 
 DO JL = KIDIA,KFDIA
   PUD(JL,1,KLEV+1)=_ZERO_
@@ -152,10 +157,13 @@ DO JK = 1 , KLEV
   JKP1 = JK + 1
   JKL = KLEV+1 - JK
   JKLP1 = JKL+1
+  ZALPHA1=RA1OVLP(KLEV+1-JK)
+  
   DO JL = KIDIA,KFDIA
     ZRTH=(RTH2O/PTAVE(JL,JK))**RTDH2O
     ZRTU=(RTUMG/PTAVE(JL,JK))**RTDUMG
     ZWH2O = MAX (PWV(JL,JKL) , REPSCQ )
+
     ZSIGN(JL) = 100._JPRB * PPMB(JL,JKP1)
     PDSIG(JL,JK) = (ZSIGO(JL) - ZSIGN(JL))/PPSOL(JL)
     ZN175(JL) = ZSIGN(JL) ** RPDU1
@@ -164,6 +172,7 @@ DO JK = 1 , KLEV
     ZDSH2O = ZO190(JL) - ZN190(JL)
     PUD(JL,1,JK) = RPNH * ZDSH2O * ZWH2O  * ZRTH
     PUD(JL,2,JK) = RPNU * ZDSCO2 * PCARDI * ZRTU
+    
     ZFPPW=1.6078_JPRB*ZWH2O/(_ONE_+0.608_JPRB*ZWH2O)
     PUD(JL,4,JK)=PUD(JL,1,JK)*ZFPPW
     PUD(JL,5,JK)=PUD(JL,1,JK)*(_ONE_-ZFPPW)
@@ -186,9 +195,18 @@ DO JK = 1 , KLEV
       ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_-PCLDSW(JL,JKL))
       ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
       ZC1J(JL,JKL) = ZCLOUD(JL)
+    ELSEIF (NOVLP == 4) THEN
+!** Hogan & Illingworth (2001)      
+      ZCLEAR(JL)=ZCLEAR(JL)*( &
+        & ZALPHA1*(_ONE_-MAX(PCLDSW(JL,JKL),ZCLOUD(JL))) &
+        &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC)) &
+        & +(_ONE_-ZALPHA1)*(_ONE_-PCLDSW(JL,JKL)) )
+      ZC1J(JL,JKL) = _ONE_ - ZCLEAR(JL) 
+      ZCLOUD(JL) = PCLDSW(JL,JKL)
     ENDIF
   ENDDO
 ENDDO
+
 DO JL=KIDIA,KFDIA
   PCLEAR(JL)=_ONE_-ZC1J(JL,1)
 ENDDO
@@ -213,7 +231,14 @@ DO JA = 1,2
   ENDDO
 ENDDO
 
-DO JNU= 2,NSW
+IF (NSW.LE.4) THEN
+  INUIR=2
+ELSE IF (NSW.EQ.6) THEN
+  INUIR=4
+END IF     
+
+
+DO JNU= INUIR,NSW
 
   CALL SWTT1 ( KIDIA,KFDIA,KLON, JNU, 2, IIND &
    &, ZUD &

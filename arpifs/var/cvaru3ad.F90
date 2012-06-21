@@ -49,13 +49,12 @@ SUBROUTINE CVARU3AD (PVAZG)
 !        98-07-06 E.Andersson  TOVS control variable
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
 !        00-05-15 F.Bouttier   spectral q and o3 normalization
-
+!        02-08-05 Y.Tremolet   Use control_vectors.
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCVA   , ONLY : NVADIM
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP, LSPO3
 USE YOMLAP   , ONLY : MYMS     ,NASM0
@@ -64,24 +63,19 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
 USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  , LJGNRSGP, FCEMN
 USE YOMLUN   , ONLY : NULDILA  ,NULCONT
 USE YOMCT0   , ONLY : LELAM   ,NCONF
-USE YOMWAVELET,ONLY : LJBWAVELET
-USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMMP    , ONLY : MYLEVS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE (distributed_vector),INTENT(INOUT) :: PVAZG
-
+TYPE(control_vector),INTENT(INOUT) :: PVAZG
 
 INTEGER_M :: IDUM,IBIDON,IREP,IM,JMLOC,ILV,JLV
 
 !     ------------------------------------------------------------------
-
-IF (PVAZG%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CVARU3AD: PVAZG%global_length  /=  NVADIM')
 
 !*    2.    SPECTRAL JG CALCULATIONS : CORRELATIONS MULTITASKED OVER M
 !           ----------------------------------------------------------

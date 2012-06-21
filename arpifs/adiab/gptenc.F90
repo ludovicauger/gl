@@ -43,6 +43,7 @@ SUBROUTINE GPTENC(KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,&
 !     --------------
 !      02-09-15 C. Moussy   : Calcul des latitudes IGL1, IGL2 localement
 !      Original : 20-04-2001
+!      02-11-26 JM Audoin : modification appel sc2gap.F90
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -101,7 +102,8 @@ CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
  &IQT3L,IO3T3L,ILT3L,IIT3L,ISPD3L,ISVD3L,IHVT3M,ITT3M,&
  &IQT3M,IO3T3M,ILT3M,IIT3M,ISPD3M,ISVD3M,ISVT3,ISVT3L,&
  &ISVT3M,ISPT3,ISPT3L,ISPT3M,IEVT3,IAT3,INUL,INUL,INUL,&
- &IFIELDS3,IFLDSFLT,.TRUE.,.FALSE.,.FALSE.,1,NFLEVG)
+ &IFIELDS3,IFLDSFLT,.TRUE.,.FALSE.,.FALSE.,1,NFLEVG,&
+ &INUL,INUL,INUL,INUL)
 
 LLGP=.TRUE.
 ITIMLEV=9

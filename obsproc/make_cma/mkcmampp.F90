@@ -214,7 +214,7 @@ INTEGER_M :: NUM_SEQNOS
 INTEGER_M, allocatable :: i_seqno_list(:)
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        1.             PRESET/INITIALISE

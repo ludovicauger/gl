@@ -1,0 +1,631 @@
+SUBROUTINE TRMMIN (KTRMP,&
+                   &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+                   &LDMESAGE,LDTAKEN)
+
+!**** SUBROUTINE TRMMIN  - PROCESS INPUT TRMM
+
+!        D. VASILJEVIC     ECMWF     13/12/00 (original 04/07/94)
+
+!     PURPOSE
+!     -------
+
+!        PROCESS INPUT TRMM
+
+!**   INTERFACE
+!     ---------
+
+!        CALL TRMMIN (KTRMP,
+!                     KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,
+!                     LDMESAGE,LDTAKEN)
+!     WHERE:
+!            KTRMP   = REPORT POINTER
+!            KOBTYP  = CMA OBS. TYPE
+!            KCDTYP  = CMA CODE TYPE
+!            KOBSQNO = CMA OBS. TYPE SQ. NO.
+!            KCDSQNO = CMA CODE TYPE SQ. NO.
+!            LDMESAGE= OUTPUT MESSAGE SWITCH  
+!            LDTAKEN = REPORT TAKEN ("CMA" REPORT CREATED) SWITCH  
+
+!        TRMMIN  IS CALLED BY SUBROUTINE ????????
+
+!     METHOD
+!     ------
+
+!        THE CMA TRMM RECORD IS BUILT UP FROM THE EXPANDED BUFR ARRAYS.
+
+
+!     EXTERNALS
+!     ---------
+
+!        TRMMTHI  - TRMM THINING
+!        PRLMCHK  - PRELIMINARY CHECKS
+!        GETSETE  - GET/SET BODY ENTRY
+!        ERRSTAT  - OBS. ERROR
+!        TOSABE   - UPDATE TOVS/SATEM BODY ENTRY
+!        PPVAFL   - PRESSURE/VARIABLE FLAG RESET
+!        OBINSTP  - INTSTRUMENT TYPE
+!        OBSCHAR  - OBS. CHARACTERISTICS
+
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE PARCMA   , ONLY : JPMXVAR
+USE YOMDB
+USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
+USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
+            &         RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,&
+            &         RMINPHOU ,RREDPERR ,EPSMAC   ,&
+            &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
+USE YOMCST   , ONLY : RTT
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNMCOD , ONLY : NPRESVC  ,NTOVCVC
+USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,LTOTREM
+USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250
+USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+            &         R3LES    ,R4IES    ,R4LES
+USE YOMLUN   , ONLY : NULOUT
+USE YOMTRMM  , ONLY : NMXTMLI  ,NMXTMEL  ,LTRMMTHI ,LTRMMLMA ,LTRMMEMA
+
+
+!-----------------------------------------------------------------------
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KTRMP
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMESAGE
+LOGICAL LDTAKEN
+
+!-----------------------------------------------------------------------
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOBDATE, &
+             &IOBTIME, &
+             &IVNM, IREPST, IOBCHAR, ISTID, &
+             &IVERFLG, IERR
+
+INTEGER_M :: IBT, JBT, &
+             &IBTSTAT, IBTEVEN1, IBTEVEN2, IBTRDBFL, IBTANFLG, &
+             &IBTPFLG, IBTFLG, IBTVERCO
+INTEGER_M :: IPWC, JPWC, &
+             &IPWCSTAT, IPWCEVEN1, IPWCEVEN2, IPWCRDBFL, IPWCANFLG, &
+             &IPWCPFLG, IPWCFLG, IPWCVERCO
+INTEGER_M :: IFF, JFF, &
+             &IFFSTAT, IFFEVEN1, IFFEVEN2, IFFRDBFL, IFFANFLG, &
+             &IFFPFLG, IFFFLG, IFFVERCO
+INTEGER_M :: ICLWP, JCLWP, &
+             &ICLWPSTAT, ICLWPEVEN1, ICLWPEVEN2, ICLWPRDBFL, ICLWPANFLG, &
+             &ICLWPPFLG, ICLWPFLG, ICLWPVERCO
+INTEGER_M :: IAUX, JALL, &
+             &IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
+             &IAUPFLG, IAUFLG  , IAUVERCO
+
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFAIL, LLREMOVE
+LOGICAL :: LLKEEP
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLSTID
+
+!     LOCAL REAL SCALARS
+REAL_B :: PDD, PFF, PCONF, PTARG, &
+          &ZLAT, ZLON,  &
+          &ZTIMDIF, &
+          &ZCHCEFR, ZCHBAWI, ZANTPO, &
+          &ZLINE  , ZELEM  , ZSURF
+
+REAL_B :: ZBTPRES, ZBTPRL, ZBT, &
+          &ZBTOERR, ZBTPERR, ZBTFERR, ZBTRERR, &
+          &ZBTFGER, ZBTFGCC1, ZBTFGCC2, &
+          &ZBTFGDEP, ZBTANDEP
+REAL_B :: ZPWCPRES, ZPWCPRL, ZPWC, &
+          &ZPWCOERR, ZPWCPERR, ZPWCFERR, ZPWCRERR, &
+          &ZPWCFGER, ZPWCFGCC1, ZPWCFGCC2, &
+          &ZPWCFGDEP, ZPWCANDEP
+REAL_B :: ZFFPRES, ZFFPRL, ZFF  , &
+          &ZFFOERR, ZFFPERR, ZFFFERR, ZFFRERR, &
+          &ZFFFGER, ZFFFGCC1, ZFFFGCC2, &
+          &ZFFFGDEP, ZFFANDEP
+REAL_B :: ZCLWPPRES, ZCLWPPRL, ZCLWP  , &
+          &ZCLWPOERR, ZCLWPPERR, ZCLWPFERR, ZCLWPRERR, &
+          &ZCLWPFGER, ZCLWPFGCC1, ZCLWPFGCC2, &
+          &ZCLWPFGDEP, ZCLWPANDEP
+REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
+          &ZAUPERR, ZAUOERR, ZAUFERR, ZAURERR, &
+          &ZAUFGER, ZAUFGCC1, ZAUFGCC2, &
+          &ZAUFGDEP, ZAUANDEP
+
+
+
+
+
+
+
+!-----------------------------------------------------------------------
+
+#include "fcobs.h"
+#include "stmfun.h"
+#include "openmp_obs.h"
+!*
+
+!        1.             PRESET
+!                       ------
+
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.             GENERAL OBSERVATION INFO.
+!                       -------------------------
+
+
+!*          1.1         GET OBS. PARAMETERS FROM "HEADER"
+
+ZLAT   = ROBHDR(KTRMP,MDBLAT) * RDEGREES
+ZLON   = ROBHDR(KTRMP,MDBLON) * RDEGREES
+IOBDATE= MOBHDR(KTRMP,MDBDAT)
+IOBTIME= MOBHDR(KTRMP,MDBETM)
+IOBCHAR= MOBHDR(KTRMP,MDBOCH)
+CLSTID = TRANSFER(ROBHDR(KTRMP,MDBSID), CLSTID)
+ISTID  = 0
+!READ(CLSTID(1:8),'(A8)') ISTID
+IREPST = MOBHDR(KTRMP,MDBRST)
+
+!*
+!-----------------------------------------------------------------------
+
+!        3.             PRELIMINARY CHECKS
+!                       ------------------
+
+
+!*          3.1         REPORT PARAMETERS
+
+LLFAIL   = .FALSE.
+LLREMOVE = .FALSE.
+CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
+            &LDMESAGE,LLFAIL,LLREMOVE)
+
+!*          3.1.0       UPDATE REPORT STATUS
+
+MOBHDR(KTRMP,MDBRST) = IREPST
+
+!*          3.1.1       FAILED REPORT
+
+IF(LLFAIL  ) THEN
+  IF(LTOTREM) GO TO 6
+ENDIF
+
+!*          3.1.2       REMOVED REPORT
+
+IF(LLREMOVE) THEN
+  IF(LTOTREM) GO TO 6
+ENDIF
+
+!*          3.1.2       THINNING PROCEDURE
+
+IF(.NOT.LTRMMTHI)                                GO TO 320
+ZLINE  = RMDI
+ZELEM  = RMDI
+ZSURF  = RMDI
+CALL TRMMTHI(NMXTMLI,LTRMMLMA, &
+            &NMXTMEL ,LTRMMEMA, &
+            &ZLINE, ZELEM, ZSURF, &
+            &LLKEEP  ,IERR         )
+
+IF(IERR /= 0)        THEN
+  WRITE(NULOUT,'(''0WARNING IN SUBROUTINE TRMMIN'')')
+  WRITE(NULOUT,'('' THINNING ERROR='',I10)') IERR
+  WRITE(NULOUT,'('' ZLAT ZLON = '',2F10.2)') ZLAT,ZLON
+ENDIF
+IF(.NOT.LLKEEP)                                  GO TO 5
+
+!*          3.2         BODY PARAMETERS
+
+320 CONTINUE
+
+!*          3.2.1       WE ACCEPT: BRIGHTNESS T, PWC, WIND FORCE AND
+!                       CLOUD LIQUIED WATER PATH
+
+ALL_DATA_LOOP: DO JALL = MLNKH2B(KTRMP),MLNKH2B(KTRMP+1)-1
+  IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 50) .OR. &
+    &MOBODY(JALL  ,MDBVNM) == NVNUMB(  6) .OR. &
+    &MOBODY(JALL  ,MDBVNM) == NVNUMB( 49) .OR. &
+    &MOBODY(JALL  ,MDBVNM) == NVNUMB( 60)       ) GO TO 322
+
+!*          3.3.1.0     UNEXPECTED VARIBALE
+
+  IAUX = JALL
+  IVNM = MOBODY(IAUX  ,MDBVNM)
+  WRITE(NULOUT,'('' TRMMIN ; UNEXPECTED VARIBALE: '',I10)') IVNM
+  LDMESAGE = .TRUE.
+
+!*          3.2.1.1     SET/GET
+
+  CALL GETSETE(IAUX ,&
+              &ZAUPRES,ZAUPRL,ZAU ,&
+              &ZAUFGER,ZAUFGCC1,ZAUFGCC2,&
+              &ZAUPERR,ZAUOERR,ZAUFERR,ZAURERR,&
+              &ZAUFGDEP,ZAUANDEP,&
+              &IAUSTAT,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+              &IAUFLG,IAUPFLG)
+
+  ZAUPRES = ROBODY(IAUX,MDBPPP)
+  IAUVERCO= MOBODY(IAUX,MDBVCO)
+  ZCHCEFR  = RMDI
+  ZCHBAWI  = RMDI
+  ZANTPO   = RMDI
+
+!*          3.2.1.2     VARIBLE
+
+  ZAU     = ROBODY(IAUX,MDBVAR)
+
+!*          3.2.1.3     ERROR STATISTICS
+
+!*          3.2.1.4     STATUS, EVENTS, FLAGS
+
+
+  IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
+
+!*          3.2.1.5     DEPARTURES
+
+
+!*          3.2.1.6     UPDATE BODY ENTRY
+
+  CALL TRMMBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+              &IAUX    ,&
+              &IVNM    ,IAUVERCO,ZAUPRES ,ZAUPRL  ,ZAU     ,&
+              &ZAUOERR ,ZAUPERR ,ZAUFERR ,ZAURERR ,&
+              &ZAUFGER ,ZAUFGCC1,ZAUFGCC2,&
+              &ZAUFGDEP,ZAUANDEP,&
+              &IAUSTAT ,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+              &ZCHCEFR,ZCHBAWI ,ZANTPO                       )
+
+!*          3.2.2       CHECK IF BUFR MISSING IND. FOR:
+!                       1. VERTICAL COORDINATE
+!                       2. VARIABLE
+!                       3. ?
+
+  322 CONTINUE
+
+!*          3.2.1.1     VERTICAL COORDINATE
+
+  3211 CONTINUE
+  IF(ROBODY(JALL  ,MDBPPP) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBPPP) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBPPP) <= RUPMLIM     )) GO TO 32111
+    ROBODY(JALL ,MDBPPP ) = RMDI
+  ENDIF
+  32111 CONTINUE
+  IF(ROBODY(JALL  ,MDBPRL) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBPRL) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBPRL) <= RUPMLIM     )) GO TO 3212
+    ROBODY(JALL ,MDBPRL ) = RMDI
+  ENDIF
+
+!*          3.2.1.2     VARIABLE
+
+  3212 CONTINUE
+  IF(ROBODY(JALL  ,MDBVAR) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBVAR) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBVAR) <= RUPMLIM     )) GO TO 3213
+    ROBODY(JALL ,MDBVAR ) = RMDI
+  ENDIF
+
+!*          3.2.1.3     ?
+
+  3213 CONTINUE
+  ROBODY(JALL  ,MDBOER) = RMDI
+  ROBODY(JALL  ,MDBRER) = RMDI
+  ROBODY(JALL  ,MDBPER) = RMDI
+  ROBODY(JALL  ,MDBFGE) = RMDI
+  ROBODY(JALL  ,MDBFOE) = RMDI
+
+!*          3.2.3       CLOSE ALL DATA LOOP
+
+ENDDO ALL_DATA_LOOP
+
+
+!*
+!-----------------------------------------------------------------------
+
+!        4.             OBSERVATION BODY (OUTPUT TO CMA)
+!                       --------------------------------
+
+
+ZCHCEFR  = RMDI
+ZCHBAWI  = RMDI
+ZANTPO   = RMDI
+
+
+!*          4.1         LOOK FOR DATA
+
+
+!*          4.2         BRIGHTNESS TEMPERATURES
+
+BT_LOOP: DO JBT = MLNKH2B(KTRMP),MLNKH2B(KTRMP+1)-1
+  IF(MOBODY(JBT  ,MDBVNM) == NVNUMB( 50)) THEN
+    IBT   = JBT
+    IVNM  = NVNUMB( 50)
+
+!*          4.2.0       SET/GET
+
+    CALL GETSETE(IBT,&
+                &ZBTPRES,ZBTPRL,ZBT ,&
+                &ZBTFGER,ZBTFGCC1,ZBTFGCC2,&
+                &ZBTPERR,ZBTOERR,ZBTFERR,ZBTRERR,&
+                &ZBTFGDEP,ZBTANDEP,&
+                &IBTSTAT,IBTEVEN1,IBTEVEN2,IBTRDBFL,IBTANFLG,&
+                &IBTFLG,IBTPFLG)
+
+    ZBTPRES= ROBODY(IBT,MDBPPP)
+    ZBTPRL = ROBODY(IBT,MDBPRL)
+    IBTPFLG= IBITS(MOBODY(IBT  ,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZBTPRES == RMDI ) THEN
+      IBTSTAT = ICHSTAT_REJECT( IBTSTAT )
+    ENDIF
+
+!*          4.2.2       VARIABLE
+
+    IF(ROBODY(IBT  ,MDBVAR) /= RMDI ) THEN
+      ZBT     = ROBODY(IBT  ,MDBVAR  )
+      IBTFLG = IBITS(IBTRDBFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+    ELSE
+      IBTSTAT = ICHSTAT_REJECT( IBTSTAT )
+    ENDIF
+
+!*          4.2.3       ERROR STATISTICS
+
+
+!*          4.2.4       STATUS, EVENTS, FLAGS
+
+
+
+    IF(NMKCMVSE( 50,KCDSQNO,KOBSQNO) == 0)  THEN
+      IBTSTAT = ICHSTAT_REJECT( IBTSTAT )
+    ENDIF
+    CALL PPVAFL(IBTPFLG,IBTFLG,IBTRDBFL)
+
+!*          4.2.5       DEPARTURES
+
+
+!*          4.2.6       UPDATE BODY ENTRY
+
+    CALL TRMMBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IBT     ,&
+                &IVNM    ,NPRESVC ,ZBTPRES ,ZBTPRL  ,ZBT     ,&
+                &ZBTOERR ,ZBTPERR ,ZBTFERR ,ZBTRERR ,&
+                &ZBTFGER ,ZBTFGCC1,ZBTFGCC2,&
+                &ZBTFGDEP,ZBTANDEP,&
+                &IBTSTAT ,IBTEVEN1,IBTEVEN2,IBTRDBFL,IBTANFLG,&
+                &ZCHCEFR,ZCHBAWI ,ZANTPO                       )
+  ENDIF
+ENDDO  BT_LOOP
+
+!*          4.3         PWC
+
+PWC_LOOP: DO JPWC  = MLNKH2B(KTRMP ),MLNKH2B(KTRMP +1)-1
+  IF(MOBODY(JPWC ,MDBVNM) == NVNUMB(  6)) THEN
+    IPWC  = JPWC
+    IVNM  = NVNUMB(  6)
+
+!*          4.3.0       SET/GET
+
+    CALL GETSETE(IPWC,&
+                &ZPWCPRES,ZPWCPRL,ZPWC,&
+                &ZPWCFGER,ZPWCFGCC1,ZPWCFGCC2,&
+                &ZPWCPERR,ZPWCOERR,ZPWCFERR,ZPWCRERR,&
+                &ZPWCFGDEP,ZPWCANDEP,&
+                &IPWCSTAT,IPWCEVEN1,IPWCEVEN2,IPWCRDBFL,IPWCANFLG,&
+                &IPWCFLG,IPWCPFLG)
+
+    ZPWCPRES= ROBODY(IPWC,MDBPPP)
+    ZPWCPRL = ROBODY(IPWC,MDBPRL)
+    IPWCPFLG= IBITS(MOBODY(IPWC ,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZPWCPRES == RMDI .OR. ZPWCPRL == RMDI ) THEN
+      IPWCSTAT = ICHSTAT_REJECT( IPWCSTAT )
+    ENDIF
+
+!*          4.3.2       VARIABLE
+
+    IF(ROBODY(IPWC ,MDBVAR) /= RMDI ) THEN
+      ZPWC    = ROBODY(IPWC ,MDBVAR  )
+      IPWCFLG = IBITS(IPWCRDBFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+    ELSE
+      IPWCSTAT = ICHSTAT_REJECT( IPWCSTAT )
+    ENDIF
+
+!*          4.3.3       ERROR STATISTICS
+
+
+!*          4.3.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE(  6,KCDSQNO,KOBSQNO) == 0)  THEN
+      IPWCSTAT = ICHSTAT_REJECT( IPWCSTAT )
+    ENDIF
+    CALL PPVAFL(IPWCPFLG,IPWCFLG,IPWCRDBFL)
+
+!*          4.3.5       DEPARTURES
+
+
+!*          4.3.6       UPDATE BODY ENTRY
+
+    CALL TRMMBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IPWC    ,&
+                &IVNM    ,NPRESVC ,ZPWCPRES ,ZPWCPRL  ,ZPWC    ,&
+                &ZPWCOERR ,ZPWCPERR ,ZPWCFERR ,ZPWCRERR ,&
+                &ZPWCFGER ,ZPWCFGCC1,ZPWCFGCC2,&
+                &ZPWCFGDEP,ZPWCANDEP,&
+                &IPWCSTAT ,IPWCEVEN1,IPWCEVEN2,IPWCRDBFL,IPWCANFLG,&
+                &ZCHCEFR,ZCHBAWI ,ZANTPO                            )
+  ENDIF
+ENDDO PWC_LOOP
+
+!*          4.4         WIND FORCE
+
+FF_LOOP: DO JFF = MLNKH2B(KTRMP),MLNKH2B(KTRMP+1)-1
+  IF(MOBODY(JFF  ,MDBVNM) == NVNUMB( 50)) THEN
+    IFF   = JFF
+    IVNM  = NVNUMB( 49)
+
+!*          4.4.0       SET/GET
+
+    CALL GETSETE(IFF,&
+                &ZFFPRES,ZFFPRL,ZFF ,&
+                &ZFFFGER,ZFFFGCC1,ZFFFGCC2,&
+                &ZFFPERR,ZFFOERR,ZFFFERR,ZFFRERR,&
+                &ZFFFGDEP,ZFFANDEP,&
+                &IFFSTAT,IFFEVEN1,IFFEVEN2,IFFRDBFL,IFFANFLG,&
+                &IFFFLG,IFFPFLG)
+
+    ZFFPRES= ROBODY(IBT,MDBPPP)
+    ZFFPRL = ROBODY(IBT,MDBPRL)
+    IFFPFLG= IBITS(MOBODY(IBT  ,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZFFPRES == RMDI ) THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+
+!*          4.4.2       VARIABLE
+
+    IF(ROBODY(IFF  ,MDBVAR) /= RMDI ) THEN
+      ZFF     = ROBODY(IFF  ,MDBVAR  )
+      IFFFLG = IBITS(IFFRDBFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+    ELSE
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+
+!*          4.4.3       ERROR STATISTICS
+
+
+!*          4.4.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE( 49,KCDSQNO,KOBSQNO) == 0)  THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+    CALL PPVAFL(IFFPFLG,IFFFLG,IFFRDBFL)
+
+!*          4.4.5       DEPARTURES
+
+
+!*          4.4.6       UPDATE BODY ENTRY
+
+    CALL TRMMBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IFF     ,&
+                &IVNM    ,NPRESVC ,ZFFPRES ,ZFFPRL  ,ZFF     ,&
+                &ZFFOERR ,ZFFPERR ,ZFFFERR ,ZFFRERR ,&
+                &ZFFFGER ,ZFFFGCC1,ZFFFGCC2,&
+                &ZFFFGDEP,ZFFANDEP,&
+                &IFFSTAT ,IFFEVEN1,IFFEVEN2,IFFRDBFL,IFFANFLG,&
+                &ZCHCEFR,ZCHBAWI ,ZANTPO                       )
+  ENDIF
+ENDDO  FF_LOOP
+
+!*          4.5         CLOUD LIQUIED WATER PATH
+
+CLWP_LOOP: DO JCLWP = MLNKH2B(KTRMP),MLNKH2B(KTRMP+1)-1
+  IF(MOBODY(JCLWP,MDBVNM) == NVNUMB( 60)) THEN
+    ICLWP   = JCLWP
+    IVNM  = NVNUMB( 60)
+
+!*          4.5.0       SET/GET
+
+    CALL GETSETE(ICLWP,&
+                &ZCLWPPRES,ZCLWPPRL,ZCLWP ,&
+                &ZCLWPFGER,ZCLWPFGCC1,ZCLWPFGCC2,&
+                &ZCLWPPERR,ZCLWPOERR,ZCLWPFERR,ZCLWPRERR,&
+                &ZCLWPFGDEP,ZCLWPANDEP,&
+                &ICLWPSTAT,ICLWPEVEN1,ICLWPEVEN2,ICLWPRDBFL,ICLWPANFLG,&
+                &ICLWPFLG,ICLWPPFLG)
+
+    ZCLWPPRES= ROBODY(ICLWP,MDBPPP)
+    ZCLWPPRL = ROBODY(ICLWP,MDBPRL)
+    ICLWPPFLG= IBITS(MOBODY(ICLWP  ,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZCLWPPRES == RMDI ) THEN
+      ICLWPSTAT = ICHSTAT_REJECT( ICLWPSTAT )
+    ENDIF
+
+!*          4.5.2       VARIABLE
+
+    IF(ROBODY(ICLWP  ,MDBVAR) /= RMDI ) THEN
+      ZCLWP     = ROBODY(ICLWP  ,MDBVAR  )
+      ICLWPFLG  = IBITS(ICLWPRDBFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+    ELSE
+      ICLWPSTAT = ICHSTAT_REJECT( ICLWPSTAT )
+    ENDIF
+
+!*          4.5.3       ERROR STATISTICS
+
+
+!*          4.5.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE( 60,KCDSQNO,KOBSQNO) == 0)  THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+    CALL PPVAFL(ICLWPPFLG,ICLWPFLG,ICLWPRDBFL)
+
+!*          4.4.5       DEPARTURES
+
+
+!*          4.4.6       UPDATE BODY ENTRY
+
+    CALL TRMMBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &ICLWP     ,&
+                &IVNM    ,NPRESVC ,ZCLWPPRES ,ZCLWPPRL  ,ZCLWP     ,&
+                &ZCLWPOERR ,ZCLWPPERR ,ZFFFERR ,ZCLWPRERR ,&
+                &ZCLWPFGER ,ZCLWPFGCC1,ZCLWPFGCC2,&
+                &ZCLWPFGDEP,ZCLWPANDEP,&
+                &ICLWPSTAT ,ICLWPEVEN1,ICLWPEVEN2,ICLWPRDBFL,ICLWPANFLG,&
+                &ZCHCEFR,ZCHBAWI ,ZANTPO                                 )
+  ENDIF
+ENDDO  CLWP_LOOP
+!*
+!-----------------------------------------------------------------------
+
+!        5.             FINISH OFF REPORT (re)CREATION
+!                       ------------------------------
+
+5 CONTINUE
+
+!*          5.1         UPDATE HEADER PARAMETERS (IF ANY)
+
+!*          5.2         CMA REPORT CREATED SWITCH
+
+LDTAKEN = .TRUE.
+!*
+!-----------------------------------------------------------------------
+
+!        6.             IF OUTPUT MESSAGE; PRINT LAT/LON
+!                       --------------------------------
+
+6 CONTINUE
+IF(LDMESAGE)           THEN
+  WRITE(NULOUT,'('' LAT.     :'',F10.2)') ZLAT
+  WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
+  CALL FLUSH(NULOUT)
+ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        7.             RETURN
+!                       ------
+
+RETURN
+END SUBROUTINE TRMMIN

@@ -1,0 +1,48 @@
+subroutine calc_boxhits(io, &
+      klatinc, kloninc, &
+      boxhits, jxjy, &
+      a, nra_a, nrows_a, ncols_a, &
+      jp_lat, jp_lon)
+
+#include "tsmbkind.h"
+
+use odb_module
+
+implicit none
+
+INTEGER_M, intent(in) :: io, jxjy, klatinc, kloninc
+INTEGER_M, intent(in) :: nra_a, nrows_a, ncols_a, jp_lat, jp_lon
+INTEGER_M, intent(inout) :: boxhits(jxjy)
+REAL_B, intent(in) :: a(nra_a, 0:ncols_a)
+
+INTEGER_M j, kx, ky, id
+INTEGER_M nhits(2), nlocs(2)
+REAL_B pc(2)
+REAL_B zlat, zlon
+
+nhits(1) = sum(boxhits(1:jxjy))
+nlocs(1) = count(boxhits(1:jxjy) > 0)
+pc(1) = (100d0 * nlocs(1))/jxjy
+
+do j=1,nrows_a
+  zlat = a(j, jp_lat)
+  zlon = a(j, jp_lon)
+  kx = max(1,min(180,nint(90-zlat))/klatinc)
+  ky = max(1,min(360,nint(zlon+180))/kloninc)
+  id = kx * ky
+  if (id < 1 .or. id > jxjy) then
+    write(0,*)'CALC_BOXHITS: id=',id,' out of range; must be <= ',jxjy
+    CALL ODB_abort('CALC_BOXHITS','Id (=RC) out of range.',id)
+  endif
+  boxhits(id) = boxhits(id) + 1 
+enddo
+
+nhits(2) = sum(boxhits(1:jxjy))
+nlocs(2) = count(boxhits(1:jxjy) > 0)
+pc(2) = (100d0 * nlocs(2))/jxjy
+
+write(io,*)'>>>> CALC_BOXHITS :'
+write(io,*)'     before (hits,locs,out of,%) = ',nhits(1),nlocs(1),jxjy,pc(1)
+write(io,*)'      after (hits,locs,out of,%) = ',nhits(2),nlocs(2),jxjy,pc(2)
+
+end subroutine calc_boxhits

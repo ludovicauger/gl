@@ -14,7 +14,7 @@
 
 /* secdiff() from Y2K-compliant ECLIB */
 
-#if defined(_ABI64) || defined(__uxpch__) || defined(VPP5000)
+#if defined(_ABI64) || defined(__uxpch__) || defined(VPP5000) || defined(__64BIT__)
         typedef int _int32_t;
 #else
         typedef long int _int32_t;
@@ -37,7 +37,7 @@ secdiff(const _int32_t *const year1,
 	_int32_t *const seconds,
 	_int32_t *const ret);
 
-static _int32_t RC_tdiff = 0;
+XPRIVATE _int32_t RC_tdiff = 0;
 
 PUBLIC int
 ODB_tdiff(int target_date,  /* Date to be checked */   

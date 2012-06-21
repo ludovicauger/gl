@@ -1,0 +1,135 @@
+SUBROUTINE OZONE_OB       (KTSLOT)
+
+!**** SUBROUTINE OZONE_OB - PROCESS LEVEL 1C AND GEOSTATIONARY RADIANCES
+
+!          DRASKO VASILJEVIC ECMWF          01/MAR/2001
+
+!*    METHOD
+!     ------
+
+!        THE ODB IS SCANNED FOR OZONE DATA AND
+!     MAKECMA FUNCTIONS ARE CARRIED OUT.
+
+!*    INTERFACE
+!     ---------
+
+!     ***CALL*OZONE_OB       (KTSLOT)
+!     WHERE KTSLOT = TIME SLOT
+
+!*    EXTERNALS
+!     ---------
+
+!        GETDB    - GET DB
+!        PUTDB    - STORE DB
+!        CMOCTMAP - GET OBS./CODE TYPE SEQUENCE NO.s
+!        REO3SIN  - PROCESS INPUT O3S
+!        ABOR1    - ABNORMAL TERMINATION
+
+!        OZONE_OB IS CALLED BY SUBROUTINE MKCMARPL
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMDB
+USE YOMOBSET , ONLY : MLNSET   ,NSETOT
+USE YOMCOCTP , ONLY : NSATEM   ,NSTRO3
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+
+
+IMPLICIT NONE
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KTSLOT
+
+
+INTEGER_M :: INFO, IRET
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
+INTEGER_M :: IOBSQNO,ICDSQNO
+INTEGER_M :: JSET, JOBS
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLMESAGE, LLTAKEN
+
+REAL_B :: ZINFO
+
+!     ------------------------------------------------------------------
+#include "openmp_obs.h"
+
+!*       1.       OZONE OBS
+!                 ---------
+
+!*          1.1   INITIALIZE DB (LOCALL; ALL OZONE REPs)
+
+IRET = 0
+CALL GETDB('OZONE',1,IRET,INFO,0,ZINFO,0,&
+            -1, KTSLOT, -1, -1, -1, -1)
+IF(IRET == 0) THEN
+  WRITE(NULOUT,'(''     NO REPORTS (OZONE) AVAILABLE '')')
+ELSE
+  WRITE(NULOUT,'(''     REPORTS (OZONE) FOUND: '',I10)') IRET
+ENDIF
+CALL FLUSH(NULOUT)
+ILEN = IRET
+
+!*          1.2   LOOP OVER ALL THE OZONE OBSERVATIONS
+
+
+OBS_LOOP: DO JOBS = 1, ILEN
+  IOBS = JOBS
+  IOBTYP  = MOBHDR(IOBS,MDBOTP)
+  ICMOCH  = MOBHDR(IOBS,MDBOCH)
+  ICDTYPE = IBITS(ICMOCH,NCDTBP,NCDTOC)
+  LLMESAGE= .FALSE.
+  LLTAKEN = .FALSE.
+  CALL CMOCTMAP('CODETOSQ',NULOUT,IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO)
+
+!*          1.3   SATEM
+
+  IF(IOBTYP == NSATEM )              THEN
+
+!*          1.3.1 OZONE
+
+    IF(ICDTYPE == NSTRO3 )             THEN
+      CALL REO3SIN(IOBS,&
+                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+                  &LLMESAGE,LLTAKEN)
+
+!*          1.3.3 UNKNOWN OZONE
+
+    ELSE
+      WRITE(NULOUT,'(''0ERROR IN SUBROUTINE OZONE_OB'')')
+      WRITE(NULOUT,'('' UNKNOWN OZONE CODE TYPE'',I10)') ICDTYPE
+      CALL ABOR1(' OZONE_OB; WRONG OZONE CODE TYPE ')
+    ENDIF
+
+
+!*          1.2.11UNKNOWN SATEM OBS TYPE
+
+  ELSE
+    WRITE(NULOUT,'(''0ERROR IN SUBROUTINE OZONE_OB'')')
+    WRITE(NULOUT,'('' UNKNOWN SATEM OBS TYPE'',I10)') IOBTYP
+    CALL ABOR1('SUBROUTINE OZONE_OB; WRONG SATEM OBS TYPE ')
+  ENDIF
+ENDDO OBS_LOOP
+
+
+!           1.3   PUT THE DB AWAY
+
+CALL PUTDB('OZONE',1,IRET,INFO,0,ZINFO,0)
+
+!*
+!     ------------------------------------------------------------------
+
+!        2.       RETURN
+!                 ------
+
+RETURN
+END SUBROUTINE OZONE_OB

@@ -173,6 +173,8 @@ ENDIF
 !     ------------------------------------------------------------------
 !     1.- MOYENNES HORIZONTALES DES VARIABLES INITIALES
 !       SI NSTEP = 0 SEULEMENT
+
+!$OMP CRITICAL
 IF ( NSTEP == 0.AND.LDDYN ) THEN
   DO JROF = KSTART, KPROF
     DO JCV = 1, IPLVAR
@@ -215,6 +217,7 @@ IF(LDPHY) THEN
     ENDDO
   ENDDO
 ENDIF
+!$OMP END CRITICAL
 
 !     ------------------------------------------------------------------
 

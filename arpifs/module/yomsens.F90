@@ -17,10 +17,12 @@ SAVE
 !     NJROPT        : TYPE OF COST FUNCTION:
 !                             1 - QUADRATIC DISTANCE TO A REFERENCE (DEFAULT)
 !                             2 - LINEAR INTEGRAL OF PARAMETERS
+!     LBSENS        : USE B-matrix in the initial norm
 
 LOGICAL LGRVOL
 INTEGER_M :: NJROPT
 LOGICAL LMINI
+LOGICAL LBSENS
 
 !     --------------------------------------------------
 END MODULE YOMSENS

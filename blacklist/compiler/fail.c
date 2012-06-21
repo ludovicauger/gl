@@ -1,5 +1,5 @@
 
-/* fail.c */
+/* fail.h (used to be called ../compiler/fail.c) */
 
 #ifndef DONT_NEED_DEFS_H
 #include "defs.h"

@@ -64,6 +64,8 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !        E. Holm    : 97-08-20 Ozone included
 !        C. Fischer : 98-12-09 Remove doubly-used arrays npsurf, npsp for cy20
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        D.Salmond  : 01-11-23 LIMP_NOOLAP Option for non-overlapping message
+!                             passing and buffer packing
 !     ------------------------------------------------------------------
 
 
@@ -75,7 +77,8 @@ USE YOMCT0   , ONLY : NPROC    ,NPRTRN,  NPRTRV,  NPRTRW
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN,   &
             &NPTRSVF  ,NUMLL    ,NPTRLL   ,&
             &NPSURF   ,NPSP     ,MYSETV    ,MYSETN    ,&
-            &NSPEC2V   ,NSPEC2VF,MYSETW    ,MYSETM   ,MYPROC   ,LIMP
+            &NSPEC2V   ,NSPEC2VF,MYSETW    ,MYSETM   ,MYPROC   ,&
+            &LIMP      ,LIMP_NOOLAP
 USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT

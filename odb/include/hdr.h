@@ -1,8 +1,14 @@
 #include <stdio.h>
 #include <string.h>
+#ifdef USE_MALLOC_H
+#include <malloc.h>
+#endif
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <signal.h>
+
+#include "privpub.h"
 
 #define MR2D 1297232452U /* 'MR2D' */
 
@@ -43,21 +49,14 @@ extern int *myrrpe;
 
 #define PHYSPROC(pe)   (((pe)-1)%nproc + 1)
 
-#define ALLOC(x,size)   x = valloc(sizeof(*x) * MAX(1,(size)))
-#define FREE(x)         if (x) { free(x);  x = NULL; }
-#define STRDUP(s)       strdup(s)
+#include "alloc.h"
 
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
+#define FREEIOBUF(x) if ((x)->p) { FREE((x)->p); (x)->p = NULL; } (x)->len = 0
 
-#define FREEIOBUF(x) if ((x)->p) { free((x)->p); (x)->p = NULL; } (x)->len = 0
-
-#define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
-#define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
-
-#define SETBUF(fp, x) \
-        ALLOC((x)->p, (x)->len); \
+#define SETBUF(fp, x) { \
+        ALLOC((x)->p, (x)->len + 8); \
         if ((x)->p) setvbuf(fp, (char *)(x)->p, _IOFBF, (x)->len); \
-        else (x)->len = 0
+        else (x)->len = 0; }
 
 
 
@@ -110,56 +109,56 @@ typedef struct iobuf_t {
 
 #define CHECK_ERROR(f,n) if (rc != (n)) { ABEND(f); }
 
-#define FORTRAN_CALL
+#define FORTRAN_CALL extern
 
-extern FORTRAN_CALL void MPEI_ABORT(const char *s, int slen);
+FORTRAN_CALL void MPEI_ABORT(const char *s, int slen);
 
-extern FORTRAN_CALL void MPE_INIT(const int *debug, int *rc);
+FORTRAN_CALL void MPE_INIT(const int *debug, int *rc);
 
-extern FORTRAN_CALL int MPE_NPROC(void);
+FORTRAN_CALL int MPE_NPROC(void);
 
-extern FORTRAN_CALL int MPE_MYRANK(void);
+FORTRAN_CALL int MPE_MYRANK(void);
 
-extern FORTRAN_CALL void MPE_BARRIER(int *rc);
+FORTRAN_CALL void MPE_BARRIER(int *rc);
 
-extern FORTRAN_CALL void MPE_SEND(const void *kbuf,
-                                  const int *kcount,
-                                  const int *ktype,
-                                  const int *kdest,
-                                  const int *ktag,
-                                  const int *kcomm,
-                                  const int *ksync,
-                                  const int *kblock,
-                                        int *rc);
+FORTRAN_CALL void MPE_SEND(const void *kbuf,
+			   const int *kcount,
+			   const int *ktype,
+			   const int *kdest,
+			   const int *ktag,
+			   const int *kcomm,
+			   const int *ksync,
+			   const int *kblock,
+			   int *rc);
 
-extern FORTRAN_CALL void MPE_RECV(void *kbuf,
-                                  const int *kcount,
-                                  const int *ktype,
-                                  const int *ksource,
-                                  const int *ktag,
-                                  const int *kcomm,
-                                  const int *ksync,
-                                  const int *kblock,
-                                        int *krcount,
-                                        int *krfrom,
-                                        int *krtag,
-                                        int *rc);
+FORTRAN_CALL void MPE_RECV(void *kbuf,
+			   const int *kcount,
+			   const int *ktype,
+			   const int *ksource,
+			   const int *ktag,
+			   const int *kcomm,
+			   const int *ksync,
+			   const int *kblock,
+			   int *krcount,
+			   int *krfrom,
+			   int *krtag,
+			   int *rc);
 
-extern FORTRAN_CALL void MPE_BROADCAST(void *kbuf,
-				       const int *kcount,
-				       const int *ktype,
-				       const int *kroot,
-				       const int *ktag,
-				       const int *kcomm,
-				       const int *ksync,
-				       const int *kblock,
-                                             int *rc);
+FORTRAN_CALL void MPE_BROADCAST(void *kbuf,
+				const int *kcount,
+				const int *ktype,
+				const int *kroot,
+				const int *ktag,
+				const int *kcomm,
+				const int *ksync,
+				const int *kblock,
+				int *rc);
 
-extern FORTRAN_CALL void MPE_END(int *rc);
+FORTRAN_CALL void MPE_END(int *rc);
 
-extern FORTRAN_CALL void MPE_LOCK(const int *lockid, int *rc);
+FORTRAN_CALL void MPE_LOCK(const int *lockid, int *rc);
 
-extern FORTRAN_CALL void MPE_UNLOCK(const int *lockid, int *rc);
+FORTRAN_CALL void MPE_UNLOCK(const int *lockid, int *rc);
 
 
 extern int mrfs2disk(const char *input,

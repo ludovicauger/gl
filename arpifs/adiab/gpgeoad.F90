@@ -95,7 +95,7 @@ INTEGER_M :: JLEV, JLON
 !              ------------------------------------------
 
 IF(LVERTFE) THEN
-  ZPHI(KSTART:KPROF,0:KFLEV)=_ZERO_
+  ZPHI(KSTART:KPROF,:)=_ZERO_
 !  HALF LEVEL GEOPOTENTIAL
 !!  DO JLON=KSTART,KPROF
 !!    PHI(JLON,1)=PHI(JLON,1)-PHI(JLON,0)

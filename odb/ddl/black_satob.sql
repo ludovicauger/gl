@@ -1,12 +1,13 @@
 //
 //-- ODB/SQL file 'black_satob.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY; // the view is entirely read/only
 
 SET $kset = 0;
 SET $tslot = -1;
-SET $obstype = 0;
 
 CREATE VIEW black_satob AS
   SELECT comp_method,                  // r/o

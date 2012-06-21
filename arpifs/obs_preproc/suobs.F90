@@ -53,12 +53,15 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : LCANARI  ,NCONF    , LELAM, LSCREEN
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMVAR   , ONLY : LBGOBS
-USE YOMCOSJO , ONLY : LTC
+USE YOMVAR   , ONLY : LBGOBS   ,LAVCGL
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
             &NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
             &NTSLOTNO
 USE YOMSCC   , ONLY : LSRERUN
+USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT
+USE YOMMP    , ONLY : MYPROC
+USE YOMMKODB , ONLY : LSCATINT ,NBIASCOR
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -66,15 +69,15 @@ IMPLICIT NONE
 INTEGER_M :: IANCDY &
        &,ITSLOTNO,IOBTOT,IOFFTOT,IOBTOV,IOFFTOV &
        &,IOBNTV,IOFFNTV,IOBSCA,IOFFSCA &
-       &,JTSLOT
+       &,JTSLOT, JSLOT, ITSLOT
 REAL_B :: ZHOUPDAY,ZDAYPYEA
 INTEGER_M :: IYMD2CD,IRET
 LOGICAL :: LLAMTOVS
+INTEGER_M :: itime(8),imkcmarpl_Time,imkcmarpl_Date
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
 
-WRITE(NULOUT,'('' ENTER SUOBS '')')
 
 !*       1.0  set-up analysis constants
 
@@ -85,6 +88,10 @@ CALL SUANCT
 CALL DEFRUN
 
 !*       1.2   define formats/constants/limits etc.
+
+CALL SULIM
+CALL SULEVLAY
+CALL SUSATRET
 
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 
@@ -100,6 +107,10 @@ CALL SUSCRE0
 
 IF (.NOT.LCANARI) CALL SUOBSORT
 
+!*       1.2.5  initialize common obs. processing parameters
+
+CALL SETCOM
+
 !*       1.3   define obs. persistence errors
 
 IF (.NOT.LCANARI) THEN
@@ -110,19 +121,109 @@ IF (.NOT.LCANARI) THEN
   CALL DEPERERR(ZHOUPDAY,RPI,IANCDY,ZDAYPYEA,RG)
 ENDIF
 
-!*       1.4      PRINT RUN DESCRIPTION
+!*       1.4      INITIALIZE:
+!                 1. OBS ERRORS
+!                 2. SCAT PROCESSING
+!                 3. SSMI PROCESSING
 
+WRITE(NULOUT,'('' SUOBS; INITIALIZE '',2(l1,1x))') LMKCMARPL,LSCATINT
+CALL FLUSH(NULOUT)
+IF(LMKCMARPL)  THEN
+  WRITE(NULOUT,'(''        OBS ERRORS '')')
+  CALL FLUSH(NULOUT)
+  CALL SUERRORS
+  IF(LSCATINT)    THEN
+    WRITE(NULOUT,'(''        SCAT PROCESSING '')')
+    CALL FLUSH(NULOUT)
+    CALL INIERSCA(NBIASCOR)
+  ENDIF
+  WRITE(NULOUT,'(''        SSMI PROCESSING '')')
+  CALL FLUSH(NULOUT)
+  CALL INISSMIP
+ENDIF
+
+!*       1.5      PRINT RUN DESCRIPTION
+
+WRITE(NULOUT,'(''        PRINT RUN DESCRIPTION '')')
+CALL FLUSH(NULOUT)
 CALL PREAMB
 
 !     ------------------------------------------------------------------
 !*       2.       GET OBSERVATIONS INTO MEMORY
 !                 ----------------------------
 
+WRITE(NULOUT,'(''        GET OBSERVATIONS INTO MEMORY '')')
+CALL FLUSH(NULOUT)
 IF (LECFIO) THEN
-  IF(LSCREEN .AND. LSRERUN) THEN
-    CALL REINI
+!  IF(LSCREEN .AND. LSRERUN) THEN
+!    CALL REINI
+!  ENDIF
+!ENDIF
+!*          1.3   IF SCREENING
+!*                1. RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
+!*                2. RUN MAKECMA REPLACMENT
+!*                3. SAVE MAKECMA REPLACMENT PRODUCTS
+!*                4. CLOSE DB
+
+  IF(LSCREEN) THEN
+    WRITE(NULOUT,'('' ** SCREENING RUN '')')
+    CALL FLUSH(NULOUT)
+
+!*          1.3.1    RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
+
+    IF(LSRERUN) THEN
+      WRITE(NULOUT,'('' ** RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN'')')
+      CALL FLUSH(NULOUT)
+      CALL REINI
+
+!*          1.3.2    RUN MAKECMA REPLACMENT
+
+    ELSE
+      IF(LMKCMARPL)  THEN
+        WRITE(NULOUT,'('' ** RUN MAKECMA REPLACMENT '')')
+        CALL DATE_AND_TIME (values=ITIME)
+        imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+        imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
+             'MAKECMA REPLACMENT started on ',imkcmarpl_Date,imkcmarpl_Time
+        CALL FLUSH(NULOUT)
+        TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
+          ITSLOT = JSLOT
+          CALL MKCMARPL(ITSLOT)
+        ENDDO TIMESLOT_LOOP
+        CALL DATE_AND_TIME (values=ITIME)
+        imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+        imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
+             'MAKECMA REPLACMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time
+        CALL FLUSH(NULOUT)
+
+!*          1.3.3    SAVE MAKECMA REPLACMENT PRODUCTS
+
+        IF(LRPLSWAPOUT) THEN
+          WRITE(NULOUT,'('' * SAVE MAKECMA REPLACMENT PRODUCTS '')')
+          CALL FLUSH(NULOUT)
+          CALL SWAPOUTDB('*',-1,.TRUE.)
+        ENDIF
+
+!*          1.3.4    CLOSE DB
+
+        IF(LMKCMARPLO)  THEN
+          WRITE(NULOUT,'('' * MAKECMA REPLACMENT RUN ONLY; CLOSE DB '')')
+          CALL FLUSH(NULOUT)
+          LSCREEN=.false. ! prevents from accidental CCMA-creation
+          LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
+          CALL WRITEOBA
+          WRITE(NULOUT,'('' * STOP '')')
+          CALL FLUSH(NULOUT)
+          CALL MPL_END
+          STOP 'MAKECMA REPLACMENT RUN ONLY'
+        ENDIF
+      ENDIF
+    ENDIF
   ENDIF
-ENDIF
+ ENDIF
+
 
 !*       2.1   OBSERVATION POINTER TABLES
 !*             WITH LMESSP=.TRUE. (AND NO CMA-I/O) IT SHOULD BE
@@ -165,19 +266,6 @@ CALL SUAMV
 !*       3.2      Set-up for radiances
 
 CALL SURAD
-
-!     ------------------------------------------------------------------
-!*       4.       SET UPS FOR OBSERVATION ERROR CORRELATION
-!                 -----------------------------------------
-
-
-!*       4.2   Set-up time correlation of SYNOP/DRIBU
-
-IF(NCONF/100 == 1.AND. NACTIM > 1) THEN
-  IF(LTC) CALL SETTC
-ELSE
-  LTC=.FALSE.
-ENDIF
 
 !     ------------------------------------------------------------------
 RETURN

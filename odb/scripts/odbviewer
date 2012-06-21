@@ -35,15 +35,17 @@
 
 FLAGS=D:e:f:i:N:n:o:s:x:y:t:v:
 
+cmd=$(cd $(dirname $0); echo $(pwd))/$(basename $0)
+
 dbdir=`pwd`
 outdir=
 dbname=
 viewname=
 [[ "$NPES" = "" ]] && export NPES=1
-memsize=300
+memsize=400
 debugger=
 layout=
-LayouT=
+f_layout=
 
 abort=no
 while getopts ${FLAGS} i
@@ -64,6 +66,8 @@ do
   esac
 done
 
+[[ "$ODB_EDITOR" = "batch" ]] && ODB_EDITOR=pipe
+
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
   banner odbviewer
   echo "ODB_VERSION=$ODB_VERSION"
@@ -74,7 +78,7 @@ fi
 shift `expr $OPTIND - 1`
 
 if [[ $# -gt 1 || "$abort" = "yes" ]] ; then
-  head -12 $0 | tail -10
+  head -12 $cmd | tail -10
   exit 1
 fi
 
@@ -96,17 +100,69 @@ cd $dbdir || {
 }
 dbdir=`pwd`
 
+#
+# Check for data dictionary file first
+#
+
+ddfile=$dbname.vdd
+if [[ -f $ddfile ]] ; then
+  [[ "$layout" = "@" ]] && layout=
+else
+  ddfile=$dbname.dd
+fi
+
+if [[ ! -f $ddfile ]] ; then
+  echo "***Error: Data dictionary file '$ddfile' not found"
+  exit 3
+fi
+
+npools=`head -5 $ddfile | tail -1`
+[[ $NPES -gt $npools ]] && export NPES=$npools
+
+#
+# Compile new layout ?
+#
+
+if [[ "$layout" = "@" ]] ; then  # Automatic; regenerate from input *.dd
+  if [[ -f "$ddfile" ]] ; then
+    layout=`pwd`/__layout__
+    if [[ -f $dbname.ddl_ ]] ; then
+      ddl_file=$dbname.ddl_
+    elif [[ -f $ODB_SYSPATH/$dbname.ddl_ ]] ; then
+      ddl_file=$ODB_SYSPATH/$dbname.ddl_
+    else
+      ddl_file=
+    fi
+    if [[ -f "$ddl_file" ]] ; then
+      egrep '^SET' $ddl_file > $layout
+    else
+      cat /dev/null > $layout
+    fi
+    dd2ddl.x < $ddfile >> $layout
+    echo "*** Layout-file to be used (file=$layout) ***"
+  fi
+fi
+
 if [[ "$layout" != "" ]] ; then
   if [[ ! -f $layout ]] ; then
     echo "***Error: Alternate layout file '$layout' not located"
     exit 3
   fi
-  chmod u+w $dbname.ddl
-  rm -f $dbname.ddl
-  cp $layout $dbname.ddl
-  chmod u+w $dbname.ddl
-  odbcomp $dbname.ddl
-  LayouT="-f $layout"
+  if [[ -f $dbname.ddl ]] ; then
+    chmod u+w $dbname.ddl
+#    rm -f $dbname.ddl
+  fi
+  if [[ ! -f ${dbname}_H.h ]] && [[ -f ${dbname}.h ]] ; then
+    ln -s ${dbname}.h ${dbname}_H.h
+  fi
+  cmp -s $layout $dbname.ddl
+  if [[ $? -ne 0 ]]                || [[ ! -f $dbname.ddl ]] || \
+     [[ ! -f ${dbname}_H.h      ]] || [[ ! -f $dbname.so ]] ; then
+    cp -p $layout $dbname.ddl
+    chmod u+w $dbname.ddl
+    odbcomp $dbname.ddl
+  fi
+  f_layout="-f $layout"
 fi
 
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
@@ -142,6 +198,10 @@ if [[ "$layout" != "" ]] ; then
     cp $dbdir/${dbname}_H.h .
     chmod u+w ${dbname}_H.h
   fi
+  if [[ -f $dbdir/${dbname}.h ]] ; then
+    cp $dbdir/${dbname}.h .
+    chmod u+w ${dbname}.h
+  fi
 fi 
 
 export ODB_STATIC_LINKING=0
@@ -173,7 +233,27 @@ if [[ $NPES -eq 1 && -x $Exe1PE ]] ; then
   Exe=$Exe1PE
 else
   Exe=$ODB_BINPATH/viewer.x
-  [[ "$ARCH" = "sgimips" ]] && Exe="mpirun -np $NPES $Exe"
+  [[ "$ARCH" = "sgimips" ]] && {
+    Exe="mpirun -np $NPES $Exe"
+    export MPI_BUFS_PER_PROC=256
+    export MPL_MBX_SIZE=$(((MPI_BUFS_PER_PROC+16)*16*1024))
+    export MPI_NAP=yes
+  }
+  [[ "$ARCH" = "rs6000" ]] && {
+    export MPL_MBX_SIZE=64000000
+    export MP_PROCS=$NPES
+    export MP_SHARED_MEMORY=yes
+    export MP_WAIT_MODE=poll
+    export OMP_NUM_THREADS=1
+    export XLSMPOPTS="parthds=:stack=50000000 : spins=500000 : yields=50000"
+    export _RLD_ARGS="-log /dev/null"
+    export MP_COREFILE_FORMAT=STDERR
+    export MP_HOSTFILE=$outdir/node_file.$$
+    echo "$NPES $(hostname)" | awk '{for(i=1;i<=$1;i++) print $2;}' > $MP_HOSTFILE
+    printenv | egrep ^MP_
+    ls -ltr $MP_HOSTFILE
+    cat $MP_HOSTFILE
+  }
 fi
 
 #-- Automagic radians to degree conversion needed for coverage plots ?
@@ -193,9 +273,13 @@ ulimit -c 0
 ulimit -d $size
 ulimit -s $size
 ulimit -m $size
-ulimit -v $size
+[[ "$ARCH" != "rs6000" ]] && ulimit -v $size
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
-  limit
+  if [[ "$ARCH" = "rs6000" ]] ; then
+    ulimit -a
+  else
+    limit
+  fi
 fi
 
 export ODB_RLDPATH="$dbdir:${ODB_RLDPATH}"
@@ -218,10 +302,14 @@ else
   $debugger $Exe
 fi
 
+[[ "$ARCH" = "rs6000" ]] && {
+  [[ -f "$MP_HOSTFILE" ]] && rm -f $MP_HOSTFILE
+}
+
 if [[ "$abort" = "yes" ]] ; then
   if [[ -f RecoverY ]] ; then
     viewname=`head -1 RecoverY | sed 's/ //g'`
-    exec $0 -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize $LayouT $dbname
+    exec $cmd -i $dbdir -o $outdir -v $viewname -N $NPES -s $memsize $f_layout $dbname
   else
     echo "***Error: Cannot recover from error(s)"
     exit 1

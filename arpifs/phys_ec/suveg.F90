@@ -113,7 +113,7 @@ ZLARGE=1.E10_JPRB
 ZSNOW=7._JPRB
 
 RLHAERO=15._JPRB                       !  Unstable Aerodyn. lambda between high canopy and surface
-RLHAEROS=4.5_JPRB                      !  Stable Aerodyn. lambda between high canopy and surface
+RLHAEROS=10._JPRB                      !  Stable Aerodyn. lambda between high canopy and surface
 
 !                   Unstable skin layer conductivity
 RVLAMSK(1)=ZLARGE                     !  Water

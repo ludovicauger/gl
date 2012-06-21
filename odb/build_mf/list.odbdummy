@@ -1,8 +1,12 @@
-aux/getstackusage.c.not_used
+aux/getstackusage.c
 lib/Abor1.F90
 lib/CCMA_static_init.c
 lib/Ctxprint.F90
+lib/Dummies.c
+lib/Dummyprofile_newio.c
 lib/ECMASCR_static_init.c
 lib/ECMA_static_init.c
 lib/Errtra.F90
+lib/Magics_dummy.F90
+lib/POSTODB_static_init.c
 lib/PREODB_static_init.c

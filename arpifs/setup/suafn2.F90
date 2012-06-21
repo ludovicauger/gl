@@ -23,6 +23,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,&
             &NGRB213  ,NGRB214  ,NGRB215  ,NGRB216  ,&
             &NGRB217  ,NGRB218  ,NGRB219  ,&
             &NGRB223  ,NGRB226  ,&
+            &NGRBMINXTRA  ,NGRBMAXXTRA  ,&
             &NGRBIEWS ,NGRBINSS ,NGRBISHF ,NGRBIE   ,&
             &NGRBLSRH ,NGRBSKT  ,NGRBSTL4 ,NGRBSWL4 ,&
             &NGRBTSN  ,NGRBCSF  ,NGRBLSF  ,NGRB241  ,NGRB242  ,&
@@ -34,6 +35,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,&
             &NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,NGRBSTRC  ,&
             &NGRBES   ,NGRBSMLT ,NGRB10FG ,NGRBLSPF
 USE YOMFA    , ONLY : NBITPG
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
 USE FULLPOS_TYPES, ONLY : CTRL_TFP, TFP_SETUP
 
@@ -96,6 +98,10 @@ USE FULLPOS_TYPES, ONLY : CTRL_TFP, TFP_SETUP
 !        R. El Khatib : 01-05-04 Duration of total precipitations, HUn, HUx
 !        R. El Khatib : 01-08-04 Montgomery potential on theta surfaces only
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        F. Vana      : 02-07-03 Virtual potential temperature
+!        R. El Khatib : 02-09-04 Iso -10 Celsius
+!        D. Dent      : 02-05-15 Extend extra field options
 !     ------------------------------------------------------------------
 #endif
 
@@ -104,8 +110,9 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, JJ, JVAR
-
+INTEGER_M :: I, JJ, JVAR, II
+CHARACTER(LEN=2) :: CLW
+CHARACTER(LEN=5) :: CLWS
 
 !        1. Dynamics :
 
@@ -115,6 +122,10 @@ INTEGER_M :: I, JJ, JVAR
 !  - Remove wind-related fields that cannot be computed 
 !    after horizontal interpolations (conf. 'Z' or 'E') because 
 !    at that time horizontal derivatives are lost
+!  - Remove true vertical velocity in the hydrostatic model if it should 
+!    be computed after horizontal interpolations (conf. 'Z' or 'E') because
+!    at that time horizontal derivatives are lost (in the NH model it works
+!    because then the vertical divergence is a pronostic field)
 !  - 2D fields should be split in 2 flows : 
 !    * those which are surface-dependent (like surface pressure) 
 !    cannot be computed within pressure, theta or Pv scans 
@@ -129,18 +140,20 @@ INTEGER_M :: I, JJ, JVAR
 !  'H' = pp. on height levels in the horizontal model geometry 
 !  'S' = pp. on eta    levels in the horizontal model geometry 
 
-! Due to some remaining weakness of the code, it is still necessary (for a while)
-! to follow several "FULLPOS RULES" in the order of fields.
+IF (LNHDYN) THEN
+  CLW=' '
+  CLWS='BVT'
+ELSE
+  CLW='ZE'
+  CLWS='BVTZE'
+ENDIF
 
 I=0
 
-! FULLPOS RULE # : Wind ahead !!!
 I=I+1 ; CALL CTRL_TFP(TFP_U,   I,1,'     ') ; TFP_DYNDS(I) = TFP_U    
-I=I+1 ; CALL CTRL_TFP(TFP_V,   I,1,'     ') ; TFP_DYNDS(I) = TFP_V    
-! FULLPOS RULE # : Khi,Psi after ind !!!
+I=I+1 ; CALL CTRL_TFP(TFP_V,   I,-(I-1),'     ') ; TFP_DYNDS(I) = TFP_V    
 I=I+1 ; CALL CTRL_TFP(TFP_KHI, I,0,'ZE   ') ; TFP_DYNDS(I) = TFP_KHI  
 I=I+1 ; CALL CTRL_TFP(TFP_PSI, I,0,'ZE   ') ; TFP_DYNDS(I) = TFP_PSI  
-! FULLPOS RULE # : Then come the usual non-derived 3D fields
 I=I+1 ; CALL CTRL_TFP(TFP_T,   I,0,'     ') ; TFP_DYNDS(I) = TFP_T    
 I=I+1 ; CALL CTRL_TFP(TFP_Q,   I,0,'     ') ; TFP_DYNDS(I) = TFP_Q    
 I=I+1 ; CALL CTRL_TFP(TFP_O3MX,I,0,'     ') ; TFP_DYNDS(I) = TFP_O3MX 
@@ -153,6 +166,7 @@ I=I+1 ; CALL CTRL_TFP(TFP_HU,  I,0,'     ') ; TFP_DYNDS(I) = TFP_HU
 I=I+1 ; CALL CTRL_TFP(TFP_TH,  I,0,'T    ') ; TFP_DYNDS(I) = TFP_TH   
 I=I+1 ; CALL CTRL_TFP(TFP_THPW,I,0,'     ') ; TFP_DYNDS(I) = TFP_THPW  
 I=I+1 ; CALL CTRL_TFP(TFP_ETH, I,0,'     ') ; TFP_DYNDS(I) = TFP_ETH  
+I=I+1 ; CALL CTRL_TFP(TFP_IET, I,0,'     ') ; TFP_DYNDS(I) = TFP_IET
 I=I+1 ; CALL CTRL_TFP(TFP_P,   I,0,'B    ') ; TFP_DYNDS(I) = TFP_P    
 I=I+1 ; CALL CTRL_TFP(TFP_PD,  I,0,'     ') ; TFP_DYNDS(I) = TFP_PD   
 I=I+1 ; CALL CTRL_TFP(TFP_VD,  I,0,'BVTHZ') ; TFP_DYNDS(I) = TFP_VD   
@@ -163,37 +177,31 @@ ENDDO
 DO JJ=1,JPOSVX2                       
   I=I+1 ; CALL CTRL_TFP(TFP_FUA(JJ),I,0,' ') ; TFP_DYNDS(I) = TFP_FUA(JJ) 
 ENDDO       
-! FULLPOS RULE # : Last are the "derived" 3D fields : 
-I=I+1 ; CALL CTRL_TFP(TFP_VW,  I,9,'     ') ; TFP_DYNDS(I) = TFP_VW   
+I=I+1 ; CALL CTRL_TFP(TFP_VW,  I,9,CLW)     ; TFP_DYNDS(I) = TFP_VW   
 I=I+1 ; CALL CTRL_TFP(TFP_PV,  I,9,'VZE  ') ; TFP_DYNDS(I) = TFP_PV   
 I=I+1 ; CALL CTRL_TFP(TFP_VV,  I,9,'ZE   ') ; TFP_DYNDS(I) = TFP_VV   
-! FULLPOS RULE # : Stretching deformation before Sheering deformation : 
 I=I+1 ; CALL CTRL_TFP(TFP_STD, I,2,'ZE   ') ; TFP_DYNDS(I) = TFP_STD  
-! FULLPOS RULE # : Sheering deformation before Absolute vorticity : 
 I=I+1 ; CALL CTRL_TFP(TFP_SHD, I,2,'ZE   ') ; TFP_DYNDS(I) = TFP_SHD  
-! FULLPOS RULE # : Absolute vorticity before Relative vorticity : 
 I=I+1 ; CALL CTRL_TFP(TFP_ABS, I,2,'ZE   ') ; TFP_DYNDS(I) = TFP_ABS  
-! FULLPOS RULE # : Relative vorticity before Divergence : 
 I=I+1 ; CALL CTRL_TFP(TFP_VOR, I,2,'ZE   ') ; TFP_DYNDS(I) = TFP_VOR  
-! FULLPOS RULE # : Last 3D field is Divergence : 
 I=I+1 ; CALL CTRL_TFP(TFP_DIV, I,2,'ZE   ') ; TFP_DYNDS(I) = TFP_DIV  
-! FULLPOS RULE # : 2D fields come after 3D fields : 
-! FULLPOS RULE # : Surface pressure ahead :
 I=I+1 ; CALL CTRL_TFP(TFP_SP,  I,0,'BVT') ; TFP_DYNDS(I) = TFP_SP   
 I=I+1 ; CALL CTRL_TFP(TFP_LNSP,I,0,'BVT') ; TFP_DYNDS(I) = TFP_LNSP 
 I=I+1 ; CALL CTRL_TFP(TFP_MSL, I,0,'ZE ') ; TFP_DYNDS(I) = TFP_MSL  
 I=I+1 ; CALL CTRL_TFP(TFP_FIS, I,0,'ZE ') ; TFP_DYNDS(I) = TFP_FIS  
-I=I+1 ; CALL CTRL_TFP(TFP_WWS, I,0,'BVT') ; TFP_DYNDS(I) = TFP_WWS  
-I=I+1 ; CALL CTRL_TFP(TFP_PJET,I,0,'ZE ') ; TFP_DYNDS(I) = TFP_PJET 
-I=I+1 ; CALL CTRL_TFP(TFP_TCAO,I,0,'ZE ') ; TFP_DYNDS(I) = TFP_TCAO 
-I=I+1 ; CALL CTRL_TFP(TFP_PCAO,I,0,'ZE ') ; TFP_DYNDS(I) = TFP_PCAO 
+I=I+1 ; CALL CTRL_TFP(TFP_WWS, I,0,CLWS)  ; TFP_DYNDS(I) = TFP_WWS  
+I=I+1 ; CALL CTRL_TFP(TFP_PJET,I,0,'BVT') ; TFP_DYNDS(I) = TFP_PJET 
+I=I+1 ; CALL CTRL_TFP(TFP_TCAO,I,0,'BVT') ; TFP_DYNDS(I) = TFP_TCAO 
+I=I+1 ; CALL CTRL_TFP(TFP_PCAO,I,0,'BVT') ; TFP_DYNDS(I) = TFP_PCAO 
 I=I+1 ; CALL CTRL_TFP(TFP_PT0B,I,0,'BVT') ; TFP_DYNDS(I) = TFP_PT0B
 I=I+1 ; CALL CTRL_TFP(TFP_HT0B,I,0,'BVT') ; TFP_DYNDS(I) = TFP_HT0B
+I=I+1 ; CALL CTRL_TFP(TFP_PT1B,I,0,'BVT') ; TFP_DYNDS(I) = TFP_PT1B
+I=I+1 ; CALL CTRL_TFP(TFP_HT1B,I,0,'BVT') ; TFP_DYNDS(I) = TFP_HT1B
 I=I+1 ; CALL CTRL_TFP(TFP_HTPW,I,0,'BVT') ; TFP_DYNDS(I) = TFP_HTPW
 I=I+1 ; CALL CTRL_TFP(TFP_GM,  I,0,'ZE ') ; TFP_DYNDS(I) = TFP_GM   
 I=I+1 ; CALL CTRL_TFP(TFP_FOL, I,0,'ZE ') ; TFP_DYNDS(I) = TFP_FOL  
-I=I+1 ; CALL CTRL_TFP(TFP_UCLS,I,1,'BVT') ; TFP_DYNDS(I) = TFP_UCLS 
-I=I+1 ; CALL CTRL_TFP(TFP_VCLS,I,1,'BVT') ; TFP_DYNDS(I) = TFP_VCLS 
+I=I+1 ; CALL CTRL_TFP(TFP_UCLS,I,1,'BVT') ; TFP_DYNDS(I) = TFP_UCLS
+I=I+1 ; CALL CTRL_TFP(TFP_VCLS,I,-(I-1),'BVT') ; TFP_DYNDS(I) = TFP_VCLS
 I=I+1 ; CALL CTRL_TFP(TFP_TCLS,I,0,'BVT') ; TFP_DYNDS(I) = TFP_TCLS 
 I=I+1 ; CALL CTRL_TFP(TFP_QCLS,I,0,'BVT') ; TFP_DYNDS(I) = TFP_QCLS 
 I=I+1 ; CALL CTRL_TFP(TFP_RCLS,I,0,'BVT') ; TFP_DYNDS(I) = TFP_RCLS 
@@ -207,15 +215,14 @@ I=I+1 ; CALL CTRL_TFP(TFP_CIEN,I,0,'BVT') ; TFP_DYNDS(I) = TFP_CIEN
 I=I+1 ; CALL CTRL_TFP(TFP_MOCO,I,0,'ZE ') ; TFP_DYNDS(I) = TFP_MOCO 
 I=I+1 ; CALL CTRL_TFP(TFP_TWV, I,0,'ZE ') ; TFP_DYNDS(I) = TFP_TWV
 I=I+1 ; CALL CTRL_TFP(TFP_UGST,I,1,'BVT') ; TFP_DYNDS(I) = TFP_UGST 
-I=I+1 ; CALL CTRL_TFP(TFP_VGST,I,1,'BVT') ; TFP_DYNDS(I) = TFP_VGST 
+I=I+1 ; CALL CTRL_TFP(TFP_VGST,I,-(I-1),'BVT') ; TFP_DYNDS(I) = TFP_VGST
 I=I+1 ; CALL CTRL_TFP(TFP_FGST,I,0,'BVT') ; TFP_DYNDS(I) = TFP_FGST 
 I=I+1 ; CALL CTRL_TFP(TFP_HCLP,I,0,'BVT') ; TFP_DYNDS(I) = TFP_HCLP 
 DO JJ=1,JPOSFSU                       
   I=I+1 ; CALL CTRL_TFP(TFP_FSU(JJ),I,0,' ') ; TFP_DYNDS(I) = TFP_FSU(JJ) 
 ENDDO      
-! FULLPOS RULE # : Jet wind is last !!
-I=I+1 ; CALL CTRL_TFP(TFP_UJET,I,1,'ZE ') ; TFP_DYNDS(I) = TFP_UJET 
-I=I+1 ; CALL CTRL_TFP(TFP_VJET,I,1,'ZE ') ; TFP_DYNDS(I) = TFP_VJET 
+I=I+1 ; CALL CTRL_TFP(TFP_UJET,I,1,'BVT') ; TFP_DYNDS(I) = TFP_UJET 
+I=I+1 ; CALL CTRL_TFP(TFP_VJET,I,-(I-1),'BVT') ; TFP_DYNDS(I) = TFP_VJET 
 
 DO JJ=I+1,JPOSDYN
   TFP_DYNDS(JJ)=TFP_SETUP('                ',-99999,-9,-9,.FALSE.)
@@ -242,43 +249,17 @@ I=I+JPOSFSU
 
 DO JVAR=1,JPOSVX2
   CNAMPDS(I+JVAR)=CNPVX2(JVAR)
+  IF (LECMWF) THEN
+    IF(NGRBMINXTRA+JVAR-1 <= NGRBMAXXTRA) THEN
+      MNAMPDS(I+JVAR)=NGRBMINXTRA+JVAR-1
+    ELSE
+      MNAMPDS(I+JVAR)=-99999
+    ENDIF
+  ELSE
+    MNAMPDS(I+JVAR)=-99999
+  ENDIF 
   NBITPDS(I+JVAR)=NBVX2(JVAR)
 ENDDO
-
-IF (LECMWF) THEN
-  MNAMPDS(I+ 1)=-99999
-  MNAMPDS(I+ 2)=-99999
-  MNAMPDS(I+ 3)=NGRB149
-  MNAMPDS(I+ 4)=NGRB150
-  MNAMPDS(I+ 5)=NGRB153
-  MNAMPDS(I+ 6)=NGRB154
-  MNAMPDS(I+ 7)=-99999
-  MNAMPDS(I+ 8)=119
-  MNAMPDS(I+ 9)=118
-  MNAMPDS(I+10)=117
-  MNAMPDS(I+11)=116
-  MNAMPDS(I+12)=194
-  MNAMPDS(I+13)=NGRB241
-  MNAMPDS(I+14)=NGRB242
-  MNAMPDS(I+15)=NGRB249
-  MNAMPDS(I+16)=116-1
-  MNAMPDS(I+17)=116-2
-  MNAMPDS(I+18)=116-3
-  MNAMPDS(I+19)=116-4
-  MNAMPDS(I+20)=116-5
-  MNAMPDS(I+21)=116-6
-  MNAMPDS(I+22)=116-7
-  MNAMPDS(I+23)=116-8
-  MNAMPDS(I+24)=116-9
-  MNAMPDS(I+25)=116-10
-  MNAMPDS(I+26)=116-11
-  MNAMPDS(I+27)=116-12
-  MNAMPDS(I+28)=116-13
-  MNAMPDS(I+29)=116-14
-  MNAMPDS(I+30)=116-15
-ELSE
-  MNAMPDS(I+1:I+JPOSVX2)=-99999
-ENDIF 
 
 I=I+JPOSVX2
 

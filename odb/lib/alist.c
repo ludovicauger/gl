@@ -2,7 +2,7 @@
 
 #define DELIM "|"
 
-PRIVATE char *list = NULL;
+XPRIVATE char *list = NULL;
 
 PUBLIC void
 destroy_alist()

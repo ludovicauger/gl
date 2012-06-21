@@ -1,4 +1,4 @@
-SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
+SUBROUTINE GATHERCOST1(KDIM,PJCCOST,PFJCCOSTG)
 
 !**** *GATHERCOST1*  - Gather partitioned spectral cost function contributions
 
@@ -9,14 +9,12 @@ SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
+!        *CALL* *GATHERCOST1(KDIM,PJCCOST,PFJCCOSTG)
 
 !        Explicit arguments :
 !        --------------------
 !        KDIM  ( NF3D+NFD2D or NF3D+NFD2D+NFC2D ) : Dimension
-!        PJBCOST(KDIM,NUMP)      : Local contribution to JB
 !        PJCCOST(KDIM,NUMP)      : Local contribution to JC
-!        PFJBCOSTG(KDIM,0:NVARMAX) : Global version of JB
 !        PFJCCOSTG(KDIM,0:NVARMAX) : Global version of JC
 
 !        Implicit arguments :
@@ -45,6 +43,7 @@ SUBROUTINE GATHERCOST1(KDIM,PJBCOST,PJCCOST,PFJBCOSTG,PFJCCOSTG)
 !        L. Isaksen : 96-07-07 Fix and cleaning
 !        C. Fischer : 99-06-21 nvarmax for global cost function (aladin)
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        Y.Tremolet : 02-08-07 removed Jb
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,17 +57,11 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
 USE MPL_MODULE
 
-
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-
-
-REAL_B,INTENT(IN)  :: PJBCOST(:,:)
+INTEGER_M, INTENT(IN) :: KDIM
 REAL_B,INTENT(IN)  :: PJCCOST(:,:)
-REAL_B,INTENT(OUT) :: PFJBCOSTG(KDIM,0:NVARMAX)
 REAL_B,INTENT(OUT) :: PFJCCOSTG(KDIM,0:NVARMAX)
 
 END SUBROUTINE GATHERCOST1

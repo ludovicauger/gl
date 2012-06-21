@@ -84,6 +84,8 @@ SUBROUTINE CLOUDTL ( KIDIA    , KFDIA , KLON   , KTDIA  , KLEV &
 
 !     MODIFICATIONS.
 !     --------------
+!     M. Janiskova - 2002/05/10 - different computation of RHcrit
+!                               - modified ZOEALFA for linearized model
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -91,7 +93,8 @@ SUBROUTINE CLOUDTL ( KIDIA    , KFDIA , KLON   , KTDIA  , KLEV &
 USE YOMCST   , ONLY : R        ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,&
             &RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,&
             &RCSCAL   ,RETAHB   ,RETAMB   ,RLONIA   ,RLONIB   ,&
@@ -141,8 +144,10 @@ REAL_B :: ZFICE5(KLON) ,  ZRH5(KLON,KLEV) , ZCC5(KLON)
 REAL_B :: ZFICE(KLON)  ,  ZRH(KLON,KLEV)  , ZCC (KLON)
 REAL_B :: ZWCRIT(KLEV)
 
+
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IANV, JK, JL
+INTEGER_M :: IPCLO1,IPCLO2
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLM
@@ -152,7 +157,7 @@ REAL_B :: Z1S, Z1S5, Z1ST, Z1ST5, Z2S, Z2S5,&
           &Z2ST, Z2ST5, ZCANV, ZCANV5, ZCLOUD, ZCLOUD5, &
           &ZCRH, ZFACTW, ZOEALFA, ZOEALFA5, ZQLAY, ZQLAY5, &
           &ZZEPSEC, ZZRH, ZZRH5
-
+REAL_B :: ZEPS1,ZHUCOE,ZHUTIL
 
 !     ------------------------------------------------------------------
 #include "fcttre.h"
@@ -161,6 +166,11 @@ REAL_B :: Z1S, Z1S5, Z1ST, Z1ST5, Z2S, Z2S5,&
 !*         1.0    SET-UP CONSTANTS
 !                 ----------------
 
+ZEPS1=1.E-12_JPRB
+ZHUCOE=1.8_JPRB
+ZHUTIL=0.9_JPRB
+IPCLO1=1
+IPCLO2=1
 
 !     ------------------------------------------------------------------
 
@@ -304,8 +314,14 @@ ENDDO
 
 DO JK=2,KLEV-1
 
-  ZCRH = MIN(MAX(RRHL,RRHL+(RRHH-RRHL)*&
-   &(RETAMB-CETA(JK))/(RETAMB-RETAHB)),RRHH)
+! original version
+!  ZCRH = MIN(MAX(RRHL,RRHL+(RRHH-RRHL)*&
+!   &(RETAMB-CETA(JK))/(RETAMB-RETAHB)),RRHH)
+
+! new version
+  ZCRH = _ONE_-MAX( ZHUCOE*CETA(JK)**IPCLO1*&
+     &(_ONE_-CETA(JK))**IPCLO2*&
+     &(_ONE_+SQRT(ZHUTIL)*(CETA(JK)-_HALF_)),ZEPS1)
 
   DO JL=KIDIA,KFDIA
     ZQLAY =RGAMMAS*PQS (JL,JK)
@@ -316,21 +332,26 @@ DO JK=2,KLEV-1
       Z1S  = _ZERO_
       Z1S5 = _ZERO_
     ENDIF
+! for removing noise
+    Z1S  = _ZERO_
+! 
     ZCLOUD =_TWO_*Z1S*Z1S5
     ZCLOUD5=Z1S5*Z1S5
 
 !*    MEDIUM AND LOW (NO INVERSION) CLOUD - NONE IF SUBSIDENCE
 
-    IF(CETA(JK) > RETAHB)THEN
-      IF(PVERVEL5(JL,JK) >= _ZERO_)THEN
-        ZCLOUD =_ZERO_
-        ZCLOUD5=_ZERO_
-      ELSEIF(PVERVEL5(JL,JK) >= ZWCRIT(JK))THEN
-        ZCLOUD =ZCLOUD *PVERVEL5(JL,JK)* RLONIB +&
-         &ZCLOUD5*PVERVEL (JL,JK)* RLONIB
-        ZCLOUD5=ZCLOUD5*PVERVEL5(JL,JK)* RLONIB
-      ENDIF
-    ENDIF
+! original version
+!    IF(CETA(JK) > RETAHB)THEN
+!      IF(PVERVEL5(JL,JK) >= _ZERO_)THEN
+!        ZCLOUD =_ZERO_
+!        ZCLOUD5=_ZERO_
+!      ELSEIF(PVERVEL5(JL,JK) >= ZWCRIT(JK))THEN
+!        ZCLOUD =ZCLOUD *PVERVEL5(JL,JK)* RLONIB +&
+!         &ZCLOUD5*PVERVEL (JL,JK)* RLONIB
+!        ZCLOUD5=ZCLOUD5*PVERVEL5(JL,JK)* RLONIB
+!      ENDIF
+!    ENDIF
+
 
     PCLC (JL,JK) = PCLC (JL,JK) + ZCLOUD
     PCLC5(JL,JK) = PCLC5(JL,JK) + ZCLOUD5
@@ -355,11 +376,25 @@ DO JL=KIDIA,KFDIA
   ENDIF
   PCT (JL)=   -PCLC (JL,1)
   PCT5(JL)=_ONE_-PCLC5(JL,1)
-  ZOEALFA  = _HALF_*RLPAL1*PTM1(JL,1)&
-   &/COSH(RLPAL1*(PTM15(JL,1)-RLPTRC))**2
-  ZOEALFA5 = _HALF_*(TANH(RLPAL1*(PTM15(JL,1)-RLPTRC))+_ONE_)
-  ZFICE (JL)=  -ZOEALFA
-  ZFICE5(JL)=_ONE_-ZOEALFA5
+! original version
+!  ZOEALFA  = _HALF_*RLPAL1*PTM1(JL,1)&
+!   &/COSH(RLPAL1*(PTM15(JL,1)-RLPTRC))**2
+!  ZOEALFA5 = _HALF_*(TANH(RLPAL1*(PTM15(JL,1)-RLPTRC))+_ONE_)
+!  ZFICE (JL)=  -ZOEALFA
+!  ZFICE5(JL)=_ONE_-ZOEALFA5
+
+! new version
+  ZOEALFA  = 0.575_JPRB*0.17_JPRB*PTM1(JL,1)&
+   &/COSH(0.17_JPRB*(PTM15(JL,1)-RLPTRC))**2
+  ZOEALFA5 = 0.575_JPRB*(TANH(0.17_JPRB*(PTM15(JL,1)-RLPTRC))+_ONE_)
+  IF (PTM15(JL,1) < RTT) THEN
+    ZFICE (JL)=  -ZOEALFA
+    ZFICE5(JL)=_ONE_-ZOEALFA5
+  ELSE
+    ZFICE(JL)=_ZERO_
+    ZFICE5(JL)=_ZERO_
+  ENDIF
+
   PQIWP (JL, 1)=PQLWP5(JL, 1)*ZFICE(JL) + PQLWP(JL, 1)*ZFICE5(JL)
   PQIWP5(JL, 1)=PQLWP5(JL, 1)*ZFICE5(JL)
   PQLWP (JL, 1)=PQLWP (JL, 1)*(_ONE_-ZFICE5(JL)) -&
@@ -396,11 +431,25 @@ DO JK=2,KLEV
      &PCT5(JL)*Z1ST/(_ONE_-Z2ST5) +&
      &PCT5(JL)*Z2ST*(_ONE_-Z1ST5)/(_ONE_-Z2ST5)**2
     PCT5(JL)=PCT5(JL)*(_ONE_-Z1ST5)/(_ONE_-Z2ST5)
-    ZOEALFA  = _HALF_*RLPAL1*PTM1(JL,JK)/&
-     &COSH(RLPAL1*(PTM15(JL,JK)-RLPTRC))**2
-    ZOEALFA5 = _HALF_*(TANH(RLPAL1*(PTM15(JL,JK)-RLPTRC))+_ONE_)
-    ZFICE (JL)=  -ZOEALFA
-    ZFICE5(JL)=_ONE_-ZOEALFA5
+! original version
+!    ZOEALFA  = _HALF_*RLPAL1*PTM1(JL,JK)/&
+!     &COSH(RLPAL1*(PTM15(JL,JK)-RLPTRC))**2
+!    ZOEALFA5 = _HALF_*(TANH(RLPAL1*(PTM15(JL,JK)-RLPTRC))+_ONE_)
+!    ZFICE (JL)=  -ZOEALFA
+!    ZFICE5(JL)=_ONE_-ZOEALFA5
+
+! new version
+    ZOEALFA  = 0.575_JPRB*0.17_JPRB*PTM1(JL,JK)/&
+     &COSH(0.17_JPRB*(PTM15(JL,JK)-RLPTRC))**2
+    ZOEALFA5 = 0.575_JPRB*(TANH(0.17_JPRB*(PTM15(JL,JK)-RLPTRC))+_ONE_)
+    IF (PTM15(JL,JK) < RTT) THEN
+      ZFICE (JL)=  -ZOEALFA
+      ZFICE5(JL)=_ONE_-ZOEALFA5
+    ELSE
+      ZFICE(JL)=_ZERO_
+      ZFICE5(JL)=_ZERO_
+    ENDIF
+
     PQIWP (JL,JK)=PQLWP5(JL,JK)*ZFICE (JL) + PQLWP(JL,JK)*ZFICE5(JL)
     PQIWP5(JL,JK)=PQLWP5(JL,JK)*ZFICE5(JL)
     PQLWP (JL,JK)=PQLWP (JL,JK)*(_ONE_-ZFICE5(JL)) -&

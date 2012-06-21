@@ -115,6 +115,8 @@ SUBROUTINE CLOUD ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV &
 !     92-09-17 : Update to Cy44       J.-J. MORCRETTE
 !     94-09-29 : separate LWP and IWP  J.-J. MORCRETTE
 !     96-06-18 : simplifications for TL/AD versions J.F. MAHFOUF
+!   2002-05-10 : - different computation of RHcrit    |
+!                - modified ZOELFA for TL/AD versions |-> M. Janiskova  
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -122,14 +124,14 @@ SUBROUTINE CLOUD ( KIDIA  , KFDIA , KLON   , KTDIA  , KLEV &
 USE YOMCST   , ONLY : RD       ,RCPD     ,RLVTT    ,RLSTT    ,RTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,&
             &RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,&
             &RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,&
             &RLOIC    ,RLOID    ,RLONIA   ,RLONIB   ,RRHH     ,&
             &RRHL     ,RGAMMAS  ,REPSCR   ,REPSEC   ,LOMEGA
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
-
 
 IMPLICIT NONE
 
@@ -175,6 +177,7 @@ REAL_B :: ZCC(KLON)&
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IANV, IB, ILEV2, ILEV2P1, JK, JL
+INTEGER_M :: IPCLO1,IPCLO2
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLM
@@ -182,7 +185,7 @@ LOGICAL :: LLM
 !     LOCAL REAL SCALARS
 REAL_B :: Z1S, ZCANV, ZCLL, ZCLL1, ZCLOUD, ZCRH, ZDTHDP,&
           &ZFACTW, ZOEALFA, ZQLAY, ZRDCPD, ZRHB, ZZRH
-
+REAL_B :: ZEPS1,ZHUCOE,ZHUTIL
 
 !     ------------------------------------------------------------------
 #include "fcttre.h"
@@ -191,6 +194,11 @@ REAL_B :: Z1S, ZCANV, ZCLL, ZCLL1, ZCLOUD, ZCRH, ZDTHDP,&
 !*         1.     SET-UP INPUT QUANTITIES
 !                 -----------------------
 
+ZEPS1  = 1.E-12_JPRB
+ZHUCOE = 1.8_JPRB
+ZHUTIL = 0.9_JPRB
+IPCLO1 = 1
+IPCLO2 = 1
 
 !     ------------------------------------------------------------------
 
@@ -320,8 +328,16 @@ ENDDO
 
 DO JK=2,KLEV-1
 
-  ZCRH = MIN(MAX(RRHL,RRHL+(RRHH-RRHL)*&
-   &(RETAMB-CETA(JK))/(RETAMB-RETAHB)),RRHH)
+  IF (LPHYLIN) THEN
+! new version
+    ZCRH = _ONE_-MAX( ZHUCOE*CETA(JK)**IPCLO1*&
+     &(_ONE_-CETA(JK))**IPCLO2*&
+     &(_ONE_+SQRT(ZHUTIL)*(CETA(JK)-_HALF_)),ZEPS1)
+  ELSE
+! original version
+    ZCRH = MIN(MAX(RRHL,RRHL+(RRHH-RRHL)*&
+     &(RETAMB-CETA(JK))/(RETAMB-RETAHB)),RRHH)
+  ENDIF
 
   DO JL=KIDIA,KFDIA
     ZQLAY=RGAMMAS*PQS(JL,JK)
@@ -333,13 +349,17 @@ DO JK=2,KLEV-1
 
 !*    MEDIUM AND LOW (NO INVERSION) CLOUD - NONE IF SUBSIDENCE
 
-    IF(CETA(JK) > RETAHB)THEN
-      IF(PVERVEL(JL,JK) >= _ZERO_)THEN
-        ZCLOUD=_ZERO_
-      ELSEIF(PVERVEL(JL,JK) >= ZWCRIT(JK))THEN
-        ZCLOUD=ZCLOUD*PVERVEL(JL,JK)* RLONIB
+    IF (.NOT. LPHYLIN) THEN
+! original version
+      IF(CETA(JK) > RETAHB)THEN
+        IF(PVERVEL(JL,JK) >= _ZERO_)THEN
+          ZCLOUD=_ZERO_
+        ELSEIF(PVERVEL(JL,JK) >= ZWCRIT(JK))THEN
+          ZCLOUD=ZCLOUD*PVERVEL(JL,JK)* RLONIB
+        ENDIF
       ENDIF
     ENDIF
+
     PCLC(JL,JK) =PCLC(JL,JK)+ZCLOUD
     PQLWP(JL,JK)=PQLWP(JL,JK)+ZCLOUD*ZQLAY
   ENDDO
@@ -359,8 +379,10 @@ IF (.NOT.LPHYLIN) THEN
     IB=INVB(JL)
     ZQLAY=RGAMMAS*PQS(JL,IB)
     ZRHB=ZRH(JL,IB)
+! original version
     ZCRH=MIN(MAX(RRHL,RRHL+(RRHH-RRHL)*(RETAMB-CETA(IB))/&
      &(RETAMB-RETAHB)),RRHH)
+
     IF(ZCLL1 > _ZERO_.AND.ZRHB < ZCRH)THEN
       ZCLL=ZCLL1*(_ONE_-(ZCRH-ZRHB)*RLOID)
     ELSE
@@ -406,8 +428,17 @@ DO JL=KIDIA,KFDIA
     PCL(JL)=_ONE_
   ENDIF
   IF (LPHYLIN) THEN
-    ZOEALFA = _HALF_*(TANH(RLPAL1*(PTM1(JL,1)-RLPTRC))+_ONE_)
-    ZFICE(JL)=_ONE_-ZOEALFA
+! original version
+!    ZOEALFA = _HALF_*(TANH(RLPAL1*(PTM1(JL,1)-RLPTRC))+_ONE_)
+!    ZFICE(JL)=_ONE_-ZOEALFA
+
+! new version
+    ZOEALFA = 0.575_JPRB*(TANH(0.17_JPRB*(PTM1(JL,1)-RLPTRC))+_ONE_)
+    IF (PTM1(JL,1) < RTT) THEN
+      ZFICE(JL)=_ONE_-ZOEALFA
+    ELSE
+      ZFICE(JL)=_ZERO_
+    ENDIF
   ELSE
     ZFICE(JL)=_ONE_-FOEALFA(PTM1(JL,1))
   ENDIF
@@ -431,8 +462,17 @@ DO JK=2,KLEV
        &/(_ONE_-MIN(PCLC(JL,JK-1),_ONE_-REPSEC))
     ENDIF
     IF (LPHYLIN) THEN
-      ZOEALFA = _HALF_*(TANH(RLPAL1*(PTM1(JL,JK)-RLPTRC))+_ONE_)
-      ZFICE(JL)=_ONE_-ZOEALFA
+! original version
+!      ZOEALFA = _HALF_*(TANH(RLPAL1*(PTM1(JL,JK)-RLPTRC))+_ONE_)
+!      ZFICE(JL)=_ONE_-ZOEALFA
+
+! new version
+      ZOEALFA = 0.575_JPRB*(TANH(0.17_JPRB*(PTM1(JL,JK)-RLPTRC))+_ONE_)
+      IF (PTM1(JL,JK) < RTT) THEN
+        ZFICE(JL)=_ONE_-ZOEALFA
+      ELSE
+        ZFICE(JL)=_ZERO_
+      ENDIF
     ELSE
       ZFICE(JL)=_ONE_-FOEALFA(PTM1(JL,JK))
     ENDIF

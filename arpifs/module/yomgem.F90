@@ -16,6 +16,7 @@ SAVE
 !     NGPTOT_CAP  : Size of grid points arrays for ALADIN
 !     NGPTOTMX : Maximum number of grid columns on any of the PEs
 !     NGPTOTG  : Total number of grid columns on the Globe
+!     NGPTOTL(NPRGPNS,NPRGPEW)  : Total number of grid columns on on eacch PE
 
 !*    Defining the transformed sphere
 
@@ -120,6 +121,7 @@ INTEGER_M,ALLOCATABLE:: NDGLU(:)
 INTEGER_M,ALLOCATABLE:: NSTAGP(:)
 INTEGER_M,ALLOCATABLE:: NESTAGP(:)
 INTEGER_M,ALLOCATABLE:: NTSTAGP(:)
+INTEGER_M,ALLOCATABLE:: NGPTOTL(:,:)
 
 REAL_B,ALLOCATABLE:: VALH(:)
 REAL_B,ALLOCATABLE:: VBH(:)

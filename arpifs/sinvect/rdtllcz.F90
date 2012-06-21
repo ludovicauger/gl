@@ -1,19 +1,19 @@
-SUBROUTINE RDTLLCZ (KUNIT,PVEIG)
-
+SUBROUTINE RDTLLCZ(KUNIT,PCV)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSEFRE   ,NSPEC2G  ,NS3D     ,NS2D
+USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  ,NS3D     ,NS2D
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC
-USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
-USE YOMLAP   , ONLY : NSPINDXG
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE YOMCVA   , ONLY : NVA3D    ,NVA2D
+USE YOMMP    , ONLY : MYPROC
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
             &NSEC4    ,RSEC3    ,RSEC2
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGLCZ
+USE CONTROL_VECTORS
+USE CONTROL_VECTORS_COMM
+USE MPL_MODULE
 
 #ifdef DOC
 
@@ -62,24 +62,20 @@ USE YOMTAG   , ONLY : MTAGLCZ
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KUNIT
-
+INTEGER_M, INTENT(IN) :: KUNIT
+TYPE(control_vector), INTENT(INOUT) :: PCV
 
 !     ------------------------------------------------------------------
 INTEGER_M :: IGRIB(NSPEC2G)
-REAL_B :: PVEIG(NVADIM)
 
-REAL_B :: ZSPA3D(NFLEVG,NSEFRE,NS3D), ZSPA2D(NSEFRE,NS2D)
+REAL_B :: ZSPA3D(NFLEVG,NSPEC2G,NS3D), ZSPA2D(NSPEC2G,NS2D)
 REAL_B :: ZSPVORG(NSPEC2G,NFLEVG)&
     &,ZSPDIVG(NSPEC2G,NFLEVG)&
     &,ZSPTG(NSPEC2G,NFLEVG)&
     &,ZSPQG(NSPEC2G,NFLEVG)&
     &,ZSPP0G(NSPEC2G)&
     &,ZFPDAT(NSPEC2G)
-
-LOGICAL       :: LLFIRST=.TRUE.
+REAL_B, ALLOCATABLE :: ZBUF(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIME, IERR, IOMASTER, IRET, ISIZE, ITAG,&
@@ -199,67 +195,69 @@ IF (MYPROC == IOMASTER) THEN
 !     2. From Ensemble format to Lanczos ifs format
 
   DO JLEV=1,NFLEVG
-    DO JSP=1,NSEFRE
-      ZSPA3D(JLEV,JSP,1)=ZSPVORG(NSPINDXG(JSP),JLEV)
-      ZSPA3D(JLEV,JSP,2)=ZSPDIVG(NSPINDXG(JSP),JLEV)
-      ZSPA3D(JLEV,JSP,3)=ZSPTG  (NSPINDXG(JSP),JLEV)
-      ZSPA3D(JLEV,JSP,4)=ZSPQG  (NSPINDXG(JSP),JLEV)
+    DO JSP=1,NSPEC2G
+      ZSPA3D(JLEV,JSP,1)=ZSPVORG(JSP,JLEV)
+      ZSPA3D(JLEV,JSP,2)=ZSPDIVG(JSP,JLEV)
+      ZSPA3D(JLEV,JSP,3)=ZSPTG  (JSP,JLEV)
+      ZSPA3D(JLEV,JSP,4)=ZSPQG  (JSP,JLEV)
     ENDDO
   ENDDO
 
-  DO JSP=1,NSEFRE
-    ZSPA2D(JSP,1)=ZSPP0G(NSPINDXG(JSP))
+  DO JSP=1,NSPEC2G
+    ZSPA2D(JSP,1)=ZSPP0G(JSP)
   ENDDO
 !     -----------------------------------------------------------------
 
 !     3. Inverse of the decomposition of the state vector PVEIG into 
 !        3D fields (ZSPA3D) and 2D field (ZSPA2D)
 
+  ALLOCATE(ZBUF(PCV%NSIZEG))
+
   IDIME=0
+  DO JFIE=1,NS2D
+    IF(NVA2D(JFIE) == 1) THEN
+      DO JNM=1,NSPEC2G
+        IDIME=IDIME+1
+        ZBUF(IDIME)=ZSPA2D(JNM,JFIE)
+      ENDDO
+    ENDIF
+  ENDDO
+
   DO JFIE=1,NS3D
     IF(NVA3D(JFIE) == 1) THEN
-      DO JNM=1,NSEFRE
+      DO JNM=1,NSPEC2G
         DO JLEV=1,NFLEVG
           IDIME=IDIME+1
-          PVEIG(IDIME)=ZSPA3D(JLEV,JNM,JFIE)
+          ZBUF(IDIME)=ZSPA3D(JLEV,JNM,JFIE)
         ENDDO
       ENDDO
     ENDIF
   ENDDO
 
-  DO JFIE=1,NS2D
-    IF(NVA2D(JFIE) == 1) THEN
-      DO JNM=1,NSEFRE
-        IDIME=IDIME+1
-        PVEIG(IDIME)=ZSPA2D(JNM,JFIE)
-      ENDDO
-    ENDIF
-  ENDDO
-
-  IF(IDIME /= NVADIM) THEN
-    WRITE(NULOUT,'('' >> ERROR RDTLLCZ IDIME /= NVADIM'')')
-    CALL ABOR1('RDTLLCZ: ABOR1 CALLED')
-  ENDIF
-ENDIF
-
-!     Communicate NSEC1 to other PE's. AT the moment only NSEC1 is
-!     used, and it has the hard coded dimension of 100 !!!
-
-IF (LLFIRST) THEN
-  ITAG=MTAGLCZ
-  CALL COMMINT(NSEC1,100,IOMASTER,ITAG)
-  LLFIRST=.FALSE.
+ELSE
+  ALLOCATE(ZBUF(1))
 ENDIF
 
 !     -----------------------------------------------------------------
+!     
+!     4. Communicate NSEC1 to other PE's. 
+!        AT the moment only NSEC1 is
+!        used, and it has the hard coded dimension of 100 !!!
 
-!*    4.    Message pass PVEIG
-
-IF (NPROC > 1) THEN
-  ITAG1=MTAGLCZ+1
-  CALL COMMREAL(PVEIG,NVADIM,IOMASTER,ITAG1)
+IF (NPROC>1) THEN
+  ITAG=MTAGLCZ
+  CALL MPL_BROADCAST(NSEC1(1:100),KROOT=IOMASTER,KTAG=ITAG,&
+   & CDSTRING='RDTLLCZ:')
 ENDIF
 
+
+!     -----------------------------------------------------------------
+
+!*    5.    Message pass PVEIG
+
+CALL SCATTER_CTLVEC(PCV,IOMASTER,ZBUF)
+
+DEALLOCATE(ZBUF)
 
 !     -----------------------------------------------------------------
 RETURN

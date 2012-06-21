@@ -278,6 +278,40 @@ INTEGER_M :: NBLKOUT
 !  nobonl      : observation version of nslonl
 !  noboff      : observation version of nsloff
  
+!  -- SLCSET variables (based on NRIWIDE - model grid).
+!  narib1      : Radiation input version of naslb1
+!  nriprocs    : Radiation input version of nslprocs
+!  nrimpbufsz  : Radiation input version of nslmpbufsz
+!  nrirpt      : Radiation input version of nslrpt
+!  nrispt      : Radiation input version of nslspt
+!  nrista      : Radiation input version of nslsta
+!  nrionl      : Radiation input version of nslonl
+!  nrioff      : Radiation input version of nsloff
+!  nriext      : Radiation input version of nslext
+!  nrisendpos  : Radiation input version of nslsendpos
+!  nrirecvpos  : Radiation input version of nslrecvpos
+!  nrisendptr  : Radiation input version of nsendptr
+!  nrirecvptr  : Radiation input version of nrecvptr
+!  nricore     : Radiation input version of nslcore
+!  nricomm     : Radiation input version of nslcomm
+
+!  -- SLCSET variables (based on NROWIDE - radiation grid).
+!  narob1      : Radiation input version of naslb1
+!  nroprocs    : Radiation input version of nslprocs
+!  nrompbufsz  : Radiation input version of nslmpbufsz
+!  nrorpt      : Radiation input version of nslrpt
+!  nrospt      : Radiation input version of nslspt
+!  nrosta      : Radiation input version of nslsta
+!  nroonl      : Radiation input version of nslonl
+!  nrooff      : Radiation input version of nsloff
+!  nroext      : Radiation input version of nslext
+!  nrosendpos  : Radiation input version of nslsendpos
+!  nrorecvpos  : Radiation input version of nslrecvpos
+!  nrosendptr  : Radiation input version of nsendptr
+!  nrorecvptr  : Radiation input version of nrecvptr
+!  nrocore     : Radiation input version of nslcore
+!  nrocomm     : Radiation input version of nslcomm
+
 ! ------------------------------------------------------------------
 
 !  ncombflen : Size of communication buffer. This is the maximum per
@@ -354,6 +388,32 @@ INTEGER_M,ALLOCATABLE:: NOBSTA(:)
 INTEGER_M,ALLOCATABLE:: NOBONL(:)
 INTEGER_M,ALLOCATABLE:: NOBOFF(:)
 
+!     -- SLCSET variables (based on NRIWIDE).
+
+INTEGER_M,ALLOCATABLE:: NRISTA(:)
+INTEGER_M,ALLOCATABLE:: NRIONL(:)
+INTEGER_M,ALLOCATABLE:: NRIOFF(:)
+INTEGER_M,ALLOCATABLE:: NRIEXT(:,:)
+INTEGER_M,ALLOCATABLE:: NRISENDPOS(:)
+INTEGER_M,ALLOCATABLE:: NRIRECVPOS(:)
+INTEGER_M,ALLOCATABLE:: NRISENDPTR(:)
+INTEGER_M,ALLOCATABLE:: NRIRECVPTR(:)
+INTEGER_M,ALLOCATABLE:: NRICORE(:)
+INTEGER_M,ALLOCATABLE:: NRICOMM(:)
+
+!     -- SLCSET variables (based on NROWIDE).
+
+INTEGER_M,ALLOCATABLE:: NROSTA(:)
+INTEGER_M,ALLOCATABLE:: NROONL(:)
+INTEGER_M,ALLOCATABLE:: NROOFF(:)
+INTEGER_M,ALLOCATABLE:: NROEXT(:,:)
+INTEGER_M,ALLOCATABLE:: NROSENDPOS(:)
+INTEGER_M,ALLOCATABLE:: NRORECVPOS(:)
+INTEGER_M,ALLOCATABLE:: NROSENDPTR(:)
+INTEGER_M,ALLOCATABLE:: NRORECVPTR(:)
+INTEGER_M,ALLOCATABLE:: NROCORE(:)
+INTEGER_M,ALLOCATABLE:: NROCOMM(:)
+
 
 INTEGER_M :: NUMXP
 INTEGER_M :: NPSP
@@ -384,6 +444,22 @@ INTEGER_M :: NFPPROCS
 INTEGER_M :: NFPMPBUFSZ
 INTEGER_M :: NFPRPT
 INTEGER_M :: NFPSPT
+
+!     -- scalar integers depending on NRIWIDE.
+
+INTEGER_M :: NARIB1
+INTEGER_M :: NRIPROCS
+INTEGER_M :: NRIMPBUFSZ
+INTEGER_M :: NRIRPT
+INTEGER_M :: NRISPT
+
+!     -- scalar integers depending on NROWIDE.
+
+INTEGER_M :: NAROB1
+INTEGER_M :: NROPROCS
+INTEGER_M :: NROMPBUFSZ
+INTEGER_M :: NRORPT
+INTEGER_M :: NROSPT
 
 ! ----------------------------------------------------------------------
 

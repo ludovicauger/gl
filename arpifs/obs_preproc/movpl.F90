@@ -100,7 +100,7 @@ CHARACTER*8, ALLOCATABLE :: CLIDAIR(:)
 !        0.       START
 !                 -----
 
-WRITE(NULOUT,'(''     THINNING OF AIRCRAFT OBSERVATIONS '')')
+WRITE(NULOUT,'('' MOVPL; THINNING OF AIRCRAFT OBSERVATIONS '')')
 ILEN   = KLEN
 !*
 !     ------------------------------------------------------------------
@@ -397,11 +397,11 @@ DO J = 1, IIDAIR
   INRP = INRP + IDNAI(J)
 ENDDO
 IF(INRP /= IGLAIR  ) THEN
-  WRITE(NULERR,'('' *** ERROR IN MOVPL (4): '')')
+  WRITE(NULERR,'('' *** ERROR IN MOVPL (3): '')')
   WRITE(NULERR,'(''   - GLOBAL NUMBER OF AIREPS '',I5)') IGLAIR
   WRITE(NULERR,'(''   - FOUND IN THE PATHS      '',I5)') INRP
   WRITE(NULERR,'(''   - NUMBER OF PATHS         '',I5)') IIDAIR
-  CALL ABOR1('MOVPL: ERROR 4')
+  CALL ABOR1('MOVPL: ERROR 3')
 ENDIF
 !*
 !     ------------------------------------------------------------------

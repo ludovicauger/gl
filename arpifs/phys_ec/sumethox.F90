@@ -40,6 +40,7 @@ SUBROUTINE SUMETHOX
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-04-07
+!        Modified : 02-01-29  A.Simmons: increase RQLIM from 3.75e-6
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,7 +56,7 @@ USE YOEMETH   , ONLY : RALPHA1 ,RALPHA2  ,RQLIM   ,&
 IMPLICIT NONE
 RALPHA1=(19._JPRB*LOG(10._JPRB))/(LOG(20._JPRB)**4)
 RALPHA2=LOG(_ONE_/3._JPRB+0.01_JPRB)
-RQLIM=3.75E-6_JPRB
+RQLIM=4.25E-6_JPRB
 RPBOTOX=10000._JPRB
 RPBOTPH=20._JPRB
 RPTOPOX=50._JPRB

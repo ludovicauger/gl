@@ -1,12 +1,15 @@
 //
 //-- ODB/SQL file 'cancer_robhdr.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW cancer_robhdr AS
   SELECT seqno,
          body.len,
+         abnob, mapomm,
          obstype,
          obschar,
          lat,

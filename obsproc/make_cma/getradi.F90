@@ -65,7 +65,7 @@ USE COMBUFR  , ONLY : NBRADPOS
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBOTSSUR ,NBOTUPAS ,NBOTSATS ,&
             &NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,NBOTAIRE ,&
             &NBOTSATO ,NBOTERS1 ,NBERST03 ,NBOTPAOB ,NBSSTHT5 ,&
-            &NBSSSTTR ,NBSOST89
+            &NBSSSTTR ,NBSOST89 ,NBSSTHT6
 USE YOMNUMC  , ONLY : NMDI     ,RADIANS  ,RTT      ,R2ES     ,&
             &R3LES    ,R3IES    ,R4LES    ,R4IES    ,RTWAT    ,&
             &RTICE    ,RMDI     ,EPSMAC
@@ -113,7 +113,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZRADI
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -184,6 +184,7 @@ ELSEIF(KBOBTYP == NBOTSATS)               THEN
    &KBCDTYP == NBSSTHT3.OR.&
    &KBCDTYP == NBSSTHT4.OR.&
    &KBCDTYP == NBSSTHT5.OR.&
+   &KBCDTYP == NBSSTHT6.OR.&
    &KBCDTYP == NBSSSTTR    )               THEN
 
 !*          5.1         RADIANCE

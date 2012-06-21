@@ -96,10 +96,10 @@ flagfilter= 5
 END STATDEF
 ##############################
 BEGIN STATDEF
-comment= 'profiler-Uwind'
+comment= 'AMprofiler-Uwind'
 statkind= 1
 areaNSEW= Globe
-types= 95 96
+types= 95
 params= 11003
 items=     9    10
 instrument=       999
@@ -107,10 +107,10 @@ flagfilter= 5
 END STATDEF
 ##############################
 BEGIN STATDEF
-comment= 'profiler-Vwind'
+comment= 'AMprofiler-Vwind'
 statkind= 1
 areaNSEW= Globe
-types= 95 96
+types= 95
 params= 11004
 items=     9    10
 instrument=       999
@@ -118,14 +118,47 @@ flagfilter= 5
 END STATDEF
 ##############################
 BEGIN STATDEF
-comment= 'profiler-wind'
+comment= 'AMprofiler-wind'
 statkind= 1
 areaNSEW= Globe
-types= 95 96
+types= 95
 params= 11003 11004
 items=     9    10
 instrument=       999
 flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'EUprofiler-Uwind'
+statkind= 1
+areaNSEW= Globe
+types= 96
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'EUprofiler-Vwind'
+statkind= 1
+areaNSEW= Globe
+types= 96
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'EUprofiler-wind'
+statkind= 1
+areaNSEW= Globe
+types= 96
+params= 11003 11004
+items=     9    10
+instrument=       999
+flagfilter= 2
 END STATDEF
 ################################
 BEGIN STATDEF
@@ -188,14 +221,15 @@ END STATDEF
 #####################################
 BEGIN STATDEF
 comment= 'TOVS-1C noaa-14 HIRS Tb'
-statkind= 1
-areaNSEW= NH.Tr.SH
+statkind= 2
+areaNSEW= NH.Tr.SH 11.9 12.1
 types= 54 55
 params= 12062
 items=  9 10
 instrument= 20600
 flagfilter= 5
-nbbin= 20
+sizebin= 1.
+nbbin= 40
 END STATDEF
 #####################################
 BEGIN STATDEF
@@ -414,10 +448,21 @@ flagfilter= 2
 END STATDEF
 #################################
 BEGIN STATDEF
-comment= 'profiler-Uwind'
+comment= 'AMprofiler-Uwind'
 statkind= 3
 areaNSEW= Globe
-types= 95 96
+types= 95
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'EUprofiler-Uwind'
+statkind= 3
+areaNSEW= Globe
+types= 96
 params= 11003
 items=     9    10
 instrument=       999

@@ -1,4 +1,4 @@
-SUBROUTINE MORTHODM ( V, AV, BV, HES1, MITER, NEQ, ITS )
+SUBROUTINE MORTHODM ( V, AV, BV, HES1, MITER, ITS )
 
 !**** *MORTHODM*   - Routine to orthogonalize a vector 
 
@@ -10,11 +10,11 @@ SUBROUTINE MORTHODM ( V, AV, BV, HES1, MITER, NEQ, ITS )
 !        The B operator is the symmetric positive operator in Ax=cBx
 !**   Interface.
 !     ----------
-!        *CALL* *MORTHO( V, AV, BV, HES1, MITER, NEQ, ITS )
+!        *CALL* *MORTHO( V, AV, BV, HES1, MITER, ITS )
 
 !        Explicit arguments :
 !        --------------------
-!        input  : v,av,bv,hes1,neq,its
+!        input  : v,av,bv,hes1,its
 !        output : hes1,av,bv
 
 !        Implicit arguments :
@@ -41,18 +41,17 @@ SUBROUTINE MORTHODM ( V, AV, BV, HES1, MITER, NEQ, ITS )
 !     --------------
 !        Original : 95-10-5
 !        Mike Fisher 97-10-05 : Distributed memory version
-
+!        Y.Tremolet  02-08-08 : Use control_vectors.
 !**********************************************************************
 
 #include "tsmbkind.h"
 
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
-INTEGER_M ::          NEQ, ITS, MITER
-REAL_B ::             HES1(MITER,MITER),ZWORK1(NEQ),ZWORK2(NEQ)
-TYPE (distributed_vector), DIMENSION(MITER) :: V,AV,BV
+INTEGER_M ::          ITS, MITER
+REAL_B ::             HES1(MITER,MITER)
+TYPE (control_vector), DIMENSION(MITER) :: V,AV,BV
 
 !...     BLAS:
 REAL_B ::             T
@@ -62,11 +61,11 @@ INTEGER_M ::          J
 
 DO J = 1, ITS-1
   T = DOT_PRODUCT(BV(J),V(ITS))
-  V(ITS)%local(:) = V(ITS)%local(:) - T*V(J)%local(:)
+  V(ITS)%data = V(ITS)%data - T*V(J)%data
 ENDDO
 
 !...     Normalize in B-norm:
-CALL OPM( NEQ, V(ITS), BV(ITS) )
+CALL OPM( V(ITS), BV(ITS) )
 T = DOT_PRODUCT(BV(ITS),V(ITS))
 
 IF ( T  <=  _ZERO_ ) THEN
@@ -75,12 +74,12 @@ IF ( T  <=  _ZERO_ ) THEN
 ELSEIF ( T  <=  1.D-12 ) THEN
   WRITE(0,*) ' NEARLY DEPENDENT BASIS-VECTORS '
   T = _ONE_/SQRT( T )
-  V(ITS)%local(:) = T*V(ITS)%local(:)
+  V(ITS)%data = T*V(ITS)%data
   DO J = 1, ITS-1
     T = DOT_PRODUCT(BV(J),V(ITS))
-    V(ITS)%local(:) = V(ITS)%local(:) - T*V(J)%local(:)
+    V(ITS)%data = V(ITS)%data - T*V(J)%data
   ENDDO
-  CALL OPM( NEQ, V(ITS), BV(ITS) )
+  CALL OPM( V(ITS), BV(ITS) )
   T = DOT_PRODUCT(BV(ITS),V(ITS))
 ENDIF
 IF ( T  <=  _ZERO_ ) THEN
@@ -88,14 +87,12 @@ IF ( T  <=  _ZERO_ ) THEN
   CALL ABOR1(' DEPENDENT BASIS-VECTORS 2')
 ENDIF
 T = _ONE_/SQRT( T )
-V (ITS)%local(:) = T*V (ITS)%local(:)
-BV(ITS)%local(:) = T*BV(ITS)%local(:)
+V (ITS)%data = T*V (ITS)%data
+BV(ITS)%data = T*BV(ITS)%data
 
 !...     Compute Av
 
-ZWORK1(:) = V(ITS)
-CALL OPK( NEQ, ZWORK1, ZWORK2 )
-AV(ITS) = ZWORK2(:)
+CALL OPK( V(ITS), AV(ITS) )
 
 !...     Compute next row and column of projected matrix
 DO J = 1, ITS
@@ -103,5 +100,4 @@ DO J = 1, ITS
 ENDDO
 
 RETURN
-
 END SUBROUTINE MORTHODM

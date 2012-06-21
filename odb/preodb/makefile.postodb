@@ -1,0 +1,97 @@
+#
+# Private make-file to build some postodb-executables for SGI
+#
+
+CYCLE=23r4
+
+INCDIR_1=../include
+INCDIR_2=../../ifsaux/include
+
+MODDIR_1=.
+MODDIR_2=/cc/rd/module/f90/$(CYCLE)/odb
+
+LIBDIR_1=-L. -L/cc/rd/ODBDIR/sgimips/postodb/lib
+LIBDIR_2=-L/cc/rd/lib/$(CYCLE)
+
+#LIBMALLOC=-lmalloc
+LIBMALLOC=
+
+FC=f90 -n32 -ansi -g3 -O1 -mips4 -r10000 -OPT:Olimit_opt=on
+FCFLAGS=-DSGI -DNO_UNDEF -macro_expand -I$(INCDIR_1) -I$(INCDIR_2)
+
+CC=cc -n32 -g3 -O1 -mips4 -r10000 -OPT:Olimit_opt=on
+CCFLAGS=-DSGI
+
+#LD=$(FC) -Wl,-v
+LD=$(FC)
+
+all:	getandt.x postodb.x
+	@echo "All done."
+
+postodb.x: local_modules
+	$(LD) -c $(FCFLAGS) -I$(MODDIR_1) -I$(MODDIR_2) To_postodb.F90
+	$(FC) To_postodb.o -o $@ \
+	  $(LIBDIR_1) -llocal \
+	  $(LIBDIR_2) -lodb -lifsaux -lgen \
+	  -lodb -ldl -lodbdummy \
+	  -lmpi_serial \
+	  -llocal $(LIBMALLOC)
+
+getandt.x:  local_modules
+	$(LD) -c $(FCFLAGS) -I$(MODDIR_1) -I$(MODDIR_2) Getandt.F90
+	$(FC) Getandt.o -o $@ \
+	  $(LIBDIR_1) -llocal \
+	  $(LIBDIR_2) -lodb -lifsaux -lgen \
+	  -lodb -ldl -lodbdummy \
+	  -lmpi_serial \
+	  -llocal $(LIBMALLOC)
+
+local_modules: ifsaux_modules
+	$(CC) -c $(CCFLAGS) ../../ifsaux/utilities/rsort32.c
+	$(FC) -c $(FCFLAGS) -I$(MODDIR_1) \
+		../module/str.F90 \
+		../module/iodist.F90 \
+		../module/odbsort.F90 \
+		../module/odbmp.F90 \
+		../module/odbshared.F90 \
+		../module/odbutil.F90 \
+		../module/odb.F90 \
+		../module/odb_module.F90 \
+		body_module.F90 \
+		rad2deg_latlon.F90 \
+		get_boxids1.F90 \
+		get_boxids2.F90 \
+		select_scatt_wind.F90
+	-rm -f liblocal.a
+	ar -cr liblocal.a *.o
+	ls -l liblocal.a
+	ar -tv liblocal.a
+
+ifsaux_modules:
+	-rm -f *.mod
+	-rm -f *.o
+	$(FC) -c $(FCFLAGS) -I$(MODDIR_1) \
+		../../ifsaux/module/parkind1.F90 \
+		../../ifsaux/module/parkind2.F90 \
+		../../ifsaux/module/strhandler.F90 \
+		../../ifsaux/module/ecsort.F90 \
+		../../ifsaux/module/mpl_data_module.F90 \
+		../../ifsaux/module/mpl_abort_mod.F90 \
+		../../ifsaux/module/mpl_message_mod.F90 \
+		../../ifsaux/module/mpl_init_mod.F90 \
+		../../ifsaux/module/mpl_end_mod.F90 \
+		../../ifsaux/module/mpl_barrier_mod.F90 \
+		../../ifsaux/module/mpl_myrank_mod.F90 \
+		../../ifsaux/module/mpl_nproc_mod.F90 \
+		../../ifsaux/module/mpl_probe_mod.F90 \
+		../../ifsaux/module/mpl_recv_mod.F90 \
+		../../ifsaux/module/mpl_send_mod.F90 \
+		../../ifsaux/module/mpl_wait_mod.F90 \
+		../../ifsaux/module/mpl_tour_table_mod.F90 \
+		../../ifsaux/module/mpl_comm_create_mod.F90 \
+		../../ifsaux/module/mpl_buffer_method_mod.F90 \
+		../../ifsaux/module/mpl_broadcast_mod.F90 \
+		../../ifsaux/module/mpl_allreduce_mod.F90 \
+		../../ifsaux/module/mpl_allgather_mod.F90 \
+		../../ifsaux/module/mpl_module.F90 \
+		../../ifsaux/module/distio.F90

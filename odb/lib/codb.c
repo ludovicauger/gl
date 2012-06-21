@@ -17,8 +17,14 @@
 
 #include "odb.h"
 
+#define POOLMASK_SET (p->pm && p->pm->poolmask[it-1][0] == 1)
+
 #define MATCHING \
-  (p->inuse && p->handle == Handle && (AnyPool || Poolno == p->poolno))
+  (p->inuse \
+   && p->handle == Handle \
+   && (AnyPool || Poolno == p->poolno || POOLMASK_SET) \
+   && (!POOLMASK_SET || (p->pm && p->pm->poolmask[it-1][p->poolno])) \
+   )
 
 void 
 ODB_iolock(int onoff) {
@@ -28,12 +34,12 @@ ODB_iolock(int onoff) {
 
 
 PUBLIC char *
-codb_datetime_(int *date_out, int *time_out)
+odb_datetime_(int *date_out, int *time_out)
 {
   int Date=0, Time=0;
   time_t tp;
-  const int bufsize = 40;
-  static char buf[40];
+  const int bufsize = 80;
+  static char buf[80];
   
   time(&tp);
   strftime(buf, bufsize, "%Y%m%d %H%M%S", localtime(&tp));
@@ -46,20 +52,40 @@ codb_datetime_(int *date_out, int *time_out)
 }
 
 
-PUBLIC char *
+PUBLIC void
+codb_datetime_(int *date_out, int *time_out)
+{
+  (void) odb_datetime_(date_out, time_out);
+}
+
+
+PUBLIC void
 codb_analysis_datetime_(int *date_out, int *time_out)
 {
   int Date=19700101, Time=000000;
-  /* const int bufsize = 40; */
-  static char buf[40];
-  char *env;
+  char buf[80];
+  char *env_date, *env_time;
   boolean valid_date = 0;
   
-  env = getenv("ODB_ANALYSIS_DATE");
-  if (env) Date = atoi(env);
+  env_date = getenv("ODB_ANALYSIS_DATE");
+  if (env_date) Date = atoi(env_date);
 
-  env = getenv("ODB_ANALYSIS_TIME");
-  if (env) Time = atoi(env);
+  env_time = getenv("ODB_ANALYSIS_TIME");
+  if (env_time) Time = atoi(env_time);
+
+  if (!env_date && !env_time) {
+    /* Last resort: Try from the BASETIME environment variable */
+    char *basetime = getenv("BASETIME");
+    int len = basetime ? strlen(basetime) : 0;
+    if (len >= 10) { /* Some hope now ... */
+      int d,t;
+      int nel = sscanf(basetime, "%8d%2d", &d, &t);
+      if (nel == 2) {
+	Date = d; /* YYYYMMDD */
+	Time = t * 10000; /* HH0000 */
+      }
+    }
+  }
   
   sprintf(buf,"%8.8d %6.6d", &Date, &Time);
 
@@ -75,8 +101,6 @@ codb_analysis_datetime_(int *date_out, int *time_out)
 	    "*** Warning: Invalid analysis date=%8.8d and/or time=%6.6d\n",
 	    Date, Time);
   }
-
-  return buf;
 }
 
 
@@ -93,20 +117,18 @@ ODB_min_alloc()
 }
 
 
-PUBLIC boolean
-ODB_packing_on()
+PUBLIC int
+ODB_inc_alloc(int nalloc, int min_alloc)
 {
-  static boolean packing_on = 1;
-  static boolean first_time = 1;
-
-  if (first_time) {
-    char *p = getenv("ODB_PACKING");
-    int value = p ? atoi(p) : packing_on;
-    packing_on = (value <= 0) ? 0 : 1;
-    first_time = 0;
+  static int inc_alloc = 0;
+  int rc = 0;
+  if (inc_alloc == 0) {
+    char *p = getenv("ODB_INC_ALLOC");
+    if (p) inc_alloc = atoi(p);
+    if (inc_alloc < 1) inc_alloc = INC_ALLOC;
   }
-
-  return packing_on;
+  if (nalloc > min_alloc) rc = inc_alloc;
+  return rc;
 }
 
 
@@ -141,6 +163,7 @@ codb_write_metadata_(const int  *handle,
 		     const int  *npools,
 		     const int   CreationDT[],
 		     const int   AnalysisDT[],
+		     const int  *io_method,
 		     int *retcode)
 {
   int rc = 0;
@@ -148,6 +171,7 @@ codb_write_metadata_(const int  *handle,
   int Version_Minor = VERSION_MINOR;
   int Handle = *handle;
   int Npools = *npools;
+  int IO_method = *io_method;
   FILE *fp = CMA_get_fp(iounit);
   ODB_Pool *p;
 
@@ -167,7 +191,7 @@ codb_write_metadata_(const int  *handle,
 
       codb_datetime_(&UDate, &UTime);
 
-      fprintf(fp,"%d %d\n",Version_Major, Version_Minor);
+      fprintf(fp,"%d %d %d\n",Version_Major, Version_Minor, IO_method);
       fprintf(fp,"%8.8d %6.6d\n",CrDate, CrTime); /* Date created */
       fprintf(fp,"%8.8d %6.6d\n",UDate, UTime);   /* Date last updated */
       fprintf(fp,"%8.8d %6.6d\n",AnDate, AnTime); /* Analysis date */
@@ -190,7 +214,7 @@ codb_write_metadata2_(const int  *handle,
 		      const int  *iounit,
 		      const int  *npools,
 		      const int  *ntables,
-		      const int   fsize[], /* Npools x Ntables */
+		      /* const int   fsize[], */ /* Npools x Ntables */
 		      int *retcode)
 {
   int rc = 0;
@@ -211,11 +235,15 @@ codb_write_metadata2_(const int  *handle,
 	if (pf->is_table) {
 	  char *name = pf->name;
 	  k++;
+	  /*
 	  fprintf(fp, "%d %s %d", k, name, Npools);
 	  for (j=0; j<Npools; j++) {
 	    fprintf(fp, " %d",fsize[(k-1)*Npools + j]); 
 	  }
 	  fprintf(fp, "\n"); 
+	  */
+	  /* We don't care about file sizes anymore */
+	  fprintf(fp, "%d %s -1\n", k, name);
 	}
       }
 
@@ -299,22 +327,36 @@ codb_read_metadata_(const int  *handle,
 		    int  *npools,
 		    int   CreationDT[],
 		    int   AnalysisDT[],
+		    int  *io_method,
 		    int  *retcode)
 {
   int rc = 0;
   /* int Handle = *handle; */
   int Version_Major, Def_Version_Major = VERSION_MAJOR;
   int Version_Minor, Def_Version_Minor = VERSION_MINOR;
+  int IO_method = 1;
   int Npools = 0;
   int Ntables = 0;
   int CrDate, CrTime;
   int UDate, UTime;
   int AnDate, AnTime;
+  int nel;
+  char line[256];
   FILE *fp = CMA_get_fp(iounit);
 
   if (!fp) { rc = -1; goto finish; }
 
-  fscanf(fp,"%d %d\n",&Version_Major, &Version_Minor);
+  if (fgets(line, sizeof(line), fp)) {
+    nel = sscanf(line,"%d %d %d",&Version_Major, &Version_Minor, &IO_method);
+    if (nel >= 3) { /* since-25r4 */
+      *io_method = IO_method;
+    }
+    else {
+      *io_method = 1; /* the only I/O-method prior to 25r4 */
+    }
+  }
+  else { rc = -2; goto finish; }
+
   if (Version_Major != Def_Version_Major ||
       Version_Minor != Def_Version_Minor) {
     fprintf(stderr,
@@ -346,7 +388,7 @@ codb_read_metadata2_(const int  *handle,
 		     const int  *iounit,
 		     const int  *npools,
 		     const int  *ntables,
-		           int   fsize[], /* Npools x Ntables */
+		     /*      int   fsize[], *//* Npools x Ntables */
 		     int *retcode)
 {
   int rc = 0;
@@ -370,14 +412,16 @@ codb_read_metadata2_(const int  *handle,
 	  int kchk, npchk;
 	  k++;
 	  fscanf(fp, "%d %s %d", &kchk, tname, &npchk);
-	  if (kchk != k || npchk != Npools || !strequ(tname,name)) {
+	  if (kchk != k || !strequ(tname,name)) {
 	    /* Error */
 	    rc = -2;
 	    goto finish;
 	  }
+	  /*
 	  for (j=0; j<Npools; j++) {
 	    fscanf(fp, "%d",&fsize[(k-1)*Npools + j]); 
 	  }
+	  */
 	}
       }
 
@@ -514,6 +558,9 @@ codb_close_(const int *handle,
   int Save = *save;
   char *dbname = NULL;
   ODB_Pool *p;
+  int trace_on = 0;
+
+  trace_on = FREEPTR_TRACE(stdout, codb_close_, 1); /* PTR-trace ON, if ODB_MEMORY_FREEPTR_TRACE=1 */
 
   FORPOOL {
     if (p->inuse && p->handle == Handle) {
@@ -530,7 +577,7 @@ codb_close_(const int *handle,
 	int ntag = *pf->ntag;
 
 	pf->swapout(pf->data);
-	FREE(pf->data);
+	/* if (trace_on) */ FREE(pf->data);
 
 	if (ntag > 0 && pf->is_table) { 
 	  /* Do only once per TABLE, since they may have a no. of pools */
@@ -587,6 +634,8 @@ codb_close_(const int *handle,
     }
   }
 
+  trace_on = FREEPTR_TRACE(stdout, codb_close_, 0); /* PTR-trace OFF */
+
   if (dbname) {
     /* Unlink from dynamic views */
     rc = ODB_undo_dynlink(dbname, 1);
@@ -623,7 +672,7 @@ codb_swapout_(const int  *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   Save &= IS_TABLE(p_dataname);
 
@@ -646,11 +695,51 @@ codb_swapout_(const int  *handle,
   }
 
  finish:  
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = (rc < 0) ? rc : nbytes;
 }
 
+
+PUBLIC void
+codb_remove_(const int  *handle,
+	     const int  *poolno,
+	     const char *dataname,
+	     int  *retcode,
+	     /* Hidden arguments */
+	     int dataname_len)
+{
+  int rc = 0;
+  int nbytes = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  boolean AnyPool = (Poolno == -1);
+  ODB_Pool *p;
+  int it = get_thread_id_();
+  DECL_FTN_CHAR(dataname);
+
+  ALLOC_FASTFTN_CHAR(dataname);
+
+  if (!IS_TABLE(p_dataname)) goto finish;
+
+  FORPOOL {
+    if (MATCHING) { 
+      ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
+      
+      if (pf) {
+	void *data = pf->data;
+	rc = pf->remove(data);  /* Remove data table and fill it with an empty dataset */
+	if (rc < 0) goto finish;
+	nbytes += rc;
+      } /* if (pf) */
+    }
+  }
+
+ finish:  
+  FREE_FASTFTN_CHAR(dataname);
+
+  *retcode = (rc < 0) ? rc : nbytes;
+}
 
 
 PUBLIC void
@@ -664,6 +753,7 @@ codb_store_(const int *handle,
   int Poolno = *poolno;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
 
   FORPOOL {
     if (MATCHING) {
@@ -689,6 +779,7 @@ codb_load_(const int *handle,
   int Poolno = *poolno;
   boolean AnyPool = (Poolno == -1);
   ODB_Pool *p;
+  int it = get_thread_id_();
 
   FORPOOL {
     if (MATCHING) {
@@ -724,7 +815,7 @@ codb_select_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
@@ -758,10 +849,15 @@ codb_select_(const int *handle,
 		  &Ncols,
 		  &dummy,
 		  /* Hidden arguments */
-		  strlen(p_dataname));
+#ifdef USE_CTRIM
+		  strlen(p_dataname)+1
+#else
+		  strlen(p_dataname)
+#endif
+		  );
   }
 
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *nrows = Nrows;
   *ncols = Ncols;
@@ -800,8 +896,8 @@ codb_mp_select_(const int *handle,
   DECL_FTN_CHAR(dataname);
   DECL_FTN_CHAR(pevar);
 
-  ALLOC_FTN_CHAR(dataname);
-  ALLOC_FTN_CHAR(pevar);
+  ALLOC_FASTFTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(pevar);
 
   Npes = *npes;
   for (PE=1; PE<=Npes; PE++) nrows[PE-1] = 0;
@@ -870,13 +966,18 @@ codb_mp_select_(const int *handle,
 		  &Ncols,
 		  &dummy,
 		  /* Hidden arguments */
-		  strlen(p_dataname));
+#ifdef USE_CTRIM
+		  strlen(p_dataname)+1
+#else
+		  strlen(p_dataname)
+#endif
+		  );
   }
 
   *ncols = Ncols;
 
-  FREE_FTN_CHAR(dataname);
-  FREE_FTN_CHAR(pevar);
+  FREE_FASTFTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(pevar);
     
   *retcode = (rc >= 0) ? Nrows : rc;
 }
@@ -901,7 +1002,7 @@ codb_get_npes_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
@@ -919,7 +1020,7 @@ codb_get_npes_(const int *handle,
   } /* FORPOOL */
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *replicate_PE = Replicate_PE;
 
@@ -947,7 +1048,7 @@ codb_get_rowvec_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   for (PE=1; PE<=Npes; PE++) nrows[PE-1] = 0;
 
@@ -971,7 +1072,7 @@ codb_get_rowvec_(const int *handle,
   } /* FORPOOL */
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = (rc >= 0) ? *npes : rc;
 }
@@ -993,7 +1094,7 @@ codb_cancel_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
@@ -1007,7 +1108,7 @@ codb_cancel_(const int *handle,
   } /* FORPOOL */
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
 }
@@ -1034,8 +1135,8 @@ codb_getindex_(const int *handle,
   DECL_FTN_CHAR(viewname);
   DECL_FTN_CHAR(tablename);
 
-  ALLOC_FTN_CHAR(viewname);
-  ALLOC_FTN_CHAR(tablename);
+  ALLOC_FASTFTN_CHAR(viewname);
+  ALLOC_FASTFTN_CHAR(tablename);
 
   FORPOOL {
     if (MATCHING) {
@@ -1064,8 +1165,8 @@ codb_getindex_(const int *handle,
   } /* FORPOOL */
 
  finish:
-  FREE_FTN_CHAR(viewname);
-  FREE_FTN_CHAR(tablename);
+  FREE_FASTFTN_CHAR(viewname);
+  FREE_FASTFTN_CHAR(tablename);
 
   *retcode = rc;
 }
@@ -1098,8 +1199,8 @@ codb_putindex_(const int *handle,
   DECL_FTN_CHAR(viewname);
   DECL_FTN_CHAR(tablename);
 
-  ALLOC_FTN_CHAR(viewname);
-  ALLOC_FTN_CHAR(tablename);
+  ALLOC_FASTFTN_CHAR(viewname);
+  ALLOC_FASTFTN_CHAR(tablename);
 
   FORPOOL {
     if (MATCHING) {
@@ -1116,8 +1217,8 @@ codb_putindex_(const int *handle,
   } /* FORPOOL */
 
  finish:
-  FREE_FTN_CHAR(viewname);
-  FREE_FTN_CHAR(tablename);
+  FREE_FASTFTN_CHAR(viewname);
+  FREE_FASTFTN_CHAR(tablename);
 
   *retcode = rc;
 }
@@ -1132,10 +1233,6 @@ codb_putindex_(const int *handle,
 #undef INT_VERSION
 
 #define REAL_VERSION 8
-#include "codb.h"
-#undef REAL_VERSION
-
-#define REAL_VERSION 4
 #include "codb.h"
 #undef REAL_VERSION
 
@@ -1160,7 +1257,7 @@ codb_getsize_(const int *handle,
   int Ncols = 0;
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   FORPOOL {
     if (MATCHING) {
@@ -1179,12 +1276,12 @@ codb_getsize_(const int *handle,
   } /* FORPOOL */
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *nrows = Nrows;
   *ncols = Ncols;
 
-  *retcode = rc;
+  *retcode = Nrows;
 }
 
 
@@ -1199,7 +1296,7 @@ map2ftntype(const char *s, boolean *is_flp, int *maxbits)
   ALLOC(cmp,strlen(s) + 3);
   sprintf(cmp,"/%s/",s);
 
-  if (strstr("/int/uint/integer4/pk2int/pk3int/pk5int/pk9int/Bitfield/hex4/yyyymmdd/hhmmss/integer/bufr/grib/",cmp)) {
+  if (strstr("/int/uint/integer4/pk1int/pk2int/pk3int/pk5int/pk9int/",cmp)) {
     p = STRDUP("INTEGER(4)");
     Flpnt = 0;
     Maxbits = 32;
@@ -1213,6 +1310,21 @@ map2ftntype(const char *s, boolean *is_flp, int *maxbits)
     p = STRDUP("REAL(8)");
     Flpnt = 1;
     Maxbits = 64;
+  }
+  else if (strstr("/pk11real/pk12real/pk13real/pk14real/pk15real/pk16real/pk17real/pk18real/pk19real/",cmp)) {
+    p = STRDUP("REAL(8)");
+    Flpnt = 1;
+    Maxbits = 64;
+  }
+  else if (strstr("/pk21real/pk22real/pk23real/pk24real/pk25real/pk26real/pk27real/pk28real/pk29real/",cmp)) {
+    p = STRDUP("REAL(8)");
+    Flpnt = 1;
+    Maxbits = 64;
+  }
+  else if (strstr("/Bitfield/hex4/yyyymmdd/hhmmss/integer/bufr/grib/",cmp)) {
+    p = STRDUP("INTEGER(4)");
+    Flpnt = 0;
+    Maxbits = 32;
   }
   else if (strstr("/integer2/short/ushort/",cmp)) {
     p = STRDUP("INTEGER(2)");
@@ -1316,7 +1428,7 @@ codb_getnames_(const int *handle,
   DECL_FTN_CHAR(dataname);
   DECL_FTN_CHAR(output);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
   if (output_len > 0) ALLOC_OUTPUT_FTN_CHAR(output);
 
   if (What == 3 && (*p_dataname != '*' && *p_dataname != '@')) {
@@ -1465,7 +1577,7 @@ codb_getnames_(const int *handle,
   }
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
   if (output_len > 0) {
     COPY_2_FTN_CHAR(output);
     FREE_FTN_CHAR(output);
@@ -1506,7 +1618,7 @@ codb_getprecision_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   *maxbits = 0;
   *anyflp = 0;
@@ -1549,7 +1661,7 @@ codb_getprecision_(const int *handle,
   }
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
 }
@@ -1566,21 +1678,23 @@ codb_getval_(const char   *dbname,
 	     int viewname_len)
 {
   if (value) {
+    int vlen;
     DECL_FTN_CHAR(dbname);
     DECL_FTN_CHAR(varname);
     DECL_FTN_CHAR(viewname);
     
-    ALLOC_FTN_CHAR(dbname);
-    ALLOC_FTN_CHAR(varname);
-    ALLOC_FTN_CHAR(viewname);
+    ALLOC_FASTFTN_CHAR(dbname);
+    ALLOC_FASTFTN_CHAR(varname);
+    ALLOC_FASTFTN_CHAR(viewname);
     
+    vlen = p_viewname ? strlen(p_viewname) : 0;
     *value = ODB_getval_var(p_dbname, 
 			    p_varname, 
-			    (viewname_len > 0) ? p_viewname : NULL);
+			    (vlen > 0) ? p_viewname : NULL);
     
-    FREE_FTN_CHAR(dbname);
-    FREE_FTN_CHAR(varname);
-    FREE_FTN_CHAR(viewname);
+    FREE_FASTFTN_CHAR(dbname);
+    FREE_FASTFTN_CHAR(varname);
+    FREE_FASTFTN_CHAR(viewname);
   }
 }
 
@@ -1596,23 +1710,25 @@ codb_setval_(const char   *dbname,
 	     int varname_len,
 	     int viewname_len)
 {
+  int vlen;
   DECL_FTN_CHAR(dbname);
   DECL_FTN_CHAR(varname);
   DECL_FTN_CHAR(viewname);
 
-  ALLOC_FTN_CHAR(dbname);
-  ALLOC_FTN_CHAR(varname);
-  ALLOC_FTN_CHAR(viewname);
+  ALLOC_FASTFTN_CHAR(dbname);
+  ALLOC_FASTFTN_CHAR(varname);
+  ALLOC_FASTFTN_CHAR(viewname);
 
+  vlen = p_viewname ? strlen(p_viewname) : 0;
   (void) ODB_alter_var(p_dbname, 
 		       p_varname, 
-		       (viewname_len > 0) ? p_viewname : NULL, 
+		       (vlen > 0) ? p_viewname : NULL, 
 		       newvalue,
 		       oldvalue);
 
-  FREE_FTN_CHAR(dbname);
-  FREE_FTN_CHAR(varname);
-  FREE_FTN_CHAR(viewname);
+  FREE_FASTFTN_CHAR(dbname);
+  FREE_FASTFTN_CHAR(varname);
+  FREE_FASTFTN_CHAR(viewname);
 }
 
 
@@ -1631,7 +1747,7 @@ codb_packer_(const int  *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   if (IS_TABLE(p_dataname)) {
     int Handle = *handle;
@@ -1657,7 +1773,7 @@ codb_packer_(const int  *handle,
   } /* if (IS_TABLE(p_dataname)) */
 
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
 
   *retcode = rc;
 }
@@ -1731,7 +1847,7 @@ codb_gethandle_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
   
   FORPOOL {
     if (p->inuse && p->handle == Handle) {
@@ -1745,7 +1861,7 @@ codb_gethandle_(const int *handle,
   } /* FORPOOL */
   
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
   
   *retcode = rc;
 }
@@ -1767,7 +1883,7 @@ codb_get_view_info_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   FORPOOL {
     if (p->inuse && p->handle == Handle) {
@@ -1784,7 +1900,7 @@ codb_get_view_info_(const int *handle,
   } /* FORPOOL */
   
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
   
   *retcode = rc;
 }
@@ -1806,7 +1922,7 @@ codb_sortkeys_(const int *handle,
   int it = get_thread_id_();
   DECL_FTN_CHAR(dataname);
 
-  ALLOC_FTN_CHAR(dataname);
+  ALLOC_FASTFTN_CHAR(dataname);
 
   if (!IS_TABLE(p_dataname)) {
     FORPOOL {
@@ -1830,10 +1946,55 @@ codb_sortkeys_(const int *handle,
   }
   
  finish:
-  FREE_FTN_CHAR(dataname);
+  FREE_FASTFTN_CHAR(dataname);
   
   *retcode = rc;
 }
+
+
+PUBLIC void 
+codb_update_info_(const int *handle,
+		  const char *dataname,
+		  const int *ncols,
+		  int  can_UPDATE[],
+		  int *retcode,
+		  /* Hidden arguments */
+		  int dataname_len)
+{
+  int rc = 0;
+  int Ncols = *ncols;
+  int Handle = *handle;
+  ODB_Pool *p;
+  int it = get_thread_id_();
+  DECL_FTN_CHAR(dataname);
+
+  ALLOC_FASTFTN_CHAR(dataname);
+
+  if (!IS_TABLE(p_dataname)) {
+    FORPOOL {
+      if (p->inuse && p->handle == Handle) {
+	ODB_Funcs *pf = get_forfunc(p->handle, p->poolno, it, p_dataname);
+	
+	if (pf) {
+	  void *data = pf->data;
+	  rc = pf->update_info(data, &Ncols, can_UPDATE);
+	  goto finish;
+	} /* if (pf) */
+      } /* if (p->inuse && p->handle == Handle) */
+    } /* FORPOOL */
+  }
+  else {
+    int j;
+    for (j=0; j<Ncols; j++) can_UPDATE[j] = 1; /* All updatable */
+    rc = Ncols;
+  }
+  
+ finish:
+  FREE_FASTFTN_CHAR(dataname);
+  
+  *retcode = rc;
+}
+
 
 PUBLIC void
 codb_sqlprint_(const int *handle,
@@ -1905,6 +2066,16 @@ codb_filesize_(const char *filename,
   *retcode = size;
 }
 
+PUBLIC void
+codb_remove_file_(const char *filename,
+                  /* Hidden arguments */
+                  int filename_len)
+{
+  DECL_FTN_CHAR(filename);
+  ALLOC_FTN_CHAR(filename);
+  remove_file_(p_filename);
+  FREE_FTN_CHAR(filename);
+}
 
 PUBLIC void
 codb_tablesize_(const char *dbname,
@@ -1938,7 +2109,12 @@ codb_tablesize_(const char *dbname,
 
 
 PUBLIC void
-codb_d2u_(const double *d, uint *u) { *u = (uint) *d; }
+codb_d2u_(const double *d, uint *u) 
+{ 
+  /* RS6K does this wrong for negative *d's : *u = (uint) *d; ==> need an alternative */
+  int tmp = *d;
+  *u = tmp;
+}
 
 /* Byte stream distribution */
 

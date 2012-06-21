@@ -1,10 +1,10 @@
 //
 //-- ODB/SQL file 'obsort_ddrs.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  18-May-2001
 //
 
-SET $pe = 0;
+READONLY;
 
 CREATE VIEW obsort_ddrs AS
      SELECT bulkdata            // r/o

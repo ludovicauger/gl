@@ -12,7 +12,7 @@ SAVE
 !* Define the relaxation coefficients
 
 !     EALFA :  Relaxation coefficients alpha.
-!	EALFAL,EALFAM: derivatives of EALFA
+!     EALFAL,EALFAM: derivatives of EALFA
 
 !     NEAL,NNAL, NMAL, REPA :  Constants used to compute relaxation
 !                                    coefficients.

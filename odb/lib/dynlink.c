@@ -7,8 +7,8 @@ extern char *IOresolve_env(const char *str); /* from libioassign.a */
 
 extern int static_mode;
 
-static const char spath[] = "ODB_SRCPATH";
-static const char outpath[] = "ODB_OUTPATH";
+XPRIVATE const char spath[] = "ODB_SRCPATH";
+XPRIVATE const char outpath[] = "ODB_OUTPATH";
 
 PRIVATE void
 fixenv(const char *name, const char *value)
@@ -28,8 +28,8 @@ typedef struct _ODB_StatFunc {
   struct _ODB_StatFunc *next;
 } ODB_StatFunc;
 
-PRIVATE ODB_StatFunc *first_st = NULL;
-PRIVATE ODB_StatFunc *last_st = NULL;
+XPRIVATE ODB_StatFunc *first_st = NULL;
+XPRIVATE ODB_StatFunc *last_st = NULL;
 
 typedef struct _Dyn_Handles {
   void *handle;
@@ -45,15 +45,15 @@ typedef struct _Dyn_Handles {
   struct _Dyn_Handles *next;
 } Dyn_Handles;
 
-PRIVATE Dyn_Handles *dynlink_start = NULL;
-PRIVATE Dyn_Handles *dynlink_last  = NULL;
+XPRIVATE Dyn_Handles *dynlink_start = NULL;
+XPRIVATE Dyn_Handles *dynlink_last  = NULL;
 
 
 #ifdef STATIC_LINKING
 
 /* Dummies for dlopen(), dlsym(), dlclose() and dlerror() */
 
-static char dl_errmsg[] = "An attempt to perform dynamic linking when it was turned off";
+PRIVATE char dl_errmsg[] = "An attempt to perform dynamic linking when it was turned off";
 
 PRIVATE void *dlopen(const char *pathname, int mode) { return NULL; }
 PRIVATE int dlclose(void *handle) { return 1; /* Indicates error */ } 
@@ -61,7 +61,7 @@ PRIVATE void *dlsym(void *handle, const char *name) { return NULL; }
 PRIVATE char *dlerror(void) { return dl_errmsg; }
 
 #define DYNAMIC_ERROR(where,error_text)         fprintf(stderr,"%s : %s\n",where,error_text); perror(dlerror())
-#define DYNAMIC_OPEN(handle, path)              handle = dlopen(path, 0); DYNAMIC_ERROR("dlopen", path);
+#define DYNAMIC_OPEN(handle, path, ormode)      handle = dlopen(path, 0 | ormode); DYNAMIC_ERROR("dlopen", path);
 #define DYNAMIC_CLOSE(handle, rc)               rc = dlclose(handle); DYNAMIC_ERROR("dlclose", "");
 #define DYNAMIC_SYMBOL(handle, name, entry, rc) entry = dlsym(handle, name); rc = -1; DYNAMIC_ERROR("dlsym", name);
 
@@ -79,9 +79,9 @@ PRIVATE char *dlerror(void) { return dl_errmsg; }
 
 #if HP_SHL_LOAD == 1
 #include <dl.h>
-#define DYNAMIC_OPEN(handle, path)              handle = shl_load(path, \
-								  BIND_IMMEDIATE \
-								  | BIND_VERBOSE \
+#define DYNAMIC_OPEN(handle, path, ormode)           handle = shl_load(path, \
+								  runtime_load_now ? BIND_IMMEDIATE | ormode : \
+						 		       BIND_DEFERRED | BIND_VERBOSE | ormode \
 								  , 0L) ; \
                                                 { if (handle && Myproc == 1) { fprintf(stderr,"shl_load: Successfully loaded '%s'\n", path); } } \
                                                 { if (!handle && Myproc == 1) { DYNAMIC_ERROR("shl_load", path); } }
@@ -90,12 +90,12 @@ PRIVATE char *dlerror(void) { return dl_errmsg; }
 #define DYNAMIC_ERROR(where, error_text)        fprintf(stderr,"%s : %s\n",where,error_text); perror(error_text)
 #else
 #include <dlfcn.h>
-#define DYNAMIC_OPEN(handle, path)              handle = dlopen(path, RTLD_NOW) ; \
+#define DYNAMIC_OPEN(handle, path, ormode)      handle = dlopen(path, runtime_load_now ? RTLD_NOW | ormode : RTLD_LAZY | ormode) ; \
                                                 { if (handle && Myproc == 1) { fprintf(stderr,"dlopen: Successfully loaded '%s'\n", path); } } \
                                                 { if (!handle && Myproc == 1) { DYNAMIC_ERROR("dlopen", path); } }
 #define DYNAMIC_CLOSE(handle, rc)               rc = dlclose(handle)
 #define DYNAMIC_SYMBOL(handle, name, entry, rc) entry = dlsym(handle, name); rc = (!entry) ? -1 : 0
-#define DYNAMIC_ERROR(where,error_text)         fprintf(stderr,"%s : %s\n",where,error_text); perror(dlerror())
+#define DYNAMIC_ERROR(where,error_text)         fprintf(stderr,"***Problems; %s : %s\n",where,error_text) ; perror(dlerror())
 #endif
 
 #endif
@@ -265,12 +265,14 @@ ODB_create_pool_static(int handle,
       if (first_pool) last_pool->next = p;
       else            first_pool = p;
       last_pool = p;
-      
+
       p->handle = handle;
       p->dbname = STRDUP(dbname);
       p->srcpath = STRDUP("");
       p->poolno = poolno;
       
+      p->pm = ODB_get_poolmask_by_handle(handle);
+
       p->add_var = ODB_add_var;
       anchor(&func, p, NULL);
       
@@ -402,42 +404,50 @@ codb_makeview_(const int  *handle,
       }
 
       len = 
-	strlen(filename) + strlen(so_file) + strlen(odb_compiler) + 
-	  strlen(dbname) + strlen(srcpath) + strlen(filename);
+	strlen(filename) + 2 * strlen(so_file) + strlen(odb_compiler) + 
+	  2 * strlen(dbname) + strlen(srcpath) + strlen(filename);
       ALLOC(cmd, len + 100);
 #ifdef HPPA
       sprintf(cmd,
-	      "\n\t%s\n\tcat %s;\n\t/bin/mv -f %s __hppa.so;\n\t%s -w -l %s -o %s %s",
+	      "\n\t%s\n\tcat %s;\n\t/bin/mv -f %s __hppa.so;\n\t%s -w -l %s -D%s -o %s %s;\n\tls -l %s",
 	      Pwd, filename, so_file,
-	      odb_compiler,dbname,srcpath,filename);
+	      odb_compiler,dbname,dbname,srcpath,filename,so_file);
 #else
       sprintf(cmd,
-	      "\n\t%s\n\tcat %s;\n\t/bin/rm -f %s;\n\t%s -w -l %s -o %s %s",
+	      "\n\t%s\n\tcat %s;\n\t/bin/rm -f %s;\n\t%s -w -l %s -D%s -o %s %s;\n\tls -l %s",
 	      Pwd, filename, so_file,
-	      odb_compiler,dbname,srcpath,filename);
+	      odb_compiler,dbname,dbname,srcpath,filename,so_file);
 #endif
       fprintf(stderr,">> Compiling: %s\n",cmd);
 
       {
+	char *pp = getenv("ODB_LIBS_KEEP"); /* if == 1, keep ODB_LIBS unaltered for views */
+	int keep = pp ? atoi(pp) : 0; /* The default for compatibility is to *ALTER* $ODB_LIBS */
 	char *p = getenv("ODB_LIBS");
 	char *odb_libs = p ? STRDUP(p) : NULL;
-	if (odb_libs) {  /* Make ODB_LIBS empty for views */
+
+	if (!keep && odb_libs) { /* Make ODB_LIBS empty */
 	  fixenv("ODB_LIBS", "");
-	}
+	} /* if (!keep && odb_libs) */
+	 
 	system(cmd);
-	if (odb_libs) { /* Reset ODB_LIBS back */
+
+	if (!keep && odb_libs) { /* Reset ODB_LIBS back */
 	  fixenv("ODB_LIBS", odb_libs);
-	  FREE(odb_libs);
-	}
+	} /* if (!keep && odb_libs) */
+
+	FREE(odb_libs);
       }
 
       FREE(cmd);
       FREE(filename);
 
-      if (viewfile_len <= 0) {
+      /* if (viewfile_len <= 0) */
+      {
 	char *tmp = IOresolve_env(so_file);
 	struct stat buf;
 	if (stat(tmp, &buf) == -1) {
+	  fprintf(stderr,"Shareable object file '%s' (alias '%s') not found\n",so_file,tmp);
 	  perror(so_file);
 	  rc = -1;
 	}
@@ -480,6 +490,16 @@ link_dynamically(const char *dbname,
   ODB_Trace TracE;
   const char trace_text[] = "link_dynamically :";
   static int Myproc = 0;
+  char *rldpath = getenv("ODB_RLDPATH");
+  char *rldpath_only = getenv("ODB_RLDPATH_ONLY");
+  char *rld_now = getenv("ODB_RLD_NOW");  
+  char *rld_ormode = getenv("ODB_RLD_ORMODE");
+  int value_rldpath_only = 0;
+  int runtime_load_now = 0;
+  int runtime_load_ormode = 0;
+
+  if (rldpath && rldpath_only) value_rldpath_only = atoi(rldpath_only);
+  if (rld_now) runtime_load_now = atoi(rld_now);
 
   if (Myproc == 0) codb_procdata_(&Myproc, NULL, NULL);
 
@@ -557,11 +577,12 @@ link_dynamically(const char *dbname,
 	  symname, so_file);
 #endif
 
-  DYNAMIC_OPEN(dynlink->handle, dynlink->so_file);
-  if (!dynlink->handle) { /* Failed : Cannot get handle */
+  if (value_rldpath_only <= 0) {
+    DYNAMIC_OPEN(dynlink->handle, dynlink->so_file, runtime_load_ormode);
+  }
+  if (!dynlink->handle || value_rldpath_only > 0) { /* Failed : Cannot get handle */
     /* Giving a second try ? rely on ODB_RLDPATH */
 
-    char *rldpath = getenv("ODB_RLDPATH");
     char *bname = strrchr(dynlink->so_file,'/');
 
     if (rldpath && bname) {
@@ -579,7 +600,7 @@ link_dynamically(const char *dbname,
 	FREE(dynlink->so_file);
 	ALLOC(dynlink->so_file, len + 2);
 	sprintf(dynlink->so_file, "%s/%s", token, basename);
-	DYNAMIC_OPEN(dynlink->handle, dynlink->so_file);
+	DYNAMIC_OPEN(dynlink->handle, dynlink->so_file, runtime_load_ormode);
 	token = strtok(NULL,":");
       }
       FREE(saved);
@@ -932,6 +953,8 @@ ODB_create_pool(int handle,
     ALLOC(p->srcpath, strlen(dollar_path) + 2);
     sprintf(p->srcpath,"$%s",dollar_path);
     p->poolno = poolno;
+
+    p->pm = ODB_get_poolmask_by_handle(handle);
 
     p->add_var = ODB_add_var;
     (void) dynlink->anchor(&func, p, NULL);

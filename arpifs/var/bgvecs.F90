@@ -53,15 +53,14 @@ subroutine bgvecs
 !     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
 !     Y.Tremolet   00-08-15 : module TRAJECTORY
 !     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
-
+!     Y.Tremolet   02-08-05 : Use control_vectors.
 !-----------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
+USE YOMCVA   , ONLY : RSCALPSQRT_DV
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
             &LBGTRUNC ,LBGM     ,LBGOBS
 USE YOMJG    , ONLY : LSUBFG    ,NOFCEF
@@ -73,17 +72,17 @@ USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
 USE YOMSP    , ONLY : SP5A3    ,SP5A2
-USE YOM_DISTRIBUTED_VECTORS
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 !    DUMMY REAL
 REAL_B :: ZDUM(1,1)
+REAL_B :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+REAL_B, ALLOCATABLE :: zchi(:)
 
-REAL_B :: zchi(NVADIM),zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
-
-type (distributed_vector) :: zchi_dv
+type(control_vector) :: zchi_dv
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn
@@ -94,12 +93,10 @@ LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 !     LOCAL REAL SCALARS
 REAL_B :: zrnbg
 
-
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
-
 
 !              1. Randomization Estimate
 !              -------------------------
@@ -131,12 +128,15 @@ IF (NBGVECS > 0) THEN
 
 !--- Take Bg to Fourier space.
   IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
+    CALL GSTATS(15,0)
     CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
+    CALL GSTATS(15,1)
     call STEPO('0E0000000')
   ENDIF
 
 !--- loop over random vectors
-  call allocate_vector (zchi_dv,NVADIM)
+  call allocate_ctlvec(zchi_dv)
+  ALLOCATE(zchi(zchi_dv%nsizeg))
 
   LL131TL=L131TL
   LLOBS=LOBS
@@ -148,9 +148,9 @@ IF (NBGVECS > 0) THEN
 !--- generate random vector in 'chi' space
 
     CALL SETRAN (jn)
-    call gasdev (zchi,NVADIM)
-    zchi_dv = zchi(:)
-    zchi_dv%local(:) = zchi_dv%local(:) / SCALPSQRT_DV%local(:)
+    call gasdev (zchi,zchi_dv%nsizeg)
+    zchi_dv = zchi
+    zchi_dv%data = zchi_dv%data * RSCALPSQRT_DV%data
 
 !--- transform to model variable space
 
@@ -181,7 +181,8 @@ IF (NBGVECS > 0) THEN
     endif
   enddo
 
-  call deallocate_vector (zchi_dv)
+  call deallocate_ctlvec(zchi_dv)
+  DEALLOCATE(zchi)
   L131TL=LL131TL
   LOBS=LLOBS
 

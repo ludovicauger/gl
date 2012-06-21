@@ -2,14 +2,11 @@ SUBROUTINE obsproc_init(io, init_bufr)
 #include "tsmbkind.h"
 USE odbmp, only : ODBMP_myproc
 USE yomdb
-USE YOMCMA   , ONLY : NMXVAR
-USE PARCMA   , ONLY : JPMXVAR
 USE YOMCT0B, ONLY : LECMWF
 implicit none
 INTEGER_M, intent(in) :: io
 logical  , intent(in) :: init_bufr
 logical, save :: obsproc_init_done = .FALSE.
-INTEGER_M :: IOLD_NMXVAR
 INTEGER_M :: IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE
 INTEGER_M :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 INTEGER_M :: IREQ(2), IRQLEN, IRQ(0), RQV(0), iret
@@ -56,17 +53,10 @@ if (.not. obsproc_init_done) then
   endif
 
   call SETCOMCM(io)
- IOLD_NMXVAR = NMXVAR
- NMXVAR      = JPMXVAR
-!  write(0,*)'*** OBSPROC_INIT: original NMXVAR=',IOLD_NMXVAR,', new=',NMXVAR
   call SUVNMB(io)
- NMXVAR      = IOLD_NMXVAR
-!  write(0,*)'*** OBSPROC_INIT: reset NMXVAR=',NMXVAR
-
   call SUCMOCTP(io)
   call SUCMA(LL_increm, LL_canari, +abs(MDIDB))
 
-!  write(0,*)'*** OBSPROC_INIT: final NMXVAR=',NMXVAR
   obsproc_init_done = .TRUE.
 endif
 END SUBROUTINE obsproc_init

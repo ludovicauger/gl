@@ -1,9 +1,10 @@
 SUBROUTINE CUCALLN &
-  &(  LDFULLIMP, KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
+  &(  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV &
   &,  KSTEP,    KSTART,   LDLAND, LDSLPHY &
   &,  PTSPHY &
   &,  PTM1,     PQM1,     PUM1,     PVM1,    PLITOT &
-  &,  PVERVEL,  PQHFL,    PAHFS,   PAPHM1 &
+  &,  PVERVEL,  PQHFL,    PAHFS,    psstru &
+  &,  psstrv,   PAPHM1 &
   &,  PAP,      PAPH,     PGEO,     PGEOH &
   &,  PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC &
   &,  KTOPC,    KBASEC,   KTYPE &
@@ -11,7 +12,7 @@ SUBROUTINE CUCALLN &
   &,  PLU,      PLUDE,    PMFU,     PMFD &
   &,  PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN &
   &,  PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF &
-  &,  pmfude_rate ,       pmfdde_rate )
+  &,  pmfude_rate ,       pmfdde_rate ,      pcape )
 
 !          *CUCALL* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
 !                     *CUMASTR* (CUMULUS PARAMETERIZATION)
@@ -65,6 +66,8 @@ SUBROUTINE CUCALLN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
+!    *PSSTRU*       surface momentum flux u
+!    *psstrv*       surface momentum flux v
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -99,7 +102,7 @@ SUBROUTINE CUCALLN &
 !    OUTPUT PARAMETERS (REAL):
 
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS            KG/KG
-!    *PLUDE*        DETRAINED LIQUID WATER                      KG/(M3*S)
+!    *PLUDE*        DETRAINED LIQUID WATER                      KG/(M2*S)
 !    *PMFU*         MASSFLUX UPDRAFTS                           KG/(M2*S)
 !    *PMFD*         MASSFLUX DOWNDRAFTS                         KG/(M2*S)
 !    *PDIFCQ*       CONVECTIVE FLUX OF SPECIFIC HUMIDITY        KG/(M2*S)
@@ -112,6 +115,11 @@ SUBROUTINE CUCALLN &
 !    *PSTRTV*       CONVECTIVE FLUX OF V-MOMEMTUM         (M/S)*KG/(M2*S)
 !    *PFCQLF*       CONVECTIVE CONDENSATION FLUX LIQUID         KG/(M2*S)
 !    *PFCQIF*       CONVECTIVE CONDENSATION FLUX ICE            KG/(M2*S)
+
+!               Diagnostics:
+!    *PMFUDE_RATE* UPDRAFT DETRAINMENT RATE                     KG/(M3*S)
+!    *PMFDDE_RATE* DOWNDRAFT DETRAINMENT RATE                   KG/(M3*S)
+!    *PCAPE*       MAXIMUM pseudoadiabat CAPE                   (J/KG) 
 
 
 
@@ -141,7 +149,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
             &R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
-            &RTICECU
+            &RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 
@@ -150,7 +158,6 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-LOGICAL LDFULLIMP
 INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
 INTEGER_M :: KLEV
@@ -178,13 +185,21 @@ REAL_B ::     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)&
   &,      PAPHM1(KLON,KLEV+1),    PLU(KLON,KLEV)&
   &,      PLUDE(KLON,KLEV),       PMFU(KLON,KLEV)&
   &,      PMFD(KLON,KLEV),        PAHFS(KLON,KLEV+1)
-REAL_B ::     PARPRC(KLON)
+REAL_B ::     PARPRC(KLON),       psstru(klon)&
+  &,      psstrv(klon)
 
 REAL_B ::     PDIFCQ(KLON,KLEV+1),    PDIFCS(KLON,KLEV+1)&
   &,      PFHPCL(KLON,KLEV+1),    PFHPCN(KLON,KLEV+1)&
   &,      PFPLCL(KLON,KLEV+1),    PFPLCN(KLON,KLEV+1)&
   &,      PSTRCU(KLON,KLEV+1),    PSTRCV(KLON,KLEV+1)&
   &,      PFCQLF(KLON,KLEV+1),    PFCQIF(KLON,KLEV+1)
+
+!       3D DIAGNOSTICS FOR ERA40
+REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate 
+REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
+
+!       OTHER CONVECTION DIAGNOSTICS
+REAL_B :: PCAPE(KLON)                ! pseudoadiabatique CAPE (J/KG)
 
 INTEGER_M ::  KTOPC(KLON),            KBASEC(KLON),KTYPE(KLON)
 LOGICAL  LDLAND(KLON)
@@ -210,10 +225,6 @@ INTEGER_M :: IFLAG, JK, JL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZALFAW, ZCP, ZGDPH
-
-!     LOCAL 3D DIAGNOSTICS FOR ERA40
-REAL_B :: pmfude_rate(klon,klev)     ! UD detrainmnet rate
-REAL_B :: pmfdde_rate(klon,klev)     ! DD detrainmnet rate
 
 
 !DIR$ VFUNCTION EXPHF
@@ -251,7 +262,7 @@ ENDDO
 !*    1.           CALCULATE T,Q AND QS AT MAIN LEVELS
 !*                 -----------------------------------
 
-IF ( LDSLPHY.OR.LDFULLIMP ) THEN
+IF ( LDSLPHY ) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       ZTP1(JL,JK)=PTM1(JL,JK)
@@ -292,13 +303,15 @@ CALL CUMASTRN &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
   &,  ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT &
   &,  PVERVEL,  ZQSAT,    PQHFL,    PAHFS &
+  &,  psstru,   psstrv &
   &,  PAP,      PAPH,     PGEO,     PGEOH &
   &,  PTENT,    PTENQ,    PTENU,    PTENV &
   &,  LDCUM,    KTYPE,    KCBOT,    KCTOP &
   &,  KBOTSC,   LDSC &
   &,  ZTU,      ZQU,      PLU,      PLUDE &
   &,  ZENTHD,   PFPLCL,   PFPLCN,   ZRAIN &
-  &,  PMFU,     PMFD,     pmfude_rate,        pmfdde_rate )
+  &,  PMFU,     PMFD  &
+  &,  pmfude_rate,        pmfdde_rate,    pcape )
 
 !----------------------------------------------------------------------
 !-----------------------------------------------------------------------

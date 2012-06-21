@@ -1,0 +1,111 @@
+SUBROUTINE TRMMTHI (KMXLIN,LDLIMA,&
+                    &KMXELE,LDELMA,&
+                    &PLINE,PELEM,PSURF ,&
+                    &LDKEEP, KERR        )
+
+!**** SUBROUTINE TRMMTHI - THIN BUFR TRMM
+
+!        E. GERARD       ECMWF  21/05/99
+
+!     PURPOSE
+!     -------
+
+!        THIN TRMM DATA
+
+!**   INTERFACE
+!     ---------
+!     INPUT:
+!     KMXLIN:     MAX NUMBER OF TRMM LINES IN 1 ORBIT
+!     LDLIMA:     LINE MASK
+!     KMXELE:     MAX NUMBER OF ELEMENTS IN 1 SCAN
+!     LDELMA:     ELEMENT MASK
+!     PLINE:      'SCAN LINE NUMBER'
+!     PELEM:      'POSITION NUMBER ALONG SCAN'
+!     PSURF:      'TYPE OF SURFACE'
+
+!     OUTPUT:
+!     LDKEEP:     LOGICAL THINNING FLAG
+!     KERR:       ERROR FLAG (0:OK, -1/-2:FAIL)
+
+
+!     METHOD
+!     ------
+!     APPLY LINE/ELEMENT THINNING (FROM TRMM)
+!
+!     REMARK: AS LONG AS SURFACE TYPE IS NOT AVAILABLE
+!             FROM TRMM INPUT FILES, NO THINNING WITH RESPECT
+!             TO THE SURFACE TYPE (LAND/SEA) IS PERFORMED
+
+!     EXTERNALS
+!     ---------
+
+!     HISTORY
+!     -------
+
+!....................................................................
+
+
+#include "tsmbkind.h"
+
+USE YOMANCS  , ONLY : NMDI     ,RMDI
+USE YOMLUN   , ONLY : NULOUT
+
+IMPLICIT NONE
+INTEGER_M :: KMXLIN,KMXELE
+LOGICAL LDLIMA(KMXLIN),LDELMA(KMXELE)
+LOGICAL LDKEEP
+INTEGER_M :: KERR
+REAL_B :: PELEM, PLINE, PSURF
+
+!     Local
+INTEGER_M :: ILINE,IELEM,ISURF
+
+!....................................................................
+
+
+!*          1. LOOP ARRAY OF CHARACTER DESCRIPTORS
+
+LDKEEP=.FALSE.
+KERR  =0
+
+
+!     Image Coordinates
+!     ILINE=PBUFR(IPLINE)
+!     IELEM=PBUFR(IPELEM)
+!     ISURF=PBUFR(IPSURF)
+ILINE=0
+IF( PLINE /= RMDI ) THEN
+  ILINE=NINT( PLINE )
+ENDIF
+
+IELEM=0
+IF( PELEM  /= RMDI ) THEN
+  IELEM=NINT( PELEM )
+ENDIF
+
+ISURF=0
+IF( PSURF /= RMDI ) THEN
+  ISURF=NINT( PSURF )
+ENDIF
+
+!     Check bounds
+IF(ILINE < 1.OR. IELEM < 1 &
+  &.OR. ILINE > KMXLIN .OR. IELEM > KMXELE ) THEN
+  KERR=-2
+  WRITE(NULOUT,'(''0ERROR IN SUBROUTINE TRMMTHI'')')
+  WRITE(NULOUT,'('' KERR '',I10)') KERR
+  WRITE(NULOUT,'('' '','' ILINE: '',I5)') ILINE
+  WRITE(NULOUT,'('' '','' IELEM: '',I5)') IELEM
+  WRITE(NULOUT,'('' '','' KMXLIN:'',I5)') KMXLIN
+  WRITE(NULOUT,'('' '','' KMXELE:'',I5)') KMXELE
+  GO TO 9999
+ENDIF
+
+!*          2. APPLY MASK
+
+ IF(LDLIMA(ILINE) .AND. LDELMA(IELEM) )                   LDKEEP=.TRUE.
+
+
+9999 CONTINUE
+RETURN
+END SUBROUTINE TRMMTHI

@@ -1,0 +1,759 @@
+MODULE CONTROL_VECTORS_COMM
+
+!   Author.
+!   -------
+!     Y. Tremolet
+!
+!   Modifications.
+!   --------------
+!     Original   02-10-28
+! ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMCT0,  ONLY: NPROC, NPRTRV, NPRTRW
+USE YOMDIM,  ONLY: NFLEVL, NFLEVG
+USE YOMMP ,  ONLY: MYPROC, NPTRLL, NUMLL
+USE YOMDIMO, ONLY: NOBTOVG, NOBTOV, NOBTOVBP
+USE YOMCVA,  ONLY: NVATOVV
+USE YOMTVRAD,ONLY: NVATOVOFF
+USE YOMTAG , ONLY: MT_DISTRIBUTED_VECTOR
+USE YOMLUN,  ONLY: NULOUT, NULERR
+USE SPECTRAL_FIELDS
+USE CONTROL_VECTORS
+USE MPL_MODULE
+
+IMPLICIT NONE
+PRIVATE
+PUBLIC SCATTER_CTLVEC, GATHER_CTLVEC, ALLGATHER_CTLVEC, &
+     & ALLGATHER_CVSECTION, SET_CVSECTION, GET_CVINDEX
+
+! ------------------------------------------------------------------
+CONTAINS
+! ------------------------------------------------------------------
+
+SUBROUTINE SCATTER_CTLVEC(cv, kproc, pcv)
+
+!     Purpose.
+!     --------
+!       Distribute control variable from one PE.
+!
+!     Author.
+!     -------
+!       Yannick Tremolet *ECMWF*
+!
+!     Modifications.
+!     --------------
+!       Original  : 02-08-07
+! ----------------------------------------------
+
+TYPE(control_vector), INTENT(INOUT) :: cv
+INTEGER_M, INTENT(IN) :: kproc
+REAL_B, INTENT(IN) :: pcv(:)
+
+REAL_B, ALLOCATABLE :: zbuf(:)
+INTEGER_M :: ilens(NPROC),idisps(NPROC),ilenr,ileng,jp
+
+! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+CALL GSTATS(254,0)
+IF (myproc==kproc) THEN
+  IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('SCATTER_CTLVEC: pcv wrong size')
+ENDIF
+
+! Set indices and allocate buffer
+! -------------------------------
+CALL get_cvlengths(cv, ilens)
+idisps(1)=0
+DO jp=2,NPROC
+  idisps(jp)=idisps(jp-1)+ilens(jp-1)
+ENDDO
+ilenr=cv%nsizel
+
+ileng=SUM(ilens(:))  ! ileng is NOT cv%nsizeg because LAM var is duplicated.
+IF (myproc==kproc) THEN
+  ALLOCATE(zbuf(ileng))
+ELSE
+  ALLOCATE(zbuf(1))
+ENDIF
+
+! Pack data on root processor
+! ---------------------------
+IF (myproc==kproc) CALL pack_cv(cv,cv%nsizeg,pcv,ileng,zbuf)
+
+! Exchange data
+! -------------
+CALL MPL_SCATTERV(precvbuf=cv%data,kroot=kproc,psendbuf=zbuf,&
+ & ksendcounts=ilens,cdstring='control_vectors_comm:')
+
+DEALLOCATE(zbuf)
+CALL GSTATS(254,1)
+
+RETURN
+END SUBROUTINE SCATTER_CTLVEC
+
+! ------------------------------------------------------------------
+
+SUBROUTINE GATHER_CTLVEC(cv, kproc, pcv)
+
+!     Purpose.
+!     --------
+!       Gather control variable on one PE.
+!
+!     Author.
+!     -------
+!       Yannick Tremolet *ECMWF*
+!
+!     Modifications.
+!     --------------
+!       Original  : 02-08-07
+! ----------------------------------------------
+
+TYPE(control_vector), INTENT(IN) :: cv
+INTEGER_M, INTENT(IN) :: kproc
+REAL_B, INTENT(OUT) :: pcv(:)
+
+REAL_B, ALLOCATABLE :: zbuf(:)
+INTEGER_M :: ilenr(NPROC),ileng
+
+! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+CALL GSTATS(253,0)
+IF (myproc==kproc) THEN
+  IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('GATHER_CTLVEC: pcv wrong size')
+ENDIF
+
+! Allocate receive buffer
+! -----------------------
+CALL get_cvlengths(cv, ilenr)
+ileng=SUM(ilenr(:))
+IF (myproc==kproc) THEN
+  ALLOCATE(zbuf(ileng))
+ELSE
+  ALLOCATE(zbuf(1))
+ENDIF
+
+! Exchange data
+! -------------
+CALL MPL_GATHERV(PSENDBUF=cv%data, KROOT=kproc, PRECVBUF=zbuf, &
+               & KRECVCOUNTS=ilenr, KCOMM=MPL_COMM)
+
+! Unpack data on root processor
+! -----------------------------
+IF (myproc==kproc) THEN
+  CALL unpack_cv(cv,ileng,zbuf,cv%nsizeg,pcv)
+ENDIF
+DEALLOCATE(zbuf)
+CALL GSTATS(253,1)
+
+RETURN
+END SUBROUTINE GATHER_CTLVEC
+
+! ------------------------------------------------------------------
+
+SUBROUTINE ALLGATHER_CTLVEC(cv, pcv)
+
+TYPE(control_vector), INTENT(IN) :: cv
+REAL_B, INTENT(OUT) :: pcv(:)
+
+REAL_B, ALLOCATABLE :: zbuf(:)
+INTEGER_M :: ilenr(NPROC),ileng,ilens
+
+! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+! This routine is not used in 4DVAR.
+
+CALL GSTATS(251,0)
+
+IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC: pcv wrong size')
+
+! Setup indices and buffers
+! -------------------------
+CALL get_cvlengths(cv,ilenr)
+ilens=cv%nsizel
+ileng=SUM(ilenr(:))   ! ileng is NOT cv%nsizeg because LAM var is duplicated.
+ALLOCATE(zbuf(ileng))
+
+! Exchange data
+! -------------
+CALL MPL_ALLGATHERV(PSENDBUF=cv%data,PRECVBUF=zbuf,KRECVCOUNTS=ilenr,&
+ & CDSTRING='control_vectors_comm')
+
+! Unpack data
+! -----------
+CALL unpack_cv(cv,ileng,zbuf,cv%nsizeg,pcv)
+DEALLOCATE(zbuf)
+CALL GSTATS(251,1)
+
+RETURN
+END SUBROUTINE ALLGATHER_CTLVEC
+
+! ------------------------------------------------------------------
+
+SUBROUTINE ALLGATHER_CVSECTION(cv, psec, kstart, kend)
+
+!     Purpose.
+!     --------
+!       Gather part of the control variable on all PEs.
+!       Replaces DVSECTION with a name that makes it explicit
+!       that this is an expensive function.
+!
+!     Author.
+!     -------
+!       Yannick Tremolet
+!
+!     Modifications.
+!     --------------
+!       Original  : 02-08-12
+! ----------------------------------------------
+
+TYPE(control_vector), INTENT(IN) :: cv
+INTEGER_M, INTENT(IN) :: kstart, kend
+REAL_B, INTENT(OUT) :: psec(kstart:kend)
+REAL_B, ALLOCATABLE :: zwork(:)
+INTEGER_M :: iv,iw,jv,jw,jj,it,jm,im,jp
+TYPE(SPECTRAL_FIELD) :: zspec
+
+CALL GSTATS(252,0)
+IF (kstart<1)       CALL ABOR1('ALLGATHER_CVSECTION: kstart<1')
+IF (kend>cv%nsizeg) CALL ABOR1('ALLGATHER_CVSECTION: kend>sizeg')
+IF (kstart>kend   ) CALL ABOR1('ALLGATHER_CVSECTION: kstart>kend')
+
+! Using the fact the the first elements of the control vector
+! are the M=0 components of the first 2D field. They are 2 times
+! NSMAX+1 elements on the same processor. In current 4D-Var this
+! is more than we need.
+IF (kend<=2*(cv%nsmax+1)) THEN
+  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+  jj=0
+  DO iv=1,NPRTRV
+    IF (zspec%ns2l(iv)>0) THEN
+      jv=iv
+      jj=jj+1
+    ENDIF
+  ENDDO
+  IF (jj/=1) CALL ABOR1('Error finding jv')
+  jj=0
+  DO iw=1,NPRTRW
+    DO jm=1,zspec%NUMPP(iw)
+      im=zspec%ms_proc(jm,iw)
+      IF (im==0) THEN
+        jw=iw
+        jj=jj+1
+      ENDIF
+    ENDDO
+  ENDDO
+  IF (jj/=1) CALL ABOR1('Error finding jw')
+  CALL deallocate_spec(zspec)
+
+  CALL SET2PE(jp,0,0,jw,jv)
+
+  IF (myproc==jp) THEN
+    psec(kstart:kend)=cv%data(kstart:kend)
+  ENDIF
+  it=MT_DISTRIBUTED_VECTOR
+  CALL MPL_BROADCAST(psec(kstart:kend),KROOT=jp,KTAG=it,CDSTRING='CVSECTION')
+ELSE
+  write(nulout,*)'WARNING: CVSECTION using inefficient version, '// &
+               & 'kstart, kend=',kstart,kend
+  ALLOCATE(zwork(cv%nsizeg))
+  CALL ALLGATHER_CTLVEC(cv, zwork)
+  psec(kstart:kend)=zwork(kstart:kend)
+  DEALLOCATE(zwork)
+ENDIF
+CALL GSTATS(252,1)
+
+RETURN
+END SUBROUTINE ALLGATHER_CVSECTION
+
+! ------------------------------------------------------------------
+
+SUBROUTINE SET_CVSECTION(psec, cv, kstart, kend)
+
+!     Purpose.
+!     --------
+!       Set part of the control variable on all PEs.
+!
+!     Author.
+!     -------
+!       Yannick Tremolet
+!
+!     Modifications.
+!     --------------
+!       Original  : 02-08-13
+! ----------------------------------------------
+
+REAL_B, INTENT(IN) :: psec(kstart:kend)
+TYPE(control_vector), INTENT(INOUT) :: cv
+INTEGER_M, INTENT(IN) :: kstart, kend
+REAL_B, ALLOCATABLE :: zwork(:)
+TYPE(SPECTRAL_FIELD) :: zspec
+INTEGER_M :: iv,iw,jv,jw,jj,jm,im,jp
+
+CALL GSTATS(252,0)
+IF (kstart<1      ) CALL ABOR1('SET_CVSECTION: kstart<1')
+IF (kend>cv%nsizeg) CALL ABOR1('SET_CVSECTION: kend>sizeg')
+IF (kstart>kend   ) CALL ABOR1('SET_CVSECTION: kstart>kend')
+
+! Using the fact the the first elements of the control vector
+! are the M=0 components of the first 2D field. They are 2 times
+! NSMAX+1 elements on the same processor. In current 4D-Var this
+! is more than we need.
+IF (kend<=2*(cv%nsmax+1)) THEN
+  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+  jj=0
+  DO iv=1,NPRTRV
+    IF (zspec%ns2l(iv)>0) THEN
+      jv=iv
+      jj=jj+1
+    ENDIF
+  ENDDO
+  IF (jj/=1) CALL ABOR1('Error finding jv')
+  jj=0
+  DO iw=1,NPRTRW
+    DO jm=1,zspec%NUMPP(iw)
+      im=zspec%ms_proc(jm,iw)
+      IF (im==0) THEN
+        jw=iw
+        jj=jj+1
+      ENDIF
+    ENDDO
+  ENDDO
+  IF (jj/=1) CALL ABOR1('Error finding jw')
+  CALL deallocate_spec(zspec)
+
+  CALL SET2PE(jp,0,0,jw,jv)
+
+  IF (myproc==jp) THEN
+    cv%data(kstart:kend)=psec(kstart:kend)
+  ENDIF
+ELSE
+! Even that could be done without communication... YT
+  write(nulout,*)'WARNING: CVSECTION using inefficient version, '// &
+               & 'kstart, kend=',kstart,kend
+  ALLOCATE(zwork(cv%nsizeg))
+  CALL ALLGATHER_CTLVEC(cv, zwork)
+  zwork(kstart:kend)=psec(kstart:kend)
+  cv = zwork
+  DEALLOCATE(zwork)
+ENDIF
+CALL GSTATS(252,1)
+
+RETURN
+END SUBROUTINE SET_CVSECTION
+
+! ------------------------------------------------------------------
+
+SUBROUTINE GET_CVINDEX(cv, kindx)
+TYPE(control_vector), INTENT(IN) :: cv
+INTEGER_M, INTENT(OUT) :: kindx(:)
+
+TYPE(SPECTRAL_FIELD) :: zspec
+INTEGER_M :: ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj
+
+IF (SIZE(kindx)/=cv%nsizel) CALL ABOR1('GET_CVINDEX: kindx wrong size')
+
+ii=0
+jfoff=0
+CALL PE2SET(MYPROC,ia,ib,ja,jb)
+
+! initial condition
+! -----------------
+CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+DO jf=1,zspec%ns2d
+  DO jm=1,zspec%NUMP
+    im=zspec%ms_proc(jm,ja)
+    ilen=2*(zspec%nsmax-im+1)
+    jsoff=jfoff+zspec%NASM0G(im)-1
+    DO jn=1,ilen
+      ii=ii+1
+      kindx(ii)=jsoff+jn
+    ENDDO
+  ENDDO
+  jfoff=jfoff+zspec%nspec2g
+ENDDO
+jfoff=zspec%nspec2g*zspec%ns2g
+DO jf=1,zspec%ns3d
+  DO jm=1,zspec%NUMP
+    im=zspec%ms_proc(jm,ja)
+    ilen=2*(zspec%nsmax-im+1)
+    jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+    DO jn=1,ilen
+      DO jl=1,zspec%nflevl
+        il=zspec%nptrll(jb)+jl-1
+        ii=ii+1
+        kindx(ii)=jsoff+il
+      ENDDO
+      jsoff=jsoff+zspec%nflevg
+    ENDDO
+  ENDDO
+  jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+ENDDO
+CALL deallocate_spec(zspec)
+
+! model error if needed
+! ---------------------
+IF (cv%lmoderr) THEN
+  CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+  DO jf=1,zspec%ns2d
+    DO jm=1,zspec%NUMP
+      im=zspec%ms_proc(jm,ja)
+      ilen=2*(zspec%nsmax-im+1)
+      jsoff=jfoff+zspec%NASM0G(im)-1
+      DO jn=1,ilen
+        ii=ii+1
+        kindx(ii)=jsoff+jn
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g
+  ENDDO
+  jfoff=zspec%nspec2g*zspec%ns2g
+  DO jf=1,zspec%ns3d
+    DO jm=1,zspec%NUMP
+      im=zspec%ms_proc(jm,ja)
+      ilen=2*(zspec%nsmax-im+1)
+      jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+      DO jn=1,ilen
+        DO jl=1,zspec%nflevl
+          il=zspec%nptrll(jb)+jl-1
+          ii=ii+1
+          kindx(ii)=jsoff+il
+        ENDDO
+        jsoff=jsoff+zspec%nflevg
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+  ENDDO
+  CALL deallocate_spec(zspec)
+ENDIF
+
+! TOVS variable if needed
+! -----------------------
+IF (cv%ltovscv) THEN
+  DO jf=1,NVATOVV
+    DO jj=1,NOBTOVBP(myproc)
+      ii=ii+1
+      kindx(ii)=jfoff+NVATOVOFF(myproc)+jj
+    ENDDO
+    jfoff=jfoff+NOBTOVG
+  ENDDO
+ENDIF
+
+! LAM variable if needed
+! -----------------------
+IF (cv%lelam) THEN
+  DO jf=1,2
+    DO jl=1,NFLEVL
+      il=nptrll(jb)-1+jl
+      ii=ii+1
+      kindx(ii)=jfoff+il
+    ENDDO
+    jfoff=jfoff+NFLEVG
+  ENDDO
+ENDIF
+
+IF (ii/=cv%nsizel) CALL ABOR1('GET_CVINDEX: ii /= nsizel')
+
+RETURN
+END SUBROUTINE GET_CVINDEX
+
+! ------------------------------------------------------------------
+
+SUBROUTINE GET_CVLENGTHS(cv, klen)
+
+! Get length of local component of cv on each proc.
+
+TYPE(control_vector), INTENT(IN) :: cv
+INTEGER_M, INTENT(OUT) :: klen(NPROC)
+
+TYPE(SPECTRAL_FIELD) :: zspec
+INTEGER_M :: jp,ja,jb,ia,ib,ispec2,jm,im,ilen
+
+DO jp=1,NPROC
+  CALL PE2SET(jp,ia,ib,ja,jb)
+
+! initial condition
+! -----------------
+  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+  ispec2=0
+  DO jm=1,zspec%NUMPP(ja)
+    im=zspec%ms_proc(jm,ja)
+    ilen=zspec%nsmax-im+1
+    ispec2=ispec2+2*ilen
+  ENDDO
+  klen(jp)=ispec2*zspec%ns3d*zspec%numll(jb)  ! 3D fields
+  klen(jp)=klen(jp)+ispec2*zspec%ns2l(jb)     ! 2D fields
+  CALL deallocate_spec(zspec)
+
+! model error
+! -----------
+  IF (cv%lmoderr) THEN
+    CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+    ispec2=0
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=zspec%nsmax-im+1
+      ispec2=ispec2+2*ilen
+    ENDDO
+    klen(jp)=klen(jp)+ispec2*zspec%ns3d*zspec%numll(jb) ! 3D fields
+    klen(jp)=klen(jp)+ispec2*zspec%ns2l(jb)             ! 2D fields
+    CALL deallocate_spec(zspec)
+  ENDIF
+
+! TOVS variable
+! -------------
+  IF (cv%ltovscv) THEN
+    klen(jp)=klen(jp)+NVATOVV*NOBTOVBP(jp)
+  ENDIF
+
+! LAM variable
+! ------------
+  IF (cv%lelam) THEN
+    klen(jp)=klen(jp)+2*numll(jb)
+  ENDIF
+ENDDO
+
+RETURN
+END SUBROUTINE GET_CVLENGTHS
+
+! ------------------------------------------------------------------
+
+SUBROUTINE PACK_CV(cv,kcv,pcv,kbuf,pbuf)
+
+! Arrange global cv in send buffer.
+
+TYPE(CONTROL_VECTOR), INTENT(IN) :: cv
+INTEGER_M, INTENT(IN) :: kcv,kbuf
+REAL_B, INTENT(IN)  :: pcv(kcv)
+REAL_B, INTENT(OUT) :: pbuf(kbuf)
+
+TYPE(SPECTRAL_FIELD) :: zspec
+INTEGER_M :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj
+
+ii=0
+DO jp=1,NPROC
+  jfoff=0
+  CALL PE2SET(jp,ia,ib,ja,jb)
+
+! Pack initial condition
+! ----------------------
+  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+  DO jf=1,zspec%ns2l(jb)
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=2*(zspec%nsmax-im+1)
+      jsoff=jfoff+zspec%NASM0G(im)-1
+      DO jn=1,ilen
+        ii=ii+1
+        pbuf(ii)=pcv(jsoff+jn)
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g
+  ENDDO
+  jfoff=zspec%nspec2g*zspec%ns2g
+  DO jf=1,zspec%ns3d
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=2*(zspec%nsmax-im+1)
+      jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+      DO jn=1,ilen
+        DO jl=1,zspec%numll(jb)
+          il=zspec%nptrll(jb)+jl-1
+          ii=ii+1
+          pbuf(ii)=pcv(jsoff+il)
+        ENDDO
+        jsoff=jsoff+zspec%nflevg
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+  ENDDO
+  CALL deallocate_spec(zspec)
+
+! Pack model error if needed
+! --------------------------
+  IF (cv%lmoderr) THEN
+    CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+    DO jf=1,zspec%ns2l(jb)
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=2*(zspec%nsmax-im+1)
+        jsoff=jfoff+zspec%NASM0G(im)-1
+        DO jn=1,ilen
+          ii=ii+1
+          pbuf(ii)=pcv(jsoff+jn)
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g
+    ENDDO
+    jfoff=zspec%nspec2g*zspec%ns2g
+    DO jf=1,zspec%ns3d
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=2*(zspec%nsmax-im+1)
+        jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+        DO jn=1,ilen
+          DO jl=1,zspec%numll(jb)
+            il=zspec%nptrll(jb)+jl-1
+            ii=ii+1
+            pbuf(ii)=pcv(jsoff+il)
+          ENDDO
+          jsoff=jsoff+zspec%nflevg
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+    ENDDO
+    CALL deallocate_spec(zspec)
+  ENDIF
+
+! Pack TOVS variable if needed
+! ----------------------------
+  IF (cv%ltovscv) THEN
+    DO jf=1,NVATOVV
+      DO jj=1,NOBTOVBP(jp)
+        ii=ii+1
+        pbuf(ii)=pcv(jfoff+NVATOVOFF(jp)+jj)
+      ENDDO
+      jfoff=jfoff+NOBTOVG
+    ENDDO
+  ENDIF
+
+! Pack LAM variable if needed
+! ----------------------------
+  IF (cv%lelam) THEN
+    DO jf=1,2
+      DO jl=1,numll(jb)
+        il=nptrll(jb)-1+jl
+        ii=ii+1
+        pbuf(ii)=pcv(jfoff+il)
+      ENDDO
+      jfoff=jfoff+NFLEVG
+    ENDDO
+  ENDIF
+
+ENDDO
+
+RETURN
+END SUBROUTINE PACK_CV
+
+! ------------------------------------------------------------------
+
+SUBROUTINE UNPACK_CV(cv,kbuf,pbuf,kcv,pcv)
+
+! Arrange receive buffer in global cv.
+
+TYPE(CONTROL_VECTOR), INTENT(IN) :: cv
+INTEGER_M, INTENT(IN) :: kcv,kbuf
+REAL_B, INTENT(IN)  :: pbuf(kbuf)
+REAL_B, INTENT(OUT) :: pcv(kcv)
+
+TYPE(SPECTRAL_FIELD) :: zspec
+INTEGER_M :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl,jj
+
+ii=0
+DO jp=1,NPROC
+  jfoff=0
+  CALL PE2SET(jp,ia,ib,ja,jb)
+
+! Unpack initial condition
+! ------------------------
+  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+  DO jf=1,zspec%ns2l(jb)
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=2*(zspec%nsmax-im+1)
+      jsoff=jfoff+zspec%NASM0G(im)-1
+      DO jn=1,ilen
+        ii=ii+1
+        pcv(jsoff+jn)=pbuf(ii)
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g
+  ENDDO
+  jfoff=zspec%nspec2g*zspec%ns2g
+  DO jf=1,zspec%ns3d
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=2*(zspec%nsmax-im+1)
+      jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+      DO jn=1,ilen
+        DO jl=1,zspec%numll(jb)
+          il=zspec%nptrll(jb)+jl-1
+          ii=ii+1
+          pcv(jsoff+il)=pbuf(ii)
+        ENDDO
+        jsoff=jsoff+zspec%nflevg
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+  ENDDO
+  CALL deallocate_spec(zspec)
+
+! Unpack model error if needed
+! ----------------------------
+  IF (cv%lmoderr) THEN
+    CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+    DO jf=1,zspec%ns2l(jb)
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=2*(zspec%nsmax-im+1)
+        jsoff=jfoff+zspec%NASM0G(im)-1
+        DO jn=1,ilen
+          ii=ii+1
+          pcv(jsoff+jn)=pbuf(ii)
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g
+    ENDDO
+    jfoff=zspec%nspec2g*zspec%ns2g
+    DO jf=1,zspec%ns3d
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=2*(zspec%nsmax-im+1)
+        jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+        DO jn=1,ilen
+          DO jl=1,zspec%numll(jb)
+            il=zspec%nptrll(jb)+jl-1
+            ii=ii+1
+            pcv(jsoff+il)=pbuf(ii)
+          ENDDO
+          jsoff=jsoff+zspec%nflevg
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+    ENDDO
+    CALL deallocate_spec(zspec)
+  ENDIF
+
+! Unpack TOVS variable if needed
+! ------------------------------
+  IF (cv%ltovscv) THEN
+    DO jf=1,NVATOVV
+      DO jj=1,NOBTOVBP(jp)
+        ii=ii+1
+        pcv(jfoff+NVATOVOFF(jp)+jj)=pbuf(ii)
+      ENDDO
+      jfoff=jfoff+NOBTOVG
+    ENDDO
+  ENDIF
+
+! Unpack LAM variable if needed
+! -----------------------------
+  IF (cv%lelam) THEN
+    DO jf=1,2
+      DO jl=1,numll(jb)
+        il=nptrll(jb)-1+jl
+        ii=ii+1
+        pcv(jfoff+il)=pbuf(ii)
+      ENDDO
+      jfoff=jfoff+NFLEVG
+    ENDDO
+  ENDIF
+
+ENDDO
+
+RETURN
+END SUBROUTINE UNPACK_CV
+
+! ------------------------------------------------------------------
+
+END MODULE CONTROL_VECTORS_COMM

@@ -1,23 +1,20 @@
 SUBROUTINE SLRSET(CDSL,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,&
  &KSLSTA,KSLONL,KSLOFF,&
+ &KDGLG,KDLON,KDGSAG,KDGENG,KDGUXL,KDGUXG,KDGSAL,KDGENL,&
+ &KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
+ &KSTA,KONL,KLOENG,KPTRFRSTLAT,KFRSTLAT,KLSTLAT,&
  &KSLPROCS,KSLMPBUFSZ,KSLRPT,KSLSPT,&
  &KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM)
 
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,&
-            &NONL     ,NPTRFRSTLAT,NFRSTLAT,NLSTLAT ,&
-            &NFRSTLOFF,&
-            &MYFRSTACTLAT,MYLSTACTLAT,NCOMBFLEN
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NCOMBFLEN
 USE YOMTAG   , ONLY : MTAGSLAG
 USE YOMMPI   , ONLY : MINTET
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRINTLEV,&
             &LOUTPUT  ,LMPDIAG  ,LALLOPR  ,LELAM
-USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,&
-            &NDGSAL   ,NDGENL   ,NDGUXG   ,NDGUXL   ,NDLON
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NLOENG
 USE MPL_MODULE
 
 #ifdef DOC
@@ -45,6 +42,8 @@ USE MPL_MODULE
 !          CDSL        - two letter code, ex:
 !                        'SL': initialisation of environment based on NSLWIDE.
 !                        'FP': initialisation of environment based on NFPWIDE.
+!                        'RI': initialisation of environment based on NRIWIDE.
+!                        'RO': initialisation of environment based on NROWIDE.
 !          KSLWIDE     - number of rows the model lagged part runs behind.
 !          KASLB1      - local inner dimension of interpolation buffer.
 !          KSLRPTSUR   - integer > or = KSLRPT already computed in SUSC2.
@@ -52,6 +51,28 @@ USE MPL_MODULE
 !          KSLSTA      - interpolation buffer start position of grid columns.
 !          KSLONL      - interpolation buffer number of grid column on latitudes
 !          KSLOFF      - interpolation buffer offset to start of each row in.
+!          KDGLG       - number of latitude rows
+!          KDLON       - length of a row of latitude near equator
+!          KDGSAG      - Global version of NDGSA
+!          KDGENG      - Global version of NDGEN
+!          KDGUXL      - local last row in C+I zone in distributed memory Aladin
+!          KDGUXG      - Global version of NDGUX (to be removed !)
+!          KDGSAL      - Local version of NDGSA , always 1
+!          KDGENL      - No. of latitude rows for which this process has grid points
+!          KSTA        - Position of first grid column for the latitudes on 
+!                        a processor
+!          KONL        - number of grid columns for the latitudes on a processor
+!          KLOENG      - Number of grid points per latitude
+!          KPTRFRSTLAT - pointer to the first latitude of each a-set in
+!                        NSTA and NONL arrays
+!          KFRSTLAT    - first lat of each a-set in grid-point space
+!          KLSTLAT     - last lat of each a-set in grid-point space
+!          KFRSTLOFF   - offset for first lat of own a-set in grid-point space,
+!                        i.e. nfrstloff=nfrstlat(myseta)-1
+!          KYFRSTACTLAT- first actual lat on this PE in grid-point space,
+!                        it is nfrstlat(myseta)
+!          KYLSTACTLAT - last actual lat on this PE in grid-point space,
+!                        it is nlstlat(myseta)
 
 !         OUTPUT:
 !          KSLPROCS    - number of processors to communicate with.
@@ -104,8 +125,9 @@ USE MPL_MODULE
 !         and routine SUFPRSET. 
 !        K. YESSAD (JUNE 1998): adaptation to ALADIN; 
 !         merge of SLRSET and ESLRSET.
-
-!        D.Dent     : 00-09-01  MPE to MPL conversion
+!        D.Dent      : 00-09-01  MPE to MPL conversion
+!        G.Mozdzynski: 01-12-18  support radiation grid
+!        G.Mozdzynski: 02-10-01  support for radiation on-demand comms
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,9 +140,26 @@ CHARACTER*2,INTENT(IN) :: CDSL
 INTEGER_M, INTENT(IN) :: KSLWIDE
 INTEGER_M, INTENT(IN) :: KASLB1
 INTEGER_M, INTENT(IN) :: KSLRPTSUR,KSLSPTSUR
-INTEGER_M, INTENT(IN) :: KSLSTA(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
-INTEGER_M, INTENT(IN) :: KSLONL(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
-INTEGER_M, INTENT(IN) :: KSLOFF(NDGSAL-KSLWIDE:NDGENL+KSLWIDE)
+INTEGER_M, INTENT(IN) :: KSLSTA(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M, INTENT(IN) :: KSLONL(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M, INTENT(IN) :: KSLOFF(KDGSAL-KSLWIDE:KDGENL+KSLWIDE)
+INTEGER_M, INTENT(IN) :: KSTA(KDGSAG:KDGENG+NPRGPNS-1,NPRGPEW)
+INTEGER_M, INTENT(IN) :: KONL(KDGSAG:KDGENG+NPRGPNS-1,NPRGPEW)
+INTEGER_M, INTENT(IN) :: KLOENG (KDGSAG:KDGENG)
+INTEGER_M, INTENT(IN) :: KPTRFRSTLAT(NPRGPNS)
+INTEGER_M, INTENT(IN) :: KFRSTLAT(NPRGPNS)
+INTEGER_M, INTENT(IN) :: KLSTLAT(NPRGPNS)
+INTEGER_M, INTENT(IN) :: KDGLG
+INTEGER_M, INTENT(IN) :: KDLON
+INTEGER_M, INTENT(IN) :: KDGSAG
+INTEGER_M, INTENT(IN) :: KDGENG
+INTEGER_M, INTENT(IN) :: KDGUXL
+INTEGER_M, INTENT(IN) :: KDGUXG
+INTEGER_M, INTENT(IN) :: KDGSAL
+INTEGER_M, INTENT(IN) :: KDGENL
+INTEGER_M, INTENT(IN) :: KFRSTLOFF
+INTEGER_M, INTENT(IN) :: KYFRSTACTLAT
+INTEGER_M, INTENT(IN) :: KYLSTACTLAT
 INTEGER_M, INTENT(OUT) :: KSLPROCS
 INTEGER_M, INTENT(OUT) :: KSLMPBUFSZ
 INTEGER_M, INTENT(OUT) :: KSLRPT,KSLSPT
@@ -130,9 +169,9 @@ INTEGER_M, INTENT(OUT) :: KSENDPTR(NPROC+1)
 INTEGER_M, INTENT(OUT) :: KRECVPTR(NPROC+1)
 INTEGER_M, INTENT(OUT) :: KSLCOMM(NPROC)
 !     LOCAL:
-INTEGER_M :: IRTPRO(KASLB1), ISTPRO(KASLB1)
+INTEGER_M :: IRTPRO(KASLB1), ISTPRO(2*KASLB1)
 INTEGER_M :: IXTPRO(KASLB1), IXTLAT(KASLB1), IXTLON(KASLB1)
-INTEGER_M :: ISLBUF(KASLB1), IPPROC(NDLON)
+INTEGER_M :: ISLBUF(KASLB1), IPPROC(KDLON)
 INTEGER_M :: IPCNT(NPROC)
 INTEGER_M :: ICOMBUF(2*KASLB1)
 INTEGER_M :: IRLSTLON(KASLB1),IRLSTLAT(KASLB1)
@@ -140,7 +179,7 @@ INTEGER_M :: ISLSTLON(2*KASLB1),ISLSTLAT(2*KASLB1)
 INTEGER_M :: ISENDNUM(NPROC+1),IRECVNUM(NPROC+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDF, IDGENG, IDGENL, IDR, IDS, IERR, IFL,&
+INTEGER_M :: IDF, IDGENG, IDGENL, IDR, IDS, IFL,&
              &IFRSTASET, IFRSTL, IGF, IGLGLO, IGS, ILAT, &
              &ILATG, ILEN, ILL, ILRECV, ILSTASET, ILSTL, &
              &IOFF, IPASA, IPOS, IPROC, &
@@ -168,11 +207,11 @@ IF (NPROC == 1) CALL ABOR1(' SLRSET: NPROC MUST BE > 1 ')
 !     Quantities depending on LELAM.
 
 IF (LELAM .AND. (CDSL == 'SL')) THEN
-  IDGENL=NDGUXL
-  IDGENG=NDGUXG
+  IDGENL=KDGUXL
+  IDGENG=KDGUXG
 ELSE
-  IDGENL=NDGENL
-  IDGENG=NDGENG
+  IDGENL=KDGENL
+  IDGENG=KDGENG
 ENDIF
 
 !     Set receive list length to zero, and process list to -1.
@@ -187,27 +226,27 @@ ENDDO
 !     Determine a-set range of interest, beware of split polar mimics,
 !     which might increase the search range.
 
-IFL=MAX(MAX(NDGSAG,MYFRSTACTLAT-KSLWIDE)-NFRSTLOFF,-KSLWIDE)
-ILL=MIN(MIN(IDGENG,MYLSTACTLAT +KSLWIDE)-NFRSTLOFF,IDGENL+KSLWIDE)
-IF (IFL+NFRSTLOFF < NDGSAG .OR. IFL+NFRSTLOFF > IDGENG) THEN
+IFL=MAX(MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF,-KSLWIDE)
+ILL=MIN(MIN(IDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF,IDGENL+KSLWIDE)
+IF (IFL+KFRSTLOFF < KDGSAG .OR. IFL+KFRSTLOFF > IDGENG) THEN
   CALL ABOR1(' SLRSET: IFL IS OUT OF BOUNDS ')
 ENDIF
-IF (ILL+NFRSTLOFF < NDGSAG .OR. ILL+NFRSTLOFF > IDGENG) THEN
+IF (ILL+KFRSTLOFF < KDGSAG .OR. ILL+KFRSTLOFF > IDGENG) THEN
   CALL ABOR1(' SLRSET: ILL IS OUT OF BOUNDS ')
 ENDIF
 
 IFRSTASET = 1
 DO JASET=1,NPRGPNS
-  ILATG = IFL+NFRSTLOFF
-  IF(ILATG >= NFRSTLAT(JASET) .AND. ILATG <= NLSTLAT(JASET)) THEN
+  ILATG = IFL+KFRSTLOFF
+  IF(ILATG >= KFRSTLAT(JASET) .AND. ILATG <= KLSTLAT(JASET)) THEN
     IFRSTASET = JASET
     EXIT
   ENDIF
 ENDDO
 ILSTASET = NPRGPNS
 DO JASET=NPRGPNS,1,-1
-  ILATG = ILL+NFRSTLOFF
-  IF(ILATG >= NFRSTLAT(JASET) .AND. ILATG <= NLSTLAT(JASET)) THEN
+  ILATG = ILL+KFRSTLOFF
+  IF(ILATG >= KFRSTLAT(JASET) .AND. ILATG <= KLSTLAT(JASET)) THEN
     ILSTASET = JASET
     EXIT
   ENDIF
@@ -221,21 +260,21 @@ DO JASET=IFRSTASET,ILSTASET
 !       Determine maximum and minimum extent of data to consider
 !       choice between halo and block sizes.
 
-  IFRSTL=MAX(IFL,NFRSTLAT(JASET)-NFRSTLOFF)
-  ILSTL =MIN(ILL,NLSTLAT (JASET)-NFRSTLOFF)
+  IFRSTL=MAX(IFL,KFRSTLAT(JASET)-KFRSTLOFF)
+  ILSTL =MIN(ILL,KLSTLAT (JASET)-KFRSTLOFF)
 
   DO JGLLOC=IFL,ILL
 
-    IGLGLO=JGLLOC+NFRSTLOFF
+    IGLGLO=JGLLOC+KFRSTLOFF
 
 !         Correct for extra-polar latitudes.
 
-    LLNOR=(IGLGLO >= NDGSAG).AND.(IGLGLO <= 0).AND.(.NOT.LELAM)
-    LLSUD=(IGLGLO >= NDGLG+1).AND.(IGLGLO <= IDGENG).AND.(.NOT.LELAM)
+    LLNOR=(IGLGLO >= KDGSAG).AND.(IGLGLO <= 0).AND.(.NOT.LELAM)
+    LLSUD=(IGLGLO >= KDGLG+1).AND.(IGLGLO <= IDGENG).AND.(.NOT.LELAM)
     IF (LLNOR) THEN
-      ILAT=1-IGLGLO-NFRSTLOFF
+      ILAT=1-IGLGLO-KFRSTLOFF
     ELSEIF (LLSUD) THEN
-      ILAT=2*NDGLG+1-IGLGLO-NFRSTLOFF
+      ILAT=2*KDGLG+1-IGLGLO-KFRSTLOFF
     ELSE
       ILAT=JGLLOC
     ENDIF
@@ -244,14 +283,14 @@ DO JASET=IFRSTASET,ILSTASET
 
     IF (IFRSTL <= ILAT.AND.ILAT <= ILSTL) THEN
       IF (KSLONL(JGLLOC) /= 0) THEN
-        ILATG=NPTRFRSTLAT(JASET)+ILAT+NFRSTLOFF-NFRSTLAT(JASET)
-        DO JLON=1,NDLON
+        ILATG=KPTRFRSTLAT(JASET)+ILAT+KFRSTLOFF-KFRSTLAT(JASET)
+        DO JLON=1,KDLON
           IPPROC(JLON)=0
         ENDDO
         DO JROCB=1,NPRGPEW
           CALL SET2PE(IPROC,JASET,JROCB,0,0)
-          IGS=NSTA(ILATG,JROCB)
-          IGF=IGS+NONL(ILATG,JROCB)-1
+          IGS=KSTA(ILATG,JROCB)
+          IGF=IGS+KONL(ILATG,JROCB)-1
           DO JLA=IGS,IGF
             IPPROC(JLA)=IPROC
           ENDDO
@@ -263,7 +302,7 @@ DO JASET=IFRSTASET,ILSTASET
         IDF=KSLONL(JGLLOC)+IDS-1
         ISTA=KSLOFF(JGLLOC)
         DO JLA=IDS,IDF
-          IPASA=MOD(JLA-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+          IPASA=MOD(JLA-1+KLOENG(IGLGLO),KLOENG(IGLGLO))+1
           IF (IPPROC(IPASA) > 0) THEN
             ISLBUF(JLA-IDS+ISTA+1)=IPPROC(IPASA)
           ENDIF
@@ -278,7 +317,7 @@ ENDDO
 !     Computes arrays IXTPRO, IXTLAT, IXTLON.
 
 DO JGLLOC=IFL,ILL
-  IGLGLO=JGLLOC+NFRSTLOFF
+  IGLGLO=JGLLOC+KFRSTLOFF
   IDS=KSLSTA(JGLLOC)
   IDF=KSLONL(JGLLOC)+IDS-1
   IF (KSLONL(JGLLOC) /= 0) THEN
@@ -286,7 +325,7 @@ DO JGLLOC=IFL,ILL
     DO JD=IDS,IDF
       ISPROC=ISLBUF(JD-IDS+ISTA+1)
       IF (ISPROC /= MYPROC) THEN
-        IDR=MOD(JD-1+NLOENG(IGLGLO),NLOENG(IGLGLO))+1
+        IDR=MOD(JD-1+KLOENG(IGLGLO),KLOENG(IGLGLO))+1
         IRLOAD=IRLOAD+1
         IF( IRLOAD > KASLB1 )THEN
           CALL ABOR1(' SLRSET IXT ARRAYS TOO SMALL')
@@ -515,27 +554,27 @@ ENDDO
 KSLPROCS=ISLPROCS
 
 !     If the requested point is on a polar mimic latitude, the data is
-!     extracted from a latitude within the real range 1 to NDGLG (ISLAT).
+!     extracted from a latitude within the real range 1 to KDGLG (ISLAT).
 
 DO JNUM=1,KSENDPTR(KSLPROCS+1)-1
   IGLGLO=ISLSTLAT(JNUM)
-  LLNOR=(IGLGLO >= NDGSAG).AND.(IGLGLO <= 0).AND.(.NOT.LELAM)
-  LLSUD=(IGLGLO >= NDGLG+1).AND.(IGLGLO <= IDGENG).AND.(.NOT.LELAM)
+  LLNOR=(IGLGLO >= KDGSAG).AND.(IGLGLO <= 0).AND.(.NOT.LELAM)
+  LLSUD=(IGLGLO >= KDGLG+1).AND.(IGLGLO <= IDGENG).AND.(.NOT.LELAM)
   IF (LLNOR) THEN
-    ISLAT=1-IGLGLO-NFRSTLOFF
+    ISLAT=1-IGLGLO-KFRSTLOFF
   ELSEIF (LLSUD) THEN
-    ISLAT=2*NDGLG+1-IGLGLO-NFRSTLOFF
+    ISLAT=2*KDGLG+1-IGLGLO-KFRSTLOFF
   ELSE
-    ISLAT=IGLGLO-NFRSTLOFF
+    ISLAT=IGLGLO-KFRSTLOFF
   ENDIF
   KSLSENDPOS(JNUM)=KSLOFF(ISLAT)+ISLSTLON(JNUM)-KSLSTA(ISLAT)+1
 ENDDO
 
 DO JNUM=1,KRECVPTR(KSLPROCS+1)-1
   IRLATG=IRLSTLAT(JNUM)
-  IRLAT=IRLATG-NFRSTLOFF
+  IRLAT=IRLATG-KFRSTLOFF
   KSLRECVPOS(JNUM)= MOD(IRLSTLON(JNUM)-KSLSTA(IRLAT)+&
-   &NLOENG(IRLATG),NLOENG(IRLATG))+KSLOFF(IRLAT)+1
+   &KLOENG(IRLATG),KLOENG(IRLATG))+KSLOFF(IRLAT)+1
 ENDDO
 
 !     Find out the maximum of KSLPROCS over all processors on master
@@ -599,6 +638,16 @@ IF (LOUTPUT) THEN
     WRITE(NULOUT,'(" SLRSET: NFPSENDPTR=")')
     WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
     WRITE(NULOUT,'(" SLRSET: NFPRECVPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
+  ELSEIF (CDSL == 'RI') THEN
+    WRITE(NULOUT,'(" SLRSET: NRISENDPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
+    WRITE(NULOUT,'(" SLRSET: NRIRECVPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
+  ELSEIF (CDSL == 'RO') THEN
+    WRITE(NULOUT,'(" SLRSET: NROSENDPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
+    WRITE(NULOUT,'(" SLRSET: NRORECVPTR=")')
     WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
   ENDIF
   IF (LMPDIAG) CALL FLUSH(NULOUT)

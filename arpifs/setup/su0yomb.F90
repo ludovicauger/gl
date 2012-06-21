@@ -66,7 +66,6 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
 !      SUROT  - INITIALIZE ROTATION MATRIX.
 !      MATOPEN- OPEN ROTATION, DILATATION AND CONTRACTION MATRIXES
-!      SUFFT  - INITIALIZE FFT'S
 !      SUMDDH - INITIALIZE DOMAINE AND MASKS FOR DDH
 !      SUSIMPR- INITIALIZE COMPUTATION OF THE WEIGHTS AS FOR DDH
 !      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
@@ -143,11 +142,13 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by configuration 901
 !        R. El Khatib  : 01-08-07  Pruning options
 !        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
+!        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+! * LOCAL CHARACTER SCALARS:
 CHARACTER*35 CLINE
 
 ! * LOCAL INTEGER SCALARS:
@@ -192,6 +193,11 @@ CALL SUTRANS
 !     Initialize distributed memory partitioning parameters
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
 CALL SUMP
+
+!     Allocate space for control variable
+IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
+  CALL SUALCTV
+ENDIF
 
 !     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
@@ -262,10 +268,6 @@ IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
   CALL SURCOFTC
 ENDIF
-
-!*    Initialize FFT'S.
-WRITE(NULOUT,*) '---- Set up Fast Fourier Transforms -',CLINE
-CALL SUFFT
 
 !*    Initialize domains and masks for DDH
 
@@ -364,11 +366,13 @@ IF (LBACKG) THEN
     CALL SUJBCOV
   ENDIF
 
-  WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
-  CALL SUECGES
+  IF(.NOT.(ICONF == 8)) THEN
+    WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
+    CALL SUECGES
 
-  WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-  CALL SUINFCE
+    WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
+    CALL SUINFCE
+  ENDIF
 ENDIF
 
 !*    Initialize scalar product

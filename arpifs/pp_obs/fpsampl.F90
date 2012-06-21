@@ -96,14 +96,13 @@ REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 LOGICAL, INTENT(OUT) :: LDSAMPL(KFIELDS)
 
 !     IDER   : number of "boxes" for each field (for derivatives)
-!     LLMISS : .TRUE. for "missing point" esoteric option
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
 !              nearest point
 
-LOGICAL LLMISS(KFIELDS), LLMONO(KFIELDS), LLMNMX(KFIELDS)
+LOGICAL LLMONO(KFIELDS), LLMNMX(KFIELDS)
 
-INTEGER_M :: IBOX(KFPROMA), IDER(KFIELDS)
+INTEGER_M :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADD, JF, JFLD, JI
@@ -131,7 +130,7 @@ ELSE
 !       No interpolations => :  
   IDER(:)=1
   IBOX(:)=1
-  LLMISS(:)=.FALSE.
+  IDMP(:)=0
   LLMONO(:)=.FALSE.
 
 !       Search for the nearest point in all cases : 
@@ -139,11 +138,11 @@ ELSE
   IF (KW == 3) THEN
 ! temporarily ; later the setup should be so that KW=1
     CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-     &KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,LLMONO,IBOX,KL0,PW,&
+     &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,IBOX,KL0,PW,&
      &LDONE,PBUF,PROW)        
   ELSEIF(KW == 1) THEN
     CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-     &KFLDBUF,KFLDOFF,IDER,LLMISS,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,&
+     &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,&
      &PROW)
   ELSE
     CALL ABOR1('FPSAMPL : INTERNAL ERROR ON KW')

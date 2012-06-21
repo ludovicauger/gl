@@ -1,0 +1,866 @@
+       PROGRAM fbnew2old
+#include "tsmbkind.h"
+!
+!
+!**** *fbnew2old*
+!
+!
+!     Purpose.
+!     --------
+!
+! 
+!
+!
+!**   Interface.
+!     ----------
+!
+!
+!     Method.
+!     -------
+!
+!
+!
+!
+!
+!     Externals.
+!     ----------
+!
+!
+!
+!     Reference.
+!     ----------
+!
+!
+!
+!     Author.
+!     -------
+!
+!          M. Dragosavac    *ECMWF*       June 2002
+!
+!
+!     Modifications.
+!     --------------
+!
+!          NONE.
+!---------------------------------------------------------------------------
+
+ USE bufr_module
+ USE bufr_module1
+
+    implicit none
+
+
+! Local variables
+
+    INTEGER_M                 :: j,i,k,kk,ik,iv,ivv, ijk
+    INTEGER_M                 :: iret
+    INTEGER_M                 :: narg
+    INTEGER_M                 :: iargc
+    INTEGER_M                 :: iunit,iunit1,iunit2,iunit3,iunit4,iunit5
+    INTEGER_M                 :: ierr
+    INTEGER_M                 :: ilen
+    INTEGER_M                 :: ioffset,ioff
+
+    INTEGER_M                 :: n
+    INTEGER_M                 :: nbytpw
+    INTEGER_M                 :: iword, idx, jj, len
+    INTEGER_M                 :: kel1, kel2, kel3,kel4
+    INTEGER_M                 :: ik222000, i224000, i225000, ik225000
+    INTEGER_M                 :: i222000, ik224000, ipt, ikk, kel
+    INTEGER_M                 :: isubs, ipt_lst, no_of_variables, isubs1
+    INTEGER_M                 :: kdleng, kpmiss, kprus, kokey
+    INTEGER_M                 :: i008023, i008024, i006001
+
+    character(len=256), dimension(20) :: carg
+    character(len=10)                 :: copen
+    character(len=256)                :: file
+    character(len=256)                :: output_file, input_file
+    character(len=4)                  :: quality
+    logical  :: summary, qc, fos, dep
+
+    INTEGER_M                           :: number_to_pack
+
+    INTEGER_M                           :: rdbtype
+!----------------------------------------------------------------------------------------
+
+!   Gete program argiuments
+
+
+ file=' '
+ output_file=' '
+ input_file=' '
+
+ narg=iargc()
+
+ if(narg < 2) then
+    print*,'Usage -- fbnew2old -i inputfile -o outputfile '
+    call exit(2)
+ end if
+
+ do  j=1,narg
+   call getarg(j,carg(j))
+ end do
+
+ copen='UNKNOWN'
+
+
+ do j=1,narg
+   if(carg(j) == '-o') then
+      output_file=carg(j+1)
+   elseif(carg(j) == '-i') then
+      input_file=carg(j+1)
+   else
+      cycle
+   end if
+ end do
+
+
+
+!  Open output file
+!  ----------------
+
+
+ iret=0
+ call pbopen(iunit ,trim(output_file),'w',iret)
+ if(iret == -1) then
+    print*,'Open failed'
+    call exit(2)
+ elseif(iret == -2) then
+    print*,'Invalid output file name'
+    call exit(2)
+ elseif(iret == -3) then
+    print*,'Invalid open mode specified'
+    call exit(2)
+ end if
+
+ iret=0
+ call pbopen(iunit1,trim(input_file)//'.main','r',iret)
+ if(iret == -1) then
+    print*,'Open failed'
+    call exit(2)
+ elseif(iret == -2) then
+    print*,'Invalid input file name'
+    call exit(2)
+ elseif(iret == -3) then
+    print*,'Invalid open mode specified'
+    call exit(2)
+ end if
+ iret=0
+ call pbopen(iunit2,trim(input_file)//'.qc','r',iret)
+ if(iret == -1) then
+    print*,'Open failed'
+    call exit(2)
+ elseif(iret == -2) then
+    print*,'Invalid input file name'
+    call exit(2)
+ elseif(iret == -3) then
+    print*,'Invalid open mode specified'
+    call exit(2)
+ end if
+ iret=0
+ call pbopen(iunit3,trim(input_file)//'.fos','r',iret)
+ if(iret == -1) then
+    print*,'Open failed'
+    call exit(2)
+ elseif(iret == -2) then
+    print*,'Invalid input file name'
+    call exit(2)
+ elseif(iret == -3) then
+    print*,'Invalid open mode specified'
+    call exit(2)
+ end if
+ iret=0
+ call pbopen(iunit4,trim(input_file)//'.dep','r',iret)
+ if(iret == -1) then
+    print*,'Open failed'
+    call exit(2)
+ elseif(iret == -2) then
+    print*,'Invalid input file name'
+    call exit(2)
+ elseif(iret == -3) then
+    print*,'Invalid open mode specified'
+    call exit(2)
+ end if
+
+
+!   ************* Main task ****************
+
+    do while(iret == 0)
+
+     
+!   Read in main bufr data
+!   **********************
+
+      call pbbufr(iunit1,kbuff,jbyte,kbufl,iret)
+      if(iret == -1) then
+         exit
+      elseif(iret == -2) then
+         print*,'File handling problem'
+         call exit(2)
+      elseif(iret == -3) then
+         print*,'The size of kbuff is not sufficient for a product'
+         call exit(2) 
+      end if
+
+      n=n+1
+
+      nbytpw=jbpw/8
+
+      iword=kbufl/nbytpw+1
+      call bus012(iword,kbuff,ksup1,ksec01,ksec11,ksec21,ierr)
+      if(ierr /= 0) then
+          print*,'bus012 : ierr=',ierr
+          call exit(2)
+      end if
+
+      print*,'processing subtype ---------------------',ksec11(7)
+
+ 
+      kel1=kelem
+      if(ksup1(6) > 1) then
+         kel1=jwork/ksup1(6)
+         if(kel1 > kelem) kel1=kelem
+      end if
+
+      ierr=0
+      call bufrex(iword,kbuff,ksup1,ksec01 ,ksec11,ksec21 ,ksec31 , &
+                  ksec41,kel1,cnames1,cunits1,kvals1,values1,cvals1,ierr)
+
+      if(ierr /= 0)  then
+         print*,'bufrex : error=',ierr
+         print*,'subtype milan main ----',ksec11(7)
+         call exit(2)
+      end if
+
+
+      call busel(ktdlen1,ktdlst1,ktdexl1,ktdexp1,ierr)
+      if(ierr.ne.0) call exit(2)
+
+      kdleng=0
+      do k=1,ktdexl1
+        if(ktdexp1(k) == 031001 .or. ktdexp1(k) == 031002) then 
+           kdleng=kdleng+1
+           kdata(kdleng)=values1(k)
+        end if
+      end do
+
+!     Read in and expand qc data
+!     **************************
+
+      call pbbufr(iunit2,kbuff,jbyte,kbufl,iret)
+      if(iret == -1) then
+         exit
+      elseif(iret == -2) then
+         print*,'File handling problem'
+         call exit(2)
+      elseif(iret == -3) then
+         print*,'The size of kbuff is not sufficient for a product'
+         call exit(2)
+      end if
+
+      iword=kbufl/nbytpw+1
+      call bus012(iword,kbuff,ksup2,ksec02,ksec12,ksec22,ierr)
+      if(ierr /= 0) then
+          print*,'bus012 : ierr=',ierr
+          call exit(2)
+      end if
+
+
+
+      kel2=kelem
+      if(ksup2(6) > 1) then
+         kel2=jwork/ksup2(6)
+         if(kel2 > kelem) kel2=kelem
+      end if
+
+      ierr=0
+      call bufrex(iword,kbuff,ksup2,ksec02 ,ksec12,ksec22 ,ksec32 , &
+                  ksec42,kel2,cnames2,cunits2,kvals2,values2,cvals2,ierr)
+
+      if(ierr /= 0)  then
+         print*,'bufrex : error=',ierr
+         print*,'subtype milan qc ----',ksec12(7)
+         call exit(2)
+      end if
+
+      call busel(ktdlen2,ktdlst2,ktdexl2,ktdexp2,ierr)
+      if(ierr.ne.0) call exit(2)
+
+      do k=1,ktdexl2
+        if(ktdexp2(k) == 031001 .or. ktdexp2(k) == 031002) then 
+           kdleng=kdleng+1
+           kdata(kdleng)=values2(k)
+        end if
+      end do
+
+
+!     Read in and expand fos data
+!     ***************************
+
+      call pbbufr(iunit3,kbuff,jbyte,kbufl,iret)
+      if(iret == -1) then
+         exit
+      elseif(iret == -2) then
+         print*,'File handling problem'
+         call exit(2)
+      elseif(iret == -3) then
+         print*,'The size of kbuff is not sufficient for a product'
+         call exit(2)
+      end if
+
+      iword=kbufl/nbytpw+1
+      call bus012(iword,kbuff,ksup3,ksec03,ksec13,ksec23,ierr)
+      if(ierr /= 0) then
+          print*,'bus012 : ierr=',ierr
+          call exit(2)
+      end if
+
+
+
+      kel3=kelem
+      if(ksup3(6) > 1) then
+         kel3=jwork/ksup3(6)
+         if(kel3 > kelem) kel3=kelem
+      end if
+
+      ierr=0
+      call bufrex(iword,kbuff,ksup3,ksec03 ,ksec13,ksec23 ,ksec33 , &
+                  ksec43,kel3,cnames3,cunits3,kvals3,values3,cvals3,ierr)
+
+      if(ierr /= 0)  then
+         print*,'bufrex : error=',ierr
+         print*,'subtype milan fos------ ',ksec13(7)
+         call exit(2)
+      end if
+
+      call busel(ktdlen3,ktdlst3,ktdexl3,ktdexp3,ierr)
+      if(ierr.ne.0) call exit(2)
+
+      ik=0
+      do k=1,ktdexl3
+        if(ksec13(7) == 206) then
+        if(ktdexp3(k) == 031031) then
+           ik=k
+           exit
+        end if
+        else
+        if(ktdexp3(k) == 224000) then
+           ik=k
+           exit
+        end if
+        end if
+      end do
+      do k=ik,ktdexl3
+        if(ktdexp3(k) == 031001 .or. ktdexp3(k) == 031002) then 
+           kdleng=kdleng+1
+           kdata(kdleng)=values3(k)
+        end if
+      end do
+
+!     Read in and expand dep data
+!     ***************************
+
+      call pbbufr(iunit4,kbuff,jbyte,kbufl,iret)
+      if(iret == -1) then
+         exit
+      elseif(iret == -2) then
+         print*,'File handling problem'
+         call exit(2)
+      elseif(iret == -3) then
+         print*,'The size of kbuff is not sufficient for a product'
+         call exit(2)
+      end if
+
+      iword=kbufl/nbytpw+1
+      call bus012(iword,kbuff,ksup4,ksec04,ksec14,ksec24,ierr)
+      if(ierr /= 0) then
+          print*,'bus012 : ierr=',ierr
+          call exit(2)
+      end if
+
+
+
+      kel4=kelem
+      if(ksup4(6) > 1) then
+         kel4=jwork/ksup4(6)
+         if(kel4 > kelem) kel4=kelem
+      end if
+
+      ierr=0
+      call bufrex(iword,kbuff,ksup4,ksec04 ,ksec14,ksec24 ,ksec34 , &
+                  ksec44,kel4,cnames4,cunits4,kvals4,values4,cvals4,ierr)
+
+      if(ierr /= 0)  then
+         print*,'bufrex : error=',ierr
+         print*,'subtype milan dep------ ',ksec14(7)
+         call exit(2)
+      end if
+
+
+      call busel(ktdlen4,ktdlst4,ktdexl4,ktdexp4,ierr)
+      if(ierr.ne.0) call exit(2)
+
+      ik=0
+      do k=1,ktdexl4
+        if(ksec14(7) == 206) then
+        if(ktdexp4(k) == 031031) then
+           ik=k
+           exit
+        end if
+        else
+        if(ktdexp4(k) == 225000) then
+           ik=k
+           exit
+        end if
+        end if
+      end do
+
+      do k=ik,ktdexl4
+        if(ktdexp4(k) == 031001 .or. ktdexp4(k) == 031002) then 
+           kdleng=kdleng+1
+           kdata(kdleng)=values4(k)
+        end if
+      end do
+
+
+      no_of_variables=0
+      values=0
+
+
+      do k=1,ktdexl2
+      if(ktdexp2(k) == 031031 ) then
+         no_of_variables=no_of_variables+1
+      end if
+      end do
+
+      do k=1,ktdexl2
+      if(ktdexp2(k) == 006001 .or. ktdexp2(k) ==006002 ) then
+         i006001=k
+         exit
+      end if
+      end do
+
+
+!     Move main
+!     ---------
+
+!     Move main data
+
+      ktdlst=0
+
+
+      ksec0=ksec01
+      ksec1=ksec11
+      ksec2=ksec21
+      ksec3=ksec31
+
+      ktdlen=ktdlen1
+      ktdlst(1:ktdlen)=ktdlst1(1:ktdlen1)
+
+      select case (ksec11(7))
+             case (    65 )
+                number_to_pack=80
+             case ( 82:83 )
+                number_to_pack=200
+             case (     87 )
+                number_to_pack=200
+             case (     89 )
+                number_to_pack=200
+             case (142:145 )
+                number_to_pack=100
+             case (    137 )
+                number_to_pack=125
+             case (    122 )
+                number_to_pack=125
+             case ( 54:55  )
+                number_to_pack=100
+             case (    206 )
+                number_to_pack=1
+             case (    127 )
+                number_to_pack=200
+             case (    164 )
+                number_to_pack=200
+             case default
+                number_to_pack=1
+      end select
+
+       kel = kvals/number_to_pack
+       if(kel > kelem) kel=kelem
+
+!----------------------------------------------------------------------------------------
+
+      i=0
+      jj=0
+      do isubs=1, ksup1(6)       ! number of subsets
+
+      i=i+1
+
+      ipt_lst=ktdlen1
+      
+      ipt=0                         ! index to values array
+
+      ik=(isubs-1)*kel1             !
+      iv=(i-1)*kel
+
+      do j=1,ksup1(5)
+       ipt=ipt+1
+       ikk=j+ik                     ! index to values1,2,3,4
+       ivv=ipt+iv                   ! index to merged
+       values(ivv)=values1(ikk)
+
+       if(cunits1(j)(1:3) == 'CCI') then
+          jj=jj+1
+          idx=values1(ikk)/1000
+          len=nint(values1(ikk))-idx*1000
+          cvals(jj)=cvals1(idx)
+          values(ivv)=jj*1000+len
+       end if
+
+      end do
+
+
+!     Move qc 
+!     _______
+
+!     find begining of qc ( drop date time position) in expanded and unexpanded lists
+
+!     Expanded list
+
+      do k=1,ktdexl2
+        if(ktdexp2(k) == 222000) then
+           i222000=k
+           exit
+        end if
+      end do
+
+!     Unexpanded list
+
+      do k=1,ktdlen2
+        if(ktdlst2(k) == 222000) then
+           ik222000=k
+           exit
+        end if
+      end do
+
+!     Update list of descriptors
+
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=235000
+
+
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=ktdexp2(1)
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=ktdexp2(2)
+
+      if(ktdlst2(i006001+1) == 007001 ) then
+         i006001=i006001+1
+      end if
+
+!     analysis variables
+!     ------------------
+
+      do k=i006001+1,ik222000-1
+       ipt_lst=ipt_lst+1
+       ktdlst(ipt_lst)=ktdlst2(k)
+      end do
+     
+
+!     quality control
+!     ---------------
+
+      do k=ik222000,ktdlen2
+       ipt_lst=ipt_lst+1
+       ktdlst(ipt_lst)=ktdlst2(k)
+      end do
+      
+
+!     transfer data
+!     -------------
+
+      ik=(isubs-1)*kel2
+
+      ipt=ipt+1
+      ivv=ipt+iv
+      values(ivv)=_ZERO_     ! 235000
+
+      ipt=ipt+1
+      ikk=1+ik
+      ivv=ipt+iv
+      values(ivv)=values2(ikk)  ! 001031
+
+      ipt=ipt+1
+      ikk=2+ik
+      ivv=ipt+iv
+      values(ivv)=values2(ikk)  ! 001032
+
+!     Data analysis variables
+!     -----------------------
+
+      do k=i006001+1,i222000-1
+       ipt=ipt+1
+       ikk=k+ik
+       ivv=ipt+iv 
+       values(ivv)=values2(ikk)
+      end do
+
+
+!     Data for qc
+!     -----------
+
+      do k=i222000,ksup2(5)
+       ipt=ipt+1
+       ikk=k+ik
+       ivv=ipt+iv
+       values(ivv)=values2(ikk)
+      end do
+
+
+!     Move fos
+!     --------
+
+
+!     fined begining of "FOR" ( drop date time position)
+
+      do k=1,ktdexl3
+        if(ktdexp3(k) == 224000) then
+           i224000=k
+           exit
+        end if
+      end do
+
+      do k=1,ktdexl3
+        if(ktdexp3(k) == 008023) then
+           i008023=k
+           exit
+        end if
+      end do
+
+
+      do k=1,ktdlen3
+        if(ktdlst3(k) == 224000) then
+           ik224000=k
+           exit
+        end if
+      end do
+
+!     Update list of descriptors
+
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=ktdlst3(ik224000)
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=237000
+
+      ioff=4
+      if(ktdlst3(ik224000+4) /= 001031) ioff=5
+
+      do k=ik224000+ioff,ktdlen3
+       ipt_lst=ipt_lst+1
+       ktdlst(ipt_lst)=ktdlst3(k)
+      end do
+      
+      ipt=ipt+1       ! 224000
+      ivv=ipt+iv
+      values(ivv)=_ZERO_
+
+      ipt=ipt+1       ! 237000
+      ivv=ipt+iv
+      values(ivv)=_ZERO_
+
+
+      ik=(isubs-1)*kel3
+
+      do k=i008023-2,ksup3(5)
+       ipt=ipt+1
+       ikk=k+ik
+       ivv=ipt+iv
+       values(ivv)=values3(ikk)
+      end do
+
+!     Move departures
+!     ---------------
+
+!     fined begining of "DEP" ( drop date time position)
+
+      do k=1,ktdexl4
+        if(ktdexp4(k) == 225000) then
+           i225000=k
+           exit
+        end if
+      end do
+
+      do k=1,ktdexl4
+        if(ktdexp4(k) == 008024) then
+           i008024=k
+           exit
+        end if
+      end do
+
+      do k=1,ktdlen4
+        if(ktdlst4(k) == 225000) then
+           ik225000=k
+           exit
+        end if
+      end do
+
+
+
+!     Update list of descriptors
+
+
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=ktdlst4(ik225000)
+      ipt_lst=ipt_lst+1
+      ktdlst(ipt_lst)=237000
+
+
+      ioff=4
+      if(ktdlst4(ik225000+4) /= 001031) ioff=5
+
+      do k=ik225000+ioff,ktdlen4
+       ipt_lst=ipt_lst+1
+       ktdlst(ipt_lst)=ktdlst4(k)
+      end do
+
+      ktdlen=ipt_lst
+
+
+      ipt=ipt+1       ! 225000
+      ivv=ipt+iv
+      values(ivv)=_ZERO_
+
+      ipt=ipt+1       ! 237000
+      ivv=ipt+iv
+      values(ivv)=_ZERO_
+
+
+      ik=(isubs-1)*kel4
+
+      do k=i008024-2,ksup4(5)
+       ipt=ipt+1
+       ikk=k+ik
+       ivv=ipt+iv
+       values(ivv)=values4(ikk)
+      end do
+
+
+
+!     Pack data into bufr
+
+!     get delayed replication
+
+
+      if( i == number_to_pack .or. isubs == ksup1(6)) then
+
+         ksec3(3)=i
+         if(isubs > 1) then
+            ksec3(4)=192       !  compress
+         else
+            ksec3(4)=128
+         end if
+
+         ksec1(5)=128          !  section 2 included in bufr message
+
+!        Create RDB key
+!        --------------
+
+         k=0
+         call buxdes(k,ksec1,ktdlen,ktdlst,kdleng,kdata,kel,ktdexl,ktdexp,cname,cunit,ierr)
+         if(ierr /= 0) then
+            print*,'BUXDES : error. Aborting'
+            call exit(2)
+         end if
+
+!        do ijk=1,kdleng
+!        print*,ijk,kdata(ijk)
+!        end do
+
+!        do ijk=1,ktdexl
+!        print*,ijk,ktdexp(ijk),values(ijk)
+!        end do
+
+         select case (ksec1(6))
+
+                case  (  0)
+                   rdbtype=1
+                case  (  1)
+                   rdbtype=1
+                case  (  3)
+                   rdbtype=2
+                case  (  5)
+                   rdbtype=3
+                case  (  2)
+                    rdbtype=5
+                   if(ksec1(7) >= 91 .and. ksec1(7) <= 97) rdbtype=4
+                case  ( 31)
+                   rdbtype=6
+                case  (  4)
+                   rdbtype=7
+                case  ( 12)
+                   rdbtype=12
+                case  (  7)
+                   rdbtype=8
+                case  (  8)
+                   rdbtype=9
+                case  (253)
+                   rdbtype=10
+                case default
+                   print*,'Unknown bufr type ',ksec1(6)
+                   call exit(2)
+          end select
+
+         key(1)=52
+         key(2)=rdbtype               ! RDB type
+         key(3)=ksec1(7)        ! bufr subtype
+
+         call bucrkey(kel,ktdexp,ksup1,ksec1,ksec3,key,values,cvals,ierr)
+         if(ierr.ne.0) then
+            print*,'error in bucrekey.'
+            call exit(2)
+         end if
+
+
+!        Pack new rdb key
+!        ----------------
+
+
+         call bupkey(key,ksec1,ksec2,ierr)
+         if(ierr.ne.0) call exit(2)
+
+
+         kpmiss=0
+         kprus=0
+         kokey=0
+         call buprq(KPMISS, KPRUS, KOKEY)
+         ierr=0
+         kbufl=jbufl
+         call bufren( ksec0,ksec1,ksec2,ksec3,ksec4, &
+                      ktdlen,ktdlst,kdleng,kdata,kel, &
+                      kvals,values,cvals,kbufl,kbufr,ierr)
+         if(ierr > 0) then
+            print*,'bufren error ', ierr
+            print*,'subtype milan ---------------> ',ksec1(7)
+            call exit(2)
+         elseif(ierr < 0) then
+            print*,'Encoding return_code=',ierr
+            k=5
+         end if
+
+!        Write data onto output file
+!        ---------------------------
+
+         ilen=kbufl*4
+         call pbwrite(iunit,kbufr,ilen,ierr)
+
+         i=0
+         jj=0
+         values=0
+
+      end if
+
+      
+      end do
+
+  end do   ! while
+
+ end program fbnew2old

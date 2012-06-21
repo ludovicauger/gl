@@ -1,8 +1,12 @@
 #include <stdio.h>
 #include <string.h>
+#ifdef USE_MALLOC_H
+#include <malloc.h>
+#endif
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <signal.h>
 
 static char vers[]     = "1.1";
 static char date_str[] = __DATE__;
@@ -41,21 +45,14 @@ static char system_name[] = SYSTEM_NAME;
 
 #define MR2D 1297232452U /* 'MR2D' */
 
-#define ALLOC(x,size)   x = valloc(sizeof(*x) * MAX(1,(size)))
-#define FREE(x)         if (x) { free(x);  x = NULL; }
-#define STRDUP(s)       strdup(s)
+#include "alloc.h"
 
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
+#define FREEIOBUF(x) if (x.p) { FREE(x.p); x.p = NULL; } x.len = 0
 
-#define FREEIOBUF(x) if (x.p) { free(x.p); x.p = NULL; } x.len = 0
-
-#define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
-#define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
-
-#define SETBUF(fp, iobuf) \
-        ALLOC(iobuf.p, iobuf.len); \
+#define SETBUF(fp, iobuf) { \
+        ALLOC(iobuf.p, iobuf.len + 8); \
         if (iobuf.p) setvbuf(fp, (char *)iobuf.p, _IOFBF, iobuf.len); \
-        else iobuf.len = 0
+        else iobuf.len = 0; }
 
 typedef struct iobuf_t {
   int            len;

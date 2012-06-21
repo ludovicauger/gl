@@ -43,6 +43,7 @@ SUBROUTINE GPNORM1(PFLD,KDIM,KFIELDS,KSTGLO,KTYPE)
 !        Original : 96-07-07
 !        Modified : 99-09-05 Inserted SET2PE. D.Salmond 
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        Modified : 02-05-10 by S.Checker : changed MIMIMUM to MINIMUM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -226,7 +227,7 @@ ENDIF
 IF (MYPROC == IGPNMASTER.OR.NPROC == 1) THEN
   WRITE(NULOUT,'(A)') '    GPNORM OUTPUT'
   WRITE(NULOUT,'(4(1X,A))') 'FIELD','    AVERAGE         ',&
-   &'     MIMIMUM        ','     MAXIMUM        '
+   &'     MINIMUM        ','     MAXIMUM        '
   DO JFLD=1,KFIELDS
     ZAVE=GPNAUX(1,JFLD)
     ZMIN=GPNAUX(1,JFLD)

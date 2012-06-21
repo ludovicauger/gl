@@ -53,7 +53,8 @@ IMPLICIT NONE
 !     1. Allocate arrays for variational background constraint Jb
 !        --------------------------------------------------------
 
-IF( (ABS(NCONF)/100 == 1.AND..NOT.LSIMOB).OR.NCONF/100 == 6 )  THEN
+IF( (ABS(NCONF)/100 == 1.AND..NOT.LSIMOB).OR.NCONF/100 == 6&
+&                                        .OR.NCONF/100 == 8 )  THEN
 
 !         1.1 Inverse of diagonal horizontal correlation spectrum
 

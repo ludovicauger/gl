@@ -10,18 +10,6 @@
 #define GEN_DISTRIBUTE_1D       ODBMP_idistribute
 #define GEN_DISTRIBUTE_1D_NAME 'ODBMP_idistribute'
 
-#elif REAL_VERSION == 4
-
-#define GEN_TYPE          REAL_M
-#define GEN_MSGTYPE       4
-#define GEN_GLOPER_SC     ODBMP_rglobal_scalar
-#define GEN_GLOPER        ODBMP_rglobal
-#define GEN_GLOPER_2D     ODBMP_rglobal_2d
-#define GEN_GLOPER_3D     ODBMP_rglobal_3d
-#define GEN_GLOPER_NAME  'ODBMP_rglobal'
-#define GEN_DISTRIBUTE_1D       ODBMP_rdistribute
-#define GEN_DISTRIBUTE_1D_NAME 'ODBMP_rdistribute'
-
 #elif REAL_VERSION == 8
 
 #define GEN_TYPE          REAL_B

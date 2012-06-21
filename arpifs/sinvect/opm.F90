@@ -1,7 +1,6 @@
-SUBROUTINE OPM(KDIM,PX,PY)
+SUBROUTINE OPM(PX,PY)
 
 !**** *OPM*  - Matrix M in Lanczos code (A*x=l*M*x)
-
 
 !     Purpose.
 !     --------
@@ -9,11 +8,10 @@ SUBROUTINE OPM(KDIM,PX,PY)
 
 !**   Interface.
 !     ----------
-!        *CALL* *OPM(KDIM,PX,PY)
+!        *CALL* *OPM(PX,PY)
 
 !        Explicit arguments :
 !        --------------------
-!        KDIM : dimension of the problem
 !        PX   : input vector (do NOT modify inside the subroutine)
 !        PY   : output vector
 
@@ -28,7 +26,6 @@ SUBROUTINE OPM(KDIM,PX,PY)
 !     ----------
 
 !     SPTRLCZTL,SPTRLCZAD,SIM4D,SUSCAL,   
-!     ESPTRLCZTL,ESPTRLCZAD,SIM4D,SUESCAL,
 
 !     Reference.
 !     ----------
@@ -43,43 +40,30 @@ SUBROUTINE OPM(KDIM,PX,PY)
 !        Original :       92-02-25
 !        Jan Barkmeijer : 96-10-21 option to evaluate the Hessian
 !        M.Hamrud       : 98-01-10 Extend use of parallel vectors
-!        C.Fischer: 02-09-11 Merge Aladin LAM with global IFS version
+!        Y.Tremolet     : 02-08-08 control_vectors and clean up
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LSIMOB   ,LELAM
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LSIMOB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPQ
-USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT,SCALPSQRT_DV
+USE YOMCVA   , ONLY : SCALPSQRT_DV,RSCALPSQRT_DV
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,COEQTERM ,&
             &LSPTRLC0, NOPMSTOP ,VAZX0    ,VAZG0    ,LJACDAV
 USE YOMJG    , ONLY : LSUBFG
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YOM_DISTRIBUTED_VECTORS
-
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
+TYPE(CONTROL_VECTOR), INTENT(IN)    :: PX
+TYPE(CONTROL_VECTOR), INTENT(INOUT) :: PY
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-
-
-
-TYPE(DISTRIBUTED_VECTOR),INTENT(IN)  :: PX
-TYPE(DISTRIBUTED_VECTOR),INTENT(OUT) :: PY
-
-REAL_B :: ZVAZX(KDIM),ZF,ZVAZG(KDIM)
-INTEGER_M :: ISTOPJ ,ICONF
-TYPE(DISTRIBUTED_VECTOR) :: ZVAZY,ZVAZH
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, ISTART
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZPS
+REAL_B :: ZF, ZPS
+INTEGER_M :: ISTOPJ ,ICONF, IDUM
+TYPE(CONTROL_VECTOR) :: ZVAZY,ZVAZH
 
 !     ------------------------------------------------------------------
 
@@ -94,13 +78,11 @@ IF (LJACDAV) THEN
   NSTOP=NOPMSTOP
 ENDIF
 
-CALL ALLOCATE_VECTOR(ZVAZY,KDIM)
-CALL ALLOCATE_VECTOR(ZVAZH,KDIM)
-ISTART=ZVAZY%LOCAL_START
-IEND=ZVAZY%LOCAL_END
+CALL ALLOCATE_CTLVEC(ZVAZY)
+CALL ALLOCATE_CTLVEC(ZVAZH)
 !---------------------------------------------------------   
 
-PY%local(:)=PX%local(:)
+PY=PX
 
 !     -------------------------------------------------------------------
 
@@ -108,19 +90,12 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
 !     - spectral truncation
 
-
 !*  copy of the input vector
 
-  ZVAZY%local(:)=PX%local(:)
+  ZVAZY=PX
 
   IF (LJACDAV.AND.LSPTRLC0) THEN
-    ZVAZX(:)=ZVAZY
-    IF (.NOT.LELAM) THEN
-      CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-    ELSE
-      CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-    ENDIF
-    ZVAZY=ZVAZG(:)
+    CALL SPTRLCZ(ZVAZY,NWTRMIN0,NWTRMAX0)
   ENDIF
 
 ! setting q to zero
@@ -135,11 +110,7 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
   IF (LJACDAV) THEN
     NCONF=131
-    IF (.NOT.LELAM) THEN
-      CALL SUSCAL
-    ELSE
-      CALL SUESCAL
-    ENDIF
+    CALL SUSCAL
     LSIMOB=.FALSE.
     LSUBFG=.TRUE.
   ENDIF
@@ -147,25 +118,22 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 ! scale to avoid rounding error problems
 
   ZPS = SQRT(DOT_PRODUCT (ZVAZY,ZVAZY))
-  IF (ZPS > SQRT(TINY(ZPS))) ZVAZY%local(:)=ZVAZY%local(:)/ZPS
+  IF (ZPS > SQRT(TINY(ZPS))) ZVAZY%data=ZVAZY%data/ZPS
 
-  WHERE(SCALPSQRT_DV%LOCAL(:) /= 0)
-    ZVAZY%local(:)=ZVAZY%local(ISTART:IEND)/SCALPSQRT_DV%local(:)
-  ELSEWHERE
-    ZVAZY%local(:)=_ZERO_
-  ENDWHERE
+  ZVAZY%data=ZVAZY%data*RSCALPSQRT_DV%data
 
 !* compute the second gradient ZVAZH needed for the Hessian
 
-  ZVAZY%local(:) = ZVAZY%local(:) + VAZX0%local(:)
+  ZVAZY%data = ZVAZY%data + VAZX0%data
 
-  CALL SIM4D(4,KDIM,ZVAZY,ZF,ZVAZH,NSIM4D)
+  IDUM=-999
+  CALL SIM4D(4,IDUM,ZVAZY,ZF,ZVAZH,NSIM4D)
 
 ! VAZG0 is the gradient at VAZX0
 
-  ZVAZH%LOCAL(:)=ZPS*(ZVAZH%LOCAL(:)-VAZG0%LOCAL(:))
+  ZVAZH%data=ZPS*(ZVAZH%data-VAZG0%data)
 
-  PY%local(:)=_HALF_*ZVAZH%local(:)*SCALPSQRT_DV%local(:)
+  PY%data=_HALF_*ZVAZH%data*SCALPSQRT_DV%data
 
   IF (LJACDAV .AND. ABS(COEQTERM)<TINY(COEQTERM)) THEN
     CALL CAIN (PY)
@@ -174,13 +142,7 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
   ENDIF
 
   IF(LJACDAV .AND. LSPTRLC0) THEN
-    ZVAZG(:)=PY
-    IF (.NOT.LELAM) THEN
-      CALL SPTRLCZAD(ZVAZG,ZVAZX,NWTRMIN0,NWTRMAX0)
-    ELSE
-      CALL ESPTRLCZAD(ZVAZG,ZVAZX,NWTRMIN0,NWTRMAX0)
-    ENDIF
-    PY=ZVAZX(:)
+    CALL SPTRLCZ(PY,NWTRMIN0,NWTRMAX0)
   ENDIF
 
 ENDIF
@@ -197,8 +159,8 @@ IF (LJACDAV) THEN
   NSIM4D=20
 ENDIF
 
-CALL DEALLOCATE_VECTOR(ZVAZY)
-CALL DEALLOCATE_VECTOR(ZVAZH)
+CALL DEALLOCATE_CTLVEC(ZVAZY)
+CALL DEALLOCATE_CTLVEC(ZVAZH)
 
 !     ------------------------------------------------------------------
 RETURN

@@ -1,3 +1,4 @@
 MODULE iodist
-USE distio ! From IFSAUX
-END MODULE iodist
+#include "tsmbkind.h"
+USE distio  ! From IFSAUX
+END MODULE iodist 

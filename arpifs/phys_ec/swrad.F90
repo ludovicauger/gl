@@ -57,7 +57,8 @@ SUBROUTINE SWRAD &
 !     --------------
 !        ORIGINAL : 96-10-22
 !        Modified : 99-05-11 M.Janiskova - code corrections
-
+!        Modified : 2002-05-07 M.Janiskova - 6 spectral intervals and
+!                                            additional overlap assumption
 !     ------------------------------------------------------------------
 
 
@@ -65,6 +66,7 @@ SUBROUTINE SWRAD &
 
 USE YOERAD   , ONLY : NOVLP    ,NSW
 USE YOECLD   , ONLY : REPSEC
+USE YOEOVLP  , ONLY : RA1OVLP
 
 
 IMPLICIT NONE
@@ -128,6 +130,7 @@ REAL_B :: ZC1I5(KLON,KLEV+1)&
 REAL_B :: ZRE115(KLON,2,KLEV+1)&
   &,  ZDEN5(KLON,KLEV)      , ZDEN15(KLON,KLEV)&
   &,  ZDENO5(KLON,KLEV)     , ZNUME5(KLON,KLEV) &
+  &,  ZCHKAE5(KLON,KLEV)    , ZCHKCD5(KLON,KLEV) &
   &,  ZaRE15(KLON,KLEV)     , ZaRE25(KLON,KLEV) &
   &,  ZaTR15(KLON,KLEV)     , ZaTR25(KLON,KLEV)&
   &,  ZaGG5(KLON,KLEV)      , ZaREF5(KLON,KLEV)&
@@ -153,14 +156,13 @@ REAL_B :: ZC1I(KLON,KLEV+1)&
   &,  ZW(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKL, IKLP1, IKM1, JA, JAJ, JK, JL
+INTEGER_M :: IKL, IKLP1, IKM1, JA, JAJ, JK, JL, INU1
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBMU0, ZBMU1, ZCORAE, ZCORCD, ZDEN, ZDEN1,&
           &ZFACOA, ZFACOC, ZGAP, ZGAP5, ZMU1, ZMU15, &
-          &ZMUE, ZMUE5, ZRE11, ZTO, ZTO5, ZWW, ZWW5
-
-
+          &ZMUE, ZMUE5, ZRE11, ZTO, ZTO5, ZWW, ZWW5, &
+          &ZALPHA1, ZCHKAE, ZCHKCD
 
 !     ------------------------------------------------------------------
 
@@ -195,14 +197,25 @@ ENDDO
 DO JK = 1 , KLEV
   IKL = KLEV+1 - JK
   IKLP1 = IKL + 1
+  ZALPHA1=RA1OVLP( IKL )
   DO JL = KIDIA,KFDIA
     ZFACOA5(JL,IKL) = _ONE_ - PPIZAZ5(JL,IKL)*PCGAZ5(JL,IKL)**2
     ZFACOC5(JL,IKL) = _ONE_ - POMEGA5(JL,KNU,IKL) * PCG5(JL,KNU,IKL)&
      &* PCG5(JL,KNU,IKL)
     ZCORAE5(JL,IKL) = ZFACOA5(JL,IKL) * PTAUAZ5(JL,IKL) * PSEC5(JL)
     ZCORCD5(JL,IKL) = ZFACOC5(JL,IKL) * PTAU5(JL,KNU,IKL) * PSEC5(JL)
-    ZRA215(JL,IKL) = EXP(-ZCORAE5(JL,IKL) )
-    ZRA225(JL,IKL) = EXP(-ZCORCD5(JL,IKL) )
+    IF (ZCORAE5(JL,IKL) <= 200._JPRB) THEN
+      ZCHKAE5(JL,IKL) =  ZCORAE5(JL,IKL)
+    ELSE
+      ZCHKAE5(JL,IKL) =  200._JPRB
+    ENDIF
+    IF (ZCORCD5(JL,IKL) <= 200._JPRB) THEN
+      ZCHKCD5(JL,IKL) = ZCORCD5(JL,IKL)
+    ELSE
+      ZCHKCD5(JL,IKL) = 200._JPRB
+    ENDIF    
+    ZRA215(JL,IKL) = EXP(-ZCHKAE5(JL,IKL) )
+    ZRA225(JL,IKL) = EXP(-ZCHKCD5(JL,IKL) )
     ZSS15(JL,IKL) = PCLD5(JL,IKL)*(_ONE_-ZRA215(JL,IKL)&
      &* ZRA225(JL,IKL))&
      &+ (_ONE_-PCLD5(JL,IKL))*(_ONE_-ZRA215(JL,IKL))
@@ -236,6 +249,24 @@ DO JK = 1 , KLEV
       ZCLEAR5(JL,IKL) = ZCLEAR5(JL,IKLP1)*(_ONE_ - ZSS15(JL,IKL))
       ZCLOUD5(JL,IKL) = _ONE_ - ZCLEAR5(JL,IKL)
       ZC1I5(JL,IKL) = ZCLOUD5(JL,IKL)
+    ELSEIF (NOVLP == 4) THEN
+!* Hogan & Illingworth (2001)
+      IF (ZSS15(JL,IKL) >= ZCLOUD5(JL,IKLP1)) THEN
+        ZNUME5(JL,IKL) = ZSS15(JL,IKL)
+      ELSE
+        ZNUME5(JL,IKL) = ZCLOUD5(JL,IKLP1)
+      ENDIF
+      IF (ZCLOUD5(JL,IKLP1) <= _ONE_-REPSEC) THEN
+        ZDENO5(JL,IKL) = ZCLOUD5(JL,IKLP1)
+      ELSE
+        ZDENO5(JL,IKL) = _ONE_-REPSEC
+      ENDIF
+      ZCLEAR5(JL,IKL)=ZCLEAR5(JL,IKLP1) &
+       & * (ZALPHA1*(_ONE_-ZNUME5(JL,IKL))/(_ONE_-ZDENO5(JL,IKL)) &
+       & + (_ONE_-ZALPHA1)*(_ONE_-ZSS15(JL,IKL)) )
+       
+      ZC1I5(JL,IKL) = _ONE_ - ZCLEAR5(JL,IKL)
+      ZCLOUD5(JL,IKL) = ZSS15(JL,IKL)
     ENDIF
   ENDDO
 ENDDO
@@ -394,7 +425,13 @@ ENDDO
 
 ! 350 CONTINUE
 
-IF (KNU == 1) THEN
+IF (NSW <= 4) THEN
+  INU1=1
+ELSE IF (NSW == 6) THEN
+  INU1=3
+END IF
+
+IF (KNU <= INU1) THEN
   JAJ = 2
   DO JL = KIDIA,KFDIA
     PRJ5(JL,JAJ,KLEV+1) = _ONE_
@@ -443,7 +480,7 @@ ENDIF
 ZC1I(:,:)   = _ZERO_
 ZTR(:,:,:)  = _ZERO_
 
-IF (KNU == 1) THEN
+IF (KNU <= INU1) THEN
 
   JAJ=2
   DO JK=KLEV,1,-1
@@ -830,15 +867,47 @@ DO JK=KLEV,1,-1
     ZCORCD = _ZERO_
     ZFACOA = _ZERO_
     ZFACOC = _ZERO_
+    ZCHKAE = _ZERO_
+    ZCHKCD = _ZERO_
 
-    IF (NOVLP == 3) THEN
+    IF (NOVLP == 4) THEN
+      ZSS1 (JL) = ZSS1 (JL) + ZCLOUD (JL)
+      ZCLOUD (JL) = _ZERO_
+
+      ZCLEAR(JL) = ZCLEAR(JL) - ZC1I (JL,IKL)
+      ZC1I (JL,IKL) = _ZERO_
+
+      ZNUME(JL) = ZNUME(JL) - (ZALPHA1*ZCLEAR5(JL,IKLP1)&
+       &   /(_ONE_-ZDENO5(JL,IKL))) * ZCLEAR (JL)
+      ZDENO(JL) = ZDENO(JL) + (ZALPHA1*ZCLEAR5(JL,IKLP1) &
+       &   * (_ONE_-ZNUME5(JL,IKL))/(_ONE_-ZDENO5(JL,IKL))**2) &
+       &   * ZCLEAR (JL)
+      ZSS1(JL) = ZSS1(JL) - (_ONE_-ZALPHA1) &
+       &   * ZCLEAR5(JL,IKLP1)*ZCLEAR (JL)
+      ZCLEAR(JL) = ZCLEAR (JL) &
+       &   * (ZALPHA1*(_ONE_-ZNUME5(JL,IKL))/(_ONE_-ZDENO5(JL,IKL)) &
+       &   + (_ONE_-ZALPHA1)*(_ONE_-ZSS15(JL,IKL)))
+
+      IF (ZCLOUD5(JL,IKLP1) <= _ONE_-REPSEC) THEN
+        ZCLOUD (JL) = ZCLOUD(JL) + ZDENO(JL)
+      ENDIF
+      ZDENO(JL) = _ZERO_
+
+      IF (ZSS15(JL,IKL) >= ZCLOUD5(JL,IKLP1)) THEN
+        ZSS1 (JL) = ZSS1(JL) + ZNUME(JL)
+      ELSE
+        ZCLOUD (JL) = ZCLOUD(JL) + ZNUME(JL)
+      ENDIF
+      ZNUME(JL) = _ZERO_
+      
+    ELSEIF (NOVLP == 3) THEN
       ZCLOUD(JL) = ZCLOUD(JL) + ZC1I(JL,IKL)
       ZC1I(JL,IKL) = _ZERO_
 
       ZCLEAR(JL) = ZCLEAR(JL) - ZCLOUD(JL)
       ZCLOUD(JL) = _ZERO_
 
-      ZSS1(JL) = ZSS1(JL) - ZCLEAR(JL) *ZCLEAR5(JL,IKL)
+      ZSS1(JL) = ZSS1(JL) - ZCLEAR(JL) *ZCLEAR5(JL,IKLP1)
       ZCLEAR(JL) = ZCLEAR(JL) * (_ONE_-ZSS15(JL,IKL))
 
     ELSEIF (NOVLP == 2) THEN
@@ -887,12 +956,22 @@ DO JK=KLEV,1,-1
     ZR21(JL) = ZR21(JL) - ZSS1(JL) *(_ONE_-PCLD5(JL,IKL))
     ZSS1(JL) = _ZERO_
 
-    ZCORCD = ZCORCD - ZR22(JL) *ZRA225(JL,IKL)
+    ZCHKCD = ZCHKCD - ZR22(JL) *ZRA225(JL,IKL)
     ZR22(JL) = _ZERO_
 
-    ZCORAE = ZCORAE - ZR21(JL) *ZRA215(JL,IKL)
+    ZCHKAE = ZCHKAE - ZR21(JL) *ZRA215(JL,IKL)
     ZR21(JL) = _ZERO_
+    
+    IF (ZCORCD5(JL,IKL) <= 200._JPRB) THEN
+      ZCORCD = ZCORCD + ZCHKCD
+    ENDIF
+    ZCHKCD = _ZERO_
 
+    IF (ZCORAE5(JL,IKL) <= 200._JPRB) THEN 
+      ZCORAE = ZCORAE + ZCHKAE
+    ENDIF
+    ZCHKAE = _ZERO_   
+    
     ZFACOC = ZFACOC + ZCORCD *PTAU5(JL,KNU,IKL)*PSEC5(JL)
     PTAU(JL,KNU,IKL) = PTAU(JL,KNU,IKL) + ZCORCD *ZFACOC5(JL,IKL)*PSEC5(JL)
     PSEC(JL) = PSEC(JL) + ZCORCD *PTAU5(JL,KNU,IKL)*ZFACOC5(JL,IKL)

@@ -5,7 +5,7 @@ SUBROUTINE RTINT2 &
      (KNPF, KCHAN, KPROF, KNCHPF, PRAD, PTB, KSAT, EMS, REFL, &
      TAU, TAUSFC, B, BA, BS, RADOV, RADO, BDT, BDTR, FCLD, RADCL, TBCL,nstype,&
      nlevsf,fracps,xpath,snad2,cnad2,czen,czen2,szen2,surfw,nlevcd,fracpc,&
-     temp,ta,ts,cldf,emis,emis1)
+     temp,ta,ts,cldf,emis,emis1,plandfastem)
 #include "tsmbkind.h" 
 
   ! Description:
@@ -64,7 +64,7 @@ SUBROUTINE RTINT2 &
   REAL_B, INTENT(out)   :: prad(knchpf)         ! Output array of radiances
   REAL_B, INTENT(out)   :: ptb(knchpf)          ! Output array of brightness 
                                               !   temperatures
-  REAL_B, INTENT(out)   :: ems(knchpf)          ! Surface emissivities 
+  REAL_B, INTENT(out)   :: ems(knchpf)          ! Surface sivities 
   REAL_B, INTENT(out)   :: refl(knchpf)         ! Surface reflectivitie 
 
   REAL_B, INTENT(out)   :: b(knchpf,njplev)     ! PLANCK functions for 
@@ -87,6 +87,7 @@ SUBROUTINE RTINT2 &
   REAL_B, INTENT(out)   :: radcl(knchpf)        ! Clear column radiances
   REAL_B, INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
                                               !   temperatures in K
+  REAL_B, INTENT(inout) :: plandfastem(6,jppf)
 
  REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
  REAL_B :: snad2(jppf)  ! Sine nadir angle squared
@@ -161,7 +162,8 @@ SUBROUTINE RTINT2 &
   !* 1.2  Set up surface emissivities.
   !
   CALL emiss(knchpf, kchan, kprof, tausfc, ems, refl, ksat,nstype,&
-  xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1)
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1,plandfastem,&
+  plandfastem)
   !
   !* 1.3  Set up cloud fractional coverage
   ! currently: same for all hirs channels, 0 for mw channels

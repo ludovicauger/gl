@@ -16,7 +16,7 @@ SUBROUTINE LARCINA( &
           &,PLON,PLAT,PO,PQ &
           &,PUF0,PVF0,PWF0 &
           &,KL0,KLH0,PDLO &
-          &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+          &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
           &,PVDERW,PHVW &
           ! --- INPUT-TEST ----------------------------------------------------
           &,CDLOCK)
@@ -155,6 +155,7 @@ SUBROUTINE LARCINA( &
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          PVINTWS - Vertical spline interpolation weights.
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -287,6 +288,7 @@ SUBROUTINE LARCINA( &
 
 #include "tsmbkind.h"
 
+USE YOMCVER  , ONLY : LVSPLIP
 
 IMPLICIT NONE
 
@@ -368,6 +370,7 @@ REAL_B,INTENT(INOUT)    :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER_M,INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT)    :: PDVER(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT)    :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(INOUT)    :: PVINTWS(KPROMA,KFLEV,1:4)
 REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI)
 REAL_B,INTENT(OUT)      :: PHVW(KPROMA,KFLEV,4*KHVI)
 
@@ -406,6 +409,7 @@ IF (KTIP == 1) THEN
 ELSEIF (KTIP == 2) THEN
 ! * origin point interpolations.
   IWIS=103+KHVI
+  IF (LVSPLIP) IWIS=105
 ELSEIF (KTIP == 3) THEN
   IWIS=103
 ENDIF
@@ -458,7 +462,7 @@ ELSE
    &,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV &
    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
-   &,KLEV,PDVER,PVINTW,PVDERW,PHVW)
+   &,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW)
 
 ENDIF
 

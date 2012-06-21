@@ -38,7 +38,7 @@ USE YOMCOCTP , ONLY : NSATEM   ,MNOCTP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME
 USE YOMCT0   , ONLY : LSCREEN  ,LOBSC1   ,NCONF   ,LGUESS
-USE YOMVAR   , ONLY : NSIM4D
+USE YOMVAR   , ONLY : NSIM4D   ,NUPTRA
 
 IMPLICIT NONE
 
@@ -59,11 +59,12 @@ ENDIF
 ZRMS_BGERR=_ZERO_
 
 WRITE(NULOUT,*)
-WRITE(NULOUT,'(A,A,A,I4.4,A,I5,A,I5)') &
+WRITE(NULOUT,'(A,A,A,I4.4,3(A,I5))') &
   &' Diagnostic JO-table (JOT) ',CLJOB,' T',NSMAX,&
-  &' NCONF= ',NCONF,' NSIM4D= ',NSIM4D
+  &' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA
 WRITE(NULOUT,*) &
-&' ==========================================================================='
+&' ====================================================================='&
+&,'===================='
 
 ZJOTOT=_ZERO_
 IJOTOT=0

@@ -1,4 +1,11 @@
 %{ 
+
+/* Important:
+   If compiling with flex, please do compile with lex-compatibility option
+   "-l" in order to get effect of %array instead of %pointer i.e. 
+   extern char yytext[] instead of extern char *yytext !! ;-(
+ */
+
 #include "defs.h" 
 
 #if defined(YYLMAX)
@@ -18,6 +25,7 @@ extern int ODB_lineno;
 
 %p 10000
 %a 5000
+%n 4000
 
 %s LEX_NORMAL
 %s LEX_INCLUDE
@@ -134,7 +142,7 @@ LEX_open_include(const char *filename)
 #ifdef FLEX_SCANNER
   /* Specific to flex scanner */
   yy_switch_to_buffer(yy_create_buffer(yyin, YY_BUF_SIZE));
-  BEGIN(INITIAL);
+  BEGIN(*p_state);
 #endif
 
   return fp;
@@ -299,6 +307,18 @@ Include ([#][ \t]*include)|(INCLUDE)
 	ZSRC;
 	return ODB_SET; }
 
+READONLY	{ ZSRC; return ODB_READONLY; }
+
+UPDATED		{ ZSRC; return ODB_UPDATED; }
+
+<LEX_NORMAL>RESET	{ ZSRC; return ODB_RESET; }
+
+<LEX_NORMAL>ALIGN	{ ZSRC; return ODB_ALIGN; }
+
+<LEX_NORMAL>ONELOOPER	{ ZSRC; return ODB_ONELOOPER; }
+
+<LEX_NORMAL>SHAREDLINK { ZSRC; return ODB_SHAREDLINK; }
+
 <LEX_NORMAL>CREATE[ \t\n]*TYPE |
 <LEX_NORMAL>TYPEDEF | 
 <LEX_NORMAL>TYPE { 
@@ -374,9 +394,6 @@ Include ([#][ \t]*include)|(INCLUDE)
 <LEX_VIEW>"!"[ \t\n]*IN	{ ZSRC; return ODB_NOTIN; }
 
 <LEX_VIEW>IN		{ ZSRC; return ODB_IN; }
-
-<LEX_VIEW>ALIGN	|
-<LEX_VIEW>SYNC		{ ZSRC; return ODB_ALIGN; }
 
 <LEX_VIEW>"!" |
 <LEX_VIEW>NOT	{ ZSRC; return ODB_NOT; }

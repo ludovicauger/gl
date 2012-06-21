@@ -18,10 +18,10 @@
   ---*/
 
 #ifndef VAR_HASHSIZE
-#define VAR_HASHSIZE 200
+#define VAR_HASHSIZE 223U
 #endif
 
-PRIVATE uint hashsize = 0;
+XPRIVATE uint VAR_hashsize = 0;
 
 typedef struct _VAR_Hash_Table {
   char *dbname;
@@ -31,10 +31,10 @@ typedef struct _VAR_Hash_Table {
   struct _VAR_Hash_Table *collision;
 } VAR_Hash_Table;
 
-PRIVATE VAR_Hash_Table **hashtable = NULL;
+XPRIVATE VAR_Hash_Table **VAR_hashtable = NULL;
 
-PRIVATE uint hashmin = INT_MAX;
-PRIVATE uint hashmax = 0;
+XPRIVATE uint VAR_hashmin = INT_MAX;
+XPRIVATE uint VAR_hashmax = 0;
 
 PRIVATE uint
 Hash(const char *s1, const char *s2, const char *s3)
@@ -51,7 +51,7 @@ Hash(const char *s1, const char *s2, const char *s3)
       hashval = (*s3) + 31U * hashval;
     }
   }
-  hashval = hashval % hashsize;
+  hashval = hashval % VAR_hashsize;
   return hashval;
 }
 
@@ -59,15 +59,15 @@ Hash(const char *s1, const char *s2, const char *s3)
 PRIVATE void
 HashInit()
 {
-  if (!hashtable) {
+  if (!VAR_hashtable) {
     char *p = getenv("ODB_VAR_HASHSIZE");
     if (p) {
-      hashsize = atoi(p);
-      if (hashsize <= 0) hashsize = VAR_HASHSIZE;
+      VAR_hashsize = atoi(p);
+      if (VAR_hashsize <= 0) VAR_hashsize = VAR_HASHSIZE;
     }
     else
-      hashsize = VAR_HASHSIZE;
-    CALLOC(hashtable, hashsize);
+      VAR_hashsize = VAR_HASHSIZE;
+    CALLOC(VAR_hashtable, VAR_hashsize);
   }
 }
 
@@ -98,17 +98,17 @@ ODB_add_var(const char *dbname,
 
   if (!dbname || !symbol) return;
 
-  if (!hashtable) HashInit();
+  if (!VAR_hashtable) HashInit();
 
   index = Hash(dbname,symbol,viewname);
-  hashmin = MIN(hashmin, index);
-  hashmax = MAX(hashmax, index);
+  VAR_hashmin = MIN(VAR_hashmin, index);
+  VAR_hashmax = MAX(VAR_hashmax, index);
 
-  p = hashtable[index];
+  p = VAR_hashtable[index];
 
   if (!p) {
     p = NewEntry();
-    hashtable[index] = p;
+    VAR_hashtable[index] = p;
   }
   
   found = 0;
@@ -193,13 +193,13 @@ ODB_alter_var(const char   *dbname,
 
   if (!dbname || !symbol) goto finish;
 
-  if (!hashtable) HashInit();
+  if (!VAR_hashtable) HashInit();
 
   index = Hash(dbname,symbol,viewname);
-  hashmin = MIN(hashmin, index);
-  hashmax = MAX(hashmax, index);
+  VAR_hashmin = MIN(VAR_hashmin, index);
+  VAR_hashmax = MAX(VAR_hashmax, index);
 
-  p = hashtable[index];
+  p = VAR_hashtable[index];
 
   if (!p) {
     /*
@@ -277,13 +277,13 @@ ODB_getaddr_var(const char   *dbname,
 
   if (!dbname || !symbol) goto finish;
 
-  if (!hashtable) HashInit();
+  if (!VAR_hashtable) HashInit();
 
   index = Hash(dbname,symbol,viewname);
-  hashmin = MIN(hashmin, index);
-  hashmax = MAX(hashmax, index);
+  VAR_hashmin = MIN(VAR_hashmin, index);
+  VAR_hashmax = MAX(VAR_hashmax, index);
 
-  p = hashtable[index];
+  p = VAR_hashtable[index];
 
   while (p && p->symbol) {
     if (p->addr &&
@@ -344,10 +344,10 @@ ODB_del_vars(const char *dbname,
 {
   if (!dbname) return;
 
-  if (hashtable) {
+  if (VAR_hashtable) {
     int j;
-    for (j=hashmin; j<=hashmax; j++) {
-      VAR_Hash_Table *p = hashtable[j];
+    for (j=VAR_hashmin; j<=VAR_hashmax; j++) {
+      VAR_Hash_Table *p = VAR_hashtable[j];
       while (p) {
 	if (p->addr &&
 	    strequ(p->dbname, dbname) &&
@@ -359,8 +359,8 @@ ODB_del_vars(const char *dbname,
 	}
 	p = p->collision;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
-  } /* if (hashtable) */
+    } /* for (j=VAR_hashmin; j<=VAR_hashmax; j++) */
+  } /* if (VAR_hashtable) */
 }
 
 /*--- Print variables (debug) ---*/
@@ -393,11 +393,11 @@ codb_print_vars_(const int *enforce,
   if (msg_len > 0) fprintf(stderr,"codb_print_vars_: %s\n",p_msg);
   fprintf(stderr,
 	  "codb_print_vars_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at 0x%x\n",
-	  hashsize, hashmin, hashmax, hashtable);
+	  VAR_hashsize, VAR_hashmin, VAR_hashmax, VAR_hashtable);
 
-  if (hashtable) {
-    for (j=hashmin; j<=hashmax; j++) {
-      VAR_Hash_Table *p = hashtable[j];
+  if (VAR_hashtable) {
+    for (j=VAR_hashmin; j<=VAR_hashmax; j++) {
+      VAR_Hash_Table *p = VAR_hashtable[j];
       int k=1;
       if (p) entries++;
       while (p) {
@@ -413,8 +413,8 @@ codb_print_vars_(const int *enforce,
 	k++;
 	hits++;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
-  } /* if (hashtable) */
+    } /* for (j=VAR_hashmin; j<=VAR_hashmax; j++) */
+  } /* if (VAR_hashtable) */
 
   fprintf(stderr,"codb_print_vars_: Total %d hits in %d hash-entries\n",hits,entries);
 
@@ -431,10 +431,10 @@ ODB_get_vars(const char *dbname,
 {
   int count = 0;
 
-  if (hashtable) {
+  if (VAR_hashtable) {
     int j;
-    for (j=hashmin; j<=hashmax; j++) {
-      VAR_Hash_Table *p = hashtable[j];
+    for (j=VAR_hashmin; j<=VAR_hashmax; j++) {
+      VAR_Hash_Table *p = VAR_hashtable[j];
       while (p) {
 	if (p->symbol && p->addr &&
 	    (!dbname || (dbname && p->dbname && strequ(dbname,p->dbname))) &&
@@ -451,8 +451,8 @@ ODB_get_vars(const char *dbname,
 	}
 	p = p->collision;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
-  } /* if (hashtable) */
+    } /* for (j=VAR_hashmin; j<=VAR_hashmax; j++) */
+  } /* if (VAR_hashtable) */
 
   return count;
 }

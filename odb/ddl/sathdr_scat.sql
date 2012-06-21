@@ -1,0 +1,19 @@
+//
+//-- ODB/SQL file 'sathdr_scat.sql'
+//
+//   Last updated:  24-May-2000
+//
+
+SET $tslot = -1;
+
+CREATE VIEW sathdr_scat AS
+  SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
+         satid,                   // r/o
+         track,                   // r/o
+         cellno,                  // r/o
+         prodflag,                // r/o
+         uwi_esa[1:2],            // r/o
+  FROM   index, hdr, sat, scatt
+  WHERE	 obstype = $scatt
+    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+;

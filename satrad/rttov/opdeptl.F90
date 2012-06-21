@@ -64,9 +64,7 @@ SUBROUTINE OPDEPTL &
 
   USE TAUCFN , ONLY : &
   ! Imported Array Variables with intent (in):
-  cfm ,&        ! Mixed gas coeffs
-  cfw ,&        ! Water vapour coeffs 
-  cfo           ! Ozone coeffs
+  cf
 
   USE EMISMW , ONLY : &
   ! Imported Array Variables with intent (in):
@@ -179,16 +177,16 @@ SUBROUTINE OPDEPTL &
         ! All channels: use predictors from EYRE 1991 
         ! All terms have the XXMs as the linearized variables
         zopdp(jl,j)=                             &
-             cfm(jl,ich,ksat,1)*xxm(jl,ipf,1)+   &
-             cfm(jl,ich,ksat,2)*xxm(jl,ipf,2)+   &
-             cfm(jl,ich,ksat,3)*xxm(jl,ipf,3)+   &
-             cfm(jl,ich,ksat,4)*xxm(jl,ipf,4)+   &
-             cfm(jl,ich,ksat,5)*xxm(jl,ipf,5)+   &
-             cfm(jl,ich,ksat,6)*xxm(jl,ipf,6)+   &
-             cfm(jl,ich,ksat,7)*xxm(jl,ipf,7)+   &
-             cfm(jl,ich,ksat,8)*xxm(jl,ipf,8)+   &
-             cfm(jl,ich,ksat,9)*xxm(jl,ipf,9)+   &
-             cfm(jl,ich,ksat,10)*xxm(jl,ipf,10)
+             cf(ksat)%m(jl,ich,1)*xxm(jl,ipf,1)+   &
+             cf(ksat)%m(jl,ich,2)*xxm(jl,ipf,2)+   &
+             cf(ksat)%m(jl,ich,3)*xxm(jl,ipf,3)+   &
+             cf(ksat)%m(jl,ich,4)*xxm(jl,ipf,4)+   &
+             cf(ksat)%m(jl,ich,5)*xxm(jl,ipf,5)+   &
+             cf(ksat)%m(jl,ich,6)*xxm(jl,ipf,6)+   &
+             cf(ksat)%m(jl,ich,7)*xxm(jl,ipf,7)+   &
+             cf(ksat)%m(jl,ich,8)*xxm(jl,ipf,8)+   &
+             cf(ksat)%m(jl,ich,9)*xxm(jl,ipf,9)+   &
+             cf(ksat)%m(jl,ich,10)*xxm(jl,ipf,10)
      ENDDO
      !
      !*         1.2  Water vapour
@@ -199,21 +197,21 @@ SUBROUTINE OPDEPTL &
         ! For terms with SQQ as the linearized variable
         DO jl = 1, njplev
            zopdp(jl,j)=zopdp(jl,j)+                   &
-                 cfw(jl,ich,ksat,1)*xxw(jl,ipf,1)+  &
-                 cfw(jl,ich,ksat,2)*xxw(jl,ipf,2)+  &
-                 cfw(jl,ich,ksat,3)*xxw(jl,ipf,3)+  &
-                 cfw(jl,ich,ksat,4)*xxw(jl,ipf,4)+  &
-                 cfw(jl,ich,ksat,5)*xxw(jl,ipf,5)+  &
-                 cfw(jl,ich,ksat,6)*xxw(jl,ipf,6)+  &
-                 cfw(jl,ich,ksat,7)*xxw(jl,ipf,7)+  &
-                 cfw(jl,ich,ksat,8)*xxw(jl,ipf,8)+  &
-                 cfw(jl,ich,ksat,9)*xxw(jl,ipf,9)+  &
-                 cfw(jl,ich,ksat,10)*xxw(jl,ipf,10)+  &
-                 cfw(jl,ich,ksat,11)*xxw(jl,ipf,11)+  &
-                 cfw(jl,ich,ksat,12)*xxw(jl,ipf,12)+  &
-                 cfw(jl,ich,ksat,13)*xxw(jl,ipf,13)+  &
-                 cfw(jl,ich,ksat,14)*xxw(jl,ipf,14)+  &
-                 cfw(jl,ich,ksat,15)*xxw(jl,ipf,15)  
+                 cf(ksat)%w(jl,ich,1)*xxw(jl,ipf,1)+  &
+                 cf(ksat)%w(jl,ich,2)*xxw(jl,ipf,2)+  &
+                 cf(ksat)%w(jl,ich,3)*xxw(jl,ipf,3)+  &
+                 cf(ksat)%w(jl,ich,4)*xxw(jl,ipf,4)+  &
+                 cf(ksat)%w(jl,ich,5)*xxw(jl,ipf,5)+  &
+                 cf(ksat)%w(jl,ich,6)*xxw(jl,ipf,6)+  &
+                 cf(ksat)%w(jl,ich,7)*xxw(jl,ipf,7)+  &
+                 cf(ksat)%w(jl,ich,8)*xxw(jl,ipf,8)+  &
+                 cf(ksat)%w(jl,ich,9)*xxw(jl,ipf,9)+  &
+                 cf(ksat)%w(jl,ich,10)*xxw(jl,ipf,10)+  &
+                 cf(ksat)%w(jl,ich,11)*xxw(jl,ipf,11)+  &
+                 cf(ksat)%w(jl,ich,12)*xxw(jl,ipf,12)+  &
+                 cf(ksat)%w(jl,ich,13)*xxw(jl,ipf,13)+  &
+                 cf(ksat)%w(jl,ich,14)*xxw(jl,ipf,14)+  &
+                 cf(ksat)%w(jl,ich,15)*xxw(jl,ipf,15)  
 
 
            !
@@ -223,21 +221,21 @@ SUBROUTINE OPDEPTL &
         ! For terms with SQQA as the linearized variable
         DO jl = 1, njplev
            zopdp(jl,j)=zopdp(jl,j)+                     &
-                 cfw(jl,ich,ksat,1)*xxw(jl,ipf,1)+  &
-                 cfw(jl,ich,ksat,2)*xxw(jl,ipf,2)+  &
-                 cfw(jl,ich,ksat,3)*xxw(jl,ipf,3)+  &
-                 cfw(jl,ich,ksat,4)*xxw(jl,ipf,4)+  &
-                 cfw(jl,ich,ksat,5)*xxw(jl,ipf,5)+  &
-                 cfw(jl,ich,ksat,6)*xxw(jl,ipf,6)+  &
-                 cfw(jl,ich,ksat,7)*xxw(jl,ipf,7)+  &
-                 cfw(jl,ich,ksat,8)*xxw(jl,ipf,8)+  &
-                 cfw(jl,ich,ksat,9)*xxw(jl,ipf,9)+  &
-                 cfw(jl,ich,ksat,10)*xxw(jl,ipf,10)+  &
-                 cfw(jl,ich,ksat,11)*xxw(jl,ipf,11)+  &
-                 cfw(jl,ich,ksat,12)*xxw(jl,ipf,12)+  &
-                 cfw(jl,ich,ksat,13)*xxw(jl,ipf,13)+  &
-                 cfw(jl,ich,ksat,14)*xxw(jl,ipf,14)+  &
-                 cfw(jl,ich,ksat,15)*xxw(jl,ipf,15)
+                 cf(ksat)%w(jl,ich,1)*xxw(jl,ipf,1)+  &
+                 cf(ksat)%w(jl,ich,2)*xxw(jl,ipf,2)+  &
+                 cf(ksat)%w(jl,ich,3)*xxw(jl,ipf,3)+  &
+                 cf(ksat)%w(jl,ich,4)*xxw(jl,ipf,4)+  &
+                 cf(ksat)%w(jl,ich,5)*xxw(jl,ipf,5)+  &
+                 cf(ksat)%w(jl,ich,6)*xxw(jl,ipf,6)+  &
+                 cf(ksat)%w(jl,ich,7)*xxw(jl,ipf,7)+  &
+                 cf(ksat)%w(jl,ich,8)*xxw(jl,ipf,8)+  &
+                 cf(ksat)%w(jl,ich,9)*xxw(jl,ipf,9)+  &
+                 cf(ksat)%w(jl,ich,10)*xxw(jl,ipf,10)+  &
+                 cf(ksat)%w(jl,ich,11)*xxw(jl,ipf,11)+  &
+                 cf(ksat)%w(jl,ich,12)*xxw(jl,ipf,12)+  &
+                 cf(ksat)%w(jl,ich,13)*xxw(jl,ipf,13)+  &
+                 cf(ksat)%w(jl,ich,14)*xxw(jl,ipf,14)+  &
+                 cf(ksat)%w(jl,ich,15)*xxw(jl,ipf,15)
 
         ENDDO
      ELSE
@@ -245,21 +243,21 @@ SUBROUTINE OPDEPTL &
         ! For terms with SQQ as the linearized variable
         DO jl = 1, njplev
                 zopdp(jl,j)=zopdp(jl,j)+                     &
-                 cfw(jl,ich,ksat,1)*xxw(jl,ipf,1)+  &
-                 cfw(jl,ich,ksat,2)*xxw(jl,ipf,2)+  &
-                 cfw(jl,ich,ksat,3)*xxw(jl,ipf,3)+  &
-                 cfw(jl,ich,ksat,4)*xxw(jl,ipf,4)+  &
-                 cfw(jl,ich,ksat,5)*xxw(jl,ipf,5)+  &
-                 cfw(jl,ich,ksat,6)*xxw(jl,ipf,6)+  &
-                 cfw(jl,ich,ksat,7)*xxw(jl,ipf,7)+  &
-                 cfw(jl,ich,ksat,8)*xxw(jl,ipf,8)+  &
-                 cfw(jl,ich,ksat,9)*xxw(jl,ipf,9)+  &
-                 cfw(jl,ich,ksat,10)*xxw(jl,ipf,10)+  &
-                 cfw(jl,ich,ksat,11)*xxw(jl,ipf,11)+  &
-                 cfw(jl,ich,ksat,12)*xxw(jl,ipf,12)+  &
-                 cfw(jl,ich,ksat,13)*xxw(jl,ipf,13)+  &
-                 cfw(jl,ich,ksat,14)*xxw(jl,ipf,14)+  &
-                 cfw(jl,ich,ksat,15)*xxw(jl,ipf,15)
+                 cf(ksat)%w(jl,ich,1)*xxw(jl,ipf,1)+  &
+                 cf(ksat)%w(jl,ich,2)*xxw(jl,ipf,2)+  &
+                 cf(ksat)%w(jl,ich,3)*xxw(jl,ipf,3)+  &
+                 cf(ksat)%w(jl,ich,4)*xxw(jl,ipf,4)+  &
+                 cf(ksat)%w(jl,ich,5)*xxw(jl,ipf,5)+  &
+                 cf(ksat)%w(jl,ich,6)*xxw(jl,ipf,6)+  &
+                 cf(ksat)%w(jl,ich,7)*xxw(jl,ipf,7)+  &
+                 cf(ksat)%w(jl,ich,8)*xxw(jl,ipf,8)+  &
+                 cf(ksat)%w(jl,ich,9)*xxw(jl,ipf,9)+  &
+                 cf(ksat)%w(jl,ich,10)*xxw(jl,ipf,10)+  &
+                 cf(ksat)%w(jl,ich,11)*xxw(jl,ipf,11)+  &
+                 cf(ksat)%w(jl,ich,12)*xxw(jl,ipf,12)+  &
+                 cf(ksat)%w(jl,ich,13)*xxw(jl,ipf,13)+  &
+                 cf(ksat)%w(jl,ich,14)*xxw(jl,ipf,14)+  &
+                 cf(ksat)%w(jl,ich,15)*xxw(jl,ipf,15)
         ENDDO
      ENDIF
      !*         1.3  Ozone  (only for IR channels)
@@ -269,17 +267,17 @@ SUBROUTINE OPDEPTL &
         ! For terms with SQQO as the linearized variable
         DO jl = 1, njplev
            zopdp(jl,j)=zopdp(jl,j)+ &
-                 cfo(jl,ich,ksat,1)*xxo(jl,ipf,1)+   &
-                 cfo(jl,ich,ksat,2)*xxo(jl,ipf,2)+   &
-                 cfo(jl,ich,ksat,3)*xxo(jl,ipf,3)+   &
-                 cfo(jl,ich,ksat,4)*xxo(jl,ipf,4)+   &
-                 cfo(jl,ich,ksat,5)*xxo(jl,ipf,5)+   &
-                 cfo(jl,ich,ksat,6)*xxo(jl,ipf,6)+   &
-                 cfo(jl,ich,ksat,7)*xxo(jl,ipf,7)+   &
-                 cfo(jl,ich,ksat,8)*xxo(jl,ipf,8)+   &
-                 cfo(jl,ich,ksat,9)*xxo(jl,ipf,9)+   &
-                 cfo(jl,ich,ksat,10)*xxo(jl,ipf,10)+   &
-                 cfo(jl,ich,ksat,11)*xxo(jl,ipf,11)
+                 cf(ksat)%o(jl,ich,1)*xxo(jl,ipf,1)+   &
+                 cf(ksat)%o(jl,ich,2)*xxo(jl,ipf,2)+   &
+                 cf(ksat)%o(jl,ich,3)*xxo(jl,ipf,3)+   &
+                 cf(ksat)%o(jl,ich,4)*xxo(jl,ipf,4)+   &
+                 cf(ksat)%o(jl,ich,5)*xxo(jl,ipf,5)+   &
+                 cf(ksat)%o(jl,ich,6)*xxo(jl,ipf,6)+   &
+                 cf(ksat)%o(jl,ich,7)*xxo(jl,ipf,7)+   &
+                 cf(ksat)%o(jl,ich,8)*xxo(jl,ipf,8)+   &
+                 cf(ksat)%o(jl,ich,9)*xxo(jl,ipf,9)+   &
+                 cf(ksat)%o(jl,ich,10)*xxo(jl,ipf,10)+   &
+                 cf(ksat)%o(jl,ich,11)*xxo(jl,ipf,11)
 
         ENDDO
      ENDIF

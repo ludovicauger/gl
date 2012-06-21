@@ -5,6 +5,8 @@ SUBROUTINE putdb(cdretr, kversion, kret, &
 
 USE yomdb
 USE odbshared, only : db_trace
+USE odbmp, only : ODBMP_myproc
+USE context, only : mctx_debug_proc
 
 implicit none
 
@@ -15,6 +17,7 @@ INTEGER_M         , intent(in) :: kinfolen, kpinfolen
 INTEGER_M      , intent(inout) :: kinfo(kinfolen)
 REAL_B         , intent(inout) :: pinfo(kpinfolen)
 
+character(len=80) clinfo
 INTEGER_M :: ihandle
 INTEGER_M :: infotrace(10)
 INTEGER_M :: rc, idctx
@@ -22,11 +25,18 @@ INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 
-!$ CALL OML_SET_LOCK()
+!$OMP CRITICAL
 
 ihandle = getactivedb()
 
-if (CACTIVERETR == ' ') then
+if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
+  write(0,'(i4,a,i2,a,i5,a,i12)') &
+      ODBMP_myproc, &
+      '> PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+      ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret
+endif
+
+if (.not.LACTIVERETR) then
   kret = 0
   goto 9999
 endif
@@ -35,19 +45,14 @@ if (db_trace) then
   infotrace(:) = 0
   infotrace(1) = kversion
   infotrace(2) = kret
-  CALL codb_trace(ihandle,1,'PUTDB('//trim(cdretr)//')',&
-                  infotrace, 2)
+  clinfo = 'PUTDB('//trim(cdretr)//')'
+  CALL codb_trace(ihandle,1,clinfo,infotrace,2)
 endif
 
 if (CACTIVERETR /= cdretr) then
-  if (CACTIVERETR == ' ') then
-    CALL abortdb('PUTDB', &
-        'No active retrieval for "'//trim(cdretr)//'"',-1)
-  else
-    CALL abortdb('PUTDB', &
-         'Wrong retrieval "'//trim(cdretr)//'". Active one is "'//&
-         trim(CACTIVERETR)//'"',-2)
-  endif
+  CALL abortdb('PUTDB', &
+       'Wrong retrieval "'//trim(cdretr)//'". Expecting "'//&
+       trim(CACTIVERETR)//'"',-1)
 endif
 
 !-- Get context id for the current (database,retrieval,version)-triplet
@@ -55,25 +60,37 @@ CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, rc)
 
 if (rc < 0) then
   CALL abortdb('PUTDB', &
-               'Unable to obtain context id for "'//trim(cdretr)//'"',&
+               'Unable to obtain context id for '// &
+               'retrieval="'//trim(cdretr)//'",'// &
+               'database="'//trim(COPENDB(NACTIVEDB))//'"', &
                kversion)
 endif
 
 CALL ctxputdb(ihandle, idctx, kret)
 
 CACTIVERETR = ' '
+LACTIVERETR = .FALSE.
 
 if (db_trace) then
   infotrace(:) = 0
   infotrace(1) = kversion
   infotrace(2) = kret
   infotrace(3) = idctx
-  CALL codb_trace(ihandle,0,'PUTDB('//trim(cdretr)//')',&
-                  infotrace, 3)
+  clinfo = 'PUTDB('//trim(cdretr)//')'
+  CALL codb_trace(ihandle,0,clinfo,infotrace,3)
 endif
+
+CALL unsetpoolmaskdb(ihandle, idctx)
 
  9999 continue
 
-!$ CALL OML_UNSET_LOCK()
+if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
+  write(0,'(i4,a,i2,a,i5,a,i8)') &
+      ODBMP_myproc, &
+      '< PUTDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+      ', db='//trim(COPENDB(NACTIVEDB))//')::retcode=',kret
+endif
+
+!$OMP END CRITICAL
 
 END SUBROUTINE putdb

@@ -2,16 +2,10 @@ MODULE TRAJ_CONST
 
 #include "tsmbkind.h"
 
-USE TRAJ_UTILITY
-
 ! As everybody knows, the trajectory should not contain any constants...
 
 IMPLICIT NONE
-
 SAVE
-
-INTEGER_M,ALLOCATABLE :: MTRAJCST(:)
-REAL(KIND=MKINDTRAJ), ALLOCATABLE :: GP_TRAJ_CST(:,:,:)
 
 !*    Grid point array for one timelevel physics fields
 
@@ -33,8 +27,6 @@ REAL(KIND=MKINDTRAJ), ALLOCATABLE :: GP_TRAJ_CST(:,:,:)
 !     REAL VVSAB5  (NPROMA)
 !     REAL VVHV5   (NPROMA)
 !     REAL VVZ0H5  (NPROMA)
-
-! -   Splitting of the array
 
 INTEGER_M :: MVFZ0F5
 INTEGER_M :: MVFALBF5

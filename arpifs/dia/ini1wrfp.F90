@@ -3,22 +3,22 @@ SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 
 #include "tsmbkind.h"
 
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT
+USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPD   , ONLY : NFPSIZEG ,NFPSIZEL
-USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-USE YOMFP4L  , ONLY : NDOMFPL  ,NINDFPL  ,NDYNFPL  ,NAUXFPL,NSPAFPL  ,NSPDFPL
+USE YOMFPDIM , ONLY : NFPFBUF
+USE YOMFP4L  , ONLY : NDOMFPL  ,NINDFPL  ,NDYNFPL  ,NFPSPBG
 USE PTRFP4   , ONLY : NDOMFPP  ,NINDFPP
 USE YOMDIM   , ONLY : NSEFRE
 
 #ifdef DOC
 
-!**** *INI1WRFP*  - PREPARE TO WRITE OUT THE HORIZONTALLY POST-PROCESSED 
-!                   FIELDS TO ARPEGE/ALADIN FILES
+!**** *INI1WRFP*  - PREPARE TO READ/WRITE ARPEGE/ALADIN FILES IN THE TARGET GEOMETRY
 
 !     PURPOSE.
 !     --------
 !           To compute variables which do not depend of the fields themselves, 
-!           prior to writing out to post-processed files
+!           prior to writing out to post-processed files or to read 
+!           target-formatted climatology files
 
 !**   INTERFACE.
 !     ----------
@@ -63,6 +63,7 @@ USE YOMDIM   , ONLY : NSEFRE
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-12-17 from wrhfpsm/dm & wrsfpsm/dm
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,13 +84,8 @@ INTEGER_M :: JD, JFLD
 
 !     ------------------------------------------------------------------
 
-!*       1. COMPUTE KIND OF POST-PROCESSING
-!           -------------------------------
-
-LDYN=.NOT.(CDCONF == 'I')
-
-!*       2. COMPUTE GLOBAL SIZE RESERVED FOR EACH SUBDOMAIN
-!           -----------------------------------------------
+!*       1. COMPUTE GLOBAL SIZE RESERVED FOR EACH SUBDOMAIN AND POINTERS
+!           ------------------------------------------------------------
 
 IF (LDCOSP) THEN
   KSIZEG(:)=NSEFRE
@@ -100,55 +96,37 @@ ELSE
     KSIZPK(JD)=NFPSIZEG(JD)+NFPSIZEL(JD)+2 ! See FACOND for justification
   ENDDO
 ENDIF
-
-!*       3. COMPUTE START POINTER FOR EACH SUBDOMAIN
-!           ----------------------------------------
-
 KPTR(1)=1
 DO JD=2,NFPDOM
   KPTR(JD)=KPTR(JD-1)+KSIZEG(JD-1)
 ENDDO
 
-!*       4. COMPUTE NUMBER OF FIELDS IN BUFFER
-!           ----------------------------------
+!*       2. COMPUTE NUMBER OF FIELDS IN BUFFER AND OUTPUT FILES
+!           ---------------------------------------------------
 
 IF (CDCONF /= '0') THEN
-  IF (LDYN) THEN
-    IF (LDCOSP) THEN
-      KFIELDS=NSPAFPL+NSPDFPL
-    ELSE
-      IF (CFPFMT == 'MODEL') THEN
-        KFIELDS=NAUXFPL
-      ELSE
-        KFIELDS=NDYNFPL
-      ENDIF
-    ENDIF
-  ELSE
-    KFIELDS=NPHYFPB+NCFUFPB+NXFUFPB
-  ENDIF
-ENDIF
-
-!*       5. COMPUTE NUMBER OF FIELDS TO BE WRITTEN OUT ON EACH FILE
-!           -------------------------------------------------------
-
-IF (CDCONF /= '0') THEN
-  IF (CFPFMT == 'MODEL'.OR.LDCOSP) THEN
-!         Write out all fields
-    KREC(:)=KFIELDS
-  ELSE
-!         Count the selected domains for each fields
+  IF (CDCONF == 'I') THEN
+    KFIELDS=NFPFBUF
     KREC(:)=0
     DO JFLD=1, KFIELDS
-      IF (LDYN) THEN
-        DO JD=1,NDOMFPL(JFLD)
-          KREC(NINDFPL(JD,JFLD))=KREC(NINDFPL(JD,JFLD))+1
-        ENDDO
-      ELSE
-        DO JD=1,NDOMFPP(JFLD)
-          KREC(NINDFPP(JD,JFLD))=KREC(NINDFPP(JD,JFLD))+1
-        ENDDO
-      ENDIF
+      DO JD=1,NDOMFPP(JFLD)
+        KREC(NINDFPP(JD,JFLD))=KREC(NINDFPP(JD,JFLD))+1
+      ENDDO
     ENDDO
+    LDYN=.FALSE.
+  ELSEIF (LDCOSP) THEN
+    KFIELDS=NFPSPBG
+    KREC(:)=KFIELDS
+    LDYN=.TRUE.
+  ELSE
+    KFIELDS=NDYNFPL
+    KREC(:)=0
+    DO JFLD=1, KFIELDS
+      DO JD=1,NDOMFPL(JFLD)
+        KREC(NINDFPL(JD,JFLD))=KREC(NINDFPL(JD,JFLD))+1
+      ENDDO
+    ENDDO
+    LDYN=.TRUE.
   ENDIF
 ENDIF
 

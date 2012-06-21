@@ -126,13 +126,21 @@ DO LAY = 1, KLEV
   DO IPR = 1, JPGPT
     ODEPTH = SECANG * TAU(IPR,LAY)
     OD(IPR,LAY) = ODEPTH
-!-- revised code to get the pre-computed transmission            
-    TF = ODEPTH/(BPADE+ODEPTH)
+    ODEPTH=MAX(0.D0,ODEPTH)
+
+!-- revised code to get the pre-computed transmission
 !          IF (ODEPTH.LE.0.) PRINT*, 'ODEPTH = ',ODEPTH
-    IF (ODEPTH <= _ZERO_) TF = _ZERO_
+!!  IF (ODEPTH <= _ZERO_)THEN
+!!    ATR1(IPR,LAY) = _ONE_ - TRANS(0)
+!!    TF1(IPR,LAY) = _ZERO_
+!!  ELSE
+
+    TF = ODEPTH/(BPADE+ODEPTH)
     ITR=INT(5.E+03_JPRB*TF+_HALF_)
     ATR1(IPR,LAY) = _ONE_ - TRANS(ITR)
     TF1(IPR,LAY) = TF
+
+!!  ENDIF
   ENDDO
 ENDDO
 

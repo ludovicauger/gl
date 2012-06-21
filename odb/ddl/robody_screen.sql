@@ -1,14 +1,16 @@
 //
 //-- ODB/SQL file 'robody_screen.sql'
 //
-//   Last updated:  13-Apr-2000
+//   Last updated:  17-May-2001
 //
+
+UPDATED; // the default: all updated (except those with  READONLY or  READONLY)
 
 SET $kset = 0;
 
 CREATE VIEW robody_screen AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
-         entryno,                      // r/o
+  SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
+         entryno  READONLY,                  // r/o
          anflag, varno,                // possibly updated
          event1@body,                  // possibly updated
     	 event2@body, status@body,     // possibly updated
@@ -22,7 +24,7 @@ CREATE VIEW robody_screen AS
          fg_depar,                     // possibly updated
          press, press_rl,              // possibly updated
          biascorr,                     // possibly updated
-	 lores[1],                     // possibly updated
-  FROM   index, hdr, body, update, errstat
+	 lores,                        // possibly updated
+  FROM   index, hdr, body, update[1], errstat
   WHERE	 kset = $kset
 ;

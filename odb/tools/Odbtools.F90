@@ -11,11 +11,11 @@ PROGRAM odbtools
 !       (a) ECMASCR -> ECMA translation (load balanced [lb], Screening DB)
 !       (b) ECMA    -> CCMA translation (lb, active data, Minimization DB)
 !       (a) CCMA    -> ECMA update ("matchup", before Feedback)
+!       (d) ECMA    -> ECMA update (after "bufr2odb" also known as "mergeodb"-step)
 !
 !
 USE odb,    only : ODB_init, ODB_end
-USE yomvar, only : NUPTRA
-USE YOMCT0B, ONLY : LECMWF
+USE YOMERRTRAP ! from ifsaux
 
 implicit none
 character(len=512) clstr
@@ -26,20 +26,15 @@ logical :: LL_to_odb, LL_to_ecma, LL_shuffle, LL_finish
 
 !-- The very first thing: initialize parallel- and ODB processing
 
-CALL putenv("ODB_MPE_INIT=1")
-CALL putenv("ODB_MPE_END=1")
+CALL SET_ERR_TRAP
+CALL codb_putenv("ODB_MPE_INIT=1")
+CALL codb_putenv("ODB_MPE_END=1")
 
 rc = ODB_init(myproc, nproc, pid)
 
-!-- Set NUPTRA to a large negative number to indicate that a translator
-!   is in concern.
-!   This number is then used in ctxinitdb() as a trigger
+!-- Set NUPTRA & LECMWF
 
-NUPTRA = -9999
-
-LECMWF=.true.
-call getenv('TO_ODB_ECMWF',env)
-if (env /= ' ') LECMWF = (trim(env) == '1')
+CALL init_odbtools()
 
 !
 !-- Sense from executable name the tool to be run

@@ -1,5 +1,5 @@
-SUBROUTINE COMMSPNORM1(KFIELDSL, KFIELDSG, PMLOCAL, PMGLOBAL,&
-                       &KSMAX, KIOMASTER)
+SUBROUTINE COMMSPNORM1(KFIELDSL,KFIELDSG,PMLOCAL,PMGLOBAL,KSMAX,KIOMASTER,&
+ &KSETV,KLOC)
 
 !**** *COMMSPNORM1* Communicates spectral norm data for fullpos
 
@@ -12,12 +12,14 @@ SUBROUTINE COMMSPNORM1(KFIELDSL, KFIELDSG, PMLOCAL, PMGLOBAL,&
 !     ----------
 !        *CALL* *COMMSPNORM1(...)
 
-!        Explicit arguments : KFIELDSL  - number of fields (input)
-!        -------------------- KFIELDSG  - number of fields (input)
+!        Explicit arguments : KFIELDSL  - local number of fields (input)
+!        -------------------- KFIELDSG  - global number of fields (input)
 !                             PMLOCAL   - local m wave data   (input)
 !                             PMGLOBAL  - global m wave data  (output)
 !                             KSMAX     - truncation
 !                             KIOMASTER - processor receiving data
+!                             KSETV     - V-set each global field belongs to 
+!                             KLOC      - local adress for each global field
 
 !        Implicit arguments :
 !        --------------------
@@ -43,17 +45,16 @@ SUBROUTINE COMMSPNORM1(KFIELDSL, KFIELDSG, PMLOCAL, PMGLOBAL,&
 !        R. El Khatib 99-02-03 KSMAX and KIOMASTER as arguments 
 !        D.Dent       00-01-10 corrections to partitioning in wave space
 !        D.Dent       00-09-01 MPE to MPL conversion
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV   ,NPROC
 USE YOMDIM   , ONLY : NUMP
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NUMPP    ,NPTRMS   ,NALLMS
+USE YOMMP    , ONLY : MYSETV   ,NPRCIDS  ,MYPROC   ,NPTRMS   ,NALLMS, NUMPP
 USE YOMTAG   , ONLY : MTAGSPNO
-USE YOMMPI   , ONLY : MREALT
-USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
 
@@ -61,84 +62,64 @@ IMPLICIT NONE
 
 
 INTEGER_M, INTENT(IN)  :: KSMAX, KIOMASTER, KFIELDSL, KFIELDSG
+INTEGER_M, INTENT(IN)  :: KSETV(KFIELDSG),KLOC(KFIELDSG)
 REAL_B,    INTENT(IN)  :: PMLOCAL(KFIELDSL,NUMP)
 REAL_B,    INTENT(OUT) :: PMGLOBAL(KFIELDSG,0:KSMAX)
 
-REAL_B :: ZSENDBUF(KFIELDSL*NUMP), ZRECVBUF(KFIELDSG*(KSMAX+1))
+REAL_B, ALLOCATABLE :: ZSENDBUF(:),ZRECVBUF(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M, SAVE :: IADDTAG = 0
-INTEGER_M :: IBUFLENR, IBUFLENS, IERR, ILEV,&
-             &IM, IMSGLEN, IRECVID, IRECVLEV, IRECVNUMP, &
-             &IRECVSETA, IRECVSETB, ISTLEV, ISTOTAL, ITAG, &
-             &ITAGR, ITOTAL, IV, IW, JL, JMLOC, JROF
-
-
-IBUFLENS=SIZE(ZSENDBUF)
-IBUFLENR=SIZE(ZRECVBUF)
-
-ITAG = MTAGSPNO+IADDTAG
-IADDTAG=MOD(IADDTAG+1,100)
+INTEGER_M :: IM, IMSGLEN, ILEN, JFLD, JMLOC, IFLDL
+INTEGER_M :: IRECVSETA,IRECVSETB,IOFF,ILENR,IA,IB,JROC
+INTEGER_M :: IRECVCOUNTS(NPROC)
 
 ! ------------------------------------------------------------------
 
-!     2.    Send local data to the KIOMASTER PE
+!     1.    SEND LOCAL DATA TO I/O MASTER PROC.
 !           ----------------------------------
 
-ISTOTAL = SIZE(PMLOCAL)
+ILEN=SIZE(PMLOCAL)
+IF(NPROC > 1) THEN
+  ALLOCATE(ZSENDBUF(ILEN))
+  ZSENDBUF(:) = RESHAPE(PMLOCAL,SHAPE(ZSENDBUF))
+  ILENR=0
+  DO JROC=1,NPROC
+    CALL PE2SET(JROC,IA,IB,IRECVSETA,IRECVSETB)
+    IFLDL=COUNT(KSETV==IRECVSETB)
+    ILEN=IFLDL*NUMPP(IRECVSETA)
+    IRECVCOUNTS(JROC)=ILEN
+    ILENR=ILENR+ILEN
+  ENDDO
+  ALLOCATE(ZRECVBUF(ILENR))
+  CALL GSTATS(608,0)
+  CALL MPL_GATHERV(ZSENDBUF,KROOT=KIOMASTER,&
+   & PRECVBUF=ZRECVBUF,KRECVCOUNTS=IRECVCOUNTS, &
+   & CDSTRING='COMMSPNORM1:')
+  CALL GSTATS(608,1)
 
-ZSENDBUF(1:ISTOTAL) = RESHAPE(PMLOCAL,SHAPE(ZSENDBUF(1:ISTOTAL)))
-
-IF (ISTOTAL > IBUFLENS) CALL ABOR1(' COMMSPNORM1 : SEND BUFFER '&
-    &// 'TOO SMALL ')
-IF (NPROC > 1.AND.MYPROC /= KIOMASTER) THEN
-  CALL MPL_SEND(ZSENDBUF(1:ISTOTAL),KDEST=NPRCIDS(KIOMASTER),KTAG=ITAG, &
-           &   CDSTRING='COMMSPNORM:')
+  IF (SIZE(PMGLOBAL) > 0 .AND. MYPROC == KIOMASTER) THEN
+    IOFF=0
+    DO JROC=1,NPROC
+      CALL PE2SET(JROC,IA,IB,IRECVSETA,IRECVSETB)
+      IFLDL=COUNT(KSETV==IRECVSETB)
+      DO JFLD=1,KFIELDSG
+        IF (KSETV(JFLD) == IRECVSETB) THEN
+          DO JMLOC=1,NUMPP(IRECVSETA)
+            IM=NALLMS(NPTRMS(IRECVSETA)-1+JMLOC)
+            PMGLOBAL(JFLD,IM)=ZRECVBUF(IOFF+(JMLOC-1)*IFLDL+KLOC(JFLD))
+          ENDDO
+        ENDIF
+      ENDDO
+      IOFF=IOFF+IRECVCOUNTS(JROC)
+    ENDDO
+  ENDIF
+  DEALLOCATE(ZSENDBUF)
+  DEALLOCATE(ZRECVBUF)
+ELSE
+  PMGLOBAL(:,:)=PMLOCAL(:,:)
 ENDIF
 
 ! ------------------------------------------------------------------
-
-!     3.    Receive and store data in global version. Local data 
-!           is treated as if it was received from another PE
-!           ------------------------------------------------
-
-IF (MYPROC == KIOMASTER) THEN
-  DO JROF=1,NPROC
-    IF (JROF == KIOMASTER) THEN
-      ZRECVBUF(1:ISTOTAL)=ZSENDBUF(1:ISTOTAL)
-      IRECVID=MYPROC
-      IMSGLEN=ISTOTAL
-    ELSE
-      CALL MPL_RECV(ZRECVBUF(1:IBUFLENR),KTAG=ITAG, &
-       & KOUNT=IMSGLEN,KFROM=IRECVID,CDSTRING='COMMSPNORM:')
-    ENDIF
-
-    CALL PE2SET(IRECVID,IRECVSETA,IRECVSETB,IW,IV)
-    IRECVNUMP=NUMPP(IW)
-    IF (IV > 1) CALL ABOR1(' COMMSPNORM : NPRTRV>1 NOT '&
-     &// ' IMPLEMENTED' )
-!C        IRECVLEV=NUMLL(IV)
-    IRECVLEV=KFIELDSL
-!C        ISTLEV=NPTRLL(IV)
-    ISTLEV=1
-
-!CLI In the line below we should really use KFIELDSL from the RECV
-
-    ITOTAL=KFIELDSL*IRECVNUMP
-    IF (IMSGLEN /= ITOTAL) THEN
-      WRITE(NULOUT,*) ' COMMSPNORM1 : IMSGLEN, IEXPECTED',IMSGLEN,ITOTAL
-      CALL ABOR1('COMMSPNORM1 : '//' RECEIVED MESSAGE LENGTH OF WRONG SIZE')
-    ENDIF
-
-    DO JMLOC=1,IRECVNUMP
-      IM=NALLMS(NPTRMS(IW)-1+JMLOC)
-      DO JL=1,IRECVLEV
-        ILEV=ISTLEV+JL-1
-        PMGLOBAL(ILEV,IM)=ZRECVBUF((JMLOC-1)*IRECVLEV+JL)
-      ENDDO
-    ENDDO
-  ENDDO
-ENDIF
 
 RETURN
 END SUBROUTINE COMMSPNORM1

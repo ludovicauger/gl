@@ -192,6 +192,8 @@ SUBROUTINE RTTOV2 &
                                      !   surface t for emiss calc
   REAL_B :: pref(knchpf)               ! reflectivities
 
+  REAL_B :: plandfastem(6,jppf)
+
 !- End of header ------------------------------------------------------
 
   !  The terms "constant" and "variable" are employed here in the sense used 
@@ -212,7 +214,7 @@ SUBROUTINE RTTOV2 &
        & xpath,xpath1,sqtpth,xpaths,snad2,cnad2,czen,czen2,szen2,&
        & nlevsf,fracps,surfw,nlevcd,fracpc,&
        & ts,temp,wmix,ozon,cldw,emis,ta,wmixs,surfp,cldp,cldf,&
-       & ifail)
+       & plandfastem,ifail)
 
   !
   !-----------------------------------------------------------------
@@ -234,7 +236,7 @@ SUBROUTINE RTTOV2 &
        & ksat, pemis, pref, tau, tausfc, b, ba, bs,&
        & radov, rado, bdt, bdtr, fcld, radcl, tbcl,nstype,nlevsf,fracps,&
        & xpath,snad2,cnad2,czen,czen2,szen2,surfw,nlevcd,fracpc,&
-       & temp,ta,ts,cldf,emis,emis1)
+       & temp,ta,ts,cldf,emis,emis1,plandfastem)
 
   !
   !-----------------------------------------------------------------

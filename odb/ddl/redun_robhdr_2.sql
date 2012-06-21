@@ -1,14 +1,16 @@
 //
 //-- ODB/SQL file 'redun_robhdr_2.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY;
 
 SET $tslot = -1;
 
 CREATE VIEW redun_robhdr_2 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
   FROM   index, hdr
   WHERE	 ((obstype = $synop) OR (obstype = $dribu) OR (obstype = $temp )

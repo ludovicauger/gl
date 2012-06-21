@@ -61,8 +61,9 @@ IMPLICIT NONE
 !*    1.    SUBSTRACT THE TRAJECTORY at initial time FROM THE SP3 ARRAYS
 !           ------------------------------------------------------------
 
+CALL GSTATS(15,0)
 CALL get_traj_spec(SP5A3,SP5A2,SP5A1)
-IF(LELAM) CALL ECOPTRA('B')
+CALL GSTATS(15,1)
 
 !     3-D FIELDS
 

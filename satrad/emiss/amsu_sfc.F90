@@ -38,7 +38,6 @@
       INTEGER_M ID_LS, ID_SFC
 
 !* reset output      
-      ID_SFC     = 0
       F_ICE      = 0.0_JPRB
       LWP        = 0.0_JPRB
       E_RET  (:) = 0.0_JPRB
@@ -49,6 +48,7 @@
       
 !* o/ ocean
       IF (ID_LS == 0) THEN                                                  
+         ID_SFC = 1
 !* check sea ice fraction
          CALL SEAICE (E_MOD, CTHETA, T_S, TB_OBS, ID_SFC, F_ICE, LWP, E_RET)
       
@@ -61,6 +61,7 @@
 	    CALL OCEAN (E_MOD, CTHETA, T_S, TB_OBS, ID_SFC, F_ICE, LWP, E_RET)
 	 END IF
       ELSE  
+         ID_SFC = 2
 !* o/ land
          CALL LAND (E_MOD, CTHETA, T_S, TB_OBS, ID_SFC, F_ICE, LWP, E_RET)   
  

@@ -118,6 +118,8 @@ REAL_B   , POINTER :: ECMA_INPUT_ARRAY(:)
 INTEGER_M, allocatable :: OBS_CCMA(:,:)
 INTEGER_M, allocatable :: OBS_ECMA(:,:)
 
+logical, save :: first_time = .TRUE.
+
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 
@@ -126,6 +128,13 @@ INTEGER_M ::  RECV_TRAFFIC(2,nproc,1) ! NUM_TIME_SLOTS eventually --> 1
 
 
 if (myproc == 1) write(NULOUT,*)'=== MATCHUP ==='
+
+if (first_time) then
+  nullify(CCMA_INPUT_ARRAY)
+  nullify(CCMA_OUTPUT_ARRAY)
+  nullify(ECMA_INPUT_ARRAY)
+  first_time = .FALSE.
+endif
 
 !-----------------------------------------------------------------------
 !**   Initialize some variables

@@ -12,7 +12,7 @@ USE YOMAFN   , ONLY : CNACOT   ,CNDPAT   ,TFP_FIS  ,CNLSM    ,CNSDOG   ,&
            &TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   ,&
            &TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST ,&
            &TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,CNX2RH   ,&
-           &CNXX2HU  ,CNXN2HU
+           &CNXX2HU  ,CNXN2HU  ,TFP_HT1B ,TFP_PT1B
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   ,&
            &NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,RFP3H    ,&
            &CFPFMT   ,NFPCAPE  ,NFPLAKE
@@ -75,6 +75,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !     R. El Khatib : 01-01-05 plug-in FPCICA
 !     R. El Khatib : 01-04-23 MAQ2M -> relative moisture ; HUn,HUx
 !     R. El Khatib : 01-06-14 Interpolated Ts+alt.corr for iso-0 & NFPLAKE
+!        R. El Khatib : 02-09-04 Iso -10 Celsius
 !     ------------------------------------------------------------------
 #endif
 
@@ -169,6 +170,8 @@ DO JFLD=1,NFP2DF
    &CFP2DF(JFLD)==TFP_WWS%CLNAME  .OR. &
    &CFP2DF(JFLD)==TFP_PT0B%CLNAME .OR. &
    &CFP2DF(JFLD)==TFP_HT0B%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_PT1B%CLNAME .OR. &
+   &CFP2DF(JFLD)==TFP_HT1B%CLNAME .OR. &
    &CFP2DF(JFLD)==TFP_HTPW%CLNAME ) THEN
     LLDY2D=.TRUE.
     EXIT

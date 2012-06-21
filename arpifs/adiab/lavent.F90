@@ -406,7 +406,7 @@ IF (LDTWOTL) THEN
 
         IF (KSTEP <= 0 .OR. LDFULLIMP .OR. LPC_NESC) THEN
 
-	  ! * non-extrapolating scheme X(t+dt) = X(t) 
+          ! * non-extrapolating scheme X(t+dt) = X(t) 
           IF (LDVERCOR) THEN
             PURL0(KD:KF,1:KFLEV)=&
              & PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
@@ -469,7 +469,7 @@ IF (LDTWOTL) THEN
             PVRL(KD:KF,1:KFLEV)=PVRL0(KD:KF,1:KFLEV)
             PWRL(KD:KF,1:KFLEV)=PWRL0(KD:KF,1:KFLEV)
           ENDIF
-	ENDIF
+        ENDIF
 
       ELSE 
       !######################

@@ -9,6 +9,7 @@ USE yomglp, only : NANDAT, NANTIM
 USE odbutil, only : ODB_analysis_datetime
 USE yomct0b, only : LECMWF
 USE yomcoctp, only : NEWPPCD
+USE odbmp, only : ODBMP_global
 implicit none
 INTEGER_M, intent(in) :: myproc, nproc, pid
 character(len=20) :: dbname = 'ECMA'
@@ -22,7 +23,8 @@ INTEGER_M :: lenddrs, lenrobsar
 logical LL_readnamelist
 logical LL_increm
 logical LL_catfile, LL_ngiven
-INTEGER_M :: numtsl, stepsize, t, tslot, ioffset
+logical LLtransform, LLsave
+INTEGER_M :: numtsl, stepsize, t, tslot, ioffset, numtsl_saved
 INTEGER_M, allocatable :: tsl(:,:) ! numtsl x 2
 INTEGER_M,external :: getactivedb
 INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
@@ -30,17 +32,17 @@ INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
     IAT1DVA, IAT1DSL, IAT1DUL, IATBICO
 
 L_swapout = .TRUE.
-call getenv('TO_ODB_SWAPOUT',env)
+call codb_getenv('TO_ODB_SWAPOUT',env)
 if (env /= ' ') L_swapout = (trim(env) == '1')
 
 L_degrees = .FALSE.
-call getenv('TO_ODB_DEGREES',env)
+call codb_getenv('TO_ODB_DEGREES',env)
 if (env /= ' ') L_degrees = (trim(env) == '1')
 
-call getenv('TO_ODB_DEBUG', env)
+call codb_getenv('TO_ODB_DEBUG', env)
 L_debug = (trim(env) == '1')
 
-call getenv('ODB_CMA', env)
+call codb_getenv('ODB_CMA', env)
 if (env /= ' ') dbname = trim(env)
 
 LL_readnamelist = .FALSE.
@@ -124,14 +126,12 @@ else
   npools = info(2)
 endif
 
-!call getenv('PWD', env)
-!call putenv('ODB_SRCPATH_'//trim(dbname)//'='//trim(env))
-!call putenv('ODB_DATAPATH_'//trim(dbname)//'='//trim(env))
-
 info(1) = npools
 CALL opendb(dbname, 'NEW', info, size(info))
 npools = info(1)
 NMXUPD = info(2)
+
+numtsl_saved = 0
 
 do jj=jsta,jend
   j = jj - jsta + 1
@@ -166,6 +166,7 @@ do jj=jsta,jend
     CALL ODB_analysis_datetime(ihandle, NANDAT, NANTIM)
 
     numtsl = ddrs(NCD1TSL_NUMSLOTS)
+    numtsl = max(numtsl,numtsl_saved)
     if (numtsl == +abs(MDIDB)) numtsl = 0
     allocate(tsl(0:numtsl,2))
     tsl(:,:) = 0
@@ -280,11 +281,19 @@ do jj=jsta,jend
       CALL Ccma2odb(poolno, robsar, lenrobsar)
     endif
 
-    CALL cma2odb_rest(poolno, &
-         ddrs, lenddrs, NANDAT, NANTIM, numtsl, tsl)
+    !-- Pass timeslot info to the @index-table
+    CALL tslotindex(poolno,NANDAT,NANTIM,numtsl,tsl)
+
+    !-- Do the rest
+    LLtransform = .FALSE.
+    CALL shuffle_rest(poolno,NANDAT,NANTIM,lenddrs,ddrs,LLtransform,numtsl)
 
     deallocate(robsar)
     deallocate(tsl)
+
+    LLsave = .TRUE.
+    CALL swapoutdb('*', poolno, LLsave)
+
     write(0,*)myproc,': Pool#',poolno,' done.'
     L_debug = .FALSE.
   enddo                  ! do i=1,imax
@@ -293,6 +302,21 @@ if (allocated(chunks)) deallocate(chunks)
 deallocate(ddrs)
 
 if (allocated(cfiles)) deallocate(cfiles)
+
+!== Create poolmask
+CALL gather4poolmask(L_swapout)
+
+!== Make reproducible sequence number ?
+CALL ODBMP_global('MAX', numtsl_saved)
+
+ioffset = 0
+if (numtsl_saved > 0) then
+  do t=1,numtsl_saved
+    CALL reprod_seqno(dbname, t, numtsl_saved, ioffset) ! Global access to @hdr-data
+  enddo
+else
+  CALL reprod_seqno(dbname, -1, -1, ioffset) ! Global access to @hdr-data (all available timeslots)
+endif
 
 CALL closedb(.TRUE.)
 

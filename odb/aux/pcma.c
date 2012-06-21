@@ -1,30 +1,34 @@
-#include "pcma.h"
+#define PCMA_C 1
 
-/* Re-introduced 11-Oct-2000 by SS */
-#define METHOD_3_NOT_DISABLED 1
+#include "pcma.h"
 
 int pcma_blocksize = MINBLOCK;
 int pcma_verbose   = 0;
 
+double pcma_nmdi = NMDI;
+double pcma_rmdi = RMDI;
+
 static 
-int (*pack_func_list[10])
-(FILE *fp_out, const double cma[], int lencma, Packbuf *pbuf) = 
+int (*pack_func_list[])
+(int method,
+ FILE *fp_out, 
+ const double cma[], int lencma, 
+ double nmdi,
+ double rmdi,
+ Packbuf *pbuf) = 
 {
-  NULL,           /* Method 0 : no packing; no relevance here */
-  NULL,           /* Method 1 : not defined */
+  pcma_1_driver,  /* Method 1 : adaptive, averaged */
   pcma_2_driver,  /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
-#ifdef METHOD_3_NOT_DISABLED   
   pcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch */
-#else
-  NULL,           /* Method 3 : Lempel-Ziv-Welch; a bug has been discovered */
-#endif
-  NULL,           /* Method 4 : not defined */
   pcma_5_driver,  /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
-  NULL,           /* Method 6 : not defined */
-  NULL,           /* Method 7 : not defined */
-  NULL,           /* Method 8 : not defined */
   pcma_9_driver,  /* Method 9 : repeated word */
+  /* Methods 11..19 : 10 + # of signicant digits ; loss of flp. pnt. accurracy */
+  pcma_11to19_driver, 
+  /* Methods 21..29 : 20 + # of signicant digits ; loss of flp. pnt. accurracy ;
+     with 10^exponent scaling (a sort of merger of method#1 and methods#11..19) */
+  pcma_21to29_driver, 
 };
+
 
 int
 pcma(        FILE *fp_in,
@@ -37,16 +41,26 @@ pcma(        FILE *fp_in,
               int *bytes_out)
 {
   int rc = 0;
-  int (*pack_func)(FILE *fp_out, const double cma[], int lencma, Packbuf *pbuf) = NULL;
+  int (*pack_func)(int method,
+		   FILE *fp_out, 
+		   const double cma[], int lencma, 
+		   double nmdi, 
+		   double rmdi,
+		   Packbuf *pbuf) = NULL;
+  double nmdi = pcma_nmdi;
+  double rmdi = pcma_rmdi;
 
   *bytes_in  = 0;
   *bytes_out = 0;
 
   switch (method) {
     /* CMA-specific bitmap methods */
+  case 1: /* Adaptive, averaged */
   case 2:
   case 5:
   case 9:
+  case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
+  case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
     if (sizeof(double)/sizeof(unsigned int) != 2) {
       /* Error : There ain't exactly two uint words per double word */
       rc = -2;
@@ -54,11 +68,9 @@ pcma(        FILE *fp_in,
     }
     break;
  
-#ifdef METHOD_3_NOT_DISABLED   
   case 3: /* ECMWF's internal LZW-packing (used with the MARS as well) */
     break;
-#endif
-    
+
   default:
     /* Error : Unrecognized packing method */
     fprintf(stderr,"pcma(): Invalid packing method#%d\n",method);
@@ -66,7 +78,7 @@ pcma(        FILE *fp_in,
     goto finish;
   } /* switch (method) */
   
-  pack_func = pack_func_list[method];  
+  pack_func = pack_func_list[look_up[method]];  
 
   if (!fp_in) {
     /* CMA-array is assumed to be provided */
@@ -80,7 +92,7 @@ pcma(        FILE *fp_in,
 
       *bytes_in += replen * sizeof(double);
 
-      rc = pack_func(fp_out, &cma[j], replen, pbuf);
+      rc = pack_func(method, fp_out, &cma[j], replen, nmdi, rmdi, pbuf);
       if (rc >= 0) {
 	*bytes_out += rc;
 	rc = 0;
@@ -158,7 +170,7 @@ pcma(        FILE *fp_in,
       }
 
       *bytes_in  += replen * sizeof(double);
-      n = pack_func(fp_out, report, replen, pbuf);
+      n = pack_func(method, fp_out, report, replen, nmdi, rmdi, pbuf);
 
       if (n < minlen) {
 	/* Error : Invalid no. of packed bytes */

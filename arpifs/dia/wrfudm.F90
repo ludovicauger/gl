@@ -56,14 +56,16 @@ SUBROUTINE WRFUDM(KNUMER)
 !        Modified : 00-03 by R. El Khatib - derived types
 !        Modified : 01-11 by S. Ivatek-Sahdan - bf - problem in ALADIN extension
 !                        zone, all fluxes from NGPTOT_CAP+1 to NGPTOT => 0
+!    R. El Khatib : 02-01-17 ALADIN E-zone treatment moved to cnt4.
+!    R. El Khatib : 02-21-20 Cleaning
 !        -----------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCFU   , ONLY : NFDCFU   ,NTYPCFU  ,TYPE_CFU
 USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT, NGPTOT_CAP
-USE YOMCT0   , ONLY : LRPLANE, LELAM
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMCT0   , ONLY : LRPLANE
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMGC    , ONLY : GM
 
@@ -115,12 +117,6 @@ DO JKGLO=1,NGPTOT,NPROMA
     ENDDO
   ENDDO
 ENDDO
-
-IF (LELAM) THEN
-  DO JF=1,NFDCFU
-    ZREAL(NGPTOT_CAP+1:NGPTOT,JF)=_ZERO_
-  ENDDO
-ENDIF
 
 !       3.  DE-REDUCE VECTOR FIELDS
 

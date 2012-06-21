@@ -25,6 +25,8 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !     J. BIDLOT                E.C.M.W.F.      07/01/98
 !                            7. deallocate unused wave model arrays
 
+!     S. Abdalla (ECMWF) 27/11/01: Generalized ATM-WAVE interface
+
 !     PURPOSE.
 !     --------
 
@@ -35,16 +37,16 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !     INTERFACE.
 !     ----------
 
-!           *CALL* *WVCOUPLE(LDSTOP,LDWRRE)*.
+!           *CALL* *WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)*.
 
 !           *WVCOUPLE* IS CALLED FROM *CNT4*.
 
 !           *WVCOUPLE* HAS FOUR INPUT PARAMETERS.
 
-!          LDSTOP* - SET .TRUE. IF STOP SIGNAL RECEIVED.
-!          LDWRRE* - SET .TRUE. IF RESTART FILE SIGNAL RECEIVED.
 !          PSTEP*  - LENGTH OF THE IFS TIMESTEP IN SECONDS.
 !          KSTPW*  - FREQUENCY OF CALL TO THE WAVE MODEL.
+!          LDSTOP* - SET .TRUE. IF STOP SIGNAL RECEIVED.
+!          LDWRRE* - SET .TRUE. IF RESTART FILE SIGNAL RECEIVED.
 
 
 !    METHOD.
@@ -101,6 +103,7 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 USE YOMCT0   , ONLY : LFDBOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    ,NDLON
+USE YOMGEM   , ONLY : NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOEWCOU  , ONLY : NLONW    ,NLATW    ,NLON1W   ,NLAT1W   ,&
             &NNORXW   ,NDURAT   ,LWCOU    ,LWCOU2W  ,CBEGDAT
@@ -121,23 +124,27 @@ LOGICAL LDWRRE
 REAL_B :: PSTEP
 
 
+INTEGER_M :: NWVFIELDS
+PARAMETER (NWVFIELDS=1)
+INTEGER_M :: NFIELDS
+PARAMETER (NFIELDS=7) 
+                  !   IMPORTANT NOTE:
+                  !     NFIELDS + NWVFIELDS = NCWV 
+                  !   NCWV:  is from module YOMDPHY
+                  !   the value of NCWV is set in setup/sudim.F90
+INTEGER_M :: NC, NR
+INTEGER_M, ALLOCATABLE :: ISEC1(:), ISEC2(:)
+REAL_B, ALLOCATABLE :: FIELDS(:,:)
 
-! temporary
-! temporary
-
-CHARACTER *6 CLBETA
-
-INTEGER_M :: IUGB(NDLON*NDGLG),IVGB(NDLON*NDGLG)
-REAL_B :: ZBETARG(NDLON*NDGLG)  , ZBETAWN(NLONW,NLATW),&
-     &ZBETAWX(NLON1W,NLAT1W), ZDELLO(NLATW), ZDXNS(NLAT1W)
+REAL_B :: ZDELLO(NLATW), ZDXNS(NLAT1W)
+REAL_B, ALLOCATABLE :: WVFLDRG(:,:), WVFLDWN(:,:,:), WVFLDWX(:,:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDELWI, IDURAT, ILEN, IRG, JLA, JLO
+INTEGER_M :: IDELWI, IDURAT, IRG, JLA, JLO, IFLD
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFRST, LLRESTARTED
 
-DATA CLBETA / 'beta  ' /
 DATA LLFRST/.TRUE./
 
 !     ------------------------------------------------------------------
@@ -156,33 +163,50 @@ ENDIF
 
 IF (NSTEP == 0.OR. .NOT.LWCOU) RETURN
 
-!*       1.    GRIB CODING OF LOW LEVEL WINDS.
-!              ---- ------ -- --- ----- ------
+!*       1.    Fetching ATM fields (U10, V10, ... etc.) and their grid: 
+!              --------------------------------------------------------
 
-CALL WVXF2GB(IUGB,IVGB,ILEN)
+IF (ALLOCATED (ISEC1)) DEALLOCATE (ISEC1)
+IF (ALLOCATED (ISEC2)) DEALLOCATE (ISEC2)
+IF (ALLOCATED (FIELDS)) DEALLOCATE (FIELDS)
+ALLOCATE (ISEC1(255))
+ALLOCATE (ISEC2(22+NDGLG))
+ALLOCATE (FIELDS(NGPTOTG,NFIELDS))
 
+CALL WVXF2GB(NFIELDS, NWVFIELDS, NC, NR, ISEC1, ISEC2, FIELDS)
 
 !*       2.    ALLOCATE WAVE RELATED ARRAYS.
 !              -------- ---- ------- -------
 
 CALL WVALLOC(LFDBOP,.TRUE.,LWCOU,LWCOU2W)
 
+ALLOCATE (WVFLDRG(NGPTOTG,NWVFIELDS), WVFLDWN(NLONW,NLATW,NWVFIELDS),&
+        & WVFLDWX(NLON1W,NLAT1W,NWVFIELDS))
+
 !     ------------------------------------------------------------------
 
 !*       3.    CALLS THE WAVE MODEL.
 !              ----- --- ---- ------
 
-DO JLA=1,NLATW
-  DO JLO=1,NLONW
-    ZBETAWN(JLO,JLA)=_ZERO_
+DO IFLD=1,NWVFIELDS
+  DO JLA=1,NLATW
+    DO JLO=1,NLONW
+      WVFLDWN(JLO,JLA,IFLD)=_ZERO_
+    ENDDO
   ENDDO
 ENDDO
 
 IDURAT=NDURAT
 IDELWI=NINT(PSTEP)*KSTPW
 
-CALL WAVEMDL (CBEGDAT, IDELWI, IDURAT, IUGB, IVGB, ILEN, ZBETAWN,&
-              &NLONW, NLATW, LDSTOP, LDWRRE, LLRESTARTED, ZDELLO)
+CALL WAVEMDL (CBEGDAT, IDELWI, IDURAT,&
+              & NFIELDS,NGPTOTG, NC, NR, ISEC1, ISEC2, FIELDS,&
+              & NWVFIELDS, WVFLDWN, NLONW, NLATW, LDSTOP, LDWRRE,&
+              & LLRESTARTED, ZDELLO)
+
+DEALLOCATE (ISEC1)
+DEALLOCATE (ISEC2)
+DEALLOCATE (FIELDS)
 
 IF (LLFRST) THEN
   LLFRST=.FALSE.
@@ -195,31 +219,84 @@ IF ( LDSTOP.OR. LDWRRE) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-!*        5.   DEALLOCATE UNUSED ARRAYS
+!*        4.   DEALLOCATE UNUSED ARRAYS
 !              ---------- ------ ------
 
 CALL WVDEALLOC
 
 !     ------------------------------------------------------------------
 
-!*        6.    OBTAINS THE WAVE STRESSES IN THE REDUCED GRID.
-!               ------- --- ---- -------- -- --- ------- -----
+!*        5.    OBTAINS THE WAVE FIELDS IN THE REDUCED GRID.
+!               ------- --- ---- ------ -- --- ------- -----
 
 IF (LWCOU2W) THEN
 
-!         5.1   EXTENDS THE LAT/LON STRESSES TO THE POLAR AREAS.
+!         5.1   EXTENDS THE LAT/LON FIELDS TO THE POLAR AREAS.
 
   DO JLA=1,NLAT1W
     DO JLO=1,NLON1W
-      ZBETAWX(JLO,JLA)=RCHAR
+      WVFLDWX(JLO,JLA,1)=RCHAR   ! Charnock field
+      IF (NWVFIELDS.GE.2) THEN
+        WVFLDWX(JLO,JLA,2)=_ZERO_  ! Test field
+      ENDIF
     ENDDO
   ENDDO
 
-  DO JLA=1,NLATW
-    DO JLO=1,NLON1W
-      ZBETAWX(JLO,JLA+NNORXW)=ZBETAWN(JLO,JLA)
+  DO IFLD=1,NWVFIELDS
+    DO JLA=1,NLATW
+      DO JLO=1,NLON1W
+        WVFLDWX(JLO,JLA+NNORXW,IFLD)=WVFLDWN(JLO,JLA,IFLD)
+      ENDDO
     ENDDO
   ENDDO
+
+
+! TEST ONLY !!!!!!!!!!!!!!!!!!!!!!!!!
+!RMIT!  CALL FLUSH(6)
+!RMIT!  WRITE(6,'(A)') ' Obtained Charnock field (IFS):'
+!RMIT!!  DO JLA=51,120
+!RMIT!!   WRITE(6,'(60F6.3)') (WVFLDWN(JLO,JLA,1),JLO=201,250)
+!RMIT!!  ENDDO
+!RMIT!!  CALL FLUSH(6)
+!RMIT!  WRITE(6,'(A)') ' Summary Characteristics (I1):'
+!RMIT!  IF (ANY(WVFLDWN(:,:,1).GT.0.0)) THEN
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Absolute Minimum Value I1: ', &
+!RMIT!       & MINVAL(WVFLDWN(:,:,1))
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Minimum Value I1: ', &
+!RMIT!       & MINVAL(WVFLDWN(:,:,1),MASK=WVFLDWN(:,:,1).GT.0.0)
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Maximum Value I1: ', &
+!RMIT!       & MAXVAL(WVFLDWN(:,:,1),MASK=WVFLDWN(:,:,1).GT.0.0)
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Mean Value I1: ', &
+!RMIT!       & SUM(WVFLDWN(:,:,1),MASK=WVFLDWN(:,:,1).GT.0.0) / &
+!RMIT!       & COUNT(WVFLDWN(:,:,1).GT.0.0)
+!RMIT!  ELSE
+!RMIT!    WRITE(6,'(A)') ' WARNING: No values I1 were found GT 0.0!!'
+!RMIT!  ENDIF
+!RMIT!  CALL FLUSH(6)
+!RMIT!IF (NWVFIELDS.GE.2) THEN
+!RMIT!  WRITE(6,'(A)') ' Obtained second field (10.*Charnock):'
+!RMIT!!  DO JLA=51,120
+!RMIT!!   WRITE(6,'(60F6.2)') (WVFLDWN(JLO,JLA,2),JLO=201,250)
+!RMIT!!  ENDDO
+!RMIT!!  CALL FLUSH(6)
+!RMIT!  WRITE(6,'(A)') ' Summary Characteristics (I2):'
+!RMIT!  IF (ANY(WVFLDWN(:,:,2).GT.0.0)) THEN
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Absolute Minimum Value I2: ', &
+!RMIT!       & MINVAL(WVFLDWN(:,:,2))
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Minimum Value I2: ', &
+!RMIT!       & MINVAL(WVFLDWN(:,:,2),MASK=WVFLDWN(:,:,2).GT.0.0)
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Maximum Value I2: ', &
+!RMIT!       & MAXVAL(WVFLDWN(:,:,2),MASK=WVFLDWN(:,:,2).GT.0.0)
+!RMIT!    WRITE(6,'(A,G23.16)') '  * Mean Value I2: ', &
+!RMIT!       & SUM(WVFLDWN(:,:,2),MASK=WVFLDWN(:,:,2).GT.0.0) / &
+!RMIT!       & COUNT(WVFLDWN(:,:,2).GT.0.0)
+!RMIT!  ELSE
+!RMIT!    WRITE(6,'(A)') ' WARNING: No values I2 were found GT 0.0!!'
+!RMIT!  ENDIF
+!RMIT!  CALL FLUSH(6)
+!RMIT!ENDIF
+! end of TEST output
+
 
   DO JLA=1,NNORXW
     ZDXNS(JLA)=ZDELLO(1)
@@ -234,16 +311,30 @@ IF (LWCOU2W) THEN
 !        5.2   CONVERTS FROM REGULAR LAT/LON USED BY THE WAVE MODEL
 !              INTO THE REDUCED GRID OF THE ATMOSPHERIC MODEL.
 
-  CALL WVWG2RG(ZBETAWX,NLON1W,NLAT1W,ZDXNS,ZBETARG,IRG,NDGLG,NDLON*NDGLG)
+  CALL WVWG2RG(WVFLDWX,NWVFIELDS,NLON1W,NLAT1W,ZDXNS, WVFLDRG,IRG,NDGLG,NGPTOTG)
 
 !     ------------------------------------------------------------------
 
-!*       6.    PUT THE CHARNOCK FIELD IN THE SURFACE WORK FILE
-!              --- --- -------- ----- -- --- ------- ---- ----
+!*       6.    PUT THE FIELD IN THE SURFACE WORK FILE
+!              --- --- ----- -- --- ------- ---- ----
 
-  CALL WVRG2XF(ZBETARG,IRG)
+!RMIT!   WRITE(6,'(A,3G23.16)') '_M_ Charnock: Min., Max., Mean: ', &
+!RMIT!        & MINVAL(WVFLDRG(:,1),MASK=WVFLDRG(:,1).GT.0.0) ,     &
+!RMIT!        & MAXVAL(WVFLDRG(:,1),MASK=WVFLDRG(:,1).GT.0.0        &
+!RMIT!        &                    .AND. WVFLDRG(:,1).NE.RCHAR) ,   &
+!RMIT!        &    SUM(WVFLDRG(:,1),MASK=WVFLDRG(:,1).GT.0.0        &
+!RMIT!        &                    .AND. WVFLDRG(:,1).NE.RCHAR) /   &
+!RMIT!        &  COUNT(WVFLDRG(:,1).GT.0.0                          &
+!RMIT!        &                    .AND. WVFLDRG(:,1).NE.RCHAR)
 
+
+  CALL WVRG2XF(WVFLDRG,NWVFIELDS,NGPTOTG)
+  
 ENDIF
+
+IF (ALLOCATED(WVFLDRG)) DEALLOCATE(WVFLDRG)
+IF (ALLOCATED(WVFLDWX)) DEALLOCATE(WVFLDWX)
+IF (ALLOCATED(WVFLDWN)) DEALLOCATE(WVFLDWN)
 
 IF (NSTEP > 0.AND. LWCOU) THEN
   WRITE(NULOUT,*) ' '

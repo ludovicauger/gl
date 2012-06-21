@@ -60,8 +60,9 @@ SUBROUTINE OBINSSP(PLAT   ,PLON,&
 
 !     MODIFICATIONS
 !     -------------
-
-
+!     08/08/2002  Niels Bormann   Assign instrument type etc for 
+!                                 MODIS-TERRA AMVs as for GOES AMVs.
+!                                 Are these values used anywhere?
 !-----------------------------------------------------------------------
 
 
@@ -80,7 +81,8 @@ USE YOMNUMC  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
             &RTWAT    ,RTICE    ,EPSMAC
 USE YOMINSTP , ONLY : NSYNINTP ,NSHPINTP ,NACFINTP ,NSTBITGO ,&
             &NSTBITME ,NSTBITIN ,NSTBITJA
-USE YOMLIM   , ONLY : NSTBSID1 ,NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5
+USE YOMLIM   , ONLY : NSTBSID1 ,NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5, &
+             NSTBSID_TERRA
 USE YOMNMCOD , ONLY : NSBI1    ,NSBI2I2
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NAIREP   ,&
             &NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
@@ -138,7 +140,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 !-----------------------------------------------------------------------
 
@@ -317,7 +319,7 @@ ELSEIF(KOBTYP == NSATOB)     THEN
       KINSTP = NSTBITJA
       I1     = NSBI1  ( 2)
       I2I2   = NSBI2I2( 4)
-    ELSEIF(KSTID < NSTBSID3)         THEN
+    ELSEIF(KSTID < NSTBSID3 .OR. KSTID == NSTBSID_TERRA)         THEN
       KINSTP = NSTBITGO
       I1     = NSBI1  ( 3)
       I2I2   = NSBI2I2( 3)

@@ -1,6 +1,6 @@
 /* ioassign.c (main program) */
 
-/* Written by Sami Saarinen 1997-98, 2000 (ECMWF) */
+/* Written by Sami Saarinen 1997-98, 2000-01 (ECMWF) */
 
 #include "iostuff.h"
 #include "ioassign.h"
@@ -202,6 +202,12 @@ IOassign_scan(Ioassign *p,
   return p;
 }
 
+FILE *
+ODB_trace_fp(void)
+{
+  /* A dummy routine to return NULL fp of non-existent tracing file */
+  return NULL;
+}
 
 #define ioassign main
 

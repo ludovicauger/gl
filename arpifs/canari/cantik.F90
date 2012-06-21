@@ -117,7 +117,7 @@ ZINCW5  = _ZERO_
 IZERO   = 0
 IUN     = 1
 
-CALL GETDB('CANTIK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CANTIK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
 !-----------------------------------------------------------------------
 !  - 1 -  Ecriture du flag "code final" au niveau parametre

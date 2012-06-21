@@ -29,7 +29,7 @@ implicit none
 ! ----------------------------------------------------------
 
   info(:)=0
-  call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,1,16)   ! version 0  choix obstype, codetype
+  call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,1,16,-1)   ! version 0  choix obstype, codetype
   if(nbobs == 0) return
 
   write (NULCQ,201) 'RADOMEH             ',CLDATE,CLHEUR(1:6),nbobs 

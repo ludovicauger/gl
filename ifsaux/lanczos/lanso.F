@@ -1,7 +1,7 @@
       SUBROUTINE LANSO(N,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,BND,R,WRK,
      *                 ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
 
-      USE YOM_DISTRIBUTED_VECTORS
+      USE control_vectors
 C
 C     .... inputs
 C     .... N      dimension of the eigenproblem
@@ -46,7 +46,7 @@ C     .. Array Arguments ..
       REAL ALF(LANMAX), BET(LANMAX+1), BND(LANMAX),
      *                 ETA(LANMAX), OLDETA(LANMAX), R(5*N),
      *                 RITZ(LANMAX), WRK(N)
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      TYPE (control_vector) :: ZVAZY,ZVAZH
       INTEGER          NQ(4)
 C     .. Scalars in Common ..
       REAL ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS, RNM,
@@ -63,7 +63,7 @@ C     .. External Subroutines ..
       EXTERNAL         DATX, DAXPY, DCOPY, DSCAL, DSORT2, OPK, OPM,
      *                 ORTBND, PURGE, STORE, STPONE, TQLB
 C     .. Intrinsic Functions ..
-      INTRINSIC        ABS, MAX, MIN, SQRT
+C     INTRINSIC        ABS, MAX, MIN, SQRT
 C     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
      *                 REPS, EPS34
@@ -126,7 +126,14 @@ C
             CALL DATX(N,T,R,1,R(NQ(1)),1)
             CALL DSCAL(N,T,R(NQ(3)),1)
 C
-            CALL OPK(N,R(NQ(3)),R)
+            CALL ALLOCATE_CTLVEC(ZVAZY)
+            CALL ALLOCATE_CTLVEC(ZVAZH)
+
+            NQN=NQ(3)+N-1
+            ZVAZY = R(NQ(3):NQN)
+            CALL OPK(ZVAZY,ZVAZH)
+            CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
+
             CALL DAXPY(N,-RNM,R(NQ(2)),1,R,1)
 C
             ALF(J) = DDOT(N,R,1,R(NQ(3)),1)
@@ -163,16 +170,13 @@ C
             CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
             ALF(J) = ALF(J) + T
 
-            CALL ALLOCATE_VECTOR (ZVAZY,N)
-            CALL ALLOCATE_VECTOR (ZVAZH,N)
-
             ZVAZY = R(1:N)
-            CALL OPM(N,ZVAZY,ZVAZH)
+            CALL OPM(ZVAZY,ZVAZH)
             NQN=NQ(4)+N-1
-            R(NQ(4):NQN) = ZVAZH
-            
-            CALL DEALLOCATE_VECTOR (ZVAZY)
-            CALL DEALLOCATE_VECTOR (ZVAZH)
+            CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
+
+            CALL DEALLOCATE_CTLVEC(ZVAZY)
+            CALL DEALLOCATE_CTLVEC(ZVAZH)
 
             RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
             ANORM = BET(J) + ABS(ALF(J)) + RNM

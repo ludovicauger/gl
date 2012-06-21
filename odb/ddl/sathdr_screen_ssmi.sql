@@ -1,29 +1,27 @@
 //
 //-- ODB/SQL file 'sathdr_screen_ssmi.sql'
 //
-//   Last updated:  01-Feb-2000
+//   Last updated:  17-May-2001
 //
 
 SET $kset = 0;
-SET $obstype = 0;
-SET $codetype = 0;
 
 CREATE VIEW sathdr_screen_ssmi AS
-  SELECT seqno,                   // r/o; MUST BECOME FIRST
+  SELECT seqno  READONLY,                   // r/o; MUST BECOME FIRST
          failure_1dvar,           // possibly updated
          iterno_conv_1dvar,       // possibly updated
          QC_surftype,             // possibly updated
          surftype,                // possibly updated
-         surftype[1:3],           // r/o
-         vertsign[1:3],           // r/o
-         orbit,                   // r/o
-         scanpos,scanline,        // r/o
-         typesurf, vertsign,      // r/o    Integer
-         lat[1:3],                // r/o
-         lon[1:3],                // r/o
-         temp1[1:3],              // r/o
-         temp2[1:3],              // r/o
-         t2m[$BG],                   // possibly updated
+         surftype[1:3]  READONLY,           // r/o
+         vertsign[1:3]  READONLY,           // r/o
+         orbit  READONLY,                   // r/o
+         scanpos  READONLY, scanline  READONLY,   // r/o
+         typesurf  READONLY, vertsign  READONLY,  // r/o    Integer
+         lat[1:3]  READONLY,                // r/o
+         lon[1:3]  READONLY,                // r/o
+         temp1[1:3]  READONLY,              // r/o
+         temp2[1:3]  READONLY,              // r/o
+         t2m[$BG],                       // possibly updated
          q2m[$BG],q2m[$ADJ],             // possibly updated
          clw[$BG],clw[$ADJ],             // possibly updated
          pwc[$BG],pwc[$ADJ],             // possibly updated

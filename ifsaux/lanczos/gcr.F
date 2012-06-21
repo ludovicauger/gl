@@ -1,6 +1,6 @@
       SUBROUTINE GCR( R, U, NEQ, INNER )
 
-      USE YOM_DISTRIBUTED_VECTORS
+      USE control_vectors
 c
 C**** *GCR*   - Routine to determine inverse of operator 
 C                  
@@ -54,7 +54,7 @@ c
 c...     blas routines
       REAL             DDOT, DNRM2
 
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      TYPE (control_vector) :: ZVAZY,ZVAZH
 c
 c...
       DO I = 1, NEQ
@@ -69,15 +69,15 @@ c...        with P some approximation for the inverse of ( A - evB )
 c
         CALL DCOPY( NEQ, R, 1, Q, 1 )
 
-        CALL ALLOCATE_VECTOR (ZVAZY,NEQ)
-        CALL ALLOCATE_VECTOR (ZVAZH,NEQ)
+        CALL ALLOCATE_CTLVEC(ZVAZY)
+        CALL ALLOCATE_CTLVEC(ZVAZH)
 
         ZVAZY = Q(:)
-        CALL OPM( NEQ, ZVAZY, ZVAZH )
-        P(:) = ZVAZH
+        CALL OPM(ZVAZY,ZVAZH)
+        CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH,NEQ,P(:))
 
-        CALL DEALLOCATE_VECTOR (ZVAZY)
-        CALL DEALLOCATE_VECTOR (ZVAZH)
+        CALL DEALLOCATE_CTLVEC(ZVAZY)
+        CALL DEALLOCATE_CTLVEC(ZVAZH)
 
           IF ( ITS .GT. 1 ) THEN
             ALPHA = DDOT( NEQ, CK, 1, P, 1 )

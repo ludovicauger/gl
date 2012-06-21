@@ -55,7 +55,8 @@ SUBROUTINE SWRTL &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-09-27
-
+!        Modified : 2002-05-07 M.Janiskova - 6 spectral intervals and
+!                                            additional overlap assumption
 !     ------------------------------------------------------------------
 
 
@@ -63,6 +64,7 @@ SUBROUTINE SWRTL &
 
 USE YOERAD   , ONLY : NOVLP    ,NSW
 USE YOECLD   , ONLY : REPSEC
+USE YOEOVLP  , ONLY : RA1OVLP
 
 
 IMPLICIT NONE
@@ -134,16 +136,15 @@ REAL_B :: ZC1I(KLON,KLEV+1)&
   &,  ZW(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKL, IKLP1, IKM1, JA, JAJ, JK, JL
+INTEGER_M :: IKL, IKLP1, IKM1, JA, JAJ, JK, JL, INU1
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBMU0, ZBMU05, ZBMU1, ZBMU15, ZCORAE, ZCORAE5,&
           &ZCORCD, ZCORCD5, ZDEN, ZDEN1, ZDEN15, ZDEN5, &
           &ZFACOA, ZFACOA5, ZFACOC, ZFACOC5, ZGAP, ZGAP5, &
           &ZMU15, ZMUE, ZMUE5, ZNUM, ZNUM5, ZRE11, ZRE115, &
-          &ZTO, ZTO5, ZWW, ZWW5
-
-
+          &ZTO, ZTO5, ZWW, ZWW5, &
+          &ZALPHA1, ZCHKAE, ZCHKAE5, ZCHKCD, ZCHKCD5
 
 !     ------------------------------------------------------------------
 
@@ -183,6 +184,7 @@ ENDDO
 DO JK = 1 , KLEV
   IKL = KLEV+1 - JK
   IKLP1 = IKL + 1
+  ZALPHA1=RA1OVLP( IKL )
   DO JL = KIDIA,KFDIA
     ZFACOA  =    - PPIZAZ (JL,IKL)*PCGAZ5(JL,IKL)**2 &
      &- PPIZAZ5(JL,IKL)*2*PCGAZ(JL,IKL)*PCGAZ5(JL,IKL)
@@ -200,12 +202,28 @@ DO JK = 1 , KLEV
      &+ ZFACOC5 * PTAU (JL,KNU,IKL) * PSEC5(JL)&
      &+ ZFACOC5 * PTAU5(JL,KNU,IKL) * PSEC (JL)
     ZCORCD5 = ZFACOC5 * PTAU5(JL,KNU,IKL) * PSEC5(JL)
-!cc      ZR21 (JL) = -ZCORAE*EXP(-ZCORAE5 )
-    ZR215(JL) = EXP(-ZCORAE5 )
-    ZR21 (JL) = -ZCORAE*ZR215(JL)
-!cc      ZR22 (JL) = -ZCORCD*EXP(-ZCORCD5 )
-    ZR225(JL) = EXP(-ZCORCD5 )
-    ZR22 (JL) = -ZCORCD*ZR225(JL)
+
+    IF (ZCORAE5 <= 200._JPRB) THEN
+      ZCHKAE  =  ZCORAE
+      ZCHKAE5 =  ZCORAE5
+    ELSE
+      ZCHKAE  =  _ZERO_
+      ZCHKAE5 =  200._JPRB
+    ENDIF
+    
+    IF (ZCORCD5 <= 200._JPRB) THEN
+      ZCHKCD  = ZCORCD
+      ZCHKCD5 = ZCORCD5
+    ELSE
+      ZCHKCD  = _ZERO_
+      ZCHKCD5 = 200._JPRB
+    ENDIF
+    
+    ZR215(JL) = EXP( - ZCHKAE5 )
+    ZR21 (JL) = -ZCHKAE*ZR215(JL)
+    ZR225(JL) = EXP( - ZCHKCD5 )
+    ZR22 (JL) = -ZCHKCD*ZR225(JL)
+        
     ZSS1 (JL) = PCLD (JL,IKL)*(_ONE_-ZR215(JL)*ZR225(JL))&
      &+ PCLD5(JL,IKL)*(   -ZR21 (JL)*ZR225(JL)&
      &-ZR215(JL)*ZR22 (JL))&
@@ -255,6 +273,35 @@ DO JK = 1 , KLEV
       ZCLOUD5(JL) = _ONE_ - ZCLEAR5(JL)
       ZC1I (JL,IKL) = ZCLOUD (JL)
       ZC1I5(JL,IKL) = ZCLOUD5(JL)
+    ELSEIF (NOVLP == 4) THEN
+!* Hogan & Illingworth (2001)
+      IF (ZSS15(JL) >= ZCLOUD5(JL)) THEN
+        ZNUM  = ZSS1 (JL)
+        ZNUM5 = ZSS15(JL)
+      ELSE
+        ZNUM  = ZCLOUD (JL)
+        ZNUM5 = ZCLOUD5(JL)
+      ENDIF
+      IF (ZCLOUD5(JL) <= _ONE_-REPSEC) THEN
+        ZDEN = ZCLOUD (JL)
+        ZDEN5= ZCLOUD5(JL)
+      ELSE
+        ZDEN = _ZERO_
+        ZDEN5= _ONE_-REPSEC
+      ENDIF
+      ZCLEAR (JL) = -(ZALPHA1*ZCLEAR5(JL)/(_ONE_-ZDEN5))*ZNUM&
+       & + (ZALPHA1*ZCLEAR5(JL)*(_ONE_-ZNUM5)/(_ONE_-ZDEN5)**2)  &
+       & * ZDEN &
+       & - (_ONE_-ZALPHA1)*ZCLEAR5(JL)*ZSS1(JL) &
+       & + (ZALPHA1*(_ONE_-ZNUM5)/(_ONE_-ZDEN5) &
+       & + (_ONE_-ZALPHA1)*(_ONE_-ZSS15(JL)))*ZCLEAR(JL)
+      ZCLEAR5(JL)=ZCLEAR5(JL) &
+       & * (ZALPHA1*(_ONE_-ZNUM5)/(_ONE_-ZDEN5) &
+       & + (_ONE_-ZALPHA1)*(_ONE_-ZSS15(JL)) )
+      ZC1I (JL,IKL) = - ZCLEAR(JL)
+      ZC1I5(JL,IKL) = _ONE_ - ZCLEAR5(JL)
+      ZCLOUD (JL) = ZSS1 (JL)
+      ZCLOUD5(JL) = ZSS15(JL)
     ENDIF
   ENDDO
 ENDDO
@@ -520,7 +567,13 @@ ENDDO
 
 ! 350 CONTINUE
 
-IF (KNU == 1) THEN
+IF (NSW <= 4) THEN
+  INU1=1
+ELSE IF (NSW == 6) THEN
+  INU1=3
+END IF
+
+IF (KNU <= INU1) THEN
   JAJ = 2
   DO JL = KIDIA,KFDIA
     PRJ (JL,JAJ,KLEV+1) = _ZERO_

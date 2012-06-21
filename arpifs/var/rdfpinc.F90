@@ -59,9 +59,10 @@ SUBROUTINE RDFPINC
 !          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
 !     V.Casse        : 99-02     modification suspqlim
 !     Adrian Simmons : 99-10-25  Reinstate humidity inc for dry background
-!     JN Thepaut     : 00-06     disable suspqlim if canari is called after 4dvar
+!     JN Thepaut     : 00-06     disable suspqlim if canari called after 4dvar
 !      D.Salmond     : 15-10-01  FULLIMP mods
-!     ---------------------------------------------------------------------------
+!     Y.Tremolet     : 02-05-21  Form increment before adding to BG.
+!     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
@@ -80,22 +81,26 @@ USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,NGPTOT
 USE YOMMP    , ONLY : NPSP
 USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
                              & ALLOCATE_GRIDPOINT_BUFFER,  &
-                             & DEALLOCATE_GRIDPOINT_BUFFER
+                             & DEALLOCATE_GRIDPOINT_BUFFER, &
+                             & gridpoint_buffer
 USE YOMCMA   , ONLY : NRESUPD  
+USE YOMVAR   , ONLY : NUPTRA
 USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVX
 
 !   ---------------------------------------------------------------------------
-
 IMPLICIT NONE
 
 ! * LOCAL REAL ARRAYS:
 REAL_B :: ZPA3(NFLSUR,NSPEC2,NS3D)
 REAL_B :: ZPA2(NSPEC2,NS2D)
+REAL_B :: ZINC3(NFLSUR,NSPEC2,NS3D)
+REAL_B :: ZINC2(NSPEC2,NS2D)
 REAL_B :: ZFTDAT(NSPEC2)
 REAL_B, ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
 REAL_B, ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
 REAL_B, ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
 REAL_B, ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
+TYPE(gridpoint_buffer) :: GINCBUF
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IFLDS, ILEVI, JFLD, JJLEV, JLEV, KFIRST, KLAST
@@ -107,14 +112,11 @@ LOGICAL :: LLCLDPIN, LLCOR, LLIMDRYQ,  LLREASUR, LLSPRT
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZPREF, ZPTEST
 
-
 INTERFACE
 #include "gpnorm2.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
-!*    0.    ALLOCATE TEMPORARY MEMORY FOR SPECTRAL ARRAYS 
-!           ----------------------------------------------
 
 LLCOR=.NOT.LGPQ .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 
@@ -124,7 +126,6 @@ LLCOR=.NOT.LGPQ .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF HIGH-RES BG'
 CALL SPNORM(0)
-
 
 !*    1.4   IF LGPQ/LGPO3, SAVE GRID-POINT Q/O3 (BG-HR)
 !*          ELSE,    SAVE SPECTRAL Q
@@ -177,14 +178,15 @@ ENDIF
 LLSPRT=LSPRT
 LSPRT=.FALSE.
 
-!*    2.4   Copy BG-HR
-
-ZPA3(:,:,:)=SPA3(:,:,:)
-IF (NPSP == 1) ZPA2(:,:)  =SPA2(:,:)
-
 !     ------------------------------------------------------------------
 !*    3.    READ AN AND BG-LR AND CONSTITUTE (BG-HR + deltaX)
 !           -------------------------------------------------
+
+IF (NUPTRA>0) THEN
+
+!*    3.0   Copy BG-HR
+ZPA3(:,:,:)=SPA3(:,:,:)
+IF (NPSP == 1) ZPA2(:,:)  =SPA2(:,:)
 
 !*    3.0   We're only going to read upper-air fields, AN & BG-LR.
 !           Not cloud fields.
@@ -194,7 +196,31 @@ LREASUR=.FALSE.
 LLCLDPIN=LCLDPIN
 LCLDPIN=.FALSE.
 
-!*    3.1   BACKGROUND FIRST
+!*    3.2   ANALYSIS
+
+!*    3.2.1 READ ARPEGE OR GRIB DATA (AN), T not RT.
+
+CALL SUINIF(7)
+WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES AN'
+CALL SPNORM(0)
+
+!*    3.2.2 Save LR AN
+
+ZINC3(:,:,:)=SPA3(:,:,:)
+IF (NPSP == 1) ZINC2(:,:)  =SPA2(:,:)
+
+!*    3.2.3 GP-Q/O3, COMPUTE AUX(BG-HR - BG-LR) + UA(AN). Result in UA.
+
+IF(LGPQ) THEN
+  KFIRST = 1
+  KLAST  = NFLEVG
+  IF (LGPO3) KLAST = KLAST + NFLEVG
+  CALL ALLOCATE_GRIDPOINT_BUFFER('GINCBUF',GINCBUF,GPUABUF%IFIELDS,&
+           & GPUABUF%IPACK)
+  CALL CPGRIDF(GPUABUF,GINCBUF)
+ENDIF
+
+!*    3.1   BACKGROUND
 
 !*    3.1.1 READ ARPEGE OR GRIB DATA (BG-LR), T not RT.
 
@@ -202,10 +228,10 @@ CALL SUINIF(6)
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES BG'
 CALL SPNORM(0)
 
-!*    3.1.2 Subtract BG-LR from BG-HR
+!*    3.1.2 Subtract BG-LR from AN-LR to get INC-LR
 
-ZPA3(:,:,:)=ZPA3(:,:,:)-SPA3(:,:,:)
-IF (NPSP == 1) ZPA2(:,:)  =ZPA2(:,:)  -SPA2(:,:)
+ZINC3(:,:,:)=ZINC3(:,:,:)-SPA3(:,:,:)
+IF (NPSP == 1) ZINC2(:,:)  =ZINC2(:,:)  -SPA2(:,:)
 
 !*    3.1.3 GP-Q/O3, COMPUTE AUX(BG-HR) - UA(BG-LR). Result in AUX.
 !           LOGICAL IS SET TO FORCE INCREMENT TO ZERO IF BG-HR IS DRY
@@ -215,36 +241,34 @@ IF(LGPQ) THEN
   KFIRST = 1
   KLAST  = NFLEVG
   IF (LGPO3) KLAST = KLAST + NFLEVG
-  CALL CHGRIDF ('SUB',LLIMDRYQ,1,NFGPUA,KFIRST,KLAST,GAUXBUF,GPUABUF)
+  CALL CHGRIDF('SUB',LLIMDRYQ,1,NFGPUA,KFIRST,KLAST,GINCBUF,GPUABUF)
 ENDIF
 
-!*    3.2   ANALYSIS
+!*    3.1   BACKGROUND
 
-!*    3.2.1 READ ARPEGE OR GRIB DATA (AN), T not RT.
+!*    3.1.2 Add INC-LR to BG-HR
 
-CALL SUINIF(7)
-WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES AN'
-CALL SPNORM(0)
-
-!*    3.2.2 Add AN to (BG-HR - BG-LR)
-
-SPA3(:,:,:)=SPA3(:,:,:)+ZPA3(:,:,:)
-IF (NPSP == 1) SPA2(:,:)  =SPA2(:,:)  +ZPA2(:,:)
-
-!*    3.2.3 GP-Q/O3, COMPUTE AUX(BG-HR - BG-LR) + UA(AN). Result in UA.
+SPA3(:,:,:)=ZPA3(:,:,:) + ZINC3(:,:,:)
+IF (NPSP == 1) SPA2(:,:)  =ZPA2(:,:) + ZINC2(:,:)
 
 IF(LGPQ) THEN
+  LLIMDRYQ=.FALSE.
   KFIRST = 1
   KLAST  = NFLEVG
   IF (LGPO3) KLAST = KLAST + NFLEVG
-  CALL CHGRIDF ('ADD',LLIMDRYQ,2,NFGPUA,KFIRST,KLAST,GAUXBUF,GPUABUF)
+  CALL CPGRIDF(GAUXBUF,GPUABUF)
+  CALL CHGRIDF('ADD',LLIMDRYQ,1,NFGPUA,KFIRST,KLAST,GPUABUF,GINCBUF)
+
   CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
+  CALL DEALLOCATE_GRIDPOINT_BUFFER(GINCBUF)
 ENDIF
 
 !*    3.9   End of AN and BG-LR read. Re-set temporary switches.
 
 LREASUR=LLREASUR
 LCLDPIN=LLCLDPIN
+
+ENDIF   ! NUPTRA
 
 !     ------------------------------------------------------------------
 !*    4.    Adjust Grid-Point specific humidity if LGPQ

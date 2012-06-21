@@ -12,8 +12,8 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KPCT,KSTGLO,KFLDSPP,&
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2
-USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,NPROMA   ,&
-            &NFPAUXB
+USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG   ,NFPASS   ,NPROMA
+USE YOMFPDIM , ONLY : NFPAUXB
 USE YOMDPHY  , ONLY : NGP      ,NVRS     ,NVSF     ,NVEXTR   ,NCEXTR
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMPHY   , ONLY : LMPHYS
@@ -127,6 +127,7 @@ USE YOMFPC   , ONLY : CFPFMT
 !       N. Wedi   : 01-11-08 Correct fullpos extrapolation
 !    R. El Khatib : 01-04-23 send RHcls instead of Qcls to PHYMFPOS
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -176,8 +177,8 @@ REAL_B :: POROGL(KEND),POROGM(KEND)
 !     External orography and surface temperature for post-processing :
 REAL_B :: ZTSO(NPROMA)
 REAL_B :: ZIOROG(NPROMA), ZTSI(NPROMA)
-REAL_B :: ZGPP(NPROMA,NGP)
-REAL_B :: ZXFU(NPROMA,NFDXFU)
+REAL_B :: ZGPP(NPROMA,0:NGP)
+REAL_B :: ZXFU(NPROMA,0:NFDXFU)
 
 !    Warning: if LSPRT is .TRUE., then PTT0L and PTT0M contain the
 !             gradients of 'TV' rather than those of T
@@ -201,8 +202,6 @@ INTEGER_M :: IEXTPTR, JFLD, JROF, IMSFROST0,JL
 !     LOCAL REAL SCALARS
 REAL_B :: ZDTDZSG
 
-LOGICAL :: LLIO
-
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
@@ -224,7 +223,7 @@ ZOROGM(KST:KEND)=POROGM(KST:KEND)
 IEXTPTR=1
 ZDTDZSG=RDTDZ1/RG
 IF (NGP > 0) THEN
-  CALL SC2RDG(GPPBUF,KPCT,KSTGLO,KST,KEND,ZGPP)
+  CALL SC2RDG(GPPBUF,KPCT,KSTGLO,KST,KEND,ZGPP(1:NPROMA,1:NGP))
 ENDIF
 
 IF (LFPART2) THEN
@@ -265,7 +264,7 @@ IF ( NVEXTR > 0.AND.NCEXTR > 0 ) THEN
 ENDIF
 
 IF (NFDXFU > 0) THEN
-  CALL SC2RDG(XFUBUF,KPCT,KSTGLO,KST,KEND,ZXFU)
+  CALL SC2RDG(XFUBUF,KPCT,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
 ENDIF
 
 

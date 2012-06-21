@@ -1,6 +1,8 @@
   PROGRAM BIASCOR
 
-  USE RAD_BIAS_1C
+  USE MOD_RAD_BIAS_1C
+
+  USE mod_bias_qc, ONLY : meteo_qc, meteo_qc_stray, goes_qc
 
 ! PURPOSE.
 ! --------
@@ -83,7 +85,7 @@
                                       '  OUTLIERS','    MASKED','          ', &
                                       '      GOOD'/)
 
-  LOGICAL :: LMASK, LICE
+  LOGICAL :: LMASK, LICE, l_qc=.true.,l_geos_qc=.false.,l_sea
 
   INTEGER :: IOFF1 = 48, IOFF2 = 21
 
@@ -142,7 +144,7 @@
                     NX, NY, IYREG, ICLR, INST, ICLD, LNDCH, NXEIG, &
                     QC, ISURF, JMASK, QC_stat, Calc_Bias, ICH8, IRTYPE, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, VDLL8_ice, &
-                    FAC, IPRED, CDATE, IRADDP, NUM_FLAGS
+                    FAC, IPRED, CDATE, IRADDP, NUM_FLAGS, l_geos_qc
  print * ,'  '
  print * ,' start program calc_bias_1c '
  print * ,'  '
@@ -159,11 +161,17 @@
   IF (ISAT >= 200 .AND. ISAT <= 204 ) THEN
      NUMCH = 8
 ! METEOSAT radiances
-  ELSEIF(IRTYPE == 0 .AND. ISAT < 200 ) THEN
+  ELSEIF(IRTYPE == 0 .AND. ISAT >= 50 .AND. ISAT <= 59 ) THEN
      NUMCH = 2
+! GOES Imager radiances
+  ELSEIF(IRTYPE == 0 .AND. ISAT >= 250 .AND. ISAT < 260 ) THEN
+     NUMCH = 4
 ! NOAA radiances
-  ELSEIF(IRTYPE == 0 .AND. ISAT > 204 ) THEN
+  ELSEIF(IRTYPE == 0 .AND. ISAT > 204 .AND. ISAT < 250 ) THEN
      NUMCH = 20
+! MSG radiances : SEVIRI
+  ELSEIF(IRTYPE == 0 .AND. ISAT >= 70 .AND. ISAT <= 79 ) THEN
+     NUMCH = 8
   ENDIF
   IF(IRTYPE == 1 ) NUMCH = 4 
   IF(IRTYPE == 2 ) NUMCH = 3 
@@ -643,6 +651,29 @@ loop3:&
           CYCLE loop3
         ENDIF
       ENDIF
+! QC for geostat. radiance data: apply blacklisting criteria here, too.
+! note: QC is tuned for WV channel only, for IR channel stricter thresholds
+!       probably needed !
+! for METEOSAT based on %clear info, for GOES on %clear and channel-4 OBS-FG dep
+      IF (l_geos_qc) THEN
+         l_qc=.true.
+         IF (ISAT >= 50 .and. ISAT <= 59) THEN
+           CALL METEO_QC_STRAY(tovs%sat_no,tovs%month,tovs%day,tovs%hour,l_qc)
+                         !METEO_QC(zangle,zoro,n_info,csr_info_wv,csr_info_ir,l_qc)
+           IF (l_qc) CALL METEO_QC(tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
+                                   tovs%mod_hum,tovs%mod_dry,l_qc)
+         ELSEIF (ISAT >= 250 .and. ISAT <= 256 ) THEN
+           l_sea= (tovs%header(20) == 1)
+               !GOES_QC(zangle,zoro,n_info,csr_info_wv,l_sea,nchan,fgdep_win,l_qc)
+           CALL GOES_QC(isat,tovs%hour,tovs%min, &
+                        tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
+                        tovs%mod_hum,l_sea,NY,tovs%deviation-tovs%bias_corr,l_qc)
+         ENDIF
+         IF (.not.l_qc) THEN
+            nsel(9) = nsel(9) + 1
+            CYCLE loop3
+         ENDIF
+      ENDIF
 
     ENDIF
 
@@ -726,7 +757,7 @@ loop3:&
     IF (Calc_Bias) THEN
       IF (IPRED == 1) THEN
 !       print * ,' CALL PRED_CONV '
-        CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:40),tovs%mod_hum(1:40),tovs%T_skin)
+        CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:3),tovs%mod_hum(1:3),tovs%T_skin)
       ELSE
         PRED(1:4) = tovs%bias_section(9:12)
         PRED(5:6) = tovs%bias_section(15:16)

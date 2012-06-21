@@ -1,3 +1,1 @@
-
-NAMELIST/NAMTESTVAR/nsmax_testvar,time_testvar
-
+NAMELIST/NAMTESTVAR/nsmax_testvar,time_testvar,ltestspec

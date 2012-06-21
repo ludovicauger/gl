@@ -62,6 +62,7 @@ SUBROUTINE IOPACK(CDCONF)
 !        Modified 00-08-09 Y.Tremolet   Cleaning
 !        K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
 !         average of transmission coefficients.
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -75,7 +76,8 @@ USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
 USE YOMFPG   , ONLY : LFPEZO
-USE YOMFPEZO , ONLY : EZOBUF   ,NLENEDFPBL
+USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS ,EZOBUF   ,NSTAEDFPB,NLENEDFPBL
+USE YOMFPDIM , ONLY : NFPDYNB
 
 !     ------------------------------------------------------------------
 
@@ -196,10 +198,10 @@ IF (LLA) THEN
 ENDIF
 
 IF (LLL) THEN
-  IF (LELAM) THEN
-    CALL ABOR1('IOPACK: ABOR1 CALLED')
-  ELSE
+  IF (.NOT.LARPEGEF) THEN
     CALL WRMLPPL(CDCONF)
+  ELSE
+    CALL ABOR1('IOPACK : CONFIGURATION ''L'' NOT EXPECTED')
   ENDIF
 ENDIF
 
@@ -227,6 +229,8 @@ IF(LLHS) THEN
       CALL WRSFP(CDCONF)
     ELSE
       IF (LFPEZO) THEN
+        ALLOCATE(NSTAEDFPB(NFPEBLKS))
+        CALL SUFPSC2B(NFPDYNB,NSTAEDFPB,NLENEDFPBL,NFPROMEL,NFPEBLKS)
         ALLOCATE(EZOBUF(NLENEDFPBL))
         CALL FPEZO2H(CDCONF)
       ENDIF

@@ -38,6 +38,7 @@ SUBROUTINE SURES(KULOUT)
 !        Modified by R. El Khatib : 93-04-09 : time stamp controlled by LSDHM
 !        Modified by R. El Khatib : 93-04-02 Set-up defaults controlled by LECMWF
 !        Modified by D.Dent       : 96-07-29 Initialise signal handler
+!        Modified by D.Dent       : 02-06-10 LFASTRES option
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -47,10 +48,7 @@ USE YOMCT0   , ONLY : LSMSSIG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : MYPROC
 USE YOMDYN   , ONLY : TSTEP
-USE YOMRES   , ONLY : JPNWST   ,JPNRF    ,NRESTS   ,&
-            &N1RFS    ,N2RFS    ,NFRRES   ,NFLSTOP  ,NFLREST  ,&
-            &LSDHM
-
+USE YOMRES
 
 IMPLICIT NONE
 
@@ -85,6 +83,7 @@ DO J=0,JPNWST
   NRESTS(J)=0
 ENDDO
 LSDHM=.TRUE.
+LFASTRES=.TRUE.
 
 
 !        1.2 Modify default values according to LECMWF
@@ -93,6 +92,7 @@ LSDHM=.TRUE.
 IF (LECMWF) THEN
 ELSE
   LSDHM=.FALSE.
+  LFASTRES=.FALSE.
   NFRRES=1
   NRESTS(0)=-11
   NRESTS(1)=-6

@@ -23,13 +23,15 @@ extern void CCMA_static_init();
 extern void ECMA_static_init();
 extern void ECMASCR_static_init();
 extern void PREODB_static_init();
+extern void POSTODB_static_init();
 
-#define KNOWN_DBS 4
+#define KNOWN_DBS 5
 Initfunc_t f[KNOWN_DBS] = {
   "CCMA", CCMA_static_init,
   "ECMA", ECMA_static_init,
   "ECMASCR", ECMASCR_static_init,
   "PREODB", PREODB_static_init,
+  "POSTODB", POSTODB_static_init,
 };
 #endif
 

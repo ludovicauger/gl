@@ -1,0 +1,66 @@
+SUBROUTINE maketimeslot_index(KPOOLNO, KNUMTSL)
+#include "tsmbkind.h"
+
+USE YOMDB
+use odb_module
+
+IMPLICIT NONE
+INTEGER_M, INTENT(IN)  :: KPOOLNO, KNUMTSL
+
+INTEGER_M :: iret, info(2), jts
+REAL_B :: zinfo(0)
+INTEGER_M, allocatable :: icounts(:), itsl(:)
+INTEGER_M ihandle, ilen
+INTEGER_M,external :: getactivedb
+INTEGER_M,parameter :: timesort_index_default = 1 ! == yes ; see putatdb.F90 for consistency
+INTEGER_M,save      :: timesort_index = timesort_index_default
+logical, save :: first_time = .TRUE.
+
+#include "openmp_obs.h"
+
+ihandle = getactivedb()
+
+if (first_time) then
+  CALL util_igetenv('ODB_TIMESORT_INDEX', timesort_index_default, timesort_index)
+  first_time = .FALSE.
+endif
+
+!-- Obtain tslot@index
+CALL GETDB('TSLOT', 0, iret, info, 0, ZINFO, 0, &
+           MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB, MDIDB) !-- data goes to MOBSU
+
+if (timesort_index /= 0) then
+  allocate(icounts(KNUMTSL))
+  allocate(itsl(KNUMTSL))
+  do jts=1,KNUMTSL
+    icounts(jts) = count(MOBSU(1:NROWS_MOBSU,MDB_TSLOT_AT_INDEX) == jts)
+    itsl(jts) = jts
+  enddo
+  ilen = KNUMTSL
+else ! @index NOT sorted w.r.t. tslot => each individual entry must be recorded
+  allocate(icounts(NROWS_MOBSU))
+  allocate(itsl(NROWS_MOBSU))
+  icounts(:) = 1
+  do jts=1,NROWS_MOBSU
+    itsl(jts) = MOBSU(jts,MDB_TSLOT_AT_INDEX)
+  enddo
+  ilen = NROWS_MOBSU
+endif
+
+CALL PUTDB('TSLOT', 0, iret, info, 0, ZINFO, 0)
+
+!-- Timeslot_index for faster/direct access to timeslotted data
+iret = ODB_remove(ihandle, '@timeslot_index', poolno=KPOOLNO)
+INFO(1) = ilen
+INFO(2) = KPOOLNO
+CALL GETATDB('@TIMESLOT_INDEX', -1, INFO, 2)
+DO JTS=1,ilen
+  MOBHDR(JTS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itsl(jts)
+  MOBHDR(JTS,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)
+ENDDO
+CALL PUTATDB('@TIMESLOT_INDEX', -1, INFO, 2)
+
+deallocate(icounts)
+deallocate(itsl)
+
+END SUBROUTINE maketimeslot_index

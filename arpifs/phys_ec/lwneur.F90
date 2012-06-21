@@ -1,0 +1,156 @@
+SUBROUTINE LWNEUR &
+  &( KIDIA , KFDIA , KLON  , KLEV , KMODE &
+  &, PCCO2 , PCLDLD, PCLDLU &
+  &, PCLDLDP, PCLDLUP &
+  &, PDP   , PDT0  , PEMIS , PEMIW &
+  &, PPMB  , PQOF , PTL &
+  &, PAER  , PTAVE , PVIEW , PWV &
+  &, PGEMU , PCLON  , PSLON &
+
+  &, PUPF  , PDNF &
+  &)
+
+!**** *LWNEUR*   - NEURAL NETWORK COMPUTATION FOR
+!                  LONGWAVE RADIATION
+
+!     PURPOSE.
+!     --------
+!           COMPUTES INPUTS FOR LONGWAVE RADIATION FLUXES   
+!           USING NEURAL NETWORK APPROACH
+
+!**   INTERFACE.
+!     ----------
+
+!        *LWNEUR* IS CALLED FROM *LWPTL*
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+
+!     INPUT PARAMETERS (REAL):
+
+! PAER   : (KLON,KLEV,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
+! PCCO2  :                   ; CONCENTRATION IN CO2 (PA/PA)
+! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE CLOUD FRACTION
+! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE CLOUD FRACTION
+! PCLON  : (KLON)            ; COSINE OF LONGITUDE
+! PDP    : (KLON,KLEV)       ; LAYER PRESSURE THICKNESS
+! PDT0   : (KLON)            ; SURFACE TEMPERATURE DISCONTINUITY
+! PEMIS  : (KLON)            ; SURFACE LW EMISSIVITY
+! PEMIW  : (KLON)            ; SURFACE LW WINDOW EMISSIVITY
+! PGEMU  : (KLON)            ; SINE OF LATITUDE
+! PQOL   : (KLON,KLEV)       ; CONCENTRATION IN OZONE (PA/PA)
+! PPMB   : (KLON,KLEV+1)     ; HALF LEVEL PRESSURE
+! PTAVE  : (KLON,KLEV)       ; TEMPERATURE
+! PSLON  : (KLON)            ; SINE   OF LONGITUDE
+! PTL    : (KLON,KLEV+1)     ; HALF LEVEL TEMPERATURE
+! PVIEW  : (KLON)            ; COSECANT OF VIEWING ANGLE
+! PWV    : (KLON,KLEV)       ; SPECIFIC HUMIDITY  (PA/PA)
+
+!     OUTPUT PARAMETERS (REAL):
+
+! PUPF   : (KLON,KLEV+1,KLEV+1)
+! PDNF   : (KLON,KLEV+1,KLEV+1)
+
+
+!        IMPLICIT ARGUMENTS :   NONE
+!        --------------------
+
+!     METHOD.
+!     -------
+
+!     EXTERNALS.
+!     ----------
+!        *LWINTERF* 
+
+!     REFERENCE.
+!     ----------
+!        
+
+!     AUTHORS.
+!     --------
+!        F. CHEVALLIER          *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 99-05
+!-----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOERDU   , ONLY : RCDAY
+USE YOENEUR  , ONLY : NBNEUR,WNELN,RAPIN,ENTREEMOY,&
+               &RAPOUT,SORTIEMOY,NCOU,NBR,NBNEURMAX
+
+IMPLICIT NONE
+
+!-----------------------------------------------------------------------
+
+!*       0.1   ARGUMENTS
+!              ---------
+
+INTEGER_M :: IATM,JLEV,KIDIA,KFDIA,KLEV,KLON,KMODE
+INTEGER_M :: JL,JKL,JK
+REAL_B :: PCCO2
+REAL_B :: PDP(KLON,KLEV)
+REAL_B :: PTAVE(KLON,KLEV)
+REAL_B :: PTL(KLON,KLEV+1)
+REAL_B :: PWV(KLON,KLEV)
+REAL_B :: PQOF(KLON,KLEV)
+REAL_B :: PCLDLU(KLON,KLEV), PCLDLD(KLON,KLEV)
+REAL_B :: PCLDLUP(KLON,KLEV), PCLDLDP(KLON,KLEV)
+REAL_B :: PDT0(KLON)
+REAL_B :: PEMIS(KLON), PEMIW(KLON)
+REAL_B :: PPMB(KLON,KLEV+1)
+REAL_B :: PAER(KLON,KLEV,5)
+REAL_B :: PVIEW(KLON)
+REAL_B :: PCOLR(KLON,KLEV)
+REAL_B :: PCOLC(KLON,KLEV)
+REAL_B :: PEMIT(KLON)
+REAL_B :: PFLUX(KLON,2,KLEV+1), PFLUC(KLON,2,KLEV+1)
+REAL_B :: PUPF(KLON,KLEV+1,KLEV+1), PDNF(KLON,KLEV+1,KLEV+1)
+REAL_B :: PGEMU(KLON),PCLON(KLON),PSLON(KLON)
+REAL_B :: ZENTREE(KLON,6+3*KLEV)
+REAL_B :: ZDCNET,ZDFNET
+
+!     ------------------------------------------------------------------
+
+!          1.
+
+DO IATM = KIDIA,KFDIA
+  ZENTREE(IATM,1) = (PTL(IATM,1) + PDT0(IATM))**4
+  ZENTREE(IATM,2) = PEMIW(IATM)
+  ZENTREE(IATM,3) = PPMB(IATM,1)
+  ZENTREE(IATM,4) = PCCO2 / 44*29
+  PCLON(IATM) = MIN(_ONE_,PCLON(IATM))
+  PCLON(IATM) = MAX(-_ONE_,PCLON(IATM))
+  PGEMU(IATM) = MIN(_ONE_,PGEMU(IATM))
+  PGEMU(IATM) = MAX(-_ONE_,PGEMU(IATM))
+  IF (PSLON(IATM) >= _ZERO_)  THEN
+    ZENTREE(IATM,5) = ACOS(PCLON(IATM))*180._JPRB/ACOS(-_ONE_)
+  ELSE
+    ZENTREE(IATM,5) = 360._JPRB - ACOS(PCLON(IATM)) &
+     &              *180._JPRB/ACOS(-_ONE_)
+  ENDIF
+  ZENTREE(IATM,6) = ASIN(PGEMU(IATM))*180._JPRB/ACOS(-_ONE_)
+ENDDO
+DO JLEV = 1,KLEV
+  DO IATM = KIDIA,KFDIA
+    ZENTREE(IATM,6+3*(JLEV-1)+1) = PTAVE(IATM,KLEV - JLEV + 1)
+    ZENTREE(IATM,6+3*(JLEV-1)+2) = PWV(IATM,JLEV)
+    ZENTREE(IATM,6+3*(JLEV-1)+3) = PQOF(IATM,JLEV)/PDP(IATM,JLEV)
+  ENDDO
+ENDDO
+
+
+!          2. CALL LWINTERF
+
+CALL LWINTERF &
+    &(KLON,KLEV,KIDIA,KFDIA, &
+    & ZENTREE,PTL,PEMIS,PEMIW, &
+    & PCLDLU,PCLDLUP, &
+    & PUPF,PDNF)
+
+!     --------------------------------------------------------------
+
+RETURN
+END SUBROUTINE LWNEUR

@@ -1,7 +1,7 @@
 SUBROUTINE EC_PHYS_LSLPHY(&
 !---------------------------------------------------------------------
 ! - INPUT .
- & KST,KEND,LDLFSTEP,PDTPHY,PGP, &
+ & KST,KEND,LDLFSTEP,PDTPHY,KBL, &
 !---------------------------------------------------------------------
 ! - INPUT/OUTPUT .
  & PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9, &
@@ -17,8 +17,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,&
             &LSPA     ,LGPO3    ,LSPO3
 USE YOMDYN   , ONLY : TDT
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMDPHY  , ONLY : NVTEND   ,NGP
-USE PTRGPD   , ONLY : MVTEND
+USE YOMSLPHY , ONLY : SAVTEND  ,NVTEND
 
 #ifdef DOC
 !**** *EC_PHYS_LSLPHY* - Grid point calculations: get EC physical tendencies.
@@ -43,7 +42,7 @@ USE PTRGPD   , ONLY : MVTEND
 !        LDLSLPHY  : .T.: split physics activated.
 !        LDLFSTEP  : .T.: first time-step?
 !        PDTPHY    : timestep used in the physics.
-!        PGP       : surface fields.
+!        KBL       : NPROMA block
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -100,7 +99,7 @@ INTEGER_M,INTENT(IN)  :: KST
 INTEGER_M,INTENT(IN)  :: KEND
 LOGICAL,INTENT(IN)    :: LDLFSTEP
 REAL_B,INTENT(IN)     :: PDTPHY
-REAL_B,INTENT(IN)     :: PGP(NPROMA,NGP)
+INTEGER_M,INTENT(IN)  :: KBL
 
 ! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT)  :: PULP9(NPROMA,NFLSA:NFLEN)
@@ -138,7 +137,7 @@ IF(CDLOCK /= 'EC_PHYS_LSLPHY')&
 !     ------------------------------------------------------------------
 
 
-CALL GPGETTEND(LDLFSTEP,KST,KEND,PGP(1,MVTEND),NFLEVG,NVTEND &
+CALL GPGETTEND(LDLFSTEP,KST,KEND,SAVTEND(1,1,1,KBL),NFLEVG,NVTEND &
  &,ZPBUP9,ZPBVP9,ZPBTP9,ZPBQP9,ZPBLP9,ZPBIP9,ZPBAP9,ZPBO3P9)
 
 IF(PDTPHY /= TDT) THEN

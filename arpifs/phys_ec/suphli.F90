@@ -42,11 +42,17 @@ SUBROUTINE SUPHLI
 #include "tsmbkind.h"
 
 USE YOETHF   , ONLY : RTWAT    ,RTICE
-USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,RLPTRC   ,RLPAL1   ,RLPAL2,&
-            &RLPBB    ,RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
+USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,LRAISANEN,&
+            &RLPTRC   ,RLPAL1   ,RLPAL2   ,RLPBB    ,&
+            &RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
             &RLPDRAG  ,RLPEVAP  ,RLPP00
+USE YOERAD   , ONLY : LRRTM     , NOVLP
+USE YOMLUN   , ONLY : NULNAM
+USE YOMTLEVOL, ONLY : LTLEVOL
 
 IMPLICIT NONE
+
+#include "namtlevol.h"
 
 !     ------------------------------------------------------------------
 
@@ -54,6 +60,10 @@ IMPLICIT NONE
 !                 ------------------------------------------
 
 LPHYLIN = .FALSE.
+LTLEVOL = .FALSE.
+
+CALL POSNAM(NULNAM,'NAMTLEVOL')
+READ(NULNAM,NAMTLEVOL)
 
 !*         1.1 No perturbation of surface arrays
 !          -------------------------------------
@@ -106,6 +116,14 @@ RLPEVAP=_ZERO_
 !     Pressure level above which long-wave cooling is not applied
 
 RLPP00=30000._JPRB
+
+!     Using Raisanen overlap scheme
+
+IF (LRRTM .AND. (NOVLP.EQ.1)) THEN
+  LRAISANEN = .TRUE.
+ELSE
+  LRAISANEN = .FALSE.
+ENDIF
 
 !     -------------------------------------------------------------------
 

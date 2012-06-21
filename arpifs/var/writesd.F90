@@ -82,7 +82,7 @@ INTEGER_M :: ISEC3(SIZE(NSEC3)),ISEC4(SIZE(NSEC4))
 CHARACTER*2   cltime,cltype
 CHARACTER*3   clpar,cllevt
 CHARACTER*4   clevel,clchannel
-CHARACTER*6   cldate
+CHARACTER*8   cldate
 CHARACTER*4   clstep
 
 !--- order in which to write fields, to ensure a MARS retrieve from the
@@ -92,7 +92,7 @@ CHARACTER*4   clstep
 INTEGER_M, PARAMETER :: JPVARS=15
 INTEGER_M, DIMENSION(JPVARS) :: ioff_l,icodes
 INTEGER_M :: istrout &
-       &,iyymmdd,imm,idd,ihour,imin,icc,iyy &
+       &,iyyyymmdd,iyyyy,imm,idd,ihour,imin,icc,iyy &
        &,iret,ifile,ioff,ilevx,igrcode &
        &,ipct,istc,iendc,ikl &
        &,ilevc,ilenp,ileng,iword,IWRITEFDB,istep,iwritepe &
@@ -137,11 +137,12 @@ ALLOCATE (igrib(ngptotg))
 
 !--- calculate the date for the GRIB header and the FDB
 
-iyymmdd = NAMD (NINDAT)
+iyyyy   = NCCAA (NINDAT)
 imm     = NMM   (NINDAT)
 idd     = NDD   (NINDAT)
-ihour   = NCTH (NSSSSS)
+ihour   = NCTH  (NSSSSS)
 imin    = 0
+iyyyymmdd = idd + 100*imm + 10000*iyyyy
 
 icc = NCENT(NINDAT)
 iyy = NYEARC(NINDAT)
@@ -158,8 +159,7 @@ endif
 !--- set up FDB parameters or open output file
 
 if (LFDBERR) then
-
-  write (cldate,'(i6.6)') iyymmdd
+  write (cldate,'(i8.8)') iyyyymmdd
   iret = ISETVALFDB (NFDBREF,'DATE',cldate)
   write (cltime,'(i2.2)') ihour
   iret = ISETVALFDB (NFDBREF,'TIME',cltime)
@@ -278,11 +278,15 @@ VARIABLE_LOOP : do jvar=1,JPVARS
       if (LFDBERR) then
         write (clpar,'(i3.3)') ISEC1(6)
         iret = ISETVALFDB (NFDBREF,'PARAMETER',clpar)
-        write (clevel,'(i4.4)') ISEC1(8)
-        iret = ISETVALFDB (NFDBREF,'LEVEL',clevel)
         IF(LLRAD) THEN
+          write (clevel,'(i4.4)') ISEC1(8)
+          iret = ISETVALFDB (NFDBREF,'LEVEL',clevel)
           write(clchannel,'(i4.4)') ISEC1(44)
           iret = ISETVALFDB (NFDBREF,'CHANNEL',clchannel)
+        ELSE
+          iret = ISETVALFDB (NFDBREF,'CHANNEL','off')
+          write (clevel,'(i4.4)') ISEC1(8)
+          iret = ISETVALFDB (NFDBREF,'LEVEL',clevel)
         ENDIF
         iret = IWRITEFDB(NFDBREF,igrib,iword)
         if (iret < 0) then
@@ -310,15 +314,13 @@ enddo VARIABLE_LOOP
 !--- close output file or reset FDB parameters
 
 if (LFDBERR) then
-  iyymmdd = NAMD (NINDAT)
-  ihour   = NCTH (NSSSSS)
-  write (cldate,'(i6.6)') iyymmdd
+  write (cldate,'(i6.6)') iyyyymmdd
   write (cltime,'(i2.2)') ihour
-
 
   iret = ISETVALFDB (NFDBREF,'TYPE',ctype(1:2))
   iret = ISETVALFDB (NFDBREF,'DATE',cldate)
   iret = ISETVALFDB (NFDBREF,'TIME',cltime)
+  iret = ISETVALFDB (NFDBREF,'CHANNEL','off')
 
 else
   if (MYPROC == istrout) then

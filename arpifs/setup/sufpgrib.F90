@@ -46,6 +46,7 @@ SUBROUTINE SUFPGRIB
 !        Modified : 98-10-06 R. El Khatib - replace RFPLA1, RFPLANLAT1 by
 !                   ArcSin (RFPMU(1)), ArcSin(RFPMU(NLAT(1)))
 !        Modified : 00-02-16  T. Stockdale - seasonal stream
+!        Modified : 01-05-31  D. Richardson - multi-analysis stream
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,7 +60,9 @@ USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,MSEC1    ,MSEC2SPP ,&
             &NTOTENS  ,NENSFNB  ,NSTREAM  ,MSMAXNP  ,NSMAXNP  ,&
             &NBITSSH  ,NBITSGG  ,NJDIAG   ,NJDOMAI  ,NJITER   ,&
             &NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,NGRBLNSP ,&
-            &NGRBD    ,NSYSTEM  ,NMETHOD
+            &NGRBD    ,NSYSTEM  ,NMETHOD  ,NCONSENSUS  ,&
+            &NDWD  ,NMFR  ,NNCEP  ,NUKM
+
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RD
 USE YOMFPD   , ONLY : NLAT     ,NLON
@@ -79,7 +82,7 @@ CHARACTER*8 CLWORD
 INTEGER_M :: ILMO(12)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICLASS, IDGNH, ILAT, J
+INTEGER_M :: ICLASS, IDGNH, ILAT, J, ICENTRE
 LOGICAL      :: LLFIRST=.TRUE.
 INTEGER_M :: ID1, IDD, IHOUR, IHOUR1, IINDAT,&
              &IM1, IMM, ISHOUR, ISSSSS, IYYYY, IYYYY1
@@ -277,6 +280,55 @@ IF (NLOCGRB == 15) THEN
     MSEC1(40)=1090
   ENDIF
 ENDIF
+IF (NLOCGRB == 18) THEN
+  CLWORD='    ECMF'
+  READ(CLWORD,'(A8)') MSEC1(45)
+  IF(NCONSENSUS == 0) THEN
+!   Data from one centre
+    MSEC1(46)=0
+    IF(NDWD == 1) THEN
+      MSEC1(44)=78
+    ELSEIF(NMFR == 1) THEN
+      MSEC1(44)=85
+    ELSEIF(NNCEP == 1) THEN
+      MSEC1(44)=7
+    ELSEIF(NUKM == 1) THEN
+      MSEC1(44)=74
+    ENDIF
+  ELSE
+! Consensus analysis (always includes EC)
+    MSEC1(44)=255
+    ICENTRE=1
+    CLWORD='    ECMF'
+    READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
+    IF(NDWD == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD='    EDZW'
+      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
+    ENDIF
+    IF(NMFR == 1) THEN  
+      ICENTRE=ICENTRE+1
+      CLWORD='    LFPW'
+      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
+    ENDIF
+    IF(NNCEP == 1) THEN 
+      ICENTRE=ICENTRE+1
+      CLWORD='    KWBC'
+      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
+    ENDIF     
+    IF(NUKM == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD='    EGRR'
+      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
+    ENDIF
+    MSEC1(46)=ICENTRE
+  ENDIF
+!   Default stream = 1037 for local use 18
+  IF(NSTREAM == 0) THEN
+    MSEC1(40)=1037
+  ENDIF
+ENDIF
+
 
 
 !*       1.2   INTEGER BLOCK 2, SPECTRAL REPRESENTATION

@@ -21,11 +21,11 @@
 // === Global $-variables ===
 //
 
-#include "mdi.inc"
-#include "obstype.inc"
-#include "varno.inc"
-#include "vertco_type.inc"
-#include "ppcode.inc"
+#include "mdi.h"
+#include "obstype.h"
+#include "varno.h"
+#include "vertco_type.h"
+#include "ppcode.h"
 
 // For fixed dimensioning of some arrays in data layout :
 

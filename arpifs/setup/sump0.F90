@@ -46,7 +46,7 @@ USE YOMCT0   , ONLY : NCONF    ,NPROC    , LELAM    ,&
             &NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
-            &LSPLITOUT,&
+            &LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
             &NSTRIN   ,NSTROUT  ,NFLDIN   ,&
             &NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
             &NUMLL    ,NPSURF   ,NAPSETS  ,&
@@ -96,6 +96,13 @@ else
 endif
 lslondem_active=.false.
 lsplitout=.false.
+ngathout=1
+if(lfdbop) then
+  nwrtout=1
+else
+  nwrtout=nproc
+endif
+nblkout=1
 lockio=.true.
 lpptsf=.true.
 nslpad=0
@@ -155,6 +162,7 @@ else
     nouttype=1
   endif
 endif
+if(.not.lsplitout) nwrtout=nproc
 if( nslpad < 0 ) call abor1(' nslpad must be >=0 ')
 
 !     Initialise FDB if required
@@ -172,6 +180,7 @@ endif
 
 llp = nprintlev >= 1.or. lallopr
 iu = kulout
+write(iu,*) ' OUTPUT FROM SUMP0'
 if(llp)write(iu,9) 'NUMLL    ',size(numll    ),shape(numll    )
 if(llp)write(iu,9) 'NPSURF   ',size(npsurf   ),shape(npsurf   )
 if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
@@ -182,7 +191,8 @@ write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
  NOUTTYPE,NSTRIN,NSTROUT
 write(iu,'('' NFLDIN = '',I2,'' NFLDOUT = '',I2)') NFLDIN,NFLDOUT
-
+write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NGATHOUT = ',NGATHOUT,&
+ & ' NWRTOUT = ',NWRTOUT,' NBLKOUT = ',NBLKOUT
 
 return
 end subroutine sump0

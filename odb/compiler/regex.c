@@ -42,6 +42,7 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
 
   if (p) {
     int j;
+    /* fprintf(stderr,"$$$ regex-analyzing '%s'; nfrom=%d\n",s,nfrom); */
     for (j=0; j<nfrom; j++) {
       ODB_Table *pfrom = from[j];
       if (pfrom && pfrom->expname) {
@@ -57,6 +58,15 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
 	      char *var = STRDUP(pvar + 1);
 	      ODB_push(var);
 	      count++;
+	      /*
+	      fprintf(stderr,"\t$$$ table='%s': match#%d for '%s'\n",pfrom->table->name,count,var);
+	      {
+		int kk;
+		for (kk=0; kk<pfrom->nsym; kk++) {
+		  fprintf(stderr,"\t  >>> '%s': col#%d = '%s'\n",pfrom->table->name,kk+1,pfrom->expname[kk]);
+		}
+	      }
+	      */
 	    }
 	  } /* if ((!neg && found) || (neg && !found)) */
 	} /* for (k=0; k<pfrom->nsym; k++) */
@@ -64,7 +74,9 @@ ODB_regex(const char *s, ODB_Table **from, int nfrom)
     } /* for (j=0; j<nfrom; j++) */
   }
   
-  FREE(p);
+  /* FREE(p); */
+  /* if (p) regfree(p); */
+
   FREE(rex);
 
   return count;

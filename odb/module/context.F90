@@ -8,17 +8,15 @@ implicit none
 
 !
 !-- A module to remember retrieval contexts between
-!   GET*DB, PUT*DB and CANCELDB routines
-!
-
-!
-!== Note this module should be made visible only to
-!   internal ODB-development routines, like
-!   GET*DB, PUT*DB and CANCELDB routines
+!   GET*DB and PUT*DB
 !
 
 SAVE
 PUBLIC
+
+! The following can be turned on via ODB_CTX_DEBUG environment variable
+! Set to -1 or myproc=[1..nproc] to turn on more debugging
+INTEGER_M :: mctx_debug_proc = 0
 
 INTEGER_M, parameter :: JPCASE_ROBHDR  =  1
 INTEGER_M, parameter :: JPCASE_MOBHDR  =  2
@@ -62,10 +60,9 @@ TYPE context_t
   INTEGER_M                :: handle          ! the unique view handle (when implemented)
   logical                  :: execute         ! will the view be really executed (SELECTed)
   logical                  :: processed       ! has data been collected for this view ?
-  logical                  :: cancel          ! cancel after get
   logical                  :: putdb           ! flag whether to put data back to database at all
   logical                  :: swapout         ! after use, swapout tables associated with the view 
-  logical                  :: update_col_flip ! If .T., then update_cols are those NOT to be updated (def=.F.)
+  logical                  :: swapout_save    ! If .T., will also save the swapped out data
   INTEGER_M                :: get_count       ! No. of ODB_get()'s performed
   INTEGER_M                :: put_count       ! No. of ODB_put()'s performed
   INTEGER_M                :: shared_index    ! view shares (internal) indices with another view
@@ -81,11 +78,14 @@ TYPE context_t
   INTEGER_M                :: tslot           ! time slot
   INTEGER_M                :: obstype         ! obs. type
   INTEGER_M                :: codetype        ! code type
+  INTEGER_M                :: sensor          ! sensor number
   INTEGER_M                :: hdr_min         ! minimum hdr row (#hdr)
   INTEGER_M                :: hdr_max         ! maximum hdr row (#hdr)
   INTEGER_M                :: all             ! all = 1 : ECMASCR => ECMA ; all=0 : ECMA => CCMA
+  logical, POINTER         :: colget(:)       ! get only the column (indices) that have value of .TRUE.
   logical, POINTER         :: colput(:)       ! put back only the column (indices) that have value of .TRUE.
-  CHARACTER(len=maxvarlen), POINTER :: update_col(:) ! Columns to be updated; say 'seqno@hdr'
+  CHARACTER(len=maxvarlen), POINTER :: fetch_col(:)  ! Columns to be fetched; say 'seqno@hdr' (default=ALL)
+  CHARACTER(len=maxvarlen), POINTER :: update_col(:) ! Columns to be updated; say 'seqno@hdr' (now automatique)
   CHARACTER(len=maxvarlen), POINTER :: colnames(:)   ! Column names (known after the first ODB_select())
   CHARACTER(len=maxvarlen), POINTER :: mdbnames(:)   ! Equivalent MDBxxx-names of colnames(:)
   character(len=8)         :: cdate(JPMAX_TSTAMP) ! Date : 1=created, 2=last select, 3=last get, 4=last put
@@ -102,13 +102,14 @@ TYPE ctx_t
   character(len=maxvarlen) :: retrieval      ! Retrieval in concern
   character(len=maxvarlen) :: PEvar          ! PE-variable in some rare cases
   logical                  :: activated      ! Has addview been executed ?
+  logical                  :: needs_poolmask ! Whether poolmasking is applicable at all
   INTEGER_M                :: poolno         ! Pool number in concern (typically -1)
   INTEGER_M                :: replicate_PE   ! Data replication across PEs
   INTEGER_M                :: numview        ! No. of views in retrieval
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 
-INTEGER_M :: NMAXCTX     = 201 ! Overrideable via "ODB_MAXCTX" upon init
+INTEGER_M :: NMAXCTX     = 301 ! Overrideable via "ODB_MAXCTX" upon init
 INTEGER_M :: NMAXCTX_ALLOC = 0 ! Allocated size (1st dimension) of ctx(:,:) table below
 
 TYPE(ctx_t), allocatable :: ctx(:,:)

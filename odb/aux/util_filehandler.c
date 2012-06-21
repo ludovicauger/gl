@@ -1,25 +1,11 @@
 #include <stdio.h>
+/* #include <malloc.h> */
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 
-typedef int integer4;
-
-#undef MAX
-#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
-
-#define valloc malloc
-
-#define  ALLOC(x,size)    \
- { int bytes = sizeof(*x) * (size); \
-   bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
-   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
-
-#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
-
-#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
+#include "alloc.h"
 
 void 
 util_filesize_(const char *file_in, 

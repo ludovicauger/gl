@@ -26,6 +26,7 @@ SUBROUTINE PLNCX (prad, kchan, ptemp, knchpf, ksat)
   ! Declarations:
   ! Modules used:
   
+  USE YOMLUN2 , ONLY : NULOUT
   USE TOVCHN , ONLY : &
 
   ! Imported Array Variables with intent (in):

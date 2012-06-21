@@ -3,7 +3,8 @@
 SUBROUTINE EMISS &
      !
   (knchpf, kchan, kprof, tausfc, pems, pref, ksat,nstype,&
-  xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1)
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,ts,emis,emis1,&
+  PLANDFASTEM)
 #include "tsmbkind.h" 
   ! 
   ! Description:
@@ -47,13 +48,7 @@ SUBROUTINE EMISS &
   USE EMISMW , ONLY : &       
   ! Imported Array Variables with intent (in):
   emc,  &		! Emissivity model data
-  mpol, &               ! Polarisation of each channel       
-  ! Imported Scalars Variables with intent (out):
-  pcc ,&		! Cosine of zenith angle
-  pc2 ,&		! Square cosine of zenith angle
-  ps2 ,&		! Square sine of zenith angle     
-  ! Imported Array Variables with intent (out):
-  freqghz               ! Observation frequency in ghz
+  mpol                  ! Polarisation of each channel       
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (in):
@@ -62,10 +57,6 @@ SUBROUTINE EMISS &
   USE MSUFRQ , ONLY : &
   ! Imported Array Variables with intent (in):
   freq                  ! Channel frequencies in ghz
-
-  USE GRODY , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem           ! Microwave surface emissivity coefficients
 
   IMPLICIT NONE
 
@@ -97,7 +88,7 @@ SUBROUTINE EMISS &
  REAL_B :: emis(jpchpf)      ! Surface emissivity
  REAL_B :: emis1(jpchpf)     ! Copy of input surface emissivity
 
-
+  REAL_B, INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
 
   ! Local parameters:
   REAL_B, DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
@@ -203,6 +194,11 @@ SUBROUTINE EMISS &
   REAL_B :: xzn1			! polynomial basis function
   REAL_B :: xzn2			! polynomial basis function
   REAL_B :: xza			! normalized satellite zenith angle
+
+  REAL_B :: freqghz     ! Observation frequency in ghz
+  REAL_B :: pcc         ! Cosine of zenith angle
+  REAL_B :: pc2         ! Square cosine of zenith angle
+  REAL_B :: ps2         ! Square sine of zenith angle
  
   ! FASTEM complex variables
   COMPLEx :: xperm		! permittivity
@@ -297,7 +293,7 @@ SUBROUTINE EMISS &
         ENDIF
      ENDIF
 
-     IF(mpol(ichan,ksat) > 0 .AND. emis1(j) < 0.)THEN
+     IF(mpol(ichan,ksat) > 0 .AND. emis1(j) > 1.5)THEN
         IF(istype == 1)THEN
            !  we need to run ocean FASTEM version 2
            locean2fastem =.TRUE.

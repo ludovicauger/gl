@@ -2,6 +2,7 @@ PROGRAM SPTOGP
 
 #include "tsmbkind.h"
 USE MPL_MODULE
+USE YOMERRTRAP
 
 IMPLICIT NONE
 
@@ -46,6 +47,7 @@ INTERFACE
 #include "specnorm.h"
 END INTERFACE
 
+CALL SET_ERR_TRAP
 ! Initializations
 NERR = 0
 NINTLEN = 4

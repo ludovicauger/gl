@@ -9,7 +9,7 @@ SUBROUTINE CASINO
 USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
                      &NBODLA   ,NBODLO   ,NBONLB   ,NBONLP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBA   , ONLY : MPROTP   ,MNBOTP
+USE YOMOBA   , ONLY : MNBOTP
 USE YOMANCS  , ONLY : RADIANS
 USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
                      &NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
@@ -19,7 +19,7 @@ USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
                      &NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
                      &NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
                      &NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
-                     &NCUV10   ,NCURR    ,NCUSN    ,NCUSST   ,NCUVAR
+                     &NCUV10   ,NCURR    ,NCUSN    ,NCUSST
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
@@ -33,7 +33,6 @@ INTEGER_M :: ILAR, ILOT, J
 !         -------------------------------------------
 
 MNBOTP(:) = 0
-MPROTP(:) = 0
 
 !----------------------------------------------------------------------
 !  - 2 -  Initialisation du common "QABOIT"
@@ -196,7 +195,6 @@ NCUV10   = 26
 NCURR    = 27
 NCUSN    = 28
 NCUSST   = 29
-NCUVAR   = 30
 
 !----------------------------------------------------------------------
 RETURN

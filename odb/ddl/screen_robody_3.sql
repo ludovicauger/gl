@@ -1,16 +1,17 @@
 //
 //-- ODB/SQL file 'screen_robody_3.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  17-May-2001
 //
 
+READONLY; // For printing statistics only
 
 CREATE VIEW screen_robody_3 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          entryno,                      // r/o
-         status@body,                  // possibly updated (in ECMA)
-         event1@body,                  // possibly updated (in ECMA)
+         status@body,                  // r/o
+         event1@body,                  // r/o
          varno,                        // r/o
-         fg_depar,                     // possibly updated (in ECMA)
-  FROM   index, hdr, body, errstat, update
+         fg_depar,                     // r/o
+  FROM   index, hdr, body
 ;

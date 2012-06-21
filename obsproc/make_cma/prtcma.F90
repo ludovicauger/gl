@@ -255,7 +255,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, Z1DESSC, Z1DVACL,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        1.             PRINT CMA REPORT HEADER

@@ -27,6 +27,7 @@
 
 #define READ_IN(mype, d, dlen, str, lockstep) \
 { \
+   if (dlen > 0) { \
    fp_in = mrfsio_fopen(input, \
 			'r', \
 			&in, \
@@ -41,10 +42,12 @@
 		     str, \
 		     lockstep); \
    mrfsio_fclose(fp_in, &in, lockstep); \
+   } \
 }
 
 #define WRITE_OUT(mype, d, dlen, str, lockstep) \
 { \
+   if (dlen > 0) { \
    fp_out = mrfsio_fopen(output, \
 			 'w', \
 			 &out, \
@@ -59,6 +62,7 @@
 		      str, \
 		      lockstep); \
    mrfsio_fclose(fp_out, &out, lockstep); \
+   } \
 }
 
 

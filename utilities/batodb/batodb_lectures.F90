@@ -15,7 +15,7 @@ SUBROUTINE batodb_lecdata
 !  Sous-programmes utilises
 !     batodb_util : orders
 !  Valeurs, Tableaux modifies
-!     IOBIN, ZOBIN, INBOBS, IADRO, CLSID, INBOTP
+!     ZOBIN, INBOBS, IADRO, CLSID, INBOTP
 !-------------------------------------------------------------
 ! Modifications  ODB
 !-------------------------------------------------------------
@@ -27,10 +27,9 @@ USE odbsort, ONLY : keysort
 
 implicit none
   INTEGER_M j, ifin, jobs, jw, id, iotp, irlntot, iobs
-  INTEGER_M, allocatable :: ioadro(:), itslot(:)
-  INTEGER_M ivnm(500), iflg(500), ikey(1), iret
-  REAL_B zppp(500),zprl(500),zvar(500), vlat, vlon
-  REAL_B, allocatable ::  tsave(:,:)
+  INTEGER_M, allocatable :: ioadro(:)
+  INTEGER_M ivnm(500), iflg(500)
+  REAL_B zppp(500),zprl(500),zvar(500)
   character, allocatable :: clnsid(:)*8
 
 ! - 1 - determination du nb d'obs
@@ -44,9 +43,9 @@ implicit none
   allocate ( IADRO  (INBOBS) )
   allocate ( ISORT  (INBOBS) )
   allocate ( CLSID  (INBOBS) )
-  allocate ( IOBIN  (irlntot) )
   allocate ( ZOBIN  (irlntot) )
-  allocate ( ZDATALOC (INBOBS,30) )
+  allocate ( ZDATALOC (INBOBS,25) )
+  allocate ( ITNBOPO (0:INBPOOL) )
 
 ! - 3 - initialisations
 !--------------------------
@@ -65,46 +64,39 @@ implicit none
   ioadro(:) = 0
   do jobs=1,INBOBS
     read (NULOBI,*,ERR=902,END=100) &
-     &    IOBIN(ifin+NCIRLN),IOBIN(ifin+NCIOTP),IOBIN(ifin+NCIOCH), &
+     &    ZOBIN(ifin+NCIRLN),ZOBIN(ifin+NCIOTP),ZOBIN(ifin+NCIOCH), &
      &    ZOBIN(ifin+NCILAT),ZOBIN(ifin+NCILON),clnsid(iobs), &
-     &    IOBIN(ifin+NCIDAT),IOBIN(ifin+NCIETM),ZOBIN(ifin+NCIALT), &
-     &    IOBIN(ifin+NCINLV),IOBIN(ifin+NCIRFL),IOBIN(ifin+NCISTD), &
+     &    ZOBIN(ifin+NCIDAT),ZOBIN(ifin+NCIETM),ZOBIN(ifin+NCIALT), &
+     &    ZOBIN(ifin+NCINLV),ZOBIN(ifin+NCIRFL),ZOBIN(ifin+NCISTD), &
      &    (ivnm(J),zppp(J),zprl(J),zvar(J),iflg(J), &
-     &    j=1,IOBIN(ifin+NCINLV))
+     &    j=1,ZOBIN(ifin+NCINLV))
 
-    do jw=1,IOBIN(ifin+NCINLV)
+    do jw=1,int(ZOBIN(ifin+NCINLV))
       id = ifin + NCILET + (jw-1)*NCILBO
-      IOBIN(id+NCIVNM) = ivnm(jw)
+      ZOBIN(id+NCIVNM) = ivnm(jw)
       ZOBIN(id+NCIPPP) = zppp(jw)
       ZOBIN(id+NCIPRL) = zprl(jw)
       ZOBIN(id+NCIVAR) = zvar(jw)
-      IOBIN(id+NCIFLG) = iflg(jw)
+      ZOBIN(id+NCIFLG) = iflg(jw)
     enddo
     ioadro(iobs) = ifin
     iobs   = iobs + 1
-    ifin   = ifin + IOBIN(ifin+1)
+    ifin   = ifin + int(ZOBIN(ifin+1))
   enddo
 100 close(NULOBI)
 
 ! - 5 - tri des donnees
 !-------------------------------------------------------------
-  allocate ( itslot(INBOBS) )
-  call batodb_initslot(ioadro,itslot)
-  allocate ( tsave(INBOBS,1) )
-  do jobs=1,INBOBS
-    vlat=int((90. - ZOBIN(ioadro(jobs)+NCILAT))*100000)
-    vlon=mod(ZOBIN(ioadro(jobs)+NCILON)*100000+36000000,36000000)/100000000.
-    tsave(jobs,1)=itslot(jobs)*100000000 + vlat + vlon
-  enddo
-  ikey(1) = 1
-  CALL keysort(iret, tsave, INBOBS, index=ISORT, init=.TRUE., multikey=ikey)
+  call batodb_initdim(ioadro)
+  call batodb_obsort(ioadro)
   do jobs=1,INBOBS
     IADRO(jobs)=ioadro( ISORT(jobs) )
     CLSID(jobs)=clnsid( ISORT(jobs) )
-    ZDATALOC(jobs,5)=itslot( ISORT(jobs) )
-    iotp=IOBIN(IADRO(jobs)+NCIOTP)
+    iotp=int(ZOBIN(IADRO(jobs)+NCIOTP))
     INBOTP(iotp)=INBOTP(iotp)+1
   enddo
+  deallocate(ioadro)
+  deallocate(clnsid)
 
 ! - 6 - impression pour airep - avec tri avant
 !-------------------------------------------------------------
@@ -365,6 +357,7 @@ implicit none
         i0=6+(in-1)*8
         read(chaine(i0:i0+8),*) tab_loc(1)%vref(in)
       enddo
+      i0=6+inbcode*8 + 2
     else
       tab_loc(1)%vref(1)=inbcode
       do in=1,inbcode
@@ -375,7 +368,7 @@ implicit none
         i0=6+(inbcode)*8+(in-1)*2
         read(chaine(i0:i0+1),*) tab_loc(1)%vref(in+inbcode+1)
       enddo
-     i0=i0+3
+      i0=6+inbcode*8+(inbcode+1)*2 + 2
     endif
     if (ktype == 0) then
       LN_DIAP(kl)=tab_loc(1)
@@ -383,8 +376,14 @@ implicit none
       LN_LOC(kl)=tab_loc(1)
     endif
   endif
+
+  if ((chaine(i0:i0) == ' ').or.(chaine(i0:i0) == '!')) return
+
+  if (chaine(i0:i0) /= 'H') then
+    write(6,*) 'Attention : revoir ecriture LISTE_LOC'
+    return
+  endif
   ireso=1
-  if (chaine(i0:i0) == ' ') ireso=0
   do while (chaine(i0:i0) == 'H')
     read(chaine(i0+1:i0+2),*) iheure
     if (iheure == NRESO) ireso=0

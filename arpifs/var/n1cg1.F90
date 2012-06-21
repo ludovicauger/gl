@@ -6,8 +6,7 @@ subroutine n1cg1 (simul,n,x,epsneg,eps,iter,imp,io,mode,&
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-use yom_distributed_vectors
-
+use CONTROL_VECTORS
 
 IMPLICIT NONE
 external simul
@@ -16,9 +15,9 @@ INTEGER_M :: n,iter,imp,io,mode,indic,&
     &bfgsb,m1,ilm1(nilm1),select,nuptra
 REAL_B :: epsneg,eps,size0,size1,ol1(m1),f
 
-type (distributed_vector) :: x, r
-type (distributed_vector), dimension(m0) :: ybar0, sbar0
-type (distributed_vector), dimension(m1) :: ybar1, sbar1
+type(control_vector) :: x, r
+type(control_vector), dimension(m0) :: ybar0, sbar0
+type(control_vector), dimension(m1) :: ybar1, sbar1
 
 !----
 
@@ -159,13 +158,13 @@ type (distributed_vector), dimension(m1) :: ybar1, sbar1
 INTEGER_M :: i
 REAL_B :: eps2,f0,rho(m0)
 REAL_H :: g
-type (distributed_vector) :: b, q, v, rm, aux, nul
+type(control_vector) :: b, q, v, rm, aux, nul
 
-call allocate_vector (b,n)
-call allocate_vector (q,n)
-call allocate_vector (v,n)
-call allocate_vector (rm,n)
-call allocate_vector (aux,n)
+call allocate_ctlvec(b)
+call allocate_ctlvec(q)
+call allocate_ctlvec(v)
+call allocate_ctlvec(rm)
+call allocate_ctlvec(aux)
 
 !---- initial printings and check the arguments
 
@@ -227,13 +226,13 @@ eps2=eps*eps
 
 if (nuptra == 0) then
   f0 = f
-  b%local(:) = -r%local(:)
+  b%data = -r%data
 else
-  call allocate_vector (nul,n)
-  nul%local(:) = 0.e0_JPRB
+  call allocate_ctlvec(nul)
+  nul = _ZERO_
   call simul (indic,n,nul,f0,b,0)
-  b%local(:) = - b%local(:)
-  call deallocate_vector (nul)
+  b%data = - b%data
+  call deallocate_ctlvec(nul)
 endif
 
 call n1cga (simul,n,x,b,q,r,v,rm,epsneg,eps2,&
@@ -261,11 +260,11 @@ call n1cga (simul,n,x,b,q,r,v,rm,epsneg,eps2,&
 !     &        /4x,"relative |g| = ",10x,e22.15
 !     &        /4x,"|g| = ",19x,d22.15)
 
-call deallocate_vector (b)
-call deallocate_vector (q)
-call deallocate_vector (v)
-call deallocate_vector (rm)
-call deallocate_vector (aux)
+call deallocate_ctlvec(b)
+call deallocate_ctlvec(q)
+call deallocate_ctlvec(v)
+call deallocate_ctlvec(rm)
+call deallocate_ctlvec(aux)
 
 return
 end

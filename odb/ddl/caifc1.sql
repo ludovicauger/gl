@@ -1,13 +1,15 @@
 //
 //-- ODB/SQL file 'caifc1.sql'
 //
-//   Last updated:  25-09-2000
+//   Last updated:  11-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW caifc1 AS
   SELECT seqno,
 	 body.len,
 	 fg_depar,
-         hires[1]
-    FROM index, hdr, update
+         hires UPDATED
+    FROM index, hdr, body, update[1]
 ;

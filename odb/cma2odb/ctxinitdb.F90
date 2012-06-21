@@ -1,8 +1,8 @@
-SUBROUTINE ctxinitdb(cdname, cdretr, kversion)
+SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd)
 
 #include "tsmbkind.h"
 
-USE odbmp, ONLY : ODBMP_myproc
+USE odbmp
 USE yomdb
 USE context, only : ctx, NMAXCTX, NMAXCTX_ALLOC, &
   JPCASE_ROBHDR,  JPCASE_MOBHDR,  JPCASE_ROBODY, &
@@ -13,7 +13,8 @@ USE str, only : tolower, toupper
 USE odbshared , only : maxvarlen
 USE YOMCOCTP, only : NGTHRB, NGTHR1, NGTHR2, NSTRO3
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
-USE yomct0, only : LSCREEN, LCANARI, NCONF
+USE YOMCOCTP, only : NSTOVS, NSTMCD
+USE yomct0, only : LSCREEN, NCONF
 USE yomvar, only : NUPTRA, LTOVSCV
 USE yomcma, only : NRESUPD
 USE stackdb, only : init_stack, size_stack, push_stack, pop_stack, &
@@ -22,7 +23,7 @@ USE YOMCT0B, ONLY : LECMWF
 
 implicit none
 character(len=*), intent(in) :: cdname, cdretr
-INTEGER_M, intent(in) :: kversion
+INTEGER_M, intent(in) :: kversion, knmxupd
 
 TYPE nameid_t
   SEQUENCE
@@ -30,24 +31,24 @@ TYPE nameid_t
   INTEGER_M                :: id
   INTEGER_M                :: version
   character(len=maxvarlen) :: viewname
+  logical                  :: obsort_mask
 END TYPE nameid_t
 
 INTEGER_M, parameter :: imult = 100
 
-INTEGER_M :: idctx, j, isize
+INTEGER_M :: idctx, j, jj, jjssa
 
-TYPE(nameid_t) :: tables(27)
-logical :: a_mask(size(tables))
-logical :: obsort_mask(size(tables))
+TYPE(nameid_t) :: tables(28 + knmxupd)
 logical :: LLretr
 logical :: LLdbifs, LLtranslator, LLssa, LLdbifs_CANARI
 logical :: LLECMA, LLCCMA, LLECMASCR
 logical :: LLminim, LLtraj
 
-character(len=*), parameter ::    a_      = 'A_'
 character(len=*), parameter ::    obsort_ = 'OBSORT_'
 character(len=*), parameter ::    obsortca_ = 'OBSORTCA_'
 character(len=4) ssa_case(2)
+character(len=5) ssa_retr(2)
+logical ssa_putdb(size(ssa_retr))
 
 #include "inumtdef.h"
 
@@ -78,6 +79,7 @@ if (.not.allocated(ctx)) then
       ctx(idctx,it)%retrieval    = ' '
       ctx(idctx,it)%PEvar        = ' '
       ctx(idctx,it)%activated    = .FALSE.
+      ctx(idctx,it)%needs_poolmask = .FALSE.
       ctx(idctx,it)%poolno       = -1
       ctx(idctx,it)%replicate_PE =  0
       ctx(idctx,it)%numview      =  0
@@ -87,56 +89,74 @@ if (.not.allocated(ctx)) then
   NMAXCTX = 0
 endif
 
-tables( 1) = nameid_t('SAT    ', JPCASE_SATHDR, 0, 'sat    ')
+tables( 1) = nameid_t('SAT', JPCASE_SATHDR, 0, 'sat', .TRUE.)
 
-tables( 2) = nameid_t('HDR    ', JPCASE_ROBHDR, 0, 'hdr    ')
+tables( 2) = nameid_t('HDR', JPCASE_ROBHDR, 0, 'hdr', .TRUE.)
 
-tables( 3) = nameid_t('BODY   ', JPCASE_ROBODY, 0, 'body   ')
-tables( 4) = nameid_t('ERRSTAT', JPCASE_ROBODY, 0, 'errstat')
-tables( 5) = nameid_t('UPDATE ', JPCASE_ROBODY, 0, 'update ')
+tables( 3) = nameid_t('BODY', JPCASE_ROBODY, 0, 'body', .TRUE.)
 
-tables( 6) = nameid_t('SATHDR ', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM, 'atovs')
-tables( 7) = nameid_t('SATHDR ', JPCASE_SATHDR, NSTRO3*IMULT + NSATEM, 'reo3')
-tables( 8) = nameid_t('SATHDR ', JPCASE_SATHDR, NGTHR1*IMULT + NSATEM, 'rtovs')
-tables( 9) = nameid_t('SATHDR ', JPCASE_SATHDR, NGTHR2*IMULT + NSATEM, 'rtovs')
-tables(10) = nameid_t('SATHDR ', JPCASE_SATHDR,      0*IMULT + NSATOB, 'satob')
-tables(11) = nameid_t('SATHDR ', JPCASE_SATHDR,      0*IMULT + NSCATT, 'scatt')
-tables(12) = nameid_t('SATHDR ', JPCASE_SATHDR,  NSSMI*IMULT + NSATEM, 'ssmi ')
+tables( 4) = nameid_t('ERRSTAT', JPCASE_ROBODY, 0, 'errstat', .TRUE.)
 
-tables(13) = nameid_t('SATBODY', JPCASE_SATBODY, NGTHR1*IMULT + NSATEM, 'rtovs_body')
-tables(14) = nameid_t('SATBODY', JPCASE_SATBODY, NGTHR2*IMULT + NSATEM, 'rtovs_body')
-tables(15) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body')
-tables(16) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body ')
+tables( 5) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM, 'atovs', .TRUE.)
 
-tables(17) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred')
-tables(18) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHR1*IMULT + NSATEM, 'rtovs_pred')
-tables(19) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHR2*IMULT + NSATEM, 'rtovs_pred')
+tables( 6) = nameid_t('SATHDR', JPCASE_SATHDR, NSTRO3*IMULT + NSATEM, 'reo3', .TRUE.)
 
-tables(20) = nameid_t('SATSLEV', JPCASE_SATSLEV, NGTHR1*IMULT + NSATEM, 'rtovs_slev')
-tables(21) = nameid_t('SATSLEV', JPCASE_SATSLEV, NGTHR2*IMULT + NSATEM, 'rtovs_slev')
-tables(22) = nameid_t('SATSLEV', JPCASE_SATSLEV,  NSSMI*IMULT + NSATEM, 'ssmi_slev ')
+tables( 7) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHR1*IMULT + NSATEM, 'rtovs', .TRUE.)
+!-- Note: NGTHR2 will be shuffled implicitly via NGTHR1
+tables( 8) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHR2*IMULT + NSATEM, 'rtovs', .FALSE.)
 
-tables(23) = nameid_t('SATMLEV', JPCASE_SATMLEV, NGTHR1*IMULT + NSATEM, 'rtovs_mlev')
-tables(24) = nameid_t('SATMLEV', JPCASE_SATMLEV, NGTHR2*IMULT + NSATEM, 'rtovs_mlev')
-tables(25) = nameid_t('SATMLEV', JPCASE_SATMLEV,  NSSMI*IMULT + NSATEM, 'ssmi_mlev ')
+tables( 9) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NSATOB, 'satob', .TRUE.)
 
-tables(26) = nameid_t('INDEX' , JPCASE_MOBHDR ,  0, 'index')
-tables(27) = nameid_t('DDRS'  , JPCASE_ROBDDR ,  0, 'ddrs')
+tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NSCATT, 'scatt', .TRUE.)
 
-a_mask(:) = .TRUE.
-a_mask(1) = .FALSE.
-a_mask(26) = .FALSE.
-a_mask(27) = .FALSE.
-!-- If "A_"'s are not be used --> turn them off by setting a_mask -flags to .FALSE.
-!   a_mask(:) = .FALSE.
+tables(11) = nameid_t('SATHDR', JPCASE_SATHDR,  NSSMI*IMULT + NSATEM, 'ssmi', .TRUE.)
 
-obsort_mask(:) = .TRUE.
-obsort_mask(14) = .FALSE. ! We don't need this, since NGTHR1 will handle NGTHR2 implicitly
+tables(12) = nameid_t('SATHDR', JPCASE_SATHDR, NSTOVS*IMULT + NSATEM, 'satem', .TRUE.)
+!-- Note: NSTMCD will be shuffled implicitly via NSTOVS
+tables(13) = nameid_t('SATHDR', JPCASE_SATHDR, NSTMCD*IMULT + NSATEM, 'satem', .FALSE.)
+
+tables(14) = nameid_t('SATBODY', JPCASE_SATBODY, NGTHR1*IMULT + NSATEM, 'rtovs_body', .TRUE.)
+!-- Note: NGTHR2 will be shuffled implicitly via NGTHR1
+tables(15) = nameid_t('SATBODY', JPCASE_SATBODY, NGTHR2*IMULT + NSATEM, 'rtovs_body', .FALSE.)
+
+tables(16) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE.)
+
+tables(17) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body', .TRUE.)
+
+tables(18) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred', .TRUE.)
+
+tables(19) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHR1*IMULT + NSATEM, 'rtovs_pred', .TRUE.)
+!-- Note: NGTHR2 will be shuffled implicitly via NGTHR1
+tables(20) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHR2*IMULT + NSATEM, 'rtovs_pred', .FALSE.)
+
+tables(21) = nameid_t('SATSLEV', JPCASE_SATSLEV, NGTHR1*IMULT + NSATEM, 'rtovs_slev', .TRUE.)
+!-- Note: NGTHR2 will be shuffled implicitly via NGTHR1
+tables(22) = nameid_t('SATSLEV', JPCASE_SATSLEV, NGTHR2*IMULT + NSATEM, 'rtovs_slev', .FALSE.)
+
+tables(23) = nameid_t('SATSLEV', JPCASE_SATSLEV,  NSSMI*IMULT + NSATEM, 'ssmi_slev', .TRUE.)
+
+tables(24) = nameid_t('SATMLEV', JPCASE_SATMLEV, NGTHR1*IMULT + NSATEM, 'rtovs_mlev', .TRUE.)
+!-- Note: NGTHR2 will be shuffled implicitly via NGTHR1
+tables(25) = nameid_t('SATMLEV', JPCASE_SATMLEV, NGTHR2*IMULT + NSATEM, 'rtovs_mlev', .FALSE.)
+
+tables(26) = nameid_t('SATMLEV', JPCASE_SATMLEV,  NSSMI*IMULT + NSATEM, 'ssmi_mlev', .TRUE.)
+
+tables(27) = nameid_t('INDEX' , JPCASE_MOBHDR ,  0, 'index', .TRUE.) ! Never executed ? Please check this
+
+tables(28) = nameid_t('DDRS'  , JPCASE_ROBDDR ,  0, 'ddrs', .TRUE.)  ! Never executed ? Please check this
+
+jj = 0
+do j=size(tables)-knmxupd+1, size(tables)
+  jj = jj + 1
+  tables(j) = nameid_t(' ', JPCASE_ROBODY, 0, ' ', .TRUE.)
+  CALL append_num(tables(j)%name, 'UPDATE_', jj)
+  CALL append_num(tables(j)%viewname, 'update_', jj)
+enddo
 
 if (ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,' : "'//trim(cdname)//'" : '//&
-            'LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF=',&
-             LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF
+            'LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF, $nmxupd=',&
+             LSCREEN, LTOVSCV, NUPTRA, NRESUPD, NCONF, knmxupd
 endif
 
 LLminim = (NCONF == 131)
@@ -152,8 +172,7 @@ LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicat
 LLssa        = (NUPTRA == -8888) ! Set to this number in control_ssa.F90 of SSA-vob to indicated SSA
 LLssa        = (LLssa .and. (LLECMA .or. LLECMASCR))
 LLdbifs = ((LLCCMA .or. LLECMA) .and. .not. LLtranslator .and. .not. LLssa)
-LLdbifs_CANARI = (.not.LECMWF).and.(LLdbifs .and. LCANARI) ! IFS/ARPEGE canari
-LLdbifs_CANARI =.true.
+LLdbifs_CANARI = (.not.LECMWF .and. LLdbifs) ! IFS/ARPEGE canari
 
 if (LLretr) then
 !== Delayed retrieval initializations due to fact that
@@ -169,30 +188,36 @@ endif
 if (LLssa) then
   ssa_case(1) = 'snow'
   ssa_case(2) = '2m  '
-  do j=1,size(ssa_case)
-    CALL next_context('SSA', version=j, nviews=4) ! SSA-analysis (snow only)
-    do it=1,inumt
-      ctx(idctx,it)%view(1)%name = 'ssa_robhdr_'//ssa_case(j)
-      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
 
-      ctx(idctx,it)%view(2)%name = 'ssa_mobhdr_'//ssa_case(j)
-      ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-      ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
-      ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
-      ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+  ssa_retr(1) = 'SSA'   ; ssa_putdb(1) = .FALSE.
+!=== New on 16/05/2002: The long awaited surface analysis (snow, t2m, rh2m) feedback data gathering
+  ssa_retr(2) = 'SSAFB' ; ssa_putdb(2) = .TRUE.
 
-      ctx(idctx,it)%view(3)%name = 'ssa_robody_'//ssa_case(j)
-      ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+  do jjssa=1,size(ssa_retr)
+    do j=1,size(ssa_case)
+      CALL next_context(trim(ssa_retr(jjssa)), version=j, nviews=4) ! SSA-analysis
+      do it=1,inumt
+        ctx(idctx,it)%view(1)%name = 'ssa_robhdr_'//ssa_case(j)
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
 
-      ctx(idctx,it)%view(4)%name = 'ssa_mobody_'//ssa_case(j)
-      ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
-      ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
-      ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+        ctx(idctx,it)%view(2)%name = 'ssa_mobhdr_'//ssa_case(j)
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
 
-      ctx(idctx,it)%view(1:4)%cancel = .TRUE.
-      ctx(idctx,it)%view(1:4)%putdb = .FALSE.
-    enddo
-  enddo
+        ctx(idctx,it)%view(3)%name = 'ssa_robody_'//ssa_case(j)
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        ctx(idctx,it)%view(4)%name = 'ssa_mobody_'//ssa_case(j)
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(1:4)%putdb = ssa_putdb(jjssa)
+      enddo ! do it=1,inumt
+    enddo ! do j=1,size(ssa_case)
+  enddo ! do jjssa=1,size(ssa_retr)
 endif
 
 !== Retrieval "SETTC"
@@ -217,7 +242,6 @@ if (LLdbifs) then
     ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
     ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-    ctx(idctx,it)%view(1:4)%cancel = .TRUE.
     ctx(idctx,it)%view(1:4)%putdb = .FALSE.
   enddo
 endif
@@ -231,7 +255,6 @@ if (LLdbifs) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(2)%name = 'mkglobstab_atovs'
     ctx(idctx,it)%view(2)%ncase = JPCASE_SATPRED
-    ctx(idctx,it)%view(1:2)%cancel = .TRUE.
     ctx(idctx,it)%view(1:2)%putdb = .FALSE.
   enddo
 endif
@@ -243,9 +266,6 @@ if (LLdbifs) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'ecset'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    allocate(ctx(idctx,it)%view(1)%update_col(2))
-    ctx(idctx,it)%view(1)%update_col(1) = 'kset@index'
-    ctx(idctx,it)%view(1)%update_col(2) = 'abnob@index'
   enddo
 endif
 
@@ -256,9 +276,6 @@ if (LLdbifs) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'obatabs_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    allocate(ctx(idctx,it)%view(1)%update_col(2))
-    ctx(idctx,it)%view(1)%update_col(1) = 'trlat@hdr'
-    ctx(idctx,it)%view(1)%update_col(2) = 'trlon@hdr'
   enddo
 endif
 
@@ -269,7 +286,6 @@ if (LLdbifs_CANARI) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'caexco'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 endif
@@ -281,37 +297,20 @@ if (LLdbifs_CANARI) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'camelo_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col(1) = 'sortbox@hdr'
 
     ctx(idctx,it)%view(2)%name = 'camelo_mobhdr'
     ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
     ctx(idctx,it)%view(2)%execute = .FALSE.
     ctx(idctx,it)%view(2)%shared_index = 1
     ctx(idctx,it)%view(2)%mlnkh2b = 4
-    allocate(ctx(idctx,it)%view(2)%update_col(1))
-    ctx(idctx,it)%view(2)%update_col(1) = 'sortbox@hdr'
 
     ctx(idctx,it)%view(3)%name = 'camelo_robody'
     ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(3)%update_col(9))
-    ctx(idctx,it)%view(3)%update_col(1) = 'press@body'
-    ctx(idctx,it)%view(3)%update_col(2) = 'press_rl@body'
-    ctx(idctx,it)%view(3)%update_col(3) = 'mf_log_p@update'
-    ctx(idctx,it)%view(3)%update_col(4) = 'final_obs_error@errstat'
-    ctx(idctx,it)%view(3)%update_col(5) = 'obs_error@errstat'
-    ctx(idctx,it)%view(3)%update_col(6) = 'repres_error@errstat'
-    ctx(idctx,it)%view(3)%update_col(7) = 'pers_error@errstat'
-    ctx(idctx,it)%view(3)%update_col(8) = 'rdbflag@body'
-    ctx(idctx,it)%view(3)%update_col(9) = 'anflag@body'
 
     ctx(idctx,it)%view(4)%name = 'camelo_mobody'
     ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
     ctx(idctx,it)%view(4)%execute = .FALSE.
     ctx(idctx,it)%view(4)%shared_index = 3
-    allocate(ctx(idctx,it)%view(4)%update_col(2))
-    ctx(idctx,it)%view(4)%update_col(1) = 'rdbflag@body'
-    ctx(idctx,it)%view(4)%update_col(2) = 'anflag@body'
   enddo
 endif
 
@@ -322,9 +321,6 @@ if (LLdbifs_CANARI) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'castor'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    allocate(ctx(idctx,it)%view(1)%update_col(2))
-    ctx(idctx,it)%view(1)%update_col(1) = 'kset@index'
-    ctx(idctx,it)%view(1)%update_col(2) = 'abnob@index'
   enddo
 endif
 
@@ -344,12 +340,6 @@ if (LLdbifs_CANARI) then
 
     ctx(idctx,it)%view(3)%name = 'hop_canari_robody'
     ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(3)%update_col(5))
-    ctx(idctx,it)%view(3)%update_col(1) = 'fg_error@errstat'
-    ctx(idctx,it)%view(3)%update_col(2) = 'fg_depar@update'
-    ctx(idctx,it)%view(3)%update_col(3) = 'an_depar@update'
-    ctx(idctx,it)%view(3)%update_col(4) = 'mf_log_p@update'
-    ctx(idctx,it)%view(3)%update_col(5) = 'mf_stddev@update'
 
     ctx(idctx,it)%view(4)%name = 'hop_canari_mobody'
     ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
@@ -374,16 +364,11 @@ if (LLdbifs_CANARI) then
 
     ctx(idctx,it)%view(3)%name = 'cancer_robody'
     ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(3)%update_col(2))
-    ctx(idctx,it)%view(3)%update_col(1) = 'fg_check_1@update'
-    ctx(idctx,it)%view(3)%update_col(2) = 'anflag@body'
 
     ctx(idctx,it)%view(4)%name = 'cancer_mobody'
     ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
     ctx(idctx,it)%view(4)%execute = .FALSE.
     ctx(idctx,it)%view(4)%shared_index = 3
-    allocate(ctx(idctx,it)%view(4)%update_col(1))
-    ctx(idctx,it)%view(4)%update_col(1) = 'anflag@body'
   enddo
 endif
 
@@ -398,8 +383,6 @@ if (LLdbifs_CANARI) then
 
     ctx(idctx,it)%view(2)%name = 'caifc1'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(2)%update_col(1))
-    ctx(idctx,it)%view(2)%update_col(1) = 'hires_1@update'
   enddo
 endif
 
@@ -443,120 +426,68 @@ if (LLdbifs_CANARI) then
 
     ctx(idctx,it)%view(3)%name = 'cantik_robody'
     ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(3)%update_col(1))
-    ctx(idctx,it)%view(3)%update_col(1) = 'anflag@body'
 
     ctx(idctx,it)%view(4)%name = 'cantik_mobody'
     ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
     ctx(idctx,it)%view(4)%execute = .FALSE.
     ctx(idctx,it)%view(4)%shared_index = 3
-    allocate(ctx(idctx,it)%view(4)%update_col(1))
-    ctx(idctx,it)%view(4)%update_col(1) = 'anflag@body'
   enddo
 endif
 
 !== Retrieval "CANACO"
 
 if (LLdbifs_CANARI) then
-  CALL next_context('CANACO', version=0, nviews=4)   ! French O/I quality control only
-  do it=1,inumt
-    ctx(idctx,it)%replicate_PE = -1
-    ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  do j=0,1
+    CALL next_context('CANACO', version=j, nviews=4)   ! French O/I quality control only
+    do it=1,inumt
+      ctx(idctx,it)%replicate_PE = -1
+      ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
 
-    ctx(idctx,it)%view(2)%name = 'canaco_mobhdr'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(2)%execute = .FALSE.
-    ctx(idctx,it)%view(2)%shared_index = 1
-    ctx(idctx,it)%view(2)%mlnkh2b = 4
+      ctx(idctx,it)%view(2)%name = 'canaco_mobhdr'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+      ctx(idctx,it)%view(2)%execute = .FALSE.
+      ctx(idctx,it)%view(2)%shared_index = 1
+      ctx(idctx,it)%view(2)%mlnkh2b = 4
 
-    ctx(idctx,it)%view(3)%name = 'canaco_robody'
-    ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+      ctx(idctx,it)%view(3)%name = 'canaco_robody'
+      ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
 
-    ctx(idctx,it)%view(4)%name = 'canaco_mobody'
-    ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
-    ctx(idctx,it)%view(4)%execute = .FALSE.
-    ctx(idctx,it)%view(4)%shared_index = 3
+      ctx(idctx,it)%view(4)%name = 'canaco_mobody'
+      ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+      ctx(idctx,it)%view(4)%execute = .FALSE.
+      ctx(idctx,it)%view(4)%shared_index = 3
 
-    ctx(idctx,it)%view(1:4)%cancel = .TRUE.
-    ctx(idctx,it)%view(1:4)%putdb = .FALSE.
-  enddo    
-
-  CALL next_context('CANACO', version=1, nviews=4)   ! French O/I analysis only
-  do it=1,inumt
-    ctx(idctx,it)%replicate_PE = -1
-    ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-
-    ctx(idctx,it)%view(2)%name = 'canaco_mobhdr'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(2)%execute = .FALSE.
-    ctx(idctx,it)%view(2)%shared_index = 1
-    ctx(idctx,it)%view(2)%mlnkh2b = 4
-
-    ctx(idctx,it)%view(3)%name = 'canaco_robody'
-    ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(3)%update_col(1))
-    ctx(idctx,it)%view(3)%update_col(1) = 'anflag@body'
-
-    ctx(idctx,it)%view(4)%name = 'canaco_mobody'
-    ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
-    ctx(idctx,it)%view(4)%execute = .FALSE.
-    ctx(idctx,it)%view(4)%shared_index = 3
-    allocate(ctx(idctx,it)%view(4)%update_col(1))
-    ctx(idctx,it)%view(4)%update_col(1) = 'anflag@body'
+      if (j==0) ctx(idctx,it)%view(1:4)%putdb = .FALSE.
+    enddo
   enddo
 endif
 
 !== Retrieval "CAVODK"
 
 if (LLdbifs_CANARI) then
-  CALL next_context('CAVODK', version=0, nviews=4)   ! French O/I quality control only
-  do it=1,inumt
-    ctx(idctx,it)%view(1)%name = 'cavodk_robhdr'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  do j=0,1
+    CALL next_context('CAVODK', version=j, nviews=4)   ! French O/I quality control only
+    do it=1,inumt
+      ctx(idctx,it)%view(1)%name = 'cavodk_robhdr'          !  base updating
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
 
-    ctx(idctx,it)%view(2)%name = 'cavodk_mobhdr'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(2)%execute = .FALSE.
-    ctx(idctx,it)%view(2)%shared_index = 1
-    ctx(idctx,it)%view(2)%mlnkh2b = 4
+      ctx(idctx,it)%view(2)%name = 'cavodk_mobhdr'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+      ctx(idctx,it)%view(2)%execute = .FALSE.
+      ctx(idctx,it)%view(2)%shared_index = 1
+      ctx(idctx,it)%view(2)%mlnkh2b = 4
 
-    ctx(idctx,it)%view(3)%name = 'cavodk_robody'
-    ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+      ctx(idctx,it)%view(3)%name = 'cavodk_robody'
+      ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
 
-    ctx(idctx,it)%view(4)%name = 'cavodk_mobody'
-    ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
-    ctx(idctx,it)%view(4)%execute = .FALSE.
-    ctx(idctx,it)%view(4)%shared_index = 3
+      ctx(idctx,it)%view(4)%name = 'cavodk_mobody'
+      ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+      ctx(idctx,it)%view(4)%execute = .FALSE.
+      ctx(idctx,it)%view(4)%shared_index = 3
 
-    ctx(idctx,it)%view(1:4)%cancel = .TRUE.
-    ctx(idctx,it)%view(1:4)%putdb = .FALSE.
-  enddo
-
-  CALL next_context('CAVODK', version=1, nviews=4)   ! French O/I quality control only
-  do it=1,inumt
-    ctx(idctx,it)%view(1)%name = 'cavodk_robhdr'          !  base updating
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-
-    ctx(idctx,it)%view(2)%name = 'cavodk_mobhdr'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(2)%execute = .FALSE.
-    ctx(idctx,it)%view(2)%shared_index = 1
-    ctx(idctx,it)%view(2)%mlnkh2b = 4
-
-    ctx(idctx,it)%view(3)%name = 'cavodk_robody'
-    ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(3)%update_col(2))
-    ctx(idctx,it)%view(3)%update_col(1) = 'fg_check_2@update'
-    ctx(idctx,it)%view(3)%update_col(2) = 'anflag@body'
-
-    ctx(idctx,it)%view(4)%name = 'cavodk_mobody'
-    ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
-    ctx(idctx,it)%view(4)%execute = .FALSE.
-    ctx(idctx,it)%view(4)%shared_index = 3
-    allocate(ctx(idctx,it)%view(3)%update_col(1))
-    ctx(idctx,it)%view(3)%update_col(1) = 'anflag@body'
+      if (j==0) ctx(idctx,it)%view(1:4)%putdb = .FALSE.
+    enddo
   enddo
 endif
 
@@ -567,9 +498,6 @@ if (LLdbifs_CANARI) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'carcfo'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
-    allocate(ctx(idctx,it)%view(1)%update_col(2))
-    ctx(idctx,it)%view(1)%update_col(1) = 'mf_log_p@update'
-    ctx(idctx,it)%view(1)%update_col(2) = 'press_rl@body'
 
     ctx(idctx,it)%view(2)%name = 'carcfo_mobody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_MOBODY
@@ -585,7 +513,27 @@ if (LLdbifs) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'obs_boxes'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+endif
+
+!== Retrieval "SUOBSADDR"
+
+if (LLdbifs) then
+  CALL next_context('SUOBSADDR')
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'suobsaddr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+  enddo
+endif
+
+!== Retrieval "OBSHOR"
+
+if (LLdbifs) then
+  CALL next_context('OBSHOR')
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'obshor'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 endif
@@ -598,7 +546,6 @@ if (LLdbifs) then
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'getsatid'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
@@ -607,7 +554,6 @@ if (LLdbifs) then
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'getsatobid'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 endif
@@ -619,24 +565,18 @@ if (LLdbifs) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'suobarea'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col(1) = 'obschar@hdr'
   enddo
 
   CALL next_context('SUOBAREA_SAT')
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'suobarea_sat'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col(1) = 'obschar@hdr'
   enddo
 
   CALL next_context('SUOBAREA_SATOB')
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'suobarea_satob'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col(1) = 'obschar@hdr'
   enddo
 endif
    
@@ -647,7 +587,6 @@ if (LLdbifs .or. LLssa) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'ddrdata'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBDDR
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
@@ -655,7 +594,6 @@ if (LLdbifs .or. LLssa) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'ddrdata'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBDDR
-    ctx(idctx,it)%view(1)%update_col_flip = .TRUE. ! Means here: ALL columns will be updated
   enddo
 endif
 
@@ -666,8 +604,65 @@ if (LLdbifs) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'prtgom'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+endif
+
+!== Obtaining poolmask
+
+if (LLdbifs) then
+  do j=1,2
+    CALL next_context('POOLMASK', version=j)
+    do it=1,inumt
+      CALL append_num(ctx(idctx,it)%view(1)%name, 'poolmask_', j)
+      ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+      ctx(idctx,it)%view(1)%putdb = .FALSE.
+    enddo
+  enddo
+endif
+
+!== Poolmask-filling & subsequent @desc-update
+
+if (LLtranslator) then
+  CALL next_context('GATHER4POOLMASK', nviews=2)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'gather4poolmask'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+
+    ctx(idctx,it)%view(2)%name = 'gather4poolmask_counts'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBODY
+    ctx(idctx,it)%view(2)%putdb = .FALSE.
+  enddo
+
+  CALL next_context('UPDATE_DESC', version=1)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_desc_1'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+  enddo
+endif
+
+!== Get timeslots (from 'tslot@index') for constructing timeslot_index-table from scratch
+
+if (LLtranslator) then
+  CALL next_context('TSLOT')
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'tslot'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+endif
+
+!== Reproducible sequence numbers
+
+if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+  do j=1,3
+    CALL next_context('REPROD_SEQNO', version=j)
+    do it=1,inumt
+      ctx(idctx,it)%replicate_PE = -1
+      CALL append_num(ctx(idctx,it)%view(1)%name, 'reprod_seqno_', j);
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo
   enddo
 endif
 
@@ -690,7 +685,6 @@ if (LLtranslator .and. (LLCCMA .or. LLECMA)) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'update_ddrs'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 endif
@@ -703,7 +697,6 @@ if (LLtranslator .and. LLCCMA) then
     ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
@@ -712,7 +705,6 @@ if (LLtranslator .and. LLCCMA) then
     ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_body'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
@@ -721,7 +713,6 @@ if (LLtranslator .and. LLCCMA) then
     ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_atovs_pred'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
@@ -730,51 +721,128 @@ if (LLtranslator .and. LLCCMA) then
     ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_rtovs_pred'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    ctx(idctx,it)%view(1)%cancel = .TRUE.
     ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
+  do j=1,knmxupd
+    CALL next_context('MATCHUP_UPDATE', version=j)
+    do it=1,inumt
+      ctx(idctx,it)%PEvar = '$pe'
+      CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_update_', j)
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+      ctx(idctx,it)%view(1)%putdb = .FALSE.
+    enddo
   enddo
 
 else if (LLtranslator .and. LLECMA) then
   CALL next_context('MATCHUP_HDR')
   do it=1,inumt
-    ctx(idctx,it)%PEvar = '$pe'
+!!    ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col_flip = .TRUE. ! Means: the update_cols below will NOT be updated
-    ctx(idctx,it)%view(1)%update_col(1) = 'seqno@hdr'
   enddo
 
   CALL next_context('MATCHUP_BODY')
   do it=1,inumt
-    ctx(idctx,it)%PEvar = '$pe'
+!!    ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_body'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
-    ctx(idctx,it)%view(1)%update_col_flip = .TRUE. ! Means: the update_cols below will NOT be updated
-    allocate(ctx(idctx,it)%view(1)%update_col(3))
-    ctx(idctx,it)%view(1)%update_col(1) = 'seqno@hdr'
-    ctx(idctx,it)%view(1)%update_col(2) = 'entryno@body'
-    ctx(idctx,it)%view(1)%update_col(3) = 'fg_depar@update'
   enddo
 
   CALL next_context('MATCHUP_SAT', version=NGTHRB*imult + NSATEM)
   do it=1,inumt
-    ctx(idctx,it)%PEvar = '$pe'
+!!    ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_atovs_pred'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col_flip = .TRUE. ! Means: the update_cols below will NOT be updated
-    ctx(idctx,it)%view(1)%update_col(1) = 'seqno@hdr'
   enddo
 
   CALL next_context('MATCHUP_SAT', version=NGTHR1*imult + NSATEM)
   do it=1,inumt
-    ctx(idctx,it)%PEvar = '$pe'
+!!    ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'matchup_rtovs_pred'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    allocate(ctx(idctx,it)%view(1)%update_col(1))
-    ctx(idctx,it)%view(1)%update_col_flip = .TRUE. ! Means: the update_cols below will NOT be updated
-    ctx(idctx,it)%view(1)%update_col(1) = 'seqno@hdr'
+  enddo
+
+  do j=1,knmxupd
+    CALL next_context('MATCHUP_UPDATE', version=j)
+    do it=1,inumt
+!!      ctx(idctx,it)%PEvar = '$pe'
+      CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_update_', j)
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
+    enddo
+  enddo
+
+endif
+
+!== ECMASCR -> ECMA with BUFR-data presence
+!== ECMA    -> ECMA with BUFR-data presence
+if (LLtranslator .and. (LLECMASCR .or. LLECMA)) then
+  j = 0
+  CALL next_context('BUFRDATA_PRESENCE', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%replicate_PE = -1
+    ctx(idctx,it)%view(1)%name = 'bufrdata_presence'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo 
+
+  j = 1
+  CALL next_context('UPDATE_HDR', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_hdr_1'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
+  enddo
+
+  j = 0
+  CALL next_context('CHECK_LINKSDB', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'check_linksdb'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+endif
+
+if (LLtranslator .and. LLECMA) then
+  j = 2
+  CALL next_context('UPDATE_HDR', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_hdr_2'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  enddo
+endif
+
+if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+  j = 1
+  CALL next_context('SATLINKS', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_links_atovs'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+  enddo
+
+  j = 2
+  CALL next_context('SATLINKS', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_links_ssmi'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+  enddo
+
+  j = 3
+  CALL next_context('SATLINKS', version=j)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_links_rtovs'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_MOBSU
+  enddo
+endif
+
+!== Discard (intermediate) departures (for the moment only for ECMA)
+
+if (LLtranslator .and. LLECMA) then
+  do j=1,knmxupd
+    CALL next_context('DISCARD_DEP', version=j)
+    do it=1,inumt
+      CALL append_num(ctx(idctx,it)%view(1)%name, 'discard_dep_', j)
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
+    enddo
   enddo
 endif
 
@@ -788,8 +856,6 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(2)%name = 'mobhdr_obsort'
     ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    allocate(ctx(idctx,it)%view(2)%update_col(1))
-    ctx(idctx,it)%view(2)%update_col(1) = 'target@index'
     ctx(idctx,it)%view(2)%nghost = 2 ! Two ghost columns for integer (lat,lon) in OBSORT-routines
   enddo
 endif
@@ -798,36 +864,33 @@ endif
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   do j=1,size(tables)
-    if (.not.obsort_mask(j)) cycle
+    if (.not.tables(j)%obsort_mask) cycle
     if (tables(j)%name == 'HDR') then
-      CALL next_context(obsort_//tables(j)%name, version=tables(j)%version, nviews=2)
+      CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version, nviews=2)
       do it=1,inumt
         ctx(idctx,it)%PEvar     = '$pe'
         ctx(idctx,it)%view(1)%name  = 'obsort_hdr'
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
         ctx(idctx,it)%view(2)%name  = 'obsort_hdr2body'
         ctx(idctx,it)%view(2)%ncase = JPCASE_MOBSU
-        ctx(idctx,it)%view(1:2)%cancel = .TRUE.
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
     else if (tables(j)%name == 'DDRS') then
-      CALL next_context(obsort_//tables(j)%name, version=tables(j)%version)
+      CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version)
       do it=1,inumt
         ctx(idctx,it)%replicate_PE = -1
-        ctx(idctx,it)%view(1)%name = obsort_//tables(j)%viewname
+        ctx(idctx,it)%view(1)%name = obsort_//trim(tables(j)%viewname)
         CALL tolower(ctx(idctx,it)%view(1)%name)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBDDR
-        ctx(idctx,it)%view(1)%cancel = .TRUE.
         ctx(idctx,it)%view(1)%putdb = .FALSE.
       enddo
     else
-      CALL next_context(obsort_//tables(j)%name, version=tables(j)%version)
+      CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version)
       do it=1,inumt
         ctx(idctx,it)%PEvar     = '$pe'
-        ctx(idctx,it)%view(1)%name = obsort_//tables(j)%viewname
+        ctx(idctx,it)%view(1)%name = obsort_//trim(tables(j)%viewname)
         CALL tolower(ctx(idctx,it)%view(1)%name)
         ctx(idctx,it)%view(1)%ncase  = JPCASE_ROBSU
-        ctx(idctx,it)%view(1)%cancel = .TRUE.
         ctx(idctx,it)%view(1)%putdb = .FALSE.
       enddo
     endif
@@ -836,7 +899,7 @@ endif
 
 !== 'OBSORT' CANARI related views (only ECMA & ECMASCR involved)
 
-if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
   CALL next_context('OBSORT',version=1, nviews=2)
   do it=1,inumt
     ctx(idctx,it)%replicate_PE = -1
@@ -844,17 +907,15 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(2)%name = 'mobhdrca_obsort'
     ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    allocate(ctx(idctx,it)%view(2)%update_col(1))
-    ctx(idctx,it)%view(2)%update_col(1) = 'target@index'
     ctx(idctx,it)%view(2)%nghost = 2 ! Two ghost columns for integer (lat,lon) in OBSORT-routines
   enddo
 endif
 
 !== "OBSORTCA_" -retrievals (only ECMA & ECMASCR involved)
 
-if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
   do j=1,size(tables)
-    if (.not.obsort_mask(j)) cycle
+    if (.not.tables(j)%obsort_mask) cycle
     if (tables(j)%name == 'HDR') then
       CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version, nviews=2)
       do it=1,inumt
@@ -863,7 +924,6 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
         ctx(idctx,it)%view(2)%name  = 'obsortca_hdr2body'
         ctx(idctx,it)%view(2)%ncase = JPCASE_MOBSU
-        ctx(idctx,it)%view(1:2)%cancel = .TRUE.
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
     else if (tables(j)%name == 'DDRS') then
@@ -873,7 +933,6 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
         ctx(idctx,it)%view(1)%name = obsort_//tables(j)%viewname
         CALL tolower(ctx(idctx,it)%view(1)%name)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBDDR
-        ctx(idctx,it)%view(1)%cancel = .TRUE.
         ctx(idctx,it)%view(1)%putdb = .FALSE.
       enddo
     else
@@ -884,27 +943,9 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
         ctx(idctx,it)%view(1)%name = obsortca_//tables(j)%viewname
         CALL tolower(ctx(idctx,it)%view(1)%name)
         ctx(idctx,it)%view(1)%ncase  = JPCASE_ROBSU
-        ctx(idctx,it)%view(1)%cancel = .TRUE.
         ctx(idctx,it)%view(1)%putdb = .FALSE.
       enddo
     endif
-  enddo
-endif
-
-!== "A_" -retrievals for odb2ecma-translator (only ECMA & ECMASCR involved)
-
-if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
-  do j=1,size(tables)
-    if (.not.a_mask(j)) cycle
-    CALL next_context(a_//tables(j)%name, version=tables(j)%version)
-    do it=1,inumt
-      ctx(idctx,it)%view(1)%name = a_//tables(j)%viewname
-      CALL tolower(ctx(idctx,it)%view(1)%name)
-      ctx(idctx,it)%view(1)%ncase = tables(j)%id
-      ctx(idctx,it)%view(1)%cancel = .TRUE.
-      ctx(idctx,it)%view(1)%putdb = .FALSE.
-      ctx(idctx,it)%view(1)%swapout = .TRUE. ! Reduces memory usage, increases I/O
-    enddo
   enddo
 endif
 
@@ -915,18 +956,10 @@ if ((LLdbifs).and.(.not.LECMWF)) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'flago_mobhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
-    allocate(ctx(idctx,it)%view(1)%update_col(2))
-    ctx(idctx,it)%view(1)%update_col(1) = 'event1@hdr'
-    ctx(idctx,it)%view(1)%update_col(2) = 'blacklist@hdr'
+    ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where MOBODY exists
 
     ctx(idctx,it)%view(2)%name = 'flago_mobody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_MOBODY
-    allocate(ctx(idctx,it)%view(2)%update_col(4))
-    ctx(idctx,it)%view(2)%update_col(1) = 'anflag@body'
-    ctx(idctx,it)%view(2)%update_col(2) = 'status@body'
-    ctx(idctx,it)%view(2)%update_col(3) = 'event1@body'
-    ctx(idctx,it)%view(2)%update_col(4) = 'blacklist@body'
   enddo
 endif
 
@@ -975,9 +1008,9 @@ do it=1,inumt
     ctx(idctx,it)%view(jj)%handle = 0
     ctx(idctx,it)%view(jj)%execute = .TRUE.
     ctx(idctx,it)%view(jj)%processed = .FALSE.
-    ctx(idctx,it)%view(jj)%cancel = .FALSE.
     ctx(idctx,it)%view(jj)%putdb = .TRUE.
     ctx(idctx,it)%view(jj)%swapout = .FALSE.
+    ctx(idctx,it)%view(jj)%swapout_save = .TRUE.
     ctx(idctx,it)%view(jj)%get_count = 0
     ctx(idctx,it)%view(jj)%put_count = 0
     ctx(idctx,it)%view(jj)%shared_index = 0
@@ -993,15 +1026,17 @@ do it=1,inumt
     ctx(idctx,it)%view(jj)%tslot = MDIDB
     ctx(idctx,it)%view(jj)%obstype = MDIDB
     ctx(idctx,it)%view(jj)%codetype = MDIDB
+    ctx(idctx,it)%view(jj)%sensor = MDIDB
     ctx(idctx,it)%view(jj)%hdr_min = MDIDB
     ctx(idctx,it)%view(jj)%hdr_max = MDIDB
     ctx(idctx,it)%view(jj)%all = MDIDB
     ctx(idctx,it)%view(jj)%cdate(:) =   '      -1'
     ctx(idctx,it)%view(jj)%ctime(:) = '        -1'
-    ctx(idctx,it)%view(jj)%update_col_flip = .FALSE. ! Reverse update_col's from update to non-update
     nullify(ctx(idctx,it)%view(jj)%colput)
+    nullify(ctx(idctx,it)%view(jj)%colget)
     nullify(ctx(idctx,it)%view(jj)%colnames)
     nullify(ctx(idctx,it)%view(jj)%mdbnames)
+    nullify(ctx(idctx,it)%view(jj)%fetch_col)
     nullify(ctx(idctx,it)%view(jj)%update_col)
     ctx(idctx,it)%view(jj)%saveidx%npools = 0
     nullify(ctx(idctx,it)%view(jj)%saveidx%mypoolids)
@@ -1013,10 +1048,11 @@ do it=1,inumt
 enddo
 END SUBROUTINE init_views
 
-SUBROUTINE next_context(retrieval, version, nviews)
+SUBROUTINE next_context(retrieval, version, nviews, needs_poolmask)
 implicit none
 character(len=*), intent(in) :: retrieval
 INTEGER_M       , intent(in), OPTIONAL :: version, nviews
+logical         , intent(in), OPTIONAL :: needs_poolmask
 INTEGER_M rc, iversion
 idctx = idctx + 1
 if (idctx > NMAXCTX_ALLOC) then
@@ -1045,6 +1081,7 @@ do it=1,inumt
   else
     ctx(idctx,it)%numview = 1
   endif
+  if (present(needs_poolmask)) ctx(idctx,it)%needs_poolmask = needs_poolmask
   if (ctx(idctx,it)%numview > JPMAXSIMVIEWS) then
     CALL abortdb('CTXINITDB','Too many views for retrieval "'&
                  //trim(retrieval)//'". Current maximum in return code.',&
@@ -1067,6 +1104,14 @@ INTEGER_M, save :: decis_nviews(4) = (/4,4,4,4/)
 INTEGER_M, save :: redun_nviews(7) = (/4,4,4,4,4,4,4/)
 INTEGER_M, save :: sufger_nviews(1) = (/4/)
 INTEGER_M, save :: thinn_nviews(7) = (/4,4,4,4,4,4,4/)
+INTEGER_M, save :: conventional_nviews(1) = (/4/)
+INTEGER_M, save :: satem_nviews(1) = (/5/)
+INTEGER_M, save :: satob_nviews(1) = (/5/)
+INTEGER_M, save :: ssmitrmm_nviews(1) = (/8/)
+INTEGER_M, save :: level1cgeos_nviews(1) = (/6/)
+INTEGER_M, save :: scat_nviews(1) = (/6/)
+INTEGER_M, save :: tovsrtovs_nviews(1) = (/9/)
+INTEGER_M, save :: ozone_nviews(1) = (/5/)
 
 if (ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,': DELAYED_INIT() : "'//trim(cdretr)//'", version=',kversion
@@ -1088,38 +1133,17 @@ if (cdretr == 'COMTC') then
       ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
       ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
 
-      ctx(idctx,it)%view(1:2)%cancel = .TRUE.
       ctx(idctx,it)%view(1:2)%putdb = .FALSE.
 
       ctx(idctx,it)%view(3)%name = 'robody_tc'
       ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
 
       j = kversion
-      isize = 5
-      if (j < NRESUPD) isize = isize + 1
-      allocate(ctx(idctx,it)%view(3)%update_col(isize))
-      ctx(idctx,it)%view(3)%update_col(1) = 'event1@body'
-      ctx(idctx,it)%view(3)%update_col(2) = 'status@body'
-      ctx(idctx,it)%view(3)%update_col(3) = 'anflag@body'
-      ctx(idctx,it)%view(3)%update_col(4) = 'fg_check_1@update'
-      ctx(idctx,it)%view(3)%update_col(5) = 'fg_check_2@update'
-      if (j < NRESUPD) then
-        if (j+1 <= 9) then
-          write(ctx(idctx,it)%view(3)%update_col(6),'(a,i1,a)') 'initial_',j+1,'@update'
-        else
-          write(ctx(idctx,it)%view(3)%update_col(6),'(a,i2,a)') 'initial_',j+1,'@update'
-        endif
-      endif
-
       ctx(idctx,it)%view(4)%name = 'mobody_tc'
       ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
       ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
       ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-      allocate(ctx(idctx,it)%view(4)%update_col(3))
-      ctx(idctx,it)%view(4)%update_col(1) = 'event1@body'
-      ctx(idctx,it)%view(4)%update_col(2) = 'status@body'
-      ctx(idctx,it)%view(4)%update_col(3) = 'anflag@body'
     enddo ! do it=1,inumt
   endif
 
@@ -1159,75 +1183,10 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
       ctx(idctx,it)%view(8)%name = 'sat_satob'
       ctx(idctx,it)%view(8)%ncase = JPCASE_SATHDR
       ctx(idctx,it)%view(8)%putdb = .FALSE.  
-      ctx(idctx,it)%view(8)%cancel = .TRUE.  
-
     
       ctx(idctx,it)%view(6)%mlnkh2sat = -7  ! MLNKH2SAT-creation: Refers to view#7, where SATMLEV exists
 
-      allocate(ctx(idctx,it)%view(1)%update_col(1))
-      ctx(idctx,it)%view(1)%update_col(1) = 'stalt@hdr'
-
-      CALL init_stack()
-      CALL push_stack('an_depar@update')
-      if (LLminim .and. kversion == NRESUPD-1) then
-        CALL push_stack('event1@body')
-        CALL push_stack('status@body')
-        CALL push_stack('anflag@body')
-      endif
-      if (LLtraj .and. kversion == 0) then
-        CALL push_stack('fg_depar@update')
-        CALL vecpush_stack('fg_check','@update',1,2)
-      else if (LLtraj .and. kversion == 1) then
-        CALL push_stack('event1@body')
-        CALL push_stack('status@body')
-        CALL push_stack('anflag@body')
-        CALL push_stack('final_obs_error@errstat')
-      else if (LLminim .and. kversion == NRESUPD-1) then
-        CALL vecpush_stack('fg_check','@update',1,2)
-      endif
-      if (kversion /= NRESUPD) then
-        if (LLtraj) then
-          if (LSCREEN) CALL vecpush_stack('initial','@update',kversion+1)
-          CALL vecpush_stack('hires','@update',kversion+1)
-        else if (LLminim) then
-          CALL vecpush_stack('initial','@update',kversion+1)
-          CALL vecpush_stack('lores','@update',kversion+1)
-          CALL vecpush_stack('final','@update',kversion+1)
-        endif
-      endif
-      isize = size_stack()
-
-      if (isize > 0) then
-        allocate(ctx(idctx,it)%view(3)%update_col(isize))
-        do j=isize,1,-1
-          ctx(idctx,it)%view(3)%update_col(j) = pop_stack()
-        enddo
-      endif
-
-      if (LLminim .and. kversion == NRESUPD-1) then
-        allocate(ctx(idctx,it)%view(4)%update_col(3))
-        ctx(idctx,it)%view(4)%update_col(1) = 'event1@body'
-        ctx(idctx,it)%view(4)%update_col(2) = 'status@body'
-        ctx(idctx,it)%view(4)%update_col(3) = 'anflag@body'
-      endif
-
-      CALL init_stack()
-      if (LTOVSCV) then
-        if (cdretr == 'HOPTL')   CALL vecpush_stack('predictor','@atovs_pred',14)
-        if (kversion == 0)       CALL vecpush_stack('predictor','@atovs_pred',13)
-        if (kversion /= NRESUPD) CALL vecpush_stack('skintemp','@atovs_pred',kversion+1)
-      endif
-      isize = size_stack()
-
-      if (isize > 0) then
-        allocate(ctx(idctx,it)%view(5)%update_col(isize))
-        do j=isize,1,-1
-          ctx(idctx,it)%view(5)%update_col(j) = pop_stack()
-        enddo
-      endif
-
 !-- Never update views #6 and #7
-      ctx(idctx,it)%view(6:7)%cancel = .TRUE.
       ctx(idctx,it)%view(6:7)%putdb = .FALSE.
     enddo ! do it=1,inumt
   endif
@@ -1274,157 +1233,6 @@ else if (cdretr == 'HRETR') then
       ctx(idctx,it)%view(6)%mlnkh2sat = -8  ! MLNKH2SAT-creation: Refers to view#8, where SATMLEV exists
       ctx(idctx,it)%view(9)%mlnkh2sat = -11 ! MLNKH2SAT-creation: Refers to view#11, where SATMLEV exists
 
-      allocate(ctx(idctx,it)%view(1)%update_col(4))
-      ctx(idctx,it)%view(1)%update_col(1) = 'obschar@hdr'
-      ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-      ctx(idctx,it)%view(1)%update_col(3) = 'status@hdr'
-      ctx(idctx,it)%view(1)%update_col(4) = 'stalt@hdr'
-
-      allocate(ctx(idctx,it)%view(3)%update_col(17))
-      ctx(idctx,it)%view(3)%update_col(1) = 'blacklist@body'
-      ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-      ctx(idctx,it)%view(3)%update_col(3) = 'status@body'
-      ctx(idctx,it)%view(3)%update_col(4) = 'anflag@body'
-      ctx(idctx,it)%view(3)%update_col(5) = 'rdbflag@body'
-      ctx(idctx,it)%view(3)%update_col(6) = 'vertco_type@body'
-      ctx(idctx,it)%view(3)%update_col(7) = 'varno@body'
-      ctx(idctx,it)%view(3)%update_col(8) = 'final_obs_error@errstat'
-      ctx(idctx,it)%view(3)%update_col(9) = 'obs_error@errstat'
-      ctx(idctx,it)%view(3)%update_col(10) = 'fg_depar@update'
-      ctx(idctx,it)%view(3)%update_col(11) = 'pers_error@errstat'
-      ctx(idctx,it)%view(3)%update_col(12) = 'press@body'
-      ctx(idctx,it)%view(3)%update_col(13) = 'press_rl@body'
-      ctx(idctx,it)%view(3)%update_col(14) = 'biascorr@body'
-      ctx(idctx,it)%view(3)%update_col(15) = 'obsvalue@body'
-      ctx(idctx,it)%view(3)%update_col(16) = 'event2@body'
-      ctx(idctx,it)%view(3)%update_col(17) = 'lores_1@update'
-
-      allocate(ctx(idctx,it)%view(5)%update_col(23))
-      do j=1,16
-        if(j.lt.10) then
-          write(ctx(idctx,it)%view(5)%update_col(j),'(a,i1,a)') 'predictor_',j,'@atovs_pred'
-        else
-          write(ctx(idctx,it)%view(5)%update_col(j),'(a,i2,a)') 'predictor_',j,'@atovs_pred'
-        endif
-      enddo
-      ctx(idctx,it)%view(5)%update_col(17)= 'skintemp_1@atovs_pred'
-      ctx(idctx,it)%view(5)%update_col(18)= 'cldptop_1@atovs'
-      ctx(idctx,it)%view(5)%update_col(19)= 'cldptop_2@atovs'
-      ctx(idctx,it)%view(5)%update_col(20)= 'cldptop_3@atovs'
-      ctx(idctx,it)%view(5)%update_col(21)= 'cldne_1@atovs'
-      ctx(idctx,it)%view(5)%update_col(22)= 'cldne_2@atovs'
-      ctx(idctx,it)%view(5)%update_col(23)= 'cldne_3@atovs'
-
-      allocate(ctx(idctx,it)%view(6)%update_col(29))
-      ctx(idctx,it)%view(6)%update_col(1) = 'failure_1dvar@rtovs'
-      ctx(idctx,it)%view(6)%update_col(2) = 'iterno_conv_1dvar@rtovs'
-      ctx(idctx,it)%view(6)%update_col(3) = 'error_1dvar@rtovs'
-      ctx(idctx,it)%view(6)%update_col(4) = 'iterno_1dvar@rtovs'
-      ctx(idctx,it)%view(6)%update_col(5) = 'presat_flags@rtovs'
-      ctx(idctx,it)%view(6)%update_col(6) = 't2m_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(7) = 't2m_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(8) = 'q2m_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(9)  = 'q2m_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(10) = 'cloud_amount_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(11) = 'cloud_amount_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(12) = 'cloud_top_press_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(13) = 'cloud_top_press_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(14) = 'mwave_surfemiss_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(15) = 'mwave_surfemiss_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(16) = 'surfpress_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(17) = 'surfpress_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(18) = 'skintemp_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(19) = 'skintemp_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(20) = 'totcol_ozone_1@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(21) = 'totcol_ozone_2@rtovs_slev'
-      ctx(idctx,it)%view(6)%update_col(22) = 'channel_1dvar_0@rtovs'
-      ctx(idctx,it)%view(6)%update_col(23) = 'channel_1dvar_1@rtovs'
-      ctx(idctx,it)%view(6)%update_col(24) = 'predictor_9@rtovs_pred'
-      ctx(idctx,it)%view(6)%update_col(25) = 'predictor_10@rtovs_pred'
-      ctx(idctx,it)%view(6)%update_col(26) = 'predictor_11@rtovs_pred'
-      ctx(idctx,it)%view(6)%update_col(27) = 'predictor_12@rtovs_pred'
-      ctx(idctx,it)%view(6)%update_col(28) = 'predictor_15@rtovs_pred'
-      ctx(idctx,it)%view(6)%update_col(29) = 'predictor_16@rtovs_pred'
-
-      allocate(ctx(idctx,it)%view(7)%update_col(1))
-      ctx(idctx,it)%view(7)%update_col(1) = 'radcost@rtovs_body'
-
-      allocate(ctx(idctx,it)%view(8)%update_col(7))
-      ctx(idctx,it)%view(8)%update_col(1) = 'ozone_1@rtovs_mlev'
-      ctx(idctx,it)%view(8)%update_col(2) = 'ozone_2@rtovs_mlev'
-      ctx(idctx,it)%view(8)%update_col(3) = 'press@rtovs_mlev'
-      ctx(idctx,it)%view(8)%update_col(4) = 'q_1@rtovs_mlev'
-      ctx(idctx,it)%view(8)%update_col(5) = 'q_2@rtovs_mlev'
-      ctx(idctx,it)%view(8)%update_col(6) = 'temp_1@rtovs_mlev'
-      ctx(idctx,it)%view(8)%update_col(7) = 'temp_2@rtovs_mlev'
-
-      allocate(ctx(idctx,it)%view(9)%update_col(29))
-      ctx(idctx,it)%view(9)%update_col(1) = 't2m_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(2) = 'q2m_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(3) = 'q2m_2@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(4) = 'clw_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(5) = 'clw_2@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(6) = 'pwc_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(7) = 'pwc_2@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(8) = 'u10m_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(9) = 'v10m_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(10) = 'wspeed10m_2@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(11) = 'surfpress_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(12) = 'skintemp_1@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(13) = 'iterno_conv_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(14) = 'rainrate_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(15) = 'failure_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(16) = 'clwpath_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(17) = 'tpw_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(18) = 'wspeed_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(19) = 'scattering_1dvar@ssmi'
-      ctx(idctx,it)%view(9)%update_col(20) = 'clwpath_indep@ssmi'
-      ctx(idctx,it)%view(9)%update_col(21) = 'tpw_indep@ssmi'
-      ctx(idctx,it)%view(9)%update_col(22) = 'wspeed_indep@ssmi'
-      ctx(idctx,it)%view(9)%update_col(23) = 'indep_clw@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(24) = 'indep_pwc@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(25) = 'indep_wspeed10m@ssmi_slev'
-      ctx(idctx,it)%view(9)%update_col(26) = 'rainrate_indep@ssmi'
-      ctx(idctx,it)%view(9)%update_col(27) = 'scattering_indep@ssmi'
-      ctx(idctx,it)%view(9)%update_col(28) = 'surftype@ssmi'
-      ctx(idctx,it)%view(9)%update_col(29) = 'QC_surftype@ssmi'
-
-      allocate(ctx(idctx,it)%view(10)%update_col(1))
-      ctx(idctx,it)%view(10)%update_col(1) = 'depar@ssmi_body'
-
-      allocate(ctx(idctx,it)%view(11)%update_col(6))
-      ctx(idctx,it)%view(11)%update_col(1) = 'press@ssmi_mlev'
-      ctx(idctx,it)%view(11)%update_col(2) = 'temp_1@ssmi_mlev'
-      ctx(idctx,it)%view(11)%update_col(3) = 'q_1@ssmi_mlev'
-      ctx(idctx,it)%view(11)%update_col(4) = 'q_2@ssmi_mlev'
-      ctx(idctx,it)%view(11)%update_col(5) = 'clw_1@ssmi_mlev'
-      ctx(idctx,it)%view(11)%update_col(6) = 'clw_2@ssmi_mlev'
-
-      allocate(ctx(idctx,it)%view(12)%update_col(57))! See below for number of columns
-      ctx(idctx,it)%view(12)%update_col(1) = 't@satob'
-      ctx(idctx,it)%view(12)%update_col(2) = 'zenith@satob'
-      ctx(idctx,it)%view(12)%update_col(3) = 'shear@satob'
-      ctx(idctx,it)%view(12)%update_col(4) = 't200@satob'
-      ctx(idctx,it)%view(12)%update_col(5) = 't500@satob'
-      ctx(idctx,it)%view(12)%update_col(6) = 'top_mean_t@satob'
-      ctx(idctx,it)%view(12)%update_col(7) = 'top_wv@satob'
-      ctx(idctx,it)%view(12)%update_col(8) = 'dt_by_dp@satob'
-      ctx(idctx,it)%view(12)%update_col(9) = 'p_best@satob'
-      ctx(idctx,it)%view(12)%update_col(10) = 'u_best@satob'
-      ctx(idctx,it)%view(12)%update_col(11) = 'v_best@satob'
-      ctx(idctx,it)%view(12)%update_col(12) = 'p_old@satob'
-      ctx(idctx,it)%view(12)%update_col(13) = 'u_old@satob'
-      ctx(idctx,it)%view(12)%update_col(14) = 'v_old@satob'
-      do j=1,43           ! Should be the same as in view "sathdr_screen_satob"
-        if(j.lt.10) then
-          write(ctx(idctx,it)%view(12)%update_col(14+j),'(a,i1,a)') 'weight_',j,'@satob'
-        elseif(j.lt.100) then
-          write(ctx(idctx,it)%view(12)%update_col(14+j),'(a,i2,a)') 'weight_',j,'@satob'
-        else
-          write(ctx(idctx,it)%view(12)%update_col(14+j),'(a,i3,a)') 'weight_',j,'@satob'
-        endif
-      enddo
-
     enddo ! do it=1,inumt
   endif
 
@@ -1454,34 +1262,11 @@ else if (cdretr == 'BLACK') then
         ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-        allocate(ctx(idctx,it)%view(1)%update_col(2))
-        ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-        ctx(idctx,it)%view(1)%update_col(2) = 'blacklist@hdr'
-
-        allocate(ctx(idctx,it)%view(2)%update_col(2))
-        ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-        ctx(idctx,it)%view(2)%update_col(2) = 'blacklist@hdr'
-
-        allocate(ctx(idctx,it)%view(3)%update_col(5))
-        ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-	ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-        ctx(idctx,it)%view(3)%update_col(3) = 'anflag@body'
-	ctx(idctx,it)%view(3)%update_col(4) = 'press@body'
-        ctx(idctx,it)%view(3)%update_col(5) = 'blacklist@body'
-
-        allocate(ctx(idctx,it)%view(4)%update_col(5))
-        ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-	ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-        ctx(idctx,it)%view(4)%update_col(3) = 'anflag@body'
-	ctx(idctx,it)%view(4)%update_col(4) = 'press@body'
-        ctx(idctx,it)%view(4)%update_col(5) = 'blacklist@body'
-
 !       if (j == 1) then
           ctx(idctx,it)%view(5)%name = 'black_atovs'
           ctx(idctx,it)%view(6)%name = 'black_rtovs'
           ctx(idctx,it)%view(7)%name = 'black_satob'
           ctx(idctx,it)%view(5:7)%ncase = JPCASE_SATHDR
-          ctx(idctx,it)%view(5:7)%cancel = .TRUE.
           ctx(idctx,it)%view(5:7)%putdb = .FALSE.
 !       endif
       enddo !do it=1,inumt
@@ -1512,33 +1297,6 @@ else if (cdretr == 'SCREEN') then
         ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
         ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
-
-        if (j == 2) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(3)%update_col(3) = 'event2@body'
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(4)%update_col(3) = 'event2@body'
-        else ! No updates otherwise
-          ctx(idctx,it)%view(1:screen_nviews(j))%cancel = .TRUE.
-          ctx(idctx,it)%view(1:screen_nviews(j))%putdb = .FALSE.
-        endif
       enddo ! do it=1,inumt
     enddo
   endif
@@ -1571,106 +1329,6 @@ else if (cdretr == 'DECIS') then
         ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-
-        if (j == 1) then
-          isize = 3
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-          ctx(idctx,it)%view(1)%update_col(3) = 'modoro@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 5
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(3)%update_col(3) = 'press@body'
-          ctx(idctx,it)%view(3)%update_col(4) = 'final_obs_error@errstat'
-          ctx(idctx,it)%view(3)%update_col(5) = 'obs_error@errstat'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-
-        else if (j == 2) then
-          isize = 4
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-          ctx(idctx,it)%view(1)%update_col(3) = 'stalt@hdr'
-          ctx(idctx,it)%view(1)%update_col(4) = 'modoro@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 7
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(3)%update_col(3) = 'anflag@body'
-          ctx(idctx,it)%view(3)%update_col(4) = 'press@body'
-          ctx(idctx,it)%view(3)%update_col(5) = 'final_obs_error@errstat'
-          ctx(idctx,it)%view(3)%update_col(6) = 'obs_error@errstat'
-          ctx(idctx,it)%view(3)%update_col(7) = 'fg_error@errstat'
-          isize = 3
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(4)%update_col(3) = 'anflag@body'
-
-        else if (j == 3) then
-          isize = 1
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-
-        else if (j == 4) then
-          isize = 3
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-          ctx(idctx,it)%view(1)%update_col(3) = 'event2@hdr'
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-          ctx(idctx,it)%view(2)%update_col(3) = 'event2@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-
-        else ! No updates otherwise
-          ctx(idctx,it)%view(1:decis_nviews(j))%cancel = .TRUE.
-          ctx(idctx,it)%view(1:decis_nviews(j))%putdb = .FALSE.
-        endif
       enddo ! do it=1,inumt
     enddo
   endif
@@ -1708,146 +1366,6 @@ else if (cdretr == 'REDUN') then
         ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-        if (j == 1) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-
-        else if (j == 2) then
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(3)%update_col(3) = 'varno@body'
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(4)%update_col(3) = 'varno@body'
-
-        else if (j == 3) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-
-        else if (j == 4) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-
-        else if (j == 5) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-
-        else if (j == 6) then
-          isize = 3
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-          ctx(idctx,it)%view(1)%update_col(3) = 'statid@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-
-        else if (j == 7) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'statid@hdr'
-
-          isize = 1
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(3)%update_col(3) = 'varno@body'
-
-          isize = 3
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-          ctx(idctx,it)%view(4)%update_col(3) = 'varno@body'
-
-        else ! No updates otherwise
-          ctx(idctx,it)%view(1:redun_nviews(j))%cancel = .TRUE.
-          ctx(idctx,it)%view(1:redun_nviews(j))%putdb = .FALSE.
-        endif
       enddo ! do it=1,inumt
     enddo
   endif
@@ -1877,17 +1395,6 @@ else if (cdretr == 'SUFGER') then
         ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-        if (j == 1) then
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'fg_depar@update'
-          ctx(idctx,it)%view(3)%update_col(2) = 'fg_error@errstat'
-
-        else ! No updates otherwise
-          ctx(idctx,it)%view(1:sufger_nviews(j))%cancel = .TRUE.
-          ctx(idctx,it)%view(1:sufger_nviews(j))%putdb = .FALSE.
-        endif
       enddo ! do it=1,inumt
     enddo
   endif
@@ -1918,90 +1425,9 @@ else if (cdretr == 'THINN') then
         ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
         ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
 
-        if (j == 1) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-        else if (j == 2) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-        else if (j == 3) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(3)%update_col(isize))
-          ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(4)%update_col(isize))
-          ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
-          ctx(idctx,it)%view(4)%update_col(2) = 'event1@body'
-
-        else if (j == 4) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-        else if (j == 5) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
-
-      else if (j == 7) then
-          isize = 2
-          allocate(ctx(idctx,it)%view(1)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-          isize = 2
-          allocate(ctx(idctx,it)%view(2)%update_col(isize))
-          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
-
-        else ! No updates otherwise
-          ctx(idctx,it)%view(1:thinn_nviews(j))%cancel = .TRUE.
-          ctx(idctx,it)%view(1:thinn_nviews(j))%putdb = .FALSE.
-        endif
       enddo ! do it=1,inumt
     enddo
   endif
-
 
 else if (cdretr == 'REINI') then
 
@@ -2011,14 +1437,295 @@ else if (cdretr == 'REINI') then
       ctx(idctx,it)%view(1)%name = 'reini_hdr'
       ctx(idctx,it)%view(1)%ncase = JPCASE_MOBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2 ! MLNKH2B-creation: Refers to view#2, where MOBODY exists
-      ctx(idctx,it)%view(1)%update_col_flip = .TRUE. ! Means: the update_cols below will NOT be updated
-      allocate(ctx(idctx,it)%view(1)%update_col(1))
-      ctx(idctx,it)%view(1)%update_col(1) = 'LINKLEN(body)@hdr'
 
       ctx(idctx,it)%view(2)%name = 'reini_body'
       ctx(idctx,it)%view(2)%ncase = JPCASE_MOBODY
-      ctx(idctx,it)%view(2)%update_col_flip = .TRUE. ! Means here: ALL columns will be updated
     enddo ! do it=1,inumt
+  endif
+
+else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
+
+!== Update modification times to @desc table upon CLOSEDB()-time
+
+  CALL next_context('UPDATE_DESC', version=2)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_desc_2'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+  enddo
+
+else if (cdretr == 'CONVENTIONAL') then
+
+!== Retrievals for "CONVENTIONAL" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(conventional_nviews)
+      CALL next_context('CONVENTIONAL', version=j, nviews=conventional_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'conventional_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'conventional_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'conventional_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'conventional_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'SATEM') then
+
+!== Retrievals for "SATEM" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(satem_nviews)
+      CALL next_context('SATEM', version=j, nviews=satem_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'satem_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'satem_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'satem_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'satem_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_satem'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'SATOB') then
+
+!== Retrievals for "SATOB" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(satob_nviews)
+      CALL next_context('SATOB', version=j, nviews=satob_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'satob_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'satob_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'satob_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'satob_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_satob'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'SSMITRMM') then
+
+!== Retrievals for "SSMITRMM" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(ssmitrmm_nviews)
+      CALL next_context('SSMITRMM', version=j, nviews=ssmitrmm_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'ssmitrmm_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'ssmitrmm_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'ssmitrmm_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'ssmitrmm_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_ssmitrmm'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+        ctx(idctx,it)%view(6)%name = 'satslev_ssmitrmm'
+        ctx(idctx,it)%view(6)%ncase = JPCASE_SATSLEV
+        ctx(idctx,it)%view(7)%name = 'satbody_ssmitrmm'
+        ctx(idctx,it)%view(7)%ncase = JPCASE_SATBODY
+        ctx(idctx,it)%view(8)%name = 'satmlev_ssmitrmm'
+        ctx(idctx,it)%view(8)%ncase = JPCASE_SATMLEV
+
+        ctx(idctx,it)%view(8)%mlnkh2sat = -8 ! MLNKH2SAT-creation: Refers to view#8, w here SATMLEV exists
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'LEVEL1CGEOS') then
+
+!== Retrievals for "LEVEL1CGEOS" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(level1cgeos_nviews)
+      CALL next_context('LEVEL1CGEOS', version=j, nviews=level1cgeos_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'level1cgeos_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'level1cgeos_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'level1cgeos_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'level1cgeos_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_level1cgeos'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+        ctx(idctx,it)%view(6)%name = 'satpred_level1cgeos'
+        ctx(idctx,it)%view(6)%ncase = JPCASE_SATPRED
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'SCAT') then
+
+!== Retrievals for "SCAT" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(scat_nviews)
+      CALL next_context('SCAT', version=j, nviews=scat_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'scat_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'scat_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'scat_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'scat_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_scat'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+        ctx(idctx,it)%view(6)%name = 'satbody_scat'
+        ctx(idctx,it)%view(6)%ncase = JPCASE_SATBODY
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'TOVSRTOVS') then
+
+!== Retrievals for "TOVSRTOVS" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(tovsrtovs_nviews)
+      CALL next_context('TOVSRTOVS', version=j, nviews=tovsrtovs_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'tovsrtovs_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'tovsrtovs_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'tovsrtovs_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'tovsrtovs_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_tovsrtovs'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+        ctx(idctx,it)%view(6)%name = 'satslev_tovsrtovs'
+        ctx(idctx,it)%view(6)%ncase = JPCASE_SATSLEV
+        ctx(idctx,it)%view(7)%name = 'satpred_tovsrtovs'
+        ctx(idctx,it)%view(7)%ncase = JPCASE_SATPRED
+        ctx(idctx,it)%view(8)%name = 'satbody_tovsrtovs'
+        ctx(idctx,it)%view(8)%ncase = JPCASE_SATBODY
+        ctx(idctx,it)%view(9)%name = 'satmlev_tovsrtovs'
+        ctx(idctx,it)%view(9)%ncase = JPCASE_SATMLEV
+
+        ctx(idctx,it)%view(9)%mlnkh2sat = -9 ! MLNKH2SAT-creation: Refers to view#9, w here SATMLEV exists
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
+else if (cdretr == 'OZONE') then
+
+!== Retrievals for "OZONE" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(ozone_nviews)
+      CALL next_context('OZONE', version=j, nviews=ozone_nviews(j))
+      do it=1,inumt
+        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'ozone_robhdr_',j
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+
+        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'ozone_mobhdr_',j
+        ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
+        ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
+        ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
+
+        write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'ozone_robody_',j
+        ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
+
+        write(ctx(idctx,it)%view(4)%name,'(a,i1)') 'ozone_mobody_',j
+        ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
+        ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
+        ctx(idctx,it)%view(4)%shared_index = 3      ! ..., but use/share data from view#3
+
+        ctx(idctx,it)%view(5)%name = 'sathdr_ozone'
+        ctx(idctx,it)%view(5)%ncase = JPCASE_SATHDR
+
+      enddo ! do it=1,inumt
+    enddo
   endif
 
 !--else if (cdretr == 'xxx') then

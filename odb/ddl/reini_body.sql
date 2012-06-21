@@ -1,9 +1,10 @@
 //
 //-- ODB/SQL file 'reini_body.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  17-May-2001
 //
 
+UPDATED;
 
 CREATE VIEW reini_body AS
   SELECT status@body,                       // updated

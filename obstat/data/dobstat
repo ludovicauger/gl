@@ -27,11 +27,11 @@ EXPVER1=0001   # 4-letter expver (0001 for oper)
 
 COMMENT="Testing" # Very short comment string for plot
 
-TSTEP=12     # Set timestep between analyses. Will be calculated if not specified here
-            # For fast mode options TSTEP must be at least equal to the 4D-Var assimilation
-            # period, i.e. typically 12. 
+##TSTEP=6     # Set timestep between analyses. Will be calculated if not specified here
+              # For fast mode options TSTEP must be at least equal to the 4D-Var assimilation
+              # period, i.e. typically 12. 
 
-LAYOUT=A4      # A3 or A4
+LAYOUT=A4      # A3, A4 or EPS
 
 USE_ECFSLOG='yes'  # 'yes' is the fast mode where the obstat text-files are 
                    #   retrieved from ecfs, i.e. no need to retrieve and 
@@ -45,10 +45,10 @@ USE_ECFSLOG='yes'  # 'yes' is the fast mode where the obstat text-files are
 #                         feedback or odb-files, 
 #                         i.e. if USE_ECFSLOG='no' 
 
-  OBSTAT_LIB="/home/rd/dac/obstat24r1/libobstat.a"   #library of obstat program
+  OBSTAT_LIB="/cc/share/$ARCH/lib/25r3/libobstat.a"   #library of obstat program
   EXEDIR="$SCRATCH/tmp"                      #(optional) work directory in $SCRATCH/tmp$EXPVER
-  DATADIR="/home/rd/dac/obstat24r1"                  #directory with config files
-  STATDEF="$DATADIR/stat.24r1"               # stat definition file
+  DATADIR="/home/rd/dac/obstat25r3"                  #directory with config files
+  STATDEF="$DATADIR/stat.25r3"               # stat definition file
   STOREDIR="$SCRATCH"                        #storage dir for big feedback files
 
 #  use these to activate/rerun only parts of the script
@@ -56,12 +56,12 @@ USE_ECFSLOG='yes'  # 'yes' is the fast mode where the obstat text-files are
   STACALC=yes      # put yes to calculate stats from feedback files
   STAMERGE=yes    # put yes to merge stat-files into one
 
-  fbklist="fbconv fbscat fbssmi fbrad1c fbgeos fbtovs"  
+  fbklist="fbconv fbscat fbssmi fbrad1c fbgeos fbtovs fbreo3"  
                     #list of feedback files to process
   FBKCLEAN=yes      # put yes (recommended) to avoid storing many feedback files
   STACLEAN=no       # put yes to delete intermediate stat-files after merging
   STAPLOT=yes       # put yes to generate a postscript plot
-  STDEV=yes         # put yes to replace rms by std.dev
+  STDEV=no          # put yes to replace rms by std.dev
 
 # STATFILE=statref.txt                        #(optional) file to plot (STAPLOT=yes)
                                               # if statfile is not specified it writes stat$EXPVER.txt
@@ -74,12 +74,13 @@ USE_ECFSLOG='yes'  # 'yes' is the fast mode where the obstat text-files are
   MAKELIB=no         # put yes to re-make the library $OBSTAT_LIB
                    # the Makefile must be in $DATADIR
   USEODB=no          # yes to use ODB instead of BUFR
+  HUMMINLEV=300.     # limit TEMP humidity vertical scale to HUMMINLEV hPa
 
   #  use these to raise the print level of the bufr cracking & stop it early
-  #IVERB=5            # verbosity level (0 to 5)
+  #IVERB=3            # verbosity level (0 to 5)
   #IMAXREAD=200  # if specified, number of bufr reads before stopping 
 
-  EMOS_CYCLE=000140
+  EMOS_CYCLE=000160
 
 
 # Perform obstat in fast or slow mode

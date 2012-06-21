@@ -1,4 +1,4 @@
-SUBROUTINE PROSCA (KDPROB,PX,PY,PSC)
+SUBROUTINE PROSCA (KDUM,PX,PY,PSC)
 
 !***  *PROSCA* - Scalar product for the minimization
 
@@ -7,11 +7,11 @@ SUBROUTINE PROSCA (KDPROB,PX,PY,PSC)
 !            Calculate the scalar product for the minimization
 
 !**   Interface.
-!     *CALL* *PROSCA (KDPROB,Px,Py,PSC)* (from M1QN3A)
+!     *CALL* *PROSCA (KDUM,Px,Py,PSC)* (from M1QN3A)
 
 !        Explicit arguments :
 !        --------------------
-!        KDPROB : (input)  The dimension of the problem
+!        KDUM   : (input)  The dimension of the problem (not used in CTONB)
 !        PX     : (input)  A vector
 !        PY     : (input)  Another vector
 !        PSC    : (output) <PX,PY>
@@ -41,39 +41,40 @@ SUBROUTINE PROSCA (KDPROB,PX,PY,PSC)
 !     Modifications.
 !     --------------
 !        Original : 2001-02-27
+!        Y.Tremolet   02-08-05  Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN)                 :: KDPROB
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PX,PY
-REAL_B, INTENT(OUT)                   :: PSC
+INTEGER_M, INTENT(IN)            :: KDUM
+TYPE(control_vector), INTENT(IN) :: PX,PY
+REAL_B, INTENT(OUT)              :: PSC
 
-TYPE (DISTRIBUTED_VECTOR) :: PU, PV
+TYPE(control_vector) :: PU, PV
+INTEGER_M :: IDUM = -999
 
 !     --------------------------------------------------
 
-CALL ALLOCATE_VECTOR (PU,PX%global_length)
-CALL ALLOCATE_VECTOR (PV,PY%global_length)
+CALL ALLOCATE_CTLVEC(PU)
+CALL ALLOCATE_CTLVEC(PV)
 
 !*    1.  CHANGE BASIS
 !         ------------
 
-CALL CTONB (KDPROB,PX,PU)
-CALL CTONB (KDPROB,PY,PV)
+CALL CTONB (IDUM,PX,PU)
+CALL CTONB (IDUM,PY,PV)
 
 PSC = DOT_PRODUCT (PU,PV)
 
 !     --------------------------------------------------
 
-CALL DEALLOCATE_VECTOR (PU)
-CALL DEALLOCATE_VECTOR (PV)
+CALL DEALLOCATE_CTLVEC(PU)
+CALL DEALLOCATE_CTLVEC(PV)
 
 RETURN
 END SUBROUTINE PROSCA

@@ -1,14 +1,15 @@
 
 /* === CMA-packing method#3 === */
 
-#include "lzw.h" /* ECMWF-utility */
-
 #include "pcma.h"
 
 int
-pcma_3_driver(        FILE *fp_out,
+pcma_3_driver(int method, /* ignored */
+	      FILE *fp_out,
 	      const double  cma[],
 	               int  lencma,
+	      double nmdi,
+	      double rmdi,
 	           Packbuf *pbuf)
 {
   int rc = 0;
@@ -16,25 +17,36 @@ pcma_3_driver(        FILE *fp_out,
   int total_count = 0;
   int lenactive;
   unsigned int *packed_data = NULL;
+  int hdrlen = PCMA_HDRLEN;
 
   replen = lencma;
   chunk = replen - 1; /* Report w/o length information */
 
-  lenactive = chunk;         /* Active packed uint(s); a first guess */
+  lenactive = chunk;      /* Active packed uint(s); a first guess */
 
   do {
-    count  = HDRLEN;             /* 'PCMA' + method & no_of_unpacked_words + no_of_packed_bytes */
-    count += lenactive;          /* No. of uint words reserved for packed buffer */
+    count  = hdrlen;      /* 'PCMA' + method & 3 zero bytes + no_of_packed_bytes + no_of_unpacked + 2 x double MDIs */
+    count += lenactive;   /* No. of uint words reserved for packed buffer */
     
     REALLOC(packed_data, count);
       
     packed_data[0] = PCMA;
-    packed_data[1] = 3 * MAXSHIFT + replen;
+    packed_data[1] = 3 * MAXSHIFT + 0; /* zero no_of_unpacked means that 4th word, packed_data[3] contains
+					  report length; ==> no_of_unpacked can now be over 16megawords */
+    packed_data[2] = 0; /* no. of bytes packed; for the moment equal to zero */
+    packed_data[3] = replen;
+    memcpy(&packed_data[4],&nmdi,sizeof(nmdi));
+    memcpy(&packed_data[6],&rmdi,sizeof(rmdi));
 
     if (replen > 1) {
-      pcma_zero_uint(&packed_data[HDRLEN], lenactive);
-      nbytes = lzw_pack((unsigned char *)&cma[1],              chunk * sizeof(double),
-			(unsigned char *)&packed_data[HDRLEN], lenactive * sizeof(*packed_data));
+      int Chunk = chunk * sizeof(double);
+      int Lenactive = lenactive * sizeof(*packed_data);
+
+      pcma_zero_uint(&packed_data[hdrlen], lenactive);
+
+      lzw_pack_((const unsigned char *)&cma[1], &Chunk,
+		(unsigned char *)&packed_data[hdrlen], &Lenactive,
+		&nbytes);
     }
     else {
       nbytes = 0;
@@ -48,7 +60,7 @@ pcma_3_driver(        FILE *fp_out,
 
   } while (nbytes < 0);
 
-  count          = HDRLEN + RNDUP(nbytes,b4)/b4;    /* Actual count of uint words */
+  count          = hdrlen + RNDUP(nbytes,b4)/b4;    /* Actual count of uint words */
   packed_data[2] = nbytes; /* True no. of bytes packed */
 
   if (fp_out) (void) fwrite(packed_data, sizeof(*packed_data), count, fp_out);
@@ -57,22 +69,6 @@ pcma_3_driver(        FILE *fp_out,
     unsigned int *tmp = pcma_alloc(pbuf, count);
     pcma_copy_uint(tmp, packed_data, count);
   }
-
-#ifdef BUG_DEBUG
-  {
-    static int cnt=0;
-    cnt++;
-    if (cnt>=1520 && cnt<=1530) {
-      fprintf(stderr,"lzw_pack(%d): chunk=%d, replen=%d, nbytes=%d, count=%d\n",
-	      cnt, chunk, replen, nbytes, count);
-    }
-    if (cnt == 1527) {
-      FILE *f = fopen("/tmp/mps/report_1527.cma","w");
-      fwrite(&cma[1], sizeof(double), chunk, f);
-      fclose(f);
-    }
-  }
-#endif
 
   total_count += count;
 
@@ -88,9 +84,13 @@ pcma_3_driver(        FILE *fp_out,
 /* ======================================================================================== */
 
 int
-upcma_3_driver(const unsigned int packed_data[],
+upcma_3_driver(int method,
+	       int new_version,
+	       const unsigned int packed_data[],
 	       int len_packed_data,
 	       int msgbytes,
+	       double nmdi,
+	       double rmdi,
 	       FILE *fp_out, 
 	       double cma[], int lencma)
 {
@@ -102,12 +102,13 @@ upcma_3_driver(const unsigned int packed_data[],
   rc = 1;
 
   if (replen > 1) {
-    int chunk = replen - 1;
+    int chunk = (replen - 1) * sizeof(double);
 
-    rc = lzw_unpack((unsigned char *)packed_data, msgbytes,
-		    (unsigned char *)&cma[1], chunk * sizeof(double));
-
-    if (rc != chunk * sizeof(double)) {
+    lzw_unpack_((const unsigned char *)packed_data, &msgbytes,
+		(unsigned char *)&cma[1], &chunk,
+		&rc);
+    
+    if (rc != chunk) {
       /* Error : Not all data was unpacked */
       return rc;
     }

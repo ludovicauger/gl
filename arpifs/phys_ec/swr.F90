@@ -50,6 +50,7 @@ SUBROUTINE SWR &
 !        ORIGINAL : 89-07-14
 !        Ph. DANDIN Meteo-France 05-96 : Effect of cloud layer
 !        JJMorcrette 990128 : sunshine duration
+!        JJMorcrette 001218 : 6 spectral intervals
 !     ------------------------------------------------------------------
 
 
@@ -57,6 +58,7 @@ SUBROUTINE SWR &
 
 USE YOERAD   , ONLY : NOVLP    ,NSW
 USE YOECLD   , ONLY : REPSEC
+USE YOEOVLP  , ONLY : RA1OVLP
 
 
 IMPLICIT NONE
@@ -106,12 +108,12 @@ REAL_B :: ZC1I(KLON,KLEV+1)    , ZCLEQ(KLON,KLEV)&
   &,  ZW(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKL, IKLP1, JA, JAJ, JK, JKM1, JL
+INTEGER_M :: IKL, IKLP1, JA, JAJ, JK, JKM1, JL, INU1
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBMU0, ZBMU1, ZCORAE, ZCORCD, ZDEN, ZDEN1,&
           &ZFACOA, ZFACOC, ZGAP, ZMU1, ZMUE, ZRE11, &
-          &ZTO, ZWW
+          &ZTO, ZWW, ZALPHA1, ZCHKAE, ZCHKCD
 
 
 
@@ -147,13 +149,18 @@ ENDDO
 JK = 1
 IKL = KLEV+1 - JK
 IKLP1 = IKL + 1
+ZALPHA1=RA1OVLP( IKL )
 DO JL = KIDIA,KFDIA
   ZFACOA = _ONE_ - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
   ZFACOC = _ONE_ - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)* PCG(JL,KNU,IKL)
   ZCORAE = ZFACOA * PTAUAZ(JL,IKL) * PSEC(JL)
   ZCORCD = ZFACOC * PTAU(JL,KNU,IKL) * PSEC(JL)
-  ZR21(JL) = EXP(-ZCORAE   )
-  ZR22(JL) = EXP(-ZCORCD   )
+  
+  ZCHKAE = MIN( 200._JPRB, ZCORAE )
+  ZCHKCD = MIN( 200._JPRB, ZCORCD )
+  ZR21(JL) = EXP( - ZCHKAE )
+  ZR22(JL) = EXP( - ZCHKCD )
+  
   ZSS1(JL) = PCLD(JL,IKL)*(_ONE_-ZR21(JL)*ZR22(JL))&
    &+ (_ONE_-PCLD(JL,IKL))*(_ONE_-ZR21(JL))
   ZCLEQ(JL,IKL) = ZSS1(JL)
@@ -174,19 +181,34 @@ DO JL = KIDIA,KFDIA
     ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - ZSS1(JL))
     ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
     ZC1I(JL,IKL) = ZCLOUD(JL)
+  ELSEIF (NOVLP == 4) THEN
+!* Hogan & Illingworth, 2001  
+    ZCLEAR(JL)=ZCLEAR(JL)*( &
+      & ZALPHA1*(_ONE_-MAX(ZSS1(JL),ZCLOUD(JL))) &
+      &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC)) &
+      & +(_ONE_-ZALPHA1)*(_ONE_-ZSS1(JL)) )
+    ZC1I(JL,IKL) = _ONE_ - ZCLEAR(JL) 
+    ZCLOUD(JL) = ZSS1(JL)
   ENDIF
 ENDDO
 
 DO JK = 2 , KLEV
   IKL = KLEV+1 - JK
   IKLP1 = IKL + 1
+  ZALPHA1=RA1OVLP( IKL )
   DO JL = KIDIA,KFDIA
     ZFACOA = _ONE_ - PPIZAZ(JL,IKL)*PCGAZ(JL,IKL)*PCGAZ(JL,IKL)
     ZFACOC = _ONE_ - POMEGA(JL,KNU,IKL) * PCG(JL,KNU,IKL)* PCG(JL,KNU,IKL)
     ZCORAE = ZFACOA * PTAUAZ(JL,IKL) * PSEC(JL)
     ZCORCD = ZFACOC * PTAU(JL,KNU,IKL) * PSEC(JL)
-    ZR21(JL) = EXP(-ZCORAE   )
-    ZR22(JL) = EXP(-ZCORCD   )
+!    ZR21(JL) = EXP(-ZCORAE   )
+!    ZR22(JL) = EXP(-ZCORCD   )
+
+    ZCHKAE = MIN( 200._JPRB, ZCORAE )
+    ZCHKCD = MIN( 200._JPRB, ZCORCD )
+    ZR21(JL) = EXP( - ZCHKAE )
+    ZR22(JL) = EXP( - ZCHKCD )
+  
     ZSS1(JL) = PCLD(JL,IKL)*(_ONE_-ZR21(JL)*ZR22(JL))&
      &+ (_ONE_-PCLD(JL,IKL))*(_ONE_-ZR21(JL))
     ZCLEQ(JL,IKL) = ZSS1(JL)
@@ -207,6 +229,14 @@ DO JK = 2 , KLEV
       ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - ZSS1(JL))
       ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
       ZC1I(JL,IKL) = ZCLOUD(JL)
+    ELSEIF (NOVLP == 4) THEN
+!* Hogan & Illingworth, 2001  
+      ZCLEAR(JL)=ZCLEAR(JL)*( &
+        & ZALPHA1*(_ONE_-MAX(ZSS1(JL),ZCLOUD(JL))) &
+        &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPSEC)) &
+        & +(_ONE_-ZALPHA1)*(_ONE_-ZSS1(JL)) )
+      ZC1I(JL,IKL) = _ONE_ - ZCLEAR(JL) 
+      ZCLOUD(JL) = ZSS1(JL)
     ENDIF
   ENDDO
 ENDDO
@@ -328,7 +358,13 @@ ENDDO
 !                 -------------------------------------------------
 
 
-IF (KNU == 1) THEN
+IF (NSW <= 4) THEN
+  INU1=1
+ELSE IF (NSW == 6) THEN
+  INU1=3
+END IF    
+
+IF (KNU <= INU1) THEN
   JAJ = 2
   DO JL = KIDIA,KFDIA
     PRJ(JL,JAJ,KLEV+1) = _ONE_

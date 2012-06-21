@@ -1,70 +1,24 @@
-SUBROUTINE SUVFPOSL(KDYNFPL,KFLDFPL,KDOMFPL,KINDFPL,PLEVL,&
-                    &KGT0FPL,KAUXFPL,KGT03FPL,KAUX3FPL,&
-                    &KSPAFPL,KSPDFPL,KFLDAFPL,KFLDDFPL,PLEVAFPL,&
-                    &PLEVDFPL,KFLDFPXL,PLEVFPXL,&
-                    &KFIELDS,KDOM,KFPSPA,KFPSPD,KFPAUXB,&
-                    &KDYNFPB,KFLDFPD,KDOMFPD,KINDFPD,PLEVD,&
-                    &KGT0FPB,KAUXFPB,KGT03FP,KAUX3FP,&
-                    &KSPAFP,KSPDFP,KFLDAFP,KFLDDFP,PLEVAFP,&
-                    &PLEVDFP,KFLDFPX,PLEVFPX)
+SUBROUTINE SUVFPOSL
 
 #ifdef DOC
 
-!**** *SUVFPOSL*  - INITIALIZE COMMON YOMFP4L WHICH CONTAINS THE WORKING
-!                   VARIABLES AND ARRAYS TO WRITE OUT THE DYNAMIC
-!                   POST-PROCESSED FIELDS
+!**** *SUVFPOSL*  - SETUP VERTICAL POST-PROCESSING / LAGGED PART
+!
 !     PURPOSE.
 !     --------
-!        Simple copy.
+!        TO INITIALIZE THE MODULE YOMFP4L WHICH CONTAINS THE VARIABLES AND ARRAYS
+!        NEEDED TO WRITE OUT POST-PROCESSED FIELDS
+!        ("LAGGED" BECAUSE THE WRTING OUT IS PERFORMED IN A NEXT STEPO SEQUENCE)
 
 !**   INTERFACE.
 !     ----------
 !       *CALL* *SUVFPOSL*
 
 !        EXPLICIT ARGUMENTS
-!        --------------------
-!         INPUT :
-!     KDYNFPB: number of fields in GDFPBUF
-!     KFLDFPD: field pointer
-!     KDOMFPD: number of subdomains for each field
-!     KINDFPD: indexes of subdomains for each field
-!     PLEVD  : level value
-!     KGT0FPB: number of fields in GT0BUF during an horizontal pp. time step
-!     KGT03FP: number of 3D fields in GT0BUF during an horizontal pp. time step
-!     KAUXFPB: number of fields in GAUXBUF (fields to remain unfited)
-!     KAUX3FP: number of 3D fields in GAUXBUF (fields to remain unfited)
-!     KFIELDS: max. number of fields in GDFPBUF
-!     KDOM   : max. number of subdomains
-!     KFPSPA : max. number of fields in SPAFP
-!     KFPSPD : max. number of fields in SPDFP
-!     KFLDAFP : field pointers in SPAFP
-!     KFLDDFP : field pointers in SPDFP
-!     PLEVAFP : level values in SPAFP
-!     PLEVDFP : level values in SPDFP
-!     KFLDFPX : field pointers in GAUXBUF
-!     PLEVFPX : level values in GAUXBUF
-!         OUTPUT:
-!     KDYNFPL: lagged number of fields
-!     KFLDFPL: lagged field pointer
-!     KDOMFPL: lagged number of subdomains for each field
-!     KINDFPL: lagged indexes of subdomains for each field
-!     PLEVD  : lagged level value
-!     KGT0FPL: lagged number of fields in GT0BUF during an horizontal pp. time s
-!     KGT03FPL: lagged number of 3D fields in GT0BUF during an horizontal pp. ti
-!     KAUXFPL: lagged number of fields in GAUXBUF (fields to remain unfited)
-!     KAUX3FPL: lagged number of 3D fields in GAUXBUF (fields to remain unfited)
-!     KSPAFPL : number of fields in SPAFP
-!     KSPDFPL : number of fields in SPDFP
-!     KFLDAFPL : lagged field pointers in SPAFP
-!     KFLDDFPL : lagged field pointers in SPDFP
-!     PLEVAFPL : lagged level values in SPAFP
-!     PLEVDFPL : lagged level values in SPDFP
-!     KFLDFPXL : lagged field pointers in GAUXBUF
-!     PLEVFPXL : lagged level values in GAUXBUF
+!        ------------------
 
 !        IMPLICIT ARGUMENTS
-!        --------------------
-!        None
+!        ------------------
 
 !     METHOD.
 !     -------
@@ -86,100 +40,157 @@ SUBROUTINE SUVFPOSL(KDYNFPL,KFLDFPL,KDOMFPL,KINDFPL,PLEVL,&
 !        ORIGINAL : 94-04-08
 !    R. El Khatib : 98-04-06  Tunable spectral packing
 !    R. El Khatib : 00-08-25 remove arrays for packing
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
 
 #include "tsmbkind.h"
 
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LFPART2
+USE YOMFPC   , ONLY : LTRACEFP ,NFPDOM   ,CFPFMT
+USE YOMFPDIM , ONLY : NFPAUXB  ,NFPSPB   ,NFPDYNB
+USE YOMVPOS  , ONLY : QFPTYPE  ,XFPLEV   ,NFPOSDYN ,NFPTRDYN
+USE YOMMP    , ONLY : MYSETV
+USE YOMFP4L
+
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KAUX3FP
-INTEGER_M :: KAUX3FPL
-INTEGER_M :: KAUXFPB
-INTEGER_M :: KAUXFPL
-INTEGER_M :: KDOM
-INTEGER_M :: KDYNFPB
-INTEGER_M :: KDYNFPL
-INTEGER_M :: KFIELDS
-INTEGER_M :: KFPAUXB
-INTEGER_M :: KFPSPA
-INTEGER_M :: KFPSPD
-INTEGER_M :: KGT03FP
-INTEGER_M :: KGT03FPL
-INTEGER_M :: KGT0FPB
-INTEGER_M :: KGT0FPL
-INTEGER_M :: KSPAFP
-INTEGER_M :: KSPAFPL
-INTEGER_M :: KSPDFP
-INTEGER_M :: KSPDFPL
+REAL_B :: ZDUM
+INTEGER_M :: IU, J, INC, IGP, ISPA, JL, JD, IJ
+LOGICAL :: LLP, LLMODEL, LLSURF
+LOGICAL,SAVE  :: LLFIRST=.TRUE.
 
 
 
-INTEGER_M :: KFLDFPL(KFIELDS), KDOMFPL(KFIELDS)
-INTEGER_M :: KINDFPL(KDOM,KFIELDS)
-INTEGER_M :: KFLDFPD(KFIELDS), KDOMFPD(KFIELDS)
-INTEGER_M :: KINDFPD(KDOM,KFIELDS)
-REAL_B :: PLEVL(KFIELDS),PLEVD(KFIELDS)
+!*       1. DIAGNOSTICS
+!           -----------
 
-INTEGER_M :: KFLDAFP(KFPSPA), KFLDDFP(KFPSPD), KFLDFPX(KFPAUXB)
-REAL_B ::    PLEVAFP(KFPSPA), PLEVDFP(KFPSPD), PLEVFPX(KFPAUXB)
-INTEGER_M :: KFLDAFPL(KFPSPA), KFLDDFPL(KFPSPD), KFLDFPXL(KFPAUXB)
-REAL_B ::    PLEVAFPL(KFPSPA), PLEVDFPL(KFPSPD), PLEVFPXL(KFPAUXB)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JD, JFLD
+IU=NULOUT
+LLP=(LTRACEFP.AND.NPRINTLEV >= 2).OR.LALLOPR
+LLMODEL=(CFPFMT=='MODEL')
 
 
+!*       2. DIMENSIONS
+!           ----------
 
-!*       1. INITIALIZE REQUESTS FOR EACH LEVEL TYPE (GRID-POINT OUTPUTS)
-!           ------------------------------------------------------------
+IF (LLMODEL) THEN
+  NDYNFPL=NFPAUXB
+  NFPSPBL=NFPSPB
+  NFPSPBG=NFPDYNB-NFPAUXB
+ELSE
+  NDYNFPL=NFPDYNB
+  NFPSPBL=0
+  NFPSPBG=0
+ENDIF
 
-KDYNFPL=KDYNFPB
-KGT0FPL=KGT0FPB
-KGT03FPL=KGT03FP
-KAUXFPL=KAUXFPB
-KAUX3FPL=KAUX3FP
-DO JFLD=1,KDYNFPL
-  KFLDFPL(JFLD)=KFLDFPD(JFLD)
-  KDOMFPL(JFLD)=KDOMFPD(JFLD)
-  PLEVL  (JFLD)=PLEVD  (JFLD)
-  DO JD=1,KDOMFPL(JFLD)
-    KINDFPL(JD,JFLD)=KINDFPD(JD,JFLD)
-  ENDDO
+IF (LTRACEFP) THEN
+  WRITE(NULOUT,'('' NFPSPBL = '',I5,'' NDYNFPL = '',I5,'' NFPSPBG = '',I5)') &
+   &NFPSPBL,NDYNFPL,NFPSPBG
+ENDIF
+
+
+!*       3. ALLOCATIONS
+!           -----------
+
+!        3.1 Allocate gp array descriptors
+
+IF (.NOT.LLFIRST) THEN
+  DEALLOCATE(NFLDFPL,LFPSRFL,RLEVFPL,NDOMFPL,NINDFPL)
+ENDIF
+ALLOCATE(NFLDFPL(NDYNFPL),LFPSRFL(NDYNFPL),RLEVFPL(NDYNFPL))
+ALLOCATE(NDOMFPL(NDYNFPL),NINDFPL(NFPDOM,NDYNFPL))
+IF (LLP) THEN
+  WRITE(IU,9) 'NFLDFPL  ',SIZE(NFLDFPL),SHAPE(NFLDFPL) 
+  WRITE(IU,9) 'LFPSRFL  ',SIZE(LFPSRFL),SHAPE(LFPSRFL)
+  WRITE(IU,9) 'RLEVFPL  ',SIZE(RLEVFPL),SHAPE(RLEVFPL)
+  WRITE(IU,9) 'NDOMFPL  ',SIZE(NDOMFPL),SHAPE(NDOMFPL)
+  WRITE(IU,9) 'NINDFPL  ',SIZE(NINDFPL),SHAPE(NINDFPL)
+ENDIF
+
+!        3.2 Allocate sp array descriptors
+
+IF (LLMODEL) THEN
+  IF (.NOT.LLFIRST.AND..NOT.LFPART2) THEN
+    DEALLOCATE(NFPSFLDG,LFPSSRFG,RFPSLEVG)
+    DEALLOCATE(NFPSSETG,NFPSLOCG)
+  ENDIF
+  ALLOCATE(NFPSFLDG(NFPSPBG),LFPSSRFG(NFPSPBG),RFPSLEVG(NFPSPBG))
+  ALLOCATE(NFPSSETG(NFPSPBG),NFPSLOCG(NFPSPBG))
+  IF (LLP) THEN
+    WRITE(IU,9) 'NFPSFLDG ',SIZE(NFPSFLDG),SHAPE(NFPSFLDG)
+    WRITE(IU,9) 'LFPSSRFG ',SIZE(LFPSSRFG),SHAPE(LFPSSRFG)
+    WRITE(IU,9) 'RFPSLEVG ',SIZE(RFPSLEVG),SHAPE(RFPSLEVG)
+    WRITE(IU,9) 'NFPSSETG ',SIZE(NFPSSETG),SHAPE(NFPSSETG)
+    WRITE(IU,9) 'NFPSLOCG ',SIZE(NFPSLOCG),SHAPE(NFPSLOCG)
+  ENDIF
+ENDIF
+
+!        3.3 Signal not-first allocation
+
+LLFIRST=.FALSE.
+
+
+!*       4. FILL ARRAYS
+!           -----------
+
+IGP=1
+ISPA=0
+DO J=1, NFPOSDYN
+  IJ=NFPTRDYN(J)
+  INC=QFPTYPE%ILEV(IJ)
+  LLSURF=QFPTYPE%LLSRF(IJ)
+  IF ((QFPTYPE%IFIT(IJ)==1).AND.LLMODEL) THEN
+!   Spectral array
+    DO JL=1,INC
+      ISPA=ISPA+1
+      NFPSFLDG(ISPA)=IJ
+      LFPSSRFG(ISPA)=LLSURF
+      IF (LLSURF) THEN
+        RFPSLEVG(ISPA)=_ZERO_
+      ELSE
+        RFPSLEVG(ISPA)=XFPLEV(QFPTYPE%ILVP(JL,IJ))
+      ENDIF
+      NFPSSETG(ISPA)=QFPTYPE%ISET(JL,IJ)      
+      NFPSLOCG(ISPA)=QFPTYPE%ILOC(JL,IJ) 
+    ENDDO
+  ELSE
+!   Gridpoint arrays
+    NFLDFPL(IGP:IGP+INC-1)=IJ
+    LFPSRFL(IGP:IGP+INC-1)=LLSURF
+    IF (LLSURF) THEN
+      RLEVFPL(IGP:IGP+INC-1)=_ZERO_
+    ELSE
+      DO JL=1,INC
+        RLEVFPL(IGP+JL-1)=XFPLEV(QFPTYPE%ILVP(JL,IJ))
+      ENDDO
+    ENDIF
+    DO JL=1,INC
+      NDOMFPL(IGP+JL-1)=QFPTYPE%IDOM(JL,IJ)
+    ENDDO
+    DO JL=1,INC
+      DO JD=1,QFPTYPE%IDOM(JL,IJ)
+        NINDFPL(JD,IGP+JL-1)=QFPTYPE%IDMP(JD,JL,IJ)
+      ENDDO
+      DO JD=QFPTYPE%IDOM(JL,IJ)+1,NFPDOM
+        NINDFPL(JD,IGP+JL-1)=0
+      ENDDO
+    ENDDO
+    IGP=IGP+INC
+  ENDIF 
 ENDDO
 
+IF (ISPA /= NFPSPBG) THEN
+  WRITE(NULOUT,*) 'ISPA=', ISPA, 'NFPSPBG=',NFPSPBG
+  CALL ABOR1('SUVFPOSL : INTERNAL ERROR ISPA/NFPSPBG')
+ELSEIF (IGP-1 /= NDYNFPL) THEN
+  WRITE(NULOUT,*) 'IGP=', IGP, 'NDYNFPL=',NDYNFPL
+  CALL ABOR1('SUVFPOSL : INTERNAL ERROR IGP/NDYNFPL')
+ENDIF
 
-!*       2. INITIALIZE REQUESTS FOR EACH LEVEL TYPE (SPECTRAL OUTPUTS)
-!           ----------------------------------------------------------
-
-
-KSPAFPL=KSPAFP
-DO JFLD=1,KSPAFPL
-  KFLDAFPL(JFLD)=KFLDAFP(JFLD)
-  PLEVAFPL(JFLD)=PLEVAFP(JFLD)
-ENDDO
-
-KSPDFPL=KSPDFP
-DO JFLD=1,KSPDFPL
-  KFLDDFPL(JFLD)=KFLDDFP(JFLD)
-  PLEVDFPL(JFLD)=PLEVDFP(JFLD)
-ENDDO
-
-
-
-!*       3. INITIALIZE REQUESTS FOR EACH LEVEL TYPE (UNFITTED OUTPUTS)
-!           ----------------------------------------------------------
-
-DO JFLD=1,KAUXFPL
-  KFLDFPXL(JFLD)=KFLDFPX(JFLD)
-  PLEVFPXL(JFLD)=PLEVFPX(JFLD)
-ENDDO
+! ---------------------------------------------------------------------
+9 FORMAT(1X,'ARRAY ',A10,' (RE)ALLOCATED ',2I8)
 
 RETURN
 END SUBROUTINE SUVFPOSL
-
-
-

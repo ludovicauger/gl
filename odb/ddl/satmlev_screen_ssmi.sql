@@ -1,15 +1,13 @@
 //
 //-- ODB/SQL file 'satmlev_screen_ssmi.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  17-May-2001
 //
 
 SET $kset = 0;
-SET $obstype = 0;
-SET $codetype = 0;
 
 CREATE VIEW satmlev_screen_ssmi AS
-  SELECT seqno,                   // r/o; MUST BECOME FIRST
+  SELECT seqno  READONLY,                   // r/o; MUST BECOME FIRST
          clw[$BG],clw[$ADJ],      // possibly updated
          q[$BG],q[$ADJ],          // possibly updated
          press,temp[$BG],         // possibly updated

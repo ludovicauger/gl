@@ -44,20 +44,22 @@ SUBROUTINE SUTRAJP
 !        Original : 96-09-27
 !        Modified : 97-05-07 M. Janiskova (set-up for Meteo-France
 !                                          adjoint of physics)
+!        Modified : 99-02-01 M. Charron (set-up for non-hydrostatic)
 !                 2000-01-20 M. Janiskova (set-up for ECMWF phys.
 !                                          tendencies) 
-!        Modified : 99-02-01 M. Charron (set-up for non-hydrostatic)
-
+!                 2000-12-18 M. Janiskova (packing factor for phys.
+!                                          tendencies)         
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95 ,&
-            &NPCKFTS5 ,NEXPBTS5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
+USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
+            &NPCKFPH5 ,NEXPBPH5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
             &NG3PR95  ,NG3S95   ,NG2D95   ,&
             &NG2T95   ,NG2DSF5  ,NG2DS5
 USE YOMIOPNH , ONLY : NG3NH95
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
+USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2 
 
 
 IMPLICIT NONE
@@ -76,6 +78,8 @@ IMPLICIT NONE
 
 NPCKFTS5 = 1
 NEXPBTS5 = 6
+NPCKFPH5 = 1
+NEXPBPH5 = 6
 
 !     ------------------------------------------------------------------
 
@@ -99,6 +103,10 @@ NG3DT95 = 12
 NG3PR95 = 2
 NG2DSF5 = 0
 
+IF ((LERADN2.OR.LERADSW2) .AND. .NOT. LETRAJPT) THEN
+  NG3DT95 = 0
+  NG3PR95 = 2
+ENDIF
 
 IF (LTRAJPS) THEN
   NG3D95 = 4

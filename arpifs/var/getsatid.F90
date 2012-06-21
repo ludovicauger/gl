@@ -44,6 +44,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 ! Rose Munro (Jan 98) DOCTORIZE'd 
 ! Elisabeth Gerard (Nov 1998) All the DMSP satids F7-->F14 for ERA40
 ! Tony Mc Jan 2001 add NASA series and sensor AIRS
+! Christina Koepken (Oct 2001) Update goes defaults
 
 ! ----------------------------------------------------------------------
 
@@ -57,8 +58,8 @@ USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,MEMIS_SW  ,&
                      &MNSERIES  ,MNSATID   ,MNSUBTYPE ,&
                      &MKSERIES  ,MKSATID   ,MKSUBTYPE ,&
                      &MBSATID   ,MBSUBTYPE ,LCLD_RTCALC,&
-                     &MBGE_SATID_TOVS , MBGE_SATID_ATOVS,&
-                     &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS,&
+                     &MBGE_SATID_TOVS , MBGE_SATID_ATOVS , MBGE_SATID_SSMI , &
+                     &MBGE_RTCOEF_TOVS, MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI, &
                      &MSERIES_NOAA,MSERIES_DMSP,MSERIES_METEOSAT,&
                      &MSERIES_GOES,MSERIES_GMS,MSERIES_NASA
 USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
@@ -76,10 +77,10 @@ INTEGER_M, INTENT(IN)  :: KBUFTYP(KLEN)
 ! Parameter statements
 ! --------------------
 
-INTEGER_M, PARAMETER :: JPNNOAA_SATIDS = 18, JPNNOAA_SUBTYPES = 3
-INTEGER_M, PARAMETER :: JPNDMSP_SATIDS = 16, JPNDMSP_SUBTYPES = 1
-INTEGER_M, PARAMETER :: JPNMETO_SATIDS =  3, JPNMETO_SUBTYPES = 1
-INTEGER_M, PARAMETER :: JPNGOES_SATIDS =  2, JPNGOES_SUBTYPES = 1
+INTEGER_M, PARAMETER :: JPNNOAA_SATIDS = 21, JPNNOAA_SUBTYPES = 3
+INTEGER_M, PARAMETER :: JPNDMSP_SATIDS = 16, JPNDMSP_SUBTYPES = 2
+INTEGER_M, PARAMETER :: JPNMETO_SATIDS =  7, JPNMETO_SUBTYPES = 1
+INTEGER_M, PARAMETER :: JPNGOES_SATIDS =  5, JPNGOES_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNGMS_SATIDS  =  2, JPNGMS_SUBTYPES  = 1
 INTEGER_M, PARAMETER :: JPNNASA_SATIDS =  1, JPNNASA_SUBTYPES = 1
 
@@ -94,14 +95,14 @@ INTEGER_M :: ISATTV(JPNNOAA_SATIDS,2)
 INTEGER_M :: ISATDM(JPNDMSP_SATIDS,2)
 INTEGER_M :: ISATME(JPNMETO_SATIDS,2)
 INTEGER_M :: ISATGO(JPNGOES_SATIDS,2)
-INTEGER_M :: ISATGM(JPNGMS_SATIDS,2)
+INTEGER_M :: ISATGM(JPNGMS_SATIDS ,2)
 INTEGER_M :: ISATNA(JPNNASA_SATIDS,2) !query
 
 INTEGER_M :: ISUBTV(JPNNOAA_SUBTYPES,2)
 INTEGER_M :: ISUBDM(JPNDMSP_SUBTYPES,2)
 INTEGER_M :: ISUBME(JPNMETO_SUBTYPES,2)
 INTEGER_M :: ISUBGO(JPNGOES_SUBTYPES,2)
-INTEGER_M :: ISUBGM(JPNGMS_SUBTYPES,2)
+INTEGER_M :: ISUBGM(JPNGMS_SUBTYPES ,2)
 INTEGER_M :: ISUBNA(JPNNASA_SUBTYPES,2)
 
 #include "namtovs.h"
@@ -127,10 +128,10 @@ INTEGER_M, ALLOCATABLE, DIMENSION(:) ::&
   &IBUFR_SATIDS, IRTTOV_SATIDS, &
   &IBUFR_SUBTYPES, IRTTOV_SUBTYPES
 LOGICAL, ALLOCATABLE, DIMENSION(:) :: LLSATIDS_FOUND, LLSUBTYPES_FOUND
-LOGICAL LLFOUND_OLDTOVS,LLFOUND_ATOVS
+LOGICAL LLFOUND_OLDTOVS,LLFOUND_ATOVS,LLFOUND_SSMI
 
 INTEGER_M :: ISATID_FOUND, ISUBTYPE_FOUND
-INTEGER_M :: JISERIES, IX14, IX15,IX210
+INTEGER_M :: JISERIES, IX14, IX15, IX210
 INTEGER_M :: J, JS
 
 !-----------------------------------------------------------------------
@@ -157,6 +158,11 @@ ISATTV(13,1:2) = (/ 201,11 /)
 ISATTV(14,1:2) = (/ 202,12 /)
 ISATTV(15,1:2) = (/ 206,14 /)
 ISATTV(16,1:2) = (/ 205,15 /)
+ISATTV(17,1:2) = (/ 207,16 /)
+ISATTV(18,1:2) = (/ 208,17 /)
+ISATTV(19,1:2) = (/ 209,18 /)
+ISATTV(20,1:2) = (/ 210,19 /)
+ISATTV(21,1:2) = (/ 222,20 /)
 
 ISUBTV(1,1:2)  = (/ NGTHR2,1 /)
 ISUBTV(2,1:2)  = (/ NGTHR1,2 /)
@@ -209,7 +215,7 @@ ENDDO
 ! radiance background errors will be computed, in bgobs.F90. NOAA-14 and 15
 ! are the defaults.
 MBGE_SATID_TOVS   =0                    ! Rad Bg error will not be calculated
-MBGE_SATID_ATOVS  =0                    !   if these remain zeroed.
+MBGE_SATID_ATOVS  =0                    ! if these remain zeroed.
 MBGE_RTCOEF_TOVS  =0                    ! To be set in surad.F90
 MBGE_RTCOEF_ATOVS =0                    ! To be set in surad.F90
 
@@ -309,9 +315,11 @@ ISATDM( 5,1:2) = (/ 244,  11 /)
 ISATDM( 6,1:2) = (/ 245,  12 /)
 ISATDM( 7,1:2) = (/ 246,  13 /)
 ISATDM( 8,1:2) = (/ 247,  14 /)
-ISATDM( 9,1:2) = (/1022,  16 /)
+ISATDM( 9,1:2) = (/ 248,  15 /)
+ISATDM(10,1:2) = (/1022,  16 /)
 
-ISUBDM(1,1:2)  = (/ NSSMI,1 /)
+ISUBDM(1,1:2)  = (/ NSSMI ,1 /)
+ISUBDM(2,1:2)  = (/ NGTHRB,1 /)
 
 CALL POSNAM(NULNAM,'NAMDMSP')
 READ(NULNAM,NAMDMSP)
@@ -348,12 +356,50 @@ DO JS=1,KLEN
   ENDIF
 ENDDO
 
+! The radiance background error calculations require that RT-coefficients are
+! setup for at least one DMSP satellite.
+! MBGE_SATID_SSMI determines for which two satellites
+! radiance background errors will be computed, in bgobs.F90. DMSP F-14 
+! is the default.
+MBGE_SATID_SSMI  = 0                    ! has to be /= 0 to activate calc in bgobs
+MBGE_RTCOEF_SSMI = 0                    ! To be set in surad.F90
+
+IF(LBGOBS) THEN
+  LLFOUND_SSMI=.FALSE.
+  IX14=0
+  DO J=1,JPNDMSP_SATIDS
+    IF(IRTTOV_SATIDS(J) == 14) IX14=J
+    IF(LLSATIDS_FOUND(J)) THEN
+      IF(IRTTOV_SATIDS(J)>=14) THEN
+        LLFOUND_SSMI  =.TRUE.
+        MBGE_SATID_SSMI=IRTTOV_SATIDS(J)
+      ENDIF
+    ENDIF
+  ENDDO
+
+  IF(NANDAT >= 19970501 .AND. .NOT.LLFOUND_SSMI) THEN
+    IF(IX14 == 0) CALL ABOR1('GETSATID: THERE IS NO DMSP F-14 IN ISATTV, NAMTOVS')
+    LLSATIDS_FOUND(IX14)=.TRUE.
+    MBGE_SATID_SSMI=14
+  ENDIF
+  
+  IF(MBGE_SATID_SSMI /= 0) THEN
+    IX210=0
+    DO J=1,JPNDMSP_SUBTYPES
+      IF(IBUFR_SUBTYPES(J) == NGTHRB) IX210=J
+    ENDDO
+    IF(IX210 == 0) CALL ABOR1('GETSATID: THERE IS NO NGTHRB IN ISUBTV, NAMTOVS')
+    LLSUBTYPES_FOUND(IX210)=.TRUE.
+  ENDIF
+ENDIF
+
 JISERIES = JISERIES + 1                      ! Increment the series indicator
 DO J=1,JPNDMSP_SATIDS
   IF (LLSATIDS_FOUND(J)) THEN
     ISATID_FOUND = ISATID_FOUND + 1
     ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
     ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
+    MBGE_SATID_SSMI=IRTTOV_SATIDS(J)
     WRITE(NULOUT,1013)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
   ENDIF
 ENDDO
@@ -397,9 +443,13 @@ DEALLOCATE(IBUFR_SATIDS,IRTTOV_SATIDS,&
 ISATME(:,:) = 0
 ISUBME(:,:) = 0
 
-ISATME( 1,1:2) = (/ 52, 5 /)
-ISATME( 2,1:2) = (/ 53, 6 /)
-ISATME( 3,1:2) = (/ 54, 7 /)
+ISATME( 1,1:2) = (/ 59, 2 /)   ! METEOSAT-2 ... METEOSAT-7
+ISATME( 2,1:2) = (/ 50, 3 /)
+ISATME( 3,1:2) = (/ 51, 4 /)
+ISATME( 4,1:2) = (/ 52, 5 /)
+ISATME( 5,1:2) = (/ 53, 6 /)
+ISATME( 6,1:2) = (/ 54, 7 /)
+ISATME( 7,1:2) = (/ 71, 8 /)   ! MSG-1
 
 ISUBME(1,1:2)  = (/ NGTHRB, 1 /)
 
@@ -516,7 +566,7 @@ ISATID_FOUND   = 0
 ISUBTYPE_FOUND = 0
 
 ! Search for satellite id's and subtype in the CMA
-! Assign logical arrays to indicate the position in ISATME and ISUBME of the
+! Assign logical arrays to indicate the position in ISATME and ISUBME of the 
 ! required satellite id's and subtypes.
 
 DO JS=1,KLEN
@@ -577,10 +627,13 @@ DEALLOCATE(IBUFR_SATIDS,IRTTOV_SATIDS,&
 ISATGO(:,:) = 0
 ISUBGO(:,:) = 0
 
-ISATGO( 1,1:2) = (/ 263, 8 /)
-ISATGO( 2,1:2) = (/ 264, 9 /)
+ISATGO( 1,1:2) = (/ 252, 8 /)
+ISATGO( 2,1:2) = (/ 253, 9 /)
+ISATGO( 3,1:2) = (/ 254,10 /)
+ISATGO( 4,1:2) = (/ 255,11 /)
+ISATGO( 5,1:2) = (/ 256,12 /)
 
-ISUBGO(1,1:2)  = (1,1)
+ISUBGO(1,1:2)  = (/ NGTHRB, 1 /)
 
 CALL POSNAM(NULNAM,'NAMGOES')
 READ(NULNAM,NAMGOES)

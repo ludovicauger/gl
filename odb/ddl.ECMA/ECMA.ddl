@@ -1,3 +1,3 @@
 #define ECMA
 
-#include "CMA.inc"
+#include "cma.h"

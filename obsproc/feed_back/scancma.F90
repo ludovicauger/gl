@@ -179,7 +179,7 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBOTERS1 ,NBERST01 ,NBERST02 ,NBERST03 ,NBERST04 ,&
             &NBERST05 ,&
             &NBOTSATS ,NBSSTHT1 ,NBSSTHT2 ,NBSSTHT3 ,NBSSTHT4 ,&
-            &NBSSTHT5 ,NBSSSTTR ,NBSSTRO3 ,&
+            &NBSSTHT5 ,NBSSTHT6 ,NBSSSTTR ,NBSSTRO3 ,&
             &NBOTSSUR ,NBOTUPAS ,NBOTAIRE ,NBOTSATO ,NBOTPAOB ,&
             &NBSOST89 ,NBUSSTWPE,&
             &NBSSSTD1 ,NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,&
@@ -347,7 +347,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZBUALT, ZBULAT, ZBULON, ZLAT, ZLON
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 
 !*       0.             PRESET
 !                       ------
@@ -630,7 +630,12 @@ DO JSLOT = 1 , NOCMA
 !*          1.5         CHECK IF OBS./CODE/AREA WANTED
 
   LLREMOVE = .FALSE.
+  IF(ICOTYP == NSATEM .AND. ICCTYP == NGTHRB .AND. IBSTYP == NBSSTHT6) THEN
+  WRITE(NOUT,*)'*** AIRS record removed from FEEDBACK ***'
+  LLREMOVE = .TRUE.
+  ELSE
   CALL REPSEL(LLREMOVE,ICOTYP ,ICCTYP ,ZLAT,ZLON)
+  ENDIF
   IF(LLREMOVE)                                     GO TO 5
 
 !*          1.6         EXPAND BUFR AND TEST FOR EXPECTED FORMAT
@@ -1625,9 +1630,9 @@ IF(LBUFRCOM)      THEN
               CLUNIT  = CTOVSIO(ISLOTOUT)
             ENDIF
 
-!*          7.1.1.1.2   ATOVS
+!*          7.1.1.1.2   ATOVS/AIRS
 
-          ELSEIF(IBSTYP == NBSSTHT4.OR.IBSTYP == NBSSTHT5    ) THEN
+          ELSEIF(IBSTYP==NBSSTHT4.OR.IBSTYP==NBSSTHT5.OR.IBSTYP==NBSSTHT6) THEN
             IF(.NOT.LSINGFBF)               THEN
               IUNIT   = NATOVIO(ISLOTOUT)
               CLUNIT  = CATOVIO(ISLOTOUT)

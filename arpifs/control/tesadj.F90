@@ -54,6 +54,7 @@ SUBROUTINE TESADJ
 !        Modified by M.Janiskova   : 99-03-02 additional call for CNT3 to
 !                                    compute rad.coef. for MF simpl.physics
 !        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
+!        Modified by Y.Tremolet    : 02-08-08 use control_vectors
 !     ----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,37 +62,33 @@ SUBROUTINE TESADJ
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM    ,NSTOP
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
+USE YOMCVA   , ONLY : VAZX     ,VAZG
 USE YOMLCZ   , ONLY : LOCNORM
-USE YOMCAIN  , ONLY : CAIN     ,CAINAD   ,CAININ
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
-USE YOM_DISTRIBUTED_VECTORS
-USE SUB_SCAAS
-
+USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
-TYPE (DISTRIBUTED_VECTOR) ZVATRA
-REAL_B :: Z, ZWORK(NVADIM)
-
-INTEGER_M, PARAMETER :: JPKS=KIND(Z)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ISTOP
+TYPE(control_vector) :: ZVATRA
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZPS01, ZPS02
+REAL_B :: ZPS01, ZPS02, ZZ
 
+INTEGER_M, PARAMETER :: JPKS=KIND(ZZ)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISTOP, idum
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initializations.
 !              ----------------
 
-CALL ALLOCATE_VECTOR(ZVATRA,NVADIM)
+CALL ALLOCATE_CTLVEC(ZVATRA)
+idum=-999
 
 !*       1.1   Initialize YOMCT2
 
@@ -107,10 +104,8 @@ IF (LELAM) CALL SUELLT
 
 !*       1.3   INITIALIZATION OF THE TWO PERTURBATIONS
 
-CALL SUPERT(0,ZWORK,_ONE_)
-VAZX=ZWORK(:)
-CALL SUPERT(1,ZWORK,_ONE_)
-VAZG=ZWORK(:)
+CALL SUPERT(VAZX,_ONE_)
+CALL SUPERT(VAZG,_ONE_)
 
 !*       1.4   COMPUTATION OF THE TRAJECTORY
 
@@ -162,9 +157,9 @@ N1HIS=1
 
 IF(LOCNORM) CALL LCNORTL
 
-ZVATRA%LOCAL(:)=_ZERO_
+ZVATRA=_ZERO_
 CALL CAINAD (ZVATRA)
-CALL SCAAS(NVADIM,ZVATRA,VAZG,ZPS01)
+CALL SCAAS(idum,ZVATRA,VAZG,ZPS01)
 !     ------------------------------------------------------------------
 
 !*       3.    CALCULATION OF < VAZX , CNT3AD.VAZG >.
@@ -179,9 +174,9 @@ IF(LOCNORM) CALL LCNORAD
 N1HIS=0
 CALL CNT3AD
 N1HIS=1
-ZVATRA%LOCAL(:)=_ZERO_
+ZVATRA=_ZERO_
 CALL CAINAD (ZVATRA)
-CALL SCAAS(NVADIM,ZVATRA,VAZX,ZPS02)
+CALL SCAAS(idum,ZVATRA,VAZX,ZPS02)
 
 !     ------------------------------------------------------------------
 
@@ -193,15 +188,15 @@ WRITE(UNIT=NULOUT,FMT='(''                 '',''  12345678901234567890'')')
 WRITE(UNIT=NULOUT,FMT='('' < F(X) , Y >  = '',E26.20)') ZPS01
 WRITE(UNIT=NULOUT,FMT='('' < X , F*(Y) > = '',E26.20)') ZPS02
 IF(ZPS01 == _ZERO_)THEN
-  Z=_ONE_
+  ZZ=_ONE_
 ELSE
-  Z=ZPS01
+  ZZ=ZPS01
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' THE DIFFERENCE IS '',F9.3,&
  &'' TIMES THE ZERO OF THE MACHINE '')')&
- &ABS(REAL(REAL(ZPS01,JPKS)-REAL(ZPS02,JPKS),JPKS)/EPSILON(Z)/Z)
+ &ABS(REAL(REAL(ZPS01,JPKS)-REAL(ZPS02,JPKS),JPKS)/EPSILON(ZZ)/ZZ)
 
-CALL DEALLOCATE_VECTOR(ZVATRA)
+CALL DEALLOCATE_CTLVEC(ZVATRA)
 !     ------------------------------------------------------------------
 
 RETURN

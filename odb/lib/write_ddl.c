@@ -19,10 +19,11 @@ write_ddl_(const int  *handle,
       ODB_Funcs *pf;
       char *dbname = p->dbname;
       int id;
+      char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
 
       fprintf(fp,"\n");
       fprintf(fp,"// Schema for database '%s'\n",dbname);
-      fprintf(fp,"// File created on %s\n",codb_datetime_(NULL, NULL));
+      fprintf(fp,"// File created on %s\n",dtbuf);
       fprintf(fp,"\n");
 
       /* SET-variables */

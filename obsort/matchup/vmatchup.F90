@@ -62,7 +62,7 @@ INTEGER_M :: jr_start, jr_end, jr
 INTEGER_M :: idummy, proposed_len, old_len
 INTEGER_M :: sendmax, recvmax, kmax_msglen
 INTEGER_M :: sendset(2,nproc), recvset(2,nproc)
-INTEGER_M :: mkey(3)
+INTEGER_M :: mkey(3), nprint
 logical LL_INPUT_PTR, LL_PER_PROC, LL_PRINT_REFTIMES
 logical LL_error
 character(len=MAXFILENAME_LEN) outfile(1)
@@ -255,6 +255,7 @@ LL_error = .FALSE.
 
 if (ANY(obs_vcma(jp_key_seqno,:) /= obs_cma(jp_key_seqno,:))) then
   write(log_io,*)'*error*ANY_seqno'
+  write(log_io,*)'***Error: Sequence numbers in screwed up'
   LL_error = .TRUE.
 endif
 
@@ -264,16 +265,17 @@ if (ANY(obs_vcma(jp_key_len,:) /= obs_cma(jp_key_len,:))) then
 endif
 
 if (LL_error) then
+  nprint = min(global_nobs,10)
   title(4) = '      Owner'
   CALL print_obs(log_io, -1,&
    &'*** OBS_VCMA after keysort(seqno) ***',&
-   &obs_vcma, dim1_obs, global_nobs,&
+   &obs_vcma, dim1_obs, nprint,&
    &title)
 
   title(4) = '       Dest'
   CALL print_obs(log_io, -1,&
    &'*** OBS_CMA after keysort(seqno) ***',&
-   &obs_cma, dim1_obs, global_nobs,&
+   &obs_cma, dim1_obs, nprint,&
    &title)
 
   call endrun

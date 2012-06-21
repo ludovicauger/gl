@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'obsort_reo3.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  18-May-2001
 //
+
+READONLY;
 
 SET $all = 1;
 SET $pe = 0;

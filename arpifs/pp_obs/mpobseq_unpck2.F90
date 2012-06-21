@@ -1,0 +1,66 @@
+SUBROUTINE MPOBSEQ_UNPCK2(&
+   &KBUFLENR,KRECV,KTS,KOFF,KOBTYP,KPROMBMP,KOBNUM,&
+   &PS,PO,LDS,LDO,KBP,ZBUFR)
+
+!**** *PCK2* 
+!     Purpose : copy of PS in ZBUFR
+!     -------
+
+!     Interface : CALL PCK2(KBUFLENS,PS,LDS,LDO,KBP,ZBUFR)
+!     ---------
+
+!       Explicit arguments : 
+!       ------------------   KBUFLENS size of ZBUFR
+!                            KOBTYP(KPROMBMP) = obs types
+
+!       Implicit arguments :
+!       ------------------
+
+
+!     Author : Mats Hamrud *ECMWF*
+!     ------
+!     Modifications :
+!     -------------
+!     02-10-17  JF Estrade
+
+#include "tsmbkind.h"
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMO  , ONLY : NOBTOV,NOBNTV
+USE YOMGLOBS , ONLY : NOBSRECV,NLOCRECV
+USE YOMCOCTP , ONLY : NSCATT,NSATEM
+
+IMPLICIT NONE
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KBUFLENR,KRECV,KTS,KOFF,KPROMBMP
+
+REAL_B, INTENT(OUT)   :: PS(NFLEVG,NOBTOV)
+REAL_B, INTENT(OUT)   :: PO(NFLEVG,NOBNTV)
+REAL_B, INTENT(IN)    :: ZBUFR(KBUFLENR)
+LOGICAL, INTENT(IN)   :: LDS,LDO
+INTEGER_M, INTENT(INOUT) :: KBP
+INTEGER_M, INTENT(IN) ::  KOBTYP  (KPROMBMP)
+INTEGER_M, INTENT(IN) ::  KOBNUM  (KPROMBMP)
+INTEGER_M :: JLEV,JOBS,IOBS,ITYP,INUM
+
+IF(LDS.OR.LDO) THEN
+  DO JLEV=1,NFLEVG
+    DO JOBS = 1,NOBSRECV(KRECV,KTS)
+      IOBS = NLOCRECV(KOFF+JOBS)
+      ITYP = KOBTYP(IOBS)
+      IF(ITYP == NSCATT) CYCLE
+      INUM = KOBNUM(IOBS)
+      IF (ITYP == NSATEM) THEN
+        IF(LDS) THEN
+          KBP=KBP+1
+          PS(JLEV,INUM) = ZBUFR(KBP)
+        ENDIF
+      ELSEIF(LDO) THEN
+        KBP=KBP+1
+        PO(JLEV,INUM) = ZBUFR(KBP)
+      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
+
+END SUBROUTINE MPOBSEQ_UNPCK2

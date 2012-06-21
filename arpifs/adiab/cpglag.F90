@@ -1,4 +1,4 @@
-SUBROUTINE CPGLAG(KCURRENT_ITER,LDFULLIMP,LDNHDYN,CDCONF,&
+SUBROUTINE CPGLAG(KCURRENT_ITER,LDNHDYN,CDCONF,&
  &KNUMB,KSTGLO,KNUMBE,&
  &PB2,PB2AUX,PGM,&
  &PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,&
@@ -40,7 +40,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !        Explicit arguments :
 !        --------------------
 !
-!        --- KCURRENT_ITER,LDFULLIMP,LDNHDYN : missing some comments ---
+!        --- KCURRENT_ITER,LDNHDYN : missing some comments ---
 !        CDCONF    : configuration of work
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
@@ -154,7 +154,6 @@ IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER_M :: KCURRENT_ITER
-LOGICAL LDFULLIMP
 LOGICAL LDNHDYN
 CHARACTER*1 CDCONF
 INTEGER_M :: KNUMB
@@ -205,10 +204,9 @@ IPCT = 1
 LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
 LLNOTR = (LDNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Initial predictive step in the case of NHS iterations to come afterwards
-LLNHSFIRST=LLNOTR.AND.(.NOT.LDFULLIMP).AND.NSITER > 0.AND.KCURRENT_ITER == 0
+LLNHSFIRST=LLNOTR.AND.NSITER > 0.AND.KCURRENT_ITER == 0
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=(KCURRENT_ITER >= 1).AND.(.NOT.LDFULLIMP).AND.&
- &LLNOTR.AND.(CDCONF == 'S')
+LLNHSITER=(KCURRENT_ITER >= 1).AND.LLNOTR.AND.(CDCONF == 'S')
 
 ! Adiabatic NNMI iteration
 LLADNMI = CDCONF == 'E' .OR. CDCONF == 'F'
@@ -285,7 +283,7 @@ IF(LLNHSITER) THEN
 
 ELSE
 
-  CALL GPENDTR(CDCONF,LDFULLIMP &
+  CALL GPENDTR(CDCONF &
    &,IST,IEND,LLADNMI,LLMLPP,ZDT &
    &,PB2(1,MSLB2U1)  ,PB2(1,MSLB2V1)  ,PB2(1,MSLB2T1)&
    &,PB2(1,MSLB2Q1)  ,PB2(1,MSLB2O31) ,PB2(1,MSLB2L1)&

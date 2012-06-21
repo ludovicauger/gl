@@ -8,10 +8,10 @@ USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI
 USE YOMDIM   , ONLY : NSPEC2G  ,NSPEC2
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB
-USE YOMFP4L  , ONLY : NAUXFPL  ,NSPAFPL  ,NSPDFPL
+USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBL, NFPSSETG ,NFPSLOCG
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
-USE YOMFPSP  , ONLY : SPAFP    ,SPBFP
+USE YOMFPSP  , ONLY : SPBFP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NSTROUT
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -64,6 +64,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; N3DINI for tests
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     --------------------------------------------------------------------------
 #endif
 
@@ -73,13 +74,10 @@ IMPLICIT NONE
 
 CHARACTER*1,INTENT(IN) :: CDCONF
 
-!     ZSPAD   : Concatenation of spectral arrays to write out
-
 !     CLP     : prefix of field names
 !     CLSUFF  : suffix of field names
 !     ILEV    : field level to be written out on file
 !     INBIT   : Number of bits for coding
-!     IFIELDST: total number of fields to be extracted
 !     IPTR    : pointer of each subdomain in the global overdimensionned output array
 !     ISIZEG  : global size of a field for each subdomain (including Ezone)
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
@@ -93,9 +91,10 @@ CHARACTER*1,INTENT(IN) :: CDCONF
 !     CLFPFN : complete filename
 !     IULFP  : logical unit number of output files
 
-!     INFG   : total number of spectral fields
-!     INFL   : local number of spectral fields
-!     INFD   : number of spectral fields for each processor
+!     INFG   : total number of spectral fields to write out
+
+!     INFL   : local number of spectral fields in packing distribution (NSTROUT)
+!     INFD   : number of spectral fields for each processor in packing distribution (NSTROUT)
 !     IFLDOFF: fields offset after distribution among NSTROUT procs.
 !     IFLDA  : absolute field pointer to be extracted
 
@@ -123,7 +122,7 @@ INTEGER_M :: IULFP(1), IDATEF(11)
 INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC)
 
 REAL_B,     ALLOCATABLE :: ZSPECFL(:,:), ZDATAFL(:,:), ZDATAFD(:,:)
-REAL_B,     ALLOCATABLE :: ZSPAD(:,:),ZAVEG(:)
+REAL_B,     ALLOCATABLE :: ZAVEG(:)
 INTEGER_M,  ALLOCATABLE :: INOMAL(:), ILOGAL(:,:)
 INTEGER_M,  ALLOCATABLE :: INOMAD(:), ILOGAD(:,:)
 INTEGER_M,  ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
@@ -133,9 +132,9 @@ CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
 CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDOM, IFIELDST, INBARP, INFG, INFL,&
+INTEGER_M :: IDOM, INBARP, INFG, INFL,&
              &INIMES, IOFFL, IOUTPROC, IREP, ITAG, JFLD, &
-             &JNM, JROC, IDTIME, IFILE, ILEN
+             &JROC, IDTIME, IFILE, ILEN
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLDYN, LLIMST, LLNORM, LLEXIST, LLFICP
@@ -150,7 +149,7 @@ REAL_B :: ZAVED, ZAVEL, ZMAXD, ZMAXL, ZMIND, ZMINL
 !        ------------
 
 LLCOSP=.TRUE.
-CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
+CALL INI1WRFP(CDCONF,LLCOSP,INFG,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
 IDOM=1
 
@@ -159,38 +158,22 @@ IOUTPROC=1
 !*    2. EXTRACT AND COPY SPECTRAL FIELDS
 !        --------------------------------
 
-IF (IFIELDST > 0) THEN
+IF (INFG > 0) THEN
 
 !*      2.1 SETUP CONTIGUS DISTRIBUTION AMONG "I/O" PROCS (<=> INFL>0)
 
-  INFG=IFIELDST
   CALL SUMPIOH(INFG,NPROC,NSTROUT,INFD,IFLDOFF)
   INFL=INFD(MYPROC)
 
-!*      2.2 CONCATENATE SPECTRAL ARRAYS (FULLY DISTRIBUTED)
-
-  ALLOCATE(ZSPAD(IFIELDST,NSPEC2))
-  DO JFLD=1,NSPAFPL
-    DO JNM=1,NSPEC2
-      ZSPAD(JFLD,JNM)=SPAFP(JFLD,JNM)
-    ENDDO
-  ENDDO
-  DO JFLD=1,NSPDFPL
-    DO JNM=1,NSPEC2
-      ZSPAD(JFLD+NSPAFPL,JNM)=SPBFP(JFLD,JNM)
-    ENDDO
-  ENDDO
-
 !*      2.3 COMPUTE SPECTRAL NORMS AND SEND TO OUTPUT PROCESSOR
 
-  ALLOCATE(ZAVEG(IFIELDST))
-  CALL FPSPNORM(ZSPAD,IFIELDST,IFIELDST,IOUTPROC,ZAVEG)
+  ALLOCATE(ZAVEG(INFG))
+  CALL FPSPNORM(SPBFP,NFPSPBL,INFG,IOUTPROC,NFPSSETG,NFPSLOCG,ZAVEG)
 
 !*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE FIELD-DISTRIBUTED SET OF SPECTRA
 
   ALLOCATE(ZSPECFL(NSPEC2G,INFL))
-  CALL TRWVTOF(ZSPAD,INFG,ZSPECFL,INFL,INFD,IFLDOFF)
-  DEALLOCATE(ZSPAD)
+  CALL TRWVTOF(NFPSSETG,NFPSLOCG,INFG,SPBFP,NFPSPBL,ZSPECFL,INFL,INFD,IFLDOFF)
 
 !       2.5 IO PROCESSORS PRECONDITION DATA
 
@@ -340,13 +323,13 @@ IF (IFIELDST > 0) THEN
 
   DEALLOCATE(ZAVEG)
 
-ENDIF ! IFIELDST
+ENDIF ! INFG
 
 
 !*    3. EXTRACT AND COPY GRID POINT UNFITTED FIELDS
 !        -------------------------------------------
 
-IF (NAUXFPL > 0) THEN
+IF (NDYNFPL > 0) THEN
   CALL WRHFP(CDCONF)
 ENDIF
 

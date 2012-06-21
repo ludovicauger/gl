@@ -50,13 +50,12 @@ SUBROUTINE CVARU3 (PVAZX)
 !        98-08-18 E.Andersson  TOVS control variable
 !        00-05-15 F.Bouttier   spectral q and o3 normalization
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
-
+!        02-08-05 Y.Tremolet   Use control_vectors.
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMCVA   , ONLY : NVADIM   ,NVAFIE   ,NVAFRE   ,NVATOV
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL   ,NUMP, LSPO3
 USE YOMLAP   , ONLY : MYMS     ,NASM0
@@ -65,26 +64,19 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
 USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  , LJGNRSGP, FCEMN
 USE YOMCT0   , ONLY : LELAM   ,NCONF
 USE YOMLUN   , ONLY : NULDILA  ,NULCONT
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YOMWAVELET,ONLY : LJBWAVELET
-USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMMP    , ONLY : MYLEVS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE (distributed_vector), INTENT(OUT) :: PVAZX
+TYPE(control_vector), INTENT(INOUT) :: PVAZX
 
-
-INTEGER_M :: IM,IMAXIT,IDUM,IBIDON,IREP,JMLOC,ILV,JLV
-REAL_B :: ZGREDUC
+INTEGER_M :: IM,IDUM,IBIDON,IREP,JMLOC,ILV,JLV
 
 !     ------------------------------------------------------------------
-
-IF (PVAZX%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CVARU3: PVAZX%global_length  /=  NVADIM')
 
 !*    1.    DIVIDE BY FORECAST ERRORS
 !           -------------------------

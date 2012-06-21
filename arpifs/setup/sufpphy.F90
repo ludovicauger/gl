@@ -19,8 +19,7 @@ USE YOMFPC   , ONLY : CFPDOM   ,CFPPHY   ,CFPCFU   ,CFPXFU   ,&
 
 !     PURPOSE.
 !     --------
-!        INITIALIZE PHYSIC PART OF COMMON BLOCKS YOMFP4 AND PTRFP4, WHICH
-!        CONTAIN THE REQUESTS OR POST-PROCESSING AT A GIVEN TIME STEP.
+!        INITIALIZE PHYSIC REQUESTS OF POST-PROCESSING AT A GIVEN TIME STEP.
 
 !**   INTERFACE.
 !     ----------
@@ -69,6 +68,7 @@ USE YOMFPC   , ONLY : CFPDOM   ,CFPPHY   ,CFPCFU   ,CFPXFU   ,&
 !        ORIGINAL : 94-04-08
 !        Modified : 99-05-06 D.Dent   : more flexible PP options
 !        Modified : 00-05-25 R. El Khatib : abort if unknown fields
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 

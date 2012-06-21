@@ -99,12 +99,12 @@ DO LAY = 1, LAYTROP
 ENDDO
 
 !-- DS_000515
-DO IG = 1, NG5
   DO LAY = 1, LAYTROP
 !-- DS_000515
 
     FS=ZFS(LAY)
     JS=IJS(LAY)
+DO IG = 1, NG5
 !---jjm
 !    FAC000 = (_ONE_ - FS) * FAC00(LAY)
 !    FAC010 = (_ONE_ - FS) * FAC10(LAY)
@@ -159,9 +159,6 @@ DO LAY = LAYTROP+1, KLEV
   IJS(LAY)=JS
 ENDDO
 
-DO LAY = LAYTROP+1, KLEV
-  FS=ZFS(LAY)
-  JS=IJS(LAY)
 !----jjm         
 !  FAC000 = (_ONE_ - FS) * FAC00(LAY)
 !  FAC010 = (_ONE_ - FS) * FAC10(LAY)
@@ -172,6 +169,9 @@ DO LAY = LAYTROP+1, KLEV
 !  FAC101 = FS * FAC01(LAY)
 !  FAC111 = FS * FAC11(LAY)
 !----         
+DO LAY = LAYTROP+1, KLEV
+  FS=ZFS(LAY)
+  JS=IJS(LAY)
   DO IG = 1, NG5
 !-- DS_000515
     TAU (NGS4+IG,LAY) = SPECCOMB(LAY) *   & 

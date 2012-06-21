@@ -4,9 +4,9 @@ SUBROUTINE FPOSHOR(KPCT,KGL1,KDGSA,KDGEN,PBUF1,KAFPB,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
-            &NDGENL   ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG   ,NFPPHYB  ,NFPDYNB  ,NPROMA
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
+           &NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NPROMA
+USE YOMFPDIM , ONLY : NFPPHYB  ,NFPCFUB  ,NFPXFUB  ,NFPDYNB
 USE YOMSC2   , ONLY : NFPWIDE
 USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL
 USE YOMFPSC2B, ONLY : NFPINT   ,NFPSTAP
@@ -25,13 +25,10 @@ USE YOMMP    , ONLY : NFPEXT   ,NFRSTLOFF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS
-USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB  ,NSPAFP   ,&
-            &NSPDFP   ,NGT0FPB  ,NAUX3FP  ,NGT03FP
-USE PTRFP4   , ONLY : NFLDFPP  ,NFLDFPD
+USE PTRFP4   , ONLY : NFLDFPP
 USE PTRFPB2  , ONLY : NFPVT0   ,CFPVT0
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPOSBUF
 USE YOMFPEZO , ONLY : NSTAFPAUX,GFPAUXBUF
-USE YOMAFPDS , ONLY : NAFPOS
 USE YOMAFPB  , ONLY : AFPBUF   ,NSTAAFPB
 
 #ifdef DOC
@@ -114,6 +111,7 @@ USE YOMAFPB  , ONLY : AFPBUF   ,NSTAAFPB
 !        R. El Khatib : 00-07-28 Vertical part moved in "lagged" part
 !        R. El Khatib : 00-08-18 derived types
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,9 +157,6 @@ INTEGER_M :: IL1(NFPROMAL,NFPWIDE+1)
 !     LLINT=.T. if the field is to be interpolated
 !     IHINTS : number of times a field has been computed
 
-!     Handling horizontal interpolations of derivatives : 
-!     IDER : number of "boxes" for each field in input buffer
- 
 !     IFPWIDEP : kind of interpolation for physical fields
 !     IFPWIDE  : kind of interpolation for dynamical fields
 !     IWLSM    : pointer for land-sea mask weights
@@ -169,15 +164,14 @@ INTEGER_M :: IL1(NFPROMAL,NFPWIDE+1)
 !     IWSTD    : pointer for standart weights for dynamical fields
 
 LOGICAL, ALLOCATABLE :: LLCLI(:), LLNIL(:), LLINT(:)
-LOGICAL, ALLOCATABLE :: LL3D(:)
-INTEGER_M, ALLOCATABLE :: IHINTS(:), IDER(:)
+INTEGER_M, ALLOCATABLE :: IHINTS(:)
 
-CHARACTER, ALLOCATABLE :: CLP(:)*16, CLD(:)*12
+CHARACTER, ALLOCATABLE :: CLP(:)*16
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUX3, IDIM1N, IDIM1X, IDIM2N, IDIM2X, IEND, IFPWIDEP, IWSTDP,&
-             &IFIELDS, IFLDROW, IFLDSIZB, IFPCT, ISPA2, &
-             &ISPA3, ISPD, IST, IWLSM, IWSTD, IFPWIDE, JBSR, JFLD, JFP
+INTEGER_M :: IDIM1N, IDIM1X, IDIM2N, IDIM2X, IEND, IFPWIDEP, IWSTDP,&
+             &IFIELDS, IFLDROW, IFLDSIZB, IFPCT, &
+             &IST, IWLSM, IWSTD, IFPWIDE, JBSR, JFLD, JFP
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLAUX    ! auxilary row at disposal
@@ -238,6 +232,9 @@ IF (LLSUBROW) THEN
       IFPWIDE=3
     ENDIF
   ELSE
+    IWSTD=1
+    IWLSM=1
+    IWSTDP=1
     IFPWIDEP=NFPWIDE
     IFPWIDE=NFPWIDE
   ENDIF
@@ -247,77 +244,33 @@ IF (LLSUBROW) THEN
   IF (IFPWIDE > NFPWIDE) THEN
     CALL ABOR1('FPOSHOR INTERNAL ERROR : IFPWIDE > NFPWIDE')
   ENDIF
-  IWSTD=MAX(1,IWSTD)
-  IWLSM=MAX(1,IWLSM)
-  IWSTDP=MAX(1,IWSTDP)
 
 !       Dimensions, descriptors and allocations for buffer 1 : 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 !         Dimensions : 
-    IF (CDCONF == 'A') THEN
-      IFLDROW=NFPDYNB
-    ELSE
-      IFLDROW=NAFPOS
-    ENDIF
+    IFLDROW=KDYN
     IFIELDS=KDYN
 !         Descriptors :
     ALLOCATE(CLP(IFIELDS))
-    ALLOCATE(CLD(IFIELDS))
-    ALLOCATE(LL3D(IFIELDS))
-    ALLOCATE(IDER(IFIELDS))
-    ISPA2=NGT0FPB-NGT03FP
-    ISPA3=NSPAFP-ISPA2
-    ISPD =NSPDFP
-    IAUX3=NAUX3FP
-!         fields are stored in the following order :
-!         ISPA3 ISPD ISPA2 IAUX3 IAUX2
-!         Search for "derivatives" :
-    IDER(:)=1
-    IF (ISPA3+ISPD > IFIELDS.OR.ISPA3 < 0) THEN
-      CALL ABOR1('FPOSHOR : INTERNAL ERROR ON ISPA3/ISPD')
-    ELSE
-      IDER(ISPA3+1:ISPA3+ISPD)=NFPDOM
-    ENDIF
-    DO JFLD=1,IFIELDS
-      IF ((JFLD <= ISPA3+ISPD).OR.&
-       &(JFLD > ISPA3+ISPD+ISPA2.AND.&
-       &JFLD <= ISPA3+ISPD+ISPA2+IAUX3)) THEN
-!             3D field
-        LL3D(JFLD)=.TRUE.
-      ELSE
-!             2D field
-        LL3D(JFLD)=.FALSE.
-      ENDIF
-    ENDDO
   ELSEIF (CDCONF == 'G') THEN
 !         Dimensions :
     IFLDROW=NFPVT0
     IFIELDS=NFPVT0
-    ALLOCATE(LL3D(IFIELDS))
-    ALLOCATE(IDER(IFIELDS))
-    LL3D(:)=.FALSE.
-    IDER(:)=1
     ALLOCATE(CLP(IFIELDS))
-    ALLOCATE(CLD(IFIELDS))
     CLP(1:IFIELDS)=CFPVT0(1:IFIELDS)
   ELSE
 !         Dimensions : 
-    IFLDROW=NFPPHYB
+    IFLDROW=KPHY
     IFIELDS=KPHY
 !         Descriptors :
-    ALLOCATE(LL3D(IFIELDS))
-    ALLOCATE(IDER(IFIELDS))
-    LL3D(:)=.FALSE.
-    IDER(:)=1
     ALLOCATE(CLP(IFIELDS))
-    ALLOCATE(CLD(IFIELDS))
     DO JFLD=1,IFIELDS
-      IF (NPHYFPB > 0.AND.JFLD <= NPHYFPB) THEN
+      IF (NFPPHYB > 0.AND.JFLD <= NFPPHYB) THEN
         CLP(JFLD)=CNAMPDS(NFLDFPP(JFLD))
-      ELSEIF (NCFUFPB > 0.AND.&
-       &JFLD > NPHYFPB.AND.JFLD <= NPHYFPB+NCFUFPB) THEN
+      ELSEIF (NFPCFUB > 0.AND.&
+       &JFLD > NFPPHYB.AND.JFLD <= NFPPHYB+NFPCFUB) THEN
         CLP(JFLD)=CNAMCDS(NFLDFPP(JFLD))
-      ELSEIF (NXFUFPB > 0.AND.JFLD > NPHYFPB+NCFUFPB) THEN
+      ELSEIF (NFPXFUB > 0.AND.JFLD > NFPPHYB+NFPCFUB) THEN
         CLP(JFLD)=CNAMXDS(NFLDFPP(JFLD))
       ENDIF
     ENDDO
@@ -438,15 +391,14 @@ DO JBSR=1,NFPBSR(KPCT)
 
 !           Interpolate fields :  
       CALL FPINTDYN(IFIELDS,KAFPB,IST,IEND,ZROW,ZWFP(1,IWSTD),&
-       &PBUF1,IL1,IFLDROW,NFPROMAL,KFLDFPB,IFLDSIZB,IBOX,IFPWIDE,&
-       &LL3D,NFLDFPD,IDER)
+       &PBUF1,IL1,IFLDROW,NFPROMAL,KFLDFPB,IFLDSIZB,IBOX,IFPWIDE)
 
 !           Corrections afer interpolations : 
-      CALL FPCORDYN(IFIELDS,IST,IEND,ZROW,IFLDROW,NFPROMAL,LL3D,NFLDFPD)
+      CALL FPCORDYN(IFIELDS,IST,IEND,ZROW,IFLDROW,NFPROMAL)
 
 !           Go to output geometry : 
       CALL FPGEO(IST,IEND,NFPROMAL,ZNORDL,ZNORDM,Z1SGM2,&
-       &IFIELDS,ZROW,IFLDROW,CDCONF,LL3D,CLP,NFLDFPD)
+       &IFIELDS,ZROW,IFLDROW,CDCONF,CLP)
 
     ELSE
 
@@ -503,7 +455,7 @@ DO JBSR=1,NFPBSR(KPCT)
 !         Go to output geometry
     IF (LFPOSHOR) THEN
       CALL FPGEO(IST,IEND,NFPROMAL,ZNORDL,ZNORDM,Z1SGM2,&
-       &IFIELDS,ZROW,IFLDROW,CDCONF,LL3D,CLP,NFLDFPD)
+       &IFIELDS,ZROW,IFLDROW,CDCONF,CLP)
     ENDIF
 
 !         Check that all fields have been computed once and only once : 
@@ -550,10 +502,7 @@ IF (LLSUBROW) THEN
   DEALLOCATE(LLNIL)
   DEALLOCATE(LLINT)
   DEALLOCATE(LLCLI)
-  DEALLOCATE(LL3D)
-  DEALLOCATE(IDER)
   DEALLOCATE(CLP)
-  DEALLOCATE(CLD)
 ENDIF
 
 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')

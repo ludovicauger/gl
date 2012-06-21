@@ -21,52 +21,40 @@ SUBROUTINE CHAVAR (PVAZX)
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
 !           CVAR2
 
 !     REFERENCE.
 !     ----------
-
 !        ECMWF Research Department documentation of the IFS
 
 !     AUTHOR.
 !     -------
-
 !        J.N.THEPAUT and P.COURTIER   *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-
 !        Bill Heckley 22/09/92 Additional choice of control variable
 !        M.Hamrud     15/12/95 Remove NCNTVAR=3
+!        Y.Tremolet   05/08/02 Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCVA   , ONLY : NVADIM
-USE YOMCT0   , ONLY : NCNTVAR, LELAM
-USE YOMCAIN  , ONLY : CAININ
-USE YOM_DISTRIBUTED_VECTORS
-
+USE YOMCT0 , ONLY: NCNTVAR
+USE YOMCAIN, ONLY: CAININ
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
-
-TYPE (distributed_vector), INTENT(OUT) :: PVAZX
+TYPE(control_vector), INTENT(INOUT) :: PVAZX
 
 !     ------------------------------------------------------------------
 
-IF (PVAZX%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CHAVAR: PVAZX%global_length  /=  NVADIM')
-
-!*    1.    CHANGE VARIABLE.
-!           ----------------
-
-IF      (NCNTVAR == 1)THEN
-  CALL CAININ (PVAZX)
-ELSEIF (NCNTVAR == 2)THEN
-  CALL CVAR2 (PVAZX)
+IF (NCNTVAR == 1) THEN
+  CALL CAININ(PVAZX)
+ELSEIF (NCNTVAR == 2) THEN
+  CALL CVAR2(PVAZX)
 ELSE
   CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVAR')
 ENDIF

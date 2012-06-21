@@ -32,12 +32,17 @@ SUBROUTINE FGCHK(KOBS,KBODY)
 
 !**   MODIFICATIONS
 !     -------------
-!        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!     H. Jarvinen 12 Dec 1996 : A modified subroutine call
 !     98-05-15 E. Andersson - Changed BgQC limits (in namelist)
+!     J.N. Thepaut 26 august 98 : use geographical coordinate for diagnostics.
 !     98-12-04 E. Andersson - BgQC for TCWV and TCO3
 !     99-04-25 R. Munro - Altered BqQC for Geo radiances
+!     01-11-29 A. Dethof - Set fg-err for ozone layers to 20% of fg-value. This is 
+!                          a rough first-guess check until the background errors for
+!                          ozone layers are calculated properly
+!     02-07-03 A. Dethof - Set fg-err for PWC layers to 50% of fg-value. This is a
+!                          preliminary value in preparation for ENVISAT data. 
 
-!      J.N. Thepaut 26 august 98 : use geographical coordinate for diagnostics.
 !     -------------------------------------------------------------------------
 
 
@@ -45,7 +50,7 @@ SUBROUTINE FGCHK(KOBS,KBODY)
 
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCOCTP , ONLY : NSSMI    ,NGTHRB
+USE YOMCOCTP , ONLY : NSSMI    ,NGTHRB    ,NSTRO3
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMANCS  , ONLY : RMDI     ,NMDI     ,RDEGREES
 USE YOMALIM  , ONLY : NFLLIM
@@ -136,13 +141,25 @@ Z    = ROBODY(KBODY,MDBVAR)         ! OBSERVED VARIABLE
 ZDEP = ROBODY(KBODY,MDBOMF)         ! FIRST GUESS DEPARTURE
 ZFOE = ROBODY(KBODY,MDBFOE)         ! FINAL OBSERVATION ERROR
 ZFGE = ROBODY(KBODY,MDBFGE)         ! FIRST GUESS ERROR
-ZFG  = Z - ZDEP                       ! FIRST GUESS VALUE
+ZFG  = Z - ZDEP                     ! FIRST GUESS VALUE
 IVCO = MOBODY(KBODY,MDBVCO)         ! VERTICAL COORDINATE TYPE
 ZPPP = ROBODY(KBODY,MDBPPP)         ! VERTICAL COORDINATE
+
 IF(ICDTYP == NGTHRB .AND..NOT.LECMWF) THEN
    ZFGE = ZFGERR(ISENSOR,NINT(ZPPP))
    ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
+
+!           2.2.3   FOR OZONE set fg-error = 0.20*ZFG
+IF(ICMVNM == NVNUMB(68)) THEN
+  ZFGE = 0.20_JPRB*ZFG            ! FIRST GUESS ERROR
+ENDIF
+!           2.2.4   FOR reo3 PWC set fg-error = 0.50*ZFG
+IF(ICDTYP == NSTRO3 .AND. ICMVNM == NVNUMB(6)) THEN
+  ZFGE = 0.50_JPRB*ZFG            ! FIRST GUESS ERROR 
+ENDIF
+!*
+
 !*
 !           2.4   CHECK IF SOMETHING IS MISSING
 
@@ -200,6 +217,7 @@ FLAG_LOOP: DO JFLAG = 1, 3
 !              3.2.8   TOTAL COLUMN WATER VAPOUR/PWC
   ELSEIF(ICMVNM == NVNUMB(6)) THEN
     IVAR=NVAR_PWC
+    
 !*
 !              3.2.9   TOTAL COLUMN OZONE
   ELSEIF(ICMVNM == NVNUMB(68)) THEN

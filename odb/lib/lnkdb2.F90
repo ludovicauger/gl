@@ -13,7 +13,7 @@ if (krows > 0) then
   imax = -huge(krows)
   do j=1,krows
     imin = min(imin,karr_in(j,ktarget))
-    imax = min(imax,karr_in(j,ktarget))
+    imax = max(imax,karr_in(j,ktarget))
   enddo
   if (imax == imin) then
     do j=1,krows + 1

@@ -1,5 +1,9 @@
 #include "defs.h"
 
+static char vers[] = "v1.24Oct2002";
+static char date_str[] = __DATE__;
+static char time_str[] = __TIME__;
+
 #ifdef SGI
 #define SYSTEM_NAME "(Silicon Graphics)"
 #endif
@@ -32,19 +36,19 @@
 #define SYSTEM_NAME "(ALPHA)"
 #endif
 
+#ifdef RS6K
+#define SYSTEM_NAME "(IBM SP RS/6000 AIX)"
+#endif
+
 #ifndef SYSTEM_NAME
 #define SYSTEM_NAME "(Unknown system)"
 #endif
 
 static char system_name[] = SYSTEM_NAME; 
 
-static char vers[] = "v1.26Jan2001";
-static char date_str[] = __DATE__;
-static char time_str[] = __TIME__;
-
 int pcma_blocksize = 256;
 
-#if defined(VPP) || defined(VPPCX)
+#if defined(VPP) || defined(VCCPX)
 int gettod_() { return 1; }
 #endif
 
@@ -56,6 +60,7 @@ static Boolean print_help = 0;
 static Boolean views_only = 0;
 static Boolean debug = 0;
 static Boolean create_so = 1;
+static Boolean check_syntax_only = 0;
 Boolean verbose = 0;
 static Boolean print_version = 0;
 int optlevel = 2;
@@ -65,67 +70,25 @@ int merge_table_indices = 0;
 int reorder_tables = 1;
 int Ccompile_Sstatic_stubb = 1;
 char *one_tables = NULL;
+Boolean safeguard = 0;
 
 char ARGH[65536];
 
 FILE *fpsrc = NULL;
 int include_nesting = 0;
 char *odb_source = NULL;
-
+char *filter_cmd = NULL;
 char *odb_syspath = NULL;
 char *odb_outpath = NULL;
 char *odb_cc = NULL;
 char *odb_ld = NULL;
 char *odb_libs = NULL;
+char *odb_libs_keep = NULL;
 char *odb_label = NULL;
 
 #ifndef ODB_SYSPATH
 #define ODB_SYSPATH "."
 #endif
-
-PUBLIC Boolean 
-file_exist(const char *s)
-{
-  extern char *IOresolve_env(const char *str); /* from libioassign.a */
-  struct stat buf;
-  Boolean exist = 1;
-  char *file = IOresolve_env(s);
-  if (stat(file, &buf) == -1) exist = 0;
-  FREE(file);
-  return exist;
-}
-
-PUBLIC int
-rename_file(const char *in, const char *out)
-{
-  int rc = 0;
-  extern char *IOresolve_env(const char *str); /* from libioassign.a */
-  Boolean exist_infile = file_exist(in);
-  if (exist_infile) {
-    Boolean exist_outfile = file_exist(out);
-    char *in_resolved = IOresolve_env(in);
-    char *out_resolved = IOresolve_env(out);
-    if (exist_outfile) {
-      if (remove(out_resolved) != 0) {
-	perror(out_resolved);
-	rc = 2;
-      }
-    } /* if (exist_outfile) */
-    if (rc == 0 && rename(in_resolved, out_resolved) != 0) {
-      perror("rename_file: rename()");
-      fprintf(stderr,"***Warning: Unable to rename '%s' to '%s'\n",
-	      in_resolved, out_resolved);
-      rc = 3;
-    } /* if (rename(in_resolved, out_resolved) != 0) */
-    FREE(in_resolved);
-    FREE(out_resolved);
-  }
-  else {
-    fprintf(stderr,"***Warning: Unable to locate (in)file '%s'\n",in);
-    rc = 1;
-  } /* if (exist_infile) */
-  return rc;
-}
 
 PRIVATE void
 set_signals()
@@ -136,12 +99,15 @@ set_signals()
     signal(SIGSEGV, ODB_exit);
     signal(SIGILL, ODB_exit);
     signal(SIGEMT, ODB_exit);
-    signal(SIGFPE, ODB_exit);
+    /* signal(SIGFPE, ODB_exit); */
     signal(SIGTRAP, ODB_exit);
     signal(SIGINT, ODB_exit);
     signal(SIGQUIT, ODB_exit);
     signal(SIGTERM, ODB_exit);
     signal(SIGIO, ODB_exit);
+    signal(SIGABRT, ODB_exit);
+    signal(SIGXCPU, ODB_exit);
+    /* signal(SIGCHLD, SIG_IGN); */
     done = 1;
   }
 }
@@ -186,7 +152,28 @@ mapfp2unit(FILE *fp, int unit, const char *file)
 
 
 PUBLIC void
-cma_prt_stat_(void *p, ...)
+cma_prt_stat_(const int *ftn_unit, const int *cma_unit, 
+	      const int *binno, const int *numbins, 
+	      const int *fileno, 
+	      const char *str_open_time,  const char *str_close_time, 
+	      const char *logical_name,   const char *true_name, 
+	      const char *pipecmd,        const char *cmd, 
+	      const int *read_only, const int *packmethod, const int *blocksize, 
+	      const int *numddrs,   const int *lenddrs, 
+	      const int *numobs,    const int *maxreplen,  const int *cmalen, 
+	      const int *filesize,  const int *filepos, const int *blksize,  
+	      const int *bytes,     const int *num_trans, 
+	      const int *readbuf_len, const int *readbuf_is_alloc, 
+	      const int *writebuf_len, const int *writebuf_is_alloc, 
+	      const int *prealloc, const int *extent,   
+	      const int *mrfs_flag, 
+	      const double *walltime,  const double *xfer_speed, 
+	      const double *usercpu,   const double *syscpu,
+	      /* Hidden arguments */
+	      int str_open_time_len,  int str_close_time_len, 
+	      int logical_name_len,   int true_name_len, 
+	      int pipecmd_len,        int cmd_len
+	      )
 {
   /* A dummy replacement routine to avoid the need to
      have Fortran I/O library linked into the C-code.
@@ -195,9 +182,15 @@ cma_prt_stat_(void *p, ...)
   return;
 }
 
+PUBLIC FILE *
+ODB_trace_fp(void)
+{
+  /* A dummy routine to return NULL fp of non-existent tracing file */
+  return NULL;
+}
 
 PUBLIC int
-ODB_fclose(FILE *fp)
+ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 {
   int rc = 0;
   if (fp) {
@@ -217,11 +210,19 @@ ODB_fclose(FILE *fp)
       str = STRDUP(unit4fp_str[fno]);
     }
 
+    if (verbose && str) {
+      fprintf(stderr,
+	      "***Closing file '%s' at (fno=%d, unit=%d) [%s:%d]\n", 
+	      str, fno, unit,
+	      srcfile, srcline);
+    }
+
     cma_close_(&unit, &rc);
 
     if (rc != 0) {
       fprintf(stderr,
-	      "***Error in ODB_fclose: Unable to close '%s' (fno=%d, unit=%d) : rc=%d\n",
+	      "***Error in ODB_fclose(%s:%d): Unable to close file '%s' (fno=%d, unit=%d) : rc=%d\n",
+	      srcfile, srcline,
 	      str?str:"<UNDEFINED>", fno, unit, rc);
       ODB_exit(1);
     }
@@ -238,7 +239,7 @@ ODB_fclose(FILE *fp)
 }
 
 PUBLIC FILE *
-ODB_fopen(const char *file, const char *mode)
+ODB_fopen(const char *file, const char *mode, const char *srcfile, int srcline)
 {
   /* Benefit implicitly from ioassign */
 
@@ -260,12 +261,27 @@ ODB_fopen(const char *file, const char *mode)
 
   if (!fp) {
     fprintf(stderr,
-	    "***Error in ODB_fopen: Unable to open '%s', mode='%s' : rc=%d\n",
+	    "***Error in ODB_fopen(%s:%d): Unable to open '%s', mode='%s' : rc=%d\n",
+	    srcfile, srcline,
 	    file, mode, rc);
     ODB_exit(1);
   }
 
   mapfp2unit(fp, unit, file);
+
+  if (verbose) {
+    char *str = NULL;
+    int fno = fileno(fp);
+    if (fno >= 0 && fno < unit4fp_len) {
+      unit = unit4fp[fno];
+      str = STRDUP(unit4fp_str[fno]);
+    }
+    if (str) fprintf(stderr,
+		     "***Opened file '%s' at (fno=%d, unit=%d) [%s:%d]\n", 
+		     str, fno, unit,
+		     srcfile, srcline);
+    FREE(str);
+  }
 
   return fp;
 }
@@ -293,6 +309,7 @@ Print_ODB_env()
     fprintf(stderr,"ODB_CC ==> '%s'\n",odb_cc);
     fprintf(stderr,"ODB_LD ==> '%s'\n",odb_ld);
     fprintf(stderr,"ODB_LIBS ==> '%s'\n",odb_libs);
+    fprintf(stderr,"ODB_LIBS_KEEP ==> '%s'\n",odb_libs_keep);
   }
 }
 
@@ -407,6 +424,9 @@ ODB_getenv()
   p = getenv("ODB_LIBS");
   odb_libs = p ? STRDUP(p) : STRDUP("");
 
+  p = getenv("ODB_LIBS_KEEP");
+  odb_libs_keep = p ? STRDUP(p) : STRDUP("0");
+
   p = getenv("ODB_LABEL");
   odb_label = p ? transform_label(p) : NULL;
 }
@@ -451,10 +471,11 @@ yyerror(char *errormsg)
   exit(rc);
 }
 
-#define FLAGS "1:A:cdD:hl:mO:o:swiI:vVRS"
+#define FLAGS "1:4A:cCdD:f:Ghl:mO:o:RsSwiI:vV"
 #define USAGE \
   "Usage: %s\n" ## \
   "       [-c (compile_only)]\n" ## \
+  "       [-C (check syntax of ddl/sql only)]\n" ## \
   "       [-d(ebug)] [-h(elp)]\n" ## \
   "       [-w (vieWs_only)] [-l odb_label]\n" ## \
   "       [-o output_source_path]\n" ## \
@@ -468,11 +489,14 @@ yyerror(char *errormsg)
   "       [-1 master_table=slave_table]\n" ## \
   "       [-A master_table=slave_table]\n" ## \
   "       [-m(erge_table_indices)]\n" ## \
-  "       DDL-file\n"
+  "       [-G (turn safeGuard-tests in views' C-code back on)]\n" ## \
+  "       [-f filter_command]\n" ## \
+  "       DDL-file | SQL-file(s)\n"
 
 /* Supported flags:
 
    -c               ! Compile only i.e. do not create shared objects (.so)
+   -C               ! Check syntax of ddl/sql only, but don't create .o nor .so
    -d               ! Debug mode
    -h               ! Help me! Prints usage and exits
    -l odb_label     ! Change the default label otherwise determined from 
@@ -492,17 +516,19 @@ yyerror(char *errormsg)
    -m               ! To merge table indices in views, if ALIGN or -A was specified
    -R               ! Do *NOT* perform reordering of TABLEs in FROM-statement
    -S               ! Suppress C-compilation of static stubb (xxx_Sstatic.c)
+   -G               ! Turn safeGuard-tests in views' C-code back on (default is off)
 
   Typically for tables :  odb98.x dbase.ddl
-            for view(s):  odb98.x -w -l dbase myview.ddl
-	    no .so-file:  odb98.x -c -w -l dbase myview.ddl
+            for view(s):  odb98.x -w -l dbase myview.sql
+            for view(s):  odb98.x -w -l dbase myview1.sql myview2.sql
+	    no .so-file:  odb98.x -c -w -l dbase myview.sql
 
   In addition defaults may be read from $ODB_COMPILER_FLAGS (if present)
 
  */
 
 PRIVATE char **
-get_default_args(int *numargs)
+get_default_args(int *numargs, int *errflg)
 {
   /* Use purposely fopen & fclose (rather than FOPEN & FCLOSE)
      to prevent from using CMAIO & IOASSIGN routines,
@@ -550,7 +576,11 @@ get_default_args(int *numargs)
 	}
       }
       */
-    } /* if (fp) */
+    }
+    else {
+      fprintf(stderr,"***Error: Unable to open file behind ODB_COMPILER_FLAGS=%s\n",env);
+      (*errflg)++;
+    } /* if (fp) ... else ... */
   }
 
   if (numargs) *numargs = nargs;
@@ -588,8 +618,8 @@ scan_include(FILE *fp, const char *target)
 }
 
 
-PRIVATE int
-addrel(const char *p, char separ)
+PUBLIC int
+ODB_addrel(const char *p, char separ)
 {
   int rc = 0;
   char *start = STRDUP(p);
@@ -668,8 +698,8 @@ addrel(const char *p, char separ)
 
 PRIVATE void Compile(const char *cmd, int retry)
 {
-  if (retry) {
-    fprintf(stderr,"## Compilation [retry]: %s\n",cmd);
+  if (retry > 0) {
+    fprintf(stderr,"## Compilation [retry%d]: %s\n",retry,cmd);
   }
   else if (verbose) {
     fprintf(stderr,"## Compilation: %s\n",cmd);
@@ -695,6 +725,12 @@ main(int cmdline_argc, char *cmdline_argv[])
   int def_argc = 0;
   char **def_argv = NULL;
   int k,j;
+  char *tmpfile = NULL;
+  const char ODBSQL_tmpfile[] = "_ODBSQL_tmpfile_";
+
+  (void) ODB_std_mem_alloc(1); /* Always enforce standard memory alloc
+				  since some yacc/lex malloc()'s are out
+				  of our control */
 
   ARGH[0] = '\0';
 
@@ -702,12 +738,12 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   ODB_getenv();
 
-  def_argv = get_default_args(&def_argc);
+  def_argv = get_default_args(&def_argc, &errflg);
   argc = def_argc + cmdline_argc;
 
 /*
-  fprintf(stderr,"main: def_argc=%d, cmdline_argc=%d, argc=%d\n",
-	  def_argc, cmdline_argc, argc);
+  fprintf(stderr,"main: def_argc=%d, cmdline_argc=%d, argc=%d, errflg=%d\n",
+	  def_argc, cmdline_argc, argc, errflg);
 */
 
   CALLOC(argv,argc+1);
@@ -743,7 +779,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   while ((c = getopt(argc, argv, FLAGS)) != -1) {
     switch (c) {
-    case '1':
+    case '1': /* ONE-looper */
       p = optarg;
       if (!strchr(p,'=')) {
 	fprintf(stderr,
@@ -752,12 +788,12 @@ main(int cmdline_argc, char *cmdline_argv[])
 	errflg++;
       }
       else {
-	one_count += addrel(p,'=');
+	one_count += ODB_addrel(p,'=');
       }
       strcat(ARGH,"\n\t -1");
       strcat(ARGH,p);
       break;
-    case 'A':
+    case 'A': /* ALIGNed table(s) */
       p = optarg;
       if (!strchr(p,'=')) {
 	fprintf(stderr,
@@ -769,7 +805,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	char *s  = STRDUP(p);
 	char *ps = strchr(s,'=');
 	if (ps) *ps = '@';
-	one_count += addrel(s,'@');
+	one_count += ODB_addrel(s,'@');
 	FREE(s);
       }
       strcat(ARGH,"\n\t -A");
@@ -779,14 +815,14 @@ main(int cmdline_argc, char *cmdline_argv[])
       create_so = 0;
       strcat(ARGH,"\n\t -c");
       break;
+    case 'C':
+      create_so = 0;
+      check_syntax_only = 1;
+      strcat(ARGH,"\n\t -C");
+      break;
     case 'd':
       debug = 1;
       strcat(ARGH,"\n\t -d");
-      break;
-    case 'D':
-      ODB_put_define(optarg);
-      strcat(ARGH,"\n\t -D");
-      strcat(ARGH,optarg);
       break;
     case '?':
     case 'h':
@@ -808,6 +844,13 @@ main(int cmdline_argc, char *cmdline_argv[])
       odb_label = transform_label(optarg);
       strcat(ARGH,"\n\t -l");
       strcat(ARGH,odb_label);
+      /* break; */
+      /* Let purposely "fall through" to also enable -Ddatabase_name !! */
+      optarg = odb_label;
+    case 'D':
+      ODB_put_define(optarg);
+      strcat(ARGH,"\n\t -D");
+      strcat(ARGH,optarg);
       break;
     case 'm':
       merge_table_indices = 1;
@@ -851,6 +894,15 @@ main(int cmdline_argc, char *cmdline_argv[])
       views_only = 1;
       strcat(ARGH,"\n\t -w");
       break;
+    case 'G':
+      safeguard = 1;
+      strcat(ARGH,"\n\t -G");
+      break;
+    case 'f':
+      filter_cmd = STRDUP(optarg);
+      strcat(ARGH,"\n\t -f");
+      strcat(ARGH,filter_cmd);
+      break;
     default:
       errflg++;
       break;
@@ -864,7 +916,8 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   destroy_list();
 
-  if (one_count == 0 || optlevel < 3) merge_table_indices = 0;
+  /* if (one_count == 0 || optlevel < 3) merge_table_indices = 0; */
+  if (optlevel < 3) merge_table_indices = 0;
   if (merge_table_indices) strcat(ARGH,"\n\t -m");
 
   if (verbose) {
@@ -875,7 +928,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s, %s, %s   %s\n",
 	    vers, date_str, time_str,
 	    system_name);
-    fprintf(stderr,"Copyright (c) 1998-2000 ECMWF. All Rights Reserved. ");
+    fprintf(stderr,"Copyright (c) 1998-2002 ECMWF. All Rights Reserved. ");
     fprintf(stderr,"Author: Sami Saarinen.\n");
   }
 
@@ -885,13 +938,42 @@ main(int cmdline_argc, char *cmdline_argv[])
   }
 
   if (argc - 1 == optind) {
-    odb_source = argv[argc-1];
+    odb_source = STRDUP(argv[argc-1]);
   }
   else if (argc > optind) {
-    errflg++;
+    /* More than one file supplied */
+    FILE *fp_out = NULL;
+    const char ODBSQL_tmpfile[] = "_ODBSQL_tmpfile_";
+    ALLOC(tmpfile,strlen(ODBSQL_tmpfile) + 20);
+    sprintf(tmpfile,"%s%d",ODBSQL_tmpfile,getpid());
+    fp_out = FOPEN(tmpfile,"w");
+    for ( ; optind < argc; optind++) {
+      fprintf(fp_out,"#include \"%s\"\n",argv[optind]);
+    }
+    FCLOSE(fp_out);
+    if (verbose) fprintf(stderr,"*** tmpfile='s%' created\n", tmpfile);
+    odb_source = STRDUP(tmpfile);
+  }
+
+  if (filter_cmd) {
+    /* Apply CPP + PERL filtering (or some other filterings)
+       Reason: Enable more relaxed input of KEYWORDs (say, in lowercase) */
+    char *cmd;
+    char *newfile;
+    sprintf(newfile,"%s__%d",odb_source,getpid());
+    ALLOC(cmd,strlen(filter_cmd) + strlen(odb_source) + strlen(newfile) + 10);
+    sprintf(cmd,"%s < %s > %s", filter_cmd, odb_source, newfile);
+    system(cmd);
+    if (tmpfile) remove_file_(tmpfile);
+    tmpfile = STRDUP(newfile);
+    FREE(newfile);
+    FREE(odb_source);
+    odb_source = STRDUP(tmpfile);
   }
 
   if (odb_source) {
+    int len;
+    if (verbose) fprintf(stderr,"*** Input file = '%s'\n",odb_source);
     p = strrchr(odb_source,'/');
     if (!odb_label) {
       char *xp = p ? ODB_uppercase(p+1) : ODB_uppercase(odb_source);
@@ -912,14 +994,9 @@ main(int cmdline_argc, char *cmdline_argv[])
       char *c = strchr(original_name,'.');
       if (c) *c = '\0';
     }
-  }
-  else {
-    errflg++;
-  }
 
-  {
-    /* check for "ddl_" suffix ; do not allow such a file for input */
-    int len = strlen(odb_source);
+    /* check for "ddl_" suffix ; do not allow such file for input */
+    len = strlen(odb_source);
     if (len >= 5) {
       if (strequ(&odb_source[len-5], ".ddl_")) {
 	fprintf(stderr, 
@@ -928,6 +1005,9 @@ main(int cmdline_argc, char *cmdline_argv[])
 	errflg++;
       }
     }
+  }
+  else {
+    errflg++;
   }
 
   if (errflg) {
@@ -956,7 +1036,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     if (!scan_include(yyin, odb_label)) {
       extern FILE *LEX_open_include(const char *filename);
 
-      if (!file_exist(fpsrc_file)) {
+      if (!file_exist_(fpsrc_file)) {
 	FREE(fpsrc_file);
 	ALLOC(fpsrc_file, strlen(odb_syspath) + strlen(odb_label) + 7);
 	sprintf(fpsrc_file, "%s/%s.ddl_", odb_syspath, odb_label);
@@ -1007,9 +1087,9 @@ main(int cmdline_argc, char *cmdline_argv[])
     else {
       char *pnew = getcwd(NULL, len);
       if (verbose) fprintf(stderr,"==> Working directory: '%s' --> '%s'\n",pold,pnew);
-      FREE(pnew);
+      /* FREE(pnew); */
     }
-    FREE(pold);
+    /* FREE(pold); */
   }
 
   if (debug) {
@@ -1024,6 +1104,8 @@ main(int cmdline_argc, char *cmdline_argv[])
     int count = 0;
     char *dbase_object = NULL;
     char *table_obj_stack = NULL;
+
+    if (check_syntax_only) goto out_of_compile;
 
     if (!x) {
       fprintf(stderr,"*** No files to compile ***\n");
@@ -1045,7 +1127,7 @@ main(int cmdline_argc, char *cmdline_argv[])
       Boolean found = 0;
       ALLOC(dbase_object, strlen(odb_label) + 4);
       sprintf(dbase_object,"%s.so",odb_label);
-      found = file_exist(dbase_object);
+      found = file_exist_(dbase_object);
       if (!found) {
 	char *rldpath = getenv("ODB_RLDPATH");
 	if (verbose && create_so) {
@@ -1062,7 +1144,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	    ALLOC(dso_file, strlen(t) + strlen(odb_label) + 5);
 	    sprintf(dso_file,"%s/%s.so",t,odb_label);
 	    FREE(t);
-	    found = file_exist(dso_file);
+	    found = file_exist_(dso_file);
 	    if (!found) {
 	      if (verbose && create_so) {
 		fprintf(stderr,
@@ -1133,17 +1215,29 @@ main(int cmdline_argc, char *cmdline_argv[])
 
       Compile(cmd,0);
 
-      if (!file_exist(o_file)) {
+      if (!file_exist_(o_file)) {
 	Boolean problem = 1;
-	/* Re-try once */
-	/* Try to recover from unknown problems (especially with VPP cross compilation) */
-	sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -DK0_lo_var %s",
+	/* Try to recover from unknown problems (especially with VPP700 cross compilation) */
+	/* Re-try #1 */
+	sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -DK0_lo_const %s",
 		Pwd, o_file, 
 		odb_cc, c_file);
 	Compile(cmd,1);
-	if (file_exist(o_file)) problem = 0; /* Now exists ?! ha, ha!!! */
+
+	if (file_exist_(o_file)) 
+	  problem = 0; /* Problem cleared */
+	else {
+	  /* Re-try #2 */
+	  sprintf(cmd,"\n\t%s\n\t/bin/rm -f %s;export TMPDIR=.;\n\t%s -c -DK0_lo_var %s",
+		  Pwd, o_file, 
+		  odb_cc, c_file);
+	  Compile(cmd,2);
+	  if (file_exist_(o_file)) 
+	    problem = 0; /* Problem cleared */
+	}
+
 	if (problem) { /* A genuine problem ... sigh !! */
-	  fprintf(stderr,"***Error: Compilation failed for '%s'\n",c_file);
+	  fprintf(stderr,"***Error: C-compilation failed for '%s'\n",c_file);
 	  perror(o_file);
 	  errflg++;
 	}
@@ -1184,7 +1278,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	system(cmd);
 	FREE(cmd);
 	
-	if (!file_exist(so_file)) {
+	if (!file_exist_(so_file)) {
 	  fprintf(stderr,
 		  "***Error: Unable to create shareable object from '%s'\n",
 		  o_file);
@@ -1219,6 +1313,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     FREE(table_obj_stack);
   } /* if (!errflg) */
 
+ out_of_compile: ;
 
   FCLOSE(fpdevnull);
 
@@ -1228,6 +1323,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   FREE(original_name);
 
+  if (errflg == 0) remove_file_(tmpfile);
   exit(errflg);
 }
 
@@ -1236,13 +1332,19 @@ main(int cmdline_argc, char *cmdline_argv[])
 #undef exit
 
 #if defined(SGI) || defined(VCCPX)
-PRIVATE void 
+PUBLIC void 
 errtra_()
 {
-  char cmd[80];
+  char cmd[1024];
+  static char def[] = "/usr/bin/echo where | /usr/bin/dbx -c /dev/null -p";
+  char *x = getenv("ODB_ERRTRA_CMD");
+  Boolean x_given = 0;
+  if (!x) x = def;
+  else x_given = 1;
+  sprintf(cmd,"%s %d",x,getpid());
+  if (x_given) fprintf(stderr,"\nerrtra_(): Executing '%s' ...\n",cmd);
   fflush(stderr);
   fflush(stdout);
-  sprintf(cmd,"/usr/bin/echo where | /usr/bin/dbx -c /dev/null -p %d",getpid());
   system(cmd);
   fflush(stderr);
   fflush(stdout);

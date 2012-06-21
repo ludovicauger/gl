@@ -1,4 +1,4 @@
-SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST , KOD )
+SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST )
 !-----------------------------------------------------------------------
 !   CAVISO : Visualisation des observations
 !   ------
@@ -31,7 +31,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KAI, KDR, KOD, KPL, KSB, KST, KSY, KTP
+INTEGER_M :: KAI, KDR, KPL, KSB, KST, KSY, KTP
 
 CHARACTER CLINDIC*8,CLOCOT*132,CLEBLAN*132
 CHARACTER CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
@@ -42,11 +42,11 @@ REAL_B :: ZVAL(10)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
             &IRET, INFO, IMSV, INBWAG, INLV, IOCH, &
-            &IONM, IOTP, IPHV, IRDFL, ISTD, ISYN, ITPM, &
-            &IVNM, IZON, J1, J2, J3, JCQ, JVAL
+            &IONM, IOTP, IPHV, IRDFL, ISYN, ITPM, &
+            &IVNM, J1, J2, J3, JCQ, JVAL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZLAT, ZLON, ZRG, ZMULTI, ZONM, ZINFO
+REAL_B :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO
 
 #include "qabitu.h"
 #include "openmp_obs.h"
@@ -69,12 +69,10 @@ IOBS( 9) = 0
 IOBS(10) = 0
 
 ZMULTI = 100000.
-ZRG    = _ONE_
-IF ( KOD == 1 ) ZRG = RG
 
 WRITE (NULOUT,201)
 
-CALL GETDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0, KST, -1, -1, -1, -1)
+CALL GETDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0, KST, -1, -1, -1, -1, -1)
 
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions
@@ -148,12 +146,8 @@ DO J1 = 1,JPNOTP
         IINT = KBITLU(IOCH,11,10)
         WRITE (CLOCOT(30:32),'(I3)') IINT
       ENDIF
-      IF ( IOTP == NSATOB .OR. IOTP == NSATEM ) THEN
-        IMSV = KBITLU(IOCH,21,6)
-        WRITE (CLOCOT(28:28),'(I1)') IMSV
-      ENDIF
-      IZON = KBITLU(IOCH,27,6)
-      WRITE (CLOCOT(26:26),'(I1)') IZON
+      IMSV = KBITLU(IOCH,21,6)
+      WRITE (CLOCOT(28:28),'(I1)') IMSV
     ENDIF
 
     IF ( ROBHDR(J2,MDBLAT) == RMDI ) THEN

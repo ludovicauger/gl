@@ -33,7 +33,6 @@ SAVE
 !         for n given and m different from 0
 !  NACM0(0:NCMAX) : same as  NASM0 but for the geographic sphere (NCMAX)
 !  NATM0(0:NTMAX) : same as NASM0 but for NTMAX
-!  NATLM0(0:NTLMAX) : same as NASM0 but for NTLMAX
 !  NVALUE(NTPEC2) : n value for each NSPEC2 spectral coeffient
 !  NCVALUE(NTPEC2): n value for each NCPEC2 spectral coeffient
 !  NTVALUE(NTPEC2): n value for each NTPEC2 spectral coeffient
@@ -67,7 +66,6 @@ INTEGER_M,ALLOCATABLE:: NASM0G(:)
 INTEGER_M,ALLOCATABLE:: NASRN(:)
 INTEGER_M,ALLOCATABLE:: NACM0(:)
 INTEGER_M,ALLOCATABLE:: NATM0(:)
-INTEGER_M,ALLOCATABLE:: NATLM0(:)
 INTEGER_M,ALLOCATABLE:: NVALUE(:)
 INTEGER_M,ALLOCATABLE:: NCVALUE(:)
 INTEGER_M,ALLOCATABLE:: NTVALUE(:)

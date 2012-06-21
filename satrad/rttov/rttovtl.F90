@@ -47,6 +47,7 @@ SUBROUTINE RTTOVTL &
 ! Declarations:
 ! Modules used:
 !
+  USE YOMLUN2 , ONLY : NULOUT
   USE CPARAM , ONLY : &
   ! Imported Scalar Variables with intent (in):
   jppf     ,&   ! Max no. profiles
@@ -260,6 +261,8 @@ SUBROUTINE RTTOVTL &
   REAL_B :: ptb_d(knchpf)              ! brightness temperatures (K)
   REAL_B :: prefl_d(knchpf)            ! Surface reflectivities
 
+  REAL_B :: plandfastem(6,jppf)
+
 !- End of header ------------------------------------------------------
 
   !-----------------------------------------------------------------
@@ -276,7 +279,7 @@ SUBROUTINE RTTOVTL &
        & nlevsf,fracps_d,surfw_d,nlevcd,fracpc_d,&
        & ts_d,temp_d,wmix_d,ozon_d,cldw_d, &
        & emis_d,ta_d,wmixs_d,surfp_d,cldp_d,cldf_d,&
-       & ifail)
+       & plandfastem,ifail)
   !
   !-----------------------------------------------------------------
   !*         2.   Calculate optical depths.
@@ -298,7 +301,7 @@ SUBROUTINE RTTOVTL &
        & radov_d, rado_d, bdt_d, bdtr_d, fcld_d, radcl_d, tbcl_d,nstype,&
    & nlevsf,fracps_d,xpath,snad2,cnad2,czen,czen2,szen2,surfw_d,&
    & nlevcd,fracpc_d,&
-   & temp_d,ta_d,ts_d,cldf_d,emis_d,emis1_d)
+   & temp_d,ta_d,ts_d,cldf_d,emis_d,emis1_d,plandfastem)
   !
   !-----------------------------------------------------------------
   !
@@ -335,7 +338,7 @@ SUBROUTINE RTTOVTL &
        xxm_d, xxw_d, xxo_d, xxc_d,                                        &
        debyeprof_d, debyesv_d,nlevsf,fracps,xpath,surfw,surfw_d, &
        nlevcd,fracpc,ts,ts_d,temp,temp_d,wmix,wmix_d,ozon,ozon_d,cldw, &
-       emis,ta,wmixs,surfp,cldp,cldf)
+       emis,ta,wmixs,surfp,cldp,cldf,plandfastem)
 
   CALL opdeptl                                                            &
        (knpf, kchan, kprof, knchpf, ksat,                                 &
@@ -352,7 +355,7 @@ SUBROUTINE RTTOVTL &
    pemis_d, prefl_d, tau_d, tausfc_d, b_d, ba_d, bs_d, radov_d, rado_d, bdt_d, &
    bdtr_d, fcld_d, radcl_d, tbcl_d,nstype,nlevsf,fracps_d,&
    xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,nlevcd,fracpc,fracpc_d,&
-   temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d)
+   temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d,plandfastem)
 
 
   RETURN

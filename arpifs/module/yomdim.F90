@@ -188,28 +188,6 @@ SAVE
 ! NLED5  = second dimension POA2
 ! NLTD1N = 2*NFLEVL*(2+NFTHER+NFPASS+NFAUX)+2  (FOR COMPUTATIONS)
 
-! === Full-POS DIMENSIONNING ====
-
-! NFPXLEV: max. number of pp. levels
-! NPMAX  : post-processing truncation
-
-! NFPGT1 : max. number of fields to be vertically post-processed
-! NFPAUXB: max. number of vertically post-processed fields to remain unfited
-! NFPSPA : max. number of underived vertically pp. fields to be fited
-! NFPSPD : max. number of derived vertically pp. fields to be fited, given one
-!          horizontal subdomain.
-! NFPSPB : max. number of derived vertically pp. fields to be fited, given the
-!          max. number of horizontal subdomains.
-! NFPGT0B: max. number of fields to be horizontally post-processed
-! NFPDYNB: max. number of post-processed dynamic fields.
-! NFPAVEC: max. number of vectorial underived vertically pp. fields to be fited
-! NFPBVEC: max. number of vectorial derived vertically pp. fields to be fited,
-!          given the max. number of horizontal subdomains.
-! NFPASCA: max. number of scalar underived vertically pp. fields to be fited
-! NFPBSCA: max. number of scalar derived vertically pp. fields to be fited,
-!          given the max. number of horizontal subdomains.
-! NFPPHYB: max. number of post-processed physical fields.
-
 ! === DISTRIBUTED MEMORY DIMENSIONS ===
 
 ! NUMP  :  Number of spectral waves handled by this processor
@@ -356,7 +334,6 @@ INTEGER_M :: NSS
 INTEGER_M :: NSAUX
 INTEGER_M :: NSMIN
 INTEGER_M :: NSPOLEG
-INTEGER_M :: NPMAX
 INTEGER_M :: NCMAX
 INTEGER_M :: NTCMAX
 INTEGER_M :: NMTCMAX
@@ -414,20 +391,6 @@ LOGICAL LSPA
 LOGICAL LGPQIN
 LOGICAL LCLDPIN
 LOGICAL LOPTPROMA
-
-INTEGER_M :: NFPXLEV
-INTEGER_M :: NFPGT1
-INTEGER_M :: NFPAUXB
-INTEGER_M :: NFPSPA
-INTEGER_M :: NFPSPD
-INTEGER_M :: NFPSPB
-INTEGER_M :: NFPGT0B
-INTEGER_M :: NFPPHYB
-INTEGER_M :: NFPDYNB
-INTEGER_M :: NFPAVEC
-INTEGER_M :: NFPBVEC
-INTEGER_M :: NFPASCA
-INTEGER_M :: NFPBSCA
 
 !     ------------------------------------------------------------------
 END MODULE YOMDIM

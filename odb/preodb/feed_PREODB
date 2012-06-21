@@ -109,6 +109,7 @@ do
   for month in 01 02 03 04 05 06 07 08 09 10 11 12
 #  for month in 06 07 08 09 10 11 12
 #  for month in 01
+#  for month in 09
 #  for month in 02
 #  for month in 03
 #  for month in 07
@@ -117,7 +118,51 @@ do
     [[ ! -d $month ]] && mkdir $month
     cd ${month}
 
-    if [[ $xsource = "ussrsnow" ]] ; then
+    if [[ $xsource = "toga_ds"  ]] || [[ $xsource = "toga_bds" ]] || \
+       [[ $xsource = "toga_rs"  ]] || [[ $xsource = "subduct"  ]] || \
+       [[ $xsource = "taobuoy"  ]] ; then
+      rm -f ${month}
+      rm -f bufr*
+      ecp -o ec:$DIRI/$year/${month}.gz ${month}.gz || continue
+      gunzip ${month}.gz
+      $splitbufr -i ${month} -6h
+      rm -f ${month}
+    elif [[ $xsource = "bom_ship" ]] || [[ $xsource = "bom_surf" ]] || \
+         [[ $xsource = "bom_temp" ]] ; then
+      rm -f ${month}
+      rm -f bufr*
+      ecp -o ec:$DIRI/$year/${month}_${year}_australia.gz ${month}.gz || continue
+      gunzip ${month}.gz
+      $splitbufr -i ${month} -6h
+      rm -f ${month}
+    elif [[ $xsource = "us_navy" ]] ; then
+      rm -f ${month}
+      rm -f bufr*
+      ecp -o ec:$DIRI/$year/usnavy_${month} ${month} || continue
+      $splitbufr -i ${month} -6h
+      rm -f ${month}
+    elif [[ $xsource = "paob" ]] ; then
+      rm -f ${month}
+      rm -f bufr*
+      ecp -o ec:$DIRI/$year/${month}_paob.gz ${month}.gz || continue
+      gunzip ${month}.gz
+      $splitbufr -i ${month} -6h
+      rm -f ${month}
+    elif [[ $xsource = "winantrc" ]] ; then
+      rm -f ${month}
+      rm -f bufr*
+      ecp -o ec:$DIRI/$year/${month}_${year}_wantarctic.gz ${month}.gz || continue
+      gunzip ${month}.gz
+      $splitbufr -i ${month} -6h
+      rm -f ${month}
+    elif [[ $xsource = "antrctic" ]] ; then
+      rm -f ${month}
+      rm -f bufr*
+      ecp -o ec:$DIRI/$year/${month}_${year}_antarctic.gz ${month}.gz || continue
+      gunzip ${month}.gz
+      $splitbufr -i ${month} -6h
+      rm -f ${month}
+    elif [[ $xsource = "ussrsnow" ]] ; then
       rm -f *.bfr || :
       rm -f bufr* || :
       ecp -o ec:$DIRI/$year/${month}_${year}_ussr_snow.t.gz ${month}.tgz || continue
@@ -140,8 +185,7 @@ EOT
       $splitbufr -i ${month} -6h
       rm -f ${month}
     elif [[ $xsource = "ncepsfc"  ]] || [[ $xsource = "ncepupa"  ]] \
-    || [[ $xsource = "ncepcrft" ]] || [[ $xsource = "ncepacar" ]] \
-    || [[ $xsource = "ncepcmw"  ]]  ; then
+    || [[ $xsource = "ncepcrft" ]] || [[ $xsource = "ncepacar" ]] ; then
       xname=`basename $DIRI`
       rm -f ${month} || :
       rm -f bufr* || :

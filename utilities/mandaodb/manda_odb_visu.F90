@@ -363,16 +363,16 @@ SUBROUTINE mandaodb_gene(dbname)
 
 USE YOMDB
 USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD
-USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2
+USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB
 
 implicit none
   character(len=20), INTENT(IN) :: dbname
   character :: ch1*8,ch2*2
   INTEGER_M :: iret, info(2), j, jobs, jw, k, iobstype, icodmes, inbsatob, inbtovs, inumvar, islot
   INTEGER_M :: itnbobs(10),itnbtype(10,350),itstath(10,350,2),itstatb(10,200,2),itnbsatob(500)
-  INTEGER_M :: itnbtovs(200:220), itnbvar(10,200), itnbslot(7), inbwag
+  INTEGER_M :: itnbtovs(200:800), itnbvar(10,200), itnbslot(7), inbwag
   REAL_B :: zinfo
-  character :: ch_obs(10)*7, ch_mess(350)*20, ch_sat(500)*20, ch_var(200)*20
+  character :: ch_obs(10)*7, ch_mess(350)*20, ch_sat(800)*20, ch_var(200)*20
 
 #include "openmp_obs.h"
 
@@ -412,7 +412,8 @@ implicit none
 ! definition des satellites
   ch_sat(52)='meteosat-5' ; ch_sat(54)='meteosat-7'
   ch_sat(152)='gms japonais'
-  ch_sat(206)='noaa-15' ; ch_sat(207)='noaa-16'
+  ch_sat(206)='noaa-15' ; ch_sat(207)='noaa-16' ; ch_sat(208)='noaa-17'
+  ch_sat(784)='airs '
   ch_sat(252)='goes-8 '; ch_sat(254)='goes-10'
   ch_sat(420)='sat indien'
 
@@ -451,7 +452,7 @@ implicit none
 ! vue mandalay_gene
 !--------------------------
     iret=0
-    call getdb('MANDALAY',0,iret,info,0,zinfo,0,-1,islot,-1,-1,-1)
+    call getdb('MANDALAY',0,iret,info,0,zinfo,0,-1,islot,-1,-1,-1,-1)
 
 ! decomptes
 !-------------------
@@ -466,7 +467,8 @@ implicit none
         inbsatob=inbsatob+1
         itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
       endif
-      if ((iobstype == NSATEM).and.((icodmes == NGTHR1).or.(icodmes == NGTHR2)) ) then
+      if ((iobstype == NSATEM).and. &
+      &  ((icodmes == NGTHR1).or.(icodmes == NGTHR2).or.(icodmes == NGTHRB)) ) then
         inbtovs=inbtovs+1
         itnbtovs(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbtovs(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
       endif
@@ -509,6 +511,7 @@ implicit none
   do j=200,220
     if(itnbtovs(j) /= 0) write(10,109) ch_sat(j),j,itnbtovs(j)
   enddo
+  if(itnbtovs(784) /= 0) write(10,109) ch_sat(784),784,itnbtovs(784)
   write(10,110) inbwag
   write(10,102) ch_obs
   do j=1,200
@@ -533,7 +536,7 @@ implicit none
        & ' utc  ***',/,20x,'base de type : ',a20,//)
 102 format(20x,6a7,a9,3a7,/)
 202 format(22x,'1',6x,'2',6x,'3',6x,'4',6x,'5',6x,'6',6x,'7',/)
-103 format('Nb observations   ',10i7)
+103 format('Nb observations   ',6i7,i9,3i7)
 203 format('  total = ',i10,/)
 204 format('Nb obs / tslot    ',10i7,/)
 104 format(//,'***  nb d''observation par code message ***',/)

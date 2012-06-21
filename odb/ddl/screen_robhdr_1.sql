@@ -1,18 +1,20 @@
 //
 //-- ODB/SQL file 'screen_robhdr_1.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY; // For printing statistics only
 
 SET $tslot = -1;
 
 CREATE VIEW screen_robhdr_1 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
          obstype,                      // r/o
-         status,                       // possibly updated (in ECMA)
-         event1,                       // possibly updated (in ECMA)
+         status,                       // r/o
+         event1,                       // r/o
          lat, lon,                     // r/o
   FROM   index, hdr
   WHERE  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))

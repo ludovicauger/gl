@@ -45,12 +45,12 @@ SUBROUTINE CNT1
 !      H. Jarvinen: 95-09-15  observation screening.
 !      H. Jarvinen: 95-10-02  compress CMA file for assimilation.
 !      J.N.Thepaut: 95-12-18  disable setup of obs. in case of postpro.
+!     R. El Khatib: 02-11-12  Pruning LREFFP
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LFPART2  ,LFPOS    ,LOBSC1   ,LSCREEN
-USE YOMVFP   , ONLY : LREFFP
+USE YOMCT0   , ONLY : LOBSC1   ,LSCREEN
 
 
 IMPLICIT NONE
@@ -66,14 +66,7 @@ CALL SU1YOM
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
-IF(LFPOS) THEN
-  IF(LOBSC1.AND..NOT.LFPART2) THEN
-    IF( LREFFP) THEN
-      CALL SUOBSC1
-    ENDIF
-    LREFFP=.TRUE.
-  ENDIF
-ELSEIF(LOBSC1) THEN
+IF(LOBSC1) THEN
   CALL SUOBSC1
 ENDIF
 
@@ -101,13 +94,8 @@ ENDIF
 !              --------------------------------------------------
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
-IF(LFPOS) THEN
-  IF(LOBSC1.AND.LREFFP.AND..NOT.LFPART2) THEN
-    CALL SACMAC1
-    LREFFP=.FALSE.
-  ENDIF
-ELSEIF(LOBSC1) THEN
-    CALL SACMAC1
+IF(LOBSC1) THEN
+  CALL SACMAC1
 ENDIF
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)

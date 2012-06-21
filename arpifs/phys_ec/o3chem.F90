@@ -91,6 +91,11 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !         2000-10-06, E. Holm: New heterogeneous chemistry formulation
 !                              with coefficients and Cl-concentration
 !                              from Pascal Simon, MF
+!         2002-01-17, A. Dethof: Introduce check for negative ozone:
+!                             ZANEX(JLON,JLEV)=MAX(1.E-9_JPRB,ZANEX(JLON,JLEV)).
+!                             Use chemistry all the time, apart from
+!                             heterogeneous chemistry which is still only
+!                             used in sunlight.
 !-----------------------------------------------------------------------
 
 
@@ -166,21 +171,22 @@ ZCO3(:,1)=_ZERO_
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     ZANEX(JLON,JLEV)=PO3(JLON,JLEV)&
-   & +TSPHY*ZLIGHT(JLON)&
+   & +TSPHY&
    &  *( PKOZO(JLON,JLEV,2)&
    &    +PKOZO(JLON,JLEV,5)*(PT(JLON,JLEV)  -PKOZO(JLON,JLEV,4))&
    &    +PKOZO(JLON,JLEV,7)*(ZCO3(JLON,JLEV)-PKOZO(JLON,JLEV,6))&
    &    -PKOZO(JLON,JLEV,1)*                 PKOZO(JLON,JLEV,3) )
     ZRAPP=_ONE_&
-   & -TSPHY*ZLIGHT(JLON)&
+   & -TSPHY&
    &  *( PKOZO(JLON,JLEV,3)&
    &    +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
-   &    - (_HALF_+SIGN(_HALF_,ZTEMP-PT(JLON,JLEV)))&
+   &    - ZLIGHT(JLON)*(_HALF_+SIGN(_HALF_,ZTEMP-PT(JLON,JLEV)))&
    &     *PPEECL*PPEECL*PKOZO(JLON,JLEV,8) )
     ZANEX(JLON,JLEV)=ZANEX(JLON,JLEV)/ZRAPP
+    ZANEX(JLON,JLEV)=MAX(1.E-9_JPRB,ZANEX(JLON,JLEV))
     IF(JLEV < KLEV)&
    &  ZCO3(JLON,JLEV+1)=ZCO3(JLON,JLEV)&
-   &                    +PDELP(JLON,JLEV)*MAX(ZEPS,ZANEX(JLON,JLEV))/RG
+   &                    +PDELP(JLON,JLEV)*ZANEX(JLON,JLEV)/RG
   ENDDO
 ENDDO
 

@@ -242,7 +242,7 @@ ENDIF
 !        3.       SETUP DONE
 !                 ----------
 
-WRITE(KOUT,'(''0NUMERICAL CONSTANTS SETUP'')')
+!WRITE(KOUT,'(''0NUMERICAL CONSTANTS SETUP'')')
 !*
 !-----------------------------------------------------------------------
 

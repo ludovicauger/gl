@@ -1,10 +1,10 @@
 #include "iostuff.h"
 #include "ioassign.h"
 
-static Ioassign *ioassign = NULL;
-static Ioassign *ioassign_start = NULL;
-static int pbcount = 0;
-static char *mrfs = NULL;
+XPRIVATE Ioassign *ioassign = NULL;
+XPRIVATE Ioassign *ioassign_start = NULL;
+XPRIVATE int pbcount = 0;
+XPRIVATE char *mrfs = NULL;
 
 int 
 IOgetattr(IOstuff *iostuff)

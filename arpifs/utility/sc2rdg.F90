@@ -1,4 +1,4 @@
-SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
+SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND)
 #ifdef DOC
 
 !**** *SC2RDG* - Read in gridpoint array from work file
@@ -17,6 +17,8 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !                              KSTA    - starting point in pct
 !                              KEND    - end point in pct     
 !                              PGP     - output array   
+!                              KFSTA   - starting field (optional)
+!                              KFEND   - ending field (optional)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -40,6 +42,7 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !     --------------
 !        Original : 92-08-01
 !        M Fisher : 99-11-10  -  introduced the gridpoint_buffer type
+!        G Mozdzynski : 02-03-19 - support KFSTA, KFEND
 !     ------------------------------------------------------------------
 #endif
 
@@ -53,6 +56,7 @@ IMPLICIT NONE
 
 TYPE(gridpoint_buffer), INTENT(IN)  :: PGPBUF
 INTEGER_M             , INTENT(IN)  :: KPCT,KJUMP,KSTA,KEND
+INTEGER_M,OPTIONAL    , INTENT(IN)  :: KFSTA,KFEND
 REAL_B                , INTENT(OUT) :: PGP(NPROMA,PGPBUF%IFIELDS)
 
 ! === END OF INTERFACE BLOCK ===
@@ -60,7 +64,7 @@ REAL_B                , INTENT(OUT) :: PGP(NPROMA,PGPBUF%IFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBLOCKS, IJUMP, IPCKUNIT, ISTA, IWORDS, JF, J,&
-           & ISTAGPB,II
+           & ISTAGPB,II,I1,I2
 
 INTERFACE
 #include "emptb.h"
@@ -103,8 +107,16 @@ ELSE
 ENDIF
 
 IF(PGPBUF%IPACK == 1) THEN
+  IF( PRESENT(KFSTA).AND.PRESENT(KFEND) )THEN
+    I1=KFSTA
+    I2=KFEND
+  ELSE
+    I1=1
+    I2=PGPBUF%IFIELDS
+  ENDIF
   II = ISTA
-  DO JF=1,PGPBUF%IFIELDS
+  DO JF=I1,I2
+    II=ISTAGPB+1+IJUMP*PGPBUF%IFIELDS+(JF-1)*IWORDS
     DO J=1,IWORDS
       PGP(KSTA+J-1,JF) = PGPBUF%GPBUF(II)
       II = II+1

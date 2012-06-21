@@ -35,10 +35,12 @@ SUBROUTINE EMIS_IR(ISATID,ISENSOR,PANGL,ZANGL,PU10,PV10,PLS,PTS,PSN,PWS,PEM)
 !     -------------
 !     Christina Ko"pken - Nov 2000 : use of RTTOV-6 regression for IR emis
 !                                    calculations also for VTPR sensor 
-
+!     Christina Ko"pken -30/10/2001: add regrssion for GOES 8-12 IR emis
+!     Christina Ko"pken - Nov 2002 : add regression coefs for MET 1-4
 #include "tsmbkind.h"
 
-USE YOMTVRAD  , ONLY : MSENSOR_METEOSAT,MSENSOR_HIRS,MSENSOR_VTPR1,MSENSOR_VTPR2
+USE YOMTVRAD  , ONLY : MSENSOR_METEOSAT,MSENSOR_HIRS,MSENSOR_VTPR1,MSENSOR_VTPR2, &
+                       MSENSOR_GOESIMG
 USE YOMDIMO   , ONLY : NMXTCH
 
 IMPLICIT NONE
@@ -48,9 +50,9 @@ REAL_B, INTENT(OUT):: PEM(NMXTCH)
 REAL_B             :: ZWSP
 
 ! local variables for SSIREM regression
-INTEGER_M, PARAMETER :: maxchan=19, maxsat=20
+INTEGER_M, PARAMETER :: maxchan=19, maxsat=29
 
-INTEGER_M :: ISATID      ! satellite id (1-16 for NOAA's, 5-7 for METEOSATs)
+INTEGER_M :: ISATID      ! satellite id (1-16 for NOAA's, 1-7 for METEOSATs, 8-12 for GOES)
 INTEGER_M :: ISENSOR     ! sensor identification, see yomtvrad.F90
 
 INTEGER_M :: nchan               ,&! number of channels for currently treated sensor
@@ -61,7 +63,9 @@ INTEGER_M :: nchan               ,&! number of channels for currently treated se
 
 REAL_B :: emcir(5,maxchan,maxsat)  ! 2-16    VTPR and HIRS on NOAA 2-16
                                    ! 1,17    free
-                                   ! 18-20   METEOSAT 5-7
+                                   ! 18-21   METEOSAT 1-4
+                                   ! 22-24   METEOSAT 5-7
+                                   ! 25-29   GOES Imager 8-12
 REAL_B :: XZA,A0,A1,A2,XZN1,XZN2   ! regression coefficients from emcir
 
 ! position of satellites within array emcir(:,:,position)
@@ -70,11 +74,11 @@ REAL_B :: XZA,A0,A1,A2,XZN1,XZN2   ! regression coefficients from emcir
                  1,2,3,4                              ,&! NOAA-2 ... NOAA-5
                  5                                    ,&! TIROS-N
                  6,7,8,9,10,11,12,12,14,15,16         ,&! NOAA-6 ... NOAA-16
-                 4*16/                                  !   NOAA-16 as default 
+                 13*16/                                  !   NOAA-16 as default 
   DATA (ipos_sat(2,msat),msat=1,maxsat)/               &
-                 4*18                                 ,&!
-                 18,19,20                             ,&! METEOSAT-5 ... 7
-                 13*20/  
+                 18,19,20,21,22,23,24                 ,&! METEOSAT-1 ... 4
+                 25,26,27,28,29                       ,&! GOES-8,9,10,11,12
+                 17*20/                                 ! 
                 
 !----------------------------------------------------------------------------------
 ! regression coefficients for VTPR ON NOAA-2 ... NOAA-5 (ISATID=1 ... 4)
@@ -344,7 +348,19 @@ REAL_B :: XZA,A0,A1,A2,XZN1,XZN2   ! regression coefficients from emcir
           95*0._JPRB                            /  !  position 17 free
 
 ! regression coefficients for METEOSAT-5 ... METEOSAT-7    (ISATID= 5 ... 7)
-  DATA (((emcir(icoef,ichan,msat),icoef=1,5),ichan=1,19),msat=18,20) / &
+  DATA (((emcir(icoef,ichan,msat),icoef=1,5),ichan=1,19),msat=18,29) / &
+          0.980043_JPRB, 0.0163449_JPRB, 0.0233173_JPRB,4.0_JPRB,8.0_JPRB, &! Met 1/1 
+          0.990702_JPRB, 0.0099488_JPRB, 0.0216272_JPRB,4.0_JPRB,8.0_JPRB, &! Met 1/2 
+          85*0._JPRB                                 , &!  no chan 3-19
+          0.980015_JPRB, 0.0163473_JPRB, 0.0233242_JPRB,4.0_JPRB,8.0_JPRB, &! Met 2/1 
+          0.990899_JPRB, 0.0096403_JPRB, 0.0212501_JPRB,4.0_JPRB,8.0_JPRB, &! Met 2/2 
+          85*0._JPRB                                 , &!  no chan 3-19
+          0.979783_JPRB, 0.0165047_JPRB, 0.0233810_JPRB,4.0_JPRB,8.0_JPRB, &! Met 3/1 
+          0.990644_JPRB, 0.0099953_JPRB, 0.0215643_JPRB,4.0_JPRB,8.0_JPRB, &! Met 3/2 
+          85*0._JPRB                                 , &!  no chan 3-19
+          0.979740_JPRB, 0.0165236_JPRB, 0.0233927_JPRB,4.0_JPRB,8.0_JPRB, &! Met 4/1 
+          0.991055_JPRB, 0.0093984_JPRB, 0.0209506_JPRB,4.0_JPRB,8.0_JPRB, &! Met 4/2 
+          85*0._JPRB                                 , &!  no chan 3-19
           0.980453_JPRB, 0.0160773_JPRB, 0.0232080_JPRB,4.0_JPRB,8.0_JPRB, &! Met 5/1
           0.990870_JPRB, 0.0096271_JPRB, 0.0210620_JPRB,4.0_JPRB,8.0_JPRB, &! Met 5/2
           85*0._JPRB                                 , &!  no chan 3-19
@@ -353,8 +369,32 @@ REAL_B :: XZA,A0,A1,A2,XZN1,XZN2   ! regression coefficients from emcir
           85*0._JPRB                                 , &!  no chan 3-19
           0.980212_JPRB, 0.0162196_JPRB, 0.0232632_JPRB,4.0_JPRB,8.0_JPRB, &! Met 7/1
           0.990195_JPRB, 0.0105971_JPRB, 0.0220189_JPRB,4.0_JPRB,8.0_JPRB, &! Met 7/2
-          85*0._JPRB                            /  !  no chan 3-19
-
+          85*0._JPRB                                 , &!  no chan 3-19
+          0.976385_JPRB, 0.0182797_JPRB, 0.0239641_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-8/1
+          0.979352_JPRB, 0.0167031_JPRB, 0.0234675_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-8/2
+          0.991660_JPRB, 0.0079420_JPRB, 0.0187294_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-8/3
+          0.988525_JPRB, 0.0131912_JPRB, 0.0251484_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-8/4
+          75*0._JPRB                                 , &!  no chan 5-19
+          0.976441_JPRB, 0.0182516_JPRB, 0.0239539_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-9/1
+          0.979389_JPRB, 0.0166823_JPRB, 0.0234599_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-9/2
+          0.991699_JPRB, 0.0079094_JPRB, 0.0187148_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-9/3
+          0.988288_JPRB, 0.0135213_JPRB, 0.0254285_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-9/4
+          75*0._JPRB                                 , &!  no chan 5-19
+          0.976470_JPRB, 0.0182399_JPRB, 0.0239475_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-10/1
+          0.979262_JPRB, 0.0167586_JPRB, 0.0234849_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-10/2
+          0.991690_JPRB, 0.0079016_JPRB, 0.0186587_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-10/3
+          0.987880_JPRB, 0.0140563_JPRB, 0.0257896_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-10/4
+          75*0._JPRB                                 , &!  no chan 5-19
+          0.976401_JPRB, 0.0182767_JPRB, 0.0239562_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-11/1
+          0.979356_JPRB, 0.0167036_JPRB, 0.0234635_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-11/2
+          0.991646_JPRB, 0.0079628_JPRB, 0.0187698_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-11/3
+          0.988161_JPRB, 0.0136905_JPRB, 0.0255532_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-11/4
+          75*0._JPRB                                 , &!  no chan 5-19
+          0.976379_JPRB, 0.0182880_JPRB, 0.0239599_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/1
+          0.979356_JPRB, 0.0167036_JPRB, 0.0234636_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/2
+          0.991739_JPRB, 0.0078894_JPRB, 0.0187243_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/3
+          0.988158_JPRB, 0.0136945_JPRB, 0.0255578_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/4
+          75*0._JPRB                                 /  !  no chan 5-19
 
 !-----------------------------------------------------------------------
 !     0.1 Pre-compute surface wind speed , set default emissivity
@@ -372,7 +412,7 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
 
 ! check satid and sensor, set number of channels and index indsat for array ipos_sat
   IF (isensor == MSENSOR_HIRS) THEN
-      IF (ISATID < 5 .or. ISATID > 16 ) CALL ABOR1('emis_ir: HIRS only defined for NOAA-5 .. 16')
+      IF (ISATID < 5 .or. ISATID > 17 ) CALL ABOR1('emis_ir: HIRS only defined for NOAA-5 .. 17')
       indsat=1 
       nchan=19
   ELSEIF (isensor == MSENSOR_VTPR1 .or. isensor == MSENSOR_VTPR2) THEN
@@ -380,9 +420,14 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
       indsat=1 
       nchan=8
   ELSEIF (isensor == MSENSOR_METEOSAT) THEN
-      IF (ISATID > 7) CALL ABOR1('emis_ir: regression inly defined up to MET-7')
+      IF (ISATID > 7) CALL ABOR1('emis_ir: regression only defined up to MET-7')
       indsat=2 
       nchan=2
+  ELSEIF (isensor == MSENSOR_GOESIMG) THEN
+      IF (ISATID < 8 .or. ISATID > 12) &
+          CALL ABOR1('emis_ir: regression only defined for GOES-8...12')
+      indsat=2 
+      nchan=4
   ELSE
       CALL ABOR1('NO SENSOR TYPE FOR IR EMISSIVITY')
   ENDIF

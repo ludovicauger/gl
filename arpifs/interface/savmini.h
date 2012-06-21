@@ -1,4 +1,4 @@
-SUBROUTINE SAVMINI (PVAZX, CDFILE)
+SUBROUTINE SAVMINI(PVAZX,CDFILE)
 
 !***  *SAVMINI* save minimisation algorithm information.
 
@@ -46,6 +46,7 @@ SUBROUTINE SAVMINI (PVAZX, CDFILE)
 !        Modified : 99-08-02 M.Fisher    Move M1QN3 stuff to SAVHESS
 !        Modified : 00-08-09 Y.Tremolet  Cleaning
 !        Modified : 2001-02-12 M. Fisher Optional argument CDFILE
+!        Modified : 02-08-06 Y.Tremolet  Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -53,16 +54,17 @@ SUBROUTINE SAVMINI (PVAZX, CDFILE)
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ
 USE YOMVAR   , ONLY : NUPTRA   ,LTRREF
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMMP    , ONLY : MYPROC
-USE YOMMSC   , ONLY : NREALEN
-USE YOM_DISTRIBUTED_VECTORS
+USE YOMMSC   , ONLY : NREALEN, NINTLEN
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 
-TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: PVAZX
+TYPE(control_vector), INTENT(IN) :: PVAZX
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILE
 
 END SUBROUTINE SAVMINI

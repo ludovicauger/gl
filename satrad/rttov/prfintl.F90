@@ -11,7 +11,7 @@ SUBROUTINE PRFINTL &
   xxm_d, xxw_d, xxo_d, xxc_d,                          &
   debyeprof_d, debyesv_d,nlevsf_d,fracps,xpath,surfw,surfw_d,nlevcd_d,fracpc,&
   ts,ts_d,temp,temp_d,wmix,wmix_d,ozon,ozon_d,cldw, &
-  emis,ta,wmixs,surfp,cldp,cldf)
+  emis,ta,wmixs,surfp,cldp,cldf,plandfastem)
 
 #include "tsmbkind.h" 
   !
@@ -67,11 +67,6 @@ SUBROUTINE PRFINTL &
   ! Imported Array Variables with intent (in):
   plandfastem_d => plandfastem   ! GRODY microwave surface emissivity coefficients
 
-  USE GRODYTL , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem   ! GRODY microwave surface emissivity coefficients
-
-
   IMPLICIT NONE
 
   ! Subroutine arguments
@@ -122,6 +117,7 @@ SUBROUTINE PRFINTL &
   REAL_B, INTENT(in) :: xxw_d(njplev,knpf,njpcofw) ! ...... for water vapour
   REAL_B, INTENT(in) :: xxo_d(njplev,knpf,njpcofo) ! ...... for ozone 
   REAL_B, INTENT(in) :: xxc_d(njplev,knpf,1)       ! ...... for cloud liquid water
+  REAL_B, INTENT(out) :: plandfastem(6,jppf)
 
   REAL_B, INTENT(inout) :: debyeprof_d(5,njplev,knpf) ! Functions of debye terms of 
                                                  !   profile for cloud calc

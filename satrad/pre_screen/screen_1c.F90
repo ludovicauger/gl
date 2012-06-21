@@ -65,23 +65,31 @@ PROGRAM BUFR_SCREEN
       
       INTEGER_M :: KTDLST(JELEM),KTDEXP(JELEM),KRQ(KELEM)
       INTEGER_M :: KDATA(KDLEN),KBOXR(JELEM*4)
-      INTEGER_M :: IPOS(20),XZEN,XALT,ICHAN
+      INTEGER_M :: IPOS(20),XZEN,XALT,ICHAN,EX_SATS(10)
       
       
       INTEGER_M :: HIRS,HIRS_LINE_THIN,HIRS_FOV_THIN,HIRS_DTLIM,&
+                   HIRS_LINE_THIN_U,HIRS_FOV_THIN_U,&
                    MSU,MSU_LINE_THIN,MSU_FOV_THIN,MSU_DTLIM,&
                    SSU,SSU_LINE_THIN,SSU_FOV_THIN,SSU_DTLIM,&
                    AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM,&
-                   AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+                   AMSUA_LINE_THIN_U,AMSUA_FOV_THIN_U,&
+                   AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM,&
+                   VTPR1,VTPR1_LINE_THIN,VTPR1_FOV_THIN,VTPR1_DTLIM,&
+                   VTPR2,VTPR2_LINE_THIN,VTPR2_FOV_THIN,VTPR2_DTLIM,&
+                   AIRS,AIRS_LINE_THIN,AIRS_FOV_THIN,AIRS_DTLIM,&
+                   AIRS_LINE_THIN_U,AIRS_FOV_THIN_U,IDAIRS
+
      
-      INTEGER_M :: IUNIT, OUNIT, NVIND, N, IRET, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
-      INTEGER_M :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX
+      INTEGER_M :: IUNIT, OUNIT, NVIND, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
+      INTEGER_M :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX ,EXT
       
       
       REAL_B :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
 
 !
 	INTEGER_M :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT
+	INTEGER_M :: NO_SATS,EX_THIN_HIRS,EX_THIN_AMSUA
 	REAL_B    :: LAST_XLON
 !
       CHARACTER*64 CNAMES(KELEM),CBOXN(JELEM*4)
@@ -96,6 +104,9 @@ PROGRAM BUFR_SCREEN
       READ(5,*)SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
       READ(5,*)AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM
       READ(5,*)AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+      READ(5,*)VTPR1,VTPR1_LINE_THIN,VTPR1_FOV_THIN,VTPR1_DTLIM
+      READ(5,*)VTPR2,VTPR2_LINE_THIN,VTPR2_FOV_THIN,VTPR2_DTLIM
+      READ(5,*)AIRS,AIRS_LINE_THIN,AIRS_FOV_THIN,AIRS_DTLIM
       
       print*,&
      'Pre-screening parameters: (on/off, ln_thin, fov_thin, delta_T)'
@@ -104,6 +115,17 @@ PROGRAM BUFR_SCREEN
       print*,'SSU   ',SSU , SSU_LINE_THIN, SSU_FOV_THIN, SSU_DTLIM
       print*,'AMSUA ',AMSUA,AMSUA_LINE_THIN,AMSUA_FOV_THIN,AMSUA_DTLIM
       print*,'AMSUB ',AMSUB,AMSUB_LINE_THIN,AMSUB_FOV_THIN,AMSUB_DTLIM
+      print*,'VTPR1 ',VTPR1,VTPR1_LINE_THIN,VTPR1_FOV_THIN,VTPR1_DTLIM
+      print*,'VTPR2 ',VTPR2,VTPR2_LINE_THIN,VTPR2_FOV_THIN,VTPR2_DTLIM
+      print*,'AIRS  ',AIRS,AIRS_LINE_THIN,AIRS_FOV_THIN,AIRS_DTLIM
+
+      READ(5,*)NO_SATS,EX_THIN_AMSUA,EX_THIN_HIRS,(EX_SATS(I),I=1,NO_SATS)
+!
+      IF (NO_SATS > 0 )THEN
+        PRINT * , ' increased thinning in amsua ',EX_THIN_AMSUA
+        PRINT * , ' increased thinning in hirs ',EX_THIN_HIRS
+        PRINT * , ' number of passive sats ',NO_SATS,' satid ',(EX_SATS(I),I=1,NO_SATS)
+      ENDIF
       IUNIT=1
       OUNIT=2
 
@@ -118,6 +140,7 @@ PROGRAM BUFR_SCREEN
 
 !* OPEN FILE CONTAINING ORIGINAL BUFR DATA.
       IRET=0 
+      IRETO=0 
       CALL PBOPEN(OUNIT,'bufr.psc','w',IRET)
       CALL PBOPEN(IUNIT,'bufr.full','r',IRET)
 
@@ -174,6 +197,55 @@ PROGRAM BUFR_SCREEN
      DO IK=1,KSUP(6)
       ict=ict+1
 
+     IDAIRS=999 
+     IF (VALUES((IK-1)*KEL+1).LT.XMISS) IDAIRS=NINT( VALUES((IK-1)*KEL+1) )
+
+     IF(IDAIRS.EQ.784) THEN !AIRS DATA
+!     print*,'** IN AIRS LOOP **'
+      IF (VALUES((IK-1)*KEL+1).LT.XMISS) THEN
+      ISAT=NINT( VALUES((IK-1)*KEL+1) )
+      ELSE
+      ISAT=999
+      ENDIF
+      IF (VALUES((IK-1)*KEL+8).LT.XMISS) THEN
+      ISSI=NINT( VALUES((IK-1)*KEL+8) )
+      ELSE
+      ISSI=999
+      ENDIF
+      IF (VALUES((IK-1)*KEL+30).LT.XMISS) THEN
+      IHOUR=NINT( VALUES((IK-1)*KEL+30) )
+      ELSE
+      IHOUR=999
+      ENDIF
+      IF (VALUES((IK-1)*KEL+33).LT.XMISS) THEN
+      XLAT= VALUES((IK-1)*KEL+33)
+      ELSE
+      XLAT=999.
+      ENDIF
+      IF (VALUES((IK-1)*KEL+34).LT.XMISS) THEN
+      XLON= VALUES((IK-1)*KEL+34)
+      ELSE
+      XLON=999.
+      ENDIF
+      IF (VALUES((IK-1)*KEL+35).LT.XMISS) THEN
+      XZEN= VALUES((IK-1)*KEL+35)
+      ELSE
+      XZEN=999.
+      ENDIF
+      IF (VALUES((IK-1)*KEL+37).LT.XMISS) THEN
+      IFOV= NINT( VALUES((IK-1)*KEL+37) )
+      ELSE
+      IFOV=999
+      ENDIF
+      IF (VALUES((IK-1)*KEL+3).LT.XMISS) THEN
+      LINE= NINT( VALUES((IK-1)*KEL+3) )
+      ELSE
+      LINE=999
+      ENDIF
+
+     ELSE  !Atovs
+
+!     print*,'** IN ATOV LOOP **'
       ISAT=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+7)) )
       ISAT=NINT( max(   0._JPRB,VALUES((IK-1)*KEL+7)) )
       ISSI=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+8)) )
@@ -190,13 +262,15 @@ PROGRAM BUFR_SCREEN
       XALT= VALUES((IK-1)*KEL+24)
       LINE=NINT( min(100001._JPRB,VALUES((IK-1)*KEL+11)) )
       LINE=NINT( max(    -1._JPRB,VALUES((IK-1)*KEL+11)) )
+
+     ENDIF
       
       IF(XLAT.GT. 90. .OR. XLAT.LT. -90. .OR.&
          XLON.GT.180. .OR. XLON.LT.-180. .OR.&
          IFOV.GT. 90  .OR. IFOV.LT. -90  .OR.&
          XZEN.GT. 90  .OR. XZEN.LT. -90  .OR.&
          LINE.GT.100000 .OR. LINE.LT.0) THEN
-         PRINT*,'REJECTING:',XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
+         PRINT*,'REJECTING:',ISAT,XLAT,XLON,ISSI,IFOV,LINE,ISAT,XZEN
          ISSI=999
       ENDIF
 
@@ -211,8 +285,20 @@ PROGRAM BUFR_SCREEN
          IFOV=NINT( VALUES((IK-1)*KEL+12) )
          LINE=NINT( VALUES((IK-1)*KEL+11) )
 
-          IF(MOD(LINE,HIRS_LINE_THIN).EQ.0 .AND.&
-             MOD(IFOV,HIRS_FOV_THIN ).EQ.0) IOK=0
+! extra thinning for no active sats
+
+         EXT =1
+
+          DO I = 1,NO_SATS
+           IF(EX_SATS(I) == ISAT ) EXT =EX_THIN_HIRS
+!          IF(EX_SATS(I) == ISAT )print * , 'increase thinning hirs ',ISAT,EX_THIN_HIRS
+          ENDDO
+        
+         HIRS_LINE_THIN_U = HIRS_LINE_THIN * EXT
+         HIRS_FOV_THIN_U = HIRS_FOV_THIN * EXT
+
+          IF(MOD(LINE,HIRS_LINE_THIN_U).EQ.0 .AND.&
+             MOD(IFOV,HIRS_FOV_THIN_U ).EQ.0) IOK=0
 
 !        DELETE CALIBRATION LINES 
 
@@ -286,9 +372,24 @@ PROGRAM BUFR_SCREEN
          IFOV=NINT( VALUES((IK-1)*KEL+12) )
          LINE=NINT( VALUES((IK-1)*KEL+11) ) 
 	 
-         IF(MOD(LINE,AMSUA_LINE_THIN).EQ.0.AND.&
-            MOD(IFOV,AMSUA_FOV_THIN ).EQ.0)THEN
-         IOK=0
+
+! extra thinning for no active sats
+
+         EXT =1
+
+          DO I = 1,NO_SATS
+           IF(EX_SATS(I) == ISAT ) EXT = EX_THIN_AMSUA
+!          IF(EX_SATS(I) == ISAT )print * ,' increasing noaa  amsu' ,I ,EX_SATS(I),ISAT
+          ENDDO
+        
+          AMSUA_LINE_THIN_U = AMSUA_LINE_THIN * EXT
+
+          AMSUA_FOV_THIN_U = AMSUA_FOV_THIN * EXT
+
+        IF(MOD(LINE,AMSUA_LINE_THIN_U).EQ.0 .AND.&
+             MOD(IFOV,AMSUA_FOV_THIN_U ).EQ.0) THEN 
+          IOK=0
+
 
           DO I=1,15
              IX=(IK-1)*KEL+43 +(I-1)*6
@@ -298,38 +399,38 @@ PROGRAM BUFR_SCREEN
               IF(VALUES(IX) .GT.350. ) IOK=1
               IF(VALUES(IX) .LT. 85. ) IOK=1 
              ENDIF
-             IF(VALUES(IX) .GE. XMISS .AND.   I ==  1)IOK=1
-             IF(VALUES(IX) .GE. XMISS .AND.   I ==  2)IOK=1
-             IF(VALUES(IX) .GE. XMISS .AND.   I ==  3)IOK=1
-             IF(VALUES(IX) .GE. XMISS .AND.   I == 15)IOK=1
+              IF(VALUES(IX) .GE. XMISS .AND.   I ==  1)IOK=1
+              IF(VALUES(IX) .GE. XMISS .AND.   I ==  2)IOK=1
+              IF(VALUES(IX) .GE. XMISS .AND.   I ==  3)IOK=1
+              IF(VALUES(IX) .GE. XMISS .AND.   I == 15)IOK=1
           ENDDO
           ! IF(IOK == 1)print * ,'amsua rej ',isat
 	  
 !* get ascending/decending mode
-	  XLAT   = VALUES((IK-1)*KEL+22)
-	  XLON   = VALUES((IK-1)*KEL+23)
-	  IORBIT = 0
+	        XLAT   = VALUES((IK-1)*KEL+22)
+	        XLON   = VALUES((IK-1)*KEL+23)
+	        IORBIT = 0
 
 !* avoid -180.0/+180.0 longitude problem	  
-	  IF (XLON < -170.0 .AND. LAST_XLON >  170.0) LAST_XLON = LAST_XLON - 360.0
-	  IF (XLON >  170.0 .AND. LAST_XLON < -170.0) LAST_XLON = 360.0 - LAST_XLON
+	        IF (XLON < -170.0 .AND. LAST_XLON >  170.0) LAST_XLON = LAST_XLON - 360.0
+	        IF (XLON >  170.0 .AND. LAST_XLON < -170.0) LAST_XLON = 360.0 - LAST_XLON
 	       	    
-	  IF (LINE == LAST_SCAN) THEN	  
-	      IF(XLON >  LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 1
-	      IF(XLON <= LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 2
-	      IF(XLON >  LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 2
-	      IF(XLON <= LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 1
-	  ELSE
-	      IORBIT = LAST_IORB
-	  END IF
+	        IF (LINE == LAST_SCAN) THEN	  
+	        IF(XLON >  LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 1
+	        IF(XLON <= LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 2
+	        IF(XLON >  LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 2
+	        IF(XLON <= LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 1
+	       ELSE
+	        IORBIT = LAST_IORB
+	       END IF
 	       
-	  LAST_SCAN = LINE
-	  LAST_XLON = XLON
-          LAST_IORB = IORBIT
-          LAST_IFOV = IFOV
+	        LAST_SCAN = LINE
+	        LAST_XLON = XLON
+             LAST_IORB = IORBIT
+             LAST_IFOV = IFOV
 	  
 !* put output mode on bearing azimuth angle	  
-	  VALUES((IK-1)*KEL+26) = IORBIT
+	         VALUES((IK-1)*KEL+26) = IORBIT
         ENDIF
 
         
@@ -338,6 +439,7 @@ PROGRAM BUFR_SCREEN
          IOK=1
          IFOV=NINT( VALUES((IK-1)*KEL+12) )
          LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+
          IF(MOD(LINE,AMSUB_LINE_THIN).EQ.0.AND.&
          MOD(IFOV,AMSUB_FOV_THIN).EQ.0)THEN
          IOK=0
@@ -355,6 +457,67 @@ PROGRAM BUFR_SCREEN
           ENDDO
 
           ! IF(IOK == 1)print * ,'amsub rej ',isat
+         ENDIF
+
+        
+      ELSE IF (VTPR1.EQ.1.AND.ISSI.EQ.7)THEN !VTPR1  DATA
+         
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+         IF(MOD(LINE,VTPR1_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,VTPR1_FOV_THIN).EQ.0)THEN
+         IOK=0
+
+          DO I=1,7
+              IX=(IK-1)*KEL+43 +(I-1)*6
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad vtpr1 rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT. 85. ) print * ,' bad vtpr1 rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+              IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
+             ENDIF
+          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
+          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          ENDDO
+
+          ! IF(IOK == 1)print * ,'vtpr1 rej ',isat
+         ENDIF
+
+      ELSE IF (VTPR2.EQ.1.AND.ISSI.EQ.8)THEN !VTPR2  DATA
+         
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+12) )
+         LINE=NINT( VALUES((IK-1)*KEL+11) ) 
+         IF(MOD(LINE,VTPR2_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,VTPR2_FOV_THIN).EQ.0)THEN
+         IOK=0
+
+          DO I=8,14
+              IX=(IK-1)*KEL+43 +(I-1)*6
+            IF(VALUES(IX) .LT.XMISS)THEN
+              IF(VALUES(IX) .GT.350. ) print * ,' bad vtpr2 rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .LT. 85. ) print * ,' bad vtpr2 rad sensor chan ',ISSI,I,VALUES(IX) 
+              IF(VALUES(IX) .GT.350. ) VALUES(IX)=RVIND
+              IF(VALUES(IX) .LT. 85. ) VALUES(IX)=RVIND
+             ENDIF
+          IF(VALUES(IX) == RVIND .AND.   I == 1)IOK=1
+          IF(VALUES(IX) == RVIND .AND.   I == 2)IOK=1
+          ENDDO
+
+          ! IF(IOK == 1)print * ,'vtpr2 rej ',isat
+         ENDIF
+
+      ELSE IF (AIRS.EQ.1.AND.ISSI.EQ.10)THEN !AIRS DATA
+         IOK=1
+         IFOV=NINT( VALUES((IK-1)*KEL+37) )
+         LINE=NINT( VALUES((IK-1)*KEL+3) )
+!        print*,'*** found AIRS data ***',IFOV,LINE
+
+         IF(MOD(LINE,AIRS_LINE_THIN).EQ.0.AND.&
+         MOD(IFOV,AIRS_FOV_THIN).EQ.0)THEN
+         print*,'*** passed AIRS data for spot ***',IFOV,LINE
+         IOK=0
          ENDIF
 
       ENDIF      
@@ -375,17 +538,26 @@ PROGRAM BUFR_SCREEN
       KDATA(1)=0
       KDATA(2)=0
       KDATA(3)=0
-      IWLEN=4
+      IWLEN=0
+      DO I=1,KTDEXL
+       IF(KTDEXP(I).EQ.031001 .OR. KTDEXP(I).EQ.031002) THEN
+       IWLEN=IWLEN+1
+       KDATA(IWLEN)=NINT(XVALUES(I))
+       ENDIF
+      ENDDO
+
+      IF(IWLEN.EQ.0) IWLEN=3
 
 !     print*,'output pack contains:',NPASS,' subs: len=',KEL
 !     print*,' '
 !     print*,' count ',ict
 
       IF(NPASS.GT.0) THEN
+      IRETO=IRETO+1
       CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
-                  KTDLEN,KTDLST,KDLEN,KDATA,KEL,&
+                  KTDLEN,KTDLST,IWLEN,KDATA,KEL,&
                   KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR) 
-      CALL PBWRITE(OUNIT,KBUFR,KBUFL*IWLEN,KRET)
+      CALL PBWRITE(OUNIT,KBUFR,KBUFL*4,KRET)
       ENDIF
 !
 
@@ -394,6 +566,7 @@ PROGRAM BUFR_SCREEN
 !     -----------------------------------------------------------------
 !
  400     print*,'Number of messages    ',n,' IRET=',IRET
+         print*,'Number of messages out',ireto            
          print*,' end of pre screening'
 
       CALL PBCLOSE(IUNIT,IRET)

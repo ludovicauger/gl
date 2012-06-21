@@ -1,12 +1,12 @@
 SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,&
- &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KBOX,KW,LD3D,KFPCOD,KDER)
+ &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KBOX,KW)
 
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : TFP_PJET
-USE YOMFPC   , ONLY : NFPINDYN
+USE YOMFPC   , ONLY : NFPINDYN ,NFPDOM
 USE YOMSC2   , ONLY : NFPWIDE
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
 #ifdef DOC
 
@@ -41,9 +41,6 @@ USE YOMSC2   , ONLY : NFPWIDE
 !         KW       : Kind of computation :
 !                    KW=3 : 12 points interpolations
 !                    KW=1 : 4 points or nearest point interpolation
-!         LD3D     : .TRUE. if the field is 3D ; else 2D
-!         KFPCOD   : Internal code number of fields
-!         KDER     : Number of "boxes" for each field
 !        OUTPUT:
 !         PROW     : interpolated fields.
 
@@ -81,6 +78,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
 !    R. El Khatib : 00-08-18 derived types
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     -----------------------------------------------------------------------
 #endif
 
@@ -90,26 +88,25 @@ IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
 INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
-INTEGER_M, INTENT(IN) :: KBOX(KFPROMA), KDER(KFIELDS)
+INTEGER_M, INTENT(IN) :: KBOX(KFPROMA)
 INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
-LOGICAL, INTENT(IN) :: LD3D(KFIELDS)
-INTEGER_M, INTENT(IN) :: KFPCOD(KFLDROW)
 
 REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 
-!     LLMISS : .TRUE. for "missing point" esoteric option
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
 !              nearest point
 !     LLMASK : logical mask : .TRUE. => no interpolation
+!     IDER   : Number of "boxes" for each field
+!     IDMP   : subdomain number for each field in input buffer (if relevent)
 
-LOGICAL LLMISS(KFIELDS), LLMONO(KFIELDS)
-LOGICAL LLMNMX(KFIELDS), LLMASK(KFIELDS)
+LOGICAL LLMONO(KFIELDS), LLMNMX(KFIELDS), LLMASK(KFIELDS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JFLD
-
+INTEGER_M :: JFLD, IJ, IPTR, INC, JL, JD, IDOM, IPTRBUF
+INTEGER_M :: IDER(KFIELDS)
+INTEGER_M :: IDMP(KFLDBUF)
 
 !     ------------------------------------------------------------------
 
@@ -119,19 +116,33 @@ INTEGER_M :: JFLD
 !     Monotonic fields : 
 LLMONO(:)=.FALSE.
 
-!     Search for fields with missing points : 
-LLMISS(:)=.FALSE.
-DO JFLD=1,KFIELDS
-  IF (.NOT.LD3D(JFLD)) THEN
-    IF (KFPCOD(JFLD) == TFP_PJET%ICOD) THEN
-!           Special case for ICAO jet :
-      LLMISS(JFLD)=.TRUE.
+!     Search for fields with missing points / "derivatives"
+IDMP(:)=0
+IPTR=1
+IPTRBUF=1
+DO JFLD=1,NFPOSDYN
+  IJ=NFPTRDYN(JFLD)
+  INC=QFPTYPE%ILEV(IJ)
+  DO JL=1,INC
+    IDER(IPTR+JL-1)=QFPTYPE%ISPD(JL,IJ)
+  ENDDO
+  DO JL=1,INC
+    IDOM=QFPTYPE%ISPD(JL,IJ)
+    IF (IDOM > 1) THEN
+      DO JD=1, IDOM
+        IDMP(IPTRBUF+JD-1)=QFPTYPE%IDMP(JD,JL,IJ)
+      ENDDO
     ENDIF
-  ENDIF
+    IPTRBUF=IPTRBUF+IDOM
+  ENDDO
+  IPTR=IPTR+INC
 ENDDO
+if (IPTR-1 /= KFIELDS) call abor1('fpintdyn error IPTR')
+if (IPTRBUF-1 /= KFLDBUF) call abor1('fpintdyn error IPTRBUF')
 
 !     Any replacement by search of nearest point ?
 LLMNMX(:)=(NFPINDYN == 0)
+
 
 !*       2. INTERPOLATIONS
 !           --------------
@@ -140,11 +151,11 @@ LLMNMX(:)=(NFPINDYN == 0)
 LLMASK(:)=.FALSE.
 IF (KW == 3) THEN
   CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,KDER,LLMISS,LLMNMX,LLMONO,KBOX,KL0,PW,LLMASK,&
+   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,KBOX,KL0,PW,LLMASK,&
    &PBUF,PROW)
 ELSEIF(KW == 1) THEN
   CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,KDER,LLMISS,LLMNMX,KBOX,KL0,PW,LLMASK,PBUF,&
+   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,KBOX,KL0,PW,LLMASK,PBUF,&
    &PROW)
 ELSE
   CALL ABOR1('FPINTDYN : INTERNAL ERROR ON KW')

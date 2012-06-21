@@ -103,6 +103,7 @@ IF (NTRSLTYPE == 1) THEN
 
 ELSEIF (NTRSLTYPE == 2) THEN
 
+  CALL GSTATS(15,0)
   IBLK=(KSTGLO-1)/NPROMA+1
   CALL GET_TRAJ_SLAG(PB1(1,MSLB1U95+1) , PB1(1,MSLB1V95+1) ,&
                    & PB1(1,MSLB1T95+1) , PB1(1,MSLB1Q95+1) ,&
@@ -115,6 +116,7 @@ ELSEIF (NTRSLTYPE == 2) THEN
                    & PB2(1,MSLB2VRL5)  , PB2(1,MSLB2WRL5)  ,&
                    & PB1(1,MSLB1SP95)  , &
                    & NSTEP,IBLK,IST,IEND)
+  CALL GSTATS(15,1)
 
 ! Copy SP95 to C05 (multiple copies):
   DO JLEV=1,NFLEVG

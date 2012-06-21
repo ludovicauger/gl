@@ -6,8 +6,8 @@ SUBROUTINE MPOBSEQ(&
   &PSLTS    ,PSLWS    ,PSLSN    ,PSLZ0    ,PSLWL ,&
   &PSLCORI  ,PSLALBE  ,PSLEMIS  ,PSLLSMA  ,&
   &PSLVEGE  ,&
-  &PSLCI    ,PSLCVH   ,PSLCVL   ,PSLTVH   ,PSLTVL  ,&
-  &PSLPRWA  ,PSLPRSN  ,PSLARG   ,PSLSAB,&
+  &PSLCI    ,PSLCVH   ,PSLCVL   ,PSLTVH   ,PSLTVL,&
+  &PSLPRWA  ,PSLPRSN  ,PSLARG   ,PSLSAB   ,&
   &PSLHV    ,PSLZ0H   ,PSLOROG  ,PSLDL    ,PSLDM ,&
   &PSLXTS   ,PSLXWS   ,PSLXWP   ,PSLXSN   ,PSLXTP,&
   &PSLESN   ,PSLET2   ,PSLEH2   ,PSLEV1   ,PSLSST )
@@ -48,6 +48,8 @@ SUBROUTINE MPOBSEQ(&
 !     99-09-01 P.Viterbo   : Surface tiles
 !     00-09-01 D.Dent      : MPE to MPL conversion
 !     02-05-22 F.Taillefer : Add SST array (possible land/sea obs)
+!     02-08-01 D. Salmond  : LIMP_NOOLAP Option for non-overlapping
+!                            message passing and buffer packing
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,11 +65,11 @@ USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMGLOBS , ONLY : MAXSENDOBS,MAXRECVOBS,NOBSSEND ,NSTASEND ,&
                      &NTYPSEND ,NOBSRECV ,NSTARECV ,NLOCRECV
 USE YOMECTAB , ONLY : NTSLOTNO
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC    ,NCOMBFLEN
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NCOMBFLEN,LIMP_NOOLAP
 USE YOMMPI   , ONLY : MREALT
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMTAG   , ONLY : MTAGOBSEQ
-USE QARBUR   , ONLY : EMMH     ,EMMZ     ,EMMST     ,&
+USE QARBUR   , ONLY : EMMH     ,EMMZ     ,EMMST    ,&
                      &EMMSN    ,EMMT2    ,EMMH2    ,EMMV1
 USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,&
                      &GOMCLW   ,GOMCIW   ,GOMCC    ,&
@@ -105,8 +107,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M :: KPROMB
-INTEGER_M :: KPROMBMP
+INTEGER_M :: KPROMB,KPROMBMP
 
 INTEGER_M, INTENT(IN) :: KOBTYP  (KPROMBMP)
 INTEGER_M, INTENT(IN) :: KOBNUM  (KPROMBMP)
@@ -164,18 +165,19 @@ REAL_B,ALLOCATABLE :: ZBUFS(:) ! Send buffer
 REAL_B,ALLOCATABLE :: ZBUFR(:) ! Receive buffer
 REAL_B ZSIGN(1)
 
-INTEGER_M :: IBP, IBUFLENR, IBUFLENS, IERR, ILREC,&
+INTEGER_M :: IBP, IBUFLENR, IBUFLENS, &
             &INUM, INUMA, IOBS, IOBSL, IOCC, IOCIW, IOCLW, &
             &IOFF, IOFFR, IOFFS, IOFFTS, ION, IOO3, IOQ, &
-            &IOT, IOU, IOV, IRECV, IRECVID, ISCC, ISCIW, &
+            &IOT, IOU, IOV, IRECV, ISCC, ISCIW, &
             &ISCLW, ISEND, ISN, ISO3, ISQ, IST, ISU, ISV, &
             &ITAG, ITS, ITYP, J, JLEV, JOBS, JROC, IOBSSEND, &
             &IOBSRECV, ITAGSIGN, IBUFLENP, ISS, IMAXSLEN, &
-            &ISTS, ITAGR, ILRECV, IRECVR, IEND
+            &ISTS, ILRECV(NPROC), IEND,ISTR
              
 INTEGER_M, DIMENSION(NPROC) :: ISTARTS,IENDS
 INTEGER_M, DIMENSION(NPROC) :: ISTARTR,IENDR
 
+INTEGER_M :: ISENDREQ(NPROC-1)
 LOGICAL LLWAIT, LLEXIST, LLALLRECV
 
 LOGICAL  LLRECV(NPROC),LLSEND(NPROC)
@@ -184,46 +186,48 @@ LOGICAL  LLRECV(NPROC),LLSEND(NPROC)
 !*       1.  SETUPS.
 !            ------
 
-ISTARTS(:)=0
-ISTARTR(:)=0
-IENDS(:)=0
-IENDR(:)=0
+IF(.NOT.LIMP_NOOLAP)THEN
+  ISTARTS(:)=0
+  ISTARTR(:)=0
+  IENDS(:)=0
+  IENDR(:)=0
+ENDIF
 
 IOU  =0
 IOV  =IOU
-IF(LGOMU)   IOV  =IOU+1
+IF(LGOMU)   IOV  =IOU+NFLEVG
 IOT  =IOV
-IF(LGOMV)   IOT  =IOV+1
+IF(LGOMV)   IOT  =IOV+NFLEVG
 IOQ  =IOT
-IF(LGOMT)   IOQ  =IOT+1
+IF(LGOMT)   IOQ  =IOT+NFLEVG
 IOO3 =IOQ
-IF(LGOMQ)   IOO3 =IOQ+1
+IF(LGOMQ)   IOO3 =IOQ+NFLEVG
 IOCLW=IOO3
-IF(LGOMO3)  IOCLW=IOO3+1
+IF(LGOMO3)  IOCLW=IOO3+NFLEVG
 IOCIW=IOCLW
-IF(LGOMCLW) IOCIW=IOCLW+1
+IF(LGOMCLW) IOCIW=IOCLW+NFLEVG
 IOCC =IOCIW
-IF(LGOMCIW) IOCC =IOCIW+1
+IF(LGOMCIW) IOCC =IOCIW+NFLEVG
 ION  =IOCC
-IF(LGOMCC)  ION  =IOCC+1
+IF(LGOMCC)  ION  =IOCC+NFLEVG
 
 ISU  =0
 ISV  =ISU
-IF(LGSMU)   ISV  =ISU+1
+IF(LGSMU)   ISV  =ISU+NFLEVG
 IST  =ISV
-IF(LGSMV)   IST  =ISV+1
+IF(LGSMV)   IST  =ISV+NFLEVG
 ISQ  =IST
-IF(LGSMT)   ISQ  =IST+1
+IF(LGSMT)   ISQ  =IST+NFLEVG
 ISO3 =ISQ
-IF(LGSMQ)   ISO3 =ISQ+1
+IF(LGSMQ)   ISO3 =ISQ+NFLEVG
 ISCLW=ISO3
-IF(LGSMO3)  ISCLW=ISO3+1
+IF(LGSMO3)  ISCLW=ISO3+NFLEVG
 ISCIW=ISCLW
-IF(LGSMCLW) ISCIW=ISCLW+1
+IF(LGSMCLW) ISCIW=ISCLW+NFLEVG
 ISCC =ISCIW
-IF(LGSMCIW) ISCC =ISCIW+1
+IF(LGSMCIW) ISCC =ISCIW+NFLEVG
 ISN  =ISCC
-IF(LGSMCC)  ISN  =ISCC+1
+IF(LGSMCC)  ISN  =ISCC+NFLEVG
 
 IF (.NOT.LCANARI.AND.LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL).AND.NSTEP.EQ.0) THEN
   IF(ALLOCATED(ECARG)) ECARG(:) = _ZERO_
@@ -239,25 +243,26 @@ ENDIF
 ITS = NTSLOTNO
 IOBSSEND = SUM(NOBSSEND(:,ITS))-NOBSSEND(MYPROC,ITS)
 IOBSRECV = SUM(NOBSRECV(:,ITS))-NOBSRECV(MYPROC,ITS)
-
-LLRECV(:) = NOBSRECV(:,ITS) > 0
-LLRECV(MYPROC) = .FALSE.
-LLSEND(:) = NOBSSEND(:,ITS) > 0
-LLSEND(MYPROC) = .FALSE.
-IENDS(:) = 0
+IF(.NOT.LIMP_NOOLAP)THEN
+  LLRECV(:) = NOBSRECV(:,ITS) > 0
+  LLRECV(MYPROC) = .FALSE.
+  LLSEND(:) = NOBSSEND(:,ITS) > 0
+  LLSEND(MYPROC) = .FALSE.
+  IENDS(:) = 0
+  ITAGSIGN  = MTAGOBSEQ+2
+ENDIF
 
 ITAG  = MTAGOBSEQ
-ITAGSIGN  = MTAGOBSEQ+2
 
-IBUFLENP = MAX(ISN,ION)*NFLEVG+8
+IBUFLENP = MAX(ISN,ION)+8
 IF (LECMWF) IBUFLENP = IBUFLENP+4
 IF (LDMVO5.OR..NOT.LOBSTL) IBUFLENP=IBUFLENP+8
 IF (LCANARI.AND.LCASIG) IBUFLENP=IBUFLENP+2*NFLEVG+5
 IF (LCANARI) IBUFLENP=IBUFLENP+4
 IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) IBUFLENP=IBUFLENP+4
-      
+        
 ISS = 1
-DO JROC=1,NPROC
+DO JROC = 1,NPROC
   IF (JROC /= MYPROC) THEN
     ISTARTR(JROC) = ISS
     ISS = ISS+NOBSRECV(JROC,ITS)*IBUFLENP
@@ -265,195 +270,835 @@ DO JROC=1,NPROC
 ENDDO
 IENDR(:) = ISTARTR(:)
 
+IF(LIMP_NOOLAP)THEN
+  ISS = 1
+  DO JROC = 1,NPROC
+    IF(JROC /= MYPROC) THEN
+      ISTARTS(JROC) = ISS
+      ISS = ISS+NOBSSEND(JROC,ITS)*IBUFLENP
+    ENDIF
+  ENDDO
+ENDIF
+
 IBUFLENS = IBUFLENP*IOBSSEND
 ALLOCATE(ZBUFS(IBUFLENS))
 IBUFLENR = IBUFLENP*IOBSRECV
 ALLOCATE(ZBUFR(IBUFLENR))
 IMAXSLEN = NCOMBFLEN/MAX(NPROC-1,1)
 
+
+IF(LIMP_NOOLAP)THEN
+
+!*           PACK SEND BUFFER
+!            ----------------
+
+  CALL GSTATS(1070,0)
+!$OMP PARALLEL DO PRIVATE(JROC,ISEND,IOFF,IOFFTS,JOBS,IOBS,ITYP,JLEV,IBP)
+  DO JROC = 1,NPROC-1
+
+    ISEND = MOD(MYPROC+JROC-1,NPROC)+1
+    IF(NOBSSEND(ISEND,ITS) > 0) THEN
+      IBP = ISTARTS(ISEND)-1
+
+      IOFF = NSTASEND(ISEND,ITS)                   ! Offset within send ar.
+      IOFFTS = NSTASEND(ISEND,ITS)-NSTASEND(1,ITS) ! Offset within timeslot
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLU,LGSMU,LGOMU,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLV,LGSMV,LGOMV,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLT,LGSMT,LGOMT,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLQ,LGSMQ,LGOMQ,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLO3,LGSMO3,LGOMO3,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLCLW,LGSMCLW,LGOMCLW,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLCIW,LGSMCIW,LGOMCIW,IBP,ZBUFS)
+      CALL MPOBSEQ_PCK2(KPROMB,IBUFLENS,ISEND,ITS,IOFF,IOFFTS,&
+                       &PSLCC,LGSMCC,LGOMCC,IBP,ZBUFS)
+
+      DO JOBS = 1,NOBSSEND(ISEND,ITS)
+        IOBS = IOFFTS+JOBS
+        ITYP = NTYPSEND(IOFF+JOBS)
+
+        IF (ITYP == NSATEM) THEN
+!            Copy model variables for SATEM/TOVS obs operators
+          ZBUFS(IBP+1) = PSLU (IOBS,NFLEVG)
+          ZBUFS(IBP+2) = PSLV (IOBS,NFLEVG)
+          ZBUFS(IBP+3) = PSLSP(IOBS)
+          ZBUFS(IBP+4) = PSLTS(IOBS)
+          ZBUFS(IBP+5) = PSLWS(IOBS)
+          ZBUFS(IBP+6) = PSLSN(IOBS)
+          ZBUFS(IBP+7) = PSLZ0(IOBS)
+          ZBUFS(IBP+8) = PSLWL(IOBS)
+        ELSEIF (ITYP == NSCATT) THEN
+!            Copy model variables for Scatterometer obs operators
+          ZBUFS(IBP+1) = PSLU (IOBS,NFLEVG)
+          ZBUFS(IBP+2) = PSLV (IOBS,NFLEVG)
+          ZBUFS(IBP+3) = PSLT (IOBS,NFLEVG)
+          ZBUFS(IBP+4) = PSLQ (IOBS,NFLEVG)
+          ZBUFS(IBP+5) = PSLSP(IOBS)
+          ZBUFS(IBP+6) = PSLTS(IOBS)
+          ZBUFS(IBP+7) = PSLZ0(IOBS)
+        ELSE
+          ZBUFS(IBP+1) = PSLSP(IOBS)
+          ZBUFS(IBP+2) = PSLTS(IOBS)
+          ZBUFS(IBP+3) = PSLWS(IOBS)
+          ZBUFS(IBP+4) = PSLSN(IOBS)
+          ZBUFS(IBP+5) = PSLZ0(IOBS)
+          ZBUFS(IBP+6) = PSLWL(IOBS)
+          ZBUFS(IBP+7) = PSLSST(IOBS)
+        ENDIF
+        IBP=IBP+8
+        IF(LDMVO5.OR..NOT.LOBSTL) THEN
+          ZBUFS(IBP+1) = PSLOROG(IOBS)
+          ZBUFS(IBP+2) = PSLCORI(IOBS)
+          ZBUFS(IBP+3) = PSLALBE(IOBS)
+          ZBUFS(IBP+4) = PSLEMIS(IOBS)
+          ZBUFS(IBP+5) = PSLLSMA(IOBS)
+          IF (LECMWF) THEN
+            ZBUFS(IBP+6) = PSLCI(IOBS)
+            ZBUFS(IBP+7) = PSLCVH(IOBS)
+            ZBUFS(IBP+8) = PSLCVL(IOBS)
+            ZBUFS(IBP+9) = PSLTVH(IOBS)
+            ZBUFS(IBP+10) = PSLTVL(IOBS)
+            ZBUFS(IBP+11) = PSLDL (IOBS)
+            ZBUFS(IBP+12) = PSLDM (IOBS)
+            IBP = IBP+12
+          ELSE
+            ZBUFS(IBP+6) = PSLVEGE(IOBS)
+            ZBUFS(IBP+7) = PSLDL  (IOBS)
+            ZBUFS(IBP+8) = PSLDM  (IOBS)
+            IBP = IBP+8
+          ENDIF
+        ENDIF
+      ENDDO
+
+!          Copy model error if asked in Canari
+      DO JOBS = 1,NOBSSEND(ISEND,ITS)
+        IOBS = IOFFTS+JOBS
+        ITYP = NTYPSEND(IOFF+JOBS)
+        IF (LCANARI.AND.LCASIG) THEN
+!          Copy model error if asked in Canari
+          DO JLEV = 1,NFLEVG
+            ZBUFS(IBP+0*NFLEVG+JLEV) = PSLEZ(IOBS,JLEV)
+            ZBUFS(IBP+1*NFLEVG+JLEV) = PSLEH(IOBS,JLEV)
+          ENDDO
+          IBP = IBP+2*NFLEVG
+!          model errors for sst
+          ZBUFS(IBP+1) =  PSLEST(IOBS)
+          IBP=IBP+1
+!          model errors for Snow, T2m, Hu2m, V10m
+          ZBUFS(IBP+1) = PSLESN(IOBS)
+          ZBUFS(IBP+2) = PSLET2(IOBS)             
+          ZBUFS(IBP+3) = PSLEH2(IOBS)             
+          ZBUFS(IBP+4) = PSLEV1(IOBS)             
+          IBP=IBP+4
+        ENDIF
+        IF (LCANARI) THEN
+!          Precipitations and surface climatology for Canari
+          ZBUFS(IBP+1) = PSLPRWA(IOBS)
+          ZBUFS(IBP+2) = PSLPRSN(IOBS)
+          ZBUFS(IBP+3) = PSLXTS(IOBS)
+          ZBUFS(IBP+4) = PSLXSN(IOBS)
+          IBP = IBP+4
+        ENDIF
+        IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
+          ZBUFS(IBP+1) = PSLARG(IOBS)
+          ZBUFS(IBP+2) = PSLSAB(IOBS)
+          ZBUFS(IBP+3) = PSLHV (IOBS)
+          ZBUFS(IBP+4) = PSLZ0H(IOBS)
+          IBP = IBP+4
+        ENDIF
+      ENDDO
+      IF (IBP > IBUFLENS) THEN
+        WRITE(NULERR,*) ' MPOBSEQ:',MYPROC,ISEND,IBP,IBUFLENS
+        CALL ABOR1(' MPOBSEQ: SEND BUFFER TOO SMALL')
+      ENDIF
+    ENDIF
+    IENDS(ISEND)=IBP
+  ENDDO 
+!$OMP END PARALLEL DO
+  CALL GSTATS(1070,1)
+
 !    -------------------------------------------------------------------
-!*       2.  SEND OBS.EQ. TO  OTHER PROCESSORS.
-!            ----------------------------------
+!*           SEND AND RECEIVE MESSAGES
+!            -------------------------
 
-IBP = 0
-PROCESSOR_LOOP1:DO JROC=1,NPROC-1
+  CALL GSTATS(513,0)
+  CALL MPL_BARRIER(CDSTRING='MPOBSEQ:')
+  DO JROC = 1,NPROC-1
+    ISEND = MOD(MYPROC+JROC-1,NPROC)+1
+    IF(NOBSSEND(ISEND,ITS) > 0) THEN
+      CALL MPL_SEND(ZBUFS(ISTARTS(ISEND):IENDS(ISEND)),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+                  & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(JROC), &
+                  & CDSTRING='MPOBSEQ:')
+    ENDIF
+  ENDDO
 
-!*        2.1  SEND
+  DO JROC = 1,NPROC-1
+    IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
+    IF(NOBSRECV(IRECV,ITS) > 0) THEN
+      ISTR=ISTARTR(IRECV)
+      IEND=ISTARTR(IRECV)+NOBSRECV(IRECV,ITS)*IBUFLENP-1
+      CALL MPL_RECV(ZBUFR(ISTR:IEND), KSOURCE=NPRCIDS(IRECV), &
+                  & KMP_TYPE=JP_BLOCKING_STANDARD,KTAG=ITAG,&
+                  & KOUNT=ILRECV(IRECV),CDSTRING='MPOBSEQ:')
+    ENDIF
+  ENDDO
 
-  ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-  IF (NOBSSEND(ISEND,ITS) > 0) THEN
-    ISTARTS(ISEND) = IBP+1
+  DO JROC = 1,NPROC-1
+    ISEND = MOD(MYPROC+JROC-1,NPROC)+1
+    IF(NOBSSEND(ISEND,ITS) > 0) THEN
+      CALL MPL_WAIT(ZBUFS, KREQUEST=ISENDREQ(JROC), &
+                  & CDSTRING='MPOBSEQ: WAIT FOR SEND' )
+    ENDIF
+  ENDDO 
+  CALL GSTATS(513,1)
 
-!*        2.1.1 PACK SEND BUFFER
+!    ------------------------------------------------------------------
+!*             UNPACK RECEIVE BUFFER.
+!              ---------------------
 
-    IOFF = NSTASEND(ISEND,ITS)                   ! Offset within send ar.
-    IOFFTS = NSTASEND(ISEND,ITS)-NSTASEND(1,ITS) ! Offset within timeslot
-    DO JOBS = 1,NOBSSEND(ISEND,ITS)
-      IOBS = IOFFTS+JOBS
-      ITYP = NTYPSEND(IOFF+JOBS)
+  CALL GSTATS(1071,0)
 
-      IF (ITYP == NSATEM) THEN
+!$OMP PARALLEL DO PRIVATE(JROC,IRECV,IOFF,JOBS,IOBS,ITYP,INUM,INUMA,JLEV,IBP)
+  DO JROC = 1,NPROC-1
+    IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
+    IF(NOBSRECV(IRECV,ITS) > 0) THEN
+      IBP = ISTARTR(IRECV)-1
+      IOFF = NSTARECV(IRECV,ITS)
+      IF(LDMVO5) THEN
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMU5,GOMU5,LGSMU,LGOMU,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMV5,GOMV5,LGSMV,LGOMV,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMT5,GOMT5,LGSMT,LGOMT,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMQ5,GOMQ5,LGSMQ,LGOMQ,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMO35,GOMO35,LGSMO3,LGOMO3,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMCLW5,GOMCLW5,LGSMCLW,LGOMCLW,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMCIW5,GOMCIW5,LGSMCIW,LGOMCIW,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMCC5,GOMCC5,LGSMCC,LGOMCC,IBP,ZBUFR)
+      ELSE
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMU,GOMU,LGSMU,LGOMU,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMV,GOMV,LGSMV,LGOMV,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMT,GOMT,LGSMT,LGOMT,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMQ,GOMQ,LGSMQ,LGOMQ,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMO3,GOMO3,LGSMO3,LGOMO3,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMCLW,GOMCLW,LGSMCLW,LGOMCLW,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMCIW,GOMCIW,LGSMCIW,LGOMCIW,IBP,ZBUFR)
+        CALL MPOBSEQ_UNPCK2(IBUFLENR,IRECV,ITS,IOFF,KOBTYP,KPROMBMP,KOBNUM,&
+                           &GSMCC,GOMCC,LGSMCC,LGOMCC,IBP,ZBUFR)
+      ENDIF
+
+      DO JOBS = 1,NOBSRECV(IRECV,ITS)
+        IOBS = NLOCRECV(IOFF+JOBS)
+        ITYP = KOBTYP(IOBS)
+        INUM = KOBNUM(IOBS)
+
+        IF (ITYP == NSATEM) THEN
+!            Copy model variables for SATEM/TOVS obs operators
+          IF(LDMVO5) THEN
+            IF(.NOT.LGSMU) GSSUL5(INUM) = ZBUFR(IBP+1)
+            IF(.NOT.LGSMV) GSSVL5(INUM) = ZBUFR(IBP+2)
+            GSSP5 (INUM) = ZBUFR(IBP+3)
+            GSSTS5(INUM) = ZBUFR(IBP+4)
+            GSSWS5(INUM) = ZBUFR(IBP+5)
+            GSSSN5(INUM) = ZBUFR(IBP+6)
+            GSSZ05(INUM) = ZBUFR(IBP+7)
+            GSSWL5(INUM) = ZBUFR(IBP+8)
+          ELSE
+            IF(.NOT.LGSMU) GSSUL(INUM) = ZBUFR(IBP+1)
+            IF(.NOT.LGSMV) GSSVL(INUM) = ZBUFR(IBP+2)
+            GSSP (INUM) = ZBUFR(IBP+3)
+            GSSTS(INUM) = ZBUFR(IBP+4)
+            GSSWS(INUM) = ZBUFR(IBP+5)
+            GSSSN(INUM) = ZBUFR(IBP+6)
+            GSSZ0(INUM) = ZBUFR(IBP+7)
+            GSSWL(INUM) = ZBUFR(IBP+8)
+          ENDIF
+
+        ELSEIF (ITYP == NSCATT) THEN
+!            Copy model variables for Scatterometer obs operators
+          IF(LDMVO5) THEN
+            GSCU5 (INUM) = ZBUFR(IBP+1)
+            GSCV5 (INUM) = ZBUFR(IBP+2)
+            GSCT5 (INUM) = ZBUFR(IBP+3)
+            GSCQ5 (INUM) = ZBUFR(IBP+4)
+            GSCPS5(INUM) = ZBUFR(IBP+5)
+            GSCTS5(INUM) = ZBUFR(IBP+6)
+            GSCZ05(INUM) = ZBUFR(IBP+7)
+          ELSE
+            GSCU (INUM) = ZBUFR(IBP+1)
+            GSCV (INUM) = ZBUFR(IBP+2)
+            GSCT (INUM) = ZBUFR(IBP+3)
+            GSCQ (INUM) = ZBUFR(IBP+4)
+            GSCPS(INUM) = ZBUFR(IBP+5)
+            GSCTS(INUM) = ZBUFR(IBP+6)
+            GSCZ0(INUM) = ZBUFR(IBP+7)
+          ENDIF
+
+        ELSE
+!            Copy model variables for conventional obs operators
+          IF(LDMVO5) THEN
+            GOSP5 (INUM) = ZBUFR(IBP+1)
+            GOSTS5(INUM) = ZBUFR(IBP+2)
+            GOSWS5(INUM) = ZBUFR(IBP+3)
+            GOSSN5(INUM) = ZBUFR(IBP+4)
+            GOSZ05(INUM) = ZBUFR(IBP+5)
+            GOSWL5(INUM) = ZBUFR(IBP+6)
+          ELSE
+            GOSP (INUM) = ZBUFR(IBP+1)
+            GOSTS(INUM) = ZBUFR(IBP+2)
+            GOSWS(INUM) = ZBUFR(IBP+3)
+            GOSSN(INUM) = ZBUFR(IBP+4)
+            GOSZ0(INUM) = ZBUFR(IBP+5)
+            GOSWL(INUM) = ZBUFR(IBP+6)
+            GOSST(INUM) = ZBUFR(IBP+7)
+          ENDIF
+        ENDIF
+        IBP=IBP+8
+        INUMA = KOBNUMA(IOBS)
+        IF(LDMVO5.OR..NOT.LOBSTL) THEN
+          ECOROG(INUMA) = ZBUFR(IBP+1)
+          ECCORI(INUMA) = ZBUFR(IBP+2)
+          ECALBE(INUMA) = ZBUFR(IBP+3)
+          ECEMIS(INUMA) = ZBUFR(IBP+4)
+          ECLSMA(INUMA) = ZBUFR(IBP+5)
+          IF (LECMWF) THEN
+            ECCI  (INUMA) = ZBUFR(IBP+6)
+            ECCVH (INUMA) = ZBUFR(IBP+7)
+            ECCVL (INUMA) = ZBUFR(IBP+8)
+            ECTVH (INUMA) = ZBUFR(IBP+9)
+            ECTVL (INUMA) = ZBUFR(IBP+10)
+            ECDL  (INUMA) = ZBUFR(IBP+11)
+            ECDM  (INUMA) = ZBUFR(IBP+12)
+            IBP = IBP+12
+          ELSE
+            ECVEGE(INUMA) = ZBUFR(IBP+6)
+            ECDL  (INUMA) = ZBUFR(IBP+7)
+            ECDM  (INUMA) = ZBUFR(IBP+8)
+            IBP = IBP+8
+          ENDIF
+        ENDIF
+      ENDDO
+
+      DO JOBS = 1,NOBSRECV(IRECV,ITS)
+        IOBS = NLOCRECV(IOFF+JOBS)
+        ITYP = KOBTYP(IOBS)
+        INUMA = KOBNUMA(IOBS)
+        IF (LCANARI.AND.LCASIG) THEN
+          DO JLEV = 1,NFLEVG
+            EMMZ(JLEV,INUMA) = ZBUFR(IBP+JLEV)
+            EMMH(JLEV,INUMA) = ZBUFR(IBP+NFLEVG+JLEV)
+          ENDDO
+          IBP = IBP+2*NFLEVG
+          EMMST(INUMA) = ZBUFR(IBP+1)
+          IBP=IBP+1
+          EMMSN(INUMA) = ZBUFR(IBP+1)
+          EMMT2(INUMA) = ZBUFR(IBP+2)
+          EMMH2(INUMA) = ZBUFR(IBP+3)
+          EMMV1(INUMA) = ZBUFR(IBP+4)
+          IBP=IBP+4
+        ENDIF
+        IF (LCANARI) THEN
+          ECPRWA(INUMA)  = ZBUFR(IBP+1)
+          ECPRSN(INUMA)  = ZBUFR(IBP+2)
+          ECCLITS(INUMA) = ZBUFR(IBP+3)
+          ECCLISN(INUMA) = ZBUFR(IBP+4)
+          IBP = IBP+4
+        ENDIF
+        IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
+          ECARG (INUMA) = ZBUFR(IBP+1)
+          ECSAB (INUMA) = ZBUFR(IBP+2)
+          ECHV  (INUMA) = ZBUFR(IBP+3)
+          ECZ0H (INUMA) = ZBUFR(IBP+4)
+          IBP = IBP+4
+        ENDIF
+
+      ENDDO
+
+      IF(IBP-ISTARTR(IRECV)+1 /= ILRECV(IRECV)) THEN
+        WRITE(NULERR,*)'MYPROC,IRECV,IBP,ILRECV(JROC),ISTARTR(JROC) ',&
+                       &MYPROC,IRECV,IBP,ILRECV(IRECV),ISTARTR(IRECV)
+!      CALL ABOR1(' MPOBSEQ: IBP /= ILRECV(IRECV) ')
+      ENDIF
+
+    ENDIF
+
+  ENDDO
+!$OMP END PARALLEL DO
+  CALL GSTATS(1071,1)
+
+ELSE ! LIMP_NOOLAP=.FALSE. (for VPP5000)
+
+  IBP = 0
+  DO JROC = 1,NPROC-1
+
+!*             SEND
+
+    ISEND = MOD(MYPROC+JROC-1,NPROC)+1
+    IF(NOBSSEND(ISEND,ITS) > 0) THEN
+      ISTARTS(ISEND) = IBP+1
+
+!*              PACK SEND BUFFER
+
+      IOFF = NSTASEND(ISEND,ITS)                   ! Offset within send ar.
+      IOFFTS = NSTASEND(ISEND,ITS)-NSTASEND(1,ITS) ! Offset within timeslot
+      DO JOBS = 1,NOBSSEND(ISEND,ITS)
+        IOBS = IOFFTS+JOBS
+        ITYP = NTYPSEND(IOFF+JOBS)
+
+        IF (ITYP == NSATEM) THEN
 !            Copy model variables for SATEM/TOVS obs operators
 !OCL NOVREC
-        DO J = 1,NFLEVG
-          IF(LGSMU)   ZBUFS(IBP+ISU*NFLEVG+J)   = PSLU  (IOBS,J)
-          IF(LGSMV)   ZBUFS(IBP+ISV*NFLEVG+J)   = PSLV  (IOBS,J)
-          IF(LGSMT)   ZBUFS(IBP+IST*NFLEVG+J)   = PSLT  (IOBS,J)
-          IF(LGSMQ)   ZBUFS(IBP+ISQ*NFLEVG+J)   = PSLQ  (IOBS,J)
-          IF(LGSMO3)  ZBUFS(IBP+ISO3*NFLEVG+J)  = PSLO3 (IOBS,J)
-          IF(LGSMCLW) ZBUFS(IBP+ISCLW*NFLEVG+J) = PSLCLW(IOBS,J)
-          IF(LGSMCIW) ZBUFS(IBP+ISCIW*NFLEVG+J) = PSLCIW(IOBS,J)
-          IF(LGSMCC)  ZBUFS(IBP+ISCC*NFLEVG+J)  = PSLCC (IOBS,J)
-        ENDDO
-        IBP = IBP+ISN*NFLEVG
+          DO J = 1,NFLEVG
+            IF(LGSMU)   ZBUFS(IBP+ISU+J)   = PSLU  (IOBS,J)
+            IF(LGSMV)   ZBUFS(IBP+ISV+J)   = PSLV  (IOBS,J)
+            IF(LGSMT)   ZBUFS(IBP+IST+J)   = PSLT  (IOBS,J)
+            IF(LGSMQ)   ZBUFS(IBP+ISQ+J)   = PSLQ  (IOBS,J)
+            IF(LGSMO3)  ZBUFS(IBP+ISO3+J)  = PSLO3 (IOBS,J)
+            IF(LGSMCLW) ZBUFS(IBP+ISCLW+J) = PSLCLW(IOBS,J)
+            IF(LGSMCIW) ZBUFS(IBP+ISCIW+J) = PSLCIW(IOBS,J)
+            IF(LGSMCC)  ZBUFS(IBP+ISCC+J)  = PSLCC (IOBS,J)
+          ENDDO
+          IBP = IBP+ISN
 
-      ELSEIF (ITYP /= NSCATT) THEN
+        ELSEIF (ITYP /= NSCATT) THEN
 !            Copy model variables for conventional obs operators
 !OCL NOVREC
-        DO J = 1,NFLEVG
-          IF(LGOMU)   ZBUFS(IBP+IOU*NFLEVG+J)   = PSLU  (IOBS,J)
-          IF(LGOMV)   ZBUFS(IBP+IOV*NFLEVG+J)   = PSLV  (IOBS,J)
-          IF(LGOMT)   ZBUFS(IBP+IOT*NFLEVG+J)   = PSLT  (IOBS,J)
-          IF(LGOMQ)   ZBUFS(IBP+IOQ*NFLEVG+J)   = PSLQ  (IOBS,J)
-          IF(LGOMO3)  ZBUFS(IBP+IOO3*NFLEVG+J)  = PSLO3 (IOBS,J)
-          IF(LGOMCLW) ZBUFS(IBP+IOCLW*NFLEVG+J) = PSLCLW(IOBS,J)
-          IF(LGOMCIW) ZBUFS(IBP+IOCIW*NFLEVG+J) = PSLCIW(IOBS,J)
-          IF(LGOMCC)  ZBUFS(IBP+IOCC*NFLEVG+J)  = PSLCC (IOBS,J)
-        ENDDO
-        IBP = IBP+ION*NFLEVG
-      ENDIF
-    ENDDO
+          DO J = 1,NFLEVG
+            IF(LGOMU)   ZBUFS(IBP+IOU+J)   = PSLU  (IOBS,J)
+            IF(LGOMV)   ZBUFS(IBP+IOV+J)   = PSLV  (IOBS,J)
+            IF(LGOMT)   ZBUFS(IBP+IOT+J)   = PSLT  (IOBS,J)
+            IF(LGOMQ)   ZBUFS(IBP+IOQ+J)   = PSLQ  (IOBS,J)
+            IF(LGOMO3)  ZBUFS(IBP+IOO3+J)  = PSLO3 (IOBS,J)
+            IF(LGOMCLW) ZBUFS(IBP+IOCLW+J) = PSLCLW(IOBS,J)
+            IF(LGOMCIW) ZBUFS(IBP+IOCIW+J) = PSLCIW(IOBS,J)
+            IF(LGOMCC)  ZBUFS(IBP+IOCC+J)  = PSLCC (IOBS,J)
+          ENDDO
+          IBP = IBP+ION
+        ENDIF
+      ENDDO
 !OCL NOVREC
-    DO JOBS = 1,NOBSSEND(ISEND,ITS)
-      IOBS = IOFFTS+JOBS
-      ITYP = NTYPSEND(IOFF+JOBS)
+      DO JOBS = 1,NOBSSEND(ISEND,ITS)
+        IOBS = IOFFTS+JOBS
+        ITYP = NTYPSEND(IOFF+JOBS)
 
-      IF (ITYP == NSATEM) THEN
+        IF (ITYP == NSATEM) THEN
 !            Copy model variables for SATEM/TOVS obs operators
-        ZBUFS(IBP+1) = PSLU (IOBS,NFLEVG)
-        ZBUFS(IBP+2) = PSLV (IOBS,NFLEVG)
-        ZBUFS(IBP+3) = PSLSP(IOBS)
-        ZBUFS(IBP+4) = PSLTS(IOBS)
-        ZBUFS(IBP+5) = PSLWS(IOBS)
-        ZBUFS(IBP+6) = PSLSN(IOBS)
-        ZBUFS(IBP+7) = PSLZ0(IOBS)
-        ZBUFS(IBP+8) = PSLWL(IOBS)
-      ELSEIF (ITYP == NSCATT) THEN
+          ZBUFS(IBP+1) = PSLU (IOBS,NFLEVG)
+          ZBUFS(IBP+2) = PSLV (IOBS,NFLEVG)
+          ZBUFS(IBP+3) = PSLSP(IOBS)
+          ZBUFS(IBP+4) = PSLTS(IOBS)
+          ZBUFS(IBP+5) = PSLWS(IOBS)
+          ZBUFS(IBP+6) = PSLSN(IOBS)
+          ZBUFS(IBP+7) = PSLZ0(IOBS)
+          ZBUFS(IBP+8) = PSLWL(IOBS)
+        ELSEIF (ITYP == NSCATT) THEN
 !            Copy model variables for Scatterometer obs operators
-        ZBUFS(IBP+1) = PSLU (IOBS,NFLEVG)
-        ZBUFS(IBP+2) = PSLV (IOBS,NFLEVG)
-        ZBUFS(IBP+3) = PSLT (IOBS,NFLEVG)
-        ZBUFS(IBP+4) = PSLQ (IOBS,NFLEVG)
-        ZBUFS(IBP+5) = PSLSP(IOBS)
-        ZBUFS(IBP+6) = PSLTS(IOBS)
-        ZBUFS(IBP+7) = PSLZ0(IOBS)
-      ELSE
-        ZBUFS(IBP+1) = PSLSP(IOBS)
-        ZBUFS(IBP+2) = PSLTS(IOBS)
-        ZBUFS(IBP+3) = PSLWS(IOBS)
-        ZBUFS(IBP+4) = PSLSN(IOBS)
-        ZBUFS(IBP+5) = PSLZ0(IOBS)
-        ZBUFS(IBP+6) = PSLWL(IOBS)
-        ZBUFS(IBP+7) = PSLSST(IOBS)
-      ENDIF
-      IBP=IBP+8
-      IF (LDMVO5.OR..NOT.LOBSTL) THEN
-        ZBUFS(IBP+1) = PSLOROG(IOBS)
-        ZBUFS(IBP+2) = PSLCORI(IOBS)
-        ZBUFS(IBP+3) = PSLALBE(IOBS)
-        ZBUFS(IBP+4) = PSLEMIS(IOBS)
-        ZBUFS(IBP+5) = PSLLSMA(IOBS)
-        IF (LECMWF) THEN
-          ZBUFS(IBP+6) = PSLCI(IOBS)
-          ZBUFS(IBP+7) = PSLCVH(IOBS)
-          ZBUFS(IBP+8) = PSLCVL(IOBS)
-          ZBUFS(IBP+9) = PSLTVH(IOBS)
-          ZBUFS(IBP+10) = PSLTVL(IOBS)
-          ZBUFS(IBP+11) = PSLDL  (IOBS)
-          ZBUFS(IBP+12) = PSLDM  (IOBS)
-          IBP = IBP+12
+          ZBUFS(IBP+1) = PSLU (IOBS,NFLEVG)
+          ZBUFS(IBP+2) = PSLV (IOBS,NFLEVG)
+          ZBUFS(IBP+3) = PSLT (IOBS,NFLEVG)
+          ZBUFS(IBP+4) = PSLQ (IOBS,NFLEVG)
+          ZBUFS(IBP+5) = PSLSP(IOBS)
+          ZBUFS(IBP+6) = PSLTS(IOBS)
+          ZBUFS(IBP+7) = PSLZ0(IOBS)
         ELSE
-          ZBUFS(IBP+6) = PSLVEGE(IOBS)
-          ZBUFS(IBP+7) = PSLDL  (IOBS)
-          ZBUFS(IBP+8) = PSLDM  (IOBS)
-          IBP = IBP+8
+          ZBUFS(IBP+1) = PSLSP(IOBS)
+          ZBUFS(IBP+2) = PSLTS(IOBS)
+          ZBUFS(IBP+3) = PSLWS(IOBS)
+          ZBUFS(IBP+4) = PSLSN(IOBS)
+          ZBUFS(IBP+5) = PSLZ0(IOBS)
+          ZBUFS(IBP+6) = PSLWL(IOBS)
+          ZBUFS(IBP+7) = PSLSST(IOBS)
+        ENDIF
+        IBP=IBP+8
+        IF(LDMVO5.OR..NOT.LOBSTL) THEN
+          ZBUFS(IBP+1) = PSLOROG(IOBS)
+          ZBUFS(IBP+2) = PSLCORI(IOBS)
+          ZBUFS(IBP+3) = PSLALBE(IOBS)
+          ZBUFS(IBP+4) = PSLEMIS(IOBS)
+          ZBUFS(IBP+5) = PSLLSMA(IOBS)
+          IF (LECMWF) THEN
+            ZBUFS(IBP+6) = PSLCI (IOBS)
+            ZBUFS(IBP+7) = PSLCVH(IOBS)
+            ZBUFS(IBP+8) = PSLCVL(IOBS)
+            ZBUFS(IBP+9) = PSLTVH(IOBS)
+            ZBUFS(IBP+10)= PSLTVL(IOBS)
+            ZBUFS(IBP+11)= PSLDL (IOBS)
+            ZBUFS(IBP+12)= PSLDM (IOBS)
+            IBP = IBP+12
+          ELSE
+            ZBUFS(IBP+6) = PSLVEGE(IOBS)
+            ZBUFS(IBP+7) = PSLDL  (IOBS)
+            ZBUFS(IBP+8) = PSLDM  (IOBS)
+            IBP = IBP+8
+          ENDIF
+        ENDIF
+      ENDDO
+
+!          Copy model error if asked in Canari
+      DO JOBS = 1,NOBSSEND(ISEND,ITS)
+        IOBS = IOFFTS+JOBS
+        ITYP = NTYPSEND(IOFF+JOBS)
+        IF (LCANARI.AND.LCASIG) THEN
+!          Copy model error if asked in Canari
+          DO JLEV = 1,NFLEVG
+            ZBUFS(IBP+0*NFLEVG+JLEV) = PSLEZ(IOBS,JLEV)
+            ZBUFS(IBP+1*NFLEVG+JLEV) = PSLEH(IOBS,JLEV)
+          ENDDO
+          IBP = IBP+2*NFLEVG
+!          model errors for sst
+          ZBUFS(IBP+1) =  PSLEST(IOBS)
+          IBP=IBP+1
+!          model errors for Snow, T2m, Hu2m, V10m
+          ZBUFS(IBP+1) = PSLESN(IOBS)
+          ZBUFS(IBP+2) = PSLET2(IOBS)             
+          ZBUFS(IBP+3) = PSLEH2(IOBS)             
+          ZBUFS(IBP+4) = PSLEV1(IOBS)             
+          IBP=IBP+4
+        ENDIF
+        IF (LCANARI) THEN
+!          Precipitations and surface climatology for Canari
+          ZBUFS(IBP+1) = PSLPRWA(IOBS)
+          ZBUFS(IBP+2) = PSLPRSN(IOBS)
+          ZBUFS(IBP+3) = PSLXTS(IOBS)
+          ZBUFS(IBP+4) = PSLXSN(IOBS)
+          IBP = IBP+4
+        ENDIF
+        IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
+          ZBUFS(IBP+1) = PSLARG(IOBS)
+          ZBUFS(IBP+2) = PSLSAB(IOBS)
+          ZBUFS(IBP+3) = PSLHV (IOBS)
+          ZBUFS(IBP+4) = PSLZ0H(IOBS)
+          IBP = IBP+4
+        ENDIF
+      ENDDO
+
+!*              SEND MESSAGE
+
+      IF (IBP > IBUFLENS) THEN
+        WRITE(NULERR,*) ' MPOBSEQ:',MYPROC,ISEND,IBP,IBUFLENS
+        CALL ABOR1(' MPOBSEQ: SEND BUFFER TOO SMALL')
+      ENDIF
+
+      ISTS = ISTARTS(ISEND)
+      IF( IBP-ISTS+1 < IMAXSLEN ) THEN
+        IEND = IBP
+        LLSEND(ISEND) = .FALSE.
+      ELSE
+        ISTARTS(ISEND) = ISTARTS(ISEND)+IMAXSLEN
+        IENDS(ISEND) = IBP
+        IEND = ISTS+IMAXSLEN-1
+      ENDIF
+      CALL MPL_SEND(ZBUFS(ISTS:IEND),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+                  & CDSTRING='MPOBSEQ:')
+
+    ENDIF
+  ENDDO 
+
+!*             RECEIVE MESSAGES AND SEND REMAINDERS
+!              ------------------------------------
+
+  DO 
+
+    IF (.NOT.(ANY(LLSEND(:)).OR.ANY(LLRECV(:)))) EXIT
+
+!              SEND POSSIBLE REMAINDERS
+
+    DO JROC = 1,NPROC-1
+      ISEND = MOD(MYPROC+JROC-1,NPROC)+1
+      IF (LLSEND(ISEND)) THEN
+        LLWAIT = .FALSE.
+        CALL MPL_PROBE(KSOURCE=NPRCIDS(ISEND),KTAG=ITAGSIGN, &
+                     & LDWAIT=LLWAIT,LDFLAG=LLEXIST,CDSTRING='MPOBSEQ:')
+        IF (LLEXIST) THEN
+          CALL MPL_RECV(ZSIGN(1:1),KSOURCE=NPRCIDS(ISEND),KTAG=ITAGSIGN, &
+                      & CDSTRING='MPOBSEQ:')
+          IBP = IENDS(ISEND)
+          ISTS = ISTARTS(ISEND)
+          IF( IBP-ISTS+1 < IMAXSLEN ) THEN
+            LLSEND(ISEND) = .FALSE.
+            IEND=IBP
+          ELSE
+            ISTARTS(ISEND) = ISTARTS(ISEND)+IMAXSLEN
+            IEND=ISTS+IMAXSLEN-1
+          ENDIF
+          CALL MPL_SEND(ZBUFS(ISTS:IEND),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+                      & CDSTRING='MPOBSEQ:')
         ENDIF
       ENDIF
     ENDDO
 
-!          Copy model error if asked in Canari
-    DO JOBS = 1,NOBSSEND(ISEND,ITS)
-      IOBS = IOFFTS+JOBS
-      ITYP = NTYPSEND(IOFF+JOBS)
-      IF (LCANARI.AND.LCASIG) THEN
-!          Copy model error if asked in Canari
-        DO JLEV = 1,NFLEVG
-          ZBUFS(IBP+0*NFLEVG+JLEV) = PSLEZ(IOBS,JLEV)
-          ZBUFS(IBP+1*NFLEVG+JLEV) = PSLEH(IOBS,JLEV)
-        ENDDO
-        IBP = IBP+2*NFLEVG
-!          model errors for sst
-        ZBUFS(IBP+1) = PSLEST(IOBS)
-        IBP=IBP+1
-!          model errors for Snow, T2m, Hu2m, V10m
-        ZBUFS(IBP+1) = PSLESN(IOBS)
-        ZBUFS(IBP+2) = PSLET2(IOBS)             
-        ZBUFS(IBP+3) = PSLEH2(IOBS)             
-        ZBUFS(IBP+4) = PSLEV1(IOBS)             
-        IBP=IBP+4
-      ENDIF
-      IF (LCANARI) THEN
-!          Precipitations and surface climatology for Canari
-        ZBUFS(IBP+1) = PSLPRWA(IOBS)
-        ZBUFS(IBP+2) = PSLPRSN(IOBS)
-        ZBUFS(IBP+3) = PSLXTS(IOBS)
-        ZBUFS(IBP+4) = PSLXSN(IOBS)
-        IBP = IBP+4
-      ENDIF
-      IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
-        ZBUFS(IBP+1) = PSLARG(IOBS)
-        ZBUFS(IBP+2) = PSLSAB(IOBS)
-        ZBUFS(IBP+3) = PSLHV (IOBS)
-        ZBUFS(IBP+4) = PSLZ0H(IOBS)
-        IBP = IBP+4
+!*              RECEIVE MESSAGE
+
+    LLEXIST = .FALSE.
+    LLALLRECV = .FALSE.
+    DO JROC = 1,NPROC-1
+      IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
+      IF(LLRECV(IRECV)) THEN
+        LLWAIT = .FALSE.
+        CALL MPL_PROBE(KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+                     & LDWAIT=LLWAIT,LDFLAG=LLEXIST,CDSTRING='MPOBSEQ:')
+        IF (LLEXIST) EXIT
       ENDIF
     ENDDO
+    IF(LLEXIST) THEN
+      CALL MPL_RECV(ZBUFR(IENDR(IRECV):IENDR(IRECV)+IBUFLENR-1), &
+                  & KSOURCE=NPRCIDS(IRECV),KTAG=ITAG,KOUNT=ILRECV(1), &
+                  & CDSTRING='MPOBSEQ:')
 
-!*        2.1.2 SEND MESSAGE
-
-    IF (IBP > IBUFLENS) THEN
-      WRITE(NULERR,*) ' MPOBSEQ:',MYPROC,ISEND,IBP,IBUFLENS
-      CALL ABOR1(' MPOBSEQ: SEND BUFFER TOO SMALL')
+      IENDR(IRECV) = IENDR(IRECV)+ILRECV(1)
+      IF (ILRECV(1) == IMAXSLEN) THEN
+        ISEND = IRECV
+        CALL MPL_SEND(ZSIGN(1:1),KDEST=NPRCIDS(ISEND),KTAG=ITAGSIGN, &
+                    & CDSTRING='MPOBSEQ:')
+      ELSE
+        LLRECV(IRECV) = .FALSE.
+        LLALLRECV = .TRUE.
+      ENDIF
     ENDIF
 
-    ISTS = ISTARTS(ISEND)
-    IF ( IBP-ISTS+1 < IMAXSLEN ) THEN
-      IEND = IBP
-      LLSEND(ISEND) = .FALSE.
-    ELSE
-      ISTARTS(ISEND) = ISTARTS(ISEND)+IMAXSLEN
-      IENDS(ISEND) = IBP
-      IEND = ISTS+IMAXSLEN-1
-    ENDIF
-    CALL MPL_SEND(ZBUFS(ISTS:IEND),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-             &    CDSTRING='MPOBSEQ:')
+!*             UNPACK RECEIVE BUFFER
 
-  ENDIF
-ENDDO PROCESSOR_LOOP1
+    IF (LLALLRECV) THEN
+      IBP = ISTARTR(IRECV)-1
+      IOFF = NSTARECV(IRECV,ITS)
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBS,ITYP,INUM,J)
+      DO JOBS = 1,NOBSRECV(IRECV,ITS)
+        IOBS = NLOCRECV(IOFF+JOBS)
+        ITYP = KOBTYP(IOBS)
+        INUM = KOBNUM(IOBS)
+
+        IF (ITYP == NSATEM) THEN
+!            Copy model variables for SATEM/TOVS obs operators
+          DO J = 1,NFLEVG
+            IF(LDMVO5) THEN
+              IF(LGSMU)  GSMU5  (J,INUM) = ZBUFR(IBP+ISU+J)
+              IF(LGSMV)  GSMV5  (J,INUM) = ZBUFR(IBP+ISV+J)
+              IF(LGSMT)  GSMT5  (J,INUM) = ZBUFR(IBP+IST+J)
+              IF(LGSMQ)  GSMQ5  (J,INUM) = ZBUFR(IBP+ISQ+J)
+              IF(LGSMO3) GSMO35 (J,INUM) = ZBUFR(IBP+ISO3+J)
+              IF(LGSMCLW)GSMCLW5(J,INUM) = ZBUFR(IBP+ISCLW+J)
+              IF(LGSMCIW)GSMCIW5(J,INUM) = ZBUFR(IBP+ISCIW+J)
+              IF(LGSMCC) GSMCC5 (J,INUM) = ZBUFR(IBP+ISCC+J)
+            ELSE
+              IF(LGSMU)  GSMU  (J,INUM) = ZBUFR(IBP+ISU+J)
+              IF(LGSMV)  GSMV  (J,INUM) = ZBUFR(IBP+ISV+J)
+              IF(LGSMT)  GSMT  (J,INUM) = ZBUFR(IBP+IST+J)
+              IF(LGSMQ)  GSMQ  (J,INUM) = ZBUFR(IBP+ISQ+J)
+              IF(LGSMO3) GSMO3 (J,INUM) = ZBUFR(IBP+ISO3+J)
+              IF(LGSMCLW)GSMCLW(J,INUM) = ZBUFR(IBP+ISCLW+J)
+              IF(LGSMCIW)GSMCIW(J,INUM) = ZBUFR(IBP+ISCIW+J)
+              IF(LGSMCC) GSMCC (J,INUM) = ZBUFR(IBP+ISCC+J)
+            ENDIF
+          ENDDO
+          IBP = IBP+ISN
+
+        ELSEIF (ITYP /= NSCATT) THEN
+!            Copy model variables for conventional obs operators
+          DO J = 1,NFLEVG
+            IF(LDMVO5) THEN
+              IF(LGOMU)  GOMU5  (J,INUM) = ZBUFR(IBP+IOU+J)
+              IF(LGOMV)  GOMV5  (J,INUM) = ZBUFR(IBP+IOV+J)
+              IF(LGOMT)  GOMT5  (J,INUM) = ZBUFR(IBP+IOT+J)
+              IF(LGOMQ)  GOMQ5  (J,INUM) = ZBUFR(IBP+IOQ+J)
+              IF(LGOMO3) GOMO35 (J,INUM) = ZBUFR(IBP+IOO3+J)
+              IF(LGOMCLW)GOMCLW5(J,INUM) = ZBUFR(IBP+IOCLW+J)
+              IF(LGOMCIW)GOMCIW5(J,INUM) = ZBUFR(IBP+IOCIW+J)
+              IF(LGOMCC) GOMCC5 (J,INUM) = ZBUFR(IBP+IOCC+J)
+            ELSE
+              IF(LGOMU)  GOMU  (J,INUM) = ZBUFR(IBP+IOU+J)
+              IF(LGOMV)  GOMV  (J,INUM) = ZBUFR(IBP+IOV+J)
+              IF(LGOMT)  GOMT  (J,INUM) = ZBUFR(IBP+IOT+J)
+              IF(LGOMQ)  GOMQ  (J,INUM) = ZBUFR(IBP+IOQ+J)
+              IF(LGOMO3) GOMO3 (J,INUM) = ZBUFR(IBP+IOO3+J)
+              IF(LGOMCLW)GOMCLW(J,INUM) = ZBUFR(IBP+IOCLW+J)
+              IF(LGOMCIW)GOMCIW(J,INUM) = ZBUFR(IBP+IOCIW+J)
+              IF(LGOMCC) GOMCC (J,INUM) = ZBUFR(IBP+IOCC+J)
+            ENDIF
+          ENDDO
+          IBP = IBP+ION
+        ENDIF
+      ENDDO
+!$OMP END PARALLEL DO
+
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBS,ITYP,INUM,INUMA)
+      DO JOBS = 1,NOBSRECV(IRECV,ITS)
+        IOBS = NLOCRECV(IOFF+JOBS)
+        ITYP = KOBTYP(IOBS)
+        INUM = KOBNUM(IOBS)
+
+        IF (ITYP == NSATEM) THEN
+!            Copy model variables for SATEM/TOVS obs operators
+          IF(LDMVO5) THEN
+            IF(.NOT.LGSMU) GSSUL5(INUM) = ZBUFR(IBP+1)
+            IF(.NOT.LGSMV) GSSVL5(INUM) = ZBUFR(IBP+2)
+            GSSP5 (INUM) = ZBUFR(IBP+3)
+            GSSTS5(INUM) = ZBUFR(IBP+4)
+            GSSWS5(INUM) = ZBUFR(IBP+5)
+            GSSSN5(INUM) = ZBUFR(IBP+6)
+            GSSZ05(INUM) = ZBUFR(IBP+7)
+            GSSWL5(INUM) = ZBUFR(IBP+8)
+          ELSE
+            IF(.NOT.LGSMU) GSSUL(INUM) = ZBUFR(IBP+1)
+            IF(.NOT.LGSMV) GSSVL(INUM) = ZBUFR(IBP+2)
+            GSSP (INUM) = ZBUFR(IBP+3)
+            GSSTS(INUM) = ZBUFR(IBP+4)
+            GSSWS(INUM) = ZBUFR(IBP+5)
+            GSSSN(INUM) = ZBUFR(IBP+6)
+            GSSZ0(INUM) = ZBUFR(IBP+7)
+            GSSWL(INUM) = ZBUFR(IBP+8)
+          ENDIF
+
+        ELSEIF (ITYP == NSCATT) THEN
+!            Copy model variables for Scatterometer obs operators
+          IF(LDMVO5) THEN
+            GSCU5 (INUM) = ZBUFR(IBP+1)
+            GSCV5 (INUM) = ZBUFR(IBP+2)
+            GSCT5 (INUM) = ZBUFR(IBP+3)
+            GSCQ5 (INUM) = ZBUFR(IBP+4)
+            GSCPS5(INUM) = ZBUFR(IBP+5)
+            GSCTS5(INUM) = ZBUFR(IBP+6)
+            GSCZ05(INUM) = ZBUFR(IBP+7)
+          ELSE
+            GSCU (INUM) = ZBUFR(IBP+1)
+            GSCV (INUM) = ZBUFR(IBP+2)
+            GSCT (INUM) = ZBUFR(IBP+3)
+            GSCQ (INUM) = ZBUFR(IBP+4)
+            GSCPS(INUM) = ZBUFR(IBP+5)
+            GSCTS(INUM) = ZBUFR(IBP+6)
+            GSCZ0(INUM) = ZBUFR(IBP+7)
+          ENDIF
+
+        ELSE
+!            Copy model variables for conventional obs operators
+          IF(LDMVO5) THEN
+            GOSP5 (INUM) = ZBUFR(IBP+1)
+            GOSTS5(INUM) = ZBUFR(IBP+2)
+            GOSWS5(INUM) = ZBUFR(IBP+3)
+            GOSSN5(INUM) = ZBUFR(IBP+4)
+            GOSZ05(INUM) = ZBUFR(IBP+5)
+            GOSWL5(INUM) = ZBUFR(IBP+6)
+          ELSE
+            GOSP (INUM) = ZBUFR(IBP+1)
+            GOSTS(INUM) = ZBUFR(IBP+2)
+            GOSWS(INUM) = ZBUFR(IBP+3)
+            GOSSN(INUM) = ZBUFR(IBP+4)
+            GOSZ0(INUM) = ZBUFR(IBP+5)
+            GOSWL(INUM) = ZBUFR(IBP+6)
+            GOSST(INUM) = ZBUFR(IBP+7)
+          ENDIF
+        ENDIF
+        IBP=IBP+8
+        INUMA = KOBNUMA(IOBS)
+        IF(LDMVO5.OR..NOT.LOBSTL) THEN
+          ECOROG(INUMA) = ZBUFR(IBP+1)
+          ECCORI(INUMA) = ZBUFR(IBP+2)
+          ECALBE(INUMA) = ZBUFR(IBP+3)
+          ECEMIS(INUMA) = ZBUFR(IBP+4)
+          ECLSMA(INUMA) = ZBUFR(IBP+5)
+          IF (LECMWF) THEN
+            ECCI  (INUMA) = ZBUFR(IBP+6)
+            ECCVH (INUMA) = ZBUFR(IBP+7)
+            ECCVL (INUMA) = ZBUFR(IBP+8)
+            ECTVH (INUMA) = ZBUFR(IBP+9)
+            ECTVL (INUMA) = ZBUFR(IBP+10)
+            ECDL  (INUMA) = ZBUFR(IBP+11)
+            ECDM  (INUMA) = ZBUFR(IBP+12)
+            IBP = IBP+12
+          ELSE
+            ECVEGE(INUMA) = ZBUFR(IBP+6)
+            ECDL  (INUMA) = ZBUFR(IBP+7)
+            ECDM  (INUMA) = ZBUFR(IBP+8)
+            IBP = IBP+8
+          ENDIF
+        ENDIF
+      ENDDO
+!$OMP END PARALLEL DO
+
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBS,ITYP,INUMA,JLEV)
+      DO JOBS = 1,NOBSRECV(IRECV,ITS)
+        IOBS = NLOCRECV(IOFF+JOBS)
+        ITYP = KOBTYP(IOBS)
+        INUMA = KOBNUMA(IOBS)
+        IF (LCANARI.AND.LCASIG) THEN
+          DO JLEV = 1,NFLEVG
+            EMMZ(JLEV,INUMA) = ZBUFR(IBP+JLEV)
+            EMMH(JLEV,INUMA) = ZBUFR(IBP+NFLEVG+JLEV)
+          ENDDO
+          IBP = IBP+2*NFLEVG
+          EMMST(INUMA) = ZBUFR(IBP+1)
+          IBP=IBP+1
+          EMMSN(INUMA) = ZBUFR(IBP+1)
+          EMMT2(INUMA) = ZBUFR(IBP+2)
+          EMMH2(INUMA) = ZBUFR(IBP+3)
+          EMMV1(INUMA) = ZBUFR(IBP+4)
+          IBP=IBP+4
+        ENDIF
+        IF (LCANARI) THEN
+          ECPRWA(INUMA)  = ZBUFR(IBP+1)
+          ECPRSN(INUMA)  = ZBUFR(IBP+2)
+          ECCLITS(INUMA) = ZBUFR(IBP+3)
+          ECCLISN(INUMA) = ZBUFR(IBP+4)
+          IBP = IBP+4
+        ENDIF
+        IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
+          ECARG (INUMA) = ZBUFR(IBP+1)
+          ECSAB (INUMA) = ZBUFR(IBP+2)
+          ECHV  (INUMA) = ZBUFR(IBP+3)
+          ECZ0H (INUMA) = ZBUFR(IBP+4)
+          IBP = IBP+4
+        ENDIF
+
+      ENDDO
+!$OMP END PARALLEL DO
+
+      IF(IBP /= IENDR(IRECV)-1) THEN
+        WRITE(NULERR,*)'MYPROC,IRECV,IBP,IENDR(IRECV) ',&
+                       &MYPROC,IRECV,IBP,IENDR(IRECV) 
+!      CALL ABOR1(' MPOBSEQ: IBP /= IENDR(IRECV)-1 ')
+      ENDIF
+
+    ENDIF
+
+  ENDDO
+
+  CALL MPL_BARRIER(CDSTRING='MPOBSEQ:')
+
+ENDIF ! LIMP_NOOLAP
 
 !    ------------------------------------------------------------------
-!*       2.  COPY YOUR OWN OBS.EQ. TO RECEIVE ARRAYS
+!*       3.  COPY YOUR OWN OBS.EQ. TO RECEIVE ARRAYS
 !            ---------------------------------------
 
 IOFFS = NSTASEND(MYPROC,ITS)-NSTASEND(1,ITS) ! Offset within timeslot
 IOFFR = NSTARECV(MYPROC,ITS)                 ! Global offset
+CALL GSTATS(1072,0)
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBSL,IOBS,ITYP,INUM,J)
 DO JOBS = 1,NOBSSEND(MYPROC,ITS)
   IOBSL = IOFFS+JOBS
-  IOBS  = NLOCRECV(IOFFR+JOBS)
+  IOBS = NLOCRECV(IOFFR+JOBS)
   ITYP = KOBTYP(IOBS)
   INUM = KOBNUM(IOBS)
   IF (ITYP == NSATEM) THEN
-    DO J=1,NFLEVG
+    DO J = 1,NFLEVG
       IF (LDMVO5) THEN
         IF(LGSMU  ) GSMU5  (J,INUM) = PSLU  (IOBSL,J)
         IF(LGSMV  ) GSMV5  (J,INUM) = PSLV  (IOBSL,J)
@@ -475,7 +1120,7 @@ DO JOBS = 1,NOBSSEND(MYPROC,ITS)
       ENDIF
     ENDDO
   ELSEIF (ITYP /= NSCATT) THEN
-    DO J=1,NFLEVG
+    DO J = 1,NFLEVG
       IF (LDMVO5) THEN
         IF(LGOMU  ) GOMU5  (J,INUM) = PSLU  (IOBSL,J)
         IF(LGOMV  ) GOMV5  (J,INUM) = PSLV  (IOBSL,J)
@@ -498,15 +1143,18 @@ DO JOBS = 1,NOBSSEND(MYPROC,ITS)
     ENDDO
   ENDIF
 ENDDO
+!$OMP END PARALLEL DO
+
 
 !OCL NOVREC
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBSL,IOBS,ITYP,INUM)
 DO JOBS = 1,NOBSSEND(MYPROC,ITS)
   IOBSL = IOFFS+JOBS
-  IOBS  = NLOCRECV(IOFFR+JOBS)
+  IOBS = NLOCRECV(IOFFR+JOBS)
   ITYP = KOBTYP(IOBS)
   INUM = KOBNUM(IOBS)
 
-!*          2. Copy model surface variables
+!*             Copy model surface variables
 
   IF (ITYP == NSATEM) THEN
     IF (LDMVO5) THEN
@@ -566,12 +1214,14 @@ DO JOBS = 1,NOBSSEND(MYPROC,ITS)
   ENDIF
 
 ENDDO
+!$OMP END PARALLEL DO
 
 IF (LDMVO5.OR..NOT.LOBSTL) THEN
 !OCL NOVREC
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBSL,IOBS,ITYP,INUMA)
   DO JOBS = 1,NOBSSEND(MYPROC,ITS)
     IOBSL = IOFFS+JOBS
-    IOBS  = NLOCRECV(IOFFR+JOBS)
+    IOBS = NLOCRECV(IOFFR+JOBS)
     ITYP = KOBTYP(IOBS)
     INUMA = KOBNUMA(IOBS)
 
@@ -589,14 +1239,16 @@ IF (LDMVO5.OR..NOT.LOBSTL) THEN
     ELSE
       ECVEGE(INUMA) = PSLVEGE(IOBSL)
     ENDIF
-    ECDL  (INUMA) = PSLDL  (IOBSL)
-    ECDM  (INUMA) = PSLDM  (IOBSL)
+    ECDL(INUMA) = PSLDL(IOBSL)
+    ECDM(INUMA) = PSLDM(IOBSL)
   ENDDO
+!$OMP END PARALLEL DO
 ENDIF
 
+!$OMP PARALLEL DO PRIVATE(JOBS,IOBSL,IOBS,ITYP,INUMA,JLEV)
 DO JOBS = 1,NOBSSEND(MYPROC,ITS)
   IOBSL = IOFFS+JOBS
-  IOBS  = NLOCRECV(IOFFR+JOBS)
+  IOBS = NLOCRECV(IOFFR+JOBS)
   ITYP = KOBTYP(IOBS)
   INUMA = KOBNUMA(IOBS)
   IF (LCANARI.AND.LCASIG) THEN
@@ -620,278 +1272,18 @@ DO JOBS = 1,NOBSSEND(MYPROC,ITS)
     ECCLISN(INUMA) = PSLXSN(IOBSL)
   ENDIF
   IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
-    ECARG (INUMA) = PSLARG (IOBSL)
-    ECSAB (INUMA) = PSLSAB (IOBSL)
-    ECHV  (INUMA) = PSLHV  (IOBSL)
-    ECZ0H (INUMA) = PSLZ0H (IOBSL)
+    ECARG(INUMA) = PSLARG (IOBSL)
+    ECSAB(INUMA) = PSLSAB (IOBSL)
+    ECHV (INUMA) = PSLHV  (IOBSL)
+    ECZ0H(INUMA) = PSLZ0H (IOBSL)
   ENDIF
 ENDDO
-
+!$OMP END PARALLEL DO
+CALL GSTATS(1072,1)
 !    ------------------------------------------------------------------
-!*         3.  RECEIVE MESSAGES AND SEND REMAINDERS
-!              ------------------------------------
-
-DO 
-
-  IF (.NOT.(ANY(LLSEND(:)).OR.ANY(LLRECV(:)))) EXIT
-
-!          3.1 SEND POSSIBLE REMAINDERS
-
-  DO JROC=1,NPROC-1
-    ISEND = MOD(MYPROC+JROC-1,NPROC)+1
-    IF (LLSEND(ISEND)) THEN
-      LLWAIT = .FALSE.
-      CALL MPL_PROBE(KSOURCE=NPRCIDS(ISEND),KTAG=ITAGSIGN, &
-               &     LDWAIT=LLWAIT,LDFLAG=LLEXIST,CDSTRING='MPOBSEQ:')
-      IF (LLEXIST) THEN
-        CALL MPL_RECV(ZSIGN(1:1),KSOURCE=NPRCIDS(ISEND),KTAG=ITAGSIGN, &
-                 &    CDSTRING='MPOBSEQ:')
-        IBP = IENDS(ISEND)
-        ISTS = ISTARTS(ISEND)
-        IF ( IBP-ISTS+1 < IMAXSLEN ) THEN
-          LLSEND(ISEND) = .FALSE.
-          IEND=IBP
-        ELSE
-          ISTARTS(ISEND) = ISTARTS(ISEND)+IMAXSLEN
-          IEND=ISTS+IMAXSLEN-1
-        ENDIF
-        CALL MPL_SEND(ZBUFS(ISTS:IEND),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-                 &    CDSTRING='MPOBSEQ:')
-      ENDIF
-    ENDIF
-  ENDDO
-
-!*         3.2  RECEIVE MESSAGE
-
-  LLEXIST = .FALSE.
-  LLALLRECV = .FALSE.
-  DO JROC=1,NPROC-1
-    IRECV = MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
-    IF (LLRECV(IRECV)) THEN
-      LLWAIT = .FALSE.
-      CALL MPL_PROBE(KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-               &     LDWAIT=LLWAIT,LDFLAG=LLEXIST,CDSTRING='MPOBSEQ:')
-      IF (LLEXIST) EXIT
-    ENDIF
-  ENDDO
-  IF (LLEXIST) THEN
-    CALL MPL_RECV(ZBUFR(IENDR(IRECV):IENDR(IRECV)+IBUFLENR-1), &
-             &    KSOURCE=NPRCIDS(IRECV),KTAG=ITAG,KOUNT=ILRECV,CDSTRING='MPOBSEQ:')
-
-    IENDR(IRECV) = IENDR(IRECV)+ILRECV
-    IF (ILRECV == IMAXSLEN) THEN
-      ISEND = IRECV
-      CALL MPL_SEND(ZSIGN(1:1),KDEST=NPRCIDS(ISEND),KTAG=ITAGSIGN, &
-               &    CDSTRING='MPOBSEQ:')
-    ELSE
-      LLRECV(IRECV) = .FALSE.
-      LLALLRECV = .TRUE.
-    ENDIF
-  ENDIF
-
-!*        3.3  UNPACK RECEIVE BUFFER
-
-  IF (LLALLRECV) THEN
-    IBP = ISTARTR(IRECV)-1
-    IOFF = NSTARECV(IRECV,ITS)
-    DO JOBS = 1,NOBSRECV(IRECV,ITS)
-      IOBS = NLOCRECV(IOFF+JOBS)
-      ITYP = KOBTYP(IOBS)
-      INUM = KOBNUM(IOBS)
-
-      IF (ITYP == NSATEM) THEN
-!            Copy model variables for SATEM/TOVS obs operators
-        DO J = 1,NFLEVG
-          IF (LDMVO5) THEN
-            IF(LGSMU)  GSMU5  (J,INUM) = ZBUFR(IBP+ISU*NFLEVG+J)
-            IF(LGSMV)  GSMV5  (J,INUM) = ZBUFR(IBP+ISV*NFLEVG+J)
-            IF(LGSMT)  GSMT5  (J,INUM) = ZBUFR(IBP+IST*NFLEVG+J)
-            IF(LGSMQ)  GSMQ5  (J,INUM) = ZBUFR(IBP+ISQ*NFLEVG+J)
-            IF(LGSMO3) GSMO35 (J,INUM) = ZBUFR(IBP+ISO3*NFLEVG+J)
-            IF(LGSMCLW)GSMCLW5(J,INUM) = ZBUFR(IBP+ISCLW*NFLEVG+J)
-            IF(LGSMCIW)GSMCIW5(J,INUM) = ZBUFR(IBP+ISCIW*NFLEVG+J)
-            IF(LGSMCC) GSMCC5 (J,INUM) = ZBUFR(IBP+ISCC*NFLEVG+J)
-          ELSE
-            IF(LGSMU)  GSMU  (J,INUM) = ZBUFR(IBP+ISU*NFLEVG+J)
-            IF(LGSMV)  GSMV  (J,INUM) = ZBUFR(IBP+ISV*NFLEVG+J)
-            IF(LGSMT)  GSMT  (J,INUM) = ZBUFR(IBP+IST*NFLEVG+J)
-            IF(LGSMQ)  GSMQ  (J,INUM) = ZBUFR(IBP+ISQ*NFLEVG+J)
-            IF(LGSMO3) GSMO3 (J,INUM) = ZBUFR(IBP+ISO3*NFLEVG+J)
-            IF(LGSMCLW)GSMCLW(J,INUM) = ZBUFR(IBP+ISCLW*NFLEVG+J)
-            IF(LGSMCIW)GSMCIW(J,INUM) = ZBUFR(IBP+ISCIW*NFLEVG+J)
-            IF(LGSMCC) GSMCC (J,INUM) = ZBUFR(IBP+ISCC*NFLEVG+J)
-          ENDIF
-        ENDDO
-        IBP = IBP+ISN*NFLEVG
-
-      ELSEIF (ITYP /= NSCATT) THEN
-!            Copy model variables for conventional obs operators
-        DO J = 1,NFLEVG
-          IF (LDMVO5) THEN
-            IF(LGOMU)  GOMU5  (J,INUM) = ZBUFR(IBP+IOU*NFLEVG+J)
-            IF(LGOMV)  GOMV5  (J,INUM) = ZBUFR(IBP+IOV*NFLEVG+J)
-            IF(LGOMT)  GOMT5  (J,INUM) = ZBUFR(IBP+IOT*NFLEVG+J)
-            IF(LGOMQ)  GOMQ5  (J,INUM) = ZBUFR(IBP+IOQ*NFLEVG+J)
-            IF(LGOMO3) GOMO35 (J,INUM) = ZBUFR(IBP+IOO3*NFLEVG+J)
-            IF(LGOMCLW)GOMCLW5(J,INUM) = ZBUFR(IBP+IOCLW*NFLEVG+J)
-            IF(LGOMCIW)GOMCIW5(J,INUM) = ZBUFR(IBP+IOCIW*NFLEVG+J)
-            IF(LGOMCC) GOMCC5 (J,INUM) = ZBUFR(IBP+IOCC*NFLEVG+J)
-          ELSE
-            IF(LGOMU)  GOMU  (J,INUM) = ZBUFR(IBP+IOU*NFLEVG+J)
-            IF(LGOMV)  GOMV  (J,INUM) = ZBUFR(IBP+IOV*NFLEVG+J)
-            IF(LGOMT)  GOMT  (J,INUM) = ZBUFR(IBP+IOT*NFLEVG+J)
-            IF(LGOMQ)  GOMQ  (J,INUM) = ZBUFR(IBP+IOQ*NFLEVG+J)
-            IF(LGOMO3) GOMO3 (J,INUM) = ZBUFR(IBP+IOO3*NFLEVG+J)
-            IF(LGOMCLW)GOMCLW(J,INUM) = ZBUFR(IBP+IOCLW*NFLEVG+J)
-            IF(LGOMCIW)GOMCIW(J,INUM) = ZBUFR(IBP+IOCIW*NFLEVG+J)
-            IF(LGOMCC) GOMCC (J,INUM) = ZBUFR(IBP+IOCC*NFLEVG+J)
-          ENDIF
-        ENDDO
-        IBP = IBP+ION*NFLEVG
-      ENDIF
-    ENDDO
-
-    DO JOBS = 1,NOBSRECV(IRECV,ITS)
-      IOBS = NLOCRECV(IOFF+JOBS)
-      ITYP = KOBTYP(IOBS)
-      INUM = KOBNUM(IOBS)
-
-      IF (ITYP == NSATEM) THEN
-!            Copy model variables for SATEM/TOVS obs operators
-        IF (LDMVO5) THEN
-          IF(.NOT.LGSMU) GSSUL5(INUM) = ZBUFR(IBP+1)
-          IF(.NOT.LGSMV) GSSVL5(INUM) = ZBUFR(IBP+2)
-          GSSP5 (INUM) = ZBUFR(IBP+3)
-          GSSTS5(INUM) = ZBUFR(IBP+4)
-          GSSWS5(INUM) = ZBUFR(IBP+5)
-          GSSSN5(INUM) = ZBUFR(IBP+6)
-          GSSZ05(INUM) = ZBUFR(IBP+7)
-          GSSWL5(INUM) = ZBUFR(IBP+8)
-        ELSE
-          IF(.NOT.LGSMU) GSSUL(INUM) = ZBUFR(IBP+1)
-          IF(.NOT.LGSMV) GSSVL(INUM) = ZBUFR(IBP+2)
-          GSSP (INUM) = ZBUFR(IBP+3)
-          GSSTS(INUM) = ZBUFR(IBP+4)
-          GSSWS(INUM) = ZBUFR(IBP+5)
-          GSSSN(INUM) = ZBUFR(IBP+6)
-          GSSZ0(INUM) = ZBUFR(IBP+7)
-          GSSWL(INUM) = ZBUFR(IBP+8)
-        ENDIF
-
-      ELSEIF (ITYP == NSCATT) THEN
-!            Copy model variables for Scatterometer obs operators
-        IF (LDMVO5) THEN
-          GSCU5 (INUM) = ZBUFR(IBP+1)
-          GSCV5 (INUM) = ZBUFR(IBP+2)
-          GSCT5 (INUM) = ZBUFR(IBP+3)
-          GSCQ5 (INUM) = ZBUFR(IBP+4)
-          GSCPS5(INUM) = ZBUFR(IBP+5)
-          GSCTS5(INUM) = ZBUFR(IBP+6)
-          GSCZ05(INUM) = ZBUFR(IBP+7)
-        ELSE
-          GSCU (INUM) = ZBUFR(IBP+1)
-          GSCV (INUM) = ZBUFR(IBP+2)
-          GSCT (INUM) = ZBUFR(IBP+3)
-          GSCQ (INUM) = ZBUFR(IBP+4)
-          GSCPS(INUM) = ZBUFR(IBP+5)
-          GSCTS(INUM) = ZBUFR(IBP+6)
-          GSCZ0(INUM) = ZBUFR(IBP+7)
-        ENDIF
-
-      ELSE
-!            Copy model variables for conventional obs operators
-        IF (LDMVO5) THEN
-          GOSP5 (INUM) = ZBUFR(IBP+1)
-          GOSTS5(INUM) = ZBUFR(IBP+2)
-          GOSWS5(INUM) = ZBUFR(IBP+3)
-          GOSSN5(INUM) = ZBUFR(IBP+4)
-          GOSZ05(INUM) = ZBUFR(IBP+5)
-          GOSWL5(INUM) = ZBUFR(IBP+6)
-        ELSE
-          GOSP (INUM) = ZBUFR(IBP+1)
-          GOSTS(INUM) = ZBUFR(IBP+2)
-          GOSWS(INUM) = ZBUFR(IBP+3)
-          GOSSN(INUM) = ZBUFR(IBP+4)
-          GOSZ0(INUM) = ZBUFR(IBP+5)
-          GOSWL(INUM) = ZBUFR(IBP+6)
-          GOSST(INUM) = ZBUFR(IBP+7)
-        ENDIF
-      ENDIF
-      IBP=IBP+8
-      INUMA = KOBNUMA(IOBS)
-      IF (LDMVO5.OR..NOT.LOBSTL) THEN
-        ECOROG(INUMA) = ZBUFR(IBP+1)
-        ECCORI(INUMA) = ZBUFR(IBP+2)
-        ECALBE(INUMA) = ZBUFR(IBP+3)
-        ECEMIS(INUMA) = ZBUFR(IBP+4)
-        ECLSMA(INUMA) = ZBUFR(IBP+5)
-        IF (LECMWF) THEN
-          ECCI  (INUMA) = ZBUFR(IBP+6)
-          ECCVH (INUMA) = ZBUFR(IBP+7)
-          ECCVL (INUMA) = ZBUFR(IBP+8)
-          ECTVH (INUMA) = ZBUFR(IBP+9)
-          ECTVL (INUMA) = ZBUFR(IBP+10)
-          ECDL  (INUMA) = ZBUFR(IBP+11)
-          ECDM  (INUMA) = ZBUFR(IBP+12)
-          IBP = IBP+12
-        ELSE
-          ECVEGE(INUMA) = ZBUFR(IBP+6)
-          ECDL  (INUMA) = ZBUFR(IBP+7)
-          ECDM  (INUMA) = ZBUFR(IBP+8)
-          IBP = IBP+8
-        ENDIF
-      ENDIF
-    ENDDO
-
-    DO JOBS = 1,NOBSRECV(IRECV,ITS)
-      IOBS = NLOCRECV(IOFF+JOBS)
-      ITYP = KOBTYP(IOBS)
-      INUMA = KOBNUMA(IOBS)
-      IF (LCANARI.AND.LCASIG) THEN
-        DO JLEV = 1,NFLEVG
-          EMMZ(JLEV,INUMA) = ZBUFR(IBP+JLEV)
-          EMMH(JLEV,INUMA) = ZBUFR(IBP+NFLEVG+JLEV)
-        ENDDO
-        IBP = IBP+2*NFLEVG
-        EMMST(INUMA) = ZBUFR(IBP+1)
-        IBP=IBP+1
-        EMMSN(INUMA) = ZBUFR(IBP+1)
-        EMMT2(INUMA) = ZBUFR(IBP+2)
-        EMMH2(INUMA) = ZBUFR(IBP+3)
-        EMMV1(INUMA) = ZBUFR(IBP+4)
-        IBP=IBP+4
-      ENDIF
-      IF (LCANARI) THEN
-        ECPRWA(INUMA)   = ZBUFR(IBP+1)
-        ECPRSN(INUMA)   = ZBUFR(IBP+2)
-        ECCLITS(INUMA)  = ZBUFR(IBP+3)
-        ECCLISN(INUMA)  = ZBUFR(IBP+4)
-        IBP = IBP+4
-      ENDIF
-      IF (LSOLV.AND.(LDMVO5.OR..NOT.LOBSTL)) THEN
-        ECARG (INUMA) = ZBUFR(IBP+1)
-        ECSAB (INUMA) = ZBUFR(IBP+2)
-        ECHV  (INUMA) = ZBUFR(IBP+3)
-        ECZ0H (INUMA) = ZBUFR(IBP+4)
-        IBP = IBP+4
-      ENDIF
-
-    ENDDO
-
-    IF (IBP /= IENDR(IRECV)-1) THEN
-      WRITE(NULERR,*)'MYPROC,IRECV,IBP,IENDR(IRECV) ',&
-                     &MYPROC,IRECV,IBP,IENDR(IRECV) 
-!      CALL ABOR1(' MPOBSEQ: IBP /= IENDR(IRECV)-1 ')
-    ENDIF
-
-  ENDIF
-
-ENDDO
 
 DEALLOCATE(ZBUFS)
 DEALLOCATE(ZBUFR)
-CALL MPL_BARRIER(CDSTRING='MPOBSEQ:')
 
 !    -------------------------------------------------------------------
-RETURN
 END SUBROUTINE MPOBSEQ

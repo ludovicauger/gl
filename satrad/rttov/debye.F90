@@ -39,7 +39,7 @@ SUBROUTINE  DEBYE &
   njplev, &       ! No. of pressure levels
   nmwcldtop       ! Upper level for lwp calcs
 
-  USE YOMLUN2 , ONLY : NULOUT
+  USE YOMLUN2, ONLY : NULOUT
 
   IMPLICIT NONE
   ! Subroutine arguments

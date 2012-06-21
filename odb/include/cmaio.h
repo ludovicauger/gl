@@ -1,11 +1,13 @@
 #ifndef _CMAIO_H_
 #define _CMAIO_H_
 
+#include "privpub.h"
+
 #include "iostuff.h"
 #include "pcma_extern.h"
 
 #ifndef FORTRAN_CALL
-#define FORTRAN_CALL
+#define FORTRAN_CALL extern
 #endif
 
 #define MAXCMAIO   100
@@ -22,11 +24,13 @@ typedef struct iocma_t {
   integer4 cmalen;
   real8   *ddrs;
   /* For delayed unpacking */
-  unsigned int  hdr[HDRLEN];
+  unsigned int  hdr[PCMA_HDRLEN];
   int           chunk;
 } IOcma;
 
 extern IOcma cmaio[]; 
+
+extern void (*cma_perror)(const char *s);
 
 FORTRAN_CALL void 
 cma_open_(integer4       *unit, 
@@ -94,7 +98,7 @@ cma_get_ddrs_(const integer4 *unit,
 FORTRAN_CALL void
 cma_wrapup_(integer4       *retcode);
 
-extern FORTRAN_CALL void 
+FORTRAN_CALL void 
 cma_prt_stat_(const integer4 *ftn_unit, const integer4 *cma_unit, 
 	      const integer4 *binno,   const integer4 *numbins,
 	      const integer4 *fileno,

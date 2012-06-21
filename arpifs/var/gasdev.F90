@@ -66,7 +66,7 @@ REAL_B :: zfac, ztwopi
 
 !--- generate random points in the square 0<x<=1, 0<y<=1
 
-call random_number(zv)
+call random_number1(zv,klen+1)
 zv(:) = _ONE_ - zv(:)
 
 !--- generate gaussian deviates using Box-Muller method

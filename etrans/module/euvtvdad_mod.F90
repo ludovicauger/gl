@@ -47,6 +47,7 @@ SUBROUTINE EUVTVDAD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        Original : 91-07-01
 !        D. Giard : NTMAX instead of NSMAX
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
+!        03-03-03   G. Radnoti: b-level conform mean wind distribution
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,7 +59,7 @@ USE TPM_DISTR
 USE TPMALD_GEO
 USE TPMALD_DISTR
 USE MPL_MODULE
-
+USE SET2PE_MOD
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KFIELD, KM, KMLOC
@@ -77,7 +78,7 @@ REAL_B :: ZN(-1:R%NTMAX+3)
 
 REAL_B :: ZSPU(2*KFIELD)
 REAL_B :: ZIN
-INTEGER_M :: JA,ITAG,ILEN
+INTEGER_M :: JA,ITAG,ILEN,JB,ISND
 
 !     ------------------------------------------------------------------
 
@@ -98,8 +99,10 @@ IF (NPRTRW > 1 .AND. KFIELD > 0) THEN
      ENDIF 
      DO JA=1,NPRTRW
        IF (JA /= MYSETW) THEN
-         ITAG=300000+KFIELD*NPROC+JA
-         CALL MPL_RECV(ZSPU(1:2*KFIELD),KSOURCE=NPRCIDS(JA),KTAG=ITAG,&
+         CALL SET2PE(ISND,0,0,JA,MYSETV)
+         ISND=NPRCIDS(ISND)
+         ITAG=300000+KFIELD*NPROC+ISND
+         CALL MPL_RECV(ZSPU(1:2*KFIELD),KSOURCE=ISND,KTAG=ITAG,&
           &KOUNT=ILEN,CDSTRING='EUVTVD:')
          IF (ILEN /= 2*KFIELD) CALL ABOR1&
           &('EUVTVD: RECV INVALID RECEIVE MESSAGE LENGTH')
@@ -108,8 +111,9 @@ IF (NPRTRW > 1 .AND. KFIELD > 0) THEN
    ELSE
      IF (KMLOC == 1) THEN
        IF (D%NPROCM(0) /= MYSETW) THEN
-         ITAG=300000+KFIELD*NPROC+MYSETW
-         CALL MPL_SEND(ZSPU(1:2*KFIELD),KDEST=NPRCIDS(D%NPROCM(0)),&
+         CALL SET2PE(ISND,0,0,D%NPROCM(0),MYSETV)
+         ITAG=300000+KFIELD*NPROC+MYPROC
+         CALL MPL_SEND(ZSPU(1:2*KFIELD),KDEST=ISND,&
           &KTAG=ITAG,CDSTRING='EUVTVD:')
          IF (PRESENT(KFLDPTR)) THEN
            DO J=1,KFIELD

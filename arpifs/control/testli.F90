@@ -2,7 +2,6 @@ SUBROUTINE TESTLI
 
 !**** *TESTLI*  - Verify the tangent linear model / direct model
 
-
 !     PURPOSE.
 !     --------
 !           Verify the tangent linear model / direct model.
@@ -54,6 +53,7 @@ SUBROUTINE TESTLI
 !        C.Temperton: 99-06-18 Code change to avoid compiler problem on SGI
 !        C.Fischer  : 00-01-11 Add nonhydrostatic option and correct DM
 !        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
+!        Y.Tremolet : 02-08-08 Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,20 +63,20 @@ USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,LSPO3
 USE YOMCT0   , ONLY : LELAM    ,NSTOP    ,NCONF   ,N2DINI,&
             &LNHDYN  ,NPROC
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY : NVADIM   ,VAZX
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YOMCVA   , ONLY : VAZX
 USE YOMSP    , ONLY : SPOR
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
 USE YOEPHLI  , ONLY : LPHYLIN
-USE YOM_DISTRIBUTED_VECTORS
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE (DISTRIBUTED_VECTOR) ZVATRA(8)
-REAL_B :: ZVATRA_ND(NVADIM,8)
-REAL_B :: ZVAZX(NVADIM)
+TYPE(control_vector) :: ZVATRA(8)
+REAL_B, ALLOCATABLE :: ZVATRA_ND(:,:)
 
       INTERFACE
 #include "sugridf.h"
@@ -108,8 +108,9 @@ LLINOR=.FALSE.
 LLSPOR=.FALSE.
 
 DO JJ=1,8
-  CALL ALLOCATE_VECTOR(ZVATRA(JJ),NVADIM)
+  CALL ALLOCATE_CTLVEC(ZVATRA(JJ))
 ENDDO
+ALLOCATE(ZVATRA_ND(VAZX%NSIZEG,8))
 
 !*       1.1   INITIALIZE YOMCT2
 
@@ -123,8 +124,7 @@ IF (LELAM) CALL SUELLT
 !*       1.3   INITIALIZATION OF THE BASIC PERTURBATION
 
 ZVALU=_ONE_
-CALL SUPERT(0,ZVAZX,ZVALU)
-VAZX=ZVAZX(:)
+CALL SUPERT(VAZX,ZVALU)
 
 !*       1.4   STORAGE OF THE BASIC STATE
 
@@ -161,7 +161,7 @@ CALL CAININ (ZVATRA(1))
 
 !*       1.6   COMPUTATION OF THE PERTURBATION
 
-ZVATRA(2)%LOCAL(:)=VAZX%LOCAL(:)
+ZVATRA(2)=VAZX
 
 !*       1.7   COMPUTATION OF CNT3TL * PERT
 
@@ -188,8 +188,7 @@ DO JLAMDA=IPST,IPEND,-1
 
 !*       2.1   COMPUTATION OF ( STATE + PERT )
 
-  ZVATRA(4)%LOCAL(:)=ZVATRA(5)%LOCAL(:)+&
-   &ZVATRA(2)%LOCAL(:)*10._JPRB**(-JLAMDA)
+  ZVATRA(4)%data = ZVATRA(5)%data + ZVATRA(2)%data * 10._JPRB**(-JLAMDA)
 
 !*       2.2   COMPUTATION OF CNT3 ( STATE + PERT )
 
@@ -207,38 +206,28 @@ DO JLAMDA=IPST,IPEND,-1
 !*     2.3   COMPUTATION OF CNT3(STATE+PERT)-CNT3(STATE) /CNT3TL(PERT)
 
 
-  ZVATRA(7)%LOCAL(:)=ZVATRA(6)%LOCAL(:)-ZVATRA(1)%LOCAL(:)
+  ZVATRA(7)%data = ZVATRA(6)%data - ZVATRA(1)%data
 
-! *** The following code compiled incorrectly on the SGI:
-! WHERE(ZVATRA(3)%LOCAL(:) /= _ZERO_)
-!   ZVATRA(8)%LOCAL(:)=ZVATRA(7)%LOCAL(:)/&
-!    &(ZVATRA(3)%LOCAL(:)*10._JPRB**(-JLAMDA))
-! ELSEWHERE
-!   ZVATRA(8)%LOCAL(:)=-5555555555._JPRB
-! END WHERE
-! *** ... so I replaced it by the following:  (C.T.)
-
-  DO JJ=ZVATRA(3)%LOCAL_START,ZVATRA(3)%LOCAL_END
-    IF (ZVATRA(3)%LOCAL(JJ) == _ZERO_) THEN
-      ZVATRA(8)%LOCAL(JJ)=-5555555555._JPRB
+  DO JJ=1,ZVATRA(3)%nsizel
+    IF (ZVATRA(3)%data(JJ) == _ZERO_) THEN
+      ZVATRA(8)%data(JJ)=-5555555555._JPRB
     ELSE
-      ZVATRA(8)%LOCAL(JJ)=ZVATRA(7)%LOCAL(JJ)/&
-       &(ZVATRA(3)%LOCAL(JJ)*10._JPRB**(-JLAMDA))
+      ZVATRA(8)%data(JJ)=ZVATRA(7)%data(JJ)/&
+       &(ZVATRA(3)%data(JJ)*10._JPRB**(-JLAMDA))
     ENDIF
   ENDDO
-
 
 !*       2.4   PRINT OF THE RESULTS
 
   DO JJ=1,8
-    ZVATRA_ND(:,JJ)=ZVATRA(JJ)
+    CALL ALLGATHER_CTLVEC(ZVATRA(JJ), ZVATRA_ND(:,JJ))
   ENDDO
 
   WRITE(UNIT=NULOUT,FMT='('' TEST OF THE TANGENT LINEAR '')')
   WRITE(UNIT=NULOUT,FMT='('' LAMBDA =  '',I3)') -JLAMDA
-  INMAS=NVADIM/50
+  INMAS=VAZX%NSIZEG/50
   IPARA=NFLSUR*NSEFRE
-  DO JNME=1,NVADIM,INMAS
+  DO JNME=1,VAZX%NSIZEG,INMAS
     IF(JNME <= IPARA) THEN
       WRITE(UNIT=NULOUT,FMT='('' VORT.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
@@ -309,7 +298,7 @@ DO JLAMDA=IPST,IPEND,-1
 ENDDO
 
 DO JJ=1,8
-  CALL DEALLOCATE_VECTOR(ZVATRA(JJ))
+  CALL DEALLOCATE_CTLVEC(ZVATRA(JJ))
 ENDDO
 
 !     ------------------------------------------------------------------

@@ -5,12 +5,13 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 #include "tsmbkind.h"
 
 USE PARFPOS  , ONLY : JPOSDYN
-USE YOMDIM   , ONLY : NFPXLEV
 USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
            &TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
-           &TFP_HUX
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT
-USE YOMVPOS  , ONLY : QFPTYPE
+           &TFP_HUX  ,TFP_UJET ,TFP_VJET
+USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMDIM   , ONLY : NFLEVG
 
 #ifdef DOC
 
@@ -20,6 +21,9 @@ USE YOMVPOS  , ONLY : QFPTYPE
 !     --------
 !        Initialize common YOMVPOS which contains control variables
 !        for vertical/horizontal post-processing
+!        "B-level" parallelization is manage as follows :
+!        the attributed V-set to a given level of a given field is "the one that is the less used" ;
+!        Exceptions for vector fields : U/V corresponding to the same level are attributed the same V-set
 
 !**   INTERFACE.
 !     ----------
@@ -79,6 +83,7 @@ USE YOMVPOS  , ONLY : QFPTYPE
 !    R. El Khatib : 00-08-18 derived type
 !    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
 !    R. El Khatib : 01-05-07 control HUn,HUx
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,7 +103,11 @@ INTEGER_M, INTENT(OUT) :: KFPLEV
 REAL_B,    INTENT(OUT) :: PLEV(NFPXLEV)
 
 
-INTEGER_M :: JDOM, J, JLEV, ICOD, I, IB, JTEST
+INTEGER_M :: JDOM, J, JLEV, ICOD, I, IB, JTEST, IJ, IVSET, ISPREAD
+
+INTEGER_M :: IVCOUNT(NPRTRV)  ! Number of fields for each V-set in spectral transform
+INTEGER_M :: IVPTR(NPRTRV)    ! Pointer of fields for each V-set in output array
+INTEGER_M :: ILOC(1)
 
 LOGICAL :: LLSUPL  ! a supplementary condition
 LOGICAL :: LLMODEL ! .T. if post-processing on model grid
@@ -115,25 +124,53 @@ QFPTYPE%LL(:)=.FALSE.
 !*       2.    SETUP REQUEST
 !              -------------
 
-!        2.2 post-processing levels
+IF (CDCONF /= 'M') THEN
 
-KFPLEV=KPPLEV
-DO JLEV=1,KPPLEV
-  PLEV(JLEV)=PPLEV(JLEV)
-ENDDO
+!        2.1 post-processing levels
 
+  KFPLEV=KPPLEV
+  DO JLEV=1,KPPLEV
+    PLEV(JLEV)=PPLEV(JLEV)
+  ENDDO
 
-!*       2.3  Request on 2D fields
-!             --------------------
+!*       2.2  Request on 2D fields
 
-IF (LDSURF) THEN
+  IF (LDSURF) THEN
+    DO J=1,KN2FLD
+      ICOD=KI2FLD(J)
+      QFPTYPE%LLSRF(ICOD)=.TRUE.
+!     The next line enable to remove automatically the uncomputable fields
+      QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR.LLMODEL
+      IF (LDFIT2.AND..NOT.TFP_DYNDS(ICOD)%LLGP) THEN
+        QFPTYPE%IFIT(ICOD)=1
+      ELSE
+        QFPTYPE%IFIT(ICOD)=0
+      ENDIF
+      IF (LDDIL.OR.(TFP_DYNDS(ICOD)%IORDR > 1)) THEN
+        QFPTYPE%IDIL(ICOD)=1
+      ELSE
+        QFPTYPE%IDIL(ICOD)=0
+      ENDIF
+      QFPTYPE%ILEV(ICOD)=1
+      QFPTYPE%ILVP(1,ICOD)=1
+      QFPTYPE%IDOM(1,ICOD)=KSDO2(J)
+    ENDDO
+    DO J=1,KN2FLD
+      ICOD=KI2FLD(J)
+      DO JDOM=1,KSDO2(J)
+        QFPTYPE%IDMP(JDOM,1,ICOD)=KSDP2(JDOM,J)
+      ENDDO
+    ENDDO
+  ENDIF
 
-  DO J=1,KN2FLD
-    ICOD=KI2FLD(J)
-    QFPTYPE%LLSRF(ICOD)=.TRUE.
+!*       2.3  Request on 3D fields 
+
+  DO J=1,KN3FLD
+    ICOD=KI3FLD(J)
+    QFPTYPE%LLSRF(ICOD)=.FALSE.
 !   The next line enable to remove automatically the uncomputable fields
-    QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR.LLMODEL
-    IF (LDFIT2.AND..NOT.TFP_DYNDS(ICOD)%LLGP) THEN
+    QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
+    IF (LDFIT3.AND..NOT.TFP_DYNDS(ICOD)%LLGP) THEN
       QFPTYPE%IFIT(ICOD)=1
     ELSE
       QFPTYPE%IFIT(ICOD)=0
@@ -143,54 +180,48 @@ IF (LDSURF) THEN
     ELSE
       QFPTYPE%IDIL(ICOD)=0
     ENDIF
-    QFPTYPE%ILEV(ICOD)=1
-    QFPTYPE%ILVP(1,ICOD)=1
-    QFPTYPE%IDOM(1,ICOD)=KSDO2(J)
+    QFPTYPE%ILEV(ICOD)=KLEVS(J)
   ENDDO
-  DO J=1,KN2FLD
-    ICOD=KI2FLD(J)
-    DO JDOM=1,KSDO2(J)
-      QFPTYPE%IDMP(JDOM,1,ICOD)=KSDP2(JDOM,J)
+  DO J=1,KN3FLD
+    ICOD=KI3FLD(J)
+    DO JLEV=1,QFPTYPE%ILEV(ICOD)
+      QFPTYPE%ILVP(JLEV,ICOD)=KINDLEV(JLEV,J)
+      QFPTYPE%IDOM(JLEV,ICOD)=KSDO3(JLEV,J)
+    ENDDO
+  ENDDO
+  DO J=1,KN3FLD
+    ICOD=KI3FLD(J)
+    DO JLEV=1,KLEVS(J)
+      DO JDOM=1,QFPTYPE%IDOM(JLEV,ICOD)
+        QFPTYPE%IDMP(JDOM,JLEV,ICOD)=KSDP3(JDOM,JLEV,J)
+      ENDDO
+    ENDDO
+  ENDDO
+
+ELSE
+
+!*       2.4 Request of model primitive variables for the post-processing
+
+  KFPLEV=NFLEVG
+  DO JLEV=1,NFLEVG
+    PLEV(JLEV)=REAL(JLEV,JPRB)
+  ENDDO
+  DO J=1, JPOSDYN
+    QFPTYPE%LL(J)=(TFP_DYNDS(J)%ILMOD > 0)
+    QFPTYPE%LLSRF(J)=(TFP_DYNDS(J)%ILMOD == 1)
+    QFPTYPE%IFIT(J)=0
+    QFPTYPE%IDIL(J)=0
+    QFPTYPE%ILEV(J)=TFP_DYNDS(J)%ILMOD
+  ENDDO
+  DO J=1, JPOSDYN
+    DO JLEV=1,QFPTYPE%ILEV(J)
+      QFPTYPE%ILVP(JLEV,J)=JLEV
+      QFPTYPE%IDOM(JLEV,J)=1
+      QFPTYPE%IDMP(1,JLEV,J)=1
     ENDDO
   ENDDO
 
 ENDIF
-
-!*       2.4  Request on 3D fields 
-!             --------------------
-
-DO J=1,KN3FLD
-  ICOD=KI3FLD(J)
-  QFPTYPE%LLSRF(ICOD)=.FALSE.
-! The next line enable to remove automatically the uncomputable fields
-  QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
-  IF (LDFIT3.AND..NOT.TFP_DYNDS(ICOD)%LLGP) THEN
-    QFPTYPE%IFIT(ICOD)=1
-  ELSE
-    QFPTYPE%IFIT(ICOD)=0
-  ENDIF
-  IF (LDDIL.OR.(TFP_DYNDS(ICOD)%IORDR > 1)) THEN
-    QFPTYPE%IDIL(ICOD)=1
-  ELSE
-    QFPTYPE%IDIL(ICOD)=0
-  ENDIF
-  QFPTYPE%ILEV(ICOD)=KLEVS(J)
-ENDDO
-DO J=1,KN3FLD
-  ICOD=KI3FLD(J)
-  DO JLEV=1,QFPTYPE%ILEV(ICOD)
-    QFPTYPE%ILVP(JLEV,ICOD)=KINDLEV(JLEV,J)
-    QFPTYPE%IDOM(JLEV,ICOD)=KSDO3(JLEV,J)
-  ENDDO
-ENDDO
-DO J=1,KN3FLD
-  ICOD=KI3FLD(J)
-  DO JLEV=1,KLEVS(J)
-    DO JDOM=1,QFPTYPE%IDOM(JLEV,ICOD)
-      QFPTYPE%IDMP(JDOM,JLEV,ICOD)=KSDP3(JDOM,JLEV,J)
-    ENDDO
-  ENDDO
-ENDDO
 
 !*       3.    CONTROL REQUESTS
 !              ----------------
@@ -245,8 +276,6 @@ IF (QFPTYPE%LL(TFP_KHI%ICOD).AND.QFPTYPE%LL(TFP_PSI%ICOD).AND.&
  &QFPTYPE%IFIT(TFP_KHI%ICOD)==1.AND.QFPTYPE%IFIT(TFP_PSI%ICOD)==1) THEN
   QFPTYPE%ILED(TFP_KHI%ICOD)=1
   QFPTYPE%ILED(TFP_PSI%ICOD)=-(TFP_KHI%ICOD)
-  QFPTYPE%ILEI(TFP_KHI%ICOD)=1
-  QFPTYPE%ILEI(TFP_PSI%ICOD)=1
 ELSE
   QFPTYPE%LL(TFP_KHI%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_PSI%ICOD)=.FALSE.
@@ -267,8 +296,7 @@ IF (.NOT.LLMODEL) THEN
   QFPTYPE%ILEI(TFP_U%ICOD)=-1*QFPTYPE%IFIT(TFP_U%ICOD)
   QFPTYPE%ILEI(TFP_V%ICOD)=-2*QFPTYPE%IFIT(TFP_V%ICOD)
 ENDIF
-  
-
+ 
 !        3.4   Special difficulties if spectral outputs : 
 
 IF (LLMODEL) THEN
@@ -284,10 +312,10 @@ IF (LLMODEL) THEN
   QFPTYPE%LL(TFP_HUN%ICOD)=.FALSE.
 ENDIF
 
-!        3.4   Nullify all dimensionning parameters for non-requested fields
+!        3.5   Nullify dimensions for non-requested fields and count requested ones
 
+NFPOSDYN=0
 DO J=1,JPOSDYN
-
   IF (.NOT.QFPTYPE%LL(J)) THEN
     QFPTYPE%IFIT(J)=0
     QFPTYPE%IDIL(J)=0
@@ -295,9 +323,83 @@ DO J=1,JPOSDYN
     QFPTYPE%ILED(J)=0
     QFPTYPE%ILEI(J)=0
     QFPTYPE%ILEV(J)=0
+  ELSE
+    NFPOSDYN=NFPOSDYN+1
+    NFPTRDYN(NFPOSDYN)=J
   ENDIF
-
 ENDDO
+
+!        3.6 Count how many arrays fields are spread over (for streched mode only)
+
+QFPTYPE%ISPD(:,:)=0
+DO J=1,NFPOSDYN
+  IJ=NFPTRDYN(J)
+  ISPREAD=QFPTYPE%IFIT(IJ)*QFPTYPE%IDIL(IJ)
+  DO JLEV=1,QFPTYPE%ILEV(IJ)
+    QFPTYPE%ISPD(JLEV,IJ)=ISPREAD*(QFPTYPE%IDOM(JLEV,IJ))+(1-ISPREAD)
+  ENDDO
+ENDDO
+
+!        3.7 "B-level" distribution (balanced here for direct transforms)
+
+QFPTYPE%ISET(:,:)=1
+IF (NPRTRV > 1) THEN
+  IVCOUNT(:)=0
+! Make 2 scans to improve balance : first those which have more that 1 field : 
+  DO J=1,NFPOSDYN
+    IJ=NFPTRDYN(J)
+    IF (QFPTYPE%IFIT(IJ) == 1 .AND. QFPTYPE%ISKP(IJ) > 1) THEN
+      DO JLEV=1,QFPTYPE%ILEV(IJ)
+        IF (QFPTYPE%ILED(IJ) /= 1) THEN
+!         Any field but U-vector momenta in direct transforms :
+          ILOC=MINLOC(IVCOUNT)
+          IVSET=ILOC(1)
+          QFPTYPE%ISET(JLEV,IJ)=IVSET
+          IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(IJ)
+          IF (QFPTYPE%ILED(IJ) < 0) THEN
+!           V-vector momenta => put counterpart U on the same set
+            I=-QFPTYPE%ILED(IJ)
+            QFPTYPE%ISET(JLEV,I)=IVSET
+            IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(I)
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+  DO J=1,NFPOSDYN
+    IJ=NFPTRDYN(J)
+    IF (QFPTYPE%IFIT(IJ) == 1 .AND. QFPTYPE%ISKP(IJ) == 1) THEN
+      DO JLEV=1,QFPTYPE%ILEV(IJ)
+        IF (QFPTYPE%ILED(IJ) /= 1) THEN
+!         Any field but U-vector momenta in direct transforms :
+          ILOC=MINLOC(IVCOUNT)
+          IVSET=ILOC(1)
+          QFPTYPE%ISET(JLEV,IJ)=IVSET
+          IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(IJ)
+          IF (QFPTYPE%ILED(IJ) < 0) THEN
+!           V-vector momenta => put counterpart U on the same set
+            I=-QFPTYPE%ILED(IJ)
+            QFPTYPE%ISET(JLEV,I)=IVSET
+            IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(I)
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
+
+QFPTYPE%ILOC(:,:)=0
+IVPTR(:)=0
+DO J=1,NFPOSDYN
+  IJ=NFPTRDYN(J)
+  IF (QFPTYPE%IFIT(IJ) == 1) THEN
+    DO JLEV=1,QFPTYPE%ILEV(IJ)
+      IVSET=QFPTYPE%ISET(JLEV,IJ)
+      IVPTR(IVSET)=IVPTR(IVSET)+1
+      QFPTYPE%ILOC(JLEV,IJ)=IVPTR(IVSET)
+    ENDDO
+  ENDIF
+ENDDO 
 
 !     ------------------------------------------------------------------
 

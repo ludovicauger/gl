@@ -23,7 +23,8 @@ CCFLAGS="-DVPP -DVPP5000"
 CCEXT=c
 
 #-- C-compiler (extended version for compilation platform only)
-XCC="cc -n32"
+#   Added -mp to boost up compilation speeds launched via OPENMP "scheduler"-executable
+XCC="cc -n32 -mp"
 XCCFLAGS=
 
 #-- Module file extension (suffix) & convert uppercase

@@ -36,6 +36,8 @@ SAVE
 !     LCORCOSU enforce compactly supported correlations
 !     LJGNRSGP normalize forecast gridpoint fields (q and o3) in spectral space
 !     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
+!     LJB_OMEGA_BALANCE: .T. => balance operator includes an omega equation
+!     LJB_NONLINEAR_BALANCE: .T. => use the linearized nonlinear balance eqn.
 
 !     --------------------  Jb Internal arrays ------------------------
 
@@ -111,6 +113,8 @@ LOGICAL LCLMSFCE
 LOGICAL LCORCOSU
 LOGICAL LJGNRSGP
 LOGICAL L_JBVCOORD
+LOGICAL LJB_OMEGA_BALANCE
+LOGICAL LJB_NONLINEAR_BALANCE
 
 INTEGER_M :: NGEOBAL
 INTEGER_M :: NGEOCOR

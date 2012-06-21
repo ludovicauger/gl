@@ -77,6 +77,10 @@ SAVE
 !     NUO3CH1:   unit number for reading ozone chemistry file 1
 !     NUO3CH2:   unit number for reading ozone chemistry file 2
 !     NTCSR  :   unit number for fields of radiation coefficients
+!     NSCATAB    SCAT. SIGMA0 TABLE
+!     NSCASIG    SCAT. SIGMA0 BIAS CORRECTION
+!     NSCASPE    SCAT. SPEED BIAS CORRECTION
+
 INTEGER_M :: NULOUT
 INTEGER_M :: NULNAM
 INTEGER_M :: NCMAFL(10)
@@ -143,5 +147,8 @@ INTEGER_M :: NULRAD
 INTEGER_M :: NUO3CH1
 INTEGER_M :: NUO3CH2
 INTEGER_M :: NTCSR
+INTEGER_M :: NSCATAB
+INTEGER_M :: NSCASIG
+INTEGER_M :: NSCASPE
 !     ------------------------------------------------------------------
 END MODULE YOMLUN

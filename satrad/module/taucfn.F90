@@ -1,30 +1,44 @@
-!+ Transmittance coefficients
+!  Transmittance coefficients
 !
 MODULE TAUCFN
 #include "tsmbkind.h" 
 
-  ! Description:
-  ! Stores transmittance coefficients 
-  ! each array as the shape:
-  !   no. of coeffs * no. of press levels* no. of chans * no. of sats
-  !
-  ! Owner:
-  ! SAF NWP
-  !
-  ! History:
-  ! Version      Date        Comment
-  ! 1            01/05/2000  Original code.
-  !
-  ! Code description:
-  ! Language:              Fortran 90.
-  !   Software Standards:    "European Standards for Writing and Documenting
-  !                              Exchangeable Fortran 90 code".
-  
+! Description:
+! Stores transmittance coefficients 
+! each array as the shape:
+!   no. of coeffs * no. of press levels* no. of chans * no. of sats
+!
+! Owner:
+! SAF NWP
+!
+! History:
+! Version      Date        Comment
+! 1            01/05/2000  Original code.
+!
+! Code description:
+! Language:              Fortran 90.
+!   Software Standards:    "European Standards for Writing and Documenting
+!                              Exchangeable Fortran 90 code".
+ 
+! Module used
+  USE CPARAM , ONLY : jpnsat     ! Total max sats to be used
+  USE YOMLUN2 , ONLY : NULOUT,NULERR
+
   IMPLICIT NONE
 
   SAVE
 
-  ! Module arguments:
+  INTEGER_M,PARAMETER :: JPSETUP=77777
+  TYPE TRANS_COEF
+    REAL_B,    POINTER, DIMENSION(:,:,:) :: m ! Mixed gas coeffs
+    REAL_B,    POINTER, DIMENSION(:,:,:) :: w ! Water vapour coeffs 
+    REAL_B,    POINTER, DIMENSION(:,:,:) :: o ! Ozone coeff
+    INTEGER_M :: MSETUPM
+    INTEGER_M :: MSETUPW
+    INTEGER_M :: MSETUPO
+  END TYPE TRANS_COEF
+
+  TYPE (TRANS_COEF) :: cf(jpnsat)
 
   ! Global arrays:
   REAL_B, ALLOCATABLE :: cfm(:,:,:,:)  ! Mixed gas coeffs
@@ -33,6 +47,58 @@ MODULE TAUCFN
 
   ! End of module arguments
 
+  CONTAINS
+  SUBROUTINE ALLOCFM(KSAT,KDIM1,KDIM2,KDIM3)
+  INTEGER_M :: KSAT,KDIM1,KDIM2,KDIM3
+  IF(KSAT < 1 .OR. KSAT > JPNSAT) &
+   & CALL ABOR1('TAUCFN:KSAT < 1 .OR. KSAT > JPNSAT')
+  IF(.NOT.CF(KSAT)%MSETUPM == JPSETUP) THEN
+    ALLOCATE(CF(KSAT)%M(KDIM1,KDIM2,KDIM3))
+    WRITE(NULOUT,*)'CF(',KSAT,')%M ALLOCATED ',KDIM1,KDIM2,KDIM3
+    CF(KSAT)%MSETUPM=JPSETUP
+  ELSE
+!    CALL ABOR1('TAUCFN:CF(KSAT)%M ALREADY ALLOCATED')
+    CALL FLUSH(NULOUT)
+    WRITE(NULERR,*)'TAUCFN:WARNING..CF(',KSAT,')%M ALREADY ALLOCATED'
+  ENDIF
+  END SUBROUTINE ALLOCFM
+
+  SUBROUTINE ALLOCFW(KSAT,KDIM1,KDIM2,KDIM3)
+  INTEGER_M :: KSAT,KDIM1,KDIM2,KDIM3
+  IF(KSAT < 1 .OR. KSAT > JPNSAT) &
+   & CALL ABOR1('TAUCFN:KSAT < 1 .OR. KSAT > JPNSAT')
+  IF(.NOT.CF(KSAT)%MSETUPW == JPSETUP) THEN
+    ALLOCATE(CF(KSAT)%W(KDIM1,KDIM2,KDIM3))
+    WRITE(NULOUT,*)'CF(',KSAT,')%W ALLOCATED ',KDIM1,KDIM2,KDIM3
+    CF(KSAT)%MSETUPW=JPSETUP
+  ELSE
+    CALL FLUSH(NULOUT)
+    WRITE(NULERR,*)'TAUCFN:WARNING..CF(',KSAT,')%W ALREADY ALLOCATED'
+!    CALL ABOR1('TAUCFN:CF(KSAT)%W ALREADY ALLOCATED')
+  ENDIF
+  END SUBROUTINE ALLOCFW
+
+  SUBROUTINE ALLOCFO(KSAT,KDIM1,KDIM2,KDIM3)
+  INTEGER_M :: KSAT,KDIM1,KDIM2,KDIM3
+  IF(KSAT < 1 .OR. KSAT > JPNSAT) &
+   & CALL ABOR1('TAUCFN:KSAT < 1 .OR. KSAT > JPNSAT')
+  IF(.NOT.CF(KSAT)%MSETUPO == JPSETUP) THEN
+    ALLOCATE(CF(KSAT)%O(KDIM1,KDIM2,KDIM3))
+    WRITE(NULOUT,*)'CF(',KSAT,')%O ALLOCATED ',KDIM1,KDIM2,KDIM3
+    CF(KSAT)%MSETUPO=JPSETUP
+  ELSE
+    CALL FLUSH(NULOUT)
+    WRITE(NULERR,*)'TAUCFN:WARNING..CF(',KSAT,')%O ALREADY ALLOCATED'
+!    CALL ABOR1('TAUCFN:CF(KSAT)%O ALREADY ALLOCATED')
+  ENDIF
+  END SUBROUTINE ALLOCFO
+
+  SUBROUTINE ALLOCF(KSAT,KDIM1,KDIM2,KDIM3)
+  INTEGER_M :: KSAT,KDIM1,KDIM2,KDIM3
+  CALL ALLOCFM(KSAT,KDIM1,KDIM2,KDIM3)
+  CALL ALLOCFW(KSAT,KDIM1,KDIM2,KDIM3)
+  CALL ALLOCFO(KSAT,KDIM1,KDIM2,KDIM3)
+  END SUBROUTINE ALLOCF
 
 !-----End of header-----------------------------------------------------
 

@@ -138,7 +138,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        1.        BUFR EXPANSION

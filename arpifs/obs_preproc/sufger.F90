@@ -68,7 +68,7 @@ LLGEFGER= .TRUE.
 
 IRET = 0
 CALL GETDB('SUFGER',1,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1, -1, -1)
+            -1, KTSLOT, -1, -1, -1, -1)
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (ANY TYPE) AVAILABLE '')')
 ELSE

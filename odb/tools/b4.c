@@ -1,4 +1,6 @@
 #include <stdio.h>
+
+#ifdef HAS_XMOTIF
 #include <string.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -208,8 +210,9 @@ plotCB(Widget w,
   {
     int len = 10;
     char *cmd;
-    char *env = getenv("ODB_GHOSTVIEW");
-    if (!env) env = "ghostview -land";
+    char *env = getenv("ODB_DISPLAY_PLOT");
+    /* if (!env) env = "ghostview -land"; */
+    if (!env) env = "xv";
     len += strlen(env);
     len += strlen(filename);
     ALLOC(cmd, len);
@@ -571,7 +574,7 @@ main(int argc, char *argv[])
   XtSetArg(al[ac],XmNmustMatch,True); ac++;
   XtSetArg(al[ac],XmNautoUnmanage,False); ac++;
   XtSetArg(al[ac],XmNpattern,
-	   XmStringCreateLtoR("*.ps", char_set)); ac++;
+	   XmStringCreateLtoR("*.gif", char_set)); ac++;
   plot_coverage_dialog=XmCreateFileSelectionDialog(toplevel,"plot_coverage_dialog",al,ac);
   XtAddCallback (plot_coverage_dialog, XmNokCallback,plotCB,(XtPointer)OK);
   XtAddCallback (plot_coverage_dialog, XmNcancelCallback,plotCB,(XtPointer)CANCEL);
@@ -607,4 +610,17 @@ main(int argc, char *argv[])
   XtAppMainLoop(context);
 }
 
-/* cc -o b2 b2.c -lXm -lXt -lX11 */
+/* cc -o b4 b4.c -lXm -lXt -lX11 */
+
+#else
+/* no XMOTIF */
+
+int
+main(int argc, char *argv[])
+{
+  fprintf(stderr,
+	  "***Error: You are probably running unintentionally a wrong executable\n");
+  exit(1);
+}
+
+#endif

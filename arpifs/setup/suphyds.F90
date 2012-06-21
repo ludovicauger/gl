@@ -120,6 +120,7 @@ USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 !        D.Dent       : 00-12-20 Define character names for 2D extra fields
 !        D. Giard     : 00-10-25 Albedos for vegetation and bare-ground
 !        R. El Khatib : 01-08-07 Pruning options
+!        D.Dent       : 02-05-15 Checks for extra field codes
 !        Y. Bouteloup : 02-03-29 Climatological ozone profiles (xxO3ABC)
 !        E. Bazile    : 02-09-04 New snow scheme (LVGSN).
 !     ------------------------------------------------------------------
@@ -130,6 +131,7 @@ IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFIELD, J1, J2, JC, JF, JLEV, JV
+INTEGER_M, EXTERNAL :: ISRCHEQ
 
 #include "namphyds.h"
 
@@ -709,12 +711,17 @@ ENDDO
 DO JV=1,NVXTR2
   IFIELD=IFIELD+1
   NFLDPTP(IFIELD)=MVEXTR2-1+JV
-  NFLDGB (IFIELD)=NVEXTR2GB(JV)
-  IF(LECMWF) THEN
-    WRITE(CNPVX2(JV),'(''SURF.'',I3.3)') NVEXTR2GB(JV)
-!       note dependence on table position JPOSFSU defined in 'suafn2'
-    CNAMPDS(JPOSFSU+JPOSVX2+1-JV)=CNPVX2(JV)
+  IF((ISRCHEQ(NVEXTR,NVEXTRAGB,1,NVEXTR2GB(JV)) <= NVEXTR).AND.NVEXTR > 0) THEN
+    WRITE(NULOUT,'(/'' SUPHYDS: 2D and 3D extra fields must have different codes'',I8)') NVEXTR2GB(JV)
+    CALL ABOR1('SUPHYDS: 2D and 3D extra fields must have different codes')
   ENDIF
+  WRITE(NULOUT,'(/'' SUPHYDS PRINTS ''/)')
+  NFLDGB (IFIELD)=NVEXTR2GB(JV)
+! IF(LECMWF) THEN
+!   WRITE(CNPVX2(JV),'(''SURF.'',I3.3)') NVEXTR2GB(JV)
+!       note dependence on table position JPOSFSU defined in 'suafn2'
+!   CNAMPDS(JPOSFSU+JPOSVX2+1-JV)=CNPVX2(JV)
+! ENDIF
 ENDDO
 
 DO JV=1,NVDIAG

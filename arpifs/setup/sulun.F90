@@ -20,7 +20,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
             &NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
             &NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
             &NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
-            &NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR
+            &NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,&
+            &NSCASPE  ,NSCASIG  ,NSCATAB
 
 #ifdef DOC
 
@@ -186,6 +187,11 @@ NULFP12    = 32
 NULFP13    = 33
 NULFP14    = 34
 NULFP15    = 35
+
+NSCATAB    = 36
+NSCASIG    = 37
+NSCASPE    = 38
+
 
 NTCSR  = 15
 NUO3CH1    = 16

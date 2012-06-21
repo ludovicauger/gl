@@ -1,0 +1,1446 @@
+SUBROUTINE TEMPIN(KTEMP,&
+                 &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+                 &LDMESAGE,LDTAKEN)
+
+!**** SUBROUTINE TEMPIN - PROCESS INPUT TEMP
+
+!        D. VASILJEVIC     ECMWF     13/12/00 (original 04/07/94)
+
+!     PURPOSE
+!     -------
+
+!        PROCESS INPUT TEMP
+
+!**   INTERFACE
+!     ---------
+
+!        CALL TEMPIN(KTEMP,
+!                    KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,
+!                    LDMESAGE,LDTAKEN)
+!     WHERE:
+!            KTEMP   = REPORT POINTER
+!            KOBTYP  = CMA OBS. TYPE
+!            KCDTYP  = CMA CODE TYPE
+!            KOBSQNO = CMA OBS. TYPE SQ. NO.
+!            KCDSQNO = CMA CODE TYPE SQ. NO.
+!            LDMESAGE= OUTPUT MESSAGE SWITCH  
+!            LDTAKEN = REPORT TAKEN ("CMA" REPORT CREATED) SWITCH  
+
+!        TEMPIN IS CALLED BY SUBROUTINE ????????
+
+!     METHOD
+!     ------
+
+!        THE CMA TEMP RECORD IS BUILT UP FROM THE EXPANDED BUFR ARRAYS.
+
+
+!     EXTERNALS
+!     ---------
+
+!        PRLMCHK  - PRELIMINARY CHECKS
+!        GETSETE  - GET/SET BODY ENTRY
+!        ERRSTAT  - OBS. ERROR
+!        TEMPBE   - UPDATE TEMP BODY ENTRY
+!        PPVAFL   - PRESSURE/VARIABLE FLAG RESET
+!        OBINSTP  - INTSTRUMENT TYPE
+!        OBSCHAR  - OBS. CHARACTERISTICS
+
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE PARCMA   , ONLY : JPMXVAR
+USE YOMDB
+USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC ,&
+            &         NPSURBP  ,NPSUROC
+USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
+            &         RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,&
+            &         RMINPHOU ,RREDPERR ,EPSMAC   ,RPAPM    ,&
+            &         RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+            &         R3LES    ,R4IES    ,R4LES    ,RTT      ,&
+            &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR  ,&
+            &         RSANMOMH ,RSBAROMH
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNMCOD , ONLY : NPRESVC
+USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,&
+            &         LQERRFP  ,LQERRFRH ,LQERRFT  ,LTOTREM
+USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250    ,NFLLIMOP
+USE YOMNMCOD , ONLY : NPRESVC  ,NHEIGVC
+USE YOMCST   , ONLY : RG
+USE YOMOERR  , ONLY : RHERR1   ,RHERR2   ,RHERR3
+USE YOMERR   , ONLY : LRHERRMO
+USE YOMLIM   , ONLY : RRHLIM   ,RRHTLIM
+USE YOMNMEV  , ONLY : NR2EVENT ,ND2EVENT
+!USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+!            &         R3LES    ,R4IES    ,R4LES
+USE YOMLUN   , ONLY : NULOUT    ,NULERR
+USE YOMCMA   , ONLY : NMXNVO
+USE YOMMKODB , ONLY : LBIASCV   ,LTBIASBUFR,LTBIASC ,LHBIASC  ,&
+             &        LBIASCVO
+USE YOMCOCTP , ONLY : NSHTCD
+
+
+!-----------------------------------------------------------------------
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KTEMP
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMESAGE
+LOGICAL LDTAKEN
+
+!-----------------------------------------------------------------------
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDATEV2, IOBDATE, IOBTIME, IPFLG, &
+             &IVFLG, IVNM, JDF, &
+             &ISTART, IEND, ILEVID, &
+             &ISURF, &
+             &KBP, KVAL, KVAR, IH, ISTID, INSTYP, ISCHAN, &
+             &ISINS, ISDPT, IOBCHAR, IYEAR, IMONTH, IDAY, IHOUR, &
+             &ITYPESOND, JSLEV, INOBIASCL, ISKIP, JBODE, JBODR, IBODP, &
+             &IEVENTNO, IREPST, INOEPLE, INOEPL, JWIND, JLE, JHUM
+
+INTEGER_M :: IDD, &
+             &IDDSTAT, IDDEVEN1, IDDEVEN2, IDDRDBFL, IDDANFLG, &
+             &IDDPFLG, IDDFLG, IDDVERCO, IDDLEVID, IDDSURF
+INTEGER_M :: IFF, &
+             &IFFSTAT, IFFEVEN1, IFFEVEN2, IFFRDBFL, IFFANFLG, &
+             &IFFPFLG, IFFFLG, IFFVERCO, IFFLEVID, IFFSURF
+INTEGER_M :: IU, &
+             &IUUSTAT, IUUEVEN1, IUUEVEN2, IUURDBFL, IUUANFLG, &
+             &IUUPFLG, IUUFLG, IUUVERCO, IUULEVID
+INTEGER_M :: IV, &
+             &IVVSTAT, IVVEVEN1, IVVEVEN2, IVVRDBFL, IVVANFLG, &
+             &IVVPFLG, IVVFLG, IVVVERCO, IVVLEVID
+INTEGER_M :: IZ, JZ, &
+             &IZZSTAT, IZZEVEN1, IZZEVEN2, IZZRDBFL, IZZANFLG, &
+             &IZZPFLG, IZZFLG, IZZVERCO, IZZLEVID
+INTEGER_M :: ITEMP, JT, &
+             &ITTSTAT, ITTEVEN1, ITTEVEN2, ITTRDBFL, ITTANFLG, &
+             &ITTPFLG, ITTFLG, ITTVERCO, ITTLEVID, ITTSURF
+INTEGER_M :: ITD, JTD, &
+             &ITDSTAT, ITDEVEN1, ITDEVEN2, ITDRDBFL, ITDANFLG, &
+             &ITDPFLG, ITDFLG, ITDVERCO, ITDLEVID, ITDSURF
+INTEGER_M :: IRH, &
+             &IRHSTAT, IRHEVEN1, IRHEVEN2, IRHRDBFL, IRHANFLG, &
+             &IRHPFLG, IRHFLG, IRHVERCO, IRHLEVID
+INTEGER_M :: IQ , JQ , &
+             &IQQSTAT, IQQEVEN1, IQQEVEN2, IQQRDBFL, IQQANFLG, &
+             &IQQPFLG, IQQFLG, IQQVERCO, IQQLEVID
+INTEGER_M :: IAUX, JALL, &
+             &IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
+             &IAUPFLG, IAUFLG  , IAUVERCO, IAULEVID
+
+
+
+!     LOCAL INTEGER ARRAYS
+INTEGER_M :: IBENTRYP(NMXNVO)
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFAIL, LLREMOVE, LLDONEBCH, LLDONEBCT
+LOGICAL :: LLDD, LLFF, LLU, LLV, LLZ, LLT, LLTd, LLRh, LLQ
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLSTID
+CHARACTER*5 :: CLSTIDA
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZLAT, ZLON, ZPREFL, &
+          &ZPRES, ZHFERR, ZTIMDIF, &
+          &ZWEIGHT, &
+          &ZQERRFRH, ZQERRFP, ZQERRFT, ZPFERR, &
+          &PCONF, PDD, PFF, PTARG, ZDUMMY, ZANMOMH, ZBAROMH
+
+REAL_B :: ZDDPRES, ZDDPRL, ZDIR, &
+          &ZDDPERR, ZDDOERR, ZDDFERR, ZDDRERR, &
+          &ZDDFGER, ZDDFGCC1, ZDDFGCC2, &
+          &ZDDFGDEP, ZDDANDEP
+REAL_B :: ZFFPRES, ZFFPRL, ZSPD, &
+          &ZFFPERR, ZFFOERR, ZFFFERR, ZFFRERR, &
+          &ZFFFGER, ZFFFGCC1, ZFFFGCC2, &
+          &ZFFFGDEP, ZFFANDEP
+REAL_B :: ZUUPRES, ZUUPRL, ZU, &
+          &ZUUOERR, ZUUPERR, ZUUFERR, ZUURERR, &
+          &ZUUFGER, ZUUFGCC1, ZUUFGCC2, &
+          &ZUUFGDEP, ZUUANDEP
+REAL_B :: ZVVPRES, ZVVPRL, ZV, &
+          &ZVVOERR, ZVVPERR, ZVVFERR, ZVVRERR, &
+          &ZVVFGER, ZVVFGCC1, ZVVFGCC2, &
+          &ZVVFGDEP, ZVVANDEP
+REAL_B :: ZZZPRES, ZZZPRL, ZZZ  , &
+          &ZZZOERR, ZZZPERR, ZZZFERR, ZZZRERR, &
+          &ZZZFGER, ZZZFGCC1, ZZZFGCC2, &
+          &ZZZFGDEP, ZZZANDEP
+REAL_B :: ZTTPRES, ZTTPRL, ZTT  , &
+          &ZTTOERR, ZTTPERR, ZTTFERR, ZTTRERR, &
+          &ZTTFGER, ZTTFGCC1, ZTTFGCC2, &
+          &ZTTFGDEP, ZTTANDEP
+REAL_B :: ZTDPRES, ZTDPRL, ZTD  , &
+          &ZTDOERR, ZTDPERR, ZTDFERR, ZTDRERR, &
+          &ZTDFGER, ZTDFGCC1, ZTDFGCC2, &
+          &ZTDFGDEP, ZTDANDEP
+REAL_B :: ZRHPRES, ZRHPRL, ZRH  , &
+          &ZRHOERR, ZRHPERR, ZRHFERR, ZRHRERR, &
+          &ZRHFGER, ZRHFGCC1, ZRHFGCC2, &
+          &ZRHFGDEP, ZRHANDEP
+REAL_B :: ZQQPRES, ZQQPRL, ZQ   , &
+          &ZQQOERR, ZQQPERR, ZQQFERR, ZQQRERR, &
+          &ZQQFGER, ZQQFGCC1, ZQQFGCC2, &
+          &ZQQFGDEP, ZQQANDEP
+REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
+          &ZAUPERR, ZAUOERR, ZAUFERR, ZAURERR, &
+          &ZAUFGER, ZAUFGCC1, ZAUFGCC2, &
+          &ZAUFGDEP, ZAUANDEP
+REAL_B :: ZPPFERR
+
+
+!     LOCAL REAL ARRAYS
+REAL_B :: ZBIASCP(NMXNVO), ZBIASCTO(NMXNVO),ZBIASCTB(NMXNVO)
+
+!-----------------------------------------------------------------------
+
+#include "fcobs.h"
+#include "stmfun.h"
+#include "openmp_obs.h"
+!*
+
+!        1.             PRESET
+!                       ------
+
+ZLAT      = ROBHDR(KTEMP,MDBLAT) * RDEGREES
+ZLON      = ROBHDR(KTEMP,MDBLON) * RDEGREES
+IOBDATE   = MOBHDR(KTEMP,MDBDAT)
+IYEAR     = IOBDATE/10000
+IMONTH    = IOBDATE/100 - IYEAR*100
+IDAY      = IOBDATE - (IYEAR*10000+IMONTH*100)
+IOBTIME   = MOBHDR(KTEMP,MDBETM)
+IHOUR     = IOBTIME/10000
+IOBCHAR   = MOBHDR(KTEMP,MDBOCH)
+CLSTID    = TRANSFER(ROBHDR(KTEMP,MDBSID), CLSTID)
+ISTID     = 0
+READ(CLSTID(1:8),'(A8)') ISTID
+!ITYPESOND = NMDI
+ITYPESOND = MOBHDR(KTEMP,MDB_SONDE_TYPE_AT_HDR)
+IREPST    = MOBHDR(KTEMP,MDBRST)
+INOEPLE   = 9
+
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.             GENERAL OBSERVATION INFO.
+!                       -------------------------
+
+!*          2.1         DEFINE INSTRUMENT TYPE
+
+INSTYP  = 0
+ISCHAN  = NMDI
+ISINS   = NMDI
+ISDPT   = NMDI
+CALL OBINSTP(ZLAT,ZLON,ISTID,&
+            &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+            &ISCHAN,ISINS,ISDPT,&
+            &INSTYP)
+
+!*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
+!                       CHARACTERISTICS
+
+CALL OBSCHAR('INST TYP',KOBTYP,KCDTYP,ZLAT,ZLON,IOBCHAR,INSTYP)
+MOBHDR(KTEMP,MDBOCH) = IOBCHAR
+
+!*          2.3         ANEMOMETER/BAROMETER HEIGHT
+
+ZANMOMH  = RMDI
+ZBAROMH  = RMDI
+IF(KCDTYP == NSHTCD) then
+  ZANMOMH  = RSANMOMH
+  ZBAROMH  = RSBAROMH
+ENDIF
+ROBHDR(KTEMP,MDBHOANT) = ZANMOMH
+ROBHDR(KTEMP,MDBHOBAT) = ZBAROMH
+
+!*
+!-----------------------------------------------------------------------
+
+!        3.             PRELIMINARY CHECKS
+!                       ------------------
+
+
+!*          3.1         REPORT PARAMETERS
+
+
+LLFAIL   = .FALSE.
+LLREMOVE = .FALSE.
+CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
+            &LDMESAGE,LLFAIL,LLREMOVE)
+
+!*          3.1.0       UPDATE REPORT STATUS
+
+MOBHDR(KTEMP,MDBRST) = IREPST
+
+!*          3.1.1       FAILED REPORT
+
+IF(LLFAIL  ) THEN
+  IF(LTOTREM) GO TO 12
+ENDIF
+
+!*          3.1.2       REMOVED REPORT
+
+IF(LLREMOVE) THEN
+  IF(LTOTREM) GO TO 12
+ENDIF
+
+!*          3.2         BODY PARAMETERS
+
+ALL_DATA_LOOP1: DO JALL = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1,INOEPLE
+  INOEPL = 0
+  LLDD   = .FALSE.
+  LLFF   = .FALSE.
+  LLU    = .FALSE.
+  LLV    = .FALSE.
+  LLZ    = .FALSE.
+  LLT    = .FALSE.
+  LLTd   = .FALSE.
+  LLRh   = .FALSE.
+  LLQ    = .FALSE.
+
+
+!*          3.2.1       WE ACCEPT:
+!                       Z, T(2m), Td(2m), RH(2m), DD, FF, U(10m), V(10m), Q
+
+  321 CONTINUE
+  IF(INOEPL == INOEPLE ) THEN
+    IF(LLDD .AND. &
+      &LLFF .AND. &
+      &LLU  .AND. &
+      &LLV  .AND. &
+      &LLZ  .AND. &
+      &LLT  .AND. &
+      &LLTd .AND. &
+      &LLRh .AND. &
+      &LLQ         ) CYCLE ALL_DATA_LOOP1
+    WRITE(NULOUT,'(''TEMPIN; NO. OF ENTRIES PER LEVEL NOT GOOD: '')')
+    WRITE(NULOUT,'(''          LLDD, LLFF, LLU, LLV, LLZ,'',&
+                  &         '' LLT, LLTd, LLRh, LLQ: '',9(L1,1X))') &
+         &LLDD, LLFF, LLU, LLV, LLZ, LLT, LLTd, LLRh, LLQ
+    CALL ABOR1(' TEMPIN : TOO MANY/NOT ENOUGH ENTRIES ')
+  ELSE
+    IF(     MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  3)       ) THEN
+      LLZ  = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  8) .OR. &
+           &MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 10)       ) THEN
+!*          TEMPORARY SOLUTION
+      IF(LLT) THEN
+        LLTD = .TRUE.
+        MOBODY(JALL+INOEPL,MDBVNM) = NVNUMB(  9)
+      ELSE
+        IF(LLZ) THEN
+          LLT = .TRUE.
+        ELSE
+          LLZ = .TRUE.
+          MOBODY(JALL+INOEPL,MDBVNM) = NVNUMB(  3)
+        ENDIF
+      ENDIF
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  9) .OR. &
+           &MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 11)       ) THEN
+      LLTd = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  5)       ) THEN
+      LLRh = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  7)       ) THEN
+      LLQ  = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 48)       ) THEN
+      LLDD = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 49)       ) THEN
+      LLFF = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  1) .OR. &
+           &MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 56)       ) THEN
+      LLU  = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  2) .OR. &
+           &MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 57)       ) THEN
+      LLV  = .TRUE.
+    ELSE IF(MOBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 63)       ) THEN
+      LLQ  = .TRUE.
+    ELSE
+      IAUX = JALL + INOEPL
+      IVNM = MOBODY(IAUX  ,MDBVNM)
+      WRITE(NULOUT,'('' TEMPIN; UNEXPECTED VARIBALE: '',I10)') IVNM
+
+!*          3.2.1.0     SET/GET
+
+      CALL GETSETE(IAUX ,&
+                  &ZAUPRES,ZAUPRL,ZAU ,&
+                  &ZAUFGER,ZAUFGCC1,ZAUFGCC2,&
+                  &ZAUPERR,ZAUOERR,ZAUFERR,ZAURERR,&
+                  &ZAUFGDEP,ZAUANDEP,&
+                  &IAUSTAT,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+                  &IAUFLG,IAUPFLG)
+
+      ZAUPRES = ROBODY(IAUX,MDBPPP)
+      IAUVERCO= MOBODY(IAUX,MDBVCO)
+      IAULEVID= MOBODY(IAUX,MDBTELID)
+
+!*          3.2.1.2     VARIABLE
+
+      ZAU     = ROBODY(IAUX,MDBVAR)
+
+!*          3.2.1.3     ERROR STATISTICS
+
+
+!*          3.2.1.4     STATUS, EVENTS, FLAGS
+
+
+      IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
+
+
+!*          3.2.1.5     DEPARTURES
+
+
+!*          3.2.1.6     UPDATE BODY ENTRY
+
+      CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                  &IAUX    ,&
+                  &IVNM    ,IAUVERCO,ZAUPRES ,ZAUPRL  ,ZAU     ,&
+                  &ZAUOERR ,ZAUPERR ,ZAUFERR ,ZAURERR ,&
+                  &ZAUFGER ,ZAUFGCC1,ZAUFGCC2,&
+                  &ZAUFGDEP,ZAUANDEP,&
+                  &IAUSTAT ,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+                  &IAULEVID                                      )
+    ENDIF
+  ENDIF
+
+!*          3.2.1.7     GO CHECK IF LEVEL FINISHED:
+
+  3217 CONTINUE
+  INOEPL = INOEPL + 1
+  GO TO 321
+ENDDO ALL_DATA_LOOP1
+
+
+!*          3.2.2       CHECK IF BUFR MISSING IND. FOR:
+!                       1. VERTICAL COORDINATE
+!                       2. VARIABLE
+!                       3. ERROR STAT
+
+ALL_DATA_LOOP2: DO JALL = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1
+
+!*          3.2.1.1     VERTICAL COORDINATE
+
+  3211 CONTINUE
+  IF(ROBODY(JALL  ,MDBPPP) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBPPP) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBPPP) <= RUPMLIM     )) GO TO 3212
+    ROBODY(JALL ,MDBPPP ) = RMDI
+  ENDIF
+
+!*          3.2.1.2     VARIABLE
+
+  3212 CONTINUE
+  IF(ROBODY(JALL  ,MDBVAR) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBVAR) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBVAR) <= RUPMLIM     )) GO TO 3213
+    ROBODY(JALL ,MDBVAR ) = RMDI
+  ENDIF
+
+!*          3.2.1.3     ERRORS
+
+  3213 CONTINUE
+  ROBODY(JALL  ,MDBOER) = RMDI
+  ROBODY(JALL  ,MDBFOE) = RMDI 
+  ROBODY(JALL  ,MDBRER) = RMDI 
+  ROBODY(JALL  ,MDBPER) = RMDI 
+  ROBODY(JALL  ,MDBFGE) = RMDI 
+
+!*          3.2.3       CLOSE ALL DATA LOOP
+
+ENDDO ALL_DATA_LOOP2
+
+!*
+!-----------------------------------------------------------------------
+
+!        4.             OBSERVATION BODY (WIND DIRECTION/FORCE)
+!                       ---------------------------------------
+
+ZWEIGHT = _ONE_
+ZPREFL  = RMDI
+
+
+!*          4.1         LOOK FOR DATA
+
+DDFF_DATA_LOOP: DO JDF   = MLNKH2B(KTEMP) , MLNKH2B(KTEMP+1)-1
+
+!*          4.2         WIND DIRECTION
+
+  IF(MOBODY(JDF  ,MDBVNM) == NVNUMB( 48)) THEN
+    IDD     = JDF
+    IVNM    = NVNUMB( 48)
+
+!*          4.2.0       SET/GET
+
+    CALL GETSETE(IDD,&
+                &ZDDPRES,ZDDPRL,ZDIR,&
+                &ZDDFGER,ZDDFGCC1,ZDDFGCC2,&
+                &ZDDPERR,ZDDOERR,ZDDFERR,ZDDRERR,&
+                &ZDDFGDEP,ZDDANDEP,&
+                &IDDSTAT,IDDEVEN1,IDDEVEN2,IDDRDBFL,IDDANFLG,&
+                &IDDFLG,IDDPFLG)
+    
+!*          4.2.1       VERTICAL COO.
+
+    ZDDPRES  = ROBODY(IDD,MDBPPP  )
+    IDDVERCO = MOBODY(IDD,MDBVCO  )
+    IDDLEVID = MOBODY(IDD,MDBTELID)
+    IF(ZDDPRES  == RMDI    .OR. &
+      &IDDVERCO /= NPRESVC .OR. &
+      &IDDLEVID == NMDI          ) THEN
+      IDDSTAT = ICHSTAT_REJECT( IDDSTAT )
+    ENDIF
+
+
+!*          4.2.2       VARIABLE
+
+    IF(ROBODY(IDD  ,MDBVAR) /= RMDI ) THEN
+      ZDIR    = ROBODY(IDD  ,MDBVAR  )
+    ELSE
+      IDDSTAT = ICHSTAT_REJECT( IDDSTAT )
+    ENDIF
+
+!*          4.2.3       ERROR STATISTICS
+
+
+!*          4.2.4       STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE( 48,KCDSQNO,KOBSQNO) == 0)  THEN
+      IDDSTAT = ICHSTAT_REJECT( IDDSTAT )
+    ENDIF
+    CALL PPVAFL(IDDPFLG,IDDFLG,IDDRDBFL)
+
+!*          4.2.5       DEPARTURES
+
+
+!*          4.2.6       UPDATE BODY ENTRY
+
+    CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IDD     ,&
+                &IVNM    ,IDDVERCO,ZDDPRES ,ZDDPRL  ,ZDIR    ,&
+                &ZDDOERR ,ZDDPERR ,ZDDFERR ,ZDDRERR ,&
+                &ZDDFGER ,ZDDFGCC1,ZDDFGCC2,&
+                &ZDDFGDEP,ZDDANDEP,&
+                &IDDSTAT ,IDDEVEN1,IDDEVEN2,IDDRDBFL,IDDANFLG,&
+                &IDDLEVID                                      )
+
+!*          4.3         WIND FORCE
+
+  ELSE IF(MOBODY(JDF  ,MDBVNM) == NVNUMB( 49)) THEN
+    IFF     = JDF
+    IVNM    = NVNUMB( 49)
+
+!*          4.3.0       SET/GET
+
+    CALL GETSETE(IFF,&
+                &ZFFPRES,ZFFPRL,ZSPD,&
+                &ZFFFGER,ZFFFGCC1,ZFFFGCC2,&
+                &ZFFPERR,ZFFOERR,ZFFFERR,ZFFRERR,&
+                &ZFFFGDEP,ZFFANDEP,&
+                &IFFSTAT,IFFEVEN1,IFFEVEN2,IFFRDBFL,IFFANFLG,&
+                &IFFFLG,IFFPFLG)
+
+!*          4.3.1       VERTICAL COO.
+
+    ZFFPRES  = ROBODY(IFF,MDBPPP  )
+    IFFVERCO = MOBODY(IFF,MDBVCO  )
+    IFFLEVID = MOBODY(IFF,MDBTELID)
+    IF(ZFFPRES  == RMDI    .OR. &
+      &IFFVERCO /= NPRESVC .OR. &
+      &IFFLEVID == NMDI          ) THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+
+!*          4.3.2       VARIABLE
+
+    IF(ROBODY(IFF  ,MDBVAR) /= RMDI ) THEN
+      ZSPD    = ROBODY(IFF  ,MDBVAR  )
+    ELSE
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+
+!*          4.3.3       ERROR STATISTICS
+
+
+!*          4.3.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE( 49,KCDSQNO,KOBSQNO) == 0)  THEN
+      IFFSTAT = ICHSTAT_REJECT( IFFSTAT )
+    ENDIF
+    CALL PPVAFL(IFFPFLG,IDDFLG,IFFRDBFL)
+
+!*          4.3.5       DEPARTURES
+
+
+!*          4.3.6       UPDATE BODY ENTRY
+
+    CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IFF     ,&
+                &IVNM    ,IFFVERCO,ZFFPRES ,ZFFPRL  ,ZSPD    ,&
+                &ZFFOERR ,ZFFPERR ,ZFFFERR ,ZFFRERR ,&
+                &ZFFFGER ,ZFFFGCC1,ZFFFGCC2,&
+                &ZFFFGDEP,ZFFANDEP,&
+                &IFFSTAT ,IFFEVEN1,IFFEVEN2,IFFRDBFL,IFFANFLG,&
+                &IFFLEVID                                      )
+  ENDIF
+ENDDO DDFF_DATA_LOOP
+!*
+!-----------------------------------------------------------------------
+
+!        5.             OBSERVATION BODY (HEIGHT)
+!                       -------------------------
+
+ZWEIGHT = _ONE_
+ZPREFL  = RMDI
+
+
+!*          5.1         LOOK FOR DATA
+
+HEIGHT_DATA_LOOP: DO JZ = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1
+  IF(MOBODY(JZ   ,MDBVNM) == NVNUMB(  3)) THEN
+    IZ   = JZ
+    IVNM = NVNUMB(  3)
+
+!*          5.1.0       SET/GET
+
+    CALL GETSETE(IZ ,&
+                &ZZZPRES,ZZZPRL,ZZZ ,&
+                &ZZZFGER,ZZZFGCC1,ZZZFGCC2,&
+                &ZZZPERR,ZZZOERR,ZZZFERR,ZZZRERR,&
+                &ZZZFGDEP,ZZZANDEP,&
+                &IZZSTAT,IZZEVEN1,IZZEVEN2,IZZRDBFL,IZZANFLG,&
+                &IZZFLG,IZZPFLG)
+
+!*          5.1.0       VERTICAL COORDINATE
+
+    IZZVERCO = MOBODY(IZ,MDBVCO  )
+    IZZLEVID = MOBODY(IZ,MDBTELID)
+    ZZZPRES  = ROBODY(IZ,MDBPPP  )
+    IZZPFLG  = IBITS(IZZRDBFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZZZPRES == RMDI ) THEN
+      IZZSTAT = ICHSTAT_REJECT( IZZSTAT )
+    ENDIF
+
+!*          4.5.2       VARIABLE
+
+    ZZZ      = ROBODY(IZ,MDBVAR  )
+    IF(ZZZ     == RMDI ) THEN
+      IZZSTAT = ICHSTAT_REJECT( IZZSTAT )
+    ENDIF
+
+!*          4.5.3       ERROR STATISTICS
+
+    IF(ZZZPRES /= RMDI ) THEN
+      CALL ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,ZLAT,ZLON,ZTIMDIF,&
+   &               IVNM,IZZSTAT,ZZZPRES,ZZZPRL,&
+   &               ZZZPERR,ZZZOERR,ZZZFERR,ZWEIGHT)
+    ENDIF
+
+!*          4.5.4       STATUS, EVENTS, FLAGS
+
+    IF(NMKCMVSE(  3,KCDSQNO,KOBSQNO) == 0)          THEN
+      IZZSTAT = ICHSTAT_REJECT( IZZSTAT )
+    ENDIF
+    CALL PPVAFL(IZZPFLG,IZZFLG,IZZRDBFL)
+
+!*          4.5.5       DEPARTURES
+
+!*          4.5.6       UPDATE BODY ENTRY
+
+    CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &IZ      ,&
+                &IVNM    ,IZZVERCO,ZZZPRES ,ZZZPRL  ,ZZZ     ,&
+                &ZZZOERR ,ZZZPERR ,ZZZFERR ,ZZZRERR ,&
+                &ZZZFGER ,ZZZFGCC1,ZZZFGCC2,&
+                &ZZZFGDEP,ZZZANDEP,&
+                &IZZSTAT ,IZZEVEN1,IZZEVEN2,IZZRDBFL,IZZANFLG,&
+                &IZZLEVID                                      )
+  ENDIF
+ENDDO HEIGHT_DATA_LOOP
+
+!*
+!-----------------------------------------------------------------------
+
+!        6.             OBSERVATION BODY (TEMPERATURE)
+!                       ------------------------------
+
+ZWEIGHT = _ONE_
+ZPREFL  = RMDI
+
+
+!*          6.1         LOOK FOR DATA
+
+TEMPERATURE_DATA_LOOP: DO JT = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1
+  IF(MOBODY(JT,MDBVNM) == NVNUMB(  8) .OR. &
+    &MOBODY(JT,MDBVNM) == NVNUMB( 10)       )       THEN
+    ITEMP= JT
+    IVNM = NVNUMB(  8)
+
+!*          6.1.0       SET/GET
+
+    CALL GETSETE(ITEMP,&
+                &ZTTPRES,ZTTPRL,ZTT ,&
+                &ZTTFGER,ZTTFGCC1,ZTTFGCC2,&
+                &ZTTPERR,ZTTOERR,ZTTFERR,ZTTRERR,&
+                &ZTTFGDEP,ZTTANDEP,&
+                &ITTSTAT,ITTEVEN1,ITTEVEN2,ITTRDBFL,ITTANFLG,&
+                &ITTFLG,ITTPFLG)
+
+!*          6.1.1       VERTICAL COORDINATE
+
+    ITTVERCO = MOBODY(ITEMP,MDBVCO  )
+    ITTLEVID = MOBODY(ITEMP,MDBTELID)
+    ISURF    = IBITS(ITTLEVID,NPSURBP,NPSUROC)
+    IF(ISURF == 1 ) THEN
+      IVNM = NVNUMB( 10)
+    ENDIF
+    ZTTPRES  = ROBODY(ITEMP,MDBPPP  )
+    ITTPFLG  = IBITS(ITTRDBFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZTTPRES == RMDI ) THEN
+      ITTSTAT = ICHSTAT_REJECT( ITTSTAT )
+    ENDIF
+
+
+!*          6.1.2       VARIABLE
+
+    ZTT      = ROBODY(ITEMP,MDBVAR  )
+
+!*          6.1.2.0     SET T2M TO MISSING IF PRESSSURE MISSING
+!                       (TO EMULATE MAKECMA)
+
+    IF(IVNM == NVNUMB( 10)) THEN
+      IF(ZTTPRES == RMDI) THEN
+        ZTT = RMDI
+      ENDIF
+    ENDIF
+
+!*          6.1.2.1     CHECK THE VALUE
+
+    IF(ZTT     == RMDI ) THEN
+      ITTSTAT = ICHSTAT_REJECT( ITTSTAT )
+    ENDIF
+
+!*          6.1.3       ERROR STATISTICS
+
+    IF(ZTTPRES /= RMDI ) THEN
+      CALL ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,ZLAT,ZLON,ZTIMDIF,&
+   &               IVNM,ITTSTAT,ZTTPRES,ZTTPRL,&
+   &               ZTTPERR,ZTTOERR,ZTTFERR,ZWEIGHT)
+    ENDIF
+
+!*          6.1.4       STATUS, EVENTS, FLAGS
+
+    IF((IVNM == NVNUMB(  8) .AND.NMKCMVSE(  8,KCDSQNO,KOBSQNO) == 0) &
+      &                      .OR. &
+      &(IVNM == NVNUMB( 10) .AND.NMKCMVSE( 10,KCDSQNO,KOBSQNO) == 0)) THEN
+      ITTSTAT = ICHSTAT_REJECT( ITTSTAT )
+    ENDIF
+    CALL PPVAFL(ITTPFLG,ITTFLG,ITTRDBFL)
+
+!*          6.1.5       DEPARTURES
+
+
+!*          6.1.6       UPDATE BODY ENTRY
+
+    CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &ITEMP   ,&
+                &IVNM    ,ITTVERCO,ZTTPRES ,ZTTPRL  ,ZTT     ,&
+                &ZTTOERR ,ZTTPERR ,ZTTFERR ,ZTTRERR ,&
+                &ZTTFGER ,ZTTFGCC1,ZTTFGCC2,&
+                &ZTTFGDEP,ZTTANDEP,&
+                &ITTSTAT ,ITTEVEN1,ITTEVEN2,ITTRDBFL,ITTANFLG,&
+                &ITTLEVID                                      )
+  ENDIF
+ENDDO TEMPERATURE_DATA_LOOP
+ 
+!           6.2            TEMPERATURE BIAS CORRECTION
+
+IF(LBIASCV)   THEN
+
+  IF(LTBIASC.AND..NOT.LTBIASBUFR)   THEN
+
+!*          6.2.0       PREPARE
+
+    DO JSLEV = 1 , NMXNVO
+      IBENTRYP(JSLEV) = NMDI
+      ZBIASCP (JSLEV) = RMDI
+      ZBIASCTO(JSLEV) = RMDI
+      ZBIASCTB(JSLEV) = RMDI
+    ENDDO
+
+!*          6.2.1       EXTRACT NECESSSARY PARAMETERS:
+!                       1. PRESSURES
+!                       2. TEMPERARTURES
+
+    INOBIASCL = 0
+    ISTART    = MLNKH2B(KTEMP)
+    IEND      = MLNKH2B(KTEMP+1)-1
+    ISKIP     = 1
+    DO JBODE  = ISTART,IEND,ISKIP
+      IF(MOBODY(JBODE,MDBVNM) == NVNUMB( 8).OR.&
+        &MOBODY(JBODE,MDBVNM) == NVNUMB(10)     )  THEN
+        INOBIASCL = INOBIASCL + 1
+        IBENTRYP(INOBIASCL) = JBODE
+        ZBIASCTO(INOBIASCL) = ROBODY(JBODE,MDBVAR)
+        ZBIASCP (INOBIASCL) = ROBODY(JBODE,MDBPPP)
+      ENDIF
+    ENDDO
+
+!*          6.2.2       BIAS CORRECTION (VIA MET. OPS. INTERFACE)
+
+    LLDONEBCT = .FALSE.
+    CLSTIDA = CLSTID(4:8)
+    CALL HATBIASC('TEMPR',&
+     &LLDONEBCT,INOBIASCL,ZBIASCP,ZBIASCTO,ZBIASCTB,&
+     &CLSTIDA,IMONTH,IDAY,IHOUR,ZLAT,ZLON,ITYPESOND,&
+     &ZDUMMY,ZDUMMY,&
+     &NMDI,RMDI)
+
+!*          6.2.3       SPREAD BIAS CORRECTED VALUES BACK
+
+    IF(LLDONEBCT) THEN
+      DO JBODR = 1 , INOBIASCL
+        IBODP = IBENTRYP(JBODR)
+        IF(ZBIASCTB(JBODR) /= RMDI)     THEN
+!         IF(ROBODY(IBODP,MDBVAR) /= &
+!           &ZBIASCTB(JBODR)          ) THEN
+!           WRITE(NULERR,'('' PVAL   : '',2(F15.8,1X))') &
+!                &ROBODY(IBODP,MDBVAR),ZBIASCTB(JBODR)
+!           WRITE(NULERR,'('' PVAL   : '',2(O22,1X))') &
+!                &ROBODY(IBODP,MDBVAR),ZBIASCTB(JBODR)
+!         ENDIF
+          ROBODY(IBODP,MDBVAR) = ZBIASCTB(JBODR)
+          IEVENTNO = ND2EVENT( 1,KOBSQNO)
+!         IF(MOBODY(IBODP,MDBDEV2) /= &
+!           &ICHEV1(MOBODY(IBODP,MDBDEV2),IEVENTNO)) THEN
+!           WRITE(NULERR,'('' KDEV2  : '',2(I10,1X))') &
+!                &MOBODY(IBODP,MDBDEV2),&
+!                &ICHEV1(MOBODY(IBODP,MDBDEV2),IEVENTNO)
+!           WRITE(NULERR,'('' KDEV2  : '',2(O22,1X))') &
+!                &MOBODY(IBODP,MDBDEV2),&
+!                &ICHEV1(MOBODY(IBODP,MDBDEV2),IEVENTNO)
+!         ENDIF
+          MOBODY(IBODP,MDBDEV2) = ICHEV1(MOBODY(IBODP,MDBDEV2),IEVENTNO)
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDIF
+
+!*          6.2.4       UPDATE REPORT EVENT 2 (FOR BIAS CORRECTED
+!                       VALUES)
+
+  IEVENTNO = NR2EVENT( 2,KOBSQNO)
+  MOBHDR(KTEMP,MDBREV2) = ICHEV1(MOBHDR(KTEMP,MDBREV2),IEVENTNO)
+ENDIF
+
+!*
+!-----------------------------------------------------------------------
+
+!        7.             OBSERVATION BODY (DEW POINT)
+!                       ----------------------------
+
+ZWEIGHT = _ONE_
+ZPREFL  = RMDI
+
+
+!*          7.1         LOOK FOR DATA
+
+DEWPOINT_DATA_LOOP: DO JTD = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1
+  IF(MOBODY(JTD,MDBVNM) == NVNUMB(  9) .OR. &
+    &MOBODY(JTD,MDBVNM) == NVNUMB( 11)       )       THEN
+    ITD  = JTD
+    IVNM = NVNUMB(  9)
+
+!*          7.1.0       SET/GET
+
+    CALL GETSETE(ITD,&
+                &ZTDPRES,ZTDPRL,ZTD ,&
+                &ZTDFGER,ZTDFGCC1,ZTDFGCC2,&
+                &ZTDPERR,ZTDOERR,ZTDFERR,ZTDRERR,&
+                &ZTDFGDEP,ZTDANDEP,&
+                &ITDSTAT,ITDEVEN1,ITDEVEN2,ITDRDBFL,ITDANFLG,&
+                &ITDFLG,ITDPFLG)
+
+!*          7.1.1       VERTICAL COORDINATE
+
+    ITDVERCO = MOBODY(ITD,MDBVCO  )
+    ITDLEVID = MOBODY(ITD,MDBTELID)
+    ISURF    = IBITS(ITDLEVID,NPSURBP,NPSUROC)
+    IF(ISURF == 1 ) THEN
+      IVNM = NVNUMB( 11)
+    ENDIF
+    ZTDPRES  = ROBODY(ITD,MDBPPP  )
+    ITDPFLG  = IBITS(ITDRDBFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(ZTDPRES == RMDI ) THEN
+      ITDSTAT = ICHSTAT_REJECT( ITDSTAT )
+    ENDIF
+
+!*          7.1.2       VARIABLE
+
+    ZTD      = ROBODY(ITD,MDBVAR  )
+
+!*          7.1.2.0     SET Td2M TO MISSING IF PRESSSURE MISSING
+!                       (TO EMULATE MAKECMA)
+
+    IF(IVNM == NVNUMB( 11)) THEN
+      IF(ZTDPRES == RMDI) THEN
+        ZTD = RMDI
+      ENDIF
+    ENDIF
+
+!*          7.1.2.1     CHECK THE VALUE
+
+    IF(ZTD     == RMDI ) THEN
+      ITDSTAT = ICHSTAT_REJECT( ITDSTAT )
+    ENDIF
+
+!*          7.1.3       ERROR STATISTICS
+
+
+!*          7.1.4       STATUS, EVENTS, FLAGS
+
+    IF((IVNM == NVNUMB(  9) .AND.NMKCMVSE(  9,KCDSQNO,KOBSQNO) == 0) &
+      &                      .OR. &
+      &(IVNM == NVNUMB( 11) .AND.NMKCMVSE( 11,KCDSQNO,KOBSQNO) == 0)) THEN
+      ITDSTAT = ICHSTAT_REJECT( ITDSTAT )
+    ENDIF
+    CALL PPVAFL(ITDPFLG,ITDFLG,ITDRDBFL)
+
+!*          7.1.5       DEPARTURES
+
+!*          7.1.6       UPDATE BODY ENTRY
+
+    CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &ITD     ,&
+                &IVNM    ,ITTVERCO,ZTDPRES ,ZTDPRL  ,ZTD     ,&
+                &ZTDOERR ,ZTDPERR ,ZTDFERR ,ZTDRERR ,&
+                &ZTDFGER ,ZTDFGCC1,ZTDFGCC2,&
+                &ZTDFGDEP,ZTDANDEP,&
+                &ITDSTAT ,ITDEVEN1,ITDEVEN2,ITDRDBFL,ITDANFLG,&
+                &ITDLEVID                                      )
+  ENDIF
+ENDDO DEWPOINT_DATA_LOOP
+!*
+!*
+!-----------------------------------------------------------------------
+
+!        8.             OBSERVATION BODY (WIND)
+!                       -----------------------
+
+ZWEIGHT = _ONE_
+ZPREFL  = RMDI
+
+!*          8.1         U/V
+
+WIND_DATA_LOOP: DO JWIND   = MLNKH2B(KTEMP) , MLNKH2B(KTEMP+1)-1 , INOEPLE
+
+!*          8.1.0       GET/CHECK: POINTERS, CONSISTENCY
+
+  IDD     = NMDI
+  IFF     = NMDI
+  IU      = NMDI
+  IV      = NMDI
+  ISTART  = JWIND
+  IEND    = ISTART + INOEPLE - 1
+  DO JLE = ISTART , IEND
+    IF(     MOBODY(JLE,MDBVNM) == NVNUMB( 48))        THEN
+      IDD = JLE
+    ELSE IF(MOBODY(JLE,MDBVNM) == NVNUMB( 49))        THEN
+      IFF = JLE
+    ELSE IF(MOBODY(JLE,MDBVNM) == NVNUMB(  1) .OR. &
+           &MOBODY(JLE,MDBVNM) == NVNUMB( 56)       ) THEN
+      IU  = JLE
+    ELSE IF(MOBODY(JLE,MDBVNM) == NVNUMB(  2) .OR. &
+           &MOBODY(JLE,MDBVNM) == NVNUMB( 57)       ) THEN
+      IV  = JLE
+    ENDIF
+  ENDDO
+
+  IF(IDD == NMDI .OR. &
+    &IFF == NMDI .OR. &
+    &IU  == NMDI .OR. &
+    &IV  == NMDI       )    THEN
+    WRITE(NULOUT,'('' TEMPIN; WIND ENTRY MISSING: ''4(I10,1X))') &
+         &IDD,IFF,IU,IV
+    CALL ABOR1(' TEMPIN : WIND ENTRY MISSING ')
+  ENDIF
+ 
+  ZDDPRES  = ROBODY(IDD,MDBPPP  )
+  IDDPFLG  = IBITS(MOBODY(IDD,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+  ZDIR     = ROBODY(IDD,MDBVAR  )
+  IDDFLG   = IBITS(MOBODY(IDD,MDBRDFL),NCMBVFBP+NCMBFLBP,NCMBFLOC)
+  ZFFPRES  = ROBODY(IFF,MDBPPP  )
+  IFFPFLG  = IBITS(MOBODY(IFF,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+  ZSPD     = ROBODY(IFF,MDBVAR  )
+  IFFFLG   = IBITS(MOBODY(IFF,MDBRDFL),NCMBVFBP+NCMBFLBP,NCMBFLOC)
+  IDDVERCO = MOBODY(IDD,MDBVCO  )
+  IFFVERCO = MOBODY(IFF,MDBVCO  )
+  IDDLEVID = MOBODY(IDD,MDBTELID)
+  IFFLEVID = MOBODY(IFF,MDBTELID)
+  IF(ZDDPRES  /= ZFFPRES  .AND. &
+    &IDDPFLG  /= IFFPFLG  .AND. &
+    &IDDVERCO /= IFFVERCO .AND. &
+    &IDDLEVID /= IFFLEVID        ) THEN
+    WRITE(NULOUT,'('' TEMPIN; DD AND FF PPP/LEV ID/VER COO MIXUP '')')
+    CALL ABOR1(' TEMPIN : DD AND FF MIXUP ')
+  ENDIF
+  IDDSURF  = IBITS(IDDLEVID,NPSURBP,NPSUROC)
+  IFFSURF  = IBITS(IFFLEVID,NPSURBP,NPSUROC)
+
+!*          8.1.1       U
+
+  IVNM    = NVNUMB(  1)
+  IF(IDDSURF == 1 ) IVNM    = NVNUMB(  56)
+
+!*          8.1.1.0     SET/GET
+
+  CALL GETSETE(IU ,&
+              &ZUUPRES,ZUUPRL,ZU  ,&
+              &ZUUFGER,ZUUFGCC1,ZUUFGCC2,&
+              &ZUUPERR,ZUUOERR,ZUUFERR,ZUURERR,&
+              &ZUUFGDEP,ZUUANDEP,&
+              &IUUSTAT,IUUEVEN1,IUUEVEN2,IUURDBFL,IUUANFLG,&
+              &IUUFLG,IUUPFLG)
+
+  ZUUPRES  = ZDDPRES
+  IUUPFLG  = IDDPFLG
+  IUULEVID = IDDLEVID
+  IUUVERCO = IDDVERCO
+  
+!*          8.1.1.1     VERTICAL COORDINATE
+
+  IF(ZUUPRES  == RMDI .OR. &
+    &IUULEVID == NMDI .OR. &
+    &IUUVERCO == NMDI       ) THEN
+    IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+  ENDIF
+
+!*          8.1.1.2     VARIABLE
+
+  IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
+    ZU      = UCOM(ZDIR,ZSPD)
+    IUUFLG  = MAX(IDDFLG,IFFFLG)
+  ELSE
+    IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+  ENDIF
+
+!*          8.1.1.3     ERROR STATISTICS
+
+  IF(ZUUPRES /= RMDI ) THEN
+    CALL ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,ZLAT,ZLON,ZTIMDIF,&
+                &IVNM,IUUSTAT,ZUUPRES,ZUUPRL,&
+                &ZUUPERR,ZUUOERR,ZUUFERR,ZWEIGHT)
+  ENDIF
+
+!*          8.1.1.4     STATUS
+
+  IF(NMKCMVSE(  1,KCDSQNO,KOBSQNO) == 0)          THEN
+    IUUSTAT = ICHSTAT_REJECT( IUUSTAT )
+  ENDIF
+  CALL PPVAFL(IUUPFLG,IUUFLG,IUURDBFL)
+
+!*          8.1.1.5     DEPARTURES
+
+
+!*          8.1.1.6     UPDATE/CREATE BODY ENTRY
+
+
+  CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+              &IU      ,&
+              &IVNM    ,NPRESVC ,ZUUPRES ,ZUUPRL  ,ZU      ,&
+              &ZUUOERR ,ZUUPERR ,ZUUFERR ,ZUURERR ,&
+              &ZUUFGER ,ZUUFGCC1,ZUUFGCC2,&
+              &ZUUFGDEP,ZUUANDEP,&
+              &IUUSTAT ,IUUEVEN1,IUUEVEN2,IUURDBFL,IUUANFLG,&
+              &IUULEVID                                      )
+
+!*          8.1.2       V
+
+  IVNM    = NVNUMB(  2)
+  IF(IDDSURF == 1 ) IVNM    = NVNUMB(  57)
+
+!*          8.1.2.0     SET/GET
+
+  CALL GETSETE(IV ,&
+              &ZVVPRES,ZVVPRL,ZV  ,&
+              &ZVVFGER,ZVVFGCC1,ZVVFGCC2,&
+              &ZVVPERR,ZVVOERR,ZVVFERR,ZVVRERR,&
+              &ZVVFGDEP,ZVVANDEP,&
+              &IVVSTAT,IVVEVEN1,IVVEVEN2,IVVRDBFL,IVVANFLG,&
+              &IVVFLG,IVVPFLG)
+
+  ZVVPRES  = ZDDPRES
+  IVVPFLG  = IDDPFLG
+  IVVLEVID = IDDLEVID
+  IVVVERCO = IDDVERCO
+  
+!*          8.1.2.1     VERTICAL COORDINATE
+
+  IF(ZVVPRES  == RMDI .OR. &
+    &IVVLEVID == NMDI .OR. &
+    &IVVVERCO == NMDI       ) THEN
+    IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+  ENDIF
+
+!*          8.1.2.2     VARIABLE
+
+  IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
+    ZV      = VCOM(ZDIR,ZSPD)
+    IVVFLG  = MAX(IDDFLG,IFFFLG)
+  ELSE
+    IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+  ENDIF
+
+!*          8.1.2.3     ERROR STATISTICS
+
+  IF(ZVVPRES /= RMDI ) THEN
+    CALL ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,ZLAT,ZLON,ZTIMDIF,&
+                &IVNM,IVVSTAT,ZVVPRES,ZVVPRL,&
+                &ZVVPERR,ZVVOERR,ZVVFERR,ZWEIGHT)
+  ENDIF
+
+!*          8.1.2.4     STATUS
+
+  IF(NMKCMVSE(  2,KCDSQNO,KOBSQNO) == 0)          THEN
+    IVVSTAT = ICHSTAT_REJECT( IVVSTAT )
+  ENDIF
+  CALL PPVAFL(IVVPFLG,IVVFLG,IVVRDBFL)
+
+!*          8.1.2.5     DEPARTURES
+
+
+!*          8.1.2.6     UPDATE/CREATE BODY ENTRY
+
+  CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+              &IV      ,&
+              &IVNM    ,NPRESVC ,ZVVPRES ,ZVVPRL  ,ZV      ,&
+              &ZVVOERR ,ZVVPERR ,ZVVFERR ,ZVVRERR ,&
+              &ZVVFGER ,ZVVFGCC1,ZVVFGCC2,&
+              &ZVVFGDEP,ZVVANDEP,&
+              &IVVSTAT ,IVVEVEN1,IVVEVEN2,IVVRDBFL,IVVANFLG,&
+              &IVVLEVID                                      )
+ENDDO WIND_DATA_LOOP
+!*
+!-----------------------------------------------------------------------
+
+!        9.             OBSERVATION BODY (HUMIDITY)
+!                       ---------------------------
+
+ZWEIGHT = _ONE_
+ZPREFL  = RMDI
+
+
+!*          9.1         LOOK FOR HUMIDITY
+
+HUMIDITY_DATA_LOOP: DO JHUM = MLNKH2B(KTEMP) , MLNKH2B(KTEMP+1)-1 , INOEPLE
+
+!*          9.1.0       GET/CHECK: POINTERS, CONSISTENCY
+
+  IRH     = NMDI
+  IQ      = NMDI
+  IZ      = NMDI
+  ITEMP   = NMDI
+  ITD     = NMDI
+  ISTART  = JHUM
+  IEND    = ISTART + INOEPLE - 1
+  DO JLE = ISTART , IEND
+    IF(MOBODY(JLE,MDBVNM) == NVNUMB( 63))        IQ   = JLE
+    IF(MOBODY(JLE,MDBVNM) == NVNUMB(  3))        IZ   = JLE
+    IF(MOBODY(JLE,MDBVNM) == NVNUMB(  5) .OR. &
+      &MOBODY(JLE,MDBVNM) == NVNUMB(  7)       ) IRH  = JLE
+    IF(MOBODY(JLE,MDBVNM) == NVNUMB(  8) .OR. &
+      &MOBODY(JLE,MDBVNM) == NVNUMB( 10)       ) ITEMP= JLE
+    IF(MOBODY(JLE,MDBVNM) == NVNUMB(  9) .OR. &
+      &MOBODY(JLE,MDBVNM) == NVNUMB( 11)       ) ITD  = JLE
+  ENDDO
+
+  IF(IQ     == NMDI .OR. &
+    &IRH    == NMDI .OR. &
+    &ITEMP  == NMDI .OR. &
+    &IZ  == NMDI .OR. &
+    &ITD == NMDI       )    THEN
+    WRITE(NULOUT,'('' TEMPIN; HUMIDITY ENTRY MISSING: ''5(I10,1X))') &
+         &IQ,IRH,ITEMP,ITD,IZ
+    CALL ABOR1(' TEMPIN : HUMIDITY ENTRY MISSING ')
+  ENDIF
+
+  ZTTPRES  = ROBODY(ITEMP,MDBPPP  )
+  ITTPFLG  = IBITS(MOBODY(ITEMP,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+  ZTT      = ROBODY(ITEMP,MDBVAR  )
+  ITTFLG   = IBITS(MOBODY(ITEMP,MDBRDFL),NCMBVFBP+NCMBFLBP,NCMBFLOC)
+  ITTVERCO = MOBODY(ITEMP,MDBVCO  )
+  ITTLEVID = MOBODY(ITEMP,MDBTELID)
+
+  ZTDPRES  = ROBODY(ITD,MDBPPP  )
+  ITDPFLG  = IBITS(MOBODY(ITD,MDBRDFL),NCMBPFBP+NCMBFLBP,NCMBFLOC)
+  ZTD      = ROBODY(ITD,MDBVAR  )
+  ITDFLG   = IBITS(MOBODY(ITD,MDBRDFL),NCMBVFBP+NCMBFLBP,NCMBFLOC)
+  ITDVERCO = MOBODY(ITD,MDBVCO  )
+  ITDLEVID = MOBODY(ITD,MDBTELID)
+
+  IF(ZTTPRES  /= ZTDPRES  .AND. &
+    &ITTPFLG  /= ITDPFLG  .AND. &
+    &ITTVERCO /= ITDVERCO .AND. &
+    &ITTLEVID /= ITDLEVID        ) THEN
+    WRITE(NULOUT,'('' TEMPIN; T AND Td PPP/LEV ID/VER COO MIXUP '')')
+    CALL ABOR1(' TEMPIN : T AND Td MIXUP ')
+  ENDIF
+  ITTSURF  = IBITS(ITTLEVID,NPSURBP,NPSUROC)
+  ITDSURF  = IBITS(ITDLEVID,NPSURBP,NPSUROC)
+
+!*          9.1.1       RELATIVE HUMIDITY
+
+  IF(ITTSURF == 0 .AND. &
+    &MOBODY(ITEMP,MDBVNM) == NVNUMB(  8)) IVNM    = NVNUMB(   5)
+  IF(ITTSURF == 1 .AND. &
+    &MOBODY(ITEMP,MDBVNM) == NVNUMB( 10)) IVNM    = NVNUMB(   7)
+
+!*          9.1.1.0     SET/GET
+
+  CALL GETSETE(IRH  ,&
+              &ZRHPRES,ZRHPRL,ZRH  ,&
+              &ZRHFGER,ZRHFGCC1,ZRHFGCC2,&
+              &ZRHPERR,ZRHOERR,ZRHFERR,ZRHRERR,&
+              &ZRHFGDEP,ZRHANDEP,&
+              &IRHSTAT,IRHEVEN1,IRHEVEN2,IRHRDBFL,IRHANFLG,&
+              &IRHFLG,IRHPFLG)
+
+  ZRHPRES  = ZTTPRES
+  IRHPFLG  = ITTPFLG
+  IRHLEVID = ITTLEVID
+  IRHVERCO = ITTVERCO
+  IRHFLG   = MAX(ITTFLG,ITDFLG)
+  
+!*          9.1.1.1     VERTICAL COORDINATE
+
+  IF(ZRHPRES  == RMDI .OR. &
+    &IRHLEVID == NMDI .OR. &
+    &IRHVERCO == NMDI       ) THEN
+    IRHSTAT = ICHSTAT_REJECT( IRHSTAT )
+  ENDIF
+
+!*          9.1.1.2     VARIABLE
+
+
+  IF(ZTT /= RMDI .AND. ZTD /= RMDI ) THEN
+    IF(IRHFLG < NFLLIMOP(2))           THEN
+      LLDONEBCH= .FALSE.
+      ZRH      = FOEEWMO( ZTD ) / FOEEWMO( ZTT )
+
+!*          9.1.1.2.1   BIAS CORRECTION OF Vaisala RS80A SONDES
+
+      IF(LHBIASC)   THEN
+        INOBIASCL= 0
+        CALL HATBIASC('HUMID',&
+         &LLDONEBCH,INOBIASCL,ZBIASCP,ZBIASCTO,ZBIASCTB,&
+         &CLSTID,IMONTH,IDAY,IHOUR,ZLAT,ZLON,ITYPESOND,&
+         &ZTT ,ZRH,&
+         &NMDI,RMDI)
+      ENDIF
+
+!*          9.1.1.3     ERROR STATISTICS
+
+!*          9.1.1.3.1   PERSISTENCE ERROR (THERE IS NOT ONE)
+
+!*          9.1.1.3.2   OBSERVATION ERROR
+
+      IF(LRHERRMO)       THEN
+        ZRHOERR = -0.0015_JPRB * ZTT + 0.54_JPRB
+        ZRHOERR = MIN(0.18_JPRB,MAX(0.06_JPRB,ZRHOERR))
+      ELSE
+        ZRHOERR = RHERR1
+        IF(ZRH   < RRHLIM )  ZRHOERR = RHERR2
+        IF(ZTT    < RRHTLIM)  ZRHOERR = RHERR3
+      ENDIF
+
+!*          9.1.1.3.3   FINAL OBSERVATION ERROR
+
+      ZRHFERR = ZRHOERR
+    ENDIF
+  ENDIF
+
+!*          9.1.1.4     STATUS, EVENTS, FLAGS
+
+  IF(NMKCMVSE(  7,KCDSQNO,KOBSQNO) == 0)          THEN
+    IRHSTAT = ICHSTAT_REJECT( IRHSTAT )
+  ENDIF
+  CALL PPVAFL(IRHPFLG,IRHFLG,IRHRDBFL)
+
+!*          9.1.1.5     DEPARTURES
+
+
+!*          9.1.1.6     CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  IF(LLDONEBCH) THEN
+    IEVENTNO = ND2EVENT( 1,KOBSQNO)
+    IDATEV2 = ICHEV1(IDATEV2,IEVENTNO)
+  ENDIF
+  CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+              &IRH     ,&
+              &IVNM    ,NPRESVC ,ZRHPRES ,ZRHPRL  ,ZRH     ,&
+              &ZRHOERR ,ZRHPERR ,ZRHFERR ,ZRHRERR ,&
+              &ZRHFGER ,ZRHFGCC1,ZRHFGCC2,&
+              &ZRHFGDEP,ZRHANDEP,&
+              &IRHSTAT ,IRHEVEN1,IRHEVEN2,IRHRDBFL,IRHANFLG,&
+              &IRHLEVID                                      )
+
+!*          9.1.2       SPECIFIC HUMIDITY
+
+
+  IVNM  =  NVNUMB(  63)
+
+!*          9.1.2.0     SET/GET
+
+  CALL GETSETE(IQ   ,&
+              &ZQQPRES,ZQQPRL,ZQ   ,&
+              &ZQQFGER,ZQQFGCC1,ZQQFGCC2,&
+              &ZQQPERR,ZQQOERR,ZQQFERR,ZQQRERR,&
+              &ZQQFGDEP,ZQQANDEP,&
+              &IQQSTAT,IQQEVEN1,IQQEVEN2,IQQRDBFL,IQQANFLG,&
+              &IQQFLG,IQQPFLG)
+
+  ZQQPRES  = ZRHPRES
+  IQQFLG   = MAX(IRHFLG,IRHPFLG)
+  IQQPFLG  = IRHPFLG
+  IQQLEVID = IRHLEVID
+  IQQVERCO = IRHVERCO
+
+  ZZZFERR  = ROBODY(IZ ,MDBFOE)
+  IF(ZZZFERR /= RMDI ) THEN
+    ZPPFERR = ZZZFERR * RPAPM
+  ELSE
+    ZPPFERR = RMDI
+  ENDIF
+
+  ZQERRFRH = RMDI
+  ZQERRFP  = RMDI
+  ZQERRFT  = RMDI
+  
+!*          9.1.2.1     VERTICAL COORDINATE
+
+  IF(ZQQPRES  == RMDI .OR. &
+    &IQQLEVID == NMDI .OR. &
+    &IQQVERCO == NMDI       ) THEN
+    IQQSTAT = ICHSTAT_REJECT( IQQSTAT )
+  ENDIF
+
+!*          9.1.2.2     VARIABLE
+
+  IF(ZQQPRES <= _ZERO_)          THEN
+    IQQSTAT = ICHSTAT_REJECT( IQQSTAT )
+    CYCLE HUMIDITY_DATA_LOOP
+  ENDIF
+
+  IF((ZTT     == RMDI.OR.(LQERRFT .AND.ZTTFERR  == RMDI)) .OR. &
+     (ZRH     == RMDI.OR.(LQERRFRH.AND.ZRHFERR  == RMDI)) .OR. &
+     (ZQQPRES == RMDI.OR.(LQERRFP .AND.ZPPFERR  == RMDI))       ) THEN
+    IQQSTAT = ICHSTAT_REJECT( IQQSTAT )
+    CYCLE HUMIDITY_DATA_LOOP
+  ENDIF
+
+  CALL RH2Q(ZRH,ZRHFERR ,ZTT     ,ZTTFERR ,ZQQPRES,ZPPFERR,&
+           &ZQ ,ZQERRFRH,ZQERRFP,ZQERRFT                    )
+
+!*          9.1.2.3     ERROR STATISTICS
+
+
+!*          9.1.2.3.1   PERSISTENCE ERROR (THERE IS NOT ONE)
+
+
+!*          9.1.2.3.2   OBSERVATION ERROR
+
+  IF(LQERRFRH.OR.LQERRFP .OR.LQERRFT      )                      THEN
+    ZQQOERR = _ZERO_
+    IF(LQERRFRH)      THEN
+      ZQQOERR = ZQQOERR + ZQERRFRH
+    ENDIF
+    IF(LQERRFP )      THEN
+      ZQQOERR = ZQQOERR + ZQERRFP
+    ENDIF
+    IF(LQERRFT )      THEN
+      ZQQOERR = ZQQOERR + ZQERRFT
+    ENDIF
+  ELSE
+    ZQQOERR = RMDI
+  ENDIF
+
+!*          9.1.2.3.3   FINAL OBSERVATION ERROR
+
+  ZQQFERR = RMDI
+  CALL FINOERR(ZQQPERR,ZQQOERR,ZQQFERR)
+
+!*          9.1.2.4     STATUS, EVENTS, FLAGS
+
+  IF(NMKCMVSE( 63,KCDSQNO,KOBSQNO) == 0)          THEN
+    IQQSTAT = ICHSTAT_REJECT( IQQSTAT )
+  ENDIF
+  CALL PPVAFL(IQQPFLG,IQQFLG,IQQRDBFL)
+
+!*          9.1.2.5     DEPARTURES
+
+
+!*          9.1.2.6     CREATE BODY ENTRY
+
+  CALL TEMPBE (KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+              &IQ      ,&
+              &IVNM    ,NPRESVC ,ZQQPRES ,ZQQPRL  ,ZQ      ,&
+              &ZQQOERR ,ZQQPERR ,ZQQFERR ,ZQQRERR ,&
+              &ZQQFGER ,ZQQFGCC1,ZQQFGCC2,&
+              &ZQQFGDEP,ZQQANDEP,&
+              &IQQSTAT ,IQQEVEN1,IQQEVEN2,IQQRDBFL,IQQANFLG,&
+              &IQQLEVID                                      )
+ENDDO HUMIDITY_DATA_LOOP
+!*
+!-----------------------------------------------------------------------
+
+!        11.            FINISH OFF REPORT (re)CREATION
+!                       ------------------------------
+
+11 CONTINUE
+
+!*          11.1         UPDATE HEADER PARAMETERS (IF ANY)
+
+!*          11.2         CMA REPORT CREATED SWITCH
+
+LDTAKEN = .TRUE.
+!*
+!-----------------------------------------------------------------------
+
+!        12.            IF OUTPUT MESSAGE; PRINT LAT/LON
+!                       --------------------------------
+
+12 CONTINUE
+IF(LDMESAGE)           THEN
+  WRITE(NULOUT,'('' LAT.     :'',F10.2)') ZLAT
+  WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
+  CALL FLUSH(NULOUT)
+ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        13.            RETURN
+!                       ------
+
+RETURN
+END SUBROUTINE TEMPIN

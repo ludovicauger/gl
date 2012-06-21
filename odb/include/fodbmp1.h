@@ -5,13 +5,6 @@
 #define GEN_XCHANGE1       ODBMP_iexchange1
 #define GEN_XCHANGE1_NAME 'ODBMP_iexchange1'
 
-#elif REAL_VERSION == 4
-
-#define GEN_TYPE          REAL_M
-#define GEN_MSGTYPE       4
-#define GEN_XCHANGE1       ODBMP_rexchange1
-#define GEN_XCHANGE1_NAME 'ODBMP_rexchange1'
-
 #elif REAL_VERSION == 8
 
 #define GEN_TYPE          REAL_B
@@ -31,7 +24,7 @@ SUBROUTINE GEN_XCHANGE1 &
     &(targetPE, &
     &to, nlastrow, &
     &from, nrows, ncols, &
-    &takethis)
+    &takethis, LDdebug)
 USE MPL_MODULE
 implicit none
 
@@ -39,10 +32,10 @@ INTEGER_M, intent(in)    :: targetPE, nrows, ncols
 INTEGER_M, intent(inout) :: nlastrow
 GEN_TYPE, intent(out)  :: to(:,0:)
 GEN_TYPE, intent(in)   :: from(:,0:)
-logical , intent(in)   :: takethis(0:)
+logical , intent(in)   :: takethis(0:), LDdebug
 
 INTEGER_M, parameter :: datatype = GEN_MSGTYPE
-INTEGER_M :: msgtag_send, msgtag_recv, j, rc, info(6)
+INTEGER_M :: msgtag_send, msgtag_recv, j, rc, info(8)
 INTEGER_M :: recv_count, recv_from, recv_tag
 INTEGER_M :: nlastrow_local, freerows
 GEN_TYPE :: zerodata(0)
@@ -51,15 +44,18 @@ logical LLsuppress_send, LLsuppress_recv
 
 freerows = size(to,dim=1) - nlastrow
 
-!write(0,'(a1,i2,a,10i8)') &
-!           '#',ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
-!           //' targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)=', &
-!               targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)
+if (LDdebug) then
+  write(6,'(a1,i2,a,10i8)') &
+           '#',ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
+           //' targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)=', &
+               targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)
+  call flush(6)
+endif
 
 if (&
     ((targetPE == ODBMP_myproc) .and. (nrows > 0 .and. freerows < nrows)) .OR. &
     ((targetPE /= ODBMP_myproc) .and. (freerows < 0))) then
-write(0,*) ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
+    write(0,*) ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
            //' targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)=', &
                targetPE, nlastrow, nrows, ncols, freerows, size(to,dim=1), size(from,dim=1)
     CALL ODBMP_abort(&
@@ -103,11 +99,32 @@ COMM_LOOP: do j=0,ncols
         & //':send column',info,5)
   endif
 
+  if (LDdebug) then
+    write(6,*) '#',ODBMP_myproc, ': send() to PE#',targetPE,&
+               ' j, nrows, msgtag_send=',&
+                 j, nrows, msgtag_send
+    call flush(6)
+  endif
+
   if (nrows > 0) then
     CALL mpl_send(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
   else
     CALL mpl_send(zerodata,kdest=targetPE,ktag=msgtag_send,kerror=rc)
     LLsuppress_send = .TRUE. ! Send zero length data once only
+    if (LDdebug .and. LLsuppress_send) then
+      write(6,*) '#',ODBMP_myproc, ": Further send()'s suppressed"
+      call flush(6)
+    endif
+  endif
+
+  if (rc /= 0) then
+    write(0,*) ODBMP_myproc,': Failed to send() data to PE#',targetPE,&
+                            ' : j, nrows, msgtag_send, rc=',&
+                                j, nrows, msgtag_send, rc
+    CALL ODBMP_abort(&
+                     & GEN_XCHANGE1_NAME, &
+                     & 'Failed to send() data', &
+                     & rc)
   endif
 
 2001 continue
@@ -122,9 +139,18 @@ COMM_LOOP: do j=0,ncols
     info(4) = msgtag_recv
     info(5) = datatype
     info(6) = rc
+    info(7) = nlastrow
+    info(8) = freerows
     CALL cODB_trace(-1, 1, &
         & GEN_XCHANGE1_NAME &
-        & //':send rc/last; begin recv column',info,6)
+        & //':send rc/last; begin recv column',info,8)
+  endif
+
+  if (LDdebug) then
+    write(6,*) '#',ODBMP_myproc, ': >>recv() from PE#',targetPE,&
+               ' j, msgtag_recv, freerows, nlastrow=',&
+                 j, msgtag_recv, freerows, nlastrow
+    call flush(6)
   endif
 
   if (freerows > 0) then
@@ -135,30 +161,56 @@ COMM_LOOP: do j=0,ncols
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
   endif
 
+  if (LDdebug) then
+    write(6,*) '#',ODBMP_myproc, ': <<recv() from PE#',targetPE,&
+               ' j, msgtag_recv, freerows, nlastrow, recv_count, recv_from, recv_tag, rc=',&
+                 j, msgtag_recv, freerows, nlastrow, recv_count, recv_from, recv_tag, rc
+    call flush(6)
+  endif
+
+  if (rc /= 0) then
+    write(0,*) ODBMP_myproc,': Failed to recv() data from PE#',targetPE,&
+               ' : j, msgtag_recv, freerows, nlastrow, recv_count, recv_from, recv_tag, rc=',&
+                   j, msgtag_recv, freerows, nlastrow, recv_count, recv_from, recv_tag, rc
+    CALL ODBMP_abort(&
+                     & GEN_XCHANGE1_NAME, &
+                     & 'Failed to recv() data', &
+                     & rc)
+  endif
+
   if (mp_trace) then
     info(1) = j
     info(2) = recv_from
     info(3) = recv_count
     info(4) = recv_tag
-    info(5) = nlastrow
+    info(5) = datatype
     info(6) = rc
+    info(7) = nlastrow
+    info(8) = freerows
     CALL cODB_trace(-1, 0, &
         & GEN_XCHANGE1_NAME &
-        & //':              end recv column',info,6)
+        & //':              end recv column',info,8)
   endif
 
   if (j == 0) then
     nlastrow_local = nlastrow_local + recv_count
     LLsuppress_recv = (recv_count == 0)
+    if (LDdebug .and. LLsuppress_recv) then
+      write(6,*) '#',ODBMP_myproc, ": Further recv()'s suppressed"
+      call flush(6)
+    endif
   endif
 enddo COMM_LOOP
 nlastrow = nlastrow_local
 
 999 continue
-!write(0,'(a1,i2,a,10i8)') &
-!           '#',ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
-!           //' targetPE, nlastrow, recv_count=', &
-!               targetPE, nlastrow, recv_count
+if (LDdebug) then
+  write(6,'(a1,i2,a,10i8)') &
+           '#',ODBMP_myproc, ': '// GEN_XCHANGE1_NAME &
+           //' targetPE, nlastrow, recv_count=', &
+               targetPE, nlastrow, recv_count
+  call flush(6)
+endif
 
 END SUBROUTINE GEN_XCHANGE1
 

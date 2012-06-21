@@ -83,7 +83,7 @@ USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
             &EPSMAC
 USE YOMBOCTP , ONLY : NBOTPAOB ,NBPAST01 ,NBOTSATS ,NBSSTHT4 ,&
-            &NBSSTHT5 ,NBOTSATO ,NBOTERS1
+            &NBSSTHT5 ,NBOTSATO ,NBOTERS1 ,NBSSTHT6
 USE YOMIOD   , ONLY : NOUT
 
 
@@ -149,7 +149,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 !-----------------------------------------------------------------------
 
@@ -280,7 +280,8 @@ IF(KSEC1I(NS1006) == NBOTPAOB.AND.KSEC1I(NS1007) == NBPAST01) THEN
 
 ELSEIF(KSEC1I(NS1006) == NBOTSATS      .AND.&
         &(KSEC1I(NS1007) == NBSSTHT4.OR.&
-         &KSEC1I(NS1007) == NBSSTHT5    )     ) THEN
+         &KSEC1I(NS1007) == NBSSTHT5.OR.&
+         &KSEC1I(NS1007) == NBSSTHT6    )     ) THEN
   DO JM=1,KTDEXLI
     ISTX=MOD(KTDEXPI(JM)/1000,100)
     IF(KTDEXPI(JM) == 1007) THEN

@@ -41,7 +41,7 @@ SUBROUTINE CPG_GP( &
  & PVCRSSA9F,PVCASRS9F, &
  & PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSPDNLT9,PVWVNLT9,PYNLT9,PNHXT9, &
  !---- iterative schemes arrays ( jv, 03/2002) ---
- & PCUNLT9,PCVNLT9,PCTNLT9,PCSPNLT9,PCSPDNLT9,PCVWVNLT9, &
+ & PCUNLT9,PCVNLT9,PCTNLT9,PCSPNLT9,PCSPDNLT9,PCVWVNLT9,PCSVDAUXT9, &
  !------------------------------------------------
  & PGP,PSTOBUF,PGPNH,PGP1,PB2,PB2AUX, &
  & PKOZO,PQS,PQICE,PQLI, &
@@ -58,8 +58,8 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LVERCOR  ,&
             &LRUBC ,LPC_NOTR , LPC_OLD, LPC_FULL ,LPC_XIDT, LTENC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV
-USE YOMDYN   , ONLY : SITLAH   ,SITLAF   ,SIDPHI   ,NPDVAR   ,LADVFW ,&
-            &NCURRENT_ITER
+USE YOMDYN   , ONLY : SITLAH   ,SITLAF   ,SIDPHI   ,LADVFW   ,NCURRENT_ITER
+USE YOMDYNA  , ONLY : NPDVAR
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,NSTTYP   ,&
             &RSTRET
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
@@ -334,6 +334,7 @@ USE YOMAUX   , ONLY : NFLDSLB2AUX, MSLB2VDAUX1
 !        PCTNLT9   : nonlinear term in T-equn at t. (corrector)
 !        PCSPDNLT9 : nonlinear term in "P"-equn at t. (corrector)
 !        PCVWVNLT9 : nonlinear term in "vwv"-equn at t. (corrector)
+!        PCSVDAUXT9: term d3+X-d4 at t used if d4 in NH. (corrector)
 !        PCSPNLT9  : nonlinear term in continuity-equn at t (corrector)
 
 !        PYNLT9    : nonlinear term in Y-corr. s.-i. at t-dt.
@@ -389,6 +390,7 @@ USE YOMAUX   , ONLY : NFLDSLB2AUX, MSLB2VDAUX1
 !                              to GPSPNG, LEPONGE replaced by NSPONGE)
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
+!      03-01-31 : P. Smolikova - variable d4 in 2tl PC NH
 
 !     ------------------------------------------------------------------
 #endif
@@ -584,6 +586,7 @@ REAL_B,INTENT(OUT)    :: PVNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PTNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PSPNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT)    :: PVWVNLT9(NPROMNH,NSLEVW:NFLEVG)
+REAL_B,INTENT(OUT)    :: PCSVDAUXT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(OUT)    :: PSPDNLT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(OUT)    :: PYNLT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(OUT)    :: PNHXT9(NPROMNH,NFLEVG)
@@ -697,11 +700,10 @@ IF(.NOT.LDLNHSITER) THEN
      &,PTT9L,PTT9M,PSPT9L,PSPT9M &
      &,PSPDT9,PSVDT9,PSVDAUXT9,PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M &
      &,PEDOTT9,PVCASRS9F,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PVWVNLT9,PSPDNLT9,PYNLT9 &
-     &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 &
+     &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 ,PCSVDAUXT9 &
      &,PVORT9,PUT9L,PVT9L,PNHXT9 &
      &,'SC2RDT9')
   ENDIF
-
 
   IF( (LPC_FULL.AND.LPC_XIDT).AND.CDCONF=='S' )THEN
     ! JV restore M(t-dt) from ZGPNH  

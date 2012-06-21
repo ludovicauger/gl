@@ -3,7 +3,8 @@ SUBROUTINE CUCALLNAD &
   &,  KSTEP,    KSTART,   LDLAND &
   &,  PTSPHY &
   &,  PTM15,    PQM15,    PUM15,    PVM15,   PLITOT5 &
-  &,  PVERVEL5, PQHFL5,   PAHFS5,  PAPHM15 &
+  &,  PVERVEL5, PQHFL5,   PAHFS5,   psstru5 &
+  &,  psstrv5,  PAPHM15 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
   &,  PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PARPRC5 &
   &,  KTOPC,    KBASEC,   KTYPE &
@@ -12,7 +13,8 @@ SUBROUTINE CUCALLNAD &
   &,  PDIFCQ5,  PDIFCS5,  PFHPCL5,  PFHPCN5 &
   &,  PFPLCL5,  PFPLCN5,  PSTRCU5,  PSTRCV5, PFCQLF5,PFCQIF5 &
   &,  PTM1,     PQM1,     PUM1,     PVM1 &
-  &,  PVERVEL,  PQHFL,    PAHFS,    PAPHM1 &
+  &,  PVERVEL,  PQHFL,    PAHFS,    psstru &
+  &,  psstrv,   PAPHM1 &
   &,  PAP,      PAPH,     PGEO,     PGEOH &
   &,  PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC &
   &,  PLU,      PLUDE,    PMFU,     PMFD &
@@ -76,6 +78,8 @@ SUBROUTINE CUCALLNAD &
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS         (Trajectory)
 !    *PGEO5*        GEOPOTENTIAL                                (Trajectory)
 !    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                 (Trajectory)
+!    *PSSTRU5*      surface momentum flux u                     (Trajectory) 
+!    *psstrv5*      surface momentum flux v                     (Trajectory)
 
 !    *PTM1*         TEMPERATURE (T-1)                             K
 !    *PQM1*         SPECIFIC HUMIDITY (T-1)                       KG/KG
@@ -89,6 +93,8 @@ SUBROUTINE CUCALLNAD &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
+!    *PSSTRU*       surface momentum flux u
+!    *psstrv*       surface momentum flux v
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -185,7 +191,8 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RALPD    ,RBETD    ,RGAMD
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOEPHY   , ONLY : LEPCLD
 USE YOEPHLI  , ONLY : LPHYLIN
 
@@ -221,7 +228,8 @@ REAL_B ::     PTM15(KLON,KLEV),       PQM15(KLON,KLEV)&
   &,      PAPHM15(KLON,KLEV+1),   PLU5(KLON,KLEV)&
   &,      PLUDE5(KLON,KLEV),      PMFU5(KLON,KLEV)&
   &,      PMFD5(KLON,KLEV),       PAHFS5(KLON,KLEV+1)
-REAL_B ::     PARPRC5(KLON)
+REAL_B ::     PARPRC5(KLON),      psstru5(klon)&
+  &,      psstrv5(klon)
 
 REAL_B ::     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)&
   &,      PUM1(KLON,KLEV),        PVM1(KLON,KLEV)&
@@ -233,7 +241,9 @@ REAL_B ::     PTM1(KLON,KLEV),        PQM1(KLON,KLEV)&
   &,      PAPHM1(KLON,KLEV+1),    PLU(KLON,KLEV)&
   &,      PLUDE(KLON,KLEV),       PMFU(KLON,KLEV)&
   &,      PMFD(KLON,KLEV),        PAHFS(KLON,KLEV+1)
-REAL_B ::     PARPRC(KLON)
+REAL_B ::     PARPRC(KLON),       psstru(klon)&
+  &,      psstrv(klon)
+
 
 REAL_B ::     PDIFCQ5(KLON,KLEV+1),   PDIFCS5(KLON,KLEV+1)&
   &,      PFHPCL5(KLON,KLEV+1),   PFHPCN5(KLON,KLEV+1)&
@@ -372,6 +382,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 !     *  ,  KSTEP,    KSTART,   LDLAND,   PTSPHY 
 !     *  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15,    PLITOT5 
 !     *  ,  PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5 
+!     &  ,  psstru5,  psstrv5 &
 !     *  ,  PAP5,     PAPH5,    PGEO5,    PGEOH5 
 !     *  ,  PTENT5,   PTENQ5,   PTENU5,   PTENV5 
 !     *  ,  LDCUM,    KTYPE,    KCBOT,    KCTOP
@@ -543,6 +554,7 @@ CALL CUMASTRNAD &
   &,  KSTEP,    KSTART,   LDLAND,   PTSPHY &
   &,  ZTP15,    ZQP15,    ZUP15,    ZVP15,    PLITOT5 &
   &,  PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5 &
+  &,  psstru5,  psstrv5 &
   &,  PAP5,     PAPH5,    PGEO5,    PGEOH5 &
   &,  ZTENT55A, ZTENQ55A, ZTENU55A, ZTENV55A &
   &,  LDCUM,    KTYPE,    KCBOT,    KCTOP &
@@ -552,6 +564,7 @@ CALL CUMASTRNAD &
   &,  PMFU5,    PMFD5 &
   &,  ZTP1,     ZQP1,     ZUP1,     ZVP1 &
   &,  PVERVEL,  ZQSAT,    PQHFL,    PAHFS &
+  &,  psstru,   psstrv &
   &,  PAP,      PAPH,     PGEO,     PGEOH &
   &,  PTENT,    PTENQ,    PTENU,    PTENV &
   &,  ZTU,      ZQU,      PLU,      PLUDE &

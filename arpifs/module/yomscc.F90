@@ -41,6 +41,9 @@ SAVE
 !     RMIND_SATAM - Minimum distance (degrees) between SATAM obs
 !     RFIND_SATAM - Average distance (degrees) between SATAM obs
 !     RFIND_AIREP - Average distance (degrees) between AIREP obs
+!     RMIND_SCATT_ERS - Minimum distance (degrees) between SCAT obs
+!     RFIND_SCATT_ERS - Average distance (degrees) between SCAT obs
+!     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
 
@@ -62,7 +65,11 @@ REAL_B :: RFIND_SATOB
 REAL_B :: RMIND_SATAM
 REAL_B :: RFIND_SATAM
 REAL_B :: RFIND_AIREP
+REAL_B :: RMIND_SCATT_ERS
+REAL_B :: RFIND_SCATT_ERS
 REAL_B :: FL_MAXSPEED
+
+INTEGER_M :: NTHINSCA
 
 !-----------------------------------------------------------------------
 

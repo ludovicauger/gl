@@ -1,5 +1,5 @@
 Program Excludebufr
-#include "tsmbnice.h"
+#include "tsmbkind.h"
 implicit none
 !
 ! This program excludes BUFR-messages by their sequence number.

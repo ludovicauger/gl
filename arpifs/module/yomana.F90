@@ -18,8 +18,10 @@ SAVE
 
 !     NANDAT   I   ANALYSIS DATE, IN FORM YYMMDD
 !     NANTIM   I   ANALYSIS TIME, IN FORM HHMMSS
+!     NANMIN   I   ANALYSIS TIME, IN MINUTES FROM 00Z
 INTEGER_M :: NANDAT
 INTEGER_M :: NANTIM
+INTEGER_M :: NANMIN
 
 !     ------------------------------------------------------------------
 

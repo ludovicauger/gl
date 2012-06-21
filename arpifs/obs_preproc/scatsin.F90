@@ -1,0 +1,126 @@
+SUBROUTINE SCATSIN(KSET,KNOSOL)
+
+!**** SUBROUTINE SCATSIN - PROCESS INPUT SCATTEROMETERS
+
+!        D. VASILJEVIC     ECMWF     12/12/00 (original 04/07/94)
+
+!     PURPOSE
+!     -------
+
+!        PROCESS INPUT SCATTEROMETERS
+
+!**   INTERFACE
+!     ---------
+
+!        CALL SCATSIN(KSET,KNOSOL)
+!                                                       KBODYETL )
+!     WHERE:
+!            KSET    = SET NO.
+!            KNOSOL  = SCAT. INTERFACE NO SOLUTION COUNTER
+
+!        SCATSIN IS CALLED BY SUBROUTINE
+
+!     METHOD
+!     ------
+
+!        BRANCH OFF TO A REQUIRED OBS. TYPE PROCESSING.
+
+
+!     EXTERNALS
+!     ---------
+
+!        ESAIN   - PROCESS ERS SCATTEROMETER OBS
+!        NSCATIN - PROCESS NSCAT SCATTEROMETER OBS
+!        QSCATIN - PROCESS QSCAT SCATTEROMETER OBS
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
+USE YOMCOCTP , ONLY : NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMDB
+USE YOMSCC   , ONLY : LSCDPR
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSET
+INTEGER_M :: KNOSOL
+
+!     LOCAL INTEGER SCALARS
+
+INTEGER_M :: IOBTYP, ICDTYP, IOBSQNO, ICDSQNO,&
+            &JSCAT, ISCAT, ICMOCH
+
+!     DUMMY LOGICAL SCALARS
+
+!-----------------------------------------------------------------------
+#include "openmp_obs.h"
+
+!*
+
+!        0.             PRESET
+!                       ------
+IOBTYP = MOD(MTYPOB(KSET),100)
+IF(LSCDPR) WRITE(NULOUT,'(''   PRELIMINARY SCAT WORK'')')
+
+!*
+!-----------------------------------------------------------------------
+
+!        1.             BRANCH OFF FOR ERS/NSCAT/QSCAT
+!                       ------------------------------
+
+SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
+  ISCAT = JSCAT
+
+  ICMOCH = MOBHDR(JSCAT,MDBOCH)
+  ICDTYP = IBITS(ICMOCH, NCDTBP, NCDTOC)
+  CALL DBOCTMAP('CODETOSQ',NULOUT,IOBTYP ,ICDTYP ,IOBSQNO,ICDSQNO )
+
+!*         1.1          ERS-1
+
+  IF(ICDTYP == NSCAT1 .OR. ICDTYP == NSCAT2      )         THEN
+
+    CALL ERSIN(ISCAT,KNOSOL)
+
+!*         1.2          NSCAT
+
+  ELSEIF(ICDTYP  == NSCAT4  )         THEN
+
+!   CALL NSCATIN(ISCAT,KNOSOL)
+
+!*         1.3          QSCAT
+
+  ELSEIF(ICDTYP  == NSCAT5  )         THEN
+
+!   CALL QSCATIN(ISCAT,KNOSOL)
+
+!*          1.4         UNKNOWN SCAT CODETYPE
+
+  ELSE
+    WRITE(NULOUT,'(''0ERROR IN SUBROUTINE SCATSIN'')')
+    WRITE(NULOUT,'('' UNKNOWN SCAT CODE TYPE'',I10)') ICDTYP
+    CALL ABOR1('SUBROUTINE SCATSIN')
+  ENDIF
+!*
+!           1.5         THE SET OF OBSERVATIONS
+
+ENDDO SCAT_LOOP
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.             RETURN
+!                       ------
+
+RETURN
+END SUBROUTINE SCATSIN

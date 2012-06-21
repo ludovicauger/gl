@@ -1,6 +1,7 @@
 !+ Initialise satellite-dependent data for .SSM/I and TMI on TRMM
 !
 SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
+#include "tsmbkind.h"
 !
 ! Description:
 ! to initialise satellite-dependent data and coefficients
@@ -39,11 +40,7 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
   ! imported scalar variables with intent (in):
   niu1          ! unit for rt files 
 
-  USE taucfn , ONLY : &
-  ! imported arrays with intent (out):
-  cfm    ,&     ! mixed gas coeffs
-  cfw    ,&     ! water vapour coeffs 
-  cfo           ! ozone coeffs
+  USE taucfn 
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (out):
@@ -97,16 +94,16 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  INTEGER, INTENT(in) :: knsat         ! input number of sat. to be processed
+  INTEGER_M, INTENT(in) :: knsat         ! input number of sat. to be processed
   ! array  arguments with intent(in):
-  INTEGER, INTENT(in) :: kidsat(knsat) ! input list of satellites to be proc
+  INTEGER_M, INTENT(in) :: kidsat(knsat) ! input list of satellites to be proc
   ! scalar arguments with intent(inout):
-  INTEGER, INTENT(inout) :: msat       ! in input first satellite index to use
+  INTEGER_M, INTENT(inout) :: msat       ! in input first satellite index to use
                                        ! in output last satellite index
   ! array  arguments with intent(inout):
-  INTEGER, INTENT(inout) :: ivch(jpch,jpnsat) ! output list of valid channels
+  INTEGER_M, INTENT(inout) :: ivch(jpch,jpnsat) ! output list of valid channels
   ! scalar arguments with intent(out):
-  INTEGER, INTENT(out) :: kerr         ! return code (0=ok)
+  INTEGER_M, INTENT(out) :: kerr         ! return code (0=ok)
   !
   ! local scalars:
   CHARACTER(LEN=6) :: head1
@@ -118,40 +115,40 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
   CHARACTER(LEN=7) :: header4
   CHARACTER(LEN=40) :: header5
   CHARACTER(LEN=255) :: filename
-  INTEGER :: jpmax
-  INTEGER :: insat
-  INTEGER :: satid
-  INTEGER :: ifound
-  INTEGER :: ios
-  INTEGER :: m
-  INTEGER :: ilev
-  INTEGER :: iilev
-  INTEGER :: jsat
-  INTEGER :: jjsat
-  INTEGER :: i
-  INTEGER :: irec
-  INTEGER :: jch
-  INTEGER :: ji
-  INTEGER :: jj
-  INTEGER :: jk
-  INTEGER :: ijpch
-  INTEGER :: mchus
-  INTEGER :: numhd
-  INTEGER :: numdt
-  INTEGER :: nbias
-  REAL    :: pp
-  REAL    :: rearth = 6371.03
-  REAL    :: zpeedl
-  REAL    :: zpcon1
-  REAL    :: zpcon2
+  INTEGER_M :: jpmax
+  INTEGER_M :: insat
+  INTEGER_M :: satid
+  INTEGER_M :: ifound
+  INTEGER_M :: ios
+  INTEGER_M :: m
+  INTEGER_M :: ilev
+  INTEGER_M :: iilev
+  INTEGER_M :: jsat
+  INTEGER_M :: jjsat
+  INTEGER_M :: i
+  INTEGER_M :: irec
+  INTEGER_M :: jch
+  INTEGER_M :: ji
+  INTEGER_M :: jj
+  INTEGER_M :: jk
+  INTEGER_M :: ijpch
+  INTEGER_M :: mchus
+  INTEGER_M :: numhd
+  INTEGER_M :: numdt
+  INTEGER_M :: nbias
+  REAL_B  :: pp
+  REAL_B  :: rearth = 6371.03
+  REAL_B  :: zpeedl
+  REAL_B  :: zpcon1
+  REAL_B  :: zpcon2
   LOGICAL :: llget
   LOGICAL :: llieee
 
   ! local arrays:
-  INTEGER :: ich(jpnsat)
-  INTEGER :: status(jpch,jpnsat)
-  INTEGER :: iksat(jpdmsp)
-  REAL    :: zhtsat(jpnsat) 
+  INTEGER_M :: ich(jpnsat)
+  INTEGER_M :: status(jpch,jpnsat)
+  INTEGER_M :: iksat(jpdmsp)
+  REAL_B  :: zhtsat(jpnsat) 
 !- end of header ------------------------------------------------------
   !
   !*********************************************************************
@@ -255,9 +252,12 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
               !
               READ(niu1)tmax(:,msat), tmin(:,msat), qmax(:,msat),  &
                    qmin(:,msat), ozmax(:,msat), ozmin(:,msat) 
-              READ(niu1) (cfm(:,1:jpmax,msat,ji), ji=1,jpcofm)
-              READ(niu1) (cfw(:,1:jpmax,msat,ji), ji=1,jpcofw)
-              READ(niu1) (cfo(:,1:jpmax,msat,ji), ji=1,jpcofo)
+              CALL allocfm(msat,jplev,jpmax,jpcofm)
+              CALL allocfw(msat,jplev,jpmax,jpcofw)
+              CALL allocfo(msat,jplev,jpmax,jpcofo)
+              READ(niu1) (cf(msat)%m(:,1:jpmax,ji), ji=1,jpcofm)
+              READ(niu1) (cf(msat)%w(:,1:jpmax,ji), ji=1,jpcofw)
+              READ(niu1) (cf(msat)%o(:,1:jpmax,ji), ji=1,jpcofo)
               IF ( nrttov < 4 ) THEN
                  kerr = 4
                  WRITE(nulout,*) 'old ssmcf coefficient file!'
@@ -355,12 +355,15 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
            ENDDO
            !...Now read transmittance coefficients............
            READ(niu1,*)
+           IF(llget) THEN
+             CALL ALLOCFM(MSAT,ilev,ijpch,jpcofm)
+           ENDIF
            DO jk = 1, ijpch
               DO jj = 1, ilev
                  IF(llget) THEN
-                    READ(niu1,615)(cfm(jj,jk,msat,ji),ji=1,5)
-                    READ(niu1,615)(cfm(jj,jk,msat,ji),ji=6,10)
-                    READ(niu1,615)(cfm(jj,jk,msat,ji),ji=11,jpcofm)
+                    READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=1,5)
+                    READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=6,10)
+                    READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=11,jpcofm)
                  ELSE
                     READ(niu1,*)
                     READ(niu1,*)
@@ -370,12 +373,15 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
            ENDDO
            !
            READ(niu1,*)
+           IF(llget) THEN
+             CALL allocfw(msat,ilev,ijpch,jpcofw)
+           ENDIF
            DO jk = 1, ijpch
               DO jj = 1, ilev
                  IF(llget) THEN
-                    READ(niu1,615)(cfw(jj,jk,msat,ji),ji=1,5)
-                    READ(niu1,615)(cfw(jj,jk,msat,ji),ji=6,10)
-                    READ(niu1,615)(cfw(jj,jk,msat,ji),ji=11,jpcofw)
+                    READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=1,5)
+                    READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=6,10)
+                    READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=11,jpcofw)
                  ELSE
                     READ(niu1,*)
                     READ(niu1,*)
@@ -384,11 +390,14 @@ SUBROUTINE SSMCF (kerr, msat, kidsat, knsat, ivch)
               ENDDO
            ENDDO
            !
+           IF(llget) THEN
+             CALL allocfo(msat,ilev,ijpch,jpcofo)
+           ENDIF
            DO jk = 1, ijpch
               DO jj = 1, ilev
                  IF(llget) THEN
                     DO ji = 1 , jpcofo
-                       cfo(jj,jk,msat,ji) = 0.0   ! NO OZONE FOR DMSP
+                       cf(msat)%o(jj,jk,ji) = 0.0   ! NO OZONE FOR DMSP
                     ENDDO
                  ENDIF
               ENDDO

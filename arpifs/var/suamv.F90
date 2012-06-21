@@ -77,7 +77,7 @@ USE yom_amv_reassign, ONLY : tpc_info, npc_info, jpmax_regfile_len, &
 USE yomlun   , ONLY : nulout, nulerr
 USE yomana   , ONLY : nandat
 USE YOMANCS  , ONLY : NMDI
-USE yomvar   , ONLY : cnamv_reassign_info
+USE yomvar   , ONLY : lamv_reassign_passive
 USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
 USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
@@ -89,6 +89,7 @@ USE YOMDIMO  , ONLY : JPXVAR
 IMPLICIT NONE
 
 ! Local parameters
+CHARACTER(LEN=13) :: clamv_reassign_info='amv_bias_info'
 INTEGER_M, PARAMETER  :: iutmp=77
 
 ! Local variables
@@ -135,7 +136,7 @@ JOT(NSATOB)%size=0
 !     1.1.1 ODB is asked to deliver a unique list of
 !           satid, codetype and comp_method, for obstype=satob.
 
-CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO,0,-1, -1, -1, -1, -1)
+CALL GETDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO,0,-1,-1,-1,-1,-1,-1)
 
 !     1.1.2 The MOBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
@@ -194,10 +195,13 @@ do J=1,NSATOBGRP
          &    SATOBGRP_TABLE(J)%bufrid
 
   IGEOSATN=MOD(SATOBGRP_TABLE(J)%bufrid/100,10)
-  IF(IGEOSATN >=0 .AND. IGEOSATN <= MXGEOSATN) &
-  & JOT(NSATOB)%jost(J)%sname(1:8)=CHGEOSATN(IGEOSATN)(1:8)
+  IF(IGEOSATN >=0 .AND. IGEOSATN <= MXGEOSATN) THEN
+    JOT(NSATOB)%jost(J)%sname(1:8)=CHGEOSATN(IGEOSATN)(1:8)
+  ELSE IF (IGEOSATN == 7) THEN      ! MODIS AMVs - hardcoded until ID confirmed
+    JOT(NSATOB)%jost(J)%sname(1:8)='MODIS   '
+  ENDIF
   JOT(NSATOB)%jost(J)%sname(18:24) = 'METHOD='
-  IF(IMETHOD /= NMDI) THEN
+  IF(ABS(IMETHOD) /= NMDI) THEN
     JOT(NSATOB)%jost(J)%sname(25:32) = CHMETHOD(IMETHOD)
   ENDIF
 enddo
@@ -210,24 +214,24 @@ CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
 
 !       2.1 Open file and set up
    
-IF(TRIM(cnamv_reassign_info) == 'none') THEN
+IF(.NOT. lamv_reassign_passive) THEN
   WRITE(nulout,*) 'suamv: No additional info for AMV/SATOBs.'
   WRITE(nulout,*) '  No height reassignment.'
   npc_info = 0
   RETURN
 ENDIF
 
-INQUIRE(FILE=TRIM(cnamv_reassign_info),EXIST=llfileok )
+INQUIRE(FILE=TRIM(clamv_reassign_info),EXIST=llfileok )
 
 IF(.NOT. llfileok)THEN
-  WRITE(nulout,*) 'ERROR suamv: Cannot read file '//TRIM(cnamv_reassign_info) 
+  WRITE(nulout,*) 'ERROR suamv: Cannot read file '//TRIM(clamv_reassign_info) 
   WRITE(nulout,*) 'No pressure corrections applied.'
   npc_info = 0
   RETURN
 ELSE
-  WRITE(nulout,*) 'INFO suamv: Opening '//TRIM(cnamv_reassign_info)
+  WRITE(nulout,*) 'INFO suamv: Opening '//TRIM(clamv_reassign_info)
   OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-   &     FILE=TRIM(cnamv_reassign_info))
+   &     FILE=TRIM(clamv_reassign_info))
 ENDIF
 
 npc_info = 20     ! Maximum number of correction models
@@ -266,7 +270,7 @@ DO jcor = 1,npc_info
   IF(zsigma < 1._JPRB)THEN
     WRITE(nulout,*) 'ERROR suamv: zsigma too small :',zsigma
     WRITE(nulout,*) ' satid, comp_method',isat_id,icomp_method_number 
-    CALL ABOR1('Check corrections file '//TRIM(cnamv_reassign_info))
+    CALL ABOR1('Check corrections file '//TRIM(clamv_reassign_info))
   ENDIF
   WHERE(icomp_method_number == satobgrp_table%method    &
    &    .AND. isat_id       == satobgrp_table%bufrid)

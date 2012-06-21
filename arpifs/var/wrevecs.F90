@@ -1,5 +1,5 @@
-subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
-                    &pv,plancv,kngood,ptheta)
+subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,&
+                   &pv,plancv,kngood,ptheta)
 
 !-----------------------------------------------------------------------
 !   WREVECS - Called from CONGRAD. Computes and saves eigenvectors.
@@ -9,13 +9,12 @@ subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
 
 !   Interface.
 !   ----------
-!      CALL WREVECS (kdprob,knits,kmaxit,pevals,pbnds,pblim,pv,plancv,&
+!      CALL WREVECS (knits,kmaxit,pevals,pbnds,pblim,pv,plancv,&
 !                   &kngood,ptheta)
 
 !      Explicit arguments: 
 
-!      Inputs: kdprob  -- dimension of the problem.
-!              knits   -- Number of Lanczos vectors.
+!      Inputs: knits   -- Number of Lanczos vectors.
 !              kmaxit  -- First dimension of 'pv'.
 !              pevals  -- Approximate eigenvalues (Ritz values).
 !              pbnds   -- Error bounds on eigenvectors.
@@ -43,23 +42,19 @@ subroutine wrevecs (kdprob,knits,kmaxit,pevals,pbnds,pblim,&
 !       M. Fisher 01-01-96 : Optionally save vectors in memory
 !       M. Fisher 26-11-96 : USE YOM_DISTRIBUTED_VECTORS
 !       M. Fisher 31-03-99 : Removed the last vestiges of the MIO package
-
+!       Y.Tremolet 02-08-06: Use control_vectors.
 !-----------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 #include "hugekind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV   ,NVCGLEV
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: kdprob
 INTEGER_M :: kmaxit
 INTEGER_M :: kngood
 INTEGER_M :: knits
@@ -67,7 +62,7 @@ INTEGER_M :: knits
 !     DUMMY REAL SCALARS
 REAL_B :: pblim
 
-type(distributed_vector) :: plancv(kmaxit+1)
+type(control_vector) :: plancv(kmaxit+1)
 
 REAL_B :: pv(kmaxit,knits),pevals(knits),pbnds(knits),ptheta(kmaxit)
 
@@ -102,14 +97,14 @@ NVCGLEV = kngood
 
 if (ALLOCATED(VCGLEV)) THEN
   DO i=1,SIZE(VCGLEV)
-    CALL DEALLOCATE_VECTOR (VCGLEV(i))
+    CALL deallocate_ctlvec(VCGLEV(i))
   ENDDO
   DEALLOCATE(VCGLEV)
 endif
 
 ALLOCATE (VCGLEV(kngood))
 DO i=1,kngood
-  CALL ALLOCATE_VECTOR (VCGLEV(i),kdprob)
+  CALL allocate_ctlvec(VCGLEV(i))
 ENDDO
 
 !--- Calculate converged eigenvectors
@@ -119,18 +114,18 @@ do jm=knits,1,-1
 
   if (pbnds(jm) <= pblim) then
     ij = ij+1
-    VCGLEV(ij)%local(:) = _ZERO_
+    VCGLEV(ij) = _ZERO_
     do jk=1,knits
-      VCGLEV(ij)%local(:) = VCGLEV(ij)%local(:)+plancv(jk)%local(:)*pv(jk,jm)
+      VCGLEV(ij)%data = VCGLEV(ij)%data + plancv(jk)%data * pv(jk,jm)
     enddo
 
     do jk=1,ij-1
       dla=DOT_PRODUCT (VCGLEV(jk),VCGLEV(ij))
-      VCGLEV(ij)%local(:) = VCGLEV(ij)%local(:)-dla*VCGLEV(jk)%local(:)
+      VCGLEV(ij)%data = VCGLEV(ij)%data - dla*VCGLEV(jk)%data
     enddo
 
     dla=DOT_PRODUCT (VCGLEV(ij),VCGLEV(ij))
-    VCGLEV(ij)%local(:) = VCGLEV(ij)%local(:)/sqrt(dla)
+    VCGLEV(ij)%data = VCGLEV(ij)%data / sqrt(dla)
   endif
 ENDDO
 

@@ -12,7 +12,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
             &CFP3DFS  ,CFP3DFP  ,CFP3DFT  ,CFP3DFH  ,CFP3DFV  ,&
             &C1FP3DF  ,C1FP2DF  ,C1FPPHY  ,C1FPCFU  ,C1FPXFU  ,&
             &C1FP3DFS ,C1FP3DFP ,C1FP3DFT ,C1FP3DFH ,C1FP3DFV ,&
-            &C1FPDOM  ,MFP2DF   ,MFPPHY   ,&
+            &C1FPDOM  ,MFP2DF   ,MFPPHY   ,NFPXLEV  ,&
             &MFP3DFS  ,MFP3DFP  ,MFP3DFH  ,MFP3DFT  ,MFP3DFV  ,&
             &RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,&
             &NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,NFPPHY   ,&
@@ -45,8 +45,7 @@ USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPOS    ,&
            &LARPEGEF ,CNMEXP   ,LNHDYN   ,N3DINI
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMARG   , ONLY : NUFLEV
-USE YOMDIM
-USE YOMMVO
+USE YOMDIM   , ONLY : NFLEVG, LGPO3
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 
@@ -127,6 +126,7 @@ USE YOMFA    , ONLY : NVGRIB
 !    R. El Khatib : 01-05-07 control HUn,HUx
 !    R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -134,7 +134,6 @@ USE YOMFA    , ONLY : NVGRIB
 IMPLICIT NONE
 
 !     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: SYSTEM
 INTEGER_M, EXTERNAL :: ISRCHEQ
 
 #include "namfpc.h"
@@ -143,7 +142,7 @@ CHARACTER CLSHELL*500, CLFNISH*50, CLLEC*16
 CHARACTER *(*) CDPATH
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBL, IC, ICNARG, ICND2, ICNIVEG, ICNLAI,&
+INTEGER_M :: IBL, ICNARG, ICND2, ICNIVEG, ICNLAI,&
              &ICNRSMIN, ICNSAB, IERR, ILEND, ILENP, INBARI, &
              &IND, IPD, IPOSEX, IREP, IUNTIN, IVD, &
              &IVW, IWARN, J, JFLD, JJ
@@ -308,7 +307,7 @@ IF(CDPATH == ' ') THEN
       IBL=INDEX(CNPPATH,' ') -1
       IF(IBL == 0) IBL=120
       CLSHELL='/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST
-      IC=SYSTEM(CLSHELL)
+      CALL SYSTEM(CLSHELL)
     ENDIF
     LFPCNT=.TRUE.
     CALL POSNAM(NULNAM,'NAMFPC')
@@ -645,6 +644,8 @@ DO J=1, JPOS3S
 ENDDO
 NFP3S=(J-1)*MIN(1,NFP3DFS)
 
+NFPXLEV=MAX(NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFLEVG)
+
 !     ------------------------------------------------------------------
 
 !*       4. CHECK NAMELIST VALUES
@@ -893,6 +894,7 @@ WRITE(UNIT=NULOUT,FMT='('' LFPQ = '',L2,'' LFPLOSP = '',L2&
   WRITE(UNIT=NULOUT,FMT='('' NFP3P = '',I2,'' NFP3H = '',I2 &
     &,'' NFP3TH = '',I2,'' NFP3PV = '',I2,'' NFP3S = '',I3)')&
     &NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S
+  WRITE(UNIT=NULOUT,FMT='('' NFPXLEV = '',I4)') NFPXLEV
 
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (JDOM CFPDOM)'')')
@@ -1038,6 +1040,7 @@ IF(LTRACEFP) THEN
       &NFPINPHY
 ENDIF
 
+CALL SUFPDIM
 !     ------------------------------------------------------------------
 
 RETURN

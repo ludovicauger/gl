@@ -1,4 +1,4 @@
-SUBROUTINE CTCAB (KDPROB,PU,PV)
+SUBROUTINE CTCAB (KDUM,PU,PV)
 
 !***  *CTCAB* change back to initial basis
 
@@ -8,11 +8,11 @@ SUBROUTINE CTCAB (KDPROB,PU,PV)
 !            to the initial basis.
 
 !**   Interface.
-!     *CALL* *CTCAB(KDPROB,PU,PV)* (from Q3DD2)
+!     *CALL* *CTCAB(KDUM,PU,PV)* (from Q3DD2)
 
 !        Explicit arguments :
 !        --------------------
-!        KDPROB : dimension of the problem
+!        KDUM   : dimension of the problem (not used)
 !        PU     : in initial basis
 !        PV     : in final basis
 
@@ -43,25 +43,23 @@ SUBROUTINE CTCAB (KDPROB,PU,PV)
 !        Original : 91-09-19
 !        E.ANdersson : 96-08-01 - Pre-calculated SQRT(SCALP)
 !        M.Hamrud    : 98-01-10 - Minimisation parallelized
+!        M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
+!        Y.Tremolet  : 02-08-05 - Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCVA   , ONLY : RSCALPSQRT_DV
-USE YOMVAR   , ONLY : LMPCGL
-USE YOM_DISTRIBUTED_VECTORS
-
+USE YOMVAR   , ONLY : LMPCGL, LAVCGL, LCONGRAD
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN) :: KDPROB
+INTEGER_M, INTENT(IN) :: KDUM
 
-
-
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN)  :: PU
-TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PV
+TYPE(control_vector), INTENT(IN)    :: PU
+TYPE(control_vector), INTENT(INOUT) :: PV
 
 !     --------------------------------------------------
 
@@ -70,9 +68,9 @@ TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PV
 
 PV=PU
 
-IF (LMPCGL) CALL PRECOND(KDPROB,PV,-2)
+IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(PV,-2)
 
-PV%LOCAL(:)=PV%LOCAL(:)*RSCALPSQRT_DV%LOCAL(:)
+PV%data=PV%data*RSCALPSQRT_DV%data
 
 !     --------------------------------------------------
 

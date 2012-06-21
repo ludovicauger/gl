@@ -25,6 +25,10 @@ REAL_B, ALLOCATABLE, TARGET  :: QNORM1(:,:)
 REAL_B, ALLOCATABLE, TARGET  :: QNORM2(:,:)
 REAL_B, ALLOCATABLE, TARGET  :: QNORM3(:,:,:)
 
+!  LDIVONLY: Only the divergence is penalized
+
+LOGICAL :: LDIVONLY
+
 ! RSUMJCDFI*:   Arrays containing the contribution of a given processor
 !               to the Jc-DFI cost function (summed in EVCOST)
 

@@ -1,4 +1,4 @@
-SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
+SUBROUTINE LAINOR(CDCONF &
           &,KASLB1,KPROMA,KPROMVC &
           &,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
           &,KHVI,LDHVSV,LDHVO3 &
@@ -11,12 +11,12 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
           &,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
           &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-          &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX &
+          &,PO3L9,PO3SPL9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX &
           &,PSVDL9,PSVDL0,PSVDAUXL9,PSPDL9,PSPDL0,PYL9 &
           !--------- JV PC ---------------
           &,PCUL9  , PCVL9  ,PCTL9  &
           &,PCSPDL9, PCSVDL9,PCSPL9 &
-          !-------------------------------	  
+          !-------------------------------  
           &,PVCRSSAL9 &
           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI &
@@ -24,7 +24,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI &
           &,KL0,KLH0,PDLO &
-          &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVDERW,PHVW &
+          &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW &
           &,KVSEPC,KVSEPL &
           &,PLON,PLAT &
           &,PO,PQ &
@@ -33,7 +33,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           !--------- JV PC ---------------
           &,PCU9  , PCV9  ,PCT9 &
           &,PCSPD9, PCSVD9,PCSP9 &
-          !-------------------------------	  
+          !-------------------------------  
           &,PVCRSSA9 &
           &,PZUZ9,PZVZ9 &
           &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
@@ -62,7 +62,6 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 
 !        INPUT:
 !          CDCONF      - config of work (will be needed for impl. physics)
-!          LDFULLIMP   - predictor/corrector activated
 !          KASLB1      - horizontal dimension of SLBUF1.
 !          KPROMA      - horizontal dimension.
 !          KPROMVC     - horizontal dim. for arrays used only if "lvercor=T".
@@ -121,6 +120,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !                        in the temperature equation (if NTLAG=3).
 !          PQL9        - Quantity to interpolate at O in humidity eqn.
 !          PO3L9       - Quantity to interpolate at O in "O3"-eqn.
+!          PO3SPL9     - Spline representation of PO3L9.
 !          PLL9        - Quantity to interpolate at O in "ql"-eqn.
 !          PIL9        - Quantity to interpolate at O in "qi"-eqn.
 !          PAL9        - Quantity to interpolate at O in "qa"-eqn.
@@ -197,6 +197,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !          PDVER       - weights (distances) for vertical linear interpolation
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
+!          PVINTWS     - Vertical spline interpolation weights.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
@@ -357,7 +358,6 @@ IMPLICIT NONE
 
 ! * INPUT:
 CHARACTER*1,INTENT(IN)    :: CDCONF
-LOGICAL,INTENT(IN)        :: LDFULLIMP
 INTEGER_M,INTENT(IN)      :: KASLB1
 INTEGER_M,INTENT(IN)      :: KPROMA
 INTEGER_M,INTENT(IN)      :: KPROMVC
@@ -412,6 +412,7 @@ REAL_B,INTENT(IN)         :: PTL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PTL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PQL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PO3SPL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PLL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PIL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PAL9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -467,6 +468,7 @@ REAL_B,INTENT(IN)         :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER_M,INTENT(IN)      :: KLEV(KPROMA,KFLEV)
 REAL_B,INTENT(IN)         :: PDVER(KPROMA,KFLEV)
 REAL_B,INTENT(IN)         :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(IN)         :: PVINTWS(KPROMA,KFLEV,1:4)
 REAL_B,INTENT(IN)         :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI)
 REAL_B,INTENT(IN)         :: PHVW(KPROMA,KFLEV,4*KHVI)
 
@@ -557,7 +559,7 @@ IXLAG(6)=KSPDLAG
 
 IROT=1
 
-CALL LARCINB(CDCONF,LDFULLIMP &
+CALL LARCINB(CDCONF &
            &,KASLB1,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
            &,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF &
            &,LDFINDVSEP &
@@ -571,16 +573,16 @@ CALL LARCINB(CDCONF,LDFULLIMP &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI &
            &,KL0,KLH0,PDLO &
-           &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+           &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS  &
            &,PVDERW,PHVW &
            &,PURL,PVRL,PX &
            &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
+           &,PO3L9,PO3SPL9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
            &,PSVDL9,PSVDL0,PSVDAUXL9,PSPDL9,PSPDL0,PYL9 &
           !--------- JV PC ---------------
            &,PCUL9  , PCVL9  ,PCTL9  &
            &,PCSPDL9, PCSVDL9,PCSPL9 &
-           !-------------------------------	   
+           !-------------------------------   
            &,PVCRSSAL9 &
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
            &,KVSEPC,KVSEPL &
@@ -592,7 +594,7 @@ CALL LARCINB(CDCONF,LDFULLIMP &
            !--------- JV PC ---------------
            &,PCU9  , PCV9  ,PCT9 &
            &,PCSPD9, PCSVD9,PCSP9 &
-           !-------------------------------	   
+           !-------------------------------   
            &,PVCRSSA9 &
            &,PZUZ9,PZVZ9 &
            &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &

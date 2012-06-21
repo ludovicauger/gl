@@ -1,0 +1,22 @@
+//
+//-- ODB/SQL file 'robody_traj_2.sql'
+//
+//   Last updated:  17-May-2001
+//
+
+SET $kset = 0;
+
+CREATE VIEW robody_traj_2 AS           // For trajectory NUPTRA = 2 (last i.e. $NMXUPD update)
+  SELECT entryno  READONLY, varno  READONLY,       // r/o
+         anflag,                       // possibly updated
+         event1@body, status@body,     // possibly updated
+         an_depar, fg_depar,           // possibly updated
+         fg_check[1:2],                // possibly updated
+         final_obs_error  READONLY, fg_error  READONLY,  // r/o
+         pers_error  READONLY,                     // r/o
+         obsvalue  READONLY,                       // r/o
+         press  READONLY, press_rl  READONLY,            // r/o
+         biascorr  READONLY,                       // r/o
+  FROM   index, hdr, body, errstat
+  WHERE	 kset = $kset
+;

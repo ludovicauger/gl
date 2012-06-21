@@ -1,15 +1,17 @@
 //
 //-- ODB/SQL file 'camelo_robhdr.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW camelo_robhdr AS
   SELECT seqno,
          body.len,
          obschar,
          obstype,
-         sortbox,
+         sortbox UPDATED,
          trlat,
          lat,
          lon

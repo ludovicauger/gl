@@ -1,13 +1,11 @@
 SUBROUTINE CALL_SL( &
  ! --- INPUT ------------------------------------------------------------------
- & LDFULLIMP,CDCONF &
+ & CDCONF &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  &,KVSEPC,KVSEPL &
  &,PB1,PB2,PB2AUX &
  ! --- OUTPUT -----------------------------------------------------------------
  &,PUP9,PVP9,PTP9,PQP9,PO3P9,PLP9,PIP9,PAP9 &
- &,PUB9,PVB9,PTB9,PQB9 &
- &,PUD9,PVD9,PTD9,PQD9,PLD9,PID9,PAD9 &
  ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
 
@@ -20,16 +18,18 @@ USE YOMGC    , ONLY : GEMU     ,GECLO    ,GESLO  ,GM       ,OROG     ,&
             &OROGL    ,OROGM    ,&
             &GNORDL   ,GNORDM   ,GSQM2    ,GOMVRL   ,GOMVRM
 USE YOMSC2   , ONLY : NSLB1    ,NFLDSLB2  ,NSLWIDE   ,NFLDSLB1
-USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,NGPTOT
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMVC  ,NPROMNH  ,&
-            &NGPBLKS
+USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
+            &NGPTOT   ,NLOENG
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMVC   ,&
+            &NPROMNH  ,NGPBLKS  ,NDGLG    ,NDGSAG   ,NDGENG   ,&
+            &NDGSAL   ,NDGENL
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYN   , ONLY : RCORDIF, RCMSLP0
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMCST   , ONLY : RD
 USE YOMSTA   , ONLY : RTSUR
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,&
-            &MSLB1Q9  ,MSLB1O39 ,MSLB1L9  ,MSLB1I9  ,MSLB1A9  ,&
+            &MSLB1Q9  ,MSLB1O39 ,MSLB1O3SP9 ,MSLB1L9  ,MSLB1I9  ,MSLB1A9  ,&
             &MSLB1SV9 ,MSLB1PD9 ,MSLB1VD9 ,MSLB1Y9  ,MSLB1UR0 ,&
             &MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,MSLB1U0  ,&
             &MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,&
@@ -48,11 +48,12 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
            &NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
            &NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
-           &NSLSTA    ,NSLONL    ,NSLOFF
-USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE
+           &NSLSTA    ,NSLONL    ,NSLOFF    ,NFRSTLOFF ,&
+           &MYFRSTACTLAT         ,MYLSTACTLAT
+USE YOMMASK  , ONLY : LSLONDEM,  NFIXSFLD, LSLONDEM_ACTIVE,&
+           &MASK_SL1,MASK_SL2
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMPHY2  , ONLY : TSPHY
 USE YOMFIMP  , ONLY : &
           & MSLB1UVD,MSLB1VVD,MSLB1TVD,MSLB1QVD,MSLB1LVD,MSLB1IVD,MSLB1AVD, &
           & BCOR
@@ -72,7 +73,6 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
-!          LDFULLIMP   - predictor/corrector activated
 !          CDCONF      - conf. of work (will be needed for impl. physics)
 
 !        INPUT/OUTPUT:
@@ -99,12 +99,6 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
 !                        for split physics (if LSLPHY=.T. only).
 !          PAP9        - Interpolated quantity at O in qa eqn
 !                        for split physics (if LSLPHY=.T. only).
-!          P[X]B9      - Quantity in [X]=U,V,T,q eqn
-!                        to store non-linear dynamics before LAPINEB
-!                        for case LFULLIMP=T.
-!          P[X]D9      - Interpolated quantity at O in [X]=U,V,T,q,ql,qi,qa eqn
-!                        for case LFULLIMP=T.
-
 !        INPUT-TEST:
 !          CDLOCK      - contains the name of the current subroutine;
 !                        is used to check the number of dummy arguments.
@@ -137,7 +131,8 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
 !      - Restore options using Hermite vertical interpolations.
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
-!     Modified 15-10-01 D.Salmond: FULLIMP mods.
+!     Modified 01-10-15 D.Salmond: FULLIMP mods.
+!     Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
 !     Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !     Modified 09-2002  P.Smolikova: variable d4 in NH
 !     Modified 08-2002  C. Smith : use "w" as prognostic variable in the
@@ -148,7 +143,6 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
 IMPLICIT NONE
 
 ! * INPUT:
-LOGICAL,INTENT(IN)        :: LDFULLIMP
 CHARACTER*1,INTENT(IN)    :: CDCONF
 ! * INPUT/OUTPUT:
 INTEGER_M,INTENT(INOUT)   :: KVSEPC(NGPBLKS)
@@ -165,24 +159,13 @@ REAL_B,INTENT(OUT)        :: PO3P9(NPROMA,NFLEVG,NGPBLKS)
 REAL_B,INTENT(OUT)        :: PLP9 (NPROMA,NFLEVG,NGPBLKS)
 REAL_B,INTENT(OUT)        :: PIP9 (NPROMA,NFLEVG,NGPBLKS)
 REAL_B,INTENT(OUT)        :: PAP9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PUB9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PVB9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PTB9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PQB9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PUD9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PVD9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PTD9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PQD9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PLD9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PID9 (NPROMA,NFLEVG,NGPBLKS)
-REAL_B,INTENT(OUT)        :: PAD9 (NPROMA,NFLEVG,NGPBLKS)
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JSTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN, JLEV, JROF
+INTEGER_M :: JSTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN, IDUM, JLEV, JROF
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLINC, LLSLPHY, LLDIAB, LLADNMI
@@ -198,7 +181,7 @@ INTEGER_M, ALLOCATABLE :: ILEV(:,:,:)        ! vertical index for interp. grid.
 INTEGER_M, ALLOCATABLE :: IL0H (:,:,:,:)     ! index for interpolation grid. 
 
 ! * LOCAL REAL SCALARS:
-REAL_B :: ZBCOR, ZTSPHY
+REAL_B :: ZBCOR
 
 ! * LOCAL REAL ARRAYS:
 ! * interpolated quantities arrays.
@@ -229,6 +212,7 @@ REAL_B, ALLOCATABLE :: ZDLAT(:,:,:)         ! cf. PDLAT in routine LAPINEB.
 REAL_B, ALLOCATABLE :: ZCLA(:,:,:,:)        ! cf. PCLA in routine LAPINEB.
 REAL_B, ALLOCATABLE :: ZDVER(:,:,:)         ! cf. PDVER in routine LAPINEB.
 REAL_B, ALLOCATABLE :: ZVINTW(:,:,:,:)      ! cf. PVINTW in routine LAPINEB.
+REAL_B, ALLOCATABLE :: ZVINTWS(:,:,:,:)     ! cf. PVINTWS in routine LAPINEB.
 REAL_B, ALLOCATABLE :: ZCOSCO(:,:,:)        ! cf. PCOSCO in routine LAPINEB.
 REAL_B, ALLOCATABLE :: ZSINLA(:,:,:)        ! cf. PSINLA in routine LAPINEB.
 REAL_B, ALLOCATABLE :: ZSINCO(:,:,:)        ! cf. PSINCO in routine LAPINEB.
@@ -260,6 +244,7 @@ ALLOCATE(ZCLA(NPROMA,NFLEVG,2:4,NGPBLKS))
 ALLOCATE(ILEV(NPROMA,NFLEVG,NGPBLKS))
 ALLOCATE(ZDVER(NPROMA,NFLEVG,NGPBLKS))
 ALLOCATE(ZVINTW(NPROMA,NFLEVG,2:4,NGPBLKS))
+ALLOCATE(ZVINTWS(NPROMA,NFLEVG,1:4,NGPBLKS))
 ALLOCATE(ZCOSCO(NPROMA,NFLEVG,NGPBLKS))
 ALLOCATE(ZSINLA(NPROMA,NFLEVG,NGPBLKS))
 ALLOCATE(ZSINCO(NPROMA,NFLEVG,NGPBLKS))
@@ -280,8 +265,6 @@ ENDIF
 !*       1.    PRELIMINAR INITIALISATIONS.
 !              ---------------------------
 
-IF (LDFULLIMP) ZBCOR=_ONE_/BCOR
-
 ! * Adiabatic NNMI iteration
 LLADNMI = CDCONF == 'E' .OR. CDCONF == 'F'
 
@@ -289,14 +272,6 @@ LLADNMI = CDCONF == 'E' .OR. CDCONF == 'F'
 LLDIAB = (LMPHYS.OR.LEPHYS) .AND. LAGPHY
 LLSLPHY = LSLPHY.AND.LLDIAB.AND.LSLAG.AND..NOT.LLADNMI
 LLINC=.FALSE.
-
-! * Define a always non-zero ZTSPHY to avoid to divide by zero when
-!   testing the model with a timestep equal to zero.
-IF (TSPHY == 0._JPRB) THEN
-  ZTSPHY=1.E-14_JPRB
-ELSE
-  ZTSPHY=TSPHY
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -317,10 +292,12 @@ IF (NPROC > 1) THEN
   IF (LSLONDEM_ACTIVE) THEN
     CALL SLCOMM1(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
      &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+     &NFIXSFLD,IDUM,IDUM,&
      &NFLDSLB1,LLINC,PB1)
   ELSE
     CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
      &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+     &IDUM,IDUM,IDUM,&
      &NFLDSLB1,LLINC,PB1)
   ENDIF
 
@@ -328,10 +305,22 @@ ENDIF
 
 IF (.NOT.LRPLANE) THEN
   IF (LSLONDEM_ACTIVE) THEN
+    IF(.NOT.ALLOCATED(MASK_SL2))THEN
+     ALLOCATE(MASK_SL2(NASLB1+4))
+    ELSE
+     DEALLOCATE(MASK_SL2)
+     ALLOCATE(MASK_SL2(NASLB1+4))
+    ENDIF
     CALL SLEXTPOL1(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     &NFIXSFLD,IDUM,MASK_SL2,&
      &NFLDSLB1,PB1,RPARSL1)
   ELSE
     CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     &IDUM,IDUM,IDUM,&
      &NFLDSLB1,PB1,RPARSL1)
   ENDIF
 ELSE
@@ -378,7 +367,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    &,ZUF(1,1,IBL),ZVF(1,1,IBL) &
    &,IL0(1,1,0,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL) &
    &,ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),ILEV(1,1,IBL),ZDVER(1,1,IBL) &
-   &,ZVINTW(1,1,2,IBL) &
+   &,ZVINTW(1,1,2,IBL),ZVINTWS(1,1,1,IBL)  &
    &,IL0H(1,0,0,IBL),ZDLOH(1,0,0,IBL) &
    &,ZDLATH(1,0,IBL),ZCLAH(1,0,2,IBL),ZDVERH(1,0,IBL) &
    &,ZVINTWH(1,0,2,IBL) &
@@ -406,6 +395,7 @@ IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
 
   CALL SLCOMM2(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
    &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+   &NFIXSFLD,MASK_SL1,MASK_SL2,&
    &NFLDSLB1,LLINC,PB1)
 
   CALL GSTATS(89,1)
@@ -413,6 +403,9 @@ IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
 
   IF (.NOT.LRPLANE) THEN
     CALL SLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     &NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     &NFIXSFLD,IDUM,IDUM,&
      &NFLDSLB1,PB1,RPARSL1)
   ELSE
     CALL ESLEXTPOL2(NASLB1,NFLDSLB1,PB1)
@@ -439,141 +432,65 @@ DO JSTGLO=1,NGPTOT,NPROMA
   IBL=(JSTGLO-1)/NPROMA+1
   IOFF=JSTGLO
 
-  IF(.NOT.LDFULLIMP)THEN
-
-    CALL LAPINEB( &
-      ! --- INPUT -------------------------------------------------------------
-      & CDCONF,LDFULLIMP &
-      &,IST,IEND,NASLB1,NPROMA,NPROMVC,IFLDN,IFLDX &
-      &,NSLB1,LLSLPHY &
-      &,RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF) &
-      &,GSQM2(IOFF),GECLO(IOFF),GESLO(IOFF) &
-      &,GNORDL(IOFF),GNORDM(IOFF),GOMVRL(IOFF),GOMVRM(IOFF) &
-      &,RINDX(IOFF),RINDY(IOFF) &
-      &,OROGL(IOFF),OROGM(IOFF) &
-      &,IL0(1,1,0,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL) &
-      &,ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),ILEV(1,1,IBL),ZDVER(1,1,IBL) &
-      &,ZVINTW(1,1,2,IBL) &
-      &,ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL) &
-      &,IL0H(1,0,0,IBL),ZDLOH(1,0,0,IBL) &
-      &,ZDLATH(1,0,IBL),ZCLAH(1,0,2,IBL),ZDVERH(1,0,IBL) &
-      &,ZVINTWH(1,0,2,IBL) &
-      &,PB2(1,MSLB2VCVWEI,IBL) &
-      &,PB1(1,MSLB1UR9),PB1(1,MSLB1VR9) &
-      &,PB1(1,MSLB1SP9) &
-      &,PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9) &
-      &,PB1(1,MSLB1Q9) &
-      &,PB1(1,MSLB1O39),PB1(1,MSLB1L9),PB1(1,MSLB1I9),PB1(1,MSLB1A9) &
-      &,PB1(1,MSLB1SV9),PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
-      &,PB1(1,MSLB1VDAUX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9) &
-      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
-      &,PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9) &
-      &,PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9) &
-      !--------------------------------------------------------
-      &,PB1(1,MSLB1RSSA9) &
-      &,PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0) &
-      &,PB1(1,MSLB1VD0),PB1(1,MSLB1PD0) &
-      &,PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),PB1(1,MSLB1QP9) &
-      &,PB1(1,MSLB1O3P9),PB1(1,MSLB1LP9),PB1(1,MSLB1IP9),PB1(1,MSLB1AP9) &
-      &,ZUF(1,1,IBL),ZVF(1,1,IBL) &
-      ! --- INPUT/OUTPUT ------------------------------------------------------
-      &,KVSEPC(IBL),KVSEPL(IBL) &
-      &,ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZSINLA(1,1,IBL),ZCOPHI(1,1,IBL) &
-      &,PB2(1,MSLB2U1,IBL),PB2(1,MSLB2V1,IBL) &
-      &,PB2(1,MSLB2T1,IBL),PB2(1,MSLB2Q1,IBL) &
-      &,PB2(1,MSLB2O31,IBL),PB2(1,MSLB2L1,IBL) &
-      &,PB2(1,MSLB2I1,IBL),PB2(1,MSLB2A1,IBL),PB2(1,MSLB2SV1,IBL) &
-      &,PB2(1,MSLB2VD1,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),PB2(1,MSLB2PD1,IBL) &
-      &,PB2(1,MSLB2SP1,IBL) &
-      &,PB2(1,MSLB2Y1,IBL) &
-      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
-      &,PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL) &
-      &,PB2(1,MSLB2PCPD1,IBL), PB2(1,MSLB2PCVD1,IBL), PB2(1,MSLB2PCSP1,IBL) &
-      !--------------------------------------------------------
-      &,PB2(1,MSLB2VDSI,IBL) &
-      ! --- OUTPUT ------------------------------------------------------------
-      &,ZQX,ZQY &
-      &,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
-      &,ZO39,ZL9,ZI9,ZA9,ZC9 &
-      &,PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),PQP9(1,1,IBL) &
-      &,PO3P9(1,1,IBL),PLP9(1,1,IBL),PIP9(1,1,IBL),PAP9(1,1,IBL) &
-      ! --- INPUT-TEST --------------------------------------------------------
-      &,'LAPINEB')
-
-  ELSE
-
-!   * store non-linear dynamics before call to LAPINEB.
-
-    DO JLEV=1,NFLEVG
-      DO JROF=IST,IEND
-        PUB9(JROF,JLEV,IBL)=ZBCOR*PB2(JROF,MSLB2U1+JLEV-1,IBL)/ZTSPHY
-        PVB9(JROF,JLEV,IBL)=ZBCOR*PB2(JROF,MSLB2V1+JLEV-1,IBL)/ZTSPHY
-        PTB9(JROF,JLEV,IBL)=ZBCOR*(PB2(JROF,MSLB2T1+JLEV-1,IBL)+ &
-         &RCORDIF(JLEV)*(RCMSLP0/(RD*RTSUR))*OROG(JROF+IOFF-1))/ZTSPHY
-        PQB9(JROF,JLEV,IBL)=ZBCOR*PB2(JROF,MSLB2Q1+JLEV-1,IBL)/ZTSPHY
-      ENDDO
-    ENDDO
-
-    CALL LAPINEB( &
-      ! --- INPUT -------------------------------------------------------------
-      & CDCONF,LDFULLIMP &
-      &,IST,IEND,NASLB1,NPROMA,NPROMVC,IFLDN,IFLDX &
-      &,NSLB1,LLSLPHY &
-      &,RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF) &
-      &,GSQM2(IOFF),GECLO(IOFF),GESLO(IOFF) &
-      &,GNORDL(IOFF),GNORDM(IOFF),GOMVRL(IOFF),GOMVRM(IOFF) &
-      &,RINDX(IOFF),RINDY(IOFF) &
-      &,OROGL(IOFF),OROGM(IOFF) &
-      &,IL0(1,1,0,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL) &
-      &,ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),ILEV(1,1,IBL),ZDVER(1,1,IBL) &
-      &,ZVINTW(1,1,2,IBL) &
-      &,ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL) &
-      &,IL0H(1,0,0,IBL),ZDLOH(1,0,0,IBL) &
-      &,ZDLATH(1,0,IBL),ZCLAH(1,0,2,IBL),ZDVERH(1,0,IBL) &
-      &,ZVINTWH(1,0,2,IBL) &
-      &,PB2(1,MSLB2VCVWEI,IBL) &
-      &,PB1(1,MSLB1UR9),PB1(1,MSLB1VR9) &
-      &,PB1(1,MSLB1SP9) &
-      &,PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9) &
-      &,PB1(1,MSLB1Q9) &
-      &,PB1(1,MSLB1O39),PB1(1,MSLB1L9),PB1(1,MSLB1I9),PB1(1,MSLB1A9) &
-      &,PB1(1,MSLB1SV9),PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
-      &,PB1(1,MSLB1VDAUX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9) &
-      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
-      &,PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9) &
-      &,PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9) &
-      !--------------------------------------------------------
-      &,PB1(1,MSLB1RSSA9) &
-      &,PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0) &
-      &,PB1(1,MSLB1VD0),PB1(1,MSLB1PD0) &
-      &,PB1(1,MSLB1UVD),PB1(1,MSLB1VVD),PB1(1,MSLB1TVD),PB1(1,MSLB1QVD) &
-      &,PB1(1,MSLB1O3P9),PB1(1,MSLB1LVD),PB1(1,MSLB1IVD),PB1(1,MSLB1AVD) &
-      &,ZUF(1,1,IBL),ZVF(1,1,IBL) &
-      ! --- INPUT/OUTPUT ------------------------------------------------------
-      &,KVSEPC(IBL),KVSEPL(IBL) &
-      &,ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZSINLA(1,1,IBL),ZCOPHI(1,1,IBL) &
-      &,PB2(1,MSLB2U1,IBL),PB2(1,MSLB2V1,IBL) &
-      &,PB2(1,MSLB2T1,IBL),PB2(1,MSLB2Q1,IBL) &
-      &,PB2(1,MSLB2O31,IBL),PB2(1,MSLB2L1,IBL) &
-      &,PB2(1,MSLB2I1,IBL),PB2(1,MSLB2A1,IBL),PB2(1,MSLB2SV1,IBL) &
-      &,PB2(1,MSLB2VD1,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),PB2(1,MSLB2PD1,IBL) &
-      &,PB2(1,MSLB2SP1,IBL) &
-      &,PB2(1,MSLB2Y1,IBL) &
-      !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
-      &,PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL) &
-      &,PB2(1,MSLB2PCPD1,IBL), PB2(1,MSLB2PCVD1,IBL), PB2(1,MSLB2PCSP1,IBL) &
-      !--------------------------------------------------------
-      &,PB2(1,MSLB2VDSI,IBL) &
-      ! --- OUTPUT ------------------------------------------------------------
-      &,ZQX,ZQY &
-      &,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
-      &,ZO39,ZL9,ZI9,ZA9,ZC9 &
-      &,PUD9(1,1,IBL),PVD9(1,1,IBL),PTD9(1,1,IBL),PQD9(1,1,IBL) &
-      &,PO3P9(1,1,IBL),PLD9(1,1,IBL),PID9(1,1,IBL),PAD9(1,1,IBL) &
-      ! --- INPUT-TEST --------------------------------------------------------
-      &,'LAPINEB')
-
-  ENDIF
+  CALL LAPINEB( &
+    ! --- INPUT -------------------------------------------------------------
+    & CDCONF &
+    &,IST,IEND,NASLB1,NPROMA,NPROMVC,IFLDN,IFLDX &
+    &,NSLB1,LLSLPHY &
+    &,RCOLON(IOFF),RSILON(IOFF),GM(IOFF),GEMU(IOFF) &
+    &,GSQM2(IOFF),GECLO(IOFF),GESLO(IOFF) &
+    &,GNORDL(IOFF),GNORDM(IOFF),GOMVRL(IOFF),GOMVRM(IOFF) &
+    &,RINDX(IOFF),RINDY(IOFF) &
+    &,OROGL(IOFF),OROGM(IOFF) &
+    &,IL0(1,1,0,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL) &
+    &,ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),ILEV(1,1,IBL),ZDVER(1,1,IBL) &
+    &,ZVINTW(1,1,2,IBL),ZVINTWS(1,1,1,IBL) &
+    &,ZVDERW(1,1,1,1,IBL),ZHVW(1,1,1,IBL) &
+    &,IL0H(1,0,0,IBL),ZDLOH(1,0,0,IBL) &
+    &,ZDLATH(1,0,IBL),ZCLAH(1,0,2,IBL),ZDVERH(1,0,IBL) &
+    &,ZVINTWH(1,0,2,IBL) &
+    &,PB2(1,MSLB2VCVWEI,IBL) &
+    &,PB1(1,MSLB1UR9),PB1(1,MSLB1VR9) &
+    &,PB1(1,MSLB1SP9) &
+    &,PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9) &
+    &,PB1(1,MSLB1Q9) &
+    &,PB1(1,MSLB1O39),PB1(1,MSLB1O3SP9) &
+    &,PB1(1,MSLB1L9),PB1(1,MSLB1I9),PB1(1,MSLB1A9) &
+    &,PB1(1,MSLB1SV9),PB1(1,MSLB1C9),PB1(1,MSLB1VD9) &
+    &,PB1(1,MSLB1VDAUX9),PB1(1,MSLB1PD9),PB1(1,MSLB1Y9) &
+    !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
+    &,PB1(1,MSLB1PCU9) , PB1(1,MSLB1PCV9) , PB1(1,MSLB1PCT9) &
+    &,PB1(1,MSLB1PCPD9), PB1(1,MSLB1PCVD9), PB1(1,MSLB1PCSP9) &
+    !--------------------------------------------------------
+    &,PB1(1,MSLB1RSSA9) &
+    &,PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0) &
+    &,PB1(1,MSLB1VD0),PB1(1,MSLB1PD0) &
+    &,PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),PB1(1,MSLB1QP9) &
+    &,PB1(1,MSLB1O3P9),PB1(1,MSLB1LP9),PB1(1,MSLB1IP9),PB1(1,MSLB1AP9) &
+    &,ZUF(1,1,IBL),ZVF(1,1,IBL) &
+    ! --- INPUT/OUTPUT ------------------------------------------------------
+    &,KVSEPC(IBL),KVSEPL(IBL) &
+    &,ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZSINLA(1,1,IBL),ZCOPHI(1,1,IBL) &
+    &,PB2(1,MSLB2U1,IBL),PB2(1,MSLB2V1,IBL) &
+    &,PB2(1,MSLB2T1,IBL),PB2(1,MSLB2Q1,IBL) &
+    &,PB2(1,MSLB2O31,IBL),PB2(1,MSLB2L1,IBL) &
+    &,PB2(1,MSLB2I1,IBL),PB2(1,MSLB2A1,IBL),PB2(1,MSLB2SV1,IBL) &
+    &,PB2(1,MSLB2VD1,IBL),PB2AUX(1,MSLB2VDAUX1,IBL),PB2(1,MSLB2PD1,IBL) &
+    &,PB2(1,MSLB2SP1,IBL) &
+    &,PB2(1,MSLB2Y1,IBL) &
+    !------ PC_NOTR iterative scheme arrays  (jv, 03/2002) --
+    &,PB2(1,MSLB2PCU1,IBL) , PB2(1,MSLB2PCV1,IBL) , PB2(1,MSLB2PCT1,IBL) &
+    &,PB2(1,MSLB2PCPD1,IBL), PB2(1,MSLB2PCVD1,IBL), PB2(1,MSLB2PCSP1,IBL) &
+    !--------------------------------------------------------
+    &,PB2(1,MSLB2VDSI,IBL) &
+    ! --- OUTPUT ------------------------------------------------------------
+    &,ZQX,ZQY &
+    &,ZDP9,ZU9,ZV9,ZT9,ZQ9 &
+    &,ZO39,ZL9,ZI9,ZA9,ZC9 &
+    &,PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),PQP9(1,1,IBL) &
+    &,PO3P9(1,1,IBL),PLP9(1,1,IBL),PIP9(1,1,IBL),PAP9(1,1,IBL) &
+    ! --- INPUT-TEST --------------------------------------------------------
+    &,'LAPINEB')
 
 ENDDO
 
@@ -596,6 +513,7 @@ DEALLOCATE(ZCLA)
 DEALLOCATE(ILEV)
 DEALLOCATE(ZDVER)
 DEALLOCATE(ZVINTW)
+DEALLOCATE(ZVINTWS)
 DEALLOCATE(ZCOSCO)
 DEALLOCATE(ZSINLA)
 DEALLOCATE(ZSINCO)

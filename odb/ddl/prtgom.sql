@@ -1,13 +1,15 @@
 //
 //-- ODB/SQL file 'prtgom.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  18-May-2001
 //
+
+READONLY;
 
 SET $kset = 0;
 
 CREATE VIEW prtgom AS
-  SELECT abnob // r/o
+  SELECT abnob, mapomm // r/o
   FROM   index
   WHERE	 kset = $kset
 ;

@@ -1,0 +1,7 @@
+SUBROUTINE INIT2M
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+END SUBROUTINE init2m

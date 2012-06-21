@@ -7,13 +7,13 @@ SUBROUTINE ELTINV(KM,KMLOC,KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,KLEI2,KDIM1,&
 
 USE TPM_DIM
 USE TPM_TRANS
+USE FSPGL_INT_MOD
 USE TPMALD_DIM
-USE EPRFI1_MOD
+USE EPRFI1B_MOD
 USE EVDTUV_MOD
 USE ESPNSDE_MOD
 USE ELEINV_MOD
-USE EASRE1_MOD
-USE FSPGL_INT_MOD
+USE EASRE1B_MOD
 
 #ifdef DOC
 
@@ -44,9 +44,9 @@ USE FSPGL_INT_MOD
 
 !     Externals.
 !     ----------
-!         PRLE1   - prepares the Legendre polonymials
+
 !         PREPSNM - prepare REPSNM for wavenumber KM
-!         PRFI1   - prepares the spectral fields
+!         PRFI1B  - prepares the spectral fields
 !         VDTUV   - compute u and v from vorticity and divergence
 !         SPNSDE  - compute north-south derivatives
 !         LEINV   - Inverse Legendre transform
@@ -64,7 +64,6 @@ USE FSPGL_INT_MOD
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From LTINV in IFS CY22R1
-!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -80,17 +79,19 @@ REAL_B  ,OPTIONAL, INTENT(IN)  :: PSPDIV(:,:)
 REAL_B  ,OPTIONAL, INTENT(IN)  :: PSPSCALAR(:,:)
 REAL_B  ,OPTIONAL, INTENT(IN) :: PSPMEANU(:)
 REAL_B  ,OPTIONAL, INTENT(IN) :: PSPMEANV(:)
+
 INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
 INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRSC(:)
 EXTERNAL  FSPGL_PROC
 OPTIONAL  FSPGL_PROC 
 
-REAL_B :: ZIA(RALD%NDGLSUR,KLEI2)
+REAL_B :: ZIA(RALD%NDGLSUR,KLEI2) 
 
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFC, ISTA
 INTEGER_M :: IVORL,IVORU,IDIVL,IDIVU,IUL,IUU,IVL,IVU,ISL,ISU,IDL,IDU
+INTEGER_M :: IDIV, IFIRST, ILAST, IVOR
 
 !     LOCAL LOGICAL SCALARS
 
@@ -98,19 +99,13 @@ INTEGER_M :: IVORL,IVORU,IDIVL,IDIVU,IUL,IUU,IVL,IVU,ISL,ISU,IDL,IDU
 
 !     ------------------------------------------------------------------
 
-!     ------------------------------------------------------------------
 
-!*       1.    PREPARE SPECTRAL FIELDS.
-!              ------------------------
-ZIA=_ZERO_
-CALL EPRFI1(KM,KF_UV,KF_SCALARS,ZIA,PSPVOR,PSPDIV,PSPSCALAR,&
- & KFLDPTRUV,KFLDPTRSC)
-
-!     ------------------------------------------------------------------
-
-!*       2.    SPECTRAL COMPUTATIONS FOR U,V AND DERIVATIVES.
+!*       3.    SPECTRAL COMPUTATIONS FOR U,V AND DERIVATIVES.
 !              ----------------------------------------------
 
+IFIRST = 1
+ILAST  = 4*KF_UV
+ZIA=_ZERO_
 IF (KF_UV > 0) THEN
   IVORL = 1
   IVORU = 2*KF_UV
@@ -120,8 +115,18 @@ IF (KF_UV > 0) THEN
   IUU   = 6*KF_UV
   IVL   = 6*KF_UV+1
   IVU   = 8*KF_UV
+  CALL EPRFI1B(KM,ZIA(:,IVORL:IVORU),PSPVOR,KF_UV,KFLDPTRUV)
+  CALL EPRFI1B(KM,ZIA(:,IDIVL:IDIVU),PSPDIV,KF_UV,KFLDPTRUV)
+  ILAST = ILAST+4*KF_UV
+
   CALL EVDTUV(KM,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
-   & ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
+             ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
+ENDIF
+
+IF(KF_SCALARS > 0)THEN
+  IFIRST = ILAST+1
+  ILAST  = IFIRST - 1 + 2*KF_SCALARS 
+  CALL EPRFI1B(KM,ZIA(:,IFIRST:ILAST),PSPSCALAR(:,:),KF_SCALARS,KFLDPTRSC)
 ENDIF
 
 IF (KF_SCDERS > 0) THEN
@@ -147,13 +152,15 @@ ENDIF
 IF(KF_UV > 0 .AND. .NOT. LDIVGP) THEN
   ISTA = ISTA+2*KF_UV
 ENDIF 
+
 CALL ELEINV(KM,IFC,KF_OUT_LT,ZIA(:,ISTA:ISTA+IFC-1))
+
 !     ------------------------------------------------------------------
 
 !*       5.    RECOMBINATION SYMMETRIC/ANTISYMMETRIC PART.
 !              --------------------------------------------
 
-CALL EASRE1(KM,KMLOC,KF_OUT_LT,ZIA(:,ISTA:ISTA+IFC-1))
+CALL EASRE1B(KF_OUT_LT,KM,KMLOC,ZIA(:,ISTA:ISTA+IFC-1))
 
 !     ------------------------------------------------------------------
 

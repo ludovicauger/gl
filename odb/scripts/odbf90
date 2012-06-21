@@ -13,8 +13,11 @@ if ( $#argv < 1 ) then
   exit 1
 endif
 
-#set dummylib="-lodbdummy -lgen"
-set dummylib="-lodbdummy -lgen -lmalloc"
+set dummylib="-lodbdummy"
+if ( "$ARCH" == "sgimips" ) then
+  set dummylib="$dummylib -lgen"
+endif
+
 foreach arg ( $* )
   if ( "$arg" == "-c" ) set dummylib=""
 end

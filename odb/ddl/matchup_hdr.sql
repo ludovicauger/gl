@@ -1,14 +1,14 @@
 //
 //-- ODB/SQL file 'matchup_hdr.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
 
 SET $tslot = -1;
 SET $pe = 0;
 
 CREATE VIEW matchup_hdr AS
-  SELECT seqno,                // r/o
+  SELECT seqno  READONLY,      // r/o
          status,               // update
          event1,               // update
     FROM index, hdr

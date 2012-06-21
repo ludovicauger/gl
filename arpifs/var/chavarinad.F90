@@ -28,45 +28,34 @@ SUBROUTINE CHAVARINAD (PVAZG)
 
 !     REFERENCE.
 !     ----------
-
 !        ECMWF Research Department documentation of the IFS
 
 !     AUTHOR.
 !     -------
-
 !        J.N.THEPAUT and P.COURTIER   *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-
 !        Bill Heckley 22:09:92 Additional choice of control variable
 !        M.Hamrud     15:12:95 Remove NCNTVAR=3
+!        Y.Tremolet   05-08-02 Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCVA   , ONLY : NVADIM
-USE YOMCT0   , ONLY : NCNTVAR
-USE YOMCAIN  , ONLY : CAINAD
-USE YOM_DISTRIBUTED_VECTORS
-
+USE YOMCT0 , ONLY: NCNTVAR
+USE YOMCAIN, ONLY: CAINAD
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
-
-TYPE (distributed_vector) :: PVAZG
+TYPE(control_vector), INTENT(INOUT) :: PVAZG
 
 !     ------------------------------------------------------------------
 
-IF (PVAZG%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CHAVARINAD: PVAZG%global_length  /=  NVADIM')
-
-!*    1.    CHANGE VARIABLE.
-!           ----------------
-
-IF      (NCNTVAR == 1)THEN
-  CALL CAINAD (PVAZG)
-ELSEIF (NCNTVAR == 2)THEN
-  CALL CVAR2INAD (PVAZG)
+IF (NCNTVAR == 1) THEN
+  CALL CAINAD(PVAZG)
+ELSEIF (NCNTVAR == 2) THEN
+  CALL CVAR2INAD(PVAZG)
 ELSE
   CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARINAD')
 ENDIF

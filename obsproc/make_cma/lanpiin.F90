@@ -217,7 +217,9 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZANMOMH, ZBAROMH,&
           &ZHPERR, ZLAT, ZLATCM, ZLEFTTM, ZLON, ZLONCM, &
           &ZPREFL, ZPRES, ZPRESAU, ZREFVAL, ZRIGHTM, &
           &ZSPD, ZTIMDIF, ZU, ZUFERR, ZUOERR, ZUPERR, &
-          &ZV, ZVFERR, ZVOERR, ZVPERR, ZWEIGHT
+          &ZV, ZVFERR, ZVOERR, ZVPERR, ZWEIGHT, &
+          &ZDFERR, ZDOERR, ZDPERR, &
+          &ZSFERR, ZSOERR, ZSPERR
 
 
 
@@ -226,7 +228,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZANMOMH, ZBAROMH,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -688,13 +690,81 @@ DO JLEV = 1 , ILEVELS
   ILEVID = INSERT(ILEVID,ISIGW ,NPSWLBP)
   ILEVID = INSERT(ILEVID,ISIGT ,NPSTLBP)
 
-!*          4.1         U COMPONENT
+!*          4.1         DD
 
+IF(NMKCMVSE( 48,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+IF(ZDIR /= RMDI )        THEN
+  IVFLG  = IDIFLG
+  IVNM   = NVNUMB( 48)
+
+!*          4.1.1       PERSISTENCE ERROR
+
+  ZDPERR  = RMDI
+
+!*          4.1.2       OBSERVATION ERROR
+
+  ZDOERR  = RMDI
+
+!*          4.1.3       FINAL OBSERVATION ERROR
+
+  ZDFERR = RMDI
+  CALL FINOERR(ZDPERR,ZDOERR,ZDFERR)
+
+!*          4.1.4       CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  CALL PILOTBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
+   &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+   &PBODYE  ,KBODYE  ,KBODYEL ,&
+   &KBODYEFL,KBODYERL,KBODYETL,&
+   &IVNM    ,IVERCO  ,ZREFVAL ,RMDI    ,ZDIR    ,&
+   &ZDOERR  ,ZDPERR  ,ZDFERR  ,IREFFLG ,IVFLG   ,&
+   &IDATEV2 ,&
+   &ILEVID                                       )
+ENDIF
+
+!*          4.2         FF
+
+420 CONTINUE
+IF(NMKCMVSE( 49,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+IF(ZSPD /= RMDI )        THEN
+  IVFLG  = ISPFLG
+  IVNM   = NVNUMB( 49)
+
+!*          4.2.1       PERSISTENCE ERROR
+
+  ZSPERR  = RMDI
+
+!*          4.2.2       OBSERVATION ERROR
+
+  ZSOERR  = RMDI
+
+!*          4.2.3       FINAL OBSERVATION ERROR
+
+  ZSFERR = RMDI
+  CALL FINOERR(ZSPERR,ZSOERR,ZSFERR)
+
+!*          4.2.4       CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  CALL PILOTBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
+   &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+   &PBODYE  ,KBODYE  ,KBODYEL ,&
+   &KBODYEFL,KBODYERL,KBODYETL,&
+   &IVNM    ,IVERCO  ,ZREFVAL ,RMDI    ,ZSPD    ,&
+   &ZSOERR  ,ZSPERR  ,ZSFERR  ,IREFFLG ,IVFLG   ,&
+   &IDATEV2 ,&
+   &ILEVID                                       )
+ENDIF
+
+!*          4.3         U COMPONENT
+
+430 CONTINUE
   ZU     = RMDI
   IF(ISURF == 0)               THEN
-    IF(NMKCMVSE(  1,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+    IF(NMKCMVSE(  1,KCCDSQNO,KCOBSQNO) == 0)          GO TO 440
   ELSE
-    IF(NMKCMVSE( 56,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+    IF(NMKCMVSE( 56,KCCDSQNO,KCOBSQNO) == 0)          GO TO 440
   ENDIF
   IF(ZDIR /= RMDI.AND.ZSPD /= RMDI     )        THEN
     ZU     = UCOM(ZDIR,ZSPD)
@@ -705,7 +775,7 @@ DO JLEV = 1 , ILEVELS
       IVNM   = NVNUMB( 56)
     ENDIF
 
-!*          4.1.1       PERSISTENCE ERROR
+!*          4.3.1       PERSISTENCE ERROR
 
     ZUPERR  = RMDI
     IF(LERRPERS)              THEN
@@ -720,11 +790,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRESAU
-        GO TO 420
+        GO TO 440
       ENDIF
     ENDIF
 
-!*          4.1.2       OBSERVATION ERROR
+!*          4.3.2       OBSERVATION ERROR
 
     ZUOERR  = RMDI
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
@@ -738,15 +808,15 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRESAU
-      GO TO 420
+      GO TO 440
     ENDIF
 
-!*          4.1.3       FINAL OBSERVATION ERROR
+!*          4.3.3       FINAL OBSERVATION ERROR
 
     ZUFERR = RMDI
     CALL FINOERR(ZUPERR,ZUOERR,ZUFERR)
 
-!*          4.1.4       CREATE BODY ENTRY
+!*          4.3.4       CREATE BODY ENTRY
 
     IDATEV2 = 0
     CALL PILOTBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
@@ -759,14 +829,14 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                       )
   ENDIF
 
-!*          4.2         V COMPONENT
+!*          4.4         V COMPONENT
 
-  420 CONTINUE
+  440 CONTINUE
   ZV     = RMDI
   IF(ISURF == 0)               THEN
-    IF(NMKCMVSE(  2,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+    IF(NMKCMVSE(  2,KCCDSQNO,KCOBSQNO) == 0)          GO TO 450
   ELSE
-    IF(NMKCMVSE( 57,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+    IF(NMKCMVSE( 57,KCCDSQNO,KCOBSQNO) == 0)          GO TO 450
   ENDIF
   IF(ZDIR /= RMDI.AND.ZSPD /= RMDI     )        THEN
     ZV     = VCOM(ZDIR,ZSPD)
@@ -777,7 +847,7 @@ DO JLEV = 1 , ILEVELS
       IVNM   = NVNUMB( 57)
     ENDIF
 
-!*          4.2.1       PERSISTENCE ERROR
+!*          4.4.1       PERSISTENCE ERROR
 
     ZVPERR  = RMDI
     IF(LERRPERS)              THEN
@@ -792,11 +862,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRESAU
-        GO TO 430
+        GO TO 450
       ENDIF
     ENDIF
 
-!*          4.2.2       OBSERVATION ERROR
+!*          4.4.2       OBSERVATION ERROR
 
     ZVOERR  = RMDI
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
@@ -810,15 +880,15 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRESAU
-      GO TO 430
+      GO TO 450
     ENDIF
 
-!*          4.2.3       FINAL OBSERVATION ERROR
+!*          4.4.3       FINAL OBSERVATION ERROR
 
     ZVFERR = RMDI
     CALL FINOERR(ZVPERR,ZVOERR,ZVFERR)
 
-!*          4.2.4       CREATE BODY ENTRY
+!*          4.4.4       CREATE BODY ENTRY
 
     IDATEV2 = 0
     CALL PILOTBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
@@ -831,16 +901,16 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                       )
   ENDIF
 
-!*          4.3         HEIGHT
+!*          4.5         HEIGHT
 
-  430 CONTINUE
-  IF(ZPRES == RMDI)                                 GO TO 450
-  IF(NMKCMVSE(  3,KCCDSQNO,KCOBSQNO) == 0)          GO TO 450
+  450 CONTINUE
+  IF(ZPRES == RMDI)                                 GO TO 470
+  IF(NMKCMVSE(  3,KCCDSQNO,KCOBSQNO) == 0)          GO TO 470
   IF(ZHEIG /= RMDI)           THEN
     IVFLG  = IHEIFLG
     IVNM   = NVNUMB(  3)
 
-!*          4.3.1       PERSISTENCE ERROR
+!*          4.5.1       PERSISTENCE ERROR
 
     ZHPERR = RMDI
     IF(LERRPERS)              THEN
@@ -855,11 +925,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRESAU
-        GO TO 450
+        GO TO 470
       ENDIF
     ENDIF
 
-!*          4.3.2       OBSERVATION ERROR
+!*          4.5.2       OBSERVATION ERROR
 
     ZHOERR = RMDI
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
@@ -873,15 +943,15 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRESAU
-      GO TO 450
+      GO TO 470
     ENDIF
 
-!*          4.3.3       FINAL OBSERVATION ERROR
+!*          4.5.3       FINAL OBSERVATION ERROR
 
     ZHFERR = RMDI
     CALL FINOERR(ZHPERR,ZHOERR,ZHFERR)
 
-!*          4.3.4       CREATE BODY ENTRY
+!*          4.5.4       CREATE BODY ENTRY
 
     IDATEV2 = 0
     CALL PILOTBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE ,&
@@ -894,13 +964,14 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                       )
   ENDIF
 
-!*          4.4         UPDATE LEVEL COUNTER
+!*          4.6         UPDATE LEVEL COUNTER
 
+  460 continue
   INOLEVS = INOLEVS + 1
 
-!*          4.5         CLOSE THE LOOP OVER LEVELS
+!*          4.7         CLOSE THE LOOP OVER LEVELS
 
-  450 continue
+  470 continue
 ENDDO
 !*
 !-----------------------------------------------------------------------

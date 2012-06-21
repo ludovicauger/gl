@@ -33,7 +33,7 @@ implicit none
 
   boucle_data : do jdata=1,3
     info(:)=0
-    call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,4,ictyp(jdata))   ! version 0  choix obstype, codetype
+    call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,4,ictyp(jdata),-1)   ! version 0  choix obstype, codetype
     if(nbobs == 0) goto 100
   
     write (NULCQ,201) cdata(jdata),CLDATE,CLHEUR(1:6),nbobs 

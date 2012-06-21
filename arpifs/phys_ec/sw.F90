@@ -3,8 +3,8 @@ SUBROUTINE SW &
  &, PSCT , PCARDI, PPSOL , PALBD, PALBP , PWV, PQS &
  &, PRMU0, PCG   , PCLDSW, PDP  , POMEGA, POZ, PPMB &
  &, PTAU , PTAVE , PAER &
- &, PHEAT, PFDOWN, PFUP  &
- &, PCEAT, PCDOWN, PCUP  &
+ &, PFDOWN, PFUP  &
+ &, PCDOWN, PCUP  &
  &, PFDNN, PFDNV , PFUPN, PFUPV &
  &, PCDNN, PCDNV , PCUPN, PCUPV &
  &, PSUDU &
@@ -59,6 +59,7 @@ SUBROUTINE SW &
 !        95-12-07   J.-J. MORCRETTE  Near-Infrared in nsw-1 Intervals
 !        990128     JJMorcrette      sunshine duration
 !        99-05-25   JJMorcrette      Revised aerosols
+!        00-12-18   JJMorcrette      6 spectral intervals
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +91,7 @@ REAL_B :: PSCT
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PPSOL(KLON), PAER(KLON,KLEV,6),PRMU0(KLON)&
+REAL_B :: PPSOL(KLON), PAER(KLON,6,KLEV),PRMU0(KLON)&
   &,  PWV(KLON,KLEV),PQS(KLON,KLEV)
 
 REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
@@ -100,9 +101,9 @@ REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
   &,  PPMB(KLON,KLEV+1)&
   &,  PTAU(KLON,NSW,KLEV)  , PTAVE(KLON,KLEV)
 
-REAL_B :: PHEAT(KLON,KLEV), PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1),&
-     &PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
-  &,  PCEAT(KLON,KLEV), PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
+REAL_B :: PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1)&
+  &,  PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
+  &,  PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
   &,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)&
   &,  PSUDU(KLON)
 
@@ -115,17 +116,18 @@ REAL_B :: ZAKI(KLON,2,NSW)&
   &,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) &
   &,  ZDSIG(KLON,KLEV)   , ZFACT(KLON)&
   &,  ZFD(KLON,KLEV+1)   , ZCD(KLON,KLEV+1)&
-  &,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1)&
-  &,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1)&
+  &,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1), ZCDUVS(KLON,KLEV+1)&
+  &,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1), ZFDUVS(KLON,KLEV+1)&
   &,  ZFU(KLON,KLEV+1)   , ZCU(KLON,KLEV+1)&
-  &,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1)&
-  &,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1)&
+  &,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1), ZCUUVS(KLON,KLEV+1)&
+  &,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1), ZFUUVS(KLON,KLEV+1)&
   &,  ZRMU(KLON)         , ZSEC(KLON)         &
-  &,  ZSUDU1(KLON)       , ZSUDU2(KLON)       , ZSUDU2T(KLON)&
+  &,  ZSUDU1(KLON)       , ZSUDU2(KLON)       &
+  &,  ZSUDU1T(KLON)      , ZSUDU2T(KLON)      &
   &,  ZUD(KLON,5,KLEV+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INU, JK, JKL, JL, JNU
+INTEGER_M :: INU, JK, JKL, JL, JNU, INUVS, INUIR
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDCNET, ZDFNET
@@ -141,23 +143,50 @@ CALL SWU ( KIDIA,KFDIA ,KLON  ,KLEV &
          &, PRMU0,PTAVE ,PWV &
          &, ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )
 
-
 !     ------------------------------------------------------------------
 
-!*         2.     INTERVAL (0.25-0.68 MICRON): U.V. AND VISIBLE
-!                 ---------------------------------------------
+!*         2.     INTERVAL (0.185/0.25-0.68 MICRON): U.V. AND VISIBLE
+!                 ---------------------------------------------------
 
+IF (NSW.LE.4) THEN
+  INUVS=1
+  INUIR=2
+ELSE IF (NSW.EQ.6) THEN
+  INUVS=1
+  INUIR=4
+END IF     
 
-INU = 1
+DO JK = 1 , KLEV+1
+  DO JL = KIDIA,KFDIA
+    ZFD(JL,JK) =_ZERO_
+    ZFU(JL,JK) =_ZERO_
+    ZCD(JL,JK) =_ZERO_
+    ZCU(JL,JK) =_ZERO_
+    ZSUDU1T(JL)=_ZERO_
+  ENDDO
+ENDDO
 
-CALL SW1S &
-  &( KIDIA , KFDIA, KLON , KLEV , KAER  , INU &
-  &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR &
-  &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
-  &,  ZFD  , ZFU   , ZCD  , ZCU  , ZSUDU1 &
-  &)
+DO JNU = INUVS , INUIR-1
 
+  CALL SW1S &
+    &( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU &
+    &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR &
+    &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
+    &,  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1 &
+    &)
 
+  DO JK = 1 , KLEV+1
+    DO JL = KIDIA,KFDIA
+      ZFD(JL,JK)=ZFD(JL,JK)+ZFDUVS(JL,JK)
+      ZFU(JL,JK)=ZFU(JL,JK)+ZFUUVS(JL,JK)
+      ZCD(JL,JK)=ZCD(JL,JK)+ZCDUVS(JL,JK)
+      ZCU(JL,JK)=ZCU(JL,JK)+ZCUUVS(JL,JK)
+    ENDDO
+  ENDDO
+  DO JL = KIDIA,KFDIA
+    ZSUDU1T(JL)=ZSUDU1T(JL)+ZSUDU1(JL)
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 !*         3.     INTERVAL (0.68-4.00 MICRON): NEAR-INFRARED
@@ -174,7 +203,7 @@ DO JK = 1 , KLEV+1
   ENDDO
 ENDDO
 
-DO JNU = 2 , NSW
+DO JNU = INUIR , NSW
 
   CALL SWNI &
    &(  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU &
@@ -214,7 +243,7 @@ DO JL = KIDIA,KFDIA
   PCUPN(JL)=ZCUP(JL,KLEV+1)*ZFACT(JL)
   PCUPV(JL)=ZCU(JL,KLEV+1)*ZFACT(JL)
 
-  PSUDU(JL)=(ZSUDU1(JL)+ZSUDU2T(JL))*ZFACT(JL)
+  PSUDU(JL)=(ZSUDU1T(JL)+ZSUDU2T(JL))*ZFACT(JL)
 ENDDO
 
 DO JK = 1 , KLEV+1
@@ -223,16 +252,6 @@ DO JK = 1 , KLEV+1
     PFDOWN(JL,JK) = (ZFDOWN(JL,JK) + ZFD(JL,JK)) * ZFACT(JL)
     PCUP(JL,JK)   = (ZCUP(JL,JK)   + ZCU(JL,JK)) * ZFACT(JL)
     PCDOWN(JL,JK) = (ZCDOWN(JL,JK) + ZCD(JL,JK)) * ZFACT(JL)
-  ENDDO
-ENDDO
-
-DO JKL = 1 , KLEV
-  JK = KLEV+1 - JKL
-  DO JL = KIDIA,KFDIA
-    ZDFNET = PFUP(JL,JK+1) - PFDOWN(JL,JK+1)-PFUP(JL,JK  ) + PFDOWN(JL,JK  )
-    PHEAT(JL,JK) = RCDAY * ZDFNET / PDP(JL,JKL)
-    ZDCNET = PCUP(JL,JK+1) - PCDOWN(JL,JK+1)-PCUP(JL,JK  ) + PCDOWN(JL,JK  )
-    PCEAT(JL,JK) = RCDAY * ZDCNET / PDP(JL,JKL)
   ENDDO
 ENDDO
 

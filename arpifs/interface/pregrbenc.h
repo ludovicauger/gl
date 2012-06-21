@@ -1,6 +1,6 @@
 SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 & KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
-& PSPEC)
+& PDATA,LDFPOSRES,KSMAX,KPTS)
 
 !**** *PREGRBENC*  - Modify GRIB headers
 
@@ -16,8 +16,10 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !        --------------------   KLEV    - level                 (input)
 !                               CDREPR  - representation type   (input)
 !                               CDLTYPE - level type            (input)
-!                               PSPEC   - data (spectral only)  (input)
-
+!                               PDATA   - data (spectral only)  (input)
+!                               LDFPOSRES - Full-Pos output res.(input)
+!                               KSMAX   - spectral truncation   (input)
+!                               KPTS    - number of grid points (input)
 
 !        Implicit arguments :  Common YOMGRB
 !        --------------------
@@ -47,14 +49,15 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 ! temporary version valid only for one subdomain 
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of a commented part adding some polar values.
+!       Modified : 02-04-03 Y. Tremolet: Added arguments for resolution
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI
+USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NSPEC
+USE YOMDIM   , ONLY : NSPEC2G,NFLEVG,NSMAX,NDGLG
 USE YOMDPHY  , ONLY : NCSS
 USE YOMPHYDS , ONLY : NSOILBGB
 USE YOMDYN   , ONLY : TSTEP
@@ -62,15 +65,18 @@ USE YOESOIL  , ONLY : RDAT     ,RDAW
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMGRB   , ONLY : MSEC0,  MSEC1,    MSEC3,  MSEC4    ,&
             &NSTEPLPP ,MSEC2GG  ,MSEC2SPP, MSEC2SPM,&
+            &NSEC0,  NSEC1,    NSEC3,  NSEC4, &
+            &NSEC2GG  ,NSEC2SPP, NSEC2SPM, & 
             &NLOCGRB  ,NTOTENS  ,MSMAXNP  ,NBITSSH  ,NGRBZ    ,&
             &NGRBLNSP ,NGRBMX2T ,NGRBMN2T ,NGRBCLWC ,NGRBCIWC ,&
-            &NGRBCC   ,NGRB10FG
+            &NGRBCC   ,NGRB10FG  ,NSMAXNP
 USE YOMVAR   , ONLY : NSIM4D, LTWGRA, LTWINC, LTWBGV, LTWCGL
 USE YOMSKF   , ONLY : LTWSKFY, LTWSKFZ
 
 USE YOMFPD   , ONLY : NLAT
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPLEV
-
+USE YOMPPC   , ONLY : MPLEV
+USE YOMGEM   , ONLY : NLOENG
 
 IMPLICIT NONE
 
@@ -79,6 +85,8 @@ INTEGER_M,INTENT(IN) :: KGRIBCD
 INTEGER_M,INTENT(IN) :: KLEV
 CHARACTER,INTENT(IN) ::  CDLTYPE*(*) ,CDREPR*(*)
 INTEGER_M,INTENT(OUT) :: KSEC0(:),KSEC1(:),KSEC2(:),KSEC3(:),KSEC4(:)
-REAL_B,INTENT(IN),OPTIONAL :: PSPEC(:)
+REAL_B,INTENT(IN),OPTIONAL :: PDATA(:)
+LOGICAL,INTENT(IN),OPTIONAL :: LDFPOSRES
+INTEGER_M,INTENT(IN),OPTIONAL :: KSMAX, KPTS
 
 END SUBROUTINE PREGRBENC

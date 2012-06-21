@@ -21,13 +21,13 @@ SUBROUTINE LATTEX( &
                  &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
                  &,PSPDT0,PSVDT0,PSVDAUXT0,PGWT0,PD3Y0 &
                  &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9 &
-                 &,PSPDT9,PSVDT9,PSVDAUXT9,PGWT9,PD3Y9,PD3YM &
+                 &,PSPDT9,PSVDT9,PSVDAUXT9,PGWT9,PD3Y9,PXM,PX0 &
                  ! --- INPUT/OUTPUT -------------------------------------------
                  &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PVWVNLT9 &
-                 &,PCUNLT9,PCVNLT9,PCTNLT9,PCSPDNLT9,PCVWVNLT9 &
+                 &,PCUNLT9,PCVNLT9,PCTNLT9,PCSPDNLT9,PCVWVNLT9,PCSVDAUXT9 &
                  &,PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99 &
                  &,PUL0,PVL0,PTL0,PSPDL0,PVWVL0 &
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9 &
+                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PO3SPL9,PLL9,PIL9 &
                  &,PAL9,PSVL9,PSPDL9,PVWVL9,PSVDAUXL9,PVCRSSAL9 &
                  &,PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PSVDAUXT1 &
                  ! --- OUTPUT -------------------------------------------------
@@ -201,7 +201,8 @@ SUBROUTINE LATTEX( &
 !          PSVDAUXT9   - "d3" on layers at t-dt.
 !          PGWT9       - "gw" on interlayers at time t-dt.
 !          PD3Y9       - "X" on layers at t-dt.
-!          PD3YM       - "X" on layers at t+dt/2 for 2tl.
+!          PXM         - "X" on layers at t+dt/2 for 2tl.
+!          PX0         - "X" on layers at t for 2tl.
 
 !        INPUT/OUTPUT:
 !          PUNLT9      - nonlinear term in U-equn at t-dt. (predictor)
@@ -215,6 +216,7 @@ SUBROUTINE LATTEX( &
 !          PCTNLT9      - nonlinear term in T-equn at t. (corrector)
 !          PCSPDNLT9    - nonlinear term in "P-hat"-equn at t. (corrector)
 !          PCVWVNLT9    - nonlinear term in "vwv"-equn at t. (corrector)
+!          PCSVDAUXT9   - term d3+X-d4 at t used if d4 in NH. (corrector)
 
 !          PCUNLT99      - nonlinear term in U-equn at t+dt/2. (corrector)
 !          PCVNLT99      - nonlinear term in V-equn at t+dt/2. (corrector)
@@ -242,6 +244,7 @@ SUBROUTINE LATTEX( &
 !          PTL9        - SL quantity to be interpolated at O for "T" equation.
 !          PQL9        - SL quantity to be interpolated at O for "q" equation.
 !          PO3L9       - SL quantity to be interpolated at O for "O3" equation.
+!          PO3SPL9     - Spline representation of PO3L9.
 !          PLL9        - SL quantity to be interpolated at O for "ql" equation.
 !          PIL9        - SL quantity to be interpolated at O for "qi" equation.
 !          PAL9        - SL quantity to be interpolated at O for "qa" equation.
@@ -339,14 +342,18 @@ SUBROUTINE LATTEX( &
 !        Modified 02-09-30 P. Smolikova : variable d4 in NH
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        Modified 03-01-31 P. Smolikova : variable d4 in 2tl PC NH
+!        A. Untch 01-08-10: transforms to b-spline space for cubic spline 
+!                           interpolation in the vertical
 !     ------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
 
 USE YOMCST  , ONLY : RD      , RCPD    , RCVD
-USE YOMCT0  , ONLY : LPC_FULL, LPC_NOTR
-USE YOMDYN  , ONLY : SITR    , ND4SYS
-USE YOMDYNA , ONLY : LGWADV  , NVDVAR
+USE YOMCT0  , ONLY : LPC_FULL, LPC_NOTR, LPC_NESC
+USE YOMDYN  , ONLY : SITR
+USE YOMDYNA , ONLY : LGWADV  , NVDVAR  , ND4SYS
+USE YOMCVER , ONLY : LVSPLIP
 
 !     ------------------------------------------------------------------
 
@@ -456,7 +463,8 @@ REAL_B,INTENT(IN) ::  PSVDT9(KPROMNH,KFLEV)
 REAL_B,INTENT(IN) ::  PSVDAUXT9(KPROMNH,KFLEV)
 REAL_B,INTENT(IN) ::  PGWT9(KPROMNH,0:KFLEV)
 REAL_B,INTENT(IN) ::  PD3Y9(KPROMNH,KFLEV)
-REAL_B,INTENT(IN) ::  PD3YM(KPROMNH,KFLEV)
+REAL_B,INTENT(IN) ::  PXM(KPROMNH,KFLEV)
+REAL_B,INTENT(IN) ::  PX0(KPROMNH,KFLEV)
 
 ! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUNLT9(KPROMA,KFLEV)
@@ -470,6 +478,7 @@ REAL_B,INTENT(INOUT) ::  PCVNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PCTNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PCSPDNLT9(KPROMNH,KFLEV)
 REAL_B,INTENT(INOUT) ::  PCVWVNLT9(KPROMNH,KSLEVW:KFLEV)
+REAL_B,INTENT(INOUT) ::  PCSVDAUXT9(KPROMNH,KFLEV)
 
 REAL_B,INTENT(INOUT) ::  PCUNLT99(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PCVNLT99(KPROMA,KFLEV)
@@ -487,6 +496,7 @@ REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PO3SPL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
@@ -532,7 +542,7 @@ REAL_B , ALLOCATABLE ::  ZHELP(:,:)
 INTEGER_M :: JLEV, JVAR
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLSETTLSW, LLCT
+LOGICAL :: LLSETTLSW, LLCT, LLPR
 
 ! * LOCAL REAL SCALARS:
 !     -------------------------------------------------------
@@ -550,7 +560,8 @@ REAL_B :: ZBC1H, ZBC2H, ZBC1V, ZBC2V, ZCMSLP
 IF(CDLOCK /= 'LATTEX') CALL ABOR1('LATTEX: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
-LLCT =(LDFULLIMP.AND.CDCONF.EQ.'T').OR.(LPC_FULL.AND.CDCONF.EQ.'S')
+LLCT =(LDFULLIMP.AND.CDCONF.EQ.'T').OR.(LPC_FULL.AND.CDCONF.EQ.'S') ! corrector step
+LLPR =LPC_FULL.AND.CDCONF.EQ.'A' ! full predictor step
 
 ! * Allocate arrays for 3TL scheme:
 IF(.NOT.LDTWOTL)THEN
@@ -563,12 +574,22 @@ IF(.NOT.LDTWOTL)THEN
   ENDIF
 ENDIF
 
-! * Allocate array for aux. variable d3 and fill it
-IF(LDNHDYN.AND.(NVDVAR==4).AND.(ND4SYS==4)) THEN
+! * Allocate aux.array for d4 variable and fill it
+IF(LDNHDYN.AND.(NVDVAR==4)) THEN
   ALLOCATE( ZHELP(KPROMA,KFLEV))
   IF (LDTWOTL) THEN
-    ZHELP(KSTART:KPROF,1:KFLEV)=PSVDAUXT0(KSTART:KPROF,1:KFLEV) &
-     & -PSVDT0(KSTART:KPROF,1:KFLEV) +PD3Y0(KSTART:KPROF,1:KFLEV)
+    IF (LLCT) THEN
+    ! corrector step
+      ZHELP(KSTART:KPROF,1:KFLEV)=PCSVDAUXT9(KSTART:KPROF,1:KFLEV)
+    ELSEIF (LLPR) THEN
+    ! predictor step
+      ZHELP(KSTART:KPROF,1:KFLEV)=PSVDAUXT0(KSTART:KPROF,1:KFLEV) &
+       & -PSVDT0(KSTART:KPROF,1:KFLEV) +PD3Y0(KSTART:KPROF,1:KFLEV)
+      PCSVDAUXT9(KSTART:KPROF,1:KFLEV)=ZHELP(KSTART:KPROF,1:KFLEV)
+    ELSE ! SI step
+      ZHELP(KSTART:KPROF,1:KFLEV)=PSVDAUXT0(KSTART:KPROF,1:KFLEV) &
+       & -PSVDT0(KSTART:KPROF,1:KFLEV) +PD3Y0(KSTART:KPROF,1:KFLEV)
+    ENDIF
   ELSE
     ZHELP(KSTART:KPROF,1:KFLEV)=PSVDAUXT9(KSTART:KPROF,1:KFLEV) &
      & -PSVDT9(KSTART:KPROF,1:KFLEV) +PD3Y9(KSTART:KPROF,1:KFLEV)
@@ -908,6 +929,16 @@ IF( .NOT.(LDNHSITER.AND.LPC_NOTR) )THEN
     ENDIF
 
   ENDIF
+
+  ! * Transform the fields to be interpolated with cubic spline in the
+  !   vertical to "B-spline space".
+
+  IF(LVSPLIP) THEN
+    ! O3:
+    PO3SPL9(:,:)=PO3L9(:,:)
+    CALL VSPLTRANS(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,PO3SPL9)
+  ENDIF
+
   
   !*       4.   Passive scalars equations.
   
@@ -1008,26 +1039,24 @@ IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
 
       IF (NVDVAR==4) THEN 
         PVWVT1(KSTART:KPROF,1:KFLEV)=PVWVT1(KSTART:KPROF,1:KFLEV) &
-         & +PD3YM(KSTART:KPROF,1:KFLEV)
-        PSVDAUXT1(KSTART:KPROF,1:KFLEV)=-PD3YM(KSTART:KPROF,1:KFLEV)
+         & +PXM(KSTART:KPROF,1:KFLEV)
+        PSVDAUXT1(KSTART:KPROF,1:KFLEV)=-PXM(KSTART:KPROF,1:KFLEV)
+        PVWVL9(KSTART:KPROF,1:KFLEV)=PVWVL9(KSTART:KPROF,1:KFLEV) &
+         & -PX0(KSTART:KPROF,1:KFLEV)
         IF ((ND4SYS == 1).OR.(ND4SYS == 4)) THEN
-          PVWVL9(KSTART:KPROF,1:KFLEV)=PVWVL9(KSTART:KPROF,1:KFLEV) &
-           & +PD3YM(KSTART:KPROF,1:KFLEV)-_TWO_*PD3Y0(KSTART:KPROF,1:KFLEV) 
-          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=PSVDAUXT0(KSTART:KPROF,1:KFLEV) &
-           & -PSVDT0(KSTART:KPROF,1:KFLEV)-PD3YM(KSTART:KPROF,1:KFLEV) &
-           & +_TWO_*PD3Y0(KSTART:KPROF,1:KFLEV)
+          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=ZHELP(KSTART:KPROF,1:KFLEV)
         ELSEIF (ND4SYS == 2) THEN
-          PVWVL9(KSTART:KPROF,1:KFLEV)=PVWVL9(KSTART:KPROF,1:KFLEV) &
-           & +PD3YM(KSTART:KPROF,1:KFLEV)-_TWO_*PD3Y0(KSTART:KPROF,1:KFLEV) 
-          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=PSVDT0(KSTART:KPROF,1:KFLEV) &
-           & -PSVDAUXT0(KSTART:KPROF,1:KFLEV)-PD3YM(KSTART:KPROF,1:KFLEV)
+          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=-ZHELP(KSTART:KPROF,1:KFLEV)
         ELSEIF (ND4SYS == 3) THEN
           PVWVL9(KSTART:KPROF,1:KFLEV)=PVWVL9(KSTART:KPROF,1:KFLEV) &
-           & -_TWO_*PSVDT0(KSTART:KPROF,1:KFLEV) &
-           & +_TWO_*PSVDAUXT0(KSTART:KPROF,1:KFLEV) &
-           & +PD3YM(KSTART:KPROF,1:KFLEV)
-          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=PSVDT0(KSTART:KPROF,1:KFLEV) &
-           & -PSVDAUXT0(KSTART:KPROF,1:KFLEV)-PD3YM(KSTART:KPROF,1:KFLEV)
+           & +_TWO_*ZHELP(KSTART:KPROF,1:KFLEV)
+          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=-ZHELP(KSTART:KPROF,1:KFLEV)
+        ENDIF
+        IF (.NOT.LPC_NESC.AND..NOT.LLCT) THEN
+          PVWVL9(KSTART:KPROF,1:KFLEV)=PVWVL9(KSTART:KPROF,1:KFLEV) &
+           & +PXM(KSTART:KPROF,1:KFLEV)-PX0(KSTART:KPROF,1:KFLEV)
+          PSVDAUXL9(KSTART:KPROF,1:KFLEV)=PSVDAUXL9(KSTART:KPROF,1:KFLEV) &
+           & -PXM(KSTART:KPROF,1:KFLEV)+PX0(KSTART:KPROF,1:KFLEV)
         ENDIF
       ENDIF
 
@@ -1150,7 +1179,7 @@ ENDIF
 !    &PMOY1VWV(KSTART:KPROF,KSLEVW:KFLEV)*PBT/PDTS2
 ! ENDIF
 
-!*       9.   Deallocate arrays for 3TL scheme.
+!*       9.   Deallocate arrays.
 
 IF(.NOT.LDTWOTL)THEN
   IF( ALLOCATED( ZUSI9 ) ) DEALLOCATE( ZUSI9 )
@@ -1161,8 +1190,9 @@ IF(.NOT.LDTWOTL)THEN
     IF( ALLOCATED( ZSPDSI9 ) ) DEALLOCATE( ZSPDSI9 )
   ENDIF
 ENDIF
-!  Deallocate arrays for aux. variable d3
-IF(LDNHDYN.AND.(NVDVAR==4).AND.(ND4SYS==4)) THEN
+
+!  Deallocate aux.array for d4 variable in NH
+IF(LDNHDYN.AND.(NVDVAR==4)) THEN
   IF( ALLOCATED( ZHELP ) ) DEALLOCATE( ZHELP )
 ENDIF
 

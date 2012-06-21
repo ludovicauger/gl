@@ -3,12 +3,15 @@ SUBROUTINE SUBFPOS
 
 #include "tsmbkind.h"
 
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPOS
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
 USE YOMMP    , ONLY : NAFPB1
 USE YOMSC2   , ONLY : NFPB1    ,NFPWIDE
+USE YOMFPDIM , ONLY : NFPAUXB
+USE YOMDIM   , ONLY : NFLEVG   ,LGPQ    ,LGPO3    ,LGPL    ,LGPI     ,LGPA
 
 #ifdef DOC
 
@@ -67,6 +70,7 @@ USE YOMSC2   , ONLY : NFPB1    ,NFPWIDE
 !        R. El Khatib  : 99-08-06 SUFPG moved from SU0YOMB ; initialization 
 !                        of fullpos-related variables of YOMSC2 in SUFPWIDE
 !        R. El Khatib  : 00-07-31 Remove SUAFPDS
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -74,6 +78,11 @@ IMPLICIT NONE
 
 
 IF (LFPOS) THEN
+
+!*       1. MISCELLANEOUS ALLOCATIONS
+!           -------------------------
+
+  CALL SUALFPOS
 
 !*       1. INITIALIZE MODULE YOMFPG
 !           ------------------------
@@ -123,6 +132,15 @@ ELSE
   NFPB1=0
   NAFPB1=0
   NFPVT0 = 0
+
+! ****   TEMPORARY FIX FOR ECPOS *****
+  NFPAUXB=0
+  IF(LGPQ) NFPAUXB=NFPAUXB+NFLEVG
+  IF(LGPO3)NFPAUXB=NFPAUXB+NFLEVG
+  IF(LGPL) NFPAUXB=NFPAUXB+NFLEVG
+  IF(LGPI) NFPAUXB=NFPAUXB+NFLEVG
+  IF(LGPA) NFPAUXB=NFPAUXB+NFLEVG
+  WRITE(UNIT=NULOUT,FMT='('' SUBFPOS : NFPAUXB = '',I4)') NFPAUXB
 
 ENDIF
 

@@ -1,11 +1,13 @@
 //
 //-- ODB/SQL file 'castor.sql'
 //
-//   Last updated:  07-09-2000
+//   Last updated:  09-Oct-2001
 //
 
+READONLY;
+
 CREATE VIEW castor AS
-  SELECT kset, abnob,                    // updated
+  SELECT kset UPDATED, abnob UPDATED, mapomm UPDATED,   // updated
 	 body.len,                       // r/o
 	 obstype, obschar, time, trlat,  // r/o
     FROM index, hdr

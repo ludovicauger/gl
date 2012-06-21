@@ -19,6 +19,7 @@ USE YOMVAR   , ONLY : LJC
 USE YOMNUD   , ONLY : LNUDG
 
 #ifdef DOC
+!     ------------------------------------------------------------------
 
 !**** *SPCHORAD* - HORIZONTAL SPECTRAL SPACE COMPUTATIONS - ADJOINT
 
@@ -75,9 +76,11 @@ USE YOMNUD   , ONLY : LNUDG
 
 IMPLICIT NONE
 
-
+! * INPUT:
 CHARACTER*1,INTENT(IN) :: CDCONF
 INTEGER_M,INTENT(IN)     :: KSTA,KEND
+
+! * INPUT/OUTPUT and INPUT (cf. INPUT/OUTPUT in direct code)
 REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)

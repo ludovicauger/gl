@@ -19,6 +19,7 @@ USE YOMVAR   , ONLY : LJC
 USE YOMNUD   , ONLY : LNUDG
 
 #ifdef DOC
+!     ------------------------------------------------------------------
 
 !**** *SPCHORAD* - HORIZONTAL SPECTRAL SPACE COMPUTATIONS - ADJOINT
 
@@ -75,9 +76,11 @@ USE YOMNUD   , ONLY : LNUDG
 
 IMPLICIT NONE
 
-
+! * INPUT:
 CHARACTER*1,INTENT(IN) :: CDCONF
 INTEGER_M,INTENT(IN)     :: KSTA,KEND
+
+! * INPUT/OUTPUT and INPUT (cf. INPUT/OUTPUT in direct code)
 REAL_B,INTENT(INOUT)     :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)     :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)     :: PSPT  (:,:)
@@ -89,19 +92,24 @@ REAL_B,INTENT(INOUT)     :: PSPAUX(:,:,:)
 REAL_B,INTENT(IN)        :: PSPTALLG(:,:)
 
 ! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZSPX(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
 REAL_B :: ZSPY(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
 REAL_B,ALLOCATABLE :: ZSPXTG(:,:,:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IL, ILEV0, ILL, IM, IN,  IS0, JLEV,&
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IL, ILEV0, ILL, IM, IN, &
+             &INUM_TH, INUM_T, INUM_Q, INUM_O3, &
+             &IS0, JLEV,&
              &JLEVG, JLEVL, JMLOC, JN, JSE, JSP, JVAR
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZLAPDI, ZLAPIN
 
-
-! ---------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 !  ILEV0 is the ordinal of the first level for this processor
 !  in the interval 1:NFLEVG
@@ -111,7 +119,19 @@ ILEV0=NPTRLL(MYSETV) - 1
 !  The use of NVALUE must match the definition in sulap.F
 !  NVALUE is the value of N for the index given (1:NSPEC2)
 
-! ---------------------------------------------------------------
+! * Indices for ZSPX and ZSPY (part containing thermodynamic variables):
+INUM_TH=1
+INUM_T=INUM_TH
+IF (LSPQ) THEN
+  INUM_TH=INUM_TH+1
+  INUM_Q=INUM_TH
+ENDIF
+IF (LSPO3) THEN
+  INUM_TH=INUM_TH+1
+  INUM_O3=INUM_TH
+ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (NCONF == 1&
    &.OR.NCONF == 131.OR.NCONF == 401 &
@@ -138,52 +158,52 @@ IF (NCONF == 1&
 
 !           3.1  Horizontal diffusion on computational sphere.
 
-        DO JVAR=1,NFPASS
-          DO JLEV=1,NFLEVL
-            DO JSP=KSTA,KEND
+CALL GSTATS(1035,0)
+
+!$OMP PARALLEL DO PRIVATE(JSP,JLEVG,IN,JVAR)
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP)
+          DO JVAR=1,NFPASS
+            DO JLEV=1,NFLEVL
               PSPSV(JLEV,JSP,JVAR)=PSPSV(JLEV,JSP,JVAR)&
-               &/(_ONE_+TDT*RDISV(JLEV,NVALUE(JSP)))
+               &/(_ONE_+TDT*RDISV(JLEV,IN))
             ENDDO
           ENDDO
-        ENDDO
-
-        DO JSP=KSTA,KEND
-          PSPSP(JSP)=PSPSP(JSP)/(_ONE_+TDT*RDISP(NVALUE(JSP)))
-        ENDDO
-
-!             In the case NPRTRV.GT.1 we must have all the tempe-
-!             ratures from all levels for all NSPEC2 spectral 
-!             coefficients available (they are stored in PSPTALLG)
-
-        DO JSP=KSTA,KEND
-          DO JLEVG=1,NFLEVG
-            IN=NVALUE(JSP)
-            IF (NPRTRV > 1) THEN
+          PSPSP(JSP)=PSPSP(JSP)/(_ONE_+TDT*RDISP(IN))
+          IF (NPRTRV > 1) THEN
+            DO JLEVG=1,NFLEVG
               PSPSP(JSP)=PSPSP(JSP)&
                &+RCORDIT(JLEVG)*PSPTALLG(JLEVG,JSP)*TDT*&
                &RDITG(JLEVG,IN)/(_ONE_+TDT*RDITG(JLEVG,IN))
-            ELSE
+            ENDDO
+          ELSE
+            DO JLEVG=1,NFLEVG
               PSPSP(JSP)=PSPSP(JSP)&
                &+RCORDIT(JLEVG)*PSPT(JLEVG,JSP)*TDT*&
                &RDITG(JLEVG,IN)/(_ONE_+TDT*RDITG(JLEVG,IN))
-            ENDIF
-          ENDDO
-        ENDDO
-
-        DO JLEV=1,NFLEVL
-          DO JSP=KSTA,KEND
+            ENDDO
+          ENDIF
+          DO JLEV=1,NFLEVL
             IN=NVALUE(JSP)
             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(_ONE_+TDT*RDIVOR(JLEV,IN))
             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(_ONE_+TDT*RDIDIV(JLEV,IN))
             PSPT(JLEV,JSP)=PSPT(JLEV,JSP)/(_ONE_+TDT*RDITG(ILEV0+JLEV,IN))
-            IF(LSPQ) THEN
-              PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)/(_ONE_+TDT*RDIQ(JLEV,IN))
-            ENDIF
-            IF(LSPO3) THEN
-              PSPO3(JLEV,JSP)=PSPO3(JLEV,JSP)/(_ONE_+TDT*RDIO3(JLEV,IN))
-            ENDIF
           ENDDO
+          IF(LSPQ) THEN
+            DO JLEV=1,NFLEVL
+              PSPQ(JLEV,JSP)=PSPQ(JLEV,JSP)/(_ONE_+TDT*RDIQ(JLEV,IN))
+            ENDDO
+          ENDIF
+          IF(LSPO3) THEN
+            DO JLEV=1,NFLEVL
+              PSPO3(JLEV,JSP)=PSPO3(JLEV,JSP)/(_ONE_+TDT*RDIO3(JLEV,IN))
+            ENDDO
+          ENDIF
         ENDDO
+!$OMP END PARALLEL DO
+
+CALL GSTATS(1035,1)
+
 
       ELSEIF (NOPGMR == 2) THEN
 
@@ -226,15 +246,15 @@ IF (NCONF == 1&
               ZSPY(JLEV          ,JN,2)=PSPVOR(JLEV,JSE+1)*ZLAPDI
               ZSPY(JLEV +  NFLEVL,JN,1)=PSPDIV(JLEV,JSE  )*ZLAPDI
               ZSPY(JLEV +  NFLEVL,JN,2)=PSPDIV(JLEV,JSE+1)*ZLAPDI
-              ZSPY(JLEV +2*NFLEVL,JN,1)=PSPT  (JLEV,JSE  )
-              ZSPY(JLEV +2*NFLEVL,JN,2)=PSPT  (JLEV,JSE+1)
+              ZSPY(JLEV +(1+INUM_T)*NFLEVL,JN,1)=PSPT  (JLEV,JSE  )
+              ZSPY(JLEV +(1+INUM_T)*NFLEVL,JN,2)=PSPT  (JLEV,JSE+1)
               IF (LSPQ) THEN
-                ZSPY(JLEV+3*NFLEVL,JN,1)=PSPQ  (JLEV,JSE  )
-                ZSPY(JLEV+3*NFLEVL,JN,2)=PSPQ  (JLEV,JSE+1)
+                ZSPY(JLEV+(1+INUM_Q)*NFLEVL,JN,1)=PSPQ  (JLEV,JSE  )
+                ZSPY(JLEV+(1+INUM_Q)*NFLEVL,JN,2)=PSPQ  (JLEV,JSE+1)
               ENDIF
               IF (LSPO3) THEN
-                ZSPY(JLEV+4*NFLEVL,JN,1)=PSPO3 (JLEV,JSE  )
-                ZSPY(JLEV+4*NFLEVL,JN,2)=PSPO3 (JLEV,JSE+1)
+                ZSPY(JLEV+(1+INUM_O3)*NFLEVL,JN,1)=PSPO3 (JLEV,JSE  )
+                ZSPY(JLEV+(1+INUM_O3)*NFLEVL,JN,2)=PSPO3 (JLEV,JSE+1)
               ENDIF
             ENDDO
 
@@ -280,7 +300,7 @@ IF (NCONF == 1&
 !                 loop they are communicated to build up global version
 
             ZSPXTG(ILEV0+1:ILEV0+NFLEVL,:,:,JMLOC)=&
-             &ZSPX(2*NFLEVL+1:3*NFLEVL,:,:)
+             &ZSPX((1+INUM_T)*NFLEVL+1:(2+INUM_T)*NFLEVL,:,:)
           ENDIF
 
           DO JN=IM,NSMAX
@@ -306,9 +326,9 @@ IF (NCONF == 1&
             IF (NPRTRV == 1) THEN
               DO JLEVL=1,NFLEVL
                 PSPSP(JSE  )=PSPSP(JSE  )&
-                 &-RCORDIT(JLEVL)*ZSPX(JLEVL+2*NFLEVL,JN,1)
+                 &-RCORDIT(JLEVL)*ZSPX(JLEVL+(1+INUM_T)*NFLEVL,JN,1)
                 PSPSP(JSE+1)=PSPSP(JSE+1)&
-                 &-RCORDIT(JLEVL)*ZSPX(JLEVL+2*NFLEVL,JN,2)
+                 &-RCORDIT(JLEVL)*ZSPX(JLEVL+(1+INUM_T)*NFLEVL,JN,2)
               ENDDO
             ENDIF
             DO JLEV=1,NFLEVL
@@ -316,15 +336,15 @@ IF (NCONF == 1&
               PSPVOR(JLEV,JSE+1)=ZSPX(JLEV         ,JN,2)*ZLAPIN
               PSPDIV(JLEV,JSE  )=ZSPX(JLEV+  NFLEVL,JN,1)*ZLAPIN
               PSPDIV(JLEV,JSE+1)=ZSPX(JLEV+  NFLEVL,JN,2)*ZLAPIN
-              PSPT  (JLEV,JSE  )=ZSPX(JLEV+2*NFLEVL,JN,1)
-              PSPT  (JLEV,JSE+1)=ZSPX(JLEV+2*NFLEVL,JN,2)
+              PSPT  (JLEV,JSE  )=ZSPX(JLEV+(1+INUM_T)*NFLEVL,JN,1)
+              PSPT  (JLEV,JSE+1)=ZSPX(JLEV+(1+INUM_T)*NFLEVL,JN,2)
               IF(LSPQ) THEN
-                PSPQ(JLEV,JSE  )=ZSPX(JLEV+3*NFLEVL,JN,1)
-                PSPQ(JLEV,JSE+1)=ZSPX(JLEV+3*NFLEVL,JN,2)
+                PSPQ(JLEV,JSE  )=ZSPX(JLEV+(1+INUM_Q)*NFLEVL,JN,1)
+                PSPQ(JLEV,JSE+1)=ZSPX(JLEV+(1+INUM_Q)*NFLEVL,JN,2)
               ENDIF
               IF(LSPO3) THEN
-                PSPO3(JLEV,JSE  )=ZSPX(JLEV+4*NFLEVL,JN,1)
-                PSPO3(JLEV,JSE+1)=ZSPX(JLEV+4*NFLEVL,JN,2)
+                PSPO3(JLEV,JSE  )=ZSPX(JLEV+(1+INUM_O3)*NFLEVL,JN,1)
+                PSPO3(JLEV,JSE+1)=ZSPX(JLEV+(1+INUM_O3)*NFLEVL,JN,2)
               ENDIF
             ENDDO
           ENDDO

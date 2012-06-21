@@ -353,5 +353,8 @@ CHARACTER*16 CNXX2HU ; INTEGER :: NBXX2HU !Maximum relative moisture at 2 meters
 CHARACTER*16 CNXN2HU ; INTEGER :: NBXN2HU !Minimum relative moisture at 2 meters
 TYPE(fullpos_descriptor) :: TFP_HUX  ! Recomputed maximum relative moisture at 2 meters
 TYPE(fullpos_descriptor) :: TFP_HUN  ! Recomputed minimum relative moisture at 2 meters
+TYPE(fullpos_descriptor) :: TFP_IET   !Virtual potential temperature
+TYPE(fullpos_descriptor) :: TFP_PT1B  ! Pressure of iso-T=-10 Celsius, from bottom
+TYPE(fullpos_descriptor) :: TFP_HT1B  ! altitude of iso-T=-10 Celsius, from bottom
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

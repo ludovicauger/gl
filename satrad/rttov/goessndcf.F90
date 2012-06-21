@@ -40,11 +40,7 @@ SUBROUTINE GOESSNDCF (kerr, msat, kidsat, knsat, ivch)
   ! imported scalar variables with intent (in):
   niu1          ! unit for rt files 
 
-  USE taucfn , ONLY : &
-  ! imported arrays with intent (out):
-  cfm    ,&     ! mixed gas coeffs
-  cfw    ,&     ! water vapour coeffs 
-  cfo           ! ozone coeffs
+  USE taucfn 
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (out):
@@ -278,11 +274,14 @@ SUBROUTINE GOESSNDCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !...Now read transmittance coefficients............
         READ(niu1,*)
+        IF(llget) THEN
+          CALL ALLOCFM(MSAT,ilev,ijpch,jpcofm)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=6,jpcofm)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=6,jpcofm)
               ELSE
                  READ(niu1,*)
                  READ(niu1,*)
@@ -291,11 +290,14 @@ SUBROUTINE GOESSNDCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !
         READ(niu1,*)
+        IF(llget) THEN
+          CALL allocfw(msat,ilev,ijpch,jpcofw)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=6,jpcofw)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=6,jpcofw)
               ELSE
                  READ(niu1,*)
                  READ(niu1,*)
@@ -304,11 +306,14 @@ SUBROUTINE GOESSNDCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !
         READ(niu1,*)
+        IF(llget) THEN
+          CALL allocfo(msat,ilev,ijpch,jpcofo)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=6,jpcofo)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=6,jpcofo)
               ELSE
                  READ(niu1,*)
                  READ(niu1,*)

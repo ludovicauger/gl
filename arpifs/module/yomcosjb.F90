@@ -1,6 +1,5 @@
 MODULE YOMCOSJB
 
-
 #include "tsmbkind.h"
 
 IMPLICIT NONE
@@ -14,9 +13,7 @@ SAVE
 
 ! FJBCOST  :  VALUE OF THE COST-FUNCTION
 
-!     REAL FJBCOST(NF3D+NFD2D+NVATOVV,NUMP)
-
-REAL_B,ALLOCATABLE:: FJBCOST(:,:)
+REAL_B :: FJBCOST
 
 !     ------------------------------------------------------------------
 END MODULE YOMCOSJB

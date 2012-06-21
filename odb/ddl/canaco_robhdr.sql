@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'canaco_robhdr.sql'
 //
-//   Last updated:  01-11-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW canaco_robhdr AS
   SELECT  seqno,

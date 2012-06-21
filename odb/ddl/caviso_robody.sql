@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'caviso_robody.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW caviso_robody AS
   SELECT seqno,
@@ -20,5 +22,5 @@ CREATE VIEW caviso_robody AS
          final_obs_error,
          fg_error,
          fg_check[1:2]
-  FROM   index, hdr, body, errstat, update
+  FROM   index, hdr, body, errstat
 ;

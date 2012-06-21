@@ -35,15 +35,20 @@ FUNC_NAME(const integer4 *unit,
 #if TYPE_ID == real_8
 	if (pcmaio->io.scheme == internal) {
 	  if (bufsize == 1 && pcmaio->chunk == 0) {
-	    /* A regularly used special case where only 
+	    /* A frequently used special case where only 
 	       the report length is requested */
 	    int method, chunk, msgbytes;
+	    double nmdi, rmdi;
+	    int new_version = 0;
 
 	    rc = upcma_hdr(fp, 
 			   pcmaio->hdr, 1,
-			   &method, &chunk, &msgbytes);
+			   &method, &chunk, &msgbytes,
+			   &nmdi, &rmdi,
+			   &new_version);
 
-	    if (rc == HDRLEN) {
+	    if ((!new_version && rc == HDRLEN) ||
+		( new_version && rc == PCMA_HDRLEN)) {
 	      pcmaio->io.packmethod = method;
 	      pcmaio->chunk = chunk;
 	      pbuf[0] = chunk;

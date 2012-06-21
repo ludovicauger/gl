@@ -9,7 +9,11 @@
 #define    DAYDIFF                      daydiff_
 #define    HOURDIFF                     hourdiff_
 #define    MINDIFF                      mindiff_
+#ifdef HPPA
+#define    SECDIFF                      secdiff
+#else
 #define    SECDIFF                      secdiff_
+#endif
 
 #define    DAYINCR                      dayincr_
 #define    HOURINCR                     hourincr_

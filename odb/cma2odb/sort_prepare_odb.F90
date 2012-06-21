@@ -1,4 +1,4 @@
-SUBROUTINE sort_prepare_odb(log_io)
+SUBROUTINE sort_prepare_odb(log_io, LDtransform)
 
 #include "tsmbkind.h"
 
@@ -14,9 +14,11 @@ USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMSTDIN , ONLY : TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS
 USE YOMWT    , ONLY : NWTMETHOD
 USE yomcoctp, only : NSATEM, NSCATT
+USE YOMNUMC, ONLY  : RDEGREE, RADIANS
 IMPLICIT NONE
 
 INTEGER_M, intent(in) :: log_io
+logical,   intent(in) :: LDtransform
 
 ! === END OF INTERFACE BLOCK ===
 
@@ -27,17 +29,16 @@ END INTERFACE
 INTEGER_M :: weight
 INTEGER_M :: j, number_of_obs, nbodies
 INTEGER_M :: iodate, iotime, obs_type, code_type
-INTEGER_M :: latitude, longitude
+INTEGER_M :: latitude, longitude, isensor
 INTEGER_M :: i_reftime, init_ref_time, itmp
 REAL_B    :: rlat, rlon
 
-!**   From radians to degrees
-REAL_B :: rad_to_deg, arg
-!     rad_to_deg(arg) = 180.0D0 * arg / acos(-1.0D0)
-rad_to_deg(arg) = 57.295779513082323_JPRB * arg
+!**   From radians to degrees & degrees to radians
+REAL_B :: RAD2DEG, DEG2RAD, ZARG
+DEG2RAD(ZARG) = RADIANS * ZARG
+RAD2DEG(ZARG) = RDEGREE * ZARG
 
 #include "openmp_obs.h"
-
 
 !-----------------------------------------------------------------------
 !**   Get reference time
@@ -52,7 +53,7 @@ jp_key_seqno  = MDBONM
 jp_key_time   = MDBETM
 jp_key_wt     = MDBDAT
 jp_key_obstype = MDBOTP
-jp_key_obs_subtype = MDBOCH
+jp_key_obs_subtype = MDB_OBSCHAR_D_CODETYPE_AT_HDR
 jp_key_dest_proc = MDB_TARGET_AT_INDEX
 !== We have actually overallocated two extra columns for (lat,lon)
 jp_key_lat   = NCOLS_MOBHDR + 1
@@ -85,33 +86,42 @@ do j=1,number_of_obs
 enddo
 
 if (NWTMETHOD == 107) then
-  itmp = MLNK_HDR2BODY(2)
+  itmp = MLNK_HDR2BODY(2) ! leads to too large nbodies; need a specific attribute in @hdr
   do j=1,number_of_obs
     obs_type = MOBHDR(j,jp_key_obstype)
-    nbodies = MOBHDR(j,itmp)
+    nbodies = MOBHDR(j,itmp)  ! nbodies is temporarely wrong; refers to ALL bodies, also to non-active ones ;-(
     if (obs_type == NSATEM) then
       weight = max(2,nbodies)
     else
       weight = 1
     endif
     MOBHDR(j,jp_key_wt) = weight
-    code_type  = MOBHDR(j, MDBOCH)
-    code_type  = IBITS(code_type,NCDTBP,NCDTOC)
-    MOBHDR(j,jp_key_obs_subtype) = code_type
+    code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+    isensor = MOBHDR(j, MDBSSIA)
+    isensor = max(0,min(10000,isensor))
+    MOBHDR(j,jp_key_obs_subtype) = code_type * 10000 + isensor
   enddo
 else
   weight = 1
   do j=1,number_of_obs
     MOBHDR(j,jp_key_wt) = weight
-    code_type  = MOBHDR(j, MDBOCH)
-    code_type  = IBITS(code_type,NCDTBP,NCDTOC)
-    MOBHDR(j,jp_key_obs_subtype) = code_type
+    code_type  = MOBHDR(j, MDB_OBSCHAR_D_CODETYPE_AT_HDR)
+    isensor = MOBHDR(j, MDBSSIA)
+    isensor = max(0,min(10000,isensor))
+    MOBHDR(j,jp_key_obs_subtype) = code_type * 10000 + isensor
   enddo
 endif
 
 do j=1,number_of_obs
-  rlat       = rad_to_deg(ROBHDR(j, MDBLAT))
-  rlon       = rad_to_deg(ROBHDR(j, MDBLON))
+  if (LDtransform) then
+  !-- data is already in degrees
+    rlat       = ROBHDR(j, MDBLAT)
+    rlon       = ROBHDR(j, MDBLON)
+  else
+  !-- data is in radians
+    rlat       = RAD2DEG(ROBHDR(j, MDBLAT))
+    rlon       = RAD2DEG(ROBHDR(j, MDBLON))
+  endif
 
   latitude   = nint(one_million * rlat)
   longitude  = nint(one_million * rlon)

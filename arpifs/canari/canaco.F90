@@ -65,7 +65,7 @@ IF (ABS(KOPT) == 1) THEN
 
   WRITE(NULOUT,'(/,'' CANACO --> chargement global des observations '',/)')
 
-  CALL GETDB('CANACO', IVERS, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
+  CALL GETDB('CANACO', IVERS, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
   
   IF (IRET /= NOBTOTG) THEN
     WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')

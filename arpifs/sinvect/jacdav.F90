@@ -53,7 +53,7 @@ SUBROUTINE JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,&
 !        97-11-26 : Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !        97-11-26 : Mike Fisher - Use pcgbfgs for the inner problem
 !        97-12-05 : Mike Fisher - Use precond to precondition
-
+!        02-08-08 : Y.Tremolet  - Use control_vectors.
 !**********************************************************************
 
 ! Solve generalized eigensystem with the Jacobi-Davidson method
@@ -81,11 +81,9 @@ SUBROUTINE JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,&
 
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLCZ   , ONLY : MEMBFGS  ,GREDBFGS
-USE YOMCVA   , ONLY : SCALP
+USE YOMCVA   , ONLY : SCALP_DV
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
-USE YOM_DISTRIBUTED_VECTORS
-
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 INTEGER_M ::          KEQ, KEIG, KITER, KINNER, KSTART
@@ -95,8 +93,8 @@ REAL_B ::             ZEI, PRITZ(KITER),&
                  &ZHESS1(KITER,KITER), ZRV(KITER,KITER),&
                  &ZRITZVL(KITER)
 
-TYPE (distributed_vector), DIMENSION(KITER) :: PV,PAV,PBV
-TYPE (distributed_vector)                   :: ZR,ZEIVEC,ZBEIVEC
+TYPE(control_vector), DIMENSION(KITER) :: PV,PAV,PBV
+TYPE(control_vector)                   :: ZR,ZEIVEC,ZBEIVEC
 
 !...     blas:
 REAL_B ::             ZR0, ZRN
@@ -107,28 +105,26 @@ LOGICAL          LLDOIN
 !...     Local variables:
 !...        ieig: number of converged eigenpairs
 
-TYPE (distributed_vector), DIMENSION(MEMBFGS,2) :: zsy
+TYPE(control_vector), DIMENSION(MEMBFGS,2) :: zsy
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, iend, inp, ip, istart, J, J1, J2, JA
+INTEGER_M :: i, inp, ip, J, J1, J2, JA
 
 
 DO i=1,MEMBFGS
-  call ALLOCATE_VECTOR (zsy(i,1),KEQ)
-  call ALLOCATE_VECTOR (zsy(i,2),KEQ)
+  call ALLOCATE_CTLVEC(zsy(i,1))
+  call ALLOCATE_CTLVEC(zsy(i,2))
 ENDDO
 
-call ALLOCATE_VECTOR (ZR,KEQ)
-call ALLOCATE_VECTOR (ZEIVEC,KEQ)
-call ALLOCATE_VECTOR (ZBEIVEC,KEQ)
-istart = ZR%local_start
-iend   = ZR%local_end
+call ALLOCATE_CTLVEC(ZR)
+call ALLOCATE_CTLVEC(ZEIVEC)
+call ALLOCATE_CTLVEC(ZBEIVEC)
 
 !...     Compute M-orthogonal basis pv for the initial KSTART vectors,
 !...     Also compute pav and pbv
 
 DO J = 1, KSTART
-  CALL MORTHODM ( PV, PAV, PBV, ZHES1, KITER, KEQ, J )
+  CALL MORTHODM ( PV, PAV, PBV, ZHES1, KITER, J )
 ENDDO
 
 ITS = KSTART-1
@@ -183,22 +179,22 @@ IL = ITS - IEIG
 ZEI = ZRITZVL(IL)
 
 !...        Compute the Ritzvector:
-ZEIVEC%local(:)  = _ZERO_
-ZBEIVEC%local(:) = _ZERO_
+ZEIVEC  = _ZERO_
+ZBEIVEC = _ZERO_
 DO J1 = 1, ITS
-  ZEIVEC%local(:)  = ZEIVEC%local(:)+PV(J1)%local(:)  * ZRV(J1,IL)
-  ZBEIVEC%local(:) = ZBEIVEC%local(:)+PBV(J1)%local(:) * ZRV(J1,IL)
+  ZEIVEC%data  = ZEIVEC%data + PV(J1)%data  * ZRV(J1,IL)
+  ZBEIVEC%data = ZBEIVEC%data+ PBV(J1)%data * ZRV(J1,IL)
 ENDDO
 
 !...        compute the residual:
 
-ZR%local(:) = -ZEI*ZBEIVEC%local(:)
-WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
+ZR%data = -ZEI * ZBEIVEC%data
+WHERE (SCALP_DV%data==_ZERO_) ZR%data=_ZERO_
 
   DO J1 = 1, ITS
-    ZR%local(:) = ZR%local(:) + PAV(J1)%local(:) * ZRV(J1,IL)
-    WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
-    ENDDO
+    ZR%data = ZR%data + PAV(J1)%data * ZRV(J1,IL)
+    WHERE (SCALP_DV%data==_ZERO_) ZR%data=_ZERO_
+  ENDDO
 
     ZRN = SQRT(DOT_PRODUCT(ZR,ZR))
 
@@ -224,11 +220,11 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
         ZEI = ZRITZVL(IL)
 
 !...              Compute the Ritzvector:
-        ZEIVEC%local(:)  = _ZERO_
-        ZBEIVEC%local(:) = _ZERO_
+        ZEIVEC  = _ZERO_
+        ZBEIVEC = _ZERO_
         DO J1 = 1, ITS
-          ZEIVEC%local(:)  = ZEIVEC%local(:)+PV(J1)%local(:) * ZRV(J1,IL)
-          ZBEIVEC%local(:) = ZBEIVEC%local(:)+PBV(J1)%local(:) * ZRV(J1,IL)
+          ZEIVEC%data  = ZEIVEC%data  + PV(J1)%data  * ZRV(J1,IL)
+          ZBEIVEC%data = ZBEIVEC%data + PBV(J1)%data * ZRV(J1,IL)
         ENDDO
 
       ELSE
@@ -248,7 +244,7 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
 
 !...        Solve Jacobian system:
     IF ( .NOT. LLDOIN .OR. KINNER  ==  0 ) THEN
-      PV(ITS+1)%local(:) = ZR%local(:)
+      PV(ITS+1) = ZR
     ELSE
       WRITE(NULOUT,*) 'PERFORMING INNER ITERATIONS'
 
@@ -257,8 +253,8 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
 !mf     CALL GCR( ZWORK(:,1), ZV, KEQ, KINNER )
 !mf     PV(ITS+1) = ZWORK(:,2)
 
-      PV(ITS+1)%local(:) = _ZERO_
-      call pcgbfgs (PV(ITS+1),ZR,KEQ,KINNER,GREDBFGS,zsy,MEMBFGS,inp,ip)
+      PV(ITS+1) = _ZERO_
+      call pcgbfgs (PV(ITS+1),ZR,KINNER,GREDBFGS,zsy,MEMBFGS,inp,ip)
 
 !C      NWOOD=3
 !C      ZWORK(:,1) = ZR
@@ -270,7 +266,7 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
     WRITE(NULOUT,*) 'ITS JACDAV= ',ITS
 
 !...        M-Orthogonalize the new basis vector:
-    CALL MORTHODM ( PV, PAV, PBV, ZHES1, KITER, KEQ, ITS+1 )
+    CALL MORTHODM ( PV, PAV, PBV, ZHES1, KITER, ITS+1 )
     GOTO 10
 
     1000 CONTINUE
@@ -297,22 +293,22 @@ WHERE (SCALP(istart:iend) == _ZERO_) ZR%local(:) = _ZERO_
     DO J1 = 1, ITS
       IL = ITS - J1 + 1
       PRITZ(J1) = ZRITZVL(IL)
-      PAV(J1)%local(:) = _ZERO_
+      PAV(J1) = _ZERO_
       DO JA = 1, ITS
-        PAV(J1)%local(:) = PAV(J1)%local(:)+PV(JA)%local(:) * ZRV(JA,IL)
+        PAV(J1)%data = PAV(J1)%data + PV(JA)%data * ZRV(JA,IL)
       ENDDO
 
 !...        The eigenvectors can be B-reorthogonalized here
 
     ENDDO
 
-    call DEALLOCATE_VECTOR (ZR)
-    call DEALLOCATE_VECTOR (ZEIVEC)
-    call DEALLOCATE_VECTOR (ZBEIVEC)
+    call DEALLOCATE_CTLVEC (ZR)
+    call DEALLOCATE_CTLVEC (ZEIVEC)
+    call DEALLOCATE_CTLVEC (ZBEIVEC)
 
     DO i=1,MEMBFGS
-      call DEALLOCATE_VECTOR (zsy(i,1))
-      call DEALLOCATE_VECTOR (zsy(i,2))
+      call DEALLOCATE_CTLVEC (zsy(i,1))
+      call DEALLOCATE_CTLVEC (zsy(i,2))
     ENDDO
 
     RETURN

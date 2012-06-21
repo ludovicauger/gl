@@ -71,6 +71,10 @@ INTEGER_M :: IRET, iretlock
 
 IF(KFILETYP == NFILETYP( 1))            THEN
 
+#ifdef RS6K
+!-- IBM Power4 (p690) had problems to swallow the DIST_OPENed files in the first run
+  CLOSE(KUNIT,STATUS='KEEP')
+#else
   if (LMPP) then
 !--      Distributed memory close for NAMELIST-files
 !        that have been collectively opened (ultimately all PEs 
@@ -79,6 +83,7 @@ IF(KFILETYP == NFILETYP( 1))            THEN
   else
     CLOSE(KUNIT,STATUS='KEEP')
   endif
+#endif
 
 !*          1.2   ORDINARY FILE; THERE ARE NO RETURN CODES
 

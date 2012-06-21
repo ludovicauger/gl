@@ -1,8 +1,8 @@
 !+ Initialise satellite-dependent data for Meteosat.
 !
 SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
+#include "tsmbkind.h"
 !
-
 ! Description:
 ! To initialise satellite-dependent data and coefficients
 ! for rttov routines for all Meteosat satellites.
@@ -16,7 +16,8 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
 ! Version   Date        Comment
 ! -------   ----        -------
 ! 1         01/05/2000  Original code.
-!
+! 2         27/11/2002  Adaption for coefficent file including
+!                       early MET satellites 1-4 (and 5-7)
 ! Code Description:
 !   Language:          Fortran 90.
 !   Software Standards: "European Standards for Writing and
@@ -30,7 +31,7 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
   jpnsat ,&     ! total max sats to be used
   jplev  ,&     ! no. of pressure levels
   jpch   ,&     ! max. no. of tovs channels
-  jpmet  ,&     ! Max. no. of meteosat channels
+  jpmet  ,&     ! Max. no. of meteosat satellites
   jpcofm ,&     ! mixed gas coeffs (max)
   jpcofw ,&     ! water vapour coeffs (max)
   jpcofo ,&     ! ozone coeffs (max)
@@ -39,11 +40,7 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
   ! imported scalar variables with intent (in):
   niu1          ! unit for rt files 
 
-  USE taucfn , ONLY : &
-  ! imported arrays with intent (out):
-  cfm    ,&     ! mixed gas coeffs
-  cfw    ,&     ! water vapour coeffs 
-  cfo           ! ozone coeffs
+  USE taucfn 
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (out):
@@ -88,16 +85,16 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  INTEGER, INTENT(in) :: knsat         ! input number of sat. to be processed
+  INTEGER_M, INTENT(in) :: knsat         ! input number of sat. to be processed
   ! array  arguments with intent(in):
-  INTEGER, INTENT(in) :: kidsat(knsat) ! input list of satellites to be proc
+  INTEGER_M, INTENT(in) :: kidsat(knsat) ! input list of satellites to be proc
   ! scalar arguments with intent(inout):
-  INTEGER, INTENT(inout) :: msat       ! in input first satellite index to use
+  INTEGER_M, INTENT(inout) :: msat       ! in input first satellite index to use
                                        ! in output last satellite index
   ! array  arguments with intent(inout):
-  INTEGER, INTENT(inout) :: ivch(jpch,jpnsat) ! output list of valid channels
+  INTEGER_M, INTENT(inout) :: ivch(jpch,jpnsat) ! output list of valid channels
   ! scalar arguments with intent(out):
-  INTEGER, INTENT(out) :: kerr         ! return code (0=ok)
+  INTEGER_M, INTENT(out) :: kerr         ! return code (0=ok)
   !
   ! local scalars:
   CHARACTER(LEN=6) :: head1
@@ -109,38 +106,37 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
   CHARACTER(LEN=7) :: header4
   CHARACTER(LEN=40) :: header5
   CHARACTER(LEN=255) :: filename
-  INTEGER :: insat
-  INTEGER :: satid
-  INTEGER :: ifound
-  INTEGER :: ios
-  INTEGER :: m
-  INTEGER :: ilev
-  INTEGER :: iilev
-  INTEGER :: jsat
-  INTEGER :: jjsat
-  INTEGER :: i
-  INTEGER :: irec
-  INTEGER :: jch
-  INTEGER :: ji
-  INTEGER :: jj
-  INTEGER :: jk
-  INTEGER :: ijpch
-  INTEGER :: mchus
-  INTEGER :: numhd
-  INTEGER :: numdt
-  INTEGER :: nbias
-  REAL    :: pp
-  REAL    :: rearth = 6371.03
-  REAL    :: zpeedl
-  REAL    :: zpcon1
-  REAL    :: zpcon2
+  INTEGER_M :: insat
+  INTEGER_M :: satid
+  INTEGER_M :: ifound
+  INTEGER_M :: ios
+  INTEGER_M :: m
+  INTEGER_M :: ilev
+  INTEGER_M :: iilev
+  INTEGER_M :: jsat
+  INTEGER_M :: jjsat
+  INTEGER_M :: i
+  INTEGER_M :: irec
+  INTEGER_M :: jch
+  INTEGER_M :: ji
+  INTEGER_M :: jj
+  INTEGER_M :: jk
+  INTEGER_M :: ijpch
+  INTEGER_M :: mchus
+  INTEGER_M :: numhd
+  INTEGER_M :: numdt
+  INTEGER_M :: nbias
+  REAL_B  :: pp
+  REAL_B  :: rearth = 6371.03
+  REAL_B  :: zpeedl
+  REAL_B  :: zpcon1
+  REAL_B  :: zpcon2
   LOGICAL :: llget
 
   ! local arrays:
-  INTEGER :: ich(jpnsat)
-  INTEGER :: status(jpch,jpnsat)
-  INTEGER :: iksat(jpmet)
-  REAL    :: zhtsat(jpnsat) 
+  INTEGER_M :: ich(jpnsat)
+  INTEGER_M :: status(jpch,jpnsat)
+  REAL_B  :: zhtsat(jpnsat) 
 
 !- end of header ------------------------------------------------------
 
@@ -170,8 +166,7 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
   !
   !..put required sat ids in array 
   DO jjsat = 1, knsat
-     iksat(jjsat) = kidsat(jjsat)-4      ! Meteosat5 first satellite
-     IF (iksat(jjsat) < 1 .OR. iksat(jjsat) > jpmet) THEN
+     IF (kidsat(jjsat) < 1 .OR. kidsat(jjsat) > jpmet) THEN
         kerr=9
         WRITE(NULOUT,*)'EUMCF: METEOSAT satid problem'
         RETURN
@@ -183,7 +178,7 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
         !
         READ(niu1,104) head1,satid,head2
         !
-        IF(satid <= 4 .OR. satid > jpmet+4)THEN
+        IF(satid < 1 .OR. satid > jpmet)THEN
            kerr = 9
            WRITE(nulout,*) 'eumcf:bad satid ', satid
            RETURN
@@ -275,12 +270,15 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !...Now read transmittance coefficients............
         READ(niu1,*)
+        IF(llget) THEN
+          CALL ALLOCFM(MSAT,ilev,ijpch,jpcofm)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=6,10)
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=11,jpcofm)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=6,10)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=11,jpcofm)
               ELSE
                  READ(niu1,*)
                  READ(niu1,*)
@@ -290,12 +288,15 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !
         READ(niu1,*)
+        IF(llget) THEN
+          CALL allocfw(msat,ilev,ijpch,jpcofw)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=6,10)
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=11,jpcofw)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=6,10)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=11,jpcofw)
               ELSE
                  READ(niu1,*)
                  READ(niu1,*)
@@ -305,12 +306,15 @@ SUBROUTINE EUMCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !
         READ(niu1,*)
+        IF(llget) THEN
+          CALL allocfo(msat,ilev,ijpch,jpcofo)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=6,10)
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=11,jpcofo)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=6,10)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=11,jpcofo)
               ELSE
                  READ(niu1,*)
                  READ(niu1,*)

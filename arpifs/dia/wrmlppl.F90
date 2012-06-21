@@ -72,11 +72,6 @@ IF(LGRBOP) THEN
   ENDIF
 ENDIF
 
-!*       1.2   ARPEGE FILE OUTPUT
-IF(.NOT.LGRBOP) THEN
-  CALL WRMLPPLA(CDCONF)
-ENDIF
-
 !     ------------------------------------------------------------------
 
 RETURN

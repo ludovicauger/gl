@@ -62,6 +62,7 @@ SUBROUTINE SUINIF(KFILE)
 !        R. El Khatib : 00-12-01 Fix for the adiabatic model
 !        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
+!        R. El Khatib : 02-02-19 SPECFITADM rewritten
 !     -----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -111,6 +112,7 @@ CALL GSTATS(14,0)
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
     CALL SPECFITADM
+    RETURN
   ELSE
     CALL SPECFITG
   ENDIF

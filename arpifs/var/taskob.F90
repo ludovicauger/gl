@@ -54,7 +54,6 @@ LOGICAL LLOBDI,LLOBTL,LLOBAD
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IOBCOUNT, &
            & ITYPOBPREV,ITYPOBNEXT
-!$ INTEGER_M :: OMP_GET_THREAD_NUM
 
 !        0.        Initialize job configuration
 !                  ----------------------------
@@ -76,27 +75,20 @@ ENDIF
 !   GET NEXT OBSERVATION SET NUMBER (LOOP START)
 !   COUNTING BACKWARDS IN ORDER TO DO TOVS FIRST
 
-!ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
-!ss: Please remove these comments, when their function under OPENMP is understood properly.
 
-!$ CALL OML_INIT_LOCK()
+!MH SOMEWHERE, TEMPORARELY DISABLE OpenMP
+!MHCALL GSTATS(1060,0)
+!MH!$ CALL OML_INIT_LOCK()
 
-!$OMP PARALLEL PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
-!$OMP DO SCHEDULE(RUNTIME)
-!ss:ITYPOBPREV=-999
+!MH!$OMP PARALLEL PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
+!MH!$OMP DO SCHEDULE(RUNTIME)
+
 DO JSET=NSETOT,1,-1
   ICSET = JSET
 
 !*       1.1  OBSERVATION TYPE, AND FIRST DIMENSION (SHOULD BE ODD)
 
   ITYPOB = MOD(MTYPOB(ICSET),100)
-
-!      switch on counter for first ob of this type
-!ss:  IOBCOUNT=MIN(ITYPOB,10)+JPOBCOUNT_BASE-1
-!ss:  IF(ITYPOB /= ITYPOBPREV .AND. MMXBDY(ICSET) /= 0) THEN
-!ss:    CALL GSTATS(IOBCOUNT,0)
-!ss:    ITYPOBPREV=ITYPOB
-!ss:  ENDIF
 
   ILEN   = MLNSET(ICSET)
   IF(MOD(ILEN,2) == 0) THEN
@@ -115,19 +107,11 @@ DO JSET=NSETOT,1,-1
     IF(LLOBTL) CALL HOPTL(IDLEN,IMXBDY,ICSET)
     IF(LLOBAD) CALL HOPAD(IDLEN,IMXBDY,ICSET)
 
-!      switch off counter for last ob of this type
-!ss:    IF(ICSET > 1 ) THEN
-!ss:      ITYPOBNEXT=MOD(MTYPOB(ICSET-1),100)
-!ss:    ELSE
-!ss:      ITYPOBNEXT=-999
-!ss:    ENDIF
-!ss:    IF(ITYPOB /= ITYPOBNEXT) THEN
-!ss:      CALL GSTATS(IOBCOUNT,1)
-!ss:    ENDIF
   ENDIF
 ENDDO
-!$OMP END DO
-!$OMP END PARALLEL
+!MH!$OMP END DO
+!MH!$OMP END PARALLEL
+!MHCALL GSTATS(1060,1)
 
 !-----------------------------------------------------------------------
 RETURN

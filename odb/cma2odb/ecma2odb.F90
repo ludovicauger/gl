@@ -35,7 +35,7 @@ INTEGER_M, PARAMETER :: bit_time   = 15 ! time period (of rain etc.)
 
 INTEGER_M, INTENT(IN)  :: KPOOLNO, KSIZE
 REAL_B,    INTENT(IN)  :: POBSAR(KSIZE)
-INTEGER_M, PARAMETER   :: JPHDR  = 8 ! +1 satem500
+INTEGER_M, PARAMETER   :: JPHDR  = 9
 INTEGER_M :: ICDTHDR(JPHDR)
 INTEGER_M, PARAMETER   :: JPSLEV = 3
 INTEGER_M :: ICDTSLEV(JPSLEV)
@@ -88,6 +88,7 @@ ICDTHDR(:) = (/&
     0*IMULT + NSCATT,&
     NSSMI*IMULT + NSATEM,&
     NSTRO3*IMULT + NSATEM,&
+    NSTOVS*IMULT + NSATEM,&
     NSTMCD*IMULT + NSATEM&
     /)
 
@@ -124,13 +125,12 @@ ICDTBODY(:) = (/&
 
 IREP = 0
 IOFF = 0
-
- DO WHILE (IOFF < KSIZE)
-   if (abs(POBSAR(IOFF+ICMRLN)) > 20000) goto 111
-   IRLEN = OBSAR(IOFF+ICMRLN)
-   IREP  = IREP + 1
-   IOFF  = IOFF + IRLEN
- ENDDO
+DO WHILE (IOFF < KSIZE)
+  if (abs(POBSAR(IOFF+ICMRLN)) > 20000) goto 111
+  IREP  = IREP + 1
+  IRLEN = OBSAR(IOFF+ICMRLN)
+  IOFF  = IOFF + IRLEN
+ENDDO
 111 continue
 
 !-- Allocate --
@@ -199,7 +199,7 @@ DO J=1,IREP
   ENDDO
   IADDR = IADDR + 1
   ROBHDR(IADDR,MDBSID)=TRANSFER(CLSTATID,ROBHDR(IADDR,MDBSID)) ! string:statid@hdr
-  CALL CREATE_STATID(ISTATID(J))
+  CALL CREATE_STATID(CLSTATID,ISTATID(J))
 ENDDO
 
 IADDR = 0
@@ -268,6 +268,11 @@ DO J=1,IREP
     INSAT = INSAT + 1
     ROBHDR(IADDR,MLNK_HDR2SAT(2)) = 1
   ELSE IF (ITYPOB(J) == NSTRO3*IMULT + NSATEM) THEN
+    ICOUNT(ITYPE) = ICOUNT(ITYPE) + 1
+    INSAT = INSAT + 1
+    ROBHDR(IADDR,MLNK_HDR2SAT(2)) = 1
+  ELSE IF (ITYPOB(J) == NSTOVS*IMULT + NSATEM&
+      .OR. ITYPOB(J) == NSTMCD*IMULT + NSATEM) THEN
     ICOUNT(ITYPE) = ICOUNT(ITYPE) + 1
     INSAT = INSAT + 1
     ROBHDR(IADDR,MLNK_HDR2SAT(2)) = 1
@@ -408,6 +413,9 @@ IF (MAXVARNO >= MINVARNO) THEN
   DEALLOCATE(IVARNO_BIT)
 ENDIF
 
+!-- Actual no. of updates
+IUPD = MIN(NMXUPD,NRESUPD)
+
 !-- Header: The rest --
 ILEN = IREP
 IADDR = 0
@@ -417,7 +425,8 @@ DO J=1,IREP
   IADDR = IADDR + 1
   ROBHDR(IADDR,MLNK_HDR2BODY(2)) = ILEV(J)
   ROBHDR(IADDR,MLNK_HDR2ERRSTAT(2)) = ILEV(J)
-  ROBHDR(IADDR,MLNK_HDR2UPDATE(2)) = ILEV(J)
+  ROBHDR(IADDR,MLNK_HDR2UPDATE(2,1:IUPD)) = ILEV(J)
+  ROBHDR(IADDR,MLNK_HDR2UPDATE(2,IUPD+1:NMXUPD)) = ILEV(J) ! For now
   ROBHDR(IADDR,MDBONM) = OBSAR(IOFF+NCMONM) ! int:seqno@hdr
   ROBHDR(IADDR,MDBOTP) = OBSAR(IOFF+NCMOTP) ! pk5int:obstype@hdr
   ROBHDR(IADDR,MDBOCH) = OBSAR(IOFF+NCMOCH) ! OBSCHAR_t:obschar@hdr
@@ -446,35 +455,21 @@ DO J=1,IREP
   ROBHDR(IADDR,MDBMOR) = OBSAR(IOFF+NCMMOR) ! pk9real:modoro@hdr
   ROBHDR(IADDR,MDBINS) = OBSAR(IOFF+ICMFHL+1) ! INSTRM_t:instspec@hdr
   ROBHDR(IADDR,MDBREV2) = OBSAR(IOFF+ICMFHL+2) ! REPORT_EVENT2_t:event2@hdr
+  if (LECMWF) then
   IF (IOBSTYPE(J) == NSYNOP) THEN
-    ROBHDR(IADDR,MDBHOANS) = -abs(MDIDB)
-    ROBHDR(IADDR,MDBHOBAS) = -abs(MDIDB)
-    if (LECMWF) then
-      ROBHDR(IADDR,MDBHOANS) = OBSAR(IOFF+ICMFHL+NCMHOANS) ! pk9real:anemoht@hdr
-      ROBHDR(IADDR,MDBHOBAS) = OBSAR(IOFF+ICMFHL+NCMHOBAS) ! pk9real:baroht@hdr
-    endif
+    ROBHDR(IADDR,MDBHOANS) = OBSAR(IOFF+ICMFHL+NCMHOANS) ! pk9real:anemoht@hdr
+    ROBHDR(IADDR,MDBHOBAS) = OBSAR(IOFF+ICMFHL+NCMHOBAS) ! pk9real:baroht@hdr
   ELSE IF (IOBSTYPE(J) == NDRIBU) THEN
-    ROBHDR(IADDR,MDBHOAND) = -abs(MDIDB)
-    ROBHDR(IADDR,MDBHOBAD) = -abs(MDIDB)
-    if (LECMWF) then
-      ROBHDR(IADDR,MDBHOAND) = OBSAR(IOFF+ICMFHL+NCMHOAND) ! pk9real:anemoht@hdr
-      ROBHDR(IADDR,MDBHOBAD) = OBSAR(IOFF+ICMFHL+NCMHOBAD) ! pk9real:baroht@hdr
-    endif
+    ROBHDR(IADDR,MDBHOAND) = OBSAR(IOFF+ICMFHL+NCMHOAND) ! pk9real:anemoht@hdr
+    ROBHDR(IADDR,MDBHOBAD) = OBSAR(IOFF+ICMFHL+NCMHOBAD) ! pk9real:baroht@hdr
   ELSE IF (IOBSTYPE(J) == NTEMP) THEN
-    ROBHDR(IADDR,MDBHOANT) = -abs(MDIDB)
-    ROBHDR(IADDR,MDBHOBAT) = -abs(MDIDB)
-    if (LECMWF) then
-      ROBHDR(IADDR,MDBHOANT) = OBSAR(IOFF+ICMFHL+NCMHOANT) ! pk9real:anemoht@hdr
-      ROBHDR(IADDR,MDBHOBAT) = OBSAR(IOFF+ICMFHL+NCMHOBAT) ! pk9real:baroht@hdr
-    endif
+    ROBHDR(IADDR,MDBHOANT) = OBSAR(IOFF+ICMFHL+NCMHOANT) ! pk9real:anemoht@hdr
+    ROBHDR(IADDR,MDBHOBAT) = OBSAR(IOFF+ICMFHL+NCMHOBAT) ! pk9real:baroht@hdr
   ELSE IF (IOBSTYPE(J) == NPILOT) THEN
-    ROBHDR(IADDR,MDBHOANP) = -abs(MDIDB)
-    ROBHDR(IADDR,MDBHOBAP) = -abs(MDIDB)
-    if (LECMWF) then
-      ROBHDR(IADDR,MDBHOANP) = OBSAR(IOFF+ICMFHL+NCMHOANP) ! pk9real:anemoht@hdr
-      ROBHDR(IADDR,MDBHOBAP) = OBSAR(IOFF+ICMFHL+NCMHOBAP) ! pk9real:baroht@hdr
-    endif
+    ROBHDR(IADDR,MDBHOANP) = OBSAR(IOFF+ICMFHL+NCMHOANP) ! pk9real:anemoht@hdr
+    ROBHDR(IADDR,MDBHOBAP) = OBSAR(IOFF+ICMFHL+NCMHOBAP) ! pk9real:baroht@hdr
   ENDIF
+  endif
   IF (ITYPOB(J) == NGTHRB*IMULT + NSATEM) THEN
     ROBHDR(IADDR,MDBSSIA) = OBSAR(IOFF+ICMFHL+NCMSSIA) ! pk9int:sensor@hdr
   ENDIF
@@ -516,6 +511,11 @@ DO J=1,IREP
   ELSE IF (ITYPOB(J) == NSTRO3*IMULT + NSATEM) THEN
     IADDR = IADDR + 1
     SATHDR(IADDR,MLNK_SAT2REO3(2)) = 1
+    SATHDR(IADDR,MDB_SATID_AT_SAT) = ISTATID(J)
+  ELSE IF (ITYPOB(J) == NSTOVS*IMULT + NSATEM&
+      .OR. ITYPOB(J) == NSTMCD*IMULT + NSATEM) THEN
+    IADDR = IADDR + 1
+    SATHDR(IADDR,MLNK_SAT2SATEM(2)) = 1
     SATHDR(IADDR,MDB_SATID_AT_SAT) = ISTATID(J)
   ELSE IF (IOBSTYPE(J) == NSATEM) THEN
   !-- For any other SATEM which we may have missed
@@ -608,6 +608,27 @@ DO J=1,IREP
     IF (ITYPOB(J) == NSSMI*IMULT + NSATEM) THEN
       ROBODY(IADDR,MDBSSRB) = OBSAR(IPOINT+NCMSSRB) ! pk9real:biascorr@body
     ENDIF
+    IF (IOBSTYPE(J) == NTEMP) THEN
+!-- Temporary fudging: MAKECMA has put TEMP bias into the representativeness error,
+!   since biascorrection word is NOT present in CMA-body for TEMPs. There we copy it
+!   into the ODB's biascorr@body word -- present now in EVERY body row of ODB
+      ROBODY(IADDR,MDBTORB) = OBSAR(IOFF+NCMRER) ! pk9real:biascorr@body
+    ENDIF
+!-- These used to belong to @update table
+    IF (.not.LECMWF) THEN
+      ROBODY(IADDR,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@body
+      ROBODY(IADDR,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@body
+      ROBODY(IADDR,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@body
+      ROBODY(IADDR,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@body
+      ROBODY(IADDR,MDBRBVC)  = OBSAR(IOFF+ICMFBL+NCMRBVC)  ! pk9int:mf_vertco_type@body
+      ROBODY(IADDR,MDBRBPIO) = OBSAR(IOFF+ICMFBL+NCMRBPIO) ! pk9real:mf_log_p@body
+      ROBODY(IADDR,MDBRBOE)  = OBSAR(IOFF+ICMFBL+NCMRBOE)  ! pk9real:mf_stddev@body
+    ELSE ! LECMWF
+      ROBODY(IADDR,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@body
+      ROBODY(IADDR,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@body
+      ROBODY(IADDR,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@body
+      ROBODY(IADDR,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@body
+    ENDIF
   ENDDO
 ENDDO
 IF (IADDR /= ILEN) THEN
@@ -634,7 +655,9 @@ DO J=1,IREP
     IADDR = IADDR + 1
     ROBODY(IADDR,MDBFOE) = OBSAR(IOFF+NCMFOE) ! pk9real:final_obs_error@errstat
     ROBODY(IADDR,MDBOER) = OBSAR(IOFF+NCMOER) ! pk9real:obs_error@errstat
-    ROBODY(IADDR,MDBRER) = OBSAR(IOFF+NCMRER) ! pk9real:repres_error@errstat
+    IF (IOBSTYPE(J) /= NTEMP) THEN
+      ROBODY(IADDR,MDBRER) = OBSAR(IOFF+NCMRER) ! pk9real:repres_error@errstat
+    ENDIF
     ROBODY(IADDR,MDBPER) = OBSAR(IOFF+NCMPER) ! pk9real:pers_error@errstat
     ROBODY(IADDR,MDBFGE) = OBSAR(IOFF+NCMFGE) ! pk9real:fg_error@errstat
   ENDDO
@@ -645,76 +668,54 @@ IF (IADDR /= ILEN) THEN
 ENDIF
 CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
 
-!-- Body (only update) --
-ILEN = SUM(ILEV(1:IREP))
-INFO(1) = ILEN
-INFO(2) = KPOOLNO
-CALL GETATDB('@UPDATE', -1, INFO, 2)
-IADDR = 0
-DO J=1,IREP
-  IF (ILEV(J) <= 0) CYCLE
-  IOFF = IPTR(J)
-  IHLEN = OBSAR(IOFF+NCMHLN)
-  IBLEN = OBSAR(IOFF+NCMBLN)
-  ICMFBL = OBSAR(IOFF+NCMBFL)
-  IUPD = MIN(NMXUPD,NRESUPD)
-  DO JUP=1,IUPD
+!-- Body (update_* -tables) --
+DO JUP=1,NMXUPD
+  ILEN = SUM(ILEV(1:IREP))
+  INFO(1) = ILEN
+  INFO(2) = KPOOLNO
+  CALL GETATDB('@UPDATE', JUP, INFO, 2)
+  IADDR = 0
+  DO J=1,IREP
+    IF (ILEV(J) <= 0) CYCLE
+    IOFF = IPTR(J)
+    IHLEN = OBSAR(IOFF+NCMHLN)
+    IBLEN = OBSAR(IOFF+NCMBLN)
+    ICMFBL = OBSAR(IOFF+NCMBFL)
     DO JLEV=1,ILEV(J)
       IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL
       if (.NOT.LECMWF) IOFF=IOFF+1
-      ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = OBSAR(IOFF+NCMIOM0(JUP)) ! pk9real:initial[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = OBSAR(IOFF+NCMIFC1(JUP)) ! pk9real:hires[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = OBSAR(IOFF+NCMIFC2(JUP)) ! pk9real:lores[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = OBSAR(IOFF+NCMIOMN(JUP)) ! pk9real:final[$NMXUPD]@update
+      IF (JUP <= IUPD) THEN
+        ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = OBSAR(IOFF+NCMIOM0(JUP)) ! pk9real:initial@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = OBSAR(IOFF+NCMIFC1(JUP)) ! pk9real:hires@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = OBSAR(IOFF+NCMIFC2(JUP)) ! pk9real:lores@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = OBSAR(IOFF+NCMIOMN(JUP)) ! pk9real:final@update[$NMXUPD]
+      ELSE
+        ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = -abs(MDIDB) ! pk9real:initial@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = -abs(MDIDB) ! pk9real:hires@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = -abs(MDIDB) ! pk9real:lores@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = -abs(MDIDB) ! pk9real:final@update[$NMXUPD]
+      ENDIF
     ENDDO
+    IADDR = IADDR + ILEV(J)
   ENDDO
-  DO JUP=IUPD+1,NMXUPD
-    DO JLEV=1,ILEV(J)
-      ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = -abs(MDIDB) ! pk9real:initial[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = -abs(MDIDB) ! pk9real:hires[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = -abs(MDIDB) ! pk9real:lores[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = -abs(MDIDB) ! pk9real:final[$NMXUPD]@update
-    ENDDO
-  ENDDO
-  IF (.NOT.LECMWF) THEN
-    DO JLEV=1,ILEV(J)
-      IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN
-      ROBODY(IADDR+JLEV,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@update
-      ROBODY(IADDR+JLEV,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@update
-      ROBODY(IADDR+JLEV,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@update
-      ROBODY(IADDR+JLEV,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@update
-      ROBODY(IADDR+JLEV,MDBRBVC)  = OBSAR(IOFF+ICMFBL+NCMRBVC)  ! pk9int:mf_vertco_type@update
-      ROBODY(IADDR+JLEV,MDBRBPIO) = OBSAR(IOFF+ICMFBL+NCMRBPIO) ! pk9real:mf_log_p@update
-      ROBODY(IADDR+JLEV,MDBRBOE)  = OBSAR(IOFF+ICMFBL+NCMRBOE)  ! pk9real:mf_stddev@update
-    ENDDO
-  ELSE ! LECMWF
-    DO JLEV=1,ILEV(J)
-      IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN
-      ROBODY(IADDR+JLEV,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@update
-      ROBODY(IADDR+JLEV,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@update
-      ROBODY(IADDR+JLEV,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@update
-      ROBODY(IADDR+JLEV,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@update
-    ENDDO
+  IF (IADDR /= ILEN) THEN
+    write(0,*)'***Error in ECMA2ODB(UPDATE): IADDR, ILEN=',IADDR,ILEN
+    CALL abortdb('ECMA2ODB', 'Inconsistent no. of rows filled for UPDATE', iaddr)
   ENDIF
-  IADDR = IADDR + ILEV(J)
+  CALL PUTATDB('@UPDATE', JUP, INFO, 2)
 ENDDO
-IF (IADDR /= ILEN) THEN
-  write(0,*)'***Error in ECMA2ODB(UPDATE): IADDR, ILEN=',IADDR,ILEN
-  CALL abortdb('ECMA2ODB', 'Inconsistent no. of rows filled for UPDATE', iaddr)
-ENDIF
-CALL PUTATDB('@UPDATE', -1, INFO, 2)
 
 I = 0
 DO WHILE (I < JPHDR)
   I = I + 1
   ITYPE = ICDTHDR(I)
   IOBT = MOD(ITYPE,IMULT)
+  ICDT = ITYPE/IMULT
   LLSATOB = (IOBT == NSATOB)
   LLSCATT = (IOBT == NSCATT)
   ILEN = ICOUNT(ITYPE)
   IF (L_DEBUG) write(0,*) kpoolno,': (SATHDR) ITYPE, ILEN=',ITYPE, ILEN
   IF (ILEN == 0) CYCLE
-  ICDT = ITYPE/IMULT
   if (.not.LECMWF .and. ICDT == NSTMCD) cycle  ! pas pour satem500
   INFO(1) = ILEN
   INFO(2) = KPOOLNO
@@ -773,6 +774,14 @@ DO WHILE (I < JPHDR)
       SATHDR(IADDR,MDBSCSAT) = OBSAR(IOFF+NCMSCSAT) ! pk9int:track@scatt
       SATHDR(IADDR,MDBSCCNO) = OBSAR(IOFF+NCMSCCNO) ! pk9int:cellno@scatt
       SATHDR(IADDR,MDBSCPFL) = OBSAR(IOFF+NCMSCPFL) ! pk9int:prodflag@scatt
+!*** satem (OLD satem)
+!=== These are new items to be used in the BUFR->ODB version only
+!    Were added here just to be able test the shuffle functionality
+    ELSE IF (ITYPE == NSTOVS*IMULT + NSATEM&
+        .or. ITYPE == NSTMCD*IMULT + NSATEM) THEN
+      IADDR = IADDR + 1
+      SATHDR(IADDR,MDB_DATAPROC_AT_SATEM) = +abs(MDIDB)
+      SATHDR(IADDR,MDB_INSTDATA_AT_SATEM) = +abs(MDIDB)
 !*** rtovs
     ELSE IF (ITYPE == NGTHR1*IMULT + NSATEM&
         .or. ITYPE == NGTHR2*IMULT + NSATEM) THEN
@@ -795,8 +804,8 @@ DO WHILE (I < JPHDR)
       SATHDR(IADDR,MDBHLS) = OBSAR(IOFF+NCMHLS) ! pk9real:landsurf_height@rtovs
       SATHDR(IADDR,MDBSKT) = OBSAR(IOFF+NCMSKT) ! pk9real:skintemp@rtovs
       SATHDR(IADDR,MDBPP2) = OBSAR(IOFF+NCMPP2) ! pk9real:press_2@rtovs
-      if ((.NOT.LECMWF).and.(OBSAR(IOFF+NCMVS4) /= -MDIDB)) then
-	SATHDR(IADDR,MDBVS4) = OBSAR(IOFF+NCMVS4)*100
+      if ((.NOT.LECMWF).and.(OBSAR(IOFF+NCMVS4) /= -abs(MDIDB))) then
+        SATHDR(IADDR,MDBVS4) = OBSAR(IOFF+NCMVS4)*100
       else
         SATHDR(IADDR,MDBVS4) = OBSAR(IOFF+NCMVS4) ! pk9int:vertsign_4@rtovs
       endif
@@ -912,7 +921,9 @@ DO WHILE (I < JPHDR)
     ENDIF
   ENDDO
   IF (IADDR /= ILEN) THEN
-    write(0,*)'***Error in ECMA2ODB(SATHDR): IADDR, ILEN, ITYPE=',IADDR,ILEN,ITYPE
+    write(0,*) &
+      '***Error in ECMA2ODB(SATHDR): I, IADDR, ILEN, ITYPE, IOBT, ICDT =',&
+      I, IADDR, ILEN, ITYPE, IOBT, ICDT
     CALL abortdb('ECMA2ODB', 'Inconsistent no. of rows filled in SATHDR', iaddr)
   ENDIF
   CALL PUTATDB('@SATHDR', -1, INFO, 3)
@@ -1051,8 +1062,7 @@ DO WHILE (I < JPRED)
   ENDIF
 !*** atovs_pred
   IF (ILEN > 0 .AND. (ITYPE == NGTHRB*IMULT + NSATEM)) THEN
-    IUPD = MIN(NMXUPD,NRESUPD)
-    DO JUP=1,IUPD
+    DO JUP=1,NMXUPD
       IADDR = 0
 !OCL NOVREC
       DO J=1,IREP
@@ -1061,7 +1071,11 @@ DO WHILE (I < JPRED)
         ICMFHL = OBSAR(IOFF + NCMHFLN)
         IOFF = IOFF + ICMFHL
         IADDR = IADDR + 1
-        SATPRED(IADDR,MDB1BCPTS1(JUP)) = OBSAR(IOFF+NCM1BCPTS1(JUP)) ! pk9real:skintemp[$NMXUPD]@atovs_pred
+        IF (JUP <= IUPD) THEN
+          SATPRED(IADDR,MDB1BCPTS1(JUP)) = OBSAR(IOFF+NCM1BCPTS1(JUP)) ! pk9real:skintemp[$NMXUPD]@atovs_pred
+        ELSE
+          SATPRED(IADDR,MDB1BCPTS1(JUP)) = -abs(MDIDB) ! pk9real:skintemp[$NMXUPD]@atovs_pred
+        ENDIF
       ENDDO
     ENDDO
   ENDIF
@@ -1176,11 +1190,11 @@ DO WHILE (I < JPBODY)
     ELSE IF (ITYPE == NGTHR1*IMULT + NSATEM&
          .or.ITYPE == NGTHR2*IMULT + NSATEM) THEN
       DO JLEV=1,ILEV(J)
-	if (LECMWF) then
+        if (LECMWF) then
           IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL+ICMRBLN
         else
-	  IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL+ICMRBLN-3  ! pb canari
-	endif
+          IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL+ICMRBLN-3  ! pb canari
+        endif
         IADDR = IADDR + 1
         SATBODY(IADDR,MDB1DVC) = OBSAR(IOFF+NCM1DVC) ! pk9real:radcost@rtovs_body
         SATBODY(IADDR,MDBTORDE) = OBSAR(IOFF+NCMTORDE) ! pk9real:depar@rtovs_body
@@ -1218,41 +1232,5 @@ DEALLOCATE(IDATOB)
 DEALLOCATE(ITIMOB)
 DEALLOCATE(ITYPOB)
 DEALLOCATE(ICOUNT)
-
-CONTAINS
-
-SUBROUTINE CREATE_STATID(kstatid)
-implicit none
-INTEGER_M, intent(out) :: kstatid
-kstatid = 0
-read(CLSTATID,*,end=99,err=99) kstatid
-99 continue
-END SUBROUTINE CREATE_STATID
-
-!
-!SUBROUTINE DUMPCMA(cdfile, kcdt, kobt, krepnos)
-!implicit none
-!character(len=*), intent(in) :: cdfile
-!INTEGER_M       , intent(in) :: kcdt, kobt, krepnos(:)
-!INTEGER_M io, iret, icnt
-!character(len=len(cdfile)+10) cmafile
-!logical LLany
-!write(cmafile,'(a,".",i3.3,i2.2,".",i3.3)') cdfile, kcdt, kobt, kpoolno
-!write(0,*)'DUMPCMA: Opening "'//'ecma2odb.'//cmafile//'" ...'
-!CALL cma_open(io, 'ecma2odb.'//cmafile, 'w', iret)
-!icnt = 0
-!do j=1,irep
-!  ioff = iptr(j)
-!  irlen = pobsar(ioff+icmrln)
-!  LLany = (any(krepnos(:) == j))
-!  if (.not.LLany) cycle
-!==  if (kobt /= iobstype(j)) cycle
-!==  if (kcdt > 0 .and. icodetype(j) /= kcdt) cycle
-!  CALL cma_write(io, pobsar(ioff + 1), irlen, iret)
-!  icnt = icnt + 1
-!enddo
-!CALL cma_close(io, iret)
-!write(0,*)'DUMPCMA: Total ',icnt,' reports written.'
-!END SUBROUTINE DUMPCMA
 
 END SUBROUTINE ECMA2ODB

@@ -165,10 +165,9 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLEVST, ZAPLIC,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
-WRITE(NOUT,'(''***WELCOME TO QSCATOUT  ****'')')
 CALL FLUSH(NOUT)
 
 !        1.             PRESET
@@ -304,8 +303,8 @@ IF(IUCOUNT  == 0.AND.IVCOUNT  == _ZERO_    )                    THEN
   GO TO 4
 ENDIF
 
-WRITE(NOUT,'(''   AFTER CHECKING FOR VARS, IUC IVC ='',2I10)')&
- &IUCOUNT, IVCOUNT
+!WRITE(NOUT,'(''   AFTER CHECKING FOR VARS, IUC IVC ='',2I10)')&
+! &IUCOUNT, IVCOUNT
 CALL FLUSH(NOUT)
 
 

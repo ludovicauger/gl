@@ -5,16 +5,19 @@
      &     flag, nf, &
      &     woff,  &
      &     inf, itiny, inan)
+
+#include "tsmbkind.h"
+
       implicit none
-      integer, intent(in) :: io, nd, nf, onlyinv, maxdump
-      integer, intent(in) :: flag(nf)
-      real,    intent(in) :: d(nd)
-      integer, intent(in) :: woff, inf, itiny, inan, mode
+      INTEGER_M, intent(in) :: io, nd, nf, onlyinv, maxdump
+      INTEGER_M, intent(in) :: flag(nf)
+      REAL_B,    intent(in) :: d(nd)
+      INTEGER_M, intent(in) :: woff, inf, itiny, inan, mode
       character(len=*), intent(in) :: name, filename
       character(len=3) star
       character(len=20) cmode
-      integer j, jj, iflag
-      integer itmp(3)
+      INTEGER_M j, jj, iflag
+      INTEGER_M itmp(3)
 
       cmode = 'processing'
       if (mode == 1) then
@@ -92,8 +95,8 @@
 
       write(io,*)'CMA_FLPERR: End of dump.'
 
-#if defined(VPP) || defined(FUJITSU)
-      call errtra
+#if defined(VPP) || defined(FUJITSU) || defined(SGI) || defined(RS6K)
+      call errtra()
 #endif
 
       call flush(io)

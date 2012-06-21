@@ -1,9 +1,9 @@
 module suemplatb_mod
-contains 
+contains
 SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
-                     &KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)
+                    &KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)
 
-!**** *SUEMPLATB * - Routine to initialize parallel environment
+!**** *SUMPLATB * - Routine to initialize parallel environment
 
 !     Purpose.
 !     --------
@@ -11,19 +11,22 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUEMPLATB *
+!        *CALL* *SUMPLATB *
 
 !     Explicit arguments - input :
-!     --------------------
+!     -------------------- 
 !                          KDGSA      -first latitude (grid-space)
 !                                      (may be different from NDGSAG)
 !                          KDGL       -last  latitude
 !                          KPROCA     -number of processors in A direction
 !                          KLOENG     -actual number of longitudes per latitude.
 !                          LDSPLIT    -true for latitudes shared between sets
+!                          KDGUX      -last latitude for meaningful computations
+!                                      (suggested to pass NDGUX in gp-space, NDGL in Fourier space
+!                                       for having a good load-balance)
 
 !     Explicit arguments - output:
-!     --------------------
+!     -------------------- 
 !                          KMEDIAP    -mean number of grid points per PE
 !                          KRESTM     -number of PEs with one extra point
 !                          KINDIC     -intermediate quantity for 'sumplat'
@@ -46,20 +49,20 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 
 !     Author.
 !     -------
-!        K. YESSAD (after old version of suemplat.F).
+!        K. YESSAD (after old version of sumplat.F).
 
 !     Modifications.
 !     --------------
 !        Original : 98-12-07
-!        02-04-11 A. Bogatchev: Passing of TCDIS
+!         G. Radnoti: 03-03-03: Semi-merge with sumplatb, only difference:
+!                               NS-partitioning according to NDGUX
 !     ------------------------------------------------------------------
+
 
 #include "tsmbkind.h"
 
-USE TPM_GEN
-USE TPMALD_TCDIS
-
 IMPLICIT NONE
+
 
 !     * DUMMY:
 INTEGER_M,INTENT(IN)  :: KDGSA
@@ -74,13 +77,14 @@ INTEGER_M,INTENT(OUT)  :: KINDIC(KPROCA)
 INTEGER_M,INTENT(OUT)  :: KLAST(KPROCA)
 
 !     * LOCAL:
+INTEGER_M :: IPP1(KPROCA),ILAST1(KPROCA)
 INTEGER_M :: IPP(KPROCA)
 INTEGER_M :: IFIRST(KPROCA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOMP, IGL, IMEDIA, IPROCA, IRESTML, ITOT, JA, JGL
-
-
+INTEGER_M :: ICOMP, IGL, IMAXI, IMAXIOL, IMEDIA, IND, ITOT, JA, JGL,&
+            &ILAST,IREST,ILIMIT,IFRST
+LOGICAL   :: LLDONE
 
 !      -----------------------------------------------------------------
 
@@ -89,106 +93,128 @@ INTEGER_M :: ICOMP, IGL, IMEDIA, IPROCA, IRESTML, ITOT, JA, JGL
 
 !     * Computation of KMEDIAP and KRESTM.
 
-
-IMEDIA = 0
-DO JGL=KDGSA,KDGUX
-  IMEDIA = IMEDIA + KLOENG(JGL)
-ENDDO
-DO JGL=KDGUX+1,KDGL
-  IMEDIA = IMEDIA + TCDIS*KLOENG(JGL)
-ENDDO
+IMEDIA = SUM(KLOENG(KDGSA:KDGUX))
 KMEDIAP = IMEDIA / KPROCA
-!     !??? IMEDIA -KMEDIAP/KPROCA or IMEDIA -KMEDIAP*KPROCA as in sumplatb ?
-KRESTM = IMEDIA -KMEDIAP/KPROCA
+IF (KMEDIAP  <  KLOENG(KDGL/2)) THEN
+  CALL ABOR1 ('SUMPLATB: KPROCA TOO BIG FOR THIS RESOLUTION')
+ENDIF
+KRESTM = IMEDIA - KMEDIAP * KPROCA
+IF (KRESTM  >  0) KMEDIAP = KMEDIAP + 1
 
-!     * Computation of intermediate quantities KINDIC and KLAST.
+!     * Computation of intermediate quantities KINDIC and KLAST
 
 IF (LDSPLIT) THEN
 
-  IGL = KDGSA
+  IREST = 0
+  ILAST =0
   DO JA=1,KPROCA
-    KLAST(JA) = 0
-    IPP(JA) = 0
-    IFIRST(JA) = 0
-    KINDIC(JA) = 0
-  ENDDO
-  IFIRST(1)=1
-  ITOT = 0
-  IF (KRESTM /= 0) IRESTML=1
-  DO JA=1,KPROCA
-    IF (KRESTM /= 0.AND.IRESTML /= 0) THEN
-      IRESTML=KRESTM-1
-      ICOMP=1
+    IF (JA  <=  KRESTM .OR. KRESTM  ==  0) THEN
+      ICOMP = KMEDIAP
     ELSE
-      ICOMP=0
+      ICOMP = KMEDIAP - 1
     ENDIF
-    IF (IPP(JA) < KLOENG(IGL-1).AND.JA /= 1) THEN
-      IF (KINDIC(JA-1) == 0) IFIRST(JA)=IGL
-      IF (KINDIC(JA-1) /= 0) IFIRST(JA)=IGL-1
-    ENDIF
-    462 IF (IPP(JA) < KMEDIAP+ICOMP) THEN
-      IPP(JA) = IPP(JA) + KLOENG(IGL)
-      IGL = IGL + 1
-      IF (IGL  ==  KDGUX+1) GO TO 471
-    ELSE
-      IPP(JA+1)= IPP(JA)-(KMEDIAP+ICOMP)
-      IF (IPP(JA+1) /= 0) KINDIC(JA)=IGL-1
-      KLAST(JA)=IGL-1
-      GO TO 441
-    ENDIF
-    GO TO 462
-    441 CONTINUE
-  ENDDO
-  471 IPROCA=JA
-  IF (IPROCA == KPROCA) THEN
-    DO JGL=KDGUX+1,KDGL
-      IPP(IPROCA) = IPP(IPROCA) + KLOENG(JGL)
+    ITOT = IREST
+    IGL = ILAST+1
+    DO JGL=IGL,KDGUX
+      ILAST = JGL
+      IF(ITOT+KLOENG(JGL) < ICOMP) THEN
+        ITOT = ITOT+KLOENG(JGL)
+      ELSEIF(ITOT+KLOENG(JGL) == ICOMP) THEN
+        IREST = 0
+        KLAST(JA) = JGL 
+        KINDIC(JA) = 0
+        EXIT
+      ELSE
+        IREST =  KLOENG(JGL) -(ICOMP-ITOT)
+        KLAST(JA) = JGL 
+        KINDIC(JA) = JGL
+        EXIT
+      ENDIF
     ENDDO
-    KLAST(IPROCA)=KDGL
-  ELSE
-    WRITE(NOUT,*)'this configuration is not yet implemented'
-    WRITE(NOUT,*)'the E zone is splitted!!!!'
-    CALL ABOR1 ('SUEMPLATB: EZONE NOT SPLITTED')
-  ENDIF
-
+  ENDDO
+  KLAST(KPROCA)=KDGL
+  KINDIC(KPROCA)=0
 ELSE
 
-  IGL=KDGSA
-  DO JA=1,KPROCA
-    KLAST(JA) = 0
-    IPP(JA) = 0
-    IFIRST(JA) = 0
-    KINDIC(JA) = 0
-  ENDDO
-  IFIRST(1)=1
-  DO JA=1,KPROCA
-    IF (JA /= 1) THEN
-      IF (IPP(JA) < KLOENG(IGL-1)) IFIRST(JA)=IGL
-    ENDIF
-    551 IF (IPP(JA) < KMEDIAP) THEN
-      IPP(JA) = IPP(JA) + KLOENG(IGL)
-      IGL = IGL + 1
-      IF (IGL  ==  KDGUX+1) GO TO 561
-    ELSE
-      IPP(JA+1)= IPP(JA)-KMEDIAP
-      KLAST(JA)=IGL-1
-      GO TO 542
-    ENDIF
-    GO TO 551
-    542 CONTINUE
-  ENDDO
-  561 IPROCA=JA
-  IF (IPROCA == KPROCA) THEN
-    DO JGL=KDGUX+1,KDGL
-      IPP(IPROCA) = IPP(IPROCA) + KLOENG(JGL)
-    ENDDO
-    KLAST(IPROCA)=KDGL
-  ELSE
-    WRITE(NOUT,*)'this configuration is not yet implemented'
-    WRITE(NOUT,*)'the E zone is splitted!!!!'
-    CALL ABOR1 ('SUEMPLATB: EZONE NOT SPLITTED')
-  ENDIF
+  KINDIC(:) = 0
 
+  IMAXI = KMEDIAP-1
+  IMAXIOL = HUGE(IMAXIOL)
+  DO
+    ILIMIT = IMAXI
+    IMAXI = 0
+    IFRST = KDGUX
+    ILAST1(:) = 0
+    IPP1(:) = 0
+    DO JA=KPROCA,1,-1
+      IGL = IFRST
+      LATS:DO JGL=IGL,1,-1
+        IF (IPP1(JA) < ILIMIT .OR. JA == 1) THEN
+          IFRST = JGL-1
+          IPP1(JA) = IPP1(JA) + KLOENG(JGL)
+          IF(ILAST1(JA)  ==  0) ILAST1(JA) = JGL
+        ELSE
+          EXIT LATS
+        ENDIF
+      ENDDO LATS
+      IMAXI = MAX (IMAXI,IPP1(JA))
+    ENDDO
+    IF(IMAXI >= IMAXIOL) EXIT
+    KLAST(:) = ILAST1(:)
+    IPP(:) = IPP1(:)
+    IMAXIOL = IMAXI
+  ENDDO
+
+!       make the distribution more uniform
+!       ----------------------------------
+
+  IFIRST(1) = 0
+  IF (KLAST(1) > 0) IFIRST(1) = 1
+  DO JA=2,KPROCA
+    IF (IPP(JA) > 0) THEN
+      IFIRST(JA) = KLAST(JA-1)+1
+    ELSE
+      IFIRST(JA) = 0
+    ENDIF
+  ENDDO
+
+  LLDONE = .FALSE.
+  DO WHILE( .NOT.LLDONE )
+    LLDONE = .TRUE.
+
+    DO JA=1,KPROCA-1
+      IF (IPP(JA) > IPP(JA+1)) THEN
+        IF (IPP(JA)-IPP(JA+1)  >  IPP(JA+1) + 2 *&
+         &KLOENG(KLAST(JA)) -IPP(JA) ) THEN
+          IPP(JA) = IPP(JA) - KLOENG(KLAST(JA))
+          IPP(JA+1) = IPP(JA+1) + KLOENG(KLAST(JA))
+          IF (KLAST(JA+1)  ==  0) KLAST(JA+1) = KLAST(JA)
+          IFIRST(JA+1) = KLAST(JA)
+          KLAST(JA) = KLAST(JA) - 1
+          IF (KLAST(JA) == 0) IFIRST(JA) = 0
+          LLDONE = .FALSE.
+        ENDIF
+      ELSE
+        IF( IFIRST(JA+1) > 0 )THEN
+          IF (IPP(JA+1)-IPP(JA)  >=  IPP(JA) + 2 *&
+           &KLOENG(IFIRST(JA+1)) -IPP(JA+1) ) THEN
+            IPP(JA) = IPP(JA) + KLOENG(IFIRST(JA+1))
+            IPP(JA+1) = IPP(JA+1) - KLOENG(IFIRST(JA+1))
+            KLAST(JA) = IFIRST(JA+1)
+            IF (IFIRST(JA) == 0) IFIRST(JA) = KLAST(JA)
+            IF (KLAST(JA+1)  ==  KLAST(JA)) THEN
+              KLAST(JA+1) = 0
+              IFIRST(JA+1) = 0
+            ELSE
+              IFIRST(JA+1) = IFIRST(JA+1) + 1
+            ENDIF
+           LLDONE = .FALSE.
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+  KLAST(KPROCA)=KDGL
 ENDIF
 
 RETURN

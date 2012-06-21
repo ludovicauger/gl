@@ -63,7 +63,8 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOMPHY   , ONLY : LNEIGE
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOMCT0B  , ONLY : LECMWF
 
 

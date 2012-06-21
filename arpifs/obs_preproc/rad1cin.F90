@@ -1,0 +1,542 @@
+SUBROUTINE RAD1CIN(KTSP ,&
+                  &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+                  &LDMESAGE,LDTAKEN)
+
+!**** SUBROUTINE RAD1CIN - PROCESS INPUT LEVEL-1C RADIANCES
+
+!        D. VASILJEVIC     ECMWF     13/12/00 (original 04/07/94)
+
+!     PURPOSE
+!     -------
+
+!        PROCESS INPUT LEVEL-1C RADIANCES
+
+!**   INTERFACE
+!     ---------
+
+!        CALL RAD1CIN(KTSP ,
+!                     KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,
+!                     LDMESAGE,LDTAKEN)
+!     WHERE:
+!            KTSP    = REPORT POINTER
+!            KOBTYP  = ODB OBS. TYPE
+!            KCDTYP  = ODB CODE TYPE
+!            KOBSQNO = ODB OBS. TYPE SQ. NO.
+!            KCDSQNO = ODB CODE TYPE SQ. NO.
+!            LDMESAGE= OUTPUT MESSAGE SWITCH  
+!            LDTAKEN = REPORT TAKEN ("ODB" REPORT CREATED) SWITCH  
+
+!        RAD1CIN IS CALLED BY SUBROUTINE ????????
+
+!     METHOD
+!     ------
+
+
+!     EXTERNALS
+!     ---------
+
+!        PRLMCHK  - PRELIMINARY CHECKS
+!        GETSETE  - GET/SET BODY ENTRY
+!        ERRSTAT  - OBS. ERROR
+!        RAD1CBE  - UPDATE TOVS/SATEM BODY ENTRY
+!        PPVAFL   - PRESSURE/VARIABLE FLAG RESET
+!        OBINSTP  - INTSTRUMENT TYPE
+!        OBSCHAR  - OBS. CHARACTERISTICS
+
+
+!     MODIFICATIONS
+!     -------------
+
+
+!-----------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE PARCMA   , ONLY : JPMXVAR
+USE YOMDB
+USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
+USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES ,RADIANS  ,&
+            &         RNLATLIM ,RSLATLIM ,RELONLIM ,RWLONLIM ,&
+            &         RMINPHOU ,RREDPERR ,EPSMAC   ,&
+            &         RRD      ,&
+            &         RMDB     ,RUPMLIM  ,RDWMLIM  ,EPSBUFR
+USE YOMCST   , ONLY : RTT      ,RG
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNMCOD , ONLY : NTOVCVC
+USE YOMMKODB , ONLY : LERRPERS ,NMKCMVSE ,NTBMAR   ,NTFMAR   ,LTOTREM
+USE YOMLIM   , ONLY : RLAT20   ,RP700    ,RP250
+USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
+            &         R3LES    ,R4IES    ,R4LES
+USE YOMLUN   , ONLY : NULOUT
+
+
+!-----------------------------------------------------------------------
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KCDSQNO
+INTEGER_M :: KCDTYP
+INTEGER_M :: KOBSQNO
+INTEGER_M :: KOBTYP
+INTEGER_M :: KTSP 
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDMESAGE
+LOGICAL LDTAKEN
+
+!-----------------------------------------------------------------------
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOBDATE, &
+             &IOBTIME, &
+             &IVNM, &
+             &ISTID, INSTYP, ISCHAN, IsINS, ISDPT, IOBCHAR, IREPST
+INTEGER_M :: IRETYP, ISATID, ISCANLNO, IFOV, I1DVITC, I1DVFAI, I1DVITN, &
+             &I1DVERR, I1DVCHA0, I1DVCHA1, IVERTSG3, IVERTSG4, &
+             &ILANSEAQ, IPRESATF, ICHAOUT, ICHAIN
+
+INTEGER_M :: ITEMP, JT, &
+             &ITTSTAT, ITTEVEN1, ITTEVEN2, ITTRDBFL, ITTANFLG, &
+             &ITTPFLG, ITTFLG, ITTVERCO
+INTEGER_M :: IAUX, JALL, &
+             &IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
+             &IAUPFLG, IAUFLG  , IAUVERCO
+
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFAIL, LLREMOVE
+
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLSTID
+
+!     LOCAL REAL SCALARS
+REAL_B :: PDD, PFF, PCONF, PTARG, &
+          &ZLAT, ZLON, &
+          &ZTIMDIF, &
+          &ZWEIGHT, ZSTATHAI, ZSATZENA, ZBEARING, ZSOLZENA, ZSOLAZIM, &
+          &ZCLOTPR1, ZCLOTPR2, ZCLOTPR3, ZCLOEMS1, ZCLOEMS2, ZCLOEMS3, &
+          &ZHOLANDS, ZSKINTEM, ZPRESSURE, ZPRED01, ZPRED02, ZPRED03, &
+          &ZPRED04, ZPRED05, ZPRED06, ZPRED07, ZPRED08, ZPRED09, ZPRED10, &
+          &ZPRED11, ZPRED12, ZPRED13, ZPRED14, ZPRED15, ZPRED16
+
+REAL_B :: ZTTPRES, ZTTPRL, ZT, &
+          &ZTTOERR, ZTTPERR, ZTTFERR, ZTTRERR, &
+          &ZTTFGER, ZTTFGCC1, ZTTFGCC2, &
+          &ZTTFGDEP, ZTTANDEP
+REAL_B :: ZAU, ZAUPRES, ZAUPRL, &
+          &ZAUPERR, ZAUOERR, ZAUFERR, ZAURERR, &
+          &ZAUFGER, ZAUFGCC1, ZAUFGCC2, &
+          &ZAUFGDEP, ZAUANDEP
+
+!-----------------------------------------------------------------------
+
+#include "fcobs.h"
+#include "stmfun.h"
+#include "openmp_obs.h"
+!*
+
+!        1.             PRESET
+!                       ------
+
+
+!*          1.1         GET OBS. PARAMETERS FROM "HEADER"
+
+
+!*          1.1.0       BASIC ONES
+
+ZLAT   = ROBHDR(KTSP ,MDBLAT) * RDEGREES
+ZLON   = ROBHDR(KTSP ,MDBLON) * RDEGREES
+IOBDATE= MOBHDR(KTSP ,MDBDAT)
+IOBTIME= MOBHDR(KTSP ,MDBETM)
+IOBCHAR= MOBHDR(KTSP ,MDBOCH)
+CLSTID = TRANSFER(ROBHDR(KTSP ,MDBSID), CLSTID)
+ISTID  = 0
+READ(CLSTID(1:8),'(A8)') ISTID
+IREPST = MOBHDR(KTSP,MDBRST)
+
+
+!*          1.1.1       SATEM INSTRUMENT
+
+ISINS = NMDI
+
+
+!*          1.1.2       DATA PROCESSING TEHNIQUE
+
+ISDPT  = NMDI
+
+!*
+!-----------------------------------------------------------------------
+
+!        2.             GENERAL OBSERVATION INFO.
+!                       -------------------------
+
+
+!*          2.1         DEFINE INSTRUMENT TYPE
+
+INSTYP  = 0
+ISCHAN  = NMDI
+ISINS   = NMDI
+ISDPT   = NMDI
+CALL OBINSTP(ZLAT,ZLON,ISTID,&
+            &KOBTYP,KCDTYP,KOBSQNO,KCDSQNO,&
+            &ISCHAN,ISINS,ISDPT,&
+            &INSTYP)
+
+!*          2.2         SET INSTRUMENT TYPE INTO OBSERVATION
+!                       CHARACTERISTICS
+
+CALL OBSCHAR('INST TYP',KOBTYP,KCDTYP,ZLAT,ZLON,IOBCHAR,INSTYP)
+
+MOBHDR(KTSP ,MDBOCH) = IOBCHAR
+!*
+!-----------------------------------------------------------------------
+
+!        3.             PRELIMINARY CHECKS
+!                       ------------------
+
+
+!*          3.1         REPORT PARAMETERS
+
+LLFAIL   = .FALSE.
+LLREMOVE = .FALSE.
+CALL PRLMCHK(KOBTYP,KCDTYP,ZLAT,ZLON,IOBDATE,IOBTIME,IREPST,ZTIMDIF,&
+            &LDMESAGE,LLFAIL,LLREMOVE)
+
+!*          3.1.0       UPDATE REPORT STATUS
+
+MOBHDR(KTSP ,MDBRST) = IREPST
+
+!*          3.1.1       FAILED REPORT
+
+IF(LLFAIL  ) THEN
+  IF(LTOTREM) GO TO 6
+ENDIF
+
+!*          3.1.2       REMOVED REPORT
+
+IF(LLREMOVE) THEN
+  IF(LTOTREM) GO TO 6
+ENDIF
+
+!*          3.2         REPORT EXTRA INFO
+
+!*          3.2.1       SATHDR
+
+!*          3.2.1.1     SAT ID
+
+ISATID   = SATHDR(KTSP ,MDB_SATID_AT_SAT)
+
+!*          3.2.1.2     SCAN LINE NO.
+
+ISCANLNO = SATHDR(KTSP ,MDBSCLA)
+
+!*          3.2.1.3     FIELD OF VIEW NO.
+
+IFOV     = SATHDR(KTSP ,MDBFOVA)
+
+!*          3.2.1.4     1DVAR ITERATION CONVERGENCE
+
+I1DVITC  = SATHDR(KTSP ,MDB11DINA)
+
+!*          3.2.1.5     1DVAR FAILURE
+
+I1DVFAI  = SATHDR(KTSP ,MDB11DFIA)
+
+!*          3.2.1.6     1DVAR ITERATION NO.
+
+I1DVITN  = SATHDR(KTSP ,MDB1DITA )
+
+!*          3.2.1.7     1DVAR ERROR(S)
+
+I1DVERR  = SATHDR(KTSP ,MDB1DERA )
+
+!*          3.2.1.8     1DVAR CHANNEL
+
+I1DVCHA0 = SATHDR(KTSP ,MDB1DCUA )
+I1DVCHA1 = SATHDR(KTSP ,MDB1DCU1A)
+
+!*          3.2.1.9     PRESAT FLAGS
+
+IPRESATF = SATHDR(KTSP ,MDB1DPFA )
+
+!*          3.2.1.10    VERTICAL SIGNIFICANCE
+
+IVERTSG3 = SATHDR(KTSP ,MDBVS3A              )
+IVERTSG4 = SATHDR(KTSP ,MDBVS4A              )
+
+!*          3.2.1.11    LAND/SEA QUALIFIER
+
+ILANSEAQ = SATHDR(KTSP ,MDBLSQA              )
+
+!*          3.2.1.12    STATION HEIGHT
+
+ZSTATHAI = SATHDR(KTSP ,MDBSTHA  )
+
+!*          3.2.1.13    SATELLITE ZENITH ANGLE
+
+ZSATZENA = SATHDR(KTSP ,MDBSAZA  )
+
+!*          3.2.1.14    BEARING OR AZIMUTH
+
+ZBEARING = SATHDR(KTSP ,MDBSABA  )
+
+!*          3.2.1.15    SOLAR ZENITH ANGLE
+
+ZSOLZENA = SATHDR(KTSP ,MDBSOZA  )
+
+!*          3.2.1.16    SOLAR AZIMUTH
+
+ZSOLAZIM = SATHDR(KTSP ,MDBSOBA  )
+
+!*          3.2.1.17    CLOUD TOP PRESS. FROM HIRS RADIANCES
+
+ZCLOTPR1 = SATHDR(KTSP ,MDB_CLDPTOP1_AT_ATOVS)
+ZCLOTPR2 = SATHDR(KTSP ,MDB_CLDPTOP2_AT_ATOVS)
+ZCLOTPR3 = SATHDR(KTSP ,MDB_CLDPTOP3_AT_ATOVS)
+
+!*          3.2.1.18    CLOUD EMISSIVITY FROM HIRS RADIANCES
+
+ZCLOEMS1 = SATHDR(KTSP ,MDB_CLDNE1_AT_ATOVS  )
+ZCLOEMS2 = SATHDR(KTSP ,MDB_CLDNE2_AT_ATOVS  )
+ZCLOEMS3 = SATHDR(KTSP ,MDB_CLDNE3_AT_ATOVS  )
+
+!*          3.2.1.19    HEIGHT OF LAND SURFACE
+
+ZHOLANDS = SATHDR(KTSP ,MDBHLSA              )
+
+!*          3.2.1.20    SKIN TEMPERATURE
+
+ZSKINTEM = SATHDR(KTSP ,MDBSKTA              )
+
+!*          3.2.1.21    PRESSURE
+
+ZPRESSURE= SATHDR(KTSP ,MDBPP2A              )
+
+!*          3.2.2       SATPRED
+
+ZPRED01  = SATPRED(KTSP,MDB1BCP1A )
+ZPRED02  = SATPRED(KTSP,MDB1BCP2A )
+ZPRED03  = SATPRED(KTSP,MDB1BCP3A )
+ZPRED04  = SATPRED(KTSP,MDB1BCP4A )
+ZPRED05  = SATPRED(KTSP,MDB1BCP5A )
+ZPRED06  = SATPRED(KTSP,MDB1BCP6A )
+ZPRED07  = SATPRED(KTSP,MDB1BCP7A )
+ZPRED08  = SATPRED(KTSP,MDB1BCP8A )
+ZPRED09  = SATPRED(KTSP,MDB1BCP9A )
+ZPRED10  = SATPRED(KTSP,MDB1BCP10A)
+ZPRED11  = SATPRED(KTSP,MDB1BCP11A)
+ZPRED12  = SATPRED(KTSP,MDB1BCP12A)
+ZPRED13  = SATPRED(KTSP,MDB1BCP13A)
+ZPRED14  = SATPRED(KTSP,MDB1BCP14A)
+ZPRED15  = SATPRED(KTSP,MDB1BCP15A)
+ZPRED16  = SATPRED(KTSP,MDB1BCP16A)
+
+!*          3.3         BODY PARAMETERS
+
+
+!*          3.3.1       WE ACCEPT: RADIANCE
+
+ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
+  IF(MOBODY(JALL  ,MDBVNM) == NVNUMB( 50))        GO TO 332
+
+!*          3.3.1.0     UNEXPECTED VARIBALE
+
+  IAUX = JALL
+  IVNM = MOBODY(IAUX  ,MDBVNM)
+  WRITE(NULOUT,'('' RAD1CIN; UNEXPECTED VARIBALE: '',I10)') IVNM
+  LDMESAGE = .TRUE.
+
+!*          3.3.1.0     SET/GET
+
+  CALL GETSETE(IAUX ,&
+              &ZAUPRES,ZAUPRL,ZAU ,&
+              &ZAUFGER,ZAUFGCC1,ZAUFGCC2,&
+              &ZAUPERR,ZAUOERR,ZAUFERR,ZAURERR,&
+              &ZAUFGDEP,ZAUANDEP,&
+              &IAUSTAT,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG,&
+              &IAUFLG,IAUPFLG)
+
+  ZAUPRES = ROBODY(IAUX,MDBPPP)
+  IAUVERCO= MOBODY(IAUX,MDBVCO)
+
+!*          3.3.1.2     VARIBLE
+
+  ZAU     = ROBODY(IAUX,MDBVAR)
+
+!*          3.3.1.3     ERROR STATISTICS
+
+!*          3.3.1.4     STATUS, EVENTS, FLAGS
+
+  IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
+
+!*          3.3.1.5     DEPARTURES
+
+!*          3.3.1.6     UPDATE BODY ENTRY
+
+  CALL RAD1CBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+              &IAUX    ,&
+              &IVNM    ,IAUVERCO,ZAUPRES ,ZAUPRL  ,ZAU     ,&
+              &ZAUOERR ,ZAUPERR ,ZAUFERR ,ZAURERR ,&
+              &ZAUFGER ,ZAUFGCC1,ZAUFGCC2,&
+              &ZAUFGDEP,ZAUANDEP,&
+              &IAUSTAT ,IAUEVEN1,IAUEVEN2,IAURDBFL,IAUANFLG  )
+
+!*          3.3.2       CHECK IF BUFR MISSING IND. FOR:
+!                       1. VERTICAL COORDINATE
+!                       2. VARIABLE
+!                       3. ?
+
+  332 CONTINUE
+
+!*          3.3.1.1     VERTICAL COORDINATE
+
+  3311 CONTINUE
+  IF(ROBODY(JALL  ,MDBPPP) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBPPP) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBPPP) <= RUPMLIM     )) GO TO 33111
+    ROBODY(JALL ,MDBPPP ) = RMDI
+  ENDIF
+  33111 CONTINUE
+  IF(ROBODY(JALL  ,MDBPRL) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBPRL) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBPRL) <= RUPMLIM     )) GO TO 3312
+    ROBODY(JALL ,MDBPRL ) = RMDI
+  ENDIF
+
+!*          3.3.1.2     VARIABLE
+
+  3312 CONTINUE
+  IF(ROBODY(JALL  ,MDBVAR) /= RMDI ) THEN
+    IF(.NOT.(ROBODY(JALL ,MDBVAR) >= RDWMLIM.AND.&
+            &ROBODY(JALL ,MDBVAR) <= RUPMLIM     )) GO TO 3313
+    ROBODY(JALL ,MDBVAR ) = RMDI
+  ENDIF
+
+!*          3.3.1.3     ERROR STATISTICS
+
+  3313 CONTINUE
+  ROBODY(JALL  ,MDBOER) = RMDI
+  ROBODY(JALL  ,MDBRER) = RMDI
+  ROBODY(JALL  ,MDBPER) = RMDI
+  ROBODY(JALL  ,MDBFGE) = RMDI
+  ROBODY(JALL  ,MDBFOE) = RMDI
+
+!*          3.3.3       CLOSE ALL DATA LOOP
+
+ENDDO ALL_DATA_LOOP
+
+!*
+!-----------------------------------------------------------------------
+
+!        4.             OBSERVATION BODY (OUTPUT TO ODB)
+!                       --------------------------------
+
+ZWEIGHT = _ONE_
+
+
+!*          4.1         LOOK FOR DATA
+
+
+!*          4.2         RADIANCES
+
+ICHAOUT = 0
+T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
+  IF(MOBODY(JT   ,MDBVNM) == NVNUMB( 50)) THEN
+    ITEMP   = JT
+    IVNM    = NVNUMB( 50)
+    ICHAOUT = ICHAOUT + 1
+
+!*          4.2.0       SET/GET
+
+    CALL GETSETE(ITEMP,&
+                &ZTTPRES,ZTTPRL,ZT  ,&
+                &ZTTFGER,ZTTFGCC1,ZTTFGCC2,&
+                &ZTTPERR,ZTTOERR,ZTTFERR,ZTTRERR,&
+                &ZTTFGDEP,ZTTANDEP,&
+                &ITTSTAT,ITTEVEN1,ITTEVEN2,ITTRDBFL,ITTANFLG,&
+                &ITTFLG,ITTPFLG)
+
+    ZTTPRES= ROBODY(ITEMP,MDBPPP)
+    ICHAIN = NMDI
+    IF(ZTTPRES /=RMDI)   THEN
+      ICHAIN = ZTTPRES
+    ELSE
+      WRITE(NULOUT,'('' EXPECTED CHANNEL: '')')
+      CALL ABOR1('RAD1CIN: EXPECTED CHANNEL')
+    ENDIF
+    IF(ICHAIN /= ICHAOUT) THEN
+      ZTTPRES = ICHAOUT
+    ENDIF
+    ZTTPRL = ROBODY(ITEMP,MDBPRL)
+
+!*          4.2.2       VARIABLE
+
+    IF(ROBODY(ITEMP,MDBVAR) /= RMDI ) THEN
+      ZT      = ROBODY(ITEMP,MDBVAR  )
+    ELSE
+      ITTSTAT = ICHSTAT_REJECT( ITTSTAT )
+    ENDIF
+
+!*          4.2.3       ERROR STATISTICS
+
+    ZTTRERR   = ROBODY(ITEMP,MDBRER)
+
+!*          4.2.4       STATUS, EVENTS, FLAGS
+
+
+    IF(NMKCMVSE( 50,KCDSQNO,KOBSQNO) == 0)  THEN
+      ITTSTAT = ICHSTAT_REJECT( ITTSTAT )
+    ENDIF
+    CALL PPVAFL(ITTPFLG,ITTFLG,ITTRDBFL)
+
+!*          4.2.5       DEPARTURES
+
+
+!*          4.2.6       UPDATE BODY ENTRY
+
+    CALL RAD1CBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
+                &ITEMP   ,&
+                &IVNM    ,NTOVCVC ,ZTTPRES ,ZTTPRL  ,ZT      ,&
+                &ZTTOERR ,ZTTPERR ,ZTTFERR ,ZTTRERR ,&
+                &ZTTFGER ,ZTTFGCC1,ZTTFGCC2,&
+                &ZTTFGDEP,ZTTANDEP,&
+                &ITTSTAT ,ITTEVEN1,ITTEVEN2,ITTRDBFL,ITTANFLG  )
+  ENDIF
+ENDDO T_LOOP
+!*
+!-----------------------------------------------------------------------
+
+!        5.             FINISH OFF REPORT (re)CREATION
+!                       ------------------------------
+
+5 CONTINUE
+
+!*          5.1         UPDATE HEADER PARAMETERS (IF ANY)
+
+!*          5.2         ODB REPORT CREATED SWITCH
+
+LDTAKEN = .TRUE.
+!*
+!-----------------------------------------------------------------------
+
+!        6.             IF OUTPUT MESSAGE; PRINT LAT/LON
+!                       --------------------------------
+
+6 CONTINUE
+IF(LDMESAGE)           THEN
+  WRITE(NULOUT,'('' LAT.     :'',F10.2)') ZLAT
+  WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
+  CALL FLUSH(NULOUT)
+ENDIF
+!*
+!-----------------------------------------------------------------------
+
+!        7.             RETURN
+!                       ------
+
+RETURN
+END SUBROUTINE RAD1CIN

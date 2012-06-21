@@ -47,46 +47,44 @@ subroutine bfgs (pin,pout,psy,kpdim,kp,kip)
 !     Modifications.
 !     --------------
 !        Original : 97-11-14
-
+!        02-08-08 Y.Tremolet   Use control_vectors.
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS
 USE YOMVAR, ONLY : LMPCGL
-
 
 IMPLICIT NONE
 
-
-INTEGER_M,                   INTENT(in)  :: kp,kip,kpdim
-TYPE (distributed_vector), INTENT(in)  :: pin
-TYPE (distributed_vector), INTENT(in), DIMENSION(kpdim,2) :: psy
-TYPE (distributed_vector), INTENT(out) :: pout
+INTEGER_M,            INTENT(in)  :: kp,kip,kpdim
+TYPE(control_vector), INTENT(in)  :: pin
+TYPE(control_vector), INTENT(in), DIMENSION(kpdim,2) :: psy
+TYPE(control_vector), INTENT(inout) :: pout
 
 REAL_B    :: zr
 INTEGER_M :: i,j
 REAL_B, DIMENSION(kp) :: zalpha
 
-pout%local(:) = pin%local(:)
+pout = pin
 
 i=kip
 do j=kp,1,-1
   zr = DOT_PRODUCT(psy(i,1),pout)
-  pout%local(:) = pout%local(:) - zr*psy(i,2)%local(:)
+  pout%data = pout%data - zr * psy(i,2)%data
   zalpha(j) = zr
   i=i-1
   if (i == 0) i=kpdim
 enddo
 
 if (lmpcgl) then
-  call precond (pout%global_length,pout,-1)
+  call precond(pout,-1)
 endif
 
 do j=1,kp
   i = 1+mod(i,kpdim)
   zr = zalpha(j)-DOT_PRODUCT(pout,psy(i,2))
-  pout%local(:) = pout%local(:) + zr*psy(i,1)%local(:)
+  pout%data = pout%data + zr * psy(i,1)%data
 enddo
 
 RETURN

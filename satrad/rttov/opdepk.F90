@@ -63,9 +63,7 @@ SUBROUTINE OPDEPK &
 
   USE TAUCFN , ONLY : &
   ! Imported Array Variables with intent (in):
-  cfm ,&        ! Mixed gas coeffs
-  cfw ,&        ! Water vapour coeffs 
-  cfo           ! Ozone coeffs
+  cf
 
   USE EMISMW , ONLY : &
   ! Imported Array Variables with intent (in):
@@ -293,17 +291,17 @@ SUBROUTINE OPDEPK &
      if((linfrd .and. ich < jphir).OR.(advsnd)) then
         ! All ozone channels: use predictors from Matricardi 2000 
         do jl = njplev, 1, -1
-              XXO(JL,J,11)=XXO(JL,J,11)+CFO(JL,ICH,KSAT,11) *ZOPDP(JL,J)
-              XXO(JL,J,10)=XXO(JL,J,10)+CFO(JL,ICH,KSAT,10) *ZOPDP(JL,J)
-              XXO(JL,J,9) =XXO(JL,J,9) +CFO(JL,ICH,KSAT,9)  *ZOPDP(JL,J)
-              XXO(JL,J,8) =XXO(JL,J,8) +CFO(JL,ICH,KSAT,8)  *ZOPDP(JL,J)
-              XXO(JL,J,7) =XXO(JL,J,7) +CFO(JL,ICH,KSAT,7)  *ZOPDP(JL,J)
-              XXO(JL,J,6) =XXO(JL,J,6) +CFO(JL,ICH,KSAT,6)  *ZOPDP(JL,J)
-              XXO(JL,J,5) =XXO(JL,J,5) +CFO(JL,ICH,KSAT,5)  *ZOPDP(JL,J)
-              XXO(JL,J,4) =XXO(JL,J,4) +CFO(JL,ICH,KSAT,4)  *ZOPDP(JL,J)
-              XXO(JL,J,3) =XXO(JL,J,3) +CFO(JL,ICH,KSAT,3)  *ZOPDP(JL,J)
-              XXO(JL,J,2) =XXO(JL,J,2) +CFO(JL,ICH,KSAT,2)  *ZOPDP(JL,J)
-              XXO(JL,J,1) =XXO(JL,J,1) +CFO(JL,ICH,KSAT,1)  *ZOPDP(JL,J)
+              XXO(JL,J,11)=XXO(JL,J,11)+CF(KSAT)%O(JL,ICH,11) *ZOPDP(JL,J)
+              XXO(JL,J,10)=XXO(JL,J,10)+CF(KSAT)%O(JL,ICH,10) *ZOPDP(JL,J)
+              XXO(JL,J,9) =XXO(JL,J,9) +CF(KSAT)%O(JL,ICH,9)  *ZOPDP(JL,J)
+              XXO(JL,J,8) =XXO(JL,J,8) +CF(KSAT)%O(JL,ICH,8)  *ZOPDP(JL,J)
+              XXO(JL,J,7) =XXO(JL,J,7) +CF(KSAT)%O(JL,ICH,7)  *ZOPDP(JL,J)
+              XXO(JL,J,6) =XXO(JL,J,6) +CF(KSAT)%O(JL,ICH,6)  *ZOPDP(JL,J)
+              XXO(JL,J,5) =XXO(JL,J,5) +CF(KSAT)%O(JL,ICH,5)  *ZOPDP(JL,J)
+              XXO(JL,J,4) =XXO(JL,J,4) +CF(KSAT)%O(JL,ICH,4)  *ZOPDP(JL,J)
+              XXO(JL,J,3) =XXO(JL,J,3) +CF(KSAT)%O(JL,ICH,3)  *ZOPDP(JL,J)
+              XXO(JL,J,2) =XXO(JL,J,2) +CF(KSAT)%O(JL,ICH,2)  *ZOPDP(JL,J)
+              XXO(JL,J,1) =XXO(JL,J,1) +CF(KSAT)%O(JL,ICH,1)  *ZOPDP(JL,J)
         enddo
      ENDIF
      !
@@ -312,60 +310,60 @@ SUBROUTINE OPDEPK &
      if(linfrd) then
         ! HIRS 1-20 & MSU: use predictors from Matricardi 2000 
         do jl = njplev, 1, -1
-           XXW(JL,J,15)=XXW(JL,J,15)+CFW(JL,ICH,KSAT,15) *ZOPDP(JL,J)
-          XXW(JL,J,14)=XXW(JL,J,14)+CFW(JL,ICH,KSAT,14) *ZOPDP(JL,J)
-          XXW(JL,J,13)=XXW(JL,J,13)+CFW(JL,ICH,KSAT,13) *ZOPDP(JL,J)
-          XXW(JL,J,12)=XXW(JL,J,12)+CFW(JL,ICH,KSAT,12) *ZOPDP(JL,J)
-          XXW(JL,J,11)=XXW(JL,J,11)+CFW(JL,ICH,KSAT,11) *ZOPDP(JL,J)
-          XXW(JL,J,10)=XXW(JL,J,10)+CFW(JL,ICH,KSAT,10) *ZOPDP(JL,J)
-          XXW(JL,J,9) =XXW(JL,J,9) +CFW(JL,ICH,KSAT,9)  *ZOPDP(JL,J)
-          XXW(JL,J,8) =XXW(JL,J,8) +CFW(JL,ICH,KSAT,8)  *ZOPDP(JL,J)
-          XXW(JL,J,7) =XXW(JL,J,7) +CFW(JL,ICH,KSAT,7)  *ZOPDP(JL,J)
-          XXw(JL,J,6) =XXW(JL,J,6) +CFW(JL,ICH,KSAT,6)  *ZOPDP(JL,J)
-          XXW(JL,J,5) =XXW(JL,J,5) +CFW(JL,ICH,KSAT,5)  *ZOPDP(JL,J)
-          XXw(JL,J,4) =XXW(JL,J,4) +CFW(JL,ICH,KSAT,4)  *ZOPDP(JL,J)
-          XXW(JL,J,3) =XXW(JL,J,3) +CFW(JL,ICH,KSAT,3)  *ZOPDP(JL,J)
-          XXW(JL,J,2) =XXW(JL,J,2) +CFW(JL,ICH,KSAT,2)  *ZOPDP(JL,J)
-          XXW(JL,J,1) =XXW(JL,J,1) +CFW(JL,ICH,KSAT,1)  *ZOPDP(JL,J)
+           XXW(JL,J,15)=XXW(JL,J,15)+CF(KSAT)%W(JL,ICH,15) *ZOPDP(JL,J)
+          XXW(JL,J,14)=XXW(JL,J,14)+CF(KSAT)%W(JL,ICH,14) *ZOPDP(JL,J)
+          XXW(JL,J,13)=XXW(JL,J,13)+CF(KSAT)%W(JL,ICH,13) *ZOPDP(JL,J)
+          XXW(JL,J,12)=XXW(JL,J,12)+CF(KSAT)%W(JL,ICH,12) *ZOPDP(JL,J)
+          XXW(JL,J,11)=XXW(JL,J,11)+CF(KSAT)%W(JL,ICH,11) *ZOPDP(JL,J)
+          XXW(JL,J,10)=XXW(JL,J,10)+CF(KSAT)%W(JL,ICH,10) *ZOPDP(JL,J)
+          XXW(JL,J,9) =XXW(JL,J,9) +CF(KSAT)%W(JL,ICH,9)  *ZOPDP(JL,J)
+          XXW(JL,J,8) =XXW(JL,J,8) +CF(KSAT)%W(JL,ICH,8)  *ZOPDP(JL,J)
+          XXW(JL,J,7) =XXW(JL,J,7) +CF(KSAT)%W(JL,ICH,7)  *ZOPDP(JL,J)
+          XXw(JL,J,6) =XXW(JL,J,6) +CF(KSAT)%W(JL,ICH,6)  *ZOPDP(JL,J)
+          XXW(JL,J,5) =XXW(JL,J,5) +CF(KSAT)%W(JL,ICH,5)  *ZOPDP(JL,J)
+          XXw(JL,J,4) =XXW(JL,J,4) +CF(KSAT)%W(JL,ICH,4)  *ZOPDP(JL,J)
+          XXW(JL,J,3) =XXW(JL,J,3) +CF(KSAT)%W(JL,ICH,3)  *ZOPDP(JL,J)
+          XXW(JL,J,2) =XXW(JL,J,2) +CF(KSAT)%W(JL,ICH,2)  *ZOPDP(JL,J)
+          XXW(JL,J,1) =XXW(JL,J,1) +CF(KSAT)%W(JL,ICH,1)  *ZOPDP(JL,J)
         enddo
      elseif(.not. l183ghz) then
         ! Use AMSU predictors from Matricardi 2000 
         do jl = njplev,1,-1
-        XXW(JL,J,15)=XXW(JL,J,15)+CFW(JL,ICH,KSAT,15) *ZOPDP(JL,J)
-          XXW(JL,J,14)=XXW(JL,J,14)+CFW(JL,ICH,KSAT,14) *ZOPDP(JL,J)
-          XXW(JL,J,13)=XXW(JL,J,13)+CFW(JL,ICH,KSAT,13) *ZOPDP(JL,J)
-          XXW(JL,J,12)=XXW(JL,J,12)+CFW(JL,ICH,KSAT,12) *ZOPDP(JL,J)
-          XXW(JL,J,11)=XXW(JL,J,11)+CFW(JL,ICH,KSAT,11) *ZOPDP(JL,J)
-          XXW(JL,J,10)=XXW(JL,J,10)+CFW(JL,ICH,KSAT,10) *ZOPDP(JL,J)
-          XXW(JL,J,9) =XXW(JL,J,9) +CFW(JL,ICH,KSAT,9)  *ZOPDP(JL,J)
-          XXW(JL,J,8) =XXW(JL,J,8) +CFW(JL,ICH,KSAT,8)  *ZOPDP(JL,J)
-          XXW(JL,J,7) =XXW(JL,J,7) +CFW(JL,ICH,KSAT,7)  *ZOPDP(JL,J)
-          XXw(JL,J,6) =XXW(JL,J,6) +CFW(JL,ICH,KSAT,6)  *ZOPDP(JL,J)
-          XXW(JL,J,5) =XXW(JL,J,5) +CFW(JL,ICH,KSAT,5)  *ZOPDP(JL,J)
-          XXw(JL,J,4) =XXW(JL,J,4) +CFW(JL,ICH,KSAT,4)  *ZOPDP(JL,J)
-          XXW(JL,J,3) =XXW(JL,J,3) +CFW(JL,ICH,KSAT,3)  *ZOPDP(JL,J)
-          XXW(JL,J,2) =XXW(JL,J,2) +CFW(JL,ICH,KSAT,2)  *ZOPDP(JL,J)
-          XXW(JL,J,1) =XXW(JL,J,1) +CFW(JL,ICH,KSAT,1)  *ZOPDP(JL,J)
+        XXW(JL,J,15)=XXW(JL,J,15)+CF(KSAT)%W(JL,ICH,15) *ZOPDP(JL,J)
+          XXW(JL,J,14)=XXW(JL,J,14)+CF(KSAT)%W(JL,ICH,14) *ZOPDP(JL,J)
+          XXW(JL,J,13)=XXW(JL,J,13)+CF(KSAT)%W(JL,ICH,13) *ZOPDP(JL,J)
+          XXW(JL,J,12)=XXW(JL,J,12)+CF(KSAT)%W(JL,ICH,12) *ZOPDP(JL,J)
+          XXW(JL,J,11)=XXW(JL,J,11)+CF(KSAT)%W(JL,ICH,11) *ZOPDP(JL,J)
+          XXW(JL,J,10)=XXW(JL,J,10)+CF(KSAT)%W(JL,ICH,10) *ZOPDP(JL,J)
+          XXW(JL,J,9) =XXW(JL,J,9) +CF(KSAT)%W(JL,ICH,9)  *ZOPDP(JL,J)
+          XXW(JL,J,8) =XXW(JL,J,8) +CF(KSAT)%W(JL,ICH,8)  *ZOPDP(JL,J)
+          XXW(JL,J,7) =XXW(JL,J,7) +CF(KSAT)%W(JL,ICH,7)  *ZOPDP(JL,J)
+          XXw(JL,J,6) =XXW(JL,J,6) +CF(KSAT)%W(JL,ICH,6)  *ZOPDP(JL,J)
+          XXW(JL,J,5) =XXW(JL,J,5) +CF(KSAT)%W(JL,ICH,5)  *ZOPDP(JL,J)
+          XXw(JL,J,4) =XXW(JL,J,4) +CF(KSAT)%W(JL,ICH,4)  *ZOPDP(JL,J)
+          XXW(JL,J,3) =XXW(JL,J,3) +CF(KSAT)%W(JL,ICH,3)  *ZOPDP(JL,J)
+          XXW(JL,J,2) =XXW(JL,J,2) +CF(KSAT)%W(JL,ICH,2)  *ZOPDP(JL,J)
+          XXW(JL,J,1) =XXW(JL,J,1) +CF(KSAT)%W(JL,ICH,1)  *ZOPDP(JL,J)
 
         ENDDO
      ELSE
         ! use AMSU predictors from Matricardi 2000 
         do jl = jplev,1,-1
-         XXW(JL,J,15)=XXW(JL,J,15)+CFW(JL,ICH,KSAT,15) *ZOPDP(JL,J)
-          XXW(JL,J,14)=XXW(JL,J,14)+CFW(JL,ICH,KSAT,14) *ZOPDP(JL,J)
-          XXW(JL,J,13)=XXW(JL,J,13)+CFW(JL,ICH,KSAT,13) *ZOPDP(JL,J)
-          XXW(JL,J,12)=XXW(JL,J,12)+CFW(JL,ICH,KSAT,12) *ZOPDP(JL,J)
-          XXW(JL,J,11)=XXW(JL,J,11)+CFW(JL,ICH,KSAT,11) *ZOPDP(JL,J)
-          XXW(JL,J,10)=XXW(JL,J,10)+CFW(JL,ICH,KSAT,10) *ZOPDP(JL,J)
-          XXW(JL,J,9) =XXW(JL,J,9) +CFW(JL,ICH,KSAT,9)  *ZOPDP(JL,J)
-          XXW(JL,J,8) =XXW(JL,J,8) +CFW(JL,ICH,KSAT,8)  *ZOPDP(JL,J)
-          XXW(JL,J,7) =XXW(JL,J,7) +CFW(JL,ICH,KSAT,7)  *ZOPDP(JL,J)
-          XXw(JL,J,6) =XXW(JL,J,6) +CFW(JL,ICH,KSAT,6)  *ZOPDP(JL,J)
-          XXW(JL,J,5) =XXW(JL,J,5) +CFW(JL,ICH,KSAT,5)  *ZOPDP(JL,J)
-          XXw(JL,J,4) =XXW(JL,J,4) +CFW(JL,ICH,KSAT,4)  *ZOPDP(JL,J)
-          XXW(JL,J,3) =XXW(JL,J,3) +CFW(JL,ICH,KSAT,3)  *ZOPDP(JL,J)
-          XXW(JL,J,2) =XXW(JL,J,2) +CFW(JL,ICH,KSAT,2)  *ZOPDP(JL,J)
-          XXW(JL,J,1) =XXW(JL,J,1) +CFW(JL,ICH,KSAT,1)  *ZOPDP(JL,J)
+         XXW(JL,J,15)=XXW(JL,J,15)+CF(KSAT)%W(JL,ICH,15) *ZOPDP(JL,J)
+          XXW(JL,J,14)=XXW(JL,J,14)+CF(KSAT)%W(JL,ICH,14) *ZOPDP(JL,J)
+          XXW(JL,J,13)=XXW(JL,J,13)+CF(KSAT)%W(JL,ICH,13) *ZOPDP(JL,J)
+          XXW(JL,J,12)=XXW(JL,J,12)+CF(KSAT)%W(JL,ICH,12) *ZOPDP(JL,J)
+          XXW(JL,J,11)=XXW(JL,J,11)+CF(KSAT)%W(JL,ICH,11) *ZOPDP(JL,J)
+          XXW(JL,J,10)=XXW(JL,J,10)+CF(KSAT)%W(JL,ICH,10) *ZOPDP(JL,J)
+          XXW(JL,J,9) =XXW(JL,J,9) +CF(KSAT)%W(JL,ICH,9)  *ZOPDP(JL,J)
+          XXW(JL,J,8) =XXW(JL,J,8) +CF(KSAT)%W(JL,ICH,8)  *ZOPDP(JL,J)
+          XXW(JL,J,7) =XXW(JL,J,7) +CF(KSAT)%W(JL,ICH,7)  *ZOPDP(JL,J)
+          XXw(JL,J,6) =XXW(JL,J,6) +CF(KSAT)%W(JL,ICH,6)  *ZOPDP(JL,J)
+          XXW(JL,J,5) =XXW(JL,J,5) +CF(KSAT)%W(JL,ICH,5)  *ZOPDP(JL,J)
+          XXw(JL,J,4) =XXW(JL,J,4) +CF(KSAT)%W(JL,ICH,4)  *ZOPDP(JL,J)
+          XXW(JL,J,3) =XXW(JL,J,3) +CF(KSAT)%W(JL,ICH,3)  *ZOPDP(JL,J)
+          XXW(JL,J,2) =XXW(JL,J,2) +CF(KSAT)%W(JL,ICH,2)  *ZOPDP(JL,J)
+          XXW(JL,J,1) =XXW(JL,J,1) +CF(KSAT)%W(JL,ICH,1)  *ZOPDP(JL,J)
 
         enddo
      ENDIF
@@ -374,16 +372,16 @@ SUBROUTINE OPDEPK &
      !
      ! all channels: use predictors from Matricardi 2000 
      do jl = njplev,1,-1
-       XXM(JL,J,10)=XXM(JL,J,10)+CFM(JL,ICH,KSAT,10)*ZOPDP(JL,J)
-          XXM(JL,J,9) =XXM(JL,J,9)+CFM(JL,ICH,KSAT,9)*ZOPDP(JL,J)
-          XXM(JL,J,8) =XXM(JL,J,8)+CFM(JL,ICH,KSAT,8)*ZOPDP(JL,J)
-          XXM(JL,J,7) =XXM(JL,J,7)+CFM(JL,ICH,KSAT,7)*ZOPDP(JL,J)
-          XXM(JL,J,6) =XXM(JL,J,6)+CFM(JL,ICH,KSAT,6)*ZOPDP(JL,J)
-          XXM(JL,J,5) =XXM(JL,J,5)+CFM(JL,ICH,KSAT,5)*ZOPDP(JL,J)
-          XXM(JL,J,4) =XXM(JL,J,4)+CFM(JL,ICH,KSAT,4)*ZOPDP(JL,J)
-          XXM(JL,J,3) =XXM(JL,J,3)+CFM(JL,ICH,KSAT,3)*ZOPDP(JL,J)
-          XXM(JL,J,2) =XXM(JL,J,2)+CFM(JL,ICH,KSAT,2)*ZOPDP(JL,J)
-          XXM(JL,J,1) =XXM(JL,J,1)+CFM(JL,ICH,KSAT,1)*ZOPDP(JL,J)
+       XXM(JL,J,10)=XXM(JL,J,10)+CF(KSAT)%M(JL,ICH,10)*ZOPDP(JL,J)
+          XXM(JL,J,9) =XXM(JL,J,9)+CF(KSAT)%M(JL,ICH,9)*ZOPDP(JL,J)
+          XXM(JL,J,8) =XXM(JL,J,8)+CF(KSAT)%M(JL,ICH,8)*ZOPDP(JL,J)
+          XXM(JL,J,7) =XXM(JL,J,7)+CF(KSAT)%M(JL,ICH,7)*ZOPDP(JL,J)
+          XXM(JL,J,6) =XXM(JL,J,6)+CF(KSAT)%M(JL,ICH,6)*ZOPDP(JL,J)
+          XXM(JL,J,5) =XXM(JL,J,5)+CF(KSAT)%M(JL,ICH,5)*ZOPDP(JL,J)
+          XXM(JL,J,4) =XXM(JL,J,4)+CF(KSAT)%M(JL,ICH,4)*ZOPDP(JL,J)
+          XXM(JL,J,3) =XXM(JL,J,3)+CF(KSAT)%M(JL,ICH,3)*ZOPDP(JL,J)
+          XXM(JL,J,2) =XXM(JL,J,2)+CF(KSAT)%M(JL,ICH,2)*ZOPDP(JL,J)
+          XXM(JL,J,1) =XXM(JL,J,1)+CF(KSAT)%M(JL,ICH,1)*ZOPDP(JL,J)
      enddo
   ENDDO
   RETURN

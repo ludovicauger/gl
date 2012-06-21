@@ -1,6 +1,6 @@
 #include "odb.h"
 
-static int fprtio = -1;
+XPRIVATE int fprtio = -1;
 
 PUBLIC FILE *
 ODB_getprt_FP()

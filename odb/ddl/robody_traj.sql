@@ -2,24 +2,31 @@
 //
 //-- ODB/SQL file 'robody_traj.sql'
 //
-//   Last updated:  21-May-2001
+//   Last updated:  07-Nov-2002
 //
 
+READONLY;
+
+SET $tslot = -1;
 SET $kset = 0;
 
 CREATE VIEW robody_traj AS    
   SELECT entryno, varno,               // r/o
-         anflag,                       // possibly updated
-         event1@body, status@body,     // possibly updated
-         an_depar, fg_depar,           // possibly updated
-         hires[1:$NMXUPD], lores[1:$NMXUPD],           // possibly updated
-         initial[1:$NMXUPD], final[1:$NMXUPD],         // possibly updated
-         fg_check[1:2],                // possibly updated
-         final_obs_error, fg_error,    // r/o
+         anflag UPDATED,                           // possibly updated
+         event1@body UPDATED, status@body UPDATED, // possibly updated
+         an_depar UPDATED, fg_depar UPDATED,       // possibly updated
+         hires@update[1:$NMXUPD] UPDATED,          // possibly updated
+         lores@update[1:$NMXUPD] UPDATED,          // possibly updated
+         initial@update[1:$NMXUPD] UPDATED,        // possibly updated
+         final@update[1:$NMXUPD] UPDATED,          // possibly updated
+         fg_check[1:2] UPDATED,                    // possibly updated
+         final_obs_error UPDATED,                  // possibly updated
+         fg_error,    // r/o
          pers_error,                   // r/o
          obsvalue,                     // r/o
          press, press_rl,              // r/o
          biascorr,                     // r/o
-  FROM   index, hdr, body, update, errstat
-  WHERE	 kset = $kset
+  FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
+  WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  kset = $kset
 ;

@@ -5,7 +5,8 @@ SUBROUTINE SCAN2H(CDCONF)
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NSMAX    ,NGPBLKS  ,LGPUA    ,&
-                     &NFPAUXB  ,NFLEVL
+                     &NFLEVL
+USE YOMFPDIM , ONLY : NFPAUXB  ,NFPGT0B  ,NFPFBUF
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NPROC    ,&
                      &LSLAG    ,LFPOS    ,LOBSC1   ,LALLOPR
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
@@ -19,7 +20,6 @@ USE YOMDYN   , ONLY : TSTEP    ,LFREIN   ,LCHDIF   ,RFREIN   ,FLCCRI   ,&
 USE YOMVX    , ONLY : NVXTSK   ,VMAX     ,VCFL
 USE YOMCST   , ONLY : R1SA
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFP4   , ONLY : NAUXFPB  ,NGT0FPB  ,NPHYFPB  ,NCFUFPB  ,NXFUFPB
 USE YOMFPSC2 , ONLY : NFPTBSRL
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMAUXB  , ONLY : GAUXBUF
@@ -85,6 +85,7 @@ USE MPL_MODULE
 !      R. El Khatib : 00-07-28 fullpos buffer 2 only in  new conf. 'G'  ;
 !                    reorganize fullpos conf(5:5)
 !        Modified 00-08-03 by M.Hamrud : remove shared memory option
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -123,10 +124,10 @@ LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')&
 IDIM2FP1=0
 IF (LLHFP) THEN
   IF (CDCONF(5:5) == 'A'.OR.CDCONF(5:5) == 'I') THEN
-    IDIM2FP1=NGT0FPB+NAUXFPB
+    IDIM2FP1=NFPGT0B+NFPAUXB
   ELSEIF (CDCONF(5:5) == 'P'.OR.CDCONF(5:5) == 'C'.OR.&
    &CDCONF(5:5) == 'X') THEN
-    IDIM2FP1=NPHYFPB+NCFUFPB+NXFUFPB
+    IDIM2FP1=NFPFBUF
   ELSEIF (CDCONF(5:5) == 'G') THEN
     IDIM2FP1=NFPVT0
   ENDIF

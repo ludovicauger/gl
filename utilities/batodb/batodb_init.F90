@@ -5,6 +5,7 @@
 !   batodb_initarp : initialisation des variables arpege
 !   batodb_initdim : calcul des dimensions de tableaux
 !   batodb_initslot : initialisation des valeurs de slot
+!   batodb_initsst : initialisation des valeurs pour sst
 !=============================================================
 
 SUBROUTINE batodb_initloc
@@ -35,9 +36,7 @@ USE YOMVNMB, ONLY : NVNUMB
 
 implicit none
   REAL_B val
-  INTEGER_M ij,jb,jh
   REAL_B v99
-  REAL_B FSIGDZ  ! fonction
 
 #include "batodb_namelist.h"
 
@@ -49,15 +48,6 @@ implicit none
    NULOBI   = 11
    NULFLN   = 13
    NULNAM   = 14
-
-!--------NAMELIST ----------------------------------
-! initialisation namelist
-   LLPRINT=.false.
-
-! lecture des namelist
-   open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
-   read (NULNAM,NADIRS,ERR=902,END=903)
-901 close (NULNAM)
 
 !--------PASSIF/ACTIF-------------------------------
    IPACTIF(:) = 0 
@@ -234,6 +224,17 @@ implicit none
 !-------------------------------------------------------------------
   INBOTP(:) = 0    ! nb d'obs par type d'obs
 
+!--------NAMELIST ----------------------------------
+! initialisation namelist
+   LLPRINT=.false.
+
+! lecture des namelist
+   open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
+   read (NULNAM,NADIRS,ERR=902,END=903)
+901 close (NULNAM)
+
+  write(6,*) 'llprint ',LLPRINT,ECTERO(1,1,1,1)
+
 RETURN
 
 !---------- Gestion des erreurs ------------------
@@ -248,63 +249,46 @@ END SUBROUTINE batodb_initloc
 
 !===============================================================================
 
-SUBROUTINE batodb_initdim(KNLVT)
+SUBROUTINE batodb_initdim(ioadro)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
-!  arguments
-!   KNLVT : nb de wagons
 !-------------------------------------------------------------
 ! Modifications  ODB
 !-------------------------------------------------------------
 
 #include "tsmbkind.h"
-USE BATODB_MODULE, ONLY : INBOBS, IOBIN, IADRO, NCIOCH, &
- & NCINLV, NCILBO, NCIOTP, NCIVNM, NCILET, ZDATALOC
+USE BATODB_MODULE
 USE YOMCOCTP, ONLY : NGTHR1, NGTHR2, NGTHRB, NSRSCD, NATSCD, &
- & NTEMP, NSHTCD, NROCSH
+ & NTEMP, NSHTCD, NROCSH, NSTB87
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
 
-  INTEGER_M, INTENT(OUT) :: KNLVT
-  INTEGER_M :: jobs, jw, inlv, icodmes, inws, iovnm, iadw, iotp, isst
+  INTEGER_M, intent(in) :: ioadro(INBOBS)
+  INTEGER_M :: jobs, jw, inlv, icodmes, inws, iovnm, iadw
 
-  KNLVT = 0
+  ZDATALOC(:,:)=0
 
   do jobs=1,INBOBS
-    inlv = IOBIN(IADRO(jobs)+NCINLV)
-    icodmes = mod( IOBIN(IADRO(jobs)+NCIOCH) , 1000 )
+    inlv = int(ZOBIN(ioadro(jobs)+NCINLV))
+    icodmes = mod( int(ZOBIN(ioadro(jobs)+NCIOCH)) , 1000 )
     inws = 0
 
-    if ( icodmes /= NGTHR1 .AND. icodmes /= NGTHR2 .AND. &
-     &  icodmes /= NGTHRB ) THEN
-      do jw=1,inlv
-        iadw  = IADRO(jobs) + NCILET + (jw-1)*NCILBO
-        iovnm = IOBIN(iadw+NCIVNM)
-        if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
-     &       iovnm == NVNUMB(56) .or. iovnm == NVNUMB(62)    ) &
-     &    inws = inws + 1
-      enddo
-    else
-      inlv = inlv - 3
-    endif
-
-! verif pour sst
-    isst=0
-    iotp = IOBIN(IADRO(jobs)+NCIOTP)
-    if ((icodmes == NSRSCD).or.(icodmes == NATSCD).or. &
-     ((iotp == NTEMP).and.(icodmes /= NSHTCD).and.(icodmes /= NROCSH))) then
-      do jw=1,inlv
-        iadw  = IADRO(jobs) + NCILET + (jw-1)*NCILBO
-        if (IOBIN(iadw+NCIVNM) == NVNUMB(12)) isst=1
-      enddo
-    endif
-
+    do jw=1,inlv
+      iadw  = ioadro(jobs) + NCILET + (jw-1)*NCILBO
+      iovnm = int(ZOBIN(iadw+NCIVNM))
+      if ( icodmes /= NGTHR1 .AND. icodmes /= NGTHR2 .AND. &
+       &  icodmes /= NGTHRB ) THEN
+	if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
+         &       iovnm == NVNUMB(56) .or. iovnm == NVNUMB(62)    ) &
+	 &    inws = inws + 1
+      endif
+      if ( iovnm == 200) then
+	inlv = inlv - 1
+      endif
+    enddo
     ZDATALOC(jobs,1) = inlv + inws
-    ZDATALOC(jobs,6) = isst
-
-    KNLVT = KNLVT + inlv + inws
   enddo
 
 RETURN
@@ -312,7 +296,7 @@ END SUBROUTINE batodb_initdim
 
 !=============================================================
 
-SUBROUTINE batodb_initslot(koadro,ktslot)
+SUBROUTINE batodb_initslot(koadro,kt_date_slot,ktslot)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -325,15 +309,15 @@ SUBROUTINE batodb_initslot(koadro,ktslot)
 !-------------------------------------------------------------
 
 #include "tsmbkind.h"
-USE BATODB_MODULE, ONLY : INBOBS, INBSLOT, NDATE, NRESO, IOBIN, &
+USE BATODB_MODULE, ONLY : INBOBS, INBSLOT, NDATE, NRESO, ZOBIN, &
  &     NCIDAT, NCIETM, NULOUT
 USE yomglp, only : NANDAT, NANTIM
 implicit none
 
   INTEGER, INTENT(IN) :: koadro(INBOBS)
-  INTEGER, INTENT(OUT) :: ktslot(INBOBS)
+  INTEGER, INTENT(OUT) :: kt_date_slot(0:INBSLOT,2),ktslot(INBOBS)
   INTEGER j
-  INTEGER itdate(INBOBS), itheure(INBOBS), itsl(0:INBSLOT,2)
+  INTEGER itdate(INBOBS), itheure(INBOBS)
   logical flag60sec(INBOBS)
 
   if (INBSLOT == 1) then
@@ -347,21 +331,21 @@ implicit none
 ! initialisation itsl   cf to_odb.F90
   NANDAT = NDATE
   NANTIM = NRESO*10000
-  itsl(:,:)=0
+  kt_date_slot(:,:)=0
   open(55,fILE='ficdate')
   do j=0,INBSLOT
-    read(55,'(i8,i6)') itsl(j,1),itsl(j,2)
+    read(55,'(i8,i6)') kt_date_slot(j,1),kt_date_slot(j,2)
   enddo    
   close(55)
 
   do j=1,INBOBS
-    itdate(j)=IOBIN(koadro(j)+NCIDAT)
-    itheure(j)=IOBIN(koadro(j)+NCIETM)
+    itdate(j)=int(ZOBIN(koadro(j)+NCIDAT))
+    itheure(j)=int(ZOBIN(koadro(j)+NCIETM))
     ktslot(j)=1
     flag60sec(j)=.false.
   enddo
 
-  call tslotdb(INBOBS,itdate,itheure,ktslot,INBSLOT,itsl,flag60sec)
+  call tslotdb(INBOBS,itdate,itheure,ktslot,INBSLOT,kt_date_slot,flag60sec)
 
 RETURN
 END SUBROUTINE batodb_initslot
@@ -396,3 +380,30 @@ RETURN
 END SUBROUTINE batodb_initsoh
 
 !=============================================================
+
+SUBROUTINE batodb_initsst
+
+#include "tsmbkind.h"
+USE BATODB_MODULE
+USE YOMVNMB, ONLY : NVNUMB
+USE YOMCOCTP, ONLY : NSRSCD, NATSCD, NTEMP, NSHTCD, NROCSH
+implicit none
+
+  INTEGER_M :: jobs, jw, icodmes, iadw, inlv, iotp, isst
+
+  do jobs=1,INBOBS
+    isst=0
+    iotp = int(ZOBIN(IADRO(jobs)+NCIOTP))
+    icodmes = mod( int(ZOBIN(IADRO(jobs)+NCIOCH)) , 1000 )
+    if ((icodmes == NSRSCD).or.(icodmes == NATSCD).or. &
+     ((iotp == NTEMP).and.(icodmes /= NSHTCD).and.(icodmes /= NROCSH))) then
+      inlv = int(ZOBIN(IADRO(jobs)+NCINLV))  !xxxxxx
+      do jw=1,inlv
+        iadw  = IADRO(jobs) + NCILET + (jw-1)*NCILBO
+        if (int(ZOBIN(iadw+NCIVNM)) == NVNUMB(12)) isst=1
+      enddo
+    endif
+    ZDATALOC(jobs,6) = isst
+  enddo
+
+END SUBROUTINE batodb_initsst

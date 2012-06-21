@@ -1,0 +1,59 @@
+SUBROUTINE makedesc(KPOOLNO, KANDAT, KANTIM)
+
+#include "tsmbkind.h"
+
+USE odb_module
+USE yomdb
+
+implicit none
+
+INTEGER_M, intent(in) :: KPOOLNO, KANDAT, KANTIM
+
+CHARACTER(LEN=8) :: CLENV
+INTEGER_M ihandle, rc, idummy, ilen, info(2)
+INTEGER_M len_ddrs, len_index, len_timeslot_index
+INTEGER_M CreationDate, CreationTime
+INTEGER_M,external :: getactivedb
+
+#include "openmp_obs.h"
+
+ihandle = getactivedb()
+
+!-- Get lengths
+rc = ODB_getsize(ihandle, '@ddrs', len_ddrs, idummy, poolno=KPOOLNO)
+rc = ODB_getsize(ihandle, '@index', len_index, idummy, poolno=KPOOLNO)
+rc = ODB_getsize(ihandle, '@timeslot_index', len_timeslot_index, idummy, poolno=KPOOLNO)
+
+!-- Desc --
+rc = ODB_remove(ihandle, '@desc', poolno=KPOOLNO)
+INFO(1) = 1
+INFO(2) = KPOOLNO
+CALL GETATDB('@DESC', -1, INFO, 2)
+
+call util_cgetenv('EXPVER',' ',CLENV,ilen)
+CLENV = sadjustr(CLENV)
+ROBHDR(1,MDB_EXPVER_AT_DESC) = TRANSFER(CLENV,ROBHDR(1,MDB_EXPVER_AT_DESC))
+
+ROBHDR(1,MDB_ANDATE_AT_DESC) = KANDAT
+ROBHDR(1,MDB_ANTIME_AT_DESC) = KANTIM
+
+call util_cgetenv('OWNER',' ',CLENV,ilen)
+if (CLENV == ' ') call util_cgetenv('USER',' ',CLENV,ilen)
+if (CLENV == ' ') call util_cgetenv('LOGNAME',' ',CLENV,ilen)
+if (CLENV == ' ') CLENV = '#unknown'
+CLENV = sadjustr(CLENV)
+ROBHDR(1,MDB_CREABY_AT_DESC) = TRANSFER(CLENV,ROBHDR(1,MDB_CREABY_AT_DESC))
+ROBHDR(1,MDB_MODBY_AT_DESC) = TRANSFER(CLENV,ROBHDR(1,MDB_MODBY_AT_DESC))
+
+CALL cODB_datetime(CreationDate, CreationTime)
+ROBHDR(1,MDB_CREADATE_AT_DESC) = CreationDate
+ROBHDR(1,MDB_CREATIME_AT_DESC) = CreationTime
+ROBHDR(1,MDB_MODDATE_AT_DESC) = CreationDate
+ROBHDR(1,MDB_MODTIME_AT_DESC) = CreationTime
+
+ROBHDR(1,MLNK_DESC2DDRS(2))  = len_ddrs
+ROBHDR(1,MLNK_DESC2INDEX(2)) = len_index
+ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(2)) = len_timeslot_index
+CALL PUTATDB('@DESC', -1, INFO, 2)
+
+END SUBROUTINE makedesc

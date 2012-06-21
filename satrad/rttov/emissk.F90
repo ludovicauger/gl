@@ -3,7 +3,8 @@
 SUBROUTINE EMISSK &
      !
   (knchpf, kchan, kprof, tausfc, tausfc_d, pems, pref, ksat,nstype_d,&
-  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d)
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d,&
+  PLANDFASTEM)
 #include "tsmbkind.h" 
   ! 
   ! Description:
@@ -43,13 +44,7 @@ SUBROUTINE EMISSK &
   USE EMISMW , ONLY : &       
   ! Imported Array Variables with intent (in):
   emc,  &		! Emissivity model data
-  mpol, &               ! Polarisation of each channel       
-  ! Imported Scalars Variables with intent (out):
-  pcc ,&		! Cosine of zenith angle
-  pc2 ,&		! Square cosine of zenith angle
-  ps2 ,&		! Square sine of zenith angle     
-  ! Imported Array Variables with intent (out):
-  freqghz               ! Observation frequency in ghz
+  mpol                  ! Polarisation of each channel       
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (in):
@@ -62,10 +57,6 @@ SUBROUTINE EMISSK &
   USE GRODY , ONLY : &
   ! Imported Array Variables with intent (in):
   plandfastem_d => plandfastem           ! Fastem microwave surface emissivity coefficients
-
-  USE GRODYK , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem            ! Fastem microwave surface emissivity coefficients
 
   IMPLICIT NONE
 
@@ -84,6 +75,8 @@ SUBROUTINE EMISSK &
   REAL_B,INTENT(INOUT)     :: pref(knchpf) ! Tangent linear of surface reflectivity
   REAL_B,INTENT(INOUT)     :: pems(knchpf) ! increment of surface emissivities
 
+  REAL_B, INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
+
  REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
  REAL_B :: snad2(jppf)  ! Sine nadir angle squared
  REAL_B :: cnad2(jppf)  ! Cos nadir angle squared
@@ -97,6 +90,11 @@ SUBROUTINE EMISSK &
  REAL_B :: emis(jpchpf)      ! Surface emissivity
  REAL_B :: ts_d(jppf)          ! Surface skin temperature in K.
  REAL_B :: emis1_d(jpchpf)      ! Surface emissivity
+
+  REAL_B :: freqghz     ! Observation frequency in ghz
+  REAL_B :: pcc         ! Cosine of zenith angle
+  REAL_B :: pc2         ! Square cosine of zenith angle
+  REAL_B :: ps2         ! Square sine of zenith angle
 
   ! Local parameters:
   REAL_B, DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
@@ -521,12 +519,12 @@ SUBROUTINE EMISSK &
                  jcofm1=jcof-1
                  zx(9)=zx(9)+zroughv*emc(119+jcofm1*3)*zx_d(jcof)
                  zx(8)=zx(8)+zroughv*emc(118+jcofm1*3)*zx_d(jcof)
-                 zx(jcof)=zroughh*(emc(117+jcofm1*3)             &
+                 zx(jcof)=zroughv*(emc(117+jcofm1*3)             &
                                    + zx_d(8)*emc(118+jcofm1*3)   & 
                                    + zx_d(9)*emc(119+jcofm1*3))
                  zx(9)=zx(9)+zroughh*emc(98+jcofm1*3)*zx_d(jcof)
                  zx(8)=zx(8)+zroughh*emc(97+jcofm1*3)*zx_d(jcof)
-                 zx(jcof)=zx(jcof)+zroughv*(emc(96+jcofm1*3)             &
+                 zx(jcof)=zx(jcof)+zroughh*(emc(96+jcofm1*3)             &
                                    + zx_d(8)*emc(97+jcofm1*3)   & 
                                    + zx_d(9)*emc(98+jcofm1*3))
               ENDDO

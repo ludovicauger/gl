@@ -9,25 +9,24 @@ USE str, only : toupper, tolower
 USE odbutil, only : ODB_getnames
 USE yomdb
 USE odbmp, only : ODBMP_myproc
+USE odbshared, only : ODB_lda, UNDEFDB_actual
 
 implicit none
 
 INTEGER_M, intent(in) :: khandle_in, khandle_out, kall, ktype, kpools
 INTEGER_M, intent(in) :: kpoolids(kpools)
 character(len=*), intent(in) :: cdwhat, cdtable, cdview, cdname_in, cdname_out
-character(len=len(cdwhat)) clwhat
-character(len=len(cdtable)) cltable
-character(len=len(cdview)) clview
+character(len=64) clwhat, cltable, clview
 character(len=128) clACTIVERETR
-character(len=80), allocatable :: cnames_in(:), cnames_out(:)
+character(len=64), allocatable :: cnames_in(:), cnames_out(:)
 INTEGER_M info(6), nidxin, nidxout
 logical LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
         LLsatpred, LLsatslev, LLsatmlev, &
         LLtmp, LLmobhdr
 INTEGER_M, allocatable :: idx(:)
-INTEGER_M :: jpool, j, jcol, jrow, jpoolid, iret
+INTEGER_M :: jpool, j, jcol, jrow, jpoolid, iret, jup
 INTEGER_M :: nrows, nra, ncols, icount, ime, itgtidx, isum
-REAL_B :: ZINFO
+REAL_B :: ZINFO(0)
 character(len=9) obsort_
 
 #include "openmp_obs.h"
@@ -40,8 +39,8 @@ ime = ODBMP_myproc
 LLtmp = LUNMAPDB_DO
 
 LLrobhdr  = (clwhat == 'HDR')
-LLmobhdr  = (clwhat == 'INDEX')
-LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat == 'UPDATE')
+LLmobhdr  = (clwhat == 'INDEX' .or. clwhat == 'TIMESLOT_INDEX')
+LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_')
 LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT')
 LLsatbody = (clwhat == 'SATBODY')
 LLsatpred = (clwhat == 'SATPRED')
@@ -64,7 +63,7 @@ clview = trim(obsort_)//clwhat  ! Always shorter than (or equal) the length of c
 CALL toupper(clview)
 iret = 0
 CALL GETDB(clview, ktype, iret, info(4), 3, ZINFO, 0, &
-            MDIDB, MDIDB, -1, MDIDB, MDIDB)
+            MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB)
 
 if (iret == 0) return
 
@@ -73,6 +72,7 @@ CALL setactivedb(cdname_out)
 LUNMAPDB_DO = .false. ! Disable UNMAPDB() temporarely
 itgtidx = MDB_TARGET_AT_INDEX
 clACTIVERETR = CACTIVERETR
+if (clACTIVERETR(1:8) == '@UPDATE_') clACTIVERETR = '@UPDATE'
 
 !== Prepare for the pool-loop
 
@@ -138,7 +138,7 @@ do jpool=1,kpools
 
   isum = isum + icount
   nrows = icount
-  nra   = nrows + mod(nrows+1,2)
+  nra   = ODB_lda(nrows)
 
 !  write(0,'(i4,1x,a,1x,i4,2(1x,i10),1x,i4)') &
 !    ime,'--> XCHANGEDATADB: '//trim(clwhat),&
@@ -150,6 +150,18 @@ do jpool=1,kpools
   else if (LLmobhdr) then
     allocate(MOBHDR(nra,0:ncols))
     CALL ifillin(MOBHDR)
+    if (clwhat == 'INDEX' .and. MDB_ABNOB_AT_INDEX /= UNDEFDB_actual) then
+      !-- Don't inherit ABNOB-values, but reset them as would have been done in tslotindex.F90
+      MOBHDR(:,MDB_ABNOB_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
+    endif
+    if (clwhat == 'INDEX' .and. MDB_KSET_AT_INDEX /= UNDEFDB_actual) then
+      !-- Don't inherit KSET-values, but reset them as would have been done in tslotindex.F90
+      MOBHDR(:,MDB_KSET_AT_INDEX) = 0
+    endif
+    if (clwhat == 'INDEX' .and. MDB_MAPOMM_AT_INDEX /= UNDEFDB_actual) then
+      !-- Don't inherit MAPOMM-values, but reset them as would have been done in tslotindex.F90
+      MOBHDR(:,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
+    endif
     if ((L_canari).and.(clwhat == 'INDEX')) MOBHDR(:,MDB_TSLOT_AT_INDEX)=1
   else if (LLrobody) then
     allocate(ROBODY(nra,0:ncols))
@@ -178,8 +190,14 @@ do jpool=1,kpools
   cltable = '@'//cdwhat
   CALL toupper(cltable)
   CACTIVERETR = clACTIVERETR  ! Needed for kpools > 1
+  LACTIVERETR = .TRUE.
   if (jpool == kpools) LUNMAPDB_DO = LLtmp
-  CALL PUTATDB(trim(cltable), -1, info, size(info))
+  if (cltable(1:8) == '@UPDATE_') then
+    read(cltable(9:),*) jup
+    CALL PUTATDB('@UPDATE', jup, info, size(info))
+  else
+    CALL PUTATDB(trim(cltable), -1, info, size(info))
+  endif
 
 !  write(0,*) ime, ':', jpoolid, NROWS_ROBSU, ':', isum
 enddo
@@ -206,12 +224,12 @@ SUBROUTINE fillin(array)
 implicit none
 REAL_B, intent(out) :: array(:,0:)
 do jcol=1,ncols
-  jrow = 1
+  jrow = 0
 !OCL NOVREC
   do j=1,NROWS_ROBSU
     if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
-      array(jrow,jcol) = ROBSU(j,idx(jcol))
       jrow = jrow + 1
+      array(jrow,jcol) = ROBSU(j,idx(jcol))
     endif
   enddo
 enddo
@@ -222,12 +240,12 @@ SUBROUTINE ifillin(array)
 implicit none
 INTEGER_M, intent(out) :: array(:,0:)
 do jcol=1,ncols
-  jrow = 1
+  jrow = 0
 !OCL NOVREC
   do j=1,NROWS_ROBSU
     if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
-      array(jrow,jcol) = ROBSU(j,idx(jcol))
       jrow = jrow + 1
+      array(jrow,jcol) = ROBSU(j,idx(jcol))
     endif
   enddo
 enddo

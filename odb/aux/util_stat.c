@@ -14,7 +14,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-typedef int integer4;
+#include "privpub.h"
 
 extern FILE *pbfp(integer4 khandle);
 

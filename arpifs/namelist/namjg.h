@@ -14,6 +14,7 @@ NAMELIST/NAMJG/&
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
              &LCFCE,   LJBTEST, L_JBVCOORD, &
+             &LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
              &LJBENER, LCORCOSU, LSPFCE,&
              &LCLMSFCE,LJBWAVELET, LJBWSTATS, &
              &LJBWFDMEM, LBALPV

@@ -107,6 +107,7 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of some obsolete comments about poles.
 !        Modified 01-04-09 by M. Janousek: New geographic parameters
+!        Modified 03-02-27 by S. Petitcol: Correct ZLONC for latlon domains
 !        Modified 12-10-2002 by J. Masek : Bugfix for 2D model (LMAP=.F.).
 !     ------------------------------------------------------------------
 
@@ -235,9 +236,9 @@ IF(ZSINLA(1) >= _ZERO_) THEN
   IF (ZRPK < _ZERO_) THEN
 !   latlon case :
     IF (ZLON1 <= ZLON2) THEN 
-      ZLONC=_HALF_*MOD(ZLON1+ZLON2,Z2PI)
+      ZLONC=MOD(_HALF_*(ZLON1+ZLON2),Z2PI)
     ELSE
-      ZLONC=_HALF_*MOD(ZLON1-Z2PI+ZLON2,Z2PI)
+      ZLONC=MOD(_HALF_*(ZLON1-Z2PI+ZLON2),Z2PI)
     ENDIF
     ZLATC=_HALF_*(ZLAT1+ZLAT2)
     ZDELX=ZSINLA(15)

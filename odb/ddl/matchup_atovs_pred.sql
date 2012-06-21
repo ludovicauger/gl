@@ -1,17 +1,14 @@
 //
 //-- ODB/SQL file 'matchup_atovs_pred.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
 
 SET $tslot = -1;
-SET $obstype = 0;
-SET $codetype = 0;
-SET $all = 1;
 SET $pe = 0;
 
 CREATE VIEW matchup_atovs_pred AS
-  SELECT seqno,                             // r/o
+  SELECT seqno  READONLY,                         // r/o
 	 predictor[14],                     // update all non-MDIs
          "/skintemp.*@atovs_pred/"          // update all non-MDIs
     FROM index, hdr, sat, atovs, atovs_pred

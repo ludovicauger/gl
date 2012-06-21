@@ -2,13 +2,13 @@ SUBROUTINE CVA1
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : LGPUA, LGPL, LGPI, LGPA, NFGPUA
+USE YOMDIM   , ONLY : NFLEVG   ,LGPUA, LGPL, LGPI, LGPA, NFGPUA
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
            &SPO3     ,SPW      ,SPS      ,SPSPD    ,SPSVD    ,&
            &SPSV     ,SPSP     ,SPOR
 USE YOMVAR   , ONLY : LTRREF   ,LAVCGL
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,NPROC    ,&
-           &LOBSREF  ,LELAM    ,LIFSMIN
+           &LOBSREF  ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
@@ -18,7 +18,7 @@ USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
            &LERADI   ,LERADS   ,LESICE   ,&
            &LESURF   ,LEVDIF   ,LAGPHY
 USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
-USE YOPHNC   , ONLY : LETRAJP
+USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
            &LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
@@ -28,9 +28,9 @@ USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF   ,LADVAMV
-USE TRAJECTORY, ONLY : LTRAJSAVE, LTRAJHR, READ_TRAJECTORY
+USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJSAVE_SLAG, LTRAJSAVE_PHYS, LTRAJSAVE_CST
 USE YOMCST   , ONLY : RV, RD, RCPV, RCPD
-USE YOMCT2   , ONLY : NSTOP2
+USE YOERAD   , ONLY : NSW      ,NTSW
 
 #ifdef DOC
 
@@ -105,12 +105,7 @@ USE YOMCT2   , ONLY : NSTOP2
 
 IMPLICIT NONE
 
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
 INTEGER_M :: istop, istop2
-
-INTERFACE
-#include "suspec.h"
-END INTERFACE
 
 !     Note : the call to bgvecs has been moved to su0yomb
 !     ------------------------------------------------------------------
@@ -163,31 +158,19 @@ IF(NCONF == 131) THEN
   ELSE
     CALL SUCOS
   ENDIF
-!  LTRAJSAVE=.TRUE.
 
-  IF (lifsmin.and.ltrajhr) THEN
-    CALL SU2YOM
-    CALL SUALLT
-    istop =nstop
-    istop2=nstop2
-    nstop =1    ! Quick but very dirty way to get some constants
-    nstop2=1    ! Quick but very dirty way to get some constants
-    CALL CNT3
-    nstop =istop
-    nstop2=istop2
-    WRITE(NULOUT,*) '--- Variational job : Reading trajectory from ', &
-     &'high resolution ------------------'
-    CALL read_trajectory
-  ELSE
-    CALL CNT2
-  ENDIF
+  CALL CNT2
+
+  LTRAJSAVE=.false.
+  LTRAJSAVE_CST =.false.
+  LTRAJSAVE_SLAG=.false.
+  LTRAJSAVE_PHYS=.false.
 
 !       switch off brake for adjoint whatever the setup is
 
   LFREIN=.FALSE.
   N1POS=1
   LOBSREF=.FALSE.
-  LTRAJSAVE=.FALSE.
   IF(L131TL) THEN
     IF (LDRYTL) THEN
       WRITE(NULOUT,*) ' *** Using dry R in TL/AD model ***'
@@ -222,6 +205,14 @@ IF(NCONF == 131) THEN
         LEPHYS=.TRUE.
         LAGPHY=.TRUE.
         LSPHLC=.FALSE.
+        
+        IF (LERADSW2 .AND. NSW > 2) THEN
+!       use only 2 spectral intervals for linearized sw
+          NSW=2
+          CALL SUSWN   (NTSW,NSW)
+          CALL SUCLOPN (NTSW,NSW,NFLEVG)
+          CALL SUAERSN (NTSW,NSW)
+        ENDIF
       ENDIF
 
     ELSE

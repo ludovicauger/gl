@@ -1,4 +1,4 @@
-SUBROUTINE obs_sort_odb(log_io)
+SUBROUTINE obs_sort_odb(log_io, knumtsl)
 
 #include "tsmbkind.h"
 #include "hugekind.h"
@@ -8,7 +8,7 @@ USE PARCONST , ONLY : THOUSAND ,&
             &ONE_MILLION,JP_BIGNUM,NW_LAT   ,NW_LON   ,SE_LAT   ,&
             &SE_LON
 USE YOMSTDIN , ONLY : DUPLICATE_CHECK,&
-            &NUM_TIME_SLOTS,TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,&
+            &TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS,&
             &PRINT_NFIRST_OBS,TSCALE
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
@@ -23,7 +23,7 @@ USE yomdb
 USE yomcoctp, only : NSATEM, NSCATT
 IMPLICIT NONE
 
-INTEGER_M, intent(in)    :: log_io
+INTEGER_M, intent(in)    :: log_io, knumtsl
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
@@ -42,19 +42,18 @@ INTEGER_M :: error_code, i, j, k, key, isum, i_obs, t
 INTEGER_M :: tslot, tstamp, number_of_obs
 INTEGER_M :: owner_proc, dest_proc, obstype
 INTEGER_M :: jj, kupdated, proc_entry, nn
-INTEGER_M :: split_box(4,vnprocA,vnprocB,NUM_TIME_SLOTS)
-INTEGER_M :: number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
-REAL_B    :: box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
+INTEGER_M :: split_box(4,vnprocA,vnprocB,knumtsl)
+INTEGER_M :: number_of_obs_per_box(vnprocA,vnprocB,knumtsl)
+REAL_B    :: box_weight(vnprocA,vnprocB,knumtsl)
 
-INTEGER_M :: iper_tslot(NUM_TIME_SLOTS)
-INTEGER_M :: iper_tslot_obstype(JPMXOTP,NUM_TIME_SLOTS)
+INTEGER_M :: iper_tslot(knumtsl)
+INTEGER_M :: iper_tslot_obstype(JPMXOTP,knumtsl)
 INTEGER_M :: iloc, jk
-logical :: LLremap
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 character(len=11), allocatable :: title(:)
-INTEGER_M :: timestamp(NUM_TIME_SLOTS)
+INTEGER_M :: timestamp(knumtsl)
 logical duplicates_exist
 character*11 chnum
 INTEGER_M :: kk, obs_type, root
@@ -62,7 +61,8 @@ INTEGER_M :: init_ref_time, obs_ref_time, tmp_time
 INTEGER_M :: mkey(2)
 INTEGER_M :: local_number_of_obs_per_box(vnprocA,vnprocB)
 REAL_B ::    local_box_weight(vnprocA,vnprocB)
-
+character(len=1) CLobs_distribution_info
+logical LLprint_obs_distribution_info
 INTEGER_M :: psj, psjj, ps_grps
 INTEGER_M, allocatable :: ps_obstype(:), ps_len(:)
 INTEGER_M, external :: get_thread_id
@@ -70,12 +70,14 @@ INTEGER_M :: it
 
 #include "timerdefs.h"
 
-it = 1
-!$ it = get_thread_id()
+it = get_thread_id()
 
 t1 = iusrcl()
 
 if (myproc == 1) write(log_io,*)'=== OBS_SORT_ODB ==='
+
+call codb_getenv('OBS_DISTRIBUTION_INFO',CLobs_distribution_info)
+LLprint_obs_distribution_info = (CLobs_distribution_info == '1')
 
 !-----------------------------------------------------------------------
 !**   Set number of obs
@@ -158,7 +160,7 @@ timestamp(:) = 0
 
 CALL ref_time(TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS,init_ref_time)
 
-do tslot=1,NUM_TIME_SLOTS
+do tslot=1,knumtsl
   CALL ref_time(&
    &TIME_SLOT_YYYYMMDD(tslot), &
    &TIME_SLOT_HHMMSS(tslot), &
@@ -173,7 +175,7 @@ enddo
 !     next largest power-of-ten multiplier (TSCALE)
 
 
-TSCALE = log10(dble(max(1,NUM_TIME_SLOTS))) + 1
+TSCALE = log10(dble(max(1,knumtsl))) + 1
 TSCALE = 10**TSCALE
 if (myproc == 1) write(log_io,*)'OBS_SORT_ODB: TSCALE=',TSCALE
 
@@ -189,7 +191,7 @@ tslot = 1
 tstamp = timestamp(tslot)
 do k=1,number_of_obs
   obs_ref_time = MOBHDR(k,jp_key_time)
-  do while (tslot < NUM_TIME_SLOTS .and. obs_ref_time > tstamp)
+  do while (tslot < knumtsl .and. obs_ref_time > tstamp)
     tslot = tslot + 1
     tstamp = timestamp(tslot)
   end do
@@ -201,7 +203,7 @@ do k=1,number_of_obs
 enddo
 
 if (myproc == 1) then
-  write(log_io,*)'OBS_SORT_ODB: # of time slots=',NUM_TIME_SLOTS
+  write(log_io,*)'OBS_SORT_ODB: # of time slots=',knumtsl
   write(log_io,*)'# of obs. in each time slot:'
   write(log_io,'(1x,a10,2x,a15,2x,a9)')' ','Daytime @ start','Timestamp'
   write(log_io,'((1x,10x,2x,i8.8,":",i6.6,&
@@ -217,24 +219,24 @@ if (myproc == 1) then
      &TIME_SLOT_YYYYMMDD(tslot), TIME_SLOT_HHMMSS(tslot),&
      &timestamp(tslot),&
      &iper_tslot(tslot), sum(iper_tslot(1:tslot)),&
-     &tslot=1,NUM_TIME_SLOTS)
+     &tslot=1,knumtsl)
 
   write(log_io,*)'OBS_SORT_ODB: Breakdown per obstype and timeslot'
 
-  write(log_io,9001)'Obstype#','Timeslot(s)',(tslot,tslot=1,NUM_TIME_SLOTS)
+  write(log_io,9001)'Obstype#','Timeslot(s)',(tslot,tslot=1,knumtsl)
   9001 format(1x,a10,1x,a15,:,/,(12x,7i9))
 
   do j=1,JPMXOTP
     isum = sum(iper_tslot_obstype(j,:))
     if (isum > 0) then
       write(log_io,9002)&
-       &j,(iper_tslot_obstype(j,tslot),tslot=1,NUM_TIME_SLOTS)
+       &j,(iper_tslot_obstype(j,tslot),tslot=1,knumtsl)
     endif
     9002 format(7x,i4,1x,7i9,:,/,(12x,7i9))
   enddo
   write(log_io,9002)&
      &jp_bignum, &
-     &(sum(iper_tslot_obstype(:,tslot)),tslot=1,NUM_TIME_SLOTS)
+     &(sum(iper_tslot_obstype(:,tslot)),tslot=1,knumtsl)
 endif
 
 CALL print_obs_odb(log_io, PRINT_NFIRST_OBS,&
@@ -247,7 +249,7 @@ CALL print_obs_odb(log_io, PRINT_NFIRST_OBS,&
 !************************************
 
 k = 1
-do tslot = 1,NUM_TIME_SLOTS
+do tslot = 1,knumtsl
   number_of_obs = iper_tslot(tslot)
 
   split_box(:,:,:,tslot) = 0
@@ -318,8 +320,6 @@ do tslot = 1,NUM_TIME_SLOTS
 
 !***  Special case: Apply geographical sort for each obs. type present
 
-
-
 !**   Sort partial OBS-table with respect to observation type
 
     mkey(1) = jp_key_obstype + 1
@@ -334,15 +334,6 @@ do tslot = 1,NUM_TIME_SLOTS
       nn = iper_tslot_obstype(j,tslot)
 
       if (nn > 0) then
-        LLremap = LWTREMAP
-
-        if (j == NSATEM .or. j == NSCATT) then 
-        ! Do remapping only for SATEM or SCATT (high data volume)
-          LWTREMAP = .true.
-        else
-          LWTREMAP = .false.
-        endif
-
         if (j == NSATEM .and. NWTMETHOD == 107) then
 !     "ps" stands for "pseudo"
           allocate(ps_obstype(nn))
@@ -405,7 +396,9 @@ do tslot = 1,NUM_TIME_SLOTS
 !          endif
           deallocate(ps_len)
           deallocate(ps_obstype)
-        else
+
+        else ! if (j == NSATEM .and. NWTMETHOD == 107) then ...
+
           iloc = k + jj
 
           CALL globe_split_odb(log_io,&
@@ -420,9 +413,9 @@ do tslot = 1,NUM_TIME_SLOTS
            &local_number_of_obs_per_box(:,:)
           box_weight(:,:,tslot) =&
            &box_weight(:,:,tslot) + local_box_weight(:,:)
-        endif
 
-        LWTREMAP = LLremap
+        endif ! if (j == NSATEM .and. NWTMETHOD == 107) then ... else ...
+
       endif ! if (nn > 0) then ...
 
       jj = jj + nn
@@ -442,12 +435,14 @@ do tslot = 1,NUM_TIME_SLOTS
 !*    Print obs headers per timeslot
 
   if (myproc == 1) then
-    CALL print_split_odb(log_io,&
-     &'Splitting', tslot,&
-     &MOBHDR(k:k+number_of_obs-1,:), number_of_obs,&
-     &split_box(1,1,1,tslot), &
-     &number_of_obs_per_box(1,1,tslot),&
-     &box_weight(1,1,tslot))
+    if (LLprint_obs_distribution_info) then
+      CALL print_split_odb(log_io,&
+       &'Splitting', tslot,&
+       &MOBHDR(k:k+number_of_obs-1,:), number_of_obs,&
+       &split_box(1,1,1,tslot), &
+       &number_of_obs_per_box(1,1,tslot),&
+       &box_weight(1,1,tslot))
+    endif
 
     write(log_io,'(1x,a,i4)')'=== END Timeslot #',tslot
   endif

@@ -21,6 +21,7 @@ SAVE
 ! MTAGSLAG: tag for halo constitution (horizontal interpolations
 !  in the semi-Lagrangian scheme, the observation interpolator or FULLPOS).
 ! MTAGTIDE: tag for communications done in COMMTIDE.
+! MTAGRAD : tag for communications done in SUECRAD (ECMWF physics)
 ! MTAGRCBDY: tag for communications done in RADCBDY (ECMWF physics).
 ! MTAGRCLB: tag for communications done in RADCLB (ECMWF physics).
 ! MTAGRCLBI: tag for communications done in SUECRADL (ECMWF physics).
@@ -51,6 +52,7 @@ SAVE
 ! MTAGDDH2: tag for communications done in DLADDH.
 ! MTAGDDH3: tag for communications done in DMADDH.
 ! MTAGDDH4: tag for communications done in DRESDDH.
+! MTAGGETV: tag for communications done in SUHESS.
 ! MTAGOZON: tag for communications done in UPDO3CH.
 ! MTAGREADVEC: tag for communications done in READVEC.
 ! MT_DISTRIBUTED_VECTOR: tag for communications done in SUMPINI.
@@ -72,6 +74,7 @@ INTEGER_M :: MTAGVH
 INTEGER_M :: MTAGSPNO
 INTEGER_M :: MTAGSLAG
 INTEGER_M :: MTAGTIDE
+INTEGER_M :: MTAGRAD
 INTEGER_M :: MTAGRCBDY
 INTEGER_M :: MTAGRCLB
 INTEGER_M :: MTAGRCLBI
@@ -100,6 +103,7 @@ INTEGER_M :: MTAGDDH1
 INTEGER_M :: MTAGDDH2
 INTEGER_M :: MTAGDDH3
 INTEGER_M :: MTAGDDH4
+INTEGER_M :: MTAGGETV
 INTEGER_M :: MTAGOZON
 INTEGER_M :: MTAGREADVEC
 INTEGER_M :: MT_DISTRIBUTED_VECTOR

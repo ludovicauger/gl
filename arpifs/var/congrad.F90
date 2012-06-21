@@ -14,7 +14,7 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 !      Explicit arguments: 
 
 !      Inputs: px      -- guess at the vector which minimizes the cost.
-!              pgrad   -- gradient of cost function at initial 'px'.
+!              pgrad   -- gradient of then cost function at initial 'px'.
 !              planc1  -- Initial Lanczos vector
 !              preduc  -- required reduction in gradient norm.
 !              kmaxit  -- iteration stops if number of iterations
@@ -24,10 +24,11 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 !              ldsolve -- minimize the cost function?
 !      Outputs: px     -- improved guess at the vector which minimizes
 !                         the cost.
-!               pgrad  -- gradient of cost function at final 'px'.
-!               preduc -- achieved reduction in gradient norm.
+!               pgrad  -- estimate of the gradient of the cost function at final 'px'.
+!               preduc -- achieved estimated reduction in gradient norm.
 !               pgolubu -- upper bound for: (planc1)' (J'')^-1 planc1
 !               pgolubl -- lower bound for: (planc1)' (J'')^-1 planc1
+!               kmaxit  -- the number of iterations actually performed
 
 !      Implicit input:  SCALP from YOMCVA
 
@@ -60,28 +61,25 @@ subroutine congrad (px,pgrad,planc1,preduc,kmaxit,&
 !       M. Fisher:    97/08/05   Change orthogonalization and f90ize
 !       M. Fisher:    97/11/26   USE YOM_DISTRIBUTED_VECTORS
 !       M. Fisher:    99/01/12   Generalized Cross Validation
-
+!       Y.Tremolet:   02-08-05   Use control_vectors.
 !-----------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-USE YOMCVA   , ONLY : SCALPSQRT_DV
+USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMVAR   , ONLY : NPCVECS  ,EVBCGL   ,LMPCGL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : VCGLEV   ,RCGLEV
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
-type (distributed_vector), INTENT(INOUT) :: px,pgrad
-type (distributed_vector), INTENT(IN)    :: planc1
-REAL_B,                    INTENT(INOUT) :: preduc,pgolubu,pgolubl
-INTEGER_M,                 INTENT(IN)    :: kmaxit
-logical,                   INTENT(IN)    :: ldevecs, ldanerr, ldsolve
+type(control_vector), INTENT(INOUT) :: px,pgrad
+type(control_vector), INTENT(IN)    :: planc1
+REAL_B,               INTENT(INOUT) :: preduc,pgolubu,pgolubl
+INTEGER_M,            INTENT(INOUT) :: kmaxit
+logical,              INTENT(IN)    :: ldevecs, ldanerr, ldsolve
 
 REAL_B :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit,kmaxit),&
      &zbnds(kmaxit),zritz(kmaxit),zwork(kmaxit,3),ztheta(kmaxit),&
@@ -90,10 +88,10 @@ REAL_B :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit,kmaxit),&
 
 REAL_H :: dla
 
-type (distributed_vector) zx0,zgrad0,zw,zcglwk(kmaxit+1)
+type(control_vector) zx0,zgrad0,zw,zcglwk(kmaxit+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: i, idprob, indic, ing, ingood,&
+INTEGER_M :: i, idum, indic, ing, ingood,&
              &intot, iter, itheta1, j, jm
 
 !     LOCAL REAL SCALARS
@@ -110,18 +108,16 @@ if (ldanerr .and. .not.ldevecs) then
   call ABOR1 ('congrad: ldanerr requires ldevecs')
 endif
 
-idprob = px%global_length
-
 !--- allocate distributed storage
 
-call allocate_vector (zx0   ,idprob)
-call allocate_vector (zgrad0,idprob)
-call allocate_vector (zw    ,idprob)
+call allocate_ctlvec(zx0)
+call allocate_ctlvec(zgrad0)
+call allocate_ctlvec(zw)
 
 !--- assign IO buffers, etc.
 
 DO i=1,kmaxit+1
-  CALL ALLOCATE_VECTOR (zcglwk(i),idprob)
+  CALL allocate_ctlvec(zcglwk(i))
 ENDDO
 
 !--- 'zeta' is an upper bound on the relative error of the gradient.
@@ -132,29 +128,34 @@ zreqrd = preduc
 
 !--- change of variable to account for scalar product and preconditioning
 
-px%local(:) = px%local(:) * scalpsqrt_dv%local(:)
+px%data = px%data * scalpsqrt_dv%data
 
-if (LMPCGL) call precond (idprob,px,+2)
+if (LMPCGL) call precond(px,+2)
 
 !--- (Note: the factor 0.5 below is because sim4d defines the cost
 !---  function to be J = transpose(chi)*(chi) + 2*Jo, which makes
 !---  J''b = 2I, whereas CONGRAD defines J to be half of this value,
 !---- so that J''b = I.)
 
-pgrad%local(:) = _HALF_ * pgrad%local(:) * scalpsqrt_dv%local(:)
+pgrad%data = _HALF_ * pgrad%data * scalpsqrt_dv%data
 zgnorm  = SQRT( DOT_PRODUCT (pgrad,pgrad))
 
-if (LMPCGL) call precond (idprob,pgrad,-2)
+if (ldsolve) then
+  write (NULOUT,'('' GREPMIN: Starting point. Estimated gradient norm='',E22.16,1X,Z17)') &
+       & zgnorm, zgnorm
+endif
 
-zcglwk(1)%local(:) = _HALF_ * planc1%local(:) * scalpsqrt_dv%local(:)
-if (LMPCGL) call precond (idprob,zcglwk,-2)
-znorm2l1           = DOT_PRODUCT(zcglwk(1),zcglwk(1))
-zcglwk(1)%local(:) = zcglwk(1)%local(:) / SQRT(znorm2l1)
+if (LMPCGL) call precond(pgrad,-2)
+
+zcglwk(1)%data = _HALF_ * planc1%data * scalpsqrt_dv%data
+if (LMPCGL) call precond(zcglwk(1),-2)
+znorm2l1 = DOT_PRODUCT(zcglwk(1),zcglwk(1))
+zcglwk(1)%data = zcglwk(1)%data / SQRT(znorm2l1)
 
 !--- save initial control vector and gradient
 
-zgrad0%local(:) = pgrad%local(:)
-zx0%local(:)    = px%local(:)
+zgrad0 = pgrad
+zx0    = px
 
 zqg0(1) = DOT_PRODUCT (zcglwk(1),zgrad0)
 
@@ -166,23 +167,21 @@ Lanczos_loop : DO
 
 !--- evaluate the Hessian applied to the latest Lanczos vector
 
-  zw%local(:) = zx0%local(:) + zcglwk(iter)%local(:)
+  zw%data = zx0%data + zcglwk(iter)%data
 
-  if (LMPCGL) call precond (idprob,zw,-2)
+  if (LMPCGL) call precond(zw,-2)
 
-  WHERE (scalpsqrt_dv%local(:) /= _ZERO_)
-    zw%local(:) = zw%local(:)/scalpsqrt_dv%local(:)
-  ELSEWHERE
-    zw%local(:) = _ZERO_
-  ENDWHERE
+  zw%data = zw%data * rscalpsqrt_dv%data
 
+  idum = -999
   indic = 4
-  call sim4d (indic,idprob,zw,zdummy,pgrad,iter)
-  pgrad%local(:)= _HALF_ * pgrad%local(:) * scalpsqrt_dv%local(:)
+  call sim4d(indic,idum,zw,zdummy,pgrad,iter)
 
-  if (LMPCGL) call precond (idprob,pgrad,-2)
+  pgrad%data = _HALF_ * pgrad%data * scalpsqrt_dv%data
 
-  pgrad%local(:) = pgrad%local(:) - zgrad0%local(:)
+  if (LMPCGL) call precond(pgrad,-2)
+
+  pgrad%data = pgrad%data - zgrad0%data
 
 !--- calculate zdelta
 
@@ -196,26 +195,24 @@ Lanczos_loop : DO
 
 !--- Calculate the new Lanczos vector (This is the Lanczos recurrence)
 
-  pgrad%local(:) = pgrad%local(:)-zdelta(iter)*zcglwk(iter)%local(:)
+  pgrad%data = pgrad%data - zdelta(iter) * zcglwk(iter)%data
 
-  if (iter > 1)&
-   &pgrad%local(:) = pgrad%local(:)&
-   &-zbeta(iter)*zcglwk(iter-1)%local(:)
+  if (iter > 1) pgrad%data = pgrad%data -zbeta(iter) * zcglwk(iter-1)%data
 
 !--- orthonormalize gradient against previous gradients
 
   do jm=iter,1,-1
     dla = DOT_PRODUCT(pgrad,zcglwk(jm))
-    pgrad%local(:) = pgrad%local(:) - dla*zcglwk(jm)%local(:)
+    pgrad%data = pgrad%data - dla*zcglwk(jm)%data
   enddo
 
   zbeta(iter+1) = SQRT(DOT_PRODUCT(pgrad,pgrad))
 
-  zcglwk(iter+1)%local(:) = pgrad%local(:) / zbeta(iter+1)
+  zcglwk(iter+1)%data = pgrad%data / zbeta(iter+1)
 
   zqg0(iter+1) = DOT_PRODUCT (zcglwk(iter+1),zgrad0)
 
-!--- calculate the reduction in the gradient norm
+!--- calculate the reduction in the gradient norm and cost
 
   if (ldsolve) then
     zwork(1:iter,1) =  zdelta(1:iter)
@@ -224,16 +221,19 @@ Lanczos_loop : DO
 
     call ptsv
 
-    zw%local(:) = zgrad0%local(:)&
-     &+zbeta(iter+1)*zcglwk(iter+1)%local(:)*zwork(iter,3)
+    zw%data = zgrad0%data + zbeta(iter+1)*zcglwk(iter+1)%data*zwork(iter,3)
     do j=1,iter
-      zw%local(:) = zw%local(:) - zcglwk(j)%local(:)*zqg0(j)
+      zw%data = zw%data - zcglwk(j)%data*zqg0(j)
     enddo
 
-    if (LMPCGL) call precond (idprob,zw,+2)
+    if (LMPCGL) call precond(zw,+2)
 
-    preduc = SQRT(DOT_PRODUCT(zw,zw))/zgnorm
-    write (NULOUT,*) 'Reduction in norm of gradient is: ',preduc
+    preduc = SQRT(DOT_PRODUCT(zw,zw))
+    write (NULOUT,'('' GREPMIN: Iteration '',I4,''. Estimated gradient norm='',E22.16,1X,Z17)') &
+         & iter, preduc, preduc
+
+    preduc = preduc/zgnorm
+    write (NULOUT,*) 'Estimated reduction in norm of gradient is: ',preduc
   else
     preduc = _ONE_
   endif
@@ -341,7 +341,7 @@ if (ldevecs) then
   zbndlm = EVBCGL
   zbnds(1:iter) = zbnds(1:iter)/zritz(1:iter)
 
-  call wrevecs (idprob,iter,kmaxit,zritz,zbnds,zbndlm,&
+  call wrevecs(iter,kmaxit,zritz,zbnds,zbndlm,&
    &zv,zcglwk,ingood,ztheta)
 
   if (ingood == 0) then
@@ -408,21 +408,20 @@ if (ldsolve) then
 
   call ptsv
 
-  px%local(:) = zx0%local(:)
-  pgrad%local(:) = zgrad0%local(:)&
-   &+zbeta(iter+1)*zcglwk(iter+1)%local(:)*zwork(iter,3)
-
+  px = zx0
+  pgrad%data = zgrad0%data + zbeta(iter+1)*zcglwk(iter+1)%data*zwork(iter,3)
+  
   do j=1,iter
-    px%local(:)    = px%local(:) + zcglwk(j)%local(:)*zwork(j,3)
-    pgrad%local(:) = pgrad%local(:) - zcglwk(j)%local(:)*zqg0(j)
+    px%data    = px%data + zcglwk(j)%data * zwork(j,3)
+    pgrad%data = pgrad%data - zcglwk(j)%data*zqg0(j)
   enddo
 else
-  pgrad%local(:) = zgrad0%local(:)
-  px%local(:)    = zx0%local(:)
+  pgrad = zgrad0
+  px    = zx0
 endif
 
 DO i=1,kmaxit+1
-  call DEALLOCATE_VECTOR (zcglwk(i))
+  call deallocate_ctlvec(zcglwk(i))
 ENDDO
 
 !--- Determine eigenpairs of the un-preconditioned Hessian in 'chi'
@@ -430,38 +429,37 @@ ENDDO
 
 if (ldevecs) then
   intot = NPCVECS + ingood
-  if (intot > 0) call xformev (idprob,intot,ldanerr)
+  if (intot > 0) call xformev(intot,ldanerr)
 endif
 
 !--- transform control variable and gradient back to space with scalar
 !--- product SCAAS
 
 if (LMPCGL) then
-  call precond (idprob,px,-2)
-  call precond (idprob,pgrad,+2)
+  call precond(px,-2)
+  call precond(pgrad,+2)
 endif
 
-WHERE (scalpsqrt_dv%local(:) /= _ZERO_)
-  pgrad%local(:) = pgrad%local(:)*_TWO_/scalpsqrt_dv%local(:)
-  px%local(:)    = px%local(:)      /scalpsqrt_dv%local(:)
-ELSEWHERE
-  pgrad%local(:) = _ZERO_
-  px%local(:)    = _ZERO_
-ENDWHERE
+pgrad%data = _TWO_*pgrad%data*rscalpsqrt_dv%data
+px%data    =       px   %data*rscalpsqrt_dv%data
 
 !--- close files, etc.
 
-call deallocate_vector (zx0)
-call deallocate_vector (zgrad0)
-call deallocate_vector (zw)
+call deallocate_ctlvec(zx0)
+call deallocate_ctlvec(zgrad0)
+call deallocate_ctlvec(zw)
 
 if (ALLOCATED(VCGLEV)) then
   DO i=1,SIZE(VCGLEV)
-    call DEALLOCATE_VECTOR (VCGLEV(i))
+    call deallocate_ctlvec(VCGLEV(i))
   ENDDO
   DEALLOCATE (VCGLEV)
 endif
 if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
+
+!--- return the number of iterations actually performed
+
+kmaxit=iter
 
 return
 

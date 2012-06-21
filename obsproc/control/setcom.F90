@@ -109,7 +109,10 @@ NMXTOCH  =       27
 
 !*          1.7.1.4 MAX. NO. LEVEL-1C/GEOS  CHANNELS
 
-NMXATOCH =       20
+! NMXATOCH =       281   
+! NMXATOCH =       2377
+!NMXATOCH =       228 
+  NMXATOCH =       20  
 
 !*          1.7.1.5 MAX. NO. OF LEVEL-1C/GEOS MSU CHANNELS
 

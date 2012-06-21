@@ -1,10 +1,11 @@
-SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,KFPCOD)
+SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA)
 
 
 #include "tsmbkind.h"
 
 USE YOMAFN   , ONLY : TFP_HU     ,TFP_SP     ,TFP_PJET   ,TFP_O3MX
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
 #ifdef DOC
 
@@ -29,8 +30,6 @@ USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
 !         KGPEND   : last output point in row.
 !         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
-!         LD3D     : .TRUE. if the field is 3D ; else 2D
-!         KFPCOD   : internal code number of fields
 !        INPUT/OUTPUT:
 !         PROW     : fields rows to correct.
 
@@ -62,6 +61,7 @@ USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
 !    R. El Khatib : 99-12-02 Control of O3
 !    R. El Khatib : 00-08-18 derived types
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -71,64 +71,60 @@ IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KGPST, KGPEND
 INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA
-LOGICAL, INTENT(IN)   :: LD3D(KFIELDS)
-INTEGER_M, INTENT(IN) :: KFPCOD(KFLDROW)
 
 REAL_B,    INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
 
 REAL_B :: ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOR, JFLD, JI
+INTEGER_M :: ICOR, JFLD, JI, IJ, IPTR, INC
 
 
 !     ------------------------------------------------------------------
 
-DO JFLD=1,KFIELDS
-
-  IF (LD3D(JFLD)) THEN
-    IF (KFPCOD(JFLD) == TFP_HU%ICOD) THEN
-      ZMIN(KGPST:KGPEND)=_ZERO_
-      IF (LFPRH100) THEN
-!       0. < Relative moisture < 100.
-        ZMAX(KGPST:KGPEND)=100.0_JPRB
-      ELSE
-!       0. < Relative moisture < 1.
-        ZMAX(KGPST:KGPEND)=_ONE_
-      ENDIF 
-      ICOR=6
-    ELSEIF (KFPCOD(JFLD) == TFP_O3MX%ICOD) THEN
-!     Ozone > 0.
-      ZMIN(KGPST:KGPEND)=_ZERO_
-      ICOR=4
+IPTR=1
+DO JFLD=1,NFPOSDYN
+  IJ=NFPTRDYN(JFLD)
+  INC=QFPTYPE%ILEV(IJ)
+  IF (IJ==TFP_HU%ICOD) THEN
+    ZMIN(KGPST:KGPEND)=_ZERO_
+    IF (LFPRH100) THEN
+!     0. < Relative moisture < 100.
+      ZMAX(KGPST:KGPEND)=100.0_JPRB
     ELSE
-      ICOR=0
+!     0. < Relative moisture < 1.
+      ZMAX(KGPST:KGPEND)=_ONE_
     ENDIF
+    ICOR=6
+  ELSEIF(IJ==TFP_O3MX%ICOD) THEN
+!   Ozone > 0.
+    ZMIN(KGPST:KGPEND)=_ZERO_
+    ICOR=4
+  ELSEIF(IJ==TFP_SP%ICOD) THEN
+!   After interpolation of log(Ps) for better consistency with PHIs,
+!   Recover Ps or keep Log(Ps) :
+    IF (.NOT.LFPLOSP) THEN
+      DO JI=IPTR,IPTR+INC-1
+        PROW(KGPST:KGPEND,JI)=EXP(PROW(KGPST:KGPEND,JI))
+      ENDDO
+    ENDIF
+    ICOR=0
+  ELSEIF(IJ==TFP_PJET%ICOD) THEN
+!   Jet pressure > 0.
+    ZMIN(KGPST:KGPEND)=_ZERO_
+    ICOR=4
   ELSE
-    IF (KFPCOD(JFLD) == TFP_SP%ICOD) THEN
-!     After interpolation of log(Ps) for better consistency with PHIs,
-!     Recover Ps or keep Log(Ps) : 
-      IF (.NOT.LFPLOSP) THEN
-        DO JI=KGPST,KGPEND
-          PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
-        ENDDO
-      ENDIF
-      ICOR=0
-    ELSEIF(KFPCOD(JFLD) == TFP_PJET%ICOD) THEN
-!           Jet pressure > 0.
-      ZMIN(KGPST:KGPEND)=_ZERO_
-      ICOR=4
-    ELSE
-      ICOR=0
-    ENDIF
+    ICOR=0
   ENDIF
-
   IF (ICOR /= 0) THEN
-    CALL FPHOR12(JFLD,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,ICOR,ZDUM,&
-     &ZDUM,ZMIN,ZMAX,ZDUM,ZDUM)
+    DO JI=IPTR,IPTR+INC-1
+      CALL FPHOR12(JI,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,ICOR,ZDUM,&
+       &ZDUM,ZMIN,ZMAX,ZDUM,ZDUM)
+    ENDDO
   ENDIF
-
+  IPTR=IPTR+INC
 ENDDO
+if (IPTR-1 /= KFIELDS) call abor1('fpcordyn internal error')
 
 !     ------------------------------------------------------------------
 

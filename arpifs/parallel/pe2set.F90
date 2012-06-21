@@ -57,17 +57,21 @@ SUBROUTINE PE2SET(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 !     --------------
 !        Original : 98-08-19
 !        Revision : 98-10-13 row ordering
+!        Y.Tremolet: 02-03-13 use groups
+!        R. El Khatib : 03-01-23 Case LMPOFF
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPRGPNS ,NPRGPEW ,NPRTRW  ,NPRTRV  ,NPROC
-
+USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,NPROC    ,LMPOFF
+USE YOMLUN   , ONLY : NULERR
+USE MPL_MODULE
 
 IMPLICIT NONE
 INTEGER_M,INTENT(IN)  :: KPE
 INTEGER_M,INTENT(OUT) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
+INTEGER_M :: IPRTRW,IPRTRV
 
 !     ------------------------------------------------------------------
 
@@ -75,6 +79,7 @@ INTEGER_M,INTENT(OUT) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
 !              ---------------------------------
 
 IF(KPE <= 0.OR.KPE > NPROC) THEN
+
   WRITE(*,'(A,2I8)') ' PE2SET INVALID ARGUMENT ',KPE,NPROC
   CALL ABOR1(' PE2SET INVALID ARGUMENT ')
 
@@ -85,8 +90,23 @@ ELSE
 
   KPRGPEW=MOD(KPE-1,NPRGPEW)+1
   KPRGPNS=(KPE-1)/NPRGPEW+1
-  KPRTRV =MOD(KPE-1,NPRTRV)+1
-  KPRTRW =(KPE-1)/NPRTRV+1
+
+  SELECT CASE (LMPOFF)
+    CASE (.TRUE.)
+      KPRTRW=(KPE-1)/NPRTRV+1
+      KPRTRV=MOD(KPE-1,NPRTRV)+1
+    CASE (.FALSE.)
+      CALL MPL_CART_COORDS(KPE,KPRTRW,KPRTRV)
+
+!     Just checking for now...
+      IPRTRV =MOD(KPE-1,NPRTRV)+1
+      IPRTRW =(KPE-1)/NPRTRV+1
+      IF (IPRTRV/=KPRTRV .OR. IPRTRW/=KPRTRW) THEN
+        write(nulerr,*)'PE2SET IPRTRV,KPRTRV,IPRTRW,KPRTRW=', &
+                             & IPRTRV,KPRTRV,IPRTRW,KPRTRW
+        CALL ABOR1('PE2SET wrong group values')
+      ENDIF
+  END SELECT
 
 ENDIF
 

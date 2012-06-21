@@ -1,4 +1,4 @@
-SUBROUTINE WVRG2XF(PBETARG,KLEN)
+SUBROUTINE WVRG2XF(PBETARG,NWVFIELDS,KLEN)
 
 
 #include "tsmbkind.h"
@@ -21,19 +21,14 @@ USE YOMGPPB  , ONLY : GPPBUF
 
 !**   Interface.
 !     ----------
-!        *CALL* *WVRG2XF(....*
+!        *CALL* *WVRG2XF(PBETARG,NWVFIELDS,KLEN)*
 
 !        Explicit arguments : 
 !        ------------------
-!               KFILE   - indicator for which file is to be read
-!                         KFILE = 0 the CFNISH file is read
-!                         KFILE = 1 the CFNGSH file is read
-!                         KFILE = 2 the CFNRF  file is read
-!                         KFILE = 5 the CFNPL file is read
-!               KGP     - dimension for PFIELD
-!               LDINOR  - switch for initializing the orography
-!               LDSPOR  - switch indicating whether spectral orography
-!                         field has been read
+!            PBETARG   - The fields to be passed from WAVE to ATM
+!            NWVFIELDS - Number of fields passed from WAVE to ATM
+!            KLEN      - Number of grid points
+
 !        Implicit arguments :
 !        --------------------
 
@@ -53,8 +48,11 @@ USE YOMGPPB  , ONLY : GPPBUF
 !     -------
 !        LARS ISAKSEN *ECMWF*
 !        JIM DOYLE
-!        Modified 97-06-13 by J. Bidlot : use of the wave specific parts
-!                                         of the work array.
+
+!     Modifications:
+!     --------------
+!        J. Bidlot  97-06-13: Use of the wave specific parts of the work array.
+!        S. Abdalla 01-11-27: Generalised interface.
 
 !     ------------------------------------------------------------------
 #endif
@@ -63,7 +61,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
+INTEGER_M :: KLEN, IFLD
 
 
 
@@ -78,17 +76,16 @@ INTERFACE
 #include "gpnorm2.h"
 END INTERFACE
 
-REAL_B :: PBETARG(KLEN)
-REAL_B :: ZFLOCAL(NGPTOT)
+INTEGER_M :: NWVFIELDS
+
+REAL_B :: PBETARG(KLEN,NWVFIELDS)
+REAL_B :: ZFLOCAL(NGPTOT,NWVFIELDS)
 REAL_B :: ZGP(NPROMA,NGP)
 
 
-!     write(nulout,*) ' PBETARG ',PBETARG
-
-CALL IDISGPF(PBETARG,ZFLOCAL)
-
-ICHFLD = MWAVES0
-ICHFLD9 = MWAVES9
+DO IFLD=1,NWVFIELDS
+  CALL IDISGPF(PBETARG(1,IFLD),ZFLOCAL(1,IFLD))
+ENDDO
 
 !*       READ WORK FILE
 DO JSTGLO=1,NGPTOT,NPROMA
@@ -99,14 +96,19 @@ DO JSTGLO=1,NGPTOT,NPROMA
   CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
 
 !*       COPY DATA INTO WORKFILE
-  DO JROF =IST,IEND
-    ZGP(JROF,ICHFLD) = ZFLOCAL(JSTGLO+JROF-1)
-    ZGP(JROF,ICHFLD9) = ZFLOCAL(JSTGLO+JROF-1)
+  DO IFLD=1, NWVFIELDS
+    ICHFLD = MWAVES0+IFLD-1
+    ICHFLD9 = MWAVES9+IFLD-1
+    DO JROF =IST,IEND
+      ZGP(JROF,ICHFLD) = ZFLOCAL(JSTGLO+JROF-1,IFLD)
+      ZGP(JROF,ICHFLD9) = ZFLOCAL(JSTGLO+JROF-1,IFLD)
+    ENDDO
   ENDDO
   CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGP)
 ENDDO
 
 WRITE(NULOUT,*) ' In WVRG2XF : Grid point norm for Charnock '
+ICHFLD = MWAVES0
 CALL GPNORM2(1,ICHFLD,GPPBUF)
 
 !     ------------------------------------------------------------------

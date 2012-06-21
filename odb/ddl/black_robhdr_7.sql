@@ -1,23 +1,25 @@
 //
 //-- ODB/SQL file 'black_robhdr_7.sql'
 //
-//   Last updated:  6-cwNovemberMay-2000
+//   Last updated:  17-May-2001
 //   A. Dethof 15/8/2001: add cloud top pressure
 //
+
+READONLY; // Except entries those marked with  UPDATED
 
 SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW black_robhdr_7 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
 	     obstype,                      // r/o
 	     obschar,                      // r/o
 	     date,                         // r/o
 	     time,                         // r/o
-         status,                       // possibly updated (in ECMA)
-         blacklist,                    // possibly updated (in ECMA)
+         status  UPDATED,                       // possibly updated (in ECMA)
+         blacklist  UPDATED,                    // possibly updated (in ECMA)
          instrument_type,              // r/o
          product_type,                 // r/o
          fov,                          // r/o

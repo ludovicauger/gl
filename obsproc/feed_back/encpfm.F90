@@ -171,7 +171,7 @@ REAL_B :: EPSMAC, PCONF, PDD, PFF, PTARG, R2ES, R3IES,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 
 !*       0.             BRANCH OFF
 !                       ----------

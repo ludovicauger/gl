@@ -69,7 +69,7 @@ INTEGER_M :: kidia                 ! First atmosphere index
 INTEGER_M :: kfdia                 ! Last atmosphere index
 INTEGER_M :: klon                  ! Number of atmospheres (longitudes)
 INTEGER_M :: klev                  ! Number of atmospheric layers
-REAL_B :: paer(klon,klev,5)        ! Aerosol optical thickness
+REAL_B :: paer(klon,6,klev)        ! Aerosol optical thickness
 REAL_B :: pap(klon,klev)           ! Layer pressures (Pa)
 REAL_B :: paph(klon,klev+1)        ! Interface pressures (Pa)
 REAL_B :: pts(klon)                ! Surface temperature (K)

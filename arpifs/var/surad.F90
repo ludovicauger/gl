@@ -1,4 +1,4 @@
-SUBROUTINE SURAD
+SUBROUTINE SURAD 
 
 !**** *SURAD  - Set up all the logistic for TOVS/SATEM cost function
 !****           computation in the 3D VAR.
@@ -26,7 +26,8 @@ SUBROUTINE SURAD
 !     Date  : 91-01-10
 
 
-!     Externals.
+!     Externals.T
+
 !     ----------
 !              RTSETUP  - SET-UP ROUTINE OF THE RT-CODE
 !              SUADVAR  - SET-UP ROUTINE FOR ADVAR
@@ -58,6 +59,7 @@ SUBROUTINE SURAD
 !     Erik Andersson : 00-11-14 Satellite Data Groups and new Jo-Table
 !     Jan Haseler    : 01-05-15 Real MDI for ERA40 satob method
 !     Erik Andersson : 01-09-21 Allow RT-calculations for SATOBs
+!     Antje Dethof   : 02-07-03 Add ozone sensors for MLS and ENVISAT
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -79,11 +81,11 @@ USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,&
             &MSATDIM  ,MSUBDIM  ,MBSATID  ,CHSENSOR ,&
             &MNSERIES ,MNSATID  ,MNSUBTYPE,SATGRP_TABLE,NSATGRP,&
             &MKSERIES ,MKSATID  ,MKSUBTYPE,MBSUBTYPE,&
-            &MSERIES_DMSP       ,MSENSOR_SSMI       ,MSENSOR_AIRS,&
+            &MSERIES_NOAA,MSERIES_DMSP,MSENSOR_SSMI,MSENSOR_AIRS,&
             &TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
             &SATOBGRP_TABLE,NSATOBGRP,CHMETHOD,CHGEOSATN,MXGEOSATN,&
-            &MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS,&
-            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS,&
+            &MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS , MBGE_SATID_SSMI ,&
+            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI,&
             &NSATOBGRP,SATOBGRP_TABLE
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMCST   , ONLY : RG
@@ -91,7 +93,7 @@ USE YOMANCS  , ONLY : NMDI
 USE YOMDB
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
-USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB
+USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3
 USE YOMSCREE , ONLY : ND1DQS   ,CA1DQS   ,NA1DQS
 
 IMPLICIT NONE
@@ -107,14 +109,19 @@ INTEGER_M         :: ISERIES   ! Satellite series number
 INTEGER_M, ALLOCATABLE :: ISATIDLIST(:,:)
 INTEGER_M, ALLOCATABLE :: ISAT(:,:)
 LOGICAL LLP
-INTEGER_M :: IPRT,I,ILAY,ILAYB,IDUM,ILEN &
+INTEGER_M :: IPRT,I,ILAY,ILAYB,IDUM,ILEN,ISATID &
        &,IU,ISRCHEQ,IX,J,JGRP,JCH,JL1,JL2,JLAY,JLAYB,JRET,IS,IGRPX
 REAL_B :: ZM1,ZM12,ZM2,ZRR,ZDUM(200),ZINFO
+INTEGER_M, PARAMETER :: JPNWMO=16
+INTEGER_M :: ISATWMO(JPNWMO,2)
 
 #include "openmp_obs.h"
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
+
+ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,0/)
+ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16,0/)
 
 !     ------------------------------------------------------------------
 
@@ -138,7 +145,8 @@ JOT(NSATEM)%size=0
 !     1.1.1 ODB is asked to deliver a unique list of
 !           satid, codetype and sensor, for obstype=satem.
 
-CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO,0,-1, -1, -1, -1, -1)
+CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO,0,&
+            -1, -1, -1, -1, -1, -1)
 
 !     1.1.2 The MOBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
@@ -185,13 +193,14 @@ IF(LSCREEN) THEN
 ENDIF
 
 do j=1,NSATGRP
+  ISATID=MOBSU(j,MDB_SATID_AT_SAT)
   ICDTYP=IBITS(MOBSU(j,MDBOCH),NCDTBP ,NCDTOC )
   ISENSOR=MOBSU(j,MDBSSIA)
-  ISATIDLIST(j,1)=MOBSU(j,MDB_SATID_AT_SAT)
+  ISATIDLIST(j,1)=ISATID
   ISATIDLIST(j,2)=ICDTYP
-  WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2)
+  WRITE(IU,*) ' ISATIDLIST: ',j,ISATIDLIST(j,1),ISATIDLIST(j,2),ISENSOR
 
-  SATGRP_TABLE(J)%bufrid   = MOBSU(j,MDB_SATID_AT_SAT)
+  SATGRP_TABLE(J)%bufrid   = ISATID
   SATGRP_TABLE(J)%codetype = ICDTYP
   SATGRP_TABLE(J)%sensor   = ISENSOR
   SATGRP_TABLE(J)%satgroup = j
@@ -212,6 +221,33 @@ do j=1,NSATGRP
   JOT(NSATEM)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATEM)%jost(J)%sname(12:16),'(I5)') &
          &    SATGRP_TABLE(J)%bufrid
+
+! Ozone layer data
+  IF(ICDTYP == NSTRO3) THEN
+    JOT(NSATEM)%jost(J)%sname(1:8)='OZONE   '
+    IX=ISRCHEQ(JPNWMO,ISATWMO(1,1),1,ISATID)
+    IF(IX <= JPNWMO) THEN
+      SATGRP_TABLE(J)%rtid=ISATWMO(IX,2)
+    ELSE
+      SATGRP_TABLE(J)%rtid=ISATID
+    ENDIF
+    WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') SATGRP_TABLE(J)%rtid
+ 
+! This hardcoding should be replaced when sensor is available,
+! which can only be done when Bufr2ODB has been implemented.
+    IF(ISATID >= 300) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=TOMS    '
+    ELSEIF(ISATID >= 200) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SBUV    '
+    ELSE
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOME    '
+    ENDIF
+    IF(ISATID == 781) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MLS     '
+    ELSEIF(ISATID == 060) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GO/MI/SC'
+    ENDIF 
+  ENDIF
 enddo
 
 ! List which AMV/SATOB satellites need RT calculations
@@ -241,8 +277,9 @@ DO JISERIES = 1,MNSERIES
 
   DO JISUBTYPE = 1, MNSUBTYPE(JISERIES)
 
-! For NOAA only load coefficients for one subtype
-    IF (ISERIES == 1 .AND. JISUBTYPE /= 1) THEN
+! For NOAA/DMSP only load coefficients for one subtype
+    IF ((ISERIES == MSERIES_NOAA .OR. ISERIES == MSERIES_DMSP)&
+         .AND. JISUBTYPE /= 1) THEN
       ICOEF = ICOEF - MNSATID(JISERIES)
     ENDIF
 
@@ -265,12 +302,8 @@ DO JISERIES = 1,MNSERIES
           WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') &
          &    SATGRP_TABLE(J)%rtid
 
-! DMSP sensor is hardcoded here, until SSMI/TMI have been changed to 1c-route.
-          IF(ISERIES == MSERIES_DMSP) THEN
-            ISENSOR=MSENSOR_SSMI
-          ELSE
-            ISENSOR=SATGRP_TABLE(J)%sensor
-          ENDIF
+          ISENSOR=SATGRP_TABLE(J)%sensor
+
           JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
           IF(ISENSOR /= NMDI) THEN
             JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
@@ -289,14 +322,22 @@ DO JISERIES = 1,MNSERIES
         ENDIF
       ENDDO
 
+!* ISERIES is used here to separate NOAA-14 and MBSUBTYPE=210 from F-14 and MBSUBTYPE=210
       IF(LBGOBS) THEN
-        IF(MBGE_SATID_TOVS == MKSATID(JISERIES,JISATID) .AND. &
+        IF(ISERIES == MSERIES_NOAA .AND. &
+         & MBGE_SATID_TOVS == MKSATID(JISERIES,JISATID) .AND. &
          & NGTHRB          == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
           MBGE_RTCOEF_TOVS=ICOEF
         ENDIF
-        IF(MBGE_SATID_ATOVS == MKSATID(JISERIES,JISATID) .AND. &
+        IF(ISERIES == MSERIES_NOAA .AND. &
+         & MBGE_SATID_ATOVS == MKSATID(JISERIES,JISATID) .AND. &
          & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
           MBGE_RTCOEF_ATOVS=ICOEF
+        ENDIF
+        IF(ISERIES == MSERIES_DMSP .AND. &
+         & MBGE_SATID_SSMI  == MKSATID(JISERIES,JISATID) .AND. &
+         & NGTHRB           == MBSUBTYPE(JISERIES,JISUBTYPE)) THEN
+          MBGE_RTCOEF_SSMI=ICOEF
         ENDIF
       ENDIF
 
@@ -412,7 +453,9 @@ DO JGRP = 1,MIN(NSATGRP,IPRT)
     WRITE(IU,'(1x,2(A,I3),A,13(/,25I5))')&
      &' NO: ',MNRCH(JGRP),' SatGroup: ',JGRP  &
      &,' CHAN: ',(MCHNUM(JCH,IGRPX),JCH=1,MNRCH(JGRP))
-    IF(MNRCH(JGRP) > NMXTCHU) CALL ABOR1('SURAD:TOO MANY TOVS CHANNELS!')
+    IF(MNRCH(JGRP) > NMXTCHU) THEN
+      CALL ABOR1('SURAD:TOO MANY TOVS CHANNELS!')
+    ENDIF
 ENDDO
 
 !*          2.2  INTERCHANNEL CORRELATION MATRICES ARE NO LONGER SET
@@ -472,7 +515,9 @@ DO JGRP = 1,MIN(NSATGRP,IPRT)
    &,' LAYER: ',(MDZLNH(JLAY,JGRP)/100,'/'&
    &,MDZLNL(JLAY,JGRP)/100,','&
    &,JLAY=1,MNDZL(JGRP))
-  IF(MNDZL(JGRP) > NDZLAY) CALL ABOR1('SURAD: TOO MANY SATEM LAYERS!')
+  IF(MNDZL(JGRP) > NDZLAY) THEN
+    CALL ABOR1('SURAD: TOO MANY SATEM LAYERS!')
+  ENDIF
 ENDDO
 
 !*          3.2  VERTICAL CORRELATION MATRICES FOR DZ
@@ -628,7 +673,9 @@ DO JGRP = 1,MIN(NSATGRP,IPRT)
    &,MPWCLNL(JLAY,JGRP)/100,','&
    &,JLAY=1,MNPWCL(JGRP))
 
-  IF(MNPWCL(JGRP) > JPSLAY)CALL ABOR1('SURAD:TOO MANY PWC LAYERS!')
+  IF(MNPWCL(JGRP) > JPSLAY) THEN
+    CALL ABOR1('SURAD:TOO MANY PWC LAYERS!')
+  ENDIF
 ENDDO
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

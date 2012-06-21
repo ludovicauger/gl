@@ -37,7 +37,10 @@ fi
 #
 #
 bufrfile=$1
-Executable=/home/rd/mps/bin/cy22r3_obsproc_mpp_OBS_143.x
+Executable=/home/rd/mps/bin/cy23r4_obsproc_mpp.x
+#Executable=/home/rd/mps/bin/cy22r3_obsproc_mpp_era40b.x
+#Executable=/home/rd/mps/bin/cy22r3_obsproc_mpp_OBS_143_106.x
+#Executable=/home/rd/mps/bin/cy22r3_obsproc_mpp_OBS_143.x
 #Executable=/home/rd/mps/bin/cy21r5_obsproc_mpp_rel.x
 #Executable=/home/rd/mps/bin/cy21r5_obsproc_single_rel.x
 nproc=1
@@ -768,8 +771,11 @@ $ASSIGN_A namelists                           NAMLIS
 NPES=$nproc
 export NPES
 
-#  export IOASSIGN=/era/work/preodb_work/IOASSIGN.$$
-  export IOASSIGN=$SCRATCH/IOASSIGN.$$
+  if [[ -d /era/work/preodb_work ]] ; then
+    export IOASSIGN=/era/work/preodb_work/IOASSIGN.$$
+  else
+    export IOASSIGN=$SCRATCH/IOASSIGN.$$
+  fi
 # ioassign -r 4m -w 4m -p 1m -e 4m -a ${MRFSDIR}/_BSORTED.%d _BSORTED.%d
 # ioassign -r 4m -w 4m -p 1m -e 4m -a ${MRFSDIR}/TEMPBF01.%d _TEMPBF01.%d
 #-  ioassign -r 4m -w 4m -p 1m -e 4m -b 2 -m5 -a ${MRFSDIR}/CMA01.%d _CMA01.%d

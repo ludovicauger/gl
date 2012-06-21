@@ -93,6 +93,7 @@ DO LAY = 1, KLEV
 !        Store in FT (resp. FT1) the fraction of the way between JT
 !        (JT1) and the next highest reference temperature that the 
 !        layer temperature falls.
+
   JT(LAY) = INT(3._JPRB + (TAVEL(LAY)-TREF(JP(LAY)))/15._JPRB)
   IF (JT(LAY)  <  1) THEN
     JT(LAY) = 1

@@ -1,0 +1,682 @@
+#ifdef RS6K
+@PROCESS NOEXTNAME
+#endif
+      PROGRAM PLOTOBS
+!
+!-----------------------------
+!
+      implicit none
+
+      integer iargc, numargs
+      external iargc, getarg
+      character(len=2) ch
+      character(len=30) device
+      character(len=30), allocatable :: scolor(:)
+      real(4), allocatable :: lat(:), lon(:), value1(:), value2(:)
+      real(4), allocatable :: smintab(:), smaxtab(:)
+      integer, allocatable :: smarker(:), nrows(:)
+      integer j, k, nskip, nobs, ncolor, npes, jpe, jj, jlat, jlon, jdot
+      character(len=80) headers(3), cline, display
+      character(len=255) param, binfile, txtfile, label
+      character(len=30) land_shade_color, projection, projection_params
+      integer ishade_land
+      real(4) OBNLAT, OBSLAT, OBWLON, OBELON
+      real(4) LATDELTA, LONDELTA
+      real(4) grid_spacing,  rdummy
+      real(4) minvalue_t, maxvalue_t
+      real(4) minvalue_u, maxvalue_u
+      real(4) minvalue_v, maxvalue_v
+      integer errflg, ierr, io
+      logical binmode, wind_arrows, contour_shading, marker_plot
+      logical accumulate, transform_latlon, read_report_file
+      logical gif_conv, show_plot, filled, label_given
+      logical number_marker, zero_marker
+      real(4), allocatable :: t(:,:), u(:,:), v(:,:)
+      integer mlon, mlat
+      real(4) rstep, rlonstart, rlatstart, mdi, zero
+      real(4) origin_lat, origin_lon
+      real(4) spacing_lat, spacing_lon
+      real(4) scale_symbol_ht
+      REAL(4) ZARG, rad2deg
+      rad2deg(ZARG) =  57.295779513082323d0 * ZARG
+
+!------------------
+
+      numargs = iargc()
+      io = 5
+      errflg = 0
+      label = 'myplot'
+      txtfile = ' '
+      binfile = ' '
+      binmode = .FALSE.
+      projection = 'CYLINDRICAL'
+      projection_params = ' '
+      wind_arrows = .FALSE.
+      contour_shading = .FALSE.
+      grid_spacing = 5
+      accumulate = .FALSE.
+      mdi = -1e20
+      zero = 0
+      transform_latlon = .FALSE.
+      read_report_file = .FALSE.
+      marker_plot = .TRUE.
+      gif_conv = .FALSE.
+      show_plot = .FALSE.
+      filled = .FALSE.
+      label_given = .FALSE.
+      number_marker = .FALSE.
+      zero_marker = .FALSE.
+      origin_lat = 0
+      origin_lon = 0
+      spacing_lat = 20
+      spacing_lon = 20
+      scale_symbol_ht = 1
+
+      call getenv('MAGICS_DEVICE',device)
+!      if (device == ' ') device = 'PS_COL'
+      if (device == ' ') device = 'PNG'
+      
+
+      do j=1,numargs
+         call getarg(j,param)
+         if (param(1:2) == '-d') then
+            device = trim(adjustl(param(3:)))
+         else if (param(1:2) == '-l') then
+            label = trim(adjustl(param(3:)))
+            label_given = .TRUE.
+         else if (param(1:2) == '-b') then
+            binmode = .TRUE.
+            binfile = trim(adjustl(param(3:)))
+            if (.not.label_given) then
+               jj = index(binfile,'/',back=.true.)
+               if (jj == 0) jj = 1
+               jdot = index(binfile,'.',back=.true.)
+               if (jdot == 0) jdot = len_trim(binfile)
+               label = binfile(jj:jdot-1)
+               label_given = .TRUE.
+            endif
+         else if (param(1:2) == '-i') then
+            binmode = .FALSE.
+            txtfile = trim(adjustl(param(3:)))
+            if (.not.label_given) then
+               jj = index(txtfile,'/',back=.true.)
+               if (jj == 0) jj = 1
+               jdot = index(txtfile,'.',back=.true.)
+               if (jdot == 0) jdot = len_trim(txtfile)
+               label = txtfile(jj:jdot-1)
+               label_given = .TRUE.
+            endif
+         else if (param(1:2) == '-p') then
+            projection = trim(adjustl(param(3:)))
+         else if (param(1:2) == '-g') then
+            param = trim(adjustl(param(3:)))
+            if (param /= ' ') read(param,*) grid_spacing
+            if (grid_spacing < 1) grid_spacing = 1
+         else if (param == '-W') then
+            wind_arrows = .TRUE.
+         else if (param == '-C') then
+            contour_shading = .TRUE.
+         else if (param == '-A') then
+            accumulate = .TRUE.
+            mdi = 0
+         else if (param == '-T') then
+            transform_latlon = .TRUE.
+         else if (param == '-R') then
+            read_report_file = .TRUE.
+            binmode = .FALSE.
+         else if (param == '-M') then
+            marker_plot = .FALSE.
+         else if (param == '-N') then
+            number_marker = .TRUE.
+         else if (param == '-z') then
+            zero_marker = .TRUE.
+         else if (param == '-s') then
+            call getenv('DISPLAY',display)
+            show_plot = (display /= ' ')
+         else if (param(1:2) == '-O') then
+            param = trim(adjustl(param(3:)))
+            if (param /= ' ') read(param,*) origin_lat, origin_lon
+         else if (param(1:2) == '-S') then
+            param = trim(adjustl(param(3:)))
+            if (param /= ' ') read(param,*) spacing_lat, spacing_lon
+         else if (param(1:2) == '-x') then
+            param = trim(adjustl(param(3:)))
+            if (param /= ' ') read(param,*) scale_symbol_ht
+            if (scale_symbol_ht < 0) scale_symbol_ht = 1
+         else
+            print *,'***Error: Unrecognized option "'//trim(param)//'"'
+            errflg = errflg + 1
+         endif
+      enddo
+
+      if (errflg > 0) then
+         print *,'Usage: plotobs.x [-ddevice_name] [-ljob_label]'
+         print *,'                 [-bbinary_input_file] [-itext_input_file]'
+         print *,'                 [-pprojection_name]'
+         print *,'                 [-W(ind_arrows)] [-C(ontour_shading)]'
+         print *,'                 [-ggrid_spacing_degrees_in_Wind_arrows/Contours]'
+         print *,'                 [-A(ccumulate_values, instead_of_averaging)]'
+         print *,'                 [-T(ransform_latlon_to_degrees)]'
+         print *,'                 [-R(ead_style_as_reading_from_report_file)]'
+         print *,'                 [-M(marker_plot_OFF)]'
+         print *,'                 [-s(how plot immediately via xv)]'
+         print *,'                 [-N(umbers/values_used_as_markers)]'
+         print *,'                 [-z(ero_markers_used_unless -N given)]'
+         print *,'                 [-xmarker_scaling_factor]'
+         print *,'                 [-Olat_origin,lon_origin ; defaults: -O0,0]'
+         print *,'                 [-Slat_spacing,lon_spacing ; defaults: -S20,20]'
+         print *,'                 [< text_input_file]'
+         goto 9999
+      endif
+
+      if (binmode) then
+         io = 8
+         open(unit=io,file=trim(binfile),status='old',&
+              form='unformatted',err=911,iostat=ierr)
+ 911     continue
+         if (ierr /= 0) then
+            write(0,*)'***Error: Cannot open binfile "'//trim(binfile)//'" : iostat=',ierr
+            errflg = ierr
+            goto 9999
+         endif
+      else if (txtfile /= ' ') then
+         io = 9
+         open(unit=io,file=trim(txtfile),status='old',&
+              err=912,iostat=ierr)
+ 912     continue
+         if (ierr /= 0) then
+            write(0,*)'***Error: Cannot open txtfile "'//trim(binfile)//'" : iostat=',ierr
+            errflg = ierr
+            goto 9999
+         endif
+      endif
+
+      call popen
+
+      if (device == 'GIF') then
+         gif_conv = .TRUE.
+         device = 'PNG'
+      endif
+
+      if (device(1:2) == 'PS') then
+         call psetc('WORKSTATION_1',device)
+      else
+         CALL PSETC('DEVICE',device)
+      !CALL PSETC('DEVICE','JPEG')
+      endif
+      CALL PSETC('DEVICE_FILE_NAME','myplot')
+      !CALL PSETI('DEVICE_WIDTH',800)
+      !CALL PSETI('DEVICE_QUALITY_LEVEL',-1)  sets quality level for JPEG
+
+!      call psetc('WORKSTATION_1',device)
+!      if (device == 'X2b') then
+!         call psetc('SEGMENTATION','ON')
+!      endif
+
+      ncolor = 10
+      allocate(scolor(ncolor), smintab(ncolor), smaxtab(ncolor))
+      scolor( 1) = 'RED'     ; smintab( 1) = 0; smaxtab( 1) = 1
+      scolor( 2) = 'YELLOW'  ; smintab( 2) = 1; smaxtab( 2) = 2
+      scolor( 3) = 'GREEN'   ; smintab( 3) = 2; smaxtab( 3) = 3
+      scolor( 4) = 'MAGENTA' ; smintab( 4) = 3; smaxtab( 4) = 4
+      scolor( 5) = 'BLUE'    ; smintab( 5) = 4; smaxtab( 5) = 5
+      scolor( 6) = 'BLACK'   ; smintab( 6) = 5; smaxtab( 6) = 6
+      scolor( 7) = 'CYAN'    ; smintab( 7) = 6; smaxtab( 7) = 7
+      scolor( 8) = 'BROWN'   ; smintab( 8) = 7; smaxtab( 8) = 8
+      scolor( 9) = 'ORANGE'  ; smintab( 9) = 8; smaxtab( 9) = 9
+      scolor(10) = 'PURPLE'  ; smintab(10) = 9; smaxtab(10) =10 
+
+      allocate(smarker(ncolor))
+      smarker( 1) =  0
+      smarker( 2) =  1
+      smarker( 3) =  2
+      smarker( 4) =  4
+      smarker( 5) =  5
+      smarker( 6) = 15
+      smarker( 7) = 17
+      smarker( 8) = 18
+      smarker( 9) = 11
+      smarker(10) =  3
+      if (zero_marker) smarker(:)  =  0
+
+      OBNLAT =  origin_lat +  90 
+      OBSLAT =  origin_lat -  90 
+      OBWLON =  origin_lon - 180
+      OBELON =  origin_lon + 180
+      LATDELTA =  spacing_lat
+      LONDELTA =  spacing_lon
+      ishade_land = 1
+!--     ishade_land = 0
+      land_shade_color = 'GREY'
+
+      if (binmode) then
+         do j=1,size(headers)
+            read(io)headers(j)
+            print *,trim(headers(j))
+         enddo
+
+         read(io) nobs
+      
+         allocate(lat(nobs))
+         allocate(lon(nobs))
+         allocate(value1(nobs))
+         allocate(value2(nobs))
+
+         if (nobs > 0) then
+            read(io) lat(:)
+            read(io) lon(:)
+            read(io) value1(:)
+            filled = .TRUE.
+            if (wind_arrows) then
+              read(io) value2(:)
+            else
+              value2(:) = 0
+            endif
+         endif
+      else
+         if (read_report_file) then
+            do j=1,size(headers)
+               headers(j) = ' '
+            enddo
+         else
+            do j=1,size(headers)
+               read(io,'(a)') headers(j)
+!               print *,trim(headers(j))
+            enddo
+         endif
+
+         if (read_report_file) then
+            read(io,'(1x,a)') cline
+            read(cline,*) nskip, npes
+            allocate(nrows(npes))
+            nrows(:) = 0
+            read(cline,*) nskip, npes, (nrows(jpe),jpe=1,npes)
+            nobs = sum(nrows(:))
+!            print *,'nskip=',nskip
+            if (wind_arrows) nskip = (nskip - 3) + 2
+!            print *,'nskip=',nskip
+            if (label_given) then
+               headers(1) = label
+               write(headers(2),*)'No. of points ',sum(nrows)
+            endif
+         else
+            read(io,*) nobs
+         endif
+         
+         allocate(lat(nobs))
+         allocate(lon(nobs))
+         allocate(value1(nobs))
+         allocate(value2(nobs))
+
+         if (nobs > 0) then
+            if (read_report_file) then
+               value1(:) = 0
+               value2(:) = 0
+               k = 0
+               do jpe=1,npes
+                  read(io,*)
+                  read(io,*)
+                  read(io,*)
+                  read(io,*)
+                  read(io,*)
+                  if (wind_arrows) then
+                     do j=1,nrows(jpe)
+                        k = k + 1
+                        read(io,*) lat(k),lon(k),value1(k),(rdummy,jj=1,nskip),value2(k)
+                     enddo
+                  else if (contour_shading) then
+                     do j=1,nrows(jpe)
+                        k = k + 1
+                        read(io,*) lat(k),lon(k),value1(k)
+                     enddo
+                  else 
+                     if (nskip > 2) then
+                        do j=1,nrows(jpe)
+                           k = k + 1
+                           read(io,*) lat(k),lon(k),value1(k)
+                        enddo
+                     else
+                        do j=1,nrows(jpe)
+                           k = k + 1
+                           read(io,*) lat(k),lon(k)
+                        enddo
+                     endif
+                  endif
+               enddo ! do jpe=1,npes
+               if (.not.wind_arrows .and. .not.contour_shading .and. nskip > 2) then
+                  do k=1,nobs
+                     value1(k) = mod(value1(k) - 1.0, real(ncolor)) + 1.0
+                  enddo
+                  filled = .TRUE.
+               endif
+            else
+               read(io,*) lat(:)
+               read(io,*) lon(:)
+               if (contour_shading) then
+                  read(io,*) value1(:)
+               else
+                  value1(:) = 0
+               endif
+               if (wind_arrows) then
+                  read(io,*) value2(:)
+               else
+                  value2(:) = 0
+               endif
+            endif
+         endif
+      endif
+
+      close(io)
+
+      print *,nobs,' pixels read in.'
+
+      call getenv('TEXT_LINE_1',cline)
+      if (cline /= ' ') headers(1) = cline
+      call getenv('TEXT_LINE_2',cline)
+      if (cline /= ' ') headers(2) = cline
+      call getenv('TEXT_LINE_3',cline)
+      if (cline /= ' ') headers(3) = cline
+
+      do j=1,size(headers)
+         print *,trim(headers(j))
+      enddo
+
+      if (transform_latlon) then
+         do j=1,nobs
+           lat(j) = rad2deg(lat(j))
+           lon(j) = rad2deg(lon(j))
+         enddo
+      endif
+
+!      do j=1,ncolor
+!         print *,'Color#',j,' : '//scolor(j)//' , range=[',                 &
+!     &            smintab(j),',',smaxtab(j),'), marker#',smarker(j)
+!      enddo
+
+!==   Plot layout
+
+      call psetc('PLOT_START','TOP')
+      call psetc('PLOT_DIRECTION','HORIZONTAL')
+      call psetr('SUPER_PAGE_Y_LENGTH',20.)
+      call psetr('SUPER_PAGE_X_LENGTH',29.)
+      call psetr('PAGE_Y_LENGTH',20.)
+      call psetr('PAGE_X_LENGTH',29.)
+!-      call psetc('PAGE_FRAME','ON')
+!-      call psetc('PAGE_ID_LINE','ON')
+      call psetc('PAGE_FRAME','OFF')
+      call psetc('PAGE_ID_LINE','OFF')
+      
+!==   Limited area & map projection
+
+      call psetc('SUBPAGE_FRAME','OFF')
+      call psetc('SUBPAGE_MAP_AREA_DEFINITION','CORNERS')
+      call psetr('SUBPAGE_LOWER_LEFT_LONGITUDE ',OBWLON)
+      call psetr('SUBPAGE_LOWER_LEFT_LATITUDE  ',OBSLAT)
+      call psetr('SUBPAGE_UPPER_RIGHT_LONGITUDE',OBELON)
+      call psetr('SUBPAGE_UPPER_RIGHT_LATITUDE ',OBNLAT)
+
+      if (projection == 'AITOFF') then
+        call psetc('SUBPAGE_MAP_PROJECTION','AITOFF')
+        call psetr('SUBPAGE_MAP_VERTICAL_LONGITUDE',origin_lon)
+      else if (projection == 'POLAR_STEREOGRAPHIC') then
+        call psetc('SUBPAGE_MAP_PROJECTION','POLAR_STEREOGRAPHIC')
+        call psetc('SUBPAGE_MAP_HEMISPHERE','NORTH')
+      else
+        call psetc('SUBPAGE_MAP_PROJECTION','CYLINDRICAL')
+      endif
+
+      call psetc('MAP_GRID_COLOUR','BLACK')
+      call psetr('MAP_GRID_LATITUDE_INCREMENT',LATDELTA)
+      call psetr('MAP_GRID_LONGITUDE_INCREMENT',LONDELTA)
+      
+!==   Coastline settings
+
+      call psetc('MAP_COASTLINE_RESOLUTION','MEDIUM')
+      call psetc('MAP_COASTLINE_COLOUR','BLACK')
+      if (ishade_land > 0) then
+         call psetc('MAP_COASTLINE_LAND_SHADE','ON')
+         call psetc('MAP_COASTLINE_LAND_SHADE_COLOUR', trim(land_shade_color))
+      else
+         call psetc('MAP_COASTLINE_LAND_SHADE','OFF')
+      endif
+         
+!==   Text
+
+      call psetc('TEXT_QUALITY','MEDIUM')
+      call pseti('TEXT_LINE_COUNT',size(headers))
+      
+      call preset('TEXT_REFERENCE_CHARACTER_HEIGHT')
+      call preset('TEXT_JUSTIFICATION')
+      
+      do j=1,size(headers)
+         ch = adjustl(char(j + ichar('0')))
+         call preset('TEXT_LINE_HEIGHT_RATIO_'//ch)
+         call preset('TEXT_LINE_'//ch)
+      enddo
+      
+!     call psetr('TEXT_LINE_HEIGHT_RATIO_1',0.3)
+!     call psetr('TEXT_LINE_HEIGHT_RATIO_2',0.75)
+!     call psetr('TEXT_LINE_HEIGHT_RATIO_3',0.5)
+
+      do j=1,size(headers)
+         ch = adjustl(char(j + ichar('0')))
+         call psetc('TEXT_LINE_'//ch,trim(headers(j)))
+      enddo
+
+!==
+      if (contour_shading .or. wind_arrows) then
+        mlon = 360d0/grid_spacing
+!        mlon = mlon + mod(mlon+1,2)
+        mlat = mlon/2
+        rstep = 180d0/mlat
+        rlatstart = 90d0 - rstep * 0.5d0
+        rlonstart = 0.
+
+        print *,'grid_spacing, mlon, mlat=',grid_spacing, mlon, mlat
+        print *,'rstep, rlonstart, rlatstart=',rstep, rlonstart, rlatstart
+
+        call psetr('INPUT_FIELD_INITIAL_LONGITUDE',rlonstart)
+        call psetr('INPUT_FIELD_INITIAL_LATITUDE',rlatstart)
+        call psetr('INPUT_FIELD_LONGITUDE_STEP',rstep)
+        call psetr('INPUT_FIELD_LATITUDE_STEP',-rstep)
+        call psetc('INPUT_FIELD_PRIMARY_INDEX','LONGITUDE')
+      endif
+
+!==   Wind arrows
+
+      if (wind_arrows) then
+        print *,'Wind arrows ...'
+
+        allocate(u(mlon,mlat))
+        call map2grid(mdi, grid_spacing, .FALSE., &
+                      u, mlon, mlat, &
+                      lat, lon, value1, nobs, &
+                      minvalue_u, maxvalue_u)
+        print *,'minvalue_u, maxvalue_u=',minvalue_u, maxvalue_u
+        call pset2r('INPUT_WIND_U_COMPONENT',u,mlon,mlat)
+
+        allocate(v(mlon,mlat))
+        call map2grid(mdi, grid_spacing, .FALSE., &
+                      v, mlon, mlat, &
+                      lat, lon, value2, nobs, &
+                      minvalue_v, maxvalue_v)
+        print *,'minvalue_v, maxvalue_v=',minvalue_v, maxvalue_v
+        call pset2r('INPUT_WIND_V_COMPONENT',v,mlon,mlat)
+
+        do j=1,nobs
+           value1(j) = sqrt(value1(j) * value1(j) + value2(j) * value2(j))
+        enddo
+      endif
+
+!==   Contour shading
+
+      if (contour_shading) then
+        print *,'Contour shading ...'
+
+        allocate(t(mlon,mlat))
+
+        call map2grid(mdi, grid_spacing, accumulate, &
+                      t, mlon, mlat, &
+                      lat, lon, value1, nobs, &
+                      minvalue_t, maxvalue_t)
+
+        print *,'minvalue_t, maxvalue_t=',minvalue_t, maxvalue_t
+
+        call pset2r('INPUT_FIELD',t,mlon,mlat)
+
+        call psetc('CONTOUR_SHADE','ON')
+        call psetc('CONTOUR_SHADE_METHOD','AREA_FILL')
+!        call psetc('CONTOUR_LEVEL_SELECTION_TYPE','INTERVAL')
+        call psetc('CONTOUR_LEVEL_SELECTION_TYPE','COUNT')
+!        call pseti('CONTOUR_LEVEL_COUNT',7)
+        call psetr('CONTOUR_MAX_LEVEL',maxvalue_t)
+        call psetr('CONTOUR_MIN_LEVEL',minvalue_t)
+!        call psetr('CONTOUR_REFERENCE_LEVEL',(maxvalue_t + minvalue_t) * 0.5)
+
+        call psetr('INPUT_FIELD_SUPPRESS_BELOW',minvalue_t)
+        call psetc('CONTOUR_HILO','OFF')
+        call psetc('CONTOUR_LABEL','OFF')
+
+        call psetc('LEGEND','ON')
+        call psetc('LEGEND_ENTRY','ON')
+        call psetr('LEGEND_ENTRY_MINIMUM_HEIGHT',0.2)
+        call psetc('LEGEND_BORDER','ON')
+        call psetc('LEGEND_DISPLAY_TYPE','CONTINUOUS')
+      endif
+
+!==   Markers
+
+      if (marker_plot) then
+        call psetc('SYMBOL_POSITION_MODE','GEOGRAPHIC')
+        call psetc('SYMBOL_TABLE_MODE','ON')
+        if (number_marker) then
+           call psetr('SYMBOL_HEIGHT',0.20 * scale_symbol_ht)
+           call psetc('SYMBOL_TYPE','NUMBER')
+        else
+           call psetr('SYMBOL_HEIGHT',0.10 * scale_symbol_ht)
+           call psetc('SYMBOL_TYPE','MARKER')
+           call pset1i('SYMBOL_MARKER_TABLE',smarker, size(smarker))
+        endif
+        if (nobs > 0) then
+          call pset1r('SYMBOL_INPUT_X_POSITION',lon,nobs)
+          call pset1r('SYMBOL_INPUT_Y_POSITION',lat,nobs)
+          call pset1c('SYMBOL_COLOUR_TABLE',scolor,size(scolor))
+          call pset1r('SYMBOL_MIN_TABLE', smintab, size(smintab))
+          call pset1r('SYMBOL_MAX_TABLE', smaxtab, size(smaxtab))
+          if (.not.filled) value1(:) = (ncolor-1)/2 + 0.5d0
+          call pset1r('SYMBOL_INPUT_NUMBER_LIST', value1, nobs)
+        endif
+      endif
+
+!==   Actions
+
+      call pcoast
+
+      if (contour_shading) call pcont
+
+      if (wind_arrows)     call pwind
+
+      if (marker_plot) call psymb
+
+      call ptext
+
+!==   New page
+      call pnew('PAGE')
+
+      call pclose
+
+      if (allocated(lat)) deallocate(lat)
+      if (allocated(lon)) deallocate(lon)
+      if (allocated(value1)) deallocate(value1)
+      if (allocated(value2)) deallocate(value2)
+
+ 9999 continue
+
+      if (errflg == 0) then
+         if (device == 'PNG') then
+            if (gif_conv) then
+               call system('convert myplot.1.png '//trim(label)//'.gif;'// &
+                           'rm -f myplot.1.png')
+               print *,'Plotfile "'//trim(label)//'.gif" written'
+               if (show_plot) call system('xv '//trim(label)//'.gif &')
+            else
+               call system('mv myplot.1.png '//trim(label)//'.png')
+               print *,'Plotfile "'//trim(label)//'.png" written'
+               if (show_plot) call system('xv '//trim(label)//'.png &')
+            endif
+         else if (device == 'JPEG') then
+            call system('mv myplot.1.jpg '//trim(label)//'.jpg')
+            print *,'Plotfile "'//trim(label)//'.jpg" written'
+            if (show_plot) call system('xv '//trim(label)//'.jpg &')
+         else if (device(1:2) == 'PS') then
+            call system('mv ps '//trim(label)//'.ps')
+            print *,'Plotfile "'//trim(label)//'.ps" written'
+            if (show_plot) call system('xv '//trim(label)//'.ps &')
+         endif
+      endif
+
+      call exit(errflg)
+
+      end program plotobs
+
+#ifdef RS6K
+@PROCESS NOEXTNAME
+#endif
+      subroutine map2grid(mdi, grid_spacing, accumulate, &
+                          t, mlon, mlat, &
+                          lat, lon, value, nobs, &
+                          minvalue, maxvalue)
+      implicit none
+      integer, intent(in)  :: mlon, mlat, nobs
+      logical, intent(in)  :: accumulate
+      real(4), intent(in)  :: mdi, grid_spacing, lat(nobs), lon(nobs), value(nobs)
+      real(4), intent(out) :: t(mlon, mlat), minvalue, maxvalue
+      real(4) zlat, zlon, platinc, ploninc
+      integer j, jx, jy, id
+      integer box_x(nobs), box_y(nobs), ncount(mlon, mlat)
+      
+      platinc = grid_spacing
+      ploninc = grid_spacing
+      ncount(:,:) = 0
+      do j=1,nobs
+         zlat = lat(j)
+         zlon = lon(j)
+         if (zlon < 0) zlon = zlon + 360
+         jx = max(1,min(mlat,int((90-zlat+platinc)/platinc)))
+         jy = max(1,min(mlon,nint((zlon+ploninc)/ploninc)))
+         box_x(j) = jx
+         box_y(j) = jy
+         ncount(jy,jx) = ncount(jy,jx) + 1
+      enddo
+
+      t(:,:) = 0
+      do j=1,nobs
+        jx = box_x(j)
+        jy = box_y(j)
+        t(jy,jx) = t(jy,jx) + value(j)
+      enddo
+
+      if (accumulate) then
+         where (ncount == 0)
+            t = mdi
+         end where
+      else
+         where (ncount > 0)
+            t = t/ncount
+         elsewhere
+            t = mdi
+         endwhere
+      endif
+
+      minvalue = +huge(minvalue)
+      maxvalue = -huge(maxvalue)
+      do j=1,nobs
+        jx = box_x(j)
+        jy = box_y(j)
+        minvalue = min(minvalue, t(jy,jx))
+        maxvalue = max(maxvalue, t(jy,jx))
+      enddo      
+
+      end subroutine map2grid
+
+

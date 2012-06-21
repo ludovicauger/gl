@@ -1,4 +1,4 @@
-SUBROUTINE MOVINGA(V,NV,NW,VA)
+SUBROUTINE MOVINGA(PV,KV,KW,PVA)
 
 !*** *Movinga* - Moving average of REAL array
 
@@ -30,31 +30,29 @@ SUBROUTINE MOVINGA(V,NV,NW,VA)
 IMPLICIT NONE
 
 !* 0.1 global variables
-REAL_B, INTENT(IN) :: V(NV)       ! original array
-REAL_B, INTENT(INOUT) :: VA(NV)   ! averaged array
-INTEGER_M, INTENT(IN) :: NV       ! length of V
-INTEGER_M, INTENT(IN) :: NW       ! length of averaging window
+INTEGER_M, INTENT(IN) ::  KV       ! length of V
+INTEGER_M, INTENT(IN) ::  KW       ! length of averaging window
+REAL_B, INTENT(IN) :: PV(KV)       ! original array
+REAL_B, INTENT(INOUT) :: PVA(KV)   ! averaged array
 
 !* 0.2 local variables
-INTEGER_M NJ,J,I
-REAL_B FV
+INTEGER_M INJ,J,I
 
-VA(:)=0
+PVA(:)=0
 
- DO I = 1,NV  ! loop over array elements
-  NJ=0
-  FV=0.
-   DO J=I-NW/2,I+NW/2,1  ! loop over window
-    IF (J > 0 .and. J < (NV+1)) then ! if window element exists in original array
-      NJ=NJ+1
-      VA(I)=VA(I)+V(J)               ! add value
+DO I = 1,KV  ! loop over array elements
+  INJ=0
+  DO J=I-KW/2,I+KW/2,1  ! loop over window
+    IF (J > 0 .AND. J < (KV+1)) then ! if window element exists in original array
+      INJ=INJ+1
+      PVA(I)=PVA(I)+PV(J)               ! add value
     ENDIF
-   ENDDO
-     VA(I)=VA(I)/FLOAT(NJ)            ! mean value
- ENDDO
- 
+  ENDDO
+  PVA(I)=PVA(I)/REAL(INJ)            ! mean value
+ENDDO
+
 RETURN
-END
+END SUBROUTINE MOVINGA
 
 
 

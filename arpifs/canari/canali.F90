@@ -39,9 +39,9 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
 USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,LANMASK  ,ALATNB   ,ALATSB   ,&
                      &ALONWB   ,ALONEB
 USE QACOBS   , ONLY : OROLIM   ,ORODIF
-USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
-                     &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
-                     &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO   ,NBCLVO
+USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
+                     &NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
+                     &NBPLVO   ,NBSTVO
 USE QAMCOK   , ONLY : RCOEFK
 USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,NAHU     ,&
                      &NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
@@ -255,8 +255,6 @@ NBDRVO = 5
 NBTPVO = 3
 NBPLVO = 3
 NBSTVO = 5
-NINDVO = 1
-NBCLVO = 132
 
 !  - 5.2 -  lecture de NAIMPO
 
@@ -273,12 +271,9 @@ NBTPVO = MAX( 0 , MIN( NBTPVO ,  1000 ) )
 NBPLVO = MAX( 0 , MIN( NBPLVO ,  1000 ) )
 NBSTVO = MAX( 0 , MIN( NBSTVO , 20000 ) )
 
-IF ( NINDVO /= 0.AND. NINDVO /= 1 ) NINDVO = 1
-IF ( NBCLVO /= 80.AND. NBCLVO /= 132 ) NBCLVO = 132
-
 WRITE (NULOUT,809) LAVOLO,LAVORO,LAVOCQ,LAVOAN,LAVISO
 WRITE (NULOUT,810) NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,&
-                  &NBPLVO,NBSTVO,NINDVO,NBCLVO
+                  &NBPLVO,NBSTVO
 
 !-----------------------------------------------------------------------
 !  - 6 -  Initialisation et impression de NAMCOK et de NADOCK.
@@ -526,7 +521,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 802 FORMAT(/,' Impression de QACTEX ',/,&
           &  ' -------------------- ',/,&
-&' LAEINC  = lecture 3 fichiers modele (incremental): .',L1,'.',/,&
+&' LAEINC  = lecture 3 fichiers modele (incremental):   .',L1,'.',/,&
 &' LAEOMF  = calcul des residus NCMFGE              :   .',L1,'.',/,&
 &' LAEOMN  = calcul des residus NCMOMN              :   .',L1,'.',/,&
 &' LAECHK  = controle qualite des observations      :   .',L1,'.',/,&
@@ -558,11 +553,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 809 FORMAT(/,' Contenu de QAIMPO apres controle ',/,&
             &' -------------------------------- ',/,&
-&' LAVOLO = visualisation apres la lecture des obs.    :   .',L1,'.',/,&
-&' LAVORO = visualisation apres les residus observes   :   .',L1,'.',/,&
-&' LAVOCQ = visualisation apres le controle de qualite :   .',L1,'.',/,&
-&' LAVOAN = visualisation apres analyses principales   :   .',L1,'.',/,&
-&' LAVISO = visualisation a la fin de CANARI           :   .',L1,'.')
+&' LAVOLO = visualisation apres la lecture des obs.    :    .',L1,'.',/,&
+&' LAVORO = visualisation apres les residus observes   :    .',L1,'.',/,&
+&' LAVOCQ = visualisation apres le controle de qualite :    .',L1,'.',/,&
+&' LAVOAN = visualisation apres analyses principales   :    .',L1,'.',/,&
+&' LAVISO = visualisation a la fin de CANARI           :    .',L1,'.')
 
 810 FORMAT(&
 &' NBSYVO = nombre de SYNOP a visualiser               :  ',I4,/,&
@@ -571,13 +566,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' NBDRVO = nombre de DRIBU a visualiser               :  ',I4,/,&
 &' NBTPVO = nombre de TEMP a visualiser                :  ',I4,/,&
 &' NBPLVO = nombre de PILOT a visualiser               :  ',I4,/,&
-&' NBSTVO = nombre de SATEM a visualiser               :  ',I4,/,&
-&' NINDVO = indicatif pour les changements d''unites    :  ',I4,/,&
-&' NBCLVO = nombre de colonnes pour les impressions    :  ',I4)
+&' NBSTVO = nombre de SATEM a visualiser               :  ',I4)
 
 811 FORMAT(/,' Impression de QALORI ',/,&
             &' -------------------- ',/,&
-&' RCALPH = alpha                                    : ',F6.2,/,&
+&' RCALPH = alpha                                   : ',F6.2,/,&
 &)
 
 812 FORMAT(/,' Impression de QAMCOK ',/,&
@@ -598,11 +591,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 813 FORMAT(/,' Impression de QACTAN ',/,&
             &' -------------------- ',/,&
- &' reduction du domaine horizontal d''analyse   :',4X,'.',L1,'.',/,&
+ &' reduction du domaine horizontal d''analyse   :',5X,'.',L1,'.',/,&
  &' latitude nord du domaine d''analyse          :',2X,F8.2,/,&
  &' latitude sud du domaine d''analyse           :',2X,F8.2,/,&
  &' longitude ouest du domaine d''analyse        :',2X,F8.2,/,&
- &' longitude est du domaine d''analyse	         :',2X,F8.2)
+ &' longitude est du domaine d''analyse          :',2X,F8.2)
 
 814 FORMAT(/,' Impression de QACOBS ',/,&
             &' -------------------- ',/,&

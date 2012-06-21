@@ -35,6 +35,7 @@ SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOFFTOT)
 !     R. Randriamampianina: 97-04-17 ALADIN 3DVAR
 !     E.Andersson 010207 : Fully vectorized version.
 !                          Sets defined according to SAT_data_groups
+!        S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
 
 !     ------------------------------------------------------------------
 
@@ -44,7 +45,7 @@ USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN   ,NACTIM
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMCT0   , ONLY : LELAM    ,NCONF
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT   ,MMXBDY
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT   ,MMXBDY   ,MTSLSET
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &         NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,&
             &         NSCATT   ,NRARAD
@@ -67,8 +68,11 @@ INTEGER_M :: ILISTLEN,ISET,ICMOCH,IOTP
 INTEGER_M :: IBINTAG,ICOUNT,IREST,INSET,ISTSET,IENDSET
 INTEGER_M :: ISCALE,IGRP,INSETOT,IC
 INTEGER_M :: JOTP,JGRP,JOBS,JSET
-INTEGER_M :: INFO, IRET
-REAL_B :: ZINFO
+INTEGER_M :: INFO(0), IRET
+REAL_B :: ZINFO(0)
+
+INTEGER_M :: INUMTSL, JT, ITSLOFF
+INTEGER_M, ALLOCATABLE :: JSTA(:), JEND(:)
 
 !     -------------------------------------------------------------
 !*       1. INITIALIZE
@@ -79,7 +83,7 @@ REAL_B :: ZINFO
 #include "openmp_obs.h"
 
 CALL GETDB('ECSET', 0, IRET, INFO, 0,ZINFO,0, &
-            -1, KTSLOTNO, -1, -1, -1)
+            -1, KTSLOTNO, -1, -1, -1, -1)
 
 IF (IRET /= KOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
@@ -87,6 +91,53 @@ IF (IRET /= KOBTOT) THEN
                 & ', but got =',IRET
   CALL ABORTDB('ECSET','INCONSISTENCIES FROM GETDB',IRET)
 ENDIF
+
+!*          1.1.1 Define parameters for TSLOT-loop to enforce only one TSLOT per KSET
+!                 Needed for multipool approach of ODB
+!                 Note: We assume that the 'ecset.sql' has been sorted w.r.t. TSLOT-parameter
+
+IF (KTSLOTNO > 0) THEN
+  INUMTSL = 1
+  ALLOCATE(JSTA(INUMTSL))
+  ALLOCATE(JEND(INUMTSL))
+  JSTA(1) = 1
+  JEND(1) = KOBTOT
+  ITSLOFF = KTSLOTNO - 1 ! Used to offset the JT
+ELSE
+  IF(KOBTOT > 0) THEN
+    INUMTSL = MAXVAL(ROBSU(1:KOBTOT,MDB_TSLOT_AT_INDEX))
+  ELSE
+    INUMTSL = 0
+  ENDIF
+  ALLOCATE(JSTA(INUMTSL))
+  ALLOCATE(JEND(INUMTSL))
+  ITSLOFF = 0 ! Used to offset the JT
+  JOBS=0
+  DO JT=1,INUMTSL
+!=== Note: We assume that the 'ecset.sql' has been sorted w.r.t. TSLOT-parameter
+    IF (JT == 1) THEN
+      IC = COUNT(ROBSU(1:KOBTOT,MDB_TSLOT_AT_INDEX) == JT+ITSLOFF)
+    ELSE ! JT > 1
+      IC = COUNT(ROBSU(JEND(JT-1)+1:KOBTOT,MDB_TSLOT_AT_INDEX) == JT+ITSLOFF)
+    ENDIF
+    JSTA(JT) = JOBS + 1
+    JEND(JT) = JOBS + IC
+    JOBS = JOBS + IC
+  ENDDO
+  IF (JOBS /= KOBTOT) THEN
+    WRITE(NULERR,*) '*** ERROR IN ECSET: JOBS /= KOBTOT'
+    WRITE(NULERR,*) '    JOBS, KOBTOT=',JOBS, KOBTOT
+    WRITE(NULERR,*) '    In ecset.sql, dada possibly not sorted w.r.t. TSLOT-parameter'
+    CALL ABORTDB('ECSET','FATAL PROGRAMMING ERROR',JOBS)
+  ENDIF
+ENDIF
+
+WRITE(NULOUT,'(1x,a,2i6,i12)')'ECSET: KTSLOTNO, INUMTSL, KOBTOT=',KTSLOTNO, INUMTSL, KOBTOT
+DO JT=1,INUMTSL
+  WRITE(NULOUT,'(1x,a,2i6,2i12)')'>> JT, TIMESLOT#,  JSTA(JT), JEND(JT)=',&
+                                     JT, JT+ITSLOFF, JSTA(JT), JEND(JT)
+ENDDO
+!CALL FLUSH(NULOUT)
 
 !*          1.2   Define the order of processing
 
@@ -134,6 +185,7 @@ ENDIF
 !*          ----------------------------------------------------
 
 MLNSET(:)=NMXLEN
+MTSLSET(:) = -1
 INSETOT=0
 
 !*          2.1   Loop ObsTypes and Groups
@@ -142,11 +194,13 @@ INSETOT=0
 
 DO JOTP=1,ILISTLEN
   IOTP=ITYPLIST(JOTP)
-  DO JGRP=1,INGRP(JOTP)
+  DO JT=1,INUMTSL
+   IF (JEND(JT) - JSTA(JT) + 1 <= 0) CYCLE ! DO JT=1,INUMTSL -loop
+   DO JGRP=1,INGRP(JOTP)
     IBINTAG = JGRP*ISCALE + IOTP
 
-    ICOUNT=COUNT(IOTP_GRP(:) == IBINTAG)
-    IF(ICOUNT == 0) CYCLE
+    ICOUNT=COUNT(IOTP_GRP(JSTA(JT):JEND(JT)) == IBINTAG)
+    IF(ICOUNT == 0) CYCLE ! DO JGRP=1,INGRP(JOTP) -loop
 
     IF(ICOUNT <= NMXLEN) THEN
       INSET=1
@@ -169,26 +223,27 @@ DO JOTP=1,ILISTLEN
       CALL ABOR1('ECSET: NMXSET TOO SMALL')
     ENDIF
 
-!*          2.3   Length of set, Type of observation in set
+!*          2.3   Length of set, Type of observation in set, and a timeslot the set belongs to
 
     IF(IREST /= 0) MLNSET(IENDSET) = IREST
     MTYPOB(ISTSET:IENDSET) = IBINTAG
+    MTSLSET(ISTSET:IENDSET) = JT+ITSLOFF
 
 !*          2.4   Record in ODB which set each obs belongs to.
 !                 Create the so_called 'absolute obs number'.
 
     IC=0
-    DO JOBS=1,KOBTOT
+    DO JOBS=JSTA(JT),JEND(JT)
       IF(IOTP_GRP(JOBS) == IBINTAG) THEN
         IC=IC+1
         ISET=ISTSET+(IC-1)/NMXLEN
         ROBSU(JOBS,MDB_KSET_AT_INDEX) = ISET
-        ROBSU(JOBS,MDB_ABNOB_AT_INDEX) = KOFFTOT+JOBS
         LLDONE(JOBS)=.TRUE.
       ENDIF
-    ENDDO
-  ENDDO
-ENDDO
+    ENDDO ! DO JOBS=JSTA(JT),JEND(JT)
+   ENDDO ! DO JGRP=1,INGRP(JOTP)
+  ENDDO ! DO JT=1,INUMTSL
+ENDDO ! DO JOTP=1,ILISTLEN
 
 !     -------------------------------------------------------------
 !*       3. ALMOST FINISHED
@@ -203,8 +258,12 @@ MLNSET(NSETOT+1:NMXSET)=0
 !                 If this happens, go and check the group-definitions in
 !                 suobarea.F90, and the INGRP-list above.
 
-IF(COUNT(LLDONE) /= KOBTOT) &
-  & CALL ABOR1('ECSET: NOT ALL DATA ASSIGNED TO A SET')
+ICOUNT = COUNT(LLDONE)
+IF(ICOUNT /= KOBTOT) THEN
+  WRITE(NULERR,*)'***Error in ECSET: NOT ALL DATA ASSIGNED TO A SET : KTSLOTNO,KOBTOT,KOFFTOT,ICOUNT=',&
+                                                                      KTSLOTNO,KOBTOT,KOFFTOT,ICOUNT
+  CALL ABOR1('ECSET: NOT ALL DATA ASSIGNED TO A SET')
+ENDIF
 
 !*          3.3   Keep info about max number of data_items per obs, in set.
 !                 Used for dimensioning in hop-routines.
@@ -214,15 +273,17 @@ DO JSET=1,NSETOT
   &                MASK=ROBSU(1:KOBTOT,MDB_KSET_AT_INDEX) == JSET)
 ENDDO
 
-!*          3.3   Print (in French and FORTRAN)
+!*          3.3   Print (in French and FORTRAN) ; why not in Finnish, too ?
 !
 !WRITE(NULOUT,*) '  '
-!WRITE(NULOUT,*) ' RESULTAT DE LA FABRICATION DES PAQUETS D OBS'
+!WRITE(NULOUT,*) ' RESULTAT DE LA FABRICATION DES PAQUETS D OBS : NSETOT=',NSETOT
 !WRITE(NULOUT,*) '  '
 !DO JSET = 1 , NSETOT
 !  WRITE(NULOUT,*) ' PAQUET NO ',JSET,',  TYPE NO ',MTYPOB(JSET),&
 !   &',  CONTIENT ',MLNSET(JSET),' OBS','   MMXBDY(',JSET,')=',MMXBDY(JSET)
 !ENDDO
+
+DEALLOCATE(JSTA,JEND)
 
 !*          3.4   Close ODB
 
@@ -232,7 +293,9 @@ CALL PUTDB('ECSET', 0, IRET, INFO, 0,ZINFO,0)
 !*       4. PREPARE FOR TIME CORRELATION
 !*          ----------------------------
 
-IF (NCONF/100 == 1 .AND. NACTIM > 1 .AND. LTC) CALL SETTC
+!-- This is always safe to call, since ABNOBs are now set 
+!   once per execution in SUOBSADDR for all timeslots
+IF (LTC) CALL SETTC
 
 RETURN
 END SUBROUTINE ECSET

@@ -43,6 +43,7 @@ PRIVATE struct {
   "InList", -1,
   "NotInList", -1,
   "maxcount", 1,
+  "maxrows", 0,
   "twindow", 6,
   "tdiff", 4,
   "paral", 2,
@@ -73,6 +74,7 @@ PRIVATE struct {
   "ldexp", 2,
   "rad", 5,
   "dist", 5,
+  "distance", 4,
   "ibits", 3,
   "deg2rad", 1,
   "rad2deg", 1,
@@ -335,8 +337,8 @@ ODB_print_symbols(FILE *fp)
       char *s = symref(p->view);
       fprintf(fp,"viewref=0x%x: symref=%s\n",p, s);
       FREE(s);
-      fprintf(fp,"  : nselect=%d, nfrom=%d, nwhere=%d, norderby=%d",
-	      p->nselect, p->nfrom, p->nwhere, p->norderby);
+      fprintf(fp,"  : nselect=%d, nselect_all=%d, nfrom=%d, nwhere=%d, norderby=%d",
+	      p->nselect, p->nselect_all, p->nfrom, p->nwhere, p->norderby);
       fprintf(fp,", WHERE-code is %s",
 	      p->cond ? "present" : "NOT present");
       if (p->cond) fprintf(fp," at 0x%x",p->cond);
@@ -381,7 +383,7 @@ ODB_print_symbols(FILE *fp)
       if (p->nwhere > 0) {
 	int k;
 	fprintf(fp,"  : symrefs(WHERE)=\n");
-	for (j=0, k=p->nselect; j<p->nwhere; j++, k++) {
+	for (j=0, k=p->nselect_all; j<p->nwhere; j++, k++) {
 	  s = symref(p->where[j]);
 	  fprintf(fp,"\t%s",s);
 	  FREE(s);
@@ -408,7 +410,7 @@ ODB_print_symbols(FILE *fp)
       if (p->norderby > 0) {
 	int k;
 	fprintf(fp,"  : symrefs(ORDERBY)=\n");
-	for (j=0, k=p->nselect+p->nwhere; j<p->norderby; j++, k++) {
+	for (j=0, k=p->nselect_all+p->nwhere; j<p->norderby; j++, k++) {
 	  int key = p->mkeys[j];
 	  s = symref(p->orderby[j]);
 	  fprintf(fp,"\t%s : sorting key#%d",s,key);
@@ -588,7 +590,7 @@ ODB_in_table(const char *name, const ODB_Table *ptable, int *index)
 	  in_table = 1;
 	  break;
 	}
-      } /* for (j=0; j<nsym; j++) */
+      } /* for (j=0; j<nsym; j++) */      
     }
   }
 
@@ -741,6 +743,71 @@ ODB_new_type(const char *s, Boolean reuse_okay)
 }
 
 PUBLIC ODB_Table *
+ODB_copy_table(const ODB_Table *from, const char *name)
+{
+  ODB_Table *p = ODB_lookup_table(name, NULL);
+
+  if (p && name) {
+    ODB_Table *ptable = ODB_start_table();
+    ODB_Table *prev = NULL;
+    
+    for (; ptable != NULL; ptable = ptable->next) {
+      if (ptable == p) {
+	/* The "ptable" becomes obsolete and will be replaced by the "new" */
+	ODB_Table *new;
+	ALLOC(new, 1);
+	/* Copy "from" to "new" ; as-is */
+	memcpy(new, from, sizeof(*new));
+	/*
+	fprintf(stderr,
+		"$$$ copy_table: from=('%s' at 0x%x), to='%s' <i.e. '%s' at 0x%x>\n",
+		from->table->name, from,
+		name,
+		ptable->table->name, ptable);
+		*/
+	/* .. but retain some old entries */
+	new->table = ptable->table;
+	new->tableno = ptable->tableno;
+	/* correct expanded names */
+	{
+	  int nsym = new->nsym;
+	  int j;
+	  ALLOC(new->expname, nsym);
+	  for (j=0; j<nsym; j++) {
+	    char *x;
+	    char *oldname = STRDUP(from->expname[j]);
+	    x = strchr(oldname,'@');
+	    if (x) {
+	      char *newname;
+	      int newlen;
+	      *++x = '\0';
+	      newlen = strlen(oldname) + strlen(name) + 1;
+	      ALLOC(newname, newlen);
+	      sprintf(newname,"%s%s",oldname,name);
+	      new->expname[j] = newname;
+	    }
+	    else {
+	      new->expname[j] = STRDUP(oldname);
+	    }
+	    FREE(oldname);
+	  } /* for (j=0; j<nsym; j++) */
+	}
+	/* Don't forget to update the chain */
+	new->next = ptable->next;
+	if (prev) prev->next = new;
+	if (ptable == first_table) first_table = new;
+	if (ptable == last_table)  last_table = new;
+	p = new;
+	break;
+      }
+      prev = ptable;
+    } /* for (; ptable != NULL; ptable = ptable->next) */
+  } /* if (p) */
+
+  return p;
+}
+
+PUBLIC ODB_Table *
 ODB_new_table(const char *s, Boolean reuse_okay)
 {
   ODB_Table *ptable = ODB_lookup_table(s, NULL);
@@ -774,6 +841,9 @@ ODB_new_table(const char *s, Boolean reuse_okay)
     ptable->expname = NULL;
     ptable->nlink = 0;
     ptable->link  = NULL;
+    ptable->sharedlink = NULL;
+    ptable->sharedlinkname = NULL;
+    ptable->any_sharedlinks = 0;
 
     ptable->next = NULL;
 
@@ -819,6 +889,7 @@ ODB_new_view(const char *s, Boolean reuse_okay)
     pview->view    = psym;
 
     pview->nselect = 0;
+    pview->nselect_all = 0;
     pview->select  = NULL;
     pview->select_distinct = 0;
 
@@ -861,32 +932,47 @@ ODB_new_view(const char *s, Boolean reuse_okay)
   return pview;
 }
 
-PUBLIC ODB_Symbol **
-ODB_remove_duplicates(ODB_Symbol **psym, int nsym, int *Ndrem)
+PUBLIC int
+ODB_remove_duplicates(SymbolParam_t *in, 
+		      int  *table_index,
+		      char **tag,
+		      char **call_arg,
+		      char **def_put,
+		      char **alias_put,
+		      char **def_get,
+		      char **alias_get)
 {
-  ODB_Symbol **drem = NULL;
-  int j, ndrem = 0;
+  int ndrem = 0;
+  if (in) {
+    int j;
+    int nsym = in->nsym;
 
-  ALLOC(drem, nsym);
-
-  init_list(NULL);
-
-  for (j=0; j<nsym; j++) {
-    char *s = psym[j]->name;
-    char *p;
-    ALLOC(p, strlen(s) + 3);
-    sprintf(p, "/%s/", s);
-    if (!in_list(p)) {
-      add_list(p);
-      drem[ndrem++] = psym[j];
+    init_list(NULL);
+    for (j=0; j<nsym; j++) {
+      char *s = tag ? tag[j] : in->sym[j]->name;
+      char *p;
+      ALLOC(p, strlen(s) + 3);
+      sprintf(p, "/%s/", s);
+      if (!in_list(p)) {
+	add_list(p);
+	in->sym[ndrem] = in->sym[j];
+	in->readonly[ndrem] = in->readonly[j];
+	if (table_index) table_index[ndrem] = table_index[j];
+	if (tag) tag[ndrem] = STRDUP(tag[j]);
+	if (call_arg) call_arg[ndrem] = STRDUP(call_arg[j]);
+	if (def_put) def_put[ndrem] = STRDUP(def_put[j]);
+	if (alias_put) alias_put[ndrem] = STRDUP(alias_put[j]);
+	if (def_get) def_get[ndrem] = STRDUP(def_get[j]);
+	if (alias_get) alias_get[ndrem] = STRDUP(alias_get[j]);
+	ndrem++;
+      }
+      FREE(p);
     }
-    FREE(p);
+    destroy_list();
+
+    in->nsym = ndrem;
   }
-
-  destroy_list();
-
-  if (Ndrem) *Ndrem = ndrem;
-  return drem;
+  return ndrem;
 }
 
 
@@ -894,6 +980,7 @@ PUBLIC Boolean
 ODB_dupl_symbols(ODB_Symbol **psym, int nsym, Boolean extract)
 {
   Boolean dupl_exist = 0;
+  int dupl_count = 0;
   int j;
 
   init_list(NULL);
@@ -914,8 +1001,7 @@ ODB_dupl_symbols(ODB_Symbol **psym, int nsym, Boolean extract)
 	}
 	else {
 	  FREE(p);
-	  dupl_exist = 1;
-	  break;
+	  dupl_count++;
 	}
 
 	FREE(s);
@@ -936,13 +1022,14 @@ ODB_dupl_symbols(ODB_Symbol **psym, int nsym, Boolean extract)
       }
       else {
 	FREE(p);
-	dupl_exist = 1;
-	break;
+	dupl_count++;
       }
     } /* for (j=0; j<nsym; j++) */
   }
 
   destroy_list();
+
+  dupl_exist = (dupl_count > 0);
 
   return dupl_exist;
 }
@@ -967,6 +1054,10 @@ ODB_link_massage()
 	ODB_has_links = 1;
 	
 	for (j=0; j<nlink; j++) {
+	  char *xx = ptable->linkname[j];
+	  char *yy = ptable->sharedlinkname[j];
+	  /* fprintf(stderr,"ODB_link_massage(): <%s> : j/nlink=%d,%d : xx='%s', yy='%s'\n",
+		  tablename, j,nlink, xx, yy); */
 	  if (!ptable->link[j]) {
 	    char *linkname = ptable->linkname[j];
 	    ODB_Table *p = ODB_lookup_table(linkname, NULL);
@@ -978,6 +1069,19 @@ ODB_link_massage()
 	    }
 	    ptable->link[j] = p;
 	  } /* if (!ptable->link[j]) */
+	  
+	  /* Shareable links (if any) */
+	  if (ptable->sharedlinkname[j] && !ptable->sharedlink[j]) {
+	    char *linkname = ptable->sharedlinkname[j];
+	    ODB_Table *p = ODB_lookup_table(linkname, NULL);
+	    if (!p) {
+	      fprintf(stderr,
+		      "Unable to establish shareable link from table '%s' to a non-existent table '%s'\n",
+		      tablename, linkname);
+	      on_error = 1;
+	    }
+	    ptable->sharedlink[j] = p;
+	  } /* Shareable links (if any) */
 	} /* for (j=0; j<nlink; j++) */
       } /* if (nlink > 0) */
     }
@@ -1190,6 +1294,31 @@ ODB_split(const char *s, char **type, char **var, char **member, char **table)
   pmember = pdot ? pdot + 1 : NULL;
   if (pdot) *pdot = '\0';
 
+  if (ptable) {
+    char *pbrL = strchr(ptable,'[');
+    char *pbrR = pbrL ? strchr(ptable,']') : 0;
+
+    if (pbrR - pbrL > 0) {
+      char *x1, *x2;
+      int len = (pbrL - ptable) + (pbrR - pbrL) + 1;
+      char *ptable_actual = NULL;
+      ALLOC(ptable_actual, len);
+      x1 = ptable;
+      x2 = ptable_actual;
+      while (*x1 && x1 < pbrL) {
+	*x2++ = *x1++;
+      }
+      *x2++ = '_';
+      x1++;
+      while (*x1 && x1 < pbrR) {
+	*x2++ = *x1++;
+      }
+      *x2++ = '\0';
+      ptable = STRDUP(ptable_actual);
+      FREE(ptable_actual);
+    } /* if (pbrR - pbrL > 0) */
+  }
+
   if (type)   *type = ptype ? STRDUP(ptype) : NULL;
   if (var)    *var = STRDUP(pvar);
   if (member) *member = pmember ? STRDUP(pmember) : NULL;
@@ -1376,7 +1505,7 @@ ODB_pop()
 
   FREE(this);
 
-  /* fprintf(stderr,"<<< ODB_pop() = 0x%x\n",p); */
+  /* fprintf(stderr,"<<< ODB_pop() = 0x%x ('%s')\n",p,p); */
 
   return p;
 }
@@ -1388,7 +1517,7 @@ ODB_push(void *p)
   ODB_Stack *this = stack;
   ODB_Stack *prev;
 
-  /* fprintf(stderr,">>> ODB_push(0x%x)\n",p); */
+  /* fprintf(stderr,">>> ODB_push(0x%x) '%s'\n",p,p); */
 
   this = stack;
 
@@ -1934,7 +2063,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 	already_in_list = add_alias(type->sym[0]->name, type->member[0]->name);
 
 	if (already_in_list) {
-	  SETMSG2("Attempt to supercede already defined type '%s' with '%s'",
+	  SETMSG2("Attempt to supersede already defined type '%s' with '%s'",
 		  type->member[0]->name, type->sym[0]->name);
 	  YYerror(msg);
 	}
@@ -2016,10 +2145,11 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
       ODB_View *v = p1;
       char *vname = v->view->name;
       int nselect = v->nselect;
+      int nselect_all = v->nselect_all;
       int nfrom   = v->nfrom;
       int nwhere  = v->nwhere;
       int norderby = v->norderby;
-      int nsym = nselect + nwhere + norderby;
+      int nsym = nselect_all + nwhere + norderby;
       int *refsym;
       int i, j, k;
       int error_count = 0;
@@ -2064,10 +2194,10 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 	  k = 0;
 	  PROCESS("SELECT", select, nselect, i, in_select, 0);
 	  
-	  k = nselect;
+	  k = nselect_all;
 	  PROCESS("WHERE", where, nwhere, i, in_where, 1);
 
-	  k = nselect + nwhere;
+	  k = nselect_all + nwhere;
 	  PROCESS("ORDERBY", orderby, norderby, i, in_orderby, 0);
 
 	  if (!reftab[i] && nlink > 0) {
@@ -2139,12 +2269,12 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 	  }
 	  else if (in_where[k]) {
 	    w = "WHERE";
-	    psym = v->where[k-(nselect)];
+	    psym = v->where[k-(nselect_all)];
 	    is_where = 1;
 	  }
 	  else if (in_orderby[k]) {
 	    w = "ORDERBY";
-	    psym = v->orderby[k-(nselect+nwhere)];
+	    psym = v->orderby[k-(nselect_all+nwhere)];
 	  }
 	  else {
 	    psym = NULL; /* Impossible */
@@ -2185,10 +2315,10 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 	    psym = v->select[k];
 	  }
 	  else if (in_where[k]) {
-	    psym = v->where[k-(nselect)];
+	    psym = v->where[k-(nselect_all)];
 	  }
 	  else if (in_orderby[k]) {
-	    psym = v->orderby[k-(nselect+nwhere)];
+	    psym = v->orderby[k-(nselect_all+nwhere)];
 	  }
 
 	  s = psym->name;
@@ -2212,10 +2342,10 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 	    v->select[k] = psym;
 	  }
 	  else if (in_where[k]) {
-	    v->where[k-(nselect)] = psym;
+	    v->where[k-(nselect_all)] = psym;
 	  }
 	  else if (in_orderby[k]) {
-	    v->orderby[k-(nselect+nwhere)] = psym;
+	    v->orderby[k-(nselect_all+nwhere)] = psym;
 	  }
 
 	  FREE(pvar);
@@ -2229,36 +2359,63 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
       if (error_count == 0) {
 	/* Check for duplicate symbols in SELECT */
 
-	ODB_Symbol **seltag;
-	Boolean dupl_exist;
+	Boolean dupl_exist = 1;
+	int n = nselect_all;
 
-	ALLOC(seltag, nselect);
-	for (k=0; k<nselect; k++) {
-	  ODB_Symbol *psym;
+	while (dupl_exist) {
+	  ODB_Symbol **seltag;
 
-	  ALLOC(psym, 1);
-	  psym->name = v->tag[k];
+	  ALLOC(seltag, n);
 
-	  seltag[k] = psym;
-	}
-
-	dupl_exist = ODB_dupl_symbols(seltag, nselect, 0);
-
-	if (dupl_exist) {
-	  for (k=0; k<nselect; k++) {
-	    fprintf(stderr,"k=%d: '%s'\n",k,seltag[k]->name);
+	  for (k=0; k<n; k++) {
+	    ODB_Symbol *psym;
+	    ALLOC(psym, 1);
+	    psym->name = v->tag[k];
+	    seltag[k] = psym;
 	  }
 
-	  SETMSG1("Duplicate SELECT-variables encountered in the view '%s'\n", vname);
-	  PRTMSG(msg);
+	  dupl_exist = ODB_dupl_symbols(seltag, n, 0);
 
-	  error_count++;
-	}
+	  /*
+	  if (dupl_exist) {
+	    for (k=0; k<n; k++) {
+	      fprintf(stderr,"k=%d: '%s' ('%s')\n",k,seltag[k]->name,v->select[k]->name);
+	    }
+	  }
+	  */
+	  
+	  for (k=0; k<n; k++) {
+	    FREE(seltag[k]);
+	  }
+	  FREE(seltag);
 
-	for (k=0; k<nselect; k++) {
-	  FREE(seltag[k]);
-	}
-	FREE(seltag);
+	  if (dupl_exist) {
+	    SymbolParam_t *sp;
+
+	    ALLOC(sp,1);
+	    sp->nsym = n;
+	    sp->sym = v->select;
+	    sp->readonly = v->readonly;
+
+	    SETMSG1("Duplicate SELECT-variables encountered in the view '%s' => removing\n", 
+		    vname);
+	    PRTMSG(msg);
+	    
+	    
+	    /* error_count++; */
+	    
+	    n = ODB_remove_duplicates(sp,
+				      v->table_index,
+				      v->tag,
+				      v->call_arg,
+				      v->def_put,
+				      v->alias_put,
+				      v->def_get,
+				      v->alias_get);
+	  }
+	} /* while (dupl_exist) */
+
+	v->nselect = n;
       }
 
       if (error_count == 0 && norderby>0) {
@@ -2269,7 +2426,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 
 	ALLOC(seltag, norderby);
 	for (k=0; k<norderby; k++) {
-	  int kk = k + (nselect + nwhere);
+	  int kk = k + (nselect_all + nwhere);
 	  ODB_Symbol *psym;
 
 	  ALLOC(psym, 1);
@@ -2317,6 +2474,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3)
 
 PUBLIC ODB_Symbol **
 ODB_resolve_relations(const char *label,
+		      SymbolParam_t *inout,
 		      const char *vname,
 		      ODB_Table **table, 
 		      int ntable,
@@ -2329,11 +2487,12 @@ ODB_resolve_relations(const char *label,
 		      int **sign_out)
 {
   ODB_Symbol **newsym = NULL;
-
+  Boolean has_symbol_param = (inout != NULL);
   Boolean on_error = 0;
   Boolean has_sign = (sign != NULL && sign_out != NULL);
   int linkmode_1 = 1;
   int linkmode_2 = 2;
+  int ReadOnly = 1;
   int *refcount = NULL;
   int *linkmode = NULL;
   int i,j;
@@ -2355,6 +2514,10 @@ ODB_resolve_relations(const char *label,
     char *ptable = NULL;
     char *xpvar = NULL;
     Boolean is_hash = IS_HASH(s);
+    Boolean linkoffset = 0;
+    Boolean linklen = 0;
+
+    /* fprintf(stderr,"ODB_resolve_relations(A): name[%d]='%s'\n",j,s); */
 
     refcount[j] = 0;
     linkmode[j] = 0;
@@ -2380,18 +2543,26 @@ ODB_resolve_relations(const char *label,
       if (strequ(pmember,"off") || strequ(pmember,"offset")) {
 	ALLOC(xpvar, strlen(pvar) + 20);
 	sprintf(xpvar,"LINKOFFSET(%s)",pvar);
+	linkoffset = 1;
       }
       else if (strequ(pmember,"len") || strequ(pmember,"length")) {
 	ALLOC(xpvar, strlen(pvar) + 20);
-	sprintf(xpvar,"LINKLEN(%s)",pvar);	
+	sprintf(xpvar,"LINKLEN(%s)",pvar);
+	linklen = 1;
       }
     }
 
     for (i=0; i<ntable; i++) {
+      extern char *one_tables;
       ODB_Table *t = table[i];
       char *tname = t->table->name;
       int index = -1;
-      Boolean found = ODB_in_table(pvar, t, &index);
+      Boolean found = 0;
+      Boolean retry = 0;
+
+    retry_again:
+      index = -1;
+      found = ODB_in_table(pvar, t, &index);
 
       if (found && ptable) found = strequ(tname, ptable);
 
@@ -2405,6 +2576,45 @@ ODB_resolve_relations(const char *label,
 	  if (found) found = (t->linkmode[index] > 0);
 	} /* if (t->nlink > 0 && ... */
       } /* if (!found) */
+
+      if (!found && one_tables && t->any_sharedlinks && !retry) {
+	/* Still no progress; Try sharedlinks if applicable ... */
+	char *x = xpvar ? ODB_extract(xpvar, '(',')') : STRDUP(pvar);
+	char *y = strchr(x,'.');
+	retry = 1;
+	if (!y) {
+	  char *master = ODB_get_sharedlinkname(x, one_tables);
+	  FREE(x);
+	  if (master) {
+	    char *new_s;
+	    int len_new_s = 0;
+	    int len_master = strlen(master);
+	    FREE(pvar);
+	    if (linkoffset || linklen) {
+	      ALLOC(pvar,len_master+20);
+	      sprintf(pvar,"%s.%s",master,linkoffset?"offset":"length");
+	      FREE(xpvar);
+	      ALLOC(xpvar, len_master + 20);
+	      sprintf(xpvar,"%s(%s)",linkoffset?"LINKOFFSET":"LINKLEN",master);
+	    }
+	    else {
+	      ALLOC(pvar,len_master+1);
+	      sprintf(pvar,"%s",master);
+	    }
+	    len_new_s += strlen(pvar);
+	    if (ptable)  len_new_s += strlen(ptable) + 1;
+	    ALLOC(new_s, len_new_s + 1);
+	    sprintf(new_s,"%s%s%s",
+		    pvar, 
+		    ptable  ? "@" : "", ptable  ? ptable  : "");
+	    sym[j] = ODB_new_symbol(ODB_NAME, new_s); /* change sym[j] !!!! */
+	    FREE(new_s);
+	    FREE(master);
+	    goto retry_again;
+	  }
+	}
+	FREE(x);
+      }
 
       if (found) {
 	refcount[j]++;
@@ -2489,6 +2699,7 @@ ODB_resolve_relations(const char *label,
     int count = 0;
 
     for (j=0; j<nsym; j++) {
+      Boolean is_readonly = (has_symbol_param && inout->readonly[j]);
       char *s = sym[j]->name;
       char *pvar = NULL;
       char *pmember = NULL;
@@ -2535,6 +2746,7 @@ ODB_resolve_relations(const char *label,
 	}
 
 	ODB_push(st);
+	ODB_push(is_readonly ? &ReadOnly : &zero);
 	count++;
 	continue; /* next j */
       }
@@ -2570,7 +2782,7 @@ ODB_resolve_relations(const char *label,
 	  char *soffset = NULL;
 	  char *slen = NULL;
 
-	  ODB_push(&linkmode_2);
+	  ODB_push(&linkmode_1);
 	  if (xtable) {
 	    ALLOC(soffset, strlen(xpvar) + strlen(xtable) + 5);
 	    sprintf(soffset,"%s@%s",xpvar,xtable);
@@ -2579,6 +2791,7 @@ ODB_resolve_relations(const char *label,
 	    soffset = STRDUP(xpvar);
 	  }
 	  ODB_push(soffset);
+	  ODB_push(is_readonly ? &ReadOnly : &zero);
 
 	  if (xtable) {
 	    ALLOC(slen, strlen(pvar) + strlen(xtable) + 20);
@@ -2590,15 +2803,16 @@ ODB_resolve_relations(const char *label,
 	  }
 
 	  ODB_push(has_sign ? &sign[j] : &zero);
-	  ODB_push(&linkmode_1);
+	  ODB_push(&linkmode_2);
 	  ODB_push(slen);
+	  ODB_push(is_readonly ? &ReadOnly : &zero);
 
 	  count += 2;
 	}
 	else {
 	  /* No luck */
 	  fprintf(stderr,
-		  "Variable '%s' is not uniquely found in any FROM-tables; view '%s'\n",
+		  "Variable '%s' is not uniquely found from any FROM-tables; view '%s'\n",
 		  s, vname);
 	  on_error = 1;
 	}
@@ -2619,12 +2833,20 @@ ODB_resolve_relations(const char *label,
     } /* for (j=0; j<nsym; j++) */
 
     if (!on_error) {
+      SymbolParam_t *out = NULL;
       ALLOC(newsym, count);
       if (has_sign) ALLOC(*sign_out, count);
+      if (has_symbol_param) {
+	ALLOC(out, 1);
+	out->nsym = count;
+	ALLOC(out->sym, count);
+	ALLOC(out->readonly, count);
+      }
 
       *nsym_out = count;
 
       for (j=count-1; j>=0; j--) {
+	Boolean *dummy = ODB_pop(); /* this is the readonly guy if applicable */
 	char *s = ODB_pop();
 	Boolean is_hash = IS_HASH(s);
 	int  *lnmode = ODB_pop();
@@ -2636,25 +2858,53 @@ ODB_resolve_relations(const char *label,
 	  newsym[j] = ODB_new_symbol(is_hash ? ODB_HASHNAME : ODB_NAME, s);
 	}
 	else if (*lnmode == 1) {
+	  char *tname = strrchr(s,'@');
 	  char *x = ODB_extract(s,'(',')');
 	  char *y = strchr(x,'.');
 	  if (y) *y = '\0';
-	  ALLOC(y, strlen(x) + 20);
-	  sprintf(y,"LINKOFFSET(%s)",x);
+	  if (!tname) tname = "";
+	  ALLOC(y, strlen(x) + strlen(tname) + 20);
+	  sprintf(y,"LINKOFFSET(%s)%s",x,tname);
 	  newsym[j] = ODB_new_symbol(ODB_NAME, y);
 	  FREE(x);
 	}
 	else if (*lnmode == 2) {
+	  char *tname = strrchr(s,'@');
 	  char *x = ODB_extract(s,'(',')');
 	  char *y = strchr(x,'.');
 	  if (y) *y = '\0';
-	  ALLOC(y, strlen(x) + 20);
-	  sprintf(y,"LINKLEN(%s)",x);
+	  if (!tname) tname = "";
+	  ALLOC(y, strlen(x) + strlen(tname) + 20);
+	  sprintf(y,"LINKLEN(%s)%s",x,tname);
 	  newsym[j] = ODB_new_symbol(ODB_NAME, y);
 	  FREE(x);
 	}
+	if (has_symbol_param) {
+	  out->sym[j] = newsym[j];
+	  out->readonly[j] = *dummy;
+	}
+      } /* for (j=count-1; j>=0; j--) */
+
+      if (has_symbol_param) {
+	int jj;
+	/* fprintf(stderr,"<before> inout->nsym = %d\n",inout->nsym); 
+	for (jj=0; jj<inout->nsym; jj++) {
+	  fprintf(stderr,"@%d: '%s', readonly=%d\n",
+		  jj,inout->sym[jj]->name,inout->readonly[jj]);
+	}
+	*/
+	inout->nsym = out->nsym;
+	inout->sym = out->sym;
+	inout->readonly = out->readonly;
+	/*
+	fprintf(stderr,"<afterr> inout->nsym = %d\n",inout->nsym);
+	for (jj=0; jj<inout->nsym; jj++) {
+	  fprintf(stderr,"@%d: '%s', readonly=%d\n",
+		  jj,inout->sym[jj]->name,inout->readonly[jj]);
+	}
+	*/
       }
-    }
+    } /* if (!on_error) */
   }
   
   /* Errors ? */
@@ -2893,7 +3143,7 @@ ODB_setup_where(ODB_View *pview)
   Boolean *has_Unique;
   
   t.flag = 0;
-  t.next = pview->nselect;
+  t.next = pview->nselect_all;
   t.maxfrom = 0;
   t.table_index = pview->table_index;
   t.where = pview->def_put;
@@ -2912,7 +3162,7 @@ ODB_setup_where(ODB_View *pview)
   /* Check "string"'s */
   
   t.flag = 1;
-  t.next = pview->nselect;
+  t.next = pview->nselect_all;
   t.maxfrom = 0;
   t.table_index = pview->table_index;
   t.where = pview->def_put;

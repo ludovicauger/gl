@@ -1,6 +1,6 @@
       SUBROUTINE PURGE(N,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
 
-      USE YOM_DISTRIBUTED_VECTORS
+      USE control_vectors
 C
 C     .... This routine examines ETA to decide whether
 C     .... re-orthogonalization should be performed.
@@ -32,7 +32,7 @@ C     .. Scalar Arguments ..
 C     .. Array Arguments ..
       REAL ETA(J), OLDETA(J), Q(N), QA(N), R(N), RA(N),
      *                 WRK(N)
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      TYPE (control_vector) :: ZVAZY,ZVAZH
 C     .. Scalars in Common ..
       REAL ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS, RNM,
      *                 TOL
@@ -94,12 +94,12 @@ C
                   CALL DAXPY(N,T,WRK,1,R,1)
    20          CONTINUE
 
-               CALL ALLOCATE_VECTOR (ZVAZY,N)
-               CALL ALLOCATE_VECTOR (ZVAZH,N)
+               CALL ALLOCATE_CTLVEC(ZVAZY)
+               CALL ALLOCATE_CTLVEC(ZVAZH)
 
                ZVAZY = Q(:)
-               CALL OPM(N,ZVAZY,ZVAZH)
-               QA(:) = ZVAZH
+               CALL OPM(ZVAZY,ZVAZH)
+               CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, QA(:))
 C
 C              ....          restore local orthogonality
 C
@@ -108,11 +108,11 @@ C
                CALL DAXPY(N,T,Q,1,R,1)
 C
                ZVAZY = R(:)
-               CALL OPM(N, ZVAZY,ZVAZH)
-               RA(:) = ZVAZH
+               CALL OPM(ZVAZY,ZVAZH)
+               CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, RA(:))
 
-               CALL DEALLOCATE_VECTOR (ZVAZY)
-               CALL DEALLOCATE_VECTOR (ZVAZH)
+               CALL DEALLOCATE_CTLVEC(ZVAZY)
+               CALL DEALLOCATE_CTLVEC(ZVAZH)
 
                RNM = SQRT(DDOT(N,RA,1,R,1))
 C              %bgn%

@@ -25,9 +25,9 @@ MODULE PARAM_1DVAR
                    8, 0, 0, 0, 0 /) ,  (/JPTSERIES,JPTSUBTYPE/))
 
       ! Maximum number of satellite series used
-      INTEGER_M, PARAMETER :: JPTSERIES_USED = 4
+      INTEGER_M, PARAMETER :: JPTSERIES_USED = 5
       ! Maximum number of satellites used per series
-      INTEGER_M, PARAMETER :: JPTSATID_USED   = 4 
+      INTEGER_M, PARAMETER :: JPTSATID_USED   = 10
       ! Maximum number of subtypes used per series
       INTEGER_M, PARAMETER :: JPTSUBTYPE_USED = 3
       ! Maximum number of channels used per series and subtype

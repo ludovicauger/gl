@@ -8,7 +8,19 @@ PUBLIC int BL_print_symbol_table = 0;
 
 #define setlinebuf(fp) setvbuf((fp),NULL,_IOLBF,MAXLINE)
 
+/* 
+   When IS_MAIN_PROG is not set, you must create before linking
+   a tiny main program which calls bl95main() as follows:
+   
+   echo 'int main(int argc, char *argv[]) { return bl95main(argc, argv); }' > main.c
+*/
+
+int 
+#ifdef IS_MAIN_PROG
 main(int argc, char *argv[])
+#else
+bl95main(int argc, char *argv[])
+#endif
 {
   char *blfile=NULL;
   double t1, t2;
@@ -73,5 +85,6 @@ main(int argc, char *argv[])
     }
   }
   exit(0);
+  return 0;
 }
 

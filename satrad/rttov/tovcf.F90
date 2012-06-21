@@ -57,11 +57,7 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
   ! imported scalar variables with intent (in):
   niu1          ! unit for rt files 
 
-  USE taucfn , ONLY : &
-  ! imported arrays with intent (out):
-  cfm    ,&     ! mixed gas coeffs
-  cfw    ,&     ! water vapour coeffs 
-  cfo           ! ozone coeffs
+  USE taucfn 
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (out):
@@ -185,12 +181,6 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
   ilev      = jplev
   ifound    = 0
   lera40    = .FALSE.
-!  mpol(:,:) = 0
-  IF(knsat > 3)THEN
-     WRITE(nulout,*) 'tovcf:too many tovs sats requested max of 3' 
-     kerr=2
-     RETURN
-  ENDIF
   !
   filename =  'rt_coef_atovs_newpred_ieee.dat'
   INQUIRE(file=TRIM(filename),exist=llieee)
@@ -298,9 +288,12 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
               !
               READ(niu1)tmax(:,msat),tmin(:,msat),qmax(:,msat), &
                    qmin(:,msat),ozmax(:,msat),ozmin(:,msat) 
-              READ(niu1) (cfm(:,1:jpmax,msat,ji),ji=1,jpcofm)
-              READ(niu1) (cfw(:,1:jpmax,msat,ji),ji=1,jpcofw)
-              READ(niu1) (cfo(:,1:jpmax,msat,ji),ji=1,jpcofo)
+              CALL allocfm(msat,jplev,jpmax,jpcofm)
+              CALL allocfw(msat,jplev,jpmax,jpcofw)
+              CALL allocfo(msat,jplev,jpmax,jpcofo)
+              READ(niu1) (cf(msat)%m(:,1:jpmax,ji),ji=1,jpcofm)
+              READ(niu1) (cf(msat)%w(:,1:jpmax,ji),ji=1,jpcofw)
+              READ(niu1) (cf(msat)%o(:,1:jpmax,ji),ji=1,jpcofo)
               IF ( nrttov < 4 ) THEN
                  kerr = 4
                  WRITE(nulout,*) 'old coefficient file!'
@@ -425,12 +418,15 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
            ENDDO
            !...now read transmittance coefficients............
            READ(niu1,*)
+           IF(llget) THEN
+             CALL ALLOCFM(MSAT,ilev,ijpch,jpcofm)
+           ENDIF
            DO jk=1,ijpch
               DO jj=1,ilev
                  IF(llget) THEN
-                    READ(niu1,615)(cfm(jj,jk,msat,ji),ji=1,5)
-                    READ(niu1,615)(cfm(jj,jk,msat,ji),ji=6,10)
-                    READ(niu1,615)(cfm(jj,jk,msat,ji),ji=11,jpcofm)
+                    READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=1,5)
+                    READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=6,10)
+                    READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=11,jpcofm)
                  ELSE
                     READ(niu1,*)
                     READ(niu1,*)
@@ -440,12 +436,15 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
            ENDDO
            !
            READ(niu1,*)
+           IF(llget) THEN
+             CALL allocfw(msat,ilev,ijpch,jpcofw)
+           ENDIF
            DO jk=1,ijpch
               DO jj=1,ilev
                  IF(llget) THEN
-                    READ(niu1,615)(cfw(jj,jk,msat,ji),ji=1,5)
-                    READ(niu1,615)(cfw(jj,jk,msat,ji),ji=6,10)
-                    READ(niu1,615)(cfw(jj,jk,msat,ji),ji=11,jpcofw)
+                    READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=1,5)
+                    READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=6,10)
+                    READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=11,jpcofw)
                  ELSE
                     READ(niu1,*)
                     READ(niu1,*)
@@ -460,12 +459,15 @@ SUBROUTINE TOVCF (kerr, msat, kidsat, knsat, ivch)
            ELSE
               ijpchoz = jphir
            ENDIF
+           IF(llget) THEN
+             CALL allocfo(msat,ilev,ijpchoz,jpcofo)
+           ENDIF
            DO jk=1,ijpchoz
               DO jj=1,ilev
                  IF(llget) THEN
-                    READ(niu1,615)(cfo(jj,jk,msat,ji),ji=1,5)
-                    READ(niu1,615)(cfo(jj,jk,msat,ji),ji=6,10)
-                    READ(niu1,615)(cfo(jj,jk,msat,ji),ji=11,jpcofo)
+                    READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=1,5)
+                    READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=6,10)
+                    READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=11,jpcofo)
                  ELSE
                     READ(niu1,*)
                     READ(niu1,*)

@@ -6,7 +6,7 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
 USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-            &NUMP    ,LGPQ     ,LSPQ     ,LSPO3
+            &NUMP    ,LSPQ     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
@@ -27,6 +27,8 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
             &TNUDVO   ,TNUDSV   ,TNUDLP
 
 #ifdef DOC
+
+!     ------------------------------------------------------------------
 
 !**** *SPCHOR* - HORIZONTAL SPECTRAL SPACE COMPUTATIONS
 
@@ -98,9 +100,11 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 
 IMPLICIT NONE
 
-
+! * INPUT:
 CHARACTER*1,INTENT(IN) ::  CDCONF
 INTEGER_M,INTENT(IN)    :: KSTA,KEND
+
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)    :: PSPT  (:,:)
@@ -111,19 +115,24 @@ REAL_B,INTENT(INOUT)    :: PSPSP (:)
 REAL_B,INTENT(INOUT)    :: PSPAUX(:,:,:)
 
 ! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZSPX(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
 REAL_B :: ZSPY(NFLEVL*(2+NFTHER+NFPASS)+1,0:NSMAX,2)
-
 REAL_B :: ZREF(KSTA:KEND)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IL, ILEV, ILEV0, ILEVG, ILL, IM, IN, &
+             &INUM_TH, INUM_T, INUM_Q, INUM_O3, &
              &IS0, JLEV, JMLOC, JN, JSE, JSP, JSTEP, JV, &
              &JVAR
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCFL, ZDT, ZFACFR, ZFACT, ZLAPDI, ZLAPIN, ZUSNUD,ZVMAX
 
+!     ------------------------------------------------------------------
 
 !  ILEV0 is the ordinal of the first level for this processor
 !  in the interval 1:NFLEVG
@@ -133,7 +142,19 @@ ILEV0=NPTRLL(MYSETV) - 1
 !  The use of NVALUE must match the definition in sulap.F
 !  NVALUE is the value of N for the index given (1:NSPEC2)
 
-! ---------------------------------------------------------------
+! * Indices for ZSPX and ZSPY (part containing thermodynamic variables):
+INUM_TH=1
+INUM_T=INUM_TH
+IF (LSPQ) THEN
+  INUM_TH=INUM_TH+1
+  INUM_Q=INUM_TH
+ENDIF
+IF (LSPO3) THEN
+  INUM_TH=INUM_TH+1
+  INUM_O3=INUM_TH
+ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (NCONF == 1 &
    &.OR.NCONF == 131.OR.NCONF == 401 &
@@ -280,17 +301,17 @@ CALL GSTATS(1031,1)
               ZSPX(JLEV         ,JN,2)=PSPVOR(JLEV,JSE+1)*ZLAPIN
               ZSPX(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,JSE  )*ZLAPIN
               ZSPX(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,JSE+1)*ZLAPIN
-              ZSPX(JLEV+2*NFLEVL,JN,1)=PSPT(JLEV,JSE  )&
+              ZSPX(JLEV+(1+INUM_T)*NFLEVL,JN,1)=PSPT(JLEV,JSE  )&
                &-RCORDIT(ILEVG)*PSPSP(JSE  )
-              ZSPX(JLEV+2*NFLEVL,JN,2)=PSPT(JLEV,JSE+1)&
+              ZSPX(JLEV+(1+INUM_T)*NFLEVL,JN,2)=PSPT(JLEV,JSE+1)&
                &-RCORDIT(ILEVG)*PSPSP(JSE+1)
               IF (LSPQ) THEN
-                ZSPX(JLEV+3*NFLEVL,JN,1)=PSPQ(JLEV,JSE  )
-                ZSPX(JLEV+3*NFLEVL,JN,2)=PSPQ(JLEV,JSE+1)
+                ZSPX(JLEV+(1+INUM_Q)*NFLEVL,JN,1)=PSPQ(JLEV,JSE  )
+                ZSPX(JLEV+(1+INUM_Q)*NFLEVL,JN,2)=PSPQ(JLEV,JSE+1)
               ENDIF
               IF (LSPO3) THEN
-                ZSPX(JLEV+4*NFLEVL,JN,1)=PSPO3(JLEV,JSE  )
-                ZSPX(JLEV+4*NFLEVL,JN,2)=PSPO3(JLEV,JSE+1)
+                ZSPX(JLEV+(1+INUM_O3)*NFLEVL,JN,1)=PSPO3(JLEV,JSE  )
+                ZSPX(JLEV+(1+INUM_O3)*NFLEVL,JN,2)=PSPO3(JLEV,JSE+1)
               ENDIF
             ENDDO
           ENDDO
@@ -341,17 +362,17 @@ CALL GSTATS(1031,1)
               PSPVOR(JLEV,JSE+1)=ZSPY(JLEV       ,JN,2)*ZLAPDI
               PSPDIV(JLEV,JSE  )=ZSPY(JLEV+NFLEVL,JN,1)*ZLAPDI
               PSPDIV(JLEV,JSE+1)=ZSPY(JLEV+NFLEVL,JN,2)*ZLAPDI
-              PSPT(JLEV,JSE  )=ZSPY(JLEV+2*NFLEVL,JN,1)&
+              PSPT(JLEV,JSE  )=ZSPY(JLEV+(1+INUM_T)*NFLEVL,JN,1)&
                &+RCORDIT(ILEVG)*ZSPY(ILL,JN,1)
-              PSPT(JLEV,JSE+1)=ZSPY(JLEV+2*NFLEVL,JN,2)&
+              PSPT(JLEV,JSE+1)=ZSPY(JLEV+(1+INUM_T)*NFLEVL,JN,2)&
                &+RCORDIT(ILEVG)*ZSPY(ILL,JN,2)
               IF (LSPQ) THEN
-                PSPQ(JLEV,JSE  )=ZSPY(JLEV+3*NFLEVL,JN,1)
-                PSPQ(JLEV,JSE+1)=ZSPY(JLEV+3*NFLEVL,JN,2)
+                PSPQ(JLEV,JSE  )=ZSPY(JLEV+(1+INUM_Q)*NFLEVL,JN,1)
+                PSPQ(JLEV,JSE+1)=ZSPY(JLEV+(1+INUM_Q)*NFLEVL,JN,2)
               ENDIF
               IF (LSPO3) THEN
-                PSPO3(JLEV,JSE  )=ZSPY(JLEV+4*NFLEVL,JN,1)
-                PSPO3(JLEV,JSE+1)=ZSPY(JLEV+4*NFLEVL,JN,2)
+                PSPO3(JLEV,JSE  )=ZSPY(JLEV+(1+INUM_O3)*NFLEVL,JN,1)
+                PSPO3(JLEV,JSE+1)=ZSPY(JLEV+(1+INUM_O3)*NFLEVL,JN,2)
               ENDIF
             ENDDO
           ENDDO
@@ -535,6 +556,7 @@ CALL GSTATS(1031,1)
 
 ENDIF
 
-RETURN
+!     ------------------------------------------------------------------
 
+RETURN
 END SUBROUTINE SPCHOR

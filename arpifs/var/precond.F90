@@ -1,4 +1,4 @@
-subroutine precond (kdprob,px,kmat)
+subroutine precond (px,kmat)
 
 !**** precond -- preconditioner for minimization
 
@@ -10,11 +10,10 @@ subroutine precond (kdprob,px,kmat)
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *PRECOND (KDPROB,PX,KMAT)
+!        *CALL* *PRECOND (PX,KMAT)
 
 !        INPUT:
 !        EXPLICIT:-
-!              KDPROB : dimension of control variable
 !              PX     : vector to which preconditioner is to be applied
 !              KMAT   : 1 => apply preconditioner (i.e. approx Hessian)
 !                      -1 => apply inverse of preconditioner
@@ -48,26 +47,24 @@ subroutine precond (kdprob,px,kmat)
 
 !        ORIGINAL 94-04-28.
 !        97-11-26 Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
+!        02-08-05 Y.Tremolet  - Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LMPCGL
-USE YOMCVA   , ONLY : NVADIM
 USE YOMVCGL  , ONLY : VCGLPC   ,RCGLPC   ,NVCGLPC
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: kdprob
 INTEGER_M :: kmat
-
 
 REAL_B :: zevals(NVCGLPC),zdp(NVCGLPC)
 
-TYPE (distributed_vector) :: px
+TYPE(control_vector) :: px
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: jk
@@ -91,7 +88,7 @@ IF (LMPCGL) THEN
   enddo
 
   do jk=1,NVCGLPC
-    px = px + VCGLPC(jk)*((zevals(jk)-1.0_JPRB)*zdp(jk))
+    px%data = px%data + VCGLPC(jk)%data * ((zevals(jk)-1.0_JPRB)*zdp(jk))
   ENDDO
 
 ENDIF

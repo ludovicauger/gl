@@ -1,4 +1,6 @@
 #include "hdr.h"
+#include <sys/types.h>
+#include <sys/stat.h>
 
 int 
 filesize(const char *path)
@@ -9,8 +11,11 @@ filesize(const char *path)
 
   rc = stat(path,&buf);
   if (rc != 0) {
+    /*
     file_size = -1;
     perror(path);
+    */
+    file_size = 0; /* To enable empty file handling in mrfs2disk */
   }
   else {
     file_size = buf.st_size;

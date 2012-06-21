@@ -35,7 +35,7 @@ implicit none
   boucle_data : do jdata=1,4 
     info(:)=0
     nbobs=0
-    call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,5,ictyp(jdata))  ! version 0  choix obstype, codetype
+    call getdb('FCQ',0,nbobs,info,0,zinfo,0,-1,-1,-1,5,ictyp(jdata),-1)  ! version 0  choix obstype, codetype
   
     if (nbobs == 0) goto 100
     allocate (itabniv(nbobs,MLNKH2B(nbobs+1),2))  ! nb et num de wagons de niv temp - Z

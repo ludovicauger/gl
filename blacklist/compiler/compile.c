@@ -2,6 +2,8 @@
 
 /* Author: Sami Saarinen, ECMWF, 1995-96 */
 
+/* Last modified: 03-Apr-2002 by SS */
+
 PRIVATE int max_error_count = 1;
 PRIVATE int error_count = 0;
 
@@ -25,22 +27,31 @@ FILE *BL_aux_yyin;
 char  BL_last_line[MAXLINE] = "" ;
 char *BL_file = NULL;
 
+extern char yytext[]; /* Remember to use "flex -l" due to this yytext[] i.e. enforce %array */
+
 void handle_cppline()
 {
-  extern char yytext[];
+  /* 
+     Handles line produced by /lib/cpp (ran w/o -P option) i.e.:
+     # 6 "./filename"
+   */
   static char filename[MAXLINE];
-  char *p = yytext;
+  char *yytext_save = STRDUP(yytext);
+  char *p = yytext_save;
   char *pf = filename;
-  
-  sscanf(++p,"%d",&BL_lineno);
+  int nc = 0;
+
+  /* skip first '#' and read line number */
+  nc = sscanf(++p,"%d",&BL_lineno);
+  if (nc != 1) goto finish;
 
   while ( *p != '"' ) p++;
   p++;
-  if ( *p == '.' ) {
+  if ( *p == '.' ) { /* Omit "./" if applicable */
     p++;
     if ( *p == '/' ) p++;
   }
-  while ( *p != '\0' && *p != '"' ) {
+  while ( *p != '\0' && *p != '"' ) { /* Grab filename i.e. chars before '"' */
     *pf++ = *p++;
   }
   *pf = '\0';
@@ -48,16 +59,17 @@ void handle_cppline()
   BL_file = filename;
   fprintf(stderr,"\tCompiling \"%s\":%d ...\n",
 	  BL_file, BL_lineno);
+
+ finish:
+  FREE(yytext_save);
 }
 
 void yyerror(char *errormsg) 
 { 
-  extern char yytext[];
-
   if (strlen(yytext) == 0) return; /* Probably empty file etc. ==> not a real error */
 
   fprintf(stderr,
-	  "*** Error: %s in file \"%s\" on line %d\n",
+	  "*** Error: %s in file \"%s\" near line %d\n",
 	  errormsg,BL_file,BL_lineno);
 
   if (strlen(BL_last_line) > 0) {
@@ -186,7 +198,7 @@ int BL_compile(char *blfile)
   printf("\nECMWF Blacklist Compiler, Revision %s, %s, %s   %s\n",
 	 vers, date_str, time_str,
 	 system_name);
-  printf("Copyright (c) 1995-98 ECMWF. All Rights Reserved.\n\n");
+  printf("Copyright (c) 1995-98, 2002 ECMWF. All Rights Reserved. Author: Sami Saarinen.\n\n");
 
   BL_aux_yyin = fopen(blfile,"r");
   AUX_GETS;

@@ -1,19 +1,21 @@
 //
 //-- ODB/SQL file 'decis_robhdr_4.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY; // .. except those marked with  UPDATED
 
 SET $kset = -1;
 SET $tslot = -1;
 
 CREATE VIEW decis_robhdr_4 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
-         event1,event2,                // possibly updated (in ECMA)
-         status,                       // possibly updated (in ECMA)
-         obschar,                      // possibly updated (in ECMA)
+         event1  UPDATED,event2  UPDATED,                // possibly updated (in ECMA)
+         status  UPDATED,                       // possibly updated (in ECMA)
+         obschar  UPDATED,                      // possibly updated (in ECMA)
          cellno,                       // r/o
          prodflag,                     // r/o
          track,                        // r/o

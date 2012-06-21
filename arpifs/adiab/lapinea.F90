@@ -11,7 +11,7 @@ SUBROUTINE LAPINEA( &
  &,PQX,PQY,PR,PS &
  &,PUF,PVF &
  &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
  &,KL0H,PDLOH &
  &,PDLATH,PCLAH,PDVERH,PVINTWH &
  &,PCOSCO,PSINCO,PCOPHI,PSINLA &
@@ -118,6 +118,7 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          PVINTWS - Vertical spline interpolation weights.
 !          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
 !                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW but
 !                    for interpolation of half-levels data.
@@ -307,6 +308,7 @@ REAL_B,INTENT(OUT)      :: PCLA(KPROMA,NFLEVG,2:4)
 INTEGER_M,INTENT(OUT)   :: KLEV(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PDVER(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PVINTW(KPROMA,NFLEVG,2:4)
+REAL_B,INTENT(OUT)      :: PVINTWS(KPROMA,NFLEVG,1:4)
 INTEGER_M,INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG,0:3)
 REAL_B,INTENT(OUT)      :: PDLOH(KPROMA,0:NFLEVG,0:3)
 REAL_B,INTENT(OUT)      :: PDLATH(KPROMA,0:NFLEVG)
@@ -451,7 +453,7 @@ ELSE
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
-   &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
    &,'LARMES')
 
 ENDIF
@@ -481,7 +483,7 @@ CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
  &,ZLON,ZLAT &
  &,PQX,PQY &
  &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
  &,PVDERW,PHVW &
  &,'LAIDEP')
 

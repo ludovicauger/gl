@@ -197,7 +197,7 @@ DO J=1,IREP
   ENDDO
   IADDR = IADDR + 1
   ROBHDR(IADDR,MDBSID)=TRANSFER(CLSTATID,ROBHDR(IADDR,MDBSID)) ! string:statid@hdr
-  CALL CREATE_STATID(ISTATID(J))
+  CALL CREATE_STATID(CLSTATID,ISTATID(J))
 ENDDO
 
 IADDR = 0
@@ -266,6 +266,13 @@ DO J=1,IREP
 !    INSAT = INSAT + 1
 !    ROBHDR(IADDR,MLNK_HDR2SAT(2)) = 1
   ELSE IF (ITYPOB(J) == NSTRO3*IMULT + NSATEM) THEN
+    ICOUNT(ITYPE) = ICOUNT(ITYPE) + 1
+    INSAT = INSAT + 1
+    ROBHDR(IADDR,MLNK_HDR2SAT(2)) = 1
+  ELSE IF (IOBSTYPE(J) == NSATEM) THEN
+  !-- For any other SATEM which we may have missed
+  !   (due to SUOBAREA_SAT problems; 10/5/2001 by SS)
+    ITYPE = IOBSTYPE(J)
     ICOUNT(ITYPE) = ICOUNT(ITYPE) + 1
     INSAT = INSAT + 1
     ROBHDR(IADDR,MLNK_HDR2SAT(2)) = 1
@@ -399,6 +406,9 @@ IF (MAXVARNO >= MINVARNO) THEN
   DEALLOCATE(IVARNO_BIT)
 ENDIF
 
+!-- Actual no. of updates
+IUPD = MIN(NMXUPD,NRESUPD)
+
 !-- Header: The rest --
 ILEN = IREP
 IADDR = 0
@@ -408,7 +418,8 @@ DO J=1,IREP
   IADDR = IADDR + 1
   ROBHDR(IADDR,MLNK_HDR2BODY(2)) = ILEV(J)
   ROBHDR(IADDR,MLNK_HDR2ERRSTAT(2)) = ILEV(J)
-  ROBHDR(IADDR,MLNK_HDR2UPDATE(2)) = ILEV(J)
+  ROBHDR(IADDR,MLNK_HDR2UPDATE(2,1:IUPD)) = ILEV(J)
+  ROBHDR(IADDR,MLNK_HDR2UPDATE(2,IUPD+1:NMXUPD)) = ILEV(J) ! For now
   ROBHDR(IADDR,MDBONM) = OBSAR(IOFF+NCMONM) ! int:seqno@hdr
   ROBHDR(IADDR,MDBOTP) = OBSAR(IOFF+NCMOTP) ! pk5int:obstype@hdr
   ROBHDR(IADDR,MDBOCH) = OBSAR(IOFF+NCMOCH) ! OBSCHAR_t:obschar@hdr
@@ -492,6 +503,11 @@ DO J=1,IREP
     IADDR = IADDR + 1
     SATHDR(IADDR,MLNK_SAT2REO3(2)) = 1
     SATHDR(IADDR,MDB_SATID_AT_SAT) = ISTATID(J)
+  ELSE IF (IOBSTYPE(J) == NSATEM) THEN
+  !-- For any other SATEM which we may have missed
+  !   (due to SUOBAREA_SAT problems; 10/5/2001 by SS)
+    IADDR = IADDR + 1
+    SATHDR(IADDR,MDB_SATID_AT_SAT) = ISTATID(J)
   ENDIF
 ENDDO
 IF (IADDR /= ILEN) THEN
@@ -569,7 +585,7 @@ DO J=1,IREP
       if (LECMWF) then
         ROBODY(IADDR,MDBTORB) = OBSAR(IPOINT+NCMTORB) ! pk9real:biascorr@body
       else
-	ROBODY(IADDR,MDBTORB) = OBSAR(IPOINT+NCMTORB-3) 
+        ROBODY(IADDR,MDBTORB) = OBSAR(IPOINT+NCMTORB-3) 
       endif
     ENDIF
     IF (ITYPOB(J) == NGTHRB*IMULT + NSATEM) THEN
@@ -577,6 +593,27 @@ DO J=1,IREP
     ENDIF
     IF (ITYPOB(J) == NSSMI*IMULT + NSATEM) THEN
       ROBODY(IADDR,MDBSSRB) = OBSAR(IPOINT+NCMSSRB) ! pk9real:biascorr@body
+    ENDIF
+    IF (IOBSTYPE(J) == NTEMP) THEN
+!-- Temporary fudging: MAKECMA has put TEMP bias into the representativeness error,
+!   since biascorrection word is NOT present in CMA-body for TEMPs. There we copy it
+!   into the ODB's biascorr@body word -- present now in EVERY body row of ODB
+      ROBODY(IADDR,MDBTORB) = OBSAR(IOFF+NCMRER) ! pk9real:biascorr@body
+    ENDIF
+!-- These used to belong to @update table
+    IF (.not.LECMWF) THEN
+      ROBODY(IADDR,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@body
+      ROBODY(IADDR,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@body
+      ROBODY(IADDR,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@body
+      ROBODY(IADDR,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@body
+      ROBODY(IADDR,MDBRBVC)  = OBSAR(IOFF+ICMFBL+NCMRBVC)  ! pk9int:mf_vertco_type@body
+      ROBODY(IADDR,MDBRBPIO) = OBSAR(IOFF+ICMFBL+NCMRBPIO) ! pk9real:mf_log_p@body
+      ROBODY(IADDR,MDBRBOE)  = OBSAR(IOFF+ICMFBL+NCMRBOE)  ! pk9real:mf_stddev@body
+    ELSE ! LECMWF
+      ROBODY(IADDR,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@body
+      ROBODY(IADDR,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@body
+      ROBODY(IADDR,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@body
+      ROBODY(IADDR,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@body
     ENDIF
   ENDDO
 ENDDO
@@ -604,7 +641,9 @@ DO J=1,IREP
     IADDR = IADDR + 1
     ROBODY(IADDR,MDBFOE) = OBSAR(IOFF+NCMFOE) ! pk9real:final_obs_error@errstat
     ROBODY(IADDR,MDBOER) = OBSAR(IOFF+NCMOER) ! pk9real:obs_error@errstat
-    ROBODY(IADDR,MDBRER) = OBSAR(IOFF+NCMRER) ! pk9real:repres_error@errstat
+    IF (IOBSTYPE(J) /= NTEMP) THEN
+      ROBODY(IADDR,MDBRER) = OBSAR(IOFF+NCMRER) ! pk9real:repres_error@errstat
+    ENDIF
     ROBODY(IADDR,MDBPER) = OBSAR(IOFF+NCMPER) ! pk9real:pers_error@errstat
     ROBODY(IADDR,MDBFGE) = OBSAR(IOFF+NCMFGE) ! pk9real:fg_error@errstat
   ENDDO
@@ -615,64 +654,42 @@ IF (IADDR /= ILEN) THEN
 ENDIF
 CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
 
-!-- Body (only update) --
-ILEN = SUM(ILEV(1:IREP))
-INFO(1) = ILEN
-INFO(2) = KPOOLNO
-CALL GETATDB('@UPDATE', -1, INFO, 2)
-IADDR = 0
-DO J=1,IREP
-  IF (ILEV(J) <= 0) CYCLE
-  IOFF = IPTR(J)
-  IHLEN = OBSAR(IOFF+NCMHLN)
-  IBLEN = OBSAR(IOFF+NCMBLN)
-  ICMFBL = OBSAR(IOFF+NCMBFL)
-  IUPD = MIN(NMXUPD,NRESUPD)
-  DO JUP=1,IUPD
+!-- Body (update_* -tables) --
+DO JUP=1,NMXUPD
+  ILEN = SUM(ILEV(1:IREP))
+  INFO(1) = ILEN
+  INFO(2) = KPOOLNO
+  CALL GETATDB('@UPDATE', JUP, INFO, 2)
+  IADDR = 0
+  DO J=1,IREP
+    IF (ILEV(J) <= 0) CYCLE
+    IOFF = IPTR(J)
+    IHLEN = OBSAR(IOFF+NCMHLN)
+    IBLEN = OBSAR(IOFF+NCMBLN)
+    ICMFBL = OBSAR(IOFF+NCMBFL)
     DO JLEV=1,ILEV(J)
       IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL
       if (.NOT.LECMWF) IOFF=IOFF+1
-      ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = OBSAR(IOFF+NCMIOM0(JUP)) ! pk9real:initial[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = OBSAR(IOFF+NCMIFC1(JUP)) ! pk9real:hires[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = OBSAR(IOFF+NCMIFC2(JUP)) ! pk9real:lores[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = OBSAR(IOFF+NCMIOMN(JUP)) ! pk9real:final[$NMXUPD]@update
+      IF (JUP <= IUPD) THEN
+        ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = OBSAR(IOFF+NCMIOM0(JUP)) ! pk9real:initial@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = OBSAR(IOFF+NCMIFC1(JUP)) ! pk9real:hires@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = OBSAR(IOFF+NCMIFC2(JUP)) ! pk9real:lores@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = OBSAR(IOFF+NCMIOMN(JUP)) ! pk9real:final@update[$NMXUPD]
+      ELSE
+        ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = -abs(MDIDB) ! pk9real:initial@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = -abs(MDIDB) ! pk9real:hires@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = -abs(MDIDB) ! pk9real:lores@update[$NMXUPD]
+        ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = -abs(MDIDB) ! pk9real:final@update[$NMXUPD]
+      ENDIF
     ENDDO
+    IADDR = IADDR + ILEV(J)
   ENDDO
-  DO JUP=IUPD+1,NMXUPD
-    DO JLEV=1,ILEV(J)
-      ROBODY(IADDR+JLEV,MDBIOM0(JUP)) = -abs(MDIDB) ! pk9real:initial[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC1(JUP)) = -abs(MDIDB) ! pk9real:hires[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIFC2(JUP)) = -abs(MDIDB) ! pk9real:lores[$NMXUPD]@update
-      ROBODY(IADDR+JLEV,MDBIOMN(JUP)) = -abs(MDIDB) ! pk9real:final[$NMXUPD]@update
-    ENDDO
-  ENDDO
-  IF (.NOT.LECMWF) THEN
-    DO JLEV=1,ILEV(J)
-      IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN
-      ROBODY(IADDR+JLEV,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@update
-      ROBODY(IADDR+JLEV,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@update
-      ROBODY(IADDR+JLEV,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@update
-      ROBODY(IADDR+JLEV,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@update
-      ROBODY(IADDR+JLEV,MDBRBVC)  = OBSAR(IOFF+ICMFBL+NCMRBVC)  ! pk9int:mf_vertco_type@update
-      ROBODY(IADDR+JLEV,MDBRBPIO) = OBSAR(IOFF+ICMFBL+NCMRBPIO) ! pk9real:mf_log_p@update
-      ROBODY(IADDR+JLEV,MDBRBOE)  = OBSAR(IOFF+ICMFBL+NCMRBOE)  ! pk9real:mf_stddev@update
-    ENDDO
-  ELSE 
-    DO JLEV=1,ILEV(J)
-      IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN
-      ROBODY(IADDR+JLEV,MDBOMN) = OBSAR(IOFF+NCMOMN) ! pk9real:an_depar@update
-      ROBODY(IADDR+JLEV,MDBOMF) = OBSAR(IOFF+NCMOMF) ! pk9real:fg_depar@update
-      ROBODY(IADDR+JLEV,MDBFGC1) = OBSAR(IOFF+NCMFGC1) ! pk9real:fg_check_1@update
-      ROBODY(IADDR+JLEV,MDBFGC2) = OBSAR(IOFF+NCMFGC2) ! pk9real:fg_check_2@update
-    ENDDO
+  IF (IADDR /= ILEN) THEN
+    write(0,*)'***Error in CCMA2ODB(UPDATE): IADDR, ILEN=',IADDR,ILEN
+    CALL abortdb('CCMA2ODB', 'Inconsistent no. of rows filled for UPDATE', iaddr)
   ENDIF
-  IADDR = IADDR + ILEV(J)
+  CALL PUTATDB('@UPDATE', JUP, INFO, 2)
 ENDDO
-IF (IADDR /= ILEN) THEN
-  write(0,*)'***Error in CCMA2ODB(UPDATE): IADDR, ILEN=',IADDR,ILEN
-  CALL abortdb('CCMA2ODB', 'Inconsistent no. of rows filled for UPDATE', iaddr)
-ENDIF
-CALL PUTATDB('@UPDATE', -1, INFO, 2)
 
 I = 0
 DO WHILE (I < JPHDR)
@@ -992,16 +1009,20 @@ DO WHILE (I < JPRED)
   ENDIF
 !*** atovs_pred
   IF (ILEN > 0 .AND. (ITYPE == NGTHRB*IMULT + NSATEM)) THEN
-    IUPD = MIN(NMXUPD,NRESUPD)
-    DO JUP=1,IUPD
+    DO JUP=1,NMXUPD
       IADDR = 0
+!OCL NOVREC
       DO J=1,IREP
         IF (ICODETYPE(J) /= ICDT) CYCLE
         IOFF = IPTR(J)
         ICMFHL = OBSAR(IOFF + NCMHFLN)
         IOFF = IOFF + ICMFHL
         IADDR = IADDR + 1
-        SATPRED(IADDR,MDB1BCPTS1(JUP)) = OBSAR(IOFF+NCM1BCPTS1(JUP)) ! pk9real:skintemp[$NMXUPD]@atovs_pred
+        IF (JUP <= IUPD) THEN
+          SATPRED(IADDR,MDB1BCPTS1(JUP)) = OBSAR(IOFF+NCM1BCPTS1(JUP)) ! pk9real:skintemp[$NMXUPD]@atovs_pred
+        ELSE
+          SATPRED(IADDR,MDB1BCPTS1(JUP)) = -abs(MDIDB) ! pk9real:skintemp[$NMXUPD]@atovs_pred
+        ENDIF
       ENDDO
     ENDDO
   ENDIF
@@ -1144,38 +1165,5 @@ DEALLOCATE(IDATOB)
 DEALLOCATE(ITIMOB)
 DEALLOCATE(ITYPOB)
 DEALLOCATE(ICOUNT)
-
-CONTAINS
-
-SUBROUTINE CREATE_STATID(kstatid)
-implicit none
-INTEGER_M, intent(out) :: kstatid
-kstatid = 0
-read(CLSTATID,*,end=99,err=99) kstatid
-99 continue
-END SUBROUTINE CREATE_STATID
-
-!
-!SUBROUTINE DUMPCMA(cdfile, kcdt, kobt)
-!implicit none
-!character(len=*), intent(in) :: cdfile
-!INTEGER_M       , intent(in) :: kcdt, kobt
-!INTEGER_M io, iret, icnt
-!character(len=len(cdfile)+10) cmafile
-!write(cmafile,'(a,".",i3.3,i2.2,".",i3.3)') cdfile, kcdt, kobt, kpoolno
-!write(0,*)'DUMPCMA: Opening "'//'ccma2odb.'//cmafile//'" ...'
-!CALL cma_open(io, 'ccma2odb.'//cmafile, 'w', iret)
-!icnt = 0
-!do j=1,irep
-!  ioff = iptr(j)
-!  irlen = pobsar(ioff+icmrln)
-!  if (kobt /= iobstype(j)) cycle
-!  if (kcdt > 0 .and. icodetype(j) /= kcdt) cycle
-!  CALL cma_write(io, pobsar(ioff + 1), irlen, iret)
-!  icnt = icnt + 1
-!enddo
-!CALL cma_close(io, iret)
-!write(0,*)'DUMPCMA: Total ',icnt,' reports written.'
-!END SUBROUTINE DUMPCMA
 
 END SUBROUTINE CCMA2ODB

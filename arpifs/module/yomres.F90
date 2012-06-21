@@ -25,6 +25,8 @@ SAVE
 ! LSDHM   :  .TRUE. if time stamp is written as 'ddddhhmm' ;
 !            otherwise time stamp is controled by LINC
 
+! LFASTRES:  .TRUE. if each MPI process reads/writes its own set of restart files
+
 INTEGER_M, PARAMETER :: JPNWST=40
 INTEGER_M, PARAMETER :: JPNRF=4
 INTEGER_M :: NRESTS(0:JPNWST)
@@ -40,5 +42,6 @@ INTEGER_M :: NFRRES
 INTEGER_M :: NFLSTOP
 INTEGER_M :: NFLREST
 LOGICAL LSDHM
+LOGICAL LFASTRES
 
 END MODULE YOMRES

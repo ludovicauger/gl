@@ -1,20 +1,21 @@
 SUBROUTINE CUN2
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFGPUA   ,LGPL     ,LGPI     ,LGPA     ,LGPUA
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM
+USE YOMCT0   , ONLY : LELAM    ,NCONF, LOPDIS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
-USE YOMCVA   , ONLY : NVADIM
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
 USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
-                     &LFORCE   ,LFORCEWR
+                     &LFORCE   ,LFORCEWR ,LRAIN    ,LSELSP   ,LSYMCHECK
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
 USE YOMSP    , ONLY : SPSP
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 #ifdef DOC
 
@@ -80,29 +81,34 @@ USE YOMSP    , ONLY : SPSP
 !                      T Bergot  98-08    tests in NALAN1 if not LECMWF
 !                                         + traj in cun1
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
+!                      Y Tremolet 02-08-08 Use control_vectors.
 !     ------------------------------------------------------------------
 #endif
-USE YOMCAIN , ONLY : CAIN,  CAININ
-USE SUB_SCAAS
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
-REAL_B :: ZVEIG(NVADIM)
-REAL_B,ALLOCATABLE :: ZVATRA(:)
-REAL_B :: ZVAZX(NVADIM),ZVAZG(NVADIM)
+REAL_B, ALLOCATABLE :: ZVATRA(:)
+TYPE(control_vector) :: ZVEIG
+TYPE(control_vector) :: ZVAZX, ZVAZG
+TYPE(control_vector) :: ZWORK1, ZWORK2, ZWORK3
+REAL_B :: ZNORM,ZNORM1,ZNORM2
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIM, IINSV, IITER, IMPX, IMTRA, IOMASTER,&
-             &IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG,I
+INTEGER_M :: IDIM, IINSV, IITER, IMTRA, IOMASTER,&
+             &IOUSV, IRET, IRITZREAD, IWEIG, IWRKDIM, JEIG,I, idum
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZKAPA, ZPS01, ZPS03, ZRITZ, ZVALU
+REAL_B, ALLOCATABLE :: zzz(:)
+INTEGER_M :: ii
 
 !     ------------------------------------------------------------------
 
 !*    1. Initializations.
 !     -------------------
+
+idum=-999
 
 !     1.1 Initialize YOMCT2
 
@@ -117,8 +123,10 @@ ENDIF
 
 !     1.3 Initialization of the perturbation
 
+CALL ALLOCATE_CTLVEC(ZVAZX)
+
 ZVALU=.000001_JPRB
-CALL SUPERT(0,ZVAZX,ZVALU)
+CALL SUPERT(ZVAZX,ZVALU)
 
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
@@ -136,11 +144,11 @@ ENDIF
 
 !*    2.1 Define parameters
 
-IMPX=NVADIM+1
 NSIM4D=0
 N1SDI=0
 N1GDI=0
 N1POS=0
+LOPDIS=.false.
 
 !     Re-set some variable used in the prognostic cloud scheme to
 !     run TL and AD
@@ -168,6 +176,40 @@ WRITE(NULOUT,'('' LGPI  ='',L1)') LGPI
 WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
 WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
 
+IF (LSYMCHECK) THEN
+  WRITE(NULOUT,*)'OPK SYMMETRIC?'
+
+  CALL ALLOCATE_CTLVEC(ZWORK1)
+  CALL ALLOCATE_CTLVEC(ZWORK2)
+  CALL ALLOCATE_CTLVEC(ZWORK3)
+
+  ZVALU=_ONE_
+  CALL SUPERT(ZWORK1,ZVALU)
+  ZNORM=DOT_PRODUCT(ZWORK1,ZWORK1)
+  ZWORK1%data = ZWORK1%data / SQRT(ZNORM)
+
+  CALL SUPERT(ZWORK2,ZVALU)
+  ZNORM=DOT_PRODUCT(ZWORK2,ZWORK2)
+  ZWORK2%data = ZWORK2%data / SQRT(ZNORM)
+
+! [OPK w1,w2] = [w1,OPK w2]
+
+  CALL OPK(ZWORK1,ZWORK3)
+
+  ZNORM1=DOT_PRODUCT(ZWORK3,ZWORK2)
+
+  CALL OPK(ZWORK2,ZWORK3)
+
+  ZNORM2=DOT_PRODUCT(ZWORK1,ZWORK3)
+
+  CALL DEALLOCATE_CTLVEC(ZWORK1)
+  CALL DEALLOCATE_CTLVEC(ZWORK2)
+  CALL DEALLOCATE_CTLVEC(ZWORK3)
+
+  ZNORM=_HALF_*(ZNORM1+ZNORM2)
+  IF (ZNORM/=_ZERO_) ZNORM=ABS((ZNORM1-ZNORM2)/ZNORM)
+  WRITE(NULOUT,*)'SYMMETRIC OPK?: ',ZNORM1,ZNORM2,ZNORM
+ENDIF
 
 !*    2.2 Define the initial vector for Lanczos
 
@@ -183,7 +225,7 @@ IF(LANCZOS) THEN
 !             (see LANNAG documentation for further details)
 !         - call routine at level 1 NALAN1
 
-  IDIM=NVADIM
+  IDIM=ZVAZX%nsizeg
   IITER=NITERL
 
 !     To avoid the possibility of memory overwriting the maximum 
@@ -200,9 +242,11 @@ IF(LANCZOS) THEN
   IMTRA=IWRKDIM+2*NITERL+1
   WRITE(NULOUT,*) ' Work array size (ex-NMTRA) = ',IMTRA
   ALLOCATE(ZVATRA(IMTRA))
-  ZVATRA(1:NVADIM)=ZVAZX(1:NVADIM)
+  CALL ALLGATHER_CTLVEC(ZVAZX, ZVATRA(1:idim))
 
   CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
+
+  DEALLOCATE(ZVATRA)
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -237,6 +281,9 @@ IF(LEVOLC .AND. LECMWF) THEN
 !       (local sector NSEC1(44)
 
   IRITZREAD=1
+  CALL ALLOCATE_CTLVEC(ZVEIG)
+  CALL ALLOCATE_CTLVEC(ZVAZG)
+
 !       ---------------------------------------------------------------
   DO JEIG=1,NEIGEVO
 !       ---------------------------------------------------------------
@@ -270,7 +317,7 @@ IF(LEVOLC .AND. LECMWF) THEN
 
 !     3.3 Linear model integration
 
-      CALL SCAAS(NVADIM,ZVEIG,ZVEIG,ZPS01)
+      CALL SCAAS(idum,ZVEIG,ZVEIG,ZPS01)
       CALL CAIN(ZVEIG)
       NSIM4D=NSIM4DL
 
@@ -281,7 +328,7 @@ IF(LEVOLC .AND. LECMWF) THEN
         LFORCEWR=.TRUE.
         CALL LCNORTL
         LFORCEWR=.FALSE.
-        ZVAZX(:)=_ZERO_
+        ZVAZX=_ZERO_
         CALL CAIN(ZVAZX)
       ENDIF
 
@@ -297,6 +344,19 @@ IF(LEVOLC .AND. LECMWF) THEN
 !             CALL LCNORTL
 !           ENDIF
 
+      IF(LRAIN) THEN
+        WRITE(NULOUT,*) 'PUT RAIN IN SP FIELD'
+        SPSP(:)=0.0
+        CALL CAININ(ZVAZX)
+        LSELSP=.TRUE.
+        CALL LCNORTL
+        CALL CAININ(ZVAZG)
+        ZVAZG%data = ZVAZX%data + ZVAZG%data
+        NCONF=131
+        CALL CAIN (ZVAZG)
+        NCONF=601
+      ENDIF
+
 !     3.3.3 Ouput the finale state in unit IEV98
 
       CALL CAININ(ZVAZG)
@@ -306,7 +366,7 @@ IF(LEVOLC .AND. LECMWF) THEN
         CALL WRTLLCZ (IOUSV,ZVAZG)
       ENDIF
 
-      CALL SCAAS(NVADIM,ZVAZG,ZVAZG,ZPS03)
+      CALL SCAAS(idum,ZVAZG,ZVAZG,ZPS03)
       WRITE(NULOUT,'('' Growth rate test '')')
       WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
       WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
@@ -314,6 +374,9 @@ IF(LEVOLC .AND. LECMWF) THEN
 !       --------------------------------------------------------------
   ENDDO
 !     -----------------------------------------------------------------
+  CALL DEALLOCATE_CTLVEC(ZVEIG)
+  CALL DEALLOCATE_CTLVEC(ZVAZX)
+  CALL DEALLOCATE_CTLVEC(ZVAZG)
 
 !     Close files svifs and svevo
 

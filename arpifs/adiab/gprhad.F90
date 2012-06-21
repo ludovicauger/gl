@@ -67,7 +67,8 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOMPHY   , ONLY : LNEIGE
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
@@ -148,10 +149,10 @@ DO JLEV=1,KFLEV
         ZDAL=PES(JL,JLEV)
         IF(PT5(JL,JLEV) <= RTICE) ZDAL=_ZERO_
         IF(PT5(JL,JLEV) >= RTWAT) ZDAL=_ZERO_
-        IF( ( (PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE) )**2  >=  _ONE_ ) THEN
+        IF( ( (PT5(JL,JLEV)-RTICE)*RTWAT_RTICE_R )**2  >=  _ONE_ ) THEN
           ZALFAAD=_ZERO_
         ELSE
-          ZALFAAD=_TWO_*(PT5(JL,JLEV)-RTICE)/(RTWAT-RTICE)**2*ZDAL
+          ZALFAAD=_TWO_*(PT5(JL,JLEV)-RTICE)*RTWAT_RTICE_R**2*ZDAL
         ENDIF
         PT(JL,JLEV)=PT(JL,JLEV)+&
          &(RETV+_ONE_)*FOEEWMAD(PES(JL,JLEV),PT5(JL,JLEV),&

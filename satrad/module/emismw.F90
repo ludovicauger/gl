@@ -29,12 +29,6 @@ MODULE EMISMW
 
   ! Module arguments:
 
-  ! Global scalars:
-  REAL_B :: freqghz	! Observation frequency in ghz
-  REAL_B :: pcc		! Cosine of zenith angle
-  REAL_B :: pc2		! Square cosine of zenith angle
-  REAL_B :: ps2		! Square sine of zenith angle
-
   ! Global arrays:
   REAL_B :: emc(140)		! Emissivity model data
   !		 permittivity model data (lamkaouchi model)

@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'cavodk_robhdr.sql'
 //
-//   Last updated:  01-12-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW cavodk_robhdr AS
   SELECT  seqno,

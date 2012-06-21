@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'thinn_robhdr_6.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-Dec-2001
 //
+
+READONLY;
 
 SET $tslot = -1;
 
@@ -13,12 +15,13 @@ CREATE VIEW thinn_robhdr_6 AS
          time,                         // r/o
          obschar,                      // r/o
          obstype,                      // r/o
-         status,                       // possibly updated (in ECMA)
-         event1,                       // possibly updated (in ECMA)
+         status  UPDATED,                       // possibly updated (in ECMA)
+         event1  UPDATED,                       // possibly updated (in ECMA)
          trlat, trlon,                 // r/o
 	 lat, lon
-  FROM   index, hdr, sat, scatt
+  FROM   index, hdr
   WHERE	 (obstype = $scatt)
+    AND  (obschar.codetype =  122)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
 //  AND  (status.active = 1) AND (tslot = $tslot)
 ;

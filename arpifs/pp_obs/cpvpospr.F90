@@ -3,9 +3,8 @@ SUBROUTINE CPVPOSPR(CDCONF)
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSDYN
-USE YOMVPOS  , ONLY : QFPTYPE
-USE YOMFPC   , ONLY : NFPDOM
+USE YOMVPOS  , ONLY : QFPTYPE ,NFPOSDYN ,NFPTRDYN
+USE YOMFPDIM , ONLY : NFPVECG ,NFPIVECG
 
 #ifdef DOC
 
@@ -63,6 +62,7 @@ USE YOMFPC   , ONLY : NFPDOM
 !    R. El Khatib : 00-09-26 substantial rewrite
 !    R. El Khatib : 01-03-28 compute QFPTYPE%IGT1 in the proper order to fit the spectral transforms
 !    R. El Khatib : 01-04-04 QFPTYPE%IGT1(0) after inverse spectral transform
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -73,13 +73,7 @@ CHARACTER(LEN=1), INTENT(IN) :: CDCONF
 
 INTEGER_M :: IPTRGPX  ! last pointer for GAUX
 INTEGER_M :: IPTRGFP  ! last pointer for DYNFP
-INTEGER_M :: J, INC
-INTEGER_M :: IDIMSCA1 ! Number of scalar fields for the direct spectral transforms
-INTEGER_M :: IDIMVD   ! Number of vorticity/divergence fields for the spectral direct transforms (even number)
-INTEGER_M :: IDIMGT1  ! Number of gridpoint fields entering the spectral direct transforms
-INTEGER_M :: IDIMSCA0 ! Number of scalar non-dilated fields for the inverse spectral transforms
-INTEGER_M :: IDIMGT0  ! Number of fields in GT0
-INTEGER_M :: IDIMUV   ! Number of U/V momenta in GT0
+INTEGER_M :: J, INC, IJ, JL
 INTEGER_M :: IVOR     ! last pointer of vorticity fields in GT1
 INTEGER_M :: IDIV     ! last pointer of divergence fields in GT1
 INTEGER_M :: ISCA1    ! last pointer of scalar fields in GT1
@@ -99,95 +93,64 @@ IF (CDCONF == 'B' .OR. CDCONF == 'V' .OR. CDCONF == 'T' .OR.&
  & CDCONF == 'H' .OR. CDCONF == 'S') THEN
 
 ! Compute pointers for GT1/GT0 & GAUX ; reset pointers for DYNFP
-  IDIMSCA1=0
-  IDIMGT1=0
-  IDIMSCA0=0
-  IDIMGT0=0
-  DO J=1,JPOSDYN
-    IDIMSCA1 = IDIMSCA1 + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*QFPTYPE%ISKP(J)*&
-     &MAX(0,(1-ABS(QFPTYPE%ILED(J))))
-    IDIMGT1 = IDIMGT1 + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*QFPTYPE%ISKP(J)
-    INC=1+QFPTYPE%IDIL(J)*(NFPDOM-1)
-!   later :
-!   INC=0
-!   DO  JLEV=1, QFPTYPE%ILEV(J)
-!     INC  = INC  + (1+QFPTYPE%IDIL(J)*(QFPTYPE%IDOM(JLEV,J)-1))
-!   ENDDO
-    IDIMSCA0 = IDIMSCA0 + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*INC*&
-     &MIN(1,MAX(QFPTYPE%ILEI(J)+1,0))
-    IDIMGT0  = IDIMGT0  + QFPTYPE%IFIT(J)*QFPTYPE%ILEV(J)*INC    
-  ENDDO
-  IF (MOD(IDIMGT1-IDIMSCA1,2) /= 0) THEN
-    CALL ABOR1('CPVPOSPR : INTERNAL ERROR ON IDIMSCA1 => SEE SUVPOS')
-  ELSE
-    IDIMVD=(IDIMGT1-IDIMSCA1)/2
-  ENDIF
-  IF (MOD(IDIMGT0-IDIMSCA0,2) /= 0) THEN
-    CALL ABOR1('CPVPOSPR : INTERNAL ERROR ON IDIMSCA0 => SEE SUVPOS')
-  ELSE
-    IDIMUV=(IDIMGT0-IDIMSCA0)/2
-  ENDIF
   IVOR=1
-  IDIV=IDIMVD+1
-  ISCA1=2*IDIMVD+1
+  IDIV=NFPVECG+1
+  ISCA1=2*NFPVECG+1
   IUMOM=1
-  IVMOM=IDIMUV+1
-  ISCA0=2*IDIMUV+1
+  IVMOM=NFPIVECG+1
+  ISCA0=2*NFPIVECG+1
   QFPTYPE%IGT1(:,:)=0
   QFPTYPE%IGPX(:)=0
   QFPTYPE%IGFP(:)=0
-  DO J=1,JPOSDYN
-    IF (QFPTYPE%LL(J)) THEN
-      IF (QFPTYPE%IFIT(J) == 1) THEN
-!       Pointers for direct transforms : 
-        INC=QFPTYPE%ILEV(J)
-        IF (QFPTYPE%ILED(J) == 0) THEN
-!         Scalar
-          QFPTYPE%IGT1(J,1)=ISCA1
-          ISCA1=ISCA1+INC
-        ELSEIF(QFPTYPE%ILED(J) == 1) THEN
-!         Single "U" => treated at the same time as its counterpart
-          CYCLE
-        ELSEIF(QFPTYPE%ILED(J) < 0) THEN
-!         Single "V" => treat its counterpart as well
-          QFPTYPE%IGT1(-QFPTYPE%ILED(J),1)=IVOR
-          IVOR=IVOR+INC
-          QFPTYPE%IGT1(J,1)=IDIV
-          IDIV=IDIV+INC
-        ELSEIF((QFPTYPE%ILED(J)==2).OR.(QFPTYPE%ILED(J)==3)) THEN
-!         Pair (U,V)
-          QFPTYPE%IGT1(J,1)=IVOR
-          IVOR=IVOR+INC
-          QFPTYPE%IGT1(J,2)=IDIV
-          IDIV=IDIV+INC
-        ENDIF
-!       Pointers after inverse transforms :
-        INC=QFPTYPE%ILEV(J)*(1+QFPTYPE%IDIL(J)*(NFPDOM-1))
-!       later :
-!       INC=0
-!       DO  JLEV=1, QFPTYPE%ILEV(J)
-!         INC  = INC  + (1+QFPTYPE%IDIL(J)*(QFPTYPE%IDOM(JLEV,J)-1))
-!       ENDDO
-        IF (QFPTYPE%ILEI(J) >= 0) THEN
-!         Scalar
-          QFPTYPE%IGT1(J,0)=ISCA0
-          ISCA0=ISCA0+INC
-        ELSEIF(QFPTYPE%ILEI(J) == -1) THEN
-!         Single "U" => treated at the same time as its counterpart
-          CYCLE
-        ELSEIF(QFPTYPE%ILEI(J) == -2) THEN
-!         Single "V" => treat its counterpart as well
-          QFPTYPE%IGT1(-QFPTYPE%ILED(J),0)=IUMOM
-          IUMOM=IUMOM+INC
-          QFPTYPE%IGT1(J,0)=IVMOM
-          IVMOM=IVMOM+INC
-        ENDIF
-      ELSEIF(QFPTYPE%IFIT(J) == 0) THEN 
-        QFPTYPE%IGPX(J)=IPTRGPX
-        IPTRGPX=IPTRGPX+QFPTYPE%ILEV(J)
-      ELSE
-        CALL ABOR1('CPVPOSPR : INTERNAL ERROR QFPTYPE%IFIT')
+  DO J=1,NFPOSDYN
+    IJ=NFPTRDYN(J)
+    IF (QFPTYPE%IFIT(IJ) == 1) THEN
+!     Pointers for direct transforms : 
+      INC=QFPTYPE%ILEV(IJ)
+      IF (QFPTYPE%ILED(IJ) == 0) THEN
+!       Scalar
+        QFPTYPE%IGT1(IJ,1)=ISCA1
+        ISCA1=ISCA1+INC
+      ELSEIF(QFPTYPE%ILED(IJ) == 1) THEN
+!       Single "U" => treated at the same time as its counterpart
+        CYCLE
+      ELSEIF(QFPTYPE%ILED(IJ) < 0) THEN
+!       Single "V" => treat its counterpart as well
+        QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),1)=IVOR
+        IVOR=IVOR+INC
+        QFPTYPE%IGT1(IJ,1)=IDIV
+        IDIV=IDIV+INC
+      ELSEIF((QFPTYPE%ILED(IJ)==2).OR.(QFPTYPE%ILED(IJ)==3)) THEN
+!       Pair (U,V)
+        QFPTYPE%IGT1(IJ,1)=IVOR
+        IVOR=IVOR+INC
+        QFPTYPE%IGT1(IJ,2)=IDIV
+        IDIV=IDIV+INC
       ENDIF
+!     Pointers after inverse transforms :
+      INC=0
+      DO  JL=1, QFPTYPE%ILEV(IJ)
+        INC=INC+QFPTYPE%ISPD(JL,IJ)
+      ENDDO
+      IF (QFPTYPE%ILEI(IJ) >= 0) THEN
+!       Scalar
+        QFPTYPE%IGT1(IJ,0)=ISCA0
+        ISCA0=ISCA0+INC
+      ELSEIF(QFPTYPE%ILEI(IJ) == -1) THEN
+!       Single "U" => treated at the same time as its counterpart
+        CYCLE
+      ELSEIF(QFPTYPE%ILEI(IJ) == -2) THEN
+!       Single "V" => treat its counterpart as well
+        QFPTYPE%IGT1(-QFPTYPE%ILED(IJ),0)=IUMOM
+        IUMOM=IUMOM+INC
+        QFPTYPE%IGT1(IJ,0)=IVMOM
+        IVMOM=IVMOM+INC
+      ENDIF
+    ELSEIF(QFPTYPE%IFIT(IJ) == 0) THEN 
+      QFPTYPE%IGPX(IJ)=IPTRGPX
+      IPTRGPX=IPTRGPX+QFPTYPE%ILEV(IJ)
+    ELSE
+      CALL ABOR1('CPVPOSPR : INTERNAL ERROR QFPTYPE%IFIT')
     ENDIF
   ENDDO
 
@@ -197,14 +160,13 @@ ELSEIF (CDCONF == 'M') THEN
   QFPTYPE%IGT1(:,:)=0
   QFPTYPE%IGPX(:)=0
   QFPTYPE%IGFP(:)=0
-  DO J=1,JPOSDYN  
-    IF (QFPTYPE%LL(J)) THEN
-      IF(QFPTYPE%IFIT(J) == 0) THEN 
-        QFPTYPE%IGPX(J)=IPTRGPX
-        IPTRGPX=IPTRGPX+QFPTYPE%ILEV(J)
-      ELSE
-        CALL ABOR1('CPVPOSPR : INTERNAL ERROR QFPTYPE%IFIT')
-      ENDIF
+  DO J=1,NFPOSDYN  
+    IJ=NFPTRDYN(J)
+    IF(QFPTYPE%IFIT(IJ) == 0) THEN 
+      QFPTYPE%IGPX(IJ)=IPTRGPX
+      IPTRGPX=IPTRGPX+QFPTYPE%ILEV(IJ)
+    ELSE
+      CALL ABOR1('CPVPOSPR : INTERNAL ERROR QFPTYPE%IFIT')
     ENDIF
   ENDDO
 
@@ -214,11 +176,10 @@ ELSEIF (CDCONF == 'Z' .OR. CDCONF == 'E') THEN
 ! => needs consistancy with cpfpds for the time being
   QFPTYPE%IGT1(:,:)=0
   QFPTYPE%IGFP(:)=0
-  DO J=1,JPOSDYN  
-    IF (QFPTYPE%LL(J)) THEN
-      QFPTYPE%IGFP(J)=IPTRGFP
-      IPTRGFP=IPTRGFP+QFPTYPE%ILEV(J)
-    ENDIF
+  DO J=1,NFPOSDYN  
+    IJ=NFPTRDYN(J)
+    QFPTYPE%IGFP(IJ)=IPTRGFP
+    IPTRGFP=IPTRGFP+QFPTYPE%ILEV(IJ)
   ENDDO
 
 ENDIF

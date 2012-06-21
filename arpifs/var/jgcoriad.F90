@@ -51,6 +51,7 @@ SUBROUTINE JGCORIAD (LDTOUQ,KSPSTA,KSPEND,PVAZG)
 !        E.Holm       97-08-20 Ozone included
 !        S. Issara    97-05-20 ALADIN 3DVAR
 !        M. Siroka    98-05-04 phasing new Jb + ALADIN
+!        Y.Tremolet   02-08-05  Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -66,26 +67,19 @@ USE YOMMP    , ONLY : NSPEC2V
 USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES, VCORVO
 USE YEMSP    , ONLY : SPA1
 USE YOMCAIN  , ONLY : CAINAD
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
-
-
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KSPEND
 INTEGER_M :: KSPSTA
 
-
-
-TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
+TYPE(control_vector), INTENT(INOUT) :: PVAZG
 LOGICAL LDTOUQ
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JMLOC , IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
-
 
 INTERFACE
 #include "jghcori.h"

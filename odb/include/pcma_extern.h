@@ -1,3 +1,4 @@
+
 #ifndef _PCMA_EXTERN_H_
 #define _PCMA_EXTERN_H_
 
@@ -5,6 +6,11 @@
 
 #define MAXSHIFT 16777216U
 #define HDRLEN 3
+
+#define MAXPACKINGMETHOD 255
+
+/* hdrlen for the new version, since 14/12/2000 */
+#define PCMA_HDRLEN (HDRLEN + 1 + 2*(sizeof(double)/sizeof(int)))
 
 #define PCMA   1346587969U   /* 'PCMA' */
 #define ALGN   1095518030U   /* 'ALGN' */
@@ -15,6 +21,9 @@
 extern int pcma_blocksize;
 extern int pcma_verbose;
 
+extern double pcma_nmdi; /* the default : an integer NMDI =  2147483647   */
+extern double pcma_rmdi; /* the default : a real     RMDI = -2147483647.0 */
+
 typedef struct {
   int counter;
   int maxalloc;
@@ -22,6 +31,18 @@ typedef struct {
   unsigned int *p;
   unsigned char allocatable;
 } Packbuf;
+
+typedef struct {
+  int magic; /* PCMA */
+  int method : 8; /* Packing method [0..255] */
+  int old_replen : 24; /* Old style report length; [1..16777215] words
+			  if zero, use new_replen + nmdi & rmdi present, too */
+  int msgbytes; /* total length of packed message (excluding header) */
+  /* The following are only present if the old_replen is zero */
+  unsigned int new_replen; /* New style report length that can now span from [1..2147483647] */
+  double nmdi; /* NMDI used (the default = pcma_nmdi) */
+  double rmdi; /* RMDI used (the default = pcma_rmdi) */
+} Packhdr;
 
 /* Error exit */
 
@@ -60,10 +81,13 @@ upcma(        FILE *fp_in,
 extern int
 upcma_hdr(FILE *fp_in, 
           unsigned int *hdr_in, int read_hdr,
-          int *method, int *replen, int *msgbytes);
+          int *method, int *replen, int *msgbytes,
+	  double *nmdi, double *rmdi,
+	  int *new_version);
 
 extern int 
 upcma_data(FILE *fp_in, const unsigned int *hdr,
+	   int new_version,
            unsigned int *packed_data, int count);
 
 void
@@ -76,8 +100,16 @@ upcmaTOcma(const unsigned int  packed_hdr[],
 /* Fortran callable routines */
 
 #ifndef FORTRAN_CALL
-#define FORTRAN_CALL
+#define FORTRAN_CALL extern
 #endif
+
+FORTRAN_CALL void
+pcma_set_mdis_(const double *nmdi,
+	       const double *rmdi);
+
+FORTRAN_CALL void
+pcma_get_mdis_(double *nmdi,
+	       double *rmdi);
 
 FORTRAN_CALL void 
 upcma_info_(const unsigned int  packed_hdr[],
@@ -102,5 +134,35 @@ cma2pcma_(         int *method,
                    int *bytes_in,
                    int *bytes_out,
 	           int *retcode);
+
+FORTRAN_CALL void
+vpack_bits_(const int *N_bits,
+	    const unsigned int    unpacked[],
+	             const int *N_unpacked,
+	          unsigned int    packed[],
+	             const int *N_packed,
+	          int *retcode);
+
+FORTRAN_CALL void
+vunpack_bits_(const int *N_bits,
+	      const unsigned int    packed[],
+	               const int *N_packed,
+	            unsigned int    unpacked[],
+	               const int *N_unpacked,
+	            int *retcode);
+
+FORTRAN_CALL void
+lzw_unpack_(const unsigned char ibuf[],
+	    const int *Ilen,
+	    unsigned char obuf[], 
+	    const int *Olen,
+	    int *retcode);
+
+FORTRAN_CALL void
+lzw_pack_(const unsigned char ibuf[], 
+	  const int *Ilen,
+	  unsigned char obuf[],
+	  const int *Olen,
+	  int *retcode);
 
 #endif

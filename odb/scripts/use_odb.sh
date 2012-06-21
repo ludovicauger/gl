@@ -16,6 +16,9 @@ set -a
 ODB_PLATFORM=$ARCH
 ODB_DIR=/cc/rd/ODBDIR
 ODB_ROOT=$ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
+
+if [[ -d $ODB_ROOT ]] ; then
+
 ODB_SYSPATH=$ODB_ROOT/include
 ODB_LIBPATH=$ODB_ROOT/lib
 ODB_BINPATH=$ODB_ROOT/bin
@@ -29,7 +32,9 @@ fi
 
 ODB_COMPILER="$ODB_ROOT/bin/odb98.x -V -O3"
 
-if [ -f $ODB_DIR/include/odb98.flags.$ODB_VERSION ] ; then
+if [ -f $ODB_ROOT/include/odb98.flags ] ; then
+  ODB_COMPILER_FLAGS="$ODB_ROOT/include/odb98.flags"
+elif [ -f $ODB_DIR/include/odb98.flags.$ODB_VERSION ] ; then
   ODB_COMPILER_FLAGS="$ODB_DIR/include/odb98.flags.$ODB_VERSION"
 else
   ODB_COMPILER_FLAGS="$ODB_DIR/include/odb98.flags"
@@ -59,12 +64,25 @@ elif [ "$ARCH" = "hppa" ] ; then
   ODB_REPORTER="xterm -e vi -R"
   ODB_PLOTTER="echo Cannot plot on HPPA : "
 elif [ "$ARCH" = "sun4" ] ; then
-  # Get rid of FPU IEEE messages at the beginning
   ODB_F90="f90 -g -xpp=cpp -I$ODB_SYSPATH"
   ODB_CC="cc -g -I$ODB_SYSPATH -DSUN4"
   ODB_LD="ld -dy -G"
 #  setenv LD_LIBRARY_PATH "/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
   ODB_PLOTTER="echo Cannot plot on SUN4 : "
+elif [ "$ARCH" = "rs6000" ] ; then
+  ODB_F90="mpxlf90_r -g -qarch=pwr3 -WF,-DRS6K -qextname"
+  ODB_F90="$ODB_F90 -qsuffix=f=f90 -qsuffix=cpp=F90"
+  ODB_F90="$ODB_F90 -qmoddir=$ODB_SYSPATH -I $ODB_SYSPATH -L$ODB_LIBPATH -Wl,-blazy"
+  ODB_CC="xlc -g -qarch=pwr3 -DRS6K -I$ODB_SYSPATH"
+  ODB_LD="xlc -g -qarch=pwr3 -G"
+  if [[ "$LIBPATH" = "" ]] ; then
+    LIBPATH="$ODB_LIBPATH"
+  else
+    LIBPATH="$ODB_LIBPATH:$LIBPATH"
+  fi
+  ODB_LIBS="-L $ODB_LIBPATH -lodb -blazy"
+  ODB_LIBS_KEEP=1
+  ODB_PLOTTER="echo Cannot plot yet on RS6K : "
 fi
 
 if [ "$ODB_EDITOR" = "" ] ; then
@@ -154,10 +172,11 @@ fi
 # -- for data and OFF_xxx  ==> use value of 1+  4   = 5
 # -- for LEN_xxx & OFF_xxx ==> use value of   2+4   = 6 (i.e. no actual data cols)
 # -- for activation of Bitfield columns : add 8
-# ODB_PRINT_DATA_ONLY=11
-  ODB_PRINT_DATA_ONLY=3
-# ODB_PRINT_DATA_ONLY=1
-# ODB_PRINT_DATA_ONLY=0
+ODB_PRINT_DATA_COL=15
+# ODB_PRINT_DATA_COL=11
+#--  ODB_PRINT_DATA_COL=3
+# ODB_PRINT_DATA_COL=1
+# ODB_PRINT_DATA_COL=0
 
 # ODB-viewer specific :
   ODB_VIEWER_REMOVE_DUPLICATES=1
@@ -172,23 +191,30 @@ fi
 
 #*************************************************
 
-tty -s
-if [ $? = 0 ] ; then
-  MANPATH=$ODB_DIR/man:$MANPATH
-  banner 0db
-  printenv | grep ^ODB_ | sort
-  echo "Some useful commands:"
-  echo "odbf90     - Compiles ODB/F90 application"
-  echo "odbcomp    - Compiles ODB data layout & view definitions"
-#  echo "odblink    - Regenerate the ODB-database specific shareadble object (<DBASE>.so)"
-#  echo "odbvlink   - Regenerate the VIEW-specific shareable object(s) (.so -file(s))"
-  echo "odbviewer  - Generates reports and coverage plots of view requests"
-  echo "cma2odb    - ECMA/ECMASCR or CCMA to ODB conversion (IFS cycle $IFS_CYCLE)"
-  echo "odb2ecma   - ODB to ECMA/ECMASCR conversion (IFS cycle $IFS_CYCLE)"
-  echo "odbshuffle - Observation shuffle tool (e.g. ECMA->CCMA and vice versa)"
+if [[ "$ENVIRONMENT" = "INTERACTIVE" ]] ; then
+  set -e
+  tty -s
+  if [[ $? -eq 0 ]] ; then
+    MANPATH=$ODB_DIR/man:$MANPATH
+    banner 0db
+    printenv | grep ^ODB_ | sort
+    echo "Some useful commands:"
+    echo "odbf90     - Compiles ODB/F90 application"
+    echo "odbcomp    - Compiles ODB data layout & view definitions"
+#    echo "odblink    - Regenerate the ODB-database specific shareadble object (<DBASE>.so)"
+#    echo "odbvlink   - Regenerate the VIEW-specific shareable object(s) (.so -file(s))"
+    echo "odbviewer  - Generates reports and coverage plots of view requests"
+    echo "cma2odb    - ECMA/ECMASCR or CCMA to ODB conversion (IFS cycle $IFS_CYCLE)"
+    echo "odb2ecma   - ODB to ECMA/ECMASCR conversion (IFS cycle $IFS_CYCLE)"
+    echo "odbshuffle - Observation shuffle tool (e.g. ECMA->CCMA and vice versa)"
+  fi
 fi
 
 #*************************************************
+
+else
+  echo "***Error: ODB_ROOT directory '$ODB_ROOT' not found"
+fi
 
 set +a
 #set -eu

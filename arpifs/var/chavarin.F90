@@ -41,32 +41,24 @@ SUBROUTINE CHAVARIN (PVAZX)
 
 !        Bill Heckley 22:09:92 Additional choice of control variable
 !        M.Hamrud     15:12:95 Remove NCNTVAR=3
+!        Y.Tremolet   05-08-02 Use control_vector.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCVA   , ONLY : NVADIM
-USE YOMCT0   , ONLY : NCNTVAR
-USE YOMCAIN  , ONLY : CAIN
-USE YOM_DISTRIBUTED_VECTORS
-
+USE YOMCT0 , ONLY: NCNTVAR
+USE YOMCAIN, ONLY: CAIN
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
-
-TYPE (distributed_vector), INTENT(INOUT) :: PVAZX
+TYPE(control_vector), INTENT(INOUT) :: PVAZX
 
 !     ------------------------------------------------------------------
 
-IF (PVAZX%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CHAVARIN: PVAZX%global_length  /=  NVADIM')
-
-!*    1.    CHANGE VARIABLE.
-!           ----------------
-
 IF     (NCNTVAR == 1)THEN
-  CALL CAIN (PVAZX)
+  CALL CAIN(PVAZX)
 ELSEIF (NCNTVAR == 2)THEN
-  CALL CVAR2IN (PVAZX)
+  CALL CVAR2IN(PVAZX)
 ELSE
   CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARIN')
 ENDIF

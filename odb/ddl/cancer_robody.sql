@@ -1,13 +1,15 @@
 //
 //-- ODB/SQL file 'cancer_robody.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW cancer_robody AS
   SELECT seqno,
          varno,
-         anflag@body,
+         anflag@body UPDATED,
          press,
          press_rl,
 #ifdef CANARI
@@ -20,6 +22,6 @@ CREATE VIEW cancer_robody AS
 #endif
          fg_error,
          final_obs_error,
-         fg_check[1]
-  FROM   index, hdr, body, errstat, update
+         fg_check[1] UPDATED
+  FROM   index, hdr, body, errstat
 ;

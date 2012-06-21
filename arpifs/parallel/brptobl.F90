@@ -50,8 +50,6 @@ SUBROUTINE BRPTOBL(KLEN,PPSP)
 !        D.Dent     : 00-09-01  MPE to MPL conversion
 !     ------------------------------------------------------------------
 
-
-
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NPRTRV
@@ -61,17 +59,13 @@ USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
-
-
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KLEN
-
-
-
+!     DUMMY ARGUMENTS
+INTEGER_M,INTENT(IN) :: KLEN
 REAL_B,INTENT(INOUT) :: PPSP (KLEN)
+
+! === END OF INTERFACE BLOCK ===
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, ILRECV, IRECV, IRECVD, ISEND, ITAGBR, ITAGR, JROCB

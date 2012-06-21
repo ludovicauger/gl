@@ -1,11 +1,10 @@
 //
 //-- ODB/SQL file 'obs_boxes.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  18-May-2001
 //
 
-SET $tslot = -1;
-SET $obstype = 0;
+READONLY;
 
 CREATE VIEW obs_boxes AS
   SELECT tslot, obstype

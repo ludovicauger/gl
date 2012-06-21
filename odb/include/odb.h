@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
+#ifdef USE_MALLOC_H
+#include <malloc.h>
+#endif
 #include <stdlib.h>
 #include <unistd.h>
 #include <math.h>
@@ -10,16 +13,19 @@
 #include <signal.h>
 #include <stdarg.h>
 
+#include "alloc.h"
+
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+
+#ifndef VPP_HAS_TRUNC
+/* VPP doesn't have the trunc() function in math.h ... sigh ... so "invent" one  */
+#include <math.h>
+#define trunc(x) ((x) - fmod((x),1))
 #endif
 
-/* if defined(VPP) || defined(SUN4) || defined(HPPA) || defined(SGI) || defined(LINUX) */
-#define ushort uFshort
-#define uint   uFint
-#define ulong  uFlong
-/* endif */
+#endif
 
 /* #define ODB_ 1329873503U */ /* Magic number = "ODB_" (before 11-Nov-98) */
 #define ODB_ 1329873457U       /* Magic number = "ODB1" (version#1, from 11-Nov-98) */
@@ -28,8 +34,8 @@
 
 #define ODB_COMPILER_DEFAULT "'ODB_COMPILER undefined : '"
 
-#define VERSION_MAJOR 25
-#define VERSION_MINOR  0
+#define VERSION_MAJOR 26
+#define VERSION_MINOR 0
 
 #define MAXBITS 32
 
@@ -37,34 +43,49 @@
 
 #define MAXTRACEARGS 16
 
+#define PKRATIO(in,out) (((in) != 0) ? ((1 - ((double)(out)/(double)(in))) * 100.0) : 0)
+
 /* Supported data types */
 
-/* char : Normally occupies 1 byte */
+enum types { /* A future way of dealing generically with any data cols regardless of type or packing status */
+  T_PACKED     =  1U,
+  T_UNSIGNED   =  2U,
+  T_INTEGER    =  4U,
+  T_REAL       =  8U,
+  T_STRING     = 16U,
+  T_LINKOFFSET = 32U,
+  T_LINKLENGTH = 64U
+};
 
-typedef char integer1;
-typedef unsigned char byte;
-#if !defined(RS6K)
-typedef unsigned char uchar;
-#endif
-typedef unsigned char boolean;
-/* typedef enum { False = 0, True = 1 } boolean; */
-
-/* short : Normally occupies 2 bytes */
-
-typedef short integer2;
-typedef unsigned short ushort;
-
-/* int : Normally occupies 4 bytes */
-
-typedef unsigned int uint;
 typedef int number;
-typedef int integer4;
+typedef int pk1int;
 typedef int pk2int;
 typedef int pk3int;
 typedef int pk5int;
 typedef int pk9int;
-typedef unsigned int Bitfield;
-typedef unsigned int hex4;
+
+/* 
+   typedef unsigned int Bitfield;
+   typedef unsigned int hex4;
+
+   We can't have (at least the above) unsigned ints since the following 
+   substitution for unsigned int u and double d gets incorrect on RS6K,
+   when d < 0 [... the IBM-s.o.b. RS6K sets the result to zero !!]
+
+   u = d ;
+
+   what appears to be working is, but very weird is:
+   u = (int)d;
+
+   but we don't want to use this cast-operator, since its introduction 
+   would add even more confusion
+
+   ==> lets make Bitfield and hex4 signed ints (29-May-2002/SS)
+
+*/
+
+typedef int Bitfield;
+typedef int hex4;
 
 typedef hex4 bufr;
 typedef hex4 grib;
@@ -73,32 +94,35 @@ typedef integer4 integer;
 
 /* These inherit corresponding packing method */
 
-typedef pk9int yyyymmdd;
-typedef pk9int hhmmss;
+typedef pk1int yyyymmdd;
+typedef pk1int hhmmss;
 
-/* long : Occupies 4 (or sometimes even 8) bytes */
-
-typedef unsigned long ulong;
-
-/* long long: A non-standard way to access 8 byte integer(s) */
-
-typedef          long long  longlong;
-typedef unsigned long long ulonglong;
-typedef          long long  integer8;
-
-/* float : 32-bit flp (normally IEEE-754), 4 bytes */
-
-typedef float real4;
-
-/* double : 64-bit flp (normally IEEE-754), 8 bytes */
-
-typedef double real8;
 typedef double pk2real;
 typedef double pk3real;
 typedef double pk5real;
 typedef double pk9real;
-/* typedef pk3real string; */
-typedef double string;
+typedef pk3real string;
+/* typedef double string; */
+
+typedef double pk11real;
+typedef double pk12real;
+typedef double pk13real;
+typedef double pk14real;
+typedef double pk15real;
+typedef double pk16real;
+typedef double pk17real;
+typedef double pk18real;
+typedef double pk19real;
+
+typedef double pk21real;
+typedef double pk22real;
+typedef double pk23real;
+typedef double pk24real;
+typedef double pk25real;
+typedef double pk26real;
+typedef double pk27real;
+typedef double pk28real;
+typedef double pk29real;
 
 typedef real8 real;
 
@@ -120,10 +144,7 @@ typedef struct {
 
 #define INFOLEN 7
 
-#define PRIVATE static
-#define PUBLIC
-
-#define SPACE(fp,n) { int l; for (l=0; l<(n); l++) fputc(' ', fp); }
+#define SPACE(fp,n) { int l; for (l=0; l<(n); l++) fprintf(fp," "); }
 #define TAB(fp) fprintf(fp,"  ")
 #define NL(fp)  fprintf(fp,"\n")
 
@@ -134,15 +155,6 @@ typedef struct {
 
 #define R2D(x) (57.295779513082323e0 * (x))
 #define D2R(x) (0.01745329251994329512e0 * (x))
-
-#undef MIN
-#define MIN(a,b) ( (a) < (b) ? (a) :  (b) )
-
-#undef MAX
-#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
-
-#undef ABS
-#define ABS(x)   ( (x) >= 0  ? (x) : -(x) )
 
 #define Func_strequal(x,y) \
   (ODB_uint_equal((const uint *)&(x),(const uint *)&(y),sizeof(x)/sizeof(uint)))
@@ -160,17 +172,18 @@ typedef struct {
 #define Func_tdiff(tgdate, tgtime, andate, antime) \
   ODB_tdiff(tgdate, tgtime, andate, antime)
 
-#define Func_int(x) floor(x)
+#define Func_int(x) trunc(x)
 #define Func_nint(x) ceil(x) 
 #define Func_uint(x) ((uint)(x))
 #define Func_float(x) ((float)(x))
 #define Func_dble(x) ((double)(x))
 #define Func_floor(x) floor(x)
-#define Func_trunc(x) floor(x)
+#define Func_trunc(x) trunc(x)
 #define Func_ceil(x) ceil(x)
 #define Func_ldexp(x,n) ldexp(x,n)
 #define Func_touch(x) (1)
 #define Func_maxcount(x) ((Count + tmpcount)<(x))
+#define Func_maxrows(x) (Count + tmpcount)
 #define Func_abs(x)   ABS(x)
 #define Func_max(x,y) MAX(x,y)
 #define Func_min(x,y) MIN(x,y)
@@ -197,8 +210,8 @@ typedef struct {
 #define Func_rad2deg(x) R2D(x)
 #define Func_circle(x,x0,y,y0,r) (Func_pow(x-x0,2) + Func_pow(y-y0,2) <= Func_pow(r,2))
 /* (((x)-(x0))*((x)-(x0)) + ((y)-(y0))*((y)-(y0)) <= (r)*(r)) */
-/* #define Func_paral(PEvar, targetPE) ((PEvar) < 0 || (PEvar) == (targetPE)) */
-#define Func_paral(PEvar, targetPE) ((PEvar) < 0 || ((int)(targetPE)-1)%NPEs + 1 == (PEvar))
+/* NPEs-variable below defined inside the generated C-code */
+#define Func_paral(PEvar, targetPE) ((PEvar) <= 0 || ((int)(targetPE)-1)%NPEs + 1 == (PEvar))
 
 /* Special for the observation handling */
 
@@ -207,13 +220,19 @@ typedef struct {
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ) <= D2R(refdeg))
 
+#define R_Earth    6371000e0
+
+#define Func_distance(obslat, obslon, reflat, reflon) \
+(R_Earth * acos( \
+      Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
+      Func_sin(reflat) * Func_sin(obslat) ))
+
 #define R_Earth_km 6371e0
 
 #define Func_dist(reflat, reflon, refdist_km, obslat, obslon) \
 (R_Earth_km * acos( \
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ) <= (refdist_km))
-
 
 #define Func_Unique    ODB_Unique
 #define Func_InList    odb_inlist_
@@ -250,31 +269,6 @@ cdummy_load_();
 extern FILE *
 CMA_get_fp(const int *unit);
 
-extern void 
-cma_open_(int *unit,
-	  const char *filename,
-	  const char *mode,
-	  int *retcode,
-	  /* Hidden arguments to Fortran-program */
-	  int len_filename,
-	  int len_mode);
-
-extern void
-cma_close_(int *unit,
-	   int *retcode);
-
-extern void
-cma_readb_(int *unit,
-	   unsigned char pbuf[],
-	   const int *kbufsize,
-	   int *retcode);
-
-extern void
-cma_writeb_(int *unit,
-	    const unsigned char pbuf[],
-	    const int *kbufsize,
-	    int *retcode);
-
 extern int
 ODB_error(const char *where,
 	  int how_much,
@@ -282,6 +276,87 @@ ODB_error(const char *where,
 	  const char *srcfile,
 	  int srcline,
 	  int perform_abort);
+
+/* The next 3 are meant to be Fortran-callable */
+
+extern void
+newio_start32_(const char *dbname,
+	       const int *handle, const int *maxhandle, const int *io_method_input,
+               const int *ntables, const int *is_new, const int *is_readonly,
+	       const int *glbNpools, const int *locNpools, const int poolidx[],
+               int *rc
+	       /* Hidden argument */
+	       , int dbname_len);
+
+extern void
+newio_flush32_(const int *handle,
+	       const int *poolno,
+	       const int *enforce_to_disk,
+	       const int *ntables,
+	       /* Tables in format "/@table1/@tables2/.../"
+		  For all tables (currently in memory), use "*" or put *ntables to -1 */
+	       const char table[],
+	       int *rc
+	       /* Hidden argument */
+	       , int table_len);
+
+extern void
+newio_end32_(const int *handle, int *rc);
+
+extern int
+newio_Read32(int *fp_idx, 
+	     const char *filename, 
+	     const char *desc, 
+	     const char *entry,
+	     int handle,
+	     int poolno,
+	     void *data, 
+	     int sizeof_data, 
+	     int nelem);
+
+extern int
+newio_Write32(int *fp_idx, 
+	      const char *filename, 
+	      const char *desc, 
+	      const char *entry,
+	      int handle,
+	      int poolno,
+	      const void *data, 
+	      int sizeof_data, 
+	      int nelem);
+
+extern int
+newio_Open32(int *fp_idx, 
+	     const char *filename, 
+	     const char *dbname,
+	     const char *table,
+	     const char *desc,
+	     const char *entry,
+	     int handle,
+	     int poolno,
+	     const char *mode,
+	     int close_too,
+	     int lookup_only,
+	     unsigned int info[],
+	     int infolen);
+
+extern int
+newio_Close32(int *fp_idx, 
+	      const char *filename, 
+	      const char *dbname,
+	      const char *table,
+	      const char *desc,
+	      const char *entry,
+	      int handle,
+	      int poolno
+	      );
+
+extern int
+newio_Size32(const char *filename,
+	     const char *dbname,
+	     const char *table,
+	     int handle,
+	     int poolno);
 
 extern void 
 dd2ddl_(const char *dd_in,
@@ -291,33 +366,7 @@ dd2ddl_(const char *dd_in,
 	,int ddl_out_len
 	);
 
-#define valloc malloc
-
-#define  ALLOC(x,size)    \
- { int bytes = sizeof(*x) * (size); \
-   bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
-   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
-
-#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
-
-#define ALLOCMORE(type,name,table,x,xlen,size)   \
- if (x) { \
-   void *foo; \
-   int oldbytes = sizeof(*x) * (xlen); \
-   int newbytes = sizeof(*x) * (size); \
-   newbytes = MAX(newbytes, 1); \
-   /* fprintf(stderr,"ALLOCMORE(%s:%s@%s) : old=%d, new=%d bytes\n",\
-	   type,name,table,oldbytes,newbytes); */ \
-   foo = valloc(newbytes); \
-   if (!foo) { ODB_error("allocmore()", newbytes, #x , __FILE__, __LINE__, 1); } \
-   memcpy(foo, x, oldbytes); \
-   FREE(x); x = foo; \
- } else { ALLOC(x,size) }
-
-#define REALLOC(x,size) x = realloc(x, sizeof(*x) * (size))
-
-#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
+#define ALLOCMORE(type,name,table,x,xlen,size) REALLOC(x,size)
 
 #define FREEINDEX(name) { if (P->Allocated_##name) { FREE(P->Index_##name); } }
 
@@ -325,12 +374,33 @@ dd2ddl_(const char *dd_in,
 #define MIN_ALLOC 1
 #endif
 
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
+#ifndef INC_ALLOC
+#define INC_ALLOC 1
+#endif
 
-#define STRDUP  strdup
+#define FREE_data(Var)   { FREE((Var).d); (Var).dlen = 0; (Var).nalloc = 0; }
+#define FREE_pkdata(Var) { FREE((Var).pd); (Var).pdlen = 0; (Var).is_packed = 0; }
+#define FREE_alldata(Var) { FREE_data(Var); FREE_pkdata(Var); }
+
 #define strequ(s1,s2)     (strcmp(s1,s2) == 0)
 #define strnequ(s1,s2,n)  (strncmp(s1,s2,n) == 0)
 
+#define DEBUG_PRINT_INDEX(fp, myproc, poolno, Table, View, n) \
+if (fp && n > 0) { \
+  int j, jnext, newline; \
+  fprintf(fp,\
+  "\nDEBUG_PRINT :: myproc,poolno=<%d;%d> ; View=%s ; Index_%s[0:n=%d) at 0x%x ; Nrows(table %s at 0x%x)=%d\n", \
+          myproc, poolno, #View, #Table, n, P->Index_##Table, #Table, P->T_##Table, P->T_##Table##->Nrows); \
+  fflush(fp); \
+  for (j=0; j<n; j++) { \
+    if (j%10 == 0) fprintf(fp,"<%d;%d>", myproc, poolno); \
+    jnext = j + 1; \
+    newline = (jnext%10 == 0 || jnext == n) ? 1 : 0; \
+    fprintf(fp,"%12d%s", P->Index_##Table##[j], newline ? "\n" : ""); \
+    if (newline) fflush(fp); \
+  } \
+  fflush(fp); \
+}
 
 #define LINKOFFSET(s) Link2##s##_offset
 #define LINKLEN(s)    Link2##s##_length
@@ -377,17 +447,17 @@ dd2ddl_(const char *dd_in,
 #define ISHFTL(x,n) ((x) << (n))
 #define ISHFTR(x,n) ((x) >> (n))
 
-#define GET_BITS(x, pos, len)      IAND(ISHFTR((uint)x, pos), MASK(len))
+#define GET_BITS(x, pos, len)      IAND(ISHFTR((int)(x), pos), MASK(len))
 
 #define PUT_BITS(to, x, pos, len) \
   to = IOR(IAND(to, ~(ISHFTL(MASK(len), pos))), \
-           IAND((uint)x, ISHFTL(MASK(len), pos)))
+           IAND((int)(x), ISHFTL(MASK(len), pos)))
 
 #define IS_TABLE(s) (s[0] == '@')
 
 #define BYTESIZE(x) (x##len * sizeof(*##x))
 #define CHECK_PDS_ERROR(x) \
-  if (!PDS->on_error) Nbytes += BYTESIZE(PDS->pd); else return -(x)
+  if (!PDS->on_error) Nbytes += BYTESIZE(PDS->pd); else { raise(SIGABRT); return -(x); }
 
 #define BW(bs, x) ((bs && Is_bitmap) ? MAXBITS : (x))
 
@@ -443,21 +513,19 @@ typedef struct _ODB_Funcs {
   void  (*swapout)(void *p);
   void  (*dim)(void *p, int *nrows, int *ncols, int *nrowoffset, int procid);
   int  *(*sortkeys)(void *p, int *nsortkeys);
+  int   (*update_info)(void *p, const int *ncols, int can_UPDATE[]);
   int   (*select)(void *p, ODB_PE_Info *PEinfo, int phase, void *feedback);
   ODB_PE_Info *(*peinfo)(void *p);
   void  (*cancel)(void *p);
   int   (*dget)(void *p,       double d[], 
-	        int ldimd, int doffset, int nrows, int ncols, int procid, const int flag[]);
+	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
   int   (*dput)(void *p, const double d[], 
-	        int ldimd, int doffset, int nrows, int ncols, int procid, const int flag[]);
-  int   (*rget)(void *p,       float d[], 
-	        int ldimd, int doffset, int nrows, int ncols, int procid, const int flag[]);
-  int   (*rput)(void *p, const float d[], 
-	        int ldimd, int doffset, int nrows, int ncols, int procid, const int flag[]);
-  int   (*iget)(void *p,       uint d[], 
-	        int ldimd, int doffset, int nrows, int ncols, int procid, const int flag[]);
-  int   (*iput)(void *p, const uint d[], 
-	        int ldimd, int doffset, int nrows, int ncols, int procid, const int flag[]);
+	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
+  int   (*iget)(void *p,       int d[], 
+	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
+  int   (*iput)(void *p, const int d[], 
+	        int ldimd, int nrows, int ncols, int procid, const int flag[]);
+  int   (*remove)(void *p);
   int   (*load)(void *p);
   int   (*store)(void *p);
   int   (*pack)(void *p);
@@ -468,6 +536,17 @@ typedef struct _ODB_Funcs {
   struct _ODB_Funcs *next;
 } ODB_Funcs;
 
+typedef struct _ODB_PoolMask {
+  int handle;
+  int npools;     /* No. of pools (fixed per handle) */
+  int inumt;      /* No. of threads (the N below) */
+  int **poolmask; /* For each thread it (1..N):
+                     Entry [it-1][0] ==> poolmask set (=1), not set (=0; the default)
+	 	     Entries [it-1][1..npools] : =1 if particular pool is to be INCLUDED
+		                                 =0 if particular pool is to be EXCLUDED
+		  */
+  struct _ODB_PoolMask *next;
+} ODB_PoolMask;
 
 typedef struct _ODB_Pool {
   int               handle;
@@ -475,6 +554,7 @@ typedef struct _ODB_Pool {
   char             *dbname;
   char             *srcpath;
   int               poolno;
+  ODB_PoolMask     *pm;
   void             (*add_var)(const char *dbname, 
 			      const char *symbol, 
 			      const char *viewname,
@@ -636,6 +716,14 @@ cmdb_debug_(const int *enforce,
 	    /* Hidden arguments */
 	    int msg_len);
 
+extern void
+cmdb_print_(const int *unit,
+	    const char *msg,
+	    const int *only_active,
+	    const int *it,
+	    int *retcode
+	    /* Hidden arguments */
+	    ,int msg_len);
 
 extern ODB_Pool *
 ODB_create_pool(int handle, const char *dbname, int poolno, int is_new);
@@ -663,6 +751,51 @@ ODB_add_var(const char *dbname,
 
 extern int
 ODB_add_funcs(ODB_Pool *pool, ODB_Funcs *funcs);
+
+extern ODB_PoolMask *
+ODB_get_poolmask_by_handle(int handle);
+
+extern void
+codb_reset_poolmask_(const int *handle);
+
+extern void
+codb_toggle_poolmask_(const int *handle, 
+		      const int *onoff, 
+		      int *oldvalue);
+
+extern void
+codb_init_poolmask_(const int *handle,
+		    const int *poolnos_in);
+
+extern void
+codb_get_poolmask_(const int *handle,
+		   const int *poolnos_in,
+		         int  poolnos[],
+		         int *poolmask_set,
+		         int *poolnos_out);
+
+extern void
+codb_set_poolmask_(const int *handle,
+		   const int *poolnos_in,
+		   const int  poolnos[]);
+
+extern void
+odb_flpcheck_(const double d[],
+	      const   int *nd,
+	              int  flag[],
+	      const   int *nf,
+	              int *rinf,
+	              int *rtiny,
+	              int *rnan);
+
+extern void
+odb_intcheck_(const double d[],
+	      const   int *nd,
+	      const   int *test_unsigned_only,
+	              int  flag[],
+	      const   int *nf,
+	              int *nlo,
+	              int *nhi);
 
 extern FILE *
 ODB_getprt_FP();
@@ -730,6 +863,15 @@ codb_sortkeys_(const int *handle,
 	       /* Hidden arguments */
 	       int dataname_len);
 
+extern void 
+codb_update_info_(const int *handle,
+		  const char *dataname,
+		  const int *ncols,
+		  int  can_UPDATE[],
+		  int *retcode,
+		  /* Hidden arguments */
+		  int dataname_len);
+
 extern void
 codb_twindow_(const int *target_date,
 	      const int *target_time,
@@ -784,28 +926,17 @@ codb_trace_begin_();
 extern void 
 codb_trace_end_();
 
-#define DECL_FTN_CHAR(x)  char *p_##x = NULL
+extern void
+ODB_packing_setup(int *prtmsg, int *threshold, double *factor);
 
-#define COPY_2_FTN_CHAR(x) { \
-  int plen = MIN(x##_len, strlen(p_##x)); \
-  memset(x,' ',x##_len); \
-  memcpy(x, p_##x, plen); }
+extern int
+ODB_packing(const int *pmethod);
 
-#define ALLOC_FTN_CHAR(x) { \
-  while ((x##_len > 0) && (*x != '\0') && (*x == ' ')) { x++; x##_len--; } \
-  ALLOC(p_##x, x##_len + 1); \
-  strncpy(p_##x, x, x##_len); \
-  p_##x[x##_len] = '\0'; \
-  /* { char *c = strchr(p_##x,' '); if (c) x##_len = c - p_##x + 1; } */ \
-  while (x##_len > 0) { if (p_##x[x##_len-1] == ' ') x##_len--; else break; } \
-  p_##x[x##_len] = '\0'; }
-
-#define ALLOC_OUTPUT_FTN_CHAR(x) ALLOC(p_##x, x##_len + 1)
-
-#define FREE_FTN_CHAR(x)  FREE(p_##x)
-
-extern boolean 
-ODB_packing_on();
+extern void
+ODB_packing_trace(int mode,
+		  const char *type, const char *name, const char *table,
+		  int pmethod, int pmethod_from_datatype,
+		  int dlen, int sizeof_dlen, int pdlen);
 
 extern double *
 ODB_unpack_DBL(const uint pd[],
@@ -876,6 +1007,15 @@ codb_init_(const int *myproc,
 	   const int *nproc);
 
 extern void
+setup_sort_(const int *func_no,
+	    int *prev_func_no);
+
+extern void 
+init_region_(int array[], 
+	     const int *nbytes, 
+	     const int *the_magic_4bytes);
+
+extern void
 codb_abort_func_(const char *msg,
 		 /* Hidden arguments */
 		 int msg_len);
@@ -886,9 +1026,12 @@ codb_register_abort_func_(const char *name,
                           int name_len);
 
 extern char *
+odb_datetime_(int *date_out, int *time_out);
+
+extern void
 codb_datetime_(int *date_out, int *time_out);
 
-extern char *
+extern void
 codb_analysis_datetime_(int *date_out, int *time_out);
 
 extern void
@@ -1013,6 +1156,14 @@ codb_setval_(const char   *dbname,
 	     int viewname_len);
 
 
+extern void
+codb_remove_(const int *handle,
+	     const int  *poolno,
+	     const char *dataname,
+	     int *retcode,
+	     /* Hidden arguments */
+	     int dataname_len);
+
 
 extern void
 codb_dget_(const int *handle,
@@ -1047,42 +1198,10 @@ codb_dput_(const int *handle,
 	   int dataname_len);
 
 extern void
-codb_rget_(const int *handle,
-	   const int  *poolno,
-	   const char *dataname,
-	   float d[],
-	   const int *doffset,
-	   const int *ldimd,
-	   const int *nrows,
-	   const int *ncols,
-	   const int *scalef,
-	   const int  flag[],
-	   const int *procid,
-	   int *retcode,
-	   /* Hidden arguments */
-	   int dataname_len);
-
-extern void
-codb_rput_(const int *handle,
-	   const int  *poolno,
-	   const char *dataname,
-	   const float d[],
-	   const int *doffset,
-	   const int *ldimd,
-	   const int *nrows,
-	   const int *ncols,
-	   const int *scalef,
-	   const int  flag[],
-	   const int *procid,
-	   int *retcode,
-	   /* Hidden arguments */
-	   int dataname_len);
-
-extern void
 codb_iget_(const int *handle,
 	   const int  *poolno,
 	   const char *dataname,
-	   uint d[],
+	   int d[],
 	   const int *doffset,
 	   const int *ldimd,
 	   const int *nrows,
@@ -1098,7 +1217,7 @@ extern void
 codb_iput_(const int *handle,
 	   const int  *poolno,
 	   const char *dataname,
-	   const uint d[],
+	   const int d[],
 	   const int *doffset,
 	   const int *ldimd,
 	   const int *nrows,
@@ -1131,6 +1250,7 @@ codb_write_metadata_(const int  *handle,
 		     const int  *npools,
 		     const int   CreationDT[],
 		     const int   AnalysisDT[],
+		     const int  *io_method,
 		     int *retcode);
 
 extern void
@@ -1138,7 +1258,7 @@ codb_write_metadata2_(const int  *handle,
 		      const int  *iounit,
 		      const int  *npools,
 		      const int  *ntables,
-		      const int   fsize[], /* Npools x Ntables */
+		      /* const int   fsize[], *//* Npools x Ntables */
 		      int *retcode);
 
 extern void
@@ -1152,6 +1272,7 @@ codb_read_metadata_(const int  *handle,
 		    int  *npools,
 		    int   CreationDT[],
 		    int   AnalysisDT[],
+		    int  *io_method,
 		    int *retcode);
 
 extern void
@@ -1159,7 +1280,7 @@ codb_read_metadata2_(const int  *handle,
 		     const int  *iounit,
 		     const int  *npools,
 		     const int  *ntables,
-		           int   fsize[], /* Npools x Ntables */
+		     /*      int   fsize[], */ /* Npools x Ntables */
 		     int *retcode);
 
 extern void 
@@ -1228,6 +1349,11 @@ codb_filesize_(const char *filename,
 	       int filename_len);
 
 extern void
+codb_remove_file_(const char *filename,
+                  /* Hidden arguments */
+                  int filename_len);
+
+extern void
 codb_tablesize_(const char *dbname,
 		const char *table,
 		const int  *poolno,
@@ -1245,17 +1371,22 @@ extern int
 ODB_undo_dynlink(const char *dbname, 
 		 boolean views_only);
 
+extern void
+codb_test_index_range_(const int vec[],
+		       const int *veclen,
+		       const int *low,
+		       const int *high,
+		       int *retcode);
+
 extern void 
-codb_mask_control_word_(uint vec[],
-			const int *inc,
+codb_mask_control_word_(int vec[],
 			const int *k1, /* Note : C-indexing */
 			const int *k2, /* Note : C-indexing */
 			const int *doffset,
 			const int poolno[]);
 
 extern void 
-codb_put_control_word_(uint vec[],
-		       const int *inc,
+codb_put_control_word_(int vec[],
 		       const int *k1,
 		       const int *k2,
 		       const int *doffset,
@@ -1264,16 +1395,14 @@ codb_put_control_word_(uint vec[],
 		       const int *noffset);
 
 extern void 
-codb_get_control_word_(const uint vec[],
-		       const int *inc,
+codb_get_control_word_(const int vec[],
 		       const int *k1,
 		       const int *k2,
 		       const int *doffset,
-		       uint ctrlw[]);
+		       int ctrlw[]);
 
 extern void
-codb_get_pool_count_(uint vec[],
-		     const int *inc,
+codb_get_pool_count_(const int vec[],
 		     const int *k1,
 		     const int *k2,
 		     const int *doffset,
@@ -1283,13 +1412,38 @@ codb_get_pool_count_(uint vec[],
 		     int *retcode);
 
 extern void
-codb_get_poolnos_(uint vec[],
-		  const int *inc,
+codb_get_poolnos_(const int vec[],
 		  const int *k1,
 		  const int *k2,
 		  const int *doffset,
 		  const int *scalef,
 		  int poolno_out[]);
+
+extern void
+codb_get_rownum_(const int vec[],
+		 const int *k1,
+		 const int *k2,
+		 const int *doffset,
+		 const int *scalef,
+		 const int *noffset,
+		 int rownum[]);
+
+extern void
+codb_init_ae_dump_(int *retcode);
+
+void
+codb_ae_dump_(const int *handle,
+	      const int *is_get,
+	      const int *scalef,
+	      const int *poolno,
+	      const char *dtname,
+	      const int *datatype,
+	      const int *nra,
+	      const int *nrows,
+	      const int *ncols,
+	      const void *data
+	      /* Hidden arguments */
+	      , int dtname_len);
 
 extern void
 codb_vechash_(int *nval,
@@ -1371,9 +1525,6 @@ ODB_tdiff(int target_date,  /* Date to be checked */
 	  int anal_time     /* Analysis time in format   HHMMSS */
 	  );
 
-extern void
-ODB_packing_setup(int *prtmsg, int *threshold, double *factor);
-
 extern boolean
 ODB_uint_equal(const uint u1[], const uint u2[], int n);
 
@@ -1381,7 +1532,8 @@ extern boolean
 ODB_uchar_equal(const uchar u1[], const uchar u2[], int n);
 
 extern void
-ODB_get_packing_consts(uint *magic, uint *hdrlen, uint *maxshift);
+ODB_get_packing_consts(uint *magic, uint *hdrlen, uint *maxshift,
+		       double *nmdi, double *rmdi, int *new_version);
 
 extern void
 codb_d2u_(const double *d, uint *u);
@@ -1389,8 +1541,23 @@ codb_d2u_(const double *d, uint *u);
 extern int
 ODB_min_alloc();
 
+extern int
+ODB_inc_alloc(int n, int min_alloc);
+
 extern void
 codb_set_signals_();
+
+extern void 
+codb_ignore_alarm_();
+
+extern void 
+codb_catch_alarm_(int *sig);
+
+extern void 
+codb_set_alarm_();
+
+extern void 
+codb_send_alarm_(int *pid);
 
 extern void
 codb_closeprt_(int *retcode);
@@ -1449,23 +1616,31 @@ PRIVATE void Copy##Key##Put_##Type##_T_##Table \
 #define Call_CopyGet_TABLE(Dbase, Key, Num, Table, Type, D, Var, Count) \
 { \
   Type *Ptr = UseDS(Dbase, Type, P->Var); \
+  if (P->Var.d != Ptr || !Ptr || P->Var.dlen < Count) { \
+    fprintf(stderr,\
+    "***Error in CopyGet_TABLE(%s, col#%d, @%s, d=0x%x, LdimD=%d, var=%s, Ptr=0x%x, Var.d=0x%x, dlen=%d, Count=%d\n", \
+    #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, P->Var.d, P->Var.dlen, Count); \
+    raise(SIGABRT); \
+  } \
   Copy##Key##Get_##Type##_T_##Table \
-    (Flag[Num], Count, &D[Doffset + Num*LdimD], Ptr); \
-  if (FLAG_PACK(Flag[Num])) PackDS(Dbase, Type, P->Var); \
+    (Flag[(Num-1)], Count, &D[(Num-1)*LdimD], Ptr); \
+  if (FLAG_PACK(Flag[(Num-1)])) PackDS(Dbase, Type, P->Var); \
 }
 
 #define Call_CopyPut_TABLE(Dbase, Key, Num, Table, Type, Var, D, Count) \
 { \
   Type *Ptr = UseDSalloc(Dbase, Type, P->Var, Offset, DoAlloc ? P->Nalloc : 0); \
   int Dlen = P->Var.dlen; \
-  /* fprintf(stderr,"Call_CopyPut_TABLE(%s@%s): Ptr=0x%x, P->Var.d=0x%x, len(s)=%d, %d\n", \
-	  P->Var.name, #Table, Ptr, P->Var.d, P->Var.dlen, Count); */ \
+  if (P->Var.d + Offset != Ptr || !Ptr || P->Var.nalloc < Count) { \
+    fprintf(stderr,\
+    "***Error in CopyPut_TABLE(%s, col#%d, @%s, d=0x%x, LdimD=%d, var=%s, Ptr=0x%x, Var.d+%d=0x%x, nalloc=%d, Count=%d\n", \
+    #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, Offset, P->Var.d + Offset, P->Var.nalloc, Count); \
+    raise(SIGABRT); \
+  } \
   Copy##Key##Put_##Type##_T_##Table \
-    (Flag[Num], Count, Ptr, &D[Doffset + Num*LdimD]); \
+    (Flag[(Num-1)], Count, Ptr, &D[(Num-1)*LdimD]); \
   P->Var.dlen = Dlen + Count; \
-  /* fprintf(stderr,"Call_CopyPut_TABLE(%s): P->Var.dlen=%d, Dlen=%d, Count=%d\n",\
-	  #Table, P->Var.dlen, Dlen, Count); */ \
-  if (FLAG_PACK(Flag[Num])) PackDS(Dbase, Type, P->Var); \
+  if (FLAG_PACK(Flag[(Num-1)])) PackDS(Dbase, Type, P->Var); \
 }
 
 /* Gather/Scatter for Get/Put View */
@@ -1475,61 +1650,93 @@ PRIVATE void Gather##Key##Get_##Type##_V_##View##_##Macro \
 (int K1, int K2, const int Index[], ExtType D[], const Type Var[]) \
 { int K; for (K=K1; K<K2; K++) Macro(D[K-K1], Index[K]); }
 
-#define DefineScatterPut_VIEW(Key, ExtType, View, Type, Macro, Var) \
-PRIVATE void Scatter##Key##Put_##Type##_V_##View##_##Macro \
-(int K1, int K2, const int Index[], Type Var[], const ExtType D[]) \
-{ int K; for (K=K1; K<K2; K++) Macro(Index[K], D[K-K1]); }
-
 #define Call_GatherGet_VIEW(Dbase, Key, Num, View, Type, Macro, K1, K2, Table, D, Var) { \
- int is_packed = P->T_##Table##->Var.is_packed; \
- if (Num < Ncols && FLAG_FETCH(Flag[Num])) { \
+ if (Num <= Ncols && FLAG_FETCH(Flag[(Num-1)])) { \
+    Type *Ptr = UseDS(Dbase, Type, P->T_##Table##->Var); \
+    int *idxaddr = &P->Index_##Table##[K1]; \
+    int ncount = K2 - K1; \
+    int low = 0; \
+    int high = P->T_##Table##->Var.dlen - 1; \
+    int out_of_range = 0; \
+    codb_test_index_range_ \
+    (idxaddr, &ncount, &low, &high, &out_of_range); \
     if (do_trace) { \
       ODB_Trace TracE; \
-      TracE.handle = P->Funcs->pool->handle; \
+      TracE.handle = P->Handle; \
       TracE.msg = "Fetching '" #Var "@" #Table "' in view '" #View "'"; \
       TracE.msglen = strlen(TracE.msg); \
       TracE.args[0] = P->Funcs->pool->poolno; \
       TracE.args[1] = Num; \
       TracE.args[2] = K1; \
       TracE.args[3] = K2; \
-      TracE.args[4] = Doffset; \
-      TracE.args[5] = LdimD; \
-      TracE.args[6] = is_packed; \
+      TracE.args[4] = LdimD; \
+      TracE.args[5] = ncount; \
+      TracE.args[6] = out_of_range; \
       TracE.numargs = 7; \
       TracE.mode = -1; \
       codb_trace_(&TracE.handle, &TracE.mode, \
                   TracE.msg, TracE.args, &TracE.numargs, TracE.msglen); \
     } \
+    if (P->T_##Table##->Var.d != Ptr || !Ptr || out_of_range > 0) { \
+      fprintf(stderr,\
+      "***Error in GatherGet_VIEW(%s, col#%d, %s, d=0x%x, LdimD=%d, var=%s@%s, Ptr=0x%x, " \
+      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d\n", \
+      #Dbase, Num, #View, D, LdimD, #Var, #Table, Ptr, \
+      P->T_##Table##->Var.d, P->T_##Table##->Var.dlen, ncount, \
+      low, high, out_of_range); \
+      raise(SIGABRT); \
+    } \
     Gather##Key##Get_##Type##_V_##View##_##Macro \
-    (K1, K2, P->Index_##Table, &D[Doffset + Num*LdimD], UseDS(Dbase, Type, P->T_##Table##->Var)); \
+    (K1, K2, P->Index_##Table, &D[(Num-1)*LdimD], Ptr); \
  } \
- if (is_packed && FLAG_PACK(Flag[Num])) PackDS(Dbase, Type, P->T_##Table##->Var); \
+ if (FLAG_PACK(Flag[(Num-1)])) PackDS(Dbase, Type, P->T_##Table##->Var); \
 }
 
+#define DefineScatterPut_VIEW(Key, ExtType, View, Type, Macro, Var) \
+PRIVATE void Scatter##Key##Put_##Type##_V_##View##_##Macro \
+(int K1, int K2, const int Index[], Type Var[], const ExtType D[]) \
+{ int K; for (K=K1; K<K2; K++) Macro(Index[K], D[K-K1]); }
+
 #define Call_ScatterPut_VIEW(Dbase, Key, Num, View, Type, Macro, K1, K2, Table, Var, D) { \
- int is_packed = P->T_##Table##->Var.is_packed; \
- if (Num < Ncols && P->can_UPDATE[Num] && FLAG_UPDATE(Flag[Num])) { \
+ if (Num <= Ncols && P->can_UPDATE[(Num-1)] && FLAG_UPDATE(Flag[(Num-1)])) { \
+    Type *Ptr = UseDS(Dbase, Type, P->T_##Table##->Var); \
+    int *idxaddr = &P->Index_##Table##[K1]; \
+    int ncount = K2 - K1; \
+    int low = 0; \
+    int high = P->T_##Table##->Var.dlen - 1; \
+    int out_of_range = 0; \
+    codb_test_index_range_ \
+    (idxaddr, &ncount, &low, &high, &out_of_range); \
     if (do_trace) { \
       ODB_Trace TracE; \
-      TracE.handle = P->Funcs->pool->handle; \
+      TracE.handle = P->Handle; \
       TracE.msg = "Updating '" #Var "@" #Table "' in view '" #View "'"; \
       TracE.msglen = strlen(TracE.msg); \
       TracE.args[0] = P->Funcs->pool->poolno; \
       TracE.args[1] = Num; \
       TracE.args[2] = K1; \
       TracE.args[3] = K2; \
-      TracE.args[4] = Doffset; \
-      TracE.args[5] = LdimD; \
-      TracE.args[6] = is_packed; \
+      TracE.args[4] = LdimD; \
+      TracE.args[5] = ncount; \
+      TracE.args[6] = out_of_range; \
       TracE.numargs = 7; \
       TracE.mode = -1; \
       codb_trace_(&TracE.handle, &TracE.mode, \
                   TracE.msg, TracE.args, &TracE.numargs, TracE.msglen); \
     } \
+    if (P->T_##Table##->Var.d != Ptr || !Ptr || out_of_range > 0) { \
+      fprintf(stderr,\
+      "***Error in ScatterPut_VIEW(%s, col#%d, %s, d=0x%x, LdimD=%d, var=%s@%s, Ptr=0x%x, " \
+      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d\n", \
+      #Dbase, Num, #View, D, LdimD, #Var, #Table, Ptr, \
+      P->T_##Table##->Var.d, P->T_##Table##->Var.dlen, ncount, \
+      low, high, out_of_range); \
+      raise(SIGABRT); \
+    } \
     Scatter##Key##Put_##Type##_V_##View##_##Macro \
-    (K1, K2, P->Index_##Table, UseDS(Dbase, Type, P->T_##Table##->Var), &D[Doffset + Num*LdimD]); \
+    (K1, K2, P->Index_##Table, Ptr, &D[(Num-1)*LdimD]); \
  } \
- if (is_packed && FLAG_PACK(Flag[Num])) PackDS(Dbase, Type, P->T_##Table##->Var); \
+ if (FLAG_PACK(Flag[(Num-1)])) PackDS(Dbase, Type, P->T_##Table##->Var); \
 }
 
 /* Macros for Load/Store tables */
@@ -1537,95 +1744,87 @@ PRIVATE void Scatter##Key##Put_##Type##_V_##View##_##Macro \
 #define Call_TABLE_Load(Table, Data, LoadFunc) \
 { \
    int bytes = LoadFunc(Data); \
-   if (bytes < 0) { return bytes; } \
+   if (bytes < 0) { \
+     fprintf(stderr,"***Error: Unable to load table '%s' : bytes=%d\n", #Table, bytes); \
+     raise(SIGABRT); return bytes; \
+   } \
    Nbytes += bytes; \
 }
 
 #define Call_TABLE_Store(Table, Data, StoreFunc) \
 { \
    int bytes = StoreFunc(Data); \
-   if (bytes < 0) { return bytes; } \
+   if (bytes < 0) { \
+     fprintf(stderr,"***Error: Unable to store table '%s' : bytes=%d\n", #Table, bytes); \
+     raise(SIGABRT); return bytes; \
+   } \
    Nbytes += bytes; \
 }
 
-/* Raw I/O */
+/* ReInitDS */
 
-#define Call_Read_Raw(fp_idx, filename, Nbytes, data, n)  \
-{ \
-  int bytes = sizeof(*data) * n; \
-  if ( bytes > 0 ) { \
-    P->read_func(&fp_idx, (unsigned char *)data, &bytes, &rc); \
-    if (rc != bytes) { perror(filename); return -1; /* Error */ } \
-  } \
-  Nbytes += bytes; \
+#define ReInitDS(Var) { \
+  int packing_method = P->Var.pmethod_from_datatype; /* Remember the preset value */ \
+  P->Var.pmethod = (ODB_packing(NULL) == 0) ? 0 : ODB_packing(&packing_method); \
+  FREE_alldata(P->Var); \
 }
-
-#define Call_Write_Raw(fp_idx, filename, Nbytes, data, n) \
-{ \
-  int bytes = sizeof(*data) * n; \
-  P->write_func(&fp_idx, (const unsigned char *)data, &bytes, &rc); \
-  if (rc != bytes) { perror(filename); return -1; /* Error */ }\
-  Nbytes += bytes; }
 
 /* DS I/O */
 
 #define Call_Read_DS(Dbase, fp_idx, filename, Nbytes, Type, Var)  \
 { \
   int N[2]; \
-  if (P->Nrows > 0) { \
-    Call_Read_Raw(fp_idx, filename, Nbytes, N, 2); /* No of bytes & Pmethod */ \
-    /* fprintf(stderr,"Call_Read_DS(%s %s << '%s'): N=%d bytes : Pmethod=%d\n", \
-            #Type,#Var,filename,N[0],N[1]); */ \
+  ReInitDS(Var); \
+  if (P->Nrows > 0) { /* Read nothing unless Nrows > 0 */ \
+    Nbytes += newio_Read32(&fp_idx, filename, "No of bytes & Pmethod of "#Var, \
+                           #Var, P->Handle, P->PoolNo, \
+			   N, sizeof(*N), 2); \
   } \
   else { N[0] = 0; N[1] = P->Var.pmethod; } \
-  if (N[1] > 0) { \
+  FREE_alldata(P->Var); \
+  if (N[0] > 0 && N[1] > 0) { /* Packed data, that is greater than zero-length */ \
     int nw = N[0]/sizeof(*P->Var.pd); \
-    uint magic, hdrlen = 0, maxshift; \
-    FREE(P->Var.d); \
-    P->Var.dlen = 0; \
-    P->Var.nalloc = 0; \
-    P->Var.pdlen = nw; \
-    if (  N[0] == 0 ) ODB_get_packing_consts(&magic, &hdrlen, &maxshift); \
-    nw += hdrlen; \
     ALLOC(P->Var.pd, nw); \
-    if ( N[0] == 0 && hdrlen == 3 ) { \
-      P->Var.pd[0] = magic; \
-      P->Var.pd[1] = N[1] * maxshift + 0; \
-      P->Var.pd[2] = 0; \
-    } \
-    else { \
-      Call_Read_Raw(fp_idx, filename, Nbytes, P->Var.pd, P->Var.pdlen); \
-    } \
+    P->Var.pdlen = nw; \
+    Nbytes += newio_Read32(&fp_idx, filename, "Packed "#Var, \
+                           #Var, P->Handle, P->PoolNo, \
+			   P->Var.pd, sizeof(*P->Var.pd), P->Var.pdlen); \
     P->Var.is_packed = 1; \
   } \
-  else { \
-    int nw = N[0]/sizeof(Type); \
-    Type *Ptr = UseDSalloc(Dbase, Type, P->Var, 0, nw); \
-    P->Var.dlen = nw; \
-    /* fprintf(stderr,"RDS(%s:%s@%s): d=0x%x, dlen=%d, nalloc=%d, Offset=%d, AllocM=%d, met=%d\n",\
-	    P->Var.type, P->Var.name, P->Var.table, \
-	    P->Var.d, P->Var.dlen, P->Var.nalloc, 0, nw, P->Var.pmethod); */ \
-    if (nw > 0) Call_Read_Raw(fp_idx, filename, Nbytes, P->Var.d, P->Var.dlen); \
+  else { /* Data is in unpacked form */ \
+    int nw = N[0]/sizeof(*P->Var.d); \
+    ALLOC(P->Var.d, nw); \
+    P->Var.nalloc = P->Var.dlen = nw; \
+    Nbytes += newio_Read32(&fp_idx, filename, "Unpacked "#Var, \
+                           #Var, P->Handle, P->PoolNo, \
+			   P->Var.d, sizeof(*P->Var.d), P->Var.dlen); \
     P->Var.is_packed = 0; \
   } \
 }
 
 #define Call_Write_DS(Dbase, fp_idx, filename, Nbytes, Type, Var)  \
 { \
-  Packed_DS *Packed = PackDS(Dbase, Type, P->Var); \
+  Packed_DS *Packed; \
   int N[2]; \
-  N[0] = P->Var.is_packed ? BYTESIZE(P->Var.pd) : BYTESIZE(P->Var.d); \
-  N[1] = P->Var.is_packed ? P->Var.pmethod : 0; \
-  /* fprintf(stderr, \
-  "Call_Write_DS(%s %s >> '%s'): N=%d bytes: packing=(%d, %d, %.2f%%, %.2f%%) : len=(%d, %d)\n", \
-          #Type, #Var,filename,N[0],N[1],(int)P->Var.is_packed,\
-          P->Var.pkratio,P->Var.CMAratio,P->Var.dlen,P->Var.pdlen); */ \
-  Call_Write_Raw(fp_idx, filename, Nbytes, N, 2); /* No of bytes & Pmethod */ \
-  if (N[1] > 0) { \
-    Call_Write_Raw(fp_idx, filename, Nbytes, P->Var.pd, P->Var.pdlen); \
-  } \
-  else { \
-    Call_Write_Raw(fp_idx, filename, Nbytes, P->Var.d, P->Var.dlen); \
+  int packing_method = P->Var.pmethod_from_datatype; /* Remember the preset value */ \
+  P->Var.pmethod = (ODB_packing(NULL) == 0) ? 0 : ODB_packing(&packing_method); \
+  Packed = PackDS(Dbase, Type, P->Var); \
+  N[0] = (P->Var.is_packed) ? BYTESIZE(P->Var.pd) : BYTESIZE(P->Var.d); \
+  N[1] = (P->Var.is_packed) ? P->Var.pmethod : 0; \
+  if (P->Nrows > 0) { /* Write nothing unless Nrows > 0 */ \
+    Nbytes += newio_Write32(&fp_idx, filename, "No of bytes & Pmethod of "#Var, \
+			    #Var, P->Handle, P->PoolNo, \
+			    N, sizeof(*N), 2); \
+    if (N[1] > 0) { \
+      Nbytes += newio_Write32(&fp_idx, filename, "Packed "#Var, \
+			      #Var, P->Handle, P->PoolNo, \
+			      P->Var.pd, sizeof(*P->Var.pd), P->Var.pdlen); \
+    } \
+    else { \
+      Nbytes += newio_Write32(&fp_idx, filename, "Unpacked "#Var, \
+			      #Var, P->Handle, P->PoolNo, \
+			      P->Var.d, sizeof(*P->Var.d), P->Var.dlen); \
+    } \
   } \
 }
 
@@ -1647,116 +1846,165 @@ typedef struct {
     char *table; \
     Type *d; \
     uint *pd; \
+    uint  datatype; \
+    int   elemsize; \
     int   dlen; \
     int   nalloc; \
     int   pdlen; \
     int   pmethod; \
+    int   pmethod_from_datatype; \
     int   is_packed; \
-    double pkratio; \
-    double CMAratio; \
   } DS_##Type;
 
 #ifndef ODB_MAINCODE
 #define DS_DummyPacks(Dbase, FType, Type) \
-extern Type *Dbase##_unpack_##FType##(const uint pd[], \
+extern Type *Dbase##_unpack_##FType(const uint pd[], \
 				  const int pdlen, int *dlen, int *method_used); \
-extern uint *Dbase##_pack_##FType##(const Type d[], \
+extern uint *Dbase##_pack_##FType(const Type d[], \
 				const int dlen, int *method, int *pdlen);
 #else
 #define DS_DummyPacks(Dbase, FType, Type) \
 PUBLIC Type \
-*Dbase##_unpack_##FType##(const uint pd[], \
+*Dbase##_unpack_##FType(const uint pd[], \
 		      const int pdlen, int *dlen, int *method_used) \
-{ *dlen = -1; return NULL; } \
+{ *dlen = -1; \
+  fprintf(stderr,"***Error: Shouldn't be calling this unpacking-function %s_unpack_%s()\n", \
+          #Dbase, #FType); \
+  raise(SIGABRT); return NULL; } \
 PUBLIC uint \
-*Dbase##_pack_##FType##(const Type d[], \
+*Dbase##_pack_##FType(const Type d[], \
 		    const int dlen, int *method, int *pdlen) \
-{ *pdlen = -1; return NULL; }
+{ *pdlen = -1; \
+  fprintf(stderr,"***Error: Shouldn't be calling this packing-function for %s_pack_%s()\n", \
+          #Dbase, #FType); \
+  raise(SIGABRT); return NULL; }
 #endif
 
 #ifndef ODB_MAINCODE
 #define DS_Unpacking(Dbase, FType, Type) \
-extern Type *Dbase##_DoUnpackDS_##Type##(DS_##Type *Pvar, int Offset, int AllocMore);\
-extern Type Dbase##_DoUnpackValueDS_##Type##(DS_##Type *Pvar, int Offset, int Nalloc);
+extern Type *Dbase##_DoUnpackDS_##Type(DS_##Type *Pvar, int Offset, int AllocMore);\
+extern Type Dbase##_DoUnpackValueDS_##Type(DS_##Type *Pvar, int Offset, int Nalloc);
 #else
 #define DS_Unpacking(Dbase, FType, Type) \
-PUBLIC Type *Dbase##_DoUnpackDS_##Type##(DS_##Type *Pvar, int Offset, int AllocMore) \
+PUBLIC Type *Dbase##_DoUnpackDS_##Type(DS_##Type *Pvar, int Offset, int AllocMore) \
 { \
+  Type *Ptr = NULL; \
   Type *d = Pvar->d; \
-  int dlen = Pvar->dlen; \
   int nalloc = Pvar->nalloc; \
   if (Pvar->is_packed) { \
-    d = Dbase##_unpack_##FType##(Pvar->pd, Pvar->pdlen, &dlen, &Pvar->pmethod); \
-    /* fprintf(stderr,"Unpacking(%s): d=0x%x, dlen=%d\n",Pvar->name,d,dlen); */ \
-    if (!d || dlen < 0) return NULL; /* Error */ \
-    Pvar->is_packed = 0; \
-    FREE(Pvar->pd); \
-    Pvar->pdlen = 0; \
-    nalloc = dlen; /* Guaranteed allocation */ \
+    Pvar->d = d = Dbase##_unpack_##FType(Pvar->pd, Pvar->pdlen, &Pvar->dlen, &Pvar->pmethod); \
+    ODB_packing_trace(0, \
+		      Pvar->type, Pvar->name, Pvar->table, \
+		      Pvar->pmethod, Pvar->pmethod_from_datatype, \
+		      Pvar->dlen, sizeof(*Pvar->d), Pvar->pdlen); \
+    if (!d || Pvar->dlen < 0) { \
+      fprintf(stderr,"Unable to unpack '%s:%s@%s' : d=0x%x dlen=%d x %d, pdlen=%d, method=%d, orig_method=%d\n", \
+              Pvar->type, Pvar->name, Pvar->table, d, \
+	      Pvar->dlen, sizeof(*Pvar->d), Pvar->pdlen, \
+	      Pvar->pmethod, Pvar->pmethod_from_datatype); \
+      raise(SIGABRT); \
+      return NULL; /* Error */ \
+    } \
+    FREE_pkdata(*Pvar); \
+    nalloc = Pvar->dlen; /* Guaranteed allocation */ \
   } \
   if (AllocMore > nalloc) { \
     ALLOCMORE(Pvar->type, Pvar->name, Pvar->table, d, nalloc, AllocMore); \
     nalloc = AllocMore; \
   } \
+  /* Allocate at least one element (but keep dlen == 0) */ \
+  if (!d && Pvar->dlen == 0) { nalloc = 1; CALLOC(d,nalloc); } \
   Pvar->d = d; \
-  Pvar->dlen = dlen; \
   Pvar->nalloc = nalloc; \
-  /* fprintf(stderr,"UPK(%s:%s@%s): d=0x%x, dlen=%d, nalloc=%d, Offset=%d, AllocM=%d, met=%d\n",\
-	  Pvar->type, Pvar->name, Pvar->table, \
-	  Pvar->d, Pvar->dlen, Pvar->nalloc, Offset, AllocMore, Pvar->pmethod); */ \
-  return &Pvar->d[Offset]; \
+  if (Pvar->d && ((Offset == 0) || (Offset > 0 && Offset < Pvar->nalloc))) Ptr = &Pvar->d[Offset]; \
+  else { \
+    fprintf(stderr,"***Error: Cannot deliver pointer to '%s:%s@%s' at Offset=%d : Conflicting d=0x%x and/or dlen=%d, nalloc=%d\n", \
+            Pvar->type, Pvar->name, Pvar->table, Offset, Pvar->d, Pvar->dlen, Pvar->nalloc); \
+    raise(SIGABRT); \
+  } \
+  return Ptr; \
 } \
-PUBLIC Type Dbase##_DoUnpackValueDS_##Type##(DS_##Type *Pvar, int Offset, int Nalloc) \
+PUBLIC Type Dbase##_DoUnpackValueDS_##Type(DS_##Type *Pvar, int Offset, int Nalloc) \
 { \
-  Type *P = Dbase##_DoUnpackDS_##Type##(Pvar, Offset, Nalloc); \
+  Type *P = Dbase##_DoUnpackDS_##Type(Pvar, Offset, Nalloc); \
+  if (!P) { fprintf(stderr,"***Error: Unable to get data pointer in %s_DoUnpackValueDS_%s ; Offset=%d, Nalloc=%d\n", \
+                    #Dbase, #Type, Offset, Nalloc); \
+            raise(SIGABRT); } \
   return *P; \
 }
 #endif
 
-#define PKRATIO(in,out) (((in) > 0) ? ((1 - ((out)/(in))) * 100.0) : 0)
-
 #ifndef ODB_MAINCODE
 #define DS_Packing(Dbase, FType, Type) \
-extern Packed_DS *Dbase##_DoPackDS_##Type##(DS_##Type *Pvar);
+extern Packed_DS *Dbase##_DoPackDS_##Type(DS_##Type *Pvar);
 #else
 #define DS_Packing(Dbase, FType, Type) \
-PUBLIC Packed_DS *Dbase##_DoPackDS_##Type##(DS_##Type *Pvar) \
+PUBLIC Packed_DS *Dbase##_DoPackDS_##Type(DS_##Type *Pvar) \
 { \
   static Packed_DS PDS; \
   uint *pd = NULL; \
   int pdlen = 0; \
   double bytes_in = 0, bytes_out = 0; \
   double CMAbytes_in = Pvar->dlen * sizeof(double); \
-  Here_##Type: \
   PDS.on_error = 0; \
+  if (Pvar->pmethod != Pvar->pmethod_from_datatype) { \
+    int enforce_packing = (ODB_packing(NULL) == -1) ? 1 : 0; \
+    if (enforce_packing > 0) { \
+      /* Enforce packing with the original packing method */ \
+      /* May even require unpacking of a column to achieve desired effect */ \
+      Type *d = UseDS(Dbase, Type, *Pvar); /* Now unpacked */ \
+      int packing_method_was = Pvar->pmethod; /* Record packing method used */ \
+      Pvar->pmethod = Pvar->pmethod_from_datatype; /* Method back to original */ \
+      Pvar->pd = pd = Dbase##_pack_##FType(d, Pvar->dlen, &Pvar->pmethod, &pdlen); /* Re-pack */ \
+      ODB_packing_trace(2, \
+			Pvar->type, Pvar->name, Pvar->table, \
+			packing_method_was, Pvar->pmethod_from_datatype, \
+			Pvar->dlen, sizeof(*Pvar->d), pdlen); \
+      if (!pd || pdlen < 0) { PDS.on_error = 1; \
+        fprintf(stderr,"***Error in enforcing packing\n"); raise(SIGABRT); return &PDS; /* Error */ } \
+      Pvar->pdlen = pdlen; \
+      Pvar->is_packed = 1; \
+      FREE_data(*Pvar); \
+    } \
+  } \
+  Here_##Type: \
   if (Pvar->pmethod > 0) { \
     if (!Pvar->is_packed) { \
-      int prtmsg, threshold; \
-      double factor; \
-      ODB_packing_setup(&prtmsg, &threshold, &factor); \
-      pd = Dbase##_pack_##FType##(Pvar->d, Pvar->dlen, &Pvar->pmethod, &pdlen); \
-      /* fprintf(stderr,"Packing(%s): pd=0x%x, pdlen=%d, d=0x%x, plen=%d\n", \
-              Pvar->name,pd,pdlen,Pvar->d,Pvar->dlen); */ \
-      if (!pd || pdlen < 0) { PDS.on_error = 1; return &PDS; /* Error */ } \
-      /* Turn packing off on the fly */ \
-      bytes_in = BYTESIZE(Pvar->d); \
-      bytes_out = BYTESIZE(pd); \
-      if ((bytes_in > threshold && bytes_out > bytes_in) || \
-          (bytes_out > factor*bytes_in)) { \
-        if (prtmsg) { \
-	  fprintf(stderr, \
-		  "***Warning: Packed object (%.0f bytes) LARGER than unpacked (%.0f) : var='%s@%s'\n", \
-		bytes_out, bytes_in, Pvar->name, Pvar->table); \
-	  fprintf(stderr, \
-		  "            Due to exceeded thresholds (%d, %f) packing for this var is turned off\n", \
-		  threshold, factor); \
-	} \
-	FREE(pd); \
-	Pvar->pmethod = 0; \
+      if (Pvar->dlen > 0) { \
+        int prtmsg, threshold; \
+        double factor; \
+        ODB_packing_setup(&prtmsg, &threshold, &factor); \
+        Pvar->pd = pd = Dbase##_pack_##FType(Pvar->d, Pvar->dlen, &Pvar->pmethod, &pdlen); \
+        ODB_packing_trace(1, \
+	  		  Pvar->type, Pvar->name, Pvar->table, \
+		  	  Pvar->pmethod, Pvar->pmethod_from_datatype, \
+			  Pvar->dlen, sizeof(*Pvar->d), pdlen); \
+        if (!pd || pdlen < 0) { PDS.on_error = 1; \
+          fprintf(stderr,"***Error in packing\n"); raise(SIGABRT); return &PDS; /* Error */ } \
+        /* Turn packing off on the fly */ \
+        bytes_in = BYTESIZE(Pvar->d); \
+        bytes_out = BYTESIZE(pd); \
+        if ((bytes_in > threshold && bytes_out > bytes_in) || (bytes_out > factor*bytes_in)) { \
+          if (prtmsg) { \
+	    fprintf(stderr, \
+		    "***Warning: Packed object (%.0f bytes) LARGER than unpacked (%.0f) : var='%s@%s'\n", \
+		    bytes_out, bytes_in, Pvar->name, Pvar->table); \
+	    fprintf(stderr, \
+		    "            Due to exceeded thresholds (%d, %f) packing for this var is turned off\n", \
+		    threshold, factor); \
+	  } \
+	  FREE_pkdata(*Pvar); \
+	  Pvar->pmethod = 0; \
+	  goto Here_##Type; \
+        } \
+      } \
+      else { /* Pvar->dlen == 0 */ \
+        FREE_pkdata(*Pvar); \
+        Pvar->pmethod = 0; \
 	goto Here_##Type; \
       } \
+      FREE_data(*Pvar); \
       Pvar->is_packed = 1; \
-      FREE(Pvar->d); \
     } \
     else { \
       pd = Pvar->pd; \
@@ -1768,64 +2016,57 @@ PUBLIC Packed_DS *Dbase##_DoPackDS_##Type##(DS_##Type *Pvar) \
     PDS.nbytes = 0; \
     bytes_in = BYTESIZE(Pvar->d); \
     bytes_out = BYTESIZE(Pvar->pd); \
-    Pvar->pkratio = PKRATIO(bytes_in, bytes_out); \
   } \
-  else { \
+  else { /* (Pvar->pmethod == 0) */ \
     PDS.pd = NULL; \
     PDS.pdlen = 0; \
     PDS.opaque = Pvar->d; \
     PDS.nbytes = BYTESIZE(Pvar->d); \
-    Pvar->pkratio = 0; \
     bytes_out = PDS.nbytes; \
   } \
-  Pvar->CMAratio = PKRATIO(CMAbytes_in, bytes_out); \
   return &PDS; \
 }
 #endif
 
-#define PackDS(Dbase, Type, Var) Dbase##_DoPackDS_##Type##(&Var)
+#define PackDS(Dbase, Type, Var) Dbase##_DoPackDS_##Type(&Var)
 
 #define DeclareDS(Type, Var) DS_##Type Var
 
-#define UseDS(Dbase, Type, Var)                      Dbase##_DoUnpackDS_##Type##(&Var, 0, 0)
-#define UseDSo(Dbase, Type, Var, Offset)             Dbase##_DoUnpackDS_##Type##(&Var, Offset, 0)
-#define UseDSoVal(Dbase, Type, Var, Offset)          Dbase##_DoUnpackValueDS_##Type##(&Var, Offset, 0)
-#define UseDSalloc(Dbase, Type, Var, Offset, Nalloc) Dbase##_DoUnpackDS_##Type##(&Var, Offset, Nalloc)
+#define UseDS(Dbase, Type, Var)                      Dbase##_DoUnpackDS_##Type(&Var, 0, 0)
+#define UseDSo(Dbase, Type, Var, Offset)             Dbase##_DoUnpackDS_##Type(&Var, Offset, 0)
+#define UseDSoVal(Dbase, Type, Var, Offset)          Dbase##_DoUnpackValueDS_##Type(&Var, Offset, 0)
+#define UseDSalloc(Dbase, Type, Var, Offset, Nalloc) Dbase##_DoUnpackDS_##Type(&Var, Offset, Nalloc)
 /* #define UseDSoDirect(Var, Offset)                    (Var[Offset]) */
 
 #if !defined(ODB_MAINCODE) && !defined(IS_a_VIEW)
 #define InitDS(Type, Var, Table, PMethod) { \
+  int packing_method = PMethod; \
   P->Var.type = STRDUP(#Type); \
   P->Var.name = STRDUP(#Var); \
   ALLOC(P->Var.xname, strlen(#Var) + 3); \
   sprintf(P->Var.xname,"/%s/",#Var); \
   P->Var.table = STRDUP(#Table); \
+  P->Var.datatype = 0; /* Future extension */ \
+  P->Var.elemsize = sizeof(*P->Var.d); /* Future extension */ \
   P->Var.d = NULL; \
   P->Var.pd = NULL; \
   P->Var.dlen = 0; \
   P->Var.nalloc = 0; \
   P->Var.pdlen = 0; \
-  P->Var.pmethod = ODB_packing_on() ? PMethod : 0; \
+  P->Var.pmethod = (ODB_packing(NULL) == 0) ? 0 : ODB_packing(&packing_method); \
+  P->Var.pmethod_from_datatype = ODB_packing(&packing_method); \
   P->Var.is_packed = 0; \
-  P->Var.pkratio = 0; \
-  P->Var.CMAratio = 0; \
 }
 
 #define FreeDS(Var, Nbytes, Count) { \
-  FREE(P->Var.type); \
-  FREE(P->Var.name); \
-  FREE(P->Var.xname); \
-  FREE(P->Var.table); \
-  if (P->Var.d) { Count++; Nbytes += P->Var.dlen * sizeof(*P->Var.d); } \
-  FREE(P->Var.d); \
-  if (P->Var.pd) { Count++; Nbytes += P->Var.pdlen * sizeof(*P->Var.pd); } \
-  FREE(P->Var.pd); \
-  P->Var.dlen = 0; \
-  P->Var.nalloc = 0; \
-  P->Var.pdlen = 0; \
+  /* (never free for now) FREE(P->Var.type); FREE(P->Var.name); FREE(P->Var.xname); FREE(P->Var.table); */ \
+  if (P->Var.is_packed) { Nbytes += P->Var.pdlen * sizeof(*P->Var.pd); } \
+                   else { Nbytes += P->Var.dlen * sizeof(*P->Var.d); } \
+  Count++; FREE_alldata(P->Var); \
 }
 
 #define PreInitTable(P, nc) { \
+  P->Handle = -1; \
   P->PoolNo = PoolNo; \
   P->Funcs = NULL; \
   P->Is_loaded = 0; \
@@ -1838,24 +2079,23 @@ PUBLIC Packed_DS *Dbase##_DoPackDS_##Type##(DS_##Type *Pvar) \
   P->Ncols = nc; \
   P->Nrows = 0; \
   P->Nalloc = 0; \
-  P->open_func  = cma_open_; \
-  P->close_func = cma_close_; \
-  P->read_func  = cma_readb_; \
-  P->write_func = cma_writeb_; \
+  P->Numreqs = 0; \
 }
 
 #define Call_LookupTable(Table, T, Nrows, Ncols) \
-  (void) Lookup_T_##Table##(T, Nrows, Ncols)
+  (void) Lookup_T_##Table(T, Nrows, Ncols)
 
 #define DefineLookupTable(Table) \
 PRIVATE int \
-Lookup_T_##Table##(void *T, int *Nrows, int *Ncols) \
+Lookup_T_##Table(void *T, int *Nrows, int *Ncols) \
 { \
   TABLE_##Table *P = T; \
   if (Nrows) *Nrows = 0; \
   if (Ncols) *Ncols = 0; \
   if (Nrows && !P->Is_new && !P->Is_loaded) { /* Can lookup only saved data */ \
     int rc, Nbytes = 0; \
+    int close_too = 1; \
+    int lookup_only = 1; \
     int PoolNo = P->PoolNo; \
     int fp_idx; \
     uint Magic, Ninfo[2]; \
@@ -1863,15 +2103,15 @@ Lookup_T_##Table##(void *T, int *Nrows, int *Ncols) \
     /* ODB_Pool *Pool = P->Funcs->pool; */ \
     MakeFileName(filename, ODB_LABEL, #Table, PoolNo); \
     /* fprintf(stderr,"Looking up TABLE %s from file %s ...\n",#Table, filename); */ \
-    ODB_iolock(1); /* Acquire I/O-lock */ \
-    P->open_func(&fp_idx, filename, "r", &rc, strlen(filename), 1); \
-    if (rc != 1) { perror(filename); return -1; /* Error */ } \
-    Call_Read_Raw(fp_idx, filename, Nbytes, Ninfo, 2); \
+    Nbytes = newio_Open32(&fp_idx, filename, ODB_LABEL, #Table, "lookup:open/read", \
+                          "(lookup:open)", P->Handle, P->PoolNo, \
+			  "r", close_too, lookup_only, Ninfo, 2); \
     Magic = Ninfo[0]; \
-    if (Magic != ODB_) return -2; /* Error */ \
+    if (Magic != ODB_) { \
+      fprintf(stderr,"***Error: Invalid MAGIC-word: Database file '%s' is not ODB's\n",filename); \
+      return -2; /* Error */ \
+    } \
     if (Nrows) *Nrows = Ninfo[1]; \
-    P->close_func(&fp_idx, &rc); \
-    ODB_iolock(0);  /* Release I/O-lock */ \
     FREE(filename); \
   } \
   else { \
@@ -1883,22 +2123,24 @@ Lookup_T_##Table##(void *T, int *Nrows, int *Ncols) \
 
 #define PreLoadTable(Dbase, Table) \
 PUBLIC int \
-Dbase##_Load_T_##Table##(void *T) \
+Dbase##_Load_T_##Table(void *T) \
 { \
   TABLE_##Table *P = T; \
   int rc, Nbytes = 0; \
   int PoolNo = P->PoolNo; \
   int fp_idx; \
   char *filename = NULL; \
-  int Nrows, Ncols; \
+  int Nrows=0, Ncols=0; \
   uint Magic, Ninfo[INFOLEN]; \
-  if (!P->Is_new) { /* Can only read saved data */ \
+  if (!P->Is_new && !P->Is_loaded) { /* Can only read saved data */ \
+    int close_too = 0; \
+    int lookup_only = 0; \
     FILE *do_trace = ODB_trace_fp(); \
     ODB_Pool *Pool = P->Funcs->pool; \
     MakeFileName(filename, ODB_LABEL, #Table, PoolNo); \
     if (do_trace) { \
       ODB_Trace TracE; \
-      TracE.handle = P->Funcs->pool->handle; \
+      TracE.handle = P->Handle; \
       TracE.msg = "Loading TABLE " #Table; \
       TracE.msglen = strlen(TracE.msg); \
       TracE.args[0] = PoolNo; \
@@ -1907,36 +2149,44 @@ Dbase##_Load_T_##Table##(void *T) \
       codb_trace_(&TracE.handle, &TracE.mode, \
                   TracE.msg, TracE.args, &TracE.numargs, TracE.msglen); \
     } \
-    if (P->Swapped_out) (void) P->Funcs->init(P, Pool, P->Is_new); \
-    ODB_iolock(1);  /* Acquire I/O-lock */ \
-    P->open_func(&fp_idx, filename, "r", &rc, strlen(filename), 1); \
-    if (rc != 1) { perror(filename); return -1; /* Error */ } \
-    Call_Read_Raw(fp_idx, filename, Nbytes, Ninfo, INFOLEN); \
+    if (P->Swapped_out) { \
+      (void) P->Funcs->init(P, Pool, P->Is_new); \
+      P->Swapped_out = 0; \
+    } \
+    Nbytes = newio_Open32(&fp_idx, filename, ODB_LABEL, #Table, "load:open/read", \
+                          "(load:open)", P->Handle, P->PoolNo, \
+			  "r", close_too, lookup_only, Ninfo, INFOLEN); \
     Magic = Ninfo[0]; \
-    if (Magic != ODB_) return -2; /* Error */ \
+    if (Magic != ODB_) \
+      { fprintf(stderr,"***Error: Magic != ODB_\n"); raise(SIGABRT); return -2; /* Error */ } \
     Nrows = Ninfo[1]; \
+    if (Ninfo[2] == 0) Ninfo[2] = P->Ncols; \
     Ncols = Ninfo[2]; \
-    if (Ncols > 0 && Ncols != P->Ncols) return -3; /* Error */ \
+    if (Ncols > 0 && Ncols != P->Ncols) \
+      { fprintf(stderr,"***Error: Ncols != P->Ncols\n"); raise(SIGABRT); return -3; /* Error */ } \
     P->Created[0] = Ninfo[3]; \
     P->Created[1] = Ninfo[4]; \
     P->LastUpdated[0] = Ninfo[5]; \
     P->LastUpdated[1] = Ninfo[6]; \
-    if (P->Nalloc < Nrows) { \
+    if (P->Nalloc < Nrows || Nrows == 0) { \
       int min_alloc = ODB_min_alloc(); \
+      int inc_alloc; \
       P->Nalloc = RNDUP(Nrows, min_alloc); \
+      inc_alloc = ODB_inc_alloc(P->Nalloc, min_alloc); \
+      P->Nalloc = P->Nalloc + inc_alloc; \
     } \
     P->Nrows = Nrows
 
 #define PostLoadTable(Table) \
-    P->close_func(&fp_idx, &rc); \
-    ODB_iolock(0);  /* Release I/O-lock */ \
+    if (Nbytes > 0) { rc = newio_Close32(&fp_idx, filename, ODB_LABEL, #Table, "load:close", \
+					 "(load:close)", P->Handle, P->PoolNo \
+					 ); \
+		    } \
     FREE(filename); \
     P->Is_loaded = 1; \
-    P->Is_new = 0; \
-    P->Swapped_out = 0; \
     if (do_trace) { \
       ODB_Trace TracE; \
-      TracE.handle = P->Funcs->pool->handle; \
+      TracE.handle = P->Handle; \
       TracE.msg = "TABLE " #Table " loaded"; \
       TracE.msglen = strlen(TracE.msg); \
       TracE.args[0] = PoolNo; \
@@ -1949,32 +2199,35 @@ Dbase##_Load_T_##Table##(void *T) \
       codb_trace_(&TracE.handle, &TracE.mode, \
                   TracE.msg, TracE.args, &TracE.numargs, TracE.msglen); \
     } \
-  } \
+  } /* if (!P->Is_new && !P->Is_loaded) */ \
   return Nbytes; \
 }
 
 #define PreStoreTable(Dbase, Table) \
 PUBLIC int \
-Dbase##_Store_T_##Table##(void *T) \
+Dbase##_Store_T_##Table(void *T) \
 { \
   TABLE_##Table *P = T; \
   int rc, Nbytes = 0; \
   int PoolNo = P->PoolNo; \
+  int Handle = P->Handle; \
   int fp_idx; \
   char *filename = NULL; \
-  int Nrows, Ncols; \
+  char *table = #Table; \
+  int Nrows=0, Ncols=0; \
   uint Ninfo[INFOLEN]; \
+  int close_too = 0; \
+  int lookup_only = 0; \
   FILE *do_trace = ODB_trace_fp(); \
   if (P->Swapped_out) return Nbytes; \
-  MakeFileName(filename, ODB_LABEL, #Table, PoolNo); \
-  if (!P->Is_loaded) { \
-    int size; \
-    codb_filesize_(filename, &size, strlen(filename)); \
+  MakeFileName(filename, ODB_LABEL, table, PoolNo); \
+  if (!P->Is_new && !P->Is_loaded) { \
+    int size = newio_Size32(filename, ODB_LABEL, table, Handle, PoolNo); \
     if (size >= 0) { FREE(filename); return Nbytes; /* Is indeed created => return */ } \
   } \
   if (do_trace) { \
     ODB_Trace TracE; \
-    TracE.handle = P->Funcs->pool->handle; \
+    TracE.handle = Handle; \
     TracE.msg = "Storing TABLE " #Table; \
     TracE.msglen = strlen(TracE.msg); \
     TracE.args[0] = PoolNo; \
@@ -1983,16 +2236,13 @@ Dbase##_Store_T_##Table##(void *T) \
     codb_trace_(&TracE.handle, &TracE.mode, \
                 TracE.msg, TracE.args, &TracE.numargs, TracE.msglen); \
   } \
-  ODB_iolock(1);  /* Acquire I/O-lock */ \
-  P->open_func(&fp_idx, filename, "w", &rc, strlen(filename), 1); \
-  if (rc != 1) { perror(filename); return -1; /* Error */} \
   if (P->Created[0] == 0 && P->Created[1] == 0) { \
-    (void) codb_datetime_(&P->Created[0], &P->Created[1]); \
+    codb_datetime_(&P->Created[0], &P->Created[1]); \
     P->LastUpdated[0] = P->Created[0]; \
     P->LastUpdated[1] = P->Created[1]; \
   } \
   else { \
-    (void) codb_datetime_(&P->LastUpdated[0], &P->LastUpdated[1]); \
+    codb_datetime_(&P->LastUpdated[0], &P->LastUpdated[1]); \
   } \
   Ninfo[0] = ODB_; \
   Ninfo[1] = Nrows = P->Nrows; \
@@ -2001,16 +2251,20 @@ Dbase##_Store_T_##Table##(void *T) \
   Ninfo[4] = P->Created[1]; \
   Ninfo[5] = P->LastUpdated[0]; \
   Ninfo[6] = P->LastUpdated[1]; \
-  Call_Write_Raw(fp_idx, filename, Nbytes, Ninfo, INFOLEN)
+  Nbytes = newio_Open32(&fp_idx, filename, ODB_LABEL, table, "store:open/write", \
+		        "(store:open)", Handle, PoolNo, \
+			"w", close_too, lookup_only, Ninfo, INFOLEN);
 
 #define PostStoreTable(Table) \
-  P->close_func(&fp_idx, &rc); \
-  ODB_iolock(0);  /* Release I/O-lock */ \
+  if (Nbytes > 0) { rc = newio_Close32(&fp_idx, filename, ODB_LABEL, table, "store:close", \
+				       "(store:close)", Handle, PoolNo \
+				       ); \
+		  } \
   FREE(filename); \
   P->Is_new = 0; \
   if (do_trace) { \
     ODB_Trace TracE; \
-    TracE.handle = P->Funcs->pool->handle; \
+    TracE.handle = Handle; \
     TracE.msg = "TABLE " #Table " stored"; \
     TracE.msglen = strlen(TracE.msg); \
     TracE.args[0] = PoolNo; \
@@ -2025,15 +2279,45 @@ Dbase##_Store_T_##Table##(void *T) \
   return Nbytes; \
 }
 
+#define DefineRemoveTable(Dbase, Table) \
+PUBLIC int \
+Dbase##_Remove_T_##Table(void *T) \
+{ \
+  TABLE_##Table *P = T; \
+  int rc = 0; \
+  int Nbytes = 0; \
+  int PoolNo = P->PoolNo; \
+  FILE *do_trace = ODB_trace_fp(); \
+  if (do_trace) { \
+    ODB_Trace TracE; \
+    TracE.handle = P->Handle; \
+    TracE.msg = "Removing TABLE " #Table; \
+    TracE.msglen = strlen(TracE.msg); \
+    TracE.args[0] = PoolNo; \
+    TracE.numargs = 1; \
+    TracE.mode = 0; \
+    codb_trace_(&TracE.handle, &TracE.mode, \
+                TracE.msg, TracE.args, &TracE.numargs, TracE.msglen); \
+  } \
+  Dbase##_Swapout_T_##Table(P); \
+  P->Is_loaded = 1; \
+  P->Swapped_out = 0; \
+  P->Nrows = 0; \
+  P->Nalloc = 0; \
+  Nbytes = Dbase##_Store_T_##Table(P); \
+  return Nbytes; \
+}
+
+
 #define PreGetTable(Dbase, Key, ExtType, Table) \
 PUBLIC int \
-Dbase##_##Key##Get_T_##Table##(void *T, ExtType D[], \
-			 int LdimD, int Doffset, int Nrows, int Ncols, \
+Dbase##_##Key##Get_T_##Table(void *T, ExtType D[], \
+			 int LdimD, int Nrows, int Ncols, \
                          int ProcID, const int Flag[]) \
 { \
   TABLE_##Table *P = T; \
   int Count; \
-  if (!P->Is_new && !P->Is_loaded) { /* Delayed load of saved data */ \
+  if (!P->Is_loaded) { /* Delayed load of saved data */ \
     int Nbytes = 0; \
     Call_TABLE_Load(Table, P->Funcs->data, P->Funcs->load); \
   } \
@@ -2045,33 +2329,34 @@ Dbase##_##Key##Get_T_##Table##(void *T, ExtType D[], \
 
 #define PrePutTable(Dbase, Key, ExtType, Table) \
 PUBLIC int \
-Dbase##_##Key##Put_T_##Table##(void *T, const ExtType D[], \
-			 int LdimD, int Doffset, int Nrows, int Ncols, \
+Dbase##_##Key##Put_T_##Table(void *T, const ExtType D[], \
+			 int LdimD, int Nrows, int Ncols, \
                          int ProcID, const int Flag[]) \
 { \
   TABLE_##Table *P = T; \
   int Count = Nrows; \
   int Offset = P->Nrows; \
   boolean DoAlloc = 0; \
-  if (P->Nrows == 0 && (P->Swapped_out || !P->Is_new)) { \
+  boolean JustLoaded = 0; \
+  if (P->Nrows == 0 && (P->Swapped_out || !P->Is_loaded)) { \
     int Nbytes = 0; \
     Call_TABLE_Load(Table, P->Funcs->data, P->Funcs->load); \
-    if (P->Swapped_out) P->Swapped_out = 0; \
     Offset = P->Nrows; \
+    JustLoaded = 1; \
   } \
-  if (P->Nalloc < (Offset + Count)) { \
+  if (JustLoaded || P->Nalloc < (Offset + Count) || (Offset + Count) == 0) { \
     int min_alloc = ODB_min_alloc(); \
+    int inc_alloc; \
     P->Nalloc = RNDUP(Offset + Count, min_alloc); \
+    inc_alloc = ODB_inc_alloc(P->Nalloc, min_alloc); \
+    P->Nalloc = P->Nalloc + inc_alloc; \
     DoAlloc = 1; \
   }
 
 #define PostPutTable(Key, ExtType, Table) \
   P->Is_loaded = 1; \
-  P->Is_new = 0; \
   P->Swapped_out = 0; \
   P->Nrows += Count; \
-  /* fprintf(stderr,"PostPutTable(%s): P->Nrows=%d, Offset=%d, Count=%d, P->Nalloc=%d\n", \
-	  #Table, P->Nrows, Offset, Count, P->Nalloc); */ \
   return P->Nrows; \
 }
 
@@ -2080,20 +2365,20 @@ Dbase##_##Key##Put_T_##Table##(void *T, const ExtType D[], \
 
 #ifdef ODB_MAINCODE
 #define PreGetTable(Dbase, Key, ExtType, Table) \
-extern int Dbase##_##Key##Get_T_##Table##(void *T, ExtType D[], \
-			 int LdimD, int Doffset, int Nrows, int Ncols, \
+extern int Dbase##_##Key##Get_T_##Table(void *T, ExtType D[], \
+			 int LdimD, int Nrows, int Ncols, \
                          int ProcID, const int Flag[]);
 
 #define PrePutTable(Dbase, Key, ExtType, Table) \
-extern int Dbase##_##Key##Put_T_##Table##(void *T, const ExtType D[], \
-			 int LdimD, int Doffset, int Nrows, int Ncols, \
+extern int Dbase##_##Key##Put_T_##Table(void *T, const ExtType D[], \
+			 int LdimD, int Nrows, int Ncols, \
                          int ProcID, const int Flag[]);
 
 #define PreLoadTable(Dbase, Table) \
-extern int Dbase##_Load_T_##Table##(void *T)
+extern int Dbase##_Load_T_##Table(void *T)
 
 #define PreStoreTable(Dbase, Table) \
-extern int Dbase##_Store_T_##Table##(void *T)
+extern int Dbase##_Store_T_##Table(void *T)
 #endif /*  ODB_MAINCODE */
 
 #endif /* ODB_GENCODE */

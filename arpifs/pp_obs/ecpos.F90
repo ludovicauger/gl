@@ -18,7 +18,8 @@ USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,&
             &NPROMA   ,NFGPUA   ,NGT1     ,LGPUA    ,LGPQ     ,&
             &LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPL     ,&
-            &LSPI     ,LSPA     ,NFPAUXB  ,LSPO3    ,LGPO3
+            &LSPI     ,LSPA     ,LSPO3    ,LGPO3
+USE YOMFPDIM , ONLY : NFPAUXB
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMPPC   , ONLY : M3DSPP   ,M3DGGP   ,NO3DSP   ,NOPLEV   ,&
             &NO3DGGP  ,LRPLP    ,LMSLP
@@ -99,6 +100,7 @@ USE YOMAUXB  , ONLY : GAUXBUF
 !     D. Dent      : 00-04-12 Support for computation of 
 !                             Montgomery geopotential in full-pos
 !     R. El Khatib : 01-03-28 Secondary pointer %IGT1
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -137,7 +139,7 @@ REAL_B :: ZAUX(NPROMA,NFGPUA)
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IGPAUX, IGT1, J, JVAR, JLEVP, ICOD
 
-! * LOCAL REAL SCALARS:
+!     LOCAL REAL SCALARS
 REAL_B :: ZEXTRA, ZITSURF, ZXOROG, ZXTSURF
 
 

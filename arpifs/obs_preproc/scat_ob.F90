@@ -1,0 +1,190 @@
+SUBROUTINE SCAT_OB        (KTSLOT)
+
+!**** SUBROUTINE SCAT_OB - PROCESS SCATT. OBS
+
+!          DRASKO VASILJEVIC ECMWF          01/MAR/2001
+
+!*    METHOD
+!     ------
+
+!        THE ODB IS SCANNED FOR SCATT OBS AND
+!     MAKECMA FUNCTIONS ARE CARRIED OUT.
+
+!*    INTERFACE
+!     ---------
+
+!     ***CALL*SCAT_OB        (KTSLOT)
+!     WHERE KTSLOT = TIME SLOT
+
+!*    EXTERNALS
+!     ---------
+
+!        GETDB    - GET DB
+!        PUTDB    - STORE DB
+!        CMOCTMAP - GET OBS./CODE TYPE SEQUENCE NO.s
+!        SYNOPIN  - PROCESS INPUT SYNOPs
+!        AIREPIN  - PROCESS INPUT AIREPs
+!        SATOBIN  - PROCESS INPUT SATOBs
+!        SATAMIN  - PROCESS INPUT SATOBs
+!        DRIBUIN  - PROCESS INPUT DRIBUs
+!        TEMPIN   - PROCESS INPUT TEMPs
+!        PILOTIN  - PROCESS INPUT PILOTs
+!        AWPRFIN  - PROCESS INPUT AMERICAN WIND PROFILERs
+!        SSMIIN   - PROCESS INPUT SSMIs
+!        TRMMIN   - PROCESS INPUT TRMMs
+!        MERTSIN  - PROCESS INPUT SATEMs/TOVSs
+!        RAD1CIN  - PROCESS INPUT LEVEL 1Cs
+!        GEOSRIN  - PROCESS INPUT GEOS. radiaces
+!        HIRTOIN  - PROCESS INPUT TOVS
+!        PAOBIN   - PROCESS INPUT PAOBs
+!        ERSIN    - PROCESS INPUT ERSs
+!        NSCATIN  - PROCESS INPUT NSCATs
+!        QSCATIN  - PROCESS INPUT QSCATs
+!        ABOR1    - ABNORMAL TERMINATION
+
+!        SCAT_OB IS CALLED BY SUBROUTINE MKCMARPL
+
+!**   MODIFICATIONS
+!     -------------
+
+!     ------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMDB
+USE YOMOBSET , ONLY : MLNSET   ,NSETOT
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
+            &         NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
+            &         NSTBCD   ,NSTB86   ,NSTB87   ,&
+            &         NLDPCD   ,NSHPCD   ,NWPPCD   ,NEWPPCD  ,&
+            &         NSSMI    ,NSTRO3   ,NGTHR2   ,NGTHR1   ,NGTHRB   ,&
+            &         NSTOVS   ,NSTMCD   ,&
+            &         NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+
+
+IMPLICIT NONE
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KTSLOT
+
+
+INTEGER_M :: INFO, IRET
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILEN, IOBTYP, ICDTYPE, ICMOCH, IOBS
+INTEGER_M :: IOBSQNO,ICDSQNO
+INTEGER_M :: JSET, JOBS
+INTEGER_M :: IERS1, INSCAT, IQSCAT
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLMESAGE, LLTAKEN
+
+REAL_B :: ZINFO
+
+!     ------------------------------------------------------------------
+#include "openmp_obs.h"
+
+!*       1.       SCAT OBS
+!                 --------
+
+!*          1.1   INITIALIZE DB (LOCALL; ALL SCAT REPs)
+
+IRET = 0
+CALL GETDB('SCAT',1,IRET,INFO,0,ZINFO,0,&
+            -1, KTSLOT, -1, -1, -1, -1)
+IF(IRET == 0) THEN
+  WRITE(NULOUT,'(''     NO REPORTS (SCAT) AVAILABLE '')')
+ELSE
+  WRITE(NULOUT,'(''     REPORTS (SCAT) FOUND: '',I10)') IRET
+  IERS1  = 0
+  INSCAT = 0
+  IQSCAT = 0
+  CHECK_CODE_TYPE: DO JOBS = 1, IRET
+    IOBTYP  = MOBHDR(jOBS,MDBOTP)
+    ICMOCH  = MOBHDR(jOBS,MDBOCH)
+    ICDTYPE = IBITS(ICMOCH,NCDTBP,NCDTOC)
+    IF(     ICDTYPE == NSCAT1 .OR. ICDTYPE == NSCAT2) THEN
+      IERS1  = IERS1 + 1
+    ELSE IF(ICDTYPE == NSCAT4)                   THEN
+      INSCAT = INSCAT + 1
+    ELSE IF(ICDTYPE == NSCAT5)                   THEN
+      IQSCAT = IQSCAT + 1
+    ENDIF
+  ENDDO CHECK_CODE_TYPE
+  WRITE(NULOUT,'(''     ERS1  FOUND: '',I10)') IERS1
+  WRITE(NULOUT,'(''     NSCAT FOUND: '',I10)') INSCAT
+  WRITE(NULOUT,'(''     QSCAT FOUND: '',I10)') IQSCAT
+ENDIF
+CALL FLUSH(NULOUT)
+ILEN = IRET
+
+!*          1.2   LOOP OVER ALL THE SCAT OBSERVATIONS
+
+
+OBS_LOOP: DO JOBS = 1, ILEN
+  IOBS = JOBS
+  IOBTYP  = MOBHDR(IOBS,MDBOTP)
+  ICMOCH  = MOBHDR(IOBS,MDBOCH)
+  ICDTYPE = IBITS(ICMOCH,NCDTBP,NCDTOC)
+  LLMESAGE= .FALSE.
+  LLTAKEN = .FALSE.
+  CALL CMOCTMAP('CODETOSQ',NULOUT,IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO)
+
+!*          1.3   SCAT
+
+  IF(IOBTYP == NSCATT )              THEN
+
+!*          1.3.1 ERS1
+
+    IF(     ICDTYPE == NSCAT1 .OR. ICDTYPE == NSCAT2) THEN
+      CALL ERSIN  (IOBS,&
+                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+                  &LLMESAGE,LLTAKEN)
+
+!*          1.3.2 NSCAT
+
+    ELSE IF(ICDTYPE == NSCAT4)                   THEN
+      CALL NSCATIN(IOBS,&
+                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+                  &LLMESAGE,LLTAKEN)
+
+!*          1.3.3 QUICK SCAT
+
+    ELSE IF(ICDTYPE == NSCAT5)                   THEN
+      CALL QSCATIN(IOBS,&
+                  &IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
+                  &LLMESAGE,LLTAKEN)
+
+!*          1.3.4 UNKNOWN SCAT CODE TYPE
+
+    ELSE
+      WRITE(NULOUT,'(''0ERROR IN SUBROUTINE SCAT_OB    '')')
+      WRITE(NULOUT,'('' UNKNOWN SCAT CODE TYPE'',I10)') ICDTYPE
+      CALL ABOR1(' SCAT_OB    ; WRONG SCAT CODE TYPE ')
+    ENDIF
+
+!*          1.4   UNKNOWN SCAT OBS TYPE
+
+  ELSE
+    WRITE(NULOUT,'(''0ERROR IN SUBROUTINE SCAT_OB    '')')
+    WRITE(NULOUT,'('' UNKNOWN SCAT OBS TYPE'',I10)') IOBTYP
+    CALL ABOR1('SUBROUTINE SCAT_OB    ; WRONG SCAT OBS TYPE ')
+  ENDIF
+ENDDO OBS_LOOP
+
+
+!           1.3   PUT THE DB AWAY
+
+CALL PUTDB('SCAT',1,IRET,INFO,0,ZINFO,0)
+
+!*
+!     ------------------------------------------------------------------
+
+!        2.       RETURN
+!                 ------
+
+RETURN
+END SUBROUTINE SCAT_OB

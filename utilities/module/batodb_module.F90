@@ -21,7 +21,7 @@ implicit none
 
    INTEGER_M, PARAMETER :: JPNVAS = 9  ! atmosphere standard
    INTEGER_M, PARAMETER :: JPNVS=19, JPEOTO=5, JPEOPO=5 ! mod stat
-   INTEGER_M, PARAMETER :: JPMXVNM = 200 
+   INTEGER_M, PARAMETER :: JPMXVNM = 200 , JPMXOTP = 10
 
 ! unites logiques
    INTEGER_M :: NULOUT,NULOBI,NULOBO,NULFLN,NULNAM,NULCOB,NULCOBA
@@ -59,14 +59,15 @@ implicit none
 
 ! tableaux de donnees
    INTEGER_M :: NDATE,NRESO
-   INTEGER_M, allocatable :: IOBIN(:)    ! donnees entrees integer
    REAL_B, allocatable :: ZOBIN(:)      ! donnees entrees real
    character(8), allocatable :: CLSID(:) ! indicatif des obs
    REAL_B      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
    REAL_B      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 
 ! pointeurs, compteurs de donnees
-   INTEGER_M :: INBOBS, INBSLOT
+   INTEGER_M :: INBOBS, INBSLOT, INBPOOL, INBWAG
+   INTEGER_M, allocatable :: ITNBOPO(:)
+   INTEGER_M :: TIME_INIT_YYYYMMDD, TIME_INIT_HHMMSS
    INTEGER_M :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
    INTEGER_M, allocatable :: IADRO(:), ISORT(:) ! adresse des obs - ordonnees
 

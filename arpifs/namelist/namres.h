@@ -13,11 +13,13 @@
 !          THEN NRESTS(2..)*NR  DEFINES hours      for RESTART FILE CREATION
 ! LSDHM = .TRUE. if time stamp is written as 'ddddhhmm' ; else time stamp
 !         is controlled by LINC
+! LFASTRES = .TRUE. forces restart files to be written by each MPI process
+!              ==> implies model restart must have same parallel configuration
 
 #endif
 
 !     ------------------------------------------------------------------
-NAMELIST/NAMRES/NFRRES,NRESTS,LSDHM
+NAMELIST/NAMRES/NFRRES,NRESTS,LSDHM,LFASTRES
 
 !     ------------------------------------------------------------------
 

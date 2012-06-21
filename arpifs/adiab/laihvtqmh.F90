@@ -130,6 +130,7 @@ REAL_B :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
           &ZMINY1, ZMINY2, ZSI, ZSILO, ZSILO1, ZSILO2, &
           &ZSILO3, ZSS, ZSSLO1, ZSSLO2
 
+REAL_B,PARAMETER :: Z6_R=_ONE_/6._JPRB
 !     LOCAL REAL FUNCTIONS
 REAL_B :: FCLO1
 REAL_B :: FCLO2
@@ -138,10 +139,10 @@ REAL_B :: FCLO4
 
 
 !     FUNCTIONS:
-FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6._JPRB
+FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)*Z6_R
 FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
 FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD
-FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)/6._JPRB
+FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)*Z6_R
 
 !     ------------------------------------------------------------------
 

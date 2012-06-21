@@ -101,7 +101,7 @@
   INTEGER  :: icount_bl = 0
   INTEGER  :: icount_act = 0
   INTEGER  :: icount_used = 0
-  INTEGER  :: ifsflag(max_channels),obs_date,obs_time,ISAT,irtype
+  INTEGER  :: ifsflag(max_channels),obs_date,obs_time,ISAT,irtype,jrtype
 !---------------------------------------------------------------------------
 ! NAMELIST INPUT
 
@@ -155,7 +155,7 @@ CBODY(20)='CH20 FI20 RD20 DI20 BI20 '
 
 ! read namelist input
 !---------------------------------------------------------------------------
-  LL4DVAR=.TRUE.      
+  LL4DVAR=.true.      
   READ(5,INPUTS,END=100)
   100  CONTINUE
   print * ,' namelist inputs'
@@ -385,6 +385,7 @@ getdata:&
      if(iflg == 0 )cycle
 
   irtype=vals(14)
+  jrtype=vals(14)
   if(irtype < 0 .or. irtype > 8 ) cycle
   IF( IRTYPE == 0 ) OBS_CHAN=20
   IF( IRTYPE == 1 ) OBS_CHAN=4
@@ -397,7 +398,7 @@ getdata:&
   IF( IRTYPE == 7 )IRTYPE = 0
   IF( IRTYPE == 8 )IRTYPE = 0
   DO i=1,numsats
-   IF(isat == sats(i) .and. irtype == irtypes(i) ) outunit = 19 + i
+   IF(isat == sats(i) .and. jrtype == irtypes(i) ) outunit = 19 + i
   ENDDO
 
 
@@ -691,15 +692,17 @@ col4dvar:&
 !   endif
 
     if (  IMCIDAS == 1 ) then
+!
 
-       write(5000+irtype,'(2i2.2,i4,3i5,3f7.1,20(i6,1x,i6,3f7.2))') &
-         input_tovs%month,input_tovs%day,input_tovs%hour,isat, &
-         int( input_tovs%scan_pos),input_tovs%land,input_tovs%T_skin, &
-         input_tovs%lat,mclon, &
-         (jx,ifsflag(jx),input_tovs%brig_temp(jx), &  
-         input_tovs%deviation(jx)-input_tovs%bias_corr(jx), &
-         input_tovs%bias_corr(jx),jx=1,obs_chan)
-    endif
+ write(5000+irtype,'(2i2.2,i4,3i5,3f7.1,20(i6,1x,i6,3f7.2))')    &
+              input_tovs%month,input_tovs%day,input_tovs%hour,isat,        &
+              int( input_tovs%scan_pos),input_tovs%land,input_tovs%T_skin,input_tovs%lat,mclon,       &
+         (jx,ifsflag(jx),&
+         input_tovs%brig_temp(jx),&
+         input_tovs%deviation(jx)-input_tovs%bias_corr(jx),&
+         input_tovs%bias_corr(jx),&
+          jx=1,obs_chan)
+   endif
 
 ! print * ,' input_tovs%brig_temp,input_tovs%deviation,input_tovs%bias_corr ' , &
 !                     ((jx,ifsflag(jx),                                                &
@@ -818,11 +821,11 @@ col4dvar:&
 !   WRITE (8,*) 'NEW DATE           ', ILFN
 !   IF (ILFN > ILFNZ) EXIT mainloop
 ! ENDDO mainloop
-    CALL CLOSE(5000)
-    CALL CLOSE(5001)
-    CALL CLOSE(5002)
-    CALL CLOSE(5003)
-    CALL CLOSE(5004)
+    CLOSE(5000)
+    CLOSE(5001)
+    CLOSE(5002)
+    CLOSE(5003)
+    CLOSE(5004)
 
   STOP
   END

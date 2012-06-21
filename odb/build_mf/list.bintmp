@@ -10,4 +10,5 @@ aux/iosetbuf.c
 aux/iostrdup.c
 aux/iostuff_init.c
 aux/iotimes.c
+aux/memory.c
 tools/ioassign.c

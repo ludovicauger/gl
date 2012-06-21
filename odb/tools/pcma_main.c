@@ -1,6 +1,6 @@
 #include "pcma.h"
 
-static char vers[]     = "4.5";
+static char vers[]     = "4.7";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -249,7 +249,7 @@ main(int argc, char *argv[])
   if (print_version) {
     fprintf(stderr,"%s: Version %s, on %s %s   %s\n", 
 	    program, vers, time_str, date_str, system_name);
-    fprintf(stderr,"Copyright (c) 1997 ECMWF. All Rights Reserved.\n");
+    fprintf(stderr,"Copyright (c) 1997,2000-2001 ECMWF. All Rights Reserved. Author: Sami Saarinen\n");
   }
 
   if (argc > optind) errflg++;
@@ -273,7 +273,7 @@ main(int argc, char *argv[])
     }
 
     if (fp_in && readbufsize > 0) {
-      ALLOC(inbuf, readbufsize);
+      ALLOC(inbuf, readbufsize + 8);
       if (inbuf) {
 	setvbuf(fp_in, inbuf, _IOFBF, readbufsize);
       }
@@ -362,4 +362,3 @@ main(int argc, char *argv[])
 
   exit(errflg);
 }
-

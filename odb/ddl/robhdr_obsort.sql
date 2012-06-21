@@ -1,11 +1,12 @@
 //
 //-- ODB/SQL file 'robhdr_obsort.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  17-May-2001
 //
 
+READONLY; // the view is treated as read/only
+
 SET $all = 1;
-SET $pe = 0;
 
 CREATE VIEW robhdr_obsort AS
   SELECT lat, lon                //  r/o

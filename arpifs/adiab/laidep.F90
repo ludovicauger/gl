@@ -13,7 +13,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
           &,PLON,PLAT &
           &,PO,PQ &
           &,KL0,KLH0,PDLO &
-          &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+          &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS  &
           &,PVDERW,PHVW &
           &,CDLOCK)
 
@@ -134,6 +134,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          PVINTWS - Vertical spline interpolation weights.
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -315,6 +316,7 @@ REAL_B,INTENT(INOUT)    :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER_M,INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT)    :: PDVER(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT)    :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(INOUT)    :: PVINTWS(KPROMA,KFLEV,1:4)
 REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI)
 REAL_B,INTENT(OUT)      :: PHVW(KPROMA,KFLEV,4*KHVI)
 
@@ -420,7 +422,7 @@ CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
            &,PLON,PLAT,PO,PQ &
            &,ZUF0,ZVF0,ZWF0 &
            &,KL0,KLH0,PDLO &
-           &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+           &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS  &
            &,PVDERW,PHVW &
            &,'LARCINA')
 

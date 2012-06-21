@@ -66,14 +66,12 @@ USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,&
            &SP5O3    ,SP5W     ,SP5S     ,SP5SV    ,SP5D2D   ,&
            &SP5SP    ,SP5C2D   ,SP5OR    ,SP5VELT1
 USE YOMNMIA  , ONLY : NITNMI
-USE YOMGC5   , ONLY : OROG5    ,OROG5L   ,OROG5M
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : NPSP
 USE YOMGT0B  , ONLY : GPDEPART
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL
 USE YOMVAR   , ONLY : L3DFGAT
 USE TRAJECTORY, ONLY: allocate_trajectory
-USE TRAJ_UTILITY, ONLY: LTRAJSAVE
 
 !     ------------------------------------------------------------------
 
@@ -140,11 +138,9 @@ IF(NFC2D > 0) THEN
   SP5OR   => SP5A2(1:NSPEC2,NFD2D+1)
 ENDIF
 
-! Dont understand this/makes all fail/MH
-! reactivated but ltrajsave needs to be taken from traj_utility/CF
-IF (.NOT.LTRAJSAVE) THEN
-  CALL ALLOCATE_TRAJECTORY
-ENDIF
+CALL GSTATS(15,0)
+CALL ALLOCATE_TRAJECTORY
+CALL GSTATS(15,1)
 
 IF (LSLAG.AND..NOT.ALLOCATED(TRAJSL)) THEN
   ALLOCATE(TRAJSL(NLENGTSLB,0:NSTOP))

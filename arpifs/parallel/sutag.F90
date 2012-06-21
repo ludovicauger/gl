@@ -5,8 +5,9 @@ subroutine sutag
 
 USE YOMTAG   , ONLY : MTAGLM   ,&
             &MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,&
-            &MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,MTAGRCBDY,&
-            &MTAGRCLB ,MTAGRCLBI,MTAGPART ,MTAGDISTSP,&
+            &MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,&
+            &MTAGRAD  ,MTAGRCBDY,MTAGRCLB ,MTAGRCLBI,&
+            &MTAGPART ,MTAGDISTSP,&
             &MTAGDISTGP,MTAGMN   ,MTAGNM   ,MTAGDISTSTDC,&
             &MTAGDISTSTRO,MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
             &MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGNORMS,MTAGFCE  ,&
@@ -92,9 +93,13 @@ mtagslag = 2400
 
 mtagtide = 2600
 
+! Radiation initialisation (suecrad)
+
+mtagrad = 2800
+
 ! Radiation course grid boundary exchange (radcbdy)
 
-mtagrcbdy = 2800
+mtagrcbdy = 2900
 
 ! Radiation course grid load balancing (radclb)
 

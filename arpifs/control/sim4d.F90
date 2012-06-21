@@ -1,19 +1,17 @@
 SUBROUTINE SIM4D(KINDIC,KDPROB,PVAZX,PZF,PVAZG,KITER)
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NF3D     ,&
-            &NFD2D    ,NVARMAX  ,NSMAX    ,NSPEC2   ,NS3D     ,NUMP
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+            &NFD2D    ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,&
-            &LGUESS   ,LSIMOB   ,LELAM   ,NPROC
+            &LGUESS   ,LSIMOB   ,LELAM   ,NPROC   ,LBACKG
 USE YOMCT1   , ONLY : N1SDI
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D    ,SCALP_DV ,&
-            &SCALPSQRT_DV, NVAFRE   ,NVATOVV
 USE YOMCOSJB , ONLY : FJBCOST
+USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
             &NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  ,&
@@ -22,17 +20,14 @@ USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
 USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,&
             &SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,&
             &SPSVD    ,SPSV     ,SPSP     ,SPOR
+USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
-USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
-USE YEMCVA   , ONLY : NVA1D
-USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4N
-USE YOMDIMO  , ONLY : NOBTOVG
 USE YOMWAVELET,ONLY : LJBWAVELET,N_WAVELET_CUTOFFS,N_WAVELET_SCALES
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOMAUX   ,ONLY  : SPVDAUX
-USE YOM_DISTRIBUTED_VECTORS
-USE SUB_SCAAS
+USE YOMJG    , ONLY : LSUBFG
+USE CONTROL_VECTORS
+USE YOMCAIN, ONLY: CAIN, CAININ
 
 #ifdef DOC
 
@@ -50,7 +45,7 @@ USE SUB_SCAAS
 !        Explicit arguments :
 !        --------------------
 !        KINDIC : not used (for interface with M1QN3)
-!        KDPROB : not used (for interface with M1QN3) except for checking
+!        KDPROB : not used (for interface with M1QN3)
 !        PVAZX  : STATE VARIABLE
 !        PZF    : COST FUNCTION
 !        PVAZG  : GRADIENT
@@ -124,23 +119,20 @@ USE SUB_SCAAS
 !        F. Bouttier   99-12-13 : cater for cost-functions without a Jb
 !        J. Barkmeijer 00-11-06 : option LFORCE to use perturbed tendencies
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Y.Tremolet    02-08-07 : Use control_vectors.
 !        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !     ----------------------------------------------------------------------
 
 #endif
-USE YOMCAIN , ONLY : CAIN, CAINAD
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDPROB
-INTEGER_M :: KINDIC
+INTEGER_M, INTENT(IN) :: KDPROB
+INTEGER_M, INTENT(IN) :: KINDIC
 
-
-
-TYPE (DISTRIBUTED_VECTOR),INTENT(INOUT)  :: PVAZX
-TYPE (DISTRIBUTED_VECTOR),INTENT(OUT)    :: PVAZG
+TYPE(control_vector),INTENT(INOUT)  :: PVAZX
+TYPE(control_vector),INTENT(INOUT)  :: PVAZG
 REAL_B,INTENT(OUT) :: PZF
 INTEGER_M,INTENT(IN) :: KITER
 
@@ -150,32 +142,21 @@ INTEGER_M,INTENT(IN) :: KITER
 INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER_M :: IREFTS(0:NSTOP/NFRREF)
 
-REAL_B :: ZFJBCOSTG(NF3D+NFD2D+NVATOVV,0:NVARMAX)
-REAL_B :: ZMETRIC(NVAFRE)
-REAL_B,ALLOCATABLE :: ZVAZX(:),ZVAZG(:)
-TYPE (DISTRIBUTED_VECTOR) :: ZWORK1_DV
+TYPE(control_vector) :: ZWORK
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I, ICONF, IFIE, IFRE, III, IM, INM,&
-             &INPM1, INPP1, INSCALES, IOFF, &
-             &IST, J, JFIE, JLEV, JM, JMLOC, JN, &
-             &JNM, JSCALE
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
-
-!     LOCAL REAL SCALARS
+INTEGER_M :: ICONF, INSCALES, J, IDUM
 REAL_B :: ZPSC
-
 
 INTERFACE
 #include "suspec.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
-IF(NVADIM /= KDPROB) CALL ABOR1('SIM4D ERROR: NVADIM /= KDPROB')
+
 CALL GSTATS(21,0)
-!           Dummy use of KINDIC to avoid compiler complaints
+
+IDUM=-999
 NITER4D=KITER
 
 !        1.    Initialize
@@ -206,142 +187,22 @@ ENDIF
 !        1.3   RESET GRADIENT (PVAZG) TO ZERO.
 !*             OR TO GRADIENT OF Jb
 
+CALL GSTATS(49,0)
 IF(LGUESS)THEN
-
-!       Warning - here Jb is not stratified according to m
   WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
    &'-------------------------------'
-  FJBCOST(1:NF3D+NFD2D+NVATOVV,:) = _ZERO_
-  ZFJBCOSTG(:,:) = _ZERO_
-  ALLOCATE(ZVAZX(KDPROB))
-  ALLOCATE(ZVAZG(KDPROB))
-  ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)=_ZERO_
-  ZVAZX(:)=PVAZX
 
-  !     Define Spectral Metric
-  III=0
-  IF (LELAM) THEN
-    ZMETRIC(:)=_ONE_
-  ELSE
-    DO JN=0,NSMAX
-      DO JM=-JN,JN
-        III=III+1
-        ZMETRIC(III)=_ONE_+MIN(_ONE_,ABS(REAL(JM,JPRB)))
-      ENDDO
-    ENDDO
-  ENDIF
+  IF (LJBWAVELET) CALL ABOR1('Jb wavelet not implemented yet.')
 
-  !     Jb for 3D-fields
-
-  IF (LJBWAVELET) THEN
-    INSCALES=N_WAVELET_SCALES+1
-  ELSE
-    INSCALES=1
-  ENDIF
-
-  IOFF=0
-  DO JSCALE=1,INSCALES
-
-    IF (JSCALE == 1) THEN
-      INPM1=NSMAX
-    ELSE
-      INPM1=N_WAVELET_CUTOFFS(JSCALE-1)
-    ENDIF
-    IF (.NOT.LJBWAVELET) THEN
-      INPP1=-1
-    ELSEIF (JSCALE >= N_WAVELET_SCALES) THEN
-      INPP1=-1
-    ELSE
-      INPP1=N_WAVELET_CUTOFFS(JSCALE+1)
-    ENDIF
-
-    IF (LELAM) THEN
-      IFRE = NVAFRE
-    ELSE
-      IFRE = (INPM1+1)*(INPM1+1) - (INPP1+1)*(INPP1+1)
-    ENDIF
-
-    DO JFIE=1,NF3D
-      IF (NVA3D(JFIE)==1) THEN
-        IST  = IOFF
-        IOFF = IOFF+NFLEVG*IFRE
-        DO JLEV=1,NFLEVG
-          IST = IST+1
-          DO JNM=1,IFRE
-            I = IST+(JNM-1)*NFLEVG
-            INM = JNM + (INPP1+1)*(INPP1+1)
-            ZVAZG(I) = _TWO_*ZVAZX(I)
-            ZFJBCOSTG(JFIE,1)=ZFJBCOSTG(JFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(INM)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-
-  !     Jb for 2D-fields
-
-    I=IOFF
-    DO JFIE=1,NFD2D
-      IFIE=NF3D+JFIE
-      IF (NVA2D(JFIE)==1) THEN
-        IOFF = IOFF+IFRE
-        DO JNM=1,IFRE
-          I=I+1
-          INM = JNM + (INPP1+1)*(INPP1+1)
-          ZVAZG(I) = _TWO_*ZVAZX(I)
-          ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)*ZMETRIC(INM)
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDDO
-
-  !     Jb for mean wind in the LAM model
-
-  IF (LELAM) THEN
-    DO JFIE=1,2
-      DO JLEV=1,NFLEVG
-        IF(NVA1D(JFIE,JLEV) == 1) THEN
-          I=I+1
-          ZVAZG(I) = _TWO_*ZVAZX(I)
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDIF
-
-  !     Jb for TOVS control variable
-  IF(LTOVSCV) THEN
-    DO JFIE=1,NVATOVV
-      IFIE=NF3D+NFD2D+JFIE
-      DO J=1,NOBTOVG
-        I=I+1
-        ZVAZG(I) = _TWO_*ZVAZX(I)
-        IF (I.LE.50) THEN
-          WRITE(0,*)'SIM4D ',I,ZVAZG(I)
-        ENDIF
-        ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)
-      ENDDO
-    ENDDO
-  ENDIF
-
-  IF(I /= NVADIM)THEN
-    WRITE(NULERR,FMT='('' ERROR SIM4D '',2I6)')I,NVADIM
-    CALL ABOR1('SIM4D: I NE NVADIM in 1.3')
-  ENDIF
-
-  ! Extract the part of the cost function belonging to this PE
-
-  DO JMLOC=1,NUMP
-    IM=MYMS(JMLOC)
-    FJBCOST(1:IFIE,JMLOC)=ZFJBCOSTG(1:IFIE,IM)
-  ENDDO
-  PVAZG%LOCAL(:)=ZVAZG(PVAZG%LOCAL_START:PVAZG%LOCAL_END)
-  DEALLOCATE(ZVAZX)
-  DEALLOCATE(ZVAZG)
+  CALL JB_NORM(PVAZX, FJBCOST)  ! The metric is in the spectral norm
+  PVAZG%data = _TWO_ * PVAZX%data
 
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
                 &'-------------------------------'
-  PVAZG%LOCAL(:)=_ZERO_
+  PVAZG=_ZERO_
 ENDIF
+CALL GSTATS(49,1)
 
 !        1.4   ALLOCATE ADDITIONAL MEMORY FOR TRAJECTORY.
 
@@ -361,16 +222,16 @@ ENDIF
 !        2.  Fill SPA3 by the control variable and come back to physical
 !            space.
 !        ---------------------------------------------------------------
-
+CALL GSTATS(50,0)
 LLINOR=.FALSE.
 LLFIRST=.TRUE.
 IF(ICONF /= 1) THEN
   CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
    &SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
-  CALL ALLOCATE_VECTOR (ZWORK1_DV,NVADIM)
-  CALL CHAVAR (ZWORK1_DV)
-  CALL CAIN   (ZWORK1_DV)
-  CALL DEALLOCATE_VECTOR (ZWORK1_DV)
+  CALL ALLOCATE_CTLVEC(ZWORK)
+  CALL CHAVAR(ZWORK)
+  CALL CAIN  (ZWORK)
+  CALL DEALLOCATE_CTLVEC(ZWORK)
 ENDIF
 
 
@@ -388,16 +249,31 @@ IF (L131TL.OR.L801TL) THEN
   WRITE(NULOUT,*) '-------Simulator : change from model to TL ',&
    &' variables -------------------'
   CALL SUBFGS
-  IF (L801TL) THEN
-    LTWINC = .TRUE.
-    NSTEP = 0
-    CALL STEPO('A00000000')
-    CALL PPFLUSH
-    CALL PPCLOSE
-    LTWINC = .FALSE.
+ENDIF
+
+IF (L801TL) THEN
+!back to model variables
+  IF(LBACKG) THEN
+    CALL ALLOCATE_CTLVEC(ZWORK)
+    CALL CAININ(ZWORK)
+    LSUBFG=.FALSE.
+    NCNTVAR=2
+    CALL CHAVARIN(ZWORK)
+    NCNTVAR=1
+    LSUBFG=.TRUE.
+    CALL DEALLOCATE_CTLVEC(ZWORK)
   ENDIF
+
+  LTWINC = .TRUE.
+  NSTEP = 0
+  CALL STEPO('A00000000')
+  CALL PPFLUSH
+  CALL PPCLOSE
+  LTWINC = .FALSE.
 ENDIF
 IF (NSIM4D==0) CALL FLUSH(NULOUT)
+
+CALL GSTATS(50,2)
 
 !     ------------------------------------------------------------------
 
@@ -410,13 +286,13 @@ IF (L131TL.OR.L801TL) THEN
   LTLINT=.TRUE.
   IF(L131TL.OR.(L801TL.AND.NSIM4D /= 0)) THEN
     IF (LFORCE) THEN
-      ALLOCATE(ZVAZX(KDPROB))
+      CALL ALLOCATE_CTLVEC(ZWORK)
       LFORCEWR=.TRUE.
       CALL LCNORTL
       LFORCEWR=.FALSE.
-      ZVAZX(:)=_ZERO_
-      CALL CAIN(ZVAZX)
-      DEALLOCATE(ZVAZX)
+      ZWORK=_ZERO_
+      CALL CAIN(ZWORK)
+      CALL DEALLOCATE_CTLVEC(ZWORK)
     ENDIF
     CALL CNT3TL
   ENDIF
@@ -451,7 +327,18 @@ IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 !        5.2   COME BACK TO CONTROL VARIABLE SPACE
 
-CALL CHAVARINAD (PVAZG)
+CALL GSTATS(50,3)
+IF (L801TL.AND.LBACKG) THEN
+  WRITE(NULOUT,*) 'APPLY SQRT B'
+  NCNTVAR=2
+  LSUBFG=.FALSE.
+  CALL CHAVARINAD (PVAZG)
+  LSUBFG=.TRUE.
+  NCNTVAR=1
+ELSE
+  CALL CHAVARINAD (PVAZG)
+ENDIF
+CALL GSTATS(50,1)
 
 
 !     ------------------------------------------------------------------
@@ -465,12 +352,16 @@ ENDIF
 
 CALL GSTATS(48,0)
 CALL EVCOST(PZF)
-CALL SCAAS(NVADIM,PVAZG,PVAZG,ZPSC)
+CALL SCAAS(IDUM,PVAZG,PVAZG,ZPSC)
 CALL GSTATS(48,1)
-WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',&
-              &2(1X,I3),2(1X,E22.16))')&
-              &NITER4D,NSIM4D,ZPSC,PZF
-IF(NITER4D <= 5) THEN
+IF (.NOT.(LCONGRAD.OR.LAVCGL) .OR. NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
+  WRITE(NULOUT,'('' GREPGRAD - LSIMPLE,ITER,SIM,GRAD,J   '',&
+                &2(1X,I3),2(1X,E22.16))')&
+                &NITER4D,NSIM4D,ZPSC,PZF
+ENDIF
+
+IF(NITER4D <= 5 .OR. NSIM4D==NSIM4DL) THEN
+
   WRITE(NULOUT,'('' GREPGRAD_hex - ITER,SIM,GRAD,J   '',&
    &2(1X,I3),2(1X,Z17))')&
    &NITER4D,NSIM4D,ZPSC,PZF
@@ -524,13 +415,9 @@ ENDIF
 !             of variable, so don't do anything here if LAVCGL==.true.)
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
-  PVAZG%local(:) = PVAZG%local(:) * SCALPSQRT_DV%local(:)
-  CALL PRECOND (KDPROB,PVAZG,-1)
-  WHERE (SCALPSQRT_DV%local(:) /= 0.0_JPRB)
-    PVAZG%local(:) = PVAZG%local(:) / SCALPSQRT_DV%local(:)
-  ELSEWHERE
-    PVAZG%local(:) = 0.0_JPRB
-  ENDWHERE
+  PVAZG%data = PVAZG%data * SCALPSQRT_DV%data
+  CALL PRECOND(PVAZG,-1)
+  PVAZG%data = PVAZG%data * RSCALPSQRT_DV%data
 ENDIF
 
 !     ------------------------------------------------------------------

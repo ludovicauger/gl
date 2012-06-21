@@ -48,7 +48,7 @@ SUBROUTINE CVARU3IAD (PVAZG)
 !        98-07-06 E.Andersson  TOVS control variable
 !        00-01-13 C. Fischer   Gridpoint normalization in LAM
 !        00-05-15 F.Bouttier   spectral q and o3 normalization
-
+!        02-08-05 Y.Tremolet   Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,19 +61,17 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV, SPQ, SPO3
 USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR, LJGNRSGP, FCEMN
 USE YOMCT0   , ONLY : LELAM  ,NCONF
 USE YOMLUN   , ONLY : NULDILA  ,NULCONT
-USE YOMWAVELET,ONLY : LJBWAVELET
-USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
 USE YOMANCS  , ONLY : RMDI
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMMP    , ONLY : MYLEVS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
+TYPE(control_vector), INTENT(INOUT) :: PVAZG
 
-
-INTEGER_M :: IM,ISEC,IDUM,IBIDON,IREP,JMLOC,ILV, JLV
+INTEGER_M :: IM,IDUM,IBIDON,IREP,JMLOC,ILV, JLV
 
 !     ------------------------------------------------------------------
 

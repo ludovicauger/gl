@@ -1,0 +1,581 @@
+MODULE CONTROL_VECTORS
+
+!   Author.
+!   -------
+!     Y. Tremolet
+!
+!   Modifications.
+!   -------------- 
+!     Original   02-08-01  
+!     Y.Tremolet 02-08-20  Split in several files.
+! ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE CONTROL_VECTORS_DATA, ONLY: nsmax, nserr, nobtov, nobtovg, nvatovv, &
+                              & nflevl, nflevg, mytovoff, nctl3, nctl2, &
+                              & ngrb3, ngrb2, mylevs, ltovscv, lmoderr, lelam
+USE SPECTRAL_FIELDS
+USE MPL_MODULE
+
+IMPLICIT NONE
+PRIVATE
+PUBLIC control_vector, setup_ctlvec, allocate_ctlvec, deallocate_ctlvec, &
+     & ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), INVERSE, &
+     & DOT_PRODUCT, MAXVAL, MINVAL, SUM, get_cv_init, set_cv_init, check
+
+! ------------------------------------------------------------------
+
+TYPE CONTROL_VECTOR
+  REAL_B, POINTER :: data(:) => NULL()
+  LOGICAL :: lalloc = .false.
+  INTEGER_M :: nsizel, nsizeg
+  LOGICAL :: lmoderr, ltovscv, lelam
+  INTEGER_M :: bgn_ic, end_ic
+  INTEGER_M :: bgn_tv, end_tv
+  INTEGER_M :: bgn_me, end_me
+  INTEGER_M :: bgn_la, end_la
+  INTEGER_M :: nsmax, nserr, ns3d, ns2d
+END TYPE CONTROL_VECTOR
+
+! ------------------------------------------------------------------
+
+INTERFACE allocate_ctlvec
+MODULE PROCEDURE allocate_cv, allocate_cv_cv
+END INTERFACE
+
+INTERFACE ASSIGNMENT (=)
+MODULE PROCEDURE assign_cv_cv, assign_scalar_cv, assign_ar_cv, assign_cv_ar
+END INTERFACE
+
+INTERFACE INVERSE
+MODULE PROCEDURE inverse_cv, inverse_cv_cv
+END INTERFACE
+
+INTERFACE DOT_PRODUCT
+MODULE PROCEDURE dot_product_cv_cv, dot_product_weight
+END INTERFACE
+
+INTERFACE MAXVAL
+MODULE PROCEDURE maxval_cv
+END INTERFACE
+
+INTERFACE MINVAL
+MODULE PROCEDURE minval_cv
+END INTERFACE
+
+INTERFACE SUM
+MODULE PROCEDURE sum_cv
+END INTERFACE
+
+INTERFACE OPERATOR (.EQV.)
+MODULE PROCEDURE equiv_cv
+END INTERFACE
+
+INTERFACE OPERATOR (.NEQV.)
+MODULE PROCEDURE nequiv_cv
+END INTERFACE
+
+INTERFACE check
+MODULE PROCEDURE check_cv, check_cv_cv
+END INTERFACE
+
+! ------------------------------------------------------------------
+CONTAINS
+! ------------------------------------------------------------------
+
+SUBROUTINE setup_ctlvec(kctl3,kctl2,kgrb3,kgrb2,ksmax,ldmerr,kserr, &
+                      & ldtovs,kobtov,kobtovg,kvatovv,ldlam,kflevl,kflevg, &
+                      & kvatovoff,kylevs)
+
+IMPLICIT NONE
+
+INTEGER_M, INTENT(IN) :: kctl3,kctl2,ksmax,kserr
+INTEGER_M, INTENT(IN) :: kgrb3(kctl3),kgrb2(kctl2)
+LOGICAL, INTENT(IN) :: ldmerr, ldtovs
+INTEGER_M, INTENT(IN) :: kobtov, kobtovg, kvatovv
+LOGICAL, INTENT(IN) :: ldlam
+INTEGER_M, INTENT(IN) :: kflevl, kflevg, kvatovoff
+INTEGER_M, INTENT(IN) :: kylevs(kflevl)
+
+nctl2=kctl2
+nctl3=kctl3
+IF (.NOT.ALLOCATED(ngrb2)) ALLOCATE(ngrb2(nctl2))
+IF (.NOT.ALLOCATED(ngrb3)) ALLOCATE(ngrb3(nctl3))
+ngrb2(:)=kgrb2(:)
+ngrb3(:)=kgrb3(:)
+nsmax=ksmax
+lmoderr=ldmerr
+nserr=kserr
+ltovscv=ldtovs
+nobtov =kobtov
+nobtovg=kobtovg
+nvatovv=kvatovv
+lelam=ldlam
+nflevl=kflevl
+nflevg=kflevg
+mytovoff=kvatovoff
+IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(nflevl))
+MYLEVS(:)=kylevs(:)
+
+write(*,*)'SETUP_CTLVEC: CONTROL_VECTOR type has been setup.'
+write(*,*)'SETUP_CTLVEC: LMODERR, LTOVSCV, LELAM=',lmoderr,ltovscv,lelam
+
+RETURN
+END SUBROUTINE setup_ctlvec
+
+! ------------------------------------------------------------------
+
+SUBROUTINE allocate_cv(cv,ksmax,kserr,ldmerr,ldtovs,ldlam,ks3d,ks2d)
+
+TYPE(control_vector), INTENT(OUT) :: cv
+INTEGER_M, OPTIONAL, INTENT(IN) :: ksmax,kserr
+LOGICAL, OPTIONAL, INTENT(IN) :: ldmerr,ldtovs,ldlam
+INTEGER_M, OPTIONAL, INTENT(IN) :: ks3d, ks2d
+
+INTEGER_M :: ilen
+TYPE(SPECTRAL_FIELD) :: zfld
+
+! Default values
+cv%nsmax = nsmax
+cv%nserr = nserr
+cv%lmoderr=lmoderr
+cv%ltovscv=ltovscv
+cv%lelam  =lelam
+cv%ns2d  = nctl2
+cv%ns3d  = nctl3
+
+! Check for optional arguments
+IF (PRESENT(ksmax)) cv%nsmax=ksmax
+IF (PRESENT(kserr)) cv%nserr=kserr
+IF (PRESENT(ldmerr)) cv%lmoderr=ldmerr
+IF (PRESENT(ldtovs)) cv%ltovscv=ldtovs
+IF (PRESENT(ldlam )) cv%lelam  =ldlam
+IF (PRESENT(ks2d)) cv%ns2d=ks2d
+IF (PRESENT(ks3d)) cv%ns3d=ks3d
+
+CALL inq_spec(zfld,cv%nsmax,cv%ns3d,cv%ns2d)
+ilen=zfld%nspsizel
+cv%bgn_ic=1
+cv%end_ic=ilen
+cv%nsizel=ilen
+ilen=zfld%nspsizeg
+cv%nsizeg=ilen
+CALL deallocate_spec(zfld)
+
+IF (cv%lmoderr) THEN
+  CALL ABOR1('Trying to allocate model error CV')
+  CALL inq_spec(zfld,cv%nserr,cv%ns3d,cv%ns2d)
+  ilen=zfld%nspsizel
+  cv%bgn_me = cv%nsizel + 1
+  cv%end_me = cv%nsizel + ilen
+  cv%nsizel = cv%nsizel + ilen
+  ilen=zfld%nspsizeg
+  cv%nsizeg = cv%nsizeg + ilen
+  CALL deallocate_spec(zfld)
+ELSE
+  cv%bgn_me = -1
+  cv%end_me = -1
+ENDIF
+
+IF (cv%ltovscv) THEN
+  ilen = nobtov*nvatovv
+  cv%bgn_tv = cv%nsizel + 1
+  cv%end_tv = cv%nsizel + ilen
+  cv%nsizel = cv%nsizel + ilen
+  cv%nsizeg = cv%nsizeg + nobtovg*nvatovv
+ELSE
+  cv%bgn_tv = -1
+  cv%end_tv = -1
+ENDIF
+
+IF (cv%lelam) THEN
+  CALL ABOR1('Trying to allocate LAM CV')
+  ilen=nflevl*2
+  cv%bgn_la = cv%nsizel + 1
+  cv%end_la = cv%nsizel + ilen
+  cv%nsizel = cv%nsizel + ilen
+  cv%nsizeg = cv%nsizeg + nflevg*2
+ELSE
+  cv%bgn_la = -1
+  cv%end_la = -1
+ENDIF
+
+ALLOCATE(cv%data(1:cv%nsizel))
+cv%lalloc = .true.
+
+RETURN
+END SUBROUTINE allocate_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE allocate_cv_cv(cv,cvin)
+TYPE(control_vector), INTENT(OUT) :: cv
+TYPE(control_vector), INTENT(IN) :: cvin
+LOGICAL llmerr,lltovs,lllam
+
+llmerr=cvin%lmoderr
+lltovs=cvin%ltovscv
+lllam =cvin%lelam
+
+CALL allocate_cv(cv, ksmax=cvin%nsmax, kserr=cvin%nserr, &
+               & ldmerr=llmerr, ldtovs=lltovs, ldlam=lllam, &
+               & ks3d=cvin%ns3d, ks2d=cvin%ns2d)
+
+RETURN
+END SUBROUTINE allocate_cv_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE deallocate_ctlvec(cv)
+TYPE(control_vector), INTENT(INOUT) :: cv
+
+IF (ASSOCIATED(cv%data)) DEALLOCATE(cv%data)
+cv%lalloc = .false.
+
+RETURN
+END SUBROUTINE deallocate_ctlvec
+
+! ------------------------------------------------------------------
+
+SUBROUTINE assign_cv_cv(cv1,cv2)
+TYPE(control_vector), INTENT(INOUT) :: cv1
+TYPE(control_vector), INTENT(IN)    :: cv2
+TYPE(spectral_field) :: zspec1, zspec2
+
+CALL check(cv1)
+CALL check(cv2)
+IF (cv1.NEQV.cv2) THEN
+  CALL ABOR1('Control vectors are incompatible')
+ENDIF
+
+IF ((cv1%nsmax==cv2%nsmax) .AND. (cv1%nserr==cv2%nserr)) THEN
+  cv1%data = cv2%data
+ELSE
+  IF (cv1%nsmax==cv2%nsmax) THEN
+    cv1%data(cv1%bgn_ic:cv1%end_ic) = cv2%data(cv2%bgn_ic:cv2%end_ic)
+  ELSE
+    CALL allocate_spec(zspec1,cv1%nsmax,cv1%ns3d,cv1%ns2d,ngrb3,ngrb2)
+    CALL allocate_spec(zspec2,cv2%nsmax,cv2%ns3d,cv2%ns2d,ngrb3,ngrb2)
+    zspec2=cv2%data(cv2%bgn_ic:cv2%end_ic)
+    zspec1=zspec2  ! spectral_field type does change of resolution
+    cv1%data(cv1%bgn_ic:cv1%end_ic)=zspec1
+    CALL deallocate_spec(zspec1)
+    CALL deallocate_spec(zspec2)
+  ENDIF
+  IF (cv1%lmoderr) THEN
+    IF (cv1%nserr==cv2%nserr) THEN
+      cv1%data(cv1%bgn_me:cv1%end_me) = cv2%data(cv2%bgn_me:cv2%end_me)
+    ELSE
+      CALL allocate_spec(zspec1,cv1%nserr,cv1%ns3d,cv1%ns2d,ngrb3,ngrb2)
+      CALL allocate_spec(zspec2,cv2%nserr,cv2%ns3d,cv2%ns2d,ngrb3,ngrb2)
+      zspec2=cv2%data(cv2%bgn_me:cv2%end_me)
+      zspec1=zspec2  ! spectral_field type does change of resolution
+      cv1%data(cv1%bgn_me:cv1%end_me)=zspec1
+      CALL deallocate_spec(zspec1)
+      CALL deallocate_spec(zspec2)
+    ENDIF
+  ENDIF
+  IF (cv1%ltovscv) THEN
+    cv1%data(cv1%bgn_tv:cv1%end_tv) = cv2%data(cv2%bgn_tv:cv2%end_tv)
+  ENDIF
+  IF (cv1%lelam) THEN
+    cv1%data(cv1%bgn_la:cv1%end_la) = cv2%data(cv2%bgn_la:cv2%end_la)
+  ENDIF
+ENDIF
+
+RETURN
+END SUBROUTINE assign_cv_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE assign_scalar_cv(cv,scalar)
+TYPE(control_vector), INTENT(INOUT) :: cv
+REAL_B, INTENT(IN) :: scalar
+
+CALL check(cv)
+cv%data = scalar
+
+RETURN
+END SUBROUTINE assign_scalar_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE assign_ar_cv(cv,pvec)
+TYPE(control_vector), INTENT(INOUT) :: cv
+REAL_B, INTENT(IN) :: pvec(:)
+INTEGER_M :: ilen, ioff, jf, jj, jl, il
+TYPE(SPECTRAL_FIELD) :: zfld
+
+CALL check(cv)
+
+IF (SIZE(pvec) == cv%nsizel) then
+  cv%data = pvec
+ELSEIF (SIZE(pvec) == cv%nsizeg) then
+  CALL allocate_spec(zfld,cv%nsmax,cv%ns3d,cv%ns2d,ngrb3,ngrb2)
+  ilen=zfld%nspsizeg
+  zfld=pvec(1:ilen)
+  cv%data(cv%bgn_ic:cv%end_ic)=zfld
+  ioff=ilen
+  CALL deallocate_spec(zfld)
+  IF (cv%lmoderr) THEN
+    CALL allocate_spec(zfld,cv%nserr,cv%ns3d,cv%ns2d,ngrb3,ngrb2)
+    ilen=zfld%nspsizeg
+    zfld=pvec(ioff+1:ioff+ilen)
+    cv%data(cv%bgn_me:cv%end_me)=zfld
+    ioff=ioff+ilen
+    CALL deallocate_spec(zfld)
+  ENDIF
+  IF (cv%ltovscv) THEN
+    jl=cv%bgn_tv-1
+    DO jf=1,NVATOVV
+      DO jj=1,NOBTOV
+        jl=jl+1
+        cv%data(jl)=pvec(ioff+mytovoff+jj)
+      ENDDO
+      ioff=ioff+NOBTOVG
+    ENDDO
+  ENDIF
+  IF (cv%lelam) THEN
+    jj=cv%bgn_la-1
+    DO jf=1,2
+      DO jl=1,NFLEVL
+        il=MYLEVS(jl)
+        jj=jj+1
+        cv%data(jj)=pvec(ioff+il)
+      ENDDO
+      ioff=ioff+NFLEVG
+    ENDDO
+  ENDIF
+ELSE 
+  CALL ABOR1('Error: cannot assign array to control vector')
+ENDIF
+
+RETURN
+END SUBROUTINE assign_ar_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE assign_cv_ar(pvec,cv)
+REAL_B, INTENT(OUT) :: pvec(:)
+TYPE(control_vector), INTENT(IN) :: cv
+
+CALL check(cv)
+IF (SIZE(pvec) == cv%nsizel) then
+  pvec = cv%data
+ELSEIF (SIZE(pvec) == cv%nsizeg) then
+!  This case has to come after the preceeding one so that it isn't
+!  executed if running on one processor.
+  CALL ABOR1('Assign vector to global array is very expensive, '// &
+          &  'if you really want to do it, please use ALLGATHER_CTLVEC.')
+ELSE 
+  CALL ABOR1('Error: cannot assign control vector to array')
+ENDIF
+
+RETURN
+END SUBROUTINE assign_cv_ar
+
+! ------------------------------------------------------------------
+
+SUBROUTINE inverse_cv(cv)
+TYPE(control_vector), INTENT(INOUT) :: cv
+
+! divide_cv fails on zero, inverse sets output to zero.
+CALL check(cv)
+WHERE (cv%data /= _ZERO_)
+ cv%data = _ONE_/cv%data
+ENDWHERE
+
+RETURN
+END SUBROUTINE inverse_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE inverse_cv_cv(cvin,cvout)
+TYPE(control_vector), INTENT(IN)    :: cvin
+TYPE(control_vector), INTENT(INOUT) :: cvout
+
+! divide_cv fails on zero, inverse sets output to zero.
+CALL check(cvin,cvout)
+
+WHERE (cvin%data == _ZERO_)
+ cvout%data = _ZERO_
+ELSEWHERE
+ cvout%data = _ONE_/cvin%data
+ENDWHERE
+
+RETURN
+END SUBROUTINE inverse_cv_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE check_cv(cv)
+TYPE(control_vector), INTENT(IN) :: cv
+
+IF (.NOT.(cv%lalloc)) THEN
+  CALL ABOR1('Control vector not allocated')
+ENDIF
+!yt the following is temporary, lalloc can be removed after
+!yt this has been tested.
+IF (ASSOCIATED(cv%data) .AND. .NOT.(cv%lalloc)) THEN
+  CALL ABOR1('Control vector associated but not lalloc')
+ENDIF
+IF (.NOT.ASSOCIATED(cv%data) .AND. cv%lalloc) THEN
+  CALL ABOR1('Control vector lalloc but not associated')
+ENDIF
+
+RETURN
+END SUBROUTINE check_cv
+
+! ------------------------------------------------------------------
+
+SUBROUTINE check_cv_cv(cv1,cv2)
+TYPE(control_vector), INTENT(IN) :: cv1, cv2
+
+IF (.NOT.(cv1%lalloc .AND. cv2%lalloc)) THEN
+  CALL ABOR1('Control vectors not allocated')
+ENDIF
+IF (cv1.NEQV.cv2) THEN
+  CALL ABOR1('Control vectors are incompatible')
+ENDIF
+
+IF ((cv1%nsmax/=cv2%nsmax) .OR. (cv1%nserr/=cv2%nserr)) THEN
+  CALL ABOR1('Control vectors have different resolution')
+ENDIF
+
+RETURN
+END SUBROUTINE check_cv_cv
+
+! ------------------------------------------------------------------
+
+LOGICAL FUNCTION equiv_cv(cv1,cv2)
+TYPE(control_vector), INTENT(IN) :: cv1
+TYPE(control_vector), INTENT(IN) :: cv2
+LOGICAL :: ll
+
+ll = .true.
+ll = ll .AND. (cv1%lmoderr.EQV.cv2%lmoderr)
+ll = ll .AND. (cv1%ltovscv.EQV.cv2%ltovscv)
+ll = ll .AND. (cv1%lelam  .EQV.cv2%lelam  )
+
+ll = ll .AND. (cv1%ns2d == cv2%ns2d)
+ll = ll .AND. (cv1%ns3d == cv2%ns3d)
+
+equiv_cv=ll
+END FUNCTION equiv_cv
+  
+! ------------------------------------------------------------------
+  
+LOGICAL FUNCTION nequiv_cv(cv1,cv2)
+TYPE(control_vector), INTENT(IN) :: cv1
+TYPE(control_vector), INTENT(IN) :: cv2
+  
+nequiv_cv = .NOT. equiv_cv(cv1,cv2)
+  
+END FUNCTION nequiv_cv
+    
+! ------------------------------------------------------------------
+
+REAL_B FUNCTION dot_product_cv_cv(cv1,cv2)
+TYPE (control_vector), INTENT(IN) :: cv1,cv2
+REAL_B :: zz
+
+CALL dot_product_ctlvec(cv1,cv2,zz)
+
+dot_product_cv_cv=zz
+
+END FUNCTION dot_product_cv_cv
+
+! ------------------------------------------------------------------
+
+REAL_B FUNCTION dot_product_weight(cv1,cv2,cvw)
+TYPE (control_vector), INTENT(IN) :: cv1,cv2,cvw
+REAL_B :: zz
+TYPE (control_vector) :: zcv
+
+CALL check(cv1,cvw)
+CALL check(cv2,cvw)
+
+CALL ALLOCATE_CTLVEC(zcv,cvw)
+
+zcv%data = cv1%data * cv2%data
+CALL dot_product_ctlvec(zcv,cvw,zz)
+
+CALL DEALLOCATE_CTLVEC(zcv)
+
+dot_product_weight=zz
+
+END FUNCTION dot_product_weight
+
+! ------------------------------------------------------------------
+
+SUBROUTINE get_cv_init(cv,spec)
+TYPE(control_vector), INTENT(IN) :: cv
+TYPE(spectral_field), INTENT(INOUT) :: spec
+
+CALL allocate_spec(spec,cv%nsmax,cv%ns3d,cv%ns2d,ngrb3,ngrb2)
+spec=cv%data(cv%bgn_ic:cv%end_ic)
+
+RETURN
+END SUBROUTINE get_cv_init
+
+! ------------------------------------------------------------------
+
+SUBROUTINE set_cv_init(cv,spec)
+TYPE(spectral_field), INTENT(IN) :: spec
+TYPE(control_vector), INTENT(INOUT) :: cv
+
+cv%data(cv%bgn_ic:cv%end_ic)=spec
+
+RETURN
+END SUBROUTINE set_cv_init
+
+! ------------------------------------------------------------------
+
+REAL_B FUNCTION maxval_cv(cv)
+TYPE (control_vector), INTENT(IN) :: cv
+REAL_B :: zz
+
+CALL GSTATS(256,0)
+zz = MAXVAL(cv%data)
+CALL MPL_ALLREDUCE(zz,'MAX')
+maxval_cv=zz
+CALL GSTATS(256,1)
+
+END FUNCTION maxval_cv
+
+! ------------------------------------------------------------------
+
+REAL_B FUNCTION minval_cv(cv)
+TYPE (control_vector), INTENT(IN) :: cv
+REAL_B :: zz
+
+CALL GSTATS(256,0)
+zz = MINVAL(cv%data)
+CALL MPL_ALLREDUCE(zz,'MIN')
+minval_cv=zz
+CALL GSTATS(256,1)
+
+END FUNCTION minval_cv
+
+! ------------------------------------------------------------------
+
+REAL_B FUNCTION sum_cv(cv)
+TYPE (control_vector), INTENT(IN) :: cv
+REAL_B :: zz
+
+! At the moment, this function is only used to print diagnostics in
+! m1qn3 if impres>=5 which is not the case in the IFS by default.
+! It is NOT reproducible.
+
+CALL GSTATS(256,0)
+zz=SUM(cv%data(:))
+CALL MPL_ALLREDUCE(zz,'SUM',LDREPROD=.false.)
+sum_cv = zz
+CALL GSTATS(256,1)
+
+END FUNCTION sum_cv
+
+! ------------------------------------------------------------------
+
+END MODULE CONTROL_VECTORS

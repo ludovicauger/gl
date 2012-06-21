@@ -1,6 +1,6 @@
   MODULE DECO_BUFR_SSMI
 
-  USE RAD_BIAS_1C
+  USE MOD_RAD_BIAS_1C
 
   CONTAINS
 
@@ -55,11 +55,11 @@
 
     unbufr_bias%n_channels = rad_end - rad_start + 1
     unbufr_bias%brig_temp(1:unbufr_bias%n_channels) = vals(rad_start:rad_end)
-    unbufr_bias%deviation(1:unbufr_bias%n_channels) =  vals(dev_start:dev_end) &
-                                                     -vals(bias_start:bias_end)
-    unbufr_bias%an_deviation(1:unbufr_bias%n_channels) =  vals(an_dev_start:an_dev_end) &
-                                                     -vals(bias_start:bias_end)
-    unbufr_bias%bias_corr(1:unbufr_bias%n_channels) = vals(dev_start:dev_end) 
+    unbufr_bias%deviation(1:unbufr_bias%n_channels) = -1*(vals(dev_start:dev_end) &
+                                                     -vals(bias_start:bias_end))
+    unbufr_bias%an_deviation(1:unbufr_bias%n_channels) =-1*(  vals(an_dev_start:an_dev_end) &
+                                                     -vals(bias_start:bias_end))
+    unbufr_bias%bias_corr(1:unbufr_bias%n_channels) = vals(bias_start:bias_end) 
                                                       
 !    print * ,'bias_start:bias_end ',bias_start,bias_end
 !    print * , vals(bias_start:bias_end)

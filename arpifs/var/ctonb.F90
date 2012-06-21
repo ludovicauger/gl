@@ -1,4 +1,4 @@
-SUBROUTINE CTONB(KDPROB,PU,PV)
+SUBROUTINE CTONB(KDUM,PU,PV)
 
 !***  *CTONB* - change to orthonormal basis
 
@@ -8,11 +8,11 @@ SUBROUTINE CTONB(KDPROB,PU,PV)
 !            (with respect to the inner product).
 
 !**   Interface.
-!     *CALL* *CTONB(KDPROB,PU,PV)* (from M1QN3A)
+!     *CALL* *CTONB(KDUM,PU,PV)* (from M1QN3A)
 
 !        Explicit arguments :
 !        --------------------
-!        KDPROB : dimension of the problem
+!        KDUM   : dimension of the problem (not used)
 !        PU     : in initial basis
 !        PV     : in final basis
 
@@ -43,34 +43,32 @@ SUBROUTINE CTONB(KDPROB,PU,PV)
 !        Original : 91-09-19
 !        E.Andersson : 96-08-01 - Use pre-calculated SQRT of SCALP
 !        M.Hamrud    : 98-01-10 - Minimisation parallelized
+!        M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
+!        Y.Tremolet  : 02-08-05 - Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCVA   , ONLY : SCALPSQRT_DV
-USE YOMVAR   , ONLY : LMPCGL
-USE YOM_DISTRIBUTED_VECTORS
-
+USE YOMVAR   , ONLY : LMPCGL, LAVCGL, LCONGRAD
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDPROB
+INTEGER_M :: KDUM
 
-
-
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN)  :: PU
-TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PV
+TYPE(control_vector), INTENT(IN)    :: PU
+TYPE(control_vector), INTENT(INOUT) :: PV
 
 !     --------------------------------------------------
 
 !*    1.  CHANGE BASIS
 !         ------------
 
-PV = SCALPSQRT_DV * PU
+PV%data = SCALPSQRT_DV%data * PU%data
 
-IF (LMPCGL) CALL PRECOND (KDPROB,PV,2)
+IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(PV,2)
 
 !     --------------------------------------------------
 

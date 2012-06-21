@@ -82,7 +82,7 @@ INTEGER_M :: IACD1, IACD2, IAN, ICMOCH, ICMONM, ICU, IOBS,&
              &IDIM, IEND, INEND, INSQ, INSTA, IOBCTP, IOBDAT, &
              &IOBETM, IOBITP, IOBTYP, IPR1, IPR2, &
              &IREFPO, IRF, IRFCTP, IRFDAT, IRFETM, IRFITP, &
-             &IRFOCH, IRFONM, IRFOTP, ISTA, J, &
+             &IRFOCH, IRFONM, IRFOTP, ISTA, J, JPR, &
              &JOBS, JREF, JSEQ, ILEN, ICOUNT, IGLSEA, INGLSEA, INADA
 
 INTEGER_M :: iret, isize, mkey(2)
@@ -128,9 +128,9 @@ CALL REFTIM(NANDAT,NANTIM,IAN)
 !*             1.2.5   INFORM
 
 IF(LLSHIP) THEN
-  IF(LSCDPR) WRITE(NULOUT,'(''     THINNING OF SHIP OBSERVATIONS '')')
+  IF(LSCDPR) WRITE(NULOUT,'('' REDGL; THINNING OF SHIP OBSERVATIONS '')')
 ELSE
-  IF(LSCDPR) WRITE(NULOUT,'(''     THINNING OF DRIBU OBSERVATIONS '')')
+  IF(LSCDPR) WRITE(NULOUT,'('' REDGL; THINNING OF DRIBU OBSERVATIONS '')')
 ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -276,6 +276,7 @@ ENDIF
 mkey(1) = 2
 mkey(2) = 3
 isize = INGLSEA
+
 CALL KEYSORT(iret, ZGLSEA, isize,multikey=mkey, transposed=.TRUE.)
 
 !*

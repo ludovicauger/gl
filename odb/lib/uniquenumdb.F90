@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOEXTCHK
+#endif
 SUBROUTINE uniquenumdb(p, kldim, kvals, klen, keff)
 
 #include "tsmbkind.h"

@@ -22,6 +22,7 @@ USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NPROMA, NGPBLKS, NDGLG, NFLEVG
 USE YOMGEM, ONLY : NGPTOTG
 USE YOMMSC, ONLY : NINTLEN
+USE YOMGRB, ONLY : NSEC2GG
 USE MPL_MODULE
 USE GRIB_HEADER_DEF
 
@@ -35,12 +36,18 @@ INTEGER_M,INTENT(IN) :: ktype(k3d+k2d)
 LOGICAL,INTENT(IN) :: ldcubic
 
 INTEGER_M :: ii,jb,jj,jf,jl,ioproc,iunit,ierr,iword,ifld
-INTEGER_M :: jsec4(42),ilats,ilons(NDGLG),igpout
-REAL_B :: zbuf(nproma*ngpblks),zlats(NDGLG)
+INTEGER_M :: ilats,ilons(NDGLG),igpout
+REAL_B :: zbuf(nproma*ngpblks),zlats(NDGLG),zzz(1)
 LOGICAL :: linterp
-REAL_B,ALLOCATABLE,TARGET :: zgrid(:),zlowres(:)
+REAL_B,TARGET :: zgrid(NGPTOTG)
+REAL_B,ALLOCATABLE,TARGET :: zlowres(:)
 INTEGER_M, ALLOCATABLE :: igrib(:)
+INTEGER_M, ALLOCATABLE :: isec2gg(:)
 REAL_B, POINTER :: zout(:)
+
+INTERFACE
+#include "pregrbenc.h"
+END INTERFACE
 
 ! ----------------------------------------------------------------------
 
@@ -48,17 +55,17 @@ ioproc=1
 IF (MYPROC==ioproc) THEN
   CALL grid_from_grib(grib_head,ilats,ilons,zlats,igpout,ndglg)
 !-----------------------------------------------------------!
+! To be cleaner, the definition of the grid should be       !
+! passed as an argument, not a grid header.              YT !
+!-----------------------------------------------------------!
 ! There should be a test in case the two grids are the same !
 ! set linterp to false in that case.                        !
-! This test is a little crude...                            !
+! This test is a little crude...                         YT !
 !-----------------------------------------------------------!
   linterp=(NGPTOTG/=igpout)
-  ALLOCATE(zgrid(NGPTOTG))
   IF (linterp) THEN
     IF (ldcubic) THEN
       write(nulout,*)'WRITE_GRID_GRIB doing cubic interpolation'
-    ELSE
-      write(nulout,*)'WRITE_GRID_GRIB doing linear interpolation'
     ENDIF
     ALLOCATE(zlowres(igpout))
     zout => zlowres
@@ -66,14 +73,12 @@ IF (MYPROC==ioproc) THEN
     zout => zgrid
   ENDIF
   ALLOCATE(igrib(igpout))
-  jsec4(1)=igpout
-  jsec4(2)=16
-  jsec4(3:42)=0
   CALL PBOPEN(iunit,cfile,'w',ierr)
   IF (ierr /= 0) THEN
     write(nulerr,*)'WRITE_GRID_GRIB: PBOPEN error code ',ierr
     CALL ABOR1('WRITE_GRID_GRIB: error opening grib file')
   ENDIF
+  ALLOCATE(isec2gg(SIZE(NSEC2GG)))
 ENDIF
 
 ifld=0
@@ -88,10 +93,9 @@ DO jl=1,NFLEVG
     ENDDO
   ENDDO
 
-  CALL OSNDGPF(zbuf,ioproc)
+  CALL GATHERGPF(zbuf,zgrid,1,ioproc)
 
   IF (MYPROC==ioproc) THEN
-    CALL ORCVGPF(zgrid,zbuf)
 
     IF (linterp) THEN
       IF (ldcubic) THEN
@@ -101,12 +105,14 @@ DO jl=1,NFLEVG
       ENDIF
     ENDIF
 
-    grib_head%nsec1(6)=ktype(jf)
-    grib_head%nsec1(8)=jl
-    grib_head%nsec1(9)=jl
+    CALL PREGRBENC(ktype(jf),jl,'GG','ML', &
+       & grib_head%nsec0,grib_head%nsec1,isec2gg, &
+       & grib_head%nsec3,grib_head%nsec4gg, &
+       & zzz,KPTS=igpout)
+
     CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2gg, &
               & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
-              & jsec4,zout,igpout,igrib,igpout,iword,'C',ierr)
+              & grib_head%nsec4gg,zout,igpout,igrib,igpout,iword,'C',ierr)
     IF (ierr /= 0) THEN
       write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
       CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
@@ -133,21 +139,22 @@ DO jf=1,k2d
     ENDDO
   ENDDO
 
-  CALL OSNDGPF(zbuf,ioproc)
+  CALL GATHERGPF(zbuf,zgrid,1,ioproc)
 
   IF (MYPROC==ioproc) THEN
-    CALL ORCVGPF(zgrid,zbuf)
 
     IF (linterp) THEN
       CALL grid_bilinear(ilats,ilons,zlats,zgrid,igpout,zlowres)
     ENDIF
 
-    grib_head%nsec1(6)=ktype(k3d+jf)
-    grib_head%nsec1(8)=NFLEVG
-    grib_head%nsec1(9)=NFLEVG
+    CALL PREGRBENC(ktype(k3d+jf),1,'GG','SFC', &
+       & grib_head%nsec0,grib_head%nsec1,isec2gg, &
+       & grib_head%nsec3,grib_head%nsec4gg, &
+       & zzz,KPTS=igpout)
+
     CALL GRIBEX(grib_head%nsec0,grib_head%nsec1,grib_head%nsec2gg, &
               & grib_head%rsec2,grib_head%nsec3,grib_head%rsec3, &
-              & jsec4,zout,igpout,igrib,igpout,iword,'C',ierr)
+              & grib_head%nsec4gg,zout,igpout,igrib,igpout,iword,'C',ierr)
     IF (ierr /= 0) THEN
       write(nulerr,*)'WRITE_GRID_GRIB: GRIBEX error code ',ierr
       CALL ABOR1('WRITE_GRID_GRIB: error in GRIBEX')
@@ -171,8 +178,8 @@ IF (MYPROC==ioproc) THEN
   ENDIF
   DEALLOCATE(igrib)
   NULLIFY(zout)
-  DEALLOCATE(zgrid)
   IF (ALLOCATED(zlowres)) DEALLOCATE(zlowres)
+  DEALLOCATE(isec2gg)
 ENDIF
 
 RETURN

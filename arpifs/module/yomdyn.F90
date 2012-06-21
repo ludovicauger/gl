@@ -302,16 +302,6 @@ SAVE
 ! VCAK    : coefficient alpha_K used in tha analytic formula of "Ts".
 ! LADVFW  : as LADVF but for term "-2 Omega vec W k".
 
-!=========== VARIABLES IN NON-HYDROSTATIC MODEL ===============================
-
-! NPDVAR : switch for type of variable used for pressure departure
-!         0: P_hat = (p-pi)/pisi
-!         1: P = (p-pi)/pi
-!         2: q_hat = ln(p/pi)
-
-! ND4SYS : switch for the system of prognostic equations used
-!          in case that NVDVAR=4 (it has value between 1 and 4)
-
 !     -------------------------------------------------------------------------
 
 REAL_B :: TSTEP
@@ -488,9 +478,6 @@ REAL_B :: VCPR
 REAL_B :: VCTR
 REAL_B :: VCAK
 LOGICAL :: LADVFW
-
-INTEGER_M :: NPDVAR
-INTEGER_M :: ND4SYS
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

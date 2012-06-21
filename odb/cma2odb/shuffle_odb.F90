@@ -1,14 +1,15 @@
-SUBROUTINE SHUFFLE_ODB(log_io, shuffle_all, force_writable, force_swapout, &
-                       kandat, kantim, &
+SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
+                       force_writable, force_swapout, &
+                       kandat, kantim, knmxupd, &
                        ktbmar, ktfmar, &
                        num_time_slots, &
-                       kprocA, kprocB)
+                       kprocA, kprocB, &
+                       KWTMETHOD, LdWTINDEP, LdWTREMAP)
 
 !== The main driver to shuffle observational data using ODB software
 !
 
 #include "tsmbkind.h"
-#include "yomdb_defs.h"
 
 USE yomwt, only : NWTMETHOD, LWTINDEP, LWTREMAP
 USE yomdb
@@ -19,6 +20,8 @@ USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
 USE YOMSTDIN , ONLY : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
 USE yomvar, only : NUPTRA
 USE MPL_MODULE, ONLY : MPL_MYRANK
+USE yomct0b, only : LECMWF
+USE odb_module
 
 implicit none
 
@@ -36,17 +39,21 @@ INTEGER_M :: info(6), iversion
 INTEGER_M, external :: isopendb
 INTEGER_M, intent(in) :: log_io, kprocA, kprocB
 INTEGER_M, intent(inout) :: kandat, kantim
-INTEGER_M, intent(in) :: ktbmar, ktfmar, num_time_slots
-logical  , intent(in) :: shuffle_all, force_writable, force_swapout
-character(len=20) :: dbase_in, dbase_out
-INTEGER_M :: iall, iret, npools, j, iuptra
-INTEGER_M :: i_hour, i_min, i_sec
+INTEGER_M, intent(in) :: ktbmar, ktfmar, num_time_slots, knmxupd
+INTEGER_M, intent(in) :: KWTMETHOD
+logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP
+character(len=*), intent(in) :: dbase_in, dbase_out
+INTEGER_M :: iall, iret, npools, j, iuptra, imxupd
+INTEGER_M :: i_hour, i_min, i_sec, npoolmask_len
 INTEGER_M :: i_start_time, i_start_date, i_time_delta
 INTEGER_M :: i_yyyy,     i_mm,     i_day,     i_day_incr
 INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
-logical opened_here, is_writable
-REAL_B :: ZINFO
+INTEGER_M :: ihandle, imxupd_db, inumtsl
+logical opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
+logical LLshuffle_all
+REAL_B :: ZINFO(0)
 character(len=30) :: cltransmode
+INTEGER_M,external :: getactivedb
 character(len=100) :: env
 
 #include "openmp_obs.h"
@@ -54,38 +61,49 @@ character(len=100) :: env
 !== The following database combinations are valid
 !   Valid for : ECMASCR --> ECMA  (everything will be shuffled)
 !               ECMA    --> CCMA  (only the active ones are shuffled)
+!               ECMA    --> ECMA  (no shuffle performed; ECMA only updated)
 !
 
-if (shuffle_all) then
-  dbase_in  = 'ECMASCR'
-  dbase_out = 'ECMA'
-  cltransmode = 'ECMASCR --> ECMA'
-  if (.not.L_reduc) then
-    iall = 1
-  else
+cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
+LLshuffle = (dbase_in /= dbase_out)
+if (LECMWF) then
+  iall = 0
+  if (dbase_out == 'ECMA') iall = 1
+  LLshuffle_all = (dbase_in == 'ECMA' .and. dbase_out == 'ECMASCR')
+
+  if (LLshuffle_all) then
     iall = 2
+  else
+    iversion = 0
+    iall = 0  
   endif
 else
-  dbase_in  = 'ECMA'
-  dbase_out = 'CCMA'
-  cltransmode = 'ECMA --> CCMA'
-  if (.not.L_canari) then
-      iversion = 0
-      iall = 0
+  iversion=0
+  if (dbase_out == 'ECMA') then
+    if (.not.L_reduc) then
+      iall = 1
+    else
+      iall = 2
+    endif
   else
+    if (.not.L_canari) then
+      iall = 0  
+    else
       iversion = 1
       iall = 1
       if (L_canalt) iall = 2
-      if (L_reduc) iall = -iall
+      if (L_reduc) iall=-iall
+    endif
   endif
 endif
 
 MYPROC = mpl_myrank()
-write(0,*) MYPROC,': Entering SHUFFLE_ODB for '//trim(cltransmode)
+if (MYPROC == 1) write(0,*) 'Entering SHUFFLE_ODB for '//trim(cltransmode)
+call helber('Entering SHUFFLE_ODB for '//trim(cltransmode))
 
 !== Initialize obsproc (routine is in ODB-lib)
 
-CALL obsproc_init(log_io, .FALSE.)
+CALL obsproc_init(log_io, .TRUE.)
 
 !== Set virtual no. of procs
 
@@ -96,37 +114,13 @@ if (kprocB /= 0) then
   COLLECT_NODE = -1
 else
   vnprocB = 1
-  vnproc  =1
+  vnproc  = 1
   COLLECT_NODE = 1
 endif
 
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0
 WRITE_MAP = .false.
-
-!== Open input database (if not already open)
-
-iuptra = NUPTRA
-NUPTRA = -9999 ! Turn translator mode on
-
-j = isopendb(dbase_in)
-is_writable = force_writable
-L_swapout = force_swapout
-
-if (j == 0) then
-  info(1) = 0  ! The actual no. of pools upon return
-  if (is_writable) then
-    CALL OPENDB(dbase_in, 'OLD', info, 1)
-  else
-    CALL OPENDB(dbase_in, 'READONLY', info, 1)
-  endif
-  npools = info(1)
-  opened_here = .TRUE.
-else
-  CALL ctxinitdb(dbase_in, ' ', 0)
-  npools = NPOOLSDB(j)
-  opened_here = .FALSE.
-endif
 
 !==   Calculate start time & date to be supplied for OBSORT
 
@@ -141,9 +135,9 @@ endif
 call getenv("ODB_ANALYSIS_DATE",env)
 if (env == ' ') then
   write(env,'(''ODB_ANALYSIS_DATE='',i8)') kandat
-  call putenv(env)
+  call codb_putenv(env)
   write(env,'(''ODB_ANALYSIS_TIME='',i6.6)') kantim
-  call putenv(env)
+  call codb_putenv(env)
 endif
 
 i_hour = KANTIM/10000 - abs(KTBMAR)/60
@@ -180,9 +174,9 @@ MIN_YEAR = i_yyyy  ! Needed in REF_TIME-subroutine
 
 CALL setparam_obsort(log_io,'TIME_INIT_YYYYMMDD',i_start_date,iret)
 CALL setparam_obsort(log_io,'TIME_INIT_HHMMSS',i_start_time,iret)
-CALL setparam_obsort(log_io,'NUM_TIME_SLOTS',num_time_slots,iret)
-if (num_time_slots > 1) then
-  i_time_delta = (KTFMAR - KTBMAR)/(num_time_slots-1)
+CALL setparam_obsort(log_io,'NUM_TIME_SLOTS',abs(num_time_slots),iret)
+if (abs(num_time_slots) > 1) then
+  i_time_delta = (KTFMAR - KTBMAR)/(abs(num_time_slots)-1)
 else
   i_time_delta = (KTFMAR - KTBMAR)
 endif
@@ -196,12 +190,64 @@ call gen_timeslot_data(log_io)
 !== Weighting parameters (now hardcoded to avoid unexpected results)
 
 DUPLICATE_CHECK = .true. 
-NWTMETHOD = 107      ! Special handling for obstypes #7
-LWTINDEP  = .true.   ! Every obstype treated separately (needed for #107) ?
-LWTREMAP  = .true.   ! Remap (Randomize) obs. after logical partitioning ?
+
+!!NWTMETHOD = 107      ! Special handling for obstypes #7
+!!LWTINDEP  = .true.   ! Every obstype treated separately (needed for #107) ?
+!!LWTREMAP  = .true.   ! Remap (Randomize) obs. after logical partitioning ?
+
+NWTMETHOD = KWTMETHOD
+LWTINDEP = LdWTINDEP
+LWTREMAP = LdWTREMAP
+
 CLUSTER_CHECK = .false. ! Spatial cluster checking across proc. boundaries
 !CLUSTER_CHECK = .true. ! Spatial cluster checking across proc. boundaries
 CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
+
+!== Open input database (if not already open)
+
+iuptra = NUPTRA
+NUPTRA = -9999 ! Turn translator mode on
+
+j = isopendb(dbase_in)
+is_writable = force_writable
+L_swapout = force_swapout
+
+imxupd = knmxupd
+
+if (j == 0) then
+  info(1) = 0  ! The actual no. of pools upon return
+  if (is_writable) then
+    CALL OPENDB(dbase_in, 'OLD', info, 2)
+  else
+    CALL OPENDB(dbase_in, 'READONLY', info, 2)
+  endif
+  if (knmxupd == -1) imxupd = info(2)
+  npools = info(1)
+  opened_here = .TRUE.
+else
+  ihandle = getactivedb()
+  imxupd_db = ODB_getval(ihandle, '$nmxupd')
+  if (imxupd == -1) imxupd = imxupd_db        ! Got it right now ... uh ?
+  CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db) ! Need *TRUE* $NMXUPD here ?!
+  npools = NPOOLSDB(j)
+  opened_here = .FALSE.
+endif
+
+!== If input database was 'ECMASCR' or 'ECMA', and output was *NOT* CCMA,
+!   check whether BUFR-data was present.
+!   If present, then we must initialize & fill some tables
+!   (this is for bufr2odb-mode)
+
+LLtransform = .FALSE.
+if ((dbase_in == 'ECMASCR' .or. dbase_in == 'ECMA') .AND. &
+    (dbase_out /= 'CCMA')) then
+  CALL update_obsdb(log_io, dbase_in, dbase_out, LLtransform, &
+                    kandat, kantim, imxupd, npools, abs(num_time_slots))
+endif
+
+!== Perform OBS_SORT if applicable
+
+if (.not.LLshuffle) goto 100
 
 !== Establish destination processors
 
@@ -211,38 +257,63 @@ info(2) = -1
 info(6) = iall
 
 iret = 0
- CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
-          -1, MDIDB, -1, MDIDB, MDIDB)
+CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
+           -1, MDIDB, -1, MDIDB, MDIDB, MDIDB)
 
- if (iret > 0) then
-   CALL SORT_PREPARE_ODB(log_io)
-   CALL OBS_SORT_ODB(log_io)  
-   CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
- endif
+if (iret > 0) then
+  CALL SORT_PREPARE_ODB(log_io, LLtransform)
+  if (num_time_slots < 0) then
+    inumtsl = 1
+  else
+    inumtsl = num_time_slots
+  endif
+  CALL OBS_SORT_ODB(log_io, inumtsl)
+  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
+endif
 
 !== Open output database
 
-info(1) = vnproc ! *** ?? What if vnproc < ODBMP_nproc ? Answer: ODB currently aborts ;-(
+! *** A puzzle: What if vnproc < ODBMP_nproc ? 
+!     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
+
+info(1) = vnproc 
 CALL OPENDB(dbase_out, 'NEW', info, 1)
 
 !== Do the actual shuffle
+!   Here we need the *TRUE* '$NMXUPD' as defined in data layout
+!   (... before we go genuinely dynamic ...)
 
-CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim)
+ihandle = getactivedb()
+imxupd_db = ODB_getval(ihandle, '$nmxupd')
+CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db)
 
 !== Handle the remaining tables
 
-CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, kandat, kantim)
+LLddr_init = .FALSE.  ! xxx 
+LLmake_tslotindex = .FALSE. ! ... since @index already done in SHUFFLEDB
+CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, &
+                    kandat, kantim, -1, imxupd, &
+                    LLtransform, LLddr_init, LLmake_tslotindex)
 
-!== Save outgoing DB
+!== Gather information for poolmask-table & save outgoing DB
 
 CALL setactivedb(dbase_out)
+CALL gather4poolmask(L_swapout)
 CALL CLOSEDB(.TRUE.)
 
 !== Switch back to source (in) database and update "target@index" (if allowed)
 
+100 continue
+
+if (.not.LLshuffle) then
+  !== Gather information for poolmask-table
+  CALL setactivedb(dbase_out)
+  CALL gather4poolmask(L_swapout)
+endif
+
 CALL setactivedb(dbase_in)
 
-if (is_writable) then
+if (LLshuffle .and. is_writable) then
   CALL swapoutdb('@index', -1, .TRUE.) ! Save physically the modified "target@index"
 endif
 
@@ -252,9 +323,10 @@ if (opened_here) then
   CALL CLOSEDB(is_writable) ! Do not attempt to save anything (else than "target@index" above)
 endif
 
-!== Restore non-translator (or whatever was previous) mode
+!== Restore non-translator (or whatever was the previous) mode
 NUPTRA = iuptra
 
-write(0,*) MYPROC,': Leaving SHUFFLE_ODB for '//trim(cltransmode)
+if (MYPROC == 1) write(0,*) 'Leaving SHUFFLE_ODB for '//trim(cltransmode)
+call helber('Leaving SHUFFLE_ODB for '//trim(cltransmode))
 
 END SUBROUTINE SHUFFLE_ODB

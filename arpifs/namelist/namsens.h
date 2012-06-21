@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMSENS/LMINI,LGRVOL,NJROPT
+NAMELIST/NAMSENS/LMINI,LGRVOL,NJROPT,LBSENS
 !     ------------------------------------------------------------------
 
 

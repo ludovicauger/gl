@@ -43,6 +43,7 @@ SUBROUTINE SUVAZX
 !        A. Horanyi : 99-07-02 - Setting the mean wind to zero for ALADIN
 !        F. Bouttier: 00-05-15 - Rewrite, cloud fields and use model fields
 !        M. Fisher  : 01-02-07 - Combine GETMINC and GETMINI
+!        Y.Tremolet   02-08-06 - Use control_vectors.
 !        P.Smolikova: 02-09-30 - Interface to SUSPEC for d4 in NH
 !     ------------------------------------------------------------------
 
@@ -60,14 +61,13 @@ USE YOMCVA   , ONLY : VAZX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
 USE YOMVRTL  , ONLY : L801TL
-USE YOMCAIN  , ONLY : CAININ   ,CAIN
 USE YOMJG    , ONLY : LJGNRSGP
 USE YOMIOMI  , ONLY : LREADVAZX, LREADSP
 USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMTVRAD , ONLY : TOVSCVX
 USE YEMSP    , ONLY : SPA1
 USE YOMAUX   , ONLY : SPVDAUX
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
@@ -94,7 +94,7 @@ IF (LELAM) SPA1(:,:)=_ZERO_
 IF (LTOVSCV) TOVSCVX(:,:)=_ZERO_
 
 ! The control variable is preset to zero.
-VAZX%LOCAL(:)=_ZERO_
+VAZX=_ZERO_
 
 ! Decide on orography setup.
 LLINOR=.FALSE.

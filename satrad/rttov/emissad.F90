@@ -3,7 +3,8 @@
 SUBROUTINE EMISSAD &
      !
   (knchpf, kchan, kprof, tausfc, tausfc_d, pems, pref, ksat,nstype_d,&
-  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d)
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d,&
+  PLANDFASTEM)
 #include "tsmbkind.h" 
   ! 
   ! Description:
@@ -32,6 +33,7 @@ SUBROUTINE EMISSAD &
   !
   ! Declarations:
   ! Modules used:
+use yomlun2 , only : nulout
   USE CPARAM , ONLY : &
   ! Imported Parameter:
   jppf     ,&   ! Max no. profiles
@@ -43,13 +45,7 @@ SUBROUTINE EMISSAD &
   USE EMISMW , ONLY : &       
   ! Imported Array Variables with intent (in):
   emc,  &		! Emissivity model data
-  mpol, &               ! Polarisation of each channel       
-  ! Imported Scalars Variables with intent (out):
-  pcc ,&		! Cosine of zenith angle
-  pc2 ,&		! Square cosine of zenith angle
-  ps2 ,&		! Square sine of zenith angle     
-  ! Imported Array Variables with intent (out):
-  freqghz               ! Observation frequency in ghz
+  mpol                  ! Polarisation of each channel       
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (in):
@@ -62,10 +58,6 @@ SUBROUTINE EMISSAD &
   USE GRODY , ONLY : &
   ! Imported Array Variables with intent (in):
   plandfastem_d => plandfastem           ! Fastem microwave surface emissivity coefficients
-
-  USE GRODYTL , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem            ! Fastem microwave surface emissivity coefficients
 
   IMPLICIT NONE
 
@@ -98,7 +90,7 @@ SUBROUTINE EMISSAD &
  REAL_B :: ts_d(jppf)          ! Surface skin temperature in K.
  REAL_B :: emis1_d(jpchpf)      ! Surface emissivity
 
-
+  REAL_B, INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
 
   ! Local parameters:
   REAL_B, DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
@@ -258,6 +250,11 @@ SUBROUTINE EMISSAD &
   REAL_B      :: frat             ! ratio of frequency to relaxation frequency
   REAL_B      :: frat2            ! frat squared
 
+  REAL_B :: freqghz     ! Observation frequency in ghz
+  REAL_B :: pcc         ! Cosine of zenith angle
+  REAL_B :: pc2         ! Square cosine of zenith angle
+  REAL_B :: ps2         ! Square sine of zenith angle
+
   ! FASTEM complex variables
   ! forward model
   COMPLEX :: xperm_d		! permittivity
@@ -311,7 +308,7 @@ SUBROUTINE EMISSAD &
      iprof  = kprof(j)
      istype = nstype_d(iprof)
      ! Set mwave emissivity increment over land /ice to input or fastem
-     IF(mpol(ichan,ksat) > 0 .AND. (emis1_d(j) == 0. .OR. emis1_d(j) == -1.0)) THEN
+     IF(mpol(ichan,ksat) > 0 .AND. (emis1_d(j) == 0. .OR. emis1_d(j) > 1.5)) THEN
         ipol  = mpol(ichan,ksat)+1
         pcc   = czen(iprof)
         pc2   = czen2(iprof)
@@ -453,7 +450,7 @@ SUBROUTINE EMISSAD &
            ! do not need the following 2 lines
            evert_d      = evertr_d - ffoam_d*evertr_d + ffoam_d
            ehorz_d      = ehorzr_d - ffoam_d*ehorzr_d + ffoam_d  
-           IF (emis1_d(j) == -1.0 .AND. tausfc_d(j) < 0.9999 .AND. tausfc_d(j) > 0.00001) THEN
+           IF (emis1_d(j) > 1.5 .AND. tausfc_d(j) < 0.9999 .AND. tausfc_d(j) > 0.00001) THEN
               ! convert windspeed to slope variance using the Cox and Munk model
               variance_d=0.00512*u10mps_d+0.0030      
               varm_d=variance_d*emc(138)
@@ -498,7 +495,7 @@ SUBROUTINE EMISSAD &
            ! * Now run adjoint code of fastem
            !
            ! foam emissivity correction
-           IF(emis1_d(j) == -1.0 .AND. tausfc_d(j) < 0.9999 .AND. tausfc_d(j) > 0.00001)THEN
+           IF(emis1_d(j) > 1.5 .AND. tausfc_d(j) < 0.9999 .AND. tausfc_d(j) > 0.00001)THEN
               ehorz=ehorz-zreflmodh_d*rhorz
               evert=evert-zreflmodv_d*rvert
               zreflmodh=rhorz*(1.0-ehorz_d)
@@ -521,14 +518,14 @@ SUBROUTINE EMISSAD &
               zx(8)=0.0
               DO jcof=1,7 
                  jcofm1=jcof-1
-                 zx(9)=zx(9)+zroughh*emc(119+jcofm1*3)*zx_d(jcof)
-                 zx(8)=zx(8)+zroughh*emc(118+jcofm1*3)*zx_d(jcof)
-                 zx(jcof)=zroughh*(emc(117+jcofm1*3)             &
+                 zx(9)=zx(9)+zroughv*emc(119+jcofm1*3)*zx_d(jcof)
+                 zx(8)=zx(8)+zroughv*emc(118+jcofm1*3)*zx_d(jcof)
+                 zx(jcof)=zroughv*(emc(117+jcofm1*3)             &
                                    + zx_d(8)*emc(118+jcofm1*3)   & 
                                    + zx_d(9)*emc(119+jcofm1*3))
-                 zx(9)=zx(9)+zroughv*emc(98+jcofm1*3)*zx_d(jcof)
-                 zx(8)=zx(8)+zroughv*emc(97+jcofm1*3)*zx_d(jcof)
-                 zx(jcof)=zx(jcof)+zroughv*(emc(96+jcofm1*3)             &
+                 zx(9)=zx(9)+zroughh*emc(98+jcofm1*3)*zx_d(jcof)
+                 zx(8)=zx(8)+zroughh*emc(97+jcofm1*3)*zx_d(jcof)
+                 zx(jcof)=zx(jcof)+zroughh*(emc(96+jcofm1*3)             &
                                    + zx_d(8)*emc(97+jcofm1*3)   & 
                                    + zx_d(9)*emc(98+jcofm1*3))
               ENDDO

@@ -1,4 +1,4 @@
-SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KLEN,KPROMA,KPCT)
+SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KPROMA,KPCT)
 
 
 #include "tsmbkind.h"
@@ -25,8 +25,7 @@ SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KLEN,KPROMA,KPCT)
 !          KPCT   : number of packets in buffer/workfile
 !        OUTPUT : 
 !          KSTABF : start adresses of packets in buffer
-!          KLENBF : buffer lenght for buffer
-!          KLEN   : allocated length
+!          KLENBF : buffer lenght
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -52,16 +51,16 @@ SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KLEN,KPROMA,KPCT)
 !     MODIFICATIONS.
 !     --------------
 !        Original 98-10-08 from SUFPSC2/SUFPIOS
+!    R. El Khatib : 01-12-19 remove KLEN
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
-
-INTEGER_M,   INTENT(IN) :: KFIELDS, KPROMA, KPCT
-
-INTEGER_M, INTENT(OUT) :: KSTABF(KPCT), KLENBF, KLEN
+INTEGER_M, INTENT(IN)  :: KFIELDS, KPROMA, KPCT
+INTEGER_M, INTENT(OUT) :: KSTABF(KPCT), KLENBF
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILEN, JPCT
@@ -69,26 +68,18 @@ INTEGER_M :: ILEN, JPCT
 
 !     ------------------------------------------------------------------
 
-
-
-
-!*       2. BUFFER LENGTH & I/O PARAMETRES
-!           ------------------------------
-
+!*       1. BUFFER LENGTH
+!           -------------
 
 ILEN=KPROMA*KFIELDS
 KLENBF=ILEN*KPCT
-KLEN=ILEN*KPCT
 
-
-
-!*       4. COMPUTE START ADRESS OF EACH PACKET IN BUFFER
-!           ---------------------------------------------
+!*       2. START ADRESS OF EACH PACKET IN BUFFER
+!           --------------------------------------
 
 DO JPCT=1,KPCT
   KSTABF(JPCT)=ILEN*(JPCT-1)
 ENDDO
-
 
 RETURN
 END SUBROUTINE SUFPSC2B

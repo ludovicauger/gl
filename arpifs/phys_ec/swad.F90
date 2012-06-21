@@ -5,8 +5,8 @@ SUBROUTINE SWAD &
   &, PRMU05, PCG5   , PCLDSW5, PDP5  , POMEGA5, POZ5, PPMB5 &
   &, PTAU5 , PTAVE5 , PAER5 &
 !- trajectory outputs
-  &, PHEAT5, PFDOWN5, PFUP5  &
-  &, PCEAT5, PCDOWN5, PCUP5  &
+  &, PFDOWN5, PFUP5  &
+  &, PCDOWN5, PCUP5  &
   &, PFDNN5, PFDNV5 , PFUPN5 , PFUPV5 &
   &, PCDNN5, PCDNV5 , PCUPN5 , PCUPV5  &
 !- perturbation inputs      
@@ -14,8 +14,8 @@ SUBROUTINE SWAD &
   &, PRMU0 , PCG    , PCLDSW , PDP   , POMEGA , POZ , PPMB &
   &, PTAU  , PTAVE  , PAER &
 !- perturbation outputs
-  &, PHEAT , PFDOWN , PFUP  &
-  &, PCEAT , PCDOWN , PCUP  &
+  &, PFDOWN , PFUP  &
+  &, PCDOWN , PCUP  &
   &, PFDNN , PFDNV  , PFUPN  , PFUPV &
   &, PCDNN , PCDNV  , PCUPN  , PCUPV &
   &)
@@ -71,7 +71,8 @@ SUBROUTINE SWAD &
 !                                           local arrays and AD corrections
 !                 2000-02-24 M. Janiskova - adopted for revised aerosols
 !                                           as in sw
-
+!                   2002-05-07 - M.Janiskova (adopted for 6 spectral 
+!                                             intervals)
 !     ------------------------------------------------------------------
 
 
@@ -107,7 +108,7 @@ REAL_B :: PSCT5
 
 !- Inputs Trajectory
 
-REAL_B :: PPSOL5(KLON), PAER5(KLON,KLEV,6),PRMU05(KLON)&
+REAL_B :: PPSOL5(KLON), PAER5(KLON,6,KLEV),PRMU05(KLON)&
   &,  PWV5(KLON,KLEV),PQS5(KLON,KLEV)
 
 REAL_B :: PALBD5(KLON,NSW)      , PALBP5(KLON,NSW)&
@@ -119,14 +120,14 @@ REAL_B :: PALBD5(KLON,NSW)      , PALBP5(KLON,NSW)&
 
 !- Outputs Trajectory
 
-REAL_B :: PHEAT5(KLON,KLEV), PFDOWN5(KLON,KLEV+1) , PFUP5(KLON,KLEV+1)&
+REAL_B :: PFDOWN5(KLON,KLEV+1) , PFUP5(KLON,KLEV+1)&
   &,  PFUPV5(KLON), PFUPN5(KLON), PFDNV5(KLON), PFDNN5(KLON)&
-  &,  PCEAT5(KLON,KLEV), PCDOWN5(KLON,KLEV+1) , PCUP5(KLON,KLEV+1)&
+  &,  PCDOWN5(KLON,KLEV+1) , PCUP5(KLON,KLEV+1)&
   &,  PCUPV5(KLON), PCUPN5(KLON), PCDNV5(KLON), PCDNN5(KLON)
 
 !- Inputs Perturbations
 
-REAL_B :: PPSOL(KLON), PAER(KLON,KLEV,6),PRMU0(KLON)&
+REAL_B :: PPSOL(KLON), PAER(KLON,6,KLEV),PRMU0(KLON)&
   &,  PWV(KLON,KLEV),PQS(KLON,KLEV)
 
 REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
@@ -138,9 +139,9 @@ REAL_B :: PALBD(KLON,NSW)      , PALBP(KLON,NSW)&
 
 !- Outputs Perturbations
 
-REAL_B :: PHEAT(KLON,KLEV), PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1),&
-     &PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
-  &,  PCEAT(KLON,KLEV), PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
+REAL_B :: PFDOWN(KLON,KLEV+1), PFUP(KLON,KLEV+1)&
+  &,  PFUPV(KLON), PFUPN(KLON), PFDNV(KLON), PFDNN(KLON)&
+  &,  PCDOWN(KLON,KLEV+1), PCUP(KLON,KLEV+1)&
   &,  PCUPV(KLON), PCUPN(KLON), PCDNV(KLON), PCDNN(KLON)
 
 !     ------------------------------------------------------------------
@@ -154,11 +155,11 @@ REAL_B :: ZAKI5(KLON,2,NSW)&
   &,  ZCLD5(KLON,KLEV)    , ZCLEAR5(KLON) &
   &,  ZDSIG5(KLON,KLEV)   , ZFACT5(KLON)&
   &,  ZFD5(KLON,KLEV+1)   , ZCD5(KLON,KLEV+1)&
-  &,  ZCDOWN5(KLON,KLEV+1), ZCDNIR5(KLON,KLEV+1)&
-  &,  ZFDOWN5(KLON,KLEV+1), ZFDNIR5(KLON,KLEV+1)&
+  &,  ZCDOWN5(KLON,KLEV+1), ZCDNIR5(KLON,KLEV+1), ZCDUVS5(KLON,KLEV+1)&
+  &,  ZFDOWN5(KLON,KLEV+1), ZFDNIR5(KLON,KLEV+1), ZFDUVS5(KLON,KLEV+1)&
   &,  ZFU5(KLON,KLEV+1)   , ZCU5(KLON,KLEV+1)&
-  &,  ZCUP5(KLON,KLEV+1)  , ZCUNIR5(KLON,KLEV+1)&
-  &,  ZFUP5(KLON,KLEV+1)  , ZFUNIR5(KLON,KLEV+1)&
+  &,  ZCUP5(KLON,KLEV+1)  , ZCUNIR5(KLON,KLEV+1), ZCUUVS5(KLON,KLEV+1)&
+  &,  ZFUP5(KLON,KLEV+1)  , ZFUNIR5(KLON,KLEV+1), ZFUUVS5(KLON,KLEV+1)&
   &,  ZRMU5(KLON)         , ZSEC5(KLON)         &
   &,  ZSUDU15(KLON)       , ZSUDU25(KLON) & 
   &,  ZUD5(KLON,5,KLEV+1)
@@ -170,20 +171,16 @@ REAL_B :: ZAKI(KLON,2,NSW)&
   &,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) &
   &,  ZDSIG(KLON,KLEV)   , ZFACT(KLON)&
   &,  ZFD(KLON,KLEV+1)   , ZCD(KLON,KLEV+1)&
-  &,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1)&
-  &,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1)&
+  &,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1), ZCDUVS(KLON,KLEV+1)&
+  &,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1), ZFDUVS(KLON,KLEV+1)&
   &,  ZFU(KLON,KLEV+1)   , ZCU(KLON,KLEV+1)&
-  &,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1)&
-  &,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1)&
+  &,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1), ZCUUVS(KLON,KLEV+1)&
+  &,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1), ZFUUVS(KLON,KLEV+1)&
   &,  ZRMU(KLON)         , ZSEC(KLON)         &
   &,  ZUD(KLON,5,KLEV+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INU, JK, JKL, JL, JNU
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDCNET, ZDFNET
-
+INTEGER_M :: INU, JK, JKL, JL, JNU, INUVS, INUIR
 
 !     ------------------------------------------------------------------
 
@@ -209,16 +206,44 @@ CALL SWU &
 
 ! 200 CONTINUE
 
-INU = 1
+IF (NSW.LE.4) THEN
+  INUVS=1
+  INUIR=2
+ELSE IF (NSW.EQ.6) THEN
+  INUVS=1
+  INUIR=4
+END IF
 
-CALL SW1S &
- &( KIDIA , KFDIA  , KLON  , KLEV  , KAER  , INU    &
+DO JK = 1 , KLEV+1
+  DO JL = KIDIA,KFDIA
+    ZFD5(JL,JK) = _ZERO_
+    ZFU5(JL,JK) = _ZERO_
+    ZCD5(JL,JK) = _ZERO_
+    ZCU5(JL,JK) = _ZERO_
+  ENDDO
+ENDDO
 
- &, PAER5 , PALBD5 , PALBP5, PCG5  , ZCLD5 , ZCLEAR5 &
- &, ZDSIG5, POMEGA5, POZ5  , ZRMU5 , ZSEC5 , PTAU5  , ZUD5  &
+DO JNU = INUVS , INUIR-1
 
- &, ZFD5  , ZFU5   , ZCD5  , ZCU5  , ZSUDU15 &
- &)
+  CALL SW1S &
+   &( KIDIA , KFDIA  , KLON  , KLEV  , KAER  , JNU    &
+
+   &, PAER5 , PALBD5 , PALBP5, PCG5  , ZCLD5 , ZCLEAR5 &
+   &, ZDSIG5, POMEGA5, POZ5  , ZRMU5 , ZSEC5 , PTAU5  , ZUD5  &
+
+   &, ZFDUVS5, ZFUUVS5, ZCDUVS5, ZCUUVS5, ZSUDU15 &
+   &)
+
+  DO JK = 1 , KLEV+1
+    DO JL = KIDIA,KFDIA
+      ZFD5(JL,JK)= ZFD5(JL,JK)+ZFDUVS5(JL,JK)
+      ZFU5(JL,JK)= ZFU5(JL,JK)+ZFUUVS5(JL,JK)
+      ZCD5(JL,JK)= ZCD5(JL,JK)+ZCDUVS5(JL,JK)
+      ZCU5(JL,JK)= ZCU5(JL,JK)+ZCUUVS5(JL,JK)
+    ENDDO
+  ENDDO
+ENDDO
+
 
 !     ------------------------------------------------------------------
 
@@ -237,7 +262,7 @@ DO JK = 1 , KLEV+1
   ENDDO
 ENDDO
 
-DO JNU = 2 , NSW
+DO JNU = INUIR , NSW
 
   CALL SWNI &
    &( KIDIA  , KFDIA , KLON   , KLEV   , KAER  , JNU &
@@ -287,18 +312,6 @@ DO JK = 1 , KLEV+1
   ENDDO
 ENDDO
 
-DO JKL = 1 , KLEV
-  JK = KLEV+1 - JKL
-  DO JL = KIDIA,KFDIA
-    ZDFNET5(JL,JK) = PFUP5(JL,JK+1) - PFDOWN5(JL,JK+1)&
-     &-PFUP5(JL,JK  ) + PFDOWN5(JL,JK  )
-    PHEAT5(JL,JK) = RCDAY * ZDFNET5(JL,JK) / PDP5(JL,JKL)
-
-    ZDCNET5(JL,JK) = PCUP5(JL,JK+1) - PCDOWN5(JL,JK+1)&
-     &-PCUP5(JL,JK  ) + PCDOWN5(JL,JK  )
-    PCEAT5(JL,JK) = RCDAY * ZDCNET5(JL,JK) / PDP5(JL,JKL)
-  ENDDO
-ENDDO
 
 !     ==================================================================
 
@@ -315,6 +328,11 @@ ZFU(:,:)    = _ZERO_
 ZFDOWN(:,:) = _ZERO_
 ZFUP(:,:)   = _ZERO_
 
+ZFDUVS(:,:) = _ZERO_
+ZFUUVS(:,:) = _ZERO_
+ZCDUVS(:,:) = _ZERO_
+ZCUUVS(:,:) = _ZERO_
+
 ZCLEAR(:)   = _ZERO_
 ZRMU(:)     = _ZERO_
 ZSEC(:)     = _ZERO_
@@ -327,36 +345,6 @@ ZFDNIR(:,:) = _ZERO_
 ZFUNIR(:,:) = _ZERO_
 ZCDNIR(:,:) = _ZERO_
 ZCUNIR(:,:) = _ZERO_
-
-DO JKL=KLEV,1-1
-  JK = KLEV+1 - JKL
-  DO JL=KIDIA,KFDIA
-    ZDFNET = _ZERO_
-    ZDCNET = _ZERO_
-
-    ZDCNET = ZDCNET + PCEAT(JL,JK) *RCDAY/PDP5(JL,JKL)
-    PDP(JL,JKL) = PDP(JL,JKL)&
-     &- PCEAT(JL,JK) *RCDAY*ZDCNET5(JL,JK)/(PDP5(JL,JKL)**2)
-    PCEAT(JL,JK) = _ZERO_
-
-    PCUP(JL,JK+1) = PCUP(JL,JK+1) + ZDCNET
-    PCDOWN(JL,JK+1) = PCDOWN(JL,JK+1) - ZDCNET
-    PCUP(JL,JK) = PCUP(JL,JK) - ZDCNET
-    PCDOWN(JL,JK) = PCDOWN(JL,JK) + ZDCNET
-    ZDCNET = _ZERO_
-
-    ZDFNET = ZDFNET + PHEAT(JL,JK) *RCDAY/PDP5(JL,JKL)
-    PDP(JL,JKL) = PDP(JL,JKL)&
-     &- PHEAT(JL,JK) *RCDAY*ZDFNET5(JL,JK)/(PDP5(JL,JKL)**2)
-    PHEAT(JL,JK) = _ZERO_
-
-    PFUP(JL,JK+1) = PFUP(JL,JK+1) + ZDFNET
-    PFDOWN(JL,JK+1) = PFDOWN(JL,JK+1) - ZDFNET
-    PFUP(JL,JK) = PFUP(JL,JK) - ZDFNET
-    PFDOWN(JL,JK) = PFDOWN(JL,JK) + ZDFNET
-    ZDFNET = _ZERO_
-  ENDDO
-ENDDO
 
 DO JK=KLEV+1,1,-1
   DO JL=KIDIA,KFDIA
@@ -420,7 +408,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-DO JNU=2,NSW
+DO JNU=NSW,INUIR,-1
 
   DO JK=KLEV+1,1,-1
     DO JL=KIDIA,KFDIA
@@ -453,23 +441,44 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-INU = 1
+DO JNU = INUIR-1,INUVS,-1
 
-CALL SW1SAD &
- &( KIDIA , KFDIA  , KLON  , KLEV  , KAER  , INU    &
+  DO JK = KLEV+1,1,-1
+    DO JL = KIDIA,KFDIA
+      ZCUUVS(JL,JK) = ZCUUVS(JL,JK) + ZCU(JL,JK)
+      ZCDUVS(JL,JK) = ZCDUVS(JL,JK) + ZCD(JL,JK)
+      ZFUUVS(JL,JK) = ZFUUVS(JL,JK) + ZFU(JL,JK)
+      ZFDUVS(JL,JK) = ZFDUVS(JL,JK) + ZFD(JL,JK)
+    ENDDO
+  ENDDO
 
- &, PAER5 , PALBD5 , PALBP5, PCG5  , ZCLD5 , ZCLEAR5 &
- &, ZDSIG5, POMEGA5, POZ5  , ZRMU5 , ZSEC5 , PTAU5  , ZUD5  &
+  CALL SW1SAD &
+   &( KIDIA , KFDIA  , KLON  , KLEV  , KAER  , JNU    &
 
- &, ZFD5  , ZFU5   , ZCD5  , ZCU5 &
+   &, PAER5 , PALBD5 , PALBP5, PCG5  , ZCLD5 , ZCLEAR5 &
+   &, ZDSIG5, POMEGA5, POZ5  , ZRMU5 , ZSEC5 , PTAU5  , ZUD5  &
 
- &, PAER  , PALBD  , PALBP , PCG   , ZCLD  , ZCLEAR &
- &, ZDSIG , POMEGA , POZ   , ZRMU  , ZSEC  , PTAU   , ZUD &
+   &, ZFDUVS5, ZFUUVS5, ZCDUVS5, ZCUUVS5 &
 
- &, ZFD   , ZFU    , ZCD   , ZCU &
- &)
+   &, PAER  , PALBD  , PALBP , PCG   , ZCLD  , ZCLEAR &
+   &, ZDSIG , POMEGA , POZ   , ZRMU  , ZSEC  , PTAU   , ZUD &
+
+   &, ZFDUVS, ZFUUVS , ZCDUVS, ZCUUVS &
+   &)
 
 !1200 CONTINUE
+
+ENDDO
+
+DO JK = 1 , KLEV+1
+  DO JL = KIDIA,KFDIA
+    ZFD(JL,JK) = _ZERO_
+    ZFU(JL,JK) = _ZERO_
+    ZCD(JL,JK) = _ZERO_
+    ZCU(JL,JK) = _ZERO_
+  ENDDO
+ENDDO
+
 
 !     ------------------------------------------------------------------
 

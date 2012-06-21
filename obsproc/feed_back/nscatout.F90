@@ -165,7 +165,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLEVST, ZAPLIC,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 WRITE(NOUT,'(''***WELCOME TO NSCATOUT  ****'')')

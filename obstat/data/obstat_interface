@@ -73,7 +73,8 @@ do
   #  setup ecfs path and emos cycle as prepIFS would
   [[ "$CLASS" = "rd" ]] && FSBASE="/RDX/prepIFS/$EXPVER"
   [[ "$CLASS" = "e4" ]] && FSBASE="/ERAS/era40/$EXPVER"
-  #old dir#[[ "$CLASS" = "rd" ]] && FSBASE="prepan/$EXPVER"
+  [[ "$CLASS" = "uk" ]] && FSBASE="/xgb/public/$EXPVER"
+  [[ "$CLASS" = "fr" ]] && FSBASE="/xfr/public/$EXPVER"
   [[ "$CLASS" = "od" ]] && FSBASE="/emos/$EXPVER"
 
   if [[ "$EXEDIR_DEFINED" = 'no' ]] ; then
@@ -93,14 +94,14 @@ do
   
     actualdate=`echo $FIRSTCYCLE | cut -c1-8`
   
-    if [[ $CLASS = "rd" || $CLASS = "e4" ]] ; then
+    if [[ $CLASS != "od" ]] ; then
       while [[ $actualdate -le $lastdate ]] ;
       do
         yyyy=`echo $actualdate | cut -c1-4`
         mmdd=`echo $actualdate | cut -c5-8`
   
-        [ ! -f ${actualdate}.tar.Z ] && ENV=$HOME/.kshrc ksh ecp -o \
-         ec:$FSBASE/ps/an/${actualdate}.tar.Z .
+        [ ! -f ${actualdate}.tar.Z ] && \
+         ecp -o ec:$FSBASE/ps/an/${actualdate}.tar.Z .
 
         if [[ -f ${actualdate}.tar.Z ]] ; then
           /bin/rm -f ${actualdate}.tar
@@ -117,10 +118,20 @@ do
     
     
       $DATADIR/rename_file.pl 's/DAobstat\.txt//' *txt
+      $DATADIR/rename_file.pl 's/obstat\.txt//' *txt
       $DATADIR/rename_file.pl 's/^/stat/' $EXPVER*[00,06,12,18]
     
     else   # handle od type experiment
     
+
+      newtypelogdate=20020409
+      ecfsopslogdate=20020424
+      newtypeesuitelogdate=20020225
+
+      if [[ $actualdate -lt $ecfsopslogdate ]] ; then
+        ecd ec:/emos/$EXPVER
+      fi
+
       while [[ $actualdate -le $lastdate ]] ;
       do
         yyyy=`echo $actualdate | cut -c1-4`
@@ -129,8 +140,32 @@ do
           dd=`echo $actualdate | cut -c7-8`
     
         if [[ ! -f ${actualdate}.tar.Z ]] ; then
-          ENV=$HOME/.kshrc ksh ecp -o ec:/emos/$EXPVER/${yyyy}${mm}/${dd}.tar.Z \
-            ${actualdate}.tar.Z
+          if [[ $EXPVER -eq 1 ]] ; then
+            if [[ $actualdate -lt $newtypelogdate ]] ; then
+              ecp -o ec:${yyyy}${mm}/${dd}.tar.Z ${actualdate}.tar.Z
+            elif [[ $actualdate -lt $ecfsopslogdate ]] ; then
+              ecp -o ec:o.lag.${yyyy}${mm}/${dd}.tar.Z ${actualdate}.tar.Z
+            else
+              ecp -o ec:/emos/pop/0001${actualdate}??DAobstat.txt .
+              for cycle in 00 06 12 18
+              do
+                if [[ -f 0001${actualdate}${cycle}DAobstat.txt ]] ; then
+                  /bin/mv 0001${actualdate}${cycle}DAobstat.txt \
+                       stat0001${actualdate}${cycle}
+                fi
+              done
+            fi
+          else
+            if [[ $actualdate -lt $newtypeesuitelogdate ]] ; then
+              ecp -o ec:${yyyy}${mm}/${dd}.tar.Z ${actualdate}.tar.Z
+            else
+              ecd ec:/emos/$EXPVER
+              ecsfdir=`els ec:e_*.lag.${yyyy}${mm} | cut -c 56-80`
+              ecd $ecsfdir
+              
+              ecp -o ec:${dd}.tar.Z ${actualdate}.tar.Z
+            fi
+          fi
         fi
         if [[ -f ${actualdate}.tar.Z ]] ; then
           /bin/rm -f ${actualdate}.tar
@@ -138,10 +173,14 @@ do
         fi
     
         [ -f ${actualdate}.tar ] && tar -xf ${actualdate}.tar \
-           00/plot/prms.1 00/plot/prms.2 00/plot/prms.3 \
-           06/plot/prms.1 06/plot/prms.2 06/plot/prms.3 \
-           12/plot/prms.1 12/plot/prms.2 12/plot/prms.3 \
-           18/plot/prms.1 18/plot/prms.2 18/plot/prms.3
+           00/plot/prms.1   00/plot/prms.2   00/plot/prms.3 \
+           06/plot/prms.1   06/plot/prms.2   06/plot/prms.3 \
+           12/plot/prms.1   12/plot/prms.2   12/plot/prms.3 \
+           18/plot/prms.1   18/plot/prms.2   18/plot/prms.3 \
+         ./00/plot/prms.1 ./00/plot/prms.2 ./00/plot/prms.3 \
+         ./06/plot/prms.1 ./06/plot/prms.2 ./06/plot/prms.3 \
+         ./12/plot/prms.1 ./12/plot/prms.2 ./12/plot/prms.3 \
+         ./18/plot/prms.1 ./18/plot/prms.2 ./18/plot/prms.3
            /bin/rm -f ${actualdate}.tar ${actualdate}.tar.Z
    
         /bin/rm -rf fort.7
@@ -149,7 +188,7 @@ do
         do
           [ -f $cycle/plot/prms.? ] && cat $cycle/plot/prms.? >> fort.7
           if [[ -s fort.7 ]]; then
-            $DATADIR/read_obstatlog.x > stat${EXPVER}${actualdate}${cycle}
+            $DATADIR/${ARCH}_read_obstatlog.x > stat${EXPVER}${actualdate}${cycle}
           fi
           /bin/rm -rf fort.7 $cycle
         done
@@ -171,24 +210,38 @@ do
   
 # Find timestep between analyses (a bit of guessing done)
 
-  if [[ "$TSTEP" = '' ]] ; then
-    if [[ -f stat${EXPVER}${firstdate}06 || -f stat${EXPVER}${firstdate}18 \
-          || ( $USE_ECFSLOG != 'yes' && $USE_ECFSLOG != 'YES' ) ]] ; then
-       TSTEP=6
+  firsthour=`echo $FIRSTCYCLE | cut -c9-10`
+
+  if [[ $STACALC = 'no' || $STACALC = 'NO' ]] ; then
+    if [[ -f stat${EXPVER}${firstdate}06 || -f stat${EXPVER}${firstdate}18 ]] ; then
+       TSTEP_MINIMUM=6
     elif [[ -f stat${EXPVER}${firstdate}00 ]] ; then
-      TSTEP=12
+      TSTEP_MINIMUM=12
+      [[ $firsthour -eq 06 ]] && firsthour=12
+      [[ $firsthour -eq 18 ]] && firsthour=00
     else
-      TSTEP=24
+      TSTEP_MINIMUM=24
+      firsthour=12
+    fi
+    if [[ "$TSTEP" = '' ]] ; then
+      TSTEP=$TSTEP_MINIMUM
+    else
+      [[ $TSTEP -lt $TSTEP_MINIMUM ]] && TSTEP=$TSTEP_MINIMUM
+    fi
+  else
+    # Feedback files are stored with a 6 hour frequency
+    if [[ "$TSTEP" = '' ]] ; then
+      TSTEP=6
     fi
   fi
-  if [[ ( $USE_ECFSLOG = 'yes' || $USE_ECFSLOG = 'YES' ) && $TSTEP -lt 12 ]] ; then
-    TSTEP=12
-  fi
 
-  STARTDATE=${FIRSTCYCLE}
+# STARTDATE reset to reflect how obstat files are made in prepIFS
+
+  STARTDATE=${firstdate}${firsthour}
+  STARTDATE=$FIRSTCYCLE
     ENDDATE=${LASTCYCLE}
   echo " "
-  echo "Now performing: $DATADIR/obstat  $EXPVER $CLASS ${FIRSTCYCLE} ${LASTCYCLE} \
+  echo "Now performing: $DATADIR/obstat  $EXPVER $CLASS ${STARTDATE} ${ENDDATE} \
 $TSTEP $COMMENT $SHOWPLOT $OVERFILE "
   rc=0
   if [[ $STACALC = 'no' || $STACALC = 'NO' ]] ; then
@@ -200,6 +253,8 @@ $TSTEP $COMMENT $SHOWPLOT $OVERFILE "
   if [[ "$rc" != 0 ]] ; then
     echo " Error occured in call to obstat "
     cat st_err
+    echo " tail of st_out:"
+    tail st_out
     exit 1
   else
     /bin/rm -f st_out st_err

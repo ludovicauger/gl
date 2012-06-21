@@ -62,6 +62,8 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 !        L. Isaksen : 96-12-12 New KTYPE added
 !        E. Holm    : 97-08-20 Ozone included
 !        D.Dent     : 00-09-01  MPE to MPL conversion
+!        D.Salmond  : 01-11-23 LIMP_NOOLAP Option for non-overlapping message
+!                             passing and buffer packing
 !     ------------------------------------------------------------------
 
 
@@ -73,7 +75,7 @@ USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN   ,NPRTRW
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN, &
             &MYSETV   ,MYSETN   ,NPTRSVF  ,NPTRLL   ,&
             &NPSURF   ,NPSP     ,NSPEC2V  ,NSPEC2VF ,&
-            &MYSETW   ,MYSETM   ,MYPROC   ,LIMP
+            &MYSETW   ,MYSETM   ,MYPROC   ,LIMP     ,LIMP_NOOLAP
 USE YOMTAG   , ONLY : MTAGMS
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT

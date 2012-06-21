@@ -1,4 +1,4 @@
-SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
+SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND)
 #ifdef DOC
 
 !**** *SC2WRG* - Write out gridpoint array to work file
@@ -18,7 +18,9 @@ SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !                                    processed by this call   (input)
 !                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
-!                              PGP     - input array         (input)
+!                              PGP     - input array          (input)
+!                              KFSTA   - starting field       (input,optional)
+!                              KFEND   - ending field         (input,optional)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -42,6 +44,7 @@ SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !     --------------
 !        Original : 92-08-01
 !        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
+!        Modified : 02-03-19 G Mozdzynski - support KFSTA, KFEND
 !     ------------------------------------------------------------------
 #endif
 
@@ -56,14 +59,14 @@ IMPLICIT NONE
 
 
 INTEGER_M               ,INTENT(IN)    :: KPCT,KJUMP,KSTA,KEND
+INTEGER_M,OPTIONAL      ,INTENT(IN)    :: KFSTA,KFEND
 TYPE(GRIDPOINT_BUFFER)  ,INTENT(INOUT) :: PGPBUF
 REAL_B   ,INTENT(IN)  :: PGP(NPROMA,PGPBUF%IFIELDS)
 
 ! === END OF INTERFACE BLOCK ===
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IJUMP, &
-             &IPCKUNIT,  ISTA, IWORDS,  JF, ISTAGPB, II, J
+INTEGER_M :: IBLOCKS,IJUMP,IPCKUNIT,ISTA,IWORDS,JF,ISTAGPB,II,J,I1,I2
 
 
 INTERFACE
@@ -106,8 +109,16 @@ ELSE
 ENDIF
 
 IF(PGPBUF%IPACK == 1) THEN
+  IF( PRESENT(KFSTA).AND.PRESENT(KFEND) )THEN
+    I1=KFSTA
+    I2=KFEND
+  ELSE
+    I1=1
+    I2=PGPBUF%IFIELDS
+  ENDIF
   II = ISTA
-  DO JF=1,PGPBUF%IFIELDS
+  DO JF=I1,I2
+    II=ISTAGPB+1+IJUMP*PGPBUF%IFIELDS+(JF-1)*IWORDS
     DO J=1,IWORDS
       PGPBUF%GPBUF(II) = PGP(KSTA+J-1,JF)
       II = II+1

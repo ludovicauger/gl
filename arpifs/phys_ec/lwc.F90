@@ -60,6 +60,7 @@ SUBROUTINE LWC &
 !     --------------
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 97-04-18   Cleaning
+!        JJMorcrette 01-02-16 Hogan & Illingworth (2001)'s mixed overlap
 
 !-----------------------------------------------------------------------
 
@@ -67,6 +68,7 @@ SUBROUTINE LWC &
 
 USE YOERAD   , ONLY : NOVLP
 USE YOERDI   , ONLY : REPCLC
+USE YOEOVLP  , ONLY : RA1OVLP
 
 
 IMPLICIT NONE
@@ -109,7 +111,7 @@ INTEGER_M :: IKCP1, IKM1, IKP1, IMAXC, IMXM1, IMXP1, JCLOUD,&
              &JK, JK1, JK2, JKJ, JL
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCFRAC
+REAL_B :: ZALPHA1, ZCFRAC
 
 
 !     ------------------------------------------------------------------
@@ -251,6 +253,8 @@ DO JK1 = 2 , KLEV+1
   ENDDO
 
   DO JK = JK1 - 1 , 1 , -1
+    ZALPHA1=RA1OVLP(KLEV+1-JK)
+    
     DO JL = KIDIA,KFDIA
       IF (NOVLP == 1) THEN
 !* maximum-random       
@@ -267,6 +271,14 @@ DO JK1 = 2 , KLEV+1
         ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - PCLDLU(JL,JK))
         ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+      ELSEIF (NOVLP == 4) THEN
+!** Hogan & Illingworth (2001)      
+        ZCLEAR(JL)=ZCLEAR(JL)*( &
+         & ZALPHA1*(_ONE_-MAX(PCLDLU(JL,JK),ZCLOUD(JL))) &
+         &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC)) &
+         & +(_ONE_-ZALPHA1)*(_ONE_-PCLDLU(JL,JK)) )
+        ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL) 
+        ZCLOUD(JL) = PCLDLU(JL,JK)
       ENDIF
     ENDDO
   ENDDO
@@ -287,6 +299,8 @@ DO JK1 = 1 , KLEV
   ENDDO
 
   DO JK = JK1 , KLEV
+    ZALPHA1=RA1OVLP(KLEV+1-JK)
+    
     DO JL = KIDIA,KFDIA
       IF (NOVLP == 1) THEN
 !* maximum-random       
@@ -303,6 +317,14 @@ DO JK1 = 1 , KLEV
         ZCLEAR(JL) = ZCLEAR(JL)*(_ONE_ - PCLDLD(JL,JK))
         ZCLOUD(JL) = _ONE_ - ZCLEAR(JL)
         ZCLM(JL,JK1,JK) = ZCLOUD(JL)
+      ELSEIF (NOVLP == 4) THEN
+!** Hogan & Illingworth (2001)      
+        ZCLEAR(JL)=ZCLEAR(JL)*( &
+         & ZALPHA1*(_ONE_-MAX(PCLDLD(JL,JK),ZCLOUD(JL))) &
+         &        /(_ONE_-MIN(ZCLOUD(JL),_ONE_-REPCLC)) &
+         & +(_ONE_-ZALPHA1)*(_ONE_ - PCLDLD(JL,JK)) )
+        ZCLM(JL,JK1,JK) = _ONE_ - ZCLEAR(JL)
+        ZCLOUD(JL) = PCLDLD(JL,JK)
       ENDIF
     ENDDO
   ENDDO

@@ -6,7 +6,7 @@ c
 c     Code d'optimisation proprement dit.
 c
 c----
-      use yom_distributed_vectors
+      use control_vectors
       implicit none
 c
 c         arguments
@@ -15,8 +15,8 @@ c
       integer n,impres,io,mode,niter,nsim,m,jmin,jmax,iprint       
       real f,dxmin,df1,epsg,alpha(m)
       external simul,prosca,ctonb,ctcab
-      type (distributed_vector) :: x,g,d,gg,diag,aux
-      type (distributed_vector),dimension(m) :: ybar,sbar
+      type (control_vector) :: x,g,d,gg,diag,aux
+      type (control_vector),dimension(m) :: ybar,sbar
 c
 c         variables locales
 c
@@ -24,7 +24,7 @@ c
       integer i,itmax,moderl,isim,jcour,indic
       real r1,t,tmin,tmax,gnorm,eps1,ff,preco,precos,ys,den,dk,dk1
       real ps,ps2,hp0
-      type (distributed_vector) :: ztemp
+      type (control_vector) :: ztemp
 c
 c         parametres
 c
@@ -36,7 +36,7 @@ c
 c
 c---- initialisation
 c
-      call allocate_vector(ztemp,n)
+      call allocate_ctlvec(ztemp,x)
       rmin=1.e-20
 c
       sscale=.true.
@@ -80,8 +80,8 @@ c
 c         --- use Fletcher's scaling and initialize diag to 1.
 c
           precos=2.*df1/gnorm**2
-          d%local(:) = -g%local(:)*precos
-          diag%local(:) = 1.
+          d%data  = -g%data * precos
+          diag = 1.
 c
           if (impres.ge.5) write(io,902) precos
   902     format (/" m1qn3a: descent direction -g: precon = ",e10.3)
@@ -93,7 +93,7 @@ c
               ps = DOT_PRODUCT (ybar(jcour),ybar(jcour))
               precos=1./ps
           endif
-          d%local(:) = -g%local(:)
+          d%data = -g%data
           if (inmemo) then
               call dd (prosca,ctonb,ctcab,n,sscale,m,d,aux,jmin,jmax,
      /                 precos,diag,alpha,ybar,sbar)
@@ -163,7 +163,7 @@ c
   910 format (" m1qn3: iter ",i3,", simul ",i3,
      /        ", f=",e15.8,", h'(0)=",d12.5)
 
-      gg%local(:) = g%local(:)
+      gg = g
       ff=f
 c
 c     --- recherche lineaire et nouveau point x(k+1)
@@ -173,7 +173,7 @@ c
 c
 c         --- calcul de tmin
 c
-      ztemp%local(:)=abs(d%local(:))
+      ztemp%data=abs(d%data)
       tmin=maxval(ztemp)
       tmin=dxmin/tmin
       t=1.
@@ -243,10 +243,10 @@ c
 c
 c         --- y, s et (y,s)
 c
-          ztemp%local(:) = t*d%local(:)
+          ztemp%data = t * d%data
           call ctonb (n,ztemp,sbar(jcour))
 
-          ztemp%local(:) = g%local(:)-gg%local(:)
+          ztemp%data = g%data - gg%data
           call ctonb (n,ztemp,ybar(jcour))
 
           if (impres.ge.5) then
@@ -271,8 +271,8 @@ c
 c         --- ybar et sbar
 c
           r1=sqrt(1./ys)
-          sbar(jcour)%local(:) = r1*sbar(jcour)%local(:)
-          ybar(jcour)%local(:) = r1*ybar(jcour)%local(:)
+          sbar(jcour)%data = r1 * sbar(jcour)%data
+          ybar(jcour)%data = r1 * ybar(jcour)%data
           if (.not.inmemo) call ystbl (.true.,ybar,sbar,n,jmax)
 c
 c         --- compute the scalar or diagonal preconditioner
@@ -295,41 +295,42 @@ c                 equivalent to an Oren-Spedicato scaling of the
 c                 identity matrix.
 c
           else
-              aux%local(:) = ybar(jcour)%local(:)
+              aux = ybar(jcour)
               ps=0.0
-              ztemp%local(:) = aux%local(:)**2
+              ztemp%data = aux%data ** 2
               ps = dot_product(diag,ztemp)
               r1=1.0/ps
               if (impres.ge.5) then
                   write (io,934) r1
   934             format(5x,"fitting the ellipsoid: factor = ",e10.3)
               endif
-              diag%local(:) = diag%local(:)*r1
+              diag%data = diag%data * r1
 c
 c             --- update the diagonal
 c                 (gg is used as an auxiliary vector)
 c
-              gg%local(:) = sbar(jcour)%local(:)
+              gg = sbar(jcour)
               ps=0.0
-              ztemp%local(:) = gg%local(:)/diag%local(:)
+              ztemp%data = gg%data / diag%data
               ps = dot_product(gg,ztemp)
               den=ps
               IPRINT=0
               
 !OCL NOALIAS
-              do i=diag%local_start,diag%local_end
-                  diag%local(i)=1./
-     &            (1./diag%local(i)+aux%local(i)**2
-     &           -(gg%local(i)/diag%local(i))**2/den)
-                  if (diag%local(i).le.0.) then
-                      diag%local(i)=rmin
+              do i=1,diag%nsizel
+                  diag%data(i)=1./
+     &            (1./diag%data(i)+aux%data(i)**2
+     &           -(gg%data(i)/diag%data(i))**2/den)
+                  if (diag%data(i).le.0.) then
+                      diag%data(i)=rmin
                       IPRINT=I
                   endif
               enddo
               IF(IPRINT.NE.0) THEN
                 if (impres.ge.5) write (io,935) IPRINT,
-     &           diag%local(IPRINT),rmin
+     &           diag%data(IPRINT),rmin
               ENDIF
+
   935         format (/" >>> m1qn3-WARNING: diagonal element ",i8,
      &                 " is negative (",e10.3,"), reset to ",e10.3)
 c
@@ -338,7 +339,7 @@ c
                   ps=ps/n
                   preco=ps
 c
-                  ztemp%local(:)=(diag%local(:)-ps)**2
+                  ztemp%data=(diag%data-ps)**2
                   ps2=sum(ztemp)
                   ps2=sqrt(ps2/n)
                   write (io,936) preco,ps2
@@ -379,9 +380,9 @@ c     --- calcul de la nouvelle direction de descente d = - H.g
 c
       if (m.eq.0) then
           preco=2.*(ff-f)/(eps1*gnorm)**2
-          d%local(:) = -g%local(:)*preco
+          d%data = -g%data * preco
       else 
-          d%local(:) = -g%local(:)
+          d%data = -g%data
           if (inmemo) then
               call dd (prosca,ctonb,ctcab,n,sscale,m,d,aux,jmin,jmax,
      /                 precos,diag,alpha,ybar,sbar)
@@ -422,7 +423,7 @@ c
  1000 continue
       nsim=isim
       epsg=eps1
-      call deallocate_vector(ztemp)
+      call deallocate_ctlvec(ztemp)
       return
       end
 c

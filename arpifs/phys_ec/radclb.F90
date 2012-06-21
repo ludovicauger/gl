@@ -1,7 +1,7 @@
 SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
                  &,LDIR &
 !------------------------               
-                 &,PSALD  ,PSALP  ,PSALTE ,PSALTW &
+                 &,PSALD  ,PSALP  ,PSALTE ,PSALTW ,PSCCNL ,PSCCNO &
                  &,PSMU0  ,PSTS   ,PSSLM  ,PSBAS  ,PSTOP &
                  &,PSHPR &
                  &,PSHTI  ,PSAER  ,PSCLC  &
@@ -51,7 +51,9 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 !        JJMorcrette 99-01-28 sunshine duration
 !        JJMorcrette 9909     6 aerosol types
 !        D.Dent      00-09-01 : convert from MPE to MPL
+!        JJMorcrette 01-06-29 reordering aerosols
 !        GMozdzynski 01-01-02 : make mailbox size safe
+!        JJMorcrette 01-10-10 : CCNs
 !     ------------------------------------------------------------------
 
 
@@ -60,7 +62,6 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTAG   , ONLY : MTAGRCLB
-USE YOMMPI   , ONLY : MREALT
 USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN
 USE YOERAD   , ONLY : NSW
 USE YOMPRAD  , ONLY : NRIMAXT  ,NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,&
@@ -86,6 +87,8 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
    &, PSALP  (KSPROMA,NSW)&
    &, PSALTE (KSPROMA)&
    &, PSALTW (KSPROMA)&
+   &, PSCCNL (KSPROMA)&
+   &, PSCCNO (KSPROMA)&
    &, PSMU0  (KSPROMA)&
    &, PSTS   (KSPROMA)&
    &, PSSLM  (KSPROMA)&
@@ -93,7 +96,7 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
    &, PSTOP  (KSPROMA)&
    &, PSHPR  (KSPROMA,KLEV+1)&
    &, PSHTI  (KSPROMA,KLEV+1)&
-   &, PSAER  (KSPROMA,KLEV,6)&
+   &, PSAER  (KSPROMA,6,KLEV)&
    &, PSCLC  (KSPROMA,KLEV)&
    &, PSIWA  (KSPROMA,KLEV)&
    &, PSLWA  (KSPROMA,KLEV)&
@@ -194,17 +197,19 @@ IF( LDIR )THEN
           ENDDO
   
           DO JL=IBEG,IEND
-            ZBUF(IPOS+1)=PSALTE(JL)
-            ZBUF(IPOS+2)=PSALTW(JL)
-            ZBUF(IPOS+3)=PSMU0 (JL)
-            ZBUF(IPOS+4)=PSTS  (JL)
-            ZBUF(IPOS+5)=PSSLM (JL)
-            ZBUF(IPOS+6)=PSFRSOD(JL)
-            ZBUF(IPOS+7)=PSEMIT(JL)
-            ZBUF(IPOS+8)=PSSUDU(JL)
-            ZBUF(IPOS+9)=PSBAS (JL)
-            ZBUF(IPOS+10)=PSTOP (JL)
-            IPOS=IPOS+10
+            ZBUF(IPOS+ 1)=PSALTE(JL)
+            ZBUF(IPOS+ 2)=PSALTW(JL)
+            ZBUF(IPOS+ 3)=PSCCNL (JL)
+            ZBUF(IPOS+ 4)=PSCCNO (JL)
+            ZBUF(IPOS+ 5)=PSMU0 (JL)
+            ZBUF(IPOS+ 6)=PSTS  (JL)
+            ZBUF(IPOS+ 7)=PSSLM (JL)
+            ZBUF(IPOS+ 8)=PSFRSOD(JL)
+            ZBUF(IPOS+ 9)=PSEMIT(JL)
+            ZBUF(IPOS+10)=PSSUDU(JL)
+            ZBUF(IPOS+11)=PSBAS (JL)
+            ZBUF(IPOS+12)=PSTOP (JL)
+            IPOS=IPOS+12
           ENDDO
           DO JK=1,KLEV
             DO JL=IBEG,IEND
@@ -225,7 +230,7 @@ IF( LDIR )THEN
           DO JN=1,6
             DO JK=1,KLEV
               DO JL=IBEG,IEND
-                ZBUF(IPOS+1)=PSAER (JL,JK,JN)
+                ZBUF(IPOS+1)=PSAER (JL,JN,JK)
                 IPOS=IPOS+1
               ENDDO
             ENDDO
@@ -286,17 +291,19 @@ IF( LDIR )THEN
           ENDDO
     
           DO JL=IBEG,IEND
-            PSALTE(JL)=ZBUF(IPOS+1)
-            PSALTW(JL)=ZBUF(IPOS+2)
-            PSMU0 (JL)=ZBUF(IPOS+3)
-            PSTS  (JL)=ZBUF(IPOS+4)
-            PSSLM (JL)=ZBUF(IPOS+5)
-            PSFRSOD(JL)=ZBUF(IPOS+6)
-            PSEMIT (JL)=ZBUF(IPOS+7)
-            PSSUDU (JL)=ZBUF(IPOS+8)
-            PSBAS  (JL)=ZBUF(IPOS+9)
-            PSTOP  (JL)=ZBUF(IPOS+10)
-            IPOS=IPOS+10
+            PSALTE (JL)=ZBUF(IPOS+ 1)
+            PSALTW (JL)=ZBUF(IPOS+ 2)
+            PSCCNL (JL)=ZBUF(IPOS+ 3)
+            PSCCNO (JL)=ZBUF(IPOS+ 4)
+            PSMU0  (JL)=ZBUF(IPOS+ 5)
+            PSTS   (JL)=ZBUF(IPOS+ 6)
+            PSSLM  (JL)=ZBUF(IPOS+ 7)
+            PSFRSOD(JL)=ZBUF(IPOS+ 8)
+            PSEMIT (JL)=ZBUF(IPOS+ 9)
+            PSSUDU (JL)=ZBUF(IPOS+10)
+            PSBAS  (JL)=ZBUF(IPOS+11)
+            PSTOP  (JL)=ZBUF(IPOS+12)
+            IPOS=IPOS+12
           ENDDO
           DO JK=1,KLEV
             DO JL=IBEG,IEND
@@ -317,7 +324,7 @@ IF( LDIR )THEN
           DO JN=1,6
             DO JK=1,KLEV
               DO JL=IBEG,IEND
-                PSAER (JL,JK,JN)=ZBUF(IPOS+1)
+                PSAER (JL,JN,JK)=ZBUF(IPOS+1)
                 IPOS=IPOS+1
               ENDDO
             ENDDO
@@ -351,7 +358,6 @@ IF( LDIR )THEN
     ENDIF
 
   ENDDO
-
 
 ELSE
 

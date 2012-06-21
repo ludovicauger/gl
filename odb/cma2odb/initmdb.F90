@@ -1,21 +1,25 @@
-SUBROUTINE INITMDB(KMXUPD)
+SUBROUTINE INITMDB(KNMXUPD)
 #include "tsmbkind.h"
 USE YOMDB
 USE PARCMA
+USE odbmp   , ONLY : ODBMP_myproc
 IMPLICIT NONE
-INTEGER_M, intent(in) :: KMXUPD
+INTEGER_M, intent(in) :: KNMXUPD
 INTEGER_M,save :: IMXUPD_saved = 0
 logical, save :: LL_called = .FALSE.
-INTEGER_M :: rc
+INTEGER_M :: rc, jup
+character(len=64) :: CLvarname, CLmdbname
+character(len=256) :: clinfo1, clinfo2
+character(len=10) env
 #include "yomdb_defs.h"
 #include "inumtdef.h"
-IF (IMXUPD_saved /= KMXUPD) LL_called = .FALSE.
+IF (IMXUPD_saved /= KNMXUPD) LL_called = .FALSE.
 IF (LL_called) RETURN
-!ss: removed!$OMP SINGLE
 do it = 1, inumt
+!!  CALL cmdb_REG('@', 'MDB_AT_', MDB_AT_, it, rc)
   CALL cmdb_REG('abnob@index', 'MDB_abnob_AT_index', MDB_ABNOB_AT_INDEX, it, rc)
   CALL cmdb_REG('acl@desc', 'MDB_acl_AT_desc', MDB_ACL_AT_DESC, it, rc)
-  CALL cmdb_REG('an_depar@update', 'MDBOMN', MDBOMN, it, rc)
+  CALL cmdb_REG('an_depar@body', 'MDBOMN', MDBOMN, it, rc)
   CALL cmdb_REG('andate@desc', 'MDB_andate_AT_desc', MDB_ANDATE_AT_DESC, it, rc)
   CALL cmdb_REG('anemoht@hdr', 'MDBHOAND', MDBHOAND, it, rc)
   CALL cmdb_REG('anemoht@hdr', 'MDBHOANP', MDBHOANP, it, rc)
@@ -36,13 +40,17 @@ do it = 1, inumt
   CALL cmdb_REG('biascorr@body', 'MDBTORBA', MDBTORBA, it, rc)
   CALL cmdb_REG('blacklist@body', 'MDBDBLE', MDBDBLE, it, rc)
   CALL cmdb_REG('blacklist@hdr', 'MDBRBLE', MDBRBLE, it, rc)
+  CALL cmdb_REG('body_count@poolmask', 'MDB_body_count_AT_poolmask', MDB_BODY_COUNT_AT_POOLMASK, it, rc)
   CALL cmdb_REG('bufrtype@hdr', 'MDB_bufrtype_AT_hdr', MDB_BUFRTYPE_AT_HDR, it, rc)
+  CALL cmdb_REG('bufrtype@poolmask', 'MDB_bufrtype_AT_poolmask', MDB_BUFRTYPE_AT_POOLMASK, it, rc)
   CALL cmdb_REG('bulkdata@ddrs', 'MDB_bulkdata_AT_ddrs', MDB_BULKDATA_AT_DDRS, it, rc)
   CALL cmdb_REG('cellno@scatt', 'MDBSCCNO', MDBSCCNO, it, rc)
+  CALL cmdb_REG('chan_freq@satob', 'MDB_chan_freq_AT_satob', MDB_CHAN_FREQ_AT_SATOB, it, rc)
   CALL cmdb_REG('channel_1dvar_0@atovs', 'MDB1DCUA', MDB1DCUA, it, rc)
   CALL cmdb_REG('channel_1dvar_0@rtovs', 'MDB1DCU', MDB1DCU, it, rc)
   CALL cmdb_REG('channel_1dvar_1@atovs', 'MDB1DCU1A', MDB1DCU1A, it, rc)
   CALL cmdb_REG('channel_1dvar_1@rtovs', 'MDB1DCU1', MDB1DCU1, it, rc)
+  CALL cmdb_REG('cld_fg_depar@body', 'MDB_cld_fg_depar_AT_body', MDB_CLD_FG_DEPAR_AT_BODY, it, rc)
   CALL cmdb_REG('cldne_1@atovs', 'MDB_cldne1_AT_atovs', MDB_CLDNE1_AT_ATOVS, it, rc)
   CALL cmdb_REG('cldne_2@atovs', 'MDB_cldne2_AT_atovs', MDB_CLDNE2_AT_ATOVS, it, rc)
   CALL cmdb_REG('cldne_3@atovs', 'MDB_cldne3_AT_atovs', MDB_CLDNE3_AT_ATOVS, it, rc)
@@ -62,11 +70,15 @@ do it = 1, inumt
   CALL cmdb_REG('clw_2@ssmi_slev', 'MDB1ACLS', MDB1ACLS, it, rc)
   CALL cmdb_REG('clwpath_1dvar@ssmi', 'MDB1DREC', MDB1DREC, it, rc)
   CALL cmdb_REG('clwpath_indep@ssmi', 'MDBIEREC', MDBIEREC, it, rc)
+  CALL cmdb_REG('codetype@poolmask', 'MDB_codetype_AT_poolmask', MDB_CODETYPE_AT_POOLMASK, it, rc)
   CALL cmdb_REG('comp_method@satob', 'MDBSBCMM', MDBSBCMM, it, rc)
   CALL cmdb_REG('creaby@desc', 'MDB_creaby_AT_desc', MDB_CREABY_AT_DESC, it, rc)
   CALL cmdb_REG('creadate@desc', 'MDB_creadate_AT_desc', MDB_CREADATE_AT_DESC, it, rc)
   CALL cmdb_REG('creatime@desc', 'MDB_creatime_AT_desc', MDB_CREATIME_AT_DESC, it, rc)
+  CALL cmdb_REG('csr_pclear@body', 'MDB_csr_pclear_AT_body', MDB_CSR_PCLEAR_AT_BODY, it, rc)
+  CALL cmdb_REG('csr_pcloudy@body', 'MDB_csr_pcloudy_AT_body', MDB_CSR_PCLOUDY_AT_BODY, it, rc)
   CALL cmdb_REG('dataproc@rtovs', 'MDBDPT', MDBDPT, it, rc)
+  CALL cmdb_REG('dataproc@satem', 'MDB_dataproc_AT_satem', MDB_DATAPROC_AT_SATEM, it, rc)
   CALL cmdb_REG('dataproc@satob', 'MDBSBDPT', MDBSBDPT, it, rc)
   CALL cmdb_REG('date@hdr', 'MDBDAT', MDBDAT, it, rc)
   CALL cmdb_REG('date_1@ssmi', 'MDBE1DA', MDBE1DA, it, rc)
@@ -87,9 +99,9 @@ do it = 1, inumt
   CALL cmdb_REG('failure_1dvar@atovs', 'MDB11DFIA', MDB11DFIA, it, rc)
   CALL cmdb_REG('failure_1dvar@rtovs', 'MDB11DFI', MDB11DFI, it, rc)
   CALL cmdb_REG('failure_1dvar@ssmi', 'MDB1DFIN', MDB1DFIN, it, rc)
-  CALL cmdb_REG('fg_check_1@update', 'MDBFGC1', MDBFGC1, it, rc)
-  CALL cmdb_REG('fg_check_2@update', 'MDBFGC2', MDBFGC2, it, rc)
-  CALL cmdb_REG('fg_depar@update', 'MDBOMF', MDBOMF, it, rc)
+  CALL cmdb_REG('fg_check_1@body', 'MDBFGC1', MDBFGC1, it, rc)
+  CALL cmdb_REG('fg_check_2@body', 'MDBFGC2', MDBFGC2, it, rc)
+  CALL cmdb_REG('fg_depar@body', 'MDBOMF', MDBOMF, it, rc)
   CALL cmdb_REG('fg_error@errstat', 'MDBFGE', MDBFGE, it, rc)
   CALL cmdb_REG('final_obs_error@errstat', 'MDBFOE', MDBFOE, it, rc)
   CALL cmdb_REG('flag@hdr', 'MDB_flag_AT_hdr', MDB_FLAG_AT_HDR, it, rc)
@@ -97,11 +109,13 @@ do it = 1, inumt
   CALL cmdb_REG('fov@hdr', 'MDB_fov_AT_hdr', MDB_FOV_AT_HDR, it, rc)
   CALL cmdb_REG('fov@reo3', 'MDBRO3FOV', MDBRO3FOV, it, rc)
   CALL cmdb_REG('frequency@ssmi_body', 'MDBSSCCF', MDBSSCCF, it, rc)
+  CALL cmdb_REG('hdr_count@poolmask', 'MDB_hdr_count_AT_poolmask', MDB_HDR_COUNT_AT_POOLMASK, it, rc)
   CALL cmdb_REG('ident@hdr', 'MDB_ident_AT_hdr', MDB_IDENT_AT_HDR, it, rc)
   CALL cmdb_REG('incidence@scatt_body', 'MDBSCBIA', MDBSCBIA, it, rc)
   CALL cmdb_REG('indep_clw@ssmi_slev', 'MDBSICLS', MDBSICLS, it, rc)
   CALL cmdb_REG('indep_pwc@ssmi_slev', 'MDBSIPWS', MDBSIPWS, it, rc)
   CALL cmdb_REG('indep_wspeed10m@ssmi_slev', 'MDBSISWS', MDBSISWS, it, rc)
+  CALL cmdb_REG('instdata@satem', 'MDB_instdata_AT_satem', MDB_INSTDATA_AT_SATEM, it, rc)
   CALL cmdb_REG('instdata@satob', 'MDBSBIUP', MDBSBIUP, it, rc)
   CALL cmdb_REG('instrument_type@reo3', 'MDBRO3IT', MDBRO3IT, it, rc)
   CALL cmdb_REG('instspec@hdr', 'MDBINS', MDBINS, it, rc)
@@ -115,6 +129,7 @@ do it = 1, inumt
   CALL cmdb_REG('kp@scatt_body', 'MDBSCKP', MDBSCKP, it, rc)
   CALL cmdb_REG('kset@index', 'MDB_kset_AT_index', MDB_KSET_AT_INDEX, it, rc)
   CALL cmdb_REG('landsea@atovs', 'MDBLSQA', MDBLSQA, it, rc)
+  CALL cmdb_REG('landsea_obs@atovs', 'MDB_landsea_obs_AT_atovs', MDB_LANDSEA_OBS_AT_ATOVS, it, rc)
   CALL cmdb_REG('landsea@rtovs', 'MDBLSQ', MDBLSQ, it, rc)
   CALL cmdb_REG('landsurf_height@atovs', 'MDBHLSA', MDBHLSA, it, rc)
   CALL cmdb_REG('landsurf_height@rtovs', 'MDBHLS', MDBHLS, it, rc)
@@ -137,23 +152,34 @@ do it = 1, inumt
   CALL cmdb_REG('lon_fovcorner_2@reo3', 'MDBRO3LO2', MDBRO3LO2, it, rc)
   CALL cmdb_REG('lon_fovcorner_3@reo3', 'MDBRO3LO3', MDBRO3LO3, it, rc)
   CALL cmdb_REG('lon_fovcorner_4@reo3', 'MDBRO3LO4', MDBRO3LO4, it, rc)
-  CALL cmdb_REG('mf_log_p@update', 'MDBRBPIO', MDBRBPIO, it, rc)
-  CALL cmdb_REG('mf_stddev@update', 'MDBRBOE', MDBRBOE, it, rc)
-  CALL cmdb_REG('mf_vertco_type@update', 'MDBRBVC', MDBRBVC, it, rc)
+  CALL cmdb_REG('mapomm@index', 'MDB_mapomm_AT_index', MDB_MAPOMM_AT_INDEX, it, rc)
+  CALL cmdb_REG('maxsubsetno@desc', 'MDB_maxsubsetno_AT_desc', MDB_MAXSUBSETNO_AT_DESC, it, rc)
+  CALL cmdb_REG('max_bodylen@poolmask', 'MDB_max_bodylen_AT_poolmask', MDB_MAX_BODYLEN_AT_POOLMASK, it, rc)
+  CALL cmdb_REG('mf_log_p@body', 'MDBRBPIO', MDBRBPIO, it, rc)
+  CALL cmdb_REG('mf_stddev@body', 'MDBRBOE', MDBRBOE, it, rc)
+  CALL cmdb_REG('mf_vertco_type@body', 'MDBRBVC', MDBRBVC, it, rc)
   CALL cmdb_REG('modby@desc', 'MDB_modby_AT_desc', MDB_MODBY_AT_DESC, it, rc)
   CALL cmdb_REG('moddate@desc', 'MDB_moddate_AT_desc', MDB_MODDATE_AT_DESC, it, rc)
   CALL cmdb_REG('modoro@hdr', 'MDBMOR', MDBMOR, it, rc)
   CALL cmdb_REG('modtime@desc', 'MDB_modtime_AT_desc', MDB_MODTIME_AT_DESC, it, rc)
+  CALL cmdb_REG('mpc@scatt_body', 'MDB_mpc_AT_scatt_body', MDB_MPC_AT_SCATT_BODY, it, rc)
   CALL cmdb_REG('msec@hdr', 'MDB_msec_AT_hdr', MDB_MSEC_AT_HDR, it, rc)
   CALL cmdb_REG('msg@bufr', 'MDB_msg_AT_bufr', MDB_MSG_AT_BUFR, it, rc)
   CALL cmdb_REG('mwave_surfemiss_1@rtovs_slev', 'MDB1DBME', MDB1DBME, it, rc)
   CALL cmdb_REG('mwave_surfemiss_2@rtovs_slev', 'MDB1DAME', MDB1DAME, it, rc)
+  CALL cmdb_REG('nretr_amb@scatt_body', 'MDB_nretr_amb_AT_scatt_body', MDB_NRETR_AMB_AT_SCATT_BODY, it, rc)
   CALL cmdb_REG('number_layers@reo3', 'MDBRO3NL', MDBRO3NL, it, rc)
   CALL cmdb_REG('numchan@rtovs', 'MDBCHU', MDBCHU, it, rc)
   CALL cmdb_REG('numlev@hdr', 'MDB_numlev_AT_hdr', MDB_NUMLEV_AT_HDR, it, rc)
+  CALL cmdb_REG('numactiveb@hdr', 'MDB_numactiveb_AT_hdr', MDB_NUMACTIVEB_AT_HDR, it, rc)
   CALL cmdb_REG('obs_error@errstat', 'MDBOER', MDBOER, it, rc)
   CALL cmdb_REG('obschar@hdr', 'MDBOCH', MDBOCH, it, rc)
+  CALL cmdb_REG('obschar.codetype@hdr', 'MDB_obschar_D_codetype_at_hdr', MDB_OBSCHAR_D_CODETYPE_AT_HDR, it, rc)
+  CALL cmdb_REG('obschar.instype@hdr', 'MDB_obschar_D_instype_at_hdr', MDB_OBSCHAR_D_INSTYPE_AT_HDR, it, rc)
+  CALL cmdb_REG('obschar.retrtype@hdr', 'MDB_obschar_D_retrtype_at_hdr', MDB_OBSCHAR_D_RETRTYPE_AT_HDR, it, rc)
+  CALL cmdb_REG('obschar.datagroup@hdr', 'MDB_obschar_D_datagroup_at_hdr', MDB_OBSCHAR_D_DATAGROUP_AT_HDR, it, rc)
   CALL cmdb_REG('obstype@hdr', 'MDBOTP', MDBOTP, it, rc)
+  CALL cmdb_REG('obstype@poolmask', 'MDB_obstype_AT_poolmask', MDB_OBSTYPE_AT_POOLMASK, it, rc)
   CALL cmdb_REG('obsvalue@body', 'MDBVAR', MDBVAR, it, rc)
   CALL cmdb_REG('orbit@hdr', 'MDB_orbit_AT_hdr', MDB_ORBIT_AT_HDR, it, rc)
   CALL cmdb_REG('orbit@ssmi', 'MDBORNO', MDBORNO, it, rc)
@@ -162,6 +188,7 @@ do it = 1, inumt
   CALL cmdb_REG('ozone_2@rtovs_mlev', 'MDB1DVO2', MDB1DVO2, it, rc)
   CALL cmdb_REG('pers_error@errstat', 'MDBPER', MDBPER, it, rc)
   CALL cmdb_REG('polarisation@ssmi_body', 'MDBSSANP', MDBSSANP, it, rc)
+  CALL cmdb_REG('poolno@poolmask', 'MDB_poolno_AT_poolmask', MDB_POOLNO_AT_POOLMASK, it, rc)
   CALL cmdb_REG('ppcode@body', 'MDBSYPC', MDBSYPC, it, rc)
   CALL cmdb_REG('predictor_10@atovs_pred', 'MDB1BCP10A', MDB1BCP10A, it, rc)
   CALL cmdb_REG('predictor_10@rtovs_pred', 'MDB1BCP10', MDB1BCP10, it, rc)
@@ -236,11 +263,11 @@ do it = 1, inumt
   CALL cmdb_REG('p_old@satob','MDB_P_OLD_AT_SATOB',MDB_P_OLD_AT_SATOB,it,rc)
   CALL cmdb_REG('u_old@satob','MDB_U_OLD_AT_SATOB',MDB_U_OLD_AT_SATOB,it,rc)
   CALL cmdb_REG('v_old@satob','MDB_V_OLD_AT_SATOB',MDB_V_OLD_AT_SATOB,it,rc)
-  CALL cmdb_VECREG('weight@satob','MDB_WEIGHT_AT_SATOB',MDB_WEIGHT_AT_SATOB,1,JPMX_SATOB_WEIGHT, it, rc)
-
   CALL cmdb_REG('quality_retrieval@reo3', 'MDBRO3QR', MDBRO3QR, it, rc)
   CALL cmdb_REG('radcost@rtovs_body', 'MDB1DVC', MDB1DVC, it, rc)
   CALL cmdb_REG('radcost@ssmi_body', 'MDBS1DVC', MDBS1DVC, it, rc)
+  CALL cmdb_REG('rank_cld@body', 'MDB_rank_cld_AT_body', MDB_RANK_CLD_AT_BODY, it, rc)
+  CALL cmdb_REG('rank_an@body', 'MDB_rank_an_AT_body', MDB_RANK_AN_AT_BODY, it, rc)
   CALL cmdb_REG('rainrate_1dvar@ssmi', 'MDB1DERR', MDB1DERR, it, rc)
   CALL cmdb_REG('rainrate_indep@ssmi', 'MDBSSERR', MDBSSERR, it, rc)
   CALL cmdb_REG('rdbflag@body', 'MDBRDFL', MDBRDFL, it, rc)
@@ -248,6 +275,8 @@ do it = 1, inumt
   CALL cmdb_REG('rdbtype@hdr', 'MDB_rdbtype_AT_hdr', MDB_RDBTYPE_AT_HDR, it, rc)
   CALL cmdb_REG('repres_error@errstat', 'MDBRER', MDBRER, it, rc)
   CALL cmdb_REG('satid@hdr', 'MDB_satid_AT_hdr', MDB_SATID_AT_HDR, it, rc)
+  CALL cmdb_REG('satinst@hdr', 'MDB_satinst_AT_hdr', MDB_SATINST_AT_HDR, it, rc)
+  CALL cmdb_REG('satinst@poolmask', 'MDB_satinst_AT_poolmask', MDB_SATINST_AT_POOLMASK, it, rc)
   CALL cmdb_REG('satid@sat', 'MDB_satid_AT_sat', MDB_SATID_AT_SAT, it, rc)
   CALL cmdb_REG('scanline@atovs', 'MDBSCLA', MDBSCLA, it, rc)
   CALL cmdb_REG('scanline@hdr', 'MDB_scanline_AT_hdr', MDB_SCANLINE_AT_HDR, it, rc)
@@ -255,7 +284,10 @@ do it = 1, inumt
   CALL cmdb_REG('scanpos@ssmi', 'MDBPNAS', MDBPNAS, it, rc)
   CALL cmdb_REG('scattering_1dvar@ssmi', 'MDBIES', MDBIES, it, rc)
   CALL cmdb_REG('scattering_indep@ssmi', 'MDBSSISI', MDBSSISI, it, rc)
+  CALL cmdb_REG('segment_size_x@satob', 'MDB_segment_size_x_AT_satob', MDB_SEGMENT_SIZE_X_AT_SATOB, it, rc)
+  CALL cmdb_REG('segment_size_y@satob', 'MDB_segment_size_y_AT_satob', MDB_SEGMENT_SIZE_Y_AT_SATOB, it, rc)
   CALL cmdb_REG('sensor@hdr', 'MDBSSIA', MDBSSIA, it, rc)
+  CALL cmdb_REG('sensor@poolmask', 'MDB_sensor_AT_poolmask', MDB_SENSOR_AT_POOLMASK, it, rc)
   CALL cmdb_REG('seqno@hdr', 'MDBONM', MDBONM, it, rc)
   CALL cmdb_REG('sitedep@hdr', 'MDBSTD', MDBSTD, it, rc)
   CALL cmdb_REG('skintemp@atovs', 'MDBSKTA', MDBSKTA, it, rc)
@@ -267,16 +299,20 @@ do it = 1, inumt
   CALL cmdb_REG('solar_elevation@reo3', 'MDBRO3SOE', MDBRO3SOE, it, rc)
   CALL cmdb_REG('solar_elevation@rtovs', 'MDBSOE', MDBSOE, it, rc)
   CALL cmdb_REG('solar_zenith@atovs', 'MDBSOZA', MDBSOZA, it, rc)
+  CALL cmdb_REG('sonde_type@hdr', 'MDB_sonde_type_AT_hdr', MDB_SONDE_TYPE_AT_HDR, it, rc)
   CALL cmdb_REG('sortbox@hdr', 'MDBBOX', MDBBOX, it, rc)
   CALL cmdb_REG('source@desc', 'MDB_source_AT_desc', MDB_SOURCE_AT_DESC, it, rc)
   CALL cmdb_REG('stalt@hdr', 'MDBALT', MDBALT, it, rc)
   CALL cmdb_REG('statid@hdr', 'MDBSID', MDBSID, it, rc)
   CALL cmdb_REG('station_height@atovs', 'MDBSTHA', MDBSTHA, it, rc)
+  CALL cmdb_REG('station_type@hdr', 'MDB_station_type_AT_hdr', MDB_STATION_TYPE_AT_HDR, it, rc)
   CALL cmdb_REG('status@body', 'MDBDSTA', MDBDSTA, it, rc)
   CALL cmdb_REG('status@hdr', 'MDBRST', MDBRST, it, rc)
   CALL cmdb_REG('subclass@hdr', 'MDB_subclass_AT_hdr', MDB_SUBCLASS_AT_HDR, it, rc)
+  CALL cmdb_REG('subsetno@hdr', 'MDB_subsetno_AT_hdr', MDB_SUBSETNO_AT_HDR, it, rc)
   CALL cmdb_REG('subtype@hdr', 'MDB_subtype_AT_hdr', MDB_SUBTYPE_AT_HDR, it, rc)
-  CALL cmdb_REG('zone@hdr', 'MDB_zone_AT_hdr', MDB_ZONE_AT_HDR, it, rc)
+  CALL cmdb_REG('subtype@poolmask', 'MDB_subtype_AT_poolmask', MDB_SUBTYPE_AT_POOLMASK, it, rc)
+  CALL cmdb_REG('surfemiss@body', 'MDB_surfemiss_AT_body', MDB_SURFEMISS_AT_BODY, it, rc)
   CALL cmdb_REG('surfpress_1@rtovs_slev', 'MDB1DBP', MDB1DBP, it, rc)
   CALL cmdb_REG('surfpress_1@ssmi_slev', 'MDB1BPS', MDB1BPS, it, rc)
   CALL cmdb_REG('surfpress_2@rtovs_slev', 'MDB1DAP', MDB1DAP, it, rc)
@@ -288,6 +324,7 @@ do it = 1, inumt
   CALL cmdb_REG('t2m_1@ssmi_slev', 'MDB1B2TS', MDB1B2TS, it, rc)
   CALL cmdb_REG('t2m_2@rtovs_slev', 'MDB1DA2T', MDB1DA2T, it, rc)
   CALL cmdb_REG('target@index', 'MDB_target_AT_index', MDB_TARGET_AT_INDEX, it, rc)
+  CALL cmdb_REG('tb@satob', 'MDB_tb_AT_satob', MDB_TB_AT_SATOB, it, rc)
   CALL cmdb_REG('temp1_1@ssmi', 'MDBE1BT1', MDBE1BT1, it, rc)
   CALL cmdb_REG('temp1_2@ssmi', 'MDBE2BT1', MDBE2BT1, it, rc)
   CALL cmdb_REG('temp1_3@ssmi', 'MDBE3BT1', MDBE3BT1, it, rc)
@@ -314,6 +351,8 @@ do it = 1, inumt
   CALL cmdb_REG('trlat@hdr', 'MDBTLA', MDBTLA, it, rc)
   CALL cmdb_REG('trlon@hdr', 'MDBTLO', MDBTLO, it, rc)
   CALL cmdb_REG('tslot@index', 'MDB_tslot_AT_index', MDB_TSLOT_AT_INDEX, it, rc)
+  CALL cmdb_REG('tslot@poolmask', 'MDB_tslot_AT_poolmask', MDB_TSLOT_AT_POOLMASK, it, rc)
+  CALL cmdb_REG('timeslot@timeslot_index', 'MDB_timeslot_AT_timeslot_index', MDB_TIMESLOT_AT_TIMESLOT_INDEX, it, rc)
   CALL cmdb_REG('typesurf@ssmi', 'MDBTOS', MDBTOS, it, rc)
   CALL cmdb_REG('u10m_1@ssmi_slev', 'MDB1BSUS', MDB1BSUS, it, rc)
   CALL cmdb_REG('v10m_1@ssmi_slev', 'MDB1BSVS', MDB1BSVS, it, rc)
@@ -335,18 +374,24 @@ do it = 1, inumt
   CALL cmdb_REG('wspeed10m_2@ssmi_slev', 'MDB1ASWS', MDB1ASWS, it, rc)
   CALL cmdb_REG('wspeed_1dvar@ssmi', 'MDB1DREW', MDB1DREW, it, rc)
   CALL cmdb_REG('wspeed_indep@ssmi', 'MDBIEREW', MDBIEREW, it, rc)
+  CALL cmdb_REG('wvc_qf@scatt_body', 'MDB_wvc_qf_AT_scatt_body', MDB_WVC_QF_AT_SCATT_BODY, it, rc)
   CALL cmdb_REG('zenith@atovs', 'MDBSAZA', MDBSAZA, it, rc)
   CALL cmdb_REG('zenith@hdr', 'MDB_zenith_AT_hdr', MDB_ZENITH_AT_HDR, it, rc)
+  CALL cmdb_REG('zenith@satob', 'MDB_zenith_AT_satob', MDB_ZENITH_AT_SATOB, it, rc)
   CALL cmdb_REG('zenith@ssmi', 'MDBZAN', MDBZAN, it, rc)
+  CALL cmdb_REG('zone@hdr', 'MDB_zone_AT_hdr', MDB_ZONE_AT_HDR, it, rc)
   CALL cmdb_VECREG('LINK(atovs)@sat', 'MLNK_sat2atovs', MLNK_SAT2ATOVS, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(atovs_pred)@atovs', 'MLNK_atovs2atovs_pred', MLNK_ATOVS2ATOVS_PRED, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(body)@hdr', 'MLNK_hdr2body', MLNK_HDR2BODY, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(bufr)@hdr', 'MLNK_hdr2bufr', MLNK_HDR2BUFR, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(bufr_tables_desc)@desc', 'MLNK_desc2bufr_tables_desc', MLNK_DESC2BUFR_TABLES_DESC, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(ddrs)@desc', 'MLNK_desc2ddrs', MLNK_DESC2DDRS, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(errstat)@hdr', 'MLNK_hdr2errstat', MLNK_HDR2ERRSTAT, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(hdr)@desc', 'MLNK_desc2hdr', MLNK_DESC2HDR, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(hdr)@index', 'MLNK_index2hdr', MLNK_INDEX2HDR, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(index)@desc', 'MLNK_desc2index', MLNK_DESC2INDEX, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(index)@timeslot_index', 'MLNK_timeslot_index2index', MLNK_TIMESLOT_INDEX2INDEX, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(poolmask)@desc', 'MLNK_desc2poolmask', MLNK_DESC2POOLMASK, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(reo3)@sat', 'MLNK_sat2reo3', MLNK_SAT2REO3, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(rtovs)@sat', 'MLNK_sat2rtovs', MLNK_SAT2RTOVS, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(rtovs_body)@rtovs', 'MLNK_rtovs2rtovs_body', MLNK_RTOVS2RTOVS_BODY, 1, 2, it, rc)
@@ -354,6 +399,7 @@ do it = 1, inumt
   CALL cmdb_VECREG('LINK(rtovs_pred)@rtovs', 'MLNK_rtovs2rtovs_pred', MLNK_RTOVS2RTOVS_PRED, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(rtovs_slev)@rtovs', 'MLNK_rtovs2rtovs_slev', MLNK_RTOVS2RTOVS_SLEV, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(sat)@hdr', 'MLNK_hdr2sat', MLNK_HDR2SAT, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(satem)@sat', 'MLNK_sat2satem', MLNK_SAT2SATEM, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(satob)@sat', 'MLNK_sat2satob', MLNK_SAT2SATOB, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(scatt)@sat', 'MLNK_sat2scatt', MLNK_SAT2SCATT, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(scatt_body)@scatt', 'MLNK_scatt2scatt_body', MLNK_SCATT2SCATT_BODY, 1, 2, it, rc)
@@ -361,18 +407,59 @@ do it = 1, inumt
   CALL cmdb_VECREG('LINK(ssmi_body)@ssmi', 'MLNK_ssmi2ssmi_body', MLNK_SSMI2SSMI_BODY, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(ssmi_mlev)@ssmi', 'MLNK_ssmi2ssmi_mlev', MLNK_SSMI2SSMI_MLEV, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(ssmi_slev)@ssmi', 'MLNK_ssmi2ssmi_slev', MLNK_SSMI2SSMI_SLEV, 1, 2, it, rc)
-  CALL cmdb_VECREG('LINK(update)@hdr', 'MLNK_hdr2update', MLNK_HDR2UPDATE, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(timeslot_index)@desc', 'MLNK_desc2timeslot_index', MLNK_DESC2TIMESLOT_INDEX, 1, 2, it, rc)
   CALL cmdb_VECREG('duplseqno@hdr', 'MDB_duplseqno_AT_hdr', MDB_DUPLSEQNO_AT_HDR, 1, JP_MAXDUPL, it, rc)
-  CALL cmdb_VECREG('final@update', 'MDBIOMN', MDBIOMN, 1, KMXUPD, it, rc)
   CALL cmdb_VECREG('fulldesc@desc', 'MDB_fulldesc_AT_desc', MDB_FULLDESC_AT_DESC, 1, JP_MAXDESC, it, rc)
-  CALL cmdb_VECREG('hires@update', 'MDBIFC1', MDBIFC1, 1, KMXUPD, it, rc)
-  CALL cmdb_VECREG('initial@update', 'MDBIOM0', MDBIOM0, 1, KMXUPD, it, rc)
-  CALL cmdb_VECREG('lores@update', 'MDBIFC2', MDBIFC2, 1, KMXUPD, it, rc)
-  CALL cmdb_VECREG('skintemp@atovs_pred', 'MDB1BCPTS1', MDB1BCPTS1, 1, KMXUPD, it, rc)
+  CALL cmdb_VECREG('satname@hdr', 'MDB_satname_AT_hdr', MDB_SATNAME_AT_HDR, 1, 2, it, rc)
+  CALL cmdb_VECREG('skintemp@atovs_pred', 'MDB1BCPTS1', MDB1BCPTS1, 1, KNMXUPD, it, rc)
+  CALL cmdb_VECREG('uwi_esa@scatt', 'MDB_uwi_esa_AT_scatt', MDB_UWI_ESA_AT_SCATT, 1, 2, it, rc)
+  CALL cmdb_VECREG('weight@satob','MDB_WEIGHT_AT_SATOB',MDB_WEIGHT_AT_SATOB,1,JPMX_SATOB_WEIGHT, it, rc)
+
+  do jup=1,KNMXUPD
+    CALL append_num(CLvarname, 'LINKOFFSET(update_', jup)
+    CALL append_num(CLmdbname, 'MLNK_hdr2update(1,', jup)
+    clinfo1 = trim(CLvarname)//')@hdr'
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(clinfo1, clinfo2, MLNK_HDR2UPDATE(1,jup), it, rc)
+
+    CALL append_num(CLvarname, 'LINKLEN(update_', jup)
+    CALL append_num(CLmdbname, 'MLNK_hdr2update(2,', jup)
+    clinfo1 = trim(CLvarname)//')@hdr'
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(clinfo1, clinfo2, MLNK_HDR2UPDATE(2,jup), it, rc)
+
+    CALL append_num(CLvarname, 'initial@update_', jup)
+    CALL append_num(CLmdbname, 'MDBIOM0(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDBIOM0(jup), it, rc)
+
+    CALL append_num(CLvarname, 'hires@update_', jup)
+    CALL append_num(CLmdbname, 'MDBIFC1(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDBIFC1(jup), it, rc)
+
+    CALL append_num(CLvarname, 'lores@update_', jup)
+    CALL append_num(CLmdbname, 'MDBIFC2(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDBIFC2(jup), it, rc)
+
+    CALL append_num(CLvarname, 'final@update_', jup)
+    CALL append_num(CLmdbname, 'MDBIOMN(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDBIOMN(jup), it, rc)
+  enddo
+
   CALL unmapdb(it)
 enddo ! do it = 1, inumt
-IMXUPD_saved = KMXUPD
+
+IMXUPD_saved = KNMXUPD
 LL_called = .TRUE.
-CALL cmdb_debug(0, 'INITMDB: After registrations')
-!ss: removed!$OMP END SINGLE
+
+if (ODBMP_myproc == 1) then
+  CALL cmdb_debug(0, 'INITMDB: After registrations')
+  CALL cODB_getenv('ODB_MDB_PRINT', env)
+  if (env /= ' ') then
+    call cmdb_print(6, 'INITMDB: After regs', 0, -1, rc)
+  endif
+endif
 END SUBROUTINE INITMDB

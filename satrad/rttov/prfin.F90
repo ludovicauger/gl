@@ -1,6 +1,6 @@
 !+ Sets up profile variables for radiative transfer calculations.
 !
-SUBROUTINE PRFIN &
+SUBROUTINE PRFIN & 
   !
   (ppres, pav, psav, pssv, pcv, pemis,                 &
   knpf, klenpf, knav, knsav, knssv, kncv, knchpf,      &
@@ -11,7 +11,7 @@ SUBROUTINE PRFIN &
   nlevsf,fracps,surfw,nlevcd,fracpc,&
   ts,temp,wmix,ozon,cldw, &
   emis,ta,wmixs,surfp,cldp,cldf,&
-  ierr)
+  plandfastem,ierr)
 #include "tsmbkind.h" 
   !
   ! Description:
@@ -69,12 +69,6 @@ SUBROUTINE PRFIN &
   ! Imported Array Variables with intent (in):
   ratoe         ! Ratio satellite-orbit/earth radii
 
-  USE GRODY , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem    ! Fastem land microwave surface emissivity coefficients
-
-
-
   USE PRFLIM , ONLY : &
   ! Imported Array Variables with intent (in):
   tmax  ,&      ! Maximum temperature limit  (K)
@@ -91,7 +85,7 @@ SUBROUTINE PRFIN &
                 ! calculation; from top down; in mb=hpa.
 
 
-  USE YOMLUN2 , ONLY : NULOUT
+  USE YOMLUN2, ONLY : NULOUT
 
   IMPLICIT NONE
 
@@ -144,6 +138,7 @@ SUBROUTINE PRFIN &
   REAL_B, INTENT(out) :: xxc(njplev,knpf,1)       ! funcs of profile for cloud liquid calc.
   REAL_B, INTENT(out) :: debyeprof(5,njplev,knpf) ! water debye terms for each prof. level.
   REAL_B, INTENT(out) :: debyesv(5,njplev,knpf)   ! water debye terms for surf. skin temp.
+  REAL_B, INTENT(out)    :: plandfastem(6,jppf)
 
  INTEGER_M :: nstype(jppf)   ! Surface type index; 1=sea, 2=land.
  REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
@@ -264,6 +259,7 @@ SUBROUTINE PRFIN &
   surfp(1:knpf) = psav(3,1:knpf)             ! surface pressure hpa
   surfw(1:knpf) = SQRT( psav(4,1:knpf)*psav(4,1:knpf)   &
                        +psav(5,1:knpf)*psav(5,1:knpf))!10m wind speed (m/s)
+		       
   DO j=1,knpf
      IF (psav(4,j).EQ.0.) THEN
         IF (psav(5,j).GE.0.) THEN

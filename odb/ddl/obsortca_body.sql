@@ -4,6 +4,8 @@
 //   Last updated:  19-Jan-2000
 //
 
+READONLY;
+
 SET $all = 1;
 SET $pe = 0;
 

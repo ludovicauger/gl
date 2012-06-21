@@ -16,7 +16,7 @@ SUBROUTINE READ_GRID_GRIB(cfile,kfld,pgrid)
 #include "tsmbkind.h"
 
 USE YOMCT0, ONLY : NPROC
-USE YOMLUN, ONLY : NULERR
+USE YOMLUN, ONLY : NULERR, nulout
 USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NPROMA, NGPBLKS, NFLEVG
 USE YOMGEM, ONLY : NGPTOTG
@@ -35,18 +35,16 @@ REAL_B :: zbuf(nproma*ngpblks)
 REAL_B,ALLOCATABLE :: zgrid(:)
 INTEGER_M, ALLOCATABLE :: igrib(:)
 TYPE(grib_header) :: gribh
-INTEGER_M :: jsec4(42)
 
 ! ----------------------------------------------------------------------
+
+WRITE(nulout,*)'READ_GRID_GRIB: reading file ',cfile
 
 ioproc=1
 IF (MYPROC==ioproc) THEN
   ALLOCATE(zgrid(NGPTOTG))
   ALLOCATE(igrib(NGPTOTG))
-  CALL allocate_grib_header(gribh,NFLEVG)
-  jsec4(1)=NGPTOTG
-  jsec4(2)=16
-  jsec4(3:42)=0
+  CALL allocate_grib_header(gribh)
   CALL PBOPEN(iunit,cfile,'r',ierr)
   IF(ierr /= 0) THEN
     WRITE(nulerr,*)'READ_GRID_GRIB: PBOPEN returned error code',ierr
@@ -55,6 +53,7 @@ IF (MYPROC==ioproc) THEN
 ENDIF
 
 DO jf=1,kfld
+  zbuf=_ZERO_
   IF (MYPROC==ioproc) THEN
     ibyte=nintlen*NGPTOTG
     CALL PBGRIB(iunit,igrib,ibyte,ilen,ierr)
@@ -65,8 +64,8 @@ DO jf=1,kfld
     ENDIF
 
     ilen = ilen/nintlen
-    CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2sp, &
-              & gribh%rsec2,gribh%nsec3,gribh%rsec3,jsec4, &
+    CALL GRIBEX(gribh%nsec0,gribh%nsec1,gribh%nsec2gg, &
+              & gribh%rsec2,gribh%nsec3,gribh%rsec3,gribh%nsec4gg, &
               & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)
     IF (ierr /= 0) THEN
       write(nulerr,*) 'READ_GRID_GRIB: GRIBEX returned error code ',ierr
@@ -97,6 +96,7 @@ IF (MYPROC==ioproc) THEN
     CALL ABOR1 ('READ_GRID_GRIB: error in PBCLOSE')
   ENDIF
   DEALLOCATE(zgrid)
+  CALL deallocate_grib_header(gribh)
 ENDIF
 
 RETURN

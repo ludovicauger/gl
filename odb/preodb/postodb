@@ -1,0 +1,166 @@
+#!/bin/ksh
+#
+# To scan successive ECMA's and create/update monthly averaging database POSTODB
+#
+# (1) Step#1 : Get info for UTC and analysis date & time
+# (2) Step#2 : Scan data for each obs. group
+#
+
+if [[ $# -ne 6 ]] ; then
+  echo "Usage: $0 DB_name DB_status DB_input_path POSTODB_output_path logfiledir num_threads"
+  exit 1
+fi
+
+db=$1
+dbstat=$2
+input=$3
+output=$4
+logfiledir=$5
+num_threads=$6
+[[ $num_threads -lt 1 ]] && num_threads=1
+thisdir=$(dirname $0)
+
+srcdir=$(cd $thisdir ; echo $(pwd))
+cd $srcdir
+
+#--logfiledir=$srcdir/logfiles 
+[[ -d $logfiledir ]] || mkdir -p $logfiledir
+
+echo "database name=$db"
+echo "database status=$dbstat"
+echo "srcdir=$srcdir"
+echo "input=$input"
+echo "output=$output"
+echo "logfiledir=$logfiledir"
+
+export IOASSIGN=$srcdir/IOASSIGN
+[[ -f $IOASSIGN ]] || {
+  cat 	$ODB_SYSPATH/IOASSIGN.$db \
+	$ODB_SYSPATH/IOASSIGN.POSTODB \
+	$ODB_SYSPATH/IOASSIGN.PREODB > $IOASSIGN || {
+    echo "***Error: Cannot create '$IOASSIGN' file"
+    exit 1
+  } 
+}
+cat $IOASSIGN
+
+inpath_prefix=$input/$db
+[[ -d $inpath_prefix ]] || {
+  echo "***Error: ECMA input path '$inpath_prefix' not found"
+  exit 1
+}
+export ODB_SRCPATH_$db=$inpath_prefix
+export ODB_DATAPATH_$db=$inpath_prefix
+echo "ODB_SRCPATH_$db=$inpath_prefix"
+
+#-- Use run-time load path only
+export ODB_RLDPATH_ONLY=1
+
+#-- Step#1
+
+#export ODB_RLDPATH=$inpath_prefix:$ODB_SYSPATH/sql/$db:$ODB_RLDPATH
+
+#env ODB_MEMORY_TRACE=0 ODB_RLDPATH=$inpath_prefix:$ODB_SYSPATH/sql/$db:$ODB_RLDPATH getandt.x $db
+
+info=$(env ODB_RLDPATH=$inpath_prefix:$ODB_SYSPATH/sql/$db:$ODB_RLDPATH \
+	getandt.x $db 2>/dev/null | egrep "^INFO:" | awk '{print $2,$3,$4}')
+
+andate=$(echo $info | awk '{print $1}')
+antime=$(echo $info | awk '{print $2}')
+npools=$(echo $info | awk '{print $3}')
+
+echo "${db}: andate=$andate antime=$antime npools=$npools"
+
+year=$(echo $andate | awk '{printf("%4.4d",$1/10000);}')
+month=$(echo $andate | awk '{printf("%2.2d",($1/100)%100);}')
+day=$(echo $andate | awk '{printf("%2.2d",$1%100);}')
+utc=$(echo $antime | awk '{printf("%2.2d",$1/10000);}')
+
+if [[ $year = "0000" ]] || \
+   [[ $month = "00"  ]] || \
+   [[ $day = "00"    ]] ; then
+  echo "***Error: Invalid Year=$year, Month=$month or Day=$day"
+  export ODB_RLDPATH=$inpath_prefix:$ODB_SYSPATH/sql/$db:$ODB_RLDPATH
+  export ODB_MEMORY_TRACE=0
+  getandt.x $db
+  exit 1
+fi 
+
+#-- Prepare for PREODB, too
+
+odd_year=$((${year}%2))
+if [[ $odd_year -eq 1 ]] ; then
+  preodb_dir=/era/odb1/preodb_data/$year/$month/$day/$utc
+else
+  preodb_dir=/era/odb2/preodb_data/$year/$month/$day/$utc
+fi
+
+export ODB_SRCPATH_PREODB=$preodb_dir
+export ODB_DATAPATH_PREODB=$preodb_dir
+echo "ODB_SRCPATH_PREODB=$preodb_dir"
+
+#-- Step#2
+
+outpath_prefix=$output/$year/$month/$utc
+[[ -d $outpath_prefix ]] || mkdir -p $outpath_prefix
+du -sk $outpath_prefix
+
+export INPATH_PREFIX=$inpath_prefix
+export OUTPATH_PREFIX=$outpath_prefix
+export DBSTAT=$dbstat
+export UTC=$utc
+export YEAR=$year
+export MONTH=$month
+export DAY=$day
+export LOGFILEDIR=$logfiledir
+
+obs_groups="SYNOP SURFACE DRIBU PAOB"
+obs_groups="$obs_groups AIREP TEMPILOT SATOB"
+obs_groups="$obs_groups HIRS MSU SSU AMSUA AMSUB VTPR1 VTPR2 METEOSAT"
+obs_groups="$obs_groups SSMI SSMIRETR TOMS SBUV SCATT"
+
+#obs_groups="SYNOP"
+#obs_groups="SYNOP SCATT SURFACE"
+
+cmd=scheduler.x
+cmdfile=cmdfile.$$
+
+ngrp=0
+for grp in $obs_groups
+do
+  f=$logfiledir/errors_found.$grp
+  if [[ -f $f ]] ; then
+    echo "**Warning: Will not run obs. group = $grp ; Some errors were previously found"
+    cat $f
+  else
+    ((ngrp=ngrp+1))
+    dbase=$db
+    [[ $grp = SURFACE ]] && dbase=PREODB
+    echo "postodb_run $grp $dbase" >> $cmdfile
+  fi
+done
+
+if [[ $ngrp -eq 0 ]] ; then
+  echo "***Error: Nothing to run ; all groups have failed" | tee $logfiledir/errors_found
+else
+  cat $cmdfile
+  export OMP_NUM_THREADS=$num_threads
+  uptime
+  echo "$cmd < $cmdfile"
+        $cmd < $cmdfile || echo "Scheduler failed" | tee $logfiledir/errors_found
+  rm -f $cmdfile || :
+fi
+
+if [[ -f $logfiledir/errors_found ]] ; then
+  echo "$0: Error(s) found"
+  set -x
+  for f in $logfiledir/errors_found*
+  do
+    echo "=== $f ==="
+    cat $f
+  done
+  exit 1
+fi
+
+
+

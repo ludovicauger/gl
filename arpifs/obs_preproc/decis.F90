@@ -52,7 +52,7 @@ SUBROUTINE DECIS(KTSLOT)
 
 USE YOMDB
 USE YOMOBSET , ONLY : NSETOT   ,MLNSET   ,MTYPOB
-USE YOMOBS   , ONLY : LMFSCREEN,LOBCLN
+USE YOMOBS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSCATT   ,NAIREP
 
@@ -74,13 +74,20 @@ LOGICAL :: LLDUPLI, LLSCAQC, LLREDUN, LLTHINN
 
 REAL_B :: ZINFO
 
+character(len=20) cltsl, clsets
+
 !*
 !     ------------------------------------------------------------------
 
 !*       1.       START
 !                 -----
 
+write(cltsl,*) KTSLOT
+write(clsets,*) NSETOT
+CALL HELBER('Begin DECIS KTSLOT='//trim(cltsl)//', NSETOT='//trim(clsets))
+
 WRITE(NULOUT,'('' *** DECIS '',I10,'' SETS'')') NSETOT
+LLDUPLI = .TRUE.
 LLDUPLI = .TRUE.
 LLSCAQC = .TRUE.
 LLREDUN = .TRUE.
@@ -108,7 +115,7 @@ ECSET_LOOP1: DO JSET = 1, NSETOT
 
   IRET = 0
   CALL GETDB('DECIS',1,IRET,INFO,0,ZINFO,0,&
-              ISET, KTSLOT, -1, -1, -1)
+              ISET, KTSLOT, -1, -1, -1, -1)
   ILEN = IRET
   IF(ILEN /= MLNSET(JSET) ) THEN
     WRITE(NULERR,'('' *** ERROR IN DECIS(_1) '')')
@@ -130,6 +137,7 @@ ECSET_LOOP1: DO JSET = 1, NSETOT
 !*          2.2   NEXT AVAILABLE SET
 
 ENDDO ECSET_LOOP1
+CALL HELBER('DECIS: After ECSET_LOOP1')
 
 !           2.3   BLACKLIST
 
@@ -143,6 +151,7 @@ CALL BLACKHAT(KTSLOT,ISET)
 !*          2.4   NEXT AVAILABLE SET
 
 ENDDO ECSET_LOOP2
+CALL HELBER('DECIS: After ECSET_LOOP2 (blacklisting)')
 
 !           2.5   ALL OTHER CHECKS
 
@@ -153,7 +162,7 @@ ECSET_LOOP3: DO JSET = 1, NSETOT
 
   IRET = 0
   CALL GETDB('DECIS',2,IRET,INFO,0,ZINFO,0,&
-              ISET, KTSLOT, -1, -1, -1)
+              ISET, KTSLOT, -1, -1, -1, -1)
   ILEN = IRET
   IF(ILEN /= MLNSET(JSET) ) THEN
     WRITE(NULERR,'('' *** ERROR IN DECIS(_2) '')')
@@ -187,6 +196,8 @@ ECSET_LOOP3: DO JSET = 1, NSETOT
 !*          2.6   NEXT AVAILABLE SET
 
 ENDDO ECSET_LOOP3
+CALL HELBER('DECIS: After ECSET_LOOP3')
+
 !*
 !     ------------------------------------------------------------------
 
@@ -195,28 +206,36 @@ ENDDO ECSET_LOOP3
 
 3 CONTINUE
 WRITE(NULOUT,'('' *** DECIS_3'')')
+CALL FLUSH(NULOUT)
 
 !           3.1   INITIALIZE DB (GLOBAL; ALL ACTIVE AIREPS)
 
 IRET = 0
 CALL GETDB('DECIS',3,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1,NAIREP, -1)
+            -1, KTSLOT, -1,NAIREP, -1, -1)
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REQUIRED (AIREP) REPORTS AVAILABLE '')')
 ELSE
   WRITE(NULOUT,'(''     REPORTS (AIREP) FOUND: '',I10)') IRET
 ENDIF
 ILEN = IRET
+CALL HELBER('DECIS: After global GETDB/DECIS_3')
 
 !*          3.2   REMOVE DUPLICATED AIREP REPORTS
 
 IF(LLDUPLI) THEN
-  CALL DUPLI(ILEN)
+  IF(LAIREPS_DUP_NO_SQ) THEN
+    CALL DUPLI_NO_SQ(ILEN)
+  ELSE
+    CALL DUPLI      (ILEN)
+  ENDIF
 ENDIF
+CALL HELBER('DECIS: After CALL DUPLI')
 
 !           3.3   PUT THE DB AWAY
 
 CALL PUTDB('DECIS',3,IRET,INFO,0,ZINFO,0)
+CALL HELBER('DECIS: After PUTDB/DECIS_3')
 
 !*
 !     ------------------------------------------------------------------
@@ -229,22 +248,25 @@ CALL PUTDB('DECIS',3,IRET,INFO,0,ZINFO,0)
 
 IF(LLREDUN) THEN
   CALL REDUN(KTSLOT)
+  CALL HELBER('DECIS: After CALL REDUN')
 ENDIF
 
 !           4.2   QUALITY CHECK OF THE SCATT DATA
 
 WRITE(NULOUT,'('' *** DECIS_4'')')
+CALL FLUSH(NULOUT)
 
 !           4.2.1 INITIALIZE DB (LOCAL, ACTIVE SCAT, ALL SETS, THIS TIMESLOT)
 
 IRET = 0
 CALL GETDB('DECIS',4,IRET,INFO,0,ZINFO,0,&
-            -1, KTSLOT, -1,NSCATT, -1)
+            -1, KTSLOT, -1,NSCATT, -1, -1)
 
 !           4.2.3 DATA FOUND (OR NOT) PERFORM QC (OTHERWISE AN MP-DEADLOCK)
 
 ILEN = IRET
 WRITE(NULOUT,'(''     REPORTS (SCAT) FOUND: '',I10)') IRET
+CALL FLUSH(NULOUT)
 IF(LLSCAQC .AND. .NOT.LMFSCREEN) THEN
   CALL SCAQC(ILEN,'ERS')
   CALL SCAQC(ILEN,'NSCAT')
@@ -254,11 +276,13 @@ ENDIF
 !           4.2.4 PUT THE DB AWAY
 
 IF (ILEN > 0) CALL PUTDB('DECIS',4,IRET,INFO,0,ZINFO,0)
+CALL HELBER('DECIS: After DECIS_4 (SCAQC)')
 
 !           4.3   THINNING OF DATA
 
 IF(LLTHINN) THEN
   CALL THINN(KTSLOT)
+  CALL HELBER('DECIS: After CALL THINN')
 ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -275,5 +299,6 @@ ENDIF
 !        6.       RETURN
 !                 ------
 
+CALL HELBER('End DECIS')
 RETURN
 END SUBROUTINE DECIS

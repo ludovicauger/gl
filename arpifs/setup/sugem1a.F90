@@ -45,7 +45,6 @@ USE YOMFPG   , ONLY : FPNLGINC
 !     Externals.
 !     ----------
 !                   SUGAW  -  calculate Gaussian latitudes
-!                   SUFFTP -  initialize possible numbers for FFT's
 !                   SURGRI -  read NLOEN on namelist
 !                   SUNMEN -  initialize NMENG
 !                   Is called by SU0YOMB

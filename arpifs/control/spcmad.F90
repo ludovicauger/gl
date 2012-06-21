@@ -137,6 +137,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
 !           Each zonal wave number has to be treated separately
 
+CALL GSTATS(1030,0)
+!$OMP PARALLEL DO PRIVATE(JMLOCF,IM,ISTA,IEND)
     DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
       IM=MYMS(JMLOCF)
       ISTA=NSPSTAF(IM)
@@ -149,6 +151,9 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
         CALL ABOR1('SPCMAD: CALL TO SPOSAD NOT IMPLEMENTED')
       ENDIF
     ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1030,1)
+
   ELSE
 
 !           All spectral colunms can be done in one go

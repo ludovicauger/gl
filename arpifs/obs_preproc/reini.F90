@@ -66,7 +66,7 @@ ENDIF
 
 IRET = 0
 CALL GETDB('REINI', 0, IRET, INFO, 0,ZINFO,0, &
-            -1, -1, -1, -1, -1)
+            -1, -1, -1, -1, -1, -1)
 
 IF (IRET /= NOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')

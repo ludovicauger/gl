@@ -1,8 +1,10 @@
 #include <stdio.h>
+/* #include <malloc.h> */
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 
+#include "alloc.h"
 
 /* Fortran-callable binary I/O utility */
 
@@ -17,7 +19,7 @@ typedef struct binio_ {
   int kind;
 } Binio_t;
 
-static Binio_t bin[FOPEN_MAX] = { 0 };
+XPRIVATE Binio_t bin[FOPEN_MAX] = { 0 };
 
 void 
 binary_open_(int *channel,
@@ -38,7 +40,7 @@ binary_open_(int *channel,
   char *pName;
   char *pMode;
 
-  Name = malloc((name_len + 1) * sizeof(*Name));
+  ALLOC(Name, name_len + 1);
   for (j=0; j<name_len; j++) Name[j] = name[j];
   for (j=name_len-1; j>=0; j--) {
     if (!isspace(Name[j])) break;
@@ -48,7 +50,7 @@ binary_open_(int *channel,
   pName = Name;
   while (isspace(*pName)) pName++;
 
-  Mode = malloc((mode_len + 1) * sizeof(*Mode));
+  ALLOC(Mode, mode_len + 1);
   for (j=0; j<mode_len; j++) Mode[j] = mode[j];
   for (j=mode_len-1; j>=0; j--) {
     if (!isspace(Mode[j])) break;
@@ -76,12 +78,12 @@ binary_open_(int *channel,
 
   *channel = fileno(io);
   bin[*channel].io = io;
-  bin[*channel].name = strdup(pName);
-  bin[*channel].mode = strdup(pMode);
+  bin[*channel].name = STRDUP(pName);
+  bin[*channel].mode = STRDUP(pMode);
   bin[*channel].kind = kind;
 
  finish:
-  if (Name) free(Name);
+  FREE(Name);
   *rc = ret;
 }
 
@@ -108,12 +110,12 @@ binary_close_(int *channel,
   if (bin[*channel].kind == BINIO_FOPEN) {
     ret = fclose(io);
     bin[*channel].io = NULL;
-    free(bin[*channel].name); bin[*channel].name= NULL;
+    FREE(bin[*channel].name);
   }
   else if (bin[*channel].kind == BINIO_POPEN) {
     ret = pclose(io);
     bin[*channel].io = NULL;
-    free(bin[*channel].name); bin[*channel].name= NULL;
+    FREE(bin[*channel].name);
   }
   *channel = -1;
 

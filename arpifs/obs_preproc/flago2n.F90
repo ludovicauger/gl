@@ -65,7 +65,7 @@ ENDIF
 
 IRET=0
 INFO=0
-CALL GETDB('FLAGO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1)
+CALL GETDB('FLAGO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 
 !  - 1 -  For each observation
 !         --------------------

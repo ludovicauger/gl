@@ -13,27 +13,13 @@
 #include <stdio.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+/* #include <malloc.h> */
 #include <stdlib.h>
 #include <unistd.h>
 
-typedef int integer4;
+#include "alloc.h"
 
 extern FILE *pbfp(integer4 khandle);
-
-#undef MAX
-#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
-
-#define valloc malloc
-
-#define  ALLOC(x,size)    \
- { int bytes = sizeof(*x) * (size); \
-   bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
-   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
-
-#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
-
-#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 
 /* Not needed; We use -qextname while linking with Fortran (SS/23.07.2001)
 #ifdef RS6K
@@ -52,10 +38,10 @@ typedef struct _Iobuf {
   int   length;
 } Iobuf;
 
-static Iobuf *iobuf_data = NULL;
-static int maxfdsize      = 0;
+XPRIVATE Iobuf *iobuf_data = NULL;
+XPRIVATE int maxfdsize      = 0;
 
-static void allocate_iobuf_data()
+PRIVATE void allocate_iobuf_data()
 {
   if (!iobuf_data) {
     maxfdsize = getdtablesize();
@@ -97,7 +83,7 @@ void util_alloc_iobuf_(integer4 *khandle,      /* Already opened file handle */
 	  optimal_size;
       char *buffer; 
 
-      ALLOC(buffer,n); /* This is freed upon UTIL_FREE_IOBUF() */
+      ALLOC(buffer, n + 8); /* This is freed upon UTIL_FREE_IOBUF() */
 
       if (!buffer) {
 	perror("UTIL_ALLOC_IOBUF");

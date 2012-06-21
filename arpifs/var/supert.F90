@@ -1,4 +1,4 @@
-SUBROUTINE SUPERT(KDIR,PERTUR,PVAL)
+SUBROUTINE SUPERT(PERTURB,PVAL)
 
 !**** *SUPERT*  - INITIALIZATION OF A PERTURBATION
 
@@ -8,13 +8,12 @@ SUBROUTINE SUPERT(KDIR,PERTUR,PVAL)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUPERT(KDIR,PERTUR,PVAL)
+!        *CALL* *SUPERT(PERTURB,PVAL)
 
 !        Explicit arguments :
 !        --------------------
-!        KDIR   : 0, DIRECT 1,ADJOINT
-!        PERTUR : ARRAY WHICH CONTAIN THE PERTURBATION
-!        PVAL   : REAL VALUE
+!        PERTURB : ARRAY WHICH CONTAIN THE PERTURBATION
+!        PVAL    : REAL VALUE
 
 !        Implicit arguments :
 !        --------------------
@@ -47,90 +46,36 @@ SUBROUTINE SUPERT(KDIR,PERTUR,PVAL)
 !     C.Fischer    99-03-04 : Not without relationship to E Holm's comment,
 !                             provide scaled perturbations for the mean wind
 !                             in Aladin
+!     Y.Tremolet   02-11-12 : Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,NVAFRE ,NVA3D    ,NVA2D
-USE YOMDIM   , ONLY : NFLEVG   ,NS3D     ,NS2D
-USE YOMCT0   , ONLY : LELAM
-USE YEMCVA   , ONLY : NVA1D
-
+USE YOMCVA, ONLY: RSCALPSQRT_DV
+USE CONTROL_VECTORS
+use yomlun, only: nulout
 
 IMPLICIT NONE
 
+TYPE(control_vector), INTENT(INOUT) :: PERTURB
+REAL_B, INTENT(IN) :: PVAL
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIR
+REAL_B, ALLOCATABLE :: ZRAND(:)
 
-!     DUMMY REAL SCALARS
-REAL_B :: PVAL
-
-
-INTEGER_M :: J, IOFF, JFIE, JLEV
-REAL_B :: PERTUR(NVADIM)
-REAL_B :: ZRAND2(NVAFRE), ZRAND3(NVAFRE*NFLEVG)
-REAL_B :: ZRAND1(2*NFLEVG)
 !     ------------------------------------------------------------------
 
-!        1. Initialize 3D-perturbation.
-!        ------------------------------
+! This part is duplicated on all PEs (but reproducible).
+ALLOCATE(ZRAND(perturb%nsizeg))
+CALL RANDOM_NUMBER1(ZRAND,perturb%nsizeg)
+perturb=ZRAND
+DEALLOCATE(ZRAND)
 
-CALL RANDOM_NUMBER(ZRAND3)
-IOFF=0
-DO JFIE=1,NS3D
-  IF(NVA3D(JFIE) == 1)THEN
-    DO J=1,NVAFRE*NFLEVG
-      IF(SCALP(IOFF+J) <= _ZERO_)THEN
-        PERTUR(IOFF+J)=_ZERO_
-      ELSE
-        PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(_ONE_-_TWO_*ZRAND3(J))
-      ENDIF
-    ENDDO
-    IOFF = IOFF+NVAFRE*NFLEVG
-  ENDIF
-ENDDO
+! Back to distributed computations.
+perturb%data(:) = pval * (_ONE_-_TWO_*perturb%data(:))
+perturb%data(:) = perturb%data(:) * RSCALPSQRT_DV%data(:)
 
-!        2. Initialize 2D-perturbation.
-!        ------------------------------
-
-CALL RANDOM_NUMBER(ZRAND2)
-DO JFIE=1,NS2D
-  IF(NVA2D(JFIE) == 1)THEN
-    DO J=1,NVAFRE
-      IF(SCALP(IOFF+J) <= _ZERO_)THEN
-        PERTUR(IOFF+J)=_ZERO_
-      ELSE
-        PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(_ONE_-_TWO_*ZRAND2(J))
-      ENDIF
-    ENDDO
-    IOFF = IOFF+NVAFRE
-  ENDIF
-ENDDO
-
-!        3. Initialize Mean wind-perturbation.
-!        ------------------------------------
-
-IF (LELAM) THEN
-
-  CALL RANDOM_NUMBER(ZRAND1)
-  J=0
-  DO JFIE=1,2
-    DO JLEV=1,NFLEVG
-      IF(NVA1D(JFIE,JLEV) == 1)THEN
-        J=J+1
-        IF(SCALP(IOFF+J) <= _ZERO_)THEN
-          PERTUR(IOFF+J)=_ZERO_
-        ELSE
-          PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(_ONE_-_TWO_*ZRAND1(J))
-        ENDIF
-      ENDIF
-    ENDDO
-  ENDDO
-  IOFF = IOFF+J
-
-ENDIF
-!     ------------------------------------------------------------------
+IF (perturb%ltovscv) perturb%data(perturb%bgn_tv:perturb%end_tv) = _ZERO_
+CALL SETIMZERO(perturb)
 
 RETURN
 END SUBROUTINE SUPERT

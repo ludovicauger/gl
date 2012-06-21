@@ -1,4 +1,5 @@
 MODULE odb_module
+#include "tsmbkind.h"
 !
 ! Interface to ODB
 !

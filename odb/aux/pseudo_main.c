@@ -24,15 +24,15 @@
   "       [-D directive_file] [-n virtual_no_of_PEs]\n" ## \
   "        -i input_file -o output_file\n"
 
-static char *program = NULL;
-static char *input_file = NULL;
-static char *output_file = NULL;
+XPRIVATE char *program = NULL;
+XPRIVATE char *input_file = NULL;
+XPRIVATE char *output_file = NULL;
 
 /* Distribute arguments (originated either from the cmdline or directive file) */
 
 #define NUMARGS 10
 
-static void
+PRIVATE void
 dist_args(int *argc) 
 {
   int rc;
@@ -100,7 +100,7 @@ dist_args(int *argc)
 
 /* Initialize virtual PE handling */
 
-static void
+PRIVATE void
 virtual_PEs()
 {
   int pe, k;
@@ -187,6 +187,10 @@ pseudo_main_(int *argc,
 
   p = getenv("VPP_MBX_SIZE");
   if (p) mailbox_size = atoi(p)/MBOX_DIV;
+  else {
+    p = getenv("MPL_MBX_SIZE");
+    if (p) mailbox_size = atoi(p)/MBOX_DIV;
+  }
 
   if (myproc == 1 && verbose) {
     printf("%d: program='%s'\n",myproc,program);
@@ -195,7 +199,7 @@ pseudo_main_(int *argc,
     printf("%d: readsize=%d, writesize=%d\n",myproc,readsize,writesize);
     printf("%d: prealloc=%d, extent=%d, vnproc=%d\n",myproc,prealloc,extent,vnproc);
     printf("%d: lockstep=%d\n",myproc,lockstep);
-    printf("%d: mailbox_size to be used=%d, MBOX_DIV=%d\n",myproc,mailbox_size,MBOX_DIV);
+    printf("%d: mailbox_size to be used=%d bytes ... divided by MBOX_DIV=%d\n",myproc,mailbox_size,MBOX_DIV);
   }
 
   mr2dsk = (strcmp(program,"mrfs2disk") == 0) ? 1 : 0;
@@ -209,5 +213,3 @@ pseudo_main_(int *argc,
     rc = disk2mrfs(input_file, output_file);
   }
 }
-
-

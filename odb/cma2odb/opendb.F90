@@ -8,21 +8,25 @@ USE yomlun, only : NULOUT
 USE odbshared, only : dummy_load
 USE PARCMA, ONLY : JPMXUP
 USE yomvar, only : NUPTRA
+USE context, only : mctx_debug_proc
 implicit none
 INTEGER_M    , intent(in)    :: kinfolen
 INTEGER_M    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname
 character(len=*), intent(in) :: cdstat
 character(len=len(cdname)) :: CLname
-INTEGER_M :: j, jj, inpools, ihandle, idebug
+INTEGER_M :: j, jj, inpools, ihandle, idebug, iopenload
 INTEGER_M, parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
+INTEGER_M, parameter :: jpdef_openload = 0 ! Default for load WHOLE database upon OPENDB
 INTEGER_M, external :: isopendb
 INTEGER_M imxupd
 logical LLtranslator
 logical, save :: first_time = .TRUE.
+
 #include "inumtdef.h"
-!ss: removed!$OMP SINGLE
-WRITE(0,*)it,': OPENDB("'//trim(cdname)//'")'
+
+!WRITE(0,*)it,': OPENDB("'//trim(cdname)//'")'
+CALL HELBER('Begin OPENDB on db='//trim(cdname))
 
 LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicate a kind of translator
 
@@ -68,10 +72,12 @@ endif
 CALL util_igetenv('ODB_DEBUG', jpdef_debug, idebug)
 L_debug = (idebug == -1 .or. idebug == ODBMP_myproc)
 
+imxupd = ODB_getval(ihandle, '$nmxupd')
 if (.not.ALLOCATED(o_)) then
-  WRITE(0,*) ODBMP_myproc,it,': Allocating o_(:)-structure with inumt =',inumt,' elements'
+  if (ODBMP_myproc==1) WRITE(0,*) it,': Allocating OpenMP-related o_(1:inumt)-structure with inumt =',inumt
   allocate(o_(inumt))
   o_(:)%cactiveretr = ' '
+  o_(:)%lactiveretr = .FALSE.
   o_(:)%allocated_satpred = .FALSE.
   o_(:)%allocated_satslev = .FALSE.
   o_(:)%nrows_robhdr = 0
@@ -115,27 +121,41 @@ if (.not.ALLOCATED(o_)) then
     nullify(o_(jj)%mlnkh2sat)
   enddo
 endif
-WRITE(0,*)ODBMP_myproc,it,': size(o_),shape(o_)=',size(o_),shape(o_)
+IF (L_debug) THEN
+  WRITE(0,*)ODBMP_myproc,it,': size(o_),shape(o_)=',size(o_),shape(o_)
+ENDIF
 
 if (first_time) then
-  imxupd = ODB_getval(ihandle, '$nmxupd')
+  CALL util_igetenv('ODB_CTX_DEBUG', 0, mctx_debug_proc)
   if (imxupd < 1) imxupd = JPMXUP
   imxupd = MIN(imxupd,JPMXUP)
   CALL INITMDB(imxupd)
   first_time = .FALSE.
 endif
 
+if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
+  write(0,*) ODBMP_myproc, &
+      ': OPENDB(db='//trim(cdname)//', open mode='//trim(cdstat), &
+      ', handle=',NHANDLEDB(NACTIVEDB),', activedb#=',NACTIVEDB,')'
+endif
+
 IF (L_debug) THEN
   WRITE(0,*)'OPENDB("'//trim(cdname)//'") --> ',NACTIVEDB
 ENDIF
 
-CALL CTXINITDB(cdname, ' ', 0)
+CALL CTXINITDB(cdname, ' ', 0, imxupd)
 
 if (L_debug) CALL codb_print_vars(1, 'OPENDB("'//trim(cdname)//'")')
 
 if (LLtranslator) then
   if (NULOUT /= 20) NULOUT = 0
 endif
-!ss: removed!$OMP END SINGLE
+
+if (cdstat == 'OLD' .or. cdstat == 'READONLY' .or. cdstat == 'UNKNOWN') then
+  CALL util_igetenv('ODB_OPENLOAD_'//trim(cdname), jpdef_openload, iopenload)
+  if (iopenload == 1) CALL loaddb(-1)
+endif
+
+CALL HELBER('End OPENDB')
 
 END SUBROUTINE opendb

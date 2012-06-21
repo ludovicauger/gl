@@ -1,15 +1,13 @@
   PROGRAM CYCLE_BIAS
 
-  USE RAD_BIAS_1C 
+  USE MOD_RAD_BIAS_1C 
+
+  USE mod_bias_qc, ONLY : meteo_qc, meteo_qc_stray, goes_qc
 
 ! PURPOSE.
 ! --------
 ! To calculate spatially varying bias correction COEFFICIENTS
 ! for TOVS using model bias predictors.
-
-! EXTERNALS.
-! ----------
-! REGRESS_ONE
 
 ! REFERENCE.
 ! ----------
@@ -25,6 +23,10 @@
 ! New model bias correction B.Harris Feb 97.
 ! Addition of land channels May 97.
 ! Adaption to 1C data B.Harris Jan 99.
+! Sep 2000 : some tidying up
+! Aug 2001 : make %clear info available from BUFR, do QC for METEOSAT
+!            (%clear,%cloud,stdv info stored in unused 3 temperature/humidity 
+!             levels for IR/WV: structure needs tidying up !!)
 
   IMPLICIT NONE
 
@@ -74,9 +76,9 @@
   INTEGER :: nband0(JPNY,6), nbandd(JPNY,6)
   INTEGER :: nbandl0(JPNY,6,0:1), nbanddl(JPNY,6,0:1)
 
-  CHARACTER(LEN=10) :: labsel(10) = (/' WRONG SAT','  PATH 2+3','      LAND', &
+  CHARACTER(LEN=10) :: labsel(10) = (/' WRONG SAT','  PATH 2+3','  LAND/ORO', &
                                       '  ROGUE TB',' ROGUE DTB','  BAD CH10', &
-                                      '  OUTLIERS','    MASKED','          ', &
+                                      '  OUTLIERS','    MASKED','  OTHER QC', &
                                       '      GOOD'/)
 
   LOGICAL :: LMASK, LICE
@@ -88,7 +90,7 @@
   REAL :: TCYC = 12.0, TDIFLM = 3.0
   REAL :: VDLL8, VDHL8 ,mclat,mclong
 
-  LOGICAL :: lscan = .FALSE.
+  LOGICAL :: lscan = .FALSE.,l_qc=.true.,l_geos_qc=.false.,l_sea
   LOGICAL :: clear_fail
 
   INTEGER :: IR, ibin, I, iband, iproc, II, IV, ib, ierr
@@ -136,7 +138,7 @@
                     NX, NY, IYREG, ICLR, INST, ICLD, LNDCH, NXEIG, &
                     QC, ISURF, JMASK, QC_stat, Calc_Bias, ICH8, IRTYPE, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, &
-                    VDLL8_ice, FAC, IPRED,IRADDP
+                    VDLL8_ice, FAC, IPRED,IRADDP,l_geos_qc
 
 !------------------------------------------------------------------------------
 !        1.   SETUP.
@@ -333,7 +335,7 @@ loop1:&
         CYCLE loop1
       ENDIF
 
-      IF ( tovs%proc_flag == clear ) THEN
+      IF (tovs%proc_flag == clear ) THEN
         ibin = MAX(1,MIN(21,(NINT(vec_dep(ICH8))+11)))   ! Reject bad channel 8
         irej8(ibin) = irej8(ibin) + 1
         IF (LICE) THEN                                           ! Set window channel check
@@ -351,6 +353,30 @@ loop1:&
           IF (reuse_clear) clear_fail = .TRUE.
           CYCLE loop1
         ENDIF
+      ENDIF
+
+! QC for geostat. radiance data: apply blacklisting criteria here, too.
+! note: QC is tuned for WV channel only, for IR channel stricter thresholds
+!       probably needed !
+! for METEOSAT based on %clear info, for GOES on %clear and channel-4 OBS-FG dep
+      IF (l_geos_qc) THEN
+         l_qc=.true.
+         IF (ISAT >= 50 .and. ISAT <= 59) THEN
+           CALL METEO_QC_STRAY(tovs%sat_no,tovs%month,tovs%day,tovs%hour,l_qc)
+                         !METEO_QC(zangle,zoro,n_info,csr_info_wv,csr_info_ir,l_qc)
+           IF (l_qc) CALL METEO_QC(tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
+                                   tovs%mod_hum,tovs%mod_dry,l_qc)
+         ELSEIF (ISAT >= 250 .and. ISAT <= 256 ) THEN
+           l_sea= (tovs%header(20) == 1)
+               !GOES_QC(zangle,zoro,n_info,csr_info_wv,l_sea,nchan,fgdep_win,l_qc)
+           CALL GOES_QC(isat,tovs%hour,tovs%min, &
+                        tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
+                        tovs%mod_hum,l_sea,NY,tovs%deviation-tovs%bias_corr,l_qc)
+         ENDIF
+         IF (.not.l_qc) THEN
+            nsel(9) = nsel(9) + 1
+            CYCLE loop1
+         ENDIF
       ENDIF
 
     ENDIF
@@ -601,7 +627,7 @@ loop2:&
         CYCLE loop2
       ENDIF
 
-      IF ( tovs%proc_flag == clear ) THEN
+      IF (tovs%proc_flag == clear ) THEN
         IF (LICE) THEN                                           ! Set window channel check
           VDHL8 = VDHL8_ice
           VDLL8 = VDll8_ice
@@ -619,6 +645,29 @@ loop2:&
           IF (QC_stat) WRITE(186,'(2i9,2f8.2,i7,f7.2)')dayh,timeh,mclat,mclong        , 8,vec_dep(ICH8)
           CYCLE loop2
         ENDIF
+      ENDIF
+
+! QC for METEOSAT (based on %clear info)
+! remark: QC is tuned for WV channel only, for IR channel stricter threshold
+!         probably needed !
+      IF (l_geos_qc) THEN
+         l_qc=.true.
+         IF (ISAT >= 50 .and. ISAT <= 59) THEN
+           CALL METEO_QC_STRAY(tovs%sat_no,tovs%month,tovs%day,tovs%hour,l_qc)
+                         !METEO_QC(zangle,zoro,n_info,csr_info_wv,csr_info_ir,l_qc)
+           IF (l_qc) CALL METEO_QC(tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
+                                   tovs%mod_hum,tovs%mod_dry,l_qc)
+         ELSEIF (ISAT >= 250 .and. ISAT <= 256 ) THEN
+           l_sea= (tovs%header(20) == 1)
+               !GOES_QC(zangle,zoro,n_info,csr_info_wv,l_sea,nchan,fgdep_win,l_qc)
+           CALL GOES_QC(isat,tovs%hour,tovs%min, &
+                        tovs%P_surf,tovs%bias_section(2),tovs%n_temp_levels, &
+                        tovs%mod_hum,l_sea,NY,tovs%deviation-tovs%bias_corr,l_qc)
+         ENDIF
+         IF (.not.l_qc) THEN
+            nsel(9) = nsel(9) + 1
+            CYCLE loop2
+         ENDIF
       ENDIF
 
     ENDIF
@@ -696,7 +745,7 @@ loop2:&
     ENDDO
 
     IF (IPRED == 1) THEN
-      CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:40),tovs%mod_hum(1:40),tovs%T_skin)
+      CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:3),tovs%mod_hum(1:3),tovs%T_skin)
     ELSE
       PRED(1:4) = tovs%bias_section(9:12)
       PRED(5:6) = tovs%bias_section(15:16)
@@ -935,4 +984,5 @@ print * ,' end of program cycbias_1c'
         IPATH = -1
       END SELECT
     END FUNCTION IPATH
+
   END PROGRAM CYCLE_BIAS

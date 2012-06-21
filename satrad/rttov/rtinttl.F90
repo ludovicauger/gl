@@ -7,7 +7,7 @@ SUBROUTINE RTINTTL &
     ems_d, refl_d, tau_d, tausfc_d, b_d, ba_d, bs_d, radov_d, rado_d, bdt_d,   &
      bdtr_d, fcld_d, radcl_d, tbcl_d,nstype_d,nlevsf_d,fracps_d,&
      xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,nlevcd_d,fracpc,fracpc_d,&
-     temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d)
+     temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d,plandfastem)
 
 #include "tsmbkind.h" 
 
@@ -125,6 +125,7 @@ SUBROUTINE RTINTTL &
   REAL_B, INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
                                               !   temperatures in K
 
+  REAL_B, INTENT(inout) :: plandfastem(6,jppf)
 
  REAL_B :: xpath(jppf)  ! Secant of viewing path angle at surface
  REAL_B :: snad2(jppf)  ! Sine nadir angle squared
@@ -210,7 +211,7 @@ SUBROUTINE RTINTTL &
   !
   CALL emisstl(knchpf, kchan, kprof, tausfc, tausfc_d, ems, refl, ksat,&
                nstype_d,xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,&
-               ts,emis,ts_d,emis1_d)
+               ts,emis,ts_d,emis1_d,plandfastem)
   !
   !* 1.3  Set up cloud fractional coverage
   ! currently: same for all hirs channels, 0 for mw channels

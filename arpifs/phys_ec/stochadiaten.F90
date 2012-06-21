@@ -54,7 +54,8 @@ USE YOMCST   , ONLY : RETV     ,RTT      ,RLSTT    ,RLVTT
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
-            &RTICE    ,RTICECU
+            &RTICE    ,RTICECU  ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOMSLPHY , ONLY : RSLWX
 
 IMPLICIT NONE

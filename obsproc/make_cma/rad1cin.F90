@@ -229,7 +229,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZFOV, ZLAT,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -353,10 +353,16 @@ IF(.NOT.(PVALUES(ISSI              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISSI              ,KN) <= RUPMLIM     )) THEN
   ZSSI    = PVALUES(ISSI              ,KN)
 ENDIF
+IF (nint(ZSSI) == 10) ZSSI=11  !keep previous SENSOR for AIRS
+
 
 !*          1.1.8       SCAN LINE NUMBER             
 
+IF (nint(ZSSI) == 11) THEN !AIRS                
+ISCL   =  3
+ELSE
 ISCL   = 11
+ENDIF
 ZSCL   = RMDI
 IF(.NOT.(PVALUES(ISCL              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISCL              ,KN) <= RUPMLIM     )) THEN
@@ -365,7 +371,11 @@ ENDIF
 
 !*          1.1.9.1     FIELD OF VIEW NUMBER
 
+IF (nint(ZSSI) == 11) THEN !AIRS              
+IFOV    = 37
+ELSE
 IFOV    = 12
+ENDIF
 ZFOV    = RMDI
 IF(.NOT.(PVALUES(IFOV              ,KN) >= RDWMLIM.AND.&
          &PVALUES(IFOV              ,KN) <= RUPMLIM     )) THEN
@@ -374,7 +384,11 @@ ENDIF
 
 !*          1.1.9.2     STATION HEIGHT                
 
+IF (nint(ZSSI) == 11) THEN !AIRS              
+ISTH    =  5
+ELSE
 ISTH    = 24
+ENDIF
 ZSTH    = RMDI
 IF(.NOT.(PVALUES(ISTH              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISTH              ,KN) <= RUPMLIM     )) THEN
@@ -383,7 +397,11 @@ ENDIF
 
 !*          1.1.9.3     SATELLITE ZENITH ANGLE 
 
+IF (nint(ZSSI) == 11) THEN !AIRS              
+ISAZ    = 35
+ELSE
 ISAZ    = 25
+ENDIF
 ZSAZ    = RMDI
 IF(.NOT.(PVALUES(ISAZ              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISAZ              ,KN) <= RUPMLIM     )) THEN
@@ -392,7 +410,11 @@ ENDIF
 
 !*          1.1.9.4     SATELLITE BEARING
 
+IF (nint(ZSSI) == 11) THEN !AIRS              
+ISAB    = 36
+ELSE
 ISAB    = 26
+ENDIF
 ZSAB    = RMDI
 IF(.NOT.(PVALUES(ISAB              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISAB              ,KN) <= RUPMLIM     )) THEN
@@ -401,7 +423,11 @@ ENDIF
 
 !*          1.1.9.5     SOLAR ZENITH         
 
+IF (nint(ZSSI) == 11) THEN !AIRS              
+ISOZ    =  6
+ELSE
 ISOZ    = 27
+ENDIF
 ZSOZ    = RMDI
 IF(.NOT.(PVALUES(ISOZ              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISOZ              ,KN) <= RUPMLIM     )) THEN
@@ -410,7 +436,11 @@ ENDIF
 
 !*          1.1.9.6     SOLAR BEARING        
 
+IF (nint(ZSSI) == 11) THEN !AIRS              
+ISOB    =  7
+ELSE
 ISOB    = 28
+ENDIF
 ZSOB    = RMDI
 IF(.NOT.(PVALUES(ISOB              ,KN) >= RDWMLIM.AND.&
          &PVALUES(ISOB              ,KN) <= RUPMLIM     )) THEN
@@ -600,9 +630,14 @@ ENDIF
 
 DO JRADS = 1 , NBTONORS(KBCDSQNO,KBOTSQNO)
 
-!*          5.1.1       VERTICAL COORDINATE REFERENCE
+!*          5.1.1       VERTICAL COORDINATE REFERENCE  *** BE CAREFUL ***
 
-  ZVERCO = JRADS
+  IF (nint(ZSSI) == 11) THEN !AIRS              
+   ZVERCO = PVALUES(39+(JRADS-1)*4,KN)  
+  ELSE
+   ZVERCO = JRADS !will be changed with RTTOV-7
+  ENDIF
+
   IVERFL = 0
 
 !*          5.2         BUFR EXTRACTION

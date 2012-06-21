@@ -75,7 +75,8 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,FSPGL_PROC,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-
+!          G. Radnoti: like in direct code: IF_SCALARS_G fields (if pspscalar
+!                                         present and LDSCDERS)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -175,7 +176,7 @@ ELSEIF(PRESENT(PSPSCALAR)) THEN
   IF_SCALARS_G = IF_SCALARS
 ENDIF
 
-IF (IF_SCALARS > 0) THEN
+IF (IF_SCALARS_G > 0) THEN
   IF(PRESENT(LDSCDERS)) THEN
     IF_SCDERS = IF_SCALARS
     LSCDERS = .TRUE.

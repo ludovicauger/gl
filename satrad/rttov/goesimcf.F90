@@ -40,11 +40,7 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
   ! imported scalar variables with intent (in):
   niu1          ! unit for rt files 
 
-  USE taucfn , ONLY : &
-  ! imported arrays with intent (out):
-  cfm    ,&     ! mixed gas coeffs
-  cfw    ,&     ! water vapour coeffs 
-  cfo           ! ozone coeffs
+  USE taucfn
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (out):
@@ -159,7 +155,7 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
      RETURN
   ENDIF
   !
-  filename = 'rt_coef_goesim.dat' 
+  filename = 'rt_coef_goesimg_newpred.dat' 
   WRITE(nulout,*) 'goesimcf now reading ascii-file'
   OPEN(niu1,status='old',access='sequential', &
        form='formatted',file=TRIM(filename),iostat=ios)
@@ -214,6 +210,7 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
         IF(llget)THEN
            IF(ijpch /= ich(msat) .OR. iilev /= ilev) THEN
               kerr = 11
+              WRITE(nulout,*) 'goesimcf error 11       '
               RETURN
            ENDIF
         ENDIF
@@ -258,7 +255,7 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
            IF(llget) THEN
               READ(niu1,515) pref(i,msat), tref(i,msat),      &
                    wref(i,msat), tozref(i,msat), ozref(i,msat)
-              wref(i,msat)  = wref(i,msat)*1000.  ! Kg/kg to g/kg
+              wref(i,msat)  = wref(i,msat)*1E+06*1.60771704  ! Kg/kg to ppmv
               ozref(i,msat) = ozref(i,msat)*rcnv  !kg/kg-->ppmv               
            ELSE
               READ(niu1,*)
@@ -278,12 +275,17 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !...Now read transmittance coefficients............
         READ(niu1,*)
+        IF(llget) THEN
+          CALL ALLOCFM(MSAT,ilev,ijpch,jpcofm)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfm(jj,jk,msat,ji),ji=6,jpcofm)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=6,10)
+                 READ(niu1,615)(cf(msat)%m(jj,jk,ji),ji=11,jpcofm)
               ELSE
+                 READ(niu1,*)
                  READ(niu1,*)
                  READ(niu1,*)
               ENDIF
@@ -291,12 +293,17 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !
         READ(niu1,*)
+        IF(llget) THEN
+          CALL allocfw(msat,ilev,ijpch,jpcofw)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfw(jj,jk,msat,ji),ji=6,jpcofw)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=6,10)
+                 READ(niu1,615)(cf(msat)%w(jj,jk,ji),ji=11,jpcofw)
               ELSE
+                 READ(niu1,*)
                  READ(niu1,*)
                  READ(niu1,*)
               ENDIF
@@ -304,12 +311,17 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
         ENDDO
         !
         READ(niu1,*)
+        IF(llget) THEN
+          CALL allocfo(msat,ilev,ijpch,jpcofo)
+        ENDIF
         DO jk = 1, ijpch
            DO jj = 1, ilev
               IF(llget) THEN
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=1,5)
-                 READ(niu1,615)(cfo(jj,jk,msat,ji),ji=6,jpcofo)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=1,5)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=6,10)
+                 READ(niu1,615)(cf(msat)%o(jj,jk,ji),ji=11,jpcofo)
               ELSE
+                 READ(niu1,*)
                  READ(niu1,*)
                  READ(niu1,*)
               ENDIF
@@ -361,5 +373,6 @@ SUBROUTINE GOESIMCF (kerr, msat, kidsat, knsat, ivch)
   CLOSE(niu1)
   msat = insat + ifound
   !
+  WRITE(nulout,*) 'goesimcf read coefficient file!'
   RETURN
 END SUBROUTINE GOESIMCF

@@ -7,10 +7,10 @@
 #include <math.h>
 
 #ifdef VPP
-/* #pragma global noalias */
+#pragma global noalias
 
 /* Alters vectorization pattern to prevent flp exception in certain loops */
-static int kdummy = 0; 
+XPRIVATE int kdummy = 0; 
 
 #endif
 
@@ -18,7 +18,7 @@ static int kdummy = 0;
 #define HIGH 255U
 
 /* #define IS_DBL_IN_RANGE(d,low,high) (((d) >= (low)) && ((d) <= (high)) && ((d) == (int)(d))) */
-static double one = 1;
+XPRIVATE double one = 1;
 #define IS_DBL_IN_RANGE(d,low,high) (((d) >= (low)) && ((d) <= (high)) && (fmod(d,one) == 0))
 
 #define DEFMASK(x) unsigned int mask##x = ((IS_DBL_IN_RANGE(cma[i+(x)],LOW,HIGH)) << (x))
@@ -26,7 +26,7 @@ static double one = 1;
 
 /* pcma_5_dbls: Count no. of words that are *not* between [1..255] and creates auxcma[] */
 
-static int
+PRIVATE int
 pcma_5_dbls(const double cma[],    /* double CMA[] */
                      int lencma,   /* length of the double CMA[] */
 	          double auxcma[]
@@ -36,11 +36,12 @@ pcma_5_dbls(const double cma[],    /* double CMA[] */
   int i;
   int count = 0;
 
-  for (i=0; i<lencma; i++)
+  for (i=0; i<lencma; i++) {
     if (!IS_DBL_IN_RANGE(cma[i], LOW, HIGH)) {
       auxcma[count] = cma[i];
       count++;
     }
+  }
 
   rc = count;
 
@@ -48,7 +49,7 @@ pcma_5_dbls(const double cma[],    /* double CMA[] */
   return rc;
 }
 
-static int
+PRIVATE int
 pcma_5(const double cma[], 
                 int lencma,
        unsigned int bitmap[], 
@@ -151,9 +152,12 @@ pcma_5(const double cma[],
 
 
 int
-pcma_5_driver(        FILE *fp_out,
+pcma_5_driver(int method, /* ignored */
+	      FILE *fp_out,
 	      const double  cma[],
                        int  lencma,
+	      double nmdi,
+	      double rmdi,
 	           Packbuf *pbuf)
 {
   int rc = 0;
@@ -164,24 +168,27 @@ pcma_5_driver(        FILE *fp_out,
   unsigned int *packed_data = NULL;
   Packbuf  auxpbuf;
   Packbuf *pauxpbuf = NULL;
+  int hdrlen = PCMA_HDRLEN;
+  int lenextra = 0;
+  int lenm2 = 0;
+  int len_auxcma = 0;
 
   nwrt = 0;
 
   replen = lencma;
   chunk = replen-1;  /* Report w/o length information */
 
-  count = HDRLEN;  /* 'PCMA' + method & no_of_unpacked_words + no_of_packed_bytes */
+  count  = hdrlen;   /* 'PCMA' + method & 3 zero bytes + no_of_packed_bytes + no_of_unpacked + 2 x double MDIs */
 
   if (replen > 1) {
     double *auxcma;
-    int len_auxcma;
     int auxbytes;
     int numdbls;
 
     ALLOC(auxcma, replen);
 
     lenbitmap = RNDUP(chunk,b32)/b32; /* Bitmap (roundep up and truncated) */
-    numdbls  = pcma_5_dbls(&cma[1], chunk, &auxcma[1]);  /* Genuine doubles */
+    numdbls  = pcma_5_dbls(&cma[1], chunk, &auxcma[1]);  /* Count no. of genuine doubles */
     numsmall = chunk - numdbls;               /* No. of smallish [1..255] numbers */
     numsmall_packed = RNDUP(numsmall,b4)/b4;
 
@@ -195,8 +202,7 @@ pcma_5_driver(        FILE *fp_out,
     pauxpbuf->p = NULL;
     pauxpbuf->allocatable = 1;
 
-    auxbytes = pcma_2_driver(NULL, auxcma, len_auxcma, pauxpbuf);
-
+    auxbytes = pcma_2_driver(2, NULL, auxcma, len_auxcma, nmdi, rmdi, pauxpbuf);
     FREE(auxcma);
 
     if (pauxpbuf->len < 0) {
@@ -207,39 +213,55 @@ pcma_5_driver(        FILE *fp_out,
 
     /* Active set is:
        small numbers (rounded up) +
-       output from pcma_2_driver() excluding the first word ("PCMA") */
+       output from pcma_2_driver() excluding header (new_version only) */
        
-    lenactive = numsmall_packed + (pauxpbuf->len - 1);
+    lenm2 = pauxpbuf->len - hdrlen;
 
-    count += (1 + lenbitmap + lenactive); /* One word for no. of smallish numbers */
+    lenactive = numsmall_packed + lenm2;
+
+    lenextra = 1 + 1 + 1; /* no. of smallish numbers +
+			     no. of packed words with method#2 (excluding header) +
+			     length of auxiliary CMA */
+
+    count += (lenextra + lenbitmap + lenactive); /* One word for no. of smallish numbers */
+  }
+  else {
+    lenextra = lenbitmap = lenactive = lenm2 = 0;
   }
 
   packed_data = pcma_alloc(pbuf, count);
 
   packed_data[0] = PCMA;
-  packed_data[1] = 5 * MAXSHIFT + replen;
+  packed_data[1] = 5 * MAXSHIFT + 0; /* zero no_of_unpacked means that 4th word, packed_data[3] contains
+					report length; ==> no_of_unpacked can now be over 16megawords */
+
+  packed_data[2] = (lenextra + lenbitmap + lenactive) * sizeof(*packed_data); /* bitmap + packed_data */
+  packed_data[3] = replen;
+  memcpy(&packed_data[4],&nmdi,sizeof(nmdi));
+  memcpy(&packed_data[6],&rmdi,sizeof(rmdi));
 
   if (replen > 1) {
-    unsigned int *bitmap     = &packed_data[HDRLEN + 1];
-    unsigned int *small_data = &packed_data[HDRLEN + 1 + lenbitmap];
-    unsigned int *pcma2_data = &packed_data[HDRLEN + 1 + lenbitmap + numsmall_packed];
+    unsigned int *extra      = &packed_data[hdrlen];
+    unsigned int *bitmap     = &packed_data[hdrlen + lenextra];
+    unsigned int *small_data = &packed_data[hdrlen + lenextra + lenbitmap];
+    unsigned int *pcma2_data = (lenm2 > 0) ? &packed_data[hdrlen + lenextra + lenbitmap + numsmall_packed] : NULL;
 
-    packed_data[2] = (1 + lenbitmap + lenactive) * sizeof(*packed_data); /* bitmap + packed_data */
-    packed_data[HDRLEN] = numsmall;
-
+    extra[0] = numsmall;
+    extra[1] = lenm2;
+    extra[2] = len_auxcma;
     {
       /* Handle smallish numbers */
       int len_tmpbuf = numsmall_packed * b4;
       nw = pcma_5(&cma[1], chunk, bitmap, small_data, len_tmpbuf);
     }
 
-    /* Append the already packed stuff */
-    pcma_copy_uint(pcma2_data, &pauxpbuf->p[1], pauxpbuf->len - 1);
+    if (lenm2 > 0) {
+      /* Append the already packed stuff with method#2 */
+      pcma_copy_uint(pcma2_data, &pauxpbuf->p[hdrlen], lenm2);
+    }
 
     FREE(pauxpbuf->p);
   }
-  else
-    packed_data[2] = 0;
 
   if (fp_out) nwrt = fwrite(packed_data, sizeof(*packed_data), count, fp_out);
 
@@ -257,7 +279,7 @@ pcma_5_driver(        FILE *fp_out,
 
 /* upcma_5: perform the actual packing of a buffer */
 
-static int 
+PRIVATE int 
 upcma_5(            double  cma[],         /* output : double CMA[] */
                        int  lencma,        /* length of the double CMA[] */
         const unsigned int  bitmap[],      /* bitmap: 0=raw double CMA-data; 1=dbl */
@@ -343,9 +365,13 @@ upcma_5(            double  cma[],         /* output : double CMA[] */
 }
 
 int
-upcma_5_driver(const unsigned int packed_data[],
+upcma_5_driver(int method,
+	       int new_version,
+	       const unsigned int packed_data[],
 	       int len_packed_data,
 	       int msgbytes,
+	       double nmdi,
+	       double rmdi,
 	       FILE *fp_out, 
 	       double cma[], int lencma)
 {
@@ -365,33 +391,58 @@ upcma_5_driver(const unsigned int packed_data[],
     int numsmall_packed = RNDUP(numsmall,b4)/b4;
     int len_tmpbuf = numsmall_packed * b4;
 
-    const unsigned int *bitmap            = &packed_data[1];
-    const unsigned int *small_data        = &packed_data[1 + lenbitmap];
-    const unsigned int *pcma_auxpack_data = &packed_data[1 + lenbitmap + numsmall_packed];
+    int lenextra = new_version ? 3 : 1;
 
-    /* Handle the second level of packing first */
+    const unsigned int *extra             = &packed_data[0];
+    const unsigned int *bitmap            = &packed_data[lenextra];
+    const unsigned int *small_data        = &packed_data[lenextra + lenbitmap];
+    const unsigned int *pcma_auxpack_data = &packed_data[lenextra + lenbitmap + numsmall_packed];
 
     double *auxcma = NULL;
-    int auxreplen  = pcma_auxpack_data[0]%MAXSHIFT;
-    int retcode;
-
-    static unsigned int hdr[HDRLEN] = { PCMA, 0, 0 };
-
-    hdr[1] = pcma_auxpack_data[0];
-    hdr[2] = pcma_auxpack_data[1];
+    int auxreplen = new_version ? extra[2] : pcma_auxpack_data[0]%MAXSHIFT;
 
     ALLOC(auxcma, auxreplen);
 
-    /* Handle the second level of unpacking first */
-    {
-      int retcode;
+    if (new_version) {
+      int hdrlen = PCMA_HDRLEN;
+      int lenm2 = extra[1];
+      
+      if (lenm2 > 0) {
+	rc = upcma_2_driver(method,
+			    new_version,
+			    pcma_auxpack_data,
+			    lenm2,
+			    (lenm2 - hdrlen) * sizeof(*pcma_auxpack_data),
+			    nmdi,
+			    rmdi,
+			    NULL, 
+			    auxcma, auxreplen);
+	
+	if (rc != auxreplen) {
+	  rc = -1;
+	  goto finish;
+	}
+      }
+    }
+    else {
+      /* Old version only */
 
-      upcmaTOcma(hdr, &pcma_auxpack_data[2], auxcma, &auxreplen, &retcode);
+      /* Handle the second level of unpacking first */
 
-      if (retcode != auxreplen) {
+      unsigned int hdr[HDRLEN];
+
+      hdr[0] = PCMA;
+      hdr[1] = pcma_auxpack_data[0];
+      hdr[2] = pcma_auxpack_data[1];
+
+      upcmaTOcma((const unsigned int *)hdr, 
+		 &pcma_auxpack_data[HDRLEN-1], 
+		 auxcma, &auxreplen, &rc);
+	
+      if (rc != auxreplen) {
 	/* Error: Unable to unpack data into the auxcma[] */
-	rc = retcode;
-	return rc;
+	rc = -2;
+	goto finish;
       }
     }
 
@@ -404,6 +455,7 @@ upcma_5_driver(const unsigned int packed_data[],
 		     small_data,
 		     len_tmpbuf);
     
+  finish:
     FREE(auxcma);
   }
 

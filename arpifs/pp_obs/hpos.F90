@@ -5,10 +5,11 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,&
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSDYN  ,JPOSFSU
+USE PARFPOS  , ONLY : JPOSFSU
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,&
-            &NDGENG   ,NFLEVG   ,NPROMA   ,NFPAUXB
+            &NDGENG   ,NFLEVG   ,NPROMA
+USE YOMFPDIM , ONLY : NFPAUXB
 USE YOMGEM   , ONLY : NLOENG   ,VAH      ,VBH
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMDPHY  , ONLY : NGP      ,NCSS     ,NVXTR2
@@ -78,7 +79,7 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNALB    ,CNIEWSS  ,CNINSSS  ,CNISSHF  ,CNIE     ,&
             &CNCSF    ,CNLSF    ,CNZ0F    ,CNLZ0H   ,CNTCW    ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
-            &CNPVX2   ,CNPFSU   ,TFP_FIS  ,&
+            &CNPFSU   ,TFP_FIS  ,&
             &CNSSRD   ,CNSTRD   ,CNTCO3   ,CNCHAR   ,&
             &CNCLSP   ,CNCCP    ,CNCDUTP  ,&
             &CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,CNCSSH   ,&
@@ -112,11 +113,10 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNISTL4  ,CNCVL    ,CNCVH    ,CNTVL    ,CNTVH    ,&
             &CNBLH    ,CNSUND   ,CNTSRC   ,CNTTRC   ,CNSSRC   ,&
             &CNSTRC   ,CNES     ,CNSMLT   ,CN10FG   ,CNLSPF
-USE YOMFPC   , ONLY : NFPDOM   ,NFPCLI   ,LFPLOSP,&
+USE YOMFPC   , ONLY : NFPCLI   ,LFPLOSP,&
             &WSXI     ,WDXI     ,RFPCORR  ,RFPCSAB  ,RFPCD2
-USE YOMFP4   , ONLY : NGT03FP
 USE PTRFP4   , ONLY : NFLDFPP
-USE YOMVPOS  , ONLY : QFPTYPE
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN 
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMFPG   , ONLY : LFPOSHOR
@@ -217,6 +217,8 @@ USE PTRFPB2  , ONLY : NFPVT0, CFPVT0
 !    R. El Khatib : 01-04-03 Derived type  - cleanings
 !    R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    D.Dent       : 02-05-15 Improve handling of 2D extra fields
 !     ------------------------------------------------------------------
 #endif
 
@@ -236,6 +238,7 @@ REAL_B,INTENT(OUT) :: PFPBUF1(NPROMA,KFLDFPB)
 
 !     LOCAL:
 CHARACTER*7 CLLOCK
+CHARACTER*14 :: CLEXTRA='SURFEXTRAFIELD'
 REAL_B :: ZAUX(NPROMA,NFPAUXB)
 REAL_B :: ZGPP(NPROMA,NGP)
 REAL_B :: ZGFU(NPROMA,NFDCFU)
@@ -249,9 +252,9 @@ CHARACTER  CL2FIELD*16
 
 !     LOCAL INTEGER SCALARS
 
-INTEGER_M :: INC, I0, IORDER, IG0, IGX, IFLD, IPCT, IST, IEND, IG2
+INTEGER_M :: INC, I0, IORDER, IG0, IGX, IFLD, IPCT, IST, IEND, IJ
 INTEGER_M :: INFLEV, IVARSU, IEXTR2, IFLDPHY, IFLDXFU
-INTEGER_M :: J, JVAR, JFLD, JROF
+INTEGER_M :: J, JVAR, JFLD, JROF, JL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCONV, LLHMT, LLU, LLV
@@ -301,66 +304,63 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
 
   IG0=1
   IGX=KGT0FPB+1
-  DO J=1, JPOSDYN
-    IF (QFPTYPE%LL(J)) THEN
-      INC=QFPTYPE%ILEV(J)*(1+QFPTYPE%IFIT(J)*QFPTYPE%IDIL(J)*(NFPDOM-1))
-!     later :
-!     INC=0
-!     DO  JLEV=1, QFPTYPE%ILEV(J)
-!       INC=INC+(1+QFPTYPE%IFIT(J)*QFPTYPE%IDIL(J)*(QFPTYPE%IDOM(JLEV,J)-1))
-!     ENDDO
-      IORDER=TFP_DYNDS(J)%IORDR
-      IF (QFPTYPE%IFIT(J) == 1) THEN
-!       Spectrally fitted data
-        I0=QFPTYPE%IGT1(J,0)
-        IFLD=IG0
-        PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=PGT0(IST:IEND,I0:I0+INC-1)
-        IG0=IG0+INC
-      ELSE
-!       Non-spectrally fitted data
-        I0=QFPTYPE%IGPX(J)
-        IFLD=IGX
-        PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=ZAUX(IST:IEND,I0:I0+INC-1)
-        IGX=IGX+INC
-      ENDIF
-!     Tensors aspects : 
-      IF (IORDER == 1 .AND. LFPOSHOR) THEN
-!       Vectors => multiply by map factor if actual horizontal interpolations
-        DO JFLD=IFLD,IFLD+INC-1
-          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM(IST:IEND)
-        ENDDO
-        PARFP1(IFLD:IFLD+INC-1)=-_ONE_        
-      ELSEIF (IORDER == 1 .AND. .NOT.LFPOSHOR) THEN
-!       Vectors but no actual horizontal interpolations
-        PARFP1(IFLD:IFLD+INC-1)=-_ONE_
-      ELSEIF (IORDER == 2 .AND. LFPOSHOR) THEN
-!       2nd order derivatives => multiply by square map factor if actual horizontal interpolations
-        DO JFLD=IFLD,IFLD+INC-1
-          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM2(IST:IEND)
-        ENDDO
-        PARFP1(IFLD:IFLD+INC-1)=+_ONE_
-      ELSE
-!       Scalar fields
-        PARFP1(IFLD:IFLD+INC-1)=+_ONE_
-      ENDIF 
-!     Particular cases :
-      IF (J==TFP_ABS%ICOD .AND. LFPOSHOR) THEN
-!       Absolute vorticity => add Coriolis parameter
-        DO JFLD=IFLD,IFLD+INC-1
-          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)+ZRCORI(IST:IEND)
-        ENDDO
-      ELSEIF (J==TFP_ABS%ICOD .AND. .NOT.LFPOSHOR) THEN
-!       (Reduced) Absolute vorticity => add (Reduced) Coriolis parameter
-        DO JFLD=IFLD,IFLD+INC-1
-          PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)&
-           &+ZRCORI(IST:IEND)/ZGM2(IST:IEND)
-        ENDDO
-      ELSEIF (J==TFP_SP%ICOD .AND. LFPOSHOR .AND.(.NOT.LFPLOSP) ) THEN
-!       Ps => Ln(Ps)
-        DO JFLD=IFLD,IFLD+INC-1
-          PFPBUF1(IST:IEND,JFLD)=LOG(PFPBUF1(IST:IEND,JFLD))
-        ENDDO
-      ENDIF
+  DO J=1, NFPOSDYN
+    IJ=NFPTRDYN(J)
+    INC=0
+    DO  JL=1, QFPTYPE%ILEV(IJ)
+      INC=INC+QFPTYPE%ISPD(JL,IJ)
+    ENDDO
+    IORDER=TFP_DYNDS(IJ)%IORDR
+    IF (QFPTYPE%IFIT(IJ) == 1) THEN
+!     Spectrally fitted data
+      I0=QFPTYPE%IGT1(IJ,0)
+      IFLD=IG0
+      PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=PGT0(IST:IEND,I0:I0+INC-1)
+      IG0=IG0+INC
+    ELSE
+!     Non-spectrally fitted data
+      I0=QFPTYPE%IGPX(IJ)
+      IFLD=IGX
+      PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=ZAUX(IST:IEND,I0:I0+INC-1)
+      IGX=IGX+INC
+    ENDIF
+!   Tensors aspects : 
+    IF ((IORDER == 1 .OR. IORDER < 0) .AND. LFPOSHOR) THEN
+!     Vectors => multiply by map factor if actual horizontal interpolations
+      DO JFLD=IFLD,IFLD+INC-1
+        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM(IST:IEND)
+      ENDDO
+      PARFP1(IFLD:IFLD+INC-1)=-_ONE_        
+    ELSEIF ((IORDER == 1 .OR. IORDER < 0) .AND. .NOT.LFPOSHOR) THEN
+!     Vectors but no actual horizontal interpolations
+      PARFP1(IFLD:IFLD+INC-1)=-_ONE_
+    ELSEIF (IORDER == 2 .AND. LFPOSHOR) THEN
+!     2nd order derivatives => multiply by square map factor if actual horizontal interpolations
+      DO JFLD=IFLD,IFLD+INC-1
+        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM2(IST:IEND)
+      ENDDO
+      PARFP1(IFLD:IFLD+INC-1)=+_ONE_
+    ELSE
+!     Scalar fields
+      PARFP1(IFLD:IFLD+INC-1)=+_ONE_
+    ENDIF 
+!   Particular cases :
+    IF (IJ==TFP_ABS%ICOD .AND. LFPOSHOR) THEN
+!     Absolute vorticity => add Coriolis parameter
+      DO JFLD=IFLD,IFLD+INC-1
+        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)+ZRCORI(IST:IEND)
+      ENDDO
+    ELSEIF (IJ==TFP_ABS%ICOD .AND. .NOT.LFPOSHOR) THEN
+!     (Reduced) Absolute vorticity => add (Reduced) Coriolis parameter
+      DO JFLD=IFLD,IFLD+INC-1
+        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)&
+         &+ZRCORI(IST:IEND)/ZGM2(IST:IEND)
+      ENDDO
+    ELSEIF (IJ==TFP_SP%ICOD .AND. LFPOSHOR .AND.(.NOT.LFPLOSP) ) THEN
+!     Ps => Ln(Ps)
+      DO JFLD=IFLD,IFLD+INC-1
+        PFPBUF1(IST:IEND,JFLD)=LOG(PFPBUF1(IST:IEND,JFLD))
+      ENDDO
     ENDIF
   ENDDO
 
@@ -440,6 +440,7 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
   ZDUMM(:)=_ONE_
 
   IFLD=0
+  IEXTR2=0
 
   DO JFLD=1,IFLDPHY
 
@@ -458,13 +459,9 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         EXIT
       ENDIF
     ENDDO
-    IEXTR2=0
-    DO JVAR=1,NVXTR2
-      IF (CL2FIELD == CNPVX2(JVAR)) THEN
-        IEXTR2=JVAR
-        EXIT
-      ENDIF
-    ENDDO
+    IF (CL2FIELD(1:14) == CLEXTRA) THEN
+      IEXTR2=IEXTR2+1
+    ENDIF
 
     IF     (CL2FIELD == CNLSM) THEN
 !           Land-sea mask
@@ -886,7 +883,7 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       PFPBUF1(IST:IEND,IFLD)=_ZERO_
     ELSEIF (IEXTR2 > 0) THEN
 !     Additional extra physics fields
-      PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVEXTR2+IEXTR2-1)
+            PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVEXTR2+IEXTR2-1)
     ELSEIF (CDCONF /='G') THEN
       PFPBUF1(IST:IEND,IFLD)=_ZERO_
     ENDIF

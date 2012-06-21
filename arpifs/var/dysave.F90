@@ -4,17 +4,15 @@ subroutine dysave (n,y,s,ys,m,nys,jmin,jmax,ybar,sbar,select,&
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-use yom_distributed_vectors
-
+use CONTROL_VECTORS
 
 IMPLICIT NONE
 INTEGER_M :: n,m,select,nys,jmin,jmax,iiter,jol(m),mode,plev,io
 REAL_B :: ol(m),eps,size
 REAL_H :: ys
 
-type (distributed_vector) :: y, s
-type (distributed_vector),dimension(m) :: ybar, sbar
-
+type(control_vector) :: y, s
+type(control_vector),dimension(m) :: ybar, sbar
 
 !----
 
@@ -171,8 +169,8 @@ elseif (select == 1) then
 
     do j=jcour+1,m
       jol(j-1)=jol(j)
-      ybar(j-1)%local(:) = ybar(j)%local(:)
-      sbar(j-1)%local(:) = sbar(j)%local(:)
+      ybar(j-1) = ybar(j)
+      sbar(j-1) = sbar(j)
     enddo
     jol(m)=iiter
     jcour=m
@@ -359,8 +357,8 @@ endif
 ! --- store ybar et sbar
 
 r=sqrt(1.e0_JPRB/ys)
-ybar(jcour)%local(:) = r*y%local(:)
-sbar(jcour)%local(:) = r*s%local(:)
+ybar(jcour)%data = r*y%data
+sbar(jcour)%data = r*s%data
 
 ! --- save the OL factor
 

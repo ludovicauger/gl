@@ -73,6 +73,7 @@ SAVE
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
+!     NFPXLEV: max. number of pp. levels
 !     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
 !     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 
@@ -244,5 +245,6 @@ LOGICAL LFPO3
 LOGICAL LFPLOSP
 LOGICAL LFPRH100
 INTEGER_M :: NFPLAKE
+INTEGER_M :: NFPXLEV
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

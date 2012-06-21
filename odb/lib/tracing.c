@@ -2,10 +2,10 @@
 
 /* Run-time tracing stuff */
 
-PRIVATE FILE *fp_trace = NULL;
-PRIVATE boolean trace_atexit_done = 0;
-PRIVATE int trace_flush_freq = 0;
-PRIVATE int trace_proc = -1;
+XPRIVATE FILE *fp_trace = NULL;
+XPRIVATE boolean trace_atexit_done = 0;
+XPRIVATE int trace_flush_freq = 0;
+XPRIVATE int trace_proc = -1;
 
 
 /* from libifsaux.a */
@@ -16,27 +16,43 @@ extern int util_ihpstat_(int *option); /* Peak memory usage in 8 byte words */
 #define KILO 1024U
 #define MEGA 1048576U
 
+#ifdef VPP
+PRIVATE long long
+getstackusage_odb()
+{
+  extern long long getstackusage_();
+  long long stack_now;
+  static long long init_stack = 0;
+  static int first_time = 1;
+  if (first_time) {
+    init_stack = getstackusage_();
+    first_time = 0;
+  }
+  stack_now = getstackusage_() - init_stack;
+  return stack_now;
+}
+#endif
+
 PRIVATE char *
 trace_stat(boolean final_call)
 {
-  static unsigned int called = 0;
   static char buf[1024];
 #ifdef VPP
-  extern int gethwm_();
-  extern int getstackusage_();
+  extern long long int gethwm_();
 #elif defined(SGI)
-  PRIVATE int gethwm();
+  PRIVATE long long int gethwm();
   PRIVATE void pr_infos(double *size, double *rssize);
+#elif defined(RS6K)
+  extern long long int gethwm_();
 #else
   int option = 1;
 #endif
-  static double prevhwm = -1, prevstack = -1;
   double hwm, stack;
   double wall, cpu;
 
 #ifdef VPP
   hwm = gethwm_();
-  stack = getstackusage_();
+  stack = getstackusage_odb();
   wall = util_walltime_();
   cpu = util_cputime_();
 #elif defined(SGI)
@@ -47,6 +63,11 @@ trace_stat(boolean final_call)
   pr_infos(&hwm, &stack);
   wall = util_walltime_();
   cpu = util_cputime_();
+#elif defined(RS6K)
+  hwm = gethwm_(); 
+  stack = 0; /* or current resident size : not implemented yet; looking for SGIs impl. */
+  wall = util_walltime_();
+  cpu = util_cputime_();
 #else
   hwm = 8.0 * util_ihpstat_(&option);
   stack = 0;
@@ -54,32 +75,17 @@ trace_stat(boolean final_call)
   cpu = util_cputime_();
 #endif
 
-  called++;
-
-  if (final_call || 
-      called%100 == 0 ||
-      hwm != prevhwm || stack != prevstack) {
-    if (hwm > MEGA || stack > MEGA) {
-      sprintf(buf,"%6.1fM %6.1fM %9.2f %9.2f",
-	      hwm/MEGA, 
-	      stack/MEGA,
-	      wall,
-	      cpu);
-    }
-    else {
-      sprintf(buf,"%6.1fK %6.1fK %9.2f %9.2f",
-	      hwm/KILO, 
-	      stack/KILO,
-	      wall,
-	      cpu);
-    }
-    prevhwm = hwm;
-    prevstack = stack;
+  if (hwm > MEGA || stack > MEGA) {
+    sprintf(buf,"%6.1fM %6.1fM %9.2f %9.2f",
+	    hwm/MEGA, 
+	    stack/MEGA,
+	    wall,
+	    cpu);
   }
   else {
-    sprintf(buf,"%7s %7s %9.2f %9.2f",
-	    "=  ",
-	    "=  ",
+    sprintf(buf,"%6.1fK %6.1fK %9.2f %9.2f",
+	    hwm/KILO, 
+	    stack/KILO,
 	    wall,
 	    cpu);
   }
@@ -91,11 +97,12 @@ PUBLIC void
 codb_trace_begin_()
 {
   if (fp_trace) {
+    char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int myproc, tid, pid;
     tid = get_thread_id_();
     pid = getpid();
     codb_procdata_(&myproc, NULL, NULL);
-    fprintf(fp_trace,"%s: ",codb_datetime_(NULL, NULL));
+    fprintf(fp_trace,"%s: ",dtbuf);
     fprintf(fp_trace, "%s : Tracing started on PE#%d, pid=%d [thread#%d].\n", 
 	    trace_stat(0), myproc, pid, tid);
   }
@@ -105,11 +112,12 @@ PUBLIC void
 codb_trace_end_()
 {
   if (fp_trace) {
+    char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int myproc, tid, pid;
     codb_procdata_(&myproc, NULL, NULL);
     tid = get_thread_id_();
     pid = getpid();
-    fprintf(fp_trace,"%s: ",codb_datetime_(NULL, NULL));
+    fprintf(fp_trace,"%s: ",dtbuf);
     fprintf(fp_trace, "%s : Tracing finished on PE#%d, pid=%d [thread#%d].\n",
 	    trace_stat(1), myproc, pid, tid);
     fclose(fp_trace);
@@ -128,6 +136,7 @@ codb_trace_(const int  *handle,
 	    int msg_len)
 {
   if (fp_trace) {
+    char *dtbuf = odb_datetime_(NULL, NULL); /* ptr to a static variable; do NOT free */
     int tid = get_thread_id_();
     static int numtabs = 0;
     int Handle = *handle;
@@ -136,15 +145,16 @@ codb_trace_(const int  *handle,
     unsigned char ch;
     DECL_FTN_CHAR(msg);
 
+    ALLOC_FTN_CHAR(msg);
+
     if (Mode == 1) numtabs++;
-    fprintf(fp_trace,"%s: [#%d] ",codb_datetime_(NULL, NULL), tid);
+    fprintf(fp_trace,"%s: [#%d] ",dtbuf, tid);
     /* for (j=0; j<numtabs; j++) fprintf(fp_trace,"  "); */
 
     ch = ':';
     if (Mode == 1) ch = '>';
     else if (Mode == 0) ch = '<';
 
-    ALLOC_FTN_CHAR(msg);
     if (Handle >= 0) {
       fprintf(fp_trace,
 	      "%s %c %d %s", 
@@ -157,11 +167,12 @@ codb_trace_(const int  *handle,
 	      trace_stat(0), 
 	      ch, p_msg);
     }
-    FREE_FTN_CHAR(msg);
 
     for (j=0; j<Numargs; j++) fprintf(fp_trace," %d",args[j]);
 	
     fprintf(fp_trace,"\n");
+
+    FREE_FTN_CHAR(msg);
 
     if (trace_flush_freq > 0) {
       static uint callno = 0;
@@ -237,7 +248,6 @@ ODB_trace_fp()
 {
   return fp_trace;
 }
-
 
 #ifdef SGI
   /* A few hacks for SGI, since getrusage() does not work ... sigh !! */

@@ -1,16 +1,23 @@
 //
 //-- ODB/SQL file 'obatabs_robhdr.sql'
 //
-//   Last updated:  07-Feb-2000
+//   Last updated:  05-Jul-2002
 //
+
+READONLY;
 
 SET $tslot = -1;
 
 CREATE VIEW obatabs_robhdr AS
-  SELECT seqno, obstype, obschar,
-	body.len,   // r/o (MLNK_hdr2body(2))
-        lat, lon,   // r/o
-        trlat, trlon                  // updated
+  SELECT seqno, tslot, obstype, obschar, 
+// get abnob & mapomm for debugging purposes only
+	 abnob, mapomm,
+	 body.len,   // r/o (MLNK_hdr2body(2))
+         lat, lon,  // r/o
+	 trlat  UPDATED, 
+         trlon  UPDATED,
+         statid // needed for some LELAM-case
     FROM index, hdr
    WHERE ($tslot == -1 AND tslot > 0) OR (tslot == $tslot)
+ ORDERBY tslot, seqno
 ;

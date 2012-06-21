@@ -1,34 +1,32 @@
 //
 //-- ODB/SQL file 'sathdr_screen_rtovs.sql'
 //
-//   Last updated:  01-Feb-2000
+//   Last updated:  17-May-2001
 //
 
 SET $kset = 0;
-SET $obstype = 0;
-SET $codetype = 0;
 
 CREATE VIEW sathdr_screen_rtovs AS
-  SELECT seqno,                   // r/o; MUST BECOME FIRST
+  SELECT seqno  READONLY,                   // r/o; MUST BECOME FIRST
          failure_1dvar,           // possibly uppdated
          iterno_conv_1dvar,       // possibly uppdated
          channel_1dvar[0:1],      // possibly updated
          error_1dvar,             // possibly updated
          iterno_1dvar,            // possibly uppdated
          presat_flags,            // possibly uppdated
-         numchan,                 // r/o
-         cloud_cover,             // r/o
-         dataproc,                // r/o
-         landsea,                 // r/o
-         loc_counter,             // r/o
-         vertsign[1:2],           // r/o
-         vertsign[3:4],           // r/o Integer
+         numchan READONLY,                 // r/o
+         cloud_cover  READONLY,             // r/o
+         dataproc  READONLY,                // r/o
+         landsea  READONLY,                 // r/o
+         loc_counter  READONLY,             // r/o
+         vertsign[1:2]  READONLY,           // r/o
+         vertsign[3:4]  READONLY,           // r/o Integer
          predictor[9:16],         // possibly updated
-         skintemp,                // r/o
-         landsurf_height,         // r/o
-         ozone,                   // r/o
-         solar_elevation,         // r/o
-         press[$BG],press[$ADJ],                     // r/o
+         skintemp  READONLY,                // r/o
+         landsurf_height  READONLY,         // r/o
+         ozone  READONLY,                   // r/o
+         solar_elevation  READONLY,         // r/o
+         press[$BG]  READONLY,press[$ADJ]  READONLY,                     // r/o
          q2m[$BG],q2m[$ADJ],                         // possibly updated
          t2m[$BG],t2m[$ADJ],                         // possibly updated
          skintemp[$BG],skintemp[$ADJ],               // possibly updated

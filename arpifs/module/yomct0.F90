@@ -79,9 +79,6 @@ SAVE
 ! CFDIRLST   : path of postprocessing listing file
 ! CNPPATH    : directory of postprocessing namelist files
 
-! ----- type of Fourier transforms:
-! LNEWFFT    : .T. = use new routine FFT992 instead of FFT991
-
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
 !              for simplified physics.
@@ -229,17 +226,17 @@ SAVE
 !           .F. = global model (sphere)
 ! LRPLANE : .T. = plane cartesian geometry
 !           .F. = spherical geometry
-! LTENC	  : TRUE if tendency coupling of surface pressure
-!		    FALSE if no tend. coupling of surf. pressure
+! LTENC   : TRUE if tendency coupling of surface pressure
+!           FALSE if no tend. coupling of surf. pressure
 ! LALLTC  : used together with LTENC when LTENC=.T.
-!		   - no meaning for quadratic tendency coupling, where just t1 coupling
-!		is applied at every NEFRCL time step
-!	   - for lin. tendency coupling:
-!		 TRUE if tendency coupling of surf. pres. at every step
-!		 FALSE if tend. coupl., except at every NEFRCL time steps
-!				when just t1 coupling
-! RTENC	 : multiplier of EALFA in the tendency coupling scheme
-!	  for stability reasons (RTENC<=1. close to 1)
+!          - no meaning for quadratic tendency coupling, where just t1 coupling
+!          is applied at every NEFRCL time step
+!          - for lin. tendency coupling:
+!          TRUE if tendency coupling of surf. pres. at every step
+!          FALSE if tend. coupl., except at every NEFRCL time steps
+!          when just t1 coupling
+! RTENC : multiplier of EALFA in the tendency coupling scheme
+!  for stability reasons (RTENC<=1. close to 1)
 
 !========== DISTRIBUTED MEMORY SWITCHES =======================================
 
@@ -319,7 +316,6 @@ CHARACTER*6 CFPNCF
 LOGICAL LFPART2
 CHARACTER*120 CFDIRLST
 CHARACTER*120 CNPPATH
-LOGICAL LNEWFFT
 LOGICAL LRETCFOU
 LOGICAL LWRTCFOU
 LOGICAL LRFOUTCNORM(4)
@@ -327,7 +323,7 @@ LOGICAL LRGPTCNORM(3)
 LOGICAL LNF
 LOGICAL LSMSSIG
 LOGICAL LOPDIS
-INTEGER_M :: NCYCLE=200
+INTEGER_M :: NCYCLE=202
 CHARACTER*16 CNMEXP
 CHARACTER*2 CFCLASS
 CHARACTER*2 CTYPE

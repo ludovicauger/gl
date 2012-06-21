@@ -54,6 +54,7 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RALPD    ,RBETD    ,RGAMD
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
             &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMCT0   , ONLY : LSPRT

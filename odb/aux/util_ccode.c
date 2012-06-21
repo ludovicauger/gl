@@ -3,7 +3,11 @@
 
 #include <stdio.h>
 #include <string.h>
+/* #include <malloc.h> */
 #include <stdlib.h>
+#include <signal.h>
+
+#include "alloc.h"
 
 #define FORTRAN_CALL
 
@@ -13,21 +17,6 @@
 #define _fcd         char *
 #define _fcdtocp(x)  x
 #endif
-
-#undef MAX
-#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
-
-#define valloc malloc
-
-#define  ALLOC(x,size)    \
- { int bytes = sizeof(*x) * (size); \
-   bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
-   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
-
-#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
-
-#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 
 #define COPY_TO(to,from_ftn,len) \
 { strncpy((to),_fcdtocp((from_ftn)),(len)); (to)[(len)] = '\0'; }
@@ -94,7 +83,7 @@ void util_cgetenv_(_fcd envname, _fcd def, _fcd output,
     memset(&_fcdtocp(output)[*actual_len],' ',output_len - *actual_len);
   }
 
-  if (p_def) FREE(p_def);
+  FREE(p_def);
 }
 
 
@@ -134,8 +123,8 @@ void util_remove_file_(_fcd file, int *rc
 #endif
   char *p_file = NULL;
 
-  ALLOC(p_file,file_len+1);
-
+  ALLOC(p_file, file_len+1);
+  
   COPY_TO(p_file, file, file_len);
 
   *rc = remove(p_file);
@@ -146,8 +135,8 @@ void util_remove_file_(_fcd file, int *rc
 FORTRAN_CALL
 void util_abort_()
 {
-  abort();
-  /* exit(35); */
+  fprintf(stderr,"util_abort_(): Raising an abort ...\n");
+  raise(SIGABRT);
 }
 
 /* Portable CPU-timer (User + Sys) ; also WALL CLOCK-timer */

@@ -32,14 +32,16 @@ SUBROUTINE TRANSDIR_FP(PGP)
 !     --------------
 !        Original : 00-10-25
 !    R. El Khatib : 01-03-28 More appropriate ordering
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
-USE PARFPOS  , ONLY : JPOSDYN
-USE YOMVPOS  , ONLY : QFPTYPE
-USE YOMFPSP  , ONLY : SPAFP    ,SPDFP
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
+USE YOMFPSP  , ONLY : SPBFP
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
-USE YOMLAP   , ONLY : RLAPIN   ,NVALUE
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMFPDIM , ONLY : NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG
+USE YOMMP    , ONLY : MYSETV
 
 IMPLICIT NONE
 

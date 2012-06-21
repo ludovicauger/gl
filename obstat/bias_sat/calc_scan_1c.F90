@@ -1,6 +1,6 @@
   PROGRAM CALC_SCAN
 
-  USE RAD_BIAS_1C
+  USE MOD_RAD_BIAS_1C
 
 ! PURPOSE.
 ! --------
@@ -79,10 +79,10 @@
   INTEGER :: KSCAN = JPSCAN
   INTEGER :: ISURF = 1                              ! 1=sea only, 2=land+sea, 3=land only
   LOGICAL :: QC_stat = .FALSE.
-  print * ,' start calc_scan_1c'
   NAMELIST /INPUTS/ ISAT, NY, KSCAN, IYREG, ISURF, QC_stat
-
 !------------------------------------------------------------------------------
+  print * ,' start calc_scan_1c'
+
 
   READ(5,INPUTS,END=100)
 

@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOEXTCHK
+#endif
 MODULE odbutil
 
 #include "tsmbkind.h"
@@ -11,6 +14,11 @@ IMPLICIT NONE
 SAVE
 PRIVATE
 
+#ifndef USE_CTRIM
+#define ctrim(x) x
+#define CTRIM(x) x
+#endif
+
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
@@ -21,27 +29,27 @@ END INTERFACE
 
 INTERFACE ODB_duplchk
 MODULE PROCEDURE & 
-  & ODB_iduplchk, ODB_dduplchk, ODB_rduplchk
+  & ODB_iduplchk, ODB_dduplchk
 END INTERFACE
 
 INTERFACE duplchk0
 MODULE PROCEDURE & 
-  & iduplchk0, dduplchk0, rduplchk0
+  & iduplchk0, dduplchk0
 END INTERFACE
 
 INTERFACE ODB_groupify
 MODULE PROCEDURE & 
-  & ODB_igroupify, ODB_dgroupify, ODB_rgroupify
+  & ODB_igroupify, ODB_dgroupify
 END INTERFACE
 
 INTERFACE ODB_tolsearch
 MODULE PROCEDURE & 
-  & ODB_itolsearch, ODB_dtolsearch, ODB_rtolsearch
+  & ODB_itolsearch, ODB_dtolsearch
 END INTERFACE
 
 INTERFACE ODB_aggregate
 MODULE PROCEDURE & 
-  & ODB_iaggregate, ODB_daggregate, ODB_raggregate
+  & ODB_iaggregate, ODB_daggregate
 END INTERFACE
 
 public :: ODB_getnames
@@ -67,7 +75,6 @@ INTEGER_M, intent(in)            :: handle
 INTEGER_M, intent(out), optional :: poolids(:)
 INTEGER_M :: rc, j, jj
 INTEGER_M, allocatable :: ids(:)
-
 rc = 0
 if (check(handle, 'ODB_poolinfo')) then
   rc = db(handle)%glbNpools ! Global no. of pools
@@ -100,6 +107,7 @@ endif
 END FUNCTION ODB_poolinfo
 
 
+
 FUNCTION ODB_twindow(&
      &target_date,&
      &target_time,&
@@ -112,7 +120,6 @@ INTEGER_M, intent(in) :: target_date, target_time
 INTEGER_M, intent(in) :: analysis_date, analysis_time
 INTEGER_M, intent(in) :: left_margin, right_margin
 INTEGER_M :: rc
-
 CALL cODB_twindow(&
      &target_date, target_time,&
      &analysis_date, analysis_time,&
@@ -131,9 +138,11 @@ FUNCTION ODB_tdiff(&
 INTEGER_M, intent(in) :: target_date, target_time
 INTEGER_M, intent(in) :: analysis_date, analysis_time
 INTEGER_M :: rc
-
 CALL cODB_tdiff(target_date, target_time,analysis_date, analysis_time,rc)
 END FUNCTION ODB_tdiff
+
+
+
 SUBROUTINE ODB_analysis_datetime(handle, andate, antime)
 INTEGER_M, intent(in) :: handle, andate, antime
 INTEGER_M :: rc
@@ -141,15 +150,13 @@ if (check(handle, 'ODB_analysis_datetime')) then
   rc = ODB_twindow(andate, antime, andate, antime, 0, 0)
   if (rc /= 1) then
     write(0,*)'*** Warning: Attempt to change analysis date/time failed'
-    write(0,*) 'Wrong date: ',andate,' or time ',antime
+    write(0,*) 'Wrong analysis date: ',andate,' and/or time ',antime
   else
     db(handle)%analysisDT(0) = andate
     db(handle)%analysisDT(1) = antime
   endif
 endif
 END SUBROUTINE ODB_analysis_datetime
-
-
 
 
 
@@ -179,8 +186,9 @@ endif
 
 if (check(handle, 'ODB_getnames')) then
   if (present(outnames)) then
-    CL_str = ' '
-    CALL cODB_getnames(handle, dtname, what, CL_str, rc)
+!    CL_str = ' '
+    CALL codb_strblank(CL_str) ! faster initialization
+    CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
     if (rc < 0) then
       CALL ODB_abort('ODB_getnames',&
        &'Internal error: Cannot fit names(mode='//&
@@ -199,7 +207,7 @@ if (check(handle, 'ODB_getnames')) then
       return
     endif
   else
-    CALL cODB_getnames(handle, dtname, what, '', rc)
+    CALL cODB_getnames(handle, ctrim(dtname), what, '', rc)
     if (rc < 0) then
       CALL ODB_abort('ODB_getnames',&
        &'Internal error: with mode='//&
@@ -247,8 +255,9 @@ endif
 
 rc = 0
 if (check(handle, 'ODB_varindex')) then
-  CL_str = ' '
-  CALL cODB_getnames(handle, dtname, what, CL_str, rc)
+!  CL_str = ' '
+  CALL codb_strblank(CL_str) ! faster initialization
+  CALL cODB_getnames(handle, ctrim(dtname), what, CL_str, rc)
   if (rc <= 0) then
     CALL ODB_abort('ODB_varindex',&
      &'Internal error: Cannot fit names'//&
@@ -335,7 +344,7 @@ rc = 0
 anyflp = .FALSE.
 maxbits = 0
 if (check(handle, 'ODB_getprecision')) then
-  CALL cODB_getprecision(handle, dtname, maxbits, ianyflp, rc)
+  CALL cODB_getprecision(handle, ctrim(dtname), maxbits, ianyflp, rc)
   if (rc <= 0) then
     CALL ODB_abort('ODB_getprecision',&
      &'Internal error: Cannot get precision'//&
@@ -362,10 +371,12 @@ oldvalue = 0
 if (check(handle, 'ODB_dsetval')) then
   if (present(viewname)) then
     CALL cODB_setval(&
-     &db(handle)%name, varname, viewname,&
+     &ctrim(db(handle)%name), ctrim(varname), ctrim(viewname),&
      &newvalue, oldvalue)
   else
-    CALL cODB_setval(db(handle)%name, varname, '',newvalue, oldvalue)
+    CALL cODB_setval(&
+     &ctrim(db(handle)%name), ctrim(varname), ctrim(''),&
+     &newvalue, oldvalue)
   endif
 endif
 END FUNCTION ODB_dsetval
@@ -398,11 +409,9 @@ REAL_B :: value
 value = 0
 if (check(handle, 'ODB_getval')) then
   if (present(viewname)) then
-    CALL cODB_getval(&
-     &db(handle)%name, varname, viewname,&
-     &value)
+    CALL cODB_getval(ctrim(db(handle)%name), ctrim(varname), ctrim(viewname),value)
   else
-    CALL cODB_getval(db(handle)%name, varname, '',value)
+    CALL cODB_getval(ctrim(db(handle)%name), ctrim(varname), ctrim('')      ,value)
   endif
 endif
 END FUNCTION ODB_getval
@@ -434,10 +443,6 @@ END FUNCTION ODB_varexist
 #undef INT_VERSION
 
 #define REAL_VERSION 8
-#include "fodbutil.h"
-#undef REAL_VERSION
-
-#define REAL_VERSION 4
 #include "fodbutil.h"
 #undef REAL_VERSION
 

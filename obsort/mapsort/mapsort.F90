@@ -174,6 +174,8 @@ INTEGER_M, POINTER :: BUFR_OUTPUT_ARRAY(:)
 
 INTEGER_M, allocatable :: OBS(:,:)
 
+logical, save :: first_time = .TRUE.
+
 !-----------------------------------------------------------------------
 !**   Automatic arrays
 
@@ -185,6 +187,14 @@ REAL_B ::     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 
 if (myproc == 1) write(NULOUT,*)'=== MAPSORT ==='
+
+if (first_time) then
+  nullify(CMA_INPUT_ARRAY)
+  nullify(CMA_OUTPUT_ARRAY)
+  nullify(BUFR_INPUT_ARRAY)
+  nullify(BUFR_OUTPUT_ARRAY)
+  first_time = .FALSE.
+endif
 
 !-----------------------------------------------------------------------
 !**   Initialize some variables

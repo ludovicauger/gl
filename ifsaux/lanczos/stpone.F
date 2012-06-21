@@ -1,6 +1,6 @@
       SUBROUTINE STPONE(N,R,WRK,ALF,NQ,IERR,MSGLVL)
 
-      USE YOM_DISTRIBUTED_VECTORS
+      USE control_vectors
 C
 C    .... This routine performs the first step of the Lanczos algorithm.
 C     .... It performs a step of extended local re-orthogonalization.
@@ -20,7 +20,7 @@ C     .. Scalar Arguments ..
       INTEGER           IERR, MSGLVL, N
 C     .. Array Arguments ..
       REAL ALF(1), R(5*N), WRK(N)
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      TYPE (control_vector) :: ZVAZY,ZVAZH
       INTEGER           NQ(4)
 C     .. Scalars in Common ..
       REAL ANORM, EPS, EPS1, EPS34, EPSN, RCEPS1, REPS,
@@ -54,7 +54,14 @@ C
 C
 C     .... take the first step
 C
-      CALL OPK(N,R(NQ(3)),R)
+      CALL ALLOCATE_CTLVEC(ZVAZY)
+      CALL ALLOCATE_CTLVEC(ZVAZH)
+
+      NQN=NQ(3)+N-1
+      ZVAZY = R(NQ(3):NQN)
+      CALL OPK(ZVAZY,ZVAZH)
+      CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
+
       ALF(1) = DDOT(N,R,1,R(NQ(3)),1)
       CALL DAXPY(N,-ALF(1),R(NQ(1)),1,R,1)
 C
@@ -64,16 +71,13 @@ C
       CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
       ALF(1) = ALF(1) + T
 
-      CALL ALLOCATE_VECTOR (ZVAZY,N)
-      CALL ALLOCATE_VECTOR (ZVAZH,N)
-
       ZVAZY = R(1:N)
-      CALL OPM(N,ZVAZY,ZVAZH)
+      CALL OPM(ZVAZY,ZVAZH)
       NQN=NQ(4)+N-1
-      R(NQ(4):NQN) = ZVAZH
+      CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
 
-      CALL DEALLOCATE_VECTOR (ZVAZY)
-      CALL DEALLOCATE_VECTOR (ZVAZH)
+      CALL DEALLOCATE_CTLVEC(ZVAZY)
+      CALL DEALLOCATE_CTLVEC(ZVAZH)
 
       RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
       ANORM = RNM + ABS(ALF(1))

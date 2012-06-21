@@ -46,11 +46,9 @@ USE YOMMP    , ONLY : NPSP
 
 IMPLICIT NONE
 
-REAL_B :: Z(NSPEC2)
-REAL_B :: Z1(NFLEVL,2)
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: J, JLEV, JVAR
+INTEGER_M :: J, JLEV, JVAR,JNM
+REAL_B :: ZZ
 
 
 !     ------------------------------------------------------------------
@@ -59,27 +57,31 @@ INTEGER_M :: J, JLEV, JVAR
 !           ---------------------
 
 DO JVAR=1,NS3D
-  DO JLEV=1,NFLEVL
-    Z(:)              =SPA3 (JLEV,:,JVAR)
-    SPA3 (JLEV,:,JVAR)=SP7A3(JLEV,:,JVAR)
-    SP7A3(JLEV,:,JVAR)=Z(:)
+  DO JNM=1,NSPEC2
+    DO JLEV=1,NFLEVL
+      ZZ                   = SPA3 (JLEV,JNM,JVAR)
+      SPA3 (JLEV,JNM,JVAR) = SP7A3(JLEV,JNM,JVAR)
+      SP7A3(JLEV,JNM,JVAR) = ZZ
+    ENDDO
   ENDDO
 ENDDO
 
 IF (NPSP == 1) THEN
   DO JVAR=1,NFD2D
-    Z(:)         =SPA2 (:,JVAR)
-    SPA2 (:,JVAR)=SP7A2(:,JVAR)
-    SP7A2(:,JVAR)=Z(:)
+    DO JNM=1,NSPEC2
+      ZZ              = SPA2 (JNM,JVAR)
+      SPA2 (JNM,JVAR) = SP7A2(JNM,JVAR)
+      SP7A2(JNM,JVAR) = ZZ
+    ENDDO
   ENDDO
 ENDIF
 
 IF (LELAM) THEN
   DO J=1,2
     DO JLEV=1,NFLEVL
-      Z1(JLEV,J)   = SPA1(JLEV,J)
-      SPA1(JLEV,J) = SP7A1(JLEV,J)
-      SP7A1(JLEV,J)= Z1(JLEV,J)
+      ZZ            = SPA1(JLEV,J)
+      SPA1(JLEV,J)  = SP7A1(JLEV,J)
+      SP7A1(JLEV,J) = ZZ
     ENDDO
   ENDDO
 ENDIF

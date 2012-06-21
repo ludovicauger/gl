@@ -1,7 +1,10 @@
 #include "cmaio.h"
+#include <sys/types.h>
+#include <sys/stat.h>
 
 IOcma cmaio[MAXCMAIO] = { 0 };
 
+void (*cma_perror)(const char *s) = perror;
 
 FILE *
 CMA_get_fp(const integer4 *unit)
@@ -151,25 +154,43 @@ cma_open_(integer4       *unit,
 #else
 	fp = fopen(pbin->true_name, pcmaio->io.read_only ? "r" : "w");
 #endif
-	if (!fp) perror(pbin->true_name);
+	if (!fp) { if (cma_perror) cma_perror(pbin->true_name); }
 	if (iostuff_stat) IOtimes(&pbin->stat.t);
       }
       else if (pcmaio->io.scheme == external) {
 	/* Data to be accessed via pipe */
-	char cmd[MAXLINE];
-	char *pipecmd = IOknowncmd(pbin->pipecmd, pcmaio->io.read_only);
-	
-	sprintf(cmd, pipecmd, pbin->true_name);
-	
-	if (pipecmd) FREE(pipecmd);
-	
-	time(&pbin->stat.open_time);	
-	if (iostuff_stat) IOtimes(NULL);      
-	fp = popen(cmd, pcmaio->io.read_only ? "r" : "w");
-	if (!fp) perror(pbin->true_name);
-	if (iostuff_stat) IOtimes(&pbin->stat.t);
-	
-	if (fp) pbin->cmd = STRDUP(cmd);
+	int go_ahead = 0;
+
+	if (pcmaio->io.read_only) { 
+	  /* When R/O check existence of the true file */
+	  struct stat buf;
+	  if (stat(pbin->true_name,&buf) == 0) go_ahead = 1;
+	}
+	else {
+	  go_ahead = 1;
+	}
+
+	if (go_ahead) {
+	  char *cmd = NULL;
+	  char *pipecmd = IOknowncmd(pbin->pipecmd, pcmaio->io.read_only);
+	  int len = strlen(pipecmd) + strlen(pbin->true_name) + 20;
+
+	  ALLOC(cmd, len);
+	  sprintf(cmd, pipecmd, pbin->true_name);
+	  
+	  if (pipecmd) FREE(pipecmd);
+	  
+	  time(&pbin->stat.open_time);	
+	  if (iostuff_stat) IOtimes(NULL);      
+	  fp = popen(cmd, pcmaio->io.read_only ? "r" : "w");
+	  if (!fp) { if (cma_perror) cma_perror(pbin->true_name); }
+	  if (iostuff_stat) IOtimes(&pbin->stat.t);
+	  
+	  if (fp) pbin->cmd = STRDUP(cmd);
+	  FREE(cmd);
+	}
+	else
+	  fp = NULL;
       }
 
       if (fp) {

@@ -1,4 +1,8 @@
+!*** Note: make sure that the variable to be redefined is in UPPERCASE
+!      and MAKE SURE THAT THE REDEFINITION (o_(it)%...) IS IN lowercase !!
+!    If you want to know what is what, please look at /cc/rd/odb/cma2odb/initmdb.F90
 #define CACTIVERETR o_(it)%cactiveretr
+#define LACTIVERETR o_(it)%lactiveretr
 !***  Observational array lengths
 #define ALLOCATED_SATPRED o_(it)%allocated_satpred
 #define ALLOCATED_SATSLEV o_(it)%allocated_satslev
@@ -26,6 +30,7 @@
 #define NCOLS_ROBSU o_(it)%ncols_robsu
 #define NROWS_ROBDDR o_(it)%nrows_robddr
 #define NCOLS_ROBDDR o_(it)%ncols_robddr
+!*** Observational arrays and link arrays
 #define ROBHDR o_(it)%robhdr
 #define SATSLEV o_(it)%satslev
 #define SATPRED o_(it)%satpred
@@ -40,6 +45,7 @@
 #define MLNKH2B o_(it)%mlnkh2b
 #define MLNKH2SAT o_(it)%mlnkh2sat
 #define ROBDDR o_(it)%robddr
+!*** Dynamic MDB-pointers to address obs. array columns
 #define MDB_DDRNO_AT_DDRS o_(it)%mdb_ddrno_at_ddrs
 #define MDB_WORDNO_AT_DDRS o_(it)%mdb_wordno_at_ddrs
 #define MDB_BULKDATA_AT_DDRS o_(it)%mdb_bulkdata_at_ddrs
@@ -274,6 +280,7 @@
 #define MDB_KSET_AT_INDEX o_(it)%mdb_kset_at_index
 #define MDB_TSLOT_AT_INDEX o_(it)%mdb_tslot_at_index
 #define MDB_ABNOB_AT_INDEX o_(it)%mdb_abnob_at_index
+#define MDB_MAPOMM_AT_INDEX o_(it)%mdb_mapomm_at_index
 #define MDB_IDENT_AT_HDR o_(it)%mdb_ident_at_hdr
 #define MLNK_INDEX2HDR o_(it)%mlnk_index2hdr
 #define MLNK_HDR2BODY o_(it)%mlnk_hdr2body
@@ -381,10 +388,10 @@
 #define MDB_SUBCLASS_AT_HDR   o_(it)%mdb_subclass_at_hdr 
 #define MDB_RDBTYPE_AT_HDR    o_(it)%mdb_rdbtype_at_hdr  
 #define MDB_SUBTYPE_AT_HDR    o_(it)%mdb_subtype_at_hdr  
-#define MDB_ZONE_AT_HDR       o_(it)%mdb_zone_at_hdr  
 #define MDB_BUFRTYPE_AT_HDR   o_(it)%mdb_bufrtype_at_hdr 
 #define MDB_FLAG_AT_HDR       o_(it)%mdb_flag_at_hdr     
 #define MDB_NUMLEV_AT_HDR     o_(it)%mdb_numlev_at_hdr   
+#define MDB_NUMACTIVEB_AT_HDR o_(it)%mdb_numactiveb_at_hdr   
 #define MDB_DUPLSEQNO_AT_HDR  o_(it)%mdb_duplseqno_at_hdr
 #define MDB_MSG_AT_BUFR       o_(it)%mdb_msg_at_bufr     
 #define MDB_THINBOX_AT_HDR    o_(it)%mdb_thinbox_at_hdr  
@@ -399,3 +406,58 @@
 #define MLNK_HDR2OUTBUFR      o_(it)%mlnk_hdr2outbufr
 #define MDB_MSG_AT_OUTBUFR    o_(it)%mdb_msg_at_outbufr  
 #define MDB_VARNO_PRESENCE_AT_HDR o_(it)%mdb_varno_presence_at_hdr
+!*** New items added due to direct BUFR2ODB conversion
+#define MDB_STATION_TYPE_AT_HDR      o_(it)%mdb_station_type_at_hdr
+#define MDB_SONDE_TYPE_AT_HDR        o_(it)%mdb_sonde_type_at_hdr
+#define MDB_UWI_ESA_AT_SCATT         o_(it)%mdb_uwi_esa_at_scatt
+#define MDB_MPC_AT_SCATT_BODY        o_(it)%mdb_mpc_at_scatt_body
+#define MDB_WVC_QF_AT_SCATT_BODY     o_(it)%mdb_wvc_qf_at_scatt_body
+#define MDB_NRETR_AMB_AT_SCATT_BODY  o_(it)%mdb_nretr_amb_at_scatt_body
+#define MLNK_DESC2BUFR_TABLES_DESC   o_(it)%mlnk_desc2bufr_tables_desc
+#define MDB_MAXSUBSETNO_AT_DESC      o_(it)%mdb_maxsubsetno_at_desc
+#define MDB_SUBSETNO_AT_HDR          o_(it)%mdb_subsetno_at_hdr
+!*** New items added due to Poolmasking
+#define MLNK_DESC2POOLMASK        o_(it)%mlnk_desc2poolmask
+#define MDB_POOLNO_AT_POOLMASK    o_(it)%mdb_poolno_at_poolmask
+#define MDB_OBSTYPE_AT_POOLMASK   o_(it)%mdb_obstype_at_poolmask
+#define MDB_CODETYPE_AT_POOLMASK  o_(it)%mdb_codetype_at_poolmask
+#define MDB_SENSOR_AT_POOLMASK    o_(it)%mdb_sensor_at_poolmask
+#define MDB_TSLOT_AT_POOLMASK     o_(it)%mdb_tslot_at_poolmask
+#define MDB_SUBTYPE_AT_POOLMASK   o_(it)%mdb_subtype_at_poolmask
+#define MDB_BUFRTYPE_AT_POOLMASK  o_(it)%mdb_bufrtype_at_poolmask
+#define MDB_HDR_COUNT_AT_POOLMASK     o_(it)%mdb_hdr_count_at_poolmask
+#define MDB_BODY_COUNT_AT_POOLMASK    o_(it)%mdb_body_count_at_poolmask
+#define MDB_MAX_BODYLEN_AT_POOLMASK   o_(it)%mdb_max_bodylen_at_poolmask
+!*** New items added due to introduction of 'timeslot_index'-table
+#define MDB_TIMESLOT_AT_TIMESLOT_INDEX   o_(it)%mdb_timeslot_at_timeslot_index
+#define MLNK_DESC2TIMESLOT_INDEX         o_(it)%mlnk_desc2timeslot_index
+#define MLNK_TIMESLOT_INDEX2INDEX        o_(it)%mlnk_timeslot_index2index
+!*** Commonly needed subwords/members of 'obschar.*@hdr'
+!    Please make sure that their length does not exceed 31 chars !
+#define MDB_OBSCHAR_D_CODETYPE_AT_HDR   o_(it)%mdb_obschar_d_codetype_at_hdr
+#define MDB_OBSCHAR_D_INSTYPE_AT_HDR    o_(it)%mdb_obschar_d_instype_at_hdr
+#define MDB_OBSCHAR_D_RETRTYPE_AT_HDR   o_(it)%mdb_obschar_d_retrtype_at_hdr
+#define MDB_OBSCHAR_D_DATAGROUP_AT_HDR  o_(it)%mdb_obschar_d_datagroup_at_hdr
+!*** Additional @satob entries requested by Niels Bormann  [20/11/2001]
+#define MDB_SEGMENT_SIZE_X_AT_SATOB     o_(it)%mdb_segment_size_x_at_satob
+#define MDB_SEGMENT_SIZE_Y_AT_SATOB     o_(it)%mdb_segment_size_y_at_satob
+!*** New table @satem (for old SATEM) requested by Drasko Vasiljevic [4/12/2001]
+#define MLNK_SAT2SATEM                  o_(it)%mlnk_sat2satem
+#define MDB_DATAPROC_AT_SATEM           o_(it)%mdb_dataproc_at_satem
+#define MDB_INSTDATA_AT_SATEM           o_(it)%mdb_instdata_at_satem
+!*** New item(s)
+#define MDB_ZONE_AT_HDR                 o_(it)%mdb_zone_at_hdr
+#define MDB_SATINST_AT_HDR      o_(it)%mdb_satinst_at_hdr 
+#define MDB_SATINST_AT_POOLMASK o_(it)%mdb_satinst_at_poolmask
+#define MDB_SATNAME_AT_HDR      o_(it)%mdb_satname_at_hdr
+!*** New @satob table item suggested by Niels Bormann [7/11/2002]
+#define MDB_CHAN_FREQ_AT_SATOB o_(it)%mdb_chan_freq_at_satob
+!*** New @body & @atovs entries proposed by Christina Koepken [26/11/2002]
+#define MDB_LANDSEA_OBS_AT_ATOVS o_(it)%mdb_landsea_obs_at_atovs
+#define MDB_CLD_FG_DEPAR_AT_BODY o_(it)%mdb_cld_fg_depar_at_body
+#define MDB_SURFEMISS_AT_BODY    o_(it)%mdb_surfemiss_at_body
+#define MDB_CSR_PCLEAR_AT_BODY   o_(it)%mdb_csr_pclear_at_body
+#define MDB_CSR_PCLOUDY_AT_BODY  o_(it)%mdb_csr_pcloudy_at_body
+!*** New @body entries proposed by Tony McNally [29/11/2002]
+#define MDB_RANK_CLD_AT_BODY     o_(it)%mdb_rank_cld_at_body
+#define MDB_RANK_AN_AT_BODY      o_(it)%mdb_rank_an_at_body

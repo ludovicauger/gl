@@ -1,24 +1,27 @@
 //
 //-- ODB/SQL file 'robhdr.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  07-Nov-2002
 //
 
+READONLY; // .. except where  UPDATED qualifier was found
+
+SET $tslot = -1;
 SET $kset = 0;
-SET $obstype = 0;
 
 CREATE VIEW robhdr AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
-         sensor,
+         abnob, mapomm,                       // r/o
+         sensor,                       // r/o
          body.len,                     // r/o
 	 obstype, obschar,             // r/o
 	 date, time,                   // r/o
          instspec,                     // r/o
-         stalt,                        // possibly updated (in ECMA)
+         stalt  UPDATED,               // possibly updated (in ECMA)
          anemoht,                      // r/o
 //       baroht,                       // not yet used (r/o)
          lat, lon,                     // r/o
-  FROM   index, hdr
-  WHERE	 kset = $kset
+  FROM   timeslot_index, index, hdr
+  WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  kset = $kset
 ;

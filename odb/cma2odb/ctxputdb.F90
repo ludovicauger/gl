@@ -1,16 +1,16 @@
+#ifdef RS6K
+@PROCESS NOEXTCHK
+#endif
 SUBROUTINE ctxputdb(khandle, kctxid, kretcode)
 
 #include "tsmbkind.h"
 
 USE yomdb
-USE context, only : ctx, NMAXCTX, NMAXCTX_ALLOC, &
-  JPCASE_ROBHDR,  JPCASE_MOBHDR,  JPCASE_ROBODY, &
-  JPCASE_MOBODY,  JPCASE_SATHDR,  JPCASE_SATBODY, &
-  JPCASE_SATPRED, JPCASE_SATSLEV, JPCASE_SATMLEV, &
-  JPCASE_ROBSU,   JPCASE_MOBSU,   JPCASE_ROBDDR, &
-  JP_TSTAMP_ADDVIEW, JP_TSTAMP_SELECT, JP_TSTAMP_GET, JP_TSTAMP_PUT
-USE odb,   only : ODB_putindices
-USE odbmp, only : ODBMP_myproc
+USE context
+USE yomvar, only : NUPTRA
+USE yomlun, only : NULOUT, NULERR
+USE odb_module
+
 implicit none
 
 INTEGER_M, intent(in)  :: khandle, kctxid
@@ -18,15 +18,68 @@ INTEGER_M, intent(out) :: kretcode
 
 INTEGER_M j, jloop, jref, ireplicate_PE, ich, iret, imaster
 INTEGER_M inumview, imaxview, irows, icols, icase, ipoolno, ighost
-INTEGER_M jpool, numpools
+INTEGER_M jpool, numpools, iproc
+
+logical, save :: first_time = .TRUE.
+logical, save :: really_put = .TRUE. ! for debugging : ODB_put can be turned off
+logical, save :: LLP = .false.
+integer, save :: IU = 6
+character(len=10) env
+logical LLtranslator
+#ifndef SGI
+INTEGER_B, external :: loc_addr
+#endif
+integer, parameter :: IU_dump = 6
+logical, save :: LLdump = .FALSE.
 
 #include "openmp_obs.h"
 
+ 9    FORMAT(1X,'DEALLOCATING ARRAY   ',A10,' addr=0x',z16.16,' ',8I10)
+ 10   FORMAT(1X,'DEALLOCATING POINTER ',A10,' addr=0x',z16.16,' ',8I10)
+
 kretcode = 0
+
+!== First time stuff
+
+if (first_time) then
+  CALL cODB_getenv('ODB_PUT', env)
+  really_put = (env == ' ' .or. env /= '0')
+  if (.not.really_put) then
+    if (ODBMP_myproc == 1) then
+      write(0,*)'***Warning in ctxputdb(): ODB_put() will NOT be performed ; be aware of consequences !!!'
+    endif
+  endif
+  LLtranslator = (NUPTRA == -9999) 
+  CALL cODB_getenv('ODB_CTX_ALLOC_PRINT', env)
+  if (env /= ' ') then
+    if (env == '0') IU = 0
+    if (env == '6') IU = 6
+    if (env == '20') IU = 20
+    if (.not.LLtranslator .and. (env == 'NULOUT' .or. env == 'nulout')) IU = NULOUT
+    if (.not.LLtranslator .and. (env == 'NULERR' .or. env == 'nulerr')) IU = NULERR
+    LLP = .true.
+  else
+    LLP = .false.
+  endif
+  CALL cODB_getenv('ODB_ARRAY_DUMP', env)
+  if (env /= ' ') then
+    read(env,*) iproc
+    if (iproc == ODBMP_myproc .or. iproc == -1) LLdump = .TRUE.
+    if (LLdump) then
+       CALL cODB_getenv('ODB_ARRAY_MAX_DUMP_COUNT', env)
+       if (env /= ' ') read(env,*) max_dump_count
+       write(0,*) &
+       '***Warning in ctxputdb(): Massive ODB_ARRAY_DUMPs will be produced from PE#',&
+       ODBMP_myproc,' : max_dump_count=',max_dump_count 
+    endif
+  endif
+  first_time = .FALSE.
+endif
 
 if (.not.allocated(ctx)) then
   CALL abortdb('CTXPUTDB', 'Unable to put, when contexts not allocated',kctxid)
 endif
+
 
 !
 !== Check context id
@@ -35,6 +88,9 @@ endif
 if (kctxid < 1 .or. kctxid > nmaxctx) then
   CALL abortdb('CTXPUTDB', 'Context id out of range', kctxid)
 endif
+
+if (LLP) write(IU,*) 'CTXPUTDB: retrieval="'//trim(ctx(kctxid,it)%retrieval)//'"'
+if (LLP) call flush(IU)
 
 !
 !== Get no. of views and check whether retrieval has NOT been activated
@@ -75,6 +131,7 @@ do j=1,inumview
   jref = ctx(kctxid,it)%view(j)%shared_index
   if (jref >= 1 .and. jref <= inumview) then
     if (.not.ctx(kctxid,it)%view(jref)%processed) cycle        ! Skip this
+    if (.not.associated(ctx(kctxid,it)%view(jref)%colput)) cycle
     icase = ctx(kctxid,it)%view(j)%ncase
     irows = ctx(kctxid,it)%view(jref)%nrows ! From reference view (i.e.ROBHDR/ROBODY)
     icols = ctx(kctxid,it)%view(j)%ncols    ! Determined via intcoldb()-routine in CTXGETDB
@@ -82,27 +139,55 @@ do j=1,inumview
     select case (icase)
       case (JPCASE_MOBHDR)
         if (associated(MOBHDR)) then
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'MOBHDR    ',loc_addr(MOBHDR),SIZE(MOBHDR),SHAPE(MOBHDR)
+          if (LLP) call flush(IU)
+#endif
           if (associated(ROBHDR)) then
-            do jloop=1,icols
-              if (ctx(kctxid,it)%view(jref)%colput(jloop)) then ! Taken from ref. view
-                ROBHDR(1:irows, jloop) = MOBHDR(1:irows, jloop)
+#ifndef SGI
+            if (LLdump) CALL odb_iarray_dump(khandle, 'MOBHDR ==> ROBHDR', '#iput#'//ctx(kctxid,it)%view(jref)%name, &
+                                             ctx(kctxid,it)%view(jref)%colnames, ctx(kctxid,it)%view(jref)%colput, &
+                                             ctx(kctxid,it)%view(jref)%mdbnames, &
+                                             NCOLS_MOBHDR, IU_dump, &
+                                             MOBHDR, size(MOBHDR, dim=1), &
+                                             NROWS_MOBHDR, NCOLS_MOBHDR, 1)
+#endif
+            do jloop=1,NCOLS_MOBHDR
+              if (ctx(kctxid,it)%view(jref)%colput(jloop)) then ! Taken from the ref. view
+                ROBHDR(1:NROWS_MOBHDR, jloop) = MOBHDR(1:NROWS_MOBHDR, jloop)
               endif
             enddo
           endif
           deallocate(MOBHDR)
           nullify(MOBHDR)
+          NROWS_MOBHDR = 0
+          NCOLS_MOBHDR = 0
         endif
       case (JPCASE_MOBODY)
         if (associated(MOBODY)) then
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'MOBODY    ',loc_addr(MOBODY),SIZE(MOBODY),SHAPE(MOBODY)
+          if (LLP) call flush(IU)
+#endif
           if (associated(ROBODY)) then
-            do jloop=1,icols
-              if (ctx(kctxid,it)%view(jref)%colput(jloop)) then ! Taken from ref. view
-                ROBODY(1:irows, jloop) = MOBODY(1:irows, jloop)
+#ifndef SGI
+            if (LLdump) CALL odb_iarray_dump(khandle, 'MOBODY ==> ROBODY', '#iput#'//ctx(kctxid,it)%view(jref)%name, &
+                                             ctx(kctxid,it)%view(jref)%colnames, ctx(kctxid,it)%view(jref)%colput, &
+                                             ctx(kctxid,it)%view(jref)%mdbnames, &
+                                             NCOLS_MOBODY, IU_dump, &
+                                             MOBODY, size(MOBODY, dim=1), &
+                                             NROWS_MOBODY, NCOLS_MOBODY, 1)
+#endif
+            do jloop=1,NCOLS_MOBODY
+              if (ctx(kctxid,it)%view(jref)%colput(jloop)) then ! Taken from the ref. view
+                ROBODY(1:NROWS_MOBODY, jloop) = MOBODY(1:NROWS_MOBODY, jloop)
               endif
             enddo
           endif
           deallocate(MOBODY)
           nullify(MOBODY)
+          NROWS_MOBODY = 0
+          NCOLS_MOBODY = 0
         endif
       case default ! A "nutcase"
         CALL abortdb('CTXPUTDB', 'Invalid case for shared indices', icase)
@@ -170,46 +255,78 @@ do j=1,inumview
     select case (icase)
       case (JPCASE_ROBHDR)
         if (associated(ROBHDR)) then
-          CALL dput(ROBHDR, NROWS_ROBHDR, NCOLS_ROBHDR)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'ROBHDR    ',loc_addr(ROBHDR),SIZE(ROBHDR),SHAPE(ROBHDR)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() ROBHDR', ROBHDR, NROWS_ROBHDR, NCOLS_ROBHDR)
           deallocate(ROBHDR)
           nullify(ROBHDR)
         endif
       case (JPCASE_MOBHDR)
         if (associated(MOBHDR)) then
-          CALL iput(MOBHDR, NROWS_MOBHDR, NCOLS_MOBHDR)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'MOBHDR    ',loc_addr(MOBHDR),SIZE(MOBHDR),SHAPE(MOBHDR)
+          if (LLP) call flush(IU)
+#endif
+          CALL iput('iput() MOBHDR', MOBHDR, NROWS_MOBHDR, NCOLS_MOBHDR)
           deallocate(MOBHDR)
           nullify(MOBHDR)
         endif
       case (JPCASE_ROBODY)
         if (associated(ROBODY)) then
-          CALL dput(ROBODY, NROWS_ROBODY, NCOLS_ROBODY)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'ROBODY    ',loc_addr(ROBODY),SIZE(ROBODY),SHAPE(ROBODY)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() ROBODY', ROBODY, NROWS_ROBODY, NCOLS_ROBODY)
           deallocate(ROBODY)
           nullify(ROBODY)
         endif
       case (JPCASE_MOBODY)
         if (associated(MOBODY)) then
-          CALL iput(MOBODY, NROWS_MOBODY, NCOLS_MOBODY)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'MOBODY    ',loc_addr(MOBODY),SIZE(MOBODY),SHAPE(MOBODY)
+          if (LLP) call flush(IU)
+#endif
+          CALL iput('iput() MOBODY', MOBODY, NROWS_MOBODY, NCOLS_MOBODY)
           deallocate(MOBODY)
           nullify(MOBODY)
         endif
       case (JPCASE_SATHDR)
         if (associated(SATHDR)) then
-          CALL dput(SATHDR, NROWS_SATHDR, NCOLS_SATHDR)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'SATHDR    ',loc_addr(SATHDR),SIZE(SATHDR),SHAPE(SATHDR)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() SATHDR', SATHDR, NROWS_SATHDR, NCOLS_SATHDR)
           deallocate(SATHDR)
           nullify(SATHDR)
         endif
       case (JPCASE_SATBODY)
         if (associated(SATBODY)) then
-          CALL dput(SATBODY, NROWS_SATBODY, NCOLS_SATBODY)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'SATBODY   ',loc_addr(SATBODY),SIZE(SATBODY),SHAPE(SATBODY)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() SATBODY', SATBODY, NROWS_SATBODY, NCOLS_SATBODY)
           deallocate(SATBODY)
           nullify(SATBODY)
         endif
       case (JPCASE_SATPRED)   ! ***NOTE: I'm a POINTER
         if (ALLOCATED_SATPRED .and. associated(SATPRED)) then
-          CALL dput(SATPRED, NROWS_SATPRED, NCOLS_SATPRED)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'SATPRED   ',loc_addr(SATPRED),SIZE(SATPRED),SHAPE(SATPRED)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() SATPRED', SATPRED, NROWS_SATPRED, NCOLS_SATPRED)
           deallocate(SATPRED)
           nullify(SATPRED)
         else if (associated(SATPRED)) then
+#ifndef SGI
+          IF(LLP)WRITE(IU,10) 'SATPRED   ',loc_addr(SATPRED),SIZE(SATPRED),SHAPE(SATPRED)
+          if (LLP) call flush(IU)
+#endif
           nullify(SATPRED)
           NROWS_SATPRED = 0
           NCOLS_SATPRED = 0
@@ -217,10 +334,18 @@ do j=1,inumview
         ALLOCATED_SATPRED = .FALSE.
       case (JPCASE_SATSLEV)   ! ***NOTE: I'm a POINTER
         if (ALLOCATED_SATSLEV .and. associated(SATSLEV)) then
-          CALL dput(SATSLEV, NROWS_SATSLEV, NCOLS_SATSLEV)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'SATSLEV   ',loc_addr(SATSLEV),SIZE(SATSLEV),SHAPE(SATSLEV)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() SATSLEV', SATSLEV, NROWS_SATSLEV, NCOLS_SATSLEV)
           deallocate(SATSLEV)
           nullify(SATSLEV)
         else if (associated(SATSLEV)) then
+#ifndef SGI
+          IF(LLP)WRITE(IU,10) 'SATSLEV   ',loc_addr(SATSLEV),SIZE(SATSLEV),SHAPE(SATSLEV)
+          if (LLP) call flush(IU)
+#endif
           nullify(SATSLEV)
           NROWS_SATSLEV = 0
           NCOLS_SATSLEV = 0
@@ -228,25 +353,41 @@ do j=1,inumview
         ALLOCATED_SATSLEV = .FALSE.
       case (JPCASE_SATMLEV)
         if (associated(SATMLEV)) then
-          CALL dput(SATMLEV, NROWS_SATMLEV, NCOLS_SATMLEV)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'SATMLEV   ',loc_addr(SATMLEV),SIZE(SATMLEV),SHAPE(SATMLEV)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() SATMLEV', SATMLEV, NROWS_SATMLEV, NCOLS_SATMLEV)
           deallocate(SATMLEV)
           nullify(SATMLEV)
         endif
       case (JPCASE_ROBDDR)
         if (associated(ROBDDR)) then
-          CALL dput(ROBDDR, NROWS_ROBDDR, NCOLS_ROBDDR)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'ROBDDR    ',loc_addr(ROBDDR),SIZE(ROBDDR),SHAPE(ROBDDR)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() ROBDDR', ROBDDR, NROWS_ROBDDR, NCOLS_ROBDDR)
           deallocate(ROBDDR)
           nullify(ROBDDR)
         endif
       case (JPCASE_ROBSU)
         if (associated(ROBSU)) then
-          CALL dput(ROBSU, NROWS_ROBSU, NCOLS_ROBSU)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'ROBSU     ',loc_addr(ROBSU),SIZE(ROBSU),SHAPE(ROBSU)
+          if (LLP) call flush(IU)
+#endif
+          CALL dput('dput() ROBSU', ROBSU, NROWS_ROBSU, NCOLS_ROBSU)
           deallocate(ROBSU)
           nullify(ROBSU)
         endif
       case (JPCASE_MOBSU)
         if (associated(MOBSU)) then
-          CALL iput(MOBSU, NROWS_MOBSU, NCOLS_MOBSU)
+#ifndef SGI
+          IF(LLP)WRITE(IU,9) 'MOBSU     ',loc_addr(MOBSU),SIZE(MOBSU),SHAPE(MOBSU)
+          if (LLP) call flush(IU)
+#endif
+          CALL iput('iput() MOBSU', MOBSU, NROWS_MOBSU, NCOLS_MOBSU)
           deallocate(MOBSU)
           nullify(MOBSU)
         endif
@@ -278,10 +419,18 @@ enddo
 !
 
 if (associated(MLNKH2B))   then
+#ifndef SGI
+  IF(LLP)WRITE(IU,9) 'MLNKH2B   ',loc_addr(MLNKH2B),SIZE(MLNKH2B),SHAPE(MLNKH2B)
+  if (LLP) call flush(IU)
+#endif
   deallocate(MLNKH2B)
   nullify(MLNKH2B)
 endif
 if (associated(MLNKH2SAT)) then
+#ifndef SGI
+  IF(LLP)WRITE(IU,9) 'MLNKH2SAT ',loc_addr(MLNKH2SAT),SIZE(MLNKH2SAT),SHAPE(MLNKH2SAT)
+  if (LLP) call flush(IU)
+#endif
   deallocate(MLNKH2SAT)
   nullify(MLNKH2SAT)
 endif
@@ -290,11 +439,30 @@ endif
 !== Nullify SAT-arrays
 !
 
-if (associated(SATPRED))  nullify(SATPRED)
-if (associated(SATSLEV))  nullify(SATSLEV)
+if (associated(SATPRED))  then 
+#ifndef SGI
+  IF(LLP)WRITE(IU,10) 'SATPRED   ',loc_addr(SATPRED),SIZE(SATPRED),SHAPE(SATPRED)
+  if (LLP) call flush(IU)
+#endif
+  nullify(SATPRED)
+  NROWS_SATPRED = 0
+  NCOLS_SATPRED = 0
+  ALLOCATED_SATPRED = .FALSE.
+endif
+
+if (associated(SATSLEV))  then
+#ifndef SGI
+  IF(LLP)WRITE(IU,10) 'SATSLEV   ',loc_addr(SATSLEV),SIZE(SATSLEV),SHAPE(SATSLEV)
+  if (LLP) call flush(IU)
+#endif
+  nullify(SATSLEV)
+  NROWS_SATSLEV = 0
+  NCOLS_SATSLEV = 0
+  ALLOCATED_SATSLEV = .FALSE.
+endif
 
 !
-!== Unmap variables i.e. reset MDBxxx to UNDEFDB
+!== Unmap variables i.e. reset MDBxxx to UNDEFDB_actual (from ODBSHARED-module)
 !
 
 CALL unmapdb(it)
@@ -311,43 +479,88 @@ ctx(kctxid,it)%view(1:imaxview)%processed = .FALSE.
 
 9999 continue
 
+if (LLP) call flush(IU)
+
 CONTAINS
 
-SUBROUTINE dput(array, NROWS_array, NCOLS_array)
-USE odb, only : ODB_put
+SUBROUTINE dput(dump_name, array, NROWS_array, NCOLS_array)
 implicit none
+character(len=*), intent(in) :: dump_name
 REAL_B, intent(inout)     :: array(:,0:)
 INTEGER_M, intent(inout)  :: NROWS_array, NCOLS_array
-if (.not.ctx(kctxid,it)%view(j)%cancel .and. &
-     ANY(ctx(kctxid,it)%view(j)%colput)) then
+INTEGER_M jcol, flag(0), count_inf, count_tiny, count_nan
+logical LLabort
+if (really_put .AND. ctx(kctxid,it)%view(j)%putdb) then
+ if (ANY(ctx(kctxid,it)%view(j)%colput)) then
+#ifndef SGI
+  if (LLdump) CALL odb_darray_dump(khandle, dump_name, '(dput)'//ctx(kctxid,it)%view(j)%name, &
+                                   ctx(kctxid,it)%view(j)%colnames, ctx(kctxid,it)%view(j)%colput, &
+                                   ctx(kctxid,it)%view(j)%mdbnames, &
+                                   NCOLS_array, IU_dump, &
+                                   array, size(array, dim=1), &
+                                   NROWS_array, NCOLS_array, lbound(array, dim=2))
+#endif
+  if (NROWS_array > 0) then
+    LLabort = .FALSE.
+    do jcol=1,NCOLS_array
+      if (ctx(kctxid,it)%view(j)%colput(jcol)) then
+        CALL odb_flpcheck(array(1,jcol), NROWS_array, flag, size(flag), &
+                          count_inf, count_tiny, count_nan)
+        if (count_inf > 0 .or. count_nan > 0 .or. count_tiny > 0) then
+          write(0,*)'CTXPUTDB: Invalid real*8-number(s) detected in retr='//&
+                    trim(ctx(kctxid,it)%retrieval)//&
+                    ', view='//trim(ctx(kctxid,it)%view(j)%name)//&
+                    ': jcol#, ipoolno, it, count_inf, count_tiny, count_nan=', &
+                       jcol,  ipoolno, it, count_inf, count_tiny, count_nan
+          write(0,*)'          DDL-variable name='//trim(ctx(kctxid,it)%view(j)%colnames(jcol))
+          write(0,*)'          MDB-variable name='//trim(ctx(kctxid,it)%view(j)%mdbnames(jcol))
+          LLabort = LLabort .or. (count_inf > 0 .or. count_nan > 0) ! don't fail for tiny (?)
+        endif
+      endif
+    enddo
+    if (LLabort) CALL abortdb('CTXPUTDB:dput()', 'Invalid floating point number(s) detected', -1)
+  endif
+
   iret = ODB_put(khandle, &
                  ctx(kctxid,it)%view(j)%name, &
                  array(:,0:NCOLS_array), &
-                 ctx(kctxid,it)%view(j)%nrows, &
+                 NROWS_array, &
+                 ncols=NCOLS_array, &
                  poolno=ipoolno, &
                  colput=ctx(kctxid,it)%view(j)%colput)
   ctx(kctxid,it)%view(j)%put_count = ctx(kctxid,it)%view(j)%put_count + 1
   CALL update_timestamp(JP_TSTAMP_PUT)
+ endif
 endif
 NROWS_array = 0
 NCOLS_array = 0
 END SUBROUTINE dput
 
-SUBROUTINE iput(array, NROWS_array, NCOLS_array)
-USE odb, only : ODB_put
+SUBROUTINE iput(dump_name, array, NROWS_array, NCOLS_array)
 implicit none
+character(len=*), intent(in) :: dump_name
 INTEGER_M, intent(inout)  :: array(:,0:)
 INTEGER_M, intent(inout)  :: NROWS_array, NCOLS_array
-if (.not.ctx(kctxid,it)%view(j)%cancel .and. &
-     ANY(ctx(kctxid,it)%view(j)%colput)) then
+if (really_put .AND. ctx(kctxid,it)%view(j)%putdb) then
+ if (ANY(ctx(kctxid,it)%view(j)%colput)) then
+#ifndef SGI
+  if (LLdump) CALL odb_iarray_dump(khandle, dump_name, '(iput)'//ctx(kctxid,it)%view(j)%name, &
+                                   ctx(kctxid,it)%view(j)%colnames, ctx(kctxid,it)%view(j)%colput, &
+                                   ctx(kctxid,it)%view(j)%mdbnames, &
+                                   NCOLS_array, IU_dump, &
+                                   array, size(array, dim=1), &
+                                   NROWS_array, NCOLS_array, lbound(array, dim=2))
+#endif
   iret = ODB_put(khandle, &
                  ctx(kctxid,it)%view(j)%name, &
                  array(:,0:NCOLS_array), &
-                 ctx(kctxid,it)%view(j)%nrows, &
+                 NROWS_array, &
+                 ncols=NCOLS_array, &
                  poolno=ipoolno, &
                  colput=ctx(kctxid,it)%view(j)%colput)
   ctx(kctxid,it)%view(j)%put_count = ctx(kctxid,it)%view(j)%put_count + 1
   CALL update_timestamp(JP_TSTAMP_PUT)
+ endif
 endif
 NROWS_array = 0
 NCOLS_array = 0
@@ -356,27 +569,24 @@ END SUBROUTINE iput
 SUBROUTINE update_timestamp(k)
 implicit none
 INTEGER_M, intent(in) :: k
-INTEGER_M, external :: get_thread_id
 CALL date_and_time(ctx(kctxid,it)%view(j)%cdate(k),ctx(kctxid,it)%view(j)%ctime(k))
 END SUBROUTINE update_timestamp
 
 SUBROUTINE kancel()
-USE odb, only : ODB_cancel
 implicit none
-if (.not.ctx(kctxid,it)%view(j)%cancel) then
+!if (ctx(kctxid,it)%view(j)%putdb) then
   iret = ODB_cancel(khandle, &
                     ctx(kctxid,it)%view(j)%name, &
                     poolno=ipoolno)
-endif
+!endif
 END SUBROUTINE kancel
 
 SUBROUTINE swappaa_ulos()
-USE odb, only : ODB_swapout
 implicit none
 iret = ODB_swapout(khandle, &
                    ctx(kctxid,it)%view(j)%name, &
                    poolno=ipoolno, &
-                   save=.FALSE.) ! No-save is the default anyway
+                   save=ctx(kctxid,it)%view(j)%swapout_save)
 END SUBROUTINE swappaa_ulos
 
 END SUBROUTINE ctxputdb

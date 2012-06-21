@@ -15,17 +15,18 @@
 
 #include <stdio.h>
 #include <string.h>
+#ifdef USE_MALLOC_H
+#include <malloc.h>
+#endif
 #include <stdlib.h>
 #include <unistd.h>
 #include <signal.h>
 #include <ctype.h>
 #include <time.h>
 
-#define MR2D 1297232452U /* 'MR2D' */
+#include "alloc.h"
 
-#ifndef BIN_MKDIR
-#define BIN_MKDIR "mkdir -p"
-#endif
+#define MR2D 1297232452U /* 'MR2D' */
 
 #define MAXLINE    4096
 #define MAXFILELEN 1024
@@ -33,41 +34,15 @@
 #define strequ(s1,s2)      (strcmp(s1,s2) == 0)
 #define strnequ(s1,s2,n)   (strncmp(s1,s2,n) == 0)
 
-#ifdef CRAY
-#define valloc malloc
-#endif
-
 #define has_percent_sign(s)    (strchr(s,'%') != NULL)
 #define has_no_percent_sign(s) (strchr(s,'%') == NULL)
 
-#define valloc malloc
+#define FREEIOBUF(x) if (x.p) { FREE(x.p); x.p = NULL; } x.len = 0
 
-#define  ALLOC(x,size)    \
- { int bytes = sizeof(*x) * (size); \
-   bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
-   if (!x) { \
-     fprintf(stderr,"ALLOC of %d bytes for '%s' failed : file='%s', line=%d\n", \
-	     bytes, #x, __FILE__, __LINE__); \
-     raise(SIGABRT); \
-   } \
- }
-
-#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
-
-#define REALLOC(x,size)   x = realloc(x, sizeof(*x) * (size))
-#define FREE(x)      if (x)   { free(x);   x   = NULL; }
-#define FREEIOBUF(x) if (x.p) { free(x.p); x.p = NULL; } x.len = 0
-
-#define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
-#define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
-
-#define SETBUF(iobuf) \
-        ALLOC(iobuf->p, iobuf->len); \
+#define SETBUF(iobuf) { \
+        ALLOC(iobuf->p, iobuf->len+8); \
         if (iobuf->p) setvbuf(fp, (char *)iobuf->p, _IOFBF, iobuf->len); \
-        else iobuf->len = 0
-
-#define STRDUP(s) strdup(s)
+        else iobuf->len = 0; }
 
 #define TRIM(s) s ? s : "<not available>"
 
@@ -76,14 +51,6 @@
 #define IOBINFACTOR 1000
 #define IOINDEX(u)  ((u)%IOBINFACTOR)
 #define IOBIN(u)    ((u)/IOBINFACTOR)
-
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
-
-typedef int integer4;
-typedef double real8;
-typedef unsigned char byte1;
-
-typedef enum { false = 0, true = 1 } Boolean;
 
 #define byte_1      1
 #define integer_4   4

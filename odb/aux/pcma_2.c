@@ -7,14 +7,16 @@
 #pragma global noalias
 #endif
 
-#define IS_ONE_OF(u) ( 3U*((u) == ZERO) + 2U*((u) == RMDI_1) + ((u) == RMDI_2) )
+#define IS_ONE_OF(u) ( 3U*((u) == ZERO) + 2U*((u) == i_rmdi_1) + ((u) == i_rmdi_2) )
 
 #define DEFMASK(x) unsigned int mask##x = ( IS_ONE_OF(icma[i+(x)]) << ((N32BITS/b16)*(x)) )
 
 /* pcma_2_count: Count no. of words that are not one of {ZERO, RMDI_1, RMDI_2}'s */
 
 static int
-pcma_2_count(const unsigned int  icma[],    /* uint representation of the double CMA[] */
+pcma_2_count(unsigned int i_rmdi_1,
+	     unsigned int i_rmdi_2,
+	     const unsigned int  icma[],    /* uint representation of the double CMA[] */
     	                    int  lenicma    /* 2 x length of the double CMA[] */
 	     )
 {
@@ -31,10 +33,10 @@ pcma_2_count(const unsigned int  icma[],    /* uint representation of the double
     if (icma[i] == ZERO) {
       zero_count++;
     }
-    else if (icma[i] == RMDI_1) {
+    else if (icma[i] == i_rmdi_1) {
       rmdi_1_count++;
     }
-    else if (icma[i] == RMDI_2) {
+    else if (icma[i] == i_rmdi_2) {
       rmdi_2_count++;
     }
   }
@@ -48,7 +50,9 @@ pcma_2_count(const unsigned int  icma[],    /* uint representation of the double
 /* pcma_2: perform the actual packing of a buffer */
 
 static int 
-pcma_2(const unsigned int  icma[],    /* uint representation of the double CMA[] */
+pcma_2(unsigned int i_rmdi_1,
+       unsigned int i_rmdi_2,
+       const unsigned int  icma[],    /* uint representation of the double CMA[] */
                       int  lenicma,   /* 2 x length of the double CMA[] */
              unsigned int  bitmap[],  /* bitmap: 0=raw uint CMA-data; 1=RMDI_2; 2=RMDI_1; 3=ZERO */
              unsigned int  outbuf[]   /* Effective packed output; w/o bitmap though */
@@ -109,9 +113,12 @@ pcma_2(const unsigned int  icma[],    /* uint representation of the double CMA[]
 
 
 int
-pcma_2_driver(        FILE *fp_out,
+pcma_2_driver(int method, /* ignored */
+	      FILE *fp_out,
 	      const double  cma[],
                        int  lencma,
+	      double nmdi,
+	      double rmdi,
 	           Packbuf *pbuf)
 {
   int rc = 0;
@@ -119,17 +126,20 @@ pcma_2_driver(        FILE *fp_out,
   int total_count = 0;
   int lenbitmap, lenactive;
   unsigned int *packed_data = NULL;
+  int hdrlen = PCMA_HDRLEN;
+  unsigned int *i_rmdi = (unsigned int *)&rmdi;
 
   nwrt = 0;
 
   replen = lencma;
   chunk = replen-1;  /* Report w/o length information */
 
-  count = HDRLEN;  /* 'PCMA' + method & no_of_unpacked_words + no_of_packed_bytes */
+  count  = hdrlen;   /* 'PCMA' + method & 3 zero bytes + no_of_packed_bytes + no_of_unpacked + 2 x double MDIs */
 
   if (replen > 1) {
     lenbitmap = RNDUP(2*chunk,b16)/b16;  /* Bitmap (roundep up and truncated) */
-    lenactive = pcma_2_count((unsigned int *)&cma[1], 2*chunk); /* Active packed uint(s) */
+    lenactive = pcma_2_count(i_rmdi[0], i_rmdi[1], 
+			     (unsigned int *)&cma[1], 2*chunk); /* Active packed uint(s) */
   }
   else {
     lenbitmap = lenactive = 0;
@@ -139,13 +149,18 @@ pcma_2_driver(        FILE *fp_out,
   packed_data = pcma_alloc(pbuf, count);
 
   packed_data[0] = PCMA;
-  packed_data[1] = 2 * MAXSHIFT + replen;
+  packed_data[1] = 2 * MAXSHIFT + 0; /* zero no_of_unpacked means that 4th word, packed_data[3] contains
+					report length; ==> no_of_unpacked can now be over 16megawords */
   packed_data[2] = (lenbitmap + lenactive) * sizeof(*packed_data); /* bitmap + packed_data */
+  packed_data[3] = replen;
+  memcpy(&packed_data[4],&nmdi,sizeof(nmdi));
+  memcpy(&packed_data[6],&rmdi,sizeof(rmdi));
 
   if (replen > 1) {
-    unsigned int *bitmap = &packed_data[HDRLEN];
-    unsigned int *data   = &packed_data[HDRLEN + lenbitmap];
-    nw = pcma_2((unsigned int *)&cma[1], 2*chunk, 
+    unsigned int *bitmap = &packed_data[hdrlen];
+    unsigned int *data   = &packed_data[hdrlen + lenbitmap];
+    nw = pcma_2(i_rmdi[0], i_rmdi[1],
+		(unsigned int *)&cma[1], 2*chunk, 
 		bitmap, data);
   }
 
@@ -171,7 +186,9 @@ pcma_2_driver(        FILE *fp_out,
 /* upcma_2: perform the actual packing of a buffer */
 
 static int 
-upcma_2(      unsigned int  icma[],    /* output : uint representation of the double CMA[] */
+upcma_2(unsigned int i_rmdi_1,
+	unsigned int i_rmdi_2,
+	unsigned int  icma[],    /* output : uint representation of the double CMA[] */
                        int  lenicma,   /* 2 x length of the double CMA[] */
         const unsigned int  bitmap[],  /* bitmap: 0=raw uint CMA-data; 1=RMDI_2; 2=RMDI_1; 3=ZERO */
         const unsigned int  inbuf[]    /* Packed input; w/o bitmap though */
@@ -187,8 +204,8 @@ upcma_2(      unsigned int  icma[],    /* output : uint representation of the do
     unsigned int bitset = ((bitmap[offset] & (3U * PWR2(shift))) / PWR2(shift));
 
          if (bitset ==   ZERO_BITSET) icma[i] = ZERO;
-    else if (bitset == RMDI_1_BITSET) icma[i] = RMDI_1;
-    else if (bitset == RMDI_2_BITSET) icma[i] = RMDI_2;
+    else if (bitset == RMDI_1_BITSET) icma[i] = i_rmdi_1;
+    else if (bitset == RMDI_2_BITSET) icma[i] = i_rmdi_2;
     else {
       icma[i] = inbuf[k];
       k++;
@@ -205,9 +222,13 @@ upcma_2(      unsigned int  icma[],    /* output : uint representation of the do
 }
 
 int
-upcma_2_driver(const unsigned int packed_data[],
+upcma_2_driver(int method,
+	       int new_version,
+	       const unsigned int packed_data[],
 	       int len_packed_data,
 	       int msgbytes,
+	       double nmdi,
+	       double rmdi,
 	       FILE *fp_out, 
 	       double cma[], int lencma)
 {
@@ -227,7 +248,10 @@ upcma_2_driver(const unsigned int packed_data[],
     const unsigned int *bitmap = &packed_data[0];
     const unsigned int *data   = &packed_data[lenbitmap];
 
-    rc = 2 + upcma_2((unsigned int *)&cma[1],
+    unsigned int *i_rmdi = (unsigned int *)&rmdi;
+
+    rc = 2 + upcma_2(i_rmdi[0], i_rmdi[1],
+		     (unsigned int *)&cma[1],
 		     2*chunk,
 		     bitmap,
 		     data);

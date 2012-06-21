@@ -91,6 +91,8 @@ INTEGER_M, POINTER :: BUFR_OUTPUT_ARRAY(:)
 
 INTEGER_M, allocatable :: OBS(:,:)
 
+logical, save :: first_time = .TRUE.
+
 INTEGER_M, allocatable :: BUFR_INPUT_CMPLIST(:,:)
 INTEGER_M, allocatable :: BUFR_OUTPUT_CMPLIST(:,:)
 
@@ -105,6 +107,12 @@ INTEGER_M ::  number_of_obs_per_box(vnprocA,vnprocB,NUM_TIME_SLOTS)
 REAL_B ::     box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 if (myproc == 1) write(NULOUT,*)'=== BUFRSORT ==='
+
+if (first_time) then
+  nullify(BUFR_INPUT_ARRAY)
+  nullify(BUFR_OUTPUT_ARRAY)
+  first_time = .FALSE.
+endif
 
 !-----------------------------------------------------------------------
 !**   Initialize some variables
@@ -329,7 +337,7 @@ else
    &BUFR_IN=BUFR_INPUT_ARRAY(1:bufrlength))
 
   tmp_table(:) = 0
-  CALL MPL_ALLGATHER(seqno_offset, tmp_table)
+  CALL MPL_ALLGATHERV(seqno_offset, tmp_table)
 
   seqno_offset = 0
   do j=1,myproc-1

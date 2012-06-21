@@ -1,6 +1,6 @@
 #include "defs.h"
 
-#define DELIM "|"
+static const char *DELIM = "|";
 
 PRIVATE char *list = NULL;
 
@@ -55,6 +55,36 @@ in_extlist(const char *p, const char *extlist)
   }
   return found;
 }
+
+
+PUBLIC char *
+in_extlist1(const char *p, const char *extlist)
+{
+  char *found = NULL;
+  if (extlist && p) {
+    char *token;
+    char *first;
+    ALLOC(token, strlen(p) + 2);
+    sprintf(token,"%s%s",p,DELIM);
+    first = token;
+    found = strstr(extlist, token);
+    if (found) {
+      char *a;
+      char *f_start = found;
+      char *f_end;
+      while (*--f_start != *DELIM);
+      f_start++;
+      a = f_end = STRDUP(f_start);
+      while (*f_end != *first) f_end++;
+      *f_end = '\0';
+      found = STRDUP(a); /* master name directly */
+      FREE(a);
+    }
+    FREE(token);
+  }
+  return found;
+}
+
 
 PUBLIC char *
 add_list(const char *p)

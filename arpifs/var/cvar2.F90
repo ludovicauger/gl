@@ -26,42 +26,42 @@ SUBROUTINE CVAR2 (PVAZX)
 !        F. Bouttier   96-12-13   Implement LSTABAL option
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
 !        M. Siroka     98-05-13   LELAM for LSTABAL option
-!        Mike Fisher   00-10-26   Jb vertical coordinate
+!        Mike Fisher 2000-10-26   Jb vertical coordinate
+!        Mike Fisher 2001-12-03   Omega-equation balance operator
+!        Y.Tremolet  2002-08-05   Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
+                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
+                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ       ,SPT, SP7VOR, SP7T
 USE YOMJGPV  , ONLY : LBALPV
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
+USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
+USE CONTROL_VECTORS_COMM
 
 IMPLICIT NONE
 
-TYPE (distributed_vector), INTENT(OUT) :: PVAZX
+TYPE(control_vector), INTENT(INOUT) :: PVAZX
 
-REAL_B :: ZZP(NFLSUR,NSPEC2)
-TYPE (distributed_vector) :: ZVAZX, ZCHI
-REAL_B, ALLOCATABLE         :: ZWORK1(:)
+REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+REAL_B :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, ISTART, JI, JJ
+INTEGER_M :: JI, JJ
+INTEGER_M, ALLOCATABLE :: indx(:)
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZPS
 
 !     ------------------------------------------------------------------
-
-IF (PVAZX%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CVAR2: PVAZX%global_length  /=  NVADIM')
 
 !     1.    Convert X into X-Xb : subtract first-guess
 !           ------------------------------------------
@@ -81,7 +81,15 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   ELSEIF (LBALPV) THEN
     CALL BALSTATPV
   ELSE
-    CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+    IF (LJB_OMEGA_BALANCE) THEN
+      CALL BALOMEGATL (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
+      SPDIV(:,:) = SPDIV(:,:) - ZDIV(:,:) 
+    ENDIF
+    IF (LJB_NONLINEAR_BALANCE) THEN
+      CALL BALNONLINTL (SPVOR,SP7VOR,ZZP)
+    ELSE
+      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+    ENDIF
     CALL BALVERTI(ZZP)
   ENDIF
 ENDIF
@@ -99,61 +107,40 @@ CALL CVARU3 (PVAZX)
 !           ------------------------
 
 IF (LSKF) THEN
-  CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
-  CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
-  ALLOCATE (ZWORK1(NSKFVECS))
-
-  ZVAZX%local(:) = PVAZX%local(:) * SCALPSQRT_DV%local(:)
+  PVAZX%data = PVAZX%data * SCALPSQRT_DV%data
 
 !*     Apply the rotation matrix
 
   DO JJ=1,NSKFVECS
-    ZPS = DOT_PRODUCT (ZVAZX,SKFROT(JJ))
-    ZVAZX%local(:) = ZVAZX%local(:) - ZPS*SKFROT(JJ)%local(:)
+    ZPS = DOT_PRODUCT(PVAZX,SKFROT(JJ))
+    PVAZX%data = PVAZX%data - ZPS*SKFROT(JJ)%data
   ENDDO
 
 !*     Apply the square root inverse covariance matrix
 
-  ISTART = ZCHI%local_start
-  IEND   = MIN(NSKFVECS, ZCHI%local_end)
-  ZCHI%local(ISTART:IEND) = _ZERO_
+  CALL ALLGATHER_CVSECTION(PVAZX,ZWORK1,1,NSKFVECS)
 
-  ISTART = MAX(NSKFVECS+1, ZVAZX%local_start)
-  IEND   = ZVAZX%local_end
-  ZCHI%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)
+  DO jj=1,NSKFVECS
+    PVAZX%data(:) = PVAZX%data(:) + SKFMAT(jj)%data(:)*ZWORK1(jj)
+  ENDDO
 
-  ZWORK1(:) = DVSECTION (ZVAZX,1,NSKFVECS)
-
-  DO JI=ZCHI%local_start,MIN(NSKFVECS,ZCHI%local_end)
-!OCL NOVREC
-      DO JJ=JI,NSKFVECS
-        ZCHI%local(JI) = ZCHI%local(JI) + SKFSUBMAT(JI,JJ)*ZWORK1(JJ)
+  ZWORK2(:)=_ZERO_
+  DO ji=1,NSKFVECS
+    DO jj=ji,NSKFVECS
+      ZWORK2(ji) = ZWORK2(ji) + SKFSUBMAT(ji,jj)*ZWORK1(jj)
     ENDDO
   ENDDO
 
-  ISTART = MAX(NSKFVECS+1, ZVAZX%local_start)
-  IEND   = ZVAZX%local_end
-  DO JJ=1,NSKFVECS
-    ZCHI%local(ISTART:IEND) = ZCHI%local(ISTART:IEND)&
-     &+SKFMAT(JJ)%local(ISTART:IEND)*ZWORK1(JJ)
-  ENDDO
+  CALL SET_CVSECTION(ZWORK2,PVAZX,1,NSKFVECS)
 
 !*     Apply the inverse of the rotation matrix
 
   DO JJ=NSKFVECS,1,-1
-    ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
-    ZCHI%local(:) = ZCHI%local(:) - ZPS*SKFROT(JJ)%local(:)
+    ZPS = DOT_PRODUCT(PVAZX,SKFROT(JJ))
+    PVAZX%data = PVAZX%data - ZPS*SKFROT(JJ)%data
   ENDDO
 
-  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
-    PVAZX%local(:) = ZCHI%local(:) / SCALPSQRT_DV%local(:)
-  ELSEWHERE
-    PVAZX%local(:) = _ZERO_
-  ENDWHERE
-
-  CALL DEALLOCATE_VECTOR (ZVAZX)
-  CALL DEALLOCATE_VECTOR (ZCHI)
-  DEALLOCATE (ZWORK1)
+  PVAZX%data = PVAZX%data * RSCALPSQRT_DV%data
 ENDIF
 
 !     ------------------------------------------------------------------

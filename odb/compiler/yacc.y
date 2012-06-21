@@ -11,16 +11,11 @@ extern Boolean verbose;
 extern int reorder_tables;
 extern FILE *LEX_open_include(const char *filename);
 
+Boolean YACC_readonly_mode = 0;
+
 PRIVATE int YACC_MinusOne = -1;
 PRIVATE int YACC_PlusOne  =  1;
 PRIVATE	double YACC_TruE = 1;
-
-PRIVATE const char *aggr_count = "COUNT";
-PRIVATE const char *aggr_avg   = "AVG";
-PRIVATE const char *aggr_sum   = "SUM";
-PRIVATE const char *aggr_min   = "MIN";
-PRIVATE const char *aggr_max   = "MAX";
-PRIVATE const char *aggr_rms   = "RMS";
 
 typedef struct cmptable_t {
   int tableno;
@@ -38,11 +33,14 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 %union {
 	double      dval;
 	int         numargs;
+	int	    id;
+	char	    onechar;
 	char       *str;
 	ODB_Symbol *sym;
 	ODB_Type   *type;
-	ODB_Table  *table;
-	ODB_View   *view;
+	Tabledef_t *table;
+	Viewdef_t  *view;
+	Selectdef_t *select;
 	ODB_Tree   *node;
 	ODB_Cmd    *cmd;
 	ODB_Arridx *arridx;
@@ -50,19 +48,23 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 
 %token <dval> ODB_NUMBER
 %token <str>  ODB_NAME ODB_USDNAME ODB_HASHNAME
-%token <str>  ODB_STRING ODB_FUNC ODB_AGGR ODB_WC_STRING
+%token <str>  ODB_STRING ODB_FUNC ODB_WC_STRING
+%token <id>   ODB_READONLY ODB_UPDATED ODB_URO_EMPTY
 
 %type  <cmd>     stmt stmtlist
 %type  <node>    expr cond where
 %type  <numargs> as star arrname
-%type  <numargs> decllist fromlist uniqlist sortlist arglist sellist
-%type  <numargs> decl select from uniqueby orderby arrsort
-%type  <str>     name xname USDname HASHname type string opt_table_name
+%type  <numargs> decllist fromlist uniqlist sortlist arglist alignlist
+%type  <numargs> decl from uniqueby orderby arrsort
+%type  <str>     name xname USDname HASHname type string opt_table_name 
+%type  <id>	 opt_sel_param
 %type  <type>    typedef
 %type  <table>   tabledef
 %type  <view>    viewdef
 %type  <dval>    number snumber
 %type  <arridx>  arrindex
+%type  <onechar> align
+%type  <select>  select sellist selname
 
 %token ODB_INCLUDE
 %token ODB_SET
@@ -78,9 +80,7 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 %token ODB_EXIT ODB_BETWEEN
 %token ODB_WHERE_SYMBOL
 %token ODB_ASC ODB_DESC
-%token ODB_AGGR_COUNT ODB_AGGR_AVG ODB_AGGR_SUM 
-%token ODB_AGGR_MIN ODB_AGGR_MAX ODB_AGGR_RMS
-%token ODB_ALIGN
+%token ODB_ALIGN ODB_ONELOOPER ODB_SHAREDLINK ODB_RESET
 %token ODB_LIKE ODB_NOTLIKE
 
 %left  ODB_OR
@@ -110,6 +110,8 @@ stmt	: /* empty */			{ $$ = NULL; }
 		return 0;
 	}
 	| ODB_EXIT { return 1; }
+	| ODB_READONLY	{ YACC_readonly_mode = 1; }
+	| ODB_UPDATED	{ YACC_readonly_mode = 0; }
 	| ODB_SET USDname ODB_EQ expr {
 		char *pname = $2;
 		ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
@@ -123,11 +125,107 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  $$ = ODB_new_cmd(p); 
 		}
 		else {
-		  SETMSG1("Variable '%s' was already set\n",pname);
+		  SETMSG1("Variable '%s' was already set ; previous value retained\n",pname);
 		  PRTMSG(msg);
-		  return 0;
 		}
 	}
+	| ODB_RESET align {
+		extern char *one_tables;
+		if (one_tables) {
+		  char c = $2;
+		  char *p = one_tables;
+		  while (*p) { if (*p == c) *p = '#'; p++; }
+		}
+	}
+	| align ODB_LP alignlist ODB_RP {
+		char key = $1;
+		int nsym = $3;
+		extern char *one_tables;
+		extern int optlevel;
+		extern int ODB_ntables;
+		if (ODB_ntables > 0) {
+		  SETMSG0("ALIGN/ONELOOPER/SHAREDLINK statements must be situated before any TABLE creation\n");
+		  YYerror(msg);
+		}
+		else if (key == '&') { /* Shareable link; regardless of optimization level */
+		  char c = key;
+		  int j;
+		  char *master;
+		  char *tmp_one_tables = NULL;
+		  char **list;
+  		  ALLOC(list, nsym);
+		  for (j=nsym-1; j>=0; j--) {
+		    list[j] = ODB_pop();
+		  }
+		  master = STRDUP(list[0]);
+		  if (one_tables) {
+		    int len;
+		    tmp_one_tables = STRDUP(one_tables+1);
+		    len = strlen(tmp_one_tables);
+		    tmp_one_tables[len-1] = '\0';
+		    FREE(one_tables);
+		  }
+		  init_list(tmp_one_tables);
+		  for (j=1; j<nsym; j++) {
+		    int nelem, len_all;
+		    char *all;
+		    len_all = strlen(master) + 1 + strlen(list[j]) + 1;
+		    ALLOC(all, len_all);
+		    sprintf(all,"%s%c%s",master,c,list[j]);
+		    nelem = ODB_addrel(all,c);
+		    FREE(all);
+		  }
+		  {
+		    char *plist = add_list(NULL);
+		    if (plist) one_tables = STRDUP(plist);
+		  }
+		  destroy_list();
+		  FREE(list);
+		  FREE(master);
+		}
+		else if (nsym >= 2 && optlevel >=3) {
+		  char c = key;
+		  int j, nelem;
+		  char *master;
+		  char *tmp_one_tables = NULL;
+		  char **list;
+		  int len_all;
+		  char *all;
+  		  ALLOC(list, nsym);
+		  for (j=nsym-1; j>=0; j--) {
+		    list[j] = ODB_pop();
+		  }
+		  master = STRDUP(list[0]);
+		  if (one_tables) {
+		    int len;
+		    tmp_one_tables = STRDUP(one_tables+1);
+		    len = strlen(tmp_one_tables);
+		    tmp_one_tables[len-1] = '\0';
+		    FREE(one_tables);
+		  }
+		  init_list(tmp_one_tables);
+		  len_all = strlen(master) + 1 + 1;
+		  for (j=1; j<nsym; j++) {
+		    len_all += strlen(list[j]) + 1;
+		  }
+		  len_all += 1;
+		  ALLOC(all, len_all);
+		  sprintf(all,"%s%c(",master,c);
+		  for (j=1; j<nsym; j++) {
+		   strcat(all,list[j]);
+		   strcat(all,(j<nsym-1) ? "," : ")");
+		  }
+		  nelem = ODB_addrel(all,c);
+		  {
+		    char *plist = add_list(NULL);
+		    if (plist) one_tables = STRDUP(plist);
+		  }
+		  destroy_list();
+		  FREE(list);
+		  FREE(master);
+		  FREE(all);
+		}
+	} 
 	| typedef ODB_LP decllist ODB_RP {
 		int nsym = $3;
 		ODB_Type *type = $1;
@@ -159,9 +257,13 @@ stmt	: /* empty */			{ $$ = NULL; }
 		$$ = ODB_new_cmd(p); 
 	}
 	| tabledef ODB_LP decllist ODB_RP { 
-		extern Boolean ODB_in_tabledef;
+	  extern Boolean ODB_in_tabledef;
+	  ODB_Cmd *pcmd = NULL;
+	  Tabledef_t *list = $1;
+	  int nt = list->num_tables, jlist = 0;
+	  {
 		int j, k, nsym = $3, ksym, nsym_actual = 0;
-		ODB_Table *table = $1;
+		ODB_Table *table = list->tables[jlist];
 		char *tname = table ? table->table->name : NIL;
 		ODB_Tree *p;
 		Boolean dupl_exist;
@@ -250,18 +352,56 @@ stmt	: /* empty */			{ $$ = NULL; }
 		table->nlink = nlink;
 		ALLOC(table->link, nlink);
 		ALLOC(table->linkname, nlink);
+		ALLOC(table->sharedlink, nlink);
+		ALLOC(table->sharedlinkname, nlink);
 
 		if (nlink > 0) {
+		  Boolean *sharedlink_mask;
+		  int num_sharedlink = 0;
+		  CALLOC(sharedlink_mask, nsym);
 		  k = 0;
 		  for (j=0; j<nsym; j++) {
-		    if (table->linkmode[j] == 1) {
+		    if (table->linkmode[j] == 1) { /* LINK-offset */
+		      extern char *one_tables;
 		      char *p = ODB_extract(table->sym[j]->name,'(',')');
 		      ODB_Table *link_table = ODB_lookup_table(p,NULL);
 		      table->link[k] = link_table; /* Can still point to a NULL */
 		      table->linkname[k] = p; /* ... just in case the link[k] was a NULL */
+		      table->sharedlink[k] = NULL; /* ... for the moment; may change */
+		      table->sharedlinkname[k] = ODB_get_sharedlinkname(p, one_tables);
+		      if (table->sharedlinkname[k]) {
+			table->sharedlinkname[k] = STRDUP(table->sharedlinkname[k]);
+		        num_sharedlink++;
+			sharedlink_mask[j]   = 1; /* link-offset */
+			sharedlink_mask[j+1] = 1; /* link-length */
+		      }
 		      k++;
 		    } /* if (table->linkmode[j] == 1) */
 		  }
+		  if (num_sharedlink > 0) {
+		    /* Remove shared link from symbol list of this table */
+		    ODB_Type **shl_type;
+		    ODB_Symbol **shl_sym;
+		    int *shl_linkmode;
+	            nsym_actual = nsym - 2 * num_sharedlink; /* "2" is for offset & length */
+		    ALLOC(shl_type, nsym_actual);
+		    ALLOC(shl_sym, nsym_actual);
+		    ALLOC(shl_linkmode, nsym_actual);
+		    k = 0;
+		    for (j=0; j<nsym; j++) {
+			if (sharedlink_mask[j]) continue;
+			shl_type[k] = table->type[j];
+			shl_sym[k] = table->sym[j];
+			shl_linkmode[k] = table->linkmode[j];
+			k++;
+		    }
+		    FREE(table->type);     table->type = shl_type;
+		    FREE(table->sym);      table->sym = shl_sym;
+		    FREE(table->linkmode); table->linkmode = shl_linkmode;
+		    table->nsym = nsym = nsym_actual; /* no. of symbols reset again */
+		    table->any_sharedlinks = 1;
+		  }
+		  FREE(sharedlink_mask);
 		} /* if (nlink > 0) */
 
 		FREE(linkmode);
@@ -291,20 +431,46 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		p = ODB_oper(ODB_TABLE, table, NULL, NULL);
 
-		$$ = ODB_new_cmd(p);
-
-		ODB_in_tabledef = 0;
+		pcmd = ODB_new_cmd(p);
+	  }
+	  if (nt > 1) {
+	    for (jlist=1; jlist<nt; jlist++) {
+		ODB_Tree *p;
+		ODB_Table *table0 = list->tables[0];
+		ODB_Table *table = list->tables[jlist];
+		char *tname = table ? table->table->name : NIL;
+		table = list->tables[jlist] = ODB_copy_table(table0, tname);
+		p = ODB_oper(ODB_TABLE, table, NULL, NULL);
+		pcmd = ODB_new_cmd(p);
+	    }
+	  }
+	  $$ = pcmd;
+	  ODB_in_tabledef = 0;
 	}
 	| viewdef select uniqueby from where orderby {
+	  ODB_Cmd *pcmd = NULL;
+	  Viewdef_t *list = $1;
+	  int nt = list->num_views, jlist = 0;
+	  if (nt > 1) {
+	    ODB_View *view = list->views[0];
+	    char *vname = STRDUP(view->view->name);
+	    char *vp = strrchr(vname,'_');
+	    if (!vp) vp = vname; else *vp = '\0';
+	    SETMSG1("Array syntax in view '%s[<low>:<high>]' definition not supported",vp);
+	    YYerror(msg);
+	  }
+	  {
 		int j;
-		int nselect = $2;
+		Selectdef_t *sdef = $2;
+		int nselect = sdef->nselect;
+		Boolean *readonly = sdef->readonly;
 		int nfrom = $4;
 		int norderby = $6;
 		int nuniqueby = $3;
 		ODB_Tree *cond = $5;
 		int nwhere = ODB_trace_symbols(cond, NULL);
 		int iwhere = nwhere;
-		ODB_View *view = $1;
+		ODB_View *view = list->views[jlist];
 		char *vname = view->view->name;
 		ODB_Tree *p;
 		Boolean error = 0;
@@ -320,8 +486,9 @@ stmt	: /* empty */			{ $$ = NULL; }
 		ODB_Symbol **porderby=NULL;
 		ODB_Symbol **puniqueby=NULL;
 		ODB_Symbol **pselect=NULL;
+		Boolean *p_readonly=NULL;
 
-		/* Note the processing order :
+		/* Note the reverse processing order :
 		   {WHERE,ORDERBY,FROM,UNIQUEBY,SELECT} */
 
 		/* === WHERE === */
@@ -449,46 +616,81 @@ stmt	: /* empty */			{ $$ = NULL; }
 		/* === SELECT === */
 
 		if (nselect < 0) {
-		  nselect = ODB_pick_symbols(view->from, nfrom);
+		  int j;
+		  Boolean is_readonly = sdef->readonly[0];
+		  sdef->nselect = nselect = ODB_pick_symbols(view->from, nfrom);
+		  ALLOC(sdef->select_items, nselect);
+		  FREE(sdef->readonly);
+		  ALLOC(sdef->readonly, nselect);
+		  for (j=nselect-1; j>=0; j--) {
+		    char *s = ODB_pop();
+		    sdef->select_items[j] = s;
+		    sdef->readonly[j] = is_readonly;
+		  }
+		  readonly = sdef->readonly;
 		  relate_select = 0; /* Symbol relations to the tables are now fully resolved */
 		}
 
 		ALLOC(pselect, nselect);
+		ALLOC(p_readonly, nselect);
 
-		for (j=nselect-1; j>=0; j--) {
-		  char *s = ODB_pop(); /* a character string from the stack */
+		for (j=0; j<nselect; j++) {
+		  char *s = STRDUP(sdef->select_items[j]);
 		  int slen = strlen(s);
 		  /* The following symbol may still have "@"'s or "."'s */
 		  pselect[j] = ODB_new_symbol(ODB_NAME, s); 
+		  p_readonly[j] = readonly[j];
 		  if (IS_REGEX(s, slen)) {
 			has_regex = 1;
 		  }
 		  else if (IS_WILDCARD(s)) {
 			has_wildcard = 1;
 		  }
+		  /* fprintf(stderr,"$#@ sdef->select_items[%d] = '%s' (readonly=%d)\n",j,s,p_readonly[j]); */
 		}
 
 		/* Expand partial wildcards ('*@table' or 'var.*@table') in SELECT */
 
 		if (has_regex || has_wildcard) {
-		  int count = 0;
+		  Boolean *p_readonly_expanded;
+		  int i, count = 0;
+		  int *p_count;
+		  ALLOC(p_count, nselect);
 		  for (j=0; j<nselect; j++) {
 		    ODB_Symbol *psym = pselect[j];
 		    char *s = psym->name;
 		    int slen = strlen(s);
 		    if (IS_REGEX(s, slen)) {
-		      count += ODB_regex(s, view->from, nfrom);
+		      /* fprintf(stderr,"$$$ IS_REGEX: pselect[%d]->name = '%s'\n",j,s); */
+		      p_count[j] = ODB_regex(s, view->from, nfrom);
 		    }
 		    else if (IS_WILDCARD(s)) {
+		      /* fprintf(stderr,"$$$ IS_WILDCARD: pselect[%d]->name = '%s'\n",j,s); */
 		      s = ODB_lowercase(psym->name);
-		      count += ODB_wildcard(s, view->from, nfrom);
+		      p_count[j] = ODB_wildcard(s, view->from, nfrom);
 		      FREE(s);
 		    }
 		    else {
+		      /* fprintf(stderr,"$$$ regular: pselect[%d]->name = '%s'\n",j,s); */
 		      ODB_push(s);
-		      count++;
+		      p_count[j] = 1;
 		    }
+		    count += p_count[j];
+	            /* fprintf(stderr,"===>p_count[%d] = %d\n",j,p_count[j]); */
 		  } /* for (j=0; j<nselect; j++) */
+
+		  /* fprintf(stderr,"### nselect=%d => count=%d\n",nselect,count); */
+
+		  ALLOC(p_readonly_expanded, count);
+		  i = count;
+		  for (j=nselect-1; j>=0; j--) {
+		    int k;
+		    for (k=0; k<p_count[j]; k++) {
+		      p_readonly_expanded[--i] = p_readonly[j];
+		    } /* for (k=0; k<p_count[j]; k++) */
+		  } /* for (j=nselect-1; j>=0; j--) */
+		  FREE(p_readonly);
+		  p_readonly = p_readonly_expanded;
 
 		  FREE(pselect);
 		  nselect = count;
@@ -498,25 +700,67 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  for (j=nselect-1; j>=0; j--) {
 		    char *s = ODB_pop(); /* a character string from the stack */
 		    /* The following symbol may still have "@"'s or "."'s */
+		    /* fprintf(stderr,"$$$ from stack %d = '%s' (readonly=%d)\n",j,s,p_readonly[j]); */
 		    pselect[j] = ODB_new_symbol(ODB_NAME, s); 
 		  }
 
-		  { /* Remove duplicates (if any) due to regex and/or wildcards */
-		    ODB_Symbol **drem = NULL;
-		    int ndrem = 0;
-		    drem = ODB_remove_duplicates(pselect, nselect, &ndrem);
-		    FREE(pselect);
-		    pselect = drem;
-		    nselect = ndrem;
-		  }
-
-		  if (nselect == 0) {
-		    SETMSG1("Empty SELECT-clause in view '%s'",vname);
-		    YYerror(msg);
-		  }
 		} /* if (has_regex || has_wildcard) */
 
-		/* Take UNIQUEBY elements from the SELECT directly */
+		/* === Check SELECT relations === */
+
+		if (relate_select) {
+		  int count = 0;
+		  SymbolParam_t *inout;
+
+		  /*** SELECT ***/
+
+		  ALLOC(inout, 1);
+		  inout->nsym = nselect;
+		  inout->sym = pselect;
+		  inout->readonly = p_readonly;
+
+		  (void)ODB_resolve_relations("SELECT", inout, 
+			vname, view->from, nfrom, pselect, NULL, nselect, 
+			0, 0,
+			&count, NULL);
+
+		  FREE(pselect);
+		  FREE(p_readonly);
+
+		  relate_select = 0;
+
+		  /* === Remove duplicates (if any) === */
+
+		  nselect = ODB_remove_duplicates(inout, 
+						  NULL,
+						  NULL,
+						  NULL,
+						  NULL,
+						  NULL,
+						  NULL,
+						  NULL);
+		  pselect = inout->sym;
+		  p_readonly = inout->readonly;
+		}
+
+		view->nselect_all = nselect;
+		view->nselect = nselect;
+		view->select = pselect;
+		view->readonly = p_readonly;
+
+		view->all_readonly = 0;
+		for (j=0; j<nselect; j++) {
+		  view->all_readonly += view->readonly[j];
+	          /* fprintf(stderr,"$$$ select col#%d = '%s'\n",j,view->select[j]->name); */
+		}
+		view->all_readonly = (view->all_readonly == nselect);
+
+		if (nselect == 0) {
+		  SETMSG1("Empty SELECT-clause in view '%s'",vname);
+		  YYerror(msg);
+		}
+
+		/* Take UNIQUEBY elements from the SELECT-list directly */
 
 		if (LEX_select_distinct) {
 		  nuniqueby = nselect;
@@ -526,26 +770,6 @@ stmt	: /* empty */			{ $$ = NULL; }
 		    puniqueby[j] = ODB_new_symbol(ODB_NAME, s);
 		  }
 		  view->select_distinct = 1;
-		}
-
-		/* === Check SELECT relations === */
-
-		if (relate_select) {
-		  /*** SELECT ***/
-		  int count = 0;
-		  view->select = 
-			ODB_resolve_relations("SELECT", 
-			vname, view->from, nfrom, pselect, NULL, nselect, 
-			0, 0,
-			&count, NULL);
-
-		  view->nselect = nselect = count;
-		  relate_select = 0;
-		  FREE(pselect);
-		}
-		else {
-		  view->nselect = nselect;
-		  view->select = pselect;
 		}
 
 		/* === Adjust UNIQUEBY references, if integers were found === */
@@ -609,7 +833,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  /*** WHERE ***/
 		  int count = 0;
 		  view->where = 
-			ODB_resolve_relations("WHERE", 
+			ODB_resolve_relations("WHERE", NULL, 
 			vname, view->from, nfrom, pwhere, NULL, nwhere, 
 			1, 1,
 			&count, NULL);
@@ -648,7 +872,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  /*** ORDERBY ***/
 		  int count = 0;
 		  view->orderby = 
-			ODB_resolve_relations("ORDERBY", 
+			ODB_resolve_relations("ORDERBY", NULL,
 			vname, view->from, nfrom, porderby, sign, norderby, 
 			0, 0,
 			&count, &view->mkeys);
@@ -700,12 +924,17 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		/* Setup WHERE-symbols and check string comparisons in WHERE */
 
-		ODB_setup_where(view);
+		{
+		  extern void ODB_setup_where(ODB_View *pview);
+		  ODB_setup_where(view);
+		}
 
 		LEX_select_distinct = 0;
-		$$ = ODB_new_cmd(p); 
+		pcmd = ODB_new_cmd(p); 
 		if (verbose) 
 			fprintf(stderr,"yacc: VIEW='%s' done.\n",vname);
+	  }
+	  $$ = pcmd;
 	}
 	;
 
@@ -721,25 +950,101 @@ typedef	: ODB_TYPE name as {
 	}
 	;
 
-tabledef: ODB_TABLE name as {
+tabledef: ODB_TABLE arrname as {
 		extern Boolean ODB_in_tabledef;
-		ODB_Table *table;
+		int jlist;
+		int nt = $2;
+		char **table_name = NULL;
+		Tabledef_t *list;
+		ALLOC(list,1);
+		list->num_tables = nt;
+		ALLOC(list->tables, nt);
 		ODB_in_tabledef = 1;
-		table = ODB_new_table($2, 0);
-		$$ = table; 
-		if (verbose) 
-			fprintf(stderr,"yacc: TABLE='%s' done.\n",table->table->name);
+		ALLOC(table_name, nt);
+		for (jlist=nt-1; jlist>=0; jlist--) {
+		  table_name[jlist] = ODB_pop();
+		}
+		for (jlist=0; jlist<nt; jlist++) {
+		  list->tables[jlist] = ODB_new_table(table_name[jlist], 0);
+		}
+		FREE(table_name);
+		$$ = list;
 	}
 	;
 
-viewdef	: ODB_VIEW  name as { 
-		ODB_View *view = ODB_new_view($2, 0);
-		$$ = view;
+viewdef	: ODB_VIEW arrname as { 
+		int jlist;
+		int nt = $2;
+		char **view_name = NULL;
+		Viewdef_t *list;
+		ALLOC(list,1);
+		list->num_views = nt;
+		ALLOC(list->views, nt);
+		ALLOC(view_name, nt);
+		for (jlist=nt-1; jlist>=0; jlist--) {
+		  view_name[jlist] = ODB_pop();
+		}
+		for (jlist=0; jlist<nt; jlist++) {
+		  list->views[jlist] = ODB_new_view(view_name[jlist], 0);
+		}
+		FREE(view_name);
+		$$ = list;
 	}
 	;
 
-select	: ODB_SELECT sellist		{ $$ = $2; }
-	| ODB_SELECT star		{ $$ = -1; }
+select	: ODB_SELECT sellist	{ 
+		Selectdef_t *sdef = NULL;
+		Selectdef_t *p_sdef = $2;
+		int i, n = 0;
+		while (p_sdef) {
+		  n += p_sdef->nselect;
+		  p_sdef = p_sdef->next;
+		}
+		/* fprintf(stderr,">>ODB_SELECT sellist: n=%d\n",n); */
+		ALLOC(sdef, 1);
+		sdef->nselect = n;
+		ALLOC(sdef->select_items, n);
+		ALLOC(sdef->readonly, n);
+		sdef->next = NULL;
+		if (n > 0) {
+		  i = n;
+		  p_sdef = $2;
+		  while (p_sdef) {
+		    int j, nselect = p_sdef->nselect;
+		    /* fprintf(stderr,"** nselect=%d\n",nselect); */
+		    for (j=0; j<nselect; j++) {
+		      i--;
+		      sdef->select_items[i] = p_sdef->select_items[j];
+		      sdef->readonly[i] = p_sdef->readonly[j];
+		      /* fprintf(stderr,"**** %d: '%s' [%d]\n",
+				 i,sdef->select_items[i],sdef->readonly[i]); */
+		    }
+		    p_sdef = p_sdef->next;
+		  }
+		}
+		/* fprintf(stderr,"<<ODB_SELECT sellist\n"); */
+		$$ = sdef;
+	}
+	| ODB_SELECT star opt_sel_param	{ 
+		int mode = $3;
+		Boolean is_readonly = (mode == ODB_URO_EMPTY) ? 
+				YACC_readonly_mode : (mode == ODB_READONLY);
+		Selectdef_t *sdef;
+		ALLOC(sdef,1);
+		sdef->nselect = -1;
+		sdef->select_items = NULL;
+		ALLOC(sdef->readonly, 1);
+		sdef->readonly[0] = is_readonly;
+		sdef->next = NULL;
+		$$ = sdef;
+	}
+	;
+
+opt_sel_param : /* empty */ { $$ = ODB_URO_EMPTY; }
+	| ODB_COLON ODB_READONLY { $$ = ODB_READONLY; }
+	| ODB_COLON ODB_UPDATED	 { $$ = ODB_UPDATED; }
+	| ODB_READONLY	{ $$ = ODB_READONLY; }
+	| ODB_UPDATED	{ $$ = ODB_UPDATED; }
 	;
 
 uniqueby: /* empty */			{ $$ = 0; }
@@ -902,13 +1207,49 @@ fromlist: /* empty */			{ $$ = 0; }
 	| ODB_LP fromlist ODB_RP	{ $$ = $2; }
 	;
 
-sellist: /* empty */			{ $$ = 0; }
-	| arrname			{ $$ = $1; }
-	| string			{ ODB_push($1); $$ = 1; }
-	| sellist ODB_COMMA arrname	{ $$ = $1 + $3; }
-	| sellist ODB_COMMA string	{ ODB_push($3); $$ = $1 + 1; }
+sellist:  selname			{ $$ = $1; }
+	| sellist ODB_COMMA selname { 
+		Selectdef_t *sdef = $3;
+		sdef->next = $1;
+		$$ = sdef;
+	}
 	| sellist ODB_COMMA		{ $$ = $1; }
 	| ODB_LP sellist ODB_RP		{ $$ = $2; }
+	;
+
+selname : arrname opt_sel_param		{ 
+		int mode = $2;
+		Boolean is_readonly = (mode == ODB_URO_EMPTY) ? 
+				YACC_readonly_mode : (mode == ODB_READONLY);
+		Selectdef_t *sdef;
+		int j, n = $1;
+		ALLOC(sdef, 1);
+		sdef->nselect = n;
+		ALLOC(sdef->select_items, n);
+		ALLOC(sdef->readonly, n);
+		for (j=0; j<n; j++) {
+		  char *s = ODB_pop();
+		  sdef->select_items[j] = STRDUP(s);
+		  sdef->readonly[j] = is_readonly;
+		}
+		sdef->next = NULL;
+		$$ = sdef;
+	}
+	| string opt_sel_param	{ 
+		int mode = $2;
+		Boolean is_readonly = (mode == ODB_URO_EMPTY) ? 
+				YACC_readonly_mode : (mode == ODB_READONLY);
+		Selectdef_t *sdef;
+		int j, n = 1;
+		ALLOC(sdef, 1);
+		sdef->nselect = n;
+		ALLOC(sdef->select_items, n);
+		ALLOC(sdef->readonly, n);
+		sdef->select_items[0] = STRDUP($1);
+		sdef->readonly[0] = is_readonly;
+		sdef->next = NULL;
+		$$ = sdef;
+	}
 	;
 
 number	: ODB_NUMBER		{ $$ = $1; }
@@ -997,7 +1338,7 @@ xname	: name				{ $$ = $1; }
 	}
 	;
 
-opt_table_name:	/* empty */	{ $$ = ""; }
+opt_table_name:	/* empty */	{ $$ = STRDUP(""); }
 	| name { $$ = $1; }
 	;
 
@@ -1225,6 +1566,11 @@ arglist : /* empty */		 { $$ = 0; }
 	| arglist ODB_COMMA expr { ODB_push($3);   $$ = $1 + 1; }
 	;
 
+alignlist : /* empty */			{ $$ = 0; }
+	| arrname			{ $$ = $1; }
+	| alignlist ODB_COMMA arrname	{ $$ = $1 + $3; }
+	;
+
 USDname	: ODB_USDNAME		{ $$ = $1; }
 	;
 
@@ -1240,3 +1586,7 @@ type	: ODB_NAME		{ $$ = $1; }
 name	: ODB_NAME		{ $$ = $1; }
 	;
 
+align	: ODB_ALIGN		{ $$ = '@'; }
+	| ODB_ONELOOPER		{ $$ = '='; }
+	| ODB_SHAREDLINK	{ $$ = '&'; }
+	;

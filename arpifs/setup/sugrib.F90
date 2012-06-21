@@ -41,6 +41,7 @@ SUBROUTINE SUGRIB
 !        Modified : 98-01-14 F.Rabier - mods to write fc in first 4V traj
 !        Modified : 00-01-13 T.Stockdale - optional explicit stream
 !        Modified : 00-02-16 T.Stockdale - ECMWF local use 15
+!        Modified : 01-05-31 D.Richardson - ECMWF local use 18
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -55,7 +56,8 @@ USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,NSEC1    ,NSEC2SPP ,&
             &NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,&
             &NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
             &NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
-            &NSYSTEM  ,NMETHOD
+            &NSYSTEM  ,NMETHOD ,NCONSENSUS  ,NDWD  ,NMFR      ,&
+            &NNCEP    ,NUKM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,&
             &NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
@@ -75,7 +77,7 @@ INTEGER_M :: ILMO(12)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
              &IM1, IMM, ISHOUR, ISSSSS, IYYYY, IYYYY1, &
-             &J
+             &J, ICENTRE
 
 #include "fcttim.h"
 
@@ -90,6 +92,11 @@ NTOTENS=0
 NSTREAM=0
 NSYSTEM=0
 NMETHOD=1
+NCONSENSUS=0
+NDWD=0
+NMFR=0
+NNCEP=0
+NUKM=0
 NBITSSH=16
 NBITSGG=16
 NJDIAG =99
@@ -302,6 +309,54 @@ IF (NLOCGRB == 15) THEN
 !   Default stream = 1090 for local use 15
   IF(NSTREAM == 0) THEN
     NSEC1(40)=1090
+  ENDIF
+ENDIF
+IF (NLOCGRB == 18) THEN
+  CLWORD='    ECMF'
+  READ(CLWORD,'(A8)') NSEC1(45)
+  IF(NCONSENSUS == 0) THEN
+!   Data from one centre
+    NSEC1(46)=0
+    IF(NDWD == 1) THEN
+      NSEC1(44)=78
+    ELSEIF(NMFR == 1) THEN
+      NSEC1(44)=85
+    ELSEIF(NNCEP == 1) THEN
+      NSEC1(44)=7
+    ELSEIF(NUKM == 1) THEN
+      NSEC1(44)=74
+    ENDIF
+  ELSE
+! Consensus analysis (always includes EC)
+    NSEC1(44)=255
+    ICENTRE=1
+    CLWORD='    ECMF'
+    READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
+    IF(NDWD == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD='    EDZW'
+      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
+    ENDIF
+    IF(NMFR == 1) THEN  
+      ICENTRE=ICENTRE+1
+      CLWORD='    LFPW'
+      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
+    ENDIF
+    IF(NNCEP == 1) THEN 
+      ICENTRE=ICENTRE+1
+      CLWORD='    KWBC'
+      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
+    ENDIF     
+    IF(NUKM == 1) THEN
+      ICENTRE=ICENTRE+1
+      CLWORD='    EGRR'
+      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
+    ENDIF
+    NSEC1(46)=ICENTRE
+  ENDIF
+!   Default stream = 1037 for local use 18
+  IF(NSTREAM == 0) THEN
+    NSEC1(40)=1037
   ENDIF
 ENDIF
 

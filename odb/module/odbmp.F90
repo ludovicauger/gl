@@ -7,6 +7,11 @@ IMPLICIT NONE
 SAVE
 PRIVATE
 
+#ifndef USE_CTRIM
+#define ctrim(x) x
+#define CTRIM(x) x
+#endif
+
 INTEGER_M, parameter :: ntree = 2
 
 INTEGER_M, parameter :: Success = 0
@@ -22,25 +27,25 @@ logical :: mp_trace = .FALSE.
 
 INTERFACE ODBMP_global
 MODULE PROCEDURE &
-     &ODBMP_iglobal       , ODBMP_dglobal       , ODBMP_rglobal       ,&
-     &ODBMP_iglobal_2d    , ODBMP_dglobal_2d    , ODBMP_rglobal_2d    ,&
-     &ODBMP_iglobal_3d    , ODBMP_dglobal_3d    , ODBMP_rglobal_3d    ,&
-     &ODBMP_iglobal_scalar, ODBMP_dglobal_scalar, ODBMP_rglobal_scalar
+     &ODBMP_iglobal       , ODBMP_dglobal       , &
+     &ODBMP_iglobal_2d    , ODBMP_dglobal_2d    , &
+     &ODBMP_iglobal_3d    , ODBMP_dglobal_3d    , &
+     &ODBMP_iglobal_scalar, ODBMP_dglobal_scalar
 END INTERFACE
 
 INTERFACE ODBMP_exchange1
 MODULE PROCEDURE & 
-  & ODBMP_iexchange1, ODBMP_dexchange1, ODBMP_rexchange1
+  & ODBMP_iexchange1, ODBMP_dexchange1
 END INTERFACE
 
 INTERFACE ODBMP_exchange2
 MODULE PROCEDURE & 
-  & ODBMP_iexchange2, ODBMP_dexchange2, ODBMP_rexchange2
+  & ODBMP_iexchange2, ODBMP_dexchange2
 END INTERFACE
 
 INTERFACE ODBMP_distribute
 MODULE PROCEDURE &
-  ODBMP_idistribute, ODBMP_ddistribute, ODBMP_rdistribute
+  ODBMP_idistribute, ODBMP_ddistribute
 END INTERFACE
 
 PUBLIC :: ODBMP_nproc, ODBMP_myproc
@@ -57,6 +62,7 @@ PUBLIC :: ODBMP_locking
 PUBLIC :: ODBMP_trace
 PUBLIC :: ODBMP_physproc
 PUBLIC :: ODBMP_setup_exchange
+PUBLIC :: ODBMP_HELBER
 
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
@@ -66,6 +72,47 @@ CONTAINS
 !---  Private routines ---
 
 !---  Public routines ---
+
+SUBROUTINE ODBMP_HELBER(C)
+!- A helper routine (with mispelling ;-)
+IMPLICIT NONE
+CHARACTER(LEN=*),INTENT(IN) :: C
+CHARACTER*10 CTIME
+LOGICAL, SAVE :: FIRST_CALL = .TRUE.
+LOGICAL, SAVE :: FIRST_TIME = .TRUE.
+INTEGER_M, SAVE :: HELBER_ON = 0
+REAL_B, SAVE :: LAST = 0
+INTEGER_M, SAVE :: MONITOR = 999
+REAL_B THIS, DELTA
+INTEGER_M HH, MM
+IF (FIRST_CALL) THEN
+  CALL ODBMP_init(LDsync=.FALSE.)
+  CALL UTIL_IGETENV('ODB_HELBER', 0, HELBER_ON)
+  IF (HELBER_ON == -1) HELBER_ON = ODBMP_MYPROC
+  IF (HELBER_ON == ODBMP_MYPROC) THEN
+    CALL UTIL_IGETENV('ODB_HELBER_MONITOR', 999, MONITOR)
+    write(0,*)'ODBMP_HELBER: Activated on PE#',HELBER_ON,&
+              ' : MONITOR-threshold=',MONITOR,' sec'
+  ENDIF
+  FIRST_CALL = .FALSE.
+ENDIF
+IF (HELBER_ON == ODBMP_MYPROC) THEN
+  CALL DATE_AND_TIME (TIME=CTIME)
+  READ(CTIME,'(I2,I2,F6.0)') HH, MM, THIS
+  THIS = HH * 3600 + MM * 60 + THIS
+  IF (FIRST_TIME) THEN
+    LAST = THIS
+    FIRST_TIME = .FALSE.
+  ENDIF
+  DELTA = THIS - LAST
+  WRITE(0,'(I4,":",A,F7.3,A)') &
+      ODBMP_MYPROC, 'HELBER: ['//CTIME//':',DELTA,'] '//C
+#ifdef RS6K
+  IF (DELTA > MONITOR) CALL XL__TRBK()
+#endif
+  LAST = THIS
+ENDIF
+END SUBROUTINE ODBMP_HELBER
 
 FUNCTION ODBMP_physproc(x) RESULT(physproc)
 INTEGER_M, intent(in) :: x
@@ -182,13 +229,17 @@ if (present(code)) write(0,*) 'Message code =',code
 if (do_abort) then
   if (mp_trace) then
     if (present(code)) then
-      CALL cODB_trace(-1, 2,'ODBMP_abort:'//trim(routine), idummy, 0)
+      CALL cODB_trace(-1, 2,'ODBMP_abort:'//routine, idummy, 0)
     else
-      CALL cODB_trace(-1, 2,'ODBMP_abort:'//trim(routine), code, 1)
+      CALL cODB_trace(-1, 2,'ODBMP_abort:'//routine, code, 1)
     endif
 
     CALL cODB_trace_end()
   endif
+
+#ifdef RS6K
+  CALL XL__TRBK()
+#endif
 
   if (present(s)) then
     CALL cODB_abort_func(trim(routine)//' : '//trim(s)//char(0))
@@ -200,14 +251,23 @@ END SUBROUTINE ODBMP_abort
 
 
 
-SUBROUTINE ODBMP_init()
+SUBROUTINE ODBMP_init(LDsync)
 USE MPL_MODULE
 implicit none
+logical, intent(in), optional :: LDsync
 INTEGER_M :: rc
-CALL mpl_init
-ODBMP_nproc = mpl_nproc()
-ODBMP_myproc = mpl_myrank()
-CALL mpl_barrier
+logical, save :: first_time = .TRUE.
+if (first_time) then
+  CALL mpl_init
+  ODBMP_nproc = mpl_nproc()
+  ODBMP_myproc = mpl_myrank()
+  if (present(LDsync)) then
+    if (LDsync) CALL ODBMP_sync()
+  else
+    CALL ODBMP_sync()
+  endif
+  first_time = .FALSE.
+endif
 END SUBROUTINE ODBMP_init
 
 
@@ -225,14 +285,22 @@ END FUNCTION ODBMP_end
 
 
 
-SUBROUTINE ODBMP_sync()
+SUBROUTINE ODBMP_sync(where)
 USE MPL_MODULE
 implicit none
-INTEGER_M :: rc
+INTEGER_M, intent(in), optional :: where
+INTEGER_M :: rc, trace_data(2), trace_len
 !      write(0,*)'ODBMP_sync: On PE#',ODBMP_myproc
 if (ODBMP_nproc > 1) then
   if (mp_trace) then
-    CALL cODB_trace(-1, 2,'ODBMP_sync',ODBMP_nproc,1)
+    trace_len = 0
+    trace_len = trace_len + 1
+    trace_data(trace_len) = ODBMP_nproc
+    if (present(where)) then
+      trace_len = trace_len + 1
+      trace_data(trace_len) = where
+    endif
+    CALL cODB_trace(-1, 2,'ODBMP_sync',trace_data,trace_len)
   endif
   CALL mpl_barrier
 endif
@@ -303,12 +371,6 @@ END FUNCTION ODBMP_testready
 #undef INT_VERSION
 
 #define REAL_VERSION 8
-#include "fodbmp.h"
-#include "fodbmp1.h"
-#include "fodbmp2.h"
-#undef REAL_VERSION
-
-#define REAL_VERSION 4
 #include "fodbmp.h"
 #include "fodbmp1.h"
 #include "fodbmp2.h"

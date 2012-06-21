@@ -1,0 +1,26 @@
+//
+//-- ODB/SQL file 'satob_robhdr_1.sql'
+//
+//   Last updated:  24-May-2000
+//
+
+SET $tslot = -1;
+
+CREATE VIEW satob_robhdr_1 AS
+  SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
+         body.len  READONLY,           // r/o
+         obstype,                      // r/o
+         obschar,                      // possibly updated (in ECMA)
+         rdbflag,                      // r/o
+         status,                       // possibly updated (in ECMA)
+         event1,                       // possibly updated (in ECMA)
+         event2,                       // possibly updated (in ECMA)
+         date,                         // r/o
+         time,                         // r/o
+         lat, lon,                     // r/o
+         statid,                       // r/o
+         stalt,                        // r/o
+  FROM   index, hdr
+  WHERE	 (obstype = $satob)
+    AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))
+;

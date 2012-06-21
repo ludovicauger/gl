@@ -92,7 +92,7 @@ REAL_B,INTENT(INOUT) ::  PSPT1(NPROMA)
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IST,  IEND, JROF
 
-!	------------------------------------------------------------------
+!------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.
 !              -------------------------

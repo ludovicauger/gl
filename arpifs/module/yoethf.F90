@@ -30,6 +30,8 @@ REAL_B :: RTBER
 REAL_B :: RTBERCU
 REAL_B :: RTICE
 REAL_B :: RTICECU
+REAL_B :: RTWAT_RTICE_R
+REAL_B :: RTWAT_RTICECU_R
 
 !     J.-J. MORCRETTE                   91/07/14  ADAPTED TO I.F.S.
 
@@ -51,6 +53,8 @@ REAL_B :: RTICECU
 !     *RTBERCU  REAL      *RTBERCU=RTT-5.0
 !     *RTICE*   REAL      *RTICE=RTT-0.1
 !     *RTICECU* REAL      *RTICECU=RTT-23.0
+!     *RTWAT_RTICE_R*   REAL      *RTWAT_RTICE_R=1./(RTWAT-RTICE)
+!     *RTWAT_RTICECU_R* REAL      *RTWAT_RTICECU_R=1./(RTWAT-RTICECU)
 
 !       ----------------------------------------------------------------
 END MODULE YOETHF

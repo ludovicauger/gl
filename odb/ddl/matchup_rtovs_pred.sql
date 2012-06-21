@@ -5,13 +5,11 @@
 //
 
 SET $tslot = -1;
-SET $obstype = 0;
-SET $codetype = 0;
 SET $all = 1;
 SET $pe = 0;
 
 CREATE VIEW matchup_rtovs_pred AS
-  SELECT seqno,                             // r/o
+  SELECT seqno READONLY,                             // r/o
 	 predictor[14],                     // update all non-MDIs
          "/skintemp.*@rtovs_pred/"          // update all non-MDIs
     FROM index, hdr, sat, rtovs, rtovs_pred

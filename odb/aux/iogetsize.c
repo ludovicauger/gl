@@ -31,6 +31,25 @@ IOgetsize(const char *path,
   return rc;
 }
 
+static int
+recur_mkdir(const char *dir)
+{
+  struct stat buf;
+  int rc = stat(dir, &buf);
+
+  if (rc != 0 && errno == ENOENT) {
+    char *prevdir = STRDUP(dir);
+    char *last = strrchr(prevdir,'/');
+    if (last) {
+      *last = '\0';
+      rc = recur_mkdir(prevdir);
+    }
+    FREE(prevdir);
+    rc = mkdir(dir,S_IRWXU|S_IRGRP|S_IXGRP|S_IROTH|S_IXOTH);
+  }
+
+  return rc;
+}
 
 int
 IOmkdir(const char *pathname)
@@ -45,6 +64,7 @@ IOmkdir(const char *pathname)
     char *last = strrchr(dir,'/');
     if (last) *last = '\0';
 
+    /* === Obsolete code ===
     rc = stat(dir, &buf);
     if (rc != 0 && errno == ENOENT) {
       char *cmd;
@@ -55,6 +75,10 @@ IOmkdir(const char *pathname)
       FREE(cmd);
       rc = stat(dir, &buf);
     }
+      === end of Obsolete code === */
+
+    rc = recur_mkdir(dir);
+    rc = stat(dir, &buf);
     if (rc == 0) created = S_ISDIR(buf.st_mode);
 
     FREE(dir);

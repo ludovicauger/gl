@@ -25,10 +25,10 @@
   ---*/
 
 #ifndef FORFUNC_HASHSIZE
-#define FORFUNC_HASHSIZE 1000
+#define FORFUNC_HASHSIZE 1021U
 #endif
 
-PRIVATE uint hashsize = 0;
+XPRIVATE uint FORFUNC_hashsize = 0;
 
 typedef struct _FORFUNC_Hash_Table {
   int handle;
@@ -39,10 +39,10 @@ typedef struct _FORFUNC_Hash_Table {
   struct _FORFUNC_Hash_Table *collision;
 } FORFUNC_Hash_Table;
 
-PRIVATE FORFUNC_Hash_Table **hashtable = NULL;
+XPRIVATE FORFUNC_Hash_Table **FORFUNC_hashtable = NULL;
 
-PRIVATE uint hashmin = INT_MAX;
-PRIVATE uint hashmax = 0;
+XPRIVATE uint FORFUNC_hashmin = INT_MAX;
+XPRIVATE uint FORFUNC_hashmax = 0;
 
 PRIVATE uint
 Hash(int handle, int poolno, int *it, const char *s)
@@ -53,7 +53,7 @@ Hash(int handle, int poolno, int *it, const char *s)
   for (; *s ; s++) {
     hashval = (*s) + 31U * hashval;
   }
-  hashval = hashval % hashsize;
+  hashval = hashval % FORFUNC_hashsize;
   return hashval;
 }
 
@@ -61,15 +61,15 @@ Hash(int handle, int poolno, int *it, const char *s)
 PRIVATE void
 HashInit()
 {
-  if (!hashtable) {
+  if (!FORFUNC_hashtable) {
     char *p = getenv("ODB_FORFUNC_HASHSIZE");
     if (p) {
-      hashsize = atoi(p);
-      if (hashsize <= 0) hashsize = FORFUNC_HASHSIZE;
+      FORFUNC_hashsize = atoi(p);
+      if (FORFUNC_hashsize <= 0) FORFUNC_hashsize = FORFUNC_HASHSIZE;
     }
     else
-      hashsize = FORFUNC_HASHSIZE;
-    CALLOC(hashtable, hashsize);
+      FORFUNC_hashsize = FORFUNC_HASHSIZE;
+    CALLOC(FORFUNC_hashtable, FORFUNC_hashsize);
   }
 }
 
@@ -103,17 +103,17 @@ put_forfunc(ODB_Funcs *funcs,
   uint index;
   FORFUNC_Hash_Table *p;
 
-  if (!hashtable) HashInit();
+  if (!FORFUNC_hashtable) HashInit();
 
   rc = index = Hash(handle, poolno, &it, dataname);
-  hashmin = MIN(hashmin, index);
-  hashmax = MAX(hashmax, index);
+  FORFUNC_hashmin = MIN(FORFUNC_hashmin, index);
+  FORFUNC_hashmax = MAX(FORFUNC_hashmax, index);
 
-  p = hashtable[index];
+  p = FORFUNC_hashtable[index];
 
   if (!p) {
     p = NewEntry();
-    hashtable[index] = p;
+    FORFUNC_hashtable[index] = p;
   }
   
   while (p->dataname) {
@@ -128,6 +128,7 @@ put_forfunc(ODB_Funcs *funcs,
 		"put_forfunc: (handle,poolno,it,dataname)=(%d,%d,%d,'%s') already assigned to address=0x%x\n",
 		p->handle, p->poolno, p->it, p->dataname, p->key);
 	rc = -1;
+	raise(SIGABRT);
 	goto finish; /* Already in list */
       }
       else {
@@ -171,15 +172,16 @@ get_forfunc(int handle,
   uint index;
   FORFUNC_Hash_Table *p;
 
-  if (!hashtable) HashInit();
+  if (!FORFUNC_hashtable) HashInit();
 
   index = Hash(handle, poolno, &it, dataname);
-  p = hashtable[index];
+  p = FORFUNC_hashtable[index];
 
   if (!p) {
     fprintf(stderr,
 	    "get_forfunc: Unregistered (handle,poolno,it,dataname)=(%d,%d,%d,'%s')\n",
 	    handle,poolno,it,dataname);
+    raise(SIGABRT);
   }
   else {
     while (p->dataname) {
@@ -191,6 +193,7 @@ get_forfunc(int handle,
 	  fprintf(stderr,
 		  "get_forfunc: In (handle,poolno,it,dataname)=(%d,%d,%d,'%s') key-address was NULL\n",
 		  handle,poolno,it,dataname);
+	  raise(SIGABRT);
 	}
 	else {
 	  /* Valid and found */
@@ -204,7 +207,8 @@ get_forfunc(int handle,
 	fprintf(stderr,
 		"get_forfunc: (handle,poolno,dataname)=(%d,%d,%d,'%s') unregistered\n",
 		handle,poolno,it,dataname);
-	break;
+	raise(SIGABRT);
+	break; /* never actually gets here ... */
       }
     } /* while (p->dataname) */
   }
@@ -226,10 +230,10 @@ nullify_forfunc(int handle,
   uint index;
   FORFUNC_Hash_Table *p;
 
-  if (!hashtable) HashInit();
+  if (!FORFUNC_hashtable) HashInit();
 
   index = Hash(handle, poolno, &it, dataname);
-  p = hashtable[index];
+  p = FORFUNC_hashtable[index];
 
   if (p) {
     while (p->dataname) {
@@ -281,11 +285,11 @@ print_forfunc_(const int *enforce,
   if (msg_len > 0) fprintf(stderr,"print_forfunc_: %s\n",p_msg);
   fprintf(stderr,
 	  "print_forfunc_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at 0x%x\n",
-	  hashsize, hashmin, hashmax, hashtable);
+	  FORFUNC_hashsize, FORFUNC_hashmin, FORFUNC_hashmax, FORFUNC_hashtable);
 
-  if (hashtable) {
-    for (j=hashmin; j<=hashmax; j++) {
-      FORFUNC_Hash_Table *p = hashtable[j];
+  if (FORFUNC_hashtable) {
+    for (j=FORFUNC_hashmin; j<=FORFUNC_hashmax; j++) {
+      FORFUNC_Hash_Table *p = FORFUNC_hashtable[j];
       int k=1;
       if (p) entries++;
       while (p) {
@@ -301,8 +305,8 @@ print_forfunc_(const int *enforce,
 	k++;
 	hits++;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
-  } /* if (hashtable) */
+    } /* for (j=FORFUNC_hashmin; j<=FORFUNC_hashmax; j++) */
+  } /* if (FORFUNC_hashtable) */
 
   fprintf(stderr,"print_forfunc_: Total %d hits in %d hash-entries\n",hits,entries);
 

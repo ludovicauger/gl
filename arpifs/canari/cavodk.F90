@@ -72,7 +72,7 @@ CALL CARATK
 !**  - 2 -  RECUPERATION DES OBS DE MON PROCESSEUR
 !**         --------------------------------------
 
-CALL GETDB('CAVODK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CAVODK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
 INDSIZ(1)=NOBTOT
 INDSIZ(2)=SIZE(MOBODY,1)
@@ -121,7 +121,7 @@ DEALLOCATE(ZOBHDR)
 !**  - 4 - MISE A JOUR BASE DE DONNEES
 !**        ---------------------------
 
-CALL GETDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
+CALL GETDB('CAVODK', 1, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
 
 ROBODY(:,MDBFGC2)=ZOBODY(:,8)
 MOBODY(:,MDBFLG)=IOBODY(:,2)

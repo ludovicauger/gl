@@ -63,6 +63,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
 !     E. Holm         00/10/24 : Surface pressure into REO3 if needed
 !     N. Bormann      01/09/21 : AMV/SATOB height reassignment, preparations
 !                                for layer-mean observation operator
+!	  A. Dethof 	  02/07/03 : Disable summing up of PWC layers for reo3 PWC
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -79,7 +80,7 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOMVAR   , ONLY : NUPTRA
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
 USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
          &  NGTHR1   ,NGTHR2   ,NSTRO3   ,NSCATT   ,NSYNOP   ,&
          &  NDRIBU   ,NPAOB    ,NSATEM   ,NSATOB
@@ -90,11 +91,12 @@ USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
          &  MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MNRCH    ,MSENSOR_CHANOFFL,&
          &  MCHNUM   ,SATGRP_TABLE ,SATOBGRP_TABLE ,LCLD_RTCALC,&
          &  MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,&
-         &  MSENSOR_AIRS
+         &  MSENSOR_SSMI,MSENSOR_AIRS,MMETHOD_WVMW
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &                  R4IES,R5LES    ,R5IES    ,R5ALVCP  ,&
             &                  R5ALSCP,RALVDCP  ,RALSDCP  ,RTWAT    ,&
-            &                  RTICE,RTICECU
+            &                  RTICE,RTICECU  ,&
+            &                  RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOMSTA   , ONLY : STPRE
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
@@ -196,7 +198,7 @@ REAL_B, ALLOCATABLE :: ZPS5(:),ZTQOPP5(:,:,:),ZPRES(:,:)
 INTEGER_M, PARAMETER :: JPMXCH=47,JP1DIN=130,JP1DOUT=450
 
 INTEGER_M, DIMENSION(JPMXCH) :: ICHOUT,ICH1D
-REAL_B, DIMENSION(NLSAT)  :: ZTIN,ZQIN,ZO3IN,ZCLAIN,ZCLQIN
+REAL_B, DIMENSION(NLSAT)  :: ZPIN,ZTIN,ZQIN,ZO3IN,ZCLAIN,ZCLQIN
 REAL_B, DIMENSION(JPMXCH) :: ZOUTM,ZOUTB,ZOUTS,ZEMIS0
 REAL_B :: ZU10IN,ZV10IN,ZORIN,&
       &   ZSNIN,ZWSIN,ZOUTDZ(15)
@@ -214,6 +216,7 @@ INTEGER_M, ALLOCATABLE :: ISSMCH(:,:)
 ! For TOVS radiances
 REAL_B, ALLOCATABLE :: ZEM5(:,:), ZVPOBS(:,:), ZOBSC(:,:), ZRADM(:,:,:)
 INTEGER_M, ALLOCATABLE :: KCLDFLG(:,:)
+INTEGER_M :: JJ                               
 
 !   ZW   : Weights used for mean layer winds
 !   ZTAU : Transmittances on RTTOV pressure levels
@@ -231,7 +234,7 @@ INTEGER_M :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IGRPX,IMXBDY,&
            &IISERIES,IISATID,IISUBTYPE,&
            &IBOTLV,IOCHANNEL,IRTLEV,ITOPLV,IDFS,ISENSOR,&
            &IMXCH,IS,IFIL,ICH(NMXTCHU),INCH1D,INFO,IRET,ISUR_M,ICHAN,&
-           &IMXCOUNT
+           &IMXCOUNT,ITSLOT
 CHARACTER*6 CLGET(2),CLPUT(2)
 CHARACTER*3 CLPP
 INTEGER_M :: JOBS,JL,JLEV,JCASE,JBODY
@@ -256,6 +259,7 @@ LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LL1DVEXT,LL1DPRINT,&
 ILEN     = MLNSET(KSET)
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 IGRP     = MOD(MTYPOB(KSET)/100,100)
+ITSLOT   = MTSLSET(KSET)
 !           1.0.1 Get actual series and satid number
 
 LL_WVMW     = .FALSE.
@@ -277,7 +281,7 @@ ENDIF
 
 !*          1.0.2 Initialize ODB
 CALL GETDB('HRETR', NUPTRA, IRET, INFO, 0, ZINFO,0, &
-            KSET, -1, -1, -1, ICDTYP_TOVS)
+            KSET, ITSLOT, -1, IOBSTYPE, ICDTYP_TOVS, ISENSOR)
 IF (IRET /= ILEN) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)' Expecting ',ILEN,', but got =',IRET
@@ -309,7 +313,7 @@ LL_RAD_OP=LLRAD1C .OR. LLTOVCC
 IF(LECMWF .AND. LLTOVCC) THEN
   LLSUMUPDZ=.FALSE.
   LLSUMUPPWC=.TRUE.
-ELSEIF(LLSSMI .OR. LLRAD1C) THEN
+ELSEIF(LLSSMI .OR. LLRAD1C .OR. LLREO3) THEN
   LLSUMUPDZ=.FALSE.
   LLSUMUPPWC=.FALSE.
 ELSE
@@ -539,6 +543,14 @@ IF(LECMWF .AND. (LLTOVCC .OR. LLREO3) ) THEN
 
       ELSEIF(IVNM == NVNUMB(68)) THEN
         ROBODY(IBODY,MDBPRL) = MIN(ROBODY(IBODY,MDBPRL),ZPRESH5(JOBS,NFLEVG))
+
+!*          4.1.5 Replace lower pressure of retrieved pwc layers
+!                 by surface pressure if below surface. This is
+!                 because the lowest retrieved layer (or total PWC) 
+!                 most of the time has a dummy lower pressure of 1013 hPa.
+
+      ELSEIF(IVNM == NVNUMB(6)) THEN
+        ROBODY(IBODY,MDBPRL) = MIN(ROBODY(IBODY,MDBPRL),ZPRESH5(JOBS,NFLEVG))
       ENDIF
     ENDDO
   ENDDO BODY_LOOP
@@ -575,11 +587,13 @@ IF(IOBSTYPE /= NSATEM) THEN
 
       IF(IVNM == NVNUMB( 1) .OR. IVNM == NVNUMB(56)) THEN
         IVNM2=IVNM+1
-        IF(MOBODY(IBODY+1,MDBVNM) /= IVNM2) &
-         & CALL ABOR1(' ERROR IN HRETR: V DOES NOT FOLLOW U')
-        IF ((ROBODY(IBODY,MDBPPP) /= ROBODY(IBODY+1,MDBPPP)) .AND. &
-         &  (ROBODY(IBODY,MDBPPP) > _ONE_)) &
-         & CALL ABOR1(' ERROR IN HRETR: U P-LEVEL DIFFERENT FROM V'')')
+        IF(MOBODY(IBODY+1,MDBVNM) /= IVNM2) THEN
+          CALL ABOR1(' ERROR IN HRETR: V DOES NOT FOLLOW U')
+        ENDIF
+        IF((ROBODY(IBODY,MDBPPP) /= ROBODY(IBODY+1,MDBPPP)) .AND. &
+         & (ROBODY(IBODY,MDBPPP) > _ONE_)) THEN
+          CALL ABOR1(' ERROR IN HRETR: U P-LEVEL DIFFERENT FROM V'')')
+        ENDIF
       ENDIF
 
 !*          4.2.3 Check that U/U10 comes before V/V10, and pressures agree.
@@ -852,19 +866,21 @@ IF(LLRAD1C) THEN
     ZORIN  = ZOROG5(JOBS)/RG                ! orography (in metres)
     ZWSIN  = ZWS5(JOBS)*1000._JPRB          ! soil wetness
     ZSNIN  = ZSN5(JOBS)*1000._JPRB          ! snow depth
+    ZPIN(1:NLSAT) = ZPRES  (JOBS,1:NLSAT)   ! pressure prof
     ZTIN(1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,1) ! temperature prof
     ZQIN(1:NLSAT) = ZTQOPP5(JOBS,1:NLSAT,2) ! spec.hum. prof
 
 !*          5.4.2 Estimate (and load into obs. array) bias/sdev 
     CALL RAD1COBE(JOBS,IGRP,&
      &IDATOB(JOBS),ZLAT(JOBS),ISENSOR,IFOVOB(JOBS),ZBOAOB(JOBS),ZZEANG(JOBS),&
-     &ZTIN  ,ZQIN  ,ZTS5(JOBS)  ,ZPRED)
+     &ZPIN, ZTIN, ZQIN, ZTS5(JOBS), ZU10IN, ZV10IN, ZPRED)
 
 !*          5.4.3 Estimate (and load into obs. array) surface emissivity values
 
     ISUR_M = 0
     CALL RAD1CEMIS(JOBS,ISATID,ISENSOR,ZNVANG(JOBS),ZZEANG(JOBS),&
      &ZU10IN,ZV10IN,ZLS5(JOBS),ZTS5(JOBS),ZCI5(JOBS),ZSNIN,ZWSIN,.FALSE.,ISUR_M)
+
 !*          5.4.4 Load into obs. array other variables for feedback
 
     SATPRED(JOBS,MDB1BCP1A) = ZLS5(JOBS)
@@ -884,7 +900,7 @@ IF(LLRAD1C) THEN
     SATPRED(JOBS,MDB1BCP16A)= ZPRED(6,1)
 !*          6.4.2 REJECT FOR RAIN FLAG  AMSU CHAN 4 ,5
 
-    IF(ISUR_M == 11 .AND. ISENSOR == MSENSOR_AMSUA ) THEN
+    IF((ISUR_M >= 11 .AND. ISUR_M <= 12) .AND. ISENSOR == MSENSOR_AMSUA ) THEN
 
       DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
         IF(MOBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
@@ -896,8 +912,17 @@ IF(LLRAD1C) THEN
       ENDDO
     ENDIF
 
+!*          5.4.6 REJECT FOR CLOUDS/RAIN AND LAND/SEAICE SSM/I+
 
+    IF((ISUR_M >= 10 .AND. ISUR_M <= 12) .AND. ISENSOR == MSENSOR_SSMI ) THEN
 
+      DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+        IF(MOBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
+
+        MOBODY(JBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(JBODY,MDBDSTA))
+        MOBODY(JBODY,MDBDEV1) = ICHEV1( MOBODY(JBODY,MDBDEV1),ND1EVENT(13))
+      ENDDO
+    ENDIF
   ENDDO OBS_LOOP_1C
 
 ENDIF
@@ -919,13 +944,20 @@ IF(LLRAD1C .AND. LCLD_RTCALC(ISENSOR)) THEN
       IF(JBODY > ICMBDY(JOBS)) CYCLE
       IBODY=MLNKH2B(JOBS)+(JBODY-1)
       IF(MOBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN       ! Radiance datum
-        ICOUNT(JOBS)=ICOUNT(JOBS)+1                     ! Count rad. data
-        ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)+&
-       &        MSENSOR_CHANOFFL(ISENSOR)           ! Channel number offset
-        ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)  ! Emissivity
         ZOBSV=ROBODY(IBODY,MDBVAR)
-        ZBIAS=ROBODY(IBODY,MDBTORB)
-        ZOBSC (JOBS,ICOUNT(JOBS))=ZOBSV-ZBIAS
+        IF(ZOBSV /= RMDI) THEN
+          ICOUNT(JOBS)=ICOUNT(JOBS)+1                     ! Count rad. data
+          ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)+&
+       &          MSENSOR_CHANOFFL(ISENSOR)           ! Channel number offset
+          ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)  ! Emissivity
+!         ZOBSV=ROBODY(IBODY,MDBVAR)
+          ZBIAS=ROBODY(IBODY,MDBTORB)
+          ZOBSC (JOBS,ICOUNT(JOBS))=ZOBSV-ZBIAS
+        ENDIF
+
+!* to avoid mismatch between preset emissivities and land/sea flag b/w loops
+        IF (ZEM5(JOBS,ICOUNT(JOBS)) > 1.0_JPRB .AND. ZLS5 (JOBS) >= 0.01_JPRB)     &
+        ZEM5(JOBS,ICOUNT(JOBS))=1.0_JPRB
       ENDIF
     ENDDO
   ENDDO
@@ -937,11 +969,10 @@ IF(LLRAD1C .AND. LCLD_RTCALC(ISENSOR)) THEN
   ZEFF_NE  (:,:) = RMDI
 
   CALL RADTRCLD(ZZEANG,ICOEF,IMXBDY,ICOUNT,ZVPOBS,KDLEN,ILEN,ISENSOR,&
-   &ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZEM5,ZOBSC,&
+   &ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
+   &ZEM5,ZOBSC,&
    &ZTF5,ZCLWF5,ZCIWF5,ZCCF5,ZPRESF5,ZPRESH5,&
    &ZRADM,ZEFF_PTOP,ZEFF_NE,KCLDFLG)
-
-
 
 !*          6.3.1   Save departures to ODB
 
@@ -1000,10 +1031,14 @@ IF(IOBSTYPE == NSATOB) THEN
 
 !*        7.1    Some preparations
     DO JOBS = 1,ILEN
-      IBODY              = MLNKH2B(JOBS)
-      ZP(JOBS)           = ROBODY(IBODY,MDBPPP)
-      ZU(JOBS)           = ROBODY(IBODY,MDBVAR)
-      ZV(JOBS)           = ROBODY(IBODY + 1,MDBVAR)
+
+      DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+        IF(ROBODY(JBODY,MDBVNM) == NVNUMB(1))THEN
+          ZP(JOBS) = ROBODY(IBODY,MDBPPP)
+          ZU(JOBS) = ROBODY(IBODY,MDBVAR) 
+        ENDIF
+        IF(ROBODY(JBODY,MDBVNM) == NVNUMB(2)) ZV(JOBS)= ROBODY(IBODY,MDBVAR)
+      END DO
     END DO
 
 !*        7.2    Perform reassignment
@@ -1013,27 +1048,37 @@ IF(IOBSTYPE == NSATOB) THEN
 
 !*        7.3    Overwrite old pressure 
     DO JOBS = 1,ILEN
-      IBODY                    = MLNKH2B(JOBS)
-      IF(ROBODY(IBODY,MDBPPP) /= ZP(JOBS))THEN
-        ROBODY(IBODY,MDBPPP)     = ZP(JOBS)
-        ROBODY(IBODY + 1,MDBPPP) = ZP(JOBS)
-        ! Adjust observation errors
-        ZCMOER = ROBODY(IBODY,MDBOER)
-        ZCMOER = ZCMOER * SATOBGRP_TABLE(IGRP)%oerr_factor
-        ROBODY(IBODY,MDBOER) = ZCMOER
-        ROBODY(IBODY + 1,MDBOER) = ZCMOER
+      IF(ZP(JOBS) /= RMDI)THEN
+        DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+          IF(     ROBODY(JBODY,MDBVNM) == NVNUMB(1)         &   ! u
+           & .OR. ROBODY(JBODY,MDBVNM) == NVNUMB(2))THEN        ! v
+            IF(      ZP(JOBS) - ROBODY(IBODY,MDBPPP) < 10000._JPRB       &
+             & .AND. ZP(JOBS) - ROBODY(IBODY,MDBPPP) > -5000._JPRB       &
+             & .AND. ZP(JOBS) >= 10000._JPRB) THEN
+              ! Reassign pressure if reassignment not too large
+              ! ("not too large": approx. +- 3 sd around mean reassignment)
+              ROBODY(JBODY,MDBPPP)     = ZP(JOBS)
+              ! Adjust observation errors
+              ZCMOER = ROBODY(IBODY,MDBOER)
+              ZCMOER = ZCMOER * SATOBGRP_TABLE(IGRP)%oerr_factor
+              ROBODY(IBODY,MDBOER) = ZCMOER
 
-        ZCMPER = ROBODY(IBODY,MDBPER)
-        IF(ZCMPER == RMDI) THEN
-          ZCMFOE = ZCMOER
-        ELSE
-          ZCMFOE = SQRT(ZCMOER*ZCMOER + ZCMPER*ZCMPER)
-        ENDIF
-        ROBODY(IBODY,MDBFOE) = ZCMFOE
-        ROBODY(IBODY + 1,MDBFOE) = ZCMFOE
-      ENDIF
+              ZCMPER = ROBODY(IBODY,MDBPER)
+              IF(ZCMPER == RMDI) THEN
+                ZCMFOE = ZCMOER
+              ELSE
+                ZCMFOE = SQRT(ZCMOER*ZCMOER + ZCMPER*ZCMPER)
+              ENDIF
+              ROBODY(IBODY,MDBFOE) = ZCMFOE
+            ELSE
+              ! Reject wind if reassignment too large
+              MOBODY(IBODY,MDBDSTA) = ICHSTAT_REJECT( MOBODY(IBODY,MDBDSTA))
+              MOBODY(IBODY,MDBDEV1) = ICHEV1( MOBODY(IBODY,MDBDEV1),ND1EVENT(21))   
+            ENDIF
+          ENDIF
+        END DO
+      END IF
     END DO
-
 
 !*        7.4    Weights for clear-sky WV wind
     IF(LL_WVMW)THEN
@@ -1065,7 +1110,7 @@ IF(IOBSTYPE == NSATOB) THEN
        &ZPRESH5,ZPRESF5,ZTF5,ZTSTAR5,ZT05,ZTQOPP5,&
        &ZLS5,ZCI5,ZPS5,ZTS5,ZT2M5,ZQ2M5)
       !  ZCHAN   : corresponding WV channel
-      IF( SATOBGRP_TABLE(IGRP)%method == 5 ) THEN
+      IF( SATOBGRP_TABLE(IGRP)%method == MMETHOD_WVMW ) THEN
         SELECT CASE (SATOBGRP_TABLE(IGRP)%rtseries)
           CASE(3)   ! Meteosat
             ZCHAN = 1.0_JPRB
@@ -1081,7 +1126,8 @@ IF(IOBSTYPE == NSATOB) THEN
       ! Call radiative transfer model
       ICOUNT = IMXCOUNT
       CALL RADTR(ZZEANG,ICOEF,IMXCOUNT,ICOUNT,ZCHAN,KDLEN,ILEN,&
-        &ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZEM5,ZXDUM,ZTAU)
+        &ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
+	&ZEM5,ZXDUM,ZTAU)
       ! Calculate weights from transmittances 
       CALL MEANUV_WEIGHTS(KDLEN,ILEN,IMXCOUNT,NLSAT,   &
        &     SATOBGRP_TABLE(IGRP)%obs_oper,ZTAU,ZVPOBS,&
@@ -1094,8 +1140,8 @@ IF(IOBSTYPE == NSATOB) THEN
       DEALLOCATE(ZTQOPP5,ZPS5,ZT2M5,ZQ2M5,ZTAU,ZPRES,ZW,ZCHAN,ZXDUM)
     ENDIF
   ENDIF
-  WRITE(NULOUT,*) 'HRETR: Finished special treatment of AMVs.',&
-   &  SATOBGRP_TABLE(IGRP)%bufrid, SATOBGRP_TABLE(IGRP)%method
+!  WRITE(NULOUT,*) 'HRETR: Finished special treatment of AMVs.',&
+!   &  SATOBGRP_TABLE(IGRP)%bufrid, SATOBGRP_TABLE(IGRP)%method
 ENDIF
 
 !     ------------------------------------------------------------------

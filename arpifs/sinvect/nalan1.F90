@@ -1,23 +1,21 @@
 SUBROUTINE NALAN1 (KDIM,KWRKDIM,KITER,KWEIG,PKAPA,PVATRA,KMTRA)
 
-
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
-USE YOMCVA   , ONLY : SCALPSQRT
+USE YOMCVA   , ONLY : RSCALPSQRT_DV
 USE YOMLCZ   , ONLY : NLANTYPE ,LANCZOS  ,LNEWNORMT0,LEVOLC
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YOM_LCZTOIFS
-USE YEM_LCZTOALD
-USE SUB_SCAAS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LELAM
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : VAZX
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 #ifdef DOC
 
@@ -61,11 +59,11 @@ USE YOMCVA   , ONLY : VAZX
 !        T. Bergot      : 98-02    Output in FA format
 !        C. Fischer     : 98-05-13 Update for Aladin/LAM model
 !        T. Bergot      : 98-08    tests if not LECMWF
+!        Y.Tremolet     : 02-08-09 Use control_vectors.
 !     -----------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KDIM
@@ -76,19 +74,18 @@ INTEGER_M :: KWRKDIM
 
 !     DUMMY REAL SCALARS
 REAL_B :: PKAPA
-
-
-
 REAL_B :: PVATRA(KMTRA)
+
 !     -----------------------------------------------------------------
-REAL_B :: ZVEIG(KDIM), ZWRK(KDIM),&
-     &ZVECT(KDIM,KWEIG), ZRITZ(KWEIG), ZBND(KWEIG)
+TYPE(control_vector) :: ZVEIG, ZWRK
+REAL_B :: ZVECT(KDIM,KWEIG)
+REAL_B :: ZRITZ(KWEIG), ZBND(KWEIG)
 CHARACTER*9 CLFNAME
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBND, IEIG, IEIGOK, IERR, IEV, IINSV, ILANSTEP,&
              &IMSGLVL, IOMASTER, IRET, IRITZ, IRITZREAD, &
-             &ITYPE, JEIG, JN, JS
+             &ITYPE, JEIG, JN, JS, idum
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03
@@ -102,6 +99,7 @@ REAL_B :: Z, ZCONDM, ZENDL, ZENDR, ZNORM, ZPREC, ZPS01, ZPS03
 IF(KMTRA<KWRKDIM+2*KITER) CALL ABOR1('NALAN1:ABOR1 CALLED')
 !     -----------------------------------------------------------------
 
+idum=-999
 !*    2. Compute pointers
 !     -------------------
 
@@ -226,6 +224,10 @@ IF (LECMWF) THEN
 !                Lanczos working unit IEV
 
 ENDIF
+
+CALL ALLOCATE_CTLVEC(ZVEIG)
+CALL ALLOCATE_CTLVEC(ZWRK)
+
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
 DO JEIG =1,IRITZREAD
@@ -237,9 +239,7 @@ DO JEIG =1,IRITZREAD
 !     - input IEV (NAG-Lanczos) from the slowest to the fastest
 
 !     -----------------------------------------------------------------
-  DO JN=1,KDIM
-    ZVEIG(JN)=ZVECT(JN,IEIG)
-  ENDDO
+  ZVEIG=ZVECT(:,IEIG)
 
 !     5.1 Coordinate transformation
 
@@ -247,25 +247,16 @@ DO JEIG =1,IRITZREAD
 
 !     - from pseudo-variables to IFS-variables
 
-    DO JN=1,KDIM
-      IF(SCALPSQRT(JN) == 0) THEN
-        Z=_ZERO_
-      ELSE
-        Z= _ONE_/SCALPSQRT(JN)
-      ENDIF
-      ZVEIG(JN)=ZVEIG(JN)*Z
-    ENDDO
+    ZVEIG%data = ZVEIG%data * RSCALPSQRT_DV%data 
 
 !     - redefinition of norm at t0
 
     IF (LNEWNORMT0) THEN
-      DO JN=1,KDIM
-        ZWRK(JN)=ZVEIG(JN)
-      ENDDO
+      ZWRK=ZVEIG
       IF (LELAM) THEN
         CALL ECHNORMTL(ZWRK,ZVEIG)
       ELSE
-        CALL CHNORMTL(ZWRK,ZVEIG)
+        CALL CHNORM(ZWRK,ZVEIG)
       ENDIF
     ENDIF
   ELSEIF(NLANTYPE == 2.OR.NLANTYPE == 3) THEN
@@ -297,13 +288,11 @@ DO JEIG =1,IRITZREAD
 
 !     - renormalize vectors so that to have unitary energy norm
 
-    CALL SCAAS (KDIM,ZVEIG,ZVEIG,ZNORM)
+    CALL SCAAS(idum,ZVEIG,ZVEIG,ZNORM)
     ZNORM=SQRT(ZNORM)
     WRITE(NULOUT,'('' >> Sub NALAN1 - Normalization'')')
     WRITE(NULOUT,'('' JEIG, IEIG, SQRT(<V;E*V>)= '',E12.5)')ZNORM
-    DO JN=1,KDIM
-      ZVEIG(JN)=ZVEIG(JN)/ZNORM
-    ENDDO
+    ZVEIG%data = ZVEIG%data / ZNORM
   ENDIF
 
   IF (LECMWF) THEN
@@ -327,6 +316,7 @@ DO JEIG =1,IRITZREAD
 !         format (from IFS format to mars or FA format)
 
     if (LELAM) then
+      CALL ABOR1('Can LELAM be true if LECMWF is ?')
       call EWRTLLCZ(IINSV,ZVEIG)
     else
       call WRTLLCZ (IINSV,ZVEIG)
@@ -336,9 +326,10 @@ DO JEIG =1,IRITZREAD
 ! ecriture du SV numero jeig en fichier FA a t=0
 
     if (LELAM) then
+      call ABOR1('Where is EWRTSV?')
       call EWRTSV(ZVEIG,KDIM,JEIG)
     else
-      call WRTSV(ZVEIG,KDIM,JEIG)
+      call WRTSV(ZVEIG,JEIG)
     endif
 
 ! test de croissance et ecriture en fichier FA a t
@@ -346,7 +337,7 @@ DO JEIG =1,IRITZREAD
 
 !       Linear model integration
 
-      CALL SCAAS(KDIM,ZVEIG,ZVEIG,ZPS01)
+      CALL SCAAS(idum,ZVEIG,ZVEIG,ZPS01)
       CALL CAIN(ZVEIG)
       NSIM4D=NSIM4DL
 
@@ -368,13 +359,13 @@ DO JEIG =1,IRITZREAD
       IF (LELAM) THEN
         CALL EWRTSV(ZVEIG,KDIM,JEIG)
       ELSE
-        CALL WRTSV(ZVEIG,KDIM,JEIG)
+        CALL WRTSV(ZVEIG,JEIG)
       ENDIF
       NSTEP=0
 
 !      test output
 
-      CALL SCAAS(KDIM,ZVEIG,ZVEIG,ZPS03)
+      CALL SCAAS(idum,ZVEIG,ZVEIG,ZPS03)
       WRITE(NULOUT,'('' Growth rate test '')')
       WRITE(NULOUT,'('' <x;M*x>       = '',E26.19)') ZPS01
       WRITE(NULOUT,'('' <TL*x;M*TL*x> = '',E26.19)') ZPS03
@@ -386,6 +377,8 @@ DO JEIG =1,IRITZREAD
 ENDDO
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
+CALL DEALLOCATE_CTLVEC(ZVEIG)
+CALL DEALLOCATE_CTLVEC(ZWRK)
 
 !     Close svifs file
 

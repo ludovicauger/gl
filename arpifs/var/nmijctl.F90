@@ -49,7 +49,6 @@ SUBROUTINE NMIJCTL
 !                                 to use Jc as a diagnostic
 !     ------------------------------------------------------------------
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,&
@@ -61,13 +60,10 @@ USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCVA   , ONLY : NVADIM
 USE YOMVAR   , ONLY : LUSEJCNMI
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
-
 IMPLICIT NONE
-
 
 REAL_B :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
      &ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)
@@ -78,7 +74,6 @@ REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IMODE, IMODES, ISPACE
-
 
 !     ------------------------------------------------------------------
 

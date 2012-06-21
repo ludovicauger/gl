@@ -34,27 +34,31 @@
   character(len=*) cMDBxxx
   CALL cmdb_name('lat@hdr', cMDBxxx, rc)
 
+  Print 'MDBxxx' and their values and references to STDERR (unit=0; default) or STDOUT (unit=6)
+  CALL cmdb_print(unit, message, only_active, it, rc)
+
  */
 
 
 #ifndef MDB_HASHSIZE
-#define MDB_HASHSIZE 1000
+#define MDB_HASHSIZE 1021U
 #endif
 
-PRIVATE uint hashsize = 0;
+XPRIVATE uint CMDBKEYS_hashsize = 0;
 
 typedef struct _MDB_Hash_Table {
   char *colname;
   char *mdbname;
   int *mdbkey; /* Note: Fortran INTEGER address */
   int it; /* thread id */
+  int active_cnt;
   struct _MDB_Hash_Table *collision;
 } MDB_Hash_Table;
 
-PRIVATE MDB_Hash_Table **hashtable = NULL;
+XPRIVATE MDB_Hash_Table **CMDBKEYS_hashtable = NULL;
 
-PRIVATE uint hashmin = INT_MAX;
-PRIVATE uint hashmax = 0;
+XPRIVATE uint CMDBKEYS_hashmin = INT_MAX;
+XPRIVATE uint CMDBKEYS_hashmax = 0;
 
 PRIVATE uint
 Hash(const uint u, const char *s)
@@ -63,7 +67,7 @@ Hash(const uint u, const char *s)
   for (hashval = 0; *s ; s++) {
     hashval = (*s) + 31U * hashval;
   }
-  hashval = hashval % hashsize;
+  hashval = hashval % CMDBKEYS_hashsize;
   return hashval;
 }
 
@@ -71,15 +75,15 @@ Hash(const uint u, const char *s)
 PRIVATE void
 HashInit()
 {
-  if (!hashtable) {
+  if (!CMDBKEYS_hashtable) {
     char *p = getenv("ODB_MDB_HASHSIZE");
     if (p) {
-      hashsize = atoi(p);
-      if (hashsize <= 0) hashsize = MDB_HASHSIZE;
+      CMDBKEYS_hashsize = atoi(p);
+      if (CMDBKEYS_hashsize <= 0) CMDBKEYS_hashsize = MDB_HASHSIZE;
     }
     else
-      hashsize = MDB_HASHSIZE;
-    CALLOC(hashtable, hashsize);
+      CMDBKEYS_hashsize = MDB_HASHSIZE;
+    CALLOC(CMDBKEYS_hashtable, CMDBKEYS_hashsize);
   }
 }
 
@@ -92,6 +96,7 @@ NewEntry(void)
   p->mdbname = NULL;
   p->mdbkey  = NULL;
   p->it = -1;
+  p->active_cnt = 0;
   p->collision = NULL;
   return p;
 }
@@ -124,10 +129,10 @@ cmdb_name_(const char *colname,
     ALLOC_FTN_CHAR(colname);
     ALLOC_OUTPUT_FTN_CHAR(mdbname);
 
-    if (!hashtable) HashInit();
+    if (!CMDBKEYS_hashtable) HashInit();
 
     rc = index = Hash(it, p_colname);
-    p = hashtable[index];
+    p = CMDBKEYS_hashtable[index];
 
     if (p) {
       while (p->colname) {
@@ -138,13 +143,21 @@ cmdb_name_(const char *colname,
 	if (p->collision) 
 	  p = p->collision;
 	else {
+	  fprintf(stderr,
+		  "cmdb_name_:  Unrecognized column name '%s'\n",
+		  p_colname);
 	  rc = -2;
+	  raise(SIGABRT);
 	  goto finish; /* Unrecognized column name */
 	}
       } /* while (p->colname) */  
     } /* if (p) */
     else {
       rc = -1;
+      fprintf(stderr,
+	      "cmdb_name_:  Column '%s' not registered\n",
+	      p_colname);
+      raise(SIGABRT);
       goto finish; /* Column not registered */
     }
 
@@ -180,20 +193,20 @@ cmdb_reg_(const char *colname,
   DECL_FTN_CHAR(colname);
   DECL_FTN_CHAR(mdbname);
 
-  if (!hashtable) HashInit();
+  if (!CMDBKEYS_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(colname);
   ALLOC_FTN_CHAR(mdbname);
 
   rc = index = Hash(*it, p_colname);
-  hashmin = MIN(hashmin, index);
-  hashmax = MAX(hashmax, index);
+  CMDBKEYS_hashmin = MIN(CMDBKEYS_hashmin, index);
+  CMDBKEYS_hashmax = MAX(CMDBKEYS_hashmax, index);
 
-  p = hashtable[index];
+  p = CMDBKEYS_hashtable[index];
 
   if (!p) {
     p = NewEntry();
-    hashtable[index] = p;
+    CMDBKEYS_hashtable[index] = p;
   }
   
   while (p->colname) {
@@ -203,6 +216,7 @@ cmdb_reg_(const char *colname,
 		"cmdb_reg_: colname='%s' on mdbname='%s' already registered at 0x%x\n",
 		p_colname, p_mdbname, p->mdbkey);
 	rc = -1;
+	raise(SIGABRT);
 	goto finish; /* Already in list */
       }
     }
@@ -218,6 +232,7 @@ cmdb_reg_(const char *colname,
   p->mdbname = STRDUP(p_mdbname);
   p->mdbkey  = mdbkey;
   p->it      = *it;
+  p->active_cnt = 0;
 
  finish:
   FREE_FTN_CHAR(mdbname);
@@ -300,6 +315,7 @@ cmdb_vecreg_(const char *colname,
 	      "cmdb_vecreg_: colname='%s' for mdbname='%s' has no '@'-sign\n",
 	      p_colname, p_mdbname);
       rc = -1;
+      raise(SIGABRT);
       goto finish;
     }
 
@@ -351,6 +367,7 @@ cmdb_vecreg_(const char *colname,
 	    k1, k2,
 	    p_colname, p_mdbname);
     rc = -2;
+    raise(SIGABRT);
     goto finish;
   }
 
@@ -381,24 +398,26 @@ cmdb_set_(const char *colname,
   MDB_Hash_Table *p;
   DECL_FTN_CHAR(colname);
 
-  if (!hashtable) HashInit();
+  if (!CMDBKEYS_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(colname);
 
   rc = index = Hash(*it, p_colname);
-  p = hashtable[index];
+  p = CMDBKEYS_hashtable[index];
 
   if (!p) {
     fprintf(stderr,
 	    "cmdb_set_: Unregistered column '%s'\n",
 	    p_colname);
     rc = -1;
+    raise(SIGABRT);
     goto finish; /* Unregistered column name */
   }
   
   while (p->colname) {
     if (p->it == *it && strequ(p->colname, p_colname)) {
       *p->mdbkey = *actual_column_index;
+      p->active_cnt++;
       count++;
     }
     if (p->collision) p = p->collision;
@@ -410,6 +429,7 @@ cmdb_set_(const char *colname,
 	    "cmdb_set_: Column '%s' not registered\n",
 	    p_colname);
     rc = -2;
+    raise(SIGABRT);
     goto finish; /* Column not found */
   }
 
@@ -441,19 +461,22 @@ cmdb_reset_(const char *colname,
   int rc = 0;
   DECL_FTN_CHAR(colname);
 
-  if (!hashtable) HashInit();
+  if (!CMDBKEYS_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(colname);
 
   if (strequ(p_colname,"*")) {
     uint j;
-    for (j=hashmin; j<=hashmax; j++) {
-      MDB_Hash_Table *p = hashtable[j];
+    for (j=CMDBKEYS_hashmin; j<=CMDBKEYS_hashmax; j++) {
+      MDB_Hash_Table *p = CMDBKEYS_hashtable[j];
       while (p) {
-	if (p->it == *it && p->mdbkey) *p->mdbkey = *reset_value;
+	if (p->it == *it && p->mdbkey) {
+	  *p->mdbkey = *reset_value;
+	  p->active_cnt = 0;
+	}
 	p = p->collision;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
+    } /* for (j=CMDBKEYS_hashmin; j<=CMDBKEYS_hashmax; j++) */
   }
   else {
     cmdb_set_(p_colname, reset_value, it, &rc, strlen(p_colname));
@@ -485,18 +508,19 @@ cmdb_get_(const char *colname,
   MDB_Hash_Table *p;
   DECL_FTN_CHAR(colname);
 
-  if (!hashtable) HashInit();
+  if (!CMDBKEYS_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(colname);
 
   rc = index = Hash(*it, p_colname);
-  p = hashtable[index];
+  p = CMDBKEYS_hashtable[index];
 
   if (!p) {
     fprintf(stderr,
 	    "cmdb_get_: Unregistered column '%s'\n",
 	    p_colname);
     rc = -1;
+    raise(SIGABRT);
     goto finish; /* Unrecognized column name */
   }
   
@@ -509,6 +533,7 @@ cmdb_get_(const char *colname,
 	      "cmdb_set_: Column '%s' not registered\n",
 	      p_colname);
       rc = -2;
+      raise(SIGABRT);
       goto finish; /* Unrecognized column name */
     }
   } /* while (p->colname) */
@@ -552,29 +577,93 @@ cmdb_debug_(const int *enforce,
   if (msg_len > 0) fprintf(stderr,"cmdb_debug_: %s\n",p_msg);
   fprintf(stderr,
 	  "cmdb_debug_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at 0x%x\n",
-	  hashsize, hashmin, hashmax, hashtable);
+	  CMDBKEYS_hashsize, CMDBKEYS_hashmin, CMDBKEYS_hashmax, CMDBKEYS_hashtable);
 
-  if (hashtable) {
-    for (j=hashmin; j<=hashmax; j++) {
-      MDB_Hash_Table *p = hashtable[j];
+  if (CMDBKEYS_hashtable) {
+    for (j=CMDBKEYS_hashmin; j<=CMDBKEYS_hashmax; j++) {
+      MDB_Hash_Table *p = CMDBKEYS_hashtable[j];
       int k=1;
       if (p) entries++;
       while (p) {
 	fprintf(stderr,
-		"hash#%d [hit#%d, thread#%d] : '%s' alias '%s' = %d (0x%x) at 0x%x\n",
+		"hash#%d [hit#%d, thread#%d] : '%s' alias '%s' = %d (0x%x) at addr=0x%x (active_cnt=%d)\n",
 		j,k,p->it,
 		p->colname ? p->colname : NIL, 
 		p->mdbname ? p->mdbname : NIL,
 		*p->mdbkey, *p->mdbkey,
-		p->mdbkey);
+		p->mdbkey, p->active_cnt);
 	p = p->collision;
 	k++;
 	hits++;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
-  } /* if (hashtable) */
+    } /* for (j=CMDBKEYS_hashmin; j<=CMDBKEYS_hashmax; j++) */
+  } /* if (CMDBKEYS_hashtable) */
 
   fprintf(stderr,"cmdb_debug_: Total %d hits in %d hash-entries\n",hits,entries);
 
   FREE_FTN_CHAR(msg);
+}
+
+/*---
+  Print 'MDBxxx' and their values and references to STDERR (unit=0; default) or STDOUT (unit=6)
+  CALL cmdb_print(unit, message, only_active, it, rc)
+  ---*/
+
+PUBLIC void
+cmdb_print_(const int *unit,
+	    const char *msg,
+	    const int *only_active,
+	    const int *it,
+	    int *retcode
+	    /* Hidden arguments */
+	    ,int msg_len)
+{
+  DECL_FTN_CHAR(msg);
+  int Unitno = *unit;
+  FILE *fp = (Unitno == 6) ? stdout : stderr;
+  int Only_Active = (*only_active > 0) ? 1 : 0;
+  int j;
+  int nlp = 0;
+
+  ALLOC_FTN_CHAR(msg);
+
+  if (!fp) goto finish;
+
+  fprintf(fp,
+	  "cmdb_print_(%s, only_active=%d, it#%d): hash: (size,min,max,table-addr)=(%u,%u,%u,0x%x)\n",
+	  p_msg, Only_Active, *it,
+	  CMDBKEYS_hashsize, CMDBKEYS_hashmin, CMDBKEYS_hashmax, CMDBKEYS_hashtable);
+  fflush(fp);
+
+  if (CMDBKEYS_hashtable) {
+    for (j=CMDBKEYS_hashmin; j<=CMDBKEYS_hashmax; j++) {
+      MDB_Hash_Table *p = CMDBKEYS_hashtable[j];
+      while (p) {
+	int print_it = (Only_Active == 0);
+	print_it |= (Only_Active == 1 && (p->active_cnt > 0));
+	print_it &= (*it == -1 || *it == p->it);
+	if (print_it) {
+	  fprintf(fp,
+		  "\t[%s;#%d] : '%s' => '%s' = %d (0x%x) at addr=0x%x (active#%d)\n",
+		  p_msg, p->it,
+		  p->colname ? p->colname : NIL, 
+		  p->mdbname ? p->mdbname : NIL,
+		  *p->mdbkey, *p->mdbkey,
+		  p->mdbkey, p->active_cnt);
+	  fflush(fp);
+	  nlp++;
+	} /* if (print_it) */
+	p = p->collision;
+      } /* while (p) */
+    } /* for (j=CMDBKEYS_hashmin; j<=CMDBKEYS_hashmax; j++) */
+  } /* if (CMDBKEYS_hashtable) */
+
+  fprintf(fp,"End of cmdb_print_(%s): Total lines printed = %d.\n",
+	  p_msg, nlp);
+  fflush(fp);
+
+ finish:
+  FREE_FTN_CHAR(msg);
+
+  *retcode = nlp;
 }

@@ -5,13 +5,13 @@ SUBROUTINE CUASCN &
    &, PTENH,    PQENH,    PUEN,     PVEN &
    &, PTEN,     PQEN,     PQSEN,    PLITOT &
    &, PGEO,     PGEOH,    PAP,      PAPH &
-   &, PTENQ,    PVERVEL,  KLWMIN &
+   &, PTENQ,    PVERVEL,  pwubase,  KLWMIN &
    &, LDLAND,   LDCUM,    KTYPE,    KLAB &
    &, PTU,      PQU,      PLU,      PUU,      PVU &
    &, PMFU,     PMFUB,    PENTR,    PLGLAC &
    &, PMFUS,    PMFUQ,    PMFUL,    PLUDE,    PDMFUP &
    &, PDMFEN &
-   &, KCBOT,    KCTOP,    KCTOP0,   pmfude_rate )
+   &, KCBOT,    KCTOP,    KCTOP0,   kdpl,     pmfude_rate )
 
 !          THIS ROUTINE DOES THE CALCULATIONS FOR CLOUD ASCENTS
 !          FOR CUMULUS PARAMETERIZATION
@@ -55,6 +55,7 @@ SUBROUTINE CUASCN &
 !                       2 = SHALLOW CONVECTION
 !                       3 = MIDLEVEL CONVECTION
 !    *KCBOT*        CLOUD BASE LEVEL
+!    *KDPL*         DEPARTURE LEVEL FOR CONVECTION
 
 !    INPUT PARAMETERS (REAL):
 
@@ -125,6 +126,7 @@ SUBROUTINE CUASCN &
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             99-06-14 : Optimisation        D.SALMOND
 !             01-05-22 : Modified flux limiter M.CULLEN
+!             02-08-14 : Allow for departure level =/ KLEV  P.BECHTOLD
 
 !----------------------------------------------------------------------
 
@@ -136,7 +138,8 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT    ,
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
-            &RTBERCU  ,RTICE    ,RTICECU
+            &RTBERCU  ,RTICE    ,RTICECU  ,&
+            &RTWAT_RTICECU_R    ,RTWAT_RTICE_R
 USE YOECUMF  , ONLY : RMFCMIN  ,RPRCON   ,LMFDUDV
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
 USE YOECLDP  , ONLY : RLMIN
@@ -173,13 +176,16 @@ REAL_B ::     PTU(KLON,KLEV),         PQU(KLON,KLEV),&
          &PMFUB(KLON),            PENTR(KLON),&
          &PMFUS(KLON,KLEV),       PMFUQ(KLON,KLEV),&
          &PLU(KLON,KLEV),         PLUDE(KLON,KLEV),&
-         &PMFUL(KLON,KLEV),       PDMFUP(KLON,KLEV)
+         &PMFUL(KLON,KLEV),       PDMFUP(KLON,KLEV),&
+         &pwubase(klon)
 
 REAL_B ::     PDMFEN(KLON,KLEV)
 
 INTEGER_M ::  KLWMIN(KLON),           KTYPE(KLON),&
          &KLAB(KLON,KLEV),        KCBOT(KLON),&
-         &KCTOP(KLON),            KCTOP0(KLON)
+         &KCTOP(KLON),            KCTOP0(KLON),&
+         &KDPL(KLON) !*UPG PB
+
 LOGICAL  LDLAND(KLON),           LDCUM(KLON)
 
 REAL_B ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
@@ -190,10 +196,10 @@ REAL_B ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
          &ZPRECIP(KLON)
 REAL_B ::     ZDLAND(KLON)
 REAL_B ::     ZPH(KLON)
-LOGICAL  LLFLAG(KLON),           LLO1(KLON),LLO2,                   LLO3
+LOGICAL  LLFLAG(KLON), LLFLAGUV(KLON), LLO1(KLON),LLO2, LLO3
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICALL, IK, IS, JK, JL
+INTEGER_M :: ICALL, IK, IS, JK, JL, IKB
 
 !     LOCAL REAL SCALARS
 REAL_B :: CLCRIT, CLDMAX, CPRC2, CWDRAG, CWIFRAC, ZALFAW,&
@@ -239,11 +245,25 @@ LLO3=.FALSE.
 DO JL=KIDIA,KFDIA
   ZMFUU(JL)=_ZERO_
   ZMFUV(JL)=_ZERO_
-  IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
+  ZLUOLD(JL)=_ZERO_
+  IF(.NOT.LDCUM(JL)) THEN
+    KCBOT(JL)=-1
+    PMFUB(JL)=_ZERO_
+    PQU(JL,KLEV)=_ZERO_
+    KTYPE(JL)=0
+  ENDIF
 ENDDO
+
+! initalize various quantities
+! note that liquid water and kinetic energy at cloud base is 
+! preserved from cubase
+
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PLU(JL,JK)=_ZERO_
+    if (jk /= kcbot(jl)) then 
+      PLU(JL,JK)=_ZERO_
+      ZKINE(JL,JK)=_ZERO_
+    endif
     PMFU(JL,JK)=_ZERO_
     PMFUS(JL,JK)=_ZERO_
     PMFUQ(JL,JK)=_ZERO_
@@ -252,7 +272,6 @@ DO JK=1,KLEV
     PLGLAC(JL,JK)=_ZERO_
     PDMFUP(JL,JK)=_ZERO_
     ZLRAIN(JL,JK)=_ZERO_
-    ZKINE(JL,JK)=_ZERO_
     ZBUO(JL,JK)=_ZERO_
     IF(.NOT.LDCUM(JL).OR.KTYPE(JL) == 3) KLAB(JL,JK)=0
     IF(.NOT.LDCUM(JL).AND.PAPH(JL,JK) < 4.E4_JPRB) KCTOP0(JL)=JK
@@ -264,38 +283,39 @@ ENDDO
 DO JL=KIDIA,KFDIA
   IF(LDLAND(JL)) THEN
     ZDLAND(JL)=3.0E4_JPRB
-    ZDPHI=PGEOH(JL,KCTOP0(JL))-PGEOH(JL,KCBOT(JL))
-    IF(PTU(JL,KCTOP0(JL)) >= ZTGLACE) ZDLAND(JL)=ZDPHI
-    ZDLAND(JL)=MAX(3.0E4_JPRB,ZDLAND(JL))
-    ZDLAND(JL)=MIN(5.0E4_JPRB,ZDLAND(JL))
+    if(ldcum(jl)) then
+      ZDPHI=PGEOH(JL,KCTOP0(JL))-PGEOH(JL,KCBOT(JL))
+      IF(PTU(JL,KCTOP0(JL)) >= ZTGLACE) ZDLAND(JL)=ZDPHI
+      ZDLAND(JL)=MAX(3.0E4_JPRB,ZDLAND(JL))
+      ZDLAND(JL)=MIN(5.0E4_JPRB,ZDLAND(JL))
+    endif
   ENDIF
+  if(ktype(jl) == 3) LDCUM(JL)=.FALSE.
 ENDDO
-
 
 !----------------------------------------------------------------------
 
-!     3.0          INITIALIZE VALUES AT LIFTING LEVEL
-!                  ----------------------------------
+!     3.0          INITIALIZE VALUES AT cloud base LEVEL
+!                  -------------------------------------
 
 DO JL=KIDIA,KFDIA
-  KCTOP(JL)=KLEV-1
-  IF(.NOT.LDCUM(JL)) THEN
-    KCBOT(JL)=KLEV-1
-    PMFUB(JL)=_ZERO_
-    PQU(JL,KLEV)=_ZERO_
-  ENDIF
-  PMFU(JL,KLEV)=PMFUB(JL)
-  PMFUS(JL,KLEV)=PMFUB(JL)*(RCPD*PTU(JL,KLEV)+PGEOH(JL,KLEV))
-  PMFUQ(JL,KLEV)=PMFUB(JL)*PQU(JL,KLEV)
+  KCTOP(JL)=kcbot(jl)
+  if(ldcum(jl)) then
+    ikb=kcbot(jl)
+    ZKINE(JL,ikb)=0.5*pwubase(jl)**2
+    PMFU(JL,IKB)=PMFUB(JL)
+    PMFUS(JL,IKB)=PMFUB(JL)*(RCPD*PTU(JL,IKB)+PGEOH(JL,IKB))
+    PMFUQ(JL,IKB)=PMFUB(JL)*PQU(JL,IKB)
+    PMFUL(JL,IKB)=PMFUB(JL)*PLU(JL,IKB)
   IF(LMFDUDV) THEN
-    ZMFUU(JL)=PMFUB(JL)*PUU(JL,KLEV)
-    ZMFUV(JL)=PMFUB(JL)*PVU(JL,KLEV)
+  ! IKB=KLEV
+  ! ikb=kcbot(jl)
+    ikb=kdpl(jl)
+    ZMFUU(JL)=PMFUB(JL)*PUU(JL,ikb) !*UPG PB
+    ZMFUV(JL)=PMFUB(JL)*PVU(JL,ikb)
   ENDIF
+  endif
 ENDDO
-DO JL=KIDIA,KFDIA
-  LDCUM(JL)=.FALSE.
-ENDDO
-
 
 !----------------------------------------------------------------------
 
@@ -327,10 +347,16 @@ DO JK=KLEV-1,3,-1
     LLO1(JL)=.FALSE.
     IS=IS+KLAB(JL,JK+1)
     IF(KLAB(JL,JK+1) == 0) KLAB(JL,JK)=0
-    IF(KLAB(JL,JK+1) > 0) THEN
+    IF((ldcum(jl).and.KLAB(JL,JK+1) == 2).or.&
+     &(ktype(jl) == 3 .and. KLAB(JL,JK+1) == 1)) THEN
       LLFLAG(JL)=.TRUE.
     ELSE
       LLFLAG(JL)=.FALSE.
+    ENDIF
+    IF(KLAB(JL,JK+1) > 0) THEN
+      LLFLAGUV(JL)=.TRUE.
+    ELSE
+      LLFLAGUV(JL)=.FALSE.
     ENDIF
     ZPH(JL)=PAPH(JL,JK)
     IF(KTYPE(JL) == 3.AND.JK == KCBOT(JL)) THEN
@@ -412,6 +438,15 @@ DO JK=KLEV-1,3,-1
       ELSE
         ZQOLD(JL)=_ZERO_
       ENDIF
+!*UPG PB
+        ! reset to environmental values if below departure level
+      IF ( JK > KDPL(JL) ) THEN
+         PTU(JL,JK)=PTEN(JL,JK)      
+         PQU(JL,JK)=PQEN(JL,JK)      
+         PLU(JL,JK)=_ZERO_
+         ZLUOLD(JL)=PLU(JL,JK)
+      ENDIF
+!*UPG PB
     ENDDO
 
 
@@ -461,18 +496,24 @@ DO JK=KLEV-1,3,-1
         ZBC=PTU(JL,JK)*(_ONE_+RETV*PQU(JL,JK)-PLU(JL,JK+1)-ZLRAIN(JL,JK+1))
         ZBE=PTENH(JL,JK)*(_ONE_+RETV*PQENH(JL,JK))
         ZBUO(JL,JK)=ZBC-ZBE
-        IF(KLAB(JL,JK+1) == 1) THEN
-          IF(ZBUO(JL,JK) > -_HALF_) THEN
-            ZKINE(JL,JK)=_HALF_
-            KCTOP(JL)=JK
-            LDCUM(JL)=.TRUE.
-          ELSE
+
+! set flags in case of midlevel convection
+
+        if(ktype(jl) == 3 .and. klab(jl,jk+1)== 1) then
+          if(zbuo(JL,JK) > -_HALF_) then
+            ldcum(jl)=.true.
+            kctop(jl)=jk
+            zkine(jl,jk)=_HALF_
+          else
             KLAB(JL,JK)=0
             PMFU(JL,JK)=_ZERO_
             PLUDE(JL,JK)=_ZERO_
             PLU(JL,JK)=_ZERO_
-          ENDIF
-        ELSE
+          endif
+        endif
+
+        if(klab(jl,jk+1) == 2) then
+
           IF(ZBUO(JL,JK) < _ZERO_.AND.KLAB(JL,JK+1) == 2) THEN
             PTENH(JL,JK)=_HALF_*(PTEN(JL,JK)+PTEN(JL,JK-1))
             PQENH(JL,JK)=_HALF_*(PQEN(JL,JK)+PQEN(JL,JK-1))
@@ -489,11 +530,11 @@ DO JK=KLEV-1,3,-1
 ! troposphere
 !          
           if(zdmfen(jl) > _ZERO_)then
-           ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
-            &ZDMFEN(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
+            ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
+             &ZDMFEN(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
           else
-           ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
-            &ZDMFDE(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
+            ZDKEN=MIN(_ONE_,(1 + RG*CWDRAG)*&
+             &ZDMFDE(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))
           end if
           
           ZKINE(JL,JK)=(ZKINE(JL,JK+1)*(1-ZDKEN)+ZDKBUO)/(1+ZDKEN)
@@ -505,6 +546,13 @@ DO JK=KLEV-1,3,-1
             PLUDE(JL,JK)=PLU(JL,JK+1)*ZDMFDE(JL)
             PMFU(JL,JK)=PMFU(JL,JK+1)+ZDMFEN(JL)-ZDMFDE(JL)
           ENDIF
+!*UPG PB
+           ! Erase values if below departure level
+          IF ( JK > KDPL(JL) ) THEN
+             PMFU(JL,JK)=pMFU(JL,JK+1)
+             ZKINE(JL,JK)=_HALF_
+          ENDIF
+!*UPG PB
           IF(ZKINE(JL,JK) > _ZERO_.AND.PMFU(JL,JK) > _ZERO_) THEN
             KCTOP(JL)=JK
             LLO1(JL)=.TRUE.
@@ -524,7 +572,7 @@ DO JK=KLEV-1,3,-1
            pmfude_rate(jl,jk)=zdmfde(jl)/zdelz
           end if
           
-        ENDIF
+        endif
       ENDIF
     ENDDO
 
@@ -540,7 +588,7 @@ DO JK=KLEV-1,3,-1
           ZDNOPRC=1.5E4_JPRB
         ENDIF
         zdnoprc=_ZERO_
-        IF(ZPBASE(JL)-PAPH(JL,JK) >= ZDNOPRC) THEN
+        IF(ZPBASE(JL)-PAPH(JL,JK) > ZDNOPRC .AND. PLU(JL,JK) > _ZERO_) THEN
           ZWU=MIN(10._JPRB,SQRT(_TWO_*MAX(0.1_JPRB,ZKINE(JL,JK+1))))
           ZPRCON=ZPRCDGW/(0.75_JPRB*ZWU)
 
@@ -619,7 +667,7 @@ DO JK=KLEV-1,3,-1
     ENDDO
     IF(LMFDUDV) THEN
       DO JL=KIDIA,KFDIA
-        IF(LLFLAG(JL)) THEN
+        IF(LLFLAGUV(JL)) THEN
           IF(KTYPE(JL) == 1.OR.KTYPE(JL) == 3) THEN
             IF(ZDMFEN(JL) == _ZERO_) THEN
               ZZ=3._JPRB
@@ -642,6 +690,13 @@ DO JK=KLEV-1,3,-1
             PVU(JL,JK)=ZMFUV(JL)*(_ONE_/PMFU(JL,JK))
           ENDIF
         ENDIF
+!*UPG PB
+           ! Erase values if below departure level
+          IF ( JK > KDPL(JL) ) THEN
+             PUU(JL,JK)=PUEN(JL,JK)
+             PVU(JL,JK)=PVEN(JL,JK)
+          ENDIF
+!*UPG PB
       ENDDO
     ENDIF
 
@@ -656,7 +711,7 @@ ENDDO
 
 
 DO JL=KIDIA,KFDIA
-  IF(KCTOP(JL) == KLEV-1) LDCUM(JL)=.FALSE.
+  IF(KCTOP(JL) == -1) LDCUM(JL)=.FALSE.
   KCBOT(JL)=MAX(KCBOT(JL),KCTOP(JL))
 ENDDO
 

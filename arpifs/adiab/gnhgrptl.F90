@@ -1,4 +1,6 @@
-SUBROUTINE GNHGRPTL(KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC    ,PVBH &
+SUBROUTINE GNHGRPTL(&
+                  ! --- INPUT ------------------------------------------------
+                  & KPROMA,KST ,KEND  ,KFLEV  ,PVC    ,PVBH &
                   &,PRTR  ,PRTL   ,PRTM   ,PREL   ,PREM &
                   &,PRPP  ,PLNPR  ,PALPH  ,PRE0   ,POROGL ,POROGM &
                   &,PRE0F ,POROGLL,POROGMM,POROGLM &
@@ -6,7 +8,9 @@ SUBROUTINE GNHGRPTL(KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC    ,PVBH &
                   &,PVORT0,PDIVT0 ,PSVDT0L,PSVDT0M &
                   &,PUT0  ,PUT0L  ,PVT0  ,PVT0L   ,PSPDT0 &
                   &,PRDELP,PRGTR  ,PSITLAF,PSIDPHI,PSITLAH &
+                  ! --- OUTPUT -----------------------------------------------
                   &,PSGRTL,PSGRTM ,PGPHL ,PGPHM   ,PGRAWL ,PGRAWM &
+                  ! --- TRAJECTORY (INPUT) -----------------------------------
                   &,PRTR5 ,PRTL5  ,PRTM5  ,PREL5  ,PREM5 &
                   &,PRPP5 ,PLNPR5 ,PALPH5 ,PRE5   ,PRE5F &
                   &,PSPDT5L,PSPDT5M &
@@ -14,6 +18,7 @@ SUBROUTINE GNHGRPTL(KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC    ,PVBH &
                   &,PUT5  ,PUT5L  ,PVT5  ,PVT5L   ,PSPDT5 &
                   &,PRDELP5,PRGTR5  &
                   &,PGPHL5,PGPHM5,PGRAWL5,PGRAWM5 &
+                  ! --- INPUT-TEST -------------------------------------------
                   &,CDLOCK)
 
 #ifdef DOC
@@ -22,7 +27,7 @@ SUBROUTINE GNHGRPTL(KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC    ,PVBH &
 
 !     Purpose.
 !     --------
-!               Computaion of the pressure force in nonhydrostatic
+!               Computation of the pressure force in nonhydrostatic
 !               for the tangent linear model
 
 !**   Interface.
@@ -31,103 +36,85 @@ SUBROUTINE GNHGRPTL(KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC    ,PVBH &
 
 !        Explicit arguments :
 !        --------------------
+
+!    INPUT:
 !     KPROMA                  :  horizontal dimension
-!     KSTART                  :  start of work
-!     KPROF                   :  working length
+!     KST                     :  start of work
+!     KEND                    :  working length
 !     KFLEV                   :  number of levels
 !     PVC            (KFLEV)  :  VA(J)*VB(J-1)-VA(J-1)*VB(J)
 !     PVBH         (0:KFLEV)  :  VB(J)
 !     PRTR  (KPROMA,  KFLEV)  :  R(air)*temperature/(1+PROND)
-!  trajectory
-!     PRTR5 (KPROMA,  KFLEV)  :  R(air)*temperature/(1+PROND)
 !     PRTL  (KPROMA,  KFLEV)  :  zonal component of GRAD(RT)
-!  trajectory
-!     PRTL5 (KPROMA,  KFLEV)  :  zonal component of GRAD(RT)
 !     PRTM  (KPROMA,  KFLEV)  :  meridional component of GRAD(RT)
-!  trajectory
-!     PRTM5 (KPROMA,  KFLEV)  :  meridional component of GRAD(RT)
 !     PREL  (KPROMA)          :  zonal gradient of surface pressure
-!  trajectory
-!     PREL5 (KPROMA)          :  zonal gradient of surface pressure
 !     PREM  (KPROMA)          :  meridional gradient of surface pressure
-!  trajectory
-!     PREM5 (KPROMA)          :  meridional gradient of surface pressure
 !     PRPP  (KPROMA   KFLEV)  :  1./ Pl.Pl-1
-!  trajectory
-!     PRPP5 (KPROMA   KFLEV)  :  1./ Pl.Pl-1
 !     PLNPR (KPROMA   KFLEV)  :  approx of log of Pl/Pl-1
-!  trajectory
-!     PLNPR5(KPROMA   KFLEV)  :  approx of log of Pl/Pl-1
 !     PALPH (KPROMA   KFLEV)  :  alpha l
-!  trajectory
-!     PALPH5(KPROMA   KFLEV)  :  alpha l
 !     PRE0  (KPROMA,0:KFLEV)  :  half-level pressure
-!  trajectory
-!     PRE5  (KPROMA,0:KFLEV)  :  half-level pressure
 !     POROGL(KPROMA)          :  zonal gradient of orography
 !     POROGM(KPROMA)          :  meridional gradient of orography
 !     PRE0F (KPROMA,  KFLEV)  :  full level pressure
-!  trajectory
-!     PRE5F (KPROMA,  KFLEV)  :  full level pressure
 !     POROGLL(KPROMA)         :  second zonal gradient of orography
 !     POROGMM(KPROMA)         :  second meridional gradient of orography
 !     POROGLM(KPROMA)         :  second mixed gradient of orography
-!     PSPDT0L(KPROMA,  KFLEV)  :  zonal comp. of P-hat  gradient
-!  trajectory
-!     PSPDT5L(KPROMA,  KFLEV)  :  zonal comp. of P-hat  gradient
-!     PSPDT0M(KPROMA,  KFLEV)  :  meridional comp. of P-hat  gradient
-!  trajectory
-!     PSPDT5M(KPROMA,  KFLEV)  :  meridional comp. of P-hat  gradient
+!     PSPDT0L(KPROMA, KFLEV)  :  zonal comp. of P gradient (according to NPDVAR)
+!     PSPDT0M(KPROMA, KFLEV)  :  merid comp. of P gradient (according to NPDVAR)
 !     PVORT0(KPROMA,  KFLEV)  :  vorticity
-!  trajectory
-!     PVORT5(KPROMA,  KFLEV)  :  vorticity
 !     PDIVT0(KPROMA,  KFLEV)  :  divergence
-!  trajectory
-!     PDIVT5(KPROMA,  KFLEV)  :  divergence
-!     PSVDT0L(KPROMA,  KFLEV)  :  zonal comp. of d-hat  gradient
-!  trajectory
-!     PSVDT5L(KPROMA,  KFLEV)  :  zonal comp. of d-hat  gradient
-!     PSVDT0M(KPROMA,  KFLEV)  :  meridional comp. of d-hat  gradient
-!  trajectory
-!     PSVDT5M(KPROMA,  KFLEV)  :  meridional comp. of d-hat  gradient
+!     PSVDT0L(KPROMA, KFLEV)  :  zonal comp. of d gradient (according to NVDVAR)
+!     PSVDT0M(KPROMA, KFLEV)  :  merid comp. of d gradient (according to NVDVAR)
 !     PUT0  (KPROMA,  KFLEV)  :  zonal wind component
-!  trajectory
-!     PUT5  (KPROMA,  KFLEV)  :  zonal wind component
 !     PUT0L (KPROMA,  KFLEV)  :  zonal deriv. of zonal wind component
-!  trajectory
-!     PUT5L (KPROMA,  KFLEV)  :  zonal deriv. of zonal wind component
 !     PVT0  (KPROMA,  KFLEV)  :  meridional wind component
-!  trajectory
-!     PVT5  (KPROMA,  KFLEV)  :  meridional wind component
-!     PVT0L (KPROMA,  KFLEV)  :  merid. deriv. of mer. wind component
-!  trajectory
-!     PVT5L (KPROMA,  KFLEV)  :  merid. deriv. of mer. wind component
-!     PSPDT0 (KPROMA,  KFLEV)  :  P-hat
-!  trajectory
-!     PSPDT5 (KPROMA,  KFLEV)  :  P-hat
+!     PVT0L (KPROMA,  KFLEV)  :  merid. deriv. of merid. wind component
+!     PSPDT0 (KPROMA, KFLEV)  :  pressure departure P (according to NPDVAR)
 !     PRDELP(KPROMA,  KFLEV)  :  1./(Pk - Pk-1)
-!  trajectory
-!     PRDELP5(KPROMA,  KFLEV) :  1./(Pk - Pk-1)
 !     PRGTR (KPROMA,  KFLEV)  :  conversion term (part of nabla( log p))
-!  trajectory
-!     PRGTR5(KPROMA,  KFLEV)  :  conversion term (part of nabla( log p))
 !     PSITLAF        (KFLEV)  :  full-level basic pressure
 !     PSIDPHI        (KFLEV)  :  basic geopot. diff. accros layers
 !     PSITLAH      (0:KFLEV)  :  half-level basic pressure
+
+!    OUTPUT:
 !     PSGRTL(KPROMA,  KFLEV)  :  zonal comp. of pressure gradient force
 !     PSGRTM(KPROMA,  KFLEV)  :  meridional comp. of pressure gradient force
 !     PGPHL (KPROMA,0:KFLEV)  :  zonal comp. of geopotential gradient
-!  trajectory
-!     PGPHL5(KPROMA,0:KFLEV)  :  zonal comp. of geopotential gradient
 !     PGPHM (KPROMA,0:KFLEV)  :  merid. comp. of geopotential gradient
-!  trajectory
-!     PGPHM5(KPROMA,0:KFLEV)  :  merid. comp. of geopotential gradient
 !     PGRAWL(KPROMA,0:KFLEV)  :  zonal comp. of w  gradient * g
-!  trajectory
-!     PGRAWL5(KPROMA,0:KFLEV)  :  zonal comp. of w  gradient * g
 !     PGRAWM(KPROMA,0:KFLEV)  :  meridional comp. of w  gradient * g
-!  trajectory
-!     PGRAWM5(KPROMA,0:KFLEV)  :  meridional comp. of w  gradient * g
+
+!    TRAJECTORY (INPUT):
+!     PRTR5 (KPROMA,  KFLEV)  :  R(air)*temperature/(1+PROND)
+!     PRTL5 (KPROMA,  KFLEV)  :  zonal component of GRAD(RT)
+!     PRTM5 (KPROMA,  KFLEV)  :  meridional component of GRAD(RT)
+!     PREL5 (KPROMA)          :  zonal gradient of surface pressure
+!     PREM5 (KPROMA)          :  meridional gradient of surface pressure
+!     PRPP5 (KPROMA   KFLEV)  :  1./ Pl.Pl-1
+!     PLNPR5(KPROMA   KFLEV)  :  approx of log of Pl/Pl-1
+!     PALPH5(KPROMA   KFLEV)  :  alpha l
+!     PRE5  (KPROMA,0:KFLEV)  :  half-level pressure
+!     PRE5F (KPROMA,  KFLEV)  :  full level pressure
+!     PSPDT5L(KPROMA, KFLEV)  :  zonal comp. of P gradient (according to NPDVAR)
+!     PSPDT5M(KPROMA, KFLEV)  :  merid comp. of P gradient (according to NPDVAR)
+!     PVORT5(KPROMA,  KFLEV)  :  vorticity
+!     PDIVT5(KPROMA,  KFLEV)  :  divergence
+!     PSVDT5L(KPROMA, KFLEV)  :  zonal comp. of d gradient (according to NVDVAR)
+!     PSVDT5M(KPROMA, KFLEV)  :  merid comp. of d gradient (according to NVDVAR)
+!     PUT5  (KPROMA,  KFLEV)  :  zonal wind component
+!     PUT5L (KPROMA,  KFLEV)  :  zonal deriv. of zonal wind component
+!     PVT5  (KPROMA,  KFLEV)  :  meridional wind component
+!     PVT5L (KPROMA,  KFLEV)  :  merid. deriv. of merid. wind component
+!     PSPDT5 (KPROMA, KFLEV)  :  pressure departure P (according to NPDVAR)
+!     PRDELP5(KPROMA, KFLEV)  :  1./(Pk - Pk-1)
+!     PRGTR5(KPROMA,  KFLEV)  :  conversion term (part of nabla( log p))
+!     PGPHL5(KPROMA,0:KFLEV)  :  zonal comp. of geopotential gradient
+!     PGPHM5(KPROMA,0:KFLEV)  :  merid. comp. of geopotential gradient
+!     PGRAWL5(KPROMA,0:KFLEV) :  zonal comp. of w  gradient * g
+!     PGRAWM5(KPROMA,0:KFLEV) :  meridional comp. of w  gradient * g
+
+!    INPUT-TEST:
+!     CDLOCK                  :  used to check the number of dummy arguments.
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -158,85 +145,145 @@ SUBROUTINE GNHGRPTL(KPROMA,KSTART ,KPROF  ,KFLEV  ,PVC    ,PVBH &
 !                             cancellation
 !     C. Fischer : 01-04-18: bug correction according to cy24t1 (Petra)
 !     C. Fischer : 02-07-09: remove computation of trajectory dummy arg.
+!     K. YESSAD  : 02-11-27: optimisations for better vectorization
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMDYN  , ONLY : NPDVAR
-USE YOMDYNA , ONLY : NVDVAR
-
-IMPLICIT NONE
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KPROF
-INTEGER_M :: KPROMA
-INTEGER_M :: KSTART
-
-! * INPUT-TEST
-CHARACTER*8,INTENT(IN) :: CDLOCK
-
-REAL_B, INTENT(IN) :: PVC           (KFLEV)
-REAL_B, INTENT(IN) :: PVBH          (0:KFLEV)
-REAL_B, INTENT(IN) :: PRTR   (KPROMA,KFLEV)    , PRTR5  (KPROMA,KFLEV)
-REAL_B, INTENT(IN) :: PRTL   (KPROMA,KFLEV)    , PRTM   (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PRTL5  (KPROMA,KFLEV)    , PRTM5  (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PREL   (KPROMA)          , PREM   (KPROMA)
-REAL_B, INTENT(IN) :: PREL5  (KPROMA)          , PREM5  (KPROMA)
-REAL_B, INTENT(IN) :: PRPP   (KPROMA,  KFLEV)  , PRPP5  (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PLNPR  (KPROMA,KFLEV)    , PALPH  (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PLNPR5 (KPROMA,KFLEV)
-REAL_B, INTENT(IN) :: PALPH5 (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PRE0   (KPROMA,0:KFLEV)
-REAL_B, INTENT(IN) :: PRE5   (KPROMA,0:KFLEV)
-REAL_B, INTENT(IN) :: POROGL (KPROMA)          , POROGM (KPROMA)
-REAL_B, INTENT(IN) :: PRE0F  (KPROMA,KFLEV)    , PRE5F  (KPROMA,KFLEV)
-REAL_B, INTENT(IN) :: POROGLL(KPROMA)          , POROGMM(KPROMA)
-REAL_B, INTENT(IN) :: POROGLM(KPROMA)
-REAL_B, INTENT(IN) :: PSPDT0L (KPROMA,KFLEV)    , PSPDT0M (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PSPDT5L (KPROMA,KFLEV)    , PSPDT5M (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PVORT0 (KPROMA,KFLEV)    , PDIVT0 (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PVORT5 (KPROMA,KFLEV)    , PDIVT5 (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PSVDT0L (KPROMA,KFLEV)    , PSVDT0M (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PSVDT5L (KPROMA,KFLEV)    , PSVDT5M (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PUT0   (KPROMA,KFLEV)    , PVT0   (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PUT5   (KPROMA,KFLEV)    , PVT5   (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PUT0L  (KPROMA,KFLEV)    , PVT0L  (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PUT5L  (KPROMA,KFLEV)    , PVT5L  (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PRGTR  (KPROMA,KFLEV)    , PRGTR5 (KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PRDELP (KPROMA,KFLEV)    , PRDELP5(KPROMA,  KFLEV)
-REAL_B, INTENT(IN) :: PSPDT0  (KPROMA,KFLEV)
-REAL_B, INTENT(IN) :: PSPDT5  (KPROMA,KFLEV)
-REAL_B, INTENT(IN) :: PSITLAF(KFLEV)           , PSIDPHI(KFLEV)
-REAL_B, INTENT(IN) :: PSITLAH(0:KFLEV)
-
-REAL_B, INTENT(OUT) :: PSGRTL(KPROMA,  KFLEV) , PSGRTM(KPROMA,  KFLEV)
-REAL_B, INTENT(OUT) :: PGPHL (KPROMA,0:KFLEV) , PGPHM (KPROMA,0:KFLEV)
-REAL_B, INTENT(IN) :: PGPHL5(KPROMA,0:KFLEV) , PGPHM5(KPROMA,0:KFLEV)
-REAL_B, INTENT(OUT) :: PGRAWL(KPROMA,0:KFLEV) , PGRAWM(KPROMA,0:KFLEV)
-REAL_B, INTENT(IN) :: PGRAWL5(KPROMA,0:KFLEV) , PGRAWM5(KPROMA,0:KFLEV)
+USE YOMDYNA , ONLY : NVDVAR   ,NPDVAR
 
 !     ------------------------------------------------------------------
 
+IMPLICIT NONE
+
+! * INPUT:
+INTEGER_M, INTENT(IN) :: KPROMA
+INTEGER_M, INTENT(IN) :: KST
+INTEGER_M, INTENT(IN) :: KEND
+INTEGER_M, INTENT(IN) :: KFLEV
+REAL_B, INTENT(IN) :: PVC(KFLEV)
+REAL_B, INTENT(IN) :: PVBH(0:KFLEV)
+REAL_B, INTENT(IN) :: PRTR(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRTL(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRTM(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PREL(KPROMA)
+REAL_B, INTENT(IN) :: PREM(KPROMA)
+REAL_B, INTENT(IN) :: PRPP(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PLNPR(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PALPH(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRE0(KPROMA,0:KFLEV)
+REAL_B, INTENT(IN) :: POROGL(KPROMA)
+REAL_B, INTENT(IN) :: POROGM(KPROMA)
+REAL_B, INTENT(IN) :: PRE0F(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: POROGLL(KPROMA)
+REAL_B, INTENT(IN) :: POROGMM(KPROMA)
+REAL_B, INTENT(IN) :: POROGLM(KPROMA)
+REAL_B, INTENT(IN) :: PSPDT0L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSPDT0M(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PVORT0(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PDIVT0(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSVDT0L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSVDT0M(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PUT0(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PUT0L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PVT0(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PVT0L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSPDT0(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRDELP(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRGTR(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSITLAF(KFLEV)
+REAL_B, INTENT(IN) :: PSIDPHI(KFLEV)
+REAL_B, INTENT(IN) :: PSITLAH(0:KFLEV)
+
+! * OUTPUT:
+REAL_B, INTENT(OUT) :: PSGRTL(KPROMA,  KFLEV)
+REAL_B, INTENT(OUT) :: PSGRTM(KPROMA,  KFLEV)
+REAL_B, INTENT(OUT) :: PGPHL (KPROMA,0:KFLEV)
+REAL_B, INTENT(OUT) :: PGPHM (KPROMA,0:KFLEV)
+REAL_B, INTENT(OUT) :: PGRAWL(KPROMA,0:KFLEV)
+REAL_B, INTENT(OUT) :: PGRAWM(KPROMA,0:KFLEV)
+
+! * TRAJECTORY (INPUT):
+REAL_B, INTENT(IN) :: PRTR5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRTL5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRTM5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PREL5(KPROMA)
+REAL_B, INTENT(IN) :: PREM5(KPROMA)
+REAL_B, INTENT(IN) :: PRPP5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PLNPR5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PALPH5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRE5(KPROMA,0:KFLEV)
+REAL_B, INTENT(IN) :: PRE5F(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSPDT5L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSPDT5M(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PVORT5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PDIVT5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSVDT5L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSVDT5M(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PUT5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PUT5L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PVT5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PVT5L(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PSPDT5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRDELP5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRGTR5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PGPHL5(KPROMA,0:KFLEV)
+REAL_B, INTENT(IN) :: PGPHM5(KPROMA,0:KFLEV)
+REAL_B, INTENT(IN) :: PGRAWL5(KPROMA,0:KFLEV)
+REAL_B, INTENT(IN) :: PGRAWM5(KPROMA,0:KFLEV)
+
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
+! - model:
+REAL_B :: ZCLPS(KPROMA)  
+REAL_B :: ZCORR(KPROMA)  
+REAL_B :: ZGD(KPROMA)  
+REAL_B :: ZGLNPL(KPROMA)  
+REAL_B :: ZGRAPS(KPROMA)  
+REAL_B :: ZGLNPM(KPROMA)  
+REAL_B :: ZGPFL(KPROMA)  
+REAL_B :: ZGPFM(KPROMA)  
+REAL_B :: ZGT(KPROMA)  
+REAL_B :: ZGT2(KPROMA)  
+REAL_B :: ZHAPPYL(KPROMA)  
+REAL_B :: ZHAPPYM(KPROMA)  
+REAL_B :: ZPOMER(KPROMA)  
+REAL_B :: ZROND(KPROMA)  
+REAL_B :: ZRPRP1(KPROMA)  
+REAL_B :: ZRTG(KPROMA)  
+REAL_B :: ZRTG1(KPROMA)  
+REAL_B :: ZRTG2(KPROMA)  
+REAL_B :: ZRTG0(KPROMA)  
+REAL_B :: ZRTG3(KPROMA)  
 REAL_B :: ZTILP (KPROMA,0:KFLEV)
+REAL_B :: ZUT0M(KPROMA)  
+REAL_B :: ZVT0M(KPROMA)  
+! - trajectory:
+REAL_B :: ZCLPS5(KPROMA)  
+REAL_B :: ZCORR5(KPROMA)  
+REAL_B :: ZGD5(KPROMA)  
+REAL_B :: ZGRAPS5(KPROMA)  
+REAL_B :: ZGPFL5(KPROMA)  
+REAL_B :: ZGPFM5(KPROMA)  
+REAL_B :: ZGT25(KPROMA)  
+REAL_B :: ZGT5(KPROMA)  
+REAL_B :: ZPOMER5(KPROMA)  
+REAL_B :: ZROND5(KPROMA)  
+REAL_B :: ZRPRP15(KPROMA)  
+REAL_B :: ZRTG15(KPROMA)  
+REAL_B :: ZRTG25(KPROMA)  
+REAL_B :: ZRTG5(KPROMA)  
+REAL_B :: ZRTG05(KPROMA)  
+REAL_B :: ZRTG35(KPROMA)  
 REAL_B :: ZTILP5(KPROMA,0:KFLEV)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZAL, ZAL5, ZCLPS, ZCLPS5, ZCORR,&
-          &ZCORR5, ZGD, ZGD5, ZGLNPL, &
-          &ZGRAPS, ZGRAPS5, ZGLNPM, ZGPFL, ZGPFL5, &
-          &ZGPFM, ZGPFM5, ZGT, ZGT2, ZGT25, ZGT5, &
-          &ZPOMER, ZPOMER5, ZROND, ZROND5, ZRPRP1, ZRPRP15, &
-          &ZRT, ZRT5, ZRTG, ZRTG1, &
-          &ZRTG15, ZRTG2, ZRTG25, ZRTG5, ZRTG0, ZRTG3, ZRTG05, ZRTG35, &
-          &ZUT0M, ZVT0M, &
-          &ZHAPPYL, ZHAPPYM
-
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JLEV
 
 !     ------------------------------------------------------------------
 
@@ -254,86 +301,108 @@ ENDIF
 !              ----------------------
 
 
-DO JROF=KSTART,KPROF
+! * Bottom for "g*grad(w)":
+PGPHL (KST:KEND,KFLEV)=_ZERO_
+PGPHM (KST:KEND,KFLEV)=_ZERO_
+PGRAWL(KST:KEND,KFLEV)=PUT0L(KST:KEND,KFLEV)*POROGL (KST:KEND) +&
+ &PUT0 (KST:KEND,KFLEV)*POROGLL(KST:KEND) +&
+ &PVT0L(KST:KEND,KFLEV)*POROGM (KST:KEND) +&
+ &PVT0 (KST:KEND,KFLEV)*POROGLM(KST:KEND)
 
-  PGPHL (JROF,KFLEV)=_ZERO_
+ZUT0M(KST:KEND) = PVT0L (KST:KEND,KFLEV) - PVORT0(KST:KEND,KFLEV)
+ZVT0M(KST:KEND) = PDIVT0(KST:KEND,KFLEV) - PUT0L (KST:KEND,KFLEV)
 
-  PGPHM (JROF,KFLEV)=_ZERO_
+PGRAWM(KST:KEND,KFLEV)=ZUT0M(KST:KEND)*POROGL (KST:KEND) +&
+ &PUT0 (KST:KEND,KFLEV)*POROGLM(KST:KEND) +&
+ &ZVT0M(KST:KEND)*POROGM (KST:KEND) +&
+ &PVT0 (KST:KEND,KFLEV)*POROGMM(KST:KEND)
 
-  PGRAWL(JROF,KFLEV)=PUT0L(JROF,KFLEV)*POROGL (JROF) +&
-   &PUT0 (JROF,KFLEV)*POROGLL(JROF) +&
-   &PVT0L(JROF,KFLEV)*POROGM (JROF) +&
-   &PVT0 (JROF,KFLEV)*POROGLM(JROF)
+! * Bottom for "ztilp":
+IF (NPDVAR == 0) THEN
+  ZTILP5(KST:KEND,KFLEV) = PSITLAH(KFLEV)*PSPDT5(KST:KEND,KFLEV)
+  ZTILP (KST:KEND,KFLEV) = PSITLAH(KFLEV)*PSPDT0(KST:KEND,KFLEV)
+! ELSEIF (NPDVAR == 1) THEN ! not yet coded
+! ELSEIF (NPDVAR == 2) THEN ! not yet coded
+ENDIF
 
-  ZUT0M = PVT0L (JROF,KFLEV) - PVORT0(JROF,KFLEV)
-  ZVT0M = PDIVT0(JROF,KFLEV) - PUT0L (JROF,KFLEV)
+! * Top for "ztilp":
+ZTILP5(KST:KEND,0)     = _ZERO_
+ZTILP (KST:KEND,0)     = _ZERO_
 
-  PGRAWM(JROF,KFLEV)=ZUT0M             * POROGL (JROF) +&
-   &PUT0 (JROF,KFLEV) * POROGLM(JROF) +&
-   &ZVT0M             * POROGM (JROF) +&
-   &PVT0 (JROF,KFLEV) * POROGMM(JROF)
-
-  ZTILP5(JROF,0)     = _ZERO_
-  ZTILP (JROF,0)     = _ZERO_
-  ZTILP5(JROF,KFLEV) = PSITLAH(KFLEV)*PSPDT5(JROF,KFLEV)
-  ZTILP (JROF,KFLEV) = PSITLAH(KFLEV)*PSPDT0(JROF,KFLEV)
-
-ENDDO
-
+! * Half-levels 1 to KFLEV-1 for "ztilp":
 DO JLEV=1,KFLEV-1
-
-  DO JROF=KSTART,KPROF
-    ZTILP5(JROF,JLEV) = PSITLAH(JLEV) * _HALF_*(&
-     &PSPDT5 (JROF,JLEV  ) + PSPDT5 (JROF,JLEV+1))
-    ZTILP (JROF,JLEV) = PSITLAH(JLEV) * _HALF_*(&
-     &PSPDT0 (JROF,JLEV  ) + PSPDT0 (JROF,JLEV+1))
-  ENDDO
+  IF (NPDVAR == 0) THEN
+    ZTILP5(KST:KEND,JLEV) = PSITLAH(JLEV) * _HALF_*(&
+     &PSPDT5 (KST:KEND,JLEV  ) + PSPDT5 (KST:KEND,JLEV+1))
+    ZTILP (KST:KEND,JLEV) = PSITLAH(JLEV) * _HALF_*(&
+     &PSPDT0 (KST:KEND,JLEV  ) + PSPDT0 (KST:KEND,JLEV+1))
+  ! ELSEIF (NPDVAR == 1) THEN ! not yet coded
+  ! ELSEIF (NPDVAR == 2) THEN ! not yet coded
+  ENDIF
 ENDDO
 
+! * Levels KFLEV to 1 for "g*grad(w)" and "grad(Phi)":
 DO JLEV=KFLEV,1,-1
-  DO JROF=KSTART,KPROF
 
-    IF (JLEV > 1) THEN
-      ZGD5= PVC(JLEV)*PRPP5(JROF,JLEV)
-      ZGD = PVC(JLEV)*PRPP(JROF,JLEV)
-    ELSEIF (JLEV == 1) THEN
-      ZGD5= _ZERO_
-      ZGD = _ZERO_
-    ENDIF
+  IF (JLEV > 1) THEN
+    ZGD5(KST:KEND)= PVC(JLEV)*PRPP5(KST:KEND,JLEV)
+    ZGD(KST:KEND) = PVC(JLEV)*PRPP(KST:KEND,JLEV)
+  ELSEIF (JLEV == 1) THEN
+    ZGD5(KST:KEND)= _ZERO_
+    ZGD(KST:KEND) = _ZERO_
+  ENDIF
 
-    ZROND5 = PSPDT5(JROF,JLEV)*PSITLAF(JLEV)/PRE5F(JROF,JLEV)
-    ZROND  = PSPDT0(JROF,JLEV)*PSITLAF(JLEV)/PRE5F(JROF,JLEV) -&
-     &PSITLAF(JLEV)*PSPDT5(JROF,JLEV)*PRE0F(JROF,JLEV) /&
-     &(PRE5F(JROF,JLEV))**2
-    ZCORR5 = PLNPR5(JROF,JLEV)/(_ONE_+ZROND5)
-    ZCORR  = ( (_ONE_+ZROND5) * PLNPR(JROF,JLEV) -&
-     &PLNPR5(JROF,JLEV) * ZROND )/(_ONE_+ZROND5)**2
-    ZGT5=PRTR5(JROF,JLEV)*(ZCORR5*ZROND5*PRGTR5(JROF,JLEV) - ZGD5)
-    ZGT=PRTR(JROF,JLEV)*(ZCORR5*ZROND5*PRGTR5(JROF,JLEV) - ZGD5)&
-     &+ PRTR5(JROF,JLEV) * ( ZCORR*ZROND5*PRGTR5(JROF,JLEV) +&
-     &ZCORR5*ZROND*PRGTR5(JROF,JLEV) + &
-     &ZCORR5*ZROND5*PRGTR(JROF,JLEV) - ZGD )
-    ZGT25 = ZCORR5 * PSITLAF(JLEV) * PRTR5(JROF,JLEV)/PRE5F(JROF,JLEV)
-    ZGT2 = PSITLAF(JLEV) / ( PRE5F(JROF,JLEV)  )**2 *&
-     &( PRE5F(JROF,JLEV) * (ZCORR*PRTR5(JROF,JLEV)+&
-     &ZCORR5*PRTR(JROF,JLEV)) - &
-     &ZCORR5*PRTR5(JROF,JLEV)*PRE0F(JROF,JLEV) )
+  IF (NPDVAR==0) THEN
 
-    PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)&
-     &+ZCORR*PRTL5(JROF,JLEV)+ZCORR5*PRTL(JROF,JLEV)&
-     &+ZGT*PREL5(JROF)+ZGT5*PREL(JROF)&
-     &-ZGT2*PSPDT5L(JROF,JLEV)-ZGT25*PSPDT0L(JROF,JLEV)
+    ZROND5(KST:KEND) = PSPDT5(KST:KEND,JLEV)*PSITLAF(JLEV)/PRE5F(KST:KEND,JLEV)
+    ZROND(KST:KEND)  = PSPDT0(KST:KEND,JLEV)*PSITLAF(JLEV)/PRE5F(KST:KEND,JLEV)&
+     &-PSITLAF(JLEV)*PSPDT5(KST:KEND,JLEV)*PRE0F(KST:KEND,JLEV) /&
+     &(PRE5F(KST:KEND,JLEV))**2
+    ZCORR5(KST:KEND) = PLNPR5(KST:KEND,JLEV)/(_ONE_+ZROND5(KST:KEND))
+    ZCORR(KST:KEND)  = ( (_ONE_+ZROND5(KST:KEND)) * PLNPR(KST:KEND,JLEV) -&
+     &PLNPR5(KST:KEND,JLEV) * ZROND(KST:KEND) )/(_ONE_+ZROND5(KST:KEND))**2
+    ZGT5(KST:KEND)=PRTR5(KST:KEND,JLEV)&
+     &*(ZCORR5(KST:KEND)*ZROND5(KST:KEND)*PRGTR5(KST:KEND,JLEV)-ZGD5(KST:KEND))
+    ZGT(KST:KEND)=PRTR(KST:KEND,JLEV)&
+     &*(ZCORR5(KST:KEND)*ZROND5(KST:KEND)*PRGTR5(KST:KEND,JLEV)-ZGD5(KST:KEND))&
+     &+PRTR5(KST:KEND,JLEV)&
+     &*(ZCORR(KST:KEND)*ZROND5(KST:KEND)*PRGTR5(KST:KEND,JLEV)+&
+     &ZCORR5(KST:KEND)*ZROND(KST:KEND)*PRGTR5(KST:KEND,JLEV) + &
+     &ZCORR5(KST:KEND)*ZROND5(KST:KEND)*PRGTR(KST:KEND,JLEV) - ZGD(KST:KEND) )
+    ZGT25(KST:KEND) = ZCORR5(KST:KEND) * PSITLAF(JLEV)&
+     & * PRTR5(KST:KEND,JLEV)/PRE5F(KST:KEND,JLEV)
+    ZGT2(KST:KEND) = PSITLAF(JLEV) / ( PRE5F(KST:KEND,JLEV)  )**2 *&
+     &( PRE5F(KST:KEND,JLEV) * (ZCORR(KST:KEND)*PRTR5(KST:KEND,JLEV)+&
+     &ZCORR5(KST:KEND)*PRTR(KST:KEND,JLEV)) - &
+     &ZCORR5(KST:KEND)*PRTR5(KST:KEND,JLEV)*PRE0F(KST:KEND,JLEV) )
+    !!! add in the future ZSPD5L,ZSPD5M,ZSPD0L,ZSPD0M here for NVDVAR=2 !!!
+  ! ELSEIF (NPDVAR == 1) THEN ! not yet coded
+  ! ELSEIF (NPDVAR == 2) THEN ! not yet coded
+  ENDIF
 
-    PGPHM (JROF,JLEV-1)= PGPHM(JROF,JLEV)&
-     &+ZCORR5*PRTM(JROF,JLEV)+ZCORR*PRTM5(JROF,JLEV)&
-     &+ZGT5*PREM(JROF)+ZGT*PREM5(JROF)&
-     &-ZGT25*PSPDT0M(JROF,JLEV)-ZGT2*PSPDT5M(JROF,JLEV)
+  PGPHL(KST:KEND,JLEV-1)= PGPHL(KST:KEND,JLEV)&
+   &+ZCORR(KST:KEND)*PRTL5(KST:KEND,JLEV)+ZCORR5(KST:KEND)*PRTL(KST:KEND,JLEV)&
+   &+ZGT(KST:KEND)*PREL5(KST:KEND)+ZGT5(KST:KEND)*PREL(KST:KEND)&
+   &-ZGT2(KST:KEND)*PSPDT5L(KST:KEND,JLEV)&
+   &-ZGT25(KST:KEND)*PSPDT0L(KST:KEND,JLEV)
 
-    PGRAWL(JROF,JLEV-1)= PGRAWL(JROF,JLEV) + PSIDPHI(JLEV) *PSVDT0L(JROF,JLEV)
+  PGPHM (KST:KEND,JLEV-1)= PGPHM(KST:KEND,JLEV)&
+   &+ZCORR5(KST:KEND)*PRTM(KST:KEND,JLEV)+ZCORR(KST:KEND)*PRTM5(KST:KEND,JLEV)&
+   &+ZGT5(KST:KEND)*PREM(KST:KEND)+ZGT(KST:KEND)*PREM5(KST:KEND)&
+   &-ZGT25(KST:KEND)*PSPDT0M(KST:KEND,JLEV)&
+   &-ZGT2(KST:KEND)*PSPDT5M(KST:KEND,JLEV)
 
-    PGRAWM(JROF,JLEV-1)= PGRAWM(JROF,JLEV) + PSIDPHI(JLEV) *PSVDT0M(JROF,JLEV)
+  IF (NVDVAR==0) THEN
+    PGRAWL(KST:KEND,JLEV-1)= PGRAWL(KST:KEND,JLEV)&
+     & + PSIDPHI(JLEV) *PSVDT0L(KST:KEND,JLEV)
+    PGRAWM(KST:KEND,JLEV-1)= PGRAWM(KST:KEND,JLEV)&
+     & + PSIDPHI(JLEV) *PSVDT0M(KST:KEND,JLEV)
+  ! ELSEIF (NVDVAR == 1) THEN ! not yet coded
+  ! ELSEIF (NVDVAR == 2) THEN ! not yet coded
+  ! ELSEIF (NVDVAR == 3) THEN ! not yet coded
+  ! ELSEIF (NVDVAR == 4) THEN ! not yet coded
+  ENDIF
 
-  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -347,97 +416,115 @@ ENDDO
 !                  RT grad ln (total pressure)
 
 DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
 
-    ZAL5  = PALPH5(JROF,JLEV)
-    ZAL   = PALPH(JROF,JLEV)
+  ! * (p-pi)/pi for diff. variables for pressure departure
+  IF (NPDVAR==0) THEN
+    ZROND5(KST:KEND)= PSPDT5(KST:KEND,JLEV)*PSITLAF(JLEV)/PRE5F(KST:KEND,JLEV)
+    ZROND(KST:KEND) = PSPDT0(KST:KEND,JLEV)*PSITLAF(JLEV)/PRE5F(KST:KEND,JLEV)-&
+     &PSITLAF(JLEV)/(PRE5F(KST:KEND,JLEV))**2 *&
+     &PSPDT5(KST:KEND,JLEV)*PRE0F(KST:KEND,JLEV)
+  ! ELSEIF (NPDVAR == 1) THEN ! not yet coded
+  ! ELSEIF (NPDVAR == 2) THEN ! not yet coded
+  ENDIF
 
-!  (p-pi)/pi for npdvar=0 only so far
-    ZROND5= PSPDT5(JROF,JLEV)*PSITLAF(JLEV)/PRE5F(JROF,JLEV)
-    ZROND = PSPDT0(JROF,JLEV)*PSITLAF(JLEV)/PRE5F(JROF,JLEV) -&
-     &PSITLAF(JLEV)/(PRE5F(JROF,JLEV))**2 *&
-     &PSPDT5(JROF,JLEV)*PRE0F(JROF,JLEV)
-    ZRPRP15= _ONE_/(_ONE_+ZROND5)
-    ZRPRP1= -ZROND/(_ONE_+ZROND5)**2
-    ZPOMER5= (ZTILP5(JROF,JLEV)-ZTILP5(JROF,JLEV-1))*PRDELP5(JROF,JLEV)
-    ZPOMER= (ZTILP5(JROF,JLEV)-ZTILP5(JROF,JLEV-1))*PRDELP(JROF,&
-     &JLEV)+(ZTILP(JROF,JLEV)-ZTILP(JROF,JLEV-1))*PRDELP5(JROF,&
-     &JLEV)
-    ZCLPS5= ZAL5*ZROND5*ZRPRP15*PRGTR5(JROF,JLEV)
-    ZCLPS = ZAL5*ZROND5*ZRPRP15*PRGTR(JROF,JLEV)+&
-     &ZAL5*ZROND5*ZRPRP1*PRGTR5(JROF,JLEV)+&
-     &ZAL5*ZROND*ZRPRP15*PRGTR5(JROF,JLEV)+&
-     &ZAL*ZROND5*ZRPRP15*PRGTR5(JROF,JLEV)
-    ZGRAPS5= PVC(JLEV)*PRDELP5(JROF,JLEV)*((_ONE_/PRE5(JROF,JLEV)) - &
-     &PLNPR5(JROF,JLEV)*PRDELP5(JROF,JLEV))
-    ZGRAPS = PVC(JLEV)*(&
-     &PRDELP(JROF,JLEV)*((_ONE_/PRE5(JROF,JLEV)) - &
-     &PLNPR5(JROF,JLEV)*PRDELP5(JROF,JLEV)) + &
-     &PRDELP5(JROF,JLEV)*( &
-     &-PRE0(JROF,JLEV)/(PRE5(JROF,JLEV)**2) - &
-     &PLNPR(JROF,JLEV)*PRDELP5(JROF,JLEV) - &
-     &PLNPR5(JROF,JLEV)*PRDELP(JROF,JLEV) ) )
+  ZRPRP15(KST:KEND)= _ONE_/(_ONE_+ZROND5(KST:KEND))
+  ZRPRP1(KST:KEND)= -ZROND(KST:KEND)/(_ONE_+ZROND5(KST:KEND))**2
+  ZPOMER5(KST:KEND)= (ZTILP5(KST:KEND,JLEV)-ZTILP5(KST:KEND,JLEV-1))&
+   &*PRDELP5(KST:KEND,JLEV)
+  ZPOMER(KST:KEND)=&
+   & (ZTILP5(KST:KEND,JLEV)-ZTILP5(KST:KEND,JLEV-1))*PRDELP(KST:KEND,JLEV)&
+   &+(ZTILP(KST:KEND,JLEV)-ZTILP(KST:KEND,JLEV-1))*PRDELP5(KST:KEND,JLEV)
+  ZCLPS5(KST:KEND)= PALPH5(KST:KEND,JLEV)*ZROND5(KST:KEND)*ZRPRP15(KST:KEND)&
+   &*PRGTR5(KST:KEND,JLEV)
+  ZCLPS(KST:KEND) = PALPH5(KST:KEND,JLEV)*ZROND5(KST:KEND)*ZRPRP15(KST:KEND)&
+   &*PRGTR(KST:KEND,JLEV)&
+   &+PALPH5(KST:KEND,JLEV)*ZROND5(KST:KEND)*ZRPRP1(KST:KEND)&
+   &*PRGTR5(KST:KEND,JLEV)&
+   &+PALPH5(KST:KEND,JLEV)*ZROND(KST:KEND)*ZRPRP15(KST:KEND)&
+   &*PRGTR5(KST:KEND,JLEV)&
+   &+PALPH(KST:KEND,JLEV)*ZROND5(KST:KEND)*ZRPRP15(KST:KEND)&
+   &*PRGTR5(KST:KEND,JLEV)
+  ZGRAPS5(KST:KEND)= PVC(JLEV)*PRDELP5(KST:KEND,JLEV)*&
+   &((_ONE_/PRE5(KST:KEND,JLEV))-PLNPR5(KST:KEND,JLEV)*PRDELP5(KST:KEND,JLEV))
+  ZGRAPS(KST:KEND) = PVC(JLEV)*(&
+   &PRDELP(KST:KEND,JLEV)*((_ONE_/PRE5(KST:KEND,JLEV)) - &
+   &PLNPR5(KST:KEND,JLEV)*PRDELP5(KST:KEND,JLEV)) + &
+   &PRDELP5(KST:KEND,JLEV)*( &
+   &-PRE0(KST:KEND,JLEV)/(PRE5(KST:KEND,JLEV)**2) - &
+   &PLNPR(KST:KEND,JLEV)*PRDELP5(KST:KEND,JLEV) - &
+   &PLNPR5(KST:KEND,JLEV)*PRDELP(KST:KEND,JLEV) ) )
 
-    ZRT5  = PRTR5(JROF,JLEV)
-    ZRT   = PRTR(JROF,JLEV)
-    ZRTG5 = ZRT5*(ZCLPS5 + ZGRAPS5)
-    ZRTG  = ZRT*(ZCLPS5 + ZGRAPS5) + ZRT5*(ZCLPS + ZGRAPS)
-    ZRTG05= ZRT5*(ZCLPS5 + PVBH(JLEV)/PRE5(JROF,JLEV))
-    ZRTG0 = ZRT*(ZCLPS5 + PVBH(JLEV)/PRE5(JROF,JLEV)) + &
-     &ZRT5*(ZCLPS - PVBH(JLEV)*PRE0(JROF,JLEV)/(PRE5(JROF,JLEV)**2))
-    ZRTG15= ZAL5*ZRPRP15
-    ZRTG1 = ZAL5*ZRPRP1 + ZAL*ZRPRP15
-    ZRTG35= ZRT5*PSITLAF(JLEV)/PRE5F(JROF,JLEV)
-    ZRTG3 = PSITLAF(JLEV)/(PRE5F(JROF,JLEV))**2 *&
-     &( ZRT*PRE5F(JROF,JLEV) - ZRT5*PRE0F(JROF,JLEV) )
-    ZRTG25= ZRTG15*ZRTG35
-    ZRTG2 = ZRTG1*ZRTG35 + ZRTG15*ZRTG3
+  IF (NPDVAR==0) THEN
+    ZRTG5(KST:KEND) = PRTR5(KST:KEND,JLEV)*(ZCLPS5(KST:KEND)+ZGRAPS5(KST:KEND))
+    ZRTG(KST:KEND)  = PRTR(KST:KEND,JLEV)*(ZCLPS5(KST:KEND)+ZGRAPS5(KST:KEND))&
+     & + PRTR5(KST:KEND,JLEV)*(ZCLPS(KST:KEND) + ZGRAPS(KST:KEND))
+    ZRTG05(KST:KEND)= PRTR5(KST:KEND,JLEV)&
+     &*(ZCLPS5(KST:KEND) + PVBH(JLEV)/PRE5(KST:KEND,JLEV))
+    ZRTG0(KST:KEND) = PRTR(KST:KEND,JLEV)&
+     &*(ZCLPS5(KST:KEND) + PVBH(JLEV)/PRE5(KST:KEND,JLEV)) + &
+     &PRTR5(KST:KEND,JLEV)&
+     &*(ZCLPS(KST:KEND)-PVBH(JLEV)*PRE0(KST:KEND,JLEV)/(PRE5(KST:KEND,JLEV)**2))
+    ZRTG15(KST:KEND)= PALPH5(KST:KEND,JLEV)*ZRPRP15(KST:KEND)
+    ZRTG1(KST:KEND) = PALPH5(KST:KEND,JLEV)*ZRPRP1(KST:KEND)&
+     & + PALPH(KST:KEND,JLEV)*ZRPRP15(KST:KEND)
+    ZRTG35(KST:KEND)= PRTR5(KST:KEND,JLEV)*PSITLAF(JLEV)/PRE5F(KST:KEND,JLEV)
+    ZRTG3(KST:KEND) = PSITLAF(JLEV)/(PRE5F(KST:KEND,JLEV))**2 *&
+     &( PRTR(KST:KEND,JLEV)*PRE5F(KST:KEND,JLEV)&
+     & - PRTR5(KST:KEND,JLEV)*PRE0F(KST:KEND,JLEV) )
+    ZRTG25(KST:KEND)= ZRTG15(KST:KEND)*ZRTG35(KST:KEND)
+    ZRTG2(KST:KEND) = ZRTG1(KST:KEND)*ZRTG35(KST:KEND)&
+     & + ZRTG15(KST:KEND)*ZRTG3(KST:KEND)
+  ! ELSEIF (NPDVAR == 1) THEN ! not yet coded
+  ! ELSEIF (NPDVAR == 2) THEN ! not yet coded
+  ENDIF
 
-! first part of RT grad ln (total pressure) containing grad P_hat
-! grad P, grad q_hat resp.
+  ! * first part of RT grad ln (total pressure) containing grad P_hat
+  !   grad P, grad q_hat resp.
+  ZGLNPL(KST:KEND) = ZRTG3(KST:KEND) * PSPDT5L(KST:KEND,JLEV)&
+   & + ZRTG35(KST:KEND) * PSPDT0L(KST:KEND,JLEV)
+  ZGLNPM(KST:KEND) = ZRTG3(KST:KEND) * PSPDT5M(KST:KEND,JLEV)&
+   & + ZRTG35(KST:KEND) * PSPDT0M(KST:KEND,JLEV)
 
-    ZGLNPL  = ZRTG3 * PSPDT5L(JROF,JLEV) + ZRTG35 * PSPDT0L(JROF,JLEV)
-    ZGLNPM  = ZRTG3 * PSPDT5M(JROF,JLEV) + ZRTG35 * PSPDT0M(JROF,JLEV)
+  ! * total full-level geopotential gradient which needs to be multiplied
+  !   by dparc p_tilde/dparc pi
+  ZGPFL5(KST:KEND) = PGPHL5(KST:KEND,JLEV)+ZRTG5(KST:KEND)*PREL5(KST:KEND)&
+   &+ZRTG15(KST:KEND)*PRTL5(KST:KEND,JLEV)&
+   &-ZRTG25(KST:KEND)*PSPDT5L(KST:KEND,JLEV)
+  ZGPFL(KST:KEND) = PGPHL(KST:KEND,JLEV)+ZRTG5(KST:KEND)*PREL(KST:KEND)&
+   &+ZRTG(KST:KEND)*PREL5(KST:KEND)+ZRTG15(KST:KEND)*PRTL(KST:KEND,JLEV)&
+   &+ZRTG1(KST:KEND)*PRTL5(KST:KEND,JLEV)&
+   &-ZRTG25(KST:KEND)*PSPDT0L(KST:KEND,JLEV)&
+   &-ZRTG2(KST:KEND)*PSPDT5L(KST:KEND,JLEV)
+  ZGPFM5(KST:KEND) = PGPHM5(KST:KEND,JLEV)+ZRTG5(KST:KEND)*PREM5(KST:KEND)&
+   &+ZRTG15(KST:KEND)*PRTM5(KST:KEND,JLEV)&
+   &-ZRTG25(KST:KEND)*PSPDT5M(KST:KEND,JLEV)
+  ZGPFM(KST:KEND) = PGPHM(KST:KEND,JLEV)+ZRTG5(KST:KEND)*PREM(KST:KEND)&
+   &+ZRTG(KST:KEND)*PREM5(KST:KEND)+ZRTG15(KST:KEND)*PRTM(KST:KEND,JLEV)&
+   &+ZRTG1(KST:KEND)*PRTM5(KST:KEND,JLEV)&
+   &-ZRTG25(KST:KEND)*PSPDT0M(KST:KEND,JLEV)&
+   &-ZRTG2(KST:KEND)*PSPDT5M(KST:KEND,JLEV)
 
-! total full-level geopotential gradient which needs to be multiplied
-! by dparc p_tilde/dparc pi
+  ! * full-level geopotential gradient (term multiplied by 1) 
+  !   happilly cancelling with the second part of RT grad ln (total pressure) 
+  !   containing grad pi (in fact grad pi_s)
+  ZHAPPYL(KST:KEND)=PGPHL(KST:KEND,JLEV)+ZRTG05(KST:KEND)*PREL(KST:KEND)&
+   &+ZRTG0(KST:KEND)*PREL5(KST:KEND)+ZRTG15(KST:KEND)*PRTL(KST:KEND,JLEV)&
+   &+ZRTG1(KST:KEND)*PRTL5(KST:KEND,JLEV)&
+   &-ZRTG25(KST:KEND)*PSPDT0L(KST:KEND,JLEV)&
+   &-ZRTG2(KST:KEND)*PSPDT5L(KST:KEND,JLEV)
+  ZHAPPYM(KST:KEND)=PGPHM(KST:KEND,JLEV)+ZRTG05(KST:KEND)*PREM(KST:KEND)&
+   &+ZRTG0(KST:KEND)*PREM5(KST:KEND)+ZRTG15(KST:KEND)*PRTM(KST:KEND,JLEV)&
+   &+ZRTG1(KST:KEND)*PRTM5(KST:KEND,JLEV)&
+   &-ZRTG25(KST:KEND)*PSPDT0M(KST:KEND,JLEV)&
+   &-ZRTG2(KST:KEND)*PSPDT5M(KST:KEND,JLEV)
 
-    ZGPFL5           = PGPHL5(JROF,JLEV)+ZRTG5* PREL5(JROF) +&
-     &ZRTG15*PRTL5(JROF,JLEV)  -ZRTG25*PSPDT5L(JROF,JLEV)
-    ZGPFL            = PGPHL(JROF,JLEV)+ZRTG5* PREL(JROF) +&
-     &ZRTG* PREL5(JROF)   + ZRTG15*PRTL(JROF,JLEV) +&
-     &ZRTG1*PRTL5(JROF,JLEV) - ZRTG25*PSPDT0L(JROF,JLEV) -&
-     &ZRTG2*PSPDT5L(JROF,JLEV)
+  ! * pressure force 
 
-    ZGPFM5           = PGPHM5(JROF,JLEV)+ZRTG5* PREM5(JROF) +&
-     &ZRTG15*PRTM5(JROF,JLEV)  -ZRTG25*PSPDT5M(JROF,JLEV)
-    ZGPFM            = PGPHM(JROF,JLEV)+ZRTG5* PREM(JROF)&
-     &+ ZRTG* PREM5(JROF)   + ZRTG15*PRTM(JROF,JLEV) +&
-     &ZRTG1*PRTM5(JROF,JLEV) - ZRTG25*PSPDT0M(JROF,JLEV)&
-     &- ZRTG2*PSPDT5M(JROF,JLEV)
+  PSGRTL(KST:KEND,JLEV) = ZHAPPYL(KST:KEND) + ZGPFL5(KST:KEND)*ZPOMER(KST:KEND)&
+   & + ZGPFL(KST:KEND)*ZPOMER5(KST:KEND) + ZGLNPL(KST:KEND)
+  PSGRTM(KST:KEND,JLEV) = ZHAPPYM(KST:KEND) + ZGPFM5(KST:KEND)*ZPOMER(KST:KEND)&
+   & + ZGPFM(KST:KEND)*ZPOMER5(KST:KEND) + ZGLNPM(KST:KEND)
 
-! full-level geopotential gradient (term multiplied by 1) 
-! happilly cancelling with the second part of RT grad ln (total pressure) 
-! containing grad pi (in fact grad pi_s)
-
-
-    ZHAPPYL            = PGPHL(JROF,JLEV)+ZRTG05* PREL(JROF) +&
-     &ZRTG0* PREL5(JROF)   + ZRTG15*PRTL(JROF,JLEV) +&
-     &ZRTG1*PRTL5(JROF,JLEV) - ZRTG25*PSPDT0L(JROF,JLEV) -&
-     &ZRTG2*PSPDT5L(JROF,JLEV)
-
-    ZHAPPYM            = PGPHM(JROF,JLEV)+ZRTG05* PREM(JROF)&
-     &+ ZRTG0* PREM5(JROF)   + ZRTG15*PRTM(JROF,JLEV) +&
-     &ZRTG1*PRTM5(JROF,JLEV) - ZRTG25*PSPDT0M(JROF,JLEV)&
-     &- ZRTG2*PSPDT5M(JROF,JLEV)
-
-! pressure force 
-
-    PSGRTL(JROF,JLEV) = ZHAPPYL + ZGPFL5*ZPOMER + ZGPFL*ZPOMER5 + ZGLNPL
-
-    PSGRTM(JROF,JLEV) = ZHAPPYM + ZGPFM5*ZPOMER + ZGPFM*ZPOMER5 + ZGLNPM
-
-  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

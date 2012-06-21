@@ -50,6 +50,7 @@ SUBROUTINE SWCLR &
 !        JJMorcrette 990128 : sunshine duration
 !        JJMorcrette 990128 : sunshine duration
 !        99-05-25   JJMorcrette    Revised aerosols
+!        JJMorcrette 001218 : 6 spectral intervals
    
 !     ------------------------------------------------------------------
 
@@ -80,7 +81,7 @@ INTEGER_M :: KNU
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER(KLON,KLEV,6), PALBP(KLON,NSW)&
+REAL_B :: PAER(KLON,6,KLEV), PALBP(KLON,NSW)&
   &,  PDSIG(KLON,KLEV)&
   &,  PRAYL(KLON)&
   &,  PSEC(KLON)
@@ -107,7 +108,7 @@ REAL_B :: ZC0I(KLON,KLEV+1)&
   &,  ZTR(KLON,2,KLEV+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKL, JA, JAE, JAJ, JK, JKL, JKLP1, JKM1, JL
+INTEGER_M :: IKL, JA, JAE, JAJ, JK, JKL, JKLP1, JKM1, JL, INU1
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBMU0, ZBMU1, ZCORAE, ZDEN, ZDEN1, ZFACOA,&
@@ -141,10 +142,10 @@ DO JK = 1 , KLEV
   ENDDO
   DO JAE=1,6
     DO JL = KIDIA,KFDIA
-      PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL, IKL ,JAE)*RTAUA(KNU,JAE)
-      PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL, IKL ,JAE)&
+      PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL,JAE,IKL)*RTAUA(KNU,JAE)
+      PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL,JAE,IKL)&
        &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
-      PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL, IKL ,JAE)&
+      PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL,JAE,IKL)&
        &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
     ENDDO
   ENDDO
@@ -193,7 +194,7 @@ DO JL = KIDIA,KFDIA
   ZSS0(JL) = _ONE_-ZR21(JL)
   ZCLE0(JL,JKL) = ZSS0(JL)
 
-  IF (NOVLP == 1) THEN
+  IF (NOVLP == 1 .OR. NOVLP == 4) THEN
 !* maximum-random      
     ZCLEAR(JL) = ZCLEAR(JL)&
      &*(_ONE_-MAX(ZSS0(JL),ZSCAT(JL)))&
@@ -222,7 +223,7 @@ DO JK = 2 , KLEV
     ZSS0(JL) = _ONE_-ZR21(JL)
     ZCLE0(JL,JKL) = ZSS0(JL)
 
-    IF (NOVLP == 1) THEN
+    IF (NOVLP == 1 .OR. NOVLP == 4) THEN
 !* maximum-random      
       ZCLEAR(JL) = ZCLEAR(JL)&
        &*(_ONE_-MAX(ZSS0(JL),ZSCAT(JL)))&
@@ -324,8 +325,13 @@ ENDDO
 !*         3.5    REFLECT./TRANSMISSIVITY BETWEEN SURFACE AND LEVEL
 !                 -------------------------------------------------
 
+IF (NSW <= 4) THEN
+  INU1=1
+ELSE IF (NSW == 6) THEN
+  INU1=3
+END IF    
 
-IF (KNU == 1) THEN
+IF (KNU <= INU1) THEN
   JAJ = 2
   DO JL = KIDIA,KFDIA
     PRJ(JL,JAJ,KLEV+1) = _ONE_

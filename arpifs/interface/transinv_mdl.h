@@ -37,7 +37,7 @@ SUBROUTINE TRANSINV_MDL(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
-
+!        R. El Khatib 02-09-05 : Fix for passive scalars.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"

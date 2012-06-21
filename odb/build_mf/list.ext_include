@@ -1,3 +1,8 @@
+../arp/common/inumtdef.h
+../arp/common/itdef.h
+../arp/common/openmp_obs.h
+../arp/common/yomdb_defs.h
+../arp/common/yomdb_vars.h
 ../xrd/include/hugekind.h
 ../xrd/include/inumtdef.h
 ../xrd/include/itdef.h

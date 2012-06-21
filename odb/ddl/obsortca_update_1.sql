@@ -1,0 +1,20 @@
+//
+//-- ODB/SQL file 'obsortca_update_1.sql'
+//
+//   Last updated:  26-Mar-2002
+//
+
+READONLY;
+
+SET $all = 1;
+SET $pe = 0;
+
+CREATE VIEW obsortca_update_1 AS
+  SELECT target, "*@update[1]"
+  FROM index, hdr, update[1], body
+  WHERE ($all >= 1 OR status.active@hdr = 1)
+    AND ($all >= 1 OR status.active@body = 1)
+    AND (tslot = 4) AND (obstype NOT IN ($satem,$scatt))
+    AND ($all = 2 OR $all = -2 OR obstype IN ($synop,$dribu,$temp,$pilot,$paob)) 
+    AND  paral($pe, target)
+;

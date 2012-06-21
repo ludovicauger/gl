@@ -29,7 +29,7 @@ implicit none
 ! ----------------------------------------------------------
 
   info(:)=0
-  call getdb('FCQ',1,nbobs,info,0,zinfo,0,-1,-1,-1,-1,-1)   ! version 1  synop, airep, satob et dribu
+  call getdb('FCQ',1,nbobs,info,0,zinfo,0,-1,-1,-1,-1,-1,-1)   ! version 1  synop, airep, satob et dribu
   if(nbobs == 0) return
 
   write (NULCQ,201) 'SYNOP               ',CLDATE,CLHEUR(1:6),nbobs 

@@ -156,3 +156,16 @@ int cmpl_myrank_()
 
 #endif
 
+void sigmaster_()
+{
+  FILE *out;
+  char v1[132];
+  char v2[132];
+  int i;
+  out=popen("hostname","r");
+  i=getpid();
+  fscanf(out,"%s",&v1);
+  fprintf(stderr,"MASTER-HOSTNAME-PID %s %d\n",v1,i);
+}
+
+

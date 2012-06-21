@@ -36,6 +36,7 @@ USE YOMSC2   , ONLY : NSLWIDE
 !     Modifications.
 !     -------------
 !        Original  : 00-08-01
+!        02-10-01  G.Mozdzynski    support for radiation on-demand comms
 !     ------------------------------------------------------------------
 #endif
 
@@ -43,7 +44,7 @@ USE YOMSC2   , ONLY : NSLWIDE
 IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IU, IFLDS, JROF
+INTEGER_M :: IU, IFLDS, JROF, IDUM
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP, LLINC
@@ -74,6 +75,7 @@ IF (NPROC > 1) THEN
   LLINC=.FALSE.
   CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
    &NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
+   &IDUM,IDUM,IDUM,&
    &IFLDS,LLINC,ZSLBUF)
 ENDIF
 ALLOCATE(GEMUAD  (NGPTOTAD))

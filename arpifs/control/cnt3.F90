@@ -9,7 +9,6 @@ USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
             &LNPROJ   ,LIFILT
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH
 USE YOMSTOPH , ONLY : LFORCENL 
@@ -75,6 +74,8 @@ USE YOMSTOPH , ONLY : LFORCENL
 !        Modified : 99-09-17 M. Fisher    - Don't modify SITR and SIPR
 !        Modified : 00-11-06 J. Barkmeijer- Use perturbed tendencies
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 02-11-12  Pruning LREFFP
 !     ------------------------------------------------------------------
 #endif
 
@@ -149,9 +150,6 @@ IF (.NOT.LFPART2) THEN
 
   IF(LOBSC1) THEN
     CALL UPSPEC
-    IF(LFPOS .AND. .NOT.LREFFP) THEN
-      RETURN
-    ENDIF
   ENDIF
 
 ENDIF
@@ -212,7 +210,7 @@ IF (.NOT.LFPART2) THEN
   CALL CNT4
 
 ELSE
-  CALL SU4FPOS(.TRUE.,.FALSE.,0)
+  CALL SU4FPOS(0)
   CLCONF(1:1)='0'
   CALL CPREP4(CLCONF,LLOVER)
 ENDIF

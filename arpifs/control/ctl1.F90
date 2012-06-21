@@ -41,6 +41,7 @@ SUBROUTINE CTL1
 #include "tsmbkind.h"
 
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
+USE YOMTLEVOL, ONLY : LTLEVOL
 
 
 IMPLICIT NONE
@@ -53,7 +54,12 @@ IMPLICIT NONE
 !              ------------------
 
 CALL SU1YOM
-N1POS=0
+IF (LTLEVOL) THEN
+  N1POS=1
+ELSE
+  N1POS=0
+ENDIF
+
 N1GDI=0
 N1SDI=1
 !      ------------------------------------------------------------------
@@ -61,7 +67,11 @@ N1SDI=1
 !*       2.    CALL LEVEL 2 CONTROL ROUTINE.
 !              -----------------------------
 
-CALL TESTLI
+IF (LTLEVOL) THEN
+  CALL TESTLIEVOL
+ELSE
+  CALL TESTLI
+ENDIF
 
 !      ------------------------------------------------------------------
 

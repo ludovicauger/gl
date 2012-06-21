@@ -104,6 +104,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,MSLB2L1  ,&
 !        KGL3,KGL4 : DM-local first and last latitude of computations
 !                    - bounds NPROMA-packets for calculations.
 !        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
+!        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KSTGLO    : global offset.
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        LDWRTCFOU0: .T. -> CPPFTTCDIR is called.

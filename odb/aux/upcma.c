@@ -1,55 +1,96 @@
+#define UPCMA_C 1
+
 #include "pcma.h"
 
-/* Re-introduced 11-Oct-2000 by SS */
-#define METHOD_3_NOT_DISABLED 1
-
 static 
-int (*unpack_func_list[10])
-     (const unsigned int packed_data[], int len_packed_data,
+int (*unpack_func_list[])
+     (int method,
+      int new_version,
+      const unsigned int packed_data[], 
+      int len_packed_data,
       int msgbytes,
+      double nmdi,
+      double rmdi,
       FILE *fp_out, 
       double cma[], int lencma) = 
 {
-  NULL,           /* Method 0 : no packing; no relevance here */
-  NULL,           /* Method 1 : not defined */
-  upcma_2_driver, /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
-#ifdef METHOD_3_NOT_DISABLED   
-  upcma_3_driver, /* Method 3 : Lempel-Ziv-Welch */
-#else
-  NULL,           /* Method 3 : Lempel-Ziv-Welch; a bug has been discovered */
-#endif
-  NULL,           /* Method : not defined */
-  upcma_5_driver, /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
-  NULL,           /* Method 6 : not defined */
-  NULL,           /* Method 7 : not defined */
-  NULL,           /* Method 8 : not defined */
-  upcma_9_driver, /* Method 9 : repeated word */
+  upcma_1_driver,  /* Method 1 : adaptive, averaged */
+  upcma_2_driver,  /* Method 2 : Integer ZERO, RMDI_1 & RMDI_2 packing */
+  upcma_3_driver,  /* Method 3 : Lempel-Ziv-Welch */
+  upcma_5_driver,  /* Method 5 : Same as 2, but also compresses small numbers [1..255] */
+  upcma_9_driver,  /* Method 9 : repeated word */
+  /* Methods 11..19 : 10 + # of signicant digits ; loss of flp. pnt. accurracy */
+  upcma_11to19_driver, 
+  /* Methods 21..29 : 20 + # of signicant digits ; loss of flp. pnt. accurracy ;
+     with 10^exponent scaling (a sort of merger of method#1 and methods#11..19) */
+  upcma_21to29_driver, 
 };
 
 
 int
 upcma_hdr(FILE *fp_in, 
 	  unsigned int *hdr, int read_hdr,
-	  int *method, int *replen, int *msgbytes)
+	  int *method, int *replen, int *msgbytes,
+	  double *nmdi, double *rmdi,
+	  int *new_version)
 {
   int rc = 0;
+  int errflg = 0;
+  unsigned int word4 = 0;
+  int undef =  0x8B8B8B8B;
 
-  rc = (fp_in && read_hdr) ? fread(hdr, sizeof(unsigned int), HDRLEN, fp_in) : HDRLEN;
+  *nmdi = undef;
+  *rmdi = undef;
+  *new_version = 0;
+
+  rc = (fp_in && read_hdr) ? fread(hdr, sizeof(*hdr), HDRLEN, fp_in) : HDRLEN;
 
   if (rc != HDRLEN) {
     if (fp_in && feof(fp_in)) rc = 0;
   }
   else {
     if (hdr[0] == PCMA) {
+      *new_version = PCMA_NEW_VERSION(hdr); /* Also the same as PCMA_HDRLEN - HDRLEN, if new */
       *method   = hdr[1]/MAXSHIFT;
       *replen   = hdr[1]%MAXSHIFT;
       *msgbytes = hdr[2];
+
+      if (*new_version) {
+	int rc2 = (fp_in && read_hdr) ? 
+	  fread(&hdr[3], sizeof(*hdr), *new_version, fp_in) : *new_version;
+	if (rc2 != *new_version) {
+	 if (fp_in && feof(fp_in)) 
+	   rc = 0;
+	 else 
+	   errflg++;
+	}
+	else {
+	  *replen = word4 = hdr[3];
+	  memcpy(nmdi, &hdr[4], sizeof(*nmdi));
+	  memcpy(rmdi, &hdr[6], sizeof(*rmdi));
+	  rc += *new_version;
+	}
+      }
+      else {
+	/* old version */
+	*nmdi = NMDI;
+	*rmdi = RMDI;
+	*new_version = 0;
+      } /* if (*new_version) ... else */
     }
     else {
+      errflg++;
+    }
+
+    if (errflg) {
       perror("upcma_hdr(unrecognized msg)"); /* Remove this later on ... */
       fprintf(stderr,"hdr[0] = %u : Should be = %u (PCMA)\n",hdr[0],PCMA);
-      fprintf(stderr,"hdr[1] = %u : Should be = method & report length\n",hdr[1]);
+      fprintf(stderr,"hdr[1] = %u : Should be = method & {report length or zero}\n",hdr[1]);
       fprintf(stderr,"hdr[2] = %u : Should be = No. of packed bytes\n",hdr[2]);
+      fprintf(stderr,"The following are present only if the report length in hdr[1] is zero:\n");
+      fprintf(stderr,"word4  = %u ; Should be = report length (in new version)\n",word4);
+      fprintf(stderr,"nmdi   = %20.10g ; Should be = NMDI used in the msg\n",*nmdi);
+      fprintf(stderr,"rmdi   = %20.10g ; Should be = RMDI used in the msg\n",*rmdi);
       rc = -2; /* Unrecognized message */
     }
   }
@@ -60,18 +101,24 @@ upcma_hdr(FILE *fp_in,
 
 int 
 upcma_data(FILE *fp_in, const unsigned int *hdr, 
+	   int new_version,
 	   unsigned int *packed_data, int count)
 {
   int rc = 0;
+  int hdrlen = HDRLEN;
 
   if (hdr) {
-    memcpy(packed_data, hdr, HDRLEN);
+    new_version = PCMA_NEW_VERSION(hdr);
+    hdrlen += new_version;
+    memcpy(packed_data, hdr, hdrlen);
   }
+  else
+    hdrlen += new_version;
 
-  count -= HDRLEN;
-  packed_data += HDRLEN;
+  count -= hdrlen;
+  packed_data += hdrlen;
 
-  rc = fread(packed_data, sizeof(unsigned int), count, fp_in);
+  rc = fread(packed_data, sizeof(*packed_data), count, fp_in);
 
   if (rc != count) {
     perror("upcma_data(rc != count)"); /* Remove this later on ... */
@@ -79,7 +126,7 @@ upcma_data(FILE *fp_in, const unsigned int *hdr,
     if (feof(fp_in)) rc = 0; /* Unexpected EOF */
   }
   else
-    rc += HDRLEN;
+    rc += hdrlen;
 
   return rc;
 }
@@ -97,7 +144,7 @@ upcma(        FILE *fp_in,
       )
 {
   int rc = 0;
-  static unsigned int hdr[HDRLEN];
+  static unsigned int hdr[PCMA_HDRLEN];
   double *ptrcma = cma;
   double *cmabuf = NULL;
   int maxalloc_cma = 0;
@@ -118,30 +165,39 @@ upcma(        FILE *fp_in,
   }
 
   while (fp_out || lencma > 0) {
+    int hdrlen = HDRLEN;
+    int new_version ;
     int method, replen, msgbytes;
+    double nmdi, rmdi;
     int count;
+    unsigned int *phdr = hdr_in ? hdr_in : hdr;
 
     rc = upcma_hdr(fp_in, 
-		   hdr_in ? hdr_in : hdr, (hdr_in == NULL),
-		   &method, &replen, &msgbytes);
+		   phdr, (hdr_in == NULL),
+		   &method, &replen, &msgbytes,
+		   &nmdi, &rmdi,
+		   &new_version);
     hdr_in = NULL;
 
-    if (rc == HDRLEN) {
+    hdrlen += new_version;
+
+    if (rc == hdrlen) {
       switch (method) {
 
+      case 1: 
       case 2:
       case 5:
       case 9:
+      case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
+      case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
 	if (sizeof(double)/sizeof(unsigned int) != 2) {
 	  /* Error : There ain't exactly two uint words per double word */
 	  rc = -2;
 	  goto finish;
 	}
 	break;
-#ifdef METHOD_3_NOT_DISABLED   
       case 3:
 	break;
-#endif
       default:
 	/* Unpacking not implemented yet for this method */
 	fprintf(stderr,"upcma(): Unpacking of method#%d not implemented\n",method);
@@ -164,21 +220,24 @@ upcma(        FILE *fp_in,
 	}
       }
       
-      count  = HDRLEN + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
+      count = hdrlen + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
 
       if (count > maxalloc_pcma) {
 	REALLOC(packed_data, count);
 	maxalloc_pcma = count;
       } 
 
-      rc = upcma_data(fp_in, NULL, packed_data, count);
+      rc = upcma_data(fp_in, NULL, new_version, packed_data, count);
       if (rc != count) goto finish;
       
-      rc = unpack_func_list[method](&packed_data[HDRLEN],
-				    count-HDRLEN,         /* excluding header */
-				    msgbytes,
-				    fp_out, 
-				    ptrcma, replen);
+      rc = unpack_func_list[look_up[method]](method,
+					     new_version,
+					     &packed_data[hdrlen],
+					     count-hdrlen,         /* excluding header */
+					     msgbytes,
+					     nmdi, rmdi,
+					     fp_out, 
+					     ptrcma, replen);
 
       if (rc != replen) {
 	fprintf(stderr,"upcma(): rc=%d, replen=%d\n", rc, replen);
@@ -218,15 +277,21 @@ upcmaTOcma(const unsigned int  packed_hdr[],
                           int *retcode)
 {
   int rc = 0;
-  
+  int hdrlen = HDRLEN;
+  int new_version;
   const unsigned int *hdr  = &packed_hdr[0];
   const unsigned int *data = &packed_stream[0];
   int method, replen, msgbytes;
+  double nmdi, rmdi;
 
   rc = upcma_hdr(NULL, (unsigned int *)hdr, 0,
-		 &method, &replen, &msgbytes);
+		 &method, &replen, &msgbytes,
+		 &nmdi, &rmdi,
+		 &new_version);
 
-  if (rc != HDRLEN) {
+  hdrlen += new_version;
+
+  if (rc != hdrlen) {
     /* Error : Possibly not a packed CMA-report at all */
     rc = -1;
   }
@@ -235,22 +300,25 @@ upcmaTOcma(const unsigned int  packed_hdr[],
     rc = -2;
   }
   else {
-    int count   = HDRLEN + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
-    int hdrlen  = HDRLEN;
+    int count   = hdrlen + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
     int datalen = count - hdrlen;
 
     if (   method == 2
-#ifdef METHOD_3_NOT_DISABLED  
 	|| method == 3
-#endif 
 	|| method == 5
 	|| method == 9
+	|| method == 1
+	|| (method >= 11 && method <= 19)
+	|| (method >= 21 && method <= 29)
 	) {
-      rc = unpack_func_list[method](data,
-				    datalen,
-				    msgbytes,
-				    NULL,
-				    cma, replen);
+      rc = unpack_func_list[look_up[method]](method,
+					     new_version,
+					     data,
+					     datalen,
+					     msgbytes,
+					     nmdi, rmdi,
+					     NULL,
+					     cma, replen);
       if (rc != replen) {
 	/* Error: Unable to decode exactly the replen no. of CMA-words */
 	rc = -3;
@@ -277,23 +345,29 @@ upcma_info_(const unsigned int  packed_hdr[],
 	NOTE: Data assumed to be in packed_stream and thus
 	      no I/O is performed to get it there */
 {
-#define INFOLEN 5
+#define INFOLEN (PCMA_HDRLEN + 1)
   int rc = 0;
+  int hdrlen = HDRLEN;
+  int new_version;
   const unsigned int *hdr  = &packed_hdr[0];
   int method, replen, msgbytes;
+  double nmdi, rmdi;
 
   rc = upcma_hdr(NULL, (unsigned int *)hdr, 0,
-		 &method, &replen, &msgbytes);
+		 &method, &replen, &msgbytes,
+		 &nmdi, &rmdi,
+		 &new_version);
 
-  if (rc != HDRLEN) {
+  hdrlen += new_version;
+
+  if (rc != hdrlen) {
     /* Error : Possibly not a packed CMA at all */
     rc = -1;
   }
   else {
     int jlen, j;
     int Info[INFOLEN];
-    int count   = HDRLEN + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
-    int hdrlen  = HDRLEN;
+    int count   = hdrlen + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
     int datalen = count - hdrlen;
     
     Info[1-1] = replen;   /* CMA report length (when unpacked) */
@@ -301,6 +375,8 @@ upcma_info_(const unsigned int  packed_hdr[],
     Info[3-1] = hdrlen;   /* Length of packed header, in unsigned ints */
     Info[4-1] = datalen;  /* Length of packed data (after hdr), in unsigned ints */
     Info[5-1] = msgbytes; /* Exact no. of bytes packed in data part (i.e. msgbytes <= 4*datalen) */
+    memcpy(&Info[6-1], &nmdi, sizeof(nmdi));
+    memcpy(&Info[8-1], &rmdi, sizeof(rmdi));
     
     jlen = MIN(*infolen, INFOLEN);
     jlen = MAX(0, jlen);
@@ -333,17 +409,25 @@ pcma2cma_(const unsigned int  packed_data[],
   *packed_count = 0;
   *retcode = 0;
 
-  while (rc >= 0 && pklen > HDRLEN && cmalen > 0) {
+  while (rc >= 0 && pklen > HDRLEN && cmalen > 0) { /* yes: HDRLEN, *not* PCMA_HDRLEN */
+    int hdrlen = HDRLEN;
+    int new_version;
     const unsigned int *hdr  = pdata;
-    const unsigned int *data = pdata + HDRLEN;
+    const unsigned int *data;
     int method, replen, msgbytes;
+    double nmdi, rmdi;
 
     rc = upcma_hdr(NULL, (unsigned int *)hdr, 0,
-		   &method, &replen, &msgbytes);
+		   &method, &replen, &msgbytes,
+		   &nmdi, &rmdi,
+		   &new_version);
 
-    /* printf("method=%d, replen=%d, msgbytes=%d\n",method, replen, msgbytes); */
+    hdrlen += new_version;
+    data = pdata + hdrlen;
 
-    if (rc != HDRLEN) {
+   /* printf("method=%d, replen=%d, msgbytes=%d\n",method, replen, msgbytes); */
+
+    if (rc != hdrlen) {
       /* Error : Possibly not a packed CMA-report at all */
       rc = -1;
     }
@@ -352,22 +436,25 @@ pcma2cma_(const unsigned int  packed_data[],
       break;
     }
     else {
-      int count   = HDRLEN + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
-      int hdrlen  = HDRLEN;
+      int count   = hdrlen + RNDUP(msgbytes,b4)/b4; /* Total no. of packed uint words in msg */
       int datalen = count - hdrlen;
       
       if (   method == 2
-#ifdef METHOD_3_NOT_DISABLED  
 	  || method == 3
-#endif 
 	  || method == 5
 	  || method == 9
+	  || method == 1
+	  || (method >= 11 && method <= 19)
+	  || (method >= 21 && method <= 29)
 	  ) {
-	rc = unpack_func_list[method](data,
-				      datalen,
-				      msgbytes,
-				      NULL,
-				      ptr_cma, replen);
+	rc = unpack_func_list[look_up[method]](method,
+					       new_version,
+					       data,
+					       datalen,
+					       msgbytes,
+					       nmdi, rmdi,
+					       NULL,
+					       ptr_cma, replen);
 
 	/* printf("rc=%d, count=%d, datalen=%d\n",rc, count, datalen); */
 
@@ -389,7 +476,7 @@ pcma2cma_(const unsigned int  packed_data[],
       ptr_cma += replen;
     } /* else */
 
-  } /* while (pklen >= HDRLEN && cmalen >= 1) */
+  } /* while (rc >= 0 && pklen > HDRLEN && cmalen > 0) */
 
 
   if (rc < 0) *retcode = rc;

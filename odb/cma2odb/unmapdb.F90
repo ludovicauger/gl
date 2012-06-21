@@ -5,19 +5,25 @@ SUBROUTINE UNMAPDB(it)
 !*** Unmap dynamic MDB-pointers
 #include "tsmbkind.h"
 USE odbmp   , ONLY : ODBMP_myproc
+USE odbshared, ONLY : UNDEFDB_actual
 USE YOMDB
 IMPLICIT NONE
 INTEGER_M, intent(in) :: it
 INTEGER_M :: IRETCODE
-INTEGER_M, SAVE :: IUNDEF = 0
+INTEGER_M :: IUNDEF
+logical, save :: first_time = .TRUE.
 
 IF (.not.LUNMAPDB_DO) RETURN
-IF (IUNDEF == 0) THEN
-  CALL util_igetenv('ODB_UNDEF', UNDEFDB, IUNDEF)
+IF (first_time) THEN
+  CALL util_igetenv('ODB_UNDEF', UNDEFDB_actual, IUNDEF)
   if (ODBMP_myproc == 1 .and. it == 1) then
-    write(0,1000)'UNMAPDB: ODB_UNDEF from ',UNDEFDB,' to ',IUNDEF
+ 1000 format(1x,a,"0x",z8.8," = ",i12,a,"0x",z8.8," = ",i12)
+    write(0,1000)'UNMAPDB: ODB_UNDEF from ',&
+                  UNDEFDB_actual,UNDEFDB_actual,&
+                 ' to ',IUNDEF,IUNDEF
   endif
- 1000 format(1x,a,"0x",z8.8,a,"0x",z8.8)
+  UNDEFDB_actual = IUNDEF
+  first_time=.false.
 ENDIF
-CALL cmdb_reset('*', IUNDEF, it, IRETCODE)
+CALL cmdb_reset('*', UNDEFDB_actual, it, IRETCODE)
 END SUBROUTINE UNMAPDB

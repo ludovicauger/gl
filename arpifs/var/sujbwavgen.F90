@@ -13,11 +13,12 @@ SUBROUTINE SUJBWAVGEN
 
 !     Modifications:
 !     -------------
-!       M.Hamrud   : 00-02-02  Removal of MYSENDA etc.
-!       M.Fisher   : 00-08-22  Removal of call to SUJBCOSU. (It spoils
-!                              the vertical matrices for large scales.)
-!       D.Dent     : 00-09-01  Convert from MPE to MPL
-!       M.Fisher   : 00-10-26  Distributed the matrices over PEs
+!       M.Hamrud  : 2000-02-02  Removal of MYSENDA etc.
+!       M.Fisher  : 2000-08-22  Removal of call to SUJBCOSU. (It spoils
+!                               the vertical matrices for large scales.)
+!       D.Dent    : 2000-09-01  Convert from MPE to MPL
+!       M.Fisher  : 2000-10-26  Distributed the matrices over PEs
+!       M.Fisher  : 2001-12-03  Omega-equation balance operator
 
 !     ------------------------------------------------------------------
 
@@ -32,9 +33,10 @@ USE YOMDIM,     ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NSPEC2,&
 USE YOMGEM,     ONLY : NGPTOT
 USE YOMSP,      ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV,&
                        &SPT      ,SPQ      ,SPO3     ,SPSP,&
-                       &SP7A3   ,SP7A2
+                       &SP7A3   ,SP7A2    ,SP7VOR   ,SP7T
 USE YOMJG,      ONLY : BFACT1   ,BFACT2   ,FGSCNM    ,FCEIMN ,NOFCEF   ,&
-                     & FCEMN, L_JBVCOORD
+                     & FCEMN, L_JBVCOORD  ,LJB_OMEGA_BALANCE, &
+                     & LJB_NONLINEAR_BALANCE
 USE YOMCVA,     ONLY : NVA3D    ,NVA2D    ,NVATOVV
 USE YOMCT0,     ONLY : NPROC    ,NPRTRW
 USE YOMMPI   , ONLY : MREALT
@@ -56,7 +58,8 @@ REAL_B ::         zzp(NFLSUR,NSPEC2),ZGSPA3(NFLEVG,NSPEC2G,NS3D),&
              & ZGSPA2(NSPEC2G,NS2D),ZSPA3(NFLSUR,NSPEC2,NS3D), &
              & ZSPA2(NSPEC2,NS2D),ZSPAVG3(NFLSUR,NSPEC2,NS3D), &
              & ZSPAVG2(NSPEC2,NS2D),ZFGSCNM(1+5*NFLEVG,0:NSMAX), &
-             & ZPSPEC(1+5*NFLEVG,0:NSMAX),ZFCE(NPROMA,NOFCEF)
+             & ZPSPEC(1+5*NFLEVG,0:NSMAX),ZFCE(NPROMA,NOFCEF), &
+             & ZDIV(NFLEVL,NSPEC2)
 REAL_B, ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZGTOVSCV(:,:) ,&
                      & ZSP3REF(:,:,:,:),ZSP2REF(:,:,:)
 CHARACTER*16 clfile
@@ -139,7 +142,17 @@ DO j=1,N_FCDIFFS
 
 !   apply the balance operator
 
-  CALL BALSTAT  (NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+  IF (LJB_OMEGA_BALANCE) THEN
+    CALL ABOR1 ('this won''t work: SP7VOR and SP7T are not defined...')
+    CALL BALOMEGATL (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
+    SPDIV(:,:) = SPDIV(:,:) - ZDIV(:,:)
+  ENDIF
+  IF (LJB_NONLINEAR_BALANCE) THEN
+    CALL ABOR1 ('this won''t work: SP7VOR and SP7T are not defined...')
+    CALL BALNONLIN (SPVOR,SP7VOR,ZZP)
+  ELSE
+    CALL BALSTAT  (NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+  ENDIF
   CALL BALVERTI (ZZP)
 
 !   interpolate onto Jb vertical levels

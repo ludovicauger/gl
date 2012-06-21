@@ -6,7 +6,7 @@ SUBROUTINE POSTPROC_MPP_MAKECMA
 USE YOMCIOD  , ONLY : CA2BUIO  ,CCMAIO   ,CACMAO   ,CTEMPBF
 USE YOMIOD   , ONLY : NOUT,lnewcmaio, lnewbufrio, lsyncwrite, lsyncread
 USE YOMGLP   , ONLY : LINCREM  ,LCANARI  ,NANDAT   ,NANTIM   ,&
-            &NTBMAR   ,NTFMAR
+            &NTBMAR   ,NTFMAR  ,N4DMIN
 USE COMRUN   , ONLY : LCOLLECT ,LCMASORT
 USE PARCMA   , ONLY : JPXTSL
 USE YOMMKCMA , ONLY : LIFDBACK ,NOSORTSL
@@ -51,8 +51,14 @@ endif
 !                     in the IFS/Screening
 
 !--   Calculate start time & date to be supplied for OBSORT
-i_hour = NANTIM/10000 - abs(NTBMAR)/60
-i_min  = mod(NANTIM/100,100) - mod(abs(NTBMAR),60)
+if (NOSORTSL > 1) then
+  i_hour = NANTIM/10000 - abs(N4DMIN-NTFMAR)/60
+  i_min  = mod(NANTIM/100,100) - mod(abs(N4DMIN-NTFMAR),60)
+ELSE
+  i_hour = NANTIM/10000 - abs(NTBMAR)/60
+  i_min  = mod(NANTIM/100,100) - mod(abs(NTBMAR),60)
+ENDIF
+
 i_sec  = mod(NANTIM,100)
 
 if (i_min < 0) then
@@ -92,7 +98,7 @@ CALL setparam_obsort(NOUT,'TIME_INIT_HHMMSS',i_start_time,iret)
 
 if (NOSORTSL > 1) then
   CALL setparam_obsort(NOUT,'NUM_TIME_SLOTS',NOSORTSL,iret)
-  i_time_delta = (NTFMAR - NTBMAR)/(NOSORTSL-1)
+  i_time_delta = N4DMIN/(NOSORTSL-1)
 else
   CALL setparam_obsort(NOUT,'NUM_TIME_SLOTS',1,iret)
   i_time_delta = (NTFMAR - NTBMAR)

@@ -17,7 +17,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
  &,PR,PS  &
  &,PUF,PVF &
  &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
  &,CDLOCK)
 
 
@@ -161,6 +161,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF &
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          PVINTWS - Vertical spline interpolation weights.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -369,6 +370,7 @@ REAL_B,INTENT(OUT) :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PDVER(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(OUT) :: PVINTWS(KPROMA,KFLEV,1:4)
 
 ! * INPUT-TEST:
 CHARACTER*6,INTENT(IN)  :: CDLOCK
@@ -664,7 +666,7 @@ DO JITER=1,KITER
      &,PR,PS &
      &,PUF,PVF,ZWF &
      &,KL0,KLH0,PDLO &
-     &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+     &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
      &,ZUSELESS1,ZUSELESS2 &
      &,'LARCINA')
 

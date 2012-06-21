@@ -1,12 +1,14 @@
 //
 //-- ODB/SQL file 'camelo_robody.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  10-Oct-2001
 //
 
+UPDATED;
+
 CREATE VIEW camelo_robody AS
-  SELECT seqno,
-         varno,
+  SELECT seqno READONLY,
+         varno READONLY,
          rdbflag@body,
          anflag,
          press,
@@ -18,5 +20,5 @@ CREATE VIEW camelo_robody AS
          obs_error,
          repres_error,
          pers_error
-  FROM   index, hdr, body, errstat, update
+  FROM   index, hdr, body, errstat
 ;

@@ -75,22 +75,13 @@ cflags=$(echo "$cflags" | sed 's/\(ANTIME=\)0*\([1-9][0-9]\)/\1\2/g')
 : ${ARCH:="UNKNOWN"}
 export ARCH
 
-if [[ "$ARCH" = "rs6000" ]] || [[ "$ARCH" = "RS6K" ]] ; then
+if [[ $ARCH = @(ibm_power4|rs6000|RS6K) ]] ; then
    BL_CFLAGS="$include $cflags $debug_flags"
    BL_CC=xlc
-elif [[ "$ARCH" = "CRAY" ]] || [[ "$ARCH" = "T3D" ]] ; then
-   if [[ "$ARCH" = "T3D" ]] || [[ -x /mpp/bin/mppexec ]] ; then # Cray T3D
-     BL_CFLAGS="-DCRAY=Cray -DT3D=T3d -h scalar0 $include $cflags $debug_flags"
-     TARGET=cray-T3D
-     export TARGET
-   else
-: ${BLDIR:="/ec/rdx/bin"}
-export BLDIR
-     BL_CFLAGS="-DCRAY=cray -h port=t $include $cflags $debug_flags"
-   fi
-elif [[ "$ARCH" = "SGI5" ]] || [[ "$ARCH" = "SGI" ]] || [[ "$ARCH" = "sgimips" ]] ; then
+elif [[ $ARCH = @(sgimips|sgi) ]] ; then
    BL_CFLAGS="-DSGI=Sgi $include $cflags $debug_flags"
-elif [[ "$ARCH" = "VPP" ]] || [[ "$ARCH" = "FUJITSU" ]] || [[ "$ARCH" = "fujitsu" ]] ; then
+   BL_CC=cc
+elif [[ $ARCH = @(fujitsu|vpp) ]] ; then
    BL_CFLAGS="-K novp -DVPP=vpp -DFUJITSU=fujitsu $include $cflags $debug_flags"
    BL_CC=vcc
 else

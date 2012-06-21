@@ -66,7 +66,6 @@ SAVE
 !        NCURR          27      code d'utilisation analyse precipitations
 !        NCUSN          28      code d'utilisation analyse neige
 !        NCUSST         29      code d'utilisation analyse SST
-!        NCUVAR         30      code d'utilisation 3D var.
 !-----------------------------------------------------------------------
 INTEGER_M :: NDBCVS
 INTEGER_M :: NDBCVPR
@@ -111,5 +110,5 @@ INTEGER_M :: NCUV10
 INTEGER_M :: NCURR
 INTEGER_M :: NCUSN
 INTEGER_M :: NCUSST
-INTEGER_M :: NCUVAR
+
 END MODULE QAKEKI

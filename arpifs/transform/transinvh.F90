@@ -31,6 +31,7 @@ SUBROUTINE TRANSINVH(CDCONF)
 !        Original : 00-10-25
 !    R. El Khatib : 01-03-07 Fix
 !    P.Smolikova  : 02-09-30 Interface to INI2SCAN2M for d4 in NH
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 
 
@@ -48,7 +49,7 @@ USE YOMDIM     , ONLY : LADER   ,NGT0    ,NGT1     ,NFGPUA   ,&
  & NFLEVG   ,NFTHER   ,NFPASS   ,NUNDEFLD,NPROMA   ,NGPBLKS  ,&
  & NG3D5    ,NG2D5
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP ,GT5
-USE YOMFP4   , ONLY : NGT0FPB
+USE YOMFPDIM , ONLY : NFPGT0B
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMFHD   , ONLY : LFGPHD
 
@@ -116,7 +117,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
               &NGT1+NFGPUA,2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG)
 ELSEIF (CDCONF(3:3) == 'P') THEN
 ! Fullpos specific dimensionning
-  IMAXFLDS=NGT0FPB
+  IMAXFLDS=NFPGT0B
 ELSE
   IMAXFLDS=1
 ENDIF

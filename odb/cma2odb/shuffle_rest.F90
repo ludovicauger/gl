@@ -1,55 +1,25 @@
-SUBROUTINE shuffle_rest(kpoolno, kandat, kantim, kddr, krep, pddr)
+SUBROUTINE shuffle_rest(kpoolno, kandat, kantim, kddr, pddr, LDtransform, knumtsl)
 
 #include "tsmbkind.h"
-#include "yomdb_defs.h"
-
-USE yomdb
-USE YOMCMDDR, ONLY : NLENCD1, NLENCD2, NCD1TSL_NUMSLOTS, NCD1TO
-USE str, only : sadjustr
 
 IMPLICIT NONE
 
-INTEGER_M, intent(in) :: kpoolno, kandat, kantim, kddr, krep
+INTEGER_M, intent(in) :: kpoolno, kandat, kantim, kddr, knumtsl
 REAL_B   , intent(in) :: pddr(kddr)
+logical  , intent(in) :: LDtransform
 
-INTEGER_M :: info(2), J, IOFF, ilen
-CHARACTER(LEN=8) :: CLEXPVER
+!-- Update (lat,lon) & statid : degrees -> radians & right shift of statid
+!   Make ident@hdr
 
-#include "openmp_obs.h"
+if (LDtransform) CALL dotransf(.TRUE., kpoolno)
 
-!-- DDRS
-INFO(1) = KDDR
-INFO(2) = KPOOLNO
-CALL GETATDB('@DDRS', -1, INFO, 2)
+!-- TIMESLOT_INDEX
+CALL maketimeslot_index(KPOOLNO, KNUMTSL)
 
-IOFF = 0
-DO J=1,NLENCD1
-  ROBDDR(IOFF+J,MDB_DDRNO_AT_DDRS) = 1
-  ROBDDR(IOFF+J,MDB_WORDNO_AT_DDRS) = J
-ENDDO
-
-IOFF = NLENCD1
-DO J=1,NLENCD2
-  ROBDDR(IOFF+J,MDB_DDRNO_AT_DDRS) = 2
-  ROBDDR(IOFF+J,MDB_WORDNO_AT_DDRS) = J
-ENDDO
-
-ROBDDR(1:KDDR,MDB_BULKDATA_AT_DDRS) = PDDR(1:KDDR)
-if (L_canari) ROBDDR(NCD1TSL_NUMSLOTS ,MDB_BULKDATA_AT_DDRS) = 1
-
-CALL PUTATDB('@DDRS', -1, INFO, 2)
+!-- DDRs --
+CALL makeddrs(KPOOLNO, KDDR, PDDR)
 
 !-- DESC --
-INFO(1) = 1
-INFO(2) = KPOOLNO
-CALL GETATDB('@DESC', -1, INFO, 2)
-call util_cgetenv('EXPVER',' ',CLEXPVER,ilen)
-CLEXPVER = sadjustr(trim(CLEXPVER))
-ROBHDR(1,MDB_EXPVER_AT_DESC) = TRANSFER(CLEXPVER,ROBHDR(1,MDB_EXPVER_AT_DESC))
-ROBHDR(1,MDB_ANDATE_AT_DESC) = KANDAT
-ROBHDR(1,MDB_ANTIME_AT_DESC) = KANTIM
-ROBHDR(1,MLNK_DESC2DDRS(2))  = KDDR
-ROBHDR(1,MLNK_DESC2INDEX(2)) = KREP
-CALL PUTATDB('@DESC', -1, INFO, 2)
+CALL makedesc(KPOOLNO, KANDAT, KANTIM)
 
 END SUBROUTINE shuffle_rest

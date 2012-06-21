@@ -23,7 +23,7 @@ SUBROUTINE CUENTR &
 
 !          METHOD.
 !          --------
-!          S. TIEDTKE (1989)
+!          M. TIEDTKE (1989)
 
 !     PARAMETER     DESCRIPTION                                   UNITS
 !     ---------     -----------                                   -----
@@ -105,7 +105,7 @@ REAL_B ::     ZRHO(KLON),             ZPTOP(KLON)
 LOGICAL  LLO1,LLO2,LDWORK
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKLWMIN, JL
+INTEGER_M :: IKLWMIN, JL, IK1,IK2
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDPRHO, ZENTR, ZPMID
@@ -123,8 +123,10 @@ IF(LDWORK) THEN
     PDMFEN(JL)=_ZERO_
     PDMFDE(JL)=_ZERO_
     ZRHO(JL)=PAPH(JL,KK+1)/(RD*PTENH(JL,KK+1))
-    PCBASE(JL)=PAPH(JL,KCBOT(JL))
-    ZPTOP(JL)=PAPH(JL,KCTOP0(JL))
+    IK1=max(1,KCBOT(JL))
+    IK2=max(1,KCTOP0(JL))
+    PCBASE(JL)=PAPH(JL,IK1)
+    ZPTOP(JL)=PAPH(JL,IK2)
   ENDDO
 
 

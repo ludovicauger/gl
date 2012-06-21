@@ -1,5 +1,5 @@
 SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
- &KFLDSIZB,KFLDBUF,KFLDOFF,KDER,LDMISS,LDNRST,LDMONO,KBOX,KL0,PW,&
+ &KFLDSIZB,KFLDBUF,KFLDOFF,KDER,KDMP,LDNRST,LDMONO,KBOX,KL0,PW,&
  &LDMASK,PBUF,PROW)
 
 #ifdef DOC
@@ -48,8 +48,7 @@ SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KDER     : number of "boxes" for each field (used for
 !                    "horizontal derivative" in stretched mode). 
-!         LDMISS   : .TRUE. to use the nearest non-missing point if there 
-!                    are missing points
+!         KDMP     : subdomain number for each field in input buffer (if relevent)
 !         LDNRST   : .TRUE. to replace interpolations by the search of 
 !                    the nearest point
 !         LDMONO   : .TRUE. if monotonic interpolations
@@ -116,54 +115,38 @@ USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER PARAMETERS
-
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDROW, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
 INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
+INTEGER_M, INTENT(IN) :: KDMP(KFLDBUF)
 INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
-LOGICAL,   INTENT(IN) :: LDMISS(KFIELDS), LDMASK(KFIELDS)
+LOGICAL,   INTENT(IN) :: LDMASK(KFIELDS)
 LOGICAL,   INTENT(IN) :: LDNRST(KFIELDS), LDMONO(KFIELDS)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*NFPWIDE), PBUF(KFLDSIZB*KFLDBUF)
 
 REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 
 !     IADD : field index in input buffer.
-!     ZBUF : local copy of surrounding points
-!     ZPROD: product of the surrounding points
 !     INRST: location in input buffer of the points with highest weight 
 
 INTEGER_M :: IADD(KFPROMA), INRST(KFPROMA,2)
-INTEGER_M :: IMAX(1), IADDFLD(KFIELDS), IMAX0(KFPROMA,2)
+INTEGER_M :: IMAX(1), IADDFLD, IMAX0(KFPROMA,2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDER, JF, JI, JW, IPW
+INTEGER_M :: JDER, JF, JI, JW, IPW, IFLDBUF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPS, ZMAX(KFPROMA), ZMIN(KFPROMA)
-REAL_B, ALLOCATABLE :: ZBUF(:,:), ZPROD(:)
 
 !     ------------------------------------------------------------------
 
-!*    0. CHECK DIMENSIONS
+!*    1. CHECK DIMENSIONS
 !        ----------------
 
 IF (NFPWIDE == 3) THEN
   IPW=12
 ELSE
   CALL ABOR1('FPINT12 : ERROR NFPWIDE')
-ENDIF
-
-!*    1. SET FIELDS ADRESSES IN INPUT BUFFER
-!        -----------------------------------
-
-IADDFLD(1)=0
-DO JF = 2, KFIELDS
-  IADDFLD(JF)=IADDFLD(JF-1) + KDER(JF-1)
-ENDDO
-IF (KFLDBUF < IADDFLD(KFIELDS)+KDER(KFIELDS)) THEN
-  CALL ABOR1('FPINT12 : INTERNAL ERROR IADDFLD')
 ENDIF
 
 !*    2. FIND NEAREST POINT AND A LAND-SEA COMPATIBLE POINT TO START
@@ -178,7 +161,7 @@ IF (ANY(LDNRST).OR.ANY(LDMONO)) THEN
   ENDDO
 ! Search a land-sea compatible point among the 4 nearest ones first, then among all
   IMAX0(:,2)=0
-  DO JW=1,12
+  DO JW=1,IPW
     DO JI=KGPST,KGPEND
       IF (PW(JI,JW) >= ZEPS .AND. IMAX0(JI,2) == 0) IMAX0(JI,2)=JW
     ENDDO
@@ -205,106 +188,89 @@ ENDIF
 !*    3. LOOP ON ALL FIELDS
 !        ------------------
 
+IADDFLD=0
 DO JF = 1, KFIELDS
 
 !*      3.1 SKIP THE FIELD IF THE LOGICAL MASK IS .FALSE.
 
-  IF (LDMASK(JF)) THEN
-    CYCLE
-  ENDIF
+  IF (.NOT.LDMASK(JF)) THEN
 
 !*      3.2 COMPUTE INPUT FIELD ADRESS
 
-!       IDER=0, or 1 if derivative
-  IDER=MIN(KDER(JF)-1,1)
-  DO JI=KGPST,KGPEND
-    IADD(JI)=KFLDOFF*(IADDFLD(JF)+(KBOX(JI)-1)*IDER)
-  ENDDO
+    IADD(KGPST:KGPEND)=KFLDOFF*IADDFLD
+    IF (KDER(JF) > 1) THEN
+!     Modify gp adresses to point onto the right subdomain
+      DO JDER=1,KDER(JF)
+        IFLDBUF=IADDFLD+JDER
+        DO JI=KGPST,KGPEND
+          IF (KBOX(JI) == KDMP(IFLDBUF)) THEN
+            IADD(JI)=KFLDOFF*(IADDFLD+JDER-1)
+          ENDIF
+        ENDDO
+      ENDDO 
+    ENDIF  
 
 !*      3.3 COMPUTE OUTPUT POINT
 
-  IF (.NOT.LDNRST(JF)) THEN
-    DO JI=KGPST,KGPEND
-      PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
-       &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
-       &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
-       &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&
-       &+ PW(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)&
-       &+ PW(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)&
-       &+ PW(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )&
-       &+ PW(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)&
-       &+ PW(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )&
-       &+ PW(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)&
-       &+ PW(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)&
-       &+ PW(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )
-    ENDDO
-    IF (LDMONO(JF)) THEN
+    IF (.NOT.LDNRST(JF)) THEN
       DO JI=KGPST,KGPEND
-        ZMAX(JI)=PBUF(IADD(JI)+INRST(JI,2))
-        ZMIN(JI)=PBUF(IADD(JI)+INRST(JI,2))
-        IF (PW(JI, 1) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+1))
-        IF (PW(JI, 2) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+2))
-        IF (PW(JI, 3) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+1))
-        IF (PW(JI, 4) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+2))
-        IF (PW(JI, 1) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+1))
-        IF (PW(JI, 2) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+2))
-        IF (PW(JI, 3) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+1))
-        IF (PW(JI, 4) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+2))
-        IF (IMAX0(JI,2) > 4) THEN
-          IF (PW(JI, 5) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,1)+1))
-          IF (PW(JI, 6) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,1)+2))
-          IF (PW(JI, 7) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)  ))
-          IF (PW(JI, 8) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+3))
-          IF (PW(JI, 9) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)  ))
-          IF (PW(JI,10) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+3))
-          IF (PW(JI,11) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,4)+1))
-          IF (PW(JI,12) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,4)+2))
-          IF (PW(JI, 5) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,1)+1))
-          IF (PW(JI, 6) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,1)+2))
-          IF (PW(JI, 7) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)  ))
-          IF (PW(JI, 8) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+3))
-          IF (PW(JI, 9) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)  ))
-          IF (PW(JI,10) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+3))
-          IF (PW(JI,11) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,4)+1))
-          IF (PW(JI,12) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,4)+2))
-        ENDIF
-        PROW(JI,JF) = MIN(ZMAX(JI),MAX(ZMIN(JI),PROW(JI,JF)))
+        PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+         &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+         &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+         &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&
+         &+ PW(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)&
+         &+ PW(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)&
+         &+ PW(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )&
+         &+ PW(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)&
+         &+ PW(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )&
+         &+ PW(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)&
+         &+ PW(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)&
+         &+ PW(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )
+      ENDDO
+      IF (LDMONO(JF)) THEN
+        DO JI=KGPST,KGPEND
+          ZMAX(JI)=PBUF(IADD(JI)+INRST(JI,2))
+          ZMIN(JI)=PBUF(IADD(JI)+INRST(JI,2))
+          IF (PW(JI, 1) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+1))
+          IF (PW(JI, 2) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+2))
+          IF (PW(JI, 3) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+1))
+          IF (PW(JI, 4) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+2))
+          IF (PW(JI, 1) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+1))
+          IF (PW(JI, 2) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+2))
+          IF (PW(JI, 3) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+1))
+          IF (PW(JI, 4) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+2))
+          IF (IMAX0(JI,2) > 4) THEN
+            IF (PW(JI, 5) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,1)+1))
+            IF (PW(JI, 6) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,1)+2))
+            IF (PW(JI, 7) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)  ))
+            IF (PW(JI, 8) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,2)+3))
+            IF (PW(JI, 9) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)  ))
+            IF (PW(JI,10) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,3)+3))
+            IF (PW(JI,11) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,4)+1))
+            IF (PW(JI,12) >= ZEPS) ZMAX(JI)=MAX(ZMAX(JI),PBUF(IADD(JI)+KL0(JI,4)+2))
+            IF (PW(JI, 5) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,1)+1))
+            IF (PW(JI, 6) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,1)+2))
+            IF (PW(JI, 7) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)  ))
+            IF (PW(JI, 8) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,2)+3))
+            IF (PW(JI, 9) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)  ))
+            IF (PW(JI,10) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,3)+3))
+            IF (PW(JI,11) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,4)+1))
+            IF (PW(JI,12) >= ZEPS) ZMIN(JI)=MIN(ZMIN(JI),PBUF(IADD(JI)+KL0(JI,4)+2))
+          ENDIF
+          PROW(JI,JF) = MIN(ZMAX(JI),MAX(ZMIN(JI),PROW(JI,JF)))
+        ENDDO
+      ENDIF
+    ELSE
+      DO JI=KGPST,KGPEND
+        PROW(JI,JF) = PBUF(IADD(JI)+INRST(JI,1))
       ENDDO
     ENDIF
-    IF (LDMISS(JF)) THEN
-      ALLOCATE(ZBUF(KFPROMA,IPW))
-      DO JI=KGPST,KGPEND
-        ZBUF(JI, 1)=PBUF(IADD(JI)+KL0(JI,2)+1)
-        ZBUF(JI, 2)=PBUF(IADD(JI)+KL0(JI,2)+2)
-        ZBUF(JI, 3)=PBUF(IADD(JI)+KL0(JI,3)+1)
-        ZBUF(JI, 4)=PBUF(IADD(JI)+KL0(JI,3)+2)
-        ZBUF(JI, 5)=PBUF(IADD(JI)+KL0(JI,1)+1)
-        ZBUF(JI, 6)=PBUF(IADD(JI)+KL0(JI,1)+2)
-        ZBUF(JI, 7)=PBUF(IADD(JI)+KL0(JI,2)  )
-        ZBUF(JI, 8)=PBUF(IADD(JI)+KL0(JI,2)+3)
-        ZBUF(JI, 9)=PBUF(IADD(JI)+KL0(JI,3)  )
-        ZBUF(JI,10)=PBUF(IADD(JI)+KL0(JI,3)+3)
-        ZBUF(JI,11)=PBUF(IADD(JI)+KL0(JI,4)+1)
-        ZBUF(JI,12)=PBUF(IADD(JI)+KL0(JI,4)+2)
-      ENDDO
-      ALLOCATE(ZPROD(KFPROMA))
-      ZPROD(:)=_ONE_
-      DO JW=1,IPW
-        ZPROD(KGPST:KGPEND)=ZPROD(KGPST:KGPEND)*ZBUF(KGPST:KGPEND,JW)
-      ENDDO
-      DO JI=KGPST,KGPEND
-        IF (ZPROD(JI) < ZEPS) THEN
-          IMAX=MAXLOC(PW(JI,1:IPW))
-          PROW(JI,JF) = ZBUF(JI,IMAX(1))
-        ENDIF
-      ENDDO
-      DEALLOCATE(ZBUF)
-      DEALLOCATE(ZPROD)
-    ENDIF
-  ELSE
-    DO JI=KGPST,KGPEND
-      PROW(JI,JF) = PBUF(IADD(JI)+INRST(JI,1))
-    ENDDO
+
+  ENDIF
+
+  IADDFLD=IADDFLD+KDER(JF)
+  IF (IADDFLD > KFLDBUF) THEN
+    CALL ABOR1('FPINT12 : INTERNAL ERROR IADDFLD')
   ENDIF
 
 ENDDO

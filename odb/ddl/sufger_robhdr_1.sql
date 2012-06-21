@@ -1,14 +1,16 @@
 //
 //-- ODB/SQL file 'sufger_robhdr_1.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY;
 
 SET $tslot = -1;
 
 CREATE VIEW sufger_robhdr_1 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
          obstype,                      // r/o
          obschar,                      // r/o

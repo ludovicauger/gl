@@ -164,8 +164,7 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
 !              -------
 
 IF (XMULAF > _ZERO_) THEN
-  WRITE(UNIT=KULOUT,*) 'XMULAF SHOULD BE NEGATIVE'
-  CALL ABOR1('SUPHY2 : ABOR1 CALLED')
+  CALL ABOR1('SUPHY2 : XMULAF SHOULD BE NEGATIVE')
 ENDIF
 
 !     ------------------------------------------------------------------

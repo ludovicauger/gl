@@ -1,0 +1,116 @@
+SUBROUTINE check_linksdb(khandle, kpoolno, kmxupd)
+
+#include "tsmbkind.h"
+
+use yomdb
+use odb_module
+
+implicit none
+
+INTEGER_M, intent(in) :: khandle, kpoolno, kmxupd
+
+logical :: LLokay
+
+INTEGER_M :: rc, icols, jup, j
+INTEGER_M :: irows_body, irows_errstat, irows_update(kmxupd)
+INTEGER_M :: sum_body_len, sum_errstat_len, sum_update_len(kmxupd)
+INTEGER_M :: jump, ioff_col, ilen_col
+character(len=64) :: CLtblname
+INTEGER_M :: info(0)
+REAL_B :: zinfo(0)
+
+#include "openmp_obs.h"
+
+!-- Begin
+
+rc = ODB_getsize(khandle, '@body', irows_body, icols, poolno=kpoolno)
+rc = ODB_getsize(khandle, '@errstat', irows_errstat, icols, poolno=kpoolno)
+do jup=1,kmxupd
+  CALL append_num(CLtblname, '@update_', jup)
+  rc = ODB_getsize(khandle, CLtblname, irows_update(jup), icols, poolno=kpoolno)
+enddo
+
+LLokay = .TRUE.
+
+!-- Test#1: Have these bastards the same no. of rows ?
+
+LLokay = LLokay .and. (irows_errstat == irows_body)
+LLokay = LLokay .and. (ALL(irows_update(:) == irows_body))
+
+if (.not.LLokay) then
+  write(0,*)'***Error in CHECK_LINKSDB#1: Different irows_body, irows_errstat, irows_update(:)=',&
+                                                    irows_body, irows_errstat, irows_update(:)
+endif
+
+!-- Test#2: Check that the sum of 'body.len@hdr', 'errstat.len@hdr' & 'update[*].len@hdr'-vectors 
+!           equal to irows_body
+
+CALL GETDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0, &
+           MDIDB, MDIDB, kpoolno, MDIDB, MDIDB, MDIDB)  ! -- Obtains data to MOBSU
+
+sum_body_len = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2BODY(2)))
+sum_errstat_len = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2ERRSTAT(2)))
+do jup=1,kmxupd
+  sum_update_len(jup) = sum(MOBSU(1:NROWS_MOBSU,MLNK_HDR2UPDATE(2,jup)))
+enddo
+
+LLokay = LLokay .and. (sum_body_len == irows_body)
+LLokay = LLokay .and. (sum_errstat_len == irows_errstat)
+LLokay = LLokay .and. (ALL(sum_update_len(:) == irows_update(:)))
+
+if (.not.LLokay) then
+  write(0,*)'***Error in CHECK_LINKSDB#2: Checksum error in sum(body_len,errstat_len,update_len(:)) vs.'//&
+            'irows_body, irows_errstat, irows_update(:)=',&
+            sum_body_len, sum_errstat_len, sum_update_len(:), ' vs. ',&
+             irows_body, irows_errstat, irows_update(:)
+endif
+
+!-- Test#3: Check that the consecutive offsets to {body,errstat,update[*]} are 
+!           {body.len,errstat.len,update[*].len} apart from each other
+!          (** generally this is NOT a requirement, but when this routine is called
+!              they MUST be like this)
+
+ioff_col = MLNK_HDR2BODY(1)
+ilen_col = MLNK_HDR2BODY(2)
+jump = 0
+do j=2,NROWS_MOBSU
+  jump = jump + MOBSU(j,ioff_col) - MOBSU(j-1,ioff_col) - MOBSU(j-1,ilen_col)
+!!  LLokay = LLokay .and. (MOBSU(j-1,ilen_col) == jump)
+enddo
+LLokay = LLokay .and. (jump == 0)
+
+ioff_col = MLNK_HDR2ERRSTAT(1)
+ilen_col = MLNK_HDR2ERRSTAT(2)
+jump = 0
+do j=2,NROWS_MOBSU
+  jump = jump + MOBSU(j,ioff_col) - MOBSU(j-1,ioff_col) - MOBSU(j-1,ilen_col)
+!!  LLokay = LLokay .and. (MOBSU(j-1,ilen_col) == jump)
+enddo
+LLokay = LLokay .and. (jump == 0)
+
+do jup=1,kmxupd
+  ioff_col = MLNK_HDR2UPDATE(1,jup)
+  ilen_col = MLNK_HDR2UPDATE(2,jup)
+  jump = 0
+  do j=2,NROWS_MOBSU
+    jump = jump + MOBSU(j,ioff_col) - MOBSU(j-1,ioff_col) - MOBSU(j-1,ilen_col)
+!!    LLokay = LLokay .and. (MOBSU(j-1,ilen_col) == jump)
+  enddo
+  LLokay = LLokay .and. (jump == 0)
+enddo
+
+CALL PUTDB('CHECK_LINKSDB', 0, rc, info, 0, ZINFO, 0)
+
+if (.not.LLokay) then
+  write(0,*)'***Error in CHECK_LINKSDB#3: Integrity problem in {body,errstat,update[*]}@hdr-offsets'
+endif
+
+!-- Abort if necessary
+
+if (.not.LLokay) then
+  CALL storedb(kpoolno) ! Flush-out for possible database debugging
+  call sleep(5)
+  CALL abortdb('CHECK_LINKSDB','Something dodgy in the LINKs {body,errstat,update[*]}@hdr',kpoolno)
+endif
+
+END SUBROUTINE check_linksdb

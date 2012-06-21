@@ -1,3 +1,3 @@
 #define CCMA
 
-#include "CMA.inc"
+#include "cma.h"

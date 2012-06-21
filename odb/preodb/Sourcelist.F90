@@ -1,5 +1,5 @@
 PROGRAM Sourcelist
-#include "tsmbnice.h"
+#include "tsmbkind.h"
 implicit none
 character(len=255) :: bufrfile
 INTEGER_M :: io, iargc, ilen
@@ -106,9 +106,9 @@ do isubtype=0,nsubtypes
 enddo
 
 maxpos = k
-write(posfmt1,'("1x,a12,a7,",i3"i7")') maxpos
-write(posfmt2,'("1x,a12,a7,",i3"a7")') maxpos
-write(posfmt3,'("1x,i3,1x,a8,1x,i6,",i3"a7")') maxpos
+write(posfmt1,'("1x,a12,a7,",i3,"i7")') maxpos
+write(posfmt2,'("1x,a12,a7,",i3,"a7")') maxpos
+write(posfmt3,'("1x,i3,1x,a8,1x,i6,",i3,"a7")') maxpos
 
 write(*,*)'*** Summary of the extracted obs. from PREODB per source per subtype:'
 write(*,*)'File="'//trim(bufrfile)//'" : No. of messages found =',nmsgs
@@ -136,93 +136,5 @@ write(*,*)'*** Used subtypes by their known names:'
 write(*,'((" Subtype=",i3," : ",a))') (kthis(k),subtypenames(kthis(k)),k=1,maxpos)
 END PROGRAM Sourcelist
 
-subroutine src_init()
-implicit none
-#include "srcs.h"
-src_count(-1:nsrcs) = 0
-src_actual(-1:nsrcs) = 0
-srcs(-1:nsrcs) = (/&
-      ' UNKNOWN',&
-      '   mars2', &
-      '   coads', 'jmaera15', 'jmaera40' , ' jma_gms', 'antrctic', &
-      'winantrc', 'ussrsnow', ' cansnow' , '    paob', 'bom_ship', &
-      'bom_surf', 'bom_temp', ' ncepsfc' , ' ncepupa', 'ncepcrft', &
-      'ncepacar', ' ncepcmw', ' us_navy' , ' subduct', ' taobuoy' , &
-      ' toga_ds', 'toga_bds', ' toga_rs' , '  fgge2b'/)
-duplis(:,:) = 0
-duplismap(:,:,:) = 0
-subtypenames(:) = '*** Unrecognized subtype ***'
-subtypenames(  1) = "SYNOP LAND"
-subtypenames(  2) = "SYNOP LAND RECORD 2"
-subtypenames(  3) = "SYNOP LAND (AUTO)"
-subtypenames(  4) = "SYNOP LAND (AUTO) 2"
-subtypenames(  7) = "SOIL TEMPERATURES"
-subtypenames(  9) = "SYNOP SHIP ABBR."
-subtypenames( 11) = "SYNOP SHIP"
-subtypenames( 12) = "SYNOP SHIP RECORD 2"
-subtypenames( 13) = "SYNOP SHIP (AUTO)"
-subtypenames( 14) = "SYNOP SHIP (AUTO) 2"
-subtypenames( 19) = "SYNOP SHIP REDUCED"
-subtypenames( 21) = "SURFACE BUOY"
-subtypenames( 22) = "SURFACE BATHY"
-subtypenames( 23) = "SURFACE RESAC"
-subtypenames( 31) = "TROPICAL STORM"
-subtypenames( 51) = "80 KM"
-subtypenames( 53) = "RTOVS"
-subtypenames( 54) = "TOVS1B"
-subtypenames( 55) = "ATOVS"
-subtypenames( 56) = "ATOVS PRODUCT (USA)"
-subtypenames( 61) = "500 KM LOW LEVEL"
-subtypenames( 62) = "500 KM WATER"
-subtypenames( 63) = "500 KM HIGH LEVEL"
-subtypenames( 71) = "250 KM LOW LEVEL"
-subtypenames( 72) = "250 KM WATER"
-subtypenames( 73) = "250 KM HIGH LEVEL"
-subtypenames( 82) = "SATOB SECTION 2"
-subtypenames( 83) = "SATOB SECTION3"
-subtypenames( 84) = "SATOB SECTION 4"
-subtypenames( 85) = "SATOB SECTION 5"
-subtypenames( 86) = "HR WIND"
-subtypenames( 87) = "HR WIND + QC"
-subtypenames( 88) = "RADIANCES (GEOSTAT)"
-subtypenames( 89) = "RADIANCES (GEOSTAT)"
-subtypenames( 91) = "PILOT"
-subtypenames( 92) = "PILOT SHIP"
-subtypenames( 95) = "WIND PROFILER (USA)"
-subtypenames( 96) = "WIND PROFILER (EUROPE)"
-subtypenames( 97) = "WIND PROFILER (EUROPE)"
-subtypenames(101) = "TEMP"
-subtypenames(102) = "TEMP SHIP"
-subtypenames(103) = "TEMP DROP"
-subtypenames(104) = "ROCOB"
-subtypenames(105) = "ROCOB SHIP"
-subtypenames(106) = "TEMP MOBILE"
-subtypenames(107) = "CLIMATE TEMP"
-subtypenames(108) = "CLIMAT SYNOP"
-subtypenames(116) = "SOIL TEMPERATURES USA"
-subtypenames(121) = "UWA"
-subtypenames(122) = "UWI"
-subtypenames(123) = "URA"
-subtypenames(124) = "UAT"
-subtypenames(126) = "SSMI (MAPPED)"
-subtypenames(127) = "SSBT (SSMI BRIGHTNESS T)"
-subtypenames(129) = "TRMM BT"
-subtypenames(131) = "DRIBU/BUOY"
-subtypenames(132) = "BATHY"
-subtypenames(133) = "TESAC"
-subtypenames(136) = "NWI (NSQAT)"
-subtypenames(137) = "QWI (QSCAT)"
-subtypenames(140) = "METAR"
-subtypenames(141) = "CODAR"
-subtypenames(142) = "AIREP"
-subtypenames(143) = "COLBA"
-subtypenames(144) = "AMDAR"
-subtypenames(145) = "ACAR"
-subtypenames(157) = "SURFACE OZONE"
-subtypenames(158) = "SURFACE OZONE AVERAGE"
-subtypenames(159) = "VERTICAL SOUNDING OZONE"
-subtypenames(164) = "PAOB"
-sum_subtype_count(:) = 0
-subtype_count(:,:) = 0
-end subroutine src_init
+#include "src_init.h"
 

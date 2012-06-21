@@ -1,7 +1,7 @@
 !OPTIONS NODEBUG
 SUBROUTINE getdb(cdretr, kversion, kret, &
-                  kinfo, kinfolen, pinfo, kpinfolen, &
-                  kset, ktslot, kpoolno, kobstype, kcodetype)
+                 kinfo, kinfolen, pinfo, kpinfolen, &
+                 kset, ktslot, kpoolno, kobstype, kcodetype, ksensor)
 
 #include "tsmbkind.h"
 
@@ -10,9 +10,14 @@ USE yomdb
 USE odbshared, only : db_trace
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
 USE YOMCOCTP, only : NGTHRB, NGTHR1, NGTHR2, NSTRO3
+USE YOMCOCTP, only : NSTOVS, NSTMCD
 USE yomct0 , only : LSCREEN, NCONF
 USE yomdimo, only : NACTIM
 USE yomobset, only : MTYPOB
+USE odbutil, only : ODB_getval
+USE odbmp, only : ODBMP_myproc
+USE odbshared, ONLY : UNDEFDB_actual
+USE context, only : mctx_debug_proc
 
 implicit none
 
@@ -22,40 +27,57 @@ INTEGER_M      , intent(inout) :: kret
 INTEGER_M         , intent(in) :: kinfolen, kpinfolen
 INTEGER_M      , intent(inout) :: kinfo(kinfolen)
 REAL_B         , intent(inout) :: pinfo(kpinfolen)
-INTEGER_M         , intent(in) :: kset, ktslot, kpoolno, kobstype, kcodetype
-
-logical, save, allocatable :: LLdone_obatabs(:,:)
-logical, save, allocatable :: LLdone_ecset(:,:)
-logical, save, allocatable :: LLdone_tc(:,:)
+INTEGER_M         , intent(in) :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
 
 logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
-logical :: LLobs_boxes, LLobatabs, LLecset, LLtc, LLmkglobstab, LLblack
+logical :: LLobs_boxes, LLmkglobstab, LLblack
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
 logical :: LLTOVCC, LLRAD1C, LLSATEM, LLSSMI, LLSATOB, LLREO3
 logical :: LLminim, LLtraj
-INTEGER_M :: iexecv, ihandle, itmp, lenretr
-INTEGER_M :: infotrace(10), iobstype, icodetype
+character(len=80) clinfo
+INTEGER_M :: iexecv, ihandle, itmp, lenretr, imxupd
+INTEGER_M :: infotrace(10), iobstype, icodetype, isensor
 INTEGER_M :: rc, idctx, ihdr_min, ihdr_max, iall
+INTEGER_M :: iset, itslot
 INTEGER_M,external :: getactivedb
 
 #include "openmp_obs.h"
 
-!$ CALL OML_SET_LOCK()
+!$OMP CRITICAL
 
 ihandle = getactivedb()
 
 lenretr = len(cdretr)
 
+iset = kset
+if (iset == MDIDB) iset = -1
+itslot = ktslot
+if (itslot == MDIDB) itslot = -1
 iobstype = kobstype
+if (iobstype == MDIDB) iobstype = -1
 icodetype = kcodetype
+if (icodetype == MDIDB) icodetype = -1
+isensor = ksensor
+if (isensor == MDIDB) isensor = -1
+
 if (kset >= 1 .and. allocated(MTYPOB)) then
   if (kset <= size(MTYPOB)) then
 !-- Change only if undefined (-1 or MDIDB)
-    if (kobstype  == -1 .or. kobstype  == MDIDB) iobstype  = mod(MTYPOB(kset),100)
+    if (iobstype == -1) iobstype = mod(MTYPOB(kset),100)
   endif
 endif
- 
+
+if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
+  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+      ODBMP_myproc, &
+      '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+      ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
+      ', tslot=',itslot,', poolno=',kpoolno, &
+      ', obstype=',iobstype,', codetype=',icodetype, &
+      ', sensor=',isensor,')'
+endif
+
 if (db_trace) then
   infotrace(:) = 0
   infotrace(1) = kversion
@@ -65,14 +87,15 @@ if (db_trace) then
   infotrace(5) = kpoolno
   infotrace(6) = iobstype
   infotrace(7) = icodetype
-  CALL codb_trace(ihandle,1,'GETDB('//trim(cdretr)//')',&
-                  infotrace, 7)
+  infotrace(8) = isensor
+  clinfo = 'GETDB('//trim(cdretr)//')'
+  CALL codb_trace(ihandle,1,clinfo,infotrace,8)
 endif
 
-if (CACTIVERETR /= ' ') then
+if (LACTIVERETR) then
   CALL abortdb('GETDB', &
         'Another retrieval "'//trim(CACTIVERETR)// &
-        '" already active while trying to process "'//&
+        '" already active while trying to process retrieval "'//&
         trim(cdretr)//'"; kset in retcode',kset)
 endif
 
@@ -81,15 +104,22 @@ CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, rc)
 
 !-- Bail out from the first failure and try delayed initialization
 if (rc < 0) then
-  CALL ctxinitdb(COPENDB(NACTIVEDB), cdretr, kversion)
+  imxupd = ODB_getval(ihandle, '$nmxupd')
+  CALL ctxinitdb(COPENDB(NACTIVEDB), cdretr, kversion, imxupd)
   CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, rc)
 endif
 
 if (rc < 0) then
   CALL abortdb('GETDB', &
-               'Unable to obtain context id for "'//trim(cdretr)//'"',&
+               'retrieval="'//trim(cdretr)//'",'// &
+               'database="'//trim(COPENDB(NACTIVEDB))//'"', &
                kversion)
 endif
+
+!-- The following will evolve; a bit hardcoded now ;-(
+CALL setpoolmaskdb(ihandle, idctx, 2, &  ! We want to use poolmask version#2, where the tslot is present
+                   ktslot, iobstype, icodetype, isensor, &
+                   MDIDB, MDIDB)         ! We don't care about (subtype, bufrtype) here
 
 kret = 0
 
@@ -116,7 +146,7 @@ if (kinfolen >= 3 .and. lenretr >= 6) then
   if (cdretr(1:6) == 'OBSORT') then
     LLobsort = .TRUE.
     iall = kinfo(3)
-    LLtarget_is_ECMA = (CACTIVEDB == 'ECMASCR')  ! creation d'une base ECMA -- LLtarget_is_ECMA = (iall > 1)
+    LLtarget_is_ECMA = (iall > 1)
   endif
 endif
 
@@ -128,16 +158,10 @@ LLhopxx      = (LLhop .OR. LLhoptl .OR. LLhopad)
 if (LLhopxx) then
   LLhretr      = .FALSE.
   LLobs_boxes  = .FALSE.
-  LLobatabs    = .FALSE.
-  LLecset      = .FALSE.
-  LLtc         = .FALSE.
   LLmkglobstab = .FALSE.
   LLblack      = .FALSE.
 else
   LLobs_boxes  = (lenretr ==  9 .AND. cdretr == 'OBS_BOXES')
-  LLobatabs    = (lenretr ==  7 .AND. cdretr == 'OBATABS')
-  LLecset      = (lenretr ==  5 .AND. cdretr == 'ECSET')
-  LLtc         = (lenretr ==  5 .AND. (cdretr == 'SETTC' .or. cdretr == 'COMTC'))
   LLmkglobstab = (lenretr == 10 .AND. cdretr == 'MKGLOBSTAB')
   LLhretr      = (LSCREEN .AND. lenretr ==  5 .AND. cdretr == 'HRETR')
   LLblack      = (LSCREEN .AND. lenretr ==  5 .AND. cdretr == 'BLACK')
@@ -163,12 +187,6 @@ if (LLhopxx) then
   CALL preproc_hopxx()
 else if (LLhretr) then
   CALL preproc_hretr()
-else if (LLobatabs) then
-  CALL preproc_obatabs(LLskipthis)
-else if (LLecset) then
-  CALL preproc_ecset(LLskipthis)
-else if (LLtc) then
-  CALL preproc_tc(LLskipthis)
 else if (LLmkglobstab) then
   if (kinfolen >= 1) LLexecv(2) = (kinfo(1) == 1)
 else if (LLblack) then
@@ -178,7 +196,7 @@ endif
 if (.not. LLskipthis) then
   CALL ctxgetdb(ihandle, idctx, &
                 LLexecv,  iexecv, &
-                kset, ktslot, kpoolno, iobstype, icodetype, &
+                kset, ktslot, kpoolno, iobstype, icodetype, isensor, &
                 ihdr_min, ihdr_max, iall, &
                 kret)
 
@@ -186,6 +204,7 @@ if (.not. LLskipthis) then
 
   if (kret > 0) then
     CACTIVERETR = cdretr
+    LACTIVERETR = .TRUE.
     if (LLhopxx) then
 !-- HOP, HOPTL and HOPAD
       CALL postproc_hopxx()
@@ -193,11 +212,16 @@ if (.not. LLskipthis) then
 !-- HRETR called from screening, only.
       CALL postproc_hretr()
     else if (LLobsort) then
-!-- A very special case: ECMA ==> CCMA or ECMASCR ==> ECMA creation
+!-- Special cases: ECMA ==> CCMA or 
+!                  ECMASCR ==> ECMA creation or 
+!                  ECMA ==> ECMA (update)
       CALL postproc_obsort()
       if ((cdretr /= 'OBSORT').or.(L_canari.and.(cdretr /= 'OBSORTCA'))) then
         itmp = index(cdretr,'_')
-        if (itmp > 0) CACTIVERETR = '@'//cdretr(itmp+1:)
+        if (itmp > 0) THEN
+          CACTIVERETR = '@'//cdretr(itmp+1:)
+          LACTIVERETR = .TRUE.
+        endif
       endif
     else if (LLobs_boxes) then
 !-- OBS_BOXES only
@@ -220,10 +244,8 @@ if (kret == 0) then
 !   processed in a global manner.
 
   if (LLobs_boxes) then
-    if (LLobs_boxes) then
 !-- OBS_BOXES only
-      CALL postproc_obs_boxes(kret)
-    endif
+    CALL postproc_obs_boxes(kret)
   endif
 endif
 
@@ -236,13 +258,24 @@ if (db_trace) then
   infotrace(5) = kpoolno
   infotrace(6) = iobstype
   infotrace(7) = icodetype
-  infotrace(8) = iexecv
-  infotrace(9) = idctx
-  CALL codb_trace(ihandle,0,'GETDB('//trim(cdretr)//')',&
-                  infotrace, 9)
+  infotrace(8) = isensor
+  infotrace(9) = iexecv
+  infotrace(10) = idctx
+  clinfo = 'GETDB('//trim(cdretr)//')'
+  CALL codb_trace(ihandle,0,clinfo,infotrace,10)
 endif
 
-!$ CALL OML_UNSET_LOCK()
+if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
+  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
+      ODBMP_myproc, &
+      '< GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+      ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
+      ', tslot=',itslot,', poolno=',kpoolno, &
+      ', obstype=',iobstype,', codetype=',icodetype, &
+      ', sensor=',isensor,')::retcode=',kret
+endif
+
+!$OMP END CRITICAL
 
 CONTAINS
 
@@ -294,106 +327,6 @@ implicit none
 END SUBROUTINE preproc_black
 
 
-SUBROUTINE preproc_obatabs(ldskipthis)
-implicit none
-logical, intent(out) :: ldskipthis
-logical LLeCMA, LLCCMA
-LLeCMA = (CACTIVEDB == 'ECMA' .or. CACTIVEDB == 'ECMASCR')
-LLCCMA = (CACTIVEDB == 'CCMA')
-ldskipthis = (.not. LLeCMA .and. .not. LLCCMA)
-if (.not.allocated(LLdone_obatabs) .and. & 
-    (LLeCMA .or. LLCCMA)) then
-  allocate(LLdone_obatabs(-1:JPMAXTSLDB,2))
-  LLdone_obatabs(:,:) = .FALSE.
-endif
-itmp = 0
-if ( ktslot == -1 .or. &
-    (ktslot >= 1 .and. ktslot <= JPMAXTSLDB)) then
-  if (LLeCMA) then
-    itmp = 1
-  else if (LLCCMA) then
-    itmp = 2
-  endif
-  if (.NOT.LSCREEN .AND. itmp > 0) then
-    ldskipthis = LLdone_obatabs(ktslot, itmp)
-    LLdone_obatabs(ktslot, itmp) = .TRUE.
-  endif
-endif
-END SUBROUTINE preproc_obatabs
-
-
-SUBROUTINE preproc_ecset(ldskipthis)
-implicit none
-logical, intent(out) :: ldskipthis
-logical LLeCMA, LLCCMA
-LLeCMA = (CACTIVEDB == 'ECMA' .or. CACTIVEDB == 'ECMASCR')
-LLCCMA = (CACTIVEDB == 'CCMA')
-ldskipthis = (.not. LLeCMA .and. .not. LLCCMA)
-if (.not.allocated(LLdone_ecset) .and. & 
-    (LLeCMA .or. LLCCMA)) then
-  allocate(LLdone_ecset(-1:JPMAXTSLDB,2))
-  LLdone_ecset(:,:) = .FALSE.
-endif
-itmp = 0
-if ( ktslot == -1 .or. &
-    (ktslot >= 1 .and. ktslot <= JPMAXTSLDB)) then
-  if (LLeCMA) then
-    itmp = 1
-  else if (LLCCMA) then
-    itmp = 2
-  endif
-  if (.NOT.LSCREEN .AND. itmp > 0) then
-!-- ldskipthis = LLdone_ecset(ktslot, itmp)  ! Commented out 1-Sep-2000/SS
-    ldskipthis = .FALSE.   ! Never skip ECSET (may be wrong in case of few obs.)
-    if (ktslot == -1 .and. NACTIM >= 1 .and. NACTIM <= JPMAXTSLDB) then
-      LLdone_ecset(1:NACTIM, itmp) = .TRUE.
-    endif
-  endif
-endif
-END SUBROUTINE preproc_ecset
-
-
-SUBROUTINE preproc_tc(ldskipthis)
-USE yomcosjo, only : LTC, NTCOBS
-implicit none
-logical, intent(out) :: ldskipthis
-logical LLeCMA, LLCCMA
-LLeCMA = (CACTIVEDB == 'ECMA' .or. CACTIVEDB == 'ECMASCR')
-LLCCMA = (CACTIVEDB == 'CCMA')
-ldskipthis = (.not. LLeCMA .and. .not. LLCCMA)
-if (.not.allocated(LLdone_tc) .and. & 
-    (LLeCMA .or. LLCCMA)) then
-  allocate(LLdone_tc(0:0,2))
-  LLdone_tc(:,:) = .FALSE.
-endif  
-if (.not.LTC)                            ldskipthis = .TRUE.
-if (cdretr == 'COMTC' .and. NTCOBS == 0) ldskipthis = .TRUE.
-itmp = 0
-if (LLeCMA) then
-  itmp = 1
-else if (LLCCMA) then
-  itmp = 2
-endif
-if (cdretr == 'SETTC' .AND. itmp > 0) then
-  ldskipthis = LLdone_tc(0, itmp)
-  if (NACTIM >= 1 .and. NACTIM <= JPMAXTSLDB) then
-!== Postpone SETTC after ECSET has been performed for all
-!   NACTIM timeslots (one-by-one or all in one go)
-!   This has to be done this since the ABNOB's are not necessarely yet updated
-!   when the SETTC is called (for the first time) in SUOBS
-    if (.not.allocated(LLdone_ecset) .and. & 
-        (LLeCMA .or. LLCCMA)) then
-      allocate(LLdone_ecset(-1:JPMAXTSLDB,2))
-      LLdone_ecset(:,:) = .FALSE.
-    endif
-    if (.not. ALL(LLdone_ecset(1:NACTIM, itmp))) ldskipthis = .TRUE.
-  endif
-endif
-if (itmp > 0 .and. .not. ldskipthis) then
-  LLdone_tc(0, itmp) = .TRUE.
-endif
-END SUBROUTINE preproc_tc
-
 SUBROUTINE postproc_hopxx()
 implicit none
 logical LLabort
@@ -405,7 +338,7 @@ else if (LLTOVCC) then
 endif
 LLabort = ( NROWS_ROBHDR /= NROWS_SATHDR .and. &
            (LLRAD1C .or. LLTOVCC))
-if (LLabort) CALL abortdb('GETDB(HOP)',&
+if (LLabort) CALL abortdb('GETDB(HOPXX)',&
       'ROBHDR & SATHDR lengths disagree', kversion)
 END SUBROUTINE postproc_hopxx
 
@@ -437,7 +370,7 @@ END SUBROUTINE postproc_black
 SUBROUTINE postproc_obsort()
 USE yomdb, ONLY : L_canari
 implicit none
-INTEGER_M jloop, ilen, ipa, ich, iret
+INTEGER_M jloop, ilen, ipa, ich, iret, jup
 INTEGER_M, allocatable :: iparent(:)
 character(len=20) cla
 character*9 maxobsort
@@ -461,6 +394,9 @@ if (lenretr >= 10) then
          else if (kcodetype == NGTHR1 .or. &
                   kcodetype == NGTHR2) then
             cla = 'obsort_rtovs'
+         else if (kcodetype == NSTOVS .or. &
+                  kcodetype == NSTMCD) then
+            cla = 'obsort_satem'
          endif
       else if (kobstype == NSATOB) then
          cla = 'obsort_satob'
@@ -491,10 +427,16 @@ if (cdretr == trim(maxobsort)//'HDR') then
      ROBSU(JLOOP, MLNK_HDR2BODY(2)) = ILEN
      ROBSU(JLOOP, MLNK_HDR2ERRSTAT(1)) = 0
      ROBSU(JLOOP, MLNK_HDR2ERRSTAT(2)) = ILEN
-     ROBSU(JLOOP, MLNK_HDR2UPDATE(1)) = 0
-     ROBSU(JLOOP, MLNK_HDR2UPDATE(2)) = ILEN
      ROBSU(JLOOP, MLNK_HDR2SAT(1)) = 0
 !    ROBSU(JLOOP, MLNK_HDR2SAT(2)) = <LEAVE UNCHANGED>
+  ENDDO
+
+  imxupd = ODB_getval(ihandle, '$nmxupd')
+  DO jup=1,imxupd
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(jloop, MLNK_HDR2UPDATE(1,jup)) = 0
+      ROBSU(jloop, MLNK_HDR2UPDATE(2,jup)) = ILEN
+    ENDDO
   ENDDO
 
   if (associated(MOBSU)) then
@@ -518,9 +460,9 @@ else if (cdretr == 'OBSORT_SAT') then
 !    ROBSU(JLOOP, MLNK_SAT2ATOVS(2)) = <LEAVE UNCHANGED>
      ROBSU(JLOOP, MLNK_SAT2RTOVS(1)) = 0
 !    ROBSU(JLOOP, MLNK_SAT2RTOVS(2)) = <LEAVE UNCHANGED>
+     ROBSU(JLOOP, MLNK_SAT2REO3(1)) = 0
+!    ROBSU(JLOOP, MLNK_SAT2REO3(2)) = <LEAVE UNCHANGED>
   ENDDO
-     ROBSU(jloop, MLNK_SAT2REO3(1)) = 0
-!    ROBSU(jloop, MLNK_SAT2REO3(2)) = <leave unchanged>
 
   if (LLtarget_is_ECMA) then
 !-- The following are present for ECMA only
@@ -600,19 +542,38 @@ USE odbmp, only : ODBMP_global, ODBMP_myproc, ODBMP_nproc
 implicit none
 INTEGER_M, intent(in) :: krows
 INTEGER_M IOBSTYP(ODBMP_nproc, ktslot, kobstype)
-INTEGER_M imyproc, inproc, jroc, jloop, jts, jot, i
+INTEGER_M imyproc, inproc, jroc, jloop, jts, jot, i, icount
 
 imyproc = ODBMP_myproc
 inproc  = ODBMP_nproc
 
 IOBSTYP(:,:,:) = 0
 
+!write(6,'(i5,a,i10,a)') imyproc,': postproc_obs_boxes(krows=',krows,')'
+!do jloop=1,krows
+!  write(6,'(i5,a,i10,(3i12))') imyproc, ': ', jloop, MOBSU(jloop,0:)
+!enddo
+!call flush(6)
+
 jroc = imyproc
+icount = 0
 do jloop=1,krows
   jts = MOBSU(jloop, MDB_TSLOT_AT_INDEX)
   jot = MOBSU(jloop, MDBOTP)
-  IOBSTYP(jroc,jts,jot) = IOBSTYP(jroc,jts,jot) + 1
+  if (jts < 1 .or. jts > ktslot .or. &
+      jot < 1 .or. jot > kobstype) then
+    icount = icount + 1
+  else
+    IOBSTYP(jroc,jts,jot) = IOBSTYP(jroc,jts,jot) + 1
+  endif
 enddo
+
+if (icount > 0) then
+  write(0,*)'***Error in GETDB(POSTPROC_OBS_BOXES): Some timeslot/obstype out of range on PE#',jroc
+  write(0,*)'                                       icount,krows,ktslot,kobstype=',&
+                                                    icount,krows,ktslot,kobstype
+  CALL abortdb('GETDB(POSTPROC_OBS_BOXES)','Some timeslot/obstype out of range',icount)
+endif
 
 CALL ODBMP_global('SUM', IOBSTYP)
 
@@ -634,24 +595,33 @@ SUBROUTINE postproc_mkglobstab(krows)
 USE YOMCMHDR, ONLY : NCDTBP, NCDTOC
 implicit none
 INTEGER_M, intent(in) :: krows
-INTEGER_M :: i, j, iobstype, icodetype
+INTEGER_M :: i, j, iobstype, icodetype, iseqno_robsu, iseqno_satpred, icount
 if (associated(MLNKH2SAT)) then
   deallocate(MLNKH2SAT)
   nullify(MLNKH2SAT)
 endif
 allocate(MLNKH2SAT(krows+1))  ! The length by definition : NROWS_ROBHDR plus 1
-MLNKH2SAT(:) = UNDEFDB
+MLNKH2SAT(:) = UNDEFDB_actual
 i = 0
+icount = 0
 do j=1,krows
   iobstype = ROBSU(j,MDBOTP)
   icodetype = ROBSU(j,MDBOCH)
   icodetype = IBITS(icodetype, NCDTBP, NCDTOC)
   if (iobstype == NSATEM .and. icodetype == NGTHRB) THEN
+    iseqno_robsu = ROBSU(j,MDBONM)
     i = i + 1
     MLNKH2SAT(j) = i  ! The i'th entry to the SATPRED(i,:)
+    iseqno_satpred = SATPRED(i,MDBONM)
+    if (iseqno_robsu /= iseqno_satpred) icount = icount + 1 ! Trouble ... later ;-(
   endif
 enddo
 !write(0,*)'postproc_mkglobstab: krows, i, NROWS_SATPRED=',krows, i, NROWS_SATPRED
+if (icount > 0) then
+  write(0,*)"***Error in GETDB(POSTPROC_MKGLOBSTAB): ROBSU & SATPRED seqno's not aligned"
+  write(0,*)"   Please check SQL's mkglobstab.sql & mkglobstab_atovs.sql for correct seqno-alignment"
+  CALL abortdb('GETDB(POSTPROC_MKGLOBSTAB)',"ROBSU & SATPRED seqno's not aligned",icount)
+endif
 END SUBROUTINE postproc_mkglobstab
 
 END SUBROUTINE getdb

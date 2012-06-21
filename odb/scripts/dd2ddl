@@ -41,6 +41,9 @@ else
   usd_found=1
 fi
 
+repeat=0
+while [[ $repeat -le 1 ]]
+do
 # Grab the default (if any) SET-variables
 if [[ $usd_found -eq 0 && -f $ODB_SYSPATH/$db.ddl_ ]] ; then
   egrep ^SET $ODB_SYSPATH/$db.ddl_ > $ddl_file
@@ -51,6 +54,18 @@ fi
 # Translate : DD -> DDL
 echo "Creating '$ddl_file' ..."
 dd2ddl.x < $ddfile >> $ddl_file
+
+# Check if any SET-variables present; if not, then redo once
+# with usd_found=0
+
+egrep ^SET $ddl_file >/dev/null 2>&1
+if [[ $? -eq 0 ]] ; then
+  repeat=2
+else
+  repeat=$((repeat + 1))
+  usd_found=0
+fi
+done
 
 # Compile
 cd $ddl_dir

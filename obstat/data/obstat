@@ -76,12 +76,21 @@ fi
 # make the absolute binary
 [[ -s $OBSTAT_LIB ]] || { echo "ERROR-library $OBSTAT_LIB not found" ; exit 1 ;}
 ar x $OBSTAT_LIB obstat.o
-EMOSGILIB=/home/ma/emos/lib/sgimips_n32/${EMOS_CYCLE}/libemos.R32.D64.I32.a
+
+if [[ $ARCH = rs6000 ]] ; then
+  EMOSGILIB=/home/ma/emos/lib/rs6000/${EMOS_CYCLE}/libemos_underscore.R32.D64.I32.a
+  MAGLIB="-L/usr/local/apps/Magics/exp/lib -lmagics -lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90"
+  loader=xlC
+else
+  EMOSGILIB=/home/ma/emos/lib/sgimips_n32/${EMOS_CYCLE}/libemos.R32.D64.I32.a
+  loader=f90
+fi
+
 if [[ $USEODB = yes ]] ; then
   odbf90 -o obstat.x obstat.o $OBSTAT_LIB $MAGLIB $EMOSGILIB \
                  $ODB_DYNLIBS -L /home/rd/mps/lib/SGIN32/21r2 -lifsaux -lec
 else
-  f90 -o obstat.x obstat.o $OBSTAT_LIB $MAGLIB $EMOSGILIB
+  $loader -o obstat.x obstat.o $OBSTAT_LIB $MAGLIB $EMOSGILIB
 fi
 rm -f obstat.o
 
@@ -103,9 +112,11 @@ IVERB=${IVERB:-0}
 LAYOUT=${LAYOUT:-A3}
 STDEV=${STDEV:-no}
 PLOT_RMS=${PLOT_RMS:-true}
+HUMMINLEV=${HUMMINLEV:-300.}
 
 DUPLICHECK=".false."  #option to check duplicates in used obs
 lodb=".false." ; [[ $USEODB = yes ]] && lodb=".true."
+humminlev="300." ; [[ $HUMMINLEV = 300. ]] || humminlev="$HUMMINLEV"
 
 ########################################################################
 ########################################################################
@@ -125,6 +136,7 @@ if [[ $STACALC = yes ]] ; then
     hh=$( echo $curdate | cut -c9-10)
     [[ "$CLASS" = "rd" ]] && fspath=ec:/$FSBASE/${curdate}
     [[ "$CLASS" = "od" ]] && fspath=ec:/$FSBASE/${yyyymm}/${ddhh}
+    [[ "$CLASS" = "e4" ]] && fspath=ec:/$FSBASE/${curdate}
 
     #      a. Fetch feedback files from ECFS for the analysis on date $curdate
 
@@ -169,6 +181,7 @@ EOF
    imaxread=${IMAXREAD} # to stop bufr scanning after that many reads
    lasciidump=$DUPLICHECK          # to check for duplicates
    lodb=${lodb}                    # to activate the ODB
+   humminlev=${humminlev}              # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
         # run the obstat program
@@ -234,6 +247,7 @@ fi
 
 if [[ $STAMERGE = yes ]] ; then
   cp stat$EXPVER$STARTDATE $STATFILE
+
   curdate=`newdate $STARTDATE +$TSTEP`   # update initial date
 
   cat <<EONAM | cut -f1 -d'#' >_namelist
@@ -250,6 +264,7 @@ if [[ $STAMERGE = yes ]] ; then
    lplot=.false.                               # to generate plots
    iverb=${IVERB}                              # verbosity level in printouts
    lodb=${lodb}                    # to activate the ODB
+   humminlev=${humminlev}              # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
 
@@ -262,6 +277,7 @@ EONAM
     rm -f stat.out statnew.txt stat.ps core
     [[ $STACLEAN = yes ]] && rm stat$EXPVER${curdate}
     echo "obstat has done the stat merging on date $curdate"
+
     curdate=`newdate $curdate +$TSTEP`   # update current date and loop
   done
   rm -f _namelist
@@ -306,6 +322,7 @@ if [[ $STAPLOT = yes ]] ; then
    minpop=5                                    # min pop for rms/bias plotting
    iverb=${IVERB}                              # verbosity level in printouts
    lodb=${lodb}                    # to activate the ODB
+   humminlev=${humminlev}              # limit vertical scaling for TEMP humidity to humminlev hPa
 /
 EONAM
   # Have MAGICS set Postscript orientation properly in structuring comments
@@ -340,7 +357,7 @@ EONAM
     mv -f stat${EXPVER}.txt ${PSDIR}/${EXPVER}${BASETIME}obstat.txt
   fi
 fi
-rm obstat.x
+rm -f obstat.x
 
 echo "obstat script finished ok."
 exit 0

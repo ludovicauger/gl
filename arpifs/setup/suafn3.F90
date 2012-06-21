@@ -57,6 +57,9 @@ USE YOMCT0B  , ONLY : LECMWF
 !      R. El Khatib : 00-08-18 derived type for dynamic fields
 !        R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        F. Vana    : 02-07-03 Virtual potential temperature
+!        R. El Khatib : 02-09-04 Iso -10 Celsius
 !     ------------------------------------------------------------------
 #endif
 
@@ -102,6 +105,7 @@ WRITE(I,9) 'Cloud fraction...........','TFP_CLF ',TFP_CLF
 WRITE(I,9) 'Ozone....................','TFP_O3MX',TFP_O3MX
 WRITE(I,9) 'Wind velocity............','TFP_WND ',TFP_WND
 WRITE(I,9) 'Equiv. pot. temperature..','TFP_ETH ',TFP_ETH
+WRITE(I,9) 'Virtual pot. temperature.','TFP_IET ',TFP_IET
 WRITE(I,9) 'Absolute Vorticity.......','TFP_ABS ',TFP_ABS
 WRITE(I,9) 'Stretching Deformation...','TFP_STD ',TFP_STD
 WRITE(I,9) 'Potential Vorticity......','TFP_PV  ',TFP_PV
@@ -140,8 +144,10 @@ WRITE(I,9) 'V-momentum of ICAO jet...','TFP_VJET',TFP_VJET
 WRITE(I,9) 'ICAO jet pressure........','TFP_PJET',TFP_PJET
 WRITE(I,9) 'ICAO Tropopause pressure.','TFP_PCAO',TFP_PCAO
 WRITE(I,9) 'ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO
-WRITE(I,9) 'Pressure of iso-t=0 .....','TFP_PT0B',TFP_PT0B
-WRITE(I,9) 'altitude of iso-t=0 .....','TFP_HT0B',TFP_HT0B
+WRITE(I,9) 'Pressure of iso-t=0 deg C','TFP_PT0B',TFP_PT0B
+WRITE(I,9) 'altitude of iso-t=0 deg C','TFP_HT0B',TFP_HT0B
+WRITE(I,9) 'Pressure of iso-t=-10 C..','TFP_PT1B',TFP_PT1B
+WRITE(I,9) 'altitude of iso-t=-10 C..','TFP_HT1B',TFP_HT1B
 WRITE(I,9) 'altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW
 WRITE(I,9) 'Surface Vertical Velocity','TFP_WWS ',TFP_WWS
 WRITE(I,9) 'Log. of Surface pressure.','TFP_LNSP',TFP_LNSP
@@ -618,9 +624,9 @@ WRITE(UNIT=NULOUT,FMT=&
 
 WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAMPDS(J),J=1,JPOSPHY)
 
-9 FORMAT(1X,A25,' : ',A12,1X,A16,1X,I6,3X,I2,5X,I2,6X,I1,5X,L1,4X,I3,2X,A10,&
+9 FORMAT(1X,A25,' : ',A12,1X,A16,1X,I6,3X,I2,5X,I2,4X,I4,4X,L1,4X,I3,2X,A10,&
  &1X,I1)
-8 FORMAT(1X,A23,I2.2,' : ',A9,I2.2,A1,1X,A16,1X,I6,3X,I2,5X,I2,6X,I1,5X,L1,&
+8 FORMAT(1X,A23,I2.2,' : ',A9,I2.2,A1,1X,A16,1X,I6,3X,I2,5X,I2,4X,I4,4X,L1,&
  &4X,I3,2X,A10,1X,I1)
 7 FORMAT(29X,A18,I2,A11)
 

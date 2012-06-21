@@ -1,4 +1,4 @@
-SUBROUTINE to_ecma(myproc, nproc, pid, kpools, kmxupd)
+SUBROUTINE to_ecma(myproc, nproc, pid, kpools, knmxupd)
 #include "tsmbkind.h"
 
 USE yomdb
@@ -6,7 +6,7 @@ USE yomcmddr
 USE yomcma
 USE yomct0b, only : LECMWF
 implicit none
-INTEGER_M, intent(in) :: myproc, nproc, pid, kpools, kmxupd
+INTEGER_M, intent(in) :: myproc, nproc, pid, kpools, knmxupd
 logical :: LLchunk_by_chunk = .FALSE.
 character(len=20) :: dbname = 'ECMA'
 character(len=256) :: cmafile, arg, env, cmafile_prefix
@@ -26,20 +26,20 @@ INTEGER_M :: ITOVSOH, ITOPASS, ITO1DVA, ITO1DSL, ITO1DUL, ITOBICO, &
 REAL_B :: t1,t2,util_walltime
 
 L_swapout = .TRUE.
-call getenv('TO_ODB_SWAPOUT',env)
+call codb_getenv('TO_ODB_SWAPOUT',env)
 if (env /= ' ') L_swapout = (trim(env) == '1')
 
 L_degrees = .FALSE.
-call getenv('TO_ODB_DEGREES',env)
+call codb_getenv('TO_ODB_DEGREES',env)
 if (env /= ' ') L_degrees = (trim(env) == '1')
 
-call getenv('TO_ODB_DEBUG', env)
+call codb_getenv('TO_ODB_DEBUG', env)
 L_debug = (trim(env) == '1')
 
-call getenv('ODB_CMA', env)
+call codb_getenv('ODB_CMA', env)
 if (env == 'ECMASCR') dbname = 'ECMASCR'
 
-call getenv('TO_ODB_CHUNK', env)
+call codb_getenv('TO_ODB_CHUNK', env)
 jrepchunk = 0
 if (env /= ' ') read(env,*,err=88,end=88) jrepchunk
  88   continue
@@ -74,10 +74,10 @@ call SUCMA(LL_increm,.NOT.LECMWF, +abs(MDIDB))
 LL_internal_odb2ecma = (kpools > 0)
 
 if (LL_internal_odb2ecma) then
-  call getenv('ODB_ECMAFILE',cmafile_prefix)
+  call codb_getenv('ODB_ECMAFILE',cmafile_prefix)
   if (cmafile_prefix == ' ') cmafile_prefix = 'ecma'
   npools = kpools
-  NMXUPD = kmxupd
+  NMXUPD = knmxupd
 else
   nargs = iargc()
   if (nargs == 1) then

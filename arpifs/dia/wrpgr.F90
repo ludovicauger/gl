@@ -41,6 +41,7 @@ SUBROUTINE WRPGR(CDFNAM,KYEAR,KMONTH,KDAY,KHOUR,KMIN,KSTEP)
 !     Modifications.
 !     --------------
 !        Original : 93-03-01
+!        Modified : 02-06-10 by D.Dent - improved DDH restart handling
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -163,7 +164,8 @@ DO J=1,3
     EXIT
   ELSEIF(CLFNAM(J) == '         ') THEN
     CLFNAM(J)=CDFNAM(1:9)
-    CALL PBOPEN(IUDDH(IFILE),CLFNAM(IFILE),'w',IERR)
+!     N.B.  use append mode to allow for and existing file when restarting
+    CALL PBOPEN(IUDDH(IFILE),CLFNAM(IFILE),'a',IERR)
     IF(IERR /= 0) THEN
       WRITE(NULERR,*)'WRPGR: ERROR IN PBOPEN - IERR= ',IERR
       CALL ABOR1('WRPGR: ERROR IN PBOPEN')

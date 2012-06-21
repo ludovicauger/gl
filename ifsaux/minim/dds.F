@@ -8,7 +8,7 @@ c     stored in core memory, but on a devise chosen by the user.
 c     The access to this devise is performed via the subroutine ystbl.
 c
 c----
-      use yom_distributed_vectors
+      use control_vectors
       implicit none
 c
 c         arguments
@@ -16,8 +16,8 @@ c
       logical sscale
       integer n,nm,jmin,jmax        
       real precos,alpha(nm)
-      type (distributed_vector) :: depl,diag,aux
-      type (distributed_vector) :: ybar,sbar
+      type (control_vector) :: depl,diag,aux
+      type (control_vector) :: ybar,sbar
       external prosca,ctonb,ctcab
 c
 c         variables locales
@@ -39,15 +39,15 @@ c
           ps = DOT_PRODUCT (aux,sbar)
           r=ps
           alpha(jp)=r
-          aux%local(:) = aux%local(:)-r*ybar%local(:)
+          aux%data = aux%data - r * ybar%data
       enddo
 c
 c         preconditionnement
 c
       if (sscale) then
-          aux%local(:) = aux%local(:)*precos
+          aux%data = aux%data * precos
       else
-          aux%local(:) = aux%local(:)*diag%local(:)
+          aux%data = aux%data * diag%data
       endif
 c
 c         remontee
@@ -58,7 +58,7 @@ c
           call ystbl (.false.,ybar,sbar,n,jp)
           ps = DOT_PRODUCT (aux,ybar)
           r=alpha(jp)-ps
-          aux%local(:) = aux%local(:)+r*sbar%local(:)
+          aux%data = aux%data + r * sbar%data
       enddo
 
       call ctcab (n,aux,depl)

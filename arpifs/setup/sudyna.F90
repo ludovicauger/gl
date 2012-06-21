@@ -7,7 +7,7 @@ SUBROUTINE SUDYNA(KULOUT)
 USE YOMCT0 , ONLY : LVSLWBC  ,LFULLIMP ,LELAM    ,LRUBC    ,&
        & LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_NOTR ,LPC_OLD ,LSLAG    ,LNHDYN
 USE YOMLUN , ONLY : NULNAM
-USE YOMDYNA, ONLY : LGWADV  ,NVDVAR
+USE YOMDYNA, ONLY : LGWADV  ,NPDVAR   ,NVDVAR   ,ND4SYS
 
 #ifdef DOC
 
@@ -85,6 +85,8 @@ INTEGER_M :: IERR
 
 LGWADV=.FALSE.
 NVDVAR=0
+NPDVAR=0
+ND4SYS=0
 
 !     ------------------------------------------------------------------
 
@@ -101,13 +103,25 @@ READ(NULNAM,NAMDYNA)
 IF(.NOT.LNHDYN) THEN
   ! * lgwadv=true has a sense only in the NH model.
   LGWADV=.FALSE.
+  ! * NPDVAR>0 has a sense only in the NH model.
+  NPDVAR=0
   ! * NVDVAR>0 has a sense only in the NH model.
   NVDVAR=0
+  ! * ND4SYS>0 has a sense only in the NH model.
+  ND4SYS=0
 ENDIF
 
 !*       2.3   Some tests
 
 IERR=0
+
+!* --- Tests on NPDVAR ---
+
+IF ( NPDVAR < 0 .OR. NPDVAR > 2 ) THEN
+  ! * NPDVAR out of bounds?
+  IERR=IERR+1
+  WRITE(KULOUT,*) ' Variable NVDVAR must be 0,1 or 2!'
+ENDIF
 
 !* --- Tests on NVDVAR ---
 
@@ -121,6 +135,16 @@ IF( (NVDVAR==4).AND.LPC_OLD ) THEN
   ! * NVDVAR=4 used with LPC_OLD?
   IERR=IERR+1
   WRITE(KULOUT,*) ' LPC_OLD does not make sense with d4 (NVDVAR=4).'
+ENDIF
+
+!* --- Tests on ND4SYS ---
+
+IF ( NVDVAR == 4 .AND. &
+  & .NOT.(ND4SYS == 1 .OR. ND4SYS == 2 .OR. ND4SYS == 3 .OR. ND4SYS == 4) ) THEN
+  ! * ND4SYS not between 1 and 4 used with NVDVAR=4?
+  ND4SYS=2
+  WRITE(KULOUT,*) &
+  & ' SUDYNA (warning!): NVDVAR=4 and wrong value for ND4SYS => ND4SYS is set to 2'
 ENDIF
 
 !* --- Tests on LGWADV ---
@@ -208,7 +232,9 @@ ENDIF
 
 WRITE(UNIT=KULOUT,FMT='('' YOMDYNA '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
+WRITE(UNIT=KULOUT,FMT='('' NPDVAR = '',I2)') NPDVAR
 WRITE(UNIT=KULOUT,FMT='('' NVDVAR = '',I2)') NVDVAR
+WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I2)') ND4SYS
 
 !     ------------------------------------------------------------------
 

@@ -51,9 +51,9 @@ SUBROUTINE SUMP
 !        Modified : 00-04-11 C Fischer Put back ndlunl/ndluxl/ndgunl
 !                            from yomdim
 !        Modified : 00-11-01 M Hamrud : Intro of TRANS package
-
 !        Modified : 00-09-05 K. YESSAD: relaxation of thin layer hypothesis.
 !        R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
+!        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,7 +63,7 @@ USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,&
             &MYSETN   ,&
             &NUMPP    ,NPROCM   ,&
             &NPTRMS   ,NALLMS   ,&
-            &NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,&
+            &NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,NPSURF   ,&
             &NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,NPTRLL   ,&
             &NUMVMO   ,NUMVMOJB ,MYLEVS   ,&
             &MYSENDG  ,MYRECVG  ,&
@@ -90,12 +90,14 @@ USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
             &NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
-            &RSTRET   ,RNLGINC  ,NMENG   ,NDGLU    ,NGPTOT_CAP
+            &RSTRET   ,RNLGINC  ,NMENG   ,NDGLU    ,NGPTOT_CAP,&
+            &NGPTOTL
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,&
             &NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,&
             &NPRTRN   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
@@ -111,6 +113,8 @@ INTEGER_M :: IAVE, IBSET, IDUMI1, IDUMI2, IDUMI3, IDUMI4, IDUMI5, &
              &IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND
 
 INTEGER_M :: IGLOBAL(NDLON,NDGLG)
+
+INTEGER_M :: OMP_GET_MAX_THREADS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBAL, LLDONMI, LLVAR
@@ -182,6 +186,8 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(4(1X,I4))') NUMP, NUMTP, NUMCP
   WRITE(NULOUT,'('' NUMPP '')')
   WRITE(NULOUT,'(20(1X,I4))')(NUMPP(JJ),JJ=1,NPRTRW)
+!#####################################################
+!$ WRITE(NULOUT,*) "NUMBER OF THREADS",OMP_GET_MAX_THREADS()
   IF (NPRINTLEV >= 1) THEN
     WRITE(NULOUT,'('' NPROCM '')')
     WRITE(NULOUT,'(20(1X,I4))')(NPROCM(JJ),JJ=0,NSMAX)
@@ -193,8 +199,7 @@ ENDIF
 CALL TRANS_INQ(KFRSTLAT=NFRSTLAT,KLSTLAT=NLSTLAT,KFRSTLOFF=NFRSTLOFF,&
  & KPTRLAT=NPTRLAT,KPTRFRSTLAT=NPTRFRSTLAT,KPTRLSTLAT=NPTRLSTLAT,&
  & KPTRFLOFF=NPTRFLOFF,KONL=NONL(1:,:),KSTA=NSTA(1:,:),LDSPLITLAT=LSPLITLAT,&
- & KGPTOT=NGPTOT,KGPTOTG=NGPTOTG,KGPTOTMX=NGPTOTMX)
-
+ & KGPTOT=NGPTOT,KGPTOTG=NGPTOTG,KGPTOTMX=NGPTOTMX,KGPTOTL=NGPTOTL)
 ! Fourier space (this should not really have to be known within the IFS)
 
 CALL TRANS_INQ(KULTPP=IULTPP,KPTRLS=NPTRLS)
@@ -512,6 +517,11 @@ CALL SUALMP2
 DO JMLOC=1,NUMCP
   MYMS(JMLOC)=IMYMS(JMLOC)
 ENDDO
+
+!  Setup distributed spectral field type
+
+CALL SETUP_SPEC(nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
+              & nsmax,nallms,nptrms,numll,nptrll,npsurf)
 
 ! Mapping between physical latitude number and local latitude number
 

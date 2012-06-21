@@ -1,22 +1,28 @@
-SUBROUTINE matchupdb(num_time_slots, LDfintraj_ECMA, LD_internal_odb2ecma)
+SUBROUTINE matchupdb(num_time_slots, LDfintraj_ECMA, LD_internal_odb2ecma, knmxupd)
 
 #include "tsmbkind.h"
 
 USE YOMDB
-USE YOMCOCTP, only : NGTHRB, NSATEM, NGTHR1
+USE YOMCOCTP
+USE odbsort, only : keysort
 USE odbmp, ONLY : ODBMP_myproc, ODBMP_nproc
+USE yomvar, only : NUPTRA
 
 implicit none
 
-INTEGER_M, intent(in) :: num_time_slots
+INTEGER_M, intent(in) :: num_time_slots, knmxupd
 logical,   intent(in) :: LDfintraj_ECMA, LD_internal_odb2ecma
 
 INTEGER_M, parameter :: imult = 100
 character(len=4) dbCCMA, dbECMA
 INTEGER_M :: jt, jt1, jt2, itslot, iret, info(0), ictype(2), jtype, itype, ipid
-INTEGER_M :: info_ccma(2), info_ecma(2), ipools, imxupd
-INTEGER_M, external :: getpid
+INTEGER_M :: info_ccma(2), info_ecma(2), ipools, imxupd, jup, iuptra, iupd
 REAL_B :: ZMDI, Z, ZINFO
+INTEGER_M, parameter :: discard_default = 0
+INTEGER_M :: discard
+character(len=64) CLtblname
+character(len=5) CLmkcmarpl
+logical LLmkcmarpl
 
 #include "openmp_obs.h"
 
@@ -31,8 +37,21 @@ ZMDI = abs(MDIDB)
 dbCCMA = 'CCMA'
 dbECMA = 'ECMA'
 
+imxupd = knmxupd
+
 CALL OPENDB(dbCCMA, 'READONLY', info_ccma, 2)
 CALL OPENDB(dbECMA,      'OLD', info_ecma, 2)
+
+call util_igetenv('ODB_DISCARD_UPDATE_TABLES',discard_default,discard)
+
+!-- Is makecma replacement run ?
+call codb_getenv('MKCMARPL',CLmkcmarpl)
+LLmkcmarpl = (CLmkcmarpl == 'true' .or. CLmkcmarpl == '1')   ! should do this better one day ;-(
+
+if (imxupd == -1) imxupd = MIN(info_ccma(2),info_ecma(2))
+
+iuptra = NUPTRA
+NUPTRA = -9999 ! Turn translator mode on
 
 !== Loop over all time slots (or do all in one go if -1)
 
@@ -47,6 +66,7 @@ endif
 
 do jt=jt1,jt2
   itslot = jt
+  if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_HDR, timeslot#',jt,' of ',jt2
 
 !== Grab my PE's CCMA (all pools that belong to me) to MOBSU
 
@@ -54,9 +74,10 @@ do jt=jt1,jt2
 
   iret = 0
   CALL GETDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0, &
-              MDIDB, itslot, -1, MDIDB, MDIDB)
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
 
   if (iret == 0 .and. associated(MOBSU)) then
     deallocate(MOBSU)
@@ -69,9 +90,12 @@ do jt=jt1,jt2
 
   iret = 0
   CALL GETDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0, &
-              MDIDB, itslot, -1, MDIDB, MDIDB)
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
-  if (iret == 0) CACTIVERETR = 'MATCHUP_HDR'
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_HDR'
+    LACTIVERETR = .TRUE.
+  endif
   CALL matchup_hdr()
   if (associated(MOBSU)) then
     deallocate(MOBSU)
@@ -86,6 +110,7 @@ enddo
 
 do jt=jt1,jt2
   itslot = jt
+  if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_BODY, timeslot#',jt,' of ',jt2
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
 
@@ -93,13 +118,13 @@ do jt=jt1,jt2
 
   iret = 0
   CALL GETDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0, &
-              MDIDB, itslot, -1, MDIDB, MDIDB)
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
 
   if (jt == jt2) then
     CALL swapoutdb('@body'  , -1, .FALSE.)
-    CALL swapoutdb('@update', -1, .FALSE.)
   endif
 
   if (iret == 0 .and. associated(ROBSU)) then
@@ -113,9 +138,12 @@ do jt=jt1,jt2
 
   iret = 0
   CALL GETDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0, &
-              MDIDB, itslot, -1, MDIDB, MDIDB)
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
-  if (iret == 0) CACTIVERETR = 'MATCHUP_BODY'
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_BODY'
+    LACTIVERETR = .TRUE.
+  endif
   CALL matchup_body()
   if (associated(ROBSU)) then
     deallocate(ROBSU)
@@ -124,6 +152,61 @@ do jt=jt1,jt2
   iret = 0
   CALL PUTDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0)
 
+enddo
+
+!== UPDATE-table(s) contributions (unless discard flag was on)
+
+iupd = imxupd
+if (discard == 1) iupd = 0
+
+do jup=1,iupd
+ do jt=jt1,jt2
+  itslot = jt
+  if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_UPDATE, timeslot#',jt,' of ',jt2,&
+                                   ', update#',jup,' of ',iupd
+
+!== Grab my PE's CCMA (all pools that belong to me) to ROBSU
+
+  CALL setactivedb(dbCCMA)
+
+  iret = 0
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+
+  CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
+
+  if (jt == jt2) then
+    CALL append_num(CLtblname, '@update_', jup)
+    CALL swapoutdb(CLtblname, -1, .FALSE.)
+  endif
+
+  if (iret == 0 .and. associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+
+!== Grab my PE's ECMA (all pools that belong to me) to ROBODY
+
+  CALL setactivedb(dbECMA)
+
+  iret = 0
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
+              MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
+
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_UPDATE'
+    LACTIVERETR = .TRUE.
+  endif
+  CALL matchup_update()
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+  iret = 0
+  CALL PUTDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0)
+
+ enddo
 enddo
 
 !== The update-dependent skin temperatures
@@ -136,6 +219,8 @@ do jtype=1,2
 
   do jt=jt1,jt2
     itslot = jt
+    if (ODBMP_myproc == 1) write(0,*)'Processing MATCHUP_SAT, timeslot#',jt,' of ',jt2,&
+                                   ', itype#',itype
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
 
@@ -143,9 +228,10 @@ do jtype=1,2
 
     iret = 0
     CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-                MDIDB, itslot, -1, NSATEM, ictype(jtype))
+                MDIDB, itslot, -1, NSATEM, ictype(jtype), MDIDB)
 
     CACTIVERETR = ' '
+    LACTIVERETR = .FALSE.
     if (iret == 0 .and. associated(ROBSU)) then
       deallocate(ROBSU)
       nullify(ROBSU)
@@ -157,9 +243,12 @@ do jtype=1,2
 
     iret = 0
     CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-                MDIDB, itslot, -1, NSATEM, ictype(jtype))
+                MDIDB, itslot, -1, NSATEM, ictype(jtype), MDIDB)
 
-    if (iret == 0) CACTIVERETR = 'MATCHUP_SAT'
+    if (iret == 0) then
+      CACTIVERETR = 'MATCHUP_SAT'
+      LACTIVERETR = .TRUE.
+    endif
     CALL matchup_sat()
     if (associated(ROBSU)) then
       deallocate(ROBSU)
@@ -169,8 +258,9 @@ do jtype=1,2
     CALL PUTDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0)
 
   enddo
-
 enddo
+
+if (ODBMP_myproc == 1) write(0,*)'MATCHUP processing finished.'
 
 !== Finishing up
 
@@ -181,31 +271,54 @@ CALL CLOSEDB(.FALSE.)
 
 CALL setactivedb(dbECMA)
 
+!!!if (LLmkcmarpl) CALL dotransf(.FALSE., -1)  ! (lat,lon) back to degrees & left-justify STATID (for odb2bufr)
+
 if (LD_internal_odb2ecma) then
   CALL storedb(-1)
-  ipid = getpid()
+  CALL cODB_getpid(ipid)
   ipools = info_ecma(1)
-  imxupd = info_ecma(2)
   CALL to_ecma(ODBMP_myproc, ODBMP_nproc, ipid, ipools, imxupd)
   CALL swapoutdb('*',-1,.FALSE.)
 endif
 
+if (discard == 1) then
+  if (ODBMP_myproc == 1) write(0,*)'***Warning: Discarding intermediate updates from 1 to ',imxupd
+  do jup=1,imxupd
+    do jt=jt1,jt2
+      itslot = jt
+      CALL GETDB('DISCARD_DEP', jup, iret, info, 0, ZINFO, 0, &
+                 MDIDB, itslot, -1, -1, -1, -1)
+      CALL discard_intermediate_departures(itslot)
+      CALL PUTDB('DISCARD_DEP', 0, iret, info, 0, ZINFO, 0)
+    enddo
+  enddo
+endif
+
 CALL CLOSEDB(.TRUE.)
+
+!== Restore non-translator (or whatever was previous) mode
+NUPTRA = iuptra
 
 CONTAINS
 
+SUBROUTINE discard_intermediate_departures(KTSLOT)
+implicit none
+INTEGER_M, intent(in) :: KTSLOT
+INTEGER_M :: jrow, jcol
+!write(0,*)ODBMP_myproc,': discard_intermediate_departures for timeslot#',&
+!          KTSLOT,NROWS_ROBODY,NCOLS_ROBODY
+do jcol=1,NCOLS_ROBODY
+  do jrow=1,NROWS_ROBODY 
+    ROBODY(jrow,jcol) = -abs(MDIDB)
+  enddo
+enddo
+END SUBROUTINE discard_intermediate_departures
+
 SUBROUTINE matchup_hdr()
-USE odbsort, only : keysort
 implicit none
 INTEGER_M :: seqno_Ccma(NROWS_MOBSU,2)
 INTEGER_M :: seqno_Ecma(NROWS_MOBHDR,3)
 INTEGER_M :: jCcma, jEcma, ikey, icount, jrow, jcol
-
-if (NCOLS_MOBSU /= NCOLS_MOBHDR) then
-  CALL abortdb('MATCHUPDB(matchup_hdr)',&
-               'No. of CCMA-cols (NCOLS_MOBSU) not equal to no. of ECMA-cols (NCOLS_MOBHDR)',&
-               NCOLS_MOBSU)
-endif
 
 ikey = 1
 
@@ -240,7 +353,7 @@ enddo
 icount = count(seqno_Ecma(:,3) > 0)
 if (icount /= NROWS_MOBSU) then
   CALL abortdb('MATCHUPDB(matchup_hdr)', &
-               'The CCMA-row cannot be matched with ECMA-row', &
+               'The CCMA-row cannot be matched up with ECMA-row', &
                NROWS_MOBSU - icount)
 endif
 
@@ -259,17 +372,10 @@ enddo
 END SUBROUTINE matchup_hdr
 
 SUBROUTINE matchup_body()
-USE odbsort, only : keysort
 implicit none
 INTEGER_M :: seqno_Ccma(NROWS_ROBSU,3)
 INTEGER_M :: seqno_Ecma(NROWS_ROBODY,4)
 INTEGER_M :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
-
-if (NCOLS_ROBSU /= NCOLS_ROBODY) then
-  CALL abortdb('MATCHUPDB(matchup_body)',&
-               'No. of CCMA-cols (NCOLS_ROBSU) not equal to no. of ECMA-cols (NCOLS_ROBODY)',&
-               NCOLS_ROBSU)
-endif
 
 mkeys(1) = 1
 mkeys(2) = 2
@@ -308,7 +414,7 @@ enddo
 icount = count(seqno_Ecma(:,4) > 0)
 if (icount /= NROWS_ROBSU) then
   CALL abortdb('MATCHUPDB(matchup_body)', &
-               'The CCMA-row cannot be matched with ECMA-row', &
+               'The CCMA-row cannot be matched up with ECMA-row', &
                NROWS_ROBSU - icount)
 endif
 
@@ -329,18 +435,73 @@ do jcol=1,NCOLS_ROBODY
 enddo
 END SUBROUTINE matchup_body
 
+SUBROUTINE matchup_update()
+implicit none
+INTEGER_M :: seqno_Ccma(NROWS_ROBSU,3)
+INTEGER_M :: seqno_Ecma(NROWS_ROBODY,4)
+INTEGER_M :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
+
+mkeys(1) = 1
+mkeys(2) = 2
+
+do jCcma=1,NROWS_ROBSU
+  seqno_Ccma(jCcma,1) = ROBSU(jCcma, MDBONM)
+  seqno_Ccma(jCcma,2) = ROBSU(jCcma, MDBESQN)
+  seqno_Ccma(jCcma,3) = jCcma
+enddo
+
+CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
+             multikey=mkeys(1:2), method=1)
+
+do jEcma=1,NROWS_ROBODY
+  seqno_Ecma(jEcma,1) = ROBODY(jEcma, MDBONM)
+  seqno_Ecma(jEcma,2) = ROBODY(jEcma, MDBESQN)
+  seqno_Ecma(jEcma,3) = jEcma
+  seqno_Ecma(jEcma,4) = 0
+enddo
+
+CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
+             multikey=mkeys(1:2), method=1)
+
+jEcma = 0
+do jCcma=1,NROWS_ROBSU
+  INNER: do while (jEcma < NROWS_ROBODY)
+    jEcma = jEcma + 1
+    if (seqno_Ccma(jCcma,1) == seqno_Ecma(jEcma,1) .AND. &
+        seqno_Ccma(jCcma,2) == seqno_Ecma(jEcma,2)) then
+      seqno_Ecma(jEcma,4) = seqno_Ccma(jCcma,3)
+      exit INNER
+    endif
+  enddo INNER
+enddo
+
+icount = count(seqno_Ecma(:,4) > 0)
+if (icount /= NROWS_ROBSU) then
+  CALL abortdb('MATCHUPDB(matchup_update)', &
+               'The CCMA-row cannot be matched up with ECMA-row', &
+               NROWS_ROBSU - icount)
+endif
+
+do jcol=1,NCOLS_ROBODY
+  if (jcol == MDBONM)  cycle
+  if (jcol == MDBESQN) cycle
+!OCL NOVREC
+  do jrow=1,NROWS_ROBODY
+    jEcma = seqno_Ecma(jrow,3)
+    jCcma = seqno_Ecma(jrow,4)
+    if (jCcma > 0) then
+      z = ROBSU(jCcma,jcol)
+      if (abs(z) /= ZMDI) ROBODY(jEcma,jcol) = z
+    endif
+  enddo
+enddo
+END SUBROUTINE matchup_update
+
 SUBROUTINE matchup_sat()
-USE odbsort, only : keysort
 implicit none
 INTEGER_M :: seqno_Ccma(NROWS_ROBSU,2)
 INTEGER_M :: seqno_Ecma(NROWS_ROBHDR,3)
 INTEGER_M :: jCcma, jEcma, ikey, icount, jrow, jcol
-
-if (NCOLS_ROBSU /= NCOLS_ROBHDR) then
-  CALL abortdb('MATCHUPDB(matchup_sat)',&
-               'No. of CCMA-cols (NCOLS_ROBSU) not equal to no. of ECMA-cols (NCOLS_ROBHDR)',&
-               NCOLS_ROBSU)
-endif
 
 ikey = 1
 
@@ -375,7 +536,7 @@ enddo
 icount = count(seqno_Ecma(:,3) > 0)
 if (icount /= NROWS_ROBSU) then
   CALL abortdb('MATCHUPDB(matchup_sat)', &
-               'The CCMA-row cannot be matched with ECMA-row', &
+               'The CCMA-row cannot be matched up with ECMA-row', &
                NROWS_ROBSU - icount)
 endif
 

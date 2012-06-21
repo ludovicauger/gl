@@ -1,4 +1,4 @@
-SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
+SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND)
 #ifdef DOC
 
 !**** *SC2RDG* - Read in gridpoint array from work file
@@ -17,6 +17,8 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !                              KSTA    - starting point in pct
 !                              KEND    - end point in pct     
 !                              PGP     - output array   
+!                              KFSTA   - starting field (optional)
+!                              KFEND   - ending field (optional)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -40,6 +42,7 @@ SUBROUTINE SC2RDG (PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !     --------------
 !        Original : 92-08-01
 !        M Fisher : 99-11-10  -  introduced the gridpoint_buffer type
+!        G Mozdzynski : 02-03-19 - support KFSTA, KFEND
 !     ------------------------------------------------------------------
 #endif
 
@@ -53,6 +56,7 @@ IMPLICIT NONE
 
 TYPE(gridpoint_buffer), INTENT(IN)  :: PGPBUF
 INTEGER_M             , INTENT(IN)  :: KPCT,KJUMP,KSTA,KEND
+INTEGER_M,OPTIONAL    , INTENT(IN)  :: KFSTA,KFEND
 REAL_B                , INTENT(OUT) :: PGP(NPROMA,PGPBUF%IFIELDS)
 
 END SUBROUTINE SC2RDG

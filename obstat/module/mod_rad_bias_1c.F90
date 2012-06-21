@@ -1,4 +1,4 @@
-  MODULE RAD_BIAS_1C
+  MODULE MOD_RAD_BIAS_1C
 
 
   IMPLICIT NONE
@@ -64,6 +64,10 @@
 
   CONTAINS
 
+!-------------------------------------------------------------------------------
+! Subroutine to print bias-structure information
+!-------------------------------------------------------------------------------
+
     SUBROUTINE PRINT_BIAS(rads)
 
     IMPLICIT NONE
@@ -96,7 +100,7 @@
     PRINT 71, 'sensor             : ', rads%sensor
     PRINT 70, 'dvar1 error flag : ', rads%dvar1_error
 
-    PRINT 71, 'Surface Pressure :', rads%P_surf
+    PRINT 71, 'P-surf or Z-angle :', rads%P_surf
     PRINT 71, '2M Temperature :', rads%T2m
     PRINT 72, '2M Humidity :', rads%Q2m
     PRINT 71, 'Skin Temperature :', rads%T_skin
@@ -112,8 +116,9 @@
     ENDDO
     88 FORMAT(1X,I4, F8.2, 3F6.2)
     WRITE(6,*) ' '
-    PRINT * ,'IFS flags ',rads%header(22:21+rads%n_channels)
+    WRITE(6,*)'IFS flags ',rads%header(22:21+rads%n_channels)
 
+    WRITE(6,*)'mod dry profile or for GEOS: IR : %clear,cloudy,stdv'
     WRITE(6,*) rads%n_temp_levels
     DO lev=1, rads%n_temp_levels
       WRITE(6,89) rads%temp_levels(lev), rads%mod_dry(lev)
@@ -121,6 +126,7 @@
     89 FORMAT(1X,F12.2,F8.2)
     WRITE(6,*) ' '
 
+    WRITE(6,*)'mod hum profile or for GEOS: WV : %clear,cloudy,stdv'
     WRITE(6,*) rads%n_hum_levels
     DO lev=1, rads%n_hum_levels
       WRITE(6,90) rads%hum_levels(lev), rads%mod_hum(lev)
@@ -133,6 +139,9 @@
     RETURN
     END SUBROUTINE PRINT_BIAS
 
+!-------------------------------------------------------------------------------
+! Subroutine to open binary file with bias structure
+!-------------------------------------------------------------------------------
     SUBROUTINE OPEN_BIAS(unit,name,mode,tmp_levels,hm_levels)
 
     IMPLICIT NONE
@@ -227,6 +236,9 @@
     RETURN
     END SUBROUTINE OPEN_BIAS
 
+!-------------------------------------------------------------------------------
+! Subroutine to rewind binary file with bias structure
+!-------------------------------------------------------------------------------
 
     SUBROUTINE REWIND_BIAS(unit)
 
@@ -263,6 +275,9 @@
     RETURN
     END SUBROUTINE REWIND_BIAS
 
+!-------------------------------------------------------------------------------
+! Subroutine to close binary file with bias structure
+!-------------------------------------------------------------------------------
 
     SUBROUTINE CLOSE_BIAS(unit)
 
@@ -292,6 +307,9 @@
     RETURN
     END SUBROUTINE CLOSE_BIAS
 
+!-------------------------------------------------------------------------------
+! Subroutine to write binary file with bias structure
+!-------------------------------------------------------------------------------
 
     SUBROUTINE WRITE_BIAS(rads,unit)
 
@@ -317,7 +335,7 @@
 
     IF (.NOT. open_stat) THEN
       PRINT *, 'UNIT ', temp_unit, ' NOT OPEN'
-      STOP
+      CALL EXIT(1)
     ENDIF
 
     bias_unit = temp_unit
@@ -327,8 +345,12 @@
     IF (ierr == 0) WRITE(bias_unit) data_len, data(1:data_len)
 
     RETURN
+
     END SUBROUTINE WRITE_BIAS
    
+!-------------------------------------------------------------------------------
+! Subroutine to read binary file with bias structure
+!-------------------------------------------------------------------------------
 
     SUBROUTINE READ_BIAS(rads,unit,ierr)
 
@@ -381,6 +403,9 @@
     RETURN
     END SUBROUTINE READ_BIAS
 
+!-------------------------------------------------------------------------------
+! Subroutine to pack bias structure
+!-------------------------------------------------------------------------------
     SUBROUTINE PACK_BIAS(rads,data,data_len,ierr)
 
     TYPE(BIAS), INTENT(IN)  :: rads
@@ -461,6 +486,9 @@
     RETURN
     END SUBROUTINE PACK_BIAS
 
+!-------------------------------------------------------------------------------
+! Subroutine to unpack bias structure
+!-------------------------------------------------------------------------------
 
     SUBROUTINE UNPACK_BIAS(rads,data,data_len,ierr)
 
@@ -542,6 +570,9 @@
     RETURN
     END SUBROUTINE UNPACK_BIAS
 
+!-------------------------------------------------------------------------------
+! Functions ....
+!-------------------------------------------------------------------------------
 
     INTEGER FUNCTION GET_SCAN(minibox)
 
@@ -635,4 +666,4 @@
   RETURN
   END SUBROUTINE MASK
 
-  END MODULE RAD_BIAS_1C
+  END MODULE MOD_RAD_BIAS_1C

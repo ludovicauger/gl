@@ -8,16 +8,15 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
            &LWRISIGF ,LGCV     ,LGCVJO   ,LJC      ,LJCDFI   ,&
            &NITERGCV ,GCVJO    ,RCVGE    ,L3DFGAT  ,&
            &R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
-           &NUPTRA
+           &NUPTRA   ,LSKIPMIN, NDIAG, LTEST, RDX
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG     ,NVAFRE   ,NVAFIE
+USE YOMCVA   , ONLY : VAZX     ,VAZG
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOSJO , ONLY : NOTVAR   ,NGCVVAR
 USE YOMTNEWT , ONLY : LIDMODEL
-USE YOM_DISTRIBUTED_VECTORS
-USE SUB_SCAAS
+USE CONTROL_VECTORS
 
 #ifdef DOC
 
@@ -45,24 +44,23 @@ USE SUB_SCAAS
 
 !     Author.
 !     -------
-!        Y. Tremolet
+!        Y. Tremolet   (Split from CVA1)
 
 !     Modifications.
 !     --------------
 !        Original : 00-06-16
-!          Split from CVA1.
+!        02-08-07 Y.Tremolet   Use control_vectors.
 !     ------------------------------------------------------------------
 #endif
-
 
 IMPLICIT NONE
 
 INTEGER_M , ALLOCATABLE, DIMENSION(:,:) :: IGCVVAR
 
-TYPE (DISTRIBUTED_VECTOR) :: ZLANCZOS, ZVAZXAN, ZVAZGAN
+TYPE(control_vector) :: ZLANCZOS, ZVAZXAN, ZVAZGAN
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INOBS, ITER, INDIC, ISTAT, IADDRC
+INTEGER_M :: INOBS, ITER, INDIC, IDUM
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLJC,LLJCDFI
@@ -70,6 +68,7 @@ LOGICAL :: LLJC,LLJCDFI
 !     LOCAL REAL SCALARS
 REAL_B :: ZEPS, ZF, ZFI, ZGI, ZFE, ZGE, ZGCV, ZGOLUBL, ZGOLUBU, ZVAZGNO
 
+EXTERNAL SIM4D,PROSCA
 
 INTERFACE
 #include "savmini.h"
@@ -99,19 +98,33 @@ IF (L3DFGAT) THEN
   LIDMODEL=.TRUE.
 ENDIF
 
+IDUM=-999
 ZF=_ZERO_
 NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
-CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
+CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
 ZVAZGNO=_ZERO_
 ZFI=ZF
-CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGNO)
+CALL SCAAS(IDUM,VAZG,VAZG,ZVAZGNO)
 ZGI=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
     &,E14.7,'' COST FUNCTION : '',E14.7)')&
      &ZGI,ZFI
+
+IF(LTEST) THEN
+  WRITE(NULOUT,*) '--- Variational job : test gradient before ',&
+   &'minimization ----------------------'
+  NDIAG=0
+  N1POS=0
+  N1SDI=0
+  N1GDI=0
+  NSIM4D=0
+  CALL GRTEST(SIM4D,PROSCA,VAZX,RDX,8,NULOUT)
+  NSIM4D=1
+  NDIAG=1
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -131,11 +144,11 @@ N1GDI=0
 WRITE(NULOUT,*) '--- Variational job : minimization ',&
  &'(Lanczos method)-----------'
 
-CALL ALLOCATE_VECTOR(ZLANCZOS,NVADIM)
+CALL ALLOCATE_CTLVEC(ZLANCZOS)
 ZLANCZOS = VAZG
 CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL, &
             & .TRUE., .TRUE., .TRUE.)
-CALL DEALLOCATE_VECTOR(ZLANCZOS)
+CALL DEALLOCATE_CTLVEC(ZLANCZOS)
 
 !     ------------------------------------------------------------------
 
@@ -152,9 +165,9 @@ N1POS=1
 INDIC=4
 ZF=_ZERO_
 NSIM4D=NSIM4DL
-CALL SIM4D(INDIC,NVADIM,VAZX,ZF,VAZG,NSIM4D)
+CALL SIM4D(INDIC,IDUM,VAZX,ZF,VAZG,NSIM4D)
 ZVAZGNO=_ZERO_
-CALL SCAAS(NVADIM,VAZG,VAZG,ZVAZGNO)
+CALL SCAAS(IDUM,VAZG,VAZG,ZVAZGNO)
 ZFE=ZF
 ZGE=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='(''   FINAL GRADIENT NORM SQUARED : ''&
@@ -169,7 +182,7 @@ WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
     &,E14.7,'' COST FUNCTION : '',E14.7)')&
      &ZGE/ZGI,ZFE/ZFI
 
-IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL) THEN
+IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. .NOT. LSKIPMIN) THEN
   WRITE (NULERR,*) 'CONVERGENCE CHECK FAILS:'
   WRITE (NULERR,*) 'REDUCTION IN GRADIENT NORM SQUARED EXCEEDS',&
    &R_NORM_REDUCTION_ABORT_LEVEL
@@ -206,25 +219,13 @@ IF (LWRISIGA .OR. LWRISIGF) THEN
   ENDIF
 ENDIF
 
-!        5.15 Save the observation data base
-!             ------------------------------
-
-IF (LOBS .AND. (.NOT.LSIMOB) ) THEN
-  CALL GSTATS(47,0)
-  WRITE(NULOUT,*) '--- Variational job : write final obs ',&
-   &'files -------------------------------'
-  WRITE(NULOUT,'('' ** WRITE-OUT OBS. '')')
-  CALL WRITEOBA
-  CALL GSTATS(47,1)
-ENDIF
-
 !        5.2  Calculate Generalized Cross-Validation function
 
 IF (LGCV) THEN
 
 !   Save the analysis and gradient for the GCV calculation
-  CALL ALLOCATE_VECTOR(ZVAZXAN,NVADIM)
-  CALL ALLOCATE_VECTOR(ZVAZGAN,NVADIM)
+  CALL ALLOCATE_CTLVEC(ZVAZXAN)
+  CALL ALLOCATE_CTLVEC(ZVAZGAN)
   ZVAZXAN = VAZX
   ZVAZGAN = VAZG
 
@@ -244,7 +245,7 @@ IF (LGCV) THEN
   N1SDI=1
   N1GDI=1
 
-  CALL SIM4D(4,NVADIM,VAZX,ZF,VAZG,NSIM4D)
+  CALL SIM4D(4,IDUM,VAZX,ZF,VAZG,NSIM4D)
 
   ZGCV = GCVJO
   LJC=LLJC
@@ -258,12 +259,11 @@ IF (LGCV) THEN
   N1POS=1
   N1SDI=1
   N1GDI=1
-  CALL ALLOCATE_VECTOR(ZLANCZOS,NVADIM)
+  CALL ALLOCATE_CTLVEC(ZLANCZOS)
 
-  CALL SIM4D(4,NVADIM,VAZX,ZF,ZLANCZOS,NSIM4D)
+  CALL SIM4D(4,IDUM,VAZX,ZF,ZLANCZOS,NSIM4D)
 
-  ZLANCZOS%local(MAX(ZLANCZOS%local_start,NVAFIE*NVAFRE+1):&
-                &MIN(ZLANCZOS%local_end  ,NVADIM         )  ) = 0.
+  ZLANCZOS%data(zlanczos%end_ic+1:zlanczos%nsizel) =_ZERO_
 
   INOBS = NINT(ZF)
 
@@ -277,14 +277,14 @@ IF (LGCV) THEN
 
   VAZX = ZVAZXAN
   VAZG = ZVAZGAN
-  CALL DEALLOCATE_VECTOR(ZVAZXAN)
-  CALL DEALLOCATE_VECTOR(ZVAZGAN)
+  CALL DEALLOCATE_CTLVEC(ZVAZXAN)
+  CALL DEALLOCATE_CTLVEC(ZVAZGAN)
 
   ITER = NITERGCV
 
   CALL CONGRAD (VAZX,VAZG,ZLANCZOS,ZEPS,ITER,ZGOLUBU,ZGOLUBL,&
               & .FALSE., .FALSE., .FALSE.)
-  CALL DEALLOCATE_VECTOR(ZLANCZOS)
+  CALL DEALLOCATE_CTLVEC(ZLANCZOS)
 
   WRITE (NULOUT,'(''---- Summary of GCV calculation ----''/)')
   WRITE (NULOUT,*) 'Jo at analysis point        =',ZGCV
@@ -305,6 +305,19 @@ IF (LGCV) THEN
   WRITE (NULOUT,*) 'Generalized Cross Validation Function = ',ZGCV
   WRITE (NULOUT,*)
 ENDIF
+
+!        5.3 Save the observation data base
+!            ------------------------------
+
+IF (LOBS .AND. (.NOT.LSIMOB) ) THEN
+  CALL GSTATS(47,0)
+  WRITE(NULOUT,*) '--- Variational job : write final obs ',&
+   &'files -------------------------------'
+  WRITE(NULOUT,'('' ** WRITE-OUT OBS. '')')
+  CALL WRITEOBA
+  CALL GSTATS(47,1)
+ENDIF
+
 
 !     ------------------------------------------------------------------
 

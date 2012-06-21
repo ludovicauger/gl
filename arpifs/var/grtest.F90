@@ -1,4 +1,4 @@
-SUBROUTINE GRTEST(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX,KOUT)
+SUBROUTINE GRTEST(SIMUL,SCAPR,PX,PDXINI,KNBMAX,KOUT)
 
 !***   *GRTEST* - Test of the cost-function and its gradient
 
@@ -57,23 +57,24 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX,KOUT)
 !                        Deallocate arrays at the end.
 !  00-11-10 W.Sadiki   : ajouter condition (IBEST /= -1) lorsque (IBEST <= ITEST-2)
 !                        dans le test qualite du gradient.
+!  02-08-06 Y.Tremolet : Use control_vectors.
 !-----------------------------------------------------------------------------
 #include "tsmbkind.h"
 
-USE YOM_DISTRIBUTED_VECTORS
-USE YOMVAR   , ONLY : NSIM4D, NITER4D
+USE CONTROL_VECTORS
+USE YOMVAR, ONLY: NSIM4D, NITER4D
 
 IMPLICIT NONE
 
-
 !       Interface
 EXTERNAL SIMUL,SCAPR
-INTEGER_M, INTENT(IN) :: KDIM,KNBMAX,KOUT
-REAL_B, INTENT(IN) ::  PF,PDXINI
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN) ::PX,PG
+TYPE(control_vector), INTENT(IN) ::PX
+REAL_B, INTENT(IN) ::  PDXINI
+INTEGER_M, INTENT(IN) :: KNBMAX,KOUT
+
 !       Main local variables
-TYPE (DISTRIBUTED_VECTOR) :: ZH ! test direction
-TYPE (DISTRIBUTED_VECTOR) :: ZY,ZGY ! perturbed X, gradJ(X)
+TYPE(control_vector) :: ZH ! test direction
+TYPE(control_vector) :: ZY,ZGY ! perturbed X, gradJ(X)
 REAL_B :: ZABUF(0:KNBMAX),ZFABUF(0:KNBMAX),ZDFABUF(0:KNBMAX)  ! test storage
 REAL_B :: ZFY          !  J(X)
 REAL_B :: ZF0,ZDF0,ZA,ZFA,ZDFA,ZB,ZFB     ! f(0),df(0),a,f(a),df(a),f(b),df(b)
@@ -81,12 +82,12 @@ REAL_B :: ZTC0,ZT1,ZTC1,ZTC1A,ZT2,ZTC2,ZTF2,ZT3    ! regularity test functions
 REAL_B :: ZAL,ZFAL,ZBL,ZFBL,ZTF2L         ! last a,f(a),b,f(b),TF2-test
 REAL_B :: ZTC00,ZTC02,ZTC10,ZTC12         ! first (i.e. small-scale) tests
 REAL_B :: ZERMIN,ZT1TST,ZT2SMA,ZREF
-INTEGER_M :: ITEST,IBEST,IDIG,JJ
-INTEGER_M :: isave1,isave2
+INTEGER_M :: ITEST,IBEST,IDIG,JJ,idum,isave1,isave2
 
 !         1. Initializations
 !            ---------------
 
+idum=-999
 isave1=NITER4D
 isave2=NSIM4D
 NITER4D=0
@@ -98,26 +99,26 @@ IF(PDXINI < EPSILON(PDXINI))THEN
   WRITE(KOUT,*) ' ERROR GRTEST, PDXINI=',PDXINI
   CALL ABOR1(' ERROR PDXINI IN GRTEST ')
 ENDIF
-CALL ALLOCATE_VECTOR(ZH,KDIM)
-CALL ALLOCATE_VECTOR(ZY,KDIM)
-CALL ALLOCATE_VECTOR(ZGY,KDIM)
+CALL ALLOCATE_CTLVEC(ZH)
+CALL ALLOCATE_CTLVEC(ZY)
+CALL ALLOCATE_CTLVEC(ZGY)
 
 !       1.0 Initial point
 !           -------------
 
-ZY%LOCAL(:)=PX%LOCAL(:)
+ZY=PX
 WRITE(KOUT,*) '   calling simulator...'
-CALL SIMUL(4,KDIM,ZY,ZFY,ZGY,0)
+CALL SIMUL(4,idum,ZY,ZFY,ZGY,0)
 ZF0=ZFY
 
 !          1.1 Define perturbation direction ZH
 
 WRITE(KOUT,*) 'The test direction is the opposite ','of the gradient'
-ZH%LOCAL(:)=-ZGY%LOCAL(:)
+ZH%data=-ZGY%data
 
 !          1.2 Set function f value and derivative at origin
 
-CALL SCAPR(KDIM,ZGY,ZH,ZDF0)
+CALL SCAPR(idum,ZGY,ZH,ZDF0)
 WRITE(KOUT,*) 'GRTEST F(0)=',ZF0,' DF(0)=',ZDF0
 IF(ZDF0 > _ZERO_)WRITE(KOUT,*) 'GRTEST Warning, DF should be negative'
 IF(ABS(ZDF0) < SQRT(EPSILON(ZDF0)))THEN
@@ -136,11 +137,11 @@ TSTLOOP : DO
 
 !           2.1 Compute f and df at new point y=x+a.h
 
-  ZY%LOCAL(:)=PX%LOCAL(:)+ZA*ZH%LOCAL(:)
+  ZY%data=PX%data+ZA*ZH%data
   WRITE(KOUT,*) '   calling simulator...'
-  CALL SIMUL(4,KDIM,ZY,ZFY,ZGY,ITEST+1)
+  CALL SIMUL(4,idum,ZY,ZFY,ZGY,ITEST+1)
   ZFA=ZFY
-  CALL SCAPR(KDIM,ZGY,ZH,ZDFA)
+  CALL SCAPR(idum,ZGY,ZH,ZDFA)
   WRITE(KOUT,*) '   results from simulator with ALPHA=',ZA,' :'
   WRITE(KOUT,*) 'GRTEST F(a)=',ZFA,' DF(a)=',ZDFA
   ZABUF(ITEST)=ZA
@@ -290,9 +291,10 @@ ELSE
     ZERMIN=HUGE(ZERMIN)
     DO JJ=0,ITEST
       ZT1TST=(ZFABUF(JJ)-ZF0)/(ZABUF(JJ)*ZDF0)
-      IF((ZT1TST < _ONE_).AND.((_ONE_-ZT1TST) < ZERMIN))THEN
+      ZT1TST=ABS(ZT1TST-_ONE_)
+      IF (ZT1TST<ZERMIN) THEN
         IBEST=JJ
-        ZERMIN=_ONE_-ZT1TST
+        ZERMIN=ZT1TST
       ENDIF
     ENDDO
     IF(IBEST == -1)THEN
@@ -398,9 +400,9 @@ ENDIF
 
 NITER4D=isave1
 NSIM4D=isave2
-CALL DEALLOCATE_VECTOR(ZH)
-CALL DEALLOCATE_VECTOR(ZY)
-CALL DEALLOCATE_VECTOR(ZGY)
+CALL DEALLOCATE_CTLVEC(ZH)
+CALL DEALLOCATE_CTLVEC(ZY)
+CALL DEALLOCATE_CTLVEC(ZGY)
 
 WRITE(KOUT,*) 'GRTEST Goodbye.'
 RETURN

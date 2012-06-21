@@ -26,7 +26,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
-#include <malloc.h>
+/* #include <malloc.h> */
 
 typedef struct _Mem_t {
   char *name;
@@ -72,7 +72,6 @@ IsNumber(const char *p)
 main(int argc, char *argv[])
 {
   int debug = 0;
-  char *dbase = "UNDEFINED";
   FILE *fpin = stdin;
   FILE *fpout = stdout;
   int Version_Major, Version_Minor;
@@ -90,23 +89,29 @@ main(int argc, char *argv[])
   int tmp1, tmp2;
   char tmpstr[256];
   char tmptype[256], tmpcol[256];
+  int io_method = 1;
+  char line[256];
+
+  if (fgets(line, sizeof(line), fpin)) {
+    nel = sscanf(line,"%d %d %d",&Version_Major, &Version_Minor, &io_method);
+    if (nel == 2) { /* pre-25r4 */
+      io_method = 1;
+    }
+  }
   
-  fscanf(fpin,"%d %d\n", &Version_Major, &Version_Minor);
   fscanf(fpin,"%8s %6s\n", CrDate, CrTime); /* Date created */
   fscanf(fpin,"%8s %6s\n", UDate, UTime);   /* Date last updated */
   fscanf(fpin,"%8s %6s\n", AnDate, AnTime); /* Analysis date */
   fscanf(fpin,"%d\n", &Npools);
   fscanf(fpin,"%d\n", &Ntables);
 
-  /* fprintf(fpout,"// Automatically generated DDL-file for database %s\n", dbase); */
   fprintf(fpout,"// Automatically generated DDL-file\n");
-  /* fprintf(fpout,"// For version  %d %d\n", Version_Major, Version_Minor); */
   fprintf(fpout,"// Contains %d tables\n", Ntables);
 
   table = (Table_t *)malloc(Ntables * sizeof(Table_t));
 
   for (t=0; t<Ntables; t++) {
-    nel = fscanf(fpin,"%d @%s %d\n", &tmp1, tmpstr, &tmp2);
+    nel = fscanf(fpin,"%d @%s %d", &tmp1, tmpstr, &tmp2);
     if (debug) { 
       fprintf(stderr,"<debug(#%d/3)table:> %d @%s %d\n", nel, tmp1, tmpstr, tmp2); 
     }
@@ -114,19 +119,19 @@ main(int argc, char *argv[])
     table[t].name = strdup(tmpstr);
     table[t].ncol = 0;
     table[t].col = NULL;
-    if (tmp2 != Npools) {
+    if (tmp2 != Npools && tmp2 != -1) {
       fprintf(stderr,
 	      "***Error[1]: No. of pools found (=%d) for table '%s' not the expected one (=%d)\n",
 	      tmp2, tmpstr, Npools);
       exit(1);
     }
     /* Read dummy (for this application) */
-    for (p=0; p<Npools; p++) { 
+    for (p=0; p<tmp2; p++) { 
       nel = fscanf(fpin,"%d",&tmp1);
       if (debug) { 
 	fprintf(stderr," %d", tmp1); 
       }
-    } /* for (p=0; p<Npools; p++) */
+    } /* for (p=0; p<tmp2; p++) */
     fscanf(fpin,"\n");
     if (debug) { fprintf(stderr,"\n"); }
   } /* for (t=0; t<Ntables; t++) */
@@ -344,13 +349,15 @@ main(int argc, char *argv[])
 	  int nset = 0;
 	  int n1 = 0, n2;
 	  char *refname = strdup(table[t].col[c].name);
+	  char *reftype = strdup(table[t].col[c].type);
 	  char *pos = strrchr(refname,'_');
 	  if (pos) *pos = '\0';
 	  for (cc=c; cc<table[t].ncol; cc++) {
 	    char *name = strdup(table[t].col[cc].name);
+	    char *type = strdup(table[t].col[cc].type);
 	    pos = strrchr(name,'_');
 	    if (pos) *pos = '\0';
-	    if (pos && strcmp(name, refname) == 0) {
+	    if (pos && strcmp(name, refname) == 0 && strcmp(type, reftype) == 0) {
 	      char *z = &pos[1];
 	      int is_digit = IsNumber(z);
 	      nel = sscanf(z, "%d", &tmp1);

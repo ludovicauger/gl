@@ -57,6 +57,7 @@ SUBROUTINE SWCLRTL &
 !                                          for prj0 and prk0
 !                 2000-02-24 M.Janiskova - adopted for revised aerosols
 !                                          as in swclr
+!                 2002-05-06 M.Janiskova - adopted for 6 spectral intervals
 
 !     ------------------------------------------------------------------
 
@@ -87,7 +88,7 @@ INTEGER_M :: KNU
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER5(KLON,KLEV,6), PALBP5(KLON,NSW)&
+REAL_B :: PAER5(KLON,6,KLEV), PALBP5(KLON,NSW)&
   &,  PDSIG5(KLON,KLEV)&
   &,  PRAYL5(KLON)&
   &,  PSEC5(KLON)
@@ -101,7 +102,7 @@ REAL_B ::&
   &,  PTAUAZ5(KLON,KLEV)&
   &,  PTRA15(KLON,KLEV+1)  , PTRA25(KLON,KLEV+1)
 
-REAL_B :: PAER(KLON,KLEV,6), PALBP(KLON,NSW)&
+REAL_B :: PAER(KLON,6,KLEV), PALBP(KLON,NSW)&
   &,  PDSIG(KLON,KLEV)&
   &,  PRAYL(KLON)&
   &,  PSEC(KLON)
@@ -133,7 +134,7 @@ REAL_B :: ZC0I(KLON,KLEV+1)&
   &,  ZTR(KLON,2,KLEV+1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKL, IKLP1, IKM1, JA, JAE, JAJ, JK, JL
+INTEGER_M :: IKL, IKLP1, IKM1, JA, JAE, JAJ, JK, JL, INU1
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBMU0, ZBMU05, ZBMU1, ZBMU15, ZCORAE, ZCORAE5,&
@@ -176,15 +177,15 @@ DO JK = 1 , KLEV
   ENDDO
   DO JAE=1,6
     DO JL = KIDIA,KFDIA
-      PTAUAZ (JL,JK)=PTAUAZ (JL,JK)+PAER (JL, IKL ,JAE)*RTAUA(KNU,JAE)
-      PTAUAZ5(JL,JK)=PTAUAZ5(JL,JK)+PAER5(JL, IKL ,JAE)*RTAUA(KNU,JAE)
-      PPIZAZ (JL,JK)=PPIZAZ (JL,JK)+PAER (JL, IKL ,JAE)&
+      PTAUAZ (JL,JK)=PTAUAZ (JL,JK)+PAER (JL,JAE,IKL)*RTAUA(KNU,JAE)
+      PTAUAZ5(JL,JK)=PTAUAZ5(JL,JK)+PAER5(JL,JAE,IKL)*RTAUA(KNU,JAE)
+      PPIZAZ (JL,JK)=PPIZAZ (JL,JK)+PAER (JL,JAE,IKL)&
        &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
-      PPIZAZ5(JL,JK)=PPIZAZ5(JL,JK)+PAER5(JL, IKL ,JAE)&
+      PPIZAZ5(JL,JK)=PPIZAZ5(JL,JK)+PAER5(JL,JAE,IKL)&
        &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
-      PCGAZ (JL,JK) =  PCGAZ (JL,JK) +PAER (JL, IKL ,JAE)&
+      PCGAZ (JL,JK) =  PCGAZ (JL,JK) +PAER (JL,JAE,IKL)&
        &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
-      PCGAZ5(JL,JK) =  PCGAZ5(JL,JK) +PAER5(JL, IKL ,JAE)&
+      PCGAZ5(JL,JK) =  PCGAZ5(JL,JK) +PAER5(JL,JAE,IKL)&
        &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
     ENDDO
   ENDDO
@@ -276,7 +277,7 @@ DO JK = 1 , KLEV
     ZSS05(JL) = _ONE_-ZR215(JL)
     ZCLE0 (JL,IKL) = ZSS0 (JL)
     ZCLE05(JL,IKL) = ZSS05(JL)
-    IF (NOVLP == 1) THEN
+    IF (NOVLP == 1 .OR. NOVLP == 4) THEN
 !* maximum-random      
       IF (ZSS05(JL) >= ZSCAT5(JL)) THEN
         ZNUM = ZSS0 (JL)
@@ -492,7 +493,13 @@ ENDDO
 
 ! 350 CONTINUE
 
-IF (KNU == 1) THEN
+IF (NSW <= 4) THEN
+  INU1=1
+ELSE IF (NSW == 6) THEN
+  INU1=3
+END IF
+
+IF (KNU <= INU1) THEN
   JAJ = 2
   DO JL = KIDIA,KFDIA
     PRJ0 (JL,JAJ,KLEV+1) = _ZERO_

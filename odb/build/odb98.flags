@@ -39,7 +39,7 @@
 #
 -1index=hdr
 -1hdr=sat
--1sat=(reo3,atovs,rtovs,rtovs,ssmi,scatt,satob)
+-1sat=(reo3,atovs,rtovs,rtovs,ssmi,scatt,satob,satem)
 #
 #-----------------------------------
 #
@@ -59,7 +59,8 @@
 #
 # -Amaster_table=(slave_1,slave_2,...,slave_N)
 #
--Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body)
+#-Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body)
+-Abody=(update,errstat,rtovs_body,scatt_body,ssmi_body,update_1,update_2,update_3,update_4)
 -Artovs=(rtovs_slev,rtovs_pred)
 -Aatovs=atovs_pred
 -Assmi=ssmi_slev

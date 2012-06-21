@@ -53,17 +53,21 @@ SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 !     Modifications.
 !     --------------
 !        Original : 98-08-19
+!        Y.Tremolet: 02-03-13 use groups
+!        R. El Khatib : 03-01-23 Case LMPOFF
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMCT0  , ONLY : NPRGPNS ,NPRGPEW ,NPRTRW  ,NPRTRV  ,NPROC
-
+USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRV   ,NPROC    ,LMPOFF
+USE YOMLUN   , ONLY : NULERR
+USE MPL_MODULE
 
 IMPLICIT NONE
-INTEGER_M,INTENT(IN) :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
-INTEGER_M,INTENT(OUT)  :: KPE
+INTEGER_M,INTENT(IN)  :: KPRGPNS,KPRGPEW,KPRTRW,KPRTRV
+INTEGER_M,INTENT(OUT) :: KPE
+INTEGER_M :: IPE
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +75,7 @@ INTEGER_M,INTENT(OUT)  :: KPE
 !              ----------------------------
 
 IF(KPRGPNS > 0.AND.KPRGPEW > 0) THEN
+
   IF(KPRGPNS <= NPRGPNS.AND.KPRGPEW <= NPRGPEW) THEN
 
 !*       2.    Grid-space set values supplied
@@ -87,7 +92,20 @@ ELSE
 !              ----------------------------------
 
   IF(KPRTRW <= NPRTRW.AND.KPRTRV <= NPRTRV) THEN
-    KPE=(KPRTRW-1)*NPRTRV + KPRTRV
+    SELECT CASE (LMPOFF)
+      CASE (.TRUE.)
+        KPE=(KPRTRW-1)*NPRTRV + KPRTRV
+      CASE (.FALSE.)
+        KPE = MPL_CART_RANK(KPRTRW,KPRTRV)
+
+!       Just checking for now...
+        ipe=(KPRTRW-1)*NPRTRV + KPRTRV
+        IF (ipe/=kpe) THEN
+          write(nulerr,*)'SET2PE kpe, ipe=',kpe,ipe
+          CALL ABOR1('SET2PE wrong group values')
+        ENDIF
+    END SELECT
+
   ELSE
     WRITE(*,'(A,2I8)') ' SET2PE INVALID ARGUMENT ',KPRTRW,KPRTRV
     CALL ABOR1(' SET2PE INVALID ARGUMENT ')

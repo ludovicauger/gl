@@ -1,6 +1,6 @@
   PROGRAM CYCLE_SCAN
 
-  USE RAD_BIAS_1C
+  USE MOD_RAD_BIAS_1C
 
 ! PURPOSE.
 ! --------
@@ -630,6 +630,5 @@ print * ,' '
 
     RETURN
     END FUNCTION USE_CHAN
-
 
   END PROGRAM CYCLE_SCAN

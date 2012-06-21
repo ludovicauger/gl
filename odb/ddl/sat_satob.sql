@@ -1,18 +1,20 @@
 //
 //-- ODB/SQL file 'sat_satob.sql'
 //
-//   Last updated:  15-Oct-2001
+//   Last updated:  07-Nov-2002
 //
 
+READONLY;
+
+SET $tslot = -1;
 SET $kset = 0;
-SET $obstype = 0;
-SET $codetype = 0;
 
 CREATE VIEW sat_satob AS
   SELECT seqno,                   // r/o; MUST BECOME FIRST
          zenith@satob,            // r/o
-         weight[1:43],      // r/o
-    FROM index, hdr, sat, satob
-   WHERE kset = $kset
+         weight[1:$mx_satob_weight],      // r/o
+    FROM timeslot_index, index, hdr, sat, satob
+   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+     AND kset = $kset
      AND obstype = $satob 
 ;

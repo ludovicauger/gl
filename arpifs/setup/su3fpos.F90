@@ -4,13 +4,9 @@ SUBROUTINE SU3FPOS
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NSMAX    ,&
-            &NCMAX    ,NFPSPD   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,&
-            &NDGUXG
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NDLUXG   ,NDGUXG
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMWFPDS , ONLY : NWFPOS
-USE YOMFPC   , ONLY : NFP3PV
-USE YOMFPF   , ONLY : LFPFIL
 USE YOMFPG   , ONLY : RFPLA    ,RFPLO    ,RFPGM    ,RFPNORX  ,&
             &RFPNORY  ,NFPRGPL
 USE YOMGEM   , ONLY : NLOENG   ,R4JP
@@ -72,6 +68,7 @@ USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY
 !            of map-factor and compass
 !        98-10-16 R. El Khatib : no more interpolations below surfpbuf
 !        99-08-27 D. Giard : remove useless arg. IBINL for suwfpbuf
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,10 +91,6 @@ REAL_B :: ZDLO3(NFPRGPL)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBINL
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLPOLE
-
-
 !     ------------------------------------------------------------------
 
 !*       1. INITIALIZE BUFFER RFPBUF
@@ -114,14 +107,13 @@ ENDIF
 
 IF (NWFPOS > 0) THEN
   IBINL=0
-  LLPOLE=.FALSE.
   IF (LELAM) THEN
     CALL SUEHOW1(NDGLG,&
      &NDGSAFPH,NDGENFPH,NFRSTLOFF,RPI,&
      &NLOENG(NDGSAFPH+NFRSTLOFF),&
      &IBINL,RFPLA,RFPLO,NFPRGPL,&
      &EDELX,EDELY,&
-     &NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
+     &1,NDLUXG,1,NDGUXG,&
      &ILA,ILON,ILONN,ILOS,ILOSS,&
      &ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
   ELSE
@@ -133,17 +125,6 @@ IF (NWFPOS > 0) THEN
      &ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
   ENDIF
   CALL SUWFPBUF(ILA,ILON,ILONN,ILOS,ILOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3. INITIALIZE FILTERS ARRAY
-!           ------------------------
-
-IF (LFPFIL.AND.(NCMAX > NSMAX)) THEN
-  IF (NFPSPD > 0.OR.NFP3PV > 0) THEN
-    CALL FPFILTER
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

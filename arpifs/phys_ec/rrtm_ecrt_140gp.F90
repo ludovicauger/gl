@@ -45,7 +45,7 @@ INTEGER_M :: kidia                   ! First atmosphere index
 INTEGER_M :: kfdia                   ! Last atmosphere index
 INTEGER_M :: klon                    ! Number of atmospheres (longitudes)
 INTEGER_M :: klev                    ! Number of atmospheric layers
-REAL_B :: paer(klon,klev,5)          ! Aerosol optical thickness
+REAL_B :: paer(klon,6,klev)          ! Aerosol optical thickness
 REAL_B :: pap(klon,klev)             ! Layer pressures (Pa)
 REAL_B :: paph(klon,klev+1)          ! Interface pressures (Pa)
 REAL_B :: pts(klon)                  ! Surface temperature (K)
@@ -147,18 +147,13 @@ IREFLECT=0
 NXMOL=2
 
 DO J1=1,35
-  IXINDX(J1)=0
+! IXINDX(J1)=0
   DO J2=1,KLEV
-    WKL(J1,J2)=_ZERO_
+    WKL(J1,J2)=_ZERO_ 
   ENDDO
 ENDDO
-IXINDX(2)=2
-IXINDX(3)=3
-DO J1=1,JPXSEC
-  DO J2=1,KLEV
-    WX(J1,J2)=_ZERO_
-  ENDDO
-ENDDO
+!IXINDX(2)=2
+!IXINDX(3)=3
 
 !     Set parameters needed for RRTM execution:
 IATM    = 0
@@ -229,43 +224,38 @@ DO L=1,KLEV
 !       DO JAE=1,5
   JAE=1
   ZTAUAER(JAE) =&
-   &(RAER(JAE,1)*PAER(IPLON,JK,1)+RAER(JAE,2)*PAER(IPLON,JK,2)&
-   &+RAER(JAE,3)*PAER(IPLON,JK,3)+RAER(JAE,4)*PAER(IPLON,JK,4)&
-   &+RAER(JAE,5)*PAER(IPLON,JK,5))&
-   &/(PAPH(IPLON,JK+1)-PAPH(IPLON,JK))
+   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
+   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
+   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
   TAUAERL(L, 1)=ZTAUAER(1)
   TAUAERL(L, 2)=ZTAUAER(1)
   JAE=2
   ZTAUAER(JAE) =&
-   &(RAER(JAE,1)*PAER(IPLON,JK,1)+RAER(JAE,2)*PAER(IPLON,JK,2)&
-   &+RAER(JAE,3)*PAER(IPLON,JK,3)+RAER(JAE,4)*PAER(IPLON,JK,4)&
-   &+RAER(JAE,5)*PAER(IPLON,JK,5))&
-   &/(PAPH(IPLON,JK+1)-PAPH(IPLON,JK))
+   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
+   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
+   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
   TAUAERL(L, 3)=ZTAUAER(2)
   TAUAERL(L, 4)=ZTAUAER(2)
   TAUAERL(L, 5)=ZTAUAER(2)
   JAE=3
   ZTAUAER(JAE) =&
-   &(RAER(JAE,1)*PAER(IPLON,JK,1)+RAER(JAE,2)*PAER(IPLON,JK,2)&
-   &+RAER(JAE,3)*PAER(IPLON,JK,3)+RAER(JAE,4)*PAER(IPLON,JK,4)&
-   &+RAER(JAE,5)*PAER(IPLON,JK,5))&
-   &/(PAPH(IPLON,JK+1)-PAPH(IPLON,JK))
+   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
+   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
+   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
   TAUAERL(L, 6)=ZTAUAER(3)
   TAUAERL(L, 8)=ZTAUAER(3)
   TAUAERL(L, 9)=ZTAUAER(3)
   JAE=4
   ZTAUAER(JAE) =&
-   &(RAER(JAE,1)*PAER(IPLON,JK,1)+RAER(JAE,2)*PAER(IPLON,JK,2)&
-   &+RAER(JAE,3)*PAER(IPLON,JK,3)+RAER(JAE,4)*PAER(IPLON,JK,4)&
-   &+RAER(JAE,5)*PAER(IPLON,JK,5))&
-   &/(PAPH(IPLON,JK+1)-PAPH(IPLON,JK))
+   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
+   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
+   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
   TAUAERL(L, 7)=ZTAUAER(4)
   JAE=5
   ZTAUAER(JAE) =&
-   &(RAER(JAE,1)*PAER(IPLON,JK,1)+RAER(JAE,2)*PAER(IPLON,JK,2)&
-   &+RAER(JAE,3)*PAER(IPLON,JK,3)+RAER(JAE,4)*PAER(IPLON,JK,4)&
-   &+RAER(JAE,5)*PAER(IPLON,JK,5))&
-   &/(PAPH(IPLON,JK+1)-PAPH(IPLON,JK))
+   & RAER(JAE,1)*PAER(IPLON,1,JK)+RAER(JAE,2)*PAER(IPLON,2,JK)&
+   &+RAER(JAE,3)*PAER(IPLON,3,JK)+RAER(JAE,4)*PAER(IPLON,4,JK)&
+   &+RAER(JAE,5)*PAER(IPLON,5,JK)+RAER(JAE,6)*PAER(IPLON,6,JK)
 !       END DO
   TAUAERL(L,10)=ZTAUAER(5)
   TAUAERL(L,11)=ZTAUAER(5)
@@ -276,29 +266,32 @@ DO L=1,KLEV
   TAUAERL(L,16)=ZTAUAER(5)
 ENDDO
 
+DO J2=1,KLEV
+  DO J1=1,JPXSEC
+    WX(J1,J2)=_ZERO_
+  ENDDO
+ENDDO
+
 DO L = 1, KLEV
 !- Set cross section molecule amounts from ECRT; convert to vmr
   WX(2,L) = rcfc11*amd/amc11
   WX(3,L) = rcfc12*amd/amc12
-!-- DS_000515  
-END DO
+  WX(2,L) = COLDRY(L) * WX(2,L) * 1.E-20_JPRB
+  WX(3,L) = COLDRY(L) * WX(3,L) * 1.E-20_JPRB
 
 !- Here, all molecules in WKL and WX are in volume mixing ratio; convert to
 !  molec/cm2 based on COLDRY for use in RRTM
-DO IMOL = 1, NMOL
-  DO L = 1, KLEV
-!-- DS_000515  
+
+  DO IMOL = 1, NMOL
     WKL(IMOL,L) = COLDRY(L) * WKL(IMOL,L)
   END DO  
-ENDDO
   
-DO IX = 1,JPXSEC
-  IF (IXINDX(IX)  /=  0) THEN
-!-- DS_000515  
-    DO L=1 , KLEV
-      WX(IXINDX(IX),L) = COLDRY(L) * WX(IX,L) * 1.E-20_JPRB
-    END DO  
-  ENDIF
+! DO IX = 1,JPXSEC
+! IF (IXINDX(IX)  /=  0) THEN
+!     WX(IXINDX(IX),L) = COLDRY(L) * WX(IX,L) * 1.E-20_JPRB
+! ENDIF
+! END DO  
+
 ENDDO
 
 
@@ -358,6 +351,8 @@ ELSEIF (NOVLP == 3) THEN
       ZC1J(JK) = ZCLOUD
     ENDIF
   ENDDO
+
+ELSEIF (NOVLP == 4) THEN
 
 ENDIF
 PTCLEAR=_ONE_-ZC1J(KLEV)

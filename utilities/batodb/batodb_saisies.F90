@@ -28,77 +28,79 @@ SUBROUTINE batodb_saisieloco
 #include "tsmbkind.h"
 USE BATODB_MODULE
 USE YOMCOCTP, ONLY : NGTHR1, NGTHR2, NGTHRB, NSYNOP, NAIREP, NSATOB, &
- & NDRIBU, NTEMP, NPILOT, NSATEM
+ & NDRIBU, NTEMP, NPILOT, NSATEM, NSTB87, NTYPHO
 implicit none
 #include "batodb_fonction.h"
 
   INTEGER_M :: jobs, jw, inlv
-  INTEGER_M :: iotp, ioch, icodmes, itypins, itecinv
-  INTEGER_M :: izongeo, itermer, ioadw, ioadwb
+  INTEGER_M :: iotp, ioch, icodmes, itypspe, itermer, isstyp
+  INTEGER_M :: ioadw, ioadwb
 
 
 ! - 1 - caracteristique de l'obs NCMOCH
 !=========================================================
 
   do jobs=1,INBOBS
-    iotp    = IOBIN(IADRO(jobs)+NCIOTP)
+    iotp    = int(ZOBIN(IADRO(jobs)+NCIOTP))
     ioch    = 0
-    icodmes = mod( IOBIN(IADRO(jobs)+NCIOCH) , 1000 )
-    itypins = mod( IOBIN(IADRO(jobs)+NCIOCH)/1000 , 100 )
-    itecinv = mod( IOBIN(IADRO(jobs)+NCIOCH)/100000 , 100 )
-    izongeo = mod( IOBIN(IADRO(jobs)+NCIOCH)/10000000 , 10 )
-    itermer = mod( IOBIN(IADRO(jobs)+NCIOCH)/100000000 , 10 )
+    icodmes = mod( int(ZOBIN(IADRO(jobs)+NCIOCH)) , 1000 )
+    itypspe = mod( int(ZOBIN(IADRO(jobs)+NCIOCH))/1000 , 1000 )
 
     ioch    = KBITEC(ioch,icodmes,1)
 
     if ( (iotp == NSYNOP).or.(iotp == NDRIBU).or.(iotp == NTEMP).or. &
      & (iotp == NPILOT) ) then
-      ioch = KBITEC(ioch,itypins,11)
+      ioch = KBITEC(ioch,itypspe,11)                ! type station
       ioch = KBITEC(ioch,int(ZDATALOC(jobs,6)),21)
-      ioch = KBITEC(ioch,izongeo,27)
     elseif (iotp == NAIREP ) then
-      ioch = KBITEC(ioch,mod(itypins,10),11)
-      ioch = KBITEC(ioch,(itypins/10),16)
-      ioch = KBITEC(ioch,izongeo,27)
+      ioch = KBITEC(ioch,mod(itypspe,10),11)  ! systeme de navigation
+      ioch = KBITEC(ioch,(itypspe/10),16)     ! phase de vol
     elseif (iotp == NSATOB ) then
-      ioch = KBITEC(ioch,itypins,11)
-      ioch = KBITEC(ioch,itecinv,21)
-      ioch = KBITEC(ioch,izongeo,27)
+      ioch = KBITEC(ioch,mod(itypspe,100),11)          ! code producteur
+      ioch = KBITEC(ioch,mod((itypspe/100),10),21)     ! methode de calcul des vents
+      isstyp  = int(ZOBIN(IADRO(jobs)+NCIOCH))/1000000      ! sous-type de message
     elseif (iotp == NSATEM ) then
-      ioch = KBITEC(ioch,itypins,11)
-      ioch = KBITEC(ioch,mod(itecinv,10),21)
-      ioch = KBITEC(ioch,itermer,27)
+      if (icodmes /= NGTHRB) then
+        ioch = KBITEC(ioch,mod(itypspe,10),11)        ! couverture nuageuse
+	ioch = KBITEC(ioch,mod((itypspe/10),10),21)   ! technique d'inversion
+	itermer = itypspe/100
+	ioch = KBITEC(ioch,itermer,27)                ! indicateur terre/mer
+      else
+        ioch = KBITEC(ioch,itypspe,11)     ! code producteur
+      endif
+    elseif ( icodmes == NTYPHO) then     ! (paob)
+      ioch = KBITEC(ioch,itypspe,11)     ! code producteur
     endif
     ZDATALOC(jobs,2) = ioch
     ZDATALOC(jobs,3) = iotp
     ZDATALOC(jobs,4) = itermer
+    ZDATALOC(jobs,7) = isstyp   ! sous-type de message - geowind
   enddo
-
 
 ! - 2 - saisie de la partie optionnelle de la loco
 !==================================================================
 
   boucle_obs : do jobs=1,INBOBS
-    iotp = IOBIN(IADRO(jobs)+NCIOTP)
-    icodmes = mod( IOBIN(IADRO(jobs)+NCIOCH) , 1000 )
+    iotp = int(ZOBIN(IADRO(jobs)+NCIOTP))
+    icodmes = mod( int(ZOBIN(IADRO(jobs)+NCIOCH)) , 1000 )
 
 ! - 3.1 - tovs/atovs - donnees preprocessees
 !---------------------------------------------
     if ( (icodmes == NGTHR1).or.(icodmes == NGTHR2) ) then
-      inlv = IOBIN(IADRO(jobs)+NCINLV)
+      inlv = int(ZOBIN(IADRO(jobs)+NCINLV))
       ioadw = IADRO(jobs) + NCILET
       ZDATALOC(jobs,11) = ZOBIN(ioadw+NCIPPP)          ! ncmsoe
       if(ZOBIN(ioadw+NCIPRL) /= RABSI) &               ! ncmchu
        &       ZDATALOC(jobs,12) = ZOBIN(ioadw+NCIPRL)
       ZDATALOC(jobs,13) = ZOBIN(ioadw+NCIVAR)          ! ncmdpt
-      ZDATALOC(jobs,14) = IOBIN(ioadw+NCIFLG)          ! ncmslc
+      ZDATALOC(jobs,14) = int(ZOBIN(ioadw+NCIFLG))     ! ncmslc
       ioadw = IADRO(jobs) + NCILET + NCILBO
       if(ZOBIN(ioadw+NCIPPP) /= RABSI) &               ! ncmozo
        &       ZDATALOC(jobs,15) = ZOBIN(ioadw+NCIPPP)
       if(ZOBIN(ioadw+NCIPRL) /= RABSI) &               ! ncmpp1
        &       ZDATALOC(jobs,16) = ZOBIN(ioadw+NCIPRL)
       ZDATALOC(jobs,17) = ZOBIN(ioadw+NCIVAR)          ! ncmclc
-      ZDATALOC(jobs,18) = IOBIN(ioadw+NCIFLG)          ! ncmlsq
+      ZDATALOC(jobs,18) = int(ZOBIN(ioadw+NCIFLG))     ! ncmlsq
       ioadw = IADRO(jobs) + NCILET + 2*NCILBO
       ZDATALOC(jobs,19) = ZOBIN(ioadw+NCIPPP) ! tovs=ncmhls  atovs=ncmvs4 zenith
       ZDATALOC(jobs,20) = ZOBIN(ioadw+NCIPRL) ! ncmskt
@@ -106,20 +108,20 @@ implicit none
 
 !  suppression des 3 premiers wagons d'information auxiliaire
       do jw=4,inlv
-        ioadwb = IADRO(jobs) + NCILET + (JW-4)*NCILBO 
+        ioadwb = IADRO(jobs) + NCILET + (jw-4)*NCILBO 
         ioadw  = ioadwb + 3*NCILBO
-        IOBIN(ioadwb+NCIVNM) = IOBIN(ioadw+NCIVNM)
+        ZOBIN(ioadwb+NCIVNM) = int(ZOBIN(ioadw+NCIVNM))
         ZOBIN(ioadwb+NCIPPP) = ZOBIN(ioadw+NCIPPP)
         ZOBIN(ioadwb+NCIPRL) = ZOBIN(ioadw+NCIPRL)
         ZOBIN(ioadwb+NCIVAR) = ZOBIN(ioadw+NCIVAR)
-        IOBIN(ioadwb+NCIFLG) = IOBIN(ioadw+NCIFLG)          
+        ZOBIN(ioadwb+NCIFLG) = int(ZOBIN(ioadw+NCIFLG))
       enddo
-      IOBIN(IADRO(jobs)+NCINLV) = inlv - 3
+      ZOBIN(IADRO(jobs)+NCINLV) = inlv - 3
     
 ! - 3.2 - atovs - donnees brutes
 !---------------------------------------------
     elseif (icodmes == NGTHRB) then
-      inlv = IOBIN(IADRO(jobs)+NCINLV)
+      inlv = int(ZOBIN(IADRO(jobs)+NCINLV))
       ioadw = IADRO(jobs) + NCILET
       ZDATALOC(jobs,11) = ZOBIN(ioadw+NCIPPP)    ! ncmssia
       ZDATALOC(jobs,12) = ZOBIN(ioadw+NCIPRL)    ! ncmscla
@@ -135,15 +137,36 @@ implicit none
 !  suppression des 3 premiers wagons d'information auxiliaire
 
       do jw=4,inlv
-        ioadwb = IADRO(jobs) + NCILET + (JW-4)*NCILBO
+        ioadwb = IADRO(jobs) + NCILET + (jw-4)*NCILBO
         ioadw  = ioadwb + 3*NCILBO
-        IOBIN(ioadwb+NCIVNM) = IOBIN(ioadw+NCIVNM)
+        ZOBIN(ioadwb+NCIVNM) = int(ZOBIN(ioadw+NCIVNM))
         ZOBIN(ioadwb+NCIPPP) = ZOBIN(ioadw+NCIPPP)
         ZOBIN(ioadwb+NCIPRL) = ZOBIN(ioadw+NCIPRL)
         ZOBIN(ioadwb+NCIVAR) = ZOBIN(ioadw+NCIVAR)
-        IOBIN(ioadwb+NCIFLG) = IOBIN(ioadw+NCIFLG)
+        ZOBIN(ioadwb+NCIFLG) = int(ZOBIN(ioadw+NCIFLG))
       enddo
-      IOBIN(IADRO(jobs)+NCINLV) = inlv - 3
+      ZOBIN(IADRO(jobs)+NCINLV) = inlv - 3
+
+! - 3.3 - SATOB - geowind
+!--------------------------
+    elseif ( (iotp == NSATOB).and.(icodmes == NSTB87) ) then
+      inlv = int(ZOBIN(IADRO(jobs)+NCINLV))
+      ioadw = IADRO(jobs) + NCILET
+      ZDATALOC(jobs,22) = ZOBIN(ioadw+NCIPPP)    
+      ZDATALOC(jobs,23) = ZOBIN(ioadw+NCIPRL)
+      ZDATALOC(jobs,24) = ZOBIN(ioadw+NCIVAR)   
+
+!  suppression du 1 premier wagon d'information auxiliaire
+      do jw=2,inlv
+        ioadwb = IADRO(jobs) + NCILET + (jw-2)*NCILBO 
+        ioadw  = ioadwb + NCILBO
+        ZOBIN(ioadwb+NCIVNM) = int(ZOBIN(ioadw+NCIVNM))
+        ZOBIN(ioadwb+NCIPPP) = ZOBIN(ioadw+NCIPPP)
+        ZOBIN(ioadwb+NCIPRL) = ZOBIN(ioadw+NCIPRL)
+        ZOBIN(ioadwb+NCIVAR) = ZOBIN(ioadw+NCIVAR)
+        ZOBIN(ioadwb+NCIFLG) = int(ZOBIN(ioadw+NCIFLG))
+      enddo
+      ZOBIN(IADRO(jobs)+NCINLV) = inlv - 1
 
     endif
   enddo boucle_obs
@@ -169,19 +192,19 @@ USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
  &   NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD, &
  &   NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD, &
  &   NSTMCD, NSTOVS, NGTHR1, NGTHR2, NGTHRB, NWPPCD, NEWPPCD, NMBPLT,&
- &   NRADOH
+ &   NRADOH, NSTB87
 USE YOMCMDDR
 USE PARDIMO, ONLY : JPNOTP
 USE PARCMA, ONLY : JPXSATS
 implicit none
 #include "batodb_fonction.h"
 
-  INTEGER_M, INTENT(OUT) :: KTNBDATA(JPNOTP,6)
-  INTEGER_M :: jobs, iotp, icodmes, jsat, j, itermer, iindic
-  INTEGER_M :: itnbsat(JPXSATS,2)
+  INTEGER_M, INTENT(OUT) :: KTNBDATA(INBPOOL,JPNOTP,6)
+  INTEGER_M :: jobs, iotp, icodmes, jsat, j, itermer, iindic, ipool, jotp
+  INTEGER_M :: itnbsat(JPXSATS,2), itnbtot(JPNOTP,6)
   INTEGER_M :: itrefsat(JPXSATS,3,0:3)
 
-  KTNBDATA(:,:) = 0
+  KTNBDATA(:,:,:) = 0
   itnbsat(:,:) = 0
   itrefsat(:,:,:) = 0
 
@@ -192,84 +215,87 @@ implicit none
   boucle_obs_1 : do jobs=1,INBOBS
     icodmes = KBITLU(int(ZDATALOC(jobs,2)),1,10)
     iotp = int(ZDATALOC(jobs,3))
+    ipool = int(ZDATALOC(jobs,8))
 
 ! - 1.1 - traitement des NSYNOP
 !.............................................................
     if (iotp == NSYNOP) then
-      KTNBDATA(NSYNOP,1) = KTNBDATA(NSYNOP,1) + 1
+      KTNBDATA(ipool,NSYNOP,1) = KTNBDATA(ipool,NSYNOP,1) + 1
       if ((icodmes == NSRSCD).or.(icodmes == NATSCD)) then
-        KTNBDATA(NSYNOP,2) = KTNBDATA(NSYNOP,2) + 1
+        KTNBDATA(ipool,NSYNOP,2) = KTNBDATA(ipool,NSYNOP,2) + 1
       else if ((icodmes == NSHSCD).or.(icodmes == NABSCD).or. &
        &       (icodmes == NSHRED).or.(icodmes == NATSHS) ) then
-        KTNBDATA(NSYNOP,3) = KTNBDATA(NSYNOP,3) + 1
+        KTNBDATA(ipool,NSYNOP,3) = KTNBDATA(ipool,NSYNOP,3) + 1
       else if (icodmes == NSYRCD ) then
-        KTNBDATA(NSYNOP,4) = KTNBDATA(NSYNOP,4) + 1
+        KTNBDATA(ipool,NSYNOP,4) = KTNBDATA(ipool,NSYNOP,4) + 1
       else if (icodmes == NRADOH ) then
-        KTNBDATA(NSYNOP,5) = KTNBDATA(NSYNOP,5) + 1
+        KTNBDATA(ipool,NSYNOP,5) = KTNBDATA(ipool,NSYNOP,5) + 1
       endif
 
 ! - 1.2 - traitement des NAIREP
 !.............................................................
     else if (iotp == NAIREP) then
-      KTNBDATA(NAIREP,1) = KTNBDATA(NAIREP,1) + 1
+      KTNBDATA(ipool,NAIREP,1) = KTNBDATA(ipool,NAIREP,1) + 1
       if (icodmes == NAIRCD) then
-	KTNBDATA(NAIREP,2) = KTNBDATA(NAIREP,2) + 1
+	KTNBDATA(ipool,NAIREP,2) = KTNBDATA(ipool,NAIREP,2) + 1
       else if (icodmes == NAMDAR) then
-	KTNBDATA(NAIREP,3) = KTNBDATA(NAIREP,3) + 1
+	KTNBDATA(ipool,NAIREP,3) = KTNBDATA(ipool,NAIREP,3) + 1
       else if (icodmes == NACARS) then
-	KTNBDATA(NAIREP,4) = KTNBDATA(NAIREP,4) + 1
+	KTNBDATA(ipool,NAIREP,4) = KTNBDATA(ipool,NAIREP,4) + 1
       endif
 
 ! - 1.3 - traitement des NSATOB
 !.............................................................
     else if (iotp == NSATOB) then
-      KTNBDATA(NSATOB,1) = KTNBDATA(NSATOB,1) + 1
+      KTNBDATA(ipool,NSATOB,1) = KTNBDATA(ipool,NSATOB,1) + 1
       if (icodmes == NSTBCD) then
-        KTNBDATA(NSATOB,2) = KTNBDATA(NSATOB,2) + 1
+        KTNBDATA(ipool,NSATOB,2) = KTNBDATA(ipool,NSATOB,2) + 1
       else if (icodmes == NSTB86) then
-        KTNBDATA(NSATOB,3) = KTNBDATA(NSATOB,3) + 1
+        KTNBDATA(ipool,NSATOB,3) = KTNBDATA(ipool,NSATOB,3) + 1
+      else if (icodmes == NSTB87) then
+        KTNBDATA(ipool,NSATOB,4) = KTNBDATA(ipool,NSATOB,4) + 1
       endif
 
 ! - 1.4 - traitement des NDRIBU
 !.............................................................
     else if (iotp == NDRIBU) then
-      KTNBDATA(NDRIBU,1) = KTNBDATA(NDRIBU,1) + 1
+      KTNBDATA(ipool,NDRIBU,1) = KTNBDATA(ipool,NDRIBU,1) + 1
       if (icodmes == NDRBCD) then
-        KTNBDATA(NDRIBU,2) = KTNBDATA(NDRIBU,2) + 1
+        KTNBDATA(ipool,NDRIBU,2) = KTNBDATA(ipool,NDRIBU,2) + 1
       else if (icodmes == NBATHY) then
-        KTNBDATA(NDRIBU,3) = KTNBDATA(NDRIBU,3) + 1
+        KTNBDATA(ipool,NDRIBU,3) = KTNBDATA(ipool,NDRIBU,3) + 1
       else if (icodmes == NTESAC) then
-        KTNBDATA(NDRIBU,4) = KTNBDATA(NDRIBU,4) + 1
+        KTNBDATA(ipool,NDRIBU,4) = KTNBDATA(ipool,NDRIBU,4) + 1
       endif
 
 ! - 1.5 - traitement des NTEMP
 !.............................................................
     else if (iotp == NTEMP) then
-      KTNBDATA(NTEMP,1) = KTNBDATA(NTEMP,1) + 1
+      KTNBDATA(ipool,NTEMP,1) = KTNBDATA(ipool,NTEMP,1) + 1
       if (icodmes == NLDTCD) then
-        KTNBDATA(NTEMP,2) = KTNBDATA(NTEMP,2) + 1
+        KTNBDATA(ipool,NTEMP,2) = KTNBDATA(ipool,NTEMP,2) + 1
       else if (icodmes == NSHTCD) then
-        KTNBDATA(NTEMP,3) = KTNBDATA(NTEMP,3) + 1
+        KTNBDATA(ipool,NTEMP,3) = KTNBDATA(ipool,NTEMP,3) + 1
       else if (icodmes == NMBTMP) then
-        KTNBDATA(NTEMP,4) = KTNBDATA(NTEMP,4) + 1
+        KTNBDATA(ipool,NTEMP,4) = KTNBDATA(ipool,NTEMP,4) + 1
       else if (icodmes == NTDROP) then
-        KTNBDATA(NTEMP,5) = KTNBDATA(NTEMP,5) + 1
+        KTNBDATA(ipool,NTEMP,5) = KTNBDATA(ipool,NTEMP,5) + 1
       endif
 
 ! - 1.6 - traitement des NPILOT
 !.............................................................
     else if (iotp == NPILOT) then
-      KTNBDATA(NPILOT,1) = KTNBDATA(NPILOT,1) + 1
+      KTNBDATA(ipool,NPILOT,1) = KTNBDATA(ipool,NPILOT,1) + 1
       if ( icodmes == NLDPCD ) then
-        KTNBDATA(NPILOT,2) = KTNBDATA(NPILOT,2) + 1
+        KTNBDATA(ipool,NPILOT,2) = KTNBDATA(ipool,NPILOT,2) + 1
       else if (icodmes == NSHPCD) then
-        KTNBDATA(NPILOT,3) = KTNBDATA(NPILOT,3) + 1
+        KTNBDATA(ipool,NPILOT,3) = KTNBDATA(ipool,NPILOT,3) + 1
       else if (icodmes == NWPPCD) then
-        KTNBDATA(NPILOT,4) = KTNBDATA(NPILOT,4) + 1
+        KTNBDATA(ipool,NPILOT,4) = KTNBDATA(ipool,NPILOT,4) + 1
       else if (icodmes == NEWPPCD) then
-        KTNBDATA(NPILOT,5) = KTNBDATA(NPILOT,5) + 1
+        KTNBDATA(ipool,NPILOT,5) = KTNBDATA(ipool,NPILOT,5) + 1
       else if (icodmes == NMBPLT) then
-        KTNBDATA(NPILOT,6) = KTNBDATA(NPILOT,6) + 1
+        KTNBDATA(ipool,NPILOT,6) = KTNBDATA(ipool,NPILOT,6) + 1
       endif
 
 ! - 1.7 - traitement des NSATEM
@@ -284,116 +310,116 @@ implicit none
 	    exit blsat
         endif
       enddo blsat
-      KTNBDATA(NSATEM,1) = KTNBDATA(NSATEM,1) + 1
+      KTNBDATA(ipool,NSATEM,1) = KTNBDATA(ipool,NSATEM,1) + 1
       itermer = int(ZDATALOC(jobs,4))
       if (icodmes == NSTMCD) then                  
-        KTNBDATA(NSATEM,2) = KTNBDATA(NSATEM,2) + 1
+        KTNBDATA(ipool,NSATEM,2) = KTNBDATA(ipool,NSATEM,2) + 1
 	itrefsat(jsat,1,itermer) = itrefsat(jsat,1,itermer) + 1
       else if ( icodmes == NGTHR1 ) then
-	KTNBDATA(NSATEM,3) = KTNBDATA(NSATEM,3) + 1
+	KTNBDATA(ipool,NSATEM,3) = KTNBDATA(ipool,NSATEM,3) + 1
 	itrefsat(jsat,2,itermer) = itrefsat(jsat,2,itermer) + 1
       else if ( icodmes == NGTHR2 ) then
-	KTNBDATA(NSATEM,4) = KTNBDATA(NSATEM,4) + 1
+	KTNBDATA(ipool,NSATEM,4) = KTNBDATA(ipool,NSATEM,4) + 1
 	itrefsat(jsat,2,itermer) = itrefsat(jsat,2,itermer) + 1
       else if ( icodmes == NGTHRB ) then
-        KTNBDATA(NSATEM,5) = KTNBDATA(NSATEM,5) + 1
+        KTNBDATA(ipool,NSATEM,5) = KTNBDATA(ipool,NSATEM,5) + 1
 ! 6 = ssmi
       endif
 
 ! - 1.8 - traitement des NPAOB
 !.............................................................
     else if (iotp == NPAOB) then
-      KTNBDATA( NPAOB,1) = KTNBDATA( NPAOB,1) + 1
+      KTNBDATA(ipool, NPAOB,1) = KTNBDATA(ipool, NPAOB,1) + 1
 
 ! - 1.9 - traitement des NSCATT
 !.............................................................
     else if (iotp == NSCATT) then
-      KTNBDATA(NSCATT,1) = KTNBDATA(NSCATT,1) + 1
+      KTNBDATA(ipool,NSCATT,1) = KTNBDATA(ipool,NSCATT,1) + 1
     endif
 
   enddo boucle_obs_1
 
 
-! - 2 - mise a jour entete 1
+! - 2 - impressions                       
 !-------------------------------------------------------------
 
-! - 2.1 - partie integer
+! - 2.1 - impressions  categorie satem                     
 !.............................................................
+  if ( KTNBDATA(ipool,NSATEM,2) >= 1 ) then  ! affichage satem
+    write(NULOUT,212)
+    do jsat=1,JPXSATS
+      if (sum(itrefsat(jsat,1,0:3)) /= 0) &
+        &  write(NULOUT,210) itnbsat(jsat,1),itrefsat(jsat,1,0:3), &
+        &  itnbsat(jsat,2)
+    enddo
+    write(NULOUT,211) (sum(itrefsat(1:JPXSATS,1,j)),j=0,3), &
+     & sum(itrefsat(1:JPXSATS,1,0:3))
+  endif
+  if ( KTNBDATA(ipool,NSATEM,3)+KTNBDATA(ipool,NSATEM,4) >= 1 ) then   ! affichage tovs
+    write(NULOUT,213)
+    do jsat=1,JPXSATS
+      if (sum(itrefsat(jsat,2,0:3)) /= 0) &
+        &  write(NULOUT,210) itnbsat(jsat,1),itrefsat(jsat,2,0:3), &
+        &  itnbsat(jsat,2)
+    enddo
+    write(NULOUT,211) (sum(itrefsat(1:JPXSATS,2,j)),j=0,3), &
+     & sum(itrefsat(1:JPXSATS,2,0:3))
+  endif
+  if ( KTNBDATA(ipool,NSATEM,5) >= 1 ) then   ! affichage tovs-brut
+    write(NULOUT,214)
+    do jsat=1,JPXSATS
+      if (itnbsat(jsat,2) /= 0) &
+        &  write(NULOUT,210) itnbsat(jsat,1:2)
+    enddo
+  endif
 
-! - 4 - impressions                       
-!-------------------------------------------------------------
-
-! - 4.1 - impressions  categorie satem                     
+! - 2.1 - impressions  generales
 !.............................................................
-      if ( KTNBDATA(NSATEM,2) >= 1 ) then  ! affichage satem
-        write(NULOUT,412)
-	do jsat=1,JPXSATS
-	  if (sum(itrefsat(jsat,1,0:3)) /= 0) &
-  	   &  write(NULOUT,410) itnbsat(jsat,1),itrefsat(jsat,1,0:3), &
-  	   &  itnbsat(jsat,2)
-        enddo
-  	write(NULOUT,411) (sum(itrefsat(1:jsat,1,j)),j=0,3), &
-  	 & sum(itrefsat(1:jsat,1,0:3))
-      endif
-      if ( KTNBDATA(NSATEM,3)+KTNBDATA(NSATEM,4) >= 1 ) then   ! affichage tovs
-        write(NULOUT,413)
-  	do jsat=1,JPXSATS
-  	  if (sum(itrefsat(jsat,2,0:3)) /= 0) &
-  	   &  write(NULOUT,410) itnbsat(jsat,1),itrefsat(jsat,2,0:3), &
-  	   &  itnbsat(jsat,2)
-        enddo
-  	write(NULOUT,411) (sum(itrefsat(1:jsat,2,j)),j=0,3), &
-  	 & sum(itrefsat(1:jsat,2,0:3))
-      endif
-      if ( KTNBDATA(NSATEM,5) >= 1 ) then   ! affichage tovs-brut
-        write(NULOUT,414)
-  	do jsat=1,JPXSATS
-  	  if (itnbsat(jsat,2) /= 0) &
-  	   &  write(NULOUT,410) itnbsat(jsat,1:2)
-        enddo
-      endif
-
-! - 4.1 - impressions  generales
-!.............................................................
-      write(NULOUT,420) &
-       & KTNBDATA(NSYNOP,2),KTNBDATA(NSYNOP,3),KTNBDATA(NSYNOP,4),    &
-       &   KTNBDATA(NSYNOP,5),KTNBDATA(NSYNOP,1),                     &
-       & KTNBDATA(NAIREP,2),KTNBDATA(NAIREP,3),KTNBDATA(NAIREP,4),    &
-       &   KTNBDATA(NAIREP,1),                                        &
-       & KTNBDATA(NSATOB,2),KTNBDATA(NSATOB,3),KTNBDATA(NSATOB,1),    &
-       & KTNBDATA(NDRIBU,2),KTNBDATA(NDRIBU,3),KTNBDATA(NDRIBU,4),    &
-       &   KTNBDATA(NDRIBU,1),                                        &
-       & KTNBDATA( NTEMP,2),KTNBDATA( NTEMP,3),KTNBDATA( NTEMP,4),    &
-       &   KTNBDATA( NTEMP,5),KTNBDATA( NTEMP,1),                     &
-       & KTNBDATA(NPILOT,2),KTNBDATA(NPILOT,3),KTNBDATA(NPILOT,6),    &
-       &   KTNBDATA(NPILOT,5),KTNBDATA(NPILOT,4),KTNBDATA(NPILOT,1),  &
-       & KTNBDATA(NSATEM,2),KTNBDATA(NSATEM,3)+KTNBDATA(NSATEM,4),    &
-       &   KTNBDATA(NSATEM,5),sum(KTNBDATA(NSATEM,2:4)),              &
-       & KTNBDATA(NSCATT,1),KTNBDATA(NSCATT,1),                       &
-       & sum(KTNBDATA(1:JPNOTP,1))
+  do jotp=1,JPNOTP
+    do j=1,6
+      itnbtot(jotp,j)=sum(KTNBDATA(1:INBPOOL,jotp,j))
+    enddo
+  enddo
+  write(NULOUT,220) &
+    & itnbtot(NSYNOP,2),itnbtot(NSYNOP,3),itnbtot(NSYNOP,4),    &
+    &   itnbtot(NSYNOP,5),itnbtot(NSYNOP,1),                    &
+    & itnbtot(NAIREP,2),itnbtot(NAIREP,3),itnbtot(NAIREP,4),    &
+    &   itnbtot(NAIREP,1),                                      &
+    & itnbtot(NSATOB,2),itnbtot(NSATOB,3),itnbtot(NSATOB,4),    &
+    &   itnbtot(NSATOB,1),                                      &
+    & itnbtot(NDRIBU,2),itnbtot(NDRIBU,3),itnbtot(NDRIBU,4),    &
+    &   itnbtot(NDRIBU,1),                                      &
+    & itnbtot( NTEMP,2),itnbtot( NTEMP,3),itnbtot( NTEMP,4),    &
+    &   itnbtot( NTEMP,5),itnbtot( NTEMP,1),                    &
+    & itnbtot(NPILOT,2),itnbtot(NPILOT,3),itnbtot(NPILOT,6),    &
+    &   itnbtot(NPILOT,5),itnbtot(NPILOT,4),itnbtot(NPILOT,1),  &
+    & itnbtot(NSATEM,2),itnbtot(NSATEM,3)+itnbtot(NSATEM,4),    &
+    &   itnbtot(NSATEM,5),sum(itnbtot(NSATEM,2:5)),             &
+    & itnbtot(NSCATT,1),itnbtot(NSCATT,1),                      &
+    & sum(itnbtot(1:JPNOTP,1))
 
 
 ! Formats
 !----------------------------------------------------------
- 410 format(7x,I3,5x,4I10,I12)
- 411 format(/,15x,4I10,I12)
- 412 format(//,'  observations SATEM de la categorie NSATEM ',/,1x, &
+ 210 format(7x,I3,5x,4I10,I12)
+ 211 format(/,15x,4I10,I12)
+ 212 format(//,'  observations SATEM de la categorie NSATEM ',/,1x, &
       &  70('-'),/,4x,'indicatif',14x,'indicateur terre/mer',/,4x,  &
       &  'satellite        terre      mer       cote   non defini', &
       &  '    total',/)
- 413 format(//,'  observations TOVS de la categorie NSATEM ',/,1x,  &
+ 213 format(//,'  observations TOVS de la categorie NSATEM ',/,1x,  &
       &  70('-'),/,4x,'indicatif',14x,'indicateur terre/mer',/,4x,  &
       &  'satellite        terre      mer       cote   non defini', &
       &  '    total',/)
- 414 format(//,'  observations TOVS-brut de la categorie NSATEM',/,1x, &
+ 214 format(//,'  observations TOVS-brut de la categorie NSATEM',/,1x, &
       &  70('-'),/,4x,'indicatif',4x,'nb d''observations')  
- 420 format(//,5x,'Nombres de messages copies',50x,'total cat.',//,  &
+ 220 format(//,5x,'Nombres de messages copies',50x,'total cat.',//,  &
   & ' SYNOP',6x,':',i6.0,'  SHIP',8x,':',i6.0,'  SYNOR',6x,':',i6.0, &
   &      '  RADOME',5x,':',i6.0,3x,i6.0,/,                           &
   & ' AIREP',6x,':',i6.0,'  AMDAR',7x,':',i6.0,'  ACAR',7x,':',i6.0, &
   &      23x,i6.0,/,                                                 &
-  & ' SATOB',6x,':',i6.0,'  SATGEO',6x,':',i6.0,                     &
-  &      43x,i6.0,/,                                                 &
+  & ' SATOB',6x,':',i6.0,'  SATGEO',6x,':',i6.0,'  AMV',8x,':',i6.0, &
+  &      23x,i6.0,/,                                                 &
   & ' BUOY',7x,':',i6.0,'  BATHY',7x,':',i6.0,'  TESAC',6x,':',i6.0, &
   &      23x,i6.0,/,                                                 &
   & ' TEMP',7x,':',i6.0,'  TEMPSHIP    :',i6.0,                      &
@@ -451,7 +477,7 @@ implicit none
 !.................................
 
   if ( INBLNDIAP(kotp) > 0 ) then
-    do jst=1,SUM(INBLNDIAP(:))
+    do jst=1,sum(INBLNDIAP(:))
       select case (kcodmes)
         case (14)    ; icmd=11    ! anciennes LN   SYNOP=11 ou 14
         case (24)    ; icmd=21    ! anciennes LN   SHIP =21 ou 24

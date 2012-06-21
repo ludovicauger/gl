@@ -56,7 +56,8 @@ SUBROUTINE SUJB
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX    ,LGPO3    ,LSPO3
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LELAM
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LELAM,&
+            &LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMJG    , ONLY : &
@@ -65,6 +66,7 @@ USE YOMJG    , ONLY : &
             &LRDQERR  ,&
             &LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
             &LCLMSFCE ,LCORCOSU ,&
+            &LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
             &NGEOBAL  ,NGEOCOR  ,NJBVERB  ,&
             &REDNMC   ,&
             &RAMENER  ,&
@@ -108,6 +110,8 @@ LSPFCE  = .FALSE.
 LNOQ    = .FALSE.
 LSUBFG  = .TRUE.
 L_JBVCOORD = .FALSE.
+LJB_OMEGA_BALANCE = .FALSE.
+LJB_NONLINEAR_BALANCE = .FALSE.
 LJGNRSGP= .FALSE.
 LFACHRO = .TRUE.
 LRDQERR = .FALSE.
@@ -131,7 +135,7 @@ IF (LECMWF) THEN
     NVMODF1=NFLEVG
     NVMODF2=NFLEVG
   ENDIF
-  IF(LGUESS) THEN
+  IF(LGUESS.OR.(NCONF==801.AND.LBACKG)) THEN
     L3DBGERR= .TRUE.
     LCLMSFCE= .TRUE.
     LCORCOSU= .TRUE.
@@ -140,6 +144,8 @@ IF (LECMWF) THEN
     LCLMSFCE= .FALSE.
     LCORCOSU= .FALSE.
   ENDIF
+  LJB_OMEGA_BALANCE = .TRUE.
+  LJB_NONLINEAR_BALANCE = .TRUE.
 ELSE
   L3DBGERR= .FALSE.
   LCLMSFCE= .FALSE.
@@ -166,6 +172,10 @@ READ(NULNAM,NAMJG)
 !               --------------------------------------------------------
 
 IF (NCNTVAR == 1) LCFCE = .TRUE.
+IF (NCONF==801.AND.LBACKG) THEN
+  LSPFCE=.TRUE.
+  LCFCE=.FALSE.
+ENDIF
 L3DBGERR = L3DBGERR .AND. .NOT.LCFCE
 
 !*       3.2   Modify NMI settings if necessary
@@ -263,6 +273,12 @@ IF (LSPFCE) &
 
 IF (.NOT. LJBENER) &
   & WRITE(NULOUT,'('' Non-Separable Structure Functions will be used'')')
+
+IF (LJB_OMEGA_BALANCE) &
+  &  WRITE(NULOUT,'('' The balance operator includes an omega equation'')')
+
+IF (LJB_NONLINEAR_BALANCE) &
+  &  WRITE(NULOUT,'('' Mass-wind balance is linearized nonlinear balance'')')
 
 WRITE (NULOUT,'(/)')
 !      -----------------------------------------------------------------

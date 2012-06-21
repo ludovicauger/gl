@@ -48,9 +48,9 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
                      &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
                      &LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
                      &LVERAL   ,NAEINC
-USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
-                     &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
-                     &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO
+USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
+                     &NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
+                     &NBPLVO   ,NBSTVO
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
@@ -61,25 +61,20 @@ IMPLICIT NONE
 !     EXTERNAL REAL FUNCTIONS
 REAL_B, EXTERNAL :: second
 
-REAL_B :: ZXCPU
-CHARACTER CLDAT*8, CLTIM*10, CLCONF*9
-
 REAL_B,ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
 
-REAL_B :: ZTLON, ZDLON
-
-!     LOCAL INTEGER SCALARS
+REAL_B :: ZTLON, ZDLON, ZXCPU
 INTEGER_M :: ICOM, IDLON, IREP, IREPN, IREPO
 INTEGER_M :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
-
-!     LOCAL LOGICAL SCALARS
 LOGICAL :: LLANA
+CHARACTER CLDAT*8, CLTIM*10, CLCONF*9
 
-#include "openmp_obs.h"
 INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
 END INTERFACE
+
+#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
@@ -139,8 +134,7 @@ WRITE(NULERR,'(A2,A1,A2,A1,A2,F8.2,A29)') CLTIM(1:2),':', &
      &' Fin initialisation sur obs. '
 
 IF ( LAVOLO ) THEN
-  CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
-              & NBPLVO , NBSTVO , NINDVO )
+  CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
 ENDIF
 
 CALL FLUSH(NULOUT)
@@ -222,8 +216,7 @@ IF ( LAEOMF ) THEN
        &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin 1er calcul residus '
 
   IF ( LAVORO ) THEN
-    CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
-                & NBPLVO , NBSTVO , NINDVO )
+    CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
   ENDIF
 
   CALL FLUSH(NULOUT)
@@ -284,8 +277,7 @@ IF (.NOT.LVERAL) CALL CANTIK
 !  - 6.3 -  Impressions
 
 IF ( LAVOCQ ) THEN
-  CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
-              & NBPLVO , NBSTVO , NINDVO )
+  CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
 ENDIF
 
 CALL FLUSH(NULOUT)
@@ -335,8 +327,7 @@ IF ( LLANA ) THEN
        &CLTIM(3:4),':',CLTIM(5:6),second()-ZXCPU,' Fin analyses !!! '
 
   IF ( LAVOAN ) THEN
-    CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
-                & NBPLVO , NBSTVO , NINDVO )
+    CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
   ENDIF
 
   CALL FLUSH(NULOUT)
@@ -417,8 +408,7 @@ ENDIF
 !          ---------------------------------------
 
 IF ( LAVISO ) THEN
-  CALL CAVISO ( NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , &
-              & NBPLVO , NBSTVO , NINDVO )
+  CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
   CALL FLUSH(NULOUT)
 ENDIF
 

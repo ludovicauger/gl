@@ -15,7 +15,7 @@ SUBROUTINE HSATANG(KDLEN,KLEN,KOBSTYPE,KSERIES,KCDTYP,KSATGRP,PNVANG,PZEANG)
 !     WHERE KDLEN   = First dimension, observations
 !           KLEN    = Actual number of observations
 !           KOBSTYPE= Observation type
-!           KSERIES = Series (1=tovs, 2=dmsp, 3=meteosat, 4=goes, 5=gms)
+!           KSERIES = Series
 !           KCDTYP  = Code type
 !           KSATGRP = Satellite data group
 !           PNVANG  = Nadir viewin angle
@@ -40,8 +40,10 @@ USE YOMCOCTP , ONLY : NGTHRB   ,NSATEM   ,NGTHR1, NSATOB
 USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
 USE YOMTVRAD , ONLY : MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
                     & MSENSOR_AMSUA,MSENSOR_AMSUB,MXSENSOR,&
-                    & MSENSOR_VTPR1,MSENSOR_VTPR2,SATGRP_TABLE,&
-		    & MSENSOR_AIRS
+                    & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_AIRS,&
+                    & MSERIES_NOAA,MSERIES_DMSP,MSERIES_METEOSAT,&
+                    & MSERIES_GOES,MSERIES_NASA,&
+		    & SATGRP_TABLE
 USE YOMDB
 USE YOMCST   , ONLY : RA
 
@@ -96,7 +98,7 @@ ELSE
 
 !*          1.2   Select by series, first NOAA-series
   SELECT CASE(KSERIES)
-  CASE(1)
+  CASE(MSERIES_NOAA)
 
 !*          1.2.1 TOVS 1c radiances.
     IF(KCDTYP == NGTHR1) THEN
@@ -133,26 +135,37 @@ ELSE
       PZEANG(1:KLEN)= _ZERO_
     ENDIF
 
+!*          1.2   DMSP SSM/I
+  CASE(MSERIES_DMSP)
+    PNVANG(1:KLEN)= 45.0
+    PZEANG(1:KLEN)= 53.1
+!   PZEANG(1:KLEN)= SATHDR(1:KLEN,MDBZAN)
+
 !*          1.3   Meteosat
-  CASE(3)
+  CASE(MSERIES_METEOSAT)
     PZEANG(1:KLEN) = SATHDR(1:KLEN,MDBSAZA)
 
 !*          1.4   GOES
-  CASE(4)
-    PZEANG(1:KLEN) = SATHDR(1:KLEN,MDBSLC)/100.0_JPRB
+  CASE(MSERIES_GOES)
+    PZEANG(1:KLEN) = SATHDR(1:KLEN,MDBSAZA)
 
 !*          1.6   NASA
-  CASE(6)
-   IF(KCDTYP == NGTHRB) THEN
-     ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
-     DO JOBS = 1,KLEN
-       IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
-       PNVANG(JOBS)= -ZSWATH_WIDTH(ISENSOR)+(IFOVOB-1)*ZFOV_SPACING(ISENSOR)
-       PZEANG(JOBS) = ABS(ASIN( SIN(PNVANG(JOBS))*ZRATOE))
-       PNVANG(JOBS) = PNVANG(JOBS)*RDEGREES
-       PZEANG(JOBS) = SATHDR(JOBS,MDBSAZA)
-     ENDDO
-   ENDIF
+  CASE(MSERIES_NASA)
+  IF(KCDTYP == NGTHRB) THEN
+    ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
+    DO JOBS = 1,KLEN
+      IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
+      PNVANG(JOBS)= -ZSWATH_WIDTH(ISENSOR)+(IFOVOB-1)*ZFOV_SPACING(ISENSOR)
+      PZEANG(JOBS) = ABS(ASIN( SIN(PNVANG(JOBS))*ZRATOE))
+      PNVANG(JOBS) = PNVANG(JOBS)*RDEGREES
+      PZEANG(JOBS) = SATHDR(JOBS,MDBSAZA)
+    ENDDO
+
+!*          1.1.2 Other codetypes are nadir
+  ELSE
+    PNVANG(1:KLEN)= _ZERO_
+    PZEANG(1:KLEN)= _ZERO_
+  ENDIF
 
 !*          1.9   Default
   CASE DEFAULT

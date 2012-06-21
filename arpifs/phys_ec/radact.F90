@@ -1,7 +1,7 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE RADACT &
  &( KIDIA , KFDIA , KLON , KTDIA , KLEV &
- &, KRINT , KDLON , KSHIFT, KCF &
+ &, KRINT , KDLON , KDLONP2 , KSHIFT, KCF &
  &, PAPRS , PGELAM, PSIN  , PCLON, PSLON , PTH &
  &, PAER  , POZON &
  &)
@@ -74,6 +74,7 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KCF
 INTEGER_M :: KDLON
+INTEGER_M :: KDLONP2
 INTEGER_M :: KFDIA
 INTEGER_M :: KIDIA
 INTEGER_M :: KLEV
@@ -90,9 +91,9 @@ INTEGER_M :: KTDIA
 !              ----------
 
 REAL_B :: PAPRS(KLON,KLEV+1), PGELAM(KLON), PSIN(KLON)&
- &,   PCLON(KLON)       , PSLON(KLON) , PTH(KDLON+2,KLEV+1)
+ &,   PCLON(KLON)       , PSLON(KLON) , PTH(KDLONP2,KLEV+1)
 
-REAL_B :: PAER(KDLON,KLEV,6),POZON(KDLON,KLEV)
+REAL_B :: PAER(KDLON,6,KLEV),POZON(KDLON,KLEV)
 !     -----------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
@@ -574,16 +575,16 @@ DO JK=1,KLEV
     ZAETR=SQRT  (ZAETRN(IL)*ZAETRO(IL))
     ZQOFN(IL)=ZOZQ(IL)*ZSDPN3/(ZSDPN3+ZOZH(IL))
     ZDPNMO    =ZDPN(IL)-ZDPO(IL)
-    PAER(IL,JK,1)=(_ONE_-ZAETR)*(RCTRBGA*ZDPNMO+ ZAEQLN(IL)-ZAEQLO(IL))
-    PAER(IL,JK,2)=(_ONE_-ZAETR)*(ZAEQSN(IL)-ZAEQSO(IL))
-    PAER(IL,JK,3)=(_ONE_-ZAETR)*(ZAEQDN(IL)-ZAEQDO(IL))
-    PAER(IL,JK,4)=(_ONE_-ZAETR)*(ZAEQUN(IL)-ZAEQUO(IL))
+    PAER(IL,1,JK)=(_ONE_-ZAETR)*(RCTRBGA*ZDPNMO+ ZAEQLN(IL)-ZAEQLO(IL))
+    PAER(IL,2,JK)=(_ONE_-ZAETR)*(ZAEQSN(IL)-ZAEQSO(IL))
+    PAER(IL,3,JK)=(_ONE_-ZAETR)*(ZAEQDN(IL)-ZAEQDO(IL))
+    PAER(IL,4,JK)=(_ONE_-ZAETR)*(ZAEQUN(IL)-ZAEQUO(IL))
 !old volc  PAER(IL,JK,5)= ZAETR * RCVOBGA*ZDPNMO
-    PAER(IL,JK,5)=   ZAETR  * ZAERVO(IL) * ZDPNMO
-    PAER(IL,JK,6)=   ZAETR  * RCSTBGA*ZDPNMO
+    PAER(IL,5,JK)=   ZAETR  * ZAERVO(IL) * ZDPNMO
+    PAER(IL,6,JK)=   ZAETR  * RCSTBGA*ZDPNMO
 !old RH dependence          
-!         AADS(IL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAER(IL,JK,1)
-!           + RCAEADK(2)*PAER(IL,JK,2)+RCAEADK(3)*PAER(IL,JK,3))/ZDPNMO)
+!         AADS(IL,JK)=MAX(RCAEADM, (RCAEADK(1)*PAER(IL,1,JK)
+!           + RCAEADK(2)*PAER(IL,2,JK)+RCAEADK(3)*PAER(IL,3,JK))/ZDPNMO)
     POZON(IL,JK)=ZQOFN(IL)-ZQOFO(IL)
 !**** **************************************************
 !**** **************************************************
@@ -607,7 +608,7 @@ DO JK=1,KLEV
     IL=KSHIFT
     DO JL=KIDIA,KFDIA,KRINT
       IL=IL+1
-      PAER(IL,JK,JAER)=MAX(PAER(IL,JK,JAER),REPAER)
+      PAER(IL,JAER,JK)=MAX(PAER(IL,JAER,JK),REPAER)
     END DO
     itot=il
   END DO   
@@ -625,13 +626,13 @@ ENDDO
 !      iprint=0
 !      do jjl=jl,jend
 !        do JAER=1,6
-!          if (paer(jjl,jk,JAER).gt.1000.) then
+!          if (paer(jjl,JAER,jk).gt.1000.) then
 !            iprint=1
 !          end if
 !        end do
 !      end do    
 !      if (iprint.eq.1) then
-!        print 9102,JK,JL,((PAER(JIL,JK,JAER),JAER=1,6),JIL=JL,JEND)
+!        print 9102,JK,JL,((PAER(JIL,JAER,JK),JAER=1,6),JIL=JL,JEND)
 !9102    format(1x,'radact ',I2,I4,18E9.2)
 !      end if
 !    end do

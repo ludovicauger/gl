@@ -5,9 +5,11 @@
 
 ! output a file call "bcor.noaa"
 
+  USE MOD_RAD_BIAS_1C
+
   IMPLICIT NONE
 
-  DOUBLE PRECISION :: z1,z2,z3,zsat,zyy,zmm,zdd 
+  REAL (KIND=LONG)  :: z1,z2,z3,zsat,zyy,zmm,zdd 
   INTEGER, PARAMETER :: max_sat  = 20             ! Maximum number of sats           
   INTEGER, PARAMETER :: max_pred = 8              ! Maximum number of predictors.
   INTEGER, PARAMETER :: lat_band = 18             ! Maximum number of lat bands
@@ -16,8 +18,8 @@
 ! Parameters to be written to the top of the bias file 
 ! to describe how many satellites and subtypes are included.
 
-  INTEGER           :: no_sat  = 7
-  INTEGER           :: sat_offset  = 8 
+  INTEGER           :: no_sat  = 9
+  INTEGER           :: sat_offset  = 7 
   INTEGER, PARAMETER :: no_sub  = 3
   INTEGER, PARAMETER :: no_chan = 47
   INTEGER           :: maxchan = 27
@@ -36,6 +38,7 @@
   INTEGER  sat(max_sat,no_sub), yy(max_sat,no_sub), mm(max_sat,no_sub), dd(max_sat,no_sub)
   INTEGER ::  vers = 1             ! Namelist
   INTEGER :: SATS(10),SATSID(10)
+  NAMELIST /INPUTS/  SATS,SATSID
   print * ,' start bias_conv '
 
   bccoef(no_chan,max_pred+1,max_sat,no_sub) = 0.0
@@ -45,7 +48,6 @@
   JBAND = 18
   NX    = 4
 
-  NAMELIST /INPUTS/  SATS,SATSID
   READ(5,INPUTS,END=100)
   WRITE(6,INPUTS)
 
@@ -58,34 +60,33 @@
 
    
   DO i=1,10
-  if( zsat == SATS(i) )ksat = SATSID(i)
+    if( zsat == SATS(i) )ksat = SATSID(i)
   ENDDO
 
-    no_subs=no_sub
-   if( zsat < 200 ) then 
+   if( zsat >= 50 .AND. zsat < 60 ) then      ! METEOSAT
       sat_offset=4
       no_sat=3
       no_subs=1
-   endif
-
-   if( zsat > 210 .and. zsat < 240 ) then
-      sat_offset=8 
-      no_sat=7
-      no_subs=3
-   endif
-
-   if( zsat > 240 .and. zsat < 600 ) then
+   elseif( zsat >= 207 .and. zsat < 240 ) then  ! NOAA
       sat_offset=10
-      no_sat=5
+      no_sat=6
+      no_subs=3
+   elseif( zsat >= 250 .and. zsat < 260 ) then  ! GOESIMG
+      sat_offset=7                              ! GOES-8,9,10
+      no_sat=3
       no_subs=1
-   endif
-
-   if( zsat > 700 .and. zsat < 800 ) then
+   elseif( zsat >= 240 .and. zsat < 600 ) then   ! DMSP, VTPR ...
+      sat_offset=7
+      no_sat=8
+      no_subs=1
+   elseif( zsat >= 700 .and. zsat < 800 ) then
       sat_offset=0
       no_sat=5
       no_subs=3
+!  else
+!     PRINT *,'No valid satellte id number '
+!     STOP
    endif
-
 
   isat = ksat - sat_offset
 
@@ -94,7 +95,10 @@
   if( IRTYPEX == -1 ) KSUB  = 2 
   if( IRTYPEX /= -1 ) KSUB  = 3 
   if( IRTYPEX == 0 ) NCHANS = 20 
-! 2 METEOSAT channels
+! METEOSAT: 2 channels
+  if( IRTYPEX == 0 .and. zsat >= 50 .AND. zsat < 60 ) NCHANS = 2
+! GOES Imager : 4 channels
+  if( IRTYPEX == 0 .and. zsat >= 250 .and. zsat < 260 ) NCHANS = 4
   if( IRTYPEX == 0 .and. zsat < 200 ) NCHANS = 2  
   if( IRTYPEX == 0 )  OFFSET = 1  
   if( IRTYPEX == 1 ) NCHANS = 4
@@ -114,6 +118,7 @@
   if( IRTYPEX == 8 .and. zsat > 700 ) NCHANS = 8  
   if( IRTYPEX == 8 )  OFFSET = 1  
   if( IRTYPEX == 8 )  KSUB   = 3   
+
   PRINT * ,' new file ****************************'
   PRINT * ,' '
   PRINT * ,' bias file header coefs set ',icoefs
@@ -131,7 +136,6 @@
   KSCAN(ksat,ksub) = KSCANX
   JBAND(ksat,ksub) = JBANDX
   NCH(ksat,ksub) = NCHANS
-
    yy (ksat,ksub)   = int(zyy)
    dd (ksat,ksub)   = int(zdd)
    mm (ksat,ksub)   = int(zmm)
@@ -140,10 +144,19 @@
 
   if( icoefs == 1) then
 
-      if( zsat < 200 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_meto')
-      if( zsat >= 200 .and. zsat < 211 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
-      if( zsat >= 211 .and. zsat < 700 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_ssmi')
-      if( zsat >= 700 .and. zsat < 800 ) OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
+      if( zsat >= 50 .and. zsat < 60 ) then
+        OPEN(iutmp,FORM='FORMATTED',FILE='bcor_meto')
+      elseif( zsat >= 200 .and. zsat < 211 ) then
+        OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
+      elseif( zsat >= 211 .and. zsat < 250 ) then
+        OPEN(iutmp,FORM='FORMATTED',FILE='bcor_ssmi')
+      elseif( zsat >= 250 .and. zsat < 260 ) then
+        OPEN(iutmp,FORM='FORMATTED',FILE='bcor_goesimg')
+      elseif( zsat >= 700 .and. zsat < 800 ) then
+        OPEN(iutmp,FORM='FORMATTED',FILE='bcor_noaa')
+!     else
+!       STOP "not a valid satellite id number"
+      endif
    yy    = int(zyy)
    dd    = int(zdd)
    mm    = int(zmm)
@@ -160,15 +173,17 @@
                      READ(19,end=110)   
     endif    
 
-  print * ,ic, bccoef(i+offset-1,1:NXX+1,ksat,ksub),NXX,ksat,ksub,i
-  print * , ' bccoef(i+offset-1,1:NXX+1,ksat,ksub),',i+offset-1,ksat,ksub
+! print * ,ic, bccoef(i+offset-1,1:NXX+1,ksat,ksub),NXX,ksat,ksub,i
+! print * , ' bccoef(i+offset-1,1:NXX+1,ksat,ksub),',i+offset-1,ksat,ksub
 
-         do i1=1,maxchan
+         do i1=1,no_chan
           do j=1,max_pred+1
-           do i2=1,no_sat   
+           do i2=1, max_sat 
             do k=1,no_sub
-              if(bccoef(i1,j,i2,k) < -1.e20 )bccoef(i1,j,i2,k) = 0.0
-              if(bccoef(i1,j,i2,k) >  1.e20 )bccoef(i1,j,i2,k) = 0.0
+              if(bccoef(i1,j,i2,k) < -1.e10 )bccoef(i1,j,i2,k) = 0.0
+              if(bccoef(i1,j,i2,k) >  1.e10 )bccoef(i1,j,i2,k) = 0.0
+              if(bccoef(i1,j,i2,k) == Z'7FF7FFFFFFFFFFFF' )print * ,' nan found'   
+              if(bccoef(i1,j,i2,k) == Z'7FF7FFFFFFFFFFFF' )bccoef(i1,j,i2,k) = 0.0
             enddo
            enddo
           enddo
@@ -206,50 +221,104 @@
   203 FORMAT(1X,I2,I6,I6)
 
   DO isat = 1 + sat_offset, no_sat + sat_offset
-
     DO isub = 1, no_subs
       jsub_off=0
       nchan=27 
-      if(zsat < 200  ) then 
+
+      if(zsat >= 50 .and. zsat < 60 ) then 
          jsub_off=2
          nchan=2 
       endif
-      if(zsat > 210  ) then
+      if(zsat >= 250 .and. zsat < 260) then
+         jsub_off=2
+         nchan=4
+      endif
+      if(zsat > 240 .and. zsat < 250 ) then
          jsub_off=0
          nchan=7
       endif
 
       kscan(isat,isub)=18
       kscan2=18
-      if( isat == 15 .and. isub == 3 .and. zsat < 241 ) then 
+
+     if( isub == 3 )then
+      if( isat ==  15  ) then 
          nchan=47
          nch(isat,isub)=47
          kscan(isat,isub)=30
          kscan2=kscan(isat,isub)/2
        endif
-      if(  isub == 3 .and. zsat > 700 ) then
+
+      if( isat ==  16  ) then
          nchan=47
          nch(isat,isub)=47
          kscan(isat,isub)=30
          kscan2=kscan(isat,isub)/2
        endif
+
+      if( isat <  5  ) then
+         nchan=47
+         nch(isat,isub)=47
+         kscan(isat,isub)=30
+         kscan2=kscan(isat,isub)/2
+       endif
+      endif
 
 
     WRITE(iutmp,*) 'HEADER'
+    WRITE(6    ,*) 'HEADER'
+    WRITE(6    ,200) isat, isub, nchan,zsat
     WRITE(iutmp,200) isat, isub, nchan,float( yy(isat,isub+jsub_off)),float( mm(isat,isub+jsub_off))  &
           , float(dd(isat,isub+jsub_off)), vers, NX(isat,isub+jsub_off)
     200 FORMAT(1X,I2,',',I2,',',I3,',',F7.0,',',F4.0,',',F4.0,',',I3,',',I4)
 
     WRITE(iutmp,*) 'BIAS COEFFICIENTS'
     DO i=1,nchan           
+
+!   zero out amsu bias 1,2,3,14,15 amsub 1,2   at present
+
+     if(isat >  14 .and. isat <  20 )then
+
+         if(i == 28)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu a ch1
+         if(i == 29)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu a ch2
+!        if(i == 30)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu a ch3
+         if(i == 41)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu a ch14
+         if(i == 42)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu a ch15
+         if(i == 43)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu b ch1
+         if(i == 44)bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0  !amsu b ch2 
+
+     endif
+!   fixed offset on ssu noaa           
+
+     if(isat <= 14 )then
+
+       if(isat == 14 .and. i == 25)print * ,bccoef(i,1:NX(isat,isub+jsub_off),isat,isub+jsub_off)
+       if( bccoef(i,1,isat,isub+jsub_off) == Z'7FF7FFFFFFFFFFFF' )print * ,'found'
+       if(isat == 14 .and. i == 25)print '(z32)' ,bccoef(i,1:NX(isat,isub+jsub_off),isat,isub+jsub_off)
+         if(i == 26)bccoef(i,1:NX(isat,isub+jsub_off),isat,isub+jsub_off)=.00000001
+         if(i == 26)bccoef(i,NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=4.
+         if(i == 27)bccoef(i,1:NX(isat,isub+jsub_off),isat,isub+jsub_off)=.00000001
+         if(i == 27)bccoef(i,NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=1.7
+
+     endif
+
+!  set bias correction for window channels of METEOSAT, GOES to zero
+     if (zsat >= 50 .and. zsat < 60) then
+        if (i == 2) bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0 ! MET channel 2
+     elseif (zsat >= 250 .and. zsat < 260) then
+        if (i == 1) bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0 ! GOES channel 1
+        if (i == 3) bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0 ! GOES channel 3
+        if (i == 4) bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)=.0 ! GOES channel 4
+     endif
+
       WRITE(iutmp,201) i, bccoef(i,1:NX(isat,isub+jsub_off)+1,isat,isub+jsub_off)
 !   print * ,'bccoefxx i,1:NX(isat,isub)+1,isat,isub ',i,isat,isub+jsub_off
-    if(isat == 13 )&
-                 print * ,i, bccoef(i,1:NX(isat,isub)+1,isat,ksub),NX(isat,isub)+1,isat,isub
+!   if(isat == 13 )&
+!                print * ,i, bccoef(i,1:NX(isat,isub)+1,isat,ksub),NX(isat,isub)+1,isat,isub
     ENDDO
     201 FORMAT(I3,8F16.8)
 
-     if (zsat > 200  ) then
+     if ((zsat > 200 .and. zsat < 250) .or. zsat > 260 ) then
 
 
     WRITE(iutmp,10) 'SCAN COEFFICIENTS', lat_band,kscan(isat,isub+jsub_off)
@@ -262,8 +331,9 @@
 !       WRITE(6,*) i ,kscan2,band,isat,isub+jsub_off
         WRITE(6,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
         WRITE(iutmp,202) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
-       if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
-       if( zsat > 700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( isat ==  15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( isat ==  16 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( zsat >  700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
 !  print * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
       ENDDO
     ENDDO

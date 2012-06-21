@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'obsort_hdr.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  18-May-2001
 //
+
+READONLY;
 
 SET $all = 1;
 SET $pe = 0;

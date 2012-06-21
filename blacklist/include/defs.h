@@ -43,7 +43,7 @@
 
 #define PRIVATE static
 #define PUBLIC
-#define ALLOC(n, size)  malloc((n) * (size))
+#define ALLOC(n, size)  malloc(((n) + 1) * (size))
 #define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 #define STRDUP  strdup
 #define BLMIN(a,b) ( (a) < (b) ? (a) : (b) )

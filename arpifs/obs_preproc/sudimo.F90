@@ -63,10 +63,10 @@ IF(.NOT.ALLOCATED(NOBTOVBP)) THEN
   WRITE(KULOUT,9) 'NOBTOVBP',SIZE(NOBTOVBP),SHAPE(NOBTOVBP)
 ENDIF
 
-NMXOTP  = JPMXOTP   ! MAX. NO. OF OBS. TYPES (10) --- JPNOTP=10 !!!
+NMXOTP  = JPMXOTP   ! MAX. NO. OF OBS. TYPES (10)
 NMXOCT  = JPMXOCT   ! MAX. NO. OF OBS. CODE TYPES (12)
 NMXSOBT = JPXSOBT   ! MAX. NO. OF SUB-OBS. TYPES (3)
-NMXVAR  = 24        ! MAX. NO. OF VARIABLES (25) ceci est provisoire est DOIT etre change !
+NMXVAR  = JPXVAR    ! MAX. NO. OF VARIABLES (25)
 NMXAREA = JPXAREA   ! MAX. NO. OF AREAS (20)
 
 
@@ -90,7 +90,7 @@ ENDIF
 
 IF (.NOT.LCANARI) THEN
   IF (.NOT.LSIMOB .AND. LOBS) THEN
-    NMXDCL = 512
+    NMXDCL = 1024
   ELSE
     NMXDCL = 1
   ENDIF
@@ -141,7 +141,7 @@ ELSE
 9999 continue
   write(KULOUT,*)'SUDIMO: imxlen, NMXLEN = ',&
                        imxlen, NMXLEN
-  NMXSET = NOBTOT/NMXLEN + 80
+  NMXSET = NOBTOT/NMXLEN + 80*NACTIM
 ENDIF
 
 !*    ------------------------------------------------------------------

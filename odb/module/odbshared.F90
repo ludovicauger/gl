@@ -9,6 +9,11 @@ IMPLICIT NONE
 SAVE
 PUBLIC
 
+#ifndef USE_CTRIM
+#define ctrim(x) x
+#define CTRIM(x) x
+#endif
+
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
@@ -42,6 +47,18 @@ INTEGER_M, parameter :: maxvarlen = 64
 INTEGER_M, parameter :: dbnamelen = 80
 REAL_B,    parameter :: rmaxint = 2147483647.0_JPRB
 
+!-- Note: UNDEFDB brought over from /cc/rd/ifs/module/yomdb.F90 on 20-Mar-2002 by SS
+#ifdef RS6K
+!-- in the following if 0x7FF7FFFF is used as 4-byte initialization string, would enable better
+!   error detection for automatic arrays
+!   Use also -qinitauto=7FF7FFFF (Fortran)
+INTEGER_M, parameter :: UNDEFDB =  2146959359 ! "ODB_UNDEF" ; the same as 0x7FF7FFFF
+#else
+!-- in the following if 0x8B8B8B8B used as an index value on FUJITSU, it triggers SIGBUS error
+INTEGER_M, parameter :: UNDEFDB = -1953789045 ! "ODB_UNDEF" ; the same as 0x8B8B8B8B
+#endif
+INTEGER_M :: UNDEFDB_actual = UNDEFDB
+
 INTEGER_M, parameter :: ODB_NMDI =  2147483647
 REAL_B,    parameter :: ODB_RMDI = -2147483647.0_JPRB
 
@@ -53,22 +70,39 @@ INTEGER_M            ::     wrapcol = def_wrapcol
 INTEGER_M, parameter :: def_showdbidx = 0
 INTEGER_M            ::     showdbidx = 0
 
-!-- I/O locking
+!--   I/O locking
 INTEGER_M, parameter :: def_haveiolock = 0
 INTEGER_M            ::     haveiolock = 0
 
 !--   Max no. of simultaneously open DBs
-INTEGER_M, parameter :: def_maxhandle = 10
+INTEGER_M, parameter :: def_maxhandle = 3
 INTEGER_M            :: maxhandle = 0
 
-INTEGER_M :: idummy = 0
+!--   Determine the leading dimension calculation method
+#if defined(RS6K) || defined(SGI)
+INTEGER_M, parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
+#else
+INTEGER_M, parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
+#endif
+INTEGER_M            ::     lda_method = def_lda_method 
+
+!-- Used in odb_*array_dump()-routines
+INTEGER_M            :: max_dump_count = 100 ! Redefine via env. ODB_ARRAY_MAX_DUMP_COUNT
+INTEGER_M            ::     dump_count = 0
+
+!-- Default I/O-method
+INTEGER_M            :: def_io_method = 1
 
 TYPE db_t
 logical :: inuse
 logical :: newdb
 logical :: altered
 logical :: readonly
+INTEGER_M :: io_method
 INTEGER_M :: glbNpools
+! glbMaxpoolno: if NOT readonly, then == glbNpools
+!               otherwise up to glbNpools before (the first) ODB_addpools()
+INTEGER_M :: glbMaxpoolno
 INTEGER_M :: locNpools
 INTEGER_M :: scalef
 INTEGER_M :: maxrows
@@ -76,7 +110,7 @@ INTEGER_M :: iounit
 INTEGER_M :: ntables
 INTEGER_M :: CreationDT(0:1)
 INTEGER_M :: AnalysisDT(0:1)
-INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
+!!INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
 character(len=dbnamelen) :: name
 INTEGER_M, pointer :: poolidx(:)
 END TYPE db_t
@@ -86,6 +120,47 @@ logical :: db_initialized = .FALSE.
 logical :: db_trace = .FALSE.
 
 CONTAINS
+
+
+#ifdef USE_CTRIM
+FUNCTION ctrim(c) result(s)
+character(len=*), intent(in) :: c
+character(len=len_trim(c)+1) s
+s = c(1:len(s)-1)//char(0)
+END FUNCTION ctrim
+#endif
+
+
+FUNCTION ODB_lda(n, method) RESULT(lda)
+!-- Leading dimension
+INTEGER_M, intent(in) :: n
+INTEGER_M, intent(in), OPTIONAL :: method
+INTEGER_M :: lda, m, use_method
+
+m = max(1,n) ! make sure at least one row gets allo-gated
+
+if (present(method)) then
+  use_method = method
+else
+  use_method = lda_method
+endif
+
+if (use_method == 0) then
+  lda = m + mod(m+1,2)
+else if (use_method == 1) then
+  lda = m
+else if (use_method == 2) then
+!-- the same as #1, but also checks that m is not a power of 2 i.e. 2**int_x, int_x = [1..31]
+  if (any(m == (/2,4,8,16,32,64,128,256,512,&
+                &1024,2048,4096,8192,16384,32768,65536,131072,262144,&
+                &524288,1048576,2097152,4194304,8388608,16777216,33554432,67108864,&
+                &134217728,268435456,536870912,1073741824/))) m = m + 1
+  lda = m
+else
+  lda = m
+endif
+END FUNCTION ODB_lda
+
 
 SUBROUTINE ODB_abort(routine, s, code, really_abort)
 implicit none
@@ -97,8 +172,13 @@ CALL ODBMP_abort(routine, s, code, really_abort)
 END SUBROUTINE ODB_abort
 
 
-SUBROUTINE dummy_load(func)
+SUBROUTINE dummy_load(func, cond)
+implicit none
 external func
+logical, optional :: cond
+if (present(cond)) then
+  if (cond) call func()
+endif
 END SUBROUTINE dummy_load
 
 
@@ -124,7 +204,7 @@ INTEGER_M, intent(in)           :: handle
 character(len=*), intent(in)  :: routine
 logical, intent(in), optional :: abort
 logical okay
-okay = (handle > 0.and. handle <= maxhandle)
+okay = (handle > 0 .and. handle <= maxhandle)
 if (.not.okay) then
   CALL ODB_abort(routine,'Invalid handle',handle,abort)
 endif
@@ -148,6 +228,7 @@ if (present(poolno)) then
     else
       ipoolno = 0      ! Not mine
     endif
+    if (ipoolno > db(handle)%glbMaxpoolno) ipoolno = 0
   else
     ipoolno = poolno
   endif
@@ -213,6 +294,8 @@ external codb_twindow, codb_tdiff
 external codb_trace, codb_filesize, codb_datetime
 external codb_abort_func
 external cmpl_abort
+external codb_putenv, codb_pause, codb_system, codb_getpid
+external codb_getenv
 !      external abort
 
 if (db_initialized) return
@@ -250,6 +333,8 @@ endif
 CALL util_igetenv('ODB_IO_LOCK', def_haveiolock, haveiolock)
 if (showdbidx <= 0) haveiolock = 0
 
+CALL util_igetenv('ODB_LDA_METHOD', def_lda_method, lda_method)
+
 CALL util_igetenv('ODB_MAXHANDLE', def_maxhandle, maxhandle)
 if (maxhandle <= 0) maxhandle = def_maxhandle
 
@@ -260,6 +345,7 @@ do j=1,maxhandle
   db(j)%newdb = .TRUE.
   db(j)%altered = .FALSE.
   db(j)%readonly = .FALSE.
+  db(j)%io_method = 1
   db(j)%glbNpools = 0
   db(j)%locNpools = 0
   db(j)%scalef = 0
@@ -268,7 +354,7 @@ do j=1,maxhandle
   db(j)%ntables = 0
   db(j)%CreationDT(:) = 0
   db(j)%AnalysisDT(:) = 0
-  nullify(db(j)%fsize)
+!!  nullify(db(j)%fsize)
   db(j)%name = '(not defined)'
   nullify(db(j)%poolidx)
 enddo
@@ -302,6 +388,11 @@ CALL dummy_load(codb_trace)
 CALL dummy_load(codb_filesize)
 CALL dummy_load(codb_datetime)
 CALL dummy_load(codb_abort_func)
+CALL dummy_load(codb_putenv)
+CALL dummy_load(codb_getenv)
+CALL dummy_load(codb_pause)
+CALL dummy_load(codb_system)
+CALL dummy_load(codb_getpid)
 
 CALL cdummy_load()
 

@@ -6,7 +6,8 @@
 		( 2-SEP-1996 by Sami Saarinen
                  11-NOV-1998  - " -
                  24-NOV-1999  - " - 
-                 25-OCT-2001  - " - : RS6K/IBM )
+                 25-OCT-2001  - " - : RS6K/IBM
+                 03-APR-2002  - " - : RS6K xlc to xlc_r and SGI -woff 1174,1552 too)
 
 
 	(1) Selview to the proper "bl"-project CC-branch, e.g.:
@@ -33,7 +34,7 @@
 
 	(3a) Use following options when compiling for SGI (in C-shell):
 
-	    make ARCH=SGI CC="cc" CCOPTS="-DSGI -n32 -woff 1110,1167" \
+	    make ARCH=SGI CC="cc" CCOPTS="-DSGI -n32 -woff 1174,1552,1110,1167" \
                  FC="f90" FCOPTS="-n32 -DSGI -r8 -ansi" \
                  LD="cc" LDFLAGS="-n32" LIBS="-lm"
 
@@ -59,15 +60,15 @@
 
 	    * With underscores in C/F90 interface:
 
-	    make ARCH=RS6K CC="xlc" CCOPTS="-DRS6K" \
+	    make ARCH=RS6K CC="xlc_r" CCOPTS="-DRS6K" \
                  FC="xlf90_r" FCOPTS="-WF,-DRS6K -qautodbl=dbl4 -qfixed -qsuffix=cpp=F -qextname" \
-                 LD="xlc" LDFLAGS="" LIBS="-lm" LEX="lex"
+                 LD="xlc_r" LDFLAGS="" LIBS="-lm" LEX="lex"
 
 	    * WITHOUT underscores in C/F90 interface:
 
-	    make ARCH=RS6K CC="xlc" CCOPTS="-DRS6K" \
+	    make ARCH=RS6K CC="xlc_r" CCOPTS="-DRS6K" \
                  FC="xlf90_r" FCOPTS="-WF,-DRS6K,-DNO_UNDERSCORE -qautodbl=dbl4 -qfixed -qsuffix=cpp=F" \
-                 LD="xlc" LDFLAGS="" LIBS="-lm" LEX="lex"
+                 LD="xlc_r" LDFLAGS="" LIBS="-lm" LEX="lex"
 
 	(4) To clean-up from old rubbish, enter:   make clean
 

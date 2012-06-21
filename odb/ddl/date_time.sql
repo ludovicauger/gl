@@ -1,11 +1,10 @@
 //
 //-- ODB/SQL file 'date_time.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  18-May-2001
 //
 
-SET $all = 1;
-SET $pe = 0;
+READONLY;
 
 CREATE VIEW date_time AS
   SELECT date, time  // All r/o

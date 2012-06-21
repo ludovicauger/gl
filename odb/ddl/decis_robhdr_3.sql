@@ -1,19 +1,21 @@
 //
 //-- ODB/SQL file 'decis_robhdr_3.sql'
 //
-//   Last updated:  24-May-2000
+//   Last updated:  17-May-2001
 //
+
+READONLY; // .. except those marked with  UPDATED
 
 SET $tslot = -1;
 
 CREATE VIEW decis_robhdr_3 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob,                        // r/o
+         abnob, mapomm,                       // r/o
          body.len,                     // r/o
 	     date,                         // r/o
 	     time,                         // r/o
          obschar,                      // r/o
-         status,                       // possibly updated (in ECMA)
+         status  UPDATED,                       // possibly updated (in ECMA)
          statid,                       // r/o
          lat, lon,                     // r/o
   FROM   index, hdr

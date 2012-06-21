@@ -6,7 +6,7 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND,PSPVOR,PSPDIV,PSPT,&
 
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
 USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-            &NUMP    ,LGPQ     ,LSPQ     ,LSPO3
+            &NUMP    ,LSPQ     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFULLIMP
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
@@ -27,6 +27,8 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
             &TNUDVO   ,TNUDSV   ,TNUDLP
 
 #ifdef DOC
+
+!     ------------------------------------------------------------------
 
 !**** *SPCHOR* - HORIZONTAL SPECTRAL SPACE COMPUTATIONS
 
@@ -91,16 +93,18 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !                             Renamed and recoded. Based on J. Latour version
 !        R. EL Khatib 00-12-04 spectral enhanced diff. from the jet level to the top
 !        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
-
+!        M. Tolstykh 02-02-12: No diffusion on the work sphere if
+!                              Fourier diffusion is chosen
 !     ------------------------------------------------------------------
 #endif
 
-
 IMPLICIT NONE
 
-
+! * INPUT:
 CHARACTER*1,INTENT(IN) ::  CDCONF
 INTEGER_M,INTENT(IN)    :: KSTA,KEND
+
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT)    :: PSPVOR(:,:)
 REAL_B,INTENT(INOUT)    :: PSPDIV(:,:)
 REAL_B,INTENT(INOUT)    :: PSPT  (:,:)

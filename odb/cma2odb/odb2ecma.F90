@@ -51,6 +51,7 @@ INTEGER_M :: ICMRLN, ICMFHL, ICMRBLN, ICMFBL, IUPD
 INTEGER_M :: IHH, IMM, ISS, IRET
 INTEGER_M :: IREPNO_START, IREPNO_END, ICMALEN, ISTATUS
 CHARACTER(LEN=8) :: CLSTATID
+character(len=64) :: CLtblname
 REAL_B :: DEG2RAD, ZARG, DUMMY, HUGE_DUMMY, ZINFO
 LOGICAL :: LLSATOB, LLSCATT, LLALLREPS
 logical, save :: once_only = .FALSE.
@@ -122,8 +123,14 @@ LLALLREPS = (IREPNO_START < 0)
 IF (LLALLREPS) THEN
   IREP = KNUMREPS
 ELSE
+  CALL ABORTDB('ODB2ECMA', &
+    'Can only process all reports; partial report processing obsolete (the "A_"-views)', &
+    -1)
   IREP = IREPNO_END - IREPNO_START + 1
 ENDIF
+
+!-- Enforce now (28/8/2001 by SS) to remove "clutter"-coding
+LLALLREPS = .TRUE.
 
 !-- Header --
 INFO(1) = -1
@@ -131,18 +138,7 @@ INFO(2) = KPOOLNO
 INFO(3) = 0
 INFO(4) = IREPNO_START
 INFO(5) = IREPNO_END
-IF (LLALLREPS) THEN
-  CALL GETATDB('@HDR', -1, INFO, 2)
-ELSE
-  IRET = IREP
-  CALL GETDB('A_HDR', 0, IRET, INFO(4), 2, ZINFO, 0, &
-              MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB)
-  IF (IRET >= 0) THEN
-    IREP = IRET  !  Only this many rows were found
-    IREPNO_END = IREPNO_START + IREP - 1
-  ENDIF
-  INFO(1) = IRET
-ENDIF
+CALL GETATDB('@HDR', -1, INFO, 2)
 IF (INFO(1) /= IREP) THEN
   write(0,*)'*** ODB2ECMA(HDR): Expecting ',IREP,' rows'
   CALL ABORTDB('ODB2ECMA','Invalid no. of "HDR"-entries', INFO(1))
@@ -267,6 +263,9 @@ ICMALEN = KCMALEN   ! ICMALEN = IOFF
 
 KRETCODE = ICMALEN
 
+!-- Actual no. of updates
+IUPD = MIN(NMXUPD,NRESUPD)
+
 !-- Header: The rest --
 IADDR = 0
 !OCL NOVREC
@@ -324,12 +323,8 @@ DO J=1,IREP
     POBSAR(IOFF+ICMFHL+NCMSSIA) = ROBHDR(IADDR,MDBSSIA) ! INSTRM_t:instspec@hdr
   ENDIF
 ENDDO
-IF (LLALLREPS) THEN
-  INFO(1) = -1
-  CALL PUTATDB('@HDR', -1, INFO, 2)
-ELSE
-  CALL PUTDB('A_HDR', 0, IRET, INFO, 0, ZINFO, 0)
-ENDIF
+INFO(1) = -1
+CALL PUTATDB('@HDR', -1, INFO, 2)
 
 !-- Body (w/o update and errstat) --
 INFO(1) = -1
@@ -337,14 +332,7 @@ INFO(2) = KPOOLNO
 INFO(3) = 0
 INFO(4) = IREPNO_START
 INFO(5) = IREPNO_END
-IF (LLALLREPS) THEN
-  CALL GETATDB('@BODY', -1, INFO, 2)
-ELSE
-  IRET = INUMBODIES
-  CALL GETDB('A_BODY', 0, IRET, INFO(4), 2, ZINFO, 0, &
-              MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB)
-  INFO(1) = IRET
-ENDIF
+CALL GETATDB('@BODY', -1, INFO, 2)
 IF (INFO(1) /= INUMBODIES) THEN
   write(0,*)'*** ODB2ECMA(BODY): Expecting ',INUMBODIES,' rows'
   CALL ABORTDB('ODB2ECMA','Invalid no. of "BODY"-entries', INFO(1))
@@ -374,7 +362,7 @@ DO J=1,IREP
     POBSAR(IOFF+NCMPRL) = ROBODY(IADDR,MDBPRL) ! pk9real:press_rl@body
     POBSAR(IOFF+NCMVAR) = ROBODY(IADDR,MDBVAR) ! real8:obsvalue@body
     if ( (.NOT.LECMWF).and.(IOBSTYPE(J)==NSATEM).and. &
-	 ((ICODETYPE(J)==NGTHR1).OR.(ICODETYPE(J)==NGTHR2)) ) then
+         ((ICODETYPE(J)==NGTHR1).OR.(ICODETYPE(J)==NGTHR2)) ) then
        IOFF=IOFF-3
     endif
     POBSAR(IOFF+ICMFBL+ICMRBLN+1) = ROBODY(IADDR,MDBDEV2)
@@ -405,15 +393,25 @@ DO J=1,IREP
     IF (ITYPOB(J) == NSSMI*IMULT + NSATEM) THEN
       POBSAR(IOFF+ICMFBL+ICMRBLN+NCMSSRB) = ROBODY(IADDR,MDBSSRB) ! pk9real:biascorr@body
     ENDIF
+    IF (.not.LECMWF) THEN
+      POBSAR(IOFF+NCMOMN) = ROBODY(IADDR,MDBOMN) ! pk9real:an_depar@body
+      POBSAR(IOFF+NCMOMF) = ROBODY(IADDR,MDBOMF) ! pk9real:fg_depar@body
+      POBSAR(IOFF+NCMFGC1) = ROBODY(IADDR,MDBFGC1) ! pk9real:fg_check_1@body
+      POBSAR(IOFF+NCMFGC2) = ROBODY(IADDR,MDBFGC2) ! pk9real:fg_check_2@body
+      POBSAR(IOFF+ICMFBL+NCMRBVC)  = ROBODY(IADDR,MDBRBVC)  ! pk9int:mf_vertco_type@body
+      POBSAR(IOFF+ICMFBL+NCMRBPIO) = ROBODY(IADDR,MDBRBPIO) ! pk9real:mf_log_p@body
+      POBSAR(IOFF+ICMFBL+NCMRBOE)  = ROBODY(IADDR,MDBRBOE)  ! pk9real:mf_stddev@body
+    ELSE ! LECMWF
+      POBSAR(IOFF+NCMOMN) = ROBODY(IADDR,MDBOMN) ! pk9real:an_depar@body
+      POBSAR(IOFF+NCMOMF) = ROBODY(IADDR,MDBOMF) ! pk9real:fg_depar@body
+      POBSAR(IOFF+NCMFGC1) = ROBODY(IADDR,MDBFGC1) ! pk9real:fg_check_1@body
+      POBSAR(IOFF+NCMFGC2) = ROBODY(IADDR,MDBFGC2) ! pk9real:fg_check_2@body
+    ENDIF
   ENDDO
 ENDDO
-IF (LLALLREPS) THEN
-  INFO(1) = -1
-  CALL PUTATDB('@BODY', -1, INFO, 2)
-  CALL SWAPOUTDB('@body', KPOOLNO, .FALSE.)
-ELSE
-  CALL PUTDB('A_BODY', 0, IRET, INFO, 0, ZINFO, 0)
-ENDIF
+INFO(1) = -1
+CALL PUTATDB('@BODY', -1, INFO, 2)
+CALL SWAPOUTDB('@body', KPOOLNO, .FALSE.)
 
 !-- Body (only errstat) --
 INFO(1) = -1
@@ -421,14 +419,7 @@ INFO(2) = KPOOLNO
 INFO(3) = 0
 INFO(4) = IREPNO_START
 INFO(5) = IREPNO_END
-IF (LLALLREPS) THEN
-  CALL GETATDB('@ERRSTAT', -1, INFO, 2)
-ELSE
-  IRET = INUMBODIES
-  CALL GETDB('A_ERRSTAT', 0, IRET, INFO(4), 2, ZINFO, 0, &
-              MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB)
-  INFO(1) = IRET
-ENDIF
+CALL GETATDB('@ERRSTAT', -1, INFO, 2)
 IF (INFO(1) /= INUMBODIES) THEN
   write(0,*)'*** ODB2ECMA(ERRSTAT): Expecting ',INUMBODIES,' rows'
   CALL ABORTDB('ODB2ECMA','Invalid no. of "ERRSTAT"-entries', INFO(1))
@@ -452,75 +443,44 @@ DO J=1,IREP
     POBSAR(IOFF+NCMFGE) = ROBODY(IADDR,MDBFGE) ! pk9real:fg_error@errstat
   ENDDO
 ENDDO
-IF (LLALLREPS) THEN
-  INFO(1) = -1
-  CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
-  CALL SWAPOUTDB('@errstat', KPOOLNO, .FALSE.)
-ELSE
-  CALL PUTDB('A_ERRSTAT', 0, IRET, INFO, 0, ZINFO, 0)
-ENDIF
-
-!-- Body (only update) --
 INFO(1) = -1
-INFO(2) = KPOOLNO
-INFO(3) = 0
-INFO(4) = IREPNO_START
-INFO(5) = IREPNO_END
-IF (LLALLREPS) THEN
-  CALL GETATDB('@UPDATE', -1, INFO, 2)
-ELSE
-  IRET = INUMBODIES
-  CALL GETDB('A_UPDATE', 0, IRET,INFO(4), 2, ZINFO, 0, &
-              MDIDB, MDIDB, KPOOLNO, MDIDB, MDIDB)
-  INFO(1) = IRET
-ENDIF
-IF (INFO(1) /= INUMBODIES) THEN
-  write(0,*)'*** ODB2ECMA(UPDATE): Expecting ',INUMBODIES,' rows'
-  CALL ABORTDB('ODB2ECMA','Invalid no. of "UPDATE"-entries', INFO(1))
-ENDIF
-IADDR = 0
-DO J=1,IREP
-  IF (ILEV(J) <= 0) CYCLE
-  IOFF = IPTR(J)
-  IHLEN = POBSAR(IOFF+NCMHLN)
-  IBLEN = POBSAR(IOFF+NCMBLN)
-  ICMFBL = POBSAR(IOFF+NCMBFL)
-  IUPD = MIN(NMXUPD,NRESUPD)
-  DO JUP=1,IUPD
+CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
+CALL SWAPOUTDB('@errstat', KPOOLNO, .FALSE.)
+
+!-- Body (update_* -tables) --
+DO JUP=1,IUPD
+  INFO(1) = -1
+  INFO(2) = KPOOLNO
+  INFO(3) = 0
+  INFO(4) = IREPNO_START
+  INFO(5) = IREPNO_END
+  CALL GETATDB('@UPDATE', jup, INFO, 2)
+  IF (INFO(1) /= INUMBODIES) THEN
+    write(0,*)'*** ODB2ECMA(UPDATE): Expecting ',INUMBODIES,' rows'
+    CALL ABORTDB('ODB2ECMA','Invalid no. of "UPDATE"-entries', INFO(1))
+  ENDIF
+  IADDR = 0
+  DO J=1,IREP
+    IF (ILEV(J) <= 0) CYCLE
+    IOFF = IPTR(J)
+    IHLEN = POBSAR(IOFF+NCMHLN)
+    IBLEN = POBSAR(IOFF+NCMBLN)
+    ICMFBL = POBSAR(IOFF+NCMBFL)
 !OCL NOVREC
     DO JLEV=1,ILEV(J)
       IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL
-      POBSAR(IOFF+NCMIOM0(JUP)) = ROBODY(IADDR+JLEV,MDBIOM0(JUP)) ! pk9real:initial[$NMXUPD]@update
-      POBSAR(IOFF+NCMIFC1(JUP)) = ROBODY(IADDR+JLEV,MDBIFC1(JUP)) ! pk9real:hires[$NMXUPD]@update
-      POBSAR(IOFF+NCMIFC2(JUP)) = ROBODY(IADDR+JLEV,MDBIFC2(JUP)) ! pk9real:lores[$NMXUPD]@update
-      POBSAR(IOFF+NCMIOMN(JUP)) = ROBODY(IADDR+JLEV,MDBIOMN(JUP)) ! pk9real:final[$NMXUPD]@update
+      POBSAR(IOFF+NCMIOM0(JUP)) = ROBODY(IADDR+JLEV,MDBIOM0(JUP)) ! pk9real:initial@update[$NMXUPD]
+      POBSAR(IOFF+NCMIFC1(JUP)) = ROBODY(IADDR+JLEV,MDBIFC1(JUP)) ! pk9real:hires@update[$NMXUPD]
+      POBSAR(IOFF+NCMIFC2(JUP)) = ROBODY(IADDR+JLEV,MDBIFC2(JUP)) ! pk9real:lores@update[$NMXUPD]
+      POBSAR(IOFF+NCMIOMN(JUP)) = ROBODY(IADDR+JLEV,MDBIOMN(JUP)) ! pk9real:final@update[$NMXUPD]
     ENDDO
+    IADDR = IADDR + ILEV(J)
   ENDDO
-  if( .NOT.LECMWF) then   ! canari
-    DO JLEV=1,ILEV(J)
-      IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL
-      POBSAR(IOFF+NCMRBVC) = ROBODY(IADDR+JLEV,MDBRBVC)
-      POBSAR(IOFF+NCMRBPIO) = ROBODY(IADDR+JLEV,MDBRBPIO)
-      POBSAR(IOFF+NCMRBOE) = ROBODY(IADDR+JLEV,MDBRBOE)
-      POBSAR(IOFF+NCMRBOE+1) = -abs(MDIDB) ! erreur sucmabrd RBVC===IOM0(1)
-    ENDDO
-  endif
-  DO JLEV=1,ILEV(J)
-    IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN
-    POBSAR(IOFF+NCMOMN) = ROBODY(IADDR+JLEV,MDBOMN) ! pk9real:an_depar@update
-    POBSAR(IOFF+NCMOMF) = ROBODY(IADDR+JLEV,MDBOMF) ! pk9real:fg_depar@update
-    POBSAR(IOFF+NCMFGC1) = ROBODY(IADDR+JLEV,MDBFGC1) ! pk9real:fg_check_1@update
-    POBSAR(IOFF+NCMFGC2) = ROBODY(IADDR+JLEV,MDBFGC2) ! pk9real:fg_check_2@update
-  ENDDO
-  IADDR = IADDR + ILEV(J)
-ENDDO
-IF (LLALLREPS) THEN
   INFO(1) = -1
-  CALL PUTATDB('@UPDATE', -1, INFO, 2)
-  CALL SWAPOUTDB('@update', KPOOLNO, .FALSE.)
-ELSE
-  CALL PUTDB('A_UPDATE', 0, IRET, INFO, 0, ZINFO, 0)
-ENDIF
+  CALL PUTATDB('@UPDATE', JUP, INFO, 2)
+  CALL append_num(CLtblname, '@update_', jup)
+  CALL SWAPOUTDB(CLtblname, KPOOLNO, .FALSE.)
+ENDDO
 
 !-- Satellite header --
 I = 0
@@ -539,14 +499,7 @@ DO WHILE (I < JPHDR)
   INFO(3) = ITYPE
   INFO(4) = IREPNO_START
   INFO(5) = IREPNO_END
-  IF (LLALLREPS) THEN
-    CALL GETATDB('@SATHDR', -1, INFO, 3)
-  ELSE
-    IRET = ILEN
-    CALL GETDB('A_SATHDR', ITYPE, IRET, INFO(4), 2, ZINFO, 0, &
-                MDIDB, MDIDB, KPOOLNO, IOBT, ICDT)
-    INFO(1) = IRET
-  ENDIF
+  CALL GETATDB('@SATHDR', -1, INFO, 3)
   IF (INFO(1) /= ILEN) THEN
     write(0,*)'*** ODB2ECMA(SATHDR): Expecting ',ILEN,' rows. ITYPE = ',ITYPE
     CALL ABORTDB('ODB2ECMA','Invalid no. of "SATHDR"-entries', INFO(1))
@@ -599,7 +552,7 @@ DO WHILE (I < JPHDR)
       if ((.NOT.LECMWF).and.(SATHDR(IADDR,MDBVS4) /= -MDIDB)) then
         POBSAR(IOFF+NCMVS4) = SATHDR(IADDR,MDBVS4)/100._JPRB ! pk9int:vertsign_4@rtovs
       ELSE
-	POBSAR(IOFF+NCMVS4) = SATHDR(IADDR,MDBVS4) ! pk9int:vertsign_4@rtovs
+        POBSAR(IOFF+NCMVS4) = SATHDR(IADDR,MDBVS4) ! pk9int:vertsign_4@rtovs
       ENDIF
       POBSAR(IOFF+NCM1DIT) = SATHDR(IADDR,MDB1DIT) ! pk9int:iterno_1dvar@rtovs
       POBSAR(IOFF+NCM1DER) = SATHDR(IADDR,MDB1DER) ! pk9int:error_1dvar@rtovs
@@ -704,12 +657,8 @@ DO WHILE (I < JPHDR)
       POBSAR(IOFF+NCMRO3NL)  = SATHDR(IADDR,MDBRO3NL)  ! pk9int:number_layers@reo3
     ENDIF
   ENDDO
-  IF (LLALLREPS) THEN
-    INFO(1) = -1
-    CALL PUTATDB('@SATHDR', -1, INFO, 3)
-  ELSE
-    CALL PUTDB('A_SATHDR', ITYPE, IRET, INFO, 0, ZINFO, 0)
-  ENDIF
+  INFO(1) = -1
+  CALL PUTATDB('@SATHDR', -1, INFO, 3)
 ENDDO
 
 !-- Satellite single level variables --
@@ -726,14 +675,7 @@ DO WHILE (I < JPSLEV)
   INFO(3) = ITYPE
   INFO(4) = IREPNO_START
   INFO(5) = IREPNO_END
-  IF (LLALLREPS) THEN
-    CALL GETATDB('@SATSLEV', -1, INFO, 3)
-  ELSE
-    IRET = ILEN
-    CALL GETDB('A_SATSLEV', ITYPE, IRET, INFO(4), 2, ZINFO, 0, &
-                MDIDB, MDIDB, KPOOLNO, IOBT, ICDT)
-    INFO(1) = IRET
-  ENDIF
+  CALL GETATDB('@SATSLEV', -1, INFO, 3)
   IF (INFO(1) /= ILEN) THEN
     write(0,*)'*** ODB2ECMA(SATSLEV): Expecting ',ILEN,' rows. ITYPE = ',ITYPE
     CALL ABORTDB('ODB2ECMA','Invalid no. of "SATSLEV"-entries', INFO(1))
@@ -785,12 +727,8 @@ DO WHILE (I < JPSLEV)
       POBSAR(IOFF+NCMSISWS) = SATSLEV(IADDR,MDBSISWS) ! pk9real:indep_wspeed10m@ssmi_slev
     ENDIF
   ENDDO
-  IF (LLALLREPS) THEN
-    INFO(1) = -1
-    CALL PUTATDB('@SATSLEV', -1, INFO, 3)
-  ELSE
-    CALL PUTDB('A_SATSLEV', ITYPE, IRET, INFO, 0, ZINFO, 0)
-  ENDIF
+  INFO(1) = -1
+  CALL PUTATDB('@SATSLEV', -1, INFO, 3)
 ENDDO
 
 !-- Satellite bias correction predictors --
@@ -807,14 +745,7 @@ DO WHILE (I < JPRED)
   INFO(3) = ITYPE
   INFO(4) = IREPNO_START
   INFO(5) = IREPNO_END
-  IF (LLALLREPS) THEN
-    CALL GETATDB('@SATPRED', -1, INFO, 3)
-  ELSE
-    IRET = ILEN
-    CALL GETDB('A_SATPRED', ITYPE, IRET, INFO(4), 2, ZINFO, 0, &
-                MDIDB, MDIDB, KPOOLNO, IOBT, ICDT)
-    INFO(1) = IRET
-  ENDIF
+  CALL GETATDB('@SATPRED', -1, INFO, 3)
   IF (INFO(1) /= ILEN) THEN
     write(0,*)'*** ODB2ECMA(SATPRED): Expecting ',ILEN,' rows. ITYPE = ',ITYPE
     CALL ABORTDB('ODB2ECMA','Invalid no. of "SATPRED"-entries', INFO(1))
@@ -868,7 +799,6 @@ DO WHILE (I < JPRED)
   ENDDO
 !*** atovs_pred
   IF (ICOUNT(ITYPE) > 0 .AND. (ITYPE == NGTHRB*IMULT + NSATEM)) THEN
-    IUPD = MIN(NMXUPD,NRESUPD)
     DO JUP=1,IUPD
       IADDR = 0
 !OCL NOVREC
@@ -882,12 +812,8 @@ DO WHILE (I < JPRED)
       ENDDO
     ENDDO
   ENDIF
-  IF (LLALLREPS) THEN
-    INFO(1) = -1
-    CALL PUTATDB('@SATPRED', -1, INFO, 3)
-  ELSE
-    CALL PUTDB('A_SATPRED', ITYPE, IRET, INFO, 0, ZINFO, 0)
-  ENDIF
+  INFO(1) = -1
+  CALL PUTATDB('@SATPRED', -1, INFO, 3)
 ENDDO
 
 !-- Satellite multilevel variables --
@@ -905,14 +831,7 @@ DO WHILE (I < JPMLEV)
   INFO(3) = ITYPE
   INFO(4) = IREPNO_START
   INFO(5) = IREPNO_END
-  IF (LLALLREPS) THEN
-    CALL GETATDB('@SATMLEV', -1, INFO, 3)
-  ELSE
-    IRET = ILEN
-    CALL GETDB('A_SATMLEV', ITYPE, IRET, INFO(4), 2, ZINFO, 0, &
-                MDIDB, MDIDB, KPOOLNO, IOBT, ICDT)
-    INFO(1) = IRET
-  ENDIF
+  CALL GETATDB('@SATMLEV', -1, INFO, 3)
   IF (INFO(1) /= ILEN) THEN
     write(0,*)'*** ODB2ECMA(SATMLEV): Expecting ',ILEN,' rows. ITYPE = ',ITYPE
     CALL ABORTDB('ODB2ECMA','Invalid no. of "SATMLEV"-entries', INFO(1))
@@ -953,12 +872,8 @@ DO WHILE (I < JPMLEV)
       ENDDO
     ENDIF
   ENDDO
-  IF (LLALLREPS) THEN
-    INFO(1) = -1
-    CALL PUTATDB('@SATMLEV', -1, INFO, 3)
-  ELSE
-    CALL PUTDB('A_SATMLEV', ITYPE, IRET, INFO, 0, ZINFO, 0)
-  ENDIF
+  INFO(1) = -1
+  CALL PUTATDB('@SATMLEV', -1, INFO, 3)
 ENDDO
 
 !-- Satellite body --
@@ -989,14 +904,7 @@ DO WHILE (I < JPBODY)
   INFO(3) = ITYPE
   INFO(4) = IREPNO_START
   INFO(5) = IREPNO_END
-  IF (LLALLREPS) THEN
-    CALL GETATDB('@SATBODY', -1, INFO, 3)
-  ELSE
-    IRET = ILEN
-    CALL GETDB('A_SATBODY', ITYPE, IRET, INFO(4), 2, ZINFO, 0, &
-                MDIDB, MDIDB, KPOOLNO, IOBT, ICDT)
-    INFO(1) = IRET
-  ENDIF
+  CALL GETATDB('@SATBODY', -1, INFO, 3)
   IF (INFO(1) /= ILEN) THEN
     write(0,*)'*** ODB2ECMA(SATBODY): Expecting ',ILEN,' rows. ITYPE = ',ITYPE
     CALL ABORTDB('ODB2ECMA','Invalid no. of "SATBODY"-entries', INFO(1))
@@ -1028,11 +936,11 @@ DO WHILE (I < JPBODY)
     ELSE IF (ITYPE == NGTHR1*IMULT + NSATEM&
          .or.ITYPE == NGTHR2*IMULT + NSATEM) THEN
       DO JLEV=1,ILEV(J)
-	if (LECMWF) then
+        if (LECMWF) then
           IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL+ICMRBLN
-	else
+        else
           IOFF = IPTR(J)+IHLEN+(JLEV-1)*IBLEN+ICMFBL+ICMRBLN-3
-	endif
+        endif
         IADDR = IADDR + 1
         POBSAR(IOFF+NCM1DVC) = SATBODY(IADDR,MDB1DVC) ! pk9real:radcost@rtovs_body
         POBSAR(IOFF+NCMTORDE) = SATBODY(IADDR,MDBTORDE) ! pk9real:depar@rtovs_body
@@ -1051,12 +959,8 @@ DO WHILE (I < JPBODY)
       ENDDO
     ENDIF
   ENDDO
-  IF (LLALLREPS) THEN
-    INFO(1) = -1
-    CALL PUTATDB('@SATBODY', -1, INFO, 3)
-  ELSE
-    CALL PUTDB('A_SATBODY', ITYPE, IRET, INFO, 0, ZINFO, 0)
-  ENDIF
+  INFO(1) = -1
+  CALL PUTATDB('@SATBODY', -1, INFO, 3)
 ENDDO
 
 !IF (L_DEBUG .and. LLALLREPS) THEN
@@ -1079,32 +983,5 @@ if (LLALLREPS .or. IREPNO_END == KNUMREPS) then
   CALL SWAPOUTDB('*', KPOOLNO, .FALSE.)
   once_only = .FALSE.
 endif
-
-!CONTAINS
-!
-!SUBROUTINE DUMPCMA(cdfile, kcdt, kobt, krepnos)
-!implicit none
-!character(len=*), intent(in) :: cdfile
-!INTEGER_M       , intent(in) :: kcdt, kobt, krepnos(:)
-!INTEGER_M io, iret, icnt
-!character(len=len(cdfile)+10) cmafile
-!logical LLany
-!write(cmafile,'(a,".",i3.3,i2.2,".",i3.3)') cdfile, kcdt, kobt, kpoolno
-!write(0,*)'DUMPCMA: Opening "'//'odb2ecma.'//cmafile//'" ...'
-!CALL cma_open(io, 'odb2ecma.'//cmafile, 'w', iret)
-!icnt = 0
-!do j=1,irep
-!  ioff = iptr(j)
-!  irlen = pobsar(ioff+icmrln)
-!  LLany = (any(krepnos(:) == j))
-!  if (.not.LLany) cycle
-!===  if (kobt /= iobstype(j)) cycle
-!===  if (kcdt > 0 .and. icodetype(j) /= kcdt) cycle
-!  CALL cma_write(io, pobsar(ioff + 1), irlen, iret)
-!  icnt = icnt + 1
-!enddo
-!CALL cma_close(io, iret)
-!write(0,*)'DUMPCMA: Total ',icnt,' reports written.'
-!END SUBROUTINE DUMPCMA
 
 END SUBROUTINE ODB2ECMA

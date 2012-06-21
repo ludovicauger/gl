@@ -93,8 +93,8 @@ INTEGER_M,ALLOCATABLE:: NVALCHAN(:,:)
 REAL_B :: TVTSBGE_LAND
 REAL_B :: TVTSBGE_SEA
 REAL_B :: TVTSBGE_ICE
-INTEGER_M :: MBGE_SATID_TOVS ,MBGE_SATID_ATOVS 
-INTEGER_M :: MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS
+INTEGER_M :: MBGE_SATID_TOVS ,MBGE_SATID_ATOVS ,MBGE_SATID_SSMI
+INTEGER_M :: MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS,MBGE_RTCOEF_SSMI
 
 INTEGER_M :: NHULAY
 INTEGER_M :: NJPPF , NJPNSAT
@@ -162,12 +162,13 @@ INTEGER_M, PARAMETER :: MSENSOR_VTPR1    = 7
 INTEGER_M, PARAMETER :: MSENSOR_VTPR2    = 8
 INTEGER_M, PARAMETER :: MSENSOR_METEOSAT =20
 INTEGER_M, PARAMETER :: MSENSOR_AIRS     =11
+INTEGER_M, PARAMETER :: MSENSOR_GOESIMG  =22
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
    & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
    &             ,'SSMI    ','VTPR1   ','VTPR2   ','        ','        '&
    &             ,'AIRS    ','        ','        ','        ','        '&
    &             ,'        ','        ','        ','        ','METEOSAT'&
-   &             ,'        ','        ','        ','        ','        '&
+   &             ,'        ','GOESIMG ','        ','        ','        '&
    &             ,'        ','        ','        ','        ','        '/)
 
 ! Define channel numbering offsets, by sensor.
@@ -177,9 +178,9 @@ INTEGER_M, PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
 ! Define for which sensors cloudy radiance calculations should be performed.
 LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
  &  (/.TRUE.,.TRUE. ,.FALSE.,.TRUE. ,.FALSE.,.FALSE.,&
- &           .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
- &           .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &           .TRUE. ,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
+ &           .TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.TRUE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
 

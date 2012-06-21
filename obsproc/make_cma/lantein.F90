@@ -243,7 +243,9 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZANMOMH, ZBAROMH,&
           &ZQFERR, ZQOERR, ZQPERR, ZRH, ZRHFERR, ZRHOERR, &
           &ZRHPERR, ZRIGHTM, ZSPD, ZTEMP, ZTFERR, ZTIMDIF, &
           &ZTOERR, ZTPERR, ZU, ZUFERR, ZUOERR, ZUPERR, &
-          &ZV, ZVFERR, ZVOERR, ZVPERR, ZWEIGHT, ZTEMPBIAS
+          &ZV, ZVFERR, ZVOERR, ZVPERR, ZWEIGHT, ZTEMPBIAS, &
+          &ZDFERR, ZDOERR, ZDPERR, &
+          &ZSFERR, ZSOERR, ZSPERR
 
 
 
@@ -252,7 +254,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZANMOMH, ZBAROMH,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -741,16 +743,84 @@ DO JLEV = 1 , ILEVELS
   ILEVID = INSERT(ILEVID,ISIGW ,NTSWLBP)
   ILEVID = INSERT(ILEVID,ISIGT ,NTSTLBP)
 
-!*          4.1         U COMPONENT
+!*          4.1         DD
 
+IF(NMKCMVSE( 48,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+IF(ZDIR /= RMDI )        THEN
+  IVFLG  = IDIFLG
+  IVNM   = NVNUMB( 48)
+
+!*          4.1.1       PERSISTENCE ERROR
+
+  ZDPERR  = RMDI
+
+!*          4.1.2       OBSERVATION ERROR
+
+  ZDOERR  = RMDI
+
+!*          4.1.3       FINAL OBSERVATION ERROR
+
+  ZDFERR = RMDI
+  CALL FINOERR(ZDPERR,ZDOERR,ZDFERR)
+
+!*          4.1.4       CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,&
+   &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+   &PBODYE  ,KBODYE  ,KBODYEL ,&
+   &KBODYEFL,KBODYERL,KBODYETL,&
+   &IVNM    ,NPRESVC ,ZPRES   ,RMDI    ,ZDIR   ,&
+   &ZDOERR  ,ZDPERR  ,ZDFERR  ,IPFLG   ,IVFLG  ,&
+   &IDATEV2 ,&
+   &ILEVID                                       )
+ENDIF
+
+!*          4.2         FF
+
+420 CONTINUE
+IF(NMKCMVSE( 49,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+IF(ZSPD /= RMDI )        THEN
+  IVFLG  = ISPFLG
+  IVNM   = NVNUMB( 49)
+
+!*          4.2.1       PERSISTENCE ERROR
+
+  ZSPERR  = RMDI
+
+!*          4.2.2       OBSERVATION ERROR
+
+  ZSOERR  = RMDI
+
+!*          4.2.3       FINAL OBSERVATION ERROR
+
+  ZSFERR = RMDI
+  CALL FINOERR(ZSPERR,ZSOERR,ZSFERR)
+
+!*          4.2.4       CREATE BODY ENTRY
+
+  IDATEV2 = 0
+  CALL TEMPBE(KCOBTYP ,KCCDTYP ,KCOBSQNO,KCCDSQNO,INOBDYE,&
+   &PREPORT ,KREPORT ,IREPLEN ,KHEADERL,&
+   &PBODYE  ,KBODYE  ,KBODYEL ,&
+   &KBODYEFL,KBODYERL,KBODYETL,&
+   &IVNM    ,NPRESVC ,ZPRES   ,RMDI    ,ZSPD   ,&
+   &ZSOERR  ,ZSPERR  ,ZSFERR  ,IPFLG   ,IVFLG  ,&
+   &IDATEV2 ,&
+   &ILEVID                                       )
+ENDIF
+
+!*          4.3         U COMPONENT
+
+  430 CONTINUE
   ZU     = RMDI
   ZUPERR = RMDI
   ZUOERR = RMDI
   ZUFERR = RMDI
   IF(ISURF == 0)               THEN
-    IF(NMKCMVSE(  1,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+    IF(NMKCMVSE(  1,KCCDSQNO,KCOBSQNO) == 0)          GO TO 440
   ELSE
-    IF(NMKCMVSE( 56,KCCDSQNO,KCOBSQNO) == 0)          GO TO 420
+    IF(NMKCMVSE( 56,KCCDSQNO,KCOBSQNO) == 0)          GO TO 440
   ENDIF
   IF(ZDIR /= RMDI.AND.ZSPD /= RMDI     )        THEN
     ZU     = UCOM(ZDIR,ZSPD)
@@ -761,7 +831,7 @@ DO JLEV = 1 , ILEVELS
       IVNM   = NVNUMB( 56)
     ENDIF
 
-!*          4.1.1       PERSISTENCE ERROR
+!*          4.3.1       PERSISTENCE ERROR
 
     IF(LERRPERS)              THEN
       CALL OBSPERR(IVNM,ZPRES,ZPREFL,&
@@ -775,11 +845,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-        GO TO 420
+        GO TO 440
       ENDIF
     ENDIF
 
-!*          4.1.2       OBSERVATION ERROR
+!*          4.3.2       OBSERVATION ERROR
 
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
      &ZPRES,ZPREFL,&
@@ -792,14 +862,14 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-      GO TO 420
+      GO TO 440
     ENDIF
 
-!*          4.1.3       FINAL OBSERVATION ERROR
+!*          4.3.3       FINAL OBSERVATION ERROR
 
     CALL FINOERR(ZUPERR,ZUOERR,ZUFERR)
 
-!*          4.1.4       CREATE BODY ENTRY
+!*          4.3.4       CREATE BODY ENTRY
 
     IDATEV2 = 0
     IF(LLBIASCWT)    THEN
@@ -817,17 +887,17 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                      )
   ENDIF
 
-!*          4.2         V COMPONENT
+!*          4.4         V COMPONENT
 
-  420 CONTINUE
+  440 CONTINUE
   ZV     = RMDI
   ZVPERR = RMDI
   ZVOERR = RMDI
   ZVFERR = RMDI
   IF(ISURF == 0)               THEN
-    IF(NMKCMVSE(  2,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+    IF(NMKCMVSE(  2,KCCDSQNO,KCOBSQNO) == 0)          GO TO 450
   ELSE
-    IF(NMKCMVSE( 57,KCCDSQNO,KCOBSQNO) == 0)          GO TO 430
+    IF(NMKCMVSE( 57,KCCDSQNO,KCOBSQNO) == 0)          GO TO 450
   ENDIF
   IF(ZDIR /= RMDI.AND.ZSPD /= RMDI    )        THEN
     ZV     = VCOM(ZDIR,ZSPD)
@@ -838,7 +908,7 @@ DO JLEV = 1 , ILEVELS
       IVNM   = NVNUMB( 57)
     ENDIF
 
-!*          4.2.1       PERSISTENCE ERROR
+!*          4.4.1       PERSISTENCE ERROR
 
     IF(LERRPERS)              THEN
       CALL OBSPERR(IVNM,ZPRES,ZPREFL,&
@@ -852,11 +922,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-        GO TO 430
+        GO TO 450
       ENDIF
     ENDIF
 
-!*          4.2.2       OBSERVATION ERROR
+!*          4.4.2       OBSERVATION ERROR
 
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
      &ZPRES,ZPREFL,&
@@ -869,14 +939,14 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-      GO TO 430
+      GO TO 450
     ENDIF
 
-!*          4.2.3       FINAL OBSERVATION ERROR
+!*          4.4.3       FINAL OBSERVATION ERROR
 
     CALL FINOERR(ZVPERR,ZVOERR,ZVFERR)
 
-!*          4.2.4       CREATE BODY ENTRY
+!*          4.4.4       CREATE BODY ENTRY
 
     IDATEV2 = 0
     IF(LLBIASCWT)    THEN
@@ -894,9 +964,9 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                      )
   ENDIF
 
-!*          4.3         HEIGHT
+!*          4.5         HEIGHT
 
-  430 CONTINUE
+  450 CONTINUE
   ZHPERR = RMDI
   ZHOERR = RMDI
   ZHFERR = RMDI
@@ -905,7 +975,7 @@ DO JLEV = 1 , ILEVELS
     IVFLG  = IHEIFLG
     IVNM   = NVNUMB(  3)
 
-!*          4.3.1       PERSISTENCE ERROR
+!*          4.5.1       PERSISTENCE ERROR
 
     IF(LERRPERS)              THEN
       CALL OBSPERR(IVNM,ZPRES,ZPREFL,&
@@ -919,11 +989,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-        GO TO 440
+        GO TO 460
       ENDIF
     ENDIF
 
-!*          4.3.2       OBSERVATION ERROR
+!*          4.5.2       OBSERVATION ERROR
 
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
      &ZPRES,ZPREFL,&
@@ -936,20 +1006,20 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-      GO TO 440
+      GO TO 460
     ENDIF
 
-!*          4.3.3       FINAL OBSERVATION ERROR
+!*          4.5.3       FINAL OBSERVATION ERROR
 
     CALL FINOERR(ZHPERR,ZHOERR,ZHFERR)
 
-!*          4.3.4       PRESSURE ERROR
+!*          4.5.4       PRESSURE ERROR
 
     ZPFERR = ZHFERR * RPAPM
 
-!*          4.3.5       CREATE BODY ENTRY
+!*          4.5.5       CREATE BODY ENTRY
 
-    IF(NMKCMVSE(  3,KCCDSQNO,KCOBSQNO) == 0)       GO TO 440
+    IF(NMKCMVSE(  3,KCCDSQNO,KCOBSQNO) == 0)       GO TO 460
     IDATEV2 = 0
     IF(LLBIASCHT)    THEN
       IEVENTNO = ND2EVENT( 1,KCOBSQNO)
@@ -966,9 +1036,9 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                      )
   ENDIF
 
-!*          4.4         TEMPERATURE
+!*          4.6         TEMPERATURE
 
-  440 CONTINUE
+  460 CONTINUE
   ZTPERR = RMDI
   ZTOERR = RMDI
   ZTFERR = RMDI
@@ -980,7 +1050,7 @@ DO JLEV = 1 , ILEVELS
       IVNM   = NVNUMB( 10)
     ENDIF
 
-!*          4.4.1       PERSISTENCE ERROR
+!*          4.6.1       PERSISTENCE ERROR
 
     IF(LERRPERS)              THEN
       CALL OBSPERR(IVNM,ZPRES,ZPREFL,&
@@ -994,11 +1064,11 @@ DO JLEV = 1 , ILEVELS
         WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
         WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
         WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-        GO TO 450
+        GO TO 470
       ENDIF
     ENDIF
 
-!*          4.4.2       OBSERVATION ERROR
+!*          4.6.2       OBSERVATION ERROR
 
     CALL OBSERR(IVNM,KCOBTYP,KCOBSQNO,KCCDTYP,KCCDSQNO,ZLAT,ZLON,&
      &ZPRES,ZPREFL,&
@@ -1011,19 +1081,19 @@ DO JLEV = 1 , ILEVELS
       WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
       WRITE(NOUT,'('' VARIABLE NO.: '',I10)')   IVNM
       WRITE(NOUT,'('' PRESSURE    : '',F10.2)') ZPRES
-      GO TO 450
+      GO TO 470
     ENDIF
 
-!*          4.4.3       FINAL OBSERVATION ERROR
+!*          4.6.3       FINAL OBSERVATION ERROR
 
     CALL FINOERR(ZTPERR,ZTOERR,ZTFERR)
 
-!*          4.4.4       CREATE BODY ENTRY
+!*          4.6.4       CREATE BODY ENTRY
 
     IF(ISURF == 0)              THEN
-      IF(NMKCMVSE(  8,KCCDSQNO,KCOBSQNO) == 0)       GO TO 450
+      IF(NMKCMVSE(  8,KCCDSQNO,KCOBSQNO) == 0)       GO TO 470
     ELSE
-      IF(NMKCMVSE( 10,KCCDSQNO,KCOBSQNO) == 0)       GO TO 450
+      IF(NMKCMVSE( 10,KCCDSQNO,KCOBSQNO) == 0)       GO TO 470
     ENDIF
     IDATEV2 = 0
     IF(LLBIASCTT)    THEN
@@ -1048,16 +1118,16 @@ DO JLEV = 1 , ILEVELS
     ENDIF
   ENDIF
 
-!*          4.5         DEW POINT
+!*          4.7         DEW POINT
 
-  450 CONTINUE
+  470 CONTINUE
   ZDPPERR = RMDI
   ZDPOERR = RMDI
   ZDPFERR = RMDI
   IF(ISURF == 0)              THEN
-    IF(NMKCMVSE(  9,KCCDSQNO,KCOBSQNO) == 0)          GO TO 460
+    IF(NMKCMVSE(  9,KCCDSQNO,KCOBSQNO) == 0)          GO TO 480
   ELSE
-    IF(NMKCMVSE( 11,KCCDSQNO,KCOBSQNO) == 0)          GO TO 460
+    IF(NMKCMVSE( 11,KCCDSQNO,KCOBSQNO) == 0)          GO TO 480
   ENDIF
   IF(ZDEWP /= RMDI)           THEN
     IVFLG  = IDPFLG
@@ -1067,18 +1137,18 @@ DO JLEV = 1 , ILEVELS
       IVNM   = NVNUMB( 11)
     ENDIF
 
-!*          4.5.1       PERSISTENCE ERROR
+!*          4.7.1       PERSISTENCE ERROR
 !                       (THERE IS NOT ONE)
 
 
-!*          4.5.2       OBSERVATION ERROR
+!*          4.7.2       OBSERVATION ERROR
 !                       (THERE IS NOT ONE)
 
 
-!*          4.5.3       FINAL OBSERVATION ERROR
+!*          4.7.3       FINAL OBSERVATION ERROR
 
 
-!*          4.5.4       CREATE BODY ENTRY
+!*          4.7.4       CREATE BODY ENTRY
 
     IDATEV2 = 0
     IF(LLBIASCDT)    THEN
@@ -1096,9 +1166,9 @@ DO JLEV = 1 , ILEVELS
      &ILEVID                                      )
   ENDIF
 
-!*          4.6         RELATIVE HUMIDITY
+!*          4.8         RELATIVE HUMIDITY
 
-  460 CONTINUE
+  480 CONTINUE
   ZRH      = RMDI
   ZRHPERR  = RMDI
   ZRHOERR  = RMDI
@@ -1113,27 +1183,27 @@ DO JLEV = 1 , ILEVELS
         IVNM   = NVNUMB(  7)
       ENDIF
 
-!*          4.6.1       CALCULATE REL. HUMIFDITY, AND MAYBE BIAS
+!*          4.8.1       CALCULATE REL. HUMIFDITY, AND MAYBE BIAS
 !                       CORRECTED
 
       ZRH    = FOEEWMO( ZDEWP ) / FOEEWMO( ZTEMP )
 
-!*          4.6.1.1     BIAS CORRECTION OF Vaisala RS80A SONDES
+!*          4.8.1.1     BIAS CORRECTION OF Vaisala RS80A SONDES
 
       IF(LHBIASC)   THEN
         INOBIASCL= 0
         CALL HATBIASC('HUMID',&
-         &LLDONEBCH,INOBIASCL,ZBIASCP,ZBIASCTO,ZBIASCTB,&
+         &LLDONEBCH,INOBIASCL,ZBIASCP,ZBIASCTO,ZBIASCTB,ZBIASC,&
          &CLSTID,IMONTH,IDAY,IHOUR,ZLAT,ZLON,ITYPESOND,&
          &ZTEMP ,ZRH,&
          &NMDI,RMDI)
       ENDIF
 
-!*          4.6.2       PERESISTENCE ERROR
+!*          4.8.2       PERESISTENCE ERROR
 !                       (THERE IS NOT ONE)
 
 
-!*          4.6.3       OBSERVATION ERROR
+!*          4.8.3       OBSERVATION ERROR
 
       IF(LRHERRMO)       THEN
         ZRHOERR = -0.0015_JPRB * ZTEMP + 0.54_JPRB
@@ -1144,16 +1214,16 @@ DO JLEV = 1 , ILEVELS
         IF(ZTEMP < RRHTLIM)  ZRHOERR = RHERR3
       ENDIF
 
-!*          4.6.4       FINAL OBSERVATION ERROR
+!*          4.8.4       FINAL OBSERVATION ERROR
 
       ZRHFERR = ZRHOERR
 
-!*          4.6.5       CREATE BODY ENTRY
+!*          4.8.5       CREATE BODY ENTRY
 
       IF(ISURF == 0)               THEN
-        IF(NMKCMVSE(  5,KCCDSQNO,KCOBSQNO) == 0)       GO TO 470
+        IF(NMKCMVSE(  5,KCCDSQNO,KCOBSQNO) == 0)       GO TO 490
       ELSE
-        IF(NMKCMVSE(  7,KCCDSQNO,KCOBSQNO) == 0)       GO TO 470
+        IF(NMKCMVSE(  7,KCCDSQNO,KCOBSQNO) == 0)       GO TO 490
       ENDIF
       IDATEV2 = 0
       IF(LLDONEBCH) THEN
@@ -1172,9 +1242,9 @@ DO JLEV = 1 , ILEVELS
     ENDIF
   ENDIF
 
-!*          4.7         SPECIFIC HUMIDITY
+!*          4.9         SPECIFIC HUMIDITY
 
-  470 CONTINUE
+  490 CONTINUE
   ZQ       = RMDI
   ZQPERR   = RMDI
   ZQOERR   = RMDI
@@ -1182,17 +1252,17 @@ DO JLEV = 1 , ILEVELS
   ZQERRFRH = RMDI
   ZQERRFP  = RMDI
   ZQERRFT  = RMDI
-  IF(NMKCMVSE( 63,KCCDSQNO,KCOBSQNO) == 0)            GO TO 480
+  IF(NMKCMVSE( 63,KCCDSQNO,KCOBSQNO) == 0)            GO TO 4100
 !     IF(ZTEMP.EQ.RMDI.OR.ZTFERR .EQ.RMDI.OR.
 !    1   ZRH  .EQ.RMDI.OR.ZRHFERR.EQ.RMDI.OR.
-!    2   ZPRES.EQ.RMDI.OR.ZPFERR .EQ.RMDI    )            GO TO 480
-  IF(ZTEMP == RMDI.OR.(LQERRFT .AND.ZTFERR  == RMDI)) GO TO 480
-  IF(ZRH   == RMDI.OR.(LQERRFRH.AND.ZRHFERR == RMDI)) GO TO 480
-  IF(ZPRES == RMDI.OR.(LQERRFP .AND.ZPFERR  == RMDI)) GO TO 480
+!    2   ZPRES.EQ.RMDI.OR.ZPFERR .EQ.RMDI    )        GO TO 4100
+  IF(ZTEMP == RMDI.OR.(LQERRFT .AND.ZTFERR  == RMDI)) GO TO 4100
+  IF(ZRH   == RMDI.OR.(LQERRFRH.AND.ZRHFERR == RMDI)) GO TO 4100
+  IF(ZPRES == RMDI.OR.(LQERRFP .AND.ZPFERR  == RMDI)) GO TO 4100
   IVNM   = NVNUMB( 63)
   IVFLG  = MAX(ITEMFLG,IDPFLG,IPFLG)
 
-!*          4.7.1       CONVERT RH TO Q
+!*          4.9.1       CONVERT RH TO Q
 
   IF(ZPRES <= _ZERO_)          THEN
     WRITE(NOUT,'(''0LANTEIN; PREESURE NOT GOOD ENOUGH TO'',&
@@ -1200,15 +1270,15 @@ DO JLEV = 1 , ILEVELS
      &'' HENCE BODY ENTRY NOT CREATED'')')
     WRITE(NOUT,'('' BUFR LATIT. : '',F10.2)') ZLAT
     WRITE(NOUT,'('' BUFR LONGI. : '',F10.2)') ZLON
-    GO TO 480
+    GO TO 4110
   ENDIF
   CALL RH2Q(ZRH,ZRHFERR,ZTEMP,ZTFERR,ZPRES,ZPFERR,&
    &ZQ,ZQERRFRH,ZQERRFP,ZQERRFT           )
 
-!*          4.7.2       PERESISTENCE ERROR
+!*          4.9.2       PERESISTENCE ERROR
 
 
-!*          4.7.3       OBSERVATION ERROR
+!*          4.9.3       OBSERVATION ERROR
 
   IF(LQERRFRH.OR.LQERRFP .OR.LQERRFT      )                      THEN
     ZQOERR = _ZERO_
@@ -1223,11 +1293,11 @@ DO JLEV = 1 , ILEVELS
     ENDIF
   ENDIF
 
-!*          4.7.4       FINAL OBSERVATION ERROR
+!*          4.9.4       FINAL OBSERVATION ERROR
 
   CALL FINOERR(ZQPERR,ZQOERR,ZQFERR)
 
-!*          4.7.5       CREATE BODY ENTRY
+!*          4.9.5       CREATE BODY ENTRY
 
   IDATEV2 = 0
   IF(LLDONEBCH) THEN
@@ -1244,14 +1314,14 @@ DO JLEV = 1 , ILEVELS
    &IDATEV2 ,&
    &ILEVID                                      )
 
-!*          4.8         UPDATE LEVEL COUNTER
+!*          4.10        UPDATE LEVEL COUNTER
 
-  480 CONTINUE
+  4100 CONTINUE
   INOLEVS = INOLEVS + 1
 
 !*          4.9         CLOSE THE LOOP OVER LEVELS
 
-  490 continue
+  4110 continue
 ENDDO
 !*
 !-----------------------------------------------------------------------

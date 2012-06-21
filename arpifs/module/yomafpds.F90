@@ -24,7 +24,6 @@ SAVE
 ! MFPWVE2: field pointer for true vertical velocity ON UPPER HALF LEVELS
 ! MFPPDE2: field pointer for n.-h. pressure departure
 ! MFPSVT2: field pointer for passive scalar variables
-! MFPSPT2: field pointer for surface pressure
 ! MFPLPT2: field pointer for Ln of surface pressure
 ! MFPFIS2: field pointer for surface geopotential
 ! MFPWWS2: field pointer for surface true vertical velocity
@@ -41,7 +40,6 @@ INTEGER_M :: MFPO3T2
 INTEGER_M :: MFPWVE2
 INTEGER_M :: MFPPDE2
 INTEGER_M :: MFPSVT2
-INTEGER_M :: MFPSPT2
 INTEGER_M :: MFPLPT2
 INTEGER_M :: MFPFIS2
 INTEGER_M :: MFPWWS2

@@ -1,15 +1,17 @@
 //
 //-- ODB/SQL file 'hop_canari_robhdr.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  09-Oct-2001
 //
+
+READONLY;
 
 SET $kset = 0;
 
 CREATE VIEW hop_canari_robhdr AS
   SELECT seqno,
          body.len,
-         abnob,
+         abnob, mapomm,
          obschar,
          lat,
          stalt,

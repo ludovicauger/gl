@@ -48,8 +48,11 @@ if ( -f "$file" ) then
   endif
 endif
 
-#if ( $views == 1 ) unsetenv ODB_LIBS
-unsetenv ODB_LIBS
+if ( $?ODB_LIBS_KEEP == 0 ) then
+  unsetenv ODB_LIBS
+else
+  if ( $ODB_LIBS_KEEP != 1 ) unsetenv ODB_LIBS
+endif
 
 echo ${ODB_COMPILER} -I \$ODB_SYSPATH $addargs $*
      ${ODB_COMPILER} -I $ODB_SYSPATH $addargs $* || exit 1

@@ -60,6 +60,7 @@ USE YOMFPC   , ONLY : LTRACEFP
 !        R. El Khatib 99-02-05 Get rid of LMESSP ; KNUMD
 !        D.Dent       00-01-10 test on NPRTRV /= 1
 !        R. El Khatib 00-10-20 map factor distributed unconditionnaly for vertical calculations
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -84,10 +85,6 @@ INTEGER_M :: IPL, JJPG, JROC
 !         -------
 
 IF(LTRACEFP) WRITE(NULOUT,'('' SUMPFPOS PRINTS OUT : '')')
-IF (NPRTRV  /=  1) THEN
-  WRITE(NULOUT,*) 'FULLPOS IS NOT YET WORKING WITH LEVEL B ',' DISTRIBUTION'
-  CALL ABOR1('SUMPFPOS : ABOR1 CALLED')
-ENDIF
 
 
 !*     1. COMPUTE CONTROL ARRAY FOR DISTRIBUTION

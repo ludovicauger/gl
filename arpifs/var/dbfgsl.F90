@@ -3,14 +3,13 @@ subroutine dbfgsl (n,d,m,nys,jmin,jmax,ybar,sbar,rho,size)
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-use yom_distributed_vectors
-
+use CONTROL_VECTORS
 
 IMPLICIT NONE
 INTEGER_M :: n,m,nys,jmin,jmax
 REAL_B :: rho(m),size
-type (distributed_vector) :: d
-type (distributed_vector),dimension(m) :: ybar, sbar
+type(control_vector) :: d
+type(control_vector),dimension(m) :: ybar, sbar
 
 !----
 
@@ -52,13 +51,13 @@ do j=jfin,jmin,-1
   if (jp > m) jp=jp-m
   call dpseuclid (n,d,sbar(jp),s)
   rho(jp)=s
-  d%local(:) = d%local(:) - s*ybar(jp)%local(:)
+  d%data = d%data - s*ybar(jp)%data
 enddo
 
 ! --  preconditioning
 
 r=size
-d%local(:) = d%local(:)*r
+d%data = d%data*r
 
 ! --- forward sweep
 
@@ -67,7 +66,7 @@ do j=jmin,jfin
   if (jp > m) jp=jp-m
   call dpseuclid (n,d,ybar(jp),s)
   r=rho(jp)-s
-  d%local(:) = d%local(:) + r*sbar(jp)%local(:)
+  d%data = d%data + r*sbar(jp)%data
 enddo
 return
 end

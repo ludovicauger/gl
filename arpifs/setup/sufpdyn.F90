@@ -27,8 +27,7 @@ USE YOMCT0B  , ONLY : LECMWF
 
 !     PURPOSE.
 !     --------
-!        INITIALIZE DYNAMIC PART OF COMMON BLOCKS YOMFP4 AND PTRFP4, WHICH
-!        CONTAIN THE REQUESTS OR POST-PROCESSING AT A GIVEN TIME STEP.
+!        INITIALIZE DYNAMIC REQUESTS OF POST-PROCESSING AT A GIVEN TIME STEP.
 !        IN THIS ROUTINE, WE CONSIDER THAT FOR A GIVEN LEVEL TYPE, ALL THE
 !        FIELDS ARE POST-PROCESSED AT ALL LEVELS AND FOR ALL SUBDOMAINS.
 
@@ -113,6 +112,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !          'EQUIVALENCE' in YOMAFN. 
 !        D.Dent    (99-05-06): allow different field code lists
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,7 +164,7 @@ CHARACTER*((JPOSDOM*(JPOSLEN+1))-1) CLD3DF(JPOSLE,JPOS3DF)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, I2DF, I3DF, IDIM, IERR, IXD, J, JDOM,&
-             &JF, JFLD, JL, JLEV, JSCAN, IL
+             &JF, JFLD, JL, JLEV, JSCAN
 
 #include "namfpdyp.h"
 #include "namfpdyh.h"

@@ -11,7 +11,7 @@
 SUBROUTINE impr_init
 
 USE BATODB_MODULE
-USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT
+USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB
 USE YOMCST, ONLY : RG
  
   write (NULOUT,1001)
@@ -111,7 +111,7 @@ END SUBROUTINE impr_init
 SUBROUTINE impr_aero
 
 #include "tsmbkind.h"
-USE BATODB_MODULE, ONLY : INBOTP, IOBIN, IADRO, NCIOCH, NCISTD, &
+USE BATODB_MODULE, ONLY : INBOTP, ZOBIN, IADRO, NCIOCH, NCISTD, &
  & NULOUT
 USE YOMCOCTP, ONLY : NAIREP
 
@@ -120,10 +120,10 @@ implicit none
   INTEGER_M inbmaif(4,5)
 
   inbmaif(:,:) = 0
-  jobs0=SUM(INBOTP(1:NAIREP-1))
-  isupac=mod(IOBIN(IADRO(jobs0+jobs)+NCISTD)/1000000,10)
+  jobs0=sum(INBOTP(1:NAIREP-1))
+  isupac=mod(int(ZOBIN(IADRO(jobs0+jobs)+NCISTD))/1000000,10)
   do jobs=1,INBOTP(NAIREP)
-    ioch=IOBIN(IADRO(jobs0+jobs)+NCIOCH)
+    ioch=int(ZOBIN(IADRO(jobs0+jobs)+NCIOCH))
     select case ( mod(ioch,1000) )
       case (141)   ; imes=1
       case (144)   ; imes=2

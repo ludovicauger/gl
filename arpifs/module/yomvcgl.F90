@@ -1,6 +1,5 @@
 MODULE YOMVCGL
 
-
 !     ------------------------------------------------------------------
 
 !*     Global arrays for intermediate results of the forecast error
@@ -8,20 +7,17 @@ MODULE YOMVCGL
 
 #include "tsmbkind.h"
 
-USE YOM_DISTRIBUTED_VECTORS , ONLY : distributed_vector
-
+USE CONTROL_VECTORS , ONLY : control_vector
 
 IMPLICIT NONE
-
 SAVE
 
-TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) ::VCGLPC, VCGLEV
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:), SAVE :: VCGLPC, VCGLEV
 
-REAL_B,ALLOCATABLE:: RCGLPC(:)
-REAL_B,ALLOCATABLE:: RCGLEV(:)
+REAL_B, ALLOCATABLE :: RCGLPC(:)
+REAL_B, ALLOCATABLE :: RCGLEV(:)
 
 INTEGER_M :: NVCGLPC
 INTEGER_M :: NVCGLEV
-
 
 END MODULE YOMVCGL

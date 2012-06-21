@@ -184,7 +184,7 @@ IF( .NOT.(LLCT.AND.LPC_FULL) )THEN
 
         DO JLEV=1,KFLEV
 
-	  IF(KXLAG.NE.4)THEN
+          IF(KXLAG.NE.4)THEN
 
             !
             ! nonlinear residual time t 

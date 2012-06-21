@@ -32,7 +32,7 @@ END TYPE bufrmsgs_t
 
 TYPE(bufrmsgs_t), allocatable :: lcmsgs(:)
 
-INTEGER_M :: iargc, numargs, iret, jf, jmsg, mynmsgs
+INTEGER_M :: iargc, numargs, iret, jmsg, mynmsgs
 INTEGER_M :: idest, mylenbufr, iptr_in, iptr_out, icount
 character(len=256) env
 character(len=256) :: dbname = 'PRESCREEN'

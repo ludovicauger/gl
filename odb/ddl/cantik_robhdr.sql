@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'cantik_robhdr.sql'
 //
-//   Last updated:  01-11-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW cantik_robhdr AS
   SELECT seqno,

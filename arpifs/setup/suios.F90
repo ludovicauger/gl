@@ -8,7 +8,7 @@ USE YOMDIM   , ONLY :  NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
 USE YOMCT0   , ONLY :  CNMEXP   ,NPRTRW
 USE YOMCT0B  , ONLY :  LECMWF
 USE YOMIOS   , ONLY :  CIOSPRF  ,CIOTMRF  ,CIOGUARF ,&
-            &CIOISPRF ,&
+            &CIOISPRF ,CIOGXTRARF, &
             &CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
             &NLEI3D   ,NSPOLEGD ,&
             &NPCKFT9  ,NPCKFGU  ,NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
@@ -77,6 +77,8 @@ USE YOMMP    , ONLY : NPSP
 !        Modified : 97-05-07          (work files for trajectory of physics
 !                                      adjoint)
 !        Modified : 01-06-13 R. El Khatib Restart file name for ISP
+!        Modified : 02-06-10 D.Dent   Restart file name for fields
+!                                     which are not part of the surface workfile
 !     ------------------------------------------------------------------
 #endif
 
@@ -96,6 +98,7 @@ IMPLICIT NONE
 CFRCF    = 'rcf'
 CIOTMRF  = 'tmrf'
 CIOGUARF = 'guarf'
+CIOGXTRARF = 'gxtrarf'
 CIOSPRF  = 'srf'
 CIOSURF  = 'surf'
 CIOFURF  = 'furf'

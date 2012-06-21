@@ -21,7 +21,7 @@ c        6          fonction et gradient pas d'accord
 c        < 0        contrainte implicite active
 c
 c ----
-      use yom_distributed_vectors
+      use control_vectors
       implicit none
 c
 c --- arguments
@@ -29,8 +29,7 @@ c
       external simul,prosca
       integer n,imp,io,logic,nap,napmax,niter       
       real fn,fpn,t,tmin,tmax,amd,amf
-      type (distributed_vector) :: xn,d,g,x
-      
+      type (control_vector) :: xn,d,g,x
 c
 c --- variables locales
 c
@@ -38,7 +37,7 @@ c
       real tesf,tesd,tg,fg,fpg,td,ta,fa,fpa,d2,f,fp,ffn,fd,fpd,
      1 z,test,barmin,barmul,barmax,barr,gauche,droite,
      2 taa,ps,zmaxp
-      type (distributed_vector) :: ztemp
+      type (control_vector) :: ztemp
 
 c
 
@@ -90,7 +89,7 @@ c
 c
 c     --- nouveau x
 c
-      x%local(:) = xn%local(:)+t*d%local(:)
+      x%data = xn%data + t * d%data
 c
 c --- boucle
 c
@@ -99,7 +98,7 @@ c
       if(nap.gt.napmax) then
           logic=4
           fn=fg
-          xn%local(:) = xn%local(:)+tg*d%local(:)
+          xn%data = xn%data + tg * d%data
           exit
       endif
       indic=4
@@ -113,7 +112,7 @@ c         --- arret demande par l'utilisateur
 c
           logic=5
           fn=f
-          xn%local(:) = x%local(:)
+          xn = x
          exit
       endif
       if(indic.lt.0) then
@@ -159,7 +158,7 @@ c     --- test 2 ok, donc pas serieux, on sort
 c
   320 continue
       fn=f
-      xn%local(:) =x%local(:)
+      xn =x
       exit
 c
 c
@@ -222,13 +221,14 @@ c
 c
 c     --- limite de precision machine (arret de secours) ?
 c
-      ztemp%local(:)=0.
+      ztemp=0.
 !OCL NOALIAS
-      do i=d%local_start,d%local_end
-          z=xn%local(i)+t*d%local(i)
-          ztemp%local(i)=max(abs(z-xn%local(i)),abs(z-x%local(i)))
+      do i=1,d%nsizel
+          z=xn%data(i)+t*d%data(i)
+          ztemp%data(i)=max(abs(z-xn%data(i)),abs(z-x%data(i)))
       enddo
       zmaxp=maxval(ztemp)
+
       if(zmaxp.ne.0.) go to 950
 c
 c --- arret sur dxmin ou de secours
@@ -245,7 +245,7 @@ c     sinon on prend xn=x_gauche qui fait decroitre f
 c
       if (tg.ne.0.) then
       fn=fg
-      xn%local(:) = xn%local(:)+tg*d%local(:)
+      xn%data = xn%data + tg * d%data
 
       endif
       if (imp.le.0) exit
@@ -259,7 +259,7 @@ c               recopiage de x et boucle
 c
       endif
   950 continue
-      x%local(:) = xn%local(:)+t*d%local(:)
+      x%data = xn%data + t * d%data
 
       enddo boucle
 

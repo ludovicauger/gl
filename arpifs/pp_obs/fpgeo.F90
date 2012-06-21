@@ -1,14 +1,14 @@
 SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,&
-                 &KFLDROW,CDCONF,LD3D,CD2,KFPCOD)
+                 &KFLDROW,CDCONF,CD2)
 
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_VOR  ,TFP_DIV  ,TFP_ABS  ,&
-           &TFP_STD  ,TFP_SHD  ,TFP_UJET ,TFP_VJET ,CNCUSS   ,CNCVSS   ,&
+USE YOMAFN   , ONLY : TFP_DYNDS,CNCUSS   ,CNCVSS   ,&
            &CNCUGW   ,CNCVGW   ,CNCCVU   ,CNCCVV   ,CNX10U   ,CNX10V   ,&
            &CNXCVU   ,CNXCVV   ,CNXUGST  ,CNXVGST  ,CNPADOU  ,CNPADOV  ,&
            &CNXTUU   ,CNXTUV   ,CNXGDU   ,CNXGDV
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
 #ifdef DOC
 
@@ -34,9 +34,7 @@ USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_VOR  ,TFP_DIV  ,TFP_ABS  ,&
 !     KFIELDS: number of fields to treat
 !     KFLDROW: max. number of fields in row
 !     CDCONF : configuration of work
-!     LD3D   : .TRUE. if the field is 3D ; else 2D
 !     CD2    : name of 2D field for physics
-!     KFPCOD : internal code of fields for dynamics for the moment
 !       INPUT/OUTPUT : 
 !     PROW   : modified output row
 
@@ -66,6 +64,7 @@ USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_VOR  ,TFP_DIV  ,TFP_ABS  ,&
 !        R. El Khatib : Support for gusts ; remove bottom level wind ; no hard-coded names
 !        R. El Khatib : 00-08-07 conf 'G' for auxilary surface fields
 !        R. El Khatib : 00-08-18 derived types
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,19 +75,16 @@ IMPLICIT NONE
 INTEGER_M,   INTENT(IN) :: KST, KEND, KFPROMA, KFIELDS, KFLDROW
 REAL_B,      INTENT(IN) :: PGNXO(KFPROMA), PGNYO(KFPROMA)
 REAL_B,      INTENT(IN) :: PGMO(KFPROMA)
-LOGICAL,   INTENT(IN) :: LD3D(KFIELDS)
 CHARACTER, INTENT(IN) :: CD2(KFIELDS)*16, CDCONF
-INTEGER_M, INTENT(IN) :: KFPCOD(KFLDROW)
-
 REAL_B,   INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
 
 REAL_B :: ZROW(KFPROMA,KFLDROW)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IJETU, IJETV, ILEVJET, ILEVWND, IU, IU10,&
+INTEGER_M :: IORDER, IJ, IPTR, INC, IU, IU10,&
              &IUAN, IUBL, IUCV, IUGD, IUGW, IUSS, IUTU, &
              &IUXC, IV, IV10, IVAN, IVBL, IVCV, IVGD, IVGW, &
-             &IVSS, IVTU, IVXC, IWNDU, IWNDV, JF
+             &IVSS, IVTU, IVXC, JF, JL, JF2, IJ2, IPTR2
 
 
 !     ZROW   : provisional copy of PROW
@@ -104,72 +100,41 @@ IF (CDCONF /= 'P'.AND. CDCONF /='G') THEN
 
 !*       2. DYNAMICS
 !           --------
-
-!       Locate vectors components : count U and V
-  IWNDU=0
-  IWNDV=0
-  IJETU=0
-  IJETV=0
-  DO JF=1,KFIELDS
-    IF (LD3D(JF)) THEN
-      IF (KFPCOD(JF) == TFP_U%ICOD) THEN
-        IWNDU=IWNDU+1
-      ELSEIF(KFPCOD(JF) == TFP_V%ICOD) THEN
-        IWNDV=IWNDV+1
-      ENDIF
-    ELSE
-      IF(KFPCOD(JF) == TFP_UJET%ICOD) THEN
-        IJETU=IJETU+1
-      ELSEIF(KFPCOD(JF) == TFP_VJET%ICOD) THEN
-        IJETV=IJETV+1
-      ENDIF
+  IPTR=1
+  DO JF=1,NFPOSDYN
+    IJ=NFPTRDYN(JF)
+    IORDER=TFP_DYNDS(IJ)%IORDR
+    INC=QFPTYPE%ILEV(IJ)
+    IF (IORDER==2) THEN
+!     2nd order derivative => multiply with square map factor
+      DO JL=IPTR,IPTR+INC-1
+        PROW(KST:KEND,JL)=ZROW(KST:KEND,JL)*PGMO(KST:KEND)
+      ENDDO
+    ELSEIF(IORDER==1) THEN
+!     Vector => apply compass & map factor for both momenta
+!     Pointer for U :
+      IU=IPTR
+!     Pointer for V :
+      IPTR2=1
+      DO JF2=1,NFPOSDYN
+        IJ2=NFPTRDYN(JF2)
+        IF (TFP_DYNDS(IJ2)%IORDR==-IJ) THEN
+          IV=IPTR2
+          EXIT
+        ELSE
+          IPTR2=IPTR2+QFPTYPE%ILEV(IJ2)
+        ENDIF
+      ENDDO
+      DO JL=0,INC-1
+        PROW(KST:KEND,IU+JL)=ZROW(KST:KEND,IU+JL)*PGNYO(KST:KEND)&
+         &+ZROW(KST:KEND,IV+JL)*PGNXO(KST:KEND)  
+        PROW(KST:KEND,IV+JL)=ZROW(KST:KEND,IV+JL)*PGNYO(KST:KEND)&
+         &-ZROW(KST:KEND,IU+JL)*PGNXO(KST:KEND)
+      ENDDO
     ENDIF
+    IPTR=IPTR+INC
   ENDDO
-  IF (IWNDU /= IWNDV) THEN
-    CALL ABOR1(' FPGEO : U OR V MISSING ')
-  ELSE
-    ILEVWND=IWNDU
-  ENDIF
-  IF (IJETU /= IJETV) THEN
-    CALL ABOR1(' FPGEO : U JET OR V JET MISSING ')
-  ELSE
-    ILEVJET=IJETU
-  ENDIF
-
-!       Loop to modify fields : 
-  DO JF=1,KFIELDS
-    IF (LD3D(JF)) THEN
-      IF ((KFPCOD(JF) == TFP_STD%ICOD).OR.&
-       &(KFPCOD(JF) == TFP_SHD%ICOD).OR.&
-       &(KFPCOD(JF) == TFP_VOR%ICOD).OR.&
-       &(KFPCOD(JF) == TFP_DIV%ICOD).OR.&
-       &(KFPCOD(JF) == TFP_ABS%ICOD)) THEN
-        PROW(KST:KEND,JF)=ZROW(KST:KEND,JF)*PGMO(KST:KEND)
-      ELSEIF (KFPCOD(JF) == TFP_U%ICOD) THEN
-        IU=JF
-        IV=JF+ILEVWND
-        PROW(KST:KEND,JF)=ZROW(KST:KEND,IU)*PGNYO(KST:KEND)&
-         &+ZROW(KST:KEND,IV)*PGNXO(KST:KEND)
-      ELSEIF (KFPCOD(JF) == TFP_V%ICOD) THEN
-        IV=JF
-        IU=JF-ILEVWND
-        PROW(KST:KEND,JF)=ZROW(KST:KEND,IV)*PGNYO(KST:KEND)&
-         &-ZROW(KST:KEND,IU)*PGNXO(KST:KEND)
-      ENDIF
-    ELSE
-      IF (KFPCOD(JF) == TFP_UJET%ICOD) THEN
-        IU=JF
-        IV=JF+ILEVJET
-        PROW(KST:KEND,JF)=ZROW(KST:KEND,IU)*PGNYO(KST:KEND)&
-         &+ZROW(KST:KEND,IV)*PGNXO(KST:KEND)
-      ELSEIF (KFPCOD(JF) == TFP_VJET%ICOD) THEN
-        IV=JF
-        IU=JF-ILEVJET
-        PROW(KST:KEND,JF)=ZROW(KST:KEND,IV)*PGNYO(KST:KEND)&
-         &-ZROW(KST:KEND,IU)*PGNXO(KST:KEND)
-      ENDIF
-    ENDIF
-  ENDDO
+  if (IPTR-1 /= KFIELDS) call abor1('fpgeo internal error')
 
 ELSE
 

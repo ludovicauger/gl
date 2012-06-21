@@ -58,6 +58,7 @@ SUBROUTINE UPDCLIE(PTSTEP)
 !                                 include latest OASIS coupling.
 !    R. El Khatib : 99-12-28 remove poles rows
 !         P. Viterbo   23.06.99   Tiling of the surface.
+!         P. Viterbo   13.01.03   Fix for Sea-Ice Gribex.
 
 #include "tsmbkind.h"
 
@@ -106,19 +107,19 @@ CHARACTER CLFIELD*8
 LOGICAL LLICEO(0:NGPTOT),LLICEN(0:NGPTOT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IA0, IADD, IAE, IAN, IBYT, ICCYY0, ICCYYE,&
+INTEGER_M :: IA, IA0, IADD, IAE, IAN, ICCYY0, ICCYYE,&
              &ICLIM, ICOU, ID, IDIF, IDIFD, IDUMY, IEND, &
              &IERR, IFIRST, &
              &IIM1, IIM2, IJ0, IJDCR, IJE, IJOUR, &
              &IJT1, IJT2, IJUL, IJUL0, IJUL1, IJUL2, IJULE, &
              &ILENBYT, ILENGG, ILEVTY, ILONG, IM, &
-             &IM0, IME, IMM0, IMME, IMOIS, IMT1, &
+             &IM0, IME, IMM0, IMME, IMOIS, IMT1, IMT2, &
              &IPAR, IPAR31, IPAR139, IPAR174, IPARAM, IPARAM1, IPARAM2, &
-             &IPCT, IPOI, &
+             &IPCT, IPOI, IPOIN, &
              &IRCV, IREPRT, IRET, IST, ISTADDE, &
-             &ITAG, ITIM, ITIME, IUNITC, IWORD, &
+             &ITAG, ITIM, ITIME, IUNITC, IWORD, IYT1, IYT2, &
              &IYYM0, IYYMD, IZTE, J, JCL, JF, JGL, &
-             &JM, JROF, JSTGLO, JTIM, JY
+             &JM, JROF, JSTGLO, JTIM, JY, II
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST, LLFOUND, LLREAD
@@ -187,7 +188,6 @@ SCANIF:IF(NCLIMR >= 1.AND.LLFIRST) THEN
       DO JCL=1,NCLIMR
         IRET=0
         CALL PBGRIB(IUNITC,IGRIG,ILENBYT,ILONG,IRET)
-        IBYT=ILONG
         IF(IRET == 0) THEN
           ILONG=ILONG/NINTLEN
         ELSEIF(IRET == -1) THEN
@@ -196,6 +196,11 @@ SCANIF:IF(NCLIMR >= 1.AND.LLFIRST) THEN
         ELSE
           WRITE(NULERR,'(A,I2)')'UPDCLIE: PROBLEM IN PBGRIB, IRET=',IRET
           CALL ABOR1('UPDCLIE: PROBLEM IN PBGRIB')
+        ENDIF
+        CALL PBTELL(IUNITC,IPOIN)
+        IF (IPOIN == -2) THEN
+          WRITE(NULERR,'(A,I2)')'UPDCLIE: PROBLEM IN PBTELL, IRET=',IPOIN
+          CALL ABOR1('UPDCLIE: PROBLEM IN PBTELL')        
         ENDIF
         CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
          &ZBUF,ILENGG,IGRIG,ILONG,IWORD,'I',IERR)
@@ -246,7 +251,7 @@ SCANIF:IF(NCLIMR >= 1.AND.LLFIRST) THEN
            &"GRIB CODE=",I3)') IPARAM
           CALL ABOR1(' UPDCLIE : UNEXPECTED FIELD')
         ENDIF
-        IPOI=IPOI+IBYT
+        IPOI=IPOIN
       ENDDO
     ENDDO SCAN
 
@@ -503,6 +508,16 @@ READIF: IF(NCLIMR >= 1) THEN
           ELSE
             WRITE(NULERR,'(A,I2)')'UPDCLIE: PROBLEM IN PBGRIB, IRET=',IRET
             CALL ABOR1('UPDCLIE: PROBLEM IN PBGRIB')
+          ENDIF
+          ZSEC3(2)=19591204.0_JPRB
+          CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
+           &ZBUF,ILENGG,IGRIG,ILONG,IWORD,'D',IERR)
+          IF(ISEC1(5).EQ.192.AND.ISEC1(6).EQ.31)THEN
+            DO II=1,ISEC4(1)
+              IF(ZBUF(II).EQ.19591204.0_JPRB)THEN
+                 ZBUF(II)=_ZERO_
+              ENDIF
+            ENDDO
           ENDIF
           CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
            &ZBUF,ILENGG,IGRIG,ILONG,IWORD,'D',IERR)

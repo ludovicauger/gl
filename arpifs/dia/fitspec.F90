@@ -1,9 +1,6 @@
-SUBROUTINE FITSPEC(PSPEC,KSTRUNK,PBETA0,PBETA1)
+SUBROUTINE FITSPEC(KSMAX,KSPEC2G,PSPEC,KSTRUNK,PBETA0,PBETA1)
 
 #include "tsmbkind.h"
-
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2G
-USE YOMLAP   , ONLY : NASM0G
 
 #ifdef DOC
 
@@ -22,8 +19,10 @@ USE YOMLAP   , ONLY : NASM0G
 !     ----------
 !        *CALL* *FITSPEC(...)
 
-!        Explicit arguments :   PSPEC   - spectral field
-!        --------------------   KSTRUNK - truncation of "non-packed" 
+!        Explicit arguments :   KSMAX   - spectral field truncation
+!        --------------------   KSPEC2G - size of spectral field array
+!                               PSPEC   - spectral field
+!                               KSTRUNK - truncation of "non-packed" 
 !                                         part of spectrum
 !                               PBETA0  - linear fit par.  (output)
 !                               PBETA1  - linear fit par.  (output)
@@ -62,31 +61,38 @@ USE YOMLAP   , ONLY : NASM0G
 !     --------------
 !       Original : 94-05-05
 !       Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
+!       Modified 02-04-03 Y. Tremolet  : Resolution different from NSMAX
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTRUNK
+INTEGER_M, INTENT(IN) :: KSMAX, KSPEC2G, KSTRUNK
 
 !     DUMMY REAL SCALARS
 REAL_B :: PBETA0
 REAL_B :: PBETA1
 
 
-REAL_B :: PSPEC(NSPEC2G)
-REAL_B :: ZW(0:NSMAX),ZNORM(0:NSMAX)
+REAL_B :: PSPEC(KSPEC2G)
+REAL_B :: ZW(0:KSMAX),ZNORM(0:KSMAX)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INM, ISMAX, ISMIN, JIR, JM, JN
+INTEGER_M :: INM, ISMIN, JIR, JM, JN
+INTEGER_M :: IASM0G(0:KSMAX)
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZEPS, ZSUM1, ZSUM2, ZWSUM, ZX, ZXMW, ZY, ZYMW, ZZ
 
 
 !     ------------------------------------------------------------------
+
+inm=1
+DO JM=0,KSMAX
+  IASM0G(JM)=inm
+  inm=inm+(KSMAX+1-JM)*2
+ENDDO
 
 !*       1.    BEST FIT.
 !              ---------
@@ -96,30 +102,29 @@ REAL_B :: Z, ZEPS, ZSUM1, ZSUM2, ZWSUM, ZX, ZXMW, ZY, ZYMW, ZZ
 
 
 ISMIN = KSTRUNK+1
-ISMAX = NSMAX
 ZEPS  = EPSILON(Z)
 
 !*       1.2   SET UP WEIGHTS
 
-ZZ=REAL(ISMAX-ISMIN+1,JPRB)
-DO JN=ISMIN,ISMAX
+ZZ=REAL(KSMAX-ISMIN+1,JPRB)
+DO JN=ISMIN,KSMAX
   ZW(JN) = ZZ/REAL(JN-ISMIN+1,JPRB)
 ENDDO
 
 !*       1.3   COMPUTE NORMS
 
-DO JN=ISMIN,ISMAX
+DO JN=ISMIN,KSMAX
   ZNORM(JN) = _ZERO_
 ENDDO
-DO JM=0,NSMAX
+DO JM=0,KSMAX
   DO JIR=0,MIN(1,JM)
-    DO JN=MAX(ISMIN,JM),ISMAX
-      INM=NASM0G(JM)+(JN-JM)*2+JIR
+    DO JN=MAX(ISMIN,JM),KSMAX
+      INM=IASM0G(JM)+(JN-JM)*2+JIR
       ZNORM(JN) = MAX(ZNORM(JN),ABS(PSPEC(INM)))
     ENDDO
   ENDDO
 ENDDO
-DO JN=ISMIN,ISMAX
+DO JN=ISMIN,KSMAX
   ZNORM(JN)=MAX(ZNORM(JN),ZEPS)
   IF(ZNORM(JN) == ZEPS) THEN
     ZW(JN) = 100._JPRB*ZEPS
@@ -131,7 +136,7 @@ ENDDO
 ZXMW  = _ZERO_
 ZYMW  = _ZERO_
 ZWSUM = _ZERO_
-DO JN=ISMIN,ISMAX
+DO JN=ISMIN,KSMAX
   ZX    = LOG(REAL(JN*(JN+1),JPRB))
   ZY    = LOG(ZNORM(JN))
   ZXMW  = ZXMW+ZX*ZW(JN)
@@ -142,7 +147,7 @@ ZXMW  = ZXMW/ZWSUM
 ZYMW  = ZYMW/ZWSUM
 ZSUM1 = _ZERO_
 ZSUM2 = _ZERO_
-DO JN=ISMIN,ISMAX
+DO JN=ISMIN,KSMAX
   ZX    = LOG(REAL(JN*(JN+1),JPRB))
   ZY    = LOG(ZNORM(JN))
   ZSUM1 = ZSUM1+ZW(JN)*(ZY-ZYMW)*(ZX-ZXMW)

@@ -48,6 +48,7 @@ CHARACTER*1 CDCONF
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IPTR, IPTX, JV
 
+!-------------------------------------------------------------------
 
 ! Initialise pointers to sensible values to avoid array bounds violations
 

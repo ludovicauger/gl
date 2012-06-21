@@ -43,6 +43,7 @@ subroutine setran (KCONSEED)
 !                                 repeated.
 !      M. Fisher     15/01/96  -  fortran 90
 !      R. Buizza     15/12/98  -  add input integer KCONSEED
+!      Jan Haseler   10/04/02  -  fix for too large numbers on p690
 
 !-----------------------------------------------------------------------
 
@@ -59,7 +60,7 @@ INTEGER_M, DIMENSION(:), ALLOCATABLE :: iseed
 REAL_B,    DIMENSION(100) :: zran
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: idigits, iradix, is, isize, j, jdigit
+INTEGER_M :: idigits, iradix, is, isize, j, jdigit, iscale
 
 !     LOCAL REAL SCALARS
 REAL_B :: RDAY, zirr1, zirr2, zs, zt, ztim
@@ -93,6 +94,9 @@ do j=1,isize
 
 !--- reverse the bits and scale to between 0 and HUGE
 
+!--- On the p690, RANDOM_NUMBER fails if iseed(1) is greater than
+!--- 1073217535 * 2
+
   zs = _ZERO_
   zt = ztim
   do jdigit=1,idigits
@@ -102,7 +106,8 @@ do j=1,isize
     zs = (zs+is)/iradix
   enddo
 
-  iseed(j) = 1 + 2*int( (HUGE(iseed(1))/2)*zs )
+  iscale=MIN( HUGE(iseed(1))/2, 1073217535 )
+  iseed(j) = 1 + 2*int( iscale*zs )
 
 !--- multiply by a different irrational number to avoid simply rotating
 !--- the seeds
@@ -118,7 +123,7 @@ DEALLOCATE (iseed)
 
 !--- exercise the generator to remove any trace of correlation
 
-call RANDOM_NUMBER (zran)
+call RANDOM_NUMBER1 (zran,SIZE(zran))
 
 return
 end

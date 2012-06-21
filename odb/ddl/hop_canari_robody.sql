@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'hop_canari_robody.sql'
 //
-//   Last updated:  01-08-2000
+//   Last updated:  09-Oct-2001
 //
+
+READONLY;
 
 SET $kset = 0;
 
@@ -13,15 +15,15 @@ CREATE VIEW hop_canari_robody AS
          press_rl,
          obsvalue,
 #ifdef CANARI
-         mf_log_p,
+         mf_log_p UPDATED,
 #endif
          final_obs_error,
-         an_depar,
-         fg_depar,
+         an_depar UPDATED,
+         fg_depar UPDATED,
 #ifdef CANARI
-         mf_stddev,
+         mf_stddev UPDATED,
 #endif
-         fg_error
-  FROM   index, hdr, body, errstat, update
+         fg_error UPDATED
+  FROM   index, hdr, body, errstat
   WHERE  kset = $kset
 ;

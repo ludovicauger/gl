@@ -91,8 +91,8 @@ REAL_B :: ZKEY  (KNOAIR)
 !        1.       INITIALIZE
 !                 ----------
 !*
-!WRITE(NULOUT,'('' *** AIREPS THINNING*'')')
-!CALL FLUSH(NULOUT)
+!WRITE(NULOUT,'('' *** THIAIR; AIREPS THINNING*'')')
+
 !           1.1   OBSERVATION TYPE
 
 ICMOTP = NAIREP
@@ -157,10 +157,12 @@ PATH_LOOP: DO JOBS = 1, KNOAIR
 !*          2.5   CLOSE THE LOOP
 
 ENDDO PATH_LOOP
+CALL FLUSH(NULOUT)
 
 !*          2.6    SORT 
 
 CALL KEYSORT(IRET,ZKEY,KNOAIR,INDEX=INDEX,INIT=.TRUE.,METHOD=1)
+
 
 !*
 !     ------------------------------------------------------------------
@@ -216,9 +218,9 @@ ACTIVE_DATA_LOOP: DO JOBS = 2, KNOAIR
   CLSTID = TRANSFER(ROBHDR(IPOS,MDBSID), CLSTID)
   IF(LSCDPR .AND. LLREJEC) THEN
     WRITE(NULOUT,'(1X,A,2I4,1X,I6,1X,F20.8,2F8.2,1X,A &
-     &,3(1X,I10))') ' REJECTED: '&
+     &,2(1X,I10))') ' THIAIR; REJECTED: '&
      &,JOBS,JS,IOLDKEY,ZKEY(JS),ZLAT,ZLON,CLSTID &
-     &,IDAT,ITIM,IPOS
+     &,IDAT,ITIM
   ELSEIF(LSCDPR) THEN
     WRITE(NULOUT,'(/,1X,A,2I4,1X,I6,1X,F20.8,2F8.2,1X,A &
      &,3(1X,I10))') ' - OK. -   '&

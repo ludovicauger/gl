@@ -1,4 +1,4 @@
-SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
+SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND)
 #ifdef DOC
 
 !**** *SC2WRG* - Write out gridpoint array to work file
@@ -18,7 +18,9 @@ SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !                                    processed by this call   (input)
 !                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
-!                              PGP     - input array         (input)
+!                              PGP     - input array          (input)
+!                              KFSTA   - starting field       (input,optional)
+!                              KFEND   - ending field         (input,optional)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -42,6 +44,7 @@ SUBROUTINE SC2WRG(PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP)
 !     --------------
 !        Original : 92-08-01
 !        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
+!        Modified : 02-03-19 G Mozdzynski - support KFSTA, KFEND
 !     ------------------------------------------------------------------
 #endif
 
@@ -56,6 +59,7 @@ IMPLICIT NONE
 
 
 INTEGER_M               ,INTENT(IN)    :: KPCT,KJUMP,KSTA,KEND
+INTEGER_M,OPTIONAL      ,INTENT(IN)    :: KFSTA,KFEND
 TYPE(GRIDPOINT_BUFFER)  ,INTENT(INOUT) :: PGPBUF
 REAL_B   ,INTENT(IN)  :: PGP(NPROMA,PGPBUF%IFIELDS)
 

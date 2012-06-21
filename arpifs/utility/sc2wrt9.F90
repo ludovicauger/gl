@@ -5,7 +5,7 @@ SUBROUTINE SC2WRT9( &
  &,PTT9L,PTT9M,PSPT9L,PSPT9M &
  &,PSPD9,PSVD9,PSVDAUX9,PSPD9L,PSVD9L,PSPD9M,PSVD9M &
  &,PEDOTT9,PVCASRST9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PVWVNLT9,PSPDNLT9,PYNLT9 &
- &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 &
+ &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 ,PCSVDAUXT9 &
  &,PVORT9,PUT9L,PVT9L,PNHXT9 &
  ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
@@ -77,6 +77,7 @@ SUBROUTINE SC2WRT9( &
 !           PCTNLT9    - nonlinear term in T-equn at t. (corrector)
 !           PCSPDNLT9  - nonlinear term in "P-hat"-equn at t. (corrector)
 !           PCVWVNLT9  - nonlinear term in "vwv"-equn at t. (corrector)
+!           PCSVDAUXT9 - term d3+X-d4 at t used if d4 in NH. (corrector)
 !           PCSPNLT9   - nonlinear term in continuity-equn at t (corrector)
 !           PVORT9     - t-dt vorticity.
 !           PUT9L      - zonal derivative of t-dt U-wind.
@@ -132,6 +133,7 @@ SUBROUTINE SC2WRT9( &
 !        P.Smolikova 02-09-30 : variable d4 in NH
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        P.Smolikova 03-01-31 : variable d4 in 2tl PC NH
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -191,6 +193,7 @@ REAL_B,INTENT(IN) ::  PCVNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PCTNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PCSPNLT9 (NPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PCVWVNLT9(NPROMA,NSLEVW:NFLEVG)
+REAL_B,INTENT(IN) ::  PCSVDAUXT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PCSPDNLT9(NPROMA,NFLEVG)
 
 REAL_B,INTENT(IN) ::  PVORT9  (NPROMA,NFLEVG)
@@ -313,27 +316,31 @@ IF (LTWOTL) THEN
       ENDIF
     ENDIF
     IF( LPC_FULL.OR.LPC_NOTR )THEN
-        IF (NFLEVG > 1) THEN
-           CALL FILLB(IWORDS,PCUNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-            &IPACK,IEXPB)
-           CALL FILLB(IWORDS,PCVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-            &IPACK,IEXPB)
-        ENDIF
-        IF (NFTHER > 0) THEN
-           CALL FILLB(IWORDS,PCTNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-            &IPACK,IEXPB)
-        ENDIF
-        CALL FILLB(IWORDS,PCSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+      IF (NFLEVG > 1) THEN
+         CALL FILLB(IWORDS,PCUNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+          &IPACK,IEXPB)
+         CALL FILLB(IWORDS,PCVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+          &IPACK,IEXPB)
+      ENDIF
+      IF (NFTHER > 0) THEN
+         CALL FILLB(IWORDS,PCTNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+          &IPACK,IEXPB)
+      ENDIF
+      CALL FILLB(IWORDS,PCSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+       &IPACK,IEXPB)
+      IF (LNHDYN) THEN
+        ! ??? PCVWVNLT9: code only valid for case LGWADV=false,
+        !     case LGWADV=true to be done later
+        !     (probably the same thing to do as for PVWVNLT9).
+        CALL FILLB(IWORDS,PCVWVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
          &IPACK,IEXPB)
-        IF (LNHDYN) THEN
-          ! ??? PCVWVNLT9: code only valid for case LGWADV=false,
-          !     case LGWADV=true to be done later
-          !     (probably the same thing to do as for PVWVNLT9).
-          CALL FILLB(IWORDS,PCVWVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-           &IPACK,IEXPB)
-          CALL FILLB(IWORDS,PCSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+        CALL FILLB(IWORDS,PCSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+        IF (NVDVAR==4) THEN
+          CALL FILLB(IWORDS,PCSVDAUXT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
            &IPACK,IEXPB)
         ENDIF
+      ENDIF
     ENDIF
     IF(LNHDYN) THEN
       IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN

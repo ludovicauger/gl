@@ -101,7 +101,8 @@ USE YOMSLPHY , ONLY : RSLWX
 USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT, RETV
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
-            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU
+            &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+            &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 
 IMPLICIT NONE
 

@@ -14,22 +14,6 @@
 #define GEN_AGGR             ODB_iaggregate
 #define GEN_AGGR_NAME       'ODB_iaggregate'
 
-#elif REAL_VERSION == 4
-
-#define GEN_TYPE             REAL_M
-#define GEN_TOLSEARCH        ODB_rtolsearch
-#define GEN_TOLSEARCH_NAME  'ODB_rtolsearch'
-#define GEN_DUPL0            rduplchk0
-#define GEN_DUPL0_NAME      'rduplchk0'
-#define GEN_UI_RATIO         2
-#define GEN_DUPL             ODB_rduplchk
-#define GEN_DUPL_NAME       'ODB_rduplchk'
-#define GEN_GROUP            ODB_rgroupify
-#define GEN_GROUP_NAME      'ODB_rgroupify'
-#define GEN_UNIQUE_FUNC      cODB_r_unique
-#define GEN_AGGR             ODB_raggregate
-#define GEN_AGGR_NAME       'ODB_raggregate'
-
 #elif REAL_VERSION == 8
 
 #define GEN_TYPE             REAL_B
@@ -101,8 +85,7 @@ endif
 if (kpkcols == 0) goto 9999
 if (n < nrows) goto 9999
 
-nldx = kpkcols
-if (mod(nldx,2) == 0) nldx = nldx + 1
+nldx = ODB_lda(kpkcols)
 allocate(x(nldx,n))
 
 kk = 0
@@ -236,7 +219,7 @@ INTEGER_M,intent(in),optional :: idx(:)
 INTEGER_M :: cnt(nrows), info(5 + npkcols), index(nrows)
 INTEGER_M :: icnt, iloc, inc, maxsweep, n, nra
 INTEGER_M :: ndupl, kpkcols, isweep, rc, nhigh
-INTEGER_M :: i,j,k,ii,jj,kk,iend,iii
+INTEGER_M :: i,j,k,ii,jj,kk,iend,iii,jjarr(1)
 GEN_TYPE, allocatable :: atemp(:,:)
 INTEGER_M, allocatable :: mkeys(:)
 GEN_TYPE toler
@@ -318,9 +301,10 @@ do jj=1,npkcols
   if (j < 1 .or. j > ncols) cycle
 !!  write(0,*)'atemp: start of sweep ',isweep,'; jj,j=',jj,j
 
+  jjarr(1) = jj
   CALL cODB_trace(-1, 2,&
        trim(GEN_DUPL_NAME)//': jj=', &
-       jj, 1)
+       jjarr, 1)
 
   toler = tol(jj)
 
@@ -334,7 +318,7 @@ do jj=1,npkcols
       nhigh = min(ii+icnt-1,nrows)
       if (nhigh - ii + 1 > 2) then
         if (.not.allocated(atemp)) then
-          nra = nrows + mod(nrows+1,2)
+          nra = ODB_lda(nrows)
           allocate(atemp(nra,2))
 !!          write(0,*)'atemp: allocated; ',nrows,nra,2,shape(atemp)
         endif

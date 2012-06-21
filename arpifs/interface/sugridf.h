@@ -8,18 +8,18 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
            &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVWV     ,&
            &NVXP     ,NVXP2    ,NCOC     ,NCSS     ,NCSV     ,&
            &NCSN     ,NCWV     ,NCXP     ,NVSF     ,NVCLIP   ,&
-           &NVCLIV   ,NVCLIX   ,NVCAN
+           &NVCLIV   ,NVCLIX   ,NVCAN    ,NVO3ABC
 USE YOMGEM   , ONLY : NGPTOT   ,NSTAGP
 USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LCANARI
 USE YOMGPPB  , ONLY : GPPBUF
-USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY   , ONLY : LSOLV    ,LO3ABC
 USE YOMPHYDS , ONLY : OCEANDF  ,SOILBDF  ,VEGETDF  ,SNOWCDF  ,&
            &SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,XTRP2DF  ,&
            &VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VCLIXDF  ,FCANRIDF ,&
-           &NFLDPTP
+           &NFLDPTP  ,VO3ABCDF
 USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
            &MVFEMISF ,MVFVEG   ,MVCLIV   ,MVVRSMIN ,MVVLAI   ,&
-           &MVVHV    ,MVVZ0H   ,MVVALV
+           &MVVHV    ,MVVZ0H   ,MVVALV   ,MVO3ABC
 
 #ifdef DOC
 
@@ -93,8 +93,9 @@ USE PTRGPD   , ONLY : MVARSF   ,MVFZ0F   ,MVFALBF  ,&
 !                               in arrays ZFIELD, ZGPP, GPPBUF from now on.
 !      00-02-16 R. El Khatib Unification of SUGRCLIASM-DM with SUCACLIASM-DM 
 !                            => new unified subroutine = SUGRCLIA
-                    00-10-26  M.Fisher : added optional argument PBLH
+!                   00-10-26  M.Fisher : added optional argument PBLH
 !                   00-10-25  DG (albedo of vegetation)
+!                   02-03-29  Y. Bouteloup : Climatological ozone profiles
 !     ----------------------------------------------------------------------
 #endif
 

@@ -9,18 +9,8 @@
 #define GEN_CODB_PUT  cODB_iput
 #define GEN_INC        1
 #define GEN_CTRLW_SORT ODB_ictrlw_sort
-
-#elif REAL_VERSION == 4
-
-#define GEN_TYPE       REAL_M
-#define GEN_GET        ODB_rget
-#define GEN_PUT        ODB_rput
-#define GEN_GETNAME   'ODB_rget'
-#define GEN_PUTNAME   'ODB_rput'
-#define GEN_CODB_GET  cODB_rget
-#define GEN_CODB_PUT  cODB_rput
-#define GEN_INC        1
-#define GEN_CTRLW_SORT ODB_rctrlw_sort
+#define GEN_CTRLW_SORTNAME 'ODB_ictrlw_sort'
+#define GEN_AE_DUMP_DATATYPE INT_VERSION
 
 #elif REAL_VERSION == 8
 
@@ -33,6 +23,8 @@
 #define GEN_CODB_PUT  cODB_dput
 #define GEN_INC        2
 #define GEN_CTRLW_SORT ODB_dctrlw_sort
+#define GEN_CTRLW_SORTNAME 'ODB_dctrlw_sort'
+#define GEN_AE_DUMP_DATATYPE (REAL_VERSION * 100)
 
 #else
 
@@ -63,17 +55,19 @@ INTEGER_M :: ldimd, nlastrow, targetPE
 INTEGER_M :: scalef, ndupl, view_info(1)
 INTEGER_M, allocatable :: iflag(:)
 logical  , allocatable :: takethis(:)
-INTEGER_M :: npes
+INTEGER_M :: npes, nrows_in_arr(1)
+INTEGER_M :: idummy, idummy_arr(0)
 logical is_table, has_index, want_sorted, has_anyflp, is_replicated
-logical has_select_distinct
+logical has_select_distinct, LLsync, LLmpex1debug
+character(len=1) env
 INTEGER_M :: nkey, maxbits, vhandle
 INTEGER_M, allocatable :: mkeys(:)
 INTEGER_M, allocatable  :: nrowvec(:)
 GEN_TYPE, allocatable :: dtmp(:,:)
 GEN_TYPE, allocatable :: tol(:)
 INTEGER_M, allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
-INTEGER_M, allocatable :: opponent(:)
-INTEGER_M :: joppo, noppo, istart_proc
+INTEGER_M :: opponent(ODBMP_NPROC+1)
+INTEGER_M :: joppo, noppo, loopcnt, jloop, ndata
 INTEGER_M :: fast_physproc, xfast
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 
@@ -144,7 +138,7 @@ if (db_trace) then
   info(2) = nrows_in
   info(3) = ncols_out
   CALL cODB_trace(handle, 1,&
-         &GEN_GETNAME//':'//trim(dtname), info, size(info))
+         &GEN_GETNAME//':'//dtname, info, size(info))
 endif
 
 if (check(handle, GEN_GETNAME)) then
@@ -185,7 +179,7 @@ if (check(handle, GEN_GETNAME)) then
     has_select_distinct = .FALSE.
     npes = 0
   else
-    CALL cODB_get_view_info(handle, dtname, view_info, size(view_info), nview_info)
+    CALL cODB_get_view_info(handle, ctrim(dtname), view_info, size(view_info), nview_info)
     has_select_distinct = (nview_info >= 1 .AND. view_info(1) > 0)
     vhandle = ODB_gethandle(handle, dtname)
     CALL cODB_restore_peinfo(vhandle, ireplicate_PE, npes)
@@ -194,13 +188,18 @@ if (check(handle, GEN_GETNAME)) then
   is_replicated = (ireplicate_PE /= 0)
 
   if (npes == 0) then
-    CALL & 
-       GEN_CODB_GET &
+    if (nrows_in > 0) then
+      CALL init_region(d, size(d) * ODB_SIZEOF_INT * GEN_INC, UNDEFDB_actual)
+      CALL & 
+        GEN_CODB_GET &
             &(handle, ipoolno,&
-            &dtname, d(1,0), offset, ldimd,&
+            &ctrim(dtname), d(1,0), offset, ldimd,&
             &nrows_in, ncols_out, &
             &scalef, iflag, -1,&
             &rc)
+      CALL cODB_ae_dump(handle, 1, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                        ldimd, nrows_in, ncols_out, d(1,0))
+    endif
 
     if (rc < 0) then
       CALL ODB_abort(&
@@ -215,10 +214,12 @@ if (check(handle, GEN_GETNAME)) then
   else
 
     if (is_replicated) then
+      nrows_in_arr(1) = 0
       CALL cODB_get_rowvec(handle, ipoolno,&
-            &dtname,&
-            &nrows_in, 1,&
+            &ctrim(dtname),&
+            &nrows_in_arr, 1,&
             &rc)
+      nrows_in = nrows_in_arr(1)
       npes = ODBMP_nproc
       allocate(nrowvec(npes))
       nrowvec(:) = 0
@@ -227,21 +228,15 @@ if (check(handle, GEN_GETNAME)) then
     else
       allocate(nrowvec(npes))
       CALL cODB_get_rowvec(handle, ipoolno,&
-            &dtname,&
+            &ctrim(dtname),&
             &nrowvec, npes,&
             &rc)
     endif
 
     nrows_in = maxval(nrowvec(:))
-    nra = nrows_in + mod(nrows_in+1,2)
+    nra = ODB_lda(nrows_in)
     allocate(dtmp(nra,0:ncols_out))
-
-    if (nrows_in > 0) then
-      dtmp(1:nrows_in,0) = 0
-      do jcol=1,ncols_out
-        if (.not.takethis(jcol)) dtmp(1:nrows_in,jcol) = 0
-      enddo
-    endif
+    dtmp(:,:) = 0
 
     nlastrow = 0
 
@@ -249,10 +244,13 @@ if (check(handle, GEN_GETNAME)) then
       CALL &
          GEN_CODB_GET &
              &(handle, ipoolno,&
-             &dtname, dtmp, offset, nra,&
+             &ctrim(dtname), dtmp, offset, nra,&
              &nrowvec(ODBMP_myproc), ncols_out, &
              &scalef, iflag, 1,&
              &rc)
+
+      CALL cODB_ae_dump(handle, 2, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                        nra, nrowvec(ODBMP_myproc), ncols_out, dtmp)
 
       if (rc /= nrowvec(ODBMP_myproc)) then
         CALL ODB_abort(&
@@ -264,52 +262,94 @@ if (check(handle, GEN_GETNAME)) then
         return
       endif
 
-      CALL ODBMP_exchange2(d,nlastrow,dtmp,nrowvec,ncols_out,takethis)
+      if (nrows_in > 0) CALL ODBMP_exchange2(d,nlastrow,dtmp,nrowvec,ncols_out,takethis)
     else
-      allocate(opponent(ODBMP_nproc+1))
+      !*** Note: npes is a kind of no. of pools over all procs
 
-      nlastrow = 0
-      istart_proc = 0
-      OPPONENT_LOOP: do while (istart_proc < npes)
-        noppo = ODBMP_setup_exchange(opponent, start_proc=istart_proc)
-        istart_proc = istart_proc + ODBMP_nproc
+      CALL cODB_getenv('ODB_MPEXCHANGE1_DEBUG', env)
+      LLmpex1debug = (env == '1')
 
+      loopcnt = (npes + ODBMP_nproc - 1)/ODBMP_nproc
+      noppo = ODBMP_setup_exchange(opponent)
+
+      LLsync = (npes < ODBMP_nproc   .OR. &
+                noppo /= ODBMP_nproc .OR. &
+                mod(npes,ODBMP_nproc) /= 0)
+
+      if (LLmpex1debug) then
+        write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': ODBMP_nproc, ODBMP_myproc, npes, loopcnt, noppo, LLsync=', &
+                                                     ODBMP_nproc, ODBMP_myproc, npes, loopcnt, noppo, LLsync
+        write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': view='//ctrim(dtname)
+        write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': opponent(:)=',opponent(:)
+        write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': size(nrowvec), nrowvec(:)=',size(nrowvec), nrowvec(:)
+        write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': size & shape of d   =',size(d)   , shape(d)
+        write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': size & shape of dtmp=',size(dtmp), shape(dtmp)
+        call flush(6)
+      endif
+
+      CALL ODBMP_sync(where=0)
+      do jloop=1,loopcnt
+        if (LLmpex1debug) then
+          write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': >jloop=',jloop
+          call flush(6)
+        endif
         do joppo=1,noppo
-          j = opponent(joppo)
-          if (j > 0 .and. j <= npes) then
-            targetPE = fast_physproc(j)
-
-            CALL &
-               GEN_CODB_GET &
+          targetPE = opponent(joppo)
+          if (LLmpex1debug) then
+            write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': >>>joppo, targetPE=',joppo,targetPE
+            call flush(6)
+          endif
+          if (targetPE >= 1 .and. targetPE <= ODBMP_nproc) then
+            j = targetPE + (jloop-1)*ODBMP_nproc !*** Pools j assigned in a round-robin fashion
+            if (LLmpex1debug) then
+              write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': j, npes=',j,npes
+              call flush(6)
+            endif
+            if (j <= npes) then
+              if (LLmpex1debug) then
+                write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': j, nrowvec(j)=',j, nrowvec(j)
+                call flush(6)
+              endif
+              CALL &
+                 GEN_CODB_GET &
                  &(handle, ipoolno,&
-                 &dtname, dtmp, offset, nra,&
+                 &ctrim(dtname), dtmp, offset, nra,&
                  &nrowvec(j), ncols_out, &
                  &scalef, iflag, j,&
                  &rc)
 
-            if (rc /= nrowvec(j)) then
-              CALL ODB_abort(&
-                   &GEN_GETNAME,&
-                   &'Cannot get parallel data for VIEW="'//&
-                   &trim(dtname)//'"',&
-                   &j)
-              rc = -2
-              return
-            endif
+              CALL cODB_ae_dump(handle, 3, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                                nra, nrowvec(j), ncols_out, dtmp)
 
+              if (rc /= nrowvec(j)) then
+                CALL ODB_abort(&
+                     &GEN_GETNAME,&
+                     &'Cannot get parallel data for VIEW="'//&
+                     &trim(dtname)//'"',&
+                     &j)
+                rc = -2
+                return
+              endif
+              ndata = nrowvec(j)
+            else
+              ndata = 0
+            endif ! if (j <= npes) then ... else ..
+            if (LLmpex1debug) then
+              write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': ==> j, nlastrow, ndata=',j, nlastrow, ndata
+              call flush(6)
+            endif
             CALL ODBMP_exchange1(targetPE,&
                                  d,nlastrow,&
-                                 dtmp,nrowvec(j),ncols_out,takethis)
-          endif
-
-          if (istart_proc < npes .OR. joppo < noppo) then
-!-- Do all but very last barrier
-            CALL ODBMP_sync()
-          endif
+                                 dtmp,ndata,ncols_out,takethis,LLmpex1debug)
+            if (LLmpex1debug) then
+              write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': <== j, nlastrow, ndata=',j, nlastrow, ndata
+              call flush(6)
+            endif
+          endif ! if (targetPE >= 1 .and. targetPE <= ODBMP_nproc) then ...
+          if (LLsync) CALL ODBMP_sync(where=joppo)
         enddo ! do joppo=1,noppo
-      enddo OPPONENT_LOOP
-
-      deallocate(opponent)
+        if (.not.LLsync) CALL ODBMP_sync(where=jloop)
+      enddo ! do jloop=1,loopcnt
     endif
 
     deallocate(dtmp)
@@ -328,10 +368,17 @@ if (check(handle, GEN_GETNAME)) then
              &rc)
       rc = -3
       return
-    endif
+    endif ! if (is_replicated) then ... else ...
+
+    CALL cODB_ae_dump(handle, 4, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                      ldimd, nrows_out, ncols_out, d)
 
     call ODB_ctrlw_sort(d, nrows_out, takethis)
-  endif
+
+    CALL cODB_ae_dump(handle, 5, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                      ldimd, nrows_out, ncols_out, d)
+
+  endif ! if (npes == 0) then ... else ...
 
   if (has_select_distinct .AND. &
 !-wrong      (ireplicate_PE == ODBMP_myproc .OR. ireplicate_PE == -1) .AND. &
@@ -363,7 +410,7 @@ if (check(handle, GEN_GETNAME)) then
 !     write(0,*)'---> ndupl=',ndupl
 
      if (ndupl > 0) then
-       nra = (nrows_out - ndupl) + mod((nrows_out - ndupl)+1,2)
+       nra = ODB_lda(nrows_out - ndupl)
        allocate(dtmp(nrows_out - ndupl, 0:ncols_out))
        allocate(k(ncols_out))
 
@@ -393,6 +440,9 @@ if (check(handle, GEN_GETNAME)) then
        !-- And this is how much valid data we have left in the d-matrix
        nrows = nrows_out
 
+       CALL cODB_ae_dump(handle, 6, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                         ldimd, nrows_out, ncols_out, d)
+
        deallocate(dtmp)
      endif
 
@@ -403,7 +453,7 @@ if (check(handle, GEN_GETNAME)) then
   endif
 
   if (want_sorted) then
-    CALL cODB_sortkeys(handle, dtname, 0, idummy, nkey)
+    CALL cODB_sortkeys(handle, ctrim(dtname), 0, idummy_arr, nkey)
   else
     nkey = -1
   endif
@@ -411,7 +461,7 @@ if (check(handle, GEN_GETNAME)) then
   if (nkey > 0 .and. .not. is_table) then
     allocate(mkeys(nkey))
     mkeys(:) = 0
-    CALL cODB_sortkeys(handle, dtname, nkey, mkeys, rc)
+    CALL cODB_sortkeys(handle, ctrim(dtname), nkey, mkeys, rc)
 
 !--   Plus one to account the col#0
 !     Accumulate only active columns in the range of [1..ncols_out] or [-ncols_out..-1]
@@ -434,9 +484,15 @@ if (check(handle, GEN_GETNAME)) then
         CALL keysort(rc, d, nrows_out, &
                &multikey=mkeys(1:nkey), method=1,&
                &index=index(1:nrows_out), init=.TRUE.)
+
+        CALL cODB_ae_dump(handle, 7, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                          ldimd, nrows_out, ncols_out, d)
       else
         CALL keysort(rc, d, nrows_out, &
                &multikey=mkeys(1:nkey), method=1)
+
+        CALL cODB_ae_dump(handle, 8, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                          ldimd, nrows_out, ncols_out, d)
       endif
     endif
 
@@ -450,7 +506,7 @@ endif ! if (check(handle, GEN_GETNAME))
 if (present(ncols)) ncols = ncols_out
 
 CALL cODB_trace(handle, 0,&
-    &GEN_GETNAME//':'//trim(dtname), idummy, 0)
+    &GEN_GETNAME//':'//dtname, idummy_arr, 0)
 END FUNCTION GEN_GET
 
 
@@ -471,16 +527,19 @@ INTEGER_M :: nrows_out, nra
 INTEGER_M :: nrows_in, ncols_out, offset
 INTEGER_M :: ldimd, ireplicate_PE, info(3)
 INTEGER_M :: scalef, icount, npes, nlastrow
-logical is_table, is_replicated, do_sort
+logical is_table, is_replicated, do_sort, LLsync, LLmpex1debug
+character(len=1) env
 GEN_TYPE :: rnumber
 INTEGER_M :: glbNpools, targetPE
+INTEGER_M :: idummy, idummy_arr(0), nkey
 GEN_TYPE, allocatable :: dtmp(:,:)
 INTEGER_M, allocatable :: ipool(:), npoollen(:), npoolptr(:)
 INTEGER_M, allocatable :: nrowvec(:)
 INTEGER_M, allocatable :: iflag(:)
+INTEGER_M, allocatable :: intd(:)
 logical  , allocatable :: takethis(:)
-INTEGER_M, allocatable :: opponent(:)
-INTEGER_M :: joppo, noppo, istart_proc
+INTEGER_M opponent(ODBMP_nproc+1)
+INTEGER_M :: joppo, noppo, loopcnt, jloop, ipoolptr1, ipoolptr2, ndata
 INTEGER_M :: fast_physproc, xfast
 INTEGER_M :: ipoolno_save
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
@@ -536,7 +595,7 @@ if (db_trace) then
   info(2) = nrows_in
   info(3) = ncols_out
   CALL cODB_trace(handle, 1,&
-       &GEN_PUTNAME//':'//trim(dtname), info, size(info))
+       &GEN_PUTNAME//':'//dtname, info, size(info))
 endif
 
 if (check(handle, GEN_PUTNAME)) then
@@ -576,15 +635,18 @@ if (check(handle, GEN_PUTNAME)) then
 !..   Note: Control word (column#0) is overwritten in the case of a table
 
     if (nrows_in > 0) then
-      CALL cODB_put_control_word(d(1,0), GEN_INC, &
+      allocate(intd(nrows_in))
+      CALL cODB_put_control_word(intd, &
                                  0, nrows_in, 0, &
                                  ipoolno, scalef, 0)
+      d(1:nrows_in,0) = intd(1:nrows_in)
+      deallocate(intd)
     endif
 
     npes = 0
   else
     CALL cODB_get_npes(handle, ipoolno,&
-          &dtname, ireplicate_PE, rc)
+          &ctrim(dtname), ireplicate_PE, rc)
     is_replicated = (ireplicate_PE /= 0)
 
     if (rc < 0) then
@@ -607,7 +669,9 @@ if (check(handle, GEN_PUTNAME)) then
       icount = 0      
       if (nrows_in > 0) then
         allocate(ipool(nrows_in))
-        CALL cODB_get_poolnos(d(1,0), GEN_INC, &
+        allocate(intd(nrows_in))
+        intd(1:nrows_in) = d(1:nrows_in,0)
+        CALL cODB_get_poolnos(intd, &
                               0, nrows_in, 0, &
                               scalef, ipool)
 
@@ -620,22 +684,33 @@ if (check(handle, GEN_PUTNAME)) then
         enddo
 
         if (icount > 0) then
-          CALL cODB_mask_control_word(d(1,0), GEN_INC, &
+          CALL cODB_mask_control_word(intd, &
                                       0, nrows_in, 0, &
                                       ipool)
+          d(1:nrows_in,0) = intd(1:nrows_in)
         endif
 
         deallocate(ipool)
+        deallocate(intd)
       endif
+
+!-- Was sorted i.e. ORDERBY/SORTBY was present ? If yes ==> *must* sort
+     CALL cODB_sortkeys(handle, ctrim(dtname), 0, idummy_arr, nkey)
 
 !-- Try to avoid unnecessary sorting and you will possibly save 
 !   a considerable amount of memory !!
 
-      if (do_sort .or. icount > 0 .or. is_replicated) then
+      if (do_sort .or. icount > 0 .or. is_replicated .or. nkey > 0) then
+        CALL cODB_ae_dump(handle, -1, scalef, ipoolno_save, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                          ldimd, nrows_in, ncols_out, d)
+
         call ODB_ctrlw_sort(d, nrows_in, takethis)
         nrows_in = nrows_in - icount
       endif
     else
+      CALL cODB_ae_dump(handle, -2, scalef, ipoolno_save, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                        ldimd, nrows_in, ncols_out, d)
+
       call ODB_ctrlw_sort(d, nrows_in, takethis)
 
       allocate(npoollen(npes))
@@ -643,13 +718,16 @@ if (check(handle, GEN_PUTNAME)) then
 
       if (nrows_in > 0) then
         allocate(ipool(nrows_in))
-        CALL cODB_get_poolnos(d(1,0), GEN_INC, &
+        allocate(intd(nrows_in))
+        intd(1:nrows_in) = d(1:nrows_in,0)
+        CALL cODB_get_poolnos(intd, &
             & 0, nrows_in, 0, &
             & scalef, ipool)
         do ipoolno=1,npes
           npoollen(ipoolno) = count(ipool(:) == ipoolno)
         enddo
         deallocate(ipool)
+        deallocate(intd)
       else
         npoollen(:) = 0
       endif
@@ -659,14 +737,23 @@ if (check(handle, GEN_PUTNAME)) then
         npoolptr(ipoolno) = npoolptr(ipoolno-1) + npoollen(ipoolno-1)
       enddo
 
+      CALL cODB_getenv('ODB_MPEXCHANGE1_DEBUG', env)
+      LLmpex1debug = (env == '1')
+
       allocate(nrowvec(npes))
 
       CALL cODB_get_rowvec(handle, -1,&
-             &dtname,&
+             &ctrim(dtname),&
              &nrowvec, npes,&
              &rc)
 
       nrows_in = sum(nrowvec(:))
+
+      if (LLmpex1debug) then
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//':   nrows_in, npes, nrowvec(1:npes) [local]=',&
+                   nrows_in, npes, nrowvec(:)
+        call flush(6)
+      endif
 
       CALL ODBMP_global('SUM', nrowvec)
 
@@ -677,58 +764,115 @@ if (check(handle, GEN_PUTNAME)) then
         endif
       enddo
 
-      deallocate(nrowvec)
-
-      nra = nrows_out + mod(nrows_out+1,2)
-      allocate(dtmp(nra,0:ncols_out))
-
-      if (nrows_out > 0) then
-        dtmp(1:nrows_out,0) = 0
-        do jcol=1,ncols_out
-          if (.not.takethis(jcol)) dtmp(1:nrows_out,jcol) = 0
-        enddo
+      if (LLmpex1debug) then
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': nrows_out, npes, nrowvec(1:npes) [global]=',&
+                   nrows_out, npes, nrowvec(:)
+        call flush(6)
       endif
 
-      allocate(opponent(ODBMP_nproc+1))
+      nra = ODB_lda(nrows_out)
+      allocate(dtmp(nra,0:ncols_out))
+      dtmp(:,:) = 0
 
+      !*** Note: npes is a kind of no. of pools over all procs
+
+      loopcnt = (npes + ODBMP_nproc - 1)/ODBMP_nproc
+      noppo = ODBMP_setup_exchange(opponent)
+
+      LLsync = (npes < ODBMP_nproc   .OR. &
+                noppo /= ODBMP_nproc .OR. &
+                mod(npes,ODBMP_nproc) /= 0)
+
+      if (LLmpex1debug) then
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': ODBMP_nproc, ODBMP_myproc, npes, loopcnt, noppo, LLsync=', &
+                                                     ODBMP_nproc, ODBMP_myproc, npes, loopcnt, noppo, LLsync
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': view='//ctrim(dtname)
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': opponent(:)=',opponent(:)
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': size(npoolptr), npoolptr(:)=',size(npoolptr), npoolptr(:)
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': size(npoollen), npoollen(:)=',size(npoollen), npoollen(:)
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': size & shape of d   =',size(d)   , shape(d)
+        write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': size & shape of dtmp=',size(dtmp), shape(dtmp)
+        call flush(6)
+      endif
+
+      CALL ODBMP_sync(where=0)
       nlastrow = 0
-      istart_proc = 0
-      OPPONENT_LOOP: do while (istart_proc < npes)
-        noppo = ODBMP_setup_exchange(opponent, start_proc=istart_proc)
-        istart_proc = istart_proc + ODBMP_nproc
-
+      do jloop=1,loopcnt
+        if (LLmpex1debug) then
+          write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': >jloop=',jloop
+          call flush(6)
+        endif
         do joppo=1,noppo
-          j = opponent(joppo)
-          if (j > 0 .and. j <= npes) then
-            targetPE = fast_physproc(j)
-
+          targetPE = opponent(joppo)
+          if (LLmpex1debug) then
+            write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': >>> joppo, targetPE=',joppo,targetPE
+            call flush(6)
+          endif
+          if (targetPE >= 1 .and. targetPE <= ODBMP_nproc) then
+            j = targetPE + (jloop-1)*ODBMP_nproc !*** Pools j assigned in a round-robin fashion
+            if (LLmpex1debug) then
+              write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': j, npes=',j,npes
+              call flush(6)
+            endif
+            if (j <= npes) then
+              if (LLmpex1debug) then
+                write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': j,nlastrow,npoolptr(j),npoollen(j)=',&
+                                                             j,nlastrow,npoolptr(j),npoollen(j)
+                call flush(6)
+              endif
+              if (npoollen(j) > 0) then
+                ipoolptr1 = npoolptr(j)+1
+                ipoolptr2 = npoolptr(j)+npoollen(j)
+                ndata = npoollen(j)
+              else
+                ipoolptr1 = 0
+                ipoolptr2 = 0
+                ndata = 0
+              endif
+            else
+              ipoolptr1 = 0
+              ipoolptr2 = 0
+              ndata = 0
+            endif ! if (j <= npes) then ...
+            if (LLmpex1debug) then
+              write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': ==> j,nlastrow,ndata,ipoolptr1,ipoolptr2=',&
+                                                               j,nlastrow,ndata,ipoolptr1,ipoolptr2
+              call flush(6)
+            endif
             CALL ODBMP_exchange1(targetPE,&
-                            &dtmp,nlastrow,&
-                            &d(npoolptr(j)+1:npoolptr(j)+npoollen(j),:),&
-                            &npoollen(j),ncols_out,takethis)
-          endif
-
-          if (istart_proc < npes .OR. joppo < noppo) then
-!-- Do all but very last barrier
-            CALL ODBMP_sync()
-          endif
+                              &dtmp,nlastrow,&
+                              &d(ipoolptr1:ipoolptr2,:),&
+                              &ndata,ncols_out,takethis,LLmpex1debug)
+            if (LLmpex1debug) then
+              write(6,*) ODBMP_myproc,';'//GEN_PUTNAME//': <== j,nlastrow,ndata,ipoolptr1,ipoolptr2=',&
+                                                               j,nlastrow,ndata,ipoolptr1,ipoolptr2
+              call flush(6)
+            endif
+          endif ! if (targetPE >= 1 .and. targetPE <= ODBMP_nproc) then ...
+          if (LLsync) CALL ODBMP_sync(where=-joppo)
         enddo ! do joppo=1,noppo
-      enddo OPPONENT_LOOP
+        if (.not.LLsync) CALL ODBMP_sync(where=-jloop)
+      enddo ! do jloop=1,loopcnt
 
-      deallocate(opponent)
       deallocate(npoollen)
       deallocate(npoolptr)
 
       if (nlastrow == nrows_out) then
         if (nlastrow > 0) then
+          CALL cODB_ae_dump(handle, -3, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                            nra, nlastrow, ncols_out, dtmp)
+
           CALL ODB_ctrlw_sort(dtmp, nlastrow, takethis)
+
+          CALL cODB_ae_dump(handle, -4, scalef, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                            nra, nlastrow, ncols_out, dtmp)
 
           offset = 0
           ipoolno = -1
           CALL &
             GEN_CODB_PUT &
                 &(handle, ipoolno,&
-                &dtname, dtmp, offset, nra,&
+                &ctrim(dtname), dtmp, offset, nra,&
                 &nlastrow, ncols_out, &
                 &scalef, iflag, -1,&
                 &rc)
@@ -755,6 +899,7 @@ if (check(handle, GEN_PUTNAME)) then
       endif
 
       deallocate(dtmp)
+      deallocate(nrowvec)
 
       rc = nrows_out
 
@@ -776,13 +921,18 @@ if (check(handle, GEN_PUTNAME)) then
       return
     endif
 
-    CALL &
-       GEN_CODB_PUT &
+    if (nrows_in > 0) then
+      CALL cODB_ae_dump(handle, -5, scalef, ipoolno_save, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
+                        ldimd, nrows_in, ncols_out, d(1,0))
+
+      CALL &
+        GEN_CODB_PUT &
           &(handle, ipoolno_save,&
-          &dtname, d(1,0), offset, ldimd,&
+          &ctrim(dtname), d(1,0), offset, ldimd,&
           &nrows_in, ncols_out,             &
           &scalef, iflag, -1,&
           &rc)
+    endif
 
     if (rc < 0) then
       CALL ODB_abort(&
@@ -802,7 +952,7 @@ endif ! if (check(handle, GEN_PUTNAME))
 if (present(ncols)) ncols = ncols_out
 
 CALL cODB_trace(handle, 0,&
-    &GEN_PUTNAME//':'//trim(dtname), idummy, 0)
+    &GEN_PUTNAME//':'//dtname, idummy_arr, 0)
 END FUNCTION GEN_PUT
 
 SUBROUTINE GEN_CTRLW_SORT(d, nrows_in, takethis)
@@ -810,18 +960,24 @@ implicit none
 GEN_TYPE, intent(inout) :: d(:,0:)
 INTEGER_M, intent(in)   :: nrows_in
 logical, intent(in)     :: takethis(0:)
-INTEGER_M :: ctrlw(nrows_in), ctrlw_index(nrows_in)
+INTEGER_M, allocatable :: ctrlw(:), ctrlw_index(:) ! can be large >> 100,000 elements
+GEN_TYPE , allocatable :: zbuf(:)
 INTEGER_M :: rc, j, imaxcol
 if (nrows_in > 0) then
-  CALL cODB_get_control_word(d(1,0), GEN_INC, 0, nrows_in, 0, ctrlw)
+  CALL ODBMP_helber('Begin '//GEN_CTRLW_SORTNAME)
+  allocate(ctrlw(nrows_in), ctrlw_index(nrows_in), zbuf(nrows_in))
+  ctrlw_index(1:nrows_in) = d(1:nrows_in,0) ! ctrlw_index temporarely the same as the usual intd()
+  CALL cODB_get_control_word(ctrlw_index, 0, nrows_in, 0, ctrlw)
   CALL keysort(rc, ctrlw, nrows_in, method=1, &
                index=ctrlw_index, init=.TRUE.)
   imaxcol = min(size(d,dim=2),size(takethis)) - 1
   do j=0,imaxcol
     if (j > 0 .and. .not. takethis(j)) cycle
-!OCL NOVREC
-    d(1:nrows_in,j) = d(ctrlw_index(1:nrows_in),j)
+    zbuf(1:nrows_in) = d(ctrlw_index(1:nrows_in),j)
+    d(1:nrows_in,j) = zbuf(1:nrows_in)
   enddo
+  deallocate(ctrlw, ctrlw_index, zbuf)
+  CALL ODBMP_helber('End '//GEN_CTRLW_SORTNAME)
 endif
 END SUBROUTINE GEN_CTRLW_SORT
 
@@ -835,6 +991,8 @@ END SUBROUTINE GEN_CTRLW_SORT
 #undef GEN_CODB_PUT
 #undef GEN_INC
 #undef GEN_CTRLW_SORT
+#undef GEN_CTRLW_SORTNAME
+#undef GEN_AE_DUMP_DATATYPE
 #endif
 
 #endif

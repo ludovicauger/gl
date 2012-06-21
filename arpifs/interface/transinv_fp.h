@@ -33,16 +33,18 @@ SUBROUTINE TRANSINV_FP(PGP)
 !        Original : 00-10-25
 !    R. El Khatib : 01-03-07 Fix
 !    R. El Khatib : 01-03-28 optimisation
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSDYN
-USE YOMVPOS  , ONLY : QFPTYPE
-USE YOMFPSP  , ONLY : SPAFP    ,SPBFP
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
+USE YOMFPSP  , ONLY : SPBFP
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
-USE YOMFPC   , ONLY : NFPDOM
+USE YOMFPDIM , ONLY : NFPISCA  ,NFPIVEC  ,NFPISCAG ,NFPIVECG
+USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP    , ONLY : MYSETV
 
 IMPLICIT NONE
 REAL_B :: PGP(:,:,:)

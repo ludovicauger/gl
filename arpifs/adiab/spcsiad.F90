@@ -221,20 +221,24 @@ IF(NCONF == 1&
 !*       1.5  Increment vorticity
 
     IF (LIMPF) THEN
-      DO JLEV=1,NFLEVG
-        IF (KM == 0) THEN
-          DO JN=2,NSMAX
+      IF (KM == 0) THEN
+        DO JN=2,NSMAX
+          DO JLEV=1,NFLEVG
             IRSP=KSTA+(JN-KM)*2
             ZZSPDIVG(JLEV,IRSP-2)=ZZSPDIVG(JLEV,IRSP-2)&
              &-ZDENIM(JN)*ZFMINUS(JN)*ZZSPVORG(JLEV,IRSP)
           ENDDO
-          DO JN=1,NSMAX-1
+        ENDDO
+        DO JN=1,NSMAX-1
+          DO JLEV=1,NFLEVG
             IRSP=KSTA+(JN-KM)*2
             ZZSPDIVG(JLEV,IRSP+2)=ZZSPDIVG(JLEV,IRSP+2)&
              &-ZDENIM(JN)*ZFPLUS(JN)*ZZSPVORG(JLEV,IRSP)
           ENDDO
-        ELSE
-          DO JN=KM+1,NSMAX
+        ENDDO
+      ELSE
+        DO JN=KM+1,NSMAX
+          DO JLEV=1,NFLEVG
             IRSP=KSTA+(JN-KM)*2
             IMSP=IRSP+1
             ZZSPDIVG(JLEV,IRSP-2)=ZZSPDIVG(JLEV,IRSP-2)&
@@ -244,7 +248,9 @@ IF(NCONF == 1&
              &-ZDENIM(JN)*ZFMINUS(JN)*(ZZSPVORG(JLEV,IMSP)&
              &+ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))
           ENDDO
-          DO JN=KM,NSMAX-1
+        ENDDO
+        DO JN=KM,NSMAX-1
+          DO JLEV=1,NFLEVG
             IRSP=KSTA+(JN-KM)*2
             IMSP=IRSP+1
             ZZSPDIVG(JLEV,IRSP+2)=ZZSPDIVG(JLEV,IRSP+2)&
@@ -254,8 +260,8 @@ IF(NCONF == 1&
              &-ZDENIM(JN)*ZFPLUS(JN)*(ZZSPVORG(JLEV,IMSP)&
              &+ZALPHA(JN)*ZZSPVORG(JLEV,IRSP))
           ENDDO
-        ENDIF
-      ENDDO
+        ENDDO
+      ENDIF
     ENDIF
 
 !*       1.4  Increment Temperature and surface pressure
@@ -263,8 +269,8 @@ IF(NCONF == 1&
     DO JSP=KSTA,KEND
       ZSP(JSP)=ZSP(JSP)-ZBDT*ZZSPSPG(JSP)
     ENDDO
-    DO JLEV=1,NFLEVG
-      DO JSP=KSTA,KEND
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
         ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*ZZSPTG(JLEV,JSP)
       ENDDO
     ENDDO
@@ -304,8 +310,8 @@ IF(NCONF == 1&
         ZHELP(:,ISE:ISE+1)=ZSDIVPL(:,JN,1:2)
       ENDDO
 
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
+      DO JSP=KSTA,KEND
+        DO JLEV=1,NFLEVG
           ZZSPDIVG(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)+ZHELP(JLEV,JSP)
         ENDDO
       ENDDO
@@ -315,8 +321,8 @@ IF(NCONF == 1&
 !           Adjoint of:
 !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
 
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
+      DO JSP=KSTA,KEND
+        DO JLEV=1,NFLEVG
           ZZSPDIVG(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)+ZHELP(JLEV,JSP)*RSTRET*RSTRET
         ENDDO
       ENDDO
@@ -374,8 +380,8 @@ IF(NCONF == 1&
 !           Inversion of a diagonal system (Helmholtz equation)
 !            --> (SIMI*DIVprim(t+dt)).
 
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
+      DO JSP=KSTA,KEND
+        DO JLEV=1,NFLEVG
           ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
            &/(_ONE_-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))
         ENDDO
@@ -393,8 +399,8 @@ IF(NCONF == 1&
 
 !        Add [F] * result to rhs of Helmholtz equation
 
-      DO JLEV=1,NFLEVG
-        DO JN=KM+1,NSMAX
+      DO JN=KM+1,NSMAX
+        DO JLEV=1,NFLEVG
           IRSP=KSTA+(JN-KM)*2
           IMSP=IRSP+1
           ZZSPVORG(JLEV,IRSP-2)=ZZSPVORG(JLEV,IRSP-2)&
@@ -404,8 +410,8 @@ IF(NCONF == 1&
         ENDDO
       ENDDO
 
-      DO JLEV=1,NFLEVG
-        DO JN=KM,NSMAX-1
+      DO JN=KM,NSMAX-1
+        DO JLEV=1,NFLEVG
           IRSP=KSTA+(JN-KM)*2
           IMSP=IRSP+1
           ZZSPVORG(JLEV,IRSP+2)=ZZSPVORG(JLEV,IRSP+2)&
@@ -418,8 +424,8 @@ IF(NCONF == 1&
 !        Multiply rhs of vorticity equation by INV[J*]
 
       IF (KM > 0) THEN
-        DO JLEV=1,NFLEVG
-          DO JN=KM,NSMAX
+        DO JN=KM,NSMAX
+          DO JLEV=1,NFLEVG
             IRSP=KSTA+(JN-KM)*2
             IMSP=IRSP+1
             ZTEMP=ZDENIM(JN)*(ZZSPVORG(JLEV,IMSP)&
@@ -435,16 +441,16 @@ IF(NCONF == 1&
 
     IF (LSIDG) THEN
       IF (KM > 0) THEN
-        DO JLEV=1,NFLEVG
-          DO JSP=KSTA,KEND
+        DO JSP=KSTA,KEND
+          DO JLEV=1,NFLEVG
             IN=NVALUE(JSP+IOFF)
             ZZSPDIVG(JLEV,JSP)=RLAPIN(IN)*ZSDIV(JLEV,JSP)
             ZSDIV(JLEV,JSP)=-ZBDT*ZSDIV(JLEV,JSP)
           ENDDO
         ENDDO
       ELSE
-        DO JLEV=1,NFLEVG
-          DO JSP=KSTA,KEND
+        DO JSP=KSTA,KEND
+          DO JLEV=1,NFLEVG
             IN=NVALUE(JSP+IOFF)
             ZZSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
             ZSDIV(JLEV,JSP)=-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)
@@ -452,8 +458,8 @@ IF(NCONF == 1&
         ENDDO
       ENDIF
     ELSE
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
+      DO JSP=KSTA,KEND
+        DO JLEV=1,NFLEVG
           IN=NVALUE(JSP+IOFF)
           ZZSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
           ZSDIV(JLEV,JSP)=-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)

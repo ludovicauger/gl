@@ -10,8 +10,8 @@ subroutine n1cga (simul,n,x,b,q,r,v,rm,epsneg,eps2,iter,imp,io,&
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-use yomcva , only : scalpsqrt_dv
-use yom_distributed_vectors
+use yomcva , only : scalpsqrt_dv, rscalpsqrt_dv
+use CONTROL_VECTORS
 
 IMPLICIT NONE
 external simul
@@ -20,9 +20,9 @@ INTEGER_M :: n,iter,imp,io,mode,bfgsb,select,bfgsp,&
     &m1,nys1,jmin1,jmax1,&
     &jol(m1),indic
 REAL_B :: epsneg,eps2,size0,size1,ol(m1),rho(m0),f,f0
-type (distributed_vector) :: x,b,q,r,v,rm,aux
-type (distributed_vector),dimension(m0) :: ybar0, sbar0
-type (distributed_vector),dimension(m1) :: ybar1, sbar1
+type(control_vector) :: x,b,q,r,v,rm,aux
+type(control_vector),dimension(m0) :: ybar0, sbar0
+type(control_vector),dimension(m1) :: ybar1, sbar1
 
 !----
 
@@ -139,10 +139,10 @@ nys1=0
 
 !     --- change of variable for x, r and b (RHS)
 
-x%local(:) = x%local(:) * scalpsqrt_dv%local(:)
-r%local(:) = _HALF_ * r%local(:) * scalpsqrt_dv%local(:)
-b%local(:) = _HALF_ * b%local(:) * scalpsqrt_dv%local(:)
-rm%local(:) = r%local(:)
+x%data = x%data * scalpsqrt_dv%data
+r%data = _HALF_ * r%data * scalpsqrt_dv%data
+b%data = _HALF_ * b%data * scalpsqrt_dv%data
+rm = r
 call dpseuclid (n,r,r,r2i)
 r2=r2i
 if (r2i == _ZERO_) then
@@ -155,7 +155,7 @@ endif
 !     --- rm = Pr
 !         prr = <Pr,r>
 
-!      rm%local(:) = r%local(:)     ! Inutile a mon avis
+!      rm = r     ! Inutile a mon avis
 
 if (bfgsp == 2) then
   call dbfgsl (n,rm,m0,nys0,jmin0,jmax0,ybar0,sbar0,rho,size0)
@@ -166,7 +166,7 @@ call dpseuclid (n,r,rm,prr)
 !     --- initial search direction v
 !         v2 = |v|^2
 
-v%local(:) = -rm%local(:)
+v%data = -rm%data
 v2=rm2
 
 ! --- cost
@@ -218,19 +218,15 @@ if (restart.and.(gperp > 0.2e0_JPRB.or.iter > niter)) then
 
 !         --- inverse change of variable
 
-  where (scalpsqrt_dv%local(:) /= 0)
-    x%local(:) = x%local(:)/scalpsqrt_dv%local(:)
-  elsewhere
-    x%local(:) = 0
-  endwhere
+  x%data = x%data * rscalpsqrt_dv%data
 
   call simul (indic,n,x,f,r,iter)
 
 !         --- change of variable for x and r
 
-  x%local(:) = x%local(:) * scalpsqrt_dv%local(:)
-  r%local(:) = _HALF_ * r%local(:) * scalpsqrt_dv%local(:)
-  rm%local(:) = r%local(:)
+  x%data = x%data * scalpsqrt_dv%data
+  r%data = _HALF_ * r%data * scalpsqrt_dv%data
+  rm = r
   call dpseuclid (n,r,r,r2)
 
   if (bfgsp == 2) then
@@ -241,7 +237,7 @@ if (restart.and.(gperp > 0.2e0_JPRB.or.iter > niter)) then
 
 !         --- and the search direction v
 
-  v%local(:) = -rm%local(:)
+  v%data = -rm%data
   v2=rm2
 endif
 
@@ -250,18 +246,15 @@ endif
 
 !     --- inverse of change of variable for v
 
-where (scalpsqrt_dv%local(:) /= 0)
-  v%local(:) = v%local(:)/scalpsqrt_dv%local(:)
-elsewhere
-  v%local(:) = 0
-endwhere
+v%data = v%data * rscalpsqrt_dv%data
+
 call simul (indic,n,v,f,q,iter)
 
 !     --- change of variable for v and q
 
-v%local(:) = v%local(:) * scalpsqrt_dv%local(:)
-q%local(:) = _HALF_ * scalpsqrt_dv%local(:) * q%local(:)
-q%local(:) = q%local(:) + b%local(:)
+v%data = v%data * scalpsqrt_dv%data
+q%data = _HALF_ * scalpsqrt_dv%data * q%data
+q%data = q%data + b%data
 
 call dpseuclid (n,v,q,avv)
 
@@ -299,9 +292,9 @@ endif
 !     --- new iterate x and residual r
 
 alpha=prr/avv
-x%local(:) = x%local(:) + alpha*v%local(:)
+x%data = x%data + alpha*v%data
 call dpseuclid (n,x,x,x2)
-r%local(:) = r%local(:) + alpha*q%local(:)
+r%data = r%data + alpha*q%data
 
 ! --- stop if the cost increases
 
@@ -338,7 +331,7 @@ endif
 !         new pprr=prr
 !         prr=<Pr,r>
 
-rm%local(:) = r%local(:)
+rm = r
 
 if (bfgsp == 2) then
   call dbfgsl (n,rm,m0,nys0,jmin0,jmax0,ybar0,sbar0,rho,size0)
@@ -382,7 +375,7 @@ endif
 !     --- FR beta, new v, v2=|v|^2
 
 80 beta=prr/pprr
-v%local(:) = -rm%local(:) + beta*v%local(:)
+v%data = -rm%data + beta*v%data
 call dpseuclid (n,v,v,v2)
 
 !     --- loop
@@ -398,11 +391,7 @@ if (imp == 1) write (io,920) iter,sqrt(r2i),sqrt(r2)
 
 !     ---- inverse change of var. for x
 
-where (scalpsqrt_dv%local(:) /= 0)
-  x%local(:) = x%local(:)/scalpsqrt_dv%local(:)
-elsewhere
-  x%local(:) = 0
-endwhere
+x%data = x%data * rscalpsqrt_dv%data
 
 return
 end

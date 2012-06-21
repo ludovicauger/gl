@@ -51,13 +51,14 @@ SUBROUTINE GEFGER(KLEN)
 !                of the observation points to do the interpolations.
 !     M Hamrud 22/01/2001 : move the reading of errors to new routine 
 !                           INIFGER to avoid repeating for all time slots
+!     C Koepken 30/10/2001: use HIRS channels to estimate errors for 
+!                           GOES imager channels
 !        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMOBA   , ONLY : MAPOMM
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMMVO   , ONLY : GOMT     ,GOSP     ,GSSP     ,GSCPS
 USE YOMLUN   , ONLY : NULOUT
@@ -68,10 +69,13 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
 USE YOMOBSET , ONLY : MLNSET   ,NSETOT
 USE YOMTVRAD , ONLY : MSENSOR_METEOSAT   ,MSENSOR_CHANOFFL, &
             &MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_HIRS,MSENSOR_MSU   , &
-            &MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB
-USE YOMCOCTP , ONLY : NSATEM   ,NSCATT   ,NSSMI    ,NGTHRB
+            &MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_GOESIMG, &
+            &MSENSOR_SSMI
+USE YOMCOCTP , ONLY : NSATEM   ,NSCATT   ,NSSMI    ,NGTHRB   ,&
+            &NSYNOP   ,NDRIBU         
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
+USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMGRB   , ONLY : NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,&
             &NGRBLNSP ,NGRBGH   ,NGRBTBT  ,NGRBTCWV ,NGRBO3   ,&
@@ -81,7 +85,7 @@ USE YOMSCC   , ONLY : LSCDPR
 USE YOMFGER  , ONLY : JPMAXVAR ,MNROWS  ,MNVARS  ,MNFLDS  ,&
             &MNPTE   ,MNLEVMX  ,MLONE   ,MFIELDS ,MNLEVS  ,&
             &RZLATE  ,RZLON0E  ,RZDLONE ,RZA     ,RZB     ,RZEGRID
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -97,7 +101,9 @@ INTEGER_M :: IABNOB, ICDTYPE, ICH, ICMCH, ICMVCO,&
              &INLEVM,  INLV,  IOBTYP, &
              &ISENSOR, ITLEV, IVAR, IVGH, &
              &IVLNSP, IVO3, IVQ, IVT, IVTBT, IVTCO3, IVTCWV, &
-             &IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, IPREVSL
+             &IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, IPREVSL, JJ, &
+             &IDEVN1, IDEV17, IDSTAT, IDREJ, INSTA, IDSTA(4), &
+             &IMAPOMM
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGH, LLLNSP, LLO3, LLQ, LLRAD1C, LLT, LLTBT,&
@@ -145,7 +151,7 @@ IF (KLEN /= SUM(MLNSET(1:NSETOT))) THEN
   CALL ABOR1(' GEFGER ')
 ENDIF
 
-!           0.3   INITIALIZE SOME LOGICAL PARAMETERS
+!           0.3   INITIALIZE SOME PARAMETERS
 
 LLT  = .FALSE.
 LLU = .FALSE.
@@ -157,7 +163,6 @@ LLGH = .FALSE.
 LLTBT   = .FALSE.
 LLTCWV  = .FALSE.
 LLTCO3  = .FALSE.
-
 
 !           1.5   SETUP LOGICAL PARAMETERS AND INFORM
 
@@ -198,8 +203,6 @@ DO JVAR = 1, MNVARS
     IVGH = JVAR
     WRITE(NULOUT,'(1X,I4,'' GEOP.HEIGHT AT '',I2,'' LEVELS '')')&
      &MFIELDS(JVAR),MNLEVS(JVAR)
-    WRITE(NULOUT,*) ' H-RZA: ',RZA(1:MNLEVS(JVAR),JVAR)
-    WRITE(NULOUT,*) ' H-RZB: ',RZB(1:MNLEVS(JVAR),JVAR)
   ELSEIF(MFIELDS(JVAR) == NGRBTBT) THEN
     LLTBT = .TRUE.
     IVTBT = JVAR
@@ -251,6 +254,7 @@ SET_LOOP: DO JSET = 1, NSETOT
 
     IOBS = JOBS+IPREVSL
     IABNOB = MOBHDR(IOBS,MDB_ABNOB_AT_INDEX)
+    IMAPOMM = MOBHDR(IOBS,MDB_MAPOMM_AT_INDEX)
     IOBTYP = MOBHDR(IOBS,MDBOTP)
     ZOBLAT = ROBHDR(IOBS,MDBLAT)
     ZOBLON = ROBHDR(IOBS,MDBLON)
@@ -273,11 +277,11 @@ SET_LOOP: DO JSET = 1, NSETOT
 !*          2.8   MODEL SURFACE PRESSURE AT OBSERVATION LOCATION
 
     IF(IOBTYP == NSATEM) THEN
-      ZMODPS = GSSP(MAPOMM(IABNOB))
+      ZMODPS = GSSP(IMAPOMM)
     ELSEIF(IOBTYP == NSCATT) THEN
-      ZMODPS = GSCPS(MAPOMM(IABNOB))
+      ZMODPS = GSCPS(IMAPOMM)
     ELSE
-      ZMODPS = GOSP(MAPOMM(IABNOB))
+      ZMODPS = GOSP(IMAPOMM)
     ENDIF
     ZMODPS=EXP(ZMODPS)
 !*
@@ -302,9 +306,11 @@ SET_LOOP: DO JSET = 1, NSETOT
 
 !           2.12  TYPE OF VERTICAL COORDINATE AND ITS VALUE
 
-      ICMVCO = MOBODY(ILEV,MDBVCO)
-      ZCMPPP = ROBODY(ILEV,MDBPPP)
-      ZCMPRL = ROBODY(ILEV,MDBPRL)
+      ICMVCO = MOBODY(ILEV,MDBVCO )
+      IDEVN1 = MOBODY(ILEV,MDBDEV1)
+      IDSTAT = MOBODY(ILEV,MDBDSTA)
+      ZCMPPP = ROBODY(ILEV,MDBPPP )
+      ZCMPRL = ROBODY(ILEV,MDBPRL )
 
 !           2.13  TEST FOR VERTICAL COORDINATE
 
@@ -338,12 +344,19 @@ SET_LOOP: DO JSET = 1, NSETOT
             IF(ISENSOR == MSENSOR_METEOSAT) THEN
               IF(ICMCH == 1) ICMCH=12                ! Meteosat WV like HIRS-12
               IF(ICMCH == 2) ICMCH=8                 ! Meteosat IR like HIRS-8
+            ElSEIF(ISENSOR == MSENSOR_GOESIMG) THEN
+              IF(ICMCH == 1) ICMCH=19                ! Goes 3.9 like HIRS-19
+              IF(ICMCH == 2) ICMCH=12                ! Goes WV like HIRS-12
+              IF(ICMCH == 3) ICMCH=8                 ! Goes 10.7 like HIRS-8
+              IF(ICMCH == 4) ICMCH=8                 ! Goes 12.0 like HIRS-8
             ELSEIF(ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2) THEN
               IF(ICMCH == 7) ICMCH=12                ! VTPR WV like HIRS-12
             ELSEIF(ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_MSU &
           &  .OR.  ISENSOR == MSENSOR_SSU  .OR. ISENSOR == MSENSOR_AMSUA &
           &  .OR.  ISENSOR == MSENSOR_AMSUB) THEN
               ICMCH=ICMCH+MSENSOR_CHANOFFL(ISENSOR)  ! Add channel offset
+            ELSEIF(ISENSOR == MSENSOR_SSMI) THEN
+              ICMCH=ICMCH+47                         ! Appended after AMSUB
             ELSE
               ICMCH=0                                ! WIll default to 10.0 K
             ENDIF
@@ -366,12 +379,27 @@ SET_LOOP: DO JSET = 1, NSETOT
 !              2.13.5  THE REST SHOULD BE IN PRESSURE COORDINATE
 
       IF(ICMVCO /= 1) THEN
-        WRITE(NULOUT,'('' *** UNEXPECTED VERTICAL COORDINATE'',&
-         &'' IN  GEFGER: '', 3(I3,1X),F9.2)')&
-         &IOBTYP,ICMVNM,ICMVCO,ZCMPPP
-        CALL FLUSH(NULOUT)
-        CALL ABOR1(' GEFGER ')
-!       CYCLE DAT_LOOP
+        CALL NGEDSTA(IDSTAT,INSTA,IDSTA)
+        IDREJ  = IDSTA(3)  
+        IDEV17 = IBITS(IDEVN1,ND1EVENT(17)-1,1)
+        IF(IDREJ == 1 .AND. IDEV17 == 1) THEN
+          CYCLE DAT_LOOP
+        ELSE
+!         DO NOT PRINT FOR DD AND FF (TOO BIG), AND THE REST
+!         IF(ICMVNM == NVNUMB( 48) .OR.&
+!           &ICMVNM == NVNUMB( 49)      ) CYCLE DAT_LOOP
+!         WRITE(NULOUT,'('' *** UNEXPECTED VERTICAL COORDINATE'',&
+!          &'' IN  GEFGER: '')')
+!         WRITE(NULOUT,'('' '',2(F9.2,1X),3(I3,1X),F9.2,1x,2(i2,1x))')&
+!          &ZOBLAT*RDEGREES,ZOBLON*RDEGREES,&
+!          &IOBTYP,ICMVNM,ICMVCO,ZCMPPP,IDEV17,IDREJ
+!         CALL FLUSH(NULOUT)
+!         IF(IOBTYP /= 2)        THEN
+!           CALL ABOR1(' GEFGER ')
+!         ELSE
+            CYCLE DAT_LOOP
+!         ENDIF
+        ENDIF
       ENDIF
 
 !           2.14  SELECT VARIABLE TO BE INTERPOLATED
@@ -504,7 +532,7 @@ SET_LOOP: DO JSET = 1, NSETOT
 !*                2.18.1.2 INTERPOLATE MODEL TEMPERATURE IN THE VERTICAL
 
             DO JLEV=1, NFLEVG
-              ZMODT(JLEV) = GOMT(JLEV,MAPOMM(IABNOB))
+              ZMODT(JLEV) = GOMT(JLEV,IMAPOMM)
             ENDDO
             ZMODT(0) = ZMODT(1)
             CALL SUVIFCE(ZMODT,ZMODPF,1,1,NFLEVG,ZTTT,ZCMPPP,1)

@@ -12,16 +12,19 @@ SAVE
 !*    Switches for variational assimilation
 ! LTEST    : .T. = TEST OF THE GRADIENT BEFORE THE MINIMIZATION
 ! LTESTVAR : .T. = TEST TL APPROXIMATION IN 4DVAR SETUP
+! LREPRO4DVAR: .T. = Runs 4D-Var in bit reproducible mode (slower)
 ! L_CHECK_CONVERGENCE : .T. = ABORT IF THE MINIMIZATION FAILS
 ! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
 !                            GRADIENT NORM SQUARED EXCEEDS THIS FACTOR
 ! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
+! LTOVSREP: .T. = Reproducible TOVS scalar product
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
 ! LJCNMI  : .T. = ADD :dG/dt:2 IN THE JC TERM OF THE COST FUNCTION
 ! LJCDFI  : .T. = compute a digital formulation of a Jc term
 ! LUSEJCDFI: .T. = a Jc-DFI term is added to the cost function when
 ! LJCNMTL :  .T. = compute Jc in terms of increments.
 ! LUSEJCNMI: .T. = a Jc-NMI term is added to the cost function when
+! LMODERR : .T. = include model error term in 4D-Var.
 ! LTRREF  : Controls what is read/write in array SPA5 or SPA7
 !          .T.: reference trajectory  ---> SPA7
 !          .F.: current trajectory    ---> SPA5
@@ -34,6 +37,7 @@ SAVE
 ! LTWBGV  : .T. = WRITE ON FA FILES A RANDOM BACKGROUND VECTOR
 ! LTWCGL  : .T. = WRITE ON FA FILES AN EIGENVECTOR OF THE HESSIAN
 ! LGRASCAL: .T. = WRITE GRADIENT WITH RESPECT TO SCALP INNER PRODUCT.
+! LSKIPMIN: .T. = FORCE SKIPPING OF MINIMIZATION (For diagnostics)
 ! NITER   : MAX NUMBER OF ITERATIONS
 ! NSIMU   : MAX NUMBER OF SIMULATIONS
 ! NINFRA  : EXPECTED FRACTION OF THE DIMINUTION OF THE COST FUNCTION
@@ -71,7 +75,6 @@ SAVE
 ! NFGFCLEN: Length of first guess forecast (hours)
 ! LN1CG1  : .T. ===> Minimize using N1CG1
 ! LCONGRAD: .T. ===> Minimize using CONGRAD (cost function must be quadratic)
-! LMULTINC: .T. ===> Use Multi-incremental
 ! L3DFGAT : .T. ===> Use 3d FGAT (4dVar with TL model=identity in minimization)
 ! NPRECO  : 0 ===> N1CG1 : unpreconditioned CG
 !         : 2 ===> N1CG1 : L_BFGS preconditioning
@@ -83,7 +86,7 @@ SAVE
 !         : 1 ===> Uniform selection (pairs are distributed uniformly through CG run)
 !         : 2 ===> Selection by the Rayleigh quotient
 ! ZEPSNEG : N1CG1 : control the positivity of the Hessian during the minimization
-! CNAMV_REASSIGN_INFO : File with additional info for AMV/SATOBs
+! LAMV_REASSIGN_PASSIVE : Passive calculation of predictors for AMV bias correction
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -137,7 +140,6 @@ CHARACTER*80 CFNSIGB
 CHARACTER*80 CFNSIGA
 CHARACTER*80 CFNSIGF
 CHARACTER*80 CFNPCV
-CHARACTER(LEN=256) :: CNAMV_REASSIGN_INFO
 INTEGER_M :: NITER
 INTEGER_M :: NSIMU
 INTEGER_M :: NINFRA
@@ -172,11 +174,13 @@ REAL_B :: ZEPSNEG
 REAL_B :: R_MAX_CNUM_PC
 LOGICAL LTEST
 LOGICAL LTESTVAR
+LOGICAL LREPRO4DVAR
 LOGICAL LTRREF
 LOGICAL LZOWA
 LOGICAL LJC
 LOGICAL LJCNMI
 LOGICAL LJCNMTL
+LOGICAL LMODERR
 LOGICAL LTWANA
 LOGICAL LTWGRA
 LOGICAL LTWLCZ
@@ -184,6 +188,7 @@ LOGICAL LAVCGL
 LOGICAL LMPCGL
 LOGICAL LTWINC
 LOGICAL LGRASCAL
+LOGICAL LSKIPMIN
 LOGICAL LTWBGV
 LOGICAL LTWCGL
 LOGICAL LWRIBVEC
@@ -201,14 +206,15 @@ LOGICAL LJCDFI
 LOGICAL LUSEJCDFI
 LOGICAL LUSEJCNMI
 LOGICAL LTOVSCV
+LOGICAL LTOVSREP
 LOGICAL LGCV
 LOGICAL LGCVJO
 LOGICAL LWREINI
 LOGICAL LN1CG1
 LOGICAL LCONGRAD
-LOGICAL LMULTINC
 LOGICAL L3DFGAT
 LOGICAL LFDBERR
+LOGICAL :: LAMV_REASSIGN_PASSIVE
 INTEGER_M :: N1IMP
 INTEGER_M :: NPRECO
 INTEGER_M :: NBFGSB

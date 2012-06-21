@@ -1,6 +1,11 @@
 %{
 #include "defs.h"
 
+#if defined(YYLMAX)
+#undef YYLMAX
+#define YYLMAX 65536
+#endif
+
 PRIVATE int first_time = 1;
 int BL_nested_ifs = -1;
 int BL_max_if_nesting = 0;
@@ -26,7 +31,7 @@ Number	(([0-9]+)|([0-9]*\.[0-9]+)|([0-9]+\.[0-9]*))
 Exp	[eE][-+]?[0-9]+
 Name	[_A-Za-z][_A-Za-z0-9]*
 String	(\"[^"\n]*\")|(\'[^'\n]*\')
-CPPLINE #[ \t]*[0-9]+[ \t]*\"[^"\n]*\"[^\n]*[\n]?
+CPPLINE #[ \t]*[0-9]+[ \t]*\"[^"]*\".*[\n]
 Comment	(#.*[\n]?)|(!.*[\n]?)
 
 %s NORMAL

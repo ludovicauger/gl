@@ -175,6 +175,20 @@ INTEGER_M:: IBF, IDIMG, IEF, IEND, IFCAN,&
  ZREALBUF(:,:)=_ZERO_
  ZVALCO=_ZERO_
 
+!     ------------------------------------------------------------
+
+!        1.2    COMPUTE T FROM RT AND Q
+!               -----------------------
+
+SELECT CASE (LSPRT)
+  CASE (.TRUE.)
+  SELECT CASE (LELAM)
+    CASE (.TRUE.)
+      CALL ESPECRT(1)
+    CASE DEFAULT
+      CALL SPECRTDM(1)
+  END SELECT
+END SELECT
 
 !     ------------------------------------------------------------
 !*       2.     SEND SPECTRAL DATA ON MODEL LEVELS.

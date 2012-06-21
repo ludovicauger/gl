@@ -4,6 +4,8 @@
 //   Last updated:  01-Feb-2000
 //
 
+READONLY;
+
 SET $tslot = -1;
 
 CREATE VIEW thinn_robhdr_7 AS
@@ -13,8 +15,8 @@ CREATE VIEW thinn_robhdr_7 AS
 	     time,                         // r/o
          obschar,                      // r/o
          obstype,                      // r/o
-         status,                       // possibly updated (in ECMA)
-         event1,                       // possibly updated (in ECMA)
+         status UPDATED,                       // possibly updated (in ECMA)
+         event1 UPDATED,                       // possibly updated (in ECMA)
 	 lat, lon
   FROM   index, hdr
   WHERE	 (obstype = $satem)

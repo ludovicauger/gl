@@ -71,6 +71,8 @@ SUBROUTINE SWNITL &
 !                                          condition for cloudiness 
 !                 2000-02-24 M.Janiskova - adopted for  revised aerosols
 !                                          as in swni
+!                 2002-05-06 M.Janiskova - revised according to JJMorcrette
+!                                          modiffications
 !     ------------------------------------------------------------------
 
 
@@ -78,7 +80,7 @@ SUBROUTINE SWNITL &
 
 USE YOESW    , ONLY : RRAY     ,RSUN     ,RSWCE    ,RSWCP
 USE YOERAD   , ONLY : NSW
-USE YOERDU   , ONLY : REPLOG
+USE YOERDU   , ONLY : REPLOG   ,REPSCQ   ,REPSC
 
 
 IMPLICIT NONE
@@ -99,7 +101,7 @@ INTEGER_M :: KNU
 !*       0.1   ARGUMENTS
 !              ---------
 
-REAL_B :: PAER5(KLON,KLEV,6)    , PAKI5(KLON,2,NSW)&
+REAL_B :: PAER5(KLON,6,KLEV)    , PAKI5(KLON,2,NSW)&
   &,  PALBD5(KLON,NSW)      , PALBP5(KLON,NSW)&
   &,  PCG5(KLON,NSW,KLEV)   , PCLD5(KLON,KLEV)&
   &,  PCLEAR5(KLON)         , PDSIG5(KLON,KLEV)&
@@ -112,7 +114,7 @@ REAL_B :: PAER5(KLON,KLEV,6)    , PAKI5(KLON,2,NSW)&
 REAL_B :: PFDOWN5(KLON,KLEV+1)  , PFUP5(KLON,KLEV+1)&
   &,  PCDOWN5(KLON,KLEV+1)  , PCUP5(KLON,KLEV+1)
 
-REAL_B :: PAER(KLON,KLEV,6)     , PAKI(KLON,2,NSW)&
+REAL_B :: PAER(KLON,6,KLEV)     , PAKI(KLON,2,NSW)&
   &,  PALBD(KLON,NSW)       , PALBP(KLON,NSW)&
   &,  PCG(KLON,NSW,KLEV)    , PCLD(KLON,KLEV)&
   &,  PCLEAR(KLON)          , PDSIG(KLON,KLEV)&
@@ -190,7 +192,8 @@ INTEGER_M :: IABS, IKL, IKLP1, IKM1, JABS, JAJ, JAJP,&
 REAL_B :: ZAA, ZAA5, ZAAT5, ZBB, ZBB5, ZPNEB, ZPNEB5, &
           &ZCNEB, ZCNEB5, ZRE11, ZRE115, ZREFZ1, ZREFZ2,&
           &ZREFZ3, ZREFZ4, ZRKI, ZRKI5, ZRMUM1, ZRMUM15,&
-          &ZVALA, ZVALA5, ZVALB, ZVALB5, ZWH2O, ZWH2O5
+          &ZVALA, ZVALA5, ZVALB, ZVALB5, ZWH2O, ZWH2O5,&
+          &ZCHKG, ZCHKG5, ZCHKS, ZCHKS5
 
 
 !     ------------------------------------------------------------------
@@ -215,6 +218,10 @@ DO JL = KIDIA,KFDIA
   ZRAYL5(JL) =  RRAY(KNU,1) + ZRMUM15   * (RRAY(KNU,2) + ZRMUM15 &
    &* (RRAY(KNU,3) + ZRMUM15   * (RRAY(KNU,4) + ZRMUM15 &
    &* (RRAY(KNU,5) + ZRMUM15   *  RRAY(KNU,6)     ))))
+  IF (ZRAYL5(JL) < _ZERO_) THEN
+    ZRAYL(JL)  = _ZERO_
+    ZRAYL5(JL) = _ZERO_
+  ENDIF
 ENDDO
 
 
@@ -306,27 +313,27 @@ DO JABS=1,2
     DO JL = KIDIA,KFDIA
       ZRNEB (JL) = PCLD (JL,IKM1)
       ZRNEB5(JL) = PCLD5(JL,IKM1)
-      IF (JABS == 1.AND. ZRNEB5(JL) > _TWO_*REPLOG) THEN
-        IF (PWV5(JL,IKL) >= REPLOG) THEN
+      IF (JABS == 1.AND. ZRNEB5(JL) > REPSC ) THEN
+        IF (PWV5(JL,IKL) >= REPSCQ) THEN
           ZWH2O = PWV (JL,IKL)
           ZWH2O5= PWV5(JL,IKL)
         ELSE
           ZWH2O = _ZERO_
-          ZWH2O5= REPLOG
+          ZWH2O5= REPSCQ
         ENDIF
-        IF (ZRNEB5(JL) <= _ONE_-REPLOG) THEN
+        IF (ZRNEB5(JL) <= _ONE_-REPSC ) THEN
           ZPNEB = ZRNEB (JL)
           ZPNEB5= ZRNEB5(JL)
         ELSE
           ZPNEB = _ZERO_
-          ZPNEB5= _ONE_-REPLOG
+          ZPNEB5= _ONE_-REPSC
         ENDIF 
-        IF (ZPNEB5 >= REPLOG) THEN
+        IF (ZPNEB5 >= REPSC ) THEN
           ZCNEB = ZPNEB 
           ZCNEB5= ZPNEB5
         ELSE
           ZCNEB = _ZERO_
-          ZCNEB5= REPLOG
+          ZCNEB5= REPSC
         ENDIF
 
         ZBB = (PUD (JL,JABS,IKM1)*PQS5(JL,IKL)&
@@ -334,7 +341,7 @@ DO JABS=1,2
          &+ PUD5(JL,JABS,IKM1)*PQS5(JL,IKL)*(-ZWH2O)/(ZWH2O5**2)
         ZBB5=PUD5(JL,JABS,IKM1)*PQS5(JL,IKL)/ZWH2O5
         ZAAT5= (PUD5(JL,JABS,IKM1)-ZCNEB5*ZBB5)/(_ONE_-ZCNEB5)
-        IF (ZAAT5 >= REPLOG) THEN
+        IF (ZAAT5 >= REPSCQ) THEN
           ZAA  = (PUD (JL,JABS,IKM1)-ZCNEB *ZBB5 &
            &-ZCNEB5*ZBB )/(_ONE_-ZCNEB5)&
            &- (PUD5(JL,JABS,IKM1)-ZCNEB5*ZBB5)*(-ZCNEB)&
@@ -342,23 +349,45 @@ DO JABS=1,2
           ZAA5 = ZAAT5
         ELSE
           ZAA  = _ZERO_
-          ZAA5 = REPLOG
+          ZAA5 = REPSCQ
         ENDIF
       ELSE
         ZAA =PUD (JL,JABS,IKM1)
         ZAA5=PUD5(JL,JABS,IKM1)
         ZBB =ZAA
         ZBB5=ZAA5
+        ZCNEB =_ZERO_
+        ZCNEB5=_ZERO_
+        IF (PWV5(JL,IKL) >= REPSCQ) THEN
+          ZWH2O = PWV (JL,IKL)
+          ZWH2O5= PWV5(JL,IKL)
+        ELSE
+          ZWH2O = _ZERO_
+          ZWH2O5= REPSCQ
+        ENDIF
       ENDIF
       ZRKI  = PAKI (JL,JABS,KNU)
       ZRKI5 = PAKI5(JL,JABS,KNU)
-      ZS5(JL) = EXP(-ZRKI5 * ZAA5 * 1.66_JPRB)
-      ZS(JL)  = -1.66_JPRB*(ZRKI *ZAA5+ZRKI5*ZAA ) * ZS5(JL)
-      ZG5(JL) = EXP(-ZRKI5 * ZAA5 / ZRMUE5(JL,JK))
-      ZG (JL) = (-ZRKI *ZAA5-ZRKI5*ZAA )/ ZRMUE5(JL,JK)     *&
-       &ZG5(JL)&
-       &+  (-ZRKI5*ZAA5)*(-ZRMUE(JL,JK))/(ZRMUE5(JL,JK)**2) * &
-       &ZG5(JL)
+      
+      IF ((ZRKI5*ZAA5*1.66_JPRB) <= 200._JPRB) THEN
+        ZCHKS  = 1.66_JPRB*(ZRKI5*ZAA + ZAA5*ZRKI) 
+        ZCHKS5 = ZRKI5*ZAA5*1.66_JPRB
+      ELSE
+        ZCHKS  = _ZERO_
+        ZCHKS5 = 200._JPRB
+      ENDIF
+      IF ((ZRKI5*ZAA5/ZRMUE5(JL,JK)) <= 200._JPRB) THEN
+        ZCHKG  = ZAA*ZRKI5/ZRMUE5(JL,JK) + ZRKI*ZAA5/ZRMUE5(JL,JK) &
+         &     - ZRMUE(JL,JK)*ZRKI5*ZAA5/ZRMUE5(JL,JK)**2
+        ZCHKG5 = ZRKI5*ZAA5/ZRMUE5(JL,JK)
+      ELSE
+        ZCHKG  = _ZERO_
+        ZCHKG5 = 200._JPRB
+      ENDIF
+      ZS5(JL) = EXP( - ZCHKS5 )
+      ZS(JL)  = -ZCHKS * ZS5(JL)
+      ZG5(JL) = EXP( - ZCHKG5 )
+      ZG (JL) = -ZCHKG * ZG5(JL) 
 
       ZTR1 (JL) = _ZERO_
       ZTR15(JL) = _ZERO_

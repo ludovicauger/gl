@@ -43,7 +43,8 @@ subroutine sumpini(kulnam)
 !        Modified 00-09-01 by D.Dent    : MPE to MPL conversion
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
-
+!        Modified 02-05-21 by Y.Tremolet: Added MPI groups
+!        Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +73,7 @@ USE YOMCT0   , ONLY : JPNPST,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LSIMOB   ,LELAM    ,LFULLIMP ,&
             &LRPLANE  ,LFBDAP   ,LSIDG    ,&
             &LMPOFF   ,&
-            &LBACKG   ,LMINIM   ,LNEWFFT  ,LSCREEN  ,&
+            &LBACKG   ,LMINIM   ,LSCREEN  ,&
             &LREFOUT  ,LRUBC    ,&
             &LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
             &LSITRIC  ,LNOBGON  ,&
@@ -86,9 +87,10 @@ USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE YOM_DISTRIBUTED_VECTORS
-USE YOMCVER  , ONLY : LVERTFE  ,  NVSCH
+USE YOMCVER  , ONLY : LVERTFE  ,NVSCH     ,LVSPLIP
 USE YOMSLPHY  , ONLY : LSLPHY
 USE YOMSLREP  , ONLY : LSLADREP,  LVECADIN
+USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -143,8 +145,11 @@ ntrace_stats = 0
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
-limp_noolap=.false.
-
+IF(LOPT_RS6K) THEN
+  limp_noolap=.TRUE.
+ELSE
+  limp_noolap=.false.
+ENDIF  
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
 call posnam(kulnam,'NAMCT0')
@@ -205,13 +210,30 @@ if(nprtrw > 0) then
   if (nproc > 0.and.nprtrw*nprtrv /= nproc) call abor1(&
    &'sumpini: inconsistency between nprtrw, nprtrv, and nproc')
 else
+  if(lopt_scalar) then
+    isqr=int(sqrt(real(nproc,JPRB)))
+    do ja=isqr,nproc
+      ib=nproc/ja
+      if (ja*ib == nproc) then
+        nprtrw=max(ja,ib)
+        nprtrv=min(ja,ib)
+        exit
+      endif
+    enddo
+  else
 !           default choice for vector based hardware
-  nprtrw=nproc
-  nprtrv=1
+    nprtrw=nproc
+    nprtrv=1
+  endif
 endif
 nprtrns=nprtrw
 nprtrm =nprtrw
 nprtrn =nprtrv
+
+! Create communicators for MPI groups
+IF (.NOT.LMPOFF) THEN
+  CALL MPL_GROUPS_CREATE(nprtrw, nprtrv)
+ENDIF
 
 !    Allocate arrays used in initial phase of distributed memory control
 

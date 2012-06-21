@@ -2,6 +2,7 @@ PROGRAM GPTOSP
 
 #include "tsmbkind.h"
 USE MPL_MODULE
+USE YOMERRTRAP
 
 IMPLICIT NONE
 
@@ -42,6 +43,8 @@ INTERFACE
 #include "gath_spec.h"
 #include "trans_inq.h"
 END INTERFACE
+
+CALL SET_ERR_TRAP
 
 ! Initializations
 NERR = 0

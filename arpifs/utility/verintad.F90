@@ -55,6 +55,7 @@ SUBROUTINE VERINTAD(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,KTYPE)
 !     Modifications.
 !     --------------
 !        Original : Dec. 2000
+!        D.SALMOND : APRIL 2002 FORTRAN Matrix multiply replace by BLAS routine
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -82,7 +83,7 @@ REAL_B,INTENT(INOUT) :: POUT(KPROMA,KFLEV+1)
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: JLE, JLEV, JROF
+INTEGER_M :: JLE, JLEV, JROF, IDB
 
 !     ------------------------------------------------------------------
 
@@ -101,14 +102,20 @@ IF(KTYPE == 1) THEN
   ENDDO
 ENDIF
 
-PIN(KSTART:KPROF,1:KFLEV)=_ZERO_
-DO JLEV=1,KFLEV
-  DO JLE=1,KFLEV+1
-    DO JROF=KSTART,KPROF
-      PIN(JROF,JLEV)=PIN(JROF,JLEV)+RINTE(JLE,JLEV)*POUT(JROF,JLE)
-    ENDDO
-  ENDDO
-ENDDO
+!MATRIX MULTIPLY REPLACED BY BLAS ROUTINE
+ 
+!PIN(KSTART:KPROF,1:KFLEV)=_ZERO_
+!DO JLEV=1,KFLEV
+!  DO JLE=1,KFLEV+1
+!    DO JROF=KSTART,KPROF
+!      PIN(JROF,JLEV)=PIN(JROF,JLEV)+RINTE(JLE,JLEV)*POUT(JROF,JLE)
+!    ENDDO
+!  ENDDO
+!ENDDO
+
+IDB=SIZE(RINTE,DIM=1)
+CALL DGEMM('N','N',KPROF-KSTART+1,KFLEV,KFLEV+1, &
+&           _ONE_,POUT,KPROMA,RINTE,IDB,_ZERO_,PIN,KPROMA)
 
 POUT(:,:)=_ZERO_
 

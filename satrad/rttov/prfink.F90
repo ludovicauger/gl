@@ -11,7 +11,7 @@ SUBROUTINE PRFINK &
   xxm_d, xxw_d, xxo_d, xxc_d,                              &
   debyeprof_d, debyesv_d,nlevsf_d,fracps,xpath,surfw,surfw_d,nlevcd_d,fracpc,&
   ts,ts_d,temp,temp_d,wmix,wmix_d,ozon,ozon_d,cldw, &
-  emis,ta,wmixs,surfp,cldp,cldf)
+  emis,ta,wmixs,surfp,cldp,cldf,plandfastem)
 
 #include "tsmbkind.h" 
   !
@@ -63,11 +63,6 @@ SUBROUTINE PRFINK &
   njpcofw  ,&   ! Water vapour coeffs (max)
   njpcofo       ! Ozone coeffs (max)
 
-  USE GRODYK , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem   ! GRODY microwave surface emissivity coefficients
-
-
   IMPLICIT NONE
 
   ! Subroutine arguments
@@ -97,6 +92,7 @@ SUBROUTINE PRFINK &
   REAL_B, INTENT(in)    :: pangs(knpf)  ! solar zenith angle at surface (deg) 
                                       ! ......never used
   REAL_B, INTENT(in)    :: pangsa(knpf) ! relative satellite solar azimuth angle.
+  REAL_B, INTENT(in)    :: plandfastem(6,jppf)
                                       ! ......never used
   ! K input variables
   REAL_B, INTENT(inout)   :: sqwvap(njplev,knchpf)! SQRT of total column water

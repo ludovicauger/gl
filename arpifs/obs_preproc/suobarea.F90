@@ -77,7 +77,7 @@ ENDIF
 !*          ----------------------
 IRET = 0
 CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
-            -1, KTSLOTNO, -1, -1, -1)
+            -1, KTSLOTNO, -1, -1, -1, -1)
 WRITE(NULOUT,*) ' SUOBAREA: ',IRET
 
 !*          2.1   Set AREA=1
@@ -106,7 +106,7 @@ CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
 
 IRET_SAT = 0
 CALL GETDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO,0,&
-            -1, KTSLOTNO, -1, -1, -1)
+            -1, KTSLOTNO, -1, -1, -1, -1)
 WRITE(NULOUT,*) ' SUOBAREA_SAT: ',IRET_SAT
 
 !*       4. Loop CMA observation array
@@ -161,7 +161,7 @@ CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO, 0)
 
 IRET_SATOB = 0
 CALL GETDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0,&
-            -1, KTSLOTNO, -1, -1, -1)
+            -1, KTSLOTNO, -1, -1, -1, -1)
 WRITE(NULOUT,*) ' SUOBAREA_SATOB: ',IRET_SATOB
 
 IF (IRET+IRET_SAT+IRET_SATOB /= IOBTOT) THEN

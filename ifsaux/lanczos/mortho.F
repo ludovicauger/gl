@@ -1,6 +1,6 @@
       SUBROUTINE MORTHO( V, AV, BV, HES1, MITER, NEQ, ITS )
 
-      USE YOM_DISTRIBUTED_VECTORS
+      USE control_vectors
 C
 C**** *MORTHO*   - Routine to orthogolize a vector 
 C                  
@@ -48,7 +48,7 @@ c
       INTEGER          NEQ, ITS, MITER
       REAL             V(NEQ,MITER), AV(NEQ,MITER), BV(NEQ,MITER), 
      $                 HES1(MITER,MITER),XS(NEQ)
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      TYPE (control_vector) :: ZVAZY,ZVAZH
 C
 C...     BLAS:
       REAL             DDOT
@@ -63,15 +63,15 @@ c...     Orthogonalize the new basis vector:
 c    
 c...     Normalize in B-norm:
 
-      CALL ALLOCATE_VECTOR (ZVAZY,NEQ)
-      CALL ALLOCATE_VECTOR (ZVAZH,NEQ)
+      CALL ALLOCATE_CTLVEC(ZVAZY)
+      CALL ALLOCATE_CTLVEC(ZVAZH)
 
       ZVAZY = V(1:NEQ,ITS)
-      CALL OPM( NEQ, ZVAZY, ZVAZH )
-      BV(1:NEQ,ITS) = ZVAZH
+      CALL OPM(ZVAZY,ZVAZH)
+      CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, NEQ, BV(1:NEQ,ITS))
 
-      CALL DEALLOCATE_VECTOR (ZVAZY)
-      CALL DEALLOCATE_VECTOR (ZVAZH)
+      CALL DEALLOCATE_CTLVEC(ZVAZY)
+      CALL DEALLOCATE_CTLVEC(ZVAZH)
  
       T = DDOT( NEQ, BV(1,ITS), 1, V(1,ITS), 1 )
       IF ( T .LE. 0. ) THEN 
@@ -86,15 +86,15 @@ c...     Normalize in B-norm:
             CALL DAXPY( NEQ, -T, V(1,J), 1, V(1,ITS), 1 )
          ENDDO
 
-         CALL ALLOCATE_VECTOR (ZVAZY,NEQ)
-         CALL ALLOCATE_VECTOR (ZVAZH,NEQ)
+         CALL ALLOCATE_CTLVEC(ZVAZY)
+         CALL ALLOCATE_CTLVEC(ZVAZH)
 
          ZVAZY = V(1:NEQ,ITS)
-         CALL OPM( NEQ, ZVAZY, ZVAZH )
-         BV(1:NEQ,ITS) = ZVAZH
+         CALL OPM(ZVAZY,ZVAZH)
+         CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, NEQ, BV(1:NEQ,ITS))
 
-         CALL DEALLOCATE_VECTOR (ZVAZY)
-         CALL DEALLOCATE_VECTOR (ZVAZH)
+         CALL DEALLOCATE_CTLVEC(ZVAZY)
+         CALL DEALLOCATE_CTLVEC(ZVAZH)
 
          T = DDOT( NEQ, BV(1,ITS), 1, V(1,ITS), 1 )
       END IF
@@ -107,7 +107,15 @@ c...     Normalize in B-norm:
       CALL DSCAL( NEQ, T,BV(1,ITS), 1 )
 c
 c...     Compute Av
-      CALL OPK( NEQ, V(1,ITS), AV(1,ITS) )
+      CALL ALLOCATE_CTLVEC(ZVAZY)
+      CALL ALLOCATE_CTLVEC(ZVAZH)
+
+      ZVAZY = V(1:NEQ,ITS)
+      CALL OPK(ZVAZY,ZVAZH)
+      CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, NEQ, AV(1:NEQ,ITS))
+
+      CALL DEALLOCATE_CTLVEC(ZVAZY)
+      CALL DEALLOCATE_CTLVEC(ZVAZH)
 c
 c...     Compute next row and column of projected matrix
       DO J = 1, ITS

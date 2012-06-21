@@ -1,8 +1,10 @@
 //
 //-- ODB/SQL file 'canaco_robody.sql'
 //
-//   Last updated:  01-11-2000
+//   Last updated:  10-Oct-2001
 //
+
+READONLY;
 
 CREATE VIEW canaco_robody AS
   SELECT  seqno,
@@ -10,7 +12,7 @@ CREATE VIEW canaco_robody AS
           obstype,
           sortbox,
           entryno,
-          anflag@body,
+          anflag@body UPDATED, // CANACO, version#1 updates
           press,
           press_rl,
           obs_error,
@@ -21,6 +23,6 @@ CREATE VIEW canaco_robody AS
           mf_log_p,
           mf_stddev
 #endif
-  FROM    index, hdr, body, errstat, update
+  FROM    index, hdr, body, errstat
   ORDERBY obstype, sortbox
 ;

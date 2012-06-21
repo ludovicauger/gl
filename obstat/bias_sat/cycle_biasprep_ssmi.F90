@@ -85,6 +85,7 @@
   INTEGER :: NR = 150
   INTEGER :: IZCOUNT1 = 0, IZCOUNT2 = 0
   REAL    :: RVIND = 1.7E38
+  REAL    :: LWP  = 0.         
   LOGICAL :: lfirst = .TRUE.
   LOGICAL :: found_3d , found_4d
   LOGICAL :: LL4DVAR=.true.
@@ -115,12 +116,13 @@
   LOGICAL :: RTOVS = .FALSE.
 
   CHARACTER(LEN=4) :: CEXPT
-  CHARACTER(LEN=25 ) :: CBODY='CHAN FIFS RAD  DIFF BIAS '
+  CHARACTER(LEN=25 ) :: CBODY(7)                          
+  CHARACTER(LEN=47 ) :: CHEAD
   INTEGER ::  SATS(10),IRTYPES(10),IHOURLY(10),I
   INTEGER ::  IVARQC, IMCIDAS, NUMSATS,                           & ! Namelist
               IYEAR0, IMON0, IDAY0, ITIM0,                        & ! start date
               IYEARZ, IMONZ, IDAYZ, ITIMZ, IDYINC,                & ! end date
-              JX
+              JX,IX
 
   NAMELIST /INPUTS/ IVARQC, IMCIDAS, NUMSATS,                &
                     IYEAR0, IMON0, IDAY0, ITIM0, IHOURLY,    &
@@ -129,6 +131,14 @@
 
 !---------------------------------------------------------------------------
 ! BEGIN MAIN PROGRAM
+CBODY(1)='CH01 FI01 RD01 DI01 BI01 '
+CBODY(2)='CH02 FI02 RD02 DI02 BI02 '
+CBODY(3)='CH03 FI03 RD03 DI03 BI03 '
+CBODY(4)='CH04 FI04 RD04 DI04 BI04 '
+CBODY(5)='CH05 FI05 RD05 DI05 BI05 '
+CBODY(6)='CH06 FI06 RD06 DI06 BI06 '
+CBODY(7)='CH07 FI07 RD07 DI07 BI07 '
+CHEAD   ='DAY TIME IDN LAT LON TS TPW CLW SPD ITER FAIL '
 
   READ(5,INPUTS,END=100)
 
@@ -150,19 +160,17 @@
   OPEN(UNIT=11,STATUS='UNKNOWN',POSITION='APPEND')
   OPEN(UNIT=12,STATUS='UNKNOWN',POSITION='APPEND')
 
-! IF (IMCIDAS == 1) THEN
-!   lra = .TRUE.
-!   OPEN(22, FORM='UNFORMATTED')
-! ENDIF
-!---------------------------------------------------------------------------
-  open(5000,FILE='mcidas_txt_dmsp')
-  write(5000,'(11(a6),(20a25))')'DAY','TIME','IDN','LAT','LON ','TS','TPW','CLW','SPD','ITER','FAIL ',&
-                        (CBODY,jx=1,7 )
+! open formatted McIdas files if required 
+!-----------------------------------------
+  IF ( IMCIDAS == 1 ) THEN
+    open(5000,FILE='txt_dmsp')
 
-  WRITE (7,201) IYEAR0,IMON0,IDAY0,IYEARZ,IMONZ,IDAYZ,IDYINC
-  WRITE (8,201) IYEAR0,IMON0,IDAY0,IYEARZ,IMONZ,IDAYZ,IDYINC
-  201 FORMAT (/1X,' START  YEAR MONTH   DAY   END  YEAR MONTH   DAY', &
-              '  DAY INCREMENT'/1X,5X,3I6,6X,3I6,6X,I6)
+      write(5000,'((a47),(7a25))')CHEAD,CBODY
+    WRITE (7,201) IYEAR0,IMON0,IDAY0,IYEARZ,IMONZ,IDAYZ,IDYINC
+    WRITE (8,201) IYEAR0,IMON0,IDAY0,IYEARZ,IMONZ,IDAYZ,IDYINC
+    201 FORMAT (/1X,' START  YEAR MONTH   DAY   END  YEAR MONTH   DAY', &
+                '  DAY INCREMENT'/1X,5X,3I6,6X,3I6,6X,I6)
+  ENDIF
 
 ! JYEAR = IYEAR0
 ! JMON = IMON0
@@ -299,12 +307,12 @@ readloop:&
           CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
           IF (KERR /= 0) CALL EXIT(2)
          
-!if(nrec == 1     )then
-!        print * ,' bufrx  ',KEL
-!        do  IROW = 1,KEL 
-!        print '(i6,f10.3,i12)',irow,values(irow),ktdexp(irow)
-!         enddo 
-!      endif
+ if(nrec == 1     )then
+         print * ,' bufrx  ',KEL
+         do  IROW = 1,KEL 
+         print '(i6,f10.3,i12)',irow,values(irow),ktdexp(irow)
+          enddo 
+       endif
 !---------------------------------------------------------------------------
 !         4.6 PRINT SECTION 4 (DATA).
    
@@ -587,16 +595,22 @@ col4dvar:&
                           ifsflag(jx-iist3+1) = ifsflag(jx-iist3+1) +      2
        ENDIF
    enddo
-ICOLST(1)=2
-ICOLST(2)=3
+ICOLST(1)=3    !bias 
+ICOLST(2)=20  !obs_fg_dev
+ICOLST(5)=2   !obs_an_dev
 !endif
 !   extract rad bias
           obs_bias=obs_rad+((ICOLST(1)-1)*KLEN)
 !   extract rad background dep 
-          obs_dev =obs_rad+((ICOLST(2)-1)*KLEN)
+          obs_dev =395    +((ICOLST(2)-1)*KLEN)
 !   extract rad anal       dep 
-          an_obs_dev =obs_rad+((ICOLST(5))*KLEN)
-
+          an_obs_dev =obs_rad    +((ICOLST(5)-1)*KLEN)
+!print* ,'vals ',((jx,vals(jx)),jx=1,1000)
+!do ix=1,45
+!obs_dev=395+((ix-1)*klen)
+!print * ,ix,obs_rad,klen,obs_dev 
+!print * ,' obs_bias ',(vals(jx),jx=obs_dev,obs_dev+6)
+!enddo
               input_tovs = UNBUFR_BIAS(obs_rad,obs_rad+obs_chan-1,   &
                                        obs_bias,obs_bias+obs_chan-1, &
                                        obs_dev,obs_dev+obs_chan-1 , &
@@ -619,34 +633,44 @@ ICOLST(2)=3
 ! set missing data and bad data to missing
     DO jx=1,obs_chan
        IF(input_tovs%brig_temp(jx) <= 50. .or. input_tovs%brig_temp(jx) > 400. ) THEN
-          input_tovs%brig_temp(jx) = RVIND
-          input_tovs%deviation(jx) = RVIND
-          input_tovs%an_deviation(jx) = RVIND
-          input_tovs%bias_corr(jx) = RVIND
+          input_tovs%brig_temp(jx) = 999  
+          input_tovs%deviation(jx) = 999  
+          input_tovs%an_deviation(jx) = 999  
+          input_tovs%bias_corr(jx) = 999  
        ENDIF
     ENDDO
+if(abs (vals(bias_off+29)) > 10000)vals(bias_off+29)=999
+if(abs (vals(bias_off+6 )) > 10000)vals(bias_off+6 )=999
+if(abs (vals(bias_off+9 )) > 10000)vals(bias_off+9 )=999
+if(abs (vals(bias_off+13)) > 10000)vals(bias_off+13)=999
+if(abs (vals(bias_off+24)) > 10000)vals(bias_off+24)=999
+if(abs (vals(bias_off+25)) > 10000)vals(bias_off+25)=999
 
-!   if(input_tovs%brig_temp(1) <= 50.) then
-!           input_tovs%bias_corr(1)=0.
-!           input_tovs%deviation(1)=0.
-!           input_tovs%an_deviation(1)=0.
-!   endif
+do jx=1,obs_chan
+
+if(abs (input_tovs%brig_temp(jx)) > 10000)input_tovs%brig_temp(jx)=999
+if(abs (input_tovs%deviation(jx)) > 10000)input_tovs%deviation(jx)=999
+if(abs (input_tovs%bias_corr(jx)) > 10000)input_tovs%bias_corr(jx)=999
+enddo
 
 
-       write(5000,'(2i2.2,i4,i3,6f7.1,2I4,20(i6,1x,i6,3f7.2))')    &
-              input_tovs%month,input_tovs%day,input_tovs%hour,irtype,          &
-              input_tovs%lat,mclon,vals(bias_off+1),vals(bias_off+6),                        &
-              vals(bias_off+9 ),vals(bias_off+13),int(vals(bias_off+24)),int(vals(bias_off+25)),        & 
-              ((jx,ifsflag(jx),                                                                             &  
-                     input_tovs%brig_temp(jx),input_tovs%deviation(jx),input_tovs%bias_corr(jx)),           &
-                        jx=1,obs_chan)
 
-! print * ,' input_tovs%brig_temp,input_tovs%deviation,input_tovs%bias_corr ' , &
-!                     ((jx,ifsflag(jx),                                                &
-!                    input_tovs%brig_temp(jx),input_tovs%deviation(jx),input_tovs%bias_corr(jx)),   &
-!                       jx=1,obs_chan)
+  IF ( IMCIDAS == 1 ) THEN
+  !  print *,input_tovs%month,input_tovs%day,input_tovs%hour,isat,      &
+  !          input_tovs%lat,mclon,vals(bias_off+29),vals(bias_off+6),      &
+  !          vals(bias_off+9 ),vals(bias_off+13),                         &
+  !          int(vals(bias_off+24)),int(vals(bias_off+25))
+  ! 
+        write(5000,'(i7,i7,i4,6f7.1,2I4,20(2i7,3f7.2))')            &
+              (input_tovs%month*100+input_tovs%day),input_tovs%hour,isat,      &
+              input_tovs%lat,mclon,vals(bias_off+29),vals(bias_off+6),      &
+              vals(bias_off+9 ),vals(bias_off+13),                         &
+              int(vals(bias_off+24)),int(vals(bias_off+25)),               & 
+              (jx,ifsflag(jx),input_tovs%brig_temp(jx),                   &
+                input_tovs%deviation(jx),input_tovs%bias_corr(jx),        &
+                                                   jx=1,obs_chan)
+  ENDIF
 
-                        
 
 
 !  get additional bias section from fb 
@@ -657,6 +681,8 @@ ICOLST(2)=3
             input_tovs%bias_section(11)= input_tovs%bias_section(6)                              
             input_tovs%bias_section(12)= input_tovs%bias_section(14)                             
 !check pred are ok
+             print * ,' bias_section ', input_tovs%bias_section(9),input_tovs%bias_section(10),&
+                               input_tovs%bias_section(11),input_tovs%bias_section(12)
             if(input_tovs%bias_section(9) > 130000. .or. input_tovs%bias_section(9) < 50000. )cycle
             if(input_tovs%bias_section(10) > 360. .or. input_tovs%bias_section(10) < 180. )cycle
             if(input_tovs%bias_section(11) > 80. .or. input_tovs%bias_section(11) < 0. )cycle
@@ -665,6 +691,7 @@ ICOLST(2)=3
 !---------------------------------------------------------------------------
   
            IF (count < 20 ) THEN
+             print *,'xxxx off ',(vals(bias_off+jx),jx=1,25)
              CALL PRINT_BIAS(input_tovs)
              print *,' count print bias ', count
              count = count + 1
@@ -677,14 +704,26 @@ ICOLST(2)=3
                   EXIT readloop
                 ENDIF
                 IZCOUNT1 = IZCOUNT1 + 1
-      if(ivarqc == 1 .and. ifsflag(8)  == 111)then
+
+! delect if 1dvar iter 0 or > 9  nd clw > .12
+
+      lwp=99.
+
+      if (input_tovs%brig_temp (3) < 280.0 .and. input_tovs%brig_temp  (4) < 280.0) then
+
+         lwp = 4.2993 + 0.399635 * log(280.0 - input_tovs%brig_temp (3)) - 1.406920 * & 
+                    log(280.0 - input_tovs%brig_temp (4))
+
+      end if
+ print * , ' lwp vals(bias_off+24) ', lwp ,vals(bias_off+24),input_tovs%brig_temp
+      if(lwp <= .12 .and. vals(bias_off+24) < 9         &
+                     .and. vals(bias_off+24) >1  )then
 
             CALL WRITE_BIAS(UNIT=OUTUNIT,RADS=input_tovs)
-        else
-              CALL WRITE_BIAS(UNIT=OUTUNIT,RADS=input_tovs)
      endif
 
               LFIRST = .FALSE.
+!             if(.not.LFIRST)stop
           ENDDO getdata
         ENDDO readloop
 

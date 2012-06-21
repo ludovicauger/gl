@@ -20,10 +20,10 @@
   ---*/
 
 #ifndef CTX_HASHSIZE
-#define CTX_HASHSIZE 200
+#define CTX_HASHSIZE 223U
 #endif
 
-PRIVATE uint hashsize = 0;
+XPRIVATE uint CTX_hashsize = 0;
 
 typedef struct _CTX_Hash_Table {
   uint  version;
@@ -33,10 +33,10 @@ typedef struct _CTX_Hash_Table {
   struct _CTX_Hash_Table *collision;
 } CTX_Hash_Table;
 
-PRIVATE CTX_Hash_Table **hashtable = NULL;
+XPRIVATE CTX_Hash_Table **CTX_hashtable = NULL;
 
-PRIVATE uint hashmin = INT_MAX;
-PRIVATE uint hashmax = 0;
+XPRIVATE uint CTX_hashmin = INT_MAX;
+XPRIVATE uint CTX_hashmax = 0;
 
 PRIVATE uint
 Hash(const uint u, const char *s1, const char *s2)
@@ -48,7 +48,7 @@ Hash(const uint u, const char *s1, const char *s2)
   for (; *s2 ; s2++) {
     hashval = (*s2) + 31U * hashval;
   }
-  hashval = hashval % hashsize;
+  hashval = hashval % CTX_hashsize;
   return hashval;
 }
 
@@ -56,15 +56,15 @@ Hash(const uint u, const char *s1, const char *s2)
 PRIVATE void
 HashInit()
 {
-  if (!hashtable) {
+  if (!CTX_hashtable) {
     char *p = getenv("ODB_CTX_HASHSIZE");
     if (p) {
-      hashsize = atoi(p);
-      if (hashsize <= 0) hashsize = CTX_HASHSIZE;
+      CTX_hashsize = atoi(p);
+      if (CTX_hashsize <= 0) CTX_hashsize = CTX_HASHSIZE;
     }
     else
-      hashsize = CTX_HASHSIZE;
-    CALLOC(hashtable, hashsize);
+      CTX_hashsize = CTX_HASHSIZE;
+    CALLOC(CTX_hashtable, CTX_hashsize);
   }
 }
 
@@ -104,20 +104,20 @@ ctxreg_(const char *dbname,
   DECL_FTN_CHAR(dbname);
   DECL_FTN_CHAR(retr);
 
-  if (!hashtable) HashInit();
+  if (!CTX_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(dbname);
   ALLOC_FTN_CHAR(retr);
 
   rc = index = Hash(Version, p_retr, p_dbname);
-  hashmin = MIN(hashmin, index);
-  hashmax = MAX(hashmax, index);
+  CTX_hashmin = MIN(CTX_hashmin, index);
+  CTX_hashmax = MAX(CTX_hashmax, index);
 
-  p = hashtable[index];
+  p = CTX_hashtable[index];
 
   if (!p) {
     p = NewEntry();
-    hashtable[index] = p;
+    CTX_hashtable[index] = p;
   }
   
   while (p->dbname && p->retr) {
@@ -176,13 +176,13 @@ ctxid_(const char *dbname,
   DECL_FTN_CHAR(dbname);
   DECL_FTN_CHAR(retr);
 
-  if (!hashtable) HashInit();
+  if (!CTX_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(dbname);
   ALLOC_FTN_CHAR(retr);
 
   rc = index = Hash(Version, p_retr, p_dbname);
-  p = hashtable[index];
+  p = CTX_hashtable[index];
 
   if (!p) {
     /*
@@ -241,8 +241,11 @@ ctxdebug_(const int *enforce,
   char blank = ' ';
   
   if (env) {
+    int myproc = 0;
     int ienv = atoi(env);
-    ienv = MAX(0,MIN(1,ienv));
+    codb_procdata_(&myproc, NULL, NULL);
+    if (ienv == -1 || ienv == myproc) ienv = 1;
+    else ienv = 0;
     print_it |= ienv;
   }
 
@@ -255,11 +258,11 @@ ctxdebug_(const int *enforce,
   if (msg_len > 0) fprintf(stderr,"ctxdebug_: %s\n",p_msg);
   fprintf(stderr,
 	  "ctxdebug_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at 0x%x\n",
-	  hashsize, hashmin, hashmax, hashtable);
+	  CTX_hashsize, CTX_hashmin, CTX_hashmax, CTX_hashtable);
 
-  if (hashtable) {
-    for (j=hashmin; j<=hashmax; j++) {
-      CTX_Hash_Table *p = hashtable[j];
+  if (CTX_hashtable) {
+    for (j=CTX_hashmin; j<=CTX_hashmax; j++) {
+      CTX_Hash_Table *p = CTX_hashtable[j];
       int k=1;
       if (p) entries++;
       while (p) {
@@ -274,8 +277,8 @@ ctxdebug_(const int *enforce,
 	k++;
 	hits++;
       } /* while (p) */
-    } /* for (j=hashmin; j<=hashmax; j++) */
-  } /* if (hashtable) */
+    } /* for (j=CTX_hashmin; j<=CTX_hashmax; j++) */
+  } /* if (CTX_hashtable) */
 
   fprintf(stderr,"ctxdebug_: Total %d hits in %d hash-entries\n",hits,entries);
 

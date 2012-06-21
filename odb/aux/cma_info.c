@@ -4,8 +4,8 @@
 #define MaxNPES   256
 #endif
 
-static int ZINFOMIN = 8;
-static int ZINFOLEN = (32 + 1 + 1 + 2 * MaxNPES);
+XPRIVATE int ZINFOMIN = 8;
+XPRIVATE int ZINFOLEN = (32 + 1 + 1 + 2 * MaxNPES);
 
 /* Info-vector :
 

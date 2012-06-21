@@ -17,8 +17,6 @@ SUBROUTINE SLADJTR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
 
 #include "tsmbkind.h"
 
-USE YOMMP    , ONLY : NSLCORE
-
 #ifdef DOC
 !**** *SLADJTR - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere.
@@ -279,7 +277,7 @@ REAL_B :: ZA0, ZAL0, ZALP9, ZAP9, ZC0, ZCL0,&
           &ZZUZ0, ZZVZ0
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LDUM, LLFULLIMP
+LOGICAL :: LDUM
 
 ! * LOCAL CHARACTER SCALARS:
 CHARACTER*1 CLCONF
@@ -296,7 +294,6 @@ IF(CDLOCK /= 'SLADJTR') CALL ABOR1('SLADJTR: BAD NUMBER OF ARGUMENTS!')
 !              --------------------------------------
 
 CLCONF='A'
-LLFULLIMP=.FALSE.
 
 IXLAG(:)=0
 
@@ -444,7 +441,7 @@ DO JITER=1,KITER
 !                   ZUP9,ZVP9,ZTP9,ZQP9,ZLP9,ZIP9,ZAP9,ZO3P9
 !                   are not used in this call of LARCIN.
 
-    CALL LARCIN(CLCONF,LLFULLIMP &
+    CALL LARCIN(CLCONF &
      &,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,IDUM,LDUM,LDUM,IDUM,KBUF,KSTABUF,KBUFP &

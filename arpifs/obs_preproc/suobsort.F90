@@ -97,6 +97,9 @@ IOUT = NULOUT
 CALL setparam_obsort(NULOUT,'INCREMENTAL_RUN', LINCREM, IRET)
 CALL setparam_obsort(NULOUT,'CANARI_RUN', LCANARI, IRET)
 
+CALL setparam_obsort(NULOUT,'VNPROCA', IPROC, IRET)
+CALL setparam_obsort(NULOUT,'VNPROCB',     1, IRET)
+
 !           1.2   SETUP OBSORT
 
 IRET = 0

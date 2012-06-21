@@ -48,8 +48,7 @@ SUBROUTINE GETVLFLSD(KFLPOS,KSDPOS,KSBPOS,&
 
 !     EXTERNALS
 !     ---------
-
-
+!
 !     MODIFICATIONS
 !     -------------
 !     28/8/2001 Christina Koepken : introduction of percent clear info extraction
@@ -103,7 +102,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZCONF, ZVALUE, ZSD, ZCLEAR
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -135,7 +134,6 @@ ENDIF
 IF(.NOT.(PVALUES(KCLEAR,KN) >= RDWMLIM.AND.&
          &PVALUES(KCLEAR,KN) <= RUPMLIM     )) THEN
     ZCLEAR = PVALUES(KCLEAR,KN)
-!   WRITE(nout,'(''getvl:'',2f10.3)') ZVALUE,ZCLEAR
 ENDIF
 
 !*          1.2         FLAG
@@ -193,6 +191,7 @@ PCLEAR = ZCLEAR
 ! exclude %confidence information from being used for variable flag (-> rdb flag)
 !cck IFLAG  = ICN2FL(ZCONF)
 IFLAG  = 0
+
 KFLAG  = IFLAG
 PSD    = ZSD
 !*

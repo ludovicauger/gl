@@ -587,6 +587,7 @@ else if (CLNAME == 'WT') then
   LWTMETH(104) = .TRUE.
   LWTMETH(105) = .TRUE.
   LWTMETH(107) = .TRUE.
+  LWTMETH(207) = .TRUE.
 
 else if (CLNAME == 'VPROC_PHASE#1') then
 

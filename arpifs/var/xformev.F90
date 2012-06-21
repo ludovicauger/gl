@@ -1,4 +1,4 @@
-subroutine xformev (kdprob,kmxvec,ldanerr)
+subroutine xformev(kmxvec,ldanerr)
 
 !-----------------------------------------------------------------------
 !   XFORMEV - Transform eigenvectors from CONGRAD to model variable
@@ -9,10 +9,9 @@ subroutine xformev (kdprob,kmxvec,ldanerr)
 
 !   Interface.
 !   ----------
-!      CALL XFORMEV (kdprob,kmxvec)
+!      CALL XFORMEV (kmxvec)
 
-!      Explicit arguments: kdprob - Dimension of control vector
-!                          kmxvec - Max number of vectors
+!      Explicit arguments: kmxvec - Max number of vectors
 !                          ldanerr - Calculate analysis error variance?
 
 !      Implicit input: eigenvalues and eigenvectors of the
@@ -54,7 +53,7 @@ subroutine xformev (kdprob,kmxvec,ldanerr)
 !       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
 !       Y.Tremolet  00-08-15 - use module TRAJECTORY
 !	G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
-
+!       Y.Tremolet  02-08-06 - Use control_vectors.
 !-----------------------------------------------------------------------
 
 
@@ -65,7 +64,7 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
-USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,RSCALPSQRT_DV
+USE YOMCVA   , ONLY : NVAFRE   ,RSCALPSQRT_DV
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
                     & LEVECCNTL,LEVECGRIB,NWRIEVEC
 USE YOMJG    , ONLY : LSUBFG
@@ -78,19 +77,19 @@ USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE YOM_DISTRIBUTED_VECTORS
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
-USE YOMCAIN  , ONLY : CAIN, CAININ
 USE YOMOP    , ONLY : CFNCGL
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 !    DUMMY REAL
 REAL_B :: ZDUM(1,1)
+TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
+type(control_vector) :: zy
 
-TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
-
-INTEGER_M, INTENT(IN) :: kdprob,kmxvec
+INTEGER_M, INTENT(IN) :: kmxvec
 LOGICAL,   INTENT(IN) :: ldanerr
 
 REAL_B :: zlam(kmxvec),zmat(kmxvec,kmxvec),&
@@ -100,10 +99,9 @@ REAL_B, ALLOCATABLE :: zbge(:,:),zane(:,:)
 INTEGER_M :: inpcvs,invecs,invtot,i,info &
        &,IOUTTYPE,ipct,istc,iendc,ikl
 
-REAL_B :: za2bmin_ratio
+REAL_B :: za2bmin_ratio,zz
 INTEGER_M :: jk,jj,ji,jm,jkg,jkglo
 logical llfdbop,LLPPTSF,LL131TL,LLOBS
-type (distributed_vector) :: zy
 CHARACTER CLFCGL*9
 
 INTERFACE
@@ -133,20 +131,21 @@ invtot = min(kmxvec,invecs+inpcvs)
 
 ALLOCATE (zcglwk(invtot))
 DO i=1,invtot
-  CALL ALLOCATE_VECTOR (zcglwk(i),kdprob)
+  CALL allocate_ctlvec(zcglwk(i))
 ENDDO
 
 !--- copy preconditioner vectors to work file
 
 do jk=1,inpcvs
-  zcglwk(jk)%local(:) = VCGLPC(jk)%local(:)*sqrt(zlam(jk)-_ONE_)
+  zz=sqrt(zlam(jk)-_ONE_)
+  zcglwk(jk)%data = zz * VCGLPC(jk)%data
 ENDDO
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
 do jk=1,invecs
-  zcglwk(jk+inpcvs)%local(:) = VCGLEV(jk)%local(:)&
-   &*sqrt(zlam(jk+inpcvs)-_ONE_)
+  zz=sqrt(zlam(jk+inpcvs)-_ONE_)
+  zcglwk(jk+inpcvs)%data = zz * VCGLEV(jk)%data
 ENDDO
 
 !---  form the inner matrix for the Shermann-Morrison-Woodbury inversion
@@ -179,9 +178,9 @@ endif
 
 do ji=1,invtot
   do jm=1,ji-1
-    zcglwk(ji)%local(:) = zcglwk(ji)%local(:)-zmat(ji,jm)*zcglwk(jm)%local(:)
+    zcglwk(ji)%data = zcglwk(ji)%data - zmat(ji,jm)*zcglwk(jm)%data
   enddo
-  zcglwk(ji)%local(:) = zcglwk(ji)%local(:)/zmat(ji,ji)
+  zcglwk(ji)%data = zcglwk(ji)%data / zmat(ji,ji)
 ENDDO
 
 !--- Apply the change of variable to the eigenvectors and accumulate
@@ -213,11 +212,13 @@ if (LWRIEVEC .AND. LEVECGRIB) then
   call SUPP (' ')
 endif
 
-call allocate_vector (zy,NVADIM)
+call allocate_ctlvec(zy)
 
 !--- Take bg to Fourier space, if necessary.
 IF (ldanerr .and. .NOT.(LBGM .OR. LTRAJGP)) THEN
+  CALL GSTATS(15,0)
   CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
+  CALL GSTATS(15,1)
   call STEPO('0E0000000')
 ENDIF
 
@@ -245,7 +246,7 @@ LOBS=.FALSE.
 DO jj=1,invtot
   MCGLVEC = jj
 
-  zy%local(:) = zcglwk(jj)%local(:)*rscalpsqrt_dv%local(:)
+  zy%data = zcglwk(jj)%data * rscalpsqrt_dv%data
 
   if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
     if (LEVECGRIB) then
@@ -292,7 +293,7 @@ DO jj=1,invtot
 
 ENDDO
 
-call deallocate_vector (zy)
+call deallocate_ctlvec(zy)
 L131TL=LL131TL
 LOBS=LLOBS
 
@@ -339,7 +340,7 @@ do jk=1,NS2D
 ENDDO
 
 DO i=1,SIZE(zcglwk)
-  CALL DEALLOCATE_VECTOR (zcglwk(i))
+  CALL deallocate_ctlvec(zcglwk(i))
 ENDDO
 DEALLOCATE (zcglwk)
 

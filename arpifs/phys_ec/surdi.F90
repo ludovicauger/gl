@@ -11,7 +11,7 @@ SUBROUTINE SURDI
 !**   INTERFACE.
 !     ----------
 !        CALL *SURDI* FROM *SURAD*
-!              ------        -----
+!              -----        -----
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -46,7 +46,6 @@ SUBROUTINE SURDI
 #include "tsmbkind.h"
 
 USE YOERDI   , ONLY : RRAE     ,RALBSEAD ,&
-            &RALBICEVS_AR,RALBICENI_AR,RALBICEVS_AN,RALBICENI_AN,&
             &RALBSFO  ,REMISD   ,REMISL   ,REMISN   ,REMISS   ,&
             &RCARDI   ,RCH4     ,RN2O     ,RO3      ,RCFC11   ,&
             &RCFC12   ,REPALB   ,REPCLC   ,REPH2O   ,RSUNDUR
@@ -70,23 +69,14 @@ RSUNDUR=120._JPRB
 
 !*  Ocean surface albedo for diffuse radiation (Taylor et al., 1997)      
 RALBSEAD = 0.06_JPRB
+
 !*  For sea ice, monthly values are based on Ebert and Curry, 1993, Table 2.
 !   We take dry snow albedo as the representative value for non-summer
 !   months, and bare sea-ice as the representative value for summer
 !   months. The values for Antarctic are shifted six-months.
-!*  Sea ice surf. albedo for visible rad. (snow covered; Ebert and Curry, 1993)
-RALBICEVS_AR(1:12) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
-                      &0.975_JPRB,0.876_JPRB,0.778_JPRB,0.778_JPRB,&
-                      &0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB/)
-!*  Sea ice surf. albedo for near-IR rad. (snow covered; Ebert and Curry, 1993)
-RALBICENI_AR(1:12) = (/0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB,&
-                      &0.664_JPRB,0.476_JPRB,0.288_JPRB,0.288_JPRB,&
-                      &0.664_JPRB,0.664_JPRB,0.664_JPRB,0.664_JPRB/)
-DO JM=1,12
-  IM=MOD(JM+5,12)+1
-  RALBICEVS_AN(JM)=RALBICEVS_AR(IM)
-  RALBICENI_AN(JM)=RALBICENI_AR(IM)
-ENDDO
+! All computations brought back to *SUSWN*
+
+
 !*  Snow albedo in the presence of high vegetation
 RALBSFO=0.15_JPRB
 

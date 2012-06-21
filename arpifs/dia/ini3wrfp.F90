@@ -9,13 +9,13 @@ USE YOMLUN   , ONLY : NPPPSH   ,NULFP01  ,NULFP02  ,&
             &NULFP13 ,NULFP14  ,NULFP15
 USE YOMCT0   , ONLY : CNMEXP
 USE PARFPOS  , ONLY : JPOSDOM
-USE YOMFPC   , ONLY : NFPDOM   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,&
-            &LFPSPEC ,CFPFMT  ,CFPDOM
+USE YOMFPC   , ONLY : NFPDOM   ,LFPSPEC ,CFPFMT  ,CFPDOM
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOP    , ONLY : CFNPL    ,LINC
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
-USE YOMDIM   , ONLY : NFPDYNB  ,NFPAUXB  ,NFPSPA   ,NFPSPD
+USE YOMFPDIM , ONLY : NFPFBUF
+USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 
 #ifdef DOC
 
@@ -66,6 +66,7 @@ USE YOMDIM   , ONLY : NFPDYNB  ,NFPAUXB  ,NFPSPA   ,NFPSPD
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-12-31  from wrhfpsm/dm
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -77,10 +78,9 @@ INTEGER_M    ,INTENT(IN)  :: KFPCT0
 CHARACTER*(*),INTENT(OUT) :: CDFPFN(NFPDOM), CDLEC(NFPDOM)
 INTEGER_M    ,INTENT(OUT) :: KUNIT(NFPDOM), KBARP
 
-CHARACTER CLINC*4, CLLEC*16
+CHARACTER CLINC*4
 
 !     CLINC  : output filename increment
-!     CLLEC  : input file framework
 
 INTEGER_M :: IULFP(JPOSDOM)
 
@@ -161,9 +161,9 @@ ENDIF
 !*    3. Miscellaneous
 
 IF (CFPFMT == 'MODEL') THEN
-  KBARP = NFPSPA+NFPSPD+NFPAUXB+NFPPHY+NFPCFU+NFPXFU
+  KBARP = NFPSPBG+NDYNFPL+NFPFBUF
 ELSE
-  KBARP = NFPDYNB+NFPPHY+NFPCFU+NFPXFU
+  KBARP = NDYNFPL+NFPFBUF
 ENDIF
 
 !-----------------------------------------------------------------------

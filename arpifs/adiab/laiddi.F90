@@ -115,12 +115,12 @@ REAL_B :: FCLO2
 REAL_B :: FCLO3
 REAL_B :: FCLO4
 
-
+REAL_B,PARAMETER :: Z6_R=_ONE_/6._JPRB
 !     FUNCTIONS:
-FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)/6._JPRB
+FCLO1(PD)=-PD*(PD-_ONE_)*(PD-_TWO_)*Z6_R
 FCLO2(PD)= _HALF_*(PD+_ONE_)*(PD-_TWO_)*(PD-_ONE_)
 FCLO3(PD)=-_HALF_*(PD+_ONE_)*(PD-_TWO_)* PD
-FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)/6._JPRB
+FCLO4(PD)=PD*(PD-_ONE_)*(PD+_ONE_)*Z6_R
 
 !     ------------------------------------------------------------------
 

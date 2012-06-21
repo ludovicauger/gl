@@ -22,7 +22,7 @@ c
 c     izs(1),rzs(1),dzs(1) sont des zones de travail pour prosca
 c
 c----
-      use yom_distributed_vectors
+      use control_vectors
       implicit none
 c
 c         arguments
@@ -30,8 +30,8 @@ c
       logical sscale
       integer n,nm,jmin,jmax        
       real precos,alpha(nm)
-      type (distributed_vector) :: depl,diag,aux
-      type (distributed_vector),dimension(nm) :: ybar,sbar
+      type (control_vector) :: depl,diag,aux
+      type (control_vector),dimension(nm) :: ybar,sbar
       external prosca,ctonb,ctcab
 c
 c         variables locales
@@ -52,15 +52,15 @@ c
           ps = DOT_PRODUCT (aux,sbar(jp))
           r=ps
           alpha(jp)=r
-          aux%local(:) = aux%local(:)-r*ybar(jp)%local(:)
+          aux%data = aux%data -r * ybar(jp)%data
       enddo
 c
 c         preconditionnement
 c
       if (sscale) then
-          aux%local(:) = aux%local(:)*precos
+          aux%data = aux%data * precos
       else
-          aux%local(:) = aux%local(:)*diag%local(:)
+          aux%data = aux%data * diag%data
       endif
 c
 c         remontee
@@ -70,7 +70,7 @@ c
           if (jp.gt.nm) jp=jp-nm
           ps = DOT_PRODUCT (aux,ybar(jp))
           r=alpha(jp)-ps
-          aux%local(:) = aux%local(:)+r*sbar(jp)%local(:)
+          aux%data = aux%data + r * sbar(jp)%data
       enddo
 
       call ctcab (n,aux,depl)

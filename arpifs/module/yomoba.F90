@@ -19,12 +19,8 @@ SAVE
 ! MOBDD2 : integer second data description record array
 ! COBDD1 : character first data description record array
 ! COBDD2 : character second data description record array
-! MOBPNT : pseudo-address of observations in robsar
-! MPROTP : first obs. pseudo-obs. number in ROBSAR array for each obs. type
 ! MNBOTP : number of  observations in ROBSAR  for each observation type
 ! MUTILW : number of uses in CANARI for each observed parameter
-! MAPOMM : for each obs., position number in ROBSAR depending on its category
-!          (TOVS or non-TOVS)
 
 ! nota bene : pseudo-XXXXX = XXXXX - 1
 !-----------------------------------------------------------------------
@@ -39,10 +35,7 @@ INTEGER_M,ALLOCATABLE:: MOBDD2(:)
 CHARACTER(LEN=JPDDRCH) :: COBDD1
 CHARACTER(LEN=JPDDRCH) :: COBDD2
 
-INTEGER_M,ALLOCATABLE:: MOBPNT(:)
-INTEGER_M,ALLOCATABLE:: MAPOMM(:)
 INTEGER_M,ALLOCATABLE:: MUTILW(:)
-INTEGER_M :: MPROTP(JPNOTP)
 INTEGER_M :: MNBOTP(JPNOTP)
 
 !-----------------------------------------------------------------------

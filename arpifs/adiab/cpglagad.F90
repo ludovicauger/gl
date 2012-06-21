@@ -110,7 +110,7 @@ REAL_B :: PSVD1(NPROMA,NFLEVG)
 INTEGER_M :: IEND, ILEV, IST, JLEV, JROF, JVAR
 
 ! * LOCAL LOGICAL SCALARS:
-LOGICAL :: LLNHSITER, LLNHSFIRST, LLFULLIMP, LLNOTR, LLPC_FULL_C
+LOGICAL :: LLNHSITER, LLNHSFIRST, LLNOTR, LLPC_FULL_C
 
 !     ------------------------------------------------------------------
 
@@ -124,14 +124,11 @@ LOGICAL :: LLNHSITER, LLNHSFIRST, LLFULLIMP, LLNOTR, LLPC_FULL_C
 IST   = 1
 IEND  = KNUMB
 
-LLFULLIMP = .FALSE.
-
 ! corrector of full iterative process 
 LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
 LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Non-hydrostatic iteration after Bubnova et al. (1995) for LAM
-LLNHSITER=(NCURRENT_ITER >= 1).AND.(.NOT.LLFULLIMP).AND.&
- &LLNOTR.AND.(CDCONF == 'S')
+LLNHSITER=(NCURRENT_ITER >= 1).AND.LLNOTR.AND.(CDCONF == 'S')
 
 
 !------------------------------------------------------------------------

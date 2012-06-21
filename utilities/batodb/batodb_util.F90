@@ -15,19 +15,21 @@ END FUNCTION FSIGDZ
 
 !=====================================================================
 
-SUBROUTINE CMALEN(icmalen,ilenobs,ilenddr)
+SUBROUTINE CMALEN(kpool,icmalen,ilenobs,ilenddr)
 
 #include "tsmbkind.h"
-USE BATODB_MODULE, ONLY : INBOBS, ZDATALOC
+USE BATODB_MODULE
 
 implicit none
 
-  INTEGER_M jobs, iotp, icmalen, icmawg, ilenobs, ilenddr
+  INTEGER_M, INTENT(IN) :: kpool
+  INTEGER_M jobs, iotp, icmalen, icmawg, ilenobs, ilenddr, j
 
   ilenobs=15684
   ilenddr=3072
   icmalen=0
-  do jobs=1, INBOBS
+  do j=1,ITNBOPO(kpool)
+    jobs=int(sum(ITNBOPO(0:kpool-1)))+j
     iotp=int(ZDATALOC(jobs,3))
     icmalen = icmalen + 42  ! loco standard
     if (iotp == 7) icmalen = icmalen + 357   ! tovs preproc et brut

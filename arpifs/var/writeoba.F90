@@ -42,30 +42,36 @@ SUBROUTINE WRITEOBA
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
             &MOBDD2   ,COBDD1   ,COBDD2
-USE YOMCMDDR , ONLY : NLENCD1  ,NLENCD2
+USE YOMCMDDR
 USE YOMCT0   , ONLY : NPROC    ,LSCREEN
 USE YOMDB
 USE YOMVAR   , ONLY : LAVCGL
 USE YOMANA   , ONLY : NANDAT, NANTIM
+USE YOMCMA   , ONLY : NRESUPD
+USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
 
 
 REAL_B :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER_M :: IOLDSTAT, INUMBINS
-INTEGER_M :: INFO(34+2*NPROC)
+INTEGER_M :: INFO(0)
 INTEGER_M :: IERR,ILENDDRS,ILENROBS,IPKMETHOD,ILENPKCMA,IOFF
 INTEGER_M :: ITAG,ILREC,IRET,IRETLOCK,IWHAT,IMAXLEN
 INTEGER_M :: IMAXPKCMA,ICHUNKS,INEXT,IPT,ILEN,IEND,ILENBUF,ILENWRITE,II
 INTEGER_M :: JROC,JCHUNK,J
 INTEGER_M :: ioldebug, idummy, mpe_myrank
+INTEGER_M :: imxupd
 INTEGER_M :: inf, itiny, inan, iflag, ienv
-INTEGER_M :: itslots, ileft_margin, iright_margin
+INTEGER_M :: itslots, ileft_margin, iright_margin, ignore_tsl
 character(len=20) clenv
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
-LOGICAL   :: LLSAVE, LLSWAPOUT, LLall_obs
-REAL_B :: ZINFO
+LOGICAL   :: LLSAVE, LLSWAPOUT
+REAL_B :: ZINFO(0)
+character(len=1) CL_print_ddrs
+INTEGER_M :: inproca, inprocb, iWTMETHOD
+logical :: LLWTINDEP, LLWTREMAP
 
 #include "openmp_obs.h"
 
@@ -78,26 +84,51 @@ REAL_B :: ZINFO
 ILENDDRS = NLENCD1+NLENCD2
 
 CALL CONVDDR(-1,ZDDRS,&
- &MOBDD1(1),ROBDD1(1),COBDD1,&
- &MOBDD2(1),ROBDD2(1),COBDD2)
+            &MOBDD1(1),ROBDD1(1),COBDD1,&
+            &MOBDD2(1),ROBDD2(1),COBDD2)
+
+CALL getenv('ODB_PRINT_DDRS', CL_print_ddrs)
+if (CL_print_ddrs == '1') then
+  write(nulout,*) '*** WRITEOBA: print of ddrs on pe#',myproc,' ***'
+  write(nulout,*) 'start of ddr#1:'
+  do j=1,NLENCD1
+    write(nulout,'(1x,i4,2x,g25.15)') j,zddrs(j)
+  enddo
+  write(nulout,*) 'start of ddr#2:'
+  do j=NLENCD1+1,NLENCD1+NLENCD2
+    write(nulout,'(1x,i4,2x,g25.15)') j-NLENCD1,zddrs(j)
+  enddo
+  write(nulout,*) '*** WRITEOBA: end of print of ddrs on pe#',myproc,' ***'
+endif
 
 !*          1.1   WRITE DDRS
 
 !--ODB
 IRET = 0
-CALL GETDB('DDRS', 1, IRET, INFO, 0,ZINFO,0, &
- -1, -1, -1, -1, -1)
-IF(IRET /= ILENDDRS) THEN
-  WRITE(NULERR,*) ' IRET=',IRET ,' ILENDDRS=',ILENDDRS
+CALL GETDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0, &
+          & -1, -1, -1, -1, -1, -1)
+IF((IRET >= ILENDDRS .and. mod(IRET,ILENDDRS) /= 0) .or. &
+    IRET <  ILENDDRS) THEN
+  WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS
   CALL ABORTDB('WRITEOBA','PROBLEM READING DDRS FROM ODB',IRET)
 ENDIF
 
-ROBDDR(1:ILENDDRS,MDB_BULKDATA_AT_DDRS) = ZDDRS(1:ILENDDRS)
+ICHUNKS=IRET/ILENDDRS
+DO JCHUNK=1,ICHUNKS
+  IPT = ILENDDRS * (JCHUNK - 1)
+  ROBDDR(IPT + NCD1NUP, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1NUP)
+  ROBDDR(IPT + NCD1CON, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1CON)
+  ROBDDR(IPT + NCD1NST, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1NST)
+  ROBDDR(IPT + NCD1OD, MDB_BULKDATA_AT_DDRS)  = ZDDRS(NCD1OD)
+  ROBDDR(IPT + NCD1OT, MDB_BULKDATA_AT_DDRS)  = ZDDRS(NCD1OT)
+  ROBDDR(IPT + NCD1EN1:IPT + NCD1EN16, MDB_BULKDATA_AT_DDRS) = ZDDRS(NCD1EN1:NCD1EN16)
+!   ROBDDR(IPT + , MDB_BULKDATA_AT_DDRS) = ZDDRS()
+ENDDO
 
 IRET = 0
-CALL PUTDB('DDRS', 1, IRET, INFO, 0,ZINFO,0)
-IF(IRET /= ILENDDRS) THEN
-  WRITE(NULERR,*) ' IRET=',IRET ,' ILENDDRS=',ILENDDRS
+CALL PUTDB('DDRS', 1, IRET, INFO, 0, ZINFO, 0)
+IF(IRET /= ICHUNKS * ILENDDRS) THEN
+  WRITE(NULERR,*) 'WRITEOBA: IRET=',IRET ,' ILENDDRS=',ILENDDRS,' ICHUNKS=',ICHUNKS
   CALL ABORTDB('WRITEOBA','PROBLEM WRITING DDRS TO ODB',IRET)
 ENDIF
 
@@ -105,6 +136,7 @@ ENDIF
 
 !--ODB
 LLSAVE = .TRUE.
+
 !== fce-calc : do NOT update into the file
 if (LAVCGL) LLSAVE = .FALSE.
 
@@ -123,6 +155,11 @@ if (LSCREEN) then
     itslots = 1
     if (clenv /= ' ') read(clenv,*) itslots
     
+    CALL getenv('ODB_CCMA_IGNORE_TSLOTS', clenv)
+    ignore_tsl = 0
+    if (clenv /= ' ') read(clenv,*) ignore_tsl
+    if (ignore_tsl /= 0) itslots = -abs(itslots)
+    
     CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
     ileft_margin = 0
     if (clenv /= ' ') read(clenv,*) ileft_margin
@@ -131,23 +168,41 @@ if (LSCREEN) then
     iright_margin = 0
     if (clenv /= ' ') read(clenv,*) iright_margin
 
+    CALL getenv('ODB_CCMA_WTMETHOD', clenv)
+    iwtmethod = 107
+    if (clenv /= ' ') read(clenv,*) iwtmethod
+    
+    CALL getenv('ODB_CCMA_OBS_RANDOMIZE', clenv)
+    LLWTREMAP = (clenv == '1')
+
+    CALL getenv('NPROCA', clenv)
+    inproca = NPROC
+    if (clenv /= ' ') read(clenv,*) inproca
+
+    CALL getenv('NPROCB', clenv)
+    inprocb = 1
+    if (clenv /= ' ') read(clenv,*) inprocb
+    
     CALL STOREDB(-1) ! Save ECMA (whatever was still in memory; all pools)
 
-    LLall_obs = .FALSE.
     LLSAVE    = .TRUE.
     LLSWAPOUT = .TRUE.
-    CALL SHUFFLE_ODB(NULOUT, LLall_obs, LLSAVE, LLSWAPOUT, &
-     NANDAT, NANTIM, &
-     ileft_margin, iright_margin, &
-     itslots, &
-     NPROC, 1)
+    imxupd = NRESUPD
+    LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
+    CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
+                     LLSAVE, LLSWAPOUT, &
+                     NANDAT, NANTIM, imxupd, &
+                     ileft_margin, iright_margin, &
+                     itslots, &
+                     inproca, inprocb, &
+                     iWTMETHOD, LLWTINDEP, LLWTREMAP)
   endif
 endif! if (LSCREEN) then ...
 
+CALL SWAPOUTDB('*',-1,LLSAVE)
 CALL CLOSEDB(LLSAVE)  
 WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
 CALL FLUSH(NULOUT)
-
 
 !     ------------------------------------------------------------------
 RETURN

@@ -1,6 +1,5 @@
 MODULE YOMRINC
 
-
 #include "tsmbkind.h"
 
 IMPLICIT NONE
@@ -12,7 +11,6 @@ SAVE
 ! NTLMAX  : TRUNCATION OF THE INPUT CONTROL VECTOR (MULTI-INCREMENTAL)
 ! NTLEFRE : (NTLMAX+1)*(NTLMAX+1)
 ! NTLPEC2G: (NTLMAX+1)*(NTLMAX+2)
-! NTLVADIM: DIMENSION OF INPUT CONTROL VECTOR (MULTI-INCREMENTAL)
 ! QNLMINQ : minimum Q returned by QNEGLIM (and TOVCLR)
 ! QNLCURV : controls curvature of QNEGLIM transfer function for small Q
 
@@ -21,16 +19,10 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-INTEGER_M :: NTLMAX
-INTEGER_M :: NTLEFRE
-INTEGER_M :: NTLPEC2G
-INTEGER_M :: NTLVADIM
-
 REAL_B,ALLOCATABLE:: SPA3I(:,:,:)
 REAL_B,ALLOCATABLE:: SPA2I(:,:)
 
 REAL_B :: QNLMINQ
 REAL_B :: QNLCURV
-
 
 END MODULE YOMRINC

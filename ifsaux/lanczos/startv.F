@@ -1,7 +1,7 @@
       REAL FUNCTION STARTV(N,J,R,WRK,NQ,EPS,MSGLVL)
 #ifndef SGI
 
-      USE YOM_DISTRIBUTED_VECTORS
+      USE control_vectors
 C
 C     .... This routine delivers a starting vector in R and returns |R|;
 C     .... it returns ZERO if range is spanned or if no starting vector
@@ -26,7 +26,7 @@ C     .. Scalar Arguments ..
       INTEGER                          J, MSGLVL, N
 C     .. Array Arguments ..
       REAL R(5*N), WRK(N)
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
+      TYPE (control_vector) :: ZVAZY,ZVAZH
       INTEGER                          NQ(4)
 C     .. Local Scalars ..
       REAL ONE, RNM2, T, ZERO
@@ -57,25 +57,23 @@ c              R(I) = RANDOM(IRAND) - 0.5E0
    20       CONTINUE
          END IF
 
-         CALL ALLOCATE_VECTOR (ZVAZY,N)
-         CALL ALLOCATE_VECTOR (ZVAZH,N)
+         CALL ALLOCATE_CTLVEC(ZVAZY)
+         CALL ALLOCATE_CTLVEC(ZVAZH)
 
          ZVAZY = R(1:N)
-         CALL OPM(N,ZVAZY,ZVAZH)
-         NQN=NQ(3)+N-1
-         R(NQ(3):NQN) = ZVAZH
+         CALL OPM(ZVAZY,ZVAZH)
 C
 C     ....    apply operator to put R in range (essential if M singular)
 C
-         CALL OPK(N,R(NQ(3)),R)
+         CALL OPK(ZVAZH,ZVAZY)
+         CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZY, N, R(1:N))
 
-         ZVAZY = R(1:N)
-         CALL OPM(N,ZVAZY,ZVAZH)
+         CALL OPM(ZVAZY,ZVAZH)
          NQN=NQ(3)+N-1
-         R(NQ(3):NQN) = ZVAZH
+         CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
 
-         CALL DEALLOCATE_VECTOR (ZVAZY)
-         CALL DEALLOCATE_VECTOR (ZVAZH)
+         CALL DEALLOCATE_CTLVEC(ZVAZY)
+         CALL DEALLOCATE_CTLVEC(ZVAZH)
 C
          RNM2 = DDOT(N,R,1,R(NQ(3)),1)
          IF (RNM2.EQ.ZERO) THEN
@@ -88,16 +86,16 @@ C
                   CALL DAXPY(N,T,WRK,1,R,1)
    40          CONTINUE
 
-               CALL ALLOCATE_VECTOR (ZVAZY,N)
-               CALL ALLOCATE_VECTOR (ZVAZH,N)
+               CALL ALLOCATE_CTLVEC(ZVAZY)
+               CALL ALLOCATE_CTLVEC(ZVAZH)
 
                ZVAZY = R(1:N)
-               CALL OPM(N,ZVAZY,ZVAZH)
+               CALL OPM(ZVAZY,ZVAZH)
                NQN=NQ(3)+N-1
-               R(NQ(3):NQN) = ZVAZH
+               CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(3):NQN))
 
-               CALL DEALLOCATE_VECTOR (ZVAZY)
-               CALL DEALLOCATE_VECTOR (ZVAZH)
+               CALL DEALLOCATE_CTLVEC(ZVAZY)
+               CALL DEALLOCATE_CTLVEC(ZVAZH)
 
                T = DDOT(N,R(NQ(3)),1,R,1)
 C              %bgn%

@@ -10,20 +10,24 @@
 CPP="/lib/cpp"
 
 #-- Optimization flags
-OPT="-g3 -O1 -mips4 -r10000 -OPT:Olimit_opt=on"
+OPT="-g3 -O2 -mips4 -r10000 -OPT:Olimit_opt=on"
+#OPT="-g3 -O1 -mips4 -r10000 -OPT:Olimit_opt=on"
+#OPT="-g -O0 -mips4 -r10000 -OPT:Olimit_opt=on"
 
 #-- Fortran90
-FC="f90 -n32 -ansi -mp"
+#FC="f90 -n32 -ansi -mp"
+FC="f90 -n32 -ansi"
 FCFLAGS="$OPT -DSGI -DNO_UNDEF -macro_expand"
 FCEXT=F90
 
 #-- C-compiler
+#CC="cc -n32 -mp"
 CC="cc -n32"
-CCFLAGS="$OPT -DSGI -woff 1167,1174,1552,1164"
+CCFLAGS="$OPT -DSGI -woff 1167,1174,1552,1164,1275"
 CCEXT=c
 
 #-- C-compiler (extended version for compilation platform only)
-XCC="cc -n32"
+XCC="cc -n32 -mp"
 XCCFLAGS="$OPT -DSGI -woff 1167,1174,1552,1164"
 
 #-- Module file extension (suffix) & convert uppercase
@@ -49,7 +53,8 @@ if [[ $MODIF -eq 1 && -f $LIBDIR/libodb.a ]] ; then
 else
   LIBSHARED="$workdir/libodb.a"
 fi
-LIBSHARED="$LIBSHARED -lmalloc -lm -lc"
+#LIBSHARED="$LIBSHARED -lmalloc -lm -lc"
+LIBSHARED="$LIBSHARED -lm -lc"
 
 #-- Commonly used flags to include files and modules in Fortran90 codes
 FCINCL="-I . -I $INCL -I $MODINCL"
@@ -83,12 +88,14 @@ LEXLIB=
 
 #-- Message passing libraries (ECMWF's new [in cy23r3] MPL-lib is inside IFSAUX)
 MPLIBS="-L $LIBDIR -lifsaux -lmpi"
+SPLIBS="-L $LIBDIR -lifsaux -lmpi_serial"
 
 #-- X-windows related libs/options
 XWLIBS="-woff 1164 -lXm -lXt -lX11"
 
 #-- Include -lmalloc ?
-MALLOCLIB=-lmalloc
+#MALLOCLIB=-lmalloc
+MALLOCLIB=
 
 #-- Regular expression library
 REGEXLIB=-lgen

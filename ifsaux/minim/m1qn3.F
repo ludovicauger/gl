@@ -68,7 +68,7 @@ c                               code before and after the call to m1qn3a.
 c                               
 c
 c----
-      use yom_distributed_vectors
+      use control_vectors
       implicit none
 c
 c         arguments
@@ -76,13 +76,13 @@ c
       integer n,impres,io,mode,niter,nsim,iz(5),m,mmemo       
       real f,dxmin,df1,epsg       
       external simul,prosca,ctonb,ctcab
-      type (distributed_vector) :: x,g
-      type (distributed_vector),dimension(mmemo) :: ybar,sbar
-      type (distributed_vector) :: rzdiag
+      type (control_vector) :: x,g
+      type (control_vector),dimension(mmemo) :: ybar,sbar
+      type (control_vector) :: rzdiag
 c
 c         variables locales
 c
-      type (distributed_vector) :: rzd,rzgg,rzaux
+      type (control_vector) :: rzd,rzgg,rzaux
       real alpha(m)
       logical inmemo
       logical sscale
@@ -134,9 +134,9 @@ c
 c
 c     --- mmemo = number of (y,s) pairs in core memory
 c
-      call allocate_vector(rzd,n)
-      call allocate_vector(rzgg,n)
-      call allocate_vector(rzaux,n)
+      call allocate_ctlvec(rzd,  x)
+      call allocate_ctlvec(rzgg, x)
+      call allocate_ctlvec(rzaux,x)
 c
       if(m.eq.mmemo) then
         inmemo=.true.
@@ -271,9 +271,9 @@ c
      /       /5x,"f         = ",e15.8
      /       /5x,"norm of g = ",e15.8)
 
-      call deallocate_vector(rzd)
-      call deallocate_vector(rzgg)
-      call deallocate_vector(rzaux)
+      call deallocate_ctlvec(rzd)
+      call deallocate_ctlvec(rzgg)
+      call deallocate_ctlvec(rzaux)
       return
       end
 c

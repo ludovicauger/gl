@@ -43,16 +43,17 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI
+USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,NMDI
 USE YOMLUN   , ONLY : NULERR
 USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,&
             &         NPILOT   ,NTDROP   ,NGTHRB   ,NSATEM   ,&
             &         MSQBYCTP ,NSATOB   ,NSCAT5
 USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
             &         LTC      ,RAQC     ,RLQC     ,FJOS     ,&
-            &         NTCOBS_L ,NTCONM_L ,RTCNDP   ,NTCIXG_L ,&
+            &         NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
             &         LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
-            &         JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD
+            &         JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD,&
+            &         LQVARQC
 USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
             &         NSIM4DL
 USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
@@ -69,13 +70,14 @@ INTEGER_M, INTENT(IN), DIMENSION(KDOBS) :: KCMBDY,KCDTYP
 INTEGER_M, INTENT(IN), DIMENSION(KDOBS,KDBDY) :: KVAR,KVNMRQ
 REAL_B, INTENT(INOUT), DIMENSION(KDOBS,KDBDY) :: PHOFX
 
-REAL_B, DIMENSION(KDOBS,KDBDY) :: ZFJOS,ZQCW,ZOM1DEP
+REAL_B, DIMENSION(KDOBS,KDBDY) :: ZFJOS,ZQCW,ZOM1DEP,ZFJOS_HR
 INTEGER_M :: JOBS,JBODY
 INTEGER_M :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,IGRP&
            &,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ
 REAL_B :: ZJ1P,ZJ2P&
-        &,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON
-LOGICAL LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV
+        &,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
+        &,ZJO_OFFSET,ZDEPHR,ZFJON,ZFJOQC
+LOGICAL LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV,LLUPDVQC,LLQVARQC_MIN
 
 #include "fcobs.h"
 
@@ -85,12 +87,20 @@ LOGICAL LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV
 !        1.       Cost function
 !                 -------------
 
-!           1.0   Preset
+!           1.0.1 Preset
 ZQCW(:,:)=_ONE_
 ZFJOS(:,:)=RMDI
+
 ILEN=MLNSET(KSET)
 IMXBDY=MMXBDY(KSET)
 LL_AMBIG_REM=KOBSTYPE == NSCATT .AND. .NOT.LQSCATT
+
+!           1.0.2 When to do Variational quality control.
+
+LLITERQC = NITER4D >= NITERQC .AND. NITERQC <= NITER &
+   &.AND. .NOT.LOBSREF .AND. LVARQCG
+LLQVARQC_MIN=LQVARQC .AND. .NOT.LOBSC1
+IF(LLQVARQC_MIN) ZFJOS_HR(:,:)=RMDI
 
 !           1.1   Time correlation. The cost-function calculation is
 !                 deferred until all time slots are available.
@@ -101,15 +111,24 @@ IF(LTC .AND. NTCOBS_L /= 0 .AND. &
   DO JOBS=1,ILEN
     ICMONM=MOBHDR(JOBS,MDBONM)
     DO JBODY=1,KCMBDY(JOBS)
+      IF(PHOFX(JOBS,JBODY) == RMDI) CYCLE   ! If ECMA in last trajectory
       IIVAR=KVAR(JOBS,JBODY)
 
 !*          1.1.1 Is current obs. on the correlated list?
       IF(IIVAR == NVAR_Z .OR. IIVAR == NVAR_PS) THEN   ! Ps and Z only.
         IX=MINLOC(ABS(NTCONM_L(1:NTCOBS_L)-ICMONM))
         IF(NTCONM_L(IX(1)) == ICMONM) THEN
+!*          1.1.2 Store current departure in RTCNDP (global array).
           IXG=NTCIXG_L(IX(1))
           RTCNDP(IXG)=PHOFX(JOBS,JBODY)
           PHOFX(JOBS,JBODY)=RMDI
+
+!*          1.1.3 Quadratic VarQC requires High_Res dep. Store in RTCNDPHR.
+          IF(LLQVARQC_MIN) THEN
+            IBODY=MLNKH2B(JOBS)+(JBODY-1)
+            ZDEPHR=ROBODY(IBODY,MDBIFC1(NUPTRA+1))
+            RTCNDPHR(IXG)=ZDEPHR/ROBODY(IBODY,MDBFOE)
+          ENDIF
         ENDIF
       ENDIF
 
@@ -117,13 +136,8 @@ IF(LTC .AND. NTCOBS_L /= 0 .AND. &
   ENDDO
 ENDIF
 
-!           1.2   When to do Variational quality control.
-
-LLITERQC = NITER4D >= NITERQC .AND. NITERQC <= NITER &
-   &.AND. .NOT.LOBSREF .AND. LVARQCG
-
-!           1.2.1 First time: Store VarQC parameters in OBD.
-IF(LOBSC1 .AND. NUPTRA == 0) THEN
+!           1.2.1 Trajectory: Store VarQC parameters in OBD.
+IF(LOBSC1) THEN
   DO JBODY=1,IMXBDY
 !OCL NOVREC
     DO JOBS=1,ILEN
@@ -161,6 +175,14 @@ DO JBODY=1,IMXBDY
     LLU=IIVNM == NVNUMB(01) .OR. IIVNM == NVNUMB(56) .OR. IIVNM == NVNUMB(62)
     LLV=IIVNM == NVNUMB(02) .OR. IIVNM == NVNUMB(57) .OR. IIVNM == NVNUMB(61)
 
+!*          1.3.1 Cost per datum, based on current departure.
+!EA ZFJON=PHOFX(JOBS,JBODY)*ZOM1DEP(JOBS,JBODY)
+!EA IF(LLU) THEN
+!EA   ZFJON=ZFJON+PHOFX(JOBS,JBODY+1)*ZOM1DEP(JOBS,JBODY+1)
+!EA ELSEIF(LLV) THEN
+!EA   ZFJON=RMDI
+!EA ENDIF
+!EA ZFJOS(JOBS,JBODY)=ZFJON
     IF(LLV) THEN
       ZFJOS(JOBS,JBODY)=RMDI
     ELSEIF(LLU) THEN
@@ -168,6 +190,20 @@ DO JBODY=1,IMXBDY
         &+PHOFX(JOBS,JBODY+1)*ZOM1DEP(JOBS,JBODY+1)
     ELSE
       ZFJOS(JOBS,JBODY)=PHOFX(JOBS,JBODY)*ZOM1DEP(JOBS,JBODY)
+    ENDIF
+
+!*          1.3.2 Quadratic VarQC is based on High-Res departure.
+    IF(LLQVARQC_MIN) THEN
+      IBODY=MLNKH2B(JOBS)+(JBODY-1)
+      ZDEPHR=ROBODY(IBODY,MDBIFC1(NUPTRA+1))
+      ZFJON=(ZDEPHR/ROBODY(IBODY,MDBFOE))**2
+      IF(LLU) THEN
+        ZDEPHR=ROBODY(IBODY+1,MDBIFC1(NUPTRA+1))
+        ZFJON=ZFJON+(ZDEPHR/ROBODY(IBODY+1,MDBFOE))**2
+      ELSEIF(LLV) THEN
+        ZFJON=RMDI
+      ENDIF
+      ZFJOS_HR(JOBS,JBODY)=ZFJON
     ENDIF
     
   ENDDO
@@ -180,12 +216,12 @@ IF(LL_AMBIG_REM) THEN
   DO JOBS=1,ILEN
     IF(KCMBDY(JOBS) < 4) CYCLE
     IF(ZFJOS(JOBS,1) == RMDI .OR. ZFJOS(JOBS,3) == RMDI) THEN
-      ZFJOS(JOBS,1:4)=RMDI
+      ZFJOS(JOBS,:)=RMDI
     ELSE
       ZJ1P=ZFJOS(JOBS,1)**IP
       ZJ2P=ZFJOS(JOBS,3)**IP
       ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(_ONE_/IP)
-      ZFJOS(JOBS,2:4)=RMDI
+      ZFJOS(JOBS,2:)=RMDI
     ENDIF
   ENDDO
 ENDIF
@@ -219,18 +255,31 @@ IF(LLITERQC) THEN
           ZPGE=_ONE_-ZPNGE
           ZNORM=RSQRT2PI*RSQRT2PI/(4._JPRB*ZL*ZL)
 
-!*          1.5.3 Normal VarQC case.
+!*          1.5.3 Single datum (i.e. not U and V)
         ELSE
           ZPNGE=_ONE_-ZA
           ZPGE=_ONE_-ZPNGE
           ZNORM=RSQRT2PI/(_TWO_*ZL)
         ENDIF
         ZAOB=ZPGE*ZNORM/ZPNGE
-        ZEMJON=EXP(-_HALF_*ZFJOS(JOBS,JBODY))
-        ZFJOS(JOBS,JBODY)=-_TWO_*LOG( (ZAOB + ZEMJON)/(ZAOB + _ONE_) )
+
+        IF(LLQVARQC_MIN) THEN
+          ZFJON=ZFJOS_HR(JOBS,JBODY)     !Constant during inner-loop iterations
+        ELSE
+          ZFJON=ZFJOS(JOBS,JBODY)
+        ENDIF
+
+        ZEMJON=EXP(-_HALF_*ZFJON)
+        ZFJOQC=-_TWO_*LOG( (ZAOB + ZEMJON)/(ZAOB + _ONE_) )
+        ZQCW(JOBS,JBODY)=_ONE_-ZAOB/(ZAOB+ZEMJON)
+
+        IF(LLQVARQC_MIN) THEN
+          ZJO_OFFSET=ZFJOQC-ZFJON*ZQCW(JOBS,JBODY)
+          ZFJOQC=ZFJOS(JOBS,JBODY)*ZQCW(JOBS,JBODY)+ZJO_OFFSET
+        ENDIF
+        ZFJOS(JOBS,JBODY)=ZFJOQC
 
 !*          1.5.4 Var-QC-'weight' and 'effective' departure.
-        ZQCW(JOBS,JBODY)=_ONE_-ZAOB/(ZAOB+ZEMJON)
         ZOM1DEP(JOBS,JBODY)=ZOM1DEP(JOBS,JBODY)*ZQCW(JOBS,JBODY)
         IF(LL_AMBIG_REM) THEN
           ZOM1DEP(JOBS,JBODY+1:JBODY+3)=ZOM1DEP(JOBS,JBODY+1:JBODY+3)&
@@ -249,14 +298,16 @@ IF(LLITERQC) THEN
 ENDIF
 
 !*          1.5.5 Store 'effective' departure for use in adjoint.
-IF(NUPTRA < NRESUPD) THEN
+!*                There is no need to do it in trajectory run.
+IF(.NOT.LOBSC1) THEN
   DO JBODY=1,IMXBDY
 !OCL NOVREC
     DO JOBS=1,ILEN
       IF(JBODY > KCMBDY(JOBS) .OR. PHOFX(JOBS,JBODY).EQ.RMDI) CYCLE
       IBODY=MLNKH2B(JOBS)+(JBODY-1)
       IF(KOBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT5) THEN
-!       Because QuikSCAT is used at 50 km res. the weights are reduced by a factor 4
+!       Because QuikSCAT is used at 50 km res. the weights
+!       are reduced by a factor 4
         ZOM1DEP(JOBS,JBODY)=ZOM1DEP(JOBS,JBODY)*0.25
       ENDIF
       ROBODY(IBODY,MDBIOM0(NUPTRA+1))=ZOM1DEP(JOBS,JBODY)
@@ -266,12 +317,20 @@ ENDIF
 
 !*          1.6   Store result of VarQC, if last simulation.
 
-IF(NSIM4D == NSIM4DL .AND. LLITERQC .AND. NUPTRA == NRESUPD-1) THEN
+IF(LQVARQC) THEN
+! Final trajectory - if quadratic VarQC
+  LLUPDVQC=LOBSC1 .AND. LLITERQC .AND. NUPTRA == NRESUPD
+ELSE
+! Final simulation of the last minimisation
+  LLUPDVQC=NSIM4D == NSIM4DL .AND. LLITERQC .AND. NUPTRA == NRESUPD-1
+ENDIF
+IF(LLUPDVQC) THEN
   DO JOBS=1,ILEN
     DO JBODY=1,KCMBDY(JOBS)
       IBODY=MLNKH2B(JOBS)+(JBODY-1)
       IIVAR=KVAR(JOBS,JBODY)
 
+      IF(IIVAR == NMDI) CYCLE ! Fix for obscure problem
       IF(LVARQC(IIVAR,KOBSTYPE) .AND. PHOFX(JOBS,JBODY) /= RMDI) THEN
 
 !        1.6.1    Aposteriori probability of gross error = ZPGE.

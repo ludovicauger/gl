@@ -23,7 +23,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
             &NVARMAX  ,NMSMAX   ,&
             &NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
             &NS2D     ,NSA      ,NSS      ,NSAUX    ,NSMIN    ,&
-            &NSPOLEG  ,NPMAX    ,NCMAX    ,NTCMAX   ,NMTCMAX  ,&
+            &NSPOLEG  ,NCMAX    ,NTCMAX   ,NMTCMAX  ,&
             &NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,NLEI1    ,&
             &NLEI2    ,NLEI3    ,NLEI4    ,NLEI6    ,NLEI7    ,&
@@ -33,9 +33,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
             &LGRAQ    ,LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPT     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     ,&
-            &LGPQIN   ,LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,&
-            &NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,&
-            &NFPDYNB  ,NUNDEFLD ,LOPTPROMA,NPROMVC
+            &LGPQIN   ,LCLDPIN  ,NUNDEFLD ,LOPTPROMA,NPROMVC
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMDGC5  , ONLY : NG52C
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -64,7 +62,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
             &NVCLIS   ,NTOZ1D   ,&
             &NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
             &NLOA     ,NLOE     ,&
-            &NPH0     ,NPH9     ,NPHS     ,NVTEND   ,NVCAN
+            &NPH0     ,NPH9     ,NPHS     ,NVCAN
 USE YOMVAR   , ONLY : LJC      ,LAVCGL
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
            &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
@@ -78,13 +76,9 @@ USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
             &JPVDIAG  ,JPVCLIU  ,JPCAN
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LEPCLD   ,LEO3CH
 USE YOMINI   , ONLY : NEINI
-USE PARFPOS  , ONLY : JPOSSCVA
-USE YOMFPC   , ONLY : NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3P    ,&
-            &NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFPCLI
+USE YOMFPC   , ONLY : NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,NFPCLI
 USE YOMFPG   , ONLY : NFPMAX
-USE YOMAFPDS , ONLY : NAFPOS
 USE YOMVRTL  , ONLY : L131TL
-USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDRM   ,LNUDSD   ,&
             &LNUDSM   ,LNUDST
@@ -130,7 +124,6 @@ USE YOMDYNA  , ONLY : LGWADV
 !     Externals.
 !     ----------
 !        SUDIMO - DIMENSIONS OF OBS. RELATED ARRAYS
-!        SUFPDIM- DIMENSIONS OF Full-POS RELATED ARRAYS
 
 !     Reference.
 !     ----------
@@ -282,6 +275,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !      Modified by E. Holm      : 00-11-28 Heterogeneous chemistry coefficient added (NVCLIS=8)
 !      Modified by E. Bazile    : 00-12-12 NVRS=4 by default.
 !      Modified by M. Hamrud    : 01-03-25 Split SUDIM in SUDIM1 and SUDIM2
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      D.Salmond (15-10-01) FULLIMP mods
 !      J.Vivoda (03-2002) PC schemes for NH dynamics
 !      Modified by C. Moussy   : 02-09-06 set NG2D9=3 for 2TL tendency coupling
@@ -289,6 +283,8 @@ USE YOMDYNA  , ONLY : LGWADV
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !      Modified 09-2002 K. YESSAD: some cleanings and bug corrections in part 5.
+!      Modified by JM Audoin : 02-11-29 reset NG2D9=3*IFD2DD 2TL tendency coupling
+!      Modified 03-01-31 P.Smolikova : variable d4 in 2tl PC NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -658,7 +654,7 @@ WRITE(NULOUT,'('' NUMBER OF FIELDS '')')
 WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,'' NFLEVL ='',I6,&
         &'' NPSP='',I6,'' NFTHER='',I6,&
         &'' NFPASS='',I6,'' NFAUX ='',I6,'' NF3D  ='',I6,&
-	&'' NFVDAUX='',I6,&
+        &'' NFVDAUX='',I6,&
         &'' NFD2D ='',I6,'' NFC2D ='',I6)')&
   &NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX,NF3D,NFVDAUX,NFD2D ,NFC2D
 WRITE(UNIT=NULOUT,FMT='('' NFTHERG='',I6,&
@@ -671,36 +667,6 @@ WRITE(UNIT=NULOUT,FMT='(&
 WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
 WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
 WRITE(UNIT=NULOUT,FMT='('' NSLEVW='',I10)')NSLEVW
-
-!     ------------------------------------------------------------------
-!*       4. Initialize the number of fields in Full Post-processing
-!           -------------------------------------------------------
-
-IF (LFPOS.AND.NFPASS > JPOSSCVA) THEN
-  CALL ABOR1 (' TOO MANY PASSIVE SCALARS FOR POST-PROCESSING')
-ENDIF
-NFPXLEV=MAX(NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFLEVG)
-NFPPHYB=NFPPHY+NFPCFU+NFPXFU
-CALL SUFPDIM(NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,&
-            &NAFPOS,NFPXLEV)
-
-IF (.NOT.LFPOS) THEN
-! ****   TEMPORARY FIX *****
-  NFPAUXB=0
-  IF(LGPQ) NFPAUXB=NFPAUXB+NFLEVG
-  IF(LGPO3)NFPAUXB=NFPAUXB+NFLEVG
-  IF(LGPL) NFPAUXB=NFPAUXB+NFLEVG
-  IF(LGPI) NFPAUXB=NFPAUXB+NFLEVG
-  IF(LGPA) NFPAUXB=NFPAUXB+NFLEVG
-ENDIF
-
-WRITE(UNIT=NULOUT,FMT='('' FULL-POS DIMENSIONING'')')
-WRITE(UNIT=NULOUT,FMT='('' NFPGT1  = '',I4,'' NFPAUXB = '',I4,&
-    &'' NFPSPA  = '',I4,'' NFPSPD  = '',I4,'' NFPSPB  = '',I4,&
-    &'' NFPGT0B = '',I4,'' NFPDYNB = '',I4,'' NFPPHYB = '',I4,&
-    &'' NAFPOS  = '',I4,'' NFPXLEV = '',&
-    &I4)') NFPGT1,NFPAUXB,NFPSPA,NFPSPD,NFPSPB,NFPGT0B,NFPDYNB,NFPPHYB,&
-    &NAFPOS,NFPXLEV
 
 !     ------------------------------------------------------------------
 !*       5. Initialize grid point array dimensioning.
@@ -839,6 +805,7 @@ ELSE
         IF (NFPASS > 0)    NG3D9=NG3D9+NFPASS       ! SVT9 (passive scalars)
         IF (LNHDYN)        NG3D9=NG3D9+3            ! SPDT9,SPDT9L,SPDT9M
         IF (LNHDYN)        NG3D9=NG3D9+3            ! SVDT9,SVDT9L,SVDT9M
+        IF (LVDAUX)        NG3D9=NG3D9+1            ! CSVDAUXT9
       ENDIF
 
       ! * Additional auxiliary (term X for d4 in NH model). 
@@ -889,7 +856,7 @@ ELSE
   ELSE
     IF (LTWOTL) THEN
       ! * the t-dt 2D variables used are "SPT9","SPT9L","SPT9M".
-      !   but only in the case "LFULLIMP.OR.LPC_FULL".
+      !   but only in the case "LFULLIMP.OR.LPC_FULL.OR.LTENC".
 
       ! [X]T9 arrays used to store X(t) for corrector
       IF(LFULLIMP.OR.LPC_FULL.OR.LTENC)THEN
@@ -915,8 +882,8 @@ ENDIF
 
 !*       5.3      COMPUTE NGT0 AND NGT1.
 
-NGT0=MAX(NG3D0*NFLEVG+NG2D0,NFPGT0B)
-NGT1=MAX(NG3D1*NFLEVG+NG2D1,NFPGT1)
+NGT0=NG3D0*NFLEVG+NG2D0
+NGT1=NG3D1*NFLEVG+NG2D1
 
 !*       5.4      SPECIFIC VARIABLES FOR TRANSMISSION COEFFICIENTS.
 
@@ -1004,12 +971,12 @@ IF (.NOT.LELAM) THEN
 ENDIF
 
 WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
-WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,'' NPMAX ='',I6,&
+WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
                &'' NSEFRE='',I6,'' NSPECG ='',I6,&
                &'' NSPEC2G='',I6,'' NS3D  ='',I6,&
-	       &'' NSVDAUX='',I6,'' NS2D  ='',I6,&
+               &'' NSVDAUX='',I6,'' NS2D  ='',I6,&
                &'' NSA   ='',I6,'' NSS   ='',I6,'' NSAUX ='',I6)')&
- &NSMAX ,NMSMAX,NPMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NSA,NSS,&
+ &NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NSA,NSS,&
  &NSAUX
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
 WRITE(NULOUT,'('' NTCMAX ='',I6,'' NMTCMAX='',I6)') NTCMAX,NMTCMAX
@@ -1053,7 +1020,6 @@ NLED3=NTMAX+2+MOD(NTMAX+3,2)
 NLED4=NTMAX+3+MOD(NTMAX+4,2)
 NLED5=4*NFLEVL
 
-NLED2=MAX(NLED2,2*NFPGT1)
 NLED2=MAX(2,NLED2)
 
 WRITE(NULOUT,'('' LEGENDRE TRANSFORM DIMENSIONING '')')

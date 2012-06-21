@@ -230,7 +230,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZDEL, ZDIR1,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -426,7 +426,7 @@ IF(IWQFP /= NMDI)                             THEN
   IF(.NOT.(PVALUES(IWQFP,KN) >= RDWMLIM.AND.&
          &PVALUES(IWQFP,KN) <= RUPMLIM     )) THEN
     ZWQF  = PVALUES(IWQFP,KN)
-    IF(NINT(ZWQF) < 0 .OR. NINT(ZWQF) > 4)  THEN
+    IF(NINT(ZWQF) < 0 .OR. NINT(ZWQF) > 2**7)  THEN
       WRITE(NOUT,'(''0QSCATIN; WVC QUAL OUT OF RANGE;'',&
        &'' HENCE REPORT NOT CREATED'')')
       WRITE(NOUT,'('' IWQF  : '',I10)') NINT(ZWQF)
@@ -665,20 +665,20 @@ IF(IAMB >= 2) THEN
 !*                      PRINT WARNING IF DIRECTIONAL DIFFERENCE IS
 !*                      SMALLER THAN EXPECTED
 
-    IF(ZLARGEST <  3._JPRB*RPI/4._JPRB) THEN
-      WRITE(NOUT,'('' WARNING: 180-DEGREE AMBIGUITY WITHIN '',&
-       &''3*PI/4 OF HIGHEST MLE AMBIGUITY'')')
-      WRITE(NOUT,'('' IAMB      ='',I4)') IAMB
-      WRITE(NOUT,'('' IREORDER  ='',4I4)') IREORDER
-      DO JAMB = 1 , IAMB
-        WRITE(NOUT,'('' JAMB    :'',I10)')   JAMB
-        WRITE(NOUT,'(''   ZWSPD :'',F8.3)')  ZWSPD(JAMB)
-        WRITE(NOUT,'(''   ZWDIR :'',F8.3)')  ZWDIR(JAMB)
-        WRITE(NOUT,'(''   ZWMLE :'',F8.3)')  ZWMLE(JAMB)
-        WRITE(NOUT,'(''   ZU    :'',F8.3)')  ZU(JAMB)
-        WRITE(NOUT,'(''   ZV    :'',F8.3)')  ZV(JAMB)
-      ENDDO
-    ENDIF
+!   IF(ZLARGEST <  3._JPRB*RPI/4._JPRB) THEN
+!     WRITE(NOUT,'('' WARNING: 180-DEGREE AMBIGUITY WITHIN '',&
+!      &''3*PI/4 OF HIGHEST MLE AMBIGUITY'')')
+!     WRITE(NOUT,'('' IAMB      ='',I4)') IAMB
+!     WRITE(NOUT,'('' IREORDER  ='',4I4)') IREORDER
+!     DO JAMB = 1 , IAMB
+!       WRITE(NOUT,'('' JAMB    :'',I10)')   JAMB
+!       WRITE(NOUT,'(''   ZWSPD :'',F8.3)')  ZWSPD(JAMB)
+!       WRITE(NOUT,'(''   ZWDIR :'',F8.3)')  ZWDIR(JAMB)
+!       WRITE(NOUT,'(''   ZWMLE :'',F8.3)')  ZWMLE(JAMB)
+!       WRITE(NOUT,'(''   ZU    :'',F8.3)')  ZU(JAMB)
+!       WRITE(NOUT,'(''   ZV    :'',F8.3)')  ZV(JAMB)
+!     ENDDO
+!   ENDIF
   ENDIF
 
 ENDIF

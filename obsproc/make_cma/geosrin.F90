@@ -103,7 +103,10 @@ SUBROUTINE GEOSRIN (KN,&
 !     -------------
 !     28/8/2001 Christina Kopken, stc : input of percent of clear pixels
 !                  within CSR quadrant. 
-!
+!    31/10/2001 Christina Kopken, stc : introduction of sensor=21 for
+!                  goes CSR data 
+!    20/05/2001 Christina Kopken, stc : goes CSR reset sensor=22 
+!                  corresponding to RTTOV7 setting
 !-----------------------------------------------------------------------
 
 
@@ -230,11 +233,9 @@ REAL_B :: ZALT, ZFOV, ZLAT, ZLATCM, ZLEFTTM, ZLON, ZLONCM, &
           &ZRIGHTM, ZSAB, ZSAZ, ZSCL, ZSOB, ZSOZ, ZSSI, ZSTH, &
           &ZTIMDIF, ZVERCO, ZWEIGHT, PCONF, PDD, PFF, PTARG  
 
-
-
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -351,8 +352,19 @@ CALL CHAR2INT(CLSTID,ISTIDST,1,8,8)
 !*          GET PARAMETERS TO PASS INTO CMA
 
 !*          1.1.7       SATELLITE SENSOR INDICATOR
-
-ZSSI   = 20.0
+! if other series should be added, test on CLSTID(7:7) as well
+! goes-8 : CLSTID='     252' -> CLSTID(6:6)=2 => goes
+! meto-7 : CLSTID='     054' -> CLSTID(6:6)=0 => meteosat
+IF ( CLSTID(6:6) == "0" ) THEN
+   ZSSI   = 20.0      ! sensor meteosat MVIRI
+ELSEIF ( CLSTID(6:6) == "2" ) THEN
+   ZSSI   = 22.0      ! sensor goes imager
+ELSE
+  WRITE(NOUT,'(''0GEOSRIN ; unknown sat-id, REPORT NOT CREATED'',a8,a2)') &
+               CLSTID,CLSTID(6:6) 
+  LDMESAGE = .TRUE.
+  GO TO 8
+ENDIF
 
 !*          1.1.8       SCAN LINE NUMBER             
 

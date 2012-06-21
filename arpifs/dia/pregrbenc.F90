@@ -1,6 +1,6 @@
 SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 & KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
-& PDATA)
+& PDATA,LDFPOSRES,KSMAX,KPTS)
 
 !**** *PREGRBENC*  - Modify GRIB headers
 
@@ -17,7 +17,9 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !                               CDREPR  - representation type   (input)
 !                               CDLTYPE - level type            (input)
 !                               PDATA   - data (spectral only)  (input)
-
+!                               LDFPOSRES - Full-Pos output res.(input)
+!                               KSMAX   - spectral truncation   (input)
+!                               KPTS    - number of grid points (input)
 
 !        Implicit arguments :  Common YOMGRB
 !        --------------------
@@ -47,6 +49,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 ! temporary version valid only for one subdomain 
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of a commented part adding some polar values.
+!       Modified : 02-04-03 Y. Tremolet: Added arguments for resolution
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,7 +57,7 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CFCLASS  ,CTYPE    ,NCONF    ,LOBSC1   ,NSTEPINI,LFPOS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NSPEC,NSPEC2G,NFLEVG,NSMAX,NDGLG
+USE YOMDIM   , ONLY : NSPEC2G,NFLEVG,NSMAX,NDGLG
 USE YOMDPHY  , ONLY : NCSS
 USE YOMPHYDS , ONLY : NSOILBGB
 USE YOMDYN   , ONLY : TSTEP
@@ -75,7 +78,6 @@ USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,NFPLEV
 USE YOMPPC   , ONLY : MPLEV
 USE YOMGEM   , ONLY : NLOENG
 
-
 IMPLICIT NONE
 
 !     DUMMY ARGUMENTS
@@ -84,6 +86,8 @@ INTEGER_M,INTENT(IN) :: KLEV
 CHARACTER,INTENT(IN) ::  CDLTYPE*(*) ,CDREPR*(*)
 INTEGER_M,INTENT(OUT) :: KSEC0(:),KSEC1(:),KSEC2(:),KSEC3(:),KSEC4(:)
 REAL_B,INTENT(IN),OPTIONAL :: PDATA(:)
+LOGICAL,INTENT(IN),OPTIONAL :: LDFPOSRES
+INTEGER_M,INTENT(IN),OPTIONAL :: KSMAX, KPTS
 
 ! === END OF INTERFACE BLOCK ===
 
@@ -98,10 +102,17 @@ INTEGER_M :: IDAY, IDAYLPP, ISPEC2, IHOUR,&
 !     LOCAL REAL SCALARS
 REAL_B :: ZBETA0, ZBETA1, ZBOT, ZP, ZTOP
 
+LOGICAL :: LLFPOSRES
 
 !     ------------------------------------------------------------------
 
-IF(LFPOS) THEN
+IF(PRESENT(LDFPOSRES)) THEN
+  LLFPOSRES=LDFPOSRES
+ELSE
+  LLFPOSRES=LFPOS
+ENDIF
+
+IF(LLFPOSRES) THEN
   IF(SIZE(KSEC0) < SIZE(MSEC0)) CALL ABOR1('PREGRBENC:KSEC0 TOO SMALL!')
   KSEC0(:) = MSEC0(:)
   IF(SIZE(KSEC1) < SIZE(MSEC1)) CALL ABOR1('PREGRBENC:KSEC1 TOO SMALL!')
@@ -147,13 +158,12 @@ ENDIF
 !*       2.    PREPARE GRIBHEADERS
 !              -------------------
 
-IF(LFPOS) THEN
+IF(LLFPOSRES) THEN
   ISPEC2 = (NFPMAX(1)+1)*(NFPMAX(1)+2)
   ILEVS = NFPLEV
   ISMAX = NFPMAX(1)
   ISTRUNC  = MSMAXNP
   ILEV = KLEV
-  ILATS = NLAT(1)
 ELSE
   ISPEC2 = NSPEC2G
   ILEVS = NFLEVG
@@ -164,7 +174,14 @@ ELSE
   ELSE
     ILEV = KLEV
   ENDIF
-  ILATS = NDGLG
+ENDIF
+
+IF (PRESENT(KSMAX)) THEN
+  ISMAX=KSMAX
+  ISPEC2=(KSMAX+1)*(KSMAX+2)
+  KSEC2(2)=KSMAX
+  KSEC2(3)=KSMAX
+  KSEC2(4)=KSMAX
 ENDIF
 
 !*       1.1   TIME INDICATORS
@@ -324,8 +341,8 @@ IF(CDREPR == 'SH') THEN
    &.AND..NOT.(     LTWGRA .OR. LTWINC .OR. LTWBGV &
    &.OR. LTWCGL .OR. LTWSKFY .OR. LTWSKFZ)) THEN
     KSEC4(17) = 500
-  ELSEIF(ISTRUNC < ISMAX .AND. (.NOT.LFPOS .OR. CFPFMT=="MODEL")) THEN
-    CALL FITSPEC(PDATA,ISTRUNC,ZBETA0,ZBETA1)
+  ELSEIF(ISTRUNC < ISMAX .AND. (.NOT.LLFPOSRES .OR. CFPFMT=="MODEL")) THEN
+    CALL FITSPEC(ISMAX,ISPEC2,PDATA,ISTRUNC,ZBETA0,ZBETA1)
     ZP        = -ZBETA1
     ZP        = MAX(-9.9_JPRB,MIN(9.9_JPRB,ZP))
     KSEC4(17) = INT(ZP*1000._JPRB)
@@ -362,13 +379,20 @@ IF(CDREPR == 'SH') THEN
   KSEC4(3) = 128
 ELSEIF(CDREPR == 'GG') THEN
   IPTS = 0
-  DO JGL=1,ILATS
-    IF(LFPOS) THEN
+  IF(LLFPOSRES) THEN
+    ILATS = NLAT(1)
+    DO JGL=1,ILATS
       IPTS = IPTS+NFPRGRI(JGL)
-    ELSE
+    ENDDO
+  ELSE
+    ILATS = NDGLG
+    DO JGL=1,ILATS
       IPTS = IPTS+NLOENG(JGL)
-    ENDIF
-  ENDDO
+    ENDDO
+  ENDIF
+  IF (PRESENT(KPTS)) THEN
+    IPTS=KPTS
+  ENDIF
   KSEC4(1) = IPTS
   KSEC4(3) = 0
 ELSE
@@ -396,8 +420,6 @@ IF(NLOCGRB == 1.AND.NTOTENS == 0) THEN
       KSEC1(39) = 5
     ELSEIF(CTYPE == '4v') THEN
       KSEC1(39) = 6
-    ELSEIF(CFCLASS == 'od'.OR.CTYPE == 'fg') THEN
-      KSEC1(39) = 3
     ELSE
       KSEC1(39) = 9
     ENDIF

@@ -6,20 +6,19 @@ SUBROUTINE ELTINVAD(KM,KMLOC,KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,KLEI2,KDIM1,&
 #include "tsmbkind.h"
 
 USE TPM_DIM
+USE TPMALD_DIM
 USE TPM_TRANS
 
-USE TPMALD_DIM
 
-USE EPRFI1AD_MOD
+USE EPRFI1BAD_MOD
 USE EVDTUVAD_MOD
 USE ESPNSDEAD_MOD
 USE ELEINVAD_MOD
-USE EASRE1AD_MOD
-USE FSPGL_INT_MOD
+USE EASRE1BAD_MOD
 
 #ifdef DOC
 
-!**** *ELTINVAD* - Inverse Legendre transform
+!**** *LTINVAD* - Inverse Legendre transform
 
 !     Purpose.
 !     --------
@@ -28,7 +27,7 @@ USE FSPGL_INT_MOD
 
 !**   Interface.
 !     ----------
-!        *CALL* *ELTINVAD(...)
+!        *CALL* *LTINVAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -48,11 +47,11 @@ USE FSPGL_INT_MOD
 !     ----------
 !         PRLE1AD - prepares the Legendre polonymials
 !         PREPSNM - prepare REPSNM for wavenumber KM
-!         EPRFI1AD - prepares the spectral fields
-!         EVDTUVAD - compute u and v from vorticity and divergence
-!         ESPNSDEAD- compute north-south derivatives
-!         ELEINVAD - Inverse Legendre transform
-!         EASRE1AD - recombination of symmetric/antisymmetric part
+!         PRFI1AD - prepares the spectral fields
+!         VDTUVAD - compute u and v from vorticity and divergence
+!         SPNSDEAD- compute north-south derivatives
+!         LEINVAD - Inverse Legendre transform
+!         ASRE1AD - recombination of symmetric/antisymmetric part
 
 !     Reference.
 !     ----------
@@ -66,7 +65,6 @@ USE FSPGL_INT_MOD
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From LTINVAD in IFS CY22R1
-!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -80,19 +78,20 @@ INTEGER_M, INTENT(IN) :: KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,KLEI2,KDIM1
 REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPVOR(:,:)
 REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPDIV(:,:)
 REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPSCALAR(:,:)
+REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPMEANU(:)
+REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPMEANV(:)
 INTEGER_M,OPTIONAL,INTENT(IN)    :: KFLDPTRUV(:)
 INTEGER_M,OPTIONAL,INTENT(IN)    :: KFLDPTRSC(:)
 EXTERNAL  FSPGL_PROC
 OPTIONAL  FSPGL_PROC
 
-REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPMEANU(:)
-REAL_B  ,OPTIONAL, INTENT(INOUT) :: PSPMEANV(:)
-
 REAL_B :: ZIA(RALD%NDGLSUR,KLEI2)
+
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFC, ISTA
 INTEGER_M :: IVORL,IVORU,IDIVL,IDIVU,IUL,IUU,IVL,IVU,ISL,ISU,IDL,IDU
+INTEGER_M :: ILAST,IFIRST
 
 !     LOCAL LOGICAL SCALARS
 
@@ -100,10 +99,6 @@ INTEGER_M :: IVORL,IVORU,IDIVL,IDIVU,IUL,IUU,IVL,IVU,ISL,ISU,IDL,IDU
 
 !     ------------------------------------------------------------------
 
-!*       1.    PREPARE LEGENDRE POLONOMIALS AND ZEPSNM.
-!              ----------------------------------------
-
-ZIA=_ZERO_
 
 !     ------------------------------------------------------------------
 !     6. OPTIONAL COMPUTATIONS IN FOURIER SPACE
@@ -116,7 +111,7 @@ ZIA=_ZERO_
 
 !*       5.    RECOMBINATION SYMMETRIC/ANTISYMMETRIC PART.
 !              --------------------------------------------
-
+ZIA=_ZERO_
 ISTA = 1
 IFC  = 2*KF_OUT_LT
 IF(KF_UV > 0 .AND. .NOT. LVORGP) THEN
@@ -125,8 +120,7 @@ ENDIF
 IF(KF_UV > 0 .AND. .NOT. LDIVGP) THEN
   ISTA = ISTA+2*KF_UV
 ENDIF
-
-CALL EASRE1AD(KM,KMLOC,KF_OUT_LT,ZIA(:,ISTA:ISTA+IFC-1))
+CALL EASRE1BAD(KF_OUT_LT,KM,KMLOC,ZIA(:,ISTA:ISTA+IFC-1))
 
 !     ------------------------------------------------------------------
 
@@ -134,14 +128,6 @@ CALL EASRE1AD(KM,KMLOC,KF_OUT_LT,ZIA(:,ISTA:ISTA+IFC-1))
 !              ---------------------------
 
 
-ISTA = 1
-IFC  = 2*KF_OUT_LT
-IF(KF_UV > 0 .AND. .NOT. LVORGP) THEN
-  ISTA = ISTA+2*KF_UV
-ENDIF 
-IF(KF_UV > 0 .AND. .NOT. LDIVGP) THEN
-  ISTA = ISTA+2*KF_UV
-ENDIF 
 
 CALL ELEINVAD(KM,IFC,KF_OUT_LT,ZIA(:,ISTA:ISTA+IFC-1))
 
@@ -150,6 +136,10 @@ CALL ELEINVAD(KM,IFC,KF_OUT_LT,ZIA(:,ISTA:ISTA+IFC-1))
 !*       3.    SPECTRAL COMPUTATIONS FOR U,V AND DERIVATIVES.
 !              ----------------------------------------------
 
+ZIA(:,1:ISTA-1) = _ZERO_
+
+IFIRST = 1
+ILAST  = 4*KF_UV
 IF (KF_UV > 0) THEN
   IVORL = 1
   IVORU = 2*KF_UV
@@ -159,10 +149,11 @@ IF (KF_UV > 0) THEN
   IUU   = 6*KF_UV
   IVL   = 6*KF_UV+1
   IVU   = 8*KF_UV
-
-CALL EVDTUVAD(KM,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
- & ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
-
+  CALL EVDTUVAD(KM,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
+             ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
+  CALL EPRFI1BAD(KM,ZIA(:,IVORL:IVORU),PSPVOR,KF_UV,KFLDPTRUV)
+  CALL EPRFI1BAD(KM,ZIA(:,IDIVL:IDIVU),PSPDIV,KF_UV,KFLDPTRUV)
+  ILAST = ILAST+4*KF_UV
 ENDIF
 
 IF (KF_SCDERS > 0) THEN
@@ -170,18 +161,15 @@ IF (KF_SCDERS > 0) THEN
   ISU = ISL+2*KF_SCALARS-1
   IDL = 2*(4*KF_UV+KF_SCALARS)+1
   IDU = IDL+2*KF_SCDERS-1
-
   CALL ESPNSDEAD(KM,KF_SCALARS,ZIA(:,ISL:ISU),ZIA(:,IDL:IDU))
-
 ENDIF
 
-!     ------------------------------------------------------------------
+IF(KF_SCALARS > 0)THEN
+  IFIRST = ILAST+1
+  ILAST  = IFIRST - 1 + 2*KF_SCALARS 
+  CALL EPRFI1BAD(KM,ZIA(:,IFIRST:ILAST),PSPSCALAR(:,:),KF_SCALARS,KFLDPTRSC)
+ENDIF
 
-!*       2.    PREPARE SPECTRAL FIELDS.
-!              ------------------------
-
-CALL EPRFI1AD(KM,KF_UV,KF_SCALARS,ZIA,PSPVOR,PSPDIV,PSPSCALAR,&
- & KFLDPTRUV,KFLDPTRSC)
 
 
 !     ------------------------------------------------------------------
@@ -189,3 +177,7 @@ CALL EPRFI1AD(KM,KF_UV,KF_SCALARS,ZIA,PSPVOR,PSPDIV,PSPSCALAR,&
 
 END SUBROUTINE ELTINVAD
 END MODULE ELTINVAD_MOD
+
+
+
+

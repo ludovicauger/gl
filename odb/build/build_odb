@@ -4,42 +4,91 @@
 #
 # Author: Sami Saarinen, ECMWF, 24-Oct-2000
 #
+
+echo "***Error: Use of build_odb ($0) is now (from 25r3) obsolete"
+exit 1
+
 #----------------------------------------------------------------------------------
 # Some aliases and miscellaneous immediate initialicaziones ...
 #----------------------------------------------------------------------------------
 
+set -xv
+
+alias -x ar='\ar'
 alias -x awk='\awk'
+alias -x basename='\basename'
 alias -x cat='\cat'
 alias -x cd='\cd'
+alias -x cp='\cp'
+alias -x dirname='\dirname'
+alias -x echo='\echo'
 alias -x egrep='\egrep'
+alias -x find='\find'
 alias -x ls='\ls'
 alias -x mv='\mv'
 alias -x rm='\rm'
 alias -x sed='\sed'
+alias -x tar='\tar'
 
 #-- overrideable via "export var=value" before execution of this script commences
 
+export build_bufr2odb=${build_bufr2odb:=1}
 export modinplace=${modinplace:=0}
 export no_external_source_check=${no_external_source_check:=0}
 export xo=${xo:=x}
 
+# fsl == follow symbolic links in tar-commands where applicable
+if [[ $ARCH = sgimips ]] ; then
+  fsl=${fsl:=L}
+else
+  fsl=${fsl:=h}
+fi
+export fsl
+
+# OPENMP no. of threads to boost (parallelize) certain compilations
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
+
+# Fortran90 suffix of the routines needing auto-double promotion
+sf90="f90"
+#sf90="F" in the near future
+
+set +xv
+
 #----------------------------------------------------------------------------------
+
+date
 
 PROG=$0
 MAIN_PROCESS=$$
-BUILD_SRCDIR=$(dirname $PROG)
+BUILD_SRCDIR=$(cd $(dirname $PROG); echo $(pwd))
 
 function salvage_output {
+  set +e  # Ignore errors
   [[ $MODIF -eq 1 && "$VIEW" != "" ]] && {
     branch=$(echo $VIEW | sed 's/^odb_//')
 
     echo "Creating $SCRATCH/compile_info_odb_${EXPVER}_$branch.tar ..."
     cd $workdir
-    tar cvf $SCRATCH/compile_info_odb_${EXPVER}_$branch.tar makelog.*
+
+    tar -cvf $SCRATCH/compile_info_odb_${EXPVER}_$branch.tar makelog.* MFILES* COMPILER* || :
+
+    if [[ "$dbase" != "" ]] ; then
+      typeset db
+      for db in $dbase
+      do
+        [[ -d $db ]] && {
+          set -x
+          tar -uv${fsl}f $SCRATCH/compile_info_odb_${EXPVER}_$branch.tar $db/*.inc $db/*.ddl* $db/*.h || :
+          find $db -name "*.sql" -print | xargs -n20 tar -uv${fsl}f $SCRATCH/compile_info_odb_${EXPVER}_$branch.tar || :
+          find $db -name "*.c"   -print | xargs -n20 tar -uv${fsl}f $SCRATCH/compile_info_odb_${EXPVER}_$branch.tar || :
+          set +x
+        }
+      done
+    fi
 
     echo "Creating $SCRATCH/mododb${EXPVER}.tar ..."
     cd $workdir/module
-    tar cvf $SCRATCH/mododb${EXPVER}.tar *.$MODEXT
+    tar -cvf $SCRATCH/mododb${EXPVER}.tar *.$MODEXT
 
     cd $SCRATCH && \
       ls -ltr compile_info_odb_${EXPVER}_$branch.tar mododb${EXPVER}.tar
@@ -54,6 +103,7 @@ function error_exit {
   fi
   [[ "$$" = "$MAIN_PROCESS" ]] && salvage_output
   echo "error_exit: Exiting ..."
+  date
   set -x
   exit 1
 }
@@ -77,6 +127,7 @@ function usage {
   myprint "        [-s ODB/SQL_compiler]  (disables building of odbsql)"
   myprint "        [-D database_for_which_dynamic_shareable_files_will_be_created] (CBSMT)"
   myprint "        [-V viewname] (default=\$VIEW)"
+  myprint "        [-g DB] gzips TABLE-files for database DB"
   myprint "        [-b]     bail out from errors (i.e. ignore them)"
   myprint "        [-h]     help i.e. print this usage"
   myprint "        [-k]     kopy library tarfiles into the \$SCRATCH under \$EXPVER-name"
@@ -92,7 +143,7 @@ function usage {
   myprint "        [-F]     Force dummy mpif.h to be used when recompiling MPL-libs"
   myprint "        [-i]     module files supplied in place"
   myprint "        [-N]     do *NOT* check existence of external (module) source files"
-  myprint "        [all|odbsql|external|odb|odbport|odbmain|odbdummy|ECMA|CCMA|ECMASCR|...]"
+  myprint "        [all|odbsql|external|odb|odbport|odbmain|odbdummy|install|ECMA|CCMA|ECMASCR|...]"
 }
 
 #----------------------------------------------------------------------------------
@@ -103,12 +154,13 @@ trap error_exit 1 2 3 4 5 6 7 8 10 12 13 15
 
 myprint "Executing: $0 $*"
 
-FLAGS=a:c:C:d:D:e:L:M:r:s:V:w:bFhikmnNpRStTvx
+FLAGS=a:B:c:C:d:D:e:g:L:M:r:s:V:w:bFhikmnNpRStTvx
 
 arch=
 cycle=
 dbase=
 dso_dbase=
+gzip_dbase=PREODB
 collect_includes=
 expver=$EXPVER
 libdir=
@@ -116,6 +168,7 @@ moduledir=
 rootdir=/cc/rd/odb
 odbsqlpath=
 workdir=
+branch=
 view=$VIEW
 
 bailout=0
@@ -137,12 +190,14 @@ while getopts ${FLAGS} i
 do
   case $i in
   a)    arch=$OPTARG;;
+  B)    branch=$OPTARG;;
   c)    cycle=$OPTARG;;
   C)    collect_includes=$OPTARG;;
   d)    dbase="$dbase $OPTARG";;
   D)    dso_dbase="$dso_dbase $OPTARG";;
   e)    expver=$OPTARG;;
   F)	supply_dummy_mpif=1;;
+  g)    gzip_dbase="$gzip_dbase $OPTARG";;
   L)    libdir=$OPTARG;;
   M)    moduledir=$OPTARG;;
   r)    rootdir=$OPTARG;;
@@ -213,13 +268,16 @@ target=$*
     moduledir=/cc/share/sgimips/module/f90/$cycle
   elif [[ $arch = rs6000 ]] ; then
     moduledir=/cc/share/rs6000/module/xlf90/$cycle
+  elif [[ $arch = ibm_power4 ]] ; then
+    moduledir=/cc/share/ibm_power4/module/xlf90/$cycle
   elif [[ $arch = sgi_vpp700 ]] ; then
 #-old-old    moduledir=/cc/rd/module/frtpx_9812.vpp700/$cycle
 #-old    moduledir=/cc/rd/module/frt/$cycle
-    moduledir=/cc/share/sgimips/module/frt/$cycle
+    moduledir=/cc/share/fujitsu/module/frt/$cycle
+    moduledir=/cc/share/fujitsu/module/frtpx.vpp700/$cycle
   elif [[ $arch = sgi_vpp5000 ]] ; then
 #-old    moduledir=/cc/rd/module/frtpx.vpp5000/$cycle
-    moduledir=/cc/share/sgimips/module/frtpx.vpp5000/$cycle
+    moduledir=/cc/share/fujitsu/module/frtpx.vpp5000/$cycle
   else
     myprint "***Warning: Module reference directory not found for arch=$arch"
     myprint "            Please supply via -M flag"
@@ -243,12 +301,13 @@ export MODULEDIR=$moduledir
 export ROOTDIR=$rootdir
 
 if [[ "$expver" = "" ]] ; then
-  export EXPVER=compile
+  export EXPVER=""
 else
   export EXPVER=$expver
 fi
 
 export VIEW=$view
+export BRANCH=$branch
 
 myprint ">>> BUILD_SRCDIR=$BUILD_SRCDIR"
 myprint ">>> MODULEDIR=$MODULEDIR"
@@ -256,6 +315,7 @@ myprint ">>> libdir=$libdir"
 myprint ">>> ROOTDIR=$ROOTDIR"
 myprint ">>> EXPVER=$EXPVER"
 myprint ">>> VIEW=$VIEW"
+myprint ">>> BRANCH=$branch"
 
 if [[ $abort = yes ]] ; then
   usage
@@ -284,9 +344,7 @@ fi
 # Platform specific
 #----------------------------------------------------------------------------------
 
-  if [[ $arch = sgimips ]] ; then
-    true
-  elif [[ $arch = sgi_vpp700 ]] ; then
+  if [[ $arch = sgi_vpp700 ]] ; then
     [[ -f $ECMWFHOME/use/sh.sgi_vpp     ]] && . $ECMWFHOME/use/sh.sgi_vpp
   elif [[ $arch = sgi_vpp5000 ]] ; then
     [[ -f $ECMWFHOME/use/sh.sgi_vpp5000 ]] && . $ECMWFHOME/use/sh.sgi_vpp5000
@@ -310,9 +368,8 @@ myprint ">>> sub='$sub'"
 v=
 [[ $verbose -eq 1 ]] && {
   v=v
-  set -x
+  set -xv
 }
-set -v
 
 #----------------------------------------------------------------------------------
 # Insert functions
@@ -361,7 +418,7 @@ else
   flag=0
   for t in $target
   do
-    [[ "$t" = "all" ]] && {
+    [[ "$t" = "all" || "$t" = "install" ]] && {
       flag=1
       break 
     }
@@ -378,6 +435,11 @@ eval TG_odb=$flag
 eval TG_odbport=$flag
 eval TG_odbdummy=$flag
 eval TG_odbmain=$flag
+
+eval TG_install=0
+
+gzip_dbase=$(echo $gzip_dbase | awk '{for(i=1;i<=NF;i++) print $i;}' | sort -u)
+gzip_dbase=$(echo $gzip_dbase | awk '{for(i=1;i<=NF;i++) printf(":%s",$i);} END {printf(":");}')
 
 dso_dbase=$(echo $dso_dbase | awk '{for(i=1;i<=NF;i++) print $i;}' | sort -u)
 
@@ -398,12 +460,12 @@ if [[ $suppress_shared -eq 0 ]] ; then
   dso_dbase=$dbase
 fi
 
-if [[ $flag -eq 0 ]] ; then
-  for tg in $target
-  do
-    eval TG_${tg}=1
-  done
+for tg in $target
+do
+  eval TG_${tg}=1
+done
 
+if [[ $flag -eq 0 ]] ; then
   if [[ $trigger -eq 1 && $TG_odbsql -eq 0 ]] ; then
     for db in $dbase
     do
@@ -435,12 +497,20 @@ if [[ $trigger -eq 1 ]] ; then
   }
 fi
 
+eval TG_all=0
+[[ $TG_ECMA     -eq 1 && \
+   $TG_external -eq 1 && \
+   $TG_odb      -eq 1 && \
+   $TG_odbport  -eq 1 && \
+   $TG_odbmain  -eq 1 && \
+   $TG_odbdummy -eq 1 ]] && {
+  eval TG_all=1
+}
+
 #- Disable build of ODB/SQL compiler
 if [[ "$odbsqlpath" != "" || $libxtra -eq 1 ]] ; then
   eval TG_odbsql=0
 fi
-
-set | egrep ^TG_
 
 #----------------------------------------------------------------------------------
 # Source directories to be created into the $workdir
@@ -466,18 +536,40 @@ export COMPILER_MODIFIED=$workdir/COMPILER_MODIFIED
 rm -f $MFILES $COMPILER_MODIFIED
 
 printenv | grep VIEW
+printenv | grep BRANCH
 
 if [[ $modif -eq 1 && "$VIEW" != "" ]] ; then
-  branch=$(echo $VIEW | sed 's/^odb_//')
+  if [[ "$BRANCH" != "" ]] ; then
+    branch=$BRANCH
+  else
+    branch=$(echo $VIEW | sed 's/^odb_//')
+  fi
   pwd
 
-  find_files -f -n -b $branch | egrep '\.(F90|c|h|sql|ddl|inc)$' | \
+  /home/rd/rdx/bin/cc_new/find_files -f -n -b $branch | egrep "^$ROOTDIR" | \
+    egrep "\.(F90|c|h|sql|ddl|inc|$sf90)$" | \
     sed 's#@@.*/#/#' | sed "s#^$ROOTDIR/##" | \
-    egrep -v '^bin/' | sort -u > $MFILES
+    egrep -v '^bin/' > $MFILES.tmp.$$
+
+  # Check for any target auto-double files (.$sf90) to be recompiled and 
+  # search their respective .F90 and/or .h files to be added to the final $MFILES.
+  # Remove also the .$sf90 suffixed files from the $MFILES, since they are presently not (directly) compiled
+  
+  typeset u1tg
+  for tg in $(egrep "\.($sf90)" $MFILES.tmp.$$ | perl -pe "s#.*/##; s/\.($sf90)//;")
+  do
+    u1tg=$(perl -e "print ucfirst($tg)")
+    #-- Assume we are under $ROOTDIR :
+    find . \( -name "${tg}.*" -o -name "${u1tg}.*" \) -print | egrep "\.(F90|h)" | egrep -v '/bin/' | \
+      sed 's#^./##' >> $MFILES.tmp.$$
+  done
+  
+  egrep -v "\.($sf90)" $MFILES.tmp.$$ | sort -u > $MFILES
+  set +x
 fi
 
 myprint " "
-if [[ -f $MFILES ]] ; then
+if [[ -s $MFILES ]] ; then
   myprint ">>> Modified source files:"
   cat $MFILES >&2
   myprint ">>> End of modified source files"
@@ -492,6 +584,10 @@ fi
 
 export MODIF=$modif
 
+[[ $modif -eq 1 ]] && TG_install=0
+
+set | cut -c1-80 | egrep ^TG_
+
 #----------------------------------------------------------------------------------
 # [B] Initialize
 #----------------------------------------------------------------------------------
@@ -499,9 +595,11 @@ export MODIF=$modif
 initialize $arch $cycle $libdir
 
 [[ $noexec -eq 1 ]] && {
-  myprint "*** No execution mode enabled ***"
+  myprint "*** No execute -mode enabled ***"
   set -nv
 }
+
+set -v
 
 #----------------------------------------------------------------------------------
 # [0] Create compilation platform executables (for use by ODB/SQL compilations)
@@ -515,6 +613,8 @@ if [[ $libxtra -eq 0 ]] ; then
     check_error
   }
 fi
+
+echo ">>> PATH=$PATH"
 
 #----------------------------------------------------------------------------------
 # [1] Make ODB/SQL compiler
@@ -546,60 +646,22 @@ waitfor
 check_error
 
 #----------------------------------------------------------------------------------
-# [3] Make libodb (alone)
+# [3] Make libodb or alternatively all related F90 & C-libraries (except db-libs)
 #----------------------------------------------------------------------------------
 
-[[ $TG_odb -eq 1 ]] && {
+if [[ $TG_all -eq 1 ]] ; then
+  myprint "Running 'make_liball' ..."
+  logfile=$makelog.all
+  eval make_liball $sub
+elif [[ $TG_odb -eq 1 ]] ; then
   myprint "Running 'make_libodb' ..."
   logfile=$makelog.odb
   eval make_libodb $sub
-  waitfor
-  parcat $makelog.odb
-  check_error
-}
+fi
+[[ $parallel -eq 1 ]] || check_error
 
 #----------------------------------------------------------------------------------
-# [4] Make libodbport
-#----------------------------------------------------------------------------------
-
-[[ $TG_odbport -eq 1 ]] && {
-  myprint "Running 'make_libodbport' ..."
-  logfile=$makelog.odbport
-  eval make_libodbport $sub
-}
-
-#----------------------------------------------------------------------------------
-# [5] Make libodbdummy
-#----------------------------------------------------------------------------------
-
-[[ $TG_odbdummy -eq 1 ]] && {
-  myprint "Running 'make_libodbdummy' ..."
-  logfile=$makelog.odbdummy
-  eval make_libodbdummy $sub
-}
-
-#----------------------------------------------------------------------------------
-# [6] Make libodbmain
-#----------------------------------------------------------------------------------
-
-[[ $TG_odbmain -eq 1 ]] && {
-  myprint "Running 'make_libodbmain' ..."
-  logfile=$makelog.odbmain
-  eval make_libodbmain $sub
-}
-
-#----------------------------------------------------------------------------------
-# Wait for [4], [5] & [6] to complete and print appropriate log files
-#----------------------------------------------------------------------------------
-
-waitfor
-[[ $TG_odbport  -eq 1 ]] && parcat $makelog.odbport
-[[ $TG_odbdummy -eq 1 ]] && parcat $makelog.odbdummy
-[[ $TG_odbmain  -eq 1 ]] && parcat $makelog.odbmain
-check_error
-
-#----------------------------------------------------------------------------------
-# [7]'s Make database object libraries
+# [4] Make database object libraries
 #----------------------------------------------------------------------------------
 
 for db in $dbase
@@ -613,20 +675,71 @@ do
     else
       eval make_database_object_library_from_libxtra $db $sub
     fi
+    [[ $parallel -eq 1 ]] || check_error
   }
 done
 
 #----------------------------------------------------------------------------------
-# Wait for [7]'s to complete and print appropriate log files
+# Wait for [3] & [4] to complete and print appropriate log files
 #----------------------------------------------------------------------------------
 
 waitfor
+if [[ $TG_all -eq 1 ]] ; then
+  parcat $makelog.all
+elif [[ $TG_odb -eq 1 ]] ; then
+  parcat $makelog.odb
+fi
 for db in $dbase
 do
   value=$(eval echo \$TG_$db)
   [[ $value -eq 1 ]] && parcat $makelog.$db
 done
 check_error
+
+#----------------------------------------------------------------------------------
+# [5] Make libodbport
+#----------------------------------------------------------------------------------
+
+[[ $TG_all -eq 0 && $TG_odbport -eq 1 ]] && {
+  myprint "Running 'make_libodbport' ..."
+  logfile=$makelog.odbport
+  eval make_libodbport $sub
+  [[ $parallel -eq 1 ]] || check_error
+}
+
+#----------------------------------------------------------------------------------
+# [6] Make libodbdummy
+#----------------------------------------------------------------------------------
+
+[[ $TG_all -eq 0 && $TG_odbdummy -eq 1 ]] && {
+  myprint "Running 'make_libodbdummy' ..."
+  logfile=$makelog.odbdummy
+  eval make_libodbdummy $sub
+  [[ $parallel -eq 1 ]] || check_error
+}
+
+#----------------------------------------------------------------------------------
+# [7] Make libodbmain
+#----------------------------------------------------------------------------------
+
+[[ $TG_all -eq 0 && $TG_odbmain -eq 1 ]] && {
+  myprint "Running 'make_libodbmain' ..."
+  logfile=$makelog.odbmain
+  eval make_libodbmain $sub
+  [[ $parallel -eq 1 ]] || check_error
+}
+
+#----------------------------------------------------------------------------------
+# Wait for [5], [6] & [7] to complete and print appropriate log files
+#----------------------------------------------------------------------------------
+
+if [[ $TG_all -eq 0 ]] ; then
+  waitfor
+  [[ $TG_odbport  -eq 1 ]] && parcat $makelog.odbport
+  [[ $TG_odbdummy -eq 1 ]] && parcat $makelog.odbdummy
+  [[ $TG_odbmain  -eq 1 ]] && parcat $makelog.odbmain
+  check_error
+fi
 
 #----------------------------------------------------------------------------------
 # [8] Create shareable objects, if any
@@ -640,10 +753,8 @@ check_error
   do
     logfile=$makelog.$db.shared
     eval make_shareable_objects $db $sub
+    [[ $parallel -eq 1 ]] || check_error
   done
-  waitfor
-  parcat $makelog.*.shared
-  check_error
 }
 
 #----------------------------------------------------------------------------------
@@ -654,36 +765,58 @@ check_error
 [[ $create_exec -eq 1 ]] && {
   logfile=$makelog.exec_2
   eval make_exec_2 $sub
-  waitfor
-  parcat $logfile
-  check_error
 }
 
 #----------------------------------------------------------------------------------
-# [10] Collect some includes files, modules, SQL etc. into one tarfile
+# [10] Wait for [8] & [9] to complete and print appropriate log files
+#----------------------------------------------------------------------------------
+
+waitfor
+[[ "$dso_dbase" != "" ]] && parcat $makelog.*.shared
+[[ $create_exec -eq 1 ]] && parcat $makelog.exec_2
+check_error
+
+#----------------------------------------------------------------------------------
+# [11] Collect some includes files, modules, SQL etc. into one tarfile
 #----------------------------------------------------------------------------------
 
 [[ "$collect_includes" != "" ]] && {
   logfile=$makelog.collect_includes
   eval collect_includes $collect_includes $dbase $sub
-  waitfor
-  parcat $logfile
-  check_error
 }
 
 #----------------------------------------------------------------------------------
-# [11] Collect module & compilation information
+# [12] Create proper installation set with include/ lib/ bin/ files
+#----------------------------------------------------------------------------------
+
+[[ $TG_install -eq 1 ]] && {
+  logfile=$makelog.install
+  eval create_install $workdir/Install.tar $dbase $sub
+}
+
+#----------------------------------------------------------------------------------
+# [13] Wait for [11] & [12] to complete and print appropriate log files
+#----------------------------------------------------------------------------------
+
+waitfor
+[[ "$collect_includes" != "" ]] && parcat $makelog.collect_includes
+[[ $TG_install -eq 1         ]] && parcat $makelog.install
+check_error
+
+#----------------------------------------------------------------------------------
+# [14] Collect module & compilation information
 #----------------------------------------------------------------------------------
 
 salvage_output
 
 #----------------------------------------------------------------------------------
-# [12] Finishing up
+# [15] Finishing up
 #----------------------------------------------------------------------------------
 
-wcd .
-pwd ; ls -ltr bintmp/ bin/ .
+#wcd .
+#pwd ; ls -ltr bintmp/ bin/ .
 
+date
 set -x
 [[ -f $workdir/in_error ]] && exit 1
 exit 0

@@ -54,10 +54,12 @@ SUBROUTINE SULAP
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,LELAM
+USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,&
+            &LELAM    ,NPROC
 USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NCMAX    ,&
-            &NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX
+            &NTMAX    ,NUMP     ,NUMCP    ,NUMTP    ,NMSMAX  ,&
+            &NSPEC2MX ,NSPEC2G
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
             &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
             &NASM0G   ,NASRN    ,NATM0    ,NVALUE   ,NCVALUE  ,&
@@ -65,7 +67,10 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
             &NVAINDX  ,NSPZERO  ,NSE0     ,NSPNSUM  ,&
             &RLAPDI   ,RLAPIN   ,RCAPDI   ,&
             &RCAPIN   ,RTAPDI   ,RTAPIN   ,RLGRIDFAC
-USE YOMMP    , ONLY : MYSETW   ,NPROCM
+USE YOMLAP1  , ONLY : NVAINDXG  ,NSPEC2GP
+USE YOMCVA   , ONLY : NVAFRE
+USE YOMMP    , ONLY : MYSETW   ,NPROCM    ,NALLMS   ,NUMPP    ,&
+            &NPTRMS  ,NPRCIDS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
 USE YOMNUD   , ONLY : LNUDG
@@ -81,11 +86,14 @@ INTEGER_M, PARAMETER :: JPKD=KIND(_ONE_)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: I, IC, ICONF, IM, INSM, ISEFRE,&
-             &IU, JIR, JM, JMLOC, JN
+             &IU, JIR, JM, JMLOC, JN, JROC, ISETA, ISETB, IA, IB,&
+             &JNM, JSP, ISPEC2
 
 ! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
 INTEGER_M :: ISPINDX(NSEFRE)
+INTEGER_M :: IVAINDX(NSPEC2MX)
+INTEGER_M :: ISPINDXG(NSPEC2G)
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLP
@@ -262,16 +270,49 @@ IF (.NOT.LELAM) THEN
 ! Also used for spectral nudging data extraction
 
   IF ((ICONF /= 0.AND.ICONF /= 2).OR.LNUDG) THEN
+
+! Set up NVAINDX
+
     I=0
     DO JMLOC=1,NUMP
       IM=MYMS(JMLOC)
       DO JN=IM,NSMAX
-        I=I+1
-        NVAINDX(I)=NASM0G(IM)+(JN-IM)*2
-        I=I+1
-        NVAINDX(I)=NASM0G(IM)+(JN-IM)*2+1
+        NVAINDX(I+1)=NASM0G(IM)+(JN-IM)*2
+        NVAINDX(I+2)=NASM0G(IM)+(JN-IM)*2+1
+        I=I+2
       ENDDO
     ENDDO
+
+! Set up NVAINDXG and NSPEC2GP
+
+    DO JROC=1,NPROC
+      CALL PE2SET(NPRCIDS(JROC),IA,IB,ISETA,ISETB)
+
+      ISPEC2=0
+      DO JMLOC=1,NUMPP(ISETA)
+        IM=NALLMS(NPTRMS(ISETA)-1+JMLOC)
+        DO JN=IM,NSMAX
+          IVAINDX(ISPEC2+1)=NASM0G(IM)+(JN-IM)*2
+          IVAINDX(ISPEC2+2)=NASM0G(IM)+(JN-IM)*2+1
+          ISPEC2=ISPEC2+2
+        ENDDO
+      ENDDO
+      NSPEC2GP(JROC)=ISPEC2
+
+      ISPINDXG(:)=0
+      DO JNM=1,NVAFRE
+        ISPINDXG(NSPINDXG(JNM))=JNM
+      ENDDO
+
+      DO JSP=1,NSPEC2GP(JROC)
+        IF( ISPINDXG(IVAINDX(JSP)) /= 0 )THEN
+          NVAINDXG(JSP,JROC)=ISPINDXG(IVAINDX(JSP))
+        ELSE
+          NVAINDXG(JSP,JROC)=0
+        ENDIF
+      ENDDO
+    ENDDO
+
   ENDIF
 
 !  Define imaginary m=0 positions.

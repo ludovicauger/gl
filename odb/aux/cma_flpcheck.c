@@ -1,12 +1,27 @@
+#ifdef RS6K
+#pragma options noextchk
+#endif
+
 #include "cmaio.h"
+
+#ifdef VPP
+#ifndef VPP_HAS_TRUNC
+/* VPP doesn't have the trunc() function in math.h ... sigh ... so "invent" one  */
+#include <math.h>
+#define trunc(x) ((x) - fmod((x),1))
+#endif
+#endif
 
 /* 
    cma_flpcheck.c: Checks 64-bit IEEE flp validity.
 
    Mainly for CMA-data checking
 
-   Author: Sami Saarinen, ECMWF,  3-Nov-1998
+   Author: Sami Saarinen, ECMWF, 03-Nov-1998
              -"-           -"-   13-Mar-2001 : little-endian version squeezed in
+             -"-           -"-   28-May-2002 : ODB-flpcheck wrapper around cma_flpcheck added
+             -"-           -"-   30-May-2002 : Suspected integer overflow & underflow checker on doubles
+
 
  */
 
@@ -47,7 +62,7 @@ typedef union _Flp_t {
 #endif
 } Flp_t;
 
-static void
+PRIVATE void
 any_endian_version(const Uint  u[],
 		          int  flag[],
 		          int  n,
@@ -120,6 +135,9 @@ any_endian_version(const Uint  u[],
     }
   }
   else {
+#ifdef VPP
+#pragma loop noalias
+#endif
     for (j=0; j<n; j++) {
       i = 2 * j;
       expo = EXPO(u[i+WORD_1_OFFSET]);
@@ -141,9 +159,11 @@ any_endian_version(const Uint  u[],
     }
   }
 
-  *rinf  = cmaflp_check_Inf  ? R1 : 0;
-  *rtiny = cmaflp_check_Tiny ? R2 : 0;
-  *rnan  = cmaflp_check_NaN  ? R3 : 0;
+  /* Spit out counts of invalid discoveries */
+
+  if (rinf)  *rinf  = cmaflp_check_Inf  ? R1 : 0;
+  if (rtiny) *rtiny = cmaflp_check_Tiny ? R2 : 0;
+  if (rnan)  *rnan  = cmaflp_check_NaN  ? R3 : 0;
 }
 
 void
@@ -163,15 +183,125 @@ cma_flpcheck_(const double d[],
 		     rinf, rtiny, rnan);
 }
 
+void
+odb_flpcheck_(const double d[],
+	      const   int *nd,
+	              int  flag[],
+	      const   int *nf,
+	              int *rinf,
+	              int *rtiny,
+	              int *rnan)
+{
+  static int first_time = 1;
+  static int do_test = 0;
+
+  if (rinf)  *rinf  = 0;
+  if (rtiny) *rtiny = 0;
+  if (rnan)  *rnan  = 0;
+
+  if (first_time) {
+    char *env = getenv("ODB_FLPCHECK");
+    if (env) {
+      extern void codb_procdata_(int *myproc, int *nproc, int *pid); /* from "odb.h" */
+      int myproc = 0;
+      int value = atoi(env);
+      codb_procdata_(&myproc, NULL, NULL);
+      do_test = (value == -1 || value == myproc) ? 1 : 0;
+      if (do_test) {
+	fprintf(stderr,
+		"***Warning from odb_flpcheck_(): Floating point checks will be performed on PE#%d\n",
+		myproc);
+      }
+    }
+    first_time = 0;
+  }
+
+  if (do_test) {
+    cma_flpcheck_(d, nd, flag, nf, rinf, rtiny, rnan);
+  }
+}
+
+void
+odb_intcheck_(const double d[],
+	      const   int *nd,
+	      const   int *test_unsigned_only,
+	              int  flag[],
+	      const   int *nf,
+	              int *nlo,
+	              int *nhi)
+{
+  static int first_time = 1;
+  static int do_test = 0;
+  int NLO = 0;
+  int NHI = 0;
+
+  if (first_time) {
+    char *env = getenv("ODB_INTCHECK");
+    if (env) {
+      extern void codb_procdata_(int *myproc, int *nproc, int *pid); /* from "odb.h" */
+      int myproc = 0;
+      int value = atoi(env);
+      codb_procdata_(&myproc, NULL, NULL);
+      do_test = (value == -1 || value == myproc) ? 1 : 0;
+      if (do_test) {
+	fprintf(stderr,
+		"***Warning from odb_intcheck_(): Integer checks will be performed on PE#%d\n",
+		myproc);
+      }
+    }
+    first_time = 0;
+  }
+
+  if (do_test) {
+    double minimum, maximum;
+    int j;
+    int ND = *nd;
+    int NF = *nf;
+    int UNSIGN = *test_unsigned_only;
+
+    if (UNSIGN) { /* test in unsigned sense only */
+      minimum =           0;
+      maximum =  4294967295;
+    }
+    else {
+      minimum = -2147483647;
+      maximum =  2147483647;
+    }
+
+    if (flag && NF >= ND) {
+      for (j=0; j<ND; j++) {
+	double trc = trunc(d[j]);
+	int is_integer = (d[j] == trc);
+	int flg = 0;
+	if (is_integer && trc < minimum) { NLO++; flg = -1; }
+	else if (is_integer && trc > maximum) { NHI++; flg = +1; }
+	else flg = 0;
+	flag[j] = flg;
+      } /* for (j=0; j<ND; j++) */
+    }
+    else { /* no flag vector present or it is too short */
+      for (j=0; j<ND; j++) {
+	double trc = trunc(d[j]);
+	int is_integer = (d[j] == trc);
+	if (is_integer && trc < minimum) NLO++;
+	else if (is_integer && trc > maximum) NHI++;
+      } /* for (j=0; j<ND; j++) */
+    } /* if (flag && NF >= ND) ... else */
+  }
+
+  if (nlo) *nlo = NLO;
+  if (nhi) *nhi = NHI;
+}
+
 #ifndef NFLAGLEN
 #define NFLAGLEN 2048
 #endif
 
-static int cmaflp_check = -1;
-static int cmaflp_iounit = 0;
-static int cmaflp_ignore_error = 0;
-static int cmaflp_dump_max = -1;
-static int cmaflp_dump_only_invalid = 0;
+XPRIVATE int cmaflp_check = -1;
+XPRIVATE int cmaflp_iounit = 0;
+XPRIVATE int cmaflp_ignore_error = 0;
+XPRIVATE int cmaflp_dump_max = -1;
+XPRIVATE int cmaflp_dump_only_invalid = 0;
 
 void
 CMA_flpchecker(const char *name,

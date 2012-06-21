@@ -9,7 +9,7 @@ SUBROUTINE RTINTK &
   ems_d, pref_d, tau_d, tausfc_d, b_d, ba_d, bs_d, radov_d, rado_d, bdt_d,   &
   bdtr_d, fcld_d, radcl_d, tbcl_d,nstype_d,nlevsf_d,fracps_d,&
   xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,nlevcd_d,fracpc,fracpc_d,&
-  temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d)
+  temp,temp_d,ta,ta_d,ts,ts_d,cldf,emis,emis1_d,plandfastem)
 #include "tsmbkind.h" 
   ! Description:
   ! K of routine to
@@ -118,6 +118,9 @@ SUBROUTINE RTINTK &
                                               !   cover for each chan * prof
   REAL_B, INTENT(out)   :: radcl(knchpf)        ! Clear column radiances
   REAL_B, INTENT(out)   :: tbcl(knchpf)         ! Clear column brightness 
+
+  REAL_B, INTENT(inout) :: plandfastem(6,jppf)
+
                                               !   temperatures in K
         !tbcl is not calculated but kept for similarity with other variables
  
@@ -325,7 +328,7 @@ SUBROUTINE RTINTK &
   !
   CALL emissk(knchpf, kchan, kprof, tausfc, tausfc_d, ems, pref, ksat, &
                nstype_d,xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,&
-               ts,emis,ts_d,emis1_d)
+               ts,emis,ts_d,emis1_d,plandfastem)
   !
   !* 1.1  Convert all temperatures to planck functions.
   !

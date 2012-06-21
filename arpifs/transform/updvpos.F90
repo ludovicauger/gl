@@ -12,16 +12,11 @@ SUBROUTINE UPDVPOS(CDCONF,&
 
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LFPART2
-USE PARFPOS  , ONLY : JPOSDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NFPXLEV
-USE YOMFPC   , ONLY : CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
-            &RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
-            &NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,&
-            &NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
-            &LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS
-USE YOMVPOS  , ONLY : QFPTYPE
-USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,&
-           &TFP_S    ,TFP_CLF  ,TFP_O3MX ,TFP_DYNDS
+USE YOMFPC   , ONLY : NFPXLEV  ,CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
+           &RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
+           &NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,&
+           &NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
+           &LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS
 
 #ifdef DOC
 
@@ -123,6 +118,7 @@ USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !    R. El Khatib : 01-03-09 configuration for bi-dimensional fields revisited
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,7 +155,7 @@ INTEGER_M :: KOFP2A(NFP2DF), KC2FP(NFP2DF), KI2FP(NFPDOM,NFP2DF)
 
 REAL_B :: PLEV(NFPXLEV)
 
-REAL_B :: ZRFP3S(NFPXLEV)
+REAL_B :: ZRFP3S(NFP3S)
 
 ! LLDIL = .TRUE. if all fields should be dilated to the max. resolution spectral space
 LOGICAL :: LLDIL
@@ -167,7 +163,7 @@ LOGICAL :: LLDIL
 LOGICAL :: LLSURF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, I, J
+INTEGER_M :: JLEV, J, IJ
 
 CHARACTER(LEN=1) :: CL2VH ! configuration for surface-independent 2D fields
 CHARACTER(LEN=1) :: CL2CP ! configuration for surface-dependent 2D fields
@@ -252,34 +248,9 @@ ELSEIF (CDCONF == 'S') THEN
 ELSEIF (CDCONF == 'M') THEN
 ! This is the internal configuration to select the model
 ! primitive variables for horizontal interpolations
-! Remark : subdomain selection is useless here => set to 1.
-  KFPLEV=NFLEVG
-  DO JLEV=1,KFPLEV
-    PLEV(JLEV)=REAL(JLEV,JPRB)
-  ENDDO
-  DO J=1, JPOSDYN
-    QFPTYPE%LL(J)=(TFP_DYNDS(J)%ILMOD > 0)
-    QFPTYPE%LLSRF(J)=(TFP_DYNDS(J)%ILMOD == 1)
-    QFPTYPE%IFIT(J)=0
-    QFPTYPE%IDIL(J)=0
-    QFPTYPE%ILED(J)=0
-    QFPTYPE%ILEI(J)=0
-    QFPTYPE%ISKP(J)=1
-    QFPTYPE%ILEV(J)=TFP_DYNDS(J)%ILMOD
-  ENDDO
-  DO J=1, JPOSDYN
-    DO JLEV=1,QFPTYPE%ILEV(J)
-      QFPTYPE%ILVP(JLEV,J)=JLEV
-      QFPTYPE%IDOM(JLEV,J)=1
-      QFPTYPE%IDMP(1,JLEV,J)=1
-    ENDDO
-  ENDDO
-  DO J=1,JPOSDYN
-    IF (.NOT.QFPTYPE%LL(J)) THEN
-      QFPTYPE%ISKP(J)=0
-      QFPTYPE%ILEV(J)=0
-    ENDIF
-  ENDDO
+! Note that many arguments are useless
+  CALL SUVPOS(CDCONF,ZRFP3S,NFP3S,KC2FP,KOFP2F,KCSFP,KTFPS,KSFP,KOFPS,&
+   &PLEV,KFPLEV,KAFPS,KOFP2A,KISFP,KI2FP,LFITS,LFIT2D,LLDIL,LLSURF)
 ELSE
   CALL ABOR1('UPDVPOS : UNKNOWN CDCONF')
 ENDIF

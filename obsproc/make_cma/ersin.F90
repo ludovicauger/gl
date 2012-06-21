@@ -1,4 +1,3 @@
-
 SUBROUTINE ERSIN  (KN,&
                    &KBOBTYP,KBCDTYP,KBOTSQNO,KBCDSQNO,&
                    &KCOBTYP,KCCDTYP,KCOBSQNO,KCCDSQNO,&
@@ -243,7 +242,7 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZABFERR, ZABOERR,&
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun2.h"
 !*
 
 !        0.             PRESET
@@ -633,6 +632,21 @@ IF(LSCATINT)          THEN
    &ZBEUWIP,ZBRLOAN,ZBRINAN,ZBRBASC,ZBRMIPA,ZBRNOFI,INWIND,&
    &IPROFL ,ZU     ,ZV     ,ZINRES ,ZDIRSKI,ZNOISEM,ZWE   ,ICELL,&
    &LLNOSOL                                                      )
+
+!*          2.3.7.1     MAKE SURE 4 WINDS ARE PRESENT
+
+  IF(ZU(1) == RMDI .OR. &
+    &ZU(2) == RMDI .OR. &
+    &ZV(1) == RMDI .OR. &
+    &ZV(2) == RMDI       ) THEN
+    ZU(1) = RMDI
+    ZU(2) = RMDI
+    ZV(1) = RMDI
+    ZV(2) = RMDI
+  ENDIF
+
+!*          2.3.7.2     CHECK FOR NO SOLUTION
+
   IF(LLNOSOL)      THEN
     KNOSOL = KNOSOL + 1
     IF(LSINOSOL)     THEN

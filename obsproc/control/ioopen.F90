@@ -116,6 +116,10 @@ IF(KFILETYP == NFILETYP( 1))            THEN
 
 !*          2.2   OPEN (namelist file)
 
+#ifdef RS6K
+!-- IBM Power4 (p690) had problems to swallow the DIST_OPENed files in the first run
+  OPEN(KUNIT,FILE=CDUNIT,STATUS=CLMODE,FORM=CLFORM)
+#else
   if (LMPP) then
 !--     Distributed memory open for NAMELIST-files
 !       that are intented to be opened collectively by all PEs,
@@ -124,6 +128,7 @@ IF(KFILETYP == NFILETYP( 1))            THEN
   else
     OPEN(KUNIT,FILE=CDUNIT,STATUS=CLMODE,FORM=CLFORM)
   endif
+#endif
 
 !*
 !-----------------------------------------------------------------------

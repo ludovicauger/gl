@@ -1,6 +1,6 @@
 program fetchdupl
-#include "tsmbnice.h"
-use odb
+#include "tsmbkind.h"
+use odb_module
 implicit none
 !
 ! After performing duplicate checking, 
@@ -10,7 +10,7 @@ implicit none
 character(len=*), parameter :: nl = char(10)
 character(len=6) :: dbname = 'PREODB'
 INTEGER_M npools, h, rc, poolno, io, numargs, j
-character(len=255) a_out, param, sqlfile, bufrfile
+character(len=255) a_out, param, sqlfile, bufrfile, argfile
 character(len=255) viewname, tstamp, sviewname
 character(len=255) srcstr, notsrcstr, add
 INTEGER_M nrows, ncols, nra, errflg
@@ -25,6 +25,7 @@ REAL_B, allocatable :: array(:,:)
 character(len=30) cvar(2)
 REAL_B zvar(size(cvar))
 character(len=1) perplot
+logical read_argfile
 
 numargs = iargc()
 call getarg(0,a_out)
@@ -34,6 +35,8 @@ h = ODB_open(dbname, 'READONLY', npools)
 sqlfile = 'sqlfile'
 bufrfile = 'bufrfile'
 viewname = 'bufrmsg'
+argfile = ' '
+read_argfile = .FALSE.
 recompile = .FALSE.
 mangle_id = .FALSE.
 chkdupl = .FALSE.
@@ -41,9 +44,16 @@ outmode=1
 tstamp = ' '
 errflg = 0
 if (numargs == 0) errflg = errflg + 1
+ 775  continue
 j = 1
-do while (j <= numargs)
-   call getarg(j,param)
+do while (j <= numargs .or. read_argfile)
+   if (read_argfile) then
+     read(1,'(a)',end=776,err=776) param
+     if (param == ' ') cycle
+     j = -1
+   else
+     call getarg(j,param)
+   endif
    if (param(1:2) == '-i') then
      call parse_arg(0, param, j, numargs, errflg, rc)
      if (rc == 0) sqlfile = trim(param)
@@ -58,7 +68,7 @@ do while (j <= numargs)
      if (rc == 0) tstamp = trim(param)
    else if (param(1:2) == '-l') then
      call parse_arg(0, param, j, numargs, errflg, rc)
-     if (rc == 0) read(trim(param),*,end=999,err=999) outmode
+     if (rc == 0) read(param,*,end=999,err=999) outmode
    else if (param(1:2) == '-r') then
      recompile = .TRUE.
    else if (param(1:2) == '-m') then
@@ -74,6 +84,9 @@ do while (j <= numargs)
    else if (param(1:2) == '-a') then
      call parse_arg(0, param, j, numargs, errflg, rc)
      if (rc == 0) add = trim(param)
+   else if (param(1:2) == '-D') then
+     call parse_arg(0, param, j, numargs, errflg, rc)
+     if (rc == 0) argfile = trim(param)
    else
      write(0,*)'***Error: Unrecognized argument "'//trim(param)//'"'
      errflg = errflg + 1
@@ -81,6 +94,19 @@ do while (j <= numargs)
  999  continue
    j = j + 1
 enddo
+
+if (read_argfile) argfile = ' '
+
+if (argfile /= ' ') then
+  write(0,*)'Opening argument list file "'//trim(argfile)//'" ...'
+  open(1,file=trim(argfile),status='old',err=777)
+  read_argfile = .TRUE.
+  goto 775
+endif
+
+776  continue
+ if (read_argfile) close(1)
+777  continue
 
 andate = 0
 antime = 0
@@ -110,6 +136,7 @@ if (errflg > 0) then
   write(0,*)'       -S "not source string"'
   write(0,*)'       -a "additional SQL"'
   write(0,*)'       -l [0|1|2]  (amount of output: 0=little, 1=default, 2=full)'
+  write(0,*)'       -D argument_list_file'
   call exit(1)
 endif
 
@@ -235,101 +262,16 @@ rc = ODB_close(h,save=.FALSE.) ! ... just to make it clear: we are *NOT* saving 
 
 if (mangle_id) call mangle_stat(0)
 
+rc = ODB_end()
+
 end program fetchdupl
 
 !--------------------------------------------------------------------------
 
-subroutine src_init()
-implicit none
-#include "srcs.h"
-src_count(-1:nsrcs) = 0
-src_actual(-1:nsrcs) = 0
-srcs(-1:nsrcs) = (/&
-      ' UNKNOWN',&
-      '   mars2', &
-      '   coads', 'jmaera15', 'jmaera40' , ' jma_gms', 'antrctic', &
-      'winantrc', 'ussrsnow', ' cansnow' , '    paob', 'bom_ship', &
-      'bom_surf', 'bom_temp', ' ncepsfc' , ' ncepupa', 'ncepcrft', &
-      'ncepacar', ' ncepcmw', ' us_navy' , ' subduct', ' taobuoy' , &
-      ' toga_ds', 'toga_bds', ' toga_rs' , '  fgge2b'/)
-duplis(:,:) = 0
-duplismap(:,:,:) = 0
-subtypenames(:) = '*** Unrecognized subtype ***'
-subtypenames(  1) = "SYNOP LAND"
-subtypenames(  2) = "SYNOP LAND RECORD 2"
-subtypenames(  3) = "SYNOP LAND (AUTO)"
-subtypenames(  4) = "SYNOP LAND (AUTO) 2"
-subtypenames(  7) = "SOIL TEMPERATURES"
-subtypenames(  9) = "SYNOP SHIP ABBR."
-subtypenames( 11) = "SYNOP SHIP"
-subtypenames( 12) = "SYNOP SHIP RECORD 2"
-subtypenames( 13) = "SYNOP SHIP (AUTO)"
-subtypenames( 14) = "SYNOP SHIP (AUTO) 2"
-subtypenames( 19) = "SYNOP SHIP REDUCED"
-subtypenames( 21) = "SURFACE BUOY"
-subtypenames( 22) = "SURFACE BATHY"
-subtypenames( 23) = "SURFACE RESAC"
-subtypenames( 31) = "TROPICAL STORM"
-subtypenames( 51) = "80 KM"
-subtypenames( 53) = "RTOVS"
-subtypenames( 54) = "TOVS1B"
-subtypenames( 55) = "ATOVS"
-subtypenames( 56) = "ATOVS PRODUCT (USA)"
-subtypenames( 61) = "500 KM LOW LEVEL"
-subtypenames( 62) = "500 KM WATER"
-subtypenames( 63) = "500 KM HIGH LEVEL"
-subtypenames( 71) = "250 KM LOW LEVEL"
-subtypenames( 72) = "250 KM WATER"
-subtypenames( 73) = "250 KM HIGH LEVEL"
-subtypenames( 82) = "SATOB SECTION 2"
-subtypenames( 83) = "SATOB SECTION3"
-subtypenames( 84) = "SATOB SECTION 4"
-subtypenames( 85) = "SATOB SECTION 5"
-subtypenames( 86) = "HR WIND"
-subtypenames( 87) = "HR WIND + QC"
-subtypenames( 88) = "RADIANCES (GEOSTAT)"
-subtypenames( 89) = "RADIANCES (GEOSTAT)"
-subtypenames( 91) = "PILOT"
-subtypenames( 92) = "PILOT SHIP"
-subtypenames( 95) = "WIND PROFILER (USA)"
-subtypenames( 96) = "WIND PROFILER (EUROPE)"
-subtypenames( 97) = "WIND PROFILER (EUROPE)"
-subtypenames(101) = "TEMP"
-subtypenames(102) = "TEMP SHIP"
-subtypenames(103) = "TEMP DROP"
-subtypenames(104) = "ROCOB"
-subtypenames(105) = "ROCOB SHIP"
-subtypenames(106) = "TEMP MOBILE"
-subtypenames(107) = "CLIMATE TEMP"
-subtypenames(108) = "CLIMAT SYNOP"
-subtypenames(116) = "SOIL TEMPERATURES USA"
-subtypenames(121) = "UWA"
-subtypenames(122) = "UWI"
-subtypenames(123) = "URA"
-subtypenames(124) = "UAT"
-subtypenames(126) = "SSMI (MAPPED)"
-subtypenames(127) = "SSBT (SSMI BRIGHTNESS T)"
-subtypenames(129) = "TRMM BT"
-subtypenames(131) = "DRIBU/BUOY"
-subtypenames(132) = "BATHY"
-subtypenames(133) = "TESAC"
-subtypenames(136) = "NWI (NSQAT)"
-subtypenames(137) = "QWI (QSCAT)"
-subtypenames(140) = "METAR"
-subtypenames(141) = "CODAR"
-subtypenames(142) = "AIREP"
-subtypenames(143) = "COLBA"
-subtypenames(144) = "AMDAR"
-subtypenames(145) = "ACAR"
-subtypenames(157) = "SURFACE OZONE"
-subtypenames(158) = "SURFACE OZONE AVERAGE"
-subtypenames(159) = "VERTICAL SOUNDING OZONE"
-subtypenames(164) = "PAOB"
-sum_subtype_count(:) = 0
-subtype_count(:,:) = 0
-end subroutine src_init
+#include "src_init.h"
 
 subroutine mangle_stat(io)
+#include "tsmbkind.h"
 implicit none
 INTEGER_M, intent(in) :: io
 #include "srcs.h"
@@ -358,7 +300,7 @@ if (any(src_count(:) > 0)) then
        j,srcs(j),src_count(j),src_actual(j)
     else
        pc = (100.0d0 * src_count(j))/src_actual(j)
-       write(io,'(1x,i10," : ",a10,i12," of ",i12," (",f5.1,"%)",)') &
+       write(io,'(1x,i10," : ",a10,i12," of ",i12," (",f5.1,"%)")') &
        j,srcs(j),src_count(j),src_actual(j),pc
     endif
     if (any(duplis(:,j) > 0)) then
@@ -387,6 +329,7 @@ end subroutine mangle_stat
 
 subroutine mangle(&
       io, outmode, inmsg, msglen, source)
+#include "tsmbkind.h"
 implicit none
 INTEGER_M, intent(in) :: io, outmode, msglen
 REAL_B, intent(in) :: source
@@ -398,7 +341,7 @@ INTEGER_M truelen, rc, j, isubtype
 INTEGER_M, save :: lastlen = kdlen
 INTEGER_M KK, IPOS, ICHAR, I, N, IN
 INTEGER_M, save :: isrc = -1
-logical, save :: printed(-1:nsrcs) = .FALSE.
+logical, save :: printed(-1:maxsrcs) = .FALSE.
 INTEGER_M, PARAMETER  :: kelem = 20000
 INTEGER_M, PARAMETER  :: kvals = 80000
 INTEGER_M, PARAMETER  :: kwork = 80000
@@ -562,8 +505,8 @@ end subroutine mangle
 !--------------------------------------------------------------------------
 
 subroutine duplchk(io, outmode, h, npools, recompile, srcstr, notsrcstr, add)
-use odb
-use odbmp, only : ODBMP_nproc, ODBMP_myproc
+#include "tsmbkind.h"
+use odb_module
 implicit none
 !
 ! This program will find duplicate BUFR-messages
@@ -599,9 +542,8 @@ end subroutine duplchk
 !--------------------------------------------------------------------------
 
 subroutine duplobs(io,outmode,addview,recompile,srcstr,notsrcstr,add,h,poolno)
-use odb
-use odbutil, only : ODB_duplchk, ODB_varindex, ODB_tdiff
-use odbsort, only : keysort
+#include "tsmbkind.h"
+use odb_module
 implicit none
 #include "srcs.h"
 INTEGER_M, parameter :: mdi = 2147483647
@@ -1088,7 +1030,7 @@ do i=1,ntypes
 
     allocate(dupl_with(nrows))
 
-    ndupl = dbg_duplchk(d(:,1:), nrows, ncols_duplchk, ipkcols_end-ipkcols_start+1, &
+    ndupl = ODB_duplchk(d(:,1:), nrows, ncols_duplchk, ipkcols_end-ipkcols_start+1, &
                         colidx(ipkcols_start:ipkcols_end), &
                         tol(ipkcols_start:ipkcols_end), dupl_with)
     
@@ -1676,308 +1618,17 @@ do i=1,ntypes
   rc = ODB_cancel(h, 'dupl_obs', poolno=poolno)
 enddo
 
-CONTAINS
-
-FUNCTION TOLSEARCH(&
-    &tol, v, &
-    &ksta, kend, idx)&
-    &RESULT(loc)
-implicit none
-
-INTEGER_M, intent(in)  :: ksta, kend
-REAL_B, intent(in) :: tol, v(:)
-INTEGER_M, intent(in), OPTIONAL :: idx(:)
-INTEGER_M :: n, k, low, high, loc
-REAL_B refval, value, delta, ztol
-
-n = size(v)
-if (present(idx)) n = min(n,size(idx))
-
-loc = ksta
-
-if (n <= 0) return
-if (ksta > kend) return
-if (ksta < 1 .or. ksta > n) return
-if (kend < 1 .or. kend > n) return
-if (tol < 0) return
-
-low  = ksta
-high = kend
-ztol = tol
-
-if (present(idx)) then
-  refval = v(idx(low))
-  do k=low+1,high
-    delta = abs(refval-v(idx(k)))
-    if (delta > ztol) then
-      loc = k-1
-      return
-    endif
-  enddo
-else
-  refval = v(low)
-  do k=low+1,high
-    delta = abs(refval-v(k))
-    if (delta > ztol) then
-      loc = k-1
-      return
-    endif
-  enddo
-endif
-
-loc = high
-
-END FUNCTION TOLSEARCH
-
-#define GEN_DUPL_NAME       'dbg_duplchk'
-
-FUNCTION DBG_DUPLCHK(&
-    &a, nrows, ncols, npkcols,&
-    &colidx, tol, dupl_with, idx)&
-    &RESULT(ndupl)
-USE odbshared, only : db_trace
-implicit none
-INTEGER_M, intent(in)     :: nrows, ncols, npkcols
-INTEGER_M, intent(out)    :: dupl_with(:)
-REAL_B, intent(inout) :: a(:,:)  ! Not actually updated (indexed sort)
-INTEGER_M,  intent(in)    :: colidx(npkcols)
-REAL_B, intent(in)    :: tol(npkcols)
-INTEGER_M,intent(in),optional :: idx(:)
-
-INTEGER_M :: cnt(nrows), info(5 + npkcols), index(nrows)
-INTEGER_M :: icnt, iloc, inc, maxsweep, n, nra
-INTEGER_M :: ndupl, kpkcols, isweep, rc, nhigh
-INTEGER_M :: i,j,k,ii,jj,kk,iend,iii
-REAL_B, allocatable :: atemp(:,:)
-INTEGER_M, allocatable :: mkeys(:)
-REAL_B toler
-logical zerotol
-
-zerotol = ALL(tol(:)<=0)
-!if (zerotol) then
-!  ndupl = GEN_DUPL0(&
-!         a, nrows, ncols, npkcols,&
-!         colidx, dupl_with, idx=idx)
-!  return
-!endif
-
-ndupl = 0
-dupl_with(:) = 0
-
-kpkcols = npkcols
-do jj=1,npkcols
-  j = colidx(jj)
-  if (j < 1 .or. j > ncols) kpkcols = kpkcols - 1
-enddo
-
-n = min(size(a,dim=1),nrows)
-n = min(n,size(dupl_with))
-if (present(idx)) n = min(n,size(idx))
-
-if (db_trace) then
-  info(1) = n
-  info(2) = nrows
-  info(3) = ncols
-  info(4) = npkcols
-  info(5) = kpkcols
-  info(5 + 1:5 + npkcols) = colidx(npkcols)
-  CALL cODB_trace(-1, 1,&
-       GEN_DUPL_NAME,&
-       info, size(info))
-endif
-
-if (kpkcols == 0) goto 9999
-if (n < nrows) goto 9999
-
-allocate(mkeys(kpkcols))
-kk = 0
-do jj=1,npkcols
-  j = colidx(jj)
-  if (j < 1 .or. j > ncols) cycle
-  kk = kk + 1
-  mkeys(kk) = j
-enddo
-
-if (kk > 0) then
-  if (present(idx)) then
-    do j=1,n
-      index(j) = idx(j)
-    enddo
-  else
-    do j=1,n
-      index(j) = j
-    enddo
-  endif
-  CALL keysort(rc, a, nrows, &
-       key=mkeys(1),&
-!       multikey=mkeys(1:kk),&
-       index=index, init=.FALSE.,&
-       method=1)
-endif
-
-deallocate(mkeys)
-
-if (kk == 0) goto 9999
-maxsweep = kk
-
-!write(0,*) trim(GEN_DUPL_NAME)//': maxsweep=',maxsweep
-
-cnt(:) = 0
-isweep = 1
-do jj=1,npkcols
-  j = colidx(jj)
-  if (j < 1 .or. j > ncols) cycle
-!!  write(0,*)'atemp: start of sweep ',isweep,'; jj,j=',jj,j
-
-  CALL cODB_trace(-1, 2,&
-       trim(GEN_DUPL_NAME)//': jj=', &
-       jj, 1)
-
-  toler = tol(jj)
-
-!  write(0,*) trim(GEN_DUPL_NAME)//' : jj, j, tol(jj)=',jj, j, tol(jj)
-
-  ii = 1
-  do while ( ii < nrows )
-    iloc = -1
-    if (isweep > 1) then
-      icnt = cnt(ii)
-      nhigh = min(ii+icnt-1,nrows)
-      if (nhigh - ii + 1 > 2) then
-        if (.not.allocated(atemp)) then
-          nra = nrows + mod(nrows+1,2)
-          allocate(atemp(nra,2))
-!!          write(0,*)'atemp: allocated; ',nrows,nra,2,shape(atemp)
-        endif
-!!        write(0,*)'atemp: ii,nhigh=',ii,nhigh
-        do iii=ii,nhigh
-          atemp(iii,1) = a(index(iii),j)
-          atemp(iii,2) = index(iii)
-        enddo
-!!        write(0,*)'atemp:  iii,atemp(ii:nhigh,1:2) in>'
-!!        do iii=ii,nhigh
-!!           write(0,*) iii,atemp(iii,1:2),index(iii),a(index(iii),j)
-!!        enddo
-        CALL keysort(rc, atemp(ii:nhigh,1:2), nhigh - ii + 1, key=1, method=1)
-        do iii=ii,nhigh
-          index(iii) = atemp(iii,2)
-        enddo
-!!        write(0,*)'atemp:  iii,atemp(ii:nhigh,1:2) out<'
-!!        do iii=ii,nhigh
-!!           write(0,*) iii,atemp(iii,1:2),index(iii),a(index(iii),j)
-!!        enddo
-      endif
-    else
-      icnt = 0
-      nhigh = nrows
-    endif
-
-    if (ii < nhigh) then
-      iloc = TOLSEARCH(&
-             toler, a(1:nrows,j),&
-             ii, nhigh, index)
-    else
-      iloc = ii
-    endif
-
-    icnt = iloc - ii + 1
-
-!!    write(0,*) 'atemp: ii,nhigh,iloc,icnt=',ii,nhigh,iloc,icnt
-
-!    if (isweep > 1 .and. icnt > 0) &
-!      write(0,'(6i8)') isweep,ii,nhigh,iloc,cnt(ii),icnt
-
-    cnt(ii) = icnt
-
-    if (icnt > 1) then
-      inc = 0
-      iend = min(ii+icnt-1,nrows)
-      do kk=ii+1,iend
-         cnt(kk) = cnt(kk-1) - 1
-         inc = inc + 1
-      enddo
-    else
-      inc = 1
-    endif
-    inc = max(inc,1)
-
-    ii = ii + inc
-  enddo
-
-!  write(0,*)'After sweep#',isweep,' : column#',j,toler
-!  do kk=1,nrows
-!    if (cnt(kk) > 0) then
-!      write(0,'(2i10,2x,g13.7,2x,i10)') &
-!       &       kk, index(kk), a(index(kk),j), cnt(kk)
-!      if (cnt(kk) == 1 .and. kk < nrows) then
-!        write(0,'(2i10,2x,g13.7,2x,i10," ***")') &
-!         &       kk+1, index(kk+1), a(index(kk+1),j), cnt(kk+1)
-!      endif
-!    endif
-!  enddo
-
-  isweep = isweep + 1
-enddo
-
-do ii=1,nrows
-  i = index(ii)
-  icnt = cnt(ii)
-  if (dupl_with(i) == 0 .and. icnt > 1) then
-    nhigh = min(ii+icnt-1,nrows)
-    do kk=ii+1,nhigh
-      k = index(kk)
-      dupl_with(k) = i
-    enddo
-  endif
-enddo
-
-ndupl = count(dupl_with(:) > 0)
-
-!      write(0,*) trim(GEN_DUPL_NAME)//': No. of duplicates found =',ndupl
-!      write(0,'((4i10))') &
-!     &     (kk, index(kk), cnt(kk), dupl_with(index(kk)), &
-!     &     kk=1,min(nrows,50))
-
-
-9999 continue
-!write(0,*) trim(GEN_DUPL_NAME)//': No. of duplicates found =',ndupl
-
-if (allocated(atemp)) then
-  deallocate(atemp)
-!!  write(0,*)'atemp: deallocated'
-endif
-
-if (db_trace) then
-  info(1) = nrows
-  info(2) = nrows - ndupl
-  info(3) = ndupl
-  CALL cODB_trace(-1, 0, &
-       GEN_DUPL_NAME,&
-       info, 3)
-endif
-
-END FUNCTION DBG_DUPLCHK
-
-#undef GEN_DUPL_NAME
-
 end subroutine duplobs
 
 !--------------------------------------------------------------------------
 
 subroutine get_prec(source, prec)
+#include "tsmbkind.h"
 implicit none
 character(len=*), intent(in) :: source
 INTEGER_M, intent(out) :: prec
-INTEGER_M, parameter :: big = 2147483647
 #include "srcs.h"
 INTEGER_M j
-INTEGER_M, save :: sprec(0:nsrcs) = (/&
-               3, &
-               4,          6,          6 ,          6,          1, &
-               1,         -1,         -1 ,          7,          8, &
-               8,          8,          5 ,          5,          5, &
-               5,        big,          9 ,         10,         11, &
-              12,         12,         12 ,          2/)
 prec = big
 do j=0,nsrcs
   if (srcs(j) == source) then
@@ -1990,6 +1641,7 @@ end subroutine get_prec
 !--------------------------------------------------------------------------
 
 function source_index(source) result(isrc)
+#include "tsmbkind.h"
 implicit none
 character(len=*), intent(in) :: source
 #include "srcs.h"
@@ -2006,14 +1658,16 @@ end function source_index
 !--------------------------------------------------------------------------
 
 subroutine parse_arg(io, param, j, numargs, errflg, rc)
+#include "tsmbkind.h"
 implicit none
 character(len=*), intent(inout) :: param
 INTEGER_M, intent(inout) :: j, errflg
 INTEGER_M, intent(in)    :: io, numargs
 INTEGER_M, intent(out)   :: rc
 rc = 0
-if (len_trim(param) > 2) then
+if (len_trim(param) > 2 .or. j == -1) then
   param = param(3:)
+  if (param /= ' ') param = trim(adjustl(param))
 else
   if (j < numargs) then
     j = j + 1

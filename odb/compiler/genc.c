@@ -18,21 +18,23 @@ extern int incremental;
 extern int merge_table_indices;
 extern Boolean verbose;
 extern char *one_tables;
+extern Boolean safeguard;
+
 extern char ARGH[];
 
 extern FILE *fpdevnull;
 PRIVATE FILE *fphdr     = NULL;
 PRIVATE FILE *fptable   = NULL;
 
-#define NL(n)  { int l; for(l=0; l<(n); l++) fputc('\n',cfp); }
-#define TAB(n) { int l; for(l=0; l<(n); l++) fputs("  ",cfp); }
-#define LB(n)  { TAB(1); fputs("{\"",cfp); TAB(n); }
+#define NL(n)  { int l; for(l=0; l<(n); l++) fprintf(cfp,"\n"); }
+#define TAB(n) { int l; for(l=0; l<(n); l++) fprintf(cfp,"  "); }
+#define LB(n)  { TAB(1); fprintf(cfp,"{\""); TAB(n); }
 #define RB(n)  { int l, lmax=(n); for(l=1; l<=lmax; l++) { \
-	            fputs("\"},",cfp); NL(1); if (l<lmax) LB(0); } }
-#define WR(s)  { fputs(s,cfp); }
-#define WRCOMMA(s)  { WR(s); fputs(", ",cfp); }
-#define LP     { fputc('(',cfp); }
-#define RP     { fputc(')',cfp); }
+	            fprintf(cfp,"\"},"); NL(1); if (l<lmax) LB(0); } }
+#define WR(s)  { fprintf(cfp,"%s",s); }
+#define WRCOMMA(s)  { WR(s); fprintf(cfp,", "); }
+#define LP     { fprintf(cfp,"("); }
+#define RP     { fprintf(cfp,")"); }
 
 #define PREFETCH_CODE(ntabs, what) \
 { \
@@ -40,6 +42,7 @@ PRIVATE FILE *fptable   = NULL;
     if (i < nfrom - 1) { \
       Boolean link_found = 0; \
       char *snext = pview->from[i+1]->table->name; \
+      char *snext_sharedlinkname = snext; \
       char *sthis = NULL; \
       for (j=0; j<=i; j++) { \
 	ODB_Table *t = pview->from[j]; \
@@ -49,7 +52,8 @@ PRIVATE FILE *fptable   = NULL;
 	    char *s = t->link[l]->table->name; \
 	    link_found = strequ(s, snext); \
 	    if (link_found) { \
-	      sthis = pview->from[j]->table->name; \
+	      sthis = t->table->name; \
+              if (t->sharedlink[l]) snext_sharedlinkname = t->sharedlinkname[l]; \
 	      goto what##_prefetch_break; \
 	    } \
 	  } /* for (l=0; l<t->nlink; l++) */ \
@@ -60,19 +64,19 @@ PRIVATE FILE *fptable   = NULL;
 	TAB(ntabs); \
 	fprintf(cfp,"%s *P%s_off = UseDS(%s, %s, P->T_%s->LINKOFFSET(%s));\n", \
 		LINKLENTYPE, snext, \
-		odb_label,LINKOFFSETTYPE,sthis,snext); \
+		odb_label,LINKOFFSETTYPE,sthis,snext_sharedlinkname); \
 	TAB(ntabs); \
 	fprintf(cfp,"%s *P%s_len = UseDS(%s, %s, P->T_%s->LINKLEN(%s));\n", \
 		LINKLENTYPE, snext, \
-		odb_label,LINKLENTYPE,sthis,snext); \
+		odb_label,LINKLENTYPE,sthis,snext_sharedlinkname); \
       } \
     } /* if (i < nfrom - 1) */ \
   } /* for (i=0; i<nfrom; i++) */ \
 }
 
-#define CONDCODE(rc) \
+#define CONDCODE(cfp_io,rc) \
 rc = 0; \
-(void) tmp_symbols(cfp, pcond, done, i, 1+i+2); \
+(void) tmp_symbols(cfp_io, pcond, done, i, 1+i+2); \
 if (i < maxfrom) { \
   double dval = 0; \
   int evalok = (optlevel > 0) ? ODB_evaluate(pcond, &dval) : 0; \
@@ -82,19 +86,19 @@ if (i < maxfrom) { \
     for (j=0; j<andlen; j++) { \
       if (andlist[j].maxfrom == i) { \
 	ODB_Tree *expr = andlist[j].expr; \
-             if (count == 0) { TAB(1+i+2); fprintf(cfp,"int cond%d = ",i); } \
-	else if (count  > 0) { NL(1); TAB(6); fprintf(cfp,"&& "); } \
-	dump_c(cfp,lineno,expr); \
+             if (count == 0) { TAB(1+i+2); fprintf(cfp_io,"int cond%d = ",i); } \
+	else if (count  > 0) { NL(1); TAB(6); fprintf(cfp_io,"&& "); } \
+	dump_c(cfp_io,lineno,expr); \
 	count++; \
       } \
     } /* for (j=0; j<andlen; j++) */ \
   } \
   if (count > 0) { \
-    fprintf(cfp,";\n"); \
-    TAB(1+i+2); fprintf(cfp,"if (cond%d == 0) continue;\n",i); \
+    fprintf(cfp_io,";\n"); \
+    TAB(1+i+2); fprintf(cfp_io,"if (cond%d == 0) continue;\n",i); \
     rc = count; \
   } else if (evalok) { \
-    if (dval == 0) { TAB(1+i+2); fprintf(cfp,"continue; /* Always false */\n"); } \
+    if (dval == 0) { TAB(1+i+2); fprintf(cfp_io,"continue; /* Always false */\n"); } \
     rc = -1; \
   } \
 } \
@@ -107,34 +111,35 @@ else if (i == maxfrom) { \
     for (j=0; j<andlen; j++) { \
       if (andlist[j].maxfrom == i) { \
 	ODB_Tree *expr = andlist[j].expr; \
-	     if (count == 0) { TAB(1+i+2); fprintf(cfp,"int cond%d = ",i); } \
-	else if (count > 0) { NL(1); TAB(6); fprintf(cfp,"&& "); } \
-	dump_c(cfp,lineno,expr); \
+	     if (count == 0) { TAB(1+i+2); fprintf(cfp_io,"int cond%d = ",i); } \
+	else if (count > 0) { NL(1); TAB(6); fprintf(cfp_io,"&& "); } \
+	dump_c(cfp_io,lineno,expr); \
 	count++; \
       } \
     } /* for (j=0; j<andlen; j++) */ \
   } \
   else if (!evalok) { \
-    dump_c(cfp,lineno,pcond); \
+    dump_c(cfp_io,lineno,pcond); \
   } \
   if (count > 0) { \
-    fprintf(cfp,";\n"); \
-    TAB(1+i+2); fprintf(cfp,"if (cond%d != 0)\n",i); \
+    fprintf(cfp_io,";\n"); \
+    TAB(1+i+2); fprintf(cfp_io,"if (cond%d != 0)\n",i); \
     rc = count; \
   } else if (evalok) { \
-    if (dval == 0) { TAB(1+i+2); fprintf(cfp,"continue; /* Always false */\n"); } \
+    if (dval == 0) { TAB(1+i+2); fprintf(cfp_io,"continue; /* Always false */\n"); } \
     rc = -1; \
   } \
-  TAB(1+i+2); fprintf(cfp,"{ /* if-block start */\n"); \
+  TAB(1+i+2); fprintf(cfp_io,"{ /* if-block start */\n"); \
   oneif++; \
 }
 
-
 PRIVATE Boolean has_USD_symbols = 0;
 
-static const int ntypes = 3;
-static char *Key[]     = { "d"     , "r"     , "i"  };
-static char *ExtType[] = { "double", "float" , UINT };
+#define NTYPES 2
+static const int ntypes = NTYPES;
+static char *Key[NTYPES]         = { "d"      , "i"  };
+static char *ExtType[NTYPES]     = { "double" , "int" };
+static char *KeyInfo[NTYPES]     = { "REAL(8)", "INTEGER(4)" };
 
 PRIVATE void
 vector_loop(FILE *cfp, Boolean on)
@@ -232,6 +237,22 @@ onegrep(const char *master,
   return icase;
 }
 
+PUBLIC char *
+ODB_get_sharedlinkname(const char *slave, const char *target)
+{
+  char *master = NULL;
+  if (target && slave) {
+    char *p;
+    int len = strlen(slave) + 2;
+    ALLOC(p,len);
+
+    /* locate "&slave" */
+    sprintf(p,"&%s",slave);
+    master = in_extlist1(p,target);
+    FREE(p);
+  }
+  return master;
+}
 
 PRIVATE int
 get_PKmethod(const char *type, char **ftype)
@@ -242,9 +263,9 @@ get_PKmethod(const char *type, char **ftype)
     method = 2;
     if (ftype) *ftype = STRDUP("DBL");
   }
-  else if (strequ(type,"pk3real") /* ||
-	   strequ(type,"string")  */) {
-    method = 3;
+  else if (strequ(type,"pk3real") ||
+	   strequ(type,"string")) {
+    method = 3; /* Method#3 now fixed (13/12/2000) */
     if (ftype) *ftype = STRDUP("DBL");
   }
   else if (strequ(type,"pk5real")) {
@@ -267,16 +288,94 @@ get_PKmethod(const char *type, char **ftype)
     method = 5;
     if (ftype) *ftype = STRDUP("INT");
   }
-  else if (strequ(type,"pk9int")   || 
+  else if (strequ(type,"pk1int")   || 
 	   strequ(type,"yyyymmdd") ||
 	   strequ(type,"hhmmss")) {
+    method = 1;
+    if (ftype) *ftype = STRDUP("INT");
+  }
+  else if (strequ(type,"pk9int")) {
     method = 9;
     if (ftype) *ftype = STRDUP("INT");
   }
+  else if (strequ(type,"pk11real")) {
+    method = 11;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk12real")) {
+    method = 12;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk13real")) {
+    method = 13;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk14real")) {
+    method = 14;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk15real")) {
+    method = 15;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk16real")) {
+    method = 16;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk17real")) {
+    method = 17;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk18real")) {
+    method = 18;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk19real")) {
+    method = 19;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk21real")) {
+    method = 21;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk22real")) {
+    method = 22;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk23real")) {
+    method = 23;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk24real")) {
+    method = 24;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk25real")) {
+    method = 25;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk26real")) {
+    method = 26;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk27real")) {
+    method = 27;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk28real")) {
+    method = 28;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
+  else if (strequ(type,"pk29real")) {
+    method = 29;
+    if (ftype) *ftype = STRDUP("DBL");
+  }
   else if (strequ(type,BITFIELD)) {
-    method = 3; /* Used to be 9 before 16/10/2000; SS */
-    method = 9; /* Back to 9 since pcma_3 has failed ; SS 29/11/2000 */
-    if (ftype) *ftype = STRDUP("UINT");
+    /* method = 3; Used to be 9 before 16/10/2000; SS */
+    /* method = 9; Back to 9 since pcma_3 has failed ; SS 29/11/2000 */
+    method = 1; /* Brand new method since 13/12/2000 */
+    /* if (ftype) *ftype = STRDUP("UINT"); -- commented out on 29/05/2002 by SS */
+    if (ftype) *ftype = STRDUP("INT");
   }
   else {
     method = 0;
@@ -307,6 +406,23 @@ get_typedef(const char *type, const char *name, const char *ptr)
   return s;
 }
 
+
+PRIVATE char *
+get_typename(ODB_Type *ptype)
+{
+  char *tyname;
+  if (ptype->bitstream) {
+    tyname = BITFIELD;
+  }
+  else if (ptype->nsym == 1 && ptype->no_members) {
+    tyname = ptype->sym[0]->name;
+  }
+  else {
+    tyname = ptype->type->name;
+  }
+  return tyname;
+}
+	      
 
 PRIVATE int
 assign_USD_symbols(FILE *cfp, 
@@ -739,7 +855,7 @@ write_sql(FILE *cfp, ODB_View *v)
     LB(0); fprintf(cfp,"UNIQUEBY"); RB(1);
     LB(2);
     for (j=0; j<v->nuniqueby; j++) {
-      int k = (v->nselect + v->nwhere - v->nuniqueby) + j;
+      int k = (v->nselect_all + v->nwhere - v->nuniqueby) + j;
       if (v->tag[k]) {
 	PROCESS_SPLIT(k,NULL);
       }
@@ -811,14 +927,15 @@ write_macros(FILE *cfp)
   
   for (pview = ODB_start_view(); pview != NULL; pview = pview->next) {
     int nselect = pview->nselect;
-    int nwhere  = pview->nwhere;
-    int nall = nselect + nwhere;
+    int nselect_all = pview->nselect_all;
+    int nwhere = pview->nwhere;
+    int nall = nselect_all + nwhere;
     int j;
     
     for (j=0; j<nselect; j++) {
       char *p;
 
-      ALLOC(p, strlen(pview->def_get[j]) + strlen(pview->alias_get[j]) + 20);
+      ALLOC(p, strlen(pview->def_get[j]) + strlen(pview->alias_get[j]) + 80);
       sprintf(p, "#define %s(d,i) %s\n", pview->def_get[j], pview->alias_get[j]);
       if (!in_list(p)) {
 	add_list(p);
@@ -826,19 +943,21 @@ write_macros(FILE *cfp)
       }
       FREE(p);
 
-      ALLOC(p, strlen(pview->def_put[j]) + strlen(pview->alias_put[j]) + 20);
-      sprintf(p, "#define %s(i,d) %s\n", pview->def_put[j], pview->alias_put[j]);
-      if (!in_list(p)) {
-	add_list(p);
-	fprintf(cfp,"%s", p);
+      if (!pview->readonly[j]) {
+	ALLOC(p, strlen(pview->def_put[j]) + strlen(pview->alias_put[j]) + 80);
+	sprintf(p, "#define %s(i,d) %s\n", pview->def_put[j], pview->alias_put[j]);
+	if (!in_list(p)) {
+	  add_list(p);
+	  fprintf(cfp,"%s", p);
+	}
+	FREE(p);
       }
-      FREE(p);
     }
     
-    for (j=nselect; j<nall; j++) {
+    for (j=nselect_all; j<nall; j++) {
       char *p;
 
-      if (IS_HASH(pview->where[j-(nselect)]->name)) continue;
+      if (IS_HASH(pview->where[j-(nselect_all)]->name)) continue;
       
       ALLOC(p, strlen(pview->def_put[j]) + strlen(pview->alias_put[j]) + 20);
       sprintf(p, "#define %s(i) %s\n", pview->def_put[j], pview->alias_put[j]);
@@ -1104,8 +1223,11 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    if (nsym == 1 && ptype->no_members) {
 	      int i = 0;
 	      fprintf(cfp,
-		      "\ntypedef %s %s;\n",
+		      "\n/* typedef %s %s; */\n",
 		      ptype->sym[i]->name, ptype->member[i]->name);
+	      fprintf(cfp,
+		      "#define %s %s\n",
+		      ptype->member[i]->name, ptype->sym[i]->name);
 	    }
 	    else {
 	      int i;
@@ -1140,9 +1262,13 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	  if (nsym > 0) {
 	    int i, j;
 	    int ntypes_table = ntypes;
+	    Boolean typemask[NTYPES];
 	    int numintcols = 0;
 	    int numconfreal4 = 0;
 	    char *name = ptable->table->name;
+
+	    typemask[0] = 1;
+	    typemask[1] = 1;
 
 	    if (verbose) 
 	      fprintf(stderr,"genc: Processing TABLE='%s' ...\n",name);
@@ -1194,6 +1320,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    NL(1);
 	    fprintf(cfp,"/* *************** TABLE \"%s\" *************** */\n",name);
 	    fprintf(cfp,"\ntypedef struct {\n");
+	    TAB(1); fprintf(cfp,"int Handle;\n");
 	    TAB(1); fprintf(cfp,"int PoolNo;\n");
 	    TAB(1); fprintf(cfp,"ODB_Funcs *Funcs;\n");
 	    TAB(1); fprintf(cfp,"boolean Is_loaded;\n");
@@ -1204,35 +1331,13 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"int Ncols;\n");
 	    TAB(1); fprintf(cfp,"int Nrows;\n");
 	    TAB(1); fprintf(cfp,"int Nalloc;\n");
-
-	    TAB(1); fprintf(cfp,"void (*open_func)(int *unit,\n");
-	    TAB(3); fprintf(cfp,"const char *filename,\n");
-	    TAB(3); fprintf(cfp,"const char *mode,\n");
-	    TAB(3); fprintf(cfp,"int *retcode,\n");
-	    TAB(3); fprintf(cfp,"/* Hidden arguments to Fortran-program */\n");
-	    TAB(3); fprintf(cfp,"int len_filename,\n");
-	    TAB(3); fprintf(cfp,"int len_mode);\n");
-
-	    TAB(1); fprintf(cfp,"void (*close_func)(int *unit,\n");
-	    TAB(3); fprintf(cfp,"int *retcode);\n");
-
-	    TAB(1); fprintf(cfp,"void (*read_func)(int *unit,\n");
-	    TAB(3); fprintf(cfp,"unsigned char pbuf[],\n");
-	    TAB(3); fprintf(cfp,"const int *kbufsize,\n");
-	    TAB(3); fprintf(cfp,"int *retcode);\n");
-
-	    TAB(1); fprintf(cfp,"void (*write_func)(int *unit,\n");
-	    TAB(3); fprintf(cfp,"const unsigned char pbuf[],\n");
-	    TAB(3); fprintf(cfp,"const int *kbufsize,\n");
-	    TAB(3); fprintf(cfp,"int *retcode);\n");
+	    TAB(1); fprintf(cfp,"int Numreqs;\n");
 
 	    for (i=0; i<nsym; i++) {
 	      ODB_Type *ptype = ptable->type[i];
-	      char *tyname = ptype->type->name;
+	      char *tyname = get_typename(ptype);
 	      char *symname = ptable->sym[i]->name;
-	      char *s = 
-		get_typedef(ptype->bitstream ? BITFIELD : tyname, 
-			    symname, NULL);
+	      char *s = get_typedef(tyname, symname, NULL);
 
 	      if (ptype->bitstream) {
 		char *p = strchr(s,' ');
@@ -1268,17 +1373,18 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    }
 
 	    if (numintcols != nsym) {
-	      ntypes_table = 2; /* Generate dbmgr only for REAL(4|8)-datatypes */
+	      ntypes_table = 2; /* Generate dbmgr only for REAL(8)-datatypes */
+	      typemask[1] = 0; /* Turn INTEGER dbmgr OFF */
 	    }
 	    if (numconfreal4 > 0) {
 	      ntypes_table = 1; /* Generate dbmgr only for REAL(8)-datatypes */
+	      typemask[1] = 0; /* Turn INTEGER dbmgr OFF */
 	    }
 	    if (ntypes_table < ntypes) {
 	      if (verbose && fptable != fpdevnull) {
 		fprintf(stderr,
-			"genc: dbmgr for table \"%s\" are only REAL(%s)-kind\n",
-			name,
-			(ntypes_table == 1) ? "8" : "4|8");
+			"genc: dbmgr for table \"%s\" are only REAL(8)-kind\n",
+			name);
 	      }
 	    }
 
@@ -1311,20 +1417,10 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 
 	      for (i=0; i<nsym; i++) {
 		ODB_Type *ptype = ptable->type[i];
-		char *tyname = NULL;
+		char *tyname = get_typename(ptype);
 		char *symname = ptable->sym[i]->name;
 		int ksym = ptype->nsym;
 		ODB_Symbol **member = ptype->member;
-
-		if (ptype->bitstream) {
-		  tyname = BITFIELD;
-		}
-		else if (ksym == 1 && ptype->no_members) {
-		  tyname = ptype->sym[0]->name;
-		}
-		else {
-		  tyname = ptype->type->name;
-		}
 
 		TAB(2);
 		fprintf(cfp,
@@ -1387,7 +1483,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"if (P->Is_loaded) {\n");
 	    for (i=0; i<nsym; i++) {
 	      ODB_Type *ptype = ptable->type[i];
-	      char *tyname = ptype->bitstream ? BITFIELD : ptype->type->name;
+	      char *tyname = get_typename(ptype);
 	      char *symname = ptable->sym[i]->name;
 	      TAB(2); 
 	      fprintf(cfp,"PDS = PackDS(%s, %s, P->%s); ",odb_label,tyname,symname);
@@ -1407,7 +1503,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"if (P->Is_loaded) {\n");
 	    for (i=0; i<nsym; i++) {
 	      ODB_Type *ptype = ptable->type[i];
-	      char *tyname = ptype->bitstream ? BITFIELD : ptype->type->name;
+	      char *tyname = get_typename(ptype);
 	      char *symname = ptable->sym[i]->name;
 	      TAB(2); fprintf(cfp,"UseDS(%s, %s, P->%s); Nbytes += BYTESIZE(P->%s.d);\n",
 			      odb_label,tyname,symname,symname);
@@ -1424,7 +1520,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    fprintf(cfp,"PUBLIC int\n%s_Sel_T_%s(void *T, ODB_PE_Info *PEinfo, int phase, void *feedback)\n{\n",
 		    odb_label,name);
 	    TAB(1); fprintf(cfp,"TABLE_%s *P = T;\n",name);
-	    TAB(1); fprintf(cfp,"if (!P->Is_loaded) { /* Delayed load */\n");
+	    TAB(1); fprintf(cfp,"if (!P->Is_loaded) { /* Delayed load of existing data */\n");
 	    TAB(2); fprintf(cfp,"int Nbytes = 0;\n");
 	    TAB(2); fprintf(cfp,"Call_TABLE_Load(%s, P->Funcs->data, P->Funcs->load);\n",name);
 	    TAB(1); fprintf(cfp,"}\n");
@@ -1436,6 +1532,8 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      char *pKey = Key[j];
 	      char *pExtType = ExtType[j];
 	      
+	      if (!typemask[j]) continue;
+
 	      /* GET function for TABLE */
 
 	      init_list(NULL);
@@ -1443,7 +1541,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      for (i=0; i<nsym; i++) {
 		char *p;
 		ODB_Type *ptype = ptable->type[i];
-		char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+		char *type = get_typename(ptype);
 		
 		ALLOC(p, strlen(type) + 3);
 		sprintf(p, "/%s/", type);
@@ -1465,12 +1563,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      for (i=0; i<nsym; i++) {
 		char *s = ptable->sym[i]->name;
 		ODB_Type *ptype = ptable->type[i];
-		char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+		char *type = get_typename(ptype);
 		
 		TAB(1);
 		fprintf(cfp,
 			"Call_CopyGet_TABLE(%s, %s, %d, %s, %s, D, %s, Count);\n",
-			odb_label, pKey, i, name, type, s);
+			odb_label, pKey, i+1, name, type, s);
 	      }
 	      fprintf(cfp,"PostGetTable(%s, %s, %s)\n", pKey, pExtType, name);
 	      
@@ -1484,7 +1582,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		char *p;
 		/* char *s = ptable->sym[i]->name; */
 		ODB_Type *ptype = ptable->type[i];
-		char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+		char *type = get_typename(ptype);
 		
 		ALLOC(p, strlen(type) + 3);
 		sprintf(p, "/%s/", type);
@@ -1506,12 +1604,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      for (i=0; i<nsym; i++) {
 		char *s = ptable->sym[i]->name;
 		ODB_Type *ptype = ptable->type[i];
-		char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+		char *type = get_typename(ptype);
 		
 		TAB(1);
 		fprintf(cfp,
 			"Call_CopyPut_TABLE(%s, %s, %d, %s, %s, %s, D, Count);\n",
-			odb_label, pKey, i, name, type, s);
+			odb_label, pKey, i+1, name, type, s);
 	      }
 	      fprintf(cfp,"PostPutTable(%s, %s, %s)\n", pKey, pExtType, name);
 
@@ -1526,7 +1624,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    for (i=0; i<nsym; i++) {
 	      char *s = ptable->sym[i]->name;
 	      ODB_Type *ptype = ptable->type[i];
-	      char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+	      char *type = get_typename(ptype);
 	      TAB(1); 
 	      fprintf(cfp,
 		      "Call_Read_DS(%s, fp_idx, filename, Nbytes, %s, %s);\n",
@@ -1543,7 +1641,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    for (i=0; i<nsym; i++) {
 	      char *s = ptable->sym[i]->name;
 	      ODB_Type *ptype = ptable->type[i];
-	      char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+	      char *type = get_typename(ptype);
 	      TAB(1); 
 	      fprintf(cfp,
 		      "Call_Write_DS(%s, fp_idx, filename, Nbytes, %s, %s);\n",
@@ -1555,6 +1653,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    /* Dimension function for TABLE */
 
 	    fprintf(cfp,"DefineLookupTable(%s)\n",name);
+	    NL(1);
 
 	    fprintf(fphdr,
 		    "extern void %s_Dim_T_%s(void *T, int *Nrows, int *Ncols, ",
@@ -1594,12 +1693,13 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    } /* for (i=0; i<nsym; i++) */
 
 	    TAB(1); fprintf(cfp,"P->Nrows = 0;\n");
+	    TAB(1); fprintf(cfp,"P->Nalloc = 0;\n");
 	    TAB(1); fprintf(cfp,"P->Is_loaded = 0;\n");
-	    TAB(1); fprintf(cfp,"P->Swapped_out = 1;\n");
+	    TAB(1); fprintf(cfp,"P->Swapped_out = P->Is_new ? 0 : 1;\n");
 
 	    TAB(1); fprintf(cfp,"if (do_trace) {\n");
 	    TAB(2); fprintf(cfp,"ODB_Trace TracE;\n");
-	    TAB(2); fprintf(cfp,"TracE.handle = P->Funcs->pool->handle;\n");
+	    TAB(2); fprintf(cfp,"TracE.handle = P->Handle;\n");
 	    TAB(2); fprintf(cfp,"TracE.msg = \"TABLE %s swapped out\";\n",name);
 	    TAB(2); fprintf(cfp,"TracE.msglen = strlen(TracE.msg);\n");
 	    TAB(2); fprintf(cfp,"TracE.args[0] = PoolNo;\n");
@@ -1613,6 +1713,11 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"}\n");
 
 	    fprintf(cfp,"}\n");
+	    NL(1);
+
+	    /* Remove function for TABLE */
+
+	    fprintf(cfp,"DefineRemoveTable(%s, %s)\n", odb_label, name);
 	    NL(1);
 
 	    /* TABLE SQL : A dummy */
@@ -1643,8 +1748,9 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    fprintf(cfp,"}\n");
 	    NL(1);
 
-	    /* PE-info */
+	    /* PE-info (realized on 16-Jan-2001 by SS that this is NOT needed for TABLEs) */
 
+	    /*
 	    fprintf(fphdr,"extern ODB_PE_Info *%s_PEinfo_T_%s(void *V);\n",odb_label,name);
 	    fprintf(cfp,"PUBLIC ODB_PE_Info *\n%s_PEinfo_T_%s(void *V)\n{\n",odb_label,name);
 	    TAB(1); fprintf(cfp,"static ODB_PE_Info PEinfo;\n");
@@ -1657,6 +1763,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"return &PEinfo;\n");
 	    fprintf(cfp,"}\n");
 	    NL(1);
+	    */
 
 	    /* Initialization function for TABLE */
 
@@ -1675,7 +1782,8 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    for (i=0; i<nsym; i++) {
 	      char *s = ptable->sym[i]->name;
 	      ODB_Type *ptype = ptable->type[i];
-	      char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+	      char *type = get_typename(ptype);
+	      
 	      TAB(1); 
 	      fprintf(cfp,"InitDS(%s, %s, %s, %d);\n",type, s, name, get_PKmethod(type,NULL));
 	    } /* for (i=0; i<nsym; i++) */
@@ -1696,25 +1804,31 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"pf->swapout = %s_Swapout_T_%s;\n",odb_label,name);
 	    TAB(1); fprintf(cfp,"pf->dim = %s_Dim_T_%s;\n",odb_label,name);
 	    TAB(1); fprintf(cfp,"pf->sortkeys = %s_SortKeys_T_%s;\n",odb_label,name);
+	    TAB(1); fprintf(cfp,"pf->update_info = NULL;\n");
 	    TAB(1); fprintf(cfp,"pf->getindex = NULL; /* N/A */\n");
 	    TAB(1); fprintf(cfp,"pf->putindex = NULL; /* N/A */\n");
 	    TAB(1); fprintf(cfp,"pf->select = %s_Sel_T_%s;\n",odb_label,name);
-	    TAB(1); fprintf(cfp,"pf->peinfo = %s_PEinfo_T_%s;\n",odb_label,name);
+	    TAB(1); fprintf(cfp,"pf->remove = %s_Remove_T_%s;\n",odb_label,name);
+	    /* TAB(1); fprintf(cfp,"pf->peinfo = %s_PEinfo_T_%s;\n",odb_label,name); */
+	    TAB(1); fprintf(cfp,"pf->peinfo = NULL; /* N/A */\n");
 	    TAB(1); fprintf(cfp,"pf->cancel = %s_Ccl_T_%s;\n",odb_label,name);
 
 	    for (j=0; j<ntypes; j++) {
 	      char *pKey = Key[j];
-	      if (ntypes == ntypes_table || j == 0) {
-		TAB(1); fprintf(cfp,"pf->%sget = %s_%sGet_T_%s;\n", 
-				pKey, odb_label, pKey, name);
-		TAB(1); fprintf(cfp,"pf->%sput = %s_%sPut_T_%s;\n", 
-				pKey, odb_label, pKey, name);
+	      char *pKeyInfo = KeyInfo[j];
+
+
+	      if (typemask[j]) {
+		TAB(1); fprintf(cfp,"pf->%sget = %s_%sGet_T_%s; /* %s dbmgr */\n", 
+				pKey, odb_label, pKey, name, pKeyInfo);
+		TAB(1); fprintf(cfp,"pf->%sput = %s_%sPut_T_%s; /* %s dbmgr */\n", 
+				pKey, odb_label, pKey, name, pKeyInfo);
 	      }
 	      else {
-		TAB(1); fprintf(cfp,"pf->%sget = NULL; /* no INTEGER-dbmgr allowed */\n", 
-				pKey);
-		TAB(1); fprintf(cfp,"pf->%sput = NULL; /* no INTEGER-dbmgr allowed */\n", 
-				pKey);
+		TAB(1); fprintf(cfp,"pf->%sget = NULL; /* no %s dbmgr allowed */\n", 
+				pKey, pKeyInfo);
+		TAB(1); fprintf(cfp,"pf->%sput = NULL; /* no %s dbmgr allowed */\n", 
+				pKey, pKeyInfo);
 	      }
 	    }
 	    
@@ -1728,6 +1842,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"pf->next = NULL;\n");
 
 	    TAB(1); fprintf(cfp,"P->Funcs = pf;\n");
+	    TAB(1); fprintf(cfp,"P->Handle = P->Funcs->pool->handle;\n");
 
 	    TAB(1); fprintf(cfp,"return P;\n");
 	    fprintf(cfp,"}\n");
@@ -1759,15 +1874,18 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	  if (nfrom > 0) {
 	    int i, j;
 	    int ntypes_view = ntypes;
+	    int typemask[NTYPES];
 	    int numintcols = 0;
 	    int numconfreal4 = 0;
+	    
 	    char *name = pview->view->name;
 	    ODB_Tree *pcond = pview->cond;
 	    int nselect = pview->nselect;
+	    int nselect_all = pview->nselect_all;
 	    int nwhere = pview->nwhere;
 	    int norderby = pview->norderby;
 	    int nuniqueby = pview->nuniqueby;
-	    int nall = nselect + nwhere;
+	    int nall = nselect_all + nwhere;
 	    int maxfrom = pview->maxfrom;
 	    int oneif = 0;
 	    Boolean *done = NULL;
@@ -1777,6 +1895,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    ODB_AndList *andlist = pview->andlist;
 	    int andlen = pview->andlen;
 	    int *sublooplen = NULL;
+	    int *close_bracket = NULL;
+	    char **inlined_len = NULL;
+	    int numsg = 0;
+
+	    typemask[0] = 1;
+	    typemask[1] = 1;
 
 	    if (verbose) 
 	      fprintf(stderr,"genc: Processing VIEW='%s' ...\n",name);
@@ -1873,11 +1997,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 
 	    fprintf(cfp,"/* *************** VIEW \"%s\" *************** */\n",name);
 	    fprintf(cfp,"\ntypedef struct {\n");
+	    TAB(1); fprintf(cfp,"int Handle;\n");
 	    TAB(1); fprintf(cfp,"int PoolNo;\n");
 	    TAB(1); fprintf(cfp,"ODB_Funcs *Funcs;\n");
 	    TAB(1); fprintf(cfp,"int Ncols;\n");
 	    TAB(1); fprintf(cfp,"int Nrows;\n");
-	    TAB(1); fprintf(cfp,"double MaxRows;\n");
+	    /* TAB(1); fprintf(cfp,"double MaxRows;\n"); ... may cause flp. exception if too large */
 	    TAB(1); fprintf(cfp,"int  USD_symbols;\n");
 	    TAB(1); fprintf(cfp,"int  Replicate_PE;\n");
 	    TAB(1); fprintf(cfp,"int  Npes;\n");
@@ -1981,37 +2106,38 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    }
 
 	    if (numintcols != nselect) {
-	      ntypes_view = 2; /* Generate dbmgr only for REAL(4|8)-datatypes */
+	      ntypes_view = 2; /* Generate dbmgr only for REAL(8)-datatypes */
+	      typemask[1] = 0; /* Turn INTEGER dbmgr OFF */
 	    }
 	    if (numconfreal4 > 0) {
 	      ntypes_view = 1; /* Generate dbmgr only for REAL(8)-datatypes */
+	      typemask[1] = 0; /* Turn INTEGER dbmgr OFF */
 	    }
 
 	    if (ntypes_view < ntypes) {
 	      if (verbose) {
 		fprintf(stderr,
-			"genc: dbmgr for view \"%s\" are only REAL(%s)-kind\n",
-			name,
-			(ntypes_view == 1) ? "8" : "4|8");
+			"genc: dbmgr for view \"%s\" are only REAL(8)-kind\n",
+			name);
 	      }
 	    }
 
 
 	    TAB(1); fprintf(cfp,"/* WHERE-symbols */\n");
-	    for (i=nselect; i<nselect+nwhere; i++) {
+	    for (i=nselect_all; i<nselect_all+nwhere; i++) {
 	      TAB(1); 
 	      fprintf(cfp,"{ \"%s\", 0, NULL },\n",
-		      pview->tag[i] ? pview->tag[i] : pview->where[i-(nselect)]->name);
+		      pview->tag[i] ? pview->tag[i] : pview->where[i-(nselect_all)]->name);
 	    }
 	    TAB(1); fprintf(cfp,"/* ORDERBY-symbols */\n");
-	    for (i=nselect+nwhere; i<nselect+nwhere+norderby; i++) {
+	    for (i=nselect_all+nwhere; i<nselect_all+nwhere+norderby; i++) {
 	      TAB(1); fprintf(cfp,"{ \"%s\", %d, NULL },\n",
 			      pview->tag[i],
-			      pview->mkeys[i-(nselect+nwhere)]);
+			      pview->mkeys[i-(nselect_all+nwhere)]);
 	    }
 	    TAB(1); fprintf(cfp,"/* UNIQUEBY-symbols */\n");
 	    for (i=0; i<nuniqueby; i++) {
-	      int k = (nselect + nwhere - nuniqueby) + i;
+	      int k = (nselect_all + nwhere - nuniqueby) + i;
 	      char *ptag = pview->tag[k];
 	      char *ptype = NULL;
 	      char *pvar = NULL;
@@ -2081,7 +2207,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    init_list(NULL);
 	    ZEROIT(done, 0, nall);
 
-	    for (i=nselect; i<nall; i++) {
+	    for (i=nselect_all; i<nall; i++) {
 	      char *call_arg = pview->call_arg[i];
 	      char *pvar;
 	      char *ptype;
@@ -2184,6 +2310,8 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    ZEROIT(done, 0, nall);
 
 	    CALLOC(sublooplen, nfrom);
+	    CALLOC(close_bracket, nfrom);
+	    CALLOC(inlined_len, nfrom);
 
 	    {
 	      int numands = 0;
@@ -2244,6 +2372,8 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		      if (align == 2) sublooplen[i+1] = align;
 		    }
 		    TAB(1+i+2+oneif); fprintf(cfp,"int K%d_lo = 0;\n",i+1);
+		    /* TAB(1+i+2+oneif); fprintf(cfp,"int K%d_len = 1;\n",i+1); */
+		    inlined_len[i+1] = STRDUP("1");
 		    TAB(1+i+2+oneif); fprintf(cfp,"int K%d_hi = N%d;\n",i+1,i+1);
 		  }
 		  else {
@@ -2256,28 +2386,40 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		      if (align == 2) sublooplen[i+1] = align;
 		    }
 
-		    TAB(1+i+2+oneif); 
-		    fprintf(cfp,"int K%d_lo = P%s_off[K%d];\n",i+1,snext,level);
+		    /*
 		    TAB(1+i+2+oneif); 
 		    fprintf(cfp,"int K%d_len = P%s_len[K%d];\n",i+1,snext,level);
+		    */
+
+		    ALLOC(inlined_len[i+1],strlen(snext) + 30);
+		    sprintf(inlined_len[i+1],"P%s_len[K%d]",snext,level);
+
+		    if (safeguard) {
+		      TAB(1+i+2+oneif);
+		      fprintf(cfp,"if (%s > 0) { /* safeguard#%d */\n",inlined_len[i+1],++numsg);
+		      close_bracket[i] = 1+i+2+oneif;
+		    }
+		    
+		    TAB(1+i+2+oneif); 
+		    fprintf(cfp,"int K%d_lo = P%s_off[K%d];\n",i+1,snext,level);
 
 		    if (sublooplen[i+1] == 0) {
 		      TAB(1+i+2+oneif); 
-		      fprintf(cfp,"int K%d_hi = K%d_lo + K%d_len;\n",
-			      i+1,i+1,i+1);
+		      fprintf(cfp,"int K%d_hi = K%d_lo + %s;\n",
+			      i+1,i+1,inlined_len[i+1]);
 		    }
 		  }
 		  TAB(1+i+2+oneif); fprintf(cfp,"int K%d;\n",i+1);
 		} /* if (i < nfrom - 1) */
 
-		CONDCODE(numands);
+		CONDCODE(cfp,numands);
 	      }
 
 	      i = nfrom-1;
 	      if (numands == 0 && sublooplen[i] == 0) {
 		TAB(1+nfrom+oneif); 
-		fprintf(cfp,"tmpcount += K%d_len; /* TABLE '%s' */\n",
-			i,pview->from[i]->table->name);
+		fprintf(cfp,"tmpcount += %s; /* TABLE '%s' */\n",
+			inlined_len[i],pview->from[i]->table->name);
 	      }
 	      else {
 		TAB(1+nfrom+2+oneif); 
@@ -2299,6 +2441,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		  TAB(1+i+3); fprintf(cfp,"lastcount = tmpcount;\n");
 		  TAB(1+i+2); fprintf(cfp,"}\n");
 		  fprintf(cfp,"#endif\n");
+		}
+
+		if (safeguard && close_bracket[i]) {
+		  int tabs = close_bracket[i];
+		  TAB(tabs); fprintf(cfp,"} /* end safeguard#%d : if (%s > 0) ... */\n",numsg--,inlined_len[i+1]);
+		  close_bracket[i] = 0;
 		}
 
 		if (i < nfrom - 1 || (numands > 0 || numands == -1)) {
@@ -2348,7 +2496,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    init_list(NULL);
 	    ZEROIT(done, 0, nall);
 
-	    for (i=nselect; i<nall; i++) {
+	    for (i=nselect_all; i<nall; i++) {
 	      char *call_arg = pview->call_arg[i];
 	      char *pvar;
 	      char *ptype;
@@ -2499,23 +2647,37 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		TAB(1+i+2+oneif); fprintf(cfp,"int K%d;\n",i+1);
 		if (!link_found) {
 		  TAB(1+i+2+oneif); fprintf(cfp,"int K%d_lo = 0;\n",i+1);
+		  /* TAB(1+i+2+oneif); fprintf(cfp,"int K%d_len = 1;\n",i+1); */
+		  inlined_len[i+1] = STRDUP("1");
 		  TAB(1+i+2+oneif); fprintf(cfp,"int K%d_hi = N%d;\n",i+1,i+1);
 		}
 		else {
+		  /*
+		  TAB(1+i+2+oneif); 
+		  fprintf(cfp,"int K%d_len = P%s_len[K%d];\n",i+1,snext,level);
+		  */
+
+		  ALLOC(inlined_len[i+1],strlen(snext) + 30);
+		  sprintf(inlined_len[i+1],"P%s_len[K%d]",snext,level);
+
+		  if (safeguard) {
+		    TAB(1+i+2+oneif);
+		    fprintf(cfp,"if (%s > 0) { /* safeguard#%d */\n",inlined_len[i+1],++numsg);
+		    close_bracket[i] = 1+i+2+oneif;
+		  }
+
 		  TAB(1+i+2+oneif); 
 		  fprintf(cfp,"int K%d_lo = P%s_off[K%d];\n",i+1,snext,level);
 
 		  if (sublooplen[i+1] == 0) {
 		    TAB(1+i+2+oneif); 
-		    fprintf(cfp,"int K%d_len = P%s_len[K%d];\n",i+1,snext,level);
-		    TAB(1+i+2+oneif); 
-		    fprintf(cfp,"int K%d_hi = K%d_lo + K%d_len;\n",
-			    i+1,i+1,i+1);
+		    fprintf(cfp,"int K%d_hi = K%d_lo + %s;\n",
+			    i+1,i+1,inlined_len[i+1]);
 		  }
 		}
 	      }
 	      
-	      CONDCODE(dummy); dummy++;
+	      CONDCODE(cfp,dummy); dummy++;
 	    }
 	    
 	    for (i=0; i<nfrom; i++) {
@@ -2536,6 +2698,13 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		TAB(1+i+2);
 		fprintf(cfp,"} /* if-block end */\n");
 	      }
+
+	      if (safeguard && close_bracket[i]) {
+		int tabs = 1+i+2;
+		TAB(tabs); fprintf(cfp,"} /* end safeguard#%d : if (%s > 0) ... */\n",numsg--,inlined_len[i+1]);
+		close_bracket[i] = 0;
+	      }
+
 	      TAB(1+i+1+oneif); 
 	      fprintf(cfp,"} /* TABLE '%s' */\n", pview->from[i]->table->name);
 	    }
@@ -2555,6 +2724,11 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    free_tmpsym(1);
 	    
 	    FREE(sublooplen);
+	    FREE(close_bracket);
+	    for (i=0; i<nfrom; i++) {
+	      if (inlined_len[i]) FREE(inlined_len[i]);
+	    }
+	    FREE(inlined_len);
 
 	    /* SELECT : The parent SELECT-function for a view */
 
@@ -2568,12 +2742,12 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"FILE *do_trace = ODB_trace_fp();\n");
 	    TAB(1); fprintf(cfp,"ODB_Trace TracE;\n");
 	    TAB(1); fprintf(cfp,"static char *MsG[] = {\n");
-	    TAB(2); fprintf(cfp,"\"Some tables in {");
+	    TAB(2); fprintf(cfp,"\"Some tables in the list of {");
 	    for (i=0; i<nfrom; i++) {
 	      char *s = pview->from[i]->table->name;
 	      fprintf(cfp,"%s%s",s,(i==nfrom-1) ? "}" : ",");
 	    }
-	    fprintf(cfp," loaded on demand for '%s'\",\n",name);
+	    fprintf(cfp," were loaded on demand for view='%s'\",\n",name);
 	    TAB(2); fprintf(cfp,"\"PrS\",\n");
 	    TAB(2); fprintf(cfp,"\"PoS\",\n");
 	    TAB(2); fprintf(cfp,"NULL\n");
@@ -2597,7 +2771,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    NL(1);
 
 	    TAB(1); fprintf(cfp,"if (do_trace) {\n");
-	    TAB(2); fprintf(cfp,"TracE.handle = P->Funcs->pool->handle;\n");
+	    TAB(2); fprintf(cfp,"TracE.handle = P->Handle;\n");
 	    TAB(2); fprintf(cfp,"TracE.numargs = 3;\n");
 	    TAB(2); fprintf(cfp,"TracE.args[0] = phase;\n");
 	    TAB(2); fprintf(cfp,"TracE.args[1] = P->PoolNo;\n");
@@ -2626,6 +2800,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"}\n");
 	    NL(1);
 
+	    /*
 	    TAB(1); fprintf(cfp,"P->MaxRows = ");
 	    for (i=0; i<nfrom; i++) {
 	      char *s = pview->from[i]->table->name;
@@ -2634,6 +2809,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      fprintf(cfp,"P->T_%s->Nrows%s",s,(i<nfrom-1) ? "" : ";\n");
 	    }
 	    NL(1);
+	    */
 
 	    if (nuniqueby > 0) {
 	      TAB(1); fprintf(cfp,"codb_hash_init_();\n");
@@ -2665,7 +2841,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    init_list(NULL);
 	    ZEROIT(done, 0, nall);
 
-	    for (i=nselect; i<nall; i++) {
+	    for (i=nselect_all; i<nall; i++) {
 	      char *tag = pview->tag[i];
 	      char *ptype;
 	      char *pvar;
@@ -2750,7 +2926,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      NL(1);
 	    }
 
-	    TAB(1); fprintf(cfp,"if (do_trace) {\n");
+	    TAB(1); fprintf(cfp,"if (do_trace && CountPrS > 0) {\n");
 	    TAB(2); fprintf(cfp,"TracE.msg = MsG[2];\n");
 	    TAB(2); fprintf(cfp,"TracE.msglen = strlen(MsG[2]);\n");
 	    TAB(2); fprintf(cfp,"TracE.args[2] = 0;\n");
@@ -2760,13 +2936,14 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"}\n");
 	    NL(1);
 
-	    TAB(1); fprintf(cfp,"CountPoS = PoS_V_%s(\n",name);
-	    TAB(2); fprintf(cfp,"Opt2,\n");
-	    TAB(2); fprintf(cfp,"PEinfo,\n");
+	    TAB(1); fprintf(cfp,"if (CountPrS > 0) {\n");
+	    TAB(2); fprintf(cfp,"CountPoS = PoS_V_%s(\n",name);
+	    TAB(3); fprintf(cfp,"Opt2,\n");
+	    TAB(3); fprintf(cfp,"PEinfo,\n");
 
 	    for (i=0; i<nfrom; i++) {
 	      char *s = pview->from[i]->table->name;
-	      TAB(2); fprintf(cfp,"P->T_%s->Nrows",s);
+	      TAB(3); fprintf(cfp,"P->T_%s->Nrows",s);
 	      if (pview->active[i]) {
 		fprintf(cfp,", P->Index_%s",s);
 	      }
@@ -2776,7 +2953,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    init_list(NULL);
 	    ZEROIT(done, 0, nall);
 
-	    for (i=nselect; i<nall; i++) {
+	    for (i=nselect_all; i<nall; i++) {
 	      char *tag = pview->tag[i];
 	      char *ptype;
 	      char *pvar;
@@ -2795,7 +2972,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      if (!in_list(p)) {
 		add_list(p);
 		fprintf(cfp,",\n");
-		TAB(2); fprintf(cfp,"UseDS(%s, %s, %s)",odb_label, ptype, p);
+		TAB(3); fprintf(cfp,"UseDS(%s, %s, %s)",odb_label, ptype, p);
 		done[i] = 1;
 	      }
 
@@ -2807,7 +2984,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 
 	    destroy_list();
 
-	    fprintf(cfp,", P);\n");
+	    fprintf(cfp,", P); } else { CountPoS = CountPrS; }\n");
 	    NL(1);
 
 	    if (nuniqueby > 0) {
@@ -2815,7 +2992,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      NL(1);
 	    }
 
-	    TAB(1); fprintf(cfp,"if (do_trace) {\n");
+	    TAB(1); fprintf(cfp,"if (do_trace && CountPoS > 0) {\n");
 	    TAB(2); fprintf(cfp,"TracE.args[2] = CountPoS;\n");
 	    TAB(2); fprintf(cfp,"TracE.mode = 0;\n");
 	    TAB(2); fprintf(cfp,"codb_trace_(&TracE.handle, &TracE.mode,\n");
@@ -2834,6 +3011,21 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		    name);
 	    TAB(2); fprintf(cfp,"codb_abort_func_(msg,strlen(msg));\n");
 	    TAB(1); fprintf(cfp,"}\n");
+	    NL(1);
+
+	    TAB(1); fprintf(cfp,"if (getenv(\"ODB_DEBUG_PRINT_INDEX\")) {\n");
+	    TAB(2); fprintf(cfp,"int poolno = P->PoolNo;\n");
+	    TAB(2); fprintf(cfp,"int myproc = 0;\n");
+	    TAB(2); fprintf(cfp,"codb_procdata_(&myproc, NULL, NULL);\n");
+	    for (i=0; i<nfrom; i++) {
+	      char *s = pview->from[i]->table->name;
+	      if (pview->active[i]) {
+		TAB(2); 
+		fprintf(cfp,"DEBUG_PRINT_INDEX(stdout, myproc, poolno, %s, %s, CountPrS);\n", s, name);
+	      }
+	    }
+	    TAB(1); fprintf(cfp,"}\n");
+	    NL(1);
 
 	    TAB(1); fprintf(cfp,"P->Nrows = CountPrS;\n");
 	    TAB(1); fprintf(cfp,"return CountPrS;\n");
@@ -2843,6 +3035,8 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    for (j=0; j<ntypes_view; j++) {
 	      char *pKey = Key[j];
 	      char *pExtType = ExtType[j];
+
+	      if (!typemask[j]) continue;
 
 	      /* GET function for VIEW */
 
@@ -2881,7 +3075,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 
 	      fprintf(cfp,"PRIVATE int\n%sGet_V_%s(void *V, %s D[],\n",
 		      pKey, name, pExtType);
-	      TAB(1); fprintf(cfp,"int LdimD, int Doffset, int Nrows, int Ncols,\n");
+	      TAB(1); fprintf(cfp,"int LdimD, int Nrows, int Ncols,\n");
 	      TAB(1); fprintf(cfp,"int ProcID, const int Flag[])\n{\n");
 
 	      TAB(1); fprintf(cfp,"VIEW_%s *P = V;\n",name);
@@ -2913,7 +3107,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 		TAB(1); 
 		fprintf(cfp,
 			"Call_GatherGet_VIEW(%s, %s, %d, %s, %s, %s, K1, K2, %s, D, %s);\n",
-			odb_label, pKey, i, name, ptype, define, tname, pvar);
+			odb_label, pKey, i+1, name, ptype, define, tname, pvar);
 
 		FREE(pvar);
 		FREE(ptype);
@@ -2929,78 +3123,84 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      init_list(NULL);
 	      
 	      for (i=0; i<nselect; i++) {
-		char *p;
-		char *define = pview->def_put[i];
-		
-		ALLOC(p, strlen(define) + 3);
-		sprintf(p, "/%s/", define);
+		if (!pview->readonly[i]) {
+		  char *p;
+		  char *define = pview->def_put[i];
+		  
+		  ALLOC(p, strlen(define) + 3);
+		  sprintf(p, "/%s/", define);
+		  
+		  if (!in_list(p)) {
+		    char *call_arg = pview->call_arg[i];
+		    char *pvar = NULL;
+		    char *ptype = NULL;
+		    
+		    (void) ODB_split(call_arg, &ptype, &pvar, NULL, NULL);
+		    
+		    vector_loop(cfp, 0);
+		    fprintf(cfp, 
+			    "DefineScatterPut_VIEW(%s, %s, %s, %s, %s, %s)\n",
+			    pKey, pExtType, name, ptype, define, pvar);
+		    
+		    FREE(pvar);
+		    FREE(ptype);
+		    
+		    add_list(p);
+		  }
 
-		if (!in_list(p)) {
-		  char *call_arg = pview->call_arg[i];
-		  char *pvar = NULL;
-		  char *ptype = NULL;
-		  
-		  (void) ODB_split(call_arg, &ptype, &pvar, NULL, NULL);
-		  
-		  vector_loop(cfp, 0);
-		  fprintf(cfp, 
-			  "DefineScatterPut_VIEW(%s, %s, %s, %s, %s, %s)\n",
-			  pKey, pExtType, name, ptype, define, pvar);
-		  
-		  FREE(pvar);
-		  FREE(ptype);
-		  
-		  add_list(p);
+		  FREE(p);
 		}
-
-		FREE(p);
-	      }
+	      } /* for (i=0; i<nselect; i++) */
 	      NL(1);
 
 	      destroy_list();
 
-	      fprintf(cfp,"PRIVATE int\n%sPut_V_%s(void *V, const %s D[],\n",
-		      pKey, name, pExtType);
-	      TAB(1); fprintf(cfp,"int LdimD, int Doffset, int Nrows, int Ncols,\n");
-	      TAB(1); fprintf(cfp,"int ProcID, const int Flag[])\n{\n");
-
-	      TAB(1); fprintf(cfp,"VIEW_%s *P = V;\n",name);
-	      TAB(1); fprintf(cfp,"int Count = MIN(Nrows, P->Nrows);\n");
-	      TAB(1); fprintf(cfp,"int K1 = 0, K2 = Count;\n");
-	      TAB(1); fprintf(cfp,"int Npes = P->Npes;\n");
-	      TAB(1); fprintf(cfp,"FILE *do_trace = ODB_trace_fp();\n");
-	      NL(1);
-
-	      TAB(1); 
-	      fprintf(cfp,"if (ProcID > 0 && ProcID <= Npes && P->NrowVec && P->NrowOffset) {\n");
-	      TAB(2); fprintf(cfp,"K1 = P->NrowOffset[ProcID-1];\n");
-	      TAB(2); fprintf(cfp,"K2 = K1 + P->NrowVec[ProcID-1];\n");
-	      TAB(1); fprintf(cfp,"}\n");
-	      NL(1);
-
-	      for (i=0; i<nselect; i++) {
-		int ifrom = pview->table_index[i];
-		ODB_Table *from = pview->from[ifrom];
-		char *tname = from->table->name;
-		char *tag = pview->tag[i];
-		char *define = pview->def_put[i];
-		char *ptype = NULL;
-		char *pvar = NULL;
+	      if (!pview->all_readonly) {
+		fprintf(cfp,"PRIVATE int\n%sPut_V_%s(void *V, const %s D[],\n",
+			pKey, name, pExtType);
+		TAB(1); fprintf(cfp,"int LdimD, int Nrows, int Ncols,\n");
+		TAB(1); fprintf(cfp,"int ProcID, const int Flag[])\n{\n");
 		
-		(void) ODB_split(tag, &ptype, &pvar, NULL, NULL);
+		TAB(1); fprintf(cfp,"VIEW_%s *P = V;\n",name);
+		TAB(1); fprintf(cfp,"int Count = MIN(Nrows, P->Nrows);\n");
+		TAB(1); fprintf(cfp,"int K1 = 0, K2 = Count;\n");
+		TAB(1); fprintf(cfp,"int Npes = P->Npes;\n");
+		TAB(1); fprintf(cfp,"FILE *do_trace = ODB_trace_fp();\n");
+		NL(1);
 		
 		TAB(1); 
-		fprintf(cfp,
-			"Call_ScatterPut_VIEW(%s, %s, %d, %s, %s, %s, K1, K2, %s, %s, D);\n",
-			odb_label, pKey, i, name, ptype, define, tname, pvar);
+		fprintf(cfp,"if (ProcID > 0 && ProcID <= Npes && P->NrowVec && P->NrowOffset) {\n");
+		TAB(2); fprintf(cfp,"K1 = P->NrowOffset[ProcID-1];\n");
+		TAB(2); fprintf(cfp,"K2 = K1 + P->NrowVec[ProcID-1];\n");
+		TAB(1); fprintf(cfp,"}\n");
+		NL(1);
 		
-		FREE(pvar);
-		FREE(ptype);
-	      }
-	      NL(1);
-
-	      TAB(1); fprintf(cfp,"return K2-K1;\n}\n");
-	      NL(1);	    
+		for (i=0; i<nselect; i++) {
+		  if (!pview->readonly[i]) {
+		    int ifrom = pview->table_index[i];
+		    ODB_Table *from = pview->from[ifrom];
+		    char *tname = from->table->name;
+		    char *tag = pview->tag[i];
+		    char *define = pview->def_put[i];
+		    char *ptype = NULL;
+		    char *pvar = NULL;
+		    
+		    (void) ODB_split(tag, &ptype, &pvar, NULL, NULL);
+		    
+		    TAB(1); 
+		    fprintf(cfp,
+			    "Call_ScatterPut_VIEW(%s, %s, %d, %s, %s, %s, K1, K2, %s, %s, D);\n",
+			    odb_label, pKey, i+1, name, ptype, define, tname, pvar);
+		    
+		    FREE(pvar);
+		    FREE(ptype);
+		  }
+		} /* for (i=0; i<nselect; i++) */
+		NL(1);
+		
+		TAB(1); fprintf(cfp,"return K2-K1;\n}\n");
+		NL(1);
+	      } /* if (!pview->all_readonly) */
 	    }/* for (j=0; j<ntypes_view; j++) */
 
 	    /* Dimension function for VIEW */
@@ -3072,6 +3272,19 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"VIEW_%s *P = V;\n",name);
 	    TAB(1); fprintf(cfp,"if (NSortKeys) *NSortKeys = P->NSortKeys;\n");
 	    TAB(1); fprintf(cfp,"return P->SortKeys;\n");
+	    fprintf(cfp,"}\n");
+	    NL(1);
+
+	    /* Inquire update status per column of SQL */
+
+	    fprintf(cfp,
+		    "PRIVATE int \nUpdateInfo_V_%s(void *V, const int *ncols, int can_UPDATE[])\n{\n",
+		    name);
+	    TAB(1); fprintf(cfp,"VIEW_%s *P = V;\n",name);
+	    TAB(1); fprintf(cfp,"int j, Ncols = *ncols;\n");
+	    TAB(1); fprintf(cfp,"Ncols = MIN(Ncols, P->Ncols);\n");
+	    TAB(1); fprintf(cfp,"for (j=0; j<Ncols; j++) can_UPDATE[j] = P->can_UPDATE[j];\n");
+	    TAB(1); fprintf(cfp,"return Ncols;\n");
 	    fprintf(cfp,"}\n");
 	    NL(1);
 
@@ -3159,7 +3372,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"P->PoolNo = PoolNo;\n");
 	    TAB(1); fprintf(cfp,"P->Ncols = %d;\n",nselect);
 	    TAB(1); fprintf(cfp,"P->Nrows = 0;\n");
-	    TAB(1); fprintf(cfp,"P->MaxRows = 0;\n");
+	    /* TAB(1); fprintf(cfp,"P->MaxRows = 0;\n"); */
 
 	    TAB(1); fprintf(cfp,"P->USD_symbols = %d;\n",pcond_USD_symbols);
 
@@ -3181,7 +3394,11 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    }
 
 	    for (i=0; i<nselect; i++) {
-	      TAB(1); fprintf(cfp,"P->can_UPDATE[%d] = 1;\n",i);
+	      TAB(1); 
+	      fprintf(cfp,"P->can_UPDATE[%d] = %d; /* %s */\n",
+		      i,
+		      pview->readonly[i] ? 0 : 1,
+		      pview->tag[i]);
 	    }
 
 	    TAB(1); fprintf(cfp,"{\n");
@@ -3221,24 +3438,32 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"pf->swapout = Swapout_V_%s;\n",name);
 	    TAB(1); fprintf(cfp,"pf->dim = Dim_V_%s;\n",name);
 	    TAB(1); fprintf(cfp,"pf->sortkeys = SortKeys_V_%s;\n",name);
+	    TAB(1); fprintf(cfp,"pf->update_info = UpdateInfo_V_%s;\n",name);
 	    TAB(1); fprintf(cfp,"pf->getindex = GetIndex_V_%s;\n",name);
 	    TAB(1); fprintf(cfp,"pf->putindex = PutIndex_V_%s;\n",name);
 	    TAB(1); fprintf(cfp,"pf->peinfo = PEinfo_V_%s;\n",name);
 	    TAB(1); fprintf(cfp,"pf->select = Sel_V_%s;\n",name);
+	    TAB(1); fprintf(cfp,"pf->remove = NULL;\n");
 	    TAB(1); fprintf(cfp,"pf->cancel = Ccl_V_%s;\n",name);
 
 	    for (j=0; j<ntypes; j++) {
 	      char *pKey = Key[j];
-	      if (ntypes == ntypes_view || j == 0) {
+	      if (typemask[j]) {
 		TAB(1); fprintf(cfp,"pf->%sget = %sGet_V_%s;\n", 
 				pKey, pKey, name);
-		TAB(1); fprintf(cfp,"pf->%sput = %sPut_V_%s;\n", 
-				pKey, pKey, name);
+		if (pview->all_readonly) {
+		  TAB(1); fprintf(cfp,"pf->%sput = NULL; /* All view entries read-only */\n", 
+				  pKey);
+		}
+		else {
+		  TAB(1); fprintf(cfp,"pf->%sput = %sPut_V_%s;\n", 
+				  pKey, pKey, name);
+		}
 	      }
 	      else {
-		TAB(1); fprintf(cfp,"pf->%sget = NULL; /* no INTEGER-dbmgr allowed */\n", 
+		TAB(1); fprintf(cfp,"pf->%sget = NULL; /* no dbmgr allowed for this type */\n", 
 				pKey);
-		TAB(1); fprintf(cfp,"pf->%sput = NULL; /* no INTEGER-dbmgr allowed */\n", 
+		TAB(1); fprintf(cfp,"pf->%sput = NULL; /* no dbmgr allowed for this type */\n", 
 				pKey);
 	      }
 	    }
@@ -3253,6 +3478,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	    TAB(1); fprintf(cfp,"pf->next = NULL;\n");
 
 	    TAB(1); fprintf(cfp,"P->Funcs = pf;\n");
+	    TAB(1); fprintf(cfp,"P->Handle = P->Funcs->pool->handle;\n");
 	    
 	    (void) assign_USD_symbols(NULL, pcond, 0, 0, NULL, name); /* Reset flags */
 
@@ -3364,23 +3590,22 @@ genc(Boolean views_only)
   cfp = fphdr;
 
   if (!views_only) { /* Part#1 */
+    char *odb_h = strrchr(ODB_H,'/');
+    if (odb_h) odb_h++; else odb_h = ODB_H;
+
     fprintf(cfp,"#ifndef ODB_GENCODE\n");
     fprintf(cfp,"#define ODB_GENCODE 1\n");
     fprintf(cfp,"#endif\n");
     NL(1);
+
+#ifdef INLINE_ODB_H
     fprintf(cfp,"#ifdef ODB_H\n");
-    {
-      char *s = strrchr(ODB_H,'/');
-      if (s) s++; else s = ODB_H;
-      fprintf(cfp,"#include \"%s\"\n",s);
-    }
+    fprintf(cfp,"#include \"%s\"\n",odb_h);
     fprintf(cfp,"#else\n");
     NL(1);
     fprintf(cfp,"/* Start of include '%s' */\n",ODB_H);
     NL(1);
-
     {
-
       char line[MAXLINE];
       FILE *fp_odb_h = FOPEN(ODB_H, "r");
       if (!fp_odb_h) {
@@ -3392,10 +3617,13 @@ genc(Boolean views_only)
       }
       FCLOSE(fp_odb_h);
     }
-
     fprintf(cfp,"/* End of include '%s' */\n",ODB_H);
     NL(1);
     fprintf(cfp,"#endif /* ifdef ODB_H */\n");
+#else
+    fprintf(cfp,"#include \"%s\"\n",odb_h);
+#endif
+    NL(1);
 
     fprintf(cfp,"#define ODB_LABEL    \"%s\"\n",odb_label);
     NL(1);
@@ -3439,7 +3667,7 @@ genc(Boolean views_only)
 	  char *p;
 	  ODB_Type *ptype = ptable->type[j];
 	  /* ODB_Symbol *psym = ptable->sym[j]; */
-	  char *type = ptype->bitstream ? BITFIELD : ptype->type->name;
+	  char *type = get_typename(ptype);
 	  
 	  ALLOC(p, strlen(type) + 3);
 	  sprintf(p, "/%s/", type);
@@ -3685,7 +3913,7 @@ genc(Boolean views_only)
     
     if (setup_file) {
       char *file = IOresolve_env(setup_file);
-      fp = strequ(file,"/dev/null") ? NULL : ODB_fopen(file, "w");
+      fp = strequ(file,"/dev/null") ? NULL : FOPEN(file, "w");
       if (!fp) {
 	fp = stderr;
 	if (!strequ(file,"/dev/null")) perror(file);
@@ -3785,7 +4013,7 @@ genc(Boolean views_only)
     int viewlen = 0;
     extern int Ccompile_Sstatic_stubb;
     
-    extern Boolean file_exist(const char *s);
+    extern int file_exist_(const char *s);
     int len = strlen(odb_label);
 
     ALLOC(p, len + 9);
@@ -3809,12 +4037,12 @@ genc(Boolean views_only)
     sprintf(pstatic,"%s.c", p);
 
     if (incremental) {
-      if (file_exist(pstatic)) {
-	extern int rename_file(const char *, const char *);
+      if (file_exist_(pstatic)) {
+	extern int rename_file_(const char *, const char *);
 	char *newname = NULL;
 	ALLOC(newname, strlen(pstatic) + 5);
 	sprintf(newname,"%s.old",pstatic);
-	if (rename_file(pstatic,newname) != 0) {
+	if (rename_file_(pstatic,newname) != 0) {
 	  incremental = 0; /* Rename failed, but we don't want to abort */
 	}
 	FREE(newname);
@@ -3853,6 +4081,15 @@ genc(Boolean views_only)
       FCLOSE(cfp);
       viewlen += 2 * strlen(pstatic) + 256;
       ALLOC(cmd, viewlen);
+
+      sprintf(cmd,"ls -l %s.old",pstatic);
+      if (verbose) fprintf(stderr,"## Executing: %s\n",cmd);
+      system(cmd);
+
+      sprintf(cmd,"wc -l %s.old",pstatic);
+      if (verbose) fprintf(stderr,"## Executing: %s\n",cmd);
+      system(cmd);
+
       sprintf(cmd,"egrep ODB_ANCHOR_VIEW %s.old | egrep -v ' ",pstatic);
       for (pview = ODB_start_view(); pview != NULL; pview = pview->next) {
 	char *name = pview->view->name;

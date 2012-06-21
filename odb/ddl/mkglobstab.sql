@@ -1,16 +1,16 @@
 //
 //-- ODB/SQL file 'mkglobstab.sql'
 //
-//   Last updated:  19-Jan-2000
+//   Last updated:  05-Jul-2002
 //
 
-SET $tslot = -1;
-SET $obstype = 0;
+READONLY;
 
 CREATE VIEW mkglobstab AS
-  SELECT seqno, 
+  SELECT seqno,tslot, 
          obstype, obschar, 
+	 abnob, mapomm,
          lat, lon, trlat, trlon
     FROM index, hdr
-//   WHERE tslot > 0
+ ORDERBY tslot, seqno
 ;

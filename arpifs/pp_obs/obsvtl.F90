@@ -86,10 +86,10 @@ CALL GSTATS(41,1)
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
-IF(NTSLOTNO == NACTIM .AND. NCONF/100 == 1) THEN
-  IF(NACTIM > 1.AND.LTC) CALL GSTATS(91,0)
-  IF(NACTIM > 1.AND.LTC) CALL COMTC
-  IF(NACTIM > 1.AND.LTC) CALL GSTATS(91,1)
+IF(NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC) THEN
+  CALL GSTATS(91,0)
+  CALL COMTC
+  CALL GSTATS(91,1)
 ENDIF
 
 !*    ------------------------------------------------------------------

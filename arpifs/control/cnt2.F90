@@ -43,8 +43,8 @@ SUBROUTINE CNT2
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,LELAM, LIFSTRAJ
-USE TRAJECTORY, ONLY: LTRAJHR, ltrajsave, allocate_trajectory
+USE YOMCT0, ONLY : NCONF, LELAM, LIFSTRAJ, LIFSMIN
+USE TRAJECTORY, ONLY: LTRAJHR, LTRAJSAVE, LTRAJSAVE_CST, allocate_trajectory
 
 IMPLICIT NONE
 
@@ -64,9 +64,16 @@ IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
   IF (LELAM) CALL SUELLT
 ENDIF
 
-IF (LIFSTRAJ .and. LTRAJHR) THEN
-  CALL allocate_trajectory
-  ltrajsave=.true.
+IF (LTRAJHR) THEN
+  IF (LIFSTRAJ) THEN
+    CALL GSTATS(15,0)
+    CALL allocate_trajectory
+    CALL GSTATS(15,1)
+  ENDIF
+  IF (LIFSMIN) THEN
+    LTRAJSAVE=.false.
+    LTRAJSAVE_CST =.true.
+  ENDIF
 ENDIF
 !     ------------------------------------------------------------------
 

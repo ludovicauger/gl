@@ -228,7 +228,9 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       IF (LTRREF) THEN
         CLCONF(1:9) = 'BE0000000'
       ELSE
+        CALL GSTATS(15,0)
         CALL get_traj_spec(SP5A3,SP5A2,ZDUM,nstep)
+        CALL GSTATS(15,1)
         CLCONF(1:9)='0E0000000'
       ENDIF
       CALL STEPO(CLCONF)

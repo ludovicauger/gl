@@ -60,7 +60,7 @@ SUBROUTINE POSDDH
 !     92-10-05, J.M. Piriou: liste des articles ecrits (CALL LFILAF).
 !     97-06-16, P. Viterbo : new style for surface DDH.
 !     R. El Khatib : 01-08-07 Pruning options
-
+!     R. El Khatib : 03-01-30 Enable file overlapping (helpful during restart)
 !     ------------------------------------------------------------------
 
 
@@ -129,7 +129,7 @@ CLDOM = 'DL'
 !     LONGUEUR DE L ARTICLE DOCUMENTAIRE
 ILDOC = 17
 !     OPTIONS POUR LOGICIEL LFI
-CLSTOP = 'NEW'
+CLSTOP = 'UNKNOWN'
 CLSTCL = 'KEEP'
 LLERFA = .TRUE.
 LLIMST = .FALSE.

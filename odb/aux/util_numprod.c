@@ -3,13 +3,19 @@
 
 #include <stdio.h>
 #include <string.h>
+/* #include <malloc.h> */
 #include <stdlib.h>
 
-typedef int integer4;
+#include "alloc.h"
 
 extern FILE *pbfp(integer4 khandle);
 
+/* LITTLE endian support/fix on 6-Mar-2001/SS */
+#ifdef LITTLE
+#define len3oct(p) ( 256*(256*(integer4)*((p+2)) + (integer4)*((p+1)) ) + (integer4)*((p)) )
+#else
 #define len3oct(p) ( 256*(256*(integer4)*((p)) + (integer4)*((p+1)) ) + (integer4)*((p+2)) )
+#endif
 
 #define FORTRAN_CALL
 
@@ -19,21 +25,6 @@ extern FILE *pbfp(integer4 khandle);
 #define _fcd         char *
 #define _fcdtocp(x)  x
 #endif
-
-#undef MAX
-#define MAX(a,b) ( (a) > (b) ? (a) :  (b) )
-
-#define valloc malloc
-
-#define  ALLOC(x,size)    \
- { int bytes = sizeof(*x) * (size); \
-   bytes = MAX(bytes, 1); \
-   x = valloc(bytes); \
-   if (!x) { ODB_error("valloc()", bytes, #x, __FILE__, __LINE__, 1); } }
-
-#define CALLOC(x,size)  { ALLOC(x,size); memset(x,0,sizeof(*(x))*(size)); }
-
-#define FREE(x) { if ((x)) {free((x)); (x) = NULL;} }
 
 #define COPY_TO(to,from_ftn,len) \
 { strncpy((to),_fcdtocp((from_ftn)),(len)); (to)[(len)] = '\0'; }
@@ -146,7 +137,7 @@ void util_numprod_array_(unsigned char *array,         /* Input array containing
   char *p_prodname = NULL;
   unsigned char *memfile = array;
 
-  ALLOC(p_prodname,prodname_len+1);
+  ALLOC(p_prodname, prodname_len+1);
 
   COPY_TO(p_prodname, prodname, prodname_len);
 
@@ -199,45 +190,6 @@ void util_prodlength_(unsigned char *array,         /* Input array containing th
 
   COPY_TO(p_prodname, prodname, prodname_len);
 
-#ifdef ORIGINAL
-  {
-    int i, inc;
-    int maxlen = *array_len;
-    int j = 0;
-    int maxlen_vec = *len_vector_len;
-    int numprods = 0;
-    char *prev_hit = &memfile[0];
-    char *p = NULL;
-    char first = *p_prodname;
-
-    for (i=0; i<maxlen && j<maxlen_vec; i += inc) {
-      p = &memfile[i];
-      inc = 1;
-      if (*p == first) {
-	if (i + prodname_len + 3 < maxlen) {
-	  if (strncmp(p,p_prodname,prodname_len) == 0) {
-	    if (prev_hit && j>0) {
-	      len_vector[j-1] = p - prev_hit;
-	      prev_hit = p;
-	    }
-	    numprods++;
-	    inc = prodname_len;
-	    /* len_vector[j] = len3oct(p+prodname_len); *//* Assume editions >= 2 */
-	    j++;
-	  }
-	}
-      }
-    }
-
-    if (prev_hit && j>0) {
-      p = &memfile[maxlen-1];
-      len_vector[j-1] = p - prev_hit + 1;
-    }
-    
-    *kret = numprods;
-
-  }
-#else
   {
     int i, inc;
     int maxlen = *array_len;
@@ -263,7 +215,6 @@ void util_prodlength_(unsigned char *array,         /* Input array containing th
     *kret = numprods;
 
   }
-#endif
 
   FREE(p_prodname);
 }

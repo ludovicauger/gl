@@ -1,3 +1,4 @@
+!OPTIONS XOPT(HSFUN)
 SUBROUTINE SWUTL &
   &( KIDIA , KFDIA  , KLON   , KLEV &
 !- trajectory inputs     
@@ -57,6 +58,8 @@ SUBROUTINE SWUTL &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-09-26
+!        Modified : 2002-05-06 M. Janiskova - including Hogan&Illingworth
+!                                             overlap assumption
 !     ------------------------------------------------------------------
 
 
@@ -67,6 +70,7 @@ USE YOERAD   , ONLY : NOVLP    ,NSW
 USE YOERDU   , ONLY : REPSCQ
 USE YOESW    , ONLY : RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,&
             &RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG
+USE YOEOVLP  , ONLY : RA1OVLP
 
 
 IMPLICIT NONE
@@ -117,6 +121,8 @@ REAL_B :: PAKI(KLON,2,NSW)&
   &,  PDSIG(KLON,KLEV), PFACT(KLON)       , PRMU(KLON)&
   &,  PSEC(KLON)      , PUD(KLON,5,KLEV+1)
 
+INTEGER_M :: INUIR
+
 !     ------------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS
@@ -142,7 +148,7 @@ INTEGER_M :: IKL, IKLP1, IKP1, JA, JK, JL, JNU
 !     LOCAL REAL SCALARS
 REAL_B :: ZDEN, ZDEN5, ZDSCO2, ZDSCO25, ZDSH2O, ZDSH2O5,&
           &ZFPPW, ZFPPW5, ZNUM, ZNUM5, ZRTH, ZRTH5, &
-          &ZRTU, ZRTU5, ZWH2O, ZWH2O5
+          &ZRTU, ZRTU5, ZWH2O, ZWH2O5, ZALPHA1
 
 !     ------------------------------------------------------------------
 
@@ -208,6 +214,8 @@ DO JK = 1 , KLEV
   IKP1 = JK + 1
   IKL = KLEV+1 - JK
   IKLP1 = IKL+1
+  ZALPHA1=RA1OVLP(KLEV+1-JK)
+  
   DO JL = KIDIA,KFDIA
     ZRTH = (RTH2O**RTDH2O)*(-RTDH2O*PTAVE (JL,JK))&
      &*PTAVE5(JL,JK)**(-RTDH2O-_ONE_)
@@ -303,6 +311,35 @@ DO JK = 1 , KLEV
       ZCLOUD5(JL,IKL)   = _ONE_ - ZCLEAR5(JL,IKL)
       ZC1J (JL,IKL) = ZCLOUD (JL,IKL)
       ZC1J5(JL,IKL) = ZCLOUD5(JL,IKL)
+    ELSEIF (NOVLP == 4) THEN
+!** Hogan & Illingworth (2001)
+      IF (PCLDSW5(JL,IKL) >= ZCLOUD5(JL,IKLP1)) THEN
+        ZNUM  = PCLDSW (JL,IKL)
+        ZNUM5 = PCLDSW5(JL,IKL)
+      ELSE
+        ZNUM  = ZCLOUD (JL,IKLP1)
+        ZNUM5 = ZCLOUD5(JL,IKLP1)
+      ENDIF
+      IF (ZCLOUD5(JL,IKLP1) <= _ONE_-REPSEC) THEN
+        ZDEN = ZCLOUD (JL,IKLP1)
+        ZDEN5= ZCLOUD5(JL,IKLP1)
+      ELSE
+        ZDEN = _ZERO_
+        ZDEN5= _ONE_-REPSEC
+      ENDIF
+      ZCLEAR (JL,IKL) = -(ZALPHA1*ZCLEAR5(JL,IKLP1)/(_ONE_-ZDEN5))*ZNUM&
+       & + (ZALPHA1*ZCLEAR5(JL,IKLP1)*(_ONE_-ZNUM5)/(_ONE_-ZDEN5)**2)  &
+       & * ZDEN &
+       & - (_ONE_-ZALPHA1)*ZCLEAR5(JL,IKLP1)*PCLDSW(JL,IKL) &
+       & + (ZALPHA1*(_ONE_-ZNUM5)/(_ONE_-ZDEN5) &
+       & + (_ONE_-ZALPHA1)*(_ONE_-PCLDSW5(JL,IKL)))*ZCLEAR(JL,IKLP1)
+      ZCLEAR5(JL,IKL)=ZCLEAR5(JL,IKLP1) &
+       & * (ZALPHA1*(_ONE_-ZNUM5)/(_ONE_-ZDEN5) &
+       & + (_ONE_-ZALPHA1)*(_ONE_-PCLDSW5(JL,IKL)) )
+      ZC1J (JL,IKL) = - ZCLEAR(JL,IKL)
+      ZC1J5(JL,IKL) = _ONE_ - ZCLEAR5(JL,IKL)
+      ZCLOUD (JL,IKL) = PCLDSW (JL,IKL)
+      ZCLOUD5(JL,IKL) = PCLDSW5(JL,IKL)
     ENDIF
   ENDDO
 ENDDO
@@ -339,7 +376,13 @@ ENDDO
 
 !mj DO JNU= 1,NSW
 
-DO JNU=2,NSW 
+IF (NSW.LE.4) THEN
+  INUIR=2
+ELSE IF (NSW.EQ.6) THEN
+  INUIR=4
+END IF
+
+DO JNU=INUIR,NSW 
 
   CALL SWTT1TL ( KIDIA, KFDIA, KLON, JNU, 2, IIND, ZUD5, ZR5 , ZUD, ZR )
 

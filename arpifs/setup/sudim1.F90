@@ -21,7 +21,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDLON    ,&
             &NVARMAX  ,NMSMAX   ,&
             &NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
             &NS2D     ,NSA      ,NSS      ,NSAUX    ,NSMIN    ,&
-            &NSPOLEG  ,NPMAX    ,NCMAX    ,NTCMAX   ,NMTCMAX  ,&
+            &NSPOLEG  ,NCMAX    ,NTCMAX   ,NMTCMAX  ,&
             &NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,NLEI1    ,&
             &NLEI2    ,NLEI3    ,NLEI4    ,NLEI6    ,NLEI7    ,&
@@ -31,14 +31,11 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDLON    ,&
             &LGRAQ    ,LADER    ,LUVDER   ,LGPUA    ,LGPQ     ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPT     ,&
             &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA     ,&
-            &LGPQIN   ,LCLDPIN  ,NFPXLEV  ,NFPGT1   ,NFPAUXB  ,&
-            &NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPGT0B  ,NFPPHYB  ,&
-            &NFPDYNB  ,NUNDEFLD ,&
-            &LOPTPROMA,NPROMVC
+            &LGPQIN   ,LCLDPIN  ,NUNDEFLD ,LOPTPROMA,NPROMVC
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMDGC5  , ONLY : NG52C
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMSLPHY , ONLY : LSLPHY
+USE YOMSLPHY , ONLY : LSLPHY   ,NVTEND
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
             &LSLAG    ,LTWOTL   ,LFPOS    ,LFPART2  ,LSPRT    ,&
             &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
@@ -61,7 +58,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
             &NVCLIX   ,NVCLIS   ,NTOZ1D   ,NVO3ABC  ,&
             &NTOZ2D   ,NTOZ3D   ,NTSSG    ,NTVG     ,&
             &NLOA     ,NLOE     ,&
-            &NPH0     ,NPH9     ,NPHS     ,NVTEND   ,NVCAN
+            &NPH0     ,NPH9     ,NPHS     ,NVCAN
 USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL  ,LAVCGL
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
            &LMCC04   ,LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,&
@@ -76,12 +73,9 @@ USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
             &JPVDIAG  ,JPVCLIU  ,JPCAN
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LEPCLD   ,LEO3CH
 USE YOMINI   , ONLY : NEINI
-USE PARFPOS  , ONLY : JPOSSCVA
 USE YOMFPC
 USE YOMFPG   , ONLY : NFPMAX
-USE YOMAFPDS , ONLY : NAFPOS
 USE YOMVRTL  , ONLY : L131TL
-USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDRM   ,LNUDSD   ,&
             &LNUDSM   ,LNUDST
@@ -280,6 +274,8 @@ USE YOMAUX   , ONLY : LVDAUX
 !      Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !      R. El Khatib : 01-08-07 Pruning options
 !      Modified by M. Hamrud    : 01-03-25 Split in two
+!      Modified 01-11-27 by S. ABDALLA: NCWV increased from 3 to 8
+!                                       (Charnock, U10, V10, Q2m, MSL, SKT, ice?, Zi/L)
 !      Modified by R. El khatib : 01-10-23 quick&dirty fix for fullpos after split in two
 !      Modified by Y.Bouteloup  : 02-03-29 xxO3ABC => climatological ozone profiles
 !      Modified by F. Bouyssel  : 02-06-25 introduction of NVCLIH
@@ -288,6 +284,7 @@ USE YOMAUX   , ONLY : LVDAUX
 !       - replace SUDIM by SUDIM1 in all prints.
 !       - print all error diagnostics on NULERR.
 !      Modified by P.Smolikova  : 02-09-30 option NVDVAR=4 for d4 in NH
+!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     ------------------------------------------------------------------
 #endif
 
@@ -343,12 +340,7 @@ NDGUXG= NDGLG
 NDLUNG= 1
 NDLUXG= NDLON
 
-
-IF(NSMAX < 799 ) THEN
-  NRLEVX=100000
-ELSE
-  NRLEVX=200000
-ENDIF
+NRLEVX=200000
 
 NFPASS=0
 NFAUX =0
@@ -365,7 +357,6 @@ NMSMAX = NSMAX
 NTCMAX= MIN(NTCMAX,NMSMAX)
 NSMIN = 21
 NXMAX = 1
-NPMAX = NSMAX
 
 NPH0=1
 NPH9=1
@@ -489,10 +480,8 @@ IF (LECMWF) THEN
   IF(NARGS > 0.OR.LFPART2) THEN
     IF (LFPART2) THEN
       NSMAX=NFPMAX(1)
-      NPMAX=NFPMAX(1)
     ELSE
       NSMAX=NUSMAX
-      NPMAX=NUSMAX
     ENDIF
   ENDIF
   IF(ANY(SPREAD(NCONF,1,3) == (/1,601,801/))) THEN
@@ -515,8 +504,6 @@ IF (LECMWF) THEN
     NTILES=8
     NVCLIN=3
     NVSF=15
-    NVRADF=5
-    NCRADF=NFLEVG+1
     INVTL=5
     NVDIAG=52+INVTL*NTILES
   ELSEIF (NCONF == 501.OR.NCONF == 401) THEN
@@ -527,8 +514,6 @@ IF (LECMWF) THEN
     NTILES=8
     NVCLIN=3
     NVSF=15
-    NVRADF=5
-    NCRADF=NFLEVG+1
     INVTL=5
     NVDIAG=52+INVTL*NTILES
   ELSEIF (NCONF == 131) THEN
@@ -540,8 +525,6 @@ IF (LECMWF) THEN
     NVCLIN=3
     NVSF=15
     IF(NCONF == 131.AND.L131TL) THEN
-      NVRADF=5
-      NCRADF=NFLEVG+1
       INVTL=5
       NVDIAG=52+INVTL*NTILES
     ENDIF
@@ -556,7 +539,7 @@ IF (LECMWF) THEN
     NVCLIS=8
   ENDIF
   NVWV=1
-  NCWV=3
+  NCWV=8
 ELSE
   IF (NARGS /= 0.OR.LFPART2) THEN
     NDGLG=NUDGL
@@ -565,7 +548,6 @@ ELSE
     NSMAX = NUSMAX
     NTMAX = NUTMAX
     NCMAX = NUCMAX
-    NPMAX = NUSMAX
     IF (ANY(SPREAD(NCONF,1,4) == (/1,601,801,940/))) THEN
       IF (ABS(USTRET-_ONE_) <= ZEPS) THEN
         NCMAX = NUSMAX
@@ -1115,7 +1097,7 @@ NGPP=NVOC*NCOC+NVSO*NCSS+NVEG*NCSV+NVSC*NCSN+NVSG+NVRS+&
      &NVWV*NCWV+NVXP*NCXP+NVXP2+NVCAN
 NVPD=NVSF+NVCLIP+NVCLIN+NVCLIH+NVCLIV+NVCLIA+NVCLIG+NVRADF*NCRADF+&
      &NVEXTR*NCEXTR+NVXTR2+NVDIAG+NVCLIU
-NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVO3ABC+NVTEND*NFLEVG
+NGP=(NPH0+NPH9)*NGPP+NPHS*NVPD+NVCLIX+NVO3ABC
 
 !     TESTS OF CONSISTENCY BETWEEN YOMPHY AND YOMDPHY
 
@@ -1207,13 +1189,6 @@ ENDIF
 
 !*       1.4   DIMENSIONS OF OBS. PROCESSING, JO AND JG RELATED ARRAYS
 
-IF(LOBSC1) THEN
-  IF(LFPOS.AND..NOT.LFPART2) THEN
-    IF(.NOT.LREFFP) THEN
-      LOBS=.FALSE.
-    ENDIF
-  ENDIF
-ENDIF
 CALL SUDIMO(NULOUT)
 
 !*       1.5  Print physic's dimensioning
@@ -1369,13 +1344,6 @@ ENDIF
 IF(NVCAN > JPCAN) THEN
   WRITE(NULERR,'(''NVCAN MUST BE SMALLER OR EQ. TO JPCAN'')')
   CALL ABOR1(' PROBLEM WITH NVCAN ')
-ENDIF
-
-!*       1.9  Compare NPMAX with NSMAX
-
-IF(NPMAX > NSMAX) THEN
-  NPMAX = NSMAX
-  WRITE(NULOUT,'(''WARNING !! NPMAX RESET TO NSMAX'')')
 ENDIF
 
 !*       1.10 CHECK REPRESENTION FOR THERMO-DYNAMIC FIELDS

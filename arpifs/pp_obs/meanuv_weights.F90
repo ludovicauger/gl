@@ -64,7 +64,11 @@ REAL_B, DIMENSION(KDLEN,KLEV), INTENT(IN):: PPRES ! Pres. of model/RTTOV levels
 REAL_B, INTENT(IN)                    :: PSIGMA  ! Sigma of Gaussian [Pa]
 REAL_B, DIMENSION(KDLEN,KLEV), INTENT(OUT):: PW  ! Weights
 
+! Local parameters 
+REAL_B       :: ZMXNSIGMA = 3._JPRB
+
 ! Local variables
+REAL_B       :: ZSIGMA
 INTEGER_M    :: JOBS
 !==================================================================
 IF(KDCOUNT.GT.1)&
@@ -79,15 +83,32 @@ SELECT CASE (TRIM(COBS_OPER))
 
   CASE ('Gauss average')
     DO JOBS=1, KLEN
-      PW(JOBS,:) = EXP(-0.5_JPRB * ((PPRES(JOBS,:)-PVPOBS(JOBS,1))/PSIGMA)**2)
-      PW(JOBS,:) = PW(JOBS,:) &                   ! Reduce to 0 above 200 hPa
-       &  * MAX(0._JPRB,MIN(1._JPRB,0.01_JPRB*(PPRES(JOBS,:)-10000._JPRB)))
-      PW(JOBS,2:KLEV-1) = PW(JOBS,2:KLEV-1) &     ! Integral over dp
+      ! Adjust sigma (for lower levels)
+      ZSIGMA = MAX(MIN(PSIGMA,(PPRES(JOBS,KLEV)-PVPOBS(JOBS,1))/ZMXNSIGMA), &
+       & 1000._JPRB)
+      ! Calculate Gaussian
+      PW(JOBS,:) = EXP(-0.5_JPRB * ((PPRES(JOBS,:)-PVPOBS(JOBS,1))/ZSIGMA)**2)
+      ! Reduce weights to 0 above 200 hPa
+      PW(JOBS,:) = PW(JOBS,:) &                   
+       &  * MAX(0._JPRB,MIN(1._JPRB,0.0001_JPRB*(PPRES(JOBS,:)-10000._JPRB)))
+      ! Set weights to 0 for pressure levels outside ZMXNSIGMA ZSIGMAs 
+      ! around p
+      IF(ANY(ABS(PPRES(JOBS,:)-PVPOBS(JOBS,1)) <= ZMXNSIGMA*ZSIGMA))THEN
+        WHERE(ABS(PPRES(JOBS,:)-PVPOBS(JOBS,1)) > ZMXNSIGMA*ZSIGMA) &
+         &  PW(JOBS,:) = _ZERO_
+      ENDIF
+      ! Calculate integral over dp
+      PW(JOBS,2:KLEV-1) = PW(JOBS,2:KLEV-1) &    
        &  * ( PPRES(JOBS,3:KLEV) - PPRES(JOBS,1:KLEV-2) )
       PW(JOBS,1)    = PW(JOBS,1) * ( PPRES(JOBS,2) - PPRES(JOBS,1) )
       PW(JOBS,KLEV) = PW(JOBS,KLEV) * ( PPRES(JOBS,KLEV) - PPRES(JOBS,KLEV-1) )
-
-      PW(JOBS,:) = PW(JOBS,:) / SUM(PW(JOBS,:))   ! Normalise
+      ! Normalise weight
+     IF(SUM(PW(JOBS,:))> _ZERO_)THEN
+        PW(JOBS,:) = PW(JOBS,:) / SUM(PW(JOBS,:))
+     ELSE
+        WRITE(nulout,*) 'WARNING meanuv_weigths: Detected zero weights.'
+        WRITE(nulout,*) PW(JOBS,:)
+     ENDIF   
     END DO
 
 !    2      Calculate weights from transmittances

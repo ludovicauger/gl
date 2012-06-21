@@ -8,10 +8,10 @@ typedef struct List {
   struct List *next;
 } List_t;
 
-PRIVATE List_t *start = NULL;
-PRIVATE List_t *current = NULL;
+XPRIVATE List_t *start = NULL;
+XPRIVATE List_t *current = NULL;
 
-static List_t *
+PRIVATE List_t *
 NewList() 
 {
   List_t *p;
@@ -30,7 +30,6 @@ NewList()
   current = p;
   return p;
 }
-
 
 
 void 

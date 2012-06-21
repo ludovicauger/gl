@@ -1,4 +1,5 @@
 #include "pcma.h"
+#include <signal.h>
 
 #ifdef VPP
 #pragma global noalias
@@ -21,8 +22,7 @@ pcma_error(const char *where,
 
   if (perform_abort) {
     fprintf(stderr,"pcma_error: Aborting ...\n");
-    abort();
-    exit(rc);
+    raise(SIGABRT);
   }
 
   return rc;

@@ -28,9 +28,12 @@ pcma_9_similar(const double  cma[],    /* double CMA[] */
 	       
 
 int
-pcma_9_driver(        FILE *fp_out,
+pcma_9_driver(int method, /* ignored */
+	      FILE *fp_out,
 	      const double  cma[],
                        int  lencma,
+	      double nmdi,
+	      double rmdi,
 	           Packbuf *pbuf)
 {
   int rc = 0;
@@ -38,9 +41,10 @@ pcma_9_driver(        FILE *fp_out,
   int total_count;
   double refval;
   int lenactive = 2;
-  int dbl_align = 1;
+  int dbl_align = 0;
   unsigned int *packed_data = NULL;
   int similar = 0;
+  int hdrlen = PCMA_HDRLEN;
 
   nwrt = 0;
 
@@ -53,23 +57,33 @@ pcma_9_driver(        FILE *fp_out,
 
   if (!similar) {
     /* Switch to a more effective packing */
-    return pcma_2_driver(fp_out, cma, lencma, pbuf);
+    return pcma_2_driver(2, fp_out, cma, lencma, nmdi, rmdi, pbuf);
   }
 
   /* Otherwise replication is okay! */
 
   refval = (replen == 1) ? 0 : cma[1];
 
-  count = HDRLEN; /* 'PCMA' + method & no_of_unpacked_words + no_of_packed_bytes */
+  count = hdrlen; /* 'PCMA' + method & 3 zero bytes + no_of_packed_bytes + no_of_unpacked  + 2 x double MDIs */
   count += (dbl_align + lenactive);
 
   packed_data = pcma_alloc(pbuf, count);
 
   packed_data[0] = PCMA;
-  packed_data[1] = 9 * MAXSHIFT + replen;
+  packed_data[1] = 9 * MAXSHIFT + 0; /* zero no_of_unpacked means that 4th word, packed_data[3] contains
+					report length; ==> no_of_unpacked can now be over 16megawords */
   packed_data[2] = (dbl_align + lenactive) * sizeof(*packed_data);
-  packed_data[HDRLEN] = ALGN;
-  memcpy(&packed_data[HDRLEN+1], &refval, sizeof(refval));
+  packed_data[3] = replen;
+  memcpy(&packed_data[4],&nmdi,sizeof(nmdi));
+  memcpy(&packed_data[6],&rmdi,sizeof(rmdi));
+
+  if (!dbl_align) {
+    memcpy(&packed_data[hdrlen], &refval, sizeof(refval));
+  }
+  else {
+    packed_data[hdrlen] = ALGN;
+    memcpy(&packed_data[hdrlen+1], &refval, sizeof(refval));
+  }
 
   if (fp_out) nwrt = fwrite(packed_data, sizeof(*packed_data), count, fp_out);
 
@@ -110,9 +124,13 @@ upcma_9(double  cma[],     /* output :  double CMA[] */
 }
 
 int
-upcma_9_driver(const unsigned int packed_data[],
+upcma_9_driver(int method,
+	       int new_version,
+	       const unsigned int packed_data[],
 	       int len_packed_data,
 	       int msgbytes,
+	       double nmdi,
+	       double rmdi,
 	       FILE *fp_out, 
 	       double cma[], int lencma)
 {
@@ -126,7 +144,7 @@ upcma_9_driver(const unsigned int packed_data[],
 
   if (replen > 1) {
     int chunk  = replen - 1;
-    int dbl_align = 1;
+    int dbl_align = new_version ? 0 : 1;
     int lenactive = len_packed_data - dbl_align;
     const double *data = (const double *)&packed_data[dbl_align];
     double refval = *data;

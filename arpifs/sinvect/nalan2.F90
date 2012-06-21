@@ -1,19 +1,17 @@
-SUBROUTINE NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA,KMTRA)
-
+SUBROUTINE NALAN2(KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA)
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF
-USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT
+USE YOMCVA   , ONLY : RSCALPSQRT_DV
 USE YOMLCZ   , ONLY : NLANTYPE ,LNEWNORMT0, LCHSYMEIG
 USE YOMJG    , ONLY : LSUBFG
 USE YOMGRB   , ONLY : NSEC1
 USE YOMMP    , ONLY : MYPROC
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
-USE YOM_DISTRIBUTED_VECTORS
-USE YOM_LCZTOIFS
-USE SUB_SCAAS
+USE YOMCAIN  , ONLY : CAININ
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 #ifdef DOC
 
@@ -26,7 +24,7 @@ USE SUB_SCAAS
 
 !**   Interface.
 !     ----------
-!        *CALL* *NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA,KMTRA)
+!        *CALL* *NALAN2 (KDIM,KITER,KINNER,KWEIG,PKAPA,PVATRA)
 
 !        Explicit arguments:
 !        -------------------
@@ -48,21 +46,14 @@ USE SUB_SCAAS
 
 !        J. Barkmeijer  : adapted from NALAN1 by R. Buizza
 !        Mike Fisher    : 97-11-26 - Distributed memory version
+!        Y.Tremolet     : 02-08-08 - Use control_vectors.
 !     -----------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KMTRA
-
-
 !     -----------------------------------------------------------------
 
-!     -----------------------------------------------------------------
-!     -----------------------------------------------------------------
-!     -----------------------------------------------------------------
 !  EXTRA ARRAYS
 
 INTEGER_M ::          INEIG, INNER, ISTART
@@ -70,18 +61,18 @@ INTEGER_M ::          KDIM,KITER,KWEIG,KINNER
 REAL_B ::             ZEPS
 REAL_B ::             ZRITZ(KITER)
 
-TYPE (distributed_vector), DIMENSION(KITER) :: ZV,ZAV,ZBV
-TYPE (distributed_vector)                   :: ZWORK_DV
+TYPE (control_vector), DIMENSION(KITER) :: ZV,ZAV,ZBV
 
 REAL_B ::             PKAPA
 
 !     -----------------------------------------------------------------
-REAL_B :: ZVEIG(KDIM),ZWRK(KDIM),PVATRA(KMTRA)
+REAL_B :: PVATRA(KDIM)
+TYPE (control_vector) :: ZVEIG, ZWORK
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: i, IBND, IEIGOK, IERR, IINSV, IMSGLVL, IOMASTER,&
              &IRET, IRITZ, IRITZREAD, ITER, ITYPE, J, JEIG, &
-             &JN
+             &JN, idum
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZNORM, ZPREC
@@ -91,8 +82,7 @@ REAL_B :: Z, ZNORM, ZPREC
 !*    1. Memory check
 !     ---------------
 
-WRITE(NULOUT,*) 'KMTRA= ',KMTRA
-IF (KDIM /= NVADIM) CALL ABOR1 ('KDIM /= NVADIM in NALAN2')
+WRITE(NULOUT,*) 'KDIM= ',KDIM
 !     -----------------------------------------------------------------
 
 !*    2. Compute pointers
@@ -110,9 +100,9 @@ IBND=KITER+1
 !     --------------------------------
 
 DO i=1,KITER
-  call ALLOCATE_VECTOR (ZV(i),KDIM)
-  call ALLOCATE_VECTOR (ZAV(i),KDIM)
-  call ALLOCATE_VECTOR (ZBV(i),KDIM)
+  call ALLOCATE_CTLVEC(ZV(i))
+  call ALLOCATE_CTLVEC(ZAV(i))
+  call ALLOCATE_CTLVEC(ZBV(i))
 ENDDO
 
 !     -----------------------------------------------------------------
@@ -258,6 +248,8 @@ IF ((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
   ENDDO
 ENDIF
 
+CALL ALLOCATE_CTLVEC(ZVEIG)
+
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
 
@@ -277,7 +269,7 @@ DO JEIG =1,INEIG
     CALL SUSCAL
   ENDIF
 
-  ZVEIG(:)=ZAV(JEIG)
+  ZVEIG=ZAV(JEIG)
   CALL CHSYMEIG(ZVEIG,ZRITZ,KITER,JEIG,INEIG)
 
 !     5.1 Coordinate transformation
@@ -289,22 +281,15 @@ DO JEIG =1,INEIG
     NCONF=601
     CALL SUSCAL
 
-    DO JN=1,KDIM
-      IF(SCALPSQRT(JN) == 0) THEN
-        Z=_ZERO_
-      ELSE
-        Z=_ONE_/SCALPSQRT(JN)
-      ENDIF
-      ZVEIG(JN)=ZVEIG(JN)*Z
-    ENDDO
+    ZVEIG%data=ZVEIG%data*RSCALPSQRT_DV%data
 
 !     - redefinition of norm at t0
 
     IF (LNEWNORMT0) THEN
-      DO JN=1,KDIM
-        ZWRK(JN)=ZVEIG(JN)
-      ENDDO
-      CALL CHNORMTL(ZWRK,ZVEIG)
+      CALL ALLOCATE_CTLVEC(ZWORK)
+      ZWORK=ZVEIG
+      CALL CHNORM(ZWORK,ZVEIG)
+      CALL DEALLOCATE_CTLVEC(ZWORK)
     ENDIF
 
 
@@ -312,16 +297,16 @@ DO JEIG =1,INEIG
 
 !     - coord transf from real to complex [ R(-1/2) ]
 
+    CALL ALLOCATE_CTLVEC(ZWORK)
+
     ITYPE=1
-    CALL LCZTOIFS (ITYPE,ZVEIG,ZWRK)
+    CALL LCZTOIFS (ITYPE,ZVEIG,ZWORK)
 
 !     - coordinate transformation from the sub-space where the pdf is
 !       isotropic to model variables [ V ]
 
-    CALL ALLOCATE_VECTOR (ZWORK_DV,KDIM)
-    ZWORK_DV = ZWRK
-    CALL CVARU3I(ZWORK_DV)
-    CALL DEALLOCATE_VECTOR (ZWORK_DV)
+    CALL CVARU3I(ZWORK)
+    CALL DEALLOCATE_CTLVEC(ZWORK)
 
 !     - from P to T,lnps variables
 
@@ -334,14 +319,7 @@ DO JEIG =1,INEIG
     NCONF=601
     CALL SUSCAL
 
-    DO JN=1,KDIM
-      IF(SCALPSQRT(JN) == 0) THEN
-        Z=_ZERO_
-      ELSE
-        Z=_ONE_/SCALPSQRT(JN)
-      ENDIF
-      ZVEIG(JN)=ZVEIG(JN)*Z
-    ENDDO
+    ZVEIG%data=ZVEIG%data*RSCALPSQRT_DV%data
 
 
   ELSEIF((NLANTYPE == 5).OR.(NLANTYPE == 6).OR.&
@@ -365,14 +343,13 @@ DO JEIG =1,INEIG
       CALL SUSCAL
     ENDIF
 
-    CALL SCAAS (KDIM,ZVEIG,ZVEIG,ZNORM)
+    idum=-999
+    CALL SCAAS(idum,ZVEIG,ZVEIG,ZNORM)
     ZNORM=SQRT(ZNORM)
     WRITE(NULOUT,*) 'NCONF= ',NCONF
     WRITE(NULOUT,'('' >> Sub NALAN2 - Normalization'')')
     WRITE(NULOUT,'('' JEIG, SQRT(<V;E*V>)= '',I4,1X,E12.5)')JEIG,ZNORM
-    DO JN=1,KDIM
-      ZVEIG(JN)=ZVEIG(JN)/ZNORM
-    ENDDO
+    ZVEIG%data=ZVEIG%data/ZNORM
   ENDIF
 
 
@@ -395,7 +372,7 @@ DO JEIG =1,INEIG
 !     5.2 Write the results in the output file IEV99 changing the output
 !         format (from IFS format to mars format)
 
-  CALL WRTLLCZ (IINSV,ZVEIG)
+  CALL WRTLLCZ(IINSV,ZVEIG)
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -403,6 +380,8 @@ DO JEIG =1,INEIG
 ENDDO
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
+
+CALL DEALLOCATE_CTLVEC(ZVEIG)
 
 !     Close svifs file
 
@@ -421,9 +400,9 @@ ENDIF
 !     --------------------------------
 
 DO i=1,KITER
-  call DEALLOCATE_VECTOR (ZV(i))
-  call DEALLOCATE_VECTOR (ZAV(i))
-  call DEALLOCATE_VECTOR (ZBV(i))
+  call DEALLOCATE_CTLVEC(ZV(i))
+  call DEALLOCATE_CTLVEC(ZAV(i))
+  call DEALLOCATE_CTLVEC(ZBV(i))
 ENDDO
 
 WRITE(*,*) 'EXIT NALAN2'

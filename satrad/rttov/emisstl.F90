@@ -3,7 +3,8 @@
 SUBROUTINE EMISSTL &
      !
   (knchpf, kchan, kprof, tausfc, tausfc_d, pems, pref, ksat,nstype_d,&
-  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d)
+  xpath,snad2,cnad2,czen,czen2,szen2,surfw,surfw_d,ts,emis,ts_d,emis1_d,&
+  PLANDFASTEM)
 #include "tsmbkind.h" 
   ! 
   ! Description:
@@ -31,6 +32,8 @@ SUBROUTINE EMISSTL &
   !
   ! Declarations:
   ! Modules used:
+  
+  USE YOMLUN2 , ONLY : NULOUT
   USE CPARAM , ONLY : &
   ! Imported Parameter:
   jppf     ,&   ! Max no. profiles
@@ -42,13 +45,7 @@ SUBROUTINE EMISSTL &
   USE EMISMW , ONLY : &       
   ! Imported Array Variables with intent (in):
   emc,  &		! Emissivity model data
-  mpol, &               ! Polarisation of each channel       
-  ! Imported Scalars Variables with intent (out):
-  pcc ,&		! Cosine of zenith angle
-  pc2 ,&		! Square cosine of zenith angle
-  ps2 ,&		! Square sine of zenith angle     
-  ! Imported Array Variables with intent (out):
-  freqghz               ! Observation frequency in ghz
+  mpol                  ! Polarisation of each channel       
 
   USE tovchn , ONLY : &
   ! imported arrays with intent (in):
@@ -61,11 +58,6 @@ SUBROUTINE EMISSTL &
   USE GRODY , ONLY : &
   ! Imported Array Variables with intent (in):
   plandfastem_d => plandfastem           ! Fastem microwave surface emissivity coefficients
-
-  USE GRODYTL , ONLY : &
-  ! Imported Array Variables with intent (in):
-  plandfastem  ! Fastem microwave surface emissivity coefficients
-
 
   IMPLICIT NONE
 
@@ -81,6 +73,7 @@ SUBROUTINE EMISSTL &
                                               ! space
   REAL_B, INTENT(INOUT) :: tausfc(knchpf)      ! Transmittances from surface to
                                               ! space
+  REAL_B, INTENT(INOUT), DIMENSION(6,jppf) :: plandfastem
 
 
   !       Array arguments with intent out:
@@ -101,6 +94,10 @@ SUBROUTINE EMISSTL &
  REAL_B :: ts_d(jppf)          ! Surface skin temperature in K.
  REAL_B :: emis1_d(jpchpf)      ! Surface emissivity
 
+  REAL_B :: freqghz     ! Observation frequency in ghz
+  REAL_B :: pcc         ! Cosine of zenith angle
+  REAL_B :: pc2         ! Square cosine of zenith angle
+  REAL_B :: ps2         ! Square sine of zenith angle
 
   ! Local parameters:
   REAL_B, DIMENSION(3,5) ::  zvpol      ! zvpol and zhpol tell emiss
@@ -329,7 +326,7 @@ SUBROUTINE EMISSTL &
            ENDIF
         ENDIF
      ENDIF
-     IF(emis1_d(j) == -1.0)THEN
+     IF(emis1_d(j) > 1.5)THEN
         IF(mpol(ichan,ksat) > 0 .AND. emis(j) == 0.)THEN
            IF(istype == 1)THEN
               !  we need to run ocean FASTEM version 2

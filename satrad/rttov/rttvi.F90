@@ -45,7 +45,7 @@ SUBROUTINE RTTVI(                                          &
 ! Declarations:
 ! Modules used:
 
-  USE YOMLUN, ONLY : NULOUT
+  USE YOMLUN2, ONLY : NULOUT
 
   USE CPARAM , ONLY : &
   ! Imported Paramters:
@@ -91,6 +91,8 @@ SUBROUTINE RTTVI(                                          &
   USE PRFREF , ONLY : &
   ! Imported Array Variables with intent (in):
   pref          ! Reference pressure profile in hPa
+  USE EMISMW , ONLY : &
+  mpol              ! Polarisation of each channel
 
   USE TAUCFN, ONLY : cfm, cfw, cfo
  
@@ -203,6 +205,7 @@ SUBROUTINE RTTVI(                                          &
   !
   msat = 0
   ref_ind = 0
+  mpol(:,:) = 0
   DO iseries = 1, nseries
      DO isubtype = 1, nsubtype(iseries)
         write(nulout,*) 'rttvi case',iseries,kseries(iseries)

@@ -1,0 +1,74 @@
+MODULE YOMSUR
+
+
+#include "tsmbkind.h"
+
+IMPLICIT NONE
+
+
+!*     YOMSUR - SURFACE ANALYSIS COMMON
+
+!     D. VASILJEVIC     ECMWF    22/10/1987
+!     S. SAARINEN       ECMWF    29/11/1995 (revised)
+
+!     VARIABLE    / TYPE /                  MEANING                    /
+!     --------      ----                    -------
+!     NSSTSC          I    NO. OF SST SUCCESSIVE CORRECTION SCANS
+!     RMSSTS(5)       R    SST SCAN RADIUS IN M.
+!     NSNWSC          I    NO. OF SNOW SUCCESSIVE CORRECTION SCANS
+!                          (WITHOUT FIRST GUESS)
+!     NSNDSC          I    NO. OF SNOW DEPTH SUCCESSIVE CORRECTION
+!                          SCANS (WITH FIRST GUESS)
+!     NSNFSC          I    NO. OF SNOW FALL SUCCESSIVE CORRECTION
+!                          SCANS (FOR SNOW FIRST GUESS CREATION)
+!     RMSNWS(5)       R    SNOW (NO FIRST GUESS) SCAN RADIUS IN M.
+!     RMSNDS(5)       R    SNOW DEPTH SCAN RADIUS IN M.
+!     RMSNFS(5)       R    SNOW FALL SCAN RADIUS IN M.
+!     RMXHDS          R    MAX. HEIGHT DIFFERNCE (OBS.-MODEL) FOR SNOW
+!                          (NO FIRST GUESS)
+!     RMXHSG          R    MAX. HEIGHT DIFFERENCE FOR SNOW FIRST GUESS
+!                          VERTICAL INTERPOLATION
+!     RMXHDF          R    MAX. HEIGHT DIFFERENCE FOR SNOW DEPTH/FALL
+!                          INCREMENTS
+!     NPRCSC          I    NO. OF PREC. SUCCESSIVE CORRECTION SCANS
+!     RMPRCS(5)       R    PRECIPITATION SCAN RADIUS IN M.
+!     NT2MSC          I    NO. OF 2M TEMP. SUCCESSIVE CORRECTION SCANS
+!     RMT2MS(5)       R    2M TEMP. SCAN RADIUS IN M.
+!     NR2MSC          I    NO. OF 2M HUM. SUCCESSIVE CORRECTION SCANS
+!     RMR2MS(5)       R    2M HUM. SCAN RADIUS IN M.
+!     RMXHDT          R    MAX. HEIGHT DIFFERNCE (OBS.-MODEL) FOR T/RH
+!     NMXSUR          I    MAX. NO. OF SUR. ANAL. REPORTS PER LATITUDE
+!                          BAND
+!     NMXROW          I    MAX. NO. OF SUR. ANAL. DEPARTURES PER MODEL
+!                          ROW
+!     NOPASS          I    NUMBER OF PASSES OVER FIELD TO BE SMOOTHED
+!     RDUMPF          R    AMPLIFICATION FACTOR
+!     NOSMOT          I    NUMBER OF SMOOTHINGS WITHIN A PASS
+
+INTEGER_M :: NSSTSC
+INTEGER_M :: NSNWSC
+INTEGER_M :: NSNDSC
+INTEGER_M :: NSNFSC
+INTEGER_M :: NPRCSC
+INTEGER_M :: NT2MSC
+INTEGER_M :: NR2MSC
+INTEGER_M :: NMXSUR
+INTEGER_M :: NMXDEP
+INTEGER_M :: NOPASS
+INTEGER_M :: NOSMOT
+REAL_B :: RMSSTS(5)
+REAL_B :: RMSNWS(5)
+REAL_B :: RMXHDS
+REAL_B :: RMSNDS(5)
+REAL_B :: RMXHDF
+REAL_B :: RMXHSG
+REAL_B :: RMSNFS(5)
+REAL_B :: RMPRCS(5)
+REAL_B :: RMT2MS(5)
+REAL_B :: RMXHDT
+REAL_B :: RMR2MS(5)
+REAL_B :: RDUMPF
+
+!-----------------------------------------------------------------------
+
+END MODULE YOMSUR

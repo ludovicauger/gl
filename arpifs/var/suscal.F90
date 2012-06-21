@@ -1,6 +1,5 @@
 SUBROUTINE SUSCAL
 
-
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,LSPO3    ,NFD2D
@@ -8,25 +7,23 @@ USE YOMDIMO  , ONLY : NOBTOV
 USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
             &SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LBACKG
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN   ,RLAPDI
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPO3     ,SPSP     ,SPOR
-USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,&
-            &SCALPSQRT_DV       ,NVATOVV ,NVATOV   ,NVAFRE   ,NVAFIE,&
-            &RSCALPSQRT_DV
-USE YOMVAR   , ONLY : LTOVSCV
+USE YOMCVA   , ONLY : SCALP_DV ,RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMVAR   , ONLY : LTOVSCV, LJCDFI
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE
 USE YOMMP    , ONLY : MYPROC   ,MYLEVS   ,NPSP
 USE YOMGRB   , ONLY : NSEC1
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
-USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX
-
-USE YOMVAR  , ONLY: LJCDFI
+USE YOMGEM   , ONLY : VAH      ,VBH
+USE YOMCAIN  , ONLY : CAIN, CAININ
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 #ifdef DOC
 
@@ -85,19 +82,20 @@ USE YOMVAR  , ONLY: LJCDFI
 !     E.Andersson 98-07-06 : TOVS control variable
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!     Y.Tremolet  02-08-06 : Use control_vectors.
 !    ----------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-REAL_B, ALLOCATABLE :: ZSCAL(:)
+TYPE(control_vector) :: ZSCAL
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
              &JLEV, JMLOC, JN, JSCALE
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZMFACT, ZRGEO, ZSIQR
+REAL_B :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
 
 
 !*       1.    Initialize spectral array (used as work space).
@@ -189,7 +187,20 @@ IF((NCONF == 131.AND..NOT.LGUESS).OR.&
             SPDIV(JLEV,INM)=-ZMFACT*RLAPIN(JN)*SIDELP(ILEV)/_TWO_
             SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
             IF(NCONF == 801) THEN
-              SPQ(JLEV,INM)=_ZERO_
+              ZQFACT=_ZERO_
+              ZFRAC =0.8
+              ZPRES=VAH(ILEV)+VBH(ILEV)*1013.0E2
+              IF ((ZPRES>3.E4).AND.(ZPRES<=8.E4)) THEN
+                ZQFACT=(ZPRES-30000.)/50000.
+              ELSEIF(ZPRES>8.E4) THEN
+                ZQFACT=((ZFRAC-1.)*ZPRES+1013.0E2-&
+                        &80000.*ZFRAC)/(1013.0E2-80000.)
+              ENDIF
+              IF (ZQFACT /= _ZERO_) ZQFACT=1./ZQFACT 
+
+              SPQ(JLEV,INM)=  COEQTERM*ZMFACT*ZQFACT &
+               &*( (RLVTT**2)/(RCPD*SITR) )&
+               &*SIDELP(ILEV)/_TWO_
             ELSE
               SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/ZSIQR/_TWO_
             ENDIF
@@ -224,6 +235,14 @@ IF((NCONF == 131.AND..NOT.LGUESS).OR.&
     ENDDO
   ENDDO
 ENDIF
+
+IF( NCONF == 801 .AND. LBACKG) THEN
+  NCNTVAR=2
+  CALL SCALJGS
+  NCNTVAR=1
+  SPQ(:,:)=COEQTERM*SPQ(:,:)
+END IF
+
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
 
@@ -285,17 +304,17 @@ ENDIF
 !              --------------------------------
 
 IF (LJBWAVELET) THEN
-  ALLOCATE(ZSCAL(NVAFRE*NVAFIE+NVATOV))
-  CALL CAININ (ZSCAL)
+!  ALLOCATE(ZSCAL(NVAFRE*NVAFIE+NVATOV))
+!  CALL CAININ (ZSCAL)
+  CALL ABOR1('LJBWAVELET not supported yet')
 ELSE
-  ALLOCATE(ZSCAL(NVADIM))
-  CALL CAININ (ZSCAL)
+  CALL CAININ(SCALP_DV)
 ENDIF
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
 
-IF(LJCDFI) THEN
+IF (LJCDFI) THEN
   CALL SUPREPJCDFI(NULOUT)
 ENDIF
 
@@ -304,42 +323,25 @@ ENDIF
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
 IF (NCONF == 801) THEN
-  ZSCAL(:)=_TWO_*ZSCAL(:)
+  SCALP_DV%data=_TWO_*SCALP_DV%data
 ENDIF
 
 !*    2.2   Check positivness.
 
-IF(NVADIM > 0) THEN
-  IF(MINVAL(ZSCAL(:)) < _ZERO_)THEN
-    CALL ABOR1('SUSCAL:SCALP NEGATIVE')
-  ENDIF
-ENDIF
-
+IF (MINVAL(SCALP_DV%data)<_ZERO_) CALL ABOR1('SUSCAL:SCALP NEGATIVE')
 
 !*    2.3   Get the SCALP for the wavelet Jb control variable
 
 IF (LJBWAVELET) THEN
   DO JSCALE=1,N_WAVELET_SCALES+1
-    CALL CAIN (ZSCAL)
-    CALL CAININ (SCALP_DV,JSCALE)
+    CALL CAIN(SCALP_DV)
+    CALL CAININ(SCALP_DV,JSCALE)
   ENDDO
-  SCALPSQRT_DV%local(:) = SQRT(SCALP_DV%local(:))
-  SCALP(:)              = SCALP_DV
-  SCALPSQRT(:)          = SQRT(SCALP(:))
-ELSE
-  SCALP(:) = ZSCAL(:)
-  SCALPSQRT(:) = SQRT(SCALP(:))
-  SCALP_DV = SCALP
-  SCALPSQRT_DV = SCALPSQRT
 ENDIF
 
-WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
-  RSCALPSQRT_DV%local(:) = _ONE_ / SCALPSQRT_DV%local(:)
-ELSEWHERE
-  RSCALPSQRT_DV%local(:) = _ZERO_
-ENDWHERE
-
-DEALLOCATE(ZSCAL)
+SCALPSQRT_DV%data = SQRT(SCALP_DV%data)
+CALL INVERSE(SCALP_DV, RSCALP_DV)
+CALL INVERSE(SCALPSQRT_DV, RSCALPSQRT_DV)
 
 !     2.4   Write the weight SCALP  
 
@@ -366,10 +368,12 @@ IF(NCONF == 601) THEN
         NSEC1(42)=0
         NSEC1(54)=0
         NSEC1(55)=0
+      ENDIF
 
 !     Write using wrtllcz subroutine
+      CALL WRTLLCZ(IESCA,SCALP_DV)
 
-        CALL WRTLLCZ(IESCA,SCALP)
+      IF(MYPROC == IOMASTER) THEN
         IRET=0
         CALL PBCLOSE(IESCA,IRET)
         IF(IRET /= 0) THEN
@@ -400,10 +404,10 @@ IF(NCONF == 601) THEN
           ENDDO
         ENDDO
       ENDDO
-      ALLOCATE (ZSCAL(NVADIM))
+      CALL ALLOCATE_CTLVEC(ZSCAL)
       CALL CAININ(ZSCAL)
-      CALL WRTSV(ZSCAL,NVADIM,0)
-      DEALLOCATE (ZSCAL)
+      CALL WRTSV(ZSCAL,0)
+      CALL DEALLOCATE_CTLVEC(ZSCAL)
     ENDIF
   ENDIF
 ENDIF

@@ -2,7 +2,7 @@ SUBROUTINE preodb_xcheck(h, andate, antime, nmsgs, source, version, iret)
 #include "tsmbkind.h"
 
 USE odb, ONLY : ODB_addview, ODB_select, &
-                ODB_get, ODB_cancel, ODB_print
+                ODB_get, ODB_cancel, ODB_print, ODB_swapout
 USE odbutil, ONLY : ODB_varindex
 USE odbshared, ONLY : ODB_abort
 USE str, only : sadjustl, sadjustr
@@ -53,6 +53,8 @@ allocate(d(nra, 0:nc))
 
 rc = ODB_get(h, view, d, nr)
 rc = ODB_cancel(h, view)
+
+rc = ODB_swapout(h, '@desc')
 
 1000 format(1x,i4," : ",2x,i8.8,2x,i6.6,2x,i8,2x,"""",a,"""",2x,i5)
   write(0,1000) 0, andate, antime, nmsgs, source, version

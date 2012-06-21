@@ -1,3 +1,5 @@
+READONLY;
+
 CREATE VIEW fcq_robhdr_2 AS
 SELECT  
    body.len,

@@ -1,24 +1,22 @@
 MODULE YOMLCZ
 
-
 #include "tsmbkind.h"
 
-USE YOM_DISTRIBUTED_VECTORS, ONLY : distributed_vector
-
+USE CONTROL_VECTORS, ONLY: control_vector
 
 IMPLICIT NONE
-
 SAVE
 
 !     -----------------------------------------------------------------
 !*    ** *YOMLCZ* - CONTROL PARAMETERS FOR LANCZOS ALGORITHM
 !     -----------------------------------------------------------------
 
-TYPE (DISTRIBUTED_VECTOR) :: VAZX0, VAZG0
+TYPE(control_vector), SAVE :: VAZX0, VAZG0, RSPFORCE
 REAL_B,ALLOCATABLE:: RLANBUF(:,:)
 REAL_B,ALLOCATABLE:: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)
 REAL_B,ALLOCATABLE:: GPFORCET(:,:,:,:),GPFORCEQ(:,:,:,:)
-REAL_B,ALLOCATABLE:: GPFORCESP(:,:,:) ,RSPFORCE(:)
+REAL_B,ALLOCATABLE:: GPFORCESP(:,:,:)
+REAL_B,ALLOCATABLE:: RLRAIN(:) 
 INTEGER_M :: MEMBFGS
 INTEGER_M :: NITERL
 INTEGER_M :: NWEIGL
@@ -36,6 +34,7 @@ INTEGER_M :: NEWNORMT0
 INTEGER_M :: NINNER
 INTEGER_M :: NJDSTOP
 INTEGER_M :: NOPMSTOP
+INTEGER_M :: NRAINSTART
 REAL_B :: GREDBFGS
 REAL_B :: XKAPA
 REAL_B :: ALAT1
@@ -58,8 +57,10 @@ LOGICAL LSELSP
 LOGICAL LNEWNORMT0
 LOGICAL LJACDAV
 LOGICAL LCHSYMEIG
+LOGICAL LSYMCHECK
 LOGICAL LFORCE
 LOGICAL LFORCEWR
+LOGICAL LRAIN
 !     ------------------------------------------------------------------
 
 !*     Variables for eigensystem evaluation with Lanczos code
@@ -84,6 +85,7 @@ LOGICAL LFORCEWR
 !      NINNER    : number of Jacobi-Davidson inner iterations
 !      NJDSTOP   : value of NSTOP used for TL/AD integrations
 !      NOPMSTOP  : value of NSTOP used in Hessian calculation
+!      NRAINSTART: value of NSTEP when accumulation of rain starts
 !      NWEIGL    : maximum number of wanted eigenvalues
 !      NLANCOUNT : counter for the Lanczos iteration
 !      XKAPA     : acceptable precision for the eigenvalues
@@ -115,6 +117,7 @@ LOGICAL LFORCEWR
 !      LSELT  : .T. to select the temperature in the local norm
 !      LSELQ  : .T. to select the humidity in the local norm
 !      LSELSP : .T. to select the surface pressure in the local norm
+!      LRAIN  : .T. to select rain in the final norm
 !      RLANBUF: memory buffer used by Lanczos alg.
 !      MEMBFGS: maximum number of (y,s) pairs used to form the BFGS
 !               preconditioner

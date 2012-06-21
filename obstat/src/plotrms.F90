@@ -1,0 +1,581 @@
+subroutine plotrms(js,js2,xdim,ydim,ctypar,cpif,lpublish)
+
+   ! Generate a classic rms plot for stat no.js
+   ! In a Magics page of size (xdim,ydim)
+
+use globvar
+use general
+use obsdata
+use statsoft
+use bufrcodes
+
+implicit none
+
+integer, intent(in) :: js,js2   ! index of soft stat to plot
+character (len=*), intent(in) :: ctypar,cpif  !plot title strings summarizing 
+                                ! (type,area) and (param,instr,flagselector)
+real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
+logical, intent(in) :: lpublish ! alters plot for publishing
+
+integer inbin,ityp,ipar      ! actual number of bins, obs type, par
+integer ileg,itop            ! legend line counter, top press idx
+character (len=7), allocatable :: cbin(:) ! pressure or bin name string
+character (len=7), allocatable :: cpop(:),cpop2(:)
+real, allocatable :: zvalx(:),zvaly(:)
+
+real, parameter :: xamtitle=0.65   ! amount of X space dedicated to title
+real, parameter :: yamtitle=0.2     ! amount of Y space dedicated to title
+real, parameter :: xampop=0.1     ! amount of X space dedicated to population
+real, parameter :: zgap=0.1       ! amount of x & y space used as margin
+                                  ! for axes
+                                  ! around 2nd row because of axis overflow
+real zval,xmin,xmax,xint             ! min,max,interval for x-axes
+integer, parameter :: itmpop=1     ! item from which the population is printed
+character (len=30) :: cleg        ! Magics param name for legend text
+integer idxitm                    ! item index in cobit
+logical lisol                     ! true if any data is isolated
+integer jp,jitm,ipop,ipb,ipa,ipopb,ipopa
+real zzz
+logical lloverlay_save,llbufr,llairs
+
+! Hard-coded, observation-specific labels in case of non-pressure binning.
+character (len=3) :: ctovs(27)= &                     ! TOVS/RTOVS channels
+      (/'H 1','H 2','H 3','H 4','H 5','H 6','H 7', &
+        'H 8','H 9','H10','H11','H12','H13','H14', &
+        'H15','H16','H17','H18','H19','H20',' M1', &
+        ' M2',' M3',' M4',' S1',' S2',' S3'/)
+! for retrievals, label with pressure in the middle of the layer.
+character (len=4) :: csatem15(15)= &
+      (/'925','775','600','450','350','250','150',' 85',' 60',' 40', &
+        ' 20','7.5','3.5','1.5','0.7'/)
+character (len=4) :: csatem7(7)= &
+      (/'850','600','400','200',' 75',' 40',' 20'/)
+character (len=4) :: csatem3(3)= (/'850','600','400'/)
+character (len=4) :: csatem4(4)= (/'7.5','3.5','1.5','0.7'/)
+character (len=4) :: csatem3_odb(3)= &
+      (/'700','500','300'/)
+character (len=4) :: csatem11_odb(11)= &
+      (/'850','700','500','400','300','200','100',' 70',' 50',' 30',' 10'/)
+
+   ! A classic rms plot contains 5 subpages (or text boxes) :
+   !          ------------------------------------------
+   !          !     Title                  !  Legend   !
+   !          ------------------------------------------
+   !          !   rmsprofile  ! Poplist ! biasprofile  !
+   !          ------------------------------------------
+
+llbufr=(cobsformat=='BUFR')
+
+lloverlay_save=loverlay
+loverlay = loverlay .and. js2 > 0
+
+!       1. Title
+
+call psetc('SUBPAGE_FRAME','OFF')
+call psetc('TEXT_BORDER','OFF')
+call psetc('TEXT_BORDER_COLOUR','GREEN')
+call psetc('TEXT_MODE','POSITIONAL')
+call psetr('TEXT_BOX_X_POSITION',0.1)
+call psetr('TEXT_BOX_X_LENGTH',xdim*xamtitle-0.02)
+call psetr('TEXT_BOX_Y_POSITION',ydim*(1.-yamtitle)-0.1 )
+call psetr('TEXT_BOX_Y_LENGTH',ydim*yamtitle-0.02 )
+call psetc('TEXT_QUALITY','MEDIUM')
+call psetc('TEXT_COLOUR','BLACK')
+call psetc('TEXT_JUSTIFICATION','LEFT')
+call pseti('TEXT_LINE_COUNT',3)
+call psetc('TEXT_LINE_1','exp:'//trim(ctitle) )
+call psetc('TEXT_LINE_2',ctypar)
+call psetc('TEXT_LINE_3',cpif)
+call ptext
+
+
+      ! 2. Allocate value arrays and prepare vertical axes labels :
+      !               population and pressure or bin tags.
+
+! the bin tags are either the pressures, or the bin index, unless
+! there are hard-coded names.
+ityp=sta(js)%typ(1)  ! obs type (well, the first in the list, really)
+ipar=sta(js)%par(1)  ! parameter type (well, the first in the list, really)
+
+! The number of items on y-axis is either inpress, or the number of bins.
+! Dirty handling of SATEM because they have different vertical coordinate
+! in BUFR feedback and ODB
+inbin=sta(js)%nbbin
+if (sta(js)%nbbin==0) then
+  if (.not.llbufr.and.ityp==86.and.ipar==9) then
+    inbin=3
+  elseif(.not.llbufr.and.ityp==86.and.ipar==57) then
+    inbin=11
+  else
+    inbin=inpress
+  endif
+endif
+if (allocated(cbin)) deallocate(cbin)
+allocate(cbin(inbin))
+if (allocated(cpop)) deallocate(cpop)
+allocate(cpop(inbin))
+if (allocated(cpop2)) deallocate(cpop2)
+allocate(cpop2(inbin))
+if (allocated(zvaly)) deallocate(zvaly)
+allocate(zvaly(inbin))
+if (allocated(zvalx)) deallocate(zvalx)
+allocate(zvalx(inbin))
+
+
+itop=1
+if (sta(js)%nbbin==0) then   ! pressure binning (upside down)
+  do jp=1,inbin
+    write(cbin(jp),'(i4)') int(rmsp(inbin-jp+1)+0.5)
+    write(cpop(jp),'(i7)') sta(js)%pop(inbin-jp+1,itmpop)
+    ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
+    if(loverlay) write(cpop2(jp),'(sp,i7)') &
+          sta(js)%pop(inbin-jp+1,itmpop)-sta2(js2)%pop(inbin-jp+1,itmpop)
+    zvaly(jp)=float(jp)
+  enddo
+  ! set plot top to 100hPa if type is SATOB or AIREP
+  if (llbufr) then
+    if((ityp==142).or.(ityp==143).or.(ityp==144).or.(ityp==145).or. &
+      (ityp==82).or.(ityp==83).or.(ityp==85).or.(ityp==86).or.(ityp==87))then
+      do jp=1,inbin
+        if (rmsp(jp)>=100.) then
+          itop=jp
+          exit
+        endif
+      enddo
+    endif
+  elseif ((cobsformat=='CMA').or.(cobsformat=='ODB')) then
+    if((ityp==141).or.(ityp==144).or.(ityp==145).or. &
+      (ityp==88).or.(ityp==89).or.(ityp==90)) then
+      do jp=1,inbin
+        if (rmsp(jp)>=100.) then
+          itop=jp
+          exit
+        endif
+      enddo
+    endif
+  endif
+  ! set plot top to humminlev hPa if type is TEMP and param is q or RH
+  if (llbufr) then
+    if ( humminlev .gt. 0.01 .and. ityp>=101.and.ityp<=106 .and. &
+   &     (sta(js)%par(1)==13001.or.sta(js)%irhum) ) then
+       do jp=1,inbin
+         if (rmsp(jp)>=humminlev) then
+           itop=jp
+           exit
+         endif
+       enddo
+    endif
+  else
+    if ( humminlev .gt. 0.01 .and. &
+   &     (ityp>=35.and.ityp<=40.or.ityp==135) .and. &
+   &     (sta(js)%par(1)==7.or.sta(js)%irhum) ) then
+      do jp=1,inbin
+        if (rmsp(jp)>=humminlev) then
+          itop=jp
+          exit
+        endif
+      enddo
+    endif
+  endif
+else                         ! for arbitrary binning
+  do jp=1,inbin
+    if (sta(js)%coorditem==0) then     ! default tag is bin index
+      write(cbin(jp),'(3x,i4)') jp  
+    else                                ! real values on y-axis
+      write(cbin(jp),'(f7.1)') &
+        sta(js)%refval+(float(jp)-0.5)*sta(js)%sizebin
+    endif  
+    write(cpop(jp),'(i7)') sta(js)%pop(jp,itmpop)
+    ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
+    if(loverlay) write(cpop2(jp),'(sp,i7)') &
+          sta(js)%pop(jp,itmpop)-sta2(js2)%pop(jp,itmpop)
+    zvaly(jp)=float(jp)
+  enddo
+  ! French Amsu: plot AMSU only from RTOVS (bins 32-39 if nbbin=39)
+  if ((cobsformat=='CMA').or.(cobsformat=='ODB')) then
+    if((ityp==211).and.(ipar==119).and.(inbin==39)) then
+      itop=32
+    endif
+  endif
+
+  ! obstype-specific labelling of the y-axis
+  if (cobsformat=='BUFR') then
+    if ((ityp==51).and.(inbin==27)) cbin(:)=ctovs(1:27) !TOVS
+    if ((ityp==53).and.(inbin==27)) cbin(:)=ctovs(1:27) !RTOVS
+    if ((ityp==53).and.(inbin==15)) cbin(:)=csatem15(1:15) ! satem 15-layers
+    if ((ityp==65).and.(inbin==7))  cbin(:)=csatem7(1:7)   ! satem 7-layers
+    if ((ityp==53).and.(inbin==3))  cbin(:)=csatem3(1:3)   ! satem 3-layers
+  else
+    if ((ityp==211).and.(inbin==27)) cbin(:)=ctovs(1:27) !TOVS
+    if ((ityp==211).and.(inbin==15)) cbin(:)=csatem15(1:15) ! satem 15-layers
+    if ((ityp==211).and.(inbin==3))  cbin(:)=csatem3(1:3)   ! satem 3-layers
+    if ((ityp==211).and.(inbin==4)) cbin(:)=csatem4(1:4) !RTOVS-satem
+    if ((ityp==86).and.(inbin==3)) cbin(:)=csatem3_odb(1:3) ! satem 3-layers used by ODB
+    if ((ityp==86).and.(inbin==11)) cbin(:)=csatem11_odb(1:11) ! satem 11-layers used by ODB
+  endif
+
+endif
+
+     ! 3. Population List
+
+     !    This is actually the left axis of an empty subpage with a tiny width.
+     !    A centered X space of xdim*xampop is allocated to the axis labels,
+     !    The Y space is shrinked by 2.*ydim*zgap to allow for axis labels.
+
+
+call pnew('SUBPAGE')
+call psetc('SUBPAGE_FRAME','OFF')
+call psetc('SUBPAGE_FRAME_COLOUR','GREEN')
+call psetr('SUBPAGE_X_LENGTH',0.01 )        ! tiny space on right of axis
+call psetr('SUBPAGE_X_POSITION',xdim*(1.-xampop)/2.+xdim*xampop )
+call psetr('SUBPAGE_Y_LENGTH',ydim*(1.-yamtitle)-2.*ydim*zgap )
+call psetr('SUBPAGE_Y_POSITION',ydim*zgap )
+call psetc('SUBPAGE_MAP_PROJECTION','NONE')
+
+! Title of population column
+call psetc('TEXT_BORDER','OFF')
+call psetc('TEXT_BORDER_COLOUR','RED')
+call psetc('TEXT_MODE','POSITIONAL')
+call psetr('TEXT_BOX_X_POSITION',xdim*(1.-xampop)/2.+xdim*xampop*0.5 )
+call psetr('TEXT_BOX_Y_POSITION',ydim*(1.-yamtitle)-ydim*zgap*0.6 )
+call psetr('TEXT_BOX_X_LENGTH',xdim/10. )
+call psetr('TEXT_BOX_Y_LENGTH',ydim/10. )
+call psetc('TEXT_QUALITY','MEDIUM')
+call psetc('TEXT_COLOUR','BLACK')
+call pseti('TEXT_LINE_COUNT',1)
+call psetr('TEXT_REFERENCE_CHARACTER_HEIGHT',ydim*zgap/4.)
+call psetc('TEXT_LINE_1','nobsexp' )
+call ptext
+
+call psetc('AXIS_ORIENTATION','VERTICAL')
+call psetc('AXIS_POSITION','LEFT')
+call psetc('AXIS_LINE','OFF')
+call psetc('AXIS_TITLE','OFF')
+call psetc('AXIS_TICK','OFF')
+call psetr('AXIS_MAX_VALUE',float(itop))
+call psetr('AXIS_MIN_VALUE',float(inbin))
+call psetr('AXIS_TICK_INTERVAL',1.)
+call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
+call psetc('AXIS_TICK_LABEL_COLOUR','BLACK')
+call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+call pset1c('AXIS_TICK_LABEL_LIST',cpop,inbin)
+call paxis
+!                      overlayed pop list if applicable
+if (loverlay) then
+  call pnew('SUBPAGE')
+  call psetr('SUBPAGE_X_POSITION',xdim*(1.-xampop)/2.+xdim*xampop*.5 )
+
+  ! Title of 2nd population column
+  call psetc('TEXT_BORDER','OFF')
+  call psetc('TEXT_BORDER_COLOUR','RED')
+  call psetc('TEXT_MODE','POSITIONAL')
+  call psetr('TEXT_BOX_X_POSITION',xdim*(1.-xampop)/2.-xdim*xampop*0.1 )
+  call psetr('TEXT_BOX_Y_POSITION',ydim*(1.-yamtitle)-ydim*zgap*0.6 )
+  call psetr('TEXT_BOX_X_LENGTH',xdim/10. )
+  call psetr('TEXT_BOX_Y_LENGTH',ydim/10. )
+  call psetc('TEXT_COLOUR',cplcolour( size(cplcolour) ))
+  call psetr('TEXT_REFERENCE_CHARACTER_HEIGHT',ydim*zgap/4.)
+  call psetc('TEXT_LINE_1','exp-ref' )
+  call ptext
+
+  call psetc('AXIS_TICK_LABEL_COLOUR',cplcolour( size(cplcolour) ))
+  call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+  call pset1c('AXIS_TICK_LABEL_LIST',cpop2,inbin)
+  call paxis
+  call psetc('AXIS_TICK_LABEL_COLOUR','BLACK')
+endif
+call psetr('TEXT_REFERENCE_CHARACTER_HEIGHT',2.0)
+
+     ! 4. Prepare graph Legend (will be generated by pgraph's in the next plot)
+
+call psetc('LEGEND','ON')
+if (lpublish) call psetc('LEGEND','OFF')
+call psetc('LEGEND_BORDER','OFF')
+call psetc('LEGEND_BORDER_COLOUR','OCHRE')
+call psetc('LEGEND_BOX_MODE','POSITIONAL' )
+call psetr('LEGEND_BOX_X_POSITION',xdim*xamtitle )
+call psetr('LEGEND_BOX_X_LENGTH',xdim*(1.-xamtitle) )
+call psetr('LEGEND_BOX_Y_POSITION',ydim*(1.-yamtitle) )
+call psetr('LEGEND_BOX_Y_LENGTH',ydim*yamtitle*0.99 )
+call psetc('LEGEND_ENTRY_PLOT_DIRECTION','COLUMN')
+call pseti('LEGEND_COLUMN_COUNT',1)
+call psetr('LEGEND_ENTRY_MAXIMUM_WIDTH',xdim*(1.-xamtitle)*0.95 )
+call psetr('LEGEND_ENTRY_Y_GAP',0.1 )
+call psetc('LEGEND_TEXT_COLOUR','BLACK')
+call psetc('LEGEND_TEXT_COMPOSITION','USER_TEXT_ONLY')
+
+      ! 4. Profile of rms & legend
+
+! Find absolute min and max values for x-axis definition
+! For rms the min is always zero.
+xmin=0.
+xmax=0.
+do jitm=1,sta(js)%nbitm
+  do jp=1,inbin
+    ipop=sta(js)%pop(jp,jitm)
+    if (ipop>0) then
+      if (lstdev) then
+        zval=sqrt(  sta(js)%stat(jp,jitm,idxrms)/float(ipop) &
+                  -(sta(js)%stat(jp,jitm,idxavg)/float(ipop))**2 )
+      else 
+        zval=sqrt(sta(js)%stat(jp,jitm,idxrms)/float(ipop) )
+      endif
+      xmax=max(xmax,zval)
+    endif
+  enddo
+enddo
+! If overlay uued find min and max of the combined data set
+if (loverlay) then
+  do jitm=1,sta2(js2)%nbitm
+    do jp=1,inbin
+      ipop=sta2(js2)%pop(jp,jitm)
+      if (ipop>0) then
+        if (lstdev) then
+          zval=sqrt(  sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) &
+                    -(sta2(js2)%stat(jp,jitm,idxavg)/float(ipop))**2 )
+        else 
+          zval=sqrt(sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) )
+        endif
+        xmax=max(xmax,zval)
+      endif
+    enddo
+  enddo
+endif
+if (abs(xmin-xmax)<1.e-6) xmax=xmin+0.9  ! security
+call defaxis(xmin,xmax,xint)
+
+  !option to override axes with hard-coded values that depend on obs encoding.
+
+if (lfixaxes) then            ! option to override axes with hard-coded values.
+  if (.not.llbufr.and.((sta(js)%par(1)==3).or.(sta(js)%par(1)==4).or. &
+     (sta(js)%par(1)==112) ) .or. &
+      llbufr.and.((sta(js)%par(1)==11003).or.(sta(js)%par(1)==11004).or.&
+        (sta(js)%par(1)==11012)) ) then   ! wind rms
+    xmin=0.
+    xmax=8.
+    xint=2.
+  elseif (.not.llbufr.and.sta(js)%par(1)==1 .or. &
+          llbufr.and.sta(js)%par(1)==10195) then ! geop rms 
+    xmin=0.
+    xmax=100.
+    xint=10.
+  elseif (sta(js)%irhum) then            ! Relative humidity rms [%]
+    write(6,*) 'plotrms: in irhum sector '
+    xmin=0.
+    xmax=40.
+    xint=10.
+  elseif (.not.llbufr.and.sta(js)%par(1)==2 .or. &
+          llbufr.and.sta(js)%par(1)==12001) then    ! T rms
+    xmin=0.
+    xmax=4.
+    xint=1.
+  elseif (.not.llbufr.and.sta(js)%par(1)==119 .or. &
+          llbufr.and.sta(js)%par(1)==12062) then    ! Tb rms
+    if (sta(js)%instrum(1)/1000 == 24) then
+      xmin=0.                 ! SSM/I's are in the 24x range
+      xmax=10. 
+      xint=2.
+    else
+      xmin=0.                              ! NOAA, METEOSAT
+      xmax=3.
+      xint=0.5
+    endif
+  elseif (.not.llbufr.and.sta(js)%par(1)==7 .or. &
+          llbufr.and.sta(js)%par(1)==13001) then    ! q rms
+    xmin=0.
+    xmax=0.005
+    xint=0.001
+  elseif (.not.llbufr.and.(sta(js)%par(1)==29.or.sta(js)%par(1)==58)) then ! RH rms
+    xmin=0.
+    xmax=0.5
+    xint=0.1
+  elseif (llbufr.and.(sta(js)%par(1)==13193.or.sta(js)%par(1)==13192)) then    ! RH rms
+    xmin=0.
+    xmax=50.
+    xint=10.
+  endif
+endif
+
+      !  Shrink X space by a bit more than xdim*zgap, Y space by 2*ydim*zgap .
+
+call pnew('SUBPAGE')
+call psetc('SUBPAGE_FRAME','OFF')
+call psetc('SUBPAGE_FRAME_COLOUR','BLACK')
+call psetr('SUBPAGE_X_LENGTH',xdim*(1.-xampop)/2.-1.1*xdim*zgap )
+call psetr('SUBPAGE_X_POSITION',xdim*zgap )
+call psetr('SUBPAGE_Y_LENGTH',ydim*(1.-yamtitle)-2.*ydim*zgap )
+call psetr('SUBPAGE_Y_POSITION',ydim*zgap )
+call psetc('SUBPAGE_MAP_PROJECTION','NONE')
+! horizontal axis = from zero to param value
+call psetc('AXIS_ORIENTATION','HORIZONTAL')
+call psetc('AXIS_POSITION','BOTTOM')
+call psetc('AXIS_TITLE','OFF')
+call psetc('AXIS_LINE', 'ON')
+call psetc('AXIS_TICK', 'ON')
+call psetc('AXIS_TICK_LABEL','ON')
+call psetr('AXIS_MIN_VALUE',xmin)
+call psetr('AXIS_MAX_VALUE',xmax)
+call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
+call psetr('AXIS_TICK_INTERVAL',xint)
+call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
+call paxis
+! the graph title is made with an invisible axis at the top
+call psetc('AXIS_ORIENTATION','HORIZONTAL')
+call psetc('AXIS_POSITION','TOP')
+call psetc('AXIS_TITLE','ON')
+call psetc('AXIS_LINE', 'OFF')
+call psetc('AXIS_TICK', 'OFF')
+call psetc('AXIS_TICK_LABEL','OFF')
+call psetr('AXIS_TITLE_HEIGHT',ydim*zgap/3.)
+if (lstdev) then
+  call psetc('AXIS_TITLE_TEXT','STD.DEV')
+else
+  call psetc('AXIS_TITLE_TEXT','RMS')
+endif
+call paxis
+
+call psetc('AXIS_ORIENTATION','VERTICAL')
+call psetc('AXIS_POSITION','LEFT')
+call psetc('AXIS_TITLE','OFF')
+call psetc('AXIS_LINE', 'ON')
+call psetc('AXIS_TICK', 'ON')
+call psetc('AXIS_TICK_LABEL','ON')
+call psetr('AXIS_TICK_INTERVAL',1.)
+call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
+call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
+call pset1c('AXIS_TICK_LABEL_LIST',cbin,inbin)
+! vertical axis = pressure classes or obs index (with different ordering)
+if (sta(js)%nbbin==0) then
+  call psetr('AXIS_MAX_VALUE',float(itop))
+  call psetr('AXIS_MIN_VALUE',float(inbin))
+else
+  call psetr('AXIS_MAX_VALUE',float(inbin))
+  call psetr('AXIS_MIN_VALUE',float(itop))
+endif
+call paxis
+! curve = one per item
+ileg=0
+do jitm=1,sta(js)%nbitm
+  !                    overlayed curves if applicable
+  idxitm=sta(js)%itm(jitm)
+  call psetc('GRAPH_SYMBOL','OFF')
+  if (loverlay) then
+    do jp=1,inbin
+      ipop=sta2(js2)%pop(jp,jitm)
+      zvalx(jp)=zhuge
+      if (ipop>=minpop) then
+        if (lstdev) then
+          zvalx(jp)=sqrt(  sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) &
+                         -(sta2(js2)%stat(jp,jitm,idxavg)/float(ipop))**2 )
+        else
+          zvalx(jp)=sqrt(sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) )
+        endif
+      endif
+    enddo
+    call psetc('GRAPH_TYPE','CURVE')
+    call psetc('GRAPH_SYMBOL','OFF')
+    call psetc('LEGEND','ON')
+    call psetc('GRAPH_LINE_STYLE',cplstyle(    max(1,size(cplstyle)-jitm+1  )))
+    call pseti('GRAPH_LINE_THICKNESS',iplthick(max(1,size(iplthick)-jitm+1  )))
+    call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour)-jitm+1 )))
+    ileg=ileg+1
+    if (ileg<10)  write(cleg,'(i1)') ileg
+    if (ileg>=10) write(cleg,'(i2)') ileg
+    call psetc('LEGEND_USER_TEXT_'//cleg,trim(cobit(idxitm))//'(ref)')
+    call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+    call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)
+    call pgraph
+  endif
+  !      main curves
+  do jp=1,inbin
+    ipop=sta(js)%pop(jp,jitm)
+    zvalx(jp)=zhuge
+    if (ipop>=minpop) then
+      if (lstdev) then
+        zvalx(jp)=sqrt(  sta(js)%stat(jp,jitm,idxrms)/float(ipop) &
+                       -(sta(js)%stat(jp,jitm,idxavg)/float(ipop))**2 )
+      else
+        zvalx(jp)=sqrt(sta(js)%stat(jp,jitm,idxrms)/float(ipop) )
+      endif
+    endif
+  enddo
+  call psetc('GRAPH_TYPE','CURVE')
+  call psetc('GRAPH_SYMBOL','OFF')
+  call psetc('LEGEND','ON')
+  call psetc('GRAPH_LINE_STYLE',cplstyle(min(jitm,size(cplstyle))) )
+  call pseti('GRAPH_LINE_THICKNESS',iplthick(min(jitm,size(iplthick))) )
+  call psetc('GRAPH_LINE_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
+  ileg=ileg+1
+  if (ileg<10)  write(cleg,'(i1)') ileg
+  if (ileg>=10) write(cleg,'(i2)') ileg
+  call psetc('LEGEND_USER_TEXT_'//cleg,trim(cobit(idxitm)))
+  call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+  call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)
+  call pgraph
+
+  ! Plot symbols at isolated levels if any
+  !              overlayed symbols if applicable
+  if (loverlay) then
+    lisol=.false.
+    do jp=1,inbin
+      ipb=jp-1
+      if (ipb<1) ipb=2           ! pressure below (except bottom)
+      ipa=jp+1
+      if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
+      ipop=sta2(js2)%pop(jp,jitm)
+      ipopb=sta2(js2)%pop(ipb,jitm)
+      ipopa=sta2(js2)%pop(ipa,jitm)
+      if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+        lisol=.true.
+      else
+        zvalx(jp)=zhuge
+      endif
+    enddo
+    if (lisol.and.lplotisol) then
+      call psetc('LEGEND','OFF')
+      call psetc('GRAPH_SYMBOL','ON')
+      call psetc('GRAPH_SYMBOL_COLOUR', &
+                            cplcolour(  max(1,size(cplcolour)-jitm+1 )))
+      call pseti('GRAPH_SYMBOL_MARKER_INDEX',jitm+2)
+      call psetr('GRAPH_X_SUPPRESS_ABOVE',999.)
+      call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
+      call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+      call pgraph
+    endif
+  endif
+  !           main symbols
+  lisol=.false.
+  do jp=1,inbin
+    ipb=jp-1
+    if (ipb<1) ipb=2           ! pressure below (except bottom)
+    ipa=jp+1
+    if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
+    ipop=sta(js)%pop(jp,jitm)
+    ipopb=sta(js)%pop(ipb,jitm)
+    ipopa=sta(js)%pop(ipa,jitm)
+    if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+      lisol=.true.
+    else
+      zvalx(jp)=1000. !zhuge
+    endif
+  enddo
+  if (lisol.and.lplotisol) then
+    call psetc('LEGEND','OFF')
+    call psetc('GRAPH_SYMBOL','ON')
+    call psetc('GRAPH_SYMBOL_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
+    call pseti('GRAPH_SYMBOL_MARKER_INDEX',jitm+2)
+    call psetr('GRAPH_X_SUPPRESS_ABOVE',999.)
+    call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
+    call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
+    call pgraph
+  endif
+
+enddo
+call psetc('LEGEND','OFF')
+call psetc('GRAPH_SYMBOL','OFF')
+
+      ! 6. Profile of bias (done in a subroutine to reduce the size of this one)
+
+call plotrmsbias(js,js2,inbin,cbin,zvaly,itop,xdim,ydim,yamtitle,xampop,zgap)
+
+end

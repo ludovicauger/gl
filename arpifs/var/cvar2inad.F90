@@ -31,43 +31,41 @@ SUBROUTINE CVAR2INAD (PVAZG)
 !        F. Bouttier   96-12-13   Change STABAL scalar product
 !        Mike Fisher   97-02-21   Simplified Kalman Filter
 !        M. Siroka     98-06-16   LSTABAL & LELAM
-!        Mike Fisher   00-10-26   Jb vertical coordinate
+!        Mike Fisher 2000-10-26   Jb vertical coordinate
+!        Mike Fisher 2001-12-03   Omega-equation balance operator
+!        Y.Tremolet  2002-08-05   Use control_vectors.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMJG    , ONLY : LSUBFG   ,LJBENER  ,L_JBVCOORD, &
-                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT
+                      &RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
+                      &LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ       ,SPT, SP7VOR, SP7T
 USE YOMJGPV  , ONLY : LBALPV
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPQ
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
-USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT_DV
+USE YOMCVA   , ONLY : SCALPSQRT_DV, RSCALPSQRT_DV
 USE YOMSKF   , ONLY : LSKF     ,NSKFVECS ,SKFROT   ,SKFMAT   ,SKFSUBMAT
-USE YOM_DISTRIBUTED_VECTORS
-
+USE CONTROL_VECTORS
+USE CONTROL_VECTORS_COMM
 
 IMPLICIT NONE
 
-TYPE (distributed_vector), INTENT(INOUT) :: PVAZG
+TYPE(control_vector), INTENT(INOUT) :: PVAZG
 
-REAL_B :: ZZP(NFLSUR,NSPEC2)
-TYPE(distributed_vector) :: ZVAZX,ZCHI
-REAL_B, ALLOCATABLE :: ZWORK1(:)
+REAL_B :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+REAL_B :: ZWORK1(NSKFVECS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, ISTART, JI, JJ
+INTEGER_M :: JI, JJ
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZPS
 
 !     ------------------------------------------------------------------
-
-
-IF (PVAZG%global_length  /=  NVADIM)&
-  &CALL ABOR1 ('CVAR2INAD: PVAZG%global_length  /=  NVADIM')
 
 !     1.    Convert X into X+Xb : add first-guess
 !           -------------------------------------
@@ -87,8 +85,16 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   ELSEIF (LBALPV) THEN
     CALL BALSTATPVAD
   ELSE
+    IF (LJB_OMEGA_BALANCE) THEN
+      ZDIV(:,:) = SPDIV(:,:)
+      CALL BALOMEGAAD (SPVOR,SPT,SP7VOR,SP7T,ZDIV)
+    ENDIF
     CALL BALVERTAD(ZZP)
-    CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+    IF (LJB_NONLINEAR_BALANCE) THEN
+      CALL BALNONLINAD (SPVOR,SP7VOR,ZZP)
+    ELSE
+      CALL BALSTATAD(NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
+    ENDIF
   ENDIF
 ENDIF
 
@@ -99,66 +105,41 @@ IF (L_JBVCOORD) CALL STEPOAD ('0AA00MAA0')
 !     3.    Square root of correlation operator
 !           -----------------------------------
 
-
-IF (.NOT.LSKF) THEN
-  CALL CVARU3IAD (PVAZG)
-ELSE
-  CALL ALLOCATE_VECTOR (ZVAZX,NVADIM)
-  ZVAZX = _ZERO_
-  CALL CVARU3IAD (ZVAZX)
+CALL CVARU3IAD(PVAZG)
 
 !     4.    Simplified Kalman Filter
 !           ------------------------
 
-  CALL ALLOCATE_VECTOR (ZCHI ,NVADIM)
-  ALLOCATE(ZWORK1(NSKFVECS))
-
-  ZVAZX%local(:) = ZVAZX%local(:) * SCALPSQRT_DV%local(:)
+IF (LSKF) THEN
+  PVAZG%data = PVAZG%data * SCALPSQRT_DV%data
 
   DO JJ=1,NSKFVECS
-    ZPS =  DOT_PRODUCT (ZVAZX,SKFROT(JJ))
-    ZVAZX%local(:) = ZVAZX%local(:) - ZPS*SKFROT(JJ)%local(:)
+    ZPS = DOT_PRODUCT(PVAZG,SKFROT(JJ))
+    PVAZG%data = PVAZG%data - ZPS*SKFROT(JJ)%data
   ENDDO
 
-  ZWORK1(:) = DVSECTION (ZVAZX,1,NSKFVECS)
+  CALL ALLGATHER_CVSECTION(PVAZG,ZWORK1,1,NSKFVECS)
+
   DO JJ=1,NSKFVECS
-    ZWORK1(JJ) = ZWORK1(JJ)&
-     &-DOT_PRODUCT (SKFMAT(JJ),ZVAZX)&
-     &+DOT_PRODUCT (SKFSUBMAT(1:NSKFVECS,JJ),ZWORK1(1:NSKFVECS))
-    IF (JJ >= ZVAZX%local_start .AND. JJ <= ZVAZX%local_end)&
-     &ZVAZX%local(JJ) = ZWORK1(JJ)
+    ZWORK1(JJ) = ZWORK1(JJ) - DOT_PRODUCT(SKFMAT(JJ),PVAZG)
   ENDDO
 
-  DO JI=1,NSKFVECS
-    IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
-     &ZVAZX%local(JI) = ZVAZX%local(JI)/SKFMAT(JI)%local(JI)
-    ZWORK1(JI:JI) = DVSECTION (ZVAZX,JI,JI)
-!OCL NOVREC
-    DO JJ=MAX(JI+1,ZVAZX%local_start),MIN(NSKFVECS,ZVAZX%local_end)
-      ZVAZX%local(JJ) = ZVAZX%local(JJ) - ZWORK1(JI)*SKFSUBMAT(JI,JJ)
+  DO ji=1,NSKFVECS
+    ZWORK1(ji) = ZWORK1(ji)/SKFSUBMAT(ji,ji)
+    DO jj=ji+1,NSKFVECS
+      ZWORK1(jj) = ZWORK1(jj) - ZWORK1(ji)*SKFSUBMAT(ji,jj)
     ENDDO
-    IF (JI >= ZVAZX%local_start .AND. JI <= ZVAZX%local_end)&
-     &ZCHI%local(JI) = ZVAZX%local(JI)
   ENDDO
 
-  ISTART = MAX(NSKFVECS+1, ZCHI%local_start)
-  IEND   = ZCHI%local_end
-  ZCHI%local(ISTART:IEND) = ZVAZX%local(ISTART:IEND)
+  CALL SET_CVSECTION(ZWORK1,PVAZG,1,NSKFVECS)
 
   DO JJ=NSKFVECS,1,-1
-    ZPS =  DOT_PRODUCT (ZCHI,SKFROT(JJ))
-    ZCHI%local(:) = ZCHI%local(:) - ZPS*SKFROT(JJ)%local(:)
+    ZPS = DOT_PRODUCT(PVAZG,SKFROT(JJ))
+    PVAZG%data = PVAZG%data - ZPS*SKFROT(JJ)%data
   ENDDO
 
-  WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
-    PVAZG%local(:) = PVAZG%local(:) + ZCHI%local(:)/SCALPSQRT_DV%local(:)
-  ENDWHERE
-
-  CALL DEALLOCATE_VECTOR (ZVAZX)
-  CALL DEALLOCATE_VECTOR (ZCHI )
-  DEALLOCATE(ZWORK1)
+  PVAZG%data = PVAZG%data * RSCALPSQRT_DV%data
 ENDIF
-
 
 RETURN
 END SUBROUTINE CVAR2INAD
