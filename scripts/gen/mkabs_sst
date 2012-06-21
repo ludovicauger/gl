@@ -1,7 +1,0 @@
-:
-#mkabs_sst            version:  990318
-set  -euxv
-
-#     From IFS cycle 21r1 onwards, this script is obsolete
-
-exit

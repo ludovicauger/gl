@@ -1,3 +1,0 @@
-SUBROUTINE FORWARD_BACKWARD_PROP
-! --- obsolete routine, to be deleted ---
-END SUBROUTINE FORWARD_BACKWARD_PROP

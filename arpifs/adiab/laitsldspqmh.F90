@@ -1,3 +1,0 @@
-SUBROUTINE LAITSLDSPQMH
-! --- obsolete routine to be deleted ---
-END SUBROUTINE LAITSLDSPQMH
